@@ -11,6 +11,7 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Localized.Halves
 import Mathlib.RingTheory.Flat.Basic
 import Mathlib.RingTheory.TensorProduct.MonoidAlgebra
 import Mathlib.Tactic.NoncommRing
+import TauCeti.Algebra.Algebra.Subalgebra.Basic
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 import TauCeti.Algebra.Algebra.Subalgebra.MulAdjoin
 import TauCeti.Algebra.Group.Units.Hom
@@ -73,14 +74,6 @@ local notation "h₀" => braiding_symm D
 local notation "H₀" => Half (braiding D) (braiding_symm D)
 local notation "U" => QuantizedEnvelopingAlgebra D
   (algebraMap SerreCoefficientRing K (parameter : SerreCoefficientRing))
-
-/-- The two descriptions of the image of an algebra homomorphism, as a submodule and as a
-subalgebra, agree. -/
-private theorem range_toLinearMap_eq {R A B : Type*} [CommSemiring R] [Semiring A] [Semiring B]
-    [Algebra R A] [Algebra R B] (φ : A →ₐ[R] B) :
-    LinearMap.range φ.toLinearMap = Subalgebra.toSubmodule φ.range := by
-  rw [LinearMap.range_eq_map, ← Algebra.top_toSubmodule, ← Subalgebra.map_toSubmodule,
-    Algebra.map_top]
 
 /-! ### The localized integral form -/
 
@@ -161,7 +154,7 @@ theorem range_localizedTorusAlgHom :
 /-- `U_R⁰` is spanned over `R` by the `K_y`. -/
 theorem toSubmodule_localizedFormTorus :
     Subalgebra.toSubmodule (localizedFormTorus D K) = Submodule.span 𝓡 (Set.range (k D v)) := by
-  rw [← range_localizedTorusAlgHom, ← range_toLinearMap_eq, LinearMap.range_eq_map,
+  rw [← range_localizedTorusAlgHom, ← AlgHom.range_toLinearMap, LinearMap.range_eq_map,
     ← (AddMonoidAlgebra.basis Y 𝓡).span_eq, Submodule.map_span, ← Set.range_comp]
   simp only [Function.comp_def, AddMonoidAlgebra.basis_apply, AlgHom.toLinearMap_apply,
     localizedTorusAlgHom_single_one]
@@ -361,7 +354,7 @@ theorem range_localizedTriangularMap :
     ext
     simp
   simp only [localizedTriangularMap, LinearMap.range_comp, TensorProduct.range_map,
-    Submodule.map_map₂, hmul, ← Submodule.mul_eq_map₂, range_toLinearMap_eq,
+    Submodule.map_map₂, hmul, ← Submodule.mul_eq_map₂, AlgHom.range_toLinearMap,
     range_localizedNegativeHalf, range_localizedTorusAlgHom, range_localizedPositiveHalf]
   rw [toSubmodule_localizedForm_eq_mul, mul_assoc]
 
