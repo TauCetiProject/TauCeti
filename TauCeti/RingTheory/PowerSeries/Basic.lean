@@ -70,6 +70,8 @@ coefficients `map f` acts on the constant coefficient.
   multiplication by constants.
 * `PowerSeries.exists_degree_lt_coe_eq`: a power series whose coefficients vanish from `d₀` on is a
   polynomial of degree less than `d₀`.
+* `PowerSeries.apply_coeff_X_pow_mul_mul_pow` gives the weighted coefficient of `X ^ k * f`
+  in degree `n + k` as `v (f.coeff n) * c ^ n * c ^ k` for any monoid-valued function `v`.
 * `PowerSeries.coeff_neg_X_pow_mul`: the `Xᵏ`-coefficient of `(-X) ^ n * f` is
   `(-1) ^ n * coeff (k - n) f` for `n ≤ k` and `0` otherwise.
 * `PowerSeries.not_finite`: over a nontrivial commutative ring `R`, `R⟦X⟧` is not a finite
@@ -431,6 +433,13 @@ theorem mk_add (f g : ℕ → R) : (mk fun n ↦ f n + g n) = mk f + mk g := by
 theorem C_mul_mk (c : R) (f : ℕ → R) : C c * mk f = mk fun n ↦ c * f n := by
   ext n
   simp
+
+/-- For any monoid-valued function `v`, multiplication by `X ^ k` moves the coefficient
+of degree `n` to degree `n + k` and multiplies its weighted value on the right by `c ^ k`. -/
+theorem apply_coeff_X_pow_mul_mul_pow {S : Type*} [Semiring S]
+    {M : Type*} [Monoid M] (f : S⟦X⟧) (v : S → M) (c : M) (k n : ℕ) :
+    v ((X ^ k * f).coeff (n + k)) * c ^ (n + k) = v (f.coeff n) * c ^ n * c ^ k := by
+  rw [coeff_X_pow_mul, pow_add, mul_assoc]
 
 end Coeff
 
