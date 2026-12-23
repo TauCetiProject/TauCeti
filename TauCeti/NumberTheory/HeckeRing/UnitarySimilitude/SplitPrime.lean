@@ -55,7 +55,8 @@ algebra over `R`.
 * `HeckeRing.UnitarySimilitude.unitaryInt`, `HeckeRing.UnitarySimilitude.similitudeInt`: the
   hyperspecial subgroups `G⁰(ℤ_q)` and `G(ℤ_q)`.
 * `HeckeRing.UnitarySimilitude.piUnitaryAlgEquiv`: the Hecke ring of `G⁰` as a tensor product.
-* `HeckeRing.UnitarySimilitude.unitSimilitude`: the functions supported on unit similitudes.
+* `HeckeRing.UnitarySimilitude.unitSimilitudeSubalgebra`: the functions supported on unit
+  similitudes.
 * `HeckeRing.UnitarySimilitude.restrictAlgEquiv`: restriction to `G⁰`.
 * `HeckeRing.UnitarySimilitude.similitudeUnit`: the unit `U_q`.
 * `HeckeRing.UnitarySimilitude.laurentAlgEquiv`: the Laurent presentation.
@@ -64,11 +65,13 @@ algebra over `R`.
 
 * `HeckeRing.UnitarySimilitude.mul_comm_unitary`,
   `HeckeRing.UnitarySimilitude.mul_comm_similitude`: both Hecke rings are commutative.
-* `HeckeRing.UnitarySimilitude.mem_unitSimilitude_iff`: the subalgebra is characterized by support.
-* `HeckeRing.UnitarySimilitude.laurentAlgEquiv_coe_unitSimilitude`,
+* `HeckeRing.UnitarySimilitude.mem_unitSimilitudeSubalgebra_iff`: the subalgebra is
+  characterized by support.
+* `HeckeRing.UnitarySimilitude.laurentAlgEquiv_coe_unitSimilitudeSubalgebra`,
   `HeckeRing.UnitarySimilitude.laurentAlgEquiv_similitudeUnit`: the Laurent presentation on the
   subalgebra and on `U_q`.
-* `HeckeRing.UnitarySimilitude.inv_similitudeUnit`: inversion sends `U_q` to `U_q⁻¹`.
+* `HeckeRing.UnitarySimilitude.heckeLinearEquiv_inv_similitudeUnit`: inversion sends `U_q` to
+  `U_q⁻¹`.
 
 ## References
 
@@ -146,15 +149,15 @@ theorem piUnitaryAlgEquiv_tprod_single_mk [Fintype W]
 /-! ### The subalgebra of functions supported on unit similitudes -/
 
 /-- **The functions on `G(ℚ_q)` supported on elements of unit similitude**, as a subalgebra of the
-spherical Hecke ring; see `mem_unitSimilitude_iff`. -/
-noncomputable abbrev unitSimilitude : Subalgebra R (SimilitudeHeckeRing W m q R) :=
+spherical Hecke ring; see `mem_unitSimilitudeSubalgebra_iff`. -/
+noncomputable abbrev unitSimilitudeSubalgebra : Subalgebra R (SimilitudeHeckeRing W m q R) :=
   HeckeCosetModule.leftFactor (unitaryInt W m q) (unitFiltration ℚ_[q] 0) R
 
 variable {W m q R} in
-/-- `unitSimilitude` consists of the functions that vanish at every element whose similitude is not
-a unit. -/
-theorem mem_unitSimilitude_iff {F : SimilitudeHeckeRing W m q R} :
-    F ∈ unitSimilitude W m q R ↔ ∀ g : (⊤ : Submonoid (Similitude W m q)),
+/-- `unitSimilitudeSubalgebra` consists of the functions that vanish at every element whose
+similitude is not a unit. -/
+theorem mem_unitSimilitudeSubalgebra_iff {F : SimilitudeHeckeRing W m q R} :
+    F ∈ unitSimilitudeSubalgebra W m q R ↔ ∀ g : (⊤ : Submonoid (Similitude W m q)),
       ‖(g.val.2 : ℚ_[q])‖ ≠ 1 →
         F (HeckeCoset.mk (similitudeInt W m q) (similitudeInt W m q) g) = 0 := by
   simp only [HeckeCosetModule.mem_leftFactor_iff, Padic.mem_unitFiltration_zero_iff_norm_eq_one,
@@ -162,12 +165,13 @@ theorem mem_unitSimilitude_iff {F : SimilitudeHeckeRing W m q R} :
 
 /-- **Restriction of functions to `G⁰(ℚ_q)` is an isomorphism** from the functions supported on
 unit similitudes to the spherical Hecke ring of `G⁰`. -/
-noncomputable def restrictAlgEquiv : unitSimilitude W m q R ≃ₐ[R] UnitaryHeckeRing W m q R :=
+noncomputable def restrictAlgEquiv :
+    unitSimilitudeSubalgebra W m q R ≃ₐ[R] UnitaryHeckeRing W m q R :=
   HeckeCosetModule.leftFactorAlgEquiv (unitaryInt W m q) (unitFiltration ℚ_[q] 0) R
 
 /-- `restrictAlgEquiv` restricts functions to `G⁰(ℚ_q)`. -/
 @[simp]
-theorem restrictAlgEquiv_apply_mk (F : unitSimilitude W m q R)
+theorem restrictAlgEquiv_apply_mk (F : unitSimilitudeSubalgebra W m q R)
     (g : (⊤ : Submonoid (Unitary W m q))) :
     restrictAlgEquiv W m q R F (HeckeCoset.mk (unitaryInt W m q) (unitaryInt W m q) g) =
       (F : SimilitudeHeckeRing W m q R)
@@ -176,18 +180,19 @@ theorem restrictAlgEquiv_apply_mk (F : unitSimilitude W m q R)
   HeckeCosetModule.leftFactorAlgEquiv_apply_mk R F g
 
 /-- **Restriction to `G⁰(ℚ_q)` commutes with the involutions induced by inversion.** -/
-theorem restrictAlgEquiv_inv (F : unitSimilitude W m q R) :
+theorem restrictAlgEquiv_heckeLinearEquiv_inv (F : unitSimilitudeSubalgebra W m q R) :
     restrictAlgEquiv W m q R
         ⟨(HeckeAntiInvolution.inv (similitudeInt W m q)).heckeLinearEquiv R F,
-          (HeckeCosetModule.inv_mem_leftFactor_iff R).mpr F.property⟩ =
+          (HeckeCosetModule.heckeLinearEquiv_inv_mem_leftFactor_iff R).mpr F.property⟩ =
       (HeckeAntiInvolution.inv (unitaryInt W m q)).heckeLinearEquiv R
         (restrictAlgEquiv W m q R F) :=
-  HeckeCosetModule.leftFactorAlgEquiv_inv R F
+  HeckeCosetModule.leftFactorAlgEquiv_heckeLinearEquiv_inv R F
 
 /-! ### The unit `U_q` and the Laurent presentation -/
 
 omit [Finite W] in
-/-- The element `(1, q)` of `G(ℚ_q)`, of similitude `q`, is central. -/
+/-- The element `(1, q)` of `G(ℚ_q)`, of similitude `q`, normalizes `G(ℤ_q)`, since it is
+central. -/
 theorem one_padicPrimeUnit_mem_normalizer :
     ((1, padicPrimeUnit q) : Similitude W m q) ∈
       normalizer (similitudeInt W m q : Set (Similitude W m q)) := by
@@ -219,7 +224,7 @@ theorem val_inv_similitudeUnit :
 
 /-- **The involution induced by inversion sends `U_q` to `U_q⁻¹`.** -/
 @[simp]
-theorem inv_similitudeUnit :
+theorem heckeLinearEquiv_inv_similitudeUnit :
     (HeckeAntiInvolution.inv (similitudeInt W m q)).heckeLinearEquiv R
         (similitudeUnit W m q R : SimilitudeHeckeRing W m q R) =
       ↑(similitudeUnit W m q R)⁻¹ := by
@@ -232,7 +237,7 @@ theorem inv_similitudeUnit :
 /-- **The Laurent presentation**: the spherical Hecke ring of the similitude group at a split prime
 is the Laurent polynomial algebra over that of the unitary group. The variable is `U_q`
 (`laurentAlgEquiv_similitudeUnit`), and the constants are the functions supported on unit
-similitudes (`laurentAlgEquiv_coe_unitSimilitude`). -/
+similitudes (`laurentAlgEquiv_coe_unitSimilitudeSubalgebra`). -/
 noncomputable def laurentAlgEquiv :
     SimilitudeHeckeRing W m q R ≃ₐ[R] (UnitaryHeckeRing W m q R)[T;T⁻¹] :=
   HeckeCosetModule.prodLaurentAlgEquiv R (normalizedValuation_surjective (K := ℚ_[q]))
@@ -262,7 +267,7 @@ theorem laurentAlgEquiv_similitudeUnit :
 /-- **`laurentAlgEquiv` sends a function supported on unit similitudes to the constant given by its
 restriction to `G⁰(ℚ_q)`.** -/
 @[simp]
-theorem laurentAlgEquiv_coe_unitSimilitude (F : unitSimilitude W m q R) :
+theorem laurentAlgEquiv_coe_unitSimilitudeSubalgebra (F : unitSimilitudeSubalgebra W m q R) :
     laurentAlgEquiv W m q R F = LaurentPolynomial.C (restrictAlgEquiv W m q R F) := by
   conv_lhs => rw [← HeckeCosetModule.inlAlgHom_leftFactorAlgEquiv R F]
   exact HeckeCosetModule.prodLaurentAlgEquiv_inlAlgHom R _ _ _
@@ -275,8 +280,8 @@ theorem similitudeUnit_apply_mk_one (g : (⊤ : Submonoid (Unitary W m q))) :
       (HeckeCoset.mk (similitudeInt W m q) (similitudeInt W m q)
         ⟨(g, 1), Submonoid.mem_top _⟩) = 0 := by
   rw [val_similitudeUnit]
-  exact HeckeCosetModule.single_mk_apply_mk_one_of_notMem R
-    (Padic.padicPrimeUnit_notMem_unitFiltration_zero q) 1 g
+  exact HeckeCosetModule.single_mk_apply_mk_of_notMem_of_mem R
+    (Padic.padicPrimeUnit_notMem_unitFiltration_zero q) (one_mem _) 1
 
 /-- **`U_q⁻¹` restricts to `0` on `G⁰(ℚ_q)`.** So restriction of functions sends `U_q` and `U_q⁻¹`
 to `0` but their product `1` to `1`: when `R` is nontrivial, it is not multiplicative on the whole
@@ -286,12 +291,13 @@ theorem similitudeUnit_inv_apply_mk_one (g : (⊤ : Submonoid (Unitary W m q))) 
       (HeckeCoset.mk (similitudeInt W m q) (similitudeInt W m q)
         ⟨(g, 1), Submonoid.mem_top _⟩) = 0 := by
   rw [val_inv_similitudeUnit]
-  exact HeckeCosetModule.single_mk_apply_mk_one_of_notMem R
-    (fun h ↦ Padic.padicPrimeUnit_notMem_unitFiltration_zero q (inv_mem_iff.mp h)) 1 g
+  exact HeckeCosetModule.single_mk_apply_mk_of_notMem_of_mem R
+    (fun h ↦ Padic.padicPrimeUnit_notMem_unitFiltration_zero q (inv_mem_iff.mp h))
+    (one_mem _) 1
 
 /-- `U_q` is not supported on unit similitudes. -/
-theorem similitudeUnit_notMem_unitSimilitude [Nontrivial R] :
-    (similitudeUnit W m q R : SimilitudeHeckeRing W m q R) ∉ unitSimilitude W m q R := by
+theorem similitudeUnit_notMem_unitSimilitudeSubalgebra [Nontrivial R] :
+    (similitudeUnit W m q R : SimilitudeHeckeRing W m q R) ∉ unitSimilitudeSubalgebra W m q R := by
   rw [val_similitudeUnit, HeckeCosetModule.single_mk_mem_leftFactor_iff R one_ne_zero]
   exact Padic.padicPrimeUnit_notMem_unitFiltration_zero q
 

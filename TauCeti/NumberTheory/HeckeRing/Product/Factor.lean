@@ -9,7 +9,6 @@ public import TauCeti.NumberTheory.HeckeRing.AntiInvolution
 public import TauCeti.NumberTheory.HeckeRing.NormalSubgroup
 public import TauCeti.NumberTheory.HeckeRing.Product.Prod
 
-import TauCeti.NumberTheory.HeckeRing.Normalizer
 import TauCeti.RingTheory.TensorProduct.MonoidAlgebra
 
 /-!
@@ -46,11 +45,12 @@ This is the structure of the spherical Hecke ring of a similitude group `G × �
 * `HeckeCosetModule.mem_leftFactor_iff`: the image is the set of functions supported on `G × H'`.
 * `HeckeCosetModule.single_mk_mem_leftFactor_iff`: a nonzero multiple of the double coset of
   `(g, g')` lies in the image exactly when `g' ∈ H'`.
-* `HeckeCosetModule.single_mk_apply_mk_one_of_notMem`: the double coset of `(x, g')` with `g' ∉ H'`
-  restricts to `0`.
-* `HeckeCosetModule.inv_inlAlgHom`, `HeckeCosetModule.inv_mem_leftFactor_iff`,
-  `HeckeCosetModule.leftFactorAlgEquiv_inv`: the involution induced by inversion preserves the image
-  and commutes with restriction.
+* `HeckeCosetModule.single_mk_apply_mk_of_notMem_of_mem`: the double coset of `(x, x')` with
+  `x' ∉ H'` vanishes on `G × H'`; in particular it restricts to `0`.
+* `HeckeCosetModule.heckeLinearEquiv_inv_inlAlgHom`,
+  `HeckeCosetModule.heckeLinearEquiv_inv_mem_leftFactor_iff`,
+  `HeckeCosetModule.leftFactorAlgEquiv_heckeLinearEquiv_inv`: the involution induced by
+  inversion preserves the image and commutes with restriction.
 
 ## References
 
@@ -68,6 +68,19 @@ namespace HeckeCosetModule
 variable {G G' : Type*} [Group G] [Group G'] {H : Subgroup G} {H' : Subgroup G'}
   (R : Type*) [CommSemiring R] [IsHeckeTriple (⊤ : Submonoid G) H H]
   [IsHeckeTriple (⊤ : Submonoid G') H' H']
+
+omit [IsHeckeTriple (⊤ : Submonoid G) H H] [IsHeckeTriple (⊤ : Submonoid G') H' H'] in
+/-- **The double coset of `(x, x')` with `x' ∉ H'` vanishes at `(g, g')` for `g' ∈ H'`.** At
+`g' = 1` this says that it restricts to `0` on the first factor. If `R` is nontrivial and some
+`x' ∉ H'` normalizes `H'`, then restriction of functions is not multiplicative on the whole Hecke
+ring of the product: the double cosets of `(1, x')` and `(1, x'⁻¹)` restrict to `0`, while their
+product `1` restricts to `1`. -/
+theorem single_mk_apply_mk_of_notMem_of_mem {x g : (⊤ : Submonoid (G × G'))} (hx : x.val.2 ∉ H')
+    (hg : g.val.2 ∈ H') (a : R) :
+    single R (HeckeCoset.mk (H.prod H') (H.prod H') x) a
+      (HeckeCoset.mk (H.prod H') (H.prod H') g) = 0 := by
+  classical
+  rw [single_apply, ite_eq_right fun h ↦ hx ((HeckeCoset.snd_mem_iff_of_mk_eq_mk h).mpr hg)]
 
 variable (H') in
 /-- **The Hecke ring of a factor maps to the Hecke ring of the product**, by
@@ -109,15 +122,13 @@ theorem inlAlgHom_apply_mk_of_notMem (f : 𝕋 (⊤ : Submonoid G) H R)
     {g : (⊤ : Submonoid (G × G'))} (hg : g.val.2 ∉ H') :
     inlAlgHom H' R f (HeckeCoset.mk (H.prod H') (H.prod H') g) = 0 := by
   classical
-  have h1 : (1 : HeckeCoset (⊤ : Submonoid G') H' H') ≠
-      HeckeCoset.mk H' H' ⟨g.val.2, Submonoid.mem_top _⟩ := fun h ↦ hg <| by
-    have hmem := HeckeCoset.mem_toSet_iff.mpr h.symm
-    rw [HeckeCoset.one_def, HeckeCoset.toSet_mk] at hmem
-    obtain ⟨x, hx, y, hy, hxy⟩ := mem_doubleCoset.mp hmem
-    have h2 : g.val.2 = x * 1 * y := hxy
-    exact h2 ▸ mul_mem (mul_mem hx (one_mem H')) hy
-  rw [inlAlgHom_eq_tensorTopAlgEquiv, tensorTopAlgEquiv_tmul_apply_mk, one_def, single_apply,
-    ite_eq_right h1, MulZeroClass.mul_zero]
+  induction f using HeckeCosetModule.induction_linear with
+  | h0 => rw [map_zero, zero_apply]
+  | hadd _ _ ih₁ ih₂ => rw [map_add, add_apply, ih₁, ih₂, _root_.add_zero]
+  | hsingle D a =>
+  induction D using HeckeCoset.induction with | h x =>
+  rw [inlAlgHom_single_mk, single_apply, ite_eq_right fun h ↦
+    hg ((HeckeCoset.snd_mem_iff_of_mk_eq_mk h).mp (one_mem H'))]
 
 /-- The Hecke ring of a factor embeds in the Hecke ring of the product. -/
 theorem inlAlgHom_injective :
@@ -170,29 +181,7 @@ theorem single_mk_mem_leftFactor_iff {g : (⊤ : Submonoid (G × G'))} {a : R} (
   classical
   rw [mem_leftFactor_iff]
   refine ⟨fun h ↦ not_not.mp fun hg ↦ ha (by simpa using h g hg), fun hg x hx ↦ ?_⟩
-  rw [single_apply, ite_eq_right fun h ↦ hx ?_]
-  have hmem := HeckeCoset.mem_toSet_iff.mpr h.symm
-  rw [HeckeCoset.toSet_mk] at hmem
-  obtain ⟨y, hy, z, hz, hyz⟩ := mem_doubleCoset.mp hmem
-  rw [hyz]
-  exact mul_mem (mul_mem hy.2 hg) hz.2
-
-omit [IsHeckeTriple (⊤ : Submonoid G) H H] [IsHeckeTriple (⊤ : Submonoid G') H' H'] in
-/-- **The double coset of `(x, g')` with `g' ∉ H'` restricts to `0`** on the first factor. If
-`R` is nontrivial and some `g' ∉ H'` normalizes `H'`, then restriction of functions is not
-multiplicative on the whole Hecke ring of the product: the double cosets of `(1, g')` and
-`(1, g'⁻¹)` restrict to `0`, while their product `1` restricts to `1`. -/
-theorem single_mk_apply_mk_one_of_notMem {x : (⊤ : Submonoid (G × G'))} (hx : x.val.2 ∉ H') (a : R)
-    (g : (⊤ : Submonoid G)) :
-    single R (HeckeCoset.mk (H.prod H') (H.prod H') x) a
-      (HeckeCoset.mk (H.prod H') (H.prod H') ⟨(g, 1), Submonoid.mem_top _⟩) = 0 := by
-  classical
-  rw [single_apply, ite_eq_right fun h ↦ hx ?_]
-  have hmem := HeckeCoset.mem_toSet_iff.mpr h
-  rw [HeckeCoset.toSet_mk] at hmem
-  obtain ⟨y, hy, z, hz, hyz⟩ := mem_doubleCoset.mp hmem
-  rw [hyz]
-  exact mul_mem (mul_mem hy.2 (one_mem H')) hz.2
+  rw [single_apply, ite_eq_right fun h ↦ hx ((HeckeCoset.snd_mem_iff_of_mk_eq_mk h).mp hg)]
 
 variable (H H') in
 /-- **Restriction of functions to a factor is an isomorphism of algebras** from the functions on
@@ -227,7 +216,7 @@ section Inversion
 open HeckeAntiInvolution hiding inv
 
 /-- **Inversion on the Hecke ring of a product is inversion on each factor.** -/
-theorem inv_tensorTopAlgEquiv_tmul (f : 𝕋 (⊤ : Submonoid G) H R)
+theorem heckeLinearEquiv_inv_tensorTopAlgEquiv_tmul (f : 𝕋 (⊤ : Submonoid G) H R)
     (f' : 𝕋 (⊤ : Submonoid G') H' R) :
     (HeckeAntiInvolution.inv (H.prod H')).heckeLinearEquiv R (tensorTopAlgEquiv R (f ⊗ₜ f')) =
       tensorTopAlgEquiv R ((HeckeAntiInvolution.inv H).heckeLinearEquiv R f ⊗ₜ
@@ -239,31 +228,31 @@ theorem inv_tensorTopAlgEquiv_tmul (f : 𝕋 (⊤ : Submonoid G) H R)
 
 /-- The embedding of the Hecke ring of a factor commutes with inversion. -/
 @[simp]
-theorem inv_inlAlgHom (f : 𝕋 (⊤ : Submonoid G) H R) :
+theorem heckeLinearEquiv_inv_inlAlgHom (f : 𝕋 (⊤ : Submonoid G) H R) :
     (HeckeAntiInvolution.inv (H.prod H')).heckeLinearEquiv R (inlAlgHom H' R f) =
       inlAlgHom H' R ((HeckeAntiInvolution.inv H).heckeLinearEquiv R f) := by
-  rw [inlAlgHom_eq_tensorTopAlgEquiv, inv_tensorTopAlgEquiv_tmul, heckeLinearEquiv_one,
-    inlAlgHom_eq_tensorTopAlgEquiv]
+  rw [inlAlgHom_eq_tensorTopAlgEquiv, heckeLinearEquiv_inv_tensorTopAlgEquiv_tmul,
+    heckeLinearEquiv_one, inlAlgHom_eq_tensorTopAlgEquiv]
 
 /-- **Inversion preserves the Hecke ring of a factor.** -/
 @[simp]
-theorem inv_mem_leftFactor_iff {F : 𝕋 (⊤ : Submonoid (G × G')) (H.prod H') R} :
+theorem heckeLinearEquiv_inv_mem_leftFactor_iff {F : 𝕋 (⊤ : Submonoid (G × G')) (H.prod H') R} :
     (HeckeAntiInvolution.inv (H.prod H')).heckeLinearEquiv R F ∈ leftFactor H H' R ↔
       F ∈ leftFactor H H' R := by
   have h (F : 𝕋 (⊤ : Submonoid (G × G')) (H.prod H') R) (hF : F ∈ leftFactor H H' R) :
       (HeckeAntiInvolution.inv (H.prod H')).heckeLinearEquiv R F ∈ leftFactor H H' R := by
     obtain ⟨f, rfl⟩ := hF
-    exact ⟨_, (inv_inlAlgHom R f).symm⟩
+    exact ⟨_, (heckeLinearEquiv_inv_inlAlgHom R f).symm⟩
   exact ⟨fun hF ↦ by simpa using h _ hF, h F⟩
 
 /-- **Restriction to a factor commutes with inversion.** -/
-theorem leftFactorAlgEquiv_inv (F : leftFactor H H' R) :
+theorem leftFactorAlgEquiv_heckeLinearEquiv_inv (F : leftFactor H H' R) :
     leftFactorAlgEquiv H H' R
         ⟨(HeckeAntiInvolution.inv (H.prod H')).heckeLinearEquiv R F,
-          (inv_mem_leftFactor_iff R).mpr F.property⟩ =
+          (heckeLinearEquiv_inv_mem_leftFactor_iff R).mpr F.property⟩ =
       (HeckeAntiInvolution.inv H).heckeLinearEquiv R (leftFactorAlgEquiv H H' R F) := by
   refine inlAlgHom_injective (H' := H') R ?_
-  rw [inlAlgHom_leftFactorAlgEquiv, ← inv_inlAlgHom, inlAlgHom_leftFactorAlgEquiv]
+  rw [inlAlgHom_leftFactorAlgEquiv, ← heckeLinearEquiv_inv_inlAlgHom, inlAlgHom_leftFactorAlgEquiv]
 
 end Inversion
 

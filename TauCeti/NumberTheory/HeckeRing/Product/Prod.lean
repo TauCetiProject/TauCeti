@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.DirectSum.Finsupp
 public import Mathlib.RingTheory.TensorProduct.Maps
-public import TauCeti.NumberTheory.HeckeRing.Map.SubmonoidCongr
+public import TauCeti.NumberTheory.HeckeRing.Map.Submonoid.Congr
 
 import TauCeti.GroupTheory.Commensurable
 import TauCeti.GroupTheory.DoubleCoset.Prod
@@ -38,6 +38,8 @@ For a finite family of Hecke pairs see `TauCeti/NumberTheory/HeckeRing/Product/P
 ## Main results
 
 * `IsHeckeTriple.prod`, `IsHeckeTriple.top_prod`: a product of Hecke triples is a Hecke triple.
+* `HeckeCoset.snd_mem_iff_of_mk_eq_mk`: whether the second coordinate lies in `H'` depends only on
+  the double coset for `H₁ × H'` and `H₂ × H'`.
 * `HeckeCoset.degree_prodEquiv`: degrees multiply.
 * `HeckeCosetModule.mul_comm_prod`, `HeckeCosetModule.mul_comm_top_prod`: the Hecke ring of a
   product is commutative when those of the factors are.
@@ -132,6 +134,17 @@ theorem toSet_prodEquiv (D : HeckeCoset Δ H₁ H₂ × HeckeCoset Δ' H₁' H�
   induction D' using HeckeCoset.induction with | h g' =>
   rw [prodEquiv_mk_mk, toSet_mk, toSet_mk, toSet_mk, Subgroup.coe_prod, Subgroup.coe_prod,
     doubleCoset_prod]
+
+/-- If `(g, g')` and `(k, k')` have the same double coset for `H₁ × H'` and `H₂ × H'`, then `g'`
+lies in `H'` exactly when `k'` does. -/
+theorem snd_mem_iff_of_mk_eq_mk {Δ : Submonoid (G × G')} {x y : Δ}
+    (h : mk (H₁.prod H') (H₂.prod H') x = mk (H₁.prod H') (H₂.prod H') y) :
+    x.val.2 ∈ H' ↔ y.val.2 ∈ H' := by
+  have hmem := mem_toSet_iff.mpr h
+  rw [toSet_mk] at hmem
+  obtain ⟨a, ha, b, hb, hab⟩ := mem_doubleCoset.mp hmem
+  rw [hab, Prod.snd_mul, Prod.snd_mul, H'.mul_mem_cancel_right (mem_prod.mp hb).2,
+    H'.mul_mem_cancel_left (mem_prod.mp ha).2]
 
 /-- The chosen representative of `prodEquiv (D, D')` lies in the double coset of the pair of
 chosen representatives of `D` and `D'`. -/

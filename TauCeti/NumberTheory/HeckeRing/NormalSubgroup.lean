@@ -9,7 +9,9 @@ public import Mathlib.Algebra.MonoidAlgebra.Basic
 public import Mathlib.Algebra.Polynomial.Laurent
 public import Mathlib.GroupTheory.QuotientGroup.Basic
 public import TauCeti.NumberTheory.HeckeRing.Algebra
+public import TauCeti.NumberTheory.HeckeRing.Commensurated
 
+import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 import TauCeti.NumberTheory.HeckeRing.Normalizer
 
 /-!
@@ -34,9 +36,8 @@ algebra: the double coset of `g` corresponds to `T ^ v(g)`. The example to keep 
 
 ## Main results
 
-* `IsHeckeTriple.top_of_normal`: a normal subgroup is commensurated by the whole group.
-* `HeckeCosetModule.mul_comm_of_normal`: the Hecke ring of `N` in `G` is commutative when `G ⧸ N`
-  is.
+* `HeckeCosetModule.mul_comm_of_isMulCommutative_quotient`: the Hecke ring of `N` in `G` is
+  commutative when `G ⧸ N` is.
 * `HeckeCosetModule.mul_comm_of_commGroup`: the Hecke ring of a subgroup of a commutative group is
   commutative.
 
@@ -52,14 +53,6 @@ open DoubleCoset Subgroup
 open scoped HeckeCosetModule LaurentPolynomial
 
 variable {G : Type*} [Group G] {N : Subgroup G}
-
-/-- **A normal subgroup and the whole group form a Hecke pair.** -/
-instance IsHeckeTriple.top_of_normal [N.Normal] : IsHeckeTriple (⊤ : Submonoid G) N N where
-  left_le := le_top
-  right_le := le_top
-  commensurable := .refl N
-  le_commensurator_right g _ := by
-    rw [mem_toSubmonoid, Commensurable.commensurator_mem_iff, Normal.conj_smul_eq_self]
 
 namespace HeckeCoset
 
@@ -131,8 +124,8 @@ private theorem quotientLinearEquiv_mul (f g : 𝕋 (⊤ : Submonoid G) N R) :
     smul_mul_smul_comm,
     single_mul_single_of_mem_normalizer R (N.normalizer_eq_top.ge (mem_top _)),
     smul_single_one, smul_single_one, smul_single_one, quotientLinearEquiv_single_mk,
-    quotientLinearEquiv_single_mk, quotientLinearEquiv_single_mk, MonoidAlgebra.single_mul_single]
-  rfl
+    quotientLinearEquiv_single_mk, quotientLinearEquiv_single_mk, MonoidAlgebra.single_mul_single,
+    Submonoid.coe_mul, QuotientGroup.mk_mul]
 
 /-- **The Hecke ring of a normal subgroup `N` in the whole group `G` is the group algebra of
 `G ⧸ N`**, the double coset `N g N` corresponding to the class of `g`. -/
@@ -149,8 +142,8 @@ theorem quotientAlgEquiv_single_mk (g : (⊤ : Submonoid G)) (a : R) :
 
 /-- **The Hecke ring of a normal subgroup `N` in the whole group `G` is commutative when `G ⧸ N`
 is**, in particular when `G` is commutative. -/
-theorem mul_comm_of_normal [IsMulCommutative (G ⧸ N)] (f g : 𝕋 (⊤ : Submonoid G) N R) :
-    f * g = g * f := by
+theorem mul_comm_of_isMulCommutative_quotient [IsMulCommutative (G ⧸ N)]
+    (f g : 𝕋 (⊤ : Submonoid G) N R) : f * g = g * f := by
   let : CommGroup (G ⧸ N) :=
     { QuotientGroup.Quotient.group N with mul_comm := IsMulCommutative.is_comm.comm }
   refine (quotientAlgEquiv N R).injective ?_
@@ -161,7 +154,7 @@ theorem mul_comm_of_normal [IsMulCommutative (G ⧸ N)] (f g : 𝕋 (⊤ : Submo
 theorem mul_comm_of_commGroup {G : Type*} [CommGroup G] (N : Subgroup G)
     (f g : 𝕋 (⊤ : Submonoid G) N R) : f * g = g * f :=
   have : IsMulCommutative (G ⧸ N) := ⟨⟨_root_.mul_comm⟩⟩
-  mul_comm_of_normal N R f g
+  mul_comm_of_isMulCommutative_quotient N R f g
 
 /-- **The Hecke ring of a trivial group is the coefficient semiring.** -/
 noncomputable def algEquivOfSubsingleton [Subsingleton G] : 𝕋 (⊤ : Submonoid G) N R ≃ₐ[R] R :=
@@ -204,8 +197,9 @@ theorem laurentAlgEquiv_single_mk (hv : Function.Surjective v) (hN : v.ker = N)
   have : N.Normal := hN ▸ inferInstance
   rw [laurentAlgEquiv, AlgEquiv.trans_apply, AlgEquiv.trans_apply, quotientAlgEquiv_single_mk,
     AlgEquiv.symm_apply_eq, ← LaurentPolynomial.single_eq_C_mul_T,
-    AddMonoidAlgebra.toMultiplicativeAlgEquiv_single, MonoidAlgebra.domCongr_single]
-  rfl
+    AddMonoidAlgebra.toMultiplicativeAlgEquiv_single, MonoidAlgebra.domCongr_single,
+    MulEquiv.trans_apply, QuotientGroup.quotientMulEquivOfEq_mk,
+    TauCeti.QuotientGroup.quotientKerEquivOfSurjective_apply_mk, ofAdd_toAdd]
 
 end Laurent
 

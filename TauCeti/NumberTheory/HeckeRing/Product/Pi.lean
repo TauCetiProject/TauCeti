@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.PiTensorProduct
-public import TauCeti.NumberTheory.HeckeRing.Map.SubmonoidCongr
+public import TauCeti.NumberTheory.HeckeRing.Map.Submonoid.Congr
 
 import Mathlib.LinearAlgebra.Finsupp.VectorSpace
 import Mathlib.LinearAlgebra.Multilinear.Basis

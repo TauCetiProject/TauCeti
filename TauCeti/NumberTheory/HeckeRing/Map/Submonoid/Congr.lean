@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Algebra.Equiv
 public import TauCeti.NumberTheory.HeckeRing.Algebra
-public import TauCeti.NumberTheory.HeckeRing.Map.Submonoid
+public import TauCeti.NumberTheory.HeckeRing.Map.Submonoid.Basic
 
 /-!
 # Hecke rings of equal submonoids
