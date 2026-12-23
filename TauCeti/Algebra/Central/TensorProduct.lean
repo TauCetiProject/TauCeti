@@ -6,15 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Central.TensorProduct
-public import Mathlib.LinearAlgebra.FreeModule.Basic
-public import Mathlib.RingTheory.TensorProduct.Basic
 -- Non-public: none of these appears in the type of an exported declaration. The centralizer
--- subalgebra is used only inside the proof of `forall_commute_tmul_one_iff`, injectivity of
--- `Algebra.TensorProduct.includeRight` only inside the proof of `Algebra.IsCentral.tensorProduct`,
--- and freeness of a vector space only inside the proof of the instance over a field.
+-- subalgebra is used only inside the proof of `forall_commute_tmul_one_iff`, and freeness of a
+-- vector space only inside the proof of the instance over a field.
 import Mathlib.Algebra.Algebra.Subalgebra.Centralizer
 import Mathlib.LinearAlgebra.Basis.VectorSpace
-import Mathlib.RingTheory.Flat.Basic
 
 /-!
 # The tensor product of two central algebras is central
