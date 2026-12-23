@@ -133,8 +133,7 @@ theorem multHaar_eq_withDensity_indicator :
     multHaar =
       volume.withDensity ((Ioi (0 : ℝ)).indicator fun t ↦ (ENNReal.ofReal t)⁻¹) := by
   rw [multHaar_def, ← withDensity_indicator measurableSet_Ioi]
-  refine withDensity_congr_ae (ae_of_all _ fun t ↦ ?_)
-  by_cases ht : 0 < t <;> simp [ht, ENNReal.ofReal_inv_of_pos]
+  exact congrArg volume.withDensity (Set.indicator_congr fun _ ht ↦ ENNReal.ofReal_inv_of_pos ht)
 
 instance : SigmaFinite multHaar := by
   rw [multHaar_def]
@@ -242,11 +241,6 @@ theorem multHaar_Ico {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) :
     simp [Real.log_le_iff_le_exp ha, Real.lt_log_iff_exp_lt (ha.trans_le hab)]
   rw [← map_volume_exp, map_apply Real.measurable_exp measurableSet_Ico, hpre, Real.volume_Ico]
 
-/-- `dt / t` gives an open interval `(a, b)` with `0 < a ≤ b` mass `log b - log a`. -/
-theorem multHaar_Ioo {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) :
-    multHaar (Ioo a b) = ENNReal.ofReal (Real.log b - Real.log a) := by
-  rw [measure_congr Ioo_ae_eq_Ico, multHaar_Ico ha hab]
-
 /-- `dt / t` gives the interval `[e ^ s, e ^ (s + δ))` mass `δ` (zero when `δ ≤ 0`). -/
 theorem multHaar_Ico_exp_add (s δ : ℝ) :
     multHaar (Ico (Real.exp s) (Real.exp (s + δ))) = ENNReal.ofReal δ := by
@@ -255,6 +249,21 @@ theorem multHaar_Ico_exp_add (s δ : ℝ) :
       Real.log_exp, add_sub_cancel_left]
   · rw [Ico_eq_empty_of_le (Real.exp_le_exp.2 (by linarith)), measure_empty,
       ENNReal.ofReal_of_nonpos hδ.le]
+
+/-- `dt / t` gives an open interval `(a, b)` with `0 < a` and `0 < b` mass
+`ENNReal.ofReal (Real.log b - Real.log a)` (zero when `b ≤ a`). -/
+theorem multHaar_Ioo {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
+    multHaar (Ioo a b) = ENNReal.ofReal (Real.log b - Real.log a) := by
+  rw [measure_congr Ioo_ae_eq_Ico]
+  simpa [Real.exp_log ha, Real.exp_log hb] using
+    multHaar_Ico_exp_add (Real.log a) (Real.log b - Real.log a)
+
+/-- `dt / t` gives every open interval `(0, r)` with `0 < r` infinite mass. -/
+theorem multHaar_Ioo_zero {r : ℝ} (hr : 0 < r) : multHaar (Ioo 0 r) = ⊤ := by
+  have hpre : Real.exp ⁻¹' Ioo 0 r = Iio (Real.log r) := by
+    ext u
+    simp [Real.exp_pos, Real.lt_log_iff_exp_lt hr]
+  rw [← map_volume_exp, map_apply Real.measurable_exp measurableSet_Ioo, hpre, Real.volume_Iio]
 
 /-- `dt / t` gives the interval `[1, e]` mass one. -/
 @[simp]

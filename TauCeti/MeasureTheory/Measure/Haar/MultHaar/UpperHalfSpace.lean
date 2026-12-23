@@ -81,22 +81,21 @@ instance {μ : Measure X} [SigmaFinite μ] : SigmaFinite μ.upperHalfSpaceMeasur
     μ.upperHalfSpaceMeasure (s ×ˢ t) = μ s * multHaar t := prod_prod s t
 
 /-- `MeasureTheory.Measure.upperHalfSpaceMeasure` gives zero mass to `{p | p.2 ≤ 0}`. -/
-theorem upperHalfSpaceMeasure_snd_nonpos (μ : Measure X) :
-    μ.upperHalfSpaceMeasure {p : X × ℝ | p.2 ≤ 0} = 0 := by
-  have hEq : {p : X × ℝ | p.2 ≤ 0} = (univ : Set X) ×ˢ Iic (0 : ℝ) := by ext p; simp
-  rw [hEq, upperHalfSpaceMeasure_prod, multHaar_Iic_zero, mul_zero]
+@[simp] theorem upperHalfSpaceMeasure_snd_nonpos (μ : Measure X) :
+    μ.upperHalfSpaceMeasure {p : X × ℝ | p.2 ≤ 0} = 0 :=
+  quasiMeasurePreserving_snd.preimage_null multHaar_Iic_zero
 
 /-- `μ.upperHalfSpaceMeasure`-almost every point of `X × ℝ` has positive height. -/
 theorem ae_snd_pos_upperHalfSpaceMeasure (μ : Measure X) :
-    ∀ᵐ p ∂μ.upperHalfSpaceMeasure, 0 < p.2 := by
-  rw [ae_iff]; simpa [not_lt] using upperHalfSpaceMeasure_snd_nonpos μ
+    ∀ᵐ p ∂μ.upperHalfSpaceMeasure, 0 < p.2 :=
+  quasiMeasurePreserving_snd.ae ae_pos_multHaar
 
 /-- Measure of a horizontal strip `s ×ˢ Ioo a b` under
-`MeasureTheory.Measure.upperHalfSpaceMeasure` for `0 < a ≤ b`. -/
+`MeasureTheory.Measure.upperHalfSpaceMeasure` for `0 < a` and `0 < b` (zero when `b ≤ a`). -/
 theorem upperHalfSpaceMeasure_prod_Ioo (μ : Measure X) (s : Set X) {a b : ℝ}
-    (ha : 0 < a) (hab : a ≤ b) :
+    (ha : 0 < a) (hb : 0 < b) :
     μ.upperHalfSpaceMeasure (s ×ˢ Ioo a b) = μ s * ENNReal.ofReal (Real.log b - Real.log a) := by
-  rw [upperHalfSpaceMeasure_prod, multHaar_Ioo ha hab]
+  rw [upperHalfSpaceMeasure_prod, multHaar_Ioo ha hb]
 
 /-- Tonelli formula for `MeasureTheory.Measure.upperHalfSpaceMeasure` on an a.e. measurable
 function. -/
@@ -115,8 +114,7 @@ theorem upperHalfSpaceMeasure_eq_withDensity (μ : Measure X) :
   have hmeas : Measurable ((Ioi (0 : ℝ)).indicator fun t : ℝ => (ENNReal.ofReal t)⁻¹) :=
     ENNReal.measurable_ofReal.inv.indicator measurableSet_Ioi
   rw [upperHalfSpaceMeasure_def, multHaar_eq_withDensity_indicator, prod_withDensity_right hmeas]
-  refine congrArg _ (funext fun p => ?_)
-  by_cases hp : 0 < p.2 <;> simp [hp]
+  exact congrArg _ (funext fun p => Set.indicator_eq_indicator Iff.rfl rfl)
 
 /-- Single-integral formula for `MeasureTheory.Measure.upperHalfSpaceMeasure` against
 `μ.prod volume`. -/
@@ -132,7 +130,7 @@ theorem lintegral_upperHalfSpaceMeasure_eq_setLIntegral (μ : Measure X)
       by_cases hp : 0 < p.2 <;> simp [hp, ENNReal.inv_lt_top, ENNReal.ofReal_pos.mpr]),
     ← lintegral_indicator hs]
   refine lintegral_congr fun p => ?_
-  by_cases hp : 0 < p.2 <;> simp [hp, div_eq_mul_inv, mul_comm]
+  simp [Set.indicator_mul_right, div_eq_mul_inv, mul_comm]
 
 end UpperHalfSpaceMeasure
 
@@ -189,7 +187,7 @@ theorem squareFunctionMeasure_absolutelyContinuous (μ : Measure X) (F : X × �
   withDensity_absolutelyContinuous _ _
 
 /-- `MeasureTheory.Measure.squareFunctionMeasure` gives zero mass to `{p | p.2 ≤ 0}`. -/
-theorem squareFunctionMeasure_snd_nonpos (μ : Measure X) (F : X × ℝ → E) :
+@[simp] theorem squareFunctionMeasure_snd_nonpos (μ : Measure X) (F : X × ℝ → E) :
     μ.squareFunctionMeasure F {p : X × ℝ | p.2 ≤ 0} = 0 :=
   μ.squareFunctionMeasure_absolutelyContinuous F (μ.upperHalfSpaceMeasure_snd_nonpos)
 
