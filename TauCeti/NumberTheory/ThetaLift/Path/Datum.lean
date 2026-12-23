@@ -31,7 +31,9 @@ of `w` have left inverses, and if its values are sums of at most `N` roots of un
 
 ## Main results
 
-* `TauCeti.ThetaLift.edgeCharProd_mul`: the product of the edge characters is multiplicative.
+* `TauCeti.ThetaLift.edgeCharProd_def`: the product of the edge characters as a product over
+  the edges of `w`.
+* `TauCeti.ThetaLift.edgeCharProd_insert`: adding an edge multiplies by its character.
 * `TauCeti.ThetaLift.IsPathDatum.mono`: a path datum with bound `N` has every larger bound.
 * `TauCeti.ThetaLift.isPathDatum_one_empty`: the constant `1` is a path datum on no edges.
 
@@ -55,38 +57,45 @@ namespace TauCeti.ThetaLift
 variable {R C V : Type*} [CommRing R] [CommRing C] {r : V → ℕ}
 
 /-- The product over the edges `e = (p, q)` of `w` of the characters `χ e` at
-`det (g q) / det (g p)`, for a family `g` of invertible matrices at the nodes. -/
+`det (g q) / det (g p)`, for a family `g` of invertible matrices at the nodes: the edge
+determinant character (`TauCeti.ThetaLift.edgeDetCharacter`) of the edges of `w`. -/
 noncomputable def edgeCharProd (χ : V × V → MulChar R C) (g : ∀ v, GL (Fin (r v)) R)
     (w : Finset (V × V)) : C :=
-  ∏ e ∈ w, χ e ↑((g e.2).det * (g e.1).det⁻¹)
+  edgeDetCharacter (fun e : w ↦ e.val.1) (fun e : w ↦ e.val.2) (MonoidHom.id _)
+    (fun e ↦ (χ e.val).toMonoidHom.comp (Units.coeHom R)) g
 
 /-- The product of the edge characters of `w` at the family `g`. -/
 theorem edgeCharProd_def (χ : V × V → MulChar R C) (g : ∀ v, GL (Fin (r v)) R)
     (w : Finset (V × V)) :
-    edgeCharProd χ g w = ∏ e ∈ w, χ e ↑((g e.2).det * (g e.1).det⁻¹) := (rfl)
+    edgeCharProd χ g w = ∏ e ∈ w, χ e ↑((g e.2).det * (g e.1).det⁻¹) := by
+  rw [edgeCharProd, edgeDetCharacter_apply, ← prod_coe_sort w]
+  simp only [MonoidHom.id_apply, MonoidHom.coe_comp, Function.comp_apply, Units.coeHom_apply,
+    MulChar.coe_toMonoidHom]
 
 /-- The product of the edge characters is multiplicative in the family. -/
 theorem edgeCharProd_mul (χ : V × V → MulChar R C) (g h : ∀ v, GL (Fin (r v)) R)
     (w : Finset (V × V)) :
-    edgeCharProd χ (g * h) w = edgeCharProd χ g w * edgeCharProd χ h w := by
-  rw [edgeCharProd, edgeCharProd, edgeCharProd, ← prod_mul_distrib]
-  refine prod_congr rfl fun e _ ↦ ?_
-  rw [← map_mul, ← Units.val_mul]
-  congr 2
-  simp only [Pi.mul_apply, map_mul, mul_inv]
-  ac_rfl
+    edgeCharProd χ (g * h) w = edgeCharProd χ g w * edgeCharProd χ h w :=
+  map_mul _ g h
 
 /-- The identity family has trivial edge characters. -/
 @[simp]
 theorem edgeCharProd_one (χ : V × V → MulChar R C) (w : Finset (V × V)) :
-    edgeCharProd χ (1 : ∀ v, GL (Fin (r v)) R) w = 1 := by
-  simp [edgeCharProd]
+    edgeCharProd χ (1 : ∀ v, GL (Fin (r v)) R) w = 1 :=
+  map_one _
 
 /-- On no edges the product of the edge characters is `1`. -/
 @[simp]
 theorem edgeCharProd_empty (χ : V × V → MulChar R C) (g : ∀ v, GL (Fin (r v)) R) :
     edgeCharProd χ g ∅ = 1 := by
-  simp [edgeCharProd]
+  simp [edgeCharProd_def]
+
+/-- Adding an edge `e` to `w` multiplies the product of the edge characters by the character
+of `e`. -/
+theorem edgeCharProd_insert [DecidableEq V] (χ : V × V → MulChar R C)
+    (g : ∀ v, GL (Fin (r v)) R) {w : Finset (V × V)} {e : V × V} (he : e ∉ w) :
+    edgeCharProd χ g (insert e w) = χ e ↑((g e.2).det * (g e.1).det⁻¹) * edgeCharProd χ g w := by
+  rw [edgeCharProd_def, edgeCharProd_def, prod_insert he]
 
 variable (R r) in
 /-- The tuples of matrices on all ordered pairs of nodes: `S (p, q)` is a matrix from

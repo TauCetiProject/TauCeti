@@ -9,7 +9,6 @@ public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.NumberTheory.MulChar.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Frame
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 /-!
 # Matched functions on complementary matrix blocks
@@ -128,11 +127,15 @@ theorem AreMatrixPartners.row_mul_left (h : O.AreMatrixPartners χ Φ Ψ) (u : G
       Matrix.map_mul]
   by_cases hx : ∃ k : GL (b ⊕ a) O, k⁻¹.val.toRows₂.map Subtype.val = x
   · obtain ⟨k, rfl⟩ := hx
+    have hdet : (k * fromBlocksGL ((1 : GL b O), u⁻¹)).val.det = k.val.det * u⁻¹.val.det := by
+      simp only [Units.val_mul, det_mul, coe_fromBlocksGL, det_fromBlocks_zero₂₁, Units.val_one,
+        det_one, one_mul]
+    have hχ : χ u.val.det * χ u⁻¹.val.det = 1 := by
+      rw [← map_mul, ← det_mul, ← Units.val_mul, mul_inv_cancel, Units.val_one, det_one, map_one]
     rw [h_frame, h.apply_toRows₂_inv_eq, h.apply_toRows₂_inv_eq,
-      GeneralLinearGroup.toCols₁_coe_mul_fromBlocksGL, Units.val_one, Matrix.mul_one, Units.val_mul,
-      det_mul, coe_fromBlocksGL, det_fromBlocks_zero₂₁, Units.val_one, det_one, one_mul,
-      map_mul, ← mul_assoc, ← mul_assoc, mul_right_comm (χ u.val.det), ← map_mul, ← det_mul,
-      ← Units.val_mul, mul_inv_cancel, Units.val_one, det_one, map_one, one_mul]
+      GeneralLinearGroup.toCols₁_coe_mul_fromBlocksGL, Units.val_one, Matrix.mul_one, hdet, map_mul,
+      show ∀ d e f g : C, d * (e * f * g) = e * (d * f) * g from fun _ _ _ _ ↦ by ac_rfl, hχ,
+      mul_one]
   · have h_zero : Φ x = 0 := by
       by_contra hne
       exact hx (h.row_support x hne)
@@ -262,15 +265,5 @@ theorem existsUnique_areMatrixPartners_single_iff [DecidableEq (Matrix (b ⊕ a)
         (Pi.support_single_subset (Function.mem_support.mpr hy))).symm⟩
     · intro g u
       simp [hu.elim u 1]
-/-- The restriction of a character to a subring, at the determinant of an invertible matrix over
-the subring, is the character at the determinant of the matrix seen over the ambient ring. -/
-theorem _root_.MulChar.domRestrict_apply_det {n : Type*} [Fintype n] [DecidableEq n]
-    (φ : MulChar A C) (k : GL n O) :
-    φ.domRestrict O k.val.det = φ ↑(GeneralLinearGroup.map O.subtype k).det := by
-  rw [← GeneralLinearGroup.val_det_apply, MulChar.domRestrict, MulChar.ofUnitHom_coe,
-    MonoidHom.coe_comp, Function.comp_apply, MulChar.coe_toUnitHom, Units.coe_map,
-    GeneralLinearGroup.val_det_apply, GeneralLinearGroup.val_det_apply,
-    GeneralLinearGroup.coe_map_subtype]
-  exact congrArg φ (RingHom.map_det O.subtype k.val)
 
 end Subring

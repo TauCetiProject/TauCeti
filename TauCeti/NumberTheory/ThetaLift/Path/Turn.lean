@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ThetaLift.PathDatum
+public import TauCeti.NumberTheory.ThetaLift.Path.Datum
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Diagonal
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
 public import TauCeti.LinearAlgebra.Matrix.MatchedFunctions.Basic
 public import TauCeti.LinearAlgebra.Matrix.Trace.ColumnFourier
@@ -14,6 +15,7 @@ import TauCeti.Data.Matrix.ColumnRowPartitioned
 import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Frame
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+import TauCeti.NumberTheory.MulChar.Lemmas
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UnimodularFrame.Semilocal
 
 /-!
@@ -109,6 +111,11 @@ the product of the characters of the two old edges. -/
 noncomputable def char (χ : V × V → MulChar R C) : MulChar R C :=
   (χ (c.low, c.fst) * χ (c.lowExt, c.snd))⁻¹
 
+/-- The character of the corner is the inverse of the product of the characters of the two old
+edges. -/
+theorem char_def (χ : V × V → MulChar R C) :
+    c.char χ = (χ (c.low, c.fst) * χ (c.lowExt, c.snd))⁻¹ := (rfl)
+
 section Tuples
 
 variable [DecidableEq V] (S : PairTuple R r)
@@ -129,6 +136,31 @@ def newMatrix : Matrix (Fin (r c.high)) (Fin (r c.fst) ⊕ B) R :=
 def newRow : Matrix T B R :=
   ((S (c.snd, c.highExt)).submatrix c.highEquiv c.sndEquiv).toRows₂
 
+omit [CommRing R] [DecidableEq V] in
+/-- The matrix `y` read on the old edges: the matrix on `V' → W₁` above the first columns of the
+matrix on `U' → W₂`. -/
+theorem oldMatrix_def : c.oldMatrix S =
+    fromRows (S (c.low, c.fst)) ((S (c.lowExt, c.snd)).submatrix c.sndEquiv c.lowEquiv).toCols₁ :=
+  (rfl)
+
+omit [CommRing R] [DecidableEq V] in
+/-- The column `v` read on the old edges: the last columns of the matrix on `U' → W₂`. -/
+theorem oldColumn_def :
+    c.oldColumn S = ((S (c.lowExt, c.snd)).submatrix c.sndEquiv c.lowEquiv).toCols₂ := (rfl)
+
+omit [CommRing R] [DecidableEq V] in
+/-- The matrix `x` read on the new edges: the matrix on `W₁ → V` beside the first rows of the
+matrix on `W₂ → U`. -/
+theorem newMatrix_def : c.newMatrix S =
+    fromCols (S (c.fst, c.high))
+      ((S (c.snd, c.highExt)).submatrix c.highEquiv c.sndEquiv).toRows₁ :=
+  (rfl)
+
+omit [CommRing R] [DecidableEq V] in
+/-- The row `v'` read on the new edges: the last rows of the matrix on `W₂ → U`. -/
+theorem newRow_def :
+    c.newRow S = ((S (c.snd, c.highExt)).submatrix c.highEquiv c.sndEquiv).toRows₂ := (rfl)
+
 /-- The tuple with `y` and `v` on the old edges and the matrices of `S` elsewhere. -/
 def oldTuple (y : Matrix (Fin (r c.fst) ⊕ B) (Fin (r c.low)) R) (v : Matrix B T R) :
     PairTuple R r :=
@@ -140,6 +172,18 @@ def newTuple (x : Matrix (Fin (r c.high)) (Fin (r c.fst) ⊕ B) R) (v' : Matrix 
     PairTuple R r :=
   update (update S (c.fst, c.high) x.toCols₁) (c.snd, c.highExt)
     ((fromRows x.toCols₂ v').submatrix c.highEquiv.symm c.sndEquiv.symm)
+
+omit [CommRing R] in
+/-- Putting back on the old edges the matrix and the column read there gives the tuple back. -/
+@[simp]
+theorem oldTuple_oldMatrix_oldColumn : c.oldTuple S (c.oldMatrix S) (c.oldColumn S) = S := by
+  simp [oldTuple, oldMatrix, oldColumn]
+
+omit [CommRing R] in
+/-- Putting back on the new edges the matrix and the row read there gives the tuple back. -/
+@[simp]
+theorem newTuple_newMatrix_newRow : c.newTuple S (c.newMatrix S) (c.newRow S) = S := by
+  simp [newTuple, newMatrix, newRow]
 
 variable {S}
 
@@ -159,6 +203,7 @@ theorem newRow_newTuple (x : Matrix (Fin (r c.high)) (Fin (r c.fst) ⊕ B) R) (v
 
 omit [CommRing R] in
 /-- On the old edge at `U'`, the tuple with `y` and `v` carries the rows `y₂` of `y` and `v`. -/
+@[simp]
 theorem oldTuple_lowExt_snd (y : Matrix (Fin (r c.fst) ⊕ B) (Fin (r c.low)) R)
     (v : Matrix B T R) :
     c.oldTuple S y v (c.lowExt, c.snd) =
@@ -167,6 +212,7 @@ theorem oldTuple_lowExt_snd (y : Matrix (Fin (r c.fst) ⊕ B) (Fin (r c.low)) R)
 
 omit [CommRing R] in
 /-- On the new edge at `U`, the tuple with `x` and `v'` carries the columns `x₂` of `x` and `v'`. -/
+@[simp]
 theorem newTuple_snd_highExt (x : Matrix (Fin (r c.high)) (Fin (r c.fst) ⊕ B) R)
     (v' : Matrix T B R) :
     c.newTuple S x v' (c.snd, c.highExt) =
@@ -175,32 +221,37 @@ theorem newTuple_snd_highExt (x : Matrix (Fin (r c.high)) (Fin (r c.fst) ⊕ B) 
 
 end Tuples
 
-variable [Fintype T] [DecidableEq T]
-
-/-- A family at `U'` that is `k ⊕ 1` in the basis of `V'` and `T`. -/
+/-- The invertible matrix at `U'` that is `k ⊕ 1` in the basis of `V'` and `T`: the extension
+of `k` by the identity. -/
 noncomputable abbrev lowGL (k : GL (Fin (r c.low)) R) : GL (Fin (r c.lowExt)) R :=
-  c.lowEquiv.reindexGL R (fromBlocksGL (k, 1))
+  (Embedding.inl.trans c.lowEquiv.toEmbedding).extendGL R k
 
-/-- A family at `U` that is `k ⊕ 1` in the basis of `V` and `T`. -/
+/-- The invertible matrix at `U` that is `k ⊕ 1` in the basis of `V` and `T`: the extension of `k`
+by the identity. -/
 noncomputable abbrev highGL (k : GL (Fin (r c.high)) R) : GL (Fin (r c.highExt)) R :=
-  c.highEquiv.reindexGL R (fromBlocksGL (k, 1))
+  (Embedding.inl.trans c.highEquiv.toEmbedding).extendGL R k
 
-/-- The inverse of `k ⊕ 1` at `U` is `k⁻¹ ⊕ 1`. -/
-theorem highGL_inv (k : GL (Fin (r c.high)) R) : (c.highGL k)⁻¹ = c.highGL k⁻¹ := by
-  rw [highGL, highGL, ← map_inv, ← map_inv, Prod.inv_mk, inv_one]
+-- The type `T` is finite: it numbers part of the basis of `U'`.
+private theorem finite_T (c : Corner r B T) : Finite T :=
+  Finite.of_injective (c.lowEquiv ∘ Sum.inr) (c.lowEquiv.injective.comp Sum.inr_injective)
+
+/-- The matrix of `k ⊕ 1` at `U'`. -/
+theorem coe_lowGL [DecidableEq T] (k : GL (Fin (r c.low)) R) :
+    (c.lowGL k).val = (fromBlocks k.val 0 0 1).submatrix c.lowEquiv.symm c.lowEquiv.symm := by
+  have := c.finite_T
+  have := Fintype.ofFinite T
+  rw [lowGL, Embedding.extendGL_trans, MonoidHom.comp_apply, Embedding.extendGL_inl_apply,
+    Embedding.extendGL_toEmbedding]
+  simp
 
 /-- The matrix of `k ⊕ 1` at `U`. -/
-theorem coe_highGL (k : GL (Fin (r c.high)) R) :
+theorem coe_highGL [DecidableEq T] (k : GL (Fin (r c.high)) R) :
     (c.highGL k).val = (fromBlocks k.val 0 0 1).submatrix c.highEquiv.symm c.highEquiv.symm := by
-  simp [highGL]
-
-/-- The determinant of `k ⊕ 1` at `U` is that of `k`. -/
-theorem det_highGL (k : GL (Fin (r c.high)) R) : (c.highGL k).det = k.det :=
-  Units.ext (by simp)
-
-/-- The determinant of `k ⊕ 1` at `U'` is that of `k`. -/
-theorem det_lowGL (k : GL (Fin (r c.low)) R) : (c.lowGL k).det = k.det :=
-  Units.ext (by simp)
+  have := c.finite_T
+  have := Fintype.ofFinite T
+  rw [highGL, Embedding.extendGL_trans, MonoidHom.comp_apply, Embedding.extendGL_inl_apply,
+    Embedding.extendGL_toEmbedding]
+  simp
 
 /-- The conditions under which the corner is a turn of a path whose other edges are `w`, for the
 admissible families `G`, the edge characters `χ` and the vertical edges `vertical`. -/
@@ -222,10 +273,9 @@ structure IsTurn [DecidableEq V] (G : Subgroup (∀ v, GL (Fin (r v)) R))
   /-- An admissible family acts at `U` only through its element at `V`. -/
   apply_highExt (g : ∀ v, GL (Fin (r v)) R) (hg : g ∈ G) : g c.highExt = c.highGL (g c.high)
   /-- The node `V'` is inner: any element `k` may act there, through `k ⊕ 1` at `U'`. -/
-  exists_eq_low (g : ∀ v, GL (Fin (r v)) R) (hg : g ∈ G) (k : GL (Fin (r c.low)) R) :
+  exists_apply_low_eq (g : ∀ v, GL (Fin (r v)) R) (hg : g ∈ G) (k : GL (Fin (r c.low)) R) :
     ∃ g' ∈ G, g' c.low = k ∧ g' c.lowExt = c.lowGL k ∧
       ∀ q, q ≠ c.low → q ≠ c.lowExt → g' q = g q
-
 
 section TurnBasic
 
@@ -292,6 +342,31 @@ theorem newMatrix_newTuple : c.newMatrix (c.newTuple S x v') = x := by
   rw [newMatrix, hc.newTuple_fst_high]
   simp [newTuple]
 
+/-- A family that agrees with `g` away from the removed nodes agrees with `g` at `W₁` and `W₂`. -/
+theorem apply_fst_eq_and_apply_snd_eq {g g' : ∀ v, GL (Fin (r v)) R}
+    (h_other : ∀ q, q ≠ c.low → q ≠ c.lowExt → g' q = g q) :
+    g' c.fst = g c.fst ∧ g' c.snd = g c.snd :=
+  ⟨h_other _ (hc.ne_low_and_ne_lowExt _ (by simp)).1 (hc.ne_low_and_ne_lowExt _ (by simp)).2,
+    h_other _ (hc.ne_low_and_ne_lowExt _ (by simp)).1 (hc.ne_low_and_ne_lowExt _ (by simp)).2⟩
+
+/-- A family that agrees with `g` away from the removed nodes agrees with `g` at both ends of a
+kept edge. -/
+theorem apply_eq_and_apply_eq_of_mem {g g' : ∀ v, GL (Fin (r v)) R}
+    (h_other : ∀ q, q ≠ c.low → q ≠ c.lowExt → g' q = g q) {e : V × V} (he : e ∈ w) :
+    g' e.1 = g e.1 ∧ g' e.2 = g e.2 := by
+  have := hc.endpoints_notMem e he
+  exact ⟨h_other e.1 (by grind) (by grind), h_other e.2 (by grind) (by grind)⟩
+
+/-- A family that agrees with `g` away from the removed nodes has the same characters as `g` on
+the kept edges. -/
+theorem edgeCharProd_eq_of_apply_eq {g g' : ∀ v, GL (Fin (r v)) R}
+    (h_other : ∀ q, q ≠ c.low → q ≠ c.lowExt → g' q = g q) :
+    edgeCharProd χ g' w = edgeCharProd χ g w := by
+  rw [edgeCharProd_def, edgeCharProd_def]
+  refine prod_congr rfl fun e he ↦ ?_
+  obtain ⟨h₁, h₂⟩ := hc.apply_eq_and_apply_eq_of_mem h_other he
+  rw [h₁, h₂]
+
 end IsTurn
 
 end TurnBasic
@@ -306,53 +381,58 @@ noncomputable abbrev sndGL (g : ∀ v, GL (Fin (r v)) R) : GL B R :=
 noncomputable abbrev sumGL (g : ∀ v, GL (Fin (r v)) R) : GL (Fin (r c.fst) ⊕ B) R :=
   fromBlocksGL (g c.fst, c.sndGL g)
 
-omit [Fintype T] [DecidableEq T] in
-/-- The element of a family at `W₂` is the element in the basis of the square, reindexed. -/
+/-- The inverse of the element of a family at `W₂` is the inverse of the element in the basis of the
+square, reindexed. -/
 theorem val_inv_apply_snd (g : ∀ v, GL (Fin (r v)) R) :
     ((g c.snd)⁻¹ : GL (Fin (r c.snd)) R).val =
       ((c.sndGL g)⁻¹).val.submatrix c.sndEquiv.symm c.sndEquiv.symm := by
   simp [sndGL, ← map_inv]
 
-omit [Fintype T] [DecidableEq T] in
 /-- The element of a family at `W₂` is the element in the basis of the square, reindexed. -/
 theorem val_apply_snd (g : ∀ v, GL (Fin (r v)) R) :
     (g c.snd).val = (c.sndGL g).val.submatrix c.sndEquiv.symm c.sndEquiv.symm := by
   simp [sndGL]
 
-omit [Fintype T] [DecidableEq T] in
 /-- The determinant of the element of a family on `W₁ ⊕ W₂`. -/
 theorem det_sumGL (g : ∀ v, GL (Fin (r v)) R) :
     (c.sumGL g).det = (g c.fst).det * (g c.snd).det :=
   Units.ext (by simp only [Units.val_mul, GeneralLinearGroup.val_det_apply, sumGL, det_fromBlocksGL,
     sndGL, Equiv.coe_reindexGL, det_submatrix_equiv_self])
 
-omit [Fintype T] [DecidableEq T] in
 /-- The inverse of the element of a family on `W₁ ⊕ W₂` is the element of the inverse family. -/
 theorem sumGL_inv (g : ∀ v, GL (Fin (r v)) R) :
     (c.sumGL g)⁻¹ = fromBlocksGL ((g c.fst)⁻¹, (c.sndGL g)⁻¹) := by
   rw [sumGL, ← map_inv, Prod.inv_mk]
 
-omit [Fintype T] [DecidableEq T] in
-/-- The rows of `W₁` of `(g ⊕ h)⁻¹ * y * k`. -/
-theorem toRows₁_sumGL_inv_mul (g : ∀ v, GL (Fin (r v)) R)
+-- The first rows of a block diagonal matrix times `M`.
+private theorem toRows₁_fromBlocks_mul {m₁ m₂ n₁ n₂ p : Type*} [Fintype n₁] [Fintype n₂]
+    (A : Matrix m₁ n₁ R) (D : Matrix m₂ n₂ R) (M : Matrix (n₁ ⊕ n₂) p R) :
+    (fromBlocks A 0 0 D * M).toRows₁ = A * M.toRows₁ := by
+  ext i j
+  simp [toRows₁, Matrix.mul_apply, Fintype.sum_sum_type]
+
+-- The last rows of a block diagonal matrix times `M`.
+private theorem toRows₂_fromBlocks_mul {m₁ m₂ n₁ n₂ p : Type*} [Fintype n₁] [Fintype n₂]
+    (A : Matrix m₁ n₁ R) (D : Matrix m₂ n₂ R) (M : Matrix (n₁ ⊕ n₂) p R) :
+    (fromBlocks A 0 0 D * M).toRows₂ = D * M.toRows₂ := by
+  ext i j
+  simp [toRows₂, Matrix.mul_apply, Fintype.sum_sum_type]
+
+-- The rows of `W₁` of `(g ⊕ h)⁻¹ * y * k`.
+private theorem toRows₁_sumGL_inv_mul (g : ∀ v, GL (Fin (r v)) R)
     (y : Matrix (Fin (r c.fst) ⊕ B) (Fin (r c.low)) R) (k : GL (Fin (r c.low)) R) :
     ((c.sumGL g)⁻¹.val * y * k.val).toRows₁ = (g c.fst)⁻¹.val * y.toRows₁ * k.val := by
-  conv_lhs => rw [← fromRows_toRows y]
-  rw [sumGL_inv, coe_fromBlocksGL, fromBlocks_mul_fromRows, fromRows_mul, toRows₁_fromRows,
-    Matrix.zero_mul, add_zero]
+  rw [sumGL_inv, coe_fromBlocksGL, toRows₁_mul, toRows₁_fromBlocks_mul]
 
-omit [Fintype T] [DecidableEq T] in
-/-- The rows of `W₂` of `(g ⊕ h)⁻¹ * y * k`. -/
-theorem toRows₂_sumGL_inv_mul (g : ∀ v, GL (Fin (r v)) R)
+-- The rows of `W₂` of `(g ⊕ h)⁻¹ * y * k`.
+private theorem toRows₂_sumGL_inv_mul (g : ∀ v, GL (Fin (r v)) R)
     (y : Matrix (Fin (r c.fst) ⊕ B) (Fin (r c.low)) R) (k : GL (Fin (r c.low)) R) :
     ((c.sumGL g)⁻¹.val * y * k.val).toRows₂ = (c.sndGL g)⁻¹.val * y.toRows₂ * k.val := by
-  conv_lhs => rw [← fromRows_toRows y]
-  rw [sumGL_inv, coe_fromBlocksGL, fromBlocks_mul_fromRows, fromRows_mul, toRows₂_fromRows,
-    Matrix.zero_mul, zero_add]
+  rw [sumGL_inv, coe_fromBlocksGL, toRows₂_mul, toRows₂_fromBlocks_mul]
 
 section Fourier
 
-variable [DecidableEq V] [Fintype R]
+variable [DecidableEq V] [Fintype R] [Fintype T] [DecidableEq T]
 
 /-- The Fourier transform `Ψ̂'(y, v') = ∑ v, Ψ'(y, v) ψ(tr (v' v))` of `Ψ'` in the column `v` of
 the line, the matrices on the other edges being those of `S`. -/
@@ -371,7 +451,8 @@ end Fourier
 
 section Turn
 
-variable [DecidableEq V] {G : Subgroup (∀ v, GL (Fin (r v)) R)} {χ : V × V → MulChar R C}
+variable [DecidableEq V] [Fintype T] [DecidableEq T] {G : Subgroup (∀ v, GL (Fin (r v)) R)}
+  {χ : V × V → MulChar R C}
   {vertical : Set (V × V)} {w : Finset (V × V)} {N : ℕ} {Ψ' : PairTuple R r → C} {c}
 
 namespace IsTurn
@@ -395,6 +476,7 @@ theorem columnFourier_congr [Fintype R] (ψ : AddChar R C)
 
 variable {S : PairTuple R r} (y : Matrix (Fin (r c.fst) ⊕ B) (Fin (r c.low)) R)
 
+omit [Fintype T] [DecidableEq T] in
 /-- Let `g'` be a family that is `k` at `V'`, `k ⊕ 1` at `U'` and `g` elsewhere. Moving the tuple
 with `y` and `v` on the old edges by `g'` moves `S` by `g`, `y` to `(g ⊕ h)⁻¹ * y * k` and `v` to
 `h⁻¹ * v`, where `g ⊕ h` is the element of `g` on `W₁ ⊕ W₂`. -/
@@ -405,22 +487,22 @@ theorem changeEdgeBases_oldTuple_apply {g g' : ∀ v, GL (Fin (r v)) R}
     changeEdgeBases Prod.fst Prod.snd g' (c.oldTuple S y v) e =
       c.oldTuple (changeEdgeBases Prod.fst Prod.snd g S) ((c.sumGL g)⁻¹.val * y * k.val)
         ((c.sndGL g)⁻¹.val * v) e := by
-  have h_fst : g' c.fst = g c.fst := h_other _ (hc.ne_low_and_ne_lowExt _ (by simp)).1
-    (hc.ne_low_and_ne_lowExt _ (by simp)).2
-  have h_snd : g' c.snd = g c.snd := h_other _ (hc.ne_low_and_ne_lowExt _ (by simp)).1
-    (hc.ne_low_and_ne_lowExt _ (by simp)).2
+  classical
+  have := c.finite_T
+  have := Fintype.ofFinite T
+  obtain ⟨h_fst, h_snd⟩ := hc.apply_fst_eq_and_apply_snd_eq h_other
   obtain rfl | rfl | he : e = (c.lowExt, c.snd) ∨ e = (c.low, c.fst) ∨ e ∈ w := by
     simpa using he
   · rw [changeEdgeBases_apply]
-    simp only [oldTuple, update_self, h_snd, h_ext, val_inv_apply_snd, lowGL, Equiv.coe_reindexGL,
-      coe_fromBlocksGL, Units.val_one, submatrix_mul_equiv, toRows₂_sumGL_inv_mul]
+    simp only [oldTuple, update_self, h_snd, h_ext, val_inv_apply_snd, coe_lowGL,
+      submatrix_mul_equiv, toRows₂_sumGL_inv_mul]
     congr 1
     simp [mul_fromCols, fromCols_mul_fromBlocks, Matrix.mul_assoc]
   · rw [changeEdgeBases_apply, hc.oldTuple_low_fst, hc.oldTuple_low_fst, h_fst, h_low,
       toRows₁_sumGL_inv_mul]
-  · have h_w := hc.endpoints_notMem e he
-    rw [changeEdgeBases_apply, hc.oldTuple_apply_of_mem _ _ he, hc.oldTuple_apply_of_mem _ _ he,
-      changeEdgeBases_apply, h_other e.1 (by grind) (by grind), h_other e.2 (by grind) (by grind)]
+  · rw [changeEdgeBases_apply, hc.oldTuple_apply_of_mem _ _ he, hc.oldTuple_apply_of_mem _ _ he,
+      changeEdgeBases_apply, (hc.apply_eq_and_apply_eq_of_mem h_other he).1,
+      (hc.apply_eq_and_apply_eq_of_mem h_other he).2]
 
 /-- Let `Ψ'` be a path datum on the old path, `g` an admissible family and `k` an invertible
 matrix at the removed node `V'`. Moving `S` by `g`, `v'` to `v' * h` and `y` to
@@ -434,40 +516,26 @@ theorem mul_columnFourier_changeEdgeBases [Fintype R] (ψ : AddChar R C)
         c.columnFourier ψ Ψ' (changeEdgeBases Prod.fst Prod.snd g S) (v' * (c.sndGL g).val)
           ((c.sumGL g)⁻¹.val * y * k.val) =
       c.columnFourier ψ Ψ' S v' y := by
-  obtain ⟨g', hg', h_low, h_ext, h_other⟩ := hc.exists_eq_low g hg k
-  have h_fst : g' c.fst = g c.fst := h_other _ (hc.ne_low_and_ne_lowExt _ (by simp)).1
-    (hc.ne_low_and_ne_lowExt _ (by simp)).2
-  have h_snd : g' c.snd = g c.snd := h_other _ (hc.ne_low_and_ne_lowExt _ (by simp)).1
-    (hc.ne_low_and_ne_lowExt _ (by simp)).2
-  have h_w : edgeCharProd χ g' w = edgeCharProd χ g w := by
-    rw [edgeCharProd_def, edgeCharProd_def]
-    refine prod_congr rfl fun e he ↦ ?_
-    have := hc.endpoints_notMem e he
-    rw [h_other e.1 (by grind) (by grind), h_other e.2 (by grind) (by grind)]
+  obtain ⟨g', hg', h_low, h_ext, h_other⟩ := hc.exists_apply_low_eq g hg k
+  obtain ⟨h_fst, h_snd⟩ := hc.apply_fst_eq_and_apply_snd_eq h_other
+  have h_notMem : (c.lowExt, c.snd) ∉ insert (c.low, c.fst) w := by
+    simp [hc.lowExt_snd_notMem, hc.low_fst_ne_lowExt_snd.symm]
   have h_char : edgeCharProd χ g' (c.oldEdges w) =
       c.char χ ↑k.det * χ (c.low, c.fst) ↑(g c.fst).det * χ (c.lowExt, c.snd) ↑(g c.snd).det *
         edgeCharProd χ g w := by
-    have h_notMem : (c.lowExt, c.snd) ∉ insert (c.low, c.fst) w := by
-      simp [hc.lowExt_snd_notMem, hc.low_fst_ne_lowExt_snd.symm]
-    rw [edgeCharProd_def, prod_insert h_notMem, prod_insert hc.low_fst_notMem, ← edgeCharProd_def,
-      h_w, h_low, h_ext, h_fst, h_snd, det_lowGL]
-    simp only [char, MulChar.inv_apply, MulChar.coeToFun_mul, Pi.mul_apply, Ring.inverse_unit,
+    rw [edgeCharProd_insert _ _ h_notMem, edgeCharProd_insert _ _ hc.low_fst_notMem,
+      hc.edgeCharProd_eq_of_apply_eq h_other, h_low, h_ext, h_fst, h_snd, Embedding.det_extendGL]
+    simp only [char_def, MulChar.inv_apply, MulChar.coeToFun_mul, Pi.mul_apply, Ring.inverse_unit,
       Units.val_mul, map_mul]
     ring
-  let u : Matrix B B R := (c.sndGL g).val
-  let e : Matrix B T R ≃ Matrix B T R :=
-    ⟨fun v ↦ (c.sndGL g)⁻¹.val * v, fun v ↦ u * v,
-      fun v ↦ by simp [u, ← Matrix.mul_assoc], fun v ↦ by simp [u, ← Matrix.mul_assoc]⟩
-  rw [columnFourier_apply, columnFourier_apply, mul_sum, ← h_char]
-  refine (Fintype.sum_equiv e _ _ fun v ↦ ?_).symm
-  have h_trace : (v' * (c.sndGL g).val * ((c.sndGL g)⁻¹.val * v)).trace = (v' * v).trace := by
-    rw [Matrix.mul_assoc, ← Matrix.mul_assoc (c.sndGL g).val, Units.mul_inv, Matrix.one_mul]
-  have h_tuple : Ψ' (changeEdgeBases Prod.fst Prod.snd g' (c.oldTuple S y v)) =
-      Ψ' (c.oldTuple (changeEdgeBases Prod.fst Prod.snd g S) ((c.sumGL g)⁻¹.val * y * k.val)
-        ((c.sndGL g)⁻¹.val * v)) :=
-    hΨ'.dependsOn fun e he ↦ hc.changeEdgeBases_oldTuple_apply y h_low h_ext h_other v he
-  simp only [e, Equiv.coe_fn_mk, h_trace, ← h_tuple, ← mul_assoc,
-    hΨ'.edgeCharProd_mul_apply_changeEdgeBases g' hg']
+  rw [columnFourier, columnFourier, toRows₂_sumGL_inv_mul, ← h_char]
+  refine ψ.mul_columnFourier_eq_of_mul_fromBlocks (c.sndGL g) k.val _ _ fun v ↦ ?_
+  simp only [toCols₁_fromCols, toCols₂_fromCols, fromRows_toRows, mul_fromCols,
+    fromCols_mul_fromBlocks, Matrix.mul_zero, Matrix.mul_one, add_zero, zero_add]
+  rw [← toRows₂_sumGL_inv_mul, fromRows_toRows,
+    ← hΨ'.edgeCharProd_mul_apply_changeEdgeBases g' hg' (c.oldTuple S y v)]
+  exact congrArg _ (hΨ'.dependsOn fun e he ↦
+    (hc.changeEdgeBases_oldTuple_apply y h_low h_ext h_other v he).symm)
 
 end IsTurn
 
@@ -475,18 +543,29 @@ end Turn
 
 section Turned
 
-variable [DecidableEq V] [Fintype R]
+variable [DecidableEq V] [Fintype R] [Fintype T] [DecidableEq T]
 
 /-- The Fourier transform in the column of the line, as a function of the first columns
-`b ⊕ a → b` of an invertible matrix, where `b ⊕ a` is the basis of `V' ⊕ V` and `ε` identifies
-it with that of `W₁ ⊕ W₂`. -/
+`b → b ⊕ a` of an invertible matrix, where `b` is the basis of `V'`, `a` that of `V`, and `ε`
+identifies the basis `b ⊕ a` of `V' ⊕ V` with that of `W₁ ⊕ W₂`. -/
 noncomputable def colDatum (ψ : AddChar R C) (Ψ' : PairTuple R r → C)
     (ε : Fin (r c.low) ⊕ Fin (r c.high) ≃ Fin (r c.fst) ⊕ B) (S : PairTuple R r)
     (v' : Matrix T B R) (y : Matrix (Fin (r c.low) ⊕ Fin (r c.high)) (Fin (r c.low)) R) : C :=
   c.columnFourier ψ Ψ' S v' (y.submatrix ε.symm id)
 
-/-- The turned datum: the matrix partner of the Fourier transform in the column of the line, at
-the matrix `x : W₁ ⊕ W₂ → V` and the row `v' : W₂ → T` read on the new edges. -/
+/-- The datum of the first columns is the Fourier transform in the column of the line, with the
+rows reindexed along `ε`. -/
+theorem colDatum_def (ψ : AddChar R C) (Ψ' : PairTuple R r → C)
+    (ε : Fin (r c.low) ⊕ Fin (r c.high) ≃ Fin (r c.fst) ⊕ B) (S : PairTuple R r)
+    (v' : Matrix T B R) (y : Matrix (Fin (r c.low) ⊕ Fin (r c.high)) (Fin (r c.low)) R) :
+    c.colDatum ψ Ψ' ε S v' y = c.columnFourier ψ Ψ' S v' (y.submatrix ε.symm id) := (rfl)
+
+/-- The turned datum: the candidate matrix partner (`Subring.matrixRowPartner`) of the Fourier
+transform in the column of the line, for the character of the corner, at the matrix
+`x : W₁ ⊕ W₂ → V` and the row `v' : W₂ → T` read on the new edges. Here `ε` identifies the basis
+of `V' ⊕ V` with that of `W₁ ⊕ W₂`; another choice can change the datum by the character of the
+corner at a sign. For a path datum at a turn it is a genuine matrix partner
+(`TauCeti.ThetaLift.Corner.IsTurn.areMatrixPartners_turned`). -/
 noncomputable def turned (χ : V × V → MulChar R C) (ψ : AddChar R C) (Ψ' : PairTuple R r → C)
     (ε : Fin (r c.low) ⊕ Fin (r c.high) ≃ Fin (r c.fst) ⊕ B) (S : PairTuple R r) : C :=
   (⊤ : Subring R).matrixRowPartner ((c.char χ).domRestrict ⊤)
@@ -496,7 +575,7 @@ end Turned
 
 section TurnedLemmas
 
-variable [DecidableEq V]
+variable [DecidableEq V] [Fintype T] [DecidableEq T]
   {G : Subgroup (∀ v, GL (Fin (r v)) R)} {χ : V × V → MulChar R C}
   {vertical : Set (V × V)} {w : Finset (V × V)} {N : ℕ} {Ψ' : PairTuple R r → C} {c}
 
@@ -505,9 +584,8 @@ at the tuple with `y` and some column `v`. -/
 theorem exists_apply_oldTuple_ne_zero [Fintype R] {ψ : AddChar R C} {S : PairTuple R r}
     {v' : Matrix T B R} {y : Matrix (Fin (r c.fst) ⊕ B) (Fin (r c.low)) R}
     (h : c.columnFourier ψ Ψ' S v' y ≠ 0) : ∃ v, Ψ' (c.oldTuple S y v) ≠ 0 := by
-  rw [columnFourier_apply] at h
-  obtain ⟨v, -, hv⟩ := exists_ne_zero_of_sum_ne_zero h
-  exact ⟨v, left_ne_zero_of_mul hv⟩
+  rw [columnFourier] at h
+  simpa using ψ.exists_ne_zero_of_columnFourier_ne_zero h
 
 omit [DecidableEq B] [Fintype T] [DecidableEq T] in
 /-- If the old datum is not zero at the tuple with `y` and `v`, then the rows of `W₂` of `y` have
@@ -528,38 +606,43 @@ namespace IsTurn
 variable (hc : c.IsTurn G χ vertical w)
 include hc
 
-/-- The matrix of the new edge at `U` moved by an admissible family `g`, in the bases of the
-square. -/
-theorem submatrix_changeEdgeBases_snd_highExt {g : ∀ v, GL (Fin (r v)) R} (hg : g ∈ G)
+-- The matrix of the new edge at `U` moved by an admissible family `g`, in the bases of the square.
+private theorem submatrix_changeEdgeBases_snd_highExt {g : ∀ v, GL (Fin (r v)) R} (hg : g ∈ G)
     (S : PairTuple R r) :
     (changeEdgeBases Prod.fst Prod.snd g S (c.snd, c.highExt)).submatrix c.highEquiv c.sndEquiv =
       fromBlocks (g c.high)⁻¹.val 0 0 1 *
         (S (c.snd, c.highExt)).submatrix c.highEquiv c.sndEquiv * (c.sndGL g).val := by
-  rw [changeEdgeBases_apply, hc.apply_highExt g hg, highGL_inv, coe_highGL, c.val_apply_snd g,
+  have h_inv : (c.highGL (g c.high))⁻¹ = c.highGL (g c.high)⁻¹ := (map_inv _ _).symm
+  rw [changeEdgeBases_apply, hc.apply_highExt g hg, h_inv, coe_highGL, c.val_apply_snd g,
     ← submatrix_mul_reindex_mul_submatrix _ ((S (c.snd, c.highExt)).submatrix c.highEquiv
       c.sndEquiv) _ c.highEquiv c.sndEquiv, ← Matrix.submatrix_mul_mul_submatrix]
   simp [reindex_apply]
 
+omit [Fintype T] [DecidableEq T] in
 /-- An admissible family `g` moves the row `v'` read on the new edges to `v' * h`, where `h` is
 the element of `g` at `W₂`. -/
 theorem newRow_changeEdgeBases {g : ∀ v, GL (Fin (r v)) R} (hg : g ∈ G) (S : PairTuple R r) :
     c.newRow (changeEdgeBases Prod.fst Prod.snd g S) = c.newRow S * (c.sndGL g).val := by
-  rw [newRow, newRow, hc.submatrix_changeEdgeBases_snd_highExt hg]
-  conv_lhs => rw [← fromRows_toRows ((S (c.snd, c.highExt)).submatrix c.highEquiv c.sndEquiv)]
-  rw [fromBlocks_mul_fromRows, fromRows_mul, toRows₂_fromRows, Matrix.zero_mul, zero_add,
-    Matrix.one_mul]
+  classical
+  have := c.finite_T
+  have := Fintype.ofFinite T
+  rw [newRow, newRow, hc.submatrix_changeEdgeBases_snd_highExt hg, toRows₂_mul,
+    toRows₂_fromBlocks_mul, Matrix.one_mul]
 
+omit [Fintype T] [DecidableEq T] in
 /-- An admissible family `g` moves the matrix `x` read on the new edges to `k⁻¹ * x * (g ⊕ h)`,
 where `k` is the element of `g` at `V` and `g ⊕ h` its element on `W₁ ⊕ W₂`. -/
 theorem newMatrix_changeEdgeBases {g : ∀ v, GL (Fin (r v)) R} (hg : g ∈ G) (S : PairTuple R r) :
     c.newMatrix (changeEdgeBases Prod.fst Prod.snd g S) =
       (g c.high)⁻¹.val * c.newMatrix S * (c.sumGL g).val := by
-  rw [newMatrix, newMatrix, hc.submatrix_changeEdgeBases_snd_highExt hg, changeEdgeBases_apply]
-  conv_lhs => rw [← fromRows_toRows ((S (c.snd, c.highExt)).submatrix c.highEquiv c.sndEquiv)]
-  rw [fromBlocks_mul_fromRows, fromRows_mul, toRows₁_fromRows]
+  classical
+  have := c.finite_T
+  have := Fintype.ofFinite T
+  rw [newMatrix, newMatrix, hc.submatrix_changeEdgeBases_snd_highExt hg, changeEdgeBases_apply,
+    toRows₁_mul, toRows₁_fromBlocks_mul]
   simp [mul_fromCols, fromCols_mul_fromBlocks, Matrix.mul_assoc]
 
-omit [Fintype B] [DecidableEq B] in
+omit [Fintype B] [DecidableEq B] [Fintype T] [DecidableEq T] in
 /-- If the old datum is not zero at the tuple with `y` and `v`, then the rows of `W₁` of `y` have
 a left inverse when the old edge at `V'` is vertical. -/
 theorem exists_mul_toRows₁_eq_one (hΨ' : IsPathDatum G χ vertical N (c.oldEdges w) Ψ')
@@ -569,7 +652,7 @@ theorem exists_mul_toRows₁_eq_one (hΨ' : IsPathDatum G χ vertical N (c.oldEd
   obtain ⟨L, hL⟩ := hΨ'.exists_mul_eq_one _ h (c.low, c.fst) (by simp) hv
   exact ⟨L, by rwa [hc.oldTuple_low_fst] at hL⟩
 
-omit [DecidableEq B] in
+omit [DecidableEq B] [Fintype T] [DecidableEq T] in
 /-- If the old datum is not zero at the tuple with `y` and `v`, then `y` has a left inverse. -/
 theorem exists_mul_eq_one (hΨ' : IsPathDatum G χ vertical N (c.oldEdges w) Ψ')
     {S : PairTuple R r} {y : Matrix (Fin (r c.fst) ⊕ B) (Fin (r c.low)) R} {v : Matrix B T R}
@@ -595,7 +678,6 @@ theorem char_mul_colDatum_mul [Fintype R] (ψ : AddChar R C)
   have h_sub : (y * k.val).submatrix ε.symm id = y.submatrix ε.symm id * k.val := by
     rw [submatrix_mul _ _ _ id _ Function.bijective_id, submatrix_id_id]
   simpa [colDatum, sumGL, sndGL, h_sub] using this
-
 
 /-- The Fourier transform of a path datum on the old path depends on `S` only through the
 matrices on the kept edges `w`. -/
@@ -632,17 +714,18 @@ theorem areMatrixPartners_colDatum [Fintype R] (ψ : AddChar R C)
   refine Subring.areMatrixPartners_matrixRowPartner (fun y hy ↦ ?_) fun g u ↦ ?_
   · obtain ⟨k, rfl⟩ := hc.exists_toCols₁_eq_of_colDatum_ne_zero hΨ' hy
     obtain ⟨k', hk'⟩ := GeneralLinearGroup.exists_map_subtype_top_eq k
-    exact ⟨k', by rw [← hk', GeneralLinearGroup.coe_map_subtype, toCols₁_map]⟩
+    exact ⟨k', by rw [← hk', GeneralLinearGroup.val_map_apply,
+      Subring.coe_subtype, toCols₁_map]⟩
   · have h_mul : (g.val.toCols₁ * u.val).map Subtype.val =
         g.val.toCols₁.map Subtype.val * (GeneralLinearGroup.map (⊤ : Subring R).subtype u).val :=
-      by ext i j; exact RingHom.map_matrix_mul _ _ i j (⊤ : Subring R).subtype
+      by rw [GeneralLinearGroup.val_map_apply, ← Subring.coe_subtype, Matrix.map_mul]
     rw [MulChar.domRestrict_apply_det, h_mul]
     exact hc.char_mul_colDatum_mul ψ hΨ' ε S v' _ _
 
 /-- Where the turned datum is not zero, the matrix `x` read on the new edges is the last rows of
 the inverse of an invertible matrix `k`, and the turned datum is given by the first columns
 of `k`. -/
-theorem exists_of_turned_ne_zero [Fintype R] (ψ : AddChar R C)
+theorem exists_toRows₂_inv_eq_and_turned_eq_of_turned_ne_zero [Fintype R] (ψ : AddChar R C)
     (hΨ' : IsPathDatum G χ vertical N (c.oldEdges w) Ψ')
     (ε : Fin (r c.low) ⊕ Fin (r c.high) ≃ Fin (r c.fst) ⊕ B) {S : PairTuple R r}
     (h : c.turned χ ψ Ψ' ε S ≠ 0) :
@@ -652,34 +735,35 @@ theorem exists_of_turned_ne_zero [Fintype R] (ψ : AddChar R C)
   have hP := hc.areMatrixPartners_colDatum ψ hΨ' ε S (c.newRow S)
   obtain ⟨k, hk⟩ := hP.row_support _ h
   refine ⟨GeneralLinearGroup.map (⊤ : Subring R).subtype k, ?_, ?_⟩
-  · rw [← hk, ← map_inv, GeneralLinearGroup.coe_map_subtype, toRows₂_map]
+  · rw [← hk, ← map_inv, GeneralLinearGroup.val_map_apply,
+      Subring.coe_subtype, toRows₂_map]
   · rw [turned, ← hk, hP.apply_toRows₂_inv_eq, MulChar.domRestrict_apply_det,
-      GeneralLinearGroup.coe_map_subtype, toCols₁_map]
+      GeneralLinearGroup.val_map_apply, Subring.coe_subtype, toCols₁_map]
 
-omit [Fintype B] [DecidableEq B] in
-/-- The product of the characters of the new edges at an admissible family. -/
-theorem edgeCharProd_newEdges {g : ∀ v, GL (Fin (r v)) R} (hg : g ∈ G) :
+omit [Fintype B] [DecidableEq B] [Fintype T] [DecidableEq T] in
+-- The product of the characters of the new edges at an admissible family, in the form in which it
+-- cancels against the characters of the old edges.
+private theorem edgeCharProd_newEdges {g : ∀ v, GL (Fin (r v)) R} (hg : g ∈ G) :
     edgeCharProd χ g (c.newEdges w) =
       χ (c.low, c.fst) ↑(g c.fst).det * χ (c.lowExt, c.snd) ↑(g c.snd).det *
         edgeCharProd χ g w * c.char χ ↑((g c.fst).det * (g c.snd).det) *
           c.char χ ↑(g c.high).det⁻¹ := by
   have h_notMem : (c.snd, c.highExt) ∉ insert (c.fst, c.high) w := by
     simp [hc.snd_highExt_notMem, hc.fst_high_ne_snd_highExt.symm]
-  have h_unit (φ : MulChar R C) (u : Rˣ) : φ ↑u⁻¹ * φ ↑u = 1 := by
-    rw [← map_mul, ← Units.val_mul, inv_mul_cancel, Units.val_one, map_one]
-  rw [edgeCharProd_def, prod_insert h_notMem, prod_insert hc.fst_high_notMem, ← edgeCharProd_def,
-    hc.apply_highExt g hg, det_highGL, hc.char_fst_high, hc.char_snd_highExt]
-  simp only [char, MulChar.inv_apply, MulChar.coeToFun_mul, Pi.mul_apply, Ring.inverse_unit,
+  -- The two cancellations: `χ u * χ u⁻¹ = 1` at the elements of `g` at `W₁` and at `W₂`.
+  have h_fst : χ (c.low, c.fst) ↑(g c.fst).det * χ (c.low, c.fst) ↑(g c.fst).det⁻¹ = 1 := by
+    rw [← map_mul, ← Units.val_mul, mul_inv_cancel, Units.val_one, map_one]
+  have h_snd : χ (c.lowExt, c.snd) ↑(g c.snd).det * χ (c.lowExt, c.snd) ↑(g c.snd).det⁻¹ = 1 := by
+    rw [← map_mul, ← Units.val_mul, mul_inv_cancel, Units.val_one, map_one]
+  -- The right side is the left side times the two cancelling products.
+  linear_combination (norm := skip)
+    -(χ (c.lowExt, c.snd) ↑(g c.snd).det * χ (c.lowExt, c.snd) ↑(g c.snd).det⁻¹ * h_fst + h_snd) *
+      edgeCharProd χ g (c.newEdges w)
+  rw [edgeCharProd_insert _ _ h_notMem, edgeCharProd_insert _ _ hc.fst_high_notMem,
+    hc.apply_highExt g hg, Embedding.det_extendGL, hc.char_fst_high, hc.char_snd_highExt]
+  simp only [char_def, MulChar.inv_apply, MulChar.coeToFun_mul, Pi.mul_apply, Ring.inverse_unit,
     Units.val_mul, map_mul, inv_inv]
-  linear_combination (-(χ (c.low, c.fst) ↑(g c.high).det * χ (c.low, c.fst) ↑(g c.snd).det⁻¹ *
-      χ (c.lowExt, c.snd) ↑(g c.high).det * χ (c.lowExt, c.snd) ↑(g c.fst).det⁻¹ *
-      edgeCharProd χ g w) *
-      (χ (c.lowExt, c.snd) ↑(g c.snd).det⁻¹ * χ (c.lowExt, c.snd) ↑(g c.snd).det)) *
-      h_unit (χ (c.low, c.fst)) (g c.fst).det -
-    (χ (c.low, c.fst) ↑(g c.high).det * χ (c.low, c.fst) ↑(g c.snd).det⁻¹ *
-      χ (c.lowExt, c.snd) ↑(g c.high).det * χ (c.lowExt, c.snd) ↑(g c.fst).det⁻¹ *
-      edgeCharProd χ g w) * h_unit (χ (c.lowExt, c.snd)) (g c.snd).det
-
+  ring1
 
 /-- The turned datum transforms by the characters of the new edges under an admissible family. -/
 theorem edgeCharProd_mul_turned_changeEdgeBases [Fintype R] (ψ : AddChar R C)
@@ -716,11 +800,12 @@ theorem edgeCharProd_mul_turned_changeEdgeBases [Fintype R] (ψ : AddChar R C)
   obtain ⟨K', hK'⟩ := GeneralLinearGroup.exists_map_subtype_top_eq K
   obtain ⟨u', hu'⟩ := GeneralLinearGroup.exists_map_subtype_top_eq (g c.high)⁻¹
   have hK'_val : K'.val.map Subtype.val = K.val := by
-    rw [← GeneralLinearGroup.coe_map_subtype, hK']
+    rw [← Subring.coe_subtype, ← GeneralLinearGroup.val_map_apply, hK']
   have hK'_inv : K'⁻¹.val.map Subtype.val = K⁻¹.val := by
-    rw [← GeneralLinearGroup.coe_map_subtype, map_inv, hK']
+    rw [← Subring.coe_subtype, ← GeneralLinearGroup.val_map_apply,
+      map_inv, hK']
   have hu'_val : u'.val.map Subtype.val = (g c.high)⁻¹.val := by
-    rw [← GeneralLinearGroup.coe_map_subtype, hu']
+    rw [← Subring.coe_subtype, ← GeneralLinearGroup.val_map_apply, hu']
   have hT := (hP'.translate K').const_mul
     (χ (c.low, c.fst) ↑(g c.fst).det * χ (c.lowExt, c.snd) ↑(g c.snd).det * edgeCharProd χ g w)
   rw [hK'_inv, hK'_val, ← funext h_col] at hT
@@ -744,7 +829,7 @@ theorem exists_mul_eq_one_of_turned_ne_zero [Fintype R] (ψ : AddChar R C)
     (ε : Fin (r c.low) ⊕ Fin (r c.high) ≃ Fin (r c.fst) ⊕ B) {S : PairTuple R r}
     (h : c.turned χ ψ Ψ' ε S ≠ 0) {e : V × V} (he : e ∈ c.newEdges w) (hv : e ∈ vertical) :
     ∃ L : Matrix (Fin (r e.1)) (Fin (r e.2)) R, L * S e = 1 := by
-  obtain ⟨k, hk, h_eq⟩ := hc.exists_of_turned_ne_zero ψ hΨ' ε h
+  obtain ⟨k, hk, h_eq⟩ := hc.exists_toRows₂_inv_eq_and_turned_eq_of_turned_ne_zero ψ hΨ' ε h
   rw [h_eq] at h
   obtain ⟨v, hv'⟩ :=
     exists_apply_oldTuple_ne_zero (y := k.val.toCols₁.submatrix ε.symm id) (right_ne_zero_of_mul h)
@@ -784,7 +869,7 @@ theorem isSumOfRootsOfUnity_turned [Fintype R] (ψ : AddChar R C)
   by_cases h : c.turned χ ψ Ψ' ε S = 0
   · rw [h]
     exact .zero
-  obtain ⟨k, -, h_eq⟩ := hc.exists_of_turned_ne_zero ψ hΨ' ε h
+  obtain ⟨k, -, h_eq⟩ := hc.exists_toRows₂_inv_eq_and_turned_eq_of_turned_ne_zero ψ hΨ' ε h
   rw [h_eq, colDatum, columnFourier_apply]
   refine IsSumOfRootsOfUnity.mul_left ?_ ?_
   · refine (IsSumOfRootsOfUnity.sum fun v _ ↦ (hΨ'.isSumOfRootsOfUnity _).mul

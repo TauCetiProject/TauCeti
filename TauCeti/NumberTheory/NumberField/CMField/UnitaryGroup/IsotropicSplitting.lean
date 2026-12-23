@@ -86,6 +86,8 @@ Here `GL_p(𝔸)` and the adelic matrices are written by their archimedean and f
 * `TauCeti.IsotropicSplitting.adelicCenter_eq_adelicUnipotent_smul`: `z_D(M) = n(0, -2 j M)`.
 * `TauCeti.IsotropicSplitting.adelicLineShift_mem_rationalPoints`: the line shift by a row over
   `E` lies in `Γ_V`.
+* `TauCeti.IsotropicSplitting.finitePart_adelicLineShift_mul_k`: the finite component of a line
+  shift fixes the finite adelic frame `x_f⁻¹ k`.
 * `TauCeti.IsotropicSplitting.adelicCenter_eq_adelicUnipotent`: `z_D(M) = n(0, -j (M - M*))`, so
   `z_D(M)` commutes with every `n(c, b)`
   (`TauCeti.IsotropicSplitting.commute_adelicCenter_adelicUnipotent`) and is a rational point for
@@ -819,6 +821,14 @@ theorem adelicLineShift_mem_rationalPoints (u : Matrix n₀ Unit E) (r : Matrix 
   have h := D.adelicUnipotent_mem_rationalPoints hj (u * r) 0
   simp only [Matrix.map_mul, Matrix.map_zero _ (map_zero _), ← Matrix.mul_assoc] at h
   simpa [adelicLineShift_def, ← Prod.zero_eq_mk] using h
+
+/-- The finite component of a line shift fixes the finite adelic frame of `D`. -/
+theorem finitePart_adelicLineShift_mul_k (u : Matrix n₀ Unit E)
+    (a : Matrix Unit p (InfiniteAdeleRing E) × Matrix Unit p 𝔸ᶠ[E]) :
+    ((adelicUnitaryGroup.finitePart E s (D.adelicLineShift hj u a) : GL n 𝔸ᶠ[E]) :
+      Matrix n n 𝔸ᶠ[E]) * D.finiteSplitting.k = D.finiteSplitting.k := by
+  rw [adelicUnitaryGroup.coe_finitePart, adelicLineShift_def, adelicUnipotent_snd,
+    unipotent_mul_k]
 
 /-! ### The centre and the line shifts, together -/
 

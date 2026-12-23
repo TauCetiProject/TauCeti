@@ -206,11 +206,6 @@ theorem mem_range_map_subtype_iff (s : Subring S) {g : GL n S} :
       (∀ i j, (g : Matrix n n S) i j ∈ s) ∧ ∀ i j, (↑g⁻¹ : Matrix n n S) i j ∈ s := by
   rw [mem_range_map_iff_of_injective s.subtype_injective, Subring.range_subtype]
 
-/-- An invertible matrix over a subring, seen over the ambient ring, has the same entries. -/
-theorem coe_map_subtype (s : Subring S) (g : GL n s) :
-    (map s.subtype g : Matrix n n S) = (g : Matrix n n s).map Subtype.val :=
-  (rfl)
-
 /-- Every invertible matrix comes from the subring `⊤`. -/
 theorem exists_map_subtype_top_eq (g : GL n S) :
     ∃ g' : GL n (⊤ : Subring S), map (⊤ : Subring S).subtype g' = g :=

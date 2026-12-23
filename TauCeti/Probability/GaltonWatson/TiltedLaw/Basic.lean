@@ -33,6 +33,12 @@ that identification needs simply generated laws and is not part of this file.
 * `TauCeti.Probability.offspringMean_tiltedLaw`: its mean is the series
   `Ψ(t) = ∑ k w_k t^k / Φ(t)` in `[0, ∞]` (Janson, (3.6) and (4.9)). It may be `∞` when `Φ(t)` is
   finite, for instance for `w_k = (k + 1)⁻²` at `t = 1`, where no derivative of `Φ` exists.
+* `TauCeti.Probability.offspringMean_tiltedLaw_zero`,
+  `TauCeti.Probability.offspringMean_tiltedLaw_top`: its mean is zero at `t = 0` and at `t = ∞`.
+* `TauCeti.Probability.ne_zero_and_tsum_ne_of_offspringMean_tiltedLaw_ne_zero`: a nonzero mean
+  forces `t ≠ 0` and `0 < Φ(t) < ∞`.
+* `TauCeti.Probability.offspringMean_tiltedLaw_eq_natCast`: the mean is `m` when `w` charges only
+  `m` and `0 < Φ(t) < ∞`.
 * `TauCeti.Probability.tiltedLaw_eq_tilted`: for finite weights and `t > 0`, it is Mathlib's
   exponential tilt `Measure.tilted` of the weight measure `∑ w_k δ_k` by `k ↦ k log t`.
 * `TauCeti.Probability.tiltedLaw_inv_factorial`: the weights `1/k!` tilted at `r` give the
@@ -88,6 +94,67 @@ theorem offspringMean_tiltedLaw (w : ℕ → ℝ≥0∞) (t : ℝ≥0∞) :
   rw [Measure.offspringMean_eq_tsum]
   simp only [tiltedLaw_singleton, div_eq_mul_inv, ← mul_assoc]
   rw [ENNReal.tsum_mul_right]
+
+section DegenerateParameters
+
+variable {w : ℕ → ℝ≥0∞} {t : ℝ≥0∞}
+
+/-- The tilted law at `0` has mean zero: it is the point mass at `0`, or the zero measure when
+`w_0` is `0` or `∞`. -/
+@[simp]
+theorem offspringMean_tiltedLaw_zero (w : ℕ → ℝ≥0∞) : (tiltedLaw w 0).offspringMean = 0 := by
+  have h (k : ℕ) : (k : ℝ≥0∞) * w k * 0 ^ k = 0 := by cases k <;> simp
+  simp [offspringMean_tiltedLaw, h]
+
+/-- The mean of the tilted law at `t` is zero when `w` charges no positive integer. -/
+theorem offspringMean_tiltedLaw_eq_zero_of_forall_ne_zero_apply_eq_zero
+    (h : ∀ k ≠ 0, w k = 0) (t : ℝ≥0∞) : (tiltedLaw w t).offspringMean = 0 := by
+  have hk (k : ℕ) : (k : ℝ≥0∞) * w k * t ^ k = 0 := by
+    rcases eq_or_ne k 0 with rfl | hk
+    · simp
+    · simp [h k hk]
+  simp [offspringMean_tiltedLaw, hk]
+
+/-- When `w` charges no integer other than `m`, the tilted law at a parameter with `0 < Φ(t) < ∞`
+is the point mass at `m`, and its mean is `m`. -/
+theorem offspringMean_tiltedLaw_eq_natCast {m : ℕ} (h : ∀ k ≠ m, w k = 0)
+    (hΦ : ∑' k, w k * t ^ k ≠ 0) (hΦ' : ∑' k, w k * t ^ k ≠ ∞) :
+    (tiltedLaw w t).offspringMean = m := by
+  have hk (k : ℕ) : (k : ℝ≥0∞) * w k * t ^ k = m * (w k * t ^ k) := by
+    rcases eq_or_ne k m with rfl | hk
+    · rw [mul_assoc]
+    · simp [h k hk]
+  rw [offspringMean_tiltedLaw, tsum_congr hk, ENNReal.tsum_mul_left,
+    ENNReal.mul_div_cancel_right hΦ hΦ']
+
+/-- Where `Φ(t) = ∞`, the tilted law is the zero measure and its mean is zero. -/
+theorem offspringMean_tiltedLaw_eq_zero_of_tsum_eq_top (h : ∑' k, w k * t ^ k = ∞) :
+    (tiltedLaw w t).offspringMean = 0 := by
+  rw [offspringMean_tiltedLaw, h, ENNReal.div_top]
+
+/-- The tilted law at `∞` has mean zero: either `w` charges no positive integer, or `Φ(∞) = ∞` and
+the law is the zero measure. -/
+@[simp]
+theorem offspringMean_tiltedLaw_top (w : ℕ → ℝ≥0∞) : (tiltedLaw w ∞).offspringMean = 0 := by
+  by_cases h : ∀ k ≠ 0, w k = 0
+  · exact offspringMean_tiltedLaw_eq_zero_of_forall_ne_zero_apply_eq_zero h ∞
+  · push Not at h
+    obtain ⟨k, hk, hwk⟩ := h
+    exact offspringMean_tiltedLaw_eq_zero_of_tsum_eq_top
+      (tsum_eq_top_of_eq_top ⟨k, by simp [hk, hwk]⟩)
+
+/-- A tilted law of nonzero mean has a parameter `t ≠ 0` with `0 < Φ(t) < ∞`; in particular it is
+a probability measure. -/
+theorem ne_zero_and_tsum_ne_of_offspringMean_tiltedLaw_ne_zero
+    (h : (tiltedLaw w t).offspringMean ≠ 0) :
+    t ≠ 0 ∧ ∑' k, w k * t ^ k ≠ 0 ∧ ∑' k, w k * t ^ k ≠ ∞ := by
+  refine ⟨?_, fun h0 ↦ h ?_, fun htop ↦ h (offspringMean_tiltedLaw_eq_zero_of_tsum_eq_top htop)⟩
+  · rintro rfl
+    exact h (offspringMean_tiltedLaw_zero w)
+  · have hk : ∀ k, w k * t ^ k = 0 := by simpa using h0
+    simp [offspringMean_tiltedLaw, mul_assoc, hk]
+
+end DegenerateParameters
 
 /-- For finite weights and `t > 0`, the tilted law is Mathlib's exponential tilt of the weight
 measure `∑ w_k δ_k` by `k ↦ k log t`. When `Φ(t) = ∞` both sides are the zero measure. -/
