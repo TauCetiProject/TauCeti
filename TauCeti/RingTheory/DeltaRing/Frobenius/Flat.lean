@@ -100,8 +100,7 @@ theorem faithfullyFlat_quotientMap_frobenius_adicCompletion (hφ : (frobenius p 
   let := adicCompletion hp
   intro h
   subst hK hL
-  have hi : IsDeltaMap p (algebraMap A (AdicCompletion I A)) :=
-    ⟨fun a ↦ (delta_adicCompletion_algebraMap hp a).symm⟩
+  have hi := isDeltaMap_algebraMap_adicCompletion hp
   -- `φ(I) A` contains `p` and `x ^ p` for `x ∈ I`, hence a power of `I`.
   have hpJ : (p : A) ∈ I.map (frobenius p A) := by
     simpa using Ideal.mem_map_of_mem (frobenius p A) hp

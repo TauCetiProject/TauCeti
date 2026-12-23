@@ -133,7 +133,7 @@ instance instDeltaRing : DeltaRing p (OrientedCompletion p d) :=
 
 /-- The structure map from a `δ`-ring to its `(p, d)`-adic completion is a `δ`-map. -/
 theorem isDeltaMap_algebraMap : IsDeltaMap p (algebraMap A (OrientedCompletion p d)) :=
-  ⟨fun a ↦ (delta_adicCompletion_algebraMap (natCast_mem_span p d) a).symm⟩
+  isDeltaMap_algebraMap_adicCompletion (natCast_mem_span p d)
 
 variable {p d} [Fact p.Prime]
 

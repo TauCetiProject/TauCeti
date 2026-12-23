@@ -38,7 +38,8 @@ separated.
   with its compatibility with the transition maps `TauCeti.DeltaRing.factorPow_quotientDelta`.
 * `TauCeti.DeltaRing.adicCompletion`: the `δ`-structure on `AdicCompletion I A`, characterised
   by `TauCeti.DeltaRing.evalₐ_delta_adicCompletion`, and compatible with the canonical map
-  (`TauCeti.DeltaRing.delta_adicCompletion_algebraMap`).
+  (`TauCeti.DeltaRing.delta_adicCompletion_algebraMap`), which is thus a `δ`-map
+  (`TauCeti.DeltaRing.isDeltaMap_algebraMap_adicCompletion`).
 * `TauCeti.DeltaRing.eq_adicCompletion`: for finitely generated `I`, every `δ`-structure on the
   completion compatible with the canonical map is `TauCeti.DeltaRing.adicCompletion`.
 * `TauCeti.DeltaRing.isFrobeniusLift_adicCompletion_iff`: being a Frobenius lift of the `p`-adic
@@ -195,12 +196,20 @@ theorem evalₐ_delta_adicCompletion_eq_of_evalₐ_eq (hp : (p : A) ∈ I) {n : 
     evalₐ I n ((adicCompletion hp).delta x) = evalₐ I n ((adicCompletion hp).delta y) := by
   simp [h]
 
-/-- The canonical map `A → AdicCompletion I A` is a map of `δ`-rings. -/
+/-- The canonical map `A → AdicCompletion I A` commutes with `δ`. -/
 @[simp]
 theorem delta_adicCompletion_algebraMap (hp : (p : A) ∈ I) (a : A) :
     (adicCompletion hp).delta (algebraMap A (AdicCompletion I A) a) =
       algebraMap A (AdicCompletion I A) (delta p a) :=
   ext_evalₐ fun n ↦ by simp [evalₐ_delta_adicCompletion]
+
+/-- The canonical map `A → AdicCompletion I A` is a `δ`-map for the `δ`-structure
+`TauCeti.DeltaRing.adicCompletion`. -/
+theorem isDeltaMap_algebraMap_adicCompletion (hp : (p : A) ∈ I) :
+    letI := adicCompletion hp
+    IsDeltaMap p (algebraMap A (AdicCompletion I A)) :=
+  letI := adicCompletion hp
+  ⟨fun a ↦ (delta_adicCompletion_algebraMap hp a).symm⟩
 
 /-- For a finitely generated ideal `I` containing `p`, every `δ`-structure on `AdicCompletion I A`
 for which the canonical map from `A` commutes with `δ` is `adicCompletion` (Bhatt and Scholze,

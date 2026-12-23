@@ -14,7 +14,7 @@ public import Mathlib.RingTheory.RingHom.FaithfullyFlat
 import Mathlib.Algebra.MvPolynomial.Variables
 import Mathlib.RingTheory.Polynomial.Basic
 import TauCeti.RingTheory.MvPolynomial.Flat
-import TauCeti.RingTheory.Regular.Pair
+import TauCeti.RingTheory.Regular.PrimePair
 import TauCeti.RingTheory.RingHom.FaithfullyFlat
 
 /-!
@@ -262,12 +262,7 @@ theorem isWeaklyRegular_natCast_X (s : S) (n : ℕ) :
     have h1 := h (Finsupp.single (s, n) 1)
     rw [MvPolynomial.coeff_X, ite_eq_left rfl] at h1
     exact (Nat.prime_iff_prime_int.mp hp.out).not_dvd_one h1
-  rw [RingTheory.Sequence.isWeaklyRegular_cons_iff,
-    RingTheory.Sequence.isWeaklyRegular_singleton_iff, isSMulRegular_quotSMulTop_iff]
-  refine ⟨(IsLeftCancelMulZero.mul_left_cancel_of_ne_zero hprime.ne_zero).isSMulRegular,
-    fun m c hc ↦ ?_⟩
-  obtain ⟨x, rfl⟩ := (hprime.dvd_or_dvd (Dvd.intro c hc)).resolve_left hX
-  exact Submodule.smul_mem_pointwise_smul x _ ⊤ trivial
+  exact RingTheory.Sequence.isWeaklyRegular_pair_of_prime hprime hX
 
 /-- Two `δ`-maps out of the free `δ`-ring agreeing on every generator `x_{s,0}` are equal. -/
 theorem isDeltaMap_ext {B : Type*} [CommRing B] [DeltaRing p B] {f g : FreeDeltaRing p S →+* B}
