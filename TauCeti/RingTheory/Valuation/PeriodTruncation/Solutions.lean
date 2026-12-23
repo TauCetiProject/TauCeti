@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.FilteredFrobeniusModule.Generators
+public import TauCeti.Algebra.Category.FilteredFrobeniusModule.Basis
 public import TauCeti.RingTheory.Valuation.PeriodTruncation.FilteredFrobeniusModule
-public import Mathlib.LinearAlgebra.Basis.Defs
-public import Mathlib.Data.Matrix.Mul
+import Mathlib.RingTheory.LocalRing.RingHom.Basic
+import Mathlib.RingTheory.Valuation.ValuationRing
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 
 /-!
 # Reduction of Fontaine's period solutions
@@ -25,6 +26,9 @@ the approximate solutions: after dividing `x t ^ p` by `(-p) ^ w t`, the error f
 exact solutions to morphisms. Uniqueness here concerns the morphism with prescribed values,
 not the integral lifts of those values. Neither generation by Frobenius nor invertibility of
 `L` is needed for reduction.
+
+For generating modules, `isUnit_of_mk_eq_repr_phi` gives invertibility of every permitted
+lift over the valuation ring, as needed to solve the correction equations.
 
 ## References
 
@@ -59,12 +63,41 @@ theorem mem_exactPeriodSolutions {x : ι → v.integer} :
 
 namespace PeriodTruncation
 
-variable [Fact p.Prime] {W : Type*} [CommRing W] [Algebra W v.integer] {σ : W →+* W}
+variable [Fact p.Prime] {W : Type*} [CommRing W] {σ : W →+* W}
+
+local notation "π" => Ideal.Quotient.mk (v.periodIdeal p r)
+
+section Lift
+
+variable {ϖ : W} {M : FilteredFrobeniusModule σ ϖ}
+  {k : Type*} [CommRing k] [Algebra W k] [Module k M] [IsScalarTower W k M]
+  [Algebra k (v.PeriodTruncation p r)] [DecidableEq ι]
+
+/-- Every permitted lift of the divided Frobenius matrix of a generating module is
+invertible over the valuation ring. -/
+theorem isUnit_of_mk_eq_repr_phi (hp0 : (p : E) ≠ 0)
+    (h : M.IsGenerating) (b : Module.Basis ι k M)
+    (hfil : ∀ i, M.fil i = Submodule.span W (b '' {t | i ≤ (w t : ℤ)}))
+    (hL : ∀ s t, π (L s t) = algebraMap k (v.PeriodTruncation p r)
+      (b.repr (M.phi (w t) ⟨b t, mem_fil_of_fil_eq_span hfil t⟩) s)) :
+    IsUnit L := by
+  have := Ideal.Quotient.nontrivial_iff.mpr (periodIdeal_ne_top (v := v) (r := r) hp0)
+  have := IsLocalHom.of_surjective π Ideal.Quotient.mk_surjective
+  have heq : L.map π = (b.toMatrix fun t =>
+      M.phi (w t) ⟨b t, mem_fil_of_fil_eq_span hfil t⟩).map
+        (algebraMap k (v.PeriodTruncation p r)) := by
+    ext s t
+    exact hL s t
+  rw [← Matrix.isUnit_map_iff π, heq]
+  exact (h.isUnit_toMatrix_phi b hfil).map (algebraMap k (v.PeriodTruncation p r)).mapMatrix
+
+end Lift
+
+variable [Algebra W v.integer]
   (hσ : DeltaRing.IsFrobeniusLift p σ) (hp0 : (p : E) ≠ 0) (hp1 : v (p : E) < 1)
   (hr : r + 1 < p)
 
 local notation "A" => filteredFrobeniusModule v p r hσ hp0 hp1 hr
-local notation "π" => Ideal.Quotient.mk (v.periodIdeal p r)
 
 variable {M : FilteredFrobeniusModule.{u} σ (p : W)} {k : Type*} [CommSemiring k]
   [Module k M] [Algebra k (v.PeriodTruncation p r)]

@@ -44,6 +44,12 @@ fundamental-theorem results to curves.
 * `AbsolutelyContinuousOnInterval.intervalIntegrable_deriv_of_finiteDimensional` and
   `AbsolutelyContinuousOnInterval.integral_deriv_eq_sub_of_finiteDimensional`: integrability and
   the fundamental theorem for the canonical derivative of such a curve.
+* `AbsolutelyContinuousOnInterval.norm_sub_le_integral_norm_deriv`: the increment
+  `‖γ b - γ a‖` of such a curve is at most `∫_a^b ‖γ'‖`;
+  `AbsolutelyContinuousOnInterval.norm_sub_le_integral_norm_deriv_of_mem` bounds the difference of
+  any two of its values on `[a, b]` in the same way.
+* `AbsolutelyContinuousOnInterval.norm_integral_sub_smul_le`: the rectangle rule with an
+  arbitrary node `c ∈ [a, b]`, `‖∫_a^b γ - (b - a) γ c‖ ≤ (b - a) ∫_a^b ‖γ'‖`.
 * `AbsolutelyContinuousOnInterval.eNorm_sub_le_lintegral_deriv`: the increment of such a curve is
   at most the lower integral of the norm of its derivative;
   `TauCeti.eNorm_le_lintegral_Ioc_deriv_of_tendsto_nhdsGT` and
@@ -177,6 +183,43 @@ theorem eNorm_sub_le_lintegral_deriv [FiniteDimensional ℝ F]
   rw [← hγ.integral_deriv_eq_sub_of_finiteDimensional, intervalIntegral.integral_of_le hab,
     restrict_Ioc_eq_restrict_Icc, uIcc_of_le hab]
   exact eNorm_integral_le_lintegral_eNorm _
+
+/-- The increment of an absolutely continuous curve in a finite-dimensional real normed space is
+at most the integral of the norm of its derivative. -/
+theorem norm_sub_le_integral_norm_deriv [FiniteDimensional ℝ F]
+    (hγ : AbsolutelyContinuousOnInterval γ a b) (hab : a ≤ b) :
+    ‖γ b - γ a‖ ≤ ∫ t in a..b, ‖deriv γ t‖ := by
+  rw [← hγ.integral_deriv_eq_sub_of_finiteDimensional]
+  exact intervalIntegral.norm_integral_le_integral_norm hab
+
+/-- Any two values on `[a, b]` of an absolutely continuous curve in a finite-dimensional real
+normed space differ by at most the integral of the norm of its derivative over `[a, b]`. -/
+theorem norm_sub_le_integral_norm_deriv_of_mem [FiniteDimensional ℝ F]
+    (hγ : AbsolutelyContinuousOnInterval γ a b) {u v : ℝ} (hu : u ∈ Icc a b) (hv : v ∈ Icc a b) :
+    ‖γ v - γ u‖ ≤ ∫ t in a..b, ‖deriv γ t‖ := by
+  wlog huv : u ≤ v generalizing u v
+  · rw [norm_sub_rev]
+    exact this hv hu (le_of_not_ge huv)
+  have hγ' := hγ.mono (uIcc_subset_uIcc (Icc_subset_uIcc hu) (Icc_subset_uIcc hv))
+  exact (hγ'.norm_sub_le_integral_norm_deriv huv).trans
+    (intervalIntegral.integral_mono_interval hu.1 huv hv.2
+      (.of_forall fun _ ↦ norm_nonneg _)
+      hγ.intervalIntegrable_deriv_of_finiteDimensional.norm)
+
+/-- **The rectangle rule for an absolutely continuous curve.** Replacing an absolutely continuous
+curve in a finite-dimensional real normed space by its value at any point `c` of `[a, b]` changes
+its integral over `[a, b]` by at most `(b - a) ∫_a^b ‖γ'‖`. -/
+theorem norm_integral_sub_smul_le [FiniteDimensional ℝ F]
+    (hγ : AbsolutelyContinuousOnInterval γ a b) {c : ℝ} (hc : c ∈ Icc a b) :
+    ‖(∫ t in a..b, γ t) - (b - a) • γ c‖ ≤ (b - a) * ∫ t in a..b, ‖deriv γ t‖ := by
+  have hab : a ≤ b := hc.1.trans hc.2
+  have h : (∫ t in a..b, γ t) - (b - a) • γ c = ∫ t in a..b, (γ t - γ c) := by
+    rw [intervalIntegral.integral_sub hγ.continuousOn.intervalIntegrable
+      intervalIntegrable_const, intervalIntegral.integral_const]
+  rw [h, ← abs_of_nonneg (sub_nonneg.2 hab), mul_comm]
+  refine intervalIntegral.norm_integral_le_of_norm_le_const fun t ht ↦ ?_
+  rw [uIoc_of_le hab] at ht
+  exact hγ.norm_sub_le_integral_norm_deriv_of_mem hc (Ioc_subset_Icc_self ht)
 
 /-- For two absolutely continuous curves with the same left endpoint, their pointwise distance
 is bounded by the `L¹` difference of their velocities over the whole interval. -/

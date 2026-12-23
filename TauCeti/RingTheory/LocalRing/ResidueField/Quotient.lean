@@ -24,6 +24,8 @@ identifies `ResidueField R` with `L` as an `R₀`-algebra.
   homomorphism.
 * `TauCeti.residue_eq_residue_iff`: two elements have the same residue exactly when
   their difference lies in the maximal ideal.
+* `IsLocalRing.ResidueField.smul_eq_zero_of_mem_maximalIdeal`: the maximal ideal acts by zero
+  on the residue field.
 * `TauCeti.quotientEquivResidueField`: `R ⧸ 𝔪 ≃ₗ[R] κ` for a maximal ideal `𝔪`,
   sending the class of `r` to `residue R r`.
 * `TauCeti.quotientToResidueField`: `R ⧸ I →+* κ` for an ideal `I ≤ 𝔪`, sending the class of `r`
@@ -62,6 +64,11 @@ the maximal ideal. -/
 theorem residue_eq_residue_iff {x y : R} :
     residue R x = residue R y ↔ x - y ∈ maximalIdeal R := by
   rw [← sub_eq_zero, ← map_sub, residue_eq_zero_iff]
+
+/-- An element of the maximal ideal of a local ring acts by zero on its residue field. -/
+theorem _root_.IsLocalRing.ResidueField.smul_eq_zero_of_mem_maximalIdeal {x : R}
+    (hx : x ∈ maximalIdeal R) (v : ResidueField R) : x • v = 0 := by
+  rw [Algebra.smul_def, ResidueField.algebraMap_eq, (residue_eq_zero_iff x).mpr hx, zero_mul]
 
 /-- The cast cardinality of the residue field lies in the maximal ideal. When the residue field
 is infinite, `Nat.card` is zero. -/

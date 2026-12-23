@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.RandomWalk.Simple
 public import TauCeti.Probability.IndependentSeries.PartialSum
 import TauCeti.Data.Nat.Choose.Sum
+import TauCeti.Data.Nat.RevPrefix
 import TauCeti.Probability.RandomWalk.Endpoints
 import TauCeti.Probability.RandomWalk.HittingTime
 
@@ -73,9 +74,7 @@ theorem IsSimpleRandomWalk.natCast_mul_measure_forall_pos_and_partialSum_eq
       k * P {ω | partialSum ξ n ω = k} := by
   -- An injective reindexing that reverses the times `0, ..., n - 1`.
   obtain ⟨f, hf, hfn⟩ : ∃ f : ℕ → ℕ, f.Injective ∧ ∀ i < n, f i = n - 1 - i :=
-    ⟨fun i ↦ if i < n then n - 1 - i else i, fun a b hab ↦ by
-      simp only at hab
-      split_ifs at hab <;> omega, fun i hi ↦ ite_eq_left hi⟩
+    ⟨n.revPrefix, Nat.revPrefix_injective n, fun _ ↦ Nat.revPrefix_of_lt⟩
   -- The reversed and negated steps drive a simple random walk.
   have hY := h.neg.precomp hf
   -- For `s ≤ n`, the reversed walk at time `s` is `S (n - s) - S n`.

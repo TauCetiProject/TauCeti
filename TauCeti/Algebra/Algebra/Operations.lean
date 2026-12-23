@@ -74,6 +74,10 @@ injective `algebraMap`, membership of `algebraMap R A x` in it is divisibility `
   `algebraMap R A x ∈ R ∙ algebraMap R A t ↔ t ∣ x`.
 * `Subring.mem_one_submodule_iff`: for a subring `R` of `K`, the submodule `(1 : Submodule R K)`
   consists of the elements of `R`.
+* `Submodule.mul_mul_map_mem_of_mem_mul`, `Submodule.prod_mul_map_mem_of_forall_mem`: if
+  multiplying by `x i` carries the image of each `M i` under a ring homomorphism `f` into a
+  subsemiring `O`, then multiplying by `∏ x i` carries the image of `∏ M i` into `O`, for a
+  nonempty finite set of indices.
 -/
 
 public section
@@ -188,6 +192,17 @@ theorem algebraMap_mem_span_singleton_algebraMap_iff
   · rw [← hr, Algebra.smul_def, ← map_mul, mul_comm]
   · rw [hr, Algebra.smul_def, ← map_mul, mul_comm]
 
+/-- Let `f : A →+* B` and `O` a subsemiring of `B`. If `x * f a ∈ O` for every `a ∈ M` and
+`y * f b ∈ O` for every `b ∈ N`, then `x * y * f c ∈ O` for every `c ∈ M * N`. -/
+theorem mul_mul_map_mem_of_mem_mul {B : Type*} [CommSemiring B] {f : A →+* B}
+    {O : Subsemiring B} {M N : Submodule R A} {x y : B} (hM : ∀ a ∈ M, x * f a ∈ O)
+    (hN : ∀ b ∈ N, y * f b ∈ O) {c : A} (hc : c ∈ M * N) : x * y * f c ∈ O := by
+  refine Submodule.mul_induction_on hc (fun a ha b hb ↦ ?_) (fun c c' hc hc' ↦ ?_)
+  · rw [map_mul, mul_mul_mul_comm]
+    exact mul_mem (hM a ha) (hN b hb)
+  · rw [map_add, mul_add]
+    exact add_mem hc hc'
+
 end Algebra
 
 section Ring
@@ -277,6 +292,20 @@ theorem sup_pow_add_add_one_le (X Y : Submodule R A) (i j : ℕ) :
 theorem mul_map_mulLeft (M N : Submodule R A) (c : A) :
     M * N.map (LinearMap.mulLeft R c) = (M * N).map (LinearMap.mulLeft R c) := by
   rw [map_mulLeft_eq_span_singleton_mul, map_mulLeft_eq_span_singleton_mul, mul_left_comm]
+
+/-- Let `f : A →+* B` and `O` a subsemiring of `B`. If `x i * f a ∈ O` for every `i` in a
+nonempty finite set `s` and every `a ∈ M i`, then `(∏ i ∈ s, x i) * f c ∈ O` for every
+`c ∈ ∏ i ∈ s, M i`. -/
+theorem prod_mul_map_mem_of_forall_mem {ι B : Type*} [CommSemiring B] {f : A →+* B}
+    {O : Subsemiring B} {s : Finset ι} (hs : s.Nonempty) {x : ι → B} {M : ι → Submodule R A}
+    (h : ∀ i ∈ s, ∀ a ∈ M i, x i * f a ∈ O) {c : A} (hc : c ∈ ∏ i ∈ s, M i) :
+    (∏ i ∈ s, x i) * f c ∈ O := by
+  induction hs using Finset.Nonempty.cons_induction generalizing c with
+  | singleton i => simpa using h i (Finset.mem_singleton_self i) c (by simpa using hc)
+  | cons i s hi _ ih =>
+    rw [Finset.prod_cons] at hc ⊢
+    exact mul_mul_map_mem_of_mem_mul (h i (Finset.mem_cons_self i s))
+      (fun a ha ↦ ih (fun j hj ↦ h j (Finset.mem_cons_of_mem hj)) ha) hc
 
 end CommSemiring
 

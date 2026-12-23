@@ -121,18 +121,11 @@ theorem restrictRestrictAlgEquivMapHom_comp_artinHomAway :
   obtain ⟨τ, hτ⟩ := NumberField.exists_isArithFrobAt F (Q.under (𝓞 H))
     (Ideal.ne_bot_of_liesOver_of_ne_bot (w.under (𝓞 F)).ne_bot _)
   -- The norm of `w` is `(w ∩ 𝓞 F) ^ f`.
-  let J : idealsAway F S := ⟨(w.under (𝓞 F)).unitOfPrime F,
-    (idealsAway_eq_closure_primes S).ge
-      (Subgroup.subset_closure ⟨_, hv, coe_unitOfPrime _ _⟩)⟩
-  have hIw : (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) = w.unitOfPrime K :=
-    Units.ext (hI.trans (coe_unitOfPrime w K).symm)
-  have hN : idealsAwayRelNorm F hST I = J ^ w.asIdeal.inertiaDeg (𝓞 F) := Subtype.ext <| by
-    rw [coe_idealsAwayRelNorm, hIw, FractionalIdeal.relNorm_unitOfPrime_eq_pow,
-      SubgroupClass.coe_pow]
+  obtain ⟨J, hJ, hN⟩ := exists_idealsAwayRelNorm_eq_pow F hST I hI
   have hQw : Q.under (𝓞 K) = w.asIdeal := (Ideal.over_def Q w.asIdeal).symm
   rw [MonoidHom.comp_apply, MonoidHom.comp_apply, hN, map_pow,
     artinHomAway_apply_prime _ T _ I w hI Q σ hσ,
-    artinHomAway_apply_prime hab S hur J _ (coe_unitOfPrime _ _) (Q.under (𝓞 H)) τ hτ,
+    artinHomAway_apply_prime hab S hur J _ hJ (Q.under (𝓞 H)) τ hτ,
     NumberField.restrictRestrictAlgEquivMapHom_eq_pow_inertiaDeg hσ hτ, hQw]
 
 /-- **Change of base field for the Artin map, pointwise.** For a fractional ideal `𝔞` of `K` away

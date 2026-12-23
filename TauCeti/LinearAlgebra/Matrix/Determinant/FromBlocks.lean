@@ -10,18 +10,16 @@ public import Mathlib.Data.Matrix.Composition
 public import Mathlib.LinearAlgebra.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
-import TauCeti.LinearAlgebra.SymplecticGroup
 
 /-!
 # Determinants of block matrices
 
 Mathlib computes the determinant of a block triangular matrix `[[A, B], [0, D]]` or
 `[[A, 0], [C, D]]` (`Matrix.det_fromBlocks_zero₂₁`, `Matrix.det_fromBlocks_zero₁₂`). This file adds
-the antidiagonal case: with square blocks of size `n`, `det [[0, B], [C, 0]] = (-1)ⁿ det B det C`.
-It follows by factoring `[[0, B], [C, 0]] = [[B, 0], [0, C]] * J * [[1, 0], [0, -1]]`, where the
-standard symplectic matrix `J` has determinant `1`. A block matrix `[[A, B], [B, A]]` is conjugate
-by the unipotent `[[1, 0], [1, 1]]` to `[[A + B, B], [0, A - B]]`, so its determinant is
-`det (A + B) * det (A - B)`; this computes the spectra of 2-lifts of graphs.
+the case of a zero corner: with square blocks of size `n`,
+`det [[0, B], [C, D]] = (-1)ⁿ det B det C` for any `D`, by Schur's formula below. A block matrix
+`[[A, B], [B, A]]` is conjugate by the unipotent `[[1, 0], [1, 1]]` to `[[A + B, B], [0, A - B]]`,
+so its determinant is `det (A + B) * det (A - B)`; this computes the spectra of 2-lifts of graphs.
 
 Schur's formula for commuting blocks: if `A * C = C * A`, then
 `det [[A, B], [C, D]] = det (A * D - C * B)`, with no invertible block. Block multiplication gives
@@ -40,13 +38,13 @@ principal minors of order `n`.
 
 ## Main results
 
-* `Matrix.det_fromBlocks_zero₁₁_zero₂₂`: the determinant of an antidiagonal block matrix
-  `[[0, B], [C, 0]]` with square blocks of size `n` is `(-1)ⁿ det B det C`.
 * `Matrix.det_fromBlocks_eq_det_add_mul_det_sub`: `det [[A, B], [B, A]] = det (A + B) det (A - B)`.
 * `Matrix.det_mul_det_fromBlocks_of_commute`: `det A * det [[A, B], [C, D]]` equals
   `det A * det (A * D - C * B)` if `A` and `C` commute.
 * `Matrix.det_fromBlocks_of_commute`: `det [[A, B], [C, D]] = det (A * D - C * B)` if `A` and `C`
   commute.
+* `Matrix.det_fromBlocks_zero₁₁`: the determinant of a block matrix `[[0, B], [C, D]]` with square
+  blocks of size `n` is `(-1)ⁿ det B det C`, whatever `D`.
 * `Matrix.det_fromBlocks_one_one_one_neg_one`: `det [[1, 1], [1, -1]] = (-2)ⁿ` with square blocks
   of size `n`.
 * `Matrix.det_fromBlocks_single₁₂_single₂₁`: the determinant of a block matrix whose off-diagonal
@@ -94,18 +92,6 @@ public section
 namespace Matrix
 
 variable {l R : Type*} [Fintype l] [DecidableEq l] [CommRing R]
-
-/-- **The determinant of an antidiagonal block matrix.** With square blocks of size `n`,
-`det [[0, B], [C, 0]] = (-1)ⁿ det B det C`. -/
-@[simp]
-theorem det_fromBlocks_zero₁₁_zero₂₂ (B C : Matrix l l R) :
-    (fromBlocks 0 B C 0).det = (-1) ^ Fintype.card l * B.det * C.det := by
-  -- `[[0, B], [C, 0]] = [[B, 0], [0, C]] * J * [[1, 0], [0, -1]]`, and `det J = 1`.
-  have h : fromBlocks 0 B C 0 = fromBlocks B 0 0 C * (J l R * fromBlocks 1 0 0 (-1)) := by
-    simp [J, fromBlocks_multiply]
-  rw [h]
-  simp [det_J, det_fromBlocks_zero₂₁, det_neg]
-  ring
 
 /-- The determinant of a block matrix `[[A, B], [B, A]]` with square blocks is
 `det (A + B) * det (A - B)`. -/
@@ -165,6 +151,15 @@ theorem det_fromBlocks_one_one_one_neg_one :
   have hblock : (1 : Matrix l l R) * (-1) - 1 * 1 = (-2 : R) • 1 := by
     rw [Matrix.one_mul, Matrix.one_mul, neg_smul, two_smul, neg_add_rev, sub_eq_add_neg]
   rw [det_fromBlocks_of_commute (Commute.refl _), hblock, det_smul, det_one, mul_one]
+
+/-- **The determinant of a block matrix with a zero corner.** With square blocks of size `n`,
+`det [[0, B], [C, D]] = (-1)ⁿ det B det C`, whatever `D`. -/
+@[simp]
+theorem det_fromBlocks_zero₁₁ (B C D : Matrix l l R) :
+    (fromBlocks 0 B C D).det = (-1) ^ Fintype.card l * B.det * C.det := by
+  rw [det_fromBlocks_of_commute (Commute.zero_left C), Matrix.zero_mul, zero_sub, det_neg,
+    det_mul]
+  ring
 
 /-! ### Block matrices with single-entry blocks -/
 
@@ -228,7 +223,7 @@ theorem det_fromBlocks_single₁₁_single₂₂ (Z W : Matrix (Fin (n + 1)) (Fi
       fromBlocks Z (single (last n) (last n) a) (single (last n) (last n) b) W *
         fromBlocks 0 1 1 0 := by
     simp [fromBlocks_multiply]
-  rw [h, det_mul, det_fromBlocks_zero₁₁_zero₂₂, det_fromBlocks_single₁₂_single₂₁,
+  rw [h, det_mul, det_fromBlocks_zero₁₁, det_fromBlocks_single₁₂_single₂₁,
     adjugate_last_last_eq_det_submatrix_castSucc, adjugate_last_last_eq_det_submatrix_castSucc]
   simp only [Fintype.card_fin, det_one, mul_one]
   ring

@@ -20,9 +20,10 @@ Cesàro means `T⁻¹ ∫₀ᵀ |r(t)| dt` tend to `0`. This file proves that th
 squared residuals `T⁻¹ ∫₀ᵀ r(t)² dt → 0` is equivalent
 (`MeasureTheory.Measure.isWeaklyMixing_iff_tendsto_average_sq`).
 
-The residual is continuous in `t` (`TauCeti.continuous_measureReal_preimage_vadd_inter`) and
-bounded by `C = μ(X) + μ(X)²`, so both results follow from the equivalence of the two Cesàro
-conditions for bounded functions (`TauCeti.tendsto_average_abs_iff_tendsto_average_sq`).
+The residual is continuous in `t`, even uniformly
+(`TauCeti.uniformContinuous_measureReal_preimage_vadd_inter`), and bounded by
+`C = μ(X) + μ(X)²`, so both results follow from the equivalence of the two Cesàro conditions for
+bounded functions (`TauCeti.tendsto_average_abs_iff_tendsto_average_sq`).
 
 ## Main results
 
@@ -47,11 +48,10 @@ variable {X : Type*} [MeasurableSpace X] [AddAction ℝ X] [MeasurableVAdd₂ �
   [IsFiniteMeasure μ] [VAddInvariantMeasure ℝ X μ]
 
 /-- The residual `μ((t +ᵥ ·)⁻¹' A ∩ B) − μ(A)μ(B)` is continuous in `t`. -/
-private theorem continuous_residual {A B : Set X} (hA : MeasurableSet A)
-    (hB : MeasurableSet B) :
+private theorem continuous_residual {A : Set X} (hA : MeasurableSet A) (B : Set X) :
     Continuous fun t : ℝ => μ.real ((fun x => t +ᵥ x) ⁻¹' A ∩ B) - μ.real A * μ.real B :=
-  (TauCeti.continuous_measureReal_preimage_vadd_inter μ hA hB (measure_ne_top _ _)
-    (measure_ne_top _ _)).sub continuous_const
+  (TauCeti.uniformContinuous_measureReal_preimage_vadd_inter μ hA (measure_ne_top _ _)
+    B).continuous.sub continuous_const
 
 omit [MeasurableVAdd₂ ℝ X] [VAddInvariantMeasure ℝ X μ] in
 /-- The residual is bounded by `μ(X) + μ(X)²`. -/
@@ -75,7 +75,7 @@ theorem IsWeaklyMixing.tendsto_average_sq (h : IsWeaklyMixing μ) {A B : Set X}
     Tendsto (fun T : ℝ => T⁻¹ * ∫ t in (0 : ℝ)..T,
         (μ.real ((fun x => t +ᵥ x) ⁻¹' A ∩ B) - μ.real A * μ.real B) ^ 2) atTop (𝓝 0) :=
   (TauCeti.tendsto_average_abs_iff_tendsto_average_sq
-    (fun T => (continuous_residual hA hB).intervalIntegrable 0 T) (abs_residual_le A B)).1
+    (fun T => (continuous_residual hA B).intervalIntegrable 0 T) (abs_residual_le A B)).1
     (isWeaklyMixing_def.1 h A B hA hB)
 
 /-- **Weak mixing is equivalent to its form with squared residuals.** A jointly measurable action
@@ -85,8 +85,8 @@ theorem isWeaklyMixing_iff_tendsto_average_sq :
     IsWeaklyMixing μ ↔ ∀ A B : Set X, MeasurableSet A → MeasurableSet B →
       Tendsto (fun T : ℝ => T⁻¹ * ∫ t in (0 : ℝ)..T,
         (μ.real ((fun x => t +ᵥ x) ⁻¹' A ∩ B) - μ.real A * μ.real B) ^ 2) atTop (𝓝 0) :=
-  isWeaklyMixing_def.trans <| forall₄_congr fun A B hA hB =>
+  isWeaklyMixing_def.trans <| forall₄_congr fun A B hA _ =>
     TauCeti.tendsto_average_abs_iff_tendsto_average_sq
-      (fun T => (continuous_residual hA hB).intervalIntegrable 0 T) (abs_residual_le A B)
+      (fun T => (continuous_residual hA B).intervalIntegrable 0 T) (abs_residual_le A B)
 
 end MeasureTheory.Measure

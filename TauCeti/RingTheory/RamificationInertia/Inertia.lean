@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.RamificationInertia.Inertia
 import Mathlib.Data.ZMod.QuotientRing
 import Mathlib.RingTheory.Finiteness.Quotient
 import Mathlib.RingTheory.IntegralDomain
+import TauCeti.Data.Nat.GCD
 import TauCeti.RingTheory.Ideal.LiesOver
 
 /-!
@@ -35,6 +36,8 @@ cardinalities appear in arithmetic Frobenius conditions.
   ideals `p` and `q` when `S ⧸ q` is finite.
 * `Ideal.inertiaDeg_eq_finrank_zmod`: for a maximal ideal `P` whose residue field is a
   `ZMod p`-algebra, `P.inertiaDeg ℤ = Module.finrank (ZMod p) (R ⧸ P)`.
+* `IsDedekindDomain.HeightOneSpectrum.coprime_absNorm_pow_sub_one`: for a height-one prime `𝔭`
+  over `p` and `h ≠ 0`, `N(𝔭) ^ h - 1` is prime to `p`.
 -/
 
 public section
@@ -93,3 +96,19 @@ theorem inertiaDeg_eq_finrank_zmod [Algebra (ZMod p) (R ⧸ P)] :
 end ZMod
 
 end Ideal
+
+namespace IsDedekindDomain.HeightOneSpectrum
+
+/-- For a height-one prime `𝔭` over `p` and `h ≠ 0`, the number `N(𝔭) ^ h - 1` is prime to `p`:
+`N(𝔭) ^ h` is a positive power of `p`. -/
+theorem coprime_absNorm_pow_sub_one {R : Type*} [CommRing R] [IsDedekindDomain R] [Infinite R]
+    [Module.Finite ℤ R] (𝔭 : HeightOneSpectrum R) {p : ℕ}
+    [𝔭.asIdeal.LiesOver (Ideal.span {(p : ℤ)})] {h : ℕ} (hh : h ≠ 0) :
+    (Ideal.absNorm 𝔭.asIdeal ^ h - 1).Coprime p := by
+  have := 𝔭.isMaximal
+  have hp : p.Prime := Ideal.prime_of_isMaximal_of_liesOver 𝔭.asIdeal
+  have hf : 𝔭.asIdeal.inertiaDeg ℤ ≠ 0 := (Ideal.inertiaDeg_pos 𝔭.asIdeal ℤ).ne'
+  rw [← Ideal.pow_inertiaDeg p 𝔭.asIdeal, ← pow_mul]
+  exact (Nat.coprime_pow_sub_one hp.ne_zero (Nat.mul_ne_zero hf hh)).symm
+
+end IsDedekindDomain.HeightOneSpectrum
