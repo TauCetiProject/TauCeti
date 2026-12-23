@@ -537,27 +537,18 @@ private theorem constr_yFlat_mem [Finite M.Flat] {k : ℕ} {f : M.GradedMobiusAl
     (hf : f ∈ M.gradedMobiusGrading R k) :
     (basis M R).constr R yFlat f ∈ M.augmentedChowGrading R k := by
   rw [gradedMobiusGrading_def] at hf
-  induction hf using Submodule.span_induction with
-  | mem f hf =>
-    obtain ⟨F, rfl, rfl⟩ := hf
-    rw [constr_yFlat_y]
-    exact yFlat_mem_augmentedChowGrading F
-  | zero => rw [map_zero]; exact zero_mem _
-  | add f g _ _ hf hg => rw [map_add]; exact add_mem hf hg
-  | smul a f _ hf => rw [map_smul]; exact Submodule.smul_mem _ a hf
+  refine (Submodule.span_le (p := (M.augmentedChowGrading R k).comap _).2 ?_ hf :)
+  rintro _ ⟨F, rfl, rfl⟩
+  rw [SetLike.mem_coe, Submodule.mem_comap, constr_yFlat_y]
+  exact yFlat_mem_augmentedChowGrading F
 
 variable [Finite M.Flat]
 
 private theorem constr_yFlat_mul (f g : M.GradedMobiusAlgebra R) :
     (basis M R).constr R yFlat (f * g) =
       (basis M R).constr R yFlat f * (basis M R).constr R (yFlat (R := R)) g := by
-  -- Both sides are bilinear in `f` and `g`, so it suffices to compare them on basis vectors.
-  suffices h : (mul M R).compr₂ ((basis M R).constr R yFlat) =
-      (LinearMap.mul R (M.AugmentedChowRing R)).compl₁₂ ((basis M R).constr R yFlat)
-        ((basis M R).constr R yFlat) from LinearMap.congr_fun₂ h f g
-  refine (basis M R).ext fun F ↦ (basis M R).ext fun G ↦ ?_
-  simp only [LinearMap.compr₂_apply, LinearMap.compl₁₂_apply, LinearMap.mul_apply', mul_apply,
-    basis_apply, constr_yFlat_y]
+  refine map_mul_of_map_y_mul_y _ (fun F G ↦ ?_) f g
+  rw [constr_yFlat_y, constr_yFlat_y]
   by_cases h : M.eRk F + M.eRk G = M.eRk (F ⊔ G : M.Flat)
   · rw [y_mul_y_of_eRk_add_eq h, yFlat_mul_yFlat_eq_yFlat_sup_of_eRk_add_eq h, constr_yFlat_y]
   · rw [y_mul_y_of_eRk_add_ne h, yFlat_mul_yFlat_eq_zero_of_eRk_add_ne h, map_zero]

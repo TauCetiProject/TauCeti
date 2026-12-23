@@ -12,7 +12,9 @@ public import Mathlib.LinearAlgebra.Finsupp.VectorSpace
 public import Mathlib.RingTheory.GradedAlgebra.Homogeneous.Ideal
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.Tactic.FastInstance
+public import TauCeti.Algebra.DirectSum.Internal
 public import TauCeti.Combinatorics.Matroid.Flat.Lattice
+public import TauCeti.RingTheory.GradedAlgebra.Degree.Filtration
 
 /-!
 # The graded Möbius algebra of a matroid
@@ -22,18 +24,22 @@ is the free `R`-module with basis `y_F`, one for each flat `F` of `M`, with the 
 `y_F y_G = y_{F ⊔ G}` when the ranks of `F` and `G` add up to the rank of `F ⊔ G`, and
 `y_F y_G = 0` otherwise. For a matroid of finite rank this product is associative, commutative
 and unital with unit `y_⊥`, and `H(M)` is a commutative `R`-algebra, graded by the rank of
-flats.
+flats. (The grading `Matroid.gradedMobiusGrading` places `y_F` in degree `(M.eRk F).toNat`,
+which is the rank of `F` whenever `F` has finite rank; a flat of infinite rank lands in degree
+zero, but this only happens when `M` has infinite rank, where no algebra structure is built.)
 
 Its degree-zero part is spanned by `y_⊥`, since the flat of loops is the only flat of rank zero,
-so the quotient by the ideal of positive degree, the irrelevant ideal, is `R`. A product of
-`k` elements of positive degree lies in degree at least `k`, while no flat has rank above the
-rank of `M`, so the irrelevant ideal is nilpotent.
+so the augmentation reading off the coefficient of `y_⊥` has the ideal of positive degree, the
+irrelevant ideal, as its kernel. When `R` is a commutative ring the quotient by the irrelevant
+ideal is therefore `R`. A product of `k` elements of positive degree lies in degree at least `k`,
+while no flat has rank above the rank of `M`, so the irrelevant ideal is nilpotent.
 
-The graded Möbius algebra maps to the augmented Chow ring of `M` by a graded algebra map sending
-`y_F` to the monomial `∏_{e ∈ I} y_e` over a basis `I` of `F`
-(`Matroid.GradedMobiusAlgebra.toAugmentedChowRing`, in the file of the augmented Chow ring).
-That map is injective, and its image is the subalgebra over which the intersection cohomology
-module of `M` is a module, but injectivity is not proved here.
+When `R` is a commutative ring and `M` has finitely many flats, the graded Möbius algebra maps to
+the augmented Chow ring of `M` by a graded algebra map sending `y_F` to the monomial
+`∏_{e ∈ I} y_e` over a basis `I` of `F` (`Matroid.GradedMobiusAlgebra.toAugmentedChowRing`, in
+the file of the augmented Chow ring). In that setting the map is injective, and its image is the
+subalgebra over which the intersection cohomology module of `M` is a module, but injectivity is
+not proved here.
 
 ## Main definitions
 
@@ -43,19 +49,32 @@ module of `M` is a module, but injectivity is not proved here.
 * `Matroid.gradedMobiusGrading M R`: the grading by the rank of flats.
 * `Matroid.GradedMobiusAlgebra.augmentation`: the algebra map to `R` reading off the coefficient
   of `y_⊥`.
-* `Matroid.GradedMobiusAlgebra.quotientIrrelevantAlgEquiv`: the quotient by the irrelevant ideal
-  is `R`.
+* `Matroid.GradedMobiusAlgebra.quotientIrrelevantAlgEquiv`: for a commutative ring `R`, the
+  quotient by the irrelevant ideal is `R`.
 
 ## Main results
 
 * `Matroid.GradedMobiusAlgebra.y_mul_y`: the product formula.
+* `Matroid.GradedMobiusAlgebra.map_mul_of_map_y_mul_y`: a linear map out of the graded Möbius
+  algebra is multiplicative once it is multiplicative on pairs of basis vectors.
 * `Matroid.GradedMobiusAlgebra.isInternal_gradedMobiusGrading`: the graded pieces form a direct
   sum decomposition, which makes the graded Möbius algebra a `GradedAlgebra`.
+* `Matroid.GradedMobiusAlgebra.proj_zero`: the degree-zero component of an element is its
+  augmentation times the unit.
 * `Matroid.GradedMobiusAlgebra.ker_augmentation`: the kernel of the augmentation is the
   irrelevant ideal.
 * `Matroid.GradedMobiusAlgebra.irrelevant_pow_eq_bot`,
   `Matroid.GradedMobiusAlgebra.isNilpotent_irrelevant`: the `n`-th power of the irrelevant ideal
   vanishes once `n` exceeds the rank of `M`.
+
+## Implementation notes
+
+The product follows the pattern of `Algebra.TensorProduct` in Mathlib
+(`Mathlib/RingTheory/TensorProduct/Basic.lean`): it is first defined as a bilinear map
+`Matroid.GradedMobiusAlgebra.mul`, whose algebra laws are proved as the `protected` theorems
+`Matroid.GradedMobiusAlgebra.mul_comm`, `Matroid.GradedMobiusAlgebra.one_mul` and
+`Matroid.GradedMobiusAlgebra.mul_assoc` by reduction to basis vectors, and the `Mul`, semiring
+and algebra instances are then built from it.
 
 ## References
 
@@ -104,6 +123,11 @@ noncomputable def y (F : M.Flat) : M.GradedMobiusAlgebra R :=
 theorem basis_apply (F : M.Flat) : basis M R F = y F :=
   (rfl)
 
+/-- The coordinates of the basis vector `y_F`. -/
+@[simp]
+theorem repr_y (F : M.Flat) : (basis M R).repr (y F) = Finsupp.single F 1 :=
+  (basis M R).repr_self F
+
 /-- An element lies in the span of the basis vectors `y F` of the flats in `s` exactly when its
 coordinates vanish outside `s`. -/
 theorem mem_span_image_y_iff {s : Set M.Flat} {f : M.GradedMobiusAlgebra R} :
@@ -124,33 +148,20 @@ theorem induction_linear {p : M.GradedMobiusAlgebra R → Prop} (f : M.GradedMob
 
 variable (M R) in
 open scoped Classical in
-/-- The product on the underlying finitely supported functions, used to define
-`Matroid.GradedMobiusAlgebra.mul`. -/
-private noncomputable def mulAux : (M.Flat →₀ R) →ₗ[R] (M.Flat →₀ R) →ₗ[R] (M.Flat →₀ R) :=
-  Finsupp.lsum R fun F ↦ LinearMap.toSpanSingleton R _ <| Finsupp.lsum R fun G ↦
-    if M.eRk F + M.eRk G = M.eRk (F ⊔ G : M.Flat) then Finsupp.lsingle (F ⊔ G) else 0
-
-open scoped Classical in
-private theorem mulAux_single_single (F G : M.Flat) :
-    mulAux M R (Finsupp.single F 1) (Finsupp.single G 1) =
-      if M.eRk F + M.eRk G = M.eRk (F ⊔ G : M.Flat) then Finsupp.single (F ⊔ G) 1 else 0 := by
-  rw [mulAux, Finsupp.lsum_single, LinearMap.toSpanSingleton_apply, one_smul, Finsupp.lsum_single]
-  split_ifs <;> rfl
-
-variable (M R) in
 /-- The product of the graded Möbius algebra as a bilinear map: `y_F y_G` is `y_{F ⊔ G}` if the
 ranks of `F` and `G` add up to the rank of `F ⊔ G`, and `0` otherwise
 (`Matroid.GradedMobiusAlgebra.mul_y_y`). -/
 noncomputable def mul :
     M.GradedMobiusAlgebra R →ₗ[R] M.GradedMobiusAlgebra R →ₗ[R] M.GradedMobiusAlgebra R :=
-  mulAux M R
+  (basis M R).constr R fun F ↦ (basis M R).constr R fun G ↦
+    if M.eRk F + M.eRk G = M.eRk (F ⊔ G : M.Flat) then y (F ⊔ G) else 0
 
 open scoped Classical in
 /-- The bilinear product on two basis vectors. -/
 theorem mul_y_y (F G : M.Flat) :
     mul M R (y F) (y G) =
-      if M.eRk F + M.eRk G = M.eRk (F ⊔ G : M.Flat) then y (F ⊔ G) else 0 :=
-  mulAux_single_single F G
+      if M.eRk F + M.eRk G = M.eRk (F ⊔ G : M.Flat) then y (F ⊔ G) else 0 := by
+  rw [← basis_apply F, ← basis_apply G, mul, Basis.constr_basis, Basis.constr_basis]
 
 /-- The product of the graded Möbius algebra is commutative. -/
 protected theorem mul_comm (f g : M.GradedMobiusAlgebra R) : mul M R f g = mul M R g f := by
@@ -172,7 +183,8 @@ does not depend on how the product is associated. -/
 private theorem y_mul_y_mul_y [M.RankFinite] (F G K : M.Flat) :
     mul M R (mul M R (y F) (y G)) (y K) = mul M R (y F) (mul M R (y G) (y K)) := by
   classical
-  have key := Flat.eRk_add_eRk_eq_and_eRk_sup_add_eRk_eq_iff F G K
+  have key := Flat.eRk_add_eRk_eq_and_eRk_sup_add_eRk_eq_iff (G := G) (M.isRkFinite_set F)
+    (M.isRkFinite_set K)
   simp only [mul_y_y]
   by_cases h₁ : M.eRk F + M.eRk G = M.eRk (F ⊔ G : M.Flat) <;>
     by_cases h₂ : M.eRk (F ⊔ G : M.Flat) + M.eRk K = M.eRk (F ⊔ G ⊔ K : M.Flat) <;>
@@ -215,6 +227,11 @@ theorem mul_apply (f g : M.GradedMobiusAlgebra R) : mul M R f g = f * g :=
 @[simp]
 theorem y_bot : (y ⊥ : M.GradedMobiusAlgebra R) = 1 :=
   (rfl)
+
+/-- The coordinates of the unit: it is the basis vector of the flat of loops. -/
+@[simp]
+theorem repr_one : (basis M R).repr (1 : M.GradedMobiusAlgebra R) = Finsupp.single ⊥ 1 :=
+  repr_y ⊥
 
 noncomputable instance : NonUnitalNonAssocSemiring (M.GradedMobiusAlgebra R) where
   left_distrib f g h := map_add (mul M R f) g h
@@ -259,42 +276,31 @@ theorem y_mul_y_of_eRk_add_ne {F G : M.Flat} (h : M.eRk F + M.eRk G ≠ M.eRk (F
   classical
   rw [y_mul_y, ite_eq_right_iff.2 fun h' ↦ (h h').elim]
 
-/-- In a matroid of finite rank, the only flat whose rank has `toNat` equal to `0` is `⊥`. -/
-private theorem toNat_eRk_eq_zero_iff [M.RankFinite] {F : M.Flat} :
-    (M.eRk F).toNat = 0 ↔ F = ⊥ := by
-  rw [ENat.toNat_eq_zero, Flat.eRk_eq_zero_iff,
-    or_iff_left (eRk_ne_top_iff.2 (M.isRkFinite_set _))]
-
-/-- When the ranks of two flats add up to the rank of their join, so do their ranks as natural
-numbers. -/
-private theorem toNat_eRk_sup_of_eRk_add_eq [M.RankFinite] {F G : M.Flat}
-    (h : M.eRk F + M.eRk G = M.eRk (F ⊔ G : M.Flat)) :
-    (M.eRk (F ⊔ G : M.Flat)).toNat = (M.eRk F).toNat + (M.eRk G).toNat := by
-  rw [← h, ENat.toNat_add (eRk_ne_top_iff.2 (M.isRkFinite_set _))
-    (eRk_ne_top_iff.2 (M.isRkFinite_set _))]
-
 /-! ### The grading -/
 
 variable (M R) in
 /-- The degree-`k` part of the graded Möbius algebra: the span of the basis vectors `y F` of the
-flats `F` of rank `k`. -/
+flats `F` with `(M.eRk F).toNat = k`. For a flat of finite rank, as every flat is when `M` has
+finite rank, this degree is its rank; a flat of infinite rank is assigned degree zero. -/
 noncomputable def _root_.Matroid.gradedMobiusGrading (k : ℕ) :
     Submodule R (M.GradedMobiusAlgebra R) :=
   Submodule.span R (y '' {F | (M.eRk F).toNat = k})
 
-/-- The degree-`k` part is the span of the basis vectors of the flats of rank `k`. -/
+/-- The degree-`k` part is the span of the basis vectors of the flats `F` with
+`(M.eRk F).toNat = k`, the flats of rank `k` when `M` has finite rank. -/
 theorem gradedMobiusGrading_def (k : ℕ) :
     M.gradedMobiusGrading R k = Submodule.span R (y '' {F | (M.eRk F).toNat = k}) :=
   (rfl)
 
-/-- An element has degree `k` exactly when its coordinates vanish on the flats whose rank is not
-`k`. -/
+/-- An element has degree `k` exactly when its coordinates vanish on the flats `F` with
+`(M.eRk F).toNat ≠ k`. -/
 theorem mem_gradedMobiusGrading_iff {k : ℕ} {f : M.GradedMobiusAlgebra R} :
     f ∈ M.gradedMobiusGrading R k ↔
       ↑((basis M R).repr f).support ⊆ {F : M.Flat | (M.eRk F).toNat = k} := by
   rw [gradedMobiusGrading, mem_span_image_y_iff]
 
-/-- The basis vector `y_F` has degree the rank of `F`. -/
+/-- The basis vector `y_F` has degree `(M.eRk F).toNat`: the rank of `F` if it is finite, and
+zero otherwise. -/
 theorem y_mem_gradedMobiusGrading (F : M.Flat) :
     y F ∈ M.gradedMobiusGrading R (M.eRk F).toNat :=
   Submodule.subset_span ⟨F, rfl, rfl⟩
@@ -308,7 +314,8 @@ private theorem y_mul_y_mem_gradedMobiusGrading [M.RankFinite] (F G : M.Flat) :
     (y F * y G : M.GradedMobiusAlgebra R) ∈
       M.gradedMobiusGrading R ((M.eRk F).toNat + (M.eRk G).toNat) := by
   by_cases h : M.eRk F + M.eRk G = M.eRk (F ⊔ G : M.Flat)
-  · rw [y_mul_y_of_eRk_add_eq h, ← toNat_eRk_sup_of_eRk_add_eq h]
+  · rw [y_mul_y_of_eRk_add_eq h,
+      ← Flat.toNat_eRk_sup_of_eRk_add_eq (M.isRkFinite_set F) (M.isRkFinite_set G) h]
     exact y_mem_gradedMobiusGrading _
   · rw [y_mul_y_of_eRk_add_ne h]
     exact zero_mem _
@@ -317,66 +324,20 @@ private theorem y_mul_y_mem_gradedMobiusGrading [M.RankFinite] (F G : M.Flat) :
 theorem mul_mem_gradedMobiusGrading [M.RankFinite] {i j : ℕ} {f g : M.GradedMobiusAlgebra R}
     (hf : f ∈ M.gradedMobiusGrading R i) (hg : g ∈ M.gradedMobiusGrading R j) :
     f * g ∈ M.gradedMobiusGrading R (i + j) := by
-  induction hf using Submodule.span_induction with
-  | mem f hf =>
-    obtain ⟨F, rfl, rfl⟩ := hf
-    induction hg using Submodule.span_induction with
-    | mem g hg =>
-      obtain ⟨G, rfl, rfl⟩ := hg
-      exact y_mul_y_mem_gradedMobiusGrading F G
-    | zero => simp
-    | add g g' _ _ hg hg' => rw [mul_add]; exact add_mem hg hg'
-    | smul a g _ hg => rw [mul_smul_comm]; exact Submodule.smul_mem _ a hg
-  | zero => simp
-  | add f f' _ _ hf hf' => rw [add_mul]; exact add_mem hf hf'
-  | smul a f _ hf => rw [smul_mul_assoc]; exact Submodule.smul_mem _ a hf
+  have hfg := Submodule.mul_mem_mul hf hg
+  rw [gradedMobiusGrading_def, gradedMobiusGrading_def, Submodule.span_mul_span] at hfg
+  refine Submodule.span_le.2 (Set.mul_subset_iff.2 ?_) hfg
+  rintro _ ⟨F, rfl, rfl⟩ _ ⟨G, rfl, rfl⟩
+  exact y_mul_y_mem_gradedMobiusGrading F G
 
 /-- For a matroid of finite rank, the grading by the rank of flats is multiplicative. -/
 instance [M.RankFinite] : SetLike.GradedMonoid (M.gradedMobiusGrading R) where
   one_mem := one_mem_gradedMobiusGrading
   mul_mem _ _ _ _ := mul_mem_gradedMobiusGrading
 
-variable (M R) in
-/-- The decomposition of an element of the graded Möbius algebra into its graded pieces. -/
-private noncomputable def decompose :
-    M.GradedMobiusAlgebra R →ₗ[R] DirectSum ℕ fun k ↦ M.gradedMobiusGrading R k :=
-  (basis M R).constr R fun F ↦
-    DirectSum.lof R ℕ (fun k ↦ M.gradedMobiusGrading R k) _ ⟨y F, y_mem_gradedMobiusGrading F⟩
-
-private theorem decompose_y (F : M.Flat) :
-    decompose M R (y F) =
-      DirectSum.of (fun k ↦ M.gradedMobiusGrading R k) _ ⟨y F, y_mem_gradedMobiusGrading F⟩ := by
-  exact ((basis M R).constr_basis R _ F).trans (DirectSum.lof_eq_of R _ _ _ _)
-
-private theorem decompose_of_mem {k : ℕ} {f : M.GradedMobiusAlgebra R}
-    (hf : f ∈ M.gradedMobiusGrading R k) :
-    decompose M R f = DirectSum.of (fun k ↦ M.gradedMobiusGrading R k) k ⟨f, hf⟩ := by
-  induction hf using Submodule.span_induction with
-  | mem f hf =>
-    obtain ⟨F, rfl, rfl⟩ := hf
-    exact decompose_y F
-  | zero => rw [map_zero]; exact (map_zero _).symm
-  | add f g _ _ hf hg =>
-    rw [map_add, hf, hg, ← map_add]
-    rfl
-  | smul a f _ hf =>
-    rw [map_smul, hf, ← DirectSum.lof_eq_of R, ← DirectSum.lof_eq_of R, ← map_smul]
-    rfl
-
 /-- The graded pieces of the graded Möbius algebra form a direct sum decomposition. -/
-theorem isInternal_gradedMobiusGrading : DirectSum.IsInternal (M.gradedMobiusGrading R) := by
-  refine Function.bijective_iff_has_inverse.2 ⟨decompose M R, fun x ↦ ?_, fun f ↦ ?_⟩
-  · induction x using DirectSum.induction_on with
-    | zero => simp
-    | of k f =>
-      rw [DirectSum.coeAddMonoidHom_of]
-      exact decompose_of_mem f.property
-    | add x x' hx hx' => rw [map_add, map_add, hx, hx']
-  · induction f using induction_linear with
-    | zero => simp
-    | add f g hf hg => rw [map_add, map_add, hf, hg]
-    | smul_y a F => rw [map_smul, decompose_y, ← DirectSum.lof_eq_of R, ← map_smul,
-        DirectSum.lof_eq_of, DirectSum.coeAddMonoidHom_of]; rfl
+theorem isInternal_gradedMobiusGrading : DirectSum.IsInternal (M.gradedMobiusGrading R) :=
+  (basis M R).isInternal_span_image_fiber fun F ↦ (M.eRk F).toNat
 
 /-- For a matroid of finite rank, the graded Möbius algebra is graded by the rank of flats. -/
 noncomputable instance [M.RankFinite] : GradedAlgebra (M.gradedMobiusGrading R) where
@@ -392,19 +353,23 @@ private theorem coord_bot_y_of_ne_bot {F : M.Flat} (hF : F ≠ ⊥) :
 private theorem coord_bot_y_bot : (basis M R).coord ⊥ (y ⊥) = 1 := by
   rw [← basis_apply, Basis.coord_apply, Basis.repr_self, Finsupp.single_eq_same]
 
-section Augmentation
-
-variable [M.RankFinite]
+/-- A linear map out of the graded Möbius algebra preserves products as soon as it preserves the
+products of pairs of basis vectors. -/
+theorem map_mul_of_map_y_mul_y {A : Type*} [NonUnitalNonAssocSemiring A] [Module R A]
+    [SMulCommClass R A A] [IsScalarTower R A A] (φ : M.GradedMobiusAlgebra R →ₗ[R] A)
+    (h : ∀ F G, φ (y F * y G) = φ (y F) * φ (y G)) (f g : M.GradedMobiusAlgebra R) :
+    φ (f * g) = φ f * φ g := by
+  -- Both sides are bilinear in `f` and `g`, so it suffices to compare them on basis vectors.
+  suffices H : (mul M R).compr₂ φ = (LinearMap.mul R A).compl₁₂ φ φ from
+    LinearMap.congr_fun₂ H f g
+  refine (basis M R).ext fun F ↦ (basis M R).ext fun G ↦ ?_
+  simp only [LinearMap.compr₂_apply, LinearMap.compl₁₂_apply, LinearMap.mul_apply', mul_apply,
+    basis_apply]
+  exact h F G
 
 private theorem coord_bot_mul (f g : M.GradedMobiusAlgebra R) :
     (basis M R).coord ⊥ (f * g) = (basis M R).coord ⊥ f * (basis M R).coord ⊥ g := by
-  -- Both sides are bilinear in `f` and `g`, so it suffices to compare them on basis vectors.
-  suffices h : (mul M R).compr₂ ((basis M R).coord ⊥) =
-      (LinearMap.mul R R).compl₁₂ ((basis M R).coord ⊥) ((basis M R).coord ⊥) from
-    LinearMap.congr_fun₂ h f g
-  refine (basis M R).ext fun F ↦ (basis M R).ext fun G ↦ ?_
-  simp only [LinearMap.compr₂_apply, LinearMap.compl₁₂_apply, LinearMap.mul_apply', basis_apply,
-    mul_apply]
+  refine map_mul_of_map_y_mul_y _ (fun F G ↦ ?_) f g
   by_cases hF : F = ⊥
   · subst hF
     rw [coord_bot_y_bot, one_mul, y_bot, one_mul]
@@ -416,6 +381,10 @@ private theorem coord_bot_mul (f g : M.GradedMobiusAlgebra R) :
   · rw [y_mul_y_of_eRk_add_eq h, coord_bot_y_of_ne_bot fun h' ↦ hF (eq_bot_mono le_sup_left h')]
   · rw [y_mul_y_of_eRk_add_ne h, map_zero]
 
+section Augmentation
+
+variable [M.RankFinite]
+
 variable (M R) in
 /-- The augmentation of the graded Möbius algebra: the algebra map to `R` reading off the
 coefficient of `y ⊥`. Its kernel is the irrelevant ideal
@@ -425,6 +394,7 @@ noncomputable def augmentation : M.GradedMobiusAlgebra R →ₐ[R] R :=
     coord_bot_y_bot coord_bot_mul
 
 /-- The augmentation vanishes on the basis vectors of the flats other than `⊥`. -/
+@[simp]
 theorem augmentation_y_of_ne_bot {F : M.Flat} (hF : F ≠ ⊥) :
     augmentation M R (y F) = 0 :=
   coord_bot_y_of_ne_bot hF
@@ -435,7 +405,7 @@ theorem augmentation_apply (f : M.GradedMobiusAlgebra R) :
   (rfl)
 
 /-- The component of degree zero is the coefficient of `y ⊥` times the unit. -/
-private theorem proj_zero (f : M.GradedMobiusAlgebra R) :
+theorem proj_zero (f : M.GradedMobiusAlgebra R) :
     GradedRing.proj (M.gradedMobiusGrading R) 0 f = algebraMap R _ (augmentation M R f) := by
   induction f using induction_linear with
   | zero => simp
@@ -448,7 +418,7 @@ private theorem proj_zero (f : M.GradedMobiusAlgebra R) :
         RingHom.id_apply, DirectSum.decompose_of_mem_same _ (SetLike.algebraMap_mem_graded _ a)]
     · rw [map_smul (augmentation M R), augmentation_y_of_ne_bot hF, smul_zero, map_zero,
         DirectSum.decompose_of_mem_ne _ (Submodule.smul_mem _ a (y_mem_gradedMobiusGrading F))
-          (fun h ↦ hF ((toNat_eRk_eq_zero_iff).1 h))]
+          (fun h ↦ hF ((Flat.toNat_eRk_eq_zero_iff (M.isRkFinite_set _)).1 h))]
 
 /-- The kernel of the augmentation is the irrelevant ideal, the ideal of elements with no
 component of degree zero. -/
@@ -461,65 +431,31 @@ theorem ker_augmentation :
   refine ⟨fun h ↦ by rw [h, map_zero], fun h ↦ ?_⟩
   simpa using congr(augmentation M R $h)
 
-/-- An element of the irrelevant ideal is a combination of basis vectors of flats of positive
-rank. -/
-private theorem mem_span_of_mem_irrelevant {f : M.GradedMobiusAlgebra R}
-    (hf : f ∈ HomogeneousIdeal.irrelevant (M.gradedMobiusGrading R)) :
-    f ∈ Submodule.span R (y '' {F : M.Flat | 1 ≤ (M.eRk F).toNat}) := by
-  rw [← HomogeneousIdeal.mem_iff, ← ker_augmentation, RingHom.mem_ker, AlgHom.coe_toRingHom,
-    augmentation_apply] at hf
-  refine mem_span_image_y_iff.2 fun F hF ↦ ?_
-  rw [Set.mem_ofPred_eq, Nat.one_le_iff_ne_zero, Ne, toNat_eRk_eq_zero_iff]
-  rintro rfl
-  exact (Finsupp.mem_support_iff.1 hF) hf
-
-/-- The span of the basis vectors of flats of rank at least `a`, times that of flats of rank at
-least `b`, lies in the span of the basis vectors of flats of rank at least `a + b`. -/
-private theorem mul_mem_span_rank_ge {a b : ℕ} {f g : M.GradedMobiusAlgebra R}
-    (hf : f ∈ Submodule.span R (y '' {F : M.Flat | a ≤ (M.eRk F).toNat}))
-    (hg : g ∈ Submodule.span R (y '' {F : M.Flat | b ≤ (M.eRk F).toNat})) :
-    f * g ∈ Submodule.span R (y '' {F : M.Flat | a + b ≤ (M.eRk F).toNat}) := by
-  induction hf using Submodule.span_induction with
-  | mem f hf =>
-    obtain ⟨F, hF, rfl⟩ := hf
-    induction hg using Submodule.span_induction with
-    | mem g hg =>
-      obtain ⟨G, hG, rfl⟩ := hg
-      by_cases h : M.eRk F + M.eRk G = M.eRk (F ⊔ G : M.Flat)
-      · rw [y_mul_y_of_eRk_add_eq h]
-        refine Submodule.subset_span ⟨F ⊔ G, ?_, rfl⟩
-        rw [Set.mem_ofPred_eq, toNat_eRk_sup_of_eRk_add_eq h]
-        exact Nat.add_le_add hF hG
-      · rw [y_mul_y_of_eRk_add_ne h]
-        exact zero_mem _
-    | zero => simp
-    | add g g' _ _ hg hg' => rw [mul_add]; exact add_mem hg hg'
-    | smul c g _ hg => rw [mul_smul_comm]; exact Submodule.smul_mem _ c hg
-  | zero => simp
-  | add f f' _ _ hf hf' => rw [add_mul]; exact add_mem hf hf'
-  | smul c f _ hf => rw [smul_mul_assoc]; exact Submodule.smul_mem _ c hf
-
-private theorem mem_span_of_mem_irrelevant_pow (n : ℕ) {f : M.GradedMobiusAlgebra R}
-    (hf : f ∈ (HomogeneousIdeal.irrelevant (M.gradedMobiusGrading R)).toIdeal ^ n) :
-    f ∈ Submodule.span R (y '' {F : M.Flat | n ≤ (M.eRk F).toNat}) := by
-  induction n generalizing f with
-  | zero =>
-    exact mem_span_image_y_iff.2 fun F _ ↦ Nat.zero_le _
-  | succ n ih =>
-    rw [pow_succ] at hf
-    exact Submodule.mul_induction_on hf
-      (fun g hg h hh ↦ mul_mem_span_rank_ge (ih hg) (mem_span_of_mem_irrelevant hh))
-      fun _ _ ↦ add_mem
-
 /-- The `n`-th power of the irrelevant ideal of the graded Möbius algebra vanishes as soon as `n`
 exceeds the rank of the matroid. -/
 theorem irrelevant_pow_eq_bot {n : ℕ} (hn : M.eRank < n) :
     (HomogeneousIdeal.irrelevant (M.gradedMobiusGrading R)).toIdeal ^ n = ⊥ := by
-  refine eq_bot_iff.2 fun f hf ↦ ?_
-  have hf := mem_span_of_mem_irrelevant_pow n hf
-  rwa [Set.image_eq_empty.2, Submodule.span_empty] at hf
-  refine Set.eq_empty_of_forall_notMem fun F (hF : n ≤ _) ↦ hn.not_ge ?_
-  calc (n : ℕ∞) ≤ (M.eRk F).toNat := Nat.cast_le.2 hF
+  -- The irrelevant ideal is the first term of the filtration by degree, whose powers land
+  -- in the higher terms, and the `n`-th term vanishes since no flat has rank `n` or more.
+  have hneg (i : ℕ) (hi : Nat.castAddMonoidHom ℤ i < 0) : M.gradedMobiusGrading R i = ⊥ :=
+    absurd hi (Int.natCast_nonneg i).not_gt
+  have h₁ : (HomogeneousIdeal.irrelevant (M.gradedMobiusGrading R)).toIdeal ≤
+      (TauCeti.GradedAlgebra.degreeFiltration _ (Nat.castAddMonoidHom ℤ) hneg).ideal 1 := by
+    intro f hf
+    rw [HomogeneousIdeal.mem_iff, HomogeneousIdeal.mem_irrelevant_iff, GradedRing.proj_apply] at hf
+    rw [TauCeti.GradedAlgebra.mem_degreeFiltration_ideal_iff]
+    intro i hi
+    obtain rfl : i = 0 := by simpa using hi
+    exact hf
+  refine eq_bot_iff.2 <| (Ideal.pow_right_mono h₁ n).trans <|
+    (TauCeti.AlgFiltration.ideal_one_pow_le _ n).trans ?_
+  rw [TauCeti.GradedAlgebra.degreeFiltration_ideal, TauCeti.GradedAlgebra.degreeIdeal_le_iff]
+  intro i hi f hf
+  rw [gradedMobiusGrading_def, Set.image_eq_empty.2, Submodule.span_empty] at hf
+  · exact Ideal.mem_bot.2 ((Submodule.mem_bot R).1 hf)
+  refine Set.eq_empty_of_forall_notMem fun F (hF : _ = i) ↦ hn.not_ge ?_
+  have hni : n ≤ (M.eRk F).toNat := hF ▸ (by simpa using hi)
+  calc (n : ℕ∞) ≤ (M.eRk F).toNat := Nat.cast_le.2 hni
     _ = M.eRk F := ENat.natCast_toNat (eRk_ne_top_iff.2 (M.isRkFinite_set _))
     _ ≤ M.eRank := M.eRk_le_eRank _
 
@@ -544,8 +480,9 @@ augmentation. This is not a simp lemma: simp rewrites the irrelevant ideal in th
 `Matroid.GradedMobiusAlgebra.quotientIrrelevantAlgEquiv` by `HomogeneousIdeal.toIdeal_irrelevant`,
 so the left-hand side is not in simp normal form. -/
 theorem quotientIrrelevantAlgEquiv_mk {R : Type*} [CommRing R] (f : M.GradedMobiusAlgebra R) :
-    quotientIrrelevantAlgEquiv M (Ideal.Quotient.mk _ f) = augmentation M R f :=
-  (rfl)
+    quotientIrrelevantAlgEquiv M (Ideal.Quotient.mk _ f) = augmentation M R f := by
+  rw [quotientIrrelevantAlgEquiv, AlgEquiv.trans_apply, Ideal.quotientEquivAlgOfEq_mk]
+  exact Ideal.quotientKerAlgEquivOfSurjective_mk _ f
 
 end Augmentation
 
