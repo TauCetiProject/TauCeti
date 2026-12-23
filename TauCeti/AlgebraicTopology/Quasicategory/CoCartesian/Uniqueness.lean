@@ -153,12 +153,11 @@ theorem IsCoCartesian.isEquivalence_of_map_fiber_ι {t : S _⦋0⦌} {y y' : (fi
     rw [← Edge.map_edge, g.map_map_edge_of_comp_eq (fiber.ι_comp p t), Edge.map_edge,
       const_app_one, Edge.id_edge]
   have hσ : S.σ 1 (S.σ 0 t) = S.σ 0 (S.σ 0 t) := (σ_comp_σ_apply (i := 0) (j := 0) le_rfl t).symm
-  obtain ⟨g', c, hc⟩ := hg.exists_compStruct (id _)
-    ((σ_naturality_apply p 0 _).trans
-      ((congrArg (S.σ 0) (fiber.app_coe_obj₀ p y)).trans hge.symm))
-  obtain ⟨d, hd⟩ := hg.exists_compStruct_id c (CompStruct.idComp _) hc
-    ((σ_naturality_apply p 0 _).trans
-      ((congrArg (S.σ 0) hge).trans (hσ.symm.trans (congrArg (S.σ 1) hge.symm))))
+  obtain ⟨g', c, hc⟩ := hg.exists_compStruct (id _) (by
+    rw [hge, Edge.id_edge, σ_naturality_apply, Subfunctor.ι_app, TypeCat.ofHom_apply,
+      fiber.app_coe_obj₀])
+  obtain ⟨d, hd⟩ := hg.exists_compStruct_id c (CompStruct.idComp _) hc (by
+    rw [CompStruct.idComp_simplex, σ_naturality_apply, hge, hσ])
   exact isEquivalence_of_invStruct_map_fiber_ι { inv := g', homInvId := c, invHomId := d }
     (hc.trans ((congrArg (S.σ 1) hge).trans hσ))
     (hd.trans (congrArg (fun v ↦ S.σ 0 (S.σ 0 v)) (fiber.app_coe_obj₀ p y')))

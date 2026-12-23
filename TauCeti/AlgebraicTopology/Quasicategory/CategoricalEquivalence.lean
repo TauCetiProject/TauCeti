@@ -327,7 +327,15 @@ lemma iff_of_comm_iso {X' Y' : QCat.{u}} (a : X.obj ≅ X'.obj) (b : Y.obj ≅ Y
     IsCategoricalEquivalence f ↔ IsCategoricalEquivalence f' := by
   let a' : X ≅ X' := ObjectProperty.isoMk Quasicategory a
   let b' : Y ≅ Y' := ObjectProperty.isoMk Quasicategory b
-  have h' : f ≫ b'.hom = a'.hom ≫ f' := ObjectProperty.hom_ext _ h
+  have ha : a'.hom.hom = a.hom := by rw [ObjectProperty.isoMk_hom, ObjectProperty.homMk_hom]
+  have hb : b'.hom.hom = b.hom := by rw [ObjectProperty.isoMk_hom, ObjectProperty.homMk_hom]
+  -- Composition in the bicategory `QCat` is by definition composition in the full subcategory, so
+  -- `comp_hom` computes both sides; `rw` does not see through the two category structures.
+  have h' : f ≫ b'.hom = a'.hom ≫ f' := ObjectProperty.hom_ext _ <|
+    calc (f ≫ b'.hom).hom
+      _ = f.hom ≫ b'.hom.hom := ObjectProperty.FullSubcategory.comp_hom _ f b'.hom
+      _ = a'.hom.hom ≫ f'.hom := by rw [ha, hb, h]
+      _ = (a'.hom ≫ f').hom := (ObjectProperty.FullSubcategory.comp_hom _ a'.hom f').symm
   refine ⟨fun hf ↦ (of_isIso a'.hom).of_comp_left ?_, fun hf ↦ (of_isIso b'.hom).of_comp_right ?_⟩
   · rw [← h']
     exact hf.comp (of_isIso b'.hom)

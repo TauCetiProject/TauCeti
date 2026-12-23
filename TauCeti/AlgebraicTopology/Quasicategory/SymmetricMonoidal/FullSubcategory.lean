@@ -688,16 +688,6 @@ theorem mem_fullSubcategory_iff_forall_transport
     convert h i using 1
     exact Subtype.ext (by simp)
 
-/-- `piFunctor_π` for the transports along the inert projections, whose target fibres are all the
-fibre over `⟨1⟩`, so that the product is that of a constant family. -/
-@[reassoc]
-private lemma piFunctor_projectionTransport_π
-    (T : ∀ i : Fin n.len, CoCartesianTransport q (s := n.vertex)
-      (t := (FinPointed.mk 1).vertex) (nerve.edgeMk (FinPointed.ρ i))) (i : Fin n.len) :
-    piFunctor T ≫ Pi.π (fun _ : Fin n.len ↦ (fiber q (FinPointed.mk 1).vertex : SSet)) i =
-      (T i).functor :=
-  piFunctor_π T i
-
 private lemma fiberSegalPreimage_eq
     (hP : IsClosedUnderEquivalences P)
     (T : ∀ i : Fin n.len, CoCartesianTransport q (s := n.vertex)
@@ -713,7 +703,7 @@ private lemma fiberSegalPreimage_eq
   funext x
   exact propext ((mem_fullSubcategory_obj_zero_iff x.val).symm.trans
     ((mem_fullSubcategory_iff_forall_transport hP T x).trans (forall_congr' fun i ↦ by
-      rw [← NatTrans.comp_app_apply, piFunctor_projectionTransport_π])))
+      rw [← NatTrans.comp_app_apply, ← piFunctor_π T i])))
 
 /-- The source fibre of the restricted Segal map, identified with the full subcategory
 of the ambient fibre on the preimage of the product predicate. -/
@@ -873,9 +863,10 @@ private lemma piFunctor_restrictProjectionTransport_comp [InnerFibration q]
       fiber.map (fullSubcategory q P).ι rfl n.vertex ≫ piFunctor T := by
   apply Pi.hom_ext
   intro i
-  rw [Category.assoc, Pi.map_π, piFunctor_projectionTransport_π_assoc, Category.assoc,
-    piFunctor_projectionTransport_π]
-  exact restrictProjectionTransport_functor_comp (P := P) i (T i)
+  rw [Category.assoc, Pi.map_π, Category.assoc]
+  exact (piFunctor_π_assoc (fun i ↦ restrictProjectionTransport (P := P) i (T i)) i _).trans
+    ((restrictProjectionTransport_functor_comp (P := P) i (T i)).trans
+      (congrArg _ (piFunctor_π T i).symm))
 
 /-- `isSegal_fullSubcategory` for a property closed under equivalences. -/
 private lemma isSegal_fullSubcategory_of_isClosedUnderEquivalences [InnerFibration q]
