@@ -162,8 +162,8 @@ theorem exists_leftInverse_fundamentalRankOneEmbedding (i : Fin t.rank) :
   exact LinearMap.linearProjOfIsCompl_apply_left N (t.fundamentalRankOneEmbedding ht i)
     (t.fundamentalRankOneEmbedding_injective ht i) hN x
 
-/-- **In rank one the string is the whole fundamental lattice.** The only lowering generator is
-`fᵢ`, and its divided powers of exponent at least two kill `v⁺ᵢ`. -/
+/-- **In rank one the string is the whole fundamental lattice**: every vector of the fundamental
+lattice is an integral combination of `v⁺ᵢ` and `fᵢ v⁺ᵢ`. -/
 theorem fundamentalRankOneEmbedding_surjective (hrank : t.rank = 1) (i : Fin t.rank) :
     Function.Surjective (t.fundamentalRankOneEmbedding ht i) := by
   have hsub : Subsingleton (Fin t.rank) := by rw [hrank]; infer_instance

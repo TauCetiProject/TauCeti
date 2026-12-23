@@ -15,10 +15,8 @@ In rank one the full-weight module has a single summand `L(ϖ)`, the two-dimensi
 module with basis `v⁺`, `f v⁺`. So the full-weight lattice has rank two, and the simply connected
 group scheme built on it is a closed subgroup scheme of `GL₂`.
 
-## Main results
+## Main result
 
-* `TauCeti.DynkinType.finrank_scLattice`: the rank of the full-weight lattice is the sum of the
-  ranks of the fundamental lattices.
 * `TauCeti.DynkinType.scWeightBasisCard_of_rank_eq_one`: in rank one the weight basis of the
   full-weight lattice has two vectors.
 
@@ -32,13 +30,6 @@ public section
 namespace TauCeti.DynkinType
 
 variable (t : DynkinType) (ht : t.Valid)
-
-/-- The rank of the full-weight lattice is the sum of the ranks of the fundamental lattices. -/
-theorem finrank_scLattice :
-    Module.finrank ℤ (t.scLattice ht) =
-      ∑ i, Module.finrank ℤ (t.fundamentalLattice ht i) := by
-  simp only [Submodule.IsFullLattice.finrank_eq ℚ]
-  exact Module.finrank_directSum _ _
 
 /-- **In rank one the weight basis of the full-weight lattice has two vectors.** -/
 theorem scWeightBasisCard_of_rank_eq_one (hrank : t.rank = 1) : t.scWeightBasisCard ht = 2 := by
