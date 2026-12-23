@@ -186,21 +186,11 @@ variable (U) in
 /-- **Right translation** `X_U ≃ X_{h⁻¹Uh}`, sending the class of `(z, a)` to the class of
 `(z, ah)`. -/
 def translate (h : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)) :
-    LevelSpace U ≃ₜ LevelSpace (U.map (MulAut.conj h⁻¹ : _ →* _)) where
-  toFun := Quotient.map' (fun x ↦ (x.1, x.2 * h)) fun _ _ ↦
-    levelSetoid_mul_right fun u hu ↦ Subgroup.mem_map.2 ⟨u, hu, by simp⟩
-  invFun := Quotient.map' (fun x ↦ (x.1, x.2 * h⁻¹)) fun _ _ ↦
-    levelSetoid_mul_right <| by
-      rintro _ ⟨u, hu, rfl⟩
-      simpa [mul_assoc] using hu
-  left_inv := by
-    rintro ⟨x⟩
-    exact congrArg (Quotient.mk _) (Prod.ext rfl (mul_inv_cancel_right _ _))
-  right_inv := by
-    rintro ⟨x⟩
-    exact congrArg (Quotient.mk _) (Prod.ext rfl (inv_mul_cancel_right _ _))
-  continuous_toFun := (continuous_fst.prodMk (continuous_snd.mul continuous_const)).quotient_map' _
-  continuous_invFun := (continuous_fst.prodMk (continuous_snd.mul continuous_const)).quotient_map' _
+    LevelSpace U ≃ₜ LevelSpace (U.map (MulAut.conj h⁻¹ : _ →* _)) :=
+  Homeomorph.Quotient.congr ((Homeomorph.refl ℍ).prodCongr (Homeomorph.mulRight h)) fun x y ↦
+    ⟨levelSetoid_mul_right fun u hu ↦ Subgroup.mem_map.2 ⟨u, hu, by simp⟩, fun hxy ↦ by
+      simpa using levelSetoid_mul_right (h := h⁻¹) (U' := U)
+        (by rintro _ ⟨u, hu, rfl⟩; simpa [mul_assoc] using hu) hxy⟩
 
 /-- Right translation by `h` sends the class of `(z, a)` to the class of `(z, ah)`. -/
 @[simp]

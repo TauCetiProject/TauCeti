@@ -9,9 +9,9 @@ public import TauCeti.NumberTheory.ModularForms.AdelicComponentGroup.LevelMap
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel
 public import Mathlib.NumberTheory.ModularForms.CongruenceSubgroups
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+import TauCeti.NumberTheory.ModularForms.AdelicComponentGroup.CongruenceSubgroup
 import TauCeti.NumberTheory.ModularForms.AdelicComponentGroup.PrincipalLevel
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel.Determinant
-import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel.Rat
 import TauCeti.RingTheory.Ideal.Span.Basic
 
 /-!

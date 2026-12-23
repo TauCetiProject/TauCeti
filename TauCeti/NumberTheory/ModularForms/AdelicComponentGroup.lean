@@ -8,8 +8,8 @@ module
 public import Mathlib.NumberTheory.ModularForms.CongruenceSubgroups
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Topology
+import TauCeti.NumberTheory.ModularForms.AdelicComponentGroup.CongruenceSubgroup
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
-import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel.Rat
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 
 /-!
