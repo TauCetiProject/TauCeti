@@ -72,13 +72,15 @@ theorem _root_.ContinuousLinearMap.traceCLM_inverse_comp_self_eq_sum_sq
   simpa only [ContinuousLinearMap.comp_assoc, pow_two] using
     g.traceCLM_inverse_comp_comp_inverse_comp_eq_sum_mul hg B hB B b
 
-/-- The trace of a bilinear form with respect to a nondegenerate form which is the inner product is
+/-- The trace of a bilinear map with respect to a nondegenerate form which is the inner product is
 its metric trace. -/
-theorem _root_.LinearMap.BilinForm.traceOf_eq_metricTrace (B : LinearMap.BilinForm ℝ F)
-    (hB : B.Nondegenerate) (h : ∀ v w, B v w = inner ℝ v w) (C : LinearMap.BilinForm ℝ F) :
-    B.traceOf hB C = LinearMap.BilinMap.metricTrace C := by
-  rw [← LinearMap.BilinForm.trace_bilinFormToEnd]
-  exact B.traceOf_eq_trace hB fun v w ↦ by
-    rw [h, LinearMap.BilinForm.inner_bilinFormToEnd_left]
+theorem _root_.LinearMap.BilinForm.traceOf_eq_metricTrace {W : Type*} [AddCommGroup W] [Module ℝ W]
+    (B : LinearMap.BilinForm ℝ F) (hB : B.Nondegenerate) (h : ∀ v w, B v w = inner ℝ v w)
+    (C : LinearMap.BilinMap ℝ F W) : B.traceOf hB C = LinearMap.BilinMap.metricTrace C := by
+  let b := stdOrthonormalBasis ℝ F
+  have hb : B.IsOrthoᵢ b.toBasis := LinearMap.isOrthoᵢ_def.2 fun i j hij ↦ by
+    simp [h, b.inner_eq_ite, hij]
+  rw [B.traceOf_eq_sum_inv_smul hB C b.toBasis hb, LinearMap.BilinMap.metricTrace_eq_sum C b]
+  simp [h]
 
 end TauCeti

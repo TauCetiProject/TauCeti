@@ -71,6 +71,7 @@ theorem IsMetricCompatible.apply_curvatureOperator_eq_neg [CompleteSpace E]
     (hYτ : MDiffAt (T% (fun y ↦ cov τ y (Y y))) x) :
     g x (cov.curvatureOperator X Y σ x) (τ x) = -g x (σ x) (cov.curvatureOperator X Y τ x) := by
   have : IsManifold I 2 M := .of_le (n := ∞) (by simp)
+  have : IsManifold I (minSmoothness ℝ 2) M := .of_le (n := 2) (by simp)
   have hk0 : k ≠ 0 := (zero_lt_two.trans_le hk).ne'
   have hev {ρ : Π x : M, TangentSpace I x} (hρ : CMDiffAt 2 (T% ρ) x) :
       ∀ᶠ y in 𝓝 x, MDiffAt (T% ρ) y :=
@@ -79,7 +80,8 @@ theorem IsMetricCompatible.apply_curvatureOperator_eq_neg [CompleteSpace E]
   simpa only [ContinuousLinearMap.toBilinForm_apply] using
     (hcov.preservesPairing hk0).apply_curvatureOperator_eq_neg
       hX hY (hev hσ) (hev hτ) hXσ hYσ hXτ hYτ
-      (by simpa only [ContinuousLinearMap.toBilinForm_apply] using g.contMDiffAt_apply hk hσ hτ)
+      (by simpa only [ContinuousLinearMap.toBilinForm_apply,
+        minSmoothness_of_isRCLikeNormedField] using g.contMDiffAt_apply hk hσ hτ)
 
 end Operator
 

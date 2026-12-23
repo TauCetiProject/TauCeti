@@ -34,21 +34,25 @@ open scoped Manifold Topology
 
 namespace CovariantDerivative
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+  {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
   {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
-  [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)]
+  [∀ x, AddCommGroup (V x)] [∀ x, Module 𝕜 (V x)]
   [∀ x, TopologicalSpace (V x)] [∀ x, IsTopologicalAddGroup (V x)]
-  [∀ x, ContinuousSMul ℝ (V x)]
+  [∀ x, ContinuousSMul 𝕜 (V x)]
   [FiberBundle F V] {cov : CovariantDerivative I F V}
-  {b : ∀ x, LinearMap.BilinForm ℝ (V x)}
+  {b : ∀ x, LinearMap.BilinForm 𝕜 (V x)}
 
 variable (cov b) in
 /-- A connection `∇` **preserves the pairing** given by a field `b` of bilinear forms if, for
 sections `σ` and `τ` differentiable at a point, `b(σ, τ)` is differentiable there and
-`v (b(σ, τ)) = b(∇_v σ, τ) + b(σ, ∇_v τ)` for every tangent vector `v`. -/
+`v (b(σ, τ)) = b(∇_v σ, τ) + b(σ, ∇_v τ)` for every tangent vector `v`. For real bundles of finite
+rank and a field `b` of continuous forms with the first property, this says that the covariant
+derivative `CovariantDerivative.derivBilinearTensor` of `b` vanishes
+(`CovariantDerivative.preservesPairing_iff_derivBilinearTensor_eq_zero`). -/
 structure PreservesPairing : Prop where
   /-- The pairing of two differentiable sections is differentiable. -/
   mdifferentiableAt : ∀ ⦃x : M⦄ ⦃σ τ : Π x : M, V x⦄, MDiffAt (T% σ) x → MDiffAt (T% τ) x →

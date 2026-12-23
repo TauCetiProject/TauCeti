@@ -81,8 +81,8 @@ theorem scalarCurvature_eq_sum_div {ι : Type*} [Fintype ι] (x : M)
     (b : Basis ι ℝ (TangentSpace I x)) (hb : (g x).toBilinForm.IsOrthoᵢ b) :
     g.scalarCurvature cov x = ∑ i, cov.ricciTensor x (b i) (b i) / g x (b i) (b i) := by
   rw [scalarCurvature_def]
-  simpa only [ContinuousLinearMap.toBilinForm_apply] using
-    (g x).toBilinForm.traceOf_eq_sum_div (g.nondegenerate x) (cov.ricciTensor x) b hb
+  simpa only [ContinuousLinearMap.toBilinForm_apply, smul_eq_mul, inv_mul_eq_div] using
+    (g x).toBilinForm.traceOf_eq_sum_inv_smul (g.nondegenerate x) (cov.ricciTensor x) b hb
 
 /-- The scalar curvature is the endomorphism trace of the Ricci tensor composed with the inverse
 metric. -/
@@ -127,7 +127,7 @@ theorem einsteinTensor_isSymm {x : M} (h : (cov.ricciTensor x).IsSymm) :
 theorem traceOf_einsteinTensor (x : M) :
     (g x).toBilinForm.traceOf (g.nondegenerate x) (g.einsteinTensor cov x) =
       (1 - finrank ℝ E / 2) * g.scalarCurvature cov x := by
-  rw [einsteinTensor_def, map_sub, map_smul, ← scalarCurvature_def,
+  rw [einsteinTensor_def, LinearMap.BilinForm.traceOf_sub, map_smul, ← scalarCurvature_def,
     LinearMap.BilinForm.traceOf_self, TauCeti.finrank_tangentSpace, smul_eq_mul]
   ring
 

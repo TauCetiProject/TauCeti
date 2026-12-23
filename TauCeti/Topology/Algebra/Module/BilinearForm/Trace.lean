@@ -8,7 +8,6 @@ module
 public import TauCeti.LinearAlgebra.BilinearForm.Trace
 public import TauCeti.Topology.Algebra.Module.Trace
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
-public import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
 import TauCeti.Topology.Algebra.Module.BilinearForm
 
 /-!

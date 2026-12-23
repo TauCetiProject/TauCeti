@@ -22,7 +22,7 @@ curvature symmetries of metric connections on Riemannian bundles and of connecti
 a nondegenerate metric of any signature are instances.
 
 * `CovariantDerivative.PreservesPairing.apply_curvatureOperator_eq_neg`: the statement for vector
-  fields and sections, on a manifold modelled on a Banach space.
+  fields and sections, on a manifold modelled on a Banach space over any nontrivially normed field.
 * `CovariantDerivative.PreservesPairing.apply_curvatureTensor_eq_neg`: the statement for the
   curvature tensor of a smooth connection on a finite-dimensional manifold.
 -/
@@ -34,6 +34,46 @@ open scoped ContDiff Manifold Topology
 
 namespace CovariantDerivative
 
+section Operator
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+  {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+  {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
+  [∀ x, AddCommGroup (V x)] [∀ x, Module 𝕜 (V x)]
+  [∀ x, TopologicalSpace (V x)] [∀ x, IsTopologicalAddGroup (V x)]
+  [∀ x, ContinuousSMul 𝕜 (V x)]
+  [FiberBundle F V] {cov : CovariantDerivative I F V}
+  {b : ∀ x, LinearMap.BilinForm 𝕜 (V x)}
+
+/-- **The curvature operator is skew for a pairing preserved by the connection.** Let `b` be a field
+of bilinear forms preserved by `cov`. If the fields are differentiable at `x`, the sections are
+differentiable near `x`, their covariant derivatives along the fields are differentiable at `x`, and
+`b(σ, τ)` is of class `C^(minSmoothness 𝕜 2)` at `x`, which is `C²` over `ℝ` and `ℂ`, then
+`b(R(X, Y)σ, τ) = -b(σ, R(X, Y)τ)` there. -/
+theorem PreservesPairing.apply_curvatureOperator_eq_neg [CompleteSpace E]
+    [IsManifold I (minSmoothness 𝕜 2) M]
+    (hcov : cov.PreservesPairing b)
+    {X Y : Π x : M, TangentSpace I x} {σ τ : Π x : M, V x} {x : M}
+    (hX : MDiffAt (T% X) x) (hY : MDiffAt (T% Y) x)
+    (hσ : ∀ᶠ y in 𝓝 x, MDiffAt (T% σ) y) (hτ : ∀ᶠ y in 𝓝 x, MDiffAt (T% τ) y)
+    (hXσ : MDiffAt (T% (fun y ↦ cov σ y (X y))) x) (hYσ : MDiffAt (T% (fun y ↦ cov σ y (Y y))) x)
+    (hXτ : MDiffAt (T% (fun y ↦ cov τ y (X y))) x) (hYτ : MDiffAt (T% (fun y ↦ cov τ y (Y y))) x)
+    (hb : CMDiffAt (minSmoothness 𝕜 2) (fun y ↦ b y (σ y) (τ y)) x) :
+    b x (cov.curvatureOperator X Y σ x) (τ x) = -b x (σ x) (cov.curvatureOperator X Y τ x) := by
+  have hcomm := mvfderiv_mlieBracket hb le_rfl hX hY
+  rw [hcov.mvfderiv_eq hσ.self_of_nhds hτ.self_of_nhds,
+    hcov.mvfderiv_mvfderiv hσ hτ hYσ hYτ,
+    hcov.mvfderiv_mvfderiv hσ hτ hXσ hXτ] at hcomm
+  simp only [curvatureOperator_apply, map_sub, LinearMap.sub_apply]
+  linear_combination -hcomm
+
+end Operator
+
+section Tensor
+
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
@@ -44,28 +84,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [∀ x, ContinuousSMul ℝ (V x)]
   [FiberBundle F V] {cov : CovariantDerivative I F V}
   {b : ∀ x, LinearMap.BilinForm ℝ (V x)}
-
-/-- **The curvature operator is skew for a pairing preserved by the connection.** Let `b` be a field
-of bilinear forms preserved by `cov`. If the fields are differentiable at `x`, the sections are
-differentiable near `x`, their covariant derivatives along the fields are differentiable at `x`, and
-`b(σ, τ)` is `C²` at `x`, then `b(R(X, Y)σ, τ) = -b(σ, R(X, Y)τ)` there. -/
-theorem PreservesPairing.apply_curvatureOperator_eq_neg [CompleteSpace E] [IsManifold I 2 M]
-    (hcov : cov.PreservesPairing b)
-    {X Y : Π x : M, TangentSpace I x} {σ τ : Π x : M, V x} {x : M}
-    (hX : MDiffAt (T% X) x) (hY : MDiffAt (T% Y) x)
-    (hσ : ∀ᶠ y in 𝓝 x, MDiffAt (T% σ) y) (hτ : ∀ᶠ y in 𝓝 x, MDiffAt (T% τ) y)
-    (hXσ : MDiffAt (T% (fun y ↦ cov σ y (X y))) x) (hYσ : MDiffAt (T% (fun y ↦ cov σ y (Y y))) x)
-    (hXτ : MDiffAt (T% (fun y ↦ cov τ y (X y))) x) (hYτ : MDiffAt (T% (fun y ↦ cov τ y (Y y))) x)
-    (hb : CMDiffAt 2 (fun y ↦ b y (σ y) (τ y)) x) :
-    b x (cov.curvatureOperator X Y σ x) (τ x) = -b x (σ x) (cov.curvatureOperator X Y τ x) := by
-  have hmin : minSmoothness ℝ 2 = 2 := minSmoothness_of_isRCLikeNormedField
-  have : IsManifold I (minSmoothness ℝ 2) M := .of_le (n := 2) hmin.le
-  have hcomm := mvfderiv_mlieBracket hb hmin.le hX hY
-  rw [hcov.mvfderiv_eq hσ.self_of_nhds hτ.self_of_nhds,
-    hcov.mvfderiv_mvfderiv hσ hτ hYσ hYτ,
-    hcov.mvfderiv_mvfderiv hσ hτ hXσ hXτ] at hcomm
-  simp only [curvatureOperator_apply, map_sub, LinearMap.sub_apply]
-  linarith
 
 /-- **The curvature tensor is skew for a pairing preserved by the connection**:
 `b(R(u, v)w, z) = -b(w, R(u, v)z)` for a smooth connection on a finite-dimensional manifold and a
@@ -79,7 +97,7 @@ theorem PreservesPairing.apply_curvatureTensor_eq_neg [FiniteDimensional ℝ E] 
       CMDiff 2 (fun y ↦ b y (σ y) (τ y)))
     (x : M) (u v : TangentSpace I x) (w z : V x) :
     b x (cov.curvatureTensor x u v w) z = -b x w (cov.curvatureTensor x u v z) := by
-  have : IsManifold I 2 M := .of_le (n := ∞) (by simp)
+  have : IsManifold I (minSmoothness ℝ 2) M := .of_le (n := ∞) (by simp)
   obtain ⟨X, hX, rfl⟩ := exists_contMDiff_section_eq I E ∞ u
   obtain ⟨Y, hY, rfl⟩ := exists_contMDiff_section_eq I E ∞ v
   obtain ⟨σ, hσ, rfl⟩ := exists_contMDiff_section_eq I F ∞ w
@@ -91,6 +109,8 @@ theorem PreservesPairing.apply_curvatureTensor_eq_neg [FiniteDimensional ℝ E] 
   exact hcov.apply_curvatureOperator_eq_neg (hX.mdifferentiable (by simp) x)
     (hY.mdifferentiable (by simp) x) (.of_forall (hσ.mdifferentiable (by simp)))
     (.of_forall (hτ.mdifferentiable (by simp))) (hd hX hσ) (hd hY hσ) (hd hX hτ) (hd hY hτ)
-    (hb hσ hτ x)
+    (by simpa only [minSmoothness_of_isRCLikeNormedField] using hb hσ hτ x)
+
+end Tensor
 
 end CovariantDerivative

@@ -96,6 +96,7 @@ theorem IsMetricCompatible.inner_curvatureOperator_eq_neg [CompleteSpace E]
       2 = 1 + 1 := by norm_num
       _ ≤ n + 1 := by simpa [add_comm] using add_le_add_right hn (1 : ℕ∞ω)
   let _ : IsManifold I 2 M := .of_le (n := n + 1) h2
+  have : IsManifold I (minSmoothness ℝ 2) M := .of_le (n := 2) (by simp)
   have hn0 : n ≠ 0 := ne_of_gt (lt_of_lt_of_le (by simp) hn)
   have hd {U : Π y : M, TangentSpace I y} {ρ : Π y : M, V y} (hU : CMDiff n (T% U))
       (hρ : CMDiff (n + 1) (T% ρ)) : MDiffAt (T% (fun y ↦ cov ρ y (U y))) x :=
@@ -105,7 +106,7 @@ theorem IsMetricCompatible.inner_curvatureOperator_eq_neg [CompleteSpace E]
     (hX.mdifferentiable hn0 x) (hY.mdifferentiable hn0 x)
     (.of_forall (hσ.mdifferentiable (by simp))) (.of_forall (hτ.mdifferentiable (by simp)))
     (hd hX hσ) (hd hY hσ) (hd hX hτ) (hd hY hτ)
-    (by simpa only [innerₗ_apply_apply] using
+    (by simpa only [innerₗ_apply_apply, minSmoothness_of_isRCLikeNormedField] using
       ((hσ.of_le (m := 2) h2).inner_bundle (hτ.of_le (m := 2) h2)).contMDiffAt)
 
 /-- Every pointwise curvature endomorphism of a smooth metric-compatible connection is
