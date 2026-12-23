@@ -174,7 +174,6 @@ def exactPairing : ExactPairing Q Q :=
   FrobeniusObj.exactPairing Q
 
 /-- The coevaluation of the self-duality of a dagger Frobenius object is `m†i`. -/
-@[simp]
 theorem exactPairing_coevaluation :
     @ExactPairing.coevaluation C _ _ Q Q (exactPairing Q) = η[Q] ≫ dagger μ[Q] := by
   let := MonObj.daggerComonObj Q
@@ -182,7 +181,6 @@ theorem exactPairing_coevaluation :
   exact (FrobeniusObj.exactPairing_coevaluation Q).trans (FrobeniusObj.copairing_def Q)
 
 /-- The evaluation of the self-duality of a dagger Frobenius object is `i†m`. -/
-@[simp]
 theorem exactPairing_evaluation :
     @ExactPairing.evaluation C _ _ Q Q (exactPairing Q) = μ[Q] ≫ dagger η[Q] := by
   let := MonObj.daggerComonObj Q
