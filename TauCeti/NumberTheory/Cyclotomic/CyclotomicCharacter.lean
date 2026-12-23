@@ -55,7 +55,9 @@ contain a primitive `pⁱ`-th root of unity for every `i`, even if `L` contains 
   `p`-power order to the `c`-th power has cyclotomic character `c`.
 * `TauCeti.cyclotomicCharacter_eq_neg_one`: an automorphism inverting every root of unity of
   `p`-power order has cyclotomic character `-1`.
-* `TauCeti.cyclotomicCharacterModPow`: the cyclotomic character modulo `p ^ n`, with its action on
+* `TauCeti.cyclotomicCharacterModPow`: the cyclotomic character modulo `p ^ n`, with its comparison
+  with Mathlib's `modularCyclotomicCharacter`
+  (`TauCeti.cyclotomicCharacterModPow_eq_modularCyclotomicCharacter`), its action on
   the `p ^ n`-th roots of unity (`TauCeti.cyclotomicCharacterModPow_spec`,
   `TauCeti.cyclotomicCharacterModPow_eq_one_iff`) and its continuity
   (`TauCeti.continuous_cyclotomicCharacterModPow`).
@@ -220,6 +222,15 @@ theorem coe_cyclotomicCharacterModPow_apply (n : ℕ) (g : A ≃ₐ[R] A) :
     (cyclotomicCharacterModPow p R A n g : ZMod (p ^ n)) =
       PadicInt.toZModPow n (cyclotomicCharacter A p g.toRingEquiv : ℤ_[p]) :=
   PadicInt.coe_unitsToZModPow_apply n _
+
+/-- The cyclotomic character modulo `p ^ n` is Mathlib's `modularCyclotomicCharacter`, for a domain
+`A` containing all roots of unity of `p`-power order. -/
+theorem cyclotomicCharacterModPow_eq_modularCyclotomicCharacter
+    [∀ i, HasEnoughRootsOfUnity A (p ^ i)] (n : ℕ) (g : A ≃ₐ[R] A) :
+    cyclotomicCharacterModPow p R A n g =
+      modularCyclotomicCharacter A (HasEnoughRootsOfUnity.natCard_rootsOfUnity A (p ^ n))
+        g.toRingEquiv :=
+  Units.ext <| by rw [coe_cyclotomicCharacterModPow_apply, cyclotomicCharacter.toZModPow]
 
 /-- If the `p`-adic cyclotomic character of `g` is trivial, so is its reduction modulo `p ^ n`. -/
 theorem cyclotomicCharacterModPow_eq_one_of_cyclotomicCharacter_eq_one {n : ℕ} {g : A ≃ₐ[R] A}
