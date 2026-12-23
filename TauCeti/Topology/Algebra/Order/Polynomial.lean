@@ -28,9 +28,10 @@ does `g`, and `g_r ≤ f_r`. Applied to `g(X + c)` and the forward difference
 bounded by the forward differences `f(n + c) - f(n)` of a polynomial `f` of degree at most `r + 1`:
 `g` has degree at most `r`, and its coefficient of `X ^ r` is at most `c (r + 1)` times the
 coefficient of `X ^ (r + 1)` in `f`. This is how a bound on Hilbert functions by forward
-differences bounds the leading coefficients of Hilbert polynomials. Applied in both directions, to
-`g ≤ f` and to `f ≤ g(X + c)`, it shows that a polynomial squeezed between `g` and a shift of `g`
-has the degree and the leading coefficient of `g`.
+differences bounds the leading coefficients of Hilbert polynomials. When
+`g(n) ≤ f(n) ≤ g(n + c)` at all large natural numbers, `f - g` lies between `0` and the forward
+difference `g(n + c) - g(n)`, so the degree drop shows that `f = g` or `deg (f - g) < deg g`.
+Hence `f` and `g` have the same degree and leading coefficient, with no sign condition on either.
 
 ## Main results
 

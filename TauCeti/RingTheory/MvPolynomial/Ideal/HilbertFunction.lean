@@ -312,13 +312,14 @@ private theorem injective_pi_factorₐ_iInf {ι : Type*} (J : ι → Ideal (MvPo
 
 omit [Finite σ] in
 /-- **The Hilbert function of an intersection is at most the sum.** For finitely many ideals
-`J i`, `H(⨅ i, J i; T) ≤ ∑ i, H(J i; T)`: reduction modulo the `J i` embeds the image of the
-polynomials of multidegree at most `T` modulo `⨅ i, J i` into the product of their images modulo
-the `J i`. When one of these images is infinite-dimensional, so is the image modulo `⨅ i, J i`,
-which maps onto it, and its Hilbert function is `0` by convention. -/
+`J i`, `H(⨅ i, J i; T) ≤ ∑ i, H(J i; T)`. Here a Hilbert function is `0` by convention when the
+image of the polynomials of multidegree at most `T` is infinite-dimensional. -/
 theorem multiWeightHilbertFunction_iInf_le_sum {ι : Type*} [Fintype ι]
     (J : ι → Ideal (MvPolynomial σ K)) (T : κ → ℕ) :
     multiWeightHilbertFunction w (⨅ i, J i) T ≤ ∑ i, multiWeightHilbertFunction w (J i) T := by
+  -- Reduction modulo the `J i` embeds the image `V` of the polynomials of multidegree at most
+  -- `T` modulo `⨅ i, J i` into the product of their images modulo the `J i`. When one of these
+  -- images is infinite-dimensional, so is `V`, which maps onto it, and both sides vanish.
   set V := (multiWeightFiltration K w T).map (Ideal.Quotient.mkₐ K (⨅ i, J i)).toLinearMap
   -- The reductions modulo the `J i` of the image `V`, with no common kernel.
   let f (i : ι) : V →ₗ[K] MvPolynomial σ K ⧸ J i :=
@@ -340,16 +341,16 @@ theorem multiWeightHilbertFunction_iInf_le_sum {ι : Type*} [Fintype ι]
 /-- **The Hilbert function of an intersection of comaximal ideals is at least the sum, up to a
 shift.** Suppose `σ` is finite and every variable has a positive weight for some `k`. For finitely
 many pairwise comaximal ideals `J i` there is a multidegree `C` with
-`∑ i, H(J i; T) ≤ H(⨅ i, J i; T + C)` for every `T`. Indeed, if `e i ≡ 1 mod J i` and `e i ∈ J j`
-for `j ≠ i` have multidegree at most `C`, then for polynomials `f i` of multidegree at most `T`,
-`∑ i, e i f i` has multidegree at most `T + C` and reduces to `f i` modulo each `J i`. -/
+`∑ i, H(J i; T) ≤ H(⨅ i, J i; T + C)` for every `T`. -/
 theorem exists_sum_multiWeightHilbertFunction_le_iInf (hw : ∀ i, ∃ k, w k i ≠ 0) {ι : Type*}
     [Fintype ι] {J : ι → Ideal (MvPolynomial σ K)} (hJ : Pairwise (Function.onFun IsCoprime J)) :
     ∃ C : κ → ℕ, ∀ T : κ → ℕ,
       ∑ i, multiWeightHilbertFunction w (J i) T ≤
         multiWeightHilbertFunction w (⨅ i, J i) (T + C) := by
   classical
-  -- Chinese remainder elements: `e i ≡ 1 mod J i` and `e i ∈ J j` for `j ≠ i`.
+  -- Chinese remainder elements: `e i ≡ 1 mod J i` and `e i ∈ J j` for `j ≠ i`. If `C` bounds
+  -- their multidegrees, then for polynomials `f i` of multidegree at most `T`, `∑ i, e i f i` has
+  -- multidegree at most `T + C` and reduces to `f i` modulo each `J i`.
   choose e he using fun i ↦ Ideal.pi_quotient_surjective hJ
     (Pi.single i 1 : ∀ j, MvPolynomial σ K ⧸ J j)
   choose C hC using fun i ↦ MvPolynomial.exists_mem_multiWeightFiltration (R := K) w (e i)
@@ -357,7 +358,7 @@ theorem exists_sum_multiWeightHilbertFunction_le_iInf (hw : ∀ i, ∃ k, w k i 
   have := fun i ↦ finiteDimensional_map_multiWeightFiltration hw (J i) T
   have := finiteDimensional_map_multiWeightFiltration hw (⨅ i, J i) (T + ∑ i, C i)
   set W := (multiWeightFiltration K w (T + ∑ i, C i)).map
-    (Ideal.Quotient.mkₐ K (⨅ i, J i)).toLinearMap
+    (Ideal.Quotient.mkₐ K (⨅ i, J i)).toLinearMap with hW
   let V (i : ι) := (multiWeightFiltration K w T).map (Ideal.Quotient.mkₐ K (J i)).toLinearMap
   -- Reduction modulo every `J i` is injective on `W`.
   let ρ : W →ₗ[K] ∀ i, MvPolynomial σ K ⧸ J i :=
@@ -384,11 +385,14 @@ theorem exists_sum_multiWeightHilbertFunction_le_iInf (hw : ∀ i, ∃ k, w k i 
         Pi.single_eq_same, one_mul]
     simpa [ρ, τ, ← hfv i] using this
   have := fun i ↦ Module.Free.of_divisionRing K (V i)
-  calc ∑ i, multiWeightHilbertFunction w (J i) T = finrank K (∀ i, V i) :=
-        (Module.finrank_pi_fintype K).symm
+  calc ∑ i, multiWeightHilbertFunction w (J i) T = ∑ i, finrank K (V i) := by
+        simp only [multiWeightHilbertFunction_def, V]
+    _ = finrank K (∀ i, V i) := (Module.finrank_pi_fintype K).symm
     _ = finrank K (LinearMap.range τ) := (LinearMap.finrank_range_of_inj hτ).symm
     _ ≤ finrank K (LinearMap.range ρ) := Submodule.finrank_mono hle
-    _ = multiWeightHilbertFunction w (⨅ i, J i) (T + ∑ i, C i) := LinearMap.finrank_range_of_inj hρ
+    _ = finrank K W := LinearMap.finrank_range_of_inj hρ
+    _ = multiWeightHilbertFunction w (⨅ i, J i) (T + ∑ i, C i) := by
+        rw [hW, multiWeightHilbertFunction_def]
 
 section HilbertPolynomial
 
@@ -824,13 +828,13 @@ private theorem exists_eventually_eval_sum_le_multiWeightHilbertPolynomial_iInf 
 /-- **Degree of the Hilbert–Samuel polynomial of an intersection.** Suppose `σ` is finite and the
 weights are block weights in which every variable has a positive weight. For finitely many ideals
 `J i`, the Hilbert–Samuel polynomial of `⨅ i, J i` along the ray `t • D` has the degree of the sum
-of those of the `J i`: by antitonicity and subadditivity, `H(J i; T) ≤ H(⨅ i, J i; T)` and
-`H(⨅ i, J i; T) ≤ ∑ i, H(J i; T)`. -/
+of those of the `J i`. -/
 theorem natDegree_multiWeightHilbertPolynomial_iInf (hw₁ : ∀ k i, w k i ≤ 1)
     (hw : ∀ i, ∃ k, ∀ k', k' ≠ k → w k' i = 0) (hpos : ∀ i, ∃ k, w k i ≠ 0) {ι : Type*}
     [Fintype ι] (J : ι → Ideal (MvPolynomial σ K)) (D : κ → ℕ) :
     (multiWeightHilbertPolynomial w (⨅ i, J i) D).natDegree =
       (∑ i, multiWeightHilbertPolynomial w (J i) D).natDegree := by
+  -- By antitonicity and subadditivity, `H(J i; T) ≤ H(⨅ i, J i; T) ≤ ∑ i, H(J i; T)`.
   have hJi := Filter.eventually_all.2 fun i ↦
     eventually_multiWeightHilbertFunction_nsmul_eq hw₁ hw (J i) D
   refine le_antisymm (Polynomial.natDegree_le_of_eventually_eval_le le_rfl

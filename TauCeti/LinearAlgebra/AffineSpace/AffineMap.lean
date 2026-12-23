@@ -15,6 +15,7 @@ import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.NoncommRing
 import Mathlib.Tactic.Ring
+import TauCeti.LinearAlgebra.Basis.Submodule
 
 /-!
 # Affine maps and line maps
@@ -151,23 +152,17 @@ theorem exists_affineMap_coordinates {K σ : Type*} [Field K] (U : Submodule K (
       ∀ j, ∃ L ∈ U.dualAnnihilator, (AffineMap.proj j : (σ → K) →ᵃ[K] K) -
         (AffineMap.proj j).comp (A.comp B) = L.toAffineMap - AffineMap.const K _ (L u) := by
   -- Coordinates `g : Kᵉ ≃ U`, a left inverse `π` of `g`, `A x = g x + u` and `B z = π (z - u)`.
-  set e := Module.finrank K U
-  let g : (Fin e → K) →ₗ[K] σ → K :=
-    U.subtype ∘ₗ (Module.finBasis K U).equivFun.symm.toLinearMap
-  have hgU (x : Fin e → K) : g x ∈ U := ((Module.finBasis K U).equivFun.symm x).property
-  have hg : LinearMap.ker g = ⊥ := by
-    rw [LinearMap.ker_eq_bot]
-    exact Subtype.val_injective.comp (Module.finBasis K U).equivFun.symm.injective
-  obtain ⟨π, hπ⟩ := LinearMap.exists_leftInverse_of_injective g hg
-  have hπg (x : Fin e → K) : π (g x) = x := by rw [← LinearMap.comp_apply, hπ, LinearMap.id_apply]
+  obtain ⟨g, π, hgU, hπ⟩ := U.exists_range_eq_and_comp_eq_id
+  have hπg (x : Fin (Module.finrank K U) → K) : π (g x) = x := by
+    rw [← LinearMap.comp_apply, hπ, LinearMap.id_apply]
   refine ⟨g.toAffineMap + AffineMap.const K _ u, π.toAffineMap - AffineMap.const K _ (π u),
     by ext x; simp [hπg], fun L hL ↦ ?_, fun j ↦ ?_⟩
   · ext x
-    simp [(Submodule.mem_dualAnnihilator L).1 hL (g x) (hgU x)]
+    simp [(Submodule.mem_dualAnnihilator L).1 hL (g x) (hgU.le (LinearMap.mem_range_self g x))]
   · -- `Lⱼ = prⱼ ∘ (1 - g ∘ π)` vanishes on `U`.
     refine ⟨LinearMap.proj j ∘ₗ (LinearMap.id - g ∘ₗ π),
       (Submodule.mem_dualAnnihilator _).2 fun v hv ↦ ?_, ?_⟩
-    · obtain ⟨x, rfl⟩ : ∃ x, g x = v := ⟨(Module.finBasis K U).equivFun ⟨v, hv⟩, by simp [g]⟩
+    · obtain ⟨x, rfl⟩ := LinearMap.mem_range.1 (hgU.ge hv)
       simp [hπg]
     · ext z
       simp

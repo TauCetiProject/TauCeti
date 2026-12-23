@@ -10,7 +10,7 @@ public import TauCeti.RingTheory.MvPolynomial.Ideal.HilbertFunction
 import Mathlib.Algebra.MvPolynomial.NoZeroDivisors
 import TauCeti.Algebra.MvPolynomial.Eval
 import TauCeti.LinearAlgebra.AffineSpace.AffineMap
-import TauCeti.RingTheory.Polynomial.Pochhammer
+import Mathlib.RingTheory.Polynomial.HilbertPoly
 
 /-!
 # The Hilbert function of the coset ideals
@@ -202,7 +202,7 @@ section Standard
 
 variable {K : Type*} [Field K] {ι : Type*} [Fintype ι]
 
-/-- The exponents of the monomials `zᵗ Yᵏ` with `|τ| ≤ D 0`, `k ≤ D 1` and, for `N ≠ 0`, `k < N`. -/
+/-- The exponents of the monomials `zᵗ Yᵏ` with `|t| ≤ D 0`, `k ≤ D 1` and, for `N ≠ 0`, `k < N`. -/
 private def reducedExponents (N : ℕ) (D : Fin 2 → ℕ) : Set (Option ι →₀ ℕ) :=
   {v | v.some.degree ≤ D 0 ∧ v none ≤ D 1 ∧ (N ≠ 0 → v none < N)}
 
@@ -294,7 +294,7 @@ private theorem natCard_reducedExponents (N : ℕ) (D : Fin 2 → ℕ) :
     Fintype.card_fin]
 
 /-- **The Hilbert function of `Y^N = a^N`** for the bidegree weights: the monomials `zᵗ Yᵏ` with
-`|τ| ≤ D 0`, `k ≤ D 1` and `k < N` (when `N ≠ 0`) form a basis of the image of the polynomials of
+`|t| ≤ D 0`, `k ≤ D 1` and `k < N` (when `N ≠ 0`) form a basis of the image of the polynomials of
 multidegree at most `D` modulo `Y^N - a^N`. -/
 private theorem multiWeightHilbertFunction_span_X_none_pow_sub_C (N : ℕ) (a : K)
     (D : Fin 2 → ℕ) :
@@ -390,39 +390,39 @@ private theorem multiWeightHilbertPolynomial_waldschmidtCosetIdeal
     (hD : D 1 ≠ 0) :
     MvPolynomial.multiWeightHilbertPolynomial (waldschmidtWeight (Fin (n + 1)))
         (U.waldschmidtCosetIdeal N u a) D =
-      Polynomial.C ((finrank K U).factorial : ℚ)⁻¹ *
-        (ascPochhammer ℚ (finrank K U)).comp
-          (Polynomial.C (D 0 : ℚ) * Polynomial.X + Polynomial.C 1) *
+      (Polynomial.preHilbertPoly ℚ (finrank K U) 0).comp (Polynomial.C (D 0 : ℚ) * Polynomial.X) *
           if N = 0 then Polynomial.C (D 1 : ℚ) * Polynomial.X + Polynomial.C 1
           else Polynomial.C (N : ℚ) := by
   refine MvPolynomial.multiWeightHilbertPolynomial_eq_of_eventually
     (Filter.eventually_ge_atTop N |>.mono fun t ht ↦ ?_)
   rw [multiWeightHilbertFunction_waldschmidtCosetIdeal]
   set e := finrank K U
-  have hasc : (ascPochhammer ℚ e).eval ((t * D 0 : ℕ) + 1 : ℚ) =
-      e.factorial * ((t * D 0 + e).choose e : ℚ) := by
-    rw [← Nat.cast_add_one, ← Nat.cast_ascFactorial, Nat.ascFactorial_eq_factorial_mul_choose]
+  have hev : ((Polynomial.preHilbertPoly ℚ e 0).comp
+      (Polynomial.C (D 0 : ℚ) * Polynomial.X)).eval (t : ℚ) = ((t * D 0 + e).choose e : ℚ) := by
+    rw [Polynomial.eval_comp, Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_X, mul_comm,
+      ← Nat.cast_mul, Polynomial.preHilbertPoly_eq_choose_add_sub ℚ e (Nat.zero_le _),
+      Nat.sub_zero]
+  rw [Polynomial.eval_mul, hev]
+  rcases eq_or_ne N 0 with rfl | hN
+  · simp only [↓reduceIte, Pi.smul_apply, smul_eq_mul, Polynomial.eval_add, Polynomial.eval_mul,
+      Polynomial.eval_C, Polynomial.eval_X]
     push_cast
     ring
-  have hfac : (e.factorial : ℚ) ≠ 0 := by positivity
-  have hev : ((ascPochhammer ℚ e).comp
-      (Polynomial.C (D 0 : ℚ) * Polynomial.X + Polynomial.C 1)).eval (t : ℚ) =
-      e.factorial * ((t * D 0 + e).choose e : ℚ) := by
-    rw [Polynomial.eval_comp, ← hasc]
-    simp [mul_comm]
-  rw [Polynomial.eval_mul, Polynomial.eval_mul,
-    Polynomial.eval_C, hev]
-  rcases eq_or_ne N 0 with rfl | hN
-  · simp only [↓reduceIte, Pi.smul_apply, smul_eq_mul]
-    push_cast
-    simp
-    field_simp
   · have hmin : min (t * D 1 + 1) N = N :=
       min_eq_right (ht.trans (Nat.le_mul_of_pos_right t (Nat.pos_of_ne_zero hD)) |>.trans
         (Nat.le_succ _))
     simp only [hN, ite_false, Pi.smul_apply, smul_eq_mul, hmin, Polynomial.eval_C]
     push_cast
-    field_simp
+    ring
+
+/-- The leading coefficient of `(preHilbertPoly ℚ e 0)(d X)`, the binomial factor of the
+Hilbert–Samuel polynomial of a coset ideal. -/
+private theorem leadingCoeff_preHilbertPoly_comp_C_mul_X (e : ℕ) {d : ℚ} (hd : d ≠ 0) :
+    ((Polynomial.preHilbertPoly ℚ e 0).comp (Polynomial.C d * Polynomial.X)).leadingCoeff =
+      (e.factorial : ℚ)⁻¹ * d ^ e := by
+  rw [Polynomial.leadingCoeff_comp (by rw [Polynomial.natDegree_C_mul_X _ hd]; exact one_ne_zero),
+    Polynomial.leadingCoeff_preHilbertPoly, Polynomial.leadingCoeff_C_mul_X,
+    Polynomial.natDegree_preHilbertPoly]
 
 variable {U : Submodule K (Fin (n + 1) → K)} {N : ℕ} {ι : Type*} [Fintype ι]
   {u : ι → Fin (n + 1) → K} {a : ι → K} {D : Fin 2 → ℕ}
@@ -431,15 +431,13 @@ variable {U : Submodule K (Fin (n + 1) → K)} {N : ℕ} {ι : Type*} [Fintype �
 private theorem sum_multiWeightHilbertPolynomial_waldschmidtCosetIdeal (hD : D 1 ≠ 0) :
     ∑ i, MvPolynomial.multiWeightHilbertPolynomial (waldschmidtWeight (Fin (n + 1)))
         (U.waldschmidtCosetIdeal N (u i) (a i)) D =
-      Polynomial.C ((Fintype.card ι : ℚ) * ((finrank K U).factorial : ℚ)⁻¹) *
-        ((ascPochhammer ℚ (finrank K U)).comp
-          (Polynomial.C (D 0 : ℚ) * Polynomial.X + Polynomial.C 1) *
+      Polynomial.C (Fintype.card ι : ℚ) *
+        ((Polynomial.preHilbertPoly ℚ (finrank K U) 0).comp
+          (Polynomial.C (D 0 : ℚ) * Polynomial.X) *
           if N = 0 then Polynomial.C (D 1 : ℚ) * Polynomial.X + Polynomial.C 1
           else Polynomial.C (N : ℚ)) := by
   simp_rw [multiWeightHilbertPolynomial_waldschmidtCosetIdeal U N _ _ hD]
-  rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
-  simp only [map_mul, map_natCast]
-  ring
+  rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, ← Polynomial.C_eq_natCast]
 
 omit [Fintype ι] in
 /-- **Degree of the Hilbert–Samuel polynomial of an intersection of coset ideals.** For a
@@ -458,10 +456,13 @@ theorem natDegree_multiWeightHilbertPolynomial_iInf_waldschmidtCosetIdeal [Finit
     sum_multiWeightHilbertPolynomial_waldschmidtCosetIdeal (hD 1),
     Polynomial.natDegree_C_mul (by positivity)]
   have hD₀ : (D 0 : ℚ) ≠ 0 := by exact_mod_cast hD 0
-  have hA := natDegree_ascPochhammer_comp_C_mul_X_add_C (finrank K U) hD₀ 1
+  have hA : ((Polynomial.preHilbertPoly ℚ (finrank K U) 0).comp
+      (Polynomial.C (D 0 : ℚ) * Polynomial.X)).natDegree = finrank K U := by
+    rw [Polynomial.natDegree_comp, Polynomial.natDegree_preHilbertPoly,
+      Polynomial.natDegree_C_mul_X _ hD₀, mul_one]
   have hA₀ := Polynomial.leadingCoeff_ne_zero.1
-    ((leadingCoeff_ascPochhammer_comp_C_mul_X_add_C (finrank K U) hD₀ 1).symm ▸
-      pow_ne_zero _ hD₀)
+    ((leadingCoeff_preHilbertPoly_comp_C_mul_X (finrank K U) hD₀).symm ▸
+      mul_ne_zero (by positivity) (pow_ne_zero _ hD₀))
   rcases eq_or_ne N 0 with rfl | hN
   · have hD₁ : (D 1 : ℚ) ≠ 0 := by exact_mod_cast hD 1
     simp only [↓reduceIte]
@@ -492,7 +493,7 @@ theorem leadingCoeff_multiWeightHilbertPolynomial_iInf_waldschmidtCosetIdeal
     (fun i j h ↦ Submodule.isCoprime_waldschmidtCosetIdeal_iff.2 (hJ h)) hD,
     sum_multiWeightHilbertPolynomial_waldschmidtCosetIdeal (hD 1), Polynomial.leadingCoeff_mul,
     Polynomial.leadingCoeff_mul, Polynomial.leadingCoeff_C,
-    leadingCoeff_ascPochhammer_comp_C_mul_X_add_C (finrank K U) (by exact_mod_cast hD 0)]
+    leadingCoeff_preHilbertPoly_comp_C_mul_X (finrank K U) (by exact_mod_cast hD 0)]
   rcases eq_or_ne N 0 with rfl | hN
   · simp only [↓reduceIte]
     rw [Polynomial.leadingCoeff_linear (by exact_mod_cast hD 1)]
