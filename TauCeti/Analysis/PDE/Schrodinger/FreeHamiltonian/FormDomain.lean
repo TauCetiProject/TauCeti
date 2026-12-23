@@ -143,40 +143,24 @@ theorem isLowerBound_zero_of_operator_eq_freeHamiltonian (hm : 0 ≤ m) : q.IsLo
   simpa using re_inner_freeHamiltonian_self_nonneg hm x
 
 include hq h in
-private theorem exists_form_eq (hm : 0 ≤ m) :
-    q.domain = ((freeHamiltonian F m).sqrtPosPart (isSelfAdjoint_freeHamiltonian m)).domain ∧
-      ∀ (u : q.domain)
-        (hu : (u : Lp F 2 (volume : Measure E)) ∈
-          ((freeHamiltonian F m).sqrtPosPart (isSelfAdjoint_freeHamiltonian m)).domain),
-        (q.form u u).re =
-          ‖(freeHamiltonian F m).sqrtPosPart (isSelfAdjoint_freeHamiltonian m)
-            ⟨(u : Lp F 2 (volume : Measure E)), hu⟩‖ ^ 2 := by
-  have h₀ := isLowerBound_zero_of_operator_eq_freeHamiltonian hq hd h hm
-  have key {A : Lp F 2 (volume : Measure E) →ₗ.[ℂ] Lp F 2 (volume : Measure E)}
-      (hA : IsSelfAdjoint A) (hqA : q.operator hd = A) : q.domain = (A.sqrtPosPart hA).domain ∧
-        ∀ (u : q.domain) (hu : (u : Lp F 2 (volume : Measure E)) ∈ (A.sqrtPosPart hA).domain),
-          (q.form u u).re =
-            ‖A.sqrtPosPart hA ⟨(u : Lp F 2 (volume : Measure E)), hu⟩‖ ^ 2 := by
-    subst hqA
-    exact ⟨SemiboundedForm.domain_eq_domain_sqrtPosPart hq hd h₀, fun u _ ↦
-      (SemiboundedForm.norm_sq_sqrtPosPart hq hd h₀ u).symm⟩
-  exact key _ h
-
-include hq h in
 /-- **The form domain of the free Hamiltonian is the Sobolev space `H¹`**: a closed form that
 represents `H₀` has domain `H¹(E; F)`. -/
 theorem mem_domain_iff_memSobolev_of_operator_eq_freeHamiltonian (hm : 0 < m)
     {u : Lp F 2 (volume : Measure E)} : u ∈ q.domain ↔ MemSobolev 1 2 (u : 𝓢'(E, F)) := by
-  rw [(exists_form_eq hq hd h hm.le).1, mem_domain_sqrtPosPart_freeHamiltonian_iff_memSobolev hm]
+  rw [SemiboundedForm.domain_eq_domain_sqrtPosPart_of_operator_eq hq hd
+      (isSelfAdjoint_freeHamiltonian m) h
+      (isLowerBound_zero_of_operator_eq_freeHamiltonian hq hd h hm.le),
+    mem_domain_sqrtPosPart_freeHamiltonian_iff_memSobolev hm]
 
 include hq h in
 /-- **The closed form of the free Hamiltonian on the Fourier side**:
 `q u u = ∫ 4π² ‖ξ‖² / (2m) ‖𝓕 u ξ‖² dξ` for `u` in the domain of `q`. -/
 theorem re_form_self_of_operator_eq_freeHamiltonian (hm : 0 ≤ m) (u : q.domain) :
     (q.form u u).re = ∫ ξ, 4 * Real.pi ^ 2 * ‖ξ‖ ^ 2 / (2 * m) *
-      ‖(𝓕 (u : Lp F 2 (volume : Measure E)) : Lp F 2 (volume : Measure E)) ξ‖ ^ 2 := by
-  obtain ⟨hdom, hform⟩ := exists_form_eq hq hd h hm
-  rw [hform u (hdom.le u.property), norm_sq_sqrtPosPart_freeHamiltonian hm]
+      ‖(𝓕 (u : Lp F 2 (volume : Measure E)) : Lp F 2 (volume : Measure E)) ξ‖ ^ 2 :=
+  (SemiboundedForm.norm_sq_sqrtPosPart_of_operator_eq hq hd _ h
+    (isLowerBound_zero_of_operator_eq_freeHamiltonian hq hd h hm) u).symm.trans
+      (norm_sq_sqrtPosPart_freeHamiltonian hm _)
 
 include hq h in
 /-- **The closed form of the free Hamiltonian is the Dirichlet form**:
@@ -184,11 +168,10 @@ include hq h in
 theorem re_form_self_eq_sum_of_operator_eq_freeHamiltonian (hm : 0 ≤ m) {ι : Type*} [Fintype ι]
     (b : OrthonormalBasis ι ℝ E) (u : q.domain) {d : ι → Lp F 2 (volume : Measure E)}
     (hd' : ∀ i, ∂_{b i} ((u : Lp F 2 (volume : Measure E)) : 𝓢'(E, F)) = d i) :
-    (q.form u u).re = (2 * m)⁻¹ * ∑ i, ‖d i‖ ^ 2 := by
-  obtain ⟨hdom, hform⟩ := exists_form_eq hq hd h hm
-  have hu := hdom.le u.property
-  exact (hform u hu).trans
-    (norm_sq_sqrtPosPart_freeHamiltonian_eq_sum hm b ⟨(u : Lp F 2 (volume : Measure E)), hu⟩ hd')
+    (q.form u u).re = (2 * m)⁻¹ * ∑ i, ‖d i‖ ^ 2 :=
+  (SemiboundedForm.norm_sq_sqrtPosPart_of_operator_eq hq hd _ h
+    (isLowerBound_zero_of_operator_eq_freeHamiltonian hq hd h hm) u).symm.trans
+      (norm_sq_sqrtPosPart_freeHamiltonian_eq_sum hm b _ hd')
 
 end Form
 

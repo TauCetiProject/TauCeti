@@ -76,14 +76,9 @@ theorem spectralPVM_freeHamiltonian (m : ℝ) :
   have hA : IsSelfAdjoint (Lp.maximalMultiplication (E := F) 2 (volume : Measure E)
       fun ξ ↦ ((4 * Real.pi ^ 2 * ‖ξ‖ ^ 2 / (2 * m) : ℝ) : ℂ)) :=
     Lp.isSelfAdjoint_maximalMultiplication (by fun_prop) (ae_of_all _ fun _ ↦ Complex.conj_ofReal _)
-  have hcongr {A B : Lp F 2 (volume : Measure E) →ₗ.[ℂ] Lp F 2 (volume : Measure E)}
-      (hA : IsSelfAdjoint A) (hB : IsSelfAdjoint B) (h : A = B) :
-      A.spectralPVM hA = B.spectralPVM hB := by
-    subst h
-    rfl
   rw [← Lp.spectralPVM_maximalMultiplication (measurable_symbol m) hA,
     ← LinearPMap.spectralPVM_conj hA]
-  exact hcongr _ _ (freeHamiltonian_def m)
+  exact LinearPMap.spectralPVM_congr _ _ (freeHamiltonian_def m)
 
 /-- The diagonal measure of the free Hamiltonian at `ψ` is the image of `‖𝓕 ψ‖² dξ` under the
 multiplier `ξ ↦ 4π² ‖ξ‖² / (2m)`. -/
@@ -127,7 +122,7 @@ theorem acSubspace_spectralPVM_freeHamiltonian_eq_top (hm : m ≠ 0) :
   rw [spectralPVM_freeHamiltonian_diag]
   refine ((withDensity_absolutelyContinuous _ _).map (measurable_symbol m)).trans ?_
   rw [hsymbol]
-  exact map_const_mul_norm_sq_absolutelyContinuous volume hc
+  exact Measure.map_const_mul_norm_sq_absolutelyContinuous volume hc
 
 /-- The free Hamiltonian has no pure point part, so it has no eigenvectors. -/
 theorem ppSubspace_spectralPVM_freeHamiltonian_eq_bot (hm : m ≠ 0) :

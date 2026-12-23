@@ -52,8 +52,9 @@ pull back along submersions.
   `θ` is `C¹` with surjective derivative.
 * `MeasureTheory.AEStronglyMeasurable.comp_contDiffOn_of_surjective_fderiv`: precomposition with
   such a map preserves almost-everywhere strong measurability.
-* `TauCeti.map_const_mul_norm_sq_absolutelyContinuous`: for `c ≠ 0`, the image of a Haar measure on
-  a nontrivial inner product space under `x ↦ c * ‖x‖ ^ 2` is absolutely continuous.
+* `MeasureTheory.Measure.map_const_mul_norm_sq_absolutelyContinuous`: for `c ≠ 0`, the image of a
+  Haar measure on a nontrivial inner product space under `x ↦ c * ‖x‖ ^ 2` is absolutely
+  continuous.
 
 ## References
 
@@ -204,7 +205,7 @@ theorem comp_contDiffOn_of_surjective_fderiv (hu : AEStronglyMeasurable u (μ.re
 
 end MeasureTheory.AEStronglyMeasurable
 
-namespace TauCeti
+namespace MeasureTheory.Measure
 
 /-- For `c ≠ 0`, the image of an additive Haar measure on a nontrivial finite-dimensional inner
 product space under `x ↦ c * ‖x‖ ^ 2` is absolutely continuous with respect to Lebesgue measure. -/
@@ -213,7 +214,7 @@ theorem map_const_mul_norm_sq_absolutelyContinuous {V : Type*} [NormedAddCommGro
     [Nontrivial V] (ν : Measure V) [ν.IsAddHaarMeasure] {c : ℝ} (hc : c ≠ 0) :
     ν.map (fun x ↦ c * ‖x‖ ^ 2) ≪ volume := by
   -- The derivative `2c ⟪x, ·⟫` is surjective away from the origin, which is a null set.
-  have h := quasiMeasurePreserving_restrict_of_surjective_fderiv ν (volume : Measure ℝ)
+  have h := TauCeti.quasiMeasurePreserving_restrict_of_surjective_fderiv ν (volume : Measure ℝ)
     (A := {0}ᶜ) (Ω := univ) (θ := fun x ↦ c * ‖x‖ ^ 2)
     (fun x _ ↦ contDiffAt_const.mul (contDiff_norm_sq ℝ).contDiffAt) (fun x hx ↦ ?_)
     (mapsTo_univ _ _)
@@ -223,4 +224,4 @@ theorem map_const_mul_norm_sq_absolutelyContinuous {V : Type*} [NormedAddCommGro
     have hx' : x ≠ 0 := hx
     simpa [hc, hx'] using DFunLike.congr_fun h₀ x
 
-end TauCeti
+end MeasureTheory.Measure
