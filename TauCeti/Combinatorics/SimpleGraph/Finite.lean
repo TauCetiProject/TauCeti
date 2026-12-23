@@ -52,6 +52,8 @@ an interval of the Boolean lattice `Finset (Sym2 V)`, where the finset interval 
 * `SimpleGraph.edgeFinset_symmDiff` — the edge finset of `G₁ ∆ G₂` is
   `G₁.edgeFinset ∆ G₂.edgeFinset`.
 * `SimpleGraph.degree_sup_of_disjoint` — degrees add over the union of edge-disjoint graphs.
+* `SimpleGraph.degree_eq_degree_inf_add_degree_sdiff` — the degree in `G` is the degree in
+  `G ⊓ H` plus the degree in `G \ H`.
 * `SimpleGraph.degree_deleteEdges_add_degree_fromEdgeSet` — deleting a set of edges of `G`
   lowers each degree by the degree in the graph that these edges form.
 * `SimpleGraph.sum_ncard_edgeSet_induce_compl_singleton` — summing edge counts over vertex
@@ -222,6 +224,19 @@ theorem degree_sup_of_disjoint {G₁ G₂ : SimpleGraph V} (v : V)
     (h : Disjoint G₁ G₂) : (G₁ ⊔ G₂).degree v = G₁.degree v + G₂.degree v := by
   simp only [← card_neighborFinset_eq_degree, neighborFinset_sup_of_disjoint _ h,
     card_disjUnion]
+
+/-- The degree of a vertex in `G` is its degree in `G ⊓ H` plus its degree in `G \ H`. -/
+theorem degree_eq_degree_inf_add_degree_sdiff {G H : SimpleGraph V} (v : V)
+    [Fintype (G.neighborSet v)] [Fintype ((G ⊓ H).neighborSet v)]
+    [Fintype ((G \ H).neighborSet v)] :
+    G.degree v = (G ⊓ H).degree v + (G \ H).degree v := by
+  have hG : G ⊓ H ⊔ G \ H = G := sup_inf_sdiff G H
+  have : Fintype ((G ⊓ H ⊔ G \ H).neighborSet v) :=
+    ((G.neighborSet v).toFinite.subset (neighborSet_mono hG.le v)).fintype
+  have hsum := degree_sup_of_disjoint v (disjoint_inf_sdiff (x := G) (y := H))
+  -- Degrees as cardinalities of neighbour sets do not depend on the `Fintype` instances.
+  simp only [← ncard_neighborSet, hG] at hsum ⊢
+  exact hsum
 
 /-- Deleting a set `s` of edges of `G` lowers the degree of a vertex by its degree in the graph
 that the edges of `s` form. -/
