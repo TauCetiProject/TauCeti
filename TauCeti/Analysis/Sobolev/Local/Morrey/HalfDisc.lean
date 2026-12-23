@@ -22,8 +22,7 @@ which may reach the real axis. This file proves Morrey's embedding up to the rea
 completeness), a map in `MemWkpLoc p U 1` has a representative that is continuous on `U` and
 Hölder continuous with exponent `1 - 2 / p` on compact subsets of `U`, with the local Morrey
 inequality across the axis. Such a map is locally bounded up to the axis, and `W^{k+1,p}` embeds in
-`W^{k,∞}` up to the axis. Only the `Cᵏ` results below assume that the codomain is
-finite-dimensional.
+`W^{k,∞}` up to the axis.
 
 The representative is `TauCeti.halfPlanePreciseRepresentative u`, the precise representative of
 the even reflection `TauCeti.planarReflection (higherReflectionCoeff 1) u` of `u` across the real
@@ -313,8 +312,6 @@ theorem eqOn_iteratedFDeriv_inter_setOf_im_nonneg_of_ae_eq {V₁ V₂ : Set ℂ}
     EqOn (iteratedFDeriv ℝ i g₁) (iteratedFDeriv ℝ i g₂) ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) :=
   eqOn_iteratedFDeriv_of_ae_eq (subset_closure_interior_inter_setOf_im_nonneg Ω.isOpen) hV₁ hV₂
     hUV₁ hUV₂ hg₁ hg₂ h (by exact_mod_cast hi)
-
-variable [FiniteDimensional ℝ F]
 
 /-- The reflection of `u ∈ MemWkpLoc p (Ω ∩ {0 ≤ im}) (k + 1)` lies in `W^{k+1,p}_loc` of an open
 set `V` between `Ω ∩ {0 ≤ im}` and `Ω`, and has a `Cᵏ` representative on `V`, which is also a

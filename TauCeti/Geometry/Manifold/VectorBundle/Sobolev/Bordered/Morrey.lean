@@ -87,10 +87,11 @@ private theorem continuousOn_halfPlanePreciseRepresentative {p : ℝ≥0∞} (hp
 
 /-- The representative up to the real axis agrees with `u` almost everywhere on the interior of the
 image of chart `i`. -/
-private theorem ae_eq_halfPlanePreciseRepresentative [FiniteDimensional ℝ F] {p : ℝ≥0∞}
-    [Fact (1 ≤ p)] {i : Fin A.n} {u : ℂ → F}
+private theorem ae_eq_halfPlanePreciseRepresentative {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    {i : Fin A.n} {u : ℂ → F}
     (hu : MemWkpLoc p (A.halfClosedImage i) 1 u) :
     u =ᵐ[volume.restrict (A.halfImage i : Set ℂ)] halfPlanePreciseRepresentative u := by
+  have := hu.completeSpace
   rw [A.halfClosedImage_eq_inter] at hu
   have h := hu.ae_eq_halfPlanePreciseRepresentative Fact.out
   rw [← A.halfClosedImage_eq_inter] at h
