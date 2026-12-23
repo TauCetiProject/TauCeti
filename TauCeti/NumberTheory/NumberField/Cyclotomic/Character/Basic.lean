@@ -40,12 +40,13 @@ namespace RingHom
 variable {n : ℕ} [NeZero n] {K : Type*} [Field K] [CharZero K] [IsCyclotomicExtension {n} ℚ K]
   {Ω : Type*} [CommRing Ω] [IsDomain Ω] (σ : K →+* Ω)
 
-/-- Let `K = ℚ(ζ_n)`, and let `M` be a commutative monoid with finitely many units whose exponent
-divides `n`. A ring homomorphism from `K` to a domain `Ω` identifies the multiplicative characters
-of `M` with values in `K` with those with values in `Ω`. -/
+/-- Let `K = ℚ(ζ_n)`, and let `M` be a commutative monoid whose unit group has exponent dividing
+`n`. A ring homomorphism from `K` to a domain `Ω` identifies the multiplicative characters of `M`
+with values in `K` with those with values in `Ω`. -/
 theorem bijective_ringHomCompHom_of_isCyclotomicExtension {M : Type*} [CommMonoid M]
-    [_root_.Finite Mˣ] (hn : Monoid.exponent Mˣ ∣ n) :
+    (hn : Monoid.exponent Mˣ ∣ n) :
     Function.Bijective (MulChar.ringHomCompHom (R := M) σ) := by
+  have : NeZero (Monoid.exponent Mˣ) := ⟨ne_zero_of_dvd_ne_zero (NeZero.ne n) hn⟩
   have : HasEnoughRootsOfUnity (𝓞 K) (Monoid.exponent Mˣ) := .of_dvd (𝓞 K) hn
   have : HasEnoughRootsOfUnity K (Monoid.exponent Mˣ) :=
     .of_injective (RingOfIntegers.coe_injective (K := K))

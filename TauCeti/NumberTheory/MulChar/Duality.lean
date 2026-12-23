@@ -7,7 +7,7 @@ module
 
 public import Mathlib.GroupTheory.QuotientGroup.Basic
 public import Mathlib.NumberTheory.MulChar.Duality
-import TauCeti.RingTheory.RootsOfUnity.Basic
+import TauCeti.Algebra.Group.Hom.Instances
 
 /-!
 # The finite type of multiplicative characters of a monoid with finitely many units
@@ -18,8 +18,8 @@ the `Fintype` instance that sums over all characters need.
 
 The characters trivial on a subgroup `H` of `Mˣ` are the characters of the quotient `Mˣ ⧸ H`.
 
-If `R` contains enough roots of unity for the exponent of `Mˣ`, all characters of `M` with values
-in a domain containing `R` already take values in `R`.
+If `Mˣ` has nonzero exponent and `R` contains enough roots of unity for it, all characters of `M`
+with values in a domain containing `R` already take values in `R`.
 
 ## Main results
 
@@ -28,7 +28,7 @@ in a domain containing `R` already take values in `R`.
   homomorphisms `Mˣ ⧸ H →* Rˣ`.
 * `MulChar.bijective_ringHomCompHom`: an injective ring homomorphism `R →+* R'` into a domain
   identifies the characters with values in `R` with those with values in `R'`, if `R` has enough
-  roots of unity for the exponent of `Mˣ`.
+  roots of unity for the exponent of `Mˣ`, which is nonzero.
 -/
 
 public section
@@ -41,19 +41,23 @@ noncomputable instance instFintypeMulChar {M R : Type*} [CommMonoid M] [Finite M
     [IsDomain R] : Fintype (MulChar M R) :=
   .ofFinite _
 
-/-- If `R` has enough roots of unity for the exponent of `Mˣ`, an injective ring homomorphism
-`σ : R →+* R'` into a domain identifies the characters of `M` with values in `R` with those with
-values in `R'`: there are `#Mˣ` of each. -/
-theorem bijective_ringHomCompHom {M R R' : Type*} [CommMonoid M] [Finite Mˣ] [CommRing R]
-    [CommRing R'] [IsDomain R'] [HasEnoughRootsOfUnity R (Monoid.exponent Mˣ)] {σ : R →+* R'}
-    (hσ : Function.Injective σ) : Function.Bijective (ringHomCompHom (R := M) σ) := by
-  have : HasEnoughRootsOfUnity R' (Monoid.exponent Mˣ) := .of_injective hσ
-  refine (injective_ringHomComp hσ).bijective_of_nat_card_le (le_of_eq ?_)
-  -- Through their unit homomorphisms, the characters in either ring are as many as the units.
-  rw [Nat.card_congr (equivToUnitHom (R := M) (R' := R')),
-    Nat.card_congr (equivToUnitHom (R := M) (R' := R)),
-    CommGroup.card_monoidHom_of_hasEnoughRootsOfUnity,
-    CommGroup.card_monoidHom_of_hasEnoughRootsOfUnity]
+/-- If the exponent of `Mˣ` is nonzero and `R` has enough roots of unity for it, an injective ring
+homomorphism `σ : R →+* R'` into a domain identifies the characters of `M` with values in `R` with
+those with values in `R'`: the values at units are roots of unity, which all come from `R`. -/
+theorem bijective_ringHomCompHom {M R R' : Type*} [CommMonoid M] [NeZero (Monoid.exponent Mˣ)]
+    [CommRing R] [CommRing R'] [IsDomain R'] [HasEnoughRootsOfUnity R (Monoid.exponent Mˣ)]
+    {σ : R →+* R'} (hσ : Function.Injective σ) :
+    Function.Bijective (ringHomCompHom (R := M) σ) := by
+  have : IsDomain R := hσ.isDomain σ
+  refine ⟨injective_ringHomComp hσ, fun χ ↦ ?_⟩
+  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot R (Monoid.exponent Mˣ)
+  obtain ⟨f, hf⟩ := (MonoidHom.compHom_bijective_of_forall_pow_eq_one
+    (f := Units.map (σ : R →* R')) (Units.map_injective hσ) Monoid.pow_exponent_eq_one
+    fun y hy ↦ by
+      obtain ⟨x, -, hx⟩ := (hζ.map_rootsOfUnity hσ).ge ((mem_rootsOfUnity _ y).mpr hy)
+      exact ⟨x, hx⟩).surjective (equivToUnitHom χ)
+  refine ⟨equivToUnitHom.symm f, MulChar.ext fun u ↦ ?_⟩
+  simpa using congrArg Units.val (DFunLike.congr_fun hf u)
 
 section TrivialOn
 
