@@ -231,14 +231,18 @@ theorem map_injective_of_rightInverse (hps : Function.RightInverse s p)
     Function.Injective (map (ContinuousMonoidHom.id G) p hE.compatible_right) := by
   intro x x' hxx'
   induction x using induction_on with | mk f =>
+  -- Both classes lie in the fibre over `p ∘ f`, which is also the image of `c = s ∘ p ∘ f`.
+  set c := (f.map (ContinuousMonoidHom.id G) p hE.compatible_right).map
+    (ContinuousMonoidHom.id G) s hs
   have := h (f.map (ContinuousMonoidHom.id G) p hE.compatible_right)
-  have hc : ((f.map (ContinuousMonoidHom.id G) p hE.compatible_right).map
-      (ContinuousMonoidHom.id G) s hs).map (ContinuousMonoidHom.id G) p hE.compatible_right =
+  have hc : c.map (ContinuousMonoidHom.id G) p hE.compatible_right =
       f.map (ContinuousMonoidHom.id G) p hE.compatible_right :=
-    Cocycle.ext fun g ↦ by simp [hps _]
-  obtain ⟨y, hy⟩ := (hE.map_eq_mk_map_iff_mem_range _).mp (hc ▸ map_mk _ _ _ f)
-  obtain ⟨y', hy'⟩ :=
-    (hE.map_eq_mk_map_iff_mem_range _).mp (hc ▸ hxx'.symm.trans (map_mk _ _ _ f))
+    Cocycle.ext fun g ↦ by simp [c, hps _]
+  have hf : map (ContinuousMonoidHom.id G) p hE.compatible_right (NonabelianH1.mk f) =
+      NonabelianH1.mk (c.map (ContinuousMonoidHom.id G) p hE.compatible_right) :=
+    (map_mk _ _ _ f).trans (congrArg NonabelianH1.mk hc.symm)
+  obtain ⟨y, hy⟩ := (hE.map_eq_mk_map_iff_mem_range c).mp hf
+  obtain ⟨y', hy'⟩ := (hE.map_eq_mk_map_iff_mem_range c).mp (hxx'.symm.trans hf)
   rw [← hy, ← hy', Subsingleton.elim y y']
 
 /-- **`H¹` of a split extension**: let `s` be a `G`-equivariant continuous section of `p`. If
