@@ -11,6 +11,7 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.ToralBinomial
 public import TauCeti.QuantumGroups.QuantumInteger.Factorial
 public import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 import TauCeti.Algebra.Module.LinearMap.Semilinear.Tower
+import TauCeti.LinearAlgebra.Eigenspace.DiagonalBasis
 import TauCeti.Algebra.Module.Submodule.ISupRange
 
 /-!
@@ -48,6 +49,8 @@ direct sums, and under submodules.
   `TauCeti.QuantizedEnvelopingAlgebra.inOint_iff`: the defining properties, with the constructors
   `IsIntegrable.mk`, `InOint.mk` and projections such as
   `IsIntegrable.exists_pow_e_smul_eq_zero` and `InOint.exists_list_prod_e_smul_eq_zero`.
+* `TauCeti.QuantizedEnvelopingAlgebra.mem_weightSpace_of_repr_ne_zero`: the vectors of a basis of
+  weight vectors that occur in a vector of weight `μ` have weight `μ`, for every `q`.
 * `TauCeti.QuantizedEnvelopingAlgebra.e_smul_mem_weightSpace`,
   `TauCeti.QuantizedEnvelopingAlgebra.f_smul_mem_weightSpace`: `Eᵢ M_λ ⊆ M_(λ+αᵢ)` and
   `Fᵢ M_λ ⊆ M_(λ-αᵢ)`, with the powers `e_pow_smul_mem_weightSpace`, `f_pow_smul_mem_weightSpace`
@@ -185,6 +188,19 @@ theorem InOint.isIntegrable (h : InOint D q M) : IsIntegrable D q M :=
 theorem InOint.exists_list_prod_e_smul_eq_zero (h : InOint D q M) (m : M) :
     ∃ l : ℕ, ∀ w : List ι, w.length = l → (w.map (e D q)).prod • m = 0 :=
   h.2 m
+
+/-- Let `b` be a basis of weight vectors. If `b j` has a nonzero coefficient in a vector of weight
+`μ`, then `b j` has weight `μ`. -/
+theorem mem_weightSpace_of_repr_ne_zero {I : Type*} {b : Basis I K M}
+    (hb : ∀ j, ∃ μ, b j ∈ weightSpace D q M μ) {μ : X} {m : M} (hm : m ∈ weightSpace D q M μ)
+    {j : I} (hj : b.repr m j ≠ 0) : b j ∈ weightSpace D q M μ := by
+  choose ν hν using hb
+  have h : (fun y => q ^ D.pairing (ν j) y) = fun y => q ^ D.pairing μ y := by
+    by_contra hne
+    exact hj <| b.repr_eq_zero_of_weight_ne (f := fun y => Algebra.lsmul K K M (k D q y))
+      (a := fun j y => q ^ D.pairing (ν j) y) (fun j y => mem_weightSpace.mp (hν j) y)
+      (fun y => mem_weightSpace.mp hm y) hne
+  exact mem_weightSpace.mpr fun y => by rw [mem_weightSpace.mp (hν j) y, congrFun h y]
 
 /-- `Eᵢ` raises weights by `αᵢ`: `Eᵢ M_λ ⊆ M_(λ+αᵢ)`. -/
 theorem e_smul_mem_weightSpace {lam : X} {m : M} (hm : m ∈ weightSpace D q M lam) (i : ι) :
