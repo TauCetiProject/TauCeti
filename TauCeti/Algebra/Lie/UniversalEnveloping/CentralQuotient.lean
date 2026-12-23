@@ -45,8 +45,6 @@ scalars embed, so the quotient is nonzero, including when `c = 0`.
 
 ## Main results
 
-* `TauCeti.UniversalEnvelopingAlgebra.CentralQuotient.commute_ι_sub_algebraMap_of_mem_center`: for
-  central `z`, the element `ι z - c` of `U(L)` is central.
 * `TauCeti.UniversalEnvelopingAlgebra.CentralQuotient.mk_eq_mk_iff`: for central `z`, two
   elements of `U(L)` have the same image exactly when they differ by a multiple of `ι z - c`.
 * `TauCeti.UniversalEnvelopingAlgebra.CentralQuotient.ι_eq_algebraMap_iff`: over a field, for
@@ -228,12 +226,6 @@ theorem mapEquiv_trans (e : L ≃ₗ⁅R⁆ L') (d : L' ≃ₗ⁅R⁆ L'') (he :
   AlgEquiv.coe_toAlgHom_injective <| algHom_ext fun _ ↦ by simp
 
 end Map
-
-/-- For central `z`, the element `ι z - c` of `U(L)` is central. -/
-theorem commute_ι_sub_algebraMap_of_mem_center (hz : z ∈ center R L) (c : R) (u : U) :
-    Commute (_root_.UniversalEnvelopingAlgebra.ι R z - algebraMap R U c) u :=
-  (Subalgebra.mem_center_iff.1 ((Subalgebra.center R U).sub_mem (ι_mem_center_of_mem_center hz)
-    (Subalgebra.algebraMap_mem _ c)) u).symm
 
 variable (c) in
 /-- **The kernel of the quotient map.** For central `z`, two elements of `U(L)` have the same

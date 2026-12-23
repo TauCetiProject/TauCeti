@@ -213,8 +213,8 @@ theorem exists_forall_mul_mem_extensionOrderLeftIdeal (b : UE) (N : ℤ) :
     (orderSubmodule_antitone R L (show N ≤ max N (max (N - p) (1 - p)) by omega) hv)
   refine add_mem ?_ (Submodule.smul_of_tower_mem _ _ ?_)
   · rw [← sub_add_cancel (ιE (ofProd c (v, 0)) * _) (ιE (ofProd c (u, 0)) * _),
-      ι_ofProd_mul_sub_mul_residuePairing, residuePairing_eq_zero_of_mem_orderSubmodule R L Φ hv hu (by omega),
-      zero_smul, add_zero]
+      ι_ofProd_mul_sub_mul_residuePairing,
+      residuePairing_eq_zero_of_mem_orderSubmodule R L Φ hv hu (by omega), zero_smul, add_zero]
     exact add_mem (ι_ofProd_mem_extensionOrderLeftIdeal
       (orderSubmodule_antitone R L (by omega) (lie_mem_orderSubmodule R L hv hu)))
       (Submodule.smul_mem _ _ hvN)
@@ -299,14 +299,15 @@ variable (Φ hΦ hΦs a) in
 /-- **The preimage of `I_N` in `U(ĝ)`** under the quotient map to `U(ĝ) / (ι K - a)` is
 `J_N + U(ĝ) (ι K - a)`. -/
 theorem comap_mk_orderLeftIdeal (N : ℤ) :
-    Ideal.comap (CentralQuotient.mk (centralElement c) a :
-        UniversalEnvelopingAlgebra R (ofTwoCocycle c) →+* UK) (orderLeftIdeal Φ hΦ hΦs a N) =
+    (orderLeftIdeal Φ hΦ hΦs a N).comap (CentralQuotient.mk (centralElement c) a :
+        UniversalEnvelopingAlgebra R (ofTwoCocycle c) →+* UK).toSemilinearMap =
       extensionOrderLeftIdeal Φ hΦ hΦs N ⊔
         Submodule.span (UniversalEnvelopingAlgebra R (ofTwoCocycle c))
           {UniversalEnvelopingAlgebra.ι R (centralElement c) - algebraMap R _ a} := by
-  rw [orderLeftIdeal_eq_map_extensionOrderLeftIdeal, Ideal.comap_map_of_surjective'
-    (CentralQuotient.mk (centralElement c) a :
-      UniversalEnvelopingAlgebra R (ofTwoCocycle c) →+* UK) (CentralQuotient.mk_surjective _ a)]
+  rw [orderLeftIdeal_eq_map_extensionOrderLeftIdeal]
+  refine (Ideal.comap_map_of_surjective' (CentralQuotient.mk (centralElement c) a :
+    UniversalEnvelopingAlgebra R (ofTwoCocycle c) →+* UK)
+      (CentralQuotient.mk_surjective _ a) _).trans ?_
   congr 1
   ext x
   rw [RingHom.mem_ker, ← map_zero (CentralQuotient.mk (centralElement c) a :
