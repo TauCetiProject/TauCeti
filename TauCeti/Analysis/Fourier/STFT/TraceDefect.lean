@@ -17,7 +17,8 @@ For a unit window, `re_trace_concentration_sub_sq` identifies the real part of
 the trace of `T - T²` with the STFT energy crossing from a region to its complement.
 By `hasSum_re_trace_concentration_sub_sq`, each eigenvalue `a` contributes `a * (1 - a)`.
 Thus `finite_and_ncard_le_re_trace_concentration_sub_sq_div` bounds the number of
-eigenvalues in `[δ, 1 - δ]`, counted with multiplicity.
+eigenvalues in `[δ, 1 - δ]`, counted with multiplicity. The theorem
+`concentration_defect` gives all three conclusions for the same eigenbasis.
 
 Compare Abreu–Gröchenig–Romero, *On accumulated spectrograms*, Lemma 2.1,
 (21)–(22), p. 9, for the two traces on compact regions. We only require
@@ -109,5 +110,20 @@ theorem finite_and_ncard_le_re_trace_concentration_sub_sq_div (hg : ‖g‖ ≤ 
   · intro i _
     obtain ⟨hl, hu⟩ := concentration_eigenvalue_mem_Icc hg hΩ (b.orthonormal.ne_zero i) (he i)
     exact mul_nonneg hl (sub_nonneg.mpr hu)
+
+/-- For a unit window on a finite-volume region, the trace defect is both the sum of
+`μ i * (1 - μ i)` over a Hilbert eigenbasis and the STFT energy crossing into the complement.
+For `0 < δ < 1`, the number of basis indices with eigenvalue in `[δ, 1 - δ]` is at most
+the defect divided by `δ * (1 - δ)`. -/
+theorem concentration_defect (hg : ‖g‖ = 1) (hΩ : MeasurableSet Ω) (hfin : volume Ω ≠ ∞)
+    (he : ∀ i, concentration g hΩ (b i) = (μ i : ℂ) • b i) :
+    let D := (concentration g hΩ - concentration g hΩ ^ 2).trace.re
+    HasSum (fun i ↦ μ i * (1 - μ i)) D ∧
+      D = (∫ z in Ω, ∫ w in Ωᶜ, ‖stft g g (w - z)‖ ^ 2) ∧
+      ∀ δ : ℝ, 0 < δ → δ < 1 →
+        {i | μ i ∈ Set.Icc δ (1 - δ)}.Finite ∧
+          ({i | μ i ∈ Set.Icc δ (1 - δ)}.ncard : ℝ) ≤ D / (δ * (1 - δ)) :=
+  ⟨hasSum_re_trace_concentration_sub_sq hΩ hfin he, re_trace_concentration_sub_sq hg hΩ hfin,
+    fun _ ↦ finite_and_ncard_le_re_trace_concentration_sub_sq_div hg.le hΩ hfin he⟩
 
 end TauCeti.TimeFrequencyAnalysis
