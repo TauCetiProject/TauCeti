@@ -22,8 +22,10 @@ import TauCeti.Topology.Order.LeftRight
 
 For right-continuous paths (and in particular continuous paths), the first entrance into a closed
 set is attained whenever it is finite, and is strictly after the starting time whenever the initial
-value lies outside the target. Hitting a clopen set along an everywhere right-continuous adapted
-process on a second countable time axis is a stopping time on any raw filtration, without
+value lies outside the target. At a finite first entrance into an arbitrary set the path lies in the
+closure of the set (`IsRightContinuous.exists_hittingAfter_eq_and_mem_closure`). Hitting a clopen
+set along an everywhere right-continuous adapted process on a second countable, conditionally
+complete linear order with the order topology is a stopping time on any raw filtration, without
 compact intervals, right continuity, or completion assumptions. Along such a process, the first
 entrance into an open set happens strictly before time `t` on an event observed at time `t`, read
 off a countable set of earlier times, so it is a stopping time for every right-continuous
@@ -93,6 +95,28 @@ end MeasureTheory
 variable {Ω ι E : Type*} [ConditionallyCompleteLinearOrder ι]
   [TopologicalSpace ι] [OrderTopology ι]
 
+/-- At a finite first entrance time of a right-continuous path into any set, the path lies in the
+closure of the set. The returned time is at least the declared starting time. -/
+theorem IsRightContinuous.exists_hittingAfter_eq_and_mem_closure [TopologicalSpace E] {f : ι → E}
+    {s : Set E} {a : ι} (hf : IsRightContinuous f) (hfinite : Function.hittingAfter f s a ≠ ⊤) :
+    ∃ u : ι, Function.hittingAfter f s a = u ∧ a ≤ u ∧ f u ∈ closure s := by
+  classical
+  have hex : ∃ u, a ≤ u ∧ f u ∈ s := by
+    by_contra h
+    exact hfinite (Function.hittingAfter_eq_top_iff.mpr (by simpa using h))
+  let A := {u | a ≤ u ∧ f u ∈ s}
+  have hne : A.Nonempty := hex
+  have hbdd : BddBelow A := ⟨a, fun _ hu ↦ hu.1⟩
+  let u₀ := sInf A
+  refine ⟨u₀, by simp [Function.hittingAfter_def, hex, A, u₀], le_csInf hne fun _ hu ↦ hu.1, ?_⟩
+  by_cases hmem : u₀ ∈ A
+  · exact subset_closure hmem.2
+  · have hA_sub : A ⊆ Ioi u₀ := fun v hv ↦
+      lt_of_le_of_ne (csInf_le hbdd hv) fun h ↦ hmem (h ▸ hv)
+    have : (𝓝[A] u₀).NeBot := mem_closure_iff_nhdsWithin_neBot.mp (csInf_mem_closure hne hbdd)
+    exact mem_closure_of_tendsto ((hf u₀).mono_left (nhdsWithin_mono u₀ hA_sub))
+      (eventually_nhdsWithin_of_forall fun _ hv ↦ hv.2)
+
 namespace IsClosed
 
 variable [TopologicalSpace E] {X : ι → Ω → E} {s : Set E} {a t : ι} {ω : Ω}
@@ -102,22 +126,7 @@ finite. The returned time is at least the declared starting time. -/
 theorem exists_hittingAfter_eq_of_isRightContinuous (hs : IsClosed s)
     (hX : IsRightContinuous (X · ω)) (hfinite : Function.hittingAfter (X · ω) s a ≠ ⊤) :
     ∃ u : ι, Function.hittingAfter (X · ω) s a = u ∧ a ≤ u ∧ X u ω ∈ s := by
-  classical
-  have hex : ∃ u, a ≤ u ∧ X u ω ∈ s := by
-    by_contra h
-    exact hfinite (Function.hittingAfter_eq_top_iff.mpr (by simpa using h))
-  let A := {u | a ≤ u ∧ X u ω ∈ s}
-  have hne : A.Nonempty := hex
-  have hbdd : BddBelow A := ⟨a, fun _ hu ↦ hu.1⟩
-  let u₀ := sInf A
-  refine ⟨u₀, by simp [Function.hittingAfter_def, hex, A, u₀], le_csInf hne fun _ hu ↦ hu.1, ?_⟩
-  by_cases hmem : u₀ ∈ A
-  · exact hmem.2
-  · have hA_sub : A ⊆ Ioi u₀ := fun v hv ↦
-      lt_of_le_of_ne (csInf_le hbdd hv) fun h ↦ hmem (h ▸ hv)
-    have : (𝓝[A] u₀).NeBot := mem_closure_iff_nhdsWithin_neBot.mp (csInf_mem_closure hne hbdd)
-    exact hs.mem_of_tendsto ((hX u₀).mono_left (nhdsWithin_mono u₀ hA_sub))
-      (eventually_nhdsWithin_of_forall fun _ hv ↦ hv.2)
+  simpa only [hs.closure_eq] using hX.exists_hittingAfter_eq_and_mem_closure hfinite
 
 /-- At a finite closed-set entrance of a right-continuous path, the path lies in the target set. -/
 theorem hittingAfter_mem_set_of_isRightContinuous_of_ne_top (hs : IsClosed s)
@@ -324,9 +333,9 @@ theorem hittingAfter_union (X : ι → Ω → E) (s₁ s₂ : Set E) (a : ι) :
   funext fun ω ↦ hittingAfter_union_apply X s₁ s₂ a ω
 
 /-- First entrance into a clopen set `s` by an adapted process with everywhere right-continuous
-paths on a second countable time axis is a stopping time on any raw filtration. The time axis may
-have gaps. Neither compact intervals, right-continuity of the filtration, nor completeness is
-required. -/
+paths on a second countable, conditionally complete linear order with the order topology is a
+stopping time on any raw filtration. The time axis may have gaps. Neither compact intervals,
+right-continuity of the filtration, nor completeness is required. -/
 theorem Adapted.isStoppingTime_hittingAfter_of_isClopen_of_isRightContinuous
     [SecondCountableTopology ι] [TopologicalSpace E] [MeasurableSpace E] [OpensMeasurableSpace E]
     {mΩ : MeasurableSpace Ω} {ℱ : Filtration ι mΩ} {X : ι → Ω → E} {s : Set E}
@@ -359,8 +368,9 @@ variable [SecondCountableTopology ι]
   [TopologicalSpace E] [MeasurableSpace E] [OpensMeasurableSpace E]
   {mΩ : MeasurableSpace Ω} {ℱ : Filtration ι mΩ} {X : ι → Ω → E} {U : Set E}
 
-/-- An adapted process with everywhere right-continuous paths on a second countable time axis enters
-an open set `U` from time `a` strictly before time `t` on an event of `ℱ t`. The event is the union
+/-- An adapted process with everywhere right-continuous paths on a second countable, conditionally
+complete linear order with the order topology enters an open set `U` from time `a` strictly before
+time `t` on an event of `ℱ t`. The event is the union
 of `{X q ∈ U}` over the times `q ∈ [a, t)` of a countable dense set containing the times isolated
 on the right. No right continuity of the filtration is needed. -/
 theorem Adapted.measurableSet_hittingAfter_lt_of_isOpen_of_isRightContinuous (hX : Adapted ℱ X)
@@ -383,9 +393,9 @@ theorem Adapted.measurableSet_hittingAfter_lt_of_isOpen_of_isRightContinuous (hX
     (hX q).mono (ℱ.mono hq.2.2.le) le_rfl hU.measurableSet
 
 /-- First entrance into an open set by an adapted process with everywhere right-continuous paths
-on a second countable time axis is a stopping time for a right-continuous filtration. The time axis
-may have gaps and a greatest element. For a raw filtration `ℱ`, apply it to
-`ℱ₊ = ℱ.rightCont`, to which the process stays adapted. -/
+on a second countable, conditionally complete linear order with the order topology is a stopping
+time for a right-continuous filtration. The time axis may have gaps and a greatest element. For a
+raw filtration `ℱ`, apply it to `ℱ₊ = ℱ.rightCont`, to which the process stays adapted. -/
 theorem Adapted.isStoppingTime_hittingAfter_of_isOpen_of_isRightContinuous
     [ℱ.IsRightContinuous] (hX : Adapted ℱ X)
     (hrc : ∀ ω, IsRightContinuous (X · ω)) (hU : IsOpen U) (a : ι) :

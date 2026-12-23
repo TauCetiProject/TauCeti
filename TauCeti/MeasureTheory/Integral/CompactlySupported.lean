@@ -48,9 +48,14 @@ continuous function has finite lower integral is finite on compact sets.
   approximation in integral norm.
 * `IsCompact.exists_compactlySupported_measure_le_integral_le`: a compactly supported cutoff
   whose integral lies between the masses of a compact set and of an open neighbourhood of it.
+* `IsCompact.exists_compactlySupported_nnreal_measure_le_lintegral`: a cutoff with values in `ℝ≥0`
+  and support in an open set `U`, whose lower integral against every measure is at least the mass
+  of a compact subset of `U`.
 * `TauCeti.isFiniteMeasureOnCompacts_of_lintegral_lt_top`: a measure against which every
   nonnegative compactly supported continuous function has finite lower integral is finite on
   compact sets.
+* `IsOpen.measure_eq_zero_of_forall_lintegral_eq_zero`: for a regular measure, an open set is null
+  if the functions supported in it have integral zero.
 * `CompactlySupportedContinuousMap.integral_extendZero`: integrals of extensions by zero along
   open embeddings are integrals against pullback measures.
 * `MeasureTheory.Measure.ext_of_integral_eq_on_compactlySupported_of_isOpen`: measures carried by
@@ -67,7 +72,7 @@ continuous function has finite lower integral is finite on compact sets.
 public section
 
 open MeasureTheory Set Metric
-open scoped CompactlySupported ENNReal
+open scoped CompactlySupported ENNReal NNReal
 
 namespace CompactlySupportedContinuousMap
 
@@ -185,11 +190,38 @@ theorem IsCompact.exists_compactlySupported_measure_le_integral_le {K U : Set X}
   · exact integral_le_measure (fun x _ ↦ (hfr x).2) fun x hx ↦
       (image_eq_zero_of_notMem_tsupport fun h ↦ hx (hfU h)).le
 
+/-- For a compact set `K` in an open set `U`, there is a nonnegative compactly supported continuous
+function with support in `U` whose lower integral against every measure is at least the mass of
+`K`. -/
+theorem IsCompact.exists_compactlySupported_nnreal_measure_le_lintegral {K U : Set X}
+    (hK : IsCompact K) (hU : IsOpen U) (hKU : K ⊆ U) :
+    ∃ g : C_c(X, ℝ≥0), tsupport g ⊆ U ∧ ∀ μ : Measure X, μ K ≤ ∫⁻ x, g x ∂μ := by
+  obtain ⟨φ, hφ_one, hφ_comp, hφ_supp, -⟩ :=
+    exists_continuousMap_one_of_isCompact_subset_isOpen hK hU hKU
+  let g : C_c(X, ℝ≥0) := (⟨φ, hφ_comp⟩ : C_c(X, ℝ)).nnrealPart
+  have hg (x : X) : g x = (φ x).toNNReal := CompactlySupportedContinuousMap.nnrealPart_apply _ x
+  have hg_supp : Function.support g ⊆ Function.support φ := fun x hx h ↦
+    Function.mem_support.1 hx (by rw [hg, h, Real.toNNReal_zero])
+  refine ⟨g, (closure_mono hg_supp).trans hφ_supp, fun μ ↦ ?_⟩
+  calc μ K = ∫⁻ _ in K, 1 ∂μ := (setLIntegral_one K).symm
+    _ ≤ ∫⁻ x in K, g x ∂μ :=
+        setLIntegral_mono g.continuous.measurable.coe_nnreal_ennreal
+          fun x hx ↦ by simp [hg, hφ_one hx]
+    _ ≤ ∫⁻ x, g x ∂μ := setLIntegral_le_lintegral K _
+
+/-- For a regular measure `μ` on a locally compact `R1Space`, an open set `U` has measure zero if
+every nonnegative compactly supported continuous function with support in `U` has integral zero. -/
+theorem IsOpen.measure_eq_zero_of_forall_lintegral_eq_zero {μ : Measure X} [μ.Regular] {U : Set X}
+    (hU : IsOpen U) (h : ∀ f : C_c(X, ℝ≥0), tsupport f ⊆ U → ∫⁻ x, f x ∂μ = 0) : μ U = 0 := by
+  rw [hU.measure_eq_iSup_isCompact]
+  simp only [ENNReal.iSup_eq_zero]
+  intro K hKU hK
+  obtain ⟨g, hgU, hg⟩ := hK.exists_compactlySupported_nnreal_measure_le_lintegral hU hKU
+  exact nonpos_iff_eq_zero.1 ((hg μ).trans_eq (h g hgU))
+
 end Cutoff
 
 namespace TauCeti
-
-open scoped NNReal
 
 /-- A measure on a locally compact `R1Space` whose lower integrals of nonnegative compactly
 supported continuous functions are all finite is finite on compact sets: by Urysohn's lemma, the
@@ -198,19 +230,9 @@ theorem isFiniteMeasureOnCompacts_of_lintegral_lt_top {X : Type*} [TopologicalSp
     [R1Space X] [LocallyCompactSpace X] [MeasurableSpace X] [OpensMeasurableSpace X] {μ : Measure X}
     (h : ∀ f : C_c(X, ℝ≥0), ∫⁻ x, f x ∂μ < ∞) : IsFiniteMeasureOnCompacts μ := by
   refine ⟨fun K hK ↦ ?_⟩
-  obtain ⟨f, hfK, hfc, -, -⟩ :=
-    exists_continuousMap_one_of_isCompact_subset_isOpen hK isOpen_univ (Set.subset_univ K)
-  have hf : HasCompactSupport f :=
-    .intro' hfc (isClosed_tsupport f) fun _ hx ↦ image_eq_zero_of_notMem_tsupport hx
-  let g : C_c(X, ℝ≥0) :=
-    ⟨⟨fun x ↦ (f x).toNNReal, continuous_real_toNNReal.comp f.continuous⟩,
-      hf.comp_left Real.toNNReal_zero⟩
-  calc μ K = ∫⁻ _ in K, 1 ∂μ := (setLIntegral_one K).symm
-    _ ≤ ∫⁻ x in K, g x ∂μ :=
-        setLIntegral_mono g.continuous.measurable.coe_nnreal_ennreal
-          fun x hx ↦ by simp [g, hfK hx]
-    _ ≤ ∫⁻ x, g x ∂μ := setLIntegral_le_lintegral K _
-    _ < ∞ := h g
+  obtain ⟨g, -, hg⟩ := hK.exists_compactlySupported_nnreal_measure_le_lintegral isOpen_univ
+    (Set.subset_univ K)
+  exact (hg μ).trans_lt (h g)
 
 /-- **Integrability against a function that is continuous on the support.** If `a` is continuous
 and vanishes off a compact set `K`, and `p` agrees on `K` with a continuous function `p'`, then

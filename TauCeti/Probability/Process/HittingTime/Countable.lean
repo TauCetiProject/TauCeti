@@ -15,13 +15,14 @@ import TauCeti.Topology.Order.LeftRight
 /-!
 # Countable descriptions of open-set and level hits
 
-For any right-continuous path on a conditionally complete linear order with the order topology, the
+For any right-continuous path on a conditionally complete linear order with closed rays, the
 first hit of an open set from any starting time `a` can be computed using any dense family of
 sampling times containing the times isolated on the right, that is, the greatest element if there
 is one and the times which have a successor. On a densely ordered time axis without greatest
-element, every dense family qualifies. When the time axis is second-countable, a countable such
-family exists, making open-set hitting times ambient-measurable for everywhere right-continuous
-processes and almost-everywhere measurable under almost-sure right-continuity.
+element, every dense family qualifies. When the time axis is second-countable and has the order
+topology, a countable such family exists, making open-set hitting times ambient-measurable for
+everywhere right-continuous processes and almost-everywhere measurable under almost-sure
+right-continuity.
 
 For a continuous real path on nonnegative time, the first hit of a closed upper level is the
 supremum of the first strict hits of levels approaching it from below. Each strict hit can in
@@ -34,9 +35,9 @@ literal pathwise hitting time a stopping time. The measurable representative sup
 suitable for probability estimates comparing grid hits with continuous-path level hits; no
 stopping-time property is asserted for it. Lower closed-level hitting times also converge to
 the limiting closed-level hit, including when that hit is infinite. For a continuous path on any
-order-topological time index, first entrance from an arbitrary starting time into an open set is
-computed along any dense subset of future times, whether or not it contains the times isolated on
-the right.
+conditionally complete linear order with the order topology, first entrance from an arbitrary
+starting time into an open set is computed along any dense subset of future times, whether or not it
+contains the times isolated on the right.
 
 ## References
 
@@ -69,57 +70,36 @@ end MeasureTheory
 namespace IsRightContinuous
 
 open scoped Classical in
-/-- Hits of an open set from a starting time `a` by a right-continuous path on a conditionally
-complete linear order can be computed from any dense family of sampling times containing the times
-isolated on the right. This condition cannot be dropped: right-continuity at a time `t` isolated on
-the right, such as a greatest element, is vacuous, and a hit occurring only at `t` would be missed.
-On a densely ordered time axis without greatest element, no time is isolated on the right and every
-dense family satisfies it. -/
-theorem hittingAfter_eq_iInf_of_isOpen {ι Ω E κ : Type*} [ConditionallyCompleteLinearOrder ι]
-    [TopologicalSpace ι] [OrderTopology ι] [TopologicalSpace E] {X : ι → Ω → E} {ω : Ω}
-    (hf : IsRightContinuous (fun t ↦ X t ω)) {U : Set E} (hU : IsOpen U) {d : κ → ι}
+/-- Hits of an open set from a starting time `a` by a right-continuous path `f` on a conditionally
+complete linear order with closed rays can be computed from any dense family of sampling times
+containing the times isolated on the right. This condition cannot be dropped: right-continuity at a
+time `t` isolated on the right, such as a greatest element, is vacuous, and a hit occurring only at
+`t` would be missed. On a densely ordered time axis without greatest element, no time is isolated on
+the right and every dense family satisfies it. -/
+theorem hittingAfter_eq_iInf_of_isOpen {ι E κ : Type*} [ConditionallyCompleteLinearOrder ι]
+    [TopologicalSpace ι] [ClosedIicTopology ι] [ClosedIciTopology ι] [TopologicalSpace E]
+    {f : ι → E} (hf : IsRightContinuous f) {U : Set E} (hU : IsOpen U) {d : κ → ι}
     (hd : DenseRange d) (hiso : ∀ t, 𝓝[>] t = ⊥ → t ∈ range d) (a : ι) :
-    Function.hittingAfter (X · ω) U a =
-      ⨅ k, if a ≤ d k ∧ X (d k) ω ∈ U then (d k : WithTop ι) else ⊤ := by
+    Function.hittingAfter f U a = ⨅ k, if a ≤ d k ∧ f (d k) ∈ U then (d k : WithTop ι) else ⊤ := by
   have : Nonempty ι := ⟨a⟩
   have : Nonempty κ := hd.nonempty
-  have hbdd :
-      BddBelow (range fun k ↦ if a ≤ d k ∧ X (d k) ω ∈ U then (d k : WithTop ι) else ⊤) :=
-    ⟨a, by
-      rintro _ ⟨k, rfl⟩
-      dsimp only
-      split_ifs with hk
-      · exact WithTop.coe_le_coe.2 hk.1
-      · exact le_top⟩
-  have hle {k : κ} (hak : a ≤ d k) (hUk : X (d k) ω ∈ U) :
-      (⨅ j, if a ≤ d j ∧ X (d j) ω ∈ U then (d j : WithTop ι) else ⊤) ≤ (d k : WithTop ι) :=
-    (ciInf_le hbdd k).trans_eq (ite_eq_left ⟨hak, hUk⟩)
-  -- A hit at `t < v` produces a sampled hit before `v`.
-  have hpush {t v : ι} (hat : a ≤ t) (htU : X t ω ∈ U) (htv : t < v) :
-      (⨅ j, if a ≤ d j ∧ X (d j) ω ∈ U then (d j : WithTop ι) else ⊤) < (v : WithTop ι) := by
-    obtain ⟨_, ⟨k, rfl⟩, hk, hUk⟩ :=
-      Dense.exists_mem_Ico_apply_mem hd (hiso t) htv (hf t) (hU.mem_nhds htU)
-    exact (hle (hat.trans hk.1) hUk).trans_lt (WithTop.coe_lt_coe.2 hk.2)
-  apply le_antisymm
-  · refine le_ciInf fun k ↦ ?_
-    split_ifs with hk
+  refine (ciInf_eq_of_forall_ge_of_forall_gt_exists_lt (fun k ↦ ?_) fun b hb ↦ ?_).symm
+  · split_ifs with hk
     · exact Function.hittingAfter_le_of_mem hk.1 hk.2
     · exact le_top
-  · refine le_of_forall_gt fun b hb ↦ ?_
-    cases b with
+  · cases b with
     | top =>
-      obtain ⟨t, hat, htU⟩ : ∃ t, a ≤ t ∧ X t ω ∈ U := by
+      obtain ⟨t, hat, htU⟩ : ∃ t, a ≤ t ∧ f t ∈ U := by
         by_contra h
         exact hb.ne_top (Function.hittingAfter_eq_top_iff.mpr (by simpa using h))
-      by_cases ht : ∃ v, t < v
-      · obtain ⟨v, htv⟩ := ht
-        exact (hpush hat htU htv).trans (WithTop.coe_lt_top v)
-      · have hmax : IsMax t := isMax_iff_forall_not_lt.2 (not_exists.1 ht)
-        obtain ⟨k, rfl⟩ := hiso t (by rw [hmax.Ioi_eq, nhdsWithin_empty])
-        exact (hle hat htU).trans_lt (WithTop.coe_lt_top _)
+      obtain ⟨_, ⟨k, rfl⟩, hk, hUk⟩ :=
+        Dense.exists_mem_Ici_apply_mem hd (hiso t) (hf t) (hU.mem_nhds htU)
+      exact ⟨k, by simp [hat.trans hk, hUk]⟩
     | coe v =>
       obtain ⟨t, ht, htU⟩ := Function.hittingAfter_lt_iff.1 hb
-      exact hpush ht.1 htU ht.2
+      obtain ⟨_, ⟨k, rfl⟩, hk, hUk⟩ :=
+        Dense.exists_mem_Ico_apply_mem hd (hiso t) ht.2 (hf t) (hU.mem_nhds htU)
+      exact ⟨k, by simp [ht.1.trans hk.1, hUk, hk.2]⟩
 
 end IsRightContinuous
 
@@ -228,6 +208,14 @@ namespace TauCeti.Probability
 
 section Open
 
+open scoped Classical in
+/-- The sampled entrance time at a fixed time `s`, equal to `s` if `a ≤ s` and the value lies in the
+measurable set `U` and to `⊤` otherwise, is a measurable function of the value. -/
+private theorem measurable_ite_le_and_mem {ι E : Type*} [LinearOrder ι]
+    [MeasurableSpace (WithTop ι)] [MeasurableSpace E] {U : Set E} (hU : MeasurableSet U) (a s : ι) :
+    Measurable fun x : E ↦ if a ≤ s ∧ x ∈ U then (s : WithTop ι) else ⊤ :=
+  .ite ((MeasurableSet.const _).inter hU) measurable_const measurable_const
+
 variable {ι Ω E : Type*} [ConditionallyCompleteLinearOrder ι] [TopologicalSpace ι]
   [OrderTopology ι] [SecondCountableTopology ι] {mΩ : MeasurableSpace Ω}
   [TopologicalSpace E] [MeasurableSpace E] [OpensMeasurableSpace E] {X : ι → Ω → E}
@@ -244,13 +232,9 @@ theorem exists_measurable_eq_hittingAfter_of_isOpen (hX : ∀ t, Measurable (X t
   have : Countable D := hDc.to_subtype
   let d : D → ι := Subtype.val
   refine ⟨fun ω ↦ ⨅ k, if a ≤ d k ∧ X (d k) ω ∈ U then (d k : WithTop ι) else ⊤,
-    Measurable.iInf fun k ↦ ?_,
+    .iInf fun k ↦ (measurable_ite_le_and_mem hU.measurableSet a (d k)).comp (hX (d k)),
     fun ω hω ↦ (hω.hittingAfter_eq_iInf_of_isOpen hU hD.denseRange_subtypeVal
       (by simpa only [d, Subtype.range_coe] using hiso) a).symm⟩
-  by_cases hk : a ≤ d k
-  · simpa only [hk, true_and] using
-      measurable_const.ite (hX (d k) hU.measurableSet) measurable_const
-  · simpa only [hk, false_and, ↓reduceIte] using measurable_const
 
 /-- Open-set hits of an everywhere right-continuous process with measurable evaluations are
 ambient-measurable. -/
@@ -270,17 +254,11 @@ theorem aemeasurable_hittingAfter_of_isOpen_of_isRightContinuous {P : Measure Ω
   classical
   obtain ⟨D, hDc, hD, hiso⟩ := TopologicalSpace.exists_countable_dense_forall_nhdsGT_eq_bot_mem ι
   have : Countable D := hDc.to_subtype
-  let d : D → ι := Subtype.val
-  refine ⟨fun ω ↦ ⨅ k, if a ≤ d k ∧ (hX (d k)).mk (X (d k)) ω ∈ U then (d k : WithTop ι) else ⊤,
-    Measurable.iInf fun k ↦ ?_, ?_⟩
-  · by_cases hk : a ≤ d k
-    · simpa only [hk, true_and] using
-        measurable_const.ite ((hX (d k)).measurable_mk hU.measurableSet) measurable_const
-    · simpa only [hk, false_and, ↓reduceIte] using measurable_const
-  · filter_upwards [hrc, ae_all_iff.mpr fun k ↦ (hX (d k)).ae_eq_mk] with ω hω hmk
-    rw [hω.hittingAfter_eq_iInf_of_isOpen hU hD.denseRange_subtypeVal
-      (by simpa only [Subtype.range_coe] using hiso) a]
-    exact iInf_congr fun k ↦ by rw [hmk k]
+  refine (AEMeasurable.iInf fun k : D ↦
+    (measurable_ite_le_and_mem hU.measurableSet a (k : ι)).comp_aemeasurable (hX k)).congr ?_
+  filter_upwards [hrc] with ω hω
+  exact (hω.hittingAfter_eq_iInf_of_isOpen hU hD.denseRange_subtypeVal
+    (by simpa only [Subtype.range_coe] using hiso) a).symm
 
 end Open
 

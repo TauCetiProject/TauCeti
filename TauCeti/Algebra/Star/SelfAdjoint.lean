@@ -67,9 +67,13 @@ satisfying `w = x • star w` for some `x : L` becomes self-adjoint after scalin
 * `IsSelfAdjoint.eq_zero_of_mem_skewAdjoint`: if `2` is invertible in the scalars, an element
   that is both self-adjoint and skew-adjoint is zero.
 * `Units.inv_mem_skewAdjoint`: the inverse of a skew-adjoint unit is skew-adjoint.
+* `Units.isSelfAdjoint_coe_inv`, `Units.isSelfAdjoint_coe_inv_iff`: the inverse of a self-adjoint
+  unit is self-adjoint, and conversely.
 * `Units.star_mul_inv_star_of_star_eq_neg`: in a commutative star ring, for a skew-adjoint `a`
   and a unit `u`, `star (a (star u)⁻¹) = -a u⁻¹`.
 * `Units.star_coe_map_eq_neg`: a star-preserving ring map preserves skew-adjoint units.
+* `TauCeti.exists_unit_star_eq_neg`: a division ring with nontrivial involution has a skew-adjoint
+  unit.
 * `TauCeti.exists_isSelfAdjoint_unit_smul`: in a star module over a star division ring `L` with
   nontrivial involution, any element `w` with `w = x • star w` becomes self-adjoint after scaling
   by a unit `y : Lˣ`.
@@ -200,6 +204,17 @@ theorem Units.inv_mem_skewAdjoint {R : Type*} [Ring R] [StarRing R] {u : Rˣ}
   refine Units.eq_inv_of_mul_eq_one_left ?_
   rw [mul_neg, ← neg_mul, ← hu, ← star_mul, Units.inv_mul, star_one]
 
+/-- The inverse of a self-adjoint unit is self-adjoint. -/
+theorem Units.isSelfAdjoint_coe_inv {R : Type*} [Monoid R] [StarMul R] {u : Rˣ}
+    (hu : IsSelfAdjoint (u : R)) : IsSelfAdjoint ((u⁻¹ : Rˣ) : R) :=
+  hu.of_mul_eq_one u.mul_inv
+
+/-- A unit is self-adjoint exactly when its inverse is. -/
+@[simp]
+theorem Units.isSelfAdjoint_coe_inv_iff {R : Type*} [Monoid R] [StarMul R] {u : Rˣ} :
+    IsSelfAdjoint ((u⁻¹ : Rˣ) : R) ↔ IsSelfAdjoint (u : R) :=
+  ⟨fun h ↦ inv_inv u ▸ Units.isSelfAdjoint_coe_inv h, Units.isSelfAdjoint_coe_inv⟩
+
 /-- In a commutative star ring, for a skew-adjoint `a` (`star a = -a`) and a unit `u`,
 `star (a (star u)⁻¹) = -a u⁻¹`. -/
 theorem Units.star_mul_inv_star_of_star_eq_neg {R : Type*} [CommRing R] [StarRing R] {a : R}
@@ -262,6 +277,13 @@ theorem infinite_selfAdjoint {R : Type*} [CommRing R] [NoZeroDivisors R] [StarRi
     push Not at h
     exact Infinite.of_injective (fun x : R ↦ (⟨x, h x⟩ : selfAdjoint R))
       fun _ _ hxy ↦ congrArg Subtype.val hxy
+
+/-- A division ring with a nontrivial involution has a nonzero skew-adjoint element. For complex
+conjugation on a CM field this is a purely imaginary unit. -/
+theorem exists_unit_star_eq_neg {F : Type*} [DivisionRing F] [StarRing F]
+    (hstar : ∃ z : F, star z ≠ z) : ∃ j : Fˣ, star (j : F) = -j := by
+  obtain ⟨z, hz⟩ := hstar
+  exact ⟨Units.mk0 (z - star z) (sub_ne_zero.mpr hz.symm), by simp⟩
 
 /-- In a star module `A` over a star division ring `L` with nontrivial involution, any `w : A`
 satisfying `w = x • star w` for some `x : L` becomes self-adjoint after scaling by a unit `y : Lˣ`.
