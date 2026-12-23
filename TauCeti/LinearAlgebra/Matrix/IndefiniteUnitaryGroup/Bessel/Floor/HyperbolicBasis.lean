@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Basic
+import TauCeti.Algebra.Algebra.Subalgebra.Matrix
 import TauCeti.Data.Matrix.Basic
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.LinearAlgebra.Matrix.DotProduct
@@ -53,8 +54,8 @@ here.
   `TauCeti.HyperbolicBasis.floorBasis_mulVec_apply_eq_zero`: for `b ≤ ϱ` these columns and their
   linear combinations lie in `V_b`.
 * `TauCeti.HyperbolicBasis.gram_floorBasis`: the Gram matrix of `F.floorBasis ϱ b`.
-* `TauCeti.HyperbolicBasis.star_middleVector_dotProduct_floorBasis_mulVec`: pairing with the first
-  vector of `F` reads the last coordinate in the basis `F.floorBasis ϱ b`.
+* `TauCeti.HyperbolicBasis.star_middleVector_dotProduct_splitGram_mulVec_floorBasis_mulVec`:
+  pairing with the first vector of `F` reads the last coordinate in the basis `F.floorBasis ϱ b`.
 * `TauCeti.HyperbolicBasis.star_middleVector_vecMul_splitGram`: if the coordinate at the last frame
   vector `z` is the coefficient at the second vector of the first pair, this pairing reads the
   coordinate at `z`.
@@ -458,12 +459,9 @@ entries in `O`, then `det T` is a unit of `A` that lies in `O` with its inverse.
 theorem exists_det_eq_and_mem {O : Subring A} (hO : ∀ x ∈ O, star x ∈ O)
     (F : HyperbolicBasis T ι m) (hF : ∀ i j, F.basisMatrix i j ∈ O) (hT : T ∈ O.matrix) :
     ∃ u : Aˣ, T.det = u ∧ (u : A) ∈ O ∧ (↑u⁻¹ : A) ∈ O := by
-  have h_det (M : Matrix μ μ A) (hM : M ∈ O.matrix) : M.det ∈ O := by
-    obtain ⟨M', rfl⟩ :=
-      Matrix.exists_map_subtype_val_eq (s := (O : Set A)) (Subring.mem_matrix.1 hM)
-    change (O.subtype.mapMatrix M').det ∈ O
-    rw [← RingHom.map_det]
-    exact M'.det.property
+  have h_det (M : Matrix μ μ A) (hM : M ∈ O.matrix) : M.det ∈ O :=
+    mem_subalgebraOfSubring.1 (Subalgebra.det_mem (S := subalgebraOfSubring O)
+      (Subalgebra.mem_matrix.2 fun i j ↦ mem_subalgebraOfSubring.2 (Subring.mem_matrix.1 hM i j)))
   obtain ⟨N, hN, hTN⟩ := F.exists_mul_eq_one hO hF
   have h := congrArg det hTN
   rw [det_mul, det_one] at h
@@ -474,12 +472,17 @@ theorem floorBasis_mem {O : Subring A} (hF : ∀ i j, F.basisMatrix i j ∈ O) (
     F.floorBasis ϱ b i j ∈ O := by
   rw [floorBasis_def, submatrix_apply]
   refine Matrix.mul_apply_mem (fun i k ↦ ?_) (fun k j ↦ ?_) _ _
-  · exact Subring.mem_matrix.1 (one_mem _) _ _
+  · rw [submatrix_apply]
+    exact Subring.mem_matrix.1 (one_mem _) _ _
   rcases k with k | k <;> rcases j with j | j
-  · exact hF k j
-  · exact O.zero_mem
-  · exact O.zero_mem
-  · exact Subring.mem_matrix.1 (one_mem _) _ _
+  · rw [fromBlocks_apply₁₁]
+    exact hF k j
+  · rw [fromBlocks_apply₁₂, Matrix.zero_apply]
+    exact O.zero_mem
+  · rw [fromBlocks_apply₂₁, Matrix.zero_apply]
+    exact O.zero_mem
+  · rw [fromBlocks_apply₂₂]
+    exact Subring.mem_matrix.1 (one_mem _) _ _
 
 /-! ### Pairing with the first basis vector -/
 
@@ -544,7 +547,7 @@ theorem middleVector_besselFrame_last
   simpa [BesselIndex.z] using congrFun hz (.inl 0)
 
 /-- Pairing with the first vector of the floor basis reads the last coordinate in this basis. -/
-theorem star_middleVector_dotProduct_floorBasis_mulVec (b : ℕ)
+theorem star_middleVector_dotProduct_splitGram_mulVec_floorBasis_mulVec (b : ℕ)
     (x : SplitIndex 1 (FloorPairs ϱ b m ⊕ ι ⊕ FloorPairs ϱ b m) → A) :
     star (B.middleVector (ϱ := ϱ) (.inl 0)) ⬝ᵥ splitGram ϱ T *ᵥ (B.floorBasis ϱ b *ᵥ x) =
       x (.inr (.inr 0)) := by

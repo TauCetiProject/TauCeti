@@ -177,7 +177,10 @@ theorem scaledEichlerMatrix_mem_matrix {O : Subring R} (hO : ∀ x ∈ O, star x
   have h_row {w : n → R} (hw : ∀ i, w i ∈ O) (j : n) : (star w ᵥ* J) j ∈ O :=
     TauCeti.dotProduct_mem (fun i ↦ hO _ (hw i)) fun i ↦ Subring.mem_matrix.1 hJ i j
   rw [scaledEichlerMatrix_def]
-  refine add_mem (one_mem _) (Subring.mem_matrix.2 fun i j ↦ O.mul_mem hc (O.sub_mem ?_ ?_))
+  refine add_mem (one_mem _) (Subring.mem_matrix.2 fun i j ↦ ?_)
+  rw [Matrix.smul_apply, Matrix.sub_apply, vecMulVec_apply, vecMulVec_apply, smul_eq_mul]
+  simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+  refine O.mul_mem hc (O.sub_mem ?_ ?_)
   · exact O.mul_mem (O.mul_mem (h hu he) (hu i)) (h_row hv j)
   · exact O.mul_mem (O.add_mem (hv i) (O.mul_mem (O.sub_mem (h hv he)
       (O.mul_mem hτ (O.sub_mem (h he he) (h hz hz)))) (hu i))) (h_row hu j)

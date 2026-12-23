@@ -101,7 +101,8 @@ omit [ContinuousStar A] [PolishSpace A] [BorelSpace A] in
 private theorem star_middleVector_dotProduct_topFloorPoint
     (p : A × (FloorPairs ϱ ϱ m ⊕ ι ⊕ FloorPairs ϱ ϱ m → A) × skewAdjoint A) :
     star (B.middleVector (ϱ := ϱ) (.inl 0)) ⬝ᵥ splitGram ϱ T *ᵥ topFloorPoint P hT B p = p.1 :=
-  (B.star_middleVector_dotProduct_floorBasis_mulVec ϱ _).trans (P.quadricChart_inr_inr _ _ p 0)
+  (B.star_middleVector_dotProduct_splitGram_mulVec_floorBasis_mulVec ϱ _).trans
+    (P.quadricChart_inr_inr _ _ p 0)
 
 omit [ContinuousStar A] [PolishSpace A] [BorelSpace A] in
 /-- If the first parameter is a unit, the inverse of the isometry carries `z` to the point of the
@@ -122,9 +123,13 @@ private theorem topFloorIsometry_mem_besselCongruenceSubgroup (hP : P.IsFinitePl
     (ha : (a : A) ∈ O) : topFloorIsometry P hT B hz hJu (((t : O) : A), w, a) ∈
       besselCongruenceSubgroup ϱ T O 1 := by
   have ht_inv : Ring.inverse ((t : O) : A) ∈ O := by
-    have h : Ring.inverse ((t : O) : A) = ((↑t⁻¹ : O) : A) :=
-      Ring.inverse_unit (Units.map O.subtype.toMonoidHom t)
-    exact h ▸ (↑t⁻¹ : O).property
+    -- `t` as a unit of `A`, with inverse `t⁻¹`
+    let u : Aˣ := ⟨(t : O), (↑t⁻¹ : O), by rw [← Subring.coe_mul, Units.mul_inv, Subring.coe_one],
+      by rw [← Subring.coe_mul, Units.inv_mul, Subring.coe_one]⟩
+    have h := Ring.inverse_unit u
+    rw [Units.val_mk, Units.inv_mk] at h
+    rw [h]
+    exact (↑t⁻¹ : O).property
   have hβ : (P.frameSkew hT (Fin.last ϱ) : A) ∈ O := by
     rw [P.coe_frameSkew hT (Fin.last ϱ)]
     exact O.mul_mem hP.δ_mem (Subring.mem_matrix.1 hJ _ _)

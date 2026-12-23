@@ -193,13 +193,18 @@ theorem inv_mem_matrix_of_mem_unitaryGroupOf (hA : IsUnit A) {𝒪 : Subring R}
     (h𝒪 : ∀ x ∈ 𝒪, star x ∈ 𝒪) {g : GL n R} (hg : g ∈ unitaryGroupOf A)
     (hg𝒪 : (g : Matrix n n R) ∈ 𝒪.matrix) : ((g⁻¹ : GL n R) : Matrix n n R) ∈ 𝒪.matrix := by
   obtain ⟨M, hM⟩ := exists_map_subtype_val_eq (s := (𝒪 : Set R)) (Subring.mem_matrix.1 hg𝒪)
-  replace hM : 𝒪.subtype.mapMatrix M = g := hM
+  replace hM : 𝒪.subtype.mapMatrix M = g := by
+    rw [RingHom.mapMatrix_apply, Subring.coe_subtype]
+    exact hM
   have h_inv : (g : Matrix n n R) * (star (𝒪.subtype M.det) • 𝒪.subtype.mapMatrix M.adjugate) =
       1 := by
     rw [RingHom.map_det, RingHom.map_adjugate, hM, mul_smul_comm, mul_adjugate, smul_smul,
       Unitary.star_mul_self_of_mem (det_mem_unitary_of_mem_unitaryGroupOf hA hg), one_smul]
   rw [Units.inv_eq_of_mul_eq_one_right h_inv]
-  exact Subring.mem_matrix.2 fun i j ↦ 𝒪.mul_mem (h𝒪 _ M.det.property) (M.adjugate i j).property
+  refine Subring.mem_matrix.2 fun i j ↦ ?_
+  rw [Matrix.smul_apply, RingHom.mapMatrix_apply, Matrix.map_apply, Subring.coe_subtype,
+    smul_eq_mul]
+  exact 𝒪.mul_mem (h𝒪 _ M.det.property) (M.adjugate i j).property
 
 section Congruence
 
