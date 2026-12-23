@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Intervals
+public import Mathlib.Algebra.Order.Antidiag.Pi
 public import Mathlib.Data.Fintype.Pi
 public import Mathlib.Data.Fintype.Prod
 public import TauCeti.Logic.Equiv.Fin.Basic
@@ -118,6 +119,10 @@ For a multi-index `α : Fin n → ℕ`, the blocks of lengths `αᵢ` give the w
 (`TauCeti.card_filter_multiIndexWord_eq`); a product over its letters is the monomial
 `∏ᵢ gᵢ ^ αᵢ` (`TauCeti.prod_multiIndexWord`), and a sum over its letters is `∑ᵢ αᵢ • gᵢ`
 (`TauCeti.sum_multiIndexWord`).
+Conversely, a word `r : Fin k → Fin n` has the multi-index `TauCeti.wordMultiIndex r` counting
+the occurrences of each index; it has order `k` (`TauCeti.wordMultiIndex_mem_piAntidiag`), and
+`r` is a permutation of the ordered word of its multi-index
+(`TauCeti.ofFn_perm_ofFn_multiIndexWord`).
 
 The tuples `ω : ∀ i : Fin (n + 1), α i` with `P ω` are counted by their first entry
 (`Fin.card_filter_eq_sum_card_filter_cons`).
@@ -780,6 +785,43 @@ theorem prod_multiIndexWord {n : ℕ} {M : Type*} [CommMonoid M] (α : Fin n →
     ∏ j, g (multiIndexWord α j) = ∏ i, g i ^ α i := by
   rw [← Fintype.prod_equiv finSigmaFinEquiv (fun p ↦ g p.1) _ fun p ↦ by simp]
   simp [Fintype.prod_sigma]
+
+open Finset in
+/-- The multi-index of a word `r` of indices: the number of occurrences of each index in `r`. -/
+def wordMultiIndex {n k : ℕ} (r : Fin k → Fin n) (i : Fin n) : ℕ := #{j | r j = i}
+
+open Finset in
+/-- The `i`-th entry of the multi-index of a word `r` is the number of occurrences of `i`. -/
+theorem wordMultiIndex_apply {n k : ℕ} (r : Fin k → Fin n) (i : Fin n) :
+    wordMultiIndex r i = #{j | r j = i} :=
+  (rfl)
+
+/-- The entries of the multi-index of a word of length `k` sum to `k`. -/
+@[simp]
+theorem sum_wordMultiIndex {n k : ℕ} (r : Fin k → Fin n) : ∑ i, wordMultiIndex r i = k := by
+  have h := Finset.card_eq_sum_card_fiberwise (f := r) (s := Finset.univ) (t := Finset.univ)
+    fun _ _ ↦ Finset.mem_coe.2 (Finset.mem_univ _)
+  simpa only [wordMultiIndex_apply, Finset.card_univ, Fintype.card_fin] using h.symm
+
+/-- The multi-index of a word of length `k` has order `k`. -/
+theorem wordMultiIndex_mem_piAntidiag {n k : ℕ} (r : Fin k → Fin n) :
+    wordMultiIndex r ∈ Finset.piAntidiag (Finset.univ : Finset (Fin n)) k :=
+  Finset.mem_piAntidiag.2 ⟨sum_wordMultiIndex r, by simp⟩
+
+/-- The multi-index of the ordered word `TauCeti.multiIndexWord α` is `α`. In the other order, a
+word is only a permutation of the ordered word of its multi-index
+(`TauCeti.ofFn_perm_ofFn_multiIndexWord`). -/
+@[simp]
+theorem wordMultiIndex_multiIndexWord {n : ℕ} (α : Fin n → ℕ) :
+    wordMultiIndex (multiIndexWord α) = α := by
+  funext i
+  rw [wordMultiIndex_apply, card_filter_multiIndexWord_eq]
+
+/-- A word is a permutation of the ordered word `TauCeti.multiIndexWord` of its multi-index. -/
+theorem ofFn_perm_ofFn_multiIndexWord {n k : ℕ} (r : Fin k → Fin n) :
+    (List.ofFn r).Perm (List.ofFn (multiIndexWord (wordMultiIndex r))) := by
+  refine List.perm_iff_count.2 fun i ↦ ?_
+  rw [List.count_ofFn, List.count_ofFn, card_filter_multiIndexWord_eq, wordMultiIndex_apply]
 
 end TauCeti
 
