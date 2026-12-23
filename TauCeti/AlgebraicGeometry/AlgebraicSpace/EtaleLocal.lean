@@ -186,8 +186,8 @@ theorem iff_of_etaleAtlas {f : F ⟶ G} {U V : Scheme.{u}} {a : yoneda.obj U ⟶
   ⟨fun hf ↦ hf.prop ha.etale hb w, fun hh ↦ ⟨U, V, a, b, h, ha, hb, w, hh⟩⟩
 
 /-- A morphism has `Q ⊓ P` étale locally exactly when it has both `Q` and `P` étale locally, for `P`
-étale local on the source and on the target and stable under postcomposition with open immersions:
-a square on which `Q` holds may also be used to test `P`. -/
+étale local on the source and on the target and stable under postcomposition with open
+immersions. -/
 theorem inf_iff {f : F ⟶ G} : EtaleLocal (Q ⊓ P) f ↔ EtaleLocal Q f ∧ EtaleLocal P f :=
   ⟨fun hf ↦ ⟨mono inf_le_left _ hf, mono inf_le_right _ hf⟩,
     fun ⟨⟨U, V, a, b, h, ha, hb, w, hh⟩, hP⟩ ↦

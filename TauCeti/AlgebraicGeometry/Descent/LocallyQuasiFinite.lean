@@ -12,7 +12,7 @@ public import Mathlib.CategoryTheory.MorphismProperty.Descent
 
 import TauCeti.AlgebraicGeometry.Descent.MorphismProperty
 import TauCeti.AlgebraicGeometry.Morphisms.SourceDescent
-import TauCeti.RingTheory.Finiteness.SourceDescent
+import TauCeti.RingTheory.QuasiFinite.Descent
 
 /-!
 # Descent of locally quasi-finite morphisms
@@ -114,10 +114,10 @@ theorem LocallyQuasiFinite.of_comp_surjective {X' X S : Scheme.{u}} (u : X' ⟶ 
   have : IsZariskiLocalAtTarget @Flat.{u} := HasRingHomProperty.instIsZariskiLocalAtTarget _
   have : IsZariskiLocalAtSource (@Flat.{u} ⊓ @UniversallyOpen.{u}) := IsLocalAtSource.inf _ _
   have : IsZariskiLocalAtTarget (@Flat.{u} ⊓ @UniversallyOpen.{u}) := IsLocalAtTarget.inf _ _
-  refine HasRingHomProperty.of_comp_surjective (P := @LocallyQuasiFinite)
-    (W := @Flat ⊓ @UniversallyOpen) inf_le_right (fun {R A B} φ ψ hψ hψ' h ↦ ?_) u f ⟨‹_›, ‹_›⟩ ‹_›
-  have hff := (flat_and_surjective_SpecMap_iff ψ).1 ⟨hψ.1, hψ'⟩
-  algebraize [φ.hom, ψ.hom, ψ.hom.comp φ.hom]
-  exact Algebra.QuasiFinite.of_faithfullyFlat (A := A) B
+  refine HasRingHomProperty.of_comp_surjective_of_faithfullyFlat (P := @LocallyQuasiFinite)
+    (W := @Flat ⊓ @UniversallyOpen) (fun _ _ f ⟨_, (_ : UniversallyOpen f)⟩ ↦ f.isOpenMap)
+    inf_le_left (fun {R A B} _ _ _ _ _ _ _ _ _ h ↦ ?_) u f ⟨‹_›, ‹_›⟩ ‹_›
+  rw [RingHom.quasiFinite_algebraMap] at h ⊢
+  exact .of_faithfullyFlat B
 
 end AlgebraicGeometry

@@ -618,7 +618,7 @@ instance LocallyOfFiniteType.respectsRight_isOpenImmersion :
   Respects.toRespectsRight
 
 /-- Being locally quasi-finite is local at the source for the étale precoverage: it descends along
-flat open surjections of the source. -/
+flat, universally open surjections of the source, such as étale surjections. -/
 instance LocallyQuasiFinite.isLocalAtSource_etalePrecoverage :
     IsLocalAtSource @LocallyQuasiFinite.{u} Scheme.etalePrecoverage :=
   let L : MorphismProperty Scheme.{u} := @LocallyQuasiFinite
@@ -665,17 +665,5 @@ immersions. -/
 instance respectsRight_isOpenImmersion_locallyOfFiniteType_inf_locallyQuasiFinite :
     RespectsRight (@LocallyOfFiniteType.{u} ⊓ @LocallyQuasiFinite.{u}) @IsOpenImmersion :=
   .inf _ _ _
-
-/-- Being locally of finite type and locally quasi-finite is stable under base change. -/
-instance isStableUnderBaseChange_locallyOfFiniteType_inf_locallyQuasiFinite :
-    IsStableUnderBaseChange (@LocallyOfFiniteType.{u} ⊓ @LocallyQuasiFinite.{u}) :=
-  .inf
-
-/-- Being locally of finite type and locally quasi-finite is stable under composition and holds for
-identities. -/
-instance isMultiplicative_locallyOfFiniteType_inf_locallyQuasiFinite :
-    IsMultiplicative (@LocallyOfFiniteType.{u} ⊓ @LocallyQuasiFinite.{u}) where
-  id_mem _ := ⟨inferInstance, inferInstance⟩
-  comp_mem _ _ := fun ⟨_, _⟩ ⟨_, _⟩ ↦ ⟨inferInstance, inferInstance⟩
 
 end AlgebraicGeometry

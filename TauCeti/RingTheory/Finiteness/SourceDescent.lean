@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
-public import Mathlib.RingTheory.QuasiFinite.Basic
 public import Mathlib.RingTheory.Smooth.Basic
 import Mathlib.RingTheory.Finiteness.Descent
 import Mathlib.RingTheory.Smooth.Flat
@@ -14,28 +13,27 @@ import Mathlib.RingTheory.Spectrum.Prime.Chevalley
 import TauCeti.RingTheory.RingHom.FaithfullyFlat
 
 /-!
-# Finiteness conditions descend along faithfully flat extensions of the source
+# Finite presentation and finite type descend along smooth faithfully flat extensions
 
-Let `R → A → B` be ring maps with `B` faithfully flat over `A`. If `B` is quasi-finite over `R`,
-then so is `A`: the fibres of `A` embed into those of `B`. If `B` is moreover smooth over `A`, and
-of finite presentation or of finite type over `R`, then so is `A`. This is the algebraic core of the
-fact that being locally of finite presentation, locally of finite type and locally quasi-finite are
-local on the source for the étale topology.
+Let `R → A → B` be ring maps with `B` smooth and faithfully flat over `A`. If `B` is of finite
+presentation or of finite type over `R`, then so is `A`. This is the algebraic core of the fact that
+being locally of finite presentation and being locally of finite type are local on the source for
+the smooth, hence the étale, topology.
 
-For finite presentation and finite type, the proof needs no limit argument for flatness. By
-Mathlib's `Algebra.Smooth.exists_subalgebra_fg`, `B ≅ A ⊗[A₀] B₀` for a smooth algebra `B₀` over a
-finitely generated `ℤ`-subalgebra `A₀` of `A`. The image of `Spec B₀ → Spec A₀` is open, with closed
-complement `V(I)`, so a base change of `B₀` is faithfully flat exactly over the `A₀`-algebras in
-which `I` generates the unit ideal (`Ideal.faithfullyFlat_baseChange_iff_map_eq_top`). Since `B` is
-faithfully flat over `A`, there is an equation `∑ cᵢ kᵢ = 1` in `A` with `kᵢ ∈ I`. The
-`ℤ`-subalgebra `A₁ = A₀[cᵢ]` of `A` is finitely generated, hence of finite presentation over `ℤ`,
-and `B₁ = A₁ ⊗[A₀] B₀` is faithfully flat over `A₁` with `A ⊗[A₁] B₁ ≅ B`. Extending scalars to the
-finitely presented `R`-algebra `A' = R ⊗[ℤ] A₁`, which maps to `A`, gives a faithfully flat,
-smooth `A'`-algebra `T = A' ⊗[A₁] B₁` with `A ⊗[A'] T ≅ B`. As `B` is of finite presentation (or
-finite type) over `R`, it is so over `T`, and Mathlib's faithfully flat descent of finite
-presentation (`Algebra.FinitePresentation.of_finitePresentation_tensorProduct_of_faithfullyFlat`)
-or of finite type (`Algebra.FiniteType.of_finiteType_tensorProduct_of_faithfullyFlat`) shows that
-`A` is so over `A'`, hence over `R`.
+The proof needs no limit argument for flatness. By Mathlib's `Algebra.Smooth.exists_subalgebra_fg`,
+`B ≅ A ⊗[A₀] B₀` for a smooth algebra `B₀` over a finitely generated `ℤ`-subalgebra `A₀` of `A`. The
+image of `Spec B₀ → Spec A₀` is open, with closed complement `V(I)`, so a base change of `B₀` is
+faithfully flat exactly over the `A₀`-algebras in which `I` generates the unit ideal
+(`Ideal.faithfullyFlat_baseChange_iff_map_eq_top`). Since `B` is faithfully flat over `A`, there is
+an equation `∑ cᵢ kᵢ = 1` in `A` with `kᵢ ∈ I`. The `ℤ`-subalgebra `A₁ = A₀[cᵢ]` of `A` is finitely
+generated, hence of finite presentation over `ℤ`, and `B₁ = A₁ ⊗[A₀] B₀` is faithfully flat over
+`A₁` with `A ⊗[A₁] B₁ ≅ B`. Extending scalars to the finitely presented `R`-algebra
+`A' = R ⊗[ℤ] A₁`, which maps to `A`, gives a faithfully flat, smooth `A'`-algebra `T = A' ⊗[A₁] B₁`
+with `A ⊗[A'] T ≅ B`. As `B` is of finite presentation (or finite type) over `R`, it is so over `T`,
+and Mathlib's faithfully flat descent of finite presentation
+(`Algebra.FinitePresentation.of_finitePresentation_tensorProduct_of_faithfullyFlat`) or of finite
+type (`Algebra.FiniteType.of_finiteType_tensorProduct_of_faithfullyFlat`) shows that `A` is so over
+`A'`, hence over `R`.
 
 ## Main results
 
@@ -45,8 +43,6 @@ or of finite type (`Algebra.FiniteType.of_finiteType_tensorProduct_of_faithfully
 * `Algebra.FinitePresentation.of_smooth_of_faithfullyFlat`: if `A → B` is smooth and faithfully
   flat and `B` is of finite presentation over `R`, then `A` is of finite presentation over `R`.
 * `Algebra.FiniteType.of_smooth_of_faithfullyFlat`: the same for finite type.
-* `Algebra.QuasiFinite.of_faithfullyFlat`: if `A → B` is faithfully flat and `B` is quasi-finite
-  over `R`, then `A` is quasi-finite over `R`.
 
 ## References
 
@@ -144,6 +140,7 @@ theorem Smooth.exists_finitePresentation_faithfullyFlat [Smooth A B] [Module.Fai
 
 variable {R} [Algebra R B] [IsScalarTower R A B]
 
+variable (B) in
 /-- **Finite presentation descends along smooth faithfully flat extensions.** If `R → A → B` are
 ring maps with `B` smooth and faithfully flat over `A` and of finite presentation over `R`, then `A`
 is of finite presentation over `R`. -/
@@ -161,6 +158,7 @@ theorem FinitePresentation.of_smooth_of_faithfullyFlat [Smooth A B] [Module.Fait
   have : FinitePresentation A' A := .of_finitePresentation_tensorProduct_of_faithfullyFlat T
   exact .trans R A' A
 
+variable (B) in
 /-- **Finite type descends along smooth faithfully flat extensions.** If `R → A → B` are ring maps
 with `B` smooth and faithfully flat over `A` and of finite type over `R`, then `A` is of finite type
 over `R`. -/
@@ -177,17 +175,5 @@ theorem FiniteType.of_smooth_of_faithfullyFlat [Smooth A B] [Module.FaithfullyFl
   have : FiniteType T (T ⊗[A'] A) := .of_restrictScalars_finiteType A' _ _
   have : FiniteType A' A := .of_finiteType_tensorProduct_of_faithfullyFlat T
   exact .trans (S := A') inferInstance inferInstance
-
-variable (B) in
-/-- **Quasi-finiteness descends along faithfully flat extensions.** If `R → A → B` are ring maps
-with `B` faithfully flat over `A` and quasi-finite over `R`, then `A` is quasi-finite over `R`: the
-fibres of `A` over the primes of `R` embed into those of `B`. -/
-theorem QuasiFinite.of_faithfullyFlat [Module.FaithfullyFlat A B] [QuasiFinite R B] :
-    QuasiFinite R A where
-  finite_fiber P _ :=
-    have hf : (IsScalarTower.toAlgHom R A B).FaithfullyFlat :=
-      (RingHom.faithfullyFlat_algebraMap_iff (R := A) (S := B)).2 inferInstance
-    .of_injective (TensorProduct.lTensor (S := P.ResidueField) P.ResidueField
-      (IsScalarTower.toAlgHom R A B)).toLinearMap (hf.lTensor (S := P.ResidueField) _).injective
 
 end Algebra

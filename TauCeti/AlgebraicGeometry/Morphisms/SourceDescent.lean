@@ -5,17 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import Mathlib.AlgebraicGeometry.Morphisms.RingHomProperties
+public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import Mathlib.AlgebraicGeometry.Morphisms.UnderlyingMap
-public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
 import Mathlib.AlgebraicGeometry.Cover.QuasiCompact
+import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
+import Mathlib.Tactic.Algebraize
 
 /-!
 # Descent of properties of morphisms along open surjections of the source
 
 Let `P` be a property of morphisms of schemes defined by a property `Q` of ring homomorphisms
-(`AlgebraicGeometry.HasRingHomProperty P Q`), and let `W` be a class of universally open morphisms,
-Zariski local on the source and on the target, for instance the smooth morphisms, or the flat and
+(`AlgebraicGeometry.HasRingHomProperty P Q`), and let `W` be a class of open morphisms, Zariski
+local on the source and on the target, for instance the smooth morphisms, or the flat and
 universally open ones. Suppose that `Q φ` follows from `Q (ψ ∘ φ)` whenever `Spec.map ψ` is a
 surjection in `W`. Then `P f` follows from `P (u ≫ f)` for every surjection `u : X' ⟶ X` in `W` and
 every `f : X ⟶ S` (`AlgebraicGeometry.HasRingHomProperty.of_comp_surjective`). No quasi-compactness
@@ -25,6 +28,12 @@ Since `P` is local on the base and on the source, `X = Spec A` and `S = Spec R` 
 As `u` is open and `Spec A` is quasi-compact, finitely many affine opens of `X'` already cover `X`,
 and their disjoint union is an affine scheme `Spec B` with a surjection to `Spec A` in `W`. This is
 the case of the hypothesis on `Q`.
+
+If the morphisms in `W` are flat, the hypothesis on `Q` may be stated for algebras `R → A → B` with
+`B` faithfully flat over `A`
+(`AlgebraicGeometry.HasRingHomProperty.of_comp_surjective_of_faithfullyFlat`). For `W` the class of
+smooth morphisms, `B` is moreover smooth over `A`
+(`AlgebraicGeometry.HasRingHomProperty.of_comp_surjective_of_smooth`).
 
 This is how local finite presentation, local finite type and local quasi-finiteness are shown to be
 local on the source for the étale topology.
@@ -44,16 +53,15 @@ variable {P W : MorphismProperty Scheme.{u}}
 /-- The case of `HasRingHomProperty.of_comp_surjective` in which `f` is a morphism of affine
 schemes: the images of finitely many affine opens of the source of `u` already cover the target. -/
 private theorem of_comp_surjective_of_Spec [IsZariskiLocalAtSource W]
-    (hW : W ≤ @UniversallyOpen)
+    (hW : ∀ ⦃X Y : Scheme.{u}⦄ (f : X ⟶ Y), W f → IsOpenMap f)
     (hQ : ∀ {R A B : CommRingCat.{u}} (φ : R ⟶ A) (ψ : A ⟶ B), W (Spec.map ψ) →
       Surjective (Spec.map ψ) → Q (ψ.hom.comp φ.hom) → Q φ.hom)
     {R A : CommRingCat.{u}} {X' : Scheme.{u}} (u : X' ⟶ Spec A) (f : Spec A ⟶ Spec R) (hu : W u)
     (hu' : Surjective u) (h : P (u ≫ f)) : P f := by
   obtain ⟨φ, rfl⟩ := Spec.map_surjective f
-  have : UniversallyOpen u := hW _ hu
   -- `u` is open, so the singleton cover by `u` is quasi-compact.
   let 𝒰 : Scheme.Cover.{0} (Scheme.precoverage ⊤) (Spec A) := u.cover trivial
-  have : QuasiCompactCover 𝒰.toPreZeroHypercover := .of_isOpenMap fun _ ↦ u.isOpenMap
+  have : QuasiCompactCover 𝒰.toPreZeroHypercover := .of_isOpenMap fun _ ↦ hW u hu
   obtain ⟨n, _, V, hV, hVU⟩ := QuasiCompactCover.exists_isAffineOpen_of_isCompact
     𝒰.toPreZeroHypercover (U := ⊤) isCompact_univ
   -- Every component of `𝒰` is `u`.
@@ -79,12 +87,12 @@ private theorem of_comp_surjective_of_Spec [IsZariskiLocalAtSource W]
   exact (P.cancel_left_of_respectsIso _ _).2 hgφ
 
 /-- **Descent along open surjections of the source.** Let `P` be the property of morphisms of
-schemes defined by a property `Q` of ring homomorphisms, and `W` a class of universally open
-morphisms, Zariski local on the source and on the target, such that `Q φ` follows from `Q (ψ ∘ φ)`
+schemes defined by a property `Q` of ring homomorphisms, and `W` a class of open morphisms,
+Zariski local on the source and on the target, such that `Q φ` follows from `Q (ψ ∘ φ)`
 whenever `Spec.map ψ` is a surjection in `W`. If `u : X' ⟶ X` is a surjection in `W` and `u ≫ f`
 has `P`, then so has `f`. The cover `u` need not be quasi-compact. -/
 theorem of_comp_surjective [IsZariskiLocalAtSource W] [IsZariskiLocalAtTarget W]
-    (hW : W ≤ @UniversallyOpen)
+    (hW : ∀ ⦃X Y : Scheme.{u}⦄ (f : X ⟶ Y), W f → IsOpenMap f)
     (hQ : ∀ {R A B : CommRingCat.{u}} (φ : R ⟶ A) (ψ : A ⟶ B), W (Spec.map ψ) →
       Surjective (Spec.map ψ) → Q (ψ.hom.comp φ.hom) → Q φ.hom)
     {X' X S : Scheme.{u}} (u : X' ⟶ X) (f : X ⟶ S) (hu : W u) [Surjective u] (h : P (u ≫ f)) :
@@ -105,5 +113,40 @@ theorem of_comp_surjective [IsZariskiLocalAtSource W] [IsZariskiLocalAtTarget W]
   exact IsZariskiLocalAtTarget.of_isPullback (iY := s) (iX := 𝟙 _)
     (IsPullback.of_horiz_isIso_mono ⟨Category.id_comp _⟩)
     (hs ▸ IsZariskiLocalAtSource.comp h _)
+
+/-- **Descent along flat open surjections of the source**, with the hypothesis on `Q` stated for
+algebras: `Q (algebraMap R A)` follows from `Q (algebraMap R B)` for all algebras `R → A → B` with
+`B` faithfully flat over `A` and `Spec B ⟶ Spec A` in `W`. -/
+theorem of_comp_surjective_of_faithfullyFlat [IsZariskiLocalAtSource W] [IsZariskiLocalAtTarget W]
+    (hW : ∀ ⦃X Y : Scheme.{u}⦄ (f : X ⟶ Y), W f → IsOpenMap f) (hW' : W ≤ @Flat)
+    (hQ : ∀ {R A B : Type u} [CommRing R] [CommRing A] [CommRing B] [Algebra R A] [Algebra A B]
+      [Algebra R B] [IsScalarTower R A B] [Module.FaithfullyFlat A B],
+      W (Spec.map (CommRingCat.ofHom (algebraMap A B))) → Q (algebraMap R B) → Q (algebraMap R A))
+    {X' X S : Scheme.{u}} (u : X' ⟶ X) (f : X ⟶ S) (hu : W u) [Surjective u] (h : P (u ≫ f)) :
+    P f := by
+  refine of_comp_surjective hW (fun φ ψ hψ hψ' h ↦ ?_) u f hu h
+  have hff := (flat_and_surjective_SpecMap_iff ψ).1 ⟨hW' _ hψ, hψ'⟩
+  algebraize [φ.hom, ψ.hom, ψ.hom.comp φ.hom]
+  exact hQ hψ h
+
+/-- **Descent along smooth surjections of the source.** Let `P` be the property of morphisms of
+schemes defined by a property `Q` of ring homomorphisms, such that `Q (algebraMap R A)` follows from
+`Q (algebraMap R B)` for all algebras `R → A → B` with `B` smooth and faithfully flat over `A`. If
+`u : X' ⟶ X` is a smooth surjection and `u ≫ f` has `P`, then so has `f`. The cover `u` need not be
+quasi-compact. -/
+theorem of_comp_surjective_of_smooth
+    (hQ : ∀ {R A B : Type u} [CommRing R] [CommRing A] [CommRing B] [Algebra R A] [Algebra A B]
+      [Algebra R B] [IsScalarTower R A B] [Algebra.Smooth A B] [Module.FaithfullyFlat A B],
+      Q (algebraMap R B) → Q (algebraMap R A))
+    {X' X S : Scheme.{u}} (u : X' ⟶ X) (f : X ⟶ S) [Smooth u] [Surjective u] (h : P (u ≫ f)) :
+    P f := by
+  -- Instance search does not find these through `HasRingHomProperty`.
+  have : IsZariskiLocalAtSource @Smooth.{u} := instIsZariskiLocalAtSource
+  have : IsZariskiLocalAtTarget @Smooth.{u} := instIsZariskiLocalAtTarget _
+  refine of_comp_surjective_of_faithfullyFlat (W := @Smooth)
+    (fun _ _ f (_ : Smooth f) ↦ f.isOpenMap) (fun _ _ _ (_ : Smooth _) ↦ inferInstance)
+    (fun {R A B} _ _ _ _ _ _ _ _ hAB h ↦ ?_) u f ‹_› h
+  rw [Spec_iff (P := @Smooth), CommRingCat.hom_ofHom, RingHom.smooth_algebraMap] at hAB
+  exact hQ h
 
 end AlgebraicGeometry.HasRingHomProperty

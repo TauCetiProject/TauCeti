@@ -159,10 +159,9 @@ theorem pullback_snd {f : F ⟶ H} (hf : LocallyQuasiFiniteSpace f)
 theorem of_etale {f : F ⟶ G} (hf : EtaleLocal @Etale f) : LocallyQuasiFiniteSpace f :=
   EtaleLocal.mono (fun _ _ _ (_ : Etale _) ↦ ⟨inferInstance, inferInstance⟩) _ hf
 
-/-- **Monomorphisms locally of finite type** are locally quasi-finite. For a chart `h : U ⟶ V` of
-the monomorphism `f : F ⟶ G`, the scheme `U ×_V U` maps to `U ×_F U` by a monomorphism, and
-`U ×_F U ⟶ U` is étale. So the base change `U ×_V U ⟶ U` of `h` along itself is locally
-quasi-finite, hence so is `h`. -/
+/-- **Monomorphisms locally of finite type** are locally quasi-finite: if a monomorphism `f` of
+presheaves on schemes is étale locally a morphism of schemes locally of finite type, then it is
+locally quasi-finite. -/
 theorem of_mono {f : F ⟶ G} [Mono f] (hf : EtaleLocal @LocallyOfFiniteType f) :
     LocallyQuasiFiniteSpace f := by
   obtain ⟨U, V, a, b, h, ha, hb, w, hh⟩ := EtaleLocal.iff_exists_square.1 hf
@@ -170,7 +169,9 @@ theorem of_mono {f : F ⟶ G} [Mono f] (hf : EtaleLocal @LocallyOfFiniteType f) 
   have hpq : yoneda.map (pullback.fst h h) ≫ a = yoneda.map (pullback.snd h h) ≫ a := by
     rw [← cancel_mono f, Category.assoc, Category.assoc, w, ← Functor.map_comp_assoc,
       pullback.condition, Functor.map_comp_assoc]
-  -- The comparison `k : U ×_V U ⟶ U ×_F U`, over `U`.
+  -- The comparison `k : U ×_V U ⟶ U ×_F U`, over `U`, is a monomorphism, and `U ×_F U ⟶ U` is
+  -- étale. So the base change `U ×_V U ⟶ U` of the chart `h` along itself is locally quasi-finite,
+  -- and this descends to `h`.
   let k := hr.lift' (pullback.fst h h) (pullback.snd h h) hpq
   have hk₁ : k ≫ hr.fst' a = pullback.fst h h := hr.lift'_fst _ _ _
   have hk₂ : k ≫ hr.snd a = pullback.snd h h := hr.lift'_snd _ _ _

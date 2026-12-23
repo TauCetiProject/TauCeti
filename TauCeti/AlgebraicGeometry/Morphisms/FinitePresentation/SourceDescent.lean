@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
-import Mathlib.AlgebraicGeometry.Morphisms.Flat
 import TauCeti.AlgebraicGeometry.Morphisms.SourceDescent
 import TauCeti.RingTheory.Finiteness.SourceDescent
 
@@ -20,9 +19,9 @@ source for the smooth topology, in particular for the étale topology. No quasi-
 asked of the cover.
 
 This is the case of local finite presentation in
-`AlgebraicGeometry.HasRingHomProperty.of_comp_surjective`: for ring maps `R → A → B` with `B` smooth
-and faithfully flat over `A` and of finite presentation over `R`, the `R`-algebra `A` is of finite
-presentation by `Algebra.FinitePresentation.of_smooth_of_faithfullyFlat`.
+`AlgebraicGeometry.HasRingHomProperty.of_comp_surjective_of_smooth`: for ring maps `R → A → B` with
+`B` smooth and faithfully flat over `A` and of finite presentation over `R`, the `R`-algebra `A` is
+of finite presentation by `Algebra.FinitePresentation.of_smooth_of_faithfullyFlat`.
 
 ## Main results
 
@@ -50,15 +49,10 @@ namespace AlgebraicGeometry
 theorem LocallyOfFinitePresentation.of_comp_surjective {X' X S : Scheme.{u}} (u : X' ⟶ X)
     (f : X ⟶ S) [Smooth u] [Surjective u] [LocallyOfFinitePresentation (u ≫ f)] :
     LocallyOfFinitePresentation f := by
-  -- Instance search does not find these through `HasRingHomProperty`.
-  have : IsZariskiLocalAtSource @Smooth.{u} := HasRingHomProperty.instIsZariskiLocalAtSource
-  have : IsZariskiLocalAtTarget @Smooth.{u} := HasRingHomProperty.instIsZariskiLocalAtTarget _
-  refine HasRingHomProperty.of_comp_surjective (P := @LocallyOfFinitePresentation) (W := @Smooth)
-    (fun _ _ _ (_ : Smooth _) ↦ inferInstance) (fun {R A B} φ ψ hψ hψ' h ↦ ?_) u f ‹_› ‹_›
-  have hff := (flat_and_surjective_SpecMap_iff ψ).1 ⟨inferInstance, hψ'⟩
-  rw [HasRingHomProperty.Spec_iff (P := @Smooth)] at hψ
-  algebraize [φ.hom, ψ.hom, ψ.hom.comp φ.hom]
-  exact Algebra.FinitePresentation.of_smooth_of_faithfullyFlat (A := A) (B := B)
+  refine HasRingHomProperty.of_comp_surjective_of_smooth (P := @LocallyOfFinitePresentation)
+    (fun {R A B} _ _ _ _ _ _ _ _ _ h ↦ ?_) u f ‹_›
+  rw [RingHom.finitePresentation_algebraMap] at h ⊢
+  exact .of_smooth_of_faithfullyFlat B
 
 /-- Being locally of finite presentation can be checked after a smooth surjection of the
 source. -/
