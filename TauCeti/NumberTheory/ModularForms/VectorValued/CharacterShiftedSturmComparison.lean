@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Laurent
 public import TauCeti.NumberTheory.ModularForms.VectorValued.SturmBound
+public import TauCeti.NumberTheory.ModularForms.WeakForm.PrincipalPart
 public import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 
@@ -63,7 +64,7 @@ private theorem diagonal_entry_pow_eq_one
 
 /-- The independent congruence kernel and diagonalized width monodromy determine the unique
 normalized integral residue of every actual character. -/
-theorem exists_unique_normalized_shifts_of_kernel
+theorem existsUnique_int_eq_mul_mem_Ico_of_kernel
     {d : ℕ} {Γ : Subgroup SL(2, ℤ)} {N : ℕ}
     (ρ : Γ →* GL (Fin d) ℂ) (hΓ : Gamma N ≤ Γ)
     (hker : ∀ γ : Γ, (γ : SL(2, ℤ)) ∈ Gamma N → ρ γ = 1)
@@ -75,7 +76,7 @@ theorem exists_unique_normalized_shifts_of_kernel
       Matrix.diagonal (fun j ↦ Complex.exp (2 * Real.pi * Complex.I * r j)))
     (hr0 : ∀ j, 0 ≤ r j) (hr1 : ∀ j, r j < 1) (j : Fin d) :
     ∃! u : ℤ, ((t : ℕ) : ℝ) * r j = u ∧ 0 ≤ u ∧ u < t := by
-  apply Complex.exists_unique_int_eq_mul_mem_Ico_of_exp_two_pi_mul_I_pow_eq_one
+  apply Complex.existsUnique_int_eq_mul_mem_Ico_of_exp_two_pi_mul_I_pow_eq_one
     t (r j) (hr0 j) (hr1 j)
   exact diagonal_entry_pow_eq_one (ρ Tw) P r t
     hdiag (translation_monodromy_pow_eq_one ρ hΓ hker t Tw hTw) j
@@ -110,7 +111,7 @@ theorem normalizedShift_spec_of_kernel
     (hr0 : ∀ j, 0 ≤ r j) (hr1 : ∀ j, r j < 1) (j : Fin d) :
     ((t : ℕ) : ℝ) * r j = normalizedShift t (r j) ∧
       0 ≤ normalizedShift t (r j) ∧ normalizedShift t (r j) < t := by
-  obtain ⟨u, hu, _⟩ := exists_unique_normalized_shifts_of_kernel
+  obtain ⟨u, hu, _⟩ := existsUnique_int_eq_mul_mem_Ico_of_kernel
     ρ hΓ hker t Tw hTw P r hdiag hr0 hr1 j
   have hfloor : normalizedShift t (r j) = u :=
     normalizedShift_eq_of_mul_eq t (r j) hu.1
@@ -122,7 +123,7 @@ def lowerCutoff (m N : ℕ) (u : ℤ) (t : ℕ+) : ℤ :=
 
 /-- The upper endpoint is the exact Euclidean floor. -/
 def upperCutoff (B m N : ℕ) (u : ℤ) (t : ℕ+) : ℤ :=
-  Int.ediv ((B : ℤ) - (m : ℤ) * (N : ℤ) - u) t
+  ((B : ℤ) - (m : ℤ) * (N : ℤ) - u) / t
 
 /-- Number of integral shifted coefficients in the closed comparison window.  `Int.toNat`
 implements the required truncation only after the two exact integer endpoints have been formed. -/
@@ -135,7 +136,7 @@ theorem lowerCutoff_def (m N : ℕ) (u : ℤ) (t : ℕ+) :
 
 /-- The upper endpoint is the Euclidean quotient of the remaining scalar bound. -/
 theorem upperCutoff_def (B m N : ℕ) (u : ℤ) (t : ℕ+) :
-    upperCutoff B m N u t = Int.ediv ((B : ℤ) - (m : ℤ) * (N : ℤ) - u) t := (rfl)
+    upperCutoff B m N u t = ((B : ℤ) - (m : ℤ) * (N : ℤ) - u) / t := (rfl)
 
 /-- The window length truncates only after taking the exact endpoint difference. -/
 theorem testLength_def (B m N : ℕ) (u : ℤ) (t : ℕ+) :
@@ -166,7 +167,8 @@ theorem supported_index_mem_window_iff (B m N : ℕ) (t : ℕ+) (u n : ℤ) :
       calc
         -n * (t : ℤ) = -((t : ℤ) * n) := by ring
         _ ≤ (m : ℤ) * (N : ℤ) + u := by omega
-    · apply Int.le_ediv_of_mul_le (by exact_mod_cast t.pos)
+    · rw [upperCutoff_def]
+      apply Int.le_ediv_of_mul_le (by exact_mod_cast t.pos)
       calc
         n * (t : ℤ) = (t : ℤ) * n := by ring
         _ ≤ (B : ℤ) - (m : ℤ) * (N : ℤ) - u := by omega
@@ -179,14 +181,15 @@ theorem supported_index_mem_window_iff (B m N : ℕ) (t : ℕ+) (u n : ℤ) :
           -((t : ℤ) * n) = -n * (t : ℤ) := by ring
           _ ≤ _ := h
       omega
-    · have h := Int.mul_le_of_le_ediv (by exact_mod_cast t.pos) hu
+    · rw [upperCutoff_def] at hu
+      have h := Int.mul_le_of_le_ediv (by exact_mod_cast t.pos) hu
       have h' : (t : ℤ) * n ≤ (B : ℤ) - (m : ℤ) * (N : ℤ) - u := by
         simpa [mul_comm] using h
       omega
 
 /-- A residue-class window never asks for more coefficients than the full scalar Sturm window.
 This includes the empty interval and does not assume that the residue `u` is normalized. -/
-theorem testLength_le_sturmLength (B m N : ℕ) (t : ℕ+) (u : ℤ) :
+theorem testLength_le_add_one (B m N : ℕ) (t : ℕ+) (u : ℤ) :
     testLength B m N u t ≤ B + 1 := by
   by_cases hempty : upperCutoff B m N u t < lowerCutoff m N u t
   · simp only [testLength]
@@ -359,6 +362,12 @@ private theorem mdifferentiable_characterGauge
     (F : ℍ → Fin d → ℂ) (j : Fin d)
     (hF : MDiff (mixedComponent P F j)) :
     MDiff (characterGauge w r P F j) := by
+  have h : characterGauge w r P F j = fun τ : ℍ ↦
+      Complex.exp (-2 * Real.pi * Complex.I * (r / (w : ℝ)) * (τ : ℂ)) *
+        mixedComponent P F j τ := by
+    funext τ
+    rw [characterGauge_apply]
+  rw [h]
   apply MDifferentiable.mul ?_ hF
   apply Complex.differentiable_exp.mdifferentiable.comp
   exact mdifferentiable_const.mul mdifferentiable_const |>.mul mdifferentiable_const |>.mul
@@ -557,22 +566,21 @@ private theorem isWeakForm_mixedComponent
     (hF : ∀ i, IsWeakForm (Gamma N) k (fun τ ↦ F τ i)) (j : Fin d) :
     IsWeakForm (Gamma N) k (mixedComponent P F j) := by
   classical
-  have hsum : ∀ s : Finset (Fin d), IsWeakForm (Gamma N) k
-      (∑ i ∈ s, (P : Matrix (Fin d) (Fin d) ℂ) j i • (fun τ ↦ F τ i)) := by
-    intro s
-    induction s using Finset.induction_on with
-    | empty => simpa using (isWeakForm_zero : IsWeakForm (Gamma N) k 0)
-    | @insert i s hi hs =>
-        simpa [hi] using
-          ((hF i).smul ((P : Matrix (Fin d) (Fin d) ℂ) j i)).add hs
-  convert hsum Finset.univ using 1
+  rw [← mem_weakFormCarrier_iff]
+  have hsum : (∑ i : Fin d,
+      (P : Matrix (Fin d) (Fin d) ℂ) j i • (fun τ ↦ F τ i)) ∈
+      weakFormCarrier (Gamma N) k :=
+    (weakFormCarrier (Gamma N) k).sum_mem fun i _ ↦
+      (weakFormCarrier (Gamma N) k).smul_mem
+        ((P : Matrix (Fin d) (Fin d) ℂ) j i) ((mem_weakFormCarrier_iff _ _ _).mpr (hF i))
+  convert hsum using 1
   funext τ
   simp [mixedComponent, Matrix.mulVec_apply, dotProduct, smul_eq_mul]
 
 /-- End-to-end finite-window comparison once the analytically derived width-change identities
 have identified each actual mixed component with its shifted Laurent series.  The pole hypotheses
 are on the actual cusp slashes and are converted to boundedness inside the proof. -/
-theorem eq_of_character_shifted_coefficients
+theorem eq_of_isWeakForm_of_coeff_eq
     {d : ℕ} {N : ℕ} [NeZero N] (k : ℤ) (m B : ℕ)
     (hB : B = ((k + 12 * (m : ℤ)) * (Gamma N).index).toNat / 12)
     (t : ℕ+) (u : Fin d → ℤ) (P : GL (Fin d) ℂ)
@@ -610,16 +618,8 @@ theorem eq_of_character_shifted_coefficients
       rw [UpperHalfPlane.laurentQExpansion_sub
         hf.meromorphicAt_cuspFunction_level hg.meromorphicAt_cuspFunction_level,
         HahnSeries.coeff_sub]
-      have coeff_shift (a : LaurentSeries ℂ) :
-          (HahnSeries.single (u j) 1 * LaurentSeries.expand ℂ t a).coeff ell =
-            if (t : ℤ) ∣ ell - u j then a.coeff ((ell - u j) / t) else 0 := by
-        rw [HahnSeries.coeff_single_mul, one_mul]
-        split_ifs with h
-        · obtain ⟨n, hn⟩ := h
-          rw [hn, Int.mul_ediv_cancel_left _ (by exact_mod_cast t.ne_zero)]
-          simp
-        · exact LaurentSeries.coeff_expand_of_not_dvd t a h
-      rw [hFtransport j, hGtransport j, coeff_shift, coeff_shift]
+      rw [hFtransport j, hGtransport j, LaurentSeries.coeff_single_mul_expand,
+        LaurentSeries.coeff_single_mul_expand]
       split_ifs with hdiv
       · have ht : (t : ℤ) * ((ell - u j) / t) + u j = ell := by
           obtain ⟨n, hn⟩ := hdiv
@@ -637,58 +637,11 @@ theorem eq_of_character_shifted_coefficients
       (P : Matrix (Fin d) (Fin d) ℂ) *ᵥ G τ := by
     funext i
     exact congrFun (hmixed i) τ
-  have := congrArg (fun v ↦ (↑P⁻¹ : Matrix (Fin d) (Fin d) ℂ) *ᵥ v) hv
-  simpa [Matrix.mulVec_mulVec] using congrFun this j
-
-/-- Actual-function endpoint: holomorphy, scalar-slash covariance, cusp growth, and the
-independently supplied congruence kernel derive the mixed scalar weak forms consumed by the
-character-shifted comparison theorem. -/
-theorem eq_of_actual_character_shifted_coefficients
-    {d : ℕ} {Γ : Subgroup SL(2, ℤ)} {N : ℕ} [NeZero N] (k : ℤ) (m B : ℕ)
-    (hB : B = ((k + 12 * (m : ℤ)) * (Gamma N).index).toNat / 12)
-    (ρ : Γ →* GL (Fin d) ℂ) (hΓ : Gamma N ≤ Γ)
-    (hker : ∀ γ : Γ, (γ : SL(2, ℤ)) ∈ Gamma N → ρ γ = 1)
-    (t : ℕ+) (u : Fin d → ℤ) (P : GL (Fin d) ℂ)
-    (F G : ℍ → Fin d → ℂ)
-    (hFhol : ∀ j, MDiff (fun τ ↦ F τ j))
-    (hGhol : ∀ j, MDiff (fun τ ↦ G τ j))
-    (hFaut : ∀ (γ : Γ) (τ : ℍ) (j : Fin d),
-      (((fun z ↦ F z j) ∣[k] (γ : SL(2, ℤ))) τ) = ((ρ γ).val *ᵥ F τ) j)
-    (hGaut : ∀ (γ : Γ) (τ : ℍ) (j : Fin d),
-      (((fun z ↦ G z j) ∣[k] (γ : SL(2, ℤ))) τ) = ((ρ γ).val *ᵥ G τ) j)
-    (hFgrowth : ∀ (j : Fin d) (g : SL(2, ℤ)), ∃ C : ℝ,
-      ((fun τ ↦ F τ j) ∣[k] g) =O[atImInfty]
-        (fun τ : ℍ ↦ Real.exp (C * τ.im)))
-    (hGgrowth : ∀ (j : Fin d) (g : SL(2, ℤ)), ∃ C : ℝ,
-      ((fun τ ↦ G τ j) ∣[k] g) =O[atImInfty]
-        (fun τ : ℍ ↦ Real.exp (C * τ.im)))
-    (aF aG : Fin d → LaurentSeries ℂ)
-    (hFtransport : ∀ j,
-      UpperHalfPlane.laurentQExpansion (N : ℝ) (mixedComponent P F j) =
-        HahnSeries.single (u j) 1 * LaurentSeries.expand ℂ t (aF j))
-    (hGtransport : ∀ j,
-      UpperHalfPlane.laurentQExpansion (N : ℝ) (mixedComponent P G j) =
-        HahnSeries.single (u j) 1 * LaurentSeries.expand ℂ t (aG j))
-    (p : Fin d → SL(2, ℤ) → ℕ)
-    (hpole : ∀ j γ, ((-(p j γ : ℤ) : ℤ) : WithTop ℤ) ≤
-      (UpperHalfPlane.laurentQExpansion (N : ℝ)
-        ((mixedComponent P F j - mixedComponent P G j) ∣[k] γ)).orderTop)
-    (hclear : ∀ j γ, p j γ ≤ m * N)
-    (hcoeff : ∀ j n,
-      lowerCutoff m N (u j) t ≤ n → n ≤ upperCutoff B m N (u j) t →
-        (aF j).coeff n = (aG j).coeff n) :
-    F = G := by
-  have hFw : ∀ i, IsWeakForm (Gamma N) k (fun τ ↦ F τ i) :=
-    fun i ↦ TauCeti.VectorValuedModularForm.isWeakForm_apply ρ hΓ hker hFhol hFaut hFgrowth i
-  have hGw : ∀ i, IsWeakForm (Gamma N) k (fun τ ↦ G τ i) :=
-    fun i ↦ TauCeti.VectorValuedModularForm.isWeakForm_apply ρ hΓ hker hGhol hGaut hGgrowth i
-  exact eq_of_character_shifted_coefficients k m B hB t u P F G aF aG
-    (isWeakForm_mixedComponent P F hFw) (isWeakForm_mixedComponent P G hGw)
-    hFtransport hGtransport p hpole hclear hcoeff
+  exact congrFun (Matrix.mulVec_injective_of_isUnit P.isUnit hv) j
 
 /-- Fully actual character-shifted comparison.  Periodicity, meromorphy, residue transport, and
 the canonical integral shifts are all derived from the supplied automorphy and congruence kernel. -/
-theorem eq_of_actual_character_gauge_coefficients
+theorem eq_of_characterGaugeCoeff_eq
     {d : ℕ} {Γ : Subgroup SL(2, ℤ)} {N : ℕ} (k : ℤ) (m B : ℕ)
     (hB : B = ((k + 12 * (m : ℤ)) * (Gamma N).index).toNat / 12)
     (ρ : Γ →* GL (Fin d) ℂ) (hΓ : Gamma N ≤ Γ)
@@ -752,10 +705,10 @@ theorem eq_of_actual_character_gauge_coefficients
   have hGmer : ∀ j, MeromorphicAt
       (cuspFunction (w : ℝ) (characterGauge w (r j) P G j)) 0 := fun j ↦
     meromorphicAt_cuspFunction_characterGauge w (r j) P G j (hGmixed j) (hGper j)
-  refine eq_of_actual_character_shifted_coefficients k m B hB ρ hΓ hker t
-    (fun j ↦ normalizedShift t (r j)) P F G hFhol hGhol hFaut hGaut hFgrowth hGgrowth
+  refine eq_of_isWeakForm_of_coeff_eq k m B hB t
+    (fun j ↦ normalizedShift t (r j)) P F G
     (fun j ↦ characterGaugeSeries w (r j) P F j)
-    (fun j ↦ characterGaugeSeries w (r j) P G j) ?_ ?_ p hpole hclear ?_
+    (fun j ↦ characterGaugeSeries w (r j) P G j) hFmixed hGmixed ?_ ?_ p hpole hclear ?_
   · intro j
     rw [hN]
     push_cast

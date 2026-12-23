@@ -307,7 +307,7 @@ theorem exists_int_eq_mul_mem_Ico_of_exp_two_pi_mul_I_pow_eq_one (t : ℕ+) (r :
     exact_mod_cast hzlt
 
 /-- A normalized finite-order character has a unique integral residue representative. -/
-theorem exists_unique_int_eq_mul_mem_Ico_of_exp_two_pi_mul_I_pow_eq_one (t : ℕ+) (r : ℝ)
+theorem existsUnique_int_eq_mul_mem_Ico_of_exp_two_pi_mul_I_pow_eq_one (t : ℕ+) (r : ℝ)
     (hr0 : 0 ≤ r) (hr1 : r < 1)
     (h : Complex.exp (2 * Real.pi * Complex.I * r) ^ (t : ℕ) = 1) :
     ∃! u : ℤ, (t : ℝ) * r = u ∧ 0 ≤ u ∧ u < t := by

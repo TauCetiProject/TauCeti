@@ -167,14 +167,13 @@ theorem IsWeakForm.isBoundedAtImInfty_discriminant_pow_mul_of_pole_bounds
     isWeakForm_discriminant.mono le_top
   intro γ
   rw [hweight, mul_slash_SL2, hΔm.slash_eq γ (Subgroup.mem_top γ)]
-  have hper : Periodic ((f ∣[k] γ : ℍ → ℂ) ∘ ofComplex) (N : ℝ) := by
-    simpa [strictLevel_Gamma] using periodic_slash_comp_ofComplex hf.slash_eq γ
-  have hmer : MeromorphicAt (cuspFunction (N : ℝ) (f ∣[k] γ)) 0 := by
-    simpa only [strictLevel_Gamma] using hf.meromorphicAt_cuspFunction_slash γ
+  have hs := hf.slash_of_normal γ
+  have hprod := hs.mul (hΔ.pow m)
   have hseries : laurentQExpansion (N : ℝ) ((f ∣[k] γ) * discriminant ^ m) =
       laurentQExpansion (N : ℝ) (f ∣[k] γ) *
         laurentQExpansion (N : ℝ) (discriminant ^ m) := by
-    rw [laurentQExpansion_mul hmer (hΔ.pow m).meromorphicAt_cuspFunction_level]
+    rw [laurentQExpansion_mul hs.meromorphicAt_cuspFunction_level
+      (hΔ.pow m).meromorphicAt_cuspFunction_level]
   have hnonneg : 0 ≤ (laurentQExpansion (N : ℝ)
       ((f ∣[k] γ) * discriminant ^ m)).orderTop := by
     rw [hseries, HahnSeries.orderTop_mul,
@@ -191,14 +190,7 @@ theorem IsWeakForm.isBoundedAtImInfty_discriminant_pow_mul_of_pole_bounds
           linarith only [hpInt, hcInt]
         simpa only [WithTop.coe_zero, WithTop.coe_add, WithTop.coe_mul,
           WithTop.coe_natCast] using (WithTop.coe_le_coe.mpr hnonnegInt)
-  have hprodper : Periodic
-      (((f ∣[k] γ) * discriminant ^ m : ℍ → ℂ) ∘ ofComplex) (N : ℝ) := by
-    intro z
-    exact congrArg₂ (· * ·) (hper z) (congrArg (· ^ m) (hΔ.periodic_level z))
-  have hprodmer : MeromorphicAt
-      (cuspFunction (N : ℝ) ((f ∣[k] γ) * discriminant ^ m)) 0 :=
-    meromorphicAt_cuspFunction_mul hmer (hΔ.pow m).meromorphicAt_cuspFunction_level
   exact Tendsto.isBigO_one ℝ (tendsto_laurentQExpansion_coeff_zero
-    (by exact_mod_cast hNpos) hprodper hprodmer hnonneg)
+    (by exact_mod_cast hNpos) hprod.periodic_level hprod.meromorphicAt_cuspFunction_level hnonneg)
 
 end TauCeti
