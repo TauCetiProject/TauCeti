@@ -21,6 +21,9 @@ this file records the symmetric two-factor consequence for internal decompositio
 * `TauCeti.DirectSum.map_homogeneousProj_comp_mapIncl` and `TauCeti.DirectSum.mapIncl_injective`:
   for decompositions of both factors, the tensor product of the homogeneous projections is a left
   inverse of the inclusion of `𝒜 i ⊗ ℬ k`, which is therefore injective.
+* `TauCeti.DirectSum.exists_eq_sum_lTensor_homogeneousComponent` and
+  `TauCeti.DirectSum.eq_sum_lTensor_homogeneousComponent`: for a decomposition of the second factor
+  indexed by `ℕ`, a tensor is the sum of its components of bounded degree in the second factor.
 * `DirectSum.IsInternal.tensorProduct`: the images of the tensor products of the summands form an
   internal decomposition of the ambient tensor product.
 -/
@@ -50,6 +53,59 @@ theorem mapIncl_injective (i : ι) (k : κ) :
     Function.Injective (TensorProduct.mapIncl (𝒜 i) (ℬ k)) :=
   Function.LeftInverse.injective (g := TensorProduct.map (homogeneousProj 𝒜 i)
     (homogeneousProj ℬ k)) (LinearMap.congr_fun (map_homogeneousProj_comp_mapIncl 𝒜 ℬ i k))
+
+section Nat
+
+variable (𝒞 : ℕ → Submodule R N) [DirectSum.Decomposition 𝒞]
+
+/-- For a decomposition of `N` indexed by `ℕ`, the components of a tensor in `M ⊗[R] N` of large
+degree in the second factor vanish, and the components of smaller degree sum to the tensor. -/
+theorem exists_eq_sum_lTensor_homogeneousComponent (t : M ⊗[R] N) :
+    ∃ m, ∀ n ≥ m, (homogeneousComponent 𝒞 n).lTensor M t = 0 ∧
+      t = ∑ i ∈ Finset.range n, (homogeneousComponent 𝒞 i).lTensor M t := by
+  have hadd {s t : M ⊗[R] N}
+      (hs : ∃ m, ∀ n ≥ m, (homogeneousComponent 𝒞 n).lTensor M s = 0 ∧
+        s = ∑ i ∈ Finset.range n, (homogeneousComponent 𝒞 i).lTensor M s)
+      (ht : ∃ m, ∀ n ≥ m, (homogeneousComponent 𝒞 n).lTensor M t = 0 ∧
+        t = ∑ i ∈ Finset.range n, (homogeneousComponent 𝒞 i).lTensor M t) :
+      ∃ m, ∀ n ≥ m, (homogeneousComponent 𝒞 n).lTensor M (s + t) = 0 ∧
+        s + t = ∑ i ∈ Finset.range n, (homogeneousComponent 𝒞 i).lTensor M (s + t) := by
+    obtain ⟨m₁, h₁⟩ := hs
+    obtain ⟨m₂, h₂⟩ := ht
+    refine ⟨max m₁ m₂, fun n hn ↦ ?_⟩
+    obtain ⟨a₁, b₁⟩ := h₁ n (le_trans (le_max_left _ _) hn)
+    obtain ⟨a₂, b₂⟩ := h₂ n (le_trans (le_max_right _ _) hn)
+    simp only [map_add, Finset.sum_add_distrib]
+    exact ⟨by rw [a₁, a₂, add_zero], by rw [← b₁, ← b₂]⟩
+  induction t using TensorProduct.inductionOn with
+  | add s t hs ht => exact hadd hs ht
+  | tmul x y =>
+    induction y using DirectSum.Decomposition.inductionOn 𝒞 with
+    | zero => exact ⟨0, by simp⟩
+    | add y z hy hz => simpa only [tmul_add] using hadd hy hz
+    | @homogeneous j y =>
+      refine ⟨j + 1, fun n hn ↦ ?_⟩
+      have hy (i : ℕ) : homogeneousComponent 𝒞 i (y : N) = if j = i then (y : N) else 0 := by
+        rw [homogeneousComponent_apply, ← homogeneousProj_apply,
+          coe_homogeneousProj_apply_of_mem _ y.property]
+      simp only [LinearMap.lTensor_tmul, hy]
+      refine ⟨by rw [ite_eq_right (by omega), tmul_zero], ?_⟩
+      rw [Finset.sum_eq_single_of_mem j (by simp; omega)
+        (fun i _ hi ↦ by rw [ite_eq_right (Ne.symm hi), tmul_zero])]
+      simp
+
+/-- For a decomposition of `N` indexed by `ℕ`, if the components of a tensor in `M ⊗[R] N` of degree
+at least `m` in the second factor vanish, then the components of smaller degree sum to the
+tensor. -/
+theorem eq_sum_lTensor_homogeneousComponent {m : ℕ} {t : M ⊗[R] N}
+    (h : ∀ n ≥ m, (homogeneousComponent 𝒞 n).lTensor M t = 0) :
+    t = ∑ i ∈ Finset.range m, (homogeneousComponent 𝒞 i).lTensor M t := by
+  obtain ⟨m', h'⟩ := exists_eq_sum_lTensor_homogeneousComponent 𝒞 t
+  rw [Finset.sum_subset (Finset.range_mono (le_max_left m m'))
+    fun i _ hi ↦ h i (by simpa using hi)]
+  exact (h' _ (le_max_right m m')).2
+
+end Nat
 
 end TauCeti.DirectSum
 

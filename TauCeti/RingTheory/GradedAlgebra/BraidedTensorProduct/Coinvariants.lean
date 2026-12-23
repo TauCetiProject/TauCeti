@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Flat.Basic
-public import TauCeti.RingTheory.GradedAlgebra.BraidedTensorProduct.Primitive
+public import TauCeti.RingTheory.GradedAlgebra.BraidedTensorProduct.Augmentation
+public import TauCeti.RingTheory.GradedAlgebra.BraidedTensorProduct.Grading
 
 import TauCeti.Algebra.Module.GradedModule.Coarsen
 import TauCeti.LinearAlgebra.TensorProduct.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Decomposition
 
 /-!
 # Coinvariants of a braided coaction
@@ -31,13 +33,13 @@ homogeneous coinvariant is again a coinvariant.
 
 ## Main definitions
 
-* `TauCeti.BraidedTensorProduct.coinvariants`: the subalgebra of coinvariants of `ρ`.
-* `TauCeti.BraidedTensorProduct.coinvariantsMul`: the linear map `x ⊗ b ↦ x * γ b`.
+* `GradedAlgHom.coinvariants`: the subalgebra of coinvariants of `ρ`.
+* `GradedAlgHom.coinvariantsMul`: the linear map `x ⊗ b ↦ x * γ b`.
 
 ## Main results
 
-* `TauCeti.BraidedTensorProduct.coinvariantsMul_bijective`: this map is bijective.
-* `TauCeti.BraidedTensorProduct.sub_smul_mem_coinvariants`: stability of the coinvariants under
+* `GradedAlgHom.coinvariantsMul_bijective`: this map is bijective.
+* `GradedAlgHom.sub_smul_mem_coinvariants`: stability of the coinvariants under
   braided commutators.
 
 ## References
@@ -50,12 +52,12 @@ homogeneous coinvariant is again a coinvariant.
 
 public section
 
-open DirectSum
+open DirectSum TauCeti TauCeti.BraidedTensorProduct TauCeti.DirectSum
 open scoped TensorProduct
 
 noncomputable section
 
-namespace TauCeti.BraidedTensorProduct
+namespace GradedAlgHom
 
 /-! ### The subalgebra of coinvariants -/
 
@@ -72,7 +74,7 @@ def coinvariants : Subalgebra R H :=
   AlgHom.equalizer ρ.toAlgHom (includeLeft ℋ ℬ χ)
 
 @[simp]
-theorem mem_coinvariants_iff {x : H} : x ∈ coinvariants ρ ↔ ρ x = tmul ℋ ℬ χ x 1 := by
+theorem mem_coinvariants_iff {x : H} : x ∈ ρ.coinvariants ↔ ρ x = tmul ℋ ℬ χ x 1 := by
   simp [coinvariants, AlgHom.mem_equalizer]
 
 end Coinvariants
@@ -87,18 +89,40 @@ variable {R G H B : Type*} [CommRing R] [AddCommMonoid G] [DecidableEq G]
 /-- If `ρ y = y ⊗ 1 + 1 ⊗ e` with `e` homogeneous of degree `j`, then the braided commutator
 `y x - χ(j, i) x y` with a coinvariant `x` of degree `i` is a coinvariant. -/
 theorem sub_smul_mem_coinvariants {y : H} {e : B} {i j : G} (he : e ∈ ℬ j)
-    (hy : ρ y = tmul ℋ ℬ χ y 1 + tmul ℋ ℬ χ 1 e) {x : H} (hx : x ∈ coinvariants ρ)
-    (hxi : x ∈ ℋ i) : y * x - χ j i • (x * y) ∈ coinvariants ρ := by
+    (hy : ρ y = tmul ℋ ℬ χ y 1 + tmul ℋ ℬ χ 1 e) {x : H} (hx : x ∈ ρ.coinvariants)
+    (hxi : x ∈ ℋ i) : y * x - χ j i • (x * y) ∈ ρ.coinvariants := by
   rw [mem_coinvariants_iff] at hx ⊢
-  have h1 : (1 : B) ∈ ℬ 0 := SetLike.one_mem_graded ℬ
-  rw [map_sub, map_smul, map_mul, map_mul, hx, hy, add_mul, mul_add,
-    tmul_mul_tmul_of_mem_zero_left ℋ ℬ χ _ h1, tmul_mul_tmul_of_mem ℋ ℬ χ _ he hxi,
-    tmul_mul_tmul_of_mem_zero_left ℋ ℬ χ _ h1, tmul_mul_tmul_of_mem_zero_left ℋ ℬ χ _ h1]
-  simp [smul_add]
+  have hyx : ρ (y * x) = tmul ℋ ℬ χ (y * x) 1 + χ j i • tmul ℋ ℬ χ x e := by
+    simp [hx, hy, add_mul, tmul_mul_tmul_of_mem ℋ ℬ χ _ he hxi]
+  have hxy : ρ (x * y) = tmul ℋ ℬ χ (x * y) 1 + tmul ℋ ℬ χ x e := by
+    simp [hx, hy, mul_add]
+  calc ρ (y * x - χ j i • (x * y)) = ρ (y * x) - χ j i • ρ (x * y) := by simp
+    _ = tmul ℋ ℬ χ (y * x) 1 - χ j i • tmul ℋ ℬ χ (x * y) 1 := by
+      rw [hyx, hxy, smul_add, add_sub_add_right_eq_sub]
+    _ = tmul ℋ ℬ χ (y * x - χ j i • (x * y)) 1 := by simp
 
 end Commutator
 
 /-! ### Multiplication by a comodule section -/
+
+section Mul
+
+variable {R G H B : Type*} [CommSemiring R] [AddCommMonoid G] [DecidableEq G]
+  [Semiring H] [Algebra R H] [Semiring B] [Algebra R B]
+  {ℋ : G → Submodule R H} [GradedAlgebra ℋ] {ℬ : G → Submodule R B} [GradedAlgebra ℬ]
+  {χ : AddChar G (AddChar G R)} (ρ : ℋ →ₐᵍ[R] grading ℋ ℬ χ) (γ : ℬ →ₐᵍ[R] ℋ)
+
+/-- Multiplication `x ⊗ b ↦ x * γ b` of the coinvariants of `ρ` with the image of `γ`. -/
+def coinvariantsMul : ρ.coinvariants ⊗[R] B →ₗ[R] H :=
+  TensorProduct.lift
+    ((LinearMap.mul R H).compl₁₂ ρ.coinvariants.val.toLinearMap γ.toAlgHom.toLinearMap)
+
+@[simp]
+theorem coinvariantsMul_tmul (x : ρ.coinvariants) (b : B) :
+    ρ.coinvariantsMul γ (x ⊗ₜ b) = x * γ b := by
+  simp [coinvariantsMul]
+
+end Mul
 
 section Section
 
@@ -107,67 +131,10 @@ variable {R G H B : Type*} [CommRing R] [AddCommMonoid G] [DecidableEq G]
   {ℋ : G → Submodule R H} [GradedAlgebra ℋ] {ℬ : G → Submodule R B} [GradedAlgebra ℬ]
   {χ : AddChar G (AddChar G R)} (ρ : ℋ →ₐᵍ[R] grading ℋ ℬ χ) (γ : ℬ →ₐᵍ[R] ℋ)
 
-/-- Multiplication `x ⊗ b ↦ x * γ b` of the coinvariants of `ρ` with the image of `γ`. -/
-def coinvariantsMul : coinvariants ρ ⊗[R] B →ₗ[R] H :=
-  TensorProduct.lift
-    ((LinearMap.mul R H).compl₁₂ (coinvariants ρ).val.toLinearMap γ.toAlgHom.toLinearMap)
-
-@[simp]
-theorem coinvariantsMul_tmul (x : coinvariants ρ) (b : B) :
-    coinvariantsMul ρ γ (x ⊗ₜ b) = x * γ b := by
-  simp [coinvariantsMul]
-
 variable (ht : G →+ ℕ)
 
 /-- The projection of `B` to the sum of its pieces of height `n`. -/
 local notation "heightProj" => homogeneousComponent (coarsenGrading ℬ ht)
-
-variable {M : Type*} [AddCommGroup M] [Module R M]
-
-/-- A tensor is the sum of its parts of bounded height in the second factor. -/
-private theorem exists_eq_sum_heightProj (t : M ⊗[R] B) :
-    ∃ N, ∀ n ≥ N, (heightProj n).lTensor M t = 0 ∧
-      t = ∑ m ∈ Finset.range n, (heightProj m).lTensor M t := by
-  induction t using TensorProduct.inductionOn with
-  | add s t hs ht' =>
-    obtain ⟨N₁, h₁⟩ := hs
-    obtain ⟨N₂, h₂⟩ := ht'
-    refine ⟨max N₁ N₂, fun n hn ↦ ?_⟩
-    obtain ⟨a₁, b₁⟩ := h₁ n (le_trans (le_max_left _ _) hn)
-    obtain ⟨a₂, b₂⟩ := h₂ n (le_trans (le_max_right _ _) hn)
-    refine ⟨by rw [map_add, a₁, a₂, add_zero], ?_⟩
-    simp only [map_add, Finset.sum_add_distrib]
-    rw [← b₁, ← b₂]
-  | tmul x b =>
-    induction b using DirectSum.Decomposition.inductionOn ℬ with
-    | zero => exact ⟨0, by simp⟩
-    | add b c hb hc =>
-      obtain ⟨N₁, h₁⟩ := hb
-      obtain ⟨N₂, h₂⟩ := hc
-      refine ⟨max N₁ N₂, fun n hn ↦ ?_⟩
-      obtain ⟨a₁, b₁⟩ := h₁ n (le_trans (le_max_left _ _) hn)
-      obtain ⟨a₂, b₂⟩ := h₂ n (le_trans (le_max_right _ _) hn)
-      simp only [TensorProduct.tmul_add, map_add, Finset.sum_add_distrib]
-      exact ⟨by rw [a₁, a₂, add_zero], by rw [← b₁, ← b₂]⟩
-    | @homogeneous g b =>
-      refine ⟨ht g + 1, fun n hn ↦ ?_⟩
-      have hb (m : ℕ) : heightProj m (b : B) = if ht g = m then (b : B) else 0 := by
-        rw [homogeneousComponent_apply, ← homogeneousProj_apply,
-          coe_homogeneousProj_apply_of_mem _ (mem_coarsenGrading_of_mem ht b.property)]
-      simp only [LinearMap.lTensor_tmul, hb]
-      refine ⟨by rw [ite_eq_right (by omega), TensorProduct.tmul_zero], ?_⟩
-      rw [Finset.sum_eq_single_of_mem (ht g) (by simp; omega)
-        (fun m _ hm ↦ by rw [ite_eq_right (Ne.symm hm), TensorProduct.tmul_zero])]
-      simp
-
-/-- If the parts of height at least `N` vanish, the parts of smaller height sum to the tensor. -/
-private theorem eq_sum_heightProj {N : ℕ} {t : M ⊗[R] B}
-    (h : ∀ n ≥ N, (heightProj n).lTensor M t = 0) :
-    t = ∑ m ∈ Finset.range N, (heightProj m).lTensor M t := by
-  obtain ⟨N', h'⟩ := exists_eq_sum_heightProj (ℬ := ℬ) ht t
-  rw [Finset.sum_subset (Finset.range_mono (le_max_left N N'))
-    fun m _ hm ↦ h m (by simpa using hm)]
-  exact (h' _ (le_max_right N N')).2
 
 variable {ε : B →ₐ[R] R} (hε : ∀ ⦃g b⦄, g ≠ 0 → b ∈ ℬ g → ε b = 0)
   {Δ : ℬ →ₐᵍ[R] grading ℬ ℬ χ}
@@ -226,20 +193,11 @@ private theorem coact_apply (x : H) : coact ρ x = (ρ x).toTensorProduct := by
 
 variable (hγ : ρ.comp γ = (mapGraded χ γ (.id R ℬ)).comp Δ)
 
-private theorem toTensorProduct_tmul_one_mul (x : H) (z : BraidedTensorProduct R ℋ ℬ χ) :
-    (tmul ℋ ℬ χ x 1 * z).toTensorProduct =
-      (LinearMap.mulLeft R x).rTensor B z.toTensorProduct := by
-  induction z using BraidedTensorProduct.inductionOn with
-  | tmul a b =>
-    rw [tmul_mul_tmul_of_mem_zero_left ℋ ℬ χ _ (SetLike.one_mem_graded ℬ)]
-    simp
-  | add y z hy hz => simp only [mul_add, toTensorProduct_add, map_add, hy, hz]
-
 include hγ hΔ hconn in
 /-- For `b` of height at most `n`, the part of `ρ (x * γ b)` of height `n` is `x ⊗ b_n`. -/
-private theorem lTensor_heightProj_map_mul {m n : ℕ} (hmn : m ≤ n) (t : coinvariants ρ ⊗[R] B) :
-    (heightProj n).lTensor H (coact ρ (coinvariantsMul ρ γ ((heightProj m).lTensor _ t))) =
-      (coinvariants ρ).val.toLinearMap.rTensor B
+private theorem lTensor_heightProj_map_mul {m n : ℕ} (hmn : m ≤ n) (t : ρ.coinvariants ⊗[R] B) :
+    (heightProj n).lTensor H (coact ρ (ρ.coinvariantsMul γ ((heightProj m).lTensor _ t))) =
+      ρ.coinvariants.val.toLinearMap.rTensor B
         ((heightProj n).lTensor _ ((heightProj m).lTensor _ t)) := by
   induction t using TensorProduct.inductionOn with
   | add s t hs ht => simp only [map_add, hs, ht]
@@ -247,24 +205,39 @@ private theorem lTensor_heightProj_map_mul {m n : ℕ} (hmn : m ≤ n) (t : coin
     have hx : ρ (x : H) = tmul ℋ ℬ χ x 1 := (mem_coinvariants_iff ρ).mp x.property
     have hb : ρ (γ (heightProj m b)) =
         mapGraded χ γ (.id R ℬ) (Δ (heightProj m b)) := DFunLike.congr_fun hγ _
-    rw [LinearMap.lTensor_tmul, coinvariantsMul_tmul, coact_apply, map_mul, hx, hb,
-      toTensorProduct_tmul_one_mul, toTensorProduct_mapGraded, GradedAlgHom.id_toAlgHom,
-      AlgHom.toLinearMap_id, ← LinearMap.rTensor_def, ← LinearMap.rTensor_comp_apply,
-      LinearMap.lTensor_rTensor_comm, lTensor_heightProj_comul ht hε hΔ hconn hmn]
-    simp
+    -- `ρ (x * γ b) = (x ⊗ 1) * (γ ⊗ id) (Δ b)` on underlying tensors
+    have hcoact : coact ρ (x * γ (heightProj m b)) =
+        (LinearMap.mulLeft R (x : H) ∘ₗ γ.toAlgHom.toLinearMap).rTensor B
+          (Δ (heightProj m b)).toTensorProduct := by
+      rw [coact_apply, map_mul, hx, hb, toTensorProduct_tmul_one_mul, LinearMap.rTensor_comp_apply]
+      simp [toTensorProduct_mapGraded, LinearMap.rTensor_def]
+    calc (heightProj n).lTensor H (coact ρ (coinvariantsMul ρ γ
+            ((heightProj m).lTensor _ (x ⊗ₜ[R] b))))
+        = (heightProj n).lTensor H
+            ((LinearMap.mulLeft R (x : H) ∘ₗ γ.toAlgHom.toLinearMap).rTensor B
+              (Δ (heightProj m b)).toTensorProduct) := by
+          rw [LinearMap.lTensor_tmul, coinvariantsMul_tmul, hcoact]
+      _ = (LinearMap.mulLeft R (x : H) ∘ₗ γ.toAlgHom.toLinearMap).rTensor B
+            ((heightProj n).lTensor B (Δ (heightProj m b)).toTensorProduct) :=
+          (LinearMap.lTensor_rTensor_comm ..)
+      _ = (LinearMap.mulLeft R (x : H) ∘ₗ γ.toAlgHom.toLinearMap).rTensor B
+            (1 ⊗ₜ heightProj n (heightProj m b)) := by
+          rw [lTensor_heightProj_comul ht hε hΔ hconn hmn]
+      _ = ρ.coinvariants.val.toLinearMap.rTensor B
+            ((heightProj n).lTensor _ ((heightProj m).lTensor _ (x ⊗ₜ[R] b))) := by simp
 
 include hγ hΔ hconn in
 private theorem coinvariantsMul_injective [Module.Flat R B] :
-    Function.Injective (coinvariantsMul ρ γ) := by
-  have hinj : Function.Injective ((coinvariants ρ).val.toLinearMap.rTensor B) :=
+    Function.Injective (ρ.coinvariantsMul γ) := by
+  have hinj : Function.Injective (ρ.coinvariants.val.toLinearMap.rTensor B) :=
     Module.Flat.rTensor_preserves_injective_linearMap _ Subtype.val_injective
   rw [injective_iff_map_eq_zero]
   intro t h0
-  obtain ⟨N, hN⟩ := exists_eq_sum_heightProj (ℬ := ℬ) ht t
+  obtain ⟨N, hN⟩ := exists_eq_sum_lTensor_homogeneousComponent (coarsenGrading ℬ ht) t
   have hN' : ∀ n ≥ N, (heightProj n).lTensor _ t = 0 := fun n hn ↦ (hN n hn).1
   clear hN
   induction N with
-  | zero => simpa using eq_sum_heightProj ht hN'
+  | zero => simpa using eq_sum_lTensor_homogeneousComponent (coarsenGrading ℬ ht) hN'
   | succ N ih =>
     refine ih fun n hn ↦ ?_
     rcases hn.eq_or_lt with rfl | hn
@@ -272,9 +245,9 @@ private theorem coinvariantsMul_injective [Module.Flat R B] :
     · exact hN' n hn
     refine hinj ?_
     -- Compare the parts of height `N` in `ρ 0 = 0`.
-    have hs : (coinvariants ρ).val.toLinearMap.rTensor B ((heightProj N).lTensor _ t) =
-        (heightProj N).lTensor H (coact ρ (coinvariantsMul ρ γ t)) := by
-      rw [eq_sum_heightProj ht hN']
+    have hs : ρ.coinvariants.val.toLinearMap.rTensor B ((heightProj N).lTensor _ t) =
+        (heightProj N).lTensor H (coact ρ (ρ.coinvariantsMul γ t)) := by
+      rw [eq_sum_lTensor_homogeneousComponent (coarsenGrading ℬ ht) hN']
       simp only [map_sum]
       exact Finset.sum_congr rfl fun m hm ↦
         (lTensor_heightProj_map_mul ρ γ ht hε hΔ hconn hγ
@@ -296,12 +269,12 @@ include hρ hΔ hconn in
 coinvariants. -/
 private theorem exists_rTensor_eq_lTensor_heightProj [Module.Flat R B] {N : ℕ} {x : H}
     (hx : ∀ n ≥ N + 1, (heightProj n).lTensor H (coact ρ x) = 0) :
-    ∃ t : coinvariants ρ ⊗[R] B, (coinvariants ρ).val.toLinearMap.rTensor B t =
+    ∃ t : ρ.coinvariants ⊗[R] B, ρ.coinvariants.val.toLinearMap.rTensor B t =
       (heightProj N).lTensor H (coact ρ x) := by
   let D : H →ₗ[R] H ⊗[R] B := coact ρ - (TensorProduct.mk R H B).flip 1
-  have hexact : Function.Exact (coinvariants ρ).val.toLinearMap D := by
+  have hexact : Function.Exact ρ.coinvariants.val.toLinearMap D := by
     intro y
-    have : D y = 0 ↔ y ∈ coinvariants ρ := by
+    have : D y = 0 ↔ y ∈ ρ.coinvariants := by
       rw [mem_coinvariants_iff, BraidedTensorProduct.ext_iff, toTensorProduct_tmul,
         ← coact_apply]
       simp [D, sub_eq_zero]
@@ -328,7 +301,7 @@ private theorem exists_rTensor_eq_lTensor_heightProj [Module.Flat R B] {N : ℕ}
   have h3 : ((heightProj N).lTensor B).lTensor H ((coact Δ).lTensor H (coact ρ x)) =
       TensorProduct.assoc R H B B (((TensorProduct.mk R H B).flip 1).rTensor B
         ((heightProj N).lTensor H (coact ρ x))) := by
-    rw [eq_sum_heightProj ht hx]
+    rw [eq_sum_lTensor_homogeneousComponent (coarsenGrading ℬ ht) hx]
     simp only [map_sum]
     exact Finset.sum_congr rfl fun m hm ↦ h2 (Nat.lt_succ_iff.mp (Finset.mem_range.mp hm)) _
   rw [LinearMap.rTensor_sub, LinearMap.sub_apply, sub_eq_zero]
@@ -339,9 +312,9 @@ variable (hρε : (augmentRight ℋ ℬ χ ε hε).comp ρ.toAlgHom = AlgHom.id 
 
 include hρ hρε hγ hΔ hconn in
 private theorem coinvariantsMul_surjective [Module.Flat R B] :
-    Function.Surjective (coinvariantsMul ρ γ) := by
+    Function.Surjective (ρ.coinvariantsMul γ) := by
   intro x
-  obtain ⟨N, hN⟩ := exists_eq_sum_heightProj (ℬ := ℬ) ht (coact ρ x)
+  obtain ⟨N, hN⟩ := exists_eq_sum_lTensor_homogeneousComponent (coarsenGrading ℬ ht) (coact ρ x)
   have hN' : ∀ n ≥ N, (heightProj n).lTensor H (coact ρ x) = 0 := fun n hn ↦ (hN n hn).1
   clear hN
   induction N generalizing x with
@@ -349,17 +322,30 @@ private theorem coinvariantsMul_surjective [Module.Flat R B] :
     have h0 : ρ x = 0 := by
       refine BraidedTensorProduct.ext ?_
       rw [← coact_apply, toTensorProduct_zero]
-      simpa using eq_sum_heightProj ht hN'
+      simpa using eq_sum_lTensor_homogeneousComponent (coarsenGrading ℬ ht) hN'
     have hx : augmentRight ℋ ℬ χ ε hε (ρ x) = x := DFunLike.congr_fun hρε x
     exact ⟨0, by rw [map_zero, ← hx, h0, map_zero]⟩
   | succ N ih =>
     obtain ⟨t, ht'⟩ := exists_rTensor_eq_lTensor_heightProj ρ ht hε hΔ hconn hρ hN'
-    -- Subtract the element of the image with the same part of height `N`.
-    obtain ⟨s, hs⟩ := ih (x - coinvariantsMul ρ γ ((heightProj N).lTensor _ t)) fun n hn ↦ by
-      rw [map_sub, map_sub, lTensor_heightProj_map_mul ρ γ ht hε hΔ hconn hγ hn,
-        ← LinearMap.lTensor_rTensor_comm, ← LinearMap.lTensor_rTensor_comm, ht',
-        ← LinearMap.lTensor_comp_apply H (heightProj N) (heightProj N), homogeneousComponent_idem,
-        ← LinearMap.lTensor_comp_apply]
+    -- The part of height `n` of `ρ` at the element of the image given by `t`.
+    have hsub {n : ℕ} (hn : N ≤ n) : (heightProj n).lTensor H
+        (coact ρ (ρ.coinvariantsMul γ ((heightProj N).lTensor _ t))) =
+          (heightProj n).lTensor H ((heightProj N).lTensor H (coact ρ x)) :=
+      calc (heightProj n).lTensor H (coact ρ (ρ.coinvariantsMul γ ((heightProj N).lTensor _ t)))
+          = ρ.coinvariants.val.toLinearMap.rTensor B
+              ((heightProj n).lTensor _ ((heightProj N).lTensor _ t)) :=
+            lTensor_heightProj_map_mul ρ γ ht hε hΔ hconn hγ hn t
+        _ = (heightProj n).lTensor H ((heightProj N).lTensor H
+              (ρ.coinvariants.val.toLinearMap.rTensor B t)) := by
+            simp only [LinearMap.lTensor_rTensor_comm]
+        _ = (heightProj n).lTensor H ((heightProj N).lTensor H
+              ((heightProj N).lTensor H (coact ρ x))) := by rw [ht']
+        _ = (heightProj n).lTensor H ((heightProj N).lTensor H (coact ρ x)) := by
+            rw [← LinearMap.lTensor_comp_apply H (heightProj N) (heightProj N),
+              homogeneousComponent_idem]
+    -- Subtract this element.
+    obtain ⟨s, hs⟩ := ih (x - ρ.coinvariantsMul γ ((heightProj N).lTensor _ t)) fun n hn ↦ by
+      rw [map_sub, map_sub, hsub hn, ← LinearMap.lTensor_comp_apply]
       rcases eq_or_ne n N with rfl | h
       · rw [homogeneousComponent_idem, sub_self]
       · rw [homogeneousComponent_comp_of_ne _ h, LinearMap.lTensor_zero, LinearMap.zero_apply,
@@ -374,10 +360,10 @@ additive function from the degrees to `ℕ` such that every piece of `B` of heig
 scalars. Then `x ⊗ b ↦ x * γ b` is a bijection from the tensor product of the coinvariants of `ρ`
 with `B` onto `H`. -/
 theorem coinvariantsMul_bijective [Module.Flat R B] :
-    Function.Bijective (coinvariantsMul ρ γ) :=
+    Function.Bijective (ρ.coinvariantsMul γ) :=
   ⟨coinvariantsMul_injective ρ γ ht hε hΔ hconn hγ,
     coinvariantsMul_surjective ρ γ ht hε hΔ hconn hγ hρ hρε⟩
 
 end Section
 
-end TauCeti.BraidedTensorProduct
+end GradedAlgHom
