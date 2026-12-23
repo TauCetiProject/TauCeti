@@ -108,8 +108,10 @@ as the positive (negative) index.
 * `QuadraticForm.sigPos_eq_sigPos_restrict_add_of_orthogonal_le`,
   `QuadraticForm.sigNeg_eq_sigNeg_restrict_add_of_orthogonal_le` and
   `QuadraticForm.sigPos_sub_sigNeg_restrict_of_orthogonal_le`: restriction to a subspace containing
-  its own polar-orthogonal lowers both indices of inertia by its codimension, and keeps the
-  signature (the algebraic form of Novikov additivity).
+  its own polar-orthogonal lowers both indices of inertia by the difference of the two
+  dimensions (`finrank`), which is its codimension when the space is finite-dimensional, and keeps
+  the signature (the algebraic form of Novikov additivity). Otherwise both indices are `0` by
+  convention.
 * `LinearMap.BilinForm.sigPos_toQuadraticMap_eq_add_restrict_orthogonal` and
   `LinearMap.BilinForm.sigNeg_toQuadraticMap_eq_add_restrict_orthogonal`: for a reflexive form
   nondegenerate on `W`, the indices of inertia of `W` and `W^⊥` add up.
@@ -735,9 +737,10 @@ theorem sigNeg_weightedSumSquares_ite_lt (r q : ℕ) :
 section Orthogonal
 
 omit [FiniteDimensional K M] in
-/-- Both indices of inertia drop by the codimension of a subspace containing its own
-polar-orthogonal: the drops are at most the codimension, and their sum is twice the codimension,
-since the radical of the restriction is `U^⊥`. -/
+/-- Both indices of inertia drop by `finrank K M - finrank K U` on restriction to a subspace `U`
+containing its own polar-orthogonal. In finite dimension this is the codimension of `U`: the drops
+are at most the codimension, and their sum is twice the codimension, since the radical of the
+restriction is `U^⊥`. Otherwise both indices are `0` by convention. -/
 private theorem sigPos_sigNeg_eq_restrict_add_of_orthogonal_le (Q : _root_.QuadraticForm K M)
     {U : Submodule K M} (hU : LinearMap.BilinForm.orthogonal (polarBilin Q) U ≤ U) :
     sigPos Q = sigPos (Q.restrict U) + (Module.finrank K M - Module.finrank K U) ∧
@@ -777,9 +780,10 @@ private theorem sigPos_sigNeg_eq_restrict_add_of_orthogonal_le (Q : _root_.Quadr
 omit [FiniteDimensional K M] in
 /-- **The algebraic lemma behind Novikov additivity.** If a subspace `U` contains its own
 polar-orthogonal `U^⊥`, then restricting a quadratic form to `U` lowers its positive index of
-inertia by exactly the codimension of `U`. The negative index drops by the same amount
-(`QuadraticForm.sigNeg_eq_sigNeg_restrict_add_of_orthogonal_le`), so the signature is unchanged
-(`QuadraticForm.sigPos_sub_sigNeg_restrict_of_orthogonal_le`). -/
+inertia by exactly `finrank K M - finrank K U`, which is the codimension of `U` when `M` is
+finite-dimensional. Otherwise the positive index is `0` by convention. The negative index drops by
+the same amount (`QuadraticForm.sigNeg_eq_sigNeg_restrict_add_of_orthogonal_le`), so the signature
+is unchanged (`QuadraticForm.sigPos_sub_sigNeg_restrict_of_orthogonal_le`). -/
 theorem sigPos_eq_sigPos_restrict_add_of_orthogonal_le (Q : _root_.QuadraticForm K M)
     {U : Submodule K M} (hU : LinearMap.BilinForm.orthogonal (polarBilin Q) U ≤ U) :
     sigPos Q = sigPos (Q.restrict U) + (Module.finrank K M - Module.finrank K U) :=
@@ -787,7 +791,9 @@ theorem sigPos_eq_sigPos_restrict_add_of_orthogonal_le (Q : _root_.QuadraticForm
 
 omit [FiniteDimensional K M] in
 /-- If a subspace `U` contains its own polar-orthogonal `U^⊥`, then restricting a quadratic form
-to `U` lowers its negative index of inertia by exactly the codimension of `U`. -/
+to `U` lowers its negative index of inertia by exactly `finrank K M - finrank K U`, which is the
+codimension of `U` when `M` is finite-dimensional. Otherwise the negative index is `0` by
+convention. -/
 theorem sigNeg_eq_sigNeg_restrict_add_of_orthogonal_le (Q : _root_.QuadraticForm K M)
     {U : Submodule K M} (hU : LinearMap.BilinForm.orthogonal (polarBilin Q) U ≤ U) :
     sigNeg Q = sigNeg (Q.restrict U) + (Module.finrank K M - Module.finrank K U) :=
