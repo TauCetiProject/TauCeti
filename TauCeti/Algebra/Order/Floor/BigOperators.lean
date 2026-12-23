@@ -14,12 +14,16 @@ public import Mathlib.Data.ZMod.Basic
 import TauCeti.Data.ZMod.FinEquiv
 
 /-!
-# Floor differences over rational grids
+# Floor sums and their differences over rational grids
 
 Mathlib's `Int.sum_floor_add_div` evaluates sums of floors on an equally spaced grid. In a
 difference of such sums, integer translates of individual grid points cancel. Multiplication of the
 indices by any integer coprime to the grid size leaves the same formula. This form is useful
 for counting points of rational rotations, including intervals crossing an integer.
+
+For an integer progression with step coprime to the modulus, `Int.sum_range_add_mul_ediv`
+evaluates the sum of the Euclidean quotients over one period.
+`Int.two_mul_sum_range_add_mul_ediv` gives the doubled formula without division by two.
 -/
 
 public section

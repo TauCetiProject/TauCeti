@@ -25,10 +25,10 @@ the arrow from `i` carries a factor `z^⌊(a+i)/m⌋` and a constant `c i`.
 * `Matrix.det_submatrix_diagonal_addRight` computes the determinant of the coefficient
   matrix. Both invariants depend on the constants only through their product.
 
-The iterate formula uses coprimality. The determinant formula allows any step,
-as in `det_inv_systemMatrix_pureNormalForm`, and works with arbitrary weights. For an
-`m`-th root `r` of the base multiplier `p`, take the weights `c⁻¹ r^i` and identify
-the residue indices with `Fin m`.
+The iterate formula uses coprimality. The determinant formula allows any step.
+If `r^m = p`, the weights `c⁻¹ r^i` recover the Frobenius of the pure normal form
+`E(m, a, c)` after identifying the residues with `Fin m`. See `frobenius_pureNormalFormBasis`
+in `TauCeti.Analysis.Meromorphic.DifferenceEquation.PureNormalForm.Basic`.
 
 ## References
 
@@ -71,8 +71,8 @@ theorem Matrix.det_submatrix_diagonal_addRight_of_isUnit
 variable {R M : Type*} [CommMonoid R] [MulAction R M]
   {T : Type*} [FunLike T M M] [MulActionHomClass T R M M]
 
-/-- When `F` increases a monomial index by `a`, the product of the arrow coefficients
-over a full period is the product of the residue weights times the indicated power of `p`. -/
+/-- If `a` is coprime to `m` and `F (u s) = (p^⌊s/m⌋ * c s) • u (s + a)` for all integers `s`,
+then `F^[m] (u s) = (p^(s + (a-1)(m-1)/2) * ∏ i, c i) • u (s + m * a)`. -/
 theorem MulActionHomClass.iterate_eq_of_shift_ediv (ha : IsUnit (a : ZMod m)) (p : Rˣ)
     (c : ZMod m → R)
     (F : T) (u : ℤ → M)

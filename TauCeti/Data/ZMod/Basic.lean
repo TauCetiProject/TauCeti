@@ -23,6 +23,7 @@ public import Mathlib.GroupTheory.Perm.Fin
 * `ZMod.sign_addRight_one`: the shift `i ↦ i + 1` of `ZMod n` is a cycle of length `n`, so its
   sign is `(-1) ^ (n - 1)`. Mathlib computes this sign only for `finRotate n` on `Fin n`
   (`sign_finRotate`); the proof transports that along `ZMod.finEquiv`.
+* `ZMod.sign_addRight_of_isUnit`: translation by any unit of `ZMod m` has sign `(-1) ^ (m - 1)`.
 * `ZMod.sub_one_nsmul_eq_neg`: `(n - 1) • i = -i` in `ZMod n` for `n ≠ 0`, the form in which
   inversion in a cyclic group of order `n` is the `(n - 1)`-st power.
 * `ZMod.sum_eq_zero_of_forall_neg_mem`: for odd `n`, a finite set of residues modulo `n` that is
