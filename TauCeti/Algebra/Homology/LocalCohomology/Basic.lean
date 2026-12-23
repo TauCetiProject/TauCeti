@@ -110,6 +110,7 @@ theorem isZero_obj_of_subsingleton (I : Ideal R) (i : ℕ) (M : ModuleCat.{u} R)
 
 /-- **Local cohomology is `I`-power torsion.** Every class of `H^i_I(M)` is killed by a power of
 `I`: a class coming from `Extⁱ(R ⧸ Iⁿ, M)` is killed by `Iⁿ`, which annihilates `R ⧸ Iⁿ`. -/
+@[simp]
 theorem primaryComponent_obj_eq_top (I : Ideal R) (i : ℕ) (M : ModuleCat.{u} R) :
     I.primaryComponent ((localCohomology I i).obj M) = ⊤ := by
   refine eq_top_iff.mpr fun x _ ↦ ?_

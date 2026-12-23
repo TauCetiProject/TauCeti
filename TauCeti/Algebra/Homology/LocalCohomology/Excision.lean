@@ -80,9 +80,9 @@ theorem excisionIso_hom_apply (x : (localCohomology J i).obj M) :
     (excisionIso hJ i M).hom x = (baseChangeIso J i M).hom ((1 : S) ⊗ₜ x) := by
   simp only [excisionIso, Iso.trans_hom, Iso.symm_hom, Functor.mapIso_hom,
     LinearEquiv.toModuleIso_hom, ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_ofHom,
-    LinearEquiv.coe_toLinearMap, LinearEquiv.ofBijective_apply, TensorProduct.mk_apply]
-  exact congrArg (baseChangeIso J i M).hom
-    (ModuleCat.restrictScalarsAlgebraMapIso_inv_apply (S := S) _ _)
+    LinearEquiv.coe_toLinearMap, LinearEquiv.ofBijective_apply, TensorProduct.mk_apply,
+    ModuleCat.restrictScalars.map_apply]
+  rw [ModuleCat.restrictScalarsAlgebraMapIso_inv_apply]
 
 /-- `localCohomology.excisionIso` sends the class of `e ∈ Extⁱ_R(R ⧸ Jⁿ, M)` to the class of its
 base change `S ⊗[R] e` in `Extⁱ_S(S ⧸ (J S)ⁿ, S ⊗[R] M)`, through `S ⊗[R] R ⧸ Jⁿ ≅ S ⧸ (J S)ⁿ`
@@ -109,9 +109,8 @@ theorem excisionIso_hom_naturality {M' : ModuleCat.{u} R} (f : M ⟶ M') :
   have h := ConcreteCategory.congr_hom (baseChangeIso_hom_naturality J i M f) ((1 : S) ⊗ₜ x)
   simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_ofHom,
     LinearMap.baseChange_tmul] at h
-  simp only [ModuleCat.hom_comp, LinearMap.comp_apply, excisionIso_hom_apply]
-  -- The goal is `h` read in the restriction of scalars along `algebraMap R S`, whose carrier and
-  -- action on morphisms are those of the `S`-modules by definition.
-  exact h
+  simp only [ConcreteCategory.comp_apply, excisionIso_hom_apply]
+  -- The right side is that of `h`, read through the restriction of scalars.
+  exact h.trans (ModuleCat.restrictScalars.map_apply (algebraMap R S) _ _).symm
 
 end localCohomology
