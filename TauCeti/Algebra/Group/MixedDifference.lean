@@ -12,7 +12,8 @@ public import Mathlib.Data.Fintype.Powerset
 public import Mathlib.Logic.Function.Basic
 public import TauCeti.Algebra.Group.ForwardDiff.List
 import Mathlib.Algebra.BigOperators.Option
-import Mathlib.Algebra.MonoidAlgebra.Basic
+import Mathlib.Algebra.MonoidAlgebra.Module
+import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 import Mathlib.Logic.Equiv.Fin.Basic
 import Mathlib.Tactic.Ring
 
@@ -66,58 +67,46 @@ theorem mixedDifference_eq_sum (f : G → A) (a : ι → G) :
   rw [mixedDifference, fwdDiffList_map_toList_apply, powerset_univ, card_univ]
   simp only [zero_add, toMul_sum, toMul_ofMul]
 
-/-- The additive extension `ℤ[G] →+ A` of a function `f : G → A`. -/
-private noncomputable def zLift (f : G → A) : MonoidAlgebra ℤ G →+ A :=
-  (Finsupp.liftAddHom fun g ↦ zmultiplesHom A (f g)).comp
-    MonoidAlgebra.coeffAddEquiv.toAddMonoidHom
-
-omit [CommMonoid G] in
-private theorem zLift_single (f : G → A) (g : G) (n : ℤ) :
-    zLift f (MonoidAlgebra.single g n) = n • f g :=
-  Finsupp.liftAddHom_apply_single _ g n
-
-omit [CommMonoid G] in
-private theorem zLift_apply (f : G → A) (x : MonoidAlgebra ℤ G) :
-    zLift f x = x.coeff.sum fun g n ↦ n • f g :=
-  Finsupp.liftAddHom_apply _ _
-
-private theorem mixedDifference_eq_zLift (f : G → A) (a : ι → G) :
-    mixedDifference f a = zLift f (∏ i, (MonoidAlgebra.of ℤ G (a i) - 1)) := by
+private theorem mixedDifference_eq_linearCombination (f : G → A) (a : ι → G) :
+    mixedDifference f a =
+      Finsupp.linearCombination ℤ f (∏ i, (MonoidAlgebra.of ℤ G (a i) - 1)).coeff := by
   classical
   simp_rw [sub_eq_add_neg]
-  rw [Finset.prod_add, powerset_univ, map_sum, mixedDifference_eq_sum]
+  rw [Finset.prod_add, powerset_univ, MonoidAlgebra.coeff_sum, map_sum, mixedDifference_eq_sum]
   refine sum_congr rfl fun s _ ↦ ?_
   have h : (∏ i ∈ s, MonoidAlgebra.of ℤ G (a i)) * ∏ _i ∈ univ \ s, (-1 : MonoidAlgebra ℤ G) =
       ((-1) ^ (Fintype.card ι - #s) : ℤ) • MonoidAlgebra.of ℤ G (∏ i ∈ s, a i) := by
     rw [← map_prod, prod_const, ← compl_eq_univ_sdiff, card_compl, zsmul_eq_mul, mul_comm,
       Int.cast_pow, Int.cast_neg, Int.cast_one]
-  rw [h, map_zsmul, MonoidAlgebra.of_apply, zLift_single, one_smul]
+  rw [h, MonoidAlgebra.coeff_smul, map_zsmul, MonoidAlgebra.of_apply, MonoidAlgebra.coeff_single,
+    Finsupp.linearCombination_single, one_smul]
 
 /-- **The mixed difference in the monoid ring.** The mixed difference is the value at
 `∏ i, (aᵢ - 1)` of the additive extension `∑ g, n_g g ↦ ∑ g, n_g • f g` of `f` to `ℤ[G]`. -/
 theorem mixedDifference_eq_sum_coeff (f : G → A) (a : ι → G) :
     mixedDifference f a =
       (∏ i, (MonoidAlgebra.of ℤ G (a i) - 1)).coeff.sum fun g n ↦ n • f g := by
-  rw [mixedDifference_eq_zLift, zLift_apply]
+  rw [mixedDifference_eq_linearCombination, Finsupp.linearCombination_apply]
 
 /-- The mixed difference is symmetric in the family. -/
 @[simp]
 theorem mixedDifference_comp_equiv (f : G → A) (a : ι → G) (e : κ ≃ ι) :
     mixedDifference f (a ∘ e) = mixedDifference f a := by
-  rw [mixedDifference_eq_zLift, mixedDifference_eq_zLift]
-  exact congrArg _ (e.prod_comp fun i ↦ MonoidAlgebra.of ℤ G (a i) - 1)
+  simp only [mixedDifference_eq_linearCombination, Function.comp_apply,
+    e.prod_comp fun i ↦ MonoidAlgebra.of ℤ G (a i) - 1]
 
 /-- The mixed difference along the empty family is the value at `1`. -/
 @[simp]
 theorem mixedDifference_of_isEmpty [IsEmpty ι] (f : G → A) (a : ι → G) :
     mixedDifference f a = f 1 := by
-  rw [mixedDifference_eq_zLift, Fintype.prod_empty, MonoidAlgebra.one_def, zLift_single, one_smul]
+  rw [mixedDifference_eq_linearCombination, Fintype.prod_empty, MonoidAlgebra.one_def,
+    MonoidAlgebra.coeff_single, Finsupp.linearCombination_single, one_smul]
 
 /-- The mixed difference vanishes if a member of the family is `1`. -/
 theorem mixedDifference_eq_zero_of_eq_one (f : G → A) {a : ι → G} {i : ι} (hi : a i = 1) :
     mixedDifference f a = 0 := by
-  rw [mixedDifference_eq_zLift, prod_eq_zero (mem_univ i) (by rw [hi, map_one, sub_self]),
-    map_zero]
+  rw [mixedDifference_eq_linearCombination,
+    prod_eq_zero (mem_univ i) (by rw [hi, map_one, sub_self]), MonoidAlgebra.coeff_zero, map_zero]
 
 /-- The mixed difference along the image of a family under a homomorphism `φ` is that of the
 composite with `φ`. -/
@@ -145,13 +134,17 @@ theorem mixedDifference_option (f : G → A) (c : G) (a : ι → G) :
     mixedDifference f (fun o : Option ι ↦ o.elim c a) =
       mixedDifference (fun g ↦ f (c * g) - f g) a := by
   -- Multiplying by `c` in `ℤ[G]` replaces `f` by `g ↦ f (c * g)`.
-  have h : (zLift f).comp (AddMonoidHom.mulLeft (MonoidAlgebra.of ℤ G c)) =
-      zLift fun g ↦ f (c * g) := by
-    ext g
-    simp [MonoidAlgebra.single_mul_single, zLift_single]
-  rw [mixedDifference_sub, mixedDifference_eq_zLift, mixedDifference_eq_zLift,
-    mixedDifference_eq_zLift, Fintype.prod_option, ← h]
-  simp [sub_mul]
+  have h (x : MonoidAlgebra ℤ G) :
+      Finsupp.linearCombination ℤ f (MonoidAlgebra.of ℤ G c * x).coeff =
+        Finsupp.linearCombination ℤ (fun g ↦ f (c * g)) x.coeff := by
+    induction x using MonoidAlgebra.induction_linear with
+    | zero => simp
+    | add x y hx hy => simp only [mul_add, MonoidAlgebra.coeff_add, map_add, hx, hy]
+    | single g n => simp [MonoidAlgebra.single_mul_single]
+  rw [mixedDifference_sub, mixedDifference_eq_linearCombination,
+    mixedDifference_eq_linearCombination, mixedDifference_eq_linearCombination,
+    Fintype.prod_option, ← h, ← map_sub, ← MonoidAlgebra.coeff_sub, ← sub_one_mul]
+  simp only [Option.elim]
 
 /-- Adding a first entry `c` to a tuple applies the difference operator `g ↦ f (c * g) - f g`. -/
 theorem mixedDifference_vecCons {n : ℕ} (f : G → A) (c : G) (a : Fin n → G) :
@@ -174,8 +167,9 @@ theorem mixedDifference_update_mul [DecidableEq ι] (f : G → A) (a : ι → G)
     rw [Fintype.prod_eq_mul_prod_compl i, Function.update_self]
     refine congrArg _ (prod_congr rfl fun j hj ↦ ?_)
     rw [Function.update_of_ne (by simpa using hj)]
-  simp only [mixedDifference_eq_zLift, Fintype.prod_option, Option.elim]
-  rw [h, h, h, (MonoidAlgebra.of ℤ G).map_mul, ← map_add, ← map_add]
-  exact congrArg _ (by ring)
+  simp only [mixedDifference_eq_linearCombination, Fintype.prod_option, Option.elim]
+  rw [h, h, h, (MonoidAlgebra.of ℤ G).map_mul, ← map_add, ← map_add, ← MonoidAlgebra.coeff_add,
+    ← MonoidAlgebra.coeff_add]
+  exact congrArg _ (congrArg _ (by ring))
 
 end TauCeti

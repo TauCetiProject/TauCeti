@@ -48,6 +48,9 @@ along `Z` is the numerical intersection number of the restrictions `i^* aᵢ` on
 * `AlgebraicGeometry.Scheme.Modules.eulerIntersectionNumber_eq_add`: additivity in `M`.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.eulerIntersectionNumber`: the number `(∏ᵢ aᵢ)` on `X`
   itself, the case `M = 𝒪_X`.
+* `TauCeti.AlgebraicGeometry.LineBundleClass.exists_mvPolynomial_coeff_eq_eulerIntersectionNumber`:
+  on a proper `X` of dimension at most `|ι|` it is the coefficient of `∏ᵢ nᵢ` in the polynomial
+  `χ(X, ∏ᵢ aᵢ^{nᵢ})`.
 
 ## References
 
@@ -270,8 +273,10 @@ variable {ι κ : Type*} [Fintype ι] [Fintype κ] (k : Type u) [Field k] {X Y :
 /-- The **numerical intersection number** `(∏ᵢ aᵢ)_X` of a finite family of line-bundle classes on a
 scheme `X` over a field `k`: the mixed difference `∑_{s ⊆ ι} (-1)^{|ι| - |s|} χ(X, ∏_{i ∈ s} aᵢ)`.
 For `X` proper over `k` of dimension at most `|ι|` it is the coefficient of `∏ᵢ nᵢ` in the
-polynomial `χ(X, ∏ᵢ aᵢ^{nᵢ})`. The intersection number of classes on `X` along a closed subscheme
-`i : Z ⟶ X` is the numerical intersection number on `Z` of their pullbacks along `i`. -/
+polynomial `χ(X, ∏ᵢ aᵢ^{nᵢ})`; see
+`TauCeti.AlgebraicGeometry.LineBundleClass.exists_mvPolynomial_coeff_eq_eulerIntersectionNumber`.
+The intersection number of classes on `X` along a closed subscheme `i : Z ⟶ X` is the numerical
+intersection number on `Z` of their pullbacks along `i`. -/
 @[stacks 0BEP "as a mixed difference"]
 def eulerIntersectionNumber (a : ι → LineBundleClass X) : ℤ :=
   (InvertibleSheaf.trivial X).obj.eulerIntersectionNumber k a
@@ -279,6 +284,13 @@ def eulerIntersectionNumber (a : ι → LineBundleClass X) : ℤ :=
 theorem eulerIntersectionNumber_def (a : ι → LineBundleClass X) :
     eulerIntersectionNumber k a = (InvertibleSheaf.trivial X).obj.eulerIntersectionNumber k a :=
   (rfl)
+
+/-- The numerical intersection number is the alternating sum
+`∑_{s ⊆ ι} (-1)^{|ι| - |s|} χ(X, ∏_{i ∈ s} aᵢ)`. -/
+theorem eulerIntersectionNumber_eq_sum (a : ι → LineBundleClass X) :
+    eulerIntersectionNumber k a = ∑ s : Finset ι, (-1) ^ (Fintype.card ι - s.card) *
+      Scheme.Modules.twistedEulerChar k (InvertibleSheaf.trivial X).obj (∏ i ∈ s, a i) :=
+  Scheme.Modules.eulerIntersectionNumber_eq_sum k _ a
 
 /-- **Symmetry.** Reindexing the family does not change the numerical intersection number. -/
 @[simp]
@@ -307,29 +319,36 @@ theorem eulerIntersectionNumber_option (L : InvertibleSheaf X) (a : ι → LineB
     Scheme.Modules.eulerIntersectionNumber_option, Scheme.Modules.eulerIntersectionNumber_congr
       (whiskerRightIso (InvertibleSheaf.trivialObjIsoUnit X) L.obj ≪≫ λ_ L.obj)]
 
-omit [X.Over (Spec (.of k))] in
-/-- The support of the structure sheaf has dimension at most that of the scheme. -/
-private theorem topologicalKrullDim_support_trivial_le :
-    topologicalKrullDim {x : X | Nontrivial ((InvertibleSheaf.trivial X).obj.presheaf.stalk x)} ≤
-      topologicalKrullDim X :=
-  Topology.IsInducing.subtypeVal.topologicalKrullDim_le
-
 section Proper
 
 variable [IsProper (X ↘ Spec (.of k))]
+
+/-- **The numerical intersection number is the coefficient of `∏ᵢ nᵢ`.** On a proper scheme `X` of
+dimension at most `|ι|`, there is a polynomial of total degree at most `|ι|` whose value at every
+`n ∈ ℤ^ι` is `χ(X, ∏ᵢ aᵢ^{nᵢ})`, and `(∏ᵢ aᵢ)_X` is its coefficient of `∏ᵢ nᵢ`. -/
+@[stacks 0BEP]
+theorem exists_mvPolynomial_coeff_eq_eulerIntersectionNumber
+    (hX : topologicalKrullDim X ≤ Fintype.card ι) (a : ι → LineBundleClass X) :
+    ∃ p : MvPolynomial ι ℚ, p.totalDegree ≤ Fintype.card ι ∧
+      (∀ v : ι → ℤ, p.eval (fun i ↦ (v i : ℚ)) =
+        Scheme.Modules.twistedEulerChar k (InvertibleSheaf.trivial X).obj (∏ i, a i ^ v i)) ∧
+      p.coeff (Finsupp.equivFunOnFinite.symm 1) = eulerIntersectionNumber k a := by
+  obtain ⟨p, hp, hpa⟩ := Scheme.Modules.exists_mvPolynomial_eval_eq_twistedEulerChar k
+    (InvertibleSheaf.trivial X).obj a ((topologicalKrullDim_subspace_le X _).trans hX)
+  exact ⟨p, hp, hpa, (Scheme.Modules.coe_eulerIntersectionNumber_eq_coeff k hp hpa).symm⟩
 
 /-- The numerical intersection number of more classes than the dimension of `X` is zero. -/
 theorem eulerIntersectionNumber_eq_zero_of_lt (hX : topologicalKrullDim X < Fintype.card ι)
     (a : ι → LineBundleClass X) : eulerIntersectionNumber k a = 0 :=
   Scheme.Modules.eulerIntersectionNumber_eq_zero_of_lt k
-    (topologicalKrullDim_support_trivial_le.trans_lt hX) a
+    ((topologicalKrullDim_subspace_le X _).trans_lt hX) a
 
 /-- On a proper scheme of dimension at most `|ι|`, the numerical intersection number as a
 multilinear form on the additively written Picard group. -/
 def eulerIntersectionForm (hX : topologicalKrullDim X ≤ Fintype.card ι) :
     (ι → Additive (LineBundleClass X)) →ₘₗ[ℤ] ℤ :=
   Scheme.Modules.eulerIntersectionForm k (M := (InvertibleSheaf.trivial X).obj)
-    (topologicalKrullDim_support_trivial_le.trans hX)
+    ((topologicalKrullDim_subspace_le X _).trans hX)
 
 @[simp]
 theorem eulerIntersectionForm_apply (hX : topologicalKrullDim X ≤ Fintype.card ι)
@@ -346,7 +365,7 @@ theorem eulerIntersectionNumber_update_mul [DecidableEq ι]
       eulerIntersectionNumber k (Function.update a i b) +
         eulerIntersectionNumber k (Function.update a i c) :=
   Scheme.Modules.eulerIntersectionNumber_update_mul k
-    (topologicalKrullDim_support_trivial_le.trans hX) a i b c
+    ((topologicalKrullDim_subspace_le X _).trans hX) a i b c
 
 /-- Replacing a class by its `n`-th power multiplies the numerical intersection number by `n`. -/
 theorem eulerIntersectionNumber_update_zpow [DecidableEq ι]
@@ -355,7 +374,7 @@ theorem eulerIntersectionNumber_update_zpow [DecidableEq ι]
     eulerIntersectionNumber k (Function.update a i (b ^ n)) =
       n * eulerIntersectionNumber k (Function.update a i b) :=
   Scheme.Modules.eulerIntersectionNumber_update_zpow k
-    (topologicalKrullDim_support_trivial_le.trans hX) a i b n
+    ((topologicalKrullDim_subspace_le X _).trans hX) a i b n
 
 /-- Replacing a class by its inverse changes the sign of the numerical intersection number. -/
 theorem eulerIntersectionNumber_update_inv [DecidableEq ι]
@@ -364,7 +383,7 @@ theorem eulerIntersectionNumber_update_inv [DecidableEq ι]
     eulerIntersectionNumber k (Function.update a i b⁻¹) =
       -eulerIntersectionNumber k (Function.update a i b) :=
   Scheme.Modules.eulerIntersectionNumber_update_inv k
-    (topologicalKrullDim_support_trivial_le.trans hX) a i b
+    ((topologicalKrullDim_subspace_le X _).trans hX) a i b
 
 end Proper
 
