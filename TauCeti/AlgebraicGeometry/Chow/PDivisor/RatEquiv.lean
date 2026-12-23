@@ -12,7 +12,7 @@ public import TauCeti.AlgebraicGeometry.Chow.TopDimension
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Noetherian
 public import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Restriction
-import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Order
+public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Order
 
 /-!
 # Intersection of `P`-divisors with rational equivalences on normal schemes

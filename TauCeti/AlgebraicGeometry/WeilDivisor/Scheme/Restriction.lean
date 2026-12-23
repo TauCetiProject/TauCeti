@@ -17,19 +17,17 @@ ring of `X` at the image of the generic point of `V` restricts to the nonzero ra
 `f|_V` on `V`, the image of `a` under the stalk map of `i`.
 
 At a point whose local ring is a discrete valuation ring, for instance a codimension-one point of
-a normal locally Noetherian scheme, a nonzero rational function of order zero is a unit. For two
-nonzero rational functions `x`, `y` and a point `w`, the function `y ^ ord_w(x) / x ^ ord_w(y)` has
-order zero at `w`; up to the sign `(-1) ^ (ord_w(x) ord_w(y))`, its restriction to the closure of a
-codimension-one point `w` is the tame symbol of `y` and `x` at `w`, in the convention of
-`Valuation.tameSymbol`.
+a normal locally Noetherian scheme, a nonzero rational function of order zero is a unit. This
+applies to the function `y ^ ord_w(x) / x ^ ord_w(y)` of two nonzero rational functions `x`, `y`
+at a point `w` (`TauCeti.AlgebraicGeometry.Scheme.tameQuotient`), which has order zero at `w`; up
+to the sign `(-1) ^ (ord_w(x) ord_w(y))`, its restriction to the closure of a codimension-one
+point `w` is the tame symbol of `y` and `x` at `w`, in the convention of `Valuation.tameSymbol`.
 
 ## Main definitions
 
 * `AlgebraicGeometry.Scheme.Hom.restrictFunction i f`: the restriction `f|_V` of a nonzero rational
   function `f` on `X` along `i : V ⟶ X`, when `f` is a unit at the image of the generic point of
   `V`.
-* `TauCeti.AlgebraicGeometry.Scheme.tameQuotient x y w`: the rational function
-  `y ^ ord_w(x) / x ^ ord_w(y)`, of order zero at `w`.
 
 ## Main results
 
@@ -70,49 +68,6 @@ theorem exists_isUnit_algebraMap_eq_of_ord_eq_zero [IsLocallyNoetherian X] {p : 
     rintro rfl
     exact f.ne_zero (by rw [← ha, map_zero])
   refine ⟨a, (ord_algebraMap_eq_zero_iff_isUnit hp ha0).mp (by rwa [ha]), ha⟩
-
-section TameQuotient
-
-variable [IsLocallyNoetherian X]
-
-/-- The rational function `y ^ ord_w(x) / x ^ ord_w(y)` of two nonzero rational functions `x` and
-`y` at a point `w`. It has order zero at `w` (`TauCeti.AlgebraicGeometry.Scheme.ord_tameQuotient`);
-up to the sign `(-1) ^ (ord_w(x) ord_w(y))`, its residue at a codimension-one point is the tame
-symbol of `y` and `x`. -/
-noncomputable def tameQuotient (x y : X.functionFieldˣ) (w : X) : X.functionFieldˣ :=
-  y ^ X.ord (x : X.functionField) w / x ^ X.ord (y : X.functionField) w
-
-/-- `tameQuotient x y w` is `y ^ ord_w(x) / x ^ ord_w(y)`. -/
-theorem tameQuotient_def (x y : X.functionFieldˣ) (w : X) :
-    tameQuotient x y w = y ^ X.ord (x : X.functionField) w / x ^ X.ord (y : X.functionField) w :=
-  (rfl)
-
-/-- `y ^ ord_w(x) / x ^ ord_w(y)` has order zero at `w`. -/
-@[simp]
-theorem ord_tameQuotient (x y : X.functionFieldˣ) (w : X) :
-    X.ord (tameQuotient x y w : X.functionField) w = 0 := by
-  rw [tameQuotient, Units.val_div_eq_div_val, Units.val_zpow_eq_zpow_val,
-    Units.val_zpow_eq_zpow_val,
-    AlgebraicGeometry.Scheme.ord_div _ (zpow_ne_zero _ y.ne_zero) (zpow_ne_zero _ x.ne_zero),
-    AlgebraicGeometry.Scheme.ord_zpow, AlgebraicGeometry.Scheme.ord_zpow, mul_comm, sub_self]
-
-/-- Exchanging `x` and `y` inverts `y ^ ord_w(x) / x ^ ord_w(y)`. -/
-theorem tameQuotient_swap (x y : X.functionFieldˣ) (w : X) :
-    tameQuotient y x w = (tameQuotient x y w)⁻¹ := by
-  rw [tameQuotient, tameQuotient, inv_div]
-
-/-- `y ^ ord_w(x) / x ^ ord_w(y)` is multiplicative in `y`. -/
-theorem tameQuotient_mul_right (x y₁ y₂ : X.functionFieldˣ) (w : X) :
-    tameQuotient x (y₁ * y₂) w = tameQuotient x y₁ w * tameQuotient x y₂ w := by
-  rw [tameQuotient, tameQuotient, tameQuotient, Units.val_mul,
-    AlgebraicGeometry.Scheme.ord_mul y₁.ne_zero y₂.ne_zero, mul_zpow, zpow_add, div_mul_div_comm]
-
-/-- `x ^ ord_w(x) / x ^ ord_w(x) = 1`. -/
-@[simp]
-theorem tameQuotient_self (x : X.functionFieldˣ) (w : X) : tameQuotient x x w = 1 :=
-  div_self' _
-
-end TameQuotient
 
 end TauCeti.AlgebraicGeometry.Scheme
 
