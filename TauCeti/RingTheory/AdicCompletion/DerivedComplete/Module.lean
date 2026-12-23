@@ -330,8 +330,7 @@ theorem isDerivedComplete_span_natCast_sup_map_iff {W S M' : Type*} [CommRing W]
     (n : ℕ) :
     IsDerivedComplete (Ideal.span {(n : S)} ⊔ I.map (algebraMap W S)) M' ↔
       IsDerivedComplete (Ideal.span {(n : W)} ⊔ I) M' := by
-  rw [← isDerivedComplete_map_iff (W := W) (S := S), Ideal.map_sup, Ideal.map_span,
-    Set.image_singleton, map_natCast]
+  rw [← isDerivedComplete_map_iff (W := W) (S := S), Ideal.map_sup, Ideal.map_span_natCast]
 
 namespace IsDerivedComplete
 

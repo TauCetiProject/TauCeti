@@ -239,7 +239,7 @@ private theorem map_comp_algebraMap_le (h : IsEnvelope.{u, v, w} J Q)
       = (J.map (algebraMap B C)).map (g : C →+* T) := (Ideal.map_map _ _).symm
     _ ≤ (P.ideal.map (algebraMap A C)).map (g : C →+* T) :=
       Ideal.map_mono (h.map_le.trans hQ.ge)
-    _ = P.ideal.map (algebraMap A T) := by rw [Ideal.map_map, g.comp_algebraMap]
+    _ = P.ideal.map (algebraMap A T) := Ideal.map_map_algebraMap g P.ideal
     _ ≤ R.ideal := hR
 
 /-- **The mapping property of an envelope over a prism** `(A, I)`: if `B` is a `δ`-algebra over `A`
@@ -396,8 +396,8 @@ theorem algEquiv_symm : (h.algEquiv h').symm = h'.algEquiv h :=
 ideals. -/
 theorem ideal_map_algEquiv (hJ : (p : B) ∈ J ⊔ J.map (frobenius p B)) :
     Q.ideal.map (h.algEquiv h' : C →+* C') = Q'.ideal := by
-  rw [h.ideal_eq_map_algebraMap hJ, h'.ideal_eq_map_algebraMap hJ, Ideal.map_map,
-    coe_algEquiv, AlgHom.comp_algebraMap]
+  rw [h.ideal_eq_map_algebraMap hJ, h'.ideal_eq_map_algebraMap hJ]
+  exact Ideal.map_map_algebraMap (h.algEquiv h') J
 
 end Map
 

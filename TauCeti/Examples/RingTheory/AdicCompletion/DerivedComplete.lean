@@ -53,9 +53,7 @@ example : ¬IsDerivedComplete (⊤ : Ideal ℤ) ℤ := by
   exact not_subsingleton ℤ
 
 -- The telescope map of `0` is the identity.
-example : telescope ℤ (0 : ℤ) = LinearMap.id := by
-  ext x n
-  simp
+example : telescope ℤ (0 : ℤ) = LinearMap.id := telescope_zero
 
 -- The constant sequences `0` and `1` lie in the kernel of the telescope map of `1`.
 example : telescope ℤ (1 : ℤ) (fun _ ↦ 0) = 0 ∧ telescope ℤ (1 : ℤ) (fun _ ↦ 1) = 0 := by

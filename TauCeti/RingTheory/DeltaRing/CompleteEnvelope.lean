@@ -309,15 +309,18 @@ private theorem ofTerm_telescope (f : K) (x y : PreCompleteEnvelope K J) :
       ofTerm x - (f : B) • ofTerm y := by
   rw [ofTerm_add, ofTerm_mul, ofTerm_of, map_neg, Algebra.smul_def, neg_mul, sub_eq_add_neg]
 
+/-- The classes of the terms `tel f x n` form a preimage of the classes of `x n` under the telescope
+map of `f`. -/
+private theorem telescope_ofTerm_tel (f : K) (x : ℕ → PreCompleteEnvelope K J) :
+    telescope (CompleteEnvelope p K d J) (f : B) (fun n ↦ ofTerm (tel f x n)) =
+      fun n ↦ ofTerm (x n) :=
+  funext fun n ↦ by
+    rw [telescope_apply]
+    exact (ofTerm_telescope f _ _).symm.trans (ofTerm_eq (.telescope_tel f x n))
+
 /-- The universal algebra is derived `K`-complete. -/
 theorem isDerivedComplete : IsDerivedComplete K (CompleteEnvelope p K d J) := by
   refine isDerivedComplete_iff.2 fun f hf ↦ ?_
-  have hinv (x : ℕ → PreCompleteEnvelope K J) :
-      telescope (CompleteEnvelope p K d J) f (fun n ↦ ofTerm (tel ⟨f, hf⟩ x n)) =
-        fun n ↦ ofTerm (x n) :=
-    funext fun n ↦ by
-      rw [telescope_apply]
-      exact (ofTerm_telescope ⟨f, hf⟩ _ _).symm.trans (ofTerm_eq (.telescope_tel ⟨f, hf⟩ x n))
   refine ⟨(injective_iff_map_eq_zero _).2 fun x hx ↦ ?_, fun x ↦ ?_⟩
   · -- `x n` is the `n`-th entry of the preimage of the telescope of `x`, hence of `0`.
     choose y hy using fun n ↦ ofTerm_surjective (x n)
@@ -333,7 +336,7 @@ theorem isDerivedComplete : IsDerivedComplete K (CompleteEnvelope p K d J) := by
       rw [ofTerm_telescope, ofTerm_of_zero, smul_zero, sub_zero]
     exact funext fun n ↦ (key n).trans (h0 n)
   · choose y hy using fun n ↦ ofTerm_surjective (x n)
-    exact ⟨_, (hinv y).trans (funext hy)⟩
+    exact ⟨_, (telescope_ofTerm_tel ⟨f, hf⟩ y).trans (funext hy)⟩
 
 section Lift
 
@@ -365,9 +368,8 @@ theorem algHom_ext (hT : ∀ f ∈ K, Function.Injective (telescope T f))
   | tel f s n hs =>
     have h (e : CompleteEnvelope p K d J →ₐ[B] T) :
         telescope T (f : B) (fun n ↦ e (ofTerm (tel f s n))) = fun n ↦ e (ofTerm (s n)) :=
-      funext fun n ↦ by
-        rw [telescope_apply, ← map_smul, ← map_sub, ← ofTerm_telescope,
-          ofTerm_eq (.telescope_tel f s n)]
+      funext fun n ↦ (telescope_apply_compLeft (f : B) e.toLinearMap _ n).trans
+        (congrArg e (congrFun (telescope_ofTerm_tel f s) n))
     exact congrFun (hT f f.property ((h g).trans ((funext hs).trans (h g').symm))) n
 
 variable (p) in
