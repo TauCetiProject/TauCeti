@@ -8,6 +8,9 @@ module
 public import Mathlib.Analysis.Convex.Strong.InnerProductSpace
 public import Mathlib.Topology.Semicontinuity.Defs
 
+import Mathlib.Analysis.Real.Sqrt
+import Mathlib.Topology.Semicontinuity.Basic
+
 import TauCeti.Analysis.Convex.Function.LowerBound
 import TauCeti.Analysis.Convex.Function.Uniform
 import TauCeti.Topology.MetricSpace.Pseudo.Cauchy
@@ -18,14 +21,22 @@ import TauCeti.Topology.Semicontinuity.Sequences
 # Minimizers of uniformly and strongly convex functions
 
 A lower semicontinuous strongly convex function with positive modulus attains its
-minimum uniquely on a nonempty complete set.
+minimum uniquely on a nonempty complete set. When the set is a sublevel set
+`{y | f y ≤ a}`, this minimizer is the unique global minimizer.
+
+At a minimizer `z` on `s`, a `μ`-strongly convex function grows at least quadratically
+(`StrongConvexOn.mul_norm_sub_sq_le_sub_of_isMinOn`), so for `μ > 0` every sequence in `s`
+along which `f` tends to `f z` converges to `z`. This is the last step of global convergence
+proofs for descent methods on a strongly convex sublevel set, such as Nocedal and Wright's
+Theorem 6.5 for BFGS.
 
 The Cauchy and attainment arguments also apply to bounded-below uniformly convex
 functions whose modulus is positive at every positive radius.
 They use the same midpoint estimate as the resolvent proof
 `TauCeti.moreauYosidaResolvent_nonempty_of_convexAlong`. See Ambrosio, Gigli and
 Savaré, *Gradient Flows in Metric Spaces and in the Space of Probability Measures*,
-2nd ed., Section 2.4, Lemma 4.1.1 and Theorem 4.1.2.
+2nd ed., Section 2.4, Lemma 4.1.1 and Theorem 4.1.2, and J. Nocedal and S. J. Wright,
+*Numerical Optimization*, 2nd ed., Springer, 2006, proof of Theorem 6.5.
 -/
 
 public section
@@ -86,3 +97,33 @@ theorem StrongConvexOn.existsUnique_isMinOn (hf : StrongConvexOn s μ f) (hμ : 
     intro r hr
     positivity
   exact UniformConvexOn.existsUnique_isMinOn_of_bddBelow hf hmod hs hne hlsc hbdd
+
+/-- **Minimizing sequences converge.** If `f` is `μ`-strongly convex on `s` with `μ > 0`, `z`
+minimizes `f` on `s`, and `u` eventually lies in `s` with `f ∘ u → f z`, then `u → z`. -/
+theorem StrongConvexOn.tendsto_of_tendsto_comp {z : E} {ι : Type*} {l : Filter ι} {u : ι → E}
+    (hf : StrongConvexOn s μ f) (hμ : 0 < μ) (hz : z ∈ s) (hmin : IsMinOn f s z)
+    (hu : ∀ᶠ i in l, u i ∈ s) (h : Tendsto (f ∘ u) l (𝓝 (f z))) : Tendsto u l (𝓝 z) := by
+  rw [tendsto_iff_norm_sub_tendsto_zero]
+  have h0 : Tendsto (fun i ↦ √(2 / μ * (f (u i) - f z))) l (𝓝 0) := by
+    simpa using ((h.sub_const (f z)).const_mul (2 / μ)).sqrt
+  refine squeeze_zero' (Eventually.of_forall fun i ↦ norm_nonneg _) (hu.mono fun i hi ↦ ?_) h0
+  refine Real.le_sqrt_of_sq_le ?_
+  have := hf.mul_norm_sub_sq_le_sub_of_isMinOn hz hmin hi
+  rw [div_mul_eq_mul_div, le_div_iff₀ hμ, norm_sub_rev]
+  linarith
+
+/-- **A strongly convex sublevel set contains the global minimizer.** In a complete space, if a
+lower semicontinuous `f` is `μ`-strongly convex with `μ > 0` on a nonempty sublevel set
+`{y | f y ≤ a}`, then `f` has a unique global minimizer. -/
+theorem StrongConvexOn.existsUnique_isMinOn_univ [CompleteSpace E] {a : ℝ}
+    (hf : StrongConvexOn {y | f y ≤ a} μ f) (hμ : 0 < μ) (hlsc : LowerSemicontinuous f)
+    (hne : ∃ y, f y ≤ a) : ∃! x, IsMinOn f univ x := by
+  obtain ⟨x, ⟨hx, hmin⟩, huniq⟩ := hf.existsUnique_isMinOn hμ
+    (hlsc.isClosed_preimage a).isComplete hne (hlsc.lowerSemicontinuousOn _)
+  -- Off the sublevel set `f` exceeds `a ≥ f x`, so the constrained minimizer is global.
+  have hglob : IsMinOn f univ x := fun y _ ↦ by
+    by_cases hy : f y ≤ a
+    · exact hmin hy
+    · exact (show f x ≤ a from hx).trans (not_le.1 hy).le
+  exact ⟨x, hglob, fun x' hx' ↦
+    huniq x' ⟨(hx' (mem_univ x)).trans hx, hx'.of_subset (subset_univ _)⟩⟩

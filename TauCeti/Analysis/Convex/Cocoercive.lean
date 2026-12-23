@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Analysis.Convex.Strong.InnerProductSpace
 public import Mathlib.Analysis.InnerProductSpace.LinearMap
+public import Mathlib.Analysis.InnerProductSpace.Positive
+import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Convex.Strong
 
@@ -33,6 +35,14 @@ Consequently, for `0 ≤ h` with `h * (m + L) ≤ 2`, the gradient step `x ↦ x
 `StrongConvexOn.lipschitzWith_sub_smul`), a contraction when `0 < h * m`. The modulus `m` is any
 real number; when `m > L` the hypotheses force the space to be trivial.
 
+A map `g` whose derivative at every point of a convex set `s` is a positive operator with
+quadratic form at most `M * ‖v‖ ^ 2` is cocoercive on `s` with constant `M`
+(`Convex.norm_sub_sq_le_mul_inner_sub_of_hasFDerivAt`), hence `M`-Lipschitz there
+(`Convex.lipschitzOnWith_of_hasFDerivAt_of_isPositive`). The set need not be open, and only the
+derivative at points of `s` enters. For the gradient of a function whose Hessian is bounded above
+on a convex sublevel set, these are the curvature bound (6.44) and the Lipschitz bound used in
+Nocedal and Wright's global convergence proof for BFGS.
+
 "`U` has gradient `g`" is stated as `HasFDerivAt U (innerSL ℝ (g x)) x` for every `x`, which needs
 no completeness of the space.
 
@@ -45,6 +55,9 @@ no completeness of the space.
 * `StrongConvexOn.norm_sub_smul_sub_le`: the gradient step with step `h` is `(1 - h * m)`-Lipschitz
   when `0 ≤ h` and `h * (m + L) ≤ 2`, a contraction when moreover `0 < h * m`.
 * `StrongConvexOn.lipschitzWith_sub_smul`: the same statement as a Lipschitz bound.
+* `Convex.norm_sub_sq_le_mul_inner_sub_of_hasFDerivAt`: cocoercivity on a convex set from a
+  positive derivative bounded above.
+* `Convex.lipschitzOnWith_of_hasFDerivAt_of_isPositive`: the same hypotheses give a Lipschitz bound.
 
 ## References
 
@@ -52,6 +65,8 @@ no completeness of the space.
   (cocoercivity of the gradient of a convex function with Lipschitz gradient).
 * A. S. Dalalyan, *Further and stronger analogy between sampling and optimization: Langevin Monte
   Carlo and gradient descent*, COLT 2017, Lemma 1 (contraction of the gradient step).
+* J. Nocedal and S. J. Wright, *Numerical Optimization*, 2nd ed., Springer, 2006, Assumption 6.1
+  and (6.44) (curvature bounds from Hessian bounds on a convex sublevel set).
 -/
 
 public section
@@ -206,3 +221,75 @@ theorem lipschitzWith_sub_smul (hU : StrongConvexOn univ m U)
       (mul_le_mul_of_nonneg_right (le_max_left _ _) (norm_nonneg _))
 
 end StrongConvexOn
+
+namespace Convex
+
+variable {s : Set E} {g : E → E} {H : E → E →L[ℝ] E} {M : ℝ} {x y : E}
+
+/-- The mean value theorem for `⟪g ·, w⟫` on a convex set: the change of `⟪g ·, w⟫` between two
+points of `s` is the value of `⟪H z ·, w⟫` on their difference at some `z ∈ s`. -/
+private theorem exists_inner_sub_eq (hs : Convex ℝ s) (hH : ∀ x ∈ s, HasFDerivAt g (H x) x)
+    (hx : x ∈ s) (hy : y ∈ s) (w : E) : ∃ z ∈ s, ⟪g x - g y, w⟫_ℝ = ⟪H z (x - y), w⟫_ℝ := by
+  obtain ⟨z, hz, h⟩ := domain_mvt (f := fun u ↦ innerSL ℝ w (g u))
+    (f' := fun z ↦ (innerSL ℝ w).comp (H z))
+    (fun z hz ↦ ((innerSL ℝ w).hasFDerivAt.comp z (hH z hz)).hasFDerivWithinAt) hs hy hx
+  refine ⟨z, hs.segment_subset hy hx hz, ?_⟩
+  simpa [inner_sub_right, real_inner_comm w] using h
+
+/-- **Cocoercivity from a Hessian bound.** Let `g : E → E` have derivative `H x` at every point
+`x` of a convex set `s`, each `H x` a positive operator with `⟪H x v, v⟫ ≤ M * ‖v‖ ^ 2`. Then `g`
+is cocoercive on `s` with constant `M`: `‖g x - g y‖ ^ 2 ≤ M * ⟪g x - g y, x - y⟫` for
+`x, y ∈ s`. For a gradient `g = ∇ f` with Hessian `H` this is Nocedal–Wright (6.44). -/
+theorem norm_sub_sq_le_mul_inner_sub_of_hasFDerivAt (hs : Convex ℝ s)
+    (hH : ∀ x ∈ s, HasFDerivAt g (H x) x) (hpos : ∀ x ∈ s, (H x).IsPositive)
+    (hM : ∀ x ∈ s, ∀ v, ⟪H x v, v⟫_ℝ ≤ M * ‖v‖ ^ 2) (hx : x ∈ s) (hy : y ∈ s) :
+    ‖g x - g y‖ ^ 2 ≤ M * ⟪g x - g y, x - y⟫_ℝ := by
+  -- `⟪g x - g y, x - y⟫` is a value of the quadratic form of some `H z`.
+  obtain ⟨z, hz, hp⟩ := exists_inner_sub_eq hs hH hx hy (x - y)
+  have hp0 : 0 ≤ ⟪g x - g y, x - y⟫_ℝ := hp ▸ (hpos z hz).inner_nonneg_left _
+  have hpM : ⟪g x - g y, x - y⟫_ℝ ≤ M * ‖x - y‖ ^ 2 := hp ▸ hM z hz _
+  -- For every `t`, positivity of some `H z` at `t • (x - y) - (g x - g y)` gives a quadratic
+  -- inequality in `t`.
+  have key (t : ℝ) : 2 * t * ‖g x - g y‖ ^ 2 - t ^ 2 * ⟪g x - g y, x - y⟫_ℝ ≤
+      M * ‖g x - g y‖ ^ 2 := by
+    obtain ⟨z, hz, h⟩ :=
+      exists_inner_sub_eq hs hH hx hy ((2 * t) • (g x - g y) - t ^ 2 • (x - y))
+    generalize g x - g y = d at h ⊢
+    generalize x - y = u at h ⊢
+    have hsymm : ⟪H z d, u⟫_ℝ = ⟪H z u, d⟫_ℝ := by
+      rw [← ContinuousLinearMap.coe_coe, (hpos z hz).isSymmetric d u, real_inner_comm]
+    have h0 := (hpos z hz).inner_nonneg_left (t • u - d)
+    have h1 := hM z hz d
+    simp only [inner_sub_right, real_inner_smul_right, real_inner_self_eq_norm_sq] at h
+    simp only [map_sub, map_smul, inner_sub_left, inner_sub_right, real_inner_smul_left,
+      real_inner_smul_right, hsymm] at h0
+    nlinarith
+  rcases lt_or_ge 0 M with hM0 | hM0
+  · -- For `M > 0` the choice `t = M` gives the claim.
+    nlinarith [key M]
+  · -- For `M ≤ 0`, `⟪g x - g y, x - y⟫ = 0`, and the inequality at `t = 1` forces `g x = g y`.
+    have hp00 : ⟪g x - g y, x - y⟫_ℝ = 0 :=
+      le_antisymm (hpM.trans (mul_nonpos_of_nonpos_of_nonneg hM0 (sq_nonneg _))) hp0
+    rw [hp00, mul_zero]
+    nlinarith [key 1, mul_nonpos_of_nonpos_of_nonneg hM0 (sq_nonneg ‖g x - g y‖)]
+
+/-- **A Hessian bound gives a Lipschitz map.** Under the hypotheses of
+`Convex.norm_sub_sq_le_mul_inner_sub_of_hasFDerivAt`, `g` is `M`-Lipschitz on `s` (and constant on
+`s` when `M ≤ 0`). -/
+theorem lipschitzOnWith_of_hasFDerivAt_of_isPositive (hs : Convex ℝ s)
+    (hH : ∀ x ∈ s, HasFDerivAt g (H x) x) (hpos : ∀ x ∈ s, (H x).IsPositive)
+    (hM : ∀ x ∈ s, ∀ v, ⟪H x v, v⟫_ℝ ≤ M * ‖v‖ ^ 2) : LipschitzOnWith M.toNNReal g s := by
+  refine LipschitzOnWith.of_dist_le_mul fun x hx y hy ↦ ?_
+  rw [dist_eq_norm, dist_eq_norm, Real.coe_toNNReal']
+  have hc := hs.norm_sub_sq_le_mul_inner_sub_of_hasFDerivAt hH hpos hM hx hy
+  obtain ⟨z, hz, hp⟩ := exists_inner_sub_eq hs hH hx hy (x - y)
+  have hp0 : 0 ≤ ⟪g x - g y, x - y⟫_ℝ := hp ▸ (hpos z hz).inner_nonneg_left _
+  have hcs := real_inner_le_norm (g x - g y) (x - y)
+  have hsq : ‖g x - g y‖ * ‖g x - g y‖ ≤ ‖g x - g y‖ * (max M 0 * ‖x - y‖) := by
+    nlinarith [le_max_left M 0, le_max_right M 0]
+  rcases (norm_nonneg (g x - g y)).eq_or_lt with h | h
+  · rw [← h]
+    positivity
+  · exact le_of_mul_le_mul_left hsq h
+
+end Convex

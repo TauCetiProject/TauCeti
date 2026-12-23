@@ -12,7 +12,10 @@ public import TauCeti.Analysis.Convex.Strong
 public import TauCeti.Analysis.InnerProductSpace.Spectrum
 import TauCeti.Analysis.InnerProductSpace.Coercive
 import Mathlib.Analysis.Calculus.Deriv.Comp
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.Deriv.Slope
+import Mathlib.Analysis.Convex.Deriv
+import Mathlib.Analysis.InnerProductSpace.Calculus
 
 /-!
 # Hessians and convexity
@@ -27,9 +30,11 @@ endomorphism of `E`.
 `H` is a positive operator: it is symmetric by Schwarz's theorem, and `⟪H v, v⟫ ≥ 0` because
 `t ↦ ⟪∇ F (x + t • v), v⟫` is nondecreasing. In particular `det H ≥ 0`.
 
-Conversely, a real function on an open convex set whose gradient has a derivative `H x` with
-`⟪H x v, v⟫ ≥ 0` at every point is convex: along each segment it has a nonnegative second
-derivative.
+Conversely, a real function on a convex set whose gradient has a derivative `H x` with
+`m * ‖v‖ ^ 2 ≤ ⟪H x v, v⟫` at every point is `m`-strongly convex: along each segment it has second
+derivative at least `m` times the squared length. The set need not be open, so this applies to a
+convex sublevel set on which the Hessian is bounded below, as in the global convergence theory of
+quasi-Newton methods; `m = 0` gives convexity.
 
 ## Main statements
 
@@ -38,13 +43,17 @@ derivative.
   or real-valued, is a positive operator;
 * `StrongConvexOn.isInvertible_hessianOperator` — a positive strong convexity modulus
   gives an invertible Hessian at interior points of twice differentiability;
-* `TauCeti.convexOn_of_hasFDerivAt_gradient` — a function with positive Hessian on an open convex
-  set is convex there.
+* `TauCeti.strongConvexOn_of_hasFDerivAt_gradient` — a function whose Hessian is bounded below by
+  `m` on a convex set is `m`-strongly convex there;
+* `TauCeti.convexOn_of_hasFDerivAt_gradient` — a function with positive Hessian on a convex set is
+  convex there.
 
 ## References
 
 * R. T. Rockafellar, *Convex Analysis*, Princeton Mathematical Series 28, 1970, Theorem 4.5
   (second-order characterisation of convexity) and §24 (monotonicity of the subdifferential).
+* J. Nocedal and S. J. Wright, *Numerical Optimization*, 2nd ed., Springer, 2006, Assumption 6.1
+  (Hessian bounds on a convex sublevel set).
 -/
 
 public section
@@ -121,23 +130,60 @@ theorem _root_.StrongConvexOn.isInvertible_hessianOperator {s : Set E} {F : E �
   rw [RCLike.re_to_real, inner_hessianOperator_left]
   exact hF.le_fderiv_fderiv_self hx hd hd' v
 
-/-- **A function with positive Hessian is convex.** Let `s` be an open convex set and let
-`F : E → ℝ` be differentiable on `s`, with the gradient `∇ F` having derivative `H x` at each
+/-- **A Hessian bounded below gives strong convexity.** Let `s` be a convex set and let
+`F : E → ℝ` be differentiable at every point of `s`, with the gradient `∇ F` having derivative
+`H x` at each `x ∈ s`. If `m * ‖v‖ ^ 2 ≤ ⟪H x v, v⟫` for every `x ∈ s` and every `v`, then `F` is
+`m`-strongly convex on `s`. The set need not be open, and `m` may have any sign. -/
+theorem strongConvexOn_of_hasFDerivAt_gradient {s : Set E} (hs : Convex ℝ s) {F : E → ℝ}
+    {H : E → E →L[ℝ] E} {m : ℝ} (hF : ∀ x ∈ s, DifferentiableAt ℝ F x)
+    (hH : ∀ x ∈ s, HasFDerivAt (∇ F) (H x) x) (hm : ∀ x ∈ s, ∀ v, m * ‖v‖ ^ 2 ≤ ⟪H x v, v⟫_ℝ) :
+    StrongConvexOn s m F := by
+  refine ⟨hs, fun x hx y hy a b ha hb hab ↦ ?_⟩
+  -- Along `t ↦ x + t • (y - x)` on `[0, 1]`, the function `F` minus `m * ‖y - x‖ ^ 2 / 2 * t ^ 2`
+  -- has second derivative `⟪H (x + t • (y - x)) (y - x), y - x⟫ - m * ‖y - x‖ ^ 2 ≥ 0`, hence is
+  -- convex; compare its values at `0`, `1` and `b`.
+  set v := y - x
+  set c := m * ‖v‖ ^ 2
+  let A : ℝ → E := fun t ↦ x + t • v
+  have hA (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) : A t ∈ s := hs.add_smul_sub_mem hx hy ht
+  have hAd (t : ℝ) : HasDerivAt A v t := by
+    simpa [A] using ((hasDerivAt_id t).smul_const v).const_add x
+  let g : ℝ → ℝ := fun t ↦ F (A t) - c / 2 * t ^ 2
+  let g' : ℝ → ℝ := fun t ↦ ⟪∇ F (A t), v⟫_ℝ - c * t
+  have hg (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) : HasDerivAt g (g' t) t := by
+    have h1 := (hF _ (hA t ht)).hasGradientAt.hasFDerivAt.comp_hasDerivAt t (hAd t)
+    rw [toDual_apply_apply] at h1
+    have h2 := (hasDerivAt_pow 2 t).const_mul (c / 2)
+    exact (h1.sub h2).congr_deriv (by simp only [g']; ring)
+  have hg' (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) : HasDerivAt g' (⟪H (A t) v, v⟫_ℝ - c) t := by
+    have h0 : HasDerivAt (fun t ↦ ∇ F (A t)) (H (A t) v) t :=
+      (hH _ (hA t ht)).comp_hasDerivAt t (hAd t)
+    have h1 := HasDerivAt.inner ℝ h0 (hasDerivAt_const t v)
+    have h2 := (hasDerivAt_id t).const_mul c
+    exact (h1.sub h2).congr_deriv (by simp)
+  have hconv : ConvexOn ℝ (Icc 0 1) g := by
+    refine convexOn_of_hasDerivWithinAt2_nonneg (convex_Icc 0 1)
+      (fun t ht ↦ (hg t ht).continuousAt.continuousWithinAt)
+      (fun t ht ↦ (hg t (interior_subset ht)).hasDerivWithinAt)
+      (fun t ht ↦ (hg' t (interior_subset ht)).hasDerivWithinAt) fun t ht ↦ ?_
+    linarith [hm _ (hA t (interior_subset ht)) v]
+  have key := hconv.2 (left_mem_Icc.2 zero_le_one) (right_mem_Icc.2 zero_le_one) ha hb hab
+  simp only [g, A, v, smul_eq_mul, mul_zero, mul_one, zero_add, add_zero, zero_smul, one_smul,
+    add_sub_cancel, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, one_pow] at key
+  have hAb : x + b • (y - x) = a • x + b • y := by rw [show a = 1 - b by linarith]; module
+  rw [hAb] at key
+  rw [norm_sub_rev, smul_eq_mul, smul_eq_mul]
+  linear_combination key + (c * b / 2) * hab
+
+/-- **A function with positive Hessian is convex.** Let `s` be a convex set and let `F : E → ℝ` be
+differentiable at every point of `s`, with the gradient `∇ F` having derivative `H x` at each
 `x ∈ s`. If `⟪H x v, v⟫ ≥ 0` for every `x ∈ s` and every `v`, then `F` is convex on `s`. This is
 the converse of `ConvexOn.isPositive_of_hasFDerivAt_gradient`. -/
-theorem convexOn_of_hasFDerivAt_gradient {s : Set E} (hs : Convex ℝ s) (hso : IsOpen s)
-    {F : E → ℝ} {H : E → E →L[ℝ] E} (hF : ∀ x ∈ s, DifferentiableAt ℝ F x)
+theorem convexOn_of_hasFDerivAt_gradient {s : Set E} (hs : Convex ℝ s) {F : E → ℝ}
+    {H : E → E →L[ℝ] E} (hF : ∀ x ∈ s, DifferentiableAt ℝ F x)
     (hH : ∀ x ∈ s, HasFDerivAt (∇ F) (H x) x) (hpos : ∀ x ∈ s, ∀ v, 0 ≤ ⟪H x v, v⟫_ℝ) :
-    ConvexOn ℝ s F := by
-  -- Through the Riesz isomorphism `L`, `fderiv ℝ F = L ∘ ∇ F` has derivative `L ∘ H x`, whose
-  -- value on `(v, v)` is `⟪H x v, v⟫`; apply the second-order criterion with modulus `0`.
-  set L : E →L[ℝ] StrongDual ℝ E := (toDual ℝ E).toContinuousLinearEquiv.toContinuousLinearMap
-  have hL : fderiv ℝ F = fun y => L (∇ F y) := funext fun y => by simp [L, toDual_gradient]
-  have hH' (x : E) (hx : x ∈ s) : HasFDerivAt (fderiv ℝ F) (L ∘L H x) x :=
-    hL ▸ L.hasFDerivAt.comp x (hH x hx)
-  refine strongConvexOn_zero.1 ((strongConvexOn_iff_le_fderiv_fderiv_self hso hs
-    (fun x hx => (hF x hx).differentiableWithinAt)
-    (fun x hx => (hH' x hx).differentiableAt.differentiableWithinAt)).2 fun x hx v => ?_)
-  simpa [(hH' x hx).fderiv, L] using hpos x hx v
+    ConvexOn ℝ s F :=
+  strongConvexOn_zero.1 <| strongConvexOn_of_hasFDerivAt_gradient hs hF hH fun x hx v ↦ by
+    simpa using hpos x hx v
 
 end TauCeti
