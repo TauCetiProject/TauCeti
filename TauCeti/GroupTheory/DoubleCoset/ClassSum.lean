@@ -243,20 +243,13 @@ theorem map_doubleCosetClassSum [Finite (DoubleCoset.Quotient (Γ : Set G) K)] (
   simp only [doubleCosetClassSum_def, φ.map_finsum (Set.toFinite _), map_rat_smul,
     Function.comp_apply]
 
-/-- Injective additive maps of the values commute with class sums, also over infinitely many
-classes: there both summands have infinite support, and both sums are `0`. -/
+/-- Injective additive maps of the values commute with class sums, with no finiteness hypothesis on
+the classes: `φ` sends the summand to a function with the same support (Mathlib's
+`AddMonoidHom.map_finsum_of_injective`). -/
 theorem map_doubleCosetClassSum_of_injective (φ : W →+ W') (hφ : Function.Injective φ)
     (f : G → W) : φ (doubleCosetClassSum Γ K f) = doubleCosetClassSum Γ K (φ ∘ f) := by
   simp only [doubleCosetClassSum_def, Function.comp_apply, ← map_rat_smul φ]
-  by_cases hs : (Function.support fun q : DoubleCoset.Quotient (Γ : Set G) K ↦
-      (Nat.card (mackeySubgroup q.out K Γ) : ℚ)⁻¹ • f q.out).Finite
-  · exact φ.map_finsum hs
-  · have h_supp : (Function.support fun q : DoubleCoset.Quotient (Γ : Set G) K ↦
-        φ ((Nat.card (mackeySubgroup q.out K Γ) : ℚ)⁻¹ • f q.out)) =
-          Function.support fun q : DoubleCoset.Quotient (Γ : Set G) K ↦
-            (Nat.card (mackeySubgroup q.out K Γ) : ℚ)⁻¹ • f q.out :=
-      Function.support_comp_eq φ (map_eq_zero_iff φ hφ) _
-    rw [finsum_of_infinite_support hs, map_zero, finsum_of_infinite_support (h_supp ▸ hs)]
+  exact φ.map_finsum_of_injective hφ _
 
 /-- **Integrality of class sums.** If `A` is a common multiple of the orders of all stabilisers
 `Γ ∩ g K g⁻¹` and every value of `f` lies in an additive submonoid `S`, then `A` times the class
