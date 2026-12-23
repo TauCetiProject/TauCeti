@@ -19,7 +19,10 @@ import TauCeti.Topology.VectorBundle.GrassmannBundle.Degenerate
 At a tangent plane represented by its orthogonal projector `P`, the tangential divergence
 of a vector field `X` is the trace of `P ∘ ∇X`, where `∇` is the Levi-Civita connection.
 For compactly supported `C¹` fields this gives a compactly supported continuous test on the
-Grassmann bundle. Its integral against a varifold is the weak first variation.
+Grassmann bundle. Its integral against a varifold is the weak first variation. It is local: it
+depends only on the part of the varifold over the support of the field
+(`TauCeti.grassmannBundle.firstVariation_restrict`), and vanishes when that support has zero weight
+(`TauCeti.grassmannBundle.firstVariation_eq_zero_of_weight_eq_zero`).
 
 ## References
 
@@ -303,6 +306,23 @@ theorem firstVariation_finrank [MeasurableSpace M] [BorelSpace M]
   simpa only [coe_projHomeomorphFinrank, weight_def] using
     ((projHomeomorphFinrank E (TangentSpace I : M → Type _)).measurableEmbedding.integral_map
     (μ := V) (Manifold.divergence I X)).symm
+
+/-- The part `V⌞W` of `V` over `W` has the first variation of `V` at the fields supported in
+`W`. -/
+theorem firstVariation_restrict (V : Measure (G k)) {X : (x : M) → TangentSpace I x} {W : Set M}
+    (hXW : tsupport (α := E) X ⊆ W) :
+    firstVariation I (V.restrict (proj ⁻¹' W)) X = firstVariation I V X :=
+  setIntegral_eq_integral_of_forall_compl_eq_zero fun p hp ↦
+    tangentialDivergence_eq_zero_of_notMem_tsupport I p fun h ↦ hp (mem_preimage.2 (hXW h))
+
+/-- The first variation of a field supported in a set of zero weight is `0`. -/
+theorem firstVariation_eq_zero_of_weight_eq_zero [MeasurableSpace M] [BorelSpace M]
+    {V : Measure (G k)} {X : (x : M) → TangentSpace I x} {U : Set M} (h : weight V U = 0)
+    (hXU : tsupport (α := E) X ⊆ U) : firstVariation I V X = 0 := by
+  have hX0 := measure_mono_null hXU h
+  rw [weight_apply (isClosed_tsupport (α := E) X).measurableSet] at hX0
+  rw [← firstVariation_restrict I V (W := tsupport (α := E) X) subset_rfl,
+    Measure.restrict_eq_zero.2 hX0, firstVariation_zero_measure]
 
 /-- Weak first variation is additive in compactly supported `C¹` vector fields. -/
 theorem firstVariation_add (V : Measure (G k)) [IsFiniteMeasureOnCompacts V]
