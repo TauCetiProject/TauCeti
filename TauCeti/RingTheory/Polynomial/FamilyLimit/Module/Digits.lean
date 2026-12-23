@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Polynomial.Module.Basic
 public import TauCeti.RingTheory.Polynomial.FamilyLimit.Module
 import Mathlib.Algebra.GroupWithZero.Action.Regular
-import TauCeti.Algebra.Exact.Pi
 import TauCeti.Algebra.Polynomial.Module.DegreeLT
 import TauCeti.Algebra.Polynomial.Module.Regular
 import TauCeti.RingTheory.Ideal.Operations
@@ -47,8 +46,8 @@ finiteness or torsion-freeness is assumed.
   `TauCeti.PolyFamilyLimitModule.hasSum_iff_digitsEquiv_eq`: an element is the sum of its digit
   expansion, and of no other expansion in such blocks.
 * `TauCeti.PolyFamilyLimitModule.digitsEquiv_map`: the digits are natural in `M`.
-* `TauCeti.PolyFamilyLimitModule.mem_range_map_subtype_iff`: the elements that come from a submodule
-  `P` of `M` are those with all digits in `P`.
+* `TauCeti.PolyFamilyLimitModule.mem_range_map_mapLinear_iff`: the image of the map induced by
+  `φ : M → M'` consists of the elements with all digits in the image of `φ`.
 * `TauCeti.PolyFamilyLimitModule.map_mapLinear_exact`,
   `TauCeti.PolyFamilyLimitModule.map_mapLinear_injective`: exactness. Surjective maps induce
   surjective maps by `TauCeti.PolyFamilyLimitModule.map_surjective`, which needs no monic chain.
@@ -387,19 +386,21 @@ theorem digitsEquiv_map {M' : Type*} [AddCommGroup M'] [Module R M'] (φ : M →
   rw [proj_map, proj_digitsEquiv_symm hp hm, proj_digitsEquiv_symm hp hm, Submodule.mapQ_apply]
   simp only [map_sum, _root_.map_smul, mapLinear_apply, map_single]
 
-/-- For a submodule `P` of `M`, an element of the limit comes from the limit of the quotients of
-`P[q]` exactly when all its digits lie in `P`. -/
-theorem mem_range_map_subtype_iff {P : Submodule R M}
-    {x : PolyFamilyLimitModule g (PolynomialModule R M)} :
-    x ∈ LinearMap.range (map g (mapLinear P.subtype)) ↔ ∀ n k, digitsEquiv M hp x n k ∈ P := by
+/-- An element of the limit for `M'` lies in the image of the map induced by `φ : M → M'` exactly
+when all its digits lie in the image of `φ`. -/
+theorem mem_range_map_mapLinear_iff {M' : Type*} [AddCommGroup M'] [Module R M'] {φ : M →ₗ[R] M'}
+    {x : PolyFamilyLimitModule g (PolynomialModule R M')} :
+    x ∈ LinearMap.range (map g (mapLinear φ)) ↔
+      ∀ n k, digitsEquiv M' hp x n k ∈ LinearMap.range φ := by
   constructor
   · rintro ⟨y, rfl⟩ n k
-    rw [digitsEquiv_map, Submodule.subtype_apply]
-    exact (digitsEquiv P hp y n k).property
+    rw [digitsEquiv_map]
+    exact LinearMap.mem_range_self φ _
   · intro h
-    refine ⟨(digitsEquiv P hp).symm fun n k ↦ ⟨_, h n k⟩, (digitsEquiv M hp).injective ?_⟩
+    choose c hc using h
+    refine ⟨(digitsEquiv M hp).symm c, (digitsEquiv M' hp).injective ?_⟩
     ext n k
-    rw [digitsEquiv_map, LinearEquiv.apply_symm_apply, Submodule.subtype_apply]
+    rw [digitsEquiv_map, LinearEquiv.apply_symm_apply, hc]
 
 end Digits
 
@@ -429,15 +430,11 @@ theorem map_mapLinear_injective {φ : M →ₗ[R] M'} (hφ : Function.Injective 
 limits. -/
 theorem map_mapLinear_exact {φ : M →ₗ[R] M'} {ψ : M' →ₗ[R] M''} (hφψ : Function.Exact φ ψ) :
     Function.Exact (map g (mapLinear φ)) (map g (mapLinear ψ)) := by
-  -- The digits are an isomorphism from the pair of induced maps to products of copies of `φ`, `ψ`.
-  refine (Function.Exact.iff_of_ladder_addEquiv (digitsEquiv M hp).toAddEquiv
-    (digitsEquiv M' hp).toAddEquiv (digitsEquiv M'' hp).toAddEquiv
-    (f₁₂ := (map g (mapLinear φ)).toAddMonoidHom) (f₂₃ := (map g (mapLinear ψ)).toAddMonoidHom)
-    (g₁₂ := (LinearMap.piMap fun _ ↦ LinearMap.piMap fun _ ↦ φ).toAddMonoidHom)
-    (g₂₃ := (LinearMap.piMap fun _ ↦ LinearMap.piMap fun _ ↦ ψ).toAddMonoidHom)
-    (DFunLike.coe_injective (digitsEquiv_comp_map hp φ).symm)
-    (DFunLike.coe_injective (digitsEquiv_comp_map hp ψ).symm)).1 ?_
-  exact .piMap fun _ ↦ .piMap fun _ ↦ hφψ
+  rw [LinearMap.exact_iff] at hφψ ⊢
+  ext x
+  rw [LinearMap.mem_ker, mem_range_map_mapLinear_iff hp, ← hφψ,
+    ← (digitsEquiv M'' hp).map_eq_zero_iff]
+  simp only [funext_iff, digitsEquiv_map, Pi.zero_apply, LinearMap.mem_ker]
 
 end Exact
 

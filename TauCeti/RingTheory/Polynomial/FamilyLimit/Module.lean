@@ -111,6 +111,8 @@ divisibility, the kernels of the single projections already form such a basis, a
 * `TauCeti.PolyFamilyLimitModule.proj_map`, `TauCeti.PolyFamilyLimitModule.map_of`,
   `TauCeti.PolyFamilyLimitModule.map_id`, `TauCeti.PolyFamilyLimitModule.map_comp`: the coordinates
   of the induced map, its compatibility with `TauCeti.PolyFamilyLimitModule.of`, and functoriality.
+* `TauCeti.PolyFamilyLimitModule.map_zero`, `TauCeti.PolyFamilyLimitModule.map_add`,
+  `TauCeti.PolyFamilyLimitModule.map_sum`: the induced map is additive in the linear map.
 * `TauCeti.PolyFamilyLimitModule.map_surjective`: for a directed family with a countable cofinal
   subfamily, a surjective linear map induces a surjective map of limits.
 
@@ -612,6 +614,24 @@ theorem map_comp (ψ : N' →ₗ[R[X]] N'') (φ : N →ₗ[R[X]] N') :
   LinearMap.ext fun x ↦ ext fun i ↦ by
     rw [LinearMap.comp_apply, proj_map, proj_map, proj_map,
       ← LinearMap.comp_apply (Submodule.mapQ _ _ ψ _), ← Submodule.mapQ_comp]
+
+/-- The zero map induces the zero map. -/
+@[simp]
+protected theorem map_zero : map g (0 : N →ₗ[R[X]] N') = 0 :=
+  LinearMap.ext fun x ↦ ext fun i ↦ by
+    rw [proj_map, Submodule.mapQ_zero, LinearMap.zero_apply, LinearMap.zero_apply, map_zero]
+
+/-- The induced map is additive in the linear map. -/
+protected theorem map_add (φ ψ : N →ₗ[R[X]] N') : map g (φ + ψ) = map g φ + map g ψ :=
+  LinearMap.ext fun x ↦ ext fun i ↦ by
+    obtain ⟨n, hn⟩ := Submodule.Quotient.mk_surjective _ (proj i x)
+    simp only [LinearMap.add_apply, map_add, proj_map, ← hn, Submodule.mapQ_apply,
+      Submodule.Quotient.mk_add]
+
+/-- A finite sum of linear maps induces the sum of the induced maps. -/
+protected theorem map_sum {κ : Type*} (s : Finset κ) (φ : κ → N →ₗ[R[X]] N') :
+    map g (∑ k ∈ s, φ k) = ∑ k ∈ s, map g (φ k) :=
+  map_sum (⟨⟨map g, PolyFamilyLimitModule.map_zero⟩, PolyFamilyLimitModule.map_add⟩ : _ →+ _) φ s
 
 /-- **A surjective linear map induces a surjective map of limits**, for a family that is directed
 for divisibility and has a countable cofinal subfamily. -/

@@ -132,13 +132,13 @@ theorem ofTensorProduct_surjective [Module.Finite R M] :
       rw [← LinearEquiv.refl_apply (R := R[X]) (1 : R[X]),
         ← LinearEquiv.polyFamilyLimitModuleEquiv_apply, LinearEquiv.apply_symm_apply]
     simp [map_comp, h]
+  have hsum : (Fintype.linearCombination R[X] fun j ↦ (single R 0 (m j) : PolynomialModule R M)) =
+      ∑ j, (LinearMap.toSpanSingleton R[X] _ (single R 0 (m j))).comp (LinearMap.proj j) := by
+    refine LinearMap.ext fun v ↦ ?_
+    simp [Fintype.linearCombination_apply]
   refine ⟨∑ j, a j ⊗ₜ m j, ?_⟩
   simp only [map_sum, ofTensorProduct_tmul, ha]
-  refine ext fun i ↦ ?_
-  obtain ⟨v, hv⟩ := Submodule.Quotient.mk_surjective _ (proj i y)
-  simp only [map_sum, proj_map, ← hv, Submodule.mapQ_apply, LinearMap.comp_apply,
-    LinearMap.proj_apply, LinearMap.toSpanSingleton_apply, Fintype.linearCombination_apply]
-  simp only [← Submodule.mkQ_apply, map_sum]
+  rw [hsum, PolyFamilyLimitModule.map_sum, LinearMap.sum_apply]
 
 /-- **The image of the tensor comparison** consists of the elements that come from the limit for
 some finitely generated submodule of `M`, if the family is directed for divisibility and has a
@@ -216,7 +216,8 @@ theorem mem_range_ofTensorProduct_iff_digitsEquiv
     x ∈ LinearMap.range (ofTensorProduct g M) ↔
       ∃ P : Submodule R M, P.FG ∧ ∀ n k, digitsEquiv M hp x n k ∈ P := by
   obtain ⟨u, hu⟩ := hp.exists_seq_forall_exists_dvd
-  simp only [mem_range_ofTensorProduct_iff hp.directed hu, mem_range_map_subtype_iff hp]
+  simp only [mem_range_ofTensorProduct_iff hp.directed hu, mem_range_map_mapLinear_iff hp,
+    Submodule.range_subtype]
 
 /-- If the degrees of the chain are strictly increasing, the sum of a series `∑ p n • b n` with
 constant vectors `b n ∈ M` lies in the image of the tensor comparison exactly when the `b n` lie in
