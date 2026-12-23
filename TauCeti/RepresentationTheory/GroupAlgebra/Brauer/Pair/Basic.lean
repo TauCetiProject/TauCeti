@@ -163,6 +163,8 @@ theorem idempotent_smul (g : G) (P : BrauerPair R G p) :
     (g • P).idempotent = conjRepresentation R G g P.idempotent := by
   rw [idempotent_def P, conjRepresentation_apply, ← mapDomainRingHom_domCongr_centralizerMap _
     (Subgroup.coe_pointwise_smul (MulAut.conj g) P.subgroup).symm]
+  -- The `subgroup` and `block` fields of `g • P` hold by definition of the action, and the coercion
+  -- of its block to the group algebra is `Subalgebra.centerCongr_apply_coe`.
   exact idempotent_def (g • P)
 
 noncomputable instance instMulAction : MulAction G (BrauerPair R G p) where
@@ -311,6 +313,8 @@ theorem idempotent_ofBlock {b : Subalgebra.center R (MonoidAlgebra R G)}
       (domCongr R R Subgroup.centralizerBotEquiv (b : MonoidAlgebra R G)) = b := by
     rw [domCongr_eq_mapDomainRingHom, ← RingHom.comp_apply, ← mapDomainRingHom_comp, h,
       mapDomainRingHom_id, RingHom.id_apply]
+  -- The `subgroup` and `block` fields hold by definition of `ofBlock`, and the coercion of the
+  -- block to the group algebra is `Subalgebra.centerCongr_apply_coe`.
   exact (idempotent_def (ofBlock p hb)).trans h'
 
 /-- A block is determined by its Brauer pair `(1, e_B)`. -/
@@ -344,10 +348,12 @@ theorem exists_eq_ofBlock {P : BrauerPair R G p} (hP : P.subgroup = ⊥) :
   obtain rfl : Q = ⊥ := hP
   refine ⟨_, hf.domCongr Subgroup.centralizerBotEquiv.symm, ?_⟩
   ext1
-  · rfl
-  · simp only [idempotent_def, ofBlock]
-    congr 1
-    exact ((domCongr R R (Subgroup.centralizerBotEquiv (G := G))).apply_symm_apply _).symm
+  · exact (subgroup_ofBlock _).symm
+  · have h : (Subgroup.centralizer ((⊥ : Subgroup G) : Set G)).subtype =
+        Subgroup.centralizerBotEquiv.symm.toMonoidHom :=
+      MonoidHom.ext fun c => (Subgroup.centralizerBotEquiv_symm_apply c).symm
+    rw [idempotent_ofBlock, idempotent_def, h, ← domCongr_eq_mapDomainRingHom (k := R)]
+    exact (Subalgebra.centerCongr_apply_coe _ f).symm
 
 end Semiring
 

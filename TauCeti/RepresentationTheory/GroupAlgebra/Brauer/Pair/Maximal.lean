@@ -96,7 +96,7 @@ private theorem eq_zero_of_brauerProjection_eq_zero
     (Q := P.subgroup.subgroupOf (MulAction.stabilizer G P))
     (P.isPGroup.comap_of_injective _ (Subgroup.subtype_injective _))
     (center_le_conjInvariants _ hz) hidem hne
-    (brauerProjection_eq_zero_of_mapDomainRingHom_subtype ?_)
+    ((brauerProjection_map_mapDomainRingHom_eq_zero_iff (Subgroup.subtype_injective _)).1 ?_)
   rwa [Subgroup.map_subgroupOf_eq_of_le P.subgroup_le_stabilizer]
 
 /-- The block `f` of `(Q, f)` is a block idempotent of the stabilizer `I` of the pair: a central
@@ -144,8 +144,8 @@ private theorem exists_relTrace_eq_idempotent (hP : IsMax P) :
     rw [← Subgroup.map_subgroupOf_eq_of_le P.subgroup_le_stabilizer]
     exact Subgroup.map_mono hQD
   have hne : brauerProjection (D.map I.subtype) P.idempotent ≠ 0 := fun h =>
-    hD.brauerProjection_ne_zero (brauerProjection_eq_zero_of_mapDomainRingHom_subtype
-      (by rwa [mapDomainRingHom_stabilizerBlock]))
+    hD.brauerProjection_ne_zero ((brauerProjection_map_mapDomainRingHom_eq_zero_iff
+      I.subtype_injective).1 (by rwa [mapDomainRingHom_stabilizerBlock]))
   -- A Brauer pair over the defect group `D` contains `(Q, f)`, so `D = Q` by maximality.
   obtain ⟨P₁, hP₁, hne₁⟩ := exists_brauerProjection_mul_block_ne_zero (hD.isPGroup.map _) hne
   have hinv : P.idempotent ∈ conjInvariants R P₁.subgroup :=

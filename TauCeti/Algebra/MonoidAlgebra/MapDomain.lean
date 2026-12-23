@@ -304,8 +304,11 @@ theorem mapDomainRingEquiv_eq_mapDomain [Monoid M] [Monoid N] (e : M ≃* N)
 along it. -/]
 theorem domCongr_eq_mapDomainRingHom {k : Type*} [CommSemiring k] [Algebra k R] [Monoid M]
     [Monoid N] (e : M ≃* N) (x : MonoidAlgebra R M) :
-    domCongr k R e x = mapDomainRingHom R e.toMonoidHom x :=
-  mapDomainRingEquiv_eq_mapDomain e x
+    domCongr k R e x = mapDomainRingHom R e.toMonoidHom x := by
+  ext n
+  obtain ⟨m, rfl⟩ := e.surjective n
+  rw [coeff_domCongr, mapDomainRingHom_apply, coeff_mapDomain, MulEquiv.symm_apply_apply]
+  exact (Finsupp.mapDomain_apply_of_injective e.injective x.coeff m).symm
 
 section Group
 
