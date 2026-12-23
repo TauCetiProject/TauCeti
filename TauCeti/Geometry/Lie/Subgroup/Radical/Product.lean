@@ -38,8 +38,8 @@ theorem eventually_exists_mul_centralizerModRadical (H : Subgroup Aˣ)
     (hn : H ≤ Subgroup.normalizer (N : Set Aˣ)) {B : Set Aˣ} (hb : B ∈ 𝓝 1) :
     ∀ᶠ g in 𝓝[(H : Set Aˣ)] 1, ∃ n ∈ N, ∃ c ∈ centralizerModRadical H N,
       n ∈ B ∧ c ∈ B ∧ g = n * c :=
-  eventually_exists_mul_of_normalizer H hH hN (isClosed_centralizerModRadical hH N)
+  eventually_exists_mul_of_normalizer H hH hN
     ((centralizerModRadical_le H N).trans hn)
-    (linearLieSubalgebra_le_sup_centralizerModRadical hH hle hn) hb
+    (linearLieSubalgebra_le_sup_centralizerModRadical hle hn) hb
 
 end Subgroup

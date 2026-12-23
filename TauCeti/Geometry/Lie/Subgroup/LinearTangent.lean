@@ -9,13 +9,15 @@ public import TauCeti.Geometry.Lie.Subgroup.Units
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
 
 /-!
-# Tangent spaces of closed subgroups in a linear representation
+# Tangent spaces of subgroups in a linear representation
 
 Use the algebra of the representation as the common ambient space.
-For a closed subgroup and a closed embedding, tangent vectors are exactly
-the generators of exponential lines in the image of the subgroup.
-The map `TauCeti.linearExp` lifts the exponential to the group. On tangent
-vectors the lift lies in the subgroup and maps back to the given exponential.
+For every subgroup and every representation, tangent vectors are exactly
+the generators of exponential lines in the image of the subgroup
+(`Subgroup.mem_linearTangent_iff`). For a closed subgroup and a closed embedding, logarithms of
+elements near one are tangent (`Subgroup.eventually_log_mem_linearTangent`).
+The map `TauCeti.linearExp` lifts the exponential to the group. For an injective representation, on
+tangent vectors the lift lies in the subgroup and maps back to the given exponential.
 -/
 
 public section
@@ -49,36 +51,35 @@ theorem linearTangent_mono (ρ : G →* Rˣ) (h : H ≤ K) :
     linearTangent ρ H ≤ linearTangent ρ K :=
   Subgroup.linearLieSubalgebra_mono (Subgroup.map_mono h)
 
+/-- A vector is tangent to a subgroup if and only if the whole exponential line belongs to the
+image of the subgroup. -/
+theorem mem_linearTangent_iff :
+    z ∈ linearTangent ρ H ↔ ∀ t : ℝ, TauCeti.expUnit (t • z) ∈ H.map ρ :=
+  Subgroup.mem_linearLieSubalgebra_iff.trans
+    Subgroup.mem_linearLieAlgebra_iff
+
 variable [TopologicalSpace G] (hρ : IsClosedEmbedding ρ)
 
 include hρ
 
-/-- For closed subgroups, an inclusion of tangent spaces gives inclusion
-of the subgroups when the smaller subgroup is connected. -/
+/-- If a closed connected subgroup has its tangent space in that of a second subgroup,
+then the first subgroup is contained in the second. -/
 theorem _root_.Topology.IsClosedEmbedding.le_of_linearTangent_le
     (hH : IsClosed (H : Set G)) [ConnectedSpace H]
-    (hK : IsClosed (K : Set G)) (h : linearTangent ρ H ≤ linearTangent ρ K) : H ≤ K := by
+    (h : linearTangent ρ H ≤ linearTangent ρ K) : H ≤ K := by
   have hc : IsConnected (H : Set G) := isConnected_iff_connectedSpace.mpr inferInstance
   exact (Subgroup.map_le_map_iff_of_injective hρ.injective).mp
     (Subgroup.le_of_linearLieSubalgebra_le (hρ.isClosedMap _ hH)
-      (hc.image ρ hρ.continuous.continuousOn).isPreconnected (hρ.isClosedMap _ hK)
+      (hc.image ρ hρ.continuous.continuousOn).isPreconnected
       (fun _ hz ↦ mem_linearTangent_iff_mem_linearLieSubalgebra.mp
         (h (mem_linearTangent_iff_mem_linearLieSubalgebra.mpr hz))))
 
-/-- Two nested connected closed subgroups of the same dimension coincide. -/
+/-- If the larger subgroup is closed and connected, equal dimensions imply equality. -/
 theorem _root_.Topology.IsClosedEmbedding.eq_of_le_of_finrank_linearTangent_le
-    (hH : IsClosed (H : Set G))
     (hK : IsClosed (K : Set G)) [ConnectedSpace K] (h : H ≤ K)
     (hd : finrank ℝ (linearTangent ρ K) ≤ finrank ℝ (linearTangent ρ H)) : H = K := by
   have he := Submodule.eq_of_le_of_finrank_le (linearTangent_mono ρ h) hd
-  exact le_antisymm h (hρ.le_of_linearTangent_le hK hH he.ge)
-
-/-- A vector is tangent to a closed subgroup if and only if the whole
-exponential line belongs to the image of the subgroup. -/
-theorem mem_linearTangent_iff (hH : IsClosed (H : Set G)) :
-    z ∈ linearTangent ρ H ↔ ∀ t : ℝ, TauCeti.expUnit (t • z) ∈ H.map ρ :=
-  (Subgroup.mem_linearLieSubalgebra_iff (hρ.isClosedMap _ hH)).trans
-    Subgroup.mem_linearLieAlgebra_iff
+  exact le_antisymm h (hρ.le_of_linearTangent_le hK he.ge)
 
 end Subgroup
 
@@ -103,7 +104,7 @@ theorem eventually_log_mem_linearTangent {G : Type*} [Group G] [TopologicalSpace
   have hk : IsClosed (H.map ρ : Set Rˣ) := hρ.isClosedMap _ hH
   filter_upwards [ht.eventually (eventually_log_mem_linearLieAlgebra_of_isClosed hk)] with u hu
   exact mem_linearTangent_iff_mem_linearLieSubalgebra.mpr
-    ((Subgroup.mem_linearLieSubalgebra_iff hk).mpr hu)
+    (Subgroup.mem_linearLieSubalgebra_iff.mpr hu)
 
 end Subgroup
 
@@ -157,27 +158,28 @@ end
 
 variable [FiniteDimensional ℝ R]
 
-variable {ρ : G →* Rˣ} {H : Subgroup G} {v : R}
-  [TopologicalSpace G] (hρ : IsClosedEmbedding ρ)
+variable {ρ : G →* Rˣ} {H : Subgroup G} {v : R} (hρ : Function.Injective ρ)
 
 include hρ in
-private theorem linearExp_mem_and_map (hH : IsClosed (H : Set G)) (hv : v ∈ linearTangent ρ H) :
+private theorem linearExp_mem_and_map (hv : v ∈ linearTangent ρ H) :
     linearExp ρ v ∈ H ∧ ρ (linearExp ρ v) = TauCeti.expUnit v := by
-  obtain ⟨g, hg, he⟩ := (mem_linearTangent_iff hρ hH).mp hv 1
+  obtain ⟨g, hg, he⟩ := mem_linearTangent_iff.mp hv 1
   rw [one_smul] at he
-  rw [linearExp_eq_of_map_eq_expUnit hρ.injective he]
+  rw [linearExp_eq_of_map_eq_expUnit hρ he]
   exact ⟨hg, he⟩
 
 include hρ in
-/-- A tangent vector exponentiates to an element of the closed subgroup. -/
-theorem linearExp_mem (hH : IsClosed (H : Set G)) (hv : v ∈ linearTangent ρ H) :
+/-- For an injective representation, a tangent vector exponentiates to an element of the
+subgroup. -/
+theorem linearExp_mem (hv : v ∈ linearTangent ρ H) :
     linearExp ρ v ∈ H :=
-  (linearExp_mem_and_map hρ hH hv).1
+  (linearExp_mem_and_map hρ hv).1
 
 include hρ in
-/-- The representation sends the lifted exponential to the exponential of the vector. -/
-theorem map_linearExp (hH : IsClosed (H : Set G)) (hv : v ∈ linearTangent ρ H) :
+/-- An injective representation sends the lifted exponential of a tangent vector to the exponential
+of the vector. -/
+theorem map_linearExp (hv : v ∈ linearTangent ρ H) :
     ρ (linearExp ρ v) = TauCeti.expUnit v :=
-  (linearExp_mem_and_map hρ hH hv).2
+  (linearExp_mem_and_map hρ hv).2
 
 end TauCeti

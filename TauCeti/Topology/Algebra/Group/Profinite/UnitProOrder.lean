@@ -11,6 +11,7 @@ public import TauCeti.Topology.Algebra.Group.Profinite.Order
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Basic
 import Mathlib.Topology.Separation.Connected
 import TauCeti.Data.Nat.Cast.Prime
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 import TauCeti.Topology.Algebra.Group.Subgroup
 import TauCeti.Topology.Algebra.Group.Profinite.ProP.Subgroup
@@ -64,6 +65,8 @@ non-discrete totally disconnected topological group admitting a compact open pro
   multiplicativity equivalence on compact groups.
 * `TauCeti.HasUnitProOrder.subgroup`: inheritance from a profinite group to an arbitrary subgroup
   (in particular to every closed subgroup).
+* `TauCeti.HasUnitProOrder.of_isEmbedding`: inheritance along an embedding of topological groups
+  into a profinite group.
 * `TauCeti.IsProP.hasUnitProOrder`, `TauCeti.IsProP.hasUnitProOrder_iff`: invertible pro-order for
   compact pro-`p` groups when `IsUnit (p : A)`, and the exact criterion for nontrivial profinite
   pro-`p` groups.
@@ -453,7 +456,7 @@ theorem HasUnitProOrder.subgroup [IsTopologicalGroup U] [CompactSpace U]
     [TotallyDisconnectedSpace U] (hU : HasUnitProOrder A U) (H : Subgroup U) :
     HasUnitProOrder A H := by
   intro V
-  obtain ⟨N, hNV⟩ := H.exists_openNormalSubgroup_comap_le V
+  obtain ⟨N, hNV⟩ := H.exists_openNormalSubgroup_comap_le V.toOpenSubgroup
   have hdvd₁ : Nat.card (H ⧸ V.toSubgroup) ∣
       Nat.card (H.map (QuotientGroup.mk' N.toSubgroup)) := by
     rw [← V.toSubgroup.index_eq_card, ← Subgroup.index_comap_subtype_eq_card_map]
@@ -463,6 +466,15 @@ theorem HasUnitProOrder.subgroup [IsTopologicalGroup U] [CompactSpace U]
     ⟨(H.map (QuotientGroup.mk' N.toSubgroup)).index,
       (H.map (QuotientGroup.mk' N.toSubgroup)).card_mul_index.symm⟩
   exact (hU N).natCast_of_dvd (hdvd₁.trans hdvd₂)
+
+/-- If a topological group `V` embeds into a profinite group of invertible pro-order, then `V` has
+invertible pro-order. -/
+theorem HasUnitProOrder.of_isEmbedding {A U V : Type*} [Semiring A] [Group U] [TopologicalSpace U]
+    [IsTopologicalGroup U] [CompactSpace U] [TotallyDisconnectedSpace U] [Group V]
+    [TopologicalSpace V] (hU : HasUnitProOrder A U) {f : V →* U} (hf : Topology.IsEmbedding f) :
+    HasUnitProOrder A V :=
+  (hU.subgroup f.range).of_equiv
+    (ContinuousMonoidHom.equivRangeOfIsEmbedding ⟨f, hf.continuous⟩ hf).symm
 
 end Subgroups
 

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Lie.Subgroup.LinearTangent
 public import TauCeti.Topology.Algebra.MulAction.Orbit.Inclusion
+import Mathlib.Topology.Baire.LocallyCompactRegular
 
 /-!
 # Subgroup equality from orbit inclusion and tangent dimension
@@ -28,9 +29,13 @@ include hρ in
 suffices to identify the connected closed subgroups. -/
 theorem Topology.IsClosedEmbedding.eq_of_orbit_subset_of_finrank_le
     {X : Type*} [MulAction G X] {x : X}
-    [Countable (MulAction.stabilizer G x)] [BaireSpace H]
+    [Countable (MulAction.stabilizer G x)]
     (hH : IsClosed (H : Set G)) [ConnectedSpace H]
     (hK : IsClosed (K : Set G)) [ConnectedSpace K]
     (h : MulAction.orbit H x ⊆ MulAction.orbit K x)
-    (hd : finrank ℝ (linearTangent ρ K) ≤ finrank ℝ (linearTangent ρ H)) : H = K :=
-  hρ.eq_of_le_of_finrank_linearTangent_le hH hK (le_of_orbit_subset H hK h) hd
+    (hd : finrank ℝ (linearTangent ρ K) ≤ finrank ℝ (linearTangent ρ H)) : H = K := by
+  have : ProperSpace R := FiniteDimensional.proper_real R
+  have : LocallyCompactSpace G := hρ.locallyCompactSpace
+  have : T2Space G := hρ.isEmbedding.t2Space
+  have : LocallyCompactSpace H := hH.isClosedEmbedding_subtypeVal.locallyCompactSpace
+  exact hρ.eq_of_le_of_finrank_linearTangent_le hK (le_of_orbit_subset H hK h) hd

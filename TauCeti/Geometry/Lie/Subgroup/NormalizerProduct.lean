@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Lie.Subgroup.Units
-import TauCeti.Geometry.Lie.Exponential.Units.Trotter
-import TauCeti.Algebra.Group.NormalizerQuotient.Basic
+public import TauCeti.Geometry.Lie.Subgroup.AdjointPeriods
 import TauCeti.LinearAlgebra.Submodule.InfSup
 
 /-!
@@ -30,26 +28,13 @@ attribute [local instance] TauCeti.normedAlgebraRatOfReal
 namespace Subgroup
 
 variable {A : Type*} [NormedRing A] [NormedAlgebra ℝ A] [FiniteDimensional ℝ A]
-  {H N C : Subgroup Aˣ} {x y : A}
-
-/-- If `x` is tangent to `N` and the line `exp(t y)` normalizes `N`, then
-`exp(x + y)` agrees with `exp(y)` modulo `N`. -/
-theorem expUnit_add_mul_inv_mem_of_normalizer (N : Subgroup Aˣ) (hN : IsClosed (N : Set Aˣ))
-    (hx : x ∈ N.linearLieSubalgebra)
-    (hy : ∀ t : ℝ, TauCeti.expUnit (t • y) ∈ normalizer (N : Set Aˣ)) :
-    TauCeti.expUnit (x + y) * (TauCeti.expUnit y)⁻¹ ∈ N := by
-  have := FiniteDimensional.completeSpace ℝ A
-  apply hN.mem_of_tendsto ((TauCeti.tendsto_expUnit_smul_mul_expUnit_smul_pow x y).mul_const _)
-  filter_upwards [eventually_gt_atTop 0] with n hn
-  have hm := N.mul_pow_mul_inv_mem_of_mem_of_mem_normalizer
-    (N.expUnit_smul_mem_of_mem_linearLieSubalgebra hN hx (1 / n)) (hy (1 / n)) n
-  rwa [TauCeti.expUnit_one_div_smul_pow y hn] at hm
+  {H N C : Subgroup Aˣ}
 
 /-- Suppose `C` normalizes `N` and the Lie algebra of `H` lies in the sum of
 the Lie algebras of `N` and `C`. There is a map `f` into `C` that is continuous at
 the identity and fixes it. For `g ∈ H` near the identity, `g * (f g)⁻¹ ∈ N`. -/
 theorem exists_local_factor_of_normalizer (H : Subgroup Aˣ) (hH : IsClosed (H : Set Aˣ))
-    (hN : IsClosed (N : Set Aˣ)) (hC : IsClosed (C : Set Aˣ))
+    (hN : IsClosed (N : Set Aˣ))
     (hn : C ≤ Subgroup.normalizer (N : Set Aˣ))
     (hle : H.linearLieSubalgebra.toSubmodule ≤
       N.linearLieSubalgebra.toSubmodule ⊔ C.linearLieSubalgebra.toSubmodule) :
@@ -67,15 +52,15 @@ theorem exists_local_factor_of_normalizer (H : Subgroup Aˣ) (hH : IsClosed (H :
       (p.continuous_of_finiteDimensional.continuousAt.comp h)
   · intro g
     simpa only [one_smul] using
-      C.expUnit_smul_mem_of_mem_linearLieSubalgebra hC (hp (log g.val)) 1
+      Subgroup.mem_linearLieSubalgebra_iff_forall_expUnit_smul_mem.mp (hp (log g.val)) 1
   rw [nhdsWithin_eq_map_subtypeVal H.one_mem, eventually_map]
   have ht : Tendsto (fun g : H ↦ g.val.val) (𝓝 1) (𝓝 1) :=
     (Units.continuous_val.comp continuous_subtypeVal).continuousAt
   filter_upwards [eventually_log_mem_linearLieAlgebra_of_isClosed hH,
     ht.eventually (eventually_exp_log A)] with g hg he
   have hm := expUnit_add_mul_inv_mem_of_normalizer N hN (y := p (log g.val.val))
-    (hd _ (hle ((Subgroup.mem_linearLieSubalgebra_iff hH).mpr hg)))
-    (fun t ↦ hn (C.expUnit_smul_mem_of_mem_linearLieSubalgebra hC (hp _) t))
+    (hd _ (hle (Subgroup.mem_linearLieSubalgebra_iff.mpr hg)))
+    (fun t ↦ hn (Subgroup.mem_linearLieSubalgebra_iff_forall_expUnit_smul_mem.mp (hp _) t))
   have he' : TauCeti.expUnit (log g.val.val) = g.val := by
     apply Units.ext
     rw [TauCeti.expUnit_coe, he]
@@ -84,13 +69,13 @@ theorem exists_local_factor_of_normalizer (H : Subgroup Aˣ) (hH : IsClosed (H :
 /-- If `C` normalizes `N` and their Lie algebras span the directions of `H`,
 each element of `H` near the identity factors into small elements of `N` and `C`. -/
 theorem eventually_exists_mul_of_normalizer (H : Subgroup Aˣ) (hH : IsClosed (H : Set Aˣ))
-    (hN : IsClosed (N : Set Aˣ)) (hC : IsClosed (C : Set Aˣ))
+    (hN : IsClosed (N : Set Aˣ))
     (hn : C ≤ Subgroup.normalizer (N : Set Aˣ))
     (hle : H.linearLieSubalgebra.toSubmodule ≤
       N.linearLieSubalgebra.toSubmodule ⊔ C.linearLieSubalgebra.toSubmodule)
     {B : Set Aˣ} (hb : B ∈ 𝓝 1) :
     ∀ᶠ g in 𝓝[(H : Set Aˣ)] 1, ∃ n ∈ N, ∃ c ∈ C, n ∈ B ∧ c ∈ B ∧ g = n * c := by
-  obtain ⟨f, hf, h1, hc, he⟩ := exists_local_factor_of_normalizer H hH hN hC hn hle
+  obtain ⟨f, hf, h1, hc, he⟩ := exists_local_factor_of_normalizer H hH hN hn hle
   have ht : Tendsto f (𝓝[(H : Set Aˣ)] 1) (𝓝 1) := by
     simpa only [h1] using hf.tendsto.mono_left (nhdsWithin_le_nhds (s := (H : Set Aˣ)))
   have ht' : Tendsto (fun g ↦ g * (f g)⁻¹) (𝓝[(H : Set Aˣ)] 1) (𝓝 1) := by

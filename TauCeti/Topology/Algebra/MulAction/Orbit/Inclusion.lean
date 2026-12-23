@@ -39,8 +39,7 @@ theorem le_of_orbit_subset (H : Subgroup G) {X : Type*} [MulAction G X] {x : X}
   have hu : ⋃ γ, A γ = univ := by
     apply eq_univ_of_forall
     intro a
-    obtain ⟨b, hb⟩ := h (MulAction.mem_orbit x a)
-    change b • x = a • x at hb
+    obtain ⟨b, hb⟩ := MulAction.mem_orbit_iff.mp (h (MulAction.mem_orbit x a))
     rw [Subgroup.smul_def, Subgroup.smul_def] at hb
     have hγ : a.val⁻¹ * b.val ∈ MulAction.stabilizer G x := by
       rw [MulAction.mem_stabilizer_iff, mul_smul, hb, inv_smul_smul]

@@ -21,7 +21,7 @@ normalizer; this file gives the quotient a stable name and records its canonical
 an equality criterion by multiplication by an element of `H`, and the comparison with `G / H`
 in the normal case.
 
-Congruences modulo the subgroup are stable under products and powers.
+Congruences modulo the subgroup can be multiplied when the leading factor normalizes it.
 If two normalizing elements commute modulo the subgroup, the power of
 their product agrees with the product of their powers modulo the subgroup.
 
