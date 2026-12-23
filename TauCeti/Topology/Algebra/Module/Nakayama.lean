@@ -67,7 +67,7 @@ and the algebraic Nakayama lemma for noncommutative rings applies to it.
   compact linearly topologized module with `N ⊔ I • M` dense, for `I` in the Jacobson radical, is
   everything.
 * `IsTopologicallyNilpotent.mem_jacobson_of_compactSpace`: the topologically nilpotent elements of a
-  compact Hausdorff ring lie in its Jacobson radical.
+  compact Hausdorff commutative ring lie in its Jacobson radical.
 
 ## References
 
@@ -172,7 +172,8 @@ theorem span_eq_top_of_span_image_mkQ_eq_top [CompactSpace R] [CompactSpace M] [
 
 end Submodule
 
-/-- **Topologically nilpotent elements of a compact Hausdorff ring lie in its Jacobson radical.**
+/-- **Topologically nilpotent elements of a compact Hausdorff commutative ring lie in its Jacobson
+radical.**
 Compare `IsTopologicallyNilpotent.mem_jacobson`, which needs an open ideal in the radical. -/
 theorem IsTopologicallyNilpotent.mem_jacobson_of_compactSpace [IsTopologicalRing R]
     [CompactSpace R] [T2Space R] {a : R} (ha : IsTopologicallyNilpotent a) :

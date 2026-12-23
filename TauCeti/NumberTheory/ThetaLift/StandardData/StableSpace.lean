@@ -30,25 +30,27 @@ import TauCeti.Topology.LocallyConstant.Compact
 /-!
 # Stable spaces containing a standard column datum
 
-Let `O` be a compact subring of a Hausdorff topological ring `A`, such as the integers of a finite
-product of nonarchimedean local fields, let `ϖ` be a unit of `A` whose powers tend to `0`, and let
-`χ` be a character of `O`. A function `Ψ` on `(b ⊕ a) × b` matrices has a matched function `Φ` over
-`O` (`Subring.AreMatrixPartners`) when both are supported on blocks of `GL_{b ⊕ a}(O)` and
-`Φ (rows of k⁻¹) = χ (det k) Ψ (columns of k)`. The standard column datum `Ψ_s` of an integral
-matrix `s` is `χ⁻¹ (det (s y))` at integral `y` and `0` elsewhere (`Subring.standardColDatum`).
+Let `O` be a compact subring of a Hausdorff commutative topological ring `A`, such as the integers
+of a finite product of nonarchimedean local fields, let `ϖ` be a unit of `A` whose powers tend to
+`0`, and let `χ` be a character of `O`. A function `Ψ` on `(b ⊕ a) × b` matrices has a matched
+function `Φ` over `O` (`Subring.AreMatrixPartners`) when both are supported on blocks of
+`GL_{b ⊕ a}(O)` and `Φ (rows of k⁻¹) = χ (det k) Ψ (columns of k)`. The standard column datum `Ψ_s`
+of an integral matrix `s` is `χ⁻¹ (det (s y))` at integral `y` and `0` elsewhere
+(`Subring.standardColDatum`).
 
 Let `P` be a space of functions that is stable under translation by `GL_{b ⊕ a}(A)`. If `P`
 contains a locally constant function that agrees with `Ψ_s` wherever it does not vanish and does
-not vanish at the first columns `x` of some `j ∈ GL_{b ⊕ a}(O)` with `s x = 1`, then `P` contains
+not vanish at the first columns `x` of some `j ∈ GL_{b ⊕ a}(O)`, then `P` contains
 every locally constant `Ψ` with a matched function. The proof averages the translates of that
 function over `GL_{b ⊕ a}(O)`, with weights `Ψ (k x)`; the average is a positive multiple of `Ψ`.
 
 The Gauss sums of shears of `Subring.exists_mem_span_shear_standardColDatum` give a vanishing
 criterion under more hypotheses. Suppose that `ϖ ∈ O`, that `χ` is tame, meaning that `χ⁻¹` is
 inflated from a primitive character of the finite ring `O / ϖ O`, that `ψ` is an additive character
-of `A` with conductor `O`, and that `P` consists of locally constant functions. If `P` contains
-whatever the shear characters off `GL_b(O)` kill in the span of the shears of `Ψ_s`, then `P`
-contains every such `Ψ`.
+of `A` with conductor `O`, and that `P` consists of locally constant functions. Let `s, s', u, k` be
+integral with `s u = 0`, `s' u = 1` and `s k = 1`, and let the shears of `Ψ_s` be the functions
+`y ↦ Ψ_s (y + u z s y)`, `z` a `b × b` matrix. If `P` contains whatever the shear characters off
+`GL_b(O)` kill in the span of the shears of `Ψ_s`, then `P` contains every such `Ψ`.
 
 ## Main results
 
@@ -58,8 +60,9 @@ In the setting of the first paragraph:
   a locally constant function with the values `0` and `Ψ_s`, not vanishing at `x` as above, contains
   every locally constant function with a matched function.
 * `Subring.mem_of_areMatrixPartners_of_shear`: the vanishing criterion, for `ϖ ∈ O`, tame `χ`, `ψ`
-  of conductor `O` and a translation-stable space of locally constant functions that contains what
-  the shear characters off `GL_b(O)` kill.
+  of conductor `O`, integral `s, s', u, k` with `s u = 0`, `s' u = 1`, `s k = 1`, and a
+  translation-stable space of locally constant functions that contains what the shear characters
+  off `GL_b(O)` kill in the span of the shears of `Ψ_s`.
 * `Subring.mem_of_areMatrixPartners_of_compactlySupported`: the form for a space of locally
   constant functions with compact support on `n × b`, stable under `GL_n(A)` acting by `g ⊗ 1`: if
   it contains a function that reads along `σ : b ⊕ a ≃ n` as one with the values `0` and `Ψ_s`, not
@@ -75,9 +78,9 @@ Adapted from `New.Exchange.match_mul_stdColDatum_translate`,
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
 descended from https://github.com/lsernau/grh-lean). There `A` is a finite product of local fields
 and `O` its integers, the averaged function is `r · Ψ_s` with `r` integer valued, and the weights
-are normalized with `|χ| = 1`. Here `A` is any Hausdorff topological ring, the averaged function
-takes the values `0` and `Ψ_s`, no bound on `χ` is used, and the average is over a left Haar
-measure, with the orbit of `x` reached by left translation.
+are normalized with `|χ| = 1`. Here `A` is any Hausdorff commutative topological ring, the averaged
+function takes the values `0` and `Ψ_s`, no bound on `χ` is used, and the average is over a left
+Haar measure, with the orbit of `x` reached by left translation.
 
 `Subring.mem_of_areMatrixPartners_of_compactlySupported` is adapted from the proof of
 `New.Exchange.thetaLarge_eq_smul_of_areMatched` in
@@ -190,13 +193,8 @@ private theorem match_mul_translate_eq {χ : MulChar O ℂ} {Φ : Matrix a (b �
   rw [hpz, ← hz₀, standardColDatum_map, ← hg, ← map_val_mul, ← hcol, mul_comm (χ _), mul_assoc,
     mul_inv_cancel₀ ((hdet.map χ).ne_zero), mul_one]
 
-/-- Let `O` be a compact subring of a Hausdorff topological ring `A`, let `ϖ` be a unit whose
-powers tend to `0`, and let `P` be a space of functions on `(b ⊕ a) × b` matrices that is stable
-under translation by `GL_{b ⊕ a}(A)`. Suppose that `P` contains a locally constant function `p`
-that takes at every point either the value `0` or the value of the standard column datum of `s`,
-and that does not vanish at the first columns `x` of some `j ∈ GL_{b ⊕ a}(O)` with `s x = 1`. Then
-`P` contains every locally constant `Ψ` that has a matched function over `O`. -/
-theorem mem_of_areMatrixPartners_of_standardColDatum [T2Space A]
+/-- The case `s x = 1` of `mem_of_areMatrixPartners_of_standardColDatum`. -/
+private theorem mem_of_areMatrixPartners_of_standardColDatum_of_mul_eq_one [T2Space A]
     (hOc : IsCompact (O : Set A)) {ϖ : Aˣ} (hϖ : Tendsto (fun c : ℕ ↦ (ϖ : A) ^ c) atTop (𝓝 0))
     {P : Submodule ℂ (Matrix (b ⊕ a) b A → ℂ)}
     (hP : ∀ g : GL (b ⊕ a) A, ∀ f ∈ P, (fun y ↦ f (g.val * y)) ∈ P)
@@ -257,10 +255,47 @@ theorem mem_of_areMatrixPartners_of_standardColDatum [T2Space A]
       ← Units.val_mul, inv_mul_cancel_right]
   simp only [hy', ρ, T, _root_.mul_inv_rev, inv_inv, map_mul, Units.val_mul, Matrix.mul_assoc]
 
-/-- Let `O` be a compact subring of a Hausdorff topological ring `A`, `ϖ ∈ O` a unit of `A` whose
-powers tend to `0`, and `χ` tame: `χ⁻¹` is inflated from a primitive character `η` of the finite
-ring `R = O / ϖ O`, and `ψ` has conductor `O`. Let `s`, `s'`, `u`, `k` be integral with `s u = 0`,
-`s' u = 1`, `s k = 1` and `s' k = 0`, and let `S z` be the shears `y ↦ Ψ_s (y + u z s y)` of the
+/-- Let `O` be a compact subring of a Hausdorff commutative topological ring `A`, let `ϖ` be a unit
+whose powers tend to `0`, and let `P` be a space of functions on `(b ⊕ a) × b` matrices that is
+stable under translation by `GL_{b ⊕ a}(A)`. Suppose that `P` contains a locally constant function
+`p` that takes at every point either the value `0` or the value of the standard column datum of
+`s`, and that does not vanish at the first columns `x` of some `j ∈ GL_{b ⊕ a}(O)`. Then `P`
+contains every locally constant `Ψ` that has a matched function over `O`. -/
+theorem mem_of_areMatrixPartners_of_standardColDatum [T2Space A]
+    (hOc : IsCompact (O : Set A)) {ϖ : Aˣ} (hϖ : Tendsto (fun c : ℕ ↦ (ϖ : A) ^ c) atTop (𝓝 0))
+    {P : Submodule ℂ (Matrix (b ⊕ a) b A → ℂ)}
+    (hP : ∀ g : GL (b ⊕ a) A, ∀ f ∈ P, (fun y ↦ f (g.val * y)) ∈ P)
+    {χ : MulChar O ℂ} {Φ : Matrix a (b ⊕ a) A → ℂ} {Ψ : Matrix (b ⊕ a) b A → ℂ}
+    (h : O.AreMatrixPartners χ Φ Ψ) (hΨ : IsLocallyConstant Ψ)
+    {s : Matrix b (b ⊕ a) O} {x : Matrix (b ⊕ a) b O} {j : GL (b ⊕ a) O}
+    (hj : (j : Matrix (b ⊕ a) (b ⊕ a) O).toCols₁ = x)
+    {p : Matrix (b ⊕ a) b A → ℂ} (hpP : p ∈ P) (hpc : IsLocallyConstant p)
+    (hp : ∀ y, p y = 0 ∨ p y = O.standardColDatum χ s y) (hpx : p (x.map Subtype.val) ≠ 0) :
+    Ψ ∈ P := by
+  -- `p` does not vanish at `x`, so `s x` is invertible; replace `s` by `(s x)⁻¹ s`.
+  obtain ⟨x₀, hx₀, hdet⟩ :=
+    (O.standardColDatum_ne_zero_iff χ s).1 (((hp _).resolve_left hpx) ▸ hpx)
+  obtain rfl : x = x₀ := (Matrix.map_injective Subtype.val_injective hx₀).symm
+  let U : GL b O := GeneralLinearGroup.mk'' (s * x) hdet
+  have hU : (U : Matrix b b O) = s * x := GeneralLinearGroup.val_mk'' _ _
+  have hsx : ((U⁻¹ : GL b O) : Matrix b b O) * s * x = 1 := by
+    rw [Matrix.mul_assoc, ← hU, ← Units.val_mul, inv_mul_cancel, Units.val_one]
+  have hχU : (χ ((U⁻¹ : GL b O) : Matrix b b O).det)⁻¹ = χ (s * x).det := by
+    refine inv_eq_of_mul_eq_one_right ?_
+    rw [← map_mul, ← det_mul, ← hU, ← Units.val_mul, inv_mul_cancel, Units.val_one, det_one,
+      map_one]
+  refine mem_of_areMatrixPartners_of_standardColDatum_of_mul_eq_one hOc hϖ hP h hΨ hj hsx
+    (p := χ (s * x).det • p) (P.smul_mem _ hpP) (hpc.comp fun v ↦ χ (s * x).det • v)
+    (fun y ↦ ?_) (mul_ne_zero (hdet.map χ).ne_zero hpx)
+  rw [Pi.smul_apply, smul_eq_mul, standardColDatum_mul_fixed, hχU]
+  rcases hp y with h0 | h1
+  · exact .inl (by rw [h0, mul_zero])
+  · exact .inr (by rw [h1])
+
+/-- Let `O` be a compact subring of a Hausdorff commutative topological ring `A`, `ϖ ∈ O` a unit of
+`A` whose powers tend to `0`, and `χ` tame: `χ⁻¹` is inflated from a primitive character `η` of the
+finite ring `R = O / ϖ O`, and `ψ` has conductor `O`. Let `s`, `s'`, `u`, `k` be integral with
+`s u = 0`, `s' u = 1` and `s k = 1`, and let `S z` be the shears `y ↦ Ψ_s (y + u z s y)` of the
 standard column datum of `s`. Let `P` be a translation-stable space of locally constant functions
 that contains every combination of shears killed by all linear forms `Λ` that multiply the shears by
 `ψ (tr (T z))` and kill `Ψ_s` when `T ∈ GL_b(O)`. Then `P` contains every locally constant `Ψ` that
@@ -273,7 +308,7 @@ theorem mem_of_areMatrixPartners_of_shear [T2Space A]
     {χ : MulChar O ℂ} (hχ : ∀ x, η (π x) = (χ x)⁻¹) {ψ : AddChar A ℂ}
     (hψ : ∀ t : A, (∀ x ∈ O, ψ (t * x) = 1) ↔ t ∈ O) {s s' : Matrix b (b ⊕ a) O}
     {u k : Matrix (b ⊕ a) b O} (hsu : s * u = 0) (hs'u : s' * u = 1) (hsk : s * k = 1)
-    (hs'k : s' * k = 0) {S : Matrix b b A → Matrix (b ⊕ a) b A → ℂ}
+    {S : Matrix b b A → Matrix (b ⊕ a) b A → ℂ}
     (hS : ∀ z y, S z y = O.standardColDatum χ s
       (y + u.map Subtype.val * (z * (s.map Subtype.val * y))))
     {P : Submodule ℂ (Matrix (b ⊕ a) b A → ℂ)}
@@ -299,15 +334,20 @@ theorem mem_of_areMatrixPartners_of_shear [T2Space A]
   obtain ⟨G, hG, hGΛ, hG_val, hG_one⟩ := exists_mem_span_shear_standardColDatum hϖO hπ hker hη hχ
     hψ hsu hs'u hS
   -- `p = G (-ϖ⁻¹ ·)` lies in `P` and takes the values `0` and `Ψ_{s'}` only.
-  have hs'x : s' * (u - (⟨ϖ, hϖO⟩ : O) • k) = 1 := by
-    rw [Matrix.mul_sub, Matrix.mul_smul, hs'u, hs'k, smul_zero, sub_zero]
-  obtain ⟨j, hj⟩ := (Matrix.exists_toCols₁_eq_iff _).2 ⟨s', hs'x⟩
   let g : GL (b ⊕ a) A := Matrix.GeneralLinearGroup.scalar (b ⊕ a) (-ϖ⁻¹)
   have hg (y : Matrix (b ⊕ a) b A) : g.val * y = -((ϖ⁻¹ : Aˣ) : A) • y := by
     simp [g, Matrix.smul_eq_diagonal_mul, ← Matrix.diagonal_neg]
   have hpP : (fun y ↦ G (g.val * y)) ∈ P := hP g G (h_kill G hG hGΛ)
-  exact mem_of_areMatrixPartners_of_standardColDatum hOc hϖ hP h hΨ hj hs'x hpP (hP_lc _ hpP)
-    (fun y ↦ by simpa only [hg] using hG_val y) (by simpa only [hg, hG_one k hsk] using one_ne_zero)
+  have hp (y : Matrix (b ⊕ a) b A) :
+      G (g.val * y) = 0 ∨ G (g.val * y) = O.standardColDatum χ s' y := by
+    simpa only [hg] using hG_val y
+  have hpx : G (g.val * (u - (⟨ϖ, hϖO⟩ : O) • k).map Subtype.val) ≠ 0 := by
+    simpa only [hg, hG_one k hsk] using one_ne_zero (α := ℂ)
+  -- `x` is the first columns of an integral invertible matrix: `Ψ_{s'}` does not vanish there.
+  obtain ⟨j, hj⟩ := O.exists_toCols₁_eq_of_standardColDatum_ne_zero χ s'
+    (((hp _).resolve_left hpx) ▸ hpx)
+  exact mem_of_areMatrixPartners_of_standardColDatum hOc hϖ hP h hΨ
+    (Matrix.map_injective Subtype.val_injective hj) hpP (hP_lc _ hpP) hp hpx
 
 end Average
 
@@ -331,20 +371,20 @@ private theorem kroneckerHom_inv_smul (σ : b ⊕ a ≃ n) (g : GL (b ⊕ a) A)
     Matrix.one_apply]
 
 /-- **Matched functions in a stable space of functions with compact support.** Let `O` be a compact
-subring of a Hausdorff topological ring `A`, let `ϖ` be a unit of `A` whose powers tend to `0`, and
-let `σ : b ⊕ a ≃ n`. Let `N` be a space of locally constant functions with compact support on
-`n × b` over `A` that is stable under translation by `GL_n(A)` acting by `g ⊗ 1`, for example the
-kernel of an equivariant linear map. Suppose that `N` contains a function that reads along `σ` as a
-function with the values `0` and the standard column datum of an integral matrix `s`, not vanishing
-at the first columns `x` of some `j ∈ GL_{b ⊕ a}(O)` with `s x = 1`. Then `N` contains every
-function that reads along `σ` as a function with a matched function over `O`. -/
+subring of a Hausdorff commutative topological ring `A`, let `ϖ` be a unit of `A` whose powers tend
+to `0`, and let `σ : b ⊕ a ≃ n`. Let `N` be a space of locally constant functions with compact
+support on `n × b` over `A` that is stable under translation by `GL_n(A)` acting by `g ⊗ 1`, for
+example the kernel of an equivariant linear map. Suppose that `N` contains a function that reads
+along `σ` as a function with the values `0` and the standard column datum of an integral matrix `s`,
+not vanishing at the first columns `x` of some `j ∈ GL_{b ⊕ a}(O)`. Then `N` contains every function
+that reads along `σ` as a function with a matched function over `O`. -/
 theorem mem_of_areMatrixPartners_of_compactlySupported (hOc : IsCompact (O : Set A)) {ϖ : Aˣ}
     (hϖ : Tendsto (fun c : ℕ ↦ (ϖ : A) ^ c) atTop (𝓝 0)) (σ : b ⊕ a ≃ n)
     {N : Submodule ℂ (LocallyConstant.compactlySupported ℂ (n × b → A) ℂ)}
     (hN : ∀ k : GL n A, ∀ Ψ ∈ N,
       TauCeti.compactlySupportedRep ℂ (GL (n × b) A) (n × b → A) ℂ (kroneckerHom (k, 1)) Ψ ∈ N)
     {χ : MulChar O ℂ} {s : Matrix b (b ⊕ a) O} {x : Matrix (b ⊕ a) b O} {j : GL (b ⊕ a) O}
-    (hj : (j : Matrix (b ⊕ a) (b ⊕ a) O).toCols₁ = x) (hsx : s * x = 1)
+    (hj : (j : Matrix (b ⊕ a) (b ⊕ a) O).toCols₁ = x)
     {Ψs : LocallyConstant.compactlySupported ℂ (n × b → A) ℂ} (hΨs : Ψs ∈ N)
     (hs : ∀ y : Matrix (b ⊕ a) b A, Ψs.val (fun i ↦ y (σ.symm i.1) i.2) = 0 ∨
       Ψs.val (fun i ↦ y (σ.symm i.1) i.2) = O.standardColDatum χ s y)
@@ -371,7 +411,7 @@ theorem mem_of_areMatrixPartners_of_compactlySupported (hOc : IsCompact (O : Set
     obtain ⟨Ψ', hΨ', rfl⟩ := hf
     refine ⟨_, hN (GeneralLinearGroup.reindex A σ g)⁻¹ Ψ' hΨ', funext fun y ↦ ?_⟩
     rw [hR_apply, hR_apply, TauCeti.compactlySupportedRep_apply_coe, kroneckerHom_inv_smul]
-  obtain ⟨Ψ', hΨ', h⟩ := mem_of_areMatrixPartners_of_standardColDatum hOc hϖ hP hm (hR_lc Ψ) hj hsx
+  obtain ⟨Ψ', hΨ', h⟩ := mem_of_areMatrixPartners_of_standardColDatum hOc hϖ hP hm (hR_lc Ψ) hj
     (p := R Ψs) (Submodule.mem_map_of_mem hΨs) (hR_lc Ψs) hs hsx'
   rwa [← hR_inj h]
 
