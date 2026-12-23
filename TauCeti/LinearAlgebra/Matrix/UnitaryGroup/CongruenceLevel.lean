@@ -10,8 +10,10 @@ public import TauCeti.Algebra.Group.Idempotent
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.MatchingPair
 public import TauCeti.RingTheory.Hilbert90.TameLevel
 public import TauCeti.RingTheory.ProfiniteRing
+import TauCeti.Algebra.Algebra.Hom
 import TauCeti.Algebra.Polynomial.AlgebraMap
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Congruence
+import TauCeti.LinearAlgebra.Matrix.Polynomial.Basic
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 import TauCeti.RingTheory.Hilbert90.SkewCayley
 import TauCeti.RingTheory.Hilbert90.Unitary
@@ -230,14 +232,6 @@ section NormRoot
 
 open Polynomial
 
-omit [StarRing O] [StarRing R] [StarModule O R] in
-/-- Applying `Algebra.ofId O R` to the entries of a matrix is `Matrix.map` along
-`algebraMap O R`. -/
-private theorem ofId_mapMatrix_apply (M : Matrix n n O) :
-    (Algebra.ofId O R).mapMatrix M = M.map (algebraMap O R) := by
-  ext i j
-  rw [AlgHom.mapMatrix_apply, Matrix.map_apply, Matrix.map_apply, Algebra.ofId_apply]
-
 omit [StarRing O] [StarModule O R] in
 /-- Let `ι m * v = ι u`, `ι u * v = v` and `u * m = m`, and let `ι = algebraMap O R` carry `τ` to
 `σ`, with `τ m = m`. Then the group `L` of unitary `g` such that `v • (g - 1)` has entries in `O`
@@ -274,7 +268,7 @@ private theorem map_smul_eq_smul_sub_one_of_smul_mul_star_eq {m u : O} {v : R}
     (u • (A + (1 + m • A) * A'ᴴ)).map (algebraMap O R) = v • (a - 1) := by
   set ι := algebraMap O R
   let F : Matrix n n O →ₐ[O] Matrix n n R := (Algebra.ofId O R).mapMatrix
-  have hF (M : Matrix n n O) : M.map ι = F M := (ofId_mapMatrix_apply M).symm
+  have hF (M : Matrix n n O) : M.map ι = F M := by rw [AlgHom.mapMatrix_apply, Algebra.coe_ofId]
   have hm_star' : star (ι m) = ι m := by rw [← algebraMap_star_comm, hm_star]
   -- multiply `ι u • (a * star Z) = ι u • Z` on the right by `star Z'`, where `Z' * Z = 1`
   have hU : ι u • a = ι u • ((1 + ι m • F A) * star (1 + ι m • F A')) := by
@@ -409,11 +403,11 @@ theorem exists_isNormRoot_and_mem_of_congruence [IsProfiniteRing O] [IsIntegrall
   -- If `γ ∈ L`, then `v • (a - 1)` comes from `O`.
   obtain ⟨Yγ, hYγ⟩ := (hL γ).1 hγL
   have hev (r : O[X]) : aeval (v • ((γ : Matrix n n R) - 1)) r = (aeval Yγ r).map ι := by
-    rw [← hYγ, ← ofId_mapMatrix_apply, ← ofId_mapMatrix_apply]
-    exact aeval_algHom_apply _ Yγ r
+    rw [← hYγ, ← Polynomial.aeval_map_algebraMap (A := R), Matrix.aeval_map]
   have hF1 (r : O[X]) : (aeval Yγ (1 + m • r)).map ι = 1 + ι m • (aeval Yγ r).map ι := by
-    rw [← ofId_mapMatrix_apply, ← ofId_mapMatrix_apply, map_add, map_one, map_smul, map_add,
-      map_one, map_smul, algebraMap_smul]
+    rw [← Algebra.coe_ofId, ← AlgHom.mapMatrix_apply, ← AlgHom.mapMatrix_apply, map_add, map_one,
+      map_smul, map_add, map_one, map_smul, Algebra.coe_ofId,
+      algebraMap_smul]
   have h_inv := (hz (aeval_smul_sub_one_charpoly_eq_zero_of_map_eq_smul_sub_one hY
     (by rw [← hγ, aeval_self_charpoly]))).1
   rw [hev, map_mul, Matrix.map_mul, hF1, hF1] at h_inv
