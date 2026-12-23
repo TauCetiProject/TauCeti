@@ -174,39 +174,37 @@ operator of `T'` on constants is that of `T` pulled back along `φ x = b + a x`,
 is multiplication by `a`, then `φ` matches the twisted signs of `T'` and of `T`. -/
 private theorem twistSign_comp_of_normalOperator (T T' : NormallyFramedTorus J hW) {a : ℂ}
     (ha : a ≠ 0) (h : ∀ z, a * z ∈ T.lattice ↔ z ∈ T'.lattice) (b : ℂ ⧸ T.lattice)
-    (hop : ∀ (c : ℂ) x, T'.normalOperator (fun _ ↦ c) x (1 : ℂ) =
-      T.normalOperator (fun _ ↦ c) (b + torusDilation T.lattice T'.lattice ha h x) a)
+    (hop : ∀ (c : ℂ) x (v : ℂ), T'.normalOperator (fun _ ↦ c) x v =
+      T.normalOperator (fun _ ↦ c) (b + torusDilation T.lattice T'.lattice ha h x) (a * v))
     (χ : T.lattice →+ ZMod 2) :
     T'.twistSign (χ.comp (torusDilationLatticeEquiv T.lattice T'.lattice ha h).toAddMonoidHom) =
       T.twistSign χ := by
   have : Fact ((1 : ℝ≥0∞) ≤ 2) := ⟨one_le_two⟩
-  -- The coefficients of `T'` are `conj a ν (b + a x)` and `conj a μ (b + a x)`.
   set ν := torusLinearCoeff T.normalOperator
   set μ := torusConjCoeff T.normalOperator
   have hν := T.contMDiffCovariantDerivativeOn_normalOperator.contMDiff_torusLinearCoeff
   have hμ := T.contMDiffCovariantDerivativeOn_normalOperator.contMDiff_torusConjCoeff
-  have hop' (c : ℂ) (x) : T'.normalOperator (fun _ ↦ c) x (1 : ℂ) =
-      conj a * (ν (b + torusDilation T.lattice T'.lattice ha h x) * c +
-        μ (b + torusDilation T.lattice T'.lattice ha h x) * conj c) := by
+  -- On constants, the normal operator of `T'` is the model operator with the coefficients
+  -- `conj a ν (b + a x)` and `conj a μ (b + a x)`.
+  have hop' (c : ℂ) (x) : T'.normalOperator (fun _ ↦ c) x =
+      torusCauchyRiemannOperator T'.lattice
+        (fun y ↦ conj a * ν (b + torusDilation T.lattice T'.lattice ha h y))
+        (fun y ↦ conj a * μ (b + torusDilation T.lattice T'.lattice ha h y)) (fun _ ↦ c) x := by
     have : IsContMDiffRiemannianBundle I' 1 W (fun y : X ↦ TangentSpace I' y) :=
       .of_le (n := ∞) (by simp)
+    refine ContinuousLinearMap.ext fun (v : ℂ) ↦ ?_
     rw [hop, T.isRealCauchyRiemannOperator_normalOperator.apply_eq_torusCauchyRiemannOperator
-      mdifferentiableAt_const, torusCauchyRiemannOperator_apply,
-      dbarFunction_const_apply _ c _ a, zero_add]
+      mdifferentiableAt_const, torusCauchyRiemannOperator_apply, torusCauchyRiemannOperator_apply,
+      dbarFunction_const_apply _ c _ (a * v), dbarFunction_const_apply _ c x v, zero_add, zero_add,
+      map_mul]
     ring
   have hτ : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ fun x ↦ b + x :=
     contMDiff_const.add contMDiff_id (f := fun _ ↦ b)
-  refine (torusTwistSign_comp_torusDilationLatticeEquiv (hν.comp hτ) (hμ.comp hτ) ha h _ _
-    (fun x ↦ ?_) (fun x ↦ ?_) _ _ χ).trans (congrFun (torusTwistSign_eq_of_translation hν hμ
-      (hν.comp hτ) (hμ.comp hτ) b (fun _ ↦ rfl) (fun _ ↦ rfl) _ _) χ)
-  · rw [torusLinearCoeff_apply, hop', hop', map_one, conj_I, Function.comp_apply]
-    linear_combination (-conj a / 2 *
-      (ν (b + torusDilation T.lattice T'.lattice ha h x) -
-        μ (b + torusDilation T.lattice T'.lattice ha h x))) * I_mul_I
-  · rw [torusConjCoeff_apply, hop', hop', map_one, conj_I, Function.comp_apply]
-    linear_combination (conj a / 2 *
-      (ν (b + torusDilation T.lattice T'.lattice ha h x) -
-        μ (b + torusDilation T.lattice T'.lattice ha h x))) * I_mul_I
+  exact (torusTwistSign_comp_torusDilationLatticeEquiv (hν.comp hτ) (hμ.comp hτ) ha h _ _
+    (congrFun (torusLinearCoeff_eq_of_apply_const hop')) (congrFun
+      (torusConjCoeff_eq_of_apply_const hop')) _ _ χ).trans (congrFun
+        (torusTwistSign_eq_of_translation hν hμ (hν.comp hτ) (hμ.comp hτ) b (fun _ ↦ rfl)
+          (fun _ ↦ rfl) _ _) χ)
 
 omit [I'.Boundaryless] [RiemannianBundle (fun y : X ↦ TangentSpace I' y)]
   [IsContMDiffRiemannianBundle I' ∞ W (fun y : X ↦ TangentSpace I' y)] in
@@ -260,17 +258,18 @@ theorem exists_twistSign_comp_eq_of_range_eq (T T' : NormallyFramedTorus J hW)
     T'.toSmoothEmbedding.torusTwistSign_lineFrameOperator_normalCauchyRiemannOperator_eq J (by simp)
       (by simp [hW]) hJ' _ T'.isPseudoholomorphic T'.frame_ne_zero he' T'.contMDiff_frame he's
       (by simp) (by simp)
-  have hd (x : ℂ ⧸ T'.lattice) : mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) φ x (1 : ℂ) = a := by
+  have hd (x : ℂ ⧸ T'.lattice) (v : ℂ) : mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) φ x v = a * v := by
     rw [show (φ : ℂ ⧸ T'.lattice → ℂ ⧸ T.lattice) = _ from funext hb]
-    exact (mfderiv_add_torusDilation_apply ha hΛ b x 1).trans (mul_one a)
+    exact mfderiv_add_torusDilation_apply ha hΛ b x v
   refine ⟨torusDilationLatticeEquiv T.lattice T'.lattice ha hΛ, fun χ ↦
-    (congrFun hfr _).symm.trans (twistSign_comp_of_normalOperator T T'' ha hΛ b (fun c x ↦ ?_) χ)⟩
+    (congrFun hfr _).symm.trans
+      (twistSign_comp_of_normalOperator T T'' ha hΛ b (fun c x v ↦ ?_) χ)⟩
   refine (SmoothEmbedding.lineFrameOperator_normalCauchyRiemannOperator_comp_right (P := ℂ)
     (σ := fun _ ↦ c) (x := x) (by simp) hcomp (by simp [hW]) T.isPseudoholomorphic hφh hJ hJ'
     T.frame_ne_zero he' (T.contMDiff_frame.mdifferentiable (by simp))
-    (he's.mdifferentiable (by simp)) hrel mdifferentiableAt_const (1 : ℂ)).trans ?_
+    (he's.mdifferentiable (by simp)) hrel mdifferentiableAt_const v).trans ?_
   rw [hd]
-  exact congrArg (fun y ↦ T.normalOperator (fun _ ↦ c) y (a : ℂ)) (hb x)
+  exact congrArg (fun y ↦ T.normalOperator (fun _ ↦ c) y (a * v)) (hb x)
 
 omit [I'.Boundaryless] [RiemannianBundle (fun y : X ↦ TangentSpace I' y)]
   [IsContMDiffRiemannianBundle I' ∞ W (fun y : X ↦ TangentSpace I' y)] in

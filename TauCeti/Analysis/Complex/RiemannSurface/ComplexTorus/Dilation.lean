@@ -39,16 +39,6 @@ namespace TauCeti
 
 variable {Λ Λ' : AddSubgroup ℂ}
 
-/-- The coset space `ℂ ⧸ Λ` as the orbit space of the translations by `Λ`. The quotient by the
-subgroup `Λ` and by the submodule `Λ.toIntSubmodule` are the same type. -/
-private def toOrbit (Λ : AddSubgroup ℂ) :
-    ℂ ⧸ Λ ≃ AddAction.orbitRel.Quotient Λ.toIntSubmodule ℂ :=
-  Λ.toIntSubmodule.orbitRelQuotientAddEquiv.symm.toEquiv
-
-private theorem toOrbit_mk (z : ℂ) :
-    toOrbit Λ z = Quotient.mk (AddAction.orbitRel Λ.toIntSubmodule ℂ) z :=
-  Λ.toIntSubmodule.orbitRelQuotientAddEquiv_symm_mk z
-
 /-- **Injective holomorphic maps of complex tori `ℂ ⧸ Λ`.** An injective holomorphic map
 `φ : ℂ ⧸ Λ' → ℂ ⧸ Λ`, with `Λ'` a full lattice, is a dilation followed by a translation:
 `φ x = b + a x` for some `a ≠ 0` with `a Λ' = Λ` and some `b ∈ ℂ ⧸ Λ`. -/
@@ -60,30 +50,39 @@ theorem exists_eq_add_torusDilation_of_injective [DiscreteTopology Λ] [Discrete
   have : DiscreteTopology Λ.toIntSubmodule := ‹DiscreteTopology Λ›
   have : DiscreteTopology Λ'.toIntSubmodule := ‹DiscreteTopology Λ'›
   -- Read `φ` as a map `F` of orbit spaces, where the affine lift theorem is stated.
-  set F := toOrbit Λ ∘ φ ∘ (toOrbit Λ').symm
+  set F : AddAction.orbitRel.Quotient Λ'.toIntSubmodule ℂ →
+      AddAction.orbitRel.Quotient Λ.toIntSubmodule ℂ := fun y ↦
+    Λ.toIntSubmodule.orbitRelQuotientAddEquiv.symm
+      (φ (Λ'.toIntSubmodule.orbitRelQuotientAddEquiv y))
   have hF : ContMDiff 𝓘(ℂ) 𝓘(ℂ) 1 F := by
     have h₁ : IsLocalDiffeomorph 𝓘(ℂ) 𝓘(ℂ) 1
         (Quotient.mk (AddAction.orbitRel Λ.toIntSubmodule ℂ)) := isLocalDiffeomorph_addQuotientMk
     have h₂ : IsLocalDiffeomorph 𝓘(ℂ) 𝓘(ℂ) 1
         (Quotient.mk (AddAction.orbitRel Λ'.toIntSubmodule ℂ)) := isLocalDiffeomorph_addQuotientMk
-    have h₃ : ContMDiff 𝓘(ℂ) 𝓘(ℂ) 1 (toOrbit Λ) :=
+    have h₃ : ContMDiff 𝓘(ℂ) 𝓘(ℂ) 1 fun y : ℂ ⧸ Λ ↦
+        Λ.toIntSubmodule.orbitRelQuotientAddEquiv.symm y :=
       ((Λ.isLocalDiffeomorph_quotientMk (I := 𝓘(ℂ)) (n := 1)).contMDiff_comp_iff
-        QuotientAddGroup.mk_surjective le_rfl).1 (h₁.contMDiff.congr toOrbit_mk)
+        QuotientAddGroup.mk_surjective le_rfl).1
+          (h₁.contMDiff.congr Λ.toIntSubmodule.orbitRelQuotientAddEquiv_symm_mk)
     refine (h₂.contMDiff_comp_iff Quotient.mk_surjective le_rfl).1
       (((h₃.comp hφ.contMDiff).comp
         (Λ'.isLocalDiffeomorph_quotientMk (I := 𝓘(ℂ)) (n := 1)).contMDiff).congr fun z ↦ ?_)
-    simp only [F, Function.comp_apply, ← toOrbit_mk, Equiv.symm_apply_apply]
+    simp only [F, Function.comp_apply, Submodule.orbitRelQuotientAddEquiv_mk]
+    rfl
   obtain ⟨u, hu, b, hub⟩ := hF.exists_units_smul_eq_of_injective one_ne_zero
-    ((toOrbit Λ).injective.comp (hinj.comp (toOrbit Λ').symm.injective))
+    (Λ.toIntSubmodule.orbitRelQuotientAddEquiv.symm.injective.comp
+      (hinj.comp Λ'.toIntSubmodule.orbitRelQuotientAddEquiv.injective))
   refine ⟨u, u.ne_zero, fun z ↦ ?_, b, fun x ↦ ?_⟩
   · change u • z ∈ Λ.toIntSubmodule ↔ z ∈ Λ'.toIntSubmodule
     rw [← hu]
     exact Submodule.smul_mem_pointwise_smul_iff₀ u.ne_zero Λ'.toIntSubmodule z
   · obtain ⟨z, rfl⟩ := QuotientAddGroup.mk_surjective x
-    apply (toOrbit Λ).injective
+    apply Λ.toIntSubmodule.orbitRelQuotientAddEquiv.symm.injective
     have := hub z
-    simp only [F, Function.comp_apply, ← toOrbit_mk, Equiv.symm_apply_apply] at this
-    rw [this, torusDilation_mk, ← QuotientAddGroup.mk_add, add_comm]
+    simp only [F, Submodule.orbitRelQuotientAddEquiv_mk] at this
+    refine this.trans ?_
+    rw [torusDilation_mk, ← QuotientAddGroup.mk_add, add_comm]
+    exact (Λ.toIntSubmodule.orbitRelQuotientAddEquiv_symm_mk _).symm
 
 /-- The differential of the affine map `x ↦ b + a x` of tori `ℂ ⧸ Λ' → ℂ ⧸ Λ` is multiplication by
 `a`, the tangent spaces of both tori being read as `ℂ`. -/
