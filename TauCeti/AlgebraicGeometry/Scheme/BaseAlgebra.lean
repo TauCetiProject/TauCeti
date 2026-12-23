@@ -26,6 +26,8 @@ the base, stalk, and function-field algebra structures form a scalar tower.
 ## Main definitions and results
 
 * `Scheme.baseRingToFunctionField`: the canonical map from the base ring to the function field.
+* `Scheme.Hom.functionFieldMap_algebraMap_of_comp_eq`: compatibility with a change of base rings
+  in a commuting square of schemes.
 * `Scheme.globalRationalFunctionsEquivFunctionField`: global rational functions as a module
   over the base ring.
 * `Scheme.germToFunctionField_baseRingToStructurePresheaf_app`: a scalar, seen as a section over a
@@ -544,6 +546,23 @@ namespace AlgebraicGeometry.Scheme.Hom
 
 section FunctionFieldMap
 
+/-- If a dominant morphism of integral schemes lies over the map of spectra induced by
+`φ : R →+* S`, the induced map of function fields sends the image of `r` to that of `φ r`. -/
+theorem functionFieldMap_algebraMap_of_comp_eq
+    {R S : Type u} [CommRing R] [CommRing S] {X Y : Scheme.{u}}
+    [X.Over (Spec (.of R))] [Y.Over (Spec (.of S))] [IsIntegral X] [IsIntegral Y]
+    (g : Y ⟶ X) [IsDominant g] {φ : R →+* S}
+    (h : g ≫ (X ↘ Spec (.of R)) = (Y ↘ Spec (.of S)) ≫ Spec.map (CommRingCat.ofHom φ))
+    (r : R) :
+    g.functionFieldMap (algebraMap R X.functionField r) = algebraMap S Y.functionField (φ r) := by
+  have happ := Scheme.baseRingToStructurePresheaf_app_comp_appLE_apply h
+    (W := ⊤) (W' := ⊤) le_top r
+  have h' := congr($(g.appLE_germToFunctionField ⊤ ⊤ le_top).hom
+    ((X.baseRingToStructurePresheaf R).app (Opposite.op ⊤) r))
+  simp only [CommRingCat.hom_comp, RingHom.comp_apply] at h'
+  rw [← Scheme.germToFunctionField_baseRingToStructurePresheaf_app ⊤, ← h', happ,
+    Scheme.germToFunctionField_baseRingToStructurePresheaf_app]
+
 variable (k : Type u) [CommRing k] {X Y Z : Scheme.{u}} [X.Over (Spec (.of k))]
   [Y.Over (Spec (.of k))] [Z.Over (Spec (.of k))] [IsIntegral X] [IsIntegral Y] [IsIntegral Z]
 
@@ -551,9 +570,10 @@ variable (k : Type u) [CommRing k] {X Y Z : Scheme.{u}} [X.Over (Spec (.of k))]
 `Spec k` is compatible with the `k`-algebra structures of the function fields. -/
 theorem functionFieldMap_algebraMap (f : X ⟶ Y)
     [f.IsOver (Spec (.of k))] [IsDominant f] (c : k) :
-    f.functionFieldMap (algebraMap k Y.functionField c) = algebraMap k X.functionField c :=
-  (Scheme.specMap_comp_fromSpecStalk_genericPoint_comp_over_iff k f.functionFieldMap).mp
-    (by rw [Scheme.Hom.SpecMap_functionFieldMap_fromSpecStalk, Category.assoc, comp_over]) c
+    f.functionFieldMap (algebraMap k Y.functionField c) = algebraMap k X.functionField c := by
+  simpa only [RingHom.id_apply] using
+    f.functionFieldMap_algebraMap_of_comp_eq (φ := RingHom.id k)
+      (by rw [CommRingCat.ofHom_id, Spec.map_id, Category.comp_id, comp_over]) c
 
 /-- The pullback of rational functions `f^* : k(Y) → k(X)` along a dominant morphism `f : X ⟶ Y`
 of integral schemes over `Spec k`, as a `k`-algebra homomorphism. -/

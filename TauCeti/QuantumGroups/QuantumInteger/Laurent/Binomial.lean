@@ -144,6 +144,15 @@ theorem laurentEval_laurentQuantumBinomial {K : Type*} [Field K] (u : Kˣ) (n r 
       · rw [← Nat.cast_sub h, zpow_natCast]
       · simp [quantumBinomial_eq_zero_of_lt _ (by omega : n < r)]
 
+/-- Substituting `T ↦ T^d` in a Laurent Gaussian and specializing at `u` gives the Gaussian
+coefficient at `u ^ d`. -/
+theorem laurentEval_mapDomainAlgHom_mulRight_laurentQuantumBinomial {K : Type*} [Field K] (u : Kˣ)
+    (d : ℤ) (n r : ℕ) :
+    laurentEval u (AddMonoidAlgebra.mapDomainAlgHom ℤ ℤ (AddMonoidHom.mulRight d)
+      (laurentQuantumBinomial n r)) = quantumBinomial ((u : K) ^ d) n r := by
+  rw [← AlgHom.comp_apply, laurentEval_comp_mapDomainAlgHom_mulRight,
+    laurentEval_laurentQuantumBinomial, Units.val_zpow_eq_zpow_val]
+
 /-- A ring homomorphism to a field sends a Laurent Gaussian evaluated at `u` to the Gaussian
 coefficient at the image of `u`. -/
 theorem map_laurentEval_laurentQuantumBinomial {A K : Type*} [Ring A] [Algebra ℤ A] [Field K]

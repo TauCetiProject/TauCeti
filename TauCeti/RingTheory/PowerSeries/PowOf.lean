@@ -47,6 +47,9 @@ except `powOf_zero`.
 * `PowerSeries.map_powOf`: powers commute with ring homomorphisms between `ℚ`-algebras.
 * `PowerSeries.coeff_powOf_one_add_X`: Newton's binomial series, the coefficients of
   `(1 + X) ^ a` written with `descPochhammer`.
+* `PowerSeries.coeff_one_powOf`, `PowerSeries.coeff_two_powOf`: the linear coefficient of
+  `f ^ a` is `a c₁`, and the quadratic one is `a c₂ + a (a - 1) / 2 c₁²`, for the coefficients
+  `cₙ` of `f`.
 * `PowerSeries.powOf_algebraMap_eq_binomialPow`,
   `PowerSeries.powOf_one_add_X_algebraMap_eq_binomialSeries`,
   `PowerSeries.powOf_algebraMap_eq_subst_binomialSeries`: for an exponent `r` in a binomial ring
@@ -230,7 +233,7 @@ theorem powOf_eq_subst_binomialSeries [BinomialRing A] {f : A⟦X⟧} (hf : cons
     (a : A) : powOf f a = (binomialSeries A a).subst (f - 1) := by
   simpa using powOf_algebraMap_eq_subst_binomialSeries hf a
 
-section NewtonBinomial
+section Coefficients
 
 -- A `ℚ`-algebra is a binomial ring, through its `ℚ≥0`-module structure.
 attribute [local instance] TauCeti.moduleNNRat
@@ -246,6 +249,21 @@ theorem coeff_powOf_one_add_X (a : A) (n : ℕ) :
   rw [h, ← Nat.cast_smul_eq_nsmul ℚ, inv_smul_smul₀ (Nat.cast_ne_zero.mpr n.factorial_ne_zero)]
   simp [powOf_one_add_X_eq_binomialSeries, binomialSeries_coeff]
 
-end NewtonBinomial
+/-- The linear coefficient of `f ^ a` is `a` times that of `f`. -/
+theorem coeff_one_powOf {f : A⟦X⟧} (hf : constantCoeff f = 1) (a : A) :
+    coeff 1 (powOf f a) = a * coeff 1 f := by
+  rw [powOf_eq_binomialPow hf, coeff_one_binomialPow hf, smul_eq_mul]
+
+/-- The quadratic coefficient of `f ^ a` is `a c₂ + a (a - 1) / 2 c₁²`, for the coefficients `cₙ` of
+`f`. -/
+theorem coeff_two_powOf {f : A⟦X⟧} (hf : constantCoeff f = 1) (a : A) :
+    coeff 2 (powOf f a) = a * coeff 2 f + (2 : ℚ)⁻¹ • (a * (a - 1) * coeff 1 f ^ 2) := by
+  have h_choose : Ring.choose a 2 = (2 : ℚ)⁻¹ • (a * (a - 1)) := by
+    simpa [powOf_one_add_X_eq_binomialSeries, binomialSeries_coeff, descPochhammer_succ_right]
+      using coeff_powOf_one_add_X a 2
+  rw [powOf_eq_binomialPow hf, coeff_two_binomialPow hf, h_choose, smul_eq_mul, smul_eq_mul,
+    smul_mul_assoc]
+
+end Coefficients
 
 end PowerSeries
