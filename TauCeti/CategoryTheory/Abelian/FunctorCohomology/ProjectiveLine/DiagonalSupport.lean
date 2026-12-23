@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Basic
+public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Comparison
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.IdealFamily.Basic
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.ProjectiveLine.ChernClass
 
@@ -21,12 +22,6 @@ ideal the determinant is a unit that trivializes the cocycle of `𝒪(1)` along 
 long exact sequence of the pair `(pt, J.topLocus)`, the pulled-back class therefore comes from the
 relative group `Ext²(ℤ[pt] / ℤ[J.topLocus], 𝕋)`.
 
-## Main definitions
-
-* `TauCeti.projLine.rowDet`: the determinant of the chosen rows of two points of the projective
-  line, with `TauCeti.projLine.map_rowDet` and `TauCeti.projLine.eq_iff_rowDet_eq_zero`.
-* `TauCeti.projLineFreePt`: the point `ℤ[pt] ⟶ ℤ[g ⋙ projLine]` of a section.
-
 ## Main results
 
 * `TauCeti.exists_mk₀_comp_projLineEtaClass_supported_diagonal`: the class `η` along `[q] + [q']`
@@ -38,9 +33,8 @@ relative group `Ext²(ℤ[pt] / ℤ[J.topLocus], 𝕋)`.
 Adapted from `grh-lean` (https://github.com/lsernau/grh-lean at commit
 `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC), as in
 leanprover-community/riemann-hypothesis at `bc0e48a9c6`, file
-`src/Lib/Cohomology/ProjectiveLine/ChernClass.lean` (`New.Variety.projLine.rowDet`,
-`New.Variety.projLine.map_rowDet`, `New.Variety.projLine.eq_iff_unimodularRow_fst_mul_snd_eq`,
-`New.Variety.exists_etaClass_supported_diagonal`), generalized from tests over a ring to any
+`src/Lib/Cohomology/ProjectiveLine/ChernClass.lean`
+(`New.Variety.exists_etaClass_supported_diagonal`), generalized from tests over a ring to any
 ring-valued functor with `ℕ`-divisible unit groups.
 -/
 
@@ -52,47 +46,7 @@ universe t w v u
 
 namespace TauCeti
 
-namespace projLine
-
-variable {B B' : CommRingCat.{u}}
-
-/-- The determinant `a v' - v a'` of the chosen rows `(a, v)` and `(a', v')` of two points `p`,
-`p'` of the projective line. -/
-noncomputable def rowDet (p p' : projLine.obj B) : B :=
-  (unimodularRow p).fst * (unimodularRow p').snd - (unimodularRow p).snd * (unimodularRow p').fst
-
-/-- A ring map `f` sends the determinant of the rows of `p` and `p'` to the transition units of `p`
-and `p'` times the determinant of the rows of the image points. -/
-theorem map_rowDet (f : B ⟶ B') (p p' : projLine.obj B) :
-    f.hom (rowDet p p') = (rowUnit f p).val * (rowUnit f p').val *
-      rowDet (projLine.map f p) (projLine.map f p') := by
-  simp only [rowDet, map_sub, map_mul, fst_unimodularRow_map, snd_unimodularRow_map]
-  ring
-
-/-- Two points of the projective line are equal exactly when the determinant of their rows
-vanishes. -/
-theorem eq_iff_rowDet_eq_zero {p p' : projLine.obj B} : p = p' ↔ rowDet p p' = 0 := by
-  have h := map_eq_map_iff (𝟙 B) p p'
-  rw [projLine.map_id, types_id_apply, types_id_apply] at h
-  exact h
-
-end projLine
-
 variable {C : Type u} [Category.{v} C]
-
-/-- The point `ℤ[pt] ⟶ ℤ[g ⋙ projLine]` of a section `q` of the projective line along `g`. -/
-noncomputable abbrev projLineFreePt (g : C ⥤ CommRingCat.{w})
-    (q : (Functor.const C).obj PUnit.{w + 1} ⟶ g ⋙ projLine) :
-    (Functor.const C).obj PUnit.{w + 1} ⋙ AddCommGrpCat.free ⟶
-      g ⋙ projLine ⋙ AddCommGrpCat.free :=
-  Functor.whiskerRight q AddCommGrpCat.free ≫ (Functor.associator g projLine _).hom
-
-/-- `projLineFreePt g q` sends the generator of the point to the generator of `q`. -/
-theorem projLineFreePt_app_freeMk (g : C ⥤ CommRingCat.{w})
-    (q : (Functor.const C).obj PUnit.{w + 1} ⟶ g ⋙ projLine) (c : C) (x : PUnit.{w + 1}) :
-    (projLineFreePt g q).app c (AddCommGrpCat.freeMk x) = AddCommGrpCat.freeMk (q.app c x) := by
-  rw [NatTrans.comp_app, Functor.associator_hom_app, Category.comp_id, Functor.whiskerRight_app,
-    AddCommGrpCat.free_map_apply]
 
 /-- For two sections `q`, `q'` of the projective line along `g`, the first Chern class `η` pulled
 back along `[q] + [q']` is supported where `q = q'`: there is a family of ideals `J` such that `q`
@@ -106,8 +60,8 @@ theorem exists_mk₀_comp_projLineEtaClass_supported_diagonal (g : C ⥤ CommRin
       ∃ ξ : Ext.{t} (cokernel (Functor.whiskerRight J.topLocus.{w}.ι AddCommGrpCat.free))
           (g ⋙ CommRingCat.additiveUnits).tateFunctor 2,
         (Ext.mk₀ (cokernel.π _)).comp ξ (zero_add 2) =
-          (Ext.mk₀ (projLineFreePt g q + projLineFreePt g q')).comp (projLineEtaClass.{t} g)
-            (zero_add 2) := by
+          (Ext.mk₀ (Functor.freeComparisonMap g q + Functor.freeComparisonMap g q')).comp
+            (projLineEtaClass.{t} g) (zero_add 2) := by
   -- The determinant at `c` of the rows of `q` and `q'`.
   let δ (c : C) : g.obj c := projLine.rowDet (q.app c PUnit.unit) (q'.app c PUnit.unit)
   have hnat (q₀ : (Functor.const C).obj PUnit.{w + 1} ⟶ g ⋙ projLine) {c d : C} (f : c ⟶ d) :
@@ -129,8 +83,8 @@ theorem exists_mk₀_comp_projLineEtaClass_supported_diagonal (g : C ⥤ CommRin
   have hunit (c : C) (x : J.topLocus.{w}.toFunctor.obj c) : IsUnit (δ c) :=
     Ideal.span_singleton_eq_top.mp ((J.mem_topLocus_iff _).mp x.property)
   have hdies : (Ext.mk₀ (Functor.whiskerRight J.topLocus.{w}.ι AddCommGrpCat.free)).comp
-      ((Ext.mk₀ (projLineFreePt g q + projLineFreePt g q')).comp (projLineEtaClass.{t} g)
-        (zero_add 2)) (zero_add 2) = 0 := by
+      ((Ext.mk₀ (Functor.freeComparisonMap g q + Functor.freeComparisonMap g q')).comp
+        (projLineEtaClass.{t} g) (zero_add 2)) (zero_add 2) = 0 := by
     rw [← Ext.comp_assoc_of_first_deg_zero, Ext.mk₀_comp_mk₀]
     refine mk₀_comp_projLineEtaClass_eq_zero_of_coboundary _
       (fun c ↦ AddCommGrpCat.freeDesc fun x ↦
@@ -138,8 +92,8 @@ theorem exists_mk₀_comp_projLineEtaClass_supported_diagonal (g : C ⥤ CommRin
     refine AddCommGrpCat.free_hom_ext fun x ↦ ?_
     rw [AddCommGrpCat.hom_add_apply, ConcreteCategory.comp_apply, ConcreteCategory.comp_apply,
       AddCommGrpCat.freeDesc_apply, Subfunctor.whiskerRight_ι_free_comp_app_freeMk,
-      NatTrans.app_add, AddCommGrpCat.hom_add_apply, projLineFreePt_app_freeMk,
-      projLineFreePt_app_freeMk, map_add, projLineCocycle_component_freeMk,
+      NatTrans.app_add, AddCommGrpCat.hom_add_apply, Functor.freeComparisonMap_app_freeMk,
+      Functor.freeComparisonMap_app_freeMk, map_add, projLineCocycle_component_freeMk,
       projLineCocycle_component_freeMk, Functor.comp_map (F := g),
       ConcreteCategory.comp_apply, Functor.comp_map (F := J.topLocus.toFunctor),
       AddCommGrpCat.free_map_apply, AddCommGrpCat.freeDesc_apply,
