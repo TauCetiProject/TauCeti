@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.AlgebraicGeometry.SpreadingOut
+public import Mathlib.AlgebraicGeometry.Stalk
 
 /-!
 # Extensionality of scheme morphisms
@@ -26,8 +26,8 @@ two morphisms through their restrictions to the spectra of the local rings of th
 * `AlgebraicGeometry.Scheme.Hom.appLE_appLE_eq_app`: composing maps `appLE` of `g` and `f` gives
   the map `app` of `f ≫ g`, the form in which the hypothesis of `ext_of_appLE` arises for a
   composite.
-* `AlgebraicGeometry.Scheme.Hom.ext_of_forall_fromSpecStalk`: two morphisms from a locally
-  Noetherian or an integral scheme agree if they agree on the spectrum of every local ring.
+* `AlgebraicGeometry.Scheme.Hom.ext_of_forall_fromSpecStalk`: two morphisms agree if they
+  agree on the spectrum of every local ring of the source.
 -/
 
 public section
@@ -69,12 +69,22 @@ theorem appLE_appLE_eq_app {X : Scheme.{u}} (f : X ⟶ Y) (g : Y ⟶ Z) {U : Z.O
     f.appLE V ((f ≫ g) ⁻¹ᵁ U) e₂ (g.appLE U V e₁ x) = (f ≫ g).app U x :=
   (appLE_appLE_of_comp_eq rfl e₁ e₂ le_rfl x).trans (by rw [appLE_eq_app])
 
-/-- Two morphisms `f`, `g : X ⟶ Y` from a germ-injective scheme `X`, for instance a locally
-Noetherian or an integral one, are equal if they agree on the spectrum of every local ring of
-`X`. -/
-theorem ext_of_forall_fromSpecStalk {X Y : Scheme.{u}}
-    [X.IsGermInjective] {f g : X ⟶ Y}
-    (h : ∀ x, X.fromSpecStalk x ≫ f = X.fromSpecStalk x ≫ g) : f = g :=
-  hom_ext_of_forall f g fun x ↦ spread_out_unique_of_isGermInjective' f g (h x)
+/-- Two morphisms `f`, `g : X ⟶ Y` of schemes are equal if they agree on the spectrum of every
+local ring of `X`. -/
+theorem ext_of_forall_fromSpecStalk {X Y : Scheme.{u}} {f g : X ⟶ Y}
+    (h : ∀ x, X.fromSpecStalk x ≫ f = X.fromSpecStalk x ≫ g) : f = g := by
+  have hbase (x : X) : f x = g x := by
+    let c : Spec (X.presheaf.stalk x) := IsLocalRing.closedPoint (X.presheaf.stalk x)
+    have hc : X.fromSpecStalk x c = x := fromSpecStalk_closedPoint
+    rw [← hc, ← comp_apply, h x, comp_apply]
+  have hstalk (x : X) : f.stalkMap x =
+      Y.presheaf.stalkSpecializes (Inseparable.of_eq (hbase x).symm).specializes ≫
+        g.stalkMap x := by
+    apply Spec.map_injective
+    rw [← cancel_mono (Y.fromSpecStalk _)]
+    simpa [SpecMap_stalkSpecializes_fromSpecStalk] using h x
+  have hb : f.base = g.base := by ext x; exact hbase x
+  exact Scheme.Hom.ext' (LocallyRingedSpace.Hom.ext' (congrArg InducedCategory.Hom.hom
+    (SheafedSpace.hom_stalk_ext f.toLRSHom.toShHom g.toLRSHom.toShHom hb hstalk)))
 
 end AlgebraicGeometry.Scheme.Hom
