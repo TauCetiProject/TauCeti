@@ -531,10 +531,10 @@ theorem integral_rpow_div_add_norm_sub_rpow_le {δ r : ℝ} (hδ : 0 < δ) (hr :
   obtain ⟨hg₁, hg₂⟩ := integrable_rpow_div_add_norm_sub_rpow_majorants (mu := mu) hδ hr x
   -- The integral over the ball: `r ^ (-n)` times `μ (ball x r) = r ^ n * μ (ball 0 1)`.
   have hI₁ : ∫ y, g₁ y ∂mu = mu.real (ball (0 : E) 1) := by
-    rw [integral_indicator measurableSet_ball, setIntegral_const, smul_eq_mul,
-      mu.addHaar_real_ball_of_pos x hr, ← Real.rpow_natCast, Real.rpow_neg hr.le]
+    rw [integral_indicator measurableSet_ball, setIntegral_const, smul_eq_mul]
+    rw [mu.addHaar_real_ball_of_pos x hr, ← Real.rpow_natCast, Real.rpow_neg hr.le]
     field_simp
-    exact mul_comm _ _
+    ring
   -- The integral outside the ball, via the exterior-ball formula.
   have hI₂ : ∫ y, g₂ y ∂mu = mu.real (ball (0 : E) 1) * (n / δ) := by
     rw [integral_indicator isClosed_closedBall.measurableSet.compl, integral_const_mul,
