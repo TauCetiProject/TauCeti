@@ -101,13 +101,11 @@ private theorem norm_adelicVacuum_sq (t : 𝔸ᶠ[E]ˣ) (a : p → InfiniteAdele
   have h_term (i : p) (w : InfinitePlace E) : (W.realScale w)⁻¹ ^ 2 *
       ‖(((realScaleUnit W : (InfiniteAdeleRing E)ˣ) : InfiniteAdeleRing E) * a i) w‖ ^ 2 =
         ‖a i w‖ ^ 2 := by
-    rw [Pi.mul_apply, norm_realScaleUnit_mul, mul_pow, ← mul_assoc, ← mul_pow,
-      inv_mul_cancel₀ (W.realScale_pos w).ne', one_pow, one_mul]
+    rw [Pi.mul_apply, norm_realScaleUnit_mul]
+    field_simp [(W.realScale_pos w).ne']
   have h_gauss : ‖Fock.gaussian (InfinitePlace E × p) (W.realCoord.symm x.1)‖ ^ 2 =
       Real.exp (-∑ i, ∑ w, ‖a i w‖ ^ 2) := by
-    rw [Fock.gaussian_apply, show -(∑ q, (‖W.realCoord.symm x.1 q‖ : ℂ) ^ 2) / 2 =
-        ((-(∑ q, ‖W.realCoord.symm x.1 q‖ ^ 2) / 2 : ℝ) : ℂ) by push_cast; ring,
-      Complex.norm_exp_ofReal, ← Real.exp_natCast_mul]
+    rw [Fock.norm_gaussian, ← Real.exp_natCast_mul]
     congr 1
     rw [Fintype.sum_prod_type, Finset.sum_comm]
     simp only [x, norm_realCoord_symm_apply, Pi.smul_apply, smul_eq_mul, mul_pow, h_term]
@@ -117,11 +115,11 @@ private theorem norm_adelicVacuum_sq (t : 𝔸ᶠ[E]ˣ) (a : p → InfiniteAdele
     h_gauss]
   congr 1
   by_cases hb : b ∈ scaledIntegralBox (R := 𝓞 E) (K := E) (ι := p) Set.univ t
-  · rw [Set.indicator_of_mem hb, W.finiteVacuum_of_mem, Circle.norm_coe, Complex.ofReal_one,
-      one_pow]
+  · rw [Set.indicator_of_mem hb, W.finiteVacuum_of_mem]
+    · simp
     simpa [mem_scaledIntegralBox, mem_integralBox_univ] using hb
-  · rw [Set.indicator_of_notMem hb, W.finiteVacuum_of_notMem, norm_zero,
-      Complex.ofReal_zero, zero_pow two_ne_zero]
+  · rw [Set.indicator_of_notMem hb, W.finiteVacuum_of_notMem]
+    · simp
     simpa [mem_scaledIntegralBox, mem_integralBox_univ] using hb
 
 include hθ h₄ h₇ hθ₀ in
@@ -150,7 +148,7 @@ theorem exists_slice_eq_smul_dataVacuum (h_ne : θ ≠ 0) {Φ₀ : (p → 𝔸�
         exact ⟨c • f, fun x ↦ by simp [hf, smul_smul, mul_left_comm c]⟩ }
   refine hΦ₀.mem_of_indicator_scaledIntegralBox_sub_mem S fun _ _ ↦
     ⟨Set.univ, Filter.univ_mem, fun t z _ _ ↦ ?_⟩
-  -- A point adapted to the scalars `(κ⁻¹)*` and `(α t⁻¹)*`.
+  -- A point adapted to the scalars `κ*` and `(α t⁻¹)*`.
   let T : GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E] :=
     (Units.map (scalar p).toMonoidHom (star (realScaleUnit W)),
       Units.map (scalar p).toMonoidHom (star (W.α * t⁻¹)))

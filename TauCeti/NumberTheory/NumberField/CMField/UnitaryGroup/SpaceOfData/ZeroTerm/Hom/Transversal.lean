@@ -27,10 +27,10 @@ The matrix slices of `D_b` differ from those of `D` by a phase
 `Hom(V, T)` along the exchanged splitting is the integral of the slices of `D` against the phase
 (`TauCeti.IsotropicSplitting.measureReal_smul_zeroTerm_homSource_swap_unipotentPullback`):
 `ν(𝓕) · ev(f) = ∫ ψ(½ tr(b x* ε′ x)) · f_D[x] dν(x)`. For the hyperbolic plane with frames `e`
-(`k`) and `e′` (`l`), `p` a point, `T` of rank `m` and `b = β ∈ E⁺`, this is the formula behind
-the Siegel–Weil step `ev_{Λ_β}(f) = ∫ Ψ(x) ψ(β x* x / 2) dx` along the line `Λ_β` of
-`e′ + j⁻¹ β e`, with `Ψ` the values of `f` in the Schrödinger model of the frame `e`, once the
-zero term along the exchanged splitting is identified with the zero term along `Λ_β` and
+(`k`) and `e′` (`l`), `p` a point, `T` definite (`ε′ = 1`) of rank `m` and `b = β ∈ E⁺`, this is
+the formula behind the Siegel–Weil step `ev_{Λ_β}(f) = ∫ Ψ(x) ψ(β x* x / 2) dx` along the line
+`Λ_β` of `e′ + j⁻¹ β e`, with `Ψ` the values of `f` in the Schrödinger model of the frame `e`,
+once the zero term along the exchanged splitting is identified with the zero term along `Λ_β` and
 `ν(𝓕) = 1`. The identification holds for any complete splitting `P` (the zero space as core) and
 any Lagrangian `L` spanned by `l + k j⁻¹ b`, and gives
 (`Matrix.IsLagrangian.measureReal_smul_zeroTerm_eq_integral_of_range_l_add_k_mul_eq`)
@@ -244,7 +244,7 @@ Schrödinger model of `P` (`Matrix.CompleteSplitting.mixedValue`), the integral 
 `𝓕` a fundamental domain of the rational vectors `E^{n′ × p}`. Here `E` contains primitive fourth
 and seventh roots of unity, `θ` is invariant under the rational vectors of `Hom(V, T)`, and the
 values are taken against the Haar probability measure `μ` on `𝔸^{n′ × p} / E^{n′ × p}`. For the
-hyperbolic plane (`p` a point) and `b = β ∈ E⁺` this is
+hyperbolic plane (`p` a point), `T` definite (`ε′ = 1`) and `b = β ∈ E⁺` this is
 `ev_{Λ_β}(f) = ∫ Ψ(x) ψ(β x* x / 2) dx` when `ν(𝓕) = 1`. -/
 theorem measureReal_smul_zeroTerm_eq_integral_of_range_l_add_k_mul_eq
     (hLb : LinearMap.range (P.l + P.k * (W.j⁻¹ • b)).mulVecLin = L)
