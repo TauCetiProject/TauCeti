@@ -43,10 +43,6 @@ matrix of the `π ^ (r * s i)`.
 
 ## Main results
 
-* `LinearMap.hasNewtonSlopes_mulVecSemilinear_toMatrix_iff`: a semilinear map and the map
-  `x ↦ A σ(x)` given by its matrix `A` have the same Newton slopes.
-* `TauCeti.IsNewtonVector.exists_hasNewtonSlopes_mulVecSemilinear`: every Newton vector is the tuple
-  of Newton slopes of an invertible matrix.
 * `TauCeti.IsDiscreteValuationRing.newtonVectorEquiv_mk_eq_iff`: the class of `b` corresponds to `ν`
   exactly when `ν` is a tuple of Newton slopes of `x ↦ b σ(x)`.
 
@@ -60,40 +56,6 @@ public section
 
 open Function IsLocalRing Matrix Module MonoidHom
 open scoped MatrixGroups
-
-section Field
-
-variable {L : Type*} [Field L] {π : L} {n : ℕ}
-
-/-- A semilinear map `Φ` and the map `x ↦ A σ(x)` given by the matrix `A` of `Φ` in a basis have the
-same Newton slopes. -/
-theorem LinearMap.hasNewtonSlopes_mulVecSemilinear_toMatrix_iff {σ : L →+* L} {ι κ V : Type*}
-    [Fintype ι] [AddCommGroup V] [Module L V] (Φ : V →ₛₗ[σ] V) (e : Basis ι L V) {s : κ → ℚ} :
-    ((e.toMatrix (Φ ∘ e)).mulVecSemilinear σ).HasNewtonSlopes π s ↔ Φ.HasNewtonSlopes π s := by
-  have h (x : V) : e.equivFun (Φ x) = (e.toMatrix (Φ ∘ e)).mulVecSemilinear σ (e.equivFun x) := by
-    ext i
-    rw [mulVecSemilinear_apply, e.equivFun_apply, e.equivFun_apply, Φ.repr_apply_eq_sum_toMatrix]
-    simp [mulVec, dotProduct]
-  refine ⟨fun hs ↦ hs.of_linearEquiv e.equivFun.symm fun x ↦ ?_, fun hs ↦
-    hs.of_linearEquiv e.equivFun h⟩
-  rw [LinearEquiv.symm_apply_eq, h, LinearEquiv.apply_symm_apply]
-
-/-- **Every Newton vector is the Newton vector of a matrix.** If the automorphism `σ` fixes `π ≠ 0`,
-then for every Newton vector `ν` there is an invertible matrix `b` such that `ν` is a tuple of
-Newton slopes of `x ↦ b σ(x)`. -/
-theorem TauCeti.IsNewtonVector.exists_hasNewtonSlopes_mulVecSemilinear {σ : L ≃+* L}
-    {ν : Fin n → ℚ} (hν : IsNewtonVector ν) (hπ : π ≠ 0) (hσπ : σ π = π) :
-    ∃ b : GL (Fin n) L, ((b : Matrix (Fin n) (Fin n) L).mulVecSemilinear
-      (σ : L →+* L)).HasNewtonSlopes π ν := by
-  have := RingHomInvPair.of_ringEquiv σ
-  have := RingHomInvPair.of_ringEquiv_symm σ
-  obtain ⟨Φ, hΦ, h⟩ := exists_bijective_hasNewtonSlopes hπ hσπ hν.exists_int_card_mul_eq
-  refine ⟨(LinearEquiv.ofBijective Φ hΦ).toMatrixGLₛₗ (Pi.basisFun L (Fin n)), ?_⟩
-  have hΦ' : ⇑(LinearEquiv.ofBijective Φ hΦ) = Φ := funext (LinearEquiv.ofBijective_apply Φ)
-  rw [LinearEquiv.coe_toMatrixGLₛₗ, hΦ']
-  exact (Φ.hasNewtonSlopes_mulVecSemilinear_toMatrix_iff _).2 h
-
-end Field
 
 namespace TauCeti.IsDiscreteValuationRing
 

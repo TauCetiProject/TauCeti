@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.RingTheory.Isocrystal.DecentBasis
 import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
 import Mathlib.Algebra.BigOperators.Ring.Finset
@@ -12,6 +13,7 @@ import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Data.Rat.Lemmas
 import Mathlib.LinearAlgebra.StdBasis
 import TauCeti.Data.Rat.NumDenDvd
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Semilinear
 
 /-!
 # Every Newton vector is a tuple of Newton slopes
@@ -50,6 +52,8 @@ of slopes with block multiplicities is recovered from the Newton slopes.
   value `q` exactly `q.den` times the number of blocks of slope `q`.
 * `TauCeti.exists_bijective_hasNewtonSlopes`: every tuple with `m λ ∈ ℤ` for each slope `λ` of
   multiplicity `m` is the tuple of Newton slopes of a bijective `σ`-semilinear map on `L ^ ι`.
+* `TauCeti.IsNewtonVector.exists_hasNewtonSlopes_mulVecSemilinear`: every Newton vector is the tuple
+  of Newton slopes of an invertible matrix.
 * `TauCeti.exists_bijective_hasNewtonSlopes_iff`: for a uniformizer `π` of a discrete valuation
   preserved by `σ`, this condition is also necessary.
 * `TauCeti.isNewtonVector_iff_antitone_and_exists_bijective_hasNewtonSlopes`: the Newton vectors
@@ -65,6 +69,7 @@ of slopes with block multiplicities is recovered from the Newton slopes.
 public section
 
 open Finset Function Module
+open scoped MatrixGroups
 
 namespace LinearMap
 
@@ -144,6 +149,21 @@ theorem exists_bijective_hasNewtonSlopes {σ : L ≃+* L} {π : L} (hπ : π ≠
     ε).of_linearEquiv (Ψ := g.toLinearMap ∘ₛₗ Ψ ∘ₛₗ g.symm.toLinearMap) g fun x => by
       simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
   rwa [hsε] at h
+
+/-- **Every Newton vector is the Newton vector of a matrix.** If the automorphism `σ` fixes `π ≠ 0`,
+then for every Newton vector `ν` there is an invertible matrix `b` such that `ν` is a tuple of
+Newton slopes of `x ↦ b σ(x)`. -/
+theorem IsNewtonVector.exists_hasNewtonSlopes_mulVecSemilinear {σ : L ≃+* L} {π : L}
+    {n : ℕ} {ν : Fin n → ℚ} (hν : IsNewtonVector ν) (hπ : π ≠ 0) (hσπ : σ π = π) :
+    ∃ b : GL (Fin n) L, ((b : Matrix (Fin n) (Fin n) L).mulVecSemilinear
+      (σ : L →+* L)).HasNewtonSlopes π ν := by
+  have := RingHomInvPair.of_ringEquiv σ
+  have := RingHomInvPair.of_ringEquiv_symm σ
+  obtain ⟨Φ, hΦ, h⟩ := exists_bijective_hasNewtonSlopes hπ hσπ hν.exists_int_card_mul_eq
+  refine ⟨(LinearEquiv.ofBijective Φ hΦ).toMatrixGLₛₗ (Pi.basisFun L (Fin n)), ?_⟩
+  have hΦ' : ⇑(LinearEquiv.ofBijective Φ hΦ) = Φ := funext (LinearEquiv.ofBijective_apply Φ)
+  rw [LinearEquiv.coe_toMatrixGLₛₗ, hΦ']
+  exact (Φ.hasNewtonSlopes_mulVecSemilinear_toMatrix_iff _).2 h
 
 /-- **Slope counts of a sum of standard blocks.** Let `σ` fix `π ≠ 0` and preserve a valuation `v`
 with `v π ≠ 1`. Let `Ψ` act coordinatewise on `∏ i, L ^ (r i)` by the standard blocks `D(s i, r i)`.

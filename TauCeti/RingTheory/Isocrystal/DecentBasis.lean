@@ -53,6 +53,8 @@ is a uniformizer of a discrete valuation:
   `TauCeti.IsNewtonVector`.
 * `LinearMap.HasNewtonSlopes.of_linearEquiv`: Newton slopes are invariant under isomorphisms of
   semilinear maps, such as `σ`-conjugation of the matrix of `Φ`.
+* `LinearMap.hasNewtonSlopes_mulVecSemilinear_toMatrix_iff`: a semilinear map and the map
+  `x ↦ A σ(x)` given by its matrix `A` have the same Newton slopes.
 * `LinearMap.HasNewtonSlopes.comp_equiv`: Newton slopes can be reindexed, for instance sorted.
 * `LinearMap.HasNewtonSlopes.exists_basis_iterate_mul`: if `σ` fixes `π`, the period of a decent
   basis may be replaced by any multiple.
@@ -123,6 +125,20 @@ theorem hasNewtonSlopes_comp_equiv_iff {Φ : V →ₛₗ[σ] V} {π : L} {s : ι
     simpa only [Function.comp_assoc, Equiv.self_comp_symm, Function.comp_id] using
       h.comp_equiv ε.symm,
     fun h => h.comp_equiv ε⟩
+
+/-- A semilinear map `Φ` and the map `x ↦ A σ(x)` given by the matrix `A` of `Φ` in a basis have the
+same Newton slopes. -/
+theorem hasNewtonSlopes_mulVecSemilinear_toMatrix_iff [Fintype ι] (Φ : V →ₛₗ[σ] V)
+    (e : Basis ι L V) {π : L} {s : κ → ℚ} :
+    ((e.toMatrix (Φ ∘ e)).mulVecSemilinear σ).HasNewtonSlopes π s ↔ Φ.HasNewtonSlopes π s := by
+  have h (x : V) : e.equivFun (Φ x) = (e.toMatrix (Φ ∘ e)).mulVecSemilinear σ (e.equivFun x) := by
+    ext i
+    rw [Matrix.mulVecSemilinear_apply, e.equivFun_apply, e.equivFun_apply,
+      Φ.repr_apply_eq_sum_toMatrix]
+    simp [Matrix.mulVec, dotProduct]
+  refine ⟨fun hs ↦ hs.of_linearEquiv e.equivFun.symm fun x ↦ ?_, fun hs ↦
+    hs.of_linearEquiv e.equivFun h⟩
+  rw [LinearEquiv.symm_apply_eq, h, LinearEquiv.apply_symm_apply]
 
 section Coordinates
 

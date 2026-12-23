@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.LaurentSeries.CoefficientFrobenius
+import Mathlib.RingTheory.AdicCompletion.Noetherian
 import TauCeti.RingTheory.DiscreteValuationRing.DifferenceEquation
 import TauCeti.RingTheory.PowerSeries.Adic.Complete
 import TauCeti.RingTheory.PowerSeries.Basic
@@ -43,9 +44,6 @@ theorem surjective_sum_mul_coefficientFrobenius {f : ℕ} (hf : 0 < f) {s : Fins
   have : CharP (ResidueField k⟦X⟧) p :=
     charP_of_injective_ringHom (f := (e : k →+* ResidueField k⟦X⟧)) e.injective p
   have : IsAlgClosed (ResidueField k⟦X⟧) := .of_ringEquiv k _ e
-  have : IsAdicComplete (maximalIdeal k) k := by
-    rw [maximalIdeal_eq_bot]
-    infer_instance
   have hσ (x : k⟦X⟧) :
       (coefficientFrobenius (k := k) p f : k⸨X⸩ →+* k⸨X⸩) (algebraMap k⟦X⟧ k⸨X⸩ x) =
         algebraMap k⟦X⟧ k⸨X⸩ (PowerSeries.map (iterateFrobenius k p f) x) := by
