@@ -54,8 +54,8 @@ over a field `L`, and `e (σ • P) = g • e P` for some `σ ∈ G_K` and `g �
 `G_L → G_K`, so the characters of the base-changed pair are the restrictions of `φ_C` and `ψ_C`
 (`WeierstrassCurve.kernelCharacter_baseChange`, `WeierstrassCurve.quotientCharacter_baseChange`).
 Invariance under isogenies of degree prime to `p`, and so under `K`-isomorphisms, is
-`WeierstrassCurve.kernelCharacter_eq_of_isogeny` and
-`WeierstrassCurve.quotientCharacter_eq_of_isogeny` in
+`TauCeti.Isogeny.weierstrassCurveKernelCharacter_eq_of_coprime` and
+`TauCeti.Isogeny.weierstrassCurveQuotientCharacter_eq_of_coprime` in
 `TauCeti/AlgebraicGeometry/EllipticCurve/GaloisCohomology/Isogeny/Character.lean`.
 
 ## Main definitions
@@ -334,20 +334,6 @@ theorem kernelCharacter_eq_of_map_smul_eq (he : Set.InjOn e C) (hCC' : ∀ P ∈
     (fun h ↦ hP0 (he hP C.zero_mem (h.trans (map_zero e).symm))) ?_
   rw [← heσ P hP, W.smul_eq_kernelCharacter_nsmul C hC hCp σ hP, map_nsmul]
 
-include hCp hC'p in
-/-- An injective homomorphism `E(Kˢ)[p] → E'(Lˢ)[p]` carrying `C` into `C'`, both of order `p`,
-carries no point outside `C` into `C'`. -/
-private theorem map_notMem_of_injective (he : Function.Injective e) (hCC' : ∀ P ∈ C, e P ∈ C')
-    {Q : W.TorsionCoeff p} (hQ : Q ∉ C) : e Q ∉ C' := by
-  have := Nat.finite_of_card_ne_zero (hC'p.trans_ne hp'.out.ne_zero)
-  -- `e` maps `C` onto `C'`, as both have `p` points.
-  have hmap : C.map e = C' := AddSubgroup.eq_of_le_of_card_ge
-    (AddSubgroup.map_le_iff_le_comap.2 hCC')
-    (by rw [AddSubgroup.card_map_of_injective he, hCp, hC'p])
-  intro h
-  obtain ⟨P, hP, hPQ⟩ := AddSubgroup.mem_map.1 (hmap ▸ h)
-  exact hQ (he hPQ ▸ hP)
-
 /-- **The quotient character is transported along an equivariant injection.** Let `W` and `W'` be
 elliptic, over fields `K` and `L` in which `p` is invertible, `C'` a `G_L`-stable subgroup of order
 `p` of `E'(Lˢ)[p]`, and `e : E(Kˢ)[p] → E'(Lˢ)[p]` an injective homomorphism carrying `C` into
@@ -356,9 +342,13 @@ theorem quotientCharacter_eq_of_map_smul_eq [W.IsElliptic] [W'.IsElliptic] (hp :
     (hpL : IsUnit (p : L)) (he : Function.Injective e) (hCC' : ∀ P ∈ C, e P ∈ C')
     (heσ : ∀ P, e (σ • P) = g • e P) :
     W'.quotientCharacter C' hC' hpL hC'p g = W.quotientCharacter C hC hp hCp σ := by
+  have := Nat.finite_of_card_ne_zero (hC'p.trans_ne hp'.out.ne_zero)
+  -- `e` maps `C` onto `C'`, as both have `p` points.
+  have hmap : C.map e = C' := AddSubgroup.map_eq_of_injective_of_le_of_card_eq he
+    (AddSubgroup.map_le_iff_le_comap.2 hCC') (hCp.trans hC'p.symm)
   obtain ⟨Q, hQ⟩ := W.exists_notMem_of_natCard_eq C hp hCp
   refine W'.quotientCharacter_eq_of_smul_sub_mem C' hC' hpL hC'p
-    (W.map_notMem_of_injective C hCp C' hC'p he hCC' hQ) ?_
+    (fun h ↦ hQ ((AddSubgroup.mem_map_iff_mem he).1 (hmap ▸ h))) ?_
   rw [← heσ, ← map_nsmul, ← map_sub]
   exact hCC' _ (W.smul_sub_quotientCharacter_nsmul_mem C hC hp hCp σ Q)
 

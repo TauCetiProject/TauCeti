@@ -55,14 +55,13 @@ The characters of any `G_K`-stable subgroup `C` of order `p` of `E₁(Kˢ)[p]` a
 isogenies of degree prime to `p`: such an isogeny `ι : W₁ → W₂` is injective on `E₁(Kˢ)[p]`
 (`TauCeti.Isogeny.torsionCoeffMap_injective`), so it carries `C` onto a `G_K`-stable subgroup of
 order `p` of `E₂(Kˢ)[p]` with the same characters
-(`WeierstrassCurve.kernelCharacter_eq_of_isogeny`,
-`WeierstrassCurve.quotientCharacter_eq_of_isogeny`). A change of variables is an isogeny of degree
-one, so the characters of `C` depend only on the `K`-isomorphism class of the pair `(W₁, C)`.
+(`TauCeti.Isogeny.weierstrassCurveKernelCharacter_eq_of_coprime`,
+`TauCeti.Isogeny.weierstrassCurveQuotientCharacter_eq_of_coprime`). A change of variables is an
+isogeny of degree one, so the characters of `C` depend only on the `K`-isomorphism class of the
+pair `(W₁, C)`.
 
 ## Main definitions
 
-* `TauCeti.Isogeny.Hom.torsionCoeffMap`: the map `E₁(Kˢ)[n] → E₂(Kˢ)[n]` induced by a morphism
-  `f`.
 * `TauCeti.Isogeny.Hom.kerTorsionCoeff`: the kernel `E₁(Kˢ)[n][f]` of a morphism `f` on the
   `n`-torsion over `Kˢ`, a `G_K`-stable subgroup of `E₁(Kˢ)[n]`.
 * `TauCeti.Isogeny.kernelCharacter`: the character by which `G_K` acts on the kernel of `φ`.
@@ -72,8 +71,8 @@ one, so the characters of `C` depend only on the `K`-isomorphism class of the pa
 
 * `TauCeti.Isogeny.natCard_kerTorsionCoeff`: the kernel of `φ` on `E₁(Kˢ)[deg φ]` has `deg φ`
   points when `deg φ` is invertible in `K`.
-* `TauCeti.Isogeny.torsionCoeffMap_injective`: an isogeny of degree prime to `n` is injective on
-  `E₁(Kˢ)[n]`.
+* `TauCeti.Isogeny.Hom.ker_torsionCoeffMap`: the kernel of the map `E₁(Kˢ)[n] → E₂(Kˢ)[n]`
+  induced by `f` is `E₁(Kˢ)[n][f]`.
 * `TauCeti.Isogeny.smul_eq_kernelCharacter_nsmul`,
   `TauCeti.Isogeny.smul_pointCoeffMap_eq_quotientCharacter_nsmul`: the defining equations.
 * `TauCeti.Isogeny.kernelCharacter_eq_one_iff_exists_pointMap_eq_zero`: `φ_C = 1` exactly when
@@ -83,10 +82,10 @@ one, so the characters of `C` depend only on the `K`-isomorphism class of the pa
   isogeny exchanges the kernel and quotient characters.
 * `TauCeti.Isogeny.quotientCharacter_eq_one_iff_kernelCharacter_eq_modularCyclotomicCharacter`:
   `ψ_C(σ) = 1` exactly when `φ_C(σ) = ω_p(σ)`.
-* `WeierstrassCurve.kernelCharacter_eq_of_isogeny`,
-  `WeierstrassCurve.quotientCharacter_eq_of_isogeny`: the characters of a `G_K`-stable subgroup of
-  order `p` are invariant under isogenies of degree prime to `p`, in particular under
-  `K`-isomorphisms.
+* `TauCeti.Isogeny.weierstrassCurveKernelCharacter_eq_of_coprime`,
+  `TauCeti.Isogeny.weierstrassCurveQuotientCharacter_eq_of_coprime`: the characters of a
+  `G_K`-stable subgroup of order `p` are invariant under isogenies of degree prime to `p`, in
+  particular under `K`-isomorphisms.
 * `TauCeti.Isogeny.kernelCharacter_baseChange`, `TauCeti.Isogeny.quotientCharacter_baseChange`:
   the characters of a base change are the restrictions of the characters along `G_L → G_K`.
 * `TauCeti.Isogeny.kernelCharacter_baseChange_dual`,
@@ -112,35 +111,11 @@ open Hom
 
 variable {K : Type*} [Field K] {W₁ W₂ : WeierstrassCurve K} [W₁.IsElliptic] [W₂.IsElliptic]
 
-/-! ### The map and the kernel of a morphism on the `n`-torsion -/
+/-! ### The kernel of a morphism on the `n`-torsion -/
 
 namespace Hom
 
-/-- **The map `E₁(Kˢ)[n] → E₂(Kˢ)[n]`** induced by a morphism `f : W₁ → W₂` over `K`: the
-restriction of `f` on the points over `Kˢ`. It is `G_K`-equivariant
-(`TauCeti.Isogeny.Hom.torsionCoeffMap_smul`). -/
-def torsionCoeffMap (f : Hom W₁.toAffine W₂.toAffine) (n : ℕ) :
-    W₁.TorsionCoeff n →+ W₂.TorsionCoeff n :=
-  ((f.pointCoeffMap : W₁.PointCoeff →+ W₂.PointCoeff).comp
-    (AddSubgroup.torsionBy W₁.PointCoeff n).subtype).codRestrict _ fun P ↦ by
-      rw [AddSubgroup.torsionBy.nsmul_iff, AddMonoidHom.comp_apply, ← _root_.map_nsmul,
-        AddSubgroup.coe_subtype, AddSubgroup.torsionBy.nsmul_iff.1 P.property, map_zero]
-
 variable {f : Hom W₁.toAffine W₂.toAffine} {n : ℕ}
-
-/-- The map `E₁(Kˢ)[n] → E₂(Kˢ)[n]` induced by `f` is `f` on the points over `Kˢ`. -/
-@[simp]
-theorem coe_torsionCoeffMap (P : W₁.TorsionCoeff n) :
-    (f.torsionCoeffMap n P : W₂.PointCoeff) = f.pointCoeffMap P :=
-  (rfl)
-
-/-- **The map `E₁(Kˢ)[n] → E₂(Kˢ)[n]` induced by `f` is `G_K`-equivariant.** -/
-@[simp]
-theorem torsionCoeffMap_smul (σ : AbsoluteGaloisGroup K) (P : W₁.TorsionCoeff n) :
-    f.torsionCoeffMap n (σ • P) = σ • f.torsionCoeffMap n P :=
-  Subtype.ext <| by
-    rw [coe_torsionCoeffMap, coe_smul_torsionCoeff, coe_smul_torsionCoeff, coe_torsionCoeffMap,
-      map_smul]
 
 /-- **The kernel `E₁(Kˢ)[n][f]`** of a morphism `f : W₁ → W₂` over `K` on the `n`-torsion of `W₁`
 over `Kˢ`, as a subgroup of `E₁(Kˢ)[n]`. It is `G_K`-stable
@@ -156,6 +131,10 @@ theorem mem_kerTorsionCoeff {P : W₁.TorsionCoeff n} :
     P ∈ f.kerTorsionCoeff n ↔ f.pointCoeffMap P = 0 := by
   rw [kerTorsionCoeff, AddSubgroup.mem_addSubgroupOf, AddMonoidHom.mem_ker,
     AddMonoidHom.coe_ofClass]
+
+/-- The kernel of the map `E₁(Kˢ)[n] → E₂(Kˢ)[n]` induced by `f` is `E₁(Kˢ)[n][f]`. -/
+theorem ker_torsionCoeffMap : (f.torsionCoeffMap n).ker = f.kerTorsionCoeff n :=
+  AddSubgroup.ext fun _ ↦ mem_ker_torsionCoeffMap.trans mem_kerTorsionCoeff.symm
 
 /-- The Galois action commutes with `f`, so it preserves `E₁(Kˢ)[n][f]`. -/
 theorem smul_mem_kerTorsionCoeff (σ : AbsoluteGaloisGroup K) {P : W₁.TorsionCoeff n}
@@ -178,17 +157,6 @@ theorem natCard_kerTorsionCoeff (hφ : φ.degree = n) (hn : IsUnit (n : K)) :
   have := (φ.isSeparable_dual_and_self_iff.2 hn.ne_zero).2
   exact (Nat.card_congr (AddSubgroup.addSubgroupOfEquivOfLe fun _ hP ↦
     φ.mem_torsionBy_of_pointCoeffMap_eq_zero hP).toEquiv).trans φ.natCard_kerCoeff_eq_degree
-
-/-- **An isogeny of degree prime to `n` is injective on `E₁(Kˢ)[n]`**: a point of `E₁(Kˢ)[n]`
-killed by `φ` is also killed by `deg φ`, so its order divides `gcd(deg φ, n) = 1`. -/
-theorem torsionCoeffMap_injective (hn : φ.degree.Coprime n) :
-    Function.Injective ((ofIsogeny φ).torsionCoeffMap n) := by
-  refine (injective_iff_map_eq_zero _).2 fun P hP ↦ Subtype.ext ?_
-  have h₁ := AddSubgroup.torsionBy.nsmul_iff.1 <|
-    φ.mem_torsionBy_of_pointCoeffMap_eq_zero (by simpa using congrArg Subtype.val hP)
-  exact AddMonoid.addOrderOf_eq_one_iff.1 <| Nat.eq_one_of_dvd_coprimes hn
-    (addOrderOf_dvd_of_nsmul_eq_zero h₁)
-    (addOrderOf_dvd_of_nsmul_eq_zero (AddSubgroup.torsionBy.nsmul_iff.1 P.property))
 
 /-! ### The kernel character -/
 
@@ -388,18 +356,18 @@ variable (C : AddSubgroup (W₁.TorsionCoeff p))
 `E₁(Kˢ)[p]` into a `G_K`-stable subgroup `C'` of order `p` of `E₂(Kˢ)[p]`, then `φ_C' = φ_C`.
 A change of variables is an isogeny of degree one (`TauCeti.Isogeny.degree_variableChangeIsogeny`),
 so the kernel character depends only on the `K`-isomorphism class of the pair `(W₁, C)`. -/
-theorem _root_.WeierstrassCurve.kernelCharacter_eq_of_isogeny (hφp : φ.degree.Coprime p)
+theorem weierstrassCurveKernelCharacter_eq_of_coprime (hφp : φ.degree.Coprime p)
     (hCC' : ∀ P ∈ C, (ofIsogeny φ).torsionCoeffMap p P ∈ C') (σ : AbsoluteGaloisGroup K) :
     W₂.kernelCharacter C' hC' hC'p σ = W₁.kernelCharacter C hC hCp σ :=
   W₁.kernelCharacter_eq_of_map_smul_eq C hC hCp C' hC' hC'p
     (φ.torsionCoeffMap_injective hφp).injOn hCC' fun P _ ↦ torsionCoeffMap_smul σ P
 
 /-- **The quotient character is invariant under isogenies of degree prime to `p`**: if an isogeny
-`φ : W₁ → W₂` over `K` of degree prime to `p`, invertible in `K`, carries a `G_K`-stable subgroup
-`C` of order `p` of `E₁(Kˢ)[p]` into a `G_K`-stable subgroup `C'` of order `p` of `E₂(Kˢ)[p]`, then
-`ψ_C' = ψ_C`. In particular `ψ_C` depends only on the `K`-isomorphism class of the pair
-`(W₁, C)`. -/
-theorem _root_.WeierstrassCurve.quotientCharacter_eq_of_isogeny (hφp : φ.degree.Coprime p)
+`φ : W₁ → W₂` over `K` of degree prime to `p`, with `p` invertible in `K`, carries a `G_K`-stable
+subgroup `C` of order `p` of `E₁(Kˢ)[p]` into a `G_K`-stable subgroup `C'` of order `p` of
+`E₂(Kˢ)[p]`, then `ψ_C' = ψ_C`. In particular `ψ_C` depends only on the `K`-isomorphism class of
+the pair `(W₁, C)`. -/
+theorem weierstrassCurveQuotientCharacter_eq_of_coprime (hφp : φ.degree.Coprime p)
     (hCC' : ∀ P ∈ C, (ofIsogeny φ).torsionCoeffMap p P ∈ C') (σ : AbsoluteGaloisGroup K) :
     W₂.quotientCharacter C' hC' hp hC'p σ = W₁.quotientCharacter C hC hp hCp σ :=
   W₁.quotientCharacter_eq_of_map_smul_eq C hC hCp C' hC' hC'p hp hp
@@ -437,7 +405,8 @@ theorem kernelCharacter_baseChange (g : AbsoluteGaloisGroup L) :
 
 /-- **The quotient character of a base change is the restriction of the quotient character**,
 along the map `G_L → G_K` induced by a `K`-embedding `τ : Kˢ → Lˢ`: applying `τ` to coordinates
-carries the image `φ(E₁(Kˢ)[p])` injectively and equivariantly into `φ_L(E₁(Lˢ)[p])`. -/
+is an injective equivariant map `E₁(Kˢ)[p] → E₁(Lˢ)[p]` carrying the kernel of `φ` into the kernel
+of `φ_L`, so `WeierstrassCurve.quotientCharacter_baseChange` applies. -/
 theorem quotientCharacter_baseChange (g : AbsoluteGaloisGroup L) :
     (φ.baseChange L).quotientCharacter (φ.degree_baseChange.trans hφ) hpL g =
       φ.quotientCharacter hφ hp (absoluteGaloisGroupMap τ g) := by

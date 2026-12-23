@@ -57,8 +57,6 @@ local Kummer map serve as the local condition at `L` of the `m`-Selmer group.
 
 * `WeierstrassCurve.pointCoeffBaseChange_smul`: `pointCoeffBaseChange τ` is equivariant along
   `absoluteGaloisGroupMap τ`.
-* `WeierstrassCurve.smul_mem_map_torsionCoeffBaseChange`: the image in `E(Lˢ)[m]` of a
-  `G_K`-stable subgroup of `E(Kˢ)[m]` is `G_L`-stable.
 * `WeierstrassCurve.pointCoeffBaseChange_pointCoeffEquiv`: it is Mathlib's point map along `τ`.
 * `WeierstrassCurve.pointCoeffBaseChange_basePointCoeff`: on points of `E(K)` it is base change
   to `L`.
@@ -68,6 +66,8 @@ local Kummer map serve as the local condition at `L` of the `m`-Selmer group.
 * `WeierstrassCurve.pointCoeffBaseChange_injective`,
   `WeierstrassCurve.torsionCoeffBaseChange_injective`: the coordinate maps along any embedding of
   separable closures are injective.
+* `WeierstrassCurve.smul_mem_map_torsionCoeffBaseChange`: the image in `E(Lˢ)[m]` of a
+  `G_K`-stable subgroup of `E(Kˢ)[m]` is `G_L`-stable.
 * `WeierstrassCurve.pointCoeffBaseChange_bijective`,
   `WeierstrassCurve.torsionCoeffBaseChange_bijective`: the coordinate maps along a bijective
   embedding of separable closures are bijective.
