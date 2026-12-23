@@ -33,12 +33,12 @@ The hypotheses are used as follows.
   (`Subgroup.isCompact_inf_unitarySubgroup_of_isClosed`).
 * The Lie algebra of `K` is the skew part of `𝔤`, for any `G`
   (`Subgroup.mem_linearLieAlgebra_inf_unitarySubgroup_iff`). When `G` is transpose-stable, so is
-  `𝔤` (`Subgroup.star_mem_linearLieAlgebra`), and when `G` is moreover closed, `𝔤` is the
-  direct sum of its symmetric and skew parts. The trace form `tr (X Y)` is positive definite on the
+  `𝔤` (`Subgroup.star_mem_linearLieAlgebra`), and `𝔤` is the direct sum of its symmetric and
+  skew parts. The trace form `tr (X Y)` is positive definite on the
   first and negative definite on the second (`Matrix.IsSymm.trace_mul_self_pos`,
   `Matrix.trace_mul_self_neg_of_transpose_eq_neg`), and the two are orthogonal
   (`Matrix.IsSymm.trace_transpose_mul_eq_zero`).
-* When `G` is closed and transpose-stable, `𝔤` is reductive: it is the direct sum of its centre and
+* When `G` is transpose-stable, `𝔤` is reductive: it is the direct sum of its centre and
   its derived algebra, which is semisimple.
 * Finiteness of the set of components is needed for the polar decomposition: every `g ∈ G` is
   uniquely `k * exp X` with `k ∈ K` and `X ∈ 𝔤` symmetric.
@@ -56,7 +56,7 @@ symmetric `X ∈ 𝔤`, `ad X` is diagonalizable on `𝔤` by
 ## Main results
 
 * `Subgroup.IsSelfAdjointLinearGroup.existsUnique_mul_expUnit`: the polar decomposition.
-* `Subgroup.existsUnique_isSymm_add_transpose_eq_neg_of_isClosed`: `𝔤 = 𝔭 ⊕ 𝔨`.
+* `Subgroup.existsUnique_isSymm_add_transpose_eq_neg_of_star_mem`: `𝔤 = 𝔭 ⊕ 𝔨`.
 * `Subgroup.hasCentralRadical_linearLieSubalgebra_l2_opNorm`: `𝔤` is reductive. For a self-adjoint
   linear group, `Subgroup.IsSelfAdjointLinearGroup.isCompl_center_derivedSeries` and
   `Subgroup.IsSelfAdjointLinearGroup.isSemisimple_derivedSeries` give `𝔤 = Z(𝔤) ⊕ [𝔤, 𝔤]` with
@@ -99,20 +99,20 @@ structure IsSelfAdjointLinearGroup (G : Subgroup (GL m ℝ)) : Prop where
 
 /-! ### Results that do not need all three conditions -/
 
-/-- **The Lie algebra of a closed transpose-stable subgroup of `GL m ℝ` is the direct sum of its
+/-- **The Lie algebra of a transpose-stable subgroup of `GL m ℝ` is the direct sum of its
 symmetric and skew parts.** Every `X ∈ 𝔤` is uniquely `P + Z` with `P, Z ∈ 𝔤`, `P` symmetric and
 `Z` skew. This is the decomposition `𝔤 = 𝔭 ⊕ 𝔨` for the Cartan involution `X ↦ -Xᵀ`. -/
-theorem existsUnique_isSymm_add_transpose_eq_neg_of_isClosed (hGc : IsClosed (G : Set (GL m ℝ)))
-    (hG : ∀ g ∈ G, star g ∈ G) {X : Matrix m m ℝ} (hX : X ∈ G.linearLieAlgebra) :
+theorem existsUnique_isSymm_add_transpose_eq_neg_of_star_mem (hG : ∀ g ∈ G, star g ∈ G)
+    {X : Matrix m m ℝ} (hX : X ∈ G.linearLieAlgebra) :
     ∃! p : Matrix m m ℝ × Matrix m m ℝ, (p.1 ∈ G.linearLieAlgebra ∧ p.1.IsSymm) ∧
       (p.2 ∈ G.linearLieAlgebra ∧ p.2ᵀ = -p.2) ∧ X = p.1 + p.2 := by
   have hL (Y : Matrix m m ℝ) (hY : Y ∈ G.linearLieSubalgebra) : Yᴴ ∈ G.linearLieSubalgebra :=
-    star_mem_linearLieSubalgebra hGc hG hY
+    star_mem_linearLieSubalgebra hG hY
   set θ := G.linearLieSubalgebra.restrictNegConjTranspose hL
   have hc := (θ.isCompl_fixedSubalgebra_cartanP two_ne_zero.isUnit
     (G.linearLieSubalgebra.restrictNegConjTranspose_involutive hL)).symm
   have hmem {Y : Matrix m m ℝ} : Y ∈ G.linearLieSubalgebra ↔ Y ∈ G.linearLieAlgebra :=
-    mem_linearLieSubalgebra_iff hGc
+    mem_linearLieSubalgebra_iff
   have hp {Y : G.linearLieSubalgebra} : Y ∈ θ.cartanP ↔ (Y : Matrix m m ℝ).IsSymm := by
     rw [LieSubalgebra.mem_cartanP_restrictNegConjTranspose_iff,
       conjTranspose_eq_transpose_of_trivial, IsSymm]
@@ -134,13 +134,13 @@ theorem existsUnique_isSymm_add_transpose_eq_neg_of_isClosed (hGc : IsClosed (G 
       (congrArg (fun Y : θ.toLieHom.fixedSubalgebra.toSubmodule ↦
         ((Y : G.linearLieSubalgebra) : Matrix m m ℝ)) h2)
 
-/-- **The Lie algebra of a closed transpose-stable subgroup of `GL m ℝ` is reductive**: its radical
+/-- **The Lie algebra of a transpose-stable subgroup of `GL m ℝ` is reductive**: its radical
 is its centre. For the `ℓ∞` operator norm on matrices this is
 `Subgroup.hasCentralRadical_linearLieSubalgebra`; here the norm is the `ℓ²` operator norm. -/
-theorem hasCentralRadical_linearLieSubalgebra_l2_opNorm (hGc : IsClosed (G : Set (GL m ℝ)))
-    (hG : ∀ g ∈ G, star g ∈ G) : LieAlgebra.HasCentralRadical ℝ G.linearLieSubalgebra :=
+theorem hasCentralRadical_linearLieSubalgebra_l2_opNorm (hG : ∀ g ∈ G, star g ∈ G) :
+    LieAlgebra.HasCentralRadical ℝ G.linearLieSubalgebra :=
   (G.linearLieSubalgebra.isReductiveCartanInvolution_restrictNegConjTranspose
-    fun _ ↦ star_mem_linearLieSubalgebra hGc hG).hasCentralRadical
+    fun _ ↦ star_mem_linearLieSubalgebra hG).hasCentralRadical
 
 namespace IsSelfAdjointLinearGroup
 
@@ -180,7 +180,7 @@ theorem existsUnique_mul_expUnit {g : GL m ℝ} (hg : g ∈ G) :
     hG.star_mem hG.finite_connectedComponents hg
   have hX := mem_hermitianLieSubmodule.1 X.property
   refine ⟨(Unitary.toUnits (k : unitary (Matrix m m ℝ)), X),
-    ⟨⟨mem_unitaryPart.1 k.property, ?_⟩, (mem_linearLieSubalgebra_iff hG.isClosed).1 hX.2,
+    ⟨⟨mem_unitaryPart.1 k.property, ?_⟩, mem_linearLieSubalgebra_iff.1 hX.2,
       (hsymm _).1 hX.1, Units.ext ?_⟩, ?_⟩
   · exact mem_unitarySubgroup_GL_iff_mem_unitaryGroup.2 k.val.property
   · simpa using hkX
@@ -189,7 +189,7 @@ theorem existsUnique_mul_expUnit {g : GL m ℝ} (hg : g ∈ G) :
     have hu : Unitary.toUnits u = k' := Units.ext (Unitary.val_toUnits_apply u)
     have := huniq (⟨u, mem_unitaryPart.2 (hu ▸ hk'.1)⟩,
       ⟨X', mem_hermitianLieSubmodule.2
-        ⟨(hsymm _).2 hs, (mem_linearLieSubalgebra_iff hG.isClosed).2 hX'⟩⟩)
+        ⟨(hsymm _).2 hs, mem_linearLieSubalgebra_iff.2 hX'⟩⟩)
       (by simpa using congrArg Units.val h)
     rw [Prod.ext_iff] at this
     refine Prod.ext (Units.ext ?_) (congrArg Subtype.val this.2)
@@ -203,20 +203,20 @@ theorem existsUnique_isSymm_add_transpose_eq_neg {X : Matrix m m ℝ}
     (hX : X ∈ G.linearLieAlgebra) :
     ∃! p : Matrix m m ℝ × Matrix m m ℝ, (p.1 ∈ G.linearLieAlgebra ∧ p.1.IsSymm) ∧
       (p.2 ∈ G.linearLieAlgebra ∧ p.2ᵀ = -p.2) ∧ X = p.1 + p.2 :=
-  existsUnique_isSymm_add_transpose_eq_neg_of_isClosed hG.isClosed hG.star_mem hX
+  existsUnique_isSymm_add_transpose_eq_neg_of_star_mem hG.star_mem hX
 
 /-- The Lie algebra of a self-adjoint linear group is the direct sum of its centre and its derived
 algebra. -/
 theorem isCompl_center_derivedSeries :
     IsCompl (LieAlgebra.center ℝ G.linearLieSubalgebra)
       (LieAlgebra.derivedSeries ℝ G.linearLieSubalgebra 1) :=
-  have := hasCentralRadical_linearLieSubalgebra_l2_opNorm hG.isClosed hG.star_mem
+  have := hasCentralRadical_linearLieSubalgebra_l2_opNorm hG.star_mem
   TauCeti.isCompl_center_derivedSeries ℝ G.linearLieSubalgebra
 
 /-- The derived algebra of the Lie algebra of a self-adjoint linear group is semisimple. -/
 theorem isSemisimple_derivedSeries :
     LieAlgebra.IsSemisimple ℝ (LieAlgebra.derivedSeries ℝ G.linearLieSubalgebra 1) :=
-  have := hasCentralRadical_linearLieSubalgebra_l2_opNorm hG.isClosed hG.star_mem
+  have := hasCentralRadical_linearLieSubalgebra_l2_opNorm hG.star_mem
   inferInstance
 
 end IsSelfAdjointLinearGroup

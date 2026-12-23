@@ -19,6 +19,7 @@ import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.ExpForm
 import TauCeti.Basic.Complex.Basic
 import TauCeti.Analysis.Complex.Circle.Basic
+import TauCeti.Geometry.Euclidean.Angle.Unoriented.Basic
 
 /-!
 # The argument of a quotient, and rotations onto the nonpositive real axis
@@ -84,6 +85,7 @@ In polar coordinates, `Im (z ^ m) = |z|^m sin(m arg z)` for every integer `m`.
 * `Complex.arg_sub_one_add_arg_add_one_mem_Ioc`: for `0 < re z`,
   `arg (z - 1) + arg (z + 1) ∈ (-π, π]`.
 * `Complex.arg_eq_arctan_of_re_pos`: `arg w = arctan (im w / re w)` in the open right half-plane.
+* `Complex.arg_one_add_I`: `arg (1 + i) = π / 4`.
 * `Complex.norm_mul_exp_arctan_mul_I`: the corresponding polar form in the right half-plane.
 * `Complex.norm_mul_exp_arctan_natCast_add_one_add_mul_I`: the polar form of `n + 1 + iη`.
 * `Complex.arg_eq_pi_div_two_sub_arctan_of_im_pos`: in the open upper half-plane,
@@ -406,6 +408,11 @@ theorem abs_arg_sub_pi_div_two_lt_iff {w : ℂ} : |w.arg - π / 2| < π / 2 ↔ 
 theorem arg_eq_arctan_of_re_pos {w : ℂ} (hw : 0 < w.re) : arg w = Real.arctan (w.im / w.re) := by
   have h := abs_lt.1 (abs_arg_lt_pi_div_two_iff.2 (Or.inl hw))
   rw [← tan_arg, Real.arctan_tan h.1 h.2]
+
+/-- The argument of `1 + i` is `π / 4`. -/
+theorem arg_one_add_I : arg (1 + I) = π / 4 := by
+  rw [arg_eq_arctan_of_re_pos (by simp)]
+  simp
 
 /-- The polar form on the right half-plane: `w = |w| e^{i arctan(im w / re w)}` for
 `re w > 0`. -/
@@ -1169,10 +1176,7 @@ open Complex Metric Set
 /-- The absolute value of the argument, the unoriented angle with `1`, is continuous away from
 `0`, across the negative real axis too, where the argument itself jumps. -/
 theorem continuousAt_abs_arg {w : ℂ} (hw : w ≠ 0) : ContinuousAt (fun z : ℂ => |z.arg|) w := by
-  have hangle : ContinuousAt (fun z : ℂ => InnerProductGeometry.angle z 1) w :=
-    (InnerProductGeometry.continuousAt_angle (x := (w, (1 : ℂ))) hw one_ne_zero).comp
-      (f := fun z : ℂ => (z, (1 : ℂ))) (by fun_prop)
-  refine hangle.congr ?_
+  refine (InnerProductGeometry.continuousAt_angle_left 1 hw).congr ?_
   filter_upwards [isOpen_ne.mem_nhds hw] with z hz
   exact angle_one_right hz
 
