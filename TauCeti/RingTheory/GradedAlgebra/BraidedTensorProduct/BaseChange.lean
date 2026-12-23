@@ -56,15 +56,6 @@ namespace TauCeti
 
 namespace BraidedTensorProduct
 
-/-- A linear map out of a base change sends `S ⊗ p` into `q` if it sends `1 ⊗ x` into `q` for every
-`x` in `p`. -/
-private theorem map_mem_of_mem_baseChange {R S M N : Type*} [CommSemiring R] [CommSemiring S]
-    [Algebra R S] [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module S N]
-    (f : S ⊗[R] M →ₗ[S] N) {p : Submodule R M} {q : Submodule S N}
-    (h : ∀ x ∈ p, f (1 ⊗ₜ x) ∈ q) {z : S ⊗[R] M} (hz : z ∈ p.baseChange S) : f z ∈ q :=
-  Submodule.mem_comap.mp <| (Submodule.baseChange_le_iff_le_comap (q := q.comap f)).mpr
-    (fun x hx ↦ by simpa using h x hx) hz
-
 section Equiv
 
 variable {R S G₁ G₂ A B : Type*} [CommSemiring R] [CommSemiring S] [Algebra R S]
@@ -176,7 +167,7 @@ theorem baseChangeEquiv_mem_bigrading_iff {p : G₁ × G₂}
       z ∈ (bigrading 𝒜 ℬ χ p).baseChange S :=
   Graded.map_mem_iff_of_injective_of_map_mem (fun p ↦ (bigrading 𝒜 ℬ χ p).baseChange S) _
     (baseChangeEquiv 𝒜 ℬ hχ) (baseChangeEquiv 𝒜 ℬ hχ).injective fun _ _ hz ↦
-      map_mem_of_mem_baseChange (baseChangeEquiv 𝒜 ℬ hχ).toLinearMap
+      (baseChangeEquiv 𝒜 ℬ hχ).toLinearMap.map_mem_of_mem_baseChange
         (fun _ hx ↦ baseChangeEquiv_mem_bigrading 𝒜 ℬ hχ hx 1) hz
 
 end Equiv
@@ -210,7 +201,7 @@ theorem baseChangeEquiv_mem_grading_iff {k : G} {z : S ⊗[R] BraidedTensorProdu
       z ∈ (grading 𝒜 ℬ χ k).baseChange S :=
   Graded.map_mem_iff_of_injective_of_map_mem (fun k ↦ (grading 𝒜 ℬ χ k).baseChange S) _
     (baseChangeEquiv 𝒜 ℬ hχ) (baseChangeEquiv 𝒜 ℬ hχ).injective fun _ _ hz ↦
-      map_mem_of_mem_baseChange (baseChangeEquiv 𝒜 ℬ hχ).toLinearMap
+      (baseChangeEquiv 𝒜 ℬ hχ).toLinearMap.map_mem_of_mem_baseChange
         (fun _ hx ↦ baseChangeEquiv_mem_grading hχ hx 1) hz
 
 end Grading
