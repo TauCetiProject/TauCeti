@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.GL2.Classification.Basic
 import TauCeti.Data.Fin.Basic
 import TauCeti.Data.ZMod.IntUnitsPower
+import TauCeti.Data.ZMod.Two
 
 /-!
 # Isomorphisms between the irreducible admissible `(𝔤𝔩₂(ℂ), O(2))`-modules
@@ -179,7 +180,7 @@ theorem Hom.eq_or_eq_two_sub_of_injective_principalSeriesGKModule
   obtain rfl : ε' = ε := by simpa using weightVector_mem_of_injective φ hφ hmem
   refine ⟨rfl, central_eq φ hφ, ?_⟩
   have hk := eq_or_eq_two_sub φ hφ
-  rcases (by decide : ∀ y : ZMod 2, y = 0 ∨ y = 1) ε' with rfl | rfl
+  rcases ε'.eq_zero_or_eq_one with rfl | rfl
   · have := sign_eq_of_zero_mem principalSeriesGKModule_ρ_orthogonalDiagonalReflection_apply_coe
       principalSeriesGKModule_ρ_orthogonalDiagonalReflection_apply_coe φ hφ (by simp)
     subst this
@@ -192,7 +193,7 @@ theorem Hom.eq_or_eq_two_sub_of_injective_principalSeriesGKModule
     · subst hk1
       obtain rfl : k = 1 := by rcases hk with rfl | hk <;> [rfl; linear_combination hk]
       norm_num
-      exact (by decide : ∀ a b : ZMod 2, a = b ∨ a = b + 1) δ' δ
+      exact (eq_or_ne δ' δ).imp_right fun h ↦ (ZMod.add_one_eq_iff_ne.2 h.symm).symm
     have hne : k' - 1 ≠ -(k' - 1) := fun h0 ↦ hk1 (by linear_combination h0 / 2)
     rcases hk with rfl | rfl
     · exact .inl ⟨rfl, eq_of_neg_one_pow_val_mul_eq hne h⟩

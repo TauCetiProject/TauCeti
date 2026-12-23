@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.GL2.CompactWeight.Orthogonal
+import TauCeti.RepresentationTheory.DiscreteSeries.BlockRule
 
 /-!
 # The irreducible finite-dimensional `(𝔤𝔩₂(ℂ), O(2))`-modules in compact weights
@@ -90,26 +91,14 @@ theorem gl2FiniteWeights_lower :
     omega
   simp [this]
 
-variable (n) in
-/-- The weights of `TauCeti.gl2FiniteModule n μ` are the `n + 1` integers `n - 2 j`, `j ≤ n`. -/
-def gl2FiniteWeightsEquiv : Fin (n + 1) ≃ gl2FiniteWeights n where
-  toFun j := ⟨n - 2 * j, by rw [mem_gl2FiniteWeights, abs_le]; omega⟩
-  invFun ℓ := ⟨((n - (ℓ : ℤ)) / 2).toNat, by
-    have := ℓ.property
-    rw [mem_gl2FiniteWeights, abs_le] at this
-    omega⟩
-  left_inv j := Fin.ext (by simp)
-  right_inv ℓ := Subtype.ext (by
-    have := ℓ.property
-    rw [mem_gl2FiniteWeights, abs_le] at this
-    simp only
-    omega)
-
-/-- The `j`-th weight of `TauCeti.gl2FiniteModule n μ` is `n - 2 j`. -/
-@[simp]
-theorem coe_gl2FiniteWeightsEquiv_apply (j : Fin (n + 1)) :
-    (gl2FiniteWeightsEquiv n j : ℤ) = n - 2 * j :=
-  (rfl)
+/-- The weights of `TauCeti.gl2FiniteModule n μ` are the `n + 1` integers `n, n - 2, …, -n` of
+`TauCeti.DiscreteSeries.doubledBlock (n + 1)`. -/
+private theorem gl2FiniteWeights_eq_coe_doubledBlock (n : ℕ) :
+    gl2FiniteWeights n = ↑(DiscreteSeries.doubledBlock (n + 1)) := by
+  ext ℓ
+  rw [mem_gl2FiniteWeights, Finset.mem_coe, DiscreteSeries.mem_doubledBlock, Int.even_iff]
+  push_cast
+  omega
 
 /-! ### The `𝔤𝔩₂(ℂ)`-module -/
 
@@ -147,16 +136,18 @@ private def gl2FiniteModuleEquiv : gl2FiniteModule n μ ≃ₗ[ℂ] (gl2FiniteWe
 
 /-- `TauCeti.gl2FiniteModule n μ` is finite-dimensional. -/
 instance finiteDimensional_gl2FiniteModule : FiniteDimensional ℂ (gl2FiniteModule n μ) :=
-  have : Finite (gl2FiniteWeights n) := .of_equiv _ (gl2FiniteWeightsEquiv n)
+  have : Finite (gl2FiniteWeights n) := by
+    rw [gl2FiniteWeights_eq_coe_doubledBlock]
+    exact (Finset.finite_toSet _).to_subtype
   Module.Finite.equiv (gl2FiniteModuleEquiv n μ).symm
 
 variable (n μ) in
 /-- **`TauCeti.gl2FiniteModule n μ` has dimension `n + 1`.** -/
 @[simp]
 theorem finrank_gl2FiniteModule : Module.finrank ℂ (gl2FiniteModule n μ) = n + 1 := by
-  have : Fintype (gl2FiniteWeights n) := .ofEquiv _ (gl2FiniteWeightsEquiv n)
-  rw [(gl2FiniteModuleEquiv n μ).finrank_eq, Module.finrank_finsupp_self,
-    ← Fintype.card_congr (gl2FiniteWeightsEquiv n), Fintype.card_fin]
+  rw [(gl2FiniteModuleEquiv n μ).finrank_eq, gl2FiniteWeights_eq_coe_doubledBlock,
+    Module.finrank_finsupp_self]
+  exact (Fintype.card_coe _).trans (DiscreteSeries.card_doubledBlock _)
 
 /-- `TauCeti.gl2FiniteModule n μ` is nonzero, of dimension `n + 1`. -/
 instance nontrivial_gl2FiniteModule : Nontrivial (gl2FiniteModule n μ) :=
