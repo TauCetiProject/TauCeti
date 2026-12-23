@@ -192,6 +192,13 @@ def laurentModelSubmodule (M : FrobeniusModuleCat ((rescale q).toRingEquiv : K �
         (T := orbitOp M r a) g (orbitOp_lsmul_C_mul_zpow M r a m c)
         ((Module.End.mem_locallyFiniteSubmodule (orbitOp M r a) v).mp hv)
 
+/-- The Laurent model and the locally finite submodule of the normalized iterate have
+the same vectors, with scalars restricted to the constant field on the right. -/
+theorem mem_laurentModelSubmodule_iff_mem_locallyFiniteSubmodule
+    (M : FrobeniusModuleCat ((rescale q).toRingEquiv : K →+* K)) (r : ℕ) (a : ℤ) (v : M.carrier) :
+    v ∈ laurentModelSubmodule M r a ↔ v ∈ (orbitOp M r a).locallyFiniteSubmodule :=
+  Iff.rfl
+
 /-- Membership in `laurentModelSubmodule` is finiteness of the `𝕜`-span of the orbit. -/
 @[simp]
 theorem mem_laurentModelSubmodule_iff (M : FrobeniusModuleCat ((rescale q).toRingEquiv : K →+* K))
