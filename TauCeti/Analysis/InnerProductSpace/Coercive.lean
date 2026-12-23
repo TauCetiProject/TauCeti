@@ -120,31 +120,17 @@ end TauCeti
 
 namespace ContinuousLinearMap
 
-variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+variable {𝕜 E : Type*} [RCLike 𝕜]
+
+section Seminormed
+
+variable [SeminormedAddCommGroup E] [InnerProductSpace 𝕜 E]
 
 /-- A quadratic-form lower bound yields the corresponding norm lower bound. -/
 theorem mul_norm_le_norm_apply_of_coercive (N : E →L[𝕜] E) {c : ℝ}
     (hcoer : ∀ z, c * ‖z‖ ^ 2 ≤ RCLike.re ⟪N z, z⟫_𝕜) (z : E) :
     c * ‖z‖ ≤ ‖N z‖ :=
   TauCeti.mul_norm_le_norm_of_mul_norm_sq_le_re_inner (hcoer z)
-
-/-- The identity is coercive with constant `1`: `1 ‖v‖² ≤ re ⟪1 v, v⟫`. This is the hypothesis
-on a weight `G` of an equivalent inner product `⟪G ·, ·⟫` in the case `G = 1`. -/
-theorem one_mul_norm_sq_le_re_inner_one_apply (v : E) :
-    1 * ‖v‖ ^ 2 ≤ RCLike.re ⟪(1 : E →L[𝕜] E) v, v⟫_𝕜 := by
-  rw [one_mul, one_apply_eq_self, inner_self_eq_norm_sq]
-
-/-- A bounded operator with a uniformly coercive real quadratic form is a unit. -/
-theorem isUnit_of_coercive [CompleteSpace E] (N : E →L[𝕜] E) {c : ℝ}
-    (hc : 0 < c) (hcoer : ∀ z, c * ‖z‖ ^ 2 ≤ RCLike.re ⟪N z, z⟫_𝕜) : IsUnit N := by
-  apply isUnit_of_forall_le_norm_inner_map N (c := ⟨c, hc.le⟩) hc
-  intro x
-  exact (mul_comm _ _).le.trans ((hcoer x).trans (RCLike.re_le_norm _))
-
-/-- A bounded operator with a uniformly coercive real quadratic form is invertible. -/
-theorem isInvertible_of_coercive [CompleteSpace E] (N : E →L[𝕜] E) {c : ℝ}
-    (hc : 0 < c) (hcoer : ∀ z, c * ‖z‖ ^ 2 ≤ RCLike.re ⟪N z, z⟫_𝕜) : N.IsInvertible :=
-  isInvertible_iff_isUnit.2 (isUnit_of_coercive N hc hcoer)
 
 /-- An operator `N` with a uniformly coercive real quadratic form, with constant `c > 0`, satisfies
 `‖Ring.inverse N‖ ≤ c⁻¹`. No completeness is needed: if `N` is not a unit, `Ring.inverse N = 0`. -/
@@ -181,14 +167,6 @@ theorem re_sub_mul_norm_le_norm_smul_one_sub_apply (A : E →L[𝕜] E) {a : ℝ
   TauCeti.mul_norm_le_norm_of_mul_norm_sq_le_re_inner
     (A.re_sub_mul_norm_sq_le_re_inner_smul_one_sub_apply hA z)
 
-/-- If `RCLike.re ⟪A x, x⟫_𝕜 ≤ a * ‖x‖ ^ 2` for all `x` on a Hilbert space, then `z • 1 - A` is
-a unit for every `z : 𝕜` with `a < RCLike.re z`. -/
-theorem isUnit_smul_one_sub_of_re_inner_le [CompleteSpace E] (A : E →L[𝕜] E) {a : ℝ}
-    (hA : ∀ x : E, RCLike.re ⟪A x, x⟫_𝕜 ≤ a * ‖x‖ ^ 2) {z : 𝕜} (hz : a < RCLike.re z) :
-    IsUnit (z • (1 : E →L[𝕜] E) - A) :=
-  isUnit_of_coercive _ (sub_pos.mpr hz) fun x ↦
-    A.re_sub_mul_norm_sq_le_re_inner_smul_one_sub_apply (hA x) z
-
 /-- Resolvent bound `‖Ring.inverse (z • 1 - A)‖ ≤ (RCLike.re z - a)⁻¹` for an operator `A` with
 `RCLike.re ⟪A x, x⟫_𝕜 ≤ a * ‖x‖ ^ 2` for all `x` and `a < RCLike.re z`. No completeness is
 needed: if `z • 1 - A` is not a unit, `Ring.inverse (z • 1 - A) = 0`. -/
@@ -196,6 +174,36 @@ theorem norm_ringInverse_smul_one_sub_le_of_re_inner_le (A : E →L[𝕜] E) {a 
     (hA : ∀ x : E, RCLike.re ⟪A x, x⟫_𝕜 ≤ a * ‖x‖ ^ 2) {z : 𝕜} (hz : a < RCLike.re z) :
     ‖Ring.inverse (z • (1 : E →L[𝕜] E) - A)‖ ≤ (RCLike.re z - a)⁻¹ :=
   norm_ringInverse_le_of_coercive _ (sub_pos.mpr hz) fun x ↦
+    A.re_sub_mul_norm_sq_le_re_inner_smul_one_sub_apply (hA x) z
+
+end Seminormed
+
+variable [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+
+/-- The identity is coercive with constant `1`: `1 ‖v‖² ≤ re ⟪1 v, v⟫`. This is the hypothesis
+on a weight `G` of an equivalent inner product `⟪G ·, ·⟫` in the case `G = 1`. -/
+theorem one_mul_norm_sq_le_re_inner_one_apply (v : E) :
+    1 * ‖v‖ ^ 2 ≤ RCLike.re ⟪(1 : E →L[𝕜] E) v, v⟫_𝕜 := by
+  rw [one_mul, one_apply_eq_self, inner_self_eq_norm_sq]
+
+/-- A bounded operator with a uniformly coercive real quadratic form is a unit. -/
+theorem isUnit_of_coercive [CompleteSpace E] (N : E →L[𝕜] E) {c : ℝ}
+    (hc : 0 < c) (hcoer : ∀ z, c * ‖z‖ ^ 2 ≤ RCLike.re ⟪N z, z⟫_𝕜) : IsUnit N := by
+  apply isUnit_of_forall_le_norm_inner_map N (c := ⟨c, hc.le⟩) hc
+  intro x
+  exact (mul_comm _ _).le.trans ((hcoer x).trans (RCLike.re_le_norm _))
+
+/-- A bounded operator with a uniformly coercive real quadratic form is invertible. -/
+theorem isInvertible_of_coercive [CompleteSpace E] (N : E →L[𝕜] E) {c : ℝ}
+    (hc : 0 < c) (hcoer : ∀ z, c * ‖z‖ ^ 2 ≤ RCLike.re ⟪N z, z⟫_𝕜) : N.IsInvertible :=
+  isInvertible_iff_isUnit.2 (isUnit_of_coercive N hc hcoer)
+
+/-- If `RCLike.re ⟪A x, x⟫_𝕜 ≤ a * ‖x‖ ^ 2` for all `x` on a Hilbert space, then `z • 1 - A` is
+a unit for every `z : 𝕜` with `a < RCLike.re z`. -/
+theorem isUnit_smul_one_sub_of_re_inner_le [CompleteSpace E] (A : E →L[𝕜] E) {a : ℝ}
+    (hA : ∀ x : E, RCLike.re ⟪A x, x⟫_𝕜 ≤ a * ‖x‖ ^ 2) {z : 𝕜} (hz : a < RCLike.re z) :
+    IsUnit (z • (1 : E →L[𝕜] E) - A) :=
+  isUnit_of_coercive _ (sub_pos.mpr hz) fun x ↦
     A.re_sub_mul_norm_sq_le_re_inner_smul_one_sub_apply (hA x) z
 
 /-- If `RCLike.re ⟪A x, x⟫_𝕜 ≤ a * ‖x‖ ^ 2` for all `x` on a Hilbert space, then the spectrum of
