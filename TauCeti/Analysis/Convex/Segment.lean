@@ -243,12 +243,18 @@ theorem segment_zero_left_eq_image (𝕜 : Type*) {E : Type*} [Ring 𝕜] [Parti
     [0 -[𝕜] y] = (fun t : 𝕜 ↦ t • y) '' Icc 0 1 := by
   simp [segment_eq_image']
 
-open scoped Pointwise in
+section ScaledSegment
+
+open scoped Pointwise
+
+variable {𝕜 E : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
+  [AddCommGroup E] [Module 𝕜 E]
+
 /-- For `s ≥ 0`, a point `x` lies in `K + s • [0, v]` exactly when `x - α • v ∈ K` for some
 `α ∈ [0, s]`. -/
-theorem mem_add_smul_segment_zero_iff {E : Type*} [AddCommGroup E] [Module ℝ E] {K : Set E}
-    {s : ℝ} (hs : 0 ≤ s) {v x : E} :
-    x ∈ K + s • [0 -[ℝ] v] ↔ ∃ α ∈ Icc (0 : ℝ) s, x - α • v ∈ K := by
+theorem mem_add_smul_segment_zero_iff {K : Set E}
+    {s : 𝕜} (hs : 0 ≤ s) {v x : E} :
+    x ∈ K + s • [0 -[𝕜] v] ↔ ∃ α ∈ Icc (0 : 𝕜) s, x - α • v ∈ K := by
   rw [segment_zero_left_eq_image]
   constructor
   · rintro ⟨k, hk, _, ⟨_, ⟨θ, hθ, rfl⟩, rfl⟩, rfl⟩
@@ -258,16 +264,15 @@ theorem mem_add_smul_segment_zero_iff {E : Type*} [AddCommGroup E] [Module ℝ E
     refine ⟨x - α • v, hx, α • v, ?_, sub_add_cancel _ _⟩
     rcases hs.eq_or_lt with rfl | hs'
     · obtain rfl : α = 0 := le_antisymm hα.2 hα.1
-      exact ⟨0, ⟨0, ⟨le_rfl, zero_le_one⟩, zero_smul ℝ v⟩, by simp⟩
+      exact ⟨0, ⟨0, ⟨le_rfl, zero_le_one⟩, zero_smul 𝕜 v⟩, by simp⟩
     · refine ⟨(α / s) • v, ⟨α / s, ⟨div_nonneg hα.1 hs, div_le_one_of_le₀ hα.2 hs⟩, rfl⟩, ?_⟩
       simp only [smul_smul, mul_div_cancel₀ α hs'.ne']
 
-open scoped Pointwise in
 /-- For `s, t ≥ 0`, the sets `K + s • [0, v]` and `s • v + (K + t • [0, v])` together make up
 `K + (s + t) • [0, v]`. -/
-theorem add_smul_segment_zero_union_vadd {E : Type*} [AddCommGroup E] [Module ℝ E] (K : Set E)
-    {s t : ℝ} (hs : 0 ≤ s) (ht : 0 ≤ t) (v : E) :
-    (K + s • [0 -[ℝ] v]) ∪ ((s • v) +ᵥ (K + t • [0 -[ℝ] v])) = K + (s + t) • [0 -[ℝ] v] := by
+theorem add_smul_segment_zero_union_vadd (K : Set E)
+    {s t : 𝕜} (hs : 0 ≤ s) (ht : 0 ≤ t) (v : E) :
+    (K + s • [0 -[𝕜] v]) ∪ ((s • v) +ᵥ (K + t • [0 -[𝕜] v])) = K + (s + t) • [0 -[𝕜] v] := by
   ext x
   simp only [mem_union, mem_vadd_set_iff_neg_vadd_mem, vadd_eq_add,
     mem_add_smul_segment_zero_iff hs, mem_add_smul_segment_zero_iff ht,
@@ -283,19 +288,18 @@ theorem add_smul_segment_zero_union_vadd {E : Type*} [AddCommGroup E] [Module �
     · have e : x - γ • v = -(s • v) + x - (γ - s) • v := by module
       exact Or.inr ⟨γ - s, ⟨by linarith, by linarith [hγ.2]⟩, e ▸ hx⟩
 
-open scoped Pointwise in
 /-- For a convex set `K` and `s, t ≥ 0`, the sets `K + s • [0, v]` and
 `s • v + (K + t • [0, v])` meet exactly in `s • v + K`: the parameters `γ` with `x - γ • v ∈ K`
 form an interval. -/
-theorem _root_.Convex.add_smul_segment_zero_inter_vadd {E : Type*} [AddCommGroup E] [Module ℝ E]
-    {K : Set E} (hK : Convex ℝ K) {s t : ℝ} (hs : 0 ≤ s) (ht : 0 ≤ t) (v : E) :
-    (K + s • [0 -[ℝ] v]) ∩ ((s • v) +ᵥ (K + t • [0 -[ℝ] v])) = (s • v) +ᵥ K := by
+theorem _root_.Convex.add_smul_segment_zero_inter_vadd
+    {K : Set E} (hK : Convex 𝕜 K) {s t : 𝕜} (hs : 0 ≤ s) (ht : 0 ≤ t) (v : E) :
+    (K + s • [0 -[𝕜] v]) ∩ ((s • v) +ᵥ (K + t • [0 -[𝕜] v])) = (s • v) +ᵥ K := by
   ext x
   simp only [mem_inter_iff, mem_vadd_set_iff_neg_vadd_mem, vadd_eq_add,
     mem_add_smul_segment_zero_iff hs, mem_add_smul_segment_zero_iff ht]
   constructor
   · rintro ⟨⟨α, hα, hxα⟩, β, hβ, hxβ⟩
-    have hl (γ : ℝ) : AffineMap.lineMap x (x - v) γ = x - γ • v := by
+    have hl (γ : 𝕜) : AffineMap.lineMap x (x - v) γ = x - γ • v := by
       rw [AffineMap.lineMap_apply_module]
       module
     have hconv := hK.affine_preimage (AffineMap.lineMap x (x - v))
@@ -305,6 +309,8 @@ theorem _root_.Convex.add_smul_segment_zero_inter_vadd {E : Type*} [AddCommGroup
     rwa [neg_add_eq_sub]
   · intro hx
     refine ⟨⟨s, ⟨hs, le_rfl⟩, by rwa [← neg_add_eq_sub]⟩, 0, ⟨le_rfl, ht⟩, by simpa using hx⟩
+
+end ScaledSegment
 
 /-! ### Segments and rays -/
 

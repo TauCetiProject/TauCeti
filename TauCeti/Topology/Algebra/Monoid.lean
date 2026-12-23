@@ -39,6 +39,8 @@ homomorphisms with commuting images.
   set form an open set, with additive version `IsCompact.isOpen_setOf_mapsTo_add`.
 * `IsCompact.pow`: the powers of a compact subset of a topological monoid are compact, with
   additive version `IsCompact.nsmul`.
+* `TauCeti.isCompact_finsetProd` and `TauCeti.isCompact_finsetSum`: finite products and sums of
+  compact sets are compact.
 * `TauCeti.tendsto_mulSingle_cofinite`: in a product `∀ i, M i` of pointed topological spaces, the
   elements `Pi.mulSingle i (x i)` supported at a single coordinate tend to `1` along the cofinite
   filter on the index type.
@@ -128,6 +130,19 @@ theorem pow {M : Type*} [Monoid M] [TopologicalSpace M] [ContinuousMul M] {s : S
 end IsCompact
 
 namespace TauCeti
+
+open scoped Pointwise in
+/-- A finite product of compact sets is compact. -/
+@[to_additive /-- A finite sum of compact sets is compact. -/]
+theorem isCompact_finsetProd {G ι : Type*} [TopologicalSpace G] [CommMonoid G] [ContinuousMul G]
+    (s : Finset ι) {t : ι → Set G} (h : ∀ i ∈ s, IsCompact (t i)) :
+    IsCompact (∏ i ∈ s, t i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => rw [Finset.prod_empty, ← Set.singleton_one]; exact isCompact_singleton
+  | insert a s ha ih =>
+    rw [Finset.prod_insert ha]
+    exact (h a (s.mem_insert_self a)).mul (ih fun i hi ↦ h i (Finset.mem_insert_of_mem hi))
 
 open Filter Topology
 
