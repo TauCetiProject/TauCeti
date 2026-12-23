@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.Galois.IsGaloisGroup
 public import Mathlib.RingTheory.Invariant.Defs
 public import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 public import TauCeti.RepresentationTheory.Intertwining.Transport
@@ -103,5 +104,40 @@ theorem extendScalarsRep_fixed_iff {K L : Type u} [CommRing K] [CommRing L] [Alg
     exact (ModuleCat.hom_inv_apply e _).symm.trans (congrArg e.hom hx)
   · intro hx
     exact (congrArg e.inv hx).trans (ModuleCat.inv_hom_apply e x)
+
+namespace ExtendScalars
+
+variable {R S L : Type u} [Field R] [Field S] [Field L] [Algebra R L]
+    (f : R →+* S) (X : ModuleCat R)
+
+/-- Invariance under all coefficient automorphisms over a specified ring map.
+Using the algebra structure induced by the map also allows self-extensions. -/
+def IsGaloisFixed (y : (ModuleCat.extendScalars f).obj X) : Prop :=
+  letI : Algebra R S := f.toAlgebra
+  ∀ g : S ≃ₐ[R] S, ModuleCat.extendScalarsRep (L := S) (S ≃ₐ[R] S) X g y = y
+
+/-- If the scalar map presents a Galois extension, the invariant elements
+are precisely the tensors `1 ⊗ x`, with unique `x`. -/
+theorem isGaloisFixed_iff_existsUnique_oneTmul_eq
+    [IsGalois R L] (e : L ≃+* S) (h : ∀ t, e (algebraMap R L t) = f t)
+    (y : (ModuleCat.extendScalars f).obj X) :
+    IsGaloisFixed f X y ↔ ∃! x : X, oneTmul f X x = y := by
+  let : Algebra R S := f.toAlgebra
+  let a : L ≃ₐ[R] S :=
+    { e with
+      map_smul' := by
+        intro c x
+        rw [Algebra.smul_def, Algebra.smul_def]
+        exact (map_mul e _ x).trans (congrArg (· * e x) (h c)) }
+  have : IsGalois R S := IsGalois.of_algEquiv a
+  have := IsGaloisGroup.of_isGalois R S
+  have hi : Function.Injective (oneTmul f X) := oneTmul_injective (S := S) X
+  have he : IsGaloisFixed f X y ↔ ∃ x : X, oneTmul f X x = y := by
+    refine (ModuleCat.extendScalarsRep_fixed_iff (S ≃ₐ[R] S) X (L := S) y).trans ?_
+    exact exists_congr fun x ↦ iff_of_eq (congrArg (· = y) (oneTmul_apply f X x).symm)
+  exact he.trans ⟨fun ⟨x, hx⟩ ↦ ⟨x, hx, fun z hz ↦ hi (hz.trans hx.symm)⟩,
+    ExistsUnique.exists⟩
+
+end ExtendScalars
 
 end ModuleCat

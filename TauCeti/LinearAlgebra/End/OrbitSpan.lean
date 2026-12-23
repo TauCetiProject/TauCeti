@@ -179,4 +179,39 @@ theorem locallyFiniteSubmodule_unit_smul {R V : Type*} [CommRing R] [IsNoetheria
         (T := T) (U := u • T) (c := (u : R)) LinearMap.id
         (fun x ↦ by simp [Units.smul_def]) h
 
+open Polynomial in
+/-- In a direct sum of invariant subspaces a vector has finite orbit span precisely
+when each component does. The component operators need not be equal. -/
+theorem sum_mem_locallyFiniteSubmodule_iff {k W ι : Type*} {V : ι → Type*}
+    [Field k] [∀ i, AddCommGroup (V i)] [AddCommGroup W]
+    [∀ i, Module k (V i)] [Module k W] [Fintype ι]
+    (T : ∀ i, Module.End k (V i)) (U : Module.End k W)
+    (e : ∀ i, V i →ₗ[k] W)
+    (he : ∀ i, U.comp (e i) = (e i).comp (T i))
+    (hi : Function.Injective fun x : ∀ i, V i ↦ ∑ i, e i (x i)) (x : ∀ i, V i) :
+    (∑ i, e i (x i)) ∈ U.locallyFiniteSubmodule ↔ ∀ i, x i ∈ (T i).locallyFiniteSubmodule := by
+  have hp (i : ι) (P : k[X]) : aeval U P (e i (x i)) =
+      e i (aeval (T i) P (x i)) :=
+    LinearMap.congr_fun (Module.End.aeval_comp_of_comp_eq (he i) P) (x i)
+  have hc (i : ι) : x i ∈ (T i).locallyFiniteSubmodule ↔
+      ∃ P : k[X], P ≠ 0 ∧ aeval (T i) P (x i) = 0 := by
+    rw [Module.End.mem_locallyFiniteSubmodule,
+      Module.End.finite_span_range_iterate_iff_exists_aeval_apply_eq_zero]
+  constructor
+  · intro h
+    rw [Module.End.mem_locallyFiniteSubmodule,
+      Module.End.finite_span_range_iterate_iff_exists_aeval_apply_eq_zero] at h
+    obtain ⟨P, hP, hv⟩ := h
+    rw [map_sum] at hv
+    have hz : (fun i ↦ aeval (T i) P (x i)) = (fun _ ↦ 0) := by
+      apply hi
+      simpa only [hp, map_zero, Finset.sum_const_zero] using hv
+    exact fun i ↦ (hc i).mpr ⟨P, hP, congrFun hz i⟩
+  · intro h
+    refine Submodule.sum_mem _ fun i _ ↦ ?_
+    obtain ⟨P, hP, hv⟩ := (hc i).mp (h i)
+    rw [Module.End.mem_locallyFiniteSubmodule,
+      Module.End.finite_span_range_iterate_iff_exists_aeval_apply_eq_zero]
+    exact ⟨P, hP, by rw [hp, hv, map_zero]⟩
+
 end Module.End
