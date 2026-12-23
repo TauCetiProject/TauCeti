@@ -572,21 +572,21 @@ theorem norm_integral_fun_prod_comp_le_of_no_singleton_fiber {Ω κ ι β 𝕜 :
         congr 2
         omega
 
-/-- A finite independent sum belongs to `Lᵖ` exactly when every summand does. This
-includes all exponents below one and infinity, and requires neither symmetry nor
+/-- A finite sum of members of an independent family belongs to `Lᵖ` exactly when every summand
+does. This includes all exponents below one and infinity, and requires neither symmetry nor
 separability or completeness of the normed additive commutative target, whose σ-algebra need
 only contain the Borel sets. This recovers the individual moment hypotheses of deterministic
 contraction estimates when only the total sum is known to have a finite moment
 (Hytönen–van Neerven–Veraar–Weis, *Analysis in Banach Spaces II*, §6.1). The proof applies
 `ProbabilityTheory.IndepFun.memLp_left_of_memLp_add` after restricting strongly measurable versions
 to a common separable additive subgroup. -/
-theorem memLp_sum_iff {Ω ι E : Type*} [MeasurableSpace Ω] [Fintype ι]
+theorem memLp_sum_iff {Ω ι E : Type*} [MeasurableSpace Ω]
     [NormedAddCommGroup E] [MeasurableSpace E] [OpensMeasurableSpace E]
-    {μ : Measure Ω} {Z : ι → Ω → E} {p : ℝ≥0∞} (hi : iIndepFun Z μ)
-    (hZ : ∀ i, AEStronglyMeasurable (Z i) μ) :
-    MemLp (fun ω ↦ ∑ i, Z i ω) p μ ↔ ∀ i, MemLp (Z i) p μ := by
+    {μ : Measure Ω} {Z : ι → Ω → E} {p : ℝ≥0∞} (s : Finset ι) (hi : iIndepFun Z μ)
+    (hZ : ∀ i ∈ s, AEStronglyMeasurable (Z i) μ) :
+    MemLp (fun ω ↦ ∑ i ∈ s, Z i ω) p μ ↔ ∀ i ∈ s, MemLp (Z i) p μ := by
   classical
-  refine ⟨fun hsum i ↦ ?_, fun h ↦ memLp_finsetSum Finset.univ fun i _ ↦ h i⟩
+  refine ⟨fun hsum i hs ↦ ?_, fun h ↦ memLp_finsetSum s h⟩
   have := hi.isProbabilityMeasure
   -- Independence passes to the coarser Borel σ-algebra, on which strong measurability gives
   -- measurability; membership in `Lᵖ` does not depend on the σ-algebra of the target.
@@ -595,28 +595,32 @@ theorem memLp_sum_iff {Ω ι E : Type*} [MeasurableSpace Ω] [Fintype ι]
   let _ : MeasurableSpace E := borel E
   have : BorelSpace E := ⟨rfl⟩
   have hi : iIndepFun Z μ := hi.comp (fun _ ↦ id) fun _ ↦ hid
-  -- Integer scalar multiplication suffices to localize to a separable additive subgroup.
+  -- Integer scalar multiplication suffices to localize the summands indexed by `s` to a
+  -- separable additive subgroup.
   obtain ⟨V, -, hsep, r, hr, -, heq⟩ :=
-    TauCeti.exists_separable_submodule_measurable_retraction (R := ℤ) hZ
+    TauCeti.exists_separable_submodule_measurable_retraction (R := ℤ)
+      (f := fun k : s ↦ Z k) fun k ↦ hZ k k.property
   have : TopologicalSpace.SeparableSpace V := hsep.separableSpace
-  let W : ι → Ω → V := fun k ω ↦ r (Z k ω)
-  have hm (k : ι) : AEMeasurable (W k) μ := hr.comp_aemeasurable (hZ k).aemeasurable
-  have hW : iIndepFun W μ := hi.comp _ fun _ ↦ hr
+  let W : s → Ω → V := fun k ω ↦ r (Z k ω)
+  have hm (k : s) : AEMeasurable (W k) μ := hr.comp_aemeasurable (hZ k k.property).aemeasurable
+  have hW : iIndepFun W μ := (hi.precomp Subtype.val_injective).comp _ fun _ ↦ hr
   have hsumW : AEStronglyMeasurable (fun ω ↦ ∑ k, W k ω) μ :=
     Finset.aestronglyMeasurable_fun_sum _ fun k _ ↦ (hm k).aestronglyMeasurable
-  have hnorm : (fun ω ↦ ‖∑ k, W k ω‖) =ᵐ[μ] fun ω ↦ ‖∑ k, Z k ω‖ := by
+  have hnorm : (fun ω ↦ ‖∑ k, W k ω‖) =ᵐ[μ] fun ω ↦ ‖∑ i ∈ s, Z i ω‖ := by
     filter_upwards [ae_all_iff.2 heq] with ω hω
     simp only [← Submodule.norm_coe, Submodule.coe_sum, W, hω]
+    rw [Finset.sum_coe_sort s fun i ↦ Z i ω]
   have hmem := hsum.congr_norm hsumW hnorm.symm
   -- This coordinate is independent of the sum of the remaining coordinates.
+  let j : s := ⟨i, hs⟩
   have hind := (hW.indepFun_finsetSum_of_notMem₀ hm
-    (Finset.notMem_erase i Finset.univ)).symm
-  have hadd : MemLp (W i + ∑ k ∈ Finset.univ.erase i, W k) p μ := by
-    rw [Finset.add_sum_erase Finset.univ W (Finset.mem_univ i), Finset.sum_fn]
+    (Finset.notMem_erase j Finset.univ)).symm
+  have hadd : MemLp (W j + ∑ k ∈ Finset.univ.erase j, W k) p μ := by
+    rw [Finset.add_sum_erase Finset.univ W (Finset.mem_univ j), Finset.sum_fn]
     exact hmem
-  have hWi := hind.memLp_left_of_memLp_add (hm i)
+  have hWj := hind.memLp_left_of_memLp_add (hm j)
     (Finset.aemeasurable_sum _ fun k _ ↦ hm k) hadd
-  exact hWi.congr_norm (hZ i) ((heq i).mono fun ω hω ↦ by
+  exact hWj.congr_norm (hZ i hs) ((heq j).mono fun ω hω ↦ by
     simpa only [Submodule.norm_coe] using congrArg norm hω)
 
 end ProbabilityTheory.iIndepFun

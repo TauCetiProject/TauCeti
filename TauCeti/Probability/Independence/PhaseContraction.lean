@@ -97,9 +97,9 @@ theorem iIndepFun.eLpNorm_sum_smul_le_of_phase_invariant_except_one
   have hp0 : 0 < p := zero_lt_one.trans_le hp
   have hsum : MemLp (fun ω ↦ ∑ i, Z i ω) p μ :=
     (memLp_iff_eLpNorm_of_pos hp0).2 (lt_top_iff_ne_top.mpr htop)
-  have hmem := (hind.memLp_sum_iff hZ).1 hsum
+  have hmem := (hind.memLp_sum_iff Finset.univ fun i _ ↦ hZ i).1 hsum
   have hbound := eLpNorm_sum_const_smul_le_of_forall_norm_eq_one hp
-    (s := Finset.univ) (fun i _ ↦ hmem i)
+    (s := Finset.univ) hmem
     (fun u hu ↦ by simpa only [Finset.sum_fn, Pi.smul_apply] using
       (hind.eLpNorm_sum_smul_eq_of_phase_invariant_except_one hZ j hs hu p).le)
     (fun i _ ↦ ha i)
