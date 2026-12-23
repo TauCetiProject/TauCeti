@@ -44,7 +44,7 @@ description as parameters.
   `RingHom.semialgebraicExtension_union`: extension commutes with Boolean operations.
 * `RingHom.preimage_semialgebraicExtension`: the trace of the extension is the original set.
 * `RingHom.semialgebraicExtension_comp`: extension along a composite of homomorphisms.
-* `RingHom.semialgebraicExtension_of_finite`: the extension of a finite set is its image.
+* `RingHom.semialgebraicExtension_eq_image_of_finite`: the extension of a finite set is its image.
 * `RingHom.semialgebraicExtension_image_tail`: extension commutes with projections.
 
 ## References
@@ -291,7 +291,7 @@ theorem semialgebraicExtension_singleton [_root_.Finite σ] (a : σ → R) :
 
 /-- In finitely many coordinates, the extension of a finite set is its image (Basu–Pollack–Roy,
 Exercise 2.16). -/
-theorem semialgebraicExtension_of_finite [_root_.Finite σ] (hs : s.Finite) :
+theorem semialgebraicExtension_eq_image_of_finite [_root_.Finite σ] (hs : s.Finite) :
     f.semialgebraicExtension s = (fun x : σ → R => f ∘ x) '' s := by
   induction s, hs using Set.Finite.induction_on with
   | empty => rw [semialgebraicExtension_empty, image_empty]
