@@ -7,7 +7,9 @@ module
 
 public import TauCeti.AlgebraicTopology.Homotopy.Hurewicz.Absolute
 public import TauCeti.AlgebraicTopology.Homotopy.Hurewicz.One.Comparison
+public import TauCeti.Topology.Homotopy.GenLoop.Loop
 import TauCeti.Algebra.Group.ZMultiples
+import TauCeti.Topology.Homotopy.HomotopyGroup.LoopSpace
 
 /-!
 # Hurewicz generators of loop spaces in every positive degree
