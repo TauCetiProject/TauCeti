@@ -15,8 +15,9 @@ import TauCeti.RingTheory.RegularLocalRing.PowerSeries
 # Lattices in vector spaces over the field of Laurent series
 
 Let `V` be a finite-dimensional vector space over `k⸨X⸩`. Its `k⟦X⟧`-lattices
-(`Submodule.IsFullLattice k⸨X⸩`) are infinite-dimensional `k`-subspaces, but any two of them are
-commensurable over `k`, and `idx(L, Xⁿ L) = n · dim V` for the relative dimension over `k`.
+(`Submodule.IsFullLattice k⸨X⸩`) are `k`-subspaces, of infinite dimension unless `V = 0`, but any
+two of them are commensurable over `k`, and `idx(L, Xⁿ L) = n · dim V` for the relative dimension
+over `k`.
 
 A basis `b` of `V` and integers `aᵢ` give the lattice `⨁ᵢ Xᵃⁱ k⟦X⟧ bᵢ`, described by a bound on
 the order of each coordinate.
@@ -45,8 +46,8 @@ variable {k V ι : Type*} [Field k] [AddCommGroup V] [Module k⸨X⸩ V] [Module
 
 namespace Module.Basis
 
-/-- The lattice `⨁ᵢ Xᵃⁱ k⟦X⟧ bᵢ` attached to a basis `b` of a vector space over `k⸨X⸩` and a family
-of integers `a`. -/
+/-- The `k⟦X⟧`-submodule `⨁ᵢ Xᵃⁱ k⟦X⟧ bᵢ` attached to a basis `b` of a vector space over `k⸨X⸩` and
+a family of integers `a`. It is a lattice when the basis is finite. -/
 noncomputable def laurentLattice (b : Basis ι k⸨X⸩ V) (a : ι → ℤ) : Submodule k⟦X⟧ V :=
   Submodule.span k⟦X⟧ (Set.range (b.unitsSMul fun i ↦ unitX ^ a i))
 
@@ -62,6 +63,7 @@ theorem mem_laurentLattice {b : Basis ι k⸨X⸩ V} {a : ι → ℤ} {v : V} :
   refine exists_congr fun p ↦ ?_
   rw [eq_comm, inv_smul_eq_iff, Units.smul_def, val_unitX_zpow, smul_eq_mul, eq_comm]
 
+/-- For a finite basis `b`, the submodule `⨁ᵢ Xᵃⁱ k⟦X⟧ bᵢ` is a lattice. -/
 instance isFullLattice_laurentLattice [Finite ι] (b : Basis ι k⸨X⸩ V) (a : ι → ℤ) :
     (b.laurentLattice a).IsFullLattice k⸨X⸩ :=
   inferInstanceAs ((Submodule.span k⟦X⟧ _).IsFullLattice k⸨X⸩)

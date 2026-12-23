@@ -13,16 +13,17 @@ import TauCeti.RingTheory.Polynomial.Pochhammer
 # Scalar differential operators on Laurent series of large order
 
 Let `k` be a field of characteristic zero and `P = ∑ᵢ ∂ⁱ ∘ bᵢ` a linear differential operator with
-coefficients `bᵢ ∈ k⸨X⸩`, not all zero, where `∂ = d/dX`. Let `ρ` be the maximum of `i - ord bᵢ`.
+coefficients `bᵢ ∈ k⸨X⸩`, not all zero, where `∂ = d/dX`. Let `ρ` be the maximum of `i - ord bᵢ`
+over the `i` with `bᵢ ≠ 0`.
 Then `P` lowers the order of a series by at most `ρ`, and on a monomial
 
-`P (X^a) = p(a) X^(a - ρ) + (higher order)`
+`P (X^a) = q(a) X^(a - ρ) + (higher order)`
 
-for the *indicial polynomial* `p`, which is not zero. In characteristic zero `p` has no integer
+for the *indicial polynomial* `q`, which is not zero. In characteristic zero `q` has no integer
 roots beyond some bound `m₀`, so for `m ≥ m₀` the operator maps `U_m = Xᵐ k⟦X⟧` onto `U_(m - ρ)`:
 the equation `P g = h` can be solved coefficient by coefficient
-(`TauCeti.LaurentSeries.exists_forall_surjOn_sum_iterate_derivative`). Here `ρ ≥ i - ord bᵢ` for
-every `i`; in particular `ρ ≥ n` when `P` is monic of order `n`.
+(`TauCeti.LaurentSeries.exists_forall_surjOn_sum_iterate_derivative`). In particular `ρ ≥ n` when
+`P` is monic of order `n`.
 
 In characteristic `p` the statement fails for `P = ∂`, whose image has no `Xᵖ⁻¹` terms.
 -/
@@ -68,7 +69,7 @@ theorem exists_forall_surjOn_sum_iterate_derivative [CharZero k] {N : ℕ} (b : 
   have hinj : Function.Injective fun a : ℤ ↦ ((a - ρ + 1 : ℤ) : k) := fun a a' h ↦ by
     simpa using h
   obtain ⟨m₀, hm₀⟩ := Filter.eventually_atTop.1 <|
-    (hinj.tendsto_cofinite.eventually <| eventually_sum_mul_ascPochhammer_eval_ne_zero
+    (hinj.tendsto_cofinite.eventually <| eventually_sum_mul_ascPochhammer_eval_ne_zero_cofinite
       (s := Finset.range N) (β := fun i ↦ (b i).coeff (i - ρ)) (by simpa using hcoeff)).filter_mono
         Filter.atTop_le_cofinite
   refine ⟨ρ, hρ, m₀, fun m hm ↦ ?_⟩

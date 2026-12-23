@@ -114,9 +114,9 @@ and, with alternating signs, the descending ones in the ascending ones, over eve
   vanish when `c` is not a nonpositive integer, and
   `TauCeti.ascPochhammer_eval_one_sub_ne_zero`: `(1 − x)ₖ` does not vanish when `x ∉ {1, …, k}`.
 * `TauCeti.linearIndependent_ascPochhammer`: the polynomials `ascPochhammer R n` are linearly
-  independent, and `TauCeti.eventually_sum_mul_ascPochhammer_eval_ne_zero`: over a commutative ring
-  without zero divisors, a nontrivial combination `∑ᵢ βᵢ (x)ᵢ` is nonzero for all but finitely many
-  `x`.
+  independent, and `TauCeti.eventually_sum_mul_ascPochhammer_eval_ne_zero_cofinite`: over a
+  commutative ring without zero divisors, a nontrivial combination `∑ᵢ βᵢ (x)ᵢ` is nonzero for all
+  but finitely many `x`.
 * `TauCeti.descPochhammer_eval_ne_zero`: over a domain, the falling factorial does not vanish at
   a point that is not a natural number.
 * `TauCeti.exists_forall_descPochhammer_mul_of_eventually`: a relation `P(k) f(k) = Q(k) g(k)`
@@ -494,8 +494,8 @@ theorem linearIndependent_ascPochhammer (R : Type*) [Semiring R] [IsRightCancelA
 
 /-- A combination `∑ᵢ βᵢ (x)ᵢ` of rising factorials in which not all `βᵢ` vanish is nonzero for all
 but finitely many `x`, over a commutative ring without zero divisors. -/
-theorem eventually_sum_mul_ascPochhammer_eval_ne_zero {R : Type*} [CommRing R] [NoZeroDivisors R]
-    {s : Finset ℕ} {β : ℕ → R} (hβ : ∃ i ∈ s, β i ≠ 0) :
+theorem eventually_sum_mul_ascPochhammer_eval_ne_zero_cofinite {R : Type*} [CommRing R]
+    [NoZeroDivisors R] {s : Finset ℕ} {β : ℕ → R} (hβ : ∃ i ∈ s, β i ≠ 0) :
     ∀ᶠ x in Filter.cofinite, ∑ i ∈ s, β i * (ascPochhammer R i).eval x ≠ 0 := by
   obtain ⟨i, hi, h⟩ := hβ
   have : Nontrivial R := nontrivial_of_ne _ _ h

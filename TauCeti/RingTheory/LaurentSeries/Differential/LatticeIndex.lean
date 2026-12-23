@@ -326,7 +326,7 @@ namespace LaurentSeries
 variable {R : Type*} [CommRing R] {r : ℤ}
 
 /-- For the irregular connection `∇ = d/dX + X⁻ʳ` with `r ≥ 2`, the preimage of `Xᵃ R⟦X⟧` is
-`Xᵃ⁺ʳ R⟦X⟧`. This fails for `r = 1`, where `∇ X⁻¹ = 0`. -/
+`Xᵃ⁺ʳ R⟦X⟧`. For `r = 1` and `a ≥ -1` this fails over a nontrivial ring, since `∇ X⁻¹ = 0`. -/
 theorem comap_derivative_add_mulLeft_single_lattice (hr : 2 ≤ r) (a : ℤ) :
     (lattice R R a).comap (derivative R + LinearMap.mulLeft R (single (-r) (1 : R))) =
       lattice R R (a + r) := by

@@ -29,7 +29,7 @@ place of cardinality.
 * `Submodule.commensurable_iff_of_le`: for `A ≤ B` only the length of `B ⧸ A` matters.
 * `Submodule.commensurable_iff_finite`: over a division ring, finite length is finite dimension.
 * `Submodule.Commensurable.of_le_of_le`: a submodule between two commensurable ones is
-  commensurable to them.
+  commensurable with them.
 * `Submodule.Commensurable.comap`: preimages of commensurable submodules are commensurable.
 -/
 

@@ -15,8 +15,10 @@ The lattices `U_a(V) ⊇ U_(a+1)(V) ⊇ ⋯` of Laurent series whose coefficient
 `a + 1`, … form a complete separated filtration: a sequence of series whose consecutive
 differences have higher and higher order converges coefficientwise. So a linear operator `T`
 that shifts the order by a fixed amount and hits every leading coefficient is surjective between
-the corresponding lattices: `T f = g` is solved one coefficient at a time. Linear differential
-operators with Laurent series coefficients, acting on series of large order, are of this kind.
+the corresponding lattices: `T f = g` is solved one coefficient at a time. Over a field of
+characteristic zero, nonzero linear differential operators with Laurent series coefficients, acting
+on series of large order, are of this kind; in characteristic `p` the derivative is not, since its
+image has no `Xᵖ⁻¹` terms.
 
 ## Main statements
 
@@ -58,7 +60,7 @@ theorem isCompleteFiltration_lattice (a : ℤ) :
       rw [Function.notMem_support, hstep (n := 0) (by lia) _ (Nat.zero_le _)]
       exact coeff_eq_zero_of_lt_order (by lia)
     refine ⟨L, fun n ↦ mem_lattice_iff.2 fun m hm ↦ ?_⟩
-    have hL : L.coeff m = (x (m + 1 - a).toNat).coeff m := 
+    have hL : L.coeff m = (x (m + 1 - a).toNat).coeff m :=
       congr_fun coeff_ofSuppBddBelow m
     rw [coeff_sub, hL, sub_eq_zero]
     exact (hstep (by lia) n (by lia)).symm

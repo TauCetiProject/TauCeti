@@ -41,8 +41,8 @@ namespace Submodule
 
 variable {R M N : Type*} [Ring R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
 
-/-- For `A ≤ B` with `B ⧸ A` of finite length, the embedding of `f⁻¹(B) ⧸ f⁻¹(A)` in `B ⧸ A` is an
-isomorphism exactly when `B ≤ A + f(N)`. -/
+/-- For `A ≤ B` with `B ⧸ A` of finite length, `f⁻¹(B) ⧸ f⁻¹(A)`, which embeds in `B ⧸ A`, has the
+same length exactly when `B ≤ A + f(N)`. -/
 theorem length_quotient_comap_comap_eq_iff (f : N →ₗ[R] M) {A B : Submodule R M} (hAB : A ≤ B)
     (h : A.Commensurable B) :
     length R (B.comap f ⧸ (A.comap f).comap (B.comap f).subtype) =
