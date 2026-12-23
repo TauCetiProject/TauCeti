@@ -181,15 +181,15 @@ theorem exact_mulCastHom_castHom :
   rw [map_intCast, intCast_zmod_eq_zero_iff_dvd]
   constructor
   · rintro ⟨c, rfl⟩
-    exact ⟨c, by rw [mulCastHom_intCast, Int.cast_mul, Int.cast_natCast, mul_comm]⟩
+    exact ⟨c, (intCast_natCast_mul_eq_mulCastHom k h c).symm⟩
   · rintro ⟨x, hx⟩
     obtain ⟨a, rfl⟩ := intCast_surjective x
-    have hx' : ((a * k : ℤ) : ZMod n) = b := by
-      rw [Int.cast_mul, Int.cast_natCast, ← mulCastHom_intCast k h]
+    have hx' : ((k * a : ℤ) : ZMod n) = b := by
+      rw [intCast_natCast_mul_eq_mulCastHom k h]
       exact hx
     rw [intCast_eq_intCast_iff_dvd_sub] at hx'
     have hk : (k : ℤ) ∣ n := by exact_mod_cast Dvd.intro_left m h
-    simpa using (hk.trans hx').add (dvd_mul_left (k : ℤ) a)
+    simpa using (hk.trans hx').add (dvd_mul_right (k : ℤ) a)
 
 /-- The reductions commute with the multiplications: reducing `k * a` modulo `n'` is `k` times the
 reduction of `a` modulo `m'`, for `m' * k = n'`. Both divisibilities are hypotheses, so that any
