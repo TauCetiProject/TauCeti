@@ -18,34 +18,34 @@ Let `Γ ⊆ E × E` be a maximal monotone set in a real Hilbert space and let `C
 
   `x (n + 1) = x n + θ n • (J_{γΓ} (x n - γ • C (x n)) - x n)`.
 
-For `0 < γ < 2β`, `δ = 2 - γ / (2β)`, `θ n ∈ [0, δ]` and `∑ θ n * (δ - θ n)` divergent, the
-iterates converge weakly to a zero of `Γ + C`, and `C (x n) → C z` in norm for every zero `z`
-(`Maximal.forwardBackward_weakTendsto`). Weak convergence is convergence of
-`toWeakSpace ℝ E ∘ x` in Mathlib's weak topology `WeakSpace ℝ E`. For `Γ` the subdifferential of
-a convex function and `C` the gradient of a smooth convex function this is proximal gradient
+For `0 < γ < 2β`, `δ = 2 - γ / (2β)`, `θ n ∈ [0, δ]` and `∑ θ n * (δ - θ n)` divergent, if
+`Γ + C` has a zero then the iterates converge weakly to a zero of `Γ + C`, and `C (x n) → C z` in
+norm for every zero `z` (`Maximal.forwardBackward_weakTendsto`). Weak convergence is convergence
+of `toWeakSpace ℝ E ∘ x` in Mathlib's weak topology `WeakSpace ℝ E`. For `Γ` the subdifferential
+of a convex function and `C` the gradient of a smooth convex function this is proximal gradient
 descent.
 
 ## Main results
 
 * `norm_sub_smul_sub_sq_add_le`: a forward step along a `β`-cocoercive pair contracts squared
   distances by `γ * (2β - γ) * ‖C x - C y‖ ^ 2`.
-* `FirmlyNonexpansiveOn.norm_sub_sq_add_mul_norm_sub_sq_le`: the composition of a firmly
-  nonexpansive map with a forward step `x ↦ x - γ • C x` is averaged, with the constant
-  `1 - γ / (2β)`; by `TauCeti.lipschitzOnWith_add_smul_sub` its relaxation by `2 - γ / (2β)` is
-  nonexpansive.
-* `Maximal.resolvent_sub_smul_eq_self_iff`: the fixed points of the forward–backward map are the
-  zeros of `Γ + C`.
+* `FirmlyNonexpansiveOn.norm_sub_sq_add_mul_norm_sub_sq_le`: the composition `T` of a firmly
+  nonexpansive map with a forward step `x ↦ x - γ • C x` satisfies the averagedness inequality
+  with coefficient `1 - γ / (2β)` on the residual term, so for `γ < 2β` it is
+  `1 / (2 - γ / (2β))`-averaged; by `TauCeti.lipschitzOnWith_add_smul_sub_iff` its relaxation by
+  `2 - γ / (2β)` is nonexpansive.
 * `Maximal.forwardBackward_weakTendsto`: weak convergence of the forward–backward iterates to a
   zero of `Γ + C`, and strong convergence of `C (x n)`.
 
 ## Proof
 
-The forward–backward map `T x = J_{γΓ} (x - γ • C x)` is averaged, so its relaxation
+The forward–backward map `T x = J_{γΓ} (x - γ • C x)` is `1 / δ`-averaged, so its relaxation
 `R = id + δ • (T - id)` is nonexpansive and the iteration is the Krasnosel'skii–Mann iteration of
 `R` with parameters `θ n / δ` (`TauCeti.krasnoselskiiMann`). The fixed points of `R` are those of
-`T`, which are the zeros of `Γ + C`. For a zero `z`, the forward step and nonexpansiveness of the
-resolvent give `γ * (2β - γ) * ‖C x - C z‖ ^ 2 ≤ ‖x - z‖ ^ 2 - ‖T x - z‖ ^ 2`, and the right side
-tends to zero along the iterates because they are bounded and `T (x n) - x n → 0`.
+`T`, which are the zeros of `Γ + C` (`Maximal.resolvent_sub_smul_eq_self_iff`). For a zero `z`,
+the forward step and nonexpansiveness of the resolvent give
+`γ * (2β - γ) * ‖C x - C z‖ ^ 2 ≤ ‖x - z‖ ^ 2 - ‖T x - z‖ ^ 2`, and the right side tends to zero
+along the iterates because they are bounded and `T (x n) - x n → 0`.
 
 ## References
 
@@ -61,7 +61,9 @@ open scoped InnerProductSpace RealInnerProductSpace
 
 namespace TauCeti
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+section Seminormed
+
+variable {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 /-- A forward step along a cocoercive pair contracts squared distances: if
 `β * ‖u - v‖ ^ 2 ≤ ⟪x - y, u - v⟫` and `0 ≤ γ`, then
@@ -113,20 +115,10 @@ theorem FirmlyNonexpansiveOn.norm_sub_sq_add_mul_norm_sub_sq_le {J C : E → E} 
   rw [one_sub_div h2β.ne', div_mul_eq_mul_div, ← le_sub_iff_add_le', div_le_iff₀ h2β]
   linarith
 
-variable [CompleteSpace E] {Γ : Set (E × E)}
+end Seminormed
 
-/-- **Fixed points of forward–backward maps** (Bauschke–Combettes, Proposition 26.1(iv)): for a
-maximal monotone `Γ` in a real Hilbert space and `γ > 0`, `J_{γΓ} (z - γ • u) = z` exactly when
-`(z, -u) ∈ Γ`. With `u = C z` the fixed points of `x ↦ J_{γΓ} (x - γ • C x)` are the zeros of
-`Γ + C`. -/
-theorem _root_.Maximal.resolvent_sub_smul_eq_self_iff
-    (hΓ : Maximal (IsMonotoneSet (innerₗ E)) Γ) {γ : ℝ} (hγ : 0 < γ) {z u : E} :
-    resolvent Γ γ (z - γ • u) = z ↔ (z, -u) ∈ Γ := by
-  have hstep : γ⁻¹ • (z - γ • u - z) = -u := by
-    rw [sub_sub_cancel_left, smul_neg, smul_smul, inv_mul_cancel₀ hγ.ne', one_smul]
-  refine ⟨fun h ↦ ?_, fun h ↦ hΓ.prop.resolvent_eq hγ (by rwa [hstep])⟩
-  have hmem := resolvent_mem ((resolvent_spec hΓ hγ).1 (z - γ • u))
-  rwa [h, hstep] at hmem
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
+  {Γ : Set (E × E)}
 
 /-- Along a sequence that stays within `M` of a zero `p` of `Γ + C` and whose forward–backward
 residuals `J_{γΓ} (x n - γ • C (x n)) - x n` tend to zero, `C (x n) → C p`. The forward step and
@@ -191,7 +183,7 @@ theorem _root_.Maximal.forwardBackward_weakTendsto (hΓ : Maximal (IsMonotoneSet
   -- The relaxation `R` of `T` by `δ` is nonexpansive, and the algorithm is the
   -- Krasnosel'skii–Mann iteration of `R` with parameters `θ n / δ`.
   have hR : LipschitzOnWith 1 (fun w ↦ w + δ • (T w - w)) univ := by
-    refine lipschitzOnWith_add_smul_sub hδ.le fun u _ v _ ↦ ?_
+    refine (lipschitzOnWith_add_smul_sub_iff (𝕜 := ℝ) hδ).2 fun u _ v _ ↦ ?_
     have h := (resolvent_spec hΓ hγ).2.norm_sub_sq_add_mul_norm_sub_sq_le hβ hγ.le
       (mem_univ (u - γ • C u)) (mem_univ (v - γ • C v)) (hC u v)
     rwa [show 1 - γ / (2 * β) = δ - 1 by ring] at h
