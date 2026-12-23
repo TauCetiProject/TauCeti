@@ -47,9 +47,9 @@ any coefficient ring, a lattice `Λ ⊆ W(A)ⁿ` whose quotient carries such a f
 The locus `Gr_μ` of lattices whose quotient has type exactly `μ` at every point
 (`TauCeti.AffineGrassmannian.schubertCellWittLatticeSubfunctor`) is open in `Gr_{≤μ}`. At perfect
 fields, its complement is the union of the closed subfunctors `Gr_{≤ν}` for the finitely many `ν`
-strictly below `μ` in the dominance order. If `Λ` lies in `Gr_μ`, then a Demazure filtration of type
-`μ` of `W(A)ⁿ ⧸ Λ` is the `p`-adic one. Over a perfect ring, the `p`-adic filtration is such a
-filtration for every `Λ` in `Gr_μ`.
+strictly below `μ` in the dominance order. If `Λ ⊆ W(A)ⁿ` and `W(A)ⁿ ⧸ Λ` has a Demazure filtration
+of type `μ`, then `Λ` lies in `Gr_μ` exactly when this filtration is the `p`-adic one. Over a
+perfect ring, the `p`-adic filtration is such a filtration for every `Λ` in `Gr_μ`.
 
 The definition is pointwise, so it is meant for perfect rings, where perfect fields detect
 inclusions of lattices (`TauCeti.AffineGrassmannian.le_iff_forall_perfectField`). Over other reduced
@@ -80,6 +80,9 @@ field, since `V[t] = p [t ^ (1 / p)]` there.
   the lattices in `Gr_{≤μ}` contain `p ^ m W(A)ⁿ` when no part of `μ` exceeds `m`.
 * `TauCeti.AffineGrassmannian.exists_ideal_map_mem_schubertCellWittLatticeSubfunctor_iff`: `Gr_μ` is
   open in `Gr_{≤μ}`.
+* `TauCeti.AffineGrassmannian.mem_schubertCellWittLatticeSubfunctor_of_demazureFiltration`: a
+  lattice lies in `Gr_μ` if the `p`-adic filtration of its quotient is a Demazure filtration of type
+  `μ`.
 * `TauCeti.AffineGrassmannian.mem_schubertCellWittLatticeSubfunctor_iff_exists_demazureFiltration`:
   over a perfect ring, `Λ` lies in `Gr_μ` exactly when the `p`-adic filtration of `W(A)ⁿ ⧸ Λ` is a
   Demazure filtration of type `μ`.
@@ -496,6 +499,19 @@ theorem schubertCellWittLatticeSubfunctor_le (μ : Fin n → ℕ) :
     schubertCellWittLatticeSubfunctor.{u} p n μ ≤ schubertWittLatticeSubfunctor p n μ :=
   fun _ _ hΛ ↦ ⟨hΛ.1, fun _ _ _ _ φ ↦ (hΛ.2 φ).hasQuotientTypeLE⟩
 
+/-- **Lattices whose `p`-adic filtration is a Demazure filtration lie in `Gr_μ`.** If `Λ ⊆ W(A)ⁿ` is
+a lattice and the `p`-adic filtration of `W(A)ⁿ ⧸ Λ` is a Demazure filtration of type `μ` for the
+ideal `(p)`, then `Λ` lies in `Gr_μ`. The ring `A` need not be perfect. -/
+theorem mem_schubertCellWittLatticeSubfunctor_of_demazureFiltration
+    {Λ : (wittLatticeFunctor p n).obj A}
+    (hΛ : Λ ≤ standard (𝕎 A.obj) (Localization.Away (p : 𝕎 A.obj)) (Fin n))
+    (F : (Ideal.span {(p : 𝕎 A.obj)}).DemazureFiltration μ
+      (RelQuotient (standard (𝕎 A.obj) (Localization.Away (p : 𝕎 A.obj)) (Fin n)) Λ))
+    (hF : ∀ i, F.N i = Ideal.span {(p : 𝕎 A.obj)} ^ i • ⊤) :
+    Λ ∈ (schubertCellWittLatticeSubfunctor p n μ).obj A :=
+  mem_schubertCellWittLatticeSubfunctor.mpr ⟨hΛ, fun _ _ _ _ φ ↦
+    hasQuotientType_awayNatCastBaseChange_of_demazureFiltration hΛ ⟨F, hF⟩ φ⟩
+
 /-- For `Λ` in `Gr_μ` and a map `φ` from `A` to a perfect field `K`, the base change of `W(A)ⁿ ⧸ Λ`
 along `W(φ)` is `∏ i, W(K) ⧸ p ^ μ i`. -/
 private theorem nonempty_linearEquiv_of_mem_schubertCellWittLatticeSubfunctor
@@ -541,8 +557,8 @@ theorem mem_schubertCellWittLatticeSubfunctor_iff_exists_demazureFiltration [Per
         ∃ F : (Ideal.span {(p : 𝕎 A.obj)}).DemazureFiltration μ
           (RelQuotient (standard (𝕎 A.obj) (Localization.Away (p : 𝕎 A.obj)) (Fin n)) Λ),
             ∀ i, F.N i = Ideal.span {(p : 𝕎 A.obj)} ^ i • ⊤ := by
-  refine ⟨fun h ↦ ⟨h.1, ?_⟩, fun h ↦ ⟨h.1, fun K _ _ _ φ ↦
-    hasQuotientType_awayNatCastBaseChange_of_demazureFiltration h.1 h.2 φ⟩⟩
+  refine ⟨fun h ↦ ⟨h.1, ?_⟩, fun ⟨hΛ, F, hF⟩ ↦
+    mem_schubertCellWittLatticeSubfunctor_of_demazureFiltration hΛ F hF⟩
   have hA := (isReducedFpAlgebra_iff.mp A.property).2
   rcases subsingleton_or_nontrivial A.obj with hs | hs
   · -- Over the zero ring every module is zero.

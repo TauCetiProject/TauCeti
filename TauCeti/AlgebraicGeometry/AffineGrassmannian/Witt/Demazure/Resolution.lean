@@ -207,10 +207,8 @@ theorem lattice_mem_schubertCellWittLatticeSubfunctor_iff_forall_step_eq
         (standard (𝕎 A.obj) (Localization.Away (p : 𝕎 A.obj)) (Fin n)).toSubmodule ⊔
           x.lattice.toSubmodule := by
   simp only [x.step_eq_pow_smul_sup_iff]
-  exact ⟨fun h ↦ N_eq_pow_smul_top_of_mem_schubertCellWittLatticeSubfunctor h x.filtration, fun h ↦
-    mem_schubertCellWittLatticeSubfunctor.mpr ⟨x.lattice_le, fun _ _ _ _ φ ↦
-      hasQuotientType_awayNatCastBaseChange_of_demazureFiltration x.lattice_le
-        ⟨x.filtration, h⟩ φ⟩⟩
+  exact ⟨fun h ↦ N_eq_pow_smul_top_of_mem_schubertCellWittLatticeSubfunctor h x.filtration,
+    mem_schubertCellWittLatticeSubfunctor_of_demazureFiltration x.lattice_le x.filtration⟩
 
 /-- **Injectivity over the exact type.** Over every reduced ring `A` with `p = 0`, perfect or not,
 two points of the Demazure resolution with the same underlying lattice agree if this lattice lies in
