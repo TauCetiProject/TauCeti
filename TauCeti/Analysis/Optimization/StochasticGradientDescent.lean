@@ -18,6 +18,8 @@ import TauCeti.Analysis.Optimization.SubgradientMethod
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.L2
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
+import TauCeti.MeasureTheory.Function.LpSeminorm.Indicator
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.Basic
 import TauCeti.Probability.Independence.CondExp
 
 /-!
@@ -74,7 +76,8 @@ because the oracles are (`TauCeti.IsSGD.memLp_iterate_of_strongConvexOn`).
   when the gradient is a finite average of Lipschitz maps, the map selected by an independent
   random index is conditionally unbiased, with conditional variance exactly the spread of the maps.
 * `TauCeti.IsSGD.of_indep_index`: when the gradient is a finite average of Lipschitz maps with
-  spread at most `σ ^ 2`, the map selected by an independent random index forms such an oracle.
+  spread at most `σ ^ 2` along the iterates, the map selected by an independent random index forms
+  such an oracle.
 * `TauCeti.IsSGD.memLp_iterate`, `TauCeti.IsSGD.memLp_gradient`,
   `TauCeti.IsSGD.integrable_norm_iterate_sub_sq`, `TauCeti.IsSGD.integrable_apply_iterate`:
   integrability along the iterates.
@@ -141,17 +144,17 @@ variable [IsFiniteMeasure P] {ι : Type*} [Fintype ι] [MeasurableSpace ι]
   {n : ℕ}
 
 /-- **A sampled term is unbiased.** Let `∇ f z = ∑ i, p i • G i z` with every `G i` Lipschitz, let
-the index `J` be independent of the past `ℱ n` with `P(J = i) = p i`, and let `y` be a square
-integrable point known at time `n`. Given the past, the conditional expectation of `G J y` is
-`∇ f y`. -/
+the index `J` be independent of the past `ℱ n` with `P(J = i) = p i`, and let `y` be an integrable
+point known at time `n`. Given the past, the conditional expectation of `G J y` is `∇ f y`. -/
 theorem condExp_eval_index_ae_eq_gradient (hG : ∀ i, LipschitzWith (L i) (G i))
     (hJ : Measurable J) (hind : Indep (MeasurableSpace.comap J inferInstance) (ℱ n) P)
     (hlaw : ∀ i, P.real (J ⁻¹' {i}) = p i) (hgrad : ∀ z, ∇ f z = ∑ i, p i • G i z)
-    (hy : StronglyMeasurable[ℱ n] y) (hy₂ : MemLp y 2 P) :
+    (hy : StronglyMeasurable[ℱ n] y) (hy₁ : Integrable y P) :
     P[fun ω ↦ G (J ω) (y ω) | ℱ n] =ᵐ[P] fun ω ↦ ∇ f (y ω) := by
   filter_upwards [Probability.condExp_eval_ae_eq_sum_of_indep (ℱ.le n) hJ hind
     (fun i ↦ (hG i).continuous.comp_stronglyMeasurable hy)
-    fun i ↦ ((hG i).comp_memLp_of_isFiniteMeasure hy₂).integrable one_le_two] with ω hω
+    fun i ↦ memLp_one_iff_integrable.1
+      ((hG i).comp_memLp_of_isFiniteMeasure (memLp_one_iff_integrable.2 hy₁))] with ω hω
   simp only [hω, hgrad, hlaw]
 
 /-- **The conditional variance of a sampled term.** Let `∇ f z = ∑ i, p i • G i z` with every
@@ -182,6 +185,34 @@ end EvalIndex
 
 namespace IsSGD
 
+/-! ### Constructing the process from its recursion -/
+
+omit [CompleteSpace E] in
+/-- The iterates `x (n + 1) = x n - η n • g n` are known at time `n` if `x 0` is known at time `0`
+and `g n` is known at time `n + 1` whenever `x n` is. -/
+private theorem stronglyAdapted_of_step (hstep : ∀ n ω, x (n + 1) ω = x n ω - η n • g n ω)
+    (hx₀ : StronglyMeasurable[ℱ 0] (x 0))
+    (hg : ∀ n, StronglyMeasurable[ℱ (n + 1)] (x n) → StronglyMeasurable[ℱ (n + 1)] (g n)) :
+    StronglyAdapted ℱ x := fun n ↦ by
+  induction n with
+  | zero => exact hx₀
+  | succ n ih =>
+    have ih' := ih.mono (ℱ.mono n.le_succ)
+    rw [funext (hstep n)]
+    exact ih'.sub ((hg n ih').const_smul (η n))
+
+omit [CompleteSpace E] in
+/-- The iterates `x (n + 1) = x n - η n • g n` are in `L²` if `x 0` is and `g n` is whenever `x n`
+is. -/
+private theorem memLp_of_step (hstep : ∀ n ω, x (n + 1) ω = x n ω - η n • g n ω)
+    (hx : MemLp (x 0) 2 P) (hg : ∀ n, MemLp (x n) 2 P → MemLp (g n) 2 P) (n : ℕ) :
+    MemLp (x n) 2 P := by
+  induction n with
+  | zero => exact hx
+  | succ n ih =>
+    rw [funext (hstep n)]
+    exact ih.sub ((hg n ih).const_smul (η n))
+
 /-- **The additive noise model.** Let `∇ f` be Lipschitz and let `ξ n` be square integrable
 noise, revealed at time `n + 1` and independent of the past `ℱ n`, with mean `0` and
 `E[‖ξ n‖ ^ 2] ≤ σ ^ 2`. Then the recursion `x (n + 1) = x n - η n • (∇ f (x n) + ξ n)`, started
@@ -194,19 +225,10 @@ theorem of_indep_noise [IsFiniteMeasure P] {ξ : ℕ → Ω → E} (hL : Lipschi
     (hind : ∀ n, Indep ((borel E).comap (ξ n)) (ℱ n) P)
     (hmean : ∀ n, ∫ ω, ξ n ω ∂P = 0) (hvar : ∀ n, ∫ ω, ‖ξ n ω‖ ^ 2 ∂P ≤ σ ^ 2) :
     IsSGD ℱ P f η σ x (fun n ω ↦ ∇ f (x n ω) + ξ n ω) := by
-  have hadapted : StronglyAdapted ℱ x := fun n ↦ by
-    induction n with
-    | zero => exact hx₀
-    | succ n ih =>
-      have ih' := ih.mono (ℱ.mono n.le_succ)
-      rw [funext (hstep n)]
-      exact ih'.sub (((hL.continuous.comp_stronglyMeasurable ih').add (hξ n)).const_smul (η n))
-  have hx₂ (n : ℕ) : MemLp (x n) 2 P := by
-    induction n with
-    | zero => exact hx
-    | succ n ih =>
-      rw [funext (hstep n)]
-      exact ih.sub (((hL.comp_memLp_of_isFiniteMeasure ih).add (hξ₂ n)).const_smul (η n))
+  have hadapted : StronglyAdapted ℱ x := stronglyAdapted_of_step hstep hx₀ fun n hn ↦
+    (hL.continuous.comp_stronglyMeasurable hn).add (hξ n)
+  have hx₂ := memLp_of_step hstep hx fun n hn ↦
+    (hL.comp_memLp_of_isFiniteMeasure hn).add (hξ₂ n)
   have hξm (n : ℕ) : StronglyMeasurable[(borel E).comap (ξ n)] (ξ n) := by
     borelize E
     exact stronglyMeasurable_iff_measurable_separable.2
@@ -228,10 +250,10 @@ theorem of_indep_noise [IsFiniteMeasure P] {ξ : ℕ → Ω → E} (hL : Lipschi
 
 /-- **Sampling one term of a finite average.** Let the gradient of `f` be the average
 `∇ f y = ∑ i, p i • G i y` of finitely many Lipschitz maps `G i` against weights `p i`, with spread
-`∑ i, p i * ‖G i y - ∇ f y‖ ^ 2` at most `σ ^ 2` at every point `y`. Let the index `I n` be revealed
-at time `n + 1`, independent of the past `ℱ n`, with `P(I n = i) = p i`. Then the recursion
-`x (n + 1) = x n - η n • G (I n) (x n)`, started at a square integrable point known at time `0`,
-is stochastic gradient descent for the oracle `G (I n) (x n)`. For a finite sum
+`∑ i, p i * ‖G i y - ∇ f y‖ ^ 2` almost surely at most `σ ^ 2` at every iterate `y = x n`. Let the
+index `I n` be revealed at time `n + 1`, independent of the past `ℱ n`, with `P(I n = i) = p i`.
+Then the recursion `x (n + 1) = x n - η n • G (I n) (x n)`, started at a square integrable point
+known at time `0`, is stochastic gradient descent for the oracle `G (I n) (x n)`. For a finite sum
 `f = ∑ i, p i * f i` with `G i = ∇ f i`, this is stochastic gradient descent sampling one term
 per step. -/
 theorem of_indep_index [IsFiniteMeasure P] {ι : Type*} [Fintype ι] [MeasurableSpace ι]
@@ -241,34 +263,23 @@ theorem of_indep_index [IsFiniteMeasure P] {ι : Type*} [Fintype ι] [Measurable
     (hI : ∀ n, Measurable[ℱ (n + 1)] (I n))
     (hind : ∀ n, Indep (MeasurableSpace.comap (I n) inferInstance) (ℱ n) P)
     (hlaw : ∀ n i, P.real (I n ⁻¹' {i}) = p i) (hgrad : ∀ y, ∇ f y = ∑ i, p i • G i y)
-    (hvar : ∀ y, ∑ i, p i * ‖G i y - ∇ f y‖ ^ 2 ≤ σ ^ 2) :
+    (hvar : ∀ n, ∀ᵐ ω ∂P, ∑ i, p i * ‖G i (x n ω) - ∇ f (x n ω)‖ ^ 2 ≤ σ ^ 2) :
     IsSGD ℱ P f η σ x (fun n ω ↦ G (I n ω) (x n ω)) := by
-  have hsm {m : MeasurableSpace Ω} {y : Ω → E} {J : Ω → ι} (hy : StronglyMeasurable[m] y)
-      (hJ : Measurable[m] J) : StronglyMeasurable[m] fun ω ↦ G (J ω) (y ω) :=
-    Probability.stronglyMeasurable_eval_of_countable hJ
-      fun i ↦ (hG i).continuous.comp_stronglyMeasurable hy
   have hI' (n : ℕ) : Measurable (I n) := (hI n).mono (ℱ.le _) le_rfl
-  have hmem {y : Ω → E} (hy : MemLp y 2 P) (n : ℕ) : MemLp (fun ω ↦ G (I n ω) (y ω)) 2 P :=
-    Probability.memLp_eval_of_finite (hI' n) fun i ↦ (hG i).comp_memLp_of_isFiniteMeasure hy
-  have hadapted : StronglyAdapted ℱ x := fun n ↦ by
-    induction n with
-    | zero => exact hx₀
-    | succ n ih =>
-      have ih' := ih.mono (ℱ.mono n.le_succ)
-      rw [funext (hstep n)]
-      exact ih'.sub ((hsm ih' (hI n)).const_smul (η n))
-  have hx₂ (n : ℕ) : MemLp (x n) 2 P := by
-    induction n with
-    | zero => exact hx
-    | succ n ih =>
-      rw [funext (hstep n)]
-      exact ih.sub ((hmem ih n).const_smul (η n))
-  exact ⟨hstep, hadapted, fun n ↦ hsm ((hadapted n).mono (ℱ.mono n.le_succ)) (hI n),
-    fun n ↦ (hmem (hx₂ n) n).integrable_norm_pow two_ne_zero,
+  have hsm (n : ℕ) (hn : StronglyMeasurable[ℱ (n + 1)] (x n)) :
+      StronglyMeasurable[ℱ (n + 1)] fun ω ↦ G (I n ω) (x n ω) :=
+    stronglyMeasurable_eval_of_countable (hI n)
+      fun i ↦ (hG i).continuous.comp_stronglyMeasurable hn
+  have hmem (n : ℕ) (hn : MemLp (x n) 2 P) : MemLp (fun ω ↦ G (I n ω) (x n ω)) 2 P :=
+    memLp_eval_of_finite (hI' n) fun i ↦ (hG i).comp_memLp_of_isFiniteMeasure hn
+  have hadapted : StronglyAdapted ℱ x := stronglyAdapted_of_step hstep hx₀ hsm
+  have hx₂ := memLp_of_step hstep hx hmem
+  exact ⟨hstep, hadapted, fun n ↦ hsm n ((hadapted n).mono (ℱ.mono n.le_succ)),
+    fun n ↦ (hmem n (hx₂ n)).integrable_norm_pow two_ne_zero,
     fun n ↦ condExp_eval_index_ae_eq_gradient hG (hI' n) (hind n) (hlaw n) hgrad
-      (hadapted n) (hx₂ n),
+      (hadapted n) ((hx₂ n).integrable one_le_two),
     fun n ↦ (condExp_norm_eval_index_sub_gradient_sq hG (hI' n) (hind n) (hlaw n) hgrad
-      (hadapted n) (hx₂ n)).trans_le (.of_forall fun ω ↦ hvar (x n ω))⟩
+      (hadapted n) (hx₂ n)).trans_le (hvar n)⟩
 
 /-! ### Square integrability along the iterates -/
 
@@ -296,12 +307,8 @@ theorem integrable_noise_sq (h : IsSGD ℱ P f η σ x g) (n : ℕ) :
 /-- If the starting point is in `L²`, for instance deterministic on a finite measure space, then
 so is every iterate. -/
 theorem memLp_iterate (h : IsSGD ℱ P f η σ x g) (hx : MemLp (x 0) 2 P) (n : ℕ) :
-    MemLp (x n) 2 P := by
-  induction n with
-  | zero => exact hx
-  | succ n ih =>
-    rw [funext (h.step n)]
-    exact ih.sub ((h.memLp_oracle n).const_smul (η n))
+    MemLp (x n) 2 P :=
+  memLp_of_step h.step hx (fun n _ ↦ h.memLp_oracle n) n
 
 /-- The squared distance of an iterate started in `L²` to a fixed point is integrable. -/
 theorem integrable_norm_iterate_sub_sq [IsFiniteMeasure P] (h : IsSGD ℱ P f η σ x g)
