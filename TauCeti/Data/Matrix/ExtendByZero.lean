@@ -107,6 +107,37 @@ theorem submatrix_extendByZero : (M.extendByZero er ec).submatrix er ec = M := b
   ext i j
   simp only [submatrix_apply, extendByZero_apply]
 
+/-- Transposing a zero extension extends the transpose along the swapped embeddings. -/
+@[simp]
+theorem transpose_extendByZero : (M.extendByZero er ec)ᵀ = Mᵀ.extendByZero ec er := by
+  ext j i
+  rw [transpose_apply]
+  by_cases hi : i ∈ Set.range er
+  · obtain ⟨a, rfl⟩ := hi
+    by_cases hj : j ∈ Set.range ec
+    · obtain ⟨b, rfl⟩ := hj
+      rw [extendByZero_apply, extendByZero_apply, transpose_apply]
+    · rw [extendByZero_apply_of_notMem_range_right _ _ _ _ hj,
+        extendByZero_apply_of_notMem_range_left _ _ _ hj]
+  · rw [extendByZero_apply_of_notMem_range_left _ _ _ hi,
+      extendByZero_apply_of_notMem_range_right _ _ _ _ hi]
+
+/-- Applying an entrywise map that preserves zero commutes with extension by zero. -/
+@[simp]
+theorem extendByZero_map {S : Type*} [Zero S] {f : R → S} (hf : f 0 = 0) :
+    (M.extendByZero er ec).map f = (M.map f).extendByZero er ec := by
+  ext i j
+  rw [map_apply]
+  by_cases hi : i ∈ Set.range er
+  · obtain ⟨a, rfl⟩ := hi
+    by_cases hj : j ∈ Set.range ec
+    · obtain ⟨b, rfl⟩ := hj
+      rw [extendByZero_apply, extendByZero_apply, map_apply]
+    · rw [extendByZero_apply_of_notMem_range_right _ _ _ _ hj,
+        extendByZero_apply_of_notMem_range_right _ _ _ _ hj, hf]
+  · rw [extendByZero_apply_of_notMem_range_left _ _ _ hi,
+      extendByZero_apply_of_notMem_range_left _ _ _ hi, hf]
+
 /-- Extension along identity embeddings leaves a matrix unchanged. -/
 @[simp]
 theorem extendByZero_refl :

@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 public import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Discriminant
-import TauCeti.MeasureTheory.Measure.Matrix.CharpolyDiscriminant
+import TauCeti.MeasureTheory.Measure.Matrix.Charpoly.Discriminant
 
 /-!
 # Almost every self-adjoint matrix has simple spectrum
@@ -16,9 +16,9 @@ import TauCeti.MeasureTheory.Measure.Matrix.CharpolyDiscriminant
 The matrix discriminant is nonzero at a diagonal with distinct entries
 (`Matrix.discr_diagonal_ne_zero_iff`), and on self-adjoint matrices it vanishes exactly at the
 matrices with a repeated eigenvalue (`Matrix.IsHermitian.discr_ne_zero_iff`).
-Applying `MeasureTheory.Measure.ae_discr_ne_zero` to the inclusion of the self-adjoint
-subspace, a self-adjoint matrix sampled from a law absolutely continuous with respect to an
-additive Haar measure, such as Frobenius volume, has distinct eigenvalues almost surely.
+Applying `MeasureTheory.Measure.ae_discr_affineMap_apply_ne_zero` to the inclusion of the
+self-adjoint subspace, a self-adjoint matrix sampled from a law absolutely continuous with respect
+to an additive Haar measure, such as Frobenius volume, has distinct eigenvalues almost surely.
 
 The discriminant argument is the one used in Anderson, Guionnet and Zeitouni,
 *An Introduction to Random Matrices* (2010), proof of Theorem 2.5.2.
@@ -45,7 +45,7 @@ theorem ae_injective_eigenvalues_selfAdjoint [MeasurableSpace 𝕜] [BorelSpace 
   have hD : (D : Matrix (Fin n) (Fin n) 𝕜).discr ≠ 0 := by
     rw [TauCeti.coe_selfAdjointDiagonal, Matrix.discr_diagonal_ne_zero_iff]
     exact RCLike.ofReal_injective.comp (Nat.cast_injective.comp Fin.val_injective)
-  filter_upwards [ae_discr_ne_zero μ hμ
+  filter_upwards [ae_discr_affineMap_apply_ne_zero μ hμ
     (selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) 𝕜)).subtype.toAffineMap hD] with A hA
   exact (selfAdjoint.isHermitian_coe A).discr_ne_zero_iff.mp hA
 

@@ -19,6 +19,11 @@ Consequently, extending a test function by the indicator of these integers restr
 Fourier integral to frequencies integral at every place outside `S`. On that support the factor
 away from `S` contributes just the volume of its integer subring.
 
+For finite adeles `y` and `a` integral outside `S`, with `a` zero at the places of `S`, the shifted
+character at the product of their components outside `S` is `ψ_f (t y a)`
+(`shiftedFiniteAdeleAddCharAway_restrictAway_mul`), so `ψ_f (t y a) = 1`
+(`finiteAdeleAddChar_mul_mul_eq_one`).
+
 This is the finite-place calculation used in the proof of
 `New.Filling.sum_ratPoint_le_mul_add_integral_of_fourier_le` in lsernau/grh-lean, revision
 `72fead1`, `grh/src/New/Spanning/MainTerm/GlobalSieve.lean`.
@@ -79,6 +84,30 @@ theorem forall_shiftedFiniteAdeleAddCharAway_mul_eq_one_iff (hS : S.Finite)
   simp_rw [AddChar.mulShift_apply, ← mul_assoc]
   rw [forall_finiteAdeleAddChar_mul_eq_one_iff, mem_finiteAdelicIdeal_iff t (Units.ext ht),
     Units.inv_mul_cancel_left]
+
+/-- Let `a` be a finite adele whose components at the places of `S` vanish. The shifted away
+character at the product of the components outside `S` of `y` and `a` is `ψ_f (t (y a))`. -/
+theorem shiftedFiniteAdeleAddCharAway_restrictAway_mul (hS : S.Finite)
+    (t : (FiniteAdeleRing (𝓞 K) K)ˣ) (y : FiniteAdeleRing (𝓞 K) K)
+    {a : FiniteAdeleRing (𝓞 K) K} (ha : restrictAt K S a = 0) :
+    shiftedFiniteAdeleAddCharAway hS t (IsDedekindDomain.FiniteAdeleRing.restrictAway K S y *
+      IsDedekindDomain.FiniteAdeleRing.restrictAway K S a) =
+      finiteAdeleAddChar K ((t : FiniteAdeleRing (𝓞 K) K) * (y * a)) := by
+  rw [shiftedFiniteAdeleAddCharAway_apply, ← map_mul, awayEquiv_symm_zero_restrictAway hS,
+    ← one_sub_indicatorOne, sub_mul, one_mul, mul_left_comm, ← extendByZeroAt_restrictAt hS a, ha,
+    map_zero, mul_zero, sub_zero]
+
+/-- Let the finite idele `t` generate the inverse different, and let `y` and `a` be finite adeles
+integral at every place outside a finite set `S`, with the components of `a` at `S` zero. Then
+the standard character `ψ_f` is trivial at `t y a`. -/
+theorem finiteAdeleAddChar_mul_mul_eq_one (hS : S.Finite) (t : (FiniteAdeleRing (𝓞 K) K)ˣ)
+    (ht : (toFractionalIdeal t : FractionalIdeal (𝓞 K)⁰ K) = FractionalIdeal.dual ℤ ℚ 1)
+    {y a : FiniteAdeleRing (𝓞 K) K} (hy : y ∈ sIntegralAdeles (𝓞 K) K S)
+    (ha : a ∈ sIntegralAdeles (𝓞 K) K S) (ha₀ : restrictAt K S a = 0) :
+    finiteAdeleAddChar K ((t : FiniteAdeleRing (𝓞 K) K) * (y * a)) = 1 := by
+  rw [← shiftedFiniteAdeleAddCharAway_restrictAway_mul hS t y ha₀]
+  exact (forall_shiftedFiniteAdeleAddCharAway_mul_eq_one_iff hS t ht _).2
+    (restrictAway_mem_integers_iff.2 hy) _ (restrictAway_mem_integers_iff.2 ha)
 
 variable [MeasurableSpace (Away (𝓞 K) K S)] [OpensMeasurableSpace (Away (𝓞 K) K S)]
   [MeasurableAdd (Away (𝓞 K) K S)]

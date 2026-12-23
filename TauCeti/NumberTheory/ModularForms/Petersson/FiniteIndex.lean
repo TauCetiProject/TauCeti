@@ -54,6 +54,8 @@ positive-definite Hermitian form is all that the adjoint theory downstream needs
 * `CuspForm.peterssonInnerCosets_add_left`/`_right`, `_smul_right`, `_smul_left`:
   sesquilinearity.
 * `CuspForm.peterssonInnerCosets_definite`: positive definiteness.
+* `CuspForm.peterssonInnerCosets_eq_peterssonInnerFd_of_withCenter_eq_top`: when `Γ·{±I}` is all
+  of `SL₂(ℤ)` the sum has a single term, the level-one-domain pairing `peterssonInnerFd`.
 * `CuspForm.peterssonInnerCosets_restrict_restrict`: restricting two forms for `Γ` to a finite-index
   `Γ' ≤ Γ` multiplies their pairing by the index `[Γ·{±I} : Γ'·{±I}]`.
 * `CuspForm.peterssonInnerCosetsCore`: the pairing bundled as an `InnerProductSpace.Core`.
@@ -299,6 +301,18 @@ theorem peterssonInnerCosets_self_im (f : CuspForm (Γ.map (mapGL ℝ)) k) :
 theorem peterssonInnerCosets_self_eq_zero (f : CuspForm (Γ.map (mapGL ℝ)) k) :
     peterssonInnerCosets f f = 0 ↔ f = 0 :=
   ⟨peterssonInnerCosets_definite f, fun h ↦ by rw [h]; exact peterssonInnerCosets_zero_left 0⟩
+
+/-! ### A single coset -/
+
+/-- **With a single coset the Petersson product is the level-one-domain pairing.** When
+`Γ·{±I}` is all of `SL₂(ℤ)`, as for `Γ = Γ₁(1)`, the coset sum defining `peterssonInnerCosets`
+has one term, and that term is the integral `peterssonInnerFd` over `𝒟`. -/
+theorem peterssonInnerCosets_eq_peterssonInnerFd_of_withCenter_eq_top
+    (hΓ : Γ.withCenter = ⊤) (f g : CuspForm (Γ.map (mapGL ℝ)) k) :
+    peterssonInnerCosets f g = peterssonInnerFd f g := by
+  have : Subsingleton (SL(2, ℤ) ⧸ Γ.withCenter) := hΓ ▸ QuotientGroup.subsingleton_quotient_top
+  rw [peterssonInnerCosets_def, Fintype.sum_subsingleton _ (QuotientGroup.mk 1)]
+  exact peterssonInner_slash_of_mem_withCenter f g (hΓ ▸ Subgroup.mem_top _)
 
 /-! ### Restriction to a sublevel -/
 

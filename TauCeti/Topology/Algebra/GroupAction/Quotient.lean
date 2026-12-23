@@ -8,18 +8,25 @@ module
 public import Mathlib.Data.Bundle
 public import Mathlib.Topology.Algebra.Group.Quotient
 public import Mathlib.Topology.Homeomorph.Quotient
+public import Mathlib.Topology.OpenPartialHomeomorph.Basic
 public import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Subgroup
 public import TauCeti.GroupTheory.GroupAction.SubMulAction
 public import TauCeti.GroupTheory.QuotientGroup.Basic
 import TauCeti.Topology.Compactness.LocallyCompact
 import TauCeti.Topology.Homeomorph.Quotient
+import TauCeti.Topology.Maps.IsOpenMap
 
 /-!
-# Continuous maps from group quotients and compact orbit spaces
+# Continuous maps, local charts and compactness of orbit spaces
 
 This file records continuity results for maps out of group quotients that do not require
 transitivity of an action, continuity of the residual action of a quotient group on an orbit space,
 and a compactness criterion for orbit spaces.
+
+For a group acting by homeomorphisms, the orbit projection is an open embedding on any open set
+where it is injective. The resulting open partial homeomorphism onto its image
+(`IsOpen.quotientMkOn`) supplies the charts used to descend bundle trivializations to orbit spaces
+(`Bundle.Trivialization.orbitRelQuotient`).
 
 The orbit space of an action is compact as soon as some compact set meets every orbit, since the
 orbit space is then the image of that set under the continuous orbit projection. When the action
@@ -32,6 +39,8 @@ quotient manifold is read off from a compact fundamental domain upstairs.
 
 * `Topology.IsQuotientMap.orbitRelQuotientHomeomorph`: a quotient map whose fibres are the
   orbits identifies the orbit space with its target.
+* `Topology.IsQuotientMap.quotientGroupHomeomorph`: a quotient map `G → X` whose fibres are the
+  left cosets of a subgroup `H` identifies `G ⧸ H` with `X`.
 * `TauCeti.continuous_ofQuotientStabilizer` proves continuity of the orbit map descended to a
   stabilizer quotient when the corresponding orbit map is continuous.
 * `TauCeti.continuous_orbitRelQuotientLift_iff`: the descent of a `G`-invariant map to the orbit
@@ -46,10 +55,19 @@ quotient manifold is read off from a compact fundamental domain upstairs.
 * `MulActionHom.isEmbedding_orbitRelQuotientMap`: an equivariant embedding descends to an
   embedding of orbit spaces when the acting-group map is surjective and the target action is by
   homeomorphisms.
+* `IsOpen.isOpenEmbedding_quotientMk_domRestrict` and
+  `IsOpen.isOpenEmbedding_addQuotientMk_domRestrict` show that for a group acting by
+  homeomorphisms the orbit projection is an open embedding on any open set where it is injective.
+* `IsOpen.isOpenEmbedding_quotientMk_domRestrict_of_disjoint_smul` and
+  `IsOpen.isOpenEmbedding_addQuotientMk_domRestrict_of_disjoint_vadd` give the same conclusion
+  when each nonidentity group element sends the open set to a set disjoint from it.
+* `IsOpen.quotientMkOn`: for a group acting by homeomorphisms, the orbit projection restricted to
+  an open set on which it is injective, as an open partial homeomorphism onto its image (with
+  additive counterpart `IsOpen.addQuotientMkOn`).
 * `SubMulAction.isOpenEmbedding_orbitRelQuotientMap`: for an open slice `S` for a subgroup `H`, an
   `H`-invariant open set moved into itself only by elements of `H`, the map `S / H → X / G` of
   orbit spaces is an open embedding. For `H = ⊥` this recovers
-  `TauCeti.isOpenEmbedding_quotientMk_domRestrict_of_disjoint_smul`.
+  `IsOpen.isOpenEmbedding_quotientMk_domRestrict_of_disjoint_smul`.
 * `SubMulAction.eventually_exists_smul_mem_and_smul_mem_of_isEmbedding`: if the map
   `S / H → X / G` of orbit spaces is a topological embedding, then near each point of `S`, every
   point whose orbit meets `S` has translates in `S` arbitrarily close to it. This is a partial
@@ -103,6 +121,114 @@ The compactness statements have additive versions, for `AddAction.orbitRel.Quoti
 public section
 
 open MulAction
+
+namespace IsOpen
+
+open Set Topology
+open scoped Pointwise
+
+section QuotientCharts
+
+variable {G X : Type*} [Group G] [MulAction G X] [TopologicalSpace X] [ContinuousConstSMul G X]
+  {U : Set X}
+
+/-- For a group acting by homeomorphisms, the orbit projection is an open embedding on any open
+set where it is injective. -/
+@[to_additive isOpenEmbedding_addQuotientMk_domRestrict
+/-- For an additive group acting by homeomorphisms, the additive orbit projection is an open
+embedding on any open set where it is injective. -/]
+theorem isOpenEmbedding_quotientMk_domRestrict (hU_open : IsOpen U)
+    (hinj : Set.InjOn (Quotient.mk'' : X → MulAction.orbitRel.Quotient G X) U) :
+    IsOpenEmbedding
+      (U.domRestrict (Quotient.mk'' : X → MulAction.orbitRel.Quotient G X)) :=
+  MulAction.isOpenQuotientMap_quotientMk.isOpenMap.isOpenEmbedding_domRestrict
+    continuous_quot_mk.continuousOn hU_open hinj
+
+/-- For a group acting by homeomorphisms, the orbit projection is an open embedding on an
+open set disjoint from its translate by every nonidentity element. -/
+@[to_additive isOpenEmbedding_addQuotientMk_domRestrict_of_disjoint_vadd
+/-- For an additive group acting by homeomorphisms, the orbit projection is an open embedding on
+an open set disjoint from its translate by every nonzero element. -/]
+theorem isOpenEmbedding_quotientMk_domRestrict_of_disjoint_smul (hU_open : IsOpen U)
+    (hU : ∀ g : G, g ≠ 1 → Disjoint (g • U) U) :
+    IsOpenEmbedding
+      (U.domRestrict (Quotient.mk'' : X → MulAction.orbitRel.Quotient G X)) :=
+  hU_open.isOpenEmbedding_quotientMk_domRestrict
+    (TauCeti.MulAction.injOn_quotientMk_of_disjoint_smul hU)
+
+end QuotientCharts
+
+section QuotientMkOn
+
+variable {G X : Type*} [Group G] [MulAction G X] [TopologicalSpace X] [ContinuousConstSMul G X]
+  {s : Set X} (hs : IsOpen s)
+  (hinj : InjOn (Quotient.mk (MulAction.orbitRel G X)) s)
+
+open Classical in
+/-- For a group acting by homeomorphisms, the orbit projection restricted to an open set on which
+it is injective, as an open partial homeomorphism onto its image. -/
+@[to_additive addQuotientMkOn
+/-- For an additive group acting by homeomorphisms, the additive orbit projection restricted to an
+open set on which it is injective, as an open partial homeomorphism onto its image. -/]
+noncomputable def quotientMkOn :
+    OpenPartialHomeomorph X (MulAction.orbitRel.Quotient G X) :=
+  if h : Nonempty X then
+    OpenPartialHomeomorph.ofContinuousOpen (hinj.toPartialEquiv _ s) continuous_quot_mk.continuousOn
+      isOpenMap_quotient_mk'_mul hs
+  else
+    haveI : IsEmpty X := not_nonempty_iff.mp h
+    Homeomorph.empty.toOpenPartialHomeomorphOfImageEq s hs
+      (Quotient.mk (MulAction.orbitRel G X) '' s)
+      ((Set.eq_empty_of_isEmpty _).trans (Set.eq_empty_of_isEmpty _).symm)
+
+/-- The source of `IsOpen.quotientMkOn` is the given open set. -/
+@[to_additive (attr := simp) addQuotientMkOn_source
+/-- The source of `IsOpen.addQuotientMkOn` is the given open set. -/]
+theorem quotientMkOn_source : (hs.quotientMkOn hinj).source = s := by
+  unfold IsOpen.quotientMkOn
+  split_ifs <;> rfl
+
+/-- The target of `IsOpen.quotientMkOn` is the image of the open set in the orbit space. -/
+@[to_additive (attr := simp) addQuotientMkOn_target
+/-- The target of `IsOpen.addQuotientMkOn` is the image of the open set in the orbit space. -/]
+theorem quotientMkOn_target :
+    (hs.quotientMkOn hinj).target = Quotient.mk (MulAction.orbitRel G X) '' s := by
+  unfold IsOpen.quotientMkOn
+  split_ifs <;> rfl
+
+/-- `IsOpen.quotientMkOn` is the orbit projection. -/
+@[to_additive (attr := simp) coe_addQuotientMkOn
+/-- `IsOpen.addQuotientMkOn` is the additive orbit projection. -/]
+theorem coe_quotientMkOn :
+    ⇑(hs.quotientMkOn hinj) = Quotient.mk (MulAction.orbitRel G X) := by
+  unfold IsOpen.quotientMkOn
+  split_ifs with h
+  · rfl
+  · have : IsEmpty X := not_nonempty_iff.mp h
+    exact funext isEmptyElim
+
+/-- The inverse of `IsOpen.quotientMkOn` sends the orbit of a point of `s` back to that point. -/
+@[to_additive (attr := simp) addQuotientMkOn_symm_apply_mk
+/-- The inverse of `IsOpen.addQuotientMkOn` sends the additive orbit of a point of `s` back to
+that point. -/]
+theorem quotientMkOn_symm_apply_mk {x : X} (hx : x ∈ s) :
+    (hs.quotientMkOn hinj).symm (Quotient.mk (MulAction.orbitRel G X) x) = x := by
+  simpa only [IsOpen.coe_quotientMkOn] using
+    (hs.quotientMkOn hinj).left_inv (by rwa [IsOpen.quotientMkOn_source])
+
+/-- The inverse of `IsOpen.quotientMkOn` picks the representative in the open set. -/
+@[to_additive coe_addQuotientMkOn_symm
+/-- The inverse of `IsOpen.addQuotientMkOn` picks the representative in the open set. -/]
+theorem coe_quotientMkOn_symm [Nonempty X] :
+    ⇑(hs.quotientMkOn hinj).symm = Function.invFunOn (Quotient.mk (MulAction.orbitRel G X)) s := by
+  unfold IsOpen.quotientMkOn
+  rw [dite_eq_left ‹Nonempty X›]
+  -- In the nonempty branch, the inverse of `hinj.toPartialEquiv` is `invFunOn` by definition.
+  rfl
+
+end QuotientMkOn
+
+end IsOpen
 
 namespace TauCeti
 
@@ -586,6 +712,37 @@ theorem orbitRelQuotientHomeomorph_symm_apply (hq : IsQuotientMap q)
     (hq.orbitRelQuotientHomeomorph h).symm (q e) = Quotient.mk _ e :=
   (hq.orbitRelQuotientHomeomorph h).symm_apply_eq.2
     (hq.orbitRelQuotientHomeomorph_mk h e).symm
+
+end Topology.IsQuotientMap
+
+namespace Topology.IsQuotientMap
+
+variable {G X : Type*} [Group G] [TopologicalSpace G] [TopologicalSpace X] {H : Subgroup G}
+  {q : G → X}
+
+/-- A quotient map `q : G → X` whose fibres are the left cosets of a subgroup `H` identifies
+`G ⧸ H` with `X`. By definition `G ⧸ H` is `Quotient (QuotientGroup.leftRel H)`, and
+`QuotientGroup.leftRel H` is `MulAction.orbitRel H.op G`, so `G ⧸ H` is the orbit space of the
+right action of `H` and this is `Topology.IsQuotientMap.orbitRelQuotientHomeomorph`; the coset
+`(a : G ⧸ H)` is `Quotient.mk _ a` by the same definitional equality. -/
+noncomputable def quotientGroupHomeomorph (hq : IsQuotientMap q)
+    (h : ∀ a b, q b = q a ↔ a⁻¹ * b ∈ H) : G ⧸ H ≃ₜ X :=
+  hq.orbitRelQuotientHomeomorph fun _ _ ↦ eq_comm.trans ((h _ _).trans
+    (QuotientGroup.leftRel_apply.symm.trans MulAction.orbitRel_apply))
+
+/-- The group quotient homeomorphism sends the coset of `a` to `q a`. -/
+@[simp]
+theorem quotientGroupHomeomorph_mk (hq : IsQuotientMap q)
+    (h : ∀ a b, q b = q a ↔ a⁻¹ * b ∈ H) (a : G) :
+    hq.quotientGroupHomeomorph h (a : G ⧸ H) = q a :=
+  hq.orbitRelQuotientHomeomorph_mk _ a
+
+/-- The inverse of the group quotient homeomorphism sends `q a` to the coset of `a`. -/
+@[simp]
+theorem quotientGroupHomeomorph_symm_apply (hq : IsQuotientMap q)
+    (h : ∀ a b, q b = q a ↔ a⁻¹ * b ∈ H) (a : G) :
+    (hq.quotientGroupHomeomorph h).symm (q a) = (a : G ⧸ H) :=
+  hq.orbitRelQuotientHomeomorph_symm_apply _ a
 
 end Topology.IsQuotientMap
 

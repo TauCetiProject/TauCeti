@@ -11,6 +11,8 @@ public import Mathlib.LinearAlgebra.ExteriorPower.BaseChange
 public import TauCeti.LinearAlgebra.ExteriorPower.Square
 import Mathlib.LinearAlgebra.TensorProduct.Decomposition
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
+import Mathlib.RingTheory.Flat.Localization
+import TauCeti.Algebra.Module.Torsion.Localization
 
 /-!
 # Scalar extension of exterior powers
@@ -21,6 +23,11 @@ exterior-algebra comparison `ExteriorAlgebra.baseChangeEquiv`, and shows that it
 in `M`. No flatness or freeness assumption is needed: the grading splits the inclusion of each
 exterior power into the exterior algebra before scalar extension.
 It also shows that binary antisymmetrization `⋀²M → M ⊗ M` commutes with the comparison.
+
+Over a domain `R`, extending scalars to the fraction field shows that every exterior power of an
+injective map with torsion-free exterior power of the source is injective
+(`TauCeti.exteriorPower.map_injective_of_isDomain`), extending Mathlib's
+`exteriorPower.map_injective_field`.
 
 These comparisons allow exterior powers of algebraic-group representations to be evaluated
 on arbitrary value algebras, and identify scalar extensions of their exterior lines.
@@ -101,6 +108,34 @@ theorem baseChangeEquiv_symm_map (n : ℕ) (f : M →ₗ[R] N) (x : ⋀[A]^n (A 
     _root_.exteriorPower.subtype_comp_map_eq, LinearMap.baseChange_comp,
     LinearMap.comp_apply, subtype_baseChange_baseChangeEquiv_symm]
   exact ExteriorAlgebra.baseChangeEquiv_symm_map A f x
+
+/-- Over a domain, the `n`-th exterior power of an injective linear map `f : M → N` is injective
+when `⋀ⁿM` is torsion-free, for example when `M` is projective. Over the fraction field `K` this is
+`exteriorPower.map_injective_field`; the torsion-free module `⋀ⁿM` embeds into its scalar extension
+to `K`, and `exteriorPower.baseChangeEquiv` identifies the scalar extension of `⋀ⁿf` with
+`⋀ⁿ(K ⊗ f)`. -/
+theorem map_injective_of_isDomain [IsDomain R] {f : M →ₗ[R] N} (hf : Function.Injective f) (n : ℕ)
+    [Module.IsTorsionFree R (⋀[R]^n M)] : Function.Injective (_root_.exteriorPower.map n f) := by
+  let K := FractionRing R
+  have hfK : Function.Injective (f.baseChange K) := by
+    rw [LinearMap.baseChange_eq_lTensor]
+    exact Module.Flat.lTensor_preserves_injective_linearMap f hf
+  -- The scalar extension of `⋀ⁿf` is `⋀ⁿ(K ⊗ f)` up to the base-change comparisons.
+  have hK : Function.Injective ((_root_.exteriorPower.map n f).baseChange K) := by
+    have h : ⇑((_root_.exteriorPower.map n f).baseChange K) =
+        (_root_.exteriorPower.baseChangeEquiv R N K n).symm ∘
+          _root_.exteriorPower.map n (f.baseChange K) ∘
+            _root_.exteriorPower.baseChangeEquiv R M K n := by
+      ext x
+      simp [baseChangeEquiv_symm_map]
+    rw [h]
+    exact (_root_.exteriorPower.baseChangeEquiv R N K n).symm.injective.comp
+      ((_root_.exteriorPower.map_injective_field hfK).comp
+        (_root_.exteriorPower.baseChangeEquiv R M K n).injective)
+  intro x y hxy
+  apply Module.IsTorsionFree.mk_one_injective_of_isFractionRing (R := R) (N := ⋀[R]^n M) K
+  apply hK
+  simp [hxy]
 
 end TauCeti.exteriorPower
 

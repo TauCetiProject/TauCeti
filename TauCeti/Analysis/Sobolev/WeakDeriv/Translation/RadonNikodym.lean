@@ -22,7 +22,7 @@ import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.L1Operator
 import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.LipschitzCurve
 import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.Universal
 import TauCeti.Topology.Algebra.Support
-import TauCeti.Topology.MetricSpace.Lipschitz.CompactSupport
+import TauCeti.Topology.MetricSpace.Lipschitz.Compact
 
 /-!
 # Bounded difference quotients and the Radon–Nikodým property

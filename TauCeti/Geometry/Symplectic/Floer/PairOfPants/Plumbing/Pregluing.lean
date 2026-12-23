@@ -264,7 +264,7 @@ theorem eventually_contDiffOn_preglueComposition {r : Puncture} {n : ℕ∞} (hq
       {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
         ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter] i} := by
   filter_upwards [eventually_ge_atTop 1] with R hR
-  rw [setOf_forall_ne_endCenter_plumbingMap_endCenter hq hrq hr]
+  rw [← Puncture.plumbedCenters_def, setOf_forall_ne_endCenter_plumbingMap_endCenter hq hrq hr]
   exact contDiffOn_preglueComposition hq hx hxp hu hu' hR
 
 /-- **The pre-glued composition in the end chart is smooth on the neck.** If `u` and `u'` are `Cⁿ`
