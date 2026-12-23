@@ -156,12 +156,8 @@ private theorem zhuResidueProduct_zhuResidueProduct_sub_mem_of_mem {a b : ℤ} {
       refine neg_mem (zsmul_mem ?_ _)
       rw [show k + 1 + (l + 1) = k + l + 2 by omega]
       exact A.zhuResidue_mem_zhuCircleSpan_of_mem (by omega) hv _
-  · have hX : (∑ᶠ s : ℕ, Ring.choose (b + k) s •
-        ((A.field v)[[(s : ℤ) + j - (l + 1 : ℕ)]]) w) = 0 :=
-      finsum_eq_zero_of_forall_eq_zero fun s ↦ by rw [hN₂ _ (by omega), smul_zero]
-    have hZ : (∑ᶠ m : ℕ, Ring.choose a m • ((A.field u)[[(m : ℤ) + j]]) w) = 0 :=
-      finsum_eq_zero_of_forall_eq_zero fun m ↦ by rw [hN₁ _ (by omega), smul_zero]
-    rw [hX, hZ, map_zero, map_zero, smul_zero, sub_zero, smul_zero]
+  · exact zhuResidue_borcherds_summand_eq_zero hN₁ hN₂ a (b + k) (k + 1) (l + 1) (by omega)
+      (by omega)
 
 /-- **Iterated residue products modulo `O(V)`.** For all states `u, v, w` and `k, l : ℕ`, applying
 the residue product of pole order `l + 1` to `Res_z ((1 + z)^{wt u} Y(u,z) v / z^{k+1})` agrees

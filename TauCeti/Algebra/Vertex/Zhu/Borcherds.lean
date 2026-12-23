@@ -141,6 +141,35 @@ private theorem sum_range_smul_sub_eq_sum_range_sum_range (Yu Yv : VertexOperato
     congr 1
     ring
 
+end TauCeti.FormalVertexAxioms
+
+namespace VertexOperator
+
+variable {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V]
+
+/-- The `j`-th summand on the right side of the Borcherds identity in Zhu's residues
+(`TauCeti.FormalVertexAxioms.zhuResidue_borcherds`) vanishes once `j ≥ N₁` and `j ≥ N₂ + l`,
+where `Yu` and `Yv` kill `w` in all modes from `N₁` and `N₂` on: then both inner residues are
+`0`. -/
+theorem zhuResidue_borcherds_summand_eq_zero {Yu Yv : VertexOperator R V} {w : V} {N₁ N₂ : ℕ}
+    (hN₁ : ∀ n : ℤ, (N₁ : ℤ) ≤ n → (Yu[[n]]) w = 0)
+    (hN₂ : ∀ n : ℤ, (N₂ : ℤ) ≤ n → (Yv[[n]]) w = 0) (α β : ℤ) (k l : ℕ) {j : ℕ}
+    (hj₁ : N₁ ≤ j) (hj₂ : N₂ + l ≤ j) :
+    ((-1 : ℤ) ^ j * Ring.choose (-(k : ℤ)) j) •
+      (zhuResidue α (k + j) Yu (∑ᶠ s : ℕ, Ring.choose β s • (Yv[[(s : ℤ) + j - l]]) w) -
+        (-1 : ℤ) ^ k • zhuResidue β (k + j + l) Yv
+          (∑ᶠ m : ℕ, Ring.choose α m • (Yu[[(m : ℤ) + j]]) w)) = 0 := by
+  have hX : ∑ᶠ s : ℕ, Ring.choose β s • (Yv[[(s : ℤ) + j - l]]) w = 0 :=
+    finsum_eq_zero_of_forall_eq_zero fun s ↦ by rw [hN₂ _ (by omega), smul_zero]
+  have hZ : ∑ᶠ m : ℕ, Ring.choose α m • (Yu[[(m : ℤ) + j]]) w = 0 :=
+    finsum_eq_zero_of_forall_eq_zero fun m ↦ by rw [hN₁ _ (by omega), smul_zero]
+  rw [hX, hZ, map_zero, map_zero, smul_zero, sub_zero, smul_zero]
+
+end VertexOperator
+
+namespace TauCeti.FormalVertexAxioms
+
+variable {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V]
 variable (A : FormalVertexAxioms R V)
 
 /-- **The Borcherds identity in Zhu's residues.** For states `u, v, w`, integers `α, β` and natural
@@ -198,11 +227,7 @@ theorem zhuResidue_borcherds [HasUniqueDiv V] (u v w : V) (α β : ℤ) (k l : �
       have hj' := mem_range.1 hj
       rw [zhuResidue_eq_sum_range (hB₁ j hj) (M := M) (by omega),
         zhuResidue_eq_sum_range (hB₂ j hj) (M := M) (by omega), hX, hZ]
-    · have hXj : X j = 0 := finsum_eq_zero_of_forall_eq_zero fun s ↦ by
-        rw [hN₂ _ (by omega), smul_zero]
-      have hZj : Z j = 0 := finsum_eq_zero_of_forall_eq_zero fun m ↦ by
-        rw [hN₁ _ (by omega), smul_zero]
-      rw [hXj, hZj, map_zero, map_zero, smul_zero, sub_zero, smul_zero]
+    · exact zhuResidue_borcherds_summand_eq_zero hN₁ hN₂ α β k l (by omega) (by omega)
   -- Expand into modes and apply the Borcherds identity for each pair of exponents `(m, s - l)`.
   have hB (m s : ℕ) := A.borcherds u v w (m : ℤ) (-(k : ℤ)) ((s : ℤ) - l) (K := K₀) (L := J)
     (fun j hj ↦ hN₁ _ (by omega)) (fun j hj ↦ hN₂ _ (by omega)) (fun j hj ↦ hJ j hj)
