@@ -16,9 +16,10 @@ For split `GL₂`, with the identity endomorphism, the reflection exchanging the
 point `(1, 0)`, and the element `x ↦ (x₂ + 1, x₁)`, whose square is the translation by `(1, 1)`, has
 dominant Newton point `(1/2, 1/2)`.
 
-For the norm-one torus of a quadratic extension the Iwahori–Weyl group is the cocharacter lattice
-`ℤ`, on which Frobenius acts by `-1`. The translation by `1` has Newton point `0`, but its Kottwitz
-class is the nonzero element of `ℤ/2`. So the Kottwitz class is not determined by the Newton point.
+For the norm-one torus of an unramified quadratic extension the Iwahori–Weyl group is the
+cocharacter lattice `ℤ`, on which Frobenius acts by `-1`. The translation by `1` has Newton point
+`0`, but its Kottwitz class is the nonzero element of `ℤ/2`. So the Kottwitz class is not determined
+by the Newton point.
 -/
 
 public section
@@ -52,9 +53,9 @@ example : (diagonalRootBase.{0} 1).dominantNewtonPoint (.id _) glTwoReflection =
       glTwoReflection 2 0 := by
     refine ⟨two_ne_zero, rfl, AffineEquiv.ext fun x ↦ ?_⟩
     simp only [MonoidHom.twistedNorm_succ, MonoidHom.twistedNorm_zero, MonoidHom.id_apply, mul_one,
-      map_mul, Subgroup.subtype_apply, AffineEquiv.coe_mul, comp_apply]
-    ext ⟨i⟩
-    fin_cases i <;> simp
+      map_mul, Subgroup.subtype_apply, AffineEquiv.coe_mul, comp_apply,
+      LinearEquiv.coe_toAffineEquiv, coreflection_same, AffineEquiv.constVAdd_zero,
+      AffineEquiv.refl_apply]
   rw [Base.dominantNewtonPoint_eq_tmul _ h, dominantRepresentative_zero, tmul_zero]
 
 /-- The dominant Newton point of the translation by `(1, 0)` is `(1, 0)`. -/
@@ -90,8 +91,8 @@ open HodgeInvariants
 
 variable {ι : Type*} [IsEmpty ι] (P : RootPairing ι ℤ ℤ ℤ) [P.flip.IsReduced]
 
-/-- For the norm-one torus of a quadratic extension, the translation by `1` has dominant Newton
-point `0`, but its Kottwitz class is not zero. -/
+/-- For the norm-one torus of an unramified quadratic extension, the translation by `1` has dominant
+Newton point `0`, but its Kottwitz class is not zero. -/
 example (b : P.Base) (w : P.extendedAffineWeylGroup)
     (hw : w.val = AffineEquiv.constVAdd ℤ ℤ 1) :
     b.dominantNewtonPoint

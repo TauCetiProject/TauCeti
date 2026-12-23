@@ -44,6 +44,8 @@ intertwines the conjugation action with the action of `Γ_root` on `P∨ / Q∨`
 
 * `RootPairing.range_coweightAffineHom_le_normalizer_extendedAffineWeylGroup`: the automorphisms
   of `P` normalize the extended affine Weyl group.
+* `RootPairing.mem_periodicPts_of_eq_conjExtendedAffineWeylGroup`: every element of the extended
+  affine Weyl group is periodic under conjugation by an automorphism of finite order.
 * `RootPairing.image_coweightAffineHom_eq_of_mapsTo`: if every element of a subgroup of
   automorphisms maps a set into itself, then each maps it onto itself.
 * `RootPairing.image_coweightAffineHom_fundamentalAlcove`: a based automorphism preserves the
@@ -115,6 +117,21 @@ theorem conjExtendedAffineWeylGroup_apply_coweightEquiv_symm (g : P.Aut)
       g.coweightEquiv.symm (f.val x) := by
   simp only [coe_conjExtendedAffineWeylGroup_apply, ← coweightAffineHom_apply,
     AffineEquiv.coe_mul, Function.comp_apply, AffineEquiv.inv_def, AffineEquiv.symm_apply_apply]
+
+variable {P} in
+/-- If `σ` is conjugation by an automorphism `g` of finite order of the root pairing, every element
+of the extended affine Weyl group is periodic under `σ`. -/
+theorem mem_periodicPts_of_eq_conjExtendedAffineWeylGroup
+    {σ : P.extendedAffineWeylGroup →* P.extendedAffineWeylGroup} {g : P.Aut} (hg : IsOfFinOrder g)
+    (hσ : ∀ f, σ f = P.conjExtendedAffineWeylGroup g f) (f : P.extendedAffineWeylGroup) :
+    f ∈ Function.periodicPts σ := by
+  obtain ⟨n, hn, h⟩ := isOfFinOrder_iff_pow_eq_one.mp hg
+  refine ⟨n, hn, ?_⟩
+  have hiter := congrFun (smul_iterate (P.conjExtendedAffineWeylGroup g) n) f
+  rw [← map_pow, h, map_one, one_smul] at hiter
+  rw [Function.IsPeriodicPt, Function.IsFixedPt, funext hσ]
+  -- `MulAut` acts by evaluation.
+  exact hiter
 
 /-- If every element of a subgroup `H` of automorphisms maps `s` into itself, then each element of
 `H` maps `s` onto itself, since its inverse lies in `H` too. -/

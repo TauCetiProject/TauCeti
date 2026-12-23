@@ -9,8 +9,8 @@ public import Mathlib.Data.Rat.Cast.CharZero
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
 public import TauCeti.LinearAlgebra.AffineSpace.AffineEquiv
-import Mathlib.Dynamics.PeriodicPts.Lemmas
 import TauCeti.LinearAlgebra.TensorProduct.Torsion
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # The Newton point of a twisted affine action on a lattice
@@ -21,14 +21,16 @@ suppose that the twisted norm
 
 `N_n(w) = w · σ w ⋯ σ^(n - 1) w`
 
-acts by a translation `t_x`. The **Newton point** of `w` is the vector `ν(w) = x / n` of
-`ℚ ⊗[ℤ] N`. It does not depend on `n`: if `N_m(w)` acts by `t_y`, both `N_(nm)(w) = N_n(w)^m` and
-`N_(mn)(w) = N_m(w)^n` give `m x = n y`. For the identity endomorphism, `ν(w)` is the vector along
-which a power of `w` translates, divided by the exponent.
+acts by a translation `t_x`. The **Newton point** of `w` is the vector `ν(w) = x / n` of `ℚ ⊗[ℤ] N`.
+It does not depend on the choice of `n`, among the exponents `n ≠ 0` with `σⁿ w = w` for which
+`N_n(w)` acts by a translation, the *admissible* exponents: if `N_m(w)` acts by `t_y`, both
+`N_(nm)(w) = N_n(w)^m` and `N_(mn)(w) = N_m(w)^n` give `m x = n y`. For the identity endomorphism,
+`ν(w)` is the vector along which a power of `w` translates, divided by the exponent.
 
-The Newton point is covariant for twisted conjugation, `ν(g w σ(g)⁻¹) = g ν(w)`, where `g` acts
-through its linear part. It is compatible with every `σ`-invariant homomorphism to an abelian group
-`B` which is computed on translation parts by an additive map `N → B`.
+The Newton point is covariant for twisted conjugation, `ν(g w σ(g)⁻¹) = g ν(w)`, by the elements
+`g` periodic under `σ`, where `g` acts through its linear part. If `w` has an admissible exponent,
+`ν(w)` is compatible with every `σ`-invariant homomorphism from `G` to an abelian group `B` which is
+computed on translation parts by an additive map `N → B`.
 
 ## Implementation notes
 
@@ -46,10 +48,12 @@ periodic under `σ` and the linear parts form a finite group
 ## Main results
 
 * `MonoidHom.IsNormTranslation.newtonPoint_eq`: every admissible exponent computes the Newton point.
-* `MonoidHom.newtonPoint_mul_mul_inv`: covariance for twisted conjugation.
-* `MonoidHom.IsNormTranslation.baseChange_newtonPoint`: compatibility with invariant homomorphisms.
+* `MonoidHom.newtonPoint_mul_mul_inv`: covariance for twisted conjugation by periodic elements.
+* `MonoidHom.IsNormTranslation.baseChange_newtonPoint`: compatibility with invariant homomorphisms,
+  for an element with an admissible exponent.
 * `MonoidHom.newtonPoint_map_of_injective`: invariance under isomorphism.
-* `MonoidHom.newtonPoint_eq_zero_iff`: the Newton point vanishes exactly when a norm acts trivially.
+* `MonoidHom.newtonPoint_eq_zero_iff`: the Newton point of an element with an admissible exponent
+  vanishes exactly when `N_n(w)` acts trivially for some `n ≠ 0` with `σⁿ w = w`.
 
 ## References
 
@@ -108,8 +112,8 @@ theorem nsmul_eq_nsmul (h : ρ.IsNormTranslation σ w n x) {m : ℕ} {y : N}
   rw [mul_comm, (h'.mul_right h.ne_zero).map_twistedNorm_eq] at hx
   simpa using congr($hx.symm 0)
 
-/-- **Every admissible exponent computes the Newton point**: it is `x / n` whenever the `n`-th
-twisted norm acts by the translation by `x`. -/
+/-- **Every admissible exponent computes the Newton point**: it is `x / n` whenever `n ≠ 0`,
+`σⁿ w = w` and the `n`-th twisted norm acts by the translation by `x`. -/
 theorem newtonPoint_eq (h : ρ.IsNormTranslation σ w n x) :
     ρ.newtonPoint σ w = (n : ℚ)⁻¹ ⊗ₜ x := by
   have hex : ∃ p : ℕ × N, ρ.IsNormTranslation σ w p.1 p.2 := ⟨(n, x), h⟩
@@ -118,14 +122,12 @@ theorem newtonPoint_eq (h : ρ.IsNormTranslation σ w n x) :
   generalize hex.choose = p at hp
   have hn : (n : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr h.ne_zero
   have hm : (p.1 : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hp.ne_zero
-  calc (p.1 : ℚ)⁻¹ ⊗ₜ[ℤ] p.2 = ((p.1 : ℚ)⁻¹ * (n : ℚ)⁻¹) ⊗ₜ (n • p.2) := by
-        rw [← smul_tmul, nsmul_eq_mul, mul_left_comm, mul_inv_cancel₀ hn, mul_one]
-    _ = (n : ℚ)⁻¹ ⊗ₜ x := by
-        rw [← h.nsmul_eq_nsmul hp, ← smul_tmul, nsmul_eq_mul, mul_inv_cancel_left₀ hm]
+  rw [← inv_natCast_mul_tmul_nsmul hn, ← h.nsmul_eq_nsmul hp, mul_comm,
+    inv_natCast_mul_tmul_nsmul hm]
 
 /-- **Compatibility with invariant homomorphisms.** Let `κ : G →* Multiplicative B` satisfy
-`κ ∘ σ = κ` and be computed on translation parts by an additive map `f : N → B`. Then `f` carries
-the Newton point of `w` to the image of `κ w` in `ℚ ⊗[ℤ] B`. -/
+`κ ∘ σ = κ` and be computed on translation parts by an additive map `f : N → B`. If `w` has an
+admissible exponent, `f` carries the Newton point of `w` to the image of `κ w` in `ℚ ⊗[ℤ] B`. -/
 theorem baseChange_newtonPoint {B : Type*} [AddCommGroup B] (h : ρ.IsNormTranslation σ w n x)
     (f : N →ₗ[ℤ] B) (κ : G →* Multiplicative B) (hσ : ∀ g, κ (σ g) = κ g)
     (hκ : ∀ g, f (ρ g 0) = (κ g).toAdd) :
@@ -133,8 +135,8 @@ theorem baseChange_newtonPoint {B : Type*} [AddCommGroup B] (h : ρ.IsNormTransl
   have hx : f x = n • (κ w).toAdd := by
     rw [← toAdd_pow, ← map_twistedNorm_eq_pow κ hσ, ← hκ, h.map_twistedNorm_eq]
     simp
-  rw [h.newtonPoint_eq, LinearMap.baseChange_tmul, hx, ← smul_tmul, nsmul_eq_mul,
-    mul_inv_cancel₀ (Nat.cast_ne_zero.mpr h.ne_zero)]
+  rw [h.newtonPoint_eq, LinearMap.baseChange_tmul, hx,
+    inv_natCast_tmul_nsmul (Nat.cast_ne_zero.mpr h.ne_zero)]
 
 /-- The Newton point vanishes exactly when the translation vector of an admissible exponent has
 finite order. -/
@@ -222,8 +224,8 @@ theorem newtonPoint_map_of_injective {H N' : Type*} [Monoid H] [AddCommGroup N']
     rw [← e.apply_symm_apply y, isNormTranslation_map_iff hinj hφ he] at h
     exact hw ⟨n, _, h⟩
 
-/-- The Newton point of an element with an admissible exponent vanishes exactly when some twisted
-norm acts trivially. -/
+/-- The Newton point of an element `w` with an admissible exponent vanishes exactly when the `n`-th
+twisted norm of `w` acts trivially for some `n ≠ 0` with `σⁿ w = w`. -/
 theorem newtonPoint_eq_zero_iff (hw : ∃ n x, ρ.IsNormTranslation σ w n x) :
     ρ.newtonPoint σ w = 0 ↔ ∃ n ≠ 0, IsPeriodicPt σ n w ∧ ρ (σ.twistedNorm n w) = 1 := by
   have hone : AffineEquiv.constVAdd ℤ N (0 : N) = 1 := AffineEquiv.constVAdd_zero ℤ N
@@ -246,38 +248,68 @@ theorem newtonPoint_pow (hσ : σ w = w) (r : ℕ) :
   have hfix (k : ℕ) : IsFixedPt σ (w ^ k) := by rw [IsFixedPt, map_pow, hσ]
   have hnorm (n k : ℕ) : σ.twistedNorm n (w ^ k) = w ^ (k * n) := by
     simpa [pow_mul] using σ.twistedNorm_mul_eq_pow (m := 1) (hfix k) n
+  have hnorm_w (n : ℕ) : σ.twistedNorm n w = w ^ n := by simpa using hnorm n 1
   by_cases hw : ∃ n x, ρ.IsNormTranslation σ w n x
   · obtain ⟨n, x, h⟩ := hw
     have h' : ρ.IsNormTranslation σ (w ^ r) n (r • x) :=
       ⟨h.ne_zero, (hfix r).isPeriodicPt n, by
-        rw [hnorm, mul_comm, ← one_mul n, pow_mul, ← hnorm n 1, pow_one, map_pow,
-          h.map_twistedNorm_eq, AffineEquiv.constVAdd_nsmul]⟩
+        rw [hnorm, pow_mul', ← hnorm_w, map_pow, h.map_twistedNorm_eq,
+          AffineEquiv.constVAdd_nsmul]⟩
     rw [h'.newtonPoint_eq, h.newtonPoint_eq, tmul_smul]
   · rw [newtonPoint_of_not_exists hw, smul_zero, newtonPoint_of_not_exists]
     rintro ⟨n, x, h⟩
     refine hw ⟨r * n, x, mul_ne_zero hr h.ne_zero, IsFixedPt.isPeriodicPt hσ _, ?_⟩
-    rw [← h.map_twistedNorm_eq, hnorm, ← pow_one w, hnorm, one_mul, pow_one]
+    rw [← h.map_twistedNorm_eq, hnorm, hnorm_w]
 
-/-! ### Twisted conjugation -/
-
-section Group
-
-variable {G : Type*} [Group G] {ρ : G →* N ≃ᵃ[ℤ] N} {σ : G →* G} {w : G}
-
-/-- **Existence of an admissible exponent.** If the linear parts of `G` form a finite group, every
-element periodic under `σ` has an admissible exponent. -/
-theorem exists_isNormTranslation [Finite (AffineEquiv.linearHom.comp ρ).range]
+/-- **Existence of an admissible exponent.** If the linear parts of the elements of `G` form a
+finite monoid, every element periodic under `σ` has an admissible exponent. -/
+theorem exists_isNormTranslation [Finite (mrange (AffineEquiv.linearHom.comp ρ))]
     (hw : w ∈ periodicPts σ) : ∃ n x, ρ.IsNormTranslation σ w n x := by
   obtain ⟨m, hm, hmw⟩ := hw
-  obtain ⟨r, hr, hrw⟩ := isOfFinOrder_iff_pow_eq_one.mp
-    (isOfFinOrder_of_finite ((AffineEquiv.linearHom.comp ρ).rangeRestrict (σ.twistedNorm m w)))
+  have hle : Submonoid.powers (AffineEquiv.linearHom.comp ρ (σ.twistedNorm m w)) ≤
+      mrange (AffineEquiv.linearHom.comp ρ) :=
+    Submonoid.powers_le.mpr (mem_mrange.mpr ⟨_, rfl⟩)
+  obtain ⟨r, hr, hrw⟩ := (finite_powers.mp ((Set.toFinite _).subset hle)).exists_pow_eq_one
   have hker : ρ (σ.twistedNorm m w) ^ r ∈ (AffineEquiv.linearHom (k := ℤ) (P₁ := N)).ker := by
-    rw [MonoidHom.mem_ker, map_pow]
-    exact congr(($hrw).val)
+    rwa [MonoidHom.mem_ker, map_pow, ← MonoidHom.comp_apply]
   rw [AffineEquiv.ker_linearHom] at hker
   obtain ⟨x, hx⟩ := hker
   exact ⟨m * r, x.toAdd, (Nat.mul_pos hm hr).ne', hmw.mul_const r, by
     rw [twistedNorm_mul_eq_pow σ hmw, map_pow, ← hx, AffineEquiv.constVAddHom_apply]⟩
+
+/-! ### Twisted conjugation -/
+
+/-- If `σⁿ` fixes `w`, the exponent `n` is admissible for `σ w` exactly when it is for `w`, and the
+linear part of `w` carries the translation vector for `σ w` to that for `w`. -/
+theorem isNormTranslation_apply_iff (hw : IsPeriodicPt σ n w) :
+    ρ.IsNormTranslation σ (σ w) n x ↔ ρ.IsNormTranslation σ w n ((ρ w).linear x) := by
+  have hconj : ρ (σ.twistedNorm n w) = ρ w * ρ (σ.twistedNorm n (σ w)) * (ρ w)⁻¹ := by
+    rw [← map_twistedNorm σ (fun _ ↦ rfl), eq_mul_inv_iff_mul_eq, ← map_mul, ← map_mul,
+      (semiconjBy_twistedNorm σ hw).eq]
+  have hnorm : ρ (σ.twistedNorm n (σ w)) = AffineEquiv.constVAdd ℤ N x ↔
+      ρ (σ.twistedNorm n w) = AffineEquiv.constVAdd ℤ N ((ρ w).linear x) := by
+    rw [hconj, ← AffineEquiv.mul_constVAdd_mul_inv, mul_left_inj, mul_right_inj]
+  exact ⟨fun h ↦ ⟨h.ne_zero, hw, hnorm.mp h.map_twistedNorm_eq⟩,
+    fun h ↦ ⟨h.ne_zero, hw.map (fun _ ↦ rfl), hnorm.mpr h.map_twistedNorm_eq⟩⟩
+
+variable (ρ) in
+/-- The linear part of a periodic element `w` carries the Newton point of `σ w` to that of `w`. -/
+theorem baseChange_linear_newtonPoint_map (hw : w ∈ periodicPts σ) :
+    (ρ w).linear.toLinearMap.baseChange ℚ (ρ.newtonPoint σ (σ w)) = ρ.newtonPoint σ w := by
+  obtain ⟨m, hm, hmw⟩ := hw
+  by_cases h : ∃ n x, ρ.IsNormTranslation σ (σ w) n x
+  · obtain ⟨n, x, h⟩ := h
+    have h := h.mul_right hm.ne'
+    rw [h.newtonPoint_eq, ((isNormTranslation_apply_iff (hmw.const_mul n)).mp h).newtonPoint_eq,
+      LinearMap.baseChange_tmul, LinearEquiv.coe_toLinearMap]
+  · rw [newtonPoint_of_not_exists h, map_zero, newtonPoint_of_not_exists]
+    rintro ⟨n, x, h'⟩
+    rw [← (ρ w).linear.apply_symm_apply x, ← isNormTranslation_apply_iff h'.isPeriodicPt] at h'
+    exact h ⟨n, _, h'⟩
+
+section Group
+
+variable {G : Type*} [Group G] {ρ : G →* N ≃ᵃ[ℤ] N} {σ : G →* G} {w : G}
 
 /-- If `σⁿ` fixes `g`, twisted conjugation by `g` keeps the exponent `n` admissible and moves the
 translation vector by the linear part of `g`. -/
@@ -311,12 +343,6 @@ theorem newtonPoint_mul_mul_inv {g : G} (hg : g ∈ periodicPts σ) :
     have h' := (h.mul_right hm.ne').mul_mul_inv hg'
     rw [map_inv, inv_inv, mul_assoc, mul_assoc, inv_mul_cancel, mul_one, inv_mul_cancel_left] at h'
     exact hw ⟨_, _, h'⟩
-
-variable (ρ) in
-/-- The linear part of a periodic element `w` carries the Newton point of `σ w` to that of `w`. -/
-theorem baseChange_linear_newtonPoint_map (hw : w ∈ periodicPts σ) :
-    (ρ w).linear.toLinearMap.baseChange ℚ (ρ.newtonPoint σ (σ w)) = ρ.newtonPoint σ w := by
-  rw [← newtonPoint_mul_mul_inv ρ (σ w) hw, mul_inv_cancel_right]
 
 end Group
 
