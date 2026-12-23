@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Dual.Transfer
 public import TauCeti.RingTheory.DedekindDomain.Different.DualFamily
 import TauCeti.Algebra.Module.Equiv.Basic
 
@@ -27,9 +28,11 @@ with values in `ℚ_p ⧸ ℤ_p`.
 
 * `TauCeti.traceDualQuotientTrace`: the map `L ⧸ Bᵛ → K ⧸ A` induced by the trace.
 * `TauCeti.traceDualQuotientPairing` and `TauCeti.traceDualQuotientEquiv`: the map
-  `ξ ↦ (b ↦ Tr(b ξ))` from `L ⧸ Bᵛ` to `B →ₗ[A] K ⧸ A`, and the equivalence that it is.
-* `TauCeti.traceDualHomEquiv`: `(M →ₗ[B] L ⧸ Bᵛ) ≃ₗ[A] (M →ₗ[A] K ⧸ A)`, `φ ↦ Tr ∘ φ`.
-* `TauCeti.quotientOneEquivTraceDualQuotient`: `L ⧸ B ≃ₗ[B] L ⧸ Bᵛ` when `Bᵛ = δ B`.
+  `ξ ↦ (b ↦ Tr(b ξ))` from `L ⧸ Bᵛ` to `B →ₗ[A] K ⧸ A` (an instance of
+  `LinearMap.smulPairing`), and the equivalence that it is.
+* `TauCeti.traceDualHomEquiv`: `(M →ₗ[B] L ⧸ Bᵛ) ≃ₗ[A] (M →ₗ[A] K ⧸ A)`, `φ ↦ Tr ∘ φ`, the case
+  of `LinearMap.homTransferEquiv` for the induced trace.
+* `TauCeti.quotientOneEquivQuotientOfEqSpan`: `L ⧸ B ≃ₗ[B] L ⧸ N` when `N = δ B`.
 * `TauCeti.traceDualHomEquivOfEqSpan`: `(M →ₗ[B] L ⧸ B) ≃ₗ[A] (M →ₗ[A] K ⧸ A)` when `Bᵛ = δ B`.
 
 ## References
@@ -41,6 +44,38 @@ with values in `ℚ_p ⧸ ℤ_p`.
 public section
 
 namespace TauCeti
+
+section Principal
+
+variable {B L : Type*} [CommRing B] [CommRing L] [Algebra B L]
+
+/-- If a `B`-submodule `N` of `L` is `δ B` for a unit `δ` of `L`, multiplication by `δ`
+identifies `L ⧸ B` with `L ⧸ N`. -/
+noncomputable def quotientOneEquivQuotientOfEqSpan (δ : Lˣ) {N : Submodule B L}
+    (hN : N = Submodule.span B {(δ : L)}) : (L ⧸ (1 : Submodule B L)) ≃ₗ[B] L ⧸ N :=
+  Submodule.Quotient.equiv _ _ ((LinearEquiv.smulOfUnit δ).restrictScalars B) <| by
+    rw [hN, Submodule.one_eq_span, Submodule.map_span]
+    simp [LinearEquiv.smulOfUnit_apply]
+
+/-- The quotient equivalence multiplies a representative by `δ`. -/
+@[simp]
+theorem quotientOneEquivQuotientOfEqSpan_mk (δ : Lˣ) {N : Submodule B L}
+    (hN : N = Submodule.span B {(δ : L)}) (z : L) :
+    quotientOneEquivQuotientOfEqSpan δ hN (Submodule.Quotient.mk z) =
+      Submodule.Quotient.mk ((δ : L) * z) := by
+  rw [quotientOneEquivQuotientOfEqSpan, Submodule.Quotient.equiv_apply, Submodule.mapQ_apply]
+  simp [LinearEquiv.smulOfUnit_apply]
+
+/-- The inverse quotient equivalence divides a representative by `δ`. -/
+@[simp]
+theorem quotientOneEquivQuotientOfEqSpan_symm_mk (δ : Lˣ) {N : Submodule B L}
+    (hN : N = Submodule.span B {(δ : L)}) (x : L) :
+    (quotientOneEquivQuotientOfEqSpan δ hN).symm (Submodule.Quotient.mk x) =
+      Submodule.Quotient.mk (((δ⁻¹ : Lˣ) : L) * x) := by
+  rw [LinearEquiv.symm_apply_eq, quotientOneEquivQuotientOfEqSpan_mk, ← mul_assoc,
+    Units.mul_inv, one_mul]
+
+end Principal
 
 variable (A K : Type*) {L B : Type*} [CommRing A] [Field K] [CommRing B] [Field L]
   [Algebra A K] [Algebra B L] [Algebra A B] [Algebra K L] [Algebra A L]
@@ -86,15 +121,13 @@ variable (A K L B)
 /-- The trace pairing `ξ ↦ (b ↦ Tr(b ξ))` from `L ⧸ Bᵛ` to the `A`-linear maps `B → K ⧸ A`. -/
 noncomputable def traceDualQuotientPairing :
     (L ⧸ Submodule.traceDual A K (1 : Submodule B L)) →ₗ[A] B →ₗ[A] K ⧸ (1 : Submodule A K) :=
-  LinearMap.mk₂ A (fun ξ b ↦ traceDualQuotientTrace A K (b • ξ)) (by simp [smul_add])
-    (fun c ξ b ↦ by rw [smul_comm, map_smul]) (by simp [add_smul])
-    (fun c ξ b ↦ by rw [smul_assoc, map_smul])
+  (traceDualQuotientTrace A K).smulPairing B
 
 /-- The trace pairing evaluates by the induced trace of the product. -/
 @[simp]
 theorem traceDualQuotientPairing_apply (ξ : L ⧸ Submodule.traceDual A K (1 : Submodule B L))
     (b : B) : traceDualQuotientPairing A K L B ξ b = traceDualQuotientTrace A K (b • ξ) :=
-  LinearMap.mk₂_apply ..
+  LinearMap.smulPairing_apply ..
 
 /-- The trace pairing on `L ⧸ Bᵛ` is injective. -/
 theorem traceDualQuotientPairing_injective :
@@ -102,26 +135,6 @@ theorem traceDualQuotientPairing_injective :
   refine (injective_iff_map_eq_zero _).mpr fun ξ hξ ↦ ?_
   refine eq_zero_of_forall_traceDualQuotientTrace_smul_eq_zero fun b ↦ ?_
   rw [← traceDualQuotientPairing_apply, hξ, LinearMap.zero_apply]
-
-variable {A K L B} in
-/-- If the trace dual of `B` is `δ B` for a unit `δ` of `L`, multiplication by `δ` identifies
-`L ⧸ B` with `L ⧸ Bᵛ`. -/
-noncomputable def quotientOneEquivTraceDualQuotient (δ : Lˣ)
-    (hδ : Submodule.traceDual A K (1 : Submodule B L) = Submodule.span B {(δ : L)}) :
-    (L ⧸ (1 : Submodule B L)) ≃ₗ[B] L ⧸ Submodule.traceDual A K (1 : Submodule B L) :=
-  Submodule.Quotient.equiv _ _ ((LinearEquiv.smulOfUnit δ).restrictScalars B) <| by
-    rw [hδ, Submodule.one_eq_span, Submodule.map_span]
-    simp [LinearEquiv.smulOfUnit_apply]
-
-variable {A K L B} in
-/-- The quotient equivalence multiplies a representative by `δ`. -/
-@[simp]
-theorem quotientOneEquivTraceDualQuotient_mk (δ : Lˣ)
-    (hδ : Submodule.traceDual A K (1 : Submodule B L) = Submodule.span B {(δ : L)}) (z : L) :
-    quotientOneEquivTraceDualQuotient δ hδ (Submodule.Quotient.mk z) =
-      Submodule.Quotient.mk ((δ : L) * z) := by
-  rw [quotientOneEquivTraceDualQuotient, Submodule.Quotient.equiv_apply, Submodule.mapQ_apply]
-  simp [LinearEquiv.smulOfUnit_apply]
 
 variable [IsDomain A] [IsFractionRing A K] [FiniteDimensional K L] [Algebra.IsSeparable K L]
   [IsIntegralClosure B A L] [Module.Finite A B] [Module.Projective A B]
@@ -131,7 +144,7 @@ finite projective `A`-module. -/
 theorem traceDualQuotientPairing_surjective :
     Function.Surjective (traceDualQuotientPairing A K L B) := by
   intro f
-  obtain ⟨n, b, y, hy, hrev⟩ := exists_sum_trace_mul_smul_eq_algebraMap A K (L := L) (B := B)
+  obtain ⟨n, b, y, hy, hrev⟩ := exists_sum_trace_mul_smul_algebraMap_eq A K (L := L) (B := B)
   choose a ha using fun i (z : B) ↦ Submodule.mem_traceDual.mp (hy i) _
     (Submodule.mem_one.mpr ⟨z, rfl⟩)
   choose k hk using fun i ↦ Submodule.Quotient.mk_surjective _ (f (b i))
@@ -165,6 +178,14 @@ theorem traceDualQuotientEquiv_apply (ξ : L ⧸ Submodule.traceDual A K (1 : Su
   (LinearMap.congr_fun (LinearEquiv.ofBijective_apply _ _) b).trans
     (traceDualQuotientPairing_apply A K L B ξ b)
 
+/-- The class recovered from an `A`-linear map `f : B → K ⧸ A` has induced trace `f b` after
+multiplication by `b`. -/
+@[simp]
+theorem traceDualQuotientTrace_smul_traceDualQuotientEquiv_symm_apply
+    (f : B →ₗ[A] K ⧸ (1 : Submodule A K)) (b : B) :
+    traceDualQuotientTrace A K (b • (traceDualQuotientEquiv A K L B).symm f) = f b := by
+  rw [← traceDualQuotientEquiv_apply, LinearEquiv.apply_symm_apply]
+
 variable (M : Type*) [AddCommMonoid M] [Module B M] [Module A M] [IsScalarTower A B M]
 
 /-- Composition with the induced trace `L ⧸ Bᵛ → K ⧸ A` identifies the `B`-linear maps
@@ -173,37 +194,22 @@ variable (M : Type*) [AddCommMonoid M] [Module B M] [Module A M] [IsScalarTower 
 noncomputable def traceDualHomEquiv :
     (M →ₗ[B] L ⧸ Submodule.traceDual A K (1 : Submodule B L)) ≃ₗ[A]
       (M →ₗ[A] K ⧸ (1 : Submodule A K)) :=
-  LinearEquiv.ofBijective (LinearMap.llcomp A M _ _ (traceDualQuotientTrace A K) ∘ₗ
-    LinearMap.restrictScalarsₗ A B M _ A) <| by
-  refine ⟨(injective_iff_map_eq_zero _).mpr fun φ hφ ↦ LinearMap.ext fun m ↦
-    eq_zero_of_forall_traceDualQuotientTrace_smul_eq_zero fun b ↦ ?_, fun g ↦ ?_⟩
-  · simpa using LinearMap.congr_fun hφ (b • m)
-  let h : M →ₗ[A] B →ₗ[A] K ⧸ (1 : Submodule A K) := LinearMap.mk₂ A (fun m b ↦ g (b • m))
-    (by simp [smul_add]) (fun c m b ↦ by rw [smul_comm b c m, map_smul]) (by simp [add_smul])
-    (fun c m b ↦ by rw [smul_assoc, map_smul])
-  let φ : M →ₗ[B] L ⧸ Submodule.traceDual A K (1 : Submodule B L) :=
-    { toFun m := (traceDualQuotientEquiv A K L B).symm (h m)
-      map_add' m m' := by rw [map_add, map_add]
-      map_smul' c m := (traceDualQuotientEquiv A K L B).injective <| LinearMap.ext fun b ↦ by
-        rw [LinearEquiv.apply_symm_apply, RingHom.id_apply, traceDualQuotientEquiv_apply,
-          smul_smul]
-        rw [← traceDualQuotientEquiv_apply, LinearEquiv.apply_symm_apply]
-        simp only [h, LinearMap.mk₂_apply, smul_smul] }
-  refine ⟨φ, LinearMap.ext fun m ↦ ?_⟩
-  simp only [LinearMap.comp_apply, LinearMap.llcomp_apply, LinearMap.restrictScalarsₗ_apply,
-    LinearMap.coe_restrictScalars]
-  simp only [φ, LinearMap.coe_mk, AddHom.coe_mk]
-  rw [← one_smul B ((traceDualQuotientEquiv A K L B).symm (h m)), ← traceDualQuotientEquiv_apply,
-    LinearEquiv.apply_symm_apply]
-  simp only [h, LinearMap.mk₂_apply, one_smul]
+  (traceDualQuotientTrace A K).homTransferEquiv
+    (traceDualQuotientEquiv A K L B).bijective
 
 /-- The Hom comparison composes with the induced trace. -/
 @[simp]
 theorem traceDualHomEquiv_apply (φ : M →ₗ[B] L ⧸ Submodule.traceDual A K (1 : Submodule B L))
-    (m : M) : traceDualHomEquiv A K L B M φ m = traceDualQuotientTrace A K (φ m) := by
-  refine (LinearMap.congr_fun (LinearEquiv.ofBijective_apply _ _) m).trans ?_
-  simp only [LinearMap.comp_apply, LinearMap.llcomp_apply, LinearMap.restrictScalarsₗ_apply,
-    LinearMap.coe_restrictScalars]
+    (m : M) : traceDualHomEquiv A K L B M φ m = traceDualQuotientTrace A K (φ m) :=
+  LinearMap.homTransferEquiv_apply ..
+
+/-- The `B`-linear map recovered from an `A`-linear map `g : M → K ⧸ A` composes with the
+induced trace to `g`. -/
+@[simp]
+theorem traceDualQuotientTrace_traceDualHomEquiv_symm_apply
+    (g : M →ₗ[A] K ⧸ (1 : Submodule A K)) (m : M) :
+    traceDualQuotientTrace A K ((traceDualHomEquiv A K L B M).symm g m) = g m :=
+  LinearMap.apply_homTransferEquiv_symm_apply _ _ g m
 
 variable {L B} in
 /-- If the trace dual of `B` is `δ B` for a unit `δ` of `L`, composition with the character
@@ -212,17 +218,27 @@ variable {L B} in
 noncomputable def traceDualHomEquivOfEqSpan (δ : Lˣ)
     (hδ : Submodule.traceDual A K (1 : Submodule B L) = Submodule.span B {(δ : L)}) :
     (M →ₗ[B] L ⧸ (1 : Submodule B L)) ≃ₗ[A] (M →ₗ[A] K ⧸ (1 : Submodule A K)) :=
-  ((LinearEquiv.congrRight (quotientOneEquivTraceDualQuotient δ hδ)).restrictScalars A).trans
+  ((LinearEquiv.congrRight (quotientOneEquivQuotientOfEqSpan δ hδ)).restrictScalars A).trans
     (traceDualHomEquiv A K L B M)
+
+variable {L B} in
+/-- The comparison for `Bᵛ = δ B` is the induced trace after multiplication by `δ`. -/
+@[simp]
+theorem traceDualHomEquivOfEqSpan_apply (δ : Lˣ)
+    (hδ : Submodule.traceDual A K (1 : Submodule B L) = Submodule.span B {(δ : L)})
+    (φ : M →ₗ[B] L ⧸ (1 : Submodule B L)) (m : M) :
+    traceDualHomEquivOfEqSpan A K M δ hδ φ m =
+      traceDualQuotientTrace A K (quotientOneEquivQuotientOfEqSpan δ hδ (φ m)) := by
+  simp [traceDualHomEquivOfEqSpan]
 
 variable {L B} in
 /-- The comparison for `Bᵛ = δ B` sends `φ` to the character `m ↦ Tr(δ z) + A`, where `z`
 represents `φ m`. -/
-theorem traceDualHomEquivOfEqSpan_apply (δ : Lˣ)
+theorem traceDualHomEquivOfEqSpan_apply_of_eq_mk (δ : Lˣ)
     (hδ : Submodule.traceDual A K (1 : Submodule B L) = Submodule.span B {(δ : L)})
     (φ : M →ₗ[B] L ⧸ (1 : Submodule B L)) (m : M) (z : L) (hz : φ m = Submodule.Quotient.mk z) :
     traceDualHomEquivOfEqSpan A K M δ hδ φ m =
       Submodule.Quotient.mk (Algebra.trace K L ((δ : L) * z)) := by
-  simp [traceDualHomEquivOfEqSpan, hz]
+  simp [hz]
 
 end TauCeti

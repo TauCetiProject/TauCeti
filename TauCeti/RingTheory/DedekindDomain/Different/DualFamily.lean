@@ -30,7 +30,7 @@ comparing a number-field different with the different of a completed extension.
 * `TauCeti.exists_trace_mul_algebraMap_eq`: every `A`-linear form on `B` is a trace pairing.
 * `TauCeti.exists_sum_trace_mul_smul_eq`: a projective integral closure has a finite trace-dual
   family `(bᵢ, yᵢ)` with `bᵢ ∈ B`, `yᵢ ∈ Bᵛ` and `x = ∑ᵢ Tr(x bᵢ) yᵢ`.
-* `TauCeti.exists_sum_trace_mul_smul_eq_algebraMap`: the same family in the other order,
+* `TauCeti.exists_sum_trace_mul_smul_algebraMap_eq`: the same family in the other order,
   `x = ∑ᵢ Tr(x yᵢ) bᵢ`.
 
 ## References
@@ -131,7 +131,7 @@ theorem exists_sum_trace_mul_smul_eq :
 /-- **A finite trace-dual family, other order.** If the integral closure `B` of `A` in a finite
 separable extension `L / K` is a finite projective `A`-module, there are finitely many `bᵢ ∈ B`
 and `yᵢ ∈ Bᵛ` such that `x = ∑ᵢ Tr_{L/K}(x yᵢ) bᵢ` for every `x ∈ L`. -/
-theorem exists_sum_trace_mul_smul_eq_algebraMap :
+theorem exists_sum_trace_mul_smul_algebraMap_eq :
     ∃ (n : ℕ) (b : Fin n → B) (y : Fin n → L),
       (∀ i, y i ∈ Submodule.traceDual A K (1 : Submodule B L)) ∧
       ∀ x : L, ∑ i, Algebra.trace K L (x * y i) • algebraMap B L (b i) = x := by
