@@ -44,8 +44,8 @@ monotonicity identity** (`Euclidean.hasDerivAt_zpow_neg_mul_integral_comp_norm_s
 `d/dρ (ρ⁻ᵏ I(ρ)) = ρ⁻ᵏ J'(ρ) + ρ⁻ᵏ⁻¹ (∫ φ(r / ρ) ⟪P(y - x), ∇h(y)⟫ dV(y, P) - δV(X_ρ))`.
 
 For `h = 1` and profiles `φ` increasing to the indicator of `(-∞, 1)`, `I(ρ)` tends to
-`‖V‖(B_ρ(x))`; this is how the identity leads to the monotonicity identity for the mass ratios,
-a passage to the limit not carried out in this file.
+`‖V‖(B_ρ(x))`; this passage to the limit gives the monotonicity identity for the mass ratios, in
+`TauCeti/Geometry/MeasureTheory/Varifold/Monotonicity/Identity.lean`.
 
 ## Main definitions
 
