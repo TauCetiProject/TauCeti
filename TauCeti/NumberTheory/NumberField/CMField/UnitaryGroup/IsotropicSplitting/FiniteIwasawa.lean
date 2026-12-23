@@ -213,4 +213,30 @@ theorem mem_range_integralGL_of_mul_k_eq_k_mul
   exact mem_range_integralGL_iff.2 ⟨S.mem_integralAdeles_of_mul_k_eq_k_mul hk hl hκ_int ha,
     S.mem_integralAdeles_of_mul_k_eq_k_mul hk hl hκ_inv ha_inv⟩
 
+/-- Let `S` split `1_n` over `𝔸_f` with integral frames `k` and `l`, let `G ∈ G_f` act on `k` by
+`M`, and let `G κ`, for `κ ∈ K₀`, act on `k` by `b ∈ GL_p(𝔸_f)`. Then `b⁻¹ M` is integral: it is
+the action of `κ⁻¹ ∈ K₀` on `k`. -/
+theorem mem_integralAdeles_inv_mul_of_mul_k (S : IsotropicSplitting (1 : Matrix n n 𝔸ᶠ[E]) A₀ p)
+    (hk : ∀ i j, S.k i j ∈ integralAdeles (𝓞 E) E) (hl : ∀ i j, S.l i j ∈ integralAdeles (𝓞 E) E)
+    {G κ : finiteAdelicUnitaryGroup E n} (hκ : κ ∈ integralAdelicUnitaryGroup E n)
+    {M : Matrix p p 𝔸ᶠ[E]} {b : GL p 𝔸ᶠ[E]}
+    (hG : ((G : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) * S.k = S.k * M)
+    (hb : (((G * κ : finiteAdelicUnitaryGroup E n) : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) * S.k =
+      S.k * (b : Matrix p p 𝔸ᶠ[E])) (i j : p) :
+    (((b⁻¹ : GL p 𝔸ᶠ[E]) : Matrix p p 𝔸ᶠ[E]) * M) i j ∈ integralAdeles (𝓞 E) E := by
+  -- `(G κ)⁻¹` acts on `k` by `b⁻¹`
+  have hinv : ((((G * κ)⁻¹ : finiteAdelicUnitaryGroup E n) : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) *
+      S.k = S.k * ((b⁻¹ : GL p 𝔸ᶠ[E]) : Matrix p p 𝔸ᶠ[E]) := by
+    have h1 : S.k = S.k * (b : Matrix p p 𝔸ᶠ[E]) * ((b⁻¹ : GL p 𝔸ᶠ[E]) : Matrix p p 𝔸ᶠ[E]) := by
+      rw [Matrix.mul_assoc, ← Units.val_mul, mul_inv_cancel, Units.val_one, Matrix.mul_one]
+    conv_lhs => rw [h1, ← hb]
+    simp only [← Matrix.mul_assoc, Subgroup.coe_inv, ← Units.val_mul, inv_mul_cancel,
+      Units.val_one, Matrix.one_mul]
+  have hκ' : (((κ⁻¹ : finiteAdelicUnitaryGroup E n) : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) * S.k =
+      S.k * (((b⁻¹ : GL p 𝔸ᶠ[E]) : Matrix p p 𝔸ᶠ[E]) * M) := by
+    rw [show κ⁻¹ = (G * κ)⁻¹ * G by group, Subgroup.coe_mul, Units.val_mul, Matrix.mul_assoc, hG,
+      ← Matrix.mul_assoc, hinv, Matrix.mul_assoc]
+  exact S.mem_integralAdeles_of_mul_k_eq_k_mul hk hl
+    (mem_integralAdelicUnitaryGroup_iff.1 (inv_mem hκ)) hκ' i j
+
 end TauCeti.IsotropicSplitting

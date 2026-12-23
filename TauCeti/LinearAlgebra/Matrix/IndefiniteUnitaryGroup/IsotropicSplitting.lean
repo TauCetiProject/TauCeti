@@ -387,6 +387,12 @@ theorem lCoord_mul_k_of_k_eq (h : D₁.k = D.ι * u) : D₁.lCoord * D.k = 0 := 
   rw [lCoord_def, h, conjTranspose_mul, Matrix.mul_assoc, Matrix.mul_assoc,
     ← Matrix.mul_assoc _ _ D.k, D.gram_ιk, Matrix.mul_zero]
 
+/-- If the dual frame of a splitting `D₁` of the same form is `ι u`, with columns in the core of
+`D`, then the coordinate `kCoord` of `D₁` vanishes on the frame `k` of `D`. -/
+theorem kCoord_mul_k_of_l_eq (h : D₁.l = D.ι * u) : D₁.kCoord * D.k = 0 := by
+  rw [kCoord_def, h, conjTranspose_mul, Matrix.mul_assoc, Matrix.mul_assoc,
+    ← Matrix.mul_assoc _ _ D.k, D.gram_ιk, Matrix.mul_zero]
+
 /-- If `ι u` is the frame of a splitting `D₁` of the same form, then the columns `u` of the core are
 isotropic. -/
 theorem conjTranspose_mul_core_mul_eq_zero_of_k_eq (h : D₁.k = D.ι * u) : uᴴ * A₀ * u = 0 := by
