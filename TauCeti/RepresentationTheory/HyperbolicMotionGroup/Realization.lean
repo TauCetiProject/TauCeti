@@ -134,13 +134,16 @@ private theorem continuous_orbit_of_ae_eq
     Continuous fun g ↦ U g f := by
   have hR := re_eq_zero_of_ae_eq hU
   let F (g : ISO11) (θ : ℝ) := ContinuousLinearMap.mul ℂ ℂ (hyperbolaMultiplier R g θ)
-  have hc (v : ℂ) : Continuous fun q : ISO11 × ℝ ↦ F q.1 q.2 v :=
-    (continuous_uncurry_hyperbolaMultiplier R).mul continuous_const
+  have hc (v : ℂ) : Continuous fun q : ISO11 × ℝ ↦ F q.1 q.2 v := by
+    simp only [F, ContinuousLinearMap.mul_apply']
+    exact (continuous_uncurry_hyperbolaMultiplier R).mul continuous_const
   have hb (g θ) : ‖F g θ‖ ≤ 1 :=
     (ContinuousLinearMap.opNorm_mul_apply_le ℂ ℂ _).trans_eq
       (norm_hyperbolaMultiplier_of_re_eq_zero hR g θ)
   let T (g : ISO11) := Lp.strongOperatorMultiplication volume (p := 2) ENNReal.ofNat_ne_top
-    (F g) (fun v ↦ (continuous_hyperbolaMultiplier R g).mul continuous_const) ⟨1, hb g⟩
+    (F g) (fun v ↦ by
+      simp only [F, ContinuousLinearMap.mul_apply']
+      exact (continuous_hyperbolaMultiplier R g).mul continuous_const) ⟨1, hb g⟩
   have hT (h : H) : Continuous fun g ↦ T g h :=
     Lp.continuous_strongOperatorMultiplication_apply volume ENNReal.ofNat_ne_top F hc hb h
   have hbound (g : ISO11) (h : H) : ‖T g h‖ ≤ 1 * ‖h‖ :=
@@ -154,7 +157,7 @@ private theorem continuous_orbit_of_ae_eq
     (F g) _ _ (translateLp volume 2 (-g.s) f)).trans ?_
   filter_upwards [hU g f, coeFn_translateLp (-g.s) f] with θ h h'
   rw [h, hyperbolaAction_apply, h', Function.comp_apply, sub_eq_add_neg]
-  rfl
+  simp only [F, ContinuousLinearMap.mul_apply']
 
 /-- Agreement with the hyperbola model almost everywhere suffices for a realization: the orbit maps
 are then continuous. -/

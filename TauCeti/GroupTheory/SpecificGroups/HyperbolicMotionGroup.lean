@@ -88,18 +88,15 @@ theorem lorentzBoost_apply_add (s : ℝ) (p q : ℝ × ℝ) :
 theorem lorentzBoost_fst_mul_fst_sub_snd_mul_snd (s : ℝ) (p q : ℝ × ℝ) :
     (lorentzBoost s p).1 * (lorentzBoost s q).1 - (lorentzBoost s p).2 * (lorentzBoost s q).2 =
       p.1 * q.1 - p.2 * q.2 := by
-  simpa [lorentz_def, lorentzBoost] using
-    lorentz_boostMatrix_mulVec 0 s ((LinearEquiv.finTwoArrow ℝ ℝ).symm p)
-      ((LinearEquiv.finTwoArrow ℝ ℝ).symm q)
+  simp only [lorentzBoost_def]
+  linear_combination (p.1 * q.1 - p.2 * q.2) * Real.cosh_sq_sub_sinh_sq s
 
 /-- The boost of rapidity `s` moves the point of parameter `θ` on the hyperbola to the point of
 parameter `θ + s`. -/
 theorem lorentzBoost_cosh_sinh (s θ : ℝ) :
     lorentzBoost s (Real.cosh θ, Real.sinh θ) = (Real.cosh (θ + s), Real.sinh (θ + s)) := by
-  have horbit (t : ℝ) : LinearEquiv.finTwoArrow ℝ ℝ (orbitMap 1 (boost 0 t)) =
-      (Real.cosh t, Real.sinh t) := by simp [orbitMap_boost]
-  rw [← horbit, ← horbit, add_comm θ, boost_add, orbitMap_eq_smul, orbitMap_eq_smul, mul_smul]
-  simp only [lorentzBoost, LinearEquiv.symm_apply_apply, lorentzGroup_smul_eq_mulVec, coe_boost]
+  rw [lorentzBoost_def, Real.cosh_add, Real.sinh_add]
+  ext <;> ring
 
 /-- The boosted vector depends continuously on the rapidity and the vector together. -/
 @[fun_prop]
