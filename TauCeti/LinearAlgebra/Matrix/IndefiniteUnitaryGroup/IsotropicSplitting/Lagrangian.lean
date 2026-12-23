@@ -28,7 +28,8 @@ functions are taken in the Siegel–Weil formula.
 
 The other Lagrangians are described relative to a complete splitting `(k, l)`: for a
 skew-hermitian `X` (`Xᴴ = -X`) the span of `l + k X`, the image of the span of `l` under the shear
-by `X`, is a Lagrangian, and it determines `X`. Over a field in which `2` is invertible these are
+by `X`, is a Lagrangian (and only for such `X`, as the form of `A` on `l + k X` is `Xᴴ + X`), and it
+determines `X`. Over a field in which `2` is invertible these are
 exactly the Lagrangians that meet the span of `k` only in `0`. For a splitting along one line, of a
 hyperbolic plane, every isotropic line is therefore the line of `k` or the line of `l + k s` for a
 skew-hermitian scalar `s`.
@@ -56,7 +57,9 @@ is a Lagrangian of the identity matrix on `𝔽₂²`, but no isotropic vector i
 * `Matrix.CompleteSplitting.mem_range_l_add_k_mul_iff`: a vector lies in the span of `l + k X`
   exactly when its coordinates along `k` are `X` applied to its coordinates along `l`.
 * `Matrix.CompleteSplitting.isLagrangian_range_l_add_k_mul`: for a skew-hermitian `X`, the span of
-  `l + k X` is a Lagrangian; `Matrix.CompleteSplitting.range_l_add_k_mul_inj`: it determines `X`;
+  `l + k X` is a Lagrangian; `Matrix.CompleteSplitting.isLagrangian_range_l_add_k_mul_iff`: it is a
+  Lagrangian exactly when `X` is skew-hermitian; `Matrix.CompleteSplitting.range_l_add_k_mul_inj`:
+  it determines `X`;
   `Matrix.CompleteSplitting.disjoint_range_l_add_k_mul_lagrangian`: it meets the span of `k` only
   in `0`.
 * `Matrix.CompleteSplitting.exists_range_l_add_k_mul_eq_iff`: over a field in which `2` is
@@ -217,6 +220,24 @@ theorem isLagrangian_range_l_add_k_mul {X : Matrix p p R} (hX : Xᴴ = -X) :
   ext y
   rw [LinearMap.mem_ker, mulVecLin_apply, sub_mulVec, sub_eq_zero, ← mulVec_mulVec,
     mem_range_l_add_k_mul_iff]
+
+/-- **The span of `l + k X` is a Lagrangian exactly when `X` is skew-hermitian**: the form of `A`
+on the frame `l + k X` is `Xᴴ + X`, and it vanishes on the columns of a frame of a Lagrangian. -/
+theorem isLagrangian_range_l_add_k_mul_iff {X : Matrix p p R} :
+    A.IsLagrangian (LinearMap.range (P.l + P.k * X).mulVecLin) ↔ Xᴴ = -X := by
+  refine ⟨fun h ↦ ?_, P.isLagrangian_range_l_add_k_mul⟩
+  rw [isLagrangian_def, orthogonalBilin_range_mulVecLin] at h
+  -- Each column of `l + k X` lies in the span, hence in the kernel of `(l + k X)ᴴ A`.
+  have h₀ : (P.l + P.k * X)ᴴ * A * (P.l + P.k * X) = 0 := by
+    refine ext_of_mulVec_single fun i ↦ ?_
+    have hi : (P.l + P.k * X) *ᵥ Pi.single i 1 ∈
+        LinearMap.ker ((P.l + P.k * X)ᴴ * A).mulVecLin := by
+      rw [h]
+      exact LinearMap.mem_range_self _ _
+    rw [LinearMap.mem_ker, mulVecLin_apply, mulVec_mulVec] at hi
+    rw [hi, zero_mulVec]
+  rw [conjTranspose_l_add_k_mul_mul_mul] at h₀
+  exact eq_neg_of_add_eq_zero_left h₀
 
 /-- The span of `l + k X` meets the Lagrangian of the splitting, the span of `k`, only in `0`. -/
 theorem disjoint_range_l_add_k_mul_lagrangian (X : Matrix p p R) :

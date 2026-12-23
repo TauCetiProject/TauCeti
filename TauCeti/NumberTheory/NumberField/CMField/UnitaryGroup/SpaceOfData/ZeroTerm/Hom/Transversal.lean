@@ -234,19 +234,6 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {n n' p : Type*} [Fi
   (ν : Measure ((n' × p → InfiniteAdeleRing E) × (n' × p → 𝔸ᶠ[E]))) [ν.IsAddHaarMeasure]
   {𝓕 : Set ((n' × p → InfiniteAdeleRing E) × (n' × p → 𝔸ᶠ[E]))}
 
-include hL in
-omit [DecidableEq n'] in
-/-- If `l + k j⁻¹ b` spans a Lagrangian, then `b` is hermitian. -/
-private theorem isHermitian_of_range_l_add_k_mul_eq
-    (hLb : LinearMap.range (P.l + P.k * (W.j⁻¹ • b)).mulVecLin = L) : b.IsHermitian := by
-  let : Invertible (2 : E) := invertibleOfNonzero two_ne_zero
-  obtain ⟨X, hX, hXL⟩ := (P.exists_range_l_add_k_mul_eq_iff hL).2
-    (hLb ▸ P.disjoint_range_l_add_k_mul_lagrangian _)
-  obtain rfl := P.range_l_add_k_mul_inj.1 (hXL.trans hLb.symm)
-  rw [conjTranspose_smul, star_inv₀, W.star_j, inv_neg, neg_smul, neg_inj] at hX
-  rw [IsHermitian]
-  exact smul_right_injective _ (inv_ne_zero W.j_ne_zero) hX
-
 include hθ h₄ h₇ in
 /-- **The zero term along the graph of a hermitian matrix.** Let `P` be a complete splitting of
 `V` along `p`, `j` the purely imaginary unit of the Weil data and `b` a `p × p` matrix such that
@@ -267,7 +254,11 @@ theorem measureReal_smul_zeroTerm_eq_integral_of_range_l_add_k_mul_eq
     ν.real 𝓕 • hL.zeroTerm T W θ f =
       ∫ x, unipotentSlicePhase s' b ((adelicUncurry E n' p).symm x) •
         P.mixedValue T W μ θ ((adelicUncurry E n' p).symm x) f ∂ν := by
-  have hb := isHermitian_of_range_l_add_k_mul_eq W P hL hLb
+  -- `l + k j⁻¹ b` spans a Lagrangian, so `j⁻¹ b` is skew-hermitian and `b` is hermitian.
+  have hb : b.IsHermitian := by
+    have hX := P.isLagrangian_range_l_add_k_mul_iff.1 (by rw [hLb]; exact hL)
+    rw [conjTranspose_smul, star_inv₀, W.star_j, inv_neg, neg_smul, neg_inj] at hX
+    exact smul_right_injective _ (inv_ne_zero W.j_ne_zero) hX
   set j : Eˣ := Units.mk0 W.j W.j_ne_zero
   have hj : star (j : E) = -j := W.star_j
   set D := P.copy rfl gram_standard
