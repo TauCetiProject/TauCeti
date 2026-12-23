@@ -531,6 +531,18 @@ theorem pullbackCompIsoOfEq_hom_app_left_snd (h : a ≫ b = d) (A : Over Z) :
       pullback.snd (pullback.snd A.hom b) a :=
   Over.w ((pullbackCompIsoOfEq h).hom.app A)
 
+/-- For a triangle `a ≫ b = d`, exchanging the pullback factors identifies the projection
+from the iterated pullback to the pullback along `b` with the map induced by `a`. -/
+@[reassoc]
+theorem pullbackCompIsoOfEq_hom_app_left_symmetry_inv_map (h : a ≫ b = d) (A : Over Z)
+    [HasPullback d A.hom] [HasPullback b A.hom] :
+    ((pullbackCompIsoOfEq h).hom.app A).left ≫ (pullbackSymmetry d A.hom).inv ≫
+        pullback.map d A.hom b A.hom a (𝟙 _) (𝟙 _) (by simp [h]) (by simp) =
+      pullback.fst (pullback.snd A.hom b) a ≫ (pullbackSymmetry b A.hom).inv := by
+  apply pullback.hom_ext
+  · simp [pullback.condition]
+  · simp
+
 /-- The inverse of `pullbackCompIsoOfEq` commutes with the projections to `A`. -/
 @[reassoc (attr := simp)]
 theorem pullbackCompIsoOfEq_inv_app_left_fst_fst (h : a ≫ b = d) (A : Over Z) :

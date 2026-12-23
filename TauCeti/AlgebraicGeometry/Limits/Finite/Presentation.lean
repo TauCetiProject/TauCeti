@@ -300,23 +300,14 @@ theorem exists_overPullback_map_comp_eq [∀ i, CompactSpace (D.obj i)]
   obtain ⟨j, f, b, hb₁, hb₂⟩ := hc.exists_pullbackMap_comp_eq (p := A.hom) (q := B.hom)
     ((pullbackSymmetry _ _).hom ≫ u.left ≫ (pullbackSymmetry _ _).inv) (by simp [hu])
   refine ⟨j, f, (Cone.liftsAlong_iff u f).mpr
-    ⟨Over.homMk ((pullbackSymmetry _ _).hom ≫ b ≫ (pullbackSymmetry _ _).inv) (by simp [hb₁]), ?_⟩⟩
+    ⟨Over.homMk ((pullbackSymmetry _ _).inv ≫ b ≫ (pullbackSymmetry _ _).hom) (by simp [hb₁]), ?_⟩⟩
   have hb := congrArg (· ≫ pullback.snd _ _) hb₂
   simp only [Category.assoc, pullback.lift_snd, Category.comp_id, pullbackSymmetry_inv_comp_snd]
     at hb
   -- The identity is checked on the two projections out of `B ×_{Dᵢ} S`.
   ext1
   apply pullback.hom_ext
-  · have key : pullback.fst (pullback.snd A.hom (D.map f)) (c.π.app j) ≫
-        (pullbackSymmetry A.hom (D.map f)).hom =
-        ((Over.pullbackCompIsoOfEq (c.w f)).hom.app A).left ≫
-          (pullbackSymmetry (c.π.app i) A.hom).inv ≫
-            pullback.map (c.π.app i) A.hom (D.map f) A.hom (c.π.app j) (𝟙 _) (𝟙 _) (by simp)
-              (by simp) := by
-      apply pullback.hom_ext
-      · simp [pullback.condition]
-      · simp
-    simp [reassoc_of% key, hb]
+  · simp [← Over.pullbackCompIsoOfEq_hom_app_left_symmetry_inv_map_assoc (c.w f) A, hb]
   · simp [hu]
 
 include hc in
@@ -399,21 +390,27 @@ theorem exists_pullbackMap_comp_eq_with_property [∀ i, CompactSpace (D.obj i)]
   refine ⟨j, f, b.left, ?_, hb, ?_⟩
   · simp only [b, Iso.homCongr_apply, Over.comp_left, P.cancel_left_of_respectsIso,
       P.cancel_right_of_respectsIso, hv]
-  apply pullback.hom_ext
-  · simp [hb, reassoc_of% ha]
-  · -- Pair the map to the stage with the projection to S in the iterated pullback.
-    let l := pullback.lift (f := pullback.snd p (D.map f)) (g := c.π.app j)
-      (pullback.map (c.π.app i) p (D.map f) p (c.π.app j) (𝟙 _) (𝟙 _) (by simp) (by simp) ≫
-        (pullbackSymmetry (D.map f) p).hom) (pullback.fst _ _) (by simp)
-    have hl : l ≫ ((Over.pullbackCompIsoOfEq (c.w f)).hom.app (Over.mk p)).left =
-        (pullbackSymmetry (c.π.app i) p).hom := by
-      apply pullback.hom_ext <;>
-        simp only [Category.assoc, Over.pullbackCompIsoOfEq_hom_app_left_fst,
-          Over.pullbackCompIsoOfEq_hom_app_left_snd] <;> simp [l]
-    have hh := congrArg (fun t ↦ l ≫ t.left ≫ pullback.fst (Over.mk q).hom (c.π.app i)) he
-    simp only [Over.comp_left, Category.assoc, Over.pullbackCompIsoOfEq_hom_app_left_fst,
-      reassoc_of% hl] at hh
-    simpa [b, u, e, l, Over.pullback_map_left] using hh
+  -- Transport the two horizontal maps across the factor exchanges.
+  have hvb : (e (D.map f) p).hom ≫ b = v ≫ (e (D.map f) q).hom :=
+    (e (D.map f) p).eq_inv_comp.mp (Iso.homCongr_apply _ _ v)
+  have hua : u ≫ (e (c.π.app i) q).hom = (e (c.π.app i) p).hom ≫
+      Over.homMk (V := Over.mk (pullback.fst (c.π.app i) q)) a ha := by
+    rw [← Iso.inv_comp_eq, ← Iso.homCongr_apply]
+    exact Equiv.apply_symm_apply _ _
+  replace hvb := congrArg Over.Hom.left hvb
+  replace hua := congrArg Over.Hom.left hua
+  simp only [Over.comp_left, Over.homMk_left, e, Over.isoMk_hom_left, Iso.symm_hom] at hvb hua
+  -- Precompose with the comparison from the iterated pullback, then use the lift equation.
+  have hp := Over.pullbackCompIsoOfEq_hom_app_left_symmetry_inv_map (c.w f) (Over.mk p)
+  have hq := Over.pullbackCompIsoOfEq_hom_app_left_symmetry_inv_map (c.w f) (Over.mk q)
+  simp only [Over.mk_hom, Over.mk_left] at hp hq
+  have he' := congrArg Over.Hom.left he
+  simp only [Over.comp_left] at he'
+  rw [← cancel_epi (pullbackSymmetry (c.π.app i) p).inv,
+    ← cancel_epi ((Over.pullbackCompIsoOfEq (c.w f)).hom.app (Over.mk p)).left,
+    reassoc_of% hp, hvb, ← reassoc_of% hua, ← reassoc_of% he', hq]
+  simp only [Over.pullback_map_left, Over.pullback_obj_hom, Over.mk_hom,
+    pullback.lift_fst_assoc, Category.assoc]
 
 include hc in
 /-- Let `S = lim Dⱼ` be a cofiltered limit of quasi-compact quasi-separated schemes with affine
