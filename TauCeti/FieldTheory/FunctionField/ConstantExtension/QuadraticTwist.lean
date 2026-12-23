@@ -5,12 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.FieldTheory.FunctionField.Place.Extension.Galois
 public import TauCeti.FieldTheory.FunctionField.RiemannRoch.Genus
 public import TauCeti.RingTheory.TensorProduct.QuadraticTwist
 import TauCeti.FieldTheory.FunctionField.ConstantExtension.FractionField
 import TauCeti.FieldTheory.FunctionField.ConstantExtension.GaloisDescent
 import TauCeti.FieldTheory.FunctionField.ConstantExtension.Genus.Basic
+import TauCeti.FieldTheory.FunctionField.ConstantExtension.Place
+import TauCeti.FieldTheory.FunctionField.Place.ConstantField
 import TauCeti.FieldTheory.FunctionField.RiemannRoch.Equiv
+import TauCeti.RingTheory.TensorProduct.FractionRing
 
 /-!
 # Quadratic twists of function fields
@@ -20,7 +24,8 @@ of `F` over `k`, and let `δ` be a sign character of a finite Galois extension `
 quadratic twist `F^δ` of `F` by `w` along `δ` (`AlgEquiv.quadraticTwist`) is then the function
 field of a curve over `k`, the twist of the curve of `F` by the cocycle of `δ` with values in
 `{1, w}`. The two function fields have the same constant field extension `F ⊗[k] M` to `M`, so
-the twist again has exact constant field `k`, and it has the same genus as `F`.
+the twist again has exact constant field `k`, and it has the same genus as `F`. If `w` fixes a
+rational place of `F`, then the twist has a rational place as well.
 
 The twist is constructed as a subalgebra of `F ⊗[k] M`, which is a field by
 `AlgEquiv.isField_quadraticTwist_of_isIntegrallyClosedIn`. The invariants are stated for a field
@@ -32,6 +37,8 @@ The twist is constructed as a subalgebra of `F ⊗[k] M`, which is a field by
 * `TauCeti.IsFunctionField.of_algEquiv_quadraticTwist`: it is an algebraic function field.
 * `IsIntegrallyClosedIn.of_algEquiv_quadraticTwist`: its field of constants is `k`.
 * `TauCeti.genus_eq_of_algEquiv_quadraticTwist`: twisting preserves the genus.
+* `TauCeti.Place.exists_degree_eq_one_of_algEquiv_quadraticTwist`: a rational place fixed by `w`
+  gives a rational place of the twist.
 
 ## References
 
@@ -115,3 +122,50 @@ theorem TauCeti.genus_eq_of_algEquiv_quadraticTwist [IsGalois k M] [FiniteDimens
       (GaloisDescent.constantCompositum_fixedField_eq_top (w.quadraticTwistAction_algebraMap hw δ)),
     genus_eq_genus_of_constantCompositum_eq_top hF hex
       (constantCompositum_eq_top_of_isFractionRing_tensorProduct (k := k))]
+
+include e in
+/-- **A twist by an involution fixing a rational place has a rational place.** If `w` fixes a
+place `P` of degree one of `F`, then every model `E` of the quadratic twist of `F` by `w` has a
+place `Q` of degree one lying over `P`: a `w`-invariant function `x` of `F`, viewed in the twist
+as `x ⊗ 1`, is regular at `Q` exactly when it is regular at `P`. -/
+theorem TauCeti.Place.exists_degree_eq_one_of_algEquiv_quadraticTwist [IsGalois k M]
+    [FiniteDimensional k M] (hF : IsFunctionField k F) {P : Place k F} (hP : P.degree = 1)
+    (hwP : w • P = P) :
+    ∃ Q : Place k E, Q.degree = 1 ∧ ∀ (z : w.quadraticTwist hw δ) (x : F),
+      (z : F ⊗[k] M) = x ⊗ₜ[k] 1 → (Q.valuation (e.symm z) ≤ 1 ↔ P.valuation x ≤ 1) := by
+  have h := isField_tensorProduct_of_isIntegrallyClosedIn
+    (P.isIntegrallyClosedIn_of_degree_eq_one hP) M
+  let _ : Field (F ⊗[k] M) := h.toField
+  have H := linearDisjoint_of_isFractionRing_tensorProduct (k := k) (F := F) (K := M)
+    (Q := F ⊗[k] M)
+  have hcomp := constantCompositum_eq_top_of_isFractionRing_tensorProduct (k := k) (F := F)
+    (K := M) (Q := F ⊗[k] M)
+  -- The place `Q'` of `F ⊗[k] M` over `P` restricts to a rational place of the fixed field.
+  obtain ⟨Q', hQ', -⟩ := existsUnique_integers_comap_eq_of_degree_eq_one hF H hcomp hP
+  have hPw (a : F) : P.valuation (w a) = P.valuation a := by
+    simpa only [hwP] using valuation_smul_apply w P a
+  -- The twisted action fixes `Q'`, the only place over `P`, because its `F`-part fixes `P`.
+  have hinv (g : M ≃ₐ[k] M) (z : F ⊗[k] M) :
+      Q'.valuation (w.quadraticTwistAction hw δ g z) = Q'.valuation z := by
+    refine valuation_apply_of_equivOfRingEquiv_eq_self (σ := g.toRingEquiv)
+      (τ := (w.quadraticTwistAction hw δ g).toRingEquiv)
+      (h := fun c ↦ w.quadraticTwistAction_algebraMap hw δ g c) ?_ z
+    refine equivOfRingEquiv_eq_self_of_degree_eq_one_of_integers_comap_eq H hcomp _
+      (u := (if δ g = 1 then 1 else w : F ≃ₐ[k] F).toRingEquiv) (fun a ↦ ?_) (fun a ↦ ?_) hP hQ'
+    · by_cases hg : δ g = 1 <;> simp [Algebra.TensorProduct.algebraMap_apply, hg]
+    · split_ifs <;> simp [hPw]
+  have hρ := w.quadraticTwistAction_algebraMap hw δ
+  have : Algebra.IsAlgebraic (fixedField (w.quadraticTwistAction hw δ).range) (F ⊗[k] M) :=
+    isAlgebraic_of_constantCompositum_eq_top (k := k)
+      (GaloisDescent.constantCompositum_fixedField_eq_top hρ)
+  refine ⟨(Q'.restrict k _).map (equivFixedField w hw δ e h).symm, ?_, fun z x hz ↦ ?_⟩
+  · rw [degree_map]
+    exact GaloisDescent.degree_restrict_fixedField_eq_one hρ
+      (degree_eq_one_of_degree_eq_one_of_integers_comap_eq H hcomp hP hQ') hinv
+  · have hzx : algebraMap _ (F ⊗[k] M) (equivFixedField w hw δ e h (e.symm z)) =
+        algebraMap F (F ⊗[k] M) x := by
+      rw [Algebra.TensorProduct.algebraMap_apply, Algebra.algebraMap_self, RingHom.id_apply, ← hz]
+      simp only [equivFixedField, AlgEquiv.trans_apply, AlgEquiv.apply_symm_apply]
+      rw [Subalgebra.equivOfEq_apply, IntermediateField.algebraMap_apply]
+    rw [valuation_map, AlgEquiv.symm_symm, ← mem_integers_iff, mem_integers_restrict_iff, hzx,
+      ← ValuationSubring.mem_comap, hQ', mem_integers_iff]

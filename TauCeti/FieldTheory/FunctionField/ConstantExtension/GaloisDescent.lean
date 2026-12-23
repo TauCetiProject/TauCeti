@@ -8,7 +8,9 @@ module
 public import TauCeti.FieldTheory.FunctionField.Basic
 public import TauCeti.FieldTheory.FunctionField.GeometricDegree
 public import TauCeti.FieldTheory.Galois.SemilinearDescent
+public import TauCeti.FieldTheory.FunctionField.Place.Extension.Basic
 public import Mathlib.FieldTheory.RatFunc.AsPolynomial
+import Mathlib.FieldTheory.Galois.Infinite
 import TauCeti.FieldTheory.FunctionField.ConstantExtension.Algebraic
 import TauCeti.FieldTheory.FunctionField.ConstantExtension.LinearDisjoint
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Basic
@@ -51,6 +53,8 @@ which needs no finiteness of `F` over `L`: `F` is spanned over `L` by `F₀`
   field over `k`.
 * `TauCeti.GaloisDescent.finrank_fixedField_over_adjoin_simple`: degrees over rational subfields
   `k(x)` descend.
+* `TauCeti.GaloisDescent.degree_restrict_fixedField_eq_one`: a rational place of `F / L` with
+  invariant valuation restricts to a rational place of the fixed field.
 * `TauCeti.GaloisDescent.finrank_ratFunc_fixedField` and
   `TauCeti.GaloisDescent.finiteDimensional_ratFunc_fixedField`: degree and finiteness over `k(t)`
   descend.
@@ -190,6 +194,32 @@ theorem finrank_fixedField_over_adjoin_simple [IsGalois k L]
   · have hfin₀ : ¬ FiniteDimensional k⟮x⟯ (fixedField ρ.range) := fun h ↦
       hfin (finiteDimensional_adjoin_simple_of_constantCompositum_eq_top (k := k) hcomp x)
     rw [Module.finrank_of_not_finite hfin₀, Module.finrank_of_not_finite hfin]
+
+/-- **Rational places descend along a semilinear Galois action.** Let `L / k` be Galois, possibly of
+infinite degree, and let `ρ` be a semilinear action of `Gal(L/k)` on `F`. A place `Q` of `F / L` of
+degree one whose valuation is invariant under `ρ` restricts to a place of degree one of the fixed
+field of `ρ` over `k`. -/
+theorem degree_restrict_fixedField_eq_one [IsGalois k L] {ρ : (L ≃ₐ[k] L) →* (F ≃ₐ[k] F)}
+    (hρ : ∀ σ a, ρ σ (algebraMap L F a) = algebraMap L F (σ a))
+    [Algebra.IsIntegral (fixedField ρ.range) F] {Q : Place L F} (hQ : Q.degree = 1)
+    (hinv : ∀ σ x, Q.valuation (ρ σ x) = Q.valuation x) :
+    (Q.restrict k (fixedField ρ.range)).degree = 1 := by
+  rw [Place.degree_eq_one_iff_forall_exists_valuation_sub_lt_one]
+  intro f hf
+  rw [Place.mem_integers_restrict_iff] at hf
+  obtain ⟨c, hc⟩ := (Q.degree_eq_one_iff_forall_exists_valuation_sub_lt_one).mp hQ _ hf
+  -- The constant `c` is fixed by `Gal(L/k)`, since each `ρ σ` fixes `f` and preserves `v_Q`.
+  have hfix (σ : L ≃ₐ[k] L) : σ c = c := by
+    refine Q.eq_of_valuation_sub_lt_one ?_ hc
+    rw [← hρ, algebraMap_apply, ← (mem_fixedField_iff _ _).mp f.property (ρ σ) ⟨σ, rfl⟩,
+      ← map_sub, hinv]
+    exact hc
+  obtain ⟨c₀, rfl⟩ := mem_bot.mp ((InfiniteGalois.mem_bot_iff_fixed c).mpr hfix)
+  have hlt : Q.valuation (algebraMap (fixedField ρ.range) F (f - algebraMap k _ c₀)) < 1 := by
+    rwa [map_sub, ← IsScalarTower.algebraMap_apply, IsScalarTower.algebraMap_apply k L F]
+  refine ⟨c₀, lt_of_not_ge fun h ↦ ?_⟩
+  rw [Place.valuation_algebraMap_restrict k (fixedField ρ.range) Q] at hlt
+  exact (one_le_pow_of_one_le h _).not_gt hlt
 
 section RatFunc
 

@@ -5,8 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.FieldTheory.FunctionField.Basic
 public import TauCeti.FieldTheory.FunctionField.Place.Extension.Eisenstein
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Independence
+import TauCeti.FieldTheory.FunctionField.Place.Extension.Kummer
+import TauCeti.FieldTheory.Kummer.Dihedral
+import TauCeti.RingTheory.Valuation.Basic
 
 /-!
 # Ramification in a radical extension `y ^ n = u`
@@ -41,6 +45,10 @@ This covers, for instance, the places of `k(x)` at the simple zeros of a squaref
   `TauCeti.Place.ramificationIdx_eq_of_pow_eq_of_gcd_ord_eq_one`: if `[F' : F] = n` and
   `gcd(n, ord_P u) = 1`, then `P'` is totally ramified over `F` with `e(P' ∣ P) = n`.
 * `TauCeti.Place.ord_eq_of_pow_eq_of_gcd_ord_eq_one`: in that case `ord_{P'} y = ord_P u`.
+* `TauCeti.Place.existsUnique_restrict_eq_and_valuation_sub_one_lt_one_of_pow_eq` and
+  `TauCeti.Place.relativeDegree_eq_one_of_pow_eq_of_valuation_sub_one_lt_one`: if `F' = F(y)`,
+  `[F' : F] = n` is invertible in `k` and `u ≡ 1` at `P`, exactly one place over `P` has `y ≡ 1`,
+  and it has relative degree one (Kummer's theorem for the factor `X - 1` of `X ^ n - 1`).
 
 ## References
 
@@ -189,6 +197,79 @@ theorem ord_eq_of_pow_eq_of_gcd_ord_eq_one {y : F'} {n : ℕ} {u : F}
   have hkey := natCast_mul_ord_eq_ramificationIdx_mul_ord_of_pow_eq k F (P' := P') hy
   rw [ramificationIdx_eq_of_pow_eq_of_gcd_ord_eq_one k F hfr hy hn h] at hkey
   exact mul_left_cancel₀ (by exact_mod_cast hn) hkey
+
+section ResidueOne
+
+variable {k F} [Algebra.IsIntegral k k']
+
+omit [Algebra k F'] [IsScalarTower k F F'] [Algebra.IsIntegral F F'] in
+/-- When `u ≡ 1` at `P` and `n` is invertible, the minimal polynomial `X ^ n - u` of `y` lifts to
+`𝒪_P[X]` with squarefree reduction `X ^ n - 1`, divisible by `X - 1`. -/
+private theorem exists_map_eq_minpoly_of_pow_eq_of_valuation_sub_one_lt_one (P : Place k F)
+    {y : F'} {n : ℕ} {u : F} (hgen : F⟮y⟯ = ⊤) (hy : y ^ n = algebraMap F F' u)
+    (hfr : Module.finrank F F' = n) (hn : (n : k) ≠ 0) (hu : P.valuation (u - 1) < 1) :
+    ∃ φ : P.integers[X], φ.map (algebraMap P.integers F) = minpoly F y ∧
+      Squarefree (φ.map (IsLocalRing.residue P.integers)) ∧
+      (X - C 1 : P.integers[X]).map (IsLocalRing.residue P.integers) ∣
+        φ.map (IsLocalRing.residue P.integers) := by
+  have hn0 : n ≠ 0 := fun h ↦ hn (by rw [h, Nat.cast_zero])
+  set res := IsLocalRing.residue P.integers
+  have hint : u ∈ P.integers :=
+    P.mem_integers_iff.mpr (P.valuation.map_eq_one_of_sub_one_lt_one hu).le
+  set u₀ : P.integers := ⟨u, hint⟩
+  have hres : res u₀ = 1 := by
+    rw [← sub_eq_zero, ← map_one res, ← map_sub, residue_eq_zero_iff_valuation_lt_one]
+    exact_mod_cast hu
+  have hred : (X ^ n - C u₀).map res = X ^ n - C 1 := by simp [hres]
+  have hn' : (n : P.ResidueField) ≠ 0 := by
+    rw [← map_natCast (algebraMap k P.ResidueField)]
+    exact (_root_.map_ne_zero _).mpr hn
+  refine ⟨X ^ n - C u₀, ?_, ?_, ?_⟩
+  · have : NeZero n := ⟨hn0⟩
+    rw [minpoly_eq_X_pow_sub_C_of_finrank_eq hy hgen hfr]
+    simp [u₀]
+  · exact (hred ▸ separable_X_pow_sub_C 1 hn' one_ne_zero).squarefree
+  · rw [hred, Polynomial.map_sub, Polynomial.map_X, Polynomial.map_C, map_one, dvd_iff_isRoot]
+    simp
+
+/-- **The places of a radical extension where the radical is `1`.** Let `y` generate `F'` over
+`F` with `y ^ n = u` and `[F' : F] = n`, for `n` invertible in `k`. If `u ≡ 1` at a place `P` of
+`F`, then exactly one place of `F' / k'` over `P` has `y ≡ 1`. Its relative degree is one
+(`TauCeti.Place.relativeDegree_eq_one_of_pow_eq_of_valuation_sub_one_lt_one`). -/
+theorem existsUnique_restrict_eq_and_valuation_sub_one_lt_one_of_pow_eq
+    (hF : IsFunctionField k F) (P : Place k F) {y : F'} {n : ℕ} {u : F} (hgen : F⟮y⟯ = ⊤)
+    (hy : y ^ n = algebraMap F F' u) (hfr : Module.finrank F F' = n) (hn : (n : k) ≠ 0)
+    (hu : P.valuation (u - 1) < 1) :
+    ∃! P' : Place k' F', P'.restrict k F = P ∧ P'.valuation (y - 1) < 1 := by
+  have : FiniteDimensional F F' :=
+    Module.finite_of_finrank_pos (hfr ▸ Nat.pos_of_ne_zero fun h ↦ hn (by rw [h, Nat.cast_zero]))
+  obtain ⟨φ, hmin, hsq, hdvd⟩ :=
+    exists_map_eq_minpoly_of_pow_eq_of_valuation_sub_one_lt_one P hgen hy hfr hn hu
+  have hirr : Irreducible ((X - C 1 : P.integers[X]).map (IsLocalRing.residue P.integers)) := by
+    simpa using irreducible_X_sub_C (1 : P.ResidueField)
+  simpa using existsUnique_restrict_eq_and_valuation_integersEval_lt_one (k' := k') hF P hgen
+    hmin hsq (monic_X_sub_C 1) hirr hdvd
+
+/-- **The places of a radical extension where the radical is `1` have relative degree one**: under
+the hypotheses of
+`TauCeti.Place.existsUnique_restrict_eq_and_valuation_sub_one_lt_one_of_pow_eq`, a place of
+`F' / k'` over `P` at which `y ≡ 1` has relative degree one. -/
+theorem relativeDegree_eq_one_of_pow_eq_of_valuation_sub_one_lt_one (hF : IsFunctionField k F)
+    {P : Place k F} {y : F'} {n : ℕ} {u : F} (hgen : F⟮y⟯ = ⊤) (hy : y ^ n = algebraMap F F' u)
+    (hfr : Module.finrank F F' = n) (hn : (n : k) ≠ 0) (hu : P.valuation (u - 1) < 1)
+    {P' : Place k' F'} (hP' : P'.restrict k F = P) (hv : P'.valuation (y - 1) < 1) :
+    relativeDegree k F P' = 1 := by
+  have : FiniteDimensional F F' :=
+    Module.finite_of_finrank_pos (hfr ▸ Nat.pos_of_ne_zero fun h ↦ hn (by rw [h, Nat.cast_zero]))
+  obtain ⟨φ, hmin, hsq, hdvd⟩ :=
+    exists_map_eq_minpoly_of_pow_eq_of_valuation_sub_one_lt_one P hgen hy hfr hn hu
+  have hirr : Irreducible ((X - C 1 : P.integers[X]).map (IsLocalRing.residue P.integers)) := by
+    simpa using irreducible_X_sub_C (1 : P.ResidueField)
+  rw [relativeDegree_eq_of_valuation_integersEval_lt_one hF hgen hmin hsq (monic_X_sub_C 1) hirr
+    hdvd hP' (by simpa using hv), Polynomial.map_sub, Polynomial.map_X, Polynomial.map_C,
+    natDegree_X_sub_C]
+
+end ResidueOne
 
 end Place
 
