@@ -292,7 +292,7 @@ theorem tendsto_expIntegralEi {x : ℝ} (hx : x ≠ 0) :
     rw [uIcc_of_le hε.2.le] at h0
     exact absurd h0.1 (not_le.2 hε.1)
   rw [hS, setIntegral_union hdisj measurableSet_Icc
-    (integrableOn_exp_div_Iic (neg_lt_zero.2 hε.1)) hcont.integrableOn_Icc,
+    (integrableOn_exp_div_Iic_iff.2 (neg_lt_zero.2 hε.1)) hcont.integrableOn_Icc,
     integral_Iic_exp_div_eq_expIntegralEi (neg_lt_zero.2 hε.1), hIcc]
   ring
 

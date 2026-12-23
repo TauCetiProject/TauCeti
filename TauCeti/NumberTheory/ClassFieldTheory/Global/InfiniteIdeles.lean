@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.PlacePermutation.Archimedean
-public import TauCeti.NumberTheory.ClassFieldTheory.Global.SemilocalUnits
+public import TauCeti.NumberTheory.ClassFieldTheory.Global.Semilocal.Units
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.InfiniteIdeles
 public import TauCeti.RepresentationTheory.Homological.TateCohomology.Pi
 

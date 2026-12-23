@@ -197,8 +197,7 @@ theorem repRingLinearCharacterHom_surjective :
     rw [virtualCharacters_eq_closure_irreducibleCharacters, AddSubgroup.closure_le]
     intro φ hφ
     obtain ⟨n, ρ, hρ, rfl⟩ := mem_irreducibleCharacters_iff.mp hφ
-    have : Representation.IsIrreducible (FDRep.of ρ).ρ := by rw [FDRep.of_ρ']; exact hρ
-    have : Simple (FDRep.of ρ) := FDRep.simple_of_isIrreducible _
+    have : Simple (FDRep.of ρ) := FDRep.simple_of_of_isIrreducible ρ
     -- The operators of a representation of a commutative group commute, so it is a line.
     obtain ⟨χ, hχ⟩ := FDRep.exists_character_eq_of_commute (FDRep.of ρ) fun g h => by
       rw [FDRep.of_ρ', Commute, SemiconjBy, ← map_mul, ← map_mul, mul_comm]

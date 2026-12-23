@@ -28,10 +28,10 @@ The operator is well defined on `L²` classes. A periodization is continuous, an
 every nonempty open set, so a periodization vanishing almost everywhere vanishes everywhere, and
 then so does its Laplacian. The operator is symmetric and nonnegative
 (`Subgroup.isSymmetricBoundedBelow_periodizedLaplacian`). This is the hypothesis of the Friedrichs
-construction `LinearPMap.friedrichsExtension`, which, once the domain is known to be dense in
-`L²(Γ \ ℍ, μ_Γ)`, produces the nonnegative self-adjoint Laplacian of `Γ \ ℍ`; density is not
-proved here. The quadratic form `⟪Δ u, u⟫` is the Dirichlet energy of `u` over a fundamental
-domain (`Subgroup.inner_periodizedLaplacian_self`).
+construction `LinearPMap.friedrichsExtension`. The density of the domain and the resulting
+nonnegative self-adjoint Laplacian of `Γ \ ℍ` are in the sibling file `FriedrichsLaplacian`. The
+quadratic form `⟪Δ u, u⟫` is the Dirichlet energy of `u` over a fundamental domain
+(`Subgroup.inner_periodizedLaplacian_self`).
 
 ## Main declarations
 
