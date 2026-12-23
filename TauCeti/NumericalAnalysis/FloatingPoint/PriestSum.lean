@@ -261,22 +261,15 @@ theorem priestStep_add_of_radix_le_three (h : F.IsRoundToNearest rnd) (hβ : F.r
   have ht : rnd (p.1 + y) = t := by simpa using congrArg Prod.fst htv
   have hym : y ∈ F.numbers := hy ▸ h.mem_numbers _
   have htm : t ∈ F.numbers := ht ▸ h.mem_numbers _
-  refine priestStep_add_of_sub_mem_numbers h hs hc hx hyw htv ?_ ?_ ?_
-  · rcases he₁ with hc0 | he₁
-    · rwa [hc0, sub_zero]
-    · exact hy ▸ h.round_add_sub_mem_numbers hβ hc hx he₁
-  · rcases he₂ with hs0 | he₂
-    · rwa [hs0, sub_zero]
-    · exact ht ▸ h.round_add_sub_mem_numbers hβ hs hym he₂
-  · have hstep : (priestStep rnd p x).1 = rnd (t + rnd (w + v)) := by
-      rw [priestStep_eq_fastTwoSum, hyw]
-      dsimp only
-      rw [htv, fastTwoSum_fst]
-    rw [hstep]
-    rcases he₃ with ht0 | he₃
-    · rw [ht0, sub_zero]
-      exact h.mem_numbers _
-    · exact h.round_add_sub_mem_numbers hβ htm (h.mem_numbers _) he₃
+  refine priestStep_add_of_sub_mem_numbers h hs hc hx hyw htv
+    (hy ▸ h.round_add_sub_mem_numbers hβ hc hx he₁)
+    (ht ▸ h.round_add_sub_mem_numbers hβ hs hym he₂) ?_
+  have hstep : (priestStep rnd p x).1 = rnd (t + rnd (w + v)) := by
+    rw [priestStep_eq_fastTwoSum, hyw]
+    dsimp only
+    rw [htv, fastTwoSum_fst]
+  rw [hstep]
+  exact h.round_add_sub_mem_numbers hβ htm (h.mem_numbers _) he₃
 
 /-! ### The first step -/
 
@@ -315,7 +308,7 @@ theorem priestSum_pair (h : F.IsRoundToNearest rnd) (hβ : F.radix ≤ 3) {x₀ 
     · exact .inr (exponent_mono h0 hle)
   rw [priestSum_cons, List.foldl_nil,
     priestStep_eq_fastTwoSum_of_snd_eq_zero h rfl hx₀ hx₁
-      (h.round_add_sub_mem_numbers hβ hx₀ hx₁ he), fastTwoSum_fst]
+      (h.round_add_sub_mem_numbers hβ hx₀ hx₁ (.inr he)), fastTwoSum_fst]
 
 end FloatingPointFormat
 
