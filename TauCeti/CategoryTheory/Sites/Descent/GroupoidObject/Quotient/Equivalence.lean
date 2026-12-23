@@ -109,7 +109,8 @@ theorem isEquivalence_terminal_lift_app_of_nonempty (U : C) (hU : Nonempty (G.X.
     ((terminal.lift (quotient J G)).app (.mk (op U))).toFunctor.IsEquivalence where
   faithful := (fullyFaithfulTerminalLiftApp J G hG U).faithful
   full := (fullyFaithfulTerminalLiftApp J G hG U).full
-  essSurj := ⟨fun _ ↦ ⟨(unitFunctor J G U).obj ⟨hU.some⟩, ⟨eqToIso (Subsingleton.elim _ _)⟩⟩⟩
+  essSurj := ⟨fun _ ↦ ⟨(Obj.toObjFunctor.{w} J (toPseudofunctor G) U).obj
+    (⟨hU.some⟩ : Fiber.{max (w + 1) u v} G (op U)), ⟨eqToIso (Subsingleton.elim _ _)⟩⟩⟩
 
 include hG in
 /-- **The quotient by a simply transitive groupoid is a point.** If there is exactly one arrow of
@@ -120,7 +121,8 @@ theorem isEquivalence_terminal_lift_app [(quotient J G).IsStack J]
     ((terminal.lift (quotient J G)).app (.mk (op U))).toFunctor.IsEquivalence :=
   have : (terminal.lift (quotient J G)).IsLocallyEssSurj J := ⟨fun {V} _ ↦ by
     obtain ⟨S, hS, h⟩ := hX V
-    exact ⟨S, hS, fun W f hf ↦ ⟨(unitFunctor J G W).obj ⟨(h f hf).some⟩,
+    exact ⟨S, hS, fun W f hf ↦ ⟨(Obj.toObjFunctor.{w} J (toPseudofunctor G) W).obj
+      (⟨(h f hf).some⟩ : Fiber.{max (w + 1) u v} G (op W)),
       ⟨eqToIso (Subsingleton.elim _ _)⟩⟩⟩⟩
   StrongTrans.isEquivalence_of_isLocallyEssSurj (J := J) _ (fullyFaithfulTerminalLiftApp J G hG) U
 

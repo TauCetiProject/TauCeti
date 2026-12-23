@@ -52,7 +52,10 @@ abbrev actionQuotient {S : Scheme} (G X : Over S) [MonObj G] [ModObj G X] :=
   ModObj.actionQuotient G X (Scheme.fppfTopology.over S)
 
 /-- The quotient stack `[C/E]` of a scheme `C` over `S` by an action of an additive group scheme `E`
-over `S`: the stackification, for the fppf topology on schemes over `S`, of the action groupoid. -/
+over `S`: the stackification, for the fppf topology on schemes over `S`, of the action groupoid.
+Instance search finds that it is a stack
+(`TauCeti.Stack.isStack_stackification_over_toGrothendieck`) in groupoids
+(`TauCeti.Stack.isGroupoid_stackification_obj`). -/
 abbrev addActionQuotient {S : Scheme.{u}} (E C : Over S) [AddGrpObj E] [AddModObj E C] :
     LocallyDiscrete (Over S)ᵒᵖ ⥤ᵖ Cat.{u, u + 1} :=
   TauCeti.Stack.quotient (Scheme.fppfTopology.over S) (actionGroupoid E C)
@@ -63,23 +66,18 @@ variable {S : Scheme.{u}}
 
 variable (E C : Over S) [AddGrpObj E] [AddModObj E C]
 
-/-- `[C/E]` is a stack for the fppf topology. -/
-instance isStack : (addActionQuotient E C).IsStack (Scheme.fppfTopology.over S) :=
-  inferInstance
-
-/-- `[C/E]` is fibred in groupoids. -/
-instance isGroupoid_obj (T : Over S) : IsGroupoid ((addActionQuotient E C).obj (.mk (op T))) :=
-  inferInstance
-
 /-- The projection `C ⟶ [C/E]`, on the discrete stack of points of `C`. -/
 abbrev π : ofPresheaf.{u + 1} (yoneda.obj C) ⟶ addActionQuotient E C :=
   TauCeti.Stack.quotient.π (Scheme.fppfTopology.over S) (actionGroupoid E C)
 
 variable {E C} in
 /-- The object of `[C/E]` over `T` which is the image of a point `T ⟶ C`. It abbreviates a value of
-`TauCeti.Stack.quotient.unitFunctor`, whose lemmas therefore apply to it. -/
+`TauCeti.Stack.Stackification.Obj.toObjFunctor`, so lemmas such as
+`TauCeti.Stack.quotient.sec_toObjFunctor_obj` apply to it. -/
 abbrev toFiber {T : Over S} (t : T ⟶ C) : (addActionQuotient E C).obj (.mk (op T)) :=
-  (TauCeti.Stack.quotient.unitFunctor (Scheme.fppfTopology.over S) (actionGroupoid E C) T).obj ⟨t⟩
+  (TauCeti.Stack.Stackification.Obj.toObjFunctor (Scheme.fppfTopology.over S)
+    (GroupoidObject.toPseudofunctor (actionGroupoid E C)) T).obj
+      (⟨t⟩ : GroupoidObject.Fiber (actionGroupoid E C) (op T))
 
 variable {E C} in
 /-- The projection `C ⟶ [C/E]` sends a point `t` of `C` to `toFiber t`. -/

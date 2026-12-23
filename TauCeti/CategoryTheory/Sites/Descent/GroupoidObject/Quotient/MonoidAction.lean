@@ -31,7 +31,7 @@ of the affine line contracts the quotient stack of a cone by a vector bundle to 
 
 * `TauCeti.Stack.quotient.monoidAction J α`: the action on the quotient stack induced by an action
   `α` of a presheaf of monoids on a groupoid object.
-* `TauCeti.Stack.quotient.unitFunctorSmulIso`: for each `c`, the projection to the quotient stack
+* `TauCeti.Stack.quotient.toObjFunctorSmulIso`: for each `c`, the projection to the quotient stack
   commutes with `c • -` up to a natural isomorphism.
 * `TauCeti.Stack.quotient.contractIso`: the quotient stack is contracted by a section which
   contracts the groupoid object.
@@ -475,10 +475,11 @@ section Unit
 
 variable (c : M.obj (op U)) (x : Fiber.{max (w + 1) u v} G (op U))
 
-private lemma sec_smul_unitFunctor_obj (i : PUnit.{w + 1}) :
-    sec (smul.obj α c ((unitFunctor J G U).obj x)) i = α.smulX c x.as := by
-  refine (smul.sec_obj α c ((unitFunctor J G U).obj x) i).trans ?_
-  exact congrArg₂ (α.smulX · ·) (congr($(M.map_id (op U)) c)) (sec_unitFunctor_obj x i)
+private lemma sec_smul_toObjFunctor_obj (i : PUnit.{w + 1}) :
+    sec (smul.obj α c ((Obj.toObjFunctor.{w} J (toPseudofunctor G) U).obj x)) i =
+      α.smulX c x.as := by
+  refine (smul.sec_obj α c ((Obj.toObjFunctor.{w} J (toPseudofunctor G) U).obj x) i).trans ?_
+  exact congrArg₂ (α.smulX · ·) (congr($(M.map_id (op U)) c)) (sec_toObjFunctor_obj x i)
 
 omit [HasPullbacks C] in
 private lemma map_e_map {T T' : C} (g : T' ⟶ T) (a : T ⟶ U) (y : G.X.obj (op U)) :
@@ -487,18 +488,19 @@ private lemma map_e_map {T T' : C} (g : T' ⟶ T) (a : T ⟶ U) (y : G.X.obj (op
 
 /-- The isomorphism `c • π x ≅ π (c • x)` given by identity arrows, where `π` is the projection from
 the prestack of `G` to the quotient stack. -/
-def smulUnitIso : smul.obj α c ((unitFunctor J G U).obj x) ≅
-    (unitFunctor J G U).obj ((α.fiberFunctor c).obj x) :=
+def smulUnitIso : smul.obj α c ((Obj.toObjFunctor.{w} J (toPseudofunctor G) U).obj x) ≅
+    (Obj.toObjFunctor.{w} J (toPseudofunctor G) U).obj ((α.fiberFunctor c).obj x) :=
   asIso (homToUnit _ _ (fun T _ (a : T ⟶ U) ↦ G.e.app _ (G.X.map a.op (α.smulX c x.as)))
     (fun T i a ↦ (G.s_e _).trans
-      (congrArg (G.X.map a.op) (sec_smul_unitFunctor_obj J α c x i).symm))
+      (congrArg (G.X.map a.op) (sec_smul_toObjFunctor_obj J α c x i).symm))
     (fun T i (a : T ⟶ U) ↦ (G.t_e _).trans
       (congrArg (fun b : T ⟶ U ↦ G.X.map b.op (α.smulX c x.as)) (Category.comp_id a).symm))
     (fun T i a T' g ↦ map_e_map g a _)
     (fun T i i' (a a' : T ⟶ U) (h : a ≫ 𝟙 U = a' ≫ 𝟙 U) ↦ by
       obtain rfl : a = a' := by simpa using h
       exact G.c_eq_right_of_eq_e
-        (transition_self (smul.obj α c ((unitFunctor J G U).obj x)) a h) _))
+        (transition_self
+          (smul.obj α c ((Obj.toObjFunctor.{w} J (toPseudofunctor G) U).obj x)) a h) _))
 
 /-- The arrows of `smulUnitIso` are identity arrows. -/
 @[simp]
@@ -511,29 +513,33 @@ lemma arrow_smulUnitIso_hom ⦃T : C⦄ ⦃i j : PUnit.{w + 1}⦄ (a b : T ⟶ U
 /-- For a section `c` of `M`, the projection `π` from the prestack of `G` to the quotient stack
 commutes with `c • -` up to isomorphism: `c • π x` is isomorphic to `π (c • x)`, naturally in the
 object `x` of the groupoid of sections of `G`. -/
-def unitFunctorSmulIso : unitFunctor J G U ⋙ (monoidAction J α).smul c ≅
-    α.fiberFunctor c ⋙ unitFunctor J G U :=
+def toObjFunctorSmulIso : Obj.toObjFunctor.{w} J (toPseudofunctor G) U ⋙ (monoidAction J α).smul c ≅
+    α.fiberFunctor c ⋙ Obj.toObjFunctor.{w} J (toPseudofunctor G) U :=
   NatIso.ofComponents (smulUnitIso J α c)
     (fun {x y} φ ↦ hom_ext_arrow fun T i j (a b : T ⟶ U) (h : a ≫ 𝟙 U = b ≫ 𝟙 U) ↦ by
       obtain rfl : a = b := by simpa using h
-      refine (arrow_comp_of_right (smul.map α c ((unitFunctor J G U).map φ))
+      refine (arrow_comp_of_right
+        (smul.map α c ((Obj.toObjFunctor.{w} J (toPseudofunctor G) U).map φ))
         (smulUnitIso J α c y).hom (j := j) a a a rfl rfl ?_).trans
         (Eq.trans ?_ (arrow_comp_of_left (smulUnitIso J α c x).hom
-          ((unitFunctor J G U).map ((α.fiberFunctor c).map φ)) (j := i) a a a rfl rfl ?_).symm)
+          ((Obj.toObjFunctor.{w} J (toPseudofunctor G) U).map ((α.fiberFunctor c).map φ))
+          (j := i) a a a rfl rfl ?_).symm)
       · exact (arrow_smulUnitIso_hom J α c y a a rfl).trans
-          (congrArg (fun z ↦ G.e.app _ (G.X.map a.op z)) (sec_smul_unitFunctor_obj J α c y j).symm)
-      · refine (smul.arrow_map α c ((unitFunctor J G U).map φ) a a rfl).trans ?_
-        refine Eq.trans ?_ (arrow_unitFunctor_map ((α.fiberFunctor c).map φ) a a rfl).symm
+          (congrArg (fun z ↦ G.e.app _ (G.X.map a.op z)) (sec_smul_toObjFunctor_obj J α c y j).symm)
+      · refine (smul.arrow_map α c ((Obj.toObjFunctor.{w} J (toPseudofunctor G) U).map φ)
+          a a rfl).trans ?_
+        refine Eq.trans ?_ (arrow_toObjFunctor_map ((α.fiberFunctor c).map φ) a a rfl).symm
         refine Eq.trans ?_ (α.map_smulR a.op c φ.arr).symm
         exact congrArg₂ (α.smulR · ·) (congrArg (fun q : T ⟶ U ↦ M.map q.op c) (Category.comp_id a))
-          (arrow_unitFunctor_map φ a a rfl)
+          (arrow_toObjFunctor_map φ a a rfl)
       · exact (arrow_smulUnitIso_hom J α c x a a rfl).trans
-          (congrArg (fun z ↦ G.e.app _ (G.X.map a.op z)) (sec_smul_unitFunctor_obj J α c x i).symm))
+          (congrArg (fun z ↦ G.e.app _ (G.X.map a.op z))
+            (sec_smul_toObjFunctor_obj J α c x i).symm))
 
-/-- The components of `unitFunctorSmulIso` are the isomorphisms `smulUnitIso`. -/
+/-- The components of `toObjFunctorSmulIso` are the isomorphisms `smulUnitIso`. -/
 @[simp]
-lemma unitFunctorSmulIso_hom_app :
-    (unitFunctorSmulIso J α c).hom.app x = (smulUnitIso J α c x).hom :=
+lemma toObjFunctorSmulIso_hom_app :
+    (toObjFunctorSmulIso J α c).hom.app x = (smulUnitIso J α c x).hom :=
   (rfl)
 
 end Unit
@@ -549,7 +555,7 @@ variable (z : M.obj (op U)) (x₀ : Fiber.{max (w + 1) u v} G (op U))
 /-- The isomorphism `z • A ≅ π x₀` given by identity arrows, for a section `z` of `M` which
 contracts `G` to the section `x₀` of `X`. -/
 def smulIsoUnit (A : Obj.{w} J (toPseudofunctor.{max (w + 1) u v} G) U) : smul.obj α z A ≅
-    (unitFunctor J G U).obj x₀ :=
+    (Obj.toObjFunctor.{w} J (toPseudofunctor G) U).obj x₀ :=
   asIso (homToUnit _ _ (fun _ i a ↦ G.e.app _ (G.X.map (a ≫ A.f i).op x₀.as))
     (fun T i a ↦ by rw [G.s_e, sec_ofCocycle, α.map_smulX, smul.map_map, hX])
     (fun T i a ↦ G.t_e _)
@@ -580,7 +586,7 @@ all sections `x` of `X` and `z • r` is the identity arrow of `x₀` for all se
 it contracts the quotient stack to the image of `x₀`: the functor `A ↦ z • A` is isomorphic to the
 constant functor at `π x₀`. -/
 def contractIso : (monoidAction J α).smul z ≅
-    (Functor.const _).obj ((unitFunctor J G U).obj x₀) :=
+    (Functor.const _).obj ((Obj.toObjFunctor.{w} J (toPseudofunctor G) U).obj x₀) :=
   NatIso.ofComponents (smulIsoUnit J α z x₀ hX hR)
     (fun φ ↦ (map_comp_smulIsoUnit_hom J α z x₀ hX hR φ).trans (Category.comp_id _).symm)
 

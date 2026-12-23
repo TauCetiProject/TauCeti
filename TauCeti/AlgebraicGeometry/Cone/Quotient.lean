@@ -134,7 +134,7 @@ def lineAction : Stack.MonoidAction (yonedaMonObj (𝔸(PUnit.{u + 1}; X).asOver
 image of `a • t`. -/
 def lineActionπIso {T : Over X} (a : T ⟶ 𝔸(PUnit.{u + 1}; X).asOver X) (t : T ⟶ 𝐒(A)) :
     ((lineAction F A).smul (U := T) a).obj (toFiber t) ≅ toFiber (a • t) :=
-  (Stack.quotient.unitFunctorSmulIso (Scheme.fppfTopology.over X) (actionGroupoidLineAction F A)
+  (Stack.quotient.toObjFunctorSmulIso (Scheme.fppfTopology.over X) (actionGroupoidLineAction F A)
     (U := T) a).app ⟨t⟩
 
 /-- The forward morphism of `lineActionπIso` is given by `Stack.quotient.smulUnitIso`, whose arrows
@@ -143,7 +143,7 @@ are identity arrows. -/
 lemma lineActionπIso_hom {T : Over X} (a : T ⟶ 𝔸(PUnit.{u + 1}; X).asOver X) (t : T ⟶ 𝐒(A)) :
     (lineActionπIso F A a t).hom = (Stack.quotient.smulUnitIso (Scheme.fppfTopology.over X)
       (actionGroupoidLineAction F A) (U := T) a ⟨t⟩).hom :=
-  Stack.quotient.unitFunctorSmulIso_hom_app _ _ _ _
+  Stack.quotient.toObjFunctorSmulIso_hom_app _ _ _ _
 
 variable [IsIso A.obj.toMon.one]
 

@@ -33,8 +33,11 @@ isomorphisms of the pseudofunctor of `G` are identity arrows and do not appear.
   (`TauCeti.Stack.quotient.hom_ext_arrow`), with `TauCeti.Stack.quotient.arrow_id`,
   `TauCeti.Stack.quotient.arrow_comp`.
 * `TauCeti.Stack.quotient.homOfArrow`: the morphism of `[X/R]` with given arrows.
-* `TauCeti.Stack.quotient.unitFunctor`: the functor from the sections of `G` to the fibre of
-  `[X/R]`, which is the projection on objects (`TauCeti.Stack.quotient.π_app_obj`), with
+* `TauCeti.Stack.quotient.sec_toObjFunctor_obj`,
+  `TauCeti.Stack.quotient.transition_toObjFunctor_obj` and
+  `TauCeti.Stack.quotient.arrow_toObjFunctor_map`: the values in these terms of the functor
+  `TauCeti.Stack.Stackification.Obj.toObjFunctor` from the sections of `G` to the fibre of `[X/R]`,
+  which is the projection on objects (`TauCeti.Stack.quotient.π_app_obj`), with
   `TauCeti.Stack.quotient.homToUnit` constructing morphisms to its values.
 
 ## References
@@ -428,25 +431,14 @@ section Unit
 
 variable [HasPullbacks C]
 
-variable (J G U) in
-/-- The functor from the groupoid of sections of `G` over `U` to the fibre of the quotient stack
-over `U`: the fibre at `U` of the projection from the prestack of `G` to the quotient stack. On
-objects it is the projection `X ⟶ [X/R]` (`TauCeti.Stack.quotient.π_app_obj`).
-
-It is exposed because the statements about its values, such as `sec_unitFunctor_obj`, use that the
-covering family of a value is the identity of `U`, indexed by `PUnit`. -/
-@[expose]
-def unitFunctor [(toPseudofunctor.{w'} G).IsPrestack J] :
-    Fiber.{w'} G (op U) ⥤ Obj.{w} J (toPseudofunctor.{w'} G) U :=
-  Obj.toObjFunctor J (toPseudofunctor.{w'} G) U
-
 variable (J G) in
-/-- The projection `π : X ⟶ [X/R]` sends a section `y` of `X` over `U` to the value of `unitFunctor`
-at `y`. -/
+/-- The projection `π : X ⟶ [X/R]` sends a section `y` of `X` over `U` to the descent datum along
+the identity of `U` given by `y`. -/
 @[simp]
 lemma π_app_obj [(toPseudofunctor.{max (w + 1) u v} G).IsPrestack J] (y : G.X.obj (op U)) :
     ((π J G).app (.mk (op U))).toFunctor.obj ((ofPresheaf.objEquiv (op U)).symm y) =
-      (unitFunctor.{max (w + 1) u v} J G U).obj ⟨y⟩ :=
+      (Obj.toObjFunctor.{w} J (toPseudofunctor.{max (w + 1) u v} G) U).obj
+        (⟨y⟩ : Fiber.{max (w + 1) u v} G (op U)) :=
   (rfl)
 
 variable [(toPseudofunctor.{w'} G).IsPrestack J] (x : Fiber.{w'} G (op U))
@@ -454,23 +446,23 @@ variable [(toPseudofunctor.{w'} G).IsPrestack J] (x : Fiber.{w'} G (op U))
 /-- The section of the image in the quotient stack of a section `x` of `X` over `U`, over the
 covering family of the identity of `U`, is `x`. -/
 @[simp]
-lemma sec_unitFunctor_obj (i : PUnit.{w + 1}) :
-    sec ((unitFunctor.{w'} J G U).obj x) i = x.as := by
+lemma sec_toObjFunctor_obj (i : PUnit.{w + 1}) :
+    sec ((Obj.toObjFunctor.{w} J (toPseudofunctor.{w'} G) U).obj x) i = x.as := by
   refine (toPseudofunctor_map_obj_as _ _).trans ?_
   exact congr($(G.X.map_id (op U)) x.as)
 
 /-- The transition arrows of the image in the quotient stack of a section `x` of `X` are identity
 arrows. -/
 @[simp]
-lemma transition_unitFunctor_obj ⦃T : C⦄ ⦃i j : PUnit.{w + 1}⦄ (a b : T ⟶ U)
+lemma transition_toObjFunctor_obj ⦃T : C⦄ ⦃i j : PUnit.{w + 1}⦄ (a b : T ⟶ U)
     (h : a ≫ 𝟙 U = b ≫ 𝟙 U) :
-    transition ((unitFunctor.{w'} J G U).obj x) (i := i) (j := j) a b h =
+    transition ((Obj.toObjFunctor.{w} J (toPseudofunctor.{w'} G) U).obj x) (i := i) (j := j) a b h =
       G.e.app _ (G.X.map a.op x.as) := by
   obtain rfl : a = b := by simpa using h
-  exact (transition_self ((unitFunctor.{w'} J G U).obj x) a h).trans
-    (congrArg (fun y ↦ G.e.app _ (G.X.map a.op y)) (sec_unitFunctor_obj x i))
+  exact (transition_self ((Obj.toObjFunctor.{w} J (toPseudofunctor.{w'} G) U).obj x) a h).trans
+    (congrArg (fun y ↦ G.e.app _ (G.X.map a.op y)) (sec_toObjFunctor_obj x i))
 
-private lemma arrow_toObjFunctor_map {x y : (toPseudofunctor.{w'} G).obj (.mk (op U))}
+private lemma arrow_toObjFunctor_map_self {x y : (toPseudofunctor.{w'} G).obj (.mk (op U))}
     (φ : x ⟶ y) ⦃T : C⦄ ⦃i j : PUnit.{w + 1}⦄ (a : T ⟶ U) (h : a ≫ 𝟙 U = a ≫ 𝟙 U) :
     arrow ((Obj.toObjFunctor.{w} J _ U).map φ) (i := i) (j := j) a a h = G.R.map a.op φ.arr := by
   refine (congrArg Fiber.Hom.arr (Obj.app_toObjFunctor_map_self φ a h)).trans ?_
@@ -481,11 +473,12 @@ variable {x} in
 /-- The arrows of the image in the quotient stack of an arrow of the groupoid object are its
 restrictions. -/
 @[simp]
-lemma arrow_unitFunctor_map {y : Fiber.{w'} G (op U)} (φ : x ⟶ y)
+lemma arrow_toObjFunctor_map {y : Fiber.{w'} G (op U)} (φ : x ⟶ y)
     ⦃T : C⦄ ⦃i j : PUnit.{w + 1}⦄ (a b : T ⟶ U) (h : a ≫ 𝟙 U = b ≫ 𝟙 U) :
-    arrow ((unitFunctor.{w'} J G U).map φ) (i := i) (j := j) a b h = G.R.map a.op φ.arr := by
+    arrow ((Obj.toObjFunctor.{w} J (toPseudofunctor.{w'} G) U).map φ) (i := i) (j := j) a b h =
+      G.R.map a.op φ.arr := by
   obtain rfl : a = b := by simpa using h
-  exact arrow_toObjFunctor_map φ a h
+  exact arrow_toObjFunctor_map_self φ a h
 
 variable (A : Obj.{w} J (toPseudofunctor.{w'} G) U)
   (r : ∀ ⦃T : C⦄ ⦃i : A.ι⦄, (T ⟶ A.X i) → G.R.obj (op T))
@@ -499,15 +492,15 @@ variable (A : Obj.{w} J (toPseudofunctor.{w'} G) U)
 /-- The morphism from an object `A` of the quotient stack `[X/R]` to the image of a section `x` of
 `X` given by arrows `r a` from the sections of `A` to the restrictions of `x`, which are compatible
 with restriction and with the transition arrows of `A`. -/
-def homToUnit : A ⟶ (unitFunctor.{w'} J G U).obj x :=
+def homToUnit : A ⟶ (Obj.toObjFunctor.{w} J (toPseudofunctor.{w'} G) U).obj x :=
   homOfArrow (fun _ _ _ a _ _ ↦ r a) (fun _ _ _ a _ _ ↦ s_r a)
     (fun T i j a (b : T ⟶ U) (h : _ = b ≫ 𝟙 U) ↦ by
       obtain rfl : a ≫ A.f i = b := h.trans (Category.comp_id b)
-      exact (t_r a).trans (congrArg (G.X.map (a ≫ A.f i).op) (sec_unitFunctor_obj x j).symm))
+      exact (t_r a).trans (congrArg (G.X.map (a ≫ A.f i).op) (sec_toObjFunctor_obj x j).symm))
     (fun _ _ _ a _ _ _ g ↦ map_r a g)
     (fun T i i' j j' a a' (b b' : T ⟶ U) _ _ ha hb ↦ by
       exact (comm a a' ha).trans
-        (G.c_eq_left_of_eq_e (transition_unitFunctor_obj x b b' hb) _).symm)
+        (G.c_eq_left_of_eq_e (transition_toObjFunctor_obj x b b' hb) _).symm)
 
 /-- The arrows of `homToUnit` are the given ones. -/
 @[simp]
@@ -515,7 +508,8 @@ lemma arrow_homToUnit ⦃T : C⦄ ⦃i : A.ι⦄ ⦃j : PUnit.{w + 1}⦄ (a : T 
     (h : a ≫ A.f i = b ≫ 𝟙 U) :
     arrow (homToUnit x A r s_r t_r map_r comm) (j := j) a b h = r a := by
   rw [homToUnit]
-  exact arrow_homOfArrow (B := (unitFunctor.{w'} J G U).obj x) (j := j) _ _ _ _ _ a b h
+  exact arrow_homOfArrow 
+    (B := (Obj.toObjFunctor.{w} J (toPseudofunctor.{w'} G) U).obj x) (j := j) _ _ _ _ _ a b h
 
 end Unit
 
