@@ -318,6 +318,7 @@ private lemma intCast_comp_smul_eq_mulCastHom (M : ℕ) (b : Fin 2 → ℤ) :
   rw [Function.comp_apply, ZMod.mulCastHom_intCast, Pi.smul_apply, smul_eq_mul, Int.cast_mul,
     Int.cast_natCast, mul_comm (M : ZMod (M * N))]
 
+omit [NeZero N] in
 /-- The least nonnegative representatives of `M b` modulo `M N` are `M` times those of `b`
 modulo `N`. -/
 private lemma val_intCast_comp_smul (M : ℕ) (b : Fin 2 → ℤ) (i : Fin 2) :

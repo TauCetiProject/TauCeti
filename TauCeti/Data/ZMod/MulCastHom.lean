@@ -38,7 +38,7 @@ characters.
 * `ZMod.mulCastHom_injective`: multiplication by `k ≠ 0` is injective.
 * `ZMod.val_natCast_mul_val`: the residue `k x` modulo `m * k` of a residue `x` modulo `m` has
   value `k * x.val`.
-* `ZMod.val_mulCastHom`: the same for the multiplication by `k`, for `m ≠ 0`.
+* `ZMod.val_mulCastHom`: the same for the multiplication by `k`.
 * `ZMod.exact_mulCastHom_castHom`: exactness of `ZMod m → ZMod n → ZMod k`.
 * `ZMod.mulCastHom_mulCastHom`: two successive multiplications compose to one.
 * `ZMod.castHom_mulCastHom_eq_mulCastHom_castHom`: the reductions commute with the
@@ -104,10 +104,16 @@ theorem val_natCast_mul_val {k : ℕ} (hn : n = m * k) (x : ZMod m) :
       rw [hn, mul_comm m]
       exact Nat.mul_lt_mul_of_pos_left x.val_lt hk)
 
-/-- For `m ≠ 0`, the least nonnegative representative of `k x` modulo `n = m * k` is `k` times
-that of `x` modulo `m`. -/
-theorem val_mulCastHom [NeZero m] (a : ZMod m) : (mulCastHom k h a).val = k * a.val := by
-  rw [mulCastHom_apply, cast_eq_val, ← Nat.cast_mul, mul_comm a.val, val_natCast_mul_val h.symm]
+/-- The value `(k a).val` of the multiple `k a` modulo `n = m * k` of `a` modulo `m` is
+`k * a.val`. -/
+theorem val_mulCastHom (a : ZMod m) : (mulCastHom k h a).val = k * a.val := by
+  rcases eq_zero_or_neZero m with rfl | _
+  · -- modulo `0`, the value is the absolute value of an integer
+    obtain rfl : n = 0 := by simpa using h.symm
+    obtain ⟨a, rfl⟩ := intCast_surjective a
+    rw [mulCastHom_intCast]
+    exact (Int.natAbs_mul a k).trans (mul_comm _ _)
+  · rw [mulCastHom_apply, cast_eq_val, ← Nat.cast_mul, mul_comm a.val, val_natCast_mul_val h.symm]
 
 /-- Multiplication by `1` is the identity. -/
 @[simp]
