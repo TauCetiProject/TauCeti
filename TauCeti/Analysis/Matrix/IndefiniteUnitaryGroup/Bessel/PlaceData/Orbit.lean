@@ -33,6 +33,7 @@ the Heisenberg group `N_a`, the vector `(w_a(c)⁻¹ n)⁻¹ e_a` is `n⁻¹ (c 
 * `TauCeti.HermitianPlace.map_frameOrbitPoint_lowerFloorMeasure`: the image of `θ_a`, `a < ϱ`.
 * `TauCeti.PlaceData.map_frameOrbitPoint_floorMeasure`: the image of `θ_b`, `b ≤ ϱ`.
 * `TauCeti.PlaceData.floorMeasure_ne_zero`: the floor measures are nonzero.
+* `TauCeti.PlaceData.topFloorMeasure_ne_zero`: the measure `θ_top` is nonzero.
 
 ## Attribution
 
@@ -171,8 +172,19 @@ theorem PlaceData.floorMeasure_ne_zero {A : Type*} [CommRing A] [StarRing A]
     rw [Fin.val_mk, h, Measure.map_zero] at h_map
     exact F.toHyperbolicBasis.floorQuadricMeasure_ne_zero P ϱ l _ h_map.symm
   · rw [F.floorMeasure_succ_top]
-    exact NeZero.ne _
+    exact F.measureH_ne_zero
   · rw [F.floorMeasure_of_gt hl]
     exact Measure.dirac_ne_zero
+
+/-- The measure `θ_top` of a place datum is nonzero. -/
+@[simp]
+theorem PlaceData.topFloorMeasure_ne_zero {A : Type*} [CommRing A] [StarRing A]
+    [TopologicalSpace A] [IsTopologicalRing A] [LocallyCompactSpace A] [MeasureSpace A]
+    {P : HermitianPlace A} {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]
+    {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) A} {hT : T.IsHermitian} {ι : Type*} [Fintype ι]
+    [DecidableEq ι] {m : ℕ} [ContinuousStar A] [PolishSpace A] [BorelSpace A]
+    (F : PlaceData P ϱ hT ι m) : F.topFloorMeasure ≠ 0 := by
+  rw [← F.floorMeasure_top]
+  exact F.floorMeasure_ne_zero ϱ
 
 end TauCeti
