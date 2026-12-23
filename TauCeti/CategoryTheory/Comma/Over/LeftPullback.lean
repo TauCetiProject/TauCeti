@@ -8,6 +8,9 @@ module
 public import Mathlib.CategoryTheory.Comma.Over.Basic
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Defs
 
+import Mathlib.CategoryTheory.Limits.Constructions.Over.Connected
+import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
+
 /-!
 # Fibre products in `Over X` computed on underlying objects
 
@@ -24,7 +27,8 @@ those of `pullback.fst` and `pullback.snd`.
   `CategoryTheory.Over.leftPullbackSnd`: the fibre product and its projections.
 * `CategoryTheory.Over.leftPullbackLift`: the morphism defined by two morphisms with equal
   composites to `Y`, characterized by `CategoryTheory.Over.leftPullbackLift_fst`,
-  `CategoryTheory.Over.leftPullbackLift_snd` and `CategoryTheory.Over.leftPullback_hom_ext`.
+  `CategoryTheory.Over.leftPullbackLift_snd` and the uniqueness part of
+  `CategoryTheory.Over.isPullback_leftPullback`.
 * `CategoryTheory.Over.isPullback_leftPullback`: the square is a pullback square in `Over X`.
 -/
 
@@ -56,6 +60,7 @@ noncomputable abbrev leftPullbackSnd : leftPullback v g ⟶ Z :=
     change _ = pullback.fst v.left g.left ≫ V.hom
     rw [← Over.w g, ← pullback.condition_assoc, Over.w v])
 
+@[reassoc]
 theorem leftPullback_condition : leftPullbackFst v g ≫ v = leftPullbackSnd v g ≫ g :=
   Over.OverMorphism.ext pullback.condition
 
@@ -74,19 +79,11 @@ theorem leftPullbackLift_snd {R : Over X} (a : R ⟶ V) (b : R ⟶ Z) (h : a ≫
     leftPullbackLift v g a b h ≫ leftPullbackSnd v g = b :=
   Over.OverMorphism.ext (pullback.lift_snd _ _ _)
 
-/-- Morphisms to `leftPullback v g` agree once their composites with both projections agree. -/
-theorem leftPullback_hom_ext {R : Over X} {a b : R ⟶ leftPullback v g}
-    (h₁ : a ≫ leftPullbackFst v g = b ≫ leftPullbackFst v g)
-    (h₂ : a ≫ leftPullbackSnd v g = b ≫ leftPullbackSnd v g) : a = b :=
-  Over.OverMorphism.ext (pullback.hom_ext (congrArg CommaMorphism.left h₁)
-    (congrArg CommaMorphism.left h₂))
-
-/-- `leftPullback v g` is a fibre product of `v` and `g` in `Over X`. -/
+/-- `leftPullback v g` is a fibre product of `v` and `g` in `Over X`: its image under
+`Over.forget X` is the pullback square of `v.left` and `g.left`, and `Over.forget X` reflects
+pullbacks. -/
 theorem isPullback_leftPullback :
     IsPullback (leftPullbackFst v g) (leftPullbackSnd v g) v g :=
-  IsPullback.of_isLimit (PullbackCone.IsLimit.mk (leftPullback_condition v g)
-    (fun s ↦ leftPullbackLift v g s.fst s.snd s.condition)
-    (fun s ↦ leftPullbackLift_fst v g _ _ _) (fun s ↦ leftPullbackLift_snd v g _ _ _)
-    fun s m h₁ h₂ ↦ leftPullback_hom_ext v g (by simpa using h₁) (by simpa using h₂))
+  IsPullback.of_map_of_faithful (Over.forget X) (IsPullback.of_hasPullback v.left g.left)
 
 end CategoryTheory.Over

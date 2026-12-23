@@ -46,7 +46,7 @@ For a geometric point `t : Spec Ω ⟶ X` with `Ω` separably closed, the only c
 
 The big fppf comparison `a_X : (Sch/X)_fppf → X_ét` of
 `TauCeti/AlgebraicGeometry/Sites/Fppf/EtaleComparison.lean` factors as `π_X ∘ ε`. Since `π_X⁻¹ F`
-is an fpqc sheaf (`CategoryTheory.Sheaf.isSheaf_piXPullback_fpqcTopology`, in
+is an fpqc sheaf (`CategoryTheory.Sheaf.isSheaf_piXPullback_comp_forget_fpqcTopology`, in
 `TauCeti/AlgebraicGeometry/Sites/Etale/FpqcSheaf.lean`), Stacks, Lemma 59.100.1 identifies
 `a_X⁻¹ F` with `π_X⁻¹ F` (`AlgebraicGeometry.Scheme.aXPullbackObjIso`, in
 `TauCeti/AlgebraicGeometry/Sites/Fppf/InverseImage.lean`).
@@ -67,7 +67,9 @@ is an fpqc sheaf (`CategoryTheory.Sheaf.isSheaf_piXPullback_fpqcTopology`, in
   (`AlgebraicGeometry.Scheme.piXPullbackObjIso_hom_comp_map`).
 * `AlgebraicGeometry.Scheme.piXPullbackCompEvaluationIso`: the sections of `π_X⁻¹ F` over a
   geometric point `t` with separably closed residue field are the stalk `F_t`, with its action
-  on germs given by `AlgebraicGeometry.Scheme.unit_map_piXPullbackCompEvaluationIso_hom`.
+  on germs given by `AlgebraicGeometry.Scheme.unit_map_piXPullbackCompEvaluationIso_hom`, so
+  every such section is the restriction of a section of `F` over an étale `X`-scheme
+  (`AlgebraicGeometry.Scheme.exists_piXPullback_map_unit_eq`).
 
 ## References
 
@@ -332,6 +334,27 @@ theorem unit_map_piXPullbackCompEvaluationIso_hom (F : Sheaf (smallEtaleTopology
         ((piXPullback X A).obj F).obj.map y.op ≫ (piXPullbackCompEvaluationIso A t).hom.app F =
       (pointSmallEtale t).toPresheafFiber U y F.obj :=
   GrothendieckTopology.Point.unit_map_sheafPullbackCompEvaluationIso_hom _ _ _ A _ _ F U y
+
+/-- Every section of `π_X⁻¹ F` over a geometric point `t` of `X` is the restriction along a lift
+`y` of `t` of the section of `π_X⁻¹ F` defined by a section `a` of `F` over an étale `X`-scheme:
+the sections over `t` are the stalk of `F` at `t`, whose elements are germs. -/
+theorem exists_piXPullback_map_unit_eq {FA : A → A → Type*} {CA : A → Type*}
+    [∀ M N, FunLike (FA M N) (CA M) (CA N)] [ConcreteCategory A FA]
+    [PreservesFilteredColimitsOfSize.{u, u} (CategoryTheory.forget A)]
+    (F : Sheaf (smallEtaleTopology X) A)
+    (c : ToType (((piXPullback X A).obj F).obj.obj (op (Over.mk t)))) :
+    ∃ (U : X.Etale) (y : Over.mk t ⟶ (Etale.forget X).obj U) (a : ToType (F.obj.obj (op U))),
+      ((piXPullback X A).obj F).obj.map y.op
+        (((piXAdjunction X A).unit.app F).hom.app (op U) a) = c := by
+  let e := (piXPullbackCompEvaluationIso A t).hom.app F
+  obtain ⟨U, y, a, ha⟩ := (pointSmallEtale t).toPresheafFiber_jointly_surjective (e c)
+  refine ⟨U, y, a, (ConcreteCategory.bijective_of_isIso e).1 ?_⟩
+  have h := ConcreteCategory.congr_hom (unit_map_piXPullbackCompEvaluationIso_hom A t F U y) a
+  rw [ConcreteCategory.comp_apply] at h
+  -- The middle object is the sections of `π_X⁻¹ F` over `U` on one side and of its direct image
+  -- on the other, equal only after unfolding the direct image, so `rw` cannot split it.
+  erw [ConcreteCategory.comp_apply] at h
+  exact h.trans ha
 
 end GeometricPoint
 
