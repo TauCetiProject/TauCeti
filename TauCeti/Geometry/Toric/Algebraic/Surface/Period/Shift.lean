@@ -31,17 +31,19 @@ variable {N : Type*} [AddCommGroup N] {ι : Type*} [Fintype ι] (v : ι → N)
 
 local notation "V" => Fintype.linearCombination ℤ v
 
-/-- Translating the centres along a one-parameter subgroup changes the period by
-the negative pairing of its cocharacter with the relation. -/
+/-- Translating the centres along a one-parameter subgroup multiplies the period by
+`q` raised to minus the pairing `h ⬝ᵥ x.val`. -/
 theorem periodMap_zpow_mul (t : ι → Aˣ) (q : Aˣ) (h : ι → ℤ) (x : LinearMap.ker V) :
     periodMap v ((fun i ↦ q ^ h i) * t) (ofAdd x) =
       periodMap v t (ofAdd x) * q ^ (-(h ⬝ᵥ x.val)) := by
-  rw [periodMap_eq_signChar_mul_inv, periodMap_eq_signChar_mul_inv, map_mul]
+  rw [periodMap_mul]
   simp only [mul_apply, inv_apply, relationCharHom_apply, toAdd_ofAdd,
-    torusCharacter_zpow, dotProduct, mul_inv_rev, zpow_neg, mul_assoc]
+    torusCharacter_zpow, dotProduct, zpow_neg]
 
-/-- Every functional on the relation lattice modulo the null direction is realized by
-an integral centre shift orthogonal to that direction. -/
+/-- Given a relation `d` and a functional `f` on the relation lattice modulo `ℤ ∙ d`,
+there is an integral shift `h` orthogonal to `d`. For every tuple `t`, multiplying each centre
+by the period of `d` raised to the corresponding entry of `h` pulls the period back along
+`x ↦ x + f [x] • d`. -/
 theorem exists_periodMap_zpow_mul_eq_translation
     [Module.IsTorsionFree ℤ (LinearMap.range V)] (d : LinearMap.ker V)
     (f : Module.Dual ℤ (LinearMap.ker V ⧸ ℤ ∙ d)) :
@@ -58,7 +60,8 @@ theorem exists_periodMap_zpow_mul_eq_translation
   obtain ⟨h, hh⟩ := ((Submodule.dualRestrict_surjective_of_isComplemented hc).comp
     (dotProductEquiv ℤ ι).surjective) (-(f.comp (ℤ ∙ d).mkQ))
   have hp (x : LinearMap.ker V) : h ⬝ᵥ x.val = -f (Submodule.Quotient.mk x) := by
-    exact LinearMap.congr_fun hh x
+    simpa [Submodule.dualRestrict_apply, dotProductEquiv_apply_apply] using
+      LinearMap.congr_fun hh x
   refine ⟨h, ?_, fun t x ↦ ?_⟩
   · rw [hp, (Submodule.Quotient.mk_eq_zero (ℤ ∙ d)).mpr (Submodule.mem_span_singleton_self d),
       map_zero, neg_zero]

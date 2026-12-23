@@ -81,12 +81,22 @@ theorem periodMap_eq_signChar_mul_inv (t : κ → Aˣ) :
     simp
   rw [periodMap, ht, map_mul, map_inv, signChar]
 
+/-- Multiplying the centres by an arbitrary tuple multiplies the period by
+the inverse of its character on the relation lattice. -/
+theorem periodMap_mul (s t : κ → Aˣ) :
+    periodMap v (s * t) = periodMap v t * (relationCharHom v s)⁻¹ := by
+  rw [periodMap_eq_signChar_mul_inv, periodMap_eq_signChar_mul_inv, map_mul]
+  refine MonoidHom.ext fun x ↦ ?_
+  simp only [mul_apply, inv_apply, mul_inv_rev,
+    mul_assoc]
+
 /-- Translating a tuple by an image-group point preserves its period. -/
 @[simp] theorem periodMap_imagePointsMap_mul
     (s : Multiplicative (LinearMap.range (Fintype.linearCombination ℤ v)) →* Aˣ)
     (t : κ → Aˣ) : periodMap v (imagePointsMap v s * t) = periodMap v t := by
-  simp only [periodMap_eq_signChar_mul_inv, map_mul, relationCharHom_imagePointsMap]
-  rw [one_mul (relationCharHom v t)]
+  rw [periodMap_mul, relationCharHom_imagePointsMap]
+  refine MonoidHom.ext fun x ↦ ?_
+  simp
 
 /-- Two centre tuples have the same period iff they differ by a unique element of `T_V(A)`. -/
 theorem periodMap_eq_iff_existsUnique_imagePointsMap {t₁ t₂ : κ → Aˣ} :
