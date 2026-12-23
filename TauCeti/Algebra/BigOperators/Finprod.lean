@@ -36,12 +36,13 @@ function, is a finite sum over the support of the weights, and it cancels agains
 A product over a finset is compared with the `finprod` of a finitely supported family whose
 factors off the finset are all at least `1`, or all at most `1`. A `finsum` whose terms are fixed by
 multiplication by an element is fixed by it. Over a ring with no zero divisors, a product of two
-`finsum`s is the `finsum` over pairs of the products of their terms. Additive maps applied to
-finitely supported sums and summed over a finset can be applied termwise first, and a monoid
-homomorphism commutes with a product over a set with finitely many nontrivial factors. A product
-over an open interval `(p, r)` with finitely many nontrivial factors splits at any `q ∈ (p, r)`.
-Finally, left multiplication by a left-regular element commutes with `finsum` even when the
-support is infinite.
+`finsum`s is the `finsum` over pairs of the products of their terms, and over a commutative semiring
+a finite product of finitely supported `finsum`s expands into a `finsum` over families. Additive
+maps applied to finitely supported sums and summed over a finset can be applied termwise first, and
+a monoid homomorphism commutes with a product over a set with finitely many nontrivial factors. A
+product over an open interval `(p, r)` with finitely many nontrivial factors splits at any
+`q ∈ (p, r)`. Finally, left multiplication by a left-regular element commutes with `finsum` even
+when the support is infinite.
 
 ## Main results
 
@@ -113,6 +114,8 @@ support is infinite.
   fixed by left, respectively right, multiplication by `c` is fixed by it, whatever the support.
 * `TauCeti.finsum_mul_finsum`: `(∑ᶠ i, f i) * ∑ᶠ j, g j = ∑ᶠ p : ι × κ, f p.1 * g p.2` over a
   ring with no zero divisors, whatever the supports.
+* `TauCeti.prod_finsum`: `∏ i ∈ s, ∑ᶠ x, f i x = ∑ᶠ x : ∀ i, X i, ∏ i ∈ s, f i (x i)` for finitely
+  supported families `f i`, when `X i` has exactly one element for every `i` outside `s`.
 * `TauCeti.sum_map_finsum_comm`: `∑ p ∈ s, φ p (∑ᶠ i, c p i) = ∑ᶠ i, ∑ p ∈ s, φ p (c p i)` for
   additive maps `φ p` and finitely supported families `c p`.
 * `IsLeftRegular.mul_finsum`: left multiplication by a left-regular element commutes with
@@ -547,6 +550,34 @@ theorem finsum_mul_finsum (f : ι → R) (g : κ → R) :
     ⟨hf, -⟩ | ⟨hg, -⟩
   · rw [finsum_of_infinite_support hf, zero_mul]
   · rw [finsum_of_infinite_support hg, mul_zero]
+
+/-- **Expanding a product of sums.** A product over `i ∈ s` of finitely supported sums over `X i` is
+the sum over the families `x : ∀ i, X i` of the products of the terms `f i (x i)`. The index type
+may be infinite, provided that `X i` has exactly one element for every `i` outside `s`. This is the
+`finsum` analogue of `Finset.prod_univ_sum`. -/
+theorem prod_finsum {ι R : Type*} [CommSemiring R] {X : ι → Type*} (s : Finset ι)
+    (hX : ∀ i ∉ s, Nonempty (Unique (X i))) (f : ∀ i, X i → R)
+    (hf : ∀ i ∈ s, HasFiniteSupport (f i)) :
+    ∏ i ∈ s, ∑ᶠ x, f i x = ∑ᶠ x : ∀ i, X i, ∏ i ∈ s, f i (x i) := by
+  classical
+  have : ∀ i : {i // i ∉ s}, Unique (X i) := fun i ↦ (hX i i.property).some
+  let e : (∀ i, X i) ≃ ∀ i : s, X i :=
+    (Equiv.piEquivPiSubtypeProd (· ∈ s) X).trans (Equiv.prodUnique _ _)
+  let t (i : s) : Finset (X i) := (hf i i.property).toFinset
+  have ht (i : s) : ∑ᶠ x, f i x = ∑ x ∈ t i, f i x :=
+    finsum_eq_sum_of_support_subset _ (hf i i.property).coe_toFinset.ge
+  calc ∏ i ∈ s, ∑ᶠ x, f i x
+      = ∑ x ∈ Fintype.piFinset t, ∏ i : s, f i (x i) := by
+        rw [← Finset.prod_coe_sort s fun i ↦ ∑ᶠ x, f i x, Finset.prod_congr rfl fun i _ ↦ ht i,
+          Finset.prod_univ_sum]
+    _ = ∑ᶠ x : ∀ i : s, X i, ∏ i : s, f i (x i) := by
+        refine (finsum_eq_sum_of_support_subset _ fun x hx ↦ ?_).symm
+        refine Finset.mem_coe.mpr (Fintype.mem_piFinset.mpr fun i ↦ ?_)
+        exact (hf i i.property).mem_toFinset.mpr fun h ↦
+          hx (Finset.prod_eq_zero (Finset.mem_univ i) h)
+    _ = ∑ᶠ x : ∀ i, X i, ∏ i ∈ s, f i (x i) := by
+        rw [← finsum_comp_equiv e]
+        exact finsum_congr fun x ↦ Finset.prod_coe_sort s fun i ↦ f i (x i)
 
 end ProdMul
 
