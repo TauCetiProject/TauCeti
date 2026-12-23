@@ -57,7 +57,8 @@ base (`RootPairing.exists_base_indivisible_forall_pos_iff`), and each base arise
 * `RootPairing.instIsReducedIndivisible`: the indivisible subsystem is reduced.
 * `RootPairing.isReduced_of_forall_isIndivisible`: a finite crystallographic root pairing in which
   no root is twice a root is reduced.
-* `RootPairing.Base.isReduced`: a finite crystallographic root pairing with a base is reduced.
+* `RootPairing.Base.isReduced`: a finite crystallographic root pairing over a domain of
+  characteristic zero which has a base is reduced.
 * `RootPairing.instIsRootSystemIndivisible`: over a field, the indivisible subsystem of a root
   system is a root system.
 * `RootPairing.range_reflection_indivisible`,
@@ -319,9 +320,9 @@ private theorem Base.root_ne_two_smul_root_of_height_eq (b : P.Base) (n : ℕ) :
     · rw [root_reflectionPerm, root_reflectionPerm, hj, map_smul]
 
 variable {P} in
-/-- **A finite crystallographic root pairing with a base is reduced.** A base in the sense of
-Mathlib's `RootPairing.Base` contains bases of both the roots and the coroots, which excludes the
-nonreduced root systems. -/
+/-- **A finite crystallographic root pairing over a domain of characteristic zero which has a base is
+reduced.** A base in the sense of Mathlib's `RootPairing.Base` contains bases of both the roots and
+the coroots, which excludes the nonreduced root systems. -/
 theorem Base.isReduced (b : P.Base) : P.IsReduced := by
   refine P.isReduced_of_forall_isIndivisible fun j i hj ↦ ?_
   rcases Base.IsPos.or_neg b i with hi | hi

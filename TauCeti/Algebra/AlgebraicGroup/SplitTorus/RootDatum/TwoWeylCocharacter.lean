@@ -84,13 +84,12 @@ theorem pairing_ofAdd_twoWeylCocharacter (m : M) :
       P.toLinearMap m (twoWeylVector P.flip b.flip) := by
   simp [DiagonalizableGroup.pairing_def, twoWeylCocharacter]
 
-variable [P.IsReduced]
-
 /-- **The pairing of a character with `2ρ^∨` is the sum of its pairings with the positive
 coroots.** -/
 theorem pairing_ofAdd_twoWeylCocharacter_eq_posCorootSum (m : M) :
     DiagonalizableGroup.pairing (Multiplicative.ofAdd m) (P.twoWeylCocharacter b) =
       posCorootSum P b m := by
+  have := b.isReduced
   simp only [pairing_ofAdd_twoWeylCocharacter, twoWeylVector_flip, map_sum, posCorootSum_def,
     coroot', LinearMap.flip_apply]
 
@@ -99,27 +98,24 @@ taken relative to `b`. -/
 theorem pairing_ofAdd_root_twoWeylCocharacter (i : ι) :
     DiagonalizableGroup.pairing (Multiplicative.ofAdd (P.root i)) (P.twoWeylCocharacter b) =
       2 * b.height i := by
+  have := b.isReduced
   have := P.flip_isReduced
   rw [pairing_ofAdd_twoWeylCocharacter]
   -- The pairing of `P.root i` in `P` is the coroot functional of the index `i` in `P.flip`.
   exact coroot'_twoWeylVector_eq_two_mul_height_flip P.flip b.flip i
 
-omit [P.IsReduced] in
 /-- **The negative of a simple root pairs with `2ρ^∨` to `-2`.** -/
 theorem pairing_ofAdd_neg_root_twoWeylCocharacter_of_mem_support {i : ι} (hi : i ∈ b.support) :
     DiagonalizableGroup.pairing (Multiplicative.ofAdd (-(P.root i))) (P.twoWeylCocharacter b) =
       -2 := by
-  have := b.isReduced
   rw [ofAdd_neg, ← zpow_neg_one, DiagonalizableGroup.pairing_zpow_left,
     pairing_ofAdd_root_twoWeylCocharacter, Base.height_one_of_mem_support hi, mul_one, neg_one_mul]
 
-omit [P.IsReduced] in
 /-- **Every character in the root lattice pairs evenly with `2ρ^∨`**, since every root does. A
 character outside the root lattice can pair to an odd integer, as the fundamental weight of `SL₂`
 does. -/
 theorem even_pairing_ofAdd_twoWeylCocharacter_of_mem_rootSpan {m : M} (hm : m ∈ P.rootSpan ℤ) :
     Even (DiagonalizableGroup.pairing (Multiplicative.ofAdd m) (P.twoWeylCocharacter b)) := by
-  have := b.isReduced
   induction hm using Submodule.span_induction with
   | mem _ h =>
     obtain ⟨i, rfl⟩ := h
@@ -198,9 +194,10 @@ theorem cocharEquiv_twoWeylCocharacter (hP : P.toLinearMap = SplitTorus.dotPairi
 
 /-- **The coordinates of `2ρ^∨` are the sum of the positive coroots**, for a root datum on the
 split-torus lattices whose pairing is the split-torus pairing. -/
-theorem cocharEquiv_twoWeylCocharacter_eq_sum [P.IsReduced]
+theorem cocharEquiv_twoWeylCocharacter_eq_sum
     (hP : P.toLinearMap = SplitTorus.dotPairing) :
     SplitTorus.cocharEquiv (P.twoWeylCocharacter b) = ∑ i ∈ posRootsFinset P b, P.coroot i := by
+  have := b.isReduced
   rw [cocharEquiv_twoWeylCocharacter b hP, twoWeylVector_flip]
 
 end SplitTorus

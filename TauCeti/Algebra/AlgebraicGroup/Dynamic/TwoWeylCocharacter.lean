@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Diagonalizable
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootDatum.TwoWeylCocharacter
-import TauCeti.LinearAlgebra.RootSystem.Indivisible
 
 /-!
 # Dynamic subgroups of the cocharacter `2ρ^∨`
@@ -74,7 +73,7 @@ variable {R : Type u} {H : Type u} {ι : Type v} {M : Type w} {N : Type x} [Comm
   [Module.Finite R (Bialgebra.CotangentSpace R H)]
   [Module.Projective R (Bialgebra.CotangentSpace R H)]
   (π : H →ₐc[R] MonoidAlgebra R (Multiplicative M))
-  [Finite ι] {P : RootDatum ι M N} [P.IsReduced] (b : P.Base)
+  [Finite ι] {P : RootDatum ι M N} (b : P.Base)
 
 /-- **The cocharacter `2ρ^∨` acts on a root space with weight twice the height of the root.** The
 root space `𝔤_α` lies in the weight space of `2ρ^∨` of weight `2 ht(α)`; on points, `Ad(2ρ^∨(u))`
@@ -171,7 +170,6 @@ theorem adjointWeightSpace_eq_bot_of_nontrivialAdjointWeights_subset_of_odd_pair
       Set.range fun i ↦ Multiplicative.ofAdd (P.root i)) {χ : Multiplicative M}
     (hχ : Odd (DiagonalizableGroup.pairing χ (P.twoWeylCocharacter b))) :
     Derivation.adjointWeightSpace π χ = ⊥ := by
-  have := b.isReduced
   refine Derivation.adjointWeightSpace_eq_bot_of_notMem_nontrivialAdjointWeights ?_ fun h ↦ ?_
   · rintro rfl
     simp at hχ
@@ -200,7 +198,7 @@ variable {R H M : Type u} {ι : Type v} {N : Type x} [CommRing R] [CommRing H] [
   [AddCommGroup M] [AddCommGroup N] [Module.Finite R (Bialgebra.CotangentSpace R H)]
   [Module.Projective R (Bialgebra.CotangentSpace R H)]
   {π : H →ₐc[R] MonoidAlgebra R (Multiplicative M)}
-  [Finite ι] {P : RootDatum ι M N} [P.IsReduced] (b : P.Base)
+  [Finite ι] {P : RootDatum ι M N} (b : P.Base)
 
 /-- **The Lie algebra of the dynamic Levi subgroup of `2ρ^∨` is the trivial weight space**, when
 every nontrivial adjoint weight is a root: no root pairs to `0` with `2ρ^∨`. -/

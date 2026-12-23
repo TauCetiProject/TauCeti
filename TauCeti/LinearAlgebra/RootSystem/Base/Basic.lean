@@ -28,8 +28,9 @@ a root pairing.
   killed by every coroot.
 * `RootPairing.Base.iInf_ker_coroot'_support_eq_corootKer`: the common kernel of the simple coroot
   functionals equals `P.corootKer`.
-* `RootPairing.Base.existsUnique_monoidHom_apply_ofAdd_root`: when the roots span the lattice, a
-  homomorphism out of it is freely determined by its values on the simple roots.
+* `RootPairing.Base.existsUnique_monoidHom_apply_ofAdd_root`: when the coefficient ring has
+  characteristic zero and the roots span the lattice, a homomorphism out of it is freely determined
+  by its values on the simple roots.
 * `RootPairing.Base.map_one` and `RootPairing.Base.map_mul`: transporting bases is an action of the
   automorphism group. `RootPairing.Base.map_eq_of_forall_mem_support` says an automorphism
   permuting the simple roots fixes the base, and `RootPairing.Base.mem_support_indexEquiv_iff` says
@@ -143,9 +144,10 @@ the same cycle of `σ`. -/
 
 end Base
 
-/-- **Characters of the root lattice are prescribed freely on the simple roots.** If the roots span
-the lattice `M` over `ℤ`, then a homomorphism from `M` to a commutative group is determined by its
-values on the simple roots, and these values can be arbitrary. -/
+/-- **Characters of the root lattice are prescribed freely on the simple roots.** Let `P` be a
+root pairing with a base over a ring of characteristic zero. If the roots span the lattice `M` over
+`ℤ`, then a homomorphism from `M` to a commutative group is determined by its values on the simple
+roots, and these values can be arbitrary. -/
 theorem Base.existsUnique_monoidHom_apply_ofAdd_root {ι R M N G : Type*} [CommRing R]
     [CharZero R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
     [CommGroup G] {P : RootPairing ι R M N} (b : P.Base) (hspan : P.rootSpan ℤ = ⊤)

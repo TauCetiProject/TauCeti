@@ -269,13 +269,14 @@ theorem adDerivation_mem_lieSubalgebra (I : HopfIdeal R H)
     {g : WithConv (H →ₐ[R] Bialgebra.CounitAlgebra R H B)} (hg : ∀ x ∈ I, g.ofConv x = 0)
     {d : Derivation R H (Bialgebra.CounitAlgebra R H B)} (hd : d ∈ I.lieSubalgebra (B := B)) :
     Derivation.adDerivation B g d ∈ I.lieSubalgebra (B := B) := by
-  rw [lieSubalgebra, LieHom.mem_range] at hd ⊢
+  rw [lieSubalgebra_eq_range, LieHom.mem_range] at hd ⊢
   obtain ⟨d', rfl⟩ := hd
-  obtain ⟨g', rfl⟩ : ∃ g' : WithConv ((H ⧸ I.toIdeal) →ₐ[R] Bialgebra.CounitAlgebra R H B),
-      BialgHom.mapDomain (CommHopfAlgCat.mkQuotient (.of R H) I).hom g' = g := by
-    rw [← CommHopfAlgCat.coe_quotientPointsHom (.of R H) I (.of R _)]
-    exact ⟨_, CommHopfAlgCat.quotientPointsHom_liftQuotientPoint (.of R H) I (.of R _) g hg⟩
-  -- The two copies of the coefficient ring `B` carry the same `R`-algebra structure.
+  obtain ⟨g', rfl⟩ : g ∈ Set.range (BialgHom.mapDomain (A := Bialgebra.CounitAlgebra R H B)
+      (Bialgebra.Quotient.mkBialgHom (R := R) I.toIdeal)) := by
+    rw [← CommHopfAlgCat.hom_mkQuotient (.of R H) I, CommHopfAlgCat.range_mapDomain_mkQuotient]
+    exact (CommHopfAlgCat.mem_quotientPointsSubgroup_iff _ _ _ _).mpr hg
+  -- The point `g'` has values in the counit algebra of `H`, and `quotientLieHom_adDerivation` takes
+  -- one with values in that of `H ⧸ I`. Both are `B` with the same `R`-algebra structure.
   exact ⟨Derivation.adDerivation B (A := H ⧸ I.toIdeal) g' d', quotientLieHom_adDerivation I g' d'⟩
 
 /-- Changing coefficients along a linear map preserves the tangent Lie algebra of a closed
