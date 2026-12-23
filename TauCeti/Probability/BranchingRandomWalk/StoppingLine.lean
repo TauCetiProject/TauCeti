@@ -55,7 +55,7 @@ coordinate is eventually visible, so the observations along the sequence generat
   `TauCeti.BranchingRandomWalk.measurable_tsum_stoppingLine_stoppedMeasurableSpace`: the line,
   the paths of its members and sums over it are measurable for the observed σ-algebra.
 * `TauCeti.BranchingRandomWalk.existsUnique_prefix_mem_stoppingLine`,
-  `TauCeti.BranchingRandomWalk.stoppedMeasurableSpace_mono`,
+  `TauCeti.BranchingRandomWalk.stoppedMeasurableSpace_anti`,
   `TauCeti.BranchingRandomWalk.monotone_stoppedMeasurableSpace`: comparison of the lines and
   observations of two rules with nested acceptance sets.
 * `TauCeti.BranchingRandomWalk.iSup_stoppedMeasurableSpace`: the observations along a sequence of
@@ -397,7 +397,7 @@ theorem existsUnique_prefix_mem_stoppingLine (hCB : ∀ n, C.test n ⊆ B.test n
 
 /-- With smaller acceptance sets the line comes later, so it reveals more: the observation at
 the earlier line can be read from that at the later one. -/
-theorem stoppedMeasurableSpace_mono (hCB : ∀ n, C.test n ⊆ B.test n) :
+theorem stoppedMeasurableSpace_anti (hCB : ∀ n, C.test n ⊆ B.test n) :
     stoppedMeasurableSpace B ≤ stoppedMeasurableSpace C := by
   -- A coordinate hidden by `C` is hidden by `B`. A coordinate visible to `C` has all its
   -- prefixes visible to `C`, which is all that its observation at `B` reads.
@@ -426,7 +426,7 @@ theorem stoppedMeasurableSpace_mono (hCB : ∀ n, C.test n ⊆ B.test n) :
 /-- For rules with acceptance sets decreasing along a preorder, the observations increase. -/
 theorem monotone_stoppedMeasurableSpace {ι : Type*} [Preorder ι] {B : ι → FirstEntryRule ℝ}
     (hB : Antitone fun i ↦ (B i).test) : Monotone fun i ↦ stoppedMeasurableSpace (B i) :=
-  fun _ _ hij ↦ stoppedMeasurableSpace_mono (hB hij)
+  fun _ _ hij ↦ stoppedMeasurableSpace_anti (hB hij)
 
 /-- If a sequence of rules eventually rejects each fixed path from zero, the observations at
 their lines together generate the field σ-algebra. No nesting of the rules is needed: each
