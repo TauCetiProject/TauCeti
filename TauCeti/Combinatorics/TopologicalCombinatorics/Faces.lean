@@ -70,12 +70,24 @@ def kuhnFlip (c : (Fin (n + 2) → ℤ) × Equiv.Perm (Fin (n + 1))) (t : Fin (n
     ((c.1 - kuhnStep (c.2 (Fin.last _)), c.2 * (finRotate (n + 1))⁻¹), 0)
   else ((c.1, c.2 * Equiv.swap (t.pred h0) (t.castPred hl)), t)
 
+/-- Flipping across the face opposite the first vertex starts one step later and takes the first
+step last. -/
+theorem kuhnFlip_zero (c : (Fin (n + 2) → ℤ) × Equiv.Perm (Fin (n + 1))) :
+    kuhnFlip c 0 = ((c.1 + kuhnStep (c.2 0), c.2 * finRotate (n + 1)), Fin.last _) := by
+  simp [kuhnFlip]
+
 /-- Flipping across the face opposite the last vertex starts one step earlier and takes the last
 step first. -/
 theorem kuhnFlip_last (c : (Fin (n + 2) → ℤ) × Equiv.Perm (Fin (n + 1))) :
     kuhnFlip c (Fin.last _) =
       ((c.1 - kuhnStep (c.2 (Fin.last _)), c.2 * (finRotate (n + 1))⁻¹), 0) := by
   simp [kuhnFlip, Fin.last_pos.ne']
+
+/-- Flipping across the face opposite an inner vertex `t` swaps the two steps around `t`. -/
+theorem kuhnFlip_of_ne (c : (Fin (n + 2) → ℤ) × Equiv.Perm (Fin (n + 1))) {t : Fin (n + 2)}
+    (h0 : t ≠ 0) (hl : t ≠ Fin.last _) :
+    kuhnFlip c t = ((c.1, c.2 * Equiv.swap (t.pred h0) (t.castPred hl)), t) := by
+  simp [kuhnFlip, h0, hl]
 
 /-- Starting one step later and taking the first step last shifts the vertices by one. -/
 private lemma kuhnVertex_rotate_castSucc (v : Fin (n + 2) → ℤ) (σ : Equiv.Perm (Fin (n + 1)))
@@ -132,18 +144,18 @@ private lemma kuhnVertex_mul_swap (v : Fin (n + 2) → ℤ) (σ : Equiv.Perm (Fi
       simp only [h1, h2, ↓reduceIte, Equiv.swap_apply_of_ne_of_ne hkp hkq, kuhnVertex_succ]
 
 /-- Flipping twice returns the original pair. -/
+@[simp]
 theorem kuhnFlip_kuhnFlip (c : (Fin (n + 2) → ℤ) × Equiv.Perm (Fin (n + 1)))
     (t : Fin (n + 2)) :
     kuhnFlip (kuhnFlip c t).1 (kuhnFlip c t).2 = (c, t) := by
   obtain ⟨v, σ⟩ := c
-  have hl0 : Fin.last (n + 1) ≠ 0 := Fin.last_pos.ne'
   rcases eq_or_ne t 0 with rfl | h0
-  · simp only [kuhnFlip, hl0, ↓reduceDIte, Equiv.Perm.mul_apply, finRotate_last,
+  · simp only [kuhnFlip_zero, kuhnFlip_last, Equiv.Perm.mul_apply, finRotate_last,
       add_sub_cancel_right, mul_inv_cancel_right]
   rcases eq_or_ne t (Fin.last _) with rfl | hl
-  · simp only [kuhnFlip, hl0, ↓reduceDIte, Equiv.Perm.mul_apply,
+  · simp only [kuhnFlip_last, kuhnFlip_zero, Equiv.Perm.mul_apply,
       Equiv.Perm.inv_eq_iff_eq.2 finRotate_last.symm, sub_add_cancel, inv_mul_cancel_right]
-  · simp [kuhnFlip, h0, hl, mul_assoc]
+  · simp [kuhnFlip_of_ne _ h0 hl, mul_assoc]
 
 /-- Flipping has no fixed points. -/
 theorem kuhnFlip_ne (c : (Fin (n + 2) → ℤ) × Equiv.Perm (Fin (n + 1))) (t : Fin (n + 2)) :
@@ -151,10 +163,10 @@ theorem kuhnFlip_ne (c : (Fin (n + 2) → ℤ) × Equiv.Perm (Fin (n + 1))) (t :
   obtain ⟨v, σ⟩ := c
   have hl0 : Fin.last (n + 1) ≠ 0 := Fin.last_pos.ne'
   rcases eq_or_ne t 0 with rfl | h0
-  · simp [kuhnFlip, hl0]
+  · simp [kuhnFlip_zero, hl0]
   rcases eq_or_ne t (Fin.last _) with rfl | hl
-  · simp [kuhnFlip, hl0.symm]
-  · simp only [kuhnFlip, h0, hl, dite_false, ne_eq, Prod.mk.injEq, true_and, and_true]
+  · simp [kuhnFlip_last, hl0.symm]
+  · simp only [kuhnFlip_of_ne _ h0 hl, ne_eq, Prod.mk.injEq, true_and, and_true]
     intro h
     have hpq : t.pred h0 ≠ t.castPred hl := fun h' => by
       have := congrArg Fin.val h'
@@ -171,14 +183,14 @@ private lemma exists_kuhnVertex_kuhnFlip_eq (c : (Fin (n + 2) → ℤ) × Equiv.
     ∃ r, r ≠ t ∧ kuhnVertex (kuhnFlip c t).1.1 (kuhnFlip c t).1.2 s = kuhnVertex c.1 c.2 r := by
   obtain ⟨v, σ⟩ := c
   rcases eq_or_ne t 0 with rfl | h0
-  · simp only [kuhnFlip, dite_true] at hs ⊢
+  · simp only [kuhnFlip_zero] at hs ⊢
     obtain ⟨s, rfl⟩ := Fin.exists_castSucc_eq.2 hs
     exact ⟨s.succ, Fin.succ_ne_zero s, kuhnVertex_rotate_castSucc v σ s⟩
   rcases eq_or_ne t (Fin.last _) with rfl | hl
-  · simp only [kuhnFlip, h0, dite_true, dite_false] at hs ⊢
+  · simp only [kuhnFlip_last] at hs ⊢
     obtain ⟨s, rfl⟩ := Fin.exists_succ_eq.2 hs
     exact ⟨s.castSucc, Fin.castSucc_ne_last s, kuhnVertex_rotate_inv_succ v σ s⟩
-  · simp only [kuhnFlip, h0, hl, dite_false] at hs ⊢
+  · simp only [kuhnFlip_of_ne _ h0 hl] at hs ⊢
     exact ⟨s, hs, by rw [kuhnVertex_mul_swap v σ h0 hl, ite_eq_right hs]⟩
 
 /-- The flipped cell shares the face opposite the vertex `t`. -/
@@ -341,12 +353,12 @@ theorem exists_eq_zero_of_kuhnFlip_notMem {c : (Fin (n + 2) → ℤ) × Equiv.Pe
   obtain ⟨v, σ⟩ := c
   refine ⟨i, ?_⟩
   rcases eq_or_ne t 0 with rfl | h0
-  · simp only [kuhnFlip, ↓reduceDIte] at hi
+  · simp only [kuhnFlip_zero] at hi
     exact eq_zero_of_kuhnFlip_zero hc hi
   rcases eq_or_ne t (Fin.last _) with rfl | hl
-  · simp only [kuhnFlip, h0, ↓reduceDIte, kuhnVertex_zero] at hi
+  · simp only [kuhnFlip_last, kuhnVertex_zero] at hi
     exact eq_zero_of_kuhnFlip_last hc hi
-  · simp only [kuhnFlip, h0, hl, ↓reduceDIte, kuhnVertex_mul_swap v σ h0 hl] at hi
+  · simp only [kuhnFlip_of_ne _ h0 hl, kuhnVertex_mul_swap v σ h0 hl] at hi
     exact eq_zero_of_kuhnFlip_swap hc h0 hl hi
 
 /-! ### Cells containing a face -/
@@ -406,7 +418,8 @@ private lemma eq_or_eq_kuhnFlip_of_forall_ne {c d : (Fin (n + 2) → ℤ) × Equ
       (h _ fun h' => hkp (Fin.succ_injective _ (h'.trans hp.symm)))
   have hw : w = v := by simpa using h 0 (Ne.symm h0)
   subst hw
-  have hflip : (kuhnFlip (w, σ) t).1 = (w, σ * Equiv.swap p q) := by simp [kuhnFlip, h0, hl, p, q]
+  have hflip : (kuhnFlip (w, σ) t).1 = (w, σ * Equiv.swap p q) := by
+    simp [kuhnFlip_of_ne _ h0 hl, p, q]
   rw [hflip]
   by_cases hτp : τ p = σ p
   · refine .inl (Prod.ext rfl (Equiv.ext_of_forall_ne (a := q) fun k hk => ?_))
@@ -486,16 +499,15 @@ private lemma eq_or_eq_kuhnFlip_of_forall_ne_mem
     d = c ∨ d = (kuhnFlip c t).1 := by
   obtain ⟨v, σ⟩ := c
   obtain ⟨w, τ⟩ := d
-  have hl0 : Fin.last (n + 1) ≠ 0 := Fin.last_pos.ne'
   rcases forall_kuhnVertex_eq_of_forall_ne_mem h with h' | ⟨rfl, h'⟩ | ⟨rfl, h'⟩
   · exact eq_or_eq_kuhnFlip_of_forall_ne h'
   · refine .inr (eq_of_forall_ne_zero fun s hs => ?_)
     obtain ⟨s, rfl⟩ := Fin.exists_succ_eq.2 hs
-    simp only [kuhnFlip, hl0, ↓reduceDIte, kuhnVertex_rotate_inv_succ]
+    simp only [kuhnFlip_last, kuhnVertex_rotate_inv_succ]
     exact h' s
   · refine .inr (eq_of_forall_ne_last fun s hs => ?_)
     obtain ⟨s, rfl⟩ := Fin.exists_castSucc_eq.2 hs
-    simp only [kuhnFlip, ↓reduceDIte, kuhnVertex_rotate_castSucc]
+    simp only [kuhnFlip_zero, kuhnVertex_rotate_castSucc]
     exact h' s
 
 /-- The new vertex of the flipped cell and the vertex `t` it replaces add up to the sum of two
@@ -508,12 +520,12 @@ private lemma exists_kuhnVertex_kuhnFlip_add_eq (c : (Fin (n + 2) → ℤ) × Eq
   have hl0 : Fin.last (n + 1) ≠ 0 := Fin.last_pos.ne'
   rcases eq_or_ne t 0 with rfl | h0
   · refine ⟨Fin.last _, hl0, Fin.succ 0, Fin.succ_ne_zero 0, ?_⟩
-    simp only [kuhnFlip, ↓reduceDIte, kuhnVertex_rotate_last, kuhnVertex_zero, kuhnVertex_succ,
+    simp only [kuhnFlip_zero, kuhnVertex_rotate_last, kuhnVertex_zero, kuhnVertex_succ,
       Fin.castSucc_zero]
     abel
   rcases eq_or_ne t (Fin.last _) with rfl | hl
   · refine ⟨0, hl0.symm, (Fin.last n).castSucc, Fin.castSucc_ne_last _, ?_⟩
-    simp only [kuhnFlip, hl0, ↓reduceDIte, kuhnVertex_zero]
+    simp only [kuhnFlip_last, kuhnVertex_zero]
     rw [← Fin.succ_last, kuhnVertex_succ]
     abel
   · set p := t.pred h0
@@ -527,8 +539,7 @@ private lemma exists_kuhnVertex_kuhnFlip_add_eq (c : (Fin (n + 2) → ℤ) × Eq
       rw [kuhnVertex_succ, hq]
     have e3 : kuhnVertex v (σ * Equiv.swap p q) t = kuhnVertex v σ p.castSucc + kuhnStep (σ q) := by
       simp [p, q, kuhnVertex_mul_swap v σ h0 hl]
-    simp only [kuhnFlip, h0, hl, ↓reduceDIte]
-    rw [e3, e2, e1]
+    rw [kuhnFlip_of_ne _ h0 hl, e3, e2, e1]
     abel
 
 /-- If the face of a cell opposite its vertex `t` lies on a facet `xᵢ = 0`, the flipped cell
