@@ -20,9 +20,10 @@ subalgebra of the Hecke ring of `(G × G', H × H')`, by `[H g H] ↦ [(H × H')
 image consists of the functions supported on `G × H'`, and the inverse isomorphism is restriction of
 functions to `G`.
 
-Restriction of functions to `G` is not multiplicative on the whole Hecke ring of the product: for
-`g' ∉ H'` normalizing `H'`, the double cosets of `(1, g')` and `(1, g'⁻¹)` restrict to `0`, while
-their product is `1`. So comparisons of the two Hecke rings go through the subalgebra.
+If the coefficient semiring is nontrivial and some `g' ∉ H'` normalizes `H'`, then restriction of
+functions to `G` is not multiplicative on the whole Hecke ring of the product: the double cosets of
+`(1, g')` and `(1, g'⁻¹)` restrict to `0`, while their product `1` restricts to `1`. So comparisons
+of the two Hecke rings go through the subalgebra.
 
 If `H'` is the kernel of a surjection `v : G' → ℤ`, then the Hecke ring of the product is the
 Laurent polynomial algebra over the Hecke ring of `(G, H)`, the double coset of `(g, g')`
@@ -43,8 +44,8 @@ This is the structure of the spherical Hecke ring of a similitude group `G × �
 ## Main results
 
 * `HeckeCosetModule.mem_leftFactor_iff`: the image is the set of functions supported on `G × H'`.
-* `HeckeCosetModule.single_mk_mem_leftFactor_iff`: the double coset of `(g, g')` lies in the image
-  exactly when `g' ∈ H'`.
+* `HeckeCosetModule.single_mk_mem_leftFactor_iff`: a nonzero multiple of the double coset of
+  `(g, g')` lies in the image exactly when `g' ∈ H'`.
 * `HeckeCosetModule.single_mk_apply_mk_one_of_notMem`: the double coset of `(x, g')` with `g' ∉ H'`
   restricts to `0`.
 * `HeckeCosetModule.inv_inlAlgHom`, `HeckeCosetModule.inv_mem_leftFactor_iff`,
@@ -162,8 +163,8 @@ theorem mem_leftFactor_iff {F : 𝕋 (⊤ : Submonoid (G × G')) (H.prod H') R} 
     exact ⟨single R (HeckeCoset.mk H H ⟨g.val.1, Submonoid.mem_top _⟩) _,
       inlAlgHom_single_mk R _ _⟩
 
-/-- **The double coset of `(g, g')` lies in the Hecke ring of the first factor exactly when
-`g' ∈ H'`.** -/
+/-- **A nonzero multiple of the double coset of `(g, g')` lies in the Hecke ring of the first factor
+exactly when `g' ∈ H'`.** -/
 theorem single_mk_mem_leftFactor_iff {g : (⊤ : Submonoid (G × G'))} {a : R} (ha : a ≠ 0) :
     single R (HeckeCoset.mk (H.prod H') (H.prod H') g) a ∈ leftFactor H H' R ↔ g.val.2 ∈ H' := by
   classical
@@ -177,9 +178,10 @@ theorem single_mk_mem_leftFactor_iff {g : (⊤ : Submonoid (G × G'))} {a : R} (
   exact mul_mem (mul_mem hy.2 hg) hz.2
 
 omit [IsHeckeTriple (⊤ : Submonoid G) H H] [IsHeckeTriple (⊤ : Submonoid G') H' H'] in
-/-- **The double coset of `(x, g')` with `g' ∉ H'` restricts to `0`** on the first factor. When `g'`
-normalizes `H'` this double coset can be a unit, so restriction of functions is not multiplicative
-on the whole Hecke ring of the product. -/
+/-- **The double coset of `(x, g')` with `g' ∉ H'` restricts to `0`** on the first factor. If
+`R` is nontrivial and some `g' ∉ H'` normalizes `H'`, then restriction of functions is not
+multiplicative on the whole Hecke ring of the product: the double cosets of `(1, g')` and
+`(1, g'⁻¹)` restrict to `0`, while their product `1` restricts to `1`. -/
 theorem single_mk_apply_mk_one_of_notMem {x : (⊤ : Submonoid (G × G'))} (hx : x.val.2 ∉ H') (a : R)
     (g : (⊤ : Submonoid G)) :
     single R (HeckeCoset.mk (H.prod H') (H.prod H') x) a

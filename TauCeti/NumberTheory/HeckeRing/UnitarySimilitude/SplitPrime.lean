@@ -37,9 +37,9 @@ a commutative semiring `R`.
 * Inversion `g ↦ g⁻¹` preserves the subalgebra of unit similitude, commutes with restriction to
   `G⁰`, and sends `U_q` to `U_q⁻¹`.
 
-Restriction of functions to `G⁰(ℚ_q)` is not multiplicative on the whole Hecke ring of `G`: it sends
-`U_q` and `U_q⁻¹` to `0` (`similitudeUnit_apply_mk_one`, `similitudeUnit_inv_apply_mk_one`), and
-their product `1` to `1`.
+Restriction of functions to `G⁰(ℚ_q)` sends `U_q` and `U_q⁻¹` to `0`
+(`similitudeUnit_apply_mk_one`, `similitudeUnit_inv_apply_mk_one`), and their product `1` to `1`. So
+it is not multiplicative on the whole Hecke ring of `G` when `R` is nontrivial.
 
 For `W` empty or `m = 0` the group `G⁰(ℚ_q)` is trivial, its Hecke ring is `R`
 (`HeckeCosetModule.algEquivOfSubsingleton`), and the Hecke ring of `G` is the Laurent polynomial
@@ -284,7 +284,7 @@ theorem laurentAlgEquiv_coe_unitSimilitude (F : unitSimilitude W m q R) :
   conv_lhs => rw [← HeckeCosetModule.inlAlgHom_leftFactorAlgEquiv R F]
   exact HeckeCosetModule.prodLaurentAlgEquiv_inlAlgHom R _ _ _
 
-/-! ### Restriction is not multiplicative on the whole Hecke ring -/
+/-! ### Restriction of `U_q` and `U_q⁻¹` to the unitary group -/
 
 /-- **`U_q` restricts to `0` on `G⁰(ℚ_q)`**, although it is a unit. -/
 theorem similitudeUnit_apply_mk_one (g : (⊤ : Submonoid (Unitary W m q))) :
@@ -296,7 +296,8 @@ theorem similitudeUnit_apply_mk_one (g : (⊤ : Submonoid (Unitary W m q))) :
     1 g
 
 /-- **`U_q⁻¹` restricts to `0` on `G⁰(ℚ_q)`.** So restriction of functions sends `U_q` and `U_q⁻¹`
-to `0` but their product `1` to `1`: it is not multiplicative on the whole Hecke ring. -/
+to `0` but their product `1` to `1`: when `R` is nontrivial, it is not multiplicative on the whole
+Hecke ring. -/
 theorem similitudeUnit_inv_apply_mk_one (g : (⊤ : Submonoid (Unitary W m q))) :
     (↑(similitudeUnit W m q R)⁻¹ : SimilitudeHeckeRing W m q R)
       (HeckeCoset.mk (similitudeInt W m q) (similitudeInt W m q)
