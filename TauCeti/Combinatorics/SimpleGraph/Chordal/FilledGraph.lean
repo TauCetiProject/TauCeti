@@ -54,8 +54,8 @@ graph is the least supergraph of `G` for which the natural order is a perfect el
   vertices larger than one of them are not adjacent in the filled graph.
 * `SimpleGraph.val_le_add_of_filledGraph_adj`: the filled graph of a graph whose edges join
   vertices at most `p` apart has the same property.
-* `SimpleGraph.filledGraph_adj_iff_eliminationGraph_adj`: an edge `{i, j}`, `j ≤ i`, of the
-  filled graph is an edge of the `j`-th elimination graph.
+* `SimpleGraph.filledGraph_adj_iff_eliminationGraph_adj`: for `j ≤ i`, `{i, j}` is an edge of
+  the filled graph if and only if it is an edge of the `j`-th elimination graph.
 * `SimpleGraph.isPerfectEliminationOrder_filledGraph`: **Parter's rule**, the natural order is
   a perfect elimination ordering of the filled graph;
   `SimpleGraph.filledGraph_adj_of_adj_of_adj` states it in terms of adjacency.
@@ -403,8 +403,8 @@ theorem filledGraph_le_of_isPerfectEliminationOrder {G H : SimpleGraph (Fin n)} 
         exact ih
   exact iSup_le fun k ↦ key k
 
-/-- An edge `{i, j}` of the filled graph with `j ≤ i` is created by the time `j` is eliminated:
-it is an edge of the `j`-th elimination graph. -/
+/-- For `j ≤ i`, `{i, j}` is an edge of the filled graph if and only if it is an edge of the
+`j`-th elimination graph: a filled edge is created by the time `j` is eliminated. -/
 theorem filledGraph_adj_iff_eliminationGraph_adj (hji : j ≤ i) :
     G.filledGraph.Adj i j ↔ (G.eliminationGraph j).Adj i j := by
   refine ⟨fun h ↦ ?_, fun h ↦ eliminationGraph_le_filledGraph G j h⟩

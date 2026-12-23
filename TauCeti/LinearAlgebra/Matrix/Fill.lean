@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.Cholesky.Basic
 public import TauCeti.LinearAlgebra.Matrix.GaussianElimination
 public import TauCeti.LinearAlgebra.Matrix.SparsityGraph
 import Mathlib.Combinatorics.SimpleGraph.LapMatrix
+import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Basic
 import TauCeti.Analysis.Matrix.LDL
 import TauCeti.LinearAlgebra.Matrix.PosDef.Sylvester
 
@@ -50,11 +51,13 @@ the filled graph.
   separate `i` from `j` in `G`, then the Cholesky factor of `A` vanishes at `(j, i)`.
 * `TauCeti.cholesky_eq_zero_of_bandwidth`: **the Cholesky factor keeps the bandwidth** of a
   positive definite matrix.
-* `Matrix.gaussReduced_apply_nonpos_and_ne_zero_iff`: with nonpositive entries off the diagonal
-  and positive pivots, elimination never cancels: after `k` stages the entries off the diagonal
-  are nonpositive, and nonzero exactly at the edges of the `k`-th elimination graph.
-* `Matrix.PosDef.gaussLower_eq_and_gaussReduced_eq`, `Matrix.PosDef.gaussPivot_pos`: on a
-  positive-definite matrix, elimination computes the LDL decomposition, with positive pivots.
+* `Matrix.gaussReduced_apply_nonpos`, `Matrix.gaussReduced_apply_ne_zero_iff`: with nonpositive
+  entries off the diagonal and positive pivots, elimination never cancels: after `k` stages the
+  entries off the diagonal in the rows not yet eliminated (`k ≤ i`) are nonpositive, and nonzero
+  exactly at the edges of the `k`-th elimination graph.
+* `Matrix.PosDef.gaussLower_eq_ldlLower`, `Matrix.PosDef.gaussReduced_eq_ldlDiag_mul`,
+  `Matrix.PosDef.gaussPivot_pos`: on a positive-definite matrix, elimination computes the LDL
+  decomposition, with positive pivots.
 * `TauCeti.exists_posDefMatrix_cholesky_pattern`: **the filled graph is attained** by the
   Cholesky pattern of a positive-definite matrix with the given graph.
 
@@ -138,12 +141,9 @@ theorem IsLU.adj_filledGraph [CommRing K] [IsDomain K] {A L U : Matrix (Fin n) (
     exact (map_ne_zero_iff f hf).2 (hA k hk)
   · simpa only [map_apply, map_ne_zero_iff f hf] using hLU
 
-/-- **No cancellation under nonpositive off-diagonal entries.** Let the entries of `A` off the
-diagonal be nonpositive, nonzero exactly at the edges of a graph `G`, and let the pivots of the
-first `k` stages of elimination be positive. Then after `k` stages, the entries `(i, j)`, `i ≠ j`,
-in the rows not yet eliminated are nonpositive, and nonzero exactly at the edges of the `k`-th
-elimination graph of `G`. -/
-theorem gaussReduced_apply_nonpos_and_ne_zero_iff [DivisionRing K] [LinearOrder K]
+/-- The two statements of `gaussReduced_apply_nonpos` and `gaussReduced_apply_ne_zero_iff`,
+proved together by induction on `k`. -/
+private theorem gaussReduced_apply_nonpos_and_ne_zero_iff [DivisionRing K] [LinearOrder K]
     [IsStrictOrderedRing K] {A : Matrix (Fin n) (Fin n) K} {G : SimpleGraph (Fin n)}
     (hA : ∀ i j, i ≠ j → A i j ≤ 0) (hG : ∀ i j, i ≠ j → (A i j ≠ 0 ↔ G.Adj i j)) {k : ℕ}
     (hp : ∀ v : Fin n, (v : ℕ) < k → 0 < gaussPivot A v) {i j : Fin n} (hij : i ≠ j)
@@ -182,6 +182,29 @@ theorem gaussReduced_apply_nonpos_and_ne_zero_iff [DivisionRing K] [LinearOrder 
       hij, not_false_eq_true, true_and]
     exact ⟨fun h ↦ ⟨hvi.ne', hvj.ne', by tauto⟩, fun h ↦ by tauto⟩
 
+/-- **No cancellation under nonpositive off-diagonal entries: signs.** Let the entries of `A` off
+the diagonal be nonpositive, nonzero exactly at the edges of a graph `G`, and let the pivots of the
+first `k` stages of elimination be positive. Then after `k` stages, the entries `(i, j)`, `i ≠ j`,
+in the rows not yet eliminated (`k ≤ i`) are nonpositive. -/
+theorem gaussReduced_apply_nonpos [DivisionRing K] [LinearOrder K] [IsStrictOrderedRing K]
+    {A : Matrix (Fin n) (Fin n) K} {G : SimpleGraph (Fin n)} (hA : ∀ i j, i ≠ j → A i j ≤ 0)
+    (hG : ∀ i j, i ≠ j → (A i j ≠ 0 ↔ G.Adj i j)) {k : ℕ}
+    (hp : ∀ v : Fin n, (v : ℕ) < k → 0 < gaussPivot A v) {i j : Fin n} (hij : i ≠ j)
+    (hi : k ≤ i) : gaussReduced A k i j ≤ 0 :=
+  (gaussReduced_apply_nonpos_and_ne_zero_iff hA hG hp hij hi).1
+
+/-- **No cancellation under nonpositive off-diagonal entries: support.** Let the entries of `A`
+off the diagonal be nonpositive, nonzero exactly at the edges of a graph `G`, and let the pivots of
+the first `k` stages of elimination be positive. Then after `k` stages, an entry `(i, j)`, `i ≠ j`,
+in the rows not yet eliminated (`k ≤ i`) is nonzero exactly when `{i, j}` is an edge of the `k`-th
+elimination graph of `G`. -/
+theorem gaussReduced_apply_ne_zero_iff [DivisionRing K] [LinearOrder K] [IsStrictOrderedRing K]
+    {A : Matrix (Fin n) (Fin n) K} {G : SimpleGraph (Fin n)} (hA : ∀ i j, i ≠ j → A i j ≤ 0)
+    (hG : ∀ i j, i ≠ j → (A i j ≠ 0 ↔ G.Adj i j)) {k : ℕ}
+    (hp : ∀ v : Fin n, (v : ℕ) < k → 0 < gaussPivot A v) {i j : Fin n} (hij : i ≠ j)
+    (hi : k ≤ i) : gaussReduced A k i j ≠ 0 ↔ (G.eliminationGraph k).Adj i j :=
+  (gaussReduced_apply_nonpos_and_ne_zero_iff hA hG hp hij hi).2
+
 end Matrix
 
 namespace Matrix.PosDef
@@ -190,18 +213,29 @@ variable {𝕜 : Type*} [RCLike 𝕜] {n : ℕ} {A : Matrix (Fin n) (Fin n) 𝕜
 
 open scoped ComplexOrder
 
-/-- For a positive-definite matrix, elimination without pivoting computes the LDL decomposition
-`A = L D Lᴴ`: the multipliers are `L`, and the reduced matrix is `D Lᴴ`. -/
-theorem gaussLower_eq_and_gaussReduced_eq (hA : A.PosDef) :
+/-- The two statements of `gaussLower_eq_ldlLower` and `gaussReduced_eq_ldlDiag_mul`, from the
+uniqueness of the LU decomposition. -/
+private theorem gaussLower_eq_and_gaussReduced_eq (hA : A.PosDef) :
     gaussLower A = LDL.lower hA ∧ gaussReduced A n = LDL.diag hA * (LDL.lower hA)ᴴ := by
   have hmin (k : ℕ) (hk : k < n) : (A.leadingBlock k hk.le).det ≠ 0 :=
     ((posDef_iff_forall_det_leadingMinor_pos hA.isHermitian).1 hA k hk.le).ne'
   exact (isLU_gaussLower_gaussReduced A ((gaussPivot_ne_zero_iff A).2 hmin)).unique
     hA.isLU_ldl hmin
 
+/-- For a positive-definite matrix `A = L D Lᴴ`, the multipliers of elimination without pivoting
+are the entries of the unit lower triangular factor `L` of the LDL decomposition. -/
+theorem gaussLower_eq_ldlLower (hA : A.PosDef) : gaussLower A = LDL.lower hA :=
+  (gaussLower_eq_and_gaussReduced_eq hA).1
+
+/-- For a positive-definite matrix `A = L D Lᴴ`, elimination without pivoting reduces `A` to the
+upper triangular matrix `D Lᴴ` of the LDL decomposition. -/
+theorem gaussReduced_eq_ldlDiag_mul (hA : A.PosDef) :
+    gaussReduced A n = LDL.diag hA * (LDL.lower hA)ᴴ :=
+  (gaussLower_eq_and_gaussReduced_eq hA).2
+
 /-- The pivots of elimination without pivoting on a positive-definite matrix are positive. -/
 theorem gaussPivot_pos (hA : A.PosDef) (k : Fin n) : 0 < gaussPivot A k := by
-  rw [← gaussReduced_apply_self A k.isLt.le, (gaussLower_eq_and_gaussReduced_eq hA).2, LDL.diag,
+  rw [← gaussReduced_apply_self A k.isLt.le, gaussReduced_eq_ldlDiag_mul hA, LDL.diag,
     diagonal_mul, conjTranspose_apply, LDL.lower_apply_diag, star_one, mul_one]
   exact LDL.diagEntries_pos hA k
 
@@ -273,7 +307,7 @@ theorem exists_posDefMatrix_cholesky_pattern {n : ℕ} (G : SimpleGraph (Fin n))
     Matrix.PosDef.one.add_posSemidef (posSemidef_lapMatrix (R := ℝ) G)
   -- off the diagonal, `I + L(G)` is minus the adjacency matrix
   have hoff (i j : Fin n) (hij : i ≠ j) : (1 + G.lapMatrix ℝ) i j = -G.adjMatrix ℝ i j := by
-    simp [lapMatrix, degMatrix, Matrix.one_apply_ne hij, Matrix.diagonal_apply_ne _ hij]
+    rw [Matrix.add_apply, Matrix.one_apply_ne hij, G.lapMatrix_apply_of_ne hij, zero_add]
   have hG (i j : Fin n) (hij : i ≠ j) : (1 + G.lapMatrix ℝ) i j ≠ 0 ↔ G.Adj i j := by
     simp [hoff i j hij]
   refine ⟨⟨⟨1 + G.lapMatrix ℝ, Matrix.isHermitian_iff_isSelfAdjoint.1 hpos.isHermitian⟩, hpos⟩,
@@ -285,12 +319,12 @@ theorem exists_posDefMatrix_cholesky_pattern {n : ℕ} (G : SimpleGraph (Fin n))
   -- the Cholesky entry is the multiplier `gaussReduced A j i j / gaussPivot A j`, scaled
   have hpiv := Matrix.PosDef.gaussPivot_pos hpos
   rw [filledGraph_adj_iff_eliminationGraph_adj hji.le, cholesky_coe, Matrix.mul_diagonal,
-    mul_ne_zero_iff, ← (Matrix.PosDef.gaussLower_eq_and_gaussReduced_eq hpos).1,
+    mul_ne_zero_iff, ← Matrix.PosDef.gaussLower_eq_ldlLower hpos,
     Matrix.gaussLower_apply_of_lt _ hji, div_ne_zero_iff]
   simp only [(hpiv j).ne', ne_eq, not_false_eq_true, and_true,
     Real.sqrt_ne_zero'.2 (LDL.diagEntries_pos _ j)]
-  exact (Matrix.gaussReduced_apply_nonpos_and_ne_zero_iff
+  exact Matrix.gaussReduced_apply_ne_zero_iff
     (fun i j hij ↦ by rw [hoff i j hij, adjMatrix_apply]; split_ifs <;> norm_num) hG
-    (fun v _ ↦ hpiv v) hji.ne' (Fin.le_def.1 hji.le)).2
+    (fun v _ ↦ hpiv v) hji.ne' (Fin.le_def.1 hji.le)
 
 end TauCeti
