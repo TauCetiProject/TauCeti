@@ -293,6 +293,12 @@ noncomputable def quotEquivPiCoker : (V ⧸ D) ≃ₗ[R] ∀ i, N i ⧸ range (f
       Submodule.Quotient.mk (P x i) := by
   simp [quotEquivPiCoker]
 
+@[simp] theorem quotEquivPiCoker_symm_apply (x : V) :
+    (quotEquivPiCoker f D P hk hf).symm (fun i ↦ Submodule.Quotient.mk (P x i)) =
+      Submodule.Quotient.mk x := by
+  rw [LinearEquiv.symm_apply_eq]
+  exact funext fun i ↦ (quotEquivPiCoker_mk f D P hk hf x i).symm
+
 end Quotient
 
 instance [Finite ι] [∀ i, Module.Finite R (N i ⧸ range (f i))] :

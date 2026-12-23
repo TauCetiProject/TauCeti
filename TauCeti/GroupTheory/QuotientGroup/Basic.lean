@@ -446,9 +446,7 @@ theorem QuotientAddGroup.exists_fin_add_nsmul_eq {G : Type*} [AddGroup G]
     {t : G} (ht : IsOfFinAddOrder t) (i j : G)
     (hij : (i : G ⧸ AddSubgroup.zmultiples t) = j) :
     ∃ m : Fin (addOrderOf t), i + m.val • t = j := by
-  have h : -i + j ∈ AddSubgroup.zmultiples t := QuotientAddGroup.eq.mp hij
-  rw [← ht.mem_multiples_iff_mem_zmultiples] at h
-  obtain ⟨m, hm⟩ := h
-  dsimp at hm
-  refine ⟨⟨m % addOrderOf t, Nat.mod_lt _ ht.addOrderOf_pos⟩, ?_⟩
-  simp only [mod_addOrderOf_nsmul, hm, add_neg_cancel_left]
+  classical
+  obtain ⟨m, hm, he⟩ := Finset.mem_image.mp
+    (ht.mem_zmultiples_iff_mem_range_addOrderOf.mp (QuotientAddGroup.eq.mp hij))
+  exact ⟨⟨m, Finset.mem_range.mp hm⟩, by simp only [he, add_neg_cancel_left]⟩
