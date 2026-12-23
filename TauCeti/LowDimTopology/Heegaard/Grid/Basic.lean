@@ -242,7 +242,7 @@ has Euler characteristic `1`. -/
 theorem heegaardRegionSystem_eulerMeasure_const_one_eq_zero :
     G.heegaardRegionSystem.eulerMeasure 1 = 0 := by
   refine AddMonoidHom.ext fun D => ?_
-  rw [AddMonoidHom.zero_apply]
+  rw [zero_apply]
   have hsum : ∀ e : Equiv.Perm (Fin n × Fin n), ∑ p, (D (e p) : ℚ) = ∑ p, (D p : ℚ) :=
     fun e => Equiv.sum_comp e fun p => (D p : ℚ)
   have h₁ := hsum ((finRotate n).symm.prodCongr (Equiv.refl (Fin n)))
@@ -515,7 +515,7 @@ theorem maslovIndex_domain (R : GridRectangleBetween x y) :
         (G.gridStateEquivGenerator y) R.toGridRectangle.domain =
       1 + 2 * #(x.pointSet ∩ R.toGridRectangle.interior) := by
   rw [HeegaardRegionSystem.maslovIndex_apply, heegaardRegionSystem_eulerMeasure_const_one_eq_zero,
-    AddMonoidHom.zero_apply, generatorPointMeasure_domain_source,
+    zero_apply, generatorPointMeasure_domain_source,
     generatorPointMeasure_domain_target]
   ring
 

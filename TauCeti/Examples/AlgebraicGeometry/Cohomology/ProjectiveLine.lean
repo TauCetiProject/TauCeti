@@ -127,7 +127,8 @@ theorem cohomologyOneTwistingSheafNegTwoBaseChangeLinearEquiv_cohomologyPullback
 theorem cohomologyOneTwistingSheafNegTwoBaseChangeLinearEquiv_cohomologyBaseChange_tmul (b : B)
     (x : Cohomology (Proj.twistingSheaf (𝒜 R) (-2)) 1) :
     cohomologyOneTwistingSheafNegTwoBaseChangeLinearEquiv R B
-        (cohomologyBaseChange (projectiveLine.isPullback_baseChangeProjection R B) _ 1 (b ⊗ₜ x)) =
+        (cohomologyBaseChange (projectiveLine.isPullback_baseChangeProjection R B).toCommSq
+          _ 1 (b ⊗ₜ x)) =
       cohomologyOneTwistingSheafNegTwoLinearEquiv R x • b := by
   rw [cohomologyBaseChange_tmul, LinearEquiv.map_smul,
     cohomologyOneTwistingSheafNegTwoBaseChangeLinearEquiv_cohomologyPullback, smul_eq_mul,

@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Category.ModuleCat.Presheaf.OfCommRing
 public import Mathlib.CategoryTheory.Sites.LocallySurjective
 public import TauCeti.AlgebraicGeometry.Modules.Localization
 public import TauCeti.Algebra.Category.ModuleCat.Presheaf.Restriction
+import TauCeti.CategoryTheory.Sites.LocallyBijective
 import TauCeti.Algebra.Module.LocalizedModule.Away.Basic
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 
@@ -115,6 +116,19 @@ lemma isLocallySurjective_sheafification_unit (P : PresheafOfModulesOfCommRing.{
   (PresheafOfModules.toPresheaf_map_sheafificationAdjunction_unit_app
     (𝟙 X.ringCatSheaf.obj) P).symm ▸
     Presheaf.isLocallySurjective_toSheafify' (J := Opens.grothendieckTopology X) P.presheaf
+
+/-- On a one-point scheme, sheafification does not change sections over the top open. -/
+lemma bijective_sheafification_unit_app_top_of_unique [Unique X]
+    (P : PresheafOfModulesOfCommRing.{u} X.presheaf) :
+    Function.Bijective (((PresheafOfModules.sheafificationAdjunction
+      (𝟙 X.ringCatSheaf.obj)).unit.app P).app (op ⊤)) := by
+  let ψ := (PresheafOfModules.toPresheaf _).map
+    ((PresheafOfModules.sheafificationAdjunction (𝟙 X.ringCatSheaf.obj)).unit.app P)
+  let _ : Presheaf.IsLocallyInjective (Opens.grothendieckTopology X) ψ :=
+    P.isLocallyInjective_sheafification_unit
+  let _ : Presheaf.IsLocallySurjective (Opens.grothendieckTopology X) ψ :=
+    P.isLocallySurjective_sheafification_unit
+  exact Presheaf.bijective_app_top_of_unique ψ
 
 end PresheafOfModulesOfCommRing
 

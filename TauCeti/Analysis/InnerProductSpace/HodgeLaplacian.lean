@@ -121,7 +121,7 @@ theorem ker_hodgeLaplacian : (A.hodgeLaplacian B).ker = (adjoint A).ker ⊓ B.ke
   refine ⟨fun h ↦ ?_, fun h ↦ by simp [h.1, h.2]⟩
   have h0 := A.inner_hodgeLaplacian_apply_self B v
   rw [h, inner_zero_left, eq_comm, RCLike.ofReal_eq_zero,
-    add_eq_zero_iff_of_nonneg (sq_nonneg _) (sq_nonneg _)] at h0
+    add_eq_zero_iff_of_nonneg_left (sq_nonneg _) (sq_nonneg _)] at h0
   simpa using h0
 
 /-- If `U → V → W` is exact at `V`, the Laplacian at `V` is injective. -/

@@ -280,18 +280,19 @@ with the multiplication coefficient map along `s` gives the multiplication coeff
 `t`. -/
 theorem coeffMap_smoothTensorInducedChangeTransversalIso_hom_comp_coeffMap_smoothTensorInducedMulHom
     (n : ℕ) :
-    ContinuousCohomology.coeffMap
+    (continuousCohomologyFunctor _ _ n).map
         (smoothTensorInducedChangeTransversalIso U hU s t
-          ⟨ofDiscreteModule R U A, ofDiscreteModule_isSmoothDiscrete R U A⟩).hom.hom n ≫
-      ContinuousCohomology.coeffMap
-        (smoothTensorInducedMulHom.{u, v, u} (R := R) U hU A s).hom n =
-      ContinuousCohomology.coeffMap
-        (smoothTensorInducedMulHom.{u, v, u} (R := R) U hU A t).hom n := by
-  rw [← ContinuousCohomology.coeffMap_comp, ← ObjectProperty.FullSubcategory.comp_hom,
+          ⟨ofDiscreteModule R U A, ofDiscreteModule_isSmoothDiscrete R U A⟩).hom.hom ≫
+      (continuousCohomologyFunctor _ _ n).map
+        (smoothTensorInducedMulHom.{u, v, u} (R := R) U hU A s).hom =
+      (continuousCohomologyFunctor _ _ n).map
+        (smoothTensorInducedMulHom.{u, v, u} (R := R) U hU A t).hom := by
+  rw [← CategoryTheory.Functor.map_comp, ← ObjectProperty.FullSubcategory.comp_hom,
     smoothTensorInducedChangeTransversalIso_hom_smoothTensorInducedMulHom.{u, v, u}]
 
 /-- **Cup-product compatibility of smooth tensor-induced multiplication**: on continuous
-cohomology, `ContinuousCohomology.coeffMap` along `smoothTensorInducedMulHom` carries the cup
+cohomology, the coefficient map of `continuousCohomologyFunctor` along `smoothTensorInducedMulHom`
+carries the cup
 product for the tensor-induced multiplication pairing to the canonical multiplication cup product
 `ofDiscreteModuleMulPairing R G A` on `ofDiscreteModule R G A` in every bidegree `(m, n)`. -/
 theorem cup_coeffMap_smoothTensorInducedMulHom (m n : ℕ)
@@ -305,18 +306,18 @@ theorem cup_coeffMap_smoothTensorInducedMulHom (m n : ℕ)
         (DiscreteRep.tensorInduced U hU s
           ((ofSmoothDiscrete R U).obj
             ⟨ofDiscreteModule R U A, ofDiscreteModule_isSmoothDiscrete R U A⟩))).obj) :
-    ContinuousCohomology.coeffMap (smoothTensorInducedMulHom.{u, v, u} (R := R) U hU A s).hom
-        (m + n)
+    (continuousCohomologyFunctor _ _ (m + n)).map
+      (smoothTensorInducedMulHom.{u, v, u} (R := R) U hU A s).hom
         (((ofDiscreteModuleMulPairing R U A).smoothTensorInduced.{u, v, max v u} U hU s
           (A := ⟨ofDiscreteModule R U A, ofDiscreteModule_isSmoothDiscrete R U A⟩)
           (B := ⟨ofDiscreteModule R U A, ofDiscreteModule_isSmoothDiscrete R U A⟩)
           (C := ⟨ofDiscreteModule R U A, ofDiscreteModule_isSmoothDiscrete R U A⟩)).cup.{u, v,
             max v u} m n a b) =
       (ofDiscreteModuleMulPairing R G A).cup.{u, v, max v u} m n
-        (ContinuousCohomology.coeffMap
-          (smoothTensorInducedMulHom.{u, v, u} (R := R) U hU A s).hom m a)
-        (ContinuousCohomology.coeffMap
-          (smoothTensorInducedMulHom.{u, v, u} (R := R) U hU A s).hom n b) :=
+        ((continuousCohomologyFunctor _ _ m).map
+          (smoothTensorInducedMulHom.{u, v, u} (R := R) U hU A s).hom a)
+        ((continuousCohomologyFunctor _ _ n).map
+          (smoothTensorInducedMulHom.{u, v, u} (R := R) U hU A s).hom b) :=
   ((ofDiscreteModuleMulPairing R U A).smoothTensorInduced.{u, v, max v u} U hU s
     (A := ⟨ofDiscreteModule R U A, ofDiscreteModule_isSmoothDiscrete R U A⟩)
     (B := ⟨ofDiscreteModule R U A, ofDiscreteModule_isSmoothDiscrete R U A⟩)
@@ -390,8 +391,8 @@ example {G : Type v} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
             (DiscreteRep.tensorInduced U.toSubgroup U.isOpen' s
               ((ofSmoothDiscrete ℤ U.toSubgroup).obj
                 (SmoothDiscreteTopRep.of ℤ U.toSubgroup A)))).obj.ρ g y) ∧
-    ContinuousCohomology.coeffMap
-        (smoothTensorInducedMulHom.{0, v, 0} (R := ℤ) U.toSubgroup U.isOpen' A s).hom (m + n)
+    (continuousCohomologyFunctor _ _ (m + n)).map
+        (smoothTensorInducedMulHom.{0, v, 0} (R := ℤ) U.toSubgroup U.isOpen' A s).hom
         (((ofDiscreteModuleMulPairing ℤ U.toSubgroup A).smoothTensorInduced.{0, v, v}
           U.toSubgroup U.isOpen' s
           (A := ⟨ofDiscreteModule ℤ U.toSubgroup A,
@@ -401,10 +402,10 @@ example {G : Type v} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
           (C := ⟨ofDiscreteModule ℤ U.toSubgroup A,
             ofDiscreteModule_isSmoothDiscrete ℤ U.toSubgroup A⟩)).cup.{0, v, v} m n a b) =
       (ofDiscreteModuleMulPairing ℤ G A).cup.{0, v, v} m n
-        (ContinuousCohomology.coeffMap
-          (smoothTensorInducedMulHom.{0, v, 0} (R := ℤ) U.toSubgroup U.isOpen' A s).hom m a)
-        (ContinuousCohomology.coeffMap
-          (smoothTensorInducedMulHom.{0, v, 0} (R := ℤ) U.toSubgroup U.isOpen' A s).hom n b) :=
+        ((continuousCohomologyFunctor _ _ m).map
+          (smoothTensorInducedMulHom.{0, v, 0} (R := ℤ) U.toSubgroup U.isOpen' A s).hom a)
+        ((continuousCohomologyFunctor _ _ n).map
+          (smoothTensorInducedMulHom.{0, v, 0} (R := ℤ) U.toSubgroup U.isOpen' A s).hom b) :=
   ⟨by simp, by simp, smoothTensorInduced_of_obj_ρ_mul U.toSubgroup U.isOpen' s,
     cup_coeffMap_smoothTensorInducedMulHom U.toSubgroup U.isOpen' s m n a b⟩
 
