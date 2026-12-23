@@ -132,6 +132,7 @@ theorem coinvariantsAverage_mk (v : V) :
 theorem coinvariantsAverage_mem_invariants (c : Coinvariants σ) :
     σ.coinvariantsAverage hB c ∈ (σ.baseChange B).invariants := by
   obtain ⟨v, rfl⟩ := Coinvariants.mk_surjective σ c
+  rw [coinvariantsAverage_mk]
   exact (σ.baseChange B).smoothAverage_apply_mem_invariants hB _
 
 /-- Averaging coinvariants is natural in intertwining maps. -/

@@ -134,7 +134,9 @@ theorem ker_hodgeSharp :
     (P.fundamentalGroupMk_surjective μ)
   have hker : LinearMap.ker (P.hodgeSharp μ) =
       (Coinvariants.ker (P.fundamentalGroupRepresentation μ)).comap (P.corootSpan ℤ).mkQ :=
-    Submodule.ext fun _ ↦ Coinvariants.mk_eq_zero _
+    Submodule.ext fun x ↦ by
+      rw [LinearMap.mem_ker, hodgeSharp_apply, Coinvariants.mk_eq_zero, Submodule.mem_comap,
+        Submodule.mkQ_apply]
   rw [hker, ← h, toLinearMap_fundamentalGroupMk, Submodule.comap_map_eq, Submodule.ker_mkQ,
     sup_comm]
 
@@ -247,14 +249,16 @@ theorem hodgeDiamond_nsmul (n : ℕ) (x : N) :
 
 /-- **The rational Hodge invariant is fixed by `Γ`.** -/
 theorem hodgeDiamond_mem_invariants (x : N) :
-    b.hodgeDiamond μ x ∈ ((P.dualGaloisRepresentation μ).baseChange ℚ).invariants :=
-  smoothAverage_apply_mem_invariants _ _ _
+    b.hodgeDiamond μ x ∈ ((P.dualGaloisRepresentation μ).baseChange ℚ).invariants := by
+  rw [hodgeDiamond]
+  exact smoothAverage_apply_mem_invariants _ _ _
 
 /-- If the dominant representative is fixed by `Γ`, it is the rational Hodge invariant. -/
 theorem hodgeDiamond_of_dominantRepresentative_mem_invariants {x : N}
     (hx : P.flip.dominantRepresentative b.flip x ∈ (P.dualGaloisRepresentation μ).invariants) :
-    b.hodgeDiamond μ x = 1 ⊗ₜ P.flip.dominantRepresentative b.flip x :=
-  smoothAverage_apply_of_mem_invariants _ _ fun σ ↦ by
+    b.hodgeDiamond μ x = 1 ⊗ₜ P.flip.dominantRepresentative b.flip x := by
+  rw [hodgeDiamond]
+  exact smoothAverage_apply_of_mem_invariants _ _ fun σ ↦ by
     rw [baseChange_apply, LinearMap.baseChange_tmul, hx σ]
 
 /-- If the action is trivial, as for a split group, the rational Hodge invariant is the dominant
@@ -298,10 +302,13 @@ variable {μ}
 the base. -/
 theorem hodgeDiamond_dualGaloisRepresentation {σ : Γ} (hσ : μ σ ∈ b.basedAut) (x : N) :
     b.hodgeDiamond μ (P.dualGaloisRepresentation μ σ x) = b.hodgeDiamond μ x := by
-  rw [hodgeDiamond, dualGaloisRepresentation_apply, dualGaloisAction_apply,
-    dominantRepresentative_smul_of_mem_basedAut _ _ (autFlip_mem_basedAut_flip_iff.mpr hσ),
-    ← dualGaloisAction_apply, ← dualGaloisRepresentation_apply, ← LinearMap.baseChange_tmul,
-    ← baseChange_apply, smoothAverage_apply_apply, hodgeDiamond]
+  have h : (1 : ℚ) ⊗ₜ[ℤ] P.flip.dominantRepresentative b.flip (P.dualGaloisRepresentation μ σ x) =
+      (P.dualGaloisRepresentation μ).baseChange ℚ σ
+        (1 ⊗ₜ P.flip.dominantRepresentative b.flip x) := by
+    simp only [baseChange_apply, LinearMap.baseChange_tmul, dualGaloisRepresentation_apply,
+      dualGaloisAction_apply,
+      dominantRepresentative_smul_of_mem_basedAut _ _ (autFlip_mem_basedAut_flip_iff.mpr hσ)]
+  rw [hodgeDiamond, hodgeDiamond, h, smoothAverage_apply_apply]
 
 section Based
 
@@ -311,6 +318,7 @@ include hμ
 /-- **The rational Hodge invariant is dominant** for an action preserving the base. -/
 theorem hodgeDiamond_mem_dominantChamber [Module.Free ℤ M] [Module.Finite ℤ M] (x : N) :
     b.hodgeDiamond μ x ∈ dominantChamber (P.flip.baseChange ℚ) (b.flip.baseChange ℚ) := by
+  rw [hodgeDiamond]
   refine (convex_dominantChamber _ _).smoothAverage_mem _ fun σ ↦ ?_
   rw [baseChange_apply, LinearMap.baseChange_tmul,
     tmul_mem_dominantChamber_baseChange_iff _ _ one_pos, dualGaloisRepresentation_apply,
@@ -335,6 +343,7 @@ theorem hodgeDiamond_neg (x : N) :
     (1 ⊗ₜ P.flip.dominantRepresentative b.flip x))
   rw [mul_apply_eq_comp, mul_apply_eq_comp, LinearMap.baseChange_tmul,
     DistribSMul.toLinearMap_apply, ← dominantRepresentative_neg] at h
+  rw [hodgeDiamond, hodgeDiamond]
   exact h.symm
 
 end Based

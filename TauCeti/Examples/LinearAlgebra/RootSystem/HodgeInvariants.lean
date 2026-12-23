@@ -104,10 +104,8 @@ variable [IsEmpty ι]
 /-- For the norm-one torus of a quadratic extension, the rational invariant of `μ = 1` is `0`. -/
 example (b : P.Base) [P.flip.IsReduced] : b.hodgeDiamond (normOneTorusAction P) 1 = 0 := by
   have h := b.hodgeDiamond_mem_invariants (normOneTorusAction P) 1 (-1)
-  rw [baseChange_apply, dualGaloisRepresentation_normOneTorusAction_neg_one,
-    LinearMap.baseChange_neg, LinearMap.baseChange_id, LinearMap.neg_apply, LinearMap.id_apply,
-    neg_eq_iff_add_eq_zero, ← two_smul ℚ, smul_eq_zero] at h
-  exact h.resolve_left two_ne_zero
+  have := HasUniqueDiv.of_module_rat (ℚ ⊗[ℤ] ℤ)
+  simpa [dualGaloisRepresentation_normOneTorusAction_neg_one, neg_eq_self] using h
 
 /-- For the norm-one torus of a quadratic extension, `π₁_Γ` is `ℤ/2` and `μ^♯` is the class of `μ`
 modulo `2`. In particular the integral invariant of `μ = 1` is not zero. -/
