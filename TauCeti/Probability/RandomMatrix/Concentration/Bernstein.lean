@@ -6,14 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.RandomMatrix.Concentration.LaplaceTransform
-import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
 import TauCeti.Analysis.Matrix.Exponential.Order
 import TauCeti.Analysis.Matrix.Exponential.Trace
 import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.Matrix.PosDef
 import TauCeti.Analysis.Matrix.Resolvent.HermitianDilation
-import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.ExpLog
-import TauCeti.LinearAlgebra.Matrix.PosSemidef
 import TauCeti.MeasureTheory.Integral.Bochner.Matrix
 import TauCeti.Probability.Moments.Bernstein.Basic
 import TauCeti.Probability.RandomMatrix.Integrability
@@ -27,7 +24,7 @@ of Tropp bounds the largest eigenvalue of the sum:
 
 `P(λ_max(∑ₖ Xₖ) ≥ t) ≤ d exp (-t² / (2 (σ² + b t / 3)))` for `t ≥ 0`.
 
-When `‖Xₖ‖ ≤ L`, the Euclidean operator norm satisfies:
+When `‖Xₖ‖ ≤ L`, the Euclidean operator norm satisfies, for `t > 0`:
 
 `P(‖∑ₖ Xₖ‖ ≥ t) ≤ 2 d exp (-t² / (2 (v + L t / 3)))` with `v = ‖∑ₖ E Xₖ²‖`.
 
@@ -36,7 +33,7 @@ This is the Hermitian case of the rectangular inequality below.
 For independent random `d₁ × d₂` matrices `Zₖ` with mean zero and `‖Zₖ‖ ≤ L`, the Hermitian
 dilations `[[0, Zₖᴴ], [Zₖ, 0]]` are Hermitian of size `d₁ + d₂`, their squares are block diagonal
 with the Gram matrices `Zₖᴴ Zₖ` and `Zₖ Zₖᴴ`, and the largest eigenvalue of the dilation of
-`∑ₖ Zₖ` is `‖∑ₖ Zₖ‖`. The largest-eigenvalue bound therefore gives the rectangular inequality
+`∑ₖ Zₖ` is `‖∑ₖ Zₖ‖`. The largest-eigenvalue bound therefore gives the rectangular inequality, for `t > 0`:
 
 `P(‖∑ₖ Zₖ‖ ≥ t) ≤ (d₁ + d₂) exp (-t² / (2 (v + L t / 3)))`
 with `v = max ‖∑ₖ E Zₖ Zₖᴴ‖ ‖∑ₖ E Zₖᴴ Zₖ‖`.
@@ -244,50 +241,6 @@ theorem measureReal_exists_le_mem_spectrum_sum_le_bernstein (hind : iIndepFun X 
   ring_nf
 
 open scoped Matrix in
-/-- The second moments of the Hermitian dilations `[[0, Zᵢᴴ], [Zᵢ, 0]]` of bounded random
-rectangular matrices are block diagonal with the Gram moments `E Zᵢᴴ Zᵢ` and `E Zᵢ Zᵢᴴ`, so their
-sum is at most `max ‖∑ᵢ E Zᵢ Zᵢᴴ‖ ‖∑ᵢ E Zᵢᴴ Zᵢ‖` times the identity. -/
-private theorem sum_integral_fromBlocks_zero_conjTranspose_mul_self_le [IsFiniteMeasure μ]
-    {m : Type*} [Fintype m] [DecidableEq m] {Z : ι → Ω → Matrix m n ℂ} (s : Finset ι)
-    (hZm : ∀ i ∈ s, AEMeasurable (Z i) μ) {L : ℝ} (hZL : ∀ i ∈ s, ∀ᵐ ω ∂μ, ‖Z i ω‖ ≤ L) :
-    ∑ i ∈ s, ∫ ω, Matrix.fromBlocks 0 (Z i ω)ᴴ (Z i ω) 0 *
-        Matrix.fromBlocks 0 (Z i ω)ᴴ (Z i ω) 0 ∂μ ≤
-      max ‖∑ i ∈ s, ∫ ω, Z i ω * (Z i ω)ᴴ ∂μ‖ ‖∑ i ∈ s, ∫ ω, (Z i ω)ᴴ * Z i ω ∂μ‖ •
-        (1 : Matrix (n ⊕ m) (n ⊕ m) ℂ) := by
-  have hZ₁ (i : ι) (hi : i ∈ s) : Integrable (fun ω ↦ (Z i ω)ᴴ * Z i ω) μ :=
-    (MemLp.of_bound (hZm i hi).aestronglyMeasurable L (hZL i hi)).integrable_conjTranspose_mul_self
-  -- `Z Zᴴ` is the Gram product of `Zᴴ`, which has the same norm.
-  have hZ₂ (i : ι) (hi : i ∈ s) : Integrable (fun ω ↦ Z i ω * (Z i ω)ᴴ) μ := by
-    have hZ : MemLp (fun ω ↦ (Z i ω)ᴴ) 2 μ :=
-      .of_bound (continuous_id.matrix_conjTranspose.comp_aestronglyMeasurable
-        (hZm i hi).aestronglyMeasurable) L
-        ((hZL i hi).mono fun ω hω ↦ by simpa only [Matrix.l2_opNorm_conjTranspose] using hω)
-    simpa only [Matrix.conjTranspose_conjTranspose] using hZ.integrable_conjTranspose_mul_self
-  have hV : ∑ i ∈ s, ∫ ω, Matrix.fromBlocks 0 (Z i ω)ᴴ (Z i ω) 0 *
-      Matrix.fromBlocks 0 (Z i ω)ᴴ (Z i ω) 0 ∂μ = Matrix.fromBlocks
-        (∑ i ∈ s, ∫ ω, (Z i ω)ᴴ * Z i ω ∂μ) 0 0 (∑ i ∈ s, ∫ ω, Z i ω * (Z i ω)ᴴ ∂μ) := by
-    have hB (i : ι) (hi : i ∈ s) :
-        ∫ ω, Matrix.fromBlocks ((Z i ω)ᴴ * Z i ω) 0 0 (Z i ω * (Z i ω)ᴴ) ∂μ =
-        Matrix.fromBlocks (∫ ω, (Z i ω)ᴴ * Z i ω ∂μ) 0 0 (∫ ω, Z i ω * (Z i ω)ᴴ ∂μ) := by
-      simpa only [Pi.zero_apply, integral_zero] using integral_fromBlocks (hZ₁ i hi)
-        (integrable_zero Ω (Matrix n m ℂ) μ) (integrable_zero Ω (Matrix m n ℂ) μ) (hZ₂ i hi)
-    simp only [Matrix.fromBlocks_zero_conjTranspose_mul_self]
-    rw [Finset.sum_congr rfl hB]
-    ext (k | k) (l | l) <;> simp [Matrix.sum_apply]
-  -- Both Gram moments are Hermitian, hence at most their norms times the identity.
-  have hH := isSelfAdjoint_sum s fun i _ ↦ IsSelfAdjoint.of_nonneg
-    (integral_mul_self_nonneg (μ := μ) (ae_of_all _ fun ω ↦
-      Matrix.isHermitian_fromBlocks_zero_conjTranspose (Z i ω)))
-  rw [hV, ← Matrix.isHermitian_iff_isSelfAdjoint, Matrix.isHermitian_fromBlocks_iff] at hH
-  obtain ⟨h₁₁, -, -, h₂₂⟩ := hH
-  rw [hV, ← Matrix.fromBlocks_one, Matrix.fromBlocks_smul, smul_zero, smul_zero,
-    Matrix.fromBlocks_le_fromBlocks_iff]
-  exact ⟨h₁₁.isSelfAdjoint.le_norm_smul_one.trans
-      (smul_le_smul_of_nonneg_right (le_max_right _ _) zero_le_one),
-    h₂₂.isSelfAdjoint.le_norm_smul_one.trans
-      (smul_le_smul_of_nonneg_right (le_max_left _ _) zero_le_one)⟩
-
-open scoped Matrix in
 /-- **The rectangular matrix Bernstein inequality** (Tropp 2012, Theorem 1.6). Let `Zᵢ` be
 independent random complex `d₁ × d₂` matrices, for `i ∈ s` with mean zero and `‖Zᵢ‖ ≤ L` almost
 surely, and let `v = max ‖∑ᵢ E Zᵢ Zᵢᴴ‖ ‖∑ᵢ E Zᵢᴴ Zᵢ‖` over `s`. Then for `t > 0` the Euclidean
@@ -326,7 +279,8 @@ theorem measureReal_le_norm_sum_le_bernstein_rectangular {m : Type*} [Fintype m]
       (hXm i hi).aestronglyMeasurable (hXL i hi)) hmeanX
     (fun i hi ↦ (hXL i hi).mono fun ω hω x hx ↦
       (le_abs_self x).trans ((spectrum.norm_le_norm_of_mem hx).trans hω))
-    (sum_integral_fromBlocks_zero_conjTranspose_mul_self_le s hZm hZL) ht.le
+    (MeasureTheory.sum_integral_fromBlocks_zero_conjTranspose_mul_self_le s fun i hi ↦
+      .of_bound (hZm i hi).aestronglyMeasurable L (hZL i hi)) ht.le
   rw [Fintype.card_sum, Nat.cast_add, add_comm] at h
   -- The largest eigenvalue of the dilation of `∑ᵢ Zᵢ` is `‖∑ᵢ Zᵢ‖`.
   refine le_trans (measureReal_mono fun ω hω ↦ ?_) h
