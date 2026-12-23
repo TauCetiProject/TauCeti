@@ -19,6 +19,7 @@ import Mathlib.RingTheory.Polynomial.UniqueFactorization
 import Mathlib.RingTheory.PrincipalIdealDomainOfPrime
 import TauCeti.RingTheory.Ideal.Height
 import TauCeti.RingTheory.Jacobson.Int
+import TauCeti.RingTheory.Localization.FractionRing.Lift
 
 /-!
 # The localized coefficient ring for the quantum Serre presentation
@@ -216,16 +217,8 @@ theorem exists_comp_algebraMap_eq_specialize_iff (F : Type*) [Field F]
     [Algebra SerreCoefficientRing F] [IsFractionRing SerreCoefficientRing F]
     {K : Type*} [Field K] {q : K} (hq : IsGenericQuantumParameter q) :
     (∃ g : F →+* K, g.comp (algebraMap SerreCoefficientRing F) = (specialize hq).toRingHom) ↔
-      Transcendental ℤ q := by
-  -- For a general domain, so that the definition of `SerreCoefficientRing` is not unfolded.
-  have key {A : Type} [CommRing A] [IsDomain A] [Algebra A F] [IsFractionRing A F] (φ : A →+* K) :
-      (∃ g : F →+* K, g.comp (algebraMap A F) = φ) ↔ Function.Injective φ := by
-    constructor
-    · rintro ⟨g, rfl⟩
-      exact g.injective.comp (IsFractionRing.injective A F)
-    · intro h
-      exact ⟨IsFractionRing.lift h, RingHom.ext fun x => IsFractionRing.lift_algebraMap h x⟩
-  exact (key (specialize hq).toRingHom).trans (specialize_injective_iff hq)
+      Transcendental ℤ q :=
+  (IsFractionRing.exists_comp_algebraMap_eq_iff_injective _).trans (specialize_injective_iff hq)
 
 /-- A homomorphism out of the coefficient ring is determined by the image of its parameter. -/
 @[ext]
