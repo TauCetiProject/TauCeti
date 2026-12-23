@@ -124,7 +124,7 @@ theorem exists_lower_eq_some (hp : IsUniformLimit u p) {F : Dual 𝕜 V} {x : V}
     obtain ⟨M, hM⟩ := hp.exists_forall_le l (half_pos hε)
     obtain ⟨N, hN⟩ := hp.exists_forall_le F (div_pos hε hK)
     refine ⟨max M N, fun n hn t => (abs_evalAt_sub_le_of_lower_eq_some (hp.isForward_apply n)
-      hp.isForward (hp.endpoint_fst n) (hu n) hp' (hN n (le_of_max_le_right hn))
+      hp.isForward (hu n) hp' (hN n (le_of_max_le_right hn))
       (hM n (le_of_max_le_left hn)) t).trans ?_⟩
     have : 2 * (ε / (4 * (|l x| + 1))) * |l x| ≤ ε / 2 := by
       rw [show 2 * (ε / (4 * (|l x| + 1))) * |l x| = ε / 2 * (|l x| / (|l x| + 1)) by
