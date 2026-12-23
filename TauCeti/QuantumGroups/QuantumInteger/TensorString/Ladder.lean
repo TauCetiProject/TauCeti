@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.QuantumInteger.TensorString.Extremal
+import TauCeti.LinearAlgebra.Charpoly.CyclicBlock
 
 /-!
 # Tensor products of two strings
@@ -24,12 +25,14 @@ for `k ≤ l` and `k ≤ m`: `E` sends `F^(n+1) w_k` to `[l + m - 2k - n] F^(n) 
 `F^(n) w_k = 0` for `n > l + m - 2k`.
 
 The definition is symmetric: the family that is `p (l - b) (m - a)` for `a ≤ m` and `b ≤ l`, and
-zero otherwise, is a tensor ladder for `E`, `F` and the lengths `m`, `l`. For generic `Q` the last
-vector of the string through `w_k` is a nonzero multiple of the extremal vector of that ladder.
+zero otherwise, is a tensor ladder for `E`, `F` and the lengths `m`, `l`. For generic `Q`, `k ≤ l`
+and `k ≤ m`, the last vector `F^(l+m-2k) w_k` of the string through `w_k` is a nonzero multiple of
+the extremal vector of that ladder.
 
-The strings need only the two formulas for `F` and `E`, not the independence of the vectors. The
-formula for `F` is the predicate `TauCeti.IsTensorStringRaising`, and that for `E` is
-`TauCeti.IsTensorStringLowering`.
+The formulas for the action on the strings need only those for `F` and `E`, not the independence of
+the vectors. That `F^(n) w_k` vanishes for `n > l + m - 2k` needs in addition that `p a b = 0` if
+`a > l` or `b > m`. The formula for `F` is the predicate `TauCeti.IsTensorStringRaising`, and that
+for `E` is `TauCeti.IsTensorStringLowering`.
 
 There are two applications. Lusztig's generators act on `F^(a) x ⊗ F^(b) y` as a tensor ladder with
 `Q = q`, and Kashiwara's generators act on `f^(b) x ⊗ f^(a) y` as a tensor ladder with `Q = q⁻¹`.
@@ -145,7 +148,8 @@ private theorem sum_quantumInteger_smul (n : ℕ) (u : ℕ → ℕ → P) :
 
 namespace IsTensorStringRaising
 
-/-- The divided powers of an operator that acts like `F` on a tensor product of two strings. -/
+/-- For generic `Q`, the action of the divided powers of an operator that acts like `F` on a tensor
+product of two strings. -/
 theorem isTensorStringAction (h : IsTensorStringRaising Q m p F)
     (hQ : IsGenericQuantumParameter Q) :
     IsTensorStringAction Q m p (quantumDividedPower Q F) := by
@@ -215,11 +219,13 @@ private theorem F_ite_left (h : IsTensorStringRaising Q m p F) (a b : ℕ) :
     module
 
 /-- `F` on the part of `E (p a b)` that lowers the second index, up to a power of `Q`. -/
-private theorem F_ite_right (h : IsTensorStringRaising Q m p F) (hQ0 : Q ≠ 0) (a b : ℕ) :
+private theorem F_ite_right (h : IsTensorStringRaising Q m p F) (a b : ℕ) :
     F (if b = 0 then 0 else quantumInteger Q ((m : ℤ) - b + 1) • p a (b - 1)) =
       (Q ^ (-((m : ℤ) - 2 * b)) * Q ^ (-2 : ℤ) * quantumInteger Q ((a : ℤ) + 1)) •
           (if b = 0 then 0 else quantumInteger Q ((m : ℤ) - b + 1) • p (a + 1) (b - 1)) +
         (quantumInteger Q b * quantumInteger Q ((m : ℤ) - b + 1)) • p a b := by
+  rcases eq_or_ne Q 0 with rfl | hQ0
+  · simp [quantumInteger_def]
   rcases b with _ | b
   · simp
   · rw [ite_eq_right b.succ_ne_zero, ite_eq_right b.succ_ne_zero, Nat.add_sub_cancel, map_smul,
@@ -235,7 +241,7 @@ theorem commutator_apply (h : IsTensorStringRaising Q m p F)
   have hF := isTensorStringRaising_iff.1 h
   have hE := isTensorStringLowering_iff.1 h'
   rcases eq_or_ne Q 0 with rfl | hQ0
-  · -- All quantum integers with parameter `0` are `0`, hence so are both operators.
+  · -- All quantum integers with parameter `0` are `0`, so `E` and `F` vanish on the `p a b`.
     have hz (r : ℤ) : quantumInteger (0 : K) r = 0 := by simp [quantumInteger_def]
     simp [hF, hE, hz]
   have e1 := quantumInteger_sub Q ((l : ℤ) - a) a
@@ -272,12 +278,18 @@ theorem commutator_apply (h : IsTensorStringRaising Q m p F)
     ring
   have h₃ : E (p a b) = x₀ + Q ^ ((l : ℤ) - 2 * a) • y₀ := by
     rw [hE, smul_ite, smul_zero, smul_smul]
-  have h₄ := h.F_ite_left (l := l) a b
-  have h₅ := h.F_ite_right hQ0 a b
-  rw [e3, e1, e2, hF, map_add, map_smul, map_smul, h₁, h₂, h₃, map_add, map_smul, h₄, h₅]
+  have h₄ : F x₀ = (Q ^ (-((m : ℤ) - 2 * b)) * quantumInteger Q a *
+      quantumInteger Q ((l : ℤ) - a + 1)) • p a b + quantumInteger Q ((b : ℤ) + 1) • x₁ :=
+    h.F_ite_left a b
+  have h₅ : F y₀ = (Q ^ (-((m : ℤ) - 2 * b)) * Q ^ (-2 : ℤ) * quantumInteger Q ((a : ℤ) + 1)) • y₁ +
+      (quantumInteger Q b * quantumInteger Q ((m : ℤ) - b + 1)) • p a b :=
+    h.F_ite_right a b
+  rw [e3, e1, e2, hF a b]
+  simp only [map_add, map_smul, h₁, h₂, h₃, h₄, h₅]
   module
 
-/-- Vectors of weight `c`: combinations of the `p a b` with `a + b = c`. -/
+/-- The span of the `p a b` on the antidiagonal `a + b = c`. In the tensor product of two strings of
+lengths `l` and `m` these vectors have weight `l + m - 2c`. -/
 private def weightSpan (K : Type*) {P : Type*} [Field K] [AddCommGroup P] [Module K P]
     (p : ℕ → ℕ → P) (c : ℕ) : Submodule K P :=
   Submodule.span K {z | ∃ a b, a + b = c ∧ p a b = z}
@@ -300,9 +312,8 @@ private theorem commutator_of_mem (h : IsTensorStringRaising Q m p F)
   refine LinearMap.eqOn_span (f := E ∘ₗ F)
     (g := F ∘ₗ E + quantumInteger Q ((l : ℤ) + m - 2 * c) • LinearMap.id) ?_ hz
   rintro _ ⟨a, b, rfl, rfl⟩
-  rw [LinearMap.comp_apply, h.commutator_apply h']
-  push_cast
-  rfl
+  simp only [LinearMap.comp_apply, LinearMap.add_apply, LinearMap.smul_apply, LinearMap.id_apply,
+    h.commutator_apply h', Nat.cast_add]
 
 private theorem extremalVector_mem_weightSpan :
     extremalVector Q l m k p ∈ weightSpan K p k := by
@@ -311,17 +322,13 @@ private theorem extremalVector_mem_weightSpan :
   have : b ≤ k := by simpa [Nat.lt_succ_iff] using hb
   omega
 
-private theorem dividedPower_mem_weightSpan (h : IsTensorStringRaising Q m p F)
-    (hQ : IsGenericQuantumParameter Q) (n : ℕ) :
+private theorem dividedPower_mem_weightSpan (h : IsTensorStringRaising Q m p F) (n : ℕ) :
     quantumDividedPower Q F n (extremalVector Q l m k p) ∈ weightSpan K p (k + n) := by
-  induction n with
-  | zero => simpa using extremalVector_mem_weightSpan
-  | succ n ih =>
-    rw [← (Submodule.smul_mem_iff _ (quantumInteger_ne_zero hQ (r := (n : ℤ) + 1) (by omega))),
-      F.smul_quantumDividedPower_succ_apply (quantumFactorial_ne_zero hQ _)]
-    exact h.F_mem_weightSpan ih
+  rw [quantumDividedPower_def, LinearMap.smul_apply]
+  exact Submodule.smul_mem _ _ (LinearMap.mapsTo_pow_add_natCast (V := weightSpan K p)
+    (fun _ _ hz => h.F_mem_weightSpan hz) n k extremalVector_mem_weightSpan)
 
-/-- `E F^(n+1) w_k = [l + m - 2k - n] F^(n) w_k`. -/
+/-- `E F^(n+1) w_k = [l + m - 2k - n] F^(n) w_k` for generic `Q`, `k ≤ l` and `k ≤ m`. -/
 theorem E_dividedPower_succ (h : IsTensorStringRaising Q m p F)
     (h' : IsTensorStringLowering Q l m p E) (hQ : IsGenericQuantumParameter Q)
     (hkl : k ≤ l) (hkm : k ≤ m) (n : ℕ) :
@@ -332,7 +339,7 @@ theorem E_dividedPower_succ (h : IsTensorStringRaising Q m p F)
   refine smul_right_injective P (hi n) ?_
   beta_reduce
   rw [← map_smul, F.smul_quantumDividedPower_succ_apply (quantumFactorial_ne_zero hQ _),
-    h.commutator_of_mem h' (h.dividedPower_mem_weightSpan hQ n)]
+    h.commutator_of_mem h' (h.dividedPower_mem_weightSpan n)]
   have e := quantumInteger_sub Q ((l : ℤ) + m - 2 * k - n) n
   rw [show (l : ℤ) + m - 2 * k - n - n = l + m - 2 * (k + n : ℕ) by push_cast; ring] at e
   rw [e]
@@ -350,7 +357,8 @@ theorem E_dividedPower_succ (h : IsTensorStringRaising Q m p F)
     rw [show (l : ℤ) + m - 2 * k - (n + 1) + 1 = l + m - 2 * k - n by ring]
     ring
 
-/-- The string through `w_k` has length `l + m - 2k`: longer divided powers of `F` kill `w_k`. -/
+/-- Let `Q` be generic, `k ≤ l` and `k ≤ m`, and let `p a b = 0` if `a > l` or `b > m`. Then
+`F^(n) w_k = 0` for `n > l + m - 2k`. -/
 theorem dividedPower_extremalVector_eq_zero (h : IsTensorStringRaising Q m p F)
     (h' : IsTensorStringLowering Q l m p E) (hp : ∀ a b, l < a ∨ m < b → p a b = 0)
     (hQ : IsGenericQuantumParameter Q) (hkl : k ≤ l) (hkm : k ≤ m) {n : ℕ}
@@ -361,20 +369,17 @@ theorem dividedPower_extremalVector_eq_zero (h : IsTensorStringRaising Q m p F)
       rw [weightSpan, Submodule.span_le]
       rintro _ ⟨a, b, hab, rfl⟩
       exact hp _ _ (by omega)
-    exact (Submodule.mem_bot K).1 (h0 (h.dividedPower_mem_weightSpan hQ n))
+    exact (Submodule.mem_bot K).1 (h0 (h.dividedPower_mem_weightSpan n))
   -- Descend from a large divided power: the scalars `[l + m - 2k - n]` are nonzero.
-  suffices H : ∀ j n, l + m < n + 2 * k → l + m < n + j →
-      quantumDividedPower Q F n (extremalVector Q l m k p) = 0 from H (l + m + 1) n hn (by omega)
-  intro j
-  induction j with
-  | zero => exact fun n _ h2 => hbig n (by omega)
-  | succ j ih =>
-    intro n h1 h2
-    have h3 := h.E_dividedPower_succ h' hQ hkl hkm n
-    rw [ih (n + 1) (by omega) (by omega), map_zero] at h3
-    exact (smul_eq_zero.1 h3.symm).resolve_left (quantumInteger_ne_zero hQ (by omega))
+  refine Nat.decreasingInduction'
+    (motive := fun n => quantumDividedPower Q F n (extremalVector Q l m k p) = 0)
+    (fun r _ hr ih => ?_) (Nat.le_add_right n (l + m + 1)) (hbig _ (by omega))
+  have h3 := h.E_dividedPower_succ h' hQ hkl hkm r
+  rw [ih, map_zero] at h3
+  exact (smul_eq_zero.1 h3.symm).resolve_left (quantumInteger_ne_zero hQ (by omega))
 
-/-- `E^(j) F^(N) w_k = F^(N - j) w_k` for the length `N = l + m - 2k` of the string. -/
+/-- `E^(j) F^(N) w_k = F^(N - j) w_k` for `N = l + m - 2k` and `j ≤ N`, where `Q` is generic,
+`k ≤ l` and `k ≤ m`. In the statement `N = i + j`. -/
 theorem dividedPower_E_dividedPower (h : IsTensorStringRaising Q m p F)
     (h' : IsTensorStringLowering Q l m p E) (hQ : IsGenericQuantumParameter Q)
     (hkl : k ≤ l) (hkm : k ≤ m) {i j : ℕ}
@@ -403,16 +408,13 @@ end IsTensorStringRaising
 
 /-! ### Tensor ladders -/
 
-namespace IsTensorLadder
-
-/-- The action of `E` on the flipped ladder is that of `F` on a ladder of lengths `m`, `l`. -/
-private theorem apply_flipLadder (h : IsTensorLadder Q l m p F E) (a b : ℕ) :
-    E (flipLadder l m p a b) =
-      (Q ^ (-((l : ℤ) - 2 * b)) * quantumInteger Q ((a : ℤ) + 1)) • flipLadder l m p (a + 1) b +
-        quantumInteger Q ((b : ℤ) + 1) • flipLadder l m p a (b + 1) := by
+/-- The action of `E` on the flipped family is that of `F` on a ladder of lengths `m`, `l`. -/
+private theorem IsTensorStringLowering.raising_flipLadder (h : IsTensorStringLowering Q l m p E) :
+    IsTensorStringRaising Q l (flipLadder l m p) E := by
+  refine isTensorStringRaising_iff.2 fun a b => ?_
   by_cases hab : a ≤ m ∧ b ≤ l
   · obtain ⟨ha, hb⟩ := hab
-    rw [flipLadder_of_le ha hb, isTensorStringLowering_iff.1 h.lowering, add_comm]
+    rw [flipLadder_of_le ha hb, isTensorStringLowering_iff.1 h, add_comm]
     congr 1
     · rcases ha.eq_or_lt with rfl | ha'
       · rw [ite_eq_left (Nat.sub_self a), flipLadder_eq_zero (by omega), smul_zero]
@@ -435,23 +437,25 @@ private theorem apply_flipLadder (h : IsTensorLadder Q l m p F E) (a b : ℕ) :
   · rw [flipLadder_eq_zero (by omega), flipLadder_eq_zero (by omega),
       flipLadder_eq_zero (by omega), map_zero, smul_zero, smul_zero, add_zero]
 
-/-- The action of `F` on the flipped ladder is that of `E` on a ladder of lengths `m`, `l`. -/
-private theorem isTensorStringLowering_flipLadder (h : IsTensorLadder Q l m p F E) :
+/-- If `p a b = 0` for `a > l` or `b > m`, then the action of `F` on the flipped family is that of
+`E` on a ladder of lengths `m`, `l`. -/
+private theorem IsTensorStringRaising.lowering_flipLadder (h : IsTensorStringRaising Q m p F)
+    (hp : ∀ a b, l < a ∨ m < b → p a b = 0) :
     IsTensorStringLowering Q m l (flipLadder l m p) F := by
   refine isTensorStringLowering_iff.2 fun a b => ?_
   by_cases hab : a ≤ m ∧ b ≤ l
   · obtain ⟨ha, hb⟩ := hab
-    rw [flipLadder_of_le ha hb, isTensorStringRaising_iff.1 h.raising, add_comm]
+    rw [flipLadder_of_le ha hb, isTensorStringRaising_iff.1 h, add_comm]
     congr 1
     · rcases Nat.eq_zero_or_pos a with rfl | ha'
-      · rw [ite_eq_left rfl, h.eq_zero _ _ (by omega), smul_zero]
+      · rw [ite_eq_left rfl, hp _ _ (by omega), smul_zero]
       · rw [ite_eq_right (by omega), flipLadder_of_le (by omega) hb,
           show m - (a - 1) = m - a + 1 by omega]
         congr 2
         push_cast [Nat.cast_sub ha]
         ring
     · rcases Nat.eq_zero_or_pos b with rfl | hb'
-      · rw [ite_eq_left rfl, h.eq_zero _ _ (by omega), smul_zero]
+      · rw [ite_eq_left rfl, hp _ _ (by omega), smul_zero]
       · rw [ite_eq_right (by omega), flipLadder_of_le ha (by omega),
           show l - (b - 1) = l - b + 1 by omega]
         congr 2
@@ -480,11 +484,32 @@ private theorem isTensorStringLowering_flipLadder (h : IsTensorLadder Q l m p F 
         · rw [flipLadder_eq_zero (by omega), smul_zero]
     rw [h1, h2, add_zero]
 
+/-- If `p a b = 0` for `a > l` or `b > m`, then a combination of the `p a b` with
+`a + b = l + m - k` is one of the vectors of the flipped family on the antidiagonal of index `k`. -/
+private theorem exists_sum_of_mem (hp : ∀ a b, l < a ∨ m < b → p a b = 0) (hk : k ≤ l + m) {z : P}
+    (hz : z ∈ IsTensorStringRaising.weightSpan K p (l + m - k)) :
+    ∃ d : ℕ → K, z = ∑ b ∈ range (k + 1), d b • flipLadder l m p (k - b) b := by
+  have hz' : z ∈ Submodule.span K
+      ((fun b => flipLadder l m p (k - b) b) '' (range (k + 1) : Set ℕ)) := by
+    refine Submodule.span_le.2 ?_ hz
+    rintro _ ⟨a, b, hab, rfl⟩
+    by_cases h' : l < a ∨ m < b
+    · rw [hp _ _ h']
+      exact zero_mem _
+    · refine Submodule.subset_span ⟨l - a, mem_coe.2 (mem_range.2 (by omega)), ?_⟩
+      beta_reduce
+      rw [flipLadder_of_le (by omega) (by omega)]
+      congr 1 <;> omega
+  obtain ⟨d, hd⟩ := (Submodule.mem_span_image_finset_iff_exists_fun' K).1 hz'
+  exact ⟨d, hd.symm⟩
+
+namespace IsTensorLadder
+
 /-- **The symmetry of tensor ladders**: read from the last vector, a tensor ladder for `F`, `E` is
 one for `E`, `F`. -/
 theorem flip (h : IsTensorLadder Q l m p F E) : IsTensorLadder Q m l (flipLadder l m p) E F where
-  raising := isTensorStringRaising_iff.2 h.apply_flipLadder
-  lowering := h.isTensorStringLowering_flipLadder
+  raising := h.lowering.raising_flipLadder
+  lowering := h.raising.lowering_flipLadder h.eq_zero
   eq_zero a b hab := flipLadder_eq_zero hab
   linearIndepOn := by
     have h' := LinearIndependent.comp h.linearIndepOn
@@ -501,34 +526,15 @@ theorem flip (h : IsTensorLadder Q l m p F E) : IsTensorLadder Q m l (flipLadder
         (Set.Iic m ×ˢ Set.Iic l) := h'
     exact h''.congr fun r hr => (flipLadder_of_le hr.1 hr.2).symm
 
-/-- A combination of the `p a b` with `a + b = l + m - k`, in the coordinates of the flipped
-ladder. -/
-private theorem exists_sum_of_mem (h : IsTensorLadder Q l m p F E) (hkm : k ≤ m) {z : P}
-    (hkl : k ≤ l) (hz : z ∈ IsTensorStringRaising.weightSpan K p (l + m - k)) :
-    ∃ d : ℕ → K, z = ∑ b ∈ range (k + 1), d b • flipLadder l m p (k - b) b := by
-  have hz' : z ∈ Submodule.span K
-      ((fun b => flipLadder l m p (k - b) b) '' (range (k + 1) : Set ℕ)) := by
-    refine Submodule.span_le.2 ?_ hz
-    rintro _ ⟨a, b, hab, rfl⟩
-    by_cases h' : l < a ∨ m < b
-    · rw [h.eq_zero _ _ h']
-      exact zero_mem _
-    · refine Submodule.subset_span ⟨l - a, mem_coe.2 (mem_range.2 (by omega)), ?_⟩
-      beta_reduce
-      rw [flipLadder_of_le (by omega) (by omega)]
-      congr 1 <;> omega
-  obtain ⟨d, hd⟩ := (Submodule.mem_span_image_finset_iff_exists_fun' K).1 hz'
-  exact ⟨d, hd.symm⟩
-
-/-- The last vector of the string through `w_k` is a nonzero multiple of the extremal vector of the
-flipped ladder. -/
+/-- For generic `Q`, `k ≤ l` and `k ≤ m`, the last vector of the string through `w_k` is a nonzero
+multiple of the extremal vector of the flipped ladder. -/
 theorem exists_eq_smul (h : IsTensorLadder Q l m p F E) (hQ : IsGenericQuantumParameter Q)
     (hkl : k ≤ l) (hkm : k ≤ m) :
     ∃ c : K, c ≠ 0 ∧ quantumDividedPower Q F (m - k + (l - k)) (extremalVector Q l m k p) =
       c • extremalVector Q m l k (flipLadder l m p) := by
-  have hz := h.raising.dividedPower_mem_weightSpan (l := l) hQ (k := k) (m - k + (l - k))
+  have hz := h.raising.dividedPower_mem_weightSpan (l := l) (k := k) (m - k + (l - k))
   rw [show k + (m - k + (l - k)) = l + m - k by omega] at hz
-  obtain ⟨d, hd⟩ := h.exists_sum_of_mem hkm hkl hz
+  obtain ⟨d, hd⟩ := exists_sum_of_mem h.eq_zero (by omega) hz
   have hli : LinearIndepOn K (fun b => flipLadder l m p (k - b - 1) b) (range k : Set ℕ) :=
     LinearIndependent.comp h.flip.linearIndepOn
       (fun b : (range k : Set ℕ) => ⟨(k - (b : ℕ) - 1, (b : ℕ)), by
@@ -547,7 +553,7 @@ theorem exists_eq_smul (h : IsTensorLadder Q l m p F E) (hQ : IsGenericQuantumPa
   have h1 := h.raising.dividedPower_E_dividedPower h.lowering hQ hkl hkm (i := 0)
     (j := m - k + (l - k)) (by omega)
   rw [zero_add, hc, h0, zero_smul, map_zero, quantumDividedPower_zero, one_apply_eq_self] at h1
-  exact extremalVector_ne_zero h.linearIndepOn hkl h1.symm
+  exact h.linearIndepOn.extremalVector_ne_zero hkl h1.symm
 
 end IsTensorLadder
 

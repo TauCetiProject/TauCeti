@@ -460,8 +460,8 @@ theorem _root_.Module.End.quantumDividedPower_apply_eq_zero_of_le (F : Module.En
   · have hx : (F ^ n) x = 0 := by
       rw [← quantumFactorial_smul_quantumDividedPower (quantumFactorial_ne_zero_of_le hn hn') F,
         LinearMap.smul_apply, h, smul_zero]
-    rw [quantumDividedPower_def, LinearMap.smul_apply, ← Nat.sub_add_cancel hn, pow_add,
-      mul_apply_eq_comp, hx, map_zero, smul_zero]
+    rw [quantumDividedPower_def, LinearMap.smul_apply, Module.End.pow_map_zero_of_le hn hx,
+      smul_zero]
 
 /-- The divided powers of the conjugate of `F` by `e` send `e x` to `e (F^(n) x)`. -/
 @[simp]

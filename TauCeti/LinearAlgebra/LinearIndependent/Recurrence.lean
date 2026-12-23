@@ -10,10 +10,11 @@ public import Mathlib.LinearAlgebra.LinearIndependent.Defs
 /-!
 # Two-term recurrences from a linear relation
 
-Let `r 0, …, r (k - 1)` be linearly independent. If the combination of the `r b` with coefficients
-`d b * α b + d (b + 1) * β b` is zero and no `β b` is zero, then `d 0 = 0` implies that all of
-`d 0, …, d k` are zero. This is the uniqueness argument for vectors killed by an operator that maps
-each vector of a family to a combination of two consecutive vectors of an independent family.
+Let `r 0, …, r (k - 1)` be linearly independent over a semiring without zero divisors. If the
+combination of the `r b` with coefficients `d b * α b + d (b + 1) * β b` is zero and no `β b` is
+zero, then `d 0 = 0` implies that all of `d 0, …, d k` are zero. This is the uniqueness argument for
+vectors killed by an operator that maps each vector of a family to a combination of two consecutive
+vectors of an independent family.
 
 ## Main results
 
@@ -25,7 +26,8 @@ public section
 open Finset
 
 /-- If `∑_(b < k) (d b * α b + d (b + 1) * β b) • r b = 0` with `r 0, …, r (k - 1)` linearly
-independent, `d 0 = 0` and `β b ≠ 0` for `b < k`, then `d b = 0` for all `b ≤ k`. -/
+independent over a semiring without zero divisors, `d 0 = 0` and `β b ≠ 0` for `b < k`, then
+`d b = 0` for all `b ≤ k`. -/
 theorem LinearIndepOn.eq_zero_of_sum_range_smul_eq_zero {R M : Type*} [Semiring R]
     [NoZeroDivisors R] [AddCommMonoid M] [Module R M] {k : ℕ} {r : ℕ → M}
     (hr : LinearIndepOn R r (range k : Set ℕ)) {d α β : ℕ → R}

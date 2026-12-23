@@ -20,7 +20,7 @@ where the first term is omitted if `a = 0` and the second if `b = 0`.
 For `k ≤ l` and `k ≤ m` this file studies the extremal vector `∑_(b ≤ k) c_b p (k - b) b`, with
 `c_0 = 1`, and shows that `g` kills it when no power `Qⁿ` with `n ≠ 0` is `1`. If the vectors
 `p (k - 1 - b) b` with `b < k` are linearly independent, then every combination of the
-`p (k - b) b` killed by `g` is a multiple of it.
+`p (k - b) b` killed by `g` is a multiple of it, for the same `Q`.
 
 For the products `F^(a) x ⊗ F^(b) y` the extremal vectors are the highest weight vectors of the
 quantum Clebsch-Gordan decomposition of `V(l) ⊗ V(m)`.
@@ -35,7 +35,7 @@ quantum Clebsch-Gordan decomposition of `V(l) ⊗ V(m)`.
 
 * `TauCeti.IsTensorStringLowering.apply_extremalVector`: the extremal vector is killed.
 * `TauCeti.IsTensorStringLowering.eq_smul_extremalVector`: it is unique up to scalars.
-* `TauCeti.extremalVector_ne_zero`: it is nonzero if `k ≤ l` and the `p a b` with `a ≤ l`,
+* `LinearIndepOn.extremalVector_ne_zero`: it is nonzero if `k ≤ l` and the `p a b` with `a ≤ l`,
   `b ≤ m` are independent.
 
 ## References
@@ -55,8 +55,8 @@ variable {K P : Type*} [Field K] [AddCommGroup P] [Module K P] {Q : K} {l m k : 
 
 /-! ### The coefficients -/
 
-/-- The coefficient of `F^(k-b) x ⊗ F^(b) y` in the highest-weight vector of `V(l) ⊗ V(m)` of
-weight `l + m - 2k`. -/
+/-- For `k ≤ l`, `k ≤ m` and a generic parameter `Q`, the coefficient of `F^(k-b) x ⊗ F^(b) y` in
+the highest-weight vector of `V(l) ⊗ V(m)` of weight `l + m - 2k`, normalized by `c_0 = 1`. -/
 noncomputable def tensorHighestCoeff (Q : K) (l m k b : ℕ) : K :=
   (-1) ^ b * Q ^ (-((b : ℤ) * (l - 2 * k + b + 1))) *
     (quantumBinomial Q (l - k + b) b / quantumBinomial Q m b)
@@ -71,7 +71,8 @@ theorem tensorHighestCoeff_def (Q : K) (l m k b : ℕ) :
 theorem tensorHighestCoeff_zero (Q : K) (l m k : ℕ) : tensorHighestCoeff Q l m k 0 = 1 := by
   simp [tensorHighestCoeff]
 
-/-- The recurrence for the coefficients of a vector killed by the raising generator. -/
+/-- For generic `Q`, `k ≤ l` and `b < m`, the coefficients satisfy the recurrence for the
+coefficients of a vector killed by the raising generator. -/
 theorem tensorHighestCoeff_succ {Q : K} (hQ : IsGenericQuantumParameter Q) {l m k b : ℕ}
     (hkl : k ≤ l) (hb : b < m) :
     tensorHighestCoeff Q l m k b * quantumInteger Q ((l : ℤ) - (k - b - 1)) +
@@ -131,7 +132,7 @@ theorem extremalVector_zero (Q : K) (l m : ℕ) (p : ℕ → ℕ → P) :
 
 /-- The extremal vector is nonzero if `k ≤ l` and the vectors `p a b` with `a ≤ l` and `b ≤ m` are
 linearly independent. -/
-theorem extremalVector_ne_zero
+theorem _root_.LinearIndepOn.extremalVector_ne_zero
     (hli : LinearIndepOn K (fun r : ℕ × ℕ => p r.1 r.2) (Set.Iic l ×ˢ Set.Iic m)) (hkl : k ≤ l) :
     extremalVector Q l m k p ≠ 0 := by
   intro h0
@@ -186,7 +187,7 @@ theorem IsTensorStringLowering.apply_sum (h : IsTensorStringLowering Q l m p g) 
     omega
   · congr 2 <;> · push_cast; omega
 
-/-- The raising generator kills the extremal vector. -/
+/-- For generic `Q`, `k ≤ l` and `k ≤ m` the raising generator kills the extremal vector. -/
 theorem IsTensorStringLowering.apply_extremalVector (h : IsTensorStringLowering Q l m p g)
     (hQ : IsGenericQuantumParameter Q) (hkl : k ≤ l) (hkm : k ≤ m) :
     g (extremalVector Q l m k p) = 0 := by
@@ -194,8 +195,9 @@ theorem IsTensorStringLowering.apply_extremalVector (h : IsTensorStringLowering 
   exact sum_eq_zero fun b hb => by
     rw [tensorHighestCoeff_succ hQ hkl ((mem_range.mp hb).trans_le hkm), zero_smul]
 
-/-- **Uniqueness.** A vector of the antidiagonal `a + b = k` killed by the raising generator is a
-multiple of the extremal vector. -/
+/-- **Uniqueness.** Let `Q` be generic, `k ≤ l` and `k ≤ m`, and let the vectors `p (k - b - 1) b`
+with `b < k` be linearly independent. Then every combination of the `p (k - b) b` with `b ≤ k` that
+the raising generator kills is a multiple of the extremal vector. -/
 theorem IsTensorStringLowering.eq_smul_extremalVector (h : IsTensorStringLowering Q l m p g)
     (hQ : IsGenericQuantumParameter Q) (hkl : k ≤ l) (hkm : k ≤ m)
     (hp : LinearIndepOn K (fun b => p (k - b - 1) b) (range k : Set ℕ)) (d : ℕ → K)
