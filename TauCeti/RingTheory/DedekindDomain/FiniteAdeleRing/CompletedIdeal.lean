@@ -439,9 +439,7 @@ theorem mem_completedIdeal_finsuppProd_iff {n : HeightOneSpectrum R →₀ ℕ}
       ∀ v : HeightOneSpectrum R, Valued.v ((x : 𝔸ᶠ[R, K]) v) ≤ WithZero.exp (-(n v : ℤ)) := by
   have hcop : (n.support : Set (HeightOneSpectrum R)).Pairwise
       (Function.onFun IsCoprime fun v ↦ v.asIdeal ^ n v) := fun v _ w _ hvw ↦
-    have := v.isMaximal
-    have := w.isMaximal
-    (Ideal.isCoprime_of_isMaximal fun h ↦ hvw (HeightOneSpectrum.ext h)).pow
+    (v.isCoprime_of_ne w hvw).pow
   rw [Finsupp.prod, completedIdeal_prod_eq_iInf K hcop]
   simp only [Submodule.mem_iInf, mem_completedIdeal_pow_iff]
   refine ⟨fun h v ↦ ?_, fun h v _ ↦ h v⟩
