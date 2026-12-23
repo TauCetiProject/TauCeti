@@ -212,7 +212,7 @@ theorem IsDefinedOver.exists_vecMul_map_eq_zero [Fintype ι] (hW : W.IsDefinedOv
     simp [B, j.property, Subtype.ext_iff]
   refine ⟨B, fun i ↦ g i, ?_, fun y hy ↦ funext fun i ↦ ?_⟩
   · ext i j
-    simpa [Matrix.one_apply] using congrArg Subtype.val (hB₂ (g i) j)
+    simpa [Matrix.one_apply] using congrArg Subtype.val (hB₂ ⟨g i, Set.mem_compl_iff _ _ |>.1 (g i).property⟩ j)
   have key : y (g i) = ∑ j : s, y j * (hs.basis j : ι → K) (g i) := by
     simpa using (congrFun (congrArg Subtype.val (hs.basis.sum_repr ⟨y, hy⟩)) (g i)).symm
   simp_rw [Matrix.vecMul, dotProduct, Matrix.map_apply,

@@ -34,9 +34,9 @@ maps into the column index type.
   rectangular middle factor, as a sum over maps into the middle index type.
 * `Matrix.exists_det_submatrix_ne_zero_of_det_mul_ne_zero` selects a nonzero entry in each
   row of the first factor so the corresponding rows of the second form a nonzero minor.
-* `Matrix.det_mul_map_ne_zero_of_linearIndependent_pow`: if `B` has a nonzero minor and enough powers of `x` are
-  linearly independent, then the product of the matrix `(x ^ (l * n ^ b))` with `B` has nonzero
-  determinant.
+* `Matrix.det_mul_map_ne_zero_of_linearIndependent_pow`: if `B` has a nonzero minor and
+  enough powers of `x` are linearly independent, then the product of the matrix `(x ^ (l * n ^ b))`
+  with `B` has nonzero determinant.
 * `Matrix.det_submatrix_eq_zero_of_apply_eq`: a submatrix with a repeated row index has
   determinant zero.
 * `Matrix.injective_row_indices_of_det_submatrix_ne_zero` and
@@ -115,8 +115,8 @@ theorem det_mul_map_ne_zero_of_linearIndependent_pow {R A : Type*} [CommRing R] 
     {B : Matrix (Fin n) (Fin k) R} {g : Fin k → Fin n} (hg : (B.submatrix g id).det ≠ 0) :
     ((of fun (b : Fin k) (l : Fin n) ↦ x ^ ((l : ℕ) * n ^ (b : ℕ))) *
       B.map (algebraMap R A)).det ≠ 0 := by
-  -- The determinant is `∑ f, x ^ (∑ b, f b * n ^ b) * det (B.submatrix f id)`, and the exponents are
-  -- the numbers less than `n ^ k`, each occurring once.
+  -- The determinant is `∑ f, x ^ (∑ b, f b * n ^ b) * det (B.submatrix f id)`, and the exponents
+  -- are the numbers less than `n ^ k`, each occurring once.
   have hterm (f : Fin k → Fin n) :
       (∏ b, x ^ ((f b : ℕ) * n ^ (b : ℕ))) * ((B.map (algebraMap R A)).submatrix f id).det =
         (B.submatrix f id).det • x ^ (finFunctionFinEquiv f : ℕ) := by

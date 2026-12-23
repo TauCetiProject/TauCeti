@@ -117,7 +117,8 @@ theorem hodgeNumber_eq_mul_finrank_add_sum (hFil : Antitone Fil) {a b : ℤ} (ha
   · have htop : (⊤ : Submodule K V) = ⊥ := le_bot_iff.1 (ha ▸ hb ▸ hFil hba)
     have hzero (U : Submodule K V) : finrank K U = 0 := by
       rw [le_bot_iff.1 (le_top.trans htop.le : U ≤ ⊥), finrank_bot]
-    simp [hzero, ← finrank_top K V]
+    have hV : finrank K V = 0 := (finrank_top K V).symm.trans (hzero ⊤)
+    simp [hzero, hV]
   rw [finsum_eq_sum_of_support_subset (s := Ico a b)]
   · have key := sum_Ico_zsmul_sub_add_one (fun i ↦ (finrank K (Fil i) : ℤ)) hab
     simp only [smul_eq_mul] at key

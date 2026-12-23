@@ -142,8 +142,8 @@ theorem HasNewtonSlopes.exists_basis_forall_isDefinedOver {t : ι → ℚ} (hπ 
     ∃ (r : ℕ) (e : Basis ι L N), 0 < r ∧ ∀ W : Submodule L N, (∀ x ∈ W, Φ^[r] x ∈ W) →
       (W.map e.equivFun.toLinearMap).IsDefinedOver ((σ ^ r).eqLocusField (RingHom.id L)) := by
   obtain ⟨e, r, a, hr, -, he⟩ := hasNewtonSlopes_iff.1 h
-  -- Rescale the decent basis `e` so that `Φ ^ r` acts by the same power of `π` on basis vectors which
-  -- span isomorphic lines.
+  -- Rescale the decent basis `e` so that `Φ ^ r` acts by the same power of `π` on basis vectors
+  -- which span isomorphic lines.
   obtain ⟨q, hex, hinj⟩ := exists_representative_exponent σ π r a
   choose u hu hq using hex
   let f : Basis ι L N := e.isUnitSMul fun i ↦ (hu i).isUnit
@@ -153,8 +153,8 @@ theorem HasNewtonSlopes.exists_basis_forall_isDefinedOver {t : ι → ℚ} (hπ 
   obtain ⟨s, b, -, hb⟩ := exists_basis_iterate_eq_of_mapsTo hf hW
   rw [← b.span_range_coe, Submodule.map_span, ← Set.range_comp]
   refine Submodule.isDefinedOver_span (Set.range_subset_iff.2 fun j i _ ↦ ?_)
-  rw [Function.comp_apply, LinearEquiv.coe_toLinearMap, Basis.equivFun_apply, SetLike.mem_coe,
-    RingHom.mem_eqLocusField, RingHom.id_apply, RingHom.coe_pow]
+  simp only [Function.comp_apply, LinearEquiv.coe_toLinearMap, Basis.equivFun_apply,
+    SetLike.mem_coe, RingHom.mem_eqLocusField, RingHom.id_apply, RingHom.coe_pow]
   -- A nonzero coordinate of `b j` at `f i` forces `i` and `j` to be equivalent.
   have hz := repr_iterate hf (b j) i
   rw [hb, map_smul, smul_apply, smul_eq_mul] at hz

@@ -97,7 +97,9 @@ theorem HasNewtonSlopes.exists_basis_forall_disjoint_flag (hπ : π ≠ 0)
     simp only [RingHom.coe_pow, ← iterate_mul] at hij
     exact Nat.eq_of_mul_eq_mul_left hr (hx (hmem hi) (hmem hj) hij)
   obtain ⟨f, hf⟩ := e.exists_basis_forall_disjoint_flag hli
-  exact ⟨f, fun W hW ↦ hf W (he W fun _ hx ↦ Set.MapsTo.iterate (f := Φ) (s := W) hW r hx)⟩
+  refine ⟨f, fun W hW ↦ hf W (he W fun _ hx ↦ ?_)⟩
+  have hmaps : Set.MapsTo Φ W W := fun x hx ↦ hW x hx
+  exact hmaps.iterate r hx
 
 section
 
