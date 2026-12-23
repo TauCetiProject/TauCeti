@@ -11,9 +11,9 @@ public import Mathlib.Data.Fin.Tuple.Basic
 /-!
 # The induction on words behind the PBW bases
 
-Let `U` be an algebra over a commutative ring `K`, with automorphisms `Tᵢ` and elements `d i n`,
-for `i` in an index set and `n` a natural number. For a word `ω = i₁ ⋯ iₗ` and exponents
-`a₁, …, aₗ`, consider the ordered monomial
+Let `U` be an algebra over a commutative semiring `K`, with automorphisms `Tᵢ` and elements `d i n`,
+for `i` and `n` in two index sets. For a word `ω = i₁ ⋯ iₗ` and indices `a₁, …, aₗ` for the factors,
+consider the ordered monomial
 `d i₁ a₁ · T_{i₁}(d i₂ a₂) ⋯ T_{i₁} ⋯ T_{iₗ₋₁}(d iₗ aₗ)`. The monomials are given by a family `M`
 with the corresponding recursion on the word. Write `T_ω = T_{i₁} ⋯ T_{iₗ}`. This file gives
 conditions for the monomials of `ω` to be linearly independent, and conditions for them to span the
@@ -23,7 +23,7 @@ monomials of the proper suffixes of `ω` are in `P`, or that `T_ω⁻¹` maps th
 `B`.
 
 The intended application is to PBW monomials: `U` is a quantized enveloping algebra over a field,
-the `Tᵢ` are Lusztig's braid operators, the `d i n` are the divided powers of the generators `Eᵢ`,
+the `Tᵢ` are Lusztig's braid operators, `d i n` is the divided power `Eᵢ^(n)` for `n` in `ℕ`,
 `P` is the positive part of `U` or of its integral form, `B` is the nonpositive part of `U`, and
 `ω` is a reduced word.
 
@@ -55,20 +55,20 @@ namespace TauCeti
 
 open TensorProduct
 
-variable {ι K U : Type*} [CommRing K] [Ring U] [Algebra K U] {T : ι → U ≃ₐ[K] U} {d : ι → ℕ → U}
-  {M : (ω : List ι) → (Fin ω.length → ℕ) → U}
+variable {ι α K U : Type*} [CommSemiring K] [Semiring U] [Algebra K U] {T : ι → U ≃ₐ[K] U}
+  {d : ι → α → U} {M : (ω : List ι) → (Fin ω.length → α) → U}
   (hnil : ∀ a, M [] a = 1)
-  (hcons : ∀ i ω n (a : Fin ω.length → ℕ),
-    M (i :: ω) (Fin.cons n a : Fin (ω.length + 1) → ℕ) = d i n * T i (M ω a))
+  (hcons : ∀ i ω n (a : Fin ω.length → α),
+    M (i :: ω) (Fin.cons n a : Fin (ω.length + 1) → α) = d i n * T i (M ω a))
 
 include hnil hcons
 
 /-- **Independence of ordered monomials.** Let `K` act faithfully on `U`, and let `B` and `P` be
-linearly disjoint `K`-submodules of `U`, at least one of them flat. Suppose that the elements
-`Tᵢ⁻¹(d i n)` are in `B`, that the `d i n` are linearly independent for fixed `i`, and that the
-monomials of every proper suffix of `ω` are in `P`. Then the monomials of `ω` are linearly
-independent. If `K` is a field, then every submodule is flat, and `K` acts faithfully as soon as `U`
-is nontrivial. -/
+`K`-submodules of `U`, at least one of them flat, for which the multiplication `B ⊗[K] P → U`, in
+this order of the factors, is injective. Suppose that the elements `Tᵢ⁻¹(d i n)` are in `B`, that
+the `d i n` are linearly independent for fixed `i`, and that the monomials of every proper suffix of
+`ω` are in `P`. Then the monomials of `ω` are linearly independent. If `K` is a field, then every
+submodule is flat, and `K` acts faithfully as soon as `U` is nontrivial. -/
 theorem linearIndependent_of_word_recursion [FaithfulSMul K U] {B P : Submodule K U}
     (hBP : B.LinearDisjoint P) (hf : Module.Flat K B ∨ Module.Flat K P)
     (hB : ∀ i n, (T i).symm (d i n) ∈ B)
@@ -76,26 +76,33 @@ theorem linearIndependent_of_word_recursion [FaithfulSMul K U] {B P : Submodule 
     (hP : ∀ i τ, i :: τ <:+ ω → ∀ a, M τ a ∈ P) : LinearIndependent K (M ω) := by
   induction ω with
   | nil =>
-    have : Subsingleton (Fin ([] : List ι).length → ℕ) :=
-      inferInstanceAs (Subsingleton (Fin 0 → ℕ))
-    refine LinearIndependent.of_subsingleton' finZeroElim fun c hc => ?_
-    rwa [hnil, ← Algebra.algebraMap_eq_smul_one, FaithfulSMul.algebraMap_eq_zero_iff] at hc
+    have : Unique (Fin ([] : List ι).length → α) := inferInstanceAs (Unique (Fin 0 → α))
+    intro f g h
+    rw [Finsupp.linearCombination_unique, Finsupp.linearCombination_unique, hnil,
+      ← Algebra.algebraMap_eq_smul_one, ← Algebra.algebraMap_eq_smul_one] at h
+    exact Finsupp.unique_ext (FaithfulSMul.algebraMap_injective K U h)
   | cons i ω ih =>
     have h1 : LinearIndependent K fun n => (⟨(T i).symm (d i n), hB i n⟩ : B) :=
       LinearIndependent.of_comp B.subtype
-        ((hd i).map' (T i).symm.toLinearMap (LinearMap.ker_eq_bot.2 (T i).symm.injective))
+        ((hd i).map_injOn (T i).symm.toLinearMap (T i).symm.injective.injOn)
     have h2 : LinearIndependent K fun a => (⟨M ω a, hP i ω List.suffix_rfl a⟩ : P) :=
       LinearIndependent.of_comp P.subtype
         (ih fun j τ hτ => hP j τ (hτ.trans (List.suffix_cons i ω)))
-    have h3 := ((hBP.linearIndependent_mul_of_flat hf h1 h2).map' (T i).toLinearMap
-      (LinearMap.ker_eq_bot.2 (T i).injective)).comp
-        (Fin.consEquiv fun _ : Fin (ω.length + 1) => ℕ).symm (Equiv.injective _)
-    convert h3 using 1
+    have h3 {κ : Type _} {b : α → B} {p : κ → P} (hb : LinearIndependent K b)
+        (hp : LinearIndependent K p) :
+        LinearIndependent K fun c : α × κ => T i ((b c.1 : U) * (p c.2 : U)) := by
+      have h : LinearIndependent K fun c : α × κ => b c.1 ⊗ₜ[K] p c.2 :=
+        hf.elim (fun _ => hb.tmul_of_flat_left hp) fun _ => hb.tmul_of_flat_right hp
+      exact h.map_injOn ((T i).toLinearMap ∘ₗ Submodule.mulMap B P)
+        ((T i).injective.comp hBP.injective).injOn
+    have h4 := (h3 h1 h2).comp (Fin.consEquiv fun _ : Fin (ω.length + 1) => α).symm
+      (Equiv.injective _)
+    convert h4 using 1
     ext a
     conv_lhs => rw [← Fin.cons_self_tail a, hcons]
     simp [Fin.consEquiv]
 
-variable {R : Type*} [CommRing R] [Algebra R K] [Algebra R U] [IsScalarTower R K U]
+variable {R : Type*} [CommSemiring R] [Algebra R K] [Algebra R U] [IsScalarTower R K U]
   {P : Submodule R U}
 
 /-- Every element of `P` is a combination of products of a monomial of `ω` with an element of
@@ -111,25 +118,25 @@ private theorem mem_span_mul_of_word_recursion
     rintro _ ⟨n, s, hs, rfl⟩
     let L : U →ₗ[R] U :=
       LinearMap.mulLeft R (d i n) ∘ₗ (T i).toLinearMap.restrictScalars R
-    have h := Submodule.mem_map_of_mem (f := L) (ih s hs)
-    rw [Submodule.map_span] at h
+    have h := Submodule.apply_mem_span_image_of_mem_span L (ih s hs)
     refine Submodule.span_mono ?_ h
     rintro _ ⟨_, ⟨a, s', hs', rfl⟩, rfl⟩
-    refine ⟨(Fin.cons n a : Fin (ω.length + 1) → ℕ), s', hs', ?_⟩
+    refine ⟨(Fin.cons n a : Fin (ω.length + 1) → α), s', hs', ?_⟩
     rw [hcons]
     simp [L, mul_assoc]
 
-/-- **Spanning by ordered monomials.** Let `K` be an algebra over a commutative ring `R`. Let `P` be
-an `R`-submodule of `U`, contained in a `K`-submodule `P'` with `1 ∈ P'` which is linearly disjoint
-from the `K`-submodule `B`. Suppose that every element of `P` is a combination over `R` of products
-`d i n * Tᵢ(s)` with `s ∈ P`, for each `i`, that a `K`-linear map `ε : P' → K` with `ε(1) = 1` maps
-`P` into the image of `R`, and that `T_ω⁻¹` maps the monomials of `ω` into `B`. Then every `x ∈ P`
-with `T_ω⁻¹(x) ∈ B` is a combination of these monomials over `R`. -/
+/-- **Spanning by ordered monomials.** Let `K` be an algebra over a commutative semiring `R`. Let
+`P` be an `R`-submodule of `U`, contained in a `K`-submodule `P'` with `1 ∈ P'`, and let `B` be a
+`K`-submodule of `U` for which the multiplication `B ⊗[K] P' → U`, in this order of the factors, is
+injective. Suppose that every element of `P` is a combination over `R` of products `d i n * Tᵢ(s)`
+with `s ∈ P`, for each `i`, that a `K`-linear map `ε : P' → K` with `ε(1) = 1` maps `P` into the
+image of `R`, and that `T_ω⁻¹` maps the monomials of `ω` into `B`. Then every `x ∈ P` with
+`T_ω⁻¹(x) ∈ B` is a combination of these monomials over `R`. -/
 theorem mem_span_of_word_recursion {B P' : Submodule K U}
     (hBP : B.LinearDisjoint P') (hPP' : ∀ x ∈ P, x ∈ P') (hP1 : 1 ∈ P')
     (hstep : ∀ i, ∀ x ∈ P, x ∈ Submodule.span R {y | ∃ n, ∃ s ∈ P, y = d i n * T i s})
     {ε : P' →ₗ[K] K} (hε1 : ε ⟨1, hP1⟩ = 1)
-    (hε : ∀ x, ∀ hx : x ∈ P, ε ⟨x, hPP' x hx⟩ ∈ (algebraMap R K).range) {ω : List ι}
+    (hε : ∀ x, ∀ hx : x ∈ P, ε ⟨x, hPP' x hx⟩ ∈ (algebraMap R K).rangeS) {ω : List ι}
     (hB : ∀ a, (ω.map T).prod.symm (M ω a) ∈ B) {x : U} (hx : x ∈ P)
     (hxB : (ω.map T).prod.symm x ∈ B) : x ∈ Submodule.span R (Set.range (M ω)) := by
   set V := (ω.map T).prod
