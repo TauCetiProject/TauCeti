@@ -84,7 +84,7 @@ theorem localDatum_boxProd_eq_smul_boxProd {c : ℂ}
     W.localDatum s hc h Ψ (Fock.boxProd (Fock.blockSign_comp_blockSplitEquiv _ hs) v₁ v₂) =
       c • W.boxProd hs (W.realIntegrated s₁ v₁ (W.dataVacuum s₁)) (W.localDatum s₂ hc h Ψ₂ v₂) := by
   -- The function `c` on `O^n₁` and `0` elsewhere is locally constant with compact support.
-  obtain ⟨Ψ₁, hΨ₁⟩ := h.exists_compactlySupported_eq_ite n₁ c
+  obtain ⟨Ψ₁, hΨ₁⟩ := h.exists_compactlySupported_eq_ite ℂ n₁ c
   have hΨ_mul (x : n → F) : Ψ.val x = Ψ₁.val (x ∘ e ∘ Sum.inl) * Ψ₂.val (x ∘ e ∘ Sum.inr) := by
     simp only [hΨ, hΨ₁, Function.comp_apply, ite_mul, zero_mul]
   rw [← W.boxProd_localDatum hc h hs hΨ_mul,

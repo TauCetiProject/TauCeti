@@ -9,7 +9,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.Terms.Parabolic
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.SemilocalCharacter.StandardData
 public import TauCeti.NumberTheory.ThetaLift.StandardData.Frame
-public import TauCeti.NumberTheory.ThetaLift.StandardData.Tame
+public import TauCeti.NumberTheory.ThetaLift.StandardData.ReadsAt
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Adapted.LocalDatum.StandardRow
 
 /-!
@@ -108,7 +108,7 @@ variable {n' : Type*} [Fintype n'] [DecidableEq n'] {s' : n' → ℤˣ} {T : Fra
         (((T.frame.2⁻¹ : GL n' _) : Matrix n' n' _) * ξ.map (algebraMap E _)) *
           (m.2 : Matrix p p _)) = W.coordEquiv (x, y))
   (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns s' s)))
-  [IsTopologicalRing F] (hχ : IsLocallyConstant χ)
+  (hχ : IsLocallyConstant χ)
 
 include hκ hX in
 /-- **The terms of the standard row datum.** Let `D` be a base-adapted splitting of `V` over `V₀`
@@ -138,7 +138,7 @@ theorem IsBaseAdapted.thetaTerm_standardRowDatum
         σ id).det)
     {y₀ : Matrix p n' O} (hy₀ : ∀ i j, (y₀ j i : F) = π (y (i, j))) :
     D.thetaTerm T W μ θ θ₀ (a * normOneAutomorphicRestriction W.υ ^ Fintype.card p) b h₄ h₇
-        (W.localDatum _ hc hπ (O.standardRowSchwartzBruhat hπ.isOpen hπ.isCompact χ hχ σ z) v)
+        (W.localDatum _ hc hπ (hπ.standardRowSchwartzBruhat χ hχ σ z) v)
         (D.adelicUnipotent (j := Units.mk0 W.j W.j_ne_zero) W.star_j c r * D.adelicLevi (m, g₀))
           ξ h =
       (adeleAddChar E (⅟2 * (r.1 * (ξᴴ * T.gram * ξ).map (algebraMap E _)).trace,
@@ -157,7 +157,7 @@ theorem IsBaseAdapted.thetaTerm_standardRowDatum
         (W.pairWeilRep s₀ s' a b h₄ h₇ (g₀, h) (W.localDatum _ hc hπ
           (LocallyConstant.compactlySupported.congrLeftₗ ℂ ℂ
             (Homeomorph.piCongrLeft (Y := fun _ ↦ F) (Equiv.prodComm n₀ n'))
-            (O.standardRowSchwartzBruhat hπ.isOpen hπ.isCompact χ hχ e.symm y₀))
+            (hπ.standardRowSchwartzBruhat χ hχ e.symm y₀))
           (((isAdapted_homSource D T hD).mixedModel W h₄ h₇
             ((D.homSource T).isMixedLaw_slice W μ hθ hθ₀) hT0).slice x v))))))) := by
   classical
@@ -165,22 +165,22 @@ theorem IsBaseAdapted.thetaTerm_standardRowDatum
   rw [hD.thetaTerm_localDatum W μ a b h₄ h₇ hθ hθ₀ hT0 hc hπ hκ _
     (χ u • LocallyConstant.compactlySupported.congrLeftₗ ℂ ℂ
       (Homeomorph.piCongrLeft (Y := fun _ ↦ F) (Equiv.prodComm n₀ n'))
-      (O.standardRowSchwartzBruhat hπ.isOpen hπ.isCompact χ hχ e.symm y₀))
+      (hπ.standardRowSchwartzBruhat χ hχ e.symm y₀))
     (fun M ↦ χ u * O.invExtend χ (M.submatrix id e).det) c r m g₀ ξ h hX (fun M _ ↦ ?_)
     (fun w ↦ ?_) v, localDatum_smul_left, map_smul, map_smul, map_smul, smul_eq_mul]
   · rw [← O.standardRowDatum_submatrix_eq_stdDatum χ _ σ e hz hu]
-    exact O.standardRowSchwartzBruhat_apply hπ.isOpen hπ.isCompact χ hχ σ z _
+    exact hπ.standardRowSchwartzBruhat_apply χ hχ σ z _
   · have hy_col : (y₀.map Subtype.val)ᵀ = of fun i c ↦ π (y (i, c)) := by
       ext i j
       simp [hy₀]
     have h_val := O.standardRowDatum_submatrix_symm_eq_ite χ e y₀ (of fun d i ↦ w (i, d))
     have h_app : (LocallyConstant.compactlySupported.congrLeftₗ ℂ ℂ
         (Homeomorph.piCongrLeft (Y := fun _ ↦ F) (Equiv.prodComm n₀ n'))
-        (O.standardRowSchwartzBruhat hπ.isOpen hπ.isCompact χ hχ e.symm y₀)).val w =
+        (hπ.standardRowSchwartzBruhat χ hχ e.symm y₀)).val w =
           O.standardRowDatum χ (y₀.submatrix id e.symm)
             ((of fun d i ↦ w (i, d)).submatrix id e.symm) := by
       simp only [LocallyConstant.compactlySupported.congrLeftₗ_apply,
-        Subring.standardRowSchwartzBruhat_apply, Homeomorph.piCongrLeft_symm_apply,
+        ReadsAt.standardRowSchwartzBruhat_apply, Homeomorph.piCongrLeft_symm_apply,
         Equiv.prodComm_apply, Prod.swap_prod_mk]
       -- Both matrices have the entries `w (e⁻¹ j, d)` at `(d, j)`.
       rfl
@@ -207,7 +207,7 @@ theorem IsBaseAdapted.thetaTerm_standardRowDatum_eq_zero
     (hz : z.map Subtype.val = (adaptedFrame hD hπ).dualL)
     (hy : ¬ ∀ q, y q ∈ integralAdeles (𝓞 E) E) :
     D.thetaTerm T W μ θ θ₀ (a * normOneAutomorphicRestriction W.υ ^ Fintype.card p) b h₄ h₇
-        (W.localDatum _ hc hπ (O.standardRowSchwartzBruhat hπ.isOpen hπ.isCompact χ hχ σ z) v)
+        (W.localDatum _ hc hπ (hπ.standardRowSchwartzBruhat χ hχ σ z) v)
         (D.adelicUnipotent (j := Units.mk0 W.j W.j_ne_zero) W.star_j c r * D.adelicLevi (m, g₀))
           ξ h = 0 := by
   classical
@@ -237,7 +237,7 @@ theorem IsBaseAdapted.thetaTerm_standardRowDatum_eq_zero
       if ∀ i j, M i j ∈ O then χ u * O.invExtend χ (M.submatrix id e).det else 0
     rw [hD.thetaTerm_localDatum W μ a b h₄ h₇ hθ hθ₀ hT0 hc hπ hκ _ 0 G c r m g₀ ξ h hX
       (fun M _ ↦ ?_) (fun w ↦ ?_) v, ite_eq_right hy, zero_mul, mul_zero, mul_zero]
-    · refine (O.standardRowSchwartzBruhat_apply hπ.isOpen hπ.isCompact χ hχ σ z _).trans
+    · refine (hπ.standardRowSchwartzBruhat_apply χ hχ σ z _).trans
         ((O.standardRowDatum_submatrix_eq_stdDatum χ _ σ e hz hu M).trans ?_)
       rw [IntegralFrame.stdDatum_apply, IntegralFrame.stdDatum_apply]
       by_cases hM : ∀ i j, M i j ∈ O
@@ -327,7 +327,7 @@ theorem IsBaseAdapted.thetaTerm_standardColDatum
   classical
   -- The slice of the datum in the variable of `Hom(V₀, T)` is constant on integral matrices.
   let d : ℂ := O.invExtend χ (of fun i j ↦ π (star (y (i, j)))).det
-  obtain ⟨Ψ₀, hΨ₀⟩ := hπ.exists_compactlySupported_eq_ite (p × n₀) d
+  obtain ⟨Ψ₀, hΨ₀⟩ := hπ.exists_compactlySupported_eq_ite ℂ (p × n₀) d
   rw [hD.thetaTerm_localDatum W μ a b h₄ h₇ hθ hθ₀ hT0 hc hπ.comp_star hκ Ψ Ψ₀
     (fun M ↦ O.invExtend χ M.toCols₁.det) c r m g₀ ξ h hX (fun M _ ↦ ?_)
     (fun w ↦ by simp only [hΨ₀, d, toCols₁_fromCols, RingHom.comp_apply, starRingEnd_apply]) v,
