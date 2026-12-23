@@ -70,40 +70,16 @@ variable {ι Ω E : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
 
 variable [LinearOrder ι] [OrderBot ι] {𝓕 : Filtration ι mΩ} [Zero E]
 
-/-- A property of paths which holds for the zero path and is preserved by stopping a path at a
-deterministic positive time gives a stable class of processes: the processes whose every path has
-the property. Stopping at `⊥` need not preserve the property, since `stopIndicator` replaces the
-paths stopped at `⊥` by the zero path. -/
-theorem isStable_forall_path {p : (ι → E) → Prop} (h0 : p 0)
-    (hstop : ∀ (f : ι → E) (u : ι), ⊥ < u → p f → p fun t ↦ f (min t u)) :
-    IsStable 𝓕 fun X : ι → Ω → E ↦ ∀ ω, p (X · ω) := by
-  refine isStable_iff_stopIndicator.2 fun X hX τ _ ω ↦ ?_
-  rcases eq_bot_or_bot_lt (τ ω) with hbot | hbot
-  · convert h0 using 1
-    ext t
-    exact stopIndicator_apply_of_eq_bot hbot
-  cases h : τ ω with
-  | top =>
-    convert hX ω using 1
-    ext t
-    exact stopIndicator_apply_of_lt (by simp [h])
-  | coe u =>
-    rw [h] at hbot
-    convert hstop _ u (WithTop.coe_lt_coe.1 hbot) (hX ω) using 1
-    ext t
-    rw [stopIndicator_apply, h, ite_eq_left hbot, ← WithTop.coe_min]
-    simp only [WithTop.untopA, WithTop.untopD_coe]
-
 section Locality
 
 variable [TopologicalSpace ι] [OrderTopology ι] {X : ι → Ω → E}
 
 /-- On a complete filtration, a property of paths which holds for almost every path of `X` and for
-the zero path holds locally for `X`. The localizing sequence is constant, equal to `⊤` on the event
-where the path of `X` has the property and to `⊥` elsewhere. -/
+the zero path holds locally for `X`. -/
 theorem locally_of_ae [𝓕.IsComplete P] {p : (ι → E) → Prop} (hX : ∀ᵐ ω ∂P, p (X · ω))
     (h0 : p 0) : Locally (fun Y ↦ ∀ ω, p (Y · ω)) 𝓕 X P := by
   classical
+  -- Stop at `⊤` on the event where the path of `X` has the property, and at `⊥` elsewhere.
   let G : Set Ω := {ω | p (X · ω)}
   refine locally_iff_stopIndicator.2 ⟨fun _ ↦ G.piecewise (fun _ ↦ ⊤) (fun _ ↦ ⊥),
     isLocalizingSequence_of_ae_eq_top fun _ ↦ hX.mono fun ω hω ↦ by simp [G, hω], fun _ ω ↦ ?_⟩
@@ -163,9 +139,7 @@ theorem locally_ae_bot_eq_zero_and_iff {p : (ι → Ω → E) → Prop} :
       (p := fun f _ ↦ f ⊥ = 0) fun _ ↦ ⟨⊥, fun f g hfg hf ↦ (hfg self_mem_Iic).symm.trans hf⟩
     filter_upwards [h'] with ω hω using hω ⊥
   · have hstable : IsStable 𝓕 fun Y : ι → Ω → E ↦ ∀ᵐ ω ∂P, Y ⊥ ω = 0 :=
-      isStable_iff_stopIndicator.2 fun Y hY τ _ ↦ by
-        filter_upwards [hY] with ω hω
-        simp [stopIndicator_bot, indicator_apply, hω]
+      isStable_ae_path (p := fun f ↦ f ⊥ = 0) rfl fun f u _ hf ↦ by simpa using hf
     exact (hstable.locally_and_iff_of_prop h0).2 hp
 
 variable [TopologicalSpace E]

@@ -179,8 +179,8 @@ theorem IsLocalizingSequence.locally_of_indicator (hτ : IsLocalizingSequence �
   by_cases hω : ω ∈ A n <;> simp [stopIndicator_apply, hω]
 
 /-- A process constant in time, whose value `f` is `ℱ ⊥`-strongly measurable, has locally every
-property which holds for the bounded processes `1_{‖f‖ ≤ n} f`. The localizing sequence is `⊤` on
-`{‖f‖ ≤ n}` and `⊥` elsewhere, so no integrability of `f` is needed. -/
+property which holds for the bounded processes `1_{‖f‖ ≤ n} f`. No integrability of `f` is
+needed. -/
 theorem locally_const_of_stronglyMeasurable {F : Type*} [SeminormedAddCommGroup F]
     {p : (ι → Ω → F) → Prop} {f : Ω → F} (hf : StronglyMeasurable[ℱ ⊥] f)
     (hp : ∀ n : ℕ, p fun _ ↦ {ω | ‖f ω‖ ≤ n}.indicator f) :
@@ -488,32 +488,19 @@ theorem isStable_ae_continuous
     [TopologicalSpace ι] [OrderClosedTopology ι]
     {mΩ : MeasurableSpace Ω} [TopologicalSpace E] [Zero E]
     (ℱ : Filtration ι mΩ) (P : Measure Ω) :
-    IsStable ℱ (fun X : ι → Ω → E ↦ ∀ᵐ ω ∂P, Continuous (X · ω)) := by
-  intro X hc τ _
-  filter_upwards [hc] with ω hω
-  rw [stoppedProcess_indicator_comm']
-  by_cases hpos : (⊥ : WithTop ι) < τ ω
-  · simpa only [Set.indicator_of_mem (s := {ω | ⊥ < τ ω}) hpos] using
-      hω.stoppedProcess (τ := τ)
-  · simpa only [Set.indicator_of_notMem (s := {ω | ⊥ < τ ω}) hpos] using
-      (continuous_const : Continuous (fun _ : ι ↦ (0 : E)))
+    IsStable ℱ (fun X : ι → Ω → E ↦ ∀ᵐ ω ∂P, Continuous (X · ω)) :=
+  isStable_ae_path continuous_const fun _ _ _ hf ↦ hf.comp (continuous_id.min continuous_const)
 
 /-- Almost-sure path right continuity is stable under native indicator-stopping. -/
 theorem isStable_ae_isRightContinuous
     {ι Ω E : Type*} [LinearOrder ι] [OrderBot ι]
-    [TopologicalSpace ι] [OrderTopology ι]
+    [TopologicalSpace ι] [OrderClosedTopology ι]
     {mΩ : MeasurableSpace Ω} [TopologicalSpace E] [Zero E]
     (ℱ : Filtration ι mΩ) (P : Measure Ω) :
-    IsStable ℱ (fun X : ι → Ω → E ↦ ∀ᵐ ω ∂P, _root_.IsRightContinuous (X · ω)) := by
-  intro X hc τ _
-  filter_upwards [hc] with ω hω
-  rw [stoppedProcess_indicator_comm']
-  by_cases hpos : (⊥ : WithTop ι) < τ ω
-  · have hstop : _root_.IsRightContinuous (stoppedProcess X τ · ω) :=
-      fun t ↦ (hω t).stoppedProcess (τ := τ)
-    simpa only [Set.indicator_of_mem (s := {ω | ⊥ < τ ω}) hpos] using hstop
-  · simpa only [Set.indicator_of_notMem (s := {ω | ⊥ < τ ω}) hpos] using
-      (continuous_const.isRightContinuous : _root_.IsRightContinuous (fun _ : ι ↦ (0 : E)))
+    IsStable ℱ (fun X : ι → Ω → E ↦ ∀ᵐ ω ∂P, _root_.IsRightContinuous (X · ω)) :=
+  isStable_ae_path continuous_const.isRightContinuous fun _ _ _ hf ↦
+    hf.comp_monotone (monotone_id.min monotone_const)
+      (continuous_id.min continuous_const).isRightContinuous
 
 end MeasureTheory.Filtration
 

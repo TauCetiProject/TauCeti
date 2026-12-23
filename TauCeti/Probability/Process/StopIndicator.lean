@@ -21,9 +21,17 @@ property is stable when it is preserved by every `stopIndicator τ` with `τ` a 
 Killing the process where `τ = ⊥` lets an unbounded value at the initial time be localized away.
 
 A stable property of `stopIndicator σ X` passes to `stopIndicator τ X` for every stopping time
-`τ ≤ σ` (`ProbabilityTheory.IsStable.stopIndicator_of_le`). If a pointwise map vanishing at `0`
-sends the processes with a property `p` to processes with a property `q`, it sends the processes
-which have `p` locally to processes which have `q` locally (`ProbabilityTheory.Locally.map`).
+`τ ≤ σ` (`ProbabilityTheory.IsStable.stopIndicator_of_le`).
+
+A property of paths which holds for the zero path and is preserved when a path is stopped at a
+deterministic positive time passes from each path of `X` to the same path of `stopIndicator τ X`
+(`MeasureTheory.prop_stopIndicator_of_prop`). So the processes whose every path has the property
+form a stable class (`ProbabilityTheory.isStable_forall_path`), and so do the processes whose almost
+every path has it (`ProbabilityTheory.isStable_ae_path`).
+
+If a pointwise map vanishing at `0` sends the processes with a property `p` to processes with a
+property `q`, it sends the processes which have `p` locally to processes which have `q` locally
+(`ProbabilityTheory.Locally.map`).
 Likewise, if a pointwise operation vanishing at `(0, 0)`, such as the sum or the difference, sends
 the pairs of processes with properties `p` and `q` to processes with a property `r`, and `p` and `q`
 are stable, it sends the pairs of processes which have `p` and `q` locally to processes which have
@@ -124,6 +132,29 @@ theorem stopIndicator_apply_of_lt (h : (t : WithTop ι) < τ ω) :
 /-- On the paths where `τ = ⊥`, the process `stopIndicator τ X` vanishes. -/
 theorem stopIndicator_apply_of_eq_bot (h : τ ω = ⊥) : stopIndicator τ X t ω = 0 := by
   simp [stopIndicator_apply, h]
+
+/-- If a property of paths holds for the zero path and is preserved by stopping a path at a
+deterministic positive time, then it passes from the path `X · ω` to the path
+`stopIndicator τ X · ω`. Stopping at `⊥` need not preserve the property, since `stopIndicator`
+replaces the paths stopped at `⊥` by the zero path. -/
+theorem prop_stopIndicator_of_prop {p : (ι → E) → Prop} (h0 : p 0)
+    (hstop : ∀ (f : ι → E) (u : ι), ⊥ < u → p f → p fun t ↦ f (min t u))
+    (hX : p (X · ω)) : p (stopIndicator τ X · ω) := by
+  rcases eq_bot_or_bot_lt (τ ω) with hbot | hbot
+  · convert h0 using 1
+    ext t
+    exact stopIndicator_apply_of_eq_bot hbot
+  cases h : τ ω with
+  | top =>
+    convert hX using 1
+    ext t
+    exact stopIndicator_apply_of_lt (by simp [h])
+  | coe u =>
+    rw [h] at hbot
+    convert hstop _ u (WithTop.coe_lt_coe.1 hbot) hX using 1
+    ext t
+    rw [stopIndicator_apply, h, ite_eq_left hbot, ← WithTop.coe_min]
+    simp only [WithTop.untopA, WithTop.untopD_coe]
 
 /-- When `τ` is everywhere strictly positive, `stopIndicator τ X` is the stopped process `X^τ`. -/
 theorem stopIndicator_eq_stoppedProcess (hτ : ∀ ω, ⊥ < τ ω) :
@@ -288,14 +319,30 @@ theorem IsStable.stopIndicator_of_le {p : (ι → Ω → E) → Prop} (hp : IsSt
   have h := isStable_iff_stopIndicator.1 hp _ hX τ hτ
   rwa [stopIndicator_stopIndicator, inf_eq_left.2 hτσ] at h
 
+/-- A property of paths which holds for the zero path and is preserved by stopping a path at a
+deterministic positive time gives a stable class of processes: the processes whose every path has
+the property. -/
+theorem isStable_forall_path {p : (ι → E) → Prop} (h0 : p 0)
+    (hstop : ∀ (f : ι → E) (u : ι), ⊥ < u → p f → p fun t ↦ f (min t u)) :
+    IsStable 𝓕 fun X : ι → Ω → E ↦ ∀ ω, p (X · ω) :=
+  isStable_iff_stopIndicator.2 fun _ hX _ _ ω ↦ prop_stopIndicator_of_prop h0 hstop (hX ω)
+
+/-- A property of paths which holds for the zero path and is preserved by stopping a path at a
+deterministic positive time gives a stable class of processes: the processes whose almost every
+path has the property. -/
+theorem isStable_ae_path {P : Measure Ω} {p : (ι → E) → Prop} (h0 : p 0)
+    (hstop : ∀ (f : ι → E) (u : ι), ⊥ < u → p f → p fun t ↦ f (min t u)) :
+    IsStable 𝓕 fun X : ι → Ω → E ↦ ∀ᵐ ω ∂P, p (X · ω) :=
+  isStable_iff_stopIndicator.2 fun _ hX _ _ ↦
+    hX.mono fun _ hω ↦ prop_stopIndicator_of_prop h0 hstop hω
+
 section Map
 
 variable [TopologicalSpace ι] [OrderTopology ι] {F G : Type*} [Zero F] [Zero G]
   {P : Measure Ω} {X : ι → Ω → E} {Y : ι → Ω → F}
 
 /-- If `X` has a property `p` locally and a pointwise map `f` with `f 0 = 0` sends the processes
-with `p` to processes with `q`, then `f ∘ X` has `q` locally, along the same localizing sequence.
-No stability is needed. -/
+with `p` to processes with `q`, then `f ∘ X` has `q` locally. No stability is needed. -/
 theorem Locally.map {p : (ι → Ω → E) → Prop} {q : (ι → Ω → F) → Prop} (hX : Locally p 𝓕 X P)
     (f : E → F) (hf : f 0 = 0) (hpq : ∀ X', p X' → q fun t ω ↦ f (X' t ω)) :
     Locally q 𝓕 (fun t ω ↦ f (X t ω)) P := by
@@ -306,8 +353,7 @@ theorem Locally.map {p : (ι → Ω → E) → Prop} {q : (ι → Ω → F) → 
 
 /-- If `X` has a stable property `p` locally, `Y` has a stable property `q` locally, and a pointwise
 operation `f` with `f 0 0 = 0` sends the pairs of processes with `p` and `q` to processes with `r`,
-then `(t, ω) ↦ f (X t ω) (Y t ω)` has `r` locally, along the minimum of the two localizing
-sequences. -/
+then `(t, ω) ↦ f (X t ω) (Y t ω)` has `r` locally. -/
 theorem Locally.map₂ {p : (ι → Ω → E) → Prop} {q : (ι → Ω → F) → Prop}
     {r : (ι → Ω → G) → Prop} (hp : IsStable 𝓕 p) (hq : IsStable 𝓕 q) (hX : Locally p 𝓕 X P)
     (hY : Locally q 𝓕 Y P) (f : E → F → G) (hf : f 0 0 = 0)
