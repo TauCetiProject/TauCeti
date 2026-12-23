@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.BalancedTor.Commutative
-public import TauCeti.Algebra.Homology.Monoidal.Homology.Coefficients
+public import TauCeti.Algebra.Homology.Monoidal.Homology.Coefficients.Cross
 public import TauCeti.Algebra.Homology.Monoidal.Homology.Kunneth.Sequence.Left
-public import TauCeti.Algebra.Homology.Monoidal.Tensor.Single
 import TauCeti.Algebra.Homology.Single.MapBifunctor
 
 /-!
@@ -57,54 +56,9 @@ namespace HomologicalComplex
 
 universe u
 
-section Cross
+section Tor
 
-variable {C : Type*} [Category* C] [Preadditive C] [MonoidalCategory C] [MonoidalPreadditive C]
-  [HasZeroObject C] {I : Type*} [AddMonoid I] {c : ComplexShape I} [c.TensorSigns] [DecidableEq I]
-  (K : HomologicalComplex C c) (M : C) [HasTensor K ((single C c 0).obj M)] (n : I)
-  [K.HasHomology n] [(((tensorRight M).mapHomologicalComplex c).obj K).HasHomology n]
-  [(tensorObj K ((single C c 0).obj M)).HasHomology n]
-
-/-- The map `HomologicalComplex.cyclesTensorToCycles` is the cross product of cycles of `K` and
-`M[0]`. -/
-private lemma cyclesCross_tensorSingleIso_inv :
-    (K.cycles n ◁ (singleObjCyclesSelfIso c 0 M).inv) ≫
-        cyclesCross K ((single _ c 0).obj M) n 0 n (add_zero n) ≫
-          cyclesMap (tensorSingleIso K M).inv n =
-      cyclesTensorToCycles K M n := by
-  have h : (K.cycles n ◁ (singleObjCyclesSelfIso c 0 M).inv) ≫
-        (K.iCycles n ⊗ₘ ((single _ c 0).obj M).iCycles 0) =
-      (K.iCycles n ▷ M) ≫ (K.X n ◁ (singleObjXSelf c 0 M).inv) := by
-    rw [tensorHom_def', ← whiskerLeft_comp_assoc, singleObjCyclesSelfIso_inv_iCycles,
-      whisker_exchange]
-  rw [← cancel_mono (iCycles _ n)]
-  simp [reassoc_of% h]
-
-variable [PreservesColimitsOfShape WalkingParallelPair (tensorRight M)]
-  [PreservesColimitsOfShape WalkingParallelPair (tensorLeft (K.homology n))]
-  [PreservesColimitsOfShape WalkingParallelPair (tensorRight (((single C c 0).obj M).cycles 0))]
-  [PreservesColimitsOfShape WalkingParallelPair
-    (tensorRight (((single C c 0).obj M).X (c.prev 0)))]
-
-/-- The map `HomologicalComplex.homologyTensorToHomology` is the homology cross product of `K` and
-`M[0]` with `M = H₀(M[0])`, under the identification `HomologicalComplex.tensorSingleIso`. -/
-lemma homologyTensorToHomology_eq_homologyCross :
-    homologyTensorToHomology K M n = (K.homology n ◁ (singleObjHomologySelfIso c 0 M).inv) ≫
-      homologyCross K ((single _ c 0).obj M) n 0 n (add_zero n) ≫
-        homologyMap (tensorSingleIso K M).inv n := by
-  have h : (K.homologyπ n ▷ M) ≫ (K.homology n ◁ (singleObjHomologySelfIso c 0 M).inv) =
-      (K.cycles n ◁ (singleObjCyclesSelfIso c 0 M).inv) ≫
-        (K.homologyπ n ⊗ₘ ((single _ c 0).obj M).homologyπ 0) := by
-    rw [tensorHom_def', ← whiskerLeft_comp_assoc, singleObjCyclesSelfIso_inv_homologyπ,
-      whisker_exchange]
-  rw [← cancel_epi (K.homologyπ n ▷ M), reassoc_of% h]
-  simp [← cyclesCross_tensorSingleIso_inv]
-
-end Cross
-
-section Chain
-
-variable {R : Type u} [CommRing R] {I : Type*} [AddCancelCommMonoid I] [One I] [Small.{u} I]
+variable {R : Type u} [CommRing R] {I : Type*} [AddRightCancelMonoid I] [One I] [Small.{u} I]
   [DecidableEq I] (K : ChainComplex (ModuleCat.{u} R) I) (M : ModuleCat.{u} R)
 
 /-- The first term `⨁_{p + q = n} Hₚ(K) ⊗ H_q(M[0])` of the Künneth sequence of `K` and `M[0]` is
@@ -138,7 +92,13 @@ lemma ι_homologyTorLeftSingleIso_hom (n : I) :
         ((TauCeti.torIsoTor' R 1).inv.app (K.homology n)).app M := by
   simp [homologyTorLeftSingleIso]
 
-variable [(ComplexShape.down I).TensorSigns]
+end Tor
+
+section Chain
+
+variable {R : Type u} [CommRing R] {I : Type*} [AddCancelCommMonoid I] [One I] [Small.{u} I]
+  [DecidableEq I] (K : ChainComplex (ModuleCat.{u} R) I) (M : ModuleCat.{u} R)
+  [(ComplexShape.down I).TensorSigns]
 
 /-- The map `HomologicalComplex.homologyTensorToHomology` is the Künneth map of `K` and `M[0]`. -/
 private lemma homologyTensorToHomology_eq_homologyKunneth (n : I) :

@@ -37,7 +37,9 @@ variable {C : Type*} [Category* C] [Preadditive C] [MonoidalCategory C] [Monoida
   [HasZeroObject C] {I : Type*} [AddMonoid I] {c : ComplexShape I} [c.TensorSigns] [DecidableEq I]
   (K : HomologicalComplex C c) (M : C) [HasTensor K ((single C c 0).obj M)]
 
-private lemma isIso_ιTensorObj_single (n : I) :
+/-- The inclusion of the summand `Kₙ ⊗ M[0]₀` into `(K ⊗ M[0])ₙ` is an isomorphism, because the
+other summands are zero. -/
+instance isIso_ιTensorObj_single (n : I) :
     IsIso (ιTensorObj K ((single C c 0).obj M) n 0 n (add_zero n)) :=
   GradedObject.isIso_ιMapBifunctorMapObj_of_isZero _ _ _ _ (add_zero n)
     fun p q (h : p + q = n) hne ↦ (tensorLeft (K.X p)).map_isZero <|
@@ -61,7 +63,6 @@ def tensorSingleIso :
     ((tensorRight M).mapHomologicalComplex c).obj K ≅ tensorObj K ((single C c 0).obj M) :=
   Hom.isoOfComponents
     (fun n ↦
-      haveI := isIso_ιTensorObj_single K M n
       whiskerLeftIso (K.X n) (singleObjXSelf c 0 M).symm ≪≫
         asIso (ιTensorObj K ((single C c 0).obj M) n 0 n (add_zero n)))
     fun _ _ hij ↦ ιTensorObj_single_d K M hij

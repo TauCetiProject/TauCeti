@@ -18,9 +18,10 @@ Let `K` be a homological complex in a preadditive monoidal category and `M` an o
 for the complex with terms `Kₙ ⊗ M` and differentials `d ⊗ M`. This file constructs the comparison
 map `Hₙ(K) ⊗ M ⟶ Hₙ(K ⊗ M)` (`HomologicalComplex.homologyTensorToHomology`), which sends the class
 of a cycle `z`, tensored with `m`, to the class of `z ⊗ m`. It is defined when `- ⊗ M` preserves
-cokernels, because `Hₙ(K) ⊗ M` is then the cokernel of the boundaries of `K` tensored with `M`. The
-map on cycles (`HomologicalComplex.cyclesTensorToCycles`) needs no such hypothesis. Both maps are
-natural in `K` and in `M`.
+the cokernel of the boundaries of `K` in degree `n`, because `Hₙ(K) ⊗ M` is then the cokernel of
+these boundaries tensored with `M`. The map on cycles
+(`HomologicalComplex.cyclesTensorToCycles`) needs no such hypothesis. Both maps are natural in `K`
+and in `M`.
 
 If `- ⊗ M` preserves the left homology of `K` in degree `n`, the comparison map is the inverse of
 `ShortComplex.mapHomologyIso`
@@ -49,18 +50,22 @@ open scoped TensorProduct
 
 namespace HomologicalComplex
 
-section Epi
+section Preserves
 
-variable {C : Type*} [Category* C] [Preadditive C] [MonoidalCategory C] [MonoidalPreadditive C]
-  {I : Type*} {c : ComplexShape I} (K : HomologicalComplex C c) (M : C) (n : I) [K.HasHomology n]
-  [PreservesColimitsOfShape WalkingParallelPair (tensorRight M)]
+variable {C D : Type*} [Category* C] [Category* D] [Preadditive C] [Preadditive D] {I : Type*}
+  {c : ComplexShape I} (K : HomologicalComplex C c) (n : I) [K.HasHomology n]
 
-/-- The projection of the cycles onto the homology remains an epimorphism after tensoring with an
-object that preserves cokernels. -/
-instance epi_homologyπ_whiskerRight : Epi (K.homologyπ n ▷ M) :=
-  epi_of_isColimit_cofork (homologyWhiskerRightIsCokernel K n M)
+/-- A functor that preserves the left homology of `K` in degree `n` preserves the cokernel of the
+boundaries `K.toCycles (c.prev n) n`. -/
+-- Not an instance: for `F = tensorRight M` on modules it sends the instance search, which finds the
+-- colimits preserved by a left adjoint, into the homology API until the search times out.
+theorem preservesColimit_parallelPair_toCycles (F : C ⥤ D) [F.PreservesZeroMorphisms]
+    [F.PreservesLeftHomologyOf (K.sc n)] :
+    PreservesColimit (parallelPair (K.toCycles (c.prev n) n) 0) F :=
+  -- `K.toCycles (c.prev n) n` is the map `f'` of the chosen left homology data of `K.sc n`
+  ShortComplex.LeftHomologyData.IsPreservedBy.f' (h := (K.sc n).leftHomologyData) (F := F)
 
-end Epi
+end Preserves
 
 section Map
 
@@ -94,7 +99,8 @@ lemma cyclesTensorToCycles_eq_mapCyclesIso_inv
   exact ((tensorRight M).mapCyclesIso_inv_comp_iCycles c n K).symm
 
 /-- The map `Zₙ(K) ⊗ M ⟶ Zₙ(K ⊗ M)` carries boundaries to boundaries. -/
-private lemma toCycles_whiskerRight_cyclesTensorToCycles :
+@[reassoc (attr := simp)]
+lemma toCycles_whiskerRight_cyclesTensorToCycles :
     (K.toCycles (c.prev n) n ▷ M) ≫ cyclesTensorToCycles K M n =
       (((tensorRight M).mapHomologicalComplex c).obj K).toCycles (c.prev n) n := by
   rw [← cancel_mono (iCycles _ n), Category.assoc, cyclesTensorToCycles_iCycles,
@@ -102,7 +108,9 @@ private lemma toCycles_whiskerRight_cyclesTensorToCycles :
   -- the differential of `K ⊗ M` is `K.d _ _ ▷ M` by definition of `tensorRight M`
   rfl
 
-variable [PreservesColimitsOfShape WalkingParallelPair (tensorRight M)]
+section
+
+variable [PreservesColimit (parallelPair (K.toCycles (c.prev n) n) 0) (tensorRight M)]
 
 /-- The map `Hₙ(K) ⊗ M ⟶ Hₙ(K ⊗ M)` which sends the class of a cycle `z`, tensored with `m`, to
 the class of `z ⊗ m`; see `HomologicalComplex.homologyπ_homologyTensorToHomology`. It is induced by
@@ -123,6 +131,8 @@ lemma homologyπ_homologyTensorToHomology :
         (((tensorRight M).mapHomologicalComplex c).obj K).homologyπ n :=
   Cofork.IsColimit.π_desc' (homologyWhiskerRightIsCokernel K n M) _ _
 
+end
+
 /-- If `- ⊗ M` preserves the left homology of `K` in degree `n`, then
 `HomologicalComplex.homologyTensorToHomology` is the inverse of the canonical comparison
 `Hₙ(K ⊗ M) ≅ Hₙ(K) ⊗ M`. -/
@@ -131,9 +141,11 @@ lemma homologyTensorToHomology_eq_mapHomologyIso_inv
     -- the short complex of `K ⊗ M` in degree `n` is `(K.sc n).map (tensorRight M)` by definition
     haveI : ((K.sc n).map (tensorRight M)).HasHomology :=
       ‹(((tensorRight M).mapHomologicalComplex c).obj K).HasHomology n›
+    haveI := K.preservesColimit_parallelPair_toCycles n (tensorRight M)
     homologyTensorToHomology K M n = ((K.sc n).mapHomologyIso (tensorRight M)).inv := by
   have : ((K.sc n).map (tensorRight M)).HasHomology :=
     ‹(((tensorRight M).mapHomologicalComplex c).obj K).HasHomology n›
+  have := K.preservesColimit_parallelPair_toCycles n (tensorRight M)
   rw [← cancel_epi (K.homologyπ n ▷ M), homologyπ_homologyTensorToHomology,
     cyclesTensorToCycles_eq_mapCyclesIso_inv]
   exact ((K.sc n).map_homologyπ_comp_mapHomologyIso_inv (tensorRight M)).symm
@@ -142,16 +154,24 @@ lemma homologyTensorToHomology_eq_mapHomologyIso_inv
 `HomologicalComplex.homologyTensorToHomology` is an isomorphism in this degree. -/
 theorem isIso_homologyTensorToHomology_of_preservesLeftHomologyOf
     [(tensorRight M).PreservesLeftHomologyOf (K.sc n)] :
+    haveI := K.preservesColimit_parallelPair_toCycles n (tensorRight M)
     IsIso (homologyTensorToHomology K M n) := by
   rw [homologyTensorToHomology_eq_mapHomologyIso_inv]
   exact Iso.isIso_inv _
 
 /-- `HomologicalComplex.homologyTensorToHomology` is an isomorphism in each degree out of which the
-differential is zero, since `- ⊗ M` preserves cokernels. -/
-theorem isIso_homologyTensorToHomology_of_d_eq_zero (hn : K.d n (c.next n) = 0) :
-    IsIso (homologyTensorToHomology K M n) :=
+differential is zero, if `- ⊗ M` preserves the cokernel of the boundaries. -/
+theorem isIso_homologyTensorToHomology_of_d_eq_zero
+    [PreservesColimit (parallelPair (K.toCycles (c.prev n) n) 0) (tensorRight M)]
+    (hn : K.d n (c.next n) = 0) :
+    IsIso (homologyTensorToHomology K M n) := by
+  have := K.isIso_iCycles n (c.next n) rfl hn
+  -- all chains of degree `n` are cycles, so the boundaries are the image of the differential
+  let e : parallelPair (K.toCycles (c.prev n) n) 0 ≅ parallelPair (K.sc n).f 0 :=
+    parallelPair.ext (Iso.refl _) (asIso (K.iCycles n)) (by simp) (by simp)
+  have := preservesColimit_of_iso_diagram (tensorRight M) e
   have := (tensorRight M).preservesLeftHomology_of_zero_g (K.sc n) hn
-  isIso_homologyTensorToHomology_of_preservesLeftHomologyOf K M n
+  exact isIso_homologyTensorToHomology_of_preservesLeftHomologyOf K M n
 
 end Map
 
@@ -175,7 +195,8 @@ lemma cyclesTensorToCycles_naturality_left :
 /-- `HomologicalComplex.homologyTensorToHomology` is natural in the complex. -/
 @[reassoc]
 lemma homologyTensorToHomology_naturality_left
-    [PreservesColimitsOfShape WalkingParallelPair (tensorRight M)] :
+    [PreservesColimit (parallelPair (K.toCycles (c.prev n) n) 0) (tensorRight M)]
+    [PreservesColimit (parallelPair (K'.toCycles (c.prev n) n) 0) (tensorRight M)] :
     (homologyMap φ n ▷ M) ≫ homologyTensorToHomology K' M n =
       homologyTensorToHomology K M n ≫
         homologyMap (((tensorRight M).mapHomologicalComplex c).map φ) n := by
@@ -203,8 +224,8 @@ lemma cyclesTensorToCycles_naturality_right :
 /-- `HomologicalComplex.homologyTensorToHomology` is natural in the coefficients. -/
 @[reassoc]
 lemma homologyTensorToHomology_naturality_right
-    [PreservesColimitsOfShape WalkingParallelPair (tensorRight M)]
-    [PreservesColimitsOfShape WalkingParallelPair (tensorRight M')] :
+    [PreservesColimit (parallelPair (K.toCycles (c.prev n) n) 0) (tensorRight M)]
+    [PreservesColimit (parallelPair (K.toCycles (c.prev n) n) 0) (tensorRight M')] :
     (K.homology n ◁ f) ≫ homologyTensorToHomology K M' n =
       homologyTensorToHomology K M n ≫
         homologyMap ((NatTrans.mapHomologicalComplex ((tensoringRight C).map f) c).app K) n := by
