@@ -300,10 +300,9 @@ theorem sub_mem_closure_of_weightSpace_irreducibleIntegrable_ne_bot
 /-- For generic `q`, the highest weight space is the line through the highest vector:
 `V(λ)_λ = K u_λ`. -/
 theorem weightSpace_irreducibleIntegrable_self (hq : IsGenericQuantumParameter q) :
-    weightSpace D q (IrreducibleIntegrable D q lam) lam = K ∙ highestVector D q lam := by
-  rw [weightSpace_eq_map_negativeHalfSmul hq highestVector_mem_weightSpace e_smul_highestVector
-    span_highestVector (γ := 0) (by simp), halfGradedPiece_zero,
-    Submodule.map_span, Set.image_singleton, negativeHalfSmul_apply, map_one, one_smul]
+    weightSpace D q (IrreducibleIntegrable D q lam) lam = K ∙ highestVector D q lam :=
+  weightSpace_self_of_span_singleton_eq_top hq highestVector_mem_weightSpace e_smul_highestVector
+    span_highestVector
 
 /-! ### The kernel of `f → V(λ)` -/
 
