@@ -96,6 +96,7 @@ theorem eventually_exists_homotopy_morseFamilyCharacteristicMap_polarFactor
         ∀ i t p (s : TopCat.diskBoundary.{u} (k i)),
           K i (t, (p, TopCat.diskBoundaryInclusion (k i) s)) ∈
             {y : {x | f x ≤ c + ε} | f y ≤ c - ε} := by
+  -- Choose a common chart radius using compactness of P and finiteness of the cells.
   have hs : Tendsto Real.sqrt (𝓝[>] (0 : ℝ)) (𝓝 0) :=
     Real.tendsto_sqrt_nhdsGT_zero.mono_right nhdsWithin_le_nhds
   have hw := (eventually_mem_nhdsWithin (s := Ioi (0 : ℝ)) (a := 0)).and
@@ -105,6 +106,7 @@ theorem eventually_exists_homotopy_morseFamilyCharacteristicMap_polarFactor
   have hb (i : ι) : univ ×ˢ ball 0 √a ⊆ U i :=
     (prod_mono_right ball_subset_closedBall).trans (hfit i)
   have ht' (i : ι) (p : P) (y) (hy : y ∈ ball 0 √a) := ht i (p, y) (hb i ⟨mem_univ p, hy⟩)
+  -- Construct the homotopies cell by cell, then shrink the width to meet every radius bound.
   have key (i : ι) := exists_negativeDisc_homotopy_family_of_charts_euclidean
     (fun p ↦ ψ₀ p i) (fun p ↦ ψ₁ p i) (hk i) (fun p ↦ hf₀ p i) (fun p ↦ hf₁ p i)
     (fun p ↦ hp p i) (Real.sqrt_pos.2 ha) (fun p y hy ↦ (ht' i p y hy).1)
@@ -114,6 +116,7 @@ theorem eventually_exists_homotopy_morseFamilyCharacteristicMap_polarFactor
   filter_upwards [hw, eventually_all.2 fun i ↦ hs.eventually (ge_mem_nhds (hr i))]
     with ε ⟨hε, hfit'⟩ hsmall
   choose G hG₀ hG₁ hGf using fun i ↦ hG i √ε ⟨Real.sqrt_pos.2 hε, hsmall i⟩
+  -- Restrict both charts to the negative discs at this width.
   let S i := closedBall 0 √ε ∩ {y : EuclideanSpace ℝ (Fin n) | ∀ j : Fin n, k i ≤ j.val → y j = 0}
   have hd (i : ι) : univ ×ˢ S i ⊆ U i := (prod_mono_right inter_subset_left).trans (hfit' i)
   have hd₀ (p : P) (i : ι) : S i ⊆ (ψ₀ p i).target :=
@@ -121,6 +124,8 @@ theorem eventually_exists_homotopy_morseFamilyCharacteristicMap_polarFactor
   have hd₁ (p : P) (i : ι) : S i ⊆ (ψ₁ p i).target :=
     fun y hy ↦ (ht i (p, y) (hd i ⟨mem_univ p, hy⟩)).2.1
   have hs₀ := fun i ↦ (hinv₀ i).mono (hd i)
+  -- Each disc is the image of a closed ball under zero extension. On that ball the second
+  -- inverse chart is the time-zero map of G, so its joint continuity descends to the disc.
   have hs₁ (i : ι) : ContinuousOn (fun q ↦ (ψ₁ q.1 i).symm q.2) (univ ×ˢ S i) := by
     unfold S
     rw [← LinearIsometry.range_piLpExtendByZero_castLEEmb (𝕜 := ℝ) (hk i)]
@@ -132,6 +137,7 @@ theorem eventually_exists_homotopy_morseFamilyCharacteristicMap_polarFactor
       (φ := fun p ↦ (ψ₁ p i).symm)).mpr (((G i).continuous.comp
         (f := fun q : P × closedBall (0 : EuclideanSpace ℝ (Fin (k i))) √ε ↦
           (q.1, 0, q.2)) (by fun_prop)).congr fun q ↦ hG₀ i q.1 q.2)
+  -- Rescale to the unit disk, using the norm estimate on its boundary.
   choose K hK using fun i ↦ ((G i).exists_homotopy_disk_of_closedBall
     (B := {x | f x ≤ c - ε}) (Real.sqrt_nonneg ε)
     (fun p t v ↦ (hGf i p t v).trans

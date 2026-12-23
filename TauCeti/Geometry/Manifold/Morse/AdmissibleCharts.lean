@@ -103,7 +103,9 @@ theorem IsMorse.exists_admissible_morseCharts [T2Space M] (hf : IsMorse I f) {c 
     hf.contMDiff.continuous.continuousOn hδ hcompact
     ((hf.finite_criticalPoints_inter hcompact).image f)
   obtain ⟨ε, ⟨hε, hεδ, -, hband⟩, hballs⟩ :=
-    hr.exists_mem_forall_closedBall_subset (s := Set.ofPred _) hw.frequently
+    hr.exists_mem_forall_closedBall_subset
+      (s := {ε | 0 < ε ∧ ε ≤ δ ∧ IsCompact (f ⁻¹' Icc (c - ε) (c + ε)) ∧
+        criticalPoints I f ∩ f ⁻¹' Icc (c - ε) (c + ε) ⊆ f ⁻¹' {c}}) hw.frequently
       (x := fun _ ↦ 0) (U := fun p ↦ (ψ p).target) fun p ↦
         (ψ p).open_target.mem_nhds ((hψ p).2.2.1 ▸ (ψ p).map_source (hψ p).1)
   exact ⟨ε, hε, hεδ, hband, ψ, hdisj, fun p ↦

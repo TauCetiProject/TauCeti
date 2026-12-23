@@ -199,9 +199,10 @@ theorem _root_.ContinuousMap.exists_homotopy_disk_of_closedBall
     { toContinuousMap := H
       map_zero_left := fun q ↦ Subtype.ext ((hH 0 q).trans (ha _ _ _ rfl))
       map_one_left := fun q ↦ Subtype.ext ((hH 1 q).trans (hb _ _ _ rfl)) }
-  -- Evaluation of K reduces to evaluation of its underlying continuous map H.
   have hK (t : I) (q : P × TopCat.disk.{u} k) :
-      (K (t, q) : M) = G (q.1, t, scale q.2) := hH t q
+      (K (t, q) : M) = G (q.1, t, scale q.2) := by
+    rw [← ContinuousMap.Homotopy.coe_toContinuousMap K]
+    exact hH t q
   refine ⟨K, fun t p w ↦ hK t (p, w), ?_⟩
   intro t p s
   rw [hK]
