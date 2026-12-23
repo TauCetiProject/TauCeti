@@ -8,8 +8,8 @@ module
 public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Basic.ENNReal.Basic
 public import TauCeti.Combinatorics.ElectricalNetwork.EffectiveResistance
-
 import TauCeti.Algebra.BigOperators.Finprod
+import TauCeti.Data.Sym.Sym2
 
 /-!
 # Wired networks and the resistance to infinity
@@ -20,11 +20,15 @@ vertices outside `S` are merged into one vertex `none`, the wired resistance fro
 `none`, and the resistance to infinity `N.resistanceToInfty a`, its supremum over all finite
 `S`. On a locally finite connected infinite network, `R(a ↔ ∞)` is the increasing limit of the
 wired resistances along an exhaustion, and the random walk is transient exactly when it is
-finite; this file provides the objects for those results.
+finite; this file provides the objects for those results, together with `Finset.wiredLiftPair`
+for lifting unordered pairs of vertices into `Option S` while preserving conductances of pairs
+and finite sets of pairs with endpoints in `S`.
 
 ## Main definitions
 
 * `TauCeti.ElectricalNetwork.wired`: the wired network on `Option S`.
+* `Finset.wiredLiftPair`: lifts an unordered pair of vertices of `V` to the vertex type
+  `Option S` of the wired network on `S`.
 * `TauCeti.ElectricalNetwork.wiredResistance`: the effective resistance from `a` to `none`
   in `N.wired S`, and `0` when `a ∉ S`.
 * `TauCeti.ElectricalNetwork.resistanceToInfty`: the supremum in `ℝ≥0∞` of the wired resistances
@@ -43,6 +47,58 @@ finite; this file provides the objects for those results.
 public section
 
 open scoped ENNReal
+
+namespace Finset
+
+variable {V : Type*}
+
+/-- Lift an unordered pair of vertices of `V` to `Option S` (the vertex type of the wired
+network on `S`), sending vertices of `S` to `some` and all others to the wired vertex `none`. -/
+def wiredLiftPair [DecidableEq V] (S : Finset V) : Sym2 V → Sym2 (Option S) :=
+  Sym2.map fun x => if hx : x ∈ S then some ⟨x, hx⟩ else none
+
+/-- Unfolding lemma for `Finset.wiredLiftPair`. -/
+theorem wiredLiftPair_def [DecidableEq V] (S : Finset V) :
+    S.wiredLiftPair = Sym2.map fun x => if hx : x ∈ S then some ⟨x, hx⟩ else none :=
+  (rfl)
+
+/-- Value of `S.wiredLiftPair` on an unordered pair `s(x, y)`. -/
+@[simp]
+theorem wiredLiftPair_mk [DecidableEq V] (S : Finset V) (x y : V) :
+    S.wiredLiftPair s(x, y) =
+      s(if hx : x ∈ S then some ⟨x, hx⟩ else none, if hy : y ∈ S then some ⟨y, hy⟩ else none) := by
+  rw [wiredLiftPair_def, Sym2.map_mk]
+
+/-- `some x` belongs to `S.wiredLiftPair e` iff `(x : V) ∈ e`. -/
+@[simp]
+theorem some_mem_wiredLiftPair [DecidableEq V] (S : Finset V) (x : S) (e : Sym2 V) :
+    some x ∈ S.wiredLiftPair e ↔ (x : V) ∈ e := by
+  rw [wiredLiftPair_def, Sym2.mem_map]
+  constructor
+  · rintro ⟨y, hy, h⟩
+    split_ifs at h with hS
+    cases h
+    exact hy
+  · exact fun hx => ⟨x, hx, by simp [x.property]⟩
+
+/-- `none` belongs to `S.wiredLiftPair e` iff `e` has an endpoint outside `S`. -/
+@[simp]
+theorem none_mem_wiredLiftPair [DecidableEq V] (S : Finset V) (e : Sym2 V) :
+    none ∈ S.wiredLiftPair e ↔ ∃ x ∈ e, x ∉ S := by
+  rw [wiredLiftPair_def, Sym2.mem_map]
+  constructor
+  · rintro ⟨x, hx, h⟩
+    split_ifs at h with hS
+    exact ⟨x, hx, hS⟩
+  · exact fun ⟨x, hx, hS⟩ => ⟨x, hx, by simp [hS]⟩
+
+/-- `S.wiredLiftPair` is injective on unordered pairs with both endpoints in `S`. -/
+theorem wiredLiftPair_injOn [DecidableEq V] (S : Finset V) :
+    Set.InjOn S.wiredLiftPair (S : Set V).sym2 :=
+  Set.InjOn.sym2Map fun _ hx _ hy h => by
+    simpa [Finset.mem_coe.1 hx, Finset.mem_coe.1 hy] using h
+
+end Finset
 
 namespace TauCeti.ElectricalNetwork
 
@@ -102,6 +158,25 @@ theorem weight_wired_some (S : Finset V) (x : S)
     finsum_subtype_eq_finsum_cond (f := N.cond x.val) (fun i => i ∉ S),
     add_comm (∑ᶠ y ∈ (↑S : Set V)ᶜ, N.cond x.val y)]
   simp only [wired_cond_some_some, Set.mem_compl_iff, Finset.mem_coe]
+
+/-- Lifting an unordered pair with both endpoints in `S` to `N.wired S` preserves its
+conductance. -/
+@[simp]
+theorem wired_edgeCond_wiredLiftPair [DecidableEq V] {S : Finset V} {e : Sym2 V}
+    (he : ∀ x ∈ e, x ∈ S) :
+    (N.wired S).edgeCond (S.wiredLiftPair e) = N.edgeCond e := by
+  induction e with | _ x y =>
+  simp [he x (Sym2.mem_mk_left ..), he y (Sym2.mem_mk_right ..)]
+
+/-- The total conductance of `cut.image S.wiredLiftPair` in `N.wired S` equals that of `cut`
+in `N` when both endpoints of every pair in `cut` lie in `S`. -/
+@[simp]
+theorem sum_edgeCond_wiredLiftPair_image [DecidableEq V] {S : Finset V} {cut : Finset (Sym2 V)}
+    (hEnd : (cut : Set (Sym2 V)) ⊆ (S : Set V).sym2) :
+    ∑ e' ∈ cut.image S.wiredLiftPair, (N.wired S).edgeCond e' = ∑ e ∈ cut, N.edgeCond e := by
+  rw [Finset.sum_image (S.wiredLiftPair_injOn.mono hEnd)]
+  exact Finset.sum_congr rfl fun e he =>
+    N.wired_edgeCond_wiredLiftPair (Set.mem_sym2_iff_subset.1 (hEnd he))
 
 /-- The effective resistance from `a` to the merged vertex `none` in `N.wired S`, and `0`
 when `a ∉ S`. -/
