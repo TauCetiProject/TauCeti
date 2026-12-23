@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.MvPolynomial.MonomialOrder
 public import TauCeti.RingTheory.MvPolynomial.Homogeneous.Anisotropic
 import Mathlib.Algebra.MvPolynomial.Equiv
+import Mathlib.RingTheory.Polynomial.Basic
 import Mathlib.SetTheory.Cardinal.Order
 import TauCeti.RingTheory.MvPolynomial.MonomialOrder
 
@@ -24,12 +25,19 @@ included.
 For a homogeneous form `f` of degree `n` and a vector `p` of polynomials of degree at most `d`
 for a monomial order, the coefficient of `f(p)` at `n • d` is the value of `f` at the vector of
 coefficients of `p` at `d`. Taking for `d` the largest degree of a coordinate of a nonzero zero `p`
-gives a nonzero zero of `f` over the base.
+gives a nonzero zero of `f` over the base. In one variable the same coefficient gives the degree of
+the value of an anisotropic form `f` at any vector `p` of polynomials: it is `n` times the largest
+degree of a coordinate of `p`.
 
 ## Main results
 
 * `MvPolynomial.IsHomogeneous.coeff_aeval_nsmul`: for a homogeneous `f` of degree `n`, the
   coefficient of `f(p)` at `n • d` is `f` evaluated at the coefficients of `p` at `d`.
+* `MvPolynomial.IsHomogeneous.coeff_aeval_of_natDegree_le`: the same in one variable, for `p` a
+  vector of polynomials in `R[t]` of degree at most `d` and the coefficient of `f(p)` at `n * d`.
+* `MvPolynomial.IsHomogeneous.natDegree_aeval_of_anisotropic`: the value of an anisotropic form of
+  degree `n` at a vector of polynomials in `R[t]` has degree exactly `n` times the largest degree
+  of a coordinate.
 * `MvPolynomial.IsHomogeneous.anisotropic_map_algebraMap_mvPolynomial_iff`,
   `MvPolynomial.IsHomogeneous.anisotropic_map_algebraMap_polynomial_iff`: a form is anisotropic
   over `R[T]`, in any set of variables, or over `R[t]`, exactly when it is anisotropic over `R`.
@@ -77,6 +85,27 @@ theorem IsHomogeneous.coeff_aeval_nsmul (hf : f.IsHomogeneous n) (m : MonomialOr
     m.coeff_prod_sum_of_degree_le _ _ _ fun i _ ↦ hpow i]
   simp_rw [m.coeff_pow_nsmul_of_degree_le (hp _)]
 
+/-- **The top coefficient of a form at a vector of polynomials in one variable**: let `f` be
+homogeneous of degree `n` and `p` a vector of polynomials of degree at most `d`. Then the
+coefficient of `f(p)` at `n * d` is the value of `f` at the vector of coefficients of `p` at `d`.
+This is `MvPolynomial.IsHomogeneous.coeff_aeval_nsmul` for `R[X]` and `Polynomial.natDegree`. -/
+theorem IsHomogeneous.coeff_aeval_of_natDegree_le (hf : f.IsHomogeneous n) {p : σ → R[X]} {d : ℕ}
+    (hp : ∀ i, (p i).natDegree ≤ d) :
+    (MvPolynomial.aeval p f).coeff (n * d) = eval (fun i ↦ (p i).coeff d) f := by
+  rw [aeval_def, eval₂_eq, eval_eq, Polynomial.finsetSum_coeff]
+  refine Finset.sum_congr rfl fun a ha ↦ ?_
+  -- every exponent `a` of `f` has total degree `n`
+  have hn : a.degree = n := by
+    by_contra h
+    exact mem_support_iff.mp ha (hf.coeff_eq_zero h)
+  rw [Finsupp.degree_apply] at hn
+  -- the monomial `∏ i, p i ^ a i` is a product of `n` factors of degree at most `d`
+  have key := Polynomial.coeff_prod_of_natDegree_le
+    (s := a.support.sigma fun i ↦ Finset.range (a i)) (fun x ↦ p x.1) d fun x _ ↦ hp x.1
+  simp only [Finset.card_sigma, Finset.card_range, Finset.prod_sigma, Finset.prod_const, hn]
+    at key
+  rw [Polynomial.algebraMap_eq, Polynomial.coeff_C_mul, key]
+
 /-- **Anisotropy over polynomial rings**: a form in finitely many variables over a commutative
 semiring `R` is anisotropic over the polynomial ring `R[T]`, in any set `τ` of variables, exactly
 when it is anisotropic over `R` (Elman--Karpenko--Merkurjev, Lemma 7.15, for quadratic forms). -/
@@ -111,6 +140,35 @@ theorem IsHomogeneous.anisotropic_map_algebraMap_polynomial_iff [Finite σ]
     (hf : f.IsHomogeneous n) : (map (algebraMap R R[X]) f).Anisotropic ↔ f.Anisotropic := by
   rw [(uniqueAlgEquiv R Unit).anisotropic_map_algebraMap_iff,
     hf.anisotropic_map_algebraMap_mvPolynomial_iff]
+
+/-- **The degree of an anisotropic form at a vector of polynomials in one variable**: the value of
+an anisotropic form `f` of degree `n` at a vector `p` of polynomials has degree exactly `n` times
+the largest degree of a coordinate of `p`. -/
+theorem IsHomogeneous.natDegree_aeval_of_anisotropic [Fintype σ] (hf : f.IsHomogeneous n)
+    (h : f.Anisotropic) (p : σ → R[X]) :
+    (MvPolynomial.aeval p f).natDegree = n * Finset.univ.sup fun i ↦ (p i).natDegree := by
+  set d := Finset.univ.sup fun i ↦ (p i).natDegree
+  have hle (i : σ) : (p i).natDegree ≤ d :=
+    Finset.le_sup (f := fun i ↦ (p i).natDegree) (Finset.mem_univ i)
+  have hdeg : (MvPolynomial.aeval p f).natDegree ≤ n * d :=
+    aeval_natDegree_le _ hf.totalDegree_le _ hle
+  by_contra hne
+  -- otherwise the coefficients of `p` at `d` form a zero of `f`, so they all vanish
+  have hc : (fun i ↦ (p i).coeff d) = 0 := h.eq_zero <| by
+    rw [← hf.coeff_aeval_of_natDegree_le hle]
+    by_contra h0
+    exact hne (Polynomial.natDegree_eq_of_le_of_coeff_ne_zero hdeg h0)
+  -- a coordinate of degree `d` then has leading coefficient zero, so `d = 0`
+  have hd0 : d = 0 := by
+    by_contra hpos
+    refine lt_irrefl d ((Finset.sup_lt_iff (Nat.pos_of_ne_zero hpos)).mpr fun i _ ↦ ?_)
+    refine lt_of_le_of_ne (hle i) fun hi ↦ hpos ?_
+    have hpi : p i = 0 := Polynomial.leadingCoeff_eq_zero.mp <| by
+      rw [Polynomial.leadingCoeff, hi]
+      exact congr_fun hc i
+    rw [← hi, hpi, Polynomial.natDegree_zero]
+  rw [hd0] at hdeg hne
+  omega
 
 end CommSemiring
 

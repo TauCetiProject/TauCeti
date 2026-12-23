@@ -367,6 +367,14 @@ theorem le_def {N : Type w} [L2.Structure N] (x y : N) :
     le x y ↔ lt x y ∨ x = y :=
   (Iff.rfl)
 
+/-- `L2.le` is reflexive in every `L2.Structure`. -/
+theorem le_refl {N : Type w} [L2.Structure N] (x : N) : le x x :=
+  (le_def x x).mpr (.inr rfl)
+
+/-- `L2.lt x y` implies `L2.le x y` in every `L2.Structure`. -/
+theorem le_of_lt {N : Type w} [L2.Structure N] {x y : N} (h : lt x y) : le x y :=
+  (le_def x y).mpr (.inl h)
+
 /-- Standard numeral `n : ℕ` interpreted by an `L2.Structure`. -/
 def numOfNat {N : Type w} [L2.Structure N] : ℕ → N
   | 0 => zero
