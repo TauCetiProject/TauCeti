@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.ModularForms.CongruenceSubgroups
-import TauCeti.Data.Int.Progression
+import Mathlib.GroupTheory.GroupAction.Blocks
+import Mathlib.NumberTheory.ModularForms.EisensteinSeries.Defs
 
 /-!
 # Orbits of `Γ(N)` on the lattice `ℤ²` and the orbit criterion
@@ -76,7 +77,7 @@ implies this, because `T ^ N ∈ Γ(N)`, so it is not part of `IsLatticeCongruen
 
 public section
 
-open Matrix ModularGroup
+open Matrix ModularGroup EisensteinSeries
 open scoped MatrixGroups
 
 namespace CongruenceSubgroup
@@ -85,9 +86,8 @@ variable {N : ℕ}
 
 /-- The coordinates of `g • v` for `g ∈ SL(2, ℤ)` acting on column vectors. -/
 private lemma smul_apply (g : SL(2, ℤ)) (v : Fin 2 → ℤ) (i : Fin 2) :
-    (g • v) i = g i 0 * v 0 + g i 1 * v 1 := by
-  simp [SpecialLinearGroup.smul_def, Matrix.smul_eq_mulVec, Matrix.mulVec, dotProduct,
-    Fin.sum_univ_two]
+    (g • v) i = g i 0 * v 0 + g i 1 * v 1 :=
+  vec2_dotProduct (fun j ↦ g i j) v
 
 /-- Acting by a matrix of `SL(2, ℤ)` is compatible with reduction modulo `N`. -/
 private lemma intCast_smul_apply_eq {v w : Fin 2 → ℤ} (h : ∀ i, (v i : ZMod N) = w i)
@@ -97,8 +97,9 @@ private lemma intCast_smul_apply_eq {v w : Fin 2 → ℤ} (h : ∀ i, (v i : ZMo
 /-- An element of `Γ(N)` acts trivially on `ℤ²` modulo `N`. -/
 theorem intCast_smul_apply_of_mem_Gamma {γ : SL(2, ℤ)} (hγ : γ ∈ Gamma N)
     (v : Fin 2 → ℤ) (i : Fin 2) : ((γ • v) i : ZMod N) = v i := by
-  obtain ⟨h00, h01, h10, h11⟩ := Gamma_mem.mp hγ
-  fin_cases i <;> simp [smul_apply, h00, h01, h10, h11]
+  have h := (Int.castRingHom (ZMod N)).map_mulVec γ v i
+  rwa [← SpecialLinearGroup.map_apply_coe, Gamma_mem'.mp hγ, SpecialLinearGroup.coe_one,
+    one_mulVec] at h
 
 /-- **`Γ(N)`-orbits of primitive vectors.** For a primitive vector `v ∈ ℤ²`, some element of
 `Γ(N)` maps `v` to `w` if and only if `w` is primitive and congruent to `v` modulo `N`. -/
@@ -134,16 +135,8 @@ theorem exists_mem_Gamma_smul_eq_iff_of_isCoprime {v w : Fin 2 → ℤ}
 /-- A lattice point is `gcd` of its coordinates times a vector of quotients. -/
 private lemma eq_gcd_smul_div (v : Fin 2 → ℤ) :
     v = ((Int.gcd (v 0) (v 1) : ℕ) : ℤ) • fun i ↦ v i / Int.gcd (v 0) (v 1) := by
-  ext i
-  fin_cases i
-  · simp [Int.mul_ediv_cancel' (Int.gcd_dvd_left _ _)]
-  · simp [Int.mul_ediv_cancel' (Int.gcd_dvd_right _ _)]
-
-/-- The quotients of a lattice point by the `gcd` of its coordinates are coprime, unless the
-point is zero. -/
-private lemma isCoprime_div_gcd {v : Fin 2 → ℤ} (hv : Int.gcd (v 0) (v 1) ≠ 0) :
-    IsCoprime (v 0 / Int.gcd (v 0) (v 1)) (v 1 / Int.gcd (v 0) (v 1)) :=
-  Int.isCoprime_iff_gcd_eq_one.mpr (Int.gcd_div_gcd_div_gcd (Nat.pos_of_ne_zero hv))
+  rw [natCast_zsmul]
+  exact gammaSet_eq_gcd_mul_divIntMap ((gammaSet_one_mem_iff _ _).mpr rfl)
 
 /-- A lattice point whose coordinates have `gcd` zero is zero. -/
 private lemma eq_zero_of_gcd_eq_zero {v : Fin 2 → ℤ} (hv : Int.gcd (v 0) (v 1) = 0) : v = 0 := by
@@ -164,14 +157,14 @@ theorem exists_mem_Gamma_smul_eq_iff {v w : Fin 2 → ℤ} :
     · rintro ⟨γ, -, rfl⟩
       simp [hv0, ht0]
     · rw [hv0, eq_zero_of_gcd_eq_zero (hgcd.symm.trans ht0), smul_zero]
-  have hv₀ : IsCoprime (v₀ 0) (v₀ 1) := isCoprime_div_gcd ht0
+  have : NeZero t := ⟨ht0⟩
+  have hv₀ : IsCoprime (v₀ 0) (v₀ 1) := finGcdMap_div v rfl
   refine ⟨?_, fun ⟨hgcd, hred⟩ ↦ ?_⟩
   · rintro ⟨γ, hγ, rfl⟩
     have hγv : γ • v = (t : ℤ) • (γ • v₀) := by rw [hv, smul_comm]
-    have hγv₀ : IsCoprime ((γ • v₀) 0) ((γ • v₀) 1) := hv₀.mulVecSL γ
     have hgcd : Int.gcd ((γ • v) 0) ((γ • v) 1) = t := by
-      rw [hγv, Pi.smul_apply, Pi.smul_apply, smul_eq_mul, smul_eq_mul, Int.gcd_mul_left,
-        Int.isCoprime_iff_gcd_eq_one.mp hγv₀, mul_one, Int.natAbs_natCast]
+      simpa [SpecialLinearGroup.smul_def, smul_eq_mulVec, ← vecMul_transpose,
+        SpecialLinearGroup.coe_transpose] using vecMulSL_gcd (v := v) rfl γ.transpose
     refine ⟨hgcd.symm, fun i ↦ ?_⟩
     rw [hgcd, hγv, Pi.smul_apply, smul_eq_mul,
       Int.mul_ediv_cancel_left _ (Int.natCast_ne_zero.mpr ht0)]
@@ -180,9 +173,7 @@ theorem exists_mem_Gamma_smul_eq_iff {v w : Fin 2 → ℤ} :
     have hw : w = (t : ℤ) • w₀ := by
       have h := eq_gcd_smul_div w
       rwa [← hgcd] at h
-    have hw₀ : IsCoprime (w₀ 0) (w₀ 1) := by
-      simp only [w₀, hgcd]
-      exact isCoprime_div_gcd (hgcd ▸ ht0)
+    have hw₀ : IsCoprime (w₀ 0) (w₀ 1) := finGcdMap_div w hgcd.symm
     obtain ⟨γ, hγ, hγv⟩ := (exists_mem_Gamma_smul_eq_iff_of_isCoprime hv₀).mpr
       ⟨hw₀, fun i ↦ by simpa only [v₀, w₀, ← hgcd] using hred i⟩
     exact ⟨γ, hγ, by rw [hv, smul_comm, hγv, ← hw]⟩
@@ -235,71 +226,27 @@ theorem scale_left (hR : IsLatticeCongruence N R) {m l k : ℤ} (hk : (k : ZMod 
   rwa [hS, mul_neg, hS] at h
 
 /-- The core of the orbit criterion: `(1, 1)` is related to every primitive vector congruent to
-`(1, 1)` modulo `N`, through four scalings. -/
+`(1, 1)` modulo `N`, through two scalings `(1, 1) ~ (a, 1) ~ (a, b)`. -/
 private lemma rel_one_one (hR : IsLatticeCongruence N R) {a b : ℤ} (hab : IsCoprime a b)
     (ha : (a : ZMod N) = 1) (hb : (b : ZMod N) = 1) : R ![1, 1] ![a, b] := by
-  have trans : ∀ {x y z}, R x y → R y z → R x z := hR.equivalence.trans
-  have symm : ∀ {x y}, R x y → R y x := hR.equivalence.symm
-  rcases eq_or_ne b 0 with rfl | hb0
-  · -- `(1, 1) ~ (1, 0) ~ (a, 0)`, where `a = ±1`
-    have hua := Int.isUnit_iff_natAbs_eq.mp (isCoprime_zero_right.mp hab)
-    refine trans (by simpa using hR.scale (m := 1) (l := 1) (k := 0) hb (by simp)) ?_
-    simpa using hR.scale_left (m := 1) (l := 0) (k := a) ha (by simp [hua])
-  rcases eq_or_ne a 0 with rfl | ha0
-  · -- `(1, 1) ~ (0, 1) ~ (0, b)`, where `b = ±1`
-    have hub := Int.isUnit_iff_natAbs_eq.mp (isCoprime_zero_left.mp hab)
-    refine trans (by simpa using hR.scale_left (m := 1) (l := 1) (k := 0) ha (by simp)) ?_
-    simpa using hR.scale (m := 0) (l := 1) (k := b) hb (by simp [hub])
-  -- a nonzero `n ≡ 1 (mod N)` coprime to `b`
-  obtain ⟨k, hk⟩ := (isCoprime_one_left : IsCoprime (1 : ℤ) N).exists_isCoprime_add_mul
-    (m := 2 * b) (mul_ne_zero two_ne_zero hb0)
-  set n := 1 + k * N
-  have hn : (n : ZMod N) = 1 := by simp [n]
-  have hn0 : n ≠ 0 := by
-    rintro h
-    rw [h, isCoprime_zero_left, Int.isUnit_iff] at hk
-    omega
-  have hnb : IsCoprime n b := hk.of_mul_right_right
-  -- `M = n a ≡ 1 (mod N)` is nonzero and coprime to `b`
-  set M := n * a
-  have hM : (M : ZMod N) = 1 := by simp [M, hn, ha]
-  have hMb : IsCoprime M b := hnb.mul_left hab
-  -- a second `n₂ ≡ 1 (mod N)`, coprime to `M`
-  obtain ⟨k₂, hk₂⟩ := (isCoprime_one_left : IsCoprime (1 : ℤ) N).exists_isCoprime_add_mul
-    (m := M) (mul_ne_zero hn0 ha0)
-  set n₂ := 1 + k₂ * N
-  have hn₂ : (n₂ : ZMod N) = 1 := by simp [n₂]
-  have hMn₂b : IsCoprime M (n₂ * b) := hk₂.symm.mul_right hMb
-  -- `(1, 1) ~ (M, 1) ~ (M, n₂ b) ~ (M, b) ~ (a, b)`
-  have s₁ : R ![1, 1] ![M, 1] := by
-    simpa using hR.scale_left (m := 1) (l := 1) (k := M) hM (by simp)
-  have s₂ : R ![M, 1] ![M, n₂ * b] := by
-    simpa using hR.scale (m := M) (l := 1) (k := n₂ * b) (by simp [hn₂, hb])
-      (by simpa using Int.isCoprime_iff_gcd_eq_one.mp hMn₂b)
-  have s₃ : R ![M, b] ![M, n₂ * b] := hR.scale hn₂ (by
-    rw [Int.isCoprime_iff_gcd_eq_one.mp hMn₂b, Int.isCoprime_iff_gcd_eq_one.mp hMb])
-  have s₄ : R ![a, b] ![M, b] := hR.scale_left hn (by
-    rw [Int.isCoprime_iff_gcd_eq_one.mp hMb, Int.isCoprime_iff_gcd_eq_one.mp hab])
-  exact trans s₁ (trans s₂ (trans (symm s₃) (symm s₄)))
+  have s₁ : R ![1, 1] ![a, 1] := by
+    simpa using hR.scale_left (m := 1) (l := 1) (k := a) ha (by simp)
+  have s₂ : R ![a, 1] ![a, b] := by
+    simpa using hR.scale (m := a) (l := 1) (k := b) hb
+      (by simpa using Int.isCoprime_iff_gcd_eq_one.mp hab)
+  exact hR.equivalence.trans s₁ s₂
 
 /-- The orbit criterion for primitive vectors. -/
 private lemma rel_smul_of_isCoprime (hR : IsLatticeCongruence N R) {γ : SL(2, ℤ)}
     (hγ : γ ∈ Gamma N) {v : Fin 2 → ℤ} (hv : IsCoprime (v 0) (v 1)) : R v (γ • v) := by
-  -- a matrix `g` with `g • (1, 1) = v`
-  obtain ⟨x, y, hxy⟩ := hv
-  let g : SL(2, ℤ) := ⟨!![v 0 + y, -y; v 1 - x, x], by
-    rw [Matrix.det_fin_two_of]
-    linear_combination hxy⟩
-  have hg : g • ![1, 1] = v := by
-    ext i
-    fin_cases i <;> rw [CongruenceSubgroup.smul_apply] <;> simp [g]
+  -- a matrix `g` with `g • (1, 1) = v`, from transitivity of `SL(2, ℤ) = Γ(1)` on primitive vectors
+  obtain ⟨g, -, hg⟩ := (exists_mem_Gamma_smul_eq_iff_of_isCoprime (N := 1) (v := ![1, 1])
+    (by simpa using isCoprime_one_left)).mpr ⟨hv, fun _ ↦ Subsingleton.elim _ _⟩
   -- conjugate `γ` back to `δ ∈ Γ(N)` and apply the core to `δ • (1, 1)`
   set δ := g⁻¹ * γ * g
   have hδ : δ ∈ Gamma N := by simpa [δ] using (Gamma_normal N).conj_mem _ hγ g⁻¹
   set u := δ • (![1, 1] : Fin 2 → ℤ)
-  have hu : u = ![u 0, u 1] := by
-    ext i
-    fin_cases i <;> rfl
+  have hu : u = ![u 0, u 1] := (FinVec.etaExpand_eq u).symm
   have hred : ∀ i, (u i : ZMod N) = 1 := fun i ↦ by
     rw [intCast_smul_apply_of_mem_Gamma hδ]
     fin_cases i <;> simp
@@ -313,8 +260,7 @@ private lemma rel_smul_of_isCoprime (hR : IsLatticeCongruence N R) {γ : SL(2, �
 /-- Pulling a congruence relation of level `N` back along scaling by `t` gives another one. -/
 private lemma comap_smul (hR : IsLatticeCongruence N R) (t : ℤ) :
     IsLatticeCongruence N fun v w ↦ R (t • v) (t • w) where
-  equivalence :=
-    ⟨fun _ ↦ hR.equivalence.refl _, hR.equivalence.symm, hR.equivalence.trans⟩
+  equivalence := hR.equivalence.comap (t • ·)
   smul {g v w} h := by
     rw [smul_comm t g v, smul_comm t g w]
     exact hR.smul h
@@ -332,8 +278,9 @@ theorem rel_smul (hR : IsLatticeCongruence N R) {γ : SL(2, ℤ)} (hγ : γ ∈ 
   · rw [eq_zero_of_gcd_eq_zero ht, smul_zero]
     exact hR.equivalence.refl _
   -- reduce to the primitive vector `v / t`, for the relation pulled back along scaling by `t`
+  have : NeZero t := ⟨ht⟩
   have h := (hR.comap_smul t).rel_smul_of_isCoprime hγ (v := fun i ↦ v i / t)
-    (isCoprime_div_gcd ht)
+    (finGcdMap_div v rfl)
   rwa [smul_comm, ← eq_gcd_smul_div] at h
 
 /-- A relation on row vectors `ℤ²` compatible with the *right* action `v ↦ v γ` of `SL(2, ℤ)` and
@@ -361,15 +308,22 @@ theorem rel_vecMul (hR : IsLatticeCongruence N R) {γ : SL(2, ℤ)} (hγ : γ �
 
 end IsLatticeCongruence
 
+/-- Two lattice points are related by `Γ(N)` iff they have the same `Γ(N)`-orbit. -/
+private lemma exists_mem_Gamma_smul_eq_iff_orbit_eq {N : ℕ} {v w : Fin 2 → ℤ} :
+    (∃ γ ∈ Gamma N, γ • v = w) ↔ MulAction.orbit (Gamma N) v = MulAction.orbit (Gamma N) w := by
+  rw [MulAction.orbit_eq_iff, MulAction.mem_orbit_symm, MulAction.mem_orbit_iff, Subtype.exists]
+  simp only [exists_prop, Subgroup.mk_smul]
+
 /-- The `Γ(N)`-orbit relation on `ℤ²` is a congruence relation of level `N`. -/
 theorem isLatticeCongruence_exists_mem_Gamma_smul_eq (N : ℕ) :
     IsLatticeCongruence N fun v w ↦ ∃ γ ∈ Gamma N, γ • v = w where
-  equivalence :=
-    ⟨fun _ ↦ ⟨1, one_mem _, one_smul _ _⟩,
-      fun ⟨γ, hγ, h⟩ ↦ ⟨γ⁻¹, inv_mem hγ, by rw [← h, inv_smul_smul]⟩,
-      fun ⟨γ₁, hγ₁, h₁⟩ ⟨γ₂, hγ₂, h₂⟩ ↦ ⟨γ₂ * γ₁, mul_mem hγ₂ hγ₁, by rw [mul_smul, h₁, h₂]⟩⟩
-  smul {g v w} := fun ⟨γ, hγ, h⟩ ↦
-    ⟨g * γ * g⁻¹, (Gamma_normal N).conj_mem _ hγ g, by rw [mul_smul, mul_smul, inv_smul_smul, h]⟩
+  equivalence := by
+    simp_rw [exists_mem_Gamma_smul_eq_iff_orbit_eq]
+    exact eq_equivalence.comap _
+  smul {g v w} h := by
+    have := Gamma_normal N
+    rw [exists_mem_Gamma_smul_eq_iff_orbit_eq] at h ⊢
+    rw [← MulAction.smul_orbit_eq_orbit_smul, ← MulAction.smul_orbit_eq_orbit_smul, h]
   scale {m l k} hk hgcd := by
     refine exists_mem_Gamma_smul_eq_iff.mpr ⟨by simpa using hgcd.symm, fun i ↦ ?_⟩
     fin_cases i
