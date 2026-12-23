@@ -10,6 +10,7 @@ public import TauCeti.Probability.Distributions.Stable.PDF
 import Mathlib.MeasureTheory.Measure.LevyConvergence
 import Mathlib.Probability.CentralLimitTheorem
 import TauCeti.Probability.Distributions.Cauchy.Basic
+import TauCeti.Probability.Distributions.Gaussian.CharFun
 import TauCeti.Probability.Distributions.Stable.Operations
 import TauCeti.Probability.InfinitelyDivisible.Uniqueness
 
@@ -44,7 +45,9 @@ example (v : ℝ≥0) : gaussianReal 0 v = stableMeasure 2 0 (NNReal.sqrt (v / 2
 
 /-- The density of the limit is the normal density. -/
 example (v : ℝ≥0) : stablePDFReal 2 0 (NNReal.sqrt (v / 2)) 0 = gaussianPDFReal 0 v := by
-  rw [stablePDFReal_two (by simp), NNReal.sq_sqrt, mul_div_cancel₀ _ two_ne_zero]
+  ext x
+  rw [stablePDFReal_def, stableMeasure_two (by simp), charFunDensity_gaussianReal, NNReal.sq_sqrt,
+    mul_div_cancel₀ _ two_ne_zero]
 
 /-- For square-integrable summands with mean `m` and variance `v`, `(S n - n m) / √n` converges in
 distribution to `N(0, v)`, which is `stableMeasure 2 0 √(v / 2) 0`. -/

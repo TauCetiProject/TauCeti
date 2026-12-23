@@ -30,6 +30,12 @@ size under this conditioned law is Pareto, independently of skewness.
 Integrability against the Lévy measure is Lebesgue integrability after multiplying by the
 density, and integrals against it split into power-weighted integrals over the two half-lines.
 
+The dilations of the stable Lévy measures are exactly the nonzero measures with a power-law density
+`c₁ x ^ (-α - 1)` on `(0, ∞)` and `c₂ |x| ^ (-α - 1)` on `(-∞, 0)`
+(`TauCeti.Probability.powerLevyDensity`), by
+`TauCeti.Probability.map_const_mul_stableLevyMeasure_eq_withDensity` and
+`TauCeti.Probability.exists_withDensity_powerLevyDensity_eq_map`.
+
 ## References
 
 * J. P. Nolan, *Univariate Stable Distributions: Models for Heavy Tailed Data*, Springer,
@@ -43,7 +49,7 @@ public section
 noncomputable section
 
 open MeasureTheory ProbabilityTheory Real Set
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 namespace TauCeti.Probability
 
@@ -257,6 +263,105 @@ theorem map_const_mul_stableLevyMeasure (α β : ℝ) {s : ℝ} (hs : 0 < s) :
   · rw [hIoi _ hx, stableLevyMeasure_Ioi hα h.2.2 hx]
     exact ENNReal.mul_ne_top ENNReal.ofReal_ne_top ENNReal.ofReal_ne_top
   · simpa using hIio (-x) (neg_pos.2 hx)
+
+/-! ### Power-law densities -/
+
+/-- The power-law Lévy density, equal to `c₁ x ^ (-α - 1)` on `(0, ∞)`, to `c₂ |x| ^ (-α - 1)` on
+`(-∞, 0)` and to `0` at `0`. -/
+def powerLevyDensity (α : ℝ) (c₁ c₂ : ℝ≥0) (x : ℝ) : ℝ≥0∞ :=
+  if 0 < x then c₁ * ENNReal.ofReal (x ^ (-α - 1))
+  else if x < 0 then c₂ * ENNReal.ofReal ((-x) ^ (-α - 1)) else 0
+
+@[simp]
+theorem powerLevyDensity_zero (α : ℝ) (c₁ c₂ : ℝ≥0) : powerLevyDensity α c₁ c₂ 0 = 0 := by
+  simp [powerLevyDensity]
+
+/-- The power-law density on the positive half-line. -/
+theorem powerLevyDensity_of_pos (α : ℝ) (c₁ c₂ : ℝ≥0) {x : ℝ} (hx : 0 < x) :
+    powerLevyDensity α c₁ c₂ x = c₁ * ENNReal.ofReal (x ^ (-α - 1)) := by
+  simp [powerLevyDensity, hx]
+
+/-- The power-law density on the negative half-line. -/
+theorem powerLevyDensity_of_neg (α : ℝ) (c₁ c₂ : ℝ≥0) {x : ℝ} (hx : x < 0) :
+    powerLevyDensity α c₁ c₂ x = c₂ * ENNReal.ofReal ((-x) ^ (-α - 1)) := by
+  simp [powerLevyDensity, hx, hx.le]
+
+/-- Reflection exchanges the two weights of a power-law density. -/
+@[simp]
+theorem powerLevyDensity_neg (α : ℝ) (c₁ c₂ : ℝ≥0) (x : ℝ) :
+    powerLevyDensity α c₁ c₂ (-x) = powerLevyDensity α c₂ c₁ x := by
+  rcases lt_trichotomy x 0 with hx | rfl | hx
+  · rw [powerLevyDensity_of_pos _ _ _ (neg_pos.2 hx), powerLevyDensity_of_neg _ _ _ hx]
+  · simp
+  · rw [powerLevyDensity_of_neg _ _ _ (neg_neg_iff_pos.2 hx), powerLevyDensity_of_pos _ _ _ hx,
+      neg_neg]
+
+/-- The power-law density with both weights `0` vanishes. -/
+@[simp]
+theorem powerLevyDensity_zero_zero (α : ℝ) : powerLevyDensity α 0 0 = 0 := by
+  ext x
+  simp [powerLevyDensity]
+
+@[fun_prop]
+theorem measurable_powerLevyDensity (α : ℝ) (c₁ c₂ : ℝ≥0) :
+    Measurable (powerLevyDensity α c₁ c₂) := by
+  unfold powerLevyDensity
+  exact Measurable.ite measurableSet_Ioi (by fun_prop)
+    (Measurable.ite measurableSet_Iio (by fun_prop) measurable_const)
+
+/-- **The density of a dilated stable Lévy measure.** For `s > 0`, the image of
+`stableLevyMeasure α β` under `x ↦ s x` has a power-law density, with weights proportional to
+`1 + β` and `1 - β`. -/
+theorem map_const_mul_stableLevyMeasure_eq_withDensity (hα : α ∈ Ioo 0 2) (hβ : |β| ≤ 1) {s : ℝ}
+    (hs : 0 < s) :
+    (stableLevyMeasure α β).map (s * ·) = volume.withDensity (powerLevyDensity α
+      (s ^ α * (Gamma (1 + α) * sin (π * α / 2) / π) * (1 + β)).toNNReal
+      (s ^ α * (Gamma (1 + α) * sin (π * α / 2) / π) * (1 - β)).toNNReal) := by
+  have hK := (stableLevyDensity_coefficient_pos hα).le
+  obtain ⟨hβ₁, hβ₂⟩ := abs_le.1 hβ
+  have h₁ : 0 ≤ 1 + β := by linarith
+  rw [map_const_mul_stableLevyMeasure α β hs, stableLevyMeasure_def,
+    ← withDensity_smul _ (by fun_prop)]
+  congr 1 with x
+  rw [Pi.smul_apply, smul_eq_mul, ← ENNReal.ofReal_mul (by positivity)]
+  rcases lt_trichotomy x 0 with hx | rfl | hx
+  · rw [powerLevyDensity_of_neg _ _ _ hx, ← ENNReal.ofReal, ← ENNReal.ofReal_mul (by positivity),
+      stableLevyDensity_of_ne_zero hα hβ hx.ne, ite_eq_right hx.not_gt, abs_of_neg hx, neg_add']
+    ring_nf
+  · simp
+  · rw [powerLevyDensity_of_pos _ _ _ hx, ← ENNReal.ofReal, ← ENNReal.ofReal_mul (by positivity),
+      stableLevyDensity_of_ne_zero hα hβ hx.ne', ite_eq_left hx, abs_of_pos hx, neg_add']
+    ring_nf
+
+/-- **Power-law Lévy measures are dilated stable Lévy measures.** For `0 < α < 2` and weights that
+are not both `0`, the measure with density `powerLevyDensity α c₁ c₂` is the image of
+`stableLevyMeasure α β` under `x ↦ s x` for some `|β| ≤ 1` and `s > 0`. -/
+theorem exists_withDensity_powerLevyDensity_eq_map (hα : α ∈ Ioo 0 2) {c₁ c₂ : ℝ≥0}
+    (hc : 0 < c₁ + c₂) :
+    ∃ β, |β| ≤ 1 ∧ ∃ s : ℝ≥0, 0 < s ∧
+      volume.withDensity (powerLevyDensity α c₁ c₂) =
+        (stableLevyMeasure α β).map ((s : ℝ) * ·) := by
+  have hK := stableLevyDensity_coefficient_pos hα
+  set K := Gamma (1 + α) * sin (π * α / 2) / π with hKdef
+  have hc' : 0 < (c₁ + c₂ : ℝ) := by exact_mod_cast hc
+  have hβ : |(c₁ - c₂ : ℝ) / (c₁ + c₂)| ≤ 1 := by
+    rw [abs_div, abs_of_pos hc', div_le_one hc', abs_le]
+    constructor <;> linarith [c₁.coe_nonneg, c₂.coe_nonneg]
+  -- The scale solves `2 K s ^ α = c₁ + c₂`.
+  have hS : 0 < (c₁ + c₂ : ℝ) / (2 * K) := by positivity
+  have hs : 0 < ((c₁ + c₂ : ℝ) / (2 * K)) ^ α⁻¹ := rpow_pos_of_pos hS _
+  refine ⟨_, hβ, _, toNNReal_pos.2 hs, ?_⟩
+  rw [coe_toNNReal _ hs.le, map_const_mul_stableLevyMeasure_eq_withDensity hα hβ hs, ← hKdef,
+    rpow_inv_rpow hS.le hα.1.ne']
+  congr 2
+  · refine Real.toNNReal_coe.symm.trans (congrArg Real.toNNReal ?_)
+    field_simp
+    ring
+  · refine Real.toNNReal_coe.symm.trans (congrArg Real.toNNReal ?_)
+    field_simp
+    ring
+
+/-! ### Skewness, cutoffs and integrals -/
 
 /-- At full skewness the stable Lévy measure lives on one half-line: if `β * t ≤ 0`, then
 `t * x ≤ 0` for almost every jump `x`. -/

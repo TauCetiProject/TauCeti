@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Distributions.Stable.LevyMeasure
+public import TauCeti.Probability.Distributions.Stable.Levy.Measure
 
 /-!
 # Tail constants of stable Lévy measures

@@ -12,7 +12,6 @@ public import TauCeti.Probability.Distributions.Stable.Basic
 import Mathlib.MeasureTheory.Measure.CharacteristicFunction.TaylorExpansion
 import TauCeti.MeasureTheory.Integral.Gamma
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
-import TauCeti.Probability.Distributions.Gaussian.CharFun
 
 /-!
 # The density of a scalar stable law
@@ -42,7 +41,6 @@ is a Dirac mass, which has no density; its characteristic function is not integr
   exponent.
 * `TauCeti.Probability.stablePDFReal_of_invalid` and `TauCeti.Probability.stablePDFReal_zero_scale`:
   the density vanishes for invalid shapes and at scale zero.
-* `TauCeti.Probability.stablePDFReal_two`: at shape `2` it is the normal density.
 * `TauCeti.Probability.integrable_charFun_stableMeasure`: positive-scale stable characteristic
   functions are integrable.
 * `TauCeti.Probability.stableMeasure_eq_withDensity`: for positive scale the law is
@@ -124,12 +122,6 @@ theorem stablePDFReal_def (α β : ℝ) (s : ℝ≥0) (m x : ℝ) :
 theorem stablePDF_eq_ofReal (α β : ℝ) (s : ℝ≥0) (m x : ℝ) :
     stablePDF α β s m x = ENNReal.ofReal (stablePDFReal α β s m x) := by
   rw [stablePDF]
-
-/-- At shape `2` the stable density is the normal density with variance `2 s ^ 2`. -/
-theorem stablePDFReal_two (hβ : |β| ≤ 1) (s : ℝ≥0) (m : ℝ) :
-    stablePDFReal 2 β s m = gaussianPDFReal m (2 * s ^ 2) := by
-  ext x
-  rw [stablePDFReal_def, stableMeasure_two hβ, charFunDensity_gaussianReal]
 
 /-- For valid shapes, the stable density is the Fourier inversion of
 `t ↦ exp (i m t + Ψ_{α,β}(s t))`. -/
@@ -279,7 +271,7 @@ theorem stableMeasure_singleton (hs : 0 < s) (x : ℝ) :
 theorem not_isDegenerate_stableMeasure (hs : 0 < s) (m : ℝ) :
     ¬ IsDegenerate (stableMeasure α β s m) := by
   have : NullSingletonClass (stableMeasure α β s m) := ⟨stableMeasure_singleton hs⟩
-  exact not_isDegenerate_of_nullSingletonClass _
+  exact Measure.not_isDegenerate_of_nullSingletonClass _
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ} {m : ℝ}
 

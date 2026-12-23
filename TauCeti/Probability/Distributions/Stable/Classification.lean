@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Distributions.Stable.LevyTriplet
+public import TauCeti.Probability.Distributions.Stable.Levy.Triplet
 public import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction
 import TauCeti.Analysis.SpecialFunctions.Pow.NatScaling
 import TauCeti.MeasureTheory.Measure.Real
@@ -14,6 +14,7 @@ import TauCeti.Probability.Distributions.Stable.PDF
 import TauCeti.Probability.Distributions.Stable.Tails
 import TauCeti.Probability.InfinitelyDivisible.Gaussian
 import TauCeti.Probability.InfinitelyDivisible.Representation
+import TauCeti.Probability.InfinitelyDivisible.Uniqueness
 
 /-!
 # Classification of the stable laws on the line
@@ -39,6 +40,8 @@ the two tails give `β` and `s`, and the drift gives `m`.
 * `TauCeti.isStableLaw_iff_exists_eq_stableMeasure` and
   `TauCeti.isStableLawWithIndex_iff_exists_eq_stableMeasure`: the classification of the stable laws,
   and of those with a given index.
+* `TauCeti.isStableLaw_iff_levyTriplet`: a law that is not a point mass is stable exactly when its
+  Lévy measure is zero, or it has no Gaussian part and its Lévy measure has a power-law density.
 * `TauCeti.IsStableLaw.exists_index`: a stable law has an index `0 < α ≤ 2`.
 * `TauCeti.IsStableLawWithIndex.exists_eq_gaussianReal`: a stable law of index `2` is normal.
 * `TauCeti.Probability.iidSumLaw_stableMeasure`: the law of a sum of independent draws from
@@ -215,6 +218,37 @@ theorem LevyTriplet.exists_levyMeasure_eq_map_of_smul_eq_map (hν : T.levyMeasur
 
 /-! ### The classification -/
 
+/-- A law without jumps that is not a point mass is a law `stableMeasure 2 0 s m` with `s > 0`, that
+is, a normal law. -/
+theorem HasLevyTriplet.exists_eq_stableMeasure_two_of_levyMeasure_eq_zero (hT : HasLevyTriplet μ T)
+    (hν : T.levyMeasure = 0) (hμ : ¬ IsDegenerate μ) :
+    ∃ s : ℝ≥0, 0 < s ∧ ∃ m : ℝ, μ = stableMeasure 2 0 s m := by
+  rw [LevyTriplet.eq_gaussian_of_levyMeasure_eq_zero hν, hasLevyTriplet_gaussian_iff] at hT
+  have hv : T.gaussVar ≠ 0 := fun hv ↦ hμ (by simp [hT, hv])
+  refine ⟨NNReal.sqrt (T.gaussVar / 2), by simpa [pos_iff_ne_zero] using hv, T.drift, ?_⟩
+  rw [stableMeasure_two (by simp), NNReal.sq_sqrt, mul_div_cancel₀ _ two_ne_zero, ← hT]
+
+/-- A law without Gaussian part whose Lévy measure is the image of `stableLevyMeasure α β` under
+`x ↦ s x` is a law `stableMeasure α β s m`. Here `s > 0`, since a Lévy measure has no mass at
+`0`. -/
+theorem HasLevyTriplet.exists_eq_stableMeasure_of_levyMeasure_eq_map (hT : HasLevyTriplet μ T)
+    (hα : α ∈ Ioo 0 2) (hβ : |β| ≤ 1) {s : ℝ≥0} (hσ : T.gaussVar = 0)
+    (hν : T.levyMeasure = (stableLevyMeasure α β).map ((s : ℝ) * ·)) :
+    ∃ m : ℝ, μ = stableMeasure α β s m := by
+  have hs : s ≠ 0 := by
+    rintro rfl
+    have h0 := T.measure_zero
+    rw [hν, Measure.map_apply (by fun_prop) (measurableSet_singleton 0)] at h0
+    exact (stableLevyMeasure_abs_gt_pos (ε := 1) hα hβ).ne' (measure_mono_null (by simp) h0)
+  refine ⟨T.drift - ((stableLevyTriplet α β).mapAffine (NNReal.coe_ne_zero.2 hs) 0).drift,
+    hT.measure_eq ?_⟩
+  convert hasLevyTriplet_stableMeasure hα hβ hs _ using 1
+  refine LevyTriplet.ext ?_ (NNReal.coe_injective ?_) ?_
+  · simp only [LevyTriplet.mapAffine_drift]
+    ring
+  · simp [hσ]
+  · simp [hν]
+
 /-- **Classification of the stable laws.** Every stable law on `ℝ` is a law `stableMeasure α β s m`
 with `0 < α ≤ 2`, `|β| ≤ 1` and `s > 0`. Here `α` is the index of the law, by
 `TauCeti.Probability.isStableLawWithIndex_stableMeasure`. For `α = 2` the law does not depend on
@@ -224,12 +258,9 @@ theorem IsStableLaw.exists_eq_stableMeasure (h : IsStableLaw μ) :
       μ = stableMeasure α β s m := by
   obtain ⟨T, hT⟩ := h.isInfinitelyDivisible.exists_hasLevyTriplet
   by_cases hν : T.levyMeasure = 0
-  · -- Without jumps `μ` is a normal law, of index `2`.
-    rw [LevyTriplet.eq_gaussian_of_levyMeasure_eq_zero hν, hasLevyTriplet_gaussian_iff] at hT
-    have hv : T.gaussVar ≠ 0 := fun hv ↦ h.not_isDegenerate (by simp [hT, hv])
-    refine ⟨2, by simp, 0, by simp, NNReal.sqrt (T.gaussVar / 2),
-      by simpa [pos_iff_ne_zero] using hv, T.drift, ?_⟩
-    rw [stableMeasure_two (by simp), NNReal.sq_sqrt, mul_div_cancel₀ _ two_ne_zero, ← hT]
+  · obtain ⟨s, hs, m, hμ⟩ :=
+      hT.exists_eq_stableMeasure_two_of_levyMeasure_eq_zero hν h.not_isDegenerate
+    exact ⟨2, by simp, 0, by simp, s, hs, m, hμ⟩
   choose! a ha b hab using fun n (hn : 0 < n) ↦ h.exists_iidSumLaw_eq_map hn
   have hscale (n : ℕ) (hn : 0 < n) :=
     hT.natCast_smul_eq_mapAffine (ha n hn).ne' (hab n hn)
@@ -247,15 +278,8 @@ theorem IsStableLaw.exists_eq_stableMeasure (h : IsStableLaw μ) :
     have := hα.1.ne'
     field_simp at h4
     exact hα.2.ne h4
-  refine ⟨α, Ioo_subset_Ioc_self hα, β, hβ, s, hs,
-    T.drift - ((stableLevyTriplet α β).mapAffine (NNReal.coe_ne_zero.2 hs.ne') 0).drift,
-    hT.measure_eq ?_⟩
-  convert hasLevyTriplet_stableMeasure hα hβ hs.ne' _ using 1
-  refine LevyTriplet.ext ?_ (NNReal.coe_injective ?_) ?_
-  · simp only [LevyTriplet.mapAffine_drift]
-    ring
-  · simp [hσ]
-  · simp [hνs]
+  exact ⟨α, Ioo_subset_Ioc_self hα, β, hβ, s, hs,
+    hT.exists_eq_stableMeasure_of_levyMeasure_eq_map hα hβ hσ hνs⟩
 
 /-- A law on `ℝ` is stable exactly when it is a law `stableMeasure α β s m` with `0 < α ≤ 2`,
 `|β| ≤ 1` and `s > 0`. -/
@@ -265,6 +289,36 @@ theorem isStableLaw_iff_exists_eq_stableMeasure :
   refine ⟨IsStableLaw.exists_eq_stableMeasure, ?_⟩
   rintro ⟨α, hα, β, hβ, s, hs, m, rfl⟩
   exact (isStableLawWithIndex_stableMeasure hα hβ hs m).isStableLaw
+
+/-- **Stable laws through their triplets.** A law with triplet `(b, σ², ν)` that is not a point mass
+is stable exactly when `ν = 0`, or `σ² = 0` and `ν` has a power-law density
+`c₁ x ^ (-α - 1)` on `(0, ∞)`, `c₂ |x| ^ (-α - 1)` on `(-∞, 0)` with `0 < α < 2`. -/
+theorem isStableLaw_iff_levyTriplet (hT : HasLevyTriplet μ T) (hμ : ¬ IsDegenerate μ) :
+    IsStableLaw μ ↔ T.levyMeasure = 0 ∨ (T.gaussVar = 0 ∧ ∃ α ∈ Ioo (0 : ℝ) 2, ∃ c₁ c₂ : ℝ≥0,
+      T.levyMeasure = volume.withDensity (powerLevyDensity α c₁ c₂)) := by
+  -- A law without jumps is normal, hence stable.
+  have hzero (hν : T.levyMeasure = 0) : IsStableLaw μ := by
+    obtain ⟨s, hs, m, rfl⟩ := hT.exists_eq_stableMeasure_two_of_levyMeasure_eq_zero hν hμ
+    exact (isStableLawWithIndex_stableMeasure (by simp) (by simp) hs m).isStableLaw
+  constructor
+  · intro h
+    obtain ⟨α, hα, β, hβ, s, hs, m, rfl⟩ := h.exists_eq_stableMeasure
+    rcases hα.2.eq_or_lt with rfl | hα2
+    · rw [stableMeasure_two hβ] at hT
+      exact Or.inl (by simp [hT.unique (hasLevyTriplet_gaussianReal _ _)])
+    · have hα' : α ∈ Ioo 0 2 := ⟨hα.1, hα2⟩
+      obtain rfl := hT.unique (hasLevyTriplet_stableMeasure hα' hβ hs.ne' m)
+      exact Or.inr ⟨NNReal.coe_injective (by simp), α, hα', _, _, Eq.trans (by simp)
+        (map_const_mul_stableLevyMeasure_eq_withDensity hα' hβ (NNReal.coe_pos.2 hs))⟩
+  · rintro (hν | ⟨hσ, α, hα, c₁, c₂, hν⟩)
+    · exact hzero hν
+    · rcases eq_zero_or_pos (c₁ + c₂) with hc | hc
+      · obtain ⟨rfl, rfl⟩ := add_eq_zero.1 hc
+        exact hzero (by simp [hν])
+      · obtain ⟨β, hβ, s, hs, hmap⟩ := exists_withDensity_powerLevyDensity_eq_map hα hc
+        obtain ⟨m, rfl⟩ := hT.exists_eq_stableMeasure_of_levyMeasure_eq_map hα hβ hσ
+          (hν.trans hmap)
+        exact (isStableLawWithIndex_stableMeasure (Ioo_subset_Ioc_self hα) hβ hs m).isStableLaw
 
 /-- **The index.** Every stable law on `ℝ` is stable with an index `0 < α ≤ 2`. -/
 theorem IsStableLaw.exists_index (h : IsStableLaw μ) :

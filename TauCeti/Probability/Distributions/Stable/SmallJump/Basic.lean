@@ -5,7 +5,7 @@ Authors: Codex
 -/
 module
 
-public import TauCeti.Probability.Distributions.Stable.LevyMeasure
+public import TauCeti.Probability.Distributions.Stable.Levy.Measure
 import TauCeti.MeasureTheory.Integral.NormRpow
 
 /-!
