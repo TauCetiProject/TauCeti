@@ -8,6 +8,7 @@ module
 public import TauCeti.NumericalAnalysis.FiniteElement.InteriorPenalty.Basic
 import Mathlib.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
 /-!
 # Energy error of the symmetric interior penalty method
@@ -18,8 +19,9 @@ of its outward normal derivatives. We keep these data separate so that the estim
 with square-integrable weak gradients and facet traces, without evaluating a volume
 representative on a null set.
 
-`TauCeti.SimplicialMesh.sipgErrorSq_le` bounds the energy error by the error of any broken
-polynomial comparison, augmented by the scaled normal flux error and a consistency residual.
+`TauCeti.SimplicialMesh.sipgErrorSq_le` bounds the energy error by the error of any comparison
+in the same discrete space of broken polynomials of degree at most `k`, augmented by the
+scaled normal flux error and a consistency residual.
 The constants involve only the penalty, the dimension and the discrete trace constant.
 For fluxes that change sign across interior facets, `TauCeti.SimplicialMesh.sipgAction_eq_sum`
 reduces consistency to the cellwise Green identity.
@@ -126,6 +128,13 @@ theorem sipgAction_zero (g : 𝔼 → 𝔼) (φ : Fin M.numCells → Fin (d + 1)
     M.sipgAction g φ 0 = 0 := by
   simpa only [zero_smul, zero_mul] using M.sipgAction_smul g φ 0 0
 
+private theorem integrableOn_flux_mul (i : Fin M.numCells) (a : Fin (d + 1)) {f : 𝔼 → ℝ}
+    (hf : IntegrableOn f ((M.cell i).faceOpposite a).closedInterior μHE[d - 1]) (p : 𝒫) :
+    IntegrableOn (fun x ↦ f x * polynomialEvalₗ (Fin d) p x)
+      ((M.cell i).faceOpposite a).closedInterior μHE[d - 1] :=
+  hf.mul_continuousOn (p.contDiff_polynomialEvalₗ (n := 0)).continuous.continuousOn
+    ((M.cell i).faceOpposite a).isCompact_closedInterior
+
 /-- Integrable gradient components and normal fluxes give additivity in the test polynomial. -/
 theorem sipgAction_add
     (hg : ∀ i l, IntegrableOn (fun x ↦ g x l) (M.cell i).closedInterior)
@@ -144,9 +153,7 @@ theorem sipgAction_add
       integral_add (hI _) (hI _)]
   · simp only [← Finset.sum_add_distrib, ← mul_add]
     refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun a _ ↦ ?_
-    have hI (p : 𝒫) := (hφ i a).mul_continuousOn
-      (p.contDiff_polynomialEvalₗ (n := 0)).continuous.continuousOn
-      ((M.cell i).faceOpposite a).isCompact_closedInterior
+    have hI := M.integrableOn_flux_mul i a (hφ i a)
     rw [jumpPoly_add, map_add, ← integral_add (hI _) (hI _)]
     simp only [Pi.add_apply, mul_add]
 
@@ -175,39 +182,39 @@ theorem sipgErrorSq_le_add
   apply add_le_add
   · simp only [Finset.mul_sum, ← Finset.sum_add_distrib]
     refine Finset.sum_le_sum fun i _ ↦ ?_
-    have hI (w : Fin M.numCells → 𝒫) := integrable_finsetSum Finset.univ fun l _ ↦
-      ((hg i l).sub (memLp_cell (M := M) i (pderiv l (w i)))).integrable_sq
-    have hD := integrable_finsetSum Finset.univ fun l _ ↦
-      (memLp_cell (M := M) i (pderiv l ((u - v) i))).integrable_sq
-    simp only [Pi.sub_apply] at hI
-    rw [← integral_const_mul, ← integral_const_mul,
-      ← integral_add ((hI v).const_mul _) (hD.const_mul _)]
-    refine integral_mono (hI u) (((hI v).const_mul _).add (hD.const_mul _)) fun x ↦ ?_
-    simp only [Pi.sub_apply, map_sub, Finset.mul_sum, ← Finset.sum_add_distrib]
+    have hI (w : Fin M.numCells → 𝒫) (l : Fin d) :
+        MemLp (fun x ↦ g x l - polynomialEvalₗ (Fin d) (pderiv l (w i)) x) 2
+          (volume.restrict (M.cell i).closedInterior) :=
+      (hg i l).sub (memLp_cell (M := M) i (pderiv l (w i)))
+    have hD (l : Fin d) := memLp_cell (M := M) i (pderiv l ((u - v) i))
+    rw [integral_finsetSum _ fun l _ ↦ (hI u l).integrable_sq,
+      integral_finsetSum _ fun l _ ↦ (hI v l).integrable_sq,
+      integral_finsetSum _ fun l _ ↦ (hD l).integrable_sq,
+      Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
     refine Finset.sum_le_sum fun l _ ↦ ?_
-    nlinarith [sq_nonneg (g x l + polynomialEvalₗ (Fin d) (pderiv l (u i)) x -
-      2 * polynomialEvalₗ (Fin d) (pderiv l (v i)) x)]
+    simpa only [Pi.sub_apply, map_sub, Pi.neg_apply, ← sub_eq_add_neg,
+      sub_sub_sub_cancel_right, norm_neg, Real.norm_eq_abs, sq_abs] using
+      MeasureTheory.setIntegral_norm_add_sq_le (hI v l).norm.integrable_sq
+        (hD l).neg.norm.integrable_sq
   · simp only [Finset.mul_sum, ← Finset.sum_add_distrib, mul_left_comm (2 : ℝ), ← mul_add]
     refine Finset.sum_le_sum fun i _ ↦ Finset.sum_le_sum fun a _ ↦ ?_
     apply mul_le_mul_of_nonneg_left _ (mul_nonneg (M.faceWeight_pos i a).le
       (inv_nonneg.mpr (Affine.Simplex.cellDiam_nonneg _)))
-    have hI (w : Fin M.numCells → 𝒫) := (memLp_jump (M := M) w i a).integrable_sq
-    rw [mul_add, ← integral_const_mul, ← integral_const_mul,
-      ← integral_add ((hI v).const_mul _) ((hI (u - v)).const_mul _)]
-    refine integral_mono (hI u) (((hI v).const_mul _).add ((hI (u - v)).const_mul _)) fun x ↦ ?_
-    simp only [jumpPoly_sub, map_sub, Pi.sub_apply]
-    nlinarith [sq_nonneg (polynomialEvalₗ (Fin d) (M.jumpPoly u i a) x -
-      2 * polynomialEvalₗ (Fin d) (M.jumpPoly v i a) x)]
+    rw [mul_add]
+    simpa only [jumpPoly_sub, map_sub, Pi.sub_apply, add_sub_cancel, Real.norm_eq_abs,
+      sq_abs] using MeasureTheory.setIntegral_norm_add_sq_le
+        (memLp_jump (M := M) v i a).norm.integrable_sq
+        (memLp_jump (M := M) (u - v) i a).norm.integrable_sq
 
 -- Three squares control flux times test jump, test flux times jump and the penalty.
 private theorem facet_young {h : ℝ} (hh : 0 < h) (η t f a b j z : ℝ) :
     2 * t * (-(f * z) - (-(a * z) - b * j + η / h * j * z)) ≤
       (1 + η ^ 2) * (h⁻¹ * j ^ 2) + h * (f - a) ^ 2 +
         t ^ 2 * (2 * (h⁻¹ * z ^ 2) + h * b ^ 2) := by
-  have hsq := add_nonneg (add_nonneg (sq_nonneg (h * (f - a) + t * z))
-    (sq_nonneg (j - t * h * b))) (sq_nonneg (η * j + t * z))
-  field_simp
-  linarith only [hsq]
+  rw [div_eq_mul_inv]
+  linarith only [two_mul_le_add_mul_sq (a := f - a) (b := -(t * z)) hh,
+    two_mul_le_add_mul_sq (a := t * b) (b := j) hh,
+    mul_le_mul_of_nonneg_left (two_mul_le_add_sq (-(t * z)) (η * j)) (inv_nonneg.mpr hh.le)]
 
 private theorem facet_bound {α : Type*} [MeasurableSpace α] {μ : Measure α}
     {h w : ℝ} (hh : 0 < h) (hw : 0 ≤ w) (η t : ℝ) {f a b j z : α → ℝ}
@@ -259,8 +266,8 @@ private theorem cell_bound
   refine integral_mono ((h₁.sub h₂).const_mul _) ((h₃.const_mul _).add (h₄.const_mul _)) fun x ↦ ?_
   simp only [← Finset.sum_sub_distrib, Finset.mul_sum, ← Finset.sum_add_distrib]
   refine Finset.sum_le_sum fun l _ ↦ ?_
-  linarith only [sq_nonneg (g x l - polynomialEvalₗ (Fin d) (pderiv l p) x -
-    t * polynomialEvalₗ (Fin d) (pderiv l q) x),
+  linarith only [two_mul_le_add_sq (g x l - polynomialEvalₗ (Fin d) (pderiv l p) x)
+    (t * polynomialEvalₗ (Fin d) (pderiv l q) x),
     sq_nonneg (η * (g x l - polynomialEvalₗ (Fin d) (pderiv l p) x))]
 
 -- Sum the cell and facet bounds before using the discrete trace estimate.
@@ -315,8 +322,8 @@ private theorem discrete_error_bound {α β N A B L E R : ℝ} (hα : 0 < α) (h
   have ht : 0 < t := by unfold t; positivity
   have hscale : t * (3 + β) = α := div_mul_cancel₀ _ (by positivity)
   have hR : 2 * t * (A - L) ≤ R ^ 2 + t ^ 2 * N := by
-    have hsq := sq_nonneg (R - t * √N)
-    rw [sub_sq, mul_pow, Real.sq_sqrt hN] at hsq
+    have hsq := two_mul_le_add_sq R (t * √N)
+    rw [mul_pow, Real.sq_sqrt hN] at hsq
     linarith only [hsq, mul_le_mul_of_nonneg_left hres ht.le]
   have h : t * α * N ≤ E + R ^ 2 := by
     linarith only [hR, hcont t, mul_le_mul_of_nonneg_left hstab ht.le,
@@ -332,8 +339,7 @@ fluxes `φ`, per unit of test energy norm. Above the trace threshold the energy 
 `u` is controlled by the augmented approximation error of any `v` in the discrete space
 and the residual. For a consistent method one takes `R = 0`.
 
-Here `β` is the penalty threshold and `α` is the coercivity constant. In particular the
-bound is uniform over meshes with the same trace constant and penalty. -/
+The bound is uniform over meshes with the same trace constant and penalty. -/
 theorem sipgErrorSq_le (hd : 2 ≤ d) {k : ℕ} {c η R : ℝ}
     (htr : M.HasGradTrace k c) (hη : (d + 1) * c ^ 2 < η)
     (hg : ∀ i l, MemLp (fun x ↦ g x l) 2 (volume.restrict (M.cell i).closedInterior))
@@ -343,10 +349,9 @@ theorem sipgErrorSq_le (hd : 2 ≤ d) {k : ℕ} {c η R : ℝ}
     (hres : ∀ z ∈ M.brokenPoly k,
       M.sipgForm η u z - M.sipgAction g φ z ≤ R * √(M.sipgNormSq z))
     (hv : v ∈ M.brokenPoly k) :
-    let β := (d + 1) * c ^ 2
-    let α := (η - β) / (1 + η)
-    M.sipgErrorSq g u ≤ 2 * M.sipgErrorSq g v + 2 * ((3 + β) / α ^ 2 *
-      ((1 + η ^ 2) * M.sipgErrorSq g v + M.sipgFluxErrorSq φ v + R ^ 2)) := by
+    M.sipgErrorSq g u ≤ 2 * M.sipgErrorSq g v +
+      2 * ((3 + (d + 1) * c ^ 2) / ((η - (d + 1) * c ^ 2) / (1 + η)) ^ 2 *
+        ((1 + η ^ 2) * M.sipgErrorSq g v + M.sipgFluxErrorSq φ v + R ^ 2)) := by
   let β := (d + 1) * c ^ 2
   have hβ : 0 ≤ β := by unfold β; positivity
   have hα : 0 < (η - β) / (1 + η) :=
@@ -360,16 +365,6 @@ theorem sipgErrorSq_le (hd : 2 ≤ d) {k : ℕ} {c η R : ℝ}
   have h := discrete_error_bound hα hβ (M.sipgNormSq_nonneg _) hstab (hres _ he)
     (fun t ↦ mul_sipgAction_sub_sipgForm_le hd htr hg hφ η t v he)
   exact (sipgErrorSq_le_add hg u v).trans (by gcongr)
-
--- The two views of an interior facet give the same mean. The boundary term is unchanged.
-private theorem sum_paired_mean (T : Fin M.numCells × Fin (d + 1) → ℝ) :
-    ∑ p, (M.neighborFacet p.1 p.2).elim (T p) (fun q ↦ (T p + T q) / 2) = ∑ p, T p := by
-  have h := M.sum_elim_neighborFacet_comm fun _ q ↦ T q
-  rw [← sub_eq_zero, ← mul_right_inj' (two_ne_zero : (2 : ℝ) ≠ 0), mul_zero,
-    ← sub_eq_zero.mpr h, ← Finset.sum_sub_distrib, ← Finset.sum_sub_distrib, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun p _ ↦ ?_
-  cases M.neighborFacet p.1 p.2 <;> simp
-  ring
 
 /-- Assembly of the consistency term. If the normal fluxes on each shared facet are opposite
 almost everywhere, the weighted jump pairing recovers the sum of the cell boundary terms.
@@ -386,7 +381,7 @@ theorem sipgAction_eq_sum
   let T (p : Fin M.numCells × Fin (d + 1)) :=
     ∫ x in ((M.cell p.1).faceOpposite p.2).closedInterior,
       φ p.1 p.2 x * polynomialEvalₗ (Fin d) (z p.1) x ∂μHE[d - 1]
-  have hsum := sum_paired_mean (M := M) T
+  have hsum := M.sum_elim_neighborFacet_mean T
   rw [Fintype.sum_prod_type, Fintype.sum_prod_type] at hsum
   rw [sipgAction, Finset.sum_sub_distrib]
   congr 1
@@ -401,9 +396,7 @@ theorem sipgAction_eq_sum
   | some q =>
     obtain ⟨j, b⟩ := q
     have hij := M.neighbor_eq_some_of_neighborFacet_eq_some hn
-    have hI (p : 𝒫) := (hφ i a).mul_continuousOn
-      (p.contDiff_polynomialEvalₗ (n := 0)).continuous.continuousOn
-      ((M.cell i).faceOpposite a).isCompact_closedInterior
+    have hI := M.integrableOn_flux_mul i a (hφ i a)
     have hT : T (j, b) = -(∫ x in ((M.cell i).faceOpposite a).closedInterior,
         φ i a x * polynomialEvalₗ (Fin d) (z j) x ∂μHE[d - 1]) := by
       simp only [T, M.closedInterior_faceOpposite_eq_of_neighborFacet_eq_some hn]

@@ -458,26 +458,6 @@ private theorem faceWeight_mul_integral_avgNormalDeriv_sq_le
     rw [hT, gradTraceTerm]
     nlinarith [mul_le_mul_of_nonneg_left hle hh]
 
--- Every interior facet is seen from both of its cells, so the partner terms on the right sum to
--- the one-sided terms, each with weight `1 / 4`.
-private theorem sum_elim_neighborFacet_le (T : Fin M.numCells × Fin (d + 1) → ℝ)
-    (hT : ∀ p, 0 ≤ T p) :
-    ∑ p, (M.neighborFacet p.1 p.2).elim (T p) (fun q ↦ (T p + T q) / 4) ≤ ∑ p, T p := by
-  have hsplit (p : Fin M.numCells × Fin (d + 1)) :
-      (M.neighborFacet p.1 p.2).elim (T p) (fun q ↦ (T p + T q) / 4) =
-        (M.neighborFacet p.1 p.2).elim (T p) (fun _ ↦ T p / 4) +
-          (M.neighborFacet p.1 p.2).elim 0 (fun q ↦ T q / 4) := by
-    cases M.neighborFacet p.1 p.2 <;> simp [add_div]
-  have hswap := M.sum_elim_neighborFacet_comm fun _ q ↦ T q / 4
-  rw [Finset.sum_congr rfl fun p _ ↦ hsplit p, Finset.sum_add_distrib, hswap,
-    ← Finset.sum_add_distrib]
-  refine Finset.sum_le_sum fun p _ ↦ ?_
-  cases M.neighborFacet p.1 p.2 with
-  | none => simp only [Option.elim_none, add_zero, le_refl]
-  | some q =>
-    simp only [Option.elim_some]
-    linarith [hT p]
-
 -- The three parts `∑_K ‖∇v‖²_K`, `∑_F h_F⁻¹ ‖[v]‖²_F` and `∑_F h_F ‖{∇v·n}‖²_F` of the
 -- coercivity argument, with the facets weighted as in the form.
 private def gradSq (v : Fin M.numCells → MvPolynomial (Fin d) ℝ) : ℝ :=
@@ -540,6 +520,7 @@ theorem HasGradTrace.sum_avgNormalDeriv_sq_le {k : ℕ} {c : ℝ} (htr : M.HasGr
         M.avgNormalDeriv v i a x ^ 2 ∂μHE[d - 1]) ≤
       (d + 1) * c ^ 2 * ∑ i, ∫ x in (M.cell i).closedInterior, ∑ l,
         polynomialEvalₗ (Fin d) (pderiv l (v i)) x ^ 2 := by
+  rw [← avgSq, ← gradSq]
   have htrace (i : Fin M.numCells) (a : Fin (d + 1)) :
       gradTraceTerm v (i, a) ≤ c ^ 2 * ∫ x in (M.cell i).closedInterior, ∑ l,
         polynomialEvalₗ (Fin d) (pderiv l (v i)) x ^ 2 :=
@@ -552,7 +533,7 @@ theorem HasGradTrace.sum_avgNormalDeriv_sq_le {k : ℕ} {c : ℝ} (htr : M.HasGr
         rw [← Fintype.sum_prod_type (f := fun p ↦ (M.neighborFacet p.1 p.2).elim
           (gradTraceTerm v p) fun q ↦ (gradTraceTerm v p + gradTraceTerm v q) / 4),
           ← Fintype.sum_prod_type (f := gradTraceTerm v)]
-        exact sum_elim_neighborFacet_le _ (gradTraceTerm_nonneg v)
+        exact M.sum_elim_neighborFacet_le _ (gradTraceTerm_nonneg v)
     _ ≤ ∑ i, ∑ _a : Fin (d + 1), c ^ 2 * ∫ x in (M.cell i).closedInterior, ∑ l,
         polynomialEvalₗ (Fin d) (pderiv l (v i)) x ^ 2 :=
         Finset.sum_le_sum fun i _ ↦ Finset.sum_le_sum fun a _ ↦ htrace i a
@@ -600,10 +581,13 @@ theorem sipgForm_coercive (hd : 2 ≤ d) {k : ℕ} {c η₀ : ℝ} (htr : M.HasG
     (η₀ - (d + 1) * c ^ 2) / (1 + η₀) * M.sipgNormSq v ≤ M.sipgForm η₀ v v := by
   have hβ : 0 ≤ ((d : ℝ) + 1) * c ^ 2 := by positivity
   have hη0 : 0 < η₀ := hβ.trans_lt hη
+  have hX : avgSq v ≤ (d + 1) * c ^ 2 * gradSq v := by
+    rw [avgSq, gradSq]
+    exact htr.sum_avgNormalDeriv_sq_le hv
   calc (η₀ - (d + 1) * c ^ 2) / (1 + η₀) * M.sipgNormSq v =
         (η₀ - (d + 1) * c ^ 2) / (1 + η₀) * (gradSq v + jumpSq v) := by
         rw [sipgNormSq_eq_gradSq_add_jumpSq]
-    _ ≤ _ := coercivity_const_le hβ hη (gradSq_nonneg v) (htr.sum_avgNormalDeriv_sq_le hv)
+    _ ≤ _ := coercivity_const_le hβ hη (gradSq_nonneg v) hX
     _ ≤ M.sipgForm η₀ v v := le_sipgForm_self hd η₀ (by positivity) v
 
 end Coercivity
