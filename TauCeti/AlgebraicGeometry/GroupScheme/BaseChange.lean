@@ -28,9 +28,8 @@ adjunction, and shows that this identification is multiplicative. On underlying 
 identity, product and inverse of points of the base change project to those of `G`. Base change
 of group schemes preserves finite limits, and affineness, flatness, local finite presentation,
 local finiteness of type and smoothness over the base, and base change of a homomorphism preserves
-being an open immersion. Homomorphisms of group schemes over `S` that agree after base change to
-the members of an open cover of `S` are equal.
-For the open-cover criterion, see `CategoryTheory.Precoverage.ZeroHypercover.grp_hom_ext` in
+being an open immersion. For the open-cover criterion for equality of homomorphisms, see
+`CategoryTheory.Precoverage.ZeroHypercover.grp_hom_ext` in
 `TauCeti.CategoryTheory.Sites.Hypercover.Zero.IsMonHom`.
 
 ## Main declarations

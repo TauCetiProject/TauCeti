@@ -62,8 +62,7 @@ private theorem map_over (a : G ⟶ H) :
 
 /-- The projection from a base change is natural in the group scheme. -/
 @[reassoc (attr := simp↓)]
-theorem _root_.AlgebraicGeometry.Scheme.Hom.finiteFlatBaseChangeFunctor_map_baseChangeπ
-    (a : G ⟶ H) :
+theorem baseChangeFunctor_map_baseChangeπ (a : G ⟶ H) :
     ((baseChangeFunctor f).map a).hom.hom.hom.left ≫ H.baseChangeπ f =
       G.baseChangeπ f ≫ a.hom.hom.hom.left := by
   rw [map_over, baseChangeπ_eq_fst, baseChangeπ_eq_fst]
@@ -144,7 +143,7 @@ theorem baseChange_baseChange_hom_ext (t : Z ⟶ Y)
 
 /-- The comparison of successive base changes is natural in the group. -/
 @[reassoc]
-theorem _root_.AlgebraicGeometry.Scheme.Hom.finiteFlatBaseChangeCompIso_hom_naturality
+theorem baseChangeCompIso_hom_naturality
     {G H : FiniteFlatCommGroupScheme X} (a : G ⟶ H) (t : Z ⟶ Y) :
     (baseChangeFunctor (t ≫ f)).map a ≫ (H.baseChangeCompIso f t).hom =
       (G.baseChangeCompIso f t).hom ≫ (baseChangeFunctor t).map ((baseChangeFunctor f).map a) := by
@@ -159,7 +158,7 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.finiteFlatBaseChangeCompIso_hom_natu
 noncomputable def baseChangeFunctorCompIso (t : Z ⟶ Y) :
     baseChangeFunctor (t ≫ f) ≅ baseChangeFunctor f ⋙ baseChangeFunctor t :=
   NatIso.ofComponents (fun G ↦ G.baseChangeCompIso f t)
-    (fun a ↦ f.finiteFlatBaseChangeCompIso_hom_naturality a t)
+    (fun a ↦ baseChangeCompIso_hom_naturality f a t)
 
 /-- The forward component for composite pullback is the objectwise comparison. -/
 @[simp]
@@ -198,7 +197,7 @@ theorem baseChangeIdIso_hom_naturality {G H : FiniteFlatCommGroupScheme X} (a : 
   apply Over.OverMorphism.ext
   simp only [comp_hom, Grp.comp_hom_hom, Over.comp_left,
     baseChangeIdIso_hom_hom_hom_hom_left]
-  exact (𝟙 X : X ⟶ X).finiteFlatBaseChangeFunctor_map_baseChangeπ a
+  exact baseChangeFunctor_map_baseChangeπ (𝟙 X) a
 
 /-- Pullback along the identity is naturally isomorphic to the identity functor. -/
 noncomputable def baseChangeFunctorIdIso (X : Scheme.{u}) :
