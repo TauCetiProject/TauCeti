@@ -21,7 +21,8 @@ lengths of the trajectories exactly when it is nonnegative and vanishes exactly 
 undefined (`Option.isSome_iterate_iff_forall`). Partial maps that are inverse to each other have
 iterates that are inverse to each other (`Option.iterate_eq_some_iff_iterate_eq_some`), and a
 function that grows by `d` along each step grows by `n • d` along `n` steps
-(`Option.eq_add_nsmul_of_iterate_eq_some`).
+(`Option.eq_add_nsmul_of_iterate_eq_some`). The iterates of a map that is defined everywhere are
+defined everywhere (`Option.isSome_iterate`).
 -/
 
 public section

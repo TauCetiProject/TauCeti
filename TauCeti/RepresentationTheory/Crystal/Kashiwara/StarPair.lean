@@ -410,7 +410,7 @@ private theorem embedding_apply_of_isString {n : ℕ} {x₀ x : B} (hs : IsStrin
   rw [hn, hx₀, embedding, Hom.coe_mk]
 
 /-- The formula `Ψᵢ(b) = (eᵢ')ⁿ b ⊗ bᵢ(-n)` for `n = εᵢ'(b)`. -/
-theorem embedding_apply {n : ℕ} {x : B} (hn : c'.ε i x = ((n : ℤ) : WithBot ℤ)) :
+theorem embedding_apply {n : ℕ} {x : B} (hn : c'.ε i x = (n : WithBot ℤ)) :
     h.embedding i x = (Option.iterate (c'.e i) n x).map (·, -(n : ℤ)) := by
   obtain ⟨m, x₀, hs⟩ := h.exists_isString i x
   obtain rfl : m = n := by exact_mod_cast hs.ε_eq.symm.trans hn
