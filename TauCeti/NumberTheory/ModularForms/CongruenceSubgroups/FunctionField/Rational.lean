@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.Diagonal
 import Mathlib.FieldTheory.Galois.Basic
 import TauCeti.FieldTheory.FunctionField.ConstantExtension.LinearDisjoint
+import TauCeti.FieldTheory.Galois.FixedField
 
 /-!
 # The function field of `X(N)` over a subfield of `ℂ`
@@ -77,9 +78,8 @@ private theorem subfield_eq_top_of_mem_coeffSubfield_bot {S : Subfield (modularF
         modularFunctionFieldDiagAction_modularFunctionFieldConst] at h
     subst hd
     exact (congrArg _ (Subtype.ext (map_one _))).trans (map_one _)
-  have h := IsGalois.fixedField_fixingSubgroup (Subfield.extendScalars hle)
-  rw [hfix, IntermediateField.fixedField_bot] at h
-  rw [← Subfield.extendScalars_toSubfield hle, ← h, IntermediateField.top_toSubfield]
+  rw [← Subfield.extendScalars_toSubfield hle, IntermediateField.fixingSubgroup_eq_bot_iff.mp hfix,
+    IntermediateField.top_toSubfield]
 
 /-- **The functions on `X(N)` with coefficients in `K` generate the function field**: for every
 subfield `K` of `ℂ`, those whose Laurent expansion at `∞` has coefficients in `K` generate all
