@@ -15,7 +15,9 @@ import TauCeti.Probability.Kernel.Randomization
 
 `TauCeti.gaussianLocationKernel E σ` is the Gaussian location experiment on a finite-dimensional
 real inner product space: at `θ`, it is the law of `θ + σ Z` for standard Gaussian noise `Z`.
-On Euclidean space this is `multivariateGaussian θ (σ ^ 2 • 1)`, including at `σ = 0`.
+On Euclidean space this is `multivariateGaussian θ (σ ^ 2 • 1)`, including at `σ = 0`, and its
+coordinate `j` has the law `gaussianReal (θ j) (σ ^ 2).toNNReal`
+(`TauCeti.gaussianLocationKernel_map_eval`).
 -/
 
 public section
@@ -74,6 +76,17 @@ theorem gaussianLocationKernel_eq_multivariateGaussian {ι : Type*} [Fintype ι]
     gaussianLocationKernel (EuclideanSpace ℝ ι) σ θ = multivariateGaussian θ (σ ^ 2 • 1) := by
   rw [gaussianLocationKernel_apply,
     EuclideanSpace.multivariateGaussian_sq_smul_one_eq_map_stdGaussian]
+
+/-- On `EuclideanSpace ℝ ι`, the coordinate `j` of `Y ~ N(θ, σ² I)` has the law `N(θⱼ, σ²)`. -/
+theorem gaussianLocationKernel_map_eval {ι : Type*} [Fintype ι] (σ : ℝ)
+    (θ : EuclideanSpace ℝ ι) (j : ι) :
+    (gaussianLocationKernel (EuclideanSpace ℝ ι) σ θ).map (fun y ↦ y j) =
+      gaussianReal (θ j) (σ ^ 2).toNNReal := by
+  classical
+  rw [gaussianLocationKernel_eq_multivariateGaussian,
+    (measurePreserving_eval_multivariateGaussian
+      (Matrix.PosSemidef.one.smul (sq_nonneg σ))).map_eq]
+  simp
 
 end LocationKernel
 

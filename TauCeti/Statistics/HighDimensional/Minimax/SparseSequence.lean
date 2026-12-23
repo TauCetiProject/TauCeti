@@ -8,7 +8,6 @@ module
 public import Mathlib.Probability.Decision.Risk.Defs
 public import TauCeti.Probability.Distributions.Gaussian.Location
 public import TauCeti.Statistics.HighDimensional.Toolkit.SparseVectors
-import Mathlib.Analysis.Complex.ExponentialBounds
 import TauCeti.Statistics.HighDimensional.Minimax.SoftThreshold
 import TauCeti.Statistics.HighDimensional.Minimax.SparseRegression.Lower
 import TauCeti.Statistics.Minimax.Risk
@@ -129,8 +128,10 @@ theorem ofReal_sq_mul_div_le_minimaxRisk_sparseVectors {s : ℕ} (hsp : s ≤ Fi
     have hterm (k : S) : (θ ω - θ ω') k ^ 2 = if ω k ≠ ω' k then σ ^ 2 else 0 := by
       rcases h : ω k <;> rcases h' : ω' k <;> simp [θ, h, h']
     rw [EuclideanSpace.real_norm_sq_eq, ← Finset.sum_subset (Finset.subset_univ S) fun i _ hi ↦ by
-      simp [θ, hi], ← Finset.sum_coe_sort S, Finset.sum_congr rfl fun k _ ↦ hterm k,
-      ← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul, mul_comm, hammingDist]
+      simp [θ, hi], ← Finset.sum_coe_sort S]
+    simp only [hterm, Finset.sum_ite, Finset.sum_const_zero, add_zero, Finset.sum_const,
+      nsmul_eq_mul, hammingDist]
+    ring
   have h := minimaxRisk_gaussianLocationKernel_ge_of_assouad hσ (p := (· ∈ sparseVectors ι s))
     hmem (c := σ ^ 2) (α := 1 / 2) (fun ω ω' ↦ (hdist ω ω').ge) fun ω ω' h ↦ by
       rw [hdist, h, Nat.cast_one, mul_one, div_mul_cancel_right₀ (pow_ne_zero 2 hσ), one_div]
