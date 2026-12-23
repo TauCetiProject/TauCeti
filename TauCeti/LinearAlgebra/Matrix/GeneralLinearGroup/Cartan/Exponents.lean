@@ -157,11 +157,11 @@ theorem cartanExponents_map_of_irreducible {S L : Type*} [CommRing S] [IsDomain 
   have hπ : algebraMap R K ϖ = π := rfl
   have hτ : algebraMap S L (φ ϖ) = Units.map (f : K →* L) π := by
     rw [Units.coe_map, MonoidHom.coe_ofClass, ← hπ]
-    exact (DFunLike.congr_fun hf ϖ).symm
+    simpa only [RingHom.comp_apply] using (DFunLike.congr_fun hf ϖ).symm
   have hmap (x : GL (Fin n) R) :
       map f (map (algebraMap R K) x) = map (algebraMap S L) (map φ x) := by
-    ext i j
-    exact DFunLike.congr_fun hf (x i j)
+    rw [← GeneralLinearGroup.map_comp_apply, ← GeneralLinearGroup.map_comp, hf,
+      GeneralLinearGroup.map_comp, GeneralLinearGroup.map_comp_apply]
   obtain ⟨x, y, hg⟩ := g.exists_eq_map_mul_diagGL_zpow_cartanExponents_mul_map hϖ hπ
   conv_lhs => rw [hg, map_mul, map_mul, hmap, hmap, map_diagGL]
   rw [cartanExponents_mul_map_right, cartanExponents_mul_map_left]
