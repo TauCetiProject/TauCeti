@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.LaurentSeries.Rescale
 import Mathlib.LinearAlgebra.Matrix.ToLin
 import Mathlib.LinearAlgebra.Matrix.Vec
 import TauCeti.Algebra.Module.LinearMap.End
+import TauCeti.LinearAlgebra.End.Basic
 import TauCeti.Topology.Algebra.Nonarchimedean.GeometricSeries
 import TauCeti.Topology.Algebra.Nonarchimedean.Pi
 import TauCeti.Topology.Algebra.Valued.Nonarchimedean
@@ -133,11 +134,9 @@ theorem _root_.Module.End.bijOn_sub_one_of_pow_mem_lattice_succ
   obtain ⟨x, rfl⟩ := hs y
   refine ⟨x, ?_, rfl⟩
   have he (m : ℕ) : (T ^ m) x - x ∈ S := by
-    induction m with
-    | zero => simp
-    | succ n ih =>
-      rw [pow_succ', mul_apply_eq_comp, ← sub_add_sub_cancel _ (T x), ← map_sub]
-      exact S.add_mem (hS _ ih) hy
+    simpa only [one_mul] using Module.End.pow_mul_apply_sub_mem
+      (T := T) (p := S) (x := x) (k := 1) (fun _ hx ↦ hS _ hx)
+      (by rw [pow_one]; exact hy) m
   have hlim := (tendsto_pow_zero_of_mem_lattice_succ (T ^ r) hT x).sub
     (tendsto_const_nhds (x := x))
   rw [zero_sub] at hlim
