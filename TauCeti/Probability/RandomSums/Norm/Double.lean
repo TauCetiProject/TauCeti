@@ -7,7 +7,6 @@ module
 
 public import TauCeti.MeasureTheory.Function.Lp.Iterated
 public import TauCeti.Probability.RandomSums.Norm.Endpoints
-public import TauCeti.Probability.RandomSums.Norm.Sign
 import TauCeti.Analysis.Normed.MulAction
 import TauCeti.MeasureTheory.Constructions.Pi
 

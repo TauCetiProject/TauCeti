@@ -98,6 +98,9 @@ with the right-nested products `β × β × β` and `β × β × β × β`; unde
 `finFourArrowPairPair`, groups alternate coordinates as `((x 0, x 2), (x 1, x 3))` and carries
 the product measure to `(μ 0 ⊗ μ 2) ⊗ (μ 1 ⊗ μ 3)`.
 
+**Changing signs.** For a σ-finite measure on an additive group that is invariant under negation,
+negating some coordinates preserves the product of copies of it.
+
 **Nonzero products.** A finite product of nonzero σ-finite measures is nonzero, since its total
 mass is the product of the nonzero total masses of the factors. Mathlib has no such `NeZero`
 instance for `Measure.pi`. Likewise a finite product of measures that are each zero or a
@@ -158,6 +161,8 @@ product volumes `volume ⊗ volume` on the factors `α i × β i`, combining Mat
   is quasi-measure-preserving for arbitrary σ-finite factors;
 * `TauCeti.measurePreserving_piSplitAt` — separating the coordinate `i₀` from the rest is
   measure preserving;
+* `MeasureTheory.Measure.measurePreserving_pi_units_smul` — negating some coordinates
+  preserves a product of copies of a negation-invariant measure;
 * `TauCeti.measurePreserving_piFinsetSplitAt` — separating the coordinate `i ∈ s` of a product
   indexed by a finset `s` from its coordinates on `s.erase i` is measure preserving;
 * `TauCeti.measurePreserving_update_sub` — subtracting one coordinate from another preserves a
@@ -866,6 +871,22 @@ theorem measurePreserving_pi_abs {α ι : Type*} [Fintype ι] [AddGroup α] [Lin
     MeasurePreserving (fun (x : ι → α) i ↦ |x i|) (Measure.pi fun _ ↦ μ)
       (Measure.pi fun _ ↦ μ.map fun t ↦ |t|) :=
   measurePreserving_pi _ _ fun _ ↦ TauCeti.measurable_abs_of_measurableNeg.measurePreserving μ
+
+/-- Changing the signs of some coordinates preserves the product of a σ-finite law on an
+additive group that is invariant under negation. -/
+theorem measurePreserving_pi_units_smul {G ι : Type*} [AddCommGroup G] [MeasurableSpace G]
+    [MeasurableNeg G] [Fintype ι] {μ : Measure G} [μ.IsNegInvariant] [SigmaFinite μ]
+    (ε : ι → ℤˣ) :
+    MeasurePreserving (fun (z : ι → G) i ↦ ε i • z i) (Measure.pi fun _ ↦ μ)
+      (Measure.pi fun _ ↦ μ) :=
+  measurePreserving_pi _ _ fun i ↦ by
+    rcases Int.units_eq_one_or (ε i) with h | h
+    · convert MeasurePreserving.id μ using 1
+      ext c
+      simp [h]
+    · convert Measure.measurePreserving_neg μ using 1
+      ext c
+      simp [h]
 
 /-- A finite product of nonzero σ-finite measures is nonzero: its total mass is the product of the
 total masses of the factors, none of which vanishes. -/

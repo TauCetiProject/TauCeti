@@ -37,13 +37,14 @@ tests is a bounded projection onto the finite coefficient sums, the Rademacher p
 the reals; `TauCeti.BiorthogonalAt.integral_toLp_mul_conj` supplies its biorthogonality
 hypothesis.
 
+These Hölder and biorthogonal pairing estimates give dual cotype from primal type without
+assuming completeness or norm attainment by the dual functionals.
+
 For a sign-symmetric unimodular probability law and `1 ≤ p`, a uniform bound `B` on all
 unimodular sums of operators `Vᵢ` gives `‖∑ i, Vᵢ yᵢ‖ ≤ B * lawNorm ν p y`
 (`MeasureTheory.Measure.eNorm_sum_apply_le_mul_lawNorm`). This operator-valued pairing estimate
-also holds at `p = ∞`.
-
-These estimates give dual cotype from primal type without assuming completeness or
-norm attainment by the dual functionals.
+also holds at `p = ∞`. It is the pairing step of the R-bound estimates for unconditional
+decompositions.
 
 ## References
 

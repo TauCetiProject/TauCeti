@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Constructions.BorelSpace.Complex
 public import Mathlib.MeasureTheory.Group.Measure
 public import TauCeti.Probability.RandomSums.Norm
 import Mathlib.Analysis.RCLike.Lemmas
+import TauCeti.MeasureTheory.Constructions.Pi
 
 /-!
 # Sign changes and deletions in the finite product-law norm
@@ -38,22 +39,6 @@ open MeasureTheory
 open scoped ENNReal
 
 namespace MeasureTheory.Measure
-
-/-- Changing the signs of some coordinates preserves the product of a σ-finite law on an
-additive group that is invariant under negation. -/
-theorem measurePreserving_pi_units_smul {G ι : Type*} [AddCommGroup G] [MeasurableSpace G]
-    [MeasurableNeg G] [Fintype ι] {μ : Measure G} [μ.IsNegInvariant] [SigmaFinite μ]
-    (ε : ι → ℤˣ) :
-    MeasurePreserving (fun (z : ι → G) i ↦ ε i • z i) (Measure.pi fun _ ↦ μ)
-      (Measure.pi fun _ ↦ μ) :=
-  measurePreserving_pi _ _ fun i ↦ by
-    rcases Int.units_eq_one_or (ε i) with h | h
-    · convert MeasurePreserving.id μ using 1
-      ext c
-      simp [h]
-    · convert Measure.measurePreserving_neg μ using 1
-      ext c
-      simp [h]
 
 section NormedField
 
