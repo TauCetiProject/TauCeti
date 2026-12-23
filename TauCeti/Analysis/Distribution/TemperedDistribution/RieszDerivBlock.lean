@@ -47,6 +47,9 @@ by its Riesz derivative blocks of any one order
 * `TemperedDistribution.rieszDerivBlock_zero_left`: `|D|^0 Pⱼ = Pⱼ`.
 * `TemperedDistribution.rieszDerivBlock_rieszDerivBlock`:
   `|D|^t Pᵢ (|D|^s Pⱼ u) = |D|^{s + t} Pᵢ (Pⱼ u)`.
+* `TemperedDistribution.rieszDerivBlock_fourierMultiplierCLM_comm`,
+  `TemperedDistribution.homogeneousLittlewoodPaleyBlock_fourierMultiplierCLM_comm`: `|D|^s Pⱼ` and
+  `Pⱼ` commute with every Fourier multiplier of temperate growth.
 * `TemperedDistribution.rieszDerivBlock_homogeneousLittlewoodPaleyBlock_comm`: `|D|^s Pᵢ` commutes
   with the blocks `Pⱼ`.
 * `TemperedDistribution.rieszDerivBlock_homogeneousLittlewoodPaleyBlock_eq`:
@@ -131,6 +134,22 @@ theorem rieszDerivBlock_neg_rieszDerivBlock (s : ℝ) (i j : ℤ) (u : 𝓢'(E, 
     rieszDerivBlock F φ (-s) i (rieszDerivBlock F φ s j u) =
       homogeneousLittlewoodPaleyBlock F φ i (homogeneousLittlewoodPaleyBlock F φ j u) := by
   rw [rieszDerivBlock_rieszDerivBlock, add_neg_cancel, rieszDerivBlock_zero_left]
+
+/-- The Riesz derivatives of blocks commute with every Fourier multiplier of temperate growth. -/
+theorem rieszDerivBlock_fourierMultiplierCLM_comm {g : E → ℂ} (hg : g.HasTemperateGrowth) (s : ℝ)
+    (j : ℤ) (u : 𝓢'(E, F)) :
+    rieszDerivBlock F φ s j (fourierMultiplierCLM F g u) =
+      fourierMultiplierCLM F g (rieszDerivBlock F φ s j u) := by
+  rw [rieszDerivBlock_eq_fourierMultiplierCLM_littlewoodPaleyPiece,
+    fourierMultiplierCLM_fourierMultiplierCLM_apply hg (SchwartzMap.hasTemperateGrowth _),
+    fourierMultiplierCLM_fourierMultiplierCLM_apply (SchwartzMap.hasTemperateGrowth _) hg, mul_comm]
+
+/-- The homogeneous blocks commute with every Fourier multiplier of temperate growth. -/
+theorem homogeneousLittlewoodPaleyBlock_fourierMultiplierCLM_comm {g : E → ℂ}
+    (hg : g.HasTemperateGrowth) (j : ℤ) (u : 𝓢'(E, F)) :
+    homogeneousLittlewoodPaleyBlock F φ j (fourierMultiplierCLM F g u) =
+      fourierMultiplierCLM F g (homogeneousLittlewoodPaleyBlock F φ j u) := by
+  simpa only [rieszDerivBlock_zero_left] using rieszDerivBlock_fourierMultiplierCLM_comm φ hg 0 j u
 
 /-- The Riesz derivatives of blocks commute with the blocks: `|D|^s Pᵢ (Pⱼ u) = Pⱼ (|D|^s Pᵢ u)`. -/
 theorem rieszDerivBlock_homogeneousLittlewoodPaleyBlock_comm (s : ℝ) (i j : ℤ) (u : 𝓢'(E, F)) :
