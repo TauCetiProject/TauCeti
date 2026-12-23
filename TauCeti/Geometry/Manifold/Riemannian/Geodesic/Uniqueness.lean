@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Smoothness
-import TauCeti.Geometry.Manifold.IntegralCurve.Interval
-import TauCeti.Topology.FiberBundle.Separation
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Geodesic.Maximal
 
 /-!
 # Uniqueness of geodesic segments from initial data
@@ -23,8 +22,10 @@ velocity lifts also suffices, including at the left endpoint of a closed interva
 ## References
 
 * J. M. Lee, *Introduction to Riemannian Manifolds*, second edition, Chapters 4 and 10.
-* The comparison uses `isMIntegralCurveOn_curveVelocityLiftWithin_iff` and the one-sided
-  integral-curve uniqueness theorem `IsMIntegralCurveOn.eqOn_of_isPreconnected`.
+* The comparison is the uniqueness theorem
+  `CovariantDerivative.IsGeodesicOn.eqOn_curveVelocityLiftWithin_of_contMDiff_geodesicSpray` for
+  the Levi-Civita connection, whose spray is `C¹` by
+  `TauCeti.Manifold.contMDiff_one_geodesicSpray`.
 -/
 
 public noncomputable section
@@ -52,12 +53,9 @@ theorem IsGeodesicCurveOn.curveVelocityLiftWithin_eqOn
     (hs : IsPreconnected s) (ha : a ∈ s)
     (heq : curveVelocityLiftWithin I γ s a = curveVelocityLiftWithin I δ s a) :
     EqOn (curveVelocityLiftWithin I γ s) (curveVelocityLiftWithin I δ s) s := by
-  have hγlift := (isMIntegralCurveOn_curveVelocityLiftWithin_iff
-    hγ.uniqueDiffOn hγ.contMDiffOn).2 hγ
-  have hδlift := (isMIntegralCurveOn_curveVelocityLiftWithin_iff
-    hδ.uniqueDiffOn hδ.contMDiffOn).2 hδ
-  exact hγlift.eqOn_of_isPreconnected hδlift hs ha
-    (fun _ _ ↦ contMDiff_one_geodesicSpray.contMDiffAt) heq
+  rw [isGeodesicCurveOn_iff_isGeodesicOn] at hγ hδ
+  exact hγ.eqOn_curveVelocityLiftWithin_of_contMDiff_geodesicSpray
+    (contMDiff_one_geodesicSpray (I := I) (M := M)) hδ hs ha heq
 
 /-- Geodesics with the same initial position and velocity agree on their preconnected
 parameter set. The initial parameter may be an endpoint. -/

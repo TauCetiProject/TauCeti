@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Normed.Module.Alternating.Wedge.Multilinear
+public import TauCeti.Analysis.Normed.Module.Alternating.Wedge.Multilinear.Basic
 public import TauCeti.Topology.Algebra.Module.Multilinear.Symmetrize
 import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Data.Int.Order.Units
