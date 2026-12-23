@@ -49,7 +49,10 @@ For a family that is jointly `C²` at the graph of `x` the remainder is quadrati
 `K`, in the two-point form
 `‖F p (x p + a) - F p (x p + b) - fderiv ℝ (F p) (x p) (a - b)‖ ≤ L max ‖a‖ ‖b‖ ‖a - b‖`
 (`IsCompact.exists_pos_forall_norm_sub_sub_fderiv_sub_le_mul`). This is the bound on the nonlinear
-part of a map that a Newton iteration needs.
+part of a map that a Newton iteration needs. The same two-point bound holds for a single map whose
+derivative is merely Lipschitz at the centre, `‖Dg(y) - Dg(c)‖ ≤ L ‖y - c‖` on a closed ball
+(`TauCeti.norm_sub_sub_fderiv_sub_le_mul`); applied to a gradient whose Hessian is Lipschitz at a
+minimizer it bounds the secant error of a quasi-Newton step.
 
 All of these assume regularity only at the points `(p, x p)`, `p ∈ K`. Since `C^k` regularity at
 a point holds near it, it then holds on a neighbourhood of uniform radius about the compact graph,
@@ -258,6 +261,36 @@ theorem IsCompact.exists_pos_forall_norm_sub_le_mul (hK : IsCompact K)
   refine ⟨δ, hδ, L, fun p hp y hy => ?_⟩
   simpa using hL p hp (y - x p) 0 hy (by simpa using hδ.le)
 
+/-- **Two-point quadratic remainder from a Lipschitz derivative at a point.** If `g` is
+differentiable on the closed ball of radius `r` about `c` and
+`‖Dg(y) - Dg(c)‖ ≤ L ‖y - c‖` there, then for increments `a`, `b` of norm at most `r`,
+`‖g (c + a) - g (c + b) - Dg(c) (a - b)‖ ≤ L max ‖a‖ ‖b‖ ‖a - b‖`. Only the derivative at the
+centre `c` is compared with the others, so no Lipschitz bound between two other points is
+needed. -/
+theorem TauCeti.norm_sub_sub_fderiv_sub_le_mul {g : E → G} {c : E} {r L : ℝ}
+    (hd : ∀ y ∈ closedBall c r, DifferentiableAt ℝ g y)
+    (hL : ∀ y ∈ closedBall c r, ‖fderiv ℝ g y - fderiv ℝ g c‖ ≤ L * ‖y - c‖) {a b : E}
+    (ha : ‖a‖ ≤ r) (hb : ‖b‖ ≤ r) :
+    ‖g (c + a) - g (c + b) - fderiv ℝ g c (a - b)‖ ≤ L * max ‖a‖ ‖b‖ * ‖a - b‖ := by
+  have hca : c + a ∈ closedBall c r := by simpa [mem_closedBall, dist_eq_norm] using ha
+  have hcb : c + b ∈ closedBall c r := by simpa [mem_closedBall, dist_eq_norm] using hb
+  rcases lt_or_ge L 0 with hL0 | hL0
+  · -- A negative constant forces `a = b = 0`.
+    have h0 {v : E} (hv : c + v ∈ closedBall c r) : v = 0 := by
+      have h := (norm_nonneg _).trans (hL _ hv)
+      rw [add_sub_cancel_left] at h
+      exact norm_eq_zero.1 (le_antisymm (nonpos_of_mul_nonneg_right h hL0) (norm_nonneg v))
+    simp [h0 hca, h0 hcb]
+  set m := max ‖a‖ ‖b‖
+  have hball : closedBall c m ⊆ closedBall c r := closedBall_subset_closedBall (max_le ha hb)
+  have hbound (y : E) (hy : y ∈ closedBall c m) : ‖fderiv ℝ g y - fderiv ℝ g c‖ ≤ L * m := by
+    refine (hL y (hball hy)).trans (mul_le_mul_of_nonneg_left ?_ hL0)
+    rwa [mem_closedBall, dist_eq_norm] at hy
+  have hxa : c + a ∈ closedBall c m := by simp [mem_closedBall, dist_eq_norm, m]
+  have hxb : c + b ∈ closedBall c m := by simp [mem_closedBall, dist_eq_norm, m]
+  simpa [add_sub_add_left_eq_sub] using (convex_closedBall c m).norm_image_sub_le_of_norm_fderiv_le'
+    (fun y hy ↦ hd y (hball hy)) hbound hxb hxa
+
 /-- **Uniform quadratic remainder over a compact parameter set.** Let `F : P → E → G` be jointly
 `C²` at the points `(p, x p)`, where `x : P → E` is continuous on a compact set `K` and `p ∈ K`.
 Then there are `δ > 0` and `L` such that for every `p ∈ K` and all increments `a`, `b` of norm at
@@ -274,24 +307,11 @@ theorem IsCompact.exists_pos_forall_norm_sub_sub_fderiv_sub_le_mul (hK : IsCompa
     (fun p hp => contDiffAt_fderiv_uncurry (hF p hp) (by norm_num)) hx
   obtain ⟨r, hr, hdiff⟩ :=
     hK.exists_pos_forall_differentiableAt (fun p hp => (hF p hp).of_le one_le_two) hx
-  set ρ := min δ (r / 2)
-  refine ⟨ρ, by positivity, max L 0, fun p hp a b ha hb => ?_⟩
-  set m := max ‖a‖ ‖b‖
-  have hm : m ≤ ρ := max_le ha hb
-  have hxa : x p + a ∈ closedBall (x p) m := by simp [mem_closedBall, dist_eq_norm, m]
-  have hxb : x p + b ∈ closedBall (x p) m := by simp [mem_closedBall, dist_eq_norm, m]
-  have hbound (y : E) (hy : y ∈ closedBall (x p) m) :
-      ‖fderiv ℝ (F p) y - fderiv ℝ (F p) (x p)‖ ≤ max L 0 * m := by
-    rw [mem_closedBall, dist_eq_norm] at hy
-    calc ‖fderiv ℝ (F p) y - fderiv ℝ (F p) (x p)‖ ≤ L * ‖y - x p‖ :=
-          hL p hp y (hy.trans (hm.trans (min_le_left _ _)))
-      _ ≤ max L 0 * ‖y - x p‖ := mul_le_mul_of_nonneg_right (le_max_left _ _) (norm_nonneg _)
-      _ ≤ max L 0 * m := mul_le_mul_of_nonneg_left hy (le_max_right _ _)
-  have hdiff' (y : E) (hy : y ∈ closedBall (x p) m) : DifferentiableAt ℝ (F p) y := by
-    rw [mem_closedBall, dist_eq_norm] at hy
-    exact hdiff p hp y (by linarith [min_le_right δ (r / 2)])
-  simpa [add_sub_add_left_eq_sub] using
-    (convex_closedBall (x p) m).norm_image_sub_le_of_norm_fderiv_le' hdiff' hbound hxb hxa
+  refine ⟨min δ (r / 2), by positivity, L, fun p hp a b ha hb => ?_⟩
+  refine TauCeti.norm_sub_sub_fderiv_sub_le_mul (fun y hy => ?_) (fun y hy => ?_) ha hb
+  all_goals rw [mem_closedBall, dist_eq_norm] at hy
+  · exact hdiff p hp y (by linarith [min_le_right δ (r / 2)])
+  · exact hL p hp y (hy.trans (min_le_left _ _))
 
 /-- **Quadratic remainder at a point.** If `f : E → G` is `C²` at `x₀`, there are `δ > 0` and `L`
 such that `‖f (x₀ + a) - f (x₀ + b) - fderiv ℝ f x₀ (a - b)‖ ≤ L max ‖a‖ ‖b‖ ‖a - b‖` for all
