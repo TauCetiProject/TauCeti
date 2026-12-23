@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.MvPolynomial.Laurent.NewtonPolytope
+public import TauCeti.Algebra.MvPolynomial.Laurent.Newton.Polytope
 import TauCeti.Algebra.MonoidAlgebra.ConvexHull
 
 /-!
