@@ -166,7 +166,7 @@ when its image in `H¹(G_K, E₁(Kˢ))` lies in the Shafarevich–Tate group of 
 @[simp]
 theorem mem_selmerGroup_iff {c : H1 (AbsoluteGaloisGroup K) (ofIsogeny φ).KerCoeff} :
     c ∈ φ.selmerGroup τ ↔
-      explicitCoeff1 _ _ (ofIsogeny φ).kerCoeffIncl continuous_of_discreteTopology c ∈
+      explicitCoeff1 _ _ (ofIsogeny φ).pointCoeffMap.kerSubtype continuous_of_discreteTopology c ∈
         W₁.shafarevichTateGroup τ := by
   simp only [selmerGroup, SelmerStructure.mem_selmerGroup_iff, selmerStructure_localization,
     selmerStructure_localCondition, mem_localKummerCondition_iff,
@@ -310,10 +310,11 @@ omit [Algebra.IsSeparable φ.fieldPullback.fieldRange W₁.toAffine.FunctionFiel
 /-- **The map `Sel_φ → Sha(E₁)[φ]`**, the second map of the `φ`-descent sequence: the map induced
 by the inclusion `E₁(Kˢ)[φ] → E₁(Kˢ)`, restricted to the `φ`-Selmer group. -/
 def selmerShaMap : φ.selmerGroup τ →+ φ.shafarevichTateGroupKer τ where
-  toFun c := ⟨⟨explicitCoeff1 _ _ (ofIsogeny φ).kerCoeffIncl continuous_of_discreteTopology c,
+  toFun c := ⟨⟨explicitCoeff1 _ _ (ofIsogeny φ).pointCoeffMap.kerSubtype
+    continuous_of_discreteTopology c,
     (φ.mem_selmerGroup_iff τ).1 c.property⟩,
     (φ.mem_shafarevichTateGroupKer_iff τ).2 <|
-      explicitCoeff1_explicitCoeff1_eq_zero _ _ (ofIsogeny φ).kerCoeffIncl
+      explicitCoeff1_explicitCoeff1_eq_zero _ _ (ofIsogeny φ).pointCoeffMap.kerSubtype
         (ofIsogeny φ).pointCoeffMap _ _ (fun P ↦ by
           rw [DistribMulActionHom.kerSubtype_apply]
           exact P.property)
@@ -326,7 +327,7 @@ omit [Algebra.IsSeparable φ.fieldPullback.fieldRange W₁.toAffine.FunctionFiel
 theorem coe_selmerShaMap (c : φ.selmerGroup τ) :
     ((φ.selmerShaMap τ c : W₁.shafarevichTateGroup τ) :
         H1 (AbsoluteGaloisGroup K) W₁.PointCoeff) =
-      explicitCoeff1 _ _ (ofIsogeny φ).kerCoeffIncl continuous_of_discreteTopology c :=
+      explicitCoeff1 _ _ (ofIsogeny φ).pointCoeffMap.kerSubtype continuous_of_discreteTopology c :=
   (rfl)
 
 /-- **The `φ`-descent sequence is exact at `Sel_φ`**: the kernel of `Sel_φ → Sha(E₁)[φ]` is the
@@ -335,7 +336,8 @@ theorem exact_kummerSelmerMap_selmerShaMap [DecidableEq K] :
     Function.Exact (φ.kummerSelmerMap τ) (φ.selmerShaMap τ) := by
   intro c
   have hker : φ.selmerShaMap τ c = 0 ↔
-      explicitCoeff1 _ _ (ofIsogeny φ).kerCoeffIncl continuous_of_discreteTopology c = 0 := by
+      explicitCoeff1 _ _ (ofIsogeny φ).pointCoeffMap.kerSubtype
+        continuous_of_discreteTopology c = 0 := by
     simp only [← Subtype.val_inj, coe_selmerShaMap, ZeroMemClass.coe_zero]
   rw [hker, ← mem_localKummerCondition_iff, ← range_kummerMap φ]
   refine ⟨fun ⟨P, hP⟩ ↦ ⟨QuotientAddGroup.mk P, Subtype.ext ?_⟩, fun ⟨x, hx⟩ ↦ ?_⟩

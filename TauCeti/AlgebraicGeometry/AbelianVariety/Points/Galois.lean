@@ -51,6 +51,7 @@ homomorphism `φ : A ⟶ B` induces an equivariant map `A(Lˢ) → B(Lˢ)`, whos
 * `AbelianVariety.PointCoeff.instContinuousSMul`: `A(Lˢ)` is a discrete `G_L`-module.
 * `AbelianVariety.pointCoeffBaseChange_smul`: `A(Lˢ) → A(Mˢ)` is equivariant along `G_M → G_L`.
 * `AbelianVariety.ker_pointCoeffMap_mulBy`: the kernel of `[n]` on `A(Lˢ)` is the `n`-torsion.
+* `AbelianVariety.pointRepH1Equiv_explicitCoeff1`: `pointRepH1Equiv` is natural in `A`.
 
 ## References
 
@@ -451,10 +452,36 @@ theorem pointRepEquiv_smul (g : Field.absoluteGaloisGroup K) (P : A.PointCoeff K
   galRepOfModuleEquiv_smul ℤ K _ g P
 
 variable (A) in
+/-- `A.pointRep` has the discrete topology. -/
+instance instDiscreteTopologyPointRep : DiscreteTopology A.pointRep.V :=
+  inferInstanceAs (DiscreteTopology (galRepOfModule ℤ K (A.PointCoeff K)).V)
+
+attribute [local instance] TopRep.distribMulAction
+
+variable (A) in
+/-- The Galois group acts continuously on `A.pointRep`. -/
+instance instContinuousSMulPointRep :
+    ContinuousSMul (Field.absoluteGaloisGroup K) A.pointRep.V :=
+  inferInstanceAs
+    (ContinuousSMul (Field.absoluteGaloisGroup K) (galRepOfModule ℤ K (A.PointCoeff K)).V)
+
+variable (A) in
 /-- `H¹(K, A)` as classes of continuous cocycles on `Gal(Kˢ/K)` with values in `A(Kˢ)`. -/
 def pointRepH1Equiv :
     H1 (AbsoluteGaloisGroup K) (A.PointCoeff K) ≃+ continuousCohomology 1 A.pointRep :=
   galRepOfModuleH1Equiv ℤ K (A.PointCoeff K)
+
+/-- `pointRepH1Equiv` is pullback of explicit classes along `absoluteGaloisGroupRestrictEquiv K`
+and `pointRepEquiv`, followed by the comparison with continuous cohomology. -/
+theorem pointRepH1Equiv_apply (x : H1 (AbsoluteGaloisGroup K) (A.PointCoeff K)) :
+    A.pointRepH1Equiv x =
+      A.pointRep.explicitH1AddEquivContinuousCohomologyOfDiscrete
+        (explicitMap1 (AbsoluteGaloisGroup K) (A.PointCoeff K) (Field.absoluteGaloisGroup K)
+          A.pointRep.V (absoluteGaloisGroupRestrictEquiv K).toContinuousMonoidHom
+          A.pointRepEquiv.toAddMonoidHom continuous_of_discreteTopology
+          (fun g P ↦ (pointRepEquiv_smul g P).trans (TopRep.distribMulAction_smul _ g _).symm)
+          x) :=
+  galRepOfModuleH1Equiv_apply ℤ K (A.PointCoeff K) x
 
 /-- **The map of representations `A(Kˢ) → B(Kˢ)`** of a homomorphism `φ : A ⟶ B`. -/
 def pointRepMap (φ : A ⟶ B) : A.pointRep ⟶ B.pointRep :=
@@ -466,6 +493,14 @@ def pointRepMap (φ : A ⟶ B) : A.pointRep ⟶ B.pointRep :=
 theorem pointRepMap_hom_pointRepEquiv (φ : A ⟶ B) (P : A.PointCoeff K) :
     (pointRepMap φ).hom (A.pointRepEquiv P) = B.pointRepEquiv (pointCoeffMap K φ P) :=
   galRepOfModuleMap_hom_galRepOfModuleEquiv _ _ P
+
+/-- **The comparison `pointRepH1Equiv` is natural in the abelian variety**: it carries the map on
+explicit classes of `φ` on `A(Kˢ)` to the map induced by `pointRepMap φ`. -/
+theorem pointRepH1Equiv_explicitCoeff1 (φ : A ⟶ B)
+    (x : H1 (AbsoluteGaloisGroup K) (A.PointCoeff K)) :
+    B.pointRepH1Equiv (explicitCoeff1 _ _ (pointCoeffMap K φ) continuous_of_discreteTopology x) =
+      ((continuousCohomologyFunctor _ _ 1).map (pointRepMap φ)).hom (A.pointRepH1Equiv x) :=
+  galRepOfModuleH1Equiv_explicitCoeff1 _ (pointCoeffMap K φ) (fun _ ↦ rfl) x
 
 /-- Morphisms out of `A.pointRep` are determined by their values on `A(Kˢ)`. -/
 theorem pointRep_hom_ext {X : TopRep.{u} ℤ (Field.absoluteGaloisGroup K)} {f g : A.pointRep ⟶ X}

@@ -29,7 +29,8 @@ ring `R`:
   `M` along `TauCeti.absoluteGaloisGroupRestrictEquiv F` to obtain an object of
   `TopRep R (Field.absoluteGaloisGroup F)`, together with `galRepOfModuleEquiv`,
   `galRepOfModuleEquiv_smul`, and `galRepOfModuleH0Equiv` / `H1Equiv` / `H2Equiv`.
-* `TauCeti.galRepOfModuleMap`: the morphism of an equivariant `R`-linear map.
+* `TauCeti.galRepOfModuleMap`: the morphism of an equivariant `R`-linear map, with
+  `galRepOfModuleH1Equiv_explicitCoeff1` its effect on degree-one cohomology.
 -/
 
 public noncomputable section
@@ -219,6 +220,32 @@ theorem galRepOfModuleH1Equiv_apply (x : H1 (AbsoluteGaloisGroup F) M) :
           (fun g m ↦ (galRepOfModuleEquiv_smul R F M g m).trans
             (TopRep.distribMulAction_smul _ g _).symm) x) := by
   rw [galRepOfModuleH1Equiv, AddEquiv.trans_apply, explicitMap1Equiv_apply]
+
+variable {R F M} in
+/-- **`galRepOfModuleH1Equiv` is natural in the module**: it carries the map on explicit `H¹` of an
+equivariant `R`-linear map `f` to the map induced by `galRepOfModuleMap f` on
+`continuousCohomology 1`. -/
+theorem galRepOfModuleH1Equiv_explicitCoeff1 {N : Type u} [AddCommGroup N] [Module R N]
+    [TopologicalSpace N] [DiscreteTopology N] [DistribMulAction (AbsoluteGaloisGroup F) N]
+    [SMulCommClass (AbsoluteGaloisGroup F) R N] [ContinuousSMul R N]
+    [ContinuousSMul (AbsoluteGaloisGroup F) N] (f : M →ₗ[R] N)
+    (g : M →+[AbsoluteGaloisGroup F] N) (hfg : ∀ x, f x = g x)
+    (x : H1 (AbsoluteGaloisGroup F) M) :
+    galRepOfModuleH1Equiv R F N (explicitCoeff1 _ M g continuous_of_discreteTopology x) =
+      ((continuousCohomologyFunctor _ _ 1).map
+        (galRepOfModuleMap f fun σ x ↦ by rw [hfg, hfg, map_smul])).hom
+          (galRepOfModuleH1Equiv R F M x) := by
+  rw [galRepOfModuleH1Equiv_apply, galRepOfModuleH1Equiv_apply, continuousCohomologyFunctor_map,
+    explicitCoeff1_eq_explicitMap1]
+  refine Eq.trans (congrArg _ ?_)
+    (TopRep.explicitH1AddEquivContinuousCohomologyOfDiscrete_map _ _ _ _
+      ((galRepOfModuleEquiv R F N).toAddMonoidHom.comp
+        ((g : M →+ N).comp (galRepOfModuleEquiv R F M).symm.toAddMonoidHom))
+      (fun m ↦ ?_) _).symm
+  · exact explicitMap1_explicitMap1_of_comp_eq _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+      (by ext; rfl) (by ext; simp) x
+  · obtain ⟨m, rfl⟩ := (galRepOfModuleEquiv R F M).surjective m
+    exact (galRepOfModuleMap_hom_galRepOfModuleEquiv f _ m).trans (by simp [hfg])
 
 /-- **Degree-two cohomology comparison** between explicit `H²(AbsoluteGaloisGroup F, M)` and
 `continuousCohomology 2 (galRepOfModule R F M)`. -/

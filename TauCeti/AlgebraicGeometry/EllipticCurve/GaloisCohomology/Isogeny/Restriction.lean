@@ -133,9 +133,10 @@ theorem kerRes_eq_explicitMap1 :
 @[simp]
 theorem pointRes_kerCoeffIncl (c : H1 (AbsoluteGaloisGroup K) (ofIsogeny φ).KerCoeff) :
     W₁.pointRes τ
-        (explicitCoeff1 _ _ (ofIsogeny φ).kerCoeffIncl continuous_of_discreteTopology c) =
-      explicitCoeff1 _ _ (ofIsogeny (φ.baseChange L)).kerCoeffIncl continuous_of_discreteTopology
-        (φ.kerRes τ c) := by
+        (explicitCoeff1 _ _ (ofIsogeny φ).pointCoeffMap.kerSubtype
+          continuous_of_discreteTopology c) =
+      explicitCoeff1 _ _ (ofIsogeny (φ.baseChange L)).pointCoeffMap.kerSubtype
+        continuous_of_discreteTopology (φ.kerRes τ c) := by
   rw [explicitCoeff1_eq_explicitMap1, explicitCoeff1_eq_explicitMap1, pointRes_eq_explicitMap1,
     kerRes_eq_explicitMap1]
   exact explicitMap1_explicitMap1_of_comp_eq _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
@@ -214,9 +215,9 @@ to a class that is trivial in `H¹(G_L, E₂)`. -/
 @[simp]
 theorem explicitCoeff1_kerCoeffIncl_dualKerRes
     (c : H1 (AbsoluteGaloisGroup K) (ofIsogeny φ.dual).KerCoeff) :
-    explicitCoeff1 _ _ (ofIsogeny (φ.baseChange L).dual).kerCoeffIncl
+    explicitCoeff1 _ _ (ofIsogeny (φ.baseChange L).dual).pointCoeffMap.kerSubtype
         continuous_of_discreteTopology (φ.dualKerRes τ c) =
-      explicitCoeff1 _ _ (ofIsogeny (φ.dual.baseChange L)).kerCoeffIncl
+      explicitCoeff1 _ _ (ofIsogeny (φ.dual.baseChange L)).pointCoeffMap.kerSubtype
         continuous_of_discreteTopology (φ.dual.kerRes τ c) := by
   rw [← pointRes_kerCoeffIncl, explicitCoeff1_eq_explicitMap1, explicitCoeff1_eq_explicitMap1,
     pointRes_eq_explicitMap1, dualKerRes_eq_explicitMap1]
@@ -229,8 +230,9 @@ kernel conditions of the dual of the base change of `φ`. Not `@[simp]`: `pointR
 already rewrites its left-hand side, into the kernel of the base change of `φ̂`. -/
 theorem pointRes_dualKerCoeffIncl (c : H1 (AbsoluteGaloisGroup K) (ofIsogeny φ.dual).KerCoeff) :
     W₂.pointRes τ
-        (explicitCoeff1 _ _ (ofIsogeny φ.dual).kerCoeffIncl continuous_of_discreteTopology c) =
-      explicitCoeff1 _ _ (ofIsogeny (φ.baseChange L).dual).kerCoeffIncl
+        (explicitCoeff1 _ _ (ofIsogeny φ.dual).pointCoeffMap.kerSubtype
+          continuous_of_discreteTopology c) =
+      explicitCoeff1 _ _ (ofIsogeny (φ.baseChange L).dual).pointCoeffMap.kerSubtype
         continuous_of_discreteTopology (φ.dualKerRes τ c) := by
   rw [pointRes_kerCoeffIncl, explicitCoeff1_kerCoeffIncl_dualKerRes]
 

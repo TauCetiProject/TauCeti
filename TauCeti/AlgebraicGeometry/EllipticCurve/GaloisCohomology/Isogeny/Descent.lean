@@ -196,11 +196,6 @@ theorem coe_kerPointMapEquivInvariants [DecidableEq K] (f : Hom W₁.toAffine W�
     (P : f.pointMapHom.ker) :
     ((f.kerPointMapEquivInvariants P).val : W₁.PointCoeff) = W₁.basePointCoeff P := (rfl)
 
-/-- The inclusion `E₁(Kˢ)[f] → E₁(Kˢ)`, as a `G_K`-equivariant homomorphism. -/
-abbrev kerCoeffIncl (f : Hom W₁.toAffine W₂.toAffine) :
-    f.KerCoeff →+[AbsoluteGaloisGroup K] W₁.PointCoeff :=
-  f.pointCoeffMap.kerSubtype
-
 /-! ### The Kummer cocycle -/
 
 variable [DecidableEq K] {f : Hom W₁.toAffine W₂.toAffine}
@@ -248,12 +243,13 @@ variable {K : Type*} [Field K] {W₁ W₂ : WeierstrassCurve K} [W₁.IsElliptic
 /-- The local Kummer condition is the kernel of `H¹(G_K, E₁[φ]) → H¹(G_K, E₁)` induced by
 coefficient inclusion. For a separable isogeny it is the image of the Kummer map. -/
 def localKummerCondition : AddSubgroup (H1 (AbsoluteGaloisGroup K) (ofIsogeny φ).KerCoeff) :=
-  (explicitCoeff1 _ _ (ofIsogeny φ).kerCoeffIncl continuous_of_discreteTopology).ker
+  (explicitCoeff1 _ _ (ofIsogeny φ).pointCoeffMap.kerSubtype continuous_of_discreteTopology).ker
 
 /-- The local Kummer condition is computed using the inclusion of the isogeny kernel. -/
 theorem localKummerCondition_def :
     φ.localKummerCondition =
-      (explicitCoeff1 _ _ (ofIsogeny φ).kerCoeffIncl continuous_of_discreteTopology).ker := by
+      (explicitCoeff1 _ _ (ofIsogeny φ).pointCoeffMap.kerSubtype
+        continuous_of_discreteTopology).ker := by
   simp only [localKummerCondition]
 
 /-- A kernel cohomology class satisfies the local Kummer condition exactly when its image
@@ -262,7 +258,8 @@ under coefficient inclusion vanishes. -/
 theorem mem_localKummerCondition_iff
     (c : H1 (AbsoluteGaloisGroup K) (ofIsogeny φ).KerCoeff) :
     c ∈ φ.localKummerCondition ↔
-      explicitCoeff1 _ _ (ofIsogeny φ).kerCoeffIncl continuous_of_discreteTopology c = 0 := by
+      explicitCoeff1 _ _ (ofIsogeny φ).pointCoeffMap.kerSubtype
+        continuous_of_discreteTopology c = 0 := by
   simp [localKummerCondition_def]
 
 variable [Algebra.IsSeparable φ.fieldPullback.fieldRange W₁.toAffine.FunctionField]
@@ -308,10 +305,11 @@ theorem kummerShortExact_proj :
     φ.kummerShortExact.proj = ((ofIsogeny φ).pointCoeffMap : W₁.PointCoeff →+ W₂.PointCoeff) :=
   (rfl)
 
-/-- The equivariant inclusion of the Kummer sequence is `TauCeti.Isogeny.Hom.kerCoeffIncl`. -/
+/-- The equivariant inclusion of the Kummer sequence is the inclusion of the kernel of `φ` on
+`E₁(Kˢ)`. -/
 @[simp]
 theorem kummerShortExact_inclDistribMulActionHom :
-    φ.kummerShortExact.inclDistribMulActionHom = (ofIsogeny φ).kerCoeffIncl := by
+    φ.kummerShortExact.inclDistribMulActionHom = (ofIsogeny φ).pointCoeffMap.kerSubtype := by
   ext P
   rw [DiscreteShortExact.inclDistribMulActionHom_apply, Isogeny.kummerShortExact_incl,
     DistribMulActionHom.kerSubtype_apply, AddSubgroup.coe_subtype]
@@ -447,8 +445,8 @@ omit [DecidableEq K] in
 `H¹(G_K, E₁) → H¹(G_K, E₂)` induced by `φ`**, the last exactness statement of the `φ`-descent
 sequence. -/
 theorem range_explicitCoeff1_kerCoeffIncl :
-    (explicitCoeff1 (AbsoluteGaloisGroup K) (ofIsogeny φ).KerCoeff (ofIsogeny φ).kerCoeffIncl
-        continuous_of_discreteTopology).range =
+    (explicitCoeff1 (AbsoluteGaloisGroup K) (ofIsogeny φ).KerCoeff
+        (ofIsogeny φ).pointCoeffMap.kerSubtype continuous_of_discreteTopology).range =
       (explicitCoeff1 (AbsoluteGaloisGroup K) W₁.PointCoeff (ofIsogeny φ).pointCoeffMap
         continuous_of_discreteTopology).ker := by
   have := φ.kummerShortExact.explicitLongExact_H1B
@@ -464,7 +462,8 @@ def kerCoeffInclH1 :
     H1 (AbsoluteGaloisGroup K) (ofIsogeny φ).KerCoeff →+
       (explicitCoeff1 (AbsoluteGaloisGroup K) W₁.PointCoeff (ofIsogeny φ).pointCoeffMap
         continuous_of_discreteTopology).ker :=
-  (explicitCoeff1 (AbsoluteGaloisGroup K) (ofIsogeny φ).KerCoeff (ofIsogeny φ).kerCoeffIncl
+  (explicitCoeff1 (AbsoluteGaloisGroup K) (ofIsogeny φ).KerCoeff
+      (ofIsogeny φ).pointCoeffMap.kerSubtype
       continuous_of_discreteTopology).codRestrict _ fun c ↦ by
     rw [← range_explicitCoeff1_kerCoeffIncl φ]
     exact ⟨c, rfl⟩
@@ -474,8 +473,8 @@ omit [DecidableEq K] in
 @[simp]
 theorem coe_kerCoeffInclH1 (c : H1 (AbsoluteGaloisGroup K) (ofIsogeny φ).KerCoeff) :
     (φ.kerCoeffInclH1 c : H1 (AbsoluteGaloisGroup K) W₁.PointCoeff) =
-      explicitCoeff1 (AbsoluteGaloisGroup K) (ofIsogeny φ).KerCoeff (ofIsogeny φ).kerCoeffIncl
-        continuous_of_discreteTopology c :=
+      explicitCoeff1 (AbsoluteGaloisGroup K) (ofIsogeny φ).KerCoeff
+        (ofIsogeny φ).pointCoeffMap.kerSubtype continuous_of_discreteTopology c :=
   (rfl)
 
 omit [DecidableEq K] in

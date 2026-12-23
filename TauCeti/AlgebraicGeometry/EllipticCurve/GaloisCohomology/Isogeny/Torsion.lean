@@ -175,9 +175,10 @@ theorem explicitCoeff1_torsionCoeffIncl_kerCoeffToTorsionCoeff
     (c : H1 (AbsoluteGaloisGroup K) (ofIsogeny φ).KerCoeff) :
     explicitCoeff1 _ _ (W₁.torsionCoeffIncl φ.degree) continuous_of_discreteTopology
         (explicitCoeff1 _ _ φ.kerCoeffToTorsionCoeff continuous_of_discreteTopology c) =
-      explicitCoeff1 _ _ (ofIsogeny φ).kerCoeffIncl continuous_of_discreteTopology c := by
+      explicitCoeff1 _ _ (ofIsogeny φ).pointCoeffMap.kerSubtype
+        continuous_of_discreteTopology c := by
   have h : (W₁.torsionCoeffIncl φ.degree).comp φ.kerCoeffToTorsionCoeff =
-      (ofIsogeny φ).kerCoeffIncl := by
+      (ofIsogeny φ).pointCoeffMap.kerSubtype := by
     ext
     rw [DistribMulActionHom.comp_apply, torsionCoeffIncl_apply,
       DistribMulActionHom.kerSubtype_apply, coe_kerCoeffToTorsionCoeff]
@@ -189,7 +190,7 @@ theorem explicitCoeff1_torsionCoeffIncl_kerCoeffToTorsionCoeff
 @[simp]
 theorem explicitCoeff1_kerCoeffIncl_torsionCoeffToDualKerCoeff
     (c : H1 (AbsoluteGaloisGroup K) (W₁.TorsionCoeff φ.degree)) :
-    explicitCoeff1 _ _ (ofIsogeny φ.dual).kerCoeffIncl continuous_of_discreteTopology
+    explicitCoeff1 _ _ (ofIsogeny φ.dual).pointCoeffMap.kerSubtype continuous_of_discreteTopology
         (explicitCoeff1 _ _ φ.torsionCoeffToDualKerCoeff continuous_of_discreteTopology c) =
       (ofIsogeny φ).pointH1Map
         (explicitCoeff1 _ _ (W₁.torsionCoeffIncl φ.degree) continuous_of_discreteTopology c) := by
