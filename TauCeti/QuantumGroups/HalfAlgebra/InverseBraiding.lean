@@ -37,15 +37,6 @@ noncomputable section
 
 namespace TauCeti
 
-/-- A monoid homomorphism maps the product of `c x y` over the ordered pairs of positions of a list
-to the product of the images. -/
-theorem map_list_pairProd {α M N F : Type*} [Monoid M] [Monoid N] [FunLike F M N]
-    [MonoidHomClass F M N] (f : F) (c : α → α → M) (w : List α) :
-    f (w.pairProd c) = w.pairProd fun x y => f (c x y) := by
-  induction w with
-  | nil => simp
-  | cons x w ih => simp [ih, map_list_prod, Function.comp_def]
-
 open FreeAlgebra Finset
 
 section Semiring

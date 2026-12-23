@@ -45,8 +45,8 @@ degree. For a Cartan datum, `Q(ν) = q^(-(ν, ν)/2)`.
 * `TauCeti.CartanDatum.nilpotentPairing_halfMk_star_eq_zpow_mul_lusztigHalfPairing`,
   `TauCeti.CartanDatum.nilpotentPairing_unop_eq_zpow_mul_lusztigHalfPairing`: the comparison
   for a Cartan datum.
-* `TauCeti.CartanDatum.nilpotentPairing_generator_pow_eq_inv_mul_lusztigHalfPairing`: in rank one,
-  `p(Eᵢⁿ, Fᵢⁿ) = qᵢ^(-n²) (Fᵢⁿ, Fᵢⁿ)`.
+* `TauCeti.CartanDatum.nilpotentPairing_generator_pow_eq_inv_mul_lusztigHalfPairing`:
+  `p(Eᵢⁿ, Fᵢⁿ) = qᵢ^(-n²) (Fᵢⁿ, Fᵢⁿ)` for each simple generator.
 
 ## References
 
@@ -190,11 +190,14 @@ private theorem zpow_neg_div_two_single_add (hq : q ≠ 0) (i : I) (ν : I →�
     congr 1
     field_simp
   have hs : toRootLattice (Finsupp.single i 1) = Finsupp.single i (1 : ℤ) := by simp
+  have hd : B (Finsupp.single i 1) (Finsupp.single i 1) / 2 = D.symmetrizer i := by
+    rw [SymmetrizableDatum.finsuppBilinForm_symmetrizedMatrix_single_self, one_pow, mul_one,
+      Int.mul_ediv_cancel_left _ two_ne_zero, toSymmetrizableDatum_symmetrizer]
   have hz := zpow_ne_zero (B (Finsupp.single i 1) (toRootLattice ν)) hq
   rw [cartanBicharacter_apply, map_add, hs,
-    SymmetrizableDatum.finsuppBilinForm_symmetrizedMatrix_single_add_self_div_two, hc]
+    SymmetrizableDatum.finsuppBilinForm_symmetrizedMatrix_add_self_div_two, hd, hc]
   simp only [neg_add, zpow_add₀ hq, zpow_neg, Units.val_zpow_eq_zpow_val, Units.val_mk0,
-    toSymmetrizableDatum_symmetrizer, zpow_natCast]
+    zpow_natCast]
   field_simp
 
 /-- The pairing `p` against Lusztig's form on representatives: `p(x*, y) = q^(-(ν, ν)/2) (x, y)` for
@@ -233,7 +236,7 @@ theorem nilpotentPairing_unop_eq_zpow_mul_lusztigHalfPairing (hq : q ≠ 0)
     (cartanBicharacter_mk0_single_single D q hq) (by simp) (D.zpow_neg_div_two_single_add hq)
     hτ hy y'
 
-/-- In rank one, `p(Eᵢⁿ, Fᵢⁿ) = qᵢ^(-n²) (Fᵢⁿ, Fᵢⁿ)`. -/
+/-- For each simple generator, `p(Eᵢⁿ, Fᵢⁿ) = qᵢ^(-n²) (Fᵢⁿ, Fᵢⁿ)`. -/
 theorem nilpotentPairing_generator_pow_eq_inv_mul_lusztigHalfPairing (hq : q ≠ 0) (i : I) (n : ℕ) :
     D.nilpotentPairing hq (halfGenerator _ (cartanBraiding_symm D q) i ^ n)
         (halfGenerator _ (cartanBraiding_symm D q⁻¹) i ^ n) =
