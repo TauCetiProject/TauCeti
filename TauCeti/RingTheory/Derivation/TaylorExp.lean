@@ -202,20 +202,18 @@ theorem natDegree_taylorExpPolynomial_eq_one_iff (a : A) :
 
 /- Adapted from the last-nonzero-iterate argument of OpenAI's `last_nonzero` and
 `exists_slice` (openai/math, commit 25d68c071b4859f800ddbe07a3d51f37830104d2,
-lean/OAI/Algebra/AffineCancellation/RationalSlice.lean, lines 17–45). -/
+lean/OAI/Algebra/AffineCancellation/RationalSlice.lean, lines 17–45). Here Mathlib’s natural-number
+lemma selects the last nonzero iterate. -/
 
 /-- A nonzero locally nilpotent derivation admits an element of Taylor degree one. -/
 theorem exists_natDegree_taylorExpPolynomial_eq_one (hne : D ≠ 0) :
     ∃ a : A, (D.taylorExpPolynomial hD a).natDegree = 1 := by
   obtain ⟨a, ha⟩ : ∃ a, D a ≠ 0 := DFunLike.ne_iff.mp hne
-  obtain ⟨n, hn⟩ := hD (D a)
-  induction n generalizing a with
-  | zero => exact (ha hn).elim
-  | succ n ih =>
-    by_cases h : D (D a) = 0
-    · exact ⟨a, (D.natDegree_taylorExpPolynomial_eq_one_iff hD a).mpr ⟨ha, h⟩⟩
-    · rw [Function.iterate_succ_apply] at hn
-      exact ih (D a) h hn
+  obtain ⟨n, hn, hn'⟩ := Nat.exists_not_and_succ_of_not_zero_of_exists
+    (p := fun n => D^[n] (D a) = 0) ha (hD (D a))
+  refine ⟨D^[n] a, (D.natDegree_taylorExpPolynomial_eq_one_iff hD _).mpr ?_⟩
+  rw [← Function.iterate_succ_apply' D n a, Function.iterate_succ_apply]
+  exact ⟨hn, (Function.iterate_succ_apply' D n (D a)).symm.trans hn'⟩
 
 /-- Evaluating a Taylor expansion at any point gives a finite sum whenever an iterate
 kills the input. -/
