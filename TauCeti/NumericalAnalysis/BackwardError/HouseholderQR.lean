@@ -147,10 +147,10 @@ private theorem errorConstant_nonneg (h : IsHouseholderQRStage rnd u η k v B B'
 /-- **The error of a stage.** Let `P = I - v vᵀ` be the exact reflector of stage `k` and let
 `(m + 2) u < 1`. Then column `j` of `B' - P B` has Euclidean norm at most
 `2 η (2 + η) + (1 + 2 (1 + η)²) γ_(m+2)` times that of column `j` of `B`, provided that for `j < k`
-column `j` of `B` is zero below the diagonal. -/
+column `j` of `B` is zero in the rows `i ≥ k`, on which the reflector acts. -/
 theorem norm_col_sub_le (h : IsHouseholderQRStage rnd u η k v B B')
     (hm : ((m + 2 : ℕ) : ℝ) * u < 1) {j : Fin n}
-    (hB : j < k → ∀ i : Fin m, (j : ℕ) < i → B i j = 0) :
+    (hB : j < k → ∀ i : Fin m, (k : ℕ) ≤ i → B i j = 0) :
     ‖WithLp.toLp 2 ((B' - ((unitaryGroupOf.reflection isHermitian_one v : GL (Fin m) ℝ) :
       Matrix (Fin m) (Fin m) ℝ) * B).col j)‖ ≤
       (2 * η * (2 + η) + (1 + 2 * (1 + η) ^ 2) * roundingGamma u (m + 2)) *
@@ -167,7 +167,7 @@ theorem norm_col_sub_le (h : IsHouseholderQRStage rnd u η k v B B')
       refine Finset.sum_eq_zero fun i _ ↦ ?_
       rcases lt_or_ge (i : ℕ) k with hi | hi
       · rw [hv0 i hi, zero_mul]
-      · rw [col_apply, hB hj i (lt_of_lt_of_le hj hi), mul_zero]
+      · rw [col_apply, hB hj i hi, mul_zero]
   · -- Replacing an entry by `0` where the exact entry is `0` only decreases the error.
     refine (EuclideanSpace.norm_toLp_le_of_abs_le fun i ↦ ?_).trans
       (hy.norm_sub_reflection_mulVec_le hv hv' hm)
@@ -229,8 +229,8 @@ theorem exists_eq (h : IsHouseholderQRRun rnd u η A v B) (hm : ((m + 2 : ℕ) :
     list_prod_mem_unitaryGroup (List.forall_mem_ofFn_iff.2 hP)
   obtain ⟨ΔA, hBn, hcol, hfro⟩ := exists_eq_prod_mul_of_column_steps P hP B
     (fun k ↦ B k.succ - P k * B k.castSucc) (fun k ↦ (add_sub_cancel _ _).symm)
-    (η := K) fun k j ↦ (h.2 k).norm_col_sub_le hm fun hj i hij ↦
-      h.apply_eq_zero _ (Fin.castSucc_lt_castSucc_iff.2 hj) hij
+    (η := K) fun k j ↦ (h.2 k).norm_col_sub_le hm fun hj i hki ↦
+      h.apply_eq_zero _ (Fin.castSucc_lt_castSucc_iff.2 hj) (lt_of_lt_of_le hj hki)
   rw [h.1] at hBn hcol hfro
   -- The reflectors are symmetric, so the accumulated product `P_(n-1) ⋯ P_0` is `Qᵀ`.
   have hrev : (List.ofFn fun k : Fin n ↦ P k.rev).prod = Qᴴ := by
