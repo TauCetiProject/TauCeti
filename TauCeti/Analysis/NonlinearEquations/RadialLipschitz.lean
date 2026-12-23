@@ -32,7 +32,9 @@ is stated for `A⁻¹ ∘ f'`, so it does not change when `f` is replaced by `T 
 
 and `x⋆` is the only zero of `f` in `B(x⋆, min κ (2 / K))`. For `f x = x - (K / 2) x |x|` on `ℝ`
 the bound is an equality and the iterates from `2 / (3 K)` alternate in sign, so the radius
-`2 / (3 K)` cannot be enlarged.
+`2 / (3 K)` cannot be enlarged, and `f` vanishes at `±2 / K`, so neither can `2 / K`
+(`TauCeti.Examples.RadialLipschitz.not_tendsto_newtonSeq_sub_mul_mul_abs` and
+`TauCeti.Examples.RadialLipschitz.sub_mul_mul_abs_eq_zero_iff`).
 
 The one-step estimate writes `M = A⁻¹ ∘ f' x`. The case `τ = 0` of the condition gives
 `‖M - 1‖ ≤ K ‖x - x⋆‖ < 1`, so `M` is invertible with `‖M⁻¹‖ ≤ 1 / (1 - K ‖x - x⋆‖)` by the
