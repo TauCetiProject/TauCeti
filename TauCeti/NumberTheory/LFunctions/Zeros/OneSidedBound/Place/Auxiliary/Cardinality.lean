@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Auxiliary.Level
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Auxiliary.ReductionOrder
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.SplitPrimes
 import TauCeti.NumberTheory.NumberField.CMField.ConjugateFactor
@@ -20,8 +22,20 @@ Complete splitting makes every residue degree one, so the two blocks have the sa
 of factors and their residue sizes have product `(p₀ * p₁) ^ f`. This counts the possible
 scalar tuples when bounding the scalar-coset contribution to a second moment.
 
+Each auxiliary prime `p` has an auxiliary place above it, with residue field of order `p`.
+So `p ^ d - 1` divides the order of the product of the groups `GL_n(𝓞_E / w)` over the
+auxiliary places `w` for `1 ≤ d ≤ n`, and for every prime `ℓ` some auxiliary place lies over an
+auxiliary prime other than `ℓ`.
+
 The counts are those of `New.Data.card_chosenPlace` and `New.Data.prod_q_chosenPlace` in
-`New/UpperBound/Objects/LiftChains.lean` of [lsernau/grh-lean][short-proof].
+`New/UpperBound/Objects/LiftChains.lean` of [lsernau/grh-lean][short-proof]. The divisibility
+`pow_sub_one_dvd_natCard_pi_GL` and `exists_mem_auxiliaryPrimePlaces_natCast_notMem` are adapted
+from `New.Selmer.levelPrime_pow_sub_one_dvd_chosenGroupOrder` and
+`New.Selmer.exists_chosen_notMem_placesDividing` in
+`src/New/Congruences/GaloisRepresentations/AttachedRepresentations.lean` of
+leanprover-community/riemann-hypothesis
+(https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6`, Apache 2.0,
+descended from lsernau/grh-lean, Copyright 2026 Anthropic, PBC).
 
 [short-proof]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/UpperBound/Objects/LiftChains.lean
 -/
@@ -107,5 +121,49 @@ theorem prod_absNorm_auxiliaryPrimePlaces :
         rw [Finset.prod_const, D.card_filter_auxiliaryPrimePlaces_liesOver hp]
   rw [← Finset.prod_filter_mul_prod_filter_not D.auxiliaryPrimePlaces (above D.p₀),
     Finset.filter_congr hpart, hblock D.p₀ (.inl rfl), hblock D.p₁ (.inr rfl), mul_pow]
+
+/-- For an auxiliary prime `p` of `D` and `1 ≤ d ≤ n`, `p ^ d - 1` divides the order of the
+product over the auxiliary places `w` of `GL_n(𝓞_E / w)`: some auxiliary place lies over `p`,
+and its residue field has `p` elements. -/
+theorem pow_sub_one_dvd_natCard_pi_GL {p : ℕ} (hp : p = D.p₀ ∨ p = D.p₁) {d n : ℕ}
+    (hd : 1 ≤ d) (hdn : d ≤ n) :
+    p ^ d - 1 ∣ Nat.card ((w : D.auxiliaryPrimePlaces) → GL (Fin n) (𝓞 E ⧸ w.val.asIdeal)) := by
+  classical
+  obtain ⟨w, hw⟩ : (D.auxiliaryPrimePlaces.filter
+      (fun w ↦ w.asIdeal.LiesOver (span {(p : ℤ)}))).Nonempty := by
+    rw [← Finset.card_pos, D.card_filter_auxiliaryPrimePlaces_liesOver hp]
+    exact Fintype.card_pos
+  obtain ⟨hwS, hover⟩ := Finset.mem_filter.mp hw
+  have hcard : Nat.card (𝓞 E ⧸ w.asIdeal) = p := by
+    rw [← absNorm_eq_natCard, D.absNorm_eq_of_liesOver_auxiliary hp w]
+  let := Ideal.Quotient.field w.asIdeal
+  rw [Nat.card_pi]
+  refine Dvd.dvd.trans ?_ (Finset.dvd_prod_of_mem _ (Finset.mem_univ ⟨w, hwS⟩))
+  have := natCard_pow_sub_one_dvd_natCard_GL (𝓞 E ⧸ w.asIdeal) (n := Fin n) hd
+    (by simpa using hdn)
+  rwa [hcard] at this
+
+/-- For every prime `ℓ`, some auxiliary place `w` of `D` lies over an auxiliary prime `p ≠ ℓ`,
+has residue field of order `p`, and does not lie over `ℓ`. -/
+theorem exists_mem_auxiliaryPrimePlaces_natCast_notMem {ℓ : ℕ} (hℓ : ℓ.Prime) :
+    ∃ w ∈ D.auxiliaryPrimePlaces, ∃ p, (p = D.p₀ ∨ p = D.p₁) ∧
+      w.asIdeal.LiesOver (span {(p : ℤ)}) ∧ w.asIdeal.absNorm = p ∧ (ℓ : 𝓞 E) ∉ w.asIdeal := by
+  classical
+  obtain ⟨p, hp, hpℓ⟩ : ∃ p, (p = D.p₀ ∨ p = D.p₁) ∧ p ≠ ℓ := by
+    by_cases h : D.p₀ = ℓ
+    · exact ⟨D.p₁, .inr rfl, fun h' ↦ D.p₀_ne_p₁ (h.trans h'.symm)⟩
+    · exact ⟨D.p₀, .inl rfl, h⟩
+  obtain ⟨w, hw⟩ : (D.auxiliaryPrimePlaces.filter
+      (fun w ↦ w.asIdeal.LiesOver (span {(p : ℤ)}))).Nonempty := by
+    rw [← Finset.card_pos, D.card_filter_auxiliaryPrimePlaces_liesOver hp]
+    exact Fintype.card_pos
+  obtain ⟨hwS, hover⟩ := Finset.mem_filter.mp hw
+  refine ⟨w, hwS, p, hp, hover, D.absNorm_eq_of_liesOver_auxiliary hp w, fun hmem ↦ hpℓ ?_⟩
+  have hp' : p.Prime := hp.elim (· ▸ D.prime_p₀) (· ▸ D.prime_p₁)
+  have : (ℓ : ℤ) ∈ span {(p : ℤ)} := by
+    rw [hover.over, Ideal.mem_comap]
+    simpa using hmem
+  rw [Ideal.mem_span_singleton, Int.natCast_dvd_natCast] at this
+  exact (Nat.prime_dvd_prime_iff_eq hp' hℓ).1 this
 
 end TauCeti.OneSidedBound.AdmissibleData
