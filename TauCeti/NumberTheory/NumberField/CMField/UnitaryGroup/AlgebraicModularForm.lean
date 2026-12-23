@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Dual.Lemmas
 public import Mathlib.Topology.Algebra.Group.Matrix
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AutomorphicFunction
 public import TauCeti.RepresentationTheory.Coinduced.Level
+public import TauCeti.RepresentationTheory.Intertwining
 public import TauCeti.RepresentationTheory.Smooth.Basic
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 
@@ -47,7 +48,8 @@ compared with automorphic functions on `G(s)`.
 ## Main definitions
 
 * `TauCeti.FramedHermitianSpace.coefficientRep V ρ`: the representation `γ ↦ ρ((x⁻¹ γ x)_∞)` of
-  `U(J)(E⁺)`.
+  `U(J)(E⁺)`, and `TauCeti.FramedHermitianSpace.coefficientRepMap V f`, an intertwining map of
+  representations of `G_∞(s)` as a map of coefficient representations.
 * `TauCeti.FramedHermitianSpace.algebraicModularForms V ρ`: the algebraic modular forms, the
   subrepresentation of smooth vectors of the coinduced representation of `G_f`.
 * `TauCeti.FramedHermitianSpace.algebraicModularFormsOfLevel V ρ K χ`: the forms of level
@@ -136,6 +138,22 @@ theorem coefficientRep_def : V.coefficientRep ρ = ρ.comp V.infiniteRationalEmb
 theorem coefficientRep_apply (γ : unitaryGroupOf V.gram) :
     V.coefficientRep ρ γ = ρ (V.infiniteRationalEmbedding γ) :=
   (rfl)
+
+variable {ρ} in
+/-- An intertwining map of representations of `G_∞(s)` intertwines the coefficient
+representations: its restriction along the archimedean rational embedding. -/
+def coefficientRepMap {W' : Type*} [AddCommMonoid W'] [Module A W']
+    {ρ' : Representation A (infiniteAdelicUnitaryGroup E s) W'} (f : ρ.IntertwiningMap ρ') :
+    (V.coefficientRep ρ).IntertwiningMap (V.coefficientRep ρ') :=
+  f.res V.infiniteRationalEmbedding
+
+variable {ρ} in
+/-- The map of coefficient representations is the given map on vectors. -/
+@[simp]
+theorem coefficientRepMap_apply {W' : Type*} [AddCommMonoid W'] [Module A W']
+    {ρ' : Representation A (infiniteAdelicUnitaryGroup E s) W'} (f : ρ.IntertwiningMap ρ') (w : W) :
+    V.coefficientRepMap f w = f w :=
+  congrFun (IntertwiningMap.coe_res f V.infiniteRationalEmbedding) w
 
 /-- **The coinduced functions.** A function `φ : G_f → W` lies in the representation coinduced
 from the coefficient representation along `γ ↦ (x⁻¹ γ x)_f` exactly when
