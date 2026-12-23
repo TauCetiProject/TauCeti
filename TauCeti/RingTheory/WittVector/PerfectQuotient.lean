@@ -106,10 +106,10 @@ theorem existsUnique_comp_mk_eq [PerfectRing (A ⧸ span {(p : A)}) p]
     have : Subsingleton B := IsHausdorff.subsingleton (R := B) <| by
       rw [← Ideal.Quotient.subsingleton_iff.1 this]
       infer_instance
-    exact ⟨⟨⟨⟨fun _ ↦ 0, Subsingleton.elim _ _⟩, fun _ _ ↦ Subsingleton.elim _ _⟩,
-      Subsingleton.elim _ _, fun _ _ ↦ Subsingleton.elim _ _⟩,
-      RingHom.ext fun _ ↦ Subsingleton.elim _ _, fun _ _ ↦ RingHom.ext fun _ ↦
-        Subsingleton.elim _ _⟩
+    let := uniqueOfSubsingleton (0 : A)
+    let := uniqueOfSubsingleton (0 : B)
+    exact ⟨(RingEquiv.ofUnique : A ≃+* B), RingHom.ext fun _ ↦ Subsingleton.elim _ _,
+      fun _ _ ↦ RingHom.ext fun _ ↦ Subsingleton.elim _ _⟩
   · have := IsHausdorff.charP_quotient_span_natCast (p := p) (A := A) inferInstance
     let e := equivOfQuotientEquiv hA (RingEquiv.refl _)
     refine ⟨(adicLift _ φ).comp (e.symm : A →+* _), RingHom.ext fun a ↦ by simp [e],

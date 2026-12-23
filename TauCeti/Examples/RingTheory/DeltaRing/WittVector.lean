@@ -11,6 +11,8 @@ public import Mathlib.FieldTheory.IsPerfectClosure
 public import Mathlib.RingTheory.AdicCompletion.Basic
 public import TauCeti.RingTheory.DeltaRing.WittVector
 
+import TauCeti.RingTheory.DeltaRing.PerfectComplete
+
 /-!
 # Checks for perfect `δ`-rings and Witt vectors
 
@@ -43,7 +45,7 @@ example (d : DeltaRing p (WittVector p (ZMod p))) :
 /-- Every ring endomorphism of `W(k)` is a `δ`-map, for `k` perfect of characteristic `p`. -/
 example {k : Type*} [CommRing k] [CharP k p] [PerfectRing k p]
     (f : WittVector p k →+* WittVector p k) : IsDeltaMap p f :=
-  isDeltaMap_wittVector f
+  isPerfect_wittVector.isDeltaMap f
 
 /-- `R = 𝔽_p[t^{1/p^∞}]`, the perfect closure of `𝔽_p[t]`. -/
 abbrev R : Type := PerfectClosure (Polynomial (ZMod p)) p

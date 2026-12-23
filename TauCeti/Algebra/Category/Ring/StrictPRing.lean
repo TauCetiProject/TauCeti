@@ -13,6 +13,7 @@ public import TauCeti.RingTheory.WittVector.PerfectQuotient
 import Mathlib.RingTheory.WittVector.Complete
 import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.WittVector.Defs
+import TauCeti.RingTheory.WittVector.Quotient
 import TauCeti.RingTheory.WittVector.Teichmuller.Coeff
 
 /-!
@@ -105,35 +106,12 @@ variable [hp : Fact p.Prime]
 
 section WittVector
 
-variable {R : Type u} [CommRing R]
-
-/-- For a perfect ring `R` with `p = 0`, possibly zero, the kernel of `W(R) → R` is `(p)`. -/
-private theorem ker_constantCoeff_eq_span (h : (p : R) = 0) [PerfectRing R p] :
-    RingHom.ker (WittVector.constantCoeff (p := p) (R := R)) = span {(p : WittVector p R)} := by
-  cases subsingleton_or_nontrivial R
-  · exact Subsingleton.elim _ _
-  · have : CharP R p := (CharP.charP_iff_prime_eq_zero hp.out).2 h
-    exact WittVector.ker_constantCoeff
-
-variable (p R) in
-/-- For a perfect ring `R` with `p = 0`, possibly zero, `W(R) ⧸ (p) ≃+* R` by the zeroth Witt
-coordinate. For `R` nonzero this is `WittVector.quotientPEquiv`. -/
-private def wittVectorQuotientEquiv (h : (p : R) = 0) [PerfectRing R p] :
-    WittVector p R ⧸ span {(p : WittVector p R)} ≃+* R :=
-  (quotEquivOfEq (ker_constantCoeff_eq_span h).symm).trans
-    (RingHom.quotientKerEquivOfSurjective (WittVector.constantCoeff_surjective p))
-
-private theorem wittVectorQuotientEquiv_mk (h : (p : R) = 0) [PerfectRing R p]
-    (x : WittVector p R) :
-    wittVectorQuotientEquiv p R h (Ideal.Quotient.mk _ x) = x.coeff 0 :=
-  (rfl)
-
 /-- The ring `W(R)` of Witt vectors of a perfect ring `R` of characteristic `p` is a strict
 `p`-ring. -/
 theorem isStrictPRing_wittVector {R : CommRingCat.{u}} (hR : isPerfectOfCharP p R) :
     isStrictPRing p (of (WittVector p R)) := by
   have := hR.2
-  have hquot := (wittVectorQuotientEquiv p R hR.1).symm.toMulEquiv.perfectRing p
+  have hquot := (WittVector.quotientPEquivOfNatCastEqZero hR.1).symm.toMulEquiv.perfectRing p
   cases subsingleton_or_nontrivial R
   · exact ⟨⟨fun _ _ _ ↦ Subsingleton.elim _ _, fun _ _ _ ↦ Subsingleton.elim _ _⟩,
       inferInstance, hquot⟩
@@ -165,23 +143,26 @@ def strictPRingWittVectorCompReductionIso :
   NatIso.ofComponents
     (fun R ↦ ObjectProperty.isoMk _ <|
       have := R.property.2
-      (wittVectorQuotientEquiv p R.obj R.property.1).toCommRingCatIso)
+      (WittVector.quotientPEquivOfNatCastEqZero R.property.1).toCommRingCatIso)
     fun {R S} f ↦ by
       have := R.property.2
       have := S.property.2
       ext x
       obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
-      exact (wittVectorQuotientEquiv_mk S.property.1 _).trans <|
+      exact (WittVector.quotientPEquivOfNatCastEqZero_mk S.property.1 _).trans <|
         (WittVector.map_coeff f.hom.hom x 0).trans <|
-          congrArg f.hom.hom (wittVectorQuotientEquiv_mk R.property.1 x).symm
+          congrArg f.hom.hom (WittVector.quotientPEquivOfNatCastEqZero_mk R.property.1 x).symm
 
-/-- `strictPRingWittVectorCompReductionIso` is the zeroth Witt coordinate. -/
+/-- `strictPRingWittVectorCompReductionIso` is the zeroth Witt coordinate. The source and target are
+given explicitly so that the left side is in `simp` normal form. -/
+@[simp]
 theorem strictPRingWittVectorCompReductionIso_hom_app_mk
     (R : (isPerfectOfCharP.{u} p).FullSubcategory) (x : WittVector p R.obj) :
-    ((strictPRingWittVectorCompReductionIso p).hom.app R).hom.hom (Ideal.Quotient.mk _ x) =
-      x.coeff 0 :=
+    Hom.hom (R := ((strictPRingReduction p).obj ((strictPRingWittVector p).obj R)).obj)
+      (S := R.obj) ((strictPRingWittVectorCompReductionIso p).hom.app R).hom
+      (Ideal.Quotient.mk _ x) = x.coeff 0 :=
   have := R.property.2
-  wittVectorQuotientEquiv_mk R.property.1 x
+  WittVector.quotientPEquivOfNatCastEqZero_mk R.property.1 x
 
 end WittVector
 
@@ -218,10 +199,15 @@ variable (p) in
 /-- **Strict `p`-rings are equivalent to perfect rings of characteristic `p`** by reduction modulo
 `p` (Bhatt and Scholze, Corollary 2.31). The inverse is `R ↦ W(R)`
 (`CommRingCat.strictPRingEquivalenceInverseIso`). -/
-@[expose, simps! functor]
 def strictPRingEquivalence :
     (isStrictPRing.{u} p).FullSubcategory ≌ (isPerfectOfCharP.{u} p).FullSubcategory :=
   (strictPRingReduction p).asEquivalence
+
+/-- The functor of `strictPRingEquivalence` is reduction modulo `p`. -/
+@[simp]
+theorem strictPRingEquivalence_functor :
+    (strictPRingEquivalence.{u} p).functor = strictPRingReduction p :=
+  (rfl)
 
 variable (p) in
 /-- The inverse of `strictPRingEquivalence` is `R ↦ W(R)`. -/

@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.AdicCompletion.Basic
 
 import Mathlib.Algebra.Ring.GeomSum
 import TauCeti.RingTheory.AdicCompletion.Pi
+import TauCeti.RingTheory.Ideal.Quotient.Frobenius
 
 /-!
 # Reduction modulo `p` of `p`-adically separated rings
@@ -48,10 +49,7 @@ theorem RingHom.eq_of_natCast_dvd_sub [IsHausdorff (span {(p : B)}) B]
   | succ n ih =>
     intro x
     -- write `x = y ^ p + p z`
-    obtain ⟨y, hy⟩ := hA (Ideal.Quotient.mk _ x)
-    obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective y
-    obtain ⟨z, hz⟩ : (p : A) ∣ x - y ^ p := by
-      rw [← mem_span_singleton, ← Ideal.Quotient.mk_eq_mk_iff_sub_mem, ← hy, map_pow]
+    obtain ⟨y, z, hz⟩ := (TauCeti.surjective_pow_modP_iff A).1 hA x
     obtain rfl : x = y ^ p + p * z := by rw [← hz]; ring
     have h₁ : (p : B) ^ (n + 2) ∣ f y ^ p - g y ^ p := by
       rw [← geom_sum₂_mul, pow_succ']

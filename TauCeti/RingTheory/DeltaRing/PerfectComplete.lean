@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.DeltaRing.WittVector
 
 import TauCeti.RingTheory.AdicCompletion.ModPrime
 import TauCeti.RingTheory.DeltaRing.Torsion
+import TauCeti.RingTheory.Ideal.Quotient.Frobenius
 import TauCeti.RingTheory.WittVector.Defs
 import TauCeti.RingTheory.WittVector.PerfectQuotient
 
@@ -97,10 +98,7 @@ theorem isDeltaMap_of_surjective_pow_quotient [DeltaRing p A] [DeltaRing p B]
       ring
   -- so `D` vanishes on `p`-th powers and on multiples of `p`, which together span `A`
   refine ⟨fun x ↦ sub_eq_zero.1 (?_ : D x = 0)⟩
-  obtain ⟨y, hy⟩ := hA (Ideal.Quotient.mk _ x)
-  obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective y
-  obtain ⟨z, hz⟩ : (p : A) ∣ x - y ^ p := by
-    rw [← mem_span_singleton, ← Ideal.Quotient.mk_eq_mk_iff_sub_mem, ← hy, map_pow]
+  obtain ⟨y, z, hz⟩ := (surjective_pow_modP_iff A).1 hA x
   have hDpow : D (y ^ p) = 0 := by
     have h := hpow y (p - 1)
     rw [Nat.sub_add_cancel (Fact.out : p.Prime).one_le, ← Nat.cast_add_one,
@@ -139,7 +137,7 @@ theorem existsUnique_isPerfect [PerfectRing (A ⧸ span {(p : A)}) p]
     (R := A ⧸ span {(p : A)}) (p := p)).surjective
   refine existsUnique_of_exists_of_unique ?_ fun _ _ _ _ ↦ Subsingleton.elim _ _
   cases subsingleton_or_nontrivial A
-  · refine ⟨instUniqueOfSubsingleton.default, ?_⟩
+  · refine ⟨default, ?_⟩
     rw [@isPerfect_iff]
     exact Function.bijective_of_subsingleton _
   · have := IsHausdorff.charP_quotient_span_natCast (p := p) (A := A) inferInstance
@@ -163,9 +161,9 @@ theorem IsPerfect.exists_ringEquiv_wittVector [DeltaRing p A] [IsAdicComplete (s
         ∀ x, e (frobenius p A x) = WittVector.frobenius (e x) := by
   cases subsingleton_or_nontrivial A
   · have := (Ideal.Quotient.mk (span {(p : A)})).codomain_trivial
-    exact ⟨⟨⟨fun _ ↦ 0, fun _ ↦ 0, fun _ ↦ Subsingleton.elim _ _, fun _ ↦ Subsingleton.elim _ _⟩,
-      fun _ _ ↦ Subsingleton.elim _ _, fun _ _ ↦ Subsingleton.elim _ _⟩,
-      fun _ ↦ Subsingleton.elim _ _, fun _ ↦ Subsingleton.elim _ _⟩
+    let := uniqueOfSubsingleton (0 : A)
+    let := uniqueOfSubsingleton (0 : WittVector p (A ⧸ span {(p : A)}))
+    exact ⟨RingEquiv.ofUnique, fun _ ↦ Subsingleton.elim _ _, fun _ ↦ Subsingleton.elim _ _⟩
   · have := IsHausdorff.charP_quotient_span_natCast (p := p) (A := A) inferInstance
     have := h.perfectRing_quotient
     let e := (WittVector.equivOfQuotientEquiv h.isRegular_natCast (RingEquiv.refl _)).symm
