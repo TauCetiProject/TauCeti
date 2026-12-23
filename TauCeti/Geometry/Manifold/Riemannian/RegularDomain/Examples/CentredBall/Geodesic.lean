@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Euclidean
 public import TauCeti.Geometry.Manifold.Riemannian.RegularDomain.Examples.CentredBall.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.RegularDomain.Geodesic.Basic
 
@@ -59,9 +58,8 @@ theorem isGeodesicCurveOnFrom_closedBallSublevel_iff
         (fun t ↦ (p : E) + t • NormedSpace.fromTangentSpace (𝕜 := ℝ) (p : E)
           (mfderiv (𝓡∂ (n + 1)) 𝓘(ℝ, E)
             (Subtype.val : {x : E | ‖x - c‖ ^ (2 : ℕ) ≤ R ^ (2 : ℕ)} → E) p v)) s :=
-  (isGeodesicCurveOnFrom_subtypeVal_comp_scalarRegularSublevel_iff (contMDiff_norm_sub_sq c)
-    (isRegularValue_norm_sub_sq c (pow_ne_zero 2 hR.ne')) hn).symm.trans
-      (Manifold.isGeodesicCurveOnFrom_iff_eqOn_add_smul hs hs' h0)
+  isGeodesicCurveOnFrom_scalarRegularSublevel_iff_eqOn_add_smul (contMDiff_norm_sub_sq c)
+    (isRegularValue_norm_sub_sq c (pow_ne_zero 2 hR.ne')) hn hs hs' h0
 
 /-- **Tangent chords leave a closed ball.** From a point `p` of the boundary sphere `‖p - c‖ = R`
 of the closed ball `D(c, R)`, with the flat metric pulled back along the inclusion `j`, and a
