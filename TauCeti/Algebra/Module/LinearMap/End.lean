@@ -62,6 +62,14 @@ theorem isUnit_apply_one (φ : A ≃ₗ[A] A) : IsUnit (φ 1) :=
 
 end LinearEquiv
 
+/-- A vector and each of its iterates represent the same coinvariant class. -/
+theorem Module.End.pow_apply_sub_mem_range_sub_one
+    {R V : Type*} [Semiring R] [AddCommGroup V] [Module R V]
+    (T : Module.End R V) (i : ℕ) (x : V) :
+    (T ^ i) x - x ∈ LinearMap.range (T - 1) := by
+  refine ⟨(∑ j ∈ Finset.range i, T ^ j) x, ?_⟩
+  rw [← mul_apply_eq_comp, mul_geom_sum, LinearMap.sub_apply, one_apply_eq_self]
+
 /-- If subtracting the identity from a power of an endomorphism gives a bijection, then
 subtracting the identity from the endomorphism also gives a bijection. -/
 theorem Module.End.sub_one_bijective_of_pow_sub_one_bijective
