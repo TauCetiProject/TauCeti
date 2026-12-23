@@ -51,7 +51,7 @@ the inner product read through the Riesz isomorphism. -/
 theorem fenchelConjugate_topDualPairing_flip_toDual {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] [CompleteSpace E] (f : E → EReal) (y : E) :
     fenchelConjugate (topDualPairing ℝ E).flip f (InnerProductSpace.toDual ℝ E y) =
-      fenchelConjugate (innerₗ E) f y := by
-  simp [fenchelConjugate_apply, InnerProductSpace.toDual_apply_apply, real_inner_comm]
+      fenchelConjugate (innerₗ E) f y :=
+  fenchelConjugate_topDualPairing_flip_innerSL f y
 
 end TauCeti

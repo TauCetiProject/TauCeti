@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Convex.Conjugate.Basic
 public import TauCeti.Analysis.Convex.Subdifferential.Basic
 public import Mathlib.Topology.Algebra.Module.Basic
 public import Mathlib.Topology.Instances.Real.Lemmas
@@ -26,9 +25,10 @@ duality). If `f` and `g` are convex and `g` is continuous at a point `A x₀` wi
 so when the primal value is `⊥`).
 
 The proof perturbs the problem: the value function `v y = ⨅ x, f x + g (A x + y)` is convex, and
-every continuous linear subgradient `u` of `v` at `0` is a dual solution. By continuity of `g`,
-`v` is bounded above near `0`, hence has such a subgradient. The relative-interior form of the
-theorem, in finite dimension, is in `TauCeti.Analysis.Convex.FenchelRockafellar.Intrinsic`.
+every continuous linear subgradient `u` of `v` at `0` is a dual solution. When the primal value
+`v 0` is not `⊥`, continuity of `g` bounds `v` above near `0`, so `v` has such a subgradient; when
+it is `⊥`, weak duality makes every dual point a solution. The relative-interior form of the
+theorem is in `TauCeti.Analysis.Convex.FenchelRockafellar.Intrinsic`.
 
 ## Main results
 
@@ -37,8 +37,6 @@ theorem, in finite dimension, is in `TauCeti.Analysis.Convex.FenchelRockafellar.
 * `TauCeti.iSup_neg_fenchelConjugate_sub_fenchelConjugate_le_iInf`: weak duality.
 * `TauCeti.le_neg_fenchelConjugate_sub_fenchelConjugate`: a lower bound for the dual objective
   from an affine minorant of the perturbed objective.
-* `TauCeti.convex_epigraph_iInf_add_comp_add`: the value function of the perturbed problem is
-  convex.
 * `TauCeti.iInf_add_eq_neg_fenchelConjugate_sub_of_mem_subdifferential`: a subgradient of the
   value function at `0` is a dual solution.
 * `TauCeti.exists_iInf_add_eq_neg_fenchelConjugate_sub_of_continuousAt`: dual attainment under a
@@ -151,19 +149,6 @@ theorem le_neg_fenchelConjugate_sub_fenchelConjugate {f : E → EReal} {g : F �
   simp only [map_sub] at hxz
   linarith
 
-omit [TopologicalSpace E] [TopologicalSpace F] in
-/-- **The value function of the perturbed problem is convex.** If `f : E → EReal` and
-`g : F → EReal` have convex real epigraphs and `g` never takes the value `⊥`, then for every linear
-`A : E →ₗ[ℝ] F` the value function `y ↦ ⨅ x, f x + g (A x + y)` has convex real epigraph. -/
-theorem convex_epigraph_iInf_add_comp_add {f : E → EReal} {g : F → EReal}
-    (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) (hg : Convex ℝ {p : F × ℝ | g p.1 ≤ p.2})
-    (hbg : ∀ z, g z ≠ ⊥) (A : E →ₗ[ℝ] F) :
-    Convex ℝ {q : F × ℝ | ⨅ x, f x + g (A x + q.1) ≤ q.2} :=
-  convex_epigraph_iInf_prod (h := fun q : E × F ↦ f q.1 + g (A q.1 + q.2)) <|
-    convex_epigraph_add (f := fun q : E × F ↦ f q.1) (g := fun q ↦ g (A q.1 + q.2))
-      (convex_epigraph_comp_linearMap hf (LinearMap.fst ℝ E F))
-      (convex_epigraph_comp_linearMap hg (A.coprod LinearMap.id)) fun _ ↦ hbg _
-
 /-- **Subgradients of the value function are dual solutions.** If `u : StrongDual ℝ F` is a
 subgradient at `0` of the value function `y ↦ ⨅ x, f x + g (A x + y)` of the perturbed problem,
 then the primal value `⨅ x, f x + g (A x)` equals the dual objective `-f⋆(-(u ∘ A)) - g⋆(u)` at
@@ -179,9 +164,7 @@ theorem iInf_add_eq_neg_fenchelConjugate_sub_of_mem_subdifferential {f : E → E
   set p := ⨅ x, f x + g (A x)
   -- The primal value is finite, so some `x` has `f x` and `g (A x)` finite.
   obtain ⟨x₀, hx₀⟩ : ∃ x, f x + g (A x) ≠ ⊤ := by simpa [p, iInf_eq_top] using hpt
-  have hx₀b : f x₀ + g (A x₀) ≠ ⊥ := fun h ↦ hpb (le_bot_iff.1 (h ▸ iInf_le _ x₀))
-  have hfb : f x₀ ≠ ⊥ := fun h ↦ hx₀b (by simp [h])
-  have hgb : g (A x₀) ≠ ⊥ := fun h ↦ hx₀b (by simp [h])
+  obtain ⟨hfb, hgb⟩ := EReal.add_ne_bot_iff.1 (ne_bot_of_le_ne_bot hpb (iInf_le _ x₀))
   obtain ⟨hfx₀, hgx₀⟩ := (EReal.add_ne_top_iff_ne_top₂ hfb hgb).1 hx₀
   refine le_antisymm ?_ (le_iInf (neg_fenchelConjugate_sub_fenchelConjugate_le f g A u))
   rw [← EReal.coe_toReal hpt hpb]
@@ -208,11 +191,9 @@ theorem exists_iInf_add_eq_neg_fenchelConjugate_sub_of_continuousAt {f : E → E
   rcases eq_or_ne p ⊥ with hp | hp
   · exact ⟨0, le_antisymm ((le_of_eq hp).trans bot_le)
       (le_iInf (neg_fenchelConjugate_sub_fenchelConjugate_le f g A 0))⟩
-  -- `g` is bounded above near `A x₀`; as `p ≠ ⊥`, neither `f` nor `g` takes the value `⊥`.
+  -- `g` is bounded above near `A x₀`, and `f x₀ ≠ ⊥` as `p ≠ ⊥`.
   obtain ⟨N, hN⟩ := hc.exists_eventually_le_real_of_ne_top hgx₀
-  have hbf (x : E) : f x ≠ ⊥ := fun h ↦ hp (le_bot_iff.1 ((iInf_le _ x).trans (by simp [h])))
-  have hbg : ∀ z, g z ≠ ⊥ := apply_ne_bot_of_eventually_le hg
-    (fun h ↦ hp (le_bot_iff.1 ((iInf_le _ x₀).trans (by simp [h])))) hN
+  have hbf : f x₀ ≠ ⊥ := (EReal.add_ne_bot_iff.1 (ne_bot_of_le_ne_bot hp (iInf_le _ x₀))).1
   -- The value function `v y = ⨅ x, f x + g (A x + y)` of the perturbed problem is bounded above
   -- near `0`, by the bound on `g` near `A x₀`, so it has a subgradient at `0`.
   set v : F → EReal := fun y ↦ ⨅ x, f x + g (A x + y)
@@ -222,10 +203,10 @@ theorem exists_iInf_add_eq_neg_fenchelConjugate_sub_of_continuousAt {f : E → E
   have hM : ∀ᶠ y in 𝓝 (0 : F), v y ≤ ((f x₀).toReal + N : ℝ) := by
     filter_upwards [hshift.eventually hN] with y hy
     refine (iInf_le _ x₀).trans ?_
-    rw [EReal.coe_add, ← EReal.coe_toReal hfx₀ (hbf x₀)]
+    rw [EReal.coe_add, ← EReal.coe_toReal hfx₀ hbf]
     exact add_le_add_right hy _
   obtain ⟨u, hu⟩ := nonempty_subdifferential_of_eventually_le
-    (convex_epigraph_iInf_add_comp_add hf hg hbg A) (hv0 ▸ hp) hM
+    (hf.convex_epigraph_iInf_add_comp_add hg A) (hv0 ▸ hp) hM
   exact ⟨u, iInf_add_eq_neg_fenchelConjugate_sub_of_mem_subdifferential hu⟩
 
 /-- **Fenchel–Rockafellar duality under a continuity qualification.** Let `f : E → EReal` and

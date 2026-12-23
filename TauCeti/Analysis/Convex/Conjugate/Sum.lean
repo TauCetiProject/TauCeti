@@ -11,7 +11,6 @@ public import TauCeti.Analysis.Convex.InfimalConvolution
 
 import TauCeti.Analysis.Convex.Conjugate.InnerProduct
 import TauCeti.Analysis.Convex.FenchelRockafellar.Intrinsic
-import TauCeti.Analysis.Convex.Subdifferential.Basic
 
 /-!
 # The conjugate of a sum
@@ -24,11 +23,12 @@ continuous at a point where `f` is not `⊤`, the two are equal, and at every `u
 continuous linear map `A`, the conjugate of `f + g ∘ A` at every `u` equals
 `f⋆ (u - v ∘ A) + g⋆ v` for some `v`.
 
-On finite-dimensional spaces the same conclusions hold under the relative-interior qualification:
-for `f + g ∘ A`, when some `x₀` in the relative interior `intrinsicInterior ℝ` of the effective
-domain of `f` has `A x₀` in the relative interior of the effective domain of `g`; and for `f + g`
-on an inner product space, with conjugates for the inner product, when the relative interiors of
-the two effective domains meet.
+The same conclusions hold under the relative-interior qualification, when the target of `A` is
+finite-dimensional and the effective domain of `f` spans a finite-dimensional affine subspace: for
+`f + g ∘ A`, when some `x₀` in the relative interior `intrinsicInterior ℝ` of the effective domain
+of `f` has `A x₀` in the relative interior of the effective domain of `g`; and for `f + g` on a
+finite-dimensional inner product space, with conjugates for the inner product, when the relative
+interiors of the two effective domains meet.
 
 The equality is Fenchel–Rockafellar duality for `f - u` and `g`: the primal value is
 `-(f + g ∘ A)⋆ u`, and the dual objective at `v` is `-(f⋆ (u - v ∘ A) + g⋆ v)`.
@@ -41,9 +41,9 @@ The equality is Fenchel–Rockafellar duality for `f - u` and `g`: the primal va
   under a continuity qualification.
 * `TauCeti.fenchelConjugate_add_of_continuousAt`: **the conjugate of a sum** under a continuity
   qualification is the infimal convolution of the conjugates, with attainment.
-* `TauCeti.exists_fenchelConjugate_add_comp_eq_of_intrinsicInterior`: the conjugate of
+* `Convex.exists_fenchelConjugate_add_comp_eq_of_intrinsicInterior`: the conjugate of
   `f + g ∘ A` under the relative-interior qualification.
-* `TauCeti.fenchelConjugate_add_of_intrinsicInterior`: **the conjugate of a sum** under the
+* `Convex.fenchelConjugate_add_of_intrinsicInterior`: **the conjugate of a sum** under the
   relative-interior qualification, on a finite-dimensional inner product space.
 
 ## References
@@ -105,10 +105,10 @@ section DualSolution
 variable {E F : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E]
   [AddCommGroup F] [Module ℝ F] [TopologicalSpace F]
 
-/-- The conjugate of `f + g ∘ A` at `u` is `f⋆ (u - v ∘ A) + g⋆ v` when the Fenchel–Rockafellar
-problem for the tilted function `f - u` and `g` has its primal value equal to the dual objective
-at `v`: the primal value is `-(f + g ∘ A)⋆ u`, and the dual objective at `v` is
-`-(f⋆ (u - v ∘ A) + g⋆ v)`. -/
+/-- If neither `f` nor `g` is identically `⊤`, the conjugate of `f + g ∘ A` at `u` is
+`f⋆ (u - v ∘ A) + g⋆ v` when the Fenchel–Rockafellar problem for the tilted function `f - u` and
+`g` has its primal value equal to the dual objective at `v`: the primal value is
+`-(f + g ∘ A)⋆ u`, and the dual objective at `v` is `-(f⋆ (u - v ∘ A) + g⋆ v)`. -/
 private lemma fenchelConjugate_add_comp_eq_of_iInf_eq {f : E → EReal} {g : F → EReal}
     {A : E →L[ℝ] F} {u : StrongDual ℝ E} {v : StrongDual ℝ F} {x₀ : E} {z₀ : F}
     (hfx₀ : f x₀ ≠ ⊤) (hgz₀ : g z₀ ≠ ⊤)
@@ -193,16 +193,20 @@ end ContinuityQualification
 
 section IntrinsicInterior
 
-variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+variable {E F : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [IsTopologicalAddGroup E]
+  [ContinuousSMul ℝ E] [T2Space E]
   [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
 
-/-- **The conjugate of `f + g ∘ A` under the relative-interior qualification.** Let `E` and `F` be
-finite-dimensional real normed spaces, let `f : E → EReal` and `g : F → EReal` have convex real
-epigraphs, and let `A : E →L[ℝ] F`. If `x₀` lies in the relative interior of the effective domain
-of `f` and `A x₀` in the relative interior of the effective domain of `g`, then for every `u` some
-`v` satisfies `(f + g ∘ A)⋆ u = f⋆ (u - v ∘ A) + g⋆ v`. -/
-theorem exists_fenchelConjugate_add_comp_eq_of_intrinsicInterior {f : E → EReal}
-    {g : F → EReal} (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2})
+/-- **The conjugate of `f + g ∘ A` under the relative-interior qualification.** Let `E` be a
+Hausdorff real topological vector space and `F` a finite-dimensional real normed space, let
+`f : E → EReal` and `g : F → EReal` have convex real epigraphs, the effective domain of `f`
+spanning a finite-dimensional affine subspace, and let `A : E →L[ℝ] F`. If `x₀` lies in the
+relative interior of the effective domain of `f` and `A x₀` in the relative interior of the
+effective domain of `g`, then for every `u` some `v` satisfies
+`(f + g ∘ A)⋆ u = f⋆ (u - v ∘ A) + g⋆ v`. -/
+theorem _root_.Convex.exists_fenchelConjugate_add_comp_eq_of_intrinsicInterior {f : E → EReal}
+    {g : F → EReal} [FiniteDimensional ℝ (vectorSpan ℝ {x | f x ≠ ⊤})]
+    (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2})
     (hg : Convex ℝ {p : F × ℝ | g p.1 ≤ p.2}) (A : E →L[ℝ] F) {x₀ : E}
     (hfx₀ : x₀ ∈ intrinsicInterior ℝ {x | f x ≠ ⊤})
     (hgx₀ : A x₀ ∈ intrinsicInterior ℝ {z | g z ≠ ⊤}) (u : StrongDual ℝ E) :
@@ -212,7 +216,10 @@ theorem exists_fenchelConjugate_add_comp_eq_of_intrinsicInterior {f : E → ERea
   -- The tilted function `f - u` has the same effective domain as `f`.
   have hdom : {x | f x + ((topDualPairing ℝ E).flip x (-u) : EReal) ≠ ⊤} = {x | f x ≠ ⊤} :=
     Set.ext fun _ ↦ EReal.add_ne_top_iff_ne_top_left (EReal.coe_ne_bot _) (EReal.coe_ne_top _)
-  obtain ⟨v, hv⟩ := exists_iInf_add_eq_neg_fenchelConjugate_sub_of_intrinsicInterior
+  have : FiniteDimensional ℝ
+      (vectorSpan ℝ {x | f x + ((topDualPairing ℝ E).flip x (-u) : EReal) ≠ ⊤}) := by
+    rwa [hdom]
+  obtain ⟨v, hv⟩ := Convex.exists_iInf_add_eq_neg_fenchelConjugate_sub_of_intrinsicInterior
     (f := fun x => f x + ((topDualPairing ℝ E).flip x (-u) : EReal))
     (by simpa using (convex_epigraph_add_affine_iff (topDualPairing ℝ E).flip (-u) 0).2 hf) hg A
     (hdom ▸ hfx₀) hgx₀
@@ -232,7 +239,7 @@ have convex real epigraphs on a finite-dimensional real inner product space. If 
 interiors of their effective domains share a point `x₀`, then the conjugate of `f + g` for the
 inner product is the infimal convolution of the conjugates of `f` and `g`, and the infimum
 defining the latter is attained at every `u`. -/
-theorem fenchelConjugate_add_of_intrinsicInterior {f g : E → EReal}
+theorem _root_.Convex.fenchelConjugate_add_of_intrinsicInterior {f g : E → EReal}
     (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) (hg : Convex ℝ {p : E × ℝ | g p.1 ≤ p.2})
     {x₀ : E} (hfx₀ : x₀ ∈ intrinsicInterior ℝ {x | f x ≠ ⊤})
     (hgx₀ : x₀ ∈ intrinsicInterior ℝ {x | g x ≠ ⊤}) :
@@ -242,7 +249,7 @@ theorem fenchelConjugate_add_of_intrinsicInterior {f g : E → EReal}
         fenchelConjugate (innerₗ E) f v + fenchelConjugate (innerₗ E) g (u - v) := by
   have hex (u : E) : ∃ v, fenchelConjugate (innerₗ E) (f + g) u =
       fenchelConjugate (innerₗ E) f v + fenchelConjugate (innerₗ E) g (u - v) := by
-    obtain ⟨ψ, hψ⟩ := exists_fenchelConjugate_add_comp_eq_of_intrinsicInterior hf hg
+    obtain ⟨ψ, hψ⟩ := hf.exists_fenchelConjugate_add_comp_eq_of_intrinsicInterior hg
       (ContinuousLinearMap.id ℝ E) hfx₀ hgx₀ (toDual ℝ E u)
     -- The functional `ψ` is `⟪w, ·⟫` for `w = (toDual ℝ E).symm ψ`, and `v = u - w`.
     refine ⟨u - (toDual ℝ E).symm ψ, ?_⟩
