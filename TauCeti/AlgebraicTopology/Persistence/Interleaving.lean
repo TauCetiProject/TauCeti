@@ -8,6 +8,8 @@ module
 public import TauCeti.AlgebraicTopology.Persistence.Interval
 public import Mathlib.Basic.ENNReal.Operations
 public import Mathlib.Basic.ENNReal.Real
+public import Mathlib.Basic.PEquiv
+import TauCeti.CategoryTheory.Limits.Shapes.Products
 
 /-!
 # Interleavings of persistence modules and the interleaving distance
@@ -48,8 +50,14 @@ that are equal but not definitionally so.
 * `TauCeti.Interleaving.sigma`, `TauCeti.interleavingDist_sigma_le`: interleavings of the summands
   of two coproducts assemble into an interleaving of the coproducts, so the interleaving distance
   of the coproducts is at most the supremum of those of the summands.
+* `TauCeti.IsInterleaved.sigma_of_pequiv`: coproducts are `ε`-interleaved along a partial
+  bijection of their summands when matched summands are `ε`-interleaved and unmatched ones are
+  `ε`-interleaved with zero.
 * `TauCeti.isInterleaved_iff_map_eq_zero_of_isZero`: a module is `ε`-interleaved with a zero
   module if and only if all its structure maps across `2ε` vanish.
+* `TauCeti.isInterleaved_intervalModule`: two interval modules are `ε`-interleaved by partial
+  identities when every point of each interval lies strictly within `ε` of points of the other on
+  both sides.
 * `TauCeti.interleavingDist_intervalModule_Ico_of_isZero`: over a nontrivial ring, the interval
   module of `[a, b)` is at interleaving distance `(b - a) / 2` from a zero module, half the length
   of the bar, while `TauCeti.interleavingDist_intervalModule_Ici_of_isZero` puts the interval
@@ -370,7 +378,113 @@ theorem interleavingDist_sigma_le (F G : ι → PersistenceModule R) :
     IsInterleaved.sigma fun j ↦ interleavingDist_le_iff.1
       (le_iSup (fun j ↦ interleavingDist (F j) (G j)) j) _ hε
 
+/-- **Coproducts interleaved along a partial matching.** Let `σ` be a partial bijection between
+the index types of two families of persistence modules. If matched summands are `ε`-interleaved and
+every unmatched summand, of either family, is `ε`-interleaved with a zero module, then the
+coproducts are `ε`-interleaved. -/
+theorem IsInterleaved.sigma_of_pequiv {κ : Type} {G : κ → PersistenceModule R}
+    {Z : PersistenceModule R} (hZ : IsZero Z) (σ : ι ≃. κ)
+    (h : ∀ i k, σ i = some k → IsInterleaved (F i) (G k) ε)
+    (hF : ∀ i, σ i = none → IsInterleaved (F i) Z ε)
+    (hG : ∀ k, σ.symm k = none → IsInterleaved Z (G k) ε) :
+    IsInterleaved (∐ F) (∐ G) ε := by
+  classical
+  -- extend both families by the zero module to the index type `ι ⊕ κ`
+  let F₀ : ι ⊕ κ → PersistenceModule R := Sum.elim F fun _ ↦ Z
+  let G₀ : ι ⊕ κ → PersistenceModule R := Sum.elim (fun _ ↦ Z) G
+  -- the involution of `ι ⊕ κ` exchanging `inl i` and `inr k` when `σ i = some k`
+  let π₀ : ι ⊕ κ → ι ⊕ κ :=
+    Sum.elim (fun i ↦ (σ i).elim (.inl i) .inr) fun k ↦ (σ.symm k).elim (.inr k) .inl
+  have hπ : Function.Involutive π₀ := by
+    rintro (i | k)
+    · cases hi : σ i with
+      | none => simp [π₀, hi]
+      | some k => simp [π₀, hi, σ.eq_some_iff.2 hi]
+    · cases hk : σ.symm k with
+      | none => simp [π₀, hk]
+      | some i => simp [π₀, hk, σ.eq_some_iff.1 hk]
+  -- after the involution, the summands of the two extended families are interleaved one by one
+  have hmatch (x : ι ⊕ κ) : IsInterleaved (F₀ x) (G₀ (hπ.toPerm π₀ x)) ε := by
+    rcases x with i | k
+    · cases hi : σ i with
+      | none => simpa [F₀, G₀, π₀, hi] using hF i hi
+      | some k => simpa [F₀, G₀, π₀, hi] using h i k hi
+    · cases hk : σ.symm k with
+      | none => simpa [F₀, G₀, π₀, hk] using hG k hk
+      | some i => simp [F₀, G₀, π₀, hk]
+  -- the zero summands do not change the coproducts
+  have eF : ∐ F ≅ ∐ F₀ :=
+    Sigma.whiskerEquiv (g := fun a : Set.range (Sum.inl : ι → ι ⊕ κ) ↦ F₀ a.val)
+        (Equiv.ofInjective Sum.inl Sum.inl_injective) (fun _ ↦ Iso.refl _) ≪≫
+      Sigma.subtypeIsoOfIsInitial F₀ (· ∈ Set.range Sum.inl) fun x hx ↦ by
+        rcases x with i | k
+        · exact absurd ⟨i, rfl⟩ hx
+        · exact hZ.isInitial
+  have eG : ∐ G ≅ ∐ G₀ :=
+    Sigma.whiskerEquiv (g := fun a : Set.range (Sum.inr : κ → ι ⊕ κ) ↦ G₀ a.val)
+        (Equiv.ofInjective Sum.inr Sum.inr_injective) (fun _ ↦ Iso.refl _) ≪≫
+      Sigma.subtypeIsoOfIsInitial G₀ (· ∈ Set.range Sum.inr) fun x hx ↦ by
+        rcases x with i | k
+        · exact hZ.isInitial
+        · exact absurd ⟨k, rfl⟩ hx
+  simpa using (Interleaving.ofIso eF).isInterleaved.trans ((IsInterleaved.sigma hmatch).trans
+    (Interleaving.ofIso (Sigma.reindex (hπ.toPerm π₀) G₀ ≪≫ eG.symm)).isInterleaved)
+
 end Coproduct
+
+section IntervalModules
+
+variable {R : Type} [Ring R] {I J : Set ℝ} {hI : I.OrdConnected} {hJ : J.OrdConnected}
+
+/-- If every point of `I` lies less than `ε` after a point of `J` and every point of `J` lies less
+than `ε` beyond a point of `I`, then `s ≤ t` with `s ∈ I` and `t + ε ∈ J` forces `t ∈ I` and
+`s + ε ∈ J`; this makes the partial identities `I_s → J_{s+ε}` natural. -/
+private theorem mem_and_add_mem_of_forall_exists (hI : I.OrdConnected) (hJ : J.OrdConnected)
+    (h₁ : ∀ s ∈ I, ∃ t ∈ J, t < s + ε) (h₂ : ∀ s ∈ J, ∃ t ∈ I, s < t + ε) {s t : ℝ}
+    (hst : s ≤ t) (hs : s ∈ I) (ht : t + ε ∈ J) : t ∈ I ∧ s + ε ∈ J := by
+  obtain ⟨u, hu, htu⟩ := h₂ _ ht
+  obtain ⟨v, hv, hvs⟩ := h₁ _ hs
+  exact ⟨hI.out hs hu ⟨hst, by linarith⟩, hJ.out hv ht ⟨hvs.le, by linarith⟩⟩
+
+/-- If every point of `I` lies strictly within `ε` of points of `J` on both sides, then `t ∈ I` and
+`t + 2ε ∈ I` force `t + ε ∈ J`; this makes the composite partial identity
+`I_t → J_{t+ε} → I_{t+2ε}` the structure map of `I`. -/
+private theorem add_mem_of_forall_exists (hJ : J.OrdConnected)
+    (h₁ : ∀ s ∈ I, ∃ t ∈ J, t < s + ε) (h₂ : ∀ s ∈ I, ∃ t ∈ J, s < t + ε) {t : ℝ}
+    (ht : t ∈ I) (ht' : t + ε + ε ∈ I) : t + ε ∈ J := by
+  obtain ⟨u, hu, hut⟩ := h₁ _ ht
+  obtain ⟨v, hv, htv⟩ := h₂ _ ht'
+  exact hJ.out hu hv ⟨hut.le, by linarith⟩
+
+/-- **Interleaved interval modules.** The interval modules of order-connected sets `I` and `J` are
+`ε`-interleaved by partial identities when each point of either set lies strictly within `ε` of
+points of the other set on both sides: some point of the other set is below it plus `ε`, and some
+point of the other set plus `ε` is above it. This holds as soon as the lower endpoints and the upper
+endpoints of the two sets are less than `ε` apart. -/
+theorem isInterleaved_intervalModule (hIJ : ∀ s ∈ I, ∃ t ∈ J, t < s + ε)
+    (hJI : ∀ s ∈ J, ∃ t ∈ I, t < s + ε) (hIJ' : ∀ s ∈ I, ∃ t ∈ J, s < t + ε)
+    (hJI' : ∀ s ∈ J, ∃ t ∈ I, s < t + ε) :
+    IsInterleaved (intervalModule R I hI) (intervalModule R J hJ) ε :=
+  ⟨{ φ t := intervalModuleFiberHom I J t (t + ε)
+     ψ t := intervalModuleFiberHom J I t (t + ε)
+     map_comp_φ {s t} f := by
+       have h := mem_and_add_mem_of_forall_exists hI hJ hIJ hJI' (leOfHom f)
+       rw [intervalModule_map_eq_fiberHom, intervalModule_map_eq_fiberHom,
+         intervalModuleFiberHom_comp fun hs ht ↦ (h hs ht).1,
+         intervalModuleFiberHom_comp fun hs ht ↦ (h hs ht).2]
+     map_comp_ψ {s t} f := by
+       have h := mem_and_add_mem_of_forall_exists hJ hI hJI hIJ' (leOfHom f)
+       rw [intervalModule_map_eq_fiberHom, intervalModule_map_eq_fiberHom,
+         intervalModuleFiberHom_comp fun hs ht ↦ (h hs ht).1,
+         intervalModuleFiberHom_comp fun hs ht ↦ (h hs ht).2]
+     φ_comp_ψ t := by
+       rw [intervalModule_map_eq_fiberHom,
+         intervalModuleFiberHom_comp (add_mem_of_forall_exists hJ hIJ hIJ')]
+     ψ_comp_φ t := by
+       rw [intervalModule_map_eq_fiberHom,
+         intervalModuleFiberHom_comp (add_mem_of_forall_exists hI hJI hJI')] }⟩
+
+end IntervalModules
 
 section IntervalModule
 

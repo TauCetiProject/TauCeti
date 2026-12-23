@@ -104,6 +104,18 @@ theorem lowerEnd_le {I : Set ℝ} {x : ℝ} (hx : x ∈ I) : lowerEnd I ≤ x :=
 theorem le_upperEnd {I : Set ℝ} {x : ℝ} (hx : x ∈ I) : (x : EReal) ≤ upperEnd I :=
   le_sSup (Set.mem_image_of_mem _ hx)
 
+/-- The endpoints of a nonempty set are in order. -/
+theorem lowerEnd_le_upperEnd {I : Set ℝ} (hI : I.Nonempty) : lowerEnd I ≤ upperEnd I :=
+  let ⟨_, hx⟩ := hI
+  (lowerEnd_le hx).trans (le_upperEnd hx)
+
+/-- An order-connected set contains every real strictly between its endpoints. -/
+theorem mem_of_lowerEnd_lt_of_lt_upperEnd {I : Set ℝ} (hI : I.OrdConnected) {r : ℝ}
+    (h₁ : lowerEnd I < r) (h₂ : (r : EReal) < upperEnd I) : r ∈ I := by
+  obtain ⟨_, ⟨a, ha, rfl⟩, har⟩ := sInf_lt_iff.1 (lowerEnd_def I ▸ h₁)
+  obtain ⟨_, ⟨b, hb, rfl⟩, hrb⟩ := lt_sSup_iff.1 (upperEnd_def I ▸ h₂)
+  exact hI.out ha hb ⟨(EReal.coe_lt_coe_iff.1 har).le, (EReal.coe_lt_coe_iff.1 hrb).le⟩
+
 /-- The lower endpoint of the empty set is the junk value `⊤`. -/
 @[simp]
 theorem lowerEnd_empty : lowerEnd ∅ = ⊤ := by
