@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Algebra.Equiv
 public import TauCeti.FieldTheory.Kummer.Quotient
 public import TauCeti.NumberTheory.Cyclotomic.Sign
 public import TauCeti.RingTheory.TensorProduct.QuadraticTwist
 import Mathlib.RingTheory.Flat.Basic
-import TauCeti.Algebra.Algebra.Equiv
 import TauCeti.Algebra.Ring.GeomSum
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 import TauCeti.RingTheory.RootsOfUnity.AlgebraicallyClosed

@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.EllipticCurve.ModularityImaginaryQuadratic.Cover.Symmetry
 public import TauCeti.AlgebraicGeometry.EllipticCurve.QuadraticTwist.FunctionField
 public import TauCeti.FieldTheory.Kummer.ReflectionTwist
+import TauCeti.Algebra.Field.Basic
 import TauCeti.FieldTheory.FunctionField.ConstantExtension.QuadraticTwist
 import TauCeti.RingTheory.RootsOfUnity.AlgebraicallyClosed
 
@@ -65,10 +66,13 @@ induces `[-1]` on `B^δ`, and the quotient of `C_m^δ` by its reflection is the 
   `m ∣ n`.
 * `WeierstrassCurve.Affine.mem_range_coverTwistBase_iff`: the quotient by the rotations is the
   twisted curve.
-* `WeierstrassCurve.Affine.coverTwistReflection_coverTwistBase`: the reflection induces `[-1]` on
-  the twisted curve.
-* `WeierstrassCurve.Affine.coverTwistReflection_eq_self_iff`: the quotient by the reflection is
-  the quotient of the cover by `w`.
+* `WeierstrassCurve.Affine.coe_coverTwistBase_genericX` and
+  `WeierstrassCurve.Affine.coe_coverTwistBase_genericY`: the coordinates of the twisted curve as
+  functions on the cover over `M`.
+* `WeierstrassCurve.Affine.quadraticTwistInvolution_coverTwistBase`: the reflection induces `[-1]`
+  on the twisted curve.
+* `WeierstrassCurve.Affine.quadraticTwistInvolution_coverReflectionTwist_eq_self_iff`: the quotient
+  by the reflection is the quotient of the cover by `w`.
 
 ## References
 
@@ -189,7 +193,7 @@ section Quotients
 original cover: the functions on the twist invariant under the descended reflection are the
 functions on `C_m` invariant under `w`. The isomorphism of the two algebras of invariants is
 `AlgEquiv.quadraticTwistInvariantsEquiv`. -/
-theorem coverTwistReflection_eq_self_iff [IsGalois F M]
+theorem quadraticTwistInvolution_coverReflectionTwist_eq_self_iff [IsGalois F M]
     (x : coverReflectionTwist hgen hy hS hR hnegR hξ hN htrace) :
     AlgEquiv.quadraticTwistInvolution _ _ _ x = x ↔
       ∃ a : L, coverReflection hgen hy hS hR hnegR a = a ∧ a ⊗ₜ[F] (1 : M) = x :=
@@ -203,17 +207,22 @@ variable {t : F} (ht : algebraMap F M t = ξ + ξ⁻¹)
 
 omit [DecidableEq F] in
 include hξ hN ht in
+/-- `ξ` is a root of the polynomial `X ^ 2 - t X + 1`. -/
+private theorem sq_sub_mul_add_eq_zero :
+    ξ ^ 2 - algebraMap F M t * ξ + algebraMap F M 1 = 0 := by
+  rw [map_one]
+  exact sq_sub_mul_add_one_eq_zero_iff.2 ⟨hξ.ne_zero (by omega), ht⟩
+
+omit [DecidableEq F] in
+include hξ hN ht in
 /-- The polynomial `X ^ 2 - t X + 1` with roots `ξ` and `ξ⁻¹` is separable. -/
 private theorem sq_sub_four_mul_one_ne_zero : t ^ 2 - 4 * 1 ≠ 0 := by
-  have h0 : ξ ≠ 0 := hξ.ne_zero (by omega)
   intro h
-  have h' : (ξ ^ 2 - 1) ^ 2 = 0 := by
-    have := congr(algebraMap F M $h)
-    simp only [map_sub, map_pow, map_mul, map_one, map_ofNat, map_zero, ht] at this
-    field_simp at this
-    linear_combination this
-  have h2 : ξ ^ 2 = 1 := sub_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 h')
-  exact absurd (Nat.le_of_dvd two_pos (hξ.dvd_of_pow_eq_one 2 h2)) (by omega)
+  have h' := sq_sub_four_eq_sub_inv_sq (map_one (algebraMap F M) ▸ sq_sub_mul_add_eq_zero hξ hN ht)
+  rw [← map_ofNat (algebraMap F M) 4, ← map_pow, ← map_sub, ← mul_one (4 : F), h, map_zero,
+    eq_comm, sq_eq_zero_iff, sub_eq_zero, ← mul_eq_one_iff_eq_inv₀ (hξ.ne_zero (by omega)),
+    ← sq] at h'
+  exact absurd (Nat.le_of_dvd two_pos (hξ.dvd_of_pow_eq_one 2 h')) (by omega)
 
 variable [IsGalois F M]
 
@@ -227,13 +236,42 @@ noncomputable def coverTwistBase : (W.quadraticTwistOf t 1).toAffine.FunctionFie
     (W.quadraticTwistFunctionFieldEquiv (θ := ξ)
       (hξ.cyclotomicQuadraticCharacter hN htrace).toMonoidHom
       (sq_sub_four_mul_one_ne_zero hξ hN ht)
-      (by rw [ht, map_one]; field_simp [hξ.ne_zero (by omega)]; ring)
+      (sq_sub_mul_add_eq_zero hξ hN ht)
       fun g ↦ by
         rw [ht, add_sub_cancel_left, ContinuousMonoidHom.coe_toMonoidHom]
         split_ifs with h
         · exact (hξ.cyclotomicQuadraticCharacter_eq_one_iff hN _ g).1 h
         · exact (hξ.cyclotomicQuadraticCharacter_eq_neg_one_iff hN _ g).1
             ((Int.units_eq_one_or _).resolve_left h)).toAlgHom
+
+/-- The projection to the twisted curve pulls its `x`-coordinate back to the function `D x`, for
+`D = t ^ 2 - 4`. -/
+@[simp]
+theorem coe_coverTwistBase_genericX :
+    (coverTwistBase hgen hy hS hR hnegR hξ hN htrace ht (genericX (W.quadraticTwistOf t 1)) :
+        L ⊗[F] M) =
+      algebraMap F _ (t ^ 2 - 4) * algebraMap W.FunctionField L W.genericX ⊗ₜ[F] 1 := by
+  rw [coverTwistBase, AlgHom.comp_apply]
+  refine (coe_kummerTwistBase_apply ..).trans ?_
+  rw [AlgEquiv.toAlgHom_apply, coe_quadraticTwistFunctionFieldEquiv_genericX, mul_one (4 : F)]
+  simp only [map_mul, AlgHom.commutes, Algebra.TensorProduct.map_tmul,
+    IsScalarTower.coe_toAlgHom', map_one]
+
+/-- The projection to the twisted curve pulls its `y`-coordinate back to the function
+`D ((t - 2 ξ) y - ξ (a₁ x + a₃))`, for `D = t ^ 2 - 4`. -/
+@[simp]
+theorem coe_coverTwistBase_genericY :
+    (coverTwistBase hgen hy hS hR hnegR hξ hN htrace ht (genericY (W.quadraticTwistOf t 1)) :
+        L ⊗[F] M) =
+      algebraMap F _ (t ^ 2 - 4) *
+        ((algebraMap F _ t - 2 * 1 ⊗ₜ[F] ξ) * algebraMap W.FunctionField L W.genericY ⊗ₜ[F] 1 -
+          1 ⊗ₜ[F] ξ * (algebraMap F _ W.a₁ * algebraMap W.FunctionField L W.genericX ⊗ₜ[F] 1 +
+            algebraMap F _ W.a₃)) := by
+  rw [coverTwistBase, AlgHom.comp_apply]
+  refine (coe_kummerTwistBase_apply ..).trans ?_
+  rw [AlgEquiv.toAlgHom_apply, coe_quadraticTwistFunctionFieldEquiv_genericY, mul_one (4 : F)]
+  simp only [map_mul, map_sub, map_add, map_ofNat, AlgHom.commutes, Algebra.TensorProduct.map_tmul,
+    IsScalarTower.coe_toAlgHom', map_one, AlgHom.id_apply]
 
 /-- **The quotient of the reflection twist by its rotations is the quadratic twist of the curve.**
 If `ζ` is a primitive `m`-th root of unity in `M`, the functions on `C_m^δ` invariant under the
@@ -249,7 +287,8 @@ theorem mem_range_coverTwistBase_iff (hmN : m ∣ N) {ζ : rootsOfUnity m M}
     fun ⟨a, ha⟩ ↦ ⟨_, (congrArg _ (AlgEquiv.apply_symm_apply _ a)).trans ha⟩⟩
 
 /-- **The reflection of the twist induces `[-1]` on the twisted curve.** -/
-theorem coverTwistReflection_coverTwistBase (f : (W.quadraticTwistOf t 1).toAffine.FunctionField) :
+theorem quadraticTwistInvolution_coverTwistBase
+    (f : (W.quadraticTwistOf t 1).toAffine.FunctionField) :
     AlgEquiv.quadraticTwistInvolution _ _ _ (coverTwistBase hgen hy hS hR hnegR hξ hN htrace ht f) =
       coverTwistBase hgen hy hS hR hnegR hξ hN htrace ht
         (negFunctionFieldEquiv (W.quadraticTwistOf t 1) f) := by
@@ -272,7 +311,7 @@ theorem coverTwistQuotient_comp_coverTwistBase {L' : Type*} [Field L'] [Algebra 
 
 /-- **The reflection twist of the trivial cover is the twisted curve**: for `m = 1`, the projection
 of the reflection twist to the twisted curve is an isomorphism. -/
-theorem bijective_coverTwistBase (hm : m = 1) :
+theorem coverTwistBase_bijective (hm : m = 1) :
     Function.Bijective (coverTwistBase hgen hy hS hR hnegR hξ hN htrace ht) := by
   subst hm
   have := (isField_coverReflectionTwist hgen hy hS hR hnegR hξ hN htrace
@@ -287,7 +326,7 @@ theorem bijective_coverTwistBase (hm : m = 1) :
 `W.quadraticTwistOf t 1` of `W` by `δ`. -/
 noncomputable def coverTwistBaseEquiv (hm : m = 1) : (W.quadraticTwistOf t 1).toAffine.FunctionField
     ≃ₐ[F] coverReflectionTwist hgen hy hS hR hnegR hξ hN htrace :=
-  .ofBijective _ (bijective_coverTwistBase hgen hy hS hR hnegR hξ hN htrace ht hm)
+  .ofBijective _ (coverTwistBase_bijective hgen hy hS hR hnegR hξ hN htrace ht hm)
 
 @[simp]
 theorem coverTwistBaseEquiv_apply (hm : m = 1)

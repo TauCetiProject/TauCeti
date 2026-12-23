@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Negation
 public import TauCeti.AlgebraicGeometry.EllipticCurve.QuadraticTwist.Basic
 public import TauCeti.RingTheory.TensorProduct.QuadraticTwist
+import Mathlib.RingTheory.SimpleRing.Field
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Genus
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Lift
 import TauCeti.FieldTheory.AlgebraicClosure
@@ -140,12 +141,6 @@ private theorem range_le_range_of_twistHom_mem {T : Type*} [CommRing T] [Algebra
     exact Set.pair_subset hxmem hymem
   exact h
 
-/-- An algebra map from a ring satisfying `IsField` to a nontrivial ring is injective. -/
-private theorem injective_of_isField [Nontrivial S] {T : Type*} [CommRing T] [Algebra K T]
-    (hT : IsField T) (ψ : T →ₐ[K] S) : Function.Injective ψ :=
-  letI := hT.toField
-  ψ.toRingHom.injective
-
 end Coordinates
 
 variable {M : Type*} [Field M] [Algebra K M] {θ : M}
@@ -216,7 +211,8 @@ private theorem bijective_twistBaseChangeHom :
     (AlgHom.mem_range _).2 ⟨1 ⊗ₜ c, by rw [twistBaseChangeHom_tmul, map_one, one_mul]⟩
   have hle := range_le_range_of_twistHom_mem hS W.includeLeft_functionField_injective hD
     (W.one_tmul_root hθ) hT _ (hr θ) hl
-  refine ⟨injective_of_isField hT _, fun z ↦ (AlgHom.mem_range _).1 ?_⟩
+  have := (isSimpleRing_iff_isField _).2 hT
+  refine ⟨(W.twistBaseChangeHom hD hθ).toRingHom.injective, fun z ↦ (AlgHom.mem_range _).1 ?_⟩
   induction z with
   | add x y hx hy => exact add_mem hx hy
   | tmul a c =>
@@ -279,9 +275,9 @@ private theorem twistTensorEquiv_congr (g : M ≃ₐ[K] M)
       _ →ₐ[K] W.FunctionField ⊗[K] M).comp (W.twistTensorHom hD hθ)) = W.twistTensorHom hD hθ := by
     refine AlgHom.toRingHom_injective (FunctionField.ringHom_ext (fun a ↦ by simp) ?_ ?_)
     · simp [twistTensorHom_genericX]
-    · rw [AlgHom.coe_toRingHom, AlgHom.comp_apply, twistTensorHom_genericY, AlgEquiv.coe_toAlgHom,
-        map_mul, AlgEquiv.commutes, W.quadraticTwistAction_twistY δ hδ g, AlgHom.coe_toRingHom,
-        twistTensorHom_genericY]
+    · simp only [AlgHom.coe_toRingHom, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom,
+        twistTensorHom_genericY, map_mul _ (algebraMap K _ _), AlgEquiv.commutes,
+        W.quadraticTwistAction_twistY δ hδ g]
   induction z with
   | add x y hx hy => simp only [map_add, hx, hy]
   | tmul f c =>
@@ -342,20 +338,16 @@ theorem quadraticTwistFunctionFieldEquiv_negFunctionFieldEquiv
       (v.comp u.toAlgHom).comp e.toAlgHom := by
     refine AlgHom.toRingHom_injective (FunctionField.ringHom_ext (fun a ↦ by simp) ?_ ?_)
     · simp [e, v, u, Algebra.TensorProduct.congr_apply]
-    · have hY : e ((quadraticTwistOf W t n)⁄(FunctionField (W.quadraticTwistOf t n))
-          |>.toAffine.negY (genericX _) (genericY _)) =
-          -e (genericY (W.quadraticTwistOf t n)) -
-            algebraMap K _ (W.quadraticTwistOf t n).a₁ * e (genericX (W.quadraticTwistOf t n)) -
-            algebraMap K _ (W.quadraticTwistOf t n).a₃ := by
-        have h₁ : e ((W.quadraticTwistOf t n)⁄(FunctionField (W.quadraticTwistOf t n))
-            |>.toAffine.a₁) = algebraMap K _ (W.quadraticTwistOf t n).a₁ :=
-          (congrArg e (map_a₁ _ _)).trans (e.commutes _)
-        have h₃ : e ((W.quadraticTwistOf t n)⁄(FunctionField (W.quadraticTwistOf t n))
-            |>.toAffine.a₃) = algebraMap K _ (W.quadraticTwistOf t n).a₃ :=
-          (congrArg e (map_a₃ _ _)).trans (e.commutes _)
-        rw [negY, map_sub, map_sub, map_neg, map_mul, h₁, h₃]
+    · have hY := (baseChange_negY (W' := (W.quadraticTwistOf t n).toAffine) (S := K)
+        (A := (W.quadraticTwistOf t n).toAffine.FunctionField)
+        (B := W.negFunctionFieldEquiv.quadraticTwist W.negFunctionFieldEquiv_mul_self δ)
+        e.toAlgHom (genericX _) (genericY _)).symm
+      simp only [AlgEquiv.toAlgHom_apply] at hY
       simp only [AlgHom.coe_toRingHom, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom,
-        negFunctionFieldEquiv_genericY, hY, a₁_quadraticTwistOf, a₃_quadraticTwistOf]
+        negFunctionFieldEquiv_genericY]
+      rw [hY]
+      simp only [negY, WeierstrassCurve.baseChange, WeierstrassCurve.map_a₁,
+        WeierstrassCurve.map_a₃, a₁_quadraticTwistOf, a₃_quadraticTwistOf]
       simp only [e, v, u, Subalgebra.coe_val, AlgEquiv.coe_quadraticTwistInvolution_apply,
         coe_quadraticTwistFunctionFieldEquiv_genericX,
         coe_quadraticTwistFunctionFieldEquiv_genericY, Subalgebra.coe_sub, Subalgebra.coe_neg,

@@ -71,12 +71,6 @@ variable {F A M : Type*} [CommSemiring F] [Semiring A] [Algebra F A]
   [Semiring M] [Algebra F M] (w : A ≃ₐ[F] A) (hw : w * w = 1)
   (δ : (M ≃ₐ[F] M) →* ℤˣ)
 
-/-- An algebra automorphism that is an involution as a function squares to the identity, the form
-in which quadratic twists take their involution. -/
-theorem mul_self_eq_one_of_involutive {F A : Type*} [CommSemiring F] [Semiring A] [Algebra F A]
-    {w : A ≃ₐ[F] A} (hw : Function.Involutive w) : w * w = 1 :=
-  AlgEquiv.ext fun x ↦ by rw [mul_apply, hw x, one_apply]
-
 /-- The action on a scalar extension twisted by the involution `w` along the character `δ`. -/
 noncomputable def quadraticTwistAction : (M ≃ₐ[F] M) →* (A ⊗[F] M ≃ₐ[F] A ⊗[F] M) where
   toFun g := Algebra.TensorProduct.congr (if δ g = 1 then 1 else w) g
@@ -452,9 +446,13 @@ theorem existsUnique_equiv_quadraticTwist [FiniteDimensional F M] (ψ : B ⊗[F]
     | add x y hx hy => simp only [map_add, hx, hy]
     | tmul b c =>
       have hc : ψ ((1 : B) ⊗ₜ[F] c) = (1 : A) ⊗ₜ[F] c := ψ.commutes c
-      rw [congr_apply, Algebra.TensorProduct.map_tmul, quadraticTwistBaseChangeEquiv_tmul,
-        AlgEquiv.coe_toAlgHom, hcoe, AlgEquiv.coe_toAlgHom, AlgEquiv.one_apply, ← hc, ← map_mul,
-        tmul_mul_tmul, mul_one, one_mul]
+      calc w.quadraticTwistBaseChangeEquiv hw δ (Algebra.TensorProduct.congr
+            (w.equivQuadraticTwist hw δ (ψ.restrictScalars F) hψ) (1 : M ≃ₐ[F] M) (b ⊗ₜ[F] c))
+        _ = ψ (b ⊗ₜ[F] 1) * (1 : A) ⊗ₜ[F] c := by
+          simp only [congr_apply, Algebra.TensorProduct.map_tmul, AlgEquiv.coe_toAlgHom,
+            AlgEquiv.one_apply, quadraticTwistBaseChangeEquiv_tmul, hcoe]
+        _ = ψ (b ⊗ₜ[F] 1) * ψ (1 ⊗ₜ[F] c) := by rw [hc]
+        _ = ψ (b ⊗ₜ[F] c) := by rw [← map_mul, tmul_mul_tmul, mul_one, one_mul]
   · refine AlgEquiv.ext fun b ↦ Subtype.ext ?_
     rw [hcoe, ← he]
     simp [congr_apply, ← one_def]
