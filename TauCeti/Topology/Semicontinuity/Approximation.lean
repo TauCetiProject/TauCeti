@@ -190,15 +190,8 @@ theorem coe_lscApprox_apply (f : Ω → ℝ≥0∞) (n : ℕ) (x : Ω) :
 
 /-- The `n`-th bundled approximation is Lipschitz with constant `n`. -/
 theorem lipschitzWith_lscApprox (f : Ω → ℝ≥0∞) (n : ℕ) :
-    LipschitzWith (n : ℝ≥0) (lscApprox f n) := by
-  rw [lipschitzWith_iff_dist_le_mul]
-  intro x y
-  rw [lscApprox_apply, lscApprox_apply]
-  calc
-    _ ≤ dist (lscApproxAux f n x) (lscApproxAux f n y) := by
-      simpa using Real.lipschitzWith_toNNReal.dist_le_mul
-        (lscApproxAux f n x) (lscApproxAux f n y)
-    _ ≤ n * dist x y := (lipschitzWith_lscApproxAux f n).dist_le_mul _ _
+    LipschitzWith (n : ℝ≥0) (lscApprox f n) :=
+  (Real.lipschitzWith_toNNReal.comp (lipschitzWith_lscApproxAux f n)).weaken (one_mul _).le
 
 /-- The bundled approximations increase pointwise with `n`. -/
 theorem monotone_coe_lscApprox (f : Ω → ℝ≥0∞) :

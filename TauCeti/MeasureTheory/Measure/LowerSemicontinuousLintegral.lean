@@ -68,28 +68,25 @@ namespace TauCeti
 variable {Ω : Type*} [PseudoMetricSpace Ω] [MeasurableSpace Ω] [OpensMeasurableSpace Ω]
   {f : Ω → ℝ≥0∞}
 
+/-- Monotone convergence after composition with a continuous map: the integral of a lower
+semicontinuous `F` is the supremum of the integrals of bounded continuous test functions below
+it. -/
+theorem lintegral_comp_eq_iSup_lintegral_lscApprox {Z : Type*} [PseudoMetricSpace Z]
+    {F : Z → ℝ≥0∞} (hF : LowerSemicontinuous F) {g : Ω → Z} (hg : Continuous g)
+    (μ : Measure Ω) :
+    ∫⁻ y, F (g y) ∂μ = ⨆ n : ℕ, ∫⁻ y, (lscApprox F n (g y) : ℝ≥0∞) ∂μ := by
+  calc
+    _ = ∫⁻ y, ⨆ n : ℕ, (lscApprox F n (g y) : ℝ≥0∞) ∂μ :=
+      lintegral_congr fun y ↦ (iSup_coe_lscApprox (hF (g y))).symm
+    _ = _ := lintegral_iSup (fun n ↦ ((lscApprox F n).continuous.comp
+      hg).measurable.coe_nnreal_ennreal) (fun _ _ h y ↦ monotone_coe_lscApprox F h (g y))
+
 /-- Monotone convergence applied to the approximating sequence `TauCeti.lscApprox`: the
 integral of a lower semicontinuous `f` is the supremum of the integrals of bounded continuous
 test functions below it. -/
 theorem lintegral_eq_iSup_lintegral_lscApprox (hf : LowerSemicontinuous f) (μ : Measure Ω) :
     ∫⁻ x, f x ∂μ = ⨆ n : ℕ, ∫⁻ x, (lscApprox f n x : ℝ≥0∞) ∂μ := by
-  rw [← lintegral_iSup (fun n ↦ (lscApprox f n).continuous.measurable.coe_nnreal_ennreal)
-    (monotone_coe_lscApprox f)]
-  exact lintegral_congr fun x ↦ (iSup_coe_lscApprox (hf x)).symm
-
-/-- Monotone convergence for the sections of a lower semicontinuous function on a product: the
-integral of `F (x, ·)` is the supremum of the integrals of the sections of its approximations
-`TauCeti.lscApprox F n`. -/
-theorem lintegral_prodMk_eq_iSup_lintegral_lscApprox {X Ω : Type*} [PseudoMetricSpace X]
-    [PseudoMetricSpace Ω] [MeasurableSpace Ω] [OpensMeasurableSpace Ω] {F : X × Ω → ℝ≥0∞}
-    (hF : LowerSemicontinuous F) (x : X) (μ : Measure Ω) :
-    ∫⁻ y, F (x, y) ∂μ = ⨆ n : ℕ, ∫⁻ y, (lscApprox F n (x, y) : ℝ≥0∞) ∂μ := by
-  calc
-    _ = ∫⁻ y, ⨆ n : ℕ, (lscApprox F n (x, y) : ℝ≥0∞) ∂μ :=
-      lintegral_congr fun y ↦ (iSup_coe_lscApprox (hF (x, y))).symm
-    _ = _ := lintegral_iSup (fun n ↦ ((lscApprox F n).continuous.comp
-      (continuous_const.prodMk continuous_id)).measurable.coe_nnreal_ennreal)
-      (fun _ _ h y ↦ monotone_coe_lscApprox F h (x, y))
+  simpa using lintegral_comp_eq_iSup_lintegral_lscApprox hf continuous_id μ
 
 /-- Integration of a lower semicontinuous `f : Ω → ℝ≥0∞` is lower semicontinuous in the finite
 measure, for the topology of weak convergence. -/
@@ -148,7 +145,8 @@ theorem le_liminf_lintegral_prodMk_of_tendsto_finiteMeasure {X Ω ι : Type*}
   · rw [not_neBot.1 hl, liminf_bot]
     exact le_top
   let _ := hl
-  rw [lintegral_prodMk_eq_iSup_lintegral_lscApprox hF x]
+  rw [lintegral_comp_eq_iSup_lintegral_lscApprox hF
+    (g := fun y : Ω ↦ (x, y)) (continuous_const.prodMk continuous_id)]
   refine iSup_le fun n ↦ ?_
   let g : X → (Ω →ᵇ ℝ) := fun z ↦ ((lscApprox F n).compContinuous
     ⟨fun y ↦ (z, y), continuous_const.prodMk continuous_id⟩).comp
@@ -168,9 +166,10 @@ theorem le_liminf_lintegral_prodMk_of_tendsto_finiteMeasure {X Ω ι : Type*}
   have h_ofReal (z : X) (ρ : FiniteMeasure Ω) :
       ENNReal.ofReal (∫ y, g z y ∂(ρ : Measure Ω)) =
         ∫⁻ y, (lscApprox F n (z, y) : ℝ≥0∞) ∂(ρ : Measure Ω) := by
-    rw [ofReal_integral_eq_lintegral_ofReal ((g z).integrable _)
-      (.of_forall fun y ↦ by rw [hg]; positivity)]
-    simp only [hg, ENNReal.ofReal_coe_nnreal]
+    simp only [hg]
+    exact (lintegral_coe_eq_integral (fun y ↦ lscApprox F n (z, y))
+      (by simpa only [hg] using (show Integrable (fun y ↦ g z y) (ρ : Measure Ω) from
+        (g z).integrable _))).symm
   have henn := (ENNReal.continuous_ofReal.tendsto _).comp hreal
   simp only [Function.comp_def, h_ofReal] at henn
   calc
