@@ -296,21 +296,30 @@ variable {M' M'' : Type*} [AddCommMonoid M'] [Module A M'] [AddCommMonoid M''] [
 
 variable (f) in
 /-- Extension of scalars along `f` is functorial: an `A`-linear map `g : M →ₗ[A] M'` induces
-`B ⊗[A, f] M →ₗ[B] B ⊗[A, f] M'`, sending `b ⊗ m` to `b ⊗ g m`. -/
+`B ⊗[A, f] M →ₗ[B] B ⊗[A, f] M'`, sending `b ⊗ m` to `b ⊗ g m`. This is Mathlib's
+`LinearMap.baseChange` for `f.toAlgebra`. -/
 def map (g : M →ₗ[A] M') : TensorAlong f M →ₗ[B] TensorAlong f M' :=
-  lift ((includeRight f M').comp g)
+  letI := f.toAlgebra
+  g.baseChange B
+
+/-- `map f g` is Mathlib's base change `g.baseChange B` for `f.toAlgebra`. -/
+theorem map_def (g : M →ₗ[A] M') : map f g = (letI := f.toAlgebra; g.baseChange B) :=
+  (rfl)
 
 @[simp]
-theorem map_tmul (g : M →ₗ[A] M') (b : B) (m : M) : map f g (tmul b m) = tmul b (g m) := by
-  simp [map]
+theorem map_tmul (g : M →ₗ[A] M') (b : B) (m : M) : map f g (tmul b m) = tmul b (g m) :=
+  letI := f.toAlgebra
+  LinearMap.baseChange_tmul g b m
 
 @[simp]
 theorem map_id : map f (LinearMap.id : M →ₗ[A] M) = LinearMap.id :=
-  ext fun m ↦ by simp
+  letI := f.toAlgebra
+  LinearMap.baseChange_id
 
 theorem map_comp (g : M →ₗ[A] M') (g' : M' →ₗ[A] M'') :
     map f (g' ∘ₗ g) = map f g' ∘ₗ map f g :=
-  ext fun m ↦ by simp
+  letI := f.toAlgebra
+  LinearMap.baseChange_comp g g'
 
 end map
 
@@ -322,9 +331,9 @@ inverting `includeRight`: `b ⊗ m ↦ f⁻¹ b • m`. Under this isomorphism `
 noncomputable def untwistEquiv (hf : Function.Bijective f) : TensorAlong f M ≃+ M where
   toFun := liftAddHom f
       ((smulAddHom A M).comp (RingEquiv.ofBijective f hf).symm.toAddMonoidHom) fun a b m ↦ by
-    change (RingEquiv.ofBijective f hf).symm (RingEquiv.ofBijective f hf a * b) • m =
-      (RingEquiv.ofBijective f hf).symm b • a • m
-    rw [map_mul, RingEquiv.symm_apply_apply, mul_comm, mul_smul]
+    have ha : (RingEquiv.ofBijective f hf).symm (f a) = a :=
+      (RingEquiv.ofBijective f hf).symm_apply_apply a
+    simp [ha, mul_comm a, mul_smul]
   invFun := includeRight f M
   left_inv x := by
     induction x using inductionOn with
