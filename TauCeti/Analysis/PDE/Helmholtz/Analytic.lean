@@ -36,18 +36,18 @@ theorem IsHelmholtzOn.harmonicOnNhd_exp_smul (hu : IsHelmholtzOn k u U) (hU : Is
       {p | p.snd ∈ U} := by
   let f := fun p : WithLp 2 (ℝ × V) ↦ Real.exp (k * p.fst) • u p.snd
   have hs : ContDiff ℝ 2 (fun t : ℝ ↦ Real.exp (k * t)) := by fun_prop
+  -- As functions, fstL and sndL reduce to WithLp.fst and WithLp.snd in the two compositions.
   have hc : ∀ p : WithLp 2 (ℝ × V), p.snd ∈ U → ContDiffAt ℝ 2 f p := fun p hp ↦
     (hs.contDiffAt.comp p (fstL 2 ℝ ℝ V).contDiff.contDiffAt).smul
       ((hu.contDiffAt hU hp).comp p (sndL 2 ℝ ℝ V).contDiff.contDiffAt)
   intro p hp
   refine ⟨hc p hp, ?_⟩
-  filter_upwards [(sndL 2 ℝ ℝ V).continuous.continuousAt (hU.mem_nhds hp)] with q hq
+  filter_upwards [(WithLp.continuous_snd 2 ℝ V).continuousAt (hU.mem_nhds hp)] with q hq
   rw [Pi.zero_apply, (hc q hq).laplacian_prodLp]
-  have hy : q.ofLp.2 ∈ U := hq
-  simp only [f, WithLp.toLp_fst, WithLp.toLp_snd]
+  simp only [f, WithLp.toLp_fst, WithLp.toLp_snd, WithLp.ofLp_fst, WithLp.ofLp_snd]
   rw [← Pi.smul_def _ u]
   rw [laplacian_eq_iteratedDeriv_real, iteratedDeriv_smul_const hs.contDiffAt,
-    iteratedDeriv_exp_const_mul, laplacian_smul _ (hu.contDiffAt hU hy), hu.laplacian _ hy]
+    iteratedDeriv_exp_const_mul, laplacian_smul _ (hu.contDiffAt hU hq), hu.laplacian _ hq]
   simp only [Complex.real_smul, Complex.ofReal_mul, Complex.ofReal_pow]
   ring
 
@@ -57,7 +57,8 @@ theorem IsHelmholtzOn.analyticOnNhd (hu : IsHelmholtzOn k u U) (hU : IsOpen U) :
   let i := (prodContinuousLinearEquiv 2 ℝ ℝ V).symm.toContinuousLinearMap.comp
     (ContinuousLinearMap.inr ℝ ℝ V)
   intro x hx
-  have h := (hu.harmonicOnNhd_exp_smul hU (i x) hx).analyticAt.comp (i.analyticAt x)
+  have hix : (i x).snd ∈ U := by simpa [i] using hx
+  have h := (hu.harmonicOnNhd_exp_smul hU (i x) hix).analyticAt.comp (i.analyticAt x)
   simpa [Function.comp_def, i] using h
 
 end TauCeti
