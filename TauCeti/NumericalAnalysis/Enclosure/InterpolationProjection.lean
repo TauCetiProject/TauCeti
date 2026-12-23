@@ -42,7 +42,7 @@ projection, the form in which the constructive Aubin–Nitsche bounds
 
 * `TauCeti.W1p.pwLinearSubmodule hab t`: the classes of `W^{1,p}(a, b)` that are piecewise linear
   on the mesh `t`.
-* `TauCeti.W1p.pwLinearInterpolant hab t`: piecewise linear interpolation of Sobolev classes.
+* `TauCeti.W1p.pwLinearInterpolation hab t`: piecewise linear interpolation of Sobolev classes.
 * `TauCeti.D1p0.pwLinearSubmodule hab t`: the gradients of the piecewise linear classes of
   `W^{1,p}_0(a, b)`, a finite-dimensional subspace of `D^{1,p}_0(a, b)`.
 
@@ -54,13 +54,13 @@ projection, the form in which the constructive Aubin–Nitsche bounds
   slope of the cell.
 * `TauCeti.W1p.setIntegral_gradient_mul_gradient_of_mem_pwLinearSubmodule`: the Dirichlet form
   against a piecewise linear class.
-* `TauCeti.W1p.setIntegral_gradient_sub_pwLinearInterpolant_mul_gradient_eq_zero`: Galerkin
+* `TauCeti.W1p.setIntegral_gradient_sub_pwLinearInterpolation_mul_gradient_eq_zero`: Galerkin
   orthogonality of the interpolation error.
-* `TauCeti.W1p.pwLinearInterpolant_sub_mem_w1p0Submodule`: the interpolation error vanishes at
+* `TauCeti.W1p.pwLinearInterpolation_sub_mem_w1p0Submodule`: the interpolation error vanishes at
   both ends.
-* `TauCeti.W1p.pwLinearInterpolant_mem_w1p0Submodule`: interpolation maps `W^{1,p}_0(a, b)` to
+* `TauCeti.W1p.pwLinearInterpolation_mem_w1p0Submodule`: interpolation maps `W^{1,p}_0(a, b)` to
   itself.
-* `TauCeti.W1p0.coe_starProjection_toD1p0L_eq_gradient_pwLinearInterpolant`: interpolation is the
+* `TauCeti.W1p0.coe_starProjection_toD1p0L_eq_gradient_pwLinearInterpolation`: interpolation is the
   `H¹₀`-orthogonal projection onto the continuous piecewise linear functions vanishing at `a`
   and `b`.
 
@@ -84,7 +84,7 @@ variable {a b : ℝ} {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] {N : �
 
 /-- The piecewise linear interpolant of a continuous function on `[a, b]` is the continuous
 representative of a class of `W^{1,p}(a, b)`, for every `1 ≤ p ≤ ∞`: it is Lipschitz. -/
-theorem pwLinearInterpolation_mem_range_intervalRepresentativeL (hab : a < b)
+theorem _root_.TauCeti.pwLinearInterpolation_mem_range_intervalRepresentativeL (hab : a < b)
     (t : Fin (N + 1) → ℝ) (φ : C(Icc a b, ℝ)) :
     pwLinearInterpolation ℝ hab.le t φ ∈ range (intervalRepresentativeL (p := p) hab) := by
   set g : ℝ → ℝ := fun x ↦ φ (projIcc a b hab.le (t 0)) +
@@ -225,10 +225,10 @@ theorem setIntegral_gradient_mul_gradient_of_mem_pwLinearSubmodule (hab : a < b)
 /-- **Piecewise linear interpolation of a Sobolev class** on the mesh `t`: the class of
 `W^{1,p}(a, b)` whose continuous representative is the piecewise linear interpolant
 `TauCeti.pwLinearInterpolation` of the representative of `u`
-(`TauCeti.W1p.intervalRepresentativeL_pwLinearInterpolant`). -/
-def pwLinearInterpolant (hab : a < b) (t : Fin (N + 1) → ℝ) :
+(`TauCeti.W1p.intervalRepresentativeL_pwLinearInterpolation`). -/
+def pwLinearInterpolation (hab : a < b) (t : Fin (N + 1) → ℝ) :
     W1p volume ⟨Ioo a b, isOpen_Ioo⟩ p →ₗ[ℝ] W1p volume ⟨Ioo a b, isOpen_Ioo⟩ p :=
-  LinearMap.codRestrictOfInjective ((pwLinearInterpolation ℝ hab.le t).toLinearMap ∘ₗ
+  LinearMap.codRestrictOfInjective ((TauCeti.pwLinearInterpolation ℝ hab.le t).toLinearMap ∘ₗ
       (intervalRepresentativeL hab).toLinearMap) (intervalRepresentativeL (p := p) hab).toLinearMap
     (intervalRepresentativeL_injective hab) fun _ ↦ LinearMap.mem_range.2
       (pwLinearInterpolation_mem_range_intervalRepresentativeL hab t _)
@@ -237,73 +237,73 @@ def pwLinearInterpolant (hab : a < b) (t : Fin (N + 1) → ℝ) :
 of the representative of `u`. -/
 -- Rewrite before simplification of the open-set coercion inside the Sobolev carrier.
 @[simp↓]
-theorem intervalRepresentativeL_pwLinearInterpolant (hab : a < b) (t : Fin (N + 1) → ℝ)
+theorem intervalRepresentativeL_pwLinearInterpolation (hab : a < b) (t : Fin (N + 1) → ℝ)
     (u : W1p volume ⟨Ioo a b, isOpen_Ioo⟩ p) :
-    intervalRepresentativeL hab (pwLinearInterpolant hab t u) =
-      pwLinearInterpolation ℝ hab.le t (intervalRepresentativeL hab u) := by
+    intervalRepresentativeL hab (pwLinearInterpolation hab t u) =
+      TauCeti.pwLinearInterpolation ℝ hab.le t (intervalRepresentativeL hab u) := by
   exact LinearMap.codRestrictOfInjective_comp_apply _ _
     (intervalRepresentativeL_injective (p := p) hab) _ u
 
 /-- The interpolant agrees with `u` at the nodes of the mesh. -/
-theorem iccExtend_intervalRepresentativeL_pwLinearInterpolant_apply_node (hab : a < b)
+theorem iccExtend_intervalRepresentativeL_pwLinearInterpolation_apply_node (hab : a < b)
     (ht : StrictMono t) (ht0 : t 0 = a) (ht1 : t (Fin.last N) = b)
     (u : W1p volume ⟨Ioo a b, isOpen_Ioo⟩ p) (j : Fin (N + 1)) :
-    IccExtend hab.le (intervalRepresentativeL hab (pwLinearInterpolant hab t u)) (t j) =
+    IccExtend hab.le (intervalRepresentativeL hab (pwLinearInterpolation hab t u)) (t j) =
       IccExtend hab.le (intervalRepresentativeL hab u) (t j) := by
-  rw [intervalRepresentativeL_pwLinearInterpolant]
+  rw [intervalRepresentativeL_pwLinearInterpolation]
   exact (isPiecewiseLinearInterpolation_pwLinearInterpolation hab.le ht).iccExtend_apply_node
     hab ht ht0 ht1 _ j
 
 /-- The interpolant is piecewise linear on the mesh. -/
-theorem pwLinearInterpolant_mem_pwLinearSubmodule (hab : a < b) (ht : StrictMono t)
+theorem pwLinearInterpolation_mem_pwLinearSubmodule (hab : a < b) (ht : StrictMono t)
     (ht0 : t 0 = a) (ht1 : t (Fin.last N) = b) (u : W1p volume ⟨Ioo a b, isOpen_Ioo⟩ p) :
-    pwLinearInterpolant hab t u ∈ pwLinearSubmodule hab t := by
-  rw [mem_pwLinearSubmodule, intervalRepresentativeL_pwLinearInterpolant]
+    pwLinearInterpolation hab t u ∈ pwLinearSubmodule hab t := by
+  rw [mem_pwLinearSubmodule, intervalRepresentativeL_pwLinearInterpolation]
   exact DFunLike.congr_fun ((isPiecewiseLinearInterpolation_pwLinearInterpolation hab.le ht
     ).comp_self hab ht ht0 ht1) _
 
 /-- Interpolation fixes the classes that are piecewise linear on the mesh. -/
-theorem pwLinearInterpolant_eq_self_iff (hab : a < b) {u : W1p volume ⟨Ioo a b, isOpen_Ioo⟩ p} :
-    pwLinearInterpolant hab t u = u ↔ u ∈ pwLinearSubmodule hab t := by
-  rw [mem_pwLinearSubmodule, ← intervalRepresentativeL_pwLinearInterpolant,
+theorem pwLinearInterpolation_eq_self_iff (hab : a < b) {u : W1p volume ⟨Ioo a b, isOpen_Ioo⟩ p} :
+    pwLinearInterpolation hab t u = u ↔ u ∈ pwLinearSubmodule hab t := by
+  rw [mem_pwLinearSubmodule, ← intervalRepresentativeL_pwLinearInterpolation,
     (intervalRepresentativeL_injective hab).eq_iff]
 
 /-- For finite `p`, the interpolation error `I u - u` of `u ∈ W^{1,p}(a, b)` lies in
 `W^{1,p}_0(a, b)`: the interpolant has the same values as `u` at `a` and `b`. -/
-theorem pwLinearInterpolant_sub_mem_w1p0Submodule (hp : p ≠ ⊤) (hab : a < b) (ht : StrictMono t)
+theorem pwLinearInterpolation_sub_mem_w1p0Submodule (hp : p ≠ ⊤) (hab : a < b) (ht : StrictMono t)
     (ht0 : t 0 = a) (ht1 : t (Fin.last N) = b) (u : W1p volume ⟨Ioo a b, isOpen_Ioo⟩ p) :
-    pwLinearInterpolant hab t u - u ∈ w1p0Submodule volume ⟨Ioo a b, isOpen_Ioo⟩ p := by
+    pwLinearInterpolation hab t u - u ∈ w1p0Submodule volume ⟨Ioo a b, isOpen_Ioo⟩ p := by
   rw [← intervalTraceL_eq_iff_sub_mem_w1p0Submodule hp hab, intervalTraceL_apply,
     intervalTraceL_apply]
-  have h0 := iccExtend_intervalRepresentativeL_pwLinearInterpolant_apply_node hab ht ht0 ht1 u 0
+  have h0 := iccExtend_intervalRepresentativeL_pwLinearInterpolation_apply_node hab ht ht0 ht1 u 0
   have h1 :=
-    iccExtend_intervalRepresentativeL_pwLinearInterpolant_apply_node hab ht ht0 ht1 u (Fin.last N)
+    iccExtend_intervalRepresentativeL_pwLinearInterpolation_apply_node hab ht ht0 ht1 u (Fin.last N)
   rw [ht0, IccExtend_left, IccExtend_left] at h0
   rw [ht1, IccExtend_right, IccExtend_right] at h1
   rw [h0, h1]
 
 /-- For finite `p`, interpolation maps `W^{1,p}_0(a, b)` to itself: the interpolant of a class
 vanishing at `a` and `b` also vanishes there. -/
-theorem pwLinearInterpolant_mem_w1p0Submodule (hp : p ≠ ⊤) (hab : a < b) (ht : StrictMono t)
+theorem pwLinearInterpolation_mem_w1p0Submodule (hp : p ≠ ⊤) (hab : a < b) (ht : StrictMono t)
     (ht0 : t 0 = a) (ht1 : t (Fin.last N) = b) {u : W1p volume ⟨Ioo a b, isOpen_Ioo⟩ p}
     (hu : u ∈ w1p0Submodule volume ⟨Ioo a b, isOpen_Ioo⟩ p) :
-    pwLinearInterpolant hab t u ∈ w1p0Submodule volume ⟨Ioo a b, isOpen_Ioo⟩ p := by
-  simpa using add_mem (pwLinearInterpolant_sub_mem_w1p0Submodule hp hab ht ht0 ht1 u) hu
+    pwLinearInterpolation hab t u ∈ w1p0Submodule volume ⟨Ioo a b, isOpen_Ioo⟩ p := by
+  simpa using add_mem (pwLinearInterpolation_sub_mem_w1p0Submodule hp hab ht ht0 ht1 u) hu
 
 /-- **Galerkin orthogonality of piecewise linear interpolation.** The derivative of the
 interpolation error `u - I u` is `L²`-orthogonal to the derivative of every class that is piecewise
 linear on the mesh: `∫_a^b (u - I u)' v' = 0`. -/
-theorem setIntegral_gradient_sub_pwLinearInterpolant_mul_gradient_eq_zero (hab : a < b)
+theorem setIntegral_gradient_sub_pwLinearInterpolation_mul_gradient_eq_zero (hab : a < b)
     (ht : StrictMono t) (ht0 : t 0 = a) (ht1 : t (Fin.last N) = b)
     (u : W1p volume ⟨Ioo a b, isOpen_Ioo⟩ q) {v : W1p volume ⟨Ioo a b, isOpen_Ioo⟩ p}
     (hv : v ∈ pwLinearSubmodule hab t) :
-    ∫ x in Ioo a b, gradient (u - pwLinearInterpolant hab t u) x * gradient v x = 0 := by
+    ∫ x in Ioo a b, gradient (u - pwLinearInterpolation hab t u) x * gradient v x = 0 := by
   rw [setIntegral_gradient_mul_gradient_of_mem_pwLinearSubmodule hab ht ht0 ht1 _ hv]
   refine Finset.sum_eq_zero fun i _ ↦ ?_
   have hnode (j : Fin (N + 1)) :
-      IccExtend hab.le (intervalRepresentativeL hab (u - pwLinearInterpolant hab t u)) (t j) =
+      IccExtend hab.le (intervalRepresentativeL hab (u - pwLinearInterpolation hab t u)) (t j) =
         0 := by
-    have h := iccExtend_intervalRepresentativeL_pwLinearInterpolant_apply_node hab ht ht0 ht1 u j
+    have h := iccExtend_intervalRepresentativeL_pwLinearInterpolation_apply_node hab ht ht0 ht1 u j
     rw [IccExtend_apply, IccExtend_apply] at h
     rw [IccExtend_apply, map_sub, sub_apply, h, sub_self]
   rw [hnode, hnode, sub_self, zero_mul, zero_div]
@@ -378,21 +378,22 @@ instance (hab : a < b) (t : Fin (N + 1) → ℝ) :
 For `u ∈ H¹₀(a, b)`, the orthogonal projection of `u` in `H¹₀(a, b)`, with the Dirichlet inner
 product `⟪u', v'⟫_{L²}` (`TauCeti.D1p0`), onto the continuous piecewise linear functions vanishing
 at `a` and `b` is the piecewise linear interpolant of `u` at the nodes: its gradient is that of
-`TauCeti.W1p.pwLinearInterpolant`. -/
-theorem W1p0.coe_starProjection_toD1p0L_eq_gradient_pwLinearInterpolant (hab : a < b)
+`TauCeti.W1p.pwLinearInterpolation`. -/
+theorem W1p0.coe_starProjection_toD1p0L_eq_gradient_pwLinearInterpolation (hab : a < b)
     (ht : StrictMono t) (ht0 : t 0 = a) (ht1 : t (Fin.last N) = b)
     (u : W1p0 volume ⟨Ioo a b, isOpen_Ioo⟩ 2) :
     (((D1p0.pwLinearSubmodule hab t).starProjection (W1p0.toD1p0L u) :
       D1p0 volume (⟨Ioo a b, isOpen_Ioo⟩ : Opens ℝ) 2) : Lp ℝ 2 (volume.restrict (Ioo a b))) =
-        W1p.gradient (W1p.pwLinearInterpolant hab t (u : W1p volume ⟨Ioo a b, isOpen_Ioo⟩ 2)) := by
-  let v : W1p0 volume ⟨Ioo a b, isOpen_Ioo⟩ 2 := ⟨_, W1p.pwLinearInterpolant_mem_w1p0Submodule
+        W1p.gradient
+          (W1p.pwLinearInterpolation hab t (u : W1p volume ⟨Ioo a b, isOpen_Ioo⟩ 2)) := by
+  let v : W1p0 volume ⟨Ioo a b, isOpen_Ioo⟩ 2 := ⟨_, W1p.pwLinearInterpolation_mem_w1p0Submodule
     ENNReal.ofNat_ne_top hab ht ht0 ht1 u.property⟩
   have hv : (D1p0.pwLinearSubmodule hab t).starProjection (W1p0.toD1p0L u) = W1p0.toD1p0L v := by
     refine Submodule.eq_starProjection_of_mem_of_inner_eq_zero ((D1p0.mem_pwLinearSubmodule hab).2
-      ⟨v, W1p.pwLinearInterpolant_mem_pwLinearSubmodule hab ht ht0 ht1 _, rfl⟩) fun g hg ↦ ?_
+      ⟨v, W1p.pwLinearInterpolation_mem_pwLinearSubmodule hab ht ht0 ht1 _, rfl⟩) fun g hg ↦ ?_
     obtain ⟨w, hw, rfl⟩ := (D1p0.mem_pwLinearSubmodule hab).1 hg
     rw [← map_sub, D1p0.inner_def, W1p0.coe_toD1p0L_apply, W1p0.coe_toD1p0L_apply,
-      Submodule.coe_sub, ← W1p.setIntegral_gradient_sub_pwLinearInterpolant_mul_gradient_eq_zero
+      Submodule.coe_sub, ← W1p.setIntegral_gradient_sub_pwLinearInterpolation_mul_gradient_eq_zero
         hab ht ht0 ht1 (u : W1p volume ⟨Ioo a b, isOpen_Ioo⟩ 2) hw]
     exact integral_congr_ae (Eventually.of_forall fun x ↦ Real.inner_apply _ _)
   rw [hv, W1p0.coe_toD1p0L_apply]
