@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Algebra.Order.Floor.Div
 public import TauCeti.Analysis.NeuralNetwork.MaxPool.Basic
+import Mathlib.Algebra.Order.Ring.Finset
 import TauCeti.Algebra.Order.Floor.Div
+import TauCeti.Data.Fin.PrefixCount
 
 /-!
 # Strided two-dimensional max pooling
@@ -22,9 +24,10 @@ channel `c`.
 This file describes these windows as a family `TauCeti.strideWindow2d kh kw s` in the sense of
 `TauCeti.maxPool`, and computes the largest number of windows containing one position, the
 constant `TauCeti.windowOverlap` whose square root is the least `ℓ²` Lipschitz constant of max
-pooling (`TauCeti.isLeast_sum_sq_maxPool_sub_maxPool`). It is the product of the overlaps of the
-row and column windows, and on one axis a position lies in at most `⌈k / s⌉` windows of stride
-`s ≥ 1`. So strided two-dimensional max pooling satisfies
+pooling (`TauCeti.isLeast_sum_sq_maxPool_sub_maxPool`). For `C ≠ 0` it is the product of the
+overlaps of the row and column windows, and on one axis a position lies in at most `⌈k / s⌉`
+windows of stride `s ≠ 0`, with equality for some position when the axis and the output are long
+enough. So for `s ≠ 0` strided two-dimensional max pooling satisfies
 `∑ (maxPool x - maxPool y)² ≤ ⌈kh / s⌉ ⌈kw / s⌉ ∑ (x - y)²`, for every image and output size.
 
 ## Main definitions
@@ -36,10 +39,12 @@ row and column windows, and on one axis a position lies in at most `⌈k / s⌉`
 ## Main results
 
 * `TauCeti.windowOverlap_strideWindow_le`: on one axis, a position lies in at most `k ⌈/⌉ s`
-  windows of size `k` and stride `s ≥ 1`.
-* `TauCeti.windowOverlap_strideWindow2d`: the overlap of the two-dimensional windows is the product
-  of the overlaps of the row and column windows.
-* `TauCeti.sum_sq_maxPool_strideWindow2d_sub_maxPool_le`: the `ℓ²` bound
+  windows of size `k` and stride `s ≠ 0`.
+* `TauCeti.windowOverlap_strideWindow`: for `s ≠ 0`, the overlap is `k ⌈/⌉ s` when the axis has at
+  least `k` positions and there are at least `k ⌈/⌉ s` windows.
+* `TauCeti.windowOverlap_strideWindow2d`: for `C ≠ 0`, the overlap of the two-dimensional windows is
+  the product of the overlaps of the row and column windows.
+* `TauCeti.sum_sq_maxPool_strideWindow2d_sub_maxPool_le`: for `s ≠ 0`, the `ℓ²` bound
   `∑ (maxPool x - maxPool y)² ≤ ⌈kh / s⌉ ⌈kw / s⌉ ∑ (x - y)²` for strided two-dimensional max
   pooling.
 
@@ -67,41 +72,55 @@ at the end of the axis. -/
 def strideWindow (k s : ℕ) (i : Fin H') : Finset (Fin H) :=
   {u | s * (i : ℕ) ≤ u ∧ (u : ℕ) < s * i + k}
 
+theorem strideWindow_def (k s : ℕ) (i : Fin H') :
+    strideWindow k s i = ({u | s * (i : ℕ) ≤ u ∧ (u : ℕ) < s * i + k} : Finset (Fin H)) := by
+  rw [strideWindow]
+
 @[simp]
 theorem mem_strideWindow {i : Fin H'} {u : Fin H} :
     u ∈ strideWindow k s i ↔ s * (i : ℕ) ≤ u ∧ (u : ℕ) < s * i + k := by
   simp [strideWindow]
 
+/-- For a positive stride `s`, the windows of size `k` containing the position `u` are those with
+index in `[⌈(u + 1 - k) / s⌉, ⌈(u + 1) / s⌉)`, with truncated subtraction. This counts them. -/
+theorem card_filter_mem_strideWindow (hs : s ≠ 0) (u : Fin H) :
+    #{i : Fin H' | u ∈ strideWindow k s i} =
+      min H' ((u + 1) ⌈/⌉ s) - (u + 1 - k) ⌈/⌉ s := by
+  have hs' := Nat.pos_of_ne_zero hs
+  rw [← Fin.card_filter_le_val_lt]
+  congr 1
+  ext i
+  rw [mem_filter_univ, mem_filter_univ, mem_strideWindow, ceilDiv_le_iff_le_mul hs',
+    (gc_mul_ceilDiv hs').lt_iff_lt]
+  omega
+
 /-- For a positive stride `s`, a position lies in at most `⌈k / s⌉ = k ⌈/⌉ s` windows of
 size `k`. -/
 theorem card_filter_mem_strideWindow_le (hs : s ≠ 0) (u : Fin H) :
     #{i : Fin H' | u ∈ strideWindow k s i} ≤ k ⌈/⌉ s := by
-  set A : Finset (Fin H') := {i | u ∈ strideWindow k s i}
-  rcases A.eq_empty_or_nonempty with hA | hA
-  · simp [hA]
-  -- The windows containing `u` have consecutive indices `m, m + 1, …`, and their starting points
-  -- `s m ≤ s i ≤ u < s m + k` lie in an interval of length `k`.
-  obtain ⟨m, hm, hmin⟩ := A.exists_min_image (fun i => (i : ℕ)) hA
-  have hm' : (u : ℕ) < s * m + k := (mem_strideWindow.1 (mem_filter.1 hm).2).2
-  have hmaps : ∀ i ∈ A, (i : ℕ) ∈ Ico (m : ℕ) (m + k ⌈/⌉ s) := fun i hi => by
-    have hi' : s * (i : ℕ) ≤ u := (mem_strideWindow.1 (mem_filter.1 hi).2).1
-    obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le (hmin i hi)
-    have hdk : s * d < k := by rw [hd, Nat.mul_add] at hi'; omega
-    have hd' : d + 1 ≤ k ⌈/⌉ s := by
-      rw [Nat.le_ceilDiv_iff_mul_lt (Nat.pos_of_ne_zero hs), Nat.add_mul, Nat.one_mul,
-        Nat.mul_comm]
-      omega
-    rw [mem_Ico]
-    omega
-  calc #A ≤ #(Ico (m : ℕ) (m + k ⌈/⌉ s)) :=
-        card_le_card_of_injOn (fun i => (i : ℕ)) hmaps Fin.val_injective.injOn
-    _ = k ⌈/⌉ s := by simp
+  have h : (u + 1 : ℕ) ⌈/⌉ s ≤ (u + 1 - k + k) ⌈/⌉ s :=
+    (gc_mul_ceilDiv (Nat.pos_of_ne_zero hs)).monotone_l (by omega)
+  have h' := Nat.add_ceilDiv_le (u + 1 - k) k s
+  rw [card_filter_mem_strideWindow hs]
+  omega
 
 /-- For a positive stride `s`, the largest number of windows of size `k` containing one position
 is at most `⌈k / s⌉ = k ⌈/⌉ s`. -/
 theorem windowOverlap_strideWindow_le (hs : s ≠ 0) :
     windowOverlap (strideWindow k s : Fin H' → Finset (Fin H)) ≤ k ⌈/⌉ s :=
   (windowOverlap_le_iff _).2 (card_filter_mem_strideWindow_le hs)
+
+/-- For a positive stride `s`, the bound `windowOverlap_strideWindow_le` is attained when the axis
+has at least `k` positions and there are at least `⌈k / s⌉ = k ⌈/⌉ s` windows: the position `k - 1`
+lies in the first `k ⌈/⌉ s` windows. -/
+theorem windowOverlap_strideWindow (hs : s ≠ 0) (hk : k ≤ H) (hH' : k ⌈/⌉ s ≤ H') :
+    windowOverlap (strideWindow k s : Fin H' → Finset (Fin H)) = k ⌈/⌉ s := by
+  refine le_antisymm (windowOverlap_strideWindow_le hs) ?_
+  rcases Nat.eq_zero_or_pos k with rfl | hk0
+  · simp
+  refine le_trans (le_of_eq ?_) (card_filter_mem_le_windowOverlap _ (⟨k - 1, by omega⟩ : Fin H))
+  rw [card_filter_mem_strideWindow hs]
+  simp [Nat.sub_add_cancel hk0, hH']
 
 end OneAxis
 
@@ -119,6 +138,11 @@ def strideWindow2d (kh kw s : ℕ) (k : Fin C × Fin H' × Fin W') :
     Finset (Fin C × Fin H × Fin W) :=
   {k.1} ×ˢ (strideWindow kh s k.2.1 ×ˢ strideWindow kw s k.2.2)
 
+theorem strideWindow2d_def (kh kw s : ℕ) (k : Fin C × Fin H' × Fin W') :
+    (strideWindow2d kh kw s k : Finset (Fin C × Fin H × Fin W)) =
+      {k.1} ×ˢ (strideWindow kh s k.2.1 ×ˢ strideWindow kw s k.2.2) := by
+  rw [strideWindow2d]
+
 @[simp]
 theorem mem_strideWindow2d {k : Fin C × Fin H' × Fin W'} {x : Fin C × Fin H × Fin W} :
     x ∈ strideWindow2d kh kw s k ↔
@@ -131,11 +155,11 @@ theorem card_filter_mem_strideWindow2d (x : Fin C × Fin H × Fin W) :
     #{k : Fin C × Fin H' × Fin W' | x ∈ strideWindow2d kh kw s k} =
       #{i : Fin H' | x.2.1 ∈ strideWindow kh s i} *
         #{j : Fin W' | x.2.2 ∈ strideWindow kw s j} := by
-  rw [← one_mul (_ * _), ← card_singleton x.1, ← card_product, ← card_product]
-  congr 1
-  ext ⟨c, i, j⟩
-  simp only [mem_filter, mem_univ, true_and, mem_product, mem_singleton, mem_strideWindow2d]
-  tauto
+  simp_rw [mem_strideWindow2d, ← univ_product_univ]
+  rw [filter_product (x.1 = ·) fun p : Fin H' × Fin W' =>
+      x.2.1 ∈ strideWindow kh s p.1 ∧ x.2.2 ∈ strideWindow kw s p.2,
+    filter_product (x.2.1 ∈ strideWindow kh s ·) (x.2.2 ∈ strideWindow kw s ·), filter_eq,
+    ite_eq_left (mem_univ _), card_product, card_product, card_singleton, one_mul]
 
 /-- On an image with at least one channel, the largest number of two-dimensional windows containing
 one position is the product of the largest numbers of row windows and of column windows containing
@@ -145,22 +169,8 @@ theorem windowOverlap_strideWindow2d [NeZero C] :
         (strideWindow2d kh kw s : Fin C × Fin H' × Fin W' → Finset (Fin C × Fin H × Fin W)) =
       windowOverlap (strideWindow kh s : Fin H' → Finset (Fin H)) *
         windowOverlap (strideWindow kw s : Fin W' → Finset (Fin W)) := by
-  refine le_antisymm ((windowOverlap_le_iff _).2 fun x => ?_) ?_
-  · rw [card_filter_mem_strideWindow2d]
-    exact Nat.mul_le_mul (card_filter_mem_le_windowOverlap _ _)
-      (card_filter_mem_le_windowOverlap _ _)
-  cases isEmpty_or_nonempty (Fin H)
-  · simp
-  cases isEmpty_or_nonempty (Fin W)
-  · simp
-  -- A position whose row and column each lie in the most windows attains the product.
-  obtain ⟨u, hu⟩ := exists_card_filter_mem_eq_windowOverlap
-    (strideWindow kh s : Fin H' → Finset (Fin H))
-  obtain ⟨v, hv⟩ := exists_card_filter_mem_eq_windowOverlap
-    (strideWindow kw s : Fin W' → Finset (Fin W))
-  rw [← hu, ← hv,
-    ← card_filter_mem_strideWindow2d (kh := kh) (kw := kw) (s := s) ((0 : Fin C), u, v)]
-  exact card_filter_mem_le_windowOverlap _ _
+  simp_rw [windowOverlap_def, card_filter_mem_strideWindow2d, ← univ_product_univ,
+    sup_product_left, sup_const univ_nonempty, Finset.sup_mul₀, Finset.mul_sup₀]
 
 /-- For a positive stride `s`, the largest number of `kh × kw` windows containing one position is
 at most `⌈kh / s⌉ ⌈kw / s⌉`. -/

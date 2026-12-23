@@ -195,6 +195,9 @@ when `ι` is empty. -/
 def windowOverlap : ℕ :=
   univ.sup fun i => #{k | i ∈ S k}
 
+theorem windowOverlap_def : windowOverlap S = univ.sup fun i => #{k | i ∈ S k} := by
+  rw [windowOverlap]
+
 theorem card_filter_mem_le_windowOverlap (i : ι) : #{k | i ∈ S k} ≤ windowOverlap S :=
   le_sup (f := fun i => #{k | i ∈ S k}) (mem_univ i)
 

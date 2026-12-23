@@ -79,29 +79,17 @@ section Strided
 /-- Windows of size `2` and stride `2` on an axis of length `4` do not overlap. -/
 theorem windowOverlap_strideWindow_two_two :
     windowOverlap (strideWindow 2 2 : Fin 2 → Finset (Fin 4)) = 1 := by
-  refine le_antisymm ((windowOverlap_strideWindow_le (by norm_num)).trans
-    (by norm_num [Nat.ceilDiv_eq_add_pred_div])) ?_
-  refine le_trans ?_ (card_filter_mem_le_windowOverlap _ (0 : Fin 4))
-  simp only [mem_strideWindow]
-  decide
+  rw [windowOverlap_strideWindow] <;> norm_num [Nat.ceilDiv_eq_add_pred_div]
 
 /-- Windows of size `2` and stride `1` on an axis of length `3` both contain the middle position. -/
 theorem windowOverlap_strideWindow_two_one :
     windowOverlap (strideWindow 2 1 : Fin 2 → Finset (Fin 3)) = 2 := by
-  refine le_antisymm ((windowOverlap_strideWindow_le (by norm_num)).trans
-    (by norm_num [Nat.ceilDiv_eq_add_pred_div])) ?_
-  refine le_trans ?_ (card_filter_mem_le_windowOverlap _ (1 : Fin 3))
-  simp only [mem_strideWindow]
-  decide
+  rw [windowOverlap_strideWindow] <;> norm_num [Nat.ceilDiv_eq_add_pred_div]
 
 /-- Windows of size `3` and stride `2` on an axis of length `5` both contain the middle position. -/
 theorem windowOverlap_strideWindow_three_two :
     windowOverlap (strideWindow 3 2 : Fin 2 → Finset (Fin 5)) = 2 := by
-  refine le_antisymm ((windowOverlap_strideWindow_le (by norm_num)).trans
-    (by norm_num [Nat.ceilDiv_eq_add_pred_div])) ?_
-  refine le_trans ?_ (card_filter_mem_le_windowOverlap _ (2 : Fin 5))
-  simp only [mem_strideWindow]
-  decide
+  rw [windowOverlap_strideWindow] <;> norm_num [Nat.ceilDiv_eq_add_pred_div]
 
 /-- Max pooling over the non-overlapping `2 × 2` windows of stride `2` on a `4 × 4` image is
 `1`-Lipschitz in `ℓ²`, and `1` is the least constant. -/
