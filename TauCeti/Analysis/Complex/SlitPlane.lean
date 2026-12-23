@@ -1014,6 +1014,34 @@ theorem isConnected_setOf_neg_mem_slitPlane : IsConnected {z : ℂ | -z ∈ slit
   ((starConvex_ofReal_setOf_neg_mem_slitPlane (x := -1) neg_one_lt_zero).isPathConnected
     (by simp)).isConnected
 
+/-- The plane minus `0` and the ray `[1, ∞)`, `{z | z ≠ 0 ∧ 1 - z ∈ slitPlane}`, is
+path-connected: it is the union of the plane slit along the complement of `(0, 1)` and the plane
+slit along the complement of `(-∞, 0)`, which are star-shaped about `1 / 2` and `-1` and both
+contain `I`. -/
+theorem isPathConnected_setOf_ne_zero_and_one_sub_mem_slitPlane :
+    IsPathConnected {z : ℂ | z ≠ 0 ∧ 1 - z ∈ slitPlane} := by
+  have hA : IsPathConnected {z : ℂ | z.im ≠ 0 ∨ z.re ∈ Set.Ioo (0 : ℝ) 1} :=
+    ((convex_Ioo (0 : ℝ) 1).starConvex_setOf_im_ne_zero_or_re_mem
+      (c := 1 / 2) (by norm_num)).isPathConnected (by norm_num)
+  have hB : IsPathConnected {z : ℂ | z.im ≠ 0 ∨ z.re ∈ Set.Iio (0 : ℝ)} :=
+    ((convex_Iio (0 : ℝ)).starConvex_setOf_im_ne_zero_or_re_mem
+      (c := -1) (by norm_num)).isPathConnected (by norm_num)
+  convert hA.union hB ⟨I, by simp, by simp⟩ using 1
+  ext z
+  simp only [Set.mem_ofPred_eq, Set.mem_union, mem_slitPlane_iff, sub_re, one_re, sub_im, one_im,
+    Set.mem_Ioo, Set.mem_Iio, ne_eq, Complex.ext_iff, zero_re, zero_im, sub_pos]
+  by_cases him : z.im = 0
+  · simp only [him, sub_self, and_true, not_true_eq_false, or_false, false_or]
+    constructor
+    · rintro ⟨hre, hlt⟩
+      rcases lt_or_gt_of_ne hre with h | h
+      · exact Or.inr h
+      · exact Or.inl ⟨h, hlt⟩
+    · rintro (⟨h, hlt⟩ | h)
+      · exact ⟨h.ne', hlt⟩
+      · exact ⟨h.ne, by linarith⟩
+  · simp [him]
+
 /-- A closed ball centered at `1` lies in the slit plane iff its radius is strictly less than
 `1`. -/
 @[simp]
