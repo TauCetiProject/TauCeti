@@ -36,6 +36,12 @@ over `h : H`. Its dual objective is
   `α : ι → ℝ`, with `h_α = ∑ⱼ αⱼ yⱼ K(·, xⱼ)`, margins `mᵢ = yᵢ h(xᵢ)` and slacks
   `ξᵢ = max(0, 1 - mᵢ)`, `svmObjective H λ S h - 2λ kernelDual H S α` is
   `λ ‖h - h_α‖² + ∑ᵢ (2λ αᵢ (mᵢ - 1 + ξᵢ) + (n⁻¹ - 2λ αᵢ) ξᵢ)`.
+* `TauCeti.softObjective_sub_two_mul_kernelDual`: the same identity for the objective with
+  offset `b`, `λ ‖h‖² + n⁻¹ ∑ᵢ max(0, 1 - yᵢ (h(xᵢ) + b))`, which has the extra term
+  `-2λ b ∑ᵢ αᵢ yᵢ`.
+* `TauCeti.sum_slack_terms_nonneg`, `TauCeti.sum_slack_terms_eq_zero_iff`: on the box the slack
+  terms of the identity have a nonnegative sum, which vanishes exactly under the complementary
+  slackness conditions.
 * `TauCeti.two_mul_kernelDual_le_svmObjective`: weak duality on the box, for `λ ≥ 0`.
 * `TauCeti.exists_isMaxOn_kernelDual`: for `C ≥ 0` the dual has a maximizer on the box `[0, C]ⁿ`.
 * `TauCeti.isMaxOn_kernelDual_iff_of_mem_Icc`: a point of the box `[0, C]ⁿ` maximizes the dual
@@ -150,10 +156,39 @@ theorem kernelDual_eq_sum_sub_norm_sq (S : ι → X × Bool) (α : ι → ℝ) :
   rw [kernelExpansion_apply, Finset.mul_sum, Finset.mul_sum]
   exact Finset.sum_congr rfl fun j _ ↦ by ring
 
+/-- **The duality identity with offset.** For `h : H`, `b : ℝ` and `α : ι → ℝ`, with the kernel
+expansion `h_α = kernelExpansion H S α`, margins `Mᵢ = yᵢ (h(xᵢ) + b)` and slacks
+`ξᵢ = max(0, 1 - Mᵢ)`, the gap between `λ ‖h‖² + n⁻¹ ∑ᵢ ξᵢ` and `2λ` times the dual objective is
+`λ ‖h - h_α‖² + ∑ᵢ (2λ αᵢ (Mᵢ - 1 + ξᵢ) + (n⁻¹ - 2λ αᵢ) ξᵢ) - 2λ b ∑ᵢ αᵢ yᵢ`. -/
+theorem softObjective_sub_two_mul_kernelDual (lam : ℝ) (S : ι → X × Bool) (h : H) (b : ℝ)
+    (α : ι → ℝ) :
+    lam * ‖h‖ ^ 2 + (Fintype.card ι : ℝ)⁻¹ *
+        ∑ i, max 0 (1 - labelSign (S i).2 * (h (S i).1 + b)) -
+        2 * lam * kernelDual H S α =
+      lam * ‖h - kernelExpansion H S α‖ ^ 2 +
+        ∑ i, (2 * lam * α i * (labelSign (S i).2 * (h (S i).1 + b) - 1 +
+            max 0 (1 - labelSign (S i).2 * (h (S i).1 + b))) +
+          ((Fintype.card ι : ℝ)⁻¹ - 2 * lam * α i) *
+            max 0 (1 - labelSign (S i).2 * (h (S i).1 + b))) -
+        2 * lam * b * ∑ i, α i * labelSign (S i).2 := by
+  have hs : ∑ i, (2 * lam * α i * (labelSign (S i).2 * (h (S i).1 + b) - 1 +
+        max 0 (1 - labelSign (S i).2 * (h (S i).1 + b))) +
+      ((Fintype.card ι : ℝ)⁻¹ - 2 * lam * α i) *
+        max 0 (1 - labelSign (S i).2 * (h (S i).1 + b))) =
+      2 * lam * ∑ i, α i * (labelSign (S i).2 * h (S i).1) +
+        2 * lam * b * ∑ i, α i * labelSign (S i).2 - 2 * lam * ∑ i, α i +
+        (Fintype.card ι : ℝ)⁻¹ * ∑ i, max 0 (1 - labelSign (S i).2 * (h (S i).1 + b)) := by
+    rw [Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib,
+      ← Finset.sum_sub_distrib, ← Finset.sum_add_distrib]
+    exact Finset.sum_congr rfl fun i _ ↦ by ring
+  rw [hs, norm_sub_sq_real, inner_kernelExpansion, kernelDual_eq_sum_sub_norm_sq]
+  ring
+
 /-- **The duality identity.** For `h : H` and `α : ι → ℝ`, with the kernel expansion
 `h_α = kernelExpansion H S α`, margins `mᵢ = yᵢ h(xᵢ)` and slacks `ξᵢ = max(0, 1 - mᵢ)`, the
 gap between the objective and `2λ` times the dual objective is
-`λ ‖h - h_α‖² + ∑ᵢ (2λ αᵢ (mᵢ - 1 + ξᵢ) + (n⁻¹ - 2λ αᵢ) ξᵢ)`. -/
+`λ ‖h - h_α‖² + ∑ᵢ (2λ αᵢ (mᵢ - 1 + ξᵢ) + (n⁻¹ - 2λ αᵢ) ξᵢ)`. This is the duality identity
+with offset `softObjective_sub_two_mul_kernelDual` at offset `0`. -/
 theorem svmObjective_sub_two_mul_kernelDual (lam : ℝ) (S : ι → X × Bool) (h : H)
     (α : ι → ℝ) :
     svmObjective H lam S h - 2 * lam * kernelDual H S α =
@@ -162,32 +197,66 @@ theorem svmObjective_sub_two_mul_kernelDual (lam : ℝ) (S : ι → X × Bool) (
             max 0 (1 - labelSign (S i).2 * h (S i).1)) +
           ((Fintype.card ι : ℝ)⁻¹ - 2 * lam * α i) *
             max 0 (1 - labelSign (S i).2 * h (S i).1)) := by
-  have hs : ∑ i, (2 * lam * α i * (labelSign (S i).2 * h (S i).1 - 1 +
-        max 0 (1 - labelSign (S i).2 * h (S i).1)) +
-      ((Fintype.card ι : ℝ)⁻¹ - 2 * lam * α i) * max 0 (1 - labelSign (S i).2 * h (S i).1)) =
-      2 * lam * ∑ i, α i * (labelSign (S i).2 * h (S i).1) - 2 * lam * ∑ i, α i +
-        (Fintype.card ι : ℝ)⁻¹ * ∑ i, max 0 (1 - labelSign (S i).2 * h (S i).1) := by
-    rw [Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_sub_distrib,
-      ← Finset.sum_add_distrib]
-    exact Finset.sum_congr rfl fun i _ ↦ by ring
-  rw [hs, norm_sub_sq_real, inner_kernelExpansion,
-    kernelDual_eq_sum_sub_norm_sq, svmObjective_def, div_eq_inv_mul]
-  ring
+  have e := softObjective_sub_two_mul_kernelDual lam S h 0 α
+  simp only [add_zero, mul_zero, zero_mul, sub_zero] at e
+  rw [svmObjective_def, div_eq_inv_mul, add_comm]
+  exact e
 
 variable {lam : ℝ}
 
-omit [CompleteSpace H] in
-/-- On the box, the terms of the duality identity beyond `λ ‖h - h_α‖²` are nonnegative. -/
-private theorem sum_gap_nonneg (S : ι → X × Bool) (h : H) {α : ι → ℝ}
+/-- On the box `[0, (2λn)⁻¹]ⁿ`, the slack terms `2λ αᵢ (mᵢ - 1 + ξᵢ) + (n⁻¹ - 2λ αᵢ) ξᵢ` of the
+duality identity, with `ξᵢ = max(0, 1 - mᵢ)`, have a nonnegative sum for all margins `m`. -/
+theorem sum_slack_terms_nonneg (m : ι → ℝ) {α : ι → ℝ}
     (hα : α ∈ Icc 0 fun _ ↦ (2 * lam * Fintype.card ι)⁻¹) :
-    0 ≤ ∑ i, (2 * lam * α i * (labelSign (S i).2 * h (S i).1 - 1 +
-            max 0 (1 - labelSign (S i).2 * h (S i).1)) +
-          ((Fintype.card ι : ℝ)⁻¹ - 2 * lam * α i) *
-            max 0 (1 - labelSign (S i).2 * h (S i).1)) := by
+    0 ≤ ∑ i, (2 * lam * α i * (m i - 1 + max 0 (1 - m i)) +
+      ((Fintype.card ι : ℝ)⁻¹ - 2 * lam * α i) * max 0 (1 - m i)) := by
   refine Finset.sum_nonneg fun i _ ↦ ?_
   have hi := mul_mem_Icc_inv_of_mem_Icc_mul_inv (Nat.cast_nonneg _) ⟨hα.1 i, hα.2 i⟩
   refine add_nonneg (mul_nonneg hi.1 ?_) (mul_nonneg (sub_nonneg.2 hi.2) (le_max_left _ _))
-  linarith [le_max_right 0 (1 - labelSign (S i).2 * h (S i).1)]
+  linarith [le_max_right 0 (1 - m i)]
+
+/-- **Complementary slackness in the duality identity.** For `λ > 0` and `α` in the box
+`[0, C]ⁿ`, `C = (2λn)⁻¹`, the sum of the slack terms `2λ αᵢ (mᵢ - 1 + ξᵢ) + (n⁻¹ - 2λ αᵢ) ξᵢ`,
+with `ξᵢ = max(0, 1 - mᵢ)`, vanishes (equivalently, every one of these summands vanishes)
+exactly when the margins satisfy `mᵢ ≤ 1` where `αᵢ > 0` and `mᵢ ≥ 1` where `αᵢ < C`. -/
+theorem sum_slack_terms_eq_zero_iff (hlam : 0 < lam) (m : ι → ℝ) {α : ι → ℝ}
+    (hα : α ∈ Icc 0 fun _ ↦ (2 * lam * Fintype.card ι)⁻¹) :
+    ∑ i, (2 * lam * α i * (m i - 1 + max 0 (1 - m i)) +
+      ((Fintype.card ι : ℝ)⁻¹ - 2 * lam * α i) * max 0 (1 - m i)) = 0 ↔
+      ∀ i, (0 < α i → m i ≤ 1) ∧ (α i < (2 * lam * Fintype.card ι)⁻¹ → 1 ≤ m i) := by
+  have hw : ∀ i, 2 * lam * α i ∈ Icc 0 (Fintype.card ι : ℝ)⁻¹ := fun i ↦
+    mul_mem_Icc_inv_of_mem_Icc_mul_inv (Nat.cast_nonneg _) ⟨hα.1 i, hα.2 i⟩
+  have h₁ : ∀ i, 0 ≤ m i - 1 + max 0 (1 - m i) := fun i ↦ by
+    linarith [le_max_right 0 (1 - m i)]
+  refine ⟨fun hz i ↦ ?_, fun hm ↦ Finset.sum_eq_zero fun i _ ↦ ?_⟩
+  · -- Each summand is a sum of two nonnegative products, so both products vanish.
+    have h0 := (add_eq_zero_iff_of_nonneg_left (mul_nonneg (hw i).1 (h₁ i))
+      (mul_nonneg (sub_nonneg.2 (hw i).2) (le_max_left _ _))).1
+      ((Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦ add_nonneg (mul_nonneg (hw i).1 (h₁ i))
+        (mul_nonneg (sub_nonneg.2 (hw i).2) (le_max_left _ _))).1 hz i (Finset.mem_univ _))
+    refine ⟨fun hpos ↦ ?_, fun hlt ↦ ?_⟩
+    · have h0 := h0.1
+      rw [mul_eq_zero, or_iff_right (by positivity)] at h0
+      linarith [le_max_left 0 (1 - m i)]
+    · have h0 := h0.2
+      have hlt' : 2 * lam * α i < (Fintype.card ι : ℝ)⁻¹ := by
+        rw [← mul_inv_cancel_left₀ (by positivity : (2 * lam) ≠ 0) (Fintype.card ι : ℝ)⁻¹,
+          ← mul_inv]
+        exact mul_lt_mul_of_pos_left hlt (by positivity)
+      rw [mul_eq_zero, or_iff_right (sub_ne_zero.2 hlt'.ne')] at h0
+      linarith [le_max_right 0 (1 - m i)]
+  · -- The first product vanishes where `αᵢ = 0` or `mᵢ ≤ 1`, the second where `mᵢ ≥ 1` or
+    -- `αᵢ = C`.
+    have e₁ : 2 * lam * α i * (m i - 1 + max 0 (1 - m i)) = 0 := by
+      rcases (hα.1 i).eq_or_lt with h0 | h0
+      · rw [← h0, Pi.zero_apply, mul_zero, zero_mul]
+      · rw [max_eq_right (by linarith [(hm i).1 h0])]
+        ring
+    have e₂ : ((Fintype.card ι : ℝ)⁻¹ - 2 * lam * α i) * max 0 (1 - m i) = 0 := by
+      rcases (hα.2 i).lt_or_eq with hlt | heq
+      · rw [max_eq_left (by linarith [(hm i).2 hlt]), mul_zero]
+      · rw [heq, mul_inv, mul_inv_cancel_left₀ (by positivity), sub_self, zero_mul]
+    rw [e₁, e₂, add_zero]
 
 /-- **Weak duality**: for `λ ≥ 0`, the objective is at least `2λ` times the dual objective at
 every point of the box `[0, (2λn)⁻¹]ⁿ`. -/
@@ -195,7 +264,7 @@ theorem two_mul_kernelDual_le_svmObjective (hlam : 0 ≤ lam) (S : ι → X × B
     {α : ι → ℝ} (hα : α ∈ Icc 0 fun _ ↦ (2 * lam * Fintype.card ι)⁻¹) :
     2 * lam * kernelDual H S α ≤ svmObjective H lam S h := by
   have := svmObjective_sub_two_mul_kernelDual lam S h α
-  have := sum_gap_nonneg S h hα
+  have := sum_slack_terms_nonneg (fun i ↦ labelSign (S i).2 * h (S i).1) hα
   nlinarith [sq_nonneg ‖h - kernelExpansion H S α‖]
 
 /-- The dual objective is a concave quadratic: its exact expansion around `α`, with the margins
@@ -240,6 +309,19 @@ theorem kernelDual_add_single (S : ι → X × Bool) [DecidableEq ι] (α : ι �
       t ^ 2 * ‖RKHS.kerFun H (S i).1 1‖ ^ 2 := by
     simp [norm_smul, mul_pow, abs_labelSign]
   rw [hs, hn]
+
+/-- Moving a dual point along a direction `d` changes the dual objective by a concave quadratic
+in the step. -/
+theorem kernelDual_add_smul (S : ι → X × Bool) (α d : ι → ℝ) (t : ℝ) :
+    kernelDual H S (α + t • d) = kernelDual H S α +
+      t * ∑ i, d i * (1 - labelSign (S i).2 * kernelExpansion H S α (S i).1) -
+        t ^ 2 * ‖kernelExpansion H S d‖ ^ 2 / 2 := by
+  rw [kernelDual_eq_add_sum_sub_norm_sq S α, add_sub_cancel_left, map_smul, norm_smul,
+    Real.norm_eq_abs, mul_pow, sq_abs, Finset.mul_sum]
+  congr 2
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, add_sub_cancel_left]
+  ring
 
 /-- A maximizer of the dual objective on the box satisfies complementary slackness: moving one
 coordinate inside the box does not increase the dual objective. -/
@@ -314,26 +396,12 @@ private theorem svmObjective_kernelExpansion (hlam : 0 < lam) (S : ι → X × B
     (hα : α ∈ Icc 0 fun _ ↦ (2 * lam * Fintype.card ι)⁻¹)
     (hmax : IsMaxOn (kernelDual H S) (Icc 0 fun _ ↦ (2 * lam * Fintype.card ι)⁻¹) α) :
     svmObjective H lam S (kernelExpansion H S α) = 2 * lam * kernelDual H S α := by
-  have hs := (isMaxOn_kernelDual_iff_of_mem_Icc S hα).1 hmax
+  have hz := (sum_slack_terms_eq_zero_iff hlam
+    (fun i ↦ labelSign (S i).2 * kernelExpansion H S α (S i).1) hα).2
+    ((isMaxOn_kernelDual_iff_of_mem_Icc S hα).1 hmax)
   have e := svmObjective_sub_two_mul_kernelDual lam S (kernelExpansion H S α) α
-  rw [Finset.sum_eq_zero fun i _ ↦ ?_] at e
-  · simp only [sub_self, norm_zero] at e
-    linarith
-  have h0i : 0 ≤ α i := hα.1 i
-  have hCi : α i ≤ (2 * lam * Fintype.card ι)⁻¹ := hα.2 i
-  have : Nonempty ι := ⟨i⟩
-  rcases h0i.eq_or_lt with h0 | hpos
-  · have hm := (hs i).2 (h0 ▸ (by positivity : 0 < (2 * lam * Fintype.card ι)⁻¹))
-    rw [← h0, max_eq_left (by linarith)]
-    ring
-  · have hm := (hs i).1 hpos
-    rw [max_eq_right (by linarith)]
-    rcases hCi.lt_or_eq with hlt | heq
-    · rw [le_antisymm hm ((hs i).2 hlt)]
-      ring
-    · rw [heq]
-      field_simp
-      ring
+  rw [hz, sub_self, norm_zero] at e
+  linarith
 
 /-- At a maximizer of the dual objective on the box, the kernel expansion minimizes the
 objective. -/
@@ -352,7 +420,7 @@ private theorem eq_kernelExpansion_of_isMinOn (hlam : 0 < lam) (S : ι → X × 
     (hmax : IsMaxOn (kernelDual H S) (Icc 0 fun _ ↦ (2 * lam * Fintype.card ι)⁻¹) α) {h : H}
     (hh : IsMinOn (svmObjective H lam S) univ h) : h = kernelExpansion H S α := by
   have e := svmObjective_sub_two_mul_kernelDual lam S h α
-  have g := sum_gap_nonneg S h hα
+  have g := sum_slack_terms_nonneg (fun i ↦ labelSign (S i).2 * h (S i).1) hα
   have hle : svmObjective H lam S h ≤ svmObjective H lam S (kernelExpansion H S α) :=
     hh (mem_univ _)
   rw [svmObjective_kernelExpansion hlam S hα hmax] at hle
@@ -360,13 +428,16 @@ private theorem eq_kernelExpansion_of_isMinOn (hlam : 0 < lam) (S : ι → X × 
   rw [← sub_eq_zero, ← norm_eq_zero]
   exact (sq_nonpos_iff _).mp hsq
 
+/-- The dual objective is continuous. -/
+theorem continuous_kernelDual (S : ι → X × Bool) : Continuous (kernelDual H S) := by
+  unfold kernelDual
+  fun_prop
+
 /-- For `C ≥ 0`, the dual objective has a maximizer on the box `[0, C]ⁿ`. -/
 theorem exists_isMaxOn_kernelDual {C : ℝ} (hC : 0 ≤ C) (S : ι → X × Bool) :
     ∃ α ∈ Icc (0 : ι → ℝ) (fun _ ↦ C), IsMaxOn (kernelDual H S) (Icc 0 fun _ ↦ C) α := by
-  have hc : Continuous (kernelDual H S) := by
-    unfold kernelDual
-    fun_prop
-  exact isCompact_Icc.exists_isMaxOn (nonempty_Icc.2 fun _ ↦ hC) hc.continuousOn
+  exact isCompact_Icc.exists_isMaxOn (nonempty_Icc.2 fun _ ↦ hC)
+    (continuous_kernelDual S).continuousOn
 
 /-- At a maximizer of the dual objective on the box, the support vector machine is the kernel
 expansion. -/

@@ -36,15 +36,21 @@ maximized over the box `0 ≤ αᵢ ≤ C = (2λn)⁻¹` cut by the hyperplane `
   interval.
 * `TauCeti.setOf_isMinOn_softObjective_eq_singleton`: at a free index, `0 < αᵢ < C`, the
   optimal offset is unique, `b = yᵢ - h_α(xᵢ)`.
+* `TauCeti.two_mul_kernelDual_le_softObjective`, `TauCeti.softObjective_eq_two_mul_kernelDual_iff`:
+  weak duality with offset on the cut box, with equality exactly when `h = h_α` and the margins
+  satisfy the complementary slackness conditions.
+* `TauCeti.Icc_inter_setOf_sum_mul_labelSign_eq_singleton`: with one label only, the cut box is
+  `{0}`.
 * `TauCeti.setOf_isMinOn_softObjective_eq_of_forall_eq`: for a nonempty sample with one label
   `y` only, the optimal offsets are the `b` with `y b ≥ 1`, an unbounded interval.
 
-The proof needs no constraint qualification. The duality identity with offset writes the gap
-between the objective and `2λ` times the dual as `λ ‖h - h_α‖²` plus terms that are
-nonnegative on the box, minus `2λ b ∑ᵢ αᵢ yᵢ`, which vanishes on the hyperplane. An offset
-closing the gap at a dual maximizer is found by moving pairs of coordinates along the
-hyperplane: a maximizer admits no improving step `α + t (yᵢ eᵢ - yⱼ eⱼ)`, and this separates the
-lower bounds on `b` coming from the margin conditions from the upper bounds.
+The proof needs no constraint qualification. The duality identity with offset,
+`TauCeti.softObjective_sub_two_mul_kernelDual`, writes the gap between the objective and `2λ`
+times the dual as `λ ‖h - h_α‖²` plus terms that are nonnegative on the box, minus
+`2λ b ∑ᵢ αᵢ yᵢ`, which vanishes on the hyperplane. An offset closing the gap at a dual maximizer
+is found by moving pairs of coordinates along the hyperplane: a maximizer admits no improving
+step `α + t (yᵢ eᵢ - yⱼ eⱼ)` that stays inside the box, and this separates the lower bounds on
+`b` coming from the margin conditions from the upper bounds.
 
 ## References
 
@@ -64,86 +70,24 @@ namespace TauCeti
 variable {X H ι : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
   [RKHS ℝ H X ℝ] [Fintype ι] {lam : ℝ}
 
-/-- **The duality identity with offset.** For `(h, b) : H × ℝ` and `α : ι → ℝ`, with margins
-`Mᵢ = yᵢ (h(xᵢ) + b)`, the gap between the soft-margin objective and `2λ` times the dual is
-`λ ‖h - h_α‖² + ∑ᵢ (2λ αᵢ max(Mᵢ - 1, 0) + (n⁻¹ - 2λ αᵢ) max(0, 1 - Mᵢ)) - 2λ b ∑ᵢ αᵢ yᵢ`. -/
-private theorem softObjective_sub_two_mul_kernelDual (lam : ℝ) (S : ι → X × Bool) (p : H × ℝ)
-    (α : ι → ℝ) :
-    lam * ‖p.1‖ ^ 2 + (Fintype.card ι : ℝ)⁻¹ *
-        ∑ i, max 0 (1 - labelSign (S i).2 * (p.1 (S i).1 + p.2)) -
-        2 * lam * kernelDual H S α =
-      lam * ‖p.1 - kernelExpansion H S α‖ ^ 2 +
-        ∑ i, (2 * lam * α i * max (labelSign (S i).2 * (p.1 (S i).1 + p.2) - 1) 0 +
-          ((Fintype.card ι : ℝ)⁻¹ - 2 * lam * α i) *
-            max 0 (1 - labelSign (S i).2 * (p.1 (S i).1 + p.2))) -
-        2 * lam * p.2 * ∑ i, α i * labelSign (S i).2 := by
-  have hs : ∑ i, (2 * lam * α i * max (labelSign (S i).2 * (p.1 (S i).1 + p.2) - 1) 0 +
-        ((Fintype.card ι : ℝ)⁻¹ - 2 * lam * α i) *
-          max 0 (1 - labelSign (S i).2 * (p.1 (S i).1 + p.2))) =
-      2 * lam * ∑ i, α i * (labelSign (S i).2 * p.1 (S i).1) +
-        2 * lam * p.2 * ∑ i, α i * labelSign (S i).2 - 2 * lam * ∑ i, α i +
-        (Fintype.card ι : ℝ)⁻¹ * ∑ i, max 0 (1 - labelSign (S i).2 * (p.1 (S i).1 + p.2)) := by
-    rw [mul_sum, mul_sum, mul_sum, mul_sum, ← sum_add_distrib, ← sum_sub_distrib,
-      ← sum_add_distrib]
-    refine sum_congr rfl fun i _ ↦ ?_
-    have hmax : max (labelSign (S i).2 * (p.1 (S i).1 + p.2) - 1) 0 =
-        labelSign (S i).2 * (p.1 (S i).1 + p.2) - 1 +
-          max 0 (1 - labelSign (S i).2 * (p.1 (S i).1 + p.2)) := by
-      rw [← max_add_add_left]
-      simp
-    rw [hmax]
-    ring
-  rw [hs, norm_sub_sq_real, inner_kernelExpansion, kernelDual_eq_sum_sub_norm_sq]
-  ring
-
-/-- A term of the duality identity is nonnegative when its weight `a` lies in `[0, c]`. -/
-private theorem slack_term_nonneg {a c m : ℝ} (ha : a ∈ Icc 0 c) :
-    0 ≤ a * max (m - 1) 0 + (c - a) * max 0 (1 - m) :=
-  add_nonneg (mul_nonneg ha.1 (le_max_right _ _)) (mul_nonneg (sub_nonneg.2 ha.2) (le_max_left _ _))
-
 /-- **Weak duality with offset**: for `λ ≥ 0`, the soft-margin objective is at least `2λ` times
 the dual at every point of the box `[0, (2λn)⁻¹]ⁿ` on the hyperplane `∑ᵢ αᵢ yᵢ = 0`. -/
-private theorem two_mul_kernelDual_le_softObjective (hlam : 0 ≤ lam) (S : ι → X × Bool)
+theorem two_mul_kernelDual_le_softObjective (hlam : 0 ≤ lam) (S : ι → X × Bool)
     (p : H × ℝ) {α : ι → ℝ}
     (hα : α ∈ Icc 0 (fun _ ↦ (2 * lam * Fintype.card ι)⁻¹) ∩
       {α | ∑ i, α i * labelSign (S i).2 = 0}) :
     2 * lam * kernelDual H S α ≤ lam * ‖p.1‖ ^ 2 + (Fintype.card ι : ℝ)⁻¹ *
       ∑ i, max 0 (1 - labelSign (S i).2 * (p.1 (S i).1 + p.2)) := by
-  have e := softObjective_sub_two_mul_kernelDual lam S p α
-  rw [show ∑ i, α i * labelSign (S i).2 = 0 from hα.2, mul_zero, sub_zero] at e
-  have hs := sum_nonneg fun i (_ : i ∈ Finset.univ) ↦ slack_term_nonneg
-    (m := labelSign (S i).2 * (p.1 (S i).1 + p.2))
-    (mul_mem_Icc_inv_of_mem_Icc_mul_inv (Nat.cast_nonneg _) ⟨hα.1.1 i, hα.1.2 i⟩)
+  have e := softObjective_sub_two_mul_kernelDual lam S p.1 p.2 α
+  rw [Set.mem_ofPred.mp hα.2, mul_zero, sub_zero] at e
+  have hs := sum_slack_terms_nonneg (fun i ↦ labelSign (S i).2 * (p.1 (S i).1 + p.2)) hα.1
   have := mul_nonneg hlam (sq_nonneg ‖p.1 - kernelExpansion H S α‖)
   linarith
-
-omit [CompleteSpace H] in
-/-- Where the margins satisfy the complementary slackness conditions at a point `α` of the box,
-every term of the duality identity beyond `λ ‖h - h_α‖²` vanishes. -/
-private theorem sum_slack_terms_eq_zero (hlam : 0 < lam) (S : ι → X × Bool) (p : H × ℝ)
-    {α : ι → ℝ} (hα : α ∈ Icc 0 (fun _ ↦ (2 * lam * Fintype.card ι)⁻¹))
-    (hm : ∀ i, (0 < α i → labelSign (S i).2 * (p.1 (S i).1 + p.2) ≤ 1) ∧
-      (α i < (2 * lam * Fintype.card ι)⁻¹ → 1 ≤ labelSign (S i).2 * (p.1 (S i).1 + p.2))) :
-    ∑ i, (2 * lam * α i * max (labelSign (S i).2 * (p.1 (S i).1 + p.2) - 1) 0 +
-      ((Fintype.card ι : ℝ)⁻¹ - 2 * lam * α i) *
-        max 0 (1 - labelSign (S i).2 * (p.1 (S i).1 + p.2))) = 0 := by
-  refine sum_eq_zero fun i _ ↦ ?_
-  -- The first term vanishes where `αᵢ = 0` or `Mᵢ ≤ 1`, the second where `Mᵢ ≥ 1` or `αᵢ = C`.
-  have h₁ : 2 * lam * α i * max (labelSign (S i).2 * (p.1 (S i).1 + p.2) - 1) 0 = 0 := by
-    rcases (hα.1 i).eq_or_lt with h0 | h0
-    · rw [← h0, Pi.zero_apply, mul_zero, zero_mul]
-    · rw [max_eq_right (by linarith [(hm i).1 h0]), mul_zero]
-  have h₂ : ((Fintype.card ι : ℝ)⁻¹ - 2 * lam * α i) *
-      max 0 (1 - labelSign (S i).2 * (p.1 (S i).1 + p.2)) = 0 := by
-    rcases (hα.2 i).lt_or_eq with hlt | heq
-    · rw [max_eq_left (by linarith [(hm i).2 hlt]), mul_zero]
-    · rw [heq, mul_inv, mul_inv_cancel_left₀ (by positivity), sub_self, zero_mul]
-  rw [h₁, h₂, add_zero]
 
 /-- At a point `α` of the box on the hyperplane, the soft-margin objective at `(h, b)` equals
 `2λ` times the dual exactly when `h = h_α` and the margins satisfy the complementary slackness
 conditions. -/
-private theorem softObjective_eq_two_mul_kernelDual_iff (hlam : 0 < lam) (S : ι → X × Bool)
+theorem softObjective_eq_two_mul_kernelDual_iff (hlam : 0 < lam) (S : ι → X × Bool)
     (p : H × ℝ) {α : ι → ℝ}
     (hα : α ∈ Icc 0 (fun _ ↦ (2 * lam * Fintype.card ι)⁻¹) ∩
       {α | ∑ i, α i * labelSign (S i).2 = 0}) :
@@ -153,34 +97,18 @@ private theorem softObjective_eq_two_mul_kernelDual_iff (hlam : 0 < lam) (S : ι
       p.1 = kernelExpansion H S α ∧
         ∀ i, (0 < α i → labelSign (S i).2 * (p.1 (S i).1 + p.2) ≤ 1) ∧
           (α i < (2 * lam * Fintype.card ι)⁻¹ → 1 ≤ labelSign (S i).2 * (p.1 (S i).1 + p.2)) := by
-  have e := softObjective_sub_two_mul_kernelDual lam S p α
-  rw [show ∑ i, α i * labelSign (S i).2 = 0 from hα.2, mul_zero, sub_zero] at e
-  refine ⟨fun hval ↦ ?_, fun ⟨h1, hm⟩ ↦ ?_⟩
-  · have hw : ∀ i, 2 * lam * α i ∈ Icc 0 (Fintype.card ι : ℝ)⁻¹ := fun i ↦
-      mul_mem_Icc_inv_of_mem_Icc_mul_inv (Nat.cast_nonneg _) ⟨hα.1.1 i, hα.1.2 i⟩
-    have hs := sum_nonneg fun i (_ : i ∈ Finset.univ) ↦ slack_term_nonneg
-      (m := labelSign (S i).2 * (p.1 (S i).1 + p.2)) (hw i)
-    have hsq := mul_nonneg hlam.le (sq_nonneg ‖p.1 - kernelExpansion H S α‖)
-    -- Both parts of the gap are nonnegative and add up to `0`, so every term vanishes.
-    have hz := (sum_eq_zero_iff_of_nonneg fun i (_ : i ∈ Finset.univ) ↦ slack_term_nonneg
-      (m := labelSign (S i).2 * (p.1 (S i).1 + p.2)) (hw i)).1 (by linarith)
-    have hn : lam * ‖p.1 - kernelExpansion H S α‖ ^ 2 = 0 := by linarith
-    refine ⟨?_, fun i ↦ ⟨fun hpos ↦ ?_, fun hlt ↦ ?_⟩⟩
-    · rwa [mul_eq_zero, or_iff_right hlam.ne', sq_eq_zero_iff, norm_eq_zero, sub_eq_zero] at hn
-    · have h0 := ((add_eq_zero_iff_of_nonneg_left (mul_nonneg (hw i).1 (le_max_right _ _))
-        (mul_nonneg (sub_nonneg.2 (hw i).2) (le_max_left _ _))).1 (hz i (Finset.mem_univ _))).1
-      rw [mul_eq_zero, or_iff_right (by positivity)] at h0
-      linarith [le_max_left (labelSign (S i).2 * (p.1 (S i).1 + p.2) - 1) 0]
-    · have h0 := ((add_eq_zero_iff_of_nonneg_left (mul_nonneg (hw i).1 (le_max_right _ _))
-        (mul_nonneg (sub_nonneg.2 (hw i).2) (le_max_left _ _))).1 (hz i (Finset.mem_univ _))).2
-      have hlt' : 2 * lam * α i < (Fintype.card ι : ℝ)⁻¹ := by
-        rw [← mul_inv_cancel_left₀ (by positivity : (2 * lam) ≠ 0) (Fintype.card ι : ℝ)⁻¹,
-          ← mul_inv]
-        exact mul_lt_mul_of_pos_left hlt (by positivity)
-      rw [mul_eq_zero, or_iff_right (sub_ne_zero.2 hlt'.ne')] at h0
-      linarith [le_max_right 0 (1 - labelSign (S i).2 * (p.1 (S i).1 + p.2))]
+  have e := softObjective_sub_two_mul_kernelDual lam S p.1 p.2 α
+  rw [Set.mem_ofPred.mp hα.2, mul_zero, sub_zero] at e
+  have hs := sum_slack_terms_nonneg (fun i ↦ labelSign (S i).2 * (p.1 (S i).1 + p.2)) hα.1
+  have hsq := mul_nonneg hlam.le (sq_nonneg ‖p.1 - kernelExpansion H S α‖)
+  rw [← sum_slack_terms_eq_zero_iff hlam
+    (fun i ↦ labelSign (S i).2 * (p.1 (S i).1 + p.2)) hα.1]
+  -- Both parts of the gap are nonnegative, so the gap vanishes exactly when both do.
+  refine ⟨fun hval ↦ ⟨?_, by linarith⟩, fun ⟨h1, h2⟩ ↦ ?_⟩
+  · have hn : lam * ‖p.1 - kernelExpansion H S α‖ ^ 2 = 0 := by linarith
+    rwa [mul_eq_zero, or_iff_right hlam.ne', sq_eq_zero_iff, norm_eq_zero, sub_eq_zero] at hn
   · have hn : ‖p.1 - kernelExpansion H S α‖ = 0 := by rw [h1, sub_self, norm_zero]
-    rw [sum_slack_terms_eq_zero hlam S p hα.1 hm, hn] at e
+    rw [h2, hn] at e
     linarith
 
 /-- For `C ≥ 0`, the dual has a maximizer on the box `[0, C]ⁿ` cut by the hyperplane
@@ -189,31 +117,13 @@ private theorem exists_isMaxOn_kernelDual_inter {C : ℝ} (hC : 0 ≤ C) (S : ι
     ∃ α ∈ Icc (0 : ι → ℝ) (fun _ ↦ C) ∩ {α | ∑ i, α i * labelSign (S i).2 = 0},
       IsMaxOn (kernelDual H S) (Icc 0 (fun _ ↦ C) ∩ {α | ∑ i, α i * labelSign (S i).2 = 0})
         α := by
-  have hD : kernelDual H S = fun α ↦ ∑ i, α i - (∑ i, ∑ j, α i * α j * labelSign (S i).2 *
-      labelSign (S j).2 * RKHS.kernel H (S i).1 (S j).1 1) / 2 := funext (kernelDual_def S)
-  have hc : Continuous (kernelDual H S) := by
-    rw [hD]
-    fun_prop
   exact (isCompact_Icc.inter_right (isClosed_eq (by fun_prop) continuous_const)).exists_isMaxOn
-    ⟨0, ⟨le_rfl, fun _ ↦ hC⟩, by simp⟩ hc.continuousOn
-
-/-- Moving a dual point along a direction `d` changes the dual by a concave quadratic in the
-step. -/
-private theorem kernelDual_add_smul (S : ι → X × Bool) (α d : ι → ℝ) (t : ℝ) :
-    kernelDual H S (α + t • d) = kernelDual H S α +
-      t * ∑ i, d i * (1 - labelSign (S i).2 * kernelExpansion H S α (S i).1) -
-        t ^ 2 * ‖kernelExpansion H S d‖ ^ 2 / 2 := by
-  rw [kernelDual_eq_add_sum_sub_norm_sq S α, add_sub_cancel_left, map_smul, norm_smul,
-    Real.norm_eq_abs, mul_pow, sq_abs, mul_sum]
-  congr 2
-  refine sum_congr rfl fun i _ ↦ ?_
-  simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, add_sub_cancel_left]
-  ring
+    ⟨0, ⟨le_rfl, fun _ ↦ hC⟩, by simp⟩ (continuous_kernelDual S).continuousOn
 
 /-- At a maximizer of the dual on the cut box, no step `α + t (yᵢ eᵢ - yⱼ eⱼ)` along the
-hyperplane improves the dual. So if coordinate `i` can move by `t yᵢ` and coordinate `j` by
-`-t yⱼ` inside the box for small `t > 0`, then `yᵢ (1 - mᵢ) ≤ yⱼ (1 - mⱼ)`, with the margins
-`mₖ = yₖ h_α(xₖ)`. -/
+hyperplane that stays inside the box improves the dual. So if coordinate `i` can move by `t yᵢ`
+and coordinate `j` by `-t yⱼ` inside the box for small `t > 0`, then
+`yᵢ (1 - mᵢ) ≤ yⱼ (1 - mⱼ)`, with the margins `mₖ = yₖ h_α(xₖ)`. -/
 private theorem labelSign_mul_le_of_isMaxOn {C : ℝ} (S : ι → X × Bool) {α : ι → ℝ}
     (hα : α ∈ Icc 0 (fun _ ↦ C) ∩ {α | ∑ i, α i * labelSign (S i).2 = 0})
     (hmax : IsMaxOn (kernelDual H S)
@@ -252,7 +162,7 @@ private theorem labelSign_mul_le_of_isMaxOn {C : ℝ} (S : ι → X × Bool) {α
     have hsum : ∑ k, (α + t • d) k * labelSign (S k).2 = 0 := by
       simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, add_mul, sum_add_distrib, mul_assoc,
         ← mul_sum, hdy, mul_zero, add_zero]
-      exact hα.2
+      exact Set.mem_ofPred.mp hα.2
     have : kernelDual H S (α + t • d) ≤ kernelDual H S α :=
       hmax ⟨⟨fun k ↦ (hk k).1, fun k ↦ (hk k).2⟩, hsum⟩
     rw [kernelDual_add_smul, hdg] at this
@@ -309,23 +219,23 @@ private theorem exists_offset_of_isMaxOn {C : ℝ} (S : ι → X × Bool) {α : 
   -- whether such a step is `t yᵢ` or `-t yᵢ` depends on the label.
   have h0 : ∀ i, 0 ≤ α i := fun i ↦ hα.1.1 i
   have hC : ∀ i, α i ≤ C := fun i ↦ hα.1.2 i
-  have down : ∀ i, 0 < α i → ∀ t ∈ Ioc 0 (α i), α i - t ∈ Icc 0 C := fun i _ t ht ↦
+  have down : ∀ i, ∀ t ∈ Ioc 0 (α i), α i - t ∈ Icc 0 C := fun i t ht ↦
     ⟨by linarith [ht.2], by linarith [ht.1, hC i]⟩
-  have up : ∀ i, α i < C → ∀ t ∈ Ioc 0 (C - α i), α i + t ∈ Icc 0 C := fun i _ t ht ↦
+  have up : ∀ i, ∀ t ∈ Ioc 0 (C - α i), α i + t ∈ Icc 0 C := fun i t ht ↦
     ⟨by linarith [ht.1, h0 i], by linarith [ht.2]⟩
   refine ⟨b, fun i ↦ ⟨fun hpos ↦ ?_, fun hlt ↦ ?_⟩⟩
   · cases hl : (S i).2
-    · have := hblo i ⟨α i, hpos, fun t ht ↦ by simpa [hl, sub_eq_add_neg] using down i hpos t ht⟩
+    · have := hblo i ⟨α i, hpos, fun t ht ↦ by simpa [hl, sub_eq_add_neg] using down i t ht⟩
       simp only [hl, labelSign_false] at this ⊢
       linarith
-    · have := hbhi i ⟨α i, hpos, fun t ht ↦ by simpa [hl] using down i hpos t ht⟩
+    · have := hbhi i ⟨α i, hpos, fun t ht ↦ by simpa [hl] using down i t ht⟩
       simp only [hl, labelSign_true] at this ⊢
       linarith
   · cases hl : (S i).2
-    · have := hbhi i ⟨C - α i, by linarith, fun t ht ↦ by simpa [hl] using up i hlt t ht⟩
+    · have := hbhi i ⟨C - α i, by linarith, fun t ht ↦ by simpa [hl] using up i t ht⟩
       simp only [hl, labelSign_false] at this ⊢
       linarith
-    · have := hblo i ⟨C - α i, by linarith, fun t ht ↦ by simpa [hl] using up i hlt t ht⟩
+    · have := hblo i ⟨C - α i, by linarith, fun t ht ↦ by simpa [hl] using up i t ht⟩
       simp only [hl, labelSign_true] at this ⊢
       linarith
 
@@ -448,6 +358,18 @@ theorem setOf_isMinOn_softObjective_eq_singleton (hlam : 0 < lam) (S : ι → X 
   simp only [← mul_assoc, labelSign_mul_self, one_mul, mul_one] at heq
   linarith
 
+/-- **The cut box for one label.** If all labels equal `l` and `C ≥ 0`, the only point of the box
+`[0, C]ⁿ` on the hyperplane `∑ᵢ αᵢ yᵢ = 0` is `0`. -/
+theorem Icc_inter_setOf_sum_mul_labelSign_eq_singleton {C : ℝ} (hC : 0 ≤ C) (S : ι → X × Bool)
+    {l : Bool} (hl : ∀ i, (S i).2 = l) :
+    Icc (0 : ι → ℝ) (fun _ ↦ C) ∩ {α | ∑ i, α i * labelSign (S i).2 = 0} = {0} := by
+  refine eq_singleton_iff_unique_mem.2 ⟨⟨⟨le_rfl, fun _ ↦ hC⟩, by simp⟩, fun α hα ↦ ?_⟩
+  -- On the hyperplane `l ∑ᵢ αᵢ = 0` the nonnegative coordinates have sum `0`.
+  have hs := Set.mem_ofPred.mp hα.2
+  simp only [hl, ← sum_mul, mul_eq_zero, labelSign_ne_zero, or_false] at hs
+  funext i
+  exact (sum_eq_zero_iff_of_nonneg fun i _ ↦ hα.1.1 i).1 hs i (Finset.mem_univ _)
+
 /-- **One label only.** For a nonempty sample whose labels all equal `l`, the optimal offsets
 are the `b` with `y b ≥ 1`, `y = labelSign l`: an unbounded interval. -/
 theorem setOf_isMinOn_softObjective_eq_of_forall_eq [Nonempty ι] (hlam : 0 < lam)
@@ -456,16 +378,11 @@ theorem setOf_isMinOn_softObjective_eq_of_forall_eq [Nonempty ι] (hlam : 0 < la
       (Fintype.card ι : ℝ)⁻¹ * ∑ i, max 0 (1 - labelSign (S i).2 * (q.1 (S i).1 + q.2)))
         univ (h, b)} = {b | 1 ≤ labelSign l * b} := by
   obtain ⟨α, hα, hmax⟩ := (isMinOn_softObjective_iff (H := H) lam hlam S).1
-  -- On the hyperplane `l ∑ᵢ αᵢ = 0` the only point of the box is `0`.
-  have hα0 : α = 0 := by
-    have hs : ∑ i, α i * labelSign (S i).2 = 0 := hα.2
-    simp only [hl, ← sum_mul, mul_eq_zero, labelSign_ne_zero, or_false] at hs
-    funext i
-    exact (sum_eq_zero_iff_of_nonneg fun i _ ↦ hα.1.1 i).1 hs i (Finset.mem_univ _)
-  subst hα0
   have hC : (0 : ℝ) < (2 * lam * Fintype.card ι)⁻¹ := by
     have : 0 < (Fintype.card ι : ℝ) := Nat.cast_pos.2 Fintype.card_pos
     positivity
+  obtain rfl : α = 0 :=
+    mem_singleton_iff.1 ((Icc_inter_setOf_sum_mul_labelSign_eq_singleton hC.le S hl).subset hα)
   rw [setOf_isMinOn_softObjective_eq hlam S hα hmax]
   ext b
   simp only [mem_ofPred_eq, Pi.zero_apply, lt_irrefl, false_implies, true_and, map_zero,
