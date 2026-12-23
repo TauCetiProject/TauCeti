@@ -43,8 +43,8 @@ criterion `IsCadlag.exists_le_or_le_leftLim_iff_le_sSup` and its complete-order 
 `IsCadlag.exists_le_or_le_leftLim_iff_le_biSup`.
 
 A càdlàg path has a left value at every time `s`, namely its limit along `atTop` on `Iio s`
-(`IsCadlag.exists_leftValue`). It differs from `Function.leftLim` when `s` has a
-predecessor: it is then the value of the path there.
+(`IsCadlag.exists_forall_tendsto_coe_Iio_atTop`). It differs from `Function.leftLim` when `s` has
+a predecessor: it is then the value of the path there.
 -/
 
 public section
@@ -145,8 +145,8 @@ theorem tendsto_nhdsGT_leftLim {X Y : Type*} [LinearOrder X] [TopologicalSpace X
 /-- A càdlàg path has a left value `f' s` at every time `s`: its limit along `atTop` on `Iio s`,
 which is the value at the predecessor of `s` when there is one. Mathlib's `Function.leftLim` is
 `f s` when `s` is isolated on the left, and the left value otherwise. -/
-theorem exists_leftValue {X Y : Type*} [LinearOrder X] [TopologicalSpace X] [OrderTopology X]
-    [TopologicalSpace Y] {f : X → Y} (hf : IsCadlag f) :
+theorem exists_forall_tendsto_coe_Iio_atTop {X Y : Type*} [LinearOrder X] [TopologicalSpace X]
+    [OrderTopology X] [TopologicalSpace Y] {f : X → Y} (hf : IsCadlag f) :
     ∃ f' : X → Y, (∀ s, Tendsto (fun x : Iio s ↦ f x) atTop (𝓝 (f' s))) ∧
       ∀ s, f.leftLim s = f s ∨ f.leftLim s = f' s := by
   suffices ∀ s, ∃ y, Tendsto (fun x : Iio s ↦ f x) atTop (𝓝 y) ∧

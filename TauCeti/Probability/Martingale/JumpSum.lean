@@ -152,7 +152,8 @@ theorem lintegral_tsum_eNorm_sub_leftLim_sq_le (hM : Martingale M ℱ P)
     (hcadlag : ∀ᵐ ω ∂P, IsCadlag (M · ω)) :
     ∫⁻ ω, ∑' s : Ioc r t, ‖M s ω - leftLim (M · ω) s‖ₑ ^ 2 ∂P ≤
       ∫⁻ ω, ‖M t ω - M r ω‖ₑ ^ 2 ∂P := by
-  obtain ⟨M', hM'⟩ := TauCeti.exists_leftValue_of_ae_isCadlag hcadlag
+  obtain ⟨M', hM'⟩ :=
+    TauCeti.exists_ae_forall_tendsto_coe_Iio_atTop_of_ae_isCadlag hcadlag
   refine (lintegral_mono_ae ?_).trans (hM.lintegral_tsum_eNorm_sub_sq_le 𝕜
     (hcadlag.mono fun ω h ↦ h.isRightContinuous.isRightContinuousOn)
     (hM'.mono fun ω h s _ ↦ h.1 s))
@@ -165,7 +166,8 @@ every `t`. -/
 theorem ae_forall_tsum_eNorm_sub_leftLim_sq_lt_top (hM : Martingale M ℱ P)
     (hM₂ : ∀ t, r ≤ t → MemLp (M t - M r) 2 P) (hcadlag : ∀ᵐ ω ∂P, IsCadlag (M · ω)) :
     ∀ᵐ ω ∂P, ∀ t, ∑' s : Ioc r t, ‖M s ω - leftLim (M · ω) s‖ₑ ^ 2 < ∞ := by
-  obtain ⟨M', hM'⟩ := TauCeti.exists_leftValue_of_ae_isCadlag hcadlag
+  obtain ⟨M', hM'⟩ :=
+    TauCeti.exists_ae_forall_tendsto_coe_Iio_atTop_of_ae_isCadlag hcadlag
   filter_upwards [hM', hM.ae_forall_tsum_eNorm_sub_sq_lt_top 𝕜 hM₂
     (hcadlag.mono fun ω h ↦ h.isRightContinuous.isRightContinuousOn)
     (hM'.mono fun ω h s _ ↦ h.1 s)] with ω h hω t

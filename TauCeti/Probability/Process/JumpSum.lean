@@ -34,7 +34,8 @@ which is almost everywhere measurable.
 
 The left value of a path at `s` is its limit along `atTop` on `Iio s`: the left limit when `s` is
 not isolated on the left, and the value at the predecessor of `s` when there is one. A process with
-almost surely càdlàg paths has left values (`TauCeti.exists_leftValue_of_ae_isCadlag`).
+almost surely càdlàg paths has left values
+(`TauCeti.exists_ae_forall_tendsto_coe_Iio_atTop_of_ae_isCadlag`).
 -/
 
 public section
@@ -47,10 +48,10 @@ namespace TauCeti
 /-- A process with almost surely càdlàg paths has left values: a process `X'` such that almost
 surely `X' s ω` is the limit of the path along `atTop` on `Iio s`, at every time `s`. The left limit
 of the path at `s` is then `X s ω`, when `s` is isolated on the left, or `X' s ω`. This is the
-version for processes of `IsCadlag.exists_leftValue`. -/
-theorem exists_leftValue_of_ae_isCadlag {ι Ω E : Type*} [LinearOrder ι] [TopologicalSpace ι]
-    [OrderTopology ι] [TopologicalSpace E] {mΩ : MeasurableSpace Ω} {P : Measure Ω}
-    {X : ι → Ω → E} (hX : ∀ᵐ ω ∂P, IsCadlag (X · ω)) :
+version for processes of `IsCadlag.exists_forall_tendsto_coe_Iio_atTop`. -/
+theorem exists_ae_forall_tendsto_coe_Iio_atTop_of_ae_isCadlag {ι Ω E : Type*}
+    [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι] [TopologicalSpace E]
+    {mΩ : MeasurableSpace Ω} {P : Measure Ω} {X : ι → Ω → E} (hX : ∀ᵐ ω ∂P, IsCadlag (X · ω)) :
     ∃ X' : ι → Ω → E, ∀ᵐ ω ∂P,
       (∀ s, Tendsto (fun x : Iio s ↦ X x ω) atTop (𝓝 (X' s ω))) ∧
         ∀ s, leftLim (X · ω) s = X s ω ∨ leftLim (X · ω) s = X' s ω := by
@@ -59,7 +60,7 @@ theorem exists_leftValue_of_ae_isCadlag {ι Ω E : Type*} [LinearOrder ι] [Topo
       (∀ s, Tendsto (fun x : Iio s ↦ X x ω) atTop (𝓝 (f' s))) ∧
         ∀ s, leftLim (X · ω) s = X s ω ∨ leftLim (X · ω) s = f' s := by
     by_cases hω : IsCadlag (X · ω)
-    · exact hω.exists_leftValue.imp fun _ hf' _ ↦ hf'
+    · exact hω.exists_forall_tendsto_coe_Iio_atTop.imp fun _ hf' _ ↦ hf'
     · exact ⟨(X · ω), fun h ↦ (hω h).elim⟩
   choose f' hf' using h
   exact ⟨fun s ω ↦ f' ω s, hX.mono hf'⟩

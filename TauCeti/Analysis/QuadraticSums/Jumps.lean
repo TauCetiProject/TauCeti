@@ -43,10 +43,10 @@ namespace TauCeti
 
 variable {ι : Type*} [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι]
 
-/-- Along grids which become fine, the cell containing a time `s` is eventually defined, its
-endpoints converge to `s` from the left and from the right, and two times are eventually in
-different cells. Here `j k s` is the index of the cell `(u k (j k s), u k (j k s + 1)]` of the
-`k`-th grid containing `s`. -/
+/-- Along grids which become fine, the cell containing a time `s ∈ S` is eventually defined, the
+values of `f` at its left and right endpoints converge to the left value `f' s` and to `f s`, and
+two distinct times are eventually in different cells. Here `j k s` is the index of the cell
+`(u k (j k s), u k (j k s + 1)]` of the `k`-th grid containing `s`. -/
 private theorem exists_cellIndex {κ E : Type*} [TopologicalSpace E] {J S : Set ι} [J.OrdConnected]
     {r : ι} (hr : r ∈ J) (hSJ : S ⊆ J ∩ Ioi r) {f f' : ι → E}
     (hf : ∀ s ∈ S, ContinuousWithinAt f (J ∩ Ici s) s)
