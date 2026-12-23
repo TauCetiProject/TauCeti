@@ -21,8 +21,9 @@ the left by a scalar matrix `α ∈ M_{p,m}(R)` and on the right by a scalar mat
 ## Main declarations
 
 * `Matrix.scalarMulMul`: the matrix `α x β`, with entries `∑ k l, (α i k * β l j) • x k l`.
-* `Matrix.scalarMulMul_add`, `Matrix.add_scalarMulMul`, `Matrix.scalarMulMul_add_right`, and the
-  corresponding lemmas for `0` and `•`: the product is linear in each of its three arguments.
+* `Matrix.scalarMulMul_add`, `Matrix.scalarMulMul_add_left`, `Matrix.scalarMulMul_add_right`,
+  and the corresponding lemmas for `0` and `•`: the product is linear in each of its three
+  arguments.
 * `Matrix.scalarMulMul_scalarMulMul`: `α' (α x β) β' = (α' α) x (β β')`.
 * `Matrix.submatrix_eq_scalarMulMul`, `Matrix.single_eq_scalarMulMul`: selecting rows and columns,
   and placing a single entry, are two-sided products.
@@ -74,7 +75,7 @@ theorem scalarMulMul_add (α : Matrix p m R) (x y : Matrix m n E) (β : Matrix n
   simp [Finset.sum_add_distrib]
 
 @[simp]
-theorem zero_scalarMulMul (x : Matrix m n E) (β : Matrix n q R) :
+theorem scalarMulMul_zero_left (x : Matrix m n E) (β : Matrix n q R) :
     scalarMulMul (0 : Matrix p m R) x β = 0 := by
   ext
   simp
@@ -85,7 +86,7 @@ theorem scalarMulMul_zero_right (α : Matrix p m R) (x : Matrix m n E) :
   ext
   simp
 
-theorem add_scalarMulMul (α α' : Matrix p m R) (x : Matrix m n E) (β : Matrix n q R) :
+theorem scalarMulMul_add_left (α α' : Matrix p m R) (x : Matrix m n E) (β : Matrix n q R) :
     scalarMulMul (α + α') x β = scalarMulMul α x β + scalarMulMul α' x β := by
   ext
   simp [add_mul, add_smul, Finset.sum_add_distrib]
@@ -135,8 +136,8 @@ theorem scalarMulMul_one_one [DecidableEq m] [DecidableEq n] (x : Matrix m n E) 
 
 /-- A scalar on the left factor of a two-sided product multiplies the product. -/
 @[simp]
-theorem smul_scalarMulMul (c : R) (α : Matrix p m R) (x : Matrix m n E) (β : Matrix n q R) :
-    scalarMulMul (c • α) x β = c • scalarMulMul α x β := by
+theorem scalarMulMul_smul_left (c : R) (α : Matrix p m R) (x : Matrix m n E)
+    (β : Matrix n q R) : scalarMulMul (c • α) x β = c • scalarMulMul α x β := by
   ext i j
   simp only [scalarMulMul_apply, Matrix.smul_apply, smul_eq_mul, Finset.smul_sum, smul_smul,
     mul_assoc]

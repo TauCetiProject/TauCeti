@@ -153,7 +153,7 @@ private theorem smul_le_of_ruan
     (hnonneg : ∀ {m n : ℕ} (x : Matrix (Fin m) (Fin n) E), 0 ≤ N m n x) {m n : ℕ} (c : ℂ)
     (x : Matrix (Fin m) (Fin n) E) : N m n (c • x) ≤ ‖c‖ * N m n x := by
   have h := hmul (c • (1 : Matrix (Fin m) (Fin m) ℂ)) x (1 : Matrix (Fin n) (Fin n) ℂ)
-  rw [smul_scalarMulMul, scalarMulMul_one_one] at h
+  rw [scalarMulMul_smul_left, scalarMulMul_one_one] at h
   have h1 (k : ℕ) : ‖ofMatrix (1 : Matrix (Fin k) (Fin k) ℂ)‖ ≤ 1 :=
     CStarRing.norm_one_le (E := CStarMatrix (Fin k) (Fin k) ℂ)
   have hc : ‖ofMatrix (c • (1 : Matrix (Fin m) (Fin m) ℂ))‖ ≤ ‖c‖ := by

@@ -68,8 +68,8 @@ theorem matrixNormedSpaceCore : letI := matrixNormInst m n E; NormedSpace.Core �
 section Topology
 
 variable (m n E) in
-/-- A copy of `Matrix m n E`, on which the matrix norm defines a topology that is not
-definitionally the entrywise one. -/
+/-- A copy of `Matrix m n E`, whose normed group is `NormedAddCommGroup.ofCore` for the core
+`matrixNormedSpaceCore m n E`. Its topology is not definitionally the entrywise one. -/
 private def Level : Type _ := Matrix m n E
 
 private noncomputable instance instNormedAddCommGroupLevel : NormedAddCommGroup (Level m n E) :=
@@ -117,8 +117,14 @@ bornology are the entrywise ones. -/
 noncomputable abbrev matrixNormedAddCommGroup : NormedAddCommGroup (Matrix m n E) :=
   letI := matrixNormInst m n E
   letI : Bornology (Matrix m n E) := inferInstanceAs (Bornology (m → n → E))
+  -- `ofCoreReplaceAll` compares the entrywise uniformity and bornology with those defined by the
+  -- core. The latter are by definition those of `Level m n E`, whose normed group is `ofCore` of
+  -- the same core, so the comparison is `uniformity_level_eq` and `cobounded_level_eq`.
   .ofCoreReplaceAll (matrixNormedSpaceCore m n E) (by exact uniformity_level_eq.symm)
-    (by exact fun s ↦ Filter.ext_iff.1 cobounded_level_eq.symm sᶜ)
+    (by
+      intro s
+      rw [isBounded_def, isBounded_def]
+      exact Filter.ext_iff.1 cobounded_level_eq.symm sᶜ)
 
 variable (m n E) in
 /-- The normed space `M_{m,n}(E)` of matrices over an operator space `E`. -/
