@@ -56,8 +56,8 @@ In polar coordinates, `Im (z ^ m) = |z|^m sin(m arg z)` for every integer `m`.
   `arg x - arg y ∈ (-π, π]`.
 * `Complex.div_eq_norm_mul_exp_sub`: the polar form of a quotient from the polar forms of its
   numerator and denominator.
-* `Complex.arg_div_sub_arg_div_exp_mul_I_mul_eq` and `Complex.arg_div_sub_arg_div_eq_arg_div`:
-  the signed change of the argument of a quotient under a rotation of the denominator.
+* `Complex.arg_div_sub_arg_div_exp_mul_I_mul_eq`: the signed change of the argument of a quotient
+  under a rotation of the denominator.
 * `Complex.arg_le_arg_iff_of_sub_mem_Ioc`: in this range, the sign of the determinant
   of the real and imaginary parts detects the order of the arguments.
 * `Complex.exists_arg_div_add_arg_eq`: in general `arg (x / y) + arg y` is `arg x` up to a multiple
