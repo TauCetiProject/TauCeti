@@ -67,10 +67,8 @@ lemma categoryOfOperators_le_iff {P : MorphismProperty (CategoryOfOperators.{w} 
     W.categoryOfOperators ≤ P ↔
       ∀ ⦃n : FinPointed.{w}⦄ ⦃Y Y' : Fin n.len → C⦄ (φ : Y ⟶ Y'), (∀ i, W (φ i)) →
         P ((ι C n).map φ) := by
-  refine ⟨fun h n _ _ φ hφ ↦ h _ ((iSup_iff _ _).2 ⟨n, map_mem_strictMap _ _ φ hφ⟩),
-    fun h _ _ g hg ↦ ?_⟩
-  obtain ⟨n, ⟨hφ⟩⟩ := (iSup_iff _ _).1 hg
-  exact h _ hφ
+  simp only [categoryOfOperators, iSup_le_iff, strictMap_le_iff_le_inverseImage]
+  exact Iff.rfl
 
 variable {W}
 
