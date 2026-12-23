@@ -10,7 +10,6 @@ public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Resolution.Cokernel
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Resolution.Scalar.Action
 public import TauCeti.RingTheory.Polynomial.Projective
 public import TauCeti.Algebra.Module.Projective.Regular
-public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Concatenation.Finite
 
 /-!
 # Projectivity of cyclotomic quiver Hecke algebras over smaller ones
@@ -18,8 +17,9 @@ public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Concatenation.Finite
 Let `R^Λₙ` be the cyclotomic quotient on `n` strands, with finitely many colours. Placing it on
 the first `n` of `n + 1` strands makes `R^Λₙ₊₁` a right `R^Λₙ`-module. This file proves
 Kang–Kashiwara's Theorem 4.5: this right module is projective
-(`TauCeti.KLR.CyclotomicQuiverHeckeAlgebra.projective_initialBlockModule`), and it is finitely
-generated. As a right module over `R^Λₙ = ⊕_ν R^Λ(ν)`, `R^Λₙ₊₁` is the direct sum of the
+(`TauCeti.KLR.CyclotomicQuiverHeckeAlgebra.projective_initialBlockModule`). Finite generation is
+proved in `TauCeti.RepresentationTheory.KLR.Cyclotomic.Concatenation.Finite`.
+As a right module over `R^Λₙ = ⊕_ν R^Λ(ν)`, `R^Λₙ₊₁` is the direct sum of the
 modules `R^Λ(ν + αᵢ)e(ν, i)` over contents `ν` of height `n` and colours `i`, so this is the
 summed form of the projectivity of each `R^Λ(ν + αᵢ)e(ν, i)` over `R^Λ(ν)`.
 
