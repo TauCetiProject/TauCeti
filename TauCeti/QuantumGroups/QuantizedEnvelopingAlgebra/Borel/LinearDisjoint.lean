@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.LinearDisjoint
+public import Mathlib.RingTheory.LinearDisjoint
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Borel.Basic
 
-import Mathlib.RingTheory.LinearDisjoint
 import TauCeti.Algebra.Algebra.Subalgebra.Basic
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Borel.Triangular
 
@@ -52,14 +51,13 @@ variable (D q)
 
 /-- The negative Borel subalgebra is linearly disjoint from `U⁺`. -/
 theorem linearDisjoint_negativeBorel_adjoin_range_e :
-    (Subalgebra.toSubmodule (negativeBorel D q)).LinearDisjoint
-      (Subalgebra.toSubmodule (Algebra.adjoin K (Set.range (e D q)))) := by
+    (negativeBorel D q).LinearDisjoint (Algebra.adjoin K (Set.range (e D q))) := by
   obtain rfl | hq := eq_or_ne q 0
   · have h : Algebra.adjoin K (Set.range (e D (0 : K))) = ⊥ := le_bot_iff.mp
       (Algebra.adjoin_le (Set.range_subset_iff.2 fun i => by
         rw [SetLike.mem_coe, e_zero]; exact zero_mem _))
     rw [h]
-    exact Subalgebra.LinearDisjoint.bot_right _
+    exact .bot_right _
   -- The triangular map factors through the multiplication map of the two subalgebras.
   let b := (negativeBorelEquiv (D := D) hq).trans (Subalgebra.toSubmoduleEquiv _).symm
   let c := (positivePartEquiv (D := D) hq).toLinearEquiv.trans (Subalgebra.toSubmoduleEquiv _).symm
@@ -81,10 +79,9 @@ theorem linearDisjoint_negativeBorel_adjoin_range_e :
 
 /-- The positive Borel subalgebra is linearly disjoint from `U⁻`. -/
 theorem linearDisjoint_positiveBorel_adjoin_range_f :
-    (Subalgebra.toSubmodule (positiveBorel D q)).LinearDisjoint
-      (Subalgebra.toSubmodule (Algebra.adjoin K (Set.range (f D q)))) := by
+    (positiveBorel D q).LinearDisjoint (Algebra.adjoin K (Set.range (f D q))) := by
   -- This is the image of the first statement under the Chevalley involution.
-  have h := Subalgebra.LinearDisjoint.map (linearDisjoint_negativeBorel_adjoin_range_e D q)
+  have h := (linearDisjoint_negativeBorel_adjoin_range_e D q).map
     (chevalleyInvolution D q).toAlgHom (chevalleyInvolution D q).injective
   have he : ⇑(chevalleyInvolution D q).toAlgHom ∘ e D q = f D q := funext fun i => by simp
   rwa [map_chevalleyInvolution_negativeBorel, AlgHom.map_adjoin, ← Set.range_comp, he] at h
