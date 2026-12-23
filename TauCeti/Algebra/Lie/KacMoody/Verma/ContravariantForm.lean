@@ -43,6 +43,8 @@ form.
 ## Main results
 
 * `TauCeti.KacMoody.contravariantForm_lie`: the form is contravariant.
+* `TauCeti.KacMoody.contravariantForm_smul`: the form is contravariant for the enveloping algebra,
+  the adjoint of `u` being its image under the Chevalley anti-involution.
 * `TauCeti.KacMoody.contravariantForm_vermaGenerator_vermaGenerator`: `B v_λ v_λ = 1` when
   `v_λ ≠ 0`.
 * `TauCeti.KacMoody.eq_smul_contravariantForm`: every contravariant form `B` on `M(λ)` is
@@ -74,15 +76,6 @@ variable {I K H : Type*} [Field K] [CharZero K] [AddCommGroup H] [Module K H] {A
 
 /-! ## Functionals of highest weight -/
 
-/-- The weight `lam + αᵢ` is not a weight of `M(lam)`. -/
-private theorem weightSpace_vermaModule_add_root (i : I) :
-    weightSpace R (VermaModule R lam) (lam + R.root i) = ⊥ := by
-  by_contra h
-  have h₁ := rootLE_of_weightSpace_vermaModule_ne_bot R lam h
-  have h₂ : R.RootLE lam (lam + R.root i) := by
-    simpa using R.rootLE_sub_root (lam + R.root i) i
-  exact R.root_linearIndependent.ne_zero i (by simpa using h₁.antisymm h₂)
-
 /-- Every raising generator kills a vector of weight `lam` in the contravariant dual of
 `M(lam)`. -/
 private theorem lie_positiveGenerator_eq_zero_of_mem_weightSpace
@@ -93,7 +86,7 @@ private theorem lie_positiveGenerator_eq_zero_of_mem_weightSpace
     (iSup_weightSpace_vermaModule_eq_top R lam) _
     (a₁ := ⟨_, lie_positiveGenerator_mem_weightSpace hf i⟩) (a₂ := 0) (LinearMap.ext fun m => ?_))
   have hm : m = 0 := Subtype.ext
-    ((Submodule.eq_bot_iff _).mp (weightSpace_vermaModule_add_root R lam i) m m.property)
+    ((Submodule.eq_bot_iff _).mp (weightSpace_vermaModule_add_root_eq_bot R lam i) m m.property)
   rw [hm, map_zero, map_zero]
 
 /-- A vector of weight `lam` in the contravariant dual of `M(lam)` is determined by its value at
@@ -162,25 +155,35 @@ theorem contravariantForm_lie (x : PresentedLieAlgebra R) (m n : VermaModule R l
 /-- Cartan elements are self-adjoint for the contravariant form. -/
 theorem contravariantForm_lie_cartanElement (h : H) (m n : VermaModule R lam) :
     contravariantForm R lam ⁅cartanElement R h, m⁆ n =
-      contravariantForm R lam m ⁅cartanElement R h, n⁆ := by
-  rw [contravariantForm_lie, chevalleyInvolution_cartanElement, neg_lie, map_neg, neg_neg]
+      contravariantForm R lam m ⁅cartanElement R h, n⁆ :=
+  apply_lie_cartanElement_of_contravariant (contravariantForm_lie R lam) h m n
 
 /-- The adjoint of the raising generator `eᵢ` for the contravariant form is the lowering generator
 `fᵢ`. -/
 theorem contravariantForm_lie_positiveGenerator (i : I) (m n : VermaModule R lam) :
     contravariantForm R lam ⁅positiveGenerator R i, m⁆ n =
-      contravariantForm R lam m ⁅negativeGenerator R i, n⁆ := by
-  rw [contravariantForm_lie, chevalleyInvolution_positiveGenerator, neg_lie, map_neg, neg_neg]
+      contravariantForm R lam m ⁅negativeGenerator R i, n⁆ :=
+  apply_lie_positiveGenerator_of_contravariant (contravariantForm_lie R lam) i m n
 
 /-- The adjoint of the lowering generator `fᵢ` for the contravariant form is the raising generator
 `eᵢ`. -/
 theorem contravariantForm_lie_negativeGenerator (i : I) (m n : VermaModule R lam) :
     contravariantForm R lam ⁅negativeGenerator R i, m⁆ n =
-      contravariantForm R lam m ⁅positiveGenerator R i, n⁆ := by
-  rw [contravariantForm_lie, chevalleyInvolution_negativeGenerator, neg_lie, map_neg, neg_neg]
+      contravariantForm R lam m ⁅positiveGenerator R i, n⁆ :=
+  apply_lie_negativeGenerator_of_contravariant (contravariantForm_lie R lam) i m n
+
+/-- **The form on `M(lam)` is `U(𝔤)`-contravariant**: the adjoint of an element `u` of the
+enveloping algebra is its image under the Chevalley anti-involution. -/
+theorem contravariantForm_smul (u : _root_.UniversalEnvelopingAlgebra K (PresentedLieAlgebra R))
+    (m n : VermaModule R lam) :
+    contravariantForm R lam (u • m) n =
+      contravariantForm R lam m (chevalleyAntiInvolution R u • n) := by
+  rw [← representation_cyclicModule_apply, ← representation_cyclicModule_apply]
+  exact apply_representation_of_contravariant (contravariantForm_lie R lam) u m n
 
 /-- **The contravariant form is normalized**: it takes the value `1` on the canonical generator,
 when the generator is nonzero. -/
+@[simp]
 theorem contravariantForm_vermaGenerator_vermaGenerator (h : vermaGenerator R lam ≠ 0) :
     contravariantForm R lam (vermaGenerator R lam) (vermaGenerator R lam) = 1 :=
   (exists_lieModuleHom_contravariantDual R lam).choose_spec h
@@ -191,24 +194,9 @@ theorem contravariantForm_eq_zero_of_mem_weightSpace {μ ν : Module.Dual K H}
     {m n : VermaModule R lam} (hm : m ∈ weightSpace R (VermaModule R lam) μ)
     (hn : n ∈ weightSpace R (VermaModule R lam) ν) (hne : μ ≠ ν) :
     contravariantForm R lam m n = 0 :=
-  apply_eq_zero_of_ne ((contravariantHom R lam).apply_mem_kacMoodyWeightSpace hm) hn hne
+  apply_eq_zero_of_mem_weightSpace_of_ne (contravariantForm_lie_cartanElement R lam) hm hn hne
 
 /-! ## Uniqueness and symmetry -/
-
-omit [CharZero K] in
-/-- For a contravariant form `B` on `M(lam)`, the functional `B v_lam` has weight `lam` in the
-contravariant dual. -/
-private theorem symm_apply_vermaGenerator_mem_weightSpace
-    {B : LinearMap.BilinForm K (VermaModule R lam)}
-    (hB : ∀ x m n, B ⁅x, m⁆ n = -B m ⁅chevalleyInvolution R x, n⁆) :
-    (toDual R (VermaModule R lam)).symm (B (vermaGenerator R lam)) ∈
-      weightSpace R (ContravariantDual R (VermaModule R lam)) lam := by
-  rw [ContravariantDual.mem_weightSpace_iff]
-  intro h m
-  have := hB (cartanElement R h) (vermaGenerator R lam) m
-  rw [lie_cartanElement_vermaGenerator, chevalleyInvolution_cartanElement, neg_lie, map_neg,
-    neg_neg, map_smul, LinearMap.smul_apply, smul_eq_mul] at this
-  rw [LinearEquiv.apply_symm_apply, this]
 
 /-- Two contravariant forms on `M(lam)` with the same value at the canonical generator are
 equal. -/
@@ -222,8 +210,10 @@ private theorem eq_of_contravariant_of_apply_vermaGenerator_eq
   have hbase : B (vermaGenerator R lam) = B' (vermaGenerator R lam) :=
     (toDual R (VermaModule R lam)).symm.injective
       (eq_of_mem_weightSpace_of_apply_vermaGenerator_eq R lam
-        (symm_apply_vermaGenerator_mem_weightSpace R lam hB)
-        (symm_apply_vermaGenerator_mem_weightSpace R lam hB')
+        (symm_apply_mem_weightSpace (apply_lie_cartanElement_of_contravariant hB)
+          (vermaGenerator_mem_weightSpace R lam))
+        (symm_apply_mem_weightSpace (apply_lie_cartanElement_of_contravariant hB')
+          (vermaGenerator_mem_weightSpace R lam))
         (by rw [LinearEquiv.apply_symm_apply, LinearEquiv.apply_symm_apply, h]))
   -- The generator generates `M(lam)`, and contravariance moves the action to the second variable.
   refine LinearMap.ext fun m => ?_
@@ -365,30 +355,41 @@ theorem irreducibleContravariantForm_lie (x : PresentedLieAlgebra R)
 /-- Cartan elements are self-adjoint for the contravariant form on `L(lam)`. -/
 theorem irreducibleContravariantForm_lie_cartanElement (h : H) (m n : IrreducibleModule R lam) :
     irreducibleContravariantForm R lam ⁅cartanElement R h, m⁆ n =
-      irreducibleContravariantForm R lam m ⁅cartanElement R h, n⁆ := by
-  rw [irreducibleContravariantForm_lie, chevalleyInvolution_cartanElement, neg_lie, map_neg,
-    neg_neg]
+      irreducibleContravariantForm R lam m ⁅cartanElement R h, n⁆ :=
+  apply_lie_cartanElement_of_contravariant (irreducibleContravariantForm_lie R lam) h m n
 
 /-- The adjoint of the raising generator `eᵢ` for the contravariant form on `L(lam)` is the
 lowering generator `fᵢ`. -/
 theorem irreducibleContravariantForm_lie_positiveGenerator (i : I)
     (m n : IrreducibleModule R lam) :
     irreducibleContravariantForm R lam ⁅positiveGenerator R i, m⁆ n =
-      irreducibleContravariantForm R lam m ⁅negativeGenerator R i, n⁆ := by
-  rw [irreducibleContravariantForm_lie, chevalleyInvolution_positiveGenerator, neg_lie, map_neg,
-    neg_neg]
+      irreducibleContravariantForm R lam m ⁅negativeGenerator R i, n⁆ :=
+  apply_lie_positiveGenerator_of_contravariant (irreducibleContravariantForm_lie R lam) i m n
 
 /-- The adjoint of the lowering generator `fᵢ` for the contravariant form on `L(lam)` is the
 raising generator `eᵢ`. -/
 theorem irreducibleContravariantForm_lie_negativeGenerator (i : I)
     (m n : IrreducibleModule R lam) :
     irreducibleContravariantForm R lam ⁅negativeGenerator R i, m⁆ n =
-      irreducibleContravariantForm R lam m ⁅positiveGenerator R i, n⁆ := by
-  rw [irreducibleContravariantForm_lie, chevalleyInvolution_negativeGenerator, neg_lie, map_neg,
-    neg_neg]
+      irreducibleContravariantForm R lam m ⁅positiveGenerator R i, n⁆ :=
+  apply_lie_negativeGenerator_of_contravariant (irreducibleContravariantForm_lie R lam) i m n
+
+/-- **The form on `L(lam)` is `U(𝔤)`-contravariant**: the adjoint of an element `u` of the
+enveloping algebra is its image under the Chevalley anti-involution. Here `U(𝔤)` acts on `L(lam)`
+through `TauCeti.UniversalEnvelopingAlgebra.representation`. -/
+theorem irreducibleContravariantForm_representation
+    (u : _root_.UniversalEnvelopingAlgebra K (PresentedLieAlgebra R))
+    (m n : IrreducibleModule R lam) :
+    irreducibleContravariantForm R lam
+        (representation K (PresentedLieAlgebra R) (IrreducibleModule R lam) u m) n =
+      irreducibleContravariantForm R lam m
+        (representation K (PresentedLieAlgebra R) (IrreducibleModule R lam)
+          (chevalleyAntiInvolution R u) n) :=
+  apply_representation_of_contravariant (irreducibleContravariantForm_lie R lam) u m n
 
 /-- The contravariant form on `L(lam)` takes the value `1` on the canonical generator, when the
 canonical generator of `M(lam)` is nonzero. -/
+@[simp]
 theorem irreducibleContravariantForm_irreducibleGenerator_irreducibleGenerator
     (h : vermaGenerator R lam ≠ 0) :
     irreducibleContravariantForm R lam (irreducibleGenerator R lam) (irreducibleGenerator R lam) =
@@ -411,15 +412,9 @@ variable {R lam} in
 theorem irreducibleContravariantForm_eq_zero_of_mem_weightSpace {μ ν : Module.Dual K H}
     {m n : IrreducibleModule R lam} (hm : m ∈ weightSpace R (IrreducibleModule R lam) μ)
     (hn : n ∈ weightSpace R (IrreducibleModule R lam) ν) (hne : μ ≠ ν) :
-    irreducibleContravariantForm R lam m n = 0 := by
-  have hmem : (toDual R (IrreducibleModule R lam)).symm (irreducibleContravariantForm R lam m) ∈
-      weightSpace R (ContravariantDual R (IrreducibleModule R lam)) μ := by
-    rw [ContravariantDual.mem_weightSpace_iff]
-    intro h n
-    rw [LinearEquiv.apply_symm_apply, ← irreducibleContravariantForm_lie_cartanElement,
-      mem_weightSpace_iff.mp hm h, map_smul, LinearMap.smul_apply, smul_eq_mul]
-  have h0 := apply_eq_zero_of_ne hmem hn hne
-  rwa [LinearEquiv.apply_symm_apply] at h0
+    irreducibleContravariantForm R lam m n = 0 :=
+  apply_eq_zero_of_mem_weightSpace_of_ne (irreducibleContravariantForm_lie_cartanElement R lam)
+    hm hn hne
 
 /-- **The contravariant form on `L(lam)` is nondegenerate.** -/
 theorem irreducibleContravariantForm_nondegenerate :
