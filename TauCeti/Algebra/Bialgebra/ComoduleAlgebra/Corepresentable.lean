@@ -60,16 +60,6 @@ private theorem comp_symm_act {S T : CommAlgCat.{a} k} (f : S ⟶ T) (p : A ⟶ 
       e.homEquiv.symm (act T (e.homEquiv (p ≫ f)) (AlgHom.mapValue f.hom g)) := by
   rw [e.homEquiv_symm_comp, map_act, e.homEquiv_comp]
 
-include map_act in
-/-- `comp_symm_act` on the side of the functor, with the composite point and the image of the group
-point as variables. -/
-private theorem homEquiv_comp_symm_act {S T : CommAlgCat.{a} k} (f : S ⟶ T) (p : A ⟶ S) (q : A ⟶ T)
-    (hq : p ≫ f = q) (g : WithConv (H →ₐ[k] S)) (h : WithConv (H →ₐ[k] T))
-    (hh : AlgHom.mapValue f.hom g = h) :
-    e.homEquiv (e.homEquiv.symm (act S (e.homEquiv p) g) ≫ f) = act T (e.homEquiv q) h := by
-  subst hq hh
-  rw [comp_symm_act e act map_act, Equiv.apply_symm_apply]
-
 /-- Let `F` be a functor on commutative `k`-algebras that is corepresented by `A`. A right action of
 the points of `H` on `F`, natural in the algebra, is a natural action of `Spec H` on `Spec A`. -/
 noncomputable def ofCorepresentableBy : NaturalAction k H A where
@@ -98,11 +88,12 @@ theorem homEquiv_ofCorepresentableBy_act {S : CommAlgCat.{a} k} (p : A ⟶ S)
       act S (e.homEquiv p) g := by
   -- The definition uses the ring structure on `S` that comes from `k`. The identity map to the
   -- given ring structure is a homomorphism of algebras, because the two agree on the semiring.
-  let R : CommRing S := (algebraMap k S).commSemiringToCommRing
-  exact homEquiv_comp_symm_act e act map_act
-    (@CommAlgCat.ofHom k _ S S R _ S.commRing _ (AlgHom.id k S))
-    (@CommAlgCat.ofHom k _ A S A.commRing _ R _ p.hom) p
-    (CommAlgCat.hom_ext (AlgHom.ext fun _ ↦ rfl)) g g
-    ((AlgHom.mapValue_apply _ _).trans (congrArg toConv (AlgHom.ext fun _ ↦ rfl)))
+  exact ((Equiv.eq_symm_apply _).mp (comp_symm_act e act map_act
+    (@CommAlgCat.ofHom k _ S S (algebraMap k S).commSemiringToCommRing _ S.commRing _
+      (AlgHom.id k S))
+    (@CommAlgCat.ofHom k _ A S A.commRing _ (algebraMap k S).commSemiringToCommRing _ p.hom)
+    g)).trans
+    (congrArg₂ (act S) (congrArg (fun q ↦ e.homEquiv (CommAlgCat.ofHom q)) (AlgHom.id_comp p.hom))
+      (DFunLike.congr_fun AlgHom.mapValue_id g))
 
 end TauCeti.ComoduleAlgebra.NaturalAction
