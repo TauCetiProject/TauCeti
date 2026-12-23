@@ -15,7 +15,6 @@ import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.MeasureTheory.Constructions.BorelSpace.ContinuousLinearMap
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.MeasureTheory.Measure.FiniteMeasure
-import Mathlib.Probability.Kernel.Composition.IntegralCompProd
 import Mathlib.Probability.Kernel.Composition.MapComap
 import Mathlib.Probability.Kernel.Disintegration.StandardBorel
 import Mathlib.Topology.ContinuousMap.Algebra
@@ -26,6 +25,8 @@ import TauCeti.Analysis.Convex.Function.Basic
 import TauCeti.MeasureTheory.Function.AEEqOfIntegral.Continuous
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.MeasureTheory.Integral.RieszMarkovKakutani.Compact
+import TauCeti.MeasureTheory.Measure.Subtype
+import TauCeti.Probability.Kernel.Composition.IntegralCompProd
 
 /-!
 # Strassen's dilation theorem
@@ -310,16 +311,13 @@ private lemma linearMap_properties_of_le_strassenSublinear [CompactSpace K] [Mea
       (hΛ_le _).trans (strassenSublinear_le_integral (Submodule.zero_mem _) fun x y ↦ by simp)
     simp only [map_neg, FunLike.coe_neg, Pi.neg_apply, integral_neg] at h2
     linarith
-  · have hmem : martingaleTerm g ℓ ∈ martingaleSubspace K := Submodule.subset_span ⟨g, ℓ, rfl⟩
-    have h1 : Λ (martingaleTerm g ℓ) ≤ 0 := by
-      have := (hΛ_le _).trans (strassenSublinear_le_integral (g := 0) hmem fun x y ↦ by
+  · have hle0 {m : C(K × K, ℝ)} (hm : m ∈ martingaleSubspace K) : Λ m ≤ 0 := by
+      have := (hΛ_le m).trans (strassenSublinear_le_integral (g := 0) hm fun x y ↦ by
         simp only [FunLike.coe_zero, Pi.zero_apply, zero_add]; exact le_rfl)
       simpa using this
-    have h2 : Λ (-martingaleTerm g ℓ) ≤ 0 := by
-      have := (hΛ_le _).trans (strassenSublinear_le_integral (g := 0)
-        (Submodule.neg_mem _ hmem) fun x y ↦ by
-          simp only [FunLike.coe_zero, Pi.zero_apply, zero_add]; exact le_rfl)
-      simpa using this
+    have hmem : martingaleTerm g ℓ ∈ martingaleSubspace K := Submodule.subset_span ⟨g, ℓ, rfl⟩
+    have h1 : Λ (martingaleTerm g ℓ) ≤ 0 := hle0 hmem
+    have h2 : Λ (-martingaleTerm g ℓ) ≤ 0 := hle0 (Submodule.neg_mem _ hmem)
     rw [map_neg] at h2
     linarith
 
@@ -373,9 +371,7 @@ private lemma ae_integral_eq_of_forall_integral_martingaleTerm_eq_zero
     have hf_int : Integrable f σK := by
       have h1 : Integrable (martingaleTerm 1 ℓ) (σK ⊗ₘ DK) :=
         (martingaleTerm 1 ℓ).continuous.integrable_of_compactSpace
-      rw [Measure.compProd] at h1
-      simpa only [Kernel.const_apply, Kernel.prodMkLeft_apply, hinner 1, one_apply,
-        one_mul] using h1.integral_compProd
+      simpa only [hinner 1, one_apply, one_mul] using h1.integral_measure_compProd
     have hf_zero : f =ᵐ[σK] 0 := hf_int.ae_eq_zero_of_forall_integral_smul_eq_zero fun g ↦ by
       have hmt : Integrable (martingaleTerm g.toContinuousMap ℓ) (σK ⊗ₘ DK) :=
         (martingaleTerm g.toContinuousMap ℓ).continuous.integrable_of_compactSpace
@@ -416,18 +412,16 @@ private lemma exists_dilation_of_convexOrder_compact [FiniteDimensional ℝ E]
   obtain ⟨ρ, _, -, hρ'⟩ := LinearMap.exists_isProbabilityMeasure_integral_eq_div Λ
     (by rw [hΛ1]; exact one_pos) hΛ_pos
   have hρ (F : C(K × K, ℝ)) : ∫ p, F p ∂ρ = Λ F := by simpa [hΛ1] using hρ' F
-  have hρ_fst : ρ.fst = σK := by
+  have hmap (π : C(K × K, K)) (μ : Measure K) [IsFiniteMeasure μ]
+      (hπ : ∀ g : C(K, ℝ), Λ (g.comp π) = ∫ x, g x ∂μ) : ρ.map π = μ := by
     refine ext_of_forall_integral_eq_of_IsFiniteMeasure fun g ↦ ?_
-    rw [Measure.fst, integral_map measurable_fst.aemeasurable g.continuous.aestronglyMeasurable]
-    simpa only [ContinuousMap.comp_apply, ContinuousMap.fst_apply,
-      BoundedContinuousFunction.coe_toContinuousMap] using
-      (hρ (g.toContinuousMap.comp ContinuousMap.fst)).trans (hΛ_fst g.toContinuousMap)
+    rw [integral_map π.continuous.measurable.aemeasurable g.continuous.aestronglyMeasurable]
+    simpa only [ContinuousMap.comp_apply, BoundedContinuousFunction.coe_toContinuousMap] using
+      (hρ (g.toContinuousMap.comp π)).trans (hπ g.toContinuousMap)
+  have hρ_fst : ρ.fst = σK := by
+    simpa only [Measure.fst, ContinuousMap.fst_apply] using hmap ContinuousMap.fst σK hΛ_fst
   have hρ_snd : ρ.snd = τK := by
-    refine ext_of_forall_integral_eq_of_IsFiniteMeasure fun h ↦ ?_
-    rw [Measure.snd, integral_map measurable_snd.aemeasurable h.continuous.aestronglyMeasurable]
-    simpa only [ContinuousMap.comp_apply, ContinuousMap.snd_apply,
-      BoundedContinuousFunction.coe_toContinuousMap] using
-      (hρ (h.toContinuousMap.comp ContinuousMap.snd)).trans (hΛ_snd h.toContinuousMap)
+    simpa only [Measure.snd, ContinuousMap.snd_apply] using hmap ContinuousMap.snd τK hΛ_snd
   let DK : Kernel K K := ρ.condKernel
   have hcomp : σK ⊗ₘ DK = ρ := by
     rw [← hρ_fst]
@@ -465,8 +459,8 @@ private lemma exists_dilation_of_subtype_dilation [MeasurableSpace E] [OpensMeas
         simpa only [D, Kernel.coe_comap, Function.comp_def] using
           Measure.bind_map hr.aemeasurable (Kernel.aemeasurable (DK.map Subtype.val))
   · intro s
-    rw [hD_apply, Measure.map_apply measurable_subtypeVal hKm.compl]
-    simp [show (Subtype.val : K → E) ⁻¹' Kᶜ = ∅ by ext x; simp]
+    rw [hD_apply]
+    exact Measure.map_subtype_coe_compl_eq_zero _ hKm
   · filter_upwards [ae_of_ae_map hr.aemeasurable (hσ_r.symm ▸ hbar), mem_ae_iff.2 hσ] with s hs hsK
     rw [hD_apply, integral_map (f := fun x : E ↦ x) measurable_subtypeVal.aemeasurable
       aestronglyMeasurable_id, hs]
@@ -491,14 +485,12 @@ theorem exists_dilation_of_convexOrder {E : Type*} [NormedAddCommGroup E] [Norme
     by_contra h; rw [not_nonempty_iff_eq_empty] at h; simp [h] at hσ
   let σK : Measure K := σ.comap Subtype.val
   let τK : Measure K := τ.comap Subtype.val
-  have hσ_map : σK.map Subtype.val = σ := by
-    rw [map_comap_subtypeVal hKm, Measure.restrict_eq_self_of_ae_mem (mem_ae_iff.2 hσ)]
-  have hτ_map : τK.map Subtype.val = τ := by
-    rw [map_comap_subtypeVal hKm, Measure.restrict_eq_self_of_ae_mem (mem_ae_iff.2 hτ)]
-  have : IsProbabilityMeasure σK := (MeasurableEmbedding.subtypeVal hKm).isProbabilityMeasure_comap
-    (Filter.Eventually.mono (mem_ae_iff.2 hσ) fun x hx ↦ ⟨⟨x, hx⟩, rfl⟩)
-  have : IsProbabilityMeasure τK := (MeasurableEmbedding.subtypeVal hKm).isProbabilityMeasure_comap
-    (Filter.Eventually.mono (mem_ae_iff.2 hτ) fun x hx ↦ ⟨⟨x, hx⟩, rfl⟩)
+  have hσ_map : σK.map Subtype.val = σ := σ.map_comap_subtype_coe_eq_self hKm hσ
+  have hτ_map : τK.map Subtype.val = τ := τ.map_comap_subtype_coe_eq_self hKm hτ
+  have : IsProbabilityMeasure σK :=
+    Measure.isProbabilityMeasure_comap_subtype hKm σ ((prob_compl_eq_zero_iff hKm).1 hσ)
+  have : IsProbabilityMeasure τK :=
+    Measure.isProbabilityMeasure_comap_subtype hKm τ ((prob_compl_eq_zero_iff hKm).1 hτ)
   obtain ⟨DK, hDK, hτK, hbar⟩ := exists_dilation_of_convexOrder_compact hK (σK := σK) (τK := τK)
     fun ψ hψ hψc ↦ by
       rw [← integral_map measurable_subtypeVal.aemeasurable hψc.aestronglyMeasurable, hσ_map,
