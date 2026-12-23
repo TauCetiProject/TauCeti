@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Pointed.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.TateNormalForm
+public import TauCeti.AlgebraicGeometry.EllipticCurve.VariableChange.Weight
 import TauCeti.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.ZSMul
 
 /-!
@@ -41,6 +42,10 @@ the field-valued form of its universal property.
   normal form of a pointed curve.
 * `TauCeti.PointedWeierstrassCurve.tateNormalFormExactOrder F N`: the pairs `(a, b)` whose Tate
   normal form is elliptic with `(0, 0)` of exact order `N`.
+* `TauCeti.PointedWeierstrassCurve.exactOrderOfTateNormalForm`: the elliptic curve with a point of
+  exact order `N` given by such a pair.
+* `TauCeti.PointedWeierstrassCurve.tateNormalFormScale`: the unit `ψ₂³ / Ψ₃` of the change of
+  variables to Tate normal form.
 * `TauCeti.PointedWeierstrassCurve.exactOrderQuotientEquivTateNormalForm`: for `N ≥ 4`, the
   bijection from the isomorphism classes of elliptic curves with a point of exact order `N` to
   these pairs.
@@ -59,6 +64,11 @@ the field-valued form of its universal property.
   changes of variables.
 * `TauCeti.PointedWeierstrassCurve.j_tateNormalForm`: the Tate normal form has the `j`-invariant of
   the curve.
+* `TauCeti.PointedWeierstrassCurve.hasWeight_tateNormalFormScale`: the scale has weight one under
+  changes of variables.
+* `TauCeti.PointedWeierstrassCurve.hasWeight_iff_exists_eq_tateNormalFormScale_zpow_mul`: for
+  `N ≥ 4`, a rule of weight `k` on elliptic curves with a point of exact order `N` is the `k`-th
+  power of the scale times an arbitrary function of the coefficients.
 
 ## References
 
@@ -185,6 +195,78 @@ private theorem tateNormalFormCoeffs_eq_zero [DecidableEq F] {X : PointedWeierst
   · simp [(WeierstrassCurve.evalEval_ψ₂_eq_zero_iff_nsmul_eq_zero W hxy).mpr h]
   · simp [(WeierstrassCurve.eval_Ψ₃_eq_zero_iff_nsmul_eq_zero W hxy).mpr h]
 
+/-! ### The scale of the change of variables to Tate normal form -/
+
+/-- The **scale of the Tate normal form** of a pointed curve `(W, (x, y))`:
+`ψ₂(x, y)³ / Ψ₃(x)`. When `2 • P ≠ 0` and `3 • P ≠ 0` it is the unit `u` of the change of variables
+to Tate normal form (`PointedWeierstrassCurve.val_u_eq_tateNormalFormScale`), and otherwise it is
+`0`. As a function of the pointed curve it is a rule of weight one
+(`PointedWeierstrassCurve.hasWeight_tateNormalFormScale`): it is the value at the differential
+`dx / (2y + a₁x + a₃)` of the rule which takes the value `1` at this differential of a Tate normal
+form. -/
+noncomputable def tateNormalFormScale : PointedWeierstrassCurve F → F
+  | ⟨W, .some x y _⟩ => W.ψ₂.evalEval x y ^ 3 / W.Ψ₃.eval x
+  | ⟨_, .zero⟩ => 0
+
+@[simp]
+theorem tateNormalFormScale_mk_some {W : WeierstrassCurve F} {x y : F}
+    (h : W.toAffine.Nonsingular x y) :
+    tateNormalFormScale ⟨W, .some x y h⟩ = W.ψ₂.evalEval x y ^ 3 / W.Ψ₃.eval x :=
+  (rfl)
+
+@[simp]
+theorem tateNormalFormScale_mk_zero (W : WeierstrassCurve F) : tateNormalFormScale ⟨W, 0⟩ = 0 :=
+  (rfl)
+
+/-- A pointed Tate normal form has scale `1`. -/
+@[simp]
+theorem tateNormalFormScale_tateNormalForm (a : F) {b : F} (hb : b ≠ 0) :
+    (tateNormalForm a hb).tateNormalFormScale = 1 := by
+  rw [tateNormalForm_def, tateNormalFormScale_mk_some,
+    WeierstrassCurve.eval_Ψ₃_tateNormalForm_zero, WeierstrassCurve.evalEval_ψ₂_tateNormalForm_zero,
+    div_self (pow_ne_zero 3 hb)]
+
+/-- **The scale of the Tate normal form has weight one**: a change of variables `C` multiplies it
+by `C.u⁻¹`. -/
+theorem hasWeight_tateNormalFormScale :
+    WeierstrassCurve.HasWeight 1 (tateNormalFormScale : PointedWeierstrassCurve F → F) := by
+  refine WeierstrassCurve.hasWeight_iff.mpr ?_
+  rintro C ⟨W, P⟩
+  obtain ⟨Q, hQ⟩ := exists_eq_mk (smul_curve C ⟨W, P⟩)
+  have hP : P = 0 ↔ Q = 0 := by
+    have h := smul_point_eq_zero_iff C ⟨W, P⟩
+    rw [hQ] at h
+    exact h.symm
+  rw [hQ]
+  obtain _ | ⟨x, y, h⟩ := P
+  · obtain rfl := hP.mp rfl
+    -- `Affine.Point.zero` is `0`
+    exact (mul_zero _).symm
+  obtain _ | ⟨x', y', h'⟩ := Q
+  · exact absurd (hP.mpr rfl) (by simp)
+  obtain ⟨-, rfl, rfl⟩ := (smul_mk_some_eq_mk_some_iff C h h').mp hQ
+  have hu := C.u.ne_zero
+  rw [tateNormalFormScale_mk_some, tateNormalFormScale_mk_some,
+    _root_.WeierstrassCurve.eval_variableChange_Ψ₃, WeierstrassCurve.ψ₂, WeierstrassCurve.ψ₂,
+    WeierstrassCurve.Affine.variableChange_evalEval_polynomialY]
+  simp only [zpow_neg, zpow_one, Units.val_inv_eq_inv_val]
+  field_simp
+
+/-- The unit of a change of variables to a pointed Tate normal form is the scale. -/
+theorem val_u_eq_tateNormalFormScale {C : WeierstrassCurve.VariableChange F}
+    {X : PointedWeierstrassCurve F} {a b : F} {hb : b ≠ 0} (hC : C • X = tateNormalForm a hb) :
+    (C.u : F) = X.tateNormalFormScale := by
+  simpa using (hasWeight_tateNormalFormScale.apply_of_smul_eq hC).symm
+
+/-- The scale vanishes exactly when the marked point is killed by `2` or by `3`. -/
+theorem tateNormalFormScale_eq_zero_iff [DecidableEq F] {X : PointedWeierstrassCurve F} :
+    X.tateNormalFormScale = 0 ↔ 2 • X.point = 0 ∨ 3 • X.point = 0 := by
+  obtain ⟨W, _ | ⟨x, y, h⟩⟩ := X
+  · exact iff_of_true rfl (.inl (nsmul_zero 2))
+  · rw [tateNormalFormScale_mk_some, div_eq_zero_iff, pow_eq_zero_iff three_ne_zero,
+      WeierstrassCurve.evalEval_ψ₂_eq_zero_iff_nsmul_eq_zero W h,
+      WeierstrassCurve.eval_Ψ₃_eq_zero_iff_nsmul_eq_zero W h]
+
 variable [DecidableEq F]
 
 /-- **Every pointed curve with `2 • P ≠ 0` and `3 • P ≠ 0` has a Tate normal form**: it is
@@ -270,6 +352,18 @@ theorem mem_tateNormalFormExactOrder_iff {N : ℕ} {p : F × F} :
     p ∈ tateNormalFormExactOrder F N ↔ ∃ hb : p.2 ≠ 0, tateNormalForm p.1 hb ∈ exactOrder F N :=
   Iff.rfl
 
+/-- The pointed Tate normal form with coefficients `p`, as an elliptic curve with a point of exact
+order `N`. -/
+noncomputable def exactOrderOfTateNormalForm {N : ℕ} (p : tateNormalFormExactOrder F N) :
+    exactOrder F N :=
+  ⟨tateNormalForm p.val.1 p.property.1, p.property.2⟩
+
+@[simp]
+theorem coe_exactOrderOfTateNormalForm {N : ℕ} (p : tateNormalFormExactOrder F N) :
+    (exactOrderOfTateNormalForm p : PointedWeierstrassCurve F) =
+      tateNormalForm p.val.1 (mem_tateNormalFormExactOrder_iff.mp p.property).1 :=
+  (rfl)
+
 /-- A Tate normal form of exact order `N` has invertible discriminant. -/
 theorem isUnit_Δ_of_mem_tateNormalFormExactOrder {N : ℕ} {p : F × F}
     (hp : p ∈ tateNormalFormExactOrder F N) :
@@ -309,7 +403,7 @@ noncomputable def exactOrderQuotientEquivTateNormalForm {N : ℕ} (hN : 4 ≤ N)
       refine Subtype.ext ?_
       dsimp only
       rw [← hC, SubMulAction.val_smul, tateNormalFormCoeffs_smul]
-  invFun p := ⟦⟨tateNormalForm p.val.1 p.property.1, p.property.2⟩⟧
+  invFun p := ⟦exactOrderOfTateNormalForm p⟧
   left_inv q := Quotient.inductionOn q fun X ↦ by
     obtain ⟨hb, C, hC⟩ := exists_smul_eq_tateNormalForm X.val
       (nsmul_point_ne_zero_of_mem_exactOrder hN X.property two_ne_zero (by norm_num))
@@ -326,10 +420,49 @@ theorem coe_exactOrderQuotientEquivTateNormalForm_mk {N : ℕ} (hN : 4 ≤ N) (X
 @[simp]
 theorem exactOrderQuotientEquivTateNormalForm_symm_apply {N : ℕ} (hN : 4 ≤ N)
     (p : tateNormalFormExactOrder F N) :
-    (exactOrderQuotientEquivTateNormalForm F hN).symm p =
-      ⟦⟨tateNormalForm p.val.1 (mem_tateNormalFormExactOrder_iff.mp p.property).1,
-        (mem_tateNormalFormExactOrder_iff.mp p.property).2⟩⟧ :=
+    (exactOrderQuotientEquivTateNormalForm F hN).symm p = ⟦exactOrderOfTateNormalForm p⟧ :=
   (rfl)
+
+/-! ### Rules of weight `k` in Tate normal form -/
+
+/-- For `N ≥ 4`, the scale of an elliptic curve with a point of exact order `N` is not zero. -/
+theorem tateNormalFormScale_ne_zero {N : ℕ} (hN : 4 ≤ N) {X : PointedWeierstrassCurve F}
+    (hX : X ∈ exactOrder F N) : X.tateNormalFormScale ≠ 0 := by
+  rw [Ne, tateNormalFormScale_eq_zero_iff, not_or]
+  exact ⟨nsmul_point_ne_zero_of_mem_exactOrder hN hX two_ne_zero (by norm_num),
+    nsmul_point_ne_zero_of_mem_exactOrder hN hX three_ne_zero (by norm_num)⟩
+
+/-- **A rule of weight `k` is determined by its values on Tate normal forms.** For `N ≥ 4`, the
+value of a weight-`k` rule at `X = (E, P)` is the `k`-th power of the scale of `X` times its value
+at the Tate normal form of `X`. -/
+theorem _root_.TauCeti.WeierstrassCurve.HasWeight.eq_tateNormalFormScale_zpow_mul {N : ℕ}
+    (hN : 4 ≤ N) {k : ℤ} {s : exactOrder F N → F} (hs : WeierstrassCurve.HasWeight k s)
+    (X : exactOrder F N) :
+    s X = X.val.tateNormalFormScale ^ k * s (exactOrderOfTateNormalForm
+      ⟨X.val.tateNormalFormCoeffs, tateNormalFormCoeffs_mem_tateNormalFormExactOrder hN
+        X.property⟩) := by
+  obtain ⟨hb, C, hC⟩ := exists_smul_eq_tateNormalForm X.val
+    (nsmul_point_ne_zero_of_mem_exactOrder hN X.property two_ne_zero (by norm_num))
+    (nsmul_point_ne_zero_of_mem_exactOrder hN X.property three_ne_zero (by norm_num))
+  rw [← val_u_eq_tateNormalFormScale hC, ← Units.val_zpow_eq_zpow_val]
+  exact hs.apply_of_smul_eq (Subtype.ext hC)
+
+/-- **Rules of weight `k` in Tate normal form.** For `N ≥ 4`, the rules of weight `k` on elliptic
+curves with a point of exact order `N` are the functions `X ↦ t(X) ^ k * g(a, b)`, for `t(X)` the
+scale and `(a, b)` the coefficients of the Tate normal form of `X`, with `g` an arbitrary function
+of `(a, b)`. -/
+theorem hasWeight_iff_exists_eq_tateNormalFormScale_zpow_mul {N : ℕ} (hN : 4 ≤ N) {k : ℤ}
+    {s : exactOrder F N → F} :
+    WeierstrassCurve.HasWeight k s ↔ ∃ g : tateNormalFormExactOrder F N → F, ∀ X,
+      s X = X.val.tateNormalFormScale ^ k * g ⟨X.val.tateNormalFormCoeffs,
+        tateNormalFormCoeffs_mem_tateNormalFormExactOrder hN X.property⟩ := by
+  refine ⟨fun hs ↦ ⟨fun p ↦ s (exactOrderOfTateNormalForm p),
+    hs.eq_tateNormalFormScale_zpow_mul hN⟩,
+    fun ⟨g, hg⟩ ↦ WeierstrassCurve.hasWeight_iff.mpr fun C X ↦ ?_⟩
+  have h := ((hasWeight_tateNormalFormScale (F := F)).zpow k).apply_smul C X.val
+  rw [one_mul] at h
+  simp only [hg, SubMulAction.val_smul, tateNormalFormCoeffs_smul, ← mul_assoc]
+  exact congrArg (· * _) h
 
 end Field
 
