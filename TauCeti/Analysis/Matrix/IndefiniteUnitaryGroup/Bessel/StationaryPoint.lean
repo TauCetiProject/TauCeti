@@ -13,7 +13,7 @@ public import TauCeti.RepresentationTheory.DiscreteSeries.LowestKType.Steep
 # A point of bounded Bessel length at a stationary position
 
 Let `J₁ = splitGram ϱ (middleGram 1)` be the split form on `ℂ ^ (BesselIndex ϱ κ)`, of rank
-`r = k + 2 ϱ + 2` with `k = #κ`, and let `p` be a unitary matrix with `pᴴ J₁ p = diag ε` for signs
+`r = k + 2 ϱ + 1` with `k = #κ`, and let `p` be a unitary matrix with `pᴴ J₁ p = diag ε` for signs
 `ε`. Split the coordinates as `X ⊕ Fin (2 ϱ + 2)` and those of `κ` as `X ⊕ Fin 1`. For real
 weights `w` on the coordinates of `J₁` and `w'` on `κ` that agree on `X`, with `w` strictly
 decreasing in `[-3 B, -B]` off `X`, separated by at least `1` there, and `w' ∈ [0, B']` at the last
@@ -25,9 +25,9 @@ with Bessel length `ℓ(x) ≤ b ^ (5 (ϱ + 1))` as soon as `3 B + B' ≤ b ²` 
 For a steep discrete series parameter `l` and a parameter `u` of `U(κ)` whose lowest `K`-type is
 `a` at the last coordinate and `0` on `X`, the weights are the lowest `K`-types
 (`TauCeti.DiscreteSeries.IsSteep.exists_isStationaryPosition_and_besselLength_le`). This is the
-point at which the Bessel period of the discrete series coefficient of `l` is large: the Bessel
-group conjugated by `x` is the group of the position
-(`TauCeti.mem_positionGroup_iff_exists_frameEquiv_mul_eq`), to which Laplace's method applies.
+point at which the Bessel period of the discrete series coefficient of `l` is to be bounded below:
+the Bessel group conjugated by `x` is the group of the position
+(`TauCeti.mem_positionGroup_iff_exists_frameEquiv_mul_eq`).
 
 ## Main results
 
