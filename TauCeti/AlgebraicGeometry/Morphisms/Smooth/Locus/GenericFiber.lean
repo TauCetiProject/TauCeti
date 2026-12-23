@@ -7,11 +7,10 @@ module
 
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.Fiber
 public import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
-public import TauCeti.Topology.SpecializingMap
-import TauCeti.Topology.Sober
+public import TauCeti.Topology.Maps.SpecializingMap
 
 /-!
-# Smooth generic fibres from isolated non-smooth points
+# Smoothness along the generic fibre and over a dense open
 
 For a specializing morphism locally of finite presentation over an irreducible base,
 the generic fibre is smooth if the non-smooth points above one non-generic point
@@ -63,7 +62,7 @@ theorem exists_dense_smooth_restrict_of_preimage_genericPoint_subset_smoothLocus
     (hcl : IsClosedMap f) (hg : f ⁻¹' {genericPoint S} ⊆ f.smoothLocus) :
     ∃ U : S.Opens, Dense (U : Set S) ∧ Smooth (f ∣_ U) := by
   have ho := isClosedMap_iff_kernImage.mp hcl f.smoothLocus.isOpen
-  have hd := hg.dense_kernImage_of_preimage_genericPoint_subset
+  have hd := ho.dense ⟨genericPoint S, fun _ hx ↦ hg hx⟩
   exact ⟨⟨_, ho⟩, hd, (f.smooth_restrict_iff_preimage_le_smoothLocus _).mpr
     (Set.preimage_kernImage.l_u_le _)⟩
 
