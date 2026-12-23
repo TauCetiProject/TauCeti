@@ -180,7 +180,7 @@ instance : Module.Free
 
 /-! ### Exactness of induction -/
 
-variable (n m)
+variable {P β ν}
 
 /-- **Induction is exact.** `Ind_{β,ν}` sends exact sequences of `R(β) ⊗ R(ν)`-modules to exact
 sequences of `R(β + ν)`-modules. -/
