@@ -442,6 +442,24 @@ theorem pos_of_mem_arrows_of_mem_cycles {c : WeightedClosedWalk Q K} (hc : c ∈
   rw [D.assignment_apply_of_mem_arrows_of_mem_cycles hc ha] at hle
   exact (D.weight_pos_of_mem_cycles c hc).trans_le hle
 
+/-- In a decomposition of a circulation, an arrow has positive value exactly when some cycle
+component traverses it. -/
+theorem pos_iff_exists_mem_cycles (hf : IsCirculation f) (a : Σ x y, Q x y) :
+    0 < f a.2.2 ↔ ∃ c ∈ D.cycles, a ∈ c.walk.arrows := by
+  refine ⟨fun ha ↦ ?_, fun ⟨c, hc, ha⟩ ↦ D.pos_of_mem_arrows_of_mem_cycles hc ha⟩
+  by_contra h
+  push Not at h
+  -- A circulation is the sum of its cycle components, and none of them traverses `a`.
+  refine ha.ne' ?_
+  rw [← D.pathAssignment_add_cycleAssignment,
+    D.pathAssignment_eq_zero_of_paths_eq_nil (D.paths_eq_nil_iff.2 hf), zero_add,
+    cycleAssignment_def]
+  simp only [Pi.list_sum_apply, List.map_map]
+  refine List.sum_eq_zero fun q hq ↦ ?_
+  obtain ⟨c, hc, rfl⟩ := List.mem_map.1 hq
+  simp only [Function.comp_apply, WeightedClosedWalk.assignment_def]
+  exact walkAssignment_eq_zero_of_notMem _ _ (h c hc)
+
 /-- A decomposition has no components exactly when it decomposes the zero assignment. -/
 theorem paths_eq_nil_and_cycles_eq_nil_iff : D.paths = [] ∧ D.cycles = [] ↔ f = 0 := by
   constructor
@@ -747,28 +765,29 @@ namespace PathCycleDecomposition
 
 variable {f : Assignment Q ℤ} (D : PathCycleDecomposition f)
 
-/-- Every path component of a decomposition of an integer assignment carrying at most one unit on
-every arrow has weight one. -/
-theorem weight_eq_one_of_mem_paths (hf : ∀ ⦃x y : V⦄ (e : Q x y), f e ≤ 1)
-    {p : WeightedWalk Q ℤ} (hp : p ∈ D.paths) : p.weight = 1 := by
+/-- A path component of a decomposition of an integer assignment has weight one as soon as the
+assignment carries at most one unit on every arrow of the path. -/
+theorem weight_eq_one_of_mem_paths {p : WeightedWalk Q ℤ} (hp : p ∈ D.paths)
+    (hf : ∀ a ∈ p.walk.arrows, f a.2.2 ≤ 1) : p.weight = 1 := by
   -- The path runs from a vertex of negative excess to one of positive excess, so it traverses an
   -- arrow, which carries its weight and at most one unit.
   have hst : p.source ≠ p.target := fun h ↦
     lt_asymm (D.excessAt_source_neg p hp) (h ▸ D.excessAt_target_pos p hp)
   obtain ⟨⟨x, y, e⟩, he⟩ := List.exists_mem_of_ne_nil _ (p.walk.arrows_ne_nil hst)
-  have hle : p.assignment e ≤ 1 := (D.assignment_le_of_mem_paths hp x y e).trans (hf e)
+  have hle : p.assignment e ≤ 1 := (D.assignment_le_of_mem_paths hp x y e).trans (hf _ he)
   rw [D.assignment_apply_of_mem_arrows hp he] at hle
   have := D.weight_pos_of_mem_paths p hp
   omega
 
-/-- In a decomposition of an integer assignment carrying at most one unit on every arrow, every
-arrow traversed by a path component carries exactly one unit. -/
-theorem apply_eq_one_of_mem_arrows (hf : ∀ ⦃x y : V⦄ (e : Q x y), f e ≤ 1)
-    {p : WeightedWalk Q ℤ} (hp : p ∈ D.paths) {x y : V} {e : Q x y}
-    (he : ⟨x, y, e⟩ ∈ p.walk.arrows) : f e = 1 := by
-  have hle := D.assignment_le_of_mem_paths hp x y e
-  rw [D.assignment_apply_of_mem_arrows hp he, D.weight_eq_one_of_mem_paths hf hp] at hle
-  exact le_antisymm (hf e) hle
+/-- In a decomposition of an integer assignment, an arrow which is traversed by a path component and
+carries at most one unit carries exactly one unit. -/
+theorem apply_eq_one_of_mem_arrows {p : WeightedWalk Q ℤ} (hp : p ∈ D.paths) {x y : V}
+    {e : Q x y} (he : ⟨x, y, e⟩ ∈ p.walk.arrows) (hf : f e ≤ 1) : f e = 1 := by
+  -- The arrow carries at least the weight of the path, a positive integer.
+  have hle : p.assignment e ≤ f e := D.assignment_le_of_mem_paths hp x y e
+  rw [D.assignment_apply_of_mem_arrows hp he] at hle
+  have := D.weight_pos_of_mem_paths p hp
+  omega
 
 /-- In a decomposition of an integer assignment carrying at most one unit on every arrow, no two
 different path components traverse a common arrow. -/
@@ -788,8 +807,8 @@ theorem pairwise_disjoint_arrows (hf : ∀ ⦃x y : V⦄ (e : Q x y), f e ≤ 1)
       D.assignment_nonneg_of_mem_paths (List.getElem_mem _) x y e
   rw [D.assignment_apply_of_mem_arrows (List.getElem_mem _) hai,
     D.assignment_apply_of_mem_arrows (List.getElem_mem _) haj,
-    D.weight_eq_one_of_mem_paths hf (List.getElem_mem _),
-    D.weight_eq_one_of_mem_paths hf (List.getElem_mem _)] at hpair
+    D.weight_eq_one_of_mem_paths (List.getElem_mem _) fun _ _ ↦ hf _,
+    D.weight_eq_one_of_mem_paths (List.getElem_mem _) fun _ _ ↦ hf _] at hpair
   have : D.pathAssignment e ≤ 1 := (D.pathAssignment_le x y e).trans (hf e)
   omega
 
@@ -808,10 +827,10 @@ theorem Flow.exists_paths_card_eq_val {cap : Assignment Q ℤ} {s t : V}
     D.exists_isPath_walkAssignment_eq_assignment (p := D.paths[(i : ℕ)]) (List.getElem_mem _)
   refine ⟨D.paths.length, P, ?_, hP, fun i ⟨x, y, e⟩ ha ↦ ?_, fun i j hij ↦ ?_⟩
   · rw [← D.sum_weight_paths_eq_val,
-      List.map_congr_left fun p hp ↦ D.weight_eq_one_of_mem_paths hf hp, List.map_const',
-      List.sum_replicate, nsmul_one]
+      List.map_congr_left fun p hp ↦ D.weight_eq_one_of_mem_paths hp fun _ _ ↦ hf _,
+      List.map_const', List.sum_replicate, nsmul_one]
   · rw [hPa] at ha
-    exact D.apply_eq_one_of_mem_arrows hf (List.getElem_mem _) ha
+    exact D.apply_eq_one_of_mem_arrows (List.getElem_mem _) ha (hf _)
   · simpa only [hPa] using D.pairwise_disjoint_arrows hf hij
 
 /-- Expanding each integer path weight into unit copies gives exactly the path part of a

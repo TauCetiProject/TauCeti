@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.ArakelovDivisor.RelNorm
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Mult
 import TauCeti.RingTheory.ClassGroup.Extension
+import TauCeti.RingTheory.Localization.FractionRing
 
 /-!
 # Base change of Arakelov divisors along an extension of number fields
@@ -127,13 +128,9 @@ image of `f ∈ Kˣ` in `L`. The extension of `f 𝓞 K` is `f 𝓞 L`, and `|f|
       principal L (Additive.ofMul (Units.map (algebraMap K L : K →* L) f.toMul)) := by
   ext1
   · refine Units.ext ?_
-    -- The map of fraction fields induced by `𝓞 K → 𝓞 L` is `algebraMap K L`.
-    have hmap : IsFractionRing.map (FaithfulSMul.algebraMap_injective (𝓞 K) (𝓞 L)) =
-        algebraMap K L :=
-      IsLocalization.ringHom_ext (𝓞 K)⁰ <| RingHom.ext fun a ↦ by
-        simp [IsFractionRing.map, ← IsScalarTower.algebraMap_apply]
     rw [coe_finitePart_baseChange, finitePart_principal, finitePart_principal,
-      coe_toPrincipalIdeal, coe_toPrincipalIdeal, extendedHom_spanSingleton, hmap]
+      coe_toPrincipalIdeal, coe_toPrincipalIdeal, extendedHom_spanSingleton,
+      TauCeti.IsFractionRing.map_eq_algebraMap]
     simp
   · ext w
     rw [infinitePart_baseChange, infinitePart_principal_div_mult, infinitePart_principal,

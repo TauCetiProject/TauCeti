@@ -243,6 +243,36 @@ lemma relativePicardToFppfSheaf_app_mk_relativePicardFppfSheafObjMulEquivOfSecti
   rw [← relativePicardFppfSheafObjMulEquivOfSection_symm_apply f g σ hσ, MulEquiv.symm_apply_apply,
     ofAdd_toAdd]
 
+/-- `relativePicardFppfSheafObjMulEquivOfSection` does not depend on the rational point: its
+inverse sends a line-bundle class to the section it represents. -/
+lemma relativePicardFppfSheafObjMulEquivOfSection_eq (σ' : Spec (.of k) ⟶ pullback g f)
+    (hσ' : σ' ≫ pullback.fst g f = 𝟙 _) :
+    relativePicardFppfSheafObjMulEquivOfSection f g σ hσ =
+      relativePicardFppfSheafObjMulEquivOfSection f g σ' hσ' :=
+  MulEquiv.symm_bijective.injective (MulEquiv.ext fun a ↦ by
+    simp only [relativePicardFppfSheafObjMulEquivOfSection_symm_apply])
+
+/-- **Restriction to a field extension is pullback of line-bundle classes.** Let `φ` be a
+morphism over `S` from a second field-valued point `g' : Spec K ⟶ S` to `g`, both with fibres
+integral, universally closed and quasi-separated over the field and with a rational point. Under
+`relativePicardFppfSheafObjMulEquivOfSection` at `g'` and at `g`, restriction of sections of the
+relative Picard sheaf along `φ` is pullback of line-bundle classes along the induced morphism of
+fibres `X_K ⟶ X_k`. -/
+lemma relativePicardFppfSheafObjMulEquivOfSection_map {K : Type u} [Field K]
+    {g' : Spec (.of K) ⟶ S} [IsIntegral (pullback g' f)] [UniversallyClosed (pullback.fst g' f)]
+    [QuasiSeparated (pullback.fst g' f)] (σ' : Spec (.of K) ⟶ pullback g' f)
+    (hσ' : σ' ≫ pullback.fst g' f = 𝟙 _) (φ : Over.mk g' ⟶ Over.mk g)
+    (x : Multiplicative ((relativePicardFppfSheaf f).obj.obj (op (Over.mk g)))) :
+    relativePicardFppfSheafObjMulEquivOfSection f g' σ' hσ'
+        (.ofAdd ((relativePicardFppfSheaf f).obj.map φ.op x.toAdd)) =
+      LineBundleClass.pullback ((Over.pullback f).map φ).left
+        (relativePicardFppfSheafObjMulEquivOfSection f g σ hσ x) := by
+  conv_lhs => rw [← relativePicardToFppfSheaf_app_mk_relativePicardFppfSheafObjMulEquivOfSection
+    f g σ hσ x]
+  rw [relativePicardFppfSheaf_map_toFppfSheaf_mk,
+    ← relativePicardFppfSheafObjMulEquivOfSection_symm_apply f g' σ' hσ',
+    MulEquiv.apply_symm_apply]
+
 end RationalPoint
 
 section GeometricPoint

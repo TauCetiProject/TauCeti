@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.GramMatrix
+public import Mathlib.LinearAlgebra.Matrix.Rank
 
 /-!
 # Extending orthonormal rows to a unitary matrix
@@ -20,6 +21,9 @@ rows, so `M = T * Q.submatrix e id` for a unitary `Q`. This is the `LQ` decompos
 of full row rank, and it is what factors a congruence by such a matrix into a rotation followed by
 a coordinate selection.
 
+The kernel of a matrix `C` contains `#κ` orthonormal vectors as soon as the rank of `C` plus `#κ` is
+at most the number of columns of `C`.
+
 ## Main results
 
 * `Matrix.exists_mul_conjTranspose_eq_one_and_submatrix_eq` — a matrix with orthonormal rows
@@ -28,6 +32,16 @@ a coordinate selection.
   square factor of its Gram matrix times such a row selection.
 * `Matrix.exists_orthogonal_mul_eq_mul_submatrix_one` — the same over `ℝ`, with the row selection
   written as a submatrix of the identity matrix times an invertible orthogonal matrix.
+* `Matrix.exists_conjTranspose_mul_self_eq_one_and_mul_eq_zero`: orthonormal vectors in the kernel
+  of a matrix of small rank.
+
+## Attribution
+
+`Matrix.exists_conjTranspose_mul_self_eq_one_and_mul_eq_zero` is adapted from
+leanprover-community/riemann-hypothesis at commit bc0e48a9c6 (Apache 2.0, descended from
+https://github.com/lsernau/grh-lean), file `src/New/Spanning/Frames/RealPlaceGauge.lean`,
+declaration `New.Floors.exists_unitary_mul_submatrix_eq_zero`. There the vectors are columns of a
+unitary matrix and `𝕜 = ℂ`; the proof here takes an orthonormal basis of the kernel.
 -/
 
 public section
@@ -89,5 +103,38 @@ theorem exists_orthogonal_mul_eq_mul_submatrix_one {m n : Type*} [Fintype m] [De
   have hsel : (1 : Matrix n n ℝ).submatrix e id * Q = Q.submatrix e id := by
     simpa using one_submatrix_mul e (Equiv.refl n) Q
   rw [hsel, hQfac]
+
+omit [DecidableEq m] [DecidableEq n] in
+/-- **The kernel of a matrix of small rank contains many orthonormal vectors.** If the rank of `C`
+plus the size of `κ` is at most the number of columns of `C`, then there is a matrix `O` with
+orthonormal columns indexed by `κ` and `C * O = 0`. -/
+theorem exists_conjTranspose_mul_self_eq_one_and_mul_eq_zero {κ : Type*} [Fintype κ]
+    [DecidableEq κ] (C : Matrix m n 𝕜) (hC : C.rank + Fintype.card κ ≤ Fintype.card n) :
+    ∃ O : Matrix n κ 𝕜, Oᴴ * O = 1 ∧ C * O = 0 := by
+  -- `K` is the kernel of `C` in Euclidean space; take `#κ` vectors of an orthonormal basis of `K`.
+  let K : Submodule 𝕜 (EuclideanSpace 𝕜 n) :=
+    LinearMap.ker (C.mulVecLin ∘ₗ (WithLp.linearEquiv 2 𝕜 (n → 𝕜)).toLinearMap)
+  have hK : Fintype.card κ ≤ Module.finrank 𝕜 K := by
+    have h : Module.finrank 𝕜 (LinearMap.range (C.mulVecLin ∘ₗ
+        (WithLp.linearEquiv 2 𝕜 (n → 𝕜)).toLinearMap)) + Module.finrank 𝕜 K = _ :=
+      LinearMap.finrank_range_add_finrank_ker _
+    rw [LinearMap.range_comp_of_range_eq_top _ (LinearEquiv.range _), finrank_range_mulVecLin,
+      finrank_euclideanSpace] at h
+    omega
+  obtain ⟨f⟩ : Nonempty (κ ↪ Fin (Module.finrank 𝕜 K)) :=
+    Function.Embedding.nonempty_of_card_le (by simpa using hK)
+  let b : κ → EuclideanSpace 𝕜 n := fun k ↦ (stdOrthonormalBasis 𝕜 K (f k) : K)
+  have hb : Orthonormal 𝕜 b :=
+    ((stdOrthonormalBasis 𝕜 K).orthonormal.comp_linearIsometry K.subtypeₗᵢ).comp f f.injective
+  refine ⟨of fun i k ↦ b k i, ?_, ?_⟩
+  · rw [← gram_eq_one_iff_orthonormal] at hb
+    rw [← hb]
+    ext i j
+    simp [gram_apply, Matrix.mul_apply, PiLp.inner_apply, RCLike.inner_apply', -RCLike.inner_apply]
+  · have hK_mem (x : EuclideanSpace 𝕜 n) : x ∈ K ↔ C *ᵥ x.ofLp = 0 := by simp [K]
+    ext i k
+    have h : C *ᵥ (b k).ofLp = 0 := (hK_mem (b k)).1 (stdOrthonormalBasis 𝕜 K (f k)).property
+    -- the entry of `C * O` at `(i, k)` is the entry of `C *ᵥ b k` at `i`
+    simpa [Matrix.mul_apply, mulVec, dotProduct] using congrFun h i
 
 end Matrix
