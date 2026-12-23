@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Category.Ring.Under.Basic
 public import Mathlib.RepresentationTheory.Basic
+public import TauCeti.Algebra.Category.Ring.Under
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.PointsFunctor.Ring
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.TestRing
 
@@ -57,28 +57,7 @@ open CategoryTheory Opposite AlgebraicGeometry AlgebraicGeometry.Scheme
 
 universe t u w
 
-namespace AlgEquiv
-
-variable {R : CommRingCat.{u}} {Ω : Type u} [CommRing Ω] [Algebra R Ω]
-
-/-- The identity automorphism gives the identity of `Ω` in `Under R`. -/
-@[simp]
-lemma toAlgHom_toUnder_one : (1 : Ω ≃ₐ[R] Ω).toAlgHom.toUnder = 𝟙 (R.mkUnder Ω) := by
-  ext a
-  simp
-
-/-- A product `g * g'` of automorphisms, which applies `g'` first, gives the composite
-`g' ≫ g` in `Under R`. -/
-lemma toAlgHom_toUnder_mul (g g' : Ω ≃ₐ[R] Ω) :
-    (g * g').toAlgHom.toUnder = g'.toAlgHom.toUnder ≫ g.toAlgHom.toUnder :=
-  (congrArg AlgHom.toUnder (AlgHom.ext fun a ↦ AlgEquiv.mul_apply g g' a)).trans
-    (AlgHom.toUnder_comp _ _)
-
-end AlgEquiv
-
 namespace TauCeti
-
-section BaseChangeCohomology
 
 variable {S : Type*} [Ring S] (Φ : TestRingCat.{u} ⥤ ModuleCat.{max u w} S)
   [HasExt.{t} (TestRingCat.{u} ⥤ AddCommGrpCat.{max u w})]
@@ -142,16 +121,7 @@ lemma transition_mul (X : Over (Spec R)) (n : ℕ) (g g' : Ω ≃ₐ[R] Ω) :
   rw [transition_def, transition_def, transition_def, AlgEquiv.toAlgHom_toUnder_mul, op_comp,
     Functor.map_comp, TestRingCat.moduleCohomologyMap_comp]
 
-end baseChangeCohomology
-
-end BaseChangeCohomology
-
-namespace baseChangeCohomology
-
-variable {S : Type*} [CommRing S] (Φ : TestRingCat.{u} ⥤ ModuleCat.{max u w} S)
-  [HasExt.{t} (TestRingCat.{u} ⥤ AddCommGrpCat.{max u w})]
-  (R : CommRingCat.{u}) (Ω : Type u) [CommRing Ω] [Algebra R Ω]
-  (Γ : Type*) [Group Γ] [MulSemiringAction Γ Ω] [SMulCommClass Γ R Ω]
+variable (Γ : Type*) [Group Γ] [MulSemiringAction Γ Ω] [SMulCommClass Γ R Ω]
 
 /-- The *Galois action* on `Hⁿ(X_Ω, Φ)` of a group `Γ` acting on `Ω` by `R`-algebra
 automorphisms: `γ` acts by pulling back along the automorphism `(x, φ) ↦ (x, φ ∘ γ)` of the
