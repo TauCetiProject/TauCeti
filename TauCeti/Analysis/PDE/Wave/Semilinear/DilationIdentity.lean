@@ -165,7 +165,7 @@ private theorem deriv_waveDilationDensity {V : ℝ → ℝ} (a t₀ : ℝ) (x₀
     ((hdt.comp t (contDiff_prodMk_left x).contDiffAt).differentiableAt
       one_ne_zero : DifferentiableAt ℝ (fun s ↦ deriv (fun r ↦ u r x) s) t).hasDerivAt
   have h₃ : HasDerivAt (fun s ↦ ∇ (u s) x) (∇ (fun y ↦ deriv (fun s ↦ u s y) t) x) t := by
-    simpa only [uncurry_apply_pair] using hu.hasDerivAt_gradient_slice
+    simpa only [uncurry_apply_pair] using hu.hasDerivAt_gradient_slice_right
   have hM : HasDerivAt (fun s ↦ waveDilationMultiplier a t₀ x₀ u s x)
       ((a + 1) * deriv (fun s ↦ u s x) t + (t - t₀) * deriv (deriv fun s ↦ u s x) t +
         ⟪x - x₀, ∇ (fun y ↦ deriv (fun s ↦ u s y) t) x⟫_ℝ) t := by
@@ -191,18 +191,13 @@ private theorem deriv_waveDilationDensity {V : ℝ → ℝ} (a t₀ : ℝ) (x₀
 
 /-- Spatial differentiability of `waveDilationMultiplier` and its value along `∇u`. -/
 private theorem exists_hasFDerivAt_waveDilationMultiplier (a t₀ : ℝ) (x₀ : E)
-    (hu : ContDiffAt ℝ 2 (uncurry u) (t, x)) :
+    (k₁ : HasFDerivAt (u t) (fderiv ℝ (u t) x) x)
+    (k₂ : HasFDerivAt (fun y ↦ deriv (fun s ↦ u s y) t)
+      (fderiv ℝ (fun y ↦ deriv (fun s ↦ u s y) t) x) x)
+    (k₃ : HasFDerivAt (∇ (u t)) (fderiv ℝ (∇ (u t)) x) x) :
     ∃ M' : E →L[ℝ] ℝ, HasFDerivAt (waveDilationMultiplier a t₀ x₀ u t) M' x ∧
       M' (∇ (u t) x) = (t - t₀) * ⟪∇ (u t) x, ∇ (fun y ↦ deriv (fun s ↦ u s y) t) x⟫_ℝ +
         (a + 1) * ‖∇ (u t) x‖ ^ 2 + ⟪x - x₀, fderiv ℝ (∇ (u t)) x (∇ (u t) x)⟫_ℝ := by
-  have hdt := hu.contDiffAt_deriv_fst (m := 1) (by norm_num)
-  have hslice : ContDiffAt ℝ 2 (u t) x := hu.comp x (contDiff_prodMk_right t).contDiffAt
-  have k₁ := (hslice.differentiableAt two_ne_zero).hasFDerivAt
-  have k₂ : HasFDerivAt (fun y ↦ deriv (fun s ↦ u s y) t)
-      (fderiv ℝ (fun y ↦ deriv (fun s ↦ u s y) t) x) x :=
-    ((hdt.comp x (contDiff_prodMk_right t).contDiffAt).differentiableAt one_ne_zero).hasFDerivAt
-  have k₃ := ((hslice.gradient_right (m := 1) (by norm_num)).differentiableAt
-    one_ne_zero).hasFDerivAt
   have hy := (hasFDerivAt_id (𝕜 := ℝ) x).sub_const x₀
   refine ⟨_, (((k₂.const_mul (t - t₀)).add (HasFDerivAt.inner ℝ hy k₃)).add
     (k₁.const_mul a)).congr_of_eventuallyEq (.of_forall (waveDilationMultiplier_def a t₀ x₀ u t)),
@@ -239,11 +234,12 @@ private theorem trace_fderiv_waveDilationFlux {V : ℝ → ℝ} (a t₀ : ℝ) (
     ((hdt.comp x (contDiff_prodMk_right t).contDiffAt).differentiableAt one_ne_zero).hasFDerivAt
   have k₃ := ((hslice.gradient_right (m := 1) (by norm_num)).differentiableAt
     one_ne_zero).hasFDerivAt
-  obtain ⟨M', hMx, hMg⟩ := exists_hasFDerivAt_waveDilationMultiplier a t₀ x₀ hu
+  obtain ⟨M', hMx, hMg⟩ := exists_hasFDerivAt_waveDilationMultiplier a t₀ x₀ k₁ k₂ k₃
   have hLx := ((((k₂.pow 2).sub k₃.norm_sq).mul_const (2 : ℝ)⁻¹).sub
     (hV.hasDerivAt.comp_hasFDerivAt x k₁)).congr_of_eventuallyEq
     (.of_forall (waveLagrangian_def V u t))
-  have hq := ((hMx.smul k₃).add (hLx.smul ((hasFDerivAt_id (𝕜 := ℝ) x).sub_const x₀)))
+  have hq := ((hMx.smul k₃).add
+    (hLx.differentiableAt.hasFDerivAt.smul ((hasFDerivAt_id (𝕜 := ℝ) x).sub_const x₀)))
     |>.congr_of_eventuallyEq (.of_forall (waveDilationFlux_def V a t₀ x₀ u t))
   have hLx₀ : fderiv ℝ (waveLagrangian V u t) x (x - x₀) =
       ⟪x - x₀, ∇ (fun y ↦ deriv (fun s ↦ u s y) t) x⟫_ℝ * deriv (fun s ↦ u s x) t -
@@ -261,19 +257,11 @@ private theorem trace_fderiv_waveDilationFlux {V : ℝ → ℝ} (a t₀ : ℝ) (
   have hsym : ⟪x - x₀, fderiv ℝ (∇ (u t)) x (∇ (u t) x)⟫_ℝ =
       ⟪∇ (u t) x, fderiv ℝ (∇ (u t)) x (x - x₀)⟫_ℝ := by
     rw [real_inner_comm, hH.apply_clm]
-  have htrace (L' : E →L[ℝ] ℝ) :
-      LinearMap.trace ℝ E ((waveDilationMultiplier a t₀ x₀ u t x • fderiv ℝ (∇ (u t)) x +
-        M'.smulRight (∇ (u t) x) + (waveLagrangian V u t x • ContinuousLinearMap.id ℝ E +
-          L'.smulRight (id x - x₀))) : E →ₗ[ℝ] E) =
-        waveDilationMultiplier a t₀ x₀ u t x * Δ (u t) x + M' (∇ (u t) x) +
-          finrank ℝ E * waveLagrangian V u t x + L' (x - x₀) := by
-    simp only [map_add, map_smul, ContinuousLinearMap.coe_smulRight, LinearMap.trace_smulRight,
-      ContinuousLinearMap.coe_coe, ContinuousLinearMap.coe_id, LinearMap.trace_id, smul_eq_mul,
-      ← laplacian_eq_trace_fderiv_gradient, id_eq]
-    ring
-  rw [hq.fderiv, ContinuousLinearMap.toLinearMap_add, ContinuousLinearMap.toLinearMap_add,
-    ContinuousLinearMap.toLinearMap_add, ContinuousLinearMap.toLinearMap_smul,
-    ContinuousLinearMap.toLinearMap_smul, htrace, ← hLx.fderiv, hMg, hLx₀, hsym]
+  rw [hq.fderiv]
+  simp only [ContinuousLinearMap.toLinearMap_add, ContinuousLinearMap.toLinearMap_smul,
+    ContinuousLinearMap.coe_smulRight, ContinuousLinearMap.coe_id, ContinuousLinearMap.coe_coe,
+    map_add, map_smul, LinearMap.trace_smulRight, LinearMap.trace_id, smul_eq_mul, id_eq,
+    ← laplacian_eq_trace_fderiv_gradient, hMg, hLx₀, hsym]
   ring
 
 /-- **The dilation identity.** Let `u` be jointly `C²` at `(t, x)` and `V` differentiable at

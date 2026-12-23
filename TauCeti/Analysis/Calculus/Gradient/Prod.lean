@@ -46,7 +46,7 @@ derivative of `f` is differentiable, with derivative read off the second derivat
 * `TauCeti.hasFDerivAt_norm_gradient_slice_right`: where the slice gradient `g` at `p` is
   nonzero, the derivative of `q ↦ ‖∇ (fun y ↦ f (q.1, y)) q.2‖` at `p` is
   `X ↦ ‖g‖⁻¹ f'' X (0, g)`.
-* `ContDiffAt.hasDerivAt_gradient_slice`: for a jointly `C²` real function on `ℝ × E`, the
+* `ContDiffAt.hasDerivAt_gradient_slice_right`: for a jointly `C²` real function on `ℝ × E`, the
   parameter derivative of the spatial gradient is the spatial gradient of the parameter
   derivative.
 -/
@@ -165,7 +165,7 @@ theorem hasFDerivAt_norm_gradient_slice_right {D E : Type*} [NormedAddCommGroup 
 
 /-- For a jointly `C²` real function on `ℝ × E`, the parameter derivative of the spatial
 gradient is the spatial gradient of the parameter derivative. -/
-theorem _root_.ContDiffAt.hasDerivAt_gradient_slice {E : Type*} [NormedAddCommGroup E]
+theorem _root_.ContDiffAt.hasDerivAt_gradient_slice_right {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] [CompleteSpace E] {f : ℝ × E → ℝ} {t : ℝ} {x : E}
     (hf : ContDiffAt ℝ 2 f (t, x)) :
     HasDerivAt (fun s ↦ ∇ (fun y ↦ f (s, y)) x)
