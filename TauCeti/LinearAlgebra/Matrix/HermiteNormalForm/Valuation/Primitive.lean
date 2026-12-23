@@ -9,8 +9,10 @@ public import Mathlib.LinearAlgebra.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.RingTheory.Valuation.Pair
 import Mathlib.LinearAlgebra.Matrix.Rank
+import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 import TauCeti.LinearAlgebra.Matrix.HermiteNormalForm.Valuation.Pair
+import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
 import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 import TauCeti.Order.Preorder.Finite
 
@@ -42,6 +44,9 @@ Refine `wt` to a ranking `r : p → ℕ` that strictly increases along `wt`
 block triangular for `r`. The left inverse of `X` makes `T` invertible, and `b = T⁻¹`,
 `Y = W⁻¹ E` and `M = Eᵀ W` work. Inverting needs the linear order on `ℕ`
 (`Matrix.blockTriangular_inv_of_blockTriangular`), and triangularity for `r` implies it for `wt`.
+For the leading coordinates of the `i`-th index, `wt` is first replaced by the ranking with three
+values, the indices of rank larger than `wt i` on top, `i` alone in the middle and the others
+below; then the `i`-th row of `b⁻¹` meets a vector vanishing above `wt i` only at `i`.
 
 ## Provenance
 
@@ -135,18 +140,22 @@ theorem IsValuationPair.exists_blockTriangular_mul_eq_map (hR : R.IsValuationPai
 `X` an `n × p` matrix over `A` with a left inverse, `wt` a ranking of `p` and `i ∈ p`. The vectors
 `v` with `X v` integral that vanish at every index of rank larger than `wt i` have as their `i`-th
 coordinates exactly the multiples `c R` of some unit `c` of `A`. -/
-theorem IsValuationPair.exists_unit_forall_exists_mulVec_mem_iff {α : Type*} [LinearOrder α]
+theorem IsValuationPair.exists_unit_forall_exists_mulVec_mem_iff
     (hR : R.IsValuationPair) {X : Matrix n p A} {L : Matrix p n A} (hL : L * X = 1)
     (wt : p → α) (i : p) :
     ∃ c : Aˣ, ∀ t : A,
       (∃ v : p → A, (∀ k, (X *ᵥ v) k ∈ R) ∧ (∀ l, wt i < wt l → v l = 0) ∧ v i = t) ↔
         ↑c⁻¹ * t ∈ R := by
-  -- Refine `wt` so that `i` is alone in its rank, above the other indices of its old rank.
-  let r : p → α ×ₗ Bool := fun l ↦ toLex (wt l, decide (l = i))
+  classical
+  -- Rank `i` alone in the middle, the indices of larger rank above it and the others below.
+  let r : p → ℕ := fun l ↦ if l = i then 1 else if wt i < wt l then 2 else 0
   have hr (l : p) : r i < r l ↔ wt i < wt l := by
-    simp [r, Prod.Lex.toLex_lt_toLex]
+    by_cases hl : l = i
+    · simp [hl]
+    · by_cases h : wt i < wt l <;> simp [r, hl, h]
   have hi (l : p) (hl : r l = r i) : l = i := by
-    simpa [r] using congrArg (fun x ↦ (ofLex x).2) hl
+    by_contra h
+    by_cases h' : wt i < wt l <;> simp [r, h, h'] at hl
   obtain ⟨b, hb, Y, M, hMY, hXb⟩ := hR.exists_blockTriangular_mul_eq_map r hL
   have hb' : ((b⁻¹ : GL p A) : Matrix p p A).BlockTriangular r :=
     TauCeti.mem_blockTriangularGroup_iff.mp
@@ -163,31 +172,24 @@ theorem IsValuationPair.exists_unit_forall_exists_mulVec_mem_iff {α : Type*} [L
     rw [← h_row hb' (v := fun l ↦ (b : Matrix p p A) l i) fun l hl ↦ hb ((hr l).2 hl)]
     simpa [Matrix.mulVec, dotProduct, Matrix.mul_apply] using
       congrFun (congrFun (Units.inv_mul b) i) i
-  let c : Aˣ := ⟨(b : Matrix p p A) i i, ((b⁻¹ : GL p A) : Matrix p p A) i i,
-    by rw [mul_comm]; exact h_unit, h_unit⟩
-  -- `X b = Y` is primitive: `X v` is integral exactly when `b⁻¹ v` is.
-  have hMY' : M.map Subtype.val * Y.map Subtype.val = 1 := by
-    have hmap : (M * Y).map Subtype.val = M.map Subtype.val * Y.map Subtype.val :=
-      Matrix.map_mul (f := R.subtype)
-    rw [← hmap, hMY]
-    exact Matrix.map_one _ rfl rfl
+  let c : Aˣ := (Units.mkOfMulEqOne _ _ h_unit)⁻¹
   refine ⟨c, fun t ↦ ⟨?_, fun ht ↦ ?_⟩⟩
   · rintro ⟨v, hv_int, hv_zero, rfl⟩
-    -- `b⁻¹ v = M (X v)` is integral, and its `i`-th entry is `c⁻¹ v i`.
+    -- `X b = Y` is primitive, so `b⁻¹ v = M (X v)` is integral; its `i`-th entry is `c⁻¹ v i`.
     have hXv : X *ᵥ v = Y.map Subtype.val *ᵥ (((b⁻¹ : GL p A) : Matrix p p A) *ᵥ v) := by
       rw [← hXb, mulVec_mulVec, Matrix.mul_assoc, ← Units.val_mul, mul_inv_cancel,
         Units.val_one, Matrix.mul_one]
     have hw : ((b⁻¹ : GL p A) : Matrix p p A) *ᵥ v = M.map Subtype.val *ᵥ (X *ᵥ v) := by
-      rw [hXv, mulVec_mulVec, hMY', one_mulVec]
+      rw [hXv]
+      exact (Matrix.map_mulVec_map_mulVec_of_mul_eq_one R.subtype hMY _).symm
     have hw_i : (((b⁻¹ : GL p A) : Matrix p p A) *ᵥ v) i ∈ R := by
       rw [hw]
-      exact Subring.sum_mem _ fun k _ ↦ R.mul_mem (M i k).prop (hv_int k)
+      exact Matrix.mulVec_apply_mem (fun j k ↦ (M j k).prop) hv_int i
     rwa [h_row hb' hv_zero] at hw_i
   · -- The vector `b (c⁻¹ t) e_i`; its `i`-th entry is `b i i (c⁻¹ t) = c (c⁻¹ t)`.
     refine ⟨(b : Matrix p p A) *ᵥ Pi.single i (↑c⁻¹ * t), fun k ↦ ?_, fun l hl ↦ ?_, ?_⟩
-    · rw [mulVec_mulVec, hXb]
-      exact Subring.sum_mem _ fun l _ ↦ R.mul_mem (Y k l).prop (by
-        by_cases h : l = i <;> simp [h, ht])
+    · rw [mulVec_mulVec, hXb, mulVec_single]
+      exact R.mul_mem (Y k i).prop ht
     · simp [mulVec_single, hb ((hr l).2 hl)]
     · rw [mulVec_single]
       exact c.mul_inv_cancel_left t
