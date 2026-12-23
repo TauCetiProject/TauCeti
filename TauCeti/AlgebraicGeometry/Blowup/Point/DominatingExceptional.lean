@@ -48,12 +48,12 @@ the unique codimension-one point of `Bl_I X` mapping to `ξ`. Moreover, at `η` 
 divisor has stalk order `1`. Over any base ring `R` the ramification ideal of `π` agrees with
 `E ^ (c - 1)` at `η`, where its stalk order is `c - 1`.
 
-The divisorial valuation of `η` restricts to the `𝔪_ξ`-adic order: the total transform of every
-ideal sheaf `J` has stalk order at `η` equal to the stalk order of `J` at `ξ`. On the chart of
-`s₀` both orders are read off from `J(U)`: at `η` the order is the largest `n` such that the
-`n`th power of the exceptional parameter divides the image of `J(U)`, and at `ξ` it is the
-largest `n` with `J(U) ⊆ I(U) ^ n`, because the associated graded ring of `I(U)` is a polynomial
-ring over `R ⧸ I(U)`. These agree because `s₀ ∉ I(U) ^ 2`. With the ramification order, these are
+The total transform of every ideal sheaf `J` on `X` has stalk order at `η` equal to the stalk
+order of `J` at `ξ`, that is, to the `𝔪_ξ`-adic order of the stalk of `J`. On the chart of `s₀`
+both orders are read off from `J(U)`: at `η` the order is the largest `n` such that the `n`th
+power of the exceptional parameter divides the image of `J(U)`, and at `ξ` it is the largest `n`
+with `J(U) ⊆ I(U) ^ n`, because the associated graded ring of `I(U)` is a polynomial ring over
+`R ⧸ I(U)`. These agree because `s₀ ∉ I(U) ^ 2`. With the ramification order, these are
 the local inputs of the blowup formula `a(E; X, ∑ dᵢ Dᵢ) = c - 1 - ∑ dᵢ ord_ξ(Dᵢ)` for
 discrepancies (Kollár–Mori, Lemma 2.29).
 
@@ -462,7 +462,8 @@ private theorem ChartSetup.natCast_le_stalkOrder_comap_iff (c : ChartSetup ξ)
 Noetherian scheme `X` whose local ring is regular and not a field, and let `η_Z` be the generic
 point of the component of the exceptional divisor of the blowup along `closure {ξ}` that
 dominates it. The total transform of any ideal sheaf `J` has the same order at `η_Z` as `J` has
-at `ξ`: the divisorial valuation of `η_Z` restricts to the `𝔪_ξ`-adic order on `𝒪_{X,ξ}`. -/
+at `ξ`. In other words, the order at `η_Z` of the total transform of `J` equals the `𝔪_ξ`-adic
+order of the stalk of `J` at `ξ`. -/
 theorem stalkOrder_comap_blowupToBase_dominatingExceptionalPoint
     (hξ : maximalIdeal (X.presheaf.stalk ξ) ≠ ⊥) (J : X.IdealSheafData) :
     let I := vanishingIdeal (X := X) ⟨closure {ξ}, isClosed_closure⟩
