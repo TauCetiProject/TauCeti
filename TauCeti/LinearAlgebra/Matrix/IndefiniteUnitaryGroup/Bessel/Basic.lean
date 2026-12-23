@@ -64,8 +64,8 @@ products of the frame with its image under `γ`.
 * `TauCeti.det_middleGram`: the determinant of `middleGram N` is `-N`.
 * `TauCeti.isHermitian_splitGram_middleGram_one`: the split form with middle Gram matrix
   `diag(1_κ, -1)` is hermitian.
-* `TauCeti.splitGram_middleGram_one_mul_self`: the split form with middle Gram matrix
-  `diag(1_κ, -1)` is an involution.
+* `TauCeti.splitGram_middleGram_one_mul_self`, `TauCeti.inv_splitGram_middleGram_one`: the split
+  form with middle Gram matrix `diag(1_κ, -1)` is an involution, and so its own inverse.
 * `TauCeti.conjTranspose_splitGram_middleGram_one`,
   `TauCeti.splitGram_middleGram_one_mul_one_sub`, `TauCeti.one_sub_mul_splitGram_middleGram_one`:
   the split form `J` with middle Gram matrix `diag(1_κ, -1)` satisfies `Jᴴ = J` and
@@ -323,6 +323,13 @@ theorem splitGram_middleGram_one_mul_self {R : Type*} [Ring R] {ϱ : ℕ} {κ : 
   rw [splitGram_mul_splitGram]
   ext (a | (k | u) | a) (b | (l | v) | b) <;>
     simp [Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply]
+
+/-- The split form with middle Gram matrix `diag(1_κ, -1)` is its own inverse. -/
+@[simp]
+theorem inv_splitGram_middleGram_one {R : Type*} [CommRing R] {ϱ : ℕ} {κ : Type*} [Fintype κ]
+    [DecidableEq κ] :
+    (splitGram ϱ (middleGram (κ := κ) (1 : R)))⁻¹ = splitGram ϱ (middleGram (κ := κ) (1 : R)) :=
+  Matrix.inv_eq_left_inv splitGram_middleGram_one_mul_self
 
 /-- The split form with middle Gram matrix `diag(1_κ, -1)` is hermitian. -/
 theorem isHermitian_splitGram_middleGram_one {R : Type*} [Ring R] [StarRing R] {ϱ : ℕ}
