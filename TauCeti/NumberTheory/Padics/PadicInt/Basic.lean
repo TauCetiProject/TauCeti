@@ -82,8 +82,9 @@ The ring `ℤ_[p]` is also profinite in the sequence-ultralimit sense
   contractive scalar action.
 * `PadicInt.norm_smul_le_norm`: scalars in `ℤ_p` do not increase norms. On an ultrametric
   module this only needs a continuous scalar action
-  (`PadicInt.norm_smul_le_norm_of_continuousSMul`). So natural-number multiples of a family
-  tending to zero tend to zero (`PadicInt.tendsto_nsmul_of_tendsto_zero`).
+  (`PadicInt.norm_smul_le_norm_of_continuousSMul`).
+* `PadicInt.tendsto_nsmul_of_tendsto_zero`: for a continuous scalar action of `ℤ_p`,
+  natural-number multiples of a family tending to zero tend to zero.
 * `PadicInt.norm_algebraMap_le_one`: a `p`-adic integer has norm at most `1` in every normed
   field extension of `ℚ_p`.
 * `PadicInt.valuation_eq_zero_of_isUnit`: a unit of `ℤ_[p]` has valuation `0`.
@@ -302,15 +303,19 @@ theorem norm_smul_le_norm_of_continuousSMul {E : Type*} [SeminormedAddCommGroup 
   exact IsUltrametricDist.norm_nsmul_le e n
 
 open Filter Topology in
-/-- In a module over `ℤ_p` with contractive action, multiplying a family tending to zero by
-arbitrary natural numbers gives a family tending to zero, since natural numbers act through `ℤ_p`
-and so do not increase norms. -/
-theorem tendsto_nsmul_of_tendsto_zero {α E : Type*} [SeminormedAddCommGroup E] [Module ℤ_[p] E]
-    [IsBoundedSMul ℤ_[p] E] {l : Filter α} {f : α → E} (hf : Tendsto f l (𝓝 0)) (n : α → ℕ) :
-    Tendsto (fun a ↦ n a • f a) l (𝓝 0) :=
-  squeeze_zero_norm (fun a ↦ by
-    rw [← Nat.cast_smul_eq_nsmul ℤ_[p]]
-    exact norm_smul_le_norm _ _) (tendsto_zero_iff_norm_tendsto_zero.mp hf)
+/-- In a module over `ℤ_p` with continuous scalar action, multiplying a family tending to zero by
+arbitrary natural numbers gives a family tending to zero: natural numbers act through `ℤ_p`, and
+since `ℤ_p` is compact, `r • x` tends to zero as `x` does, uniformly in `r ∈ ℤ_p`. -/
+theorem tendsto_nsmul_of_tendsto_zero {α E : Type*} [AddCommMonoid E] [TopologicalSpace E]
+    [Module ℤ_[p] E] [ContinuousSMul ℤ_[p] E] {l : Filter α} {f : α → E}
+    (hf : Tendsto f l (𝓝 0)) (n : α → ℕ) :
+    Tendsto (fun a ↦ n a • f a) l (𝓝 0) := by
+  intro U hU
+  have hunif : ∀ᶠ x in 𝓝 (0 : E), ∀ r ∈ Set.univ, (r : ℤ_[p]) • x ∈ U :=
+    isCompact_univ.eventually_forall_of_forall_eventually fun r _ ↦
+      (continuous_snd.smul continuous_fst).tendsto' ((0 : E), r) 0 (smul_zero r) hU
+  refine mem_map.2 <| (hf.eventually hunif).mono fun a ha ↦ ?_
+  simpa [Nat.cast_smul_eq_nsmul] using ha (n a) trivial
 
 /-- A `p`-adic integer has norm at most `1` in every normed field extension of `ℚ_p`. -/
 theorem norm_algebraMap_le_one {K : Type*} [NormedField K] [NormedAlgebra ℚ_[p] K] (y : ℤ_[p]) :

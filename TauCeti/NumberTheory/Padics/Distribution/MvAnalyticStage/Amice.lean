@@ -59,6 +59,7 @@ and the series of products `∑_α e_{h,α} • (∏ᵢ dᵢ(αᵢ)) • e` is t
 * `TauCeti.MvAnalyticStage.mvMahlerCoeff_eval_amiceMap`: the Mahler coefficients of
   `∑_α e_{h,α} • c_α` are `(∏ᵢ ⌊αᵢ / pʰ⌋!) • c_α`.
 * `TauCeti.MvAnalyticStage.norm_amiceMap`: **Amice's theorem**, isometry.
+* `TauCeti.MvAnalyticStage.norm_amiceTerm`: Amice's vectors `e_{h,α} • e` have norm `‖e‖`.
 * `TauCeti.MvAnalyticStage.amiceMap_surjective`: **Amice's theorem**, surjectivity.
 * `TauCeti.MvAnalyticStage.amiceEquiv_symm_amiceMap`,
   `TauCeti.MvAnalyticStage.amiceMap_amiceEquiv_symm`: `amiceMap` and the inverse of `amiceEquiv`
@@ -157,22 +158,16 @@ variable [IsUltrametricDist E] [CompleteSpace E]
 theorem eval_amiceTerm (α : ι → ℕ) (e : E) :
     eval S (amiceTerm p h α e) = PadicInt.mvMahlerTerm ((∏ i, (α i / p ^ h)!) • e) α := by
   ext z
-  set w : ι → ℤ_[p] := fun i ↦ ((PadicInt.discHomeomorph p h).symm (z i)).2
-  set a : ι → ℤ_[p] := fun i ↦ ((PadicInt.toZModPow h (z i)).val : ℤ_[p])
-  -- In each variable, this is the evaluation of the one-variable Amice vector `e_{h,αᵢ} • 1`.
-  have hfac (i : ι) : HasSum (fun k ↦ (amicePolynomial p h (α i) (a i)).coeff k * w i ^ k)
-      (((α i / p ^ h)! : ℤ_[p]) * Ring.choose (z i) (α i)) := by
-    simpa [a, w, AnalyticStage.amiceTerm_apply, PadicInt.mahlerTerm_apply, mahler_apply,
-      ZMod.natCast_val, mul_comm] using
-      AnalyticStage.hasSum_eval_apply ℤ_[p] (AnalyticStage.amiceTerm p h (α i) (1 : ℤ_[p])) (z i)
-  have hprod := (hasSum_prod_of_nonarchimedean hfac).smul_const e
-  refine (hasSum_eval_apply S _ z).unique (hprod.congr_fun fun n ↦ ?_) |>.trans ?_
-  · simp only [amiceTerm_apply, smul_smul, ← Finset.prod_mul_distrib]
-    exact congrArg (· • e) (Finset.prod_congr rfl fun i _ ↦ mul_comm _ _)
-  · simp only [PadicInt.mvMahlerTerm_apply, PadicInt.mvMahler_apply, Finset.prod_mul_distrib,
-      ← smul_smul, mahler_apply]
-    rw [← Nat.cast_prod, Nat.cast_smul_eq_nsmul]
-    exact smul_comm _ _ _
+  -- In each variable, this is the one-variable Amice vector `e_{h,αᵢ} • 1`.
+  let c : ι → AnalyticStage p h ℤ_[p] := fun i ↦ AnalyticStage.amiceTerm p h (α i) 1
+  refine (hasSum_eval_apply S _ z).unique
+    (((hasSum_eval_apply ℤ_[p] (prod c) z).smul_const e).congr_fun fun n ↦ ?_) |>.trans ?_
+  · simp [c, smul_smul]
+  · rw [eval_prod]
+    simp only [c, AnalyticStage.eval_amiceTerm, nsmul_eq_mul, mul_one, _root_.prod_apply,
+      ContinuousMap.comp_apply, ContinuousMap.eval_apply, Function.eval, PadicInt.mahlerTerm_apply,
+      mahler_apply, smul_eq_mul, PadicInt.mvMahlerTerm_apply, PadicInt.mvMahler_apply]
+    rw [Finset.prod_mul_distrib, mul_smul, ← Nat.cast_prod, Nat.cast_smul_eq_nsmul]
 
 variable (p h) in
 /-- The matrix of Amice's map: its column `α` is the expansion of `e_{h,α}` on the polydiscs. -/
@@ -224,11 +219,6 @@ theorem amiceMap_single (α : ι → ℕ) (e : E) :
 theorem hasSum_amiceMap (c : C₀(ι → ℕ, E)) :
     HasSum (fun α ↦ amiceTerm p h α (c α)) (amiceMap p h S c) := by
   simpa using (hasSum_single c).mapL (amiceMap p h S)
-
-/-- Amice's map does not increase norms. -/
-theorem norm_amiceMap_le (c : C₀(ι → ℕ, E)) : ‖amiceMap p h S c‖ ≤ ‖c‖ :=
-  ((amiceMatrix p h).norm_toZeroAtInftySMulCLM_apply_le S _ _ zero_le_one
-    norm_amiceMatrix_le c).trans_eq (one_mul _)
 
 /-- Amice's map followed by evaluation is the Mahler series
 `z ↦ ∑_α (∏ᵢ (zᵢ choose αᵢ)) • (∏ᵢ ⌊αᵢ / pʰ⌋!) • c_α`. -/
@@ -305,14 +295,10 @@ theorem norm_amiceMap (c : C₀(ι → ℕ, E)) : ‖amiceMap p h S c‖ = ‖c�
   let κ : (ι → ℕ) ≃ (ι → ZMod (p ^ h) × ℕ) :=
     Equiv.piCongrRight fun _ ↦ Nat.residueClassesEquiv (p ^ h)
   let ρ := Equiv.arrowProdEquivProdArrow ι (fun _ ↦ ZMod (p ^ h)) (fun _ ↦ ℕ)
-  let M : Matrix (ι → ZMod (p ^ h) × ℕ) (ι → ZMod (p ^ h) × ℕ) ℤ_[p] := fun x y ↦
-    ∏ i, (amicePolynomial p h ((Nat.residueClassesEquiv (p ^ h)).symm (y i))
-      ((x i).1.val : ℤ_[p])).coeff (x i).2
-  have hcol (y) : Tendsto (fun x ↦ M x y) cofinite (𝓝 0) := by
-    have := (amiceTerm p h (κ.symm y) (1 : ℤ_[p])).tendsto_cofinite.comp
-      ρ.injective.tendsto_cofinite
-    simpa [Function.comp_def, M, κ, ρ] using this
-  have hle (x y) : ‖M x y‖ ≤ 1 := PadicInt.norm_le_one _
+  let M := Matrix.reindex ρ.symm κ (amiceMatrix p h)
+  have hcol (y) : Tendsto (fun x ↦ M x y) cofinite (𝓝 0) :=
+    (tendsto_amiceMatrix (κ.symm y)).comp ρ.injective.tendsto_cofinite
+  have hle (x y) : ‖M x y‖ ≤ 1 := norm_amiceMatrix_le (ρ x) (κ.symm y)
   have hdiag (x) (e : E) : ‖M x x • e‖ = ‖e‖ :=
     PadicInt.norm_smul_of_isUnit (IsUnit.prod_univ_iff.2 fun i ↦
       isUnit_coeff_amicePolynomial_symm (x i)) e
@@ -328,7 +314,7 @@ theorem norm_amiceMap (c : C₀(ι → ℕ, E)) : ‖amiceMap p h S c‖ = ‖c�
     have hi : ‖(amicePolynomial p h ((Nat.residueClassesEquiv (p ^ h)).symm (y i))
         ((x i).1.val : ℤ_[p])).coeff (x i).2‖ < 1 :=
       norm_coeff_amicePolynomial_lt_one_of_amiceKey_lt (by simpa [ord] using hk)
-    simp only [M]
+    simp only [M, Matrix.reindex_apply, Matrix.submatrix_apply, amiceMatrix]
     rw [← Finset.mul_prod_erase _ _ (Finset.mem_univ i), norm_mul]
     exact (mul_le_of_le_one_right (norm_nonneg _) (PadicInt.norm_le_one _)).trans_lt hi
   set T := M.toZeroAtInftySMulCLM (E := E) S hcol ⟨1, hle⟩
@@ -339,9 +325,15 @@ theorem norm_amiceMap (c : C₀(ι → ℕ, E)) : ‖amiceMap p h S c‖ = ‖c�
     rw [congrLeft_apply]
     refine (κ.hasSum_iff.2 (M.hasSum_toZeroAtInftySMulCLM_apply S hcol ⟨1, hle⟩ _ _)).unique ?_
     convert hasSum_amiceMap_apply S c x using 2 with α
-    simp [M, κ, ρ, Equiv.toHomeomorphOfDiscrete]
+    simp [M, κ, ρ, amiceMatrix, Equiv.toHomeomorphOfDiscrete]
   rw [← hT, LinearIsometryEquiv.norm_map, M.norm_toZeroAtInftySMulCLM_apply S hcol hle hdiag hlow,
     LinearIsometryEquiv.norm_map]
+
+/-- Amice's vectors preserve norms: `‖e_{h,α} • e‖ = ‖e‖`. -/
+@[simp]
+theorem norm_amiceTerm (α : ι → ℕ) (e : E) : ‖amiceTerm p h α e‖ = ‖e‖ := by
+  classical
+  rw [← amiceMap_single ℤ_[p], norm_amiceMap, norm_single]
 
 /-- Amice's map is an isometry. -/
 theorem isometry_amiceMap : Isometry (amiceMap p h S (ι := ι) (E := E)) :=
@@ -381,8 +373,7 @@ theorem amiceMap_surjective : Function.Surjective (amiceMap p h S (ι := ι) (E 
     rw [LinearMap.coe_range]
     exact (isometry_amiceMap S).isClosedEmbedding.isClosed_range
   intro f
-  refine hclosed.mem_of_tendsto (hasSum_single f) (Eventually.of_forall fun s ↦ ?_)
-  refine R.sum_mem fun x _ ↦ ?_
+  refine (hasSum_single f).mem hclosed fun x ↦ ?_
   obtain ⟨c, hc⟩ := exists_amiceMap_eq_single S x.1 x.2 (f x)
   exact ⟨c, hc⟩
 
