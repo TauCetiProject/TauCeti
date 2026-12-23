@@ -18,9 +18,9 @@ multiplicative measure convolution (`MeasureTheory.Measure.mconv`), together wit
 * `MeasureTheory.Measure.mconv_eq_zero_of_not_sfinite_right` and
   `MeasureTheory.Measure.mconv_apply_univ`: zero-on-non-s-finite and total-mass formulas.
 * `MeasureTheory.Measure.lintegral_mconv_dirac`, `MeasureTheory.Measure.lintegral_dirac_mconv`,
-  `MeasureTheory.Measure.lintegral_mconv_symm`, and
-  `MeasureTheory.Measure.mconv_apply_eq_lintegral`: noncommutative integration and set-measure
-  formulas for `μ ∗ₘ ν`.
+  `MeasureTheory.Measure.lintegral_mconv_symm`, `MeasureTheory.Measure.mconv_apply_eq_lintegral`,
+  and `MeasureTheory.Measure.mconv_apply_eq_lintegral_left`: noncommutative integration and
+  set-measure formulas for `μ ∗ₘ ν`.
 * `MeasureTheory.Measure.apply_singleton_mul_apply_singleton_le_mconv`: the mass of `x * y` under
   `μ ∗ₘ ν` is at least `μ {x} * ν {y}`.
 * `MeasureTheory.Measure.lintegral_addMonoidHom_conv`: under the convolution of two probability
@@ -85,6 +85,14 @@ theorem lintegral_mconv_symm {μ ν : Measure M} [SFinite μ] [SFinite ν] {f : 
 theorem mconv_apply_eq_lintegral {μ ν : Measure M} [SFinite μ] [SFinite ν] {s : Set M}
     (hs : MeasurableSet s) : (μ ∗ₘ ν) s = ∫⁻ y, μ {x | x * y ∈ s} ∂ν :=
   (map_apply measurable_mul hs).trans (prod_apply_symm (measurable_mul hs))
+
+/-- The mass of a measurable set `s` under `μ ∗ₘ ν` is `∫⁻ x, ν {y | x * y ∈ s} ∂μ`, integrating
+over the left factor. -/
+@[to_additive /-- The mass of `s` under `μ ∗ ν` is `∫⁻ x, ν {y | x + y ∈ s} ∂μ`, integrating over
+the left factor. -/]
+theorem mconv_apply_eq_lintegral_left {μ ν : Measure M} [SFinite ν] {s : Set M}
+    (hs : MeasurableSet s) : (μ ∗ₘ ν) s = ∫⁻ x, ν {y | x * y ∈ s} ∂μ :=
+  (map_apply measurable_mul hs).trans (prod_apply (measurable_mul hs))
 
 /-- The mass of a product `x * y` under a multiplicative convolution is at least the product of the
 masses of the points `x` and `y`. -/

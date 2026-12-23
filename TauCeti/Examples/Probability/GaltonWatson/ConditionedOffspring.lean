@@ -45,16 +45,11 @@ open scoped ENNReal Topology
 
 namespace TauCeti.Examples.ConditionedOffspring
 
+open Probability (geometricMeasure_half_singleton)
+
 theorem half_ne_zero : half ≠ 0 := fun h ↦ by simpa using congrArg Subtype.val h
 
 /-! ### Geometric offspring -/
-
-theorem geometricMeasure_half_singleton (k : ℕ) :
-    geometricMeasure half {k} = 2⁻¹ ^ (k + 1) := by
-  rw [geometricMeasure_singleton half_ne_zero, ← ENNReal.ofReal_ofNat, ← ENNReal.ofReal_inv_of_pos
-    two_pos, ← ENNReal.ofReal_pow (by norm_num)]
-  congr 1
-  norm_num [pow_succ]
 
 theorem offspringMean_geometricMeasure_half : (geometricMeasure half).offspringMean = 1 := by
   rw [offspringMean_def, Probability.lintegral_cast_geometricMeasure]

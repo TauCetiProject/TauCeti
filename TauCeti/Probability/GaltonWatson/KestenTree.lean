@@ -293,7 +293,7 @@ theorem kestenLaw_truncate [IsProbabilityMeasure ν]
     kestenLaw ν {T : LocallyFiniteTree | T.truncate h = t} =
       t.generationSize h / offspringMean ν ^ h *
         bgwLaw ν {T : LocallyFiniteTree | T.truncate h = t} := by
-  have hcyl := (isClopen_setOf_truncate_eq h t).isClosed.measurableSet
+  have hcyl := measurableSet_setOf_truncate_eq h t
   set V := (t.vertices.filter fun u ↦ u.length = h).toFinset with hV
   -- Up to a null set, the event splits according to the spine vertex at depth `h`.
   have hsplit : (fun x : (ℕ → ℕ × ℕ) × (List ℕ → ℕ) ↦ prune (spinalDegrees x.1 x.2)) ⁻¹'

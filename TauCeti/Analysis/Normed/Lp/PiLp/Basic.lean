@@ -1005,6 +1005,12 @@ end LinearIsometryEquiv
 
 namespace PiLp
 
+/-- The squared extended norm of a finite `L²` product is the sum of those of the components. -/
+theorem eNorm_sq_eq_of_L2 {ι : Type*} [Fintype ι] {E : ι → Type*}
+    [∀ i, SeminormedAddCommGroup (E i)] (x : PiLp 2 E) : ‖x‖ₑ ^ 2 = ∑ i, ‖x i‖ₑ ^ 2 := by
+  simp only [← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _), norm_sq_eq_of_L2]
+  exact ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ by positivity
+
 variable {ι : Type*} {E : ι → Type*} (p : ℝ≥0∞) [∀ i, UniformSpace (E i)] [∀ i, Nonempty (E i)]
 
 /-- Each factor of a complete `L^p` product of nonempty uniform spaces is complete. -/
