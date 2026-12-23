@@ -50,12 +50,12 @@ noncomputable def linearCoyonedaObjIsoInvariantsFunctor :
       invariantsFunctor A (U : Subgroup G) :=
   NatIso.ofComponents
     (fun V ↦ LinearEquiv.toModuleIso
-      ({ (ObjectProperty.fullyFaithfulι _).homEquiv with
-          map_add' _ _ := rfl
-          map_smul' _ _ := rfl } ≪≫ₗ
-        quotientHomEquivInvariants A (U : Subgroup G) V.obj))
-    fun f ↦ ModuleCat.hom_ext <| LinearMap.ext fun g ↦ Subtype.ext <|
-      (coe_quotientHomEquivInvariants_apply A (U : Subgroup G) _ (g ≫ f).hom).trans
+      (InducedCategory.homLinearEquiv ≪≫ₗ quotientHomEquivInvariants A (U : Subgroup G) V.obj))
+    fun f ↦ ModuleCat.hom_ext <| LinearMap.ext fun g ↦ Subtype.ext <| by
+      simp only [ModuleCat.hom_comp, LinearMap.comp_apply]
+      rw [coe_invariantsFunctor_map_hom_apply]
+      -- On morphisms, `linearCoyoneda` is postcomposition with `f`, by definition.
+      exact (coe_quotientHomEquivInvariants_apply A (U : Subgroup G) _ (g ≫ f).hom).trans
         (congrArg f.hom.hom
           (coe_quotientHomEquivInvariants_apply A (U : Subgroup G) _ g.hom).symm)
 
@@ -64,8 +64,10 @@ lemma: `simp` unfolds the abbreviation `invariantsFunctor` in the type of the le
 theorem coe_linearCoyonedaObjIsoInvariantsFunctor_hom_app_apply (V : SmoothRep.{max u v} A G)
     (f : SmoothRep.of (ofMulAction A G (G ⧸ (U : Subgroup G))) ⟶ V) :
     Subtype.val (((linearCoyonedaObjIsoInvariantsFunctor A U).hom.app V).hom f) =
-      f.hom.hom (MonoidAlgebra.single ((1 : G) : G ⧸ (U : Subgroup G)) 1) :=
-  coe_quotientHomEquivInvariants_apply A (U : Subgroup G) V.obj f.hom
+      f.hom.hom (MonoidAlgebra.single ((1 : G) : G ⧸ (U : Subgroup G)) 1) := by
+  simp only [linearCoyonedaObjIsoInvariantsFunctor, NatIso.ofComponents_hom_app,
+    LinearEquiv.toModuleIso_hom, ModuleCat.hom_ofHom, LinearEquiv.coe_toLinearMap]
+  exact coe_quotientHomEquivInvariants_apply A (U : Subgroup G) V.obj f.hom
 
 /-- The inverse of `Hom_G(A[G ⧸ U], V) ≅ V^U` sends a `U`-invariant vector `v` to the morphism
 `g U ↦ ρ g v` given by `Representation.cosetLift`. Not a simp lemma, for the same reason as
@@ -75,6 +77,8 @@ theorem linearCoyonedaObjIsoInvariantsFunctor_inv_app_apply (V : SmoothRep.{max 
     ((linearCoyonedaObjIsoInvariantsFunctor A U).inv.app V).hom v =
       ObjectProperty.homMk (Rep.ofHom
         (V.obj.ρ.cosetLift (U : Subgroup G) v fun u hu ↦ v.property ⟨u, hu⟩)) := by
+  simp only [linearCoyonedaObjIsoInvariantsFunctor, NatIso.ofComponents_inv_app,
+    LinearEquiv.toModuleIso_inv, ModuleCat.hom_ofHom, LinearEquiv.coe_toLinearMap]
   refine ObjectProperty.hom_ext _ (Rep.hom_ext (IntertwiningMap.ofMulAction_quotient_ext ?_))
   exact (quotientHomEquivInvariants_symm_apply_single A (U : Subgroup G) V.obj v 1 1).trans
     (cosetLift_single ..).symm

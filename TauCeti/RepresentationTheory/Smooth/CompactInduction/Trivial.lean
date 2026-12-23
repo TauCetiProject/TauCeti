@@ -96,9 +96,10 @@ noncomputable def cIndTrivialIso :
 
 /-- The isomorphism `c-Ind_U^G A ≅ A[G ⧸ U]` sends the function supported on `U` with value `a` to
 `a` times the coset `U`. -/
+@[simp]
 theorem cIndTrivialIso_hom_compactInductionUnit (a : ULift.{v} A) :
-    (cIndTrivialIso A U).hom.hom.hom
-        (compactInductionUnit (τ := trivial A (U : Subgroup G) (ULift.{v} A)) U.isOpen a) =
+    (dsimp% only ((cIndTrivialIso A U).hom.hom.hom
+        (compactInductionUnit (τ := trivial A (U : Subgroup G) (ULift.{v} A)) U.isOpen a))) =
       MonoidAlgebra.single ((1 : G) : G ⧸ (U : Subgroup G)) a.down := by
   unfold cIndTrivialIso
   exact (mkIso_hom_hom_hom_apply _ _ _).trans
@@ -106,8 +107,10 @@ theorem cIndTrivialIso_hom_compactInductionUnit (a : ULift.{v} A) :
 
 /-- The inverse of `c-Ind_U^G A ≅ A[G ⧸ U]` sends `r` times the coset `g U` to the translate by `g`
 of the function supported on `U` with value `r`. -/
+@[simp]
 theorem cIndTrivialIso_inv_single (g : G) (r : A) :
-    (cIndTrivialIso A U).inv.hom.hom (MonoidAlgebra.single (g : G ⧸ (U : Subgroup G)) r) =
+    (dsimp% only ((cIndTrivialIso A U).inv.hom.hom
+        (MonoidAlgebra.single (g : G ⧸ (U : Subgroup G)) r))) =
       (trivial A (U : Subgroup G) (ULift.{v} A)).compactInduction.toRepresentation g
         (compactInductionUnit (τ := trivial A (U : Subgroup G) (ULift.{v} A)) U.isOpen
           (ULift.up r)) := by

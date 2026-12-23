@@ -167,7 +167,11 @@ instance preservesEpimorphisms_resFunctor {A : Type u} [Ring A] [SeparatelyConti
     (φ : H →ₜ* G) : (resFunctor.{w} A φ).PreservesEpimorphisms where
   preserves f _ := (ι A H).epi_of_epi_map <| (Rep.epi_iff_surjective _).2 fun y ↦
     let ⟨x, hx⟩ := (epi_iff_surjective f).1 inferInstance y
-    ⟨x, (Rep.resMap_hom_apply (φ : H →* G) f.hom x).trans hx⟩
+    ⟨x, by
+      -- `ι` sends a morphism to its underlying morphism of representations, by definition.
+      change ((resFunctor A φ).map f).hom.hom x = y
+      rw [resFunctor_map_hom]
+      exact (Rep.resMap_hom_apply (φ : H →* G) f.hom x).trans hx⟩
 
 end SmoothRep
 
