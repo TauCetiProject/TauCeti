@@ -47,9 +47,9 @@ right half-plane `0 < re z` for `(z² - 1)^s`.
   `Complex.differentiableOn_sub_one_cpow_mul_add_one_cpow`: the power prefactors are holomorphic on
   their domains.
 * `Complex.hasDerivAt_one_add_div_one_sub_cpow`, `Complex.hasDerivAt_add_one_div_sub_one_cpow`:
-  on `D`, respectively `U`, the prefactors `((1 + z) / (1 - z))^{μ/2}` and
-  `((z + 1) / (z - 1))^{μ/2}` of the Legendre functions of the first kind have logarithmic
-  derivative `μ / (1 - z²)`.
+  on `D`, respectively `U`, the powers `((1 + z) / (1 - z))^s` and `((z + 1) / (z - 1))^s` have
+  logarithmic derivative `2 s / (1 - z²)`; for `s = μ / 2` these are the prefactors of the
+  Legendre functions of the first kind.
 
 ## References
 
@@ -103,12 +103,12 @@ theorem differentiableOn_one_add_div_one_sub_cpow (s : ℂ) :
   exact ((differentiableOn_const 1).add differentiableOn_id).div
     ((differentiableOn_const 1).sub differentiableOn_id) fun z hz => slitPlane_ne_zero hz.1
 
-/-- On the doubly cut plane, the prefactor `((1 + x) / (1 - x))^{μ/2}` of the Ferrers function of
-the first kind has logarithmic derivative `μ / (1 - x²)`. -/
-theorem hasDerivAt_one_add_div_one_sub_cpow (μ : ℂ) {x : ℂ} (hx₁ : 1 - x ∈ slitPlane)
+/-- On the doubly cut plane, `((1 + x) / (1 - x))^s` has logarithmic derivative `2 s / (1 - x²)`.
+For `s = μ / 2` this is the prefactor of the Ferrers function of the first kind. -/
+theorem hasDerivAt_one_add_div_one_sub_cpow (s : ℂ) {x : ℂ} (hx₁ : 1 - x ∈ slitPlane)
     (hx₂ : 1 + x ∈ slitPlane) :
-    HasDerivAt (fun y => ((1 + y) / (1 - y)) ^ (μ / 2))
-      (((1 + x) / (1 - x)) ^ (μ / 2) * (μ / (1 - x ^ 2))) x := by
+    HasDerivAt (fun y => ((1 + y) / (1 - y)) ^ s)
+      (((1 + x) / (1 - x)) ^ s * (2 * s / (1 - x ^ 2))) x := by
   have hq := one_add_div_one_sub_mem_slitPlane_iff.2 ⟨hx₁, hx₂⟩
   refine ((((hasDerivAt_id' x).const_add 1).div ((hasDerivAt_id' x).const_sub 1)
     (slitPlane_ne_zero hx₁)).cpow_const hq).congr_deriv ?_
@@ -158,14 +158,15 @@ theorem differentiableOn_add_one_div_sub_one_cpow (s : ℂ) :
   exact (differentiableOn_id.add (differentiableOn_const 1)).div
     (differentiableOn_id.sub (differentiableOn_const 1)) fun z hz => slitPlane_ne_zero hz
 
-/-- On the cut plane `ℂ \ (-∞, 1]`, the prefactor `((x + 1) / (x - 1))^{μ/2}` of the associated
-Legendre function of the first kind has logarithmic derivative `μ / (1 - x²)`. -/
-theorem hasDerivAt_add_one_div_sub_one_cpow (μ : ℂ) {x : ℂ} (hx : x - 1 ∈ slitPlane) :
-    HasDerivAt (fun y => ((y + 1) / (y - 1)) ^ (μ / 2))
-      (((x + 1) / (x - 1)) ^ (μ / 2) * (μ / (1 - x ^ 2))) x := by
+/-- On the cut plane `ℂ \ (-∞, 1]`, `((x + 1) / (x - 1))^s` has logarithmic derivative
+`2 s / (1 - x²)`. For `s = μ / 2` this is the prefactor of the associated Legendre function of
+the first kind. -/
+theorem hasDerivAt_add_one_div_sub_one_cpow (s : ℂ) {x : ℂ} (hx : x - 1 ∈ slitPlane) :
+    HasDerivAt (fun y => ((y + 1) / (y - 1)) ^ s)
+      (((x + 1) / (x - 1)) ^ s * (2 * s / (1 - x ^ 2))) x := by
   have hx₁ := slitPlane_ne_zero hx
   have hx₂ := slitPlane_ne_zero (add_one_mem_slitPlane_of_sub_one_mem_slitPlane hx)
-  have h := TauCeti.hasDerivAt_sub_div_sub_cpow (α := -1) (γ := 1) (a := μ / 2)
+  have h := TauCeti.hasDerivAt_sub_div_sub_cpow (α := -1) (γ := 1) (a := s)
     (by simpa only [sub_neg_eq_add] using add_one_div_sub_one_mem_slitPlane hx)
   simp only [sub_neg_eq_add] at h
   refine h.congr_deriv ?_

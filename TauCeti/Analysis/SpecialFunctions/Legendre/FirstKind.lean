@@ -427,7 +427,8 @@ theorem ferrersP_legendreEquation (ν μ : ℂ) {z : ℂ} (hz₁ : 1 - z ∈ sli
   · exact fun _ hx => slitPlane_ne_zero (one_sub_sq_mem_slitPlane_iff.mpr hx)
   -- Near `0` the equation follows from Gauss's equation for the hypergeometric series.
   exact legendreEquation_mul_regularizedGaussHypergeometric zero_ne_one (by norm_num)
-    ((hD.eventually_mem h0).mono fun y hy => hasDerivAt_one_add_div_one_sub_cpow μ hy.1 hy.2)
+    ((hD.eventually_mem h0).mono fun y hy =>
+      (hasDerivAt_one_add_div_one_sub_cpow (μ / 2) hy.1 hy.2).congr_deriv (by ring))
 
 /-- **The associated Legendre equation** for the associated Legendre function of the first kind
 (DLMF 14.2.2, 14.21.1; Olver, Ch. 5 (12.02)): on the cut plane `ℂ \ (-∞, 1]`,
@@ -449,6 +450,7 @@ theorem associatedLegendreP_legendreEquation (ν μ : ℂ) {z : ℂ} (hz : z - 1
       (slitPlane_ne_zero (add_one_mem_slitPlane_of_sub_one_mem_slitPlane hx)))
   -- Near `2` the equation follows from Gauss's equation for the hypergeometric series.
   exact legendreEquation_mul_regularizedGaussHypergeometric (by norm_num) (by norm_num)
-    ((hU.eventually_mem h2).mono fun y hy => hasDerivAt_add_one_div_sub_one_cpow μ hy)
+    ((hU.eventually_mem h2).mono fun y hy =>
+      (hasDerivAt_add_one_div_sub_one_cpow (μ / 2) hy).congr_deriv (by ring))
 
 end Complex
