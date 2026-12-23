@@ -234,14 +234,6 @@ end Linear
 
 section Power
 
-/-- On `ℍ`, the function `τ ↦ (Im τ)^s`, read through `ofComplex`, is `w ↦ (Im w)^s` near every
-point of `ℍ`. -/
-private theorem im_cpow_comp_ofComplex_eventuallyEq (s : ℂ) (z : ℍ) :
-    (fun τ : ℍ ↦ (τ.im : ℂ) ^ s) ∘ ofComplex =ᶠ[𝓝 (z : ℂ)] fun w ↦ (w.im : ℂ) ^ s := by
-  rw [← isOpenEmbedding_coe.map_nhds_eq, eventuallyEq_map]
-  filter_upwards with τ
-  simp [ofComplex_apply]
-
 /-- **The power law for the weight-`k` Laplacian**: `Δ_k y^s = s (1 - k - s) y^s` for every
 complex `s`. -/
 theorem weightLaplacian_im_cpow (k : ℝ) (s : ℂ) (z : ℍ) :
@@ -278,7 +270,7 @@ theorem weightLaplacian_im_cpow (k : ℝ) (s : ℂ) (z : ℍ) :
       ((hcont.fderiv_right (m := 1) (by norm_num)).differentiableAt (by norm_num)),
       hD1.fderiv_eq, hDI.fderiv_eq, hφ'.hasFDerivAt_comp_im.fderiv]
     simp
-  have hev := im_cpow_comp_ofComplex_eventuallyEq s z
+  have hev := comp_im_comp_ofComplex_eventuallyEq (fun t : ℝ ↦ (t : ℂ) ^ s) z
   rw [weightLaplacian_eq_fderiv, hyperbolicLaplacian_apply,
     (laplacian_congr_nhds hev).self_of_nhds, hev.fderiv_eq, hΔ, hGev.self_of_nhds]
   simp only [ContinuousLinearMap.smulRight_apply, imCLM_apply, one_im, Complex.I_im,
