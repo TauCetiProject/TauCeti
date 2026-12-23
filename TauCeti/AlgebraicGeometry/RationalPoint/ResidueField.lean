@@ -27,6 +27,8 @@ More generally, the field-valued points with image `x` over `Spec k` correspond 
 * `AlgebraicGeometry.Scheme.residueFieldPointEquiv`: embeddings of `κ(x)` over `k` parameterize
   the points lying over `x`. Its inverse is characterized by
   `AlgebraicGeometry.Scheme.residueFieldPointEquiv_symm_eq_iff`.
+* `AlgebraicGeometry.Scheme.algebraMap_residueField_surjective_of_section`: at a `k`-rational point,
+  the residue field is `k`.
 -/
 
 public section
@@ -101,5 +103,14 @@ theorem residueFieldPointEquiv_symm_eq_iff (x : X)
       p.val.val = Spec.map (CommRingCat.ofHom φ.toRingHom) ≫ X.fromSpecResidueField x := by
   rw [Equiv.symm_apply_eq, ← X.residueFieldPointEquiv_apply_val x φ]
   exact ⟨fun h ↦ congrArg (fun q ↦ q.val.val) h, fun h ↦ Subtype.ext (Subtype.ext h)⟩
+
+/-- At a rational point of a scheme over a field `k`, given by a section `p` of the structure
+morphism, the residue field is `k`. -/
+theorem algebraMap_residueField_surjective_of_section {k : Type u} [Field k] {X : Scheme.{u}}
+    [X.Over (Spec (.of k))] {p : Spec (.of k) ⟶ X} (hp : p ≫ (X ↘ Spec (.of k)) = 𝟙 _) {x : X}
+    (hx : p (IsLocalRing.closedPoint k) = x) :
+    Function.Surjective (algebraMap k (X.residueField x)) := by
+  let φ := (X.residueFieldPointEquiv x).symm ⟨⟨p, hp.trans (Spec.map_id _).symm⟩, hx⟩
+  exact fun a ↦ ⟨φ a, φ.toRingHom.injective (φ.commutes (φ a))⟩
 
 end AlgebraicGeometry.Scheme

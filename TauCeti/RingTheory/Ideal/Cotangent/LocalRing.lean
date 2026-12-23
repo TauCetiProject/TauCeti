@@ -35,6 +35,9 @@ case).
   cotangent spaces over `IsLocalRing.ResidueField.map`, respecting identity and composition.
 * `IsLocalRing.cotangentSpaceMap_surjective`: a surjective local ring homomorphism induces a
   surjective map of cotangent spaces.
+* `AlgHom.cotangentSpaceMap`: a local homomorphism of local `k`-algebras induces a `k`-linear map
+  between cotangent spaces, respecting identity and composition, surjective or bijective when the
+  homomorphism is.
 * `IsLocalRing.cotangentSpaceEquiv`: a ring isomorphism between local rings induces a semilinear
   equivalence between their cotangent spaces over `IsLocalRing.ResidueField.mapEquiv`, respecting
   identity, composition, and inversion.
@@ -147,6 +150,72 @@ theorem cotangentSpaceMap_comp_apply {R S T : Type*} [CommRing R] [CommRing S] [
     [IsLocalHom g] [IsLocalHom f] (v : CotangentSpace R) :
     cotangentSpaceMap (g.comp f) v = cotangentSpaceMap g (cotangentSpaceMap f v) :=
   DFunLike.congr_fun (cotangentSpaceMap_comp g f) v
+
+section AlgHom
+
+variable {k A B C : Type*} [CommRing k] [CommRing A] [IsLocalRing A] [Algebra k A]
+  [CommRing B] [IsLocalRing B] [Algebra k B] [CommRing C] [IsLocalRing C] [Algebra k C]
+
+/-- A local homomorphism of local `k`-algebras induces a `k`-linear map between their cotangent
+spaces. It is `IsLocalRing.cotangentSpaceMap` of the underlying ring homomorphism, with the
+semilinearity over the residue fields replaced by linearity over `k`. -/
+def _root_.AlgHom.cotangentSpaceMap (φ : A →ₐ[k] B) [IsLocalHom φ] :
+    CotangentSpace A →ₗ[k] CotangentSpace B :=
+  Ideal.mapCotangent (maximalIdeal A) (maximalIdeal B) φ
+    (maximalIdeal_comap (φ : A →+* B)).ge
+
+/-- On `Ideal.toCotangent` representatives, `AlgHom.cotangentSpaceMap` acts by applying `φ`. -/
+@[simp]
+theorem _root_.AlgHom.cotangentSpaceMap_toCotangent (φ : A →ₐ[k] B) [IsLocalHom φ]
+    (a : maximalIdeal A) :
+    φ.cotangentSpaceMap (Ideal.toCotangent (maximalIdeal A) a) =
+      Ideal.toCotangent (maximalIdeal B) ⟨φ a, map_nonunit (φ : A →+* B) a a.property⟩ :=
+  Ideal.mapCotangent_toCotangent ..
+
+/-- The `k`-linear map of cotangent spaces has the same values as the semilinear one. -/
+theorem _root_.AlgHom.cotangentSpaceMap_apply (φ : A →ₐ[k] B) [IsLocalHom φ]
+    (v : CotangentSpace A) :
+    φ.cotangentSpaceMap v = IsLocalRing.cotangentSpaceMap (φ : A →+* B) v := by
+  obtain ⟨a, rfl⟩ := Ideal.toCotangent_surjective _ v
+  simp
+
+/-- The map of cotangent spaces induced by the identity is the identity. -/
+@[simp]
+theorem _root_.AlgHom.cotangentSpaceMap_id [IsLocalHom (AlgHom.id k A)] :
+    (AlgHom.id k A).cotangentSpaceMap = LinearMap.id := by
+  refine LinearMap.ext fun v ↦ ?_
+  obtain ⟨a, rfl⟩ := Ideal.toCotangent_surjective _ v
+  simp
+
+/-- The map of cotangent spaces induced by a composite is the composite of the maps of cotangent
+spaces. -/
+theorem _root_.AlgHom.cotangentSpaceMap_comp (ψ : B →ₐ[k] C) (φ : A →ₐ[k] B) [IsLocalHom ψ]
+    [IsLocalHom φ] [IsLocalHom (ψ.comp φ)] :
+    (ψ.comp φ).cotangentSpaceMap = ψ.cotangentSpaceMap ∘ₗ φ.cotangentSpaceMap := by
+  refine LinearMap.ext fun v ↦ ?_
+  obtain ⟨a, rfl⟩ := Ideal.toCotangent_surjective _ v
+  simp
+
+/-- A surjective local homomorphism of local `k`-algebras is surjective on cotangent spaces. -/
+theorem _root_.AlgHom.cotangentSpaceMap_surjective {φ : A →ₐ[k] B} [IsLocalHom φ]
+    (hφ : Function.Surjective φ) : Function.Surjective φ.cotangentSpaceMap := by
+  intro v
+  obtain ⟨⟨b, hb⟩, rfl⟩ := Ideal.toCotangent_surjective _ v
+  obtain ⟨a, rfl⟩ := hφ b
+  exact ⟨Ideal.toCotangent _ ⟨a, fun ha ↦ hb (ha.map φ)⟩, by simp⟩
+
+/-- An isomorphism of local `k`-algebras is bijective on cotangent spaces. -/
+theorem _root_.AlgHom.cotangentSpaceMap_bijective {φ : A →ₐ[k] B} [IsLocalHom φ]
+    (hφ : Function.Bijective φ) : Function.Bijective φ.cotangentSpaceMap := by
+  let e := AlgEquiv.ofBijective φ hφ
+  have : IsLocalHom (e.symm : B →ₐ[k] A) := ⟨fun b hb ↦ (isUnit_map_iff e.symm b).mp hb⟩
+  refine ⟨Function.LeftInverse.injective (g := (e.symm : B →ₐ[k] A).cotangentSpaceMap) fun v ↦ ?_,
+    AlgHom.cotangentSpaceMap_surjective hφ.surjective⟩
+  obtain ⟨a, rfl⟩ := Ideal.toCotangent_surjective _ v
+  have ha : e.symm (φ a) = a := e.symm_apply_apply _
+  simp [ha]
+
+end AlgHom
 
 /-- A ring isomorphism between local rings induces a semilinear equivalence between their
 cotangent spaces over `ResidueField.mapEquiv σ`. -/

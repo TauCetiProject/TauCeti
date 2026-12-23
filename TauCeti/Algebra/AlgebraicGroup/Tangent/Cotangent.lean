@@ -11,7 +11,7 @@ public import Mathlib.LinearAlgebra.Contraction
 public import Mathlib.RingTheory.Bialgebra.GroupLike
 import Mathlib.LinearAlgebra.Dual.Lemmas
 public import Mathlib.RingTheory.Ideal.Cotangent
-import TauCeti.RingTheory.Ideal.IsAugmentation
+public import TauCeti.RingTheory.Ideal.Cotangent.Basic
 
 /-!
 # The cotangent space at the identity
@@ -86,15 +86,14 @@ abbrev CotangentSpace := (AugmentationIdeal R A).Cotangent
 /-- The first-order displacement from the identity, sending `a` to the class of
 `a - ε(a)` in the augmentation ideal modulo its square. -/
 noncomputable def cotangentMap : A →ₗ[R] CotangentSpace R A :=
-  ((AugmentationIdeal R A).toCotangent.restrictScalars R).comp
-    (_root_.Bialgebra.counitAlgHom R A).augmentationProjection
+  (_root_.Bialgebra.counitAlgHom R A).kerCotangentMap
 
 /-- The cotangent map is the class of the displacement from the counit. -/
 lemma cotangentMap_apply (a : A) :
     cotangentMap R A a =
       (AugmentationIdeal R A).toCotangent
         ⟨a - algebraMap R A (counit (R := R) a), by simp⟩ := by
-  simp only [cotangentMap, LinearMap.comp_apply, LinearMap.restrictScalars_apply]
+  rw [cotangentMap, AlgHom.kerCotangentMap_apply]
   apply (AugmentationIdeal R A).toCotangent.congr_arg
   ext
   simp
@@ -127,23 +126,8 @@ action through the counit. -/
 lemma cotangentMap_mul (a b : A) :
     cotangentMap R A (a * b) =
       counit (R := R) a • cotangentMap R A b +
-        counit (R := R) b • cotangentMap R A a := by
-  let ε := _root_.Bialgebra.counitAlgHom R A
-  have hmul : (ε.augmentationProjection a : A) * (ε.augmentationProjection b : A) ∈
-      AugmentationIdeal R A ^ 2 := by
-    rw [pow_two]
-    exact Ideal.mul_mem_mul (ε.augmentationProjection a).prop (ε.augmentationProjection b).prop
-  have hsub : a * b - algebraMap R A (counit (R := R) (a * b)) -
-      (counit (R := R) a • (b - algebraMap R A (counit (R := R) b)) +
-        counit (R := R) b • (a - algebraMap R A (counit (R := R) a))) =
-      (ε.augmentationProjection a : A) * (ε.augmentationProjection b : A) := by
-    rw [sub_eq_iff_eq_add']
-    simpa [ε] using congrArg Subtype.val (ε.augmentationProjection_mul a b)
-  rw [cotangentMap_apply, cotangentMap_apply, cotangentMap_apply]
-  apply (AugmentationIdeal R A).toCotangent_eq.mpr
-  simp only [Submodule.coe_add, Submodule.coe_smul_of_tower]
-  rw [hsub]
-  exact hmul
+        counit (R := R) b • cotangentMap R A a :=
+  (_root_.Bialgebra.counitAlgHom R A).kerCotangentMap_mul a b
 
 /-- The cotangent class of a group-like element `g` is the class of `g - 1`. -/
 theorem cotangentMap_val_groupLike (g : GroupLike R A) :
