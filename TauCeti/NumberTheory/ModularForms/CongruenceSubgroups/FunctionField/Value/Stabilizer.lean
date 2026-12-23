@@ -42,7 +42,7 @@ The same argument applies to a general `g ∈ GL(2, ℤ/Nℤ)` that divides ever
 `τ` by `c²` for some `c` preserving `ℤ τ + ℤ`: it is the reduction of a unit
 (`TauCeti.exists_mem_unitPeriodMatrixSubgroup_coe_eq_of_weightedG2_single_vecMul_eq_div`). At the
 exceptional points, where the Fricke values vanish, the matrices preserving the values of the
-regularized products `f_a f_b / (j - 1728)`, respectively `f_a f_b f_c / j`, are therefore exactly
+regularized products `f_a f_b / (j - 1728)`, respectively `f_a f_b² / j`, are therefore exactly
 the reductions of the units (`TauCeti.forall_frickePairFunction_vecMul_apply_eq_iff`,
 `TauCeti.forall_frickeTripleFunction_vecMul_apply_eq_iff`): a nonzero division value fixes one
 scaling factor `c⁻²` for all of them.
@@ -240,11 +240,9 @@ theorem exists_mem_unitPeriodMatrixSubgroup_coe_eq_of_weightedG2_single_vecMul_e
     refine (Matrix.GeneralLinearGroup.forall_weightedG2_single_vecMul_apply_eq_iff _ τ).mp
       fun a ha ↦ ?_
     have ha' : a ᵥ* (((U : GL (Fin 2) (ZMod N))⁻¹ : GL (Fin 2) (ZMod N)) :
-        Matrix (Fin 2) (Fin 2) (ZMod N)) ≠ 0 := by
-      intro h0
-      apply ha
-      simpa [Matrix.vecMul_vecMul] using
-        congrArg (· ᵥ* ((U : GL (Fin 2) (ZMod N)) : Matrix (Fin 2) (Fin 2) (ZMod N))) h0
+        Matrix (Fin 2) (Fin 2) (ZMod N)) ≠ 0 :=
+      (map_ne_zero_iff (Matrix.vecMulLinear _)
+        (Matrix.vecMul_injective_of_isUnit ((U : GL (Fin 2) (ZMod N))⁻¹).isUnit)).2 ha
     rw [Units.val_mul, ← Matrix.vecMul_vecMul, h _ ha', ← hUa, Matrix.vecMul_vecMul,
       ← Units.val_mul, inv_mul_cancel, Units.val_one, Matrix.vecMul_one]
   rcases hpm with h1 | h1
@@ -309,15 +307,16 @@ theorem forall_frickePairFunction_vecMul_apply_eq_iff {τ : ℍ} {B C : ℤ}
 
 /-- **The common stabilizer of the regularized products at `j = 0`.** Let `τ² + B τ + C = 0`
 with `j(τ) = 0`, that is `E₄(τ) = 0`, so that every Fricke value at `τ` vanishes. Then
-`g ∈ GL(2, ℤ/Nℤ)` satisfies `(f_{a g} f_{b g} f_{c g} / j)(τ) = (f_a f_b f_c / j)(τ)` for all
-nonzero `a`, `b`, `c` exactly when it is the reduction modulo `N` of a unit of
-`QuadraticAlgebra ℤ (-C) (-B)`. -/
+`g ∈ GL(2, ℤ/Nℤ)` satisfies `(f_{a g} f_{b g}² / j)(τ) = (f_a f_b² / j)(τ)` for all nonzero `a`,
+`b` exactly when it is the reduction modulo `N` of a unit of `QuadraticAlgebra ℤ (-C) (-B)`. The
+products `f_a f_b f_b / j` thus suffice among the regularized products `f_a f_b f_c / j`; the
+units preserve all of the latter. -/
 theorem forall_frickeTripleFunction_vecMul_apply_eq_iff {τ : ℍ} {B C : ℤ}
     (hτ : (τ : ℂ) ^ 2 + B * τ + C = 0) (h₄ : ModularForm.E₄ τ = 0) (g : GL (Fin 2) (ZMod N)) :
-    (∀ a b c : Fin 2 → ZMod N, a ≠ 0 → b ≠ 0 → c ≠ 0 →
+    (∀ a b : Fin 2 → ZMod N, a ≠ 0 → b ≠ 0 →
       frickeTripleFunction (a ᵥ* (g : Matrix (Fin 2) (Fin 2) (ZMod N)))
           (b ᵥ* (g : Matrix (Fin 2) (Fin 2) (ZMod N)))
-          (c ᵥ* (g : Matrix (Fin 2) (Fin 2) (ZMod N))) τ = frickeTripleFunction a b c τ) ↔
+          (b ᵥ* (g : Matrix (Fin 2) (Fin 2) (ZMod N))) τ = frickeTripleFunction a b b τ) ↔
       ∃ U ∈ unitPeriodMatrixSubgroup (-C) (-B) N, (U : GL (Fin 2) (ZMod N)) = g := by
   refine ⟨fun h ↦ ?_, ?_⟩
   · rcases eq_or_ne N 1 with rfl | hN
@@ -330,18 +329,18 @@ theorem forall_frickeTripleFunction_vecMul_apply_eq_iff {τ : ℍ} {B C : ℤ}
     have hκ : ModularForm.E₆ τ ^ 3 / _root_.ModularForm.discriminant τ ^ 2 ≠ 0 :=
       div_ne_zero (pow_ne_zero 3 h₆) (pow_ne_zero 2 (_root_.ModularForm.discriminant_ne_zero τ))
     have hπ : ((2 * π * Complex.I) ^ 6 : ℂ) ≠ 0 := by simp [Real.pi_ne_zero]
-    -- `g` preserves the products of three division values.
-    have hG (a b c : Fin 2 → ZMod N) (ha : a ≠ 0) (hb : b ≠ 0) (hc : c ≠ 0) :
+    -- `g` preserves the products `G_a G_b²` of three division values.
+    have hG (a b : Fin 2 → ZMod N) (ha : a ≠ 0) (hb : b ≠ 0) :
         EisensteinSeries.weightedG2
             (Pi.single (a ᵥ* (g : Matrix (Fin 2) (Fin 2) (ZMod N))) (1 : ℂ)) τ *
           EisensteinSeries.weightedG2
             (Pi.single (b ᵥ* (g : Matrix (Fin 2) (Fin 2) (ZMod N))) (1 : ℂ)) τ *
           EisensteinSeries.weightedG2
-            (Pi.single (c ᵥ* (g : Matrix (Fin 2) (Fin 2) (ZMod N))) (1 : ℂ)) τ =
+            (Pi.single (b ᵥ* (g : Matrix (Fin 2) (Fin 2) (ZMod N))) (1 : ℂ)) τ =
         EisensteinSeries.weightedG2 (Pi.single a (1 : ℂ)) τ *
           EisensteinSeries.weightedG2 (Pi.single b (1 : ℂ)) τ *
-          EisensteinSeries.weightedG2 (Pi.single c (1 : ℂ)) τ := by
-      have h' := h a b c ha hb hc
+          EisensteinSeries.weightedG2 (Pi.single b (1 : ℂ)) τ := by
+      have h' := h a b ha hb
       rwa [frickeTripleFunction_def, frickeTripleFunction_def, div_left_inj₀ hπ,
         mul_right_inj' hκ] at h'
     -- A nonzero division value fixes the cube root of unity of the scaling factor.
@@ -349,7 +348,7 @@ theorem forall_frickeTripleFunction_vecMul_apply_eq_iff {τ : ℍ} {B C : ℤ}
     have hcube : EisensteinSeries.weightedG2 (Pi.single b (1 : ℂ)) τ ^ 3 =
         EisensteinSeries.weightedG2
           (Pi.single (b ᵥ* (g : Matrix (Fin 2) (Fin 2) (ZMod N))) (1 : ℂ)) τ ^ 3 := by
-      rw [pow_three, pow_three, ← mul_assoc, ← mul_assoc, hG b b b hb hb hb]
+      rw [pow_three, pow_three, ← mul_assoc, ← mul_assoc, hG b b hb hb]
     obtain ⟨c, hc, hv⟩ := exists_lattice_smul_eq_and_eq_div_sq_of_pow_three_eq
       (by rw [UpperHalfPlane.g₂_periodPair, h₄, mul_zero]) hcube
     have hGbg : EisensteinSeries.weightedG2
@@ -359,10 +358,10 @@ theorem forall_frickeTripleFunction_vecMul_apply_eq_iff {τ : ℍ} {B C : ℤ}
       rw [mul_smul, PeriodPair.lattice_smul_eq_of_lattice_eq (c := c) hc, hc]
     refine exists_mem_unitPeriodMatrixSubgroup_coe_eq_of_weightedG2_single_vecMul_eq_div hτ hcc
       fun a ha ↦ mul_right_cancel₀ (mul_ne_zero hGbg hGbg) ?_
-    rw [← mul_assoc, hG a b b ha hb hb, hv, Units.val_mul]
+    rw [← mul_assoc, hG a b ha hb, hv, Units.val_mul]
     ring
-  · rintro ⟨U, hU, rfl⟩ a b c - - -
+  · rintro ⟨U, hU, rfl⟩ a b - -
     simpa using modularFunctionFieldGLAction_apply_ofQuotient_of_mem_unitPeriodMatrixSubgroup hτ hU
-      (frickeTripleModularFunction a b c)
+      (frickeTripleModularFunction a b b)
 
 end TauCeti
