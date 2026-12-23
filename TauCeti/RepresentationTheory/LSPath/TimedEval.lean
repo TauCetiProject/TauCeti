@@ -145,6 +145,7 @@ theorem IsForward.pow (hp : p.IsForward) (n : ℕ) : (p ^ n).IsForward := by
 
 /-- A concatenation runs through the first path and then, from its final time on, through the
 second. -/
+@[simp]
 theorem evalAt_mul (p q : PLPath 𝕜 (𝕜 × V)) (t : 𝕜) :
     (p * q).evalAt t = p.evalAt t + q.evalAt (t - p.endpoint.1) := by
   conv_lhs => rw [← ofSegments_segments p, ← ofSegments_segments q, ← ofSegments_append]
