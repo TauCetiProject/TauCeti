@@ -636,12 +636,25 @@ theorem quantumDividedPower_normalizedF_smul {n : ℕ} {w : M} (hw : w ∈ weigh
 
 /-- On a weight vector, a word in the divided powers of the `fᵢ` agrees with the same word in the
 divided powers of the `Fᵢ` up to a power of `q`. -/
-theorem exists_list_prod_quantumDividedPower_normalizedF_smul (hq : q ≠ 0)
+theorem exists_list_prod_quantumDividedPower_normalizedF_smul
     (hm : m ∈ weightSpace D q M lam) (l : List (ι × ℕ)) :
     ∃ N : ℤ, (l.map fun p =>
         quantumDividedPower (q ^ D.symmetrizer p.1) (normalizedF D q p.1) p.2).prod • m =
       q ^ N • (l.map fun p =>
         quantumDividedPower (q ^ D.symmetrizer p.1) (f D q p.1) p.2).prod • m := by
+  rcases eq_or_ne q 0 with rfl | hq
+  · -- For `q = 0` the divided powers with positive exponents are zero, because `[1]! = 0`.
+    refine ⟨0, ?_⟩
+    rw [zpow_zero, one_smul]
+    congr 3
+    funext p
+    rcases Nat.eq_zero_or_pos p.2 with h | h
+    · simp [h]
+    · have h0 : quantumFactorial ((0 : K) ^ D.symmetrizer p.1) p.2 = 0 := by
+        by_contra hne
+        exact sub_inv_ne_zero_of_quantumFactorial_ne_zero h.ne' hne
+          (by simp [zero_pow (D.symmetrizer_pos p.1).ne'])
+      rw [quantumDividedPower_def, quantumDividedPower_def, h0, inv_zero, zero_smul, zero_smul]
   induction l with
   | nil => exact ⟨0, by simp⟩
   | cons p l ih =>

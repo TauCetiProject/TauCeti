@@ -317,7 +317,7 @@ private theorem exists_list_prod_normalizedF_smul_highestVector (l : List (ι ×
         quantumDividedPower (v ^ D.symmetrizer p.1) (normalizedF D v p.1) p.2).prod •
           highestVector D v lam := by
   obtain ⟨N, hN⟩ := exists_list_prod_quantumDividedPower_normalizedF_smul
-    (laurentParameter_ne_zero K) (highestVector_mem_weightSpace (D := D) (q := v) (lam := lam)) l
+    (highestVector_mem_weightSpace (D := D) (q := v) (lam := lam)) l
   rw [← algebraMap_T_eq_laurentParameter_zpow, algebraMap_smul] at hN
   exact ⟨N, hN, by rw [hN, smul_smul, ← T_add, neg_add_cancel, T_zero, one_smul]⟩
 
