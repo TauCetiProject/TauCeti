@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.Bialgebra.Hom
 public import Mathlib.RingTheory.Flat.Basic
-import TauCeti.Algebra.Algebra.Hom
+public import TauCeti.Algebra.Algebra.Hom.CodRestrictOfInjective
 
 /-!
 # Factoring a bialgebra morphism through an injective morphism
@@ -15,7 +15,7 @@ import TauCeti.Algebra.Algebra.Hom
 Let `A`, `B` and `C` be bialgebras over a commutative semiring `R`, with `B` and `C` flat. A
 morphism of bialgebras `f : A → C` whose values lie in the range of an injective morphism
 `i : B → C` factors uniquely through `i`, and the factorization `A → B` is again a morphism of
-bialgebras. This is the bialgebra version of `LinearMap.codRestrictOfInjective`. Flatness makes
+bialgebras. This is the bialgebra version of `AlgHom.codRestrictOfInjective`. Flatness makes
 `i ⊗ i : B ⊗ B → C ⊗ C` injective, which is what transfers the compatibility with the
 comultiplications from `f` to its factorization.
 
@@ -25,6 +25,8 @@ For coordinate rings of affine groups, `i` presents a quotient `G → Q` and `f`
 ## Main declarations
 
 * `BialgHom.codRestrictOfInjective`: the factorization of `f` through `i`.
+* `BialgHom.codRestrictOfInjective_toAlgHom`: on underlying algebras it is
+  `AlgHom.codRestrictOfInjective`.
 * `BialgHom.codRestrictOfInjective_comp_apply` and `BialgHom.codRestrictOfInjective_comp`:
   composing the factorization with `i` recovers `f`.
 * `BialgHom.eq_codRestrictOfInjective`: the factorization is unique.
@@ -40,22 +42,14 @@ variable {R A B C : Type*} [CommSemiring R]
   [Semiring A] [Bialgebra R A]
   [Semiring B] [Bialgebra R B]
   [Semiring C] [Bialgebra R C]
-
-/-- On underlying algebras, `f` factors through `i`. -/
-private theorem exists_algHom_comp_eq (f : A →ₐc[R] C) (i : B →ₐc[R] C)
-    (hi : Function.Injective i) (hf : ∀ a, f a ∈ (i : B →ₐ[R] C).range) :
-    ∃ g : A →ₐ[R] B, (i : B →ₐ[R] C).comp g = f :=
-  (AlgHom.range_comp_left_of_injective (i : B →ₐ[R] C) hi).ge fun a ↦
-    (AlgHom.mem_range _).mp (hf a)
-
-variable [Module.Flat R B] [Module.Flat R C]
+  [Module.Flat R B] [Module.Flat R C]
 
 /-- The factorization of a bialgebra morphism `f : A → C` through an injective bialgebra morphism
 `i : B → C` whose range contains the values of `f`, as a morphism of bialgebras `A → B`. -/
 noncomputable def codRestrictOfInjective (f : A →ₐc[R] C) (i : B →ₐc[R] C)
     (hi : Function.Injective i) (hf : ∀ a, f a ∈ (i : B →ₐ[R] C).range) : A →ₐc[R] B :=
-  have hg := (exists_algHom_comp_eq f i hi hf).choose_spec
-  .ofAlgHom (exists_algHom_comp_eq f i hi hf).choose
+  have hg := (f : A →ₐ[R] C).codRestrictOfInjective_comp (i : B →ₐ[R] C) hi hf
+  .ofAlgHom ((f : A →ₐ[R] C).codRestrictOfInjective (i : B →ₐ[R] C) hi hf)
     (by rw [← counitAlgHom_comp i, AlgHom.comp_assoc, hg, counitAlgHom_comp])
     (by
       have hinj : Function.Injective
@@ -65,13 +59,22 @@ noncomputable def codRestrictOfInjective (f : A →ₐc[R] C) (i : B →ₐc[R] 
       rw [← AlgHom.comp_assoc, ← Algebra.TensorProduct.map_comp, hg, map_comp_comulAlgHom,
         ← AlgHom.comp_assoc, map_comp_comulAlgHom, AlgHom.comp_assoc, hg])
 
+/-- The algebra homomorphism underlying the factorization of `f` through `i` is
+`AlgHom.codRestrictOfInjective`. -/
+@[simp]
+theorem codRestrictOfInjective_toAlgHom (f : A →ₐc[R] C) (i : B →ₐc[R] C)
+    (hi : Function.Injective i) (hf : ∀ a, f a ∈ (i : B →ₐ[R] C).range) :
+    (f.codRestrictOfInjective i hi hf : A →ₐ[R] B) =
+      (f : A →ₐ[R] C).codRestrictOfInjective (i : B →ₐ[R] C) hi hf :=
+  AlgHom.ext fun a ↦ by rw [coe_toAlgHom, codRestrictOfInjective, ofAlgHom_apply]
+
 /-- Applying `i` to the factorization of `f` through `i` recovers `f`. -/
 @[simp]
 theorem codRestrictOfInjective_comp_apply (f : A →ₐc[R] C) (i : B →ₐc[R] C)
     (hi : Function.Injective i) (hf : ∀ a, f a ∈ (i : B →ₐ[R] C).range) (a : A) :
     i (f.codRestrictOfInjective i hi hf a) = f a := by
   rw [codRestrictOfInjective, ofAlgHom_apply]
-  exact DFunLike.congr_fun (exists_algHom_comp_eq f i hi hf).choose_spec a
+  exact (f : A →ₐ[R] C).codRestrictOfInjective_comp_apply (i : B →ₐ[R] C) hi hf a
 
 /-- Composing `i` with the factorization of `f` through `i` recovers `f`. -/
 @[simp]

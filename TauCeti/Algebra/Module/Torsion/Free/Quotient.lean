@@ -194,6 +194,15 @@ theorem dualTensorAddMonoidHomEquivOfIsTorsionFree_apply (x : Module.Dual ℤ M 
       (dualTensorHom ℤ M N x).toAddMonoidHom := by
   simp [dualTensorAddMonoidHomEquivOfIsTorsionFree]
 
+/-- The inverse of `dualTensorAddMonoidHomEquivOfIsTorsionFree` is a left inverse of
+`dualTensorHom`. -/
+@[simp]
+theorem dualTensorAddMonoidHomEquivOfIsTorsionFree_symm_dualTensorHom
+    (x : Module.Dual ℤ M ⊗[ℤ] N) :
+    (dualTensorAddMonoidHomEquivOfIsTorsionFree M N).symm
+      (dualTensorHom ℤ M N x).toAddMonoidHom = x := by
+  rw [← dualTensorAddMonoidHomEquivOfIsTorsionFree_apply, AddEquiv.symm_apply_apply]
+
 /-- The inverse of `dualTensorAddMonoidHomEquivOfIsTorsionFree` is a right inverse of
 `dualTensorHom`. -/
 @[simp]
