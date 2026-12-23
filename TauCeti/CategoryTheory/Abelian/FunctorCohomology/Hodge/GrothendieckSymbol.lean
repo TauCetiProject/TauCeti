@@ -9,7 +9,6 @@ public import TauCeti.Algebra.Category.CommAlgCat.AffineSpace
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Hodge.Basic
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.WitnessCocycle
 public import TauCeti.CategoryTheory.Subfunctor.Basic
-public import TauCeti.CategoryTheory.Subfunctor.RelativeFree
 import TauCeti.Algebra.Category.Grp.Adjunctions
 import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Comparison.UniversalPoints
 import TauCeti.LinearAlgebra.Alternating.IdealCongruence
@@ -156,25 +155,6 @@ lemma exists_symbolRel (d : ℕ) (X : HodgePair.{u} k) (v : (𝔸ₕ d).obj X)
     ((mem_unimodular_iff k).mp ((Subfunctor.mem_whiskerLeft_obj_iff _ _ _).mp hv))
   obtain ⟨c, hc⟩ := Ideal.mem_span_range_iff_exists_fun.mp (h_top.ge Submodule.mem_top)
   exact ⟨fun j ↦ inl (c j), mem_symbolRel_iff.mpr (by simp only [dotProduct, fst_inl]; exact hc)⟩
-
-/-- A map `f` of Hodge pairs carries `det(l) · (v_1)_ι ∧ ⋯ ∧ (v_d)_ι`, the determinant taken on
-the components in `A` of the matrix `l` and the exterior product on the components in `A^ι` of the
-tuple `v`, to the same expression in the images of `l` and `v` under `f`. -/
-lemma exteriorAddCommGrp_map_det_smul_ιMulti {X Y : HodgePair.{u} k} (f : X ⟶ Y) {d : ℕ}
-    (l : Fin d → Fin d → TrivSqZeroExt X.baseAlg (X.Index → X.baseAlg))
-    (v : Fin d → TrivSqZeroExt X.baseAlg (X.Index → X.baseAlg)) :
-    exteriorAddCommGrp.map f (Matrix.det (fun i j ↦ (l i j).fst) •
-        ExteriorAlgebra.ιMulti X.baseAlg d (fun j ↦ (v j).snd) :
-          ExteriorAlgebra X.baseAlg (X.Index → X.baseAlg)) =
-      (Matrix.det (fun i j ↦ ((sqZeroExt.map f).hom (l i j)).fst) •
-        ExteriorAlgebra.ιMulti Y.baseAlg d (fun j ↦ ((sqZeroExt.map f).hom (v j)).snd) :
-          ExteriorAlgebra Y.baseAlg (Y.Index → Y.baseAlg)) := by
-  rw [exteriorAddCommGrp_map_apply, ExteriorAlgebra.semilinearMap_smul,
-    ExteriorAlgebra.semilinearMap_ιMulti]
-  refine congrArg₂ (· • ·) ((AlgHom.map_det _ _).trans (congrArg Matrix.det ?_))
-    (congrArg _ (funext fun j ↦ (snd_sqZeroExt_map_hom_apply f _).symm))
-  ext i j
-  exact (fst_sqZeroExt_map_hom_apply f _).symm
 
 /-- The value of the cochain of Grothendieck's symbol on a generator `(v, l_1, …, l_d)`. -/
 private noncomputable def symbolCochainFun (d : ℕ) (X : HodgePair.{u} k)

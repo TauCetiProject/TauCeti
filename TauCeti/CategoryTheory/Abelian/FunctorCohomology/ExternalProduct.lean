@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Category.Grp.FunctorTensor
 public import TauCeti.Algebra.Homology.Ext.Basic
 public import TauCeti.Algebra.Homology.Ext.Map.NatTrans
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Comparison
+import TauCeti.Algebra.Ring.NegOnePow
 
 /-!
 # External products of Ext groups of functors
@@ -234,8 +235,7 @@ lemma externalProduct_extClass_comp_of_sign_comm [M.HasFlatValues] [G.HasFlatVal
       (x.mapExactFunctor ((T).flip.obj S.X₁)) (add_comm 1 a) = (-1 : ℤ) ^ a •
         (x.mapExactFunctor ((T).flip.obj S.X₃)).comp
           (objectwiseTensor.shortExact_map_obj hS F).extClass rfl := by
-    -- The two signs cancel, as `a + a` is even.
-    rw [hx, smul_smul, ← pow_add, Even.neg_one_pow ⟨a, rfl⟩, one_zsmul]
+    rw [hx, TauCeti.neg_one_pow_smul_neg_one_pow_smul]
   -- `hS.map_of_exact ((T).obj M)` and `objectwiseTensor.shortExact_map_obj hS M` are proofs of
   -- the same statement.
   refine (congrArg (fun e ↦ comp e (mk₀ (((T).obj F).map ω ≫ μ)) (add_zero (a + 1))) h₂).trans ?_

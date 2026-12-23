@@ -26,7 +26,9 @@ depends only on `U ⊓ A` (`CategoryTheory.Subfunctor.preimage_ι_eq_of_inf_eq`)
 `A ⟶ B` respect these preimages (`CategoryTheory.Subfunctor.preimage_ι_le_preimage_homOfLe`).
 Restriction along a functor `G` preserves inclusions into a preimage and into a union of two
 preimages (`CategoryTheory.Subfunctor.whiskerLeft_le_preimage_whiskerLeft`,
-`CategoryTheory.Subfunctor.whiskerLeft_le_preimage_sup_preimage`).
+`CategoryTheory.Subfunctor.whiskerLeft_le_preimage_sup_preimage`). A subfunctor inside the union
+of the preimages of `U` along `a` and of `W` along `b` lies in the preimage of `U × X ∪ V × W`
+along `(a, b)` (`CategoryTheory.Subfunctor.le_preimage_prodLift_of_le_sup`).
 
 Maps out of a union of ranges `⨆ i, range (f i)` are glued from maps on the sources of the `f i`
 which agree on elements with the same image (`CategoryTheory.Subfunctor.exists_desc_iSup_range`),
@@ -37,7 +39,7 @@ lands in the range of an idempotent iff the idempotent fixes it
 
 public section
 
-open CategoryTheory
+open CategoryTheory Limits
 
 universe u v w
 
@@ -111,6 +113,14 @@ theorem preimage_inf (A B : Subfunctor F) (p : F' ⟶ F) :
 theorem preimage_sup (A B : Subfunctor F) (p : F' ⟶ F) :
     (A ⊔ B).preimage p = A.preimage p ⊔ B.preimage p :=
   rfl
+
+/-- If `p` lies in `U` along `a` or in `W` along `b`, then `(a p, b p)` lies in `U × X ∪ V × W`. -/
+lemma le_preimage_prodLift_of_le_sup {V' V X : C ⥤ Type w} {U' : Subfunctor V'}
+    {U : Subfunctor V} {W : Subfunctor X} {a : V' ⟶ V} {b : V' ⟶ X}
+    (h : U' ≤ U.preimage a ⊔ W.preimage b) :
+    U' ≤ (U.preimage (prod.fst : V ⨯ X ⟶ V) ⊔ W.preimage (prod.snd : V ⨯ X ⟶ X)).preimage
+      (prod.lift a b) := by
+  simpa only [preimage_sup, ← preimage_comp, prod.lift_fst, prod.lift_snd] using h
 
 /-- Image and preimage of subfunctors along `p : F' ⟶ F` form a Galois connection. -/
 theorem gc_image_preimage (p : F' ⟶ F) :

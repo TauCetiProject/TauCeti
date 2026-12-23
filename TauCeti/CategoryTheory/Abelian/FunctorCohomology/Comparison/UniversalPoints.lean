@@ -8,7 +8,6 @@ module
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Comparison.Corepresentable
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.WitnessCocycle
 public import TauCeti.CategoryTheory.Limits.Shapes.FunctorToTypes
-public import TauCeti.CategoryTheory.Subfunctor.RelativeFree
 import TauCeti.CategoryTheory.Subfunctor.Pullback
 
 /-!

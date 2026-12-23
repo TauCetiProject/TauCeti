@@ -8,6 +8,8 @@ module
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Hodge.CrossProduct
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Hodge.GrothendieckSymbol.DegreeOne
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.RelativeProduct
+import TauCeti.Algebra.Ring.NegOnePow
+import TauCeti.Algebra.Ring.Parity
 import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Comparison.UniversalPoints
 import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.ExteriorAlgebra.IotaMulti
@@ -384,14 +386,10 @@ private lemma boundary_comp_snocLift_app_freeMk
       (-1) ^ d * ((t.val.1.2 0).fst * L.det) := by
     rw [← hf, ← hlap, Fin.succAbove_last, Finset.mul_sum]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
-    -- The two signs `(-1)^d` cancel, as `d + d` is even.
     have hd : (-1 : X.baseAlg) ^ d * (-1) ^ ((j : ℕ) + d) = (-1) ^ (j : ℕ) := by
-      rw [pow_add, mul_left_comm, ← pow_add, Even.neg_one_pow ⟨d, rfl⟩, mul_one]
-    rw [Fin.val_last, ← mul_assoc, hd, zsmul_eq_mul]
-    push_cast
-    -- Both sides print alike: they differ only in implicit instance arguments, which agree
-    -- by unfolding.
-    rfl
+      rw [mul_comm, Nat.add_comm (j : ℕ) d, TauCeti.neg_one_pow_add_mul_neg_one_pow]
+    rw [Fin.val_last, ← mul_assoc, hd]
+    exact (TauCeti.neg_one_pow_mul_eq_neg_one_pow_smul ℤ _ _).symm
   rw [NatTrans.comp_app_apply, AddCommGrpCat.freeMk_eq_of, Witnessed.boundary_app_of]
   refine (map_sum ((snocLift d).app X).hom _ _).trans ?_
   have hterm (j : Fin (d + 1)) : ((snocLift d).app X).hom ((-1 : ℤ) ^ (j : ℕ) •
@@ -527,7 +525,8 @@ private lemma cokernel_π_snocCocycle_comp_exteriorMulPairing_app_freeMk
     (AddCommGrpCat.freeMk t) with hs_def
   rw [← Category.assoc, NatTrans.comp_app_apply, ← hs_def]
   by_cases hx : t.val.1.2 ∈ (𝕌₁ k).obj X
-  · -- `s` is the image of `w ⊗ [x]` with `x w = x_ι`; its wedge product appends `x_ι`.
+  · -- `s` is `((-1)^d x_A det(l) · dT_v) ⊗ [x]`. Applying `ω` to `[x]` supplies `ι(w)` with
+    -- `x_A w = x_ι`, so the wedge product appends `x_ι` to `dT_v`.
     obtain ⟨w, hw, hωx⟩ := hω X ⟨t.val.1.2, hx⟩
     have hι : (Functor.whiskerRight (Subfunctor.ι (𝕌₁ k)) AddCommGrpCat.free).app X
         (AddCommGrpCat.freeMk ⟨t.val.1.2, hx⟩) = AddCommGrpCat.freeMk t.val.1.2 := by
@@ -681,14 +680,12 @@ private theorem splitRelative_comp_externalProduct_cocycleClass
     Witnessed.cocycleClass_comp_extClass (exists_snocRel d) shortExact_exterior_tensor_free
       (snocSplitCocycle d) (snocLift d) (cokernel_π_snocSplitCocycle d) (snocCocycle d)
       (cokernel_π_snocCocycle_comp_map_whiskerRight_ι d)
-  -- `[dT/T]` in dimension `d` commutes with the connecting classes of `ℤ[𝔸^1 ∖ 0] ⊗ -` up to
-  -- `(-1)^d`.
-  have hsign := Witnessed.extClass_sign_comm_cocycleClass (ShortComplex.mk
-    ((objectwiseTensor _).flip.map (Functor.whiskerRight (Subfunctor.ι (𝕌₁ k)) AddCommGrpCat.free))
-    ((objectwiseTensor _).flip.map (π₁ k))
-    (by rw [← Functor.map_comp, cokernel.condition, Functor.map_zero]))
-    (fun K ↦ objectwiseTensor.shortExact_map_obj (𝕌₁ k).shortExact_free K) (exists_symbolRel d)
-    exteriorAddCommGrp d (symbolCocycle d)
+  -- Let `S` be the short exact sequence `ℤ[𝔸^1 ∖ 0] ⟶ ℤ[𝔸^1] ⟶ ℤ[𝔸^1] / ℤ[𝔸^1 ∖ 0]`. Up to
+  -- `(-1)^d`, `[dT/T]` in dimension `d` commutes with the connecting classes of the sequences
+  -- `K ⊗ S`, obtained by tensoring `S` with `K` on the left.
+  have hsign := Witnessed.extClass_sign_comm_cocycleClass _
+    (objectwiseTensor.shortExact_map_flip_evaluation (𝟭 _) (𝕌₁ k).shortExact_free)
+    (exists_symbolRel d) exteriorAddCommGrp d (symbolCocycle d)
   -- Move `δ` past `[dT/T]` in dimension `d`, at the cost of the sign `(-1)^d`.
   rw [Ext.externalProduct_extClass_comp_of_sign_comm (𝕌₁ k).shortExact_free _ _ ω rfl hsign,
     Ext.comp_zsmul]
@@ -698,8 +695,7 @@ private theorem splitRelative_comp_externalProduct_cocycleClass
   rw [Witnessed.cocycleClass_apply, Witnessed.cocycleClass_apply, Ext.comp_assoc_of_third_deg_zero,
     Ext.mk₀_comp_mk₀, snocCocycle_comp_exteriorMulPairing d hω, ← Ext.addEquiv₀_symm_apply,
     map_zsmul, Ext.addEquiv₀_symm_apply, Ext.comp_zsmul]
-  -- The two signs cancel, as `d + d` is even.
-  rw [smul_smul, ← pow_add, Even.neg_one_pow ⟨d, rfl⟩, one_zsmul]
+  rw [TauCeti.neg_one_pow_smul_neg_one_pow_smul]
 
 /-- **Multiplicativity of Grothendieck's symbol.** Over a `ℚ`-algebra `k`, the cross product of
 `[dT/T] ∈ H^d_Hdg(𝔸^d, 𝔸^d ∖ 0)` and `[dT/T] ∈ H^1_Hdg(𝔸^1, 𝔸^1 ∖ 0)`, pulled back to the pair

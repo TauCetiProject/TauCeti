@@ -8,7 +8,6 @@ module
 public import Mathlib.CategoryTheory.Subfunctor.Image
 public import TauCeti.Algebra.Category.Grp.FunctorTensor.FreeProd
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Basic
-public import TauCeti.CategoryTheory.Subfunctor.RelativeFree
 import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
 import Mathlib.RingTheory.Flat.TorsionFree
 import TauCeti.Algebra.FreeAbelianGroup.Basic
@@ -144,15 +143,6 @@ lemma relFreeProdToTensor_app_of {V X : C ⥤ Type w} (U : Subfunctor V) (W : Su
   rw [NatTrans.comp_app, AddCommGrpCat.free_comp_apply] at h
   exact h.trans (freeProdToTensor_comp_cokernel_π_app_of U W c p)
 
-/-- If `p` lies in `U` along `a` or in `W` along `b`, then `(a p, b p)` lies in `U × X ∪ V × W`. -/
-lemma le_preimage_prodLift_of_le_sup {V' V X : C ⥤ Type w} {U' : Subfunctor V'}
-    {U : Subfunctor V} {W : Subfunctor X} {a : V' ⟶ V} {b : V' ⟶ X}
-    (h : U' ≤ U.preimage a ⊔ W.preimage b) :
-    U' ≤ (U.preimage (prod.fst : V ⨯ X ⟶ V) ⊔ W.preimage (prod.snd : V ⨯ X ⟶ X)).preimage
-      (prod.lift a b) := by
-  simpa only [Subfunctor.preimage_sup, ← Subfunctor.preimage_comp, prod.lift_fst, prod.lift_snd]
-    using h
-
 /-- For maps `a : V' ⟶ V` and `b : V' ⟶ X` carrying a subfunctor `U'` of `V'` into `U × X ∪ V × W`,
 the induced morphism `ℤ[V'] / ℤ[U'] ⟶ (ℤ[V] / ℤ[U]) ⊗ (ℤ[X] / ℤ[W])` sending `[p]` to
 `[a p] ⊗ [b p]`. -/
@@ -179,12 +169,10 @@ lemma relFreeToTensor_app_freeMk {V' V X : C ⥤ Type w} {U' : Subfunctor V'} (U
     (relFreeToTensor U W a b h).app c
       ((cokernel.π (Functor.whiskerRight U'.ι AddCommGrpCat.free)).app c
         (AddCommGrpCat.freeMk p)) =
-      (show (((T).obj (cokernel (Functor.whiskerRight U.ι AddCommGrpCat.free))).obj
-          (cokernel (Functor.whiskerRight W.ι AddCommGrpCat.free))).obj c from
-        (cokernel.π (Functor.whiskerRight U.ι AddCommGrpCat.free)).app c
+      (cokernel.π (Functor.whiskerRight U.ι AddCommGrpCat.free)).app c
           (AddCommGrpCat.freeMk (a.app c p)) ⊗ₜ[ℤ]
         (cokernel.π (Functor.whiskerRight W.ι AddCommGrpCat.free)).app c
-          (AddCommGrpCat.freeMk (b.app c p))) := by
+          (AddCommGrpCat.freeMk (b.app c p)) := by
   rw [← NatTrans.comp_app_apply, relFreeToTensor_def, π_comp_relativeFreeMap_assoc,
     NatTrans.comp_app_apply, Functor.whiskerRight_app, AddCommGrpCat.free_map_apply,
     NatTrans.comp_app_apply, AddCommGrpCat.freeMk_eq_of, relFreeProdToTensor_app_of]

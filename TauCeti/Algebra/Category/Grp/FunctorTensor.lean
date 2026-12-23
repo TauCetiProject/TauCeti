@@ -112,7 +112,7 @@ lemma map_app_app_tmul (α : M ⟶ M') (N : C ⥤ AddCommGrpCat.{w}) (c : C) (m 
 lemma map_app_comp_obj_map_app_tmul (α : M ⟶ M') (β : N ⟶ N') (c : C) (m : M.obj c)
     (n : N.obj c) :
     ((((objectwiseTensor C).map α).app N ≫ ((objectwiseTensor C).obj M').map β).app c)
-      (show (((objectwiseTensor C).obj M).obj N).obj c from m ⊗ₜ n) = α.app c m ⊗ₜ β.app c n :=
+      (m ⊗ₜ n) = α.app c m ⊗ₜ β.app c n :=
   (rfl)
 
 /-- Two maps out of an objectwise tensor product agree if they agree on pure tensors. -/
