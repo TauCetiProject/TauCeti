@@ -166,6 +166,29 @@ theorem cartanExponents_eq_zero_iff (g : GL (Fin n) K) :
   simp only [Pi.zero_apply, zpow_zero, h1, TauCeti.doubleCoset_one_self]
   exact ⟨And.right, fun hg ↦ ⟨monotone_const, hg⟩⟩
 
+/-- A left factor with trivial Smith type preserves the exponents. -/
+theorem cartanExponents_mul_of_cartanExponents_eq_zero_left {g : GL (Fin n) K}
+    (hg : g.cartanExponents R = 0) (h : GL (Fin n) K) :
+    (g * h).cartanExponents R = h.cartanExponents R := by
+  obtain ⟨u, rfl⟩ := (cartanExponents_eq_zero_iff g).mp hg
+  exact cartanExponents_mul_map_left u h
+
+/-- A right factor with trivial Smith type preserves the exponents. -/
+theorem cartanExponents_mul_of_cartanExponents_eq_zero_right (g : GL (Fin n) K)
+    {h : GL (Fin n) K} (hh : h.cartanExponents R = 0) :
+    (g * h).cartanExponents R = g.cartanExponents R := by
+  obtain ⟨u, rfl⟩ := (cartanExponents_eq_zero_iff h).mp hh
+  exact cartanExponents_mul_map_right g u
+
+/-- The diagonal position of a single factor does not affect its Smith type. -/
+theorem cartanExponents_diagGL_mulSingle_eq (i j : Fin n) (x : Kˣ) :
+    (GeneralLinearGroup.diagonal (Pi.mulSingle i x)).cartanExponents R =
+      (GeneralLinearGroup.diagonal (Pi.mulSingle j x)).cartanExponents R := by
+  have he := permutationGL_mul_diagGL_mulSingle (Equiv.swap i j) i x
+  rw [Equiv.swap_apply_left, ← map_permutationGL (algebraMap R K)] at he
+  rw [← cartanExponents_mul_map_left (permutationGL (Equiv.swap i j)), he,
+    cartanExponents_mul_map_right]
+
 /-- An integral automorphism has vanishing Cartan exponents. -/
 @[simp]
 theorem cartanExponents_map (u : GL (Fin n) R) :
