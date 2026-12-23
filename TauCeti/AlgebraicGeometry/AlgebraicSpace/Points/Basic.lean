@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.Basic
+public import TauCeti.AlgebraicGeometry.Stack.PointSet
+public import TauCeti.CategoryTheory.Sites.Descent.Discrete
 public import Mathlib.AlgebraicGeometry.ResidueField
-import TauCeti.Algebra.TensorProduct.CommonOverfield
 
 /-!
 # The points of an algebraic space
@@ -20,8 +21,9 @@ only the values of `F` on spectra of fields, so it is made for every presheaf on
 topology is in `TauCeti.AlgebraicGeometry.AlgebraicSpace.Points.Topology`.
 
 A morphism `Spec K ⟶ F` is given, by the Yoneda lemma, as an element of `F(Spec K)`. Fields are
-taken in the universe `u` of the schemes, so `pointSet F` lies in `Type (u + 1)`, like the point set
-`SchPseudofunctor.pointSet` of a stack.
+taken in the universe `u` of the schemes, so `pointSet F` lies in `Type (u + 1)`. By definition it
+is the point set `SchPseudofunctor.pointSet` of the pseudofunctor with discrete fibres defined by
+`F`.
 
 A morphism `a : h_U ⟶ F` from a scheme induces a map `pointSet.ofHom a : U → pointSet F`, sending
 `u` to the class of `Spec κ(u) ⟶ U ⟶ F`. For `F = h_X` and `a` the identity this map is a
@@ -35,9 +37,13 @@ same image in `pointSet F` exactly when they lift to a common point of `W`.
 * `TauCeti.AlgebraicGeometry.Spaces.pointSet F`: the set of points of `F`.
 * `TauCeti.AlgebraicGeometry.Spaces.pointSet.mk`: the point represented by an element of
   `F(Spec K)`.
+* `TauCeti.AlgebraicGeometry.Spaces.pointSet.lift`: a function of the representatives which is
+  unchanged by extending the field descends to points.
 * `TauCeti.AlgebraicGeometry.Spaces.pointSet.map`: the map on points induced by a morphism.
 * `TauCeti.AlgebraicGeometry.Spaces.pointSet.ofHom`: the map `U → pointSet F` induced by a
   morphism from a scheme.
+* `TauCeti.AlgebraicGeometry.Spaces.pointSet.ofPresheafEquiv`: the identification of `pointSet F`
+  with the point set of the pseudofunctor defined by `F`.
 
 ## Main results
 
@@ -68,62 +74,15 @@ namespace TauCeti.AlgebraicGeometry.Spaces
 
 open _root_.AlgebraicGeometry
 
-universe u
-
-/-- A field `K` together with an element of `F(Spec K)`, that is, a morphism `Spec K ⟶ F`. These
-are the representatives of the points of `F`. -/
-structure FieldValuedPoint (F : SchemePresheaf.{u}) where
-  /-- The field over which the point is defined. -/
-  K : Type u
-  /-- The field structure. -/
-  [field : Field K]
-  /-- The element of `F(Spec K)`. -/
-  pt : F.obj (op (Spec (.of K)))
-
-attribute [instance] FieldValuedPoint.field
-
-namespace FieldValuedPoint
-
-variable {F : SchemePresheaf.{u}}
-
-/-- Two field-valued points are related if they have the same image in `F(Spec Ω)` for some common
-extension `Ω` of their fields. -/
-def Related (x y : FieldValuedPoint F) : Prop :=
-  ∃ (Ω : Type u) (_ : Field Ω) (i : x.K →+* Ω) (j : y.K →+* Ω),
-    F.map (Spec.map (CommRingCat.ofHom i)).op x.pt = F.map (Spec.map (CommRingCat.ofHom j)).op y.pt
-
-theorem Related.refl (x : FieldValuedPoint F) : x.Related x :=
-  ⟨x.K, inferInstance, .id _, .id _, rfl⟩
-
-theorem Related.symm {x y : FieldValuedPoint F} : x.Related y → y.Related x :=
-  fun ⟨Ω, _, i, j, h⟩ ↦ ⟨Ω, inferInstance, j, i, h.symm⟩
-
-/-- Transitivity uses a common extension of the two witness fields over the middle field. -/
-theorem Related.trans {x y z : FieldValuedPoint F} (hxy : x.Related y) (hyz : y.Related z) :
-    x.Related z := by
-  obtain ⟨L, _, i, j, h⟩ := hxy
-  obtain ⟨M, _, j', k, h'⟩ := hyz
-  obtain ⟨Ω, _, r, s, hrs⟩ := Algebra.TensorProduct.exists_ringHom_comp_eq_comp j j'
-  refine ⟨Ω, inferInstance, r.comp i, s.comp k, ?_⟩
-  have key {N P Q : Type u} [Field N] [Field P] [Field Q] (f : N →+* P) (g : P →+* Q)
-      (w : F.obj (op (Spec (.of N)))) :
-      F.map (Spec.map (CommRingCat.ofHom (g.comp f))).op w =
-        F.map (Spec.map (CommRingCat.ofHom g)).op
-          (F.map (Spec.map (CommRingCat.ofHom f)).op w) := by
-    simp [CommRingCat.ofHom_comp]
-  rw [key, h, ← key, hrs, key, h', ← key]
-
-/-- The equivalence relation on field-valued points whose classes are the points of `F`. -/
-def setoid (F : SchemePresheaf.{u}) : Setoid (FieldValuedPoint F) :=
-  ⟨Related, .refl, .symm, .trans⟩
-
-end FieldValuedPoint
+universe u v
 
 /-- The set of points `|F|` of an algebraic space `F` (Stacks, Definition 66.4.1 (03BU)): classes
 of morphisms `Spec K ⟶ F` from spectra of fields, two being identified when they agree over a common
-extension of their fields. The definition makes sense for every presheaf on schemes. -/
+extension of their fields. This is the point set of the pseudofunctor with discrete fibres defined
+by `F`, in which isomorphisms are equalities of sections. The definition makes sense for every
+presheaf on schemes. -/
 def pointSet (F : SchemePresheaf.{u}) : Type (u + 1) :=
-  Quotient (FieldValuedPoint.setoid F)
+  SchPseudofunctor.pointSet (Pseudofunctor.ofPresheaf.{u + 1} F)
 
 namespace pointSet
 
@@ -135,21 +94,27 @@ variable {K L : Type u} [Field K] [Field L]
 
 /-- The point of `F` represented by an element of `F(Spec K)`, for a field `K`. -/
 def mk (x : F.obj (op (Spec (.of K)))) : pointSet F :=
-  Quotient.mk (FieldValuedPoint.setoid F) ⟨K, x⟩
+  SchPseudofunctor.FieldValuedObject.toPoint (X := Pseudofunctor.ofPresheaf.{u + 1} F)
+    ⟨K, (Pseudofunctor.ofPresheaf.objEquiv _).symm x⟩
 
 /-- Two morphisms from spectra of fields represent the same point exactly when they agree over a
 common extension of the fields. -/
 theorem mk_eq_mk_iff {x : F.obj (op (Spec (.of K)))} {y : F.obj (op (Spec (.of L)))} :
     mk x = mk y ↔ ∃ (Ω : Type u) (_ : Field Ω) (i : K →+* Ω) (j : L →+* Ω),
       F.map (Spec.map (CommRingCat.ofHom i)).op x = F.map (Spec.map (CommRingCat.ofHom j)).op y :=
-  Quotient.eq (r := FieldValuedPoint.setoid F)
+  SchPseudofunctor.FieldValuedObject.toPoint_eq_iff.trans <|
+    SchPseudofunctor.FieldValuedObject.related_iff.trans <|
+      exists_congr fun _ ↦ exists_congr fun _ ↦ exists_congr fun _ ↦ exists_congr fun _ ↦
+        ⟨fun ⟨e⟩ ↦ Pseudofunctor.ofPresheaf.eq_of_hom e.hom,
+          fun h ↦ ⟨Pseudofunctor.ofPresheaf.isoMk h⟩⟩
 
 /-- Every point is represented by a morphism from the spectrum of a field. -/
 @[elab_as_elim, induction_eliminator]
 theorem ind {P : pointSet F → Prop}
     (mk : ∀ (K : Type u) [Field K] (x : F.obj (op (Spec (.of K)))), P (mk x)) (p : pointSet F) :
     P p :=
-  Quotient.ind (fun x ↦ mk x.K x.pt) p
+  SchPseudofunctor.pointSetInductionOn p fun x ↦
+    mk x.K (Pseudofunctor.ofPresheaf.objEquiv _ x.obj)
 
 /-- Extending the field does not change the point. -/
 @[simp]
@@ -157,20 +122,37 @@ theorem mk_map (i : K →+* L) (x : F.obj (op (Spec (.of K)))) :
     mk (F.map (Spec.map (CommRingCat.ofHom i)).op x) = mk x :=
   mk_eq_mk_iff.2 ⟨L, inferInstance, .id L, i, by simp⟩
 
+/-- A function of field-valued sections of `F` which is unchanged by extending the field descends to
+the points of `F`. -/
+def lift {A : Sort v} (f : ∀ (K : Type u) [Field K], F.obj (op (Spec (.of K))) → A)
+    (hf : ∀ {K L : Type u} [Field K] [Field L] (i : K →+* L) (x : F.obj (op (Spec (.of K)))),
+      f L (F.map (Spec.map (CommRingCat.ofHom i)).op x) = f K x) : pointSet F → A :=
+  SchPseudofunctor.pointSetLift (fun x ↦ f x.K (Pseudofunctor.ofPresheaf.objEquiv _ x.obj))
+    fun x y h ↦ by
+      obtain ⟨Ω, _, i, j, ⟨e⟩⟩ := SchPseudofunctor.FieldValuedObject.related_iff.1 h
+      exact (hf i _).symm.trans <|
+        (congrArg (f Ω) (Pseudofunctor.ofPresheaf.eq_of_hom e.hom)).trans (hf j _)
+
+/-- The descended function is the given function on each representative. -/
+@[simp]
+theorem lift_mk {A : Sort v} (f : ∀ (K : Type u) [Field K], F.obj (op (Spec (.of K))) → A)
+    (hf : ∀ {K L : Type u} [Field K] [Field L] (i : K →+* L) (x : F.obj (op (Spec (.of K)))),
+      f L (F.map (Spec.map (CommRingCat.ofHom i)).op x) = f K x)
+    (x : F.obj (op (Spec (.of K)))) : lift f hf (mk x) = f K x :=
+  SchPseudofunctor.pointSetLift_toPoint _ _ _
+
 end mk
 
 section map
 
 /-- The map on points induced by a morphism `f : F ⟶ G`: compose with `f`. -/
 def map (f : F ⟶ G) : pointSet F → pointSet G :=
-  Quotient.lift (fun x ↦ mk (f.app _ x.pt)) fun x y ⟨Ω, _, i, j, h⟩ ↦
-    mk_eq_mk_iff.2 ⟨Ω, inferInstance, i, j, by
-      rw [← NatTrans.naturality_apply, h, NatTrans.naturality_apply]⟩
+  SchPseudofunctor.pointSetMap (Pseudofunctor.ofPresheafMap f)
 
 @[simp]
 theorem map_mk (f : F ⟶ G) {K : Type u} [Field K] (x : F.obj (op (Spec (.of K)))) :
     map f (mk x) = mk (f.app _ x) :=
-  (rfl)
+  SchPseudofunctor.pointSetMap_toPoint _ _
 
 @[simp]
 theorem map_id : map (𝟙 F) = id := by
@@ -186,16 +168,17 @@ theorem map_map (f : F ⟶ G) (g : G ⟶ H) (p : pointSet F) :
     map g (map f p) = map (f ≫ g) p :=
   congrFun (map_comp f g).symm p
 
+/-- A morphism which is injective on sections over the spectra of fields is injective on points. -/
+theorem injective_map_of_injective_app (f : F ⟶ G)
+    (hf : ∀ (K : Type u) [Field K], Function.Injective (f.app (op (Spec (.of K))))) :
+    Function.Injective (map f) :=
+  SchPseudofunctor.pointSetMap_injective _ fun K _ ↦
+    ⟨(Pseudofunctor.full_ofPresheafMap_app_iff f _).2 (hf K), inferInstance⟩
+
 /-- A monomorphism is injective on points: morphisms `Spec Ω ⟶ F` are determined by their
 composite with it. -/
-theorem injective_map (f : F ⟶ G) [Mono f] : Function.Injective (map f) := by
-  intro p q h
-  induction p with | mk K x =>
-  induction q with | mk L y =>
-  rw [map_mk, map_mk, mk_eq_mk_iff] at h
-  obtain ⟨Ω, _, i, j, h⟩ := h
-  refine mk_eq_mk_iff.2 ⟨Ω, inferInstance, i, j, injective_of_mono (f.app _) ?_⟩
-  rw [NatTrans.naturality_apply, h, NatTrans.naturality_apply]
+theorem injective_map (f : F ⟶ G) [Mono f] : Function.Injective (map f) :=
+  injective_map_of_injective_app f fun _ _ ↦ injective_of_mono (f.app _)
 
 /-- An isomorphism is bijective on points. -/
 theorem bijective_map_of_isIso (f : F ⟶ G) [IsIso f] : Function.Bijective (map f) :=
@@ -227,6 +210,31 @@ theorem surjective_pullback (f : F ⟶ H) (g : G ⟶ H) :
   exact ⟨r, rfl⟩
 
 end map
+
+section ofPresheaf
+
+/-- The points of the pseudofunctor with discrete fibres defined by `F`, in the sense of
+`SchPseudofunctor.pointSet`, are the points of `F`. -/
+def ofPresheafEquiv (F : SchemePresheaf.{u}) :
+    SchPseudofunctor.pointSet (Pseudofunctor.ofPresheaf.{u + 1} F) ≃ pointSet F :=
+  .refl _
+
+@[simp]
+theorem ofPresheafEquiv_toPoint
+    (x : SchPseudofunctor.FieldValuedObject (Pseudofunctor.ofPresheaf.{u + 1} F)) :
+    ofPresheafEquiv F x.toPoint = mk (Pseudofunctor.ofPresheaf.objEquiv _ x.obj) :=
+  (rfl)
+
+/-- The bijection between the points of the pseudofunctor of `F` and the points of `F` is natural
+in `F`. -/
+@[simp]
+theorem ofPresheafEquiv_pointSetMap (f : F ⟶ G)
+    (p : SchPseudofunctor.pointSet (Pseudofunctor.ofPresheaf.{u + 1} F)) :
+    ofPresheafEquiv G (SchPseudofunctor.pointSetMap (Pseudofunctor.ofPresheafMap f) p) =
+      map f (ofPresheafEquiv F p) :=
+  (rfl)
+
+end ofPresheaf
 
 section ofHom
 
@@ -262,7 +270,7 @@ theorem exists_ofHom_eq (p : pointSet F) :
 @[simp]
 theorem map_ofHom (a : yoneda.obj U ⟶ F) (f : F ⟶ G) (u : U) :
     map f (ofHom a u) = ofHom (a ≫ f) u :=
-  (rfl)
+  map_mk f _
 
 @[simp]
 theorem ofHom_yoneda_map_comp (g : V ⟶ U) (a : yoneda.obj U ⟶ F) (v : V) :

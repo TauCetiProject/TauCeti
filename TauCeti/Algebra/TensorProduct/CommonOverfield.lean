@@ -26,8 +26,8 @@ embedding.
 
 * `TauCeti.Algebra.TensorProduct.commonOverfield`: constructs a common overfield of two field
   extensions.
-* `TauCeti.Algebra.TensorProduct.exists_ringHom_comp_eq_comp`: two homomorphisms out of a field
-  fit into a commutative square of fields.
+* `RingHom.exists_comp_eq_comp`: two homomorphisms out of a field fit into a commutative square of
+  fields.
 * `TauCeti.Algebra.TensorProduct.CommonOverfield.comparison`: compares scalar extension through
   the first field with direct scalar extension to the common overfield.
 * `TauCeti.Algebra.TensorProduct.CommonOverfield.map`: extends scalars along the embedding of the
@@ -95,8 +95,8 @@ noncomputable def commonOverfield (k : Type u) (K : Type v) (L : Type w)
 
 /-- Fields can be amalgamated: two field homomorphisms `f : k →+* K` and `g : k →+* L` fit into a
 commutative square with field homomorphisms from `K` and `L` to a common field. -/
-theorem exists_ringHom_comp_eq_comp {k : Type u} {K : Type v} {L : Type w} [Field k] [Field K]
-    [Field L] (f : k →+* K) (g : k →+* L) :
+theorem _root_.RingHom.exists_comp_eq_comp {k : Type u} {K : Type v} {L : Type w} [Field k]
+    [Field K] [Field L] (f : k →+* K) (g : k →+* L) :
     ∃ (Ω : Type (max v w)) (_ : Field Ω) (i : K →+* Ω) (j : L →+* Ω), i.comp f = j.comp g := by
   let _ : Algebra k K := f.toAlgebra
   let _ : Algebra k L := g.toAlgebra

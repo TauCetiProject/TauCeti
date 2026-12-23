@@ -12,6 +12,7 @@ import Mathlib.CategoryTheory.Sites.Subsheaf
 import Mathlib.CategoryTheory.Subfunctor.Image
 import TauCeti.AlgebraicGeometry.AlgebraicSpace.OfMono
 import TauCeti.AlgebraicGeometry.Sites.Fpqc
+import TauCeti.CategoryTheory.Subfunctor.Pullback
 
 /-!
 # Open subspaces of an algebraic space
@@ -108,20 +109,16 @@ theorem isPullback_opensSubfunctor (W : Opens (pointSet F)) {T : Scheme.{u}}
       simp [yonedaEquiv_apply]
     rw [this, yonedaEquiv_mem_opensSubfunctor_iff, hV, Set.range_subset_iff]
     simp
-  refine ⟨Subfunctor.lift (yoneda.map V.ι ≫ a) ?_, .of_forall_isPullback_app fun S ↦
-    (Types.isPullback_iff _ _ _ _).2 ⟨rfl, ?_, ?_⟩⟩
-  · rintro S _ ⟨g, rfl⟩
-    refine (hmem S.unop (g ≫ V.ι)).2 ?_
-    rintro _ ⟨s, rfl⟩
-    let g' : S.unop ⟶ V.toScheme := g
-    exact (g' s).property
-  · rintro g g' ⟨-, h⟩
-    exact (cancel_mono V.ι).1 h
-  · rintro ⟨y, hy⟩ g rfl
-    let k : S.unop ⟶ V.toScheme := IsOpenImmersion.lift V.ι g (by
-      simpa using (hmem S.unop g).1 hy)
-    have hk : k ≫ V.ι = g := IsOpenImmersion.lift_fac _ _ _
-    exact ⟨k, Subtype.ext (congrArg (a.app S) hk), hk⟩
+  have hr : (opensSubfunctor W).preimage a = Subfunctor.range (yoneda.map V.ι) := by
+    ext S g
+    refine (hmem S.unop g).trans ⟨fun hg ↦ ?_, ?_⟩
+    · exact ⟨IsOpenImmersion.lift V.ι g (by simpa using hg), IsOpenImmersion.lift_fac _ _ _⟩
+    · rintro ⟨g', rfl⟩ _ ⟨s, rfl⟩
+      let g'' : S.unop ⟶ V.toScheme := g'
+      exact (g'' s).property
+  refine ⟨Subfunctor.lift (yoneda.map V.ι ≫ a) ?_, NatTrans.isPullback_of_preimage_range _ _ _ _
+    (Subfunctor.lift_ι _ _) (by rw [Subfunctor.range_ι, hr])⟩
+  rw [Subfunctor.range_comp, Subfunctor.image_le_iff, hr]
 
 /-- The inclusion of the open subspace of `W` is representable by open immersions. -/
 theorem presheaf_isOpenImmersion_opensSubfunctor_ι (W : Opens (pointSet F)) :
@@ -199,7 +196,7 @@ theorem exists_iso_opensSubfunctor {j : G ⟶ F}
     (hj : MorphismProperty.presheaf @IsOpenImmersion j) :
     ∃ (W : Opens (pointSet F)) (e : G ≅ (opensSubfunctor W).toFunctor),
       (W : Set (pointSet F)) = Set.range (pointSet.map j) ∧ e.hom ≫ (opensSubfunctor W).ι = j := by
-  have := mono_of_presheaf_isOpenImmersion hj
+  have := hj.mono_of_isOpenImmersion
   have hr : MorphismProperty.presheaf @IsOpenImmersion (Subfunctor.range j).ι := by
     rwa [← Subfunctor.toRange_ι j, (MorphismProperty.presheaf
       @IsOpenImmersion.{u}).cancel_left_of_respectsIso (Subfunctor.toRange j)] at hj

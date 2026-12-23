@@ -136,7 +136,7 @@ theorem Related.trans {x y z : X.FieldValuedObject} (hxy : Related x y) (hyz : R
   obtain ⟨M, _, g', k, ⟨e'⟩⟩ := hyz
   -- Compare both witness fields over the middle field of definition, then compose
   -- the two isomorphisms after extending to the common overfield.
-  obtain ⟨Ω, _, i, j, hMiddle⟩ := Algebra.TensorProduct.exists_ringHom_comp_eq_comp g g'
+  obtain ⟨Ω, _, i, j, hMiddle⟩ := g.exists_comp_eq_comp g'
   refine ⟨Ω, inferInstance, i.comp f, j.comp k, ⟨?_⟩⟩
   exact x.restrictCompIso f i ≪≫ (restrictFunctor X i).mapIso e ≪≫ (y.restrictCompIso g i).symm ≪≫
     eqToIso (congrArg y.restrict hMiddle) ≪≫

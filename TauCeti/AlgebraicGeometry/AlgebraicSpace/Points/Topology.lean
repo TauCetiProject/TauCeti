@@ -60,15 +60,6 @@ open _root_.AlgebraicGeometry
 
 universe u
 
-/-- A morphism of presheaves representable by open immersions of schemes is a monomorphism. -/
-theorem mono_of_presheaf_isOpenImmersion {F G : SchemePresheaf.{u}} {f : F ⟶ G}
-    (hf : MorphismProperty.presheaf @IsOpenImmersion f) : Mono f :=
-  have hle : @IsOpenImmersion.{u} ≤ MorphismProperty.monomorphisms Scheme.{u} := fun _ _ g hg ↦
-    have : IsOpenImmersion g := hg
-    inferInstanceAs (Mono g)
-  MorphismProperty.presheaf_monomorphisms_le_monomorphisms _
-    (MorphismProperty.relative_monotone hle _ hf)
-
 namespace pointSet
 
 variable {F G : SchemePresheaf.{u}} {U : Scheme.{u}}
@@ -152,7 +143,7 @@ theorem isOpenQuotientMap_ofHom {a : yoneda.obj U ⟶ F}
 /-- A morphism representable by open immersions of schemes induces an open embedding on points. -/
 theorem isOpenEmbedding_map {f : F ⟶ G} (hf : MorphismProperty.presheaf @IsOpenImmersion f) :
     IsOpenEmbedding (map f) :=
-  have := mono_of_presheaf_isOpenImmersion hf
+  have := hf.mono_of_isOpenImmersion
   have hle : @IsOpenImmersion.{u} ≤ @UniversallyOpen := fun _ _ g hg ↦
     have : IsOpenImmersion g := hg
     inferInstance
@@ -214,16 +205,36 @@ abbrev AlgSpace.points : AlgSpace.{u} ⥤ TopCat.{u + 1} :=
 after lifting the latter to `Type (u + 1)`. -/
 def pointsYonedaIso : yoneda ⋙ points ≅ Scheme.forgetToTop.{u} ⋙ TopCat.uliftFunctor.{u + 1} :=
   NatIso.ofComponents (fun X ↦ TopCat.isoOfHomeo
-    ((pointSet.homeomorphOfScheme X).symm.trans Homeomorph.ulift.symm)) fun {X Y} g ↦ by
-      ext p
-      obtain ⟨x, rfl⟩ := (pointSet.homeomorphOfScheme X).surjective p
-      refine ULift.ext ((pointSet.homeomorphOfScheme Y).injective ?_)
-      -- Unfold the two composites of homeomorphisms.
-      change pointSet.homeomorphOfScheme Y ((pointSet.homeomorphOfScheme Y).symm
-        (pointSet.map (yoneda.map g) (pointSet.homeomorphOfScheme X x))) =
-          pointSet.homeomorphOfScheme Y (g ((pointSet.homeomorphOfScheme X).symm
-            (pointSet.homeomorphOfScheme X x)))
-      rw [Homeomorph.apply_symm_apply, Homeomorph.symm_apply_apply,
-        pointSet.map_yoneda_map_homeomorphOfScheme]
+    (((pointsHomeomorph (yoneda.obj X)).trans (pointSet.homeomorphOfScheme X).symm).trans
+      (TopCat.uliftFunctorObjHomeo (Scheme.forgetToTop.obj X)))) fun {X Y} g ↦ by
+    ext p
+    have h : (pointSet.homeomorphOfScheme Y).symm
+        (pointsHomeomorph _ (points.map (yoneda.map g) p)) =
+          g ((pointSet.homeomorphOfScheme X).symm (pointsHomeomorph _ p)) := by
+      rw [pointsHomeomorph_map, Homeomorph.symm_apply_eq,
+        ← pointSet.map_yoneda_map_homeomorphOfScheme, Homeomorph.apply_symm_apply]
+    exact (congrArg (TopCat.uliftFunctorObjHomeo (Scheme.forgetToTop.obj Y)) h).trans
+      (TopCat.uliftFunctorObjHomeo_naturality_apply (Scheme.forgetToTop.map g) _).symm
+
+/-- On points, `pointsYonedaIso` is the inverse of `X ≃ₜ |h_X|`, up to the lift of universes. The
+source and target are written in the form to which `simp` reduces those of the component. -/
+@[simp]
+theorem pointsYonedaIso_hom_app_apply (X : Scheme.{u}) (p : points.obj (yoneda.obj X)) :
+    ConcreteCategory.hom (X := points.obj (yoneda.obj X))
+      (Y := TopCat.uliftFunctor.{u + 1}.obj (Scheme.forgetToTop.obj X))
+      (pointsYonedaIso.hom.app X) p = TopCat.uliftFunctorObjHomeo (Scheme.forgetToTop.obj X)
+        ((pointSet.homeomorphOfScheme X).symm (pointsHomeomorph _ p)) :=
+  (rfl)
+
+/-- On points, the inverse of `pointsYonedaIso` is `X ≃ₜ |h_X|`, up to the lift of universes. The
+source and target are written in the form to which `simp` reduces those of the component. -/
+@[simp]
+theorem pointsYonedaIso_inv_app_apply (X : Scheme.{u})
+    (x : TopCat.uliftFunctor.{u + 1}.obj (Scheme.forgetToTop.obj X)) :
+    ConcreteCategory.hom (X := TopCat.uliftFunctor.{u + 1}.obj (Scheme.forgetToTop.obj X))
+      (Y := points.obj (yoneda.obj X)) (pointsYonedaIso.inv.app X) x =
+        (pointsHomeomorph (yoneda.obj X)).symm (pointSet.homeomorphOfScheme X
+          ((TopCat.uliftFunctorObjHomeo (Scheme.forgetToTop.obj X)).symm x)) :=
+  (rfl)
 
 end TauCeti.AlgebraicGeometry.Spaces
