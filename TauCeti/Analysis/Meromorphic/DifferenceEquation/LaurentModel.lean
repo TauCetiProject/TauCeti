@@ -11,12 +11,12 @@ public import TauCeti.Algebra.Category.FrobeniusModuleCat.StableSubmodule
 public import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 public import TauCeti.Analysis.Meromorphic.RatFunc
 public import TauCeti.LinearAlgebra.End.OrbitSpan
-import Mathlib.LinearAlgebra.TensorProduct.Basis
+import TauCeti.LinearAlgebra.Basis.RangeSpan
 import Mathlib.LinearAlgebra.Basis.Submodule
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.Matrix.SemilinearMap
-import TauCeti.Analysis.Meromorphic.LaurentSeries.Vector
+import TauCeti.Analysis.Meromorphic.DifferenceEquation.Basic
 import TauCeti.GroupTheory.GroupAction.Hom
 
 /-!
@@ -441,6 +441,7 @@ def laurentCoeffCoord (i : ι) (n : ℤ) : ((restrictBase).obj M.carrier) →ₗ
   erw [laurentCoeffCoord, LinearMap.comp_apply, LinearMap.proj_apply,
     laurentCoeffVector, LinearMap.comp_apply, vectorLaurentCoeff_apply, LinearMap.pi_apply]
   erw [ModuleCat.restrictScalarsLinearMap_apply]
+  -- The basis coordinate is evaluation of the representation at i.
   rfl
 
 private theorem orbitOp_eq_semilinear (x : M.carrier) :
@@ -451,7 +452,10 @@ private theorem orbitOp_eq_semilinear (x : M.carrier) :
 /-- The normalized iterate is semilinear for the iterated dilation. -/
 theorem orbitOp_smul (f : K) (v : M.carrier) :
     (orbitOp M r a (f • v) : M.carrier) = rescale (q ^ r) f • (orbitOp M r a v : M.carrier) :=
-  by rw [orbitOp_eq_semilinear, orbitOp_eq_semilinear, map_smulₛₗ]; rfl
+  by
+    -- Restriction along the constant field retains the original germ action.
+    rw [orbitOp_eq_semilinear, orbitOp_eq_semilinear, map_smulₛₗ]
+    rfl
 
 /-- Expand a normalized iterate on the finite support of the input coordinates. -/
 theorem orbitOp_eq_sum (x : M.carrier) :
@@ -529,6 +533,16 @@ theorem basis_mem_laurentModelSubmodule
 abbrev laurentRestrictedFamily : ι → (ModuleCat.restrictScalars laurentScalarMap).obj M.carrier :=
   fun i ↦ b i
 
+section Restricted
+
+/-- Laurent polynomials act through their inclusion into the germ field. -/
+local instance : Algebra 𝕜[T;T⁻¹] K := (laurentScalarMap).toAlgebra
+/-- Restrict the germ-module action along the same Laurent polynomial inclusion. -/
+local instance : Module 𝕜[T;T⁻¹] M.carrier := Module.compHom M.carrier laurentScalarMap
+local instance : IsScalarTower 𝕜[T;T⁻¹] K M.carrier := .of_algebraMap_smul fun _ _ ↦ rfl
+local instance : Module.IsTorsionFree 𝕜[T;T⁻¹] K :=
+  Module.isTorsionFree_iff_algebraMap_injective.mpr (ofLaurentPolynomial_injective 0)
+
 /-- A meromorphic basis spans the Laurent model if its vectors belong to the model
 and each vector of the model has Laurent polynomial coordinates. -/
 theorem laurentModelSubmodule_eq_span_of_repr
@@ -539,40 +553,36 @@ theorem laurentModelSubmodule_eq_span_of_repr
       Submodule.span 𝕜[T;T⁻¹] (Set.range (laurentRestrictedFamily M b)) := by
   refine le_antisymm ?_ (Submodule.span_le.mpr (Set.forall_mem_range.mpr hb))
   intro x hx
-  let : Algebra 𝕜[T;T⁻¹] K := (laurentScalarMap).toAlgebra
-  let : Module 𝕜[T;T⁻¹] M.carrier := Module.compHom M.carrier laurentScalarMap
-  have : IsScalarTower 𝕜[T;T⁻¹] K M.carrier := .of_algebraMap_smul fun _ _ ↦ rfl
-  have : Module.IsTorsionFree 𝕜[T;T⁻¹] K :=
-    Module.isTorsionFree_iff_algebraMap_injective.mpr (ofLaurentPolynomial_injective 0)
-  exact (b.mem_span_iff_repr_mem 𝕜[T;T⁻¹] x).mpr (h x hx)
+  exact (b.mem_span_range_iff_forall_repr_mem (A := 𝕜[T;T⁻¹]) x).mpr (h x hx)
 
 /-- A spanning meromorphic basis as a basis of the Laurent-polynomial model. -/
 def laurentModelBasis
     (h : laurentModelSubmodule M r a =
       Submodule.span 𝕜[T;T⁻¹] (Set.range (laurentRestrictedFamily M b))) :
     Basis ι 𝕜[T;T⁻¹] (laurentModelModule M r a).carrier :=
-  by
-    let : Algebra 𝕜[T;T⁻¹] K := (laurentScalarMap).toAlgebra
-    let : Module 𝕜[T;T⁻¹] M.carrier := Module.compHom M.carrier laurentScalarMap
-    have : IsScalarTower 𝕜[T;T⁻¹] K M.carrier := .of_algebraMap_smul fun _ _ ↦ rfl
-    have : Module.IsTorsionFree 𝕜[T;T⁻¹] K :=
-      Module.isTorsionFree_iff_algebraMap_injective.mpr (ofLaurentPolynomial_injective 0)
-    exact (b.restrictScalars 𝕜[T;T⁻¹]).map (LinearEquiv.ofEq _ _ h.symm)
+  (b.restrictScalars 𝕜[T;T⁻¹]).map (LinearEquiv.ofEq _ _ h.symm)
 
 /-- A Laurent model basis vector is the original meromorphic basis vector. -/
 @[simp] theorem laurentModelBasis_val
     (h : laurentModelSubmodule M r a =
       Submodule.span 𝕜[T;T⁻¹] (Set.range (laurentRestrictedFamily M b))) (i : ι) :
     (laurentModelBasis M r a b h i).val = (b i : M.carrier) := by
-  let : Algebra 𝕜[T;T⁻¹] K := (laurentScalarMap).toAlgebra
-  let : Module 𝕜[T;T⁻¹] M.carrier := Module.compHom M.carrier laurentScalarMap
-  have : IsScalarTower 𝕜[T;T⁻¹] K M.carrier := .of_algebraMap_smul fun _ _ ↦ rfl
-  have : Module.IsTorsionFree 𝕜[T;T⁻¹] K :=
-    Module.isTorsionFree_iff_algebraMap_injective.mpr (ofLaurentPolynomial_injective 0)
   let f : Submodule.span 𝕜[T;T⁻¹] (Set.range ⇑b) ≃ₗ[𝕜[T;T⁻¹]] laurentModelSubmodule M r a :=
     LinearEquiv.ofEq _ _ h.symm
   have he := (b.restrictScalars 𝕜[T;T⁻¹]).map_apply f i
   exact (congrArg Subtype.val he).trans (b.restrictScalars_apply 𝕜[T;T⁻¹] i)
+
+/-- The coordinates in the Laurent model become the original coordinates after
+applying the inclusion of Laurent polynomials into meromorphic germs. -/
+@[simp] theorem ofLaurentPolynomial_laurentModelBasis_repr
+    (h : laurentModelSubmodule M r a =
+      Submodule.span 𝕜[T;T⁻¹] (Set.range (laurentRestrictedFamily M b)))
+    (x : (laurentModelModule M r a).carrier) (i : ι) :
+    ofLaurentPolynomial 0 ((laurentModelBasis M r a b h).repr x i) = b.repr x.val i := by
+  let f : Submodule.span 𝕜[T;T⁻¹] (Set.range ⇑b) ≃ₗ[𝕜[T;T⁻¹]] laurentModelSubmodule M r a :=
+    LinearEquiv.ofEq _ _ h.symm
+  -- The equivalence along equality of spans leaves the underlying vector unchanged.
+  exact b.restrictScalars_repr_apply 𝕜[T;T⁻¹] (f.symm x) i
 
 /-- Scalar extension of the locally finite Laurent model recovers the difference module
 when a meromorphic basis spans the Laurent model. -/
@@ -581,22 +591,18 @@ theorem isIso_laurentModelComparison_of_span
       Submodule.span 𝕜[T;T⁻¹] (Set.range (laurentRestrictedFamily M b))) :
     IsIso (laurentModelComparison M r a) := by
   refine @isIso_of_reflects_iso _ _ _ _ _ _ _ (FrobeniusModuleCat.forget _) ?_ inferInstance
-  have aux {X Y : ModuleCat K} (g : X ⟶ Y) (hg : Function.Bijective g.hom) : IsIso g :=
-    (ConcreteCategory.isIso_iff_bijective g).mpr hg
-  refine aux (laurentModelComparison M r a).hom.f ?_
-  let : Algebra 𝕜[T;T⁻¹] K := (laurentScalarMap).toAlgebra
-  let d := (laurentModelBasis M r a b h).baseChange K
-  let f := (laurentModelComparison M r a).hom.f.hom
-  have he : f ∘ d = ⇑b := by
-    funext i
-    refine (congrArg (fun x ↦ f x)
-      (Basis.baseChange_apply K (laurentModelBasis M r a b h) i)).trans ?_
-    exact (laurentModelComparison_tmul M r a 1 _).trans
-      ((one_smul _ _).trans (laurentModelBasis_val M r a b h i))
-  refine LinearMap.bijective_of_linearIndependent_of_span_eq_top (f := f) d.span_eq ?_ ?_
-  · exact he.symm ▸ b.linearIndependent
-  · exact he.symm ▸ b.span_eq
+  let L : Submodule 𝕜[T;T⁻¹] M.carrier := laurentModelSubmodule M r a
+  have he : L = Submodule.span 𝕜[T;T⁻¹] (Set.range ⇑b) := h
+  have hb : IsBaseChange K L.subtype := by rw [he]; exact b.isBaseChange_span
+  -- The underlying map of the comparison is the adjoint of the inclusion of L.
+  let f : K ⊗[𝕜[T;T⁻¹]] L →ₗ[K] M.carrier := (laurentModelComparison M r a).hom.f.hom
+  have hf : f = hb.equiv.toLinearMap := by
+    ext x
+    exact (laurentModelComparison_tmul M r a 1 x).trans (hb.equiv_tmul 1 x).symm
+  apply (ConcreteCategory.isIso_iff_bijective _).mpr
+  exact (show Function.Bijective f by rw [hf]; exact hb.equiv.bijective)
 
+end Restricted
 
 /-- The intrinsic Laurent model is the Laurent-polynomial span of any orbit eigenbasis
 with constant eigenvalues when the iterated dilation has infinite order. -/
@@ -635,7 +641,7 @@ theorem repr_orbitOp_apply_of_matrix [Fintype ι]
   apply Finset.sum_congr rfl
   intro j _
   rw [Basis.toMatrix_apply, Function.comp_apply, ← orbitOp_eq_semilinear, hc, Algebra.smul_def]
-  rfl
+  simp
 
 variable [Finite ι]
 
@@ -657,13 +663,13 @@ theorem repr_mem_range_ofLaurentPolynomial_of_orbitOp_matrix
     rw [Matrix.mulVecLin_apply, Matrix.mulVec_apply_eq_sum, Pi.smul_apply, smul_eq_mul]
     simp_rw [hl]
     erw [hl (orbitOp M r a v)]
-    rw [repr_orbitOp_apply_of_matrix M r a b A hc, map_sum, HahnSeries.coeff_sum, Finset.mul_sum]
-    apply Finset.sum_congr rfl
-    intro k _
-    rw [coeff_laurentSeries_smul, laurentSeries_rescale, TauCeti.LaurentSeries.coeff_rescale]
-    rw [mul_left_comm (u n), ← mul_assoc (u n), show u n * ↑((q^r)^n) = (1:𝕜) from
-      Units.inv_mul _, one_mul]
-  have hv : x ∈ (orbitOp M r a).locallyFiniteSubmodule := hx
+    have H := coeff_laurentSeries_monomialMulRescaleSub (q ^ r) 0 A (b.repr v) j n
+    simp only [monomialMulRescaleSub_apply, pow_zero, one_mul, map_sub, HahnSeries.coeff_sub,
+      Nat.cast_zero, sub_zero, sub_left_inj] at H
+    rw [repr_orbitOp_apply_of_matrix M r a b A hc, H, ← Units.val_zpow_eq_zpow_val,
+      ← mul_assoc, show u n * ↑((q^r)^n) = (1:𝕜) from Units.inv_mul _, one_mul]
+  have hv := (Module.End.mem_locallyFiniteSubmodule (orbitOp M r a) x).mpr
+    ((mem_laurentModelSubmodule_iff M r a x).mp hx)
   have hf := Module.End.finite_setOf_apply_ne_zero_of_intertwining _
     (orbitOp_injective M r a) A.mulVecLin L u hu he hv
   rw [mem_range_ofLaurentPolynomial_iff]
@@ -685,6 +691,7 @@ theorem basis_mem_laurentModelSubmodule_of_orbitOp_matrix
     have hh : orbitOp M r a (f j) = ∑ k, A k j • f k := by
       have hh := b.sum_repr (show M.carrier from orbitOp M r a (b j))
       simp_rw [hc] at hh
+      simp_rw [ModuleCat.restrictScalars.smul_def]
       exact hh.symm
     rw [hh]
     exact Submodule.sum_mem _ (fun k _ ↦ Submodule.smul_mem _ _
