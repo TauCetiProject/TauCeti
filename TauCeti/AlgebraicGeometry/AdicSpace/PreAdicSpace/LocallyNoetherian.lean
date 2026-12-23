@@ -547,7 +547,7 @@ theorem isLocallyNoetherianAnalytic_iff :
 theorem IsLocallyNoetherianAnalytic.of_isOpenImmersion (f : Y ⟶ X) [IsOpenImmersion f.hom]
     (hX : X.IsLocallyNoetherianAnalytic) : Y.IsLocallyNoetherianAnalytic :=
   .of_isLocallyNoetherian_of_isAnalytic
-    (hX.isLocallyNoetherian.of_isOpenImmersion f) (hX.isAnalytic.of_isOpenImmersion f)
+    (hX.isLocallyNoetherian.of_isOpenImmersion f) (hX.isAnalytic.of_hom f)
 
 /-- Being locally noetherian analytic is carried back along an isomorphism of adic spaces. -/
 theorem IsLocallyNoetherianAnalytic.of_iso (e : Y ≅ X) (hX : X.IsLocallyNoetherianAnalytic) :

@@ -10,6 +10,7 @@ public import Mathlib.Topology.KrullDimension
 import Mathlib.Topology.LocalAtTarget
 import TauCeti.Data.ENat.Monoid
 import TauCeti.Topology.Homeomorph.SetCongr
+import TauCeti.Topology.Sober
 
 /-!
 # Krull dimension of topological spaces: open covers and closed points
@@ -43,6 +44,9 @@ closed, since a proper specialization of such a point would have codimension at 
   positive height for the specialization order.
 * `TauCeti.eq_genericPoint_of_not_isClosed_of_topologicalKrullDim_le_one`: in a sober
   irreducible space of dimension at most one, every non-closed point is the generic point.
+* `TauCeti.coheight_eq_one_iff_notMem_genericPoints`: in a quasi-sober space of dimension at most
+  one, the points of codimension one are exactly the points which are not generic points of
+  irreducible components.
 * `TauCeti.krullDim_le_topologicalKrullDim`: the Krull dimension of the specialization preorder
   is at most the topological Krull dimension.
 * `TauCeti.coheight_le_topologicalKrullDim` and `TauCeti.height_le_topologicalKrullDim`: the
@@ -204,6 +208,16 @@ theorem eq_genericPoint_of_not_isClosed_of_topologicalKrullDim_le_one {α : Type
     (coheight_pos.mpr (not_isMax_iff.mpr ⟨genericPoint α,
       lt_of_le_of_ne (genericPoint_specializes x) hne⟩))
   exact hx (isClosed_singleton_of_topologicalKrullDim_le_of_le_coheight hdim hge)
+
+attribute [local instance] specializationPreorder in
+/-- In a quasi-sober space of dimension at most one, the points of codimension one for the
+specialization preorder are exactly the points which are not generic points of irreducible
+components. -/
+theorem coheight_eq_one_iff_notMem_genericPoints {α : Type*} [TopologicalSpace α] [QuasiSober α]
+    (hdim : topologicalKrullDim α ≤ 1) {x : α} :
+    coheight x = 1 ↔ x ∉ genericPoints α := by
+  have hle : coheight x ≤ 1 := by exact_mod_cast (coheight_le_topologicalKrullDim x).trans hdim
+  rw [← hle.ge_iff_eq, one_le_iff_pos, coheight_pos, not_iff_not, isMax_iff_mem_genericPoints]
 
 attribute [local instance] specializationPreorder in
 /-- The height of a point for the specialization preorder is at most the Krull dimension of the
