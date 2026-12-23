@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors, Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
-public import TauCeti.CategoryTheory.NatTrans
+public import Mathlib.CategoryTheory.NatIso
 public import Mathlib.CategoryTheory.Types.Basic
 
 /-!
@@ -17,10 +17,6 @@ composing with images of identities, and `CategoryTheory.Functor.map_eq_map_iff_
 naturally isomorphic functors identify the same pairs of parallel morphisms.
 `CategoryTheory.Functor.map_natTrans_naturality` expresses naturality on presheaf sections.
 `CategoryTheory.NatIso.naturality_conj_iff` transports a naturality square along isomorphisms.
-
-`CategoryTheory.Iso.hom_app_obj_of_id` and `CategoryTheory.Iso.inv_app_obj_of_id`
-are publicly imported from `TauCeti.CategoryTheory.NatTrans`; they compute the components
-of an identity-to-endofunctor natural isomorphism on functor images.
 -/
 
 public section

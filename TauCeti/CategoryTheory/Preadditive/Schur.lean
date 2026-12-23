@@ -38,6 +38,8 @@ endomorphism algebra is `k(t)`.
   compute scalars of composites, sums and multiples;
 * `TauCeti.homPairing`: the composition pairing `(S ⟶ X) × (X ⟶ S) → k` of a simple object `S`,
   with `f ≫ g = homPairing k S X f g • 𝟙 S` by `TauCeti.homPairing_smul_id`.
+* `TauCeti.exists_eq_smul_hom_of_simple` and `TauCeti.exists_eq_smul_inv_of_simple`: morphisms
+  between isomorphic simple objects are scalar multiples of the forward map or inverse map.
 
 ## References
 

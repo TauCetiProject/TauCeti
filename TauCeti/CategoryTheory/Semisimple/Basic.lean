@@ -11,6 +11,7 @@ public import Mathlib.CategoryTheory.Preadditive.Biproducts
 public import Mathlib.CategoryTheory.Preadditive.Schur
 public import TauCeti.CategoryTheory.Abelian.Injective.Basic
 public import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
+public import TauCeti.CategoryTheory.Pi.NatTransSplitSimple
 public import TauCeti.CategoryTheory.Simple.Basic
 public import TauCeti.CategoryTheory.Simple.Classes
 
@@ -59,6 +60,10 @@ finite-dimensionality of morphism spaces are separate hypotheses when they are n
   monomorphism after precomposition with some nonzero morphism from a simple object.
 * `TauCeti.natTrans_ext_of_simple`: a natural transformation out of an additive functor is
   determined by its components at the simple objects.
+* `TauCeti.natTrans_ext_of_simpleClasses`: it is enough to compare the components at the chosen
+  representatives of simple classes.
+* `TauCeti.natIsoOfSimpleClasses`: isomorphisms prescribed at those representatives extend to a
+  natural isomorphism when they form a split simple family.
 -/
 
 public section
@@ -316,5 +321,79 @@ theorem natTrans_ext_of_simpleClasses {C : Type u} [Category.{v} C] [Abelian C]
   let e := SimpleClasses.classOfReprIso X
   apply (cancel_epi (F.map e.hom)).1
   rw [α.naturality, h, ← β.naturality]
+
+section NatIsoOfSimpleClasses
+
+variable {k : Type*} [CommSemiring k]
+variable {C : Type u} [Category.{v} C] [Abelian C] [Linear k C] [HasFiniteBiproducts C]
+variable {D : Type u'} [Category.{v'} D] [Preadditive D] [Linear k D]
+variable {F G : C ⥤ D} [F.Additive] [F.Linear k] [G.Additive] [G.Linear k]
+variable (hS : IsSplitSimpleFamily k (fun S : SimpleClasses C ↦ S.repr))
+variable (e : ∀ S : SimpleClasses C, F.obj S.repr ≅ G.obj S.repr)
+
+private noncomputable def natIsoOfSimpleClassesPiHom :
+    Pi.eval (fun _ : Unit ↦ C) () ⋙ F ⟶ Pi.eval (fun _ : Unit ↦ C) () ⋙ G :=
+  (IsSplitSimpleFamily.natTransEquiv _ _ (fun _ : Unit ↦ hS)).symm
+    (fun s ↦ (e (s ())).hom)
+
+private noncomputable def natIsoOfSimpleClassesPiInv :
+    Pi.eval (fun _ : Unit ↦ C) () ⋙ G ⟶ Pi.eval (fun _ : Unit ↦ C) () ⋙ F :=
+  (IsSplitSimpleFamily.natTransEquiv _ _ (fun _ : Unit ↦ hS)).symm
+    (fun s ↦ (e (s ())).inv)
+
+private theorem natIsoOfSimpleClassesPiHom_app (s : Unit → SimpleClasses C) :
+    (natIsoOfSimpleClassesPiHom hS e).app (fun t ↦ (s t).repr) = (e (s ())).hom :=
+  IsSplitSimpleFamily.natTransEquiv_symm_apply_app_self
+    (Φ := Pi.eval (fun _ : Unit ↦ C) () ⋙ F)
+    (Ψ := Pi.eval (fun _ : Unit ↦ C) () ⋙ G)
+    (fun _ : Unit ↦ hS) (fun s ↦ (e (s ())).hom) s
+
+private theorem natIsoOfSimpleClassesPiInv_app (s : Unit → SimpleClasses C) :
+    (natIsoOfSimpleClassesPiInv hS e).app (fun t ↦ (s t).repr) = (e (s ())).inv :=
+  IsSplitSimpleFamily.natTransEquiv_symm_apply_app_self
+    (Φ := Pi.eval (fun _ : Unit ↦ C) () ⋙ G)
+    (Ψ := Pi.eval (fun _ : Unit ↦ C) () ⋙ F)
+    (fun _ : Unit ↦ hS) (fun s ↦ (e (s ())).inv) s
+
+private noncomputable def natIsoOfSimpleClassesPiIso :
+    Pi.eval (fun _ : Unit ↦ C) () ⋙ F ≅ Pi.eval (fun _ : Unit ↦ C) () ⋙ G where
+  hom := natIsoOfSimpleClassesPiHom hS e
+  inv := natIsoOfSimpleClassesPiInv hS e
+  hom_inv_id := by
+    apply (IsSplitSimpleFamily.natTransEquiv _ _ (fun _ : Unit ↦ hS)).injective
+    funext s
+    simp only [IsSplitSimpleFamily.natTransEquiv_apply, NatTrans.comp_app, NatTrans.id_app]
+    erw [natIsoOfSimpleClassesPiHom_app, natIsoOfSimpleClassesPiInv_app]
+    exact (e (s ())).hom_inv_id
+  inv_hom_id := by
+    apply (IsSplitSimpleFamily.natTransEquiv _ _ (fun _ : Unit ↦ hS)).injective
+    funext s
+    simp only [IsSplitSimpleFamily.natTransEquiv_apply, NatTrans.comp_app, NatTrans.id_app]
+    erw [natIsoOfSimpleClassesPiInv_app, natIsoOfSimpleClassesPiHom_app]
+    exact (e (s ())).inv_hom_id
+
+/-- Isomorphisms prescribed on a split family of representatives of simple classes extend to a
+natural isomorphism between additive linear functors. -/
+noncomputable def natIsoOfSimpleClasses : F ≅ G :=
+  NatIso.ofComponents (fun X ↦ (natIsoOfSimpleClassesPiIso hS e).app (fun _ : Unit ↦ X))
+    (fun f ↦ (natIsoOfSimpleClassesPiIso hS e).hom.naturality (fun _ : Unit ↦ f))
+
+/-- The forward component of `natIsoOfSimpleClasses` at a chosen simple representative is the
+prescribed forward isomorphism. -/
+@[simp] theorem natIsoOfSimpleClasses_hom_app_repr (S : SimpleClasses C) :
+    (natIsoOfSimpleClasses hS e).hom.app S.repr = (e S).hom := by
+  simp only [natIsoOfSimpleClasses, NatIso.ofComponents_hom_app, Iso.app_hom,
+    natIsoOfSimpleClassesPiIso]
+  exact natIsoOfSimpleClassesPiHom_app hS e (fun _ ↦ S)
+
+/-- The inverse component of `natIsoOfSimpleClasses` at a chosen simple representative is the
+prescribed inverse isomorphism. -/
+@[simp] theorem natIsoOfSimpleClasses_inv_app_repr (S : SimpleClasses C) :
+    (natIsoOfSimpleClasses hS e).inv.app S.repr = (e S).inv := by
+  simp only [natIsoOfSimpleClasses, NatIso.ofComponents_inv_app, Iso.app_inv,
+    natIsoOfSimpleClassesPiIso]
+  exact natIsoOfSimpleClassesPiInv_app hS e (fun _ ↦ S)
+
+end NatIsoOfSimpleClasses
 
 end TauCeti

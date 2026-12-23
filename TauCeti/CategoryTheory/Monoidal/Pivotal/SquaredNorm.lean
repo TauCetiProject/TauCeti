@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Monoidal.Pivotal.GlobalDim
 public import TauCeti.CategoryTheory.Monoidal.Rigid.DualFunctor
+public import TauCeti.CategoryTheory.Monoidal.Rigid.Linear
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Preadditive
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Simple
 public import TauCeti.CategoryTheory.Semisimple.Basic
@@ -79,6 +80,13 @@ is derived from this scalar-endomorphism condition by `TauCeti.normGlobalDim_con
   pairing of `Xᘁ` and `X` transported along it (`TauCeti.normalizedExactPairing_evaluation` and
   `TauCeti.normalizedExactPairing_coevaluation`), whose two closed loops are `𝟙 (𝟙_ C)` and the
   squared norm of `X`;
+* `TauCeti.squaredNorm_rightDual_comparison` and
+  `TauCeti.squaredNorm_normalizedDoubleDualIso_rightDual`: comparisons on an object and its right
+  dual have the same squared norm;
+* `TauCeti.normalizedDoubleDualIso_rightDual_hom_of_trace` and its inverse version identify the
+  normalized comparison on a right dual from the trace scalar of a comparison on the object;
+* `TauCeti.normalizedDoubleDualIso_unit`: the normalized comparison on the tensor unit is the
+  monoidal unit comparison of the double-right-dual functor;
 * `TauCeti.normGlobalDim`: the global dimension as a sum of squared norms, independent of the
   isomorphisms by `TauCeti.normGlobalDim_congr_of_surjective` and equal to the pivotal global
   dimension by `TauCeti.normGlobalDim_eq_globalDim_of_surjective` under the scalar-endomorphism
@@ -412,23 +420,6 @@ theorem doubleDualTrace_scalar_ne_zero (X : C) [Simple X] [RightRigidCategory C]
 
 end Simple
 
-section UnitEndFinite
-
-variable (k : Type*) [DivisionRing k] [Preadditive C] [Linear k C] [RightRigidCategory C]
-  [FiniteDimensional k (𝟙_ C ⟶ 𝟙_ C)]
-
-/-- The endomorphisms of the rigid structure's right dual of the unit are finite-dimensional. -/
-instance finiteDimensional_end_rightDual_unit :
-    FiniteDimensional k
-      (@HasRightDual.rightDual C _ _ (𝟙_ C) (RightRigidCategory.rightDual (𝟙_ C)) ⟶
-        @HasRightDual.rightDual C _ _ (𝟙_ C) (RightRigidCategory.rightDual (𝟙_ C))) := by
-  -- Use the same right-rigid chosen dual of the unit as the explicit statement.
-  let : HasRightDual (𝟙_ C) := RightRigidCategory.rightDual (𝟙_ C)
-  let e : (𝟙_ C)ᘁ ≅ 𝟙_ C := rightDualIso HasRightDual.exact exactPairingUnit
-  exact Module.Finite.equiv (Linear.homCongr k e e).symm
-
-end UnitEndFinite
-
 section Normalized
 
 variable (k : Type*) [Field k] [IsAlgClosed k]
@@ -531,7 +522,7 @@ omit [IsFiniteSemisimpleCategory C] [Simple (𝟙_ C)]
 /-- Every double-dual comparison on a simple right dual has the same squared norm as
 any comparison on the original simple object. -/
 theorem squaredNorm_rightDual_comparison (X : C) [Simple X]
-    [FiniteDimensional k ((Xᘁ : C) ⟶ (Xᘁ : C))]
+    [FiniteDimensional k (X ⟶ X)]
     (a : X ≅ (Xᘁ : C)ᘁ) (b : (Xᘁ : C) ≅ ((Xᘁ : C)ᘁ : C)ᘁ) :
     squaredNorm b = squaredNorm a := by
   calc
@@ -541,14 +532,14 @@ theorem squaredNorm_rightDual_comparison (X : C) [Simple X]
 
 /-- Normalized comparisons on a simple object and its right dual have the same squared norm. -/
 @[simp] theorem squaredNorm_normalizedDoubleDualIso_rightDual (X : C) [Simple X]
-    [FiniteDimensional k (X ⟶ X)] [FiniteDimensional k ((Xᘁ : C) ⟶ (Xᘁ : C))] :
+    [FiniteDimensional k (X ⟶ X)] :
     squaredNorm (normalizedDoubleDualIso k (Xᘁ : C)) =
       squaredNorm (normalizedDoubleDualIso k X) :=
   squaredNorm_rightDual_comparison k X _ _
 
 /-- The forward traces of normalized comparisons agree on a simple object and its right dual. -/
 @[simp] theorem doubleDualTrace_normalizedDoubleDualIso_rightDual (X : C) [Simple X]
-    [FiniteDimensional k (X ⟶ X)] [FiniteDimensional k ((Xᘁ : C) ⟶ (Xᘁ : C))] :
+    [FiniteDimensional k (X ⟶ X)] :
     doubleDualTrace (normalizedDoubleDualIso k (Xᘁ : C)).hom =
       doubleDualTrace (normalizedDoubleDualIso k X).hom := by
   have h := squaredNorm_normalizedDoubleDualIso_rightDual k X
@@ -561,7 +552,7 @@ theorem squaredNorm_rightDual_comparison (X : C) [Simple X]
 /-- The trace scalar of a comparison rescales its inverse mate to the normalized comparison
 on the right dual. -/
 theorem normalizedDoubleDualIso_rightDual_hom_of_trace (X : C) [Simple X]
-    [FiniteDimensional k (X ⟶ X)] [FiniteDimensional k ((Xᘁ : C) ⟶ (Xᘁ : C))]
+    [FiniteDimensional k (X ⟶ X)]
     (a : X ≅ (Xᘁ : C)ᘁ) (γ : k) (hγ : doubleDualTrace a.hom = γ • 𝟙 (𝟙_ C)) :
     (normalizedDoubleDualIso k (Xᘁ : C)).hom = γ • a.invᘁ := by
   have hγ0 := doubleDualTrace_scalar_ne_zero k X a γ hγ
@@ -582,7 +573,7 @@ theorem normalizedDoubleDualIso_rightDual_hom_of_trace (X : C) [Simple X]
 
 /-- The inverse normalized comparison on the right dual has the reciprocal trace scalar. -/
 theorem normalizedDoubleDualIso_rightDual_inv_of_trace (X : C) [Simple X]
-    [FiniteDimensional k (X ⟶ X)] [FiniteDimensional k ((Xᘁ : C) ⟶ (Xᘁ : C))]
+    [FiniteDimensional k (X ⟶ X)]
     (a : X ≅ (Xᘁ : C)ᘁ) (γ : k) (hγ : doubleDualTrace a.hom = γ • 𝟙 (𝟙_ C)) :
     (normalizedDoubleDualIso k (Xᘁ : C)).inv = γ⁻¹ • a.homᘁ := by
   have hγ0 := doubleDualTrace_scalar_ne_zero k X a γ hγ
@@ -712,25 +703,6 @@ variable [Abelian C] [MonoidalPreadditive C] [Linear k C] [MonoidalLinear k C]
 
 include k
 
-/-- The double-dual trace pairing is nondegenerate in its second argument, on arbitrary
-objects of a finite semisimple rigid linear monoidal category over an algebraically closed
-field, with simple unit and finite-dimensional simple endomorphism spaces. -/
-theorem eq_zero_of_forall_doubleDualTrace_comp_eq_zero {X Y : C}
-    (b : Y ⟶ (Xᘁ : C)ᘁ) (hb : ∀ f : X ⟶ Y, doubleDualTrace (f ≫ b) = 0) : b = 0 := by
-  classical
-  by_contra h
-  obtain ⟨S, _, s, _, hsm⟩ := exists_simple_isSplitMono_comp_of_ne_zero h
-  let r : (Xᘁ : C)ᘁ ⟶ S := retraction (s ≫ b)
-  obtain ⟨a⟩ := nonempty_iso_rightDual_rightDual S
-  let t : X ⟶ S := (doubleRightDualFunctor C).preimage (X := X) (Y := S) (r ≫ a.hom)
-  have ht : tᘁᘁ = r ≫ a.hom := doubleRightDualFunctor_map_preimage (r ≫ a.hom)
-  have hz : doubleDualTrace a.hom = 0 := by
-    have hh := hb (t ≫ s)
-    rw [Category.assoc, doubleDualTrace_comm, ht, ← Category.assoc,
-      IsSplitMono.id, Category.id_comp] at hh
-    exact hh
-  exact (isIso_iff_ne_zero _).mp (isIso_doubleDualTrace k a.hom) hz
-
 /-- The double-dual trace pairing is nondegenerate in its first argument, on arbitrary
 objects of a finite semisimple rigid linear monoidal category over an algebraically closed
 field, with simple unit and finite-dimensional simple endomorphism spaces. -/
@@ -748,6 +720,16 @@ theorem eq_zero_of_forall_doubleDualTrace_comp_eq_zero_left {X Y : C}
       _ = doubleDualTrace ((f ≫ r ≫ a.hom) ≫ sᘁᘁ) := doubleDualTrace_comm s _
       _ = 0 := by simpa only [Category.assoc] using hf (r ≫ a.hom ≫ sᘁᘁ)
   exact (isIso_iff_ne_zero _).mp (isIso_doubleDualTrace k a.hom) hz
+
+/-- The double-dual trace pairing is nondegenerate in its second argument, on arbitrary
+objects of a finite semisimple rigid linear monoidal category over an algebraically closed
+field, with simple unit and finite-dimensional simple endomorphism spaces. -/
+theorem eq_zero_of_forall_doubleDualTrace_comp_eq_zero {X Y : C}
+    (b : Y ⟶ (Xᘁ : C)ᘁ) (hb : ∀ f : X ⟶ Y, doubleDualTrace (f ≫ b) = 0) : b = 0 := by
+  apply eq_zero_of_forall_doubleDualTrace_comp_eq_zero_left k
+  intro c
+  have h := hb ((doubleRightDualFunctor C).preimage (X := X) (Y := Y) c)
+  rwa [doubleDualTrace_comm, doubleRightDualFunctor_map_preimage] at h
 
 /-- All double-dual trace pairings determine a morphism into a double right dual. -/
 theorem eq_of_forall_doubleDualTrace_comp_eq {X Y : C} (b c : Y ⟶ (Xᘁ : C)ᘁ)

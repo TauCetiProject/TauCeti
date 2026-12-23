@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Monoidal.Rigid.Functor
-public import TauCeti.CategoryTheory.Functor.Basic
+public import TauCeti.CategoryTheory.NatTrans
 public import TauCeti.CategoryTheory.Monoidal.Opposite
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Mate
 

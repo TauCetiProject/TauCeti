@@ -180,14 +180,9 @@ theorem eq_traceBalancedFourthDualNatIso_inv_app_of_forall_trace
   apply eq_of_forall_doubleDualTrace_comp_eq_left k
   intro b
   let u : (Xᘁ : C)ᘁ ⟶ (((Xᘁ : C)ᘁ : C)ᘁ : C)ᘁ :=
-    (rightDualFunctor C).preimage (X := (Xᘁ : C)ᘁ)
-      (Y := (((Xᘁ : C)ᘁ : C)ᘁ : C)ᘁ) b.op.mop
-  have hu : uᘁ = b := by
-    have hh := (rightDualFunctor C).map_preimage (X := (Xᘁ : C)ᘁ)
-      (Y := (((Xᘁ : C)ᘁ : C)ᘁ : C)ᘁ) b.op.mop
-    -- The right-dual functor expresses mates in the opposite monoidal-opposite category.
-    change uᘁ.op.mop = b.op.mop at hh
-    exact congrArg (fun z ↦ z.unmop.unop) hh
+    @leftAdjointMate C _ _ _ _ hasLeftDualRightDual hasLeftDualRightDual b
+  have hu : uᘁ = b :=
+    @rightAdjointMate_leftAdjointMate C _ _ _ _ hasLeftDualRightDual hasLeftDualRightDual b
   let f : X ⟶ (Xᘁ : C)ᘁ :=
     (doubleRightDualFunctor C).preimage (X := X) (Y := (Xᘁ : C)ᘁ) u
   have hf : fᘁᘁ = u := doubleRightDualFunctor_map_preimage u

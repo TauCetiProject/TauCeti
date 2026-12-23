@@ -8,13 +8,17 @@ module
 public import Mathlib.CategoryTheory.NatIso
 
 /-!
-# Extending natural transformations along object presentations
+# Natural transformations: object presentations and identity comparisons
 
 Given a family of functors that covers the objects of a category up to isomorphism,
 natural transformations specified on the family extend to a single transformation
 if their components are natural for morphisms between objects from different stages.
 When each such morphism lifts to a common stage, ordinary naturality there verifies
 this condition. In particular, this extends compatible component maps in stage recovery.
+
+For a natural isomorphism `e : 𝟙 C ≅ F`, the components of `e` and its inverse at `F.obj X`
+are the images under `F` of their components at `X`; see `CategoryTheory.Iso.hom_app_obj_of_id`
+and `CategoryTheory.Iso.inv_app_obj_of_id`.
 -/
 
 public noncomputable section

@@ -35,6 +35,8 @@ built from, its components at tuples of simple objects.
 * `CategoryTheory.Functor.Multilinear`: a functor out of a product category that is `R`-linear
   in each entry of a tuple of morphisms;
 * `CategoryTheory.Functor.mapMultilinearMap`: its action on morphisms, as a multilinear map;
+* `CategoryTheory.Functor.instMultilinearEval`: evaluation on a product indexed by a
+  subsingleton type is multilinear;
 * `CategoryTheory.Functor.instMultilinearComp`: multilinearity is preserved by composing with an
   `R`-linear functor.
 -/

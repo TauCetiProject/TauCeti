@@ -38,6 +38,8 @@ distinct simple classes hom orthogonal.
   representatives of distinct simple classes are hom orthogonal (Schur's lemma);
 * `TauCeti.SimpleClasses.classOf_eq_iff_exists_ne_zero`: two simple objects have the same class
   exactly when there is a nonzero morphism between them (Schur's lemma);
+* `TauCeti.SimpleClasses.simpleEndFiniteDimensional`: the endomorphism space of a chosen
+  representative is finite-dimensional when this holds for every simple object;
 * `TauCeti.SimpleClasses.decompProj`, `TauCeti.SimpleClasses.decompIncl`,
   `TauCeti.SimpleClasses.decompProj_def`, `TauCeti.SimpleClasses.decompIncl_def`,
   `TauCeti.SimpleClasses.decompIncl_comp_decompProj_self`,
