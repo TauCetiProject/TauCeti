@@ -68,7 +68,7 @@ variable {S : Type*} [Ring S] (M : ModuleCat.{v} S) (R : Type*) [CommRing R]
 
 /-- Restriction along the algebra map takes the stalk of `M` to the stalk of `M`
 with its compatible `R`-action. -/
-def restrictScalarsMapDerivedCategorySingleIso :
+def restrictScalarsAlgebraMapMapDerivedCategorySingleIso :
     (restrictScalars (algebraMap R S)).mapDerivedCategory.obj ((singleFunctor _ i).obj M) ≅
       (singleFunctor _ i).obj (of R M) :=
   ((restrictScalars (algebraMap R S)).mapDerivedCategorySingleFunctor i).app M ≪≫
@@ -76,31 +76,31 @@ def restrictScalarsMapDerivedCategorySingleIso :
 
 /-- The restriction comparison acts by the underlying `R`-module identification. -/
 @[simp]
-lemma restrictScalarsMapDerivedCategorySingleIso_hom :
-    (M.restrictScalarsMapDerivedCategorySingleIso R i).hom =
+lemma restrictScalarsAlgebraMapMapDerivedCategorySingleIso_hom :
+    (M.restrictScalarsAlgebraMapMapDerivedCategorySingleIso R i).hom =
       ((restrictScalars (algebraMap R S)).mapDerivedCategorySingleFunctor i).hom.app M ≫
         (singleFunctor _ i).map (restrictScalarsAlgebraMapIso (S := S) M).hom := by
-  simp [restrictScalarsMapDerivedCategorySingleIso]
+  simp [restrictScalarsAlgebraMapMapDerivedCategorySingleIso]
 
 /-- The inverse comparison first returns to the module obtained by restriction of scalars. -/
 @[simp]
-lemma restrictScalarsMapDerivedCategorySingleIso_inv :
-    (M.restrictScalarsMapDerivedCategorySingleIso R i).inv =
+lemma restrictScalarsAlgebraMapMapDerivedCategorySingleIso_inv :
+    (M.restrictScalarsAlgebraMapMapDerivedCategorySingleIso R i).inv =
       (singleFunctor _ i).map (restrictScalarsAlgebraMapIso (S := S) M).inv ≫
         ((restrictScalars (algebraMap R S)).mapDerivedCategorySingleFunctor i).inv.app M := by
-  simp [restrictScalarsMapDerivedCategorySingleIso]
+  simp [restrictScalarsAlgebraMapMapDerivedCategorySingleIso]
 
 variable {M} in
 /-- Under the stalk comparisons, derived restriction of a stalk map is the stalk map
 of the underlying `R`-linear map. -/
 @[reassoc]
-lemma restrictScalarsMapDerivedCategorySingleIso_hom_naturality
+lemma restrictScalarsAlgebraMapMapDerivedCategorySingleIso_hom_naturality
     {N : ModuleCat.{v} S} [Module R N] [IsScalarTower R S N] (f : M ⟶ N) :
     (restrictScalars (algebraMap R S)).mapDerivedCategory.map ((singleFunctor _ i).map f) ≫
-        (N.restrictScalarsMapDerivedCategorySingleIso R i).hom =
-      (M.restrictScalarsMapDerivedCategorySingleIso R i).hom ≫
+        (N.restrictScalarsAlgebraMapMapDerivedCategorySingleIso R i).hom =
+      (M.restrictScalarsAlgebraMapMapDerivedCategorySingleIso R i).hom ≫
         (singleFunctor _ i).map (ofHom (f.hom.restrictScalars R)) := by
-  simp only [restrictScalarsMapDerivedCategorySingleIso_hom, Category.assoc]
+  simp only [restrictScalarsAlgebraMapMapDerivedCategorySingleIso_hom, Category.assoc]
   rw [← Functor.comp_map, NatTrans.naturality_assoc, Functor.comp_map, ← Functor.map_comp,
     ← Functor.map_comp]
   apply congrArg (_ ≫ ·)
