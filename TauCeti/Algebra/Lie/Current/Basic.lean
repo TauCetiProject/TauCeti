@@ -138,19 +138,13 @@ theorem ext [Module.Free R L] {u v : currentAlgebra R L}
 coefficient family of a formal current. Freeness is not needed. -/
 theorem exists_forall_coeff_eq [Module.Finite R L] (c : ℤ → L) {a : ℤ}
     (hc : ∀ n < a, c n = 0) : ∃ u : currentAlgebra R L, ∀ n, coeff R L n u = c n := by
-  classical
-  obtain ⟨k, s, hs⟩ := Module.Finite.exists_fin (R := R) (M := L)
-  have hmem (n : ℤ) : ∃ r : Fin k → R, ∑ i, r i • s i = c n :=
-    (Submodule.mem_span_range_iff_exists_fun R).mp (hs ▸ Submodule.mem_top)
-  -- Choose zero coordinates for zero coefficients, so that each coordinate is bounded below.
-  let r (n : ℤ) : Fin k → R := if c n = 0 then 0 else (hmem n).choose
-  have hbdd (i : Fin k) : BddBelow (Function.support fun n ↦ r n i) :=
-    ⟨a, fun n hn ↦ not_lt.mp fun h ↦ hn (by simp [r, hc n h])⟩
-  refine ⟨∑ i, HahnSeries.ofSuppBddBelow _ (hbdd i) ⊗ₜ s i, fun n ↦ ?_⟩
-  simp only [map_sum, coeff_tmul, HahnSeries.coeff_ofSuppBddBelow]
-  by_cases h : c n = 0
-  · simp [r, h]
-  · simpa [r, h] using (hmem n).choose_spec
+  have hb : BddBelow (Function.support c) :=
+    ⟨a, fun n hn ↦ not_lt.1 fun h ↦ Function.mem_support.1 hn (hc n h)⟩
+  obtain ⟨u, hu⟩ := HahnModule.tensorProductToHahnModule_surjective
+    (HahnModule.of R (HahnSeries.ofSuppBddBelow c hb))
+  refine ⟨u, fun n ↦ ?_⟩
+  rw [← HahnModule.coeff_tensorProductToHahnModule, hu, Equiv.symm_apply_apply,
+    HahnSeries.coeff_ofSuppBddBelow]
 
 /-- Currents of order at least `N`, expressed without choosing a basis. -/
 def orderSubmodule (N : ℤ) : Submodule R (currentAlgebra R L) :=
