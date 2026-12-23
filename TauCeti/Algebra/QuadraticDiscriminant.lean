@@ -55,6 +55,8 @@ and `nonneg_of_discrim_le_zero` then propagates the conclusion to every `(x, y)`
   value.
 * `pos_of_discrim_lt_zero`: `0 < a` and `discrim a b c < 0` give `0 < a x² + b x y + c y²` away
   from the origin.
+* `TauCeti.add_mul_sq_add_mul_sq_pos_of_quadratic_lower_bound`: sufficiently large quadratic
+  penalties make an expression with a quadratic lower bound positive away from the origin.
 * `Int.discrim_le_zero_of_nonneg_of_lt_abs`: for `a < |y|`, and with no sign condition on `a`,
   non-negativity of `a x² + b x y + c y²` in `x` alone forces `discrim a b c ≤ 0`.
 * `Int.discrim_le_zero_of_nonneg_of_not_dvd_of_not_dvd`: the same conclusion from non-negativity
@@ -68,6 +70,8 @@ and `nonneg_of_discrim_le_zero` then propagates the conclusion to every `(x, y)`
   coefficients bounded in absolute value by its discriminant.
 * `TauCeti.vieta_formula_quadratic_of_ne`: Vieta's formulas `a (x + y) = -b`, `a x y = c` for two
   distinct roots of a not necessarily monic quadratic.
+* `TauCeti.exists_add_eq_and_mul_eq_of_isSquare_discrim`: in characteristic not `2`, a pair
+  `(s, p)` whose discriminant `s² - 4 p` is a square is the sum and product of two elements.
 * `Int.exists_dvd_sq_add_mul_sub_iff`: the monic quadratic `x² + b x − c` has a root modulo `n`
   exactly when its discriminant `b² + 4 c` is a square modulo `4 n`.
 * `TauCeti.not_dvd_two_mul_mul_add_of_not_dvd_discrim`: a root modulo `p` of a quadratic whose
@@ -370,6 +374,22 @@ theorem Int.exists_dvd_sq_add_mul_sub_iff {n b c : ℤ} :
 
 namespace TauCeti
 
+/-- If `q` is bounded below by `-C * w ^ 2 - C * u * w`, a positive coefficient `δ`
+on `u ^ 2` and a coefficient `α > C + C ^ 2 / (4 * δ)` on `w ^ 2` make the sum
+strictly positive whenever at least one of the two variables is nonzero. -/
+theorem add_mul_sq_add_mul_sq_pos_of_quadratic_lower_bound
+    {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+    {q u w C α δ : K} (hδ : 0 < δ)
+    (hα : C + C ^ 2 / (4 * δ) < α) (hlower : -C * w ^ 2 - C * u * w ≤ q)
+    (hnonzero : u ≠ 0 ∨ w ≠ 0) : 0 < q + α * w ^ 2 + δ * u ^ 2 := by
+  have hgap : C ^ 2 < (α - C) * (4 * δ) :=
+    (div_lt_iff₀ (mul_pos (by norm_num) hδ)).mp (by linarith only [hα])
+  have hdiscrim : discrim δ (-C) (α - C) < 0 := by
+    rw [discrim]
+    nlinarith only [hgap]
+  have hpositive := pos_of_discrim_lt_zero hδ hdiscrim hnonzero
+  nlinarith only [hpositive, hlower]
+
 /-- A quadratic polynomial over a linearly ordered field which is non-negative at every point has
 a non-negative leading coefficient. Together with Mathlib's `discrim_le_zero` this gives the
 necessary conditions `0 ≤ a` and `discrim a b c ≤ 0`. -/
@@ -447,6 +467,16 @@ theorem vieta_formula_quadratic_of_ne [NoZeroDivisors R] {a b c x y : R} (hxy : 
   have h : a * (x + y) + b = 0 :=
     (mul_eq_zero.1 (by linear_combination hx - hy)).resolve_left (sub_ne_zero.2 hxy)
   exact ⟨by linear_combination h, by linear_combination x * h - hx⟩
+
+/-- Over a field of characteristic not `2`, a pair `(s, p)` is the sum and product of two
+elements, the roots of `X² - s X + p`, as soon as its discriminant `discrim 1 (-s) p = s² - 4 p`
+is a square. Over an algebraically closed field `IsAlgClosed.isSquare` supplies the hypothesis,
+so every pair is a sum and product. -/
+theorem exists_add_eq_and_mul_eq_of_isSquare_discrim {K : Type*} [Field K] [NeZero (2 : K)]
+    {s p : K} (h : IsSquare (discrim 1 (-s) p)) : ∃ x y : K, x + y = s ∧ x * y = p := by
+  obtain ⟨x, hx⟩ := exists_quadratic_eq_zero one_ne_zero h
+  obtain ⟨y, -, h⟩ := vieta_formula_quadratic (b := s) (c := p) (x := x) (by linear_combination hx)
+  exact ⟨x, y, h⟩
 
 /-- A root modulo `p` of a quadratic whose discriminant is not divisible by `p` is simple: the
 derivative `2 a x + b` is not divisible by `p`, since

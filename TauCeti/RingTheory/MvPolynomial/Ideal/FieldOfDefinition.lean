@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import TauCeti.Algebra.MvPolynomial.Coeff
 public import TauCeti.LinearAlgebra.Submodule.FieldOfDefinition
+import Mathlib.LinearAlgebra.Basis.VectorSpace
 
 /-!
 # Ideals of polynomial rings defined over a subfield
@@ -18,22 +19,25 @@ whose coefficients lie in `F`; equivalently, `I` is the extension of an ideal of
 (`Ideal.isDefinedOver_iff_exists_map`). For the ideal of a closed subvariety `X` of affine or
 projective space over `K`, this expresses that `X` is defined over `F`.
 
-The main result is that a homogeneous ideal in finitely many variables which is defined over each
-of a family of subfields is defined over their intersection (`Ideal.isDefinedOver_iInf_iff`); in
-particular a homogeneous ideal defined over `k₁` and over `k₂` is defined over `k₁ ⊓ k₂`
-(`Ideal.IsDefinedOver.inf`). Applied to the homogeneous ideal of a closed subvariety of projective
-space, this says that a projective subvariety defined over two subfields is defined over their
-intersection.
+The main result is that an ideal which is defined over each of a family of subfields is defined
+over their intersection (`Ideal.isDefinedOver_iInf_iff`); in particular an ideal defined over `k₁`
+and over `k₂` is defined over `k₁ ⊓ k₂` (`Ideal.IsDefinedOver.inf`). No homogeneity and no
+finiteness of the set of variables is needed. Applied to the ideal of a closed subvariety of
+affine space, or to the homogeneous ideal of a closed subvariety of projective space, this says
+that such a subvariety defined over two subfields is defined over their intersection.
 
 The proof reduces to the corresponding statement for finite-dimensional subspaces of a coordinate
 space, `Submodule.isDefinedOver_iInf_iff`. An ideal is defined over `F` exactly when it is spanned
 *as a `K`-vector space* by its polynomials with coefficients in `F`
 (`Ideal.isDefinedOver_iff_span_inter_eq_restrictScalars`), since multiplying by a monomial keeps
-the coefficients in `F`. If `I` is moreover homogeneous, taking homogeneous components shows that
-its homogeneous piece of degree `n` is spanned by its forms of degree `n` with coefficients in `F`
-(`Ideal.IsDefinedOver.span_inter_homogeneousSubmodule_eq`). In finitely many variables this piece
-is finite-dimensional, so its coefficient vectors form a finite-dimensional subspace of
-`(σ →₀ ℕ) → K` to which the linear result applies; and `I` is the sum of its homogeneous pieces.
+the coefficients in `F`. If a space `V` of polynomials is spanned by its polynomials with
+coefficients in `F`, then so is the subspace of those polynomials of `V` supported on any given set
+`s` of monomials (`Submodule.span_inf_restrictSupport_inter_coeffsIn_eq`). Indeed, applying an
+`F`-linear functional `K → F` to every coefficient maps `V` into itself and does not enlarge
+supports, and expanding the coefficients of a polynomial in an `F`-basis of `K` writes it as a
+`K`-combination of such images. Every polynomial `p` of `V` lies in the finite-dimensional subspace
+of polynomials of `V` supported on the support of `p`, and the linear result applies there to the
+coefficient vectors.
 
 ## Main definitions
 
@@ -46,14 +50,18 @@ is finite-dimensional, so its coefficient vectors form a finite-dimensional subs
   of an ideal of `F[X_i : i ∈ σ]`.
 * `Ideal.isDefinedOver_iff_span_inter_eq_restrictScalars`: `I` is defined over `F` exactly when it
   is the `K`-linear span of its polynomials with coefficients in `F`.
-* `Ideal.IsDefinedOver.span_inter_homogeneousSubmodule_eq`: each homogeneous piece of a
-  homogeneous ideal defined over `F` is spanned by its forms with coefficients in `F`.
-* `Submodule.span_inter_coeffsIn_iInf_eq`: a finite-dimensional space of polynomials spanned by
-  its polynomials with coefficients in each of a family of subfields is spanned by its polynomials
-  with coefficients in their intersection.
-* `Ideal.isDefinedOver_iInf_iff`, `Ideal.isDefinedOver_inf_iff`: a homogeneous ideal in finitely
-  many variables is defined over an intersection of subfields exactly when it is defined over
-  each of them.
+* `Submodule.span_inf_restrictSupport_inter_coeffsIn_eq`: if a space of polynomials is spanned by
+  its polynomials with coefficients in `F`, so is its subspace of polynomials supported on a given
+  set of monomials.
+* `Ideal.IsDefinedOver.span_inter_restrictSupport_eq`,
+  `Ideal.IsDefinedOver.span_inter_homogeneousSubmodule_eq`: the polynomials of an ideal defined
+  over `F` supported on a given set of monomials, for instance its forms of a given degree, are
+  spanned by those with coefficients in `F`.
+* `Submodule.span_inter_coeffsIn_iInf_eq`: a space of polynomials spanned by its polynomials with
+  coefficients in each of a family of subfields is spanned by its polynomials with coefficients in
+  their intersection.
+* `Ideal.isDefinedOver_iInf_iff`, `Ideal.isDefinedOver_inf_iff`: an ideal is defined over an
+  intersection of subfields exactly when it is defined over each of them.
 
 ## References
 
@@ -80,16 +88,97 @@ theorem mem_coeffsIn_subfield_iff {K : Type*} [Field K] {F : Subfield K} {p : Mv
   mem_coeffsIn_toIntSubmodule_iff.trans <| forall_congr' fun _ ↦
     Subring.mem_toAddSubgroup.trans (F.mem_toSubring _)
 
+variable {K : Type*} [Field K]
+
+/-- Applying an `F`-linear functional `f : K → F` to every coefficient of a polynomial. -/
+private noncomputable def mapCoeffs {F : Subfield K} (f : K →ₗ[F] F) (q : MvPolynomial σ K) :
+    MvPolynomial σ K :=
+  AddMonoidAlgebra.map ((F.subtype : F →+ K).comp f.toAddMonoidHom) q
+
+/-- The coefficients of `mapCoeffs f q` are the images under `f` of those of `q`. -/
+private theorem coeff_mapCoeffs {F : Subfield K} (f : K →ₗ[F] F) (q : MvPolynomial σ K)
+    (m : σ →₀ ℕ) : (mapCoeffs f q).coeff m = f (q.coeff m) := by
+  simp [mapCoeffs]
+
+/-- Expanding the coefficients of `p` in an `F`-basis `b` of `K` writes `p` as a `K`-combination
+of the polynomials obtained by applying the coordinate functionals of `b` to its coefficients. -/
+private theorem exists_eq_sum_smul_mapCoeffs_coord {F : Subfield K} {ι : Type*}
+    (b : Module.Basis ι F K) (p : MvPolynomial σ K) :
+    ∃ T : Finset ι, p = ∑ i ∈ T, b i • mapCoeffs (b.coord i) p := by
+  classical
+  refine ⟨p.support.biUnion fun m ↦ (b.repr (p.coeff m)).support, ?_⟩
+  ext m
+  have hT : (b.repr (p.coeff m)).support ⊆
+      p.support.biUnion fun m ↦ (b.repr (p.coeff m)).support := by
+    by_cases hm : m ∈ p.support
+    · exact Finset.subset_biUnion_of_mem (fun m ↦ (b.repr (p.coeff m)).support) hm
+    · simp [notMem_support_iff.1 hm]
+  conv_lhs => rw [← b.linearCombination_repr (p.coeff m)]
+  rw [Finsupp.linearCombination_apply, Finsupp.sum_of_support_subset _ hT
+    (fun i a ↦ a • b i) fun _ _ ↦ zero_smul _ _, coeff_sum]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  simp [coeff_mapCoeffs, Subfield.smul_def, mul_comm]
+
 end MvPolynomial
 
 namespace Submodule
 
-variable {σ K : Type*} [Field K] {V : Submodule K (MvPolynomial σ K)} [FiniteDimensional K V]
+variable {σ K : Type*} [Field K] {V : Submodule K (MvPolynomial σ K)}
 
-/-- A finite-dimensional space of polynomials spanned by its polynomials with coefficients in each
-of a family of subfields is spanned by its polynomials with coefficients in their intersection:
-this is `Submodule.isDefinedOver_iInf_iff` applied to the coefficient vectors. -/
-theorem span_inter_coeffsIn_iInf_eq {κ : Sort*} {k : κ → Subfield K}
+/-- A space `V` of polynomials spanned by its polynomials with coefficients in `F` is stable under
+applying an `F`-linear functional `f : K → F` to every coefficient: on a polynomial with
+coefficients in `F` this is multiplication by `f 1`, and applying `f` to the coefficients of
+`a • q` is applying `f ∘ (a • ·)` to those of `q`. -/
+private theorem mapCoeffs_mem_of_span_inter_coeffsIn_eq {F : Subfield K}
+    (hV : span K ((V : Set (MvPolynomial σ K)) ∩
+      coeffsIn σ F.toSubring.toAddSubgroup.toIntSubmodule) = V)
+    {q : MvPolynomial σ K} (hq : q ∈ V) (f : K →ₗ[F] F) : mapCoeffs f q ∈ V := by
+  rw [← hV] at hq
+  induction hq using span_induction generalizing f with
+  | mem q hq =>
+    convert V.smul_mem (f 1 : K) hq.1 using 1
+    ext m
+    obtain ⟨c, hc⟩ : ∃ c : F, (c : K) = q.coeff m :=
+      ⟨⟨_, mem_coeffsIn_subfield_iff.1 hq.2 m⟩, rfl⟩
+    simp only [coeff_mapCoeffs, AddMonoidAlgebra.coeff_smul_apply, smul_eq_mul, ← hc]
+    simpa [mul_comm, Algebra.smul_def, Subfield.algebraMap_ofSubfield] using
+      congrArg Subtype.val (f.map_smul c 1)
+  | zero => simp [mapCoeffs]
+  | add x y _ _ hx hy => simpa [mapCoeffs, AddMonoidAlgebra.map_add] using V.add_mem (hx f) (hy f)
+  | smul a x _ hx =>
+    convert hx (f ∘ₗ LinearMap.mulLeft F a) using 1
+    ext m
+    simp [coeff_mapCoeffs]
+
+/-- **Restricting the support of a space defined over `F`.** If a space `V` of polynomials over
+`K` is spanned by its polynomials with coefficients in a subfield `F`, then for every set `s` of
+monomials, the polynomials of `V` supported on `s` are spanned by those with coefficients in
+`F`. -/
+theorem span_inf_restrictSupport_inter_coeffsIn_eq {F : Subfield K}
+    (hV : span K ((V : Set (MvPolynomial σ K)) ∩
+      coeffsIn σ F.toSubring.toAddSubgroup.toIntSubmodule) = V) (s : Set (σ →₀ ℕ)) :
+    span K (((V ⊓ restrictSupport K s : Submodule K (MvPolynomial σ K)) :
+      Set (MvPolynomial σ K)) ∩ coeffsIn σ F.toSubring.toAddSubgroup.toIntSubmodule) =
+      V ⊓ restrictSupport K s := by
+  refine le_antisymm (span_le.2 fun p hp ↦ hp.1) fun p hp ↦ ?_
+  obtain ⟨hpV, hps⟩ := mem_inf.1 hp
+  -- Each `mapCoeffs f p` lies in `V`, is supported on `s` and has coefficients in `F`.
+  have hmem (f : K →ₗ[F] F) : mapCoeffs f p ∈ ((V ⊓ restrictSupport K s : Submodule K _) :
+      Set (MvPolynomial σ K)) ∩ coeffsIn σ F.toSubring.toAddSubgroup.toIntSubmodule := by
+    refine ⟨mem_inf.2 ⟨mapCoeffs_mem_of_span_inter_coeffsIn_eq hV hpV f, ?_⟩,
+      mem_coeffsIn_subfield_iff.2 fun m ↦ by simp [coeff_mapCoeffs]⟩
+    refine (mem_restrictSupport_iff K).2 (subset_trans (fun m hm ↦ ?_)
+      ((mem_restrictSupport_iff K).1 hps))
+    rw [Finset.mem_coe, mem_support_iff] at hm ⊢
+    exact fun h ↦ hm (by simp [coeff_mapCoeffs, h])
+  obtain ⟨T, hT⟩ := exists_eq_sum_smul_mapCoeffs_coord (Module.Basis.ofVectorSpace F K) p
+  rw [hT]
+  exact sum_mem fun i _ ↦ smul_mem _ _ (subset_span (hmem _))
+
+/-- The finite-dimensional case of `Submodule.span_inter_coeffsIn_iInf_eq`:
+`Submodule.isDefinedOver_iInf_iff` applied to the coefficient vectors. -/
+private theorem span_inter_coeffsIn_iInf_eq_of_finiteDimensional [FiniteDimensional K V]
+    {κ : Sort*} {k : κ → Subfield K}
     (h : ∀ i, Submodule.span K ((V : Set (MvPolynomial σ K)) ∩
       coeffsIn σ (k i).toSubring.toAddSubgroup.toIntSubmodule) = V) :
     Submodule.span K ((V : Set (MvPolynomial σ K)) ∩
@@ -118,9 +207,29 @@ theorem span_inter_coeffsIn_iInf_eq {κ : Sort*} {k : κ → Subfield K}
       (Submodule.map_injective_of_injective hc).eq_iff]
   exact (key _).1 (Submodule.isDefinedOver_iInf_iff.2 fun i ↦ (key _).2 (h i))
 
-/-- A finite-dimensional space of polynomials spanned by its polynomials with coefficients in `F`
-and by those with coefficients in `G` is spanned by its polynomials with coefficients in
-`F ⊓ G`. -/
+/-- A space of polynomials spanned by its polynomials with coefficients in each of a family of
+subfields is spanned by its polynomials with coefficients in their intersection. -/
+theorem span_inter_coeffsIn_iInf_eq {κ : Sort*} {k : κ → Subfield K}
+    (h : ∀ i, Submodule.span K ((V : Set (MvPolynomial σ K)) ∩
+      coeffsIn σ (k i).toSubring.toAddSubgroup.toIntSubmodule) = V) :
+    Submodule.span K ((V : Set (MvPolynomial σ K)) ∩
+      coeffsIn σ (⨅ i, k i).toSubring.toAddSubgroup.toIntSubmodule) = V := by
+  refine le_antisymm (span_le.2 fun p hp ↦ hp.1) fun p hp ↦ ?_
+  -- `p` lies in the finite-dimensional space of polynomials of `V` supported on the support of
+  -- `p`, which is spanned by its polynomials with coefficients in each `k i`.
+  let W := V ⊓ restrictSupport K (p.support : Set (σ →₀ ℕ))
+  have : FiniteDimensional K (restrictSupport K (p.support : Set (σ →₀ ℕ))) :=
+    .of_basis (basisRestrictSupport K _)
+  have : FiniteDimensional K W := finiteDimensional_of_le inf_le_right
+  have hpW : p ∈ span K ((W : Set (MvPolynomial σ K)) ∩
+      coeffsIn σ (⨅ i, k i).toSubring.toAddSubgroup.toIntSubmodule) := by
+    rw [span_inter_coeffsIn_iInf_eq_of_finiteDimensional fun i ↦
+      span_inf_restrictSupport_inter_coeffsIn_eq (h i) _]
+    exact mem_inf.2 ⟨hp, (mem_restrictSupport_iff K).2 subset_rfl⟩
+  exact span_mono (inter_subset_inter_left _ inf_le_left) hpW
+
+/-- A space of polynomials spanned by its polynomials with coefficients in `F` and by those with
+coefficients in `G` is spanned by its polynomials with coefficients in `F ⊓ G`. -/
 theorem span_inter_coeffsIn_inf_eq {F G : Subfield K}
     (hF : Submodule.span K ((V : Set (MvPolynomial σ K)) ∩
       coeffsIn σ F.toSubring.toAddSubgroup.toIntSubmodule) = V)
@@ -238,67 +347,49 @@ theorem IsDefinedOver.sup {I₁ I₂ : Ideal (MvPolynomial σ K)} (h₁ : I₁.I
   obtain ⟨t₂, ht₂, rfl⟩ := h₂
   exact ⟨t₁ ∪ t₂, union_subset ht₁ ht₂, span_union t₁ t₂⟩
 
-/-- **Homogeneous pieces of an ideal defined over `F`.** If a homogeneous ideal `I` is defined
-over `F`, then for every `n` its homogeneous piece of degree `n` is spanned, as a `K`-vector
-space, by its forms of degree `n` with coefficients in `F`. -/
-theorem IsDefinedOver.span_inter_homogeneousSubmodule_eq
-    (hI : I.IsHomogeneous (homogeneousSubmodule σ K)) (h : I.IsDefinedOver F) (n : ℕ) :
+/-- **Restricting the support of an ideal defined over `F`.** If an ideal `I` is defined over
+`F`, then for every set `s` of monomials, the polynomials of `I` supported on `s` are spanned, as a
+`K`-vector space, by those with coefficients in `F`. -/
+theorem IsDefinedOver.span_inter_restrictSupport_eq (h : I.IsDefinedOver F) (s : Set (σ →₀ ℕ)) :
+    Submodule.span K
+        (((I.restrictScalars K ⊓ restrictSupport K s : Submodule K (MvPolynomial σ K)) :
+          Set (MvPolynomial σ K)) ∩ coeffsIn σ F.toSubring.toAddSubgroup.toIntSubmodule) =
+      I.restrictScalars K ⊓ restrictSupport K s := by
+  have hI := isDefinedOver_iff_span_inter_eq_restrictScalars.1 h
+  exact Submodule.span_inf_restrictSupport_inter_coeffsIn_eq (V := I.restrictScalars K) hI s
+
+/-- **Homogeneous pieces of an ideal defined over `F`.** If an ideal `I` is defined over `F`, then
+for every `n` its forms of degree `n` are spanned, as a `K`-vector space, by its forms of degree
+`n` with coefficients in `F`. -/
+theorem IsDefinedOver.span_inter_homogeneousSubmodule_eq (h : I.IsDefinedOver F) (n : ℕ) :
     Submodule.span K
         (((I.restrictScalars K ⊓ homogeneousSubmodule σ K n : Submodule K (MvPolynomial σ K)) :
           Set (MvPolynomial σ K)) ∩ coeffsIn σ F.toSubring.toAddSubgroup.toIntSubmodule) =
       I.restrictScalars K ⊓ homogeneousSubmodule σ K n := by
-  refine le_antisymm (Submodule.span_le.2 fun p hp ↦ hp.1) fun p hp ↦ ?_
-  obtain ⟨hpI, hpn⟩ := Submodule.mem_inf.1 hp
-  -- Write `p` as a `K`-combination of polynomials of `I` with coefficients in `F`, and take the
-  -- homogeneous component of degree `n` of each of them.
-  rw [← isDefinedOver_iff_span_inter_eq_restrictScalars.1 h] at hpI
-  have hp' := Submodule.apply_mem_span_image_of_mem_span (homogeneousComponent n) hpI
-  simp only [homogeneousComponent_of_mem hpn, ↓reduceIte] at hp'
-  refine Submodule.span_mono ?_ hp'
-  rintro _ ⟨q, ⟨hqI, hqF⟩, rfl⟩
-  refine ⟨Submodule.mem_inf.2 ⟨homogeneousComponent_mem_of_mem hI hqI n,
-    homogeneousComponent_mem n q⟩, mem_coeffsIn_subfield_iff.2 fun m ↦ ?_⟩
-  rw [coeff_homogeneousComponent]
-  split_ifs
-  exacts [mem_coeffsIn_subfield_iff.1 hqF m, F.zero_mem]
+  rw [homogeneousSubmodule_eq_finsupp_supported]
+  exact h.span_inter_restrictSupport_eq _
 
-/-- **Descent of homogeneous ideals through an intersection of subfields.** A homogeneous ideal of
-a polynomial ring in finitely many variables over `K` is defined over the intersection of a family
-of subfields of `K` exactly when it is defined over each of them. -/
-theorem isDefinedOver_iInf_iff [Finite σ] (hI : I.IsHomogeneous (homogeneousSubmodule σ K))
-    {κ : Sort*} {k : κ → Subfield K} :
+/-- **Descent of ideals through an intersection of subfields.** An ideal of a polynomial ring over
+`K` is defined over the intersection of a family of subfields of `K` exactly when it is defined
+over each of them. -/
+theorem isDefinedOver_iInf_iff {κ : Sort*} {k : κ → Subfield K} :
     I.IsDefinedOver (⨅ i, k i) ↔ ∀ i, I.IsDefinedOver (k i) := by
   refine ⟨fun h i ↦ h.mono (iInf_le k i), fun h ↦ ?_⟩
   rw [isDefinedOver_iff_span_inter_eq_restrictScalars]
-  refine le_antisymm (Submodule.span_le.2 fun p hp ↦ hp.1) fun p hp ↦ ?_
-  -- `I` is the sum of its homogeneous pieces, each of which is finite-dimensional and spanned by
-  -- its forms with coefficients in each `k i`.
-  rw [← sum_homogeneousComponent p]
-  refine Submodule.sum_mem _ fun n _ ↦ ?_
-  have : FiniteDimensional K (homogeneousSubmodule σ K n) :=
-    (Submodule.fg_iff_finiteDimensional _).1 (homogeneousSubmodule_fg σ K n)
-  have : FiniteDimensional K ↥(I.restrictScalars K ⊓ homogeneousSubmodule σ K n) :=
-    Submodule.finiteDimensional_of_le inf_le_right
-  have hmem : homogeneousComponent n p ∈ I.restrictScalars K ⊓ homogeneousSubmodule σ K n := by
-    refine Submodule.mem_inf.2 ⟨?_, homogeneousComponent_mem n p⟩
-    exact homogeneousComponent_mem_of_mem hI ((Submodule.restrictScalars_mem K _ p).1 hp) n
-  rw [← Submodule.span_inter_coeffsIn_iInf_eq fun i ↦
-    (h i).span_inter_homogeneousSubmodule_eq hI n] at hmem
-  refine Submodule.span_mono (inter_subset_inter_left _ fun q hq ↦ ?_) hmem
-  exact (Submodule.mem_inf.1 hq).1
+  exact Submodule.span_inter_coeffsIn_iInf_eq (V := I.restrictScalars K) fun i ↦
+    isDefinedOver_iff_span_inter_eq_restrictScalars.1 (h i)
 
-/-- A homogeneous ideal of a polynomial ring in finitely many variables over `K` is defined over
-`F ⊓ G` exactly when it is defined over `F` and over `G`. -/
-theorem isDefinedOver_inf_iff [Finite σ] (hI : I.IsHomogeneous (homogeneousSubmodule σ K)) :
+/-- An ideal of a polynomial ring over `K` is defined over `F ⊓ G` exactly when it is defined over
+`F` and over `G`. -/
+theorem isDefinedOver_inf_iff :
     I.IsDefinedOver (F ⊓ G) ↔ I.IsDefinedOver F ∧ I.IsDefinedOver G := by
-  rw [inf_eq_iInf, isDefinedOver_iInf_iff hI]
+  rw [inf_eq_iInf, isDefinedOver_iInf_iff]
   simp [and_comm]
 
-/-- **Descent of homogeneous ideals through intersecting fields.** A homogeneous ideal of a
-polynomial ring in finitely many variables over `K` defined over `F` and over `G` is defined over
-`F ⊓ G`. -/
-theorem IsDefinedOver.inf [Finite σ] (hI : I.IsHomogeneous (homogeneousSubmodule σ K))
-    (hF : I.IsDefinedOver F) (hG : I.IsDefinedOver G) : I.IsDefinedOver (F ⊓ G) :=
-  (isDefinedOver_inf_iff hI).2 ⟨hF, hG⟩
+/-- **Descent of ideals through intersecting fields.** An ideal of a polynomial ring over `K`
+defined over `F` and over `G` is defined over `F ⊓ G`. -/
+theorem IsDefinedOver.inf (hF : I.IsDefinedOver F) (hG : I.IsDefinedOver G) :
+    I.IsDefinedOver (F ⊓ G) :=
+  isDefinedOver_inf_iff.2 ⟨hF, hG⟩
 
 end Ideal

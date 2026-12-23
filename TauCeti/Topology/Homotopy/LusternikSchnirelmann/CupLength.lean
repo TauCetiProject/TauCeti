@@ -38,12 +38,16 @@ exact sequence of the pair lifts it to `H*(X, Uᵢ)`. The relative cup product o
 
 * `TauCeti.natCast_le_lsCupLength_iff`: for `n ≥ 1`, `n ≤ lsCupLength X R` exactly when some
   product of `n` positive-degree classes is nonzero.
+* `TauCeti.natCast_le_lsCupLength_of_singularCohomologyPow_ne_zero`: if the cup power `aᵈ` of a
+  class `a` of positive degree is nonzero, then `d ≤ lsCupLength X R`.
 * `TauCeti.lsCupLength_eq_zero_iff`: the cup length vanishes exactly when every class of positive
   degree vanishes.
 * `TauCeti.lsCupLength_le_one_of_subsingleton`: if `Hᵖ(X; R)` is a subsingleton in every positive
   degree `p ≠ N`, the cup length is at most `1`.
 * `TauCeti.lsCupLength_le_of_subsingleton`: if `Hᵖ(X; R)` is a subsingleton in every degree
   `p > N`, the cup length is at most `N`.
+* `TauCeti.lsCupLength_le_of_subsingleton_of_subsingleton_one`: if `Hᵖ(X; R)` is a subsingleton
+  in every degree `p > 2 N` and in degree `1`, the cup length is at most `N`.
 * `TauCeti.IsPositiveDegreeCupProduct.exists_singularCohomologyπ_eq`: a product of `n` classes of
   positive degree comes from the cohomology of `X` relative to the union of any `n` open sets with
   nullhomotopic inclusions.
@@ -163,6 +167,51 @@ theorem map {Y : Type u} [TopologicalSpace Y] (f : C(X, Y)) {n d : ℕ}
     rw [← TopCat.singularCup_naturality]
     exact cup hp h _ ih
 
+/-- **Products without degree-one classes**: if the cohomology of `X` vanishes in degree `1`, a
+nonzero product of `n` classes of positive degree has degree at least `2 n`, since each factor is a
+nonzero class of degree at least `2`. -/
+theorem two_mul_le_degree {n d : ℕ}
+    {x : (TopCat.of X).singularCohomology (𝟙_ (ModuleCat.{u} R)) R (𝟙_ (ModuleCat.{u} R)) d}
+    (hx : IsPositiveDegreeCupProduct X R n x) (hx0 : x ≠ 0)
+    (h1 : Subsingleton
+      ((TopCat.of X).singularCohomology (𝟙_ (ModuleCat.{u} R)) R (𝟙_ (ModuleCat.{u} R)) 1)) :
+    2 * n ≤ d := by
+  -- A nonzero class of positive degree has degree at least `2`.
+  have hdeg {p : ℕ}
+      (a : (TopCat.of X).singularCohomology (𝟙_ (ModuleCat.{u} R)) R (𝟙_ (ModuleCat.{u} R)) p)
+      (hp : p ≠ 0) (ha : a ≠ 0) : 2 ≤ p := by
+    by_contra hp2
+    obtain rfl : p = 1 := by omega
+    exact ha (Subsingleton.elim a 0)
+  induction hx with
+  | single hp a => exact hdeg a hp hx0
+  | @cup n p q d hp h a y _ ih =>
+    have ha : a ≠ 0 := fun ha ↦ hx0 (by rw [ha, map_zero, LinearMap.zero_apply])
+    have hy0 : y ≠ 0 := fun hy0 ↦ hx0 (by rw [hy0, map_zero])
+    have := hdeg a hp ha
+    have := ih hy0
+    omega
+
+/-- **Cup powers are products of positive-degree classes**: for a class `a` of positive degree
+`p` and `d ≥ 1`, the cup power `aᵈ` (`TopCat.singularCohomologyPow`) is a product of `d` classes of
+positive degree, each equal to `a`. -/
+theorem singularCohomologyPow {p : ℕ} (hp : p ≠ 0)
+    (a : (TopCat.of X).singularCohomology (𝟙_ (ModuleCat.{u} R)) R (𝟙_ (ModuleCat.{u} R)) p)
+    {d n : ℕ} (hd : d ≠ 0) (h : d * p = n) :
+    IsPositiveDegreeCupProduct X R d (TopCat.singularCohomologyPow a d h) := by
+  obtain ⟨d, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hd
+  induction d generalizing n with
+  | zero =>
+    obtain rfl : n = p := by omega
+    -- The exponents `0 + 1` and `1` agree by evaluating `Nat.add`, so `a¹ = a` applies as stated.
+    rw [show TopCat.singularCohomologyPow a (0 + 1) h = a from
+      TopCat.singularCohomologyPow_one a]
+    exact single hp a
+  | succ d ih =>
+    obtain rfl : n = p + (d + 1) * p := by rw [← h]; ring
+    rw [TopCat.singularCohomologyPow_succ' a (d + 1) rfl]
+    exact cup hp rfl a (ih d.succ_ne_zero rfl)
+
 end IsPositiveDegreeCupProduct
 
 /-- The defining property of the cup length: it bounds the length of every nonzero product of
@@ -197,6 +246,17 @@ theorem natCast_le_lsCupLength_iff {n : ℕ} (hn : n ≠ 0) :
   obtain ⟨⟨d, x, hx, hx0⟩, hkm⟩ := lt_iSup_iff.mp hm |>.imp fun _ h ↦ h
   exact hx.exists_ne_zero_of_le hx0 (by omega) (by exact_mod_cast hkm)
 
+/-- **Nonzero cup powers bound the cup length from below**: if the cup power `aᵈ`
+(`TopCat.singularCohomologyPow`) of a class `a` of positive degree is nonzero, then
+`d ≤ lsCupLength X R`. -/
+theorem natCast_le_lsCupLength_of_singularCohomologyPow_ne_zero {p : ℕ} (hp : p ≠ 0)
+    (a : (TopCat.of X).singularCohomology (𝟙_ (ModuleCat.{u} R)) R (𝟙_ (ModuleCat.{u} R)) p)
+    {d n : ℕ} (h : d * p = n) (ha : TopCat.singularCohomologyPow a d h ≠ 0) :
+    (d : ℕ∞) ≤ lsCupLength X R := by
+  rcases eq_or_ne d 0 with rfl | hd
+  · simp
+  · exact le_lsCupLength (.singularCohomologyPow hp a hd h) ha
+
 /-- The cup length vanishes exactly when every class of positive degree in `H*(X; R)` vanishes. -/
 theorem lsCupLength_eq_zero_iff :
     lsCupLength X R = 0 ↔ ∀ (p : ℕ), p ≠ 0 → ∀
@@ -216,6 +276,21 @@ theorem lsCupLength_le_of_subsingleton {N : ℕ}
   refine lsCupLength_le_iff.mpr fun n d x hx hx0 ↦ ?_
   by_contra hn
   exact hx0 (@Subsingleton.elim _ (h d (by have := hx.le_degree; norm_cast at hn; omega)) x 0)
+
+/-- **Cohomology vanishing in degree `1` and above degree `2 N` gives cup length at most `N`.** If
+`Hᵖ(X; R)` is a subsingleton in every degree `p > 2 N` and in degree `1`, then
+`lsCupLength X R ≤ N`, since a nonzero product of `n` positive-degree classes then has degree at
+least `2 n`. -/
+theorem lsCupLength_le_of_subsingleton_of_subsingleton_one {N : ℕ}
+    (h : ∀ p, 2 * N < p → Subsingleton
+      ((TopCat.of X).singularCohomology (𝟙_ (ModuleCat.{u} R)) R (𝟙_ (ModuleCat.{u} R)) p))
+    (h1 : Subsingleton
+      ((TopCat.of X).singularCohomology (𝟙_ (ModuleCat.{u} R)) R (𝟙_ (ModuleCat.{u} R)) 1)) :
+    lsCupLength X R ≤ N := by
+  refine lsCupLength_le_iff.mpr fun n d x hx hx0 ↦ ?_
+  by_contra hn
+  exact hx0 (@Subsingleton.elim _
+    (h d (by have := hx.two_mul_le_degree hx0 h1; norm_cast at hn; omega)) x 0)
 
 /-- **Cohomology in a single positive degree has cup length at most `1`.** If `Hᵖ(X; R)` is a
 subsingleton in every positive degree `p ≠ N`, so that the cohomology of `X` is nonzero in at most
@@ -317,7 +392,9 @@ theorem IsPositiveDegreeCupProduct.exists_singularCohomologyπ_eq {n d : ℕ}
     have hV : IsOpen ((↑) ⁻¹' V : Set ↥((U 0 : Set X) ∪ V)) :=
       (isOpen_iUnion fun i ↦ (U (Fin.succ i)).isOpen).preimage continuous_subtypeVal
     rw [← TopCat.singularCohomologyπ_singularRelativeCup (X := TopCat.of X) R (λ_ _).inv
-      (λ_ _).hom (U 0 : Set X) V hU0 hV p q d h za zy]
+      (λ_ _).hom (U 0 : Set X) V
+      (TopCat.quasiIso_cochainComplexMap_smallSingularSubcomplexPairToUnion _ R _ _ V hU0 hV) p q d
+      h za zy]
     refine restrict (iUnion_subset fun i ↦ ?_) _
     induction i using Fin.cases with
     | zero => exact subset_union_left

@@ -40,6 +40,8 @@ the evaluations, being trivial fibrations, induce weak equivalences of right map
 
 * `SSet.range_ihomSwapEquiv_le_isom_iff`: a natural transformation of functors to a quasicategory
   `C` is an equivalence exactly when its family of components factors through `SSet.isom C`.
+* `SSet.exists_isom_factorization_of_isEquivalence`: a natural equivalence gives a common
+  factorization of its endpoints through the two evaluations from `SSet.isom C`.
 * `SSet.isom.range_constMaps_le`: the identity edges are equivalences.
 * `SSet.isom.rlp_evalAt`: for a quasicategory `C`, evaluation `SSet.isom C ⟶ C` at either vertex
   of `Δ[1]` is a trivial fibration.
@@ -116,6 +118,27 @@ lemma range_ihomSwapEquiv_le_isom_iff [Quasicategory C] {K : SSet.{u}}
   refine forall_congr' fun x ↦ Edge.isEquivalence_iff_of_edge_eq ?_
   rw [Edge.mk'_edge, ihomObj₀Equiv_ihomSwapEquiv_app, h, ← yonedaEquiv_comp, Category.id_comp,
     yonedaEquiv_comp, Edge.map_edge, Edge.mk'_edge]
+
+/-- The endpoints of a natural equivalence factor through a common map to
+the quasicategory of equivalences in `Y`, followed by the two evaluations.
+Both evaluations are trivial fibrations by `SSet.isom.rlp_evalAt`. -/
+lemma exists_isom_factorization_of_isEquivalence {X Y : SSet.{u}} [Y.Quasicategory]
+    {F G : ((ihom X).obj Y) _⦋0⦌}
+    (α : Edge F G) (hα : α.IsEquivalence) :
+    ∃ (H : X ⟶ (isom Y : SSet.{u})),
+      ihomObj₀Equiv X Y F = H ≫ (isom Y).ι ≫ evalAt (stdSimplex.obj₀Equiv.symm 0) Y ∧
+      ihomObj₀Equiv X Y G = H ≫ (isom Y).ι ≫ evalAt (stdSimplex.obj₀Equiv.symm 1) Y := by
+  -- The family of components of `α`, indexed by `X`.
+  let H := ihomSwapEquiv X Δ[1] Y (yonedaEquiv.symm α.edge)
+  have hH (v : Δ[1] _⦋0⦌) :
+      H ≫ evalAt v Y = ihomObj₀Equiv X Y ((yonedaEquiv.symm α.edge).app _ v) := by
+    exact ihomSwapEquiv_evalAt _ v
+  have hr : Subcomplex.range H ≤ isom Y := by
+    rw [range_ihomSwapEquiv_le_isom_iff, Equiv.apply_symm_apply]
+    exact (Edge.isEquivalence_mk'_edge_iff α).2 hα
+  refine ⟨Subcomplex.lift H hr, ?_, ?_⟩
+  · rw [← Category.assoc, Subcomplex.lift_ι, hH, α.yonedaEquiv_symm_edge_app_zero]
+  · rw [← Category.assoc, Subcomplex.lift_ι, hH, α.yonedaEquiv_symm_edge_app_one]
 
 namespace isom
 

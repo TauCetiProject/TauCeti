@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.QuantumGroups.HalfAlgebra.Basic
+public import TauCeti.QuantumGroups.HalfAlgebra.Grading
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Generator
 
 import TauCeti.Algebra.FreeAlgebra
+import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 
 /-!
 # Generator norms for Lusztig's form
@@ -16,7 +17,8 @@ import TauCeti.Algebra.FreeAlgebra
 A choice of scalars `c i` changes the simple-generator norms of the half algebra pairing.
 On words this multiplies the original pairing by the product of `c i` over the letters in
 one word. When the norms are units, the radical is independent of this choice and the descended
-form is nondegenerate. In particular one can use Lusztig's norms `(1 - qᵢ⁻²)⁻¹` on the same algebra.
+form is nondegenerate, also on each multidegree component. In particular one can use Lusztig's
+norms `(1 - qᵢ⁻²)⁻¹` on the same algebra.
 
 ## References
 
@@ -192,6 +194,23 @@ theorem halfPairingWithNorms_mul_generator_left (i : I) (x y : Half χ hχ) :
       c i * halfPairingWithNorms χ hχ c x (halfRemoveRight χ hχ i y) := by
   simp [halfPairingWithNorms_apply, halfPairing_mul_generator_left]
 
+/-- The descended diagonal scaling preserves the multidegree. -/
+theorem halfScale_mem_halfGradedPiece {ν : I →₀ ℕ} {x : Half χ hχ}
+    (hx : x ∈ halfGradedPiece χ hχ ν) : halfScale χ hχ c x ∈ halfGradedPiece χ hχ ν := by
+  rw [halfGradedPiece_eq_wordSpan] at hx ⊢
+  exact GradedAlgebra.map_mem_of_mem_wordSpan (halfScale χ hχ c) (AddMonoidHom.id _)
+    (fun i => by
+      rw [halfScale_generator, ← halfGradedPiece_eq_wordSpan]
+      exact Submodule.smul_mem _ _ (halfGenerator_mem_halfGradedPiece χ hχ i)) hx
+
+/-- The form with generator norms pairs distinct multidegree components to zero. -/
+theorem halfPairingWithNorms_eq_zero_of_mem_halfGradedPiece_of_ne {μ ν : I →₀ ℕ} (h : μ ≠ ν)
+    {x y : Half χ hχ} (hx : x ∈ halfGradedPiece χ hχ μ) (hy : y ∈ halfGradedPiece χ hχ ν) :
+    halfPairingWithNorms χ hχ c x y = 0 := by
+  rw [halfPairingWithNorms_apply]
+  exact halfPairing_eq_zero_of_mem_halfGradedPiece_of_ne χ hχ h
+    (halfScale_mem_halfGradedPiece χ hχ c hx) hy
+
 /-- The form on the half algebra is nondegenerate when every generator norm is a unit. -/
 theorem halfPairingWithNorms_nondegenerate (hc : ∀ i, IsUnit (c i)) :
     (halfPairingWithNorms χ hχ c).Nondegenerate := by
@@ -202,6 +221,14 @@ theorem halfPairingWithNorms_nondegenerate (hc : ∀ i, IsUnit (c i)) :
   rw [← ker_freePairingWithNorms χ c hc, LinearMap.mem_ker, LinearMap.ext_iff]
   intro y
   simpa only [halfPairingWithNorms_halfMk, LinearMap.zero_apply] using hx (halfMk χ hχ y)
+
+/-- When every generator norm is a unit, the form restricted to one multidegree component is
+nondegenerate. -/
+theorem halfPairingWithNorms_restrict_nondegenerate (hc : ∀ i, IsUnit (c i)) (ν : I →₀ ℕ) :
+    ((halfPairingWithNorms χ hχ c).restrict (halfGradedPiece χ hχ ν)).Nondegenerate :=
+  (halfPairingWithNorms_nondegenerate χ hχ c hc).restrict_of_orthogonal (halfGradedPiece χ hχ)
+    (fun _ _ h _ hx _ hy ↦ halfPairingWithNorms_eq_zero_of_mem_halfGradedPiece_of_ne χ hχ c h hx hy)
+    ν
 
 end Half
 

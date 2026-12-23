@@ -7,9 +7,11 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 
+import Mathlib.Algebra.Polynomial.Degree.Units
+import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
-import TauCeti.Algebra.Polynomial.LinearFactor
-import TauCeti.LinearAlgebra.Matrix.Polynomial
+import TauCeti.Algebra.Polynomial.LinearFactor.Basic
+import TauCeti.LinearAlgebra.Matrix.Polynomial.Basic
 
 /-!
 # Evaluation of the characteristic matrix
@@ -20,6 +22,9 @@ import TauCeti.LinearAlgebra.Matrix.Polynomial
 
 `Matrix.trace_eq_sum_of_charpoly_eq_prod`: if `charpoly M = ∏ t, (X - C (d t))`,
 then `trace M = ∑ t, d t`, including for empty matrices.
+`Matrix.trace_eq_sum_of_charpoly_eq_multiset_prod` is the same for the product of the `X - a` over
+a multiset `s`, with trace the sum of `s`, and `Matrix.trace_eq_add_of_charpoly_eq_mul` is its case
+`charpoly M = (X - C a) * (X - C b)`, with trace `a + b`.
 
 `Matrix.charpoly_eq_of_map_eq_conj`: two matrices whose images along an injective ring
 homomorphism are conjugate have the same characteristic polynomial.
@@ -30,6 +35,9 @@ homomorphism are conjugate have the same characteristic polynomial.
 
 `Matrix.not_isUnit_charpoly`: the characteristic polynomial of a square matrix with nonempty
 index type over a nontrivial commutative ring is not a unit.
+
+`Matrix.natDegree_pos_and_lt_card_of_charpoly_eq_mul`: if the characteristic polynomial of an
+`n × n` matrix over a domain is a product `A * B` of non-units, then `0 < deg A < n`.
 
 `Matrix.coeff_charpoly_eq_zero_of_card_lt`: the coefficients of `det (X - A)` above the dimension
 vanish.
@@ -79,6 +87,19 @@ theorem Matrix.not_isUnit_charpoly {R n : Type*} [CommRing R] [Nontrivial R] [Fi
   rw [charpoly_natDegree_eq_dim, natDegree_one] at hdeg
   exact Fintype.card_ne_zero hdeg
 
+/-- If the characteristic polynomial of an `n × n` matrix over a domain is a product `A * B` of
+non-units, then `0 < deg A < n`. -/
+theorem Matrix.natDegree_pos_and_lt_card_of_charpoly_eq_mul {R n : Type*} [CommRing R] [IsDomain R]
+    [Fintype n] [DecidableEq n] {A B : R[X]} (hA : ¬ IsUnit A) (hB : ¬ IsUnit B)
+    {M : Matrix n n R} (hM : M.charpoly = A * B) :
+    0 < A.natDegree ∧ A.natDegree < Fintype.card n := by
+  have h_monic : (A * B).Monic := hM ▸ M.charpoly_monic
+  have hA' := natDegree_pos_of_not_isUnit_of_dvd_monic h_monic hA (dvd_mul_right A B)
+  have hB' := natDegree_pos_of_not_isUnit_of_dvd_monic h_monic hB (dvd_mul_left B A)
+  rw [← M.charpoly_natDegree_eq_dim, hM, natDegree_mul (left_ne_zero_of_mul h_monic.ne_zero)
+    (right_ne_zero_of_mul h_monic.ne_zero)]
+  exact ⟨hA', Nat.lt_add_of_pos_right hB'⟩
+
 /-- The coefficients of `det (X - A)` above the dimension vanish. -/
 theorem Matrix.coeff_charpoly_eq_zero_of_card_lt {R ι : Type*} [CommRing R] [Fintype ι]
     [DecidableEq ι] (A : Matrix ι ι R) {k : ℕ} (hk : Fintype.card ι < k) :
@@ -86,16 +107,28 @@ theorem Matrix.coeff_charpoly_eq_zero_of_card_lt {R ι : Type*} [CommRing R] [Fi
   nontriviality R
   exact coeff_eq_zero_of_natDegree_lt ((Matrix.charpoly_natDegree_eq_dim A).trans_lt hk)
 
+/-- If the characteristic polynomial of a square matrix is the product of the `X - a` over the
+elements `a` of a multiset `s`, then its trace is the sum of `s`. -/
+theorem Matrix.trace_eq_sum_of_charpoly_eq_multiset_prod {R ι : Type*} [CommRing R] [Fintype ι]
+    [DecidableEq ι] {M : Matrix ι ι R} {s : Multiset R}
+    (h : M.charpoly = (s.map fun a ↦ X - C a).prod) : M.trace = s.sum := by
+  rw [trace_eq_neg_charpoly_nextCoeff, h, multiset_prod_X_sub_C_nextCoeff, neg_neg]
+
 /-- If the characteristic polynomial of a square matrix is `∏_t (X - d t)`, then its trace is
 `∑_t d t`. -/
 theorem Matrix.trace_eq_sum_of_charpoly_eq_prod {R ι : Type*} [CommRing R] [Fintype ι]
     [DecidableEq ι] {M : Matrix ι ι R} {d : ι → R}
     (h : M.charpoly = ∏ t, (X - C (d t))) : M.trace = ∑ t, d t := by
-  cases isEmpty_or_nonempty ι with
-  | inl hι => simp [Matrix.trace]
-  | inr hι =>
-    rw [Matrix.trace_eq_neg_charpoly_coeff, h, Fintype.card,
-      prod_X_sub_C_coeff_card_pred _ _ Finset.univ_nonempty.card_pos, neg_neg]
+  rw [Finset.sum_eq_multiset_sum]
+  exact trace_eq_sum_of_charpoly_eq_multiset_prod (s := Finset.univ.val.map d)
+    (by rw [h, Finset.prod_eq_multiset_prod, Multiset.map_map]; rfl)
+
+/-- If the characteristic polynomial of a square matrix is `(X - a) (X - b)`, then its trace is
+`a + b`. -/
+theorem Matrix.trace_eq_add_of_charpoly_eq_mul {R ι : Type*} [CommRing R] [Fintype ι]
+    [DecidableEq ι] {M : Matrix ι ι R} {a b : R} (h : M.charpoly = (X - C a) * (X - C b)) :
+    M.trace = a + b := by
+  simpa using trace_eq_sum_of_charpoly_eq_multiset_prod (s := {a, b}) (by simpa using h)
 
 /-- **Polynomials indexed by the characteristic polynomial are compatible with conjugation.** For
 a ring homomorphism `f : R →+* S` and polynomials `g P` over `S` indexed by polynomials `P` over
@@ -110,3 +143,35 @@ theorem Matrix.semiconjBy_aeval_map_charpoly_units_conj {R S n : Type*} [CommRin
   rw [coe_units_inv, charpoly_units_conj, SemiconjBy]
   refine (aeval_mul_eq_mul_aeval ?_ _).symm
   simp [← Matrix.map_mul, Matrix.mul_assoc]
+
+namespace Matrix
+
+/-- The characteristic polynomial of an invertible matrix has nonzero constant term. -/
+theorem not_X_dvd_charpoly_of_isUnit {K n : Type*} [CommRing K] [Nontrivial K]
+    [Fintype n] [DecidableEq n]
+    {B : Matrix n n K} (hB : IsUnit B) :
+    ¬ (X : K[X]) ∣ B.charpoly := by
+  rw [X_dvd_iff]; intro h0
+  have hdet := Matrix.det_eq_sign_charpoly_coeff B
+  rw [h0, mul_zero] at hdet
+  exact ((isUnit_iff_isUnit_det B).mp hB).ne_zero hdet
+
+/-- Over a field, `B` is invertible iff `X` does not divide `B.charpoly`. -/
+theorem isUnit_iff_not_X_dvd_charpoly {K n : Type*} [Field K] [Fintype n] [DecidableEq n]
+    (B : Matrix n n K) : IsUnit B ↔ ¬ (X : K[X]) ∣ B.charpoly := by
+  refine ⟨not_X_dvd_charpoly_of_isUnit, fun h ↦ ?_⟩
+  rw [isUnit_iff_isUnit_det, det_eq_sign_charpoly_coeff]
+  rw [X_dvd_iff] at h
+  exact (mul_ne_zero (pow_ne_zero _ (neg_ne_zero.mpr one_ne_zero)) h).isUnit
+
+end Matrix
+
+/-- Conjugating a matrix conjugates its characteristic matrix by the same constant matrices. -/
+theorem Matrix.charmatrix_units_conj {n R : Type*} [CommRing R] [Fintype n] [DecidableEq n]
+    (G : (Matrix n n R)ˣ) (M : Matrix n n R) :
+    ((G : Matrix n n R) * M * (↑G⁻¹ : Matrix n n R)).charmatrix =
+      (G : Matrix n n R).map C * M.charmatrix * (↑G⁻¹ : Matrix n n R).map C := by
+  have h : (G : Matrix n n R) * M * (↑G⁻¹ : Matrix n n R) * G = G * M := by
+    rw [mul_assoc, Units.inv_mul, mul_one]
+  rw [← charmatrix_mul_map_C_of_mul_eq_mul h, mul_assoc _ ((G : Matrix n n R).map C),
+    Matrix.coe_units_inv, Matrix.GeneralLinearGroup.coe_map_mul_map_inv, mul_one]

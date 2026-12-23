@@ -8,6 +8,7 @@ module
 public import TauCeti.Computability.SingleOracle.Primrec
 public import TauCeti.Computability.TuringDegree
 import TauCeti.Computability.Partrec.Search
+import TauCeti.Computability.Primrec.Basic
 import TauCeti.Computability.RecursiveIn
 import TauCeti.Data.List.Infix
 
@@ -271,8 +272,7 @@ theorem setAnswers_eq_bitAnswers_of_extendsBits {A : Set ℕ} {σ : List Bool}
 
 /-- `bitAnswers` is primitive recursive in the binary string and the address. -/
 theorem primrec₂_bitAnswers : Primrec₂ bitAnswers :=
-  option_map list_getElem? ((Primrec.cond snd (const 1) (const 0)).to₂.of_eq
-    fun _ b => by cases b <;> rfl)
+  option_map list_getElem? (bool_toNat.comp snd).to₂
 
 /-- Bounded evaluation against `bitAnswers σ` is primitive recursive in `σ`, the fuel, the program,
 and the input. -/

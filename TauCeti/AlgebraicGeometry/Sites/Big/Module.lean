@@ -282,22 +282,32 @@ lemma bigSectionsRestrict_homMk_homOfLE (T : Over S) {V W : T.left.Opens} (hWV :
   rw [bigSectionsRestrictLE_map]
 
 variable {F} in
-/-- Local restriction along `b` commutes with a morphism `φ : h^* F ⟶ h^* G`, which acts on the
-restricted sections through its pullback `pullHom φ b` along `b`. -/
-lemma bigSectionsRestrictLE_app {G : S.Modules} {X X' : Scheme.{u}} {h : X ⟶ S} {h' : X' ⟶ S}
-    (b : X' ⟶ X) (w : b ≫ h = h') (φ : (pullback h).obj F ⟶ (pullback h).obj G)
-    (U : X.Opens) (U' : X'.Opens) (hU : U' ≤ b ⁻¹ᵁ U) (s : Γ((pullback h).obj F, U)) :
-    bigSectionsRestrictLE G b w U U' hU (φ.app U s) =
-      (pullHom (F := modulesPseudofunctor) (M₁ := F) (M₂ := G) (f₁ := h) (f₂ := h) φ b h' h'
-        w w).app U' (bigSectionsRestrictLE F b w U U' hU s) := by
-  rw [modulesPseudofunctor_pullHom, bigSectionsRestrictLE_apply, bigSectionsRestrictLE_apply,
-    ← Hom.pullbackSectionsLE_naturality]
-  have key : ((pullbackComp b h).hom.app F ≫ (pullbackCongr w).hom.app F) ≫
-      (pullbackCongr w).inv.app F ≫ (pullbackComp b h).inv.app F ≫ (pullback b).map φ ≫
-        (pullbackComp b h).hom.app G ≫ (pullbackCongr w).hom.app G =
-      (pullback b).map φ ≫ (pullbackComp b h).hom.app G ≫ (pullbackCongr w).hom.app G := by
+/-- Local restriction along `b` commutes with a morphism `φ : h₁^* F ⟶ h₂^* G`, which acts on the
+restricted sections through its pullback `pullHom φ b` along `b`, read as a morphism
+`h₁'^* F ⟶ h₂'^* G` of sheaves of modules (`modulesPullHom`). -/
+lemma bigSectionsRestrictLE_app {G : S.Modules} {X X' : Scheme.{u}} {h₁ h₂ : X ⟶ S}
+    {h₁' h₂' : X' ⟶ S} (b : X' ⟶ X) (w₁ : b ≫ h₁ = h₁') (w₂ : b ≫ h₂ = h₂')
+    (φ : (pullback h₁).obj F ⟶ (pullback h₂).obj G) (U : X.Opens) (U' : X'.Opens)
+    (hU : U' ≤ b ⁻¹ᵁ U) (s : Γ((pullback h₁).obj F, U)) :
+    bigSectionsRestrictLE G b w₂ U U' hU (φ.app U s) =
+      (modulesPullHom φ b h₁' h₂' w₁ w₂).app U' (bigSectionsRestrictLE F b w₁ U U' hU s) := by
+  rw [modulesPullHom_eq_pullHom, modulesPseudofunctor_pullHom, bigSectionsRestrictLE_apply,
+    bigSectionsRestrictLE_apply, ← Hom.pullbackSectionsLE_naturality]
+  have key : ((pullbackComp b h₁).hom.app F ≫ (pullbackCongr w₁).hom.app F) ≫
+      (pullbackCongr w₁).inv.app F ≫ (pullbackComp b h₁).inv.app F ≫ (pullback b).map φ ≫
+        (pullbackComp b h₂).hom.app G ≫ (pullbackCongr w₂).hom.app G =
+      (pullback b).map φ ≫ (pullbackComp b h₂).hom.app G ≫ (pullbackCongr w₂).hom.app G := by
     simp
-  exact congr($(key).app U' (b.pullbackSectionsLE ((pullback h).obj F) U U' hU s)).symm
+  exact congr($(key).app U' (b.pullbackSectionsLE ((pullback h₁).obj F) U U' hU s)).symm
+
+/-- Undoing the identification `b^* h^* F ≅ (b ≫ h)^* F` in a local restriction along `b` gives
+back the pulled-back section. -/
+lemma pullbackComp_inv_app_bigSectionsRestrictLE {X X' : Scheme.{u}} (h : X ⟶ S) (b : X' ⟶ X)
+    (U : X.Opens) (U' : X'.Opens) (hU : U' ≤ b ⁻¹ᵁ U) (s : Γ((pullback h).obj F, U)) :
+    ((pullbackComp b h).inv.app F).app U' (bigSectionsRestrictLE F b rfl U U' hU s) =
+      b.pullbackSectionsLE ((pullback h).obj F) U U' hU s := by
+  rw [bigSectionsRestrictLE_apply, pullbackCongr_refl, Iso.refl_hom, NatTrans.id_app,
+    Category.comp_id, ← Iso.app_hom, ← Iso.app_inv, Iso.modules_hom_inv_id_app_apply]
 
 variable {F} in
 /-- Restriction on the big site along `f : T ⟶ T'` commutes with a morphism
@@ -308,7 +318,11 @@ lemma bigSectionsRestrict_app {G : S.Modules} {T T' : Over S} (f : T ⟶ T')
       (pullHom (F := modulesPseudofunctor) (M₁ := F) (M₂ := G) (f₁ := T'.hom) (f₂ := T'.hom) φ
         f.left T.hom T.hom (Over.w f) (Over.w f)).app ⊤ (bigSectionsRestrict F f s) := by
   rw [bigSectionsRestrict_eq_bigSectionsRestrictLE, bigSectionsRestrict_eq_bigSectionsRestrictLE]
-  exact bigSectionsRestrictLE_app f.left (Over.w f) φ ⊤ ⊤ _ s
+  rw [bigSectionsRestrictLE_app f.left (Over.w f) (Over.w f) φ ⊤ ⊤ _ s,
+    modulesPullHom_eq_pullHom]
+  -- Morphisms in the categories of `modulesPseudofunctor` are, by definition, morphisms of
+  -- sheaves of modules.
+  rfl
 
 /-- Local restriction along `b` of the pullback along `h` of a section of `F` is its pullback along
 `h' = b ≫ h`. -/

@@ -334,6 +334,20 @@ protected theorem swap (hπ : IsCoupling π μ ν) : IsCoupling (π.map Prod.swa
   fst_eq := Measure.fst_map_swap.trans hπ.snd_eq
   snd_eq := Measure.snd_map_swap.trans hπ.fst_eq
 
+/-- **Transport up to an exceptional set, from the target.** If a coupling `π` gives mass at most
+`δ` to the pairs of cost `c` at least `δ`, then every measurable set `t` of the target is covered,
+up to mass `δ`, by the points at cost less than `δ` from `t`. -/
+theorem measure_le_of_measure_setOf_le_right (hπ : IsCoupling π μ ν) {c : X → Y → ℝ≥0∞}
+    {δ : ℝ≥0∞} (h : π {z | δ ≤ c z.1 z.2} ≤ δ) {t : Set Y} (ht : MeasurableSet t) :
+    ν t ≤ μ {x | ∃ y ∈ t, c x y < δ} + δ := by
+  -- The swapped exceptional set is the preimage of `{z | δ ≤ c z.1 z.2}` under `Prod.swap`, a
+  -- measurable embedding, so its mass is computed even if it is not measurable.
+  have hswap : MeasurableEmbedding (Prod.swap : X × Y → Y × X) :=
+    MeasurableEquiv.prodComm.measurableEmbedding
+  have h' : π.map Prod.swap (Prod.swap ⁻¹' {z | δ ≤ c z.1 z.2}) ≤ δ := by
+    rwa [hswap.map_apply, Prod.swap_leftInverse.preimage_preimage]
+  exact hπ.swap.measure_le_of_measure_setOf_le (c := fun y x ↦ c x y) h' ht
+
 /-- Pushing a coupling forward coordinatewise along measurable maps couples the two
 pushforwards. -/
 protected theorem map (hπ : IsCoupling π μ ν) {f : X → X'} {g : Y → Y'} (hf : Measurable f)
@@ -346,6 +360,20 @@ protected theorem map (hπ : IsCoupling π μ ν) {f : X → X'} {g : Y → Y'} 
     rw [← hπ.snd_eq]
     simp only [Measure.snd, Measure.map_map measurable_snd (hf.prodMap hg),
       Measure.map_map hg measurable_snd, Prod.map_snd']
+
+/-- For a monotone functional of a family of cost integrals, the infimum over couplings of
+the target laws is bounded by the value on any source coupling with the costs pulled back
+along the two measure-preserving maps. The costs need not be measurable. -/
+theorem iInf_le_of_monotone_lintegral_map {ι α : Type*} [CompleteLattice α]
+    {μ' : Measure X'} {ν' : Measure Y'} {f : X → X'} {g : Y → Y'}
+    (hπ : IsCoupling π μ ν) (hf : MeasurePreserving f μ μ') (hg : MeasurePreserving g ν ν')
+    (w : ι → X' × Y' → ℝ≥0∞) {F : (ι → ℝ≥0∞) → α} (hF : Monotone F) :
+    ⨅ γ, ⨅ _ : IsCoupling γ μ' ν', F (fun i ↦ ∫⁻ z, w i z ∂γ) ≤
+      F (fun i ↦ ∫⁻ z, w i (f z.1, g z.2) ∂π) := by
+  have hγ := hπ.map hf.measurable hg.measurable
+  rw [hf.map_eq, hg.map_eq] at hγ
+  refine iInf₂_le_of_le _ hγ (hF fun i ↦ ?_)
+  exact lintegral_map_le (w i) (hf.measurable.prodMap hg.measurable).aemeasurable
 
 /-- Scaling a coupling scales both of its marginals by the same factor. The factor may be any
 scalar acting on measures through `ℝ≥0∞`, such as an `ℝ≥0` or an `ℝ≥0∞`. -/

@@ -96,10 +96,7 @@ private theorem isFunctionField_of_fg [Algebra.IsAlgebraic K₀ k] {E : Intermed
   have h1 : Algebra.trdeg K₀ X = 1 := by
     rw [← trdeg_eq_of_isAlgebraic_base (R := K₀) (S := k)]
     exact hX.trdeg_eq_one
-  rw [isFunctionField_iff_trdeg_eq_one]
-  exact le_antisymm ((trdeg_le_of_injective E.val E.val.injective).trans h1.le)
-    (Cardinal.one_le_iff_ne_zero.mpr (trdeg_ne_zero_iff.mpr
-      (Algebra.transcendental_def.mpr ⟨_, htE⟩)))
+  exact .of_algHom_of_trdeg_le_one E.val h1.le htE
 
 variable (E : IntermediateField K₀ X)
 

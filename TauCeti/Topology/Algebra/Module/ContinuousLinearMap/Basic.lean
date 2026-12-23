@@ -18,9 +18,10 @@ commutative square of the underlying (semi)linear maps. This lets results about 
 of linear maps, such as the module snake lemma, be applied to continuous linear maps.
 
 A continuous linear map vanishes exactly when its underlying linear map does, and precomposing
-with a continuous linear equivalence does not change whether it vanishes. A continuous semilinear
-map whose scalar ring homomorphism is surjective vanishes exactly when the submodule range of its
-underlying semilinear map is trivial.
+with a continuous linear equivalence does not change whether it vanishes. Precomposition with a
+surjective continuous linear map is injective. A continuous semilinear map whose scalar ring
+homomorphism is surjective vanishes exactly when the submodule range of its underlying semilinear
+map is trivial.
 
 A continuous linear map out of `κ → R`, with `κ` finite, is determined by its values on the
 coordinate vectors `Pi.single k 1`, and expands as `f x = ∑ k, x k • f (Pi.single k 1)`.
@@ -35,8 +36,14 @@ then Mathlib's algebraic flip `LinearMap.flip` applies to it.
   commutes after coercion to semilinear maps.
 * `ContinuousLinearMap.toLinearMap_eq_zero`: a continuous semilinear map is zero exactly when its
   underlying semilinear map is.
+* `ContinuousLinearMap.ne_zero_of_injective`: an injective continuous semilinear map out of a
+  nontrivial module is nonzero.
 * `ContinuousLinearMap.comp_continuousLinearEquiv_eq_zero_iff`: `L ∘ e = 0` exactly when `L = 0`,
   for a continuous semilinear equivalence `e`.
+* `ContinuousLinearMap.cancel_right`: precomposition with a surjective continuous semilinear map
+  is injective.
+* `Function.Surjective.clm_comp_ne_zero`: precomposition with a surjective continuous semilinear
+  map preserves nonvanishing.
 * `ContinuousLinearMap.range_toLinearMap_eq_bot`: for a surjective scalar ring homomorphism, a
   continuous semilinear map is zero exactly when the submodule range of its underlying semilinear
   map is `⊥`.
@@ -52,6 +59,7 @@ then Mathlib's algebraic flip `LinearMap.flip` applies to it.
   continuous linear endomorphisms is `A ∘ A = -id`.
 * `ContinuousLinearMap.involutive_of_mul_self_eq_one`: a continuous linear endomorphism `f` with
   `f * f = 1` is involutive.
+* `ContinuousLinearMap.pow_two_mul_eq_comp`: `f ^ (2 * n) = fⁿ ∘ fⁿ`.
 * `ContinuousLinearMap.ker_equiv_comp_comp_symm`: the kernel of a conjugate `e ∘ T ∘ f⁻¹` by
   continuous linear equivalences is the image of the kernel of `T` under `f`.
 * `LinearMap.flip_coeLMₛₗ_comp_apply`: evaluation of the algebraic flip of such a family `μ`,
@@ -88,6 +96,12 @@ theorem toLinearMap_comp_eq {f : M₁ →SL[σ₁₂] M₂} {g : M₃ →SL[σ�
 theorem toLinearMap_eq_zero {f : M₁ →SL[σ₁₂] M₂} : (f : M₁ →ₛₗ[σ₁₂] M₂) = 0 ↔ f = 0 :=
   coe_injective.eq_iff' toLinearMap_zero
 
+/-- An injective continuous semilinear map out of a nontrivial module is nonzero. This is the
+continuous version of `LinearMap.ne_zero_of_injective`. -/
+theorem ne_zero_of_injective [Nontrivial M₁] {f : M₁ →SL[σ₁₂] M₂} (hf : Function.Injective f) :
+    f ≠ 0 := fun h ↦
+  LinearMap.ne_zero_of_injective (f := (f : M₁ →ₛₗ[σ₁₂] M₂)) hf (toLinearMap_eq_zero.2 h)
+
 /-- Precomposing with a continuous semilinear equivalence gives the zero map exactly when the
 original map is zero. -/
 theorem comp_continuousLinearEquiv_eq_zero_iff {σ₂₁ : R₂ →+* R₁} [RingHomInvPair σ₁₂ σ₂₁]
@@ -95,6 +109,18 @@ theorem comp_continuousLinearEquiv_eq_zero_iff {σ₂₁ : R₂ →+* R₁} [Rin
     (e : M₁ ≃SL[σ₁₂] M₂) : L.comp (e : M₁ →SL[σ₁₂] M₂) = 0 ↔ L = 0 := by
   refine ⟨fun h ↦ ext fun v ↦ ?_, fun h ↦ by rw [h, zero_comp]⟩
   simpa using congr($h (e.symm v))
+
+/-- Precomposition with a surjective continuous semilinear map is injective: `f ∘ g = f' ∘ g`
+exactly when `f = f'`. This is `LinearMap.cancel_right` for continuous semilinear maps. -/
+theorem cancel_right {g : M₁ →SL[σ₁₂] M₂} {f f' : M₂ →SL[σ₂₄] M₄}
+    (hg : Function.Surjective g) : f.comp g = f'.comp g ↔ f = f' :=
+  ⟨fun h ↦ ext <| hg.forall.2 fun x ↦ congr($h x), fun h ↦ h ▸ rfl⟩
+
+/-- A nonzero continuous semilinear map remains nonzero after precomposition with a
+surjective continuous semilinear map. -/
+theorem _root_.Function.Surjective.clm_comp_ne_zero {g : M₁ →SL[σ₁₂] M₂}
+    (hg : Function.Surjective g) {f : M₂ →SL[σ₂₄] M₄} (hf : f ≠ 0) : f.comp g ≠ 0 := by
+  simpa only [zero_comp] using mt (cancel_right (f := f) (f' := 0) hg).mp hf
 
 /-- A continuous semilinear map `f`, along a surjective scalar ring homomorphism `σ₁₂`, is the
 zero map exactly when the submodule range of its underlying semilinear map is `⊥`. Surjectivity of
@@ -148,6 +174,10 @@ theorem mul_self_eq_neg_one_iff_comp_eq_neg_id {R M : Type*} [Ring R] [Topologic
 theorem involutive_of_mul_self_eq_one {f : M₁ →L[R₁] M₁} (h : f * f = 1) :
     Function.Involutive f :=
   fun x ↦ by rw [← mul_apply_eq_comp, h, one_apply_eq_self]
+
+/-- The `2 n`-th power of a continuous linear endomorphism `f` is the composite `fⁿ ∘ fⁿ`. -/
+theorem pow_two_mul_eq_comp (f : M₁ →L[R₁] M₁) (n : ℕ) : f ^ (2 * n) = (f ^ n) ∘L (f ^ n) := by
+  rw [two_mul, pow_add, mul_def]
 
 /-- The kernel of a conjugate `e ∘ T ∘ f⁻¹` by continuous linear equivalences `e` and `f` is the
 image of the kernel of `T` under `f`. -/

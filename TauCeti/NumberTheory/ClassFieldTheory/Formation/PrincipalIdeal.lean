@@ -57,8 +57,8 @@ theorem LayerRestriction.transferHom_eq_zero_of_range_eq_commutator {small big :
   refine AddMonoidHom.ext fun x ↦ ?_
   obtain ⟨x, rfl⟩ := Additive.ofMul.surjective x
   obtain ⟨y, rfl⟩ : ∃ y, Group.Abelianization.of y = x := QuotientGroup.mk_surjective x
-  rw [AddMonoidHom.zero_apply, transferHom_of, key _ hT,
-    MonoidHom.one_apply, ofMul_one]
+  rw [zero_apply, transferHom_of, key _ hT,
+    one_apply, ofMul_one]
 
 /-- **The principal ideal theorem for a class formation.** Let `V ◁ U` be a layer, `K/F` in field
 notation, and restrict it to the ground subgroup `U'` whose image `U'/V` is the commutator subgroup
@@ -69,6 +69,6 @@ theorem ClassFormation.groundInclusion_mem_normSubgroup_of_range_eq_commutator {
     (hT : T.galHom.range = commutator big.Gal) (a : F.level big.ground) :
     T.groundInclusion F a ∈ small.normSubgroup F := by
   rw [← cf.artinMap_eq_zero_iff, cf.artinMap_groundInclusion,
-    T.transferHom_eq_zero_of_range_eq_commutator hT, AddMonoidHom.zero_apply]
+    T.transferHom_eq_zero_of_range_eq_commutator hT, zero_apply]
 
 end TauCeti.ClassFieldTheory

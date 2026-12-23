@@ -40,14 +40,6 @@ open scoped NNReal ContDiff BoundedContinuousFunction
 
 namespace TauCeti
 
-private theorem conjWirtingerDeriv_normalizedCauchy_smooth {f : ℂ → ℂ}
-    (hf : ContDiff ℝ 1 f) (hc : HasCompactSupport f) (w : ℂ) :
-    conjWirtingerDeriv (fun w ↦ (Real.pi : ℂ)⁻¹ • ∫ z, (w - z)⁻¹ • f z) w 1 = f w := by
-  have hD := hc.hasFDerivAt_integral_sub_inv_smul hf w
-  rw [conjWirtingerDeriv_smul_apply (differentiableAt_const ((Real.pi : ℂ)⁻¹)) hD.differentiableAt,
-    hc.conjWirtingerDeriv_integral_sub_inv_smul_apply_one hf w]
-  simp [Real.pi_ne_zero]
-
 private theorem exists_tendstoUniformlyOn_fderiv_holderOnWith
     {Tn : ℕ → ℂ → ℂ} {c : ℂ} {R : ℝ} {B α : ℝ≥0} (hα : 0 < α)
     (hSmooth : ∀ n, ContDiff ℝ ∞ (Tn n))
@@ -173,8 +165,8 @@ theorem exists_contDiffOn_holderOnWith_fderiv_pi_inv_smul_integral_sub_inv_smul_
         (isCompact_closedBall c (r + 1)) (hgsC n)
       have hgc : ContDiff ℝ 1 (fun z ↦ (g n z : ℂ)) := by
         exact Complex.ofRealCLM.contDiff.comp ((hgsmooth n).of_le (by simp))
-      simpa only [L, Tn, conjWirtingerDeriv_apply, smul_eq_mul, mul_one] using
-        conjWirtingerDeriv_normalizedCauchy_smooth hgc hc x
+      simpa only [L, Tn, conjWirtingerDeriv_apply, smul_eq_mul, mul_one,
+        funext (cauchyTransform_apply _)] using hc.conjWirtingerDeriv_cauchyTransform hgc x
     have hseq : (fun n ↦ L (fderiv ℝ (Tn (φ n)) x)) = fun n ↦ (g (φ n) x : ℂ) := by
       funext n
       exact hn (φ n)

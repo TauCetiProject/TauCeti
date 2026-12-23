@@ -55,6 +55,7 @@ little theorem.
 * `TauCeti.Spectrum.Int.trivial`: the trivial absolute value of `ℤ`.
 * `TauCeti.Spectrum.Int.archimedean`: the archimedean branch `t ↦ |·| ^ t`, `t ∈ [0, 1]`.
 * `TauCeti.Spectrum.Int.padic`: the `p`-adic branch `c ↦ c ^ v_p(·)`, `c ∈ [0, 1]`.
+* `TauCeti.Spectrum.Int.padicParam`: the parameter `1 / p` of the `p`-adic branch.
 
 ## Main results
 
@@ -66,7 +67,10 @@ little theorem.
   `TauCeti.Spectrum.Int.archimedean_eq_padic_iff`, `TauCeti.Spectrum.Int.padic_eq_padic_iff`:
   the branches are injectively parametrized and meet only at the trivial point.
 * `TauCeti.Spectrum.Int.padic_apply_eq_padicNorm_rpow`: the `p`-adic branch consists of the
-  powers of the `p`-adic absolute value.
+  powers of the `p`-adic absolute value, and `TauCeti.Spectrum.Int.padic_padicParam_apply`: its
+  point with value `1 / p` at `p` is the `p`-adic absolute value.
+* `TauCeti.Spectrum.Int.isNonarchimedean_padic`: every point of a `p`-adic branch is
+  nonarchimedean.
 * `TauCeti.Spectrum.Int.continuous_archimedean`, `TauCeti.Spectrum.Int.continuous_padic`,
   `TauCeti.Spectrum.Int.instPathConnectedSpace`: the branches are paths and `M(ℤ)` is
   path-connected.
@@ -280,6 +284,20 @@ theorem padic_apply_eq_padicNorm_rpow {c : I} {t : ℝ} (ht : 0 < t)
   push_cast
   ring
 
+/-- The parameter `1 / p` of the `p`-adic branch, whose point is the `p`-adic absolute value
+(`padic_padicParam_apply`). -/
+noncomputable def padicParam : I :=
+  ⟨(p : ℝ)⁻¹, inv_nonneg.mpr (Nat.cast_nonneg p),
+    inv_le_one_of_one_le₀ (by exact_mod_cast hp.out.one_lt.le)⟩
+
+@[simp]
+theorem coe_padicParam : (padicParam p : ℝ) = (p : ℝ)⁻¹ :=
+  (rfl)
+
+/-- The point of the `p`-adic branch with value `1 / p` at `p` is the `p`-adic absolute value. -/
+theorem padic_padicParam_apply (n : ℤ) : padic p (padicParam p) n = padicNorm p n := by
+  rw [padic_apply_eq_padicNorm_rpow p one_pos (by simp [Real.rpow_neg_one]), Real.rpow_one]
+
 /-- The `p`-adic branch is injectively parametrized by the value at `p`. -/
 theorem padic_injective : Function.Injective (padic p) := fun c d h ↦
   Subtype.ext <| by simpa using congr($h p)
@@ -287,6 +305,23 @@ theorem padic_injective : Function.Injective (padic p) := fun c d h ↦
 @[simp]
 theorem padic_inj {c d : I} : padic p c = padic p d ↔ c = d :=
   (padic_injective p).eq_iff
+
+/-- Every point of the `p`-adic branch is nonarchimedean. -/
+theorem isNonarchimedean_padic (c : I) : IsNonarchimedean (padic p c) := by
+  intro a b
+  rcases eq_or_ne a 0 with rfl | ha
+  · simp
+  rcases eq_or_ne b 0 with rfl | hb
+  · simp
+  rcases eq_or_ne (a + b) 0 with hab | hab
+  · rw [hab, map_zero]
+    exact le_max_of_le_left (apply_nonneg _ _)
+  -- The ultrametric inequality `min (v_p a) (v_p b) ≤ v_p (a + b)`, and `c ≤ 1`.
+  have hle := padicValInt.min_le_padicValInt_add (p := p) hab
+  simp only [padic_apply_of_ne_zero p c, ha, hb, hab, ne_eq, not_false_eq_true]
+  rcases le_total (padicValInt p a) (padicValInt p b) with h | h
+  · exact (pow_le_pow_of_le_one (nonneg c) (le_one c) (by omega)).trans (le_max_left _ _)
+  · exact (pow_le_pow_of_le_one (nonneg c) (le_one c) (by omega)).trans (le_max_right _ _)
 
 end Padic
 

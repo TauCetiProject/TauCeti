@@ -47,9 +47,15 @@ two roots exchanged by `ρ` is fixed by `ρ`
 
 * `TauCeti.DynkinType.diagramRootPerm_mem_support`: the root permutation preserves the simple
   roots.
+* `TauCeti.DynkinType.mem_orbitIndices_diagramAut`: the orbits of the diagram automorphism on the
+  root indices are the orbits of the root permutation.
+* `TauCeti.DynkinType.exists_simpleIndex_pow_eq_of_sameCycle`: the orbit of a simple root consists
+  of simple roots.
 * `TauCeti.DynkinType.height_diagramRootPerm`,
   `TauCeti.DynkinType.weightDegree_root_eq_of_sameCycle`: the root permutation preserves heights,
   so the weight degree is constant on its orbits.
+* `TauCeti.DynkinType.exists_addMonoidHom_forall_sameCycle_root_pos`: some additive functional
+  on the weights is positive on every root of a given orbit.
 * `TauCeti.DynkinType.root_sub_root_notMem_range_root_of_sameCycle`,
   `TauCeti.DynkinType.root_add_root_ne_zero_of_sameCycle`: the difference of two roots of one
   orbit is not a root and their sum is not zero.
@@ -101,6 +107,22 @@ private theorem diagramAut_indexEquiv_mem_support (hσ : σ ∈ t.diagramSymmetr
       (diagramAut ht hσ).indexEquiv k ∈ (t.simplyConnectedBase ht).support := by
   simpa only [diagramAut_indexEquiv] using fun k => diagramRootPerm_mem_support ht hσ (k := k)
 
+/-- The orbit of a root index under the diagram automorphism of the pinned datum is its orbit
+under the root permutation. -/
+theorem mem_orbitIndices_diagramAut (hσ : σ ∈ t.diagramSymmetry) {α γ : Fin t.numRoots} :
+    γ ∈ (t.simplyConnectedRootDatum ht).orbitIndices (diagramAut ht hσ) α ↔
+      (diagramRootPerm ht hσ).SameCycle α γ := by
+  rw [RootPairing.mem_orbitIndices, diagramAut_indexEquiv]
+
+/-- **The orbit of a simple root consists of simple roots**: a root in the orbit of the `i`-th
+simple root under the root permutation of a diagram symmetry `σ` is the simple root of a node
+`(σ ^ n) i`. -/
+theorem exists_simpleIndex_pow_eq_of_sameCycle (hσ : σ ∈ t.diagramSymmetry) {i : Fin t.rank}
+    {γ : Fin t.numRoots} (h : (diagramRootPerm ht hσ).SameCycle (t.simpleIndex ht i) γ) :
+    ∃ n : ℕ, t.simpleIndex ht ((σ ^ n) i) = γ := by
+  obtain ⟨n, rfl⟩ := h.exists_nat_pow_eq
+  exact ⟨n, by rw [← diagramRootPerm_pow, diagramRootPerm_simpleIndex]⟩
+
 /-- **The root permutation of a diagram symmetry preserves heights.** -/
 @[simp] theorem height_diagramRootPerm (hσ : σ ∈ t.diagramSymmetry) (γ : Fin t.numRoots) :
     (t.simplyConnectedBase ht).height (diagramRootPerm ht hσ γ) =
@@ -124,6 +146,22 @@ theorem weightDegree_root_eq_of_sameCycle (hσ : σ ∈ t.diagramSymmetry) {α �
       t.weightDegree ht ((t.simplyConnectedRootDatum ht).root β) :=
   h.apply_eq_of_apply_eq (f := fun γ => t.weightDegree ht ((t.simplyConnectedRootDatum ht).root γ))
     (weightDegree_root_diagramRootPerm ht hσ)
+
+/-- **An orbit of roots lies on one side of a functional.** The roots of one orbit of the root
+permutation of a diagram symmetry are all positive or all negative, so some additive functional on
+the weights is positive on every root of the orbit: the weight degree or its negative. -/
+theorem exists_addMonoidHom_forall_sameCycle_root_pos (hσ : σ ∈ t.diagramSymmetry)
+    (α : Fin t.numRoots) :
+    ∃ degree : (Fin t.rank → ℤ) →+ ℚ, ∀ γ, (diagramRootPerm ht hσ).SameCycle α γ →
+      0 < degree ((t.simplyConnectedRootDatum ht).root γ) := by
+  rcases mem_posRoots_or_mem_negRoots (t.rationalRootSystem ht) (t.rationalBase ht) α
+    with hα | hα
+  · refine ⟨t.weightDegree ht, fun γ hγ => ?_⟩
+    rw [← weightDegree_root_eq_of_sameCycle ht hσ hγ]
+    exact t.weightDegree_root_pos ht hα
+  · refine ⟨-t.weightDegree ht, fun γ hγ => ?_⟩
+    rw [neg_apply, neg_pos, ← weightDegree_root_eq_of_sameCycle ht hσ hγ]
+    exact t.weightDegree_root_neg ht hα
 
 /-! ## Sums and differences of two roots of one orbit -/
 

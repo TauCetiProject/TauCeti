@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.SimplicialSet.InternalHom.Composition
+public import TauCeti.CategoryTheory.Monoidal.Mono
 
 /-!
 # Relative functors with a fixed restriction
@@ -19,6 +20,13 @@ When `i` is a monomorphism and `q` is an inner fibration this fibre is a quasica
 Its simplex, vertex and family APIs express the prescribed restriction without unfolding
 the fibre. Restriction along the identity leaves a terminal simplicial set, and fibre
 evaluation of its unique family is constant at the induced map of fibres.
+
+Relative functors with prescribed restrictions compose: if the restriction of a family of
+relative functors `X ⟶ Y` along `i` is `a`, and the restriction of a family `Y ⟶ Z` along `a`
+is `b`, then the restriction of their composite along `i` is `b`
+(`SSet.ihomOver.fixedRestriction.comp`). With the identities
+`SSet.ihomOver.fixedRestriction.id`, whose restriction along `i` is `i`, this composition is unital
+and associative, restricting the composition of `SSet.ihomOver`.
 
 ## References
 
@@ -190,6 +198,101 @@ lemma isTerminalId_from_evalFiber (a : {a : X ⟶ Y // a ≫ q = (𝟙 X) ≫ p}
   exact (ihomOver.ihomObj₀Equiv_evalFiber_app b
     (ihomOver.obj₀Equiv.symm ⟨a.val, by simpa using a.property⟩)).trans
       (by rw [Equiv.apply_symm_apply, Equiv.apply_symm_apply])
+
+/-! ### Composition and identities -/
+
+section Composition
+
+variable {W P : SSet.{u}} {r : Z ⟶ B} {s : W ⟶ B}
+  (b : {b : A ⟶ Z // b ≫ r = a.val ≫ q}) (c : {c : A ⟶ W // c ≫ s = b.val ≫ r})
+
+/-- Compose families with prescribed restrictions, holding their common parameter fixed. If the
+first family restricts along `i` to `a` and the second restricts along `a` to `b`, the
+composite restricts along `i` to `b`. -/
+noncomputable def compHom (f : P ⟶ fixedRestriction i a) (g : P ⟶ fixedRestriction a.val b) :
+    P ⟶ fixedRestriction i ⟨b.val, b.property.trans a.property⟩ :=
+  Subcomplex.lift
+    (ihomOver.compHom (f ≫ (fixedRestriction i a).ι) (g ≫ (fixedRestriction a.val b).ι))
+    ((range_le_fixedRestriction_iff i _ _).2 (by
+      have hf := (homEquiv i a f).property.2
+      have hg := (homEquiv a.val b g).property.2
+      rw [homEquiv_apply_coe] at hf hg
+      have ha : lift (fst A P ≫ a.val) (snd A P) = a.val ▷ P := by ext <;> simp
+      simp only [ihomOver.homEquiv_compHom_coe, comp_lift_assoc, hf, whiskerRight_snd, ha, hg]))
+
+/-- Forgetting the prescribed restrictions, the composite is the composite of relative
+families. -/
+@[reassoc (attr := simp)]
+lemma compHom_ι (f : P ⟶ fixedRestriction i a) (g : P ⟶ fixedRestriction a.val b) :
+    compHom i a b f g ≫ (fixedRestriction i ⟨b.val, b.property.trans a.property⟩).ι =
+      ihomOver.compHom (f ≫ (fixedRestriction i a).ι) (g ≫ (fixedRestriction a.val b).ι) :=
+  Subcomplex.lift_ι _ _
+
+/-- Composition of families with prescribed restrictions is natural in the parameter. -/
+@[simp]
+lemma comp_compHom {P' : SSet.{u}} (h : P' ⟶ P) (f : P ⟶ fixedRestriction i a)
+    (g : P ⟶ fixedRestriction a.val b) :
+    h ≫ compHom i a b f g = compHom i a b (h ≫ f) (h ≫ g) := by
+  rw [← cancel_mono (fixedRestriction i _).ι]
+  simp [ihomOver.comp_compHom]
+
+/-- The simplicial composition map for relative functors with prescribed restrictions. -/
+noncomputable def comp :
+    (fixedRestriction i a : SSet) ⊗ (fixedRestriction a.val b : SSet) ⟶
+      fixedRestriction i ⟨b.val, b.property.trans a.property⟩ :=
+  compHom i a b (fst _ _) (snd _ _)
+
+/-- After forgetting the prescribed restrictions, composition is relative composition. -/
+@[reassoc (attr := simp)]
+lemma comp_ι :
+    comp i a b ≫ (fixedRestriction i ⟨b.val, b.property.trans a.property⟩).ι =
+      ((fixedRestriction i a).ι ⊗ₘ (fixedRestriction a.val b).ι) ≫ ihomOver.comp p q r := by
+  rw [comp, compHom_ι, ← ihomOver.lift_comp, ← lift_fst_comp_snd_comp]
+
+/-- Pairing two families with prescribed restrictions and composing gives their composite. -/
+@[simp]
+lemma lift_comp (f : P ⟶ fixedRestriction i a) (g : P ⟶ fixedRestriction a.val b) :
+    lift f g ≫ comp i a b = compHom i a b f g := by
+  rw [comp, comp_compHom, lift_fst, lift_snd]
+
+/-- The identity relative functor, whose restriction along `i` is `i` itself. -/
+noncomputable def id (i : A ⟶ X) : 𝟙_ SSet.{u} ⟶ fixedRestriction (p := p) i ⟨i, rfl⟩ :=
+  Subcomplex.lift (ihomOver.id p) ((range_le_fixedRestriction_iff i _ _).2 (by
+    rw [ihomOver.homEquiv_apply_coe, ihomOver.id_ι, MonoidalClosed.id_eq, uncurry_curry,
+      rightUnitor_hom, whiskerRight_fst]))
+
+/-- Forgetting the prescribed restriction sends the identity to the relative identity. -/
+@[reassoc (attr := simp)]
+lemma id_ι (i : A ⟶ X) : id (p := p) i ≫ (fixedRestriction i ⟨i, rfl⟩).ι = ihomOver.id p :=
+  Subcomplex.lift_ι _ _
+
+/-- Left unit law for relative functors with prescribed restrictions. -/
+@[reassoc (attr := simp)]
+lemma id_comp :
+    (λ_ (fixedRestriction i a : SSet)).inv ≫ id i ▷ _ ≫ comp i ⟨i, rfl⟩ a = 𝟙 _ :=
+  TauCeti.leftUnitor_inv_whiskerRight_comp_eq_id_of_mono _ _ (id_ι i) (comp_ι i ⟨i, rfl⟩ a)
+    (ihomOver.id_comp p q)
+
+/-- Right unit law for relative functors with prescribed restrictions. -/
+@[reassoc (attr := simp)]
+lemma comp_id :
+    (ρ_ (fixedRestriction i a : SSet)).inv ≫ _ ◁ id a.val ≫
+      comp i a ⟨a.val, rfl⟩ = 𝟙 _ :=
+  TauCeti.rightUnitor_inv_whiskerLeft_comp_eq_id_of_mono _ _ (id_ι a.val) (comp_ι i a ⟨a.val, rfl⟩)
+    (ihomOver.comp_id p q)
+
+/-- Associativity of composition of relative functors with prescribed restrictions. -/
+@[reassoc]
+lemma assoc :
+    (α_ (fixedRestriction i a : SSet) (fixedRestriction a.val b : SSet)
+      (fixedRestriction b.val c : SSet)).inv ≫ comp i a b ▷ _ ≫
+        comp i ⟨b.val, b.property.trans a.property⟩ c =
+      _ ◁ comp a.val b c ≫ comp i a ⟨c.val, c.property.trans b.property⟩ :=
+  TauCeti.associator_inv_whiskerRight_comp_eq_whiskerLeft_comp_of_mono _ _ _ _ _ _
+    (comp_ι i a b) (comp_ι a.val b c) (comp_ι i ⟨b.val, b.property.trans a.property⟩ c)
+    (comp_ι i a ⟨c.val, c.property.trans b.property⟩) (ihomOver.assoc p q r s)
+
+end Composition
 
 end fixedRestriction
 

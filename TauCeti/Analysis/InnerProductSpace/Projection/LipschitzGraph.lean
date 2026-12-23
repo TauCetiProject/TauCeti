@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.Projection.Chord
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Data.Set.Function
+import TauCeti.Analysis.Normed.Module.Ball.LipschitzExtension
 
 /-!
 # Orthogonal projection of sets with bounded normal chords
@@ -15,6 +16,8 @@ import Mathlib.Data.Set.Function
 A set whose normal chords are bounded by `L` times its horizontal chords is a Lipschitz graph
 over its projection onto a subspace. Its canonical height and the inverse of horizontal
 projection are Lipschitz, and a finite-dimensional normal space permits extending the height.
+When the selected heights lie in a fixed closed ball, the extended height can take values in
+that ball with twice the extension constant.
 The stronger bound by `L / (1 + L)` times the full chord length is a sufficient criterion.
 -/
 
@@ -124,6 +127,28 @@ theorem IsOrthogonalLipschitzGraph.exists_lipschitz_extension [FiniteDimensional
   dsimp only
   rw [← heq (mem_image_of_mem _ hx)]
   simp [h.injOn_orthogonalProjectionOnto, hx]
+
+/-- Extend the height to the entire horizontal space while retaining the closed-ball bound.
+The extended graph contains the selected points, with twice the Lipschitz extension constant. -/
+theorem IsOrthogonalLipschitzGraph.exists_lipschitz_extension_mem_closedBall
+    [FiniteDimensional ℝ Sᗮ] (hA : IsOrthogonalLipschitzGraph S A L)
+    (c : Sᗮ) {q : ℝ} (hq : 0 ≤ q)
+    (hheight : ∀ z ∈ A, dist (Sᗮ.orthogonalProjectionOnto z) c ≤ q) :
+    ∃ u : S → Sᗮ, LipschitzWith (2 * (lipschitzExtensionConstant Sᗮ * L)) u ∧
+      EqOn u (S.orthogonalGraphHeight A) (S.orthogonalProjectionOnto '' A) ∧
+      A ⊆ range (fun z : S ↦ (z : E) + (u z : E)) ∧ ∀ z, u z ∈ Metric.closedBall c q := by
+  have hball : MapsTo (S.orthogonalGraphHeight A) (S.orthogonalProjectionOnto '' A)
+      (Metric.closedBall c q) := by
+    refine Set.mapsTo_image_iff.mpr fun x hx ↦ ?_
+    rw [Function.comp_apply,
+      S.orthogonalGraphHeight_orthogonalProjectionOnto hA.injOn_orthogonalProjectionOnto hx]
+    exact Metric.mem_closedBall.mpr (hheight x hx)
+  obtain ⟨u, hu, he, hb⟩ :=
+    hA.lipschitzOnWith_orthogonalGraphHeight.extend_finite_dimension_mem_closedBall hq hball
+  refine ⟨u, hu, he, ?_, hb⟩
+  intro x hx
+  obtain ⟨z, hz, hzx⟩ := hA.mem_iff.mp hx
+  exact ⟨z, (congrArg (fun w : Sᗮ ↦ (z : E) + (w : E)) (he hz)).trans hzx⟩
 
 /-- The natural slope bound constructs an orthogonal Lipschitz graph. -/
 theorem isOrthogonalLipschitzGraph_of_normalChord_le

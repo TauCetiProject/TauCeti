@@ -27,6 +27,8 @@ used to obtain a basis of joint Hecke eigenforms.
 * `TauCeti.FramedHermitianSpace.algebraicModularFormsPairing`: the pairing, with
   `isInvariantSesqForm_algebraicModularFormsPairing`, `isSymm_algebraicModularFormsPairing` and
   `algebraicModularFormsPairing_self_eq_zero_iff` and `re_algebraicModularFormsPairing_self_pos`.
+* `TauCeti.FramedHermitianSpace.isInvariantSesqForm_coefficientRep`: a form invariant under `ρ` is
+  invariant under the coefficient representation.
 
 ## Provenance
 
@@ -48,6 +50,15 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {ι : Type*} [Finty
   (V : FramedHermitianSpace E (1 : ι → ℤˣ))
   (ρ : Representation 𝕜 (infiniteAdelicUnitaryGroup E (1 : ι → ℤˣ)) W)
   {B : W →ₗ⋆[𝕜] W →ₗ[𝕜] 𝕜}
+
+omit [Module ℚ 𝕜] in
+variable {ρ} in
+/-- A sesquilinear form invariant under `ρ` is invariant under the coefficient representation
+`γ ↦ ρ((x⁻¹ γ x)_∞)`. -/
+theorem isInvariantSesqForm_coefficientRep (hB : IsInvariantSesqForm ρ B) :
+    IsInvariantSesqForm (V.coefficientRep ρ) B := by
+  rw [coefficientRep_def]
+  exact hB.comp V.infiniteRationalEmbedding
 
 variable (B) in
 /-- **The invariant pairing of algebraic modular forms**

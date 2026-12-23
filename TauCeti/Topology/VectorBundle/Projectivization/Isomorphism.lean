@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Topology.VectorBundle.Projectivization.StiefelWhitney
 public import TauCeti.Topology.VectorBundle.Riemannian.WithFiberMetric
-import TauCeti.Topology.VectorBundle.Riemannian.Induced
+import TauCeti.Topology.VectorBundle.Riemannian.Induced.Basic
 import TauCeti.Topology.VectorBundle.Riemannian.MetricChange.Basic
 
 /-!
@@ -145,8 +145,7 @@ end Riemannian
 section WithFiberMetric
 
 variable {E : B → Type} [TopologicalSpace (TotalSpace F E)] [∀ b, TopologicalSpace (E b)]
-  [∀ b, AddCommGroup (E b)] [∀ b, Module ℝ (E b)] [∀ b, IsTopologicalAddGroup (E b)]
-  [∀ b, ContinuousConstSMul ℝ (E b)] [FiberBundle F E] [VectorBundle ℝ F E]
+  [∀ b, AddCommGroup (E b)] [∀ b, Module ℝ (E b)] [FiberBundle F E] [VectorBundle ℝ F E]
 
 /-- **Naturality under bundle isomorphisms for bundles with no metric of their own.** Let
 `f : B' → B` be a continuous map of compact spaces and `Φ b : E' b ≃L E (f b)` linear isomorphisms
@@ -156,8 +155,7 @@ along `f` of the classes of `E` computed with `g` are the classes of `E'` comput
 theorem singularCohomologyMap_stiefelWhitneyClass_withFiberMetric_of_continuousLinearEquiv
     {E' : B' → Type}
     [TopologicalSpace (TotalSpace F' E')] [∀ b, TopologicalSpace (E' b)]
-    [∀ b, AddCommGroup (E' b)] [∀ b, Module ℝ (E' b)] [∀ b, IsTopologicalAddGroup (E' b)]
-    [∀ b, ContinuousConstSMul ℝ (E' b)] [FiberBundle F' E'] [VectorBundle ℝ F' E']
+    [∀ b, AddCommGroup (E' b)] [∀ b, Module ℝ (E' b)] [FiberBundle F' E'] [VectorBundle ℝ F' E']
     (g' : ContinuousRiemannianMetric F' E') (g : ContinuousRiemannianMetric F E)
     {f : C(B', B)} {Φ : ∀ b, E' b ≃L[ℝ] E (f b)}
     (hΦ : Continuous fun v : TotalSpace F' E' ↦ TotalSpace.mk' F (f v.proj) (Φ v.proj v.snd))
@@ -183,8 +181,7 @@ For continuous Riemannian metrics `g'` on `E'` and `g` on `E`, the classes of `E
 `g'` are those of `E` computed with `g`. -/
 theorem stiefelWhitneyClass_withFiberMetric_eq_of_continuousLinearEquiv {E' : B → Type}
     [TopologicalSpace (TotalSpace F' E')] [∀ b, TopologicalSpace (E' b)]
-    [∀ b, AddCommGroup (E' b)] [∀ b, Module ℝ (E' b)] [∀ b, IsTopologicalAddGroup (E' b)]
-    [∀ b, ContinuousConstSMul ℝ (E' b)] [FiberBundle F' E'] [VectorBundle ℝ F' E']
+    [∀ b, AddCommGroup (E' b)] [∀ b, Module ℝ (E' b)] [FiberBundle F' E'] [VectorBundle ℝ F' E']
     (g' : ContinuousRiemannianMetric F' E') (g : ContinuousRiemannianMetric F E)
     {Φ : ∀ b, E' b ≃L[ℝ] E b}
     (hΦ : Continuous fun v : TotalSpace F' E' ↦ TotalSpace.mk' F v.proj (Φ v.proj v.snd))

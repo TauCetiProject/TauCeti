@@ -9,6 +9,8 @@ public import Mathlib.RingTheory.AdicCompletion.Completeness
 public import Mathlib.RingTheory.Ideal.Span
 public import Mathlib.RingTheory.MvPowerSeries.Basic
 public import Mathlib.RingTheory.MvPowerSeries.Order
+public import Mathlib.RingTheory.MvPowerSeries.Rename
+public import TauCeti.RingTheory.MvPowerSeries.Equiv
 
 /-!
 # Variable and monomial ideals of multivariate power series
@@ -19,6 +21,10 @@ having zero constant coefficient.
 
 The comparison uses Mathlib's power-series completion equivalence
 `MvPowerSeries.toAdicCompletionAlgEquiv` and `AdicCompletion.pow_smul_top_eq_ker_eval`.
+
+Variable ideals also pull back cleanly along variable renaming
+(`MvPowerSeries.comap_renameEquiv_span_image_X`) and under splitting variables via `sumAlgEquiv`
+(`MvPowerSeries.comap_sumAlgEquiv_span_range_X`).
 
 ## Monomial ideals
 
@@ -66,6 +72,31 @@ theorem exists_le_of_mem_span_monomial_of_coeff_ne_zero {S : Set (σ →₀ ℕ)
 
 end Semiring
 
+/-- Pulling back a variable ideal along a renaming pulls back its set of indices. -/
+theorem comap_renameEquiv_span_image_X {σ τ R : Type*} [CommSemiring R] (e : σ ≃ τ) (s : Set τ) :
+    (Ideal.span ((X : τ → MvPowerSeries τ R) '' s)).comap (renameEquiv R e).toRingHom =
+      Ideal.span ((X : σ → MvPowerSeries σ R) '' (e ⁻¹' s)) := by
+  have hX (i : τ) :
+      ((renameEquiv R e).toRingEquiv.symm : MvPowerSeries τ R →+* MvPowerSeries σ R) (X i) =
+        X (e.symm i) := by
+    simp [renameEquiv_symm]
+  rw [RingEquiv.toRingHom_eq_coe, ← Ideal.map_symm, Ideal.map_span, Set.image_image]
+  simp only [hX, ← Set.image_image, Equiv.image_symm_eq_preimage]
+
+/-- Pulling back the variable ideal of the outer power series along `sumAlgEquiv` gives the
+ideal of left-summand variables in the original power series ring. -/
+theorem comap_sumAlgEquiv_span_range_X {σ τ R : Type*} [Semiring R] :
+    (Ideal.span (Set.range (X : σ → MvPowerSeries σ (MvPowerSeries τ R)))).comap
+        (sumAlgEquiv ℕ R σ τ).toRingHom =
+      Ideal.span ((X : σ ⊕ τ → MvPowerSeries (σ ⊕ τ) R) '' Set.range Sum.inl) := by
+  have hX (i : σ) :
+      ((sumAlgEquiv ℕ R σ τ).toRingEquiv.symm :
+        MvPowerSeries σ (MvPowerSeries τ R) →+* MvPowerSeries (σ ⊕ τ) R) (X i) = X (.inl i) :=
+    sumAlgEquiv_symm_X (R := ℕ) i
+  rw [RingEquiv.toRingHom_eq_coe, ← Ideal.map_symm, Ideal.map_span, ← Set.range_comp,
+    ← Set.range_comp]
+  simp only [Function.comp_def, hX]
+
 section CommRing
 
 variable {σ R : Type*} [Finite σ] [CommRing R]
@@ -110,6 +141,13 @@ theorem mem_pow_span_range_X_iff_le_order {f : MvPowerSeries σ R} {n : ℕ} :
   · intro h d hd
     rw [coeff_truncTotal _ hd]
     exact coeff_of_lt_order ((Nat.cast_lt.mpr hd).trans_le h)
+
+/-- A series is congruent to its truncation below total degree `n` modulo the `n`-th power of the
+ideal of the variables. -/
+theorem sub_truncTotal_mem_pow_span_range_X (n : ℕ) (f : MvPowerSeries σ R) :
+    f - (truncTotal n f : MvPolynomial σ R) ∈ Ideal.span (Set.range X) ^ n :=
+  mem_pow_span_range_X_iff_le_order.mpr <| nat_le_order fun d hd ↦ by
+    rw [map_sub, MvPolynomial.coeff_coe, coeff_truncTotal _ hd, sub_self]
 
 /-- A formal series in finitely many variables belongs to the variable ideal exactly when
 its constant coefficient vanishes. -/

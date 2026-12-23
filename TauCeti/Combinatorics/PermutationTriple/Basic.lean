@@ -12,6 +12,7 @@ public import Mathlib.Tactic.Group
 public import TauCeti.GroupTheory.Perm.Centralizer.Basic
 import TauCeti.GroupTheory.GroupAction.Closure
 import TauCeti.GroupTheory.Perm.Basic
+import TauCeti.GroupTheory.Perm.PermCongr
 
 /-!
 # Permutation triples
@@ -417,6 +418,16 @@ theorem closure_triple_eq_monodromyGroup :
     rintro x (rfl | rfl | rfl) <;> simp))
     (Subgroup.closure_mono (by intro x hx; simp only [Set.mem_insert_iff] at hx ⊢; tauto))
 
+/-- As elements of the monodromy group, the first two components generate the whole monodromy
+group. -/
+theorem closure_pair_mk_eq_top :
+    Subgroup.closure ({⟨t.σ0, t.σ0_mem_monodromyGroup⟩, ⟨t.σ1, t.σ1_mem_monodromyGroup⟩} :
+      Set t.monodromyGroup) = ⊤ := by
+  rw [← Subgroup.map_subtype_inj, MonoidHom.map_closure]
+  simp only [Set.image_insert_eq, Set.image_singleton, Subgroup.coe_subtype]
+  rw [closure_pair_eq_monodromyGroup, ← MonoidHom.range_eq_map]
+  simp
+
 variable {t}
 
 /-- The two generators may be replaced by their inverses: this is the invariance of the monodromy
@@ -457,6 +468,15 @@ theorem IsConnected.ne_zero (ht : t.IsConnected) : n ≠ 0 := ht.1
 
 theorem IsConnected.isPretransitive (ht : t.IsConnected) :
     MulAction.IsPretransitive t.monodromyGroup (Fin n) := ht.2
+
+/-- A triple whose monodromy group is a permutation group `G` of a type `X`, transported to the
+sheets along a numbering `e : X ≃ Fin n`, is connected iff `X` is nonempty and `G` is transitive
+on `X`. -/
+theorem isConnected_iff_of_monodromyGroup_eq_map {X : Type*} (e : X ≃ Fin n)
+    (G : Subgroup (Perm X)) (h : t.monodromyGroup = G.map e.permCongrHom.toMonoidHom) :
+    t.IsConnected ↔ Nonempty X ∧ MulAction.IsPretransitive G X := by
+  rw [isConnected_iff, h, e.isPretransitive_map_permCongrHom_iff, ← Nat.pos_iff_ne_zero,
+    Fin.pos_iff_nonempty, e.nonempty_congr]
 
 /-- Connectedness only depends on the isomorphism class of a triple. -/
 @[simp] theorem isConnected_smul_iff (τ : Perm (Fin n)) (t : PermutationTriple n) :
@@ -618,14 +638,9 @@ theorem mapMonodromy_conj_comp (τ : Perm (Fin m)) :
 
 /-- The monodromy group of the image triple is the image of the representation. -/
 theorem monodromyGroup_mapMonodromy : (t.mapMonodromy f).monodromyGroup = f.range := by
-  have hgen : Subgroup.closure ({⟨t.σ0, t.σ0_mem_monodromyGroup⟩,
-      ⟨t.σ1, t.σ1_mem_monodromyGroup⟩} : Set t.monodromyGroup) = ⊤ := by
-    rw [← Subgroup.map_subtype_inj, MonoidHom.map_closure]
-    simp only [Set.image_insert_eq, Set.image_singleton, Subgroup.coe_subtype]
-    rw [closure_pair_eq_monodromyGroup, ← MonoidHom.range_eq_map]
-    simp
   rw [monodromyGroup, mapMonodromy_σ0, mapMonodromy_σ1, ← Set.image_singleton,
-    ← Set.image_insert_eq, ← MonoidHom.map_closure, hgen, MonoidHom.range_eq_map]
+    ← Set.image_insert_eq, ← MonoidHom.map_closure, closure_pair_mk_eq_top,
+    MonoidHom.range_eq_map]
 
 /-- The image triple is connected exactly when it has a sheet and the image of the
 representation is transitive on its sheets. -/

@@ -49,8 +49,7 @@ theorem exists_isRoot_cyclicIsogenyPolynomial_of_relIndex (hK : Module.finrank �
   obtain ⟨M, hM⟩ := exists_periodPair_lattice_eq hK hσ (nonZeroDivisors.ne_zero J.property)
   rw [jInvariant_eq hK hσ I hL, jInvariant_eq hK hσ J hM]
   apply PeriodPair.exists_isRoot_cyclicIsogenyPolynomial_of_relIndex hn
-  · rw [← SetLike.coe_subset_coe, hL, hM]
-    exact Set.image_mono hle
+  · exact lattice_le_of_le hM hL hle
   · have hL' : L.lattice.toAddSubgroup =
         I.val.coeToSubmodule.toAddSubgroup.map σ.toAddMonoidHom :=
       SetLike.coe_injective hL

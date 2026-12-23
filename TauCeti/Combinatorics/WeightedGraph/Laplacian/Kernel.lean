@@ -151,7 +151,7 @@ theorem finrank_ker_normalizedLaplacian [Fintype (positiveGraph W).ConnectedComp
     Module.finrank ℝ (LinearMap.ker (Matrix.toLin' (randomWalkLaplacian W))) =
       Fintype.card (positiveGraph W).ConnectedComponent := by
   have hd (i : V) (hi : degree W i ≠ 0) : 0 < √(degree W i) :=
-    Real.sqrt_pos.2 ((degree_nonneg (hW.nonneg i)).lt_of_ne' hi)
+    sqrt_degree_pos_of_ne_zero (hW.nonneg i) hi
   have hdim := (finrank_ker_laplacian hW).2
   rw [toLin'_apply'] at hdim
   refine ⟨fun g ↦ ?_, ?_, ?_⟩

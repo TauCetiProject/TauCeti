@@ -27,7 +27,10 @@ bilinear in `(Ψ, v)`, since the lift, the naming of operators and the real inse
 
 ## Main results
 
-* `TauCeti.WeilData.modDatum_def`: the datum modulo `𝔪` unfolded.
+* `TauCeti.WeilData.modDatum_def`: the datum modulo `𝔪` unfolded, and
+  `TauCeti.WeilData.modDatum_eq_realIntegrated`: it is named by the lift of `Ψ`.
+* `TauCeti.WeilData.modDatum_one_left`: the datum modulo `𝔪` of the constant function `1` is the
+  real insertion of the Fock vector into the vacuum, so the vacuum is a datum modulo every `𝔪`.
 * `TauCeti.WeilData.modDatum_add_left`, `TauCeti.WeilData.modDatum_smul_left`,
   `TauCeti.WeilData.modDatum_add_right`, `TauCeti.WeilData.modDatum_smul_right`: the datum modulo
   `𝔪` is complex bilinear in `(Ψ, v)`.
@@ -49,6 +52,7 @@ noncomputable section
 
 open IsDedekindDomain IsDedekindDomain.FiniteAdeleRing NumberField
 open TauCeti.GlobalNumberFields
+open scoped NumberField.AdeleRing
 
 namespace TauCeti.WeilData
 
@@ -78,6 +82,42 @@ theorem modDatum_def (Ψ : (ι → integralAdeles (𝓞 E) E ⧸ completedIdeal 
           𝔪.finitePart_ne_bot Ψ)
         (W.dataVacuum ε)) :=
   (rfl)
+
+/-- The datum modulo `𝔪` is the real insertion of `v` into the datum named by the lift of `Ψ`, a
+Schwartz–Bruhat function above the support of `𝔪`. -/
+theorem modDatum_eq_realIntegrated
+    (Ψ : (ι → integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) → ℂ)
+    (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) ε)) :
+    W.modDatum h𝔪 Ψ v = W.realIntegrated ε v
+      (W.schrodingerOp ε h𝔪.indicatorOne_support_mul_star_eq_zero
+        ⟨integralBoxResidueLift (𝔪.support : Set (HeightOneSpectrum (𝓞 E))) 𝔪.finitePart Ψ,
+          W.mem_range_schrodingerCombination h𝔪.indicatorOne_support_mul_star_eq_zero
+            (isSchwartzBruhatAbove_integralBoxResidueLift _ 𝔪.finitePart_ne_bot Ψ)⟩
+        (W.dataVacuum ε)) := by
+  rw [modDatum_def]
+  congr 3
+  exact Subtype.ext (W.coe_integralBoxResidueLiftRange _ 𝔪.finitePart_ne_bot Ψ)
+
+/-- The datum modulo `𝔪` of the constant function `1` and a Fock vector `v` is the real insertion of
+`v` into the vacuum. -/
+@[simp]
+theorem modDatum_one_left (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) ε)) :
+    W.modDatum h𝔪 (1 : (ι → integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) → ℂ) v =
+      W.realIntegrated ε v (W.dataVacuum ε) := by
+  have hc := h𝔪.indicatorOne_support_mul_star_eq_zero
+  -- The lift of `1` is the indicator of the box, which names the vacuum projection above `𝔪`.
+  have h : (integralBox (K := E) (ι := ι) (𝔪.support : Set (HeightOneSpectrum (𝓞 E))) :
+      Set (ι → 𝔸ᶠ[E])).indicator (fun _ ↦ (1 : ℂ)) ∈
+        LinearMap.range (W.schrodingerCombination 𝔪.support) := by
+    simpa only [OpenAddSubgroup.coe_toAddSubgroup] using
+      W.mem_range_schrodingerCombination hc (isSchwartzBruhatAbove_integralBox (K := E) (ι := ι) _)
+  have h₁ : W.schrodingerOp ε hc (W.integralBoxResidueLiftRange hc 𝔪.finitePart_ne_bot 1) =
+      W.projOn ε 𝔪.support := by
+    rw [← W.schrodingerOp_indicator hc h]
+    congr 1
+    exact Subtype.ext ((W.coe_integralBoxResidueLiftRange hc 𝔪.finitePart_ne_bot 1).trans
+      (integralBoxResidueLift_one _ _))
+  rw [modDatum_def, h₁, projOn_dataVacuum]
 
 /-- The datum modulo `𝔪` is additive in the function of residues. -/
 theorem modDatum_add_left (Ψ Ψ' : (ι → integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) → ℂ)

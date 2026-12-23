@@ -69,11 +69,15 @@ indices; the statements about `lineDerivCLM`, the classical derivatives and the 
   is the iterated Fréchet derivative evaluated on the directions.
 * `TestFunction.lineDerivOp_comm` and `TestFunction.lineDeriv_lineDerivOp_comm`: directional
   derivatives of test functions commute.
+* `TestFunction.lineDeriv_lineDerivOp_eq_fderiv_fderiv`: the classical directional derivative of
+  `∂_{v} φ` in the direction `w` is `D²φ(x) v w`.
 * `TestFunction.lineDerivOp_laplacianCLM`: the Laplacian of test functions commutes with
   directional derivatives.
 * `TestFunction.lineDeriv_fun_smul_of_differentiableOn`: the product of a `C^n` test function on
   `Ω`, `1 ≤ n`, with a function differentiable on `Ω`, valued in a normed ring that is a real
   normed space and acts continuously, obeys the product rule.
+* `TestFunction.lineDerivOp_smulLeftCLM_apply`: the product rule for the multiplication
+  `TestFunction.smulLeftCLM` of a test function by a smooth function.
 * `TestFunction.sum_lineDerivCLM_lineDerivCLM_apply`: summing the second directional derivatives
   of a `C^n` test function along an orthonormal basis, taken through `C^k` and `C^l` test
   functions with `k + 1 ≤ n` and `l + 1 ≤ k`, evaluates pointwise to its classical Laplacian.
@@ -81,6 +85,9 @@ indices; the statements about `lineDerivCLM`, the classical derivatives and the 
   classical Laplacian.
 * `TestFunction.integrable_laplacian_smul`: `x ↦ Δφ(x) • u x` is integrable for a `C^n` test
   function `φ` on `Ω` with `2 ≤ n` when `u` is locally integrable on `Ω`.
+* `TestFunction.norm_integral_laplacian_smul_le_mul_setIntegral_norm`: the pairing
+  `∫ Δψ • u` of a `C^n` test function `ψ` with a locally integrable `u` has norm at most
+  `sup |Δψ| ∫_{tsupport ψ} ‖u‖`.
 * `TestFunction.lineDerivCLM_apply_eq_inner`: `∂_{v} φ x = ⟪v, ∇φ x⟫` for a scalar `C^n` test
   function `φ`, with the derivative taken as a `C^k` test function, `k + 1 ≤ n`.
 * `TauCeti.exists_testFunction_mul`: for a `C^n` test function `φ` on `U`, `1 ≤ n`, and `ζ` that
@@ -293,6 +300,13 @@ theorem lineDeriv_lineDerivOp_comm (φ : 𝓓(Ω, F)) (v w x : E) :
     lineDeriv ℝ (∂_{v} φ : 𝓓(Ω, F)) x w = lineDeriv ℝ (∂_{w} φ : 𝓓(Ω, F)) x v := by
   rw [← lineDerivOp_apply, ← lineDerivOp_apply, lineDerivOp_comm]
 
+/-- The classical directional derivative of `∂_{v} φ` in the direction `w` is the second Fréchet
+derivative `D²φ(x) v w`. -/
+theorem lineDeriv_lineDerivOp_eq_fderiv_fderiv (φ : 𝓓(Ω, F)) (v w x : E) :
+    lineDeriv ℝ (∂_{v} φ : 𝓓(Ω, F)) x w = fderiv ℝ (fderiv ℝ (φ : E → F)) x v w := by
+  rw [lineDeriv_lineDerivOp_comm, ← lineDerivOp_apply, lineDerivOp_eq_lineDerivCLM ℝ,
+    lineDerivOp_eq_lineDerivCLM ℝ, lineDerivCLM_lineDerivCLM_apply φ le_top le_top]
+
 /-! ### Multiplication by a function differentiable on `Ω` -/
 
 /-- **The product rule for a `C^n` test function, `1 ≤ n`, times a function differentiable on
@@ -319,6 +333,15 @@ theorem lineDeriv_fun_smul_of_differentiableOn {R : Type*} [NormedRing R] [Norme
     have hx' : x ∉ tsupport fun y => g y • φ y := fun h ↦ hx (tsupport_smul_subset_right g φ h)
     rw [TauCeti.lineDeriv_of_notMem_tsupport hx', TauCeti.lineDeriv_of_notMem_tsupport hx,
       image_eq_zero_of_notMem_tsupport hx, smul_zero, smul_zero, add_zero]
+
+/-- **The product rule for `TestFunction.smulLeftCLM`**: for a smooth `g`, the directional
+derivative of the test function `g φ` is `∂_v (g φ) = g ∂_v φ + (∂_v g) φ`. -/
+theorem lineDerivOp_smulLeftCLM_apply {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAlgebra ℝ 𝕜] [NormedSpace 𝕜 F] {g : E → 𝕜} (hg : ContDiff ℝ ∞ g)
+    (φ : 𝓓(Ω, F)) (v x : E) :
+    ∂_{v} (smulLeftCLM Ω F ⊤ g φ) x = g x • ∂_{v} φ x + fderiv ℝ g x v • φ x := by
+  rw [lineDerivOp_apply, smulLeftCLM_apply hg, lineDerivOp_apply,
+    lineDeriv_fun_smul_of_differentiableOn (hg.differentiable (by simp)).differentiableOn φ le_top]
 
 end TestFunction
 
@@ -369,6 +392,25 @@ theorem integrable_laplacian_smul [MeasurableSpace E] [OpensMeasurableSpace E] {
       (one_add_one_eq_two.trans_le hn) (zero_add 1).le b] using
     (∑ i, (lineDerivCLM ℝ (b i) (lineDerivCLM ℝ (b i) φ : 𝓓^{1}(Ω, ℝ)) :
       𝓓^{0}(Ω, ℝ))).integrable_smul hu
+
+open MeasureTheory InnerProductSpace Laplacian in
+/-- The pairing of a function `u` locally integrable on `Ω` with the Laplacian of a `C^n` test
+function `ψ` on `Ω` has norm at most a bound `C` for `|Δψ|` times the integral of `‖u‖` over the
+support of `ψ`. -/
+theorem norm_integral_laplacian_smul_le_mul_setIntegral_norm [MeasurableSpace E]
+    [OpensMeasurableSpace E] {μ : Measure E} {n : ℕ∞} (ψ : 𝓓^{n}(Ω, ℝ)) {u : E → F}
+    (hu : LocallyIntegrableOn u Ω μ) {C : ℝ} (hC : ∀ x, |Δ (ψ : E → ℝ) x| ≤ C) :
+    ‖∫ x, Δ (ψ : E → ℝ) x • u x ∂μ‖ ≤ C * ∫ x in tsupport (ψ : E → ℝ), ‖u x‖ ∂μ := by
+  have hK : IsCompact (tsupport (ψ : E → ℝ)) := ψ.hasCompactSupport.isCompact
+  have hCu : IntegrableOn (fun x ↦ C * ‖u x‖) (tsupport (ψ : E → ℝ)) μ :=
+    (hu.integrableOn_compact_subset ψ.tsupport_subset hK).norm.const_mul C
+  rw [← integral_const_mul, ← integral_indicator hK.measurableSet]
+  refine norm_integral_le_of_norm_le (hCu.integrable_indicator hK.measurableSet)
+    (.of_forall fun x ↦ ?_)
+  by_cases hx : x ∈ tsupport (ψ : E → ℝ)
+  · rw [Set.indicator_of_mem hx, norm_smul, Real.norm_eq_abs]
+    exact mul_le_mul_of_nonneg_right (hC x) (norm_nonneg _)
+  · rw [Set.indicator_of_notMem hx, TauCeti.laplacian_of_notMem_tsupport hx, zero_smul, norm_zero]
 
 end TestFunction
 

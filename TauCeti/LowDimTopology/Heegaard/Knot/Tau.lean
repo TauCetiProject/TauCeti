@@ -110,13 +110,6 @@ theorem tau_def (h : H.IsKnotGrading χ w z M A) :
     h.tau hd = -(h.knotMinusHomologyAlexanderGrading hd).supNonTorsionDegree :=
   (rfl)
 
-/-- `U` lowers the Alexander grading of `HFK⁻` by one, in the form used by the non-torsion degree
-API. -/
-private theorem X_smul_mem_piece_sub_one (h : H.IsKnotGrading χ w z M A) {p : ℤ}
-    {y : H.knotMinusHomology χ w z hd} (hy : y ∈ (h.knotMinusHomologyAlexanderGrading hd).piece p) :
-    (X : (ZMod 2)[X]) • y ∈ (h.knotMinusHomologyAlexanderGrading hd).piece (p - (1 : ℕ)) := by
-  simpa using h.X_smul_mem_knotMinusHomologyAlexanderGrading_piece hy
-
 /-- An upper bound `a₀` for the Alexander gradings of the generators bounds the non-torsion degrees
 of `HFK⁻`: a nonzero class of degree `a` is the class of a nonzero cycle of degree `a`, which
 involves a generator `x` with `a ≤ A(x)`. -/
@@ -189,8 +182,9 @@ theorem tau_eq_neg_of_forall_le (h : H.IsKnotGrading χ w z M A) (x₀ : H.Gener
   -- The class of `x₀` is not torsion: no power of `U` kills it.
   have hmem : A x₀ ∈ (h.knotMinusHomologyAlexanderGrading hd).nonTorsionDegrees := by
     refine InternalGrading.mem_nonTorsionDegrees.mpr ⟨_, hc₀, fun ht => ?_⟩
+    -- The degree `p - 1` given by `U` matches `p - ((1 : ℕ) : ℤ)` by unfolding the cast.
     obtain ⟨k, hk⟩ := (InternalGrading.mem_torsion_iff_exists_X_pow_smul_eq_zero one_ne_zero
-      (fun _ _ hy => h.X_smul_mem_piece_sub_one hy) hc₀).mp ht
+      (fun _ _ hy => h.X_smul_mem_knotMinusHomologyAlexanderGrading_piece hy) hc₀).mp ht
     rw [← map_smul, LinearMap.homologyπ_eq_zero_iff, Submodule.coe_smul] at hk
     exact hbd k (by simpa [c₀, Finsupp.smul_single] using hk)
   rw [tau_def, InternalGrading.supNonTorsionDegree_def,

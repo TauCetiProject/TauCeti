@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Contraction
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Cohomology.Basic
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Dual
+public import TauCeti.Algebra.Category.FrobeniusModuleCat.Matrix.Basic
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.SemilinearEquiv
 
 /-!
@@ -34,6 +35,10 @@ to this difference operator, so it identifies the kernel and cokernel of the two
 
 ## Main results
 
+* `TauCeti.FrobeniusModuleCat.homFrobeniusSubOne_hom_eq_zero`: the operator vanishes on the
+  underlying map of a morphism.
+* `TauCeti.FrobeniusModuleCat.toMatrix_homFrobeniusSubOne`: in finite bases with system matrices
+  `A_N` and `A_M`, `homFrobeniusSubOne N M` acts on matrices by `X ↦ A_M⁻¹ σ(X) A_N - X`.
 * `TauCeti.FrobeniusModuleCat.dualTensorHomLinearEquiv_frobeniusSubOne`:
   `dualTensorHomLinearEquiv` intertwines `(N.dual ⊗ M).frobeniusSubOne` with
   `homFrobeniusSubOne N M`.
@@ -100,6 +105,52 @@ theorem comp_homFrobeniusSubOne {N M M' : FrobeniusModuleCat (σ : R →+* R)} (
   ext n
   rw [LinearMap.comp_apply, homFrobeniusSubOne_apply, homFrobeniusSubOne_apply, map_sub,
     LinearMap.comp_apply, LinearMap.comp_apply, map_frobenius]
+
+/-- The difference operator vanishes on the underlying linear map of a morphism. -/
+@[simp]
+theorem homFrobeniusSubOne_hom_eq_zero {N M : FrobeniusModuleCat (σ : R →+* R)} (f : N ⟶ M) :
+    homFrobeniusSubOne N M f.hom.f.hom = 0 := by
+  ext n
+  have h := map_frobenius f (N.frobeniusEquiv.symm n)
+  rw [frobenius_frobeniusEquiv_symm] at h
+  rw [homFrobeniusSubOne_apply, LinearMap.zero_apply, sub_eq_zero]
+  exact h.symm
+
+section Matrix
+
+variable {ι κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
+  {N M : FrobeniusModuleCat (σ : R →+* R)} (b : Module.Basis ι R N.carrier)
+  (c : Module.Basis κ R M.carrier)
+
+/-- In finite bases `b` of `N` and `c` of `M`, with system matrices `A_N` and `A_M`, the
+difference operator `f ↦ Φ_M ∘ f ∘ Φ_N⁻¹ - f` acts on matrices by `X ↦ A_M⁻¹ σ(X) A_N - X`. -/
+theorem toMatrix_homFrobeniusSubOne (f : N.carrier →ₗ[R] M.carrier) :
+    LinearMap.toMatrix b c (homFrobeniusSubOne N M f) =
+      ((M.systemMatrix c)⁻¹).val * (LinearMap.toMatrix b c f).map σ *
+        (N.systemMatrix b).val - LinearMap.toMatrix b c f := by
+  set X := LinearMap.toMatrix b c f
+  -- Evaluate at `Φ_N x`, whose coordinates are `A_N⁻¹ σ(x)`; these exhaust all vectors.
+  have hY : LinearMap.toMatrix b c (homFrobeniusSubOne N M f) * ((N.systemMatrix b)⁻¹).val =
+      ((M.systemMatrix c)⁻¹).val * X.map σ - X * ((N.systemMatrix b)⁻¹).val := by
+    refine Matrix.ext_iff_mulVec.mpr fun v ↦ ?_
+    let x : N.carrier := b.equivFun.symm (σ.symm ∘ v)
+    have hx : (σ : R →+* R) ∘ (b.repr x : ι → R) = v := by
+      funext i
+      rw [Function.comp_apply, ← b.equivFun_apply, LinearEquiv.apply_symm_apply]
+      exact σ.apply_symm_apply (v i)
+    have hfx : (σ : R →+* R) ∘ X.mulVec (b.repr x) = (X.map (σ : R →+* R)).mulVec v := by
+      funext i
+      rw [Function.comp_apply, RingHom.map_mulVec, hx]
+    have h := congrArg (fun y ↦ (c.repr y : κ → R))
+      (homFrobeniusSubOne_apply f (N.frobenius x))
+    simp only [frobeniusEquiv_symm_frobenius, map_sub, FunLike.coe_sub, repr_frobenius,
+      ← LinearMap.toMatrix_mulVec_repr b c] at h
+    rw [hfx, hx, RingHom.coe_coe] at h
+    simpa only [Matrix.mulVec_mulVec, Matrix.sub_mulVec] using h
+  have h := congrArg (· * (N.systemMatrix b).val) hY
+  simpa only [Matrix.mul_assoc, Units.inv_mul, Matrix.mul_one, Matrix.sub_mul] using h
+
+end Matrix
 
 end HomDiff
 

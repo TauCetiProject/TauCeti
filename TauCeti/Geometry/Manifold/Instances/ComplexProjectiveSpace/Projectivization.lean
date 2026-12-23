@@ -39,6 +39,8 @@ index `k` both the homeomorphism and its inverse are the identity of `Fin n → 
 
 * `TauCeti.ComplexProjectiveSpace.homeomorphProjectivization_affineParam`: the homeomorphism
   carries the inverse chart of index `k` of one model to that of the other.
+* `TauCeti.ComplexProjectiveSpace.homeomorphProjectivization_mem_affineOpen_iff`: it carries the
+  affine open of index `k` of one model to that of the other.
 * `TauCeti.ComplexProjectiveSpace.contMDiff_homeomorphProjectivization`,
   `TauCeti.ComplexProjectiveSpace.contMDiff_homeomorphProjectivization_symm`: the homeomorphism
   and its inverse are holomorphic, of every order of smoothness `r`.
@@ -83,6 +85,16 @@ theorem homeomorphProjectivization_symm_mk_insertNth (k : Fin (n + 1)) (z : Fin 
       affineParam k z := by
   rw [Homeomorph.symm_apply_eq, homeomorphProjectivization_affineParam,
     Projectivization.affineChart_symm_apply]
+
+/-- **The homeomorphism matches the affine opens of the two models.** A point of the
+sphere-quotient model lies in the affine open of index `k` exactly when the line it spans does. -/
+@[simp]
+theorem homeomorphProjectivization_mem_affineOpen_iff (k : Fin (n + 1))
+    (x : ComplexProjectiveSpace n) :
+    homeomorphProjectivization n x ∈ Projectivization.affineOpen k ↔ x ∈ affineOpen k := by
+  obtain ⟨u, rfl⟩ := mk_surjective n x
+  rw [homeomorphProjectivization_mk, Projectivization.mk_mem_affineOpen_iff,
+    mk_mem_affineOpen_iff]
 
 /-- On the affine open of index `k` of the sphere-quotient model, the homeomorphism is read in the
 charts of index `k` of the two models. -/

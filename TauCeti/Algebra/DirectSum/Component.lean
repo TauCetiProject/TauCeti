@@ -118,6 +118,17 @@ theorem homogeneousComponent_apply_of_mem {η : ι} {a : M} (ha : a ∈ ℳ η) 
     homogeneousComponent ℳ η a = a := by
   rw [homogeneousComponent_apply, DirectSum.decompose_of_mem_same ℳ ha]
 
+/-- A homogeneous piece consists exactly of the fixed points of its projection. -/
+theorem mem_iff_homogeneousComponent_apply_eq {η : ι} {a : M} :
+    a ∈ ℳ η ↔ homogeneousComponent ℳ η a = a :=
+  ⟨homogeneousComponent_apply_of_mem ℳ, fun h ↦ h ▸ homogeneousComponent_mem ℳ η a⟩
+
+/-- Two elements agree if all their homogeneous components agree. -/
+theorem homogeneousComponent_ext {x y : M}
+    (h : ∀ i, homogeneousComponent ℳ i x = homogeneousComponent ℳ i y) : x = y := by
+  apply (DirectSum.decompose ℳ).injective
+  exact DFinsupp.ext fun i ↦ Subtype.ext (by simpa only [homogeneousComponent_apply] using h i)
+
 /-- A homogeneous input of a different piece is annihilated by the selection. -/
 theorem homogeneousComponent_apply_of_mem_ne {i η : ι} {a : M} (ha : a ∈ ℳ i)
     (h : i ≠ η) :

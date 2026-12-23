@@ -147,7 +147,7 @@ theorem not_nonempty_equiv_trivial_sign (k : Type u) [CommRing k] [NeZero (2 : k
   intro h
   obtain ⟨i, j, hij⟩ := exists_pair_ne α
   have hswap := congrArg (fun χ : Equiv.Perm α →* kˣ => (χ (Equiv.swap i j) : k)) h
-  simp only [MonoidHom.one_apply, Units.val_one, signLinearCharacter_swap hij,
+  simp only [one_apply, Units.val_one, signLinearCharacter_swap hij,
     Units.val_neg] at hswap
   have htwo : (2 : k) = 0 := by linear_combination hswap
   exact NeZero.ne (2 : k) htwo

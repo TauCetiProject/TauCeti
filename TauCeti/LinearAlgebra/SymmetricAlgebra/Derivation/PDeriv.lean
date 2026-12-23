@@ -20,8 +20,11 @@ A linear form `φ` on a module `M` over a commutative semiring `R` extends uniqu
 `SymmetricAlgebra.pderiv φ` of the symmetric algebra `Sym M`, sending each generator `ι m` to
 the scalar `φ m`. For the polynomial functions `Sym(V*)` on a vector space `V`, the derivative
 along the evaluation at `v ∈ V` is the directional derivative along `v`. In the coordinates of a
-basis `b` of `M`, the derivative along the coordinate form `b.coord j` is Mathlib's partial
-derivative `MvPolynomial.pderiv j` (`SymmetricAlgebra.equivMvPolynomial_pderiv_coord`).
+basis `b` of `M`, differentiation along any linear form `φ` is the polynomial derivation
+sending `MvPolynomial.X i` to `MvPolynomial.C (φ (b i))`
+(`SymmetricAlgebra.equivMvPolynomial_pderiv`). Differentiation along the coordinate form
+`b.coord j` specializes this to Mathlib's partial derivative `MvPolynomial.pderiv j`
+(`SymmetricAlgebra.equivMvPolynomial_pderiv_coord`).
 
 ## Main definitions
 
@@ -35,7 +38,9 @@ derivative `MvPolynomial.pderiv j` (`SymmetricAlgebra.equivMvPolynomial_pderiv_c
   fixed polynomial evaluated at an eigenpoint.
 * `SymmetricAlgebra.pderiv_eq_sum`: a derivative along a linear form expands along the
   derivatives along the coordinate forms of a finite basis.
-* `SymmetricAlgebra.equivMvPolynomial_pderiv_coord`: in coordinates, the derivatives along the
+* `SymmetricAlgebra.equivMvPolynomial_pderiv`: in any basis, differentiation along `φ` is the
+  polynomial derivation sending `X i` to `C (φ (b i))`.
+* `SymmetricAlgebra.equivMvPolynomial_pderiv_coord`: as a specialization, the derivatives along the
   coordinate forms are the partial derivatives of polynomials.
 
 ## References
@@ -118,20 +123,38 @@ theorem pderiv_eq_sum {n : Type*} [Fintype n] (b : Module.Basis n R M) (φ : Mod
   conv_lhs => rw [← b.sum_dual_apply_smul_coord φ]
   simp [-Module.Basis.sum_dual_apply_smul_coord, Algebra.smul_def]
 
+/-- In any basis, differentiation along a linear form is the polynomial derivation whose
+value on each variable is the value of that form on the corresponding basis vector. -/
+theorem equivMvPolynomial_pderiv {n : Type*} (b : Module.Basis n R M)
+    (φ : Module.Dual R M) (p : SymmetricAlgebra R M) :
+    equivMvPolynomial b (pderiv φ p) =
+      MvPolynomial.mkDerivation R (fun i => MvPolynomial.C (φ (b i)))
+        (equivMvPolynomial b p) := by
+  let e := equivMvPolynomial b
+  let D : Derivation R (MvPolynomial n R) (MvPolynomial n R) :=
+    MvPolynomial.mkDerivation R (fun i => MvPolynomial.C (φ (b i)))
+  have key : e.toLinearMap ∘ₗ (pderiv φ).toLinearMap ∘ₗ ι R M =
+      D.toLinearMap ∘ₗ e.toLinearMap ∘ₗ ι R M := by
+    apply b.ext
+    intro i
+    simp [e, D]
+  induction p using SymmetricAlgebra.induction with
+  | algebraMap r => simp
+  | ι x => exact LinearMap.congr_fun key x
+  | mul a c ha hc => simp [Derivation.leibniz, ha, hc]
+  | add a c ha hc => simp [ha, hc]
+
 /-- In the coordinates of a basis `b`, the derivative along the coordinate form `b.coord i` is
 Mathlib's partial derivative `MvPolynomial.pderiv i` in the variable `i`. -/
 theorem equivMvPolynomial_pderiv_coord {n : Type*} (b : Module.Basis n R M)
     (i : n) (p : SymmetricAlgebra R M) :
     equivMvPolynomial b (pderiv (b.coord i) p) = MvPolynomial.pderiv i (equivMvPolynomial b p) := by
   classical
-  induction p using SymmetricAlgebra.induction with
-  | algebraMap r => simp
-  | ι x =>
-    -- Both sides are the constant polynomial with value the `i`-th coordinate of `x`.
-    simp [Module.Basis.constr_apply, map_finsuppSum, Pi.single_apply, MvPolynomial.smul_eq_C_mul,
-      Finsupp.sum_ite_eq']
-  | mul a c ha hc => simp [Derivation.leibniz, ha, hc]
-  | add a c ha hc => simp [ha, hc]
-
+  have hD : MvPolynomial.mkDerivation R (fun j => MvPolynomial.C (b.coord i (b j))) =
+      MvPolynomial.pderiv i := by
+    apply MvPolynomial.derivation_ext
+    intro j
+    simp [MvPolynomial.pderiv_X, Pi.single_apply, Finsupp.single_apply, eq_comm]
+  rw [equivMvPolynomial_pderiv, hD]
 
 end SymmetricAlgebra

@@ -40,6 +40,8 @@ reflections.
   `ContinuousLinearEquiv.lineDeriv_transportTestFunction`: the Fréchet and line derivatives of a
   transported test function, and `ContinuousLinearEquiv.inner_gradient_transportTestFunction`
   pairs its gradient with a direction.
+* `ContinuousLinearEquiv.lineDerivOp_transportTestFunction`: the derivative operator `∂_v` of a
+  transported test function is the transported derivative in the direction `e.symm v`.
 * `LinearIsometryEquiv.laplacian_transportTestFunction`: the Laplacian of a test function
   transported along a linear isometry equivalence.
 * `ContinuousLinearEquiv.divergenceCLM_postcompCLM_transportTestFunction`: the divergence of a
@@ -65,7 +67,7 @@ noncomputable section
 namespace ContinuousLinearEquiv
 
 open Set TestFunction TopologicalSpace
-open scoped Distributions Gradient InnerProductSpace
+open scoped Distributions Gradient InnerProductSpace LineDeriv
 
 variable {𝕜 E E' F : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup E'] [NormedSpace ℝ E'] [NormedAddCommGroup F] [NormedSpace ℝ F]
@@ -193,6 +195,15 @@ theorem lineDeriv_transportTestFunction (e : E ≃L[ℝ] E') (hVO : MapsTo e V �
     lineDeriv ℝ (transportTestFunction 𝕜 e hVO φ : E' → F) y v =
       lineDeriv ℝ (φ : E → F) (e.symm y) (e.symm v) := by
   simp only [lineDeriv, transportTestFunction_apply, map_add, map_smul]
+
+/-- The derivative in the direction `v` of a test function transported along `e` is the
+transported derivative of the original test function in the direction `e.symm v`. -/
+@[simp]
+theorem lineDerivOp_transportTestFunction (e : E ≃L[ℝ] E') (hVO : MapsTo e V Ω) (φ : 𝓓(V, F))
+    (v : E') :
+    ∂_{v} (transportTestFunction 𝕜 e hVO φ) = transportTestFunction 𝕜 e hVO (∂_{e.symm v} φ) := by
+  ext y
+  simp [lineDerivOp_apply]
 
 /-- The divergence of a transported test vector field `y ↦ e (φ (e.symm y))` is the transported
 divergence of `φ`. -/

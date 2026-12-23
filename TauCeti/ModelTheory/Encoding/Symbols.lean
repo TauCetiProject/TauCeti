@@ -9,7 +9,7 @@ public import Mathlib.Computability.Primrec.Basic
 public import TauCeti.ModelTheory.LanguageMap
 
 /-!
-# Primitive encodings of the function symbols of a first-order language
+# Primitive encodings of the function and relation symbols of a first-order language
 
 Mathlib's list encoding of terms (`Mathlib.ModelTheory.Encoding`) spells a term as a list of
 variables and function symbols, and reading such a list back uses the arity of every function
@@ -17,6 +17,9 @@ symbol. This file records, as the class `FirstOrder.Language.PrimrecFunctionArit
 that the arity `Sigma.fst` is primitive recursive on the primitively encoded function symbols
 `Σ n, L.Functions n`. Together with primitively encoded variables, this condition suffices for
 the encoding of terms to be primitive recursive (`FirstOrder.Language.Term.instPrimcodable`).
+The class `FirstOrder.Language.PrimrecRelationArity` records the same condition for the
+relation symbols `Σ n, L.Relations n`: reading an atomic formula `R(t₁, …, tₙ)` off Mathlib's list
+encoding of formulas uses the arity of `R` to tell where its arguments end.
 
 For a language with added constants `L[[A]]`, the file codes a function symbol as a function
 symbol of `L` or a constant from `A` (`FirstOrder.Language.sigmaFunctionsWithConstantsEquiv`).
@@ -36,6 +39,16 @@ open Encodable
 class PrimrecFunctionArity (L : Language.{u, v}) [Primcodable (Σ n, L.Functions n)] : Prop where
   /-- The arity of a function symbol is primitive recursive. -/
   primrec_fst : Primrec (Sigma.fst : (Σ n, L.Functions n) → ℕ)
+
+/-- The arity of a relation symbol is a primitive recursive function of the symbol. -/
+class PrimrecRelationArity (L : Language.{u, v}) [Primcodable (Σ n, L.Relations n)] : Prop where
+  /-- The arity of a relation symbol is primitive recursive. -/
+  primrec_fst : Primrec (Sigma.fst : (Σ n, L.Relations n) → ℕ)
+
+/-- Algebraic languages have no relation symbols, so their relation arity is primitive recursive. -/
+instance {L : Language.{u, v}} [L.IsAlgebraic] [Primcodable (Σ n, L.Relations n)] :
+    L.PrimrecRelationArity where
+  primrec_fst := (Primrec.const 0).of_eq fun s => isEmptyElim s.2
 
 variable {L : Language.{u, v}} (A : Type w)
 

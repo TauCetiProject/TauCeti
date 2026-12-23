@@ -98,6 +98,35 @@ lemma pseudofunctorOver_toDescentData_obj_hom_hom_app {ι : Type*} {S : C} {X : 
     (pseudofunctorOver_mapComp'_hom_app f₂ (f i₂) q hf₂ M W)).trans
       ((M.obj.map_comp _ _).symm.trans (congrArg M.obj.map (Quiver.Hom.unop_inj (by ext; simp))))
 
+-- Adapted from TauCetiProject/TauCeti #63209.
+/-- To check compatibility of maps from the restrictions of a sheaf to a descent datum,
+it suffices to check the square on each slice object, using restriction along the identity
+of its underlying object to compare the two iterated pullbacks. -/
+lemma pseudofunctorOver.toDescentData_comm_of_app {ι : Type*} {S : C} {X : ι → C}
+    {f : ∀ i, X i ⟶ S} {M : Sheaf (J.over S) A}
+    {E : (J.pseudofunctorOver A).DescentData f}
+    (e : ∀ i, ((J.pseudofunctorOver A).map (f i).op.toLoc).toFunctor.obj M ⟶ E.obj i)
+    {Y : C} (q : Y ⟶ S) {i₁ i₂ : ι} (f₁ : Y ⟶ X i₁) (f₂ : Y ⟶ X i₂)
+    (hf₁ : f₁ ≫ f i₁ = q) (hf₂ : f₂ ≫ f i₂ = q)
+    (h : ∀ W : Over Y, (e i₁).hom.app (op ((Over.map f₁).obj W)) ≫
+      (E.hom q f₁ f₂ hf₁ hf₂).hom.app (op W) =
+        M.obj.map (Over.homMk (𝟙 W.left) (by simp [hf₁, hf₂]) :
+          (Over.map (f i₂)).obj ((Over.map f₂).obj W) ⟶
+            (Over.map (f i₁)).obj ((Over.map f₁).obj W)).op ≫
+          (e i₂).hom.app (op ((Over.map f₂).obj W))) :
+    ((J.pseudofunctorOver A).map f₁.op.toLoc).toFunctor.map (e i₁) ≫ E.hom q f₁ f₂ hf₁ hf₂ =
+      (((J.pseudofunctorOver A).toDescentData f).obj M).hom q f₁ f₂ hf₁ hf₂ ≫
+        ((J.pseudofunctorOver A).map f₂.op.toLoc).toFunctor.map (e i₂) := by
+  apply ObjectProperty.hom_ext
+  ext W : 2
+  -- The composites live in the fibre of `J.pseudofunctorOver A` at `op Y`. Only after
+  -- unfolding this fibre to `Sheaf (J.over Y) A` does `comp_hom` match, so `simp only`
+  -- leaves both composites intact. Use `erw` to unfold through the fibre.
+  erw [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.FullSubcategory.comp_hom,
+    NatTrans.comp_app, NatTrans.comp_app,
+    pseudofunctorOver_toDescentData_obj_hom_hom_app f _ q f₁ f₂ hf₁ hf₂ W.unop]
+  exact h W.unop
+
 /-- The component at `W` of the pullback `pullHom φ g` of a morphism of sheaves `φ` is the
 component of `φ` at `(Over.map g).obj W`, up to the identifications of the objects of
 `Over X₁` and `Over X₂` involved. -/

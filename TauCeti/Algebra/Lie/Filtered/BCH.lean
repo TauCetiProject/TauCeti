@@ -22,7 +22,8 @@ For an action by derivations, this gives algebra automorphisms, including for
 noncommutative coefficient algebras. Use `PositiveDegrees.completedBCHAction` for
 modules and `AlgFiltration.completedBCHAction` for algebras. Each is faithful if
 the coefficient filtration detects the Lie action, possibly at an order above the one
-at which a Lie element first survives.
+at which a Lie element first survives. The module action is trivial modulo the first
+filtration term and is natural for equivariant filtered coefficient maps.
 
 Adapted from `Mei/Algebra/Lie/Filtered/BCH.lean` in
 [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei), commit
@@ -250,6 +251,79 @@ theorem completedBCHAction_injective [IsFiltrationDetected d ℒ F] :
   have h := congrArg (fun e : (T).lim ≃ₗ[R] (T).lim => (q) k ((T).limπ k (e z))) hg
   simpa only [ModuleTower.limπ_apply, quotientsObjEquiv_coe_completedBCHAction, Function.comp_apply,
     LinearEquiv.one_eq_refl, LinearEquiv.refl_apply] using h
+
+/-- The order-zero BCH action is trivial: every Lie element raises the coefficient filtration,
+so it acts by zero on the quotient by the first filtration term. -/
+theorem truncatedBCHAction_zero_apply (g : BCHGroup (d.truncatedLie ℒℚ 0)) (m : M ⧸ F (0 + 1)) :
+    d.truncatedBCHAction ℒ F hF hF0 0 g m = m := by
+  have h : d.truncatedLieAction ℒ F hF hF0 0 (logₖ 0 g) = 0 := by
+    simpa only [zero_add, pow_one] using d.truncatedLieAction_pow_eq_zero ℒ F hF hF0 0 (logₖ 0 g)
+  rw [truncatedBCHAction_apply, ← LinearEquiv.coe_toLinearMap, truncatedExpLieAction_toLinearMap,
+    h, IsNilpotent.exp_zero, one_apply_eq_self]
+
+/-- The completed BCH action is trivial modulo the first filtration term. -/
+theorem limπ_zero_completedBCHAction (g : d.completedBCHGroup ℒℚ) (m : (T).lim) :
+    (T).limπ 0 (d.completedBCHAction ℒ F hF hF0 g m) = (T).limπ 0 m := by
+  apply ((q) 0).injective
+  rw [ModuleTower.limπ_apply, ModuleTower.limπ_apply, quotientsObjEquiv_coe_completedBCHAction]
+  exact d.truncatedBCHAction_zero_apply ℒ F hF hF0 _ _
+
+section EquivariantMap
+
+variable {M' : Type*} [AddCommGroup M'] [Module R M'] [LieRingModule L M'] [LieModule R L M']
+  (G : ℕ → Submodule R M') (hG : Antitone G) (hG0 : G 0 = ⊤) [IsFiltrationRaising d ℒ G]
+  (f : M →ₗ[R] M') (hf : ∀ (x : L) (m : M), f ⁅x, m⁆ = ⁅x, f m⁆)
+
+include hf
+
+attribute [local instance] quotientRatModule
+
+/-- An equivariant coefficient map intertwines the finite BCH actions on quotients of the
+same order. -/
+theorem mapQ_truncatedBCHAction {k : ℕ} (h : F (k + 1) ≤ (G (k + 1)).comap f)
+    (g : BCHGroup (d.truncatedLie ℒℚ k)) (m : M ⧸ F (k + 1)) :
+    (F (k + 1)).mapQ (G (k + 1)) f h (d.truncatedBCHAction ℒ F hF hF0 k g m) =
+      d.truncatedBCHAction ℒ G hG hG0 k g ((F (k + 1)).mapQ (G (k + 1)) f h m) := by
+  obtain ⟨x, hx⟩ := (d.degreeIdeal ℒ k).surjective_mkQ (logₖ k g)
+  rw [truncatedBCHAction_apply, truncatedBCHAction_apply, ← hx,
+    ← LinearEquiv.coe_toLinearMap, ← LinearEquiv.coe_toLinearMap,
+    truncatedExpLieAction_toLinearMap, truncatedExpLieAction_toLinearMap]
+  have hnil : IsNilpotent (d.truncatedLieAction ℒ F hF hF0 k (LieIdeal.mkQ _ x)) :=
+    ⟨k + 1, d.truncatedLieAction_pow_eq_zero ℒ F hF hF0 k _⟩
+  have hnil' : IsNilpotent (d.truncatedLieAction ℒ G hG hG0 k (LieIdeal.mkQ _ x)) :=
+    ⟨k + 1, d.truncatedLieAction_pow_eq_zero ℒ G hG hG0 k _⟩
+  refine Module.End.map_exp _ hnil hnil' ((F (k + 1)).mapQ (G (k + 1)) f h) (fun y => ?_) m
+  rw [LieIdeal.mkQ_apply, truncatedLieAction_mk, truncatedLieAction_mk]
+  exact d.mapQ_quotientLieAction ℒ F hF G hG f hf h x y
+
+/-- An equivariant filtered coefficient map intertwines the completed BCH actions on the
+module completions. -/
+theorem limQuotientsMap_completedBCHAction (h : ∀ k, F (k + 1) ≤ (G (k + 1)).comap f)
+    (g : d.completedBCHGroup ℒℚ) (m : (T).lim) :
+    ModuleTower.limQuotientsMap (J' := fun k => G (k + 1)) hJ
+        (hG.comp_monotone (monotone_id.add_const 1)) f (fun k => ⟨k, h k⟩)
+        (d.completedBCHAction ℒ F hF hF0 g m) =
+      d.completedBCHAction ℒ G hG hG0 g
+        (ModuleTower.limQuotientsMap (J' := fun k => G (k + 1)) hJ
+          (hG.comp_monotone (monotone_id.add_const 1)) f (fun k => ⟨k, h k⟩) m) := by
+  let hG' : Antitone fun k => G (k + 1) := hG.comp_monotone (monotone_id.add_const 1)
+  refine ModuleTower.lim_ext _ fun k => ?_
+  obtain ⟨b, hb⟩ := ModuleTower.quotientsπ_surjective J hJ k ((T).limπ k m)
+  obtain ⟨c, hc⟩ := ModuleTower.quotientsπ_surjective J hJ k
+    ((T).limπ k (d.completedBCHAction ℒ F hF hF0 g m))
+  apply (ModuleTower.quotientsObjEquiv (fun k => G (k + 1)) hG' k).injective
+  rw [ModuleTower.limπ_limQuotientsMap hJ hG' f _ (h k) hc, ModuleTower.limπ_apply,
+    quotientsObjEquiv_coe_completedBCHAction, ← ModuleTower.limπ_apply,
+    ModuleTower.limπ_limQuotientsMap hJ hG' f _ (h k) hb,
+    ModuleTower.quotientsObjEquiv_quotientsπ, ModuleTower.quotientsObjEquiv_quotientsπ]
+  have hc' := congrArg ((q) k) hc
+  rw [ModuleTower.limπ_apply, quotientsObjEquiv_coe_completedBCHAction, ← ModuleTower.limπ_apply,
+    ← hb, ModuleTower.quotientsObjEquiv_quotientsπ, ModuleTower.quotientsObjEquiv_quotientsπ] at hc'
+  -- `Submodule.mapQ` sends the class of a representative to the class of its image.
+  exact (congrArg ((F (k + 1)).mapQ (G (k + 1)) f (h k)) hc').trans
+    (d.mapQ_truncatedBCHAction ℒ F hF hF0 G hG hG0 f hf (h k) _ _)
+
+end EquivariantMap
 
 end PositiveDegrees
 

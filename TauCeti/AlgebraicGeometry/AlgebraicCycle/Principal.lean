@@ -23,7 +23,7 @@ This file defines the principal cycle `div(r) = Σ_x ord_x(r) [x]` of a nonzero 
 * `Scheme.mem_closure_setOf_ord_ne_zero_iff`: by this local finiteness, the closure of a set of
   points at which a rational function has nonzero order is the union of their closures.
 * `AlgebraicCycle.div r`: the principal cycle of `r`, with `div(r s) = div r + div s`,
-  `div(r⁻¹) = -div r` and `div 1 = 0`.
+  `div(r⁻¹) = -div r`, `div 1 = 0` and `div(rⁿ) = n div r`.
 * `AlgebraicCycle.map_height_div_of_isIso`: the pushforward of `div r` along an isomorphism is the
   principal cycle of the transported function.
 * `AlgebraicCycle.toAlgebraicCycle_principalDivisor`: on a Noetherian integral scheme, `div r` is
@@ -112,6 +112,13 @@ lemma div_one : div (1 : W.functionFieldˣ) = 0 := by
   ext x
   simp
 
+/-- `div(rⁿ) = n div r`. -/
+@[simp]
+lemma div_pow (r : W.functionFieldˣ) (n : ℕ) : div (r ^ n) = n • div r := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [pow_succ, div_mul, ih, succ_nsmul]
+
 open CategoryTheory in
 /-- The pushforward of the principal cycle of `r` along an isomorphism `f : W ⟶ X` of locally
 Noetherian integral schemes is the principal cycle of the transported rational function
@@ -123,7 +130,7 @@ lemma map_height_div_of_isIso {X : Scheme.{u}} [IsIntegral X] [IsLocallyNoetheri
   ext x
   obtain ⟨w, rfl⟩ := f.surjective x
   rw [AlgebraicCycle.map_height_apply_of_isClosedImmersion, div_apply, div_apply, Units.coe_map]
-  refine Eq.trans ?_ (Scheme.ord_functionFieldMap (inv f) _ _).symm
+  refine Eq.trans ?_ ((inv f).ord_functionFieldMap_of_isIso_stalkMap _).symm
   exact congrArg _ (Scheme.hom_inv_apply (asIso f) w).symm
 
 /-- On a Noetherian integral scheme, the principal cycle of a rational function is the principal

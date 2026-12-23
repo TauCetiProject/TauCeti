@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.Perm.Parabolic
-import Mathlib.Order.Prod.Lex.Basic
+import TauCeti.Order.Prod
 
 /-!
 # Intersections along distinguished parabolic double cosets
@@ -39,20 +39,6 @@ open BraidGroup
 variable {n : ℕ} {α β : Type*} [PartialOrder α] [PartialOrder β]
   {f : Fin n → α} {g : Fin n → β} {d : Equiv.Perm (Fin n)}
 
-/-- The joint block map of a minimal coset representative is monotone in lexicographic order.
-Its fibers are the intersections of an `f`-block with the inverse image of a `g`-block. -/
-private theorem monotone_lex_blocks_of_isMinimalCosetRep (hf : Monotone f) (hg : Monotone g)
-    (hd : (permCoxeterSystem n).IsMinimalCosetRep (levelParabolicSet f) d) :
-    Monotone (fun x => toLex (f x, g (d x))) := by
-  intro x y hxy
-  apply Prod.Lex.toLex_le_toLex.mpr
-  rcases (hf hxy).lt_or_eq with hlt | heq
-  · exact Or.inl hlt
-  · refine Or.inr ⟨heq, ?_⟩
-    rcases hxy.eq_or_lt with rfl | hlt
-    · exact le_rfl
-    · exact hg ((isMinimalCosetRep_levelParabolicSet_iff hf).mp hd hlt heq).le
-
 /-- **The intersection along a minimal representative is standard parabolic.** Its simple
 indices keep both the original block and the block of the image fixed. The conjugate subgroup
 is expressed as a comap so that membership means `d * w * d⁻¹ ∈ W_g`. -/
@@ -70,7 +56,8 @@ theorem parabolic_levelParabolicSet_inf_comap_conj_eq (hf : Monotone f) (hg : Mo
     ext i
     simp [mem_levelParabolicSet, Prod.ext_iff]
   rw [← hlevel, parabolic_levelParabolicSet_eq_fiberSubgroup
-    (monotone_lex_blocks_of_isMinimalCosetRep hf hg hd)]
+    (hf.toLex_mk_comp hg fun _ _ hlt heq =>
+      ((isMinimalCosetRep_levelParabolicSet_iff hf).mp hd hlt heq).le)]
   exact (fiberSubgroup_comp_of_injective toLex.injective _).symm
 
 /-- If the inverse is minimal on the target blocks, an adjacent pair whose images lie
@@ -140,7 +127,8 @@ theorem exists_mul_transposition_eq_transposition_mul_of_isMinimalCosetRep_of_no
   | zero => exact (h (fun x => Fin.elim0 x)).elim
   | succ m =>
     let F : Fin (m + 1) →o α ×ₗ β :=
-      ⟨fun x => toLex (f x, g (d x)), monotone_lex_blocks_of_isMinimalCosetRep hf hg hd⟩
+      ⟨fun x => toLex (f x, g (d x)), hf.toLex_mk_comp hg fun _ _ hlt heq =>
+        ((isMinimalCosetRep_levelParabolicSet_iff hf).mp hd hlt heq).le⟩
     have hn : ¬Function.Injective F := fun hinj => h (fun _ _ heq => hinj (congrArg toLex heq))
     rw [Fin.orderHom_injective_iff] at hn
     push Not at hn

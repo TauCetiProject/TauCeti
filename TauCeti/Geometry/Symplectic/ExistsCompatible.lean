@@ -40,8 +40,9 @@ are those of McDuff--Salamon, *J-holomorphic Curves and Symplectic Topology*, Se
   two summands of a symplectic splitting assemble into one on the whole space.
 * `TauCeti.SymplecticForm.exists_compatible` and `TauCeti.SymplecticForm.exists_tames`: the
   existence theorems.
-* `TauCeti.AlmostComplexStructure.exists_tames`: conversely, every almost complex structure on a
-  finite-dimensional space is tamed by some symplectic form.
+* `TauCeti.AlmostComplexStructure.exists_tames` and
+  `TauCeti.AlmostComplexStructure.exists_compatible`: conversely, every almost complex structure on
+  a finite-dimensional space is tamed by, and indeed compatible with, some symplectic form.
 * `TauCeti.SymplecticForm.even_finrank` and `TauCeti.SymplecticForm.isEmpty_of_odd_finrank`: a
   symplectic vector space has even dimension, so an odd-dimensional space carries no symplectic
   form at all.
@@ -249,6 +250,29 @@ theorem exists_tames (J : AlmostComplexStructure V) : ∃ ω : SymplecticForm V,
       QuadraticMap.associated_eq_self_apply]
     exact add_pos (hQ _ (J.map_ne_zero_iff.2 hv)) (hQ v hv)
   exact ⟨SymplecticForm.ofTames B halt hpos, SymplecticForm.tames_ofTames halt hpos⟩
+
+/-- **Every almost complex structure is compatible with a symplectic form.** If `ω` tames `J`,
+the symmetrized form `ω'(u, v) = ω(u, v) + ω(J u, J v)` is `J`-invariant, and
+`ω'(v, J v) = 2 ω(v, J v) > 0` for `v ≠ 0`, so it is a symplectic form compatible with `J`. -/
+theorem exists_compatible (J : AlmostComplexStructure V) :
+    ∃ ω : SymplecticForm V, ω.Compatible J := by
+  obtain ⟨ω, hω⟩ := J.exists_tames
+  let B : LinearMap.BilinForm ℝ V :=
+    ω.toBilinForm + ω.toBilinForm.compl₁₂ J.toLinearMap J.toLinearMap
+  have hB (u v : V) : B u v = ω.toBilinForm u v + ω.toBilinForm (J u) (J v) := rfl
+  have halt : B.IsAlt := fun v ↦ by
+    rw [hB, ω.isAlt.self_eq_zero, ω.isAlt.self_eq_zero, add_zero]
+  have hpos (v : V) (hv : v ≠ 0) : 0 < B v (J v) := by
+    -- The coercion of `ω` to a function is `ω.toBilinForm`.
+    have h : 0 < ω.toBilinForm v (J v) := hω v hv
+    have hneg := ω.isAlt.neg_eq (J v) v
+    rw [hB, J.apply_apply, map_neg]
+    linarith
+  refine ⟨SymplecticForm.ofTames B halt hpos, .of_tames ?_ (SymplecticForm.tames_ofTames halt hpos)⟩
+  refine (SymplecticForm.invariant_iff _ _).2 fun v w ↦ ?_
+  rw [SymplecticForm.ofTames_apply, SymplecticForm.ofTames_apply, hB, hB, J.apply_apply,
+    J.apply_apply, map_neg, map_neg, LinearMap.neg_apply, neg_neg]
+  exact add_comm _ _
 
 end AlmostComplexStructure
 

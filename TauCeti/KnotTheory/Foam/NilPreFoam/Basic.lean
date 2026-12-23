@@ -56,6 +56,7 @@ is why the attachment data are part of the record.
 * `TauCeti.NilPreFoam.eulerChar`: the Euler characteristic of a component.
 * `TauCeti.NilPreFoam.Iso`: isomorphisms fixing the boundary circles.
 * `TauCeti.NilPreFoam.sum`: disjoint union.
+* `TauCeti.NilPreFoam.relabel`: transport along a bijection of the boundary circles.
 * `TauCeti.NilPreFoam.closed`, `TauCeti.NilPreFoam.annulus`: connected closed surfaces and the
   two annuli.
 
@@ -172,6 +173,16 @@ theorem IsAdmissible.handles_eq_of_eulerChar_eq {s t : SurfaceType} (hs : s.IsAd
     (ht : t.IsAdmissible) (h : s.eulerChar = t.eulerChar) : s.handles = t.handles := by
   rw [hs.eulerChar_eq, ht.eulerChar_eq] at h
   omega
+
+/-- An admissible surface type has no handles exactly when it is the sphere. -/
+theorem IsAdmissible.handles_eq_zero_iff {s : SurfaceType} (hs : s.IsAdmissible) :
+    s.handles = 0 ↔ s = orientable 0 := by
+  cases s with
+  | orientable g => simp
+  | nonorientable k =>
+    obtain ⟨⟨m, rfl⟩, hk⟩ := (isAdmissible_nonorientable_iff _).mp hs
+    simp only [handles_nonorientable, reduceCtorEq, iff_false]
+    omega
 
 /-- A surface type is admissible exactly when its Euler characteristic is even, apart from the
 type with no crosscaps, which is not a nonorientable surface. -/
@@ -428,6 +439,9 @@ abbrev sum {D : Type u} [Finite D] (G : NilPreFoam D) : NilPreFoam (C ⊕ D) whe
     | .inr _, .inl _, _, h₁, _ => (Sum.inr_ne_inl h₁).elim
     | .inr _, .inr _, .inl _, _, h₂ => (Sum.inr_ne_inl h₂).elim
 
+@[simp] theorem component_sum {D : Type u} [Finite D] (G : NilPreFoam D) :
+    (F.sum G).component = Sum.map F.component G.component := (rfl)
+
 @[simp] theorem twist_sum {D : Type u} [Finite D] (G : NilPreFoam D) :
     (F.sum G).twist = sumTwist F.twist G.twist := (rfl)
 
@@ -503,6 +517,36 @@ theorem Iso.sum_trans {D : Type u} [Finite D] {F₁ F₂ F₃ : NilPreFoam C}
     {G₁ G₂ G₃ : NilPreFoam D} (φ : F₁.Iso F₂) (φ' : F₂.Iso F₃) (ψ : G₁.Iso G₂)
     (ψ' : G₂.Iso G₃) : (φ.trans φ').sum (ψ.trans ψ') = (φ.sum ψ).trans (φ'.sum ψ') :=
   Iso.ext (Equiv.sumCongr_trans _ _ _ _).symm
+
+/-! ### Relabelling the boundary circles -/
+
+/-- Transport of a nilvalent prefoam along a bijection `e` of its boundary circles: the circle
+`e c` of the result is the circle `c` of `F`. -/
+abbrev relabel {D : Type u} [Finite D] (e : C ≃ D) : NilPreFoam D where
+  Component := F.Component
+  surface := F.surface
+  isAdmissible_surface := F.isAdmissible_surface
+  component := F.component ∘ e.symm
+  twist a b := F.twist (e.symm a) (e.symm b)
+  twist_eq_false_of_component_ne _ _ h := F.twist_eq_false_of_component_ne _ _ h
+  twist_eq_false_of_not_isOrientable _ _ h := F.twist_eq_false_of_not_isOrientable _ _ h
+  twist_trans _ _ _ := F.twist_trans _ _ _
+
+@[simp] theorem surface_relabel {D : Type u} [Finite D] (e : C ≃ D) :
+    (F.relabel e).surface = F.surface := (rfl)
+
+@[simp] theorem component_relabel {D : Type u} [Finite D] (e : C ≃ D) :
+    (F.relabel e).component = F.component ∘ e.symm := (rfl)
+
+@[simp] theorem twist_relabel {D : Type u} [Finite D] (e : C ≃ D) (a b : D) :
+    (F.relabel e).twist a b = F.twist (e.symm a) (e.symm b) := (rfl)
+
+/-- Relabelling preserves the Euler characteristic of each component. -/
+@[simp] theorem eulerChar_relabel {D : Type u} [Finite D] (e : C ≃ D) (K : F.Component) :
+    (F.relabel e).eulerChar K = F.eulerChar K := by
+  rw [eulerChar_def, eulerChar_def]
+  congr 2
+  exact Nat.card_congr (e.symm.subtypeEquiv fun _ ↦ Iff.rfl)
 
 /-! ### Examples -/
 

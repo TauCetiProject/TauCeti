@@ -10,6 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Sinc
 public import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 public import TauCeti.Analysis.Asymptotics.Expansion.Basic
 public import TauCeti.Analysis.Calculus.IteratedDeriv.Within
+import TauCeti.Analysis.Calculus.ContDiff.ClosedInterval
 import TauCeti.Analysis.Calculus.Deriv.InvPow
 import TauCeti.Analysis.MellinTransform.Basic
 import TauCeti.Analysis.SpecialFunctions.Integrability.Rpow
@@ -163,15 +164,12 @@ theorem integral_cexp_smul_eq_sum_add {q : ℝ → E} {a b x : ℝ} (hab : a ≤
             cexp (((x * b : ℝ) : ℂ) * I) • iteratedDerivWithin s q (Icc a b) b) +
         (I / x) ^ n • ∫ t in a..b, cexp (((x * t : ℝ) : ℂ) * I) •
           iteratedDerivWithin n q (Icc a b) t := by
-  rcases hab.eq_or_lt with rfl | hab
-  · simp
-  have hU := uniqueDiffOn_Icc hab
   have h := integral_cexp_smul_eq_sum_add_of_hasDerivAt (g := fun i => iteratedDerivWithin i q
-    (Icc a b)) hab.le hx (n := n)
-    (fun i hi => hq.continuousOn_iteratedDerivWithin (by exact_mod_cast hi.le) hU)
+    (Icc a b)) hab hx (n := n)
+    (fun i hi => hq.continuousOn_iteratedDerivWithin_Icc (by exact_mod_cast hi.le))
     (fun i hi t ht => hq.hasDerivAt_iteratedDerivWithin (by exact_mod_cast hi)
       (Icc_mem_nhds ht.1 ht.2))
-    ((hq.continuousOn_iteratedDerivWithin le_rfl hU).intervalIntegrable_of_Icc hab.le)
+    (hq.intervalIntegrable_iteratedDerivWithin_Icc le_rfl hab)
   simpa only [iteratedDerivWithin_zero] using h
 
 /-- **DLMF 2.3.6.** The remainder after `n` endpoint terms on a compact interval is at most
@@ -565,11 +563,14 @@ private theorem tailSmall_oscPow {ν : ℝ} (hν : ν = 1 ∨ ν = -1) {k : ℕ}
   have h0 : Tendsto (fun t : ℝ => ((t⁻¹ ^ k : ℝ) : ℂ)) atTop (𝓝 0) := by
     simpa [Function.comp_def, zero_pow (by omega : k ≠ 0)] using
       (continuous_ofReal.tendsto _).comp ((tendsto_inv_atTop_zero (𝕜 := ℝ)).pow k)
+  have hint : IntegrableOn (fun t : ℝ ↦ t⁻¹ ^ (k + 1)) (Ioi 1) := by
+    simp_rw [inv_pow]
+    exact TauCeti.integrableOn_Ioi_inv_pow_iff.mpr ⟨Nat.succ_le_succ hk, one_pos⟩
   obtain ⟨c, hc⟩ := exists_forall_norm_integral_cexp_smul_le (a := 1)
     (r := fun t : ℝ => ((t⁻¹ ^ k : ℝ) : ℂ))
     (r' := fun t : ℝ => (((-(k : ℝ) * t⁻¹ ^ (k + 1) : ℝ)) : ℂ))
     (fun t ht => (TauCeti.hasDerivAt_inv_pow k (one_pos.trans ht).ne').ofReal_comp)
-    h0 (((TauCeti.integrableOn_Ioi_inv_pow (by omega) one_pos).const_mul _).ofReal) hε
+    h0 (hint.const_mul _).ofReal hε
   refine ⟨max c 1, le_max_right _ _, fun x hx T hT T' hT' => ?_⟩
   have hfreq : x + ν ≥ 1 := by rcases hν with rfl | rfl <;> linarith
   refine le_of_eq_of_le ?_ (hc (x + ν) hfreq T ((le_max_left _ _).trans hT) T' hT')

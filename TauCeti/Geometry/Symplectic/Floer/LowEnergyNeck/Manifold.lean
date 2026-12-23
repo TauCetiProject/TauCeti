@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.Closed
 public import TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Manifold
+import TauCeti.Analysis.ODE.PeriodicOrbitLimit.Convergence
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Translation
 import TauCeti.Geometry.Symplectic.Floer.Rotation
 import TauCeti.Geometry.Symplectic.Floer.Tameness
@@ -243,7 +244,7 @@ omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] in
 `(-1, 1) × (-1/2, 3/2)`, with integral at most three times the energy of `u` over
 `(a, b) × [0, 1]`. -/
 private theorem IsNondegenerate.integrableOn_and_setIntegral_floerEnergyDensity_comp_add_le
-    [I.Boundaryless] (hω : ω.IsNondegenerate) (hHper : Periodic H 1)
+    (hω : ω.IsNondegenerate) (hHper : Periodic H 1)
     {J : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
     (hX : ∀ α, ContinuousOn (ω.hamiltonianVectorFieldInChartAt α fun z : ℝ × ℝ ↦ H z.2)
       (univ ×ˢ (extChartAt I α).target))

@@ -6,7 +6,7 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 module
 
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Degree.AtPoint
-import TauCeti.AlgebraicGeometry.LineBundle.Limit
+import TauCeti.AlgebraicGeometry.LineBundle.Limit.Basic
 import TauCeti.AlgebraicGeometry.Noetherian
 import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.LocallyConstant
 import TauCeti.AlgebraicGeometry.PicardFunctor.SheafPoints
@@ -22,8 +22,13 @@ scheme of finite type. Fppf local representatives then give local constancy for 
 relative Picard section. Restriction to affine opens and base-change compatibility
 give local constancy over a locally Noetherian base.
 
+`existsUnique_relativePicardFppfSheaf_degree` characterizes the locally constant degree by
+its values on local representatives. Applying it to the image of a presheaf class gives
+`exists_locallyConstant_relativePicardFiberDegree`.
+
 ## References
 
+* S. L. Kleiman, *The Picard scheme*, proof of Theorem 4.8.
 * [The Stacks Project, Lemma 0B9T](https://stacks.math.columbia.edu/tag/0B9T).
 -/
 
@@ -151,6 +156,31 @@ theorem isLocallyConstant_relativePicardFppfSheafDegree [IsLocallyNoetherian S] 
     exact funext (relativePicardFppfSheafDegree_baseChangeIso_hom_app f V.ι τ)
   rw [← hdegree] at hd
   exact exists_open_of_degree_map f j U.ι.isOpenMap σ ⟨t, ht⟩ hd
+
+/-- A section of the relative Picard sheaf on any test scheme has a unique locally constant
+degree, computed from actual line bundles after restriction. -/
+theorem existsUnique_relativePicardFppfSheaf_degree [IsLocallyNoetherian S]
+    (T : Over S) (σ : (relativePicardFppfSheaf f).obj.obj (op T)) :
+    ∃! d : LocallyConstant T.left ℤ, ∀ (U : Over S) (g : U ⟶ T)
+      (a : LineBundleClass (pullback U.hom f)),
+      (relativePicardToFppfSheaf f).app (op U) (relativePicardAddPresheafMk f (op U) a) =
+        (relativePicardFppfSheaf f).obj.map g.op σ →
+      ∀ (K : Type u) [Field K] (ξ : Spec (.of K) ⟶ U.left) (p : Spec (.of K)),
+        relativePicardFiberDegree f (T := op U) ξ (QuotientGroup.mk a) = d (g.left (ξ p)) := by
+  simp_rw [← relativePicardFppfSheafDegree_eq_iff]
+  exact ⟨⟨_, isLocallyConstant_relativePicardFppfSheafDegree f σ⟩, rfl,
+    fun _ h ↦ DFunLike.coe_injective h.symm⟩
+
+/-- Over a locally Noetherian base, the fibre degrees of a relative Picard presheaf class
+are locally constant even when the test scheme is not locally Noetherian. -/
+theorem exists_locallyConstant_relativePicardFiberDegree [IsLocallyNoetherian S]
+    (T : Over S) (c : (relativePicardPresheaf f).obj (op T)) :
+    ∃ d : LocallyConstant T.left ℤ, ∀ (K : Type u) [Field K] (ξ : Spec (.of K) ⟶ T.left)
+      (p : Spec (.of K)), relativePicardFiberDegree f (T := op T) ξ c = d (ξ p) := by
+  obtain ⟨a, rfl⟩ := QuotientGroup.mk_surjective c
+  obtain ⟨d, hd, -⟩ := existsUnique_relativePicardFppfSheaf_degree f T
+    ((relativePicardToFppfSheaf f).app (op T) (relativePicardAddPresheafMk f (op T) a))
+  exact ⟨d, fun K _ ξ p ↦ by simpa using hd T (𝟙 T) a (by simp) K ξ p⟩
 
 end
 

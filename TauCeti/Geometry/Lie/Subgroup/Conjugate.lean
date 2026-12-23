@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Lie.Subgroup.CartanChart
 public import TauCeti.Geometry.Lie.Subgroup.LieAlgebra
 
+import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.Geometry.Lie.Subgroup.IdentityComponent
 import TauCeti.Topology.Algebra.Group.Conjugacy
 import TauCeti.Topology.Algebra.Group.Compact.Endomorphism
@@ -19,9 +20,9 @@ Let `K` be a compact subgroup of a finite-dimensional real Lie group `G` and let
 conjugate `g K g⁻¹` is contained in `K`, then it equals `K`
 (`TauCeti.Lie.map_conj_eq_of_map_conj_le`), and likewise if it contains `K`
 (`TauCeti.Lie.map_conj_eq_of_le_map_conj`). So a compact subgroup is never conjugate to a proper
-subgroup of itself. Compactness is needed: in the group of affine maps `x ↦ a x + b` of the line,
-conjugating the translations by integers by the dilation `x ↦ 2 x` gives the translations by even
-integers.
+subgroup of itself (`TauCeti.Lie.eq_of_le_of_map_conj_eq_map_conj`). Compactness is needed: in
+the group of affine maps `x ↦ a x + b` of the line, conjugating the translations by integers by the
+dilation `x ↦ 2 x` gives the translations by even integers.
 
 This is the group-theoretic input of the orbit-type theory of proper actions: there the stabilizers
 of nearby points are conjugate to subgroups of a given compact stabilizer `K`, and this lemma shows
@@ -42,6 +43,8 @@ injective continuous endomorphism of the compact, locally connected group `K` wi
   equals it.
 * `TauCeti.Lie.map_conj_eq_of_le_map_conj`: a compact subgroup contained in its conjugate by `g`
   equals it.
+* `TauCeti.Lie.eq_of_le_of_map_conj_eq_map_conj`: a subgroup of a compact subgroup `K` with a
+  conjugate equal to a conjugate of `K` is `K`.
 
 ## References
 
@@ -130,5 +133,19 @@ theorem map_conj_eq_of_le_map_conj {K : Subgroup G} (hK : IsCompact (K : Set G))
   obtain ⟨k', hk', rfl⟩ := hk
   rw [← hgk]
   simpa [mul_assoc] using hk'
+
+include I in
+/-- **A compact subgroup is conjugate to no proper subgroup of itself.** If `L ≤ K` for a compact
+subgroup `K` of a finite-dimensional real Lie group, and `g L g⁻¹ = g' K g'⁻¹` for some `g, g'`,
+then `L = K`. -/
+theorem eq_of_le_of_map_conj_eq_map_conj {K L : Subgroup G} (hK : IsCompact (K : Set G))
+    (hLK : L ≤ K) {g g' : G}
+    (h : L.map (MulAut.conj g).toMonoidHom = K.map (MulAut.conj g').toMonoidHom) : L = K := by
+  -- `L` is the conjugate of `K` by `g⁻¹ g'`, which is contained in `K`, hence equal to it.
+  have hL : L = K.map (MulAut.conj (g⁻¹ * g')).toMonoidHom := by
+    have h' := congrArg (fun S : Subgroup G ↦ S.map (MulAut.conj g⁻¹).toMonoidHom) h
+    simp only [Subgroup.map_conj_map_conj, inv_mul_cancel, map_one] at h'
+    simpa [MulAut.one_def] using h'
+  exact hL.trans (map_conj_eq_of_map_conj_le (I := I) hK _ (hL ▸ hLK))
 
 end TauCeti.Lie

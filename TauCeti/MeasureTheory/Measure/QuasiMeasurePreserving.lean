@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.QuasiMeasurePreserving
+public import Mathlib.Topology.Defs.Filter
 
 /-!
 # Quasi-measure-preserving maps
@@ -24,7 +25,14 @@ measurable conull sets mapped into each other: take a conull set `X₁` on which
 conull set `Y₀` on which `f ∘ g = id` and which `g` maps into `X₁`; then `X₁ ∩ f ⁻¹' Y₀` and `Y₀`
 work.
 
+If a map intertwines a convergent iteration with a quasi-measure-preserving map,
+positive measure of the range implies positive measure of the image of each
+neighborhood of the limit.
+
 ## Main declarations
+
+* `MeasureTheory.QuasiMeasurePreserving.measure_image_pos_of_semiconj_tendsto` gives positive
+  measure for images of neighborhoods of a common limit under a semiconjugacy.
 
 * `MeasureTheory.QuasiMeasurePreserving.of_map_le_smul`: an almost everywhere measurable map whose
   pushforward is dominated by a multiple of `ν` is quasi-measure preserving.
@@ -32,6 +40,10 @@ work.
   conull when `A` and `B` are.
 * `MeasureTheory.QuasiMeasurePreserving.comp_iterate_ae_eq`: an almost-everywhere intertwining
   `π ∘ T =ᵐ[μ] S ∘ π` by a quasi-measure-preserving `T` passes to all iterates.
+* `MeasureTheory.QuasiMeasurePreserving.of_comp_ae_eq`,
+  `MeasureTheory.QuasiMeasurePreserving.iff_of_comp_ae_eq`: quasi-measure-preservation transfers
+  along almost-everywhere intertwining quasi-measure-preserving maps with an almost-everywhere
+  inverse.
 * `MeasureTheory.exists_measurableSet_forall_mapsTo_of_ae`: for a countable family of
   quasi-measure-preserving maps, an almost-everywhere property holds on a measurable conull set
   that is forward invariant under every map in the family.
@@ -78,6 +90,24 @@ theorem QuasiMeasurePreserving.comp_iterate_ae_eq {γ : Type*} {T : α → α} {
     have h₂ : S^[k] ∘ (π ∘ T) =ᵐ[μ] S^[k] ∘ (S ∘ π) := h.fun_comp _
     rw [Function.iterate_succ, Function.iterate_succ]
     exact h₁.trans h₂
+
+/-- If quasi-measure-preserving maps `f : α → β` and `g : β → α` satisfy `f ∘ g =ᵐ[ν] id` and
+`f ∘ T =ᵐ[μ] S ∘ f`, then quasi-measure-preservation transfers from `T` to `S`. -/
+theorem QuasiMeasurePreserving.of_comp_ae_eq {g : β → α} {T : α → α} {S : β → β}
+    (hT : QuasiMeasurePreserving T μ μ) (hf : QuasiMeasurePreserving f μ ν)
+    (hg : QuasiMeasurePreserving g ν μ) (hfg : f ∘ g =ᵐ[ν] id) (h : f ∘ T =ᵐ[μ] S ∘ f) :
+    QuasiMeasurePreserving S ν ν :=
+  (hf.comp (hT.comp hg)).congr ((hg.ae_eq_comp h).trans (hfg.fun_comp S))
+
+/-- If quasi-measure-preserving maps `f : α → β` and `g : β → α` are mutually inverse almost
+everywhere and intertwine `T` and `S` in both directions almost everywhere, then `T` is
+quasi-measure-preserving if and only if `S` is. -/
+theorem QuasiMeasurePreserving.iff_of_comp_ae_eq {g : β → α} {T : α → α} {S : β → β}
+    (hf : QuasiMeasurePreserving f μ ν) (hg : QuasiMeasurePreserving g ν μ)
+    (hl : g ∘ f =ᵐ[μ] id) (hr : f ∘ g =ᵐ[ν] id)
+    (hfT : f ∘ T =ᵐ[μ] S ∘ f) (hgS : g ∘ S =ᵐ[ν] T ∘ g) :
+    QuasiMeasurePreserving T μ μ ↔ QuasiMeasurePreserving S ν ν :=
+  ⟨fun hT ↦ hT.of_comp_ae_eq hf hg hr hfT, fun hS ↦ hS.of_comp_ae_eq hg hf hl hgS⟩
 
 section Invariant
 
@@ -165,5 +195,25 @@ theorem QuasiMeasurePreserving.exists_measurableSet_invOn {ι : Type*} {g : β �
     exact hy
 
 end InvOn
+
+open Set Filter Topology in
+/-- Suppose that `φ` has range of positive measure and intertwines `F` and `D`.
+If the iterates of `F` converge to a common point and `D` preserves null sets
+under preimage, then `φ` maps each neighborhood of that point to a set of
+positive measure. -/
+theorem QuasiMeasurePreserving.measure_image_pos_of_semiconj_tendsto
+    {X Y : Type*} [TopologicalSpace X] [MeasurableSpace Y] {m : Measure Y}
+    {F : X → X} {φ : X → Y} {D : Y → Y}
+    {x₀ : X} (hD : QuasiMeasurePreserving D m m) (he : Function.Semiconj φ F D)
+    (hF : ∀ x, Tendsto (fun n ↦ F^[n] x) atTop (𝓝 x₀))
+    (ho : 0 < m (range φ)) {A : Set X} (ha : A ∈ 𝓝 x₀) : 0 < m (φ '' A) := by
+  have hi : range φ ⊆ ⋃ n : ℕ, D^[n] ⁻¹' (φ '' A) := by
+    rintro _ ⟨x, rfl⟩
+    obtain ⟨n, hn⟩ := ((hF x).eventually (eventually_mem_set.mpr ha)).exists
+    exact mem_iUnion.mpr ⟨n, F^[n] x, hn, he.iterate_right n x⟩
+  by_contra! hz
+  refine ho.ne' (measure_mono_null hi (measure_iUnion_null ?_))
+  intro n
+  exact (hD.iterate n).preimage_null (nonpos_iff_eq_zero.mp hz)
 
 end MeasureTheory
