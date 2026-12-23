@@ -168,11 +168,10 @@ theorem IsSmoothVortexModuliChart.contDiffOn_trans
   have hσd : ContDiffAt ℝ ∞ (fun v ↦ (σ v).realSubRef (Nat.cast_nonneg k)) v :=
     hσc.contDiffAt (e.open_target.mem_nhds hvt)
   -- `σ` is continuous at `v`, being smooth in the real chart of `A_m^(k+1)`.
-  have hσcont : ContinuousAt σ v := by
-    have h := (continuous_ofRealSubRef (f := f) (m := m)
-      (h := Nat.cast_nonneg k)).continuousAt.comp hσd.continuousAt
-    simpa only [Function.comp_def,
-      ofRealSubRef_realSubRef (Nat.one_lt_cast.2 (Fact.out : 1 < k))] using h
+  have hσcont : ContinuousAt σ v :=
+    ((realSubRefHomeomorph (Nat.one_lt_cast.2 (Fact.out : 1 < k))
+      (h := Nat.cast_nonneg k)).comp_continuousAt_iff σ v).1 <| by
+        simpa only [Function.comp_def, coe_realSubRefHomeomorph] using hσd.continuousAt
   -- Near `v`, the transition is `F` applied to the coordinates of `σ`.
   have hev' : (e.symm.trans e') =ᶠ[𝓝 v] fun w ↦ F ((σ w).realSubRef (Nat.cast_nonneg k)) := by
     filter_upwards [hσcont.eventually hFev, (e.symm.trans e').open_source.mem_nhds hv]
