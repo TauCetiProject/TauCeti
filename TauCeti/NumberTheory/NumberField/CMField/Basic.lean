@@ -57,6 +57,8 @@ Hilbert's Theorem 90, and then `x / bⁿ` is fixed by complex conjugation.
   ring without zero divisors sends it to `-1`.
 * `NumberField.IsCMField.star_apply_mul_apply_eq_apply_iff`: `star x * x = a` holds in `K` if and
   only if it holds under one complex embedding.
+* `RingHom.map_star_mul_self`, `RingHom.map_star_dotProduct_self`: under a complex embedding,
+  `star z * z` and `star v ⬝ᵥ v` become squared norms.
 * `NumberField.IsCMField.im_complexEmbedding_eq_zero_of_complexConj_eq`,
   `NumberField.IsCMField.re_complexEmbedding_eq_zero_of_complexConj_eq_neg`: an element fixed
   (negated) by complex conjugation is real (purely imaginary) under every complex embedding, and
@@ -213,6 +215,14 @@ theorem _root_.RingHom.map_star_mul_self (φ : K →+* ℂ) (z : K) :
     φ (star z * z) = ((‖φ z‖ ^ 2 : ℝ) : ℂ) := by
   rw [map_mul, star_eq_complexConj, complexEmbedding_complexConj, Complex.conj_mul',
     Complex.ofReal_pow]
+
+variable {K} in
+open Matrix in
+/-- At a complex embedding `φ` of a CM field, `φ (star v ⬝ᵥ v)` is the sum of the `‖φ (v i)‖ ^ 2`.
+-/
+theorem _root_.RingHom.map_star_dotProduct_self (φ : K →+* ℂ) {ι : Type*} [Fintype ι]
+    (v : ι → K) : φ (star v ⬝ᵥ v) = ((∑ i, ‖φ (v i)‖ ^ 2 : ℝ) : ℂ) := by
+  simp only [dotProduct, Pi.star_apply, map_sum, RingHom.map_star_mul_self, Complex.ofReal_sum]
 
 variable {K} in
 /-- In a CM field, `x · conj x` is never `-1`: under a complex embedding `φ` it is `‖φ x‖ ^ 2`. -/
