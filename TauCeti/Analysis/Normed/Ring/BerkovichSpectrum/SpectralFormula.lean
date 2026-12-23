@@ -59,9 +59,7 @@ private theorem normRingSeminorm_ne_zero_of_norm_one_ne_zero (h1 : ‖(1 : A)‖
 seminorm `smoothingFun (normRingSeminorm A)`. -/
 theorem apply_le_smoothingFun (x : Spectrum A) (a : A) :
     x a ≤ smoothingFun (normRingSeminorm A) a := by
-  rw [← coe_toMulRingSeminorm]
-  exact x.toMulRingSeminorm.le_smoothingFun_of_le_mul (μ := normRingSeminorm A) (C := 1)
-    (fun b ↦ (x.apply_le_norm b).trans_eq (one_mul _).symm) a
+  simpa only [smoothingFun_normRingSeminorm] using x.apply_le_gelfandRadius a
 
 /-- Let `ρ` be the spectral seminorm `smoothingFun (normRingSeminorm A)`. A unit `u` with
 `ρ u * ρ u⁻¹ ≤ 1` has the value `ρ u` at every point. Compare the normalization by a uniform unit in
