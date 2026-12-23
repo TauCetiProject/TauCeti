@@ -30,6 +30,10 @@ the functions `⟨t, f n⟩`, the exponent of the characteristic function at `t`
 ## Main results
 
 * `TauCeti.poissonIntegral`: the centred Poisson integral of a configuration.
+* `TauCeti.poissonIntegral_congr_ae`: functions equal almost everywhere on the window have almost
+  surely equal Poisson integrals.
+* `TauCeti.integrable_poissonIntegral_iff`: the Poisson integral is integrable exactly when the
+  function is integrable on the window.
 * `TauCeti.integral_poissonIntegral`: the Poisson integral has mean zero.
 * `TauCeti.charFun_map_poissonIntegral`: its characteristic function.
 * `TauCeti.tendstoInDistribution_poissonIntegral_stdGaussian`: the Lindeberg central limit theorem
@@ -92,6 +96,43 @@ theorem poissonIntegral_smul {𝕜 : Type*} [NontriviallyNormedField 𝕜] [Norm
     poissonIntegral Λ W (c • g) x = c • poissonIntegral Λ W g x := by
   simp only [poissonIntegral_def, Pi.smul_apply, integral_smul, smul_sub, smul_sum]
 
+/-- The Poisson integral of the zero function vanishes. -/
+@[simp]
+theorem poissonIntegral_zero (Λ : Measure S) (W : Set S) (x : Finset S) :
+    poissonIntegral Λ W (0 : S → E) x = 0 := by
+  simp [poissonIntegral_def]
+
+/-- The Poisson integral of a difference of functions integrable on the window is the difference
+of their Poisson integrals. -/
+theorem poissonIntegral_sub {Λ : Measure S} {W : Set S} {f g : S → E} (hf : IntegrableOn f W Λ)
+    (hg : IntegrableOn g W Λ) (x : Finset S) :
+    poissonIntegral Λ W (f - g) x = poissonIntegral Λ W f x - poissonIntegral Λ W g x := by
+  simp only [poissonIntegral_def, Pi.sub_apply, sum_sub_distrib, integral_sub hf hg]
+  abel
+
+/-- Adding a new point `u` to the configuration adds `g u` to the Poisson integral. -/
+theorem poissonIntegral_insert [DecidableEq S] (Λ : Measure S) (W : Set S) (g : S → E) {u : S}
+    {x : Finset S} (hu : u ∉ x) :
+    poissonIntegral Λ W g (insert u x) = g u + poissonIntegral Λ W g x := by
+  rw [poissonIntegral_def, poissonIntegral_def, sum_insert hu, add_sub_assoc]
+
+/-- Functions that agree `Λ|W`-almost everywhere have almost surely equal Poisson integrals under
+the Poisson law. -/
+theorem poissonIntegral_congr_ae {Λ : Measure S} {W : Set S} {g g' : S → E}
+    (h : g =ᵐ[Λ.restrict W] g') :
+    poissonIntegral Λ W g =ᵐ[poissonConfigLaw Λ W] poissonIntegral Λ W g' := by
+  filter_upwards [sum_ae_eq_poissonConfigLaw h] with x hx
+  rw [poissonIntegral_def, poissonIntegral_def, hx, integral_congr_ae h]
+
+/-- On a window of finite diffuse intensity, the Poisson integral of `g` is integrable for the
+Poisson law exactly when `g` is integrable on the window. -/
+theorem integrable_poissonIntegral_iff [MeasurableEq S] {Λ : Measure S} {W : Set S}
+    [NullSingletonClass (Λ.restrict W)] (hW : Λ W ≠ ∞) {g : S → E} :
+    Integrable (poissonIntegral Λ W g) (poissonConfigLaw Λ W) ↔ IntegrableOn g W Λ := by
+  have := isProbabilityMeasure_poissonConfigLaw Λ hW
+  simp only [funext (poissonIntegral_def Λ W g), sub_eq_add_neg, integrable_add_const_iff]
+  exact integrable_sum_poissonConfigLaw_iff hW
+
 /-- A continuous linear map commutes with the Poisson integral of a function integrable on the
 window. -/
 theorem _root_.ContinuousLinearMap.map_poissonIntegral [CompleteSpace E] {F : Type*}
@@ -104,6 +145,7 @@ theorem _root_.ContinuousLinearMap.map_poissonIntegral [CompleteSpace E] {F : Ty
 /-- **Mean zero.** On a window where the intensity is diffuse the Poisson integral has mean zero:
 Campbell's formula gives `∫_W g dΛ` for the mean of the sum. On a window of infinite mass the
 Poisson law is zero. -/
+@[simp]
 theorem integral_poissonIntegral [MeasurableEq S] {Λ : Measure S} {W : Set S}
     [NullSingletonClass (Λ.restrict W)] (g : S → E) :
     ∫ x, poissonIntegral Λ W g x ∂poissonConfigLaw Λ W = 0 := by
@@ -165,10 +207,7 @@ theorem charFun_map_poissonIntegral [MeasurableEq S] {Λ : Measure S} {W : Set S
   -- Replace `g` by a measurable function equal to it almost everywhere on the window.
   obtain ⟨g', hm, hae⟩ : ∃ g' : S → E, Measurable g' ∧ g =ᵐ[Λ.restrict W] g' :=
     ⟨_, hi.aestronglyMeasurable.stronglyMeasurable_mk.measurable, hi.aestronglyMeasurable.ae_eq_mk⟩
-  have hPI : poissonIntegral Λ W g =ᵐ[poissonConfigLaw Λ W] poissonIntegral Λ W g' := by
-    filter_upwards [sum_ae_eq_poissonConfigLaw hae] with x hx
-    rw [poissonIntegral_def, poissonIntegral_def, hx, integral_congr_ae hae]
-  rw [Measure.map_congr hPI,
+  rw [Measure.map_congr (poissonIntegral_congr_ae hae),
     charFun_map_poissonIntegral_of_measurable hW hm (hi.congr_fun_ae hae)]
   congr 1
   exact integral_congr_ae (hae.mono fun _ hu ↦ by simp only [hu])
