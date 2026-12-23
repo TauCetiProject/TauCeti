@@ -146,18 +146,19 @@ theorem trivial_apply (a : A) : trivial R A a = C a := (rfl)
 
 /-- The **components** `Dₙ = φ.coeff n` of an exponential map: `Dₙ a` is the coefficient of
 `tⁿ` in `φ a`. -/
-noncomputable def coeff (n : ℕ) : A →ₗ[R] A where
-  toFun a := (φ a).coeff n
-  map_add' a b := by rw [map_add, Polynomial.coeff_add]
-  map_smul' r a := by
-    rw [map_smul, RingHom.id_apply, ← algebraMap_smul A r (φ a),
-      AddMonoidAlgebra.coeff_smul_apply, algebraMap_smul]
+noncomputable def coeff (n : ℕ) : A →ₗ[R] A :=
+  (lcoeff A n).restrictScalars R ∘ₗ φ.toAlgHom.toLinearMap
 
 theorem coeff_apply (n : ℕ) (a : A) : φ.coeff n a = (φ a).coeff n := (rfl)
 
+/-- The first axiom of an exponential map: `φ a` has constant term `a`. -/
+@[simp]
+theorem coeff_apply_zero (a : A) : (φ a).coeff 0 = a :=
+  φ.coeff_toAlgHom_zero' a
+
 @[simp]
 theorem coeff_zero_apply (a : A) : φ.coeff 0 a = a :=
-  φ.coeff_toAlgHom_zero' a
+  φ.coeff_apply_zero a
 
 /-- The component `D₀` is the identity. -/
 theorem coeff_zero : φ.coeff 0 = LinearMap.id :=
