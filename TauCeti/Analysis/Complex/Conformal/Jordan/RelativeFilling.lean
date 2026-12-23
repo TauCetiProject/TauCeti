@@ -71,8 +71,10 @@ theorem filledHull_range_subset_of_nullhomotopic (hc : Injective c) (hnull : c.N
     simpa only [Circle.coe_homeomorphSphere_apply] using
       (heφ (Circle.homeomorphSphere u)).trans (hφ u)
   let g : C(Z, ℂ) := e.symm.toContinuousMap.restrict Z
+  have hg_apply (z : Z) : g z = e.symm (z : ℂ) := by
+    simp only [g, ContinuousMap.restrict_apply, Homeomorph.coe_toContinuousMap]
   have hg (z : Z) : g z ≠ 0 := by
-    change e.symm (z : ℂ) ≠ 0
+    rw [hg_apply]
     intro hz
     have hz' : (z : ℂ) = p := (e.symm_apply_eq.mp hz).trans he0
     exact hpZ (hz' ▸ z.property)
@@ -80,8 +82,7 @@ theorem filledHull_range_subset_of_nullhomotopic (hc : Injective c) (hnull : c.N
     apply ContinuousMap.ext
     intro u
     have hu : g (c u) = (u : ℂ) := by
-      change e.symm (c u : ℂ) = (u : ℂ)
-      rw [← hec u, e.symm_apply_apply]
+      rw [hg_apply, ← hec u, e.symm_apply_apply]
     rw [ContinuousMap.comp_apply, ContinuousMap.normalizeToCircle_apply, hu,
       Complex.circleDirection_coe, ContinuousMap.id_apply]
   obtain ⟨w, hw⟩ := hnull.comp_right (g.normalizeToCircle hg)
@@ -107,9 +108,9 @@ theorem exists_isEmbedding_closedBall_of_nullhomotopic
   · apply ContinuousMap.ext
     intro u
     apply Subtype.ext
-    change e (circleToClosedBall zero_le_one u : ℂ) = (c u : ℂ)
-    simpa using (heφ (Circle.homeomorphSphere u)).trans (hφ u)
-  · change range (Subtype.val ∘ hmaps.restrict) = _
-    rw [hmaps.coe_restrict, range_domRestrict, heCB]
+    simpa only [ContinuousMap.comp_apply, f, ContinuousMap.coe_mk, MapsTo.val_restrict_apply,
+      coe_circleToClosedBall, Complex.ofReal_one, one_mul, Circle.coe_homeomorphSphere_apply] using
+      (heφ (Circle.homeomorphSphere u)).trans (hφ u)
+  · simp only [f, ContinuousMap.coe_mk, hmaps.coe_restrict, range_domRestrict, heCB]
 
 end TauCeti
