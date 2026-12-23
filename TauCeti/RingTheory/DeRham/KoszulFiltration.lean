@@ -155,7 +155,7 @@ private theorem d_exteriorPowerWedge_tmul_mem {r j : ℕ} (a : ⋀[S]^r (S ⊗[A
       ιMulti_mem_exteriorPowerFiltration (s := Finset.univ) (by simp)
         fun k _ ↦ ⟨1 ⊗ₜ D R A (c k), by simp⟩
     have hy : (-1 : S) ^ r • d R S j b ∈ koszulFiltration R A S (j + 1) 0 := by simp
-    have := mem_exteriorPowerFiltration_of_coe_eq_mul (by omega) hx hy (z :=
+    have := mem_exteriorPowerFiltration_of_coe_eq_mul hx hy (z :=
       d R S (r + j)
         ((mapBaseChange R A S).exteriorPowerWedge r j (exteriorPower.ιMulti S r u ⊗ₜ b)))
       (by
@@ -174,7 +174,7 @@ private theorem d_exteriorPowerWedge_tmul_mem {r j : ℕ} (a : ⋀[S]^r (S ⊗[A
         koszulFiltration R A S (r + j) r := by
       rw [koszulFiltration, exteriorPowerFiltration_range_eq_range]
       exact LinearMap.mem_range_self _ _
-    have := mem_exteriorPowerFiltration_of_coe_eq_mul (by omega)
+    have := mem_exteriorPowerFiltration_of_coe_eq_mul
       (x := ⟨ExteriorAlgebra.ι S (D R S s), ExteriorAlgebra.ι_mem_exteriorPower_one _⟩)
       (by simp : _ ∈ koszulFiltration R A S 1 0) hω
       (TauCeti.ExteriorAlgebra.coe_wedgeLeft_apply _ _ _)
@@ -301,7 +301,7 @@ theorem koszulQuotientD_koszulGradedMap {r j : ℕ} (t : Forms R A r ⊗[A] Form
       koszulGradedMap_tmul, koszulQuotientD_mk, ← Submodule.Quotient.mk_smul,
       Submodule.Quotient.eq]
     -- The difference is `d(α) ∧ ξ`, and `d(α)` is pulled back from `A`.
-    have := mem_exteriorPowerFiltration_of_coe_eq_mul (by omega)
+    have := mem_exteriorPowerFiltration_of_coe_eq_mul
       (pullback_mem_koszulFiltration R A S (d R A r α))
       (by simp : η ∈ koszulFiltration R A S j 0) (z := d R S (r + j)
         (exteriorPower.wedge S Ω[S⁄R] r j (pullback (IsScalarTower.toAlgHom R A S) r α) η) -

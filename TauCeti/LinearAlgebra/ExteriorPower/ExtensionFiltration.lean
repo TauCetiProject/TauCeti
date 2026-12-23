@@ -238,17 +238,25 @@ theorem wedge_mem_exteriorPowerFiltration {i j k l : ℕ} {x : ⋀[R]^i M} {y : 
 
 variable {N} in
 /-- Multiplicativity of the extension filtration, read in the exterior algebra: an element of
-`⋀ⁿ M`, `n = i + j`, that is the product of `x ∈ Fᵏ ⋀ⁱ M` and `y ∈ Fˡ ⋀ʲ M` lies in
-`Fᵏ⁺ˡ ⋀ⁿ M`. Unlike `wedge_mem_exteriorPowerFiltration`, the degree `n` need not be syntactically
-`i + j`. -/
-theorem mem_exteriorPowerFiltration_of_coe_eq_mul {i j k l n : ℕ} (h : i + j = n)
+`⋀ⁿ M` that is the product of `x ∈ Fᵏ ⋀ⁱ M` and `y ∈ Fˡ ⋀ʲ M` lies in `Fᵏ⁺ˡ ⋀ⁿ M`. Unlike
+`wedge_mem_exteriorPowerFiltration`, the degree `n` need not be syntactically `i + j`. -/
+theorem mem_exteriorPowerFiltration_of_coe_eq_mul {i j k l n : ℕ}
     {x : ⋀[R]^i M} {y : ⋀[R]^j M} {z : ⋀[R]^n M} (hx : x ∈ N.exteriorPowerFiltration i k)
     (hy : y ∈ N.exteriorPowerFiltration j l) (hz : (z : ExteriorAlgebra R M) = x * y) :
     z ∈ N.exteriorPowerFiltration n (k + l) := by
-  subst h
-  obtain rfl : z = exteriorPower.wedge R M i j x y :=
-    Subtype.ext (by rw [hz, exteriorPower.coe_wedge])
-  exact wedge_mem_exteriorPowerFiltration hx hy
+  by_cases h : i + j = n
+  · subst h
+    obtain rfl : z = exteriorPower.wedge R M i j x y :=
+      Subtype.ext (by rw [hz, exteriorPower.coe_wedge])
+    exact wedge_mem_exteriorPowerFiltration hx hy
+  -- Otherwise `z` is homogeneous of the two degrees `n` and `i + j`, so it vanishes.
+  have hmem : (z : ExteriorAlgebra R M) ∈ ⋀[R]^(i + j) M :=
+    hz ▸ SetLike.mul_mem_graded x.property y.property
+  have hz0 : z = 0 := Subtype.ext <| by
+    rw [ZeroMemClass.coe_zero, ← DirectSum.decompose_of_mem_same (fun m ↦ ⋀[R]^m M) z.property,
+      DirectSum.decompose_of_mem_ne (fun m ↦ ⋀[R]^m M) hmem h]
+  rw [hz0]
+  exact zero_mem _
 
 /-! ### The extension filtration as the image of the wedge product -/
 
