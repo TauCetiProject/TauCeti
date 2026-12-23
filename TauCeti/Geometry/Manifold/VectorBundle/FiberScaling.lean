@@ -36,7 +36,9 @@ scalars (`TauCeti.vectorBundleFiberSMul_mul`), the scalar one gives the identity
 by `s` gives the graph of the multiple by `s`
 (`TauCeti.vectorBundleFiberSMul_comp_toContMDiffMap`). For the weak Whitney topologies, rescaling
 maps into the total space is jointly continuous in the map and the scalar
-(`TauCeti.continuous_vectorBundleFiberSMul_comp`).
+(`TauCeti.continuous_vectorBundleFiberSMul_comp`), so the maps near a map fixed by a compact set
+of scalars have all their rescalings near it
+(`TauCeti.eventually_forall_vectorBundleFiberSMul_comp_mem`).
 -/
 
 public section
@@ -44,7 +46,7 @@ public section
 noncomputable section
 
 open Set Bundle
-open scoped ContDiff Manifold TauCeti.ManifoldWeakWhitney
+open scoped ContDiff Manifold Topology TauCeti.ManifoldWeakWhitney
 
 namespace TauCeti
 
@@ -173,6 +175,22 @@ theorem continuous_vectorBundleFiberSMul_comp
     (((ContMDiff.continuous_manifoldWeakWhitney (f := vectorBundleFiberSMul)
       (ContMDiff.smul_totalSpace (a := Prod.fst) (g := Prod.snd) contMDiff_fst
         contMDiff_snd)).comp continuous_snd).prodMk continuous_fst)
+
+/-- **Rescalings of maps near a fixed map.** Let `Z` be a `C^n` map into the total space fixed by
+fibre scaling by every scalar of a compact set `K`, for instance the graph of the zero section.
+Every map close enough to `Z` in the weak Whitney topology has all its rescalings by scalars of
+`K` in a prescribed neighbourhood of `Z`. -/
+theorem eventually_forall_vectorBundleFiberSMul_comp_mem
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [LocallyCompactSpace E]
+    {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+    {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I n M]
+    [IsManifold (IB.prod 𝓘(ℝ, FV)) n (TotalSpace FV V)] [LocallyCompactSpace (EB × FV)]
+    {Z : C^n⟮I, M; IB.prod 𝓘(ℝ, FV), TotalSpace FV V⟯} {K : Set ℝ} (hK : IsCompact K)
+    (hZ : ∀ s ∈ K, (vectorBundleFiberSMul s).comp Z = Z)
+    {N : Set C^n⟮I, M; IB.prod 𝓘(ℝ, FV), TotalSpace FV V⟯} (hN : N ∈ 𝓝 Z) :
+    ∀ᶠ S in 𝓝 Z, ∀ s ∈ K, (vectorBundleFiberSMul s).comp S ∈ N :=
+  hK.eventually_forall_of_forall_eventually fun s hs ↦
+    (continuous_vectorBundleFiberSMul_comp.tendsto (Z, s)).eventually ((hZ s hs).symm ▸ hN)
 
 variable {W : B → Type*} [∀ b, AddCommGroup (W b)] [∀ b, Module ℝ (W b)]
   [∀ b, TopologicalSpace (W b)] [TopologicalSpace (TotalSpace FV W)] [FiberBundle FV W]

@@ -55,7 +55,10 @@ points of its limit plane (in the same namespace,
 `exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_pssPlanePerturbation`, in
 `TauCeti.Geometry.Symplectic.Floer.Plane.Compactness.BrokenLimit`).
 
-Trees at the bubbling points of the Floer cylinders breaking off the end are not treated here.
+Trees at the bubbling points of the Floer cylinders breaking off the end are not treated here; they
+are attached to the chain of levels along the end
+(`exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_comp_realChart_positive`, in the same
+namespace, in `TauCeti.Geometry.Symplectic.Floer.Plane.Compactness.Levels`).
 
 ## References
 

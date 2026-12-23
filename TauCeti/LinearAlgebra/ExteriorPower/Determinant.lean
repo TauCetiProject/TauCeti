@@ -46,6 +46,8 @@ a power of the original determinant, compatibly with base change.
 
 * `Matrix.det_compound`: the Sylvester–Franke theorem
   `det (A.compound r) = det A ^ (n - 1).choose (r - 1)` for `0 < r`.
+* `Matrix.det_exteriorSquareFinThree`: the case `n = 3`, `r = 2`, for the exterior square
+  `Matrix.exteriorSquareFinThree` of a `3 × 3` matrix: its determinant is `(det A)²`.
 * `LinearMap.det_exteriorPower_map`: the same for an endomorphism of a free module.
 * `LinearMap.projectiveDet_exteriorPower_map`: the same for an endomorphism of a finite projective
   module of constant rank.
@@ -153,6 +155,15 @@ theorem det_compound (A : Matrix ι ι R) {r : ℕ} (hr : 0 < r) :
   have h := congrArg ψ hX
   rwa [map_pow, RingHom.map_det, RingHom.map_det, RingHom.mapMatrix_apply,
     RingHom.mapMatrix_apply, ← compound_map, hA] at h
+
+/-- **The determinant of the exterior square** of a `3 × 3` matrix is the square of its
+determinant: the case `n = 3`, `r = 2` of `Matrix.det_compound`. -/
+@[simp]
+theorem det_exteriorSquareFinThree (A : Matrix (Fin 3) (Fin 3) R) :
+    (exteriorSquareFinThree R A).det = A.det ^ 2 := by
+  rw [exteriorSquareFinThree_eq_submatrix_compound, det_submatrix_equiv_self,
+    det_compound _ two_pos, Fintype.card_fin]
+  rfl
 
 end Matrix
 
