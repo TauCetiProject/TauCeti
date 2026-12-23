@@ -5,14 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import TauCeti.Analysis.Matrix.Eigenvalues.PrincipalProjection
 public import TauCeti.Geometry.Neuromanifold.LinearAutoencoder.Fiber
 public import TauCeti.Geometry.Neuromanifold.LinearAutoencoder.Loss
 import Mathlib.Algebra.Order.Star.Real
 import TauCeti.Algebra.Star.SelfAdjoint
+import TauCeti.Analysis.InnerProductSpace.Euclidean.Space
 import TauCeti.Analysis.Matrix.EuclideanLin.Projection
 import TauCeti.Analysis.Matrix.Frobenius
 import TauCeti.LinearAlgebra.Matrix.Rank
+import TauCeti.LinearAlgebra.Projectivization.Projector
 
 /-!
 # The global minimizers of the square loss of a linear autoencoder
@@ -50,6 +53,9 @@ Pythagoras for `P` gives `Q X = P X`.
 * `TauCeti.Neuromanifold.isMinOn_linearAutoencoderLoss_iff_of_rank_eq`,
   `TauCeti.Neuromanifold.isMinOn_linearAutoencoderLoss_iff_glSetoid`: if moreover `X` has rank
   `n`, the global minimizers are the parameters with `B A = P`, and they form one `GL_p`-orbit.
+* `TauCeti.Neuromanifold.isMinOn_linearAutoencoderLoss_iff_of_card_eq_one`: for hidden width one
+  and a unit eigenvector `θ` of `X Xᴴ` for a simple largest eigenvalue, the global minimizers are
+  the parameters with `B A X = θ θᵀ X`.
 
 ## References
 
@@ -184,5 +190,35 @@ theorem isMinOn_linearAutoencoderLoss_iff_glSetoid {X : Matrix (Fin n) ι ℝ} {
   rw [isMinOn_linearAutoencoderLoss_iff_of_rank_eq hc hX, ← h, ← identifiableAt_iff.1 hid q',
     linearAutoencoder_apply, linearAutoencoder_apply]
   exact mulVec_injective.eq_iff.symm
+
+
+/-- **The minimizers for one hidden unit.** If `θ` is a unit eigenvector of `X Xᴴ` for `γ`, and
+exactly one eigenvalue of `X Xᴴ`, counted with multiplicity, is at least `γ`, then a parameter
+`(A, B)` of the linear autoencoder of hidden width one is a global minimizer of the square loss
+exactly when `B A X = θ θᵀ X`. -/
+theorem isMinOn_linearAutoencoderLoss_iff_of_card_eq_one {X : Matrix (Fin n) ι ℝ}
+    {θ : EuclideanSpace ℝ (Fin n)} (hθ : ‖θ‖ = 1) {γ : ℝ}
+    (hγ : toEuclideanCLM (𝕜 := ℝ) (X * Xᴴ) θ = γ • θ)
+    (hcard : #{i | γ ≤ (isHermitian_mul_conjTranspose_self X).eigenvalues i} = 1)
+    {q : Matrix (Fin 1) (Fin n) ℝ × Matrix (Fin n) (Fin 1) ℝ} :
+    IsMinOn (linearAutoencoderLoss X) Set.univ q ↔ q.2 * q.1 * X = vecMulVec ⇑θ ⇑θ * X := by
+  have hS := isHermitian_mul_conjTranspose_self X
+  rw [isMinOn_linearAutoencoderLoss_iff hcard]
+  -- The principal projection at `γ` is a symmetric idempotent of trace one, hence the rank-one
+  -- projector of some vector `x`; it fixes `θ`, so `x` and `θ` span the same line.
+  suffices h : (X * Xᴴ).principalProjection γ = vecMulVec ⇑θ ⇑θ by rw [h]
+  have hθθ : ⇑θ ⬝ᵥ ⇑θ = 1 := by
+    simpa [hθ] using EuclideanSpace.star_dotProduct_self_eq_norm_sq θ
+  have hI := ((X * Xᴴ).isStarProjection_principalProjection γ).isIdempotentElem
+  obtain ⟨x, -, hx⟩ := exists_rankOneProjector_eq_of_mem_projectorLocus
+    (mem_projectorLocus.2 ⟨transpose_principalProjection _ γ, hI, by
+      rw [Matrix.IsIdempotentElem.trace_eq_rank hI, hS.rank_principalProjection, hcard,
+        Nat.cast_one]⟩)
+  have hPθ : rankOneProjector x *ᵥ ⇑θ = ⇑θ := by
+    simpa [hx] using hS.principalProjection_mulVec_of_mulVec_eq_smul γ (μ := γ) (v := ⇑θ)
+      (by simpa using congrArg WithLp.ofLp hγ)
+  rw [← hx, ← (rankOneProjector_eq_rankOneProjector_iff (hθθ ▸ one_ne_zero)).2
+    ⟨_, (rankOneProjector_mulVec x θ).symm.trans hPθ⟩, rankOneProjector_def, hθθ, inv_one,
+    one_smul]
 
 end TauCeti.Neuromanifold
