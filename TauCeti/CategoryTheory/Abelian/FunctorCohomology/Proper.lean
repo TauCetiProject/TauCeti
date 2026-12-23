@@ -171,7 +171,7 @@ theorem of_isPullback {V Y W : CommRingCat.{u} ⥤ Type (max w u)} {T : CommRing
         (congrArg (fun α ↦ NatTrans.app α (CommRingCat.of K)) hpb.w) z
     have hW_O : W.map f (u.app P a) = W.map l (p.app Q c) :=
       hW.map_injective_of_injective (CommRingCat.ofHom O.subtype) Subtype.val_injective hW_K
-    obtain ⟨k, hφP_k, hφQ_k⟩ := hfactor f l hW_O
+    obtain ⟨k, hφP_k, hφQ_k⟩ := (hfactor f l hW_O).exists
     refine ⟨k, Limits.Types.ext_of_isPullback (hpb.app (CommRingCat.of K)) ?_ ?_⟩
     · rw [NatTrans.naturality_apply, hqx, ← Functor.map_comp_apply, ← Category.assoc, hφP_k, hf]
     · rw [NatTrans.naturality_apply, hvx, ← Functor.map_comp_apply, ← Category.assoc, hφQ_k, hl]

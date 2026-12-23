@@ -186,8 +186,7 @@ instance : ValuationRing (Localization.AtPrime p) :=
   have := IsTestRing.preValuationRing_of_isLocalRing (A := Localization.AtPrime p)
   .mk
 
-/-- A local test ring is isomorphic to a valuation subring of an algebraically closed field: its
-fraction field, which is algebraically closed because the ring is absolutely integrally closed. -/
+/-- A local test ring is isomorphic to a valuation subring of some algebraically closed field. -/
 theorem IsTestRing.exists_ringEquiv_valuationSubring.{u} (O : Type u) [CommRing O]
     [IsTestRing O] [IsLocalRing O] :
     ∃ (K : Type u) (_ : Field K) (_ : IsAlgClosed K) (O' : ValuationSubring K),
