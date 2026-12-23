@@ -21,29 +21,29 @@ The homogeneous ideal of the closure of the image is the ideal of relations
 actions have the nonzero scalars as kernel. This file identifies the linear automorphisms of
 `L(D)` that preserve the ideal of relations: they are exactly the maps
 `f ↦ c σ(f)` for a `k`-automorphism `σ` of `F` and some `c ∈ F`
-(`TauCeti.comap_map_relationIdeal_riemannRochSpace_eq_iff`).
+(`TauCeti.comap_symmetricAlgebraMap_relationIdeal_riemannRochSpace_eq_iff`).
 
 For the `n`-canonical system `L(nW)`, `W = (ω)` the divisor of a nonzero Weil differential, the
 automorphisms act on `L(nW)` through the pluricanonical representation `f ↦ c(σ)ⁿ σ(f)`. When
 `deg(nW) ≥ 2g + 1`, which holds for `n ≥ 3` in genus at least two, the linear automorphisms of
 `L(nW)` preserving the ideal of relations are precisely the scalar multiples of this
-representation (`TauCeti.comap_map_relationIdeal_pluricanonical_eq_iff`), over every exact
-constant field. So the projective transformations of `Proj (Sym L(nW))` that preserve the
-closure of the image of the curve are exactly those induced by automorphisms of `F`. Over
-algebraically closed constants the action of `Aut(F / k)` on lines of `L(nW)` is also faithful
-(`TauCeti.pluricanonicalProjectiveHom_injective`). Since the dual action on `Proj (Sym L(nW))`
-has the same scalar kernel, the two results together identify `Aut(F / k)` with the group of
-projective transformations of `Proj (Sym L(nW))` preserving the closure of the pluricanonical
-model.
+representation (`TauCeti.comap_symmetricAlgebraMap_relationIdeal_pluricanonical_eq_iff`), over
+every exact constant field. So the projective transformations of `Proj (Sym L(nW))` that
+preserve the closure of the image of the curve are exactly those induced by automorphisms of `F`.
+Over algebraically closed constants the action of `Aut(F / k)` on lines of `L(nW)` is also
+faithful (`TauCeti.pluricanonicalProjectiveHom_injective`). Since the dual action on
+`Proj (Sym L(nW))` has the same scalar kernel, the two results together identify `Aut(F / k)` with
+the group of projective transformations of `Proj (Sym L(nW))` preserving the closure of the
+pluricanonical model.
 
 ## Main results
 
-* `TauCeti.comap_map_relationIdeal_riemannRochSpace_eq_iff`: the linear automorphisms of `L(D)`
-  preserving its relations are the twisted automorphisms of `F`.
-* `TauCeti.comap_map_relationIdeal_pluricanonical_eq_iff`: on `n`-canonical sections, they are
-  the scalar multiples of the pluricanonical representation.
-* `TauCeti.comap_map_relationIdeal_tricanonical_eq_iff`: the tricanonical case in genus at least
-  two.
+* `TauCeti.comap_symmetricAlgebraMap_relationIdeal_riemannRochSpace_eq_iff`: the linear
+  automorphisms of `L(D)` preserving its relations are the twisted automorphisms of `F`.
+* `TauCeti.comap_symmetricAlgebraMap_relationIdeal_pluricanonical_eq_iff`: on `n`-canonical
+  sections, they are the scalar multiples of the pluricanonical representation.
+* `TauCeti.comap_symmetricAlgebraMap_relationIdeal_tricanonical_eq_iff`: the tricanonical case in
+  genus at least two.
 
 ## References
 
@@ -62,7 +62,7 @@ variable {k F : Type*} [Field k] [Field F] [Algebra k F]
 `D` of degree at least `2g + 1` of a function field with exact constants, a linear automorphism
 `g` of `L(D)` induces a map `Sym g` carrying the ideal of relations of `L(D)` onto itself exactly
 when `g` is `f ↦ c σ(f)` for a `k`-automorphism `σ` of `F` and some `c ∈ F`. -/
-theorem comap_map_relationIdeal_riemannRochSpace_eq_iff (hF : IsFunctionField k F)
+theorem comap_symmetricAlgebraMap_relationIdeal_riemannRochSpace_eq_iff (hF : IsFunctionField k F)
     (hex : IsIntegrallyClosedIn k F) {D : Divisor k F}
     (hdeg : 2 * (genus k F : ℤ) + 1 ≤ Divisor.degree D)
     (g : riemannRochSpace D ≃ₗ[k] riemannRochSpace D) :
@@ -73,7 +73,7 @@ theorem comap_map_relationIdeal_riemannRochSpace_eq_iff (hF : IsFunctionField k 
   obtain ⟨t, ht, ht0⟩ :=
     (Submodule.ne_bot_iff _).mp
       (Divisor.riemannRochSpace_ne_bot_of_genus_le_degree hF (D := D) (by omega))
-  exact Submodule.comap_map_relationIdeal_eq_iff ht ht0
+  exact Submodule.comap_symmetricAlgebraMap_relationIdeal_eq_iff ht ht0
     (Divisor.adjoin_div_riemannRochSpace_eq_top hF hex hdeg ht0) g
 
 variable (hF : IsFunctionField k F) (hex : IsIntegrallyClosedIn k F)
@@ -83,7 +83,7 @@ variable (hF : IsFunctionField k F) (hex : IsIntegrallyClosedIn k F)
 a linear automorphism `g` of the `n`-canonical sections `L(nW)` preserves the ideal of relations
 of `L(nW)` exactly when it is a scalar multiple of the action of an automorphism `σ` of `F` by
 the pluricanonical representation. No hypothesis on `k` beyond exactness is needed. -/
-theorem comap_map_relationIdeal_pluricanonical_eq_iff (n : ℕ)
+theorem comap_symmetricAlgebraMap_relationIdeal_pluricanonical_eq_iff (n : ℕ)
     (hdeg : 2 * (genus k F : ℤ) <
       (n : ℤ) * Divisor.degree (weilDifferentialDivisor hF hex hmem hω))
     (g : riemannRochSpace (n • weilDifferentialDivisor hF hex hmem hω) ≃ₗ[k]
@@ -97,7 +97,7 @@ theorem comap_map_relationIdeal_pluricanonical_eq_iff (n : ℕ)
       Divisor.degree (n • weilDifferentialDivisor hF hex hmem hω) := by
     rw [map_nsmul, nsmul_eq_mul]
     omega
-  rw [comap_map_relationIdeal_riemannRochSpace_eq_iff hF hex hdeg']
+  rw [comap_symmetricAlgebraMap_relationIdeal_riemannRochSpace_eq_iff hF hex hdeg']
   have hm (σ : F ≃ₐ[k] F) : weilDifferentialMultiplier hF hex hmem hω σ ^ n ≠ 0 :=
     pow_ne_zero n (weilDifferentialMultiplier_ne_zero hF hex hmem hω σ)
   constructor
@@ -129,7 +129,7 @@ theorem comap_map_relationIdeal_pluricanonical_eq_iff (n : ℕ)
 /-- **Projective transformations preserving the tricanonical model.** In genus at least two, a
 linear automorphism of the tricanonical sections `L(3W)` preserves the ideal of relations of
 `L(3W)` exactly when it is a scalar multiple of the action of an automorphism of `F`. -/
-theorem comap_map_relationIdeal_tricanonical_eq_iff (hg : 2 ≤ genus k F)
+theorem comap_symmetricAlgebraMap_relationIdeal_tricanonical_eq_iff (hg : 2 ≤ genus k F)
     (g : riemannRochSpace (3 • weilDifferentialDivisor hF hex hmem hω) ≃ₗ[k]
       riemannRochSpace (3 • weilDifferentialDivisor hF hex hmem hω)) :
     (riemannRochSpace (3 • weilDifferentialDivisor hF hex hmem hω)).relationIdeal.comap
@@ -137,7 +137,7 @@ theorem comap_map_relationIdeal_tricanonical_eq_iff (hg : 2 ≤ genus k F)
       (riemannRochSpace (3 • weilDifferentialDivisor hF hex hmem hω)).relationIdeal ↔
       ∃ σ : F ≃ₐ[k] F, ∃ a : k,
         g.toLinearMap = a • pluricanonicalRepresentation hF hex hmem hω 3 σ := by
-  apply comap_map_relationIdeal_pluricanonical_eq_iff hF hex hmem hω 3
+  apply comap_symmetricAlgebraMap_relationIdeal_pluricanonical_eq_iff hF hex hmem hω 3
   rw [degree_weilDifferentialDivisor hF hex hmem hω]
   omega
 
