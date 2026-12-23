@@ -33,7 +33,8 @@ is sent to an upper bound.
   monomorphism of nerves.
 * `CategoryTheory.nerve.mem_range_nerveMap_app_iff`: a chain comes from the source of an order
   embedding exactly when all its elements do.
-* `CategoryTheory.nerve.obj_le_of_isMax`: a maximal element of a chain is its greatest element.
+* `CategoryTheory.nerve.obj_le_of_isMax`: an element of a chain that is maximal in the preorder is
+  the greatest element of the chain.
 -/
 
 public section
@@ -114,7 +115,8 @@ lemma mem_range_nerveMap_app_iff {Q : Type u} [Preorder Q] (f : P ↪o Q) {n : �
       exact (s.map (homOfLE hij)).le
     exact ⟨hmono.functor, nerve.ext_of_isThin (funext hg)⟩
 
-/-- A maximal element of a chain of a preorder is its greatest element. -/
+/-- If an element of a chain of a preorder `P` is maximal in `P`, then it is the greatest element of
+the chain. -/
 lemma obj_le_of_isMax {n : ℕ} (s : (nerve P) _⦋n⦌) {i : Fin (n + 1)} (hi : IsMax (s.obj i))
     (j : Fin (n + 1)) : s.obj j ≤ s.obj i := by
   obtain h | h := le_total i j

@@ -63,7 +63,11 @@ universe u v' u'
 namespace TauCeti
 
 variable {L : Type u} [Lattice L] [BoundedOrder L]
-  {A : Type u'} [Category.{v'} A] [HasCoproducts.{u} A] [Abelian A] (R : A)
+  {A : Type u'} [Category.{v'} A] [HasCoproducts.{u} A]
+
+section
+
+variable [Preadditive A] [CategoryWithHomology A] (R : A)
 
 /-- The proper elements that do not join with a given proper element `a` to `⊤` form a conically
 contractible poset. -/
@@ -95,7 +99,9 @@ theorem isIso_homologyMap_terminal_nerve_properPart_of_krullDim_lt {P : Type u} 
   exact ⟨0, (SSet.isZero_homology_of_hasDimensionLT _ R n n).eq_of_src _ _,
     (SSet.isZero_homology_terminal R hn).eq_of_src _ _⟩
 
-variable [AB4OfSize.{u} A]
+end
+
+variable [Abelian A] [AB4OfSize.{u} A] (R : A)
 
 /-- The inductive step: the proper part of `L` has the homology of a point in degree `n` if, for
 every coatom `x`, the map to a point from the elements of the proper part below `x` is an

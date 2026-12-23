@@ -17,6 +17,7 @@ import Mathlib.RingTheory.Length
 import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.PiZero
 import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Preorder
 import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Homology.ModularLattice
+import TauCeti.LinearAlgebra.Dimension.ProperSubspace
 
 /-!
 # The Tits building of a vector space
@@ -26,8 +27,8 @@ ordered set of nonzero proper subspaces of `V`. Its nondegenerate simplices are 
 `0 < W₀ < ⋯ < Wₙ < V`, so its realization is the flag complex of `V`. Linear equivalences, and more
 generally semilinear ones, act on it by transport of flags.
 
-The Solomon–Tits theorem says that, for `V` of finite dimension `m`, the building has the homology
-of a point in every degree other than `m - 2`. For `m ≥ 2` its reduced homology in degree `m - 2` is
+The Solomon–Tits theorem says that, for `V` of finite dimension `m ≥ 2`, the building has the
+homology of a point in every degree other than `m - 2`. Its reduced homology in degree `m - 2` is
 the Steinberg module of `V`. The building is empty when `m ≤ 1`.
 
 ## Main declarations
@@ -127,8 +128,9 @@ variable (K V) in
 /-- The action of the linear automorphisms of `V` on the Tits building of `V`. -/
 def autHom : (V ≃ₗ[K] V) →* Aut (titsBuilding K V) where
   toFun e := .of (congr e)
-  map_one' := Aut.ext congr_refl
-  map_mul' e e' := Aut.ext (congr_trans e' e)
+  map_one' := Aut.ext <| by rw [LinearEquiv.one_eq_refl, congr_refl, Aut.one_asIso]
+  map_mul' e e' := Aut.ext <| by
+    rw [LinearEquiv.mul_eq_trans, congr_trans, Aut.mul_asIso]
 
 @[simp]
 lemma autHom_apply_asIso (e : V ≃ₗ[K] V) : (autHom K V e).asIso = congr e := (rfl)
@@ -149,10 +151,11 @@ lemma isConnected (h : 2 < Module.rank K V) : SSet.IsConnected (titsBuilding K V
     exact ⟨x, hx, (Submodule.span_singleton_le_iff_mem x _).2 hxW⟩
   -- Two vectors do not span `V`.
   have hspan (x y : V) : Submodule.span K {x, y} ≠ ⊤ := fun htop ↦ by
-    have h₂ : Module.rank K (Submodule.span K {x, y}) ≤ 2 :=
-      (rank_span_le _).trans (Cardinal.mk_insert_le.trans (by simp [one_add_one_eq_two]))
-    rw [htop, rank_top] at h₂
-    exact h₂.not_gt h
+    classical
+    obtain ⟨z, hz⟩ := Submodule.exists_notMem_span_finset_of_card_lt_rank (s := {x, y})
+      ((Nat.cast_le.2 Finset.card_le_two).trans_lt h)
+    rw [Finset.coe_pair, htop] at hz
+    exact hz Submodule.mem_top
   have hzigzag (W W' : ProperPart (Submodule K V)) : Zigzag W W' := by
     obtain ⟨x, hx, hxW⟩ := hline W
     obtain ⟨y, hy, hyW'⟩ := hline W'
@@ -179,11 +182,12 @@ variable (K : Type*) (V : Type v) [DivisionRing K] [AddCommGroup V] [Module K V]
 
 /-- **The Solomon–Tits theorem**, in its homological form. The map from the Tits building of an
 `m`-dimensional vector space `V` to a point induces an isomorphism on homology in every degree other
-than `m - 2`. The coefficients are an arbitrary object `R` of an abelian category with exact
+than `m - 2`, where the subtraction is truncated at zero. The coefficients are an arbitrary object `R` of an abelian category with exact
 coproducts; `R = ℤ` gives integral homology.
 
 For `m ≥ 3` the case of degree zero says that the building has the zeroth homology of a point. For
 `m = 2` the building is the discrete set of lines of `V`, and only positive degrees are covered.
+For `m ≤ 1` the building is empty, and again only positive degrees are covered.
 If `V` is infinite-dimensional, then `finrank K V = 0` and the statement covers all positive
 degrees; for degree zero see `TauCeti.titsBuilding.isConnected`. -/
 theorem solomonTits {k : ℕ} (hk : k ≠ finrank K V - 2) :

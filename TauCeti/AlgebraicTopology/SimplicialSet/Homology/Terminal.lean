@@ -34,7 +34,8 @@ open CategoryTheory Limits Simplicial
 
 universe w
 
-variable {A : Type*} [Category* A] [HasCoproducts.{w} A] [Abelian A]
+variable {A : Type*} [Category* A] [HasCoproducts.{w} A] [Preadditive A]
+  [CategoryWithHomology A]
 
 namespace SSet
 
@@ -47,16 +48,18 @@ lemma homologyMap_comp_homologyMap_terminal {X Y : SSet.{w}} (f : X ⟶ Y) (R : 
 
 /-- The terminal simplicial set has no homology in positive degrees. -/
 lemma isZero_homology_terminal (R : A) {n : ℕ} (hn : n ≠ 0) :
-    IsZero ((⊤_ SSet.{w}).homology R n) :=
-  ((homologyFunctor R n).mapIso
-    (terminalIsTerminal.uniqueUpToIso stdSimplex.isTerminalObj₀)).isZero_iff.2
-      (isZero_homology_of_hasDimensionLT _ _ n 1)
+    IsZero ((⊤_ SSet.{w}).homology R n) := by
+  have e := (homologyFunctor R n).mapIso
+    (terminalIsTerminal.uniqueUpToIso stdSimplex.isTerminalObj₀)
+  rw [homologyFunctor_obj, homologyFunctor_obj] at e
+  exact e.isZero_iff.2 (isZero_homology_of_hasDimensionLT _ _ n 1)
 
 /-- The map from a nonempty simplicial set to the terminal one is an epimorphism on homology. -/
 lemma epi_homologyMap_terminal (X : SSet.{w}) [X.Nonempty] (R : A) (n : ℕ) :
     Epi (SSet.homologyMap (terminal.from X) R n) := by
-  have : IsSplitEpi (terminal.from X) :=
-    ⟨⟨{ section_ := SSet.const (Classical.arbitrary (X _⦋0⦌)), id := terminal.hom_ext _ _ }⟩⟩
-  exact inferInstanceAs (Epi ((homologyFunctor R n).map (terminal.from X)))
+  let i : ⊤_ SSet.{w} ⟶ X := SSet.const (Classical.arbitrary (X _⦋0⦌))
+  have h : SSet.homologyMap i R n ≫ SSet.homologyMap (terminal.from X) R n = 𝟙 _ := by
+    rw [← SSet.homologyMap_comp, terminal.hom_ext (i ≫ _) (𝟙 _), SSet.homologyMap_id]
+  exact epi_of_epi_fac h
 
 end SSet

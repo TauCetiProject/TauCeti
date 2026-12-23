@@ -49,11 +49,6 @@ variable {C : Type u} [Category.{v} C] {D : Type u} [Category.{v} D]
   {A : Type u'} [Category.{v'} A] [HasCoproducts.{max u v} A] [Preadditive A]
   [CategoryWithHomology A]
 
-/-- Functors joined by a natural transformation induce the same map on the homology of nerves. -/
-lemma NatTrans.homologyMap_nerveMap_eq {F G : C ⥤ D} (η : F ⟶ G) (R : A) (n : ℕ) :
-    SSet.homologyMap (nerveMap F) R n = SSet.homologyMap (nerveMap G) R n :=
-  η.nerveHomotopy.congr_homologyMap R n
-
 /-- Functors joined by a zigzag of natural transformations induce the same map on the homology of
 nerves. -/
 lemma Zigzag.homologyMap_nerveMap_eq {F G : C ⥤ D} (h : Zigzag F G) (R : A) (n : ℕ) :
@@ -62,8 +57,8 @@ lemma Zigzag.homologyMap_nerveMap_eq {F G : C ⥤ D} (h : Zigzag F G) (R : A) (n
   | refl => rfl
   | tail _ h ih =>
     obtain ⟨⟨η⟩⟩ | ⟨⟨η⟩⟩ := h
-    · exact ih.trans (NatTrans.homologyMap_nerveMap_eq η R n)
-    · exact ih.trans (NatTrans.homologyMap_nerveMap_eq η R n).symm
+    · exact ih.trans (η.nerveHomotopy.congr_homologyMap R n)
+    · exact ih.trans (η.nerveHomotopy.congr_homologyMap R n).symm
 
 /-- If the identity functor of `C` is joined by a zigzag of natural transformations to a constant
 functor, then the nerve of `C` has the homology of a point. -/

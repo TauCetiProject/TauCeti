@@ -110,24 +110,12 @@ lemma krullDim_add_two_le : Order.krullDim (ProperPart α) + 2 ≤ Order.krullDi
   · rw [Order.krullDim_eq_bot, WithBot.bot_add]
     exact bot_le
   · rw [← one_add_one_eq_two, ← add_assoc, ← Order.krullDim_withTop, ← Order.krullDim_withBot]
-    refine Order.krullDim_le_of_strictMono
-      (WithBot.recBotCoe ⊥ (WithTop.recTopCoe ⊤ Subtype.val)) fun x y hxy ↦ ?_
     obtain ⟨z⟩ := h
-    have : (⊥ : α) < ⊤ := (bot_lt_iff_ne_bot.2 z.property.1).trans_le le_top
-    induction x with
-    | bot => induction y with
-      | bot => simp at hxy
-      | coe y => induction y with
-        | top => exact this
-        | coe y => exact bot_lt_iff_ne_bot.2 y.property.1
-    | coe x => induction y with
-      | bot => simp at hxy
-      | coe y =>
-        rw [WithBot.coe_lt_coe] at hxy
-        induction x with
-        | top => simp at hxy
-        | coe x => induction y with
-          | top => exact lt_top_iff_ne_top.2 x.property.2
-          | coe y => exact Subtype.coe_lt_coe.2 (WithTop.coe_lt_coe.1 hxy)
+    have h₀ : (⊥ : α) < ⊤ := (bot_lt_iff_ne_bot.2 z.property.1).trans_le le_top
+    refine Order.krullDim_le_of_strictMono
+      (WithBot.recBotCoe ⊥ (WithTop.recTopCoe ⊤ Subtype.val)) ?_
+    exact WithBot.strictMono_iff.2 ⟨WithTop.strictMono_iff.2
+      ⟨Subtype.val_strictMono _, fun x ↦ lt_top_iff_ne_top.2 x.property.2⟩,
+      WithTop.forall.2 ⟨h₀, fun x ↦ bot_lt_iff_ne_bot.2 x.property.1⟩⟩
 
 end TauCeti.ProperPart

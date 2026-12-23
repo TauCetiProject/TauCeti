@@ -140,7 +140,7 @@ lemma ιChainComplex_hom_app_comp_chainComplexπ (R : C) (P : SSetPair.{w}) {n :
 
 /-- The map of relative chains induced by a morphism of pairs sends the class of a simplex to the
 class of its image. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 lemma ιChainComplex_chainComplexπ_f_chainComplexMap_f (R : C) {P P' : SSetPair.{w}} (f : P ⟶ P')
     {n : ℕ} (x : P.right _⦋n⦌) :
     P.right.ιChainComplex x ≫ (P.chainComplexπ R).f n ≫ (chainComplexMap f R).f n =
