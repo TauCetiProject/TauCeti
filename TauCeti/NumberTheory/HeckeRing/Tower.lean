@@ -13,6 +13,8 @@ public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import Mathlib.Order.Filter.AtTopBot.Basic
 import Mathlib.Order.Filter.Finite
+import TauCeti.Algebra.Module.LinearMap.BigOperators
+import TauCeti.GroupTheory.Coset.Basic
 
 /-!
 # Towers with legs and the action of a Hecke ring
@@ -164,19 +166,13 @@ private theorem sum_smul_mk_out_mul {M : Type*} [AddCommMonoid M] (g : G)
   -- the representative of `κ x` is `κ` times that of `x`, up to the stabilizer of `g K`
   have hx : ((⟨κ, hκ⟩ * x.out : K) : DecompQuotient K K g) =
       (((MulAction.toPerm (⟨κ, hκ⟩ : K)) x).out : K) := by
-    rw [QuotientGroup.out_eq', MulAction.toPerm_apply]
-    conv_rhs => rw [← QuotientGroup.out_eq' x]
-    rfl
+    rw [MulAction.toPerm_apply]
+    exact (QuotientGroup.mk_out_smul (⟨κ, hκ⟩ : K) x).symm
   have h := conj_mem_of_mk_eq g hx
   rw [MulAction.Quotient.smul_coe, QuotientGroup.eq]
   simpa [mul_assoc] using h
 
 variable [IsHeckeTriple Δ K K]
-
-private theorem linearMap_comp_sum {k M₁ M₂ M₃ ι : Type*} [CommRing k] [AddCommGroup M₁]
-    [AddCommGroup M₂] [AddCommGroup M₃] [Module k M₁] [Module k M₂] [Module k M₃] (s : Finset ι)
-    (f : M₂ →ₗ[k] M₃) (g : ι → M₁ →ₗ[k] M₂) : f ∘ₗ ∑ i ∈ s, g i = ∑ i ∈ s, f ∘ₗ g i :=
-  LinearMap.ext fun x ↦ by simp
 
 /-- If the cosets of the double coset `D` lie in `s_i`, the sum of the pull-backs along their legs
 factors through the pull-back along the leg at `1`. -/
@@ -198,7 +194,7 @@ private theorem exists_legPullback_one_comp_eq (hF : T.HasDescent F) {i : I} (D 
           T.legPullback F i (κ • (((x.out : G) * D.rep : G) : G ⧸ K)) := by
       rw [legPullback_def, legPullback_def, ← hδ _ (hD x), op_comp, F.map_comp,
         ModuleCat.hom_comp]
-    rw [← LinearMap.comp_apply, hP, linearMap_comp_sum]
+    rw [← LinearMap.comp_apply, hP, LinearMap.comp_finsetSum]
     simp only [h]
     rw [sum_smul_mk_out_mul (D.rep : G) hκ fun q ↦ T.legPullback F i q]
   exact ⟨P.codRestrictOfInjective _ (hF.injective i) fun y ↦ hF.mem_range i _ (h_inv y),
@@ -216,7 +212,8 @@ private theorem eventually_legPullback_comp_of_eq {j : I} {D : HeckeCoset Δ K K
       T.legPullback F i ((g * (x.out * D.rep) : G) : G ⧸ K) := by
   filter_upwards [eventually_exists_comp_legPullback (T := T) (F := F) hg j] with i ⟨φ, hφ⟩
   have h := congrArg (φ ∘ₗ ·) ht
-  simp only [← LinearMap.comp_assoc, linearMap_comp_sum, hφ _ (T.one_mem j), hφ _ (hD _)] at h
+  simp only [← LinearMap.comp_assoc, LinearMap.comp_finsetSum, hφ _ (T.one_mem j),
+    hφ _ (hD _)] at h
   simpa only [MulAction.Quotient.smul_coe, smul_eq_mul, mul_one] using h
 
 variable [Nonempty I] [IsDirectedOrder I]
@@ -284,20 +281,6 @@ theorem legPullback_one_comp_heckeOperator (hF : T.HasDescent F) (D : HeckeCoset
   obtain ⟨t, ht⟩ := exists_legPullback_one_comp_eq hF D hD
   rwa [← eq_heckeOperator hF D hD ht]
 
-/-- Two systems of representatives of the left cosets in `K g K` give the same sums over cosets. -/
-private theorem sum_eq_sum_of_isCosetSystem {M U V : Type*} [AddCommMonoid M] [Fintype U]
-    [Fintype V] {g : G} {b : U → G} {c : V → G} (hb : K.IsCosetSystem K g b)
-    (hc : K.IsCosetSystem K g c) (φ : G ⧸ K → M) :
-    ∑ u, φ (b u : G ⧸ K) = ∑ v, φ (c v : G ⧸ K) := by
-  have hr : Set.range (fun u ↦ (b u : G ⧸ K)) = Set.range fun v ↦ (c v : G ⧸ K) :=
-    (Subgroup.isCosetSystem_iff_injective_and_range_eq.1 hb).2.trans
-      (Subgroup.isCosetSystem_iff_injective_and_range_eq.1 hc).2.symm
-  refine Fintype.sum_equiv ((Equiv.ofInjective _ hb.injective).trans
-    ((Equiv.subtypeEquivProp (congrArg (fun s x ↦ x ∈ s) hr)).trans
-      (Equiv.ofInjective _ hc.injective).symm)) _ _ fun u ↦
-      congrArg φ (Eq.symm ?_)
-  exact Equiv.apply_ofInjective_symm hc.injective _
-
 /-- The defining equation of `T_D`, `D = K g K`, for any system of representatives: if the cosets
 `b_u K`, `u ∈ U`, are distinct, fill `K g K` and lie in `s_i`, then
 `F(p_1) ∘ T_D = ∑_u F(p_{b_u})`. -/
@@ -308,15 +291,9 @@ theorem legPullback_one_comp_heckeOperator_mk (hF : T.HasDescent F) {g : Δ} {i 
       ∑ u, T.legPullback F i (b u : G ⧸ K) := by
   have hc := (Subgroup.isCosetSystem_congr_of_mem (HeckeCoset.rep_mk_mem_doubleCoset g)).1
     (Subgroup.isCosetSystem_out_mul K K ((HeckeCoset.mk K K g).rep : G))
-  rw [legPullback_one_comp_heckeOperator hF _ fun x ↦ ?_]
-  · exact sum_eq_sum_of_isCosetSystem hc hb fun q ↦ T.legPullback F i q
-  · -- the coset of `x` is one of the `b_u K`
-    have hx := Set.mem_range_self (f := fun x : DecompQuotient K K
-      ((HeckeCoset.mk K K g).rep : G) ↦ (((x.out : G) * (HeckeCoset.mk K K g).rep : G) : G ⧸ K)) x
-    rw [(Subgroup.isCosetSystem_iff_injective_and_range_eq.1 hc).2,
-      ← (Subgroup.isCosetSystem_iff_injective_and_range_eq.1 hb).2] at hx
-    obtain ⟨u, hu⟩ := hx
-    exact hu ▸ hbi u
+  obtain ⟨e, he⟩ := hc.exists_equiv hb
+  rw [legPullback_one_comp_heckeOperator hF _ fun x ↦ he x ▸ hbi (e x)]
+  exact Fintype.sum_equiv e _ _ fun x ↦ congrArg (T.legPullback F i) (he x).symm
 
 end Operator
 

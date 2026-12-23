@@ -85,8 +85,7 @@ theorem coe_dualOfSplitPlace {ι : Type*} [Fintype ι] [DecidableEq ι] {w : Hei
       rw [proj_conjPlace_dualOfSplitPlace, proj_conjPlace_ofSplitPlace,
         GeneralLinearGroup.inverseTranspose_inverseTranspose]
     · rw [proj_dualOfSplitPlace_of_ne hw hu hu', proj_ofSplitPlace_of_ne hw hu hu', map_one]
-  refine Units.ext (Matrix.ext fun i j ↦ FiniteAdeleRing.ext E fun u ↦ ?_)
-  rw [FiniteAdeleRing.apply_eq_map_proj_apply, FiniteAdeleRing.apply_eq_map_proj_apply, h_comp u]
+  exact FiniteAdeleRing.generalLinearGroup_ext h_comp
 
 end finiteAdelicUnitaryGroup
 
@@ -116,9 +115,7 @@ private theorem mem_splitSphericalVectors_dualRestrict {w : HeightOneSpectrum (�
     (hv : v ∈ weightSpace (ρ.comp (similitudePrincipalLevel E (Fin n) 𝔑).subtype) 1) :
     v ∈ (dualRestrict ρ).splitSphericalVectors w hw := by
   rw [mem_splitSphericalVectors_iff_mem_weightSpace, ← comp_dualOfSplitPlace]
-  refine mem_weightSpace.2 fun k ↦ ?_
-  simpa using mem_weightSpace.1 hv
-    ⟨_, dualOfSplitPlace_mem_similitudePrincipalLevel hw h𝔑 h𝔑' k.property⟩
+  exact ρ.mem_weightSpace_comp_dualOfSplitPlace hw h𝔑 h𝔑' hv
 
 variable (K₀) in
 /-- On `K(𝔑)`-fixed vectors, `τ_{w,j}` acts as `ρ(c_w^{-j}) T_{w,j}`, for the split Hecke operator
@@ -146,10 +143,8 @@ private theorem apply_splitHeckeOperator_dualRestrict {w : HeightOneSpectrum (�
     (hw : w.conjPlace ≠ w) {z : GL (Fin n) 𝔸ᶠ[E]} (hz : ∀ g, Commute z g) (j : ℕ) (x : V) :
     ρ z ((dualRestrict ρ).splitHeckeOperator w hw j x) =
       (dualRestrict ρ).splitHeckeOperator w hw j (ρ z x) := by
-  obtain ⟨_, π, _, _, hT⟩ := (dualRestrict ρ).exists_splitHeckeOperator_eq hw
-  rw [hT]
-  refine doubleCosetOperator_apply_map (ρ z) (fun g _ y ↦ ?_) x
-  exact LinearMap.congr_fun ((hz _).map ρ).eq y
+  exact map_splitHeckeOperator_apply hw (ρ z)
+    (fun _ y ↦ LinearMap.congr_fun ((hz _).map ρ).eq y) j x
 
 end Action
 
@@ -165,13 +160,9 @@ private theorem exists_representatives {w : HeightOneSpectrum (𝓞 E)}
         A.map (algebraMap _ (w.adicCompletion E)) = γ U ∧ A * B = ϖ • 1 ∧ A.residueKer = U := by
   choose A B hAB hA using fun U ↦ exists_mul_eq_smul_one_and_residueKer_eq (n := n) hϖ U
   have h_det (U) : ((A U).map (algebraMap _ (w.adicCompletion E))).det ≠ 0 := by
-    have h := congrArg Matrix.det (hAB U)
-    rw [Matrix.det_mul, Matrix.det_smul, Matrix.det_one, mul_one] at h
     rw [← RingHom.mapMatrix_apply, ← RingHom.map_det]
-    refine (map_ne_zero_iff _ (IsFractionRing.injective _ _)).2
-      (left_ne_zero_of_mul (b := (B U).det) ?_)
-    rw [h]
-    exact pow_ne_zero _ hϖ.ne_zero
+    exact (map_ne_zero_iff _ (IsFractionRing.injective _ _)).2
+      ((associated_det_pow_finrank_residueKer hϖ (hAB U)).ne_zero_iff.2 (pow_ne_zero _ hϖ.ne_zero))
   exact ⟨fun U ↦ GeneralLinearGroup.mkOfDetNeZero _ (h_det U), fun U ↦
     ⟨A U, B U, rfl, hAB U, hA U⟩⟩
 
@@ -214,19 +205,13 @@ theorem cosetFunctionHom_tauHecke (hj : j ≤ n) :
   refine HeckeCosetModule.ext fun D ↦ ?_
   induction D using HeckeCoset.induction with | _ g
   rw [Submonoid.cosetFunctionHom_apply_mk, HeckeCosetModule.single_apply,
-    coe_mapDomain_coeff_tauHecke K₀ hw S h𝔑 h𝔑' hϖ hπ hj γ hγ]
-  -- the coset of `g` lies in the image of the double coset exactly when `g` lies in it
-  by_cases hg : (g : GL (Fin n) 𝔸ᶠ[E]) ∈ DoubleCoset.doubleCoset
-      (heckeElement K₀ hw π j (minusculeDiag π n j) : GL (Fin n) 𝔸ᶠ[E])
-      (similitudePrincipalLevel E (Fin n) 𝔑) (similitudePrincipalLevel E (Fin n) 𝔑)
-  · rw [Set.indicator_of_mem (Set.mem_image_of_mem _ hg), Pi.one_apply,
-      ite_eq_left (HeckeCoset.eq_iff.2 (DoubleCoset.doubleCoset_eq_of_mem hg).symm)]
-  · rw [Set.indicator_of_notMem, ite_eq_right]
-    · intro h
-      exact hg ((HeckeCoset.eq_iff.1 h).symm ▸ DoubleCoset.mem_doubleCoset_self _ _ _)
-    · rintro ⟨y, hy, hyg⟩
-      exact hg (DoubleCoset.doubleCoset_eq_of_mem hy ▸
-        DoubleCoset.mem_doubleCoset_of_quotient_eq (one_mem _) (by rw [one_mul, hyg]))
+    coe_mapDomain_coeff_tauHecke K₀ hw S h𝔑 h𝔑' hϖ hπ hj γ hγ, Set.indicator_apply,
+    Subgroup.mk_mem_image_iff_of_forall_mul_mem (W := similitudePrincipalLevel E (Fin n) 𝔑)
+      fun _ hx _ hk ↦ DoubleCoset.mul_mem_doubleCoset_of_mem_right hx hk,
+    ← HeckeCoset.toSet_mk (Δ := unitarySimilitudesPlus E (Fin n))
+      ⟨_, heckeElement_minusculeDiag_mem_unitarySimilitudesPlus hw hπ n j⟩,
+    HeckeCoset.mem_toSet_iff, Pi.one_apply]
+  exact if_congr eq_comm rfl rfl
 
 end Tau
 
