@@ -25,6 +25,7 @@ If all the heights lie strictly between `0` and `N`, the diagram of the compleme
 ## Main results
 
 * `YoungDiagram.rowLen_ofHeights`, `YoungDiagram.card_ofHeights`: the rows and the size.
+* `YoungDiagram.colLen_zero_ofHeights_le_of_le`: heights at most `N` give at most `N` rows.
 * `YoungDiagram.colLen_eq_card_filter`: a column length counted over a range of rows.
 * `YoungDiagram.rowLen_ofHeights_compl_zero`, `YoungDiagram.colLen_ofHeights_compl_add`: the
   complementary diagram has the same number of columns, with complementary column heights.
@@ -86,6 +87,18 @@ theorem colLen_eq_card_filter (μ : _root_.YoungDiagram) (hμ : μ.colLen 0 ≤ 
 
 variable {n : ℕ}
 
+/-- `ofHeights n h` has at most `N` rows if every height is at most `N`. -/
+theorem colLen_zero_ofHeights_le_of_le (hN : ∀ l, h l ≤ N) : (ofHeights n h).colLen 0 ≤ N := by
+  by_contra hc
+  have hNn : N < n := (lt_of_not_ge hc).trans_le colLen_zero_ofHeights_le
+  have hm : (N, 0) ∈ ofHeights n h := mem_iff_lt_colLen.2 (by omega)
+  -- The row `N < n` is one of the prescribed rows of `ofRowLensFin`.
+  have hrow : (ofHeights n h).rowLen N = #{l | N < h l} := rowLen_ofRowLensFin _ _ ⟨N, hNn⟩
+  rw [mem_iff_lt_rowLen, hrow] at hm
+  obtain ⟨l, hl⟩ := card_pos.1 hm
+  simp only [mem_filter, mem_univ, true_and] at hl
+  exact absurd (hN l) (not_le.2 hl)
+
 /-- The complementary diagram has as many columns as `ofHeights n h`, all heights being positive
 and below `N`. -/
 theorem rowLen_ofHeights_compl_zero (hpos : ∀ l, 0 < h l) (hhn : ∀ l, h l ≤ n)
@@ -120,17 +133,8 @@ theorem colLen_ofHeights_compl_add (hpos : ∀ l, 0 < h l) (hhn : ∀ l, h l ≤
     have := hlt l
     omega
   have hj := j.isLt
-  -- all heights are below `N`, so `ofHeights n h` has at most `N` rows
-  have hcN : (ofHeights n h).colLen 0 ≤ N := by
-    by_contra hc
-    have hm : (N, 0) ∈ ofHeights n h := mem_iff_lt_colLen.2 (by omega)
-    rw [mem_iff_lt_rowLen, rowLen_ofHeights hhn] at hm
-    obtain ⟨l, hl⟩ := card_pos.1 hm
-    simp only [mem_filter, mem_univ, true_and] at hl
-    have := hlt l
-    omega
   rw [colLen_eq_card_filter _ colLen_zero_ofHeights_le,
-    colLen_eq_card_filter _ hcN]
+    colLen_eq_card_filter _ (colLen_zero_ofHeights_le_of_le fun l ↦ (hlt l).le)]
   simp only [Fin.val_cast, Fin.val_rev]
   have hle (s : ℕ) : (ofHeights n h).rowLen s ≤ Fintype.card ι := by
     rw [← hD]
