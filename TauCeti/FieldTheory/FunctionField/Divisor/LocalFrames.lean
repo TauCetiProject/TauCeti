@@ -163,7 +163,7 @@ def transport : LocalFrames k F n →* LocalFrames k F n :=
     (fun _ ↦ Matrix.GeneralLinearGroup.map (σ : F →+* F))
     (Eventually.of_forall fun P g hg ↦ by
       apply (cartanExponents_eq_zero_iff (R := P.integers) _).mp
-      rw [Place.cartanExponents_map_smul_inv]
+      rw [Place.cartanExponents_map_inv_smul]
       exact (cartanExponents_eq_zero_iff _).mpr hg)
 
 @[simp]
@@ -193,7 +193,7 @@ theorem transport_mul (τ : F ≃ₐ[k] F) :
 theorem cartanExponents_transport_apply (G : LocalFrames k F n) (P : Place k F) :
     (transport σ G P).cartanExponents P.integers =
       (G (σ⁻¹ • P)).cartanExponents (σ⁻¹ • P).integers :=
-  by rw [transport_apply, Place.cartanExponents_map_smul_inv]
+  by rw [transport_apply, Place.cartanExponents_map_inv_smul]
 
 -- The membership and transport simp lemmas already give this normal form.
 theorem mem_singularSupport_transport (G : LocalFrames k F n) (P : Place k F) :

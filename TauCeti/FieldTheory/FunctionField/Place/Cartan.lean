@@ -65,7 +65,7 @@ theorem cartanExponents_map (g : GL (Fin n) F) :
 
 /-- Evaluate the transported matrix at a fixed place by moving that place backwards. -/
 @[simp]
-theorem cartanExponents_map_smul_inv (σ : F ≃ₐ[k] F) (P : Place k F) (g : GL (Fin n) F) :
+theorem cartanExponents_map_inv_smul (σ : F ≃ₐ[k] F) (P : Place k F) (g : GL (Fin n) F) :
     (Matrix.GeneralLinearGroup.map (σ : F →+* F) g).cartanExponents P.integers =
       g.cartanExponents (σ⁻¹ • P).integers := by
   have h := cartanExponents_map σ (σ⁻¹ • P) g
@@ -79,10 +79,11 @@ open Filter
 
 /-- A rational invertible matrix and its inverse are integral at all but finitely many places. -/
 theorem eventually_mem_range_map_algebraMap_integers
-    (hF : IsFunctionField K F) (A : GL (Fin n) F) :
+    {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (hF : IsFunctionField K F) (A : GL ι F) :
     ∀ᶠ (P : Place K F) in cofinite,
       A ∈ (Matrix.GeneralLinearGroup.map (algebraMap P.integers F)).range := by
-  have h (g : GL (Fin n) F) : ∀ᶠ (P : Place K F) in cofinite, ∀ i j, g.val i j ∈ P.integers := by
+  have h (g : GL ι F) : ∀ᶠ (P : Place K F) in cofinite, ∀ i j, g.val i j ∈ P.integers := by
     refine eventually_all.mpr fun i ↦ eventually_all.mpr fun j ↦ ?_
     filter_upwards [(finite_setOf_ord_neg hF (g.val i j)).compl_mem_cofinite] with P hP
     exact P.mem_integers_iff_ord_nonneg.mpr (le_of_not_gt hP)
