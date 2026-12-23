@@ -72,9 +72,10 @@ derivatives of `u` and `u'` in the cylindrical metric of the pair of pants are b
   `u' ∘ φ_∞`, which converge to `x` in `C¹`, and `λ √ρ_R ≥ 2π` converts its derivative bound
   (`TauCeti.Floer.norm_fderiv_preglue_le`) back to the metric.
 
-The third input of the iteration, right inverses of the linearized operator bounded uniformly in
-`R`, and the iteration on the plumbed spheres themselves, whose domains move with `R`, are not
-treated here.
+The iteration on the plumbed spheres themselves, whose domains move with `R`, is in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Pregluing.Gluing`; there the third input
+of the iteration, right inverses of the linearized operators bounded uniformly in `R`, remains a
+hypothesis.
 
 ## Main results
 
@@ -257,7 +258,8 @@ private theorem norm_inv_sqrt_smul_fderiv_preglueComposition_apply_le_of_lt (hq 
     ‖(√(movingEndsWeight ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter] z))⁻¹ •
       fderiv ℝ (preglueComposition q x u u' R) z (0, 1)‖ ≤ B := by
   have hzS : z ∈ thricePuncturedSphereReal :=
-    ((setOf_forall_ne_endCenter_plumbingMap_endCenter hq hrq hr (2 * R)).subset hz).1
+    ((setOf_forall_ne_endCenter_plumbingMap_endCenter hq hrq hr (2 * R)).subset
+      (by rwa [mem_ofPred_eq, Puncture.plumbedCenters_def])).1
   rw [(preglueComposition_eventuallyEq_of_lt (by simpa using hz 0)
     (by rwa [fst_positiveEndCoord, endSign_eq_one hq, one_mul])).fderiv_eq]
   have hinv := inv_anti₀ (Real.sqrt_pos.2 (isWeight_cylindricalWeight.pos z hzS))
@@ -289,7 +291,8 @@ private theorem norm_inv_sqrt_smul_fderiv_preglueComposition_apply_le_of_add_one
   set ρ := movingEndsWeight ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter] z
   have hzq : Complex.equivRealProdCLM.symm z ≠ q.endCenter := by simpa using hz 0
   have hzS : z ∈ thricePuncturedSphereReal :=
-    ((setOf_forall_ne_endCenter_plumbingMap_endCenter hq hrq hr (2 * R)).subset hz).1
+    ((setOf_forall_ne_endCenter_plumbingMap_endCenter hq hrq hr (2 * R)).subset
+      (by rwa [mem_ofPred_eq, Puncture.plumbedCenters_def])).1
   set f := q.plumbingFactor (2 * R)
   set w' := realChart (fun w ↦ (w - q.endCenter) / f) z
   -- The point `w' = ψ⁻¹(z)` of the inserted pair of pants, at the height `s_q - 2R` of its end `∞`.

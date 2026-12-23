@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
@@ -18,6 +18,9 @@ conditions is realised along a common morphism
 (`CategoryTheory.IsCofiltered.exists_forall_of_stable`). This is how statements about a
 cofiltered limit, each of which holds at some member of the diagram, are combined at a single
 member.
+
+For a finite family of cofiltered diagrams, eventual equality of presheaf sections in each
+diagram holds at a common stage (`CategoryTheory.Functor.exists_common_equalities`).
 -/
 
 public section
@@ -58,3 +61,33 @@ theorem exists_forall_of_stable {α : Type*} [Finite α] {i : I}
   exact ⟨k, g, fun a ↦ hg a (Finset.mem_univ a)⟩
 
 end CategoryTheory.IsCofiltered
+
+open Opposite
+
+universe u
+
+namespace CategoryTheory.Functor
+
+variable {I : Type*} [Category* I] [IsFiltered I] {A : Type*} [Finite A]
+
+variable {C : Type*} [Category* C] (P : Cᵒᵖ ⥤ Type u)
+  (D : A → Iᵒᵖ ⥤ C) (i : I)
+
+/-- Eventual equality of finitely many pairs of sections holds at one common stage. -/
+theorem exists_common_equalities (x y : ∀ t, P.obj (op ((D t).obj (op i))))
+    (h : ∀ t, ∃ (j : I) (a : i ⟶ j),
+      P.map ((D t).map a.op).op (x t) = P.map ((D t).map a.op).op (y t)) :
+    ∃ (k : I) (b : i ⟶ k), ∀ t,
+      P.map ((D t).map b.op).op (x t) = P.map ((D t).map b.op).op (y t) := by
+  obtain ⟨k, b, hb⟩ := IsCofiltered.exists_forall_of_stable (I := Iᵒᵖ) (i := op i)
+    (R := fun t {_} g ↦ P.map ((D t).map g).op (x t) = P.map ((D t).map g).op (y t))
+    (by
+      intro t k l g a hg
+      rw [(D t).map_comp, op_comp, P.map_comp_apply, P.map_comp_apply]
+      exact congrArg (P.map ((D t).map a).op) hg)
+    (fun t ↦ by
+      obtain ⟨j, a, ha⟩ := h t
+      exact ⟨op j, a.op, ha⟩)
+  exact ⟨k.unop, b.unop, hb⟩
+
+end CategoryTheory.Functor

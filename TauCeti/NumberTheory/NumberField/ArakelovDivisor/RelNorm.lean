@@ -43,6 +43,8 @@ it is compatible with the relative norm of ideal classes.
   `deg^(N_{L/K} D) = deg^(D)`.
 * `TauCeti.ArakelovPicardGroup.toClassGroup_relNorm`: the norm on `Pic^` lies over the relative
   norm `ClassGroup.relNorm` of ideal classes.
+* `TauCeti.ArakelovDivisor.relNorm_relNorm`, `TauCeti.ArakelovPicardGroup.relNorm_relNorm`:
+  transitivity `N_{L/K} ∘ N_{M/L} = N_{M/K}` in a tower of number fields `M / L / K`.
 
 ## References
 
@@ -146,6 +148,32 @@ place `v` of `K` it is the local norm formula `∏_{w ∣ v} |f|_w ^ mult(w) = |
     simp only [Real.log_pow] at h
     simp [infinitePart_relNorm, Finset.sum_neg_distrib, h]
 
+/-- **Transitivity of the norm** in a tower of number fields `M / L / K`:
+`N_{L/K} (N_{M/L} D) = N_{M/K} D`. On finite parts this is the transitivity of the relative norm of
+fractional ideals, and at an infinite place `v` of `K` both sides sum the coefficients of `D` over
+the places of `M` above `v`, grouped on the left by the place of `L` below them. -/
+@[simp] theorem relNorm_relNorm {M : Type*} [Field M] [NumberField M] [Algebra L M] [Algebra K M]
+    [IsScalarTower K L M] (D : ArakelovDivisor M) :
+    relNorm K (relNorm L D) = relNorm K D := by
+  classical
+  ext1
+  · simp only [finitePart_relNorm]
+    exact FractionalIdeal.relNorm_relNorm _
+  · ext v
+    simp only [infinitePart_relNorm]
+    -- Group the places `w` of `M` over `v` by the place `w|_L` of `L` below them.
+    rw [← Finset.sum_fiberwise_of_maps_to (g := fun w : InfinitePlace M ↦ w.comap (algebraMap L M))
+      (t := Finset.univ.filter fun u : InfinitePlace L ↦ u.comap (algebraMap K L) = v)]
+    · refine Finset.sum_congr rfl fun u hu ↦ Finset.sum_congr ?_ fun _ _ ↦ rfl
+      rw [Finset.mem_filter] at hu
+      ext w
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+      refine ⟨fun h ↦ ⟨?_, h⟩, fun h ↦ h.2⟩
+      rw [IsScalarTower.algebraMap_eq K L M, comap_comp, h, hu.2]
+    · intro w hw
+      rw [Finset.mem_filter] at hw ⊢
+      exact ⟨Finset.mem_univ _, by rw [← comap_comp, ← IsScalarTower.algebraMap_eq K L M, hw.2]⟩
+
 end ArakelovDivisor
 
 namespace ArakelovPicardGroup
@@ -172,6 +200,14 @@ def relNorm : ArakelovPicardGroup L →+ ArakelovPicardGroup K :=
     degree K (relNorm K P) = degree L P := by
   obtain ⟨D, rfl⟩ := mk_surjective P
   rw [relNorm_mk, degree_mk, degree_mk, ArakelovDivisor.degree_relNorm]
+
+/-- **Transitivity of the norm** of classes of Arakelov divisors in a tower of number fields
+`M / L / K`. -/
+@[simp] theorem relNorm_relNorm {M : Type*} [Field M] [NumberField M] [Algebra L M] [Algebra K M]
+    [IsScalarTower K L M] (P : ArakelovPicardGroup M) :
+    relNorm K (relNorm L P) = relNorm K P := by
+  obtain ⟨D, rfl⟩ := mk_surjective P
+  rw [relNorm_mk, relNorm_mk, relNorm_mk, ArakelovDivisor.relNorm_relNorm]
 
 /-- The norm of a class of Arakelov divisors lies over the relative norm of ideal classes: the
 ideal class of `N_{L/K} D` is the relative norm of the ideal class of `D`. -/

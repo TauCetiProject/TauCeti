@@ -96,7 +96,8 @@ product in elementary symmetric polynomials.
   slope `σ_{k;i}(μ)`.
 * `TauCeti.sum_eval_update_zero_esymm`: `∑_i σ_{k;i}(μ) = (n - k) σ_k(μ)` in `n` variables.
 * `TauCeti.esymm_option_succ`: separating a distinguished variable from an alphabet.
-* `TauCeti.esymm_fin_four`: the four elementary symmetric polynomials in four variables.
+* `TauCeti.esymm_fin_two`, `TauCeti.esymm_fin_four`: the elementary symmetric polynomials in
+  two and in four variables.
 
 ## References
 
@@ -236,7 +237,7 @@ theorem Multiset.esymm_eq_zero_of_le {R : Type*} [CommSemiring R] [PartialOrder 
     | cons a s ihs =>
       have hs' : ∀ b ∈ s, 0 ≤ b := fun b hb ↦ hs b (Multiset.mem_cons_of_mem hb)
       have ha : 0 ≤ a := hs a (Multiset.mem_cons_self a s)
-      rw [Multiset.esymm_cons, add_eq_zero_iff_of_nonneg (Multiset.esymm_nonneg hs' _)
+      rw [Multiset.esymm_cons, add_eq_zero_iff_of_nonneg_left (Multiset.esymm_nonneg hs' _)
         (mul_nonneg ha (Multiset.esymm_nonneg hs' _))] at ih
       rw [Multiset.esymm_cons, ihs hs' ih.1, ih.1, mul_zero, add_zero]
 
@@ -806,6 +807,14 @@ theorem sum_eval_update_zero_esymm (μ : σ → R) (k : ℕ) :
     card_univ, (mem_powersetCard.mp hs).2, nsmul_eq_mul]
 
 end DeletedEntry
+
+/-- The elementary symmetric polynomials in two variables, written out explicitly:
+`e₁ = x₀ + x₁` and `e₂ = x₀ x₁`. -/
+theorem esymm_fin_two {R : Type*} [CommSemiring R] :
+    MvPolynomial.esymm (Fin 2) R 1 = MvPolynomial.X 0 + MvPolynomial.X 1 ∧
+      MvPolynomial.esymm (Fin 2) R 2 = MvPolynomial.X 0 * MvPolynomial.X 1 :=
+  ⟨by simp [MvPolynomial.esymm_one, Fin.sum_univ_two],
+    by simpa [Fin.prod_univ_two] using MvPolynomial.esymm_card (Fin 2) R⟩
 
 /-- The elementary symmetric polynomials in four variables, written out explicitly. -/
 theorem esymm_fin_four {R : Type*} [CommSemiring R] :

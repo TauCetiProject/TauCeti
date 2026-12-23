@@ -31,6 +31,8 @@ hypercontractive inequality on the cube is stated.
 * `TauCeti.cubeNorm_walsh`: Walsh characters have norm `1`.
 * `TauCeti.expect_mul_le_cubeNorm_mul_cubeNorm`: Hölder's inequality
   `𝔼 x, f x * g x ≤ cubeNorm p f * cubeNorm q g` for conjugate exponents `p` and `q`.
+* `TauCeti.cubeNorm_rpow_le_rpow_mul_rpow`: Lyapunov's inequality, the log-convexity of
+  `r ↦ cubeNorm r f ^ r`.
 
 ## References
 
@@ -142,5 +144,21 @@ theorem expect_mul_le_cubeNorm_mul_cubeNorm {p q : ℝ} (hpq : p.HolderConjugate
   rw [div_rpow (sum_nonneg fun _ _ ↦ rpow_nonneg (abs_nonneg _) _) hN.le,
     div_rpow (sum_nonneg fun _ _ ↦ rpow_nonneg (abs_nonneg _) _) hN.le, div_mul_div_comm, hNN]
   simpa only [one_div] using div_le_div_of_nonneg_right h hN.le
+
+/-- **Lyapunov's inequality** on the cube: for `0 ≤ p`, `0 ≤ q` and `0 ≤ θ ≤ 1`, the map
+`r ↦ cubeNorm r f ^ r` is log-convex, that is, with `r = θ * p + (1 - θ) * q`,
+`cubeNorm r f ^ r ≤ cubeNorm p f ^ (θ * p) * cubeNorm q f ^ ((1 - θ) * q)`. -/
+theorem cubeNorm_rpow_le_rpow_mul_rpow {p q θ : ℝ} (hp : 0 ≤ p) (hq : 0 ≤ q) (hθ₀ : 0 ≤ θ)
+    (hθ₁ : θ ≤ 1) (f : (ι → ZMod 2) → ℝ) :
+    cubeNorm (θ * p + (1 - θ) * q) f ^ (θ * p + (1 - θ) * q) ≤
+      cubeNorm p f ^ (θ * p) * cubeNorm q f ^ ((1 - θ) * q) := by
+  set N : ℝ := (Fintype.card (ι → ZMod 2) : ℝ)
+  have h := lyapunov_inequality_of_nonneg (s := univ) (w := fun _ ↦ N⁻¹) (f := fun x ↦ |f x|)
+    (fun _ _ ↦ inv_nonneg.2 (Nat.cast_nonneg _)) (fun _ _ ↦ abs_nonneg _) hp hq hθ₀ hθ₁
+  -- Each weighted sum is a mean, that is, a power of a cube norm.
+  have hmean (r : ℝ) : ∑ x, N⁻¹ * |f x| ^ r = cubeNorm r f ^ r := by
+    rw [← mul_sum, inv_mul_eq_div, ← Fintype.expect_eq_sum_div_card, cubeNorm_rpow]
+  rwa [hmean, hmean, hmean, ← rpow_mul (cubeNorm_nonneg _ _), ← rpow_mul (cubeNorm_nonneg _ _),
+    mul_comm p θ, mul_comm q (1 - θ)] at h
 
 end TauCeti

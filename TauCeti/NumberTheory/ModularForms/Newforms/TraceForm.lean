@@ -33,7 +33,8 @@ members of the Galois orbit `O` of `f` (Diamond–Shurman §6.5;
 `HeckeRing.GL2.Newform.traceForm_eq_finsum_orbit`). So it depends only on the orbit: conjugate
 newforms have the same trace form (`HeckeRing.GL2.Newform.traceForm_galoisConjugate`), the trace
 form `orbitTraceForm O` of an orbit is that of each of its members, and the sum of the members of
-a union of distinct orbits is the sum of their trace forms.
+a union of distinct orbits is the sum of their trace forms. Its first coefficient counts the
+newforms in those orbits.
 
 Since the newforms are linearly independent, a sum of newforms determines the multiset of its
 summands (`HeckeRing.GL2.Newform.injective_multiset_sum_toCuspForm`), so the trace form of `f`
@@ -90,6 +91,10 @@ it is the same for Galois conjugates and separates the Galois orbits
   vectors `(a₁, …, a_B)` of the orbit trace forms are linearly independent over `ℂ`.
 * `HeckeRing.GL2.Newform.finsum_mem_biUnion_orbit`: **additivity**, the sum of the members of a
   union of distinct orbits is the sum of their trace forms.
+* `HeckeRing.GL2.Newform.qExpansion_coeff_one_orbitTraceForm`: the first coefficient is the
+  size of the orbit. For a finite sum,
+  `HeckeRing.GL2.Newform.qExpansion_coeff_one_sum_orbitTraceForm`
+  adds these sizes.
 * `HeckeRing.GL2.Newform.eq_of_forall_qExpansion_coeff_orbitTraceForm_eq`: distinct Galois orbits
   have distinct trace vectors `(a₁, …, a_B)`.
 
@@ -184,23 +189,17 @@ theorem traceForm_eq_toCuspForm_of_finrank_eq_one (f : Newform N k)
     galoisConjugate_val]
 
 /-- **Conjugate newforms have the same trace form**: `φ` identifies `K_f` with the coefficient
-field `φ(K_f)` of `f^φ` (`CoefficientField_galoisConjugate`), so the embeddings `ψ` of the latter
+field of `f^φ` (`coefficientFieldEquivGaloisConjugate`), so the embeddings `ψ` of the latter
 are those of `K_f` composed with `φ⁻¹`, and the conjugate of `f^φ` by `ψ` is the conjugate of `f`
-by `ψ ∘ φ`. -/
+by `ψ ∘ φ` (`galoisConjugate_galoisConjugate`). -/
 @[simp]
 theorem traceForm_galoisConjugate (f : Newform N k) (φ : CoefficientField f →ₐ[ℚ] ℂ) :
     (f.galoisConjugate φ).traceForm = f.traceForm := by
-  -- `φ`, as an isomorphism of `K_f` onto the coefficient field `φ(K_f)` of `f^φ`
-  let e : CoefficientField f ≃ₐ[ℚ] CoefficientField (f.galoisConjugate φ) :=
-    φ.equivFieldRange.trans
-      (IntermediateField.equivOfEq (f.CoefficientField_galoisConjugate φ).symm)
-  have he (n : ℕ+) : e ⟨_, coeff_mem_CoefficientField f n⟩ =
-      ⟨_, coeff_mem_CoefficientField (f.galoisConjugate φ) n⟩ :=
-    Subtype.ext (f.qExpansion_coeff_galoisConjugate φ n).symm
   rw [traceForm_eq_sum, traceForm_eq_sum]
-  refine Fintype.sum_equiv (e.symm.arrowCongr AlgEquiv.refl) _ _ fun ψ ↦
-    congrArg (fun g : Newform N k ↦ g.toCuspForm) (galoisConjugate_eq_iff.mpr fun n ↦ ?_)
-  simp [he]
+  refine Fintype.sum_equiv ((f.coefficientFieldEquivGaloisConjugate φ).symm.arrowCongr
+    AlgEquiv.refl) _ _ fun ψ ↦ ?_
+  rw [galoisConjugate_galoisConjugate, AlgEquiv.arrowCongr_apply, AlgEquiv.symm_symm,
+    AlgEquiv.refl_toAlgHom, AlgHom.id_comp]
 
 /-! ### Separation -/
 
@@ -393,6 +392,25 @@ theorem eq_of_forall_qExpansion_coeff_orbitTraceForm_eq
   linearIndependent_qExpansion_coeff_orbitTraceForm.injective
     (funext fun i ↦ h (i.val + 1) (Nat.succ_pos _) i.isLt)
 
+/-! ### First coefficients of orbit trace forms -/
+
+/-- The first coefficient of an orbit trace form is the size of the orbit. -/
+@[simp]
+theorem qExpansion_coeff_one_orbitTraceForm
+    (O : MulAction.orbitRel.Quotient (ℂ ≃ₐ[ℚ] ℂ) (Newform N k)) :
+    (qExpansion 1 (orbitTraceForm O)).coeff 1 = Nat.card O.orbit := by
+  obtain ⟨f, rfl⟩ := O.exists_rep
+  rw [orbitTraceForm_mk, qExpansion_coeff_one_traceForm, MulAction.orbitRel.Quotient.orbit_mk,
+    natCard_orbit]
+
+/-- The first coefficient of a finite sum of orbit trace forms counts the newforms
+in those orbits, each orbit contributing its degree. -/
+theorem qExpansion_coeff_one_sum_orbitTraceForm
+    (S : Finset (MulAction.orbitRel.Quotient (ℂ ≃ₐ[ℚ] ℂ) (Newform N k))) :
+    (qExpansion 1 ⇑(∑ O ∈ S, orbitTraceForm O)).coeff 1 = ↑(∑ O ∈ S, Nat.card O.orbit) := by
+  rw [CuspForm.qExpansion_coeff_sum one_pos (one_mem_strictPeriods_Gamma1_map N), Nat.cast_sum]
+  exact Finset.sum_congr rfl fun O _ ↦ qExpansion_coeff_one_orbitTraceForm O
+
 /-! ### Checks -/
 
 /-- The empty union of orbits has trace form `0`. -/
@@ -406,9 +424,9 @@ example [DecidableEq (MulAction.orbitRel.Quotient (ℂ ≃ₐ[ℚ] ℂ) (Newform
     (hfg : (⟦f⟧ : MulAction.orbitRel.Quotient (ℂ ≃ₐ[ℚ] ℂ) (Newform N k)) ≠ ⟦g⟧) :
     (qExpansion 1 ⇑(∑ᶠ h ∈ ⋃ O ∈ ({⟦f⟧, ⟦g⟧} : Finset (MulAction.orbitRel.Quotient (ℂ ≃ₐ[ℚ] ℂ) _)),
       O.orbit, h.toCuspForm)).coeff 1 = 2 := by
-  rw [finsum_mem_biUnion_orbit, CuspForm.qExpansion_coeff_sum one_pos
-    (one_mem_strictPeriods_Gamma1_map N), Finset.sum_pair hfg, orbitTraceForm_mk,
-    orbitTraceForm_mk, qExpansion_coeff_one_traceForm, qExpansion_coeff_one_traceForm, hf, hg]
+  rw [finsum_mem_biUnion_orbit, qExpansion_coeff_one_sum_orbitTraceForm, Finset.sum_pair hfg,
+    MulAction.orbitRel.Quotient.orbit_mk, MulAction.orbitRel.Quotient.orbit_mk,
+    natCard_orbit, natCard_orbit, hf, hg]
   norm_num
 
 /-- A one-dimensional new subspace, as at level `11` and weight `2` (the orbit `11.2.a.a`), is a

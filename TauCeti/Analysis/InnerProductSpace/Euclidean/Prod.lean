@@ -21,6 +21,8 @@ assembled from `LinearIsometryEquiv.piLpCongrLeft` and `PiLp.sumPiLpEquivProdLpP
   `𝕜ⁿ⁺ⁿ' ≃ WithLp 2 (𝕜ⁿ × 𝕜ⁿ')`.
 * `EuclideanSpace.ofLp_finAddLinearIsometryEquivProd`: it is `EuclideanSpace.finAddEquivProd`
   followed by `WithLp.ofLp`.
+* `EuclideanSpace.norm_sq_eq_add_norm_sq_finAddEquivProd`: the square of the norm of a point of
+  `𝕜ⁿ⁺ⁿ'` is the sum of the squares of the norms of its blocks.
 -/
 
 public section
@@ -59,6 +61,13 @@ theorem snd_finAddLinearIsometryEquivProd (z : EuclideanSpace 𝕜 (Fin (n + n')
     (finAddLinearIsometryEquivProd z).snd = (finAddEquivProd z).2 :=
   (rfl)
 
+/-- The square of the norm of a point of `𝕜ⁿ⁺ⁿ'` is the sum of the squares of the norms of its
+two blocks. -/
+theorem norm_sq_eq_add_norm_sq_finAddEquivProd (z : EuclideanSpace 𝕜 (Fin (n + n'))) :
+    ‖z‖ ^ 2 = ‖(finAddEquivProd z).1‖ ^ 2 + ‖(finAddEquivProd z).2‖ ^ 2 := by
+  rw [← finAddLinearIsometryEquivProd.norm_map z, WithLp.prod_norm_sq_eq_of_L2,
+    fst_finAddLinearIsometryEquivProd, snd_finAddLinearIsometryEquivProd]
+
 /-- `EuclideanSpace.finAddEquivProd` inverts `EuclideanSpace.finAddLinearIsometryEquivProd` on
 pairs: the point of `𝕜ⁿ⁺ⁿ'` with coordinates `(x, y)` in `WithLp 2 (𝕜ⁿ × 𝕜ⁿ')` has coordinates
 `(x, y)` in `𝕜ⁿ × 𝕜ⁿ'`. -/
@@ -66,5 +75,11 @@ theorem finAddEquivProd_finAddLinearIsometryEquivProd_symm_toLp
     (q : EuclideanSpace 𝕜 (Fin n) × EuclideanSpace 𝕜 (Fin n')) :
     finAddEquivProd (finAddLinearIsometryEquivProd.symm (toLp 2 q)) = q := by
   rw [← ofLp_finAddLinearIsometryEquivProd, LinearIsometryEquiv.apply_symm_apply, ofLp_toLp]
+
+/-- The first `n` coordinates of the point of `𝕜ⁿ⁺ⁿ'` with blocks `(x, y)` are those of `x`. -/
+theorem finAddEquivProd_symm_apply_castAdd (x : EuclideanSpace 𝕜 (Fin n))
+    (y : EuclideanSpace 𝕜 (Fin n')) (i : Fin n) :
+    finAddEquivProd.symm (x, y) (Fin.castAdd n' i) = x i := by
+  simp [finAddEquivProd]
 
 end EuclideanSpace

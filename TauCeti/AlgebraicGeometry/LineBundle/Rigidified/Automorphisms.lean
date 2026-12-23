@@ -167,16 +167,12 @@ lemma autSubgroup_eq_bot_of_comp_eq_id {p : Y ⟶ T} (h : s ≫ p = 𝟙 T)
 that preserve the rigidifications are equal. -/
 theorem rigidifiedIso_eq_of_autSubgroup_eq_bot (hP : P.autSubgroup = ⊥)
     {Q : RigidifiedLineBundle s} (i i' : RigidifiedIso P Q) : i = i' := by
-  apply RigidifiedIso.ext
   let a : Aut P.lineBundle.obj := Aut.of (i.trans i'.symm).iso
   have ha : a ∈ P.autSubgroup := (P.mem_autSubgroup_iff _).2 (i.trans i'.symm).comm
   rw [hP, Subgroup.mem_bot] at ha
-  have hcomp : (i.trans i'.symm).iso = Iso.refl _ := congrArg Aut.asIso ha
-  rw [RigidifiedIso.trans_iso, RigidifiedIso.symm_iso] at hcomp
-  apply Iso.ext
-  have hh := congrArg (fun e : P.lineBundle.obj ≅ P.lineBundle.obj ↦ e.hom ≫ i'.iso.hom) hcomp
-  simpa only [Iso.trans_hom, Iso.symm_hom, Category.assoc, i'.iso.inv_hom_id,
-    Category.comp_id, Iso.refl_hom, Category.id_comp] using hh
+  have hcomp : i.trans i'.symm = RigidifiedIso.refl P :=
+    RigidifiedIso.ext ((congrArg Aut.asIso ha).trans (RigidifiedIso.refl_iso P).symm)
+  simpa [RigidifiedIso.trans_assoc] using congrArg (·.trans i') hcomp
 
 end Automorphisms
 

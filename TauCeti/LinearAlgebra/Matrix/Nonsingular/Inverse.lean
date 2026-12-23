@@ -23,7 +23,9 @@ homomorphism commutes with `Ring.inverse` (`map_ringInverse`). For the same reas
 homomorphism preserves and reflects invertibility of square matrices (`Matrix.isUnit_map_iff`).
 The determinant version is `Matrix.isUnit_det_map_iff`. For an endomorphism `f`,
 `Matrix.map_nonsing_inv_mul_eq_of_map_mul_eq` transforms `f(H) A = B H` into
-`f(H⁻¹) B = A H⁻¹`, including the case where the nonsingular inverse is zero.
+`f(H⁻¹) B = A H⁻¹`, including the case where the nonsingular inverse is zero. A square matrix
+`A` is invertible as soon as `B * A⁻¹` has independent columns
+(`Matrix.isUnit_det_of_mul_nonsing_inv_mulVec_injective`).
 
 Locality is needed: `ℤ →+* ℚ` is not local, and the `1 × 1` matrix `2` over `ℤ` has inverse `0`,
 while its image in `ℚ` has inverse `1 / 2`. Every ring homomorphism from a field to a nontrivial
@@ -308,6 +310,30 @@ theorem smul_inv_mul_mulVec_eq_smul_of_inv_mul_mulVec_eq_smul {P Q N : Matrix n 
   rw [← mulVec_mulVec, hNv, mulVec_smul, smul_comm, ← mulVec_smul, ← hQv,
     nonsing_inv_mulVec_mulVec ((isUnit_iff_isUnit_det Q).1 hQ)]
 
+/-- A common denominator for the difference between a matrix quotient and a scalar
+multiple of the identity over a field. -/
+theorem inv_smul_smul_mul_adjugate_sub_smul_one {K : Type*} [Field K]
+    (p dp : K) (P dP : Matrix n n K)
+    (hp : p ≠ 0) (hP : P.det ≠ 0) :
+    (p * P.det)⁻¹ • (p • (dP * P.adjugate) - (dp * P.det) • 1) =
+      dP * P⁻¹ - (dp / p) • 1 := by
+  rw [Matrix.inv_def, Ring.inverse_eq_inv', Matrix.mul_smul, smul_sub, smul_smul, smul_smul]
+  congr 1 <;> congr 1 <;> field_simp
+
+/-- If `B * A⁻¹` has independent columns, then `A` is invertible. -/
+theorem isUnit_det_of_mul_nonsing_inv_mulVec_injective {m : Type*} {A : Matrix n n R}
+    {B : Matrix m n R} (h : Function.Injective (B * A⁻¹).mulVec) : IsUnit A.det := by
+  -- Otherwise `A⁻¹ = 0`, and the zero matrix has independent columns only for empty `n`, where
+  -- `det A = 1`.
+  cases isEmpty_or_nonempty n
+  · simp [det_isEmpty]
+  by_contra h0
+  rw [nonsing_inv_apply_not_isUnit _ h0, Matrix.mul_zero] at h
+  obtain ⟨a⟩ := ‹Nonempty n›
+  have h1 : (1 : R) = 0 := by
+    simpa using congrFun (h (a₁ := Pi.single a 1) (a₂ := 0) (by simp)) a
+  exact h0 (haveI := subsingleton_of_zero_eq_one h1.symm; isUnit_of_subsingleton _)
+
 end Matrix
 
 namespace LinearMap
@@ -364,6 +390,19 @@ theorem Matrix.abs_inv_sub_inv_apply_le {A B : Matrix ι ι R} {L d : R}
 
 end InverseBound
 
+/-- Composing a rectangular intertwiner with the inverse of an invertible intertwiner
+gives an intertwiner between their sources. -/
+public theorem Matrix.nonsing_inv_mul_mul_eq_mul_nonsing_inv_mul {m n l k R : Type*}
+    [Fintype m] [DecidableEq m] [Fintype n] [DecidableEq n] [Fintype l] [CommRing R]
+    {F : Matrix m m R} {F' : Matrix n n R} {A B : Matrix n m R}
+    {G : Matrix m k R} {G' : Matrix n l R} {C : Matrix l k R}
+    (hf : F' * B = A * F) (hg : G' * C = A * G) (hF : IsUnit F.det) (hF' : IsUnit F'.det) :
+    (F'⁻¹ * G') * C = B * (F⁻¹ * G) := by
+  have hinv := congrArg (fun M ↦ F'⁻¹ * M * F⁻¹) hf
+  rw [Matrix.nonsing_inv_mul_cancel_left _ _ hF', Matrix.mul_assoc _ (A * F),
+    Matrix.mul_nonsing_inv_cancel_right _ _ hF] at hinv
+  rw [Matrix.mul_assoc, hg, ← Matrix.mul_assoc, ← hinv, Matrix.mul_assoc]
+
 /-- If `G` is invertible, `S' * S = 1`, and both `G` and `A` are preserved under
 `M ↦ P * M * S'`, then `G⁻¹ * A` commutes with `S`. -/
 theorem Matrix.commute_inv_mul_of_mul_mul_eq {ι R : Type*} [Fintype ι] [DecidableEq ι] [CommRing R]
@@ -376,11 +415,4 @@ theorem Matrix.commute_inv_mul_of_mul_mul_eq {ι R : Type*} [Fintype ι] [Decida
   have hA_comm : P * A = A * S := by
     calc P * A = (P * A * S') * S := by rw [Matrix.mul_assoc, hS, Matrix.mul_one]
       _ = A * S := by rw [hA_inv]
-  have hmul : G * (S * (G⁻¹ * A)) = G * ((G⁻¹ * A) * S) := by
-    calc G * (S * (G⁻¹ * A)) = (P * G) * (G⁻¹ * A) := by rw [← Matrix.mul_assoc, hG_comm]
-      _ = P * A := by simp only [Matrix.mul_assoc, ← Matrix.mul_assoc G,
-            Matrix.mul_nonsing_inv G hG, Matrix.one_mul]
-      _ = (G * G⁻¹) * A * S := by rw [hA_comm, Matrix.mul_nonsing_inv G hG, Matrix.one_mul]
-      _ = G * ((G⁻¹ * A) * S) := by simp only [Matrix.mul_assoc]
-  simpa only [← Matrix.mul_assoc, Matrix.nonsing_inv_mul G hG, Matrix.one_mul] using
-    (congrArg (G⁻¹ * ·) hmul).symm
+  exact Matrix.nonsing_inv_mul_mul_eq_mul_nonsing_inv_mul hG_comm.symm hA_comm.symm hG hG

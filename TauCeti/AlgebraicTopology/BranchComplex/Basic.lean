@@ -12,6 +12,7 @@ public import Mathlib.Data.ENat.Lattice
 public import Mathlib.Order.SuccPred.ENat
 public import Mathlib.Order.SuccPred.WithBot
 public import TauCeti.CategoryTheory.FiniteInjection
+import Mathlib.Basic.Finite.Sigma
 import TauCeti.Data.ENat.Lattice
 
 /-!
@@ -150,11 +151,26 @@ theorem coneDim_le_iff {d : WithBot ℕ∞} :
 theorem coneDim_eq_bot_iff : B.coneDim = ⊥ ↔ ∀ n, IsEmpty (B.cell n) := by
   simp only [coneDim, iSup_eq_bot, WithBot.natCast_ne_bot, imp_false, not_nonempty_iff]
 
+/-- If `B` has no rank-`m` cells and `m ≤ n`, then `B` has no rank-`n` cells. -/
+theorem isEmpty_cell_of_le (B : BranchComplex.{u}) {m n : ℕ} (h : m ≤ n)
+    [IsEmpty (B.cell m)] : IsEmpty (B.cell n) :=
+  ⟨fun c ↦ IsEmpty.false (B.restrict (Fin.castLEEmb h) c)⟩
+
+/-- If `B` has finitely many cells of ranks `1, …, N` and none of rank `N + 1`, then the total
+type of positive-rank cells is finite. -/
+theorem finite_sigma_cell_succ_of_isEmpty_cell (B : BranchComplex.{u}) {N : ℕ}
+    (hfin : ∀ n < N, Finite (B.cell (n + 1))) [IsEmpty (B.cell (N + 1))] :
+    Finite (Σ n : ℕ, B.cell (n + 1)) := by
+  have hlt (n : ℕ) (c : B.cell (n + 1)) : n < N :=
+    lt_of_not_ge fun hn ↦ (B.isEmpty_cell_of_le (Nat.succ_le_succ hn)).elim c
+  have : ∀ n : {n : ℕ // n < N}, Finite (B.cell (n.val + 1)) := fun n ↦ hfin n.val n.property
+  exact Finite.of_equiv _ (Equiv.sigmaSubtypeEquivOfSubset _ _ hlt)
+
 /-- A complex is empty precisely when it has no rank-zero cells, since every cell restricts
 along the unique injection from the empty set. -/
 theorem coneDim_eq_bot_iff_isEmpty_cell_zero : B.coneDim = ⊥ ↔ IsEmpty (B.cell 0) := by
   rw [coneDim_eq_bot_iff]
-  exact ⟨fun h ↦ h 0, fun h n ↦ ⟨fun c ↦ h.false (B.restrict (Fin.castLEEmb (Nat.zero_le n)) c)⟩⟩
+  exact ⟨fun h ↦ h 0, fun _ n ↦ B.isEmpty_cell_of_le (Nat.zero_le n)⟩
 
 /-- Any positive rank `n + 1` with a nonempty cell bounds `dualDim` from below by `n`. -/
 theorem le_dualDim {n : ℕ} (h : Nonempty (B.cell (n + 1))) : (n : WithBot ℕ∞) ≤ B.dualDim :=

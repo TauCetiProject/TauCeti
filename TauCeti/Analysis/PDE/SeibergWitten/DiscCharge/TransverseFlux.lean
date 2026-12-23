@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.SeibergWitten.DiscCharge.Basic
 public import TauCeti.Analysis.Calculus.DifferentialForm.SliceMoment
 import TauCeti.Analysis.Calculus.ContDiff.Cutoff
+import TauCeti.Analysis.Calculus.DifferentialForm.Const
 import TauCeti.Topology.Discrete
 
 /-!
@@ -35,12 +36,17 @@ winding number of `α` around any normal circle `{z} × {‖w‖ = ρ}` outside 
 * The flux is continuous in `z` and takes values in `2π ℤ`, so it is the same integer over the
   whole base (`TauCeti.SeibergWitten.exists_int_forall_sliceMoment_cutoffCurrent_eq`). No
   closedness of `Θ` is used for this, only the continuity of a `C²` section and a `C¹`
-  connection form.
+  connection form. So a winding number `m` around a single normal circle outside the tube fixes
+  the flux `2π m` over every base point
+  (`TauCeti.SeibergWitten.sliceMoment_cutoffCurrent_eq_of_windingNumber_eq`).
 * With the closedness of `Θ`, the pairing of the cutoff current with a form `k π^*β + dη` on a
   two-dimensional base, for a compactly supported continuous base form `β` and a compactly
   supported `C¹` one-form `η`, is topological,
   `∫ Θ ∧ (k π^*β + dη) = 2π n k ∫ β`
   (`exists_int_integral_cutoffCurrent_wedge_smul_compContinuousLinearMap_fst_add_extDeriv`).
+  With `η = 0` and a cutoff `φ(w)` equal to one on the tube in place of `k`, the pairing is
+  `2π n ∫ β`
+  (`exists_int_integral_cutoffCurrent_wedge_smul_compContinuousLinearMap_fst`).
   This is a model, on the flat product chart `E × ℂ` and with `n` the winding number above, of the
   pairing of the cutoff current with a taming form; it does not by itself transport to a curved
   tube or identify `n` with the degree of the curve.
@@ -147,6 +153,19 @@ theorem exists_int_forall_sliceMoment_cutoffCurrent_eq (hα : ContDiff ℝ 2 α)
   have := hfm.symm.trans (hconst z)
   exact mul_left_cancel₀ Real.two_pi_pos.ne' this
 
+/-- **The flux is `2π` times the boundary winding.** Let `α` be a `C²` section and `b` a `C¹`
+connection form, let the cutoff `χ` be `C¹`, vanish near `0` and equal `1` on `(c, ∞)`, and let
+`|α(z, w)|² > c` whenever `‖w‖ > R`. If `α` has winding number `m` around one normal circle
+`{z₀} × {‖w‖ = ρ}` with `ρ > R`, then the flux of the cutoff current through every normal fibre
+is `2π m`. -/
+theorem sliceMoment_cutoffCurrent_eq_of_windingNumber_eq (hα : ContDiff ℝ 2 α)
+    (hb : ContDiff ℝ 1 b) (hχ : ContDiff ℝ 1 χ) (hχ₀ : χ =ᶠ[𝓝 0] 0) (hχc : EqOn χ 1 (Ioi c))
+    (hR : ∀ z w, R < ‖w‖ → c < normSq (α (z, w))) {m : ℤ} {z₀ : E} {ρ : ℝ} (hρ₀ : 0 ≤ ρ)
+    (hρ : R < ρ) (hm : Contour.windingNumber (fun θ ↦ α (z₀, circleMap 0 ρ θ)) (-π) π 0 = m)
+    (z : E) : sliceMoment (cutoffCurrent χ b α) (fun _ ↦ (1 : ℝ)) z = 2 * π * m := by
+  obtain ⟨n, hflux, hn⟩ := exists_int_forall_sliceMoment_cutoffCurrent_eq hα hb hχ hχ₀ hχc hR
+  rw [hflux, Int.cast_inj.1 ((hn z₀ ρ hρ₀ hρ).symm.trans hm)]
+
 open ContinuousLinearMap in
 /-- **The pairing of the cutoff current with a taming form is topological.** Let the base `E`
 be two-dimensional with basis `e`. Let `α` be a `C³` section and `b` a `C²` connection form, let
@@ -183,6 +202,44 @@ theorem exists_int_integral_cutoffCurrent_wedge_smul_compContinuousLinearMap_fst
       cutoffCurrent_eq_zero_of_notMem_closedBall hc (hα.of_le (by norm_num)) hχc hR z hw)
     (fun x ↦ congr_fun (extDeriv_cutoffCurrent hα hb hχ hχ₀) x) hβ hβc hη hηc k 0, hflux 0]
   ring
+
+open ContinuousLinearMap in
+/-- **The pairing with a cutoff of a base form.** Let the base `E` be two-dimensional with basis
+`e`. Let `α` be a `C³` section and `b` a `C²` connection form, let the cutoff `χ` be `C²`,
+vanish near `0` and equal `1` on `(c, ∞)`, and let `|α(z, w)|² > c` whenever `‖w‖ > R`. Let `n`
+be the winding number of `α` around the normal circles outside the tube. For a compactly
+supported continuous base two-form `β` and a function `φ` equal to one on the closed disc of
+radius `R`,
+
+`∫ Θ ∧ φ(w) π^*β = 2π n ∫ β`.
+
+Top-degree coefficients are taken on the product frame `(e₀, 0), (e₁, 0), (0, 1), (0, i)` and
+integrated against its Haar measure. -/
+theorem exists_int_integral_cutoffCurrent_wedge_smul_compContinuousLinearMap_fst
+    [MeasurableSpace E] [BorelSpace E] (e : Module.Basis (Fin 2) ℝ E) (hα : ContDiff ℝ 3 α)
+    (hb : ContDiff ℝ 2 b) (hχ : ContDiff ℝ 2 χ) (hχ₀ : χ =ᶠ[𝓝 0] 0)
+    (hχc : EqOn χ 1 (Ioi c)) (hR : ∀ z w, R < ‖w‖ → c < normSq (α (z, w)))
+    {β : E → E [⋀^Fin 2]→L[ℝ] ℝ} (hβ : Continuous β) (hβc : HasCompactSupport β) {φ : ℂ → ℝ}
+    (hφ : EqOn φ 1 (Metric.closedBall 0 R)) :
+    ∃ n : ℤ, (∀ z ρ, 0 ≤ ρ → R < ρ →
+        Contour.windingNumber (fun θ ↦ α (z, circleMap 0 ρ θ)) (-π) π 0 = n) ∧
+      ∫ x, (cutoffCurrent χ b α x).wedge
+          (φ x.2 • (β x.1).compContinuousLinearMap (fst ℝ E ℂ))
+          ((e.prod Complex.basisOneI).reindex finSumFinEquiv)
+          ∂((e.prod Complex.basisOneI).reindex finSumFinEquiv).addHaar =
+        2 * π * n * ∫ z, β z e ∂e.addHaar := by
+  have hc := nonneg_of_cutoff_eventuallyEq_zero_of_eqOn_one hχ₀ hχc
+  obtain ⟨n, hwind, hint⟩ :=
+    exists_int_integral_cutoffCurrent_wedge_smul_compContinuousLinearMap_fst_add_extDeriv e hα hb
+      hχ hχ₀ hχc hR hβ hβc (η := fun _ ↦ 0) contDiff_const HasCompactSupport.zero 1
+  refine ⟨n, hwind, ?_⟩
+  rw [mul_one] at hint
+  rw [← hint]
+  congr 1 with ⟨z, w⟩
+  -- On the tube the cutoff `φ` is one, and off it the cutoff current vanishes.
+  by_cases hw : w ∈ Metric.closedBall 0 R
+  · simp [hφ hw, extDeriv_const]
+  · simp [cutoffCurrent_eq_zero_of_notMem_closedBall hc (hα.of_le (by norm_num)) hχc hR z hw]
 
 /-- **The cutoff current under the normal dilation.** Let `Φ_a (z, W) = (z, a W)` be the normal
 dilation, `a ≠ 0`. The cutoff current of the dilated pair `(Φ_a^* b, α ∘ Φ_a)` is the pullback

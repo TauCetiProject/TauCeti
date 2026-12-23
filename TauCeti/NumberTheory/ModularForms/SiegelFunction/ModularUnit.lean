@@ -46,7 +46,8 @@ level `M k` are weaker than those of level `M`.
 ## Main declarations
 
 * `TauCeti.ModularForm.IsSiegelUnitData`: the Kubert–Lang conditions of level `N` on `(aᵢ, mᵢ)`,
-  preserved by `aᵢ ↦ aᵢ γ` (`TauCeti.ModularForm.isSiegelUnitData_vecMul_iff`).
+  preserved by `aᵢ ↦ aᵢ γ` (`TauCeti.ModularForm.isSiegelUnitData_vecMul_iff`) and, for `d` prime
+  to `N`, by `aᵢ ↦ aᵢ diag(1, d)` (`TauCeti.ModularForm.isSiegelUnitData_diag_iff`).
 * `TauCeti.ModularForm.siegelMeromorphicFunction`: the product `∏ g_{aᵢ/N}^{mᵢ}` as a meromorphic
   function on `X(N)`, under the Kubert–Lang conditions (and `0` otherwise).
 * `TauCeti.ModularForm.siegelMeromorphicFunction_ofQuotient_mk`: its value at the orbit of `τ`.
@@ -213,6 +214,30 @@ theorem isSiegelUnitData_vecMul_iff (γ : SL(2, ℤ)) :
         ((γ⁻¹ : SL(2, ℤ)) : Matrix (Fin 2) (Fin 2) ℤ)) = a :=
       funext fun i ↦ ((SpecialLinearGroup.vecMul_eq_iff_eq_vecMul_inv γ (a i) _).mp rfl).symm
     simpa only [hinv] using h.vecMul γ⁻¹, fun h ↦ h.vecMul γ⟩
+
+/-- For `d` prime to `N`, the family `((aᵢ₁, d aᵢ₂), mᵢ)`, whose numerators are the row vectors
+`aᵢ diag(1, d)`, satisfies the Kubert–Lang conditions exactly when `(aᵢ, mᵢ)` does. -/
+theorem isSiegelUnitData_diag_iff {d : ℤ} (hd : IsCoprime d N) :
+    IsSiegelUnitData N s (fun i ↦ ![a i 0, d * a i 1]) m ↔ IsSiegelUnitData N s a m := by
+  -- `d` is also prime to `gcd(2, N) N`, which has the same prime factors as `N`.
+  have hG : IsCoprime (((Nat.gcd 2 N * N : ℕ) : ℤ)) (d ^ 2) := by
+    refine IsCoprime.pow_right (IsCoprime.symm ?_)
+    push_cast
+    exact (hd.of_isCoprime_of_dvd_right (by exact_mod_cast Nat.gcd_dvd_right 2 N)).mul_right hd
+  have hn (i : ι) : (∀ j, (N : ℤ) ∣ ![a i 0, d * a i 1] j) ↔ ∀ j, (N : ℤ) ∣ a i j := by
+    simp [Fin.forall_fin_two, hd.symm.dvd_mul_left_iff]
+  have h₁ : ∑ i ∈ s, m i * ![a i 0, d * a i 1] 1 ^ 2 = d ^ 2 * ∑ i ∈ s, m i * a i 1 ^ 2 := by
+    simp only [Matrix.cons_val_one, Matrix.cons_val_fin_one, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun i _ ↦ by ring
+  have h₀₁ : ∑ i ∈ s, m i * (![a i 0, d * a i 1] 0 * ![a i 0, d * a i 1] 1) =
+      d * ∑ i ∈ s, m i * (a i 0 * a i 1) := by
+    simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun i _ ↦ by ring
+  constructor <;> rintro ⟨hnd, hs₀, hs₁, hm, ht⟩
+  · exact ⟨fun i hi ↦ (hn i).not.mp (hnd i hi), by simpa using hs₀,
+      hG.dvd_mul_left_iff.mp (h₁ ▸ hs₁), hd.symm.dvd_mul_left_iff.mp (h₀₁ ▸ hm), ht⟩
+  · exact ⟨fun i hi ↦ (hn i).not.mpr (hnd i hi), by simpa using hs₀,
+      h₁ ▸ dvd_mul_of_dvd_right hs₁ _, h₀₁ ▸ dvd_mul_of_dvd_right hm _, ht⟩
 
 /-! ### The Kubert–Lang conditions under products, powers and changes of level -/
 

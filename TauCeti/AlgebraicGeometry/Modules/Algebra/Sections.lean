@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.AffineScheme
 public import TauCeti.AlgebraicGeometry.Modules.Tensor.Product
 public import TauCeti.CategoryTheory.Monoidal.Internal.Module
+import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 
 /-!
 # Sections of algebras of modules on schemes
@@ -517,11 +518,8 @@ as they agree on affine opens. -/
 lemma _root_.CategoryTheory.CommMon.sectionsPresheaf_hom_ext {F : X.Opensᵒᵖ ⥤ CommRingCat.{u}}
     {f g : F ⟶ A.sectionsPresheaf}
     (h : ∀ U : X.Opens, IsAffineOpen U → f.app (op U) = g.app (op U)) : f = g := by
-  have hB : TopologicalSpace.Opens.IsBasis (Set.range fun U : X.affineOpens ↦ (U : X.Opens)) := by
-    rw [Subtype.range_coe]
-    exact X.isBasis_affineOpens
-  exact TopCat.Sheaf.hom_ext F ⟨A.sectionsPresheaf, A.isSheaf_sectionsPresheaf⟩ hB
-    fun U ↦ h U.val U.property
+  exact TopCat.Sheaf.hom_ext F ⟨A.sectionsPresheaf, A.isSheaf_sectionsPresheaf⟩
+    X.isBasis_range_affineOpens fun U ↦ h U.val U.property
 
 /-- A morphism of commutative `𝒪ₓ`-algebras is determined by the algebra maps it induces on
 sections over affine opens. -/

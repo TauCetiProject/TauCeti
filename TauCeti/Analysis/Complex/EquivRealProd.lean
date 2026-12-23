@@ -28,7 +28,9 @@ complement is finite (`TauCeti.finite_compl_setOf_forall_equivRealProdCLM_symm_n
 Euclidean norm `‖w‖` of the point `w` with real coordinates `z` has `‖w‖² = z.1² + z.2²`
 (`TauCeti.sq_norm_equivRealProdCLM_symm`) and lies between the sup norm `‖z‖`
 (`TauCeti.norm_le_norm_equivRealProdCLM_symm`) and twice it
-(`TauCeti.norm_equivRealProdCLM_symm_le_two_mul`), so points in a sup-norm ball of radius `r`
+(`TauCeti.norm_equivRealProdCLM_symm_le_two_mul`), and so do the distances between two points
+(`TauCeti.norm_sub_le_norm_equivRealProdCLM_symm_sub`,
+`TauCeti.norm_equivRealProdCLM_symm_sub_le_two_mul`), so points in a sup-norm ball of radius `r`
 correspond to points of `ℂ` less than `2 r` apart
 (`TauCeti.norm_equivRealProdCLM_symm_sub_lt_two_mul_of_mem_ball`), and the disc `‖w‖ ≤ r` lies
 in the square `‖z‖ ≤ r` (`TauCeti.setOf_norm_equivRealProdCLM_symm_le_subset_closedBall`), and
@@ -147,6 +149,18 @@ theorem norm_equivRealProdCLM_symm_le_two_mul (z : ℝ × ℝ) :
   have h₂ := norm_snd_le z
   rw [Real.norm_eq_abs] at h₁ h₂
   linarith
+
+/-- The sup distance between real coordinates `y` and `c` is at most the distance between the
+corresponding points of `ℂ`. -/
+theorem norm_sub_le_norm_equivRealProdCLM_symm_sub (y c : ℝ × ℝ) :
+    ‖y - c‖ ≤ ‖Complex.equivRealProdCLM.symm y - Complex.equivRealProdCLM.symm c‖ := by
+  simpa only [map_sub] using norm_le_norm_equivRealProdCLM_symm (y - c)
+
+/-- The distance between the points of `ℂ` with real coordinates `y` and `c` is at most twice the
+sup distance between `y` and `c`. -/
+theorem norm_equivRealProdCLM_symm_sub_le_two_mul (y c : ℝ × ℝ) :
+    ‖Complex.equivRealProdCLM.symm y - Complex.equivRealProdCLM.symm c‖ ≤ 2 * ‖y - c‖ := by
+  simpa only [map_sub] using norm_equivRealProdCLM_symm_le_two_mul (y - c)
 
 /-- If `y` lies in the sup-norm ball of radius `r` about `z`, then the corresponding points of `ℂ`
 are less than `2 r` apart. -/

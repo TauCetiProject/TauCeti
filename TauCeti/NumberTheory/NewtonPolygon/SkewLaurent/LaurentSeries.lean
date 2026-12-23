@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.NewtonPolygon.SkewLaurent.CyclicModule
 public import TauCeti.NumberTheory.NewtonPolygon.SkewLaurent.Factorization
 public import TauCeti.RingTheory.LaurentSeries.Valuation.Rescale
 
@@ -14,6 +15,9 @@ public import TauCeti.RingTheory.LaurentSeries.Valuation.Rescale
 Over `k⸨X⸩` endowed with `LaurentSeries.realAddVal k` and the cyclic rescaling action
 `TauCeti.LaurentSeries.zpowersRescaleAction q`, formal threshold slope factorization holds at every
 singleton Newton face `{d}` in both the right-monic (`P = Q * R`) and left (`P = R * Q`) orders.
+Isomorphic cyclic modules `D ⧸ D P ≅ D ⧸ D Q` over the skew Laurent operator ring give `P` and
+`Q` the same Newton slope multiplicities
+(`SkewMonoidAlgebra.newtonSlopeMultiplicity_eq_of_linearEquiv_laurentSeries`).
 
 ## References
 
@@ -59,5 +63,20 @@ theorem existsUnique_left_mul_of_newtonFace_eq_singleton_laurentSeries {k : Type
   let _ := TauCeti.LaurentSeries.zpowersRescaleAction q
   exact existsUnique_left_mul_of_newtonFace_eq_singleton (isSeqComplete_realAddVal k)
     (realAddVal_zpowersRescaleAction_smul q) P γ d hface
+
+/-- Over `k⸨X⸩` with the valuation `LaurentSeries.realAddVal k` and the rescaling action
+`TauCeti.LaurentSeries.zpowersRescaleAction q`, isomorphic cyclic modules `D ⧸ D P ≅ D ⧸ D Q`
+give `P` and `Q` the same Newton slope multiplicities. -/
+theorem newtonSlopeMultiplicity_eq_of_linearEquiv_laurentSeries {k : Type*} [Field k] (q : kˣ)
+    {P Q : SkewMonoidAlgebra k⸨X⸩ (Multiplicative ℤ)} :
+    letI := TauCeti.LaurentSeries.zpowersRescaleAction q
+    ((SkewMonoidAlgebra k⸨X⸩ (Multiplicative ℤ) ⧸ Ideal.span {P}) ≃ₗ[SkewMonoidAlgebra k⸨X⸩
+      (Multiplicative ℤ)] (SkewMonoidAlgebra k⸨X⸩ (Multiplicative ℤ) ⧸ Ideal.span {Q})) →
+      ∀ σ : ℝ, P.newtonSlopeMultiplicity (realAddVal k) σ =
+        Q.newtonSlopeMultiplicity (realAddVal k) σ := by
+  let _ := TauCeti.LaurentSeries.zpowersRescaleAction q
+  exact newtonSlopeMultiplicity_eq_of_linearEquiv (isSeqComplete_realAddVal k)
+    (realAddVal_zpowersRescaleAction_smul q)
+
 
 end SkewMonoidAlgebra

@@ -113,7 +113,7 @@ theorem evalMonoidAlgebra_element_singleton
         symmetricEulerFactor exponents (twistChar φ : K) (q P₀) := by
   have h_rel := h.evalMonoidAlgebra_element_insert ∅ P₀ (Finset.notMem_empty P₀)
     (by simpa using hAux) 1 hMod φ hφ
-  rwa [MonoidHom.one_apply, mul_one, insert_empty_eq] at h_rel
+  rwa [one_apply, mul_one, insert_empty_eq] at h_rel
 
 end IsStickelbergerSystem
 

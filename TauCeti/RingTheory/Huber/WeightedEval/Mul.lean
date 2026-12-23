@@ -52,10 +52,8 @@ section Term
 
 variable {k : ℕ} {A B : Type*} [CommSemiring A] [CommSemiring B] {φ : A →+* B} {b : Fin k → B}
 
-/-- The product of the `α`-th term of `f` and the `β`-th term of `g` is what the pair `(α, β)`
-contributes to `f * g`: the monomials multiply because `bα · bβ = b(α+β)`. Private: it exists for
-the Cauchy product below and says nothing a consumer needs. -/
-private theorem weightedEvalTerm_mul_weightedEvalTerm (f g : MvPowerSeries (Fin k) A)
+/-- The product of two weighted terms has weight indexed by the sum of their multi-indices. -/
+theorem weightedEvalTerm_mul_weightedEvalTerm (f g : MvPowerSeries (Fin k) A)
     (α β : Fin k →₀ ℕ) :
     weightedEvalTerm φ b f α * weightedEvalTerm φ b g β
       = φ (MvPowerSeries.coeff α f * MvPowerSeries.coeff β g) * ∏ i, b i ^ (α + β) i := by

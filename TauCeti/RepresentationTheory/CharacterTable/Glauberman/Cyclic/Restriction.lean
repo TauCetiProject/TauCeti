@@ -152,7 +152,7 @@ theorem IsCanonicalExtension.exists_sub_smul_cyclicCorrespondent_eq_nsmul_charac
     obtain ⟨W, hW⟩ := hψ.exists_sub_eq_index_nsmul_character_of_forall_notMem hB 1
       (((ε : ℤ) : k) • cyclicCorrespondent S χ) fun x hx t => by
         rw [h₀ x (hS.zpowers_eq_top_of_notMem_zpowers_pow ha hx), ← h₀ a ha, hε,
-          MonoidHom.one_apply, Units.val_one, one_mul, Pi.smul_apply, smul_eq_mul]
+          one_apply, Units.val_one, one_mul, Pi.smul_apply, smul_eq_mul]
     exact ⟨W, by rw [hW, hindex]⟩
 
 end TauCeti

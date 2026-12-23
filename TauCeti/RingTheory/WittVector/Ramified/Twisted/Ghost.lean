@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Algebra.Ring.NonZeroDivisors
 public import Mathlib.RingTheory.Ideal.Quotient.Basic
 
+import TauCeti.Algebra.Polynomial.IterateComp
 import TauCeti.RingTheory.Polynomial.AdicEvaluation
 
 /-!
@@ -114,10 +115,8 @@ theorem twistedGhost_congr {n : ℕ} {x y : ℕ → A} (h : ∀ i ≤ n, x i = y
 @[simp]
 theorem map_twistedGhost (f : A →ₐ[O] B) (n : ℕ) (x : ℕ → A) :
     f (twistedGhost π Q n x) = twistedGhost π Q n (fun i ↦ f (x i)) := by
-  have hf : Function.Semiconj f (fun a ↦ aeval a Q) (fun b ↦ aeval b Q) :=
-    fun a ↦ (aeval_algHom_apply f a Q).symm
   simp only [twistedGhost_def, map_sum, map_mul, map_pow, AlgHom.commutes]
-  exact sum_congr rfl fun i _ ↦ congrArg (_ * ·) (hf.iterate_right (n - i) (x i))
+  exact sum_congr rfl fun i _ ↦ congrArg (_ * ·) (algHom_iterate_aeval f (n - i) (x i))
 
 end Ghost
 

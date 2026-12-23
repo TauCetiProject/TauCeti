@@ -134,13 +134,19 @@ variable [IsManifold I ∞ M] [IsContMDiffRiemannianBundle I ∞ E (fun x : M �
   (cov : _root_.CovariantDerivative I F V) [ContMDiffCovariantDerivative cov ∞]
   {c : Π x : M, TangentSpace I x →L[ℝ] V x →L[ℝ] V x}
 
-/-- **The Dirac operator is smooth.** For a smooth connection `∇` and a Clifford multiplication `c`
-which is a smooth section of `Hom(TM, End V)`, the Dirac operator `D σ` of a smooth section `σ` is
-smooth. -/
-theorem contMDiff_diracOperator
-    (hc : ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] F →L[ℝ] F)) ∞
-      (fun x ↦ TotalSpace.mk' (E →L[ℝ] F →L[ℝ] F)
-        (E := fun y ↦ TangentSpace I y →L[ℝ] V y →L[ℝ] V y) x (c x)))
+/-- **The Dirac operator is smooth.** For a smooth connection `∇` and a Clifford multiplication
+`c(v) : V → V'` which is a smooth section of `Hom(TM, Hom(V, V'))`, such as `Hom(TM, End V)` or the
+multiplication between the two halves of a graded Clifford module, the Dirac operator `D σ` of a
+smooth section `σ` is smooth. -/
+theorem contMDiff_diracOperator {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F']
+    {V' : M → Type*} [TopologicalSpace (TotalSpace F' V')]
+    [∀ x, AddCommGroup (V' x)] [∀ x, Module ℝ (V' x)]
+    [∀ x, TopologicalSpace (V' x)] [∀ x, IsTopologicalAddGroup (V' x)]
+    [∀ x, ContinuousSMul ℝ (V' x)] [FiberBundle F' V'] [VectorBundle ℝ F' V']
+    {c : Π x : M, TangentSpace I x →L[ℝ] V x →L[ℝ] V' x}
+    (hc : ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] F →L[ℝ] F')) ∞
+      (fun x ↦ TotalSpace.mk' (E →L[ℝ] F →L[ℝ] F')
+        (E := fun y ↦ TangentSpace I y →L[ℝ] V y →L[ℝ] V' y) x (c x)))
     {σ : Π y : M, V y} (hσ : CMDiff ∞ (T% σ)) :
     CMDiff ∞ (T% (cov.diracOperator c σ)) := by
   have : IsManifold I (∞ + 1) M := by simpa using (inferInstance : IsManifold I ∞ M)

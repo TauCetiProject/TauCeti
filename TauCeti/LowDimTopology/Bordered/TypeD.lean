@@ -399,6 +399,38 @@ theorem morphismDifferential_mem_morphisms (hd : IsUngradedDGAlgebra d) (hι : �
   add_mem (add_mem (map_mem_morphisms hd hι hF) (mul_mem_morphisms hF (coeff_mem_morphisms N')))
     (mul_mem_morphisms (coeff_mem_morphisms N) hF)
 
+/-! ### Unit idempotents -/
+
+/-- Assign the unit idempotent to every generator, preserving the coefficient matrix.
+Every matrix between structures of this form is a morphism, so any cycle admits a mapping cone
+with the same diagonal coefficient blocks. -/
+def withUnitIdem (N : TypeDStructure d ι X) : TypeDStructure d (fun _ : Unit => 1) X where
+  idem _ := ()
+  coeff := N.coeff
+  idem_mul_coeff _ _ := one_mul _
+  coeff_mul_idem _ _ := mul_one _
+  map_coeff_add_coeff_mul_coeff := N.map_coeff_add_coeff_mul_coeff
+
+@[simp]
+theorem withUnitIdem_coeff (N : TypeDStructure d ι X) :
+    N.withUnitIdem.coeff = N.coeff :=
+  (rfl)
+
+/-- With unit idempotents on both sides every matrix is a morphism. -/
+theorem mem_morphisms_withUnitIdem {T : Type*} {κ : T → A}
+    (N : TypeDStructure d ι X) (N' : TypeDStructure d κ X') (F : Matrix X X' A) :
+    F ∈ morphisms N.withUnitIdem N'.withUnitIdem :=
+  mem_morphisms_iff.mpr fun _ _ => ⟨one_mul _, mul_one _⟩
+
+/-- Replacing the idempotents by the unit preserves the differential on matrices. -/
+@[simp]
+theorem morphismDifferential_withUnitIdem (N : TypeDStructure d ι X)
+    (N' : TypeDStructure d ι X') :
+    morphismDifferential N.withUnitIdem N'.withUnitIdem = morphismDifferential N N' := by
+  refine LinearMap.ext fun F => ?_
+  rw [morphismDifferential_apply, morphismDifferential_apply, withUnitIdem_coeff,
+    withUnitIdem_coeff]
+
 /-! ### Mapping cones -/
 
 variable (N N') in

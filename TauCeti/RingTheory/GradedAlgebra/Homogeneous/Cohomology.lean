@@ -146,7 +146,7 @@ private theorem coe_map_C_mul_inv_map_decomposeLaurentRingHom (v : Aˣ) :
     (((Units.map (C : A →+* A[T;T⁻¹]).toMonoidHom *
         (Units.map (decomposeLaurentRingHom 𝒜).toMonoidHom)⁻¹) v : A[T;T⁻¹]ˣ) : A[T;T⁻¹]) =
       C (v : A) * decomposeLaurent 𝒜 ↑v⁻¹ := by
-  simp only [MonoidHom.mul_apply, MonoidHom.inv_apply, ← map_inv, Units.val_mul, Units.coe_map,
+  simp only [mul_apply, inv_apply, ← map_inv, Units.val_mul, Units.coe_map,
     RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, coe_decomposeLaurentRingHom]
 
 /-- The coboundary `v ↦ v ρ(v)⁻¹` of a unit of `A`, with `ρ` the coaction. Multiplying a cocycle

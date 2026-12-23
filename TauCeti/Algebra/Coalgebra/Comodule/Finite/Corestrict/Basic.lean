@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.LinearAlgebra.TensorProduct.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Corestrict
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Corestrict
@@ -182,9 +183,9 @@ with identity linear maps as components. -/
 def corestrictCompIso (f : C →ₗc[R] D) (g : D →ₗc[R] E) :
     corestrict.{u, v, _, x} (g.comp f) ≅ corestrict f ⋙ corestrict g :=
   NatIso.ofComponents (fun M ↦ isoOfLinearEquiv (LinearEquiv.refl R M) (by
-    -- Both corestrictions have carrier M, so the linear comparison is the identity.
-    erw [LinearEquiv.refl_toLinearMap, TensorProduct.map_id, LinearMap.id_comp, LinearMap.comp_id]
-    exact Comodule.corestrictCoact_comp f g)) fun i ↦ by
+    -- Both corestrictions have carrier `M` by definition.
+    exact TensorProduct.map_refl_id_comp_of_eq (R₀ := R) (C₀ := E) (M := M)
+      (Comodule.corestrictCoact_comp f g))) fun i ↦ by
       -- On underlying linear maps both composites are i composed with an identity.
       exact hom_ext_toLinearMap ((LinearMap.id_comp i.hom.toLinearMap).trans
         (LinearMap.comp_id i.hom.toLinearMap).symm)

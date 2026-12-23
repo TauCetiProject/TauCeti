@@ -12,10 +12,7 @@ public import TauCeti.LinearAlgebra.Matrix.PosSemidef
 -- Fubini, simple-function approximation, the Haar ball formulas and negation invariance, the
 -- Fourier atom kernel with its Fourier-transform bridge, the continuity of `𝓕`/`𝓕⁻`, and the
 -- kernel Cauchy–Schwarz bounds;
--- the integrability theorem additionally uses Fourier inversion, the Gaussian Fourier
--- transform, the Gaussian kernel, and the real part of a Bochner integral.
-import Mathlib.Analysis.Fourier.Inversion
-import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
+-- the integrability theorem additionally uses the integrability of nonnegative Fourier transforms.
 import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
@@ -24,7 +21,7 @@ import Mathlib.MeasureTheory.Measure.Haar.Unique
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Analysis.Bochner.Fourier.Convention
 import TauCeti.Analysis.Fourier.Continuous
-import TauCeti.Analysis.Bochner.Gaussian.Basic
+import TauCeti.Analysis.Fourier.PositiveTransform
 import TauCeti.Analysis.PositiveDefinite.Kernel.Bounds
 
 /-!
@@ -42,9 +39,9 @@ double integral `J_R = vol(B_R)⁻¹ ∬_{B_R × B_R} ψ (x - y)` has nonnegativ
 is a limit of positive-definite double sums (simple-function approximation of the identity),
 while Fubini rewrites `J_R = ∫ ψ · overlapRatio R` whose dominated limit as `R → ∞` is `∫ ψ`.
 
-Building on this, the Fourier transform of such a function is itself *integrable*: testing
-against a shrinking family of Gaussians and using the Parseval/Fubini identity bounds
-`∫ (𝓕 F) · exp (-t‖·‖²)` by `(F 0).re` uniformly in `t`, and Fatou's lemma passes to the limit.
+Building on this, the Fourier transform of such a function is itself *integrable*, since a
+nonnegative Fourier transform of an integrable function continuous at `0` is integrable
+(`TauCeti.integrable_fourier_of_nonneg`).
 
 Adapted (Apache 2.0) from the Bochner–Minlos formalization by Michael R. Douglas
 (https://github.com/mrdouglasny/bochner, revision `08eb302`), source files `Bochner/FejerPD.lean`
@@ -61,7 +58,7 @@ restated through `Matrix.PosSemidef`.
   `𝓕 F` equals its own real part; `TauCeti.fourier_im_eq_zero_of_posSemidef` and
   `TauCeti.fourier_eq_re_of_posSemidef` are the positive-definite specializations.
 * `TauCeti.integrable_fourier_of_posSemidef`: the Fourier transform of a
-  continuous integrable positive-definite function is integrable.
+  continuous positive-definite function is integrable.
 * `TauCeti.fourierInv_re_nonneg_of_posSemidef`,
   `TauCeti.fourierInv_eq_re_of_posSemidef`,
   `TauCeti.integrable_fourierInv_of_posSemidef` and
@@ -648,171 +645,15 @@ theorem fourier_eq_re_of_posSemidef (F : V → ℂ)
 
 /-! ### Integrability of the Fourier transform of a positive-definite function -/
 
-/-- The Fourier transform of a Gaussian is integrable (it is again a Gaussian). -/
-private theorem integrable_fourierIntegral_gaussian {t : ℝ} (ht : 0 < t) :
-    Integrable (𝓕 fun ξ : V => Complex.exp (-(t * ‖ξ‖ ^ 2 : ℝ))) := by
-  have htre : 0 < ((t : ℂ)).re := by simpa using ht
-  have heq : (fun ξ : V => Complex.exp (-(t * ‖ξ‖ ^ 2 : ℝ)))
-      = fun v : V => Complex.exp (-(t : ℂ) * (‖v‖ : ℂ) ^ 2) := by
-    funext v
-    push_cast
-    ring_nf
-  rw [heq, funext fun w : V => fourier_gaussian_innerProductSpace htre w]
-  refine Integrable.const_mul ?_ _
-  have hint : Integrable fun w : V => Complex.exp (-(Real.pi ^ 2 / t * ‖w‖ ^ 2 : ℝ)) :=
-    integrable_cexp_neg_mul_sq_norm (by positivity)
-  refine hint.congr (ae_of_all _ fun w => ?_)
-  push_cast
-  ring_nf
-
-/-- The Fourier transform of a Gaussian integrates to `1`, by Fourier inversion at `0`. -/
-private theorem integral_fourierIntegral_gaussian_eq_one {t : ℝ} (ht : 0 < t) :
-    ∫ ξ : V, 𝓕 (fun x : V => Complex.exp (-(t * ‖x‖ ^ 2 : ℝ))) ξ = 1 := by
-  have hg_int : Integrable fun x : V => Complex.exp (-(t * ‖x‖ ^ 2 : ℝ)) :=
-    integrable_cexp_neg_mul_sq_norm ht
-  have hg_cont : Continuous fun x : V => Complex.exp (-(t * ‖x‖ ^ 2 : ℝ)) :=
-    continuous_cexp_neg_mul_sq_norm t
-  have hft_int := integrable_fourierIntegral_gaussian (V := V) ht
-  have h0 := congrFun (hg_cont.fourierInv_fourier_eq hg_int hft_int) 0
-  rw [Real.fourierInv_apply_zero] at h0
-  simp only [norm_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, mul_zero,
-    neg_zero, Complex.ofReal_zero, Complex.exp_zero] at h0
-  exact h0
-
-/-- The `L¹` norm of the Fourier transform of a Gaussian is `1`: the transform is real and
-nonnegative because the Gaussian has a positive-definite subtraction kernel. -/
-private theorem integral_norm_fourierIntegral_gaussian_eq_one {t : ℝ} (ht : 0 < t) :
-    ∫ ξ : V, ‖𝓕 (fun x : V => Complex.exp (-(t * ‖x‖ ^ 2 : ℝ))) ξ‖ = 1 := by
-  have hg_pd : Matrix.PosSemidef
-      fun a b : V => Complex.exp (-(t * ‖a - b‖ ^ 2 : ℝ)) :=
-    posSemidef_cexp_neg_mul_sq_norm ht.le
-  have hg_cont : Continuous fun x : V => Complex.exp (-(t * ‖x‖ ^ 2 : ℝ)) :=
-    continuous_cexp_neg_mul_sq_norm t
-  have hft_int := integrable_fourierIntegral_gaussian (V := V) ht
-  have hnorm : ∀ ξ : V, ‖𝓕 (fun x : V => Complex.exp (-(t * ‖x‖ ^ 2 : ℝ))) ξ‖ =
-      (𝓕 (fun x : V => Complex.exp (-(t * ‖x‖ ^ 2 : ℝ))) ξ).re := by
-    intro ξ
-    have hre := fourier_re_nonneg_of_posSemidef _ hg_pd hg_cont ξ
-    rw [fourier_eq_re_of_posSemidef _ hg_pd ξ, Complex.norm_real,
-      Complex.ofReal_re, Real.norm_of_nonneg hre]
-  calc ∫ ξ : V, ‖𝓕 (fun x : V => Complex.exp (-(t * ‖x‖ ^ 2 : ℝ))) ξ‖
-      = ∫ ξ : V, (𝓕 (fun x : V => Complex.exp (-(t * ‖x‖ ^ 2 : ℝ))) ξ).re :=
-        integral_congr_ae (ae_of_all _ hnorm)
-    _ = (∫ ξ : V, 𝓕 (fun x : V => Complex.exp (-(t * ‖x‖ ^ 2 : ℝ))) ξ).re := by
-        simpa only [RCLike.re_to_complex] using integral_re hft_int
-    _ = 1 := by rw [integral_fourierIntegral_gaussian_eq_one ht, Complex.one_re]
-
-/-- For a continuous integrable positive-definite `F` and `t > 0`, the Gaussian-tested integral
-of `𝓕 F` is at most `(F 0).re`, by the Parseval/Fubini identity and the `L¹` bound on the
-Fourier transform of the Gaussian. -/
-private theorem re_integral_fourierIntegral_mul_gaussian_le (F : V → ℂ)
-    (hpd : Matrix.PosSemidef fun a b : V => F (a - b))
-    (hint : Integrable F) (hcont : Continuous F) {t : ℝ} (ht : 0 < t) :
-    (∫ ξ, 𝓕 F ξ * Complex.exp (-(t * ‖ξ‖ ^ 2 : ℝ))).re ≤ (F 0).re := by
-  have hgt_int : Integrable fun ξ : V => Complex.exp (-(t * ‖ξ‖ ^ 2 : ℝ)) :=
-    integrable_cexp_neg_mul_sq_norm ht
-  have hft_gt_int := integrable_fourierIntegral_gaussian (V := V) ht
-  have hFbound : ∀ x, ‖F x‖ ≤ (F 0).re := hpd.norm_apply_le_map_zero_re
-  have hprod_int : Integrable fun x : V =>
-      F x * 𝓕 (fun ξ : V => Complex.exp (-(t * ‖ξ‖ ^ 2 : ℝ))) x :=
-    hft_gt_int.bdd_mul hcont.aestronglyMeasurable (ae_of_all _ hFbound)
-  -- The `L¹` Parseval identity, from `integral_fourierIntegral_smul_eq_flip` with the
-  -- symmetric pairing `innerₗ`.
-  have hbridge : ∀ (f : V → ℂ) (ξ : V),
-      VectorFourier.fourierIntegral 𝐞 volume (innerₗ V) f ξ = 𝓕 f ξ := fun f ξ => by
-    rw [Real.fourier_eq]
-    simp only [VectorFourier.fourierIntegral, innerₗ_apply_apply]
-  have hpars : (∫ ξ, 𝓕 F ξ * Complex.exp (-(t * ‖ξ‖ ^ 2 : ℝ))) =
-      ∫ x, F x * 𝓕 (fun ξ : V => Complex.exp (-(t * ‖ξ‖ ^ 2 : ℝ))) x := by
-    have h := VectorFourier.integral_fourierIntegral_smul_eq_flip (L := innerₗ V)
-      Real.continuous_fourierChar
-      (by simpa only [innerₗ_apply_apply] using continuous_inner :
-        Continuous fun p : V × V => (innerₗ V) p.1 p.2) hint hgt_int
-    simpa only [flip_innerₗ, smul_eq_mul, hbridge] using h
-  rw [hpars]
-  calc (∫ x, F x * 𝓕 (fun ξ : V => Complex.exp (-(t * ‖ξ‖ ^ 2 : ℝ))) x).re
-      ≤ ‖∫ x, F x * 𝓕 (fun ξ : V => Complex.exp (-(t * ‖ξ‖ ^ 2 : ℝ))) x‖ :=
-        Complex.re_le_norm _
-    _ ≤ ∫ x, ‖F x * 𝓕 (fun ξ : V => Complex.exp (-(t * ‖ξ‖ ^ 2 : ℝ))) x‖ :=
-        norm_integral_le_integral_norm _
-    _ ≤ ∫ x, (F 0).re * ‖𝓕 (fun ξ : V => Complex.exp (-(t * ‖ξ‖ ^ 2 : ℝ))) x‖ := by
-        refine integral_mono hprod_int.norm ((hft_gt_int.norm).const_mul _) fun x => ?_
-        rw [norm_mul]
-        exact mul_le_mul_of_nonneg_right (hFbound x) (norm_nonneg _)
-    _ = (F 0).re * ∫ x, ‖𝓕 (fun ξ : V => Complex.exp (-(t * ‖ξ‖ ^ 2 : ℝ))) x‖ :=
-        integral_const_mul _ _
-    _ = (F 0).re := by rw [integral_norm_fourierIntegral_gaussian_eq_one ht, mul_one]
-
-/-- The Gaussian-damped lower integral of `‖𝓕 F‖ₑ` is bounded by `(F 0).re`, uniformly in the
-damping parameter: the damped transform is real and nonnegative, so its `L¹` norm equals the
-Gaussian-tested integral bounded by `re_integral_fourierIntegral_mul_gaussian_le`. -/
-private theorem lintegral_enorm_fourierIntegral_mul_gaussian_le (F : V → ℂ)
-    (hpd : Matrix.PosSemidef fun a b : V => F (a - b))
-    (hint : Integrable F) (hcont : Continuous F) {t : ℝ} (ht : 0 < t) :
-    ∫⁻ ξ, ‖𝓕 F ξ * Complex.exp (-(t * ‖ξ‖ ^ 2 : ℝ))‖ₑ ≤ ENNReal.ofReal (F 0).re := by
-  have hbound : ∀ ξ : V, ‖𝓕 F ξ‖ ≤ ∫ x, ‖F x‖ := fun ξ =>
-    VectorFourier.norm_fourierIntegral_le_integral_norm 𝐞 volume (innerₗ V) F ξ
-  have hft_cont : Continuous (𝓕 F) := hint.continuous_fourier
-  have hprod_int : Integrable fun ξ : V => 𝓕 F ξ * Complex.exp (-(t * ‖ξ‖ ^ 2 : ℝ)) :=
-    (integrable_cexp_neg_mul_sq_norm ht).bdd_mul hft_cont.aestronglyMeasurable
-      (ae_of_all _ fun ξ => hbound ξ)
-  rw [← ofReal_integral_norm_eq_lintegral_eNorm hprod_int]
-  refine ENNReal.ofReal_le_ofReal ?_
-  have hnorm_eq : ∀ ξ : V, ‖𝓕 F ξ * Complex.exp (-(t * ‖ξ‖ ^ 2 : ℝ))‖ =
-      (𝓕 F ξ * Complex.exp (-(t * ‖ξ‖ ^ 2 : ℝ))).re := by
-    intro ξ
-    rw [fourier_eq_re_of_posSemidef F hpd ξ, ← Complex.ofReal_neg,
-      ← Complex.ofReal_exp, ← Complex.ofReal_mul, Complex.norm_real, Complex.ofReal_re,
-      Real.norm_of_nonneg (mul_nonneg
-        (fourier_re_nonneg_of_posSemidef F hpd hcont ξ)
-        (Real.exp_nonneg _))]
-  calc ∫ ξ, ‖𝓕 F ξ * Complex.exp (-(t * ‖ξ‖ ^ 2 : ℝ))‖
-      = ∫ ξ, (𝓕 F ξ * Complex.exp (-(t * ‖ξ‖ ^ 2 : ℝ))).re :=
-        integral_congr_ae (ae_of_all _ hnorm_eq)
-    _ = (∫ ξ, 𝓕 F ξ * Complex.exp (-(t * ‖ξ‖ ^ 2 : ℝ))).re := by
-        simpa only [RCLike.re_to_complex] using integral_re hprod_int
-    _ ≤ (F 0).re := re_integral_fourierIntegral_mul_gaussian_le F hpd hint hcont ht
-
-/-- The Fourier transform of a continuous integrable positive-definite function is integrable.
-
-Testing `𝓕 F` against the Gaussians `exp (-‖·‖²/(n+1))` gives integrals uniformly bounded by
-`(F 0).re`, and Fatou's lemma passes the bound to `∫⁻ ‖𝓕 F‖ₑ`. Folland, *A Course in Abstract
-Harmonic Analysis*, §4.2. -/
+/-- The Fourier transform of a continuous positive-definite function is integrable: it is real
+and nonnegative, so this is a case of `TauCeti.integrable_fourier_of_nonneg`. Folland, *A Course
+in Abstract Harmonic Analysis*, §4.2. -/
 theorem integrable_fourier_of_posSemidef (F : V → ℂ)
-    (hpd : Matrix.PosSemidef fun a b : V => F (a - b))
-    (hint : Integrable F) (hcont : Continuous F) :
-    Integrable (𝓕 F) := by
-  have hft_cont : Continuous (𝓕 F) := hint.continuous_fourier
-  set tn : ℕ → ℝ := fun n => 1 / ((n : ℝ) + 1)
-  have htn_pos : ∀ n, 0 < tn n := fun n => by positivity
-  have htn_lim : Tendsto tn atTop (𝓝 0) := tendsto_one_div_add_atTop_nhds_zero_nat
-  have hf_meas : ∀ n : ℕ, Measurable fun ξ : V =>
-      ‖𝓕 F ξ * Complex.exp (-(tn n * ‖ξ‖ ^ 2 : ℝ))‖ₑ := fun n =>
-    ((hft_cont.mul (continuous_cexp_neg_mul_sq_norm (tn n))).measurable).eNorm
-  have hf_tendsto : ∀ ξ : V, Tendsto
-      (fun n : ℕ => ‖𝓕 F ξ * Complex.exp (-(tn n * ‖ξ‖ ^ 2 : ℝ))‖ₑ)
-      atTop (𝓝 ‖𝓕 F ξ‖ₑ) := by
-    intro ξ
-    have h2 : Tendsto (fun n : ℕ => Complex.exp (-(tn n * ‖ξ‖ ^ 2 : ℝ))) atTop (𝓝 1) :=
-      (tendsto_cexp_neg_mul_sq_norm ξ).comp htn_lim
-    have h3 : Tendsto (fun n : ℕ => 𝓕 F ξ * Complex.exp (-(tn n * ‖ξ‖ ^ 2 : ℝ)))
-        atTop (𝓝 (𝓕 F ξ)) := by
-      simpa using tendsto_const_nhds.mul h2
-    exact h3.eNorm
-  have hbound : ∫⁻ ξ, ‖𝓕 F ξ‖ₑ ≤ ENNReal.ofReal (F 0).re := by
-    calc ∫⁻ ξ, ‖𝓕 F ξ‖ₑ
-        = ∫⁻ ξ, liminf
-            (fun n : ℕ => ‖𝓕 F ξ * Complex.exp (-(tn n * ‖ξ‖ ^ 2 : ℝ))‖ₑ) atTop :=
-          lintegral_congr fun ξ => ((hf_tendsto ξ).liminf_eq).symm
-      _ ≤ liminf
-            (fun n : ℕ => ∫⁻ ξ, ‖𝓕 F ξ * Complex.exp (-(tn n * ‖ξ‖ ^ 2 : ℝ))‖ₑ) atTop :=
-          lintegral_liminf_le hf_meas
-      _ ≤ ENNReal.ofReal (F 0).re := by
-          apply liminf_le_of_le (h := fun b hb => ?_)
-          obtain ⟨n, hn⟩ := hb.exists
-          exact hn.trans
-            (lintegral_enorm_fourierIntegral_mul_gaussian_le F hpd hint hcont (htn_pos n))
-  exact ⟨hft_cont.aestronglyMeasurable, hbound.trans_lt ENNReal.ofReal_lt_top⟩
+    (hpd : Matrix.PosSemidef fun a b : V => F (a - b)) (hcont : Continuous F) :
+    Integrable (𝓕 F) :=
+  integrable_fourier_of_nonneg hcont.continuousAt fun ξ => Complex.nonneg_iff.mpr
+    ⟨fourier_re_nonneg_of_posSemidef F hpd hcont ξ,
+      (fourier_im_eq_zero_of_posSemidef F hpd ξ).symm⟩
 
 /-! ### The inverse transform
 
@@ -843,14 +684,12 @@ theorem fourierInv_eq_re_of_posSemidef (F : V → ℂ)
   fourierInv_eq_re_of_map_neg_eq_conj F
     (fun v => by simpa only [starRingEnd_apply] using hpd.isHermitian.map_neg_eq_star v) ξ
 
-/-- The inverse Fourier transform of a continuous integrable positive-definite function is
-integrable. -/
+/-- The inverse Fourier transform of a continuous positive-definite function is integrable. -/
 theorem integrable_fourierInv_of_posSemidef (F : V → ℂ)
-    (hpd : Matrix.PosSemidef fun a b : V => F (a - b))
-    (hint : Integrable F) (hcont : Continuous F) :
+    (hpd : Matrix.PosSemidef fun a b : V => F (a - b)) (hcont : Continuous F) :
     Integrable (𝓕⁻ F) := by
   rw [funext fun ξ => Real.fourierInv_eq_fourier_neg F ξ]
-  exact (integrable_fourier_of_posSemidef F hpd hint hcont).comp_neg
+  exact (integrable_fourier_of_posSemidef F hpd hcont).comp_neg
 
 /-- The `ℝ≥0∞`-valued density `(𝓕⁻ F).re` of the Bochner representing measure is measurable
 whenever `F` is integrable. -/

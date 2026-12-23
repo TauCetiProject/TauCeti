@@ -122,6 +122,16 @@ theorem interval_singleton (φ : ℝ) : s.interval {φ} = s.P φ := by
 theorem P_le_interval {φ : ℝ} (h : φ ∈ I) : s.P φ ≤ s.interval I :=
   (s.interval_singleton φ) ▸ s.interval_mono (singleton_subset_iff.mpr h)
 
+/-- For `φ ∈ I`, if every slice `s.P ψ` with `ψ ∈ I` and `ψ ≠ φ` consists of zero objects, the
+objects with phases in `I` form the slice `s.P φ`. -/
+theorem interval_eq_P_of_forall {φ : ℝ} (hφ : φ ∈ I)
+    (h : ∀ ψ ∈ I, ∀ X, s.P ψ X → ¬ IsZero X → ψ = φ) : s.interval I = s.P φ := by
+  refine le_antisymm (fun X hX ↦ ?_) (s.P_le_interval hφ)
+  obtain ⟨F, hF⟩ := s.interval_iff.1 hX
+  rw [← s.interval_singleton]
+  exact s.interval_iff.2 ⟨F, fun i ↦
+    mem_singleton_iff.2 (h _ (hF i) _ (F.mem_factor i) (F.not_isZero_factor i))⟩
+
 /-- Shifting a slicing by `c` translates its interval subcategories by `c`,
 written in the normal form of `Set.image_add_right`. -/
 @[simp]
@@ -238,6 +248,18 @@ theorem phiMinus_le_phiMinus_of_distTriang (T : Triangle C) (hT : T ∈ distTria
   rw [Triangle.rotate_obj₃, s.phiMinus_shift hA]
   push_cast
   linarith
+
+/-- In a distinguished triangle `A ⟶ E ⟶ B ⟶ A⟦1⟧` with the phases of `A` at least `φ - 1` and
+those of `E` at least `φ`, the phases of `B` are at least `φ`; so if they are also at most `φ`,
+then `B` lies in `P(φ)`. Thus a quotient, in the heart `P((φ - 1, φ])`, of an object of `P(φ)`
+lies in `P(φ)` (Bridgeland, proof of Lemma 5.2). -/
+theorem P_obj₃_of_distTriang {φ : ℝ} (T : Triangle C) (hT : T ∈ distTriang C)
+    (h₁ : s.interval (Ici (φ - 1)) T.obj₁) (h₂ : s.interval (Ici φ) T.obj₂)
+    (h₃ : s.interval (Iic φ) T.obj₃) : s.P φ T.obj₃ := by
+  rw [← s.interval_singleton, ← Icc_self, ← Ici_inter_Iic, interval_inter]
+  refine ⟨(s.interval (Ici φ)).ext_of_isTriangulatedClosed₂ _ (rot_of_distTriang _ hT) h₂ ?_, h₃⟩
+  rw [Triangle.rotate_obj₃, interval_shift_iff]
+  exact s.interval_mono (fun x hx ↦ by simpa [sub_le_iff_le_add] using hx) _ h₁
 
 /-- No nonzero morphism goes from a higher phase range to a strictly lower one. -/
 theorem hom_eq_zero_of_interval {A B : C} (h : ∀ x ∈ I, ∀ y ∈ J, y < x)

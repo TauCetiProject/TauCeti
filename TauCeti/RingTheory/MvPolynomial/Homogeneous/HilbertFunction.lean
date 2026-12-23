@@ -16,6 +16,7 @@ import Mathlib.Algebra.Polynomial.Roots
 import Mathlib.LinearAlgebra.Dimension.DivisionRing
 import Mathlib.LinearAlgebra.Dimension.Finite
 import TauCeti.Algebra.Module.GradedModule.Coarsen
+import TauCeti.Algebra.Polynomial.Roots
 import TauCeti.Algebra.Module.GradedModule.HilbertSerre
 import TauCeti.LinearAlgebra.Dimension.RankNullity
 import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Quotient
@@ -142,12 +143,8 @@ function of `I` in all large degrees are equal. This holds for every ideal. -/
 theorem hilbertPolynomial_eq_of_eventually_eq {I : Ideal (MvPolynomial σ k)}
     {P Q : Polynomial ℚ} (hP : ∀ᶠ s in atTop, (I.hilbertFunction s : ℚ) = P.eval (s : ℚ))
     (hQ : ∀ᶠ s in atTop, (I.hilbertFunction s : ℚ) = Q.eval (s : ℚ)) :
-    P = Q := by
-  refine Polynomial.eq_of_infinite_eval_eq P Q
-    ((Nat.frequently_atTop_iff_infinite.1 (hP.and hQ).frequently).image
-      Nat.cast_injective.injOn |>.mono ?_)
-  rintro _ ⟨s, hs, rfl⟩
-  exact hs.1.symm.trans hs.2
+    P = Q :=
+  Polynomial.eq_of_eventually_eval_natCast_eq ((hP.and hQ).mono fun _ hs ↦ hs.1.symm.trans hs.2)
 
 /-- **The Hilbert polynomial of the polynomial ring**: in `n = card σ` variables the values of
 Mathlib's `Polynomial.hilbertPoly 1 n`, the Hilbert polynomial of `1 / (1 - X) ^ n`, are those of

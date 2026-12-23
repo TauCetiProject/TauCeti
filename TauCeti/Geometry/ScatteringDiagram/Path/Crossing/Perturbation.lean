@@ -7,13 +7,15 @@ module
 
 public import TauCeti.Geometry.ScatteringDiagram.Path.Crossing.Word
 public import TauCeti.Geometry.ScatteringDiagram.Path.Common
+import TauCeti.Geometry.ScatteringDiagram.Path.Perturbation
 import TauCeti.Analysis.Convex.Intrinsic
+import TauCeti.Topology.Algebra.Affine.Span
 import TauCeti.Combinatorics.Quiver.Vertices
 import TauCeti.LinearAlgebra.Dual.Lemmas
 import TauCeti.RingTheory.SimpleModule.Basic
 
 /-!
-# Stability of signed wall crossings
+# Stability of signed wall crossings and transfer of loop consistency
 
 Small perturbations of the endpoints of an admissible segment preserve its ordered
 signed crossing events. Crossed walls retain a transverse intersection in their
@@ -32,6 +34,10 @@ shared across finitely many finite subfamilies of a countable family of codimens
 polyhedra can be uniformly translated to a common admissible path for all families while
 preserving the signed crossing events (or crossing words, for finite polyhedral complexes)
 at every tested index.
+
+Stability of the product and density of admissible interior vertices transfer the identity
+product for loops along a prefunctor preserving vertex positions. Restriction and refinement
+use `wallPathProduct_eq_one_of_mapPath` to transfer consistency.
 
 ## Attribution
 
@@ -489,6 +495,42 @@ theorem exists_pos_wallPathProduct_eq_of_forall₂_dist_lt {G : Type*} [Group G]
         q.wallPathProduct ν label hcomm = p.wallPathProduct ν label hcomm := by
   obtain ⟨ε, hε, hq⟩ := p.exists_pos_signedCrossingEvents_eq_of_forall₂_dist_lt ν hν
   exact ⟨ε, hε, fun q h => q.wallPathProduct_eq_of_signedCrossingEvents_eq ν label hcomm p (hq q h)⟩
+
+/-- If every loop based at a lift of `x` maps to a loop of product one, the same holds at
+`x` whenever the prefunctor preserves vertex values. The source walls form a finite family
+of codimension-one polyhedra. The directions of the target walls contain the kernels of the
+corresponding normals. -/
+theorem wallPathProduct_eq_one_of_mapPath {G κ : Type*} [Group G] [Finite κ]
+    {W' : κ → Set V} (p : AdmissiblePLPath x x) (ν : ι → V →ₗ[ℝ] ℝ)
+    (hν : ∀ i, LinearMap.ker (ν i) ≤ (affineSpan ℝ (W i)).direction)
+    (label : ι → G) (hcomm : ∀ i j, affineSpan ℝ (W i) = affineSpan ℝ (W j) →
+      Commute (label i) (label j))
+    (hpoly : ∀ j, IsConvexPolyhedron (W' j))
+    (hdim : ∀ j, Module.finrank ℝ (affineSpan ℝ (W' j)).direction + 1 = Module.finrank ℝ V)
+    (F : WallComplement W' ⥤q WallComplement W) (b : WallComplement W') (hb : b.val = x.val)
+    (hF : ∀ q : AdmissiblePLPath b b,
+      (F.mapPath q).vertices.map WallComplement.val = q.vertices.map WallComplement.val)
+    (hloop : ∀ q : AdmissiblePLPath b b, (F.mapPath q).wallPathProduct ν label hcomm = 1) :
+    p.wallPathProduct ν label hcomm = 1 := by
+  obtain ⟨u, hu⟩ := b
+  obtain ⟨v, hv⟩ := x
+  change u = v at hb
+  subst v
+  cases p with
+  | nil => simp
+  | cons q last =>
+    cases q with
+    | nil => simp
+    | cons q e =>
+      obtain ⟨ε, hε, hstable⟩ := ((q.cons e).cons last
+        ).exists_pos_wallPathProduct_eq_of_forall₂_dist_lt ν hν label hcomm
+      obtain ⟨l, hclose, hp⟩ := exists_admissible_loops_forall₂_dist_lt
+        (b := (⟨u, hv⟩ : WallComplement W))
+        (fun _ : Unit => W') (fun _ => hpoly) (fun _ => hdim) (fun _ => hu) q e last hε
+      obtain ⟨r, hr⟩ := hp ()
+      have heq := (hF r).trans hr
+      rw [← heq] at hclose
+      rw [← hstable _ hclose, hloop]
 
 end Quiver.Path
 

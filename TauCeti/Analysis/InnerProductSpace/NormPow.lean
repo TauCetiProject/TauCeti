@@ -51,6 +51,8 @@ whenever `k < p`, including the behavior at the origin, on arbitrary real inner-
 ## Main declarations
 
 * `contDiffAt_norm_rpow_of_ne`: an arbitrary real power is smooth away from zero.
+* `Polynomial.contDiff_eval_norm`: a polynomial in the norm, `x ↦ q (‖x‖)`, is `Cⁿ` when the
+  coefficients of `q` of odd degree at most `n` vanish.
 * `hasFDerivAt_norm_rpow_of_ne`: the derivative of an arbitrary real power away from zero.
 * `norm_fderiv_norm_rpow_of_ne`: that derivative has norm `|p| ‖x‖ ^ (p - 1)`.
 * `isBigO_fderiv_norm_rpow_cobounded`: that derivative is `O(‖x‖ ^ (p - 1))` at infinity.
@@ -172,6 +174,23 @@ theorem contDiff_norm_rpow_of_lt {k : ℕ} {p : ℝ}
     have hnorm := norm_iteratedFDeriv_eq_of_norm_eq p j (hθ.trans he.symm)
     simpa only [θ, smul_smul, mul_inv_cancel₀ (norm_ne_zero_iff.mpr hx), one_smul,
       hnorm, mul_comm] using hscale.le
+
+/-- A polynomial in the norm, `x ↦ q (‖x‖)`, is `Cⁿ` on a real inner product space when the
+coefficients of `q` of odd degree at most `n` vanish: the even powers `‖x‖ ^ (2 * i)` are
+polynomials in `‖x‖ ^ 2`, and an odd power `‖x‖ ^ j` with `n < j` is `Cⁿ`. -/
+theorem _root_.Polynomial.contDiff_eval_norm {n : ℕ} {q : Polynomial ℝ}
+    (hq : ∀ j ≤ n, Odd j → q.coeff j = 0) : ContDiff ℝ n fun x : E ↦ q.eval ‖x‖ := by
+  simp_rw [Polynomial.eval_eq_sum_range]
+  refine ContDiff.sum fun j _ ↦ ?_
+  rcases Nat.even_or_odd j with ⟨i, rfl⟩ | hj
+  · simp_rw [← two_mul, pow_mul]
+    exact contDiff_const.mul ((contDiff_norm_sq ℝ).pow i)
+  rcases le_or_gt j n with hjn | hjn
+  · simp only [hq j hjn hj, zero_mul]
+    exact contDiff_const
+  · refine contDiff_const.mul ?_
+    simpa only [Real.rpow_natCast] using
+      contDiff_norm_rpow_of_lt (E := E) (k := n) (p := j) (by exact_mod_cast hjn)
 
 /-- Away from the origin, the derivative of `x ↦ ‖x‖ ^ p` is
 `p ‖x‖ ^ (p - 2) ⟨x, ·⟩`.  Unlike Mathlib's `hasFDerivAt_norm_rpow`, this local form

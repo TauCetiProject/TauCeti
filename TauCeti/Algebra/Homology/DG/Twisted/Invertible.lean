@@ -402,6 +402,12 @@ theorem ofEq_ν [DecidableEq P] (hd : d 1 = 0) {m : TwistingCocycle 𝒜 d P ind
   rw [Equiv.refl_apply, Matrix.one_apply]
   exact if_congr eq_comm rfl rfl
 
+/-- The Kronecker continuation cocycle of `m = m` is the Kronecker continuation cocycle of `m`. -/
+@[simp]
+theorem ofEq_rfl [DecidableEq P] (hd : d 1 = 0) (m : TwistingCocycle 𝒜 d P ind) :
+    ofEq hd (rfl : m = m) = refl hd m :=
+  ext fun x y ↦ by rw [ofEq_ν, refl_ν]
+
 end ContinuationCocycle
 
 namespace TwistingCocycle

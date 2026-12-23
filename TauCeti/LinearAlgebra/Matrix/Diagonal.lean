@@ -89,6 +89,35 @@ theorem vecMul_diagonal_vec2 {α : Type*} [NonUnitalNonAssocSemiring α] (v : Fi
   ext i
   fin_cases i <;> simp [vecMul_diagonal]
 
+section
+
+variable {m K : Type*} [Fintype m] [DecidableEq m] [DivisionSemiring K]
+
+/-- Diagonal powers of nonzero entries cancel against the opposite powers. -/
+theorem diagonal_zpow_mul_diagonal_zpow_neg (f : m → K) (μ : m → ℤ) (h : ∀ i, f i ≠ 0) :
+    diagonal (fun i ↦ f i ^ μ i) * diagonal (fun i ↦ f i ^ (-μ i)) = 1 := by
+  rw [Matrix.diagonal_mul_diagonal, ← Matrix.diagonal_one]
+  congr 1
+  funext i
+  simpa only [neg_neg] using zpow_neg_mul_zpow_self (-μ i) (h i)
+
+/-- The same cancellation with the negative powers on the left. -/
+theorem diagonal_zpow_neg_mul_diagonal_zpow (f : m → K) (μ : m → ℤ) (h : ∀ i, f i ≠ 0) :
+    diagonal (fun i ↦ f i ^ (-μ i)) * diagonal (fun i ↦ f i ^ μ i) = 1 := by
+  rw [Matrix.diagonal_mul_diagonal, ← Matrix.diagonal_one]
+  congr 1
+  funext i
+  exact zpow_neg_mul_zpow_self _ (h i)
+
+/-- Solve an intertwining identity by right multiplication by the inverse diagonal. -/
+theorem eq_diagonal_zpow_mul_mul_diagonal_zpow_neg {μ : m → ℤ}
+    {f : m → K} (hf : ∀ i, f i ≠ 0) {H F : Matrix m m K}
+    (h : diagonal (fun i ↦ f i ^ μ i) * H = F * diagonal (fun i ↦ f i ^ μ i)) :
+    F = diagonal (fun i ↦ f i ^ μ i) * H * diagonal (fun i ↦ f i ^ (-μ i)) := by
+  rw [h, Matrix.mul_assoc, diagonal_zpow_mul_diagonal_zpow_neg _ _ hf, Matrix.mul_one]
+
+end
+
 /-- Mapping a matrix `diag(1, …, a, …, 1)` entrywise by a function preserving `0` and `1` produces
 `diag(1, …, f a, …, 1)`. -/
 theorem map_diagonal_mulSingle {ι α β : Type*} [DecidableEq ι] [Zero α] [One α] [Zero β] [One β]

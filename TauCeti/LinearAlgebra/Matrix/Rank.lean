@@ -47,6 +47,8 @@ self-adjoint for the Hermitian form making the basis orthonormal.
   `(p + 1) × (p + 1)` minor vanishes.
 * `Matrix.finrank_ker_mulVecLin` and `Matrix.finrank_ker_mulVecLin_of_linearIndependent_rows`: the
   kernel dimension of a matrix over a field (in general, and with independent rows).
+* `Matrix.finrank_ker_mulVecLin_map`: the kernel dimension is unchanged by a homomorphism of fields
+  applied to the entries.
 * `Matrix.finrank_ker_mulVecLin_le_card`: the kernel dimension of a matrix over a field is at most
   its number of columns.
 * `Matrix.rank_eq_of_ker_mulVecLin_eq`: over a field, matrices with the same kernel have the same
@@ -76,6 +78,8 @@ self-adjoint for the Hermitian form making the basis orthonormal.
   matrix-vector multiplication.
 * `Matrix.finite_of_mulVec_surjective`: a matrix whose `mulVec` is surjective has finitely many
   rows.
+* `Matrix.card_le_card_of_mul_eq_one`: over a semiring with the rank condition, a matrix with a left
+  inverse has at least as many rows as columns.
 * `Matrix.mulVec_surjective_iff_linearIndependent_row`: over a field, `A.mulVec` is surjective
   exactly when the rows of `A` are linearly independent.
 * `Matrix.toLin_surjective_iff_linearIndependent_row`: the same surjectivity criterion in any
@@ -414,6 +418,14 @@ theorem finrank_ker_mulVecLin {K m ι : Type*} [Field K] [Fintype ι] (A : Matri
   rw [finrank_range_mulVecLin, Module.finrank_fintype_fun_eq_card] at h
   omega
 
+/-- A homomorphism of fields, applied to the entries, preserves the dimension of the kernel of a
+matrix. -/
+theorem finrank_ker_mulVecLin_map {K L m ι : Type*} [Field K] [Field L] [Finite m] [Fintype ι]
+    (A : Matrix m ι K) (φ : K →+* L) :
+    Module.finrank L (LinearMap.ker (A.map φ).mulVecLin) =
+      Module.finrank K (LinearMap.ker A.mulVecLin) := by
+  rw [finrank_ker_mulVecLin, finrank_ker_mulVecLin, rank_map]
+
 /-- Over a field, two matrices with the same column index type (possibly different row types)
 and the same kernel have the same rank. -/
 theorem rank_eq_of_ker_mulVecLin_eq {K m m' ι : Type*} [Field K] [Fintype ι] {A : Matrix m ι K}
@@ -554,6 +566,18 @@ theorem rank_eq_card_iff_mulVec_injective (B : Matrix m n R) :
     linearIndependent_iff_card_eq_finrank_span, Set.finrank, eq_comm]
 
 end FullColumnRank
+
+section LeftInverse
+
+/-- A matrix with a left inverse has at least as many rows as columns, over a semiring with the rank
+condition, such as a nontrivial commutative ring. -/
+theorem card_le_card_of_mul_eq_one {R m n : Type*} [Semiring R] [RankCondition R] [Fintype m]
+    [Fintype n] [DecidableEq n] {B : Matrix n m R} {A : Matrix m n R} (h : B * A = 1) :
+    Fintype.card n ≤ Fintype.card m :=
+  -- every row vector `w` is `(w ᵥ* B) ᵥ* A`
+  card_le_of_surjective R (vecMulLinear A) fun w ↦ ⟨w ᵥ* B, by simp [vecMul_vecMul, h]⟩
+
+end LeftInverse
 
 section FiniteRows
 

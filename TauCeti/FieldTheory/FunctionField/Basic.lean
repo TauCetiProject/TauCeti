@@ -11,8 +11,10 @@ public import TauCeti.RingTheory.AlgebraicIndependent.TranscendenceBasis
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Basic
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Defs
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Transcendental
+import Mathlib.FieldTheory.AlgebraicClosure
 import Mathlib.FieldTheory.RatFunc.IntermediateField
 import Mathlib.RingTheory.Adjoin.Polynomial.Bivariate
+import Mathlib.RingTheory.Finiteness.Small
 
 /-!
 # Algebraic function fields of one variable
@@ -20,7 +22,10 @@ import Mathlib.RingTheory.Adjoin.Polynomial.Bivariate
 This file defines an algebraic function field intrinsically: no rational parameter is chosen.
 It proves that every transcendental element is a valid parameter and generates a function field
 of its own, compares the intrinsic notion with Mathlib's chosen-parameter `FunctionField`, and
-characterizes it by finite generation and transcendence degree one.
+characterizes it by finite generation and transcendence degree one. The notion is invariant under
+`k`-algebra isomorphisms (`TauCeti.IsFunctionField.of_algEquiv`), and a function field over
+`k : Type u` is `u`-small (`TauCeti.IsFunctionField.small`), so it has a copy in the universe of
+`k`.
 
 It then records how the notion behaves along a change of the field on either side: a finite
 extension of `F` is again a function field over `k`, an algebraic descent `F / E` preserves
@@ -94,6 +99,17 @@ theorem finiteDimensional_adjoin (hF : IsFunctionField k F) {y : F}
     exact FiniteDimensional.right k⟮x⟯ Fxy F
   have : IsScalarTower k⟮y⟯ Fyx F := isScalarTower_mid' k⟮y⟯⟮x⟯
   exact FiniteDimensional.trans k⟮y⟯ Fyx F
+
+/-- **A function field is finite over every intermediate field containing a transcendental
+element**: if `x ∈ E` is transcendental over `k`, then `F` is finite over `k(x) ⊆ E`, hence over
+`E`. -/
+theorem finiteDimensional_of_transcendental_mem (hF : IsFunctionField k F)
+    {E : IntermediateField k F} {x : F} (hx : Transcendental k x) (hxE : x ∈ E) :
+    FiniteDimensional E F := by
+  have := hF.finiteDimensional_adjoin hx
+  let _ : Algebra k⟮x⟯ E := (inclusion (adjoin_simple_le_iff.mpr hxE)).toRingHom.toAlgebra
+  have : IsScalarTower k⟮x⟯ E F := .of_algebraMap_eq fun _ ↦ rfl
+  exact FiniteDimensional.right k⟮x⟯ E F
 
 /-- An algebraic function field is finitely generated as a field extension. -/
 theorem essFiniteType (hF : IsFunctionField k F) : Algebra.EssFiniteType k F := by
@@ -175,6 +191,36 @@ theorem isFunctionField_iff_trdeg_eq_one [Algebra.EssFiniteType k F] :
   let : Algebra.IsAlgebraic k⟮x⟯ F := trdeg_eq_zero_iff.mp hzero
   exact ⟨x, hx, Algebra.finite_of_essFiniteType_of_isAlgebraic⟩
 
+/-- Being an algebraic function field is invariant under a `k`-algebra isomorphism, which may
+change the universe of the field. -/
+theorem IsFunctionField.of_algEquiv {F₁ : Type w} [Field F₁] [Algebra k F₁]
+    (hF : IsFunctionField k F) (e : F ≃ₐ[k] F₁) : IsFunctionField k F₁ := by
+  have : Algebra.EssFiniteType k F₁ := (Algebra.EssFiniteType.iff_of_algEquiv e).1 hF.essFiniteType
+  rw [isFunctionField_iff_trdeg_eq_one]
+  apply Cardinal.lift_injective.{v}
+  rw [← e.lift_trdeg_eq, hF.trdeg_eq_one, Cardinal.lift_one, Cardinal.lift_one]
+
+/-- An algebraic function field over `k : Type u` is `u`-small, being finite over a copy of the
+rational function field over `k`. So it can be replaced by its copy `Shrink.{u} F` in the
+universe of `k`. -/
+theorem IsFunctionField.small (hF : IsFunctionField k F) : Small.{u} F := by
+  obtain ⟨x, hx⟩ := hF.exists_transcendental
+  have := hF.finiteDimensional_adjoin hx
+  have : Small.{u} k⟮x⟯ := small_of_surjective (RatFunc.algEquivOfTranscendental x hx).surjective
+  exact Module.Finite.small k⟮x⟯ F
+
+/-- A finitely generated field extension `F / k` with a transcendental element is an algebraic
+function field as soon as it maps into a nontrivial `k`-algebra of transcendence degree at most
+one. The map is automatically injective, since `F` is a field. -/
+theorem IsFunctionField.of_algHom_of_trdeg_le_one [Algebra.EssFiniteType k F] {A : Type*}
+    [CommRing A] [Nontrivial A] [Algebra k A] (f : F →ₐ[k] A) (hA : Algebra.trdeg k A ≤ 1)
+    {x : F} (hx : Transcendental k x) : IsFunctionField k F := by
+  rw [isFunctionField_iff_trdeg_eq_one]
+  have hle := (Cardinal.lift_le.mpr hA).trans' (lift_trdeg_le_of_injective f f.toRingHom.injective)
+  rw [Cardinal.lift_one, Cardinal.lift_le_one_iff] at hle
+  exact le_antisymm hle (Cardinal.one_le_iff_ne_zero.mpr (trdeg_ne_zero_iff.mpr
+      (Algebra.transcendental_def.mpr ⟨_, hx⟩)))
+
 /-- An algebraic extension of an algebraic function field still has transcendence degree one over
 the base field, whether or not it is again finitely generated. -/
 theorem IsFunctionField.trdeg_eq_one_of_isAlgebraic {E : Type*} [Field E] [Algebra k E]
@@ -185,6 +231,34 @@ theorem IsFunctionField.trdeg_eq_one_of_isAlgebraic {E : Type*} [Field E] [Algeb
     trdeg_eq_zero_iff.mpr (inferInstance : Algebra.IsAlgebraic F E), Cardinal.lift_zero,
     add_zero, hF.trdeg_eq_one, Cardinal.lift_one]
   simp
+
+/-- **A finitely generated field containing a transcendental `x` and algebraic over `L(x)`
+is a function field over `L`.** If `x` is transcendental over `L` and every element of a finite
+set `T ∋ x` is algebraic over `L⟮x⟯`, then `L(T)` is an algebraic function field over `L`. -/
+theorem _root_.Transcendental.isFunctionField_adjoin_of_forall_isAlgebraic {L E : Type*} [Field L]
+    [Field E] [Algebra L E] {x : E} (hx : Transcendental L x) {T : Set E} (hT : T.Finite)
+    (hxT : x ∈ T) (halg : ∀ y ∈ T, IsAlgebraic L⟮x⟯ y) :
+    TauCeti.IsFunctionField L (adjoin L T) := by
+  have : Algebra.EssFiniteType L (adjoin L T) := essFiniteType_iff.mpr (fg_adjoin_of_finite hT)
+  -- `L(T)` lies in the relative algebraic closure `A` of `L⟮x⟯` in `E`, of transcendence degree
+  -- one over `L`; `x` gives the lower bound.
+  let A := algebraicClosure L⟮x⟯ E
+  have hle : adjoin L T ≤ A.restrictScalars L :=
+    adjoin_le_iff.mpr fun y hy ↦ mem_algebraicClosure_iff.mpr (halg y hy)
+  -- The inclusion `L(T) ⊆ A`; the two are intermediate fields over different base fields, so
+  -- `IntermediateField.inclusion` does not apply.
+  let ι : adjoin L T →ₐ[L] A :=
+    { toFun z := ⟨z, hle z.property⟩
+      map_one' := rfl
+      map_mul' _ _ := rfl
+      map_zero' := rfl
+      map_add' _ _ := rfl
+      commutes' _ := rfl }
+  have hA : Algebra.trdeg L A = 1 :=
+    hx.isFunctionField_adjoin.trdeg_eq_one_of_isAlgebraic
+  have hx' : Transcendental L (⟨x, subset_adjoin L T hxT⟩ : adjoin L T) :=
+    (transcendental_algebraMap_iff (algebraMap (adjoin L T) E).injective).mp hx
+  exact .of_algHom_of_trdeg_le_one ι hA.le hx'
 
 /-- A finite extension of an algebraic function field is an algebraic function field over the
 same base field. No separability hypothesis is needed. -/

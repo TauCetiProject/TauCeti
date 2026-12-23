@@ -15,7 +15,9 @@ For an integral quadratic point `τ`, multiplication matrices act on the residue
 single-residue weight-two Eisenstein series by multiplying its division point in `ℤ τ + ℤ`.
 The formula `TauCeti.EisensteinSeries.weightedG2_single_vecMul_map_periodMulMatrix_apply` expresses
 this action as a value of the Weierstrass function. It supplies the division-value calculation
-for multiplication matrices acting on Fricke functions.
+for multiplication matrices acting on Fricke functions. The matrix of a unit `u` preserves the
+lattice, so it multiplies every division value by `u(τ)⁻²`
+(`TauCeti.EisensteinSeries.weightedG2_single_vecMul_map_periodMulMatrix_apply_of_isUnit`).
 
 ## References
 
@@ -54,5 +56,30 @@ theorem EisensteinSeries.weightedG2_single_vecMul_map_periodMulMatrix_apply {τ 
   simp only [r, Int.cast_natCast] at h
   rw [EisensteinSeries.weightedG2_single_apply, h,
     UpperHalfPlane.weierstrassP_periodPair_div_eq_val, hr]
+
+/-- **Units rescale division values.** Let `τ ∈ ℍ` satisfy `τ² + B τ + C = 0` and let `z` be a unit
+of `QuadraticAlgebra ℤ (-C) (-B)`, with image `s = z.re + z.im τ`. Multiplication by `s` preserves
+`ℤ τ + ℤ`, so the matrix of `z` modulo `N` multiplies every division value at `τ` by `s⁻²`. -/
+theorem EisensteinSeries.weightedG2_single_vecMul_map_periodMulMatrix_apply_of_isUnit {τ : ℍ}
+    {B C : ℤ} (hτ : (τ : ℂ) ^ 2 + B * τ + C = 0) {z : QuadraticAlgebra ℤ (-C) (-B)}
+    (hz : IsUnit z) (a : Fin 2 → ZMod N) :
+    EisensteinSeries.weightedG2
+        (Pi.single (a ᵥ* z.periodMulMatrix.map (Int.castRingHom (ZMod N))) (1 : ℂ)) τ =
+      EisensteinSeries.weightedG2 (Pi.single a (1 : ℂ)) τ / (z.re + z.im * τ) ^ 2 := by
+  obtain ⟨u, rfl⟩ := hz
+  -- The image of `u` in `ℂ` is a unit preserving the lattice.
+  let ι : QuadraticAlgebra ℤ (-C) (-B) →* ℂ :=
+    ((τ.quadraticOrder hτ).val.comp (τ.quadraticOrderEquiv hτ).toAlgHom).toRingHom.toMonoidHom
+  let c : ℂˣ := Units.map ι u
+  have hc : (c : ℂ) = (u : QuadraticAlgebra ℤ (-C) (-B)).re +
+      (u : QuadraticAlgebra ℤ (-C) (-B)).im * τ := by
+    simp [c, ι]
+  have hL := (τ.lattice_smul_periodPair_eq_iff_exists_unit hτ c).mpr ⟨u, hc.symm⟩
+  rw [EisensteinSeries.weightedG2_single_vecMul_map_periodMulMatrix_apply hτ,
+    EisensteinSeries.weightedG2_single_apply, ← hc, mul_div_assoc]
+  congr 1
+  calc ℘[τ.periodPair] ((c : ℂ) * _) = ℘[c • τ.periodPair] ((c : ℂ) * _) := by
+        rw [weierstrassP_eq_of_lattice_eq hL]
+    _ = _ := weierstrassP_smul _ _ _
 
 end TauCeti

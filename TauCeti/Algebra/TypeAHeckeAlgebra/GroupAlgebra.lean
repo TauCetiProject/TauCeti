@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.MonoidAlgebra.Module
 public import Mathlib.RepresentationTheory.Basic
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Complement
+public import TauCeti.RepresentationTheory.Character.Basic
 public import TauCeti.RepresentationTheory.Symmetric.SignCharacter
 
 /-!
@@ -22,7 +23,9 @@ the same generator convention, over every commutative ring, including characteri
 
 Consequently, at `q = q⁻¹`, `T_v * T_w = T_(v * w)` for all `v, w : W`, and algebra maps
 `TypeAHeckeAlgebra R q n →ₐ[R] Module.End R V` correspond bijectively to `R`-linear
-representations of `W` (`TauCeti.TypeAHeckeAlgebra.groupRepresentationEquiv`).
+representations of `W` (`TauCeti.TypeAHeckeAlgebra.groupRepresentationEquiv`). The trace of a
+Hecke element on such a module is then a linear function of the character of the representation
+(`TauCeti.TypeAHeckeAlgebra.trace_eq_sum_trace_of_character_eq_sum`).
 
 For the symmetric-group Coxeter system, complementation becomes the sign automorphism.
 The direct comparisons at `q` and `-q`, transported through the parameter sign twist,
@@ -226,6 +229,20 @@ theorem asAlgebraHom_groupRepresentationEquiv {V : Type*} [AddCommMonoid V] [Mod
     (hq : q = q⁻¹) (φ : TypeAHeckeAlgebra R q n →ₐ[R] Module.End R V) (a : MonoidAlgebra R W) :
     (groupRepresentationEquiv cs hq φ).asAlgebraHom a = φ ((groupAlgebraEquiv cs hq).symm a) := by
   simp [Representation.asAlgebraHom_def, groupRepresentationEquiv]
+
+/-- At a group-algebra parameter, the trace of every Hecke element on a module is determined by
+the character of the corresponding group representation. If that character is a finite sum of
+characters of other Hecke modules, then so is the trace of every element. -/
+theorem trace_eq_sum_trace_of_character_eq_sum {V : Type*} [AddCommGroup V] [Module R V]
+    {ι : Type*} (s : Finset ι) {V' : ι → Type*} [∀ i, AddCommGroup (V' i)] [∀ i, Module R (V' i)]
+    (hq : q = q⁻¹) (φ : TypeAHeckeAlgebra R q n →ₐ[R] Module.End R V)
+    (ψ : ∀ i, TypeAHeckeAlgebra R q n →ₐ[R] Module.End R (V' i))
+    (h : (groupRepresentationEquiv cs hq φ).character =
+      ∑ i ∈ s, (groupRepresentationEquiv cs hq (ψ i)).character)
+    (x : TypeAHeckeAlgebra R q n) :
+    LinearMap.trace R V (φ x) = ∑ i ∈ s, LinearMap.trace R (V' i) (ψ i x) := by
+  simpa [asAlgebraHom_groupRepresentationEquiv] using
+    Representation.trace_asAlgebraHom_eq_sum_of_character_eq_sum s h (groupAlgebraEquiv cs hq x)
 
 /-- A linear map intertwines two representations of `TypeAHeckeAlgebra R q n` at `q = q⁻¹`
 exactly when it intertwines the corresponding representations of `W`. -/

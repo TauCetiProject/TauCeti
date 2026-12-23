@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Geometry.Manifold.IsManifold.InteriorBoundary
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import Mathlib.Geometry.Manifold.MFDeriv.Defs
 public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
@@ -13,10 +14,12 @@ import Mathlib.Geometry.Manifold.MFDeriv.FDeriv
 import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
 import TauCeti.Analysis.Calculus.FDeriv.Comp
 import TauCeti.Geometry.Manifold.IsManifold.Basic
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.IsInvertible
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Topology.OpenPartialHomeomorph.Composition
 
 /-!
 # Differentials of a partial diffeomorphism
@@ -63,10 +66,17 @@ at `f x`.
 * `PartialDiffeomorph.mfderivWithin_source`: the differential within the source is the differential.
 * `PartialDiffeomorph.mfderiv_symm_apply_mfderiv_apply`: the differential of the inverse undoes the
   differential.
+* `PartialDiffeomorph.isInteriorPoint_of_mem_source`: the source of a partial diffeomorphism
+  of positive order into a boundaryless manifold consists of interior points.
+* `PartialDiffeomorph.tangentMap_symm_apply` and `PartialDiffeomorph.tangentMap_apply_symm`:
+  the tangent maps of a partial diffeomorphism and its inverse cancel over the source and target.
 * `PartialDiffeomorph.mfderiv_apply_mfderiv_symm_apply`: the differential undoes the differential of
   the inverse.
 * `PartialDiffeomorph.isInvertible_mfderiv`: the differential at a point of the source is a
   linear equivalence.
+* `PartialDiffeomorph.mdifferentiableAt_comp_symm`,
+  `PartialDiffeomorph.mdifferentiableAt_comp_symm_iff`: a map is differentiable at a point of the
+  source exactly when its coordinate expression `f ∘ Φ⁻¹` is differentiable at the image point.
 * `PartialDiffeomorph.mfderiv_symm_trans_apply_mfderiv_apply`: for partial diffeomorphisms `Φ₁`,
   `Φ₂` out of the same manifold, the differential of `Φ₂ ∘ Φ₁⁻¹` carries that of `Φ₁` to that of
   `Φ₂`.
@@ -88,6 +98,8 @@ at `f x`.
   `ψ₂ ∘ ψ₁⁻¹` and its inverse are `C^n` when `ψ₁`, `ψ₂` and their inverses are.
 * `PartialDiffeomorph.differentiableAt_comp_symm`: for partial diffeomorphisms into normed spaces,
   the transition `ψ ∘ φ⁻¹` is differentiable.
+* `PartialDiffeomorph.contDiffAt_comp`: a map from a normed space that is `C^m` at a point sent
+  into the source of a partial diffeomorphism into a normed space reads in it as a `C^m` map.
 * `PartialDiffeomorph.fderiv_comp_symm_eq_comp`: the derivatives of transitions compose, the
   chain rule `D(ψ ∘ φ⁻¹) = D(ψ ∘ χ⁻¹) ∘ D(χ ∘ φ⁻¹)`.
 * `PartialDiffeomorph.mvfderiv_eq_zero_iff_fderiv_comp_symm_eq_zero`: a map into a normed space
@@ -338,6 +350,33 @@ theorem mfderiv_symm_apply_mfderiv_apply (Φ : PartialDiffeomorph I J M N n) (hn
   Φ.toOpenPartialHomeomorph.mfderiv_symm_apply_mfderiv_apply hx (Φ.mdifferentiableAt hn hx)
     (Φ.symm.mdifferentiableAt hn (Φ.map_source hx)) v
 
+/-- A partial diffeomorphism of positive order into a boundaryless manifold has only
+interior points in its source. -/
+theorem isInteriorPoint_of_mem_source [BoundarylessManifold J N]
+    (Φ : PartialDiffeomorph I J M N n) (hn : n ≠ 0) {x : M} (hx : x ∈ Φ.source) :
+    I.IsInteriorPoint x :=
+  ((Φ.isLocalDiffeomorphAt I J n hx).isInteriorPoint_iff hn).mpr
+    BoundarylessManifold.isInteriorPoint
+
+-- Apply both cancellations before `symm_toPartialEquiv` rewrites the inverse.
+/-- The tangent map of the inverse recovers every tangent vector over the source. -/
+@[simp↓]
+theorem tangentMap_symm_apply (Φ : PartialDiffeomorph I J M N n) (hn : n ≠ 0)
+    (z : TangentBundle I M) (hΦ : z.proj ∈ Φ.source) :
+    tangentMap J I Φ.symm (tangentMap I J Φ z) = z := by
+  rcases z with ⟨x, v⟩
+  unfold tangentMap
+  congr 1
+  · exact Φ.left_inv hΦ
+  · exact Φ.mfderiv_symm_apply_mfderiv_apply hn hΦ v
+
+/-- Applying the tangent map after that of the inverse recovers a vector over the target. -/
+@[simp↓]
+theorem tangentMap_apply_symm (Φ : PartialDiffeomorph I J M N n) (hn : n ≠ 0)
+    (z : TangentBundle J N) (hΦ : z.proj ∈ Φ.target) :
+    tangentMap I J Φ (tangentMap J I Φ.symm z) = z :=
+  Φ.symm.tangentMap_symm_apply hn z hΦ
+
 /-- The differential of a partial diffeomorphism undoes the differential of its inverse. -/
 theorem mfderiv_apply_mfderiv_symm_apply (Φ : PartialDiffeomorph I J M N n) (hn : n ≠ 0) {y : N}
     (hy : y ∈ Φ.target) (v : TangentSpace J y) :
@@ -349,6 +388,29 @@ equivalence. -/
 theorem isInvertible_mfderiv (Φ : PartialDiffeomorph I J M N n) (hn : n ≠ 0) {x : M}
     (hx : x ∈ Φ.source) : (mfderiv I J Φ x).IsInvertible :=
   (Φ.isLocalDiffeomorphAt I J n hx).isInvertible_mfderiv hn
+
+section CompSymm
+
+variable {G : Type*} [NormedAddCommGroup G] [NormedSpace 𝕜 G] {H'' : Type*} [TopologicalSpace H'']
+  {K : ModelWithCorners 𝕜 G H''} {P : Type*} [TopologicalSpace P] [ChartedSpace H'' P]
+
+/-- A map `f` is differentiable at a point `x` of the source of a partial diffeomorphism `Φ` of
+nonzero regularity exactly when its coordinate expression `f ∘ Φ⁻¹` is differentiable at
+`Φ x`. -/
+theorem mdifferentiableAt_comp_symm_iff (Φ : PartialDiffeomorph I J M N n) (hn : n ≠ 0)
+    {f : M → P} {x : M} (hx : x ∈ Φ.source) :
+    MDifferentiableAt J K (f ∘ Φ.symm) (Φ x) ↔ MDifferentiableAt I K f x :=
+  ((Φ.symm.isLocalDiffeomorphAt J I n (Φ.map_source hx)).mdifferentiableAt_comp_iff hn).trans
+    (by rw [symm_toPartialEquiv, Φ.toPartialEquiv.left_inv hx])
+
+/-- A map `f` differentiable at a point `x` of the source of a partial diffeomorphism `Φ` of
+nonzero regularity has a coordinate expression `f ∘ Φ⁻¹` differentiable at `Φ x`. -/
+theorem mdifferentiableAt_comp_symm (Φ : PartialDiffeomorph I J M N n) (hn : n ≠ 0) {f : M → P}
+    {x : M} (hx : x ∈ Φ.source) (hf : MDifferentiableAt I K f x) :
+    MDifferentiableAt J K (f ∘ Φ.symm) (Φ x) :=
+  (Φ.mdifferentiableAt_comp_symm_iff hn hx).2 hf
+
+end CompSymm
 
 /-- For partial diffeomorphisms `Φ₁` and `Φ₂` out of the same manifold whose sources contain `x`,
 the differential of the transition `Φ₂ ∘ Φ₁⁻¹` at `Φ₁ x` carries the differential of `Φ₁` at `x`
@@ -444,6 +506,15 @@ theorem contDiffAt_comp_symm (ψ : PartialDiffeomorph I 𝓘(𝕜, G') M G' n) {
     ((ψ.symm.contMDiffOn.contMDiffAt (ψ.open_target.mem_nhds (ψ.map_source hx))).of_le hmn)
     (ψ.left_inv hx)
 
+/-- A map `f` from a normed space which is `C^m` at a point `x` with `f x` in the source of a
+`C^n` partial diffeomorphism `ψ` into a normed space, with `m ≤ n`, has a reading `ψ ∘ f` which
+is `C^m` at `x`. -/
+theorem contDiffAt_comp (ψ : PartialDiffeomorph I 𝓘(𝕜, G') M G' n) {m : WithTop ℕ∞}
+    (hmn : m ≤ n) {f : G → M} {x : G} (hx : f x ∈ ψ.source) (hf : ContMDiffAt 𝓘(𝕜, G) I m f x) :
+    ContDiffAt 𝕜 m (ψ ∘ f) x :=
+  contMDiffAt_iff_contDiffAt.1 <|
+    ((ψ.contMDiffOn.contMDiffAt (ψ.open_source.mem_nhds hx)).of_le hmn).comp x hf
+
 /-- A map `f` which is critical at a point `x` of the source of a partial diffeomorphism `ψ` of
 nonzero regularity into a normed space has a coordinate expression `f ∘ ψ⁻¹` which is critical at
 `ψ x`. -/
@@ -466,14 +537,10 @@ theorem mvfderiv_eq_zero_iff_fderiv_comp_symm_eq_zero (ψ : PartialDiffeomorph I
     mvfderiv I f x = 0 ↔ fderiv 𝕜 (f ∘ ψ.symm) (ψ x) = 0 := by
   refine ⟨ψ.fderiv_comp_symm_eq_zero hn hx hf, fun h ↦ ?_⟩
   -- Near `x`, `f` is its coordinate expression read through `ψ`.
-  have hev : f =ᶠ[𝓝 x] (f ∘ ψ.symm) ∘ ψ :=
-    eventually_of_mem (ψ.open_source.mem_nhds hx) fun y hy ↦ by simp [ψ.left_inv hy]
-  have hf' := hf
-  rw [← ψ.left_inv hx] at hf'
-  have hg : MDifferentiableAt 𝓘(𝕜, G') 𝓘(𝕜, G) (f ∘ ψ.symm) (ψ x) :=
-    hf'.comp (ψ x) (ψ.symm.mdifferentiableAt hn (ψ.map_source hx))
+  have hev : f =ᶠ[𝓝 x] (f ∘ ψ.symm) ∘ ψ := ψ.toOpenPartialHomeomorph.eventuallyEq_comp_symm_comp hx
   rw [hev.mvfderiv_eq,
-    TauCeti.mvfderiv_comp_eq_zero_iff_of_isInvertible hg (ψ.isInvertible_mfderiv hn hx),
+    TauCeti.mvfderiv_comp_eq_zero_iff_of_isInvertible (ψ.mdifferentiableAt_comp_symm hn hx hf)
+      (ψ.isInvertible_mfderiv hn hx),
     mvfderiv_eq_fderiv, h, ContinuousLinearMap.zero_comp]
 
 /-- **The chain rule for transitions.** For partial diffeomorphisms `ψ`, `χ`, `φ` into normed

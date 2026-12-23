@@ -16,6 +16,7 @@ import TauCeti.MeasureTheory.Constructions.HaarToSphere
 import Mathlib.Analysis.Calculus.Rademacher
 import TauCeti.Analysis.Sobolev.WeakDeriv.Laplacian
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.MeasureTheory.Measure.Regular
 
 /-!
 # The Newtonian kernel is a fundamental solution of `-Δ`
@@ -59,6 +60,9 @@ the two steps above.
 * `TauCeti.integral_laplacian_mul_neg_newtonianKernel_sub`: for `n = 1` or `n ≥ 3` the Riesz
   measure of `-Gₙ(· - a)` is the Dirac mass at `a`. In dimension one `-G₁ = |·| / 2`, so the
   Riesz measure of `|·|` is twice the Dirac mass at the origin.
+* `TauCeti.rieszMeasure_neg_newtonianKernel_sub`: the same identity for the Riesz measure
+  `TauCeti.rieszMeasure` of `-Gₙ(· - a)`.
+* `TauCeti.rieszMeasure_norm_sub`: the Riesz measure of `|x - a|` on the line is `2δₐ`.
 -/
 
 public section
@@ -69,7 +73,7 @@ namespace TauCeti
 
 open Filter InnerProductSpace Laplacian MeasureTheory Metric Set Topology TopologicalSpace
 
-open scoped Distributions RealInnerProductSpace
+open scoped Distributions ENNReal RealInnerProductSpace
 
 variable {n : ℕ}
 
@@ -256,6 +260,15 @@ theorem weaklySubharmonicOn_neg_newtonianKernel_sub (a : EuclideanSpace ℝ (Fin
   · rw [integral_laplacian_mul_neg_newtonianKernel_sub h.2 h.1]
     exact integral_nonneg fun x ↦ hφ x
 
+/-- **The Riesz measure of the negated Newtonian kernel is the Dirac mass at its pole.** For
+`n = 1` or `n ≥ 3` and every `a ∈ ℝⁿ`, the Riesz measure of `x ↦ -Gₙ(x - a)` on `ℝⁿ` is `δₐ`. -/
+theorem rieszMeasure_neg_newtonianKernel_sub (hn : n ≠ 2) (hn0 : n ≠ 0)
+    (a : EuclideanSpace ℝ (Fin n)) :
+    rieszMeasure volume ⊤ (fun x ↦ -newtonianKernel n (x - a)) =
+      Measure.dirac (⟨a, by simp⟩ : (⊤ : Opens (EuclideanSpace ℝ (Fin n)))) :=
+  (weaklySubharmonicOn_neg_newtonianKernel_sub a).rieszMeasure_eq
+    (integral_laplacian_mul_neg_newtonianKernel_sub hn hn0 a)
+
 /-- **The distributional Laplacian of `|x - a|` on the line is `2δₐ`.** For every `C²` function
 `f` with compact support on `ℝ`, `∫ f''(x) |x - a| dx = 2 f(a)`; this is the case `n = 1` of
 `TauCeti.integral_laplacian_mul_newtonianKernel_sub`, where `G₁(x) = -|x| / 2`. -/
@@ -266,5 +279,24 @@ theorem integral_laplacian_mul_norm_sub {f : EuclideanSpace ℝ (Fin 1) → ℝ}
   simp_rw [newtonianKernel_one, mul_div_assoc', mul_neg, neg_div, integral_neg,
     integral_div] at h
   linarith
+
+/-- **The Riesz measure of `|x - a|` on the line is `2δₐ`.** The distributional identity
+`∫ f'' |x - a| = 2 f(a)` (`TauCeti.integral_laplacian_mul_norm_sub`) identifies the Riesz measure
+`TauCeti.rieszMeasure` of `|x - a|` on `ℝ`. -/
+theorem rieszMeasure_norm_sub (a : EuclideanSpace ℝ (Fin 1)) :
+    rieszMeasure volume ⊤ (fun x ↦ ‖x - a‖) =
+      (2 : ℝ≥0∞) • Measure.dirac (⟨a, by simp⟩ : (⊤ : Opens (EuclideanSpace ℝ (Fin 1)))) := by
+  have := Measure.Regular.smul
+    (μ := Measure.dirac (⟨a, by simp⟩ : (⊤ : Opens (EuclideanSpace ℝ (Fin 1)))))
+    (ENNReal.ofNat_ne_top (n := 2))
+  have hν (φ : 𝓓(⊤, ℝ)) : ∫ x, Δ (φ : EuclideanSpace ℝ (Fin 1) → ℝ) x * ‖x - a‖ =
+      ∫ x, φ x ∂((2 : ℝ≥0∞) •
+        Measure.dirac (⟨a, by simp⟩ : (⊤ : Opens (EuclideanSpace ℝ (Fin 1))))) := by
+    rw [integral_smul_measure, integral_dirac, ENNReal.toReal_ofNat, smul_eq_mul]
+    exact integral_laplacian_mul_norm_sub (φ.contDiff.of_le (by simp)) φ.hasCompactSupport a
+  have hloc : LocallyIntegrableOn (fun x : EuclideanSpace ℝ (Fin 1) ↦ ‖x - a‖)
+      (⊤ : Opens (EuclideanSpace ℝ (Fin 1))) :=
+    ((continuous_id.sub continuous_const).norm.locallyIntegrable).locallyIntegrableOn _
+  exact rieszMeasure_eq_of_locallyIntegrableOn hloc hν
 
 end TauCeti

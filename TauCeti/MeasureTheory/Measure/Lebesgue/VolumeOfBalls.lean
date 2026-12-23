@@ -25,7 +25,8 @@ radius `r` in `EuclideanSpace ℝ (Fin 3)` has real volume `r ^ 3 * (π * 4 / 3)
 radius `r` in `ℝ × ℝ`, a square of side `2 * r` for the sup norm, has real volume `(2 * r) ^ 2`,
 that a disc of radius `r` in `ℂ` has real volume `π * r ^ 2`, so that a constant `c` on it has `L²`
 norm `‖c‖ₑ r √π` and a part `r₁ ≤ |w - a| ≤ r₂` of an annulus with `r₂ ≤ R` has real volume at most
-`π * R ^ 2`, and that a closed unit disc in `ℂ` has volume `π`.
+`π * R ^ 2`, that a closed unit disc in `ℂ` has volume `π`, and that a closed ball of radius `r ≥ 0`
+in `ℂ ^ d`, a polydisc for the sup norm, has volume `(π * r ^ 2) ^ d`.
 -/
 
 public section
@@ -185,6 +186,16 @@ theorem volume_real_setOf_le_norm_sub_le_le (a : ℂ) {r₁ r₂ R : ℝ} (hR : 
 theorem volume_closedBall_one (z : ℂ) : volume (closedBall z 1) = ENNReal.ofReal π := by
   rw [Complex.volume_closedBall, ENNReal.ofReal_one, one_pow, one_mul, ← ENNReal.ofReal_coe_nnreal,
     NNReal.coe_real_pi]
+
+/-- A closed ball of radius `r ≥ 0` in `ℂ ^ ι` for the sup norm, a polydisc, has volume
+`(π * r ^ 2) ^ #ι`. -/
+@[simp]
+theorem volume_pi_closedBall {ι : Type*} [Fintype ι] (z : ι → ℂ) {r : ℝ} (hr : 0 ≤ r) :
+    volume (closedBall z r) = ENNReal.ofReal ((π * r ^ 2) ^ Fintype.card ι) := by
+  have h (w : ℂ) : volume (closedBall w r) = ENNReal.ofReal (π * r ^ 2) := by
+    rw [← volume_real_closedBall w hr, ofReal_measureReal measure_closedBall_lt_top.ne]
+  simp only [closedBall_pi z hr, volume_pi_pi, h, Finset.prod_const, Finset.card_univ]
+  rw [ENNReal.ofReal_pow (by positivity)]
 
 /-- The `L²` norm of a constant `c` on the closed disc of radius `R` in `ℂ` is `‖c‖ₑ R √π`, the
 square root of the disc area `π R²` times `‖c‖ₑ`. For `R < 0` the disc is empty and both sides

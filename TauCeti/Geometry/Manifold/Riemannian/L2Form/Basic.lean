@@ -216,6 +216,11 @@ Riemannian volume charges every nonempty open set. -/
 theorem toL2Form_injective : Function.Injective (toL2Form I M k) :=
   LpSection.ofCompactlySupported_injective.comp toContinuousSection_injective
 
+/-- On a compact manifold, distinct smooth forms have distinct classes in `L²Ωᵏ(M)`. -/
+theorem toL2Form_comp_ofCompactSpace_injective [CompactSpace M] :
+    Function.Injective (toL2Form I M k ∘ₗ (ofCompactSpace I M k).toLinearMap) :=
+  toL2Form_injective.comp (ofCompactSpace I M k).injective
+
 end compactlySupportedForms
 
 variable [MeasurableSpace M] [BorelSpace M] [CompactSpace M]

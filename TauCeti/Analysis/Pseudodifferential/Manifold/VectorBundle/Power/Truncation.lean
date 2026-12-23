@@ -178,9 +178,12 @@ theorem exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_comp_proj
   -- `Π_Λ` is the coordinate projection onto the finite set `S` of indices with `λₖ ≤ Λ`.
   have hSΛ : {k | lam k ≤ Λ} = (S : Set ν) := Set.ext fun k ↦ (hS k).symm
   rw [hSΛ]
-  exact exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_comp_projection_finset
-    (fun _ he ↦ hμ.exists_contDiffOn_integral_eq he) hE B S (fun k _ ↦ (hB k).1.symm) T
-    fun k hk ↦ by rw [(hB k).1, hw k ((hS k).1 hk)]
+  obtain ⟨Q, hQ, hQs⟩ :=
+    exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_comp_projection_finset
+      (fun _ he ↦ hμ.exists_contDiffOn_integral_eq he) hE B S (.id ℂ _)
+      (fun k _ ↦ by rw [ContinuousLinearMap.adjoint_id, ContinuousLinearMap.id_apply, (hB k).1]) T
+      fun k hk ↦ by rw [(hB k).1, hw k ((hS k).1 hk)]
+  exact ⟨Q, hQ, fun s ↦ by rw [hQs, ContinuousLinearMap.id_apply]⟩
 
 /-- **The spectral truncation has a smooth kernel.** On a compact manifold, let `P : Γ(E) → Γ(E)`
 be a classical pseudodifferential operator of order `m ≥ 0` whose realization in `L²(E, μ)` has

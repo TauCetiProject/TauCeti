@@ -25,10 +25,9 @@ set has two presentations.
 * **One invariant law on `ℕ`** (`InfiniteExchangeableRelationalLaw L`): a probability law on the
   relational configurations on `ℕ`, invariant under restriction along every permutation of `ℕ`.
 
-The two presentations agree (`exchangeableRelationalLawEquivInfinite`) when `L` has countably
-many relation symbols of each arity. From an infinite law, the marginals are its windows: the
-restrictions along `Fin.val : Fin k → ℕ`. Conversely, consistent marginals are the windows of a law
-over `ℕ` by Kolmogorov's extension theorem for configurations
+The two presentations agree (`exchangeableRelationalLawEquivInfinite`). From an infinite law, the
+marginals are its windows: the restrictions along `Fin.val : Fin k → ℕ`. Conversely, consistent
+marginals are the windows of a law over `ℕ` by Kolmogorov's extension theorem for configurations
 (`TauCeti.RelationalConfiguration.exists_map_restrict_val_eq`), which is unique because a finite
 measure on configurations over `ℕ` is determined by its windows
 (`measure_ext_of_map_restrict_val`).
@@ -170,8 +169,6 @@ theorem isDissociated_iff_forall_map_restrict_prod :
 
 /-! ### Extension of the marginals to `ℕ` -/
 
-variable [∀ n, Countable (L.Relations n)]
-
 /-- The marginals are consistent under the inclusions `Fin n → Fin (n + 1)`, so they are the
 windows of a probability law on configurations over `ℕ`. -/
 private theorem exists_map_restrict_val_eq_law :
@@ -273,12 +270,9 @@ end InfiniteExchangeableRelationalLaw
 
 /-! ### The two presentations agree -/
 
-variable [∀ n, Countable (L.Relations n)]
-
-/-- **Consistent finite marginals are an exchangeable law on configurations over `ℕ`.** For a
-language with countably many relation symbols of each arity, consistent marginals extend to a unique
-relabelling-invariant law over `ℕ` whose windows are those marginals; conversely the windows of
-such a law are consistent marginals. -/
+/-- **Consistent finite marginals are an exchangeable law on configurations over `ℕ`.** Consistent
+marginals extend to a unique relabelling-invariant law over `ℕ` whose windows are those marginals;
+conversely the windows of such a law are consistent marginals. -/
 def exchangeableRelationalLawEquivInfinite :
     ExchangeableRelationalLaw L ≃ InfiniteExchangeableRelationalLaw L where
   toFun μ := ⟨μ.extensionLaw, inferInstance, μ.extensionLaw_map_restrict_perm⟩

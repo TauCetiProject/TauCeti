@@ -299,7 +299,7 @@ theorem maslovIndex_eq_two_mul_sum_basepoint_inl_of_isDomainBetween_self
   have hO : ∑ c, (E (c, G.O c) : ℚ) = ∑ r, (a r : ℚ) + ∑ c, (b c : ℚ) := by
     exact_mod_cast sum_apply_of_eq_add h G.O
   rw [maslovIndex_apply, heegaardRegionSystem_eulerMeasure_const_one_eq_zero,
-    AddMonoidHom.zero_apply, generatorPointMeasure_of_eq_add h]
+    zero_apply, generatorPointMeasure_of_eq_add h]
   simp only [heegaardRegionSystem_basepoint_inl, hO]
   ring
 

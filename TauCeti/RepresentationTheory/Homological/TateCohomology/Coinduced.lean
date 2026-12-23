@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RepresentationTheory.Homological.TateCohomology.Basic
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Coinduced
-public import TauCeti.RepresentationTheory.Homological.GroupHomology.Induced
+public import TauCeti.RepresentationTheory.Homological.GroupHomology.Induced.Basic
 public import TauCeti.RepresentationTheory.Homological.TateCohomology.LowDegree
 public import TauCeti.RepresentationTheory.QuotSMulTop
 public import TauCeti.RepresentationTheory.RestrictScalars

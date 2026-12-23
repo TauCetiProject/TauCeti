@@ -5,7 +5,7 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.CartierDivisor.Basic
+public import TauCeti.AlgebraicGeometry.Scheme.RegularUnits
 public import TauCeti.AlgebraicGeometry.Sites.Big.GmGrp
 import Mathlib.Topology.Sheaves.SheafCondition.Sites
 import TauCeti.AlgebraicGeometry.Sites.Etale.Opens
@@ -109,7 +109,7 @@ def restrictGmAddIso :
     (X.restrictFunctor.sheafPushforwardContinuous AddCommGrpCat.{u}
       (Opens.grothendieckTopology X) (Scheme.zariskiTopology.over X)).obj
         bigZariskiGmAdd(X) ≅
-      TauCeti.AlgebraicGeometry.Scheme.regularUnitSheaf X :=
+      X.regularUnitSheaf :=
   (fullyFaithfulSheafToPresheaf _ _).preimageIso
     ((Functor.associator _ _ _).symm ≪≫
       Functor.isoWhiskerRight X.restrictFunctorΓ CommRingCat.additiveUnits)
@@ -118,7 +118,7 @@ def restrictGmAddIso :
 def restrictGmGrpIso :
     X.restrictedZariskiUnits ≅
       (abelianSheafToGrpSheaf (Opens.grothendieckTopology X)).obj
-        (TauCeti.AlgebraicGeometry.Scheme.regularUnitSheaf X) :=
+        (X.regularUnitSheaf) :=
   restrictGmPushforwardIso(X).symm ≪≫
     (abelianSheafToGrpSheaf (Opens.grothendieckTopology X)).mapIso X.restrictGmAddIso
 
@@ -196,7 +196,7 @@ theorem restrictGmGrpIso_hom_app (U : X.Opensᵒᵖ) (r : Γ(U.unop.toScheme, �
     X.restrictGmGrpIso.hom.hom.app U
         (GmGrpObjEquiv (hJ := zariskiTopology_le_fpqcTopology) (X.restrictFunctor.obj U.unop) r) =
       abelianSheafToGrpSheafObjEquiv
-        (TauCeti.AlgebraicGeometry.Scheme.regularUnitSheaf X) U
+        (X.regularUnitSheaf) U
         (.ofAdd (Additive.ofMul (Units.map
           (show Γ(U.unop.toScheme, ⊤) →+* Γ(X, U.unop) from
             (X.restrictFunctorΓ.hom.app U).hom).toMonoidHom r))) := by
@@ -224,7 +224,7 @@ on the open subscheme. -/
 theorem restrictGmGrpIso_inv_app (U : X.Opensᵒᵖ) (r : (X.presheaf.obj U)ˣ) :
     X.restrictGmGrpIso.inv.hom.app U
         (abelianSheafToGrpSheafObjEquiv
-          (TauCeti.AlgebraicGeometry.Scheme.regularUnitSheaf X) U
+          (X.regularUnitSheaf) U
           (.ofAdd (Additive.ofMul r))) =
       GmGrpObjEquiv (hJ := zariskiTopology_le_fpqcTopology) (X.restrictFunctor.obj U.unop)
         (Units.map (show Γ(X, U.unop) →+* Γ(U.unop.toScheme, ⊤) from

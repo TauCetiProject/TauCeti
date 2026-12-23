@@ -29,6 +29,8 @@ The principal branch `Complex.regularizedAppellF1` is the value of that continua
 * `Complex.isAppellContinuation_regularizedAppellF1`,
   `Complex.IsAppellContinuation.regularizedAppellF1_eq`: `𝐅₁` is a continuation of the series to
   `appellDomain1`, and equals every such continuation there.
+* `Complex.IsAppellContinuation.regularizedAppellF1_eq_of_eq_zero` gives equality everywhere
+  for continuations that vanish off `appellDomain1`.
 * `Complex.regularizedAppellF1_eq_eulerIntegral`: Euler's integral for `0 < re α < re γ` on
   `appellDomain1` (DLMF 16.15.1); `Complex.appellF1_eq_integral`: its classical form with `Γ(γ)`
   in the numerator.
@@ -86,6 +88,17 @@ theorem IsAppellContinuation.regularizedAppellF1_eq {a b b' c : ℂ} {f : ℂ ×
 theorem regularizedAppellF1_of_notMem_appellDomain1 {a b b' c x y : ℂ}
     (hxy : (x, y) ∉ appellDomain1) : regularizedAppellF1 a b b' c x y = 0 := by
   simp [regularizedAppellF1, hxy]
+
+/-- A continuation of the regularized series that vanishes off `appellDomain1` agrees
+with the principal branch of `𝐅₁` everywhere. -/
+theorem IsAppellContinuation.regularizedAppellF1_eq_of_eq_zero {a b b' c : ℂ}
+    {f : ℂ × ℂ → ℂ} (hf : IsAppellContinuation appellDomain1
+      (fun p => regularizedAppellF1Series a b b' c p.1 p.2) f)
+    (hz : ∀ p ∉ appellDomain1, f p = 0) (p : ℂ × ℂ) :
+    regularizedAppellF1 a b b' c p.1 p.2 = f p := by
+  by_cases h : p ∈ appellDomain1
+  · exact hf.regularizedAppellF1_eq h
+  · rw [regularizedAppellF1_of_notMem_appellDomain1 h, hz _ h]
 
 /-- Off `appellDomain1`, `F₁` has the junk value `0`. -/
 @[simp]

@@ -130,6 +130,16 @@ theorem valuation_infty [inst : DecidableEq (RatFunc k)] :
 
 variable {k}
 
+/-- **Uniqueness of the valuation ring at infinity.** If a valuation of `k(x)` is trivial on `k` and
+greater than one on `x`, then its valuation ring is that of the place at infinity. -/
+theorem valuationSubring_eq_integers_infty_of_one_lt_valuation_X {Γ : Type*}
+    [LinearOrderedCommGroupWithZero Γ] {w : Valuation (RatFunc k) Γ} [w.IsTrivialOn k]
+    (h : 1 < w RatFunc.X) : w.valuationSubring = (infty k).integers := by
+  classical
+  rw [integers_def, valuation_infty]
+  exact (Valuation.isEquiv_iff_valuationSubring _ _).1
+    (RatFunc.valuation_isEquiv_inftyValuation_of_one_lt_valuation_X h)
+
 theorem valuation_infty_apply {f : RatFunc k} (hf : f ≠ 0) :
     (infty k).valuation f = WithZero.exp f.intDegree := by
   classical
@@ -144,6 +154,17 @@ theorem ord_infty (f : RatFunc k) : (infty k).ord f = -f.intDegree := by
   · simp
   · rw [Place.ord_def, valuation_infty_apply hf, WithZero.log_exp]
 
+/-- The order of a polynomial at the place at infinity is minus its degree. -/
+theorem ord_infty_algebraMap (f : k[X]) :
+    (infty k).ord (algebraMap k[X] (RatFunc k) f) = -f.natDegree := by
+  rw [ord_infty, RatFunc.intDegree_polynomial]
+
+/-- The order of a polynomial at the place at infinity is prime to `n` when its degree is. -/
+theorem gcd_ord_infty_algebraMap_eq_one_of_coprime {n : ℕ} {f : k[X]}
+    (hc : n.Coprime f.natDegree) :
+    Int.gcd n ((infty k).ord (algebraMap k[X] (RatFunc k) f)) = 1 := by
+  rwa [ord_infty_algebraMap, Int.gcd_neg, Int.gcd_natCast_natCast]
+
 /-- `x⁻¹` is a prime element for the place at infinity (Stichtenoth, Proposition 1.2.1(c)). -/
 theorem isUniformizer_infty : (infty k).valuation.IsUniformizer (RatFunc.X : RatFunc k)⁻¹ := by
   rw [isUniformizer_iff_ord_eq_one, ord_inv, ord_infty, RatFunc.intDegree_X, neg_neg]
@@ -152,6 +173,10 @@ theorem isUniformizer_infty : (infty k).valuation.IsUniformizer (RatFunc.X : Rat
 and residues at `P_∞` are taken. -/
 theorem ord_infty_inv_X : (infty k).ord (RatFunc.X : RatFunc k)⁻¹ = 1 := by
   rw [ord_inv, ord_infty, RatFunc.intDegree_X, neg_neg]
+
+/-- The inverse of the coordinate is regular at the place at infinity. -/
+theorem inv_X_mem_integers_infty : (RatFunc.X : RatFunc k)⁻¹ ∈ (infty k).integers :=
+  (infty k).mem_integers_iff_ord_nonneg.mpr (by rw [ord_infty_inv_X]; exact zero_le_one)
 
 theorem valuation_infty_lt_one_iff {f : RatFunc k} (hf : f ≠ 0) :
     (infty k).valuation f < 1 ↔ f.intDegree < 0 := by

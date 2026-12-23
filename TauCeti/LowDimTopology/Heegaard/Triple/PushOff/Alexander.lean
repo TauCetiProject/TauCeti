@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LowDimTopology.Heegaard.AlexanderGrading
 public import TauCeti.LowDimTopology.Heegaard.Triple.Alexander
+public import TauCeti.LowDimTopology.Heegaard.Triple.KnotMinus
 public import TauCeti.LowDimTopology.Heegaard.Triple.PushOff.SmallTriangle
 public import TauCeti.LowDimTopology.Heegaard.Triple.PushOff.TriangleMap
 
@@ -43,6 +44,17 @@ filtrations. This file shows this for the combinatorial counts of domains.
   `x'` has the Alexander grading of `x`, so this coefficient is that of the map pointed at all the
   basepoints (`hatTriangleCoefficient_pushOffTriple_pushOffTheta_zero`).
 
+* **The minus map.** For a doubly pointed diagram with basepoints `w` and `z` and an Alexander
+  grading `A` with `A(x) - A(y) = n_z(D) - n_w(D)` for every domain `D` from `x` to `y`, the same
+  functions `A`, `0` and `A` are Alexander functions of the knot for the push-off triple
+  (`TauCeti.HeegaardRegionSystem.isKnotAlexanderFunction_pushOffTriple`). So, by
+  `TauCeti.LowDimTopology.Heegaard.Triple.KnotMinus`, the minus triangle map of the push-off triple
+  pointed at `w` maps the chains of `(α, β)` in Alexander level at most `a`, in which `U ^ k x` has
+  level `A(x) - k`, to chains of `(α, γ)` in level at most `a`, against any chain of `(β, γ)`
+  (`sub_le_of_coeff_minusTriangleMap_pushOffTriple_withBasepoints_ne_zero`), and the map it
+  induces on the associated graded objects is the minus knot triangle map
+  (`sub_lt_of_coeff_minusTriangleMap_pushOffTriple_sub_knotMinusTriangleMap_ne_zero`).
+
 As elsewhere for `TauCeti.HeegaardTripleRegionSystem`, these are counts of domains, not of
 holomorphic triangles.
 
@@ -59,7 +71,7 @@ holomorphic triangles.
 
 public section
 
-open Finsupp
+open Finsupp Polynomial
 
 namespace TauCeti
 
@@ -134,6 +146,66 @@ theorem hatTriangleCoefficient_pushOffTriple_withBasepoints_pushOffTheta_zero
     rw [point_pushOffAlphaGammaGeneratorEquiv_symm, point_pushOffAlphaBetaGeneratorEquiv])
 
 end IsAlexanderFunction
+
+section KnotMinus
+
+variable {w z : Basepoint}
+
+/-- **Alexander functions of the knot for the push-off triple.** An Alexander grading `A` of the
+doubly pointed diagram `H`, with `A(x) - A(y) = n_z(D) - n_w(D)` for every domain `D` from `x` to
+`y`, gives the Alexander functions `A` on the generators of `(α, β)`, `0` on those of `(β, γ)` and
+`A` on the copies in `(α, γ)` of the generators of `H`: a triangle domain with corners `x`, `y`,
+`v'` restricts to a domain of `H` from `x` to `v` with the same multiplicities at the basepoints. -/
+theorem isKnotAlexanderFunction_pushOffTriple
+    (hA : ∀ {x y : H.Generator} {D : Region → ℤ}, H.IsDomainBetween x y D →
+      A x - A y = D (H.basepoint z) - D (H.basepoint w)) :
+    (H.pushOffTriple p hp).IsKnotAlexanderFunction w z (A ∘ pushOffAlphaBetaGeneratorEquiv) 0
+      (A ∘ pushOffAlphaGammaGeneratorEquiv) := by
+  rw [HeegaardTripleRegionSystem.isKnotAlexanderFunction_iff]
+  intro x y v D hD
+  simpa using hA (isDomainBetween_comp_inl_of_isTriangleDomain_pushOffTriple hD)
+
+variable [Fintype Point] [Fintype Region] {χ : Region ⊕ (Point ⊕ Fin n × Fin 2) → ℤ}
+
+/-- **The minus push-off triangle map is filtered by the Alexander grading.** The minus triangle
+map of the push-off triple pointed at `w` maps the chains of `(α, β)` in Alexander level at most
+`a`, all of whose terms `U ^ i x` have `A(x) - i ≤ a`, paired with any chain of `(β, γ)`, to chains
+of `(α, γ)` in level at most `a`. -/
+theorem sub_le_of_coeff_minusTriangleMap_pushOffTriple_withBasepoints_ne_zero
+    (hA : ∀ {x y : H.Generator} {D : Region → ℤ}, H.IsDomainBetween x y D →
+      A x - A y = D (H.basepoint z) - D (H.basepoint w)) {a : ℤ}
+    {c : (H.pushOffTriple p hp).alphaBeta.Generator →₀ (ZMod 2)[X]}
+    (hc : ∀ x (i : ℕ), (c x).coeff i ≠ 0 → A (pushOffAlphaBetaGeneratorEquiv x) - i ≤ a)
+    (d : (H.pushOffTriple p hp).betaGamma.Generator →₀ (ZMod 2)[X])
+    {v : (H.pushOffTriple p hp).alphaGamma.Generator} {k : ℕ}
+    (h : (((H.pushOffTriple p hp).withBasepoints fun _ : Unit =>
+      (H.pushOffTriple p hp).basepoint w).minusTriangleMap χ c d v).coeff k ≠ 0) :
+    A (pushOffAlphaGammaGeneratorEquiv v) - k ≤ a := by
+  have hA' := isKnotAlexanderFunction_pushOffTriple (p := p) (hp := hp) hA
+  simpa using hA'.sub_le_add_of_coeff_minusTriangleMap_withBasepoints_ne_zero (b := 0) hc (d := d)
+    (fun _ j _ => by simp) h
+
+/-- **The associated graded of the minus push-off triangle map.** On chains of `(α, β)` in
+Alexander level at most `a`, paired with any chain of `(β, γ)`, the minus triangle map of the
+push-off triple pointed at `w` and its minus knot triangle map agree up to a chain in levels
+below `a`. -/
+theorem sub_lt_of_coeff_minusTriangleMap_pushOffTriple_sub_knotMinusTriangleMap_ne_zero
+    (hA : ∀ {x y : H.Generator} {D : Region → ℤ}, H.IsDomainBetween x y D →
+      A x - A y = D (H.basepoint z) - D (H.basepoint w)) {a : ℤ}
+    {c : (H.pushOffTriple p hp).alphaBeta.Generator →₀ (ZMod 2)[X]}
+    (hc : ∀ x (i : ℕ), (c x).coeff i ≠ 0 → A (pushOffAlphaBetaGeneratorEquiv x) - i ≤ a)
+    (d : (H.pushOffTriple p hp).betaGamma.Generator →₀ (ZMod 2)[X])
+    {v : (H.pushOffTriple p hp).alphaGamma.Generator} {k : ℕ}
+    (h : (((H.pushOffTriple p hp).withBasepoints fun _ : Unit =>
+      (H.pushOffTriple p hp).basepoint w).minusTriangleMap χ c d v -
+        (H.pushOffTriple p hp).knotMinusTriangleMap χ w z c d v).coeff k ≠ 0) :
+    A (pushOffAlphaGammaGeneratorEquiv v) - k < a := by
+  have hA' := isKnotAlexanderFunction_pushOffTriple (p := p) (hp := hp) hA
+  simpa using
+    hA'.sub_lt_add_of_coeff_minusTriangleMap_withBasepoints_sub_knotMinusTriangleMap_ne_zero
+      (b := 0) hc (d := d) (fun _ j _ => by simp) h
+
+end KnotMinus
 
 end HeegaardRegionSystem
 

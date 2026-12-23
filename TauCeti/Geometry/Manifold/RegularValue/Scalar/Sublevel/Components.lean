@@ -41,7 +41,9 @@ theorem IsRegularValue.exists_contMDiffMap_regular_definingFunction_connectedCom
       {x | g x < 0} = connectedComponentIn {x | f x ≤ a} p ∩ {x | f x < a} := by
   let D := {x | f x ≤ a}
   let C := connectedComponentIn D p
-  have : LocallyConnectedSpace D := hreg.locallyConnectedSpace_setOfPred_le (hf.of_le hn)
+  have : LocallyPathConnectedSpace D :=
+    hreg.locallyPathConnectedSpace_setOfPred_le (isOpen_lt hf.continuous continuous_const)
+      (fun _ _ ↦ (hf.of_le hn).contMDiffAt) fun _ _ ↦ BoundarylessManifold.isInteriorPoint
   have hD : IsClosed D := isClosed_le hf.continuous continuous_const
   have hCclosed : IsClosed C := hD.connectedComponentIn
   have hother : IsClosed (D \ C) := hD.sdiff_connectedComponentIn p

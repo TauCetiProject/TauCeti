@@ -31,9 +31,8 @@ applied to the flow of an adapted pseudo-gradient on a compact manifold.
 
 * `TauCeti.MorseChart.splitCoord_linearFlow`: the split coordinates conjugate the linear flow to
   the split hyperbolic flow.
-* `TauCeti.MorseChart.eq_of_splitEntryTime_mem_graph`: a point of the chart whose model orbit
-  enters the box on a given graph is determined by the norm of its contracting coordinate and its
-  expanding coordinate.
+* `TauCeti.MorseChart.eq_of_splitEntryTime_eq`: a point of the chart is determined by the point
+  where its model orbit enters the box and the norm of its contracting coordinate.
 * `TauCeti.IsAdaptedPseudoGradient.flow_toChart_symm_splitCoord_symm`: while the model orbit stays
   in a box contained in the chart, the flow of `X` is the split hyperbolic flow. In particular
   (`TauCeti.IsAdaptedPseudoGradient.flow_toChart_symm_splitCoord_symm_of_abs_le`) it is so for
@@ -49,7 +48,9 @@ applied to the flow of an adapted pseudo-gradient on a compact manifold.
   of the exit face to its image under the inverse passage map, at the entry time.
 * `TauCeti.IsAdaptedPseudoGradient.flow_splitEntryTime_of_norm_lt` and
   `TauCeti.IsAdaptedPseudoGradient.flow_splitExitTime_of_norm_lt`: near the entrance and exit
-  faces, the flow at the model entry and exit times is the split hyperbolic flow.
+  faces, the flow at the model entry and exit times is the split hyperbolic flow; so two points
+  near the entrance face on one level with the same entry point are equal
+  (`TauCeti.IsAdaptedPseudoGradient.eq_of_splitEntryTime_eq_of_apply_eq`).
 * `TauCeti.IsAdaptedPseudoGradient.contDiffAt_splitCoord_flow`: a time map of the flow, read
   between the split coordinates of two Morse charts, is smooth.
 
@@ -83,39 +84,24 @@ theorem splitCoord_linearFlow (t : ℝ) (z : Fin (Module.finrank ℝ E) → ℝ)
   · simp [splitQuadraticFlow_apply, i.property]
   · simp [splitQuadraticFlow_apply, (φ.weight_eq_neg_one_or_eq_one i).resolve_right i.property]
 
-/-- **The reading of a point by its split coordinates in a Morse box is injective on the orbits
-entering on a graph.** Two points `e`, `e'` of a Morse chart, with the same norm of contracting
-coordinate and the same expanding coordinate, whose model orbits enter the box of radius `ε` on the
-graph of one map `g`, are equal: both are the image, at the same time, of the same point of the
-graph. -/
-theorem eq_of_splitEntryTime_mem_graph {e e' : M} {ε : ℝ}
-    {g : ({i // ¬φ.weight i = 1} → ℝ) → ({i // φ.weight i = 1} → ℝ)}
+/-- **A point of a Morse chart is determined by its model entry point and the norm of its
+contracting coordinate.** Two points `e`, `e'` of a Morse chart whose model orbits enter the box of
+radius `ε` at the same point, with the same norm of contracting coordinate, are equal: both are the
+image, at the same time, of that point. -/
+theorem eq_of_splitEntryTime_eq {e e' : M} {ε : ℝ}
     (heφ : e ∈ φ.toChart.source) (he'φ : e' ∈ φ.toChart.source)
-    (he : (splitQuadraticFlow (splitEntryTime ε (φ.splitCoord (φ.coord (φ.toChart e))))
-        (φ.splitCoord (φ.coord (φ.toChart e)))).fst =
-      g (splitQuadraticFlow (splitEntryTime ε (φ.splitCoord (φ.coord (φ.toChart e))))
-        (φ.splitCoord (φ.coord (φ.toChart e)))).snd)
-    (he' : (splitQuadraticFlow (splitEntryTime ε (φ.splitCoord (φ.coord (φ.toChart e'))))
-        (φ.splitCoord (φ.coord (φ.toChart e')))).fst =
-      g (splitQuadraticFlow (splitEntryTime ε (φ.splitCoord (φ.coord (φ.toChart e'))))
-        (φ.splitCoord (φ.coord (φ.toChart e')))).snd)
+    (hE : splitQuadraticFlow (splitEntryTime ε (φ.splitCoord (φ.coord (φ.toChart e))))
+        (φ.splitCoord (φ.coord (φ.toChart e))) =
+      splitQuadraticFlow (splitEntryTime ε (φ.splitCoord (φ.coord (φ.toChart e'))))
+        (φ.splitCoord (φ.coord (φ.toChart e'))))
     (hfst : ‖(φ.splitCoord (φ.coord (φ.toChart e))).fst‖ =
-      ‖(φ.splitCoord (φ.coord (φ.toChart e'))).fst‖)
-    (hsnd : (φ.splitCoord (φ.coord (φ.toChart e))).snd =
-      (φ.splitCoord (φ.coord (φ.toChart e'))).snd) :
+      ‖(φ.splitCoord (φ.coord (φ.toChart e'))).fst‖) :
     e = e' := by
   set z := φ.splitCoord (φ.coord (φ.toChart e))
   set z' := φ.splitCoord (φ.coord (φ.toChart e'))
-  -- The entry times agree, and so do the expanding coordinates of the entry points.
+  -- The entry times agree, so flowing the common entry point back gives the same coordinates.
   have hτ : splitEntryTime ε z = splitEntryTime ε z' := by
     rw [splitEntryTime_def, splitEntryTime_def, hfst]
-  have hs : (splitQuadraticFlow (splitEntryTime ε z) z).snd =
-      (splitQuadraticFlow (splitEntryTime ε z') z').snd := by
-    simp [hτ, hsnd]
-  -- So the entry points agree, and flowing back gives the same split coordinates.
-  have hE : splitQuadraticFlow (splitEntryTime ε z) z =
-      splitQuadraticFlow (splitEntryTime ε z') z' :=
-    WithLp.ofLp_injective 2 (Prod.ext (he.trans ((congrArg g hs).trans he'.symm)) hs)
   have hzz : z = z' := by
     rw [← Flow.map_neg_apply_map splitQuadraticFlow (splitEntryTime ε z) z, hE, hτ,
       Flow.map_neg_apply_map]
@@ -322,6 +308,36 @@ theorem flow_splitEntryTime_of_norm_lt (hX : IsAdaptedPseudoGradient f X) (φ : 
           max_le one_le_two ((div_le_iff₀ hε).2 (by linarith))
         nlinarith [norm_nonneg z.snd]
 
+
+
+/-- **Two points near the entrance face of a Morse box on one level are determined by their entry
+point.** Two points near the entrance face of the box of radius `ε` of a Morse chart at `x`, in
+which `X` is linear, whose model orbits enter the box at the same point and which lie on the same
+level, are equal: they lie on one orbit, which crosses the level once. -/
+theorem eq_of_splitEntryTime_eq_of_apply_eq (hX : IsAdaptedPseudoGradient f X)
+    (φ : MorseChart E f x)
+    (hφ : ∀ y ∈ φ.toChart.source, φ.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φ.toChart y (X y)) =
+      fun i ↦ -(φ.weight i * φ.coord (φ.toChart y) i))
+    {ε : ℝ} (hε : 0 < ε) (hε₂ : ∀ z, ‖z‖ ≤ 2 * ε → φ.coord.symm z ∈ φ.toChart.target)
+    {q q' : M} (hq : q ∈ φ.toChart.source ∧
+      ‖(φ.splitCoord (φ.coord (φ.toChart q))).fst‖ < 2 * ε ∧
+      ‖(φ.splitCoord (φ.coord (φ.toChart q))).snd‖ < ε)
+    (hq' : q' ∈ φ.toChart.source ∧
+      ‖(φ.splitCoord (φ.coord (φ.toChart q'))).fst‖ < 2 * ε ∧
+      ‖(φ.splitCoord (φ.coord (φ.toChart q'))).snd‖ < ε)
+    (hE : splitQuadraticFlow (splitEntryTime ε (φ.splitCoord (φ.coord (φ.toChart q))))
+        (φ.splitCoord (φ.coord (φ.toChart q))) =
+      splitQuadraticFlow (splitEntryTime ε (φ.splitCoord (φ.coord (φ.toChart q'))))
+        (φ.splitCoord (φ.coord (φ.toChart q'))))
+    (hqf : f q = f q') : q = q' := by
+  have h₁ := hX.flow_splitEntryTime_of_norm_lt φ hφ hε hε₂ hq.1 hq.2.1 hq.2.2
+  have h₂ := hX.flow_splitEntryTime_of_norm_lt φ hφ hε hε₂ hq'.1 hq'.2.1 hq'.2.2
+  rw [hE, ← h₂] at h₁
+  -- `q'` is the image of `q` by the flow, at a time which does not change the level.
+  have key : hX.flow (-splitEntryTime ε (φ.splitCoord (φ.coord (φ.toChart q'))) +
+      splitEntryTime ε (φ.splitCoord (φ.coord (φ.toChart q)))) q = q' := by
+    rw [Flow.map_add, h₁, Flow.map_neg_apply_map]
+  exact (hX.flow_eq_self_of_apply_flow_eq (by rw [key, hqf])).symm.trans key
 
 /-- **Leaving the Morse box.** Let `X` be linear in the Morse chart `φ`, whose coordinate cube of
 radius `2 ε` lies in the chart. Near the exit face, at a point `w` whose expanding split

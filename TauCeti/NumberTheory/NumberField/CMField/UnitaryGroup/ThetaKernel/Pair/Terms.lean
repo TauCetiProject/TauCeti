@@ -42,7 +42,11 @@ terms has moderate growth in `h`: `∑_ξ |θ_ξ(f; g, h)| ≤ C ‖f‖ ht_T(h)
 
 ## Main results
 
+* `TauCeti.IsotropicSplitting.thetaTerm_pairWeilRep`:
+  `θ_ξ(ω_{a,b}(g′, h′) f; g, h) = θ_ξ(f; g g′, h h′)`.
 * `TauCeti.IsotropicSplitting.hasSum_thetaTerm`: `θ(ω_{a,b}(g, h) f) = ∑_ξ θ_ξ(f; g, h)`.
+* `TauCeti.IsotropicSplitting.HasIntegrableTerms.summable_norm_integral`: for data with integrable
+  terms, `∑_ξ |∫ θ_ξ(f; g, h) y(h) dν(h)| < ∞`.
 * `TauCeti.IsotropicSplitting.HasIntegrableTerms.integral_mul_eq_tsum`:
   `∫ θ(ω_{a,b}(g, h) f) y(h) dν(h) = ∑_ξ ∫ θ_ξ(f; g, h) y(h) dν(h)` for data with integrable terms.
 * `TauCeti.IsotropicSplitting.thetaTerm_mul_rationalEmbedding_mul`:
@@ -103,6 +107,14 @@ theorem thetaTerm_def (f : W.spaceOfData (pairSigns s' s)) (g : adelicUnitaryGro
       (W.pairWeilRep s s' a b h₄ h₇ (g, h) f)) :=
   (rfl)
 
+/-- Moving the datum by the Weil representation translates the arguments of the terms:
+`θ_ξ(ω_{a,b}(g′, h′) f; g, h) = θ_ξ(f; g g′, h h′)`. -/
+theorem thetaTerm_pairWeilRep (f : W.spaceOfData (pairSigns s' s))
+    (g g' : adelicUnitaryGroup E s) (ξ : Matrix n' p E) (h h' : adelicUnitaryGroup E s') :
+    D.thetaTerm T W μ θ θ₀ a b h₄ h₇ (W.pairWeilRep s s' a b h₄ h₇ (g', h') f) g ξ h =
+      D.thetaTerm T W μ θ θ₀ a b h₄ h₇ f (g * g') ξ (h * h') := by
+  rw [thetaTerm_def, thetaTerm_def, ← Prod.mk_mul_mk, map_mul, mul_apply_eq_comp]
+
 /-- Each term is continuous in the second variable. -/
 @[fun_prop]
 theorem continuous_thetaTerm (f : W.spaceOfData (pairSigns s' s)) (g : adelicUnitaryGroup E s)
@@ -128,6 +140,24 @@ theorem hasIntegrableTerms_iff (ν : Measure (adelicUnitaryGroup E s'))
     D.HasIntegrableTerms T W μ θ θ₀ a b h₄ h₇ ν f g y ↔
       ∫⁻ h, ∑' ξ : Matrix n' p E, ‖D.thetaTerm T W μ θ θ₀ a b h₄ h₇ f g ξ h * y h‖ₑ ∂ν < ∞ :=
   Iff.rfl
+
+/-- If `f` has integrable terms at `g` against a measurable weight `y`, the integrals
+`∫ θ_ξ(f; g, h) y(h) dν(h)` of the terms are absolutely summable over the rational `n′ × p`
+matrices `ξ`. -/
+theorem HasIntegrableTerms.summable_norm_integral [OpensMeasurableSpace (adelicUnitaryGroup E s')]
+    {ν : Measure (adelicUnitaryGroup E s')} {f : W.spaceOfData (pairSigns s' s)}
+    {g : adelicUnitaryGroup E s} {y : adelicUnitaryGroup E s' → ℂ}
+    (hf : D.HasIntegrableTerms T W μ θ θ₀ a b h₄ h₇ ν f g y) (hy : AEStronglyMeasurable y ν) :
+    Summable fun ξ : Matrix n' p E ↦ ‖∫ h, D.thetaTerm T W μ θ θ₀ a b h₄ h₇ f g ξ h * y h ∂ν‖ := by
+  have h_meas (ξ : Matrix n' p E) :
+      AEStronglyMeasurable (fun h ↦ D.thetaTerm T W μ θ θ₀ a b h₄ h₇ f g ξ h * y h) ν :=
+    (D.continuous_thetaTerm T W μ θ θ₀ a b h₄ h₇ f g ξ).aestronglyMeasurable.mul hy
+  have hne : ∑' ξ : Matrix n' p E,
+      ‖∫ h, D.thetaTerm T W μ θ θ₀ a b h₄ h₇ f g ξ h * y h ∂ν‖ₑ ≠ ⊤ := by
+    refine ne_top_of_le_ne_top ((D.hasIntegrableTerms_iff T W μ θ θ₀ a b h₄ h₇ ν f g y).mp hf).ne ?_
+    rw [lintegral_tsum fun ξ ↦ (h_meas ξ).eNorm]
+    exact tsum_le_tsum fun ξ ↦ eNorm_integral_le_lintegral_eNorm _
+  simpa only [toReal_eNorm] using ENNReal.summable_toReal hne
 
 end Integrable
 
@@ -179,8 +209,6 @@ end Expansion
 
 section Invariance
 
-open GlobalNumberFields
-
 variable {θ θ₀} [μ.IsAddRightInvariant] (hθ : IsLatticeInvariant (V.hom T).rationalVectors θ)
   {ν₀ : Measure (((n' × n₀ → InfiniteAdeleRing E) × (n' × n₀ → 𝔸ᶠ[E])) ⧸
     (V₀.hom T).rationalVectors.range)}
@@ -202,23 +230,10 @@ theorem thetaTerm_mul_rationalEmbedding_mul (γ : unitaryGroupOf T.gram)
   have hγ : T.rationalEmbedding γ ∈ T.rationalPoints := by
     rw [FramedHermitianSpace.rationalPoints_def]
     exact MonoidHom.mem_range.2 ⟨γ, rfl⟩
-  -- `(1, γ)` is the Levi element `m(1, 1)` paired with `γ`, so it moves the slice at `x_T⁻¹ γ ξ`
-  -- to `ω(1, γ)` of the slice at `γ⁻¹ x_T⁻¹ γ ξ = x_T⁻¹ ξ`, with the character `a υ^{-|p|}`.
-  have h_levi := D.homSlice_pairWeilRep_adelicLevi T W μ hθ h₄ h₇ hθ₀
-    (a / HeckeCharacter.normOneAutomorphicRestriction W.υ ^ Fintype.card p) b 1 1
-    (T.rationalEmbedding γ)
-  -- At `m = 1` the scalar of the Levi law is `1`.
-  have h_one : IdeleGroup.ofInfiniteIdele (𝓞 E) E
-      (GeneralLinearGroup.det (1 : GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E]).1) *
-        IdeleGroup.ofFiniteIdele (𝓞 E) E
-          (GeneralLinearGroup.det (1 : GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E]).2) = 1 := by
-    rw [Prod.fst_one, Prod.snd_one, map_one, map_one, map_one, map_one, mul_one]
-  rw [← QuotientGroup.mk_mul, h_one, QuotientGroup.mk_one] at h_levi
-  simp only [map_one, Units.val_one, inv_one, NNReal.coe_one, Real.sqrt_one, Complex.ofReal_one,
-    one_pow, mul_one, one_smul, div_mul_cancel, Prod.mk_one_one, Prod.fst_one, Prod.snd_one,
-    Matrix.mul_one] at h_levi
+  -- `(1, γ)` moves the slice at `x_T⁻¹ γ ξ` to `ω(1, γ)` of the slice at `γ⁻¹ x_T⁻¹ γ ξ = x_T⁻¹ ξ`.
   rw [thetaTerm_def, thetaTerm_def, ← one_mul g, ← Prod.mk_mul_mk, map_mul, mul_apply_eq_comp,
-    one_mul, h_levi, pairWeilRep_of_mem_rationalPoints W _ b h₄ h₇ (one_mem V₀.rationalPoints) hγ,
+    one_mul, D.homSlice_pairWeilRep_one_left T W μ hθ h₄ h₇ hθ₀,
+    pairWeilRep_of_mem_rationalPoints W _ b h₄ h₇ (one_mem V₀.rationalPoints) hγ,
     hθ₀.isLatticeInvariant.apply_dataWeilRep_of_mem_rationalPoints W h₄ h₇
       (onHom_mem_rationalPoints_hom V₀ T (one_mem V₀.rationalPoints) hγ)]
   -- `(x_T⁻¹ γ x_T)⁻¹ (x_T⁻¹ γ ξ) = x_T⁻¹ ξ`.

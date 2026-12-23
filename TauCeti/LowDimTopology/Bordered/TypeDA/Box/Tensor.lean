@@ -7,6 +7,8 @@ module
 
 public import TauCeti.LowDimTopology.Bordered.TypeDA.Box.TypeDA
 public import TauCeti.LowDimTopology.Bordered.TypeDA.Identity
+import TauCeti.Data.Fin.Cast
+import TauCeti.LowDimTopology.Bordered.TypeA.BoxTypeDA.Identity
 
 /-!
 # The box tensor product of type `DA` bimodules over the idempotents
@@ -323,25 +325,6 @@ theorem boxTensorTypeDA_identity_idem (hdA : IsUngradedDGAlgebra dA) (hι : ∀ 
       Q.idem p.val.2 := by
   rw [boxTensorTypeDA_idem, identity_idem, p.property]
 
-omit [DecidableEq T] in
-/-- The entries of the block matrix of the identity bimodule: only a block of a single input `cₓ`
-carries a nonzero matrix, with entry `ιA u * cₓ * ιA v` from `u` to `v`. -/
-private theorem identity_blockMatrix_apply (hdA : IsUngradedDGAlgebra dA)
-    (hι : ∀ s, dA (ιA s) = 0) (hιι : ∀ s, ιA s * ιA s = ιA s) (hsum : ∑ s, ιA s = 1) {n : ℕ}
-    (c : Fin n → A) (x x' : Fin (n + 1)) (u v : T) :
-    (identity ιA hdA hι hιι hsum).blockMatrix c x x' u v =
-      if h : (x' : ℕ) = x + 1 then ιA u * c ⟨x, by omega⟩ * ιA v else 0 := by
-  rw [blockMatrix_apply]
-  split_ifs with hle h h
-  · rw [(identity ιA hdA hι hιι hsum).coeff_congr (show (x' : ℕ) - x = 1 by omega)
-      (a := fun _ => c ⟨x, by omega⟩) fun l => congrArg c (Fin.ext (by
-        have := l.isLt
-        dsimp only
-        omega)), identity_coeff_one_apply]
-  · rw [identity_coeff_eq_zero hdA hι hιι hsum (by omega), zero_apply, Matrix.zero_apply]
-  · omega
-  · rw [Matrix.zero_apply]
-
 /-- **The coefficients of `P ⊠ [I]`.** For the identity bimodule `[I]` of `A`, whose idempotents
 are cycles summing to `1`, the coefficient of the operation `δ_n(c₁, …, cₙ)` of `P ⊠ [I]` from
 `(y, s)` to `(y', s')` is the sum, over the paths `s = w₀, w₁, …, wₙ = s'` of idempotents, of the
@@ -362,14 +345,14 @@ theorem boxTypeDACoeff_identity_right (hdA : IsUngradedDGAlgebra dA) (hι : ∀ 
       P.coeff k (fun t => (identity ιA hdA hι hιι hsum).blockMatrix c (x t.castSucc) (x t.succ)
         (w t.castSucc) (w t.succ)) p.1 q.1 = 0 := by
     obtain ⟨t, ht⟩ := not_forall.mp hx
-    rw [MultilinearMap.map_coord_zero _ t (by simp [identity_blockMatrix_apply, ht]),
+    rw [MultilinearMap.map_coord_zero _ t (by
+        rw [identity_blockMatrix_apply_eq_zero hdA hι hιι hsum c ht, Matrix.zero_apply]),
       Matrix.zero_apply]
   -- A cut into single inputs starting at `0` is the identity of its indices.
   have hval {k : ℕ} {x : Fin (k + 1) → Fin (n + 1)} (h₀ : x 0 = 0)
-      (h : ∀ t : Fin k, (x t.succ : ℕ) = x t.castSucc + 1) (t : Fin (k + 1)) : (x t : ℕ) = t := by
-    induction t using Fin.induction with
-    | zero => simp [h₀]
-    | succ t ih => rw [h t, ih, Fin.val_castSucc, Fin.val_succ]
+      (h : ∀ t : Fin k, (x t.succ : ℕ) = x t.castSucc + 1) (t : Fin (k + 1)) : (x t : ℕ) = t :=
+    (Fin.apply_eq_apply_zero_add_of_succ_eq (x := fun t => (x t : ℕ)) h t).trans
+      (by simp only [h₀, Fin.val_zero, Nat.zero_add])
   -- So only the cut of length `n` into single inputs contributes.
   rw [Finset.sum_eq_single n (fun k _ hk => Finset.sum_eq_zero fun x _ => Finset.sum_eq_zero
       fun w _ => ite_eq_right_iff.mpr fun hxw => hzero x w fun h => hk (by

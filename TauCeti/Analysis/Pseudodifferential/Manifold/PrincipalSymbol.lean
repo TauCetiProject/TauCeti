@@ -106,8 +106,16 @@ depends on the cutoffs only through their values at the point.
   of the maximal atlas around each point suffices for membership in
   `TauCeti.homogeneousCotangentSymbols`
   (`TauCeti.mem_homogeneousCotangentSymbols_of_forall_exists`).
+* `TauCeti.exists_forall_norm_chartCotangentSymbol_le_mul_norm_rpow`: over a compact subset of a
+  chart target, a smooth homogeneous function of degree `k` is bounded by `C ‖η‖ ^ k` in the chart.
 * `TauCeti.continuousOn_chartCotangentSymbol_of_pos`: a smooth homogeneous function of positive
   degree is continuous in every chart up to the zero covector.
+* `TauCeti.exists_pos_forall_le_mul_norm_toDual_symm_comp_inverse_mvfderiv_rpow`,
+  `TauCeti.exists_pos_forall_norm_toDual_symm_comp_inverse_mvfderiv_rpow_le_mul`: over a compact
+  subset `K` of a chart source, a smooth homogeneous weight `q` of degree `k` satisfies
+  `q(x, ξ) ≤ C ‖ξₑ‖ ^ k` for the chart frequency `ξₑ` dual to `ξ ∘ (de_x)⁻¹`, and, if it is positive
+  at nonzero covectors and `k ≠ 0`, also `‖ξₑ‖ ^ k ≤ C q(x, ξ)`. This is how conditions on chart
+  frequencies are read as conditions on weights.
 * `TauCeti.classicalPrincipalSymbol_complexifyLinearMap`: the principal symbol of the
   complexification of a differential operator `D` of order at most `m` is `i ^ m` times its
   geometric principal symbol (`TauCeti.smoothPrincipalSymbol`) at nonzero covectors, the
@@ -525,6 +533,38 @@ theorem mem_homogeneousCotangentSymbols_of_forall_exists
     hΦ).congr_of_eventuallyEq hev).contDiffWithinAt
 
 omit [T2Space M] in
+/-- **Smooth homogeneous functions are bounded by powers of the frequency.** Let `s` be a smooth
+positively homogeneous function of degree `k` on the cotangent bundle. For a chart `e` of the
+maximal atlas and a compact subset `L` of its target there is `C` such that, read in `e`,
+`‖s(z, η)‖ ≤ C ‖η‖ ^ k` at every `z ∈ L` and every nonzero frequency `η`: `C` bounds `s` on the
+unit frequencies over `L`. -/
+theorem exists_forall_norm_chartCotangentSymbol_le_mul_norm_rpow {k : ℝ}
+    {s : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → ℂ}
+    (hs : s ∈ homogeneousCotangentSymbols n M k) {e : OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M) {L : Set (CoordinateSpace n)}
+    (hL : IsCompact L) (hLe : L ⊆ e.target) :
+    ∃ C, ∀ z ∈ L, ∀ η : CoordinateSpace n, η ≠ 0 →
+      ‖chartCotangentSymbol s e (z, η)‖ ≤ C * ‖η‖ ^ k := by
+  obtain ⟨-, hhom, hsmooth⟩ := mem_homogeneousCotangentSymbols_iff.1 hs
+  have hK : IsCompact (L ×ˢ Metric.sphere (0 : CoordinateSpace n) 1) :=
+    hL.prod (isCompact_sphere _ _)
+  have hKsub : L ×ˢ Metric.sphere (0 : CoordinateSpace n) 1 ⊆ e.target ×ˢ {η | η ≠ 0} :=
+    fun q hq ↦ ⟨hLe hq.1, ne_zero_of_mem_unit_sphere ⟨q.2, hq.2⟩⟩
+  obtain ⟨C, hC⟩ := hK.exists_bound_of_continuousOn ((hsmooth e he).continuousOn.mono hKsub)
+  refine ⟨C, fun z hz η hη ↦ ?_⟩
+  have hη' : 0 < ‖η‖ := norm_pos_iff.2 hη
+  have hunit : ‖η‖⁻¹ • η ∈ Metric.sphere (0 : CoordinateSpace n) 1 := by
+    simp [norm_smul, hη'.ne']
+  -- By homogeneity, `s(z, η) = ‖η‖ ^ k s(z, η / ‖η‖)`.
+  have heq : chartCotangentSymbol s e (z, η) =
+      ((‖η‖ ^ k : ℝ) : ℂ) * chartCotangentSymbol s e (z, ‖η‖⁻¹ • η) := by
+    rw [chartCotangentSymbol_apply, chartCotangentSymbol_apply, ← hhom _ _ _ hη']
+    congr 2
+    rw [map_smul, ContinuousLinearMap.smul_comp, smul_smul, mul_inv_cancel₀ hη'.ne', one_smul]
+  rw [heq, norm_mul, Complex.norm_real, Real.norm_of_nonneg (by positivity), mul_comm]
+  exact mul_le_mul_of_nonneg_right (hC _ ⟨hz, hunit⟩) (by positivity)
+
+omit [T2Space M] in
 /-- **Continuity up to the zero covector.** A smooth positively homogeneous function `s` of
 positive degree on the cotangent bundle is continuous in every chart of the maximal atlas,
 including at the zero covectors: near a point of the zero section, `|s(z, η)| ≤ C ‖η‖ ^ k` for a
@@ -534,7 +574,7 @@ theorem continuousOn_chartCotangentSymbol_of_pos {k : ℝ} (hk : 0 < k)
     (hs : s ∈ homogeneousCotangentSymbols n M k) {e : OpenPartialHomeomorph M (CoordinateSpace n)}
     (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M) :
     ContinuousOn (chartCotangentSymbol s e) (e.target ×ˢ univ) := by
-  obtain ⟨h0, hhom, hsmooth⟩ := mem_homogeneousCotangentSymbols_iff.1 hs
+  obtain ⟨h0, -, hsmooth⟩ := mem_homogeneousCotangentSymbols_iff.1 hs
   intro p hp
   rcases eq_or_ne p.2 0 with hp0 | hp0
   swap
@@ -542,28 +582,15 @@ theorem continuousOn_chartCotangentSymbol_of_pos {k : ℝ} (hk : 0 < k)
       ⟨hp.1, hp0⟩)).continuousWithinAt
   -- At the zero covector, `|s| ≤ C ‖η‖ ^ k` near `p`, where `C` bounds `s` on the unit sphere.
   obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.1 e.open_target p.1 hp.1
-  have hK : IsCompact (Metric.closedBall p.1 (r / 2) ×ˢ Metric.sphere (0 : CoordinateSpace n) 1) :=
-    (isCompact_closedBall _ _).prod (isCompact_sphere _ _)
-  have hKsub : Metric.closedBall p.1 (r / 2) ×ˢ Metric.sphere (0 : CoordinateSpace n) 1 ⊆
-      e.target ×ˢ {η | η ≠ 0} := fun q hq ↦
-    ⟨hball (Metric.closedBall_subset_ball (by linarith) hq.1),
-      ne_zero_of_mem_unit_sphere ⟨q.2, hq.2⟩⟩
-  obtain ⟨C, hC⟩ := hK.exists_bound_of_continuousOn ((hsmooth e he).continuousOn.mono hKsub)
+  obtain ⟨C, hC⟩ := exists_forall_norm_chartCotangentSymbol_le_mul_norm_rpow hs he
+    (isCompact_closedBall p.1 (r / 2))
+    fun z hz ↦ hball (Metric.closedBall_subset_ball (by linarith) hz)
   have hbound : ∀ q ∈ Metric.closedBall p.1 (r / 2) ×ˢ (univ : Set (CoordinateSpace n)),
       ‖chartCotangentSymbol s e q‖ ≤ C * ‖q.2‖ ^ k := by
     rintro ⟨z, η⟩ ⟨hz, -⟩
     rcases eq_or_ne η 0 with rfl | hη
     · simp [chartCotangentSymbol_apply, h0, Real.zero_rpow hk.ne']
-    have hη' : 0 < ‖η‖ := norm_pos_iff.2 hη
-    have hunit : ‖η‖⁻¹ • η ∈ Metric.sphere (0 : CoordinateSpace n) 1 := by
-      simp [norm_smul, hη'.ne']
-    have heq : chartCotangentSymbol s e (z, η) =
-        ((‖η‖ ^ k : ℝ) : ℂ) * chartCotangentSymbol s e (z, ‖η‖⁻¹ • η) := by
-      rw [chartCotangentSymbol_apply, chartCotangentSymbol_apply, ← hhom _ _ _ hη']
-      congr 2
-      rw [map_smul, ContinuousLinearMap.smul_comp, smul_smul, mul_inv_cancel₀ hη'.ne', one_smul]
-    rw [heq, norm_mul, Complex.norm_real, Real.norm_of_nonneg (by positivity), mul_comm]
-    exact mul_le_mul_of_nonneg_right (hC _ ⟨hz, hunit⟩) (by positivity)
+    exact hC z hz η hη
   have hval : chartCotangentSymbol s e p = 0 := by
     simp [chartCotangentSymbol_apply, hp0, h0]
   refine ContinuousAt.continuousWithinAt ?_
@@ -578,6 +605,90 @@ theorem continuousOn_chartCotangentSymbol_of_pos {k : ℝ} (hk : 0 < k)
   filter_upwards [prod_mem_nhds (Metric.closedBall_mem_nhds p.1 (half_pos hr)) univ_mem]
     with q hq
   exact hbound q hq
+
+omit [T2Space M] in
+/-- **Homogeneous functions are bounded by the lengths of chart frequencies on compact sets.**
+Let `q` be a real smooth positively homogeneous function of degree `k` on the cotangent bundle.
+For a chart `e` of the maximal atlas and a compact subset `K` of its source there is `C > 0` such
+that `q(x, ξ) ≤ C ‖ξₑ‖ ^ k` at every `x ∈ K` and every covector `ξ ∈ T*ₓM`, where `ξₑ` is the
+frequency dual to `ξ ∘ (de_x)⁻¹`. -/
+theorem exists_pos_forall_le_mul_norm_toDual_symm_comp_inverse_mvfderiv_rpow {k : ℝ}
+    {q : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → ℝ}
+    (hq : (fun x ξ ↦ (q x ξ : ℂ)) ∈ homogeneousCotangentSymbols n M k)
+    {e : OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M) {K : Set M}
+    (hK : IsCompact K) (hKe : K ⊆ e.source) :
+    ∃ C, 0 < C ∧ ∀ x ∈ K, ∀ ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ,
+      q x ξ ≤ C * ‖(InnerProductSpace.toDual ℝ (CoordinateSpace n)).symm
+        (ξ.comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) e x).inverse)‖ ^ k := by
+  have he₁ := IsManifold.maximalAtlas_subset_of_le (show (1 : ℕ∞ω) ≤ ∞ by simp) he
+  -- The chart reading of `q` is bounded by `C ‖η‖ ^ k` over the compact set `e(K)`.
+  obtain ⟨C, hC⟩ := exists_forall_norm_chartCotangentSymbol_le_mul_norm_rpow hq he
+    (hK.image_of_continuousOn (e.continuousOn.mono hKe))
+    (image_subset_iff.2 fun x hx ↦ e.map_source (hKe hx))
+  refine ⟨|C| + 1, by positivity, fun x hx ξ ↦ ?_⟩
+  set η := (InnerProductSpace.toDual ℝ (CoordinateSpace n)).symm
+    (ξ.comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) e x).inverse)
+  have hξ : (innerSL ℝ η).comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) e x) = ξ :=
+    innerSL_toDual_symm_comp_inverse_mvfderiv he₁ (hKe hx) ξ
+  rcases eq_or_ne η 0 with hη | hη
+  · -- At the zero covector `q` vanishes.
+    have hq0 : q x ξ = 0 := by
+      rw [← hξ, hη, map_zero, ContinuousLinearMap.zero_comp]
+      exact_mod_cast (mem_homogeneousCotangentSymbols_iff.1 hq).1 x
+    rw [hq0]
+    positivity
+  have h := hC (e x) (mem_image_of_mem e hx) η hη
+  rw [chartCotangentSymbol_apply, e.left_inv (hKe hx), hξ, Complex.norm_real,
+    Real.norm_eq_abs] at h
+  calc q x ξ ≤ C * ‖η‖ ^ k := (le_abs_self _).trans h
+    _ ≤ (|C| + 1) * ‖η‖ ^ k :=
+      mul_le_mul_of_nonneg_right (by linarith [le_abs_self C]) (by positivity)
+
+omit [T2Space M] in
+/-- **The lengths of chart frequencies are bounded by positive homogeneous functions on compact
+sets.** Let `q` be a real smooth positively homogeneous function of degree `k ≠ 0` on the cotangent
+bundle, positive at nonzero covectors, such as the squared length `|ξ| ^ 2` of covectors for a
+Riemannian metric (`TauCeti.norm_sq_mem_homogeneousCotangentSymbols`). For a chart `e` of the
+maximal atlas and a compact subset `K` of its source there is `C > 0` such that
+`‖ξₑ‖ ^ k ≤ C q(x, ξ)` at every `x ∈ K` and every covector `ξ ∈ T*ₓM`, where `ξₑ` is the
+frequency dual to `ξ ∘ (de_x)⁻¹`. Together with
+`TauCeti.exists_pos_forall_le_mul_norm_toDual_symm_comp_inverse_mvfderiv_rpow`, `q(x, ξ)` and
+`‖ξₑ‖ ^ k` are comparable over `K`. -/
+theorem exists_pos_forall_norm_toDual_symm_comp_inverse_mvfderiv_rpow_le_mul {k : ℝ}
+    (hk : k ≠ 0) {q : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → ℝ}
+    (hq : (fun x ξ ↦ (q x ξ : ℂ)) ∈ homogeneousCotangentSymbols n M k)
+    (hqpos : ∀ x ξ, ξ ≠ 0 → 0 < q x ξ) {e : OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M) {K : Set M}
+    (hK : IsCompact K) (hKe : K ⊆ e.source) :
+    ∃ C, 0 < C ∧ ∀ x ∈ K, ∀ ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ,
+      ‖(InnerProductSpace.toDual ℝ (CoordinateSpace n)).symm
+          (ξ.comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) e x).inverse)‖ ^ k ≤ C * q x ξ := by
+  have he₁ := IsManifold.maximalAtlas_subset_of_le (show (1 : ℕ∞ω) ≤ ∞ by simp) he
+  -- Bound the inverse `q⁻¹`, homogeneous of degree `-k`, from above.
+  have hqinv : (fun x ξ ↦ ((q x ξ)⁻¹ : ℝ) : (x : M) →
+      (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → ℂ) ∈
+        homogeneousCotangentSymbols n M (-k) := by
+    simpa only [Complex.ofReal_inv] using inv_mem_homogeneousCotangentSymbols hq
+      fun x ξ hξ ↦ Complex.ofReal_ne_zero.2 (hqpos x ξ hξ).ne'
+  obtain ⟨C, hC0, hC⟩ :=
+    exists_pos_forall_le_mul_norm_toDual_symm_comp_inverse_mvfderiv_rpow hqinv he hK hKe
+  refine ⟨C, hC0, fun x hx ξ ↦ ?_⟩
+  set η := (InnerProductSpace.toDual ℝ (CoordinateSpace n)).symm
+    (ξ.comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) e x).inverse)
+  rcases eq_or_ne ξ 0 with rfl | hξ
+  · -- At the zero covector both sides vanish.
+    have hq0 : q x 0 = 0 := by exact_mod_cast (mem_homogeneousCotangentSymbols_iff.1 hq).1 x
+    simp [η, hq0, Real.zero_rpow hk]
+  have hηpos : 0 < ‖η‖ :=
+    norm_pos_iff.2 (toDual_symm_comp_inverse_mvfderiv_ne_zero he₁ (hKe hx) hξ)
+  have hqx := hqpos x ξ hξ
+  have h := hC x hx ξ
+  rw [Real.rpow_neg hηpos.le, inv_le_iff_one_le_mul₀ hqx] at h
+  have hk' : 0 < ‖η‖ ^ k := Real.rpow_pos_of_pos hηpos k
+  rw [← mul_le_mul_iff_of_pos_right (inv_pos.2 hk'), mul_inv_cancel₀ hk'.ne']
+  calc 1 ≤ C * (‖η‖ ^ k)⁻¹ * q x ξ := h
+    _ = C * q x ξ * (‖η‖ ^ k)⁻¹ := by ring
 
 /-! ### The principal symbol on the cotangent bundle -/
 
