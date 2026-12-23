@@ -25,7 +25,9 @@ domain, the `n`-th roots of unity are `1` together with the roots of `∑ k ∈ 
 
 * `IsPrimitiveRoot.eval₂_cyclotomic`: for `e > 0`, a primitive `e`-th root of unity in a domain is
   a root of `cyclotomic e S` along any ring homomorphism `S →+* R`;
-  `IsPrimitiveRoot.aeval_cyclotomic` is the case of an algebra map.
+  `IsPrimitiveRoot.aeval_cyclotomic` is the case of an algebra map, and
+  `IsPrimitiveRoot.aeval_sub_one_cyclotomic_comp_X_add_one` says that `ζ - 1` is a root of
+  `Φ_e(X + 1)` for such a root `ζ`.
 * `Polynomial.nthRoots_one_eq_cons_roots_sum_range_X_pow`: the `n`-th roots of unity are `1`
   together with the roots of `∑ k < n, X ^ k`, over any integral domain.
 * `Polynomial.roots_sum_range_X_pow`, `Polynomial.roots_X_pow_add_one`, and
@@ -64,6 +66,13 @@ theorem aeval_cyclotomic {e : ℕ} {S R : Type*} [CommRing S] [CommRing R] [IsDo
     [Algebra S R] {r : R} (hr : IsPrimitiveRoot r e) : aeval r (cyclotomic e S) = 0 := by
   rw [aeval_def]
   exact hr.eval₂_cyclotomic (algebraMap S R)
+
+/-- For `e > 0` and a primitive `e`-th root of unity `r` in a domain `R` that is an `S`-algebra,
+`r - 1` is a root of the shifted cyclotomic polynomial `Φ_e(X + 1)` over `S`. -/
+theorem aeval_sub_one_cyclotomic_comp_X_add_one {e : ℕ} {S R : Type*} [CommRing S] [CommRing R]
+    [IsDomain R] [NeZero e] [Algebra S R] {r : R} (hr : IsPrimitiveRoot r e) :
+    aeval (r - 1) ((cyclotomic e S).comp (X + 1)) = 0 := by
+  simpa [aeval_comp] using hr.aeval_cyclotomic (S := S)
 
 end IsPrimitiveRoot
 
