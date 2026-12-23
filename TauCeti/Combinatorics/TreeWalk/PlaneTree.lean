@@ -8,7 +8,7 @@ module
 public import TauCeti.Combinatorics.Tree.Plane.DepthFirstWalk
 public import TauCeti.Combinatorics.TreeWalk.Leading
 import TauCeti.Combinatorics.Tree.Plane.Enumeration
-import TauCeti.Data.List.Infix
+import TauCeti.Data.List.DropLastEdge
 
 /-!
 # Plane trees and closed tree walks
@@ -145,11 +145,10 @@ theorem card_filter_sym2_contourAddr_eq {t : PlaneTree α} (ht : t.size = n + 1)
     (hu : u ∈ t.vertices) (hne : u ≠ []) :
     #{i : Fin (2 * n) | s(t.contourAddr i, t.contourAddr (i + 1)) = s(u, u.dropLast)} = 2 := by
   obtain ⟨j, hj, h₁, h₂⟩ := exists_contourAddr_eq_and_contourAddr_add_one_eq_dropLast hu hne
-  have h := (t.toClosedTreeWalk ht).property.1.card_edge j (by omega)
-  simp only [Sym2.eq_iff, toClosedTreeWalk_eq_iff, h₁, h₂] at h
-  simpa only [card_filter, Sym2.eq_iff, Fin.sum_univ_eq_sum_range (fun i ↦
-    if t.contourAddr i = u ∧ t.contourAddr (i + 1) = u.dropLast ∨
-      t.contourAddr i = u.dropLast ∧ t.contourAddr (i + 1) = u then 1 else 0)] using h
+  refine Eq.trans ?_ ((t.toClosedTreeWalk ht).property.1.card_edge j (by omega))
+  rw [← image_fin_univ, filter_image, card_image_of_injective _ Fin.val_injective]
+  refine congrArg card (filter_congr fun i _ ↦ ?_)
+  simp only [Sym2.eq_iff, toClosedTreeWalk_eq_iff, h₁, h₂]
 
 /-- For a proper set `A` of vertices, at least `2 * #A` steps of the depth-first walk start or end
 in `A`. For the set of all vertices of a tree with `n` edges, there are only `2 * n` steps. -/
