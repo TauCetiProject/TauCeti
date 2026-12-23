@@ -9,13 +9,16 @@ public import Mathlib.Algebra.Module.PID
 public import Mathlib.LinearAlgebra.SesquilinearForm.Basic
 public import Mathlib.RingTheory.Length
 
+import TauCeti.RingTheory.Length
+
 /-!
 # Alternating pairings on modules of finite length over a principal ideal domain
 
-Let `R` be a principal ideal domain, `N` a finitely generated Artinian `R`-module, and
+Let `R` be a principal ideal domain, `N` a finitely generated `R`-module, and
 `b : N →ₗ[R] N →ₗ[R] Q` an alternating bilinear map with zero left radical. Assume that `Q` has
 this property: if every scalar that kills `q` also kills `q'`, then `q'` is a multiple of `q`.
-Then `N` is isomorphic to `L × L` for some `R`-module `L`
+Then `N` has finite length (`LinearMap.SeparatingLeft.isArtinian`), and `N` is isomorphic to
+`L × L` for some `R`-module `L`
 (`LinearMap.IsAlt.exists_linearEquiv_prod_self`). So the elementary divisors of `N` come in pairs,
 the length of `N` is even (`LinearMap.IsAlt.even_length`), and the cardinality of `N` is a square
 (`LinearMap.IsAlt.isSquare_natCard`).
@@ -29,11 +32,14 @@ annihilator is the annihilator of `N`, and `y` such that `b x y` has the same an
 (`LinearMap.SeparatingLeft.exists_smul_apply_eq_zero_iff`). Then `N` is the direct sum of
 `R ∙ x`, `R ∙ y` and the common kernel of `b · x` and `b · y`
 (`LinearMap.IsAlt.bijective_coprod`), and `b` has zero left radical on that kernel
-(`LinearMap.IsAlt.separatingLeft_compl₁₂`). These two steps need of `x` and `y` only that every
-scalar that kills `x` also kills `y`.
+(`LinearMap.IsAlt.separatingLeft_compl₁₂`). Both steps need of `x` and `y` only that
+`Ann(b x y) = Ann(x)` and `Ann(x) ⊆ Ann(y)`.
 
 ## Main results
 
+* `LinearMap.SeparatingLeft.isTorsion`: a pairing with zero left radical into a torsion module
+  makes the left module torsion.
+* `LinearMap.SeparatingLeft.isArtinian`: under the condition on `Q`, `N` is Artinian.
 * `LinearMap.IsAlt.exists_linearEquiv_prod_prod`: the splitting `N ≃ ((R ∙ x) × (R ∙ x)) × W`.
 * `LinearMap.IsAlt.exists_linearEquiv_prod_self`: `N ≃ L × L`.
 * `IsFractionRing.mem_span_singleton_of_forall_smul_eq_zero`: `K ⧸ R` satisfies the condition on
@@ -140,6 +146,42 @@ theorem IsAlt.separatingLeft_compl₁₂ (hb : b.IsAlt) (hsep : b.SeparatingLeft
   rw [mem_inf, mem_ker, mem_ker, flip_apply, flip_apply] at hz
   simpa [hz, sub_eq_zero] using h ⟨_, hn⟩
 
+/-- **Zero left radical into a torsion module.** Let `N` be a finitely generated `R`-module and `Q`
+a torsion `R`-module. If `b : M →ₗ[R] N →ₗ[R] Q` has zero left radical, then `M` is torsion. -/
+theorem SeparatingLeft.isTorsion {M : Type*} [AddCommGroup M] [Module R M] [Module.Finite R N]
+    {b : M →ₗ[R] N →ₗ[R] Q} (hQ : Module.IsTorsion R Q) (hb : b.SeparatingLeft) :
+    Module.IsTorsion R M := by
+  intro x
+  have hT : Module.IsTorsion R (range (b x)) := fun q ↦ by
+    obtain ⟨a, ha⟩ := @hQ q
+    exact ⟨a, Subtype.ext ha⟩
+  obtain ⟨d, hd, hd0⟩ := Submodule.annihilator_top_inter_nonZeroDivisors hT
+  refine ⟨⟨d, hd0⟩, hb _ fun n ↦ ?_⟩
+  have h := congr(Subtype.val $((Submodule.mem_annihilator.mp hd) ⟨b x n, n, rfl⟩ mem_top))
+  simpa using h
+
+/-- **Finite length.** Let `R` be a principal ideal domain, `M` and `N` finitely generated
+`R`-modules, and `b : M →ₗ[R] N →ₗ[R] Q` with zero left radical. Assume of `Q`: if every scalar
+that kills `q` also kills `q'`, then `q' ∈ R ∙ q`. Then `M` is Artinian. -/
+theorem SeparatingLeft.isArtinian {M : Type*} [AddCommGroup M] [Module R M] [IsDomain R]
+    [IsPrincipalIdealRing R] [Module.Finite R M] [Module.Finite R N] {b : M →ₗ[R] N →ₗ[R] Q}
+    (hb : b.SeparatingLeft) (hQ : ∀ q q' : Q, (∀ r : R, r • q = 0 → r • q' = 0) → q' ∈ R ∙ q) :
+    IsArtinian R M := by
+  by_cases hR : IsField R
+  · let := hR.toField
+    infer_instance
+  have hT : Module.IsTorsion R Q := fun q ↦ by
+    by_contra h
+    have h0 (r : R) (hr : r • q = 0) : r = 0 :=
+      by_contra fun hr0 ↦ h ⟨⟨r, mem_nonZeroDivisors_of_ne_zero hr0⟩, hr⟩
+    refine hR ⟨exists_pair_ne R, mul_comm, fun {a} ha ↦ ?_⟩
+    obtain ⟨c, hc⟩ := mem_span_singleton.mp (hQ (a • q) q fun r hr ↦ by
+      rw [(mul_eq_zero.mp (h0 (r * a) (by rw [mul_smul, hr]))).resolve_right ha, zero_smul])
+    refine ⟨c, ?_⟩
+    rw [mul_comm, ← sub_eq_zero]
+    exact h0 _ (by rw [sub_smul, mul_smul, hc, one_smul, sub_self])
+  exact (isFiniteLength_iff_isNoetherian_isArtinian.mp (hb.isTorsion hT).isFiniteLength).2
+
 /-- **Splitting off two isomorphic cyclic summands.** Let `R` be a principal ideal domain, `N` a
 nontrivial finitely generated `R`-module, and `b` alternating with zero left radical. Assume of `Q`:
 if every scalar that kills `q` also kills `q'`, then `q' ∈ R ∙ q`. Then there are `x ≠ 0` and a
@@ -169,15 +211,16 @@ theorem IsAlt.exists_linearEquiv_prod_prod [IsDomain R] [IsPrincipalIdealRing R]
       ((LinearEquiv.refl R _).prodCongr e).prodCongr (LinearEquiv.refl R _)
 
 /-- **An alternating pairing with zero left radical pairs the elementary divisors.** Let `R` be a
-principal ideal domain, `N` a finitely generated Artinian `R`-module, and `b` alternating with zero
-left radical. Assume of `Q`: if every scalar that kills `q` also kills `q'`, then `q' ∈ R ∙ q`.
+principal ideal domain, `N` a finitely generated `R`-module, and `b` alternating with zero left
+radical. Assume of `Q`: if every scalar that kills `q` also kills `q'`, then `q' ∈ R ∙ q`.
 Then `N ≃ₗ[R] L × L` for some `R`-module `L`. -/
 theorem IsAlt.exists_linearEquiv_prod_self [IsDomain R] [IsPrincipalIdealRing R]
-    [Module.Finite R N] [IsArtinian R N] (hb : b.IsAlt) (hsep : b.SeparatingLeft)
+    [Module.Finite R N] (hb : b.IsAlt) (hsep : b.SeparatingLeft)
     (hQ : ∀ q q' : Q, (∀ r : R, r • q = 0 → r • q' = 0) → q' ∈ R ∙ q) :
     ∃ (L : Type v) (_ : AddCommGroup L) (_ : Module R L), Nonempty (N ≃ₗ[R] L × L) := by
   induction hn : Module.length R N using WellFoundedLT.induction generalizing N with
   | _ n ih =>
+  have : IsArtinian R N := hsep.isArtinian hQ
   rcases subsingleton_or_nontrivial N with hN | hN
   · exact ⟨PUnit, _, _, ⟨LinearEquiv.ofSubsingleton _ _⟩⟩
   obtain ⟨x, W, hx0, hW, ⟨e⟩⟩ := hb.exists_linearEquiv_prod_prod hsep hQ
@@ -192,22 +235,22 @@ theorem IsAlt.exists_linearEquiv_prod_self [IsDomain R] [IsPrincipalIdealRing R]
   exact ⟨(R ∙ x) × L, _, _,
     ⟨e ≪≫ₗ (LinearEquiv.refl R _).prodCongr f ≪≫ₗ LinearEquiv.prodProdProdComm R _ _ _ _⟩⟩
 
-/-- Let `R` be a principal ideal domain, `N` a finitely generated Artinian `R`-module, and `b`
+/-- Let `R` be a principal ideal domain, `N` a finitely generated `R`-module, and `b`
 alternating with zero left radical. Assume of `Q`: if every scalar that kills `q` also kills `q'`,
 then `q' ∈ R ∙ q`. Then the length of `N` is even. -/
 theorem IsAlt.even_length [IsDomain R] [IsPrincipalIdealRing R] [Module.Finite R N]
-    [IsArtinian R N] (hb : b.IsAlt) (hsep : b.SeparatingLeft)
+    (hb : b.IsAlt) (hsep : b.SeparatingLeft)
     (hQ : ∀ q q' : Q, (∀ r : R, r • q = 0 → r • q' = 0) → q' ∈ R ∙ q) :
     Even (Module.length R N) := by
   obtain ⟨L, _, _, ⟨e⟩⟩ := hb.exists_linearEquiv_prod_self hsep hQ
   rw [e.length_eq, Module.length_prod]
   exact ⟨_, rfl⟩
 
-/-- Let `R` be a principal ideal domain, `N` a finitely generated Artinian `R`-module, and `b`
+/-- Let `R` be a principal ideal domain, `N` a finitely generated `R`-module, and `b`
 alternating with zero left radical. Assume of `Q`: if every scalar that kills `q` also kills `q'`,
 then `q' ∈ R ∙ q`. Then `Nat.card N` is a square. -/
 theorem IsAlt.isSquare_natCard [IsDomain R] [IsPrincipalIdealRing R] [Module.Finite R N]
-    [IsArtinian R N] (hb : b.IsAlt) (hsep : b.SeparatingLeft)
+    (hb : b.IsAlt) (hsep : b.SeparatingLeft)
     (hQ : ∀ q q' : Q, (∀ r : R, r • q = 0 → r • q' = 0) → q' ∈ R ∙ q) :
     IsSquare (Nat.card N) := by
   obtain ⟨L, _, _, ⟨e⟩⟩ := hb.exists_linearEquiv_prod_self hsep hQ
@@ -254,10 +297,10 @@ variable {R : Type u} {K : Type v} {N : Type w} [CommRing R] [IsDomain R] [IsPri
   [Field K] [Algebra R K] [IsFractionRing R K] [AddCommGroup N] [Module R N]
 
 /-- **Alternating pairings with values in `K ⧸ R`.** Let `R` be a principal ideal domain with
-fraction field `K`, `N` a finitely generated Artinian `R`-module, and
+fraction field `K`, `N` a finitely generated `R`-module, and
 `b : N →ₗ[R] N →ₗ[R] K ⧸ R` alternating with zero left radical. Then `N ≃ₗ[R] L × L` for some
 `R`-module `L`. -/
-theorem exists_linearEquiv_prod_self_of_isFractionRing [Module.Finite R N] [IsArtinian R N]
+theorem exists_linearEquiv_prod_self_of_isFractionRing [Module.Finite R N]
     {b : N →ₗ[R] N →ₗ[R] K ⧸ (1 : Submodule R K)} (hb : b.IsAlt) (hsep : b.SeparatingLeft) :
     ∃ (L : Type w) (_ : AddCommGroup L) (_ : Module R L), Nonempty (N ≃ₗ[R] L × L) :=
   hb.exists_linearEquiv_prod_self hsep fun _ _ ↦
