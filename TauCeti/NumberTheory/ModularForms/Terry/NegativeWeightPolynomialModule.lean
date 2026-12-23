@@ -9,7 +9,7 @@ public import Mathlib.NumberTheory.ModularForms.LevelOne.GradedRing
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 public import TauCeti.NumberTheory.ModularForms.LevelOne.E4Discriminant
 public import TauCeti.NumberTheory.ModularForms.LevelOne.WeaklyHolomorphic
-public import TauCeti.NumberTheory.ModularForms.WeakForm
+public import TauCeti.NumberTheory.ModularForms.WeakForm.Basic
 
 /-!
 # Negative-weight level-one weak forms
