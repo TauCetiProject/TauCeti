@@ -210,7 +210,8 @@ theorem smooth_iff_forall_isClosed_preimage_subset_smoothLocus (f : X ⟶ S)
     ⟨f x, fun H ↦ hx ((f.mem_fiberSubsetOpen _ _).1 H x rfl)⟩
   exact hs ((f.mem_fiberSubsetOpen _ s).2 fun _ hy ↦ h s hsc hy)
 
-/-- For a universally closed morphism this is the largest smooth base open. -/
+/-- For universally closed `f`, the restriction `f ∣_ U` is smooth exactly when
+`U ≤ f.fiberSubsetOpen f.smoothLocus`, so this is the largest base open over which `f` is smooth. -/
 theorem smooth_restrict_iff_le_fiberSubsetOpen (f : X ⟶ S) [LocallyOfFinitePresentation f]
     [UniversallyClosed f] (U : S.Opens) :
     Smooth (f ∣_ U) ↔ U ≤ f.fiberSubsetOpen f.smoothLocus := by
