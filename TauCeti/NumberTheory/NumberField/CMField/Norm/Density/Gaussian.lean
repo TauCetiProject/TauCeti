@@ -7,10 +7,12 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.Norm.Density
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
-public import TauCeti.NumberTheory.NumberField.Global.Adeles.FundamentalDomain
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.BorelSpace
 import Mathlib.MeasureTheory.Integral.Pi
-import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
+import TauCeti.Algebra.Group.AddChar.Basic
+import TauCeti.Analysis.Complex.Circle.BigOperators
 import TauCeti.Analysis.SpecialFunctions.Gaussian.NormDensity
+import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Basic
 
 /-!
 # The Gaussian at the infinite places against the norm density
@@ -32,7 +34,7 @@ of `TauCeti.normDensity`, and `δ(Φ₀, α)` is the standard norm density
 
 At each infinite place the factor `π^n a^{n-1} e^{-a} / (n − 1)!` is the density at `a` of
 `w ↦ ∑_i ‖w_i‖²` against the Gaussian on `ℂ^n`, by Laplace's integral
-(`TauCeti.integral_fourierChar_smul_integral_cexp_neg_sum_norm_sq_mul_fourierChar`); this is the
+(`TauCeti.integral_fourierChar_mul_integral_cexp_neg_norm_sq_pow`); this is the
 archimedean factor of Siegel's formula for the number of vectors of norm `α` in a definite
 hermitian lattice. The identities are between Bochner integrals and need no integrability.
 
@@ -64,53 +66,6 @@ namespace TauCeti
 
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {ι : Type*} [Fintype ι]
 
-/-- The Gaussian-character integral over `ℂ^ι` is the `|ι|`-th power of the one over `ℂ`. -/
-private theorem integral_pi_cexp_neg_norm_sq_mul_fourierChar (t : ℝ) :
-    ∫ x : ι → ℂ, Complex.exp (-(∑ j, ‖x j‖ ^ 2 : ℝ)) *
-        Real.fourierChar (t * (∑ j, ‖x j‖ ^ 2) / 2) =
-      (∫ w : ℂ, Complex.exp (-(‖w‖ ^ 2 : ℝ)) * Real.fourierChar (t * ‖w‖ ^ 2 / 2)) ^
-        Fintype.card ι := by
-  rw [← integral_fintype_prod_volume_eq_pow]
-  refine integral_congr_ae (.of_forall fun x ↦ ?_)
-  simp only [Real.fourierChar_apply, ← Complex.exp_add, ← Complex.exp_sum]
-  congr 1
-  push_cast
-  simp only [Finset.mul_sum, Finset.sum_div, Finset.sum_mul, ← Finset.sum_neg_distrib,
-    ← Finset.sum_add_distrib]
-
-/-- The character `𝐞` turns finite sums into products. -/
-private theorem coe_fourierChar_sum {κ : Type*} (s : Finset κ) (f : κ → ℝ) :
-    (Real.fourierChar (∑ i ∈ s, f i) : ℂ) = ∏ i ∈ s, (Real.fourierChar (f i) : ℂ) := by
-  simp only [Real.fourierChar_apply, ← Complex.exp_sum]
-  push_cast
-  simp only [Finset.mul_sum, Finset.sum_mul]
-
-/-- **The archimedean factor at one place**: for `n = |ι| ≥ 2` and `a > 0`,
-`∫_s 𝐞(s a) (∫_ℂ exp (-‖w‖²) 𝐞(-s ‖w‖²) dw)^n ds = π^n a^{n-1} e^{-a} / (n − 1)!`. -/
-private theorem integral_fourierChar_mul_integral_cexp_neg_norm_sq_pow
-    (hι : 2 ≤ Fintype.card ι) {a : ℝ} (ha : 0 < a) :
-    ∫ s : ℝ, (Real.fourierChar (s * a) : ℂ) *
-        (∫ w : ℂ, Complex.exp (-(‖w‖ ^ 2 : ℝ)) * Real.fourierChar (-(s * ‖w‖ ^ 2))) ^
-          Fintype.card ι =
-      ((Real.pi ^ Fintype.card ι * a ^ (Fintype.card ι - 1) * Real.exp (-a) /
-        (Fintype.card ι - 1).factorial : ℝ) : ℂ) := by
-  have h := integral_fourierChar_smul_integral_cexp_neg_sum_norm_sq_mul_fourierChar hι ha
-  simp_rw [integral_pi_cexp_neg_norm_sq_mul_fourierChar (ι := ι)] at h
-  set M : ℝ → ℂ := fun t ↦ Real.fourierChar (-t * a / 2) •
-    (∫ w : ℂ, Complex.exp (-(‖w‖ ^ 2 : ℝ)) * Real.fourierChar (t * ‖w‖ ^ 2 / 2)) ^
-      Fintype.card ι
-  -- The integrand at `s` is `M` at `-2 s`.
-  have h_eq (s : ℝ) : (Real.fourierChar (s * a) : ℂ) *
-      (∫ w : ℂ, Complex.exp (-(‖w‖ ^ 2 : ℝ)) * Real.fourierChar (-(s * ‖w‖ ^ 2))) ^
-        Fintype.card ι = M (-2 * s) := by
-    have e₁ : -(-2 * s) * a / 2 = s * a := by ring
-    have e₂ (w : ℂ) : -2 * s * ‖w‖ ^ 2 / 2 = -(s * ‖w‖ ^ 2) := by ring
-    simp only [M, Circle.smul_def, e₁, e₂, smul_eq_mul]
-  simp_rw [h_eq]
-  rw [Measure.integral_comp_mul_left M (-2), h]
-  norm_num [Complex.ofReal_exp]
-  ring
-
 open Classical in
 /-- **The Gaussian against a character at the infinite places of one adele**: for real `z_v`,
 `∫_{E_∞} ∏_v exp (-‖x_v‖²) 𝐞(-z_v ‖x_v‖²) dx = ∏_v ∫_ℂ exp (-‖w‖²) 𝐞(-z_v ‖w‖²) dw`, for
@@ -124,23 +79,28 @@ private theorem integral_prod_cexp_neg_norm_sq_mul_fourierChar (z : InfinitePlac
   have : IsEmpty {w : InfinitePlace E // w.IsReal} :=
     ⟨fun w ↦ InfinitePlace.not_isReal_iff_isComplex.2 (hc w.val) w.property⟩
   let e : mixedEmbedding.mixedSpace E ≃ᵐ InfiniteAdeleRing E :=
-    { toEquiv := (InfiniteAdeleRing.ringEquiv_mixedSpace E).symm.toEquiv
-      measurable_toFun := (InfiniteAdeleRing.continuous_ringEquiv_mixedSpace_symm E).measurable
-      measurable_invFun := (InfiniteAdeleRing.continuous_ringEquiv_mixedSpace E).measurable }
+    (InfiniteAdeleRing.homeomorphMixedSpace E).symm.toMeasurableEquiv
+  have he : ⇑e = ⇑(InfiniteAdeleRing.ringEquiv_mixedSpace E).symm := by
+    rw [Homeomorph.toMeasurableEquiv_coe, InfiniteAdeleRing.coe_homeomorphMixedSpace_symm]
   let κ : ({w : InfinitePlace E // w.IsComplex} → ℂ) → InfiniteAdeleRing E :=
     fun u ↦ (InfiniteAdeleRing.ringEquiv_mixedSpace E).symm (0, u)
-  have hκ : MeasurableEmbedding κ := e.measurableEmbedding.comp (measurableEmbedding_prodMk_left 0)
+  have hκ : MeasurableEmbedding κ := by
+    have h := e.measurableEmbedding.comp (measurableEmbedding_prodMk_left 0)
+    rwa [he] at h
   -- With no real places, the mixed space is `ℂ^f` and its volume is the image of that of `ℂ^f`.
-  have h₀ : (volume : Measure ({w : InfinitePlace E // w.IsReal} → ℝ)) = Measure.dirac 0 := by
-    rw [volume_pi]
-    exact Measure.pi_of_empty _ 0
   have h_map : (volume : Measure (mixedEmbedding.mixedSpace E)).map
       (InfiniteAdeleRing.ringEquiv_mixedSpace E).symm = volume.map κ := by
     calc (volume : Measure (mixedEmbedding.mixedSpace E)).map
           (InfiniteAdeleRing.ringEquiv_mixedSpace E).symm =
-        ((volume : Measure ({w : InfinitePlace E // w.IsReal} → ℝ)).prod volume).map e := rfl
-      _ = (volume.map (Prod.mk 0)).map e := by rw [h₀, Measure.dirac_prod]
-      _ = volume.map κ := Measure.map_map e.measurable measurable_prodMk_left
+        ((volume : Measure ({w : InfinitePlace E // w.IsReal} → ℝ)).prod volume).map e := by
+          rw [he, Measure.volume_eq_prod]
+      _ = (volume.map (Prod.mk 0)).map e := by
+          rw [Measure.volume_pi_eq_dirac (0 : {w : InfinitePlace E // w.IsReal} → ℝ),
+            Measure.dirac_prod]
+      _ = volume.map κ := by
+          -- `κ` is `(ringEquiv_mixedSpace E).symm ∘ Prod.mk 0` by definition
+          rw [Measure.map_map e.measurable measurable_prodMk_left, he]
+          rfl
   -- The component of `κ u` at `v` has the norm of `u_v`.
   have h_norm (u : {w : InfinitePlace E // w.IsComplex} → ℂ) (v : InfinitePlace E) :
       ‖κ u v‖ = ‖u ⟨v, hc v⟩‖ := by
@@ -148,7 +108,7 @@ private theorem integral_prod_cexp_neg_norm_sq_mul_fourierChar (z : InfinitePlac
     rw [InfiniteAdeleRing.ringEquiv_mixedSpace_apply] at h
     have h₂ := congrFun (congrArg Prod.snd h) ⟨v, hc v⟩
     dsimp only at h₂
-    rw [← h₂, (isometry_extensionEmbedding v).norm_map_of_map_zero (map_zero _)]
+    rw [← h₂, norm_extensionEmbedding]
   let F (v : InfinitePlace E) (w : ℂ) : ℂ :=
     Complex.exp (-(‖w‖ ^ 2 : ℝ)) * Real.fourierChar (-(z v * ‖w‖ ^ 2))
   let ec := Equiv.subtypeUnivEquiv hc
@@ -180,14 +140,15 @@ private theorem integral_gaussian_mul_fourierChar_pi (z a : InfinitePlace E → 
         (∏ v, (Real.fourierChar (z v * a v) : ℂ)) * ∏ i, ∏ v,
           Complex.exp (-(‖x i v‖ ^ 2 : ℝ)) * Real.fourierChar (-(z v * ‖x i v‖ ^ 2)) := by
     rw [Finset.prod_comm, ← Finset.prod_mul_distrib, Finset.sum_comm (γ := ι),
-      ← Finset.sum_neg_distrib, Real.exp_sum, ← Finset.sum_neg_distrib, coe_fourierChar_sum]
+      ← Finset.sum_neg_distrib, Real.exp_sum, ← Finset.sum_neg_distrib, AddChar.map_sum_eq_prod,
+      Circle.coe_prod]
     push_cast
     rw [← Finset.prod_mul_distrib]
     refine Finset.prod_congr rfl fun v _ ↦ ?_
     have h_arg : -(z v * (∑ i, ‖x i v‖ ^ 2 - a v)) = z v * a v + ∑ i, -(z v * ‖x i v‖ ^ 2) := by
       rw [Finset.sum_neg_distrib, ← Finset.mul_sum]
       ring
-    rw [h_arg, AddChar.map_add_eq_mul, Circle.coe_mul, coe_fourierChar_sum,
+    rw [h_arg, AddChar.map_add_eq_mul, Circle.coe_mul, AddChar.map_sum_eq_prod, Circle.coe_prod,
       ← Finset.sum_neg_distrib, Complex.exp_sum, Finset.prod_mul_distrib]
     ring
   simp_rw [h_eq]
