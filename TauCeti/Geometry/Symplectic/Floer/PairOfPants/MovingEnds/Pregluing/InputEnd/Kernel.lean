@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Pregluing
 import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Analysis.Fredholm.Criteria
 import TauCeti.Analysis.Normed.Operator.Surjective
+import TauCeti.Geometry.Symplectic.Floer.Pregluing.Rotation
 import TauCeti.Geometry.Symplectic.Floer.Translation.Sobolev
 
 /-!
@@ -440,27 +441,22 @@ theorem eventually_forall_projKerOfRightInverse_endPreglue_bijective_preglueAffi
     exists_forall_pos_eventually_floerConformalJetCoeff_preglueAffineEnd_glued_of_movingEnds ω ha
       hsep i hT₀ hKH hH hHs hJi hJip hJ hJeq hKs hKt hx hxp hu hF hv hvp hvF hvB hκ hux hdux hvx
       hdvx hM
+  have hHv : ContDiff ℝ 2 (uncurry fun (p : ℝ × ℝ) ↦ H p.2) :=
+    hHs.comp (contDiff_fst.snd.prodMk contDiff_snd)
   have hτ := fst_movingEndsInputUnitTangent_sq_add_snd_sq (ha i)
-  obtain ⟨hRot, hRot', hFv⟩ := ω.memLp_rotation_and_floerJetCoeff (Hv := fun p ↦ H p.2)
-    (hHs.comp (contDiff_fst.snd.prodMk contDiff_snd)) hJi hv
+  obtain ⟨hRot, hRot', hFv⟩ := ω.memLp_rotation_and_floerJetCoeff hHv hJi hv
     (continuous_movingEndsInputUnitTangent (a i)) hτ hvB
   -- Read in the chart of the input end, the cylinder piece is `D_v` followed by an invertible
   -- rotation, so it has the kernel of `D_v`.
-  have hker := ker_jetOperator_comp_comp hRot hFv
-    (.of_forall fun ζ ↦ Function.LeftInverse.injective
-      (DFunLike.congr_fun ((Ji ζ.2 (v ζ)).rotation_neg_comp_rotation (hτ ζ))))
-    (CylinderSobolev.H1 V).subtypeL
+  have hker := ω.ker_jetOperator_rotation_comp_floerJetCoeff hHv hJi hv
+    (continuous_movingEndsInputUnitTangent (a i)) hτ hvB
   have := finiteDimensional_ker_jetOperator_floerConformalJetCoeff
     {z : ℝ × ℝ | ∀ j, Complex.equivRealProdCLM.symm z ≠ c j} (movingEndsWeight c) ω
     (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
     (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y 1)
     (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y Complex.I) u
-  have : FiniteDimensional ℝ ((jetOperator 2 StripSobolev.stripMeasure fun ζ ↦
-      ((Ji ζ.2 (v ζ)).rotation (movingEndsInputUnitTangent (a i) ζ)).comp
-        (ω.floerJetCoeff (fun p y ↦ (Ji p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-          (fun p ↦ H p.2) v ζ)).comp (CylinderSobolev.H1 V).subtypeL).ker := by
-    rw [hker, ← floerSobolevOperator_def]
-    infer_instance
+  have := ω.finiteDimensional_ker_jetOperator_rotation_comp_floerJetCoeff hHv hJi hv
+    (continuous_movingEndsInputUnitTangent (a i)) hτ hvB
   rw [floerConformalSobolevOperator_def] at hQu
   rw [floerSobolevOperator_def] at hQv
   -- The gluing isomorphism of the kernels at the input end `i`, for the coefficient fields of
@@ -471,8 +467,7 @@ theorem eventually_forall_projKerOfRightInverse_endPreglue_bijective_preglueAffi
       (jetOperator_comp_comp_operatorMultiplication_eq_id hRot hRot' hFv
         (.of_forall fun ζ ↦ (Ji ζ.2 (v ζ)).rotation_comp_rotation_neg (hτ ζ)) hQv) B C₁
   filter_upwards [hglued δ hδ, eventually_ge_atTop R₀] with R ⟨hM', hM'B, hcore, hend⟩ hR
-  rw [floerConformalSobolevOperator_def, floerConformalSobolevOperator_def,
-    floerSobolevOperator_def, ← hker]
+  rw [floerConformalSobolevOperator_def, floerConformalSobolevOperator_def, ← hker]
   exact hbij R hR _ hM' hM'B hcore hend
 
 /-- **The kernel along a rigid sphere with moving input ends glued to an index-one cylinder at an

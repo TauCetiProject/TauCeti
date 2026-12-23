@@ -178,30 +178,23 @@ variable {A} in
 the identity of `Ind_H^G σ` under Frobenius reciprocity (`resIndHomEquiv_symm_apply`). -/
 noncomputable def indEvalOne (Y : SmoothRep.{max v w} A H) :
     Rep.res H.subtype ((indFunctor A H).obj Y).obj ⟶ Y.obj :=
-  Rep.ofHom ⟨LinearMap.proj 1 ∘ₗ (Y.obj.ρ.coindV H.subtype).subtype ∘ₗ
-      (Y.obj.ρ.coind H.subtype).smoothVectors.toSubmodule.subtype, fun h ↦ by
-    ext f
-    simpa using f.val.property h 1⟩
+  Rep.ofHom ((Y.obj.ρ.coindEvalOne H.subtype).comp
+    ((Y.obj.ρ.coind H.subtype).smoothVectors.subtype.res H.subtype))
 
 variable {A H}
 
 /-- Evaluation at `1` sends `f` to `f 1`. -/
 theorem indEvalOne_hom_apply (Y : SmoothRep.{max v w} A H)
-    (f : ((indFunctor A H).obj Y).obj) : (indEvalOne H Y).hom f = f.val.val 1 :=
-  (rfl)
+    (f : ((indFunctor A H).obj Y).obj) : (indEvalOne H Y).hom f = f.val.val 1 := by
+  simp [indEvalOne]
 
 /-- **Evaluation at `1` is nonzero on every nonzero subrepresentation of `Ind_H^G σ`.** -/
 theorem eq_bot_of_forall_mem_indEvalOne_eq_zero (Y : SmoothRep.{max v w} A H)
     (P : Subrepresentation ((indFunctor A H).obj Y).obj.ρ)
-    (hP : ∀ f ∈ P, (indEvalOne H Y).hom f = 0) : P = ⊥ := by
-  ext f
-  refine ⟨fun hf ↦ Subrepresentation.mem_bot.2 ?_,
-    fun hf ↦ (Subrepresentation.mem_bot.1 hf) ▸ P.toSubmodule.zero_mem⟩
-  ext g
-  -- The value of `f` at `g` is the value at `1` of its translate `g • f`, which lies in `P`.
-  have h := hP _ (P.apply_mem_toSubmodule g hf)
-  rw [indEvalOne_hom_apply, indFunctor_obj_ρ_apply_val_val, one_mul] at h
-  simpa using h
+    (hP : ∀ f ∈ P, (indEvalOne H Y).hom f = 0) : P = ⊥ :=
+  Representation.eq_bot_of_forall_mem_coindEvalOne_eq_zero
+    (Φ := (Y.obj.ρ.coind H.subtype).smoothVectors.subtype)
+    (Subrepresentation.subtype_injective _) hP
 
 /-- **Evaluation at `1` on `Ind_H^G σ` is surjective** when `G` is nonarchimedean. -/
 theorem indEvalOne_surjective [NonarchimedeanGroup G] (Y : SmoothRep.{max v w} A H) :
@@ -282,7 +275,7 @@ theorem resIndHomEquiv_symm_apply {X : SmoothRep.{max v w} A G} {Y : SmoothRep.{
     (F : X ⟶ (indFunctor A H).obj Y) :
     (resIndHomEquiv X Y).symm F = Rep.resMap H.subtype F.hom ≫ indEvalOne H Y := by
   ext x
-  exact resIndHomEquiv_symm_apply_hom_apply F x
+  exact (resIndHomEquiv_symm_apply_hom_apply F x).trans (indEvalOne_hom_apply Y (F.hom.hom x)).symm
 
 variable (A H) in
 /-- **Frobenius reciprocity for smooth induction**, as an adjunction: restriction from `G` to `H`
@@ -320,7 +313,7 @@ theorem resIndAdjunction_counit_app_hom (Y : SmoothRep.{max v w} A H) :
     ((resIndAdjunction A H).counit.app Y).hom = indEvalOne H Y := by
   rw [← Adjunction.homEquiv_symm_id]
   ext x
-  exact resIndHomEquiv_symm_apply_hom_apply (𝟙 _) x
+  exact (resIndHomEquiv_symm_apply_hom_apply (𝟙 _) x).trans (indEvalOne_hom_apply Y x).symm
 
 /-- The counit of `resIndAdjunction` sends `f` to `f 1`. -/
 theorem resIndAdjunction_counit_app_hom_hom_apply (Y : SmoothRep.{max v w} A H)

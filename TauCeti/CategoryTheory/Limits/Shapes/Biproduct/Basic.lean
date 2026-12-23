@@ -88,6 +88,34 @@ the images of two maps `f`, `g` with the image of `biprod.desc f g`
 
 public section
 
+namespace CategoryTheory.Limits.biproduct
+
+variable {C ι : Type*} [Category* C] [HasZeroMorphisms C] {L : ι → C} [HasBiproduct L] {X : C}
+
+/-- Descending a family supported at one summand is projection onto that summand followed
+by its component map. -/
+@[simp]
+theorem desc_single [DecidableEq ι] (i : ι) (g : L i ⟶ X) :
+    biproduct.desc (Pi.single i g) = biproduct.π L i ≫ g := by
+  refine biproduct.hom_ext' _ _ fun j ↦ ?_
+  by_cases h : j = i
+  · subst j
+    simp
+  · simp [Pi.single_eq_of_ne h, biproduct.ι_π_ne_assoc _ h]
+
+/-- A morphism to a biproduct factors through its only possibly nonzero component. -/
+theorem comp_π_comp_ι_of_subsingleton (i : ι)
+    (horth : ∀ j, j ≠ i → Subsingleton (X ⟶ L j)) (g : X ⟶ ⨁ L) :
+    (g ≫ biproduct.π L i) ≫ biproduct.ι L i = g := by
+  apply biproduct.hom_ext
+  intro j
+  by_cases h : j = i
+  · subst j
+    simp
+  · exact (horth j h).elim _ _
+
+end CategoryTheory.Limits.biproduct
+
 namespace CategoryTheory.CommSq
 
 open Limits

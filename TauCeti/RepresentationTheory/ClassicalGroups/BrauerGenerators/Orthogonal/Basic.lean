@@ -263,9 +263,9 @@ loop. -/
 @[simp]
 theorem orthogonalCupCap_mul_self :
     orthogonalCupCap k n * orthogonalCupCap k n = (n : k) • orthogonalCupCap k n := by
-  refine LinearMap.ext fun x => ?_
-  rw [mul_apply_eq_comp, LinearMap.smul_apply, orthogonalCupCap_apply, orthogonalCupCap_apply,
-    orthogonalCap_comp_orthogonalCup_apply, ← smul_eq_mul, map_smul]
+  rw [Module.End.mul_eq_comp, orthogonalCupCap, LinearMap.comp_assoc,
+    ← LinearMap.comp_assoc _ (orthogonalCup k n), orthogonalCap_comp_orthogonalCup,
+    LinearMap.smul_comp, LinearMap.id_comp, LinearMap.comp_smul]
 
 /-- **The relation `s² = 1`**: the crossing is an involution.
 
@@ -297,19 +297,14 @@ theorem orthogonalCap_comp_permTensorAction_swap :
 /-- **The relation `s e = e`**: the crossing is absorbed by the cup on top of `e`. -/
 theorem permTensorAction_swap_mul_orthogonalCupCap :
     permTensorAction k n 2 (Equiv.swap 0 1) * orthogonalCupCap k n = orthogonalCupCap k n := by
-  refine LinearMap.ext fun x => ?_
-  simpa only [mul_apply_eq_comp, orthogonalCupCap_apply, LinearMap.coe_comp,
-    Function.comp_apply] using
-    LinearMap.congr_fun (permTensorAction_swap_comp_orthogonalCup k n) (orthogonalCap k n x)
+  rw [Module.End.mul_eq_comp, orthogonalCupCap, ← LinearMap.comp_assoc,
+    permTensorAction_swap_comp_orthogonalCup]
 
 /-- **The relation `e s = e`**: the crossing is absorbed by the cap at the bottom of `e`. -/
 theorem orthogonalCupCap_mul_permTensorAction_swap :
     orthogonalCupCap k n * permTensorAction k n 2 (Equiv.swap 0 1) = orthogonalCupCap k n := by
-  refine LinearMap.ext fun x => ?_
-  simpa only [mul_apply_eq_comp, orthogonalCupCap_apply, LinearMap.coe_comp,
-    Function.comp_apply] using
-    congrArg (orthogonalCup k n)
-      (LinearMap.congr_fun (orthogonalCap_comp_permTensorAction_swap k n) x)
+  rw [Module.End.mul_eq_comp, orthogonalCupCap, LinearMap.comp_assoc,
+    orthogonalCap_comp_permTensorAction_swap]
 
 end Generators
 
@@ -426,12 +421,9 @@ theorem tensorPower_comp_orthogonalCup (g : Matrix.orthogonalGroup (Fin n) k) :
 of the statement that the diagram action and the orthogonal action centralize one another. -/
 theorem commute_orthogonalCupCap_tensorPower (g : Matrix.orthogonalGroup (Fin n) k) :
     Commute (orthogonalCupCap k n) ((stdOrthogonalRep k n).tensorPower 2 g) := by
-  have hcap := LinearMap.congr_fun (orthogonalCap_comp_tensorPower k n g)
-  have hcup := LinearMap.congr_fun (tensorPower_comp_orthogonalCup k n g)
-  simp only [LinearMap.coe_comp, Function.comp_apply] at hcap hcup
-  refine LinearMap.ext fun x => ?_
-  rw [mul_apply_eq_comp, mul_apply_eq_comp, orthogonalCupCap_apply, orthogonalCupCap_apply,
-    hcap x, hcup (orthogonalCap k n x)]
+  rw [commute_iff_eq, Module.End.mul_eq_comp, Module.End.mul_eq_comp, orthogonalCupCap,
+    LinearMap.comp_assoc, orthogonalCap_comp_tensorPower, ← LinearMap.comp_assoc,
+    tensorPower_comp_orthogonalCup]
 
 end CommRing
 

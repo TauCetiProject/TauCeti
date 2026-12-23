@@ -44,6 +44,8 @@ is equivalent to generation of the coordinate ring by matrix coefficients and th
   of the coordinate morphism for any basis.
 * `TauCeti.Comodule.isFaithful_iff_matrixCoefficientSubalgebra_sup_antipode_eq_top`: the
   matrix-coefficient criterion for faithfulness.
+* `TauCeti.Comodule.IsFaithful.matrixCoefficientSubalgebra_sup_antipode_eq_top`: the generation
+  statement for a faithful comodule, without a choice of basis.
 * `TauCeti.Comodule.isFaithful_corestrict_of_surjective`: corestriction along a surjective
   bialgebra morphism preserves faithfulness.
 * `TauCeti.Comodule.pointsAction_injective_of_isFaithful`: a faithful comodule separates
@@ -325,6 +327,16 @@ theorem isFaithful_iff_matrixCoefficientSubalgebra_sup_antipode_eq_top
   rw [isFaithful_iff_isClosedImmersion_coordinateGroupSchemeHom (b := b),
     isClosedImmersion_coordinateGroupSchemeHom_iff_matrixCoefficientSubalgebra_sup_antipode_eq_top]
 
+/-- The matrix coefficients of a faithful comodule and their antipode images generate the coordinate
+Hopf algebra. -/
+theorem IsFaithful.matrixCoefficientSubalgebra_sup_antipode_eq_top
+    (hV : IsFaithful (k := k) (H := H) (V := V)) :
+    matrixCoefficientSubalgebra (R := k) (C := H) (M := V) ⊔
+      (matrixCoefficientSubalgebra (R := k) (C := H) (M := V)).map
+        (HopfAlgebra.antipodeAlgHom k H) = ⊤ := by
+  obtain ⟨_, b, _⟩ := isFaithful_def.mp hV
+  exact (isFaithful_iff_matrixCoefficientSubalgebra_sup_antipode_eq_top b).mp hV
+
 /-- A faithful comodule separates algebra-valued points. -/
 theorem pointsAction_injective_of_isFaithful
     {K : Type x} [CommRing K] [Algebra k K]
@@ -355,14 +367,9 @@ theorem pointsAction_injective_of_isFaithful
     change g.ofConv (HopfAlgebraStruct.antipode k x) =
       h.ofConv (HopfAlgebraStruct.antipode k x)
     simpa only [← WithConv.algHom_inv_apply] using hInvCoefficients hx
-  rcases hV with ⟨d, b, hb⟩
-  have hgenerate :
-      matrixCoefficientSubalgebra (R := k) (C := H) (M := V) ⊔
-          (matrixCoefficientSubalgebra (R := k) (C := H) (M := V)).map
-            (HopfAlgebra.antipodeAlgHom k H) = ⊤ :=
-    (isFaithful_iff_matrixCoefficientSubalgebra_sup_antipode_eq_top b).mp ⟨d, b, hb⟩
   exact WithConv.ofConv_injective
-    (AlgHom.ext_on_codisjoint (codisjoint_iff.mpr hgenerate)
+    (AlgHom.ext_on_codisjoint
+      (codisjoint_iff.mpr hV.matrixCoefficientSubalgebra_sup_antipode_eq_top)
       hCoefficients hAntipodeCoefficients)
 
 /-- A point acting as the identity of the general linear group of a faithful comodule is the

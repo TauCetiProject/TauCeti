@@ -47,6 +47,8 @@ the two counting formulas are carried over from there along
 * `DoubleCoset.finite_fiber_quotientMapOfLERight`: the fibres are finite when `[U : U']` is.
 * `DoubleCoset.natCard_quotient_eq_finsum`: the refined class number is the sum of the sizes of
   the double-coset spaces `Γ_x \ U / U'` over representatives `x` of `Γ \ G / U`.
+* `DoubleCoset.mul_natCard_quotient_le`: a uniform lower bound on fibre sizes gives a lower
+  bound on the refined class number.
 * `DoubleCoset.natCard_quotient_eq_relIndex_mul`: if every `Γ_x` acts trivially on `U ⧸ U'`, the
   refined class number is `[U : U']` times the class number.
 -/
@@ -183,6 +185,32 @@ theorem natCard_quotient_eq_finsum [U'.IsFiniteRelIndex U] (c : Quotient (Γ : S
   induction p using Quotient.inductionOn with | h g => ?_
   rw [quotientMapOfLERight_apply_mk, doubleCosetQuotientEquivOrbitRelQuotient_mk,
     TauCeti.Setoid.map_of_le_mk, orbitRel_mk_inv_eq_iff_doubleCoset_mk_eq]
+
+include h in
+/-- If each `Γ_x \ U / U'` has cardinality at least `m`, refinement multiplies the class
+number by at least `m`. For positive `m` the bound on `Nat.card` forces every fibre to be
+finite, even if `U'` has infinite index in `U`. -/
+theorem mul_natCard_quotient_le {m : ℕ}
+    (hm : ∀ x : G, m ≤ Nat.card
+      (Quotient ((mackeySubgroup x⁻¹ Γ U).subgroupOf U : Set U) (U'.subgroupOf U))) :
+    m * Nat.card (Quotient (Γ : Set G) U) ≤ Nat.card (Quotient (Γ : Set G) U') := by
+  obtain rfl | hmpos := Nat.eq_zero_or_pos m
+  · simp
+  have hfiber (q : Quotient (Γ : Set G) U) :
+      m ≤ Nat.card {p : Quotient (Γ : Set G) U' // quotientMapOfLERight Γ h p = q} := by
+    induction q using Quotient.inductionOn with | h x => ?_
+    rw [← Nat.card_congr (quotientEquivFiberQuotientMapOfLERight Γ h x)]
+    exact hm x
+  cases finite_or_infinite (Quotient (Γ : Set G) U) with
+  | inr hInf => simp [Nat.card_eq_zero_of_infinite]
+  | inl hFin =>
+    let := Fintype.ofFinite (Quotient (Γ : Set G) U)
+    have hfinite (q : Quotient (Γ : Set G) U) :=
+      (Nat.card_pos_iff.mp (hmpos.trans_le (hfiber q))).2
+    rw [← Nat.card_congr (Equiv.sigmaFiberEquiv (quotientMapOfLERight Γ h)), Nat.card_sigma]
+    calc
+      _ = ∑ _q : Quotient (Γ : Set G) U, m := by simp [Nat.card_eq_fintype_card, mul_comm]
+      _ ≤ _ := Finset.sum_le_sum fun q _ ↦ hfiber q
 
 /-- If `Γ_x = U ∩ x⁻¹ Γ x` lies in the normal core of `U'` in `U`, so that it acts trivially on
 `U ⧸ U'`, the fibre of class-set refinement over `Γ x U` has `[U : U']` elements. -/

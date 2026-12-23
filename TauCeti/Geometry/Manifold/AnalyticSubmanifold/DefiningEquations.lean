@@ -53,9 +53,7 @@ theorem _root_.IsOpen.isMAnalyticSubmanifold_inter_preimage_singleton
     IsMAnalyticSubmanifold I e (n - finrank 𝕜 F) (U ∩ f ⁻¹' {c}) := by
   have : FiniteDimensional 𝕜 E := e.symm.toLinearEquiv.finiteDimensional
   obtain ⟨x, hxU, hxc⟩ := hne
-  have hsurj := isRegularPoint_iff.1 (hreg x hxU hxc)
-  have : FiniteDimensional 𝕜 F :=
-    FiniteDimensional.of_surjective (mfderiv I 𝓘(𝕜, F) f x).toLinearMap hsurj
+  have : FiniteDimensional 𝕜 F := (hreg x hxU hxc).finiteDimensional
   let V : TopologicalSpace.Opens M := ⟨U, hU⟩
   let g : V → F := f ∘ Subtype.val
   have hg (y : V) (hy : g y = c) : ContMDiffAt I 𝓘(𝕜, F) ω g y :=
