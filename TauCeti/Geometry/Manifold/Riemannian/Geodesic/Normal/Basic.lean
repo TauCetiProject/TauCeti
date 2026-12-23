@@ -292,8 +292,9 @@ theorem isInvertible_mfderiv_riemannianExp_comp_val (h : IsNormalDomain I M p U)
   exact ((h.isLocalDiffeomorphOn ⟨v, h.mem_opens.1 v.property⟩).isInvertible_mfderiv (by simp)).comp
     ContinuousLinearMap.isInvertible_equiv
 
-variable [I.Boundaryless] [T2Space M]
+variable [T2Space M]
 
+variable [I.Boundaryless] in
 /-- **The radial segment of a normal domain is a geodesic on `[0, 1]`.** -/
 theorem isGeodesicCurveOn_riemannianExp_smul_Icc (h : IsNormalDomain I M p U) (hv : v ∈ U) :
     IsGeodesicCurveOn I (fun t : ℝ ↦ riemannianExp I M p (t • v)) (Icc 0 1) :=
@@ -322,6 +323,7 @@ theorem image_mem_nhds (h : IsNormalDomain I M p U) :
     riemannianExp I M p '' U ∈ 𝓝 p :=
   h.isOpen_image.mem_nhds h.self_mem_image
 
+variable [I.Boundaryless] in
 /-- The Riemannian length of the differential of the exponential map, applied to a fixed tangent
 vector `w`, is smooth on any normal domain, where that differential is injective. -/
 theorem contDiffOn_norm_angular_riemannianExp {w : TangentSpace I p}
@@ -604,6 +606,7 @@ theorem isInvertible_mfderiv_riemannianLog (h : IsNormalDomain I M p U)
     (h.mfderiv_riemannianLog_comp_mfderiv_riemannianExp hv)
     (h.mfderiv_riemannianExp_comp_mfderiv_riemannianLog hv)
 
+omit [I.Boundaryless] in
 /-- The logarithm vanishes at the base point. -/
 @[simp] theorem riemannianLog_self (h : IsNormalDomain I M p U) :
     riemannianLog I M p U p = 0 := by
@@ -743,7 +746,7 @@ theorem IsNormalDomain.mapsTo_radialGeodesicHomotopy {q : M} {U : Set (TangentSp
   rintro ⟨s, x⟩ ⟨hs, hx⟩
   exact ⟨s • riemannianLog I M q U x, hq.smul_mem (riemannianLog_mem hx) hs.1 hs.2, rfl⟩
 
-variable [I.Boundaryless] [T2Space M]
+variable [T2Space M]
 
 @[simp]
 theorem radialGeodesicHomotopy_zero_left (q : M) (U : Set (TangentSpace I q)) (x : M) :
@@ -755,6 +758,8 @@ theorem IsNormalDomain.radialGeodesicHomotopy_self_right {q : M} {U : Set (Tange
     (hq : IsNormalDomain I M q U) (s : ℝ) :
     radialGeodesicHomotopy I M q U (s, q) = q := by
   simp [radialGeodesicHomotopy, hq.riemannianLog_self]
+
+variable [I.Boundaryless]
 
 /-- When `U` is a normal domain at `q`, the natural domain of `radialGeodesicHomotopy` is open in
 `ℝ × M`. -/
