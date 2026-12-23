@@ -26,7 +26,8 @@ arbitrary `X` and `U`, including nonreduced schemes. We express the universal qu
 as the quotients classified by the two closed immersions into the Grassmannians.
 `nashModificationPluckerQuotientIso` identifies the pullback of the universal line
 with the top exterior power of the universal quotient, and
-`pullback_map_nashModificationPluckerQuotientIso_hom` identifies their projections.
+`pullback_map_grassmannianClassifiedQuotientπ_nashModificationPluckerQuotientIso_hom`
+identifies their projections.
 
 ## References
 
@@ -106,12 +107,28 @@ theorem toNashModification_nashModificationPluckerIso_hom :
   apply (cancel_mono (nashModificationι ((exteriorPower r).obj F) 1 U hDet hOne)).mp
   simp [toNashModification, nashModificationι]
 
+/-- The inverse comparison recovers the rank-one inclusion after the Plücker immersion. -/
+@[reassoc (attr := simp)]
+theorem nashModificationPluckerIso_inv_ι_grassmannianPlucker :
+    (nashModificationPluckerIso F r U hF hr).inv ≫
+        nashModificationι F r U hF hr ≫ grassmannianPlucker F r =
+      nashModificationι ((exteriorPower r).obj F) 1 U hDet hOne := by
+  rw [Iso.inv_comp_eq, nashModificationPluckerIso_hom_ι]
+
 /-- The inverse comparison also lies over the base scheme. -/
 @[reassoc (attr := simp)]
 theorem nashModificationPluckerIso_inv_toBase :
     (nashModificationPluckerIso F r U hF hr).inv ≫ nashModificationToBase F r U hF hr =
       nashModificationToBase ((exteriorPower r).obj F) 1 U hDet hOne := by
   rw [Iso.inv_comp_eq, nashModificationPluckerIso_hom_toBase]
+
+/-- The inverse Plücker isomorphism identifies the maps from the locally free open. -/
+@[reassoc (attr := simp)]
+theorem toNashModification_nashModificationPluckerIso_inv :
+    toNashModification ((exteriorPower r).obj F) 1 U hDet hOne ≫
+        (nashModificationPluckerIso F r U hF hr).inv =
+      toNashModification F r U hF hr := by
+  rw [Iso.comp_inv_eq, toNashModification_nashModificationPluckerIso_hom]
 
 section Quotient
 
@@ -154,7 +171,7 @@ def nashModificationPluckerQuotientIso :
 /-- The comparison of the universal lines intertwines the quotient projections, using
 the canonical identifications of pullbacks and exterior powers. -/
 @[reassoc (attr := simp)]
-theorem pullback_map_nashModificationPluckerQuotientIso_hom :
+theorem pullback_map_grassmannianClassifiedQuotientπ_nashModificationPluckerQuotientIso_hom :
     (pullbackCongr (nashModificationPluckerIso_hom_toBase F r U hF hr).symm).hom.app
         ((exteriorPower r).obj F) ≫
       (pullbackComp (nashModificationPluckerIso F r U hF hr).hom π₁).inv.app
