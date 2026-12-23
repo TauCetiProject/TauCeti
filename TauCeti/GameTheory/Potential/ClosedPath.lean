@@ -7,6 +7,7 @@ module
 
 public import TauCeti.GameTheory.Potential
 import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Abel
 
 /-!
 # Closed paths of deviations and exact potentials
@@ -60,8 +61,7 @@ theorem IsExactPotential.pathCostChange_eq_sub [AddCommGroup R] {Φ : (∀ i, A 
 private theorem deviateAlong_fourCycle (a : ∀ i, A i) {i j : N} (hij : i ≠ j) (b : A i)
     (c : A j) :
     deviateAlong a [⟨i, b⟩, ⟨j, c⟩, ⟨i, a i⟩, ⟨j, a j⟩] = a := by
-  have hi : update a j c i = a i := update_of_ne hij _ _
-  simp [deviateAlong, update_comm hij, hi]
+  simp [deviateAlong, update_comm hij, update_of_ne hij]
 
 private theorem pathCostChange_fourCycle [AddCommGroup R] (C : N → (∀ i, A i) → R)
     (a : ∀ i, A i)
@@ -75,7 +75,7 @@ private theorem pathCostChange_fourCycle [AddCommGroup R] (C : N → (∀ i, A i
   have h3 : update (update (update a i b) j c) i (a i) = update a j c := by
     rw [update_comm hij, update_idem, ← hi]
     exact update_eq_self _ _
-  simp [pathCostChange, h3]
+  simp [pathCostChange, h3, add_assoc]
 
 variable [Finite N] [AddCommGroup R]
 
@@ -103,6 +103,7 @@ private theorem exists_isExactPotential_of_fourCycle_base (a₀ : ∀ i, A i)
       rw [← update_comm hij] at hih
       dsimp only
       linear_combination (norm := skip) hc - hih
+      abel
   let _ := Fintype.ofFinite N
   obtain ⟨Φ, hΦ⟩ := key Finset.univ
   exact ⟨Φ, isExactPotential_iff.2 fun a i b ↦ hΦ i (Finset.mem_univ i) a b⟩
