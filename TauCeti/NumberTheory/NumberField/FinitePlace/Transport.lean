@@ -35,6 +35,9 @@ counterpart of `NumberField.InfinitePlace.eq_equivOfRingEquiv_iff`.
   corresponding finite place of `K`.
 * `IsDedekindDomain.HeightOneSpectrum.equivOfRingEquiv_mapRingEquiv_toRingEquiv`: transporting
   a finite place of `L` along `RingOfIntegers.mapRingEquiv σ.toRingEquiv` agrees with `σ • w`.
+* `IsDedekindDomain.HeightOneSpectrum.valuation_algEquiv_apply`: `|σ x|_w = |x|_{σ⁻¹ • w}` for an
+  automorphism `σ` of `L`, and `IsDedekindDomain.HeightOneSpectrum.adicCompletionGaloisEquiv` the
+  resulting isomorphism `L_{σ⁻¹ • w} ≃ L_w` of completions.
 -/
 
 public section
@@ -98,5 +101,19 @@ theorem equivOfRingEquiv_mapRingEquiv_toRingEquiv (σ : L ≃ₐ[R] L)
     ext x
     exact (NumberField.algebraMap_smul_eq_apply σ x).symm
   rw [he, equivOfRingEquiv_toRingEquiv]
+
+/-- An automorphism `σ` of a number field `L` carries the `σ⁻¹ • w`-adic valuation to the `w`-adic
+valuation: `|σ x|_w = |x|_{σ⁻¹ • w}`. -/
+theorem valuation_algEquiv_apply [NumberField L] (σ : L ≃ₐ[R] L) (w : HeightOneSpectrum (𝓞 L))
+    (x : L) : w.valuation L (σ x) = (σ⁻¹ • w).valuation L x := by
+  have h := σ.toRingEquiv.valuation_equivOfRingEquiv (σ⁻¹ • w) x
+  rwa [equivOfRingEquiv_mapRingEquiv_toRingEquiv, smul_inv_smul] at h
+
+variable (R) in
+/-- The isomorphism `L_{σ⁻¹ • w} ≃ L_w` of completions extending an automorphism `σ` of a number
+field `L`. -/
+noncomputable abbrev adicCompletionGaloisEquiv [NumberField L] (σ : L ≃ₐ[R] L)
+    (w : HeightOneSpectrum (𝓞 L)) : (σ⁻¹ • w).adicCompletion L ≃+* w.adicCompletion L :=
+  adicCompletionCongr (σ⁻¹ • w) w σ.toRingEquiv (valuation_algEquiv_apply σ w)
 
 end IsDedekindDomain.HeightOneSpectrum

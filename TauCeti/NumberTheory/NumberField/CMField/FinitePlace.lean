@@ -394,6 +394,26 @@ theorem valuation_conjPlace_eq_of_isOfFinOrder {γ : E}
   rw [← h']
   simpa [w.conjPlace_conjPlace] using (w.conjPlace.valuation_conjPlace γ).symm
 
+/-- Complex conjugation of finite places commutes with every automorphism `σ` of `E`:
+`conj (σ • w) = σ • conj w`, since `σ` commutes with complex conjugation. -/
+theorem conjPlace_smul {R : Type*} [CommSemiring R] [Algebra R E] (σ : E ≃ₐ[R] E)
+    (w : HeightOneSpectrum (𝓞 E)) : (σ • w).conjPlace = σ • w.conjPlace := by
+  refine HeightOneSpectrum.ext ?_
+  rw [asIdeal_conjPlace, asIdeal_smul, asIdeal_smul, asIdeal_conjPlace, Ideal.pointwise_smul_def,
+    Ideal.pointwise_smul_def, Ideal.pointwise_smul_def, Ideal.pointwise_smul_def, Ideal.map_map,
+    Ideal.map_map]
+  congr 1
+  refine RingHom.ext fun y ↦ RingOfIntegers.ext ?_
+  simp only [RingHom.comp_apply, MulSemiringAction.toRingHom_apply,
+    RingOfIntegers.coe_eq_algebraMap, NumberField.algebraMap_smul_eq_apply]
+  exact (map_complexConj (σ : E →+* E) _).symm
+
+/-- If `w` is split, so is `σ • w`, for every automorphism `σ` of `E`. -/
+theorem conjPlace_smul_ne {R : Type*} [CommSemiring R] [Algebra R E] (σ : E ≃ₐ[R] E)
+    {w : HeightOneSpectrum (𝓞 E)} (hw : w.conjPlace ≠ w) : (σ • w).conjPlace ≠ σ • w := by
+  rw [conjPlace_smul]
+  exact fun h ↦ hw (smul_left_cancel σ h)
+
 section Extension
 
 variable {K : Type*} [Field K] [NumberField K] [IsCMField K] [Algebra K E]
