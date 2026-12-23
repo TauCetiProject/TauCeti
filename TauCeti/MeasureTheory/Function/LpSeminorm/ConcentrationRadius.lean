@@ -7,12 +7,13 @@ module
 
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
-import Mathlib.MeasureTheory.Function.LpSeminorm.SMul
-import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
+import Mathlib.MeasureTheory.Measure.WithDensity
+import TauCeti.Analysis.Normed.Module.Ball
+import TauCeti.Data.ENNReal.Operations
 import TauCeti.MeasureTheory.Function.Lp.Dilation
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
-import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
+import TauCeti.MeasureTheory.Measure.InterBall
 
 /-!
 # Concentration radii of `Lᵖ` functions
@@ -27,20 +28,21 @@ measures at which scales the `Lᵖ` mass of `f` concentrates.
 * The **outer concentration radius** of `f` is the infimum of the radii `r > 0` such that
   `‖f‖_{Lᵖ(X ∖ B(x, r))} ≤ η` for some centre `x` (`MeasureTheory.outerConcentrationRadius`).
 
-The supremum defining the inner radius is attained: `r` is at most the inner radius exactly when
-every ball of radius `r` centred in `s` carries at most `η`
-(`MeasureTheory.ofReal_le_innerConcentrationRadius_iff`), because the open ball is the increasing
-union of the smaller concentric balls (`MeasureTheory.eLpNorm_restrict_iUnion_of_directed`).
+A real radius `r` is at most the inner radius exactly when every ball of radius `r` centred in `s`
+carries at most `η` (`MeasureTheory.ofReal_le_innerConcentrationRadius_iff`), because the open ball
+is the increasing union of the smaller concentric balls
+(`MeasureTheory.eLpNorm_restrict_iUnion_of_directed`). So the supremum defining the inner radius is
+attained when it is positive and finite.
 
-On a nontrivial finite-dimensional real normed space with an additive Haar measure, and for a
-finite exponent, the `Lᵖ` mass of `f ∈ Lᵖ(s)` does not concentrate at points: balls of small radius
-have uniformly small measure, so the inner radius is positive for every threshold `η > 0`
+For a finite exponent and a measure vanishing on points, the `Lᵖ` mass of `f ∈ Lᵖ(s)` does not
+concentrate at points: the finite measure with density `‖f‖ ^ p` on `s` is uniformly small on balls
+of small radius, so the inner radius is positive for every threshold `η > 0`
 (`MeasureTheory.innerConcentrationRadius_pos`). Dually, `f ∈ Lᵖ` has small `Lᵖ` mass outside large
 balls, so the outer radius is finite (`MeasureTheory.outerConcentrationRadius_lt_top`). For an
-exponent `p` and dimension `n`, the dilation `x ↦ a f (c x)` with `|a| = c ^ (n / p)` preserves
-the `Lᵖ` mass of corresponding balls, so it divides both radii by `c`
-(`MeasureTheory.innerConcentrationRadius_smul_comp_smul`,
-`MeasureTheory.outerConcentrationRadius_smul_comp_smul`).
+additive Haar measure in dimension `n` and an exponent `p`, the dilation `x ↦ a f (c x)` with
+`|a| = c ^ (n / p)` preserves the `Lᵖ` mass of corresponding balls, so it divides both radii by `c`
+(`MeasureTheory.Measure.innerConcentrationRadius_smul_comp_smul`,
+`MeasureTheory.Measure.outerConcentrationRadius_smul_comp_smul`).
 
 For the curvature `F` of a connection on `ℝ^d` with the critical exponent `p = d / 2` these are the
 concentration radii of Oh and Tataru, which fix the scale of Uhlenbeck's gauges on balls and of the
@@ -61,37 +63,6 @@ open scoped ENNReal
 
 namespace MeasureTheory
 
-section Union
-
-variable {α ε : Type*} {m : MeasurableSpace α} [TopologicalSpace ε] [ContinuousENorm ε]
-  [TopologicalSpace.PseudoMetrizableSpace ε] {p : ℝ≥0∞} {μ : Measure α}
-
-/-- **The `Lᵖ` seminorm over a directed countable union** of sets is the supremum of the `Lᵖ`
-seminorms over the pieces, for every exponent `p`. The sets need not be measurable. -/
-theorem eLpNorm_restrict_iUnion_of_directed {ι : Type*} [Countable ι] (f : α → ε)
-    {s : ι → Set α} (hs : Directed (· ⊆ ·) s) :
-    eLpNorm f p (μ.restrict (⋃ i, s i)) = ⨆ i, eLpNorm f p (μ.restrict (s i)) := by
-  refine le_antisymm ?_ (iSup_le fun i ↦ eLpNorm_mono_measure f
-    (Measure.restrict_mono_set μ (subset_iUnion s i)))
-  by_cases hf : AEStronglyMeasurable f (μ.restrict (⋃ i, s i))
-  swap
-  · obtain ⟨i, hi⟩ := not_forall.1 (mt aestronglyMeasurable_iUnion_iff.2 hf)
-    rw [eLpNorm_of_not_aestronglyMeasurable hf]
-    exact le_iSup_of_le i (eLpNorm_of_not_aestronglyMeasurable hi).ge
-  rcases eq_or_ne p 0 with rfl | hp0
-  · rw [eLpNorm_exponent_zero hf]
-    exact zero_le
-  rcases eq_or_ne p ∞ with rfl | hp
-  · exact (eLpNorm_exponent_top_restrict_iUnion f s).le
-  have hq : 0 < 1 / p.toReal := one_div_pos.2 (ENNReal.toReal_pos hp0 hp)
-  rw [eLpNorm_eq_eLpNorm' hp0 hp hf, eLpNorm'_eq_lintegral_eNorm,
-    setLIntegral_iUnion_of_directed _ hs, ENNReal.iSup_rpow_of_pos hq]
-  refine iSup_mono fun i ↦ ?_
-  rw [eLpNorm_eq_eLpNorm' hp0 hp (aestronglyMeasurable_iUnion_iff.1 hf i),
-    eLpNorm'_eq_lintegral_eNorm]
-
-end Union
-
 section Definitions
 
 variable {α ε : Type*} [PseudoMetricSpace α] {m : MeasurableSpace α} [TopologicalSpace ε]
@@ -99,8 +70,8 @@ variable {α ε : Type*} [PseudoMetricSpace α] {m : MeasurableSpace α} [Topolo
 
 /-- The **inner concentration radius** of `f` in `Lᵖ` at the threshold `η` on the set `s`: the
 supremum of the radii `r > 0` such that `‖f‖_{Lᵖ(B(x, r) ∩ s)} ≤ η` for every `x ∈ s`. It is `0`
-when no radius works and `∞` when every radius works. The supremum is attained
-(`MeasureTheory.ofReal_le_innerConcentrationRadius_iff`). -/
+when no radius works and `∞` when every radius works. When it is positive and finite, the supremum
+is attained (`MeasureTheory.ofReal_le_innerConcentrationRadius_iff`). -/
 def innerConcentrationRadius (f : α → ε) (p η : ℝ≥0∞) (s : Set α)
     (μ : Measure α := by volume_tac) : ℝ≥0∞ :=
   ⨆ (r : ℝ) (_ : 0 < r) (_ : ∀ x ∈ s, eLpNorm f p (μ.restrict (ball x r ∩ s)) ≤ η),
@@ -113,6 +84,18 @@ def outerConcentrationRadius (f : α → ε) (p η : ℝ≥0∞) (μ : Measure �
     ℝ≥0∞ :=
   ⨅ (r : ℝ) (_ : 0 < r) (_ : ∃ x, eLpNorm f p (μ.restrict (ball x r)ᶜ) ≤ η), ENNReal.ofReal r
 
+/-- The inner concentration radius as a supremum of radii. -/
+theorem innerConcentrationRadius_def : innerConcentrationRadius f p η s μ =
+    ⨆ (r : ℝ) (_ : 0 < r) (_ : ∀ x ∈ s, eLpNorm f p (μ.restrict (ball x r ∩ s)) ≤ η),
+      ENNReal.ofReal r := by
+  rfl
+
+/-- The outer concentration radius as an infimum of radii. -/
+theorem outerConcentrationRadius_def : outerConcentrationRadius f p η μ =
+    ⨅ (r : ℝ) (_ : 0 < r) (_ : ∃ x, eLpNorm f p (μ.restrict (ball x r)ᶜ) ≤ η),
+      ENNReal.ofReal r := by
+  rfl
+
 /-- A radius at which every ball centred in `s` carries at most `η` is at most the inner
 concentration radius. -/
 theorem ofReal_le_innerConcentrationRadius {r : ℝ}
@@ -122,8 +105,9 @@ theorem ofReal_le_innerConcentrationRadius {r : ℝ}
   · simp [ENNReal.ofReal_of_nonpos hr]
   · exact le_iSup₂_of_le r hr (le_iSup_of_le h le_rfl)
 
-/-- Below the inner concentration radius every ball centred in `s` carries at most `η`. The
-radius itself is allowed by `MeasureTheory.ofReal_le_innerConcentrationRadius_iff`. -/
+/-- Below the inner concentration radius every ball centred in `s` carries at most `η`. A finite
+inner concentration radius is itself allowed, by
+`MeasureTheory.ofReal_le_innerConcentrationRadius_iff`. -/
 theorem eLpNorm_restrict_ball_inter_le_of_lt_innerConcentrationRadius {r : ℝ}
     (h : ENNReal.ofReal r < innerConcentrationRadius f p η s μ) {x : α} (hx : x ∈ s) :
     eLpNorm f p (μ.restrict (ball x r ∩ s)) ≤ η := by
@@ -215,11 +199,12 @@ end Definitions
 section Attainment
 
 variable {α ε : Type*} [PseudoMetricSpace α] {m : MeasurableSpace α} [TopologicalSpace ε]
-  [ContinuousENorm ε] [TopologicalSpace.PseudoMetrizableSpace ε] {f : α → ε} {p η : ℝ≥0∞}
+  [ENorm ε] [TopologicalSpace.PseudoMetrizableSpace ε] {f : α → ε} {p η : ℝ≥0∞}
   {s : Set α} {μ : Measure α}
 
-/-- **The inner concentration radius is attained.** A radius `r` is at most the inner
-concentration radius exactly when `‖f‖_{Lᵖ(B(x, r) ∩ s)} ≤ η` for every `x ∈ s`. -/
+/-- A real radius `r` is at most the inner concentration radius exactly when
+`‖f‖_{Lᵖ(B(x, r) ∩ s)} ≤ η` for every `x ∈ s`. In particular the supremum defining the inner
+concentration radius is attained when it is positive and finite. -/
 theorem ofReal_le_innerConcentrationRadius_iff {r : ℝ} :
     ENNReal.ofReal r ≤ innerConcentrationRadius f p η s μ ↔
       ∀ x ∈ s, eLpNorm f p (μ.restrict (ball x r ∩ s)) ≤ η := by
@@ -244,108 +229,45 @@ theorem ofReal_le_innerConcentrationRadius_iff {r : ℝ} :
 
 end Attainment
 
-section NormedSpace
+section Positivity
 
-variable {E ε : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E]
-  [BorelSpace E] [TopologicalSpace ε] [ContinuousENorm ε] {p η : ℝ≥0∞} {s : Set E}
-  {μ : Measure E}
+variable {α ε : Type*} [MetricSpace α] [MeasurableSpace α] [OpensMeasurableSpace α]
+  [TopologicalSpace ε] [ENorm ε] {f : α → ε} {p η : ℝ≥0∞} {s : Set α} {μ : Measure α}
 
-/-- On a nontrivial finite-dimensional space, the balls of small radius have uniformly small Haar
-measure. -/
-private theorem exists_pos_forall_measure_ball_lt [FiniteDimensional ℝ E] [Nontrivial E]
-    [μ.IsAddHaarMeasure] {δ : ℝ≥0∞} (hδ : 0 < δ) : ∃ r : ℝ, 0 < r ∧ ∀ x, μ (ball x r) < δ := by
-  have hlim : Tendsto (fun r : ℝ ↦ ENNReal.ofReal (r ^ finrank ℝ E) * μ (ball (0 : E) 1))
-      (𝓝[>] 0) (𝓝 0) := by
-    have hpow : Tendsto (fun r : ℝ ↦ r ^ finrank ℝ E) (𝓝[>] 0) (𝓝 0) := by
-      simpa [zero_pow (finrank_pos (R := ℝ) (M := E)).ne'] using
-        ((continuous_pow (finrank ℝ E)).tendsto (0 : ℝ)).mono_left nhdsWithin_le_nhds
-    simpa using ENNReal.Tendsto.mul_const (ENNReal.tendsto_ofReal hpow)
-      (Or.inr measure_ball_lt_top.ne)
-  obtain ⟨r, hr, hr0⟩ := ((hlim.eventually (gt_mem_nhds hδ)).and self_mem_nhdsWithin).exists
-  exact ⟨r, hr0, fun x ↦ by rwa [Measure.addHaar_ball μ x (le_of_lt hr0)]⟩
-
-/-- **`Lᵖ` mass does not concentrate at points.** On a nontrivial finite-dimensional real normed
-space with an additive Haar measure, a function in `Lᵖ(s)` with `p < ∞` has a positive inner
-concentration radius at every threshold `η > 0`: the `p`-th power of its norm is uniformly
-absolutely continuous, and small balls have uniformly small measure. -/
-theorem innerConcentrationRadius_pos [FiniteDimensional ℝ E] [Nontrivial E] [μ.IsAddHaarMeasure]
-    {f : E → ε} (hp : p ≠ ∞) (hf : MemLp f p (μ.restrict s)) (hη : 0 < η) :
-    0 < innerConcentrationRadius f p η s μ := by
-  have hmeas (x : E) (r : ℝ) : AEStronglyMeasurable f (μ.restrict (ball x r ∩ s)) := by
-    rw [← Measure.restrict_restrict measurableSet_ball]
-    exact hf.aestronglyMeasurable.restrict
+/-- **`Lᵖ` mass does not concentrate at points.** For a measure vanishing on points, a function in
+`Lᵖ(s)` with `p < ∞` has a positive inner concentration radius at every threshold `η > 0`: the
+finite measure with density `‖f‖ ^ p` on `s` also vanishes on points, so small balls have uniformly
+small measure (`TauCeti.exists_pos_forall_measure_ball_lt`). -/
+theorem innerConcentrationRadius_pos [NullSingletonClass μ] (hp : p ≠ ∞)
+    (hf : MemLp f p (μ.restrict s)) (hη : 0 < η) : 0 < innerConcentrationRadius f p η s μ := by
+  have hmeas (x : α) (r : ℝ) : AEStronglyMeasurable f (μ.restrict (ball x r ∩ s)) :=
+    hf.aestronglyMeasurable.mono_measure (Measure.restrict_mono_set μ inter_subset_right)
   rcases eq_or_ne p 0 with rfl | hp0
   · exact (ENNReal.ofReal_pos.2 one_pos).trans_le (ofReal_le_innerConcentrationRadius (r := 1)
       fun x _ ↦ (eLpNorm_exponent_zero (hmeas x 1)).trans_le zero_le)
   have hq : 0 < p.toReal := ENNReal.toReal_pos hp0 hp
-  -- Uniform absolute continuity of `‖f‖ₑ ^ p` on `s`.
-  have hfin : ∫⁻ x, ‖f x‖ₑ ^ p.toReal ∂μ.restrict s ≠ ∞ := by
-    rw [lintegral_rpow_enorm_eq_eLpNorm_rpow hp0 hp hf.aestronglyMeasurable]
-    exact ENNReal.rpow_ne_top_of_nonneg hq.le hf.eLpNorm_ne_top
-  obtain ⟨δ, hδ, hδf⟩ := exists_pos_setLIntegral_lt_of_measure_lt hfin
-    (ENNReal.rpow_pos_of_nonneg hη hq.le).ne'
-  obtain ⟨r, hr, hball⟩ := exists_pos_forall_measure_ball_lt (μ := μ) hδ
+  have hfin : ∫⁻ x, ‖f x‖ₑ ^ p.toReal ∂μ.restrict s ≠ ∞ :=
+    ((eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top hp0 hp hf.aestronglyMeasurable).1
+      hf.eLpNorm_lt_top).ne
+  have := isFiniteMeasure_withDensity hfin
+  obtain ⟨r, hr, hball⟩ := TauCeti.exists_pos_forall_measure_ball_lt
+    (μ := (μ.restrict s).withDensity fun x ↦ ‖f x‖ₑ ^ p.toReal)
+    (ENNReal.rpow_pos_of_nonneg hη hq.le)
   refine (ENNReal.ofReal_pos.2 hr).trans_le (ofReal_le_innerConcentrationRadius fun x _ ↦ ?_)
-  refine eLpNorm_le_of_lintegral_rpow_le hp0 hp (hmeas x r) ?_
-  rw [← Measure.restrict_restrict measurableSet_ball]
-  exact (hδf _ ((Measure.restrict_apply_le _ _).trans_lt (hball x))).le
+  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp (hmeas x r), one_div,
+    ENNReal.rpow_inv_le_iff hq, ← Measure.restrict_restrict measurableSet_ball,
+    ← withDensity_apply _ measurableSet_ball]
+  exact (hball x).le
 
-end NormedSpace
+end Positivity
 
-section Dilation
+end MeasureTheory
 
-/-- Rescaling the radii by `c > 0` in a supremum of radii. -/
-private theorem iSup_ofReal_eq_ofReal_inv_mul {P Q : ℝ → Prop} {c : ℝ} (hc : 0 < c)
-    (h : ∀ r, 0 < r → (P r ↔ Q (c * r))) :
-    ⨆ (r : ℝ) (_ : 0 < r) (_ : P r), ENNReal.ofReal r =
-      ENNReal.ofReal c⁻¹ * ⨆ (ρ : ℝ) (_ : 0 < ρ) (_ : Q ρ), ENNReal.ofReal ρ := by
-  simp_rw [ENNReal.mul_iSup, ← ENNReal.ofReal_mul (inv_nonneg.2 hc.le)]
-  refine le_antisymm (iSup₂_le fun r hr ↦ iSup_le fun hP ↦ ?_)
-    (iSup₂_le fun ρ hρ ↦ iSup_le fun hQ ↦ ?_)
-  · refine le_iSup₂_of_le (c * r) (mul_pos hc hr) (le_iSup_of_le ((h r hr).1 hP) ?_)
-    rw [inv_mul_cancel_left₀ hc.ne']
-  · have hr : 0 < c⁻¹ * ρ := by positivity
-    exact le_iSup₂_of_le (c⁻¹ * ρ) hr
-      (le_iSup_of_le ((h _ hr).2 (by rwa [mul_inv_cancel_left₀ hc.ne'])) le_rfl)
-
-/-- Rescaling the radii by `c > 0` in an infimum of radii. -/
-private theorem iInf_ofReal_eq_ofReal_inv_mul {P Q : ℝ → Prop} {c : ℝ} (hc : 0 < c)
-    (h : ∀ r, 0 < r → (P r ↔ Q (c * r))) :
-    ⨅ (r : ℝ) (_ : 0 < r) (_ : P r), ENNReal.ofReal r =
-      ENNReal.ofReal c⁻¹ * ⨅ (ρ : ℝ) (_ : 0 < ρ) (_ : Q ρ), ENNReal.ofReal ρ := by
-  have h0 : ENNReal.ofReal c⁻¹ ≠ 0 := by simpa using hc
-  simp_rw [ENNReal.mul_iInf_of_ne h0 ENNReal.ofReal_ne_top,
-    ← ENNReal.ofReal_mul (inv_nonneg.2 hc.le)]
-  refine le_antisymm (le_iInf₂ fun ρ hρ ↦ le_iInf fun hQ ↦ ?_)
-    (le_iInf₂ fun r hr ↦ le_iInf fun hP ↦ ?_)
-  · have hr : 0 < c⁻¹ * ρ := by positivity
-    exact iInf₂_le_of_le (c⁻¹ * ρ) hr
-      (iInf_le_of_le ((h _ hr).2 (by rwa [mul_inv_cancel_left₀ hc.ne'])) le_rfl)
-  · refine iInf₂_le_of_le (c * r) (mul_pos hc hr) (iInf_le_of_le ((h r hr).1 hP) ?_)
-    rw [inv_mul_cancel_left₀ hc.ne']
+namespace MeasureTheory.Measure
 
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] (μ : Measure E) [μ.IsAddHaarMeasure] [NormedAddCommGroup F]
   [NormedSpace ℝ F] {p : ℝ≥0∞} {a c : ℝ}
-
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- The ball `B(x, r)` is the preimage of `B(c x, c r)` under the dilation by `c > 0`. -/
-private theorem preimage_smul_ball_smul (hc : 0 < c) (x : E) (r : ℝ) :
-    (c • ·) ⁻¹' ball (c • x) (c * r) = ball x r := by
-  ext y
-  simp only [mem_preimage, mem_ball, dist_eq_norm, ← smul_sub, norm_smul, Real.norm_eq_abs,
-    abs_of_pos hc, mul_lt_mul_iff_right₀ hc]
-
-/-- The `Lᵖ` seminorm of the dilate `x ↦ a f (c x)`, with `|a| = c ^ (n / p)`, on the preimage of a
-set under the dilation, is the `Lᵖ` seminorm of `f` on the set. -/
-private theorem eLpNorm_smul_comp_smul_restrict_preimage (f : E → F) (hc : 0 < c)
-    (ha : |a| = c ^ ((finrank ℝ E : ℝ) / p.toReal)) (t : Set E) :
-    eLpNorm (fun x ↦ a • f (c • x)) p (μ.restrict ((c • ·) ⁻¹' t)) =
-      eLpNorm f p (μ.restrict t) := by
-  have hsmul : (fun x ↦ a • f (c • x)) = a • fun x ↦ f (c • x) := rfl
-  rw [hsmul, eLpNorm_const_smul, Measure.eLpNorm_comp_smul_restrict_preimage μ f hc.ne',
-    ← mul_assoc, Real.eNorm_eq_ofReal_abs, ha, ← ENNReal.ofReal_mul (by positivity), abs_of_pos hc,
-    mul_inv_cancel₀ (by positivity), ENNReal.ofReal_one, one_mul]
 
 /-- **Dilation of the inner concentration radius.** In dimension `n`, for `c > 0` and
 `|a| = c ^ (n / p)`, the dilate `x ↦ a f (c x)` on `c⁻¹ s` has inner concentration radius `c⁻¹`
@@ -354,12 +276,17 @@ theorem innerConcentrationRadius_smul_comp_smul (f : E → F) (hc : 0 < c)
     (ha : |a| = c ^ ((finrank ℝ E : ℝ) / p.toReal)) (η : ℝ≥0∞) (s : Set E) :
     innerConcentrationRadius (fun x ↦ a • f (c • x)) p η ((c • ·) ⁻¹' s) μ =
       ENNReal.ofReal c⁻¹ * innerConcentrationRadius f p η s μ := by
-  refine iSup_ofReal_eq_ofReal_inv_mul hc fun r _ ↦ ?_
+  have ha' : |a| = |c| ^ ((finrank ℝ E : ℝ) / p.toReal) := by rwa [abs_of_pos hc]
+  rw [innerConcentrationRadius_def, innerConcentrationRadius_def]
+  refine ENNReal.iSup_ofReal_eq_ofReal_inv_mul hc fun r _ ↦ ?_
+  have hball (x : E) : (c • ·) ⁻¹' ball (c • x) (c * r) = ball x r := by
+    simpa [Real.norm_of_nonneg hc.le] using
+      TauCeti.preimage_smul_ball_smul_norm x (norm_pos_iff.2 hc.ne') r
   have hset (x : E) : ball x r ∩ (c • ·) ⁻¹' s = (c • ·) ⁻¹' (ball (c • x) (c * r) ∩ s) := by
-    rw [preimage_inter, preimage_smul_ball_smul hc]
-  simp_rw [hset, eLpNorm_smul_comp_smul_restrict_preimage μ f hc ha]
-  refine ⟨fun h y hy ↦ ?_, fun h x hx ↦ h _ hx⟩
-  simpa [smul_smul, hc.ne'] using h (c⁻¹ • y) (by simpa [smul_smul, hc.ne'] using hy)
+    rw [preimage_inter, hball]
+  simp_rw [hset, eLpNorm_smul_comp_smul_restrict_preimage μ f hc.ne' ha']
+  exact ((MulAction.surjective₀ hc.ne').forall
+    (p := fun y : E ↦ y ∈ s → eLpNorm f p (μ.restrict (ball y (c * r) ∩ s)) ≤ η)).symm
 
 /-- **Dilation of the outer concentration radius.** In dimension `n`, for `c > 0` and
 `|a| = c ^ (n / p)`, the dilate `x ↦ a f (c x)` has outer concentration radius `c⁻¹` times that of
@@ -368,13 +295,16 @@ theorem outerConcentrationRadius_smul_comp_smul (f : E → F) (hc : 0 < c)
     (ha : |a| = c ^ ((finrank ℝ E : ℝ) / p.toReal)) (η : ℝ≥0∞) :
     outerConcentrationRadius (fun x ↦ a • f (c • x)) p η μ =
       ENNReal.ofReal c⁻¹ * outerConcentrationRadius f p η μ := by
-  refine iInf_ofReal_eq_ofReal_inv_mul hc fun r _ ↦ ?_
+  have ha' : |a| = |c| ^ ((finrank ℝ E : ℝ) / p.toReal) := by rwa [abs_of_pos hc]
+  rw [outerConcentrationRadius_def, outerConcentrationRadius_def]
+  refine ENNReal.iInf_ofReal_eq_ofReal_inv_mul hc fun r _ ↦ ?_
+  have hball (x : E) : (c • ·) ⁻¹' ball (c • x) (c * r) = ball x r := by
+    simpa [Real.norm_of_nonneg hc.le] using
+      TauCeti.preimage_smul_ball_smul_norm x (norm_pos_iff.2 hc.ne') r
   have hset (x : E) : (ball x r)ᶜ = (c • ·) ⁻¹' (ball (c • x) (c * r))ᶜ := by
-    rw [preimage_compl, preimage_smul_ball_smul hc]
-  simp_rw [hset, eLpNorm_smul_comp_smul_restrict_preimage μ f hc ha]
-  refine ⟨fun ⟨x, hx⟩ ↦ ⟨c • x, hx⟩, fun ⟨y, hy⟩ ↦ ⟨c⁻¹ • y, ?_⟩⟩
-  simpa [smul_smul, hc.ne'] using hy
+    rw [preimage_compl, hball]
+  simp_rw [hset, eLpNorm_smul_comp_smul_restrict_preimage μ f hc.ne' ha']
+  exact ((MulAction.surjective₀ hc.ne').exists
+    (p := fun y : E ↦ eLpNorm f p (μ.restrict (ball y (c * r))ᶜ) ≤ η)).symm
 
-end Dilation
-
-end MeasureTheory
+end MeasureTheory.Measure
