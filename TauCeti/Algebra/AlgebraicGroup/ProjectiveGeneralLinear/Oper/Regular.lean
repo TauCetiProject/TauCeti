@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Oper.Basic
-public import TauCeti.Algebra.AlgebraicGroup.Tangent.Gauge.Groupoid
 public import TauCeti.RingTheory.PowerSeries.Trigonometric
 import Mathlib.Tactic.LinearCombination
 import TauCeti.RingTheory.PowerSeries.Basic
@@ -32,11 +31,12 @@ first connection to the second. So an oper is not determined by its connection.
 
 ## Main results
 
-* `TauCeti.ProjectiveGeneralLinear.matrixGauge_operMatrix_zero_eq_one_iff`: `g` is the only gauge
+* `TauCeti.ProjectiveGeneralLinear.matrixGauge_operMatrix_zero_eq_operMatrix_one_iff`: `g` is the only gauge
   transformation of matrices from `[[0, 0], [1, 0]]` to `[[0, 1], [1, 0]]` that is `1` at `X = 0`.
-* `TauCeti.ProjectiveGeneralLinear.isIsomorphic_operTangent_zero_one`: the two connections are
-  isomorphic in the gauge groupoid of `PGL₂`-connections.
-* `TauCeti.ProjectiveGeneralLinear.pointGauge_operTangent_zero_ne_one`: they are not isomorphic as
+* `TauCeti.ProjectiveGeneralLinear.pointGauge_operGaugeZeroOne`: the image of `g` in `PGL₂` is an
+  isomorphism between the two connections. Without a formula for `g`, any two `PGL₂`-connections on
+  the disc are isomorphic by `TauCeti.ProjectiveGeneralLinear.isIsomorphic_objEquiv_powerSeries`.
+* `TauCeti.ProjectiveGeneralLinear.pointGauge_operTangent_zero_ne_operTangent_one`: they are not isomorphic as
   opers.
 -/
 
@@ -80,7 +80,7 @@ theorem matrixGauge_operGaugeZeroOne :
 
 /-- The gauge transformation `TauCeti.ProjectiveGeneralLinear.operGaugeZeroOne` is the only one from
 `d + [[0, 0], [1, 0]] dX` to `d + [[0, 1], [1, 0]] dX` that is `1` at `X = 0`. -/
-theorem matrixGauge_operMatrix_zero_eq_one_iff {g : GL (Fin 2) R⟦X⟧}
+theorem matrixGauge_operMatrix_zero_eq_operMatrix_one_iff {g : GL (Fin 2) R⟦X⟧}
     (hg : GeneralLinearGroup.map constantCoeff g = 1) :
     (d⁄dX : Derivation R R⟦X⟧ R⟦X⟧).matrixGauge g (operMatrix 0) = operMatrix 1 ↔
       g = operGaugeZeroOne R := by
@@ -97,20 +97,12 @@ theorem pointGauge_operGaugeZeroOne :
   rw [operTangent_def, pointGauge_pointOfMatrix_tangentOfMatrix, matrixGauge_operGaugeZeroOne,
     operTangent_def]
 
-/-- The regular `PGL₂`-opers with coordinates `0` and `1` have isomorphic underlying
-connections. -/
-theorem isIsomorphic_operTangent_zero_one :
-    CategoryTheory.IsIsomorphic
-      (Derivation.GaugeGroupoid.objEquiv (d⁄dX : Derivation R R⟦X⟧ R⟦X⟧) (operTangent R 0))
-      (Derivation.GaugeGroupoid.objEquiv (d⁄dX : Derivation R R⟦X⟧ R⟦X⟧) (operTangent R 1)) :=
-  Derivation.GaugeGroupoid.isIsomorphic_objEquiv_iff.mpr ⟨_, pointGauge_operGaugeZeroOne R⟩
-
 omit [Algebra ℚ R] in
 /-- **An oper is not determined by its connection.** If `2` is invertible in `R ≠ 0`, the regular
 `PGL₂`-opers with coordinates `0` and `1` are not isomorphic: no upper triangular gauge
 transformation carries one to the other. Over a `ℚ`-algebra their connections are nevertheless
-isomorphic (`TauCeti.ProjectiveGeneralLinear.isIsomorphic_operTangent_zero_one`). -/
-theorem pointGauge_operTangent_zero_ne_one [Invertible (2 : R)] [Nontrivial R]
+isomorphic (`TauCeti.ProjectiveGeneralLinear.pointGauge_operGaugeZeroOne`). -/
+theorem pointGauge_operTangent_zero_ne_operTangent_one [Invertible (2 : R)] [Nontrivial R]
     {g : GL (Fin 2) R⟦X⟧} (hg : g ∈ GL2Borel R⟦X⟧) :
     (d⁄dX : Derivation R R⟦X⟧ R⟦X⟧).pointGauge (pointOfMatrix 2 g) (operTangent R 0) ≠
       operTangent R 1 :=

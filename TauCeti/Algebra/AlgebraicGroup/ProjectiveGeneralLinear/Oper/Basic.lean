@@ -115,7 +115,8 @@ theorem operMatrix_apply_one_zero (q : B) : operMatrix q 1 0 = 1 := by simp [ope
 theorem operMatrix_apply_one_one (q : B) : operMatrix q 1 1 = 0 := by simp [operMatrix_def]
 
 @[simp]
-theorem map_operMatrix {C : Type*} [CommRing C] (f : B →+* C) (q : B) :
+theorem map_operMatrix {C F : Type*} [CommRing C] [FunLike F B C] [RingHomClass F B C] (f : F)
+    (q : B) :
     (operMatrix q).map f = operMatrix (f q) := by
   simp [← Matrix.ext_iff, Fin.forall_fin_two]
 
@@ -128,6 +129,12 @@ noncomputable def operTangent (q : B) :
   tangentOfMatrix 2 (operMatrix q)
 
 theorem operTangent_def (q : B) : operTangent R q = tangentOfMatrix 2 (operMatrix q) := (rfl)
+
+/-- The canonical form is natural in the coefficient algebra. -/
+@[simp]
+theorem mapValue_operTangent {C : Type*} [CommRing C] [Algebra R C] (φ : B →ₐ[R] C) (q : B) :
+    Derivation.mapValue φ (operTangent R q) = operTangent R (φ q) := by
+  rw [operTangent_def, mapValue_tangentOfMatrix, map_operMatrix, operTangent_def]
 
 /-- Distinct canonical forms are distinct `PGL₂`-connections. -/
 theorem operTangent_injective : Function.Injective (operTangent R (B := B)) := fun q q' h ↦ by
@@ -155,6 +162,16 @@ theorem isOper_tangentOfMatrix_iff {A : Matrix (Fin 2) (Fin 2) B} :
 theorem isOper_operTangent (q : B) : IsOper (operTangent R q) := by
   rw [operTangent_def, isOper_tangentOfMatrix_iff]
   simp
+
+/-- An oper stays an oper after a change of coefficients, such as the restriction from the formal
+disc to the punctured disc. -/
+theorem IsOper.mapValue {C : Type*} [CommRing C] [Algebra R C]
+    {d : Derivation R (coordinateHopfAlgebra 2 R)
+      (Bialgebra.CounitAlgebra R (coordinateHopfAlgebra 2 R) B)} (hd : IsOper d)
+    (φ : B →ₐ[R] C) : IsOper (Derivation.mapValue φ d) := by
+  obtain ⟨A, hA, rfl⟩ := hd
+  rw [mapValue_tangentOfMatrix, isOper_tangentOfMatrix_iff, Matrix.map_apply]
+  exact hA.map φ
 
 /-! ### Upper triangular gauge transformations -/
 
