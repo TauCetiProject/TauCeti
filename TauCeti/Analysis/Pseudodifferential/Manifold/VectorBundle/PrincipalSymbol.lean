@@ -1035,6 +1035,16 @@ theorem isSectionClassicalElliptic_add_iff
     IsSectionClassicalElliptic m (P + Q) ↔ IsSectionClassicalElliptic m P :=
   forall_congr' fun _ ↦ isSectionClassicalEllipticAt_add_iff hQ
 
+/-- **`1 + P` is elliptic.** If `P : Γ(E) → Γ(E)` is elliptic of order `m` and `m` is a positive
+natural number, then `1 + P` is elliptic of order `m`: the identity has order `0 ≤ m - 1`. -/
+theorem IsSectionClassicalElliptic.id_add
+    {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
+    (hPe : IsSectionClassicalElliptic m P) {k : ℕ} (hk : m = k + 1) :
+    IsSectionClassicalElliptic m (LinearMap.id + P) := by
+  rw [add_comm, isSectionClassicalElliptic_add_iff (sectionClassicalPseudodifferentialOperators_le k
+    (by rw [hk]; ring) id_mem_sectionClassicalPseudodifferentialOperators)]
+  exact hPe
+
 /-- Multiplying by a nonzero complex number does not change ellipticity at a point. -/
 @[simp]
 theorem isSectionClassicalEllipticAt_smul_iff {c : ℂ} (hc : c ≠ 0) {x : M} :

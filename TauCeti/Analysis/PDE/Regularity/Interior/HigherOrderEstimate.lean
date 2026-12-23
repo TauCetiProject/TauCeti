@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Analysis.PDE.Regularity.Interior.Estimate
 public import TauCeti.Analysis.PDE.Regularity.Interior.SobolevCoefficients
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.Normed.Lp.PiLp.Basic
+import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Analysis.PDE.Ellipticity.Regularity
 import TauCeti.Analysis.Sobolev.W1p.Lipschitz.Basic
 import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Assembly
@@ -51,7 +53,10 @@ For the principal equation with a coefficient of class `C^{k+1}` whose derivativ
 `‖u‖_{W^{k+2,2}} ≤ C (‖F‖_{W^{k,2}(Ω)} + ‖u‖_{H¹(Ω)})`,
 
 with `C` depending on the coefficient only through `λ`, `Λ` and `A`
-(`TauCeti.PDE.exists_value_eq_value_restrictL_and_norm_le_of_mem`).
+(`TauCeti.PDE.exists_value_eq_value_restrictL_and_norm_le_of_mem`). Dividing `(a, F)` by `λ` does
+not change the solutions, so if `Λ ≤ ratio · λ` and the derivatives are bounded by `A λ`, then
+`‖u‖_{W^{k+2,2}} ≤ C (‖F‖_{W^{k,2}(Ω)} / λ + ‖u‖_{H¹(Ω)})` with `C` depending on `λ` and `Λ` only
+through `ratio` (`TauCeti.PDE.exists_value_eq_value_restrictL_and_norm_le_of_mem_of_le_mul`).
 
 ## The argument
 
@@ -879,6 +884,52 @@ theorem exists_value_eq_value_restrictL_and_norm_le_of_mem (m : ℕ)
     ((Wkp.norm_le_of_forall_pow_mul_seminorm_le U (half_pos hρ) hUle).trans_eq ?_)
   push_cast
   ring
+
+/-- **The interior `H^{m+2}` estimate near a point, normalized by the ellipticity constant.** For
+`x ∈ Ω` and bounds `ratio` and `A`, there are a ball `V` about `x` and a constant `C`, depending
+only on `x`, `Ω`, the Haar measure `mu`, `m`, `ratio` and `A`, with the following property. Let `a`
+be uniformly elliptic on `Ω` with constants `λ ≤ Λ ≤ ratio · λ`, with entries of class `C^{m+1}` on
+`Ω` whose derivatives of order at most `m + 1` are bounded by `A λ` there, and let `u ∈ H¹(Ω)` be a
+weak solution of `-∂ᵢ(aⁱʲ ∂ⱼu) = F` with `F ∈ W^{m,2}(Ω)`. Then the restriction of `u` to `Ω ∩ V`
+is the value of some `w ∈ W^{m+2,2}(Ω ∩ V)` with
+
+`‖w‖_{W^{m+2,2}(Ω ∩ V)} ≤ C (‖F‖_{W^{m,2}(Ω)} / λ + ‖u‖_{H¹(Ω)})`.
+
+The equation is invariant under dividing `(a, F)` by `λ`, which normalizes the ellipticity
+constants to `1` and `Λ / λ`; so `λ` and `Λ` enter only through `Λ / λ`, while the coefficient
+bounds and the forcing are measured relative to `λ`. Compare
+`TauCeti.PDE.exists_value_eq_value_restrictL_and_norm_le_of_mem`, whose ball and constant depend
+on `λ`, `Λ` and `A` separately. -/
+theorem exists_value_eq_value_restrictL_and_norm_le_of_mem_of_le_mul (m : ℕ)
+    {x : EuclideanSpace ℝ ι} (hx : x ∈ (Omega : Set (EuclideanSpace ℝ ι))) (ratio A : ℝ) :
+    ∃ V : Opens (EuclideanSpace ℝ ι), x ∈ V ∧ ∃ C : ℝ, 0 ≤ C ∧
+      ∀ {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {lam Lam : ℝ},
+        UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam →
+        Lam ≤ ratio * lam →
+        (∀ i j, ContDiffOn ℝ (m + 1) (fun x => a x i j) Omega) →
+        (∀ i j l, l ≤ m + 1 → ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)),
+          ‖iteratedFDeriv ℝ l (fun y => a y i j) x‖ ≤ A * lam) →
+        ∀ {F : Wkp mu Omega 2 m} {u : W1p mu Omega 2},
+          (∀ v : W1p0 mu Omega 2, energyFormH1 a 0 0 u (v : W1p mu Omega 2) =
+            ∫ x in Omega, Wkp.value m F x * W1p.value (v : W1p mu Omega 2) x ∂mu) →
+          ∃ w : Wkp mu (Omega ⊓ V) 2 (m + 2),
+            Wkp.value (m + 2) w = W1p.value (W1p.restrictL inf_le_left u) ∧
+            ‖w‖ ≤ C * (‖F‖ / lam + ‖u‖) := by
+  obtain ⟨V, hV, C, hC, hest⟩ :=
+    exists_value_eq_value_restrictL_and_norm_le_of_mem (mu := mu) m hx 1 ratio A
+  refine ⟨V, hV, C, hC, fun {a lam Lam} ha hratio hdiff hA {F u} hu => ?_⟩
+  have hlam := ha.pos
+  obtain ⟨w, hw, hle⟩ := hest (a := lam⁻¹ • a) (F := lam⁻¹ • F) (ha.inv_smul_of_le_mul hratio)
+    (fun i j => (hdiff i j).const_smul lam⁻¹)
+    (fun i j l hl y hy => by
+      simp only [Pi.smul_apply, Matrix.smul_apply]
+      rw [iteratedFDeriv_fun_const_smul_apply, norm_inv_smul_le_iff hlam]
+      exact (hA i j l hl y hy).trans_eq (mul_comm _ _))
+    (fun v => by
+      simpa only [smul_zero] using energyFormH1_smul_coefficients_eq_integral_mul_of_eq lam⁻¹
+        (Wkp.value_smul_ae m lam⁻¹ F) (hu v))
+  refine ⟨w, hw, hle.trans_eq ?_⟩
+  rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hlam.le), inv_mul_eq_div]
 
 end Ball
 

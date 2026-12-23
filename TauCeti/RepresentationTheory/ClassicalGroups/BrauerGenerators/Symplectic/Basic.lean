@@ -306,9 +306,9 @@ loop. -/
 @[simp]
 theorem symplecticCupCap_mul_self :
     symplecticCupCap k n * symplecticCupCap k n = -(2 * n : k) • symplecticCupCap k n := by
-  refine LinearMap.ext fun x => ?_
-  rw [mul_apply_eq_comp, LinearMap.smul_apply, symplecticCupCap_apply, symplecticCupCap_apply,
-    symplecticCap_comp_symplecticCup_apply, ← smul_eq_mul, map_smul]
+  rw [Module.End.mul_eq_comp, symplecticCupCap, LinearMap.comp_assoc,
+    ← LinearMap.comp_assoc _ (symplecticCup k n), symplecticCap_comp_symplecticCup,
+    LinearMap.smul_comp, LinearMap.id_comp, LinearMap.comp_smul]
 
 /-- **The Brauer crossing `s`** on two strands: *minus* the flip of the two tensor factors. The
 sign is forced by the alternating form; see the module docstring. -/
@@ -384,20 +384,15 @@ theorem symplecticCap_comp_symplecticCrossing :
 @[simp]
 theorem symplecticCrossing_mul_symplecticCupCap :
     symplecticCrossing k n * symplecticCupCap k n = symplecticCupCap k n := by
-  refine LinearMap.ext fun x => ?_
-  simpa only [mul_apply_eq_comp, symplecticCupCap_apply, LinearMap.coe_comp,
-    Function.comp_apply] using
-    LinearMap.congr_fun (symplecticCrossing_comp_symplecticCup k n) (symplecticCap k n x)
+  rw [Module.End.mul_eq_comp, symplecticCupCap, ← LinearMap.comp_assoc,
+    symplecticCrossing_comp_symplecticCup]
 
 /-- **The relation `e s = e`**: the crossing is absorbed by the cap at the bottom of `e`. -/
 @[simp]
 theorem symplecticCupCap_mul_symplecticCrossing :
     symplecticCupCap k n * symplecticCrossing k n = symplecticCupCap k n := by
-  refine LinearMap.ext fun x => ?_
-  simpa only [mul_apply_eq_comp, symplecticCupCap_apply, LinearMap.coe_comp,
-    Function.comp_apply] using
-    congrArg (symplecticCup k n)
-      (LinearMap.congr_fun (symplecticCap_comp_symplecticCrossing k n) x)
+  rw [Module.End.mul_eq_comp, symplecticCupCap, LinearMap.comp_assoc,
+    symplecticCap_comp_symplecticCrossing]
 
 end Generators
 
@@ -454,12 +449,9 @@ theorem tensorPower_comp_symplecticCup (g : Matrix.symplecticGroup (Fin n) k) :
 of the statement that the diagram action and the symplectic action centralize one another. -/
 theorem commute_symplecticCupCap_tensorPower (g : Matrix.symplecticGroup (Fin n) k) :
     Commute (symplecticCupCap k n) ((stdSymplecticRep k n).tensorPower 2 g) := by
-  have hcap := LinearMap.congr_fun (symplecticCap_comp_tensorPower k n g)
-  have hcup := LinearMap.congr_fun (tensorPower_comp_symplecticCup k n g)
-  simp only [LinearMap.coe_comp, Function.comp_apply] at hcap hcup
-  refine LinearMap.ext fun x => ?_
-  rw [mul_apply_eq_comp, mul_apply_eq_comp, symplecticCupCap_apply, symplecticCupCap_apply,
-    hcap x, hcup (symplecticCap k n x)]
+  rw [commute_iff_eq, Module.End.mul_eq_comp, Module.End.mul_eq_comp, symplecticCupCap,
+    LinearMap.comp_assoc, symplecticCap_comp_tensorPower, ← LinearMap.comp_assoc,
+    tensorPower_comp_symplecticCup]
 
 /-- The flip commutes with the diagonal action of the symplectic group: permuting the tensor
 factors commutes with applying the same matrix in each of them. -/
