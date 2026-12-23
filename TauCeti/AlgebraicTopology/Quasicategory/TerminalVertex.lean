@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicTopology.Quasicategory.HomotopyCategory
 public import TauCeti.AlgebraicTopology.SimplicialSet.Join.StdSimplex
 public import TauCeti.AlgebraicTopology.SimplicialSet.Slice.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.StrictSegal
+import TauCeti.AlgebraicTopology.SimplicialSet.RelativeExtension
 
 /-!
 # Terminal vertices of simplicial sets
@@ -78,6 +79,31 @@ lemma isTerminalVertex_iff_last_vertex (x : X _⦋0⦌) :
   rw [isTerminalVertex_iff]
   simp only [yonedaEquiv_comp, ← NatTrans.naturality_apply,
     boundary.map_const_yonedaEquiv_ι, Fin.succAbove_zero, Fin.succ_last]
+
+open MonoidalCategory Subcomplex in
+/-- A map from the boundary `∂Δ[n] × Δ[m] ∪ Δ[n] × ∂Δ[m]` of `Δ[n] × Δ[m]` that sends the corner
+`(n, m)` to a terminal vertex extends to `Δ[n] × Δ[m]`: every simplex outside the boundary
+projects onto both factors, so its last vertex is the corner. The argument applies the one for a
+single factor in `SSet.exists_lift_pre_boundary_of_isTerminalVertex` to both coordinates. -/
+lemma exists_extension_unionProd_of_isTerminalVertex {D : SSet.{u}} {n m : ℕ}
+    (F : (unionProd ∂Δ[n] ∂Δ[m] : SSet) ⟶ D) {x : (unionProd ∂Δ[n] ∂Δ[m] : SSet) _⦋0⦌}
+    (hx : x.val = (stdSimplex.obj₀Equiv.symm (Fin.last n), stdSimplex.obj₀Equiv.symm (Fin.last m)))
+    (hF : D.IsTerminalVertex (F.app _ x)) :
+    ∃ G : Δ[n] ⊗ Δ[m] ⟶ D, (unionProd ∂Δ[n] ∂Δ[m]).ι ≫ G = F := by
+  refine exists_extension_of_boundary_at_vertex _ F (fun d ↦ Fin.last d) D.IsTerminalVertex
+    (fun _ σ₀ h ↦ (isTerminalVertex_iff_last_vertex _).1 h σ₀ rfl) fun d e ↦ ⟨x, ?_, hF⟩
+  have hz : e.simplex ∉ (unionProd ∂Δ[n] ∂Δ[m]).obj _ := fun h ↦ e.notMem ⟨⟨_, h⟩, rfl⟩
+  rw [mem_unionProd_iff, not_or, mem_boundary_iff_notMem_range,
+    mem_boundary_iff_notMem_range] at hz
+  push Not at hz
+  have hlast {k : ℕ} (s : (Δ[k] : SSet.{u}) _⦋d⦌) (hs : ∀ i, ∃ j, s j = i) :
+      s (Fin.last d) = Fin.last k := by
+    obtain ⟨j, hj⟩ := hs (Fin.last k)
+    exact Fin.last_le_iff.mp (hj.symm.le.trans (stdSimplex.monotone_apply s (Fin.le_last j)))
+  -- The inclusion of a subcomplex acts on each simplex by the subtype projection.
+  change x.val = _
+  rw [hx, ← hlast _ hz.2, ← hlast _ hz.1]
+  apply Prod.ext <;> ext a <;> simp
 
 namespace IsTerminalVertex
 
