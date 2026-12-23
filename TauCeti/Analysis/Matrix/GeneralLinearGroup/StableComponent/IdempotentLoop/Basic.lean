@@ -372,8 +372,8 @@ theorem map_evalRingHom_idempotentLoopHom (x : GrothendieckAddGroup (IdempotentM
   refine congrArg _ (congrArg _ (Units.ext ?_))
   simp
 
-/-- The class of the scalar loop `zᴺ` of size `m`, for an integer `N`, is the image of `N • [1ₘ]` under the loop
-homomorphism. -/
+/-- The class of the scalar loop `zᴺ` of size `m`, for an integer `N`, is the image of `N • [1ₘ]`
+under the loop homomorphism. -/
 theorem mk_scalar_fourierUnit (m : ℕ) (N : ℤ) :
     mk _ m (GeneralLinearGroup.scalar (Fin m) (AddCircle.fourierUnit B N)) =
       (idempotentLoopHom B T (N • GrothendieckAddGroup.of
@@ -447,8 +447,8 @@ theorem exists_eq_map_constRingHom_mul_idempotentLoopHom
     ⟨_, mk_eq_map_constRingHom_mul_idempotentLoopHom hP'⟩
   refine ⟨mk B n c, k - N • GrothendieckAddGroup.of
     (IdempotentMonoid.mk (1 : Matrix (Fin m) (Fin m) B) .one), ?_⟩
-  rw [map_sub, toMul_sub, ← natCast_zsmul, ← mk_scalar_fourierUnit, ← mul_div_assoc, eq_div_iff_mul_eq', mul_comm x,
-    hPx, hk]
+  rw [map_sub, toMul_sub, ← natCast_zsmul, ← mk_scalar_fourierUnit, ← mul_div_assoc,
+    eq_div_iff_mul_eq', mul_comm x, hPx, hk]
 
 end Banach
 
