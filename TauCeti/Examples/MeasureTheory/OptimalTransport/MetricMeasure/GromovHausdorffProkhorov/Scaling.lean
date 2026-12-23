@@ -10,9 +10,9 @@ public import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdor
 /-!
 # Worked examples: scaling and the Gromov–Hausdorff–Prokhorov distance
 
-* The constant `max a 1` of `TauCeti.ghpEDist_map_map_le_max_mul_of_edist_eq_mul` cannot be lowered
-  for `0 < a ≤ 1`: on the real line, some pairs of measures are at the same positive distance before
-  and after scaling by `a`.
+* The constant `max a 1` of `DenseRange.ghpEDist_map_map_le_max_mul_of_edist_eq_mul` cannot be
+  lowered for `0 < a ≤ 1`: on the real line, some pairs of measures are at the same positive
+  distance before and after scaling by `a`.
 * The intervals `[0, a]` and `[0, b]` with the point mass at `0`, which are `[0, 1]` scaled by `a`
   and by `b`, are at distance at most `|a - b|`.
 * Scaling by `1` keeps the measured-isometry class, and `[0, 1]` scaled by `1` is not
@@ -80,7 +80,7 @@ example {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) :
     simp [Subtype.dist_eq, abs_of_nonneg hc]
   have hdiam : Metric.diam (univ : Set (Icc (0 : ℝ) 1)) = 1 := by
     rw [← isometry_subtypeVal.diam_range, Subtype.range_coe, Real.diam_Icc zero_le_one, sub_zero]
-  have h := ghpDist_map_map_le_abs_sub_mul_diam (hs ha) (hs hb)
+  have h := (hs ha).denseRange.ghpDist_map_map_le_abs_sub_mul_diam (hs hb).denseRange
     (μ := Measure.dirac ⟨0, left_mem_Icc.2 zero_le_one⟩) (hmeas ha).aemeasurable
     (hmeas hb).aemeasurable (hdist ha) (hdist hb)
   rw [Measure.map_dirac' (hmeas ha), Measure.map_dirac' (hmeas hb), hdiam, mul_one] at h

@@ -43,7 +43,8 @@ points `y i` holds at some point of `Z`. If the `A i` eventually lie in a closed
 does `Z` (`Metric.subset_of_tendsto_hausdorffEDist`).
 The Hausdorff extended distance between `range T` and `range S` is
 `max (⨆ x, ⨅ y, edist (T x) (S y)) (⨆ y, ⨅ x, edist (T x) (S y))`
-(`Metric.hausdorffEDist_range_eq_max`).
+(`Metric.hausdorffEDist_range_eq_max`). For continuous `T` and `S`, it does not change when they are
+restricted to the points of dense ranges (`DenseRange.hausdorffEDist_range_comp`).
 
 The distance functions to two sets with finite Hausdorff extended distance differ pointwise by at
 most their Hausdorff distance (`Metric.abs_infDist_sub_infDist_le_hausdorffDist`). For nonempty
@@ -289,6 +290,23 @@ theorem iSup_abs_infDist_sub_eq_hausdorffDist {X : Type*} [PseudoMetricSpace X] 
   · exact hB' x hx ▸ le_ciSup hbdd x
 
 end Metric
+
+/-- The range of a continuous map and its restriction to a dense range have the same closure. -/
+private theorem closure_range_comp_of_denseRange {A X Z : Type*} [TopologicalSpace X]
+    [TopologicalSpace Z] {g : A → X} (hg : DenseRange g) {T : X → Z} (hT : Continuous T) :
+    closure (range (T ∘ g)) = closure (range T) :=
+  (closure_mono (range_comp_subset_range g T)).antisymm <| closure_minimal
+    (range_comp T g ▸ hT.range_subset_closure_image_dense hg) isClosed_closure
+
+open Metric in
+/-- The Hausdorff edistance between the ranges of two continuous maps does not change when each map
+is restricted to the points of a dense range. -/
+theorem DenseRange.hausdorffEDist_range_comp {A B X Y Z : Type*} [TopologicalSpace X]
+    [TopologicalSpace Y] [PseudoEMetricSpace Z] {g : A → X} {h : B → Y} (hg : DenseRange g)
+    (hh : DenseRange h) {T : X → Z} {S : Y → Z} (hT : Continuous T) (hS : Continuous S) :
+    hausdorffEDist (range (T ∘ g)) (range (S ∘ h)) = hausdorffEDist (range T) (range S) := by
+  rw [← hausdorffEDist_closure, closure_range_comp_of_denseRange hg hT,
+    closure_range_comp_of_denseRange hh hS, hausdorffEDist_closure]
 
 namespace LipschitzWith
 

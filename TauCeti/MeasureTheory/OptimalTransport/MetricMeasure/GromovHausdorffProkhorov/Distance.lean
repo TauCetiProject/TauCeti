@@ -31,8 +31,8 @@ Lévy–Prokhorov edistance between the two measures, in the disjoint union `X �
   mass it is at most the larger of the two diameters (`TauCeti.ghpEDist_le_max_ediam`,
   `TauCeti.ghpEDist_le_max_diam`), so it is finite when both spaces are moreover bounded
   (`TauCeti.ghpEDist_ne_top`).
-* The point mass at `p` and the measure that moves a mass `t ≤ 1 / 2` from `p` to a point at
-  distance at least `2 * t` are at distance exactly `t`
+* On a space with measurable singletons, the point mass at `p` and the measure that moves a mass
+  `t ≤ 1 / 2` from `p` to a point at distance at least `2 * t` are at distance exactly `t`
   (`TauCeti.ghpEDist_dirac_smul_dirac_add_smul_dirac`).
 * For metric spaces whose open sets are measurable, it only depends on the measured-isometry
   classes of the two spaces (`TauCeti.ghpEDist_congr`): measured-isometric spaces are at distance
@@ -144,9 +144,10 @@ theorem ghpEDist_self (μ : Measure X) : ghpEDist μ μ = 0 :=
 theorem ghpDist_self (μ : Measure X) : ghpDist μ μ = 0 := by
   rw [ghpDist_def, ghpEDist_self, ENNReal.toReal_zero]
 
-/-- **Moving a small mass far away.** If `s + t = 1` with `t ≤ s`, and `q` is at distance at least
-`2 * t` from `p`, then the point mass at `p` and the measure with masses `s` at `p` and `t` at `q`
-are at distance exactly `t`. The value does not depend on the distance of `p` and `q`. -/
+/-- **Moving a small mass far away.** On a space with measurable singletons, if `s + t = 1` with
+`t ≤ s`, and `q` is at distance at least `2 * t` from `p`, then the point mass at `p` and the
+measure with masses `s` at `p` and `t` at `q` are at distance exactly `t`. The value does not depend
+on the distance of `p` and `q`. -/
 theorem ghpEDist_dirac_smul_dirac_add_smul_dirac [MeasurableSingletonClass X] {p q : X}
     {s t : ℝ≥0∞} (hst : s + t = 1) (hts : t ≤ s) (hpq : 2 * t ≤ edist p q) :
     ghpEDist (Measure.dirac p) (s • Measure.dirac p + t • Measure.dirac q) = t := by

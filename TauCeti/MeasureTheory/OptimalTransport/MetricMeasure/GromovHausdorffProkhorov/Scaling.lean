@@ -14,54 +14,55 @@ import TauCeti.Topology.EMetricSpace.MetricCoupling.Infimum
 # Scaling and the Gromov–Hausdorff–Prokhorov distance
 
 Multiplying all distances of a space by a factor `a`, and keeping its measure, is described here by
-an a.e.-measurable surjection `g : X → X'` with `edist (g x) (g x') = a * edist x x'`: the scaled
-space is `X'` with the measure `μ.map g`. Among metric spaces with their Borel σ-algebras, its
-measured-isometry class does not depend on the choice of `X'` and `g`, by
-`TauCeti.AreMeasuredIsometric.map_of_edist_eq_mul`. For a subset of a real normed space and `a ≥ 0`
-one can take `x ↦ a • x` onto the dilated set. The factor `a = 0` is allowed, and puts all points at
-distance `0`.
+an a.e.-measurable map `g : X → X'` with dense range and `edist (g x) (g x') = a * edist x x'`: the
+scaled space is `X'` with the measure `μ.map g`. If `g` is onto, then among metric spaces with their
+Borel σ-algebras the measured-isometry class of `X'` does not depend on the choice of `X'` and `g`,
+by `TauCeti.AreMeasuredIsometric.map_of_edist_eq_mul`. For a subset of a real normed space and
+`a ≥ 0` one can take `x ↦ a • x` onto the dilated set. The factor `a = 0` is allowed, and puts all
+points at distance `0`.
 
 * Scaling two spaces by the same factor `a` multiplies their distance by at most `max a 1`
-  (`TauCeti.ghpEDist_map_map_le_max_mul_of_edist_eq_mul`). For `0 < a < 1` this constant cannot be
-  lowered: scaling shrinks the Hausdorff term, but not the masses that enter the Lévy–Prokhorov
+  (`DenseRange.ghpEDist_map_map_le_max_mul_of_edist_eq_mul`). For `0 < a < 1` this constant cannot
+  be lowered: scaling shrinks the Hausdorff term, but not the masses that enter the Lévy–Prokhorov
   term, and `TauCeti.ghpEDist_dirac_smul_dirac_add_smul_dirac` gives pairs of spaces whose distance
   does not change.
 * Scaling one space by two factors `a` and `b` gives spaces at distance at most `|a - b|` times its
-  diameter (`TauCeti.ghpEDist_map_map_le_edist_mul_ediam`): each point is matched with itself.
+  diameter (`DenseRange.ghpEDist_map_map_le_edist_mul_ediam`): each point is matched with itself.
+  This is a case of a bound for two maps with dense ranges from one measured space that induce
+  nearly the same distances (`DenseRange.exists_ghpCost_map_map_le`).
 
-Both bounds are proved for metric couplings whose cross distances are known at the matched points
+These bounds are proved for metric couplings whose cross distances are known at the matched points
 (`TauCeti.exists_ghpCost_map_map_le_max_mul_of_edist_eq_mul`,
-`TauCeti.exists_ghpCost_map_map_le_edist_mul_ediam`), so that they also control the distance between
-two distinguished points. The versions for the real distance are
-`TauCeti.ghpDist_map_map_le_max_mul_of_dist_eq_mul` and
-`TauCeti.ghpDist_map_map_le_abs_sub_mul_diam`.
+`DenseRange.exists_ghpCost_map_map_le`, `DenseRange.exists_ghpCost_map_map_le_edist_mul_ediam`), so
+that they also control the distance between two distinguished points. The versions for the real
+distance are `DenseRange.ghpDist_map_map_le_max_mul_of_dist_eq_mul` and
+`DenseRange.ghpDist_map_map_le_abs_sub_mul_diam`.
 -/
 
 public section
 
-open MeasureTheory Set Metric
+open MeasureTheory Set Metric TauCeti
 open scoped ENNReal NNReal
-
-namespace TauCeti
 
 section PseudoEMetric
 
-variable {X Y X' Y' : Type*} [PseudoEMetricSpace X] [MeasurableSpace X] [PseudoEMetricSpace Y]
-  [MeasurableSpace Y] [PseudoEMetricSpace X'] [MeasurableSpace X'] [PseudoEMetricSpace Y']
-  [MeasurableSpace Y']
+variable {X Y X' Y' : Type*} [MeasurableSpace X] [MeasurableSpace Y] [PseudoEMetricSpace X']
+  [MeasurableSpace X'] [PseudoEMetricSpace Y'] [MeasurableSpace Y']
 
-/-- **Scaling a coupling.** If the a.e.-measurable surjections `g` and `h` multiply all distances by
-`a`, then a metric coupling `f` of `X` and `Y` gives a metric coupling of the scaled spaces whose
-cross distances are `a` times those of `f` and whose cost is at most `max a 1` times that of `f`. -/
-theorem exists_ghpCost_map_map_le_max_mul_of_edist_eq_mul {f : X → Y → ℝ≥0∞}
-    (hf : IsMetricCoupling f) {a : ℝ≥0} {g : X → X'} {h : Y → Y'} (hg : Function.Surjective g)
-    (hh : Function.Surjective h) {μ : Measure X} {ν : Measure Y} (hgm : AEMeasurable g μ)
+/-- **Scaling a coupling.** If the a.e.-measurable maps `g` and `h` have dense ranges and multiply
+all distances by `a`, then a metric coupling `f` of `X` and `Y` gives a metric coupling of the
+scaled spaces whose cross distances are `a` times those of `f` and whose cost is at most `max a 1`
+times that of `f`. -/
+theorem TauCeti.exists_ghpCost_map_map_le_max_mul_of_edist_eq_mul [PseudoEMetricSpace X]
+    [PseudoEMetricSpace Y] {f : X → Y → ℝ≥0∞}
+    (hf : IsMetricCoupling f) {a : ℝ≥0} {g : X → X'} {h : Y → Y'} (hg : DenseRange g)
+    (hh : DenseRange h) {μ : Measure X} {ν : Measure Y} (hgm : AEMeasurable g μ)
     (hhm : AEMeasurable h ν)
     (hga : ∀ x x', edist (g x) (g x') = a * edist x x')
     (hha : ∀ y y', edist (h y) (h y') = a * edist y y') :
     ∃ (f' : X' → Y' → ℝ≥0∞) (hf' : IsMetricCoupling f'), (∀ x y, f' (g x) (h y) = a * f x y) ∧
       ghpCost hf' (μ.map g) (ν.map h) ≤ max (a : ℝ≥0∞) 1 * ghpCost hf μ ν := by
-  obtain ⟨f', hf', hff'⟩ := hf.exists_forall_apply_eq_mul hg hh hga hha
+  obtain ⟨f', hf', hff'⟩ := hf.exists_forall_apply_eq_mul hga hha
   refine ⟨f', hf', hff', ?_⟩
   let _ := hf.pseudoEMetricSpace
   let _ := hf'.pseudoEMetricSpace
@@ -90,19 +91,20 @@ theorem exists_ghpCost_map_map_le_max_mul_of_edist_eq_mul {f : X → Y → ℝ�
   have hν : (ν.map h).map Sum.inr = (ν.map Sum.inr).map (Sum.map g h) := by
     rw [measurable_inr.aemeasurable.map_map_of_aemeasurable hhm, hinr,
       hTν.map_map_of_aemeasurable measurable_inr.aemeasurable]
-  have hX : range (Sum.inl : X' → X' ⊕ Y') = Sum.map g h '' range Sum.inl := by
-    rw [← hg.range_comp, hinl, range_comp]
-  have hY : range (Sum.inr : Y' → X' ⊕ Y') = Sum.map g h '' range Sum.inr := by
-    rw [← hh.range_comp, hinr, range_comp]
-  rw [ghpCost_def, ghpCost_def, mul_add, hμ, hν, hX, hY]
+  rw [ghpCost_def, ghpCost_def, mul_add, hμ, hν,
+    ← hg.hausdorffEDist_range_comp hh hf'.isometry_inl.continuous hf'.isometry_inr.continuous,
+    hinl, hinr, range_comp, range_comp]
   refine add_le_add ?_ (hT.levyProkhorovEDist_map_le hTμ hTν)
   simpa using (hT.weaken (le_max_left a 1)).hausdorffEDist_image_le (by positivity) _ _
 
-/-- **Scaling two spaces by one factor.** If the a.e.-measurable surjections `g` and `h` multiply
-all distances by `a`, then the Gromov–Hausdorff–Prokhorov distance of the images of `μ` and `ν` is
-at most `max a 1` times that of `μ` and `ν`. -/
-theorem ghpEDist_map_map_le_max_mul_of_edist_eq_mul {a : ℝ≥0} {g : X → X'} {h : Y → Y'}
-    (hg : Function.Surjective g) (hh : Function.Surjective h) {μ : Measure X} {ν : Measure Y}
+namespace DenseRange
+
+/-- **Scaling two spaces by one factor.** If the a.e.-measurable maps `g` and `h` have dense
+ranges and multiply all distances by `a`, then the Gromov–Hausdorff–Prokhorov distance of the images
+of `μ` and `ν` is at most `max a 1` times that of `μ` and `ν`. -/
+theorem ghpEDist_map_map_le_max_mul_of_edist_eq_mul [PseudoEMetricSpace X]
+    [PseudoEMetricSpace Y] {a : ℝ≥0} {g : X → X'} {h : Y → Y'}
+    (hg : DenseRange g) (hh : DenseRange h) {μ : Measure X} {ν : Measure Y}
     (hgm : AEMeasurable g μ) (hhm : AEMeasurable h ν)
     (hga : ∀ x x', edist (g x) (g x') = a * edist x x')
     (hha : ∀ y y', edist (h y) (h y') = a * edist y y') :
@@ -112,26 +114,51 @@ theorem ghpEDist_map_map_le_max_mul_of_edist_eq_mul {a : ℝ≥0} {g : X → X'}
     exists_ghpCost_map_map_le_max_mul_of_edist_eq_mul hf hg hh hgm hhm hga hha
   exact ENNReal.div_le_of_le_mul' ((ghpEDist_le_ghpCost hf' _ _).trans hcost)
 
-/-- **One space scaled by two factors, coupled along itself.** If the a.e.-measurable
-surjections `g` and `h` multiply all distances of `X` by `a` and by `b`, then some metric coupling
+/-- **Two dense parametrizations, coupled along their source.** Let the a.e.-measurable maps `g` and
+`h` from one measured space have dense ranges, and let the distances they induce on the source
+differ by at most `2 * η`. Then some metric coupling of the two targets places `g x` at distance `η`
+from `h x` for every `x`, and has cost at most `2 * η` for the two images of the measure. -/
+theorem exists_ghpCost_map_map_le {g : X → X'} {h : X → Y'} (hg : DenseRange g)
+    (hh : DenseRange h) {μ : Measure X} (hgm : AEMeasurable g μ) (hhm : AEMeasurable h μ)
+    {η : ℝ≥0∞} (hη : ∀ x x', edist (edist (g x) (g x')) (edist (h x) (h x')) ≤ 2 * η) :
+    ∃ (f : X' → Y' → ℝ≥0∞) (hf : IsMetricCoupling f),
+      (∀ x, f (g x) (h x) = η) ∧ ghpCost hf (μ.map g) (μ.map h) ≤ 2 * η := by
+  have hf := isMetricCoupling_biInf_of_edist_edist_le (C := range fun x ↦ (g x, h x))
+    (forall_mem_range.2 fun x ↦ forall_mem_range.2 (hη x))
+  have hval (x : X) : ⨅ (p : X' × Y') (_ : p ∈ range fun x ↦ (g x, h x)),
+      edist (g x) p.1 + η + edist p.2 (h x) = η :=
+    η.biInf_edist_add_add_edist_eq_of_mem (mem_range_self (f := fun x ↦ (g x, h x)) x)
+  refine ⟨_, hf, hval, ?_⟩
+  let _ := hf.pseudoEMetricSpace
+  have hcross (x : X) : edist (Sum.inl (g x) : X' ⊕ Y') (Sum.inr (h x)) ≤ η := by
+    rw [hf.pseudoEMetricSpace_edist_inl_inr, hval]
+  rw [ghpCost_def, two_mul,
+    ← hg.hausdorffEDist_range_comp hh hf.isometry_inl.continuous hf.isometry_inr.continuous,
+    measurable_inl.aemeasurable.map_map_of_aemeasurable hgm,
+    measurable_inr.aemeasurable.map_map_of_aemeasurable hhm]
+  refine add_le_add (hausdorffEDist_le_of_mem_edist
+    (forall_mem_range.2 fun x ↦ ⟨_, mem_range_self x, hcross x⟩)
+    (forall_mem_range.2 fun x ↦ ⟨_, mem_range_self x, (edist_comm _ _).trans_le (hcross x)⟩)) <|
+    μ.levyProkhorovEDist_map_le_of_edist_le (measurable_inl.comp_aemeasurable hgm)
+      (measurable_inr.comp_aemeasurable hhm) (.of_forall hcross)
+
+/-- **One space scaled by two factors, coupled along itself.** If the a.e.-measurable maps `g` and
+`h` have dense ranges and multiply all distances of `X` by `a` and by `b`, then some metric coupling
 of the two scaled spaces places `g x` at distance `|a - b| * diam X / 2` from `h x` for every `x`,
 and has cost at most `|a - b| * diam X`, where `diam X` is the extended diameter. -/
-theorem exists_ghpCost_map_map_le_edist_mul_ediam {a b : ℝ≥0} {g : X → X'} {h : X → Y'}
-    (hg : Function.Surjective g) (hh : Function.Surjective h) {μ : Measure X}
+theorem exists_ghpCost_map_map_le_edist_mul_ediam [PseudoEMetricSpace X] {a b : ℝ≥0} {g : X → X'}
+    {h : X → Y'} (hg : DenseRange g) (hh : DenseRange h) {μ : Measure X}
     (hgm : AEMeasurable g μ) (hhm : AEMeasurable h μ)
     (hga : ∀ x x', edist (g x) (g x') = a * edist x x')
     (hhb : ∀ x x', edist (h x) (h x') = b * edist x x') :
     ∃ (f : X' → Y' → ℝ≥0∞) (hf : IsMetricCoupling f),
       (∀ x, f (g x) (h x) = edist a b * ediam (univ : Set X) / 2) ∧
       ghpCost hf (μ.map g) (μ.map h) ≤ edist a b * ediam (univ : Set X) := by
-  obtain ⟨η, hη⟩ : ∃ η, η = edist a b * ediam (univ : Set X) / 2 := ⟨_, rfl⟩
-  have h2η : 2 * η = edist a b * ediam (univ : Set X) := by
-    rw [hη, ENNReal.mul_div_cancel two_ne_zero ENNReal.ofNat_ne_top]
-  have hdis (p) (hp : p ∈ range fun x ↦ (g x, h x)) (q) (hq : q ∈ range fun x ↦ (g x, h x)) :
-      edist (edist p.1 q.1) (edist p.2 q.2) ≤ 2 * η := by
-    obtain ⟨x, rfl⟩ := hp
-    obtain ⟨x', rfl⟩ := hq
-    rw [h2η, hga, hhb]
+  have h2 : 2 * (edist a b * ediam (univ : Set X) / 2) = edist a b * ediam (univ : Set X) :=
+    ENNReal.mul_div_cancel two_ne_zero ENNReal.ofNat_ne_top
+  have hdis (x x' : X) : edist (edist (g x) (g x')) (edist (h x) (h x')) ≤
+      2 * (edist a b * ediam (univ : Set X) / 2) := by
+    rw [h2, hga, hhb]
     obtain rfl | hab := eq_or_ne a b
     · simp
     by_cases hx : edist x x' = ∞
@@ -143,54 +170,44 @@ theorem exists_ghpCost_map_map_le_edist_mul_ediam {a b : ℝ≥0} {g : X → X'}
     · rw [ENNReal.edist_mul_right _ _ hx, ENNReal.edist_coe]
       gcongr
       exact edist_le_ediam_of_mem (mem_univ x) (mem_univ x')
-  have hf := isMetricCoupling_biInf_of_edist_edist_le hdis
-  have hval (x : X) : ⨅ (p : X' × Y') (_ : p ∈ range fun x ↦ (g x, h x)),
-      edist (g x) p.1 + η + edist p.2 (h x) = η :=
-    η.biInf_edist_add_add_edist_eq_of_mem (mem_range_self (f := fun x ↦ (g x, h x)) x)
-  refine ⟨_, hf, hη ▸ hval, ?_⟩
-  let _ := hf.pseudoEMetricSpace
-  rw [ghpCost_def, ← h2η, two_mul, hf.hausdorffEDist_range_inl_inr,
-    measurable_inl.aemeasurable.map_map_of_aemeasurable hgm,
-    measurable_inr.aemeasurable.map_map_of_aemeasurable hhm]
-  refine add_le_add (max_le (iSup_le <| hg.forall.2 fun x ↦ ?_)
-    (iSup_le <| hh.forall.2 fun x ↦ ?_)) <|
-    μ.levyProkhorovEDist_map_le_of_edist_le (measurable_inl.comp_aemeasurable hgm)
-      (measurable_inr.comp_aemeasurable hhm) (.of_forall fun x ↦ ?_)
-  · exact iInf_le_of_le (h x) (hval x).le
-  · exact iInf_le_of_le (g x) (hval x).le
-  · rw [Function.comp_apply, Function.comp_apply, hf.pseudoEMetricSpace_edist_inl_inr, hval]
+  obtain ⟨f, hf, hval, hcost⟩ := hg.exists_ghpCost_map_map_le hh hgm hhm hdis
+  exact ⟨f, hf, hval, hcost.trans_eq h2⟩
 
-/-- **Scaling one space by two factors.** If the a.e.-measurable surjections `g` and `h` multiply
-all distances of `X` by `a` and by `b`, then the two images of `μ` are at Gromov–Hausdorff–Prokhorov
-distance at most `|a - b|` times the extended diameter of `X`. -/
-theorem ghpEDist_map_map_le_edist_mul_ediam {a b : ℝ≥0} {g : X → X'} {h : X → Y'}
-    (hg : Function.Surjective g) (hh : Function.Surjective h) {μ : Measure X}
+/-- **Scaling one space by two factors.** If the a.e.-measurable maps `g` and `h` have dense ranges
+and multiply all distances of `X` by `a` and by `b`, then the two images of `μ` are at
+Gromov–Hausdorff–Prokhorov distance at most `|a - b|` times the extended diameter of `X`. -/
+theorem ghpEDist_map_map_le_edist_mul_ediam [PseudoEMetricSpace X] {a b : ℝ≥0} {g : X → X'}
+    {h : X → Y'} (hg : DenseRange g) (hh : DenseRange h) {μ : Measure X}
     (hgm : AEMeasurable g μ) (hhm : AEMeasurable h μ)
     (hga : ∀ x x', edist (g x) (g x') = a * edist x x')
     (hhb : ∀ x x', edist (h x) (h x') = b * edist x x') :
     ghpEDist (μ.map g) (μ.map h) ≤ edist a b * ediam (univ : Set X) := by
   obtain ⟨f, hf, -, hcost⟩ :=
-    exists_ghpCost_map_map_le_edist_mul_ediam hg hh hgm hhm hga hhb
+    hg.exists_ghpCost_map_map_le_edist_mul_ediam hh hgm hhm hga hhb
   exact (ghpEDist_le_ghpCost hf _ _).trans hcost
+
+end DenseRange
 
 end PseudoEMetric
 
 section PseudoMetric
 
+namespace DenseRange
+
 variable {X Y X' Y' : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [PseudoMetricSpace Y]
   [MeasurableSpace Y] [PseudoMetricSpace X'] [MeasurableSpace X'] [PseudoMetricSpace Y']
   [MeasurableSpace Y']
 
-/-- **Scaling two spaces by one factor**, for the real distance: if the a.e.-measurable surjections
-`g` and `h` multiply all distances by `a`, and the distance of `μ` and `ν` is finite, then the
-distance of their images is at most `max a 1` times that of `μ` and `ν`. -/
+/-- **Scaling two spaces by one factor**, for the real distance: if the a.e.-measurable maps `g`
+and `h` have dense ranges and multiply all distances by `a`, and the distance of `μ` and `ν` is
+finite, then the distance of their images is at most `max a 1` times that of `μ` and `ν`. -/
 theorem ghpDist_map_map_le_max_mul_of_dist_eq_mul {a : ℝ} {g : X → X'} {h : Y → Y'}
-    (hg : Function.Surjective g) (hh : Function.Surjective h) {μ : Measure X} {ν : Measure Y}
+    (hg : DenseRange g) (hh : DenseRange h) {μ : Measure X} {ν : Measure Y}
     (hgm : AEMeasurable g μ) (hhm : AEMeasurable h ν)
     (hga : ∀ x x', dist (g x) (g x') = a * dist x x')
     (hha : ∀ y y', dist (h y) (h y') = a * dist y y') (hμν : ghpEDist μ ν ≠ ∞) :
     ghpDist (μ.map g) (ν.map h) ≤ max a 1 * ghpDist μ ν := by
-  have hle := ghpEDist_map_map_le_max_mul_of_edist_eq_mul hg hh hgm hhm
+  have hle := hg.ghpEDist_map_map_le_max_mul_of_edist_eq_mul hh hgm hhm
     (fun x x' ↦ edist_eq_toNNReal_mul_of_dist_eq_mul (hga x x'))
     (fun y y' ↦ edist_eq_toNNReal_mul_of_dist_eq_mul (hha y y'))
   have hmax : (max (a.toNNReal : ℝ≥0∞) 1).toReal = max a 1 := by
@@ -199,16 +216,16 @@ theorem ghpDist_map_map_le_max_mul_of_dist_eq_mul {a : ℝ} {g : X → X'} {h : 
   rw [ghpDist_def, ghpDist_def, ← hmax, ← ENNReal.toReal_mul]
   exact ENNReal.toReal_mono (ENNReal.mul_ne_top (by finiteness) hμν) hle
 
-/-- **Scaling one bounded space by two factors**, for the real distance: if the a.e.-measurable
-surjections `g` and `h` multiply all distances of `X` by `a` and by `b`, then the two images of `μ`
-are at distance at most `|a - b| * diam X`. -/
+/-- **Scaling one bounded space by two factors**, for the real distance: if the a.e.-measurable maps
+`g` and `h` have dense ranges and multiply all distances of `X` by `a` and by `b`, then the two
+images of `μ` are at distance at most `|a - b| * diam X`. -/
 theorem ghpDist_map_map_le_abs_sub_mul_diam [BoundedSpace X] {a b : ℝ}
-    {g : X → X'} {h : X → Y'} (hg : Function.Surjective g) (hh : Function.Surjective h)
+    {g : X → X'} {h : X → Y'} (hg : DenseRange g) (hh : DenseRange h)
     {μ : Measure X} (hgm : AEMeasurable g μ) (hhm : AEMeasurable h μ)
     (hga : ∀ x x', dist (g x) (g x') = a * dist x x')
     (hhb : ∀ x x', dist (h x) (h x') = b * dist x x') :
     ghpDist (μ.map g) (μ.map h) ≤ |a - b| * diam (univ : Set X) := by
-  have hle := ghpEDist_map_map_le_edist_mul_ediam hg hh hgm hhm
+  have hle := hg.ghpEDist_map_map_le_edist_mul_ediam hh hgm hhm
     (fun x x' ↦ edist_eq_toNNReal_mul_of_dist_eq_mul (hga x x'))
     (fun x x' ↦ edist_eq_toNNReal_mul_of_dist_eq_mul (hhb x x'))
   have hab : (edist a.toNNReal b.toNNReal).toReal ≤ |a - b| := by
@@ -220,6 +237,6 @@ theorem ghpDist_map_map_le_abs_sub_mul_diam [BoundedSpace X] {a b : ℝ}
   rw [ENNReal.toReal_mul, ← diam]
   exact mul_le_mul_of_nonneg_right hab diam_nonneg
 
-end PseudoMetric
+end DenseRange
 
-end TauCeti
+end PseudoMetric
