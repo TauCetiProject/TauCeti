@@ -33,6 +33,9 @@ the coordinates of `x` are its entries `x i`.
 
 * `TauCeti.le_kolmogorovWidth_of_forall_norm_le`: if a bounded set contains the vectors of norm at
   most `r` of a subspace of rank greater than `n`, then its `n`-width is at least `r`.
+* `HilbertBasis.ellipsoid`: the ellipsoid with semi-axes `aᵢ` in the coordinates of `b`, with
+  `HilbertBasis.mem_ellipsoid_iff` and the form by finite partial sums,
+  `HilbertBasis.mem_ellipsoid_iff_forall_finset_sum_le`.
 * `HilbertBasis.isCompact_ellipsoid`: an ellipsoid whose semi-axes tend to `0` is compact.
 * `HilbertBasis.kolmogorovWidth_ellipsoid`: the `n`-width of an ellipsoid with nonincreasing
   semi-axes `aᵢ > 0` is `aₙ`.
@@ -84,10 +87,20 @@ namespace HilbertBasis
 variable {ι V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] (b : HilbertBasis ι ℝ V)
   {a : ι → ℝ}
 
+/-- The **ellipsoid** with semi-axes `aᵢ` in the coordinates of the Hilbert basis `b`: the set of
+the `x` with `∑ᵢ (xᵢ / aᵢ)² ≤ 1`, where the sum is required to converge. -/
+def ellipsoid (a : ι → ℝ) : Set V :=
+  {x | Summable (fun i ↦ (b.repr x i / a i) ^ 2) ∧ ∑' i, (b.repr x i / a i) ^ 2 ≤ 1}
+
+/-- Membership in an ellipsoid. -/
+theorem mem_ellipsoid_iff {x : V} :
+    x ∈ b.ellipsoid a ↔
+      Summable (fun i ↦ (b.repr x i / a i) ^ 2) ∧ ∑' i, (b.repr x i / a i) ^ 2 ≤ 1 :=
+  Iff.rfl
+
 /-- Membership in an ellipsoid, by finite partial sums. -/
-private theorem mem_ellipsoid_iff {x : V} :
-    x ∈ {x : V | Summable (fun i ↦ (b.repr x i / a i) ^ 2) ∧ ∑' i, (b.repr x i / a i) ^ 2 ≤ 1} ↔
-      ∀ s : Finset ι, ∑ i ∈ s, (b.repr x i / a i) ^ 2 ≤ 1 :=
+theorem mem_ellipsoid_iff_forall_finset_sum_le {x : V} :
+    x ∈ b.ellipsoid a ↔ ∀ s : Finset ι, ∑ i ∈ s, (b.repr x i / a i) ^ 2 ≤ 1 :=
   ⟨fun h s ↦ (h.1.sum_le_tsum s fun _ _ ↦ sq_nonneg _).trans h.2, fun h ↦
     ⟨summable_of_sum_le (fun _ ↦ sq_nonneg _) h,
       Real.tsum_le_of_sum_le (fun _ ↦ sq_nonneg _) h⟩⟩
@@ -95,7 +108,7 @@ private theorem mem_ellipsoid_iff {x : V} :
 /-- A vector whose coordinates are at most `C |xᵢ / aᵢ|`, for a point `x` of the ellipsoid, has norm
 at most `C`. -/
 private theorem norm_le_of_mem_ellipsoid {x y : V} {C : ℝ} (hC : 0 ≤ C)
-    (hx : ∀ s : Finset ι, ∑ i ∈ s, (b.repr x i / a i) ^ 2 ≤ 1)
+    (hx : x ∈ b.ellipsoid a)
     (hy : ∀ i, |b.repr y i| ≤ C * |b.repr x i / a i|) : ‖y‖ ≤ C := by
   rw [← b.repr.norm_map y]
   refine lp.norm_le_of_forall_sum_le (by simp) hC fun s ↦ ?_
@@ -107,18 +120,11 @@ private theorem norm_le_of_mem_ellipsoid {x y : V} {C : ℝ} (hC : 0 ≤ C)
         exact hy i
     _ ≤ C ^ 2 := by
         rw [← Finset.mul_sum]
-        exact mul_le_of_le_one_right (sq_nonneg C) (hx s)
-
-/-- The span of finitely many vectors of a Hilbert basis has the expected rank. -/
-private theorem rank_span_image {s : Set ι} (hs : s.Finite) :
-    Module.rank ℝ (Submodule.span ℝ (b '' s)) = s.ncard := by
-  have : FiniteDimensional ℝ (Submodule.span ℝ (b '' s)) := .span_of_finite ℝ (hs.image b)
-  rw [← Module.finrank_eq_rank, b.finrank_span_image]
+        exact mul_le_of_le_one_right (sq_nonneg C) (b.mem_ellipsoid_iff_forall_finset_sum_le.1 hx s)
 
 /-- **Compactness of ellipsoids.** An ellipsoid whose semi-axes `aᵢ ≠ 0` tend to `0` is compact. -/
 theorem isCompact_ellipsoid (ha : ∀ i, a i ≠ 0) (h0 : Tendsto a cofinite (𝓝 0)) :
-    IsCompact {x : V | Summable (fun i ↦ (b.repr x i / a i) ^ 2) ∧
-      ∑' i, (b.repr x i / a i) ^ 2 ≤ 1} := by
+    IsCompact (b.ellipsoid a) := by
   have : CompleteSpace V :=
     (b.repr.isometry.isUniformInducing.completeSpace_congr b.repr.surjective).2 inferInstance
   -- The ellipsoid is contained in the image of the unit ball under a compact diagonal operator.
@@ -128,14 +134,12 @@ theorem isCompact_ellipsoid (ha : ∀ i, a i ≠ 0) (h0 : Tendsto a cofinite (�
   · have hy : Memℓp (fun i ↦ b.repr x i / a i) 2 := memℓp_gen (by simpa [div_pow] using hx.1)
     refine ⟨b.repr.symm ⟨_, hy⟩, ?_, b.repr.injective (lp.ext (funext fun i ↦ ?_))⟩
     · rw [mem_closedBall_zero_iff]
-      exact b.norm_le_of_mem_ellipsoid zero_le_one (b.mem_ellipsoid_iff.1 hx) (by simp)
+      exact b.norm_le_of_mem_ellipsoid zero_le_one hx (by simp)
     · simpa [m] using mul_div_cancel₀ _ (ha i)
   · -- It is the intersection of closed conditions on finitely many coordinates.
-    have hK : {x : V | Summable (fun i ↦ (b.repr x i / a i) ^ 2) ∧
-        ∑' i, (b.repr x i / a i) ^ 2 ≤ 1} =
-          ⋂ s : Finset ι, {x : V | ∑ i ∈ s, (b.repr x i / a i) ^ 2 ≤ 1} := by
+    have hK : b.ellipsoid a = ⋂ s : Finset ι, {x : V | ∑ i ∈ s, (b.repr x i / a i) ^ 2 ≤ 1} := by
       ext x
-      rw [b.mem_ellipsoid_iff]
+      rw [b.mem_ellipsoid_iff_forall_finset_sum_le]
       simp
     rw [hK]
     refine isClosed_iInter fun s ↦ isClosed_le ?_ continuous_const
@@ -171,8 +175,7 @@ private theorem sum_le_one_of_mem_span (b : HilbertBasis ℕ ℝ V) {a : ℕ →
 Kolmogorov `n`-width of the ellipsoid is the semi-axis `aₙ`. -/
 theorem kolmogorovWidth_ellipsoid (b : HilbertBasis ℕ ℝ V) {a : ℕ → ℝ} (ha : ∀ i, 0 < a i)
     (hanti : Antitone a) (n : ℕ) :
-    TauCeti.kolmogorovWidth {x : V | Summable (fun i ↦ (b.repr x i / a i) ^ 2) ∧
-      ∑' i, (b.repr x i / a i) ^ 2 ≤ 1} n = a n := by
+    TauCeti.kolmogorovWidth (b.ellipsoid a) n = a n := by
   -- The coordinates of a point of the ellipsoid, in terms of `xᵢ / aᵢ`.
   have hcoord (x : V) (i : ℕ) : |b.repr x i| = a i * |b.repr x i / a i| := by
     rw [abs_div, abs_of_pos (ha i), mul_div_cancel₀ _ (ha i).ne']
@@ -186,7 +189,7 @@ theorem kolmogorovWidth_ellipsoid (b : HilbertBasis ℕ ℝ V) {a : ℕ → ℝ}
       rw [← b.repr_apply_apply, repr_projection, indicator_of_notMem hi]
     refine (infDist_le_dist_of_mem hmem).trans ?_
     rw [dist_eq_norm]
-    refine b.norm_le_of_mem_ellipsoid (ha n).le (b.mem_ellipsoid_iff.1 x.property) fun i ↦ ?_
+    refine b.norm_le_of_mem_ellipsoid (ha n).le x.property fun i ↦ ?_
     rw [map_sub, FunLike.coe_sub, Pi.sub_apply, repr_projection]
     by_cases hi : i ∈ Iio n
     · simpa [hi] using mul_nonneg (ha n).le (abs_nonneg _)
@@ -197,12 +200,13 @@ theorem kolmogorovWidth_ellipsoid (b : HilbertBasis ℕ ℝ V) {a : ℕ → ℝ}
     refine TauCeti.le_kolmogorovWidth_of_forall_norm_le (U := Submodule.span ℝ (b '' Iic n))
       ((isBounded_closedBall (x := (0 : V)) (r := a 0)).subset fun x hx ↦ ?_) ?_ fun x hxU hx ↦ ?_
     · rw [mem_closedBall_zero_iff]
-      refine b.norm_le_of_mem_ellipsoid (ha 0).le (b.mem_ellipsoid_iff.1 hx) fun i ↦ ?_
+      refine b.norm_le_of_mem_ellipsoid (ha 0).le hx fun i ↦ ?_
       rw [hcoord x i]
       gcongr
       exact hanti i.zero_le
     · rw [b.rank_span_image (finite_Iic n), Set.ncard_eq_toFinset_card']
       exact_mod_cast (by simp : n < _)
-    · exact b.mem_ellipsoid_iff.2 fun s ↦ b.sum_le_one_of_mem_span hanti hxU hx s
+    · exact b.mem_ellipsoid_iff_forall_finset_sum_le.2 fun s ↦
+        b.sum_le_one_of_mem_span hanti hxU hx s
 
 end HilbertBasis
