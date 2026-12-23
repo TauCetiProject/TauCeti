@@ -57,7 +57,6 @@ These are the facts shared by the indefinite unitary groups `U(p, q)`
   `Matrix.conjTranspose_mul_mul_mulVec_of_mem_unitaryGroupOf`: `(A g P)ᴴ v = (A P)ᴴ g⁻¹ v`.
 * `Matrix.mul_conjTranspose_val_inv_eq_val_mul_of_mem_unitaryGroupOf`: for `A * A = 1`,
   `A * (g⁻¹)ᴴ = g * A`.
-* `Matrix.val_mul_mul_conjTranspose_of_mem_unitaryGroupOf`: for `A * A = 1`, `g (A gᴴ) = A`.
 * `Matrix.unitaryGroupOf.orbit_subset_gramFiber`: the frames in the orbit of `X` under
   `unitaryGroupOf A` have the Gram matrix `Xᴴ A X` of `X`.
 * `Matrix.mul_val_apply_eq_apply_of_mem_unitaryGroupOf`: if `g` fixes the basis vector `x`, the
@@ -164,14 +163,6 @@ theorem mul_conjTranspose_val_inv_eq_val_mul_of_mem_unitaryGroupOf (hA : A * A =
   have h := mul_val_eq_star_val_inv_mul_of_mem_unitaryGroupOf hg
   rw [← star_eq_conjTranspose, ← Matrix.mul_one (A * _), ← hA, ← Matrix.mul_assoc,
     Matrix.mul_assoc A, ← h, ← Matrix.mul_assoc, hA, Matrix.one_mul]
-
-/-- For an involution `A` (`A * A = 1`) and an element `g` of `unitaryGroupOf A`,
-`g (A gᴴ) = A`. -/
-theorem val_mul_mul_conjTranspose_of_mem_unitaryGroupOf (hA : A * A = 1) {g : GL n R}
-    (hg : g ∈ unitaryGroupOf A) : (g : Matrix n n R) * (A * (g : Matrix n n R)ᴴ) = A := by
-  have h := mul_conjTranspose_val_inv_eq_val_mul_of_mem_unitaryGroupOf hA (inv_mem hg)
-  rw [inv_inv] at h
-  rw [h, ← Matrix.mul_assoc, Units.mul_inv, Matrix.one_mul]
 
 /-- For an element `g` of `unitaryGroupOf A`, `(A g P)ᴴ v = (A P)ᴴ g⁻¹ v`. -/
 theorem conjTranspose_mul_mul_mulVec_of_mem_unitaryGroupOf {κ : Type*} {g : GL n R}

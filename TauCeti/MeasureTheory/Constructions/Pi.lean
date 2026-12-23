@@ -473,14 +473,19 @@ theorem measurePreserving_curry {ι κ α : Type*} [Fintype ι] [Fintype κ]
     (Equiv.sigmaEquivProd ι κ) z ⟨i, j⟩).symm
 
 /-- Exchanging the two arguments of a function of two finite arguments (`flip`) preserves the
-product measures, for arbitrary σ-finite measures on the values. -/
+product measures, for σ-finite measures depending on both arguments. -/
 theorem measurePreserving_flip {ι κ α : Type*} [Fintype ι] [Fintype κ] [MeasurableSpace α]
-    (μ : Measure α) [SigmaFinite μ] :
-    MeasurePreserving (flip : (ι → κ → α) → κ → ι → α) (Measure.pi fun _ ↦ Measure.pi fun _ ↦ μ)
-      (Measure.pi fun _ ↦ Measure.pi fun _ ↦ μ) :=
-  (measurePreserving_curry (ι := κ) (κ := ι) fun _ _ ↦ μ).comp
-    (((measurePreserving_piCongrLeft (fun _ : ι × κ ↦ μ) (Equiv.prodComm κ ι)).symm _).comp
-      ((measurePreserving_curry (ι := ι) (κ := κ) fun _ _ ↦ μ).symm _))
+    (μ : ι → κ → Measure α) [∀ i j, SigmaFinite (μ i j)] :
+    MeasurePreserving (flip : (ι → κ → α) → κ → ι → α) (Measure.pi fun i ↦ Measure.pi (μ i))
+      (Measure.pi fun j ↦ Measure.pi fun i ↦ μ i j) := by
+  convert (measurePreserving_curry (ι := κ) (κ := ι) fun j i ↦ μ i j).comp
+    (((measurePreserving_piCongrLeft (fun p : ι × κ ↦ μ p.1 p.2) (Equiv.prodComm κ ι)).symm _).comp
+      ((measurePreserving_curry μ).symm _)) using 1
+  ext f k i
+  simp only [Function.comp_apply, MeasurableEquiv.coe_curry, MeasurableEquiv.coe_curry_symm,
+    MeasurableEquiv.piCongrLeft, MeasurableEquiv.symm_mk, MeasurableEquiv.coe_mk,
+    Equiv.piCongrLeft_symm_apply, Function.curry_apply, Equiv.prodComm_apply, Prod.swap_prod_mk,
+    Function.uncurry_apply_pair, flip]
 
 /-- Applying a measure-preserving map to each fibre of a finite coordinate map gives the product
 of the fibre laws. The coordinate measures and the fibre laws need only be σ-finite. -/
