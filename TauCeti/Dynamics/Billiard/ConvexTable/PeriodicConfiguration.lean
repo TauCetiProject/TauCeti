@@ -60,8 +60,6 @@ attribute [local instance] Complex.finrank_real_complex_fact
 
 variable {k : ℕ∞} {ℓ : ℝ} [Fact (0 < ℓ)] (T : ConvexTable k ℓ) {p q : ℕ} {s s' : ℤ → ℝ}
 
-/-! ### Periodic configurations -/
-
 /-! ### Moving a chord forward by one period
 
 On a sequence with `s (j + q) = s j + p ℓ`, the data of the chord from `γ(s_i)` to `γ(s_j)` do not

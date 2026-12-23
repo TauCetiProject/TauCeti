@@ -27,9 +27,9 @@ sequences on which Birkhoff's construction of periodic billiard orbits takes pla
   `[0, ℓ]`.
 
 For `q ≥ 1`, a nonempty `D_{p,q}` forces `0 < p < q`
-(`TauCeti.pos_and_lt_of_mem_birkhoffConfigurations`), and
-then `cl D_{p,q}` is its closure (`TauCeti.closure_birkhoffConfigurations`). For `q ≥ 1` the values
-`s 0, …, s (q - 1)` are coordinates on the quasi-periodic sequences
+(`TauCeti.pos_and_lt_of_mem_birkhoffConfigurations`), and then `cl D_{p,q}` is its closure
+(`TauCeti.closure_birkhoffConfigurations`). For `q ≥ 1` the values `s 0, …, s (q - 1)` are
+coordinates on the quasi-periodic sequences
 (`TauCeti.quasiPeriodicHomeomorph`), and in these coordinates `D_{p,q}` is an open subset of `ℝ^q`
 (`TauCeti.isOpen_setOf_quasiPeriodicExtend_mem_birkhoffConfigurations`).
 
