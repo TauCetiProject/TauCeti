@@ -9,6 +9,7 @@ public import TauCeti.Topology.Algebra.GroupAction.Convergence.Basic
 public import Mathlib.GroupTheory.GroupAction.SubMulAction.OfStabilizer
 public import Mathlib.Topology.Separation.Hausdorff
 import Mathlib.Algebra.Group.Pointwise.Set.Finite
+import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.Topology.Algebra.ConstMulAction
 import TauCeti.Topology.Separation.Hausdorff
 
@@ -28,6 +29,10 @@ implies that the action is a convergence action, on every Hausdorff space.
 
 * `TauCeti.IsCollapsing`, `TauCeti.HasConvergenceProperty`: collapsing sets and the convergence
   property.
+* `TauCeti.IsCollapsing.of_mulActionHom`, `TauCeti.HasConvergenceProperty.of_mulActionHom`:
+  collapsing sets and the convergence property pull back along continuous equivariant maps; in
+  particular the convergence property passes to subgroups and is invariant under equivariant
+  homeomorphisms.
 * `TauCeti.isCollapsing_iff_tendsto`: collapsing as locally uniform convergence to a constant.
 * `TauCeti.HasConvergenceProperty.isConvergenceAction`: the convergence property makes an action a
   convergence action.
@@ -47,7 +52,7 @@ open scoped Pointwise
 
 namespace TauCeti
 
-variable {G Y : Type*} [Group G] [MulAction G Y] [TopologicalSpace Y] {Φ Ψ : Set G} {a b : Y}
+variable {G H Y Z : Type*} [Group G] [MulAction G Y] [TopologicalSpace Y] {Φ Ψ : Set G} {a b : Y}
 
 /-- A set `Φ` of group elements is collapsing for the pair `(a, b)` if, for all compact sets `K`
 and `L` with `a ∉ K` and `b ∉ L`, only finitely many elements of `Φ` move `K` to meet `L`. -/
@@ -101,6 +106,62 @@ theorem IsCollapsing.smul [ContinuousConstSMul G Y] (h : IsCollapsing Φ a b) (g
   rintro _ ⟨⟨k, hk, rfl⟩, _, ⟨y, hy, rfl⟩, hgy⟩
   refine ⟨k, ⟨hk, k • y, ⟨y, hy, rfl⟩, ?_⟩, rfl⟩
   simpa [mem_inv_smul_set_iff, mul_smul] using hgy
+
+/-- Every action of a finite group has the convergence property. -/
+theorem HasConvergenceProperty.of_finite [Finite G] : HasConvergenceProperty G Y :=
+  fun Φ hΦ ↦ absurd Φ.toFinite hΦ
+
+section Transfer
+
+variable [Group H] [TopologicalSpace Z] [MulAction H Z]
+
+/-- Collapsing sets pull back along continuous equivariant maps `f`: if the image of `Φ` is
+collapsing for `(a, b)`, then `Φ` is collapsing for every pair `(a', b')` such that `f` takes the
+value `a` at most at `a'` and the value `b` at most at `b'`. -/
+theorem IsCollapsing.of_mulActionHom {φ : H → G} {Φ : Set H} (h : IsCollapsing (φ '' Φ) a b)
+    (hφ : InjOn φ Φ) (f : Z →ₑ[φ] Y) (hf : Continuous f) {a' b' : Z} (ha : ∀ z, f z = a → z = a')
+    (hb : ∀ z, f z = b → z = b') : IsCollapsing Φ a' b' := by
+  intro K L hK hL haK hbL
+  refine Finite.of_finite_image ((h (f '' K) (f '' L) (hK.image hf) (hL.image hf) ?_ ?_).subset ?_)
+    (hφ.mono fun _ hg ↦ hg.1)
+  · rintro ⟨z, hz, hza⟩
+    exact haK (ha z hza ▸ hz)
+  · rintro ⟨z, hz, hzb⟩
+    exact hbL (hb z hzb ▸ hz)
+  · rintro _ ⟨g, ⟨hg, _, ⟨z, hz, rfl⟩, hgz⟩, rfl⟩
+    exact ⟨mem_image_of_mem φ hg, f (g • z), ⟨f z, mem_image_of_mem f hz, (map_smulₛₗ f g z).symm⟩,
+      mem_image_of_mem f hgz⟩
+
+/-- The convergence property pulls back along injective continuous maps `Z → Y` that are equivariant
+along an injective map of the acting groups, provided that `Z` is nonempty if `Y` is. -/
+theorem HasConvergenceProperty.of_mulActionHom (h : HasConvergenceProperty G Y) {φ : H → G}
+    (hφ : Injective φ) (f : Z →ₑ[φ] Y) (hf : Continuous f) (hfi : Injective f)
+    (hZ : Nonempty Y → Nonempty Z) : HasConvergenceProperty H Z := by
+  intro Φ hΦ
+  obtain ⟨Ψ, hΨ, hΨinf, a, b, hab⟩ := h (φ '' Φ) (hΦ.image hφ.injOn)
+  obtain ⟨Φ', hΦ', rfl⟩ := subset_image_iff.1 hΨ
+  have := hZ ⟨a⟩
+  exact ⟨Φ', hΦ', hΨinf.of_image φ, invFun f a, invFun f b, hab.of_mulActionHom hφ.injOn f hf
+    (fun z hz ↦ hz ▸ (leftInverse_invFun hfi z).symm)
+    fun z hz ↦ hz ▸ (leftInverse_invFun hfi z).symm⟩
+
+/-- The convergence property passes to subgroups. -/
+theorem HasConvergenceProperty.subgroup (h : HasConvergenceProperty G Y) (S : Subgroup G) :
+    HasConvergenceProperty S Y :=
+  h.of_mulActionHom S.subtype_injective (⟨id, fun g y ↦ Subgroup.smul_def g y⟩ : Y →ₑ[S.subtype] Y)
+    continuous_id injective_id id
+
+/-- The convergence property is invariant under equivariant homeomorphisms. -/
+theorem hasConvergenceProperty_congr [MulAction G Z] (e : Y ≃ₜ Z)
+    (he : ∀ (g : G) (y : Y), e (g • y) = g • e y) :
+    HasConvergenceProperty G Y ↔ HasConvergenceProperty G Z := by
+  let f : Y →[G] Z := ⟨e, he⟩
+  exact ⟨fun h ↦ h.of_mulActionHom injective_id
+      (f.inverse e.symm e.symm_apply_apply e.apply_symm_apply)
+      e.symm.continuous e.symm.injective (Nonempty.map e),
+    fun h ↦ h.of_mulActionHom injective_id f e.continuous e.injective (Nonempty.map e.symm)⟩
+
+end Transfer
 
 /-- On a compact space, all but finitely many elements of a collapsing set for `(a, b)` move a given
 compact set missing `a` into a given neighbourhood of `b`. -/
@@ -164,8 +225,7 @@ theorem HasConvergenceProperty.isConvergenceAction [T2Space Y] (h : HasConvergen
   obtain ⟨t, ht, hkt⟩ := hL.ultrafilter_le_nhds' (u.map fun g ↦ g • k g)
     (huΨ.mono fun g hg ↦ (hk g hg).2)
   -- Some coordinate of the limits avoids both `a` and `b`.
-  obtain ⟨i, hsi, hti⟩ := exists_ne_and_ne_of_mem_distinctTriples (G := G)
-    (mem_distinctTriples_iff.2 (hKi s hs)) (mem_distinctTriples_iff.2 (hLi t ht)) a b
+  obtain ⟨i, hsi, hti⟩ := (hKi s hs).exists_ne_and_ne (hLi t ht) (by decide) a b
   obtain ⟨K', hK', haK', hKK'⟩ :=
     (hK.image (continuous_apply i)).exists_isCompact_notMem_eventually hsi
   obtain ⟨L', hL', hbL', hLL'⟩ :=

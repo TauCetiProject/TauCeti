@@ -11,6 +11,7 @@ import Mathlib.GroupTheory.GroupAction.Basic
 import Mathlib.Tactic.FinCases
 import Mathlib.Topology.DerivedSet
 import Mathlib.Topology.DiscreteSubset
+import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.Topology.Algebra.MulAction.Basic
 
 /-!
@@ -24,6 +25,9 @@ In particular it is closed. This fails for general actions by homeomorphisms.
 ## Main declarations
 
 * `TauCeti.limitSet`: the limit set of an action.
+* `TauCeti.map_mem_limitSet`: injective continuous equivariant maps send the limit set into the
+  limit set; in particular the limit set grows with the group and is preserved by equivariant
+  homeomorphisms.
 * `TauCeti.smul_mem_limitSet_iff`: the limit set is invariant.
 * `TauCeti.closure_subset_limitSet`, `TauCeti.HasConvergenceProperty.limitSet_subset_closure`: the
   two inclusions between the limit set and the closure of the set of attracting points of infinite
@@ -42,7 +46,7 @@ In particular it is closed. This fails for general actions by homeomorphisms.
 
 public section
 
-open Filter MulAction Set Topology
+open Filter Function MulAction Set Topology
 open scoped Pointwise
 
 namespace TauCeti
@@ -57,15 +61,44 @@ def limitSet (G Y : Type*) [Group G] [MulAction G Y] [TopologicalSpace Y] : Set 
 theorem mem_limitSet_iff : x ∈ limitSet G Y ↔ ∃ y : Y, AccPt x (𝓟 (orbit G y)) :=
   Iff.rfl
 
+section Transfer
+
+variable {H Z : Type*} [Group H] [MulAction H Z] [TopologicalSpace Z]
+
+/-- An injective continuous equivariant map sends the limit set into the limit set. -/
+theorem map_mem_limitSet {z : Z} (hz : z ∈ limitSet H Z) {φ : H → G} (f : Z →ₑ[φ] Y)
+    (hf : Continuous f) (hfi : Injective f) : f z ∈ limitSet G Y := by
+  obtain ⟨y, hy⟩ := mem_limitSet_iff.1 hz
+  refine mem_limitSet_iff.2 ⟨f y, (hy.map hf.continuousAt hfi).mono ?_⟩
+  rw [map_principal, principal_mono]
+  rintro _ ⟨_, hw, rfl⟩
+  obtain ⟨g, rfl⟩ := mem_orbit_iff.1 hw
+  exact map_smulₛₗ f g y ▸ mem_orbit (f y) (φ g)
+
+/-- The limit set of a subgroup is contained in the limit set of the group. -/
+theorem limitSet_subgroup_subset {S : Subgroup G} : limitSet S Y ⊆ limitSet G Y :=
+  fun _ hx ↦ map_mem_limitSet hx
+    (⟨id, fun g y ↦ Subgroup.smul_def g y⟩ : Y →ₑ[S.subtype] Y) continuous_id injective_id
+
+/-- Equivariant homeomorphisms preserve the limit set. -/
+theorem map_mem_limitSet_iff [MulAction G Z] (e : Y ≃ₜ Z)
+    (he : ∀ (g : G) (y : Y), e (g • y) = g • e y) : e x ∈ limitSet G Z ↔ x ∈ limitSet G Y := by
+  let f : Y →[G] Z := ⟨e, he⟩
+  refine ⟨fun h ↦ ?_, fun h ↦ map_mem_limitSet h f e.continuous e.injective⟩
+  have := map_mem_limitSet h (f.inverse e.symm e.symm_apply_apply e.apply_symm_apply)
+    e.symm.continuous e.symm.injective
+  rwa [MulActionHom.inverse_apply, e.symm_apply_apply] at this
+
+end Transfer
+
 /-- The limit set of an action by homeomorphisms is invariant. -/
 @[simp]
 theorem smul_mem_limitSet_iff [ContinuousConstSMul G Y] (g : G) :
     g • x ∈ limitSet G Y ↔ x ∈ limitSet G Y := by
-  have key (g : G) {x : Y} (hx : x ∈ limitSet G Y) : g • x ∈ limitSet G Y := by
-    obtain ⟨y, hy⟩ := mem_limitSet_iff.1 hx
-    refine mem_limitSet_iff.2 ⟨y, ?_⟩
-    have := hy.map (continuous_const_smul g).continuousAt (MulAction.injective g)
-    rwa [map_principal, image_smul, smul_orbit] at this
+  -- Translation by `g` is equivariant along conjugation by `g`.
+  have key (g : G) {x : Y} (hx : x ∈ limitSet G Y) : g • x ∈ limitSet G Y :=
+    map_mem_limitSet hx (⟨(g • ·), fun h y ↦ by simp [mul_smul]⟩ : Y →ₑ[fun h ↦ g * h * g⁻¹] Y)
+      (continuous_const_smul g) (MulAction.injective g)
   exact ⟨fun h ↦ inv_smul_smul g x ▸ key g⁻¹ h, key g⟩
 
 /-- A finite group acting on a T1 space has empty limit set. -/
@@ -81,6 +114,7 @@ theorem closure_subset_limitSet [CompactSpace Y] (hY : 3 ≤ ENat.card Y) :
     closure {b : Y | ∃ Φ : Set G, Φ.Infinite ∧ ∃ a, IsCollapsing Φ a b} ⊆ limitSet G Y := by
   intro x hx
   obtain ⟨p, hp⟩ := (nonempty_distinctTriples_iff (G := G)).2 hY
+  rw [mem_distinctTriples_iff] at hp
   -- It suffices that the three orbits together accumulate at `x`.
   suffices h : AccPt x (𝓟 (orbit G (p 0)) ⊔ 𝓟 (orbit G (p 1)) ⊔ 𝓟 (orbit G (p 2))) by
     rw [accPt_sup, accPt_sup] at h
@@ -93,8 +127,8 @@ theorem closure_subset_limitSet [CompactSpace Y] (hY : 3 ≤ ENat.card Y) :
       g • p i ∈ orbit G (p 0) ∪ orbit G (p 1) ∪ orbit G (p 2) := by
     fin_cases i <;> simp
   -- Two of the three points differ from the repelling point.
-  obtain ⟨i, hi, -⟩ := exists_ne_and_ne_of_mem_distinctTriples hp hp a a
-  obtain ⟨j, hj, hji⟩ := exists_ne_and_ne_of_mem_distinctTriples hp hp a (p i)
+  obtain ⟨i, hi, -⟩ := hp.exists_ne_and_ne hp (by decide) a a
+  obtain ⟨j, hj, hji⟩ := hp.exists_ne_and_ne hp (by decide) a (p i)
   have := hΦ.cofinite_inf_principal_neBot
   have hbU : U ∈ 𝓝 b := mem_interior_iff_mem_nhds.1 hbU
   obtain ⟨g, hgi, hgj⟩ :=
@@ -114,7 +148,7 @@ theorem HasConvergenceProperty.limitSet_subset_closure [LocallyCompactSpace Y] [
   obtain ⟨y, hy⟩ := mem_limitSet_iff.1 hx
   refine mem_closure_iff_nhds.2 fun U hU ↦ ?_
   obtain ⟨V, hV, hVU, hVc⟩ := local_compact_nhds hU
-  have hinf : {g : G | g • y ∈ V}.Infinite := infinite_setOf_smul_mem_of_accPt hy hV
+  have hinf : {g : G | g • y ∈ V}.Infinite := hy.infinite_setOf_smul_mem hV
   obtain ⟨g, hg⟩ := hinf.nonempty
   -- Infinitely many elements of the group move `g • y ∈ V` into `V`; some of them collapse.
   have hinf' : {k : G | k • g • y ∈ V}.Infinite :=
@@ -161,7 +195,7 @@ theorem IsCollapsing.limitSet_eq_singleton [Infinite G] [Nontrivial Y] [CompactS
     obtain ⟨y, hy⟩ := mem_limitSet_iff.1 hx
     by_contra hxp
     obtain ⟨V, hV, hVp, hVc⟩ := local_compact_nhds (isOpen_ne.mem_nhds hxp)
-    exact infinite_setOf_smul_mem_of_accPt hy hV (hfin hVc (fun hp ↦ hVp hp rfl) y)
+    exact hy.infinite_setOf_smul_mem hV (hfin hVc (fun hp ↦ hVp hp rfl) y)
   · obtain ⟨y, hy⟩ := exists_ne p
     have ht : Tendsto (fun g : G ↦ g • y) cofinite (𝓝 p) := by simpa using h.tendsto_smul hy
     refine mem_limitSet_iff.2 ⟨y, accPt_iff_nhds.2 fun U hU ↦ ?_⟩

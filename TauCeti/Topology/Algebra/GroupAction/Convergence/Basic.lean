@@ -39,7 +39,7 @@ finite, so that an irrational rotation of the circle does not generate a converg
   elements move a given triple into a given compact set of distinct triples.
 * `TauCeti.IsConvergenceAction.finite_of_isCompact`: a group with a convergence action is finite if
   the orbit of some triple stays in a compact set of distinct triples.
-* `TauCeti.isConvergenceAction_subgroup_iff`: translations of a compact group.
+* `Subgroup.isConvergenceAction_iff_finite`: translations of a compact group.
 
 ## References
 
@@ -73,15 +73,6 @@ theorem nonempty_distinctTriples_iff : Nonempty (distinctTriples G Y) ↔ 3 ≤ 
   have h := le_encard_iff_exists_fin_injective (univ : Set Y) 3
   rw [encard_univ] at h
   simpa [nonempty_subtype] using h.symm
-
-/-- For two distinct triples `s` and `t` and two points `a` and `b`, some coordinate of `s` differs
-from `a` while the same coordinate of `t` differs from `b`. -/
-theorem exists_ne_and_ne_of_mem_distinctTriples {s t : Fin 3 → Y} (hs : s ∈ distinctTriples G Y)
-    (ht : t ∈ distinctTriples G Y) (a b : Y) : ∃ i, s i ≠ a ∧ t i ≠ b := by
-  rw [mem_distinctTriples_iff] at hs ht
-  obtain ⟨i, hia, hib⟩ := Fin.exists_ne_and_ne_of_two_lt (invFun s a) (invFun t b) (by decide)
-  exact ⟨i, fun h ↦ hia (h ▸ (leftInverse_invFun hs i).symm),
-    fun h ↦ hib (h ▸ (leftInverse_invFun ht i).symm)⟩
 
 variable [TopologicalSpace Y]
 
@@ -145,10 +136,11 @@ theorem IsConvergenceAction.subgroup (h : IsConvergenceAction G Y) (S : Subgroup
 theorem isConvergenceAction_congr [MulAction G Z] (e : Y ≃ₜ Z)
     (he : ∀ (g : G) (y : Y), e (g • y) = g • e y) :
     IsConvergenceAction G Y ↔ IsConvergenceAction G Z := by
-  refine ⟨fun h ↦ h.of_mulActionHom injective_id (MulActionHom.mk e.symm fun g z ↦ ?_)
+  let f : Y →[G] Z := ⟨e, he⟩
+  exact ⟨fun h ↦ h.of_mulActionHom injective_id
+      (f.inverse e.symm e.symm_apply_apply e.apply_symm_apply)
       e.symm.continuous e.symm.injective,
-    fun h ↦ h.of_mulActionHom injective_id (MulActionHom.mk e he) e.continuous e.injective⟩
-  rw [e.symm_apply_eq, id, he, e.apply_symm_apply]
+    fun h ↦ h.of_mulActionHom injective_id f e.continuous e.injective⟩
 
 end Transfer
 
@@ -162,9 +154,13 @@ theorem IsConvergenceAction.finite_setOf_smul_mem (h : IsConvergenceAction G Y)
   · -- The triple `t` is distinct, because its translate `g₀ • t` is.
     have ht : Injective t := mem_distinctTriples_iff.1 <|
       ((distinctTriples G Y).smul_mem_iff' g₀).1 (mem_distinctTriples_iff.2 (hKi _ hg₀))
-    refine (isConvergenceAction_iff.1 h {t} K isCompact_singleton hK (by simpa using ht)
-      hKi).subset fun g hg ↦ ?_
-    exact ⟨g • t, mem_image_of_mem _ (mem_singleton t), hg⟩
+    have := isConvergenceAction_def.1 h
+    have hK' : IsCompact ((↑) ⁻¹' K : Set (distinctTriples G Y)) :=
+      Topology.IsInducing.subtypeVal.isCompact_preimage' hK fun s hs ↦
+        ⟨⟨s, mem_distinctTriples_iff.2 (hKi s hs)⟩, rfl⟩
+    simpa only [mem_preimage, SubMulAction.val_smul] using
+      ProperlyDiscontinuousSMul.finite_setOf_smul_mem (Γ := G) hK'
+        ⟨t, mem_distinctTriples_iff.2 ht⟩
 
 /-- A group with a convergence action is finite if the orbit of some triple stays in a compact set
 of distinct triples. -/
@@ -184,7 +180,7 @@ theorem IsConvergenceAction.finite_stabilizer (h : IsConvergenceAction G Y) {t :
 /-- The action of a subgroup of a compact group on it by left translations is a convergence action
 exactly when the subgroup is finite. For the circle this says that an irrational rotation does not
 generate a convergence action. -/
-theorem isConvergenceAction_subgroup_iff {C : Type*} [Group C] [TopologicalSpace C]
+theorem _root_.Subgroup.isConvergenceAction_iff_finite {C : Type*} [Group C] [TopologicalSpace C]
     [SeparatelyContinuousMul C] [CompactSpace C] (S : Subgroup C) :
     IsConvergenceAction S C ↔ Finite S := by
   refine ⟨fun h ↦ ?_, fun _ ↦ .of_finite⟩

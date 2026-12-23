@@ -94,6 +94,9 @@ group, with any topology for which the orbit maps are continuous, to be discrete
   the additive form `TauCeti.specializes_iff_addOrbit_subset_closure_addOrbit`.
 * `TauCeti.finite_stabilizer_of_properlyDiscontinuousSMul`: a properly discontinuous action has
   finite point stabilisers, as an instance rather than as `Set.Finite` of the carrier.
+* `ProperlyDiscontinuousSMul.finite_setOf_smul_mem`: only finitely many scalars of a properly
+  discontinuous action move a given point into a given compact set; if they all do, there are only
+  finitely many scalars (`ProperlyDiscontinuousSMul.finite_of_forall_smul_mem`).
 * `TauCeti.countable_of_properlyDiscontinuousSMul`: a properly discontinuous scalar family on a
   nonempty σ-compact space is countable.
 * `TauCeti.locallyFinite_smul_of_isCompact`: under a properly discontinuous action on a weakly
@@ -511,10 +514,31 @@ instance finite_stabilizer_of_properlyDiscontinuousSMul {G T : Type*} [Group G]
     Finite (MulAction.stabilizer G x) :=
   (ProperlyDiscontinuousSMul.finite_stabilizer x).to_subtype
 
+/-- Under a properly discontinuous action, only finitely many scalars move a given point into a
+given compact set. -/
+@[to_additive
+/-- Under a properly discontinuous additive action, only finitely many elements of the acting type
+move a given point into a given compact set. -/]
+theorem _root_.ProperlyDiscontinuousSMul.finite_setOf_smul_mem {Γ T : Type*} [TopologicalSpace T]
+    [SMul Γ T] [ProperlyDiscontinuousSMul Γ T] {K : Set T} (hK : IsCompact K) (x : T) :
+    {γ : Γ | γ • x ∈ K}.Finite :=
+  (ProperlyDiscontinuousSMul.finite_disjoint_inter_image (isCompact_singleton (x := x)) hK).subset
+    fun γ hγ ↦ ⟨γ • x, Set.mem_image_of_mem _ (Set.mem_singleton x), hγ⟩
+
+/-- A type acting properly discontinuously is finite if some orbit stays in a compact set. -/
+@[to_additive
+/-- A type with a properly discontinuous additive action is finite if some orbit stays in a compact
+set. -/]
+theorem _root_.ProperlyDiscontinuousSMul.finite_of_forall_smul_mem {Γ T : Type*}
+    [TopologicalSpace T] [SMul Γ T] [ProperlyDiscontinuousSMul Γ T] {K : Set T} (hK : IsCompact K)
+    {x : T} (hx : ∀ γ : Γ, γ • x ∈ K) : Finite Γ :=
+  Set.finite_univ_iff.1 <|
+    (ProperlyDiscontinuousSMul.finite_setOf_smul_mem hK x).subset fun γ _ ↦ hx γ
+
 open Set in
 /-- **A properly discontinuous scalar family on a nonempty σ-compact space is countable.**
 Each element carries a chosen point `x₀` into one of countably many compact sets `Kₙ`, and only
-finitely many elements move `{x₀}` into a given `Kₙ`. -/
+finitely many elements move `x₀` into a given `Kₙ`. -/
 @[to_additive
 /-- **A properly discontinuous additive scalar family on a nonempty σ-compact space is
 countable.** -/]
@@ -523,10 +547,10 @@ theorem countable_of_properlyDiscontinuousSMul (G : Type*) {T : Type*} [Topologi
     [Nonempty T] : Countable G := by
   obtain ⟨x₀⟩ := ‹Nonempty T›
   refine countable_univ_iff.mp <| (countable_iUnion fun n ↦
-    (ProperlyDiscontinuousSMul.finite_disjoint_inter_image (Γ := G) (isCompact_singleton (x := x₀))
-      (isCompact_compactCovering T n)).countable).mono fun g _ ↦ ?_
+    (ProperlyDiscontinuousSMul.finite_setOf_smul_mem (Γ := G)
+      (isCompact_compactCovering T n) x₀).countable).mono fun g _ ↦ ?_
   obtain ⟨n, hn⟩ := mem_iUnion.mp (iUnion_compactCovering T ▸ mem_univ (g • x₀))
-  exact mem_iUnion.mpr ⟨n, g • x₀, ⟨x₀, mem_singleton x₀, rfl⟩, hn⟩
+  exact mem_iUnion.mpr ⟨n, hn⟩
 
 section LocallyFinite
 
