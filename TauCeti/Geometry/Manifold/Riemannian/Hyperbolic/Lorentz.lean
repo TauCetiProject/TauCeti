@@ -21,8 +21,8 @@ induces an isometry of hyperbolic space (`TauCeti.Manifold.hyperboloidGraphIsome
 
 ## Main definitions
 
-* `TauCeti.Manifold.hyperboloidGraphIsometry`: the isometry of hyperbolic space induced by an
-  orthochronous isometry of the Minkowski form.
+* `TauCeti.Manifold.hyperboloidGraphIsometry`: the homomorphism from the orthochronous isometries of
+  the Minkowski form to the isometries of hyperbolic space.
 
 ## Main results
 
@@ -63,10 +63,18 @@ private theorem coe_parametrization_graphMap (x : E) :
     (Hyperboloid.parametrization_symm_apply q).symm
   rw [h, Homeomorph.apply_symm_apply]
 
-private theorem graphMap_inv_graphMap (x : E) : graphMap g⁻¹ (graphMap g x) = x := by
-  rw [graphMap, coe_parametrization_graphMap, ← mul_apply_eq_comp, ← Subgroup.coe_mul,
-    ← Subgroup.coe_mul, inv_mul_cancel, Subgroup.coe_one, Subgroup.coe_one, one_apply_eq_self,
+private theorem graphMap_one (x : E) :
+    graphMap (1 : (minkowskiForm E).orthochronousSubgroup ((1 : ℝ), (0 : E))) x = x := by
+  rw [graphMap, Subgroup.coe_one, Subgroup.coe_one, one_apply_eq_self,
     Hyperboloid.coe_parametrization]
+
+private theorem graphMap_mul (h : (minkowskiForm E).orthochronousSubgroup ((1 : ℝ), (0 : E)))
+    (x : E) : graphMap (g * h) x = graphMap g (graphMap h x) := by
+  rw [graphMap, graphMap, coe_parametrization_graphMap, Subgroup.coe_mul, Subgroup.coe_mul,
+    mul_apply_eq_comp]
+
+private theorem graphMap_inv_graphMap (x : E) : graphMap g⁻¹ (graphMap g x) = x := by
+  rw [← graphMap_mul, inv_mul_cancel, graphMap_one]
 
 private theorem graphMap_graphMap_inv (x : E) : graphMap g (graphMap g⁻¹ x) = x := by
   simpa only [inv_inv] using graphMap_inv_graphMap g⁻¹ x
@@ -135,10 +143,8 @@ private theorem hyperboloidGraphMetric_inner_fderiv_graphMap (x v w : E) :
   -- `NormedSpace.fromTangentSpace` is the identity of `E` by definition
   exact (congrArg₂ (fun a b ↦ lorentzForm a b) (hd v) (hd w)).trans (hg _ _)
 
-/-- **The isometry of hyperbolic space induced by an orthochronous isometry** `g` of the Minkowski
-form. On the hyperboloid it is `g`, see
-`TauCeti.Manifold.coe_parametrization_hyperboloidGraphIsometry`. -/
-def hyperboloidGraphIsometry : Isom 𝓘(ℝ, E) (WithMetric (hyperboloidGraphMetric E)) where
+/-- `graphMapWithMetric` as an isometry. -/
+private def graphIsometry : Isom 𝓘(ℝ, E) (WithMetric (hyperboloidGraphMetric E)) where
   toFun := graphMapWithMetric g
   invFun := graphMapWithMetric g⁻¹
   left_inv x := WithMetric.ofWithMetric_injective (graphMap_inv_graphMap g x.ofWithMetric)
@@ -153,6 +159,20 @@ def hyperboloidGraphIsometry : Isom 𝓘(ℝ, E) (WithMetric (hyperboloidGraphMe
     -- the tangent spaces of `E` and of its metric copy are `E` by definition
     exact (congrArg₂ (fun a b : E ↦ (hyperboloidGraphMetric E).inner (graphMap g _) a b)
       (hd v) (hd w)).trans h
+
+/-- **The isometry of hyperbolic space induced by an orthochronous isometry** `g` of the Minkowski
+form, as a group homomorphism. On the hyperboloid the isometry is `g`, see
+`TauCeti.Manifold.coe_parametrization_hyperboloidGraphIsometry`. -/
+def hyperboloidGraphIsometry :
+    (minkowskiForm E).orthochronousSubgroup ((1 : ℝ), (0 : E)) →*
+      Isom 𝓘(ℝ, E) (WithMetric (hyperboloidGraphMetric E)) where
+  toFun g := graphIsometry g
+  map_one' := RiemannianIsometry.ext fun x ↦ by
+    rw [RiemannianIsometry.one_apply]
+    exact WithMetric.ofWithMetric_injective (graphMap_one x.ofWithMetric)
+  map_mul' g h := RiemannianIsometry.ext fun x ↦ by
+    rw [RiemannianIsometry.mul_apply]
+    exact WithMetric.ofWithMetric_injective (graphMap_mul g h x.ofWithMetric)
 
 @[simp]
 theorem ofWithMetric_hyperboloidGraphIsometry (x : WithMetric (hyperboloidGraphMetric E)) :

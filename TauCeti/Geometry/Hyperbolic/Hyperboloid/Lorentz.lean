@@ -7,8 +7,9 @@ module
 
 public import TauCeti.Geometry.Hyperbolic.Hyperboloid.Tangent
 public import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.Orthochronous
+public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Reflection
+import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.Minkowski.Orthochronous
 import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Polar.Basic
-import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Reflection
 
 /-!
 # Lorentz transformations and point reflections of the hyperboloid
@@ -30,6 +31,8 @@ at `p`. So it reflects hyperbolic space in the point `p`.
 
 * `TauCeti.map_mem_hyperboloid_of_mem_orthochronousSubgroup`: orthochronous isometries of the
   Minkowski form map the hyperboloid to itself.
+* `TauCeti.Hyperboloid.coe_pointReflection`: the point reflection is the negative of
+  `TauCeti.QuadraticMap.reflection`.
 * `TauCeti.Hyperboloid.pointReflection_mem_orthochronousSubgroup`: point reflections are
   orthochronous.
 
@@ -49,23 +52,25 @@ namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
+/-- An isometry of the Minkowski form preserves the Minkowski square norm. -/
+theorem minkowskiNormSq_map_of_mem_isometryGroup (g : (minkowskiForm E).isometryGroup)
+    (v : ℝ × E) :
+    minkowskiNormSq ((g : (ℝ × E) ≃ₗ[ℝ] ℝ × E) v) = minkowskiNormSq v := by
+  rw [minkowskiNormSq_def, minkowskiNormSq_def, sq_sub_sq_norm_map_of_mem_isometryGroup]
+
+/-- An orthochronous isometry of the Minkowski form maps the future cone to itself. -/
+theorem mapsTo_futureCone_of_mem_orthochronousSubgroup {g : (minkowskiForm E).isometryGroup}
+    (hg : g ∈ (minkowskiForm E).orthochronousSubgroup ((1 : ℝ), (0 : E))) :
+    MapsTo (g : (ℝ × E) ≃ₗ[ℝ] ℝ × E) (futureCone E) (futureCone E) := fun v hv ↦
+  mem_futureCone.2 <|
+    (norm_snd_lt_fst_map_iff_of_mem_orthochronousSubgroup hg v).2 (mem_futureCone.1 hv)
+
 /-- An orthochronous isometry of the Minkowski form maps the hyperboloid to itself. -/
 theorem map_mem_hyperboloid_of_mem_orthochronousSubgroup {g : (minkowskiForm E).isometryGroup}
     (hg : g ∈ (minkowskiForm E).orthochronousSubgroup ((1 : ℝ), (0 : E))) {v : ℝ × E}
-    (hv : v ∈ hyperboloid E) : (g : (ℝ × E) ≃ₗ[ℝ] ℝ × E) v ∈ hyperboloid E := by
-  have hcone : (g : (ℝ × E) ≃ₗ[ℝ] ℝ × E) v ∈
-      (minkowskiForm E).timeCone ((1 : ℝ), (0 : E)) := by
-    rw [← LinearMap.BilinForm.mem_orthochronousSubgroup_iff.mp hg]
-    refine mem_image_of_mem _ ?_
-    rw [timeCone_minkowskiForm_of_pos one_pos]
-    exact mem_futureCone.1 (hyperboloid_subset_futureCone hv)
-  rw [timeCone_minkowskiForm_of_pos one_pos] at hcone
-  refine mem_hyperboloid.2 ⟨(norm_nonneg _).trans_lt hcone, ?_⟩
-  have h := LinearMap.isometryGroup_map_app _ g v v
-  rw [minkowskiForm_apply_self, minkowskiForm_apply_self] at h
-  have hv1 := (mem_hyperboloid.1 hv).2
-  rw [minkowskiNormSq_def] at hv1 ⊢
-  linarith
+    (hv : v ∈ hyperboloid E) : (g : (ℝ × E) ≃ₗ[ℝ] ℝ × E) v ∈ hyperboloid E :=
+  map_mem_hyperboloid (minkowskiNormSq_map_of_mem_isometryGroup g)
+    (mapsTo_futureCone_of_mem_orthochronousSubgroup hg) hv
 
 namespace Hyperboloid
 
@@ -74,7 +79,9 @@ variable (p : hyperboloid E)
 private theorem minkowskiForm_self_eq_neg_one : minkowskiForm E (p : ℝ × E) p = -1 := by
   rw [← toBilinForm_lorentzForm, ContinuousLinearMap.toBilinForm_apply, lorentzForm_self_eq_neg_one]
 
-private instance invertibleToQuadraticMap :
+/-- The Minkowski quadratic form takes the invertible value `-1` at a point of the hyperboloid, so
+the reflection `TauCeti.QuadraticMap.reflection` in its orthogonal hyperplane is defined. -/
+instance invertibleToQuadraticMap :
     Invertible ((minkowskiForm E).toQuadraticMap (p : ℝ × E)) :=
   invertibleOfNonzero (by
     rw [LinearMap.BilinMap.toQuadraticMap_apply, minkowskiForm_self_eq_neg_one]
@@ -95,10 +102,19 @@ def pointReflection : (minkowskiForm E).isometryGroup :=
   ⟨LinearEquiv.neg ℝ, (minkowskiForm E).neg_mem_isometryGroup⟩ *
     ⟨_, reflection_mem_isometryGroup p⟩
 
-private theorem pointReflection_apply_eq_neg_reflection (v : ℝ × E) :
+/-- The point reflection in `p` is the reflection in the hyperplane orthogonal to `p`, followed by
+`-1`. -/
+theorem coe_pointReflection :
+    (pointReflection p : (ℝ × E) ≃ₗ[ℝ] ℝ × E) =
+      LinearEquiv.neg ℝ * QuadraticMap.reflection (minkowskiForm E).toQuadraticMap (p : ℝ × E) :=
+  (rfl)
+
+/-- The point reflection in `p` is the negative of the reflection in the hyperplane orthogonal
+to `p`. -/
+theorem pointReflection_apply_eq_neg_reflection (v : ℝ × E) :
     (pointReflection p : (ℝ × E) ≃ₗ[ℝ] ℝ × E) v =
       -QuadraticMap.reflection (minkowskiForm E).toQuadraticMap (p : ℝ × E) v := by
-  simp [pointReflection]
+  simp [coe_pointReflection]
 
 /-- The defining formula of the point reflection. -/
 theorem pointReflection_apply (v : ℝ × E) :
