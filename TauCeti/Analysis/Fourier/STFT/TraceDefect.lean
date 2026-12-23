@@ -101,8 +101,9 @@ theorem finite_and_ncard_le_re_trace_concentration_sub_sq_div (hg : ‖g‖ ≤ 
     {i | μ i ∈ Set.Icc δ (1 - δ)}.Finite ∧
       ({i | μ i ∈ Set.Icc δ (1 - δ)}.ncard : ℝ) ≤
         (concentration g hΩ - concentration g hΩ ^ 2).trace.re / (δ * (1 - δ)) := by
-  apply (hasSum_re_trace_concentration_sub_sq hΩ hfin he).finite_and_ncard_le_of_le
-    (mul_pos hδ (sub_pos.mpr hδ'))
+  have hc := mul_pos hδ (sub_pos.mpr hδ')
+  rw [le_div_iff₀ hc, ← nsmul_eq_mul]
+  apply (hasSum_re_trace_concentration_sub_sq hΩ hfin he).finite_and_ncard_nsmul_le hc
   · rintro i ⟨hl, hu⟩
     nlinarith [mul_nonneg (sub_nonneg.mpr hl) (sub_nonneg.mpr hu)]
   · intro i _

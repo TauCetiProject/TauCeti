@@ -7,7 +7,8 @@ module
 
 public import Mathlib.Data.Set.Card
 public import Mathlib.Topology.Algebra.InfiniteSum.Order
-public import Mathlib.Topology.Algebra.Order.Field
+import Mathlib.Topology.Algebra.Order.Group
+import TauCeti.Topology.Order.OrderClosed
 
 /-!
 # Order lemmas for infinite sums and products
@@ -27,8 +28,8 @@ positive), and with the bound of a factor (or summand) that is at most each of `
   `f j ^ (#s + 1) ≤ ∏' i, f i` (or `(#s + 1) • f j ≤ ∑' i, f i`) when the factors off `s` and
   `j` are at least `1` (or nonnegative). For a nonnegative summable family this bounds `n + 1`
   times a summand off a set of `n` largest summands by the sum.
-* `HasSum.finite_and_ncard_le_of_le`: a set of summands bounded below by a positive constant
-  has cardinality at most the sum divided by that constant if the remaining terms are nonnegative.
+* `HasSum.finite_and_ncard_nsmul_le`: a set of summands bounded below by a positive constant
+  is finite, with cardinality times that constant at most the sum for nonnegative remaining terms.
 * `HasSum.sum_indicator_compl_lt`: if a finite set `s` carries all but `η` of a sum whose
   summands off `s` are nonnegative, then the summands off `s` add up to less than `η` on every
   finite set.
@@ -38,16 +39,15 @@ public section
 
 /-- A positive lower bound on a set of summands bounds its cardinality, provided the
 remaining summands are nonnegative. -/
-theorem HasSum.finite_and_ncard_le_of_le {ι K : Type*} [Field K] [LinearOrder K]
-    [IsStrictOrderedRing K] [TopologicalSpace K] [OrderTopology K]
-    {f : ι → K} {a c : K} {s : Set ι} (hf : HasSum f a) (hc : 0 < c)
+theorem HasSum.finite_and_ncard_nsmul_le {ι α : Type*} [AddCommGroup α] [LinearOrder α]
+    [IsOrderedAddMonoid α] [TopologicalSpace α] [OrderTopology α]
+    {f : ι → α} {a c : α} {s : Set ι} (hf : HasSum f a) (hc : 0 < c)
     (hs : ∀ i ∈ s, c ≤ f i) (h : ∀ i ∉ s, 0 ≤ f i) :
-    s.Finite ∧ (s.ncard : K) ≤ a / c := by
-  have hsmall := hf.summable.tendsto_cofinite_zero.eventually_lt_const hc
+    s.Finite ∧ s.ncard • c ≤ a := by
   have hfin : s.Finite :=
-    (Filter.eventually_cofinite.mp hsmall).subset fun i hi ↦ (hs i hi).not_gt
-  refine ⟨hfin, (le_div_iff₀ hc).mpr ?_⟩
-  rw [Set.ncard_eq_toFinset_card s hfin, ← nsmul_eq_mul]
+    (hf.summable.tendsto_cofinite_zero.finite_setOf_le hc).subset fun i hi ↦ hs i hi
+  refine ⟨hfin, ?_⟩
+  rw [Set.ncard_eq_toFinset_card s hfin]
   exact (hfin.toFinset.card_nsmul_le_sum f c fun i hi ↦ hs i (by simpa using hi)).trans
     (sum_le_hasSum _ (fun i hi ↦ h i (by simpa using hi)) hf)
 

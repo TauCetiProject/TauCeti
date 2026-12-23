@@ -117,8 +117,8 @@ theorem trace_comp_localizationL1 (g h : H) (m : M) (T : H →L[ℂ] H) :
   rw [← hL, localizationL1_apply, ← L.integral_comp_comm
     (integrable_smul_localizationAtom (L1.integrable_coeFn m) g h)]
   simp_rw [map_smul]
-  simp only [hL, toContinuousLinearMap_localizationAtom, InnerProductSpace.comp_rankOne,
-    ContinuousLinearMap.trace_rankOne, smul_eq_mul]
+  simp only [hL, toContinuousLinearMap_localizationAtom,
+    ContinuousLinearMap.trace_comp_rankOne, smul_eq_mul]
 
 /-- The trace only sees the pairing of the two windows and the integral of the mask. -/
 @[simp] theorem trace_localizationL1 (g h : H) (m : M) :

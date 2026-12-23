@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fourier.STFT.Localization.Trace
-public import TauCeti.Analysis.InnerProductSpace.Spectrum
+public import TauCeti.Analysis.InnerProductSpace.Compression
+public import TauCeti.Analysis.InnerProductSpace.Spectral.RealEigenbasis
 import TauCeti.Algebra.Algebra.Spectrum.Quasispectrum
 import TauCeti.Analysis.InnerProductSpace.Positive.Basic
 import TauCeti.Analysis.Normed.Operator.Spectrum
@@ -49,16 +50,21 @@ def concentration (g : H) (hΩ : MeasurableSet Ω) : H →L[ℂ] H :=
 theorem concentration_def (g : H) (hΩ : MeasurableSet Ω) :
     concentration g hΩ = localization g g (linftyIndicator volume ℂ Ω hΩ) := (rfl)
 
+/-- Concentration satisfies the weak localization formula for the indicator mask. -/
+theorem isLocalization_concentration (g : H) (hΩ : MeasurableSet Ω) :
+    IsLocalization g g (Ω.indicator 1) (concentration g hΩ) :=
+  (isLocalization_localization g g _).congr (coeFn_linftyIndicator hΩ)
+
 /-- Compression of indicator multiplication by the STFT, an isometry for a unit window. -/
 theorem concentration_eq_compression (g : H) (hΩ : MeasurableSet Ω) :
-    concentration g hΩ =
-      (analysis g).adjoint ∘L Lp.indicatorMultiplication ℂ 2 hΩ ∘L analysis g := by
-  rw [concentration_def, localization_def, Lp.multiplicationOperator_linftyIndicator]
+    concentration g hΩ = (Lp.indicatorMultiplication ℂ 2 hΩ).compression (analysis g) := by
+  rw [concentration_def, localization_def, Lp.multiplicationOperator_linftyIndicator,
+    ContinuousLinearMap.compression_def]
 
 theorem concentration_apply (g : H) (hΩ : MeasurableSet Ω) (f : H) :
     concentration g hΩ f =
       (analysis g).adjoint (Lp.indicatorMultiplication ℂ 2 hΩ (analysis g f)) := by
-  rw [concentration_eq_compression, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply]
+  rw [concentration_eq_compression, ContinuousLinearMap.compression_apply]
 
 /-- The quadratic form equals the STFT energy in the region. -/
 theorem inner_concentration (g : H) (hΩ : MeasurableSet Ω) (f : H) :
@@ -139,7 +145,7 @@ theorem isCompactOperator_concentration (g : H) (hΩ : MeasurableSet Ω) (hfin :
       (concentration_mem_traceClass g hΩ hfin))
 
 /-- The trace is the volume weighted by the squared window norm. -/
-theorem trace_concentration (g : H) (hΩ : MeasurableSet Ω) (hfin : volume Ω ≠ ∞) :
+@[simp] theorem trace_concentration (g : H) (hΩ : MeasurableSet Ω) (hfin : volume Ω ≠ ∞) :
     (concentration g hΩ).trace = ⟪g, g⟫_ℂ * volume.real Ω := by
   rw [concentration_eq_localizationL1 g hΩ hfin, trace_localizationL1,
     integral_indicatorConstLp]
@@ -161,17 +167,10 @@ Vectors in the kernel are included. -/
 theorem exists_hilbertBasis_concentration_apply_eq_smul (g : H)
     (hΩ : MeasurableSet Ω) (hfin : volume Ω ≠ ∞) :
     ∃ (s : Set H) (b : HilbertBasis s ℂ H) (μ : s → ℝ),
-      ∀ i, concentration g hΩ (b i) = (μ i : ℂ) • b i := by
-  obtain ⟨s, b, ν, hb, hev⟩ :=
-    ContinuousLinearMap.exists_hilbertBasis_forall_hasEigenvector
-      (isCompactOperator_concentration g hΩ hfin)
-      (ContinuousLinearMap.nonneg_iff_isPositive.mp (concentration_nonneg g hΩ)).isSymmetric
-  refine ⟨s, b, fun i ↦ ∫ z in Ω, ‖stft g (b i) z‖ ^ 2, fun i ↦ ?_⟩
-  have hi : concentration g hΩ (b i) = ν i • b i := by
-    rw [hb]
-    exact Module.End.mem_eigenspace_iff.mp (hev i).1
-  rw [← eq_setIntegral_of_concentration_eq_smul hΩ (b.orthonormal.norm_eq_one i) hi]
-  exact hi
+      ∀ i, concentration g hΩ (b i) = (μ i : ℂ) • b i :=
+  ContinuousLinearMap.exists_hilbertBasis_apply_eq_ofReal_smul
+    (isCompactOperator_concentration g hΩ hfin)
+    (ContinuousLinearMap.nonneg_iff_isPositive.mp (concentration_nonneg g hΩ)).isSymmetric
 
 variable {ι : Type*} {b : HilbertBasis ι ℂ (Lp ℂ 2 (volume : Measure E))} {μ : ι → ℝ}
 
@@ -194,7 +193,7 @@ theorem concentration_eigenvalue_mem_Icc (hg : ‖g‖ ≤ 1) (hΩ : MeasurableS
     ((concentration g hΩ).mem_spectrum_of_apply_eq_algebraMap_smul hf he)
 
 /-- The operator norm also admits a bound by the volume times the squared window norm. -/
-theorem norm_concentration_le_volume_mul (g : H) (hΩ : MeasurableSet Ω)
+theorem norm_concentration_le_volume_real_mul_norm_sq (g : H) (hΩ : MeasurableSet Ω)
     (hfin : volume Ω ≠ ∞) : ‖concentration g hΩ‖ ≤ volume.real Ω * ‖g‖ ^ 2 := by
   rw [concentration_eq_localizationL1 g hΩ hfin]
   refine (OperatorGauge.Carrier.norm_toContinuousLinearMap_le _).trans ?_
@@ -208,7 +207,7 @@ theorem concentration_eigenvalue_le_min (hg : ‖g‖ ≤ 1) (hΩ : MeasurableSe
     (he : concentration g hΩ f = (a : ℂ) • f) :
     a ≤ min 1 (volume.real Ω) := by
   refine le_min (concentration_eigenvalue_mem_Icc hg hΩ hf he).2
-    (le_trans ?_ ((norm_concentration_le_volume_mul g hΩ hfin).trans ?_))
+    (le_trans ?_ ((norm_concentration_le_volume_real_mul_norm_sq g hΩ hfin).trans ?_))
   · have ha : a ∈ spectrum ℝ (concentration g hΩ) :=
       (concentration g hΩ).mem_spectrum_of_apply_eq_algebraMap_smul hf he
     exact (Real.le_norm_self a).trans (spectrum.norm_le_norm_of_mem ha)
