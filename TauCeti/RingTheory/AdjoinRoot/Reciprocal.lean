@@ -79,10 +79,13 @@ theorem monicReciprocalEquiv_root_mul (h : f.coeff 0 ≠ 0) (r : ℕ) :
 /-- The parameter comparison conjugates inverse multiplication to forward multiplication. -/
 theorem monicReciprocalEquiv_symm_rootMulEquiv (h : f.coeff 0 ≠ 0)
     (r : ℕ) (x : AdjoinRoot (f ^ r)) :
-    monicReciprocalEquiv h r ((rootMulEquiv (isUnit_coeff_zero_pow (isUnit_iff_ne_zero.mpr h) r)).symm x) =
-      rootMulEquiv (isUnit_coeff_zero_pow (isUnit_iff_ne_zero.mpr (coeff_zero_monicReciprocal_ne_zero h)) r)
+    monicReciprocalEquiv h r
+        ((rootMulEquiv (isUnit_coeff_zero_pow (isUnit_iff_ne_zero.mpr h) r)).symm x) =
+      rootMulEquiv
+        (isUnit_coeff_zero_pow (isUnit_iff_ne_zero.mpr (coeff_zero_monicReciprocal_ne_zero h)) r)
         (monicReciprocalEquiv h r x) := by
-  obtain ⟨y, rfl⟩ := (rootMulEquiv (isUnit_coeff_zero_pow (isUnit_iff_ne_zero.mpr h) r)).surjective x
+  obtain ⟨y, rfl⟩ :=
+    (rootMulEquiv (isUnit_coeff_zero_pow (isUnit_iff_ne_zero.mpr h) r)).surjective x
   rw [LinearEquiv.symm_apply_apply, rootMulEquiv_apply, rootMulEquiv_apply, map_mul,
     ← mul_assoc, mul_comm (root _), monicReciprocalEquiv_root_mul, one_mul]
 
