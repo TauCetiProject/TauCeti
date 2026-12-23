@@ -156,22 +156,27 @@ is an arbitrary choice among those that match the Cartan matrices
 diagram. -/
 noncomputable def componentSupportEquiv (b : P.Base) (C : P.Component) :
     {i : b.support // P.componentOf i = C} ≃ Fin (b.componentDynkinType C).rank :=
-  -- Both sides of the first step are the indices that lie in `b.support` and in the component `C`.
+  -- Exchange the two conditions on an index: to lie in `b.support`, and to lie in `C`.
   calc {i : b.support // P.componentOf i = C}
-    _ ≃ {i : ι // i ∈ b.support ∧ i ∈ C.supp} :=
-      Equiv.subtypeSubtypeEquivSubtypeInter (· ∈ b.support) (· ∈ C.supp)
-    _ ≃ {i : ι // i ∈ C.supp ∧ i ∈ b.support} := Equiv.subtypeEquivRight fun _ ↦ and_comm
+    _ ≃ {i : ι // i ∈ b.support ∧ P.componentOf i = C} :=
+      Equiv.subtypeSubtypeEquivSubtypeInter (· ∈ b.support) (P.componentOf · = C)
+    _ ≃ {i : ι // i ∈ C.supp ∧ i ∈ b.support} :=
+      Equiv.subtypeEquivRight fun i ↦ by rw [C.mem_supp_iff, and_comm]
     _ ≃ {i : C.supp // (i : ι) ∈ b.support} :=
       (Equiv.subtypeSubtypeEquivSubtypeInter (· ∈ C.supp) (· ∈ b.support)).symm
-    _ ≃ {k : Fin (b.componentDynkinType C).numRoots // (k : ℕ) < (b.componentDynkinType C).rank} :=
-      (b.componentIndexEquiv C).subtypeEquiv fun i ↦ (b.componentIndexEquiv_lt_rank_iff C i).symm
+    _ ≃ ((b.componentDynkinType C).simplyConnectedBase (b.valid_componentDynkinType C)).support :=
+      (b.componentIndexEquiv C).subtypeEquiv fun i ↦
+        (b.componentIndexEquiv_mem_support_iff C i).symm
     _ ≃ Fin (b.componentDynkinType C).rank :=
-      (Fin.castLEquiv (DynkinType.rank_le_numRoots (b.valid_componentDynkinType C))).symm
+      ((b.componentDynkinType C).simpleSupportEquivSimplyConnectedBase
+        (b.valid_componentDynkinType C)).symm
 
 /-- The node of a simple root is its index in the pinned root datum of its component. -/
 theorem val_componentSupportEquiv (b : P.Base) (C : P.Component)
     (i : {i : b.support // P.componentOf i = C}) :
-    (b.componentSupportEquiv C i : ℕ) = b.componentIndexEquiv C ⟨i, i.property⟩ := (rfl)
+    (b.componentSupportEquiv C i : ℕ) = b.componentIndexEquiv C ⟨i, i.property⟩ :=
+  -- By definition, the node is the one that the pinned base attaches to this index.
+  DynkinType.val_simpleSupportEquivSimplyConnectedBase_symm _ _ _
 
 /-- The index of a simple root in the pinned root datum of its component is the simple index of the
 corresponding node. -/
@@ -179,7 +184,8 @@ theorem componentIndexEquiv_eq_simpleIndex (b : P.Base) (C : P.Component)
     (i : {i : b.support // P.componentOf i = C}) :
     b.componentIndexEquiv C ⟨i, i.property⟩ = (b.componentDynkinType C).simpleIndex
       (b.valid_componentDynkinType C) (b.componentSupportEquiv C i) :=
-  Fin.ext <| by rw [DynkinType.val_simpleIndex, val_componentSupportEquiv]
+  (DynkinType.simpleIndex_simpleSupportEquivSimplyConnectedBase_symm _ _
+    ⟨_, (b.componentIndexEquiv_mem_support_iff C ⟨i, i.property⟩).mpr i.val.property⟩).symm
 
 /-- `RootPairing.Base.componentSupportEquiv` matches the Cartan matrix of the base with the standard
 Cartan matrix of the Dynkin type of the component. -/
