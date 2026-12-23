@@ -46,10 +46,10 @@ of the elements which `y` sends into the essential image of the component of `f`
   a transformation which is fully faithful on fibres is a sheaf.
 * `CategoryTheory.Pseudofunctor.StrongTrans.essImage_ofPresheafMap`: the essential image of the
   transformation induced by a morphism of presheaves is its image.
-* `CategoryTheory.Pseudofunctor.StrongTrans.essImage_twoFiberProduct_fst`: the essential image of a
-  base change of `q` along a morphism of presheaves is a preimage.
 * `CategoryTheory.Pseudofunctor.StrongTrans.mem_essImage_twoFiberProduct_fst_iff`: the elements of
   the essential image of a base change to a presheaf.
+* `CategoryTheory.Pseudofunctor.StrongTrans.essImage_twoFiberProduct_fst`: the essential image of a
+  base change of `q` along a morphism of presheaves is a preimage.
 -/
 
 public section
@@ -187,20 +187,6 @@ theorem isSheaf_essImage (J : GrothendieckTopology C) [X.IsStack J] (q : X ⟶ o
   (isStack_ofPresheaf_iff.{w'} _ J).1
     ((isStack_iff_of_isEquivalence (toEssImage q) fun _ ↦ inferInstance).1 inferInstance)
 
-/-- **Essential image of a base change.** For a morphism of presheaves `β : E' ⟶ E`, the essential
-image of the first projection `E' ×_E X ⟶ E'` of the 2-fibre product of `ofPresheafMap β` and
-`q : X ⟶ ofPresheaf E` is the preimage under `β` of the essential image of `q`. -/
-@[simp]
-lemma essImage_twoFiberProduct_fst {E' : Cᵒᵖ ⥤ Type w} (β : E' ⟶ E)
-    (q : X ⟶ ofPresheaf.{w'} E) :
-    essImage (twoFiberProduct.fst (ofPresheafMap.{w'} β) q) = (essImage q).preimage β := by
-  ext U e
-  refine ⟨fun ⟨z, hz⟩ ↦ ⟨z.snd, ?_⟩, fun ⟨x, hx⟩ ↦ ?_⟩
-  · -- The structure isomorphism of `z` is an equality `β z.fst = q z.snd`.
-    rw [← hz]
-    exact (ofPresheaf.eq_of_hom (X := U) z.iso.hom).symm
-  · exact ⟨⟨⟨⟨e⟩⟩, x, ofPresheaf.isoMk (X := U) hx.symm⟩, rfl⟩
-
 /-- **Elements of the essential image of a base change.** For `y : ofPresheaf E ⟶ Y` and
 `f : X ⟶ Y`, an element `e` of `E` lies in the essential image of the first projection
 `E ×_Y X ⟶ E` of the 2-fibre product exactly when `y e` is isomorphic to a value of `f`. -/
@@ -214,5 +200,18 @@ lemma mem_essImage_twoFiberProduct_fst_iff
   -- Isomorphic objects of the discrete fibre of `ofPresheaf E` are equal.
   exact exists_congr fun z ↦ ⟨fun hz ↦ ⟨eqToIso ((Equiv.eq_symm_apply _).2 hz)⟩,
     fun ⟨a⟩ ↦ (ofPresheaf.eq_of_hom (X := U) a.hom).trans (Equiv.apply_symm_apply _ e)⟩
+
+/-- **Essential image of a base change.** For a morphism of presheaves `β : E' ⟶ E`, the essential
+image of the first projection `E' ×_E X ⟶ E'` of the 2-fibre product of `ofPresheafMap β` and
+`q : X ⟶ ofPresheaf E` is the preimage under `β` of the essential image of `q`. -/
+@[simp]
+lemma essImage_twoFiberProduct_fst {E' : Cᵒᵖ ⥤ Type w} (β : E' ⟶ E)
+    (q : X ⟶ ofPresheaf.{w'} E) :
+    essImage (twoFiberProduct.fst (ofPresheafMap.{w'} β) q) = (essImage q).preimage β := by
+  ext U e
+  rw [mem_essImage_twoFiberProduct_fst_iff]
+  -- Isomorphisms in the discrete fibre of `ofPresheaf E` are equalities.
+  exact exists_congr fun x ↦ ⟨fun ⟨i⟩ ↦ ofPresheaf.eq_of_hom (X := U) i.hom,
+    fun hx ↦ ⟨ofPresheaf.isoMk (X := U) hx⟩⟩
 
 end CategoryTheory.Pseudofunctor.StrongTrans
