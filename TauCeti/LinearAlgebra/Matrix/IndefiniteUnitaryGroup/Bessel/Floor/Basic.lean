@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Basic
 import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.Block
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.FrameGram
 
 /-!
@@ -97,6 +98,8 @@ the unipotent Bessel group `U = TauCeti.besselU ϱ T` rests on (the Weyl element
 * `TauCeti.mem_partialUnitriangularSubgroup_of_coe_eq_map`,
   `TauCeti.besselSimpleRootSum_eq_of_coe_eq_map`: `Q_l` (in particular `S`) and `σ` are compatible
   with entrywise ring maps.
+* `TauCeti.frameEquiv_diagonal_mem_partialUnitriangularSubgroup_iff`: a diagonal change of frame
+  between two split forms carries `Q_l` of one onto `Q_l` of the other.
 
 ## References
 
@@ -1057,6 +1060,25 @@ theorem besselSimpleRootSum_eq_of_coe_eq_map
   simp only [besselSimpleRootSum_def, map_sum, hmat, Matrix.map_apply]
 
 end map
+
+/-- A change of frame by an invertible diagonal matrix carries `Q_l` of one split form onto `Q_l`
+of the other: if `d = diag t` pulls `splitGram ϱ T` back to `splitGram ϱ T'`, then `d⁻¹ g d` lies
+in `partialUnitriangularSubgroup ϱ T' l` exactly when `g` lies in
+`partialUnitriangularSubgroup ϱ T l`. -/
+theorem frameEquiv_diagonal_mem_partialUnitriangularSubgroup_iff
+    {T' : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R} {t : BesselIndex ϱ κ → Rˣ}
+    (h : star ((GeneralLinearGroup.diagonal t : GL (BesselIndex ϱ κ) R) :
+        Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) * splitGram ϱ T *
+      (GeneralLinearGroup.diagonal t : GL (BesselIndex ϱ κ) R) = splitGram ϱ T')
+    {l : ℕ} {g : unitaryGroupOf (splitGram ϱ T)} :
+    unitaryGroupOf.frameEquiv h g ∈ partialUnitriangularSubgroup ϱ T' l ↔
+      g ∈ partialUnitriangularSubgroup ϱ T l := by
+  simp only [mem_partialUnitriangularSubgroup]
+  refine forall₂_congr fun i j ↦ imp_congr_right fun _ ↦ imp_congr_right fun _ ↦ ?_
+  rw [unitaryGroupOf.coe_frameEquiv, diagGL_inv_mul_mul_apply]
+  rcases eq_or_ne i j with rfl | hij
+  · simp only [one_apply_eq, mul_comm _ (t i : R), ← mul_assoc, Units.mul_inv, one_mul]
+  · simp only [one_apply_ne hij, Units.mul_right_eq_zero, Units.mul_left_eq_zero]
 
 end SimpleRootSum
 
