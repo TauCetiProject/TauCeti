@@ -152,7 +152,9 @@ theorem _root_.MeasureTheory.Integrable.isLittleO_exp_of_tendsto_inverseLaplace
     (fun t ↦ q t - f t) =o[atTop] fun t ↦ Real.exp (c * t) := by
   have h := isLittleO_of_fourier (g := fun _ ↦ 1) hQF ((isLittleO_one_iff ℝ).mpr
     ((Real.zero_at_infty_fourier _).comp
-      (tendsto_neg_inv_two_pi_mul_cocompact.mono_left atTop_le_cocompact))) hq hf
+      (((Filter.tendsto_cocompact_mul_left₀ (a := -(2 * π : ℝ)⁻¹)
+        (neg_ne_zero.mpr (by positivity))).congr fun t ↦ neg_mul _ t).mono_left
+          atTop_le_cocompact))) hq hf
   simpa only [mul_one] using h
 
 /-- **Haar's method with `m` derivatives** (DLMF 2.4.9). Let the symmetric truncations of the
@@ -172,7 +174,9 @@ theorem isLittleO_exp_div_pow_of_tendsto_inverseLaplace {m : ℕ}
   simp only [div_eq_mul_inv]
   refine isLittleO_of_fourier (g := fun t ↦ (t ^ m)⁻¹) (by simpa using hQF 0 m.zero_le) ?_ hq hf
   refine ((isLittleO_fourier_of_integrable_iteratedDeriv hD hQF).comp_tendsto
-    (tendsto_neg_inv_two_pi_mul_cocompact.mono_left atTop_le_cocompact)).trans_isBigO ?_
+    (((Filter.tendsto_cocompact_mul_left₀ (a := -(2 * π : ℝ)⁻¹)
+      (neg_ne_zero.mpr (by positivity))).congr fun t ↦ neg_mul _ t).mono_left
+        atTop_le_cocompact)).trans_isBigO ?_
   refine .of_bound ((2 * π) ^ m) (.of_forall fun t ↦ le_of_eq ?_)
   simp only [Function.comp_apply, norm_inv, norm_pow, norm_neg, norm_mul, mul_pow, mul_inv,
     inv_pow, inv_inv, norm_norm, Real.norm_of_nonneg Real.pi_nonneg, Real.norm_ofNat]

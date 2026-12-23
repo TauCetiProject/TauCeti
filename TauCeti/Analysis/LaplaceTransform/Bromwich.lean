@@ -51,6 +51,7 @@ The Bromwich integrals are written with the path `z = σ + iy`, `dz = i dy`, as
   `t^{α-1}/Γ(α)` for `Re α > 0`.
 * `TauCeti.tendsto_inverseLaplace_sub`: Bromwich integrals of a function tending to `0` at
   infinity in a half-plane do not depend on the line.
+* `Real.intervalIntegrable_bromwich_iff`: the Bromwich factor preserves interval integrability.
 * `MeasureTheory.Integrable.tendsto_inverseLaplace`: on a line along which the integrand is
   integrable, the Bromwich integral is an absolutely convergent integral.
 * `TauCeti.exists_inverseLaplace_isBigO_of_one_lt`,
@@ -191,7 +192,8 @@ theorem tendsto_inverseLaplace_sub {R : ℂ → ℂ} {c d e : ℝ} (t : ℝ) (hd
   simp only [inv_two_pi_I_mul_intervalIntegral_mul_I]
   simpa only [mul_comm (R _)] using h
 
-/-- Multiplying by `e^{t(c+iy)}` does not change integrability along the line `Re z = c`. -/
+/-- Multiplying `G y` by the Bromwich factor `e^{t(c+iy)} i` preserves interval integrability
+between `a` and `b`. -/
 @[simp] theorem _root_.Real.intervalIntegrable_bromwich_iff (t : ℝ) {c : ℝ} {G : ℝ → ℂ}
     (a b : ℝ) :
     IntervalIntegrable (fun y : ℝ ↦ cexp (t * (c + y * I)) * G y * I) volume a b ↔

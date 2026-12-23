@@ -24,10 +24,14 @@ Mathlib's Fourier API, for instance its Fubini identity
 `VectorFourier.integral_fourierIntegral_smul_eq_flip` and its continuity theorem
 `VectorFourier.fourierIntegral_continuous`.
 
+Bromwich integrals on a vertical line likewise reduce to Fourier transforms.
+
 ## Main results
 
 * `TauCeti.HasLaplace.fourierIntegral_probChar_eq`: if `f` has Laplace transform `z` at `s + i y`,
   then the Fourier integral of `t ↦ exp (-s t) • f t` at `y` is `z`.
+* `TauCeti.integral_bromwich_eq_fourier` gives
+  `∫ e^{t(c+iy)} D(y) dy = e^{ct} 𝓕 D (-t/(2π))`.
 -/
 
 public section
