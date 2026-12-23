@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Henselian
-public import TauCeti.Algebra.Quaternion.Integral
 public import TauCeti.RingTheory.IntegralOrder.Maximal
 import Mathlib.Algebra.Ring.Action.ConjAct
 import TauCeti.LinearAlgebra.Matrix.Charpoly.IsIntegral
@@ -27,8 +26,7 @@ If `R` is henselian, the elements of `D` that are integral over `R` form a subri
 *valuation ring* of `D`: for each nonzero `x`, one of `x` and `x⁻¹` lies in `O`. The subring `O` is
 `{x | N(x) ∈ R}`, where `N(x)` is the determinant of left multiplication by `x`, and it is stable
 under conjugation by `Dˣ`. If `R` is complete, `O` is a finitely generated `R`-module, so it is an
-`R`-order, and it is the unique maximal `R`-order of `D`. For a quaternion algebra `O` consists of
-the elements whose reduced norm lies in `R`.
+`R`-order, and it is the unique maximal `R`-order of `D`.
 
 The residue field is arbitrary and no separability is assumed, so the trace form of `D` may vanish.
 The proof uses in its place that `O` is a separated torsion-free `R`-module of finite rank.
@@ -41,6 +39,8 @@ Completeness is used only for the finiteness.
 
 ## Main results
 
+* `TauCeti.IntegralOrder.integralElements_eq_integralClosure`: for a field extension it is the
+  integral closure of `R`.
 * `TauCeti.IntegralOrder.isIntegral_or_isIntegral_of_mul_eq_one`: of two inverse elements of `D` one
   is integral.
 * `TauCeti.IntegralOrder.isIntegral_iff_isIntegral_norm`: `x` is integral iff `N(x)` is.
@@ -51,10 +51,6 @@ Completeness is used only for the finiteness.
   under conjugation.
 * `TauCeti.IntegralOrder.isMaximalOrder_iff_eq_integralElements`: over a complete discrete valuation
   ring, `integralElements R K D` is the unique maximal order.
-* `TauCeti.QuaternionAlgebra.isIntegral_iff_normForm_mem_range`: an element of a quaternion division
-  algebra is integral iff its reduced norm lies in `R`.
-* `TauCeti.QuaternionAlgebra.isMaximalOrder_iff_forall_mem_iff`: the unique maximal order of a
-  quaternion division algebra is `{x | nrd(x) ∈ R}`.
 
 ## References
 
@@ -167,7 +163,8 @@ variable (R D)
 
 /-- The elements of a finite-dimensional division algebra `D` over the fraction field `K` of a
 henselian discrete valuation ring `R` that are integral over `R`, as an `R`-subalgebra. This is the
-valuation ring of `D`. For commutative `D` it is `integralClosure R D`. -/
+valuation ring of `D`. For a field `D` it is
+`integralClosure R D`, see `integralElements_eq_integralClosure`. -/
 def integralElements : Subalgebra R D where
   carrier := {x | IsIntegral R x}
   mul_mem' := isIntegral_mul K
@@ -179,6 +176,13 @@ variable {R D}
 @[simp]
 theorem mem_integralElements {x : D} : x ∈ integralElements R K D ↔ IsIntegral R x :=
   Iff.rfl
+
+/-- For a finite field extension `L` of `K`, the integral elements form the integral closure of
+`R` in `L`. -/
+theorem integralElements_eq_integralClosure (L : Type*) [Field L] [Algebra K L] [Algebra R L]
+    [IsScalarTower R K L] [FiniteDimensional K L] :
+    integralElements R K L = integralClosure R L :=
+  Subalgebra.ext fun _ ↦ Iff.rfl
 
 /-- **The largest integral subalgebra.** A subalgebra of `D` lies in `integralElements R K D`
 exactly when it is integral over `R`. -/
@@ -268,48 +272,3 @@ theorem isMaximalOrder_iff_eq_integralElements {Λ : Subalgebra R D} :
 end Complete
 
 end TauCeti.IntegralOrder
-
-namespace TauCeti.QuaternionAlgebra
-
-open _root_.QuaternionAlgebra IntegralOrder
-
-open scoped Quaternion
-
-variable {R K : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R] [Field K]
-  [Algebra R K] [IsFractionRing R K] {c₁ c₂ c₃ : K} [IsDomain ℍ[K,c₁,c₂,c₃]]
-  [alg : Algebra R ℍ[K,c₁,c₂,c₃]] [tower : @IsScalarTower R K ℍ[K,c₁,c₂,c₃] _ _ alg.toSMul]
-
-/-- **Integrality by the reduced norm.** Over a henselian discrete valuation ring `R`, an element of
-a quaternion division algebra is integral exactly when its reduced norm lies in `R`. The residue
-characteristic may be `2`. The `R`-algebra structure may be any one compatible with the `K`-algebra
-structure. -/
-theorem isIntegral_iff_normForm_mem_range [HenselianRing R (maximalIdeal R)]
-    {x : ℍ[K,c₁,c₂,c₃]} : IsIntegral R x ↔ normForm c₁ c₂ c₃ x ∈ (algebraMap R K).range := by
-  refine ⟨fun h ↦ (isIntegral_iff_mem_range.1 h).2, fun ⟨r, hr⟩ ↦ ?_⟩
-  rcases eq_or_ne x 0 with rfl | hx
-  · exact isIntegral_zero
-  obtain ⟨u, rfl⟩ := FiniteDimensional.isUnit K hx
-  refine (isIntegral_or_isIntegral_of_mul_eq_one K u.mul_inv).elim id fun hu ↦ ?_
-  -- `u = nrd(u) star(u⁻¹)`, and `star(u⁻¹)` is integral like `u⁻¹`
-  have hstar : IsIntegral R (star (↑u⁻¹ : ℍ[K,c₁,c₂,c₃])) :=
-    star_mem_of_isIntegral (tower := tower) (Λ := integralElements R K _) hu hu
-  have h : (u : ℍ[K,c₁,c₂,c₃]) =
-      (normForm c₁ c₂ c₃ u : ℍ[K,c₁,c₂,c₃]) * star (↑u⁻¹ : ℍ[K,c₁,c₂,c₃]) := by
-    rw [← self_mul_star, mul_assoc, ← star_mul]
-    simp
-  have hr' : (normForm c₁ c₂ c₃ u : ℍ[K,c₁,c₂,c₃]) = algebraMap R ℍ[K,c₁,c₂,c₃] r := by
-    rw [IsScalarTower.algebraMap_apply R K ℍ[K,c₁,c₂,c₃], hr, coe_algebraMap]
-  rw [h, hr']
-  exact IntegralOrder.isIntegral_mul K isIntegral_algebraMap hstar
-
-/-- **The unique maximal order of a quaternion division algebra.** Over a complete discrete
-valuation ring `R`, a subalgebra of a quaternion division algebra is a maximal `R`-order exactly
-when it is `{x | nrd(x) ∈ R}`. The `R`-algebra structure may be any one compatible with the
-`K`-algebra structure. -/
-theorem isMaximalOrder_iff_forall_mem_iff [IsAdicComplete (maximalIdeal R) R]
-    {Λ : Subalgebra R ℍ[K,c₁,c₂,c₃]} :
-    IsMaximalOrder K Λ ↔ ∀ x, x ∈ Λ ↔ normForm c₁ c₂ c₃ x ∈ (algebraMap R K).range := by
-  simp only [isMaximalOrder_iff_eq_integralElements, SetLike.ext_iff, mem_integralElements,
-    isIntegral_iff_normForm_mem_range]
-
-end TauCeti.QuaternionAlgebra

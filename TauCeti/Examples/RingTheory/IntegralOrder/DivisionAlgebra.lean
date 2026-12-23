@@ -8,7 +8,7 @@ module
 public import Mathlib.NumberTheory.NumberField.Completion.FinitePlace
 public import TauCeti.NumberTheory.LocalField.Henselian
 public import TauCeti.NumberTheory.LocalField.Quaternion.Examples
-public import TauCeti.RingTheory.IntegralOrder.DivisionAlgebra
+public import TauCeti.NumberTheory.Quaternion.Order.DivisionAlgebra
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 
 /-!

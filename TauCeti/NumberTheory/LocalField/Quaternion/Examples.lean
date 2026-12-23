@@ -39,7 +39,7 @@ conditions fails, and at `(a, b) = (5, 5)` every one holds.
 * `Padic.hilbertSymbol_neg_one_neg_one_of_ne_two`: `(-1, -1)_{ℚ_p} = +1` for an odd prime `p`.
 * `Padic.nonempty_algEquiv_matrix_neg_one_neg_one_iff`: `ℍ[ℚ_p,-1,-1] ≃ₐ M₂(ℚ_p)` exactly when
   `p ≠ 2`.
-* `TauCeti.isDomain_hamilton_padicTwo`: `ℍ[ℚ_2,-1,-1]` has no zero divisors.
+* `TauCeti.isDomain_neg_one_neg_one_padicTwo`: `ℍ[ℚ_2,-1,-1]` has no zero divisors.
 * `TauCeti.hilbertSymbol_neg_one_neg_one_rat`, `TauCeti.hilbertSymbol_neg_one_neg_one_real`:
   `(-1, -1)_ℚ = (-1, -1)_ℝ = -1`.
 * `TauCeti.nonempty_algEquiv_matrix_tfae_two_five_padicTwo`,
@@ -128,7 +128,7 @@ theorem not_nonempty_algEquiv_matrix_neg_one_neg_one_padicTwo :
   fun h ↦ (Padic.nonempty_algEquiv_matrix_neg_one_neg_one_iff 2).mp h rfl
 
 /-- Hamilton's quaternions over `ℚ_2` have no zero divisors. -/
-instance isDomain_hamilton_padicTwo : IsDomain ℍ[ℚ_[2],-1,-1] := by
+instance isDomain_neg_one_neg_one_padicTwo : IsDomain ℍ[ℚ_[2],-1,-1] := by
   rw [_root_.QuaternionAlgebra.isDomain_iff_anisotropic_normForm]
   by_contra h
   have h2 := (QuaternionAlgebra.nonempty_algEquiv_matrix_iff_not_anisotropic_normForm
