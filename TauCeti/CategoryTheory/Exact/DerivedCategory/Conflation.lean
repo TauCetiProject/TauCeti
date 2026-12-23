@@ -148,9 +148,9 @@ theorem acyclic_mappingCone_doubleι {S : ShortComplex C} (hS : E.Conflation S) 
   · by_cases hm : m = 0
     · subst hm
       rw [coneJ_zero]
-      exact E.isInflation_comp _ _ (E.isInflation_f hS) (MorphismProperty.of_isIso _ _)
+      exact E.isInflation_comp _ _ (E.isInflation_f hS) (E.isInflation_of_isIso _)
     · have := isIso_coneJ S hm
-      exact MorphismProperty.of_isIso E.inflations _
+      exact E.isInflation_of_isIso _
   · by_cases hm : m = 0
     · subst hm
       let e := HomologicalComplex.doubleXIso₀ S.g ComplexShape.up_rel_zero_one

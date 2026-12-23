@@ -60,6 +60,8 @@ These are used to count the principal minors of an adjacency matrix.
   injective on each clique and maps it to a clique.
 * `SimpleGraph.Hom.cliqueNum_le`: a graph homomorphism to a graph with bounded cliques does not
   lower the clique number.
+* `SimpleGraph.IsClique.card_sub_one_le_degree`: a vertex of a finite clique `s` has degree at
+  least `#s - 1`.
 * `SimpleGraph.IsIndepSet.encard_le_indepNum`: on a finite vertex type, the extended cardinality
   of an independent set is at most the independence number.
 * `SimpleGraph.IsIndepSet.card_add_one_le_indepNum`: an independent finset of vertices, together
@@ -70,6 +72,11 @@ These are used to count the principal minors of an adjacency matrix.
   two adjacent vertices.
 * `SimpleGraph.CliqueFree.cliqueNum_lt`: a graph without `n`-cliques has clique number less than
   `n`.
+* `SimpleGraph.IsClique.not_isClique_iff_of_sup_edge`: after adding an edge `uv`, a clique fails
+  to be a clique of the original graph exactly when it contains `u` and `v`.
+* `SimpleGraph.maximal_isClique_sup_edge_and_not_isClique_iff`: if a clique `K` of `G ⊔ edge u v`
+  contains every clique through `u` and `v`, it is the only maximal clique of `G ⊔ edge u v` that
+  is not a clique of `G`.
 -/
 
 public section
@@ -263,6 +270,15 @@ theorem IsIndepSet.sum_degree_le_card_edgeFinset [G.LocallyFinite] [Fintype G.ed
       Set.disjoint_iff_inter_eq_empty] using
       G.incidenceSet_inter_incidenceSet_of_not_adj (hs ha hb hab) hab
 
+/-- A vertex of a finite clique `s` is adjacent to the other vertices of `s`, so its degree is at
+least `#s - 1`. -/
+theorem IsClique.card_sub_one_le_degree {s : Finset V} (hs : G.IsClique (s : Set V)) {v : V}
+    (hv : v ∈ s) [Fintype (G.neighborSet v)] : #s - 1 ≤ G.degree v := by
+  classical
+  rw [← card_neighborFinset_eq_degree, ← Finset.card_erase_of_mem hv]
+  exact Finset.card_le_card fun w hw ↦ (G.mem_neighborFinset v w).2
+    (hs hv (Finset.mem_of_mem_erase hw) (Finset.ne_of_mem_erase hw).symm)
+
 /-- A graph without `n`-cliques has clique number less than `n`. -/
 theorem CliqueFree.cliqueNum_lt {n : ℕ} (h : G.CliqueFree n) : G.cliqueNum < n := by
   obtain ⟨s, hs⟩ := G.exists_isNClique_cliqueNum
@@ -301,5 +317,36 @@ theorem card_cliqueFinset_two [Fintype V] [DecidableEq V] [DecidableRel G.Adj] :
     obtain ⟨a, b, hab, rfl⟩ := Finset.card_eq_two.1 hs.2
     rw [Finset.coe_pair, isClique_pair] at hs
     exact ⟨s(a, b), by simpa using hs.1 hab, Sym2.toFinset_mk_eq⟩
+
+
+/-- A clique of `G ⊔ edge u v`, for distinct vertices `u` and `v` that are not adjacent in `G`,
+is not a clique of `G` exactly when it contains both `u` and `v`. -/
+theorem IsClique.not_isClique_iff_of_sup_edge {u v : V} (hs : (G ⊔ edge u v).IsClique s)
+    (hne : u ≠ v) (huv : ¬G.Adj u v) : ¬G.IsClique s ↔ u ∈ s ∧ v ∈ s := by
+  refine ⟨fun h ↦ ⟨by_contra fun hu ↦ h ?_, by_contra fun hv ↦ h ?_⟩,
+    fun ⟨hu, hv⟩ h ↦ huv (h hu hv hne)⟩
+  · simpa [Set.sdiff_singleton_eq_self hu] using hs.sdiff_of_sup_edge
+  · rw [edge_comm] at hs
+    simpa [Set.sdiff_singleton_eq_self hv] using hs.sdiff_of_sup_edge
+
+/-- Let `u` and `v` be distinct vertices that are not adjacent in `G`, and let `K` be a clique of
+`G ⊔ edge u v` that contains every clique of `G ⊔ edge u v` through `u` and `v`. Then `K` is the
+only maximal clique of `G ⊔ edge u v` that is not a clique of `G`. -/
+theorem maximal_isClique_sup_edge_and_not_isClique_iff {u v : V} {K : Set V} (hne : u ≠ v)
+    (huv : ¬G.Adj u v) (hK : (G ⊔ edge u v).IsClique K)
+    (hmax : ∀ t, (G ⊔ edge u v).IsClique t → u ∈ t → v ∈ t → t ⊆ K) :
+    Maximal (G ⊔ edge u v).IsClique s ∧ ¬G.IsClique s ↔ s = K := by
+  -- the pair `{u, v}` is a clique of `G ⊔ edge u v`, so it lies in `K`
+  have huvK : {u, v} ⊆ K :=
+    hmax {u, v} (isClique_pair.2 fun _ ↦ by simp [sup_adj, edge_adj, hne]) (by simp) (by simp)
+  have hu : u ∈ K := huvK (by simp)
+  have hv : v ∈ K := huvK (by simp)
+  constructor
+  · rintro ⟨hs, hsG⟩
+    obtain ⟨hus, hvs⟩ := (hs.1.not_isClique_iff_of_sup_edge hne huv).1 hsG
+    exact hs.eq_of_subset hK (hmax s hs.1 hus hvs)
+  · rintro rfl
+    exact ⟨⟨hK, fun t ht hst ↦ hmax t ht (hst hu) (hst hv)⟩,
+      (hK.not_isClique_iff_of_sup_edge hne huv).2 ⟨hu, hv⟩⟩
 
 end SimpleGraph

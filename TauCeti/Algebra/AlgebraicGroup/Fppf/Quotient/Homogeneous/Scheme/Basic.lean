@@ -11,7 +11,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Homogeneous.RationalP
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.LeftTranslation
 public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Homogeneous.Scheme.Map
 import Mathlib.CategoryTheory.Comma.Over.Pullback
-import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Homogeneous.Torsor
 
 /-!
 # Universal property and functoriality of represented homogeneous quotients
@@ -44,6 +43,8 @@ No smoothness, reducedness, finite-type, or normality hypothesis is imposed on `
 * `CommHopfAlgCat.representedQuotientProjection`,
   `CommHopfAlgCat.mapMulEquiv_comp_representedQuotientProjection_eq_iff`: the canonical projection
   `Spec H ⟶ X` and its left-coset point-fibre characterization.
+* `CommHopfAlgCat.generate_singleton_representedQuotientProjection_left_mem_fppfTopology`: the
+  canonical projection generates an fppf covering sieve of `X`.
 * `CommHopfAlgCat.representedQuotientHomEquiv`, `CommHopfAlgCat.representedQuotientDesc`: universal
   property and descent for `N`-invariant `R`-scheme morphisms out of `Spec H`.
 * `CommHopfAlgCat.fppfHomogeneousQuotientIsoPointsSheaf`,
@@ -126,6 +127,13 @@ instance instSurjectiveRepresentedQuotientProjectionLeft :
   CommAlgCat.surjective_of_isLocallySurjective_pointsSheafFunctor_map
     (representedQuotientProjection H I e)
 
+/-- **The quotient projection is an fppf covering.** If `X` represents the fppf quotient `G/N`,
+then `G ⟶ X` generates an fppf covering sieve of `X`. -/
+theorem generate_singleton_representedQuotientProjection_left_mem_fppfTopology :
+    Sieve.generate (Presieve.singleton (representedQuotientProjection H I e).left) ∈
+      Scheme.fppfTopology X.left :=
+  (CommAlgCat.isLocallySurjective_pointsSheafFunctor_map_iff _).1 inferInstance
+
 /-- The canonical projection `Spec H ⟶ X` is invariant under right multiplication by `N` on all
 algebra-valued points. -/
 theorem mapMulEquiv_mul_comp_representedQuotientProjection
@@ -151,7 +159,7 @@ theorem mapMulEquiv_comp_representedQuotientProjection_eq_iff
     inferInstanceAs (IsIso ((((sheafToPresheaf _ _).mapIso e).app (op (op A))).hom))
   exact (ULift.ext_iff.symm.trans
     (ConcreteCategory.bijective_of_isIso (e.hom.hom.app (op (op A)))).injective.eq_iff).trans
-    (fppfHomogeneousQuotientProjection_eq_iff H I (op (op A)) g g')
+    (fppfHomogeneousQuotientProjection_app_eq_iff H I (op (op A)) g g')
 
 /-- **Universal property of a represented homogeneous quotient (Milne, Proposition 5.22).**
 Morphisms `X ⟶ Y` over `Spec R` correspond bijectively, via precomposition with

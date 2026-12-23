@@ -21,6 +21,7 @@ complex Gaussian integral.
 ## Main results
 
 * `TauCeti.Fock.integral_exp_neg_mul_sum_norm_sq`: the Fock mass of a real Gaussian of rate `b`.
+* `TauCeti.Fock.integral_cexp_neg_star_dotProduct`: `exp (-|x|²)` has integral one.
 * `TauCeti.Fock.norm_integral_gaussian_smul_le_of_growth`: growth at rate `a < 1/2` costs
   `(1/2 - a)⁻¹` per complex coordinate.
 * `TauCeti.Fock.norm_integral_gaussian_smul_le_of_row_growth`: the bound for integrands controlled
@@ -70,6 +71,14 @@ theorem integral_exp_neg_mul_sum_norm_sq {b : ℝ} (hb : 0 < b) :
     ← mul_pow]
   congr 1
   field_simp [Real.pi_ne_zero]
+
+/-- The Gaussian `exp (-|x|²)` has integral one for the normalised measure `π^{-|ι|} dx`. -/
+theorem integral_cexp_neg_star_dotProduct :
+    ∫ x : ι → ℂ, Complex.exp (-(star x ⬝ᵥ x)) ∂measure ι = 1 := by
+  have h := integral_exp_neg_mul_sum_norm_sq (ι := ι) one_pos
+  rw [inv_one, one_pow, ← Complex.ofReal_inj, ← integral_complex_ofReal, Complex.ofReal_one] at h
+  rw [← h]
+  simp [dotProduct, Complex.conj_mul']
 
 /-- If the norm of an integrand grows at rate `a < 1/2` in the squared Euclidean norm,
 then integrating it against the vacuum costs a factor `(1/2 - a)⁻¹` per complex
