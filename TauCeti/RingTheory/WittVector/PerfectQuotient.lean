@@ -22,7 +22,8 @@ the ring homomorphisms out of `A`: for every `p`-adically complete ring `B`, eac
 `A ⧸ (p) → B ⧸ (p)` lifts to exactly one ring homomorphism `A → B`
 (`TauCeti.WittVector.existsUnique_comp_mk_eq`).
 
-Rings `A` as above are often called strict `p`-rings.
+Rings `A` as above are often called strict `p`-rings, and these results are classical (Serre,
+Chapter II, §§5–6). Bhatt and Scholze use them for perfect `δ`-rings in Corollary 2.31.
 
 ## Main declarations
 
@@ -33,6 +34,9 @@ Rings `A` as above are often called strict `p`-rings.
 
 ## References
 
+* J.-P. Serre, *Local Fields*, Graduate Texts in Mathematics 67, Springer (1979), Chapter II,
+  §5 (strict `p`-rings, and Proposition 10 on lifting homomorphisms of residue rings) and §6
+  (Witt vectors).
 * B. Bhatt and P. Scholze, *Prisms and prismatic cohomology*, Ann. of Math. 196 (2022),
   Corollary 2.31.
 -/
@@ -56,7 +60,7 @@ section Equiv
 variable [CharP k p] [PerfectRing k p] [IsAdicComplete (span {(p : A)}) A]
 
 /-- **A `p`-torsion-free, `p`-adically complete ring `A` whose reduction `A ⧸ (p)` is a perfect ring
-`k` is the ring of Witt vectors of `k`** (Bhatt and Scholze, Corollary 2.31), by the unique
+`k` is the ring of Witt vectors of `k`** (Serre, *Local Fields*, Chapter II, §§5–6), by the unique
 ring homomorphism `W(k) → A` lifting `e : k ≃+* A ⧸ (p)`. -/
 def equivOfQuotientEquiv (hA : IsRegular (p : A)) (e : k ≃+* A ⧸ span {(p : A)}) : 𝕎 k ≃+* A :=
   RingEquiv.ofBijective (adicLift (span {(p : A)}) (e : k →+* _)) <| by
@@ -91,10 +95,10 @@ theorem coeff_zero_equivOfQuotientEquiv_symm (hA : IsRegular (p : A))
 
 end Equiv
 
-/-- **Reduction modulo `p` is fully faithful** (Bhatt and Scholze, Corollary 2.31): let `A` be a
-`p`-torsion-free, `p`-adically complete ring with `A ⧸ (p)` perfect, and `B` a `p`-adically
-complete ring. Every ring homomorphism `A ⧸ (p) → B ⧸ (p)` lifts to a unique ring homomorphism
-`A → B`. -/
+/-- **Reduction modulo `p` is fully faithful**: let `A` be a `p`-torsion-free, `p`-adically
+complete ring with `A ⧸ (p)` perfect, and `B` a `p`-adically complete ring. Every ring homomorphism
+`A ⧸ (p) → B ⧸ (p)` lifts to a unique ring homomorphism `A → B`. For `B ⧸ (p)` perfect this is
+Serre, *Local Fields*, Chapter II, §5, Proposition 10. -/
 theorem existsUnique_comp_mk_eq [PerfectRing (A ⧸ span {(p : A)}) p]
     [IsAdicComplete (span {(p : A)}) A] [IsAdicComplete (span {(p : B)}) B]
     (hA : IsRegular (p : A)) (φ : A ⧸ span {(p : A)} →+* B ⧸ span {(p : B)}) :

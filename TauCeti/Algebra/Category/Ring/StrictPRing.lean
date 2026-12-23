@@ -21,8 +21,9 @@ import TauCeti.RingTheory.WittVector.Teichmuller.Coeff
 
 A strict `p`-ring is a `p`-torsion-free, `p`-adically complete ring `A` whose reduction `A ⧸ (p)` is
 perfect. Reduction modulo `p` is an equivalence from the category of strict `p`-rings to the
-category of perfect rings in which `p = 0`, with inverse `R ↦ W(R)` (Bhatt and Scholze,
-Corollary 2.31). Both categories are full subcategories of `CommRingCat`, and both contain the zero
+category of perfect rings in which `p = 0`, with inverse `R ↦ W(R)`. This is the classical theory of
+strict `p`-rings (Serre, Chapter II, §§5–6), which Bhatt and Scholze use for perfect `δ`-rings in
+Corollary 2.31. Both categories are full subcategories of `CommRingCat`, and both contain the zero
 ring.
 
 ## Main declarations
@@ -39,6 +40,9 @@ ring.
 
 ## References
 
+* J.-P. Serre, *Local Fields*, Graduate Texts in Mathematics 67, Springer (1979), Chapter II,
+  §5 (strict `p`-rings, and Proposition 10 on lifting homomorphisms of residue rings) and §6
+  (Witt vectors).
 * B. Bhatt and P. Scholze, *Prisms and prismatic cohomology*, Ann. of Math. 196 (2022),
   Corollary 2.31.
 -/
@@ -238,7 +242,7 @@ theorem coeff_zero_strictPRingReductionCompWittVectorIso_inv_app
 
 variable (p) in
 /-- **Strict `p`-rings are equivalent to perfect rings of characteristic `p`** by reduction modulo
-`p`, with inverse `R ↦ W(R)` (Bhatt and Scholze, Corollary 2.31). The unit and counit are the
+`p`, with inverse `R ↦ W(R)` (Serre, *Local Fields*, Chapter II, §§5–6). The unit and counit are the
 isomorphisms `A ≅ W(A ⧸ (p))` and `W(R) ⧸ (p) ≅ R` above. The body is exposed because the statements
 about the unit and counit need `functor` and `inverse` to unfold to these two functors. -/
 @[expose, simps]
