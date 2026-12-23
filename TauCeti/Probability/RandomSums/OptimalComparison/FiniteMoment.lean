@@ -52,7 +52,7 @@ theorem forall_lawNorm_le_mul_rademacherMeasure_iff (ν : Measure ℂ)
   constructor
   · intro h
     apply ν.pi_div_two_mul_eLpNorm_top_le_of_forall_lawNorm_le_mul_rademacherMeasure
-      hν (zero_lt_one.trans_le hp)
+      hν (ENNReal.ofReal_pos.mpr (zero_lt_one.trans_le hp)).ne'
     intro m n x
     -- Both lifts send each vector to the same ULift.up tuple. The lifted real module
     -- structure is definitionally the restriction of the lifted complex module structure.
