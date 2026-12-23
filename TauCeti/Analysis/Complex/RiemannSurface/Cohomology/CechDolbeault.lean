@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.LineBundle.Cech
 public import TauCeti.Geometry.Manifold.VectorBundle.Holomorphic.CauchyRiemann
 import TauCeti.Geometry.Manifold.Complex.Analytic
 import TauCeti.Geometry.Manifold.PartitionOfUnity.CechSplitting
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
 import TauCeti.Topology.Sheaves.Cech.Cocycle.Class
 
 /-!
@@ -159,8 +158,8 @@ theorem exists_mem_cechDolbeault [T2Space X] [SigmaCompactSpace X] (hU : IsOpenC
     filter_upwards [hW] with y hy
     rw [Pi.add_apply, hcg i j y hy, add_sub_cancel]
   have hsmooth (k : ι) : ContMDiffCovariantDerivativeOn F ∞ (dbarSection ℂ F (V := V)) (U k) :=
-    (contMDiffCovariantDerivativeOn_dbarSection (by simp) le_rfl).mono_of_isOpen_of_eventuallyEq
-      (fun _ _ _ _ _ hσ' h ↦ hD.apply_eq_of_eventuallyEq hσ' h) (U k).isOpen (subset_univ _)
+    hD.contMDiffCovariantDerivativeOn_mono_of_isOpen
+      (contMDiffCovariantDerivativeOn_dbarSection (by simp) le_rfl) (U k).isOpen (subset_univ _)
   choose i hi using hU.exists_mem
   refine ⟨⟨⟨fun x ↦ dbarSection ℂ F (g (i x)) x, fun x ↦ ?_⟩,
     mem_smoothZeroOneSections_iff.2 fun x ↦ hD.isZeroOneForm _ x⟩,
