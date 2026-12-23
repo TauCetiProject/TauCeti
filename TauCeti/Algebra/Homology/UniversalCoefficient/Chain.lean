@@ -6,11 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.Monoidal.Homology.Kunneth.Sequence.Left
+public import TauCeti.Algebra.Homology.BalancedTor.Commutative
+public import TauCeti.Algebra.Homology.Monoidal.Tensor.Single
 import TauCeti.Algebra.Category.ModuleCat.Flat.Homology
-import TauCeti.Algebra.Homology.BalancedTor.Commutative
-import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 import TauCeti.Algebra.Homology.ModuleCat.Basic
-import TauCeti.Algebra.Homology.Monoidal.Tensor.Single
 import TauCeti.Algebra.Homology.Single.MapBifunctor
 import TauCeti.CategoryTheory.Monoidal.Epi
 
@@ -29,13 +28,20 @@ is exact (`HomologicalComplex.homologyTensorShortComplex_shortExact`), and it sp
 splitting depends on choices.
 
 The first map `HomologicalComplex.homologyTensorToHomology` sends the class of a cycle `z`, tensored
-with `m`, to the class of `z ⊗ m`. It is defined for complexes of every shape with tensor signs. It
-is an isomorphism when `M` is flat, and in each degree out of which the differential of `K` is zero,
-with no hypothesis on the ring.
+with `m`, to the class of `z ⊗ m`. It is defined for complexes of every shape and over every
+commutative ring. If `- ⊗ M` preserves the left homology of `K` in degree `n`, it is the inverse of
+the comparison `ShortComplex.mapHomologyIso` of Mathlib
+(`HomologicalComplex.homologyTensorToHomology_eq_mapHomologyIso_inv`). So it is an isomorphism when
+`M` is flat, and in each degree out of which the differential of `K` is zero.
 
 The sequence is the Künneth sequence of `K` and `M[0]`
 (`HomologicalComplex.homologyKunnethShortComplexLeft`), because `K ⊗ M[0]` is `K ⊗ M`
-(`HomologicalComplex.tensorSingleIso`). The file
+(`HomologicalComplex.tensorSingleIso`). Under this identification the first map is the homology
+cross product with `M = H₀(M[0])` (`HomologicalComplex.homologyTensorToHomology_eq_homologyCross`),
+and the second map `HomologicalComplex.homologyTensorToTor` is the map
+`HomologicalComplex.homologyToTorLeft` to the Künneth `Tor` term
+(`HomologicalComplex.homologyTensorToTor_eq_homologyToTorLeft`), which is `Tor₁(Hₙ(K), M)` by
+`HomologicalComplex.homologyTorLeftSingleIso`. The file
 `TauCeti.Algebra.Homology.UniversalCoefficient.Tensor` treats `M[0] ⊗ L` for a cochain complex `L`
 indexed by `ℤ`.
 
@@ -57,7 +63,7 @@ namespace HomologicalComplex
 
 universe u
 
-section Cycles
+section Map
 
 variable {R : Type u} [CommRing R] {I : Type*} {c : ComplexShape I}
   (K : HomologicalComplex (ModuleCat.{u} R) c) (M : ModuleCat.{u} R)
@@ -74,47 +80,56 @@ lemma cyclesTensorToCycles_iCycles (n : I) :
       K.iCycles n ▷ M :=
   liftCycles_i _ _ _ _ _
 
-end Cycles
+/-- `HomologicalComplex.cyclesTensorToCycles` is natural in the complex. -/
+@[reassoc]
+lemma cyclesTensorToCycles_naturality {K K' : HomologicalComplex (ModuleCat.{u} R) c}
+    (φ : K ⟶ K') (n : I) :
+    (cyclesMap φ n ▷ M) ≫ cyclesTensorToCycles K' M n =
+      cyclesTensorToCycles K M n ≫
+        cyclesMap (((tensorRight M).mapHomologicalComplex c).map φ) n := by
+  rw [← cancel_mono (iCycles _ n), Category.assoc, cyclesTensorToCycles_iCycles,
+    ← comp_whiskerRight, cyclesMap_i]
+  simp
 
-section Map
+/-- If `- ⊗ M` preserves the left homology of `K` in degree `n`, then
+`HomologicalComplex.cyclesTensorToCycles` is the inverse of the canonical comparison
+`Zₙ(K ⊗ M) ≅ Zₙ(K) ⊗ M`. -/
+lemma cyclesTensorToCycles_eq_mapCyclesIso_inv (n : I)
+    [(tensorRight M).PreservesLeftHomologyOf (K.sc n)] :
+    cyclesTensorToCycles K M n = ((K.sc n).mapCyclesIso (tensorRight M)).inv := by
+  rw [← cancel_mono (iCycles _ n), cyclesTensorToCycles_iCycles]
+  exact ((tensorRight M).mapCyclesIso_inv_comp_iCycles c n K).symm
 
-variable {R : Type u} [CommRing R] {I : Type*} [Small.{u} I] [AddMonoid I] {c : ComplexShape I}
-  [c.TensorSigns] [DecidableEq I] (K : HomologicalComplex (ModuleCat.{u} R) c) (M : ModuleCat.{u} R)
+/-- The map `Zₙ(K) ⊗ M ⟶ Zₙ(K ⊗ M)` carries boundaries to boundaries. -/
+private lemma toCycles_whiskerRight_cyclesTensorToCycles (n : I) :
+    (K.toCycles (c.prev n) n ▷ M) ≫ cyclesTensorToCycles K M n =
+      (((tensorRight M).mapHomologicalComplex c).obj K).toCycles (c.prev n) n := by
+  rw [← cancel_mono (iCycles _ n), Category.assoc, cyclesTensorToCycles_iCycles,
+    ← comp_whiskerRight, toCycles_i, toCycles_i]
+  rfl
 
 /-- The map `Hₙ(K) ⊗ M ⟶ Hₙ(K ⊗ M)` which sends the class of a cycle `z`, tensored with `m`, to
-the class of `z ⊗ m`; see `HomologicalComplex.homologyπ_homologyTensorToHomology`. It is the cross
-product with `M = H₀(M[0])`. -/
+the class of `z ⊗ m`; see `HomologicalComplex.homologyπ_homologyTensorToHomology`. It is induced by
+`HomologicalComplex.cyclesTensorToCycles`, because `Hₙ(K) ⊗ M` is the cokernel of the boundaries of
+`K` tensored with `M`. -/
 def homologyTensorToHomology (n : I) :
     K.homology n ⊗ M ⟶ (((tensorRight M).mapHomologicalComplex c).obj K).homology n :=
-  (K.homology n ◁ (singleObjHomologySelfIso c 0 M).inv) ≫
-    homologyCross K ((single _ c 0).obj M) n 0 n (add_zero n) ≫
-      homologyMap (tensorSingleIso K M).inv n
-
-private lemma cyclesCross_tensorSingleIso_inv (n : I) :
-    (K.cycles n ◁ (singleObjCyclesSelfIso c 0 M).inv) ≫
-        cyclesCross K ((single _ c 0).obj M) n 0 n (add_zero n) ≫
-          cyclesMap (tensorSingleIso K M).inv n =
-      cyclesTensorToCycles K M n := by
-  rw [← cancel_mono (iCycles _ n), cyclesTensorToCycles_iCycles]
-  simp only [Category.assoc, cyclesMap_i, cyclesCross_iCycles_assoc,
-    ιTensorObj_tensorSingleIso_inv_f]
-  rw [tensorHom_def', Category.assoc, ← whiskerLeft_comp_assoc, singleObjCyclesSelfIso_inv_iCycles,
-    ← whisker_exchange, ← whiskerLeft_comp_assoc, Iso.inv_hom_id, whiskerLeft_id, Category.id_comp]
+  Cofork.IsColimit.desc (homologyWhiskerRightIsCokernel K n M)
+    (cyclesTensorToCycles K M n ≫ homologyπ _ n) <| by
+      rw [zero_comp, reassoc_of% toCycles_whiskerRight_cyclesTensorToCycles K M n,
+        toCycles_comp_homologyπ]
 
 /-- The class of a cycle `z`, tensored with `m`, goes to the class of `z ⊗ m`. -/
 @[reassoc (attr := simp)]
 lemma homologyπ_homologyTensorToHomology (n : I) :
     (K.homologyπ n ▷ M) ≫ homologyTensorToHomology K M n =
       cyclesTensorToCycles K M n ≫
-        (((tensorRight M).mapHomologicalComplex c).obj K).homologyπ n := by
-  have h : (K.homologyπ n ▷ M) ≫ (K.homology n ◁ (singleObjHomologySelfIso c 0 M).inv) =
-      (K.cycles n ◁ (singleObjCyclesSelfIso c 0 M).inv) ≫
-        (K.homologyπ n ⊗ₘ ((single _ c 0).obj M).homologyπ 0) := by
-    rw [tensorHom_def', ← whiskerLeft_comp_assoc, singleObjCyclesSelfIso_inv_homologyπ,
-      whisker_exchange]
-  rw [homologyTensorToHomology, reassoc_of% h, homologyπ_tensorHom_homologyCross_assoc,
-    homologyπ_naturality, ← cyclesCross_tensorSingleIso_inv]
-  simp only [Category.assoc]
+        (((tensorRight M).mapHomologicalComplex c).obj K).homologyπ n :=
+  Cofork.IsColimit.π_desc' (homologyWhiskerRightIsCokernel K n M) _ _
+
+private lemma epi_homologyπ_whiskerRight (n : I) : Epi (K.homologyπ n ▷ M) :=
+  have := Functor.preservesEpimorphisms_of_isLeftAdjoint (tensorRight M)
+  TauCeti.epi_whiskerRight (K.homologyπ n) M
 
 variable {K M} in
 /-- Let `e : K ⊗ M ⟶ L` and `ψ : K ⟶ L` be chain maps with `e (x ⊗ m) = ψ x` for a fixed `m` and
@@ -141,43 +156,35 @@ lemma homologyTensorToHomology_naturality {K K' : HomologicalComplex (ModuleCat.
     (homologyMap φ n ▷ M) ≫ homologyTensorToHomology K' M n =
       homologyTensorToHomology K M n ≫
         homologyMap (((tensorRight M).mapHomologicalComplex c).map φ) n := by
-  have h : (cyclesMap φ n ▷ M) ≫ cyclesTensorToCycles K' M n =
-      cyclesTensorToCycles K M n ≫
-        cyclesMap (((tensorRight M).mapHomologicalComplex c).map φ) n := by
-    rw [← cancel_mono (iCycles _ n), Category.assoc, Category.assoc, cyclesMap_i,
-      cyclesTensorToCycles_iCycles, cyclesTensorToCycles_iCycles_assoc, ← comp_whiskerRight,
-      cyclesMap_i]
-    exact comp_whiskerRight _ _ _
-  have := Functor.preservesEpimorphisms_of_isLeftAdjoint (tensorRight M)
-  have := TauCeti.epi_whiskerRight (K.homologyπ n) M
-  rw [← cancel_epi (K.homologyπ n ▷ M), ← comp_whiskerRight_assoc, homologyπ_naturality,
-    comp_whiskerRight_assoc, homologyπ_homologyTensorToHomology,
-    homologyπ_homologyTensorToHomology_assoc, homologyπ_naturality, reassoc_of% h]
+  have := epi_homologyπ_whiskerRight K M n
+  rw [← cancel_epi (K.homologyπ n ▷ M), ← comp_whiskerRight_assoc, homologyπ_naturality]
+  simp [cyclesTensorToCycles_naturality_assoc]
 
 /-- If `- ⊗ M` preserves the left homology of `K` in degree `n`, then
-`HomologicalComplex.homologyTensorToHomology` is an isomorphism in this degree: it is the inverse
-of the canonical comparison `Hₙ(K ⊗ M) ≅ Hₙ(K) ⊗ M`. -/
+`HomologicalComplex.homologyTensorToHomology` is the inverse of the canonical comparison
+`Hₙ(K ⊗ M) ≅ Hₙ(K) ⊗ M`. -/
+lemma homologyTensorToHomology_eq_mapHomologyIso_inv (n : I)
+    [(tensorRight M).PreservesLeftHomologyOf (K.sc n)] :
+    haveI : ((K.sc n).map (tensorRight M)).HasHomology := CategoryWithHomology.hasHomology _
+    homologyTensorToHomology K M n = ((K.sc n).mapHomologyIso (tensorRight M)).inv := by
+  have : ((K.sc n).map (tensorRight M)).HasHomology := CategoryWithHomology.hasHomology _
+  have := epi_homologyπ_whiskerRight K M n
+  rw [← cancel_epi (K.homologyπ n ▷ M), homologyπ_homologyTensorToHomology,
+    cyclesTensorToCycles_eq_mapCyclesIso_inv]
+  exact ((K.sc n).map_homologyπ_comp_mapHomologyIso_inv (tensorRight M)).symm
+
+/-- If `- ⊗ M` preserves the left homology of `K` in degree `n`, then
+`HomologicalComplex.homologyTensorToHomology` is an isomorphism in this degree. -/
 theorem isIso_homologyTensorToHomology_of_preservesLeftHomologyOf (n : I)
     [(tensorRight M).PreservesLeftHomologyOf (K.sc n)] :
     IsIso (homologyTensorToHomology K M n) := by
-  have : ((K.sc n).map (tensorRight M)).HasHomology := CategoryWithHomology.hasHomology _
-  have := Functor.preservesEpimorphisms_of_isLeftAdjoint (tensorRight M)
-  have := TauCeti.epi_whiskerRight (K.homologyπ n) M
-  have hZ : cyclesTensorToCycles K M n = ((K.sc n).mapCyclesIso (tensorRight M)).inv := by
-    rw [← cancel_mono (iCycles _ n), cyclesTensorToCycles_iCycles]
-    exact ((tensorRight M).mapCyclesIso_inv_comp_iCycles c n K).symm
-  have h : homologyTensorToHomology K M n = ((K.sc n).mapHomologyIso (tensorRight M)).inv := by
-    rw [← cancel_epi (K.homologyπ n ▷ M), homologyπ_homologyTensorToHomology, hZ]
-    exact ((K.sc n).map_homologyπ_comp_mapHomologyIso_inv (tensorRight M)).symm
-  rw [h]
-  exact ((K.sc n).mapHomologyIso (tensorRight M)).isIso_inv
+  rw [homologyTensorToHomology_eq_mapHomologyIso_inv]
+  exact Iso.isIso_inv _
 
 /-- `HomologicalComplex.homologyTensorToHomology` is an isomorphism in each degree out of which the
 differential is zero, since the tensor product preserves cokernels. -/
 theorem isIso_homologyTensorToHomology_of_d_eq_zero (n : I) (hn : K.d n (c.next n) = 0) :
     IsIso (homologyTensorToHomology K M n) :=
-  have : PreservesColimitsOfSize.{0, 0} (tensorRight M) :=
-    (Adjunction.ofIsLeftAdjoint (tensorRight M)).leftAdjoint_preservesColimits
   have := (tensorRight M).preservesLeftHomology_of_zero_g (K.sc n) hn
   isIso_homologyTensorToHomology_of_preservesLeftHomologyOf K M n
 
@@ -190,11 +197,45 @@ theorem isIso_homologyTensorToHomology_of_flat [Module.Flat R M] (n : I) :
 
 end Map
 
+section Cross
+
+variable {R : Type u} [CommRing R] {I : Type*} [Small.{u} I] [AddMonoid I] {c : ComplexShape I}
+  [c.TensorSigns] [DecidableEq I] (K : HomologicalComplex (ModuleCat.{u} R) c) (M : ModuleCat.{u} R)
+
+private lemma cyclesCross_tensorSingleIso_inv (n : I) :
+    (K.cycles n ◁ (singleObjCyclesSelfIso c 0 M).inv) ≫
+        cyclesCross K ((single _ c 0).obj M) n 0 n (add_zero n) ≫
+          cyclesMap (tensorSingleIso K M).inv n =
+      cyclesTensorToCycles K M n := by
+  have h : (K.cycles n ◁ (singleObjCyclesSelfIso c 0 M).inv) ≫
+        (K.iCycles n ⊗ₘ ((single _ c 0).obj M).iCycles 0) =
+      (K.iCycles n ▷ M) ≫ (K.X n ◁ (singleObjXSelf c 0 M).inv) := by
+    rw [tensorHom_def', ← whiskerLeft_comp_assoc, singleObjCyclesSelfIso_inv_iCycles,
+      whisker_exchange]
+  rw [← cancel_mono (iCycles _ n)]
+  simp [reassoc_of% h]
+
+/-- The map `HomologicalComplex.homologyTensorToHomology` is the homology cross product of `K` and
+`M[0]` with `M = H₀(M[0])`, under the identification `HomologicalComplex.tensorSingleIso`. -/
+lemma homologyTensorToHomology_eq_homologyCross (n : I) :
+    homologyTensorToHomology K M n = (K.homology n ◁ (singleObjHomologySelfIso c 0 M).inv) ≫
+      homologyCross K ((single _ c 0).obj M) n 0 n (add_zero n) ≫
+        homologyMap (tensorSingleIso K M).inv n := by
+  have h : (K.homologyπ n ▷ M) ≫ (K.homology n ◁ (singleObjHomologySelfIso c 0 M).inv) =
+      (K.cycles n ◁ (singleObjCyclesSelfIso c 0 M).inv) ≫
+        (K.homologyπ n ⊗ₘ ((single _ c 0).obj M).homologyπ 0) := by
+    rw [tensorHom_def', ← whiskerLeft_comp_assoc, singleObjCyclesSelfIso_inv_homologyπ,
+      whisker_exchange]
+  have := epi_homologyπ_whiskerRight K M n
+  rw [← cancel_epi (K.homologyπ n ▷ M), reassoc_of% h]
+  simp [← cyclesCross_tensorSingleIso_inv]
+
+end Cross
+
 section Chain
 
 variable {R : Type u} [CommRing R] {I : Type*} [AddCancelCommMonoid I] [One I] [Small.{u} I]
-  [(ComplexShape.down I).TensorSigns] [DecidableEq I] (K : ChainComplex (ModuleCat.{u} R) I)
-  (M : ModuleCat.{u} R)
+  [DecidableEq I] (K : ChainComplex (ModuleCat.{u} R) I) (M : ModuleCat.{u} R)
 
 /-- The first term `⨁_{p + q = n} Hₚ(K) ⊗ H_q(M[0])` of the Künneth sequence of `K` and `M[0]` is
 `Hₙ(K) ⊗ M`. -/
@@ -206,21 +247,36 @@ private def kunnethTensorIso (n : I) :
     (fun X _ hZ ↦ (tensorLeft X).map_isZero hZ) n
 
 /-- The third term `⨁_{p + q = n} Tor'₁(Hₚ(K), H_q(M[0]))` of the Künneth sequence of `K` and `M[0]`
-is `Tor₁(Hₙ(K), M)`. -/
-private def kunnethTorIso (n : I) :
+is `Tor₁(Hₙ(K), M)`. On the summand with `q = 0` it is the balance `TauCeti.torIsoTor'` of `Tor`;
+see `HomologicalComplex.ι_homologyTorLeftSingleIso_hom`. -/
+def homologyTorLeftSingleIso (n : I) :
     homologyTorLeft K ((single _ (.down I) 0).obj M) n ≅
       ((Tor (ModuleCat.{u} R) 1).obj (K.homology n)).obj M :=
   mapBifunctorMapObjHomologySingleIso _ (fun p ↦ K.homology p) M (Tor' _ 1)
     (fun X _ hZ ↦ ((Tor' (ModuleCat.{u} R) 1).obj X).map_isZero hZ) n ≪≫
       (((TauCeti.torIsoTor' R 1).app (K.homology n)).app M).symm
 
+/-- On the summand with `q = 0`, the identification `HomologicalComplex.homologyTorLeftSingleIso` is
+induced by the identification of `H₀(M[0])` with `M` and by the balance of `Tor`. -/
+@[reassoc (attr := simp)]
+lemma ι_homologyTorLeftSingleIso_hom (n : I) :
+    GradedObject.ιMapBifunctorMapObj (Tor' (ModuleCat.{u} R) 1) (fun x : I × I ↦ x.1 + x.2)
+        (fun p ↦ K.homology p) (fun q ↦ ((single _ (.down I) 0).obj M).homology q) n 0 n
+          (add_zero n) ≫ (homologyTorLeftSingleIso K M n).hom =
+      ((Tor' (ModuleCat.{u} R) 1).obj (K.homology n)).map
+          (singleObjHomologySelfIso (.down I) 0 M).hom ≫
+        ((TauCeti.torIsoTor' R 1).inv.app (K.homology n)).app M := by
+  simp [homologyTorLeftSingleIso]
+
+variable [(ComplexShape.down I).TensorSigns]
+
 /-- The map `HomologicalComplex.homologyTensorToHomology` is the Künneth map of `K` and `M[0]`. -/
-private lemma homologyTensorToHomology_eq (n : I) :
+private lemma homologyTensorToHomology_eq_homologyKunneth (n : I) :
     homologyTensorToHomology K M n = (kunnethTensorIso K M n).inv ≫
       homologyKunneth K ((single _ (.down I) 0).obj M) n ≫
         homologyMap (tensorSingleIso K M).inv n := by
-  rw [kunnethTensorIso, mapBifunctorMapObjHomologySingleIso_inv, homologyTensorToHomology,
-    ← ι_homologyKunneth]
+  rw [kunnethTensorIso, mapBifunctorMapObjHomologySingleIso_inv,
+    homologyTensorToHomology_eq_homologyCross, ← ι_homologyKunneth]
   simp only [Category.assoc]
   rfl
 
@@ -234,16 +290,27 @@ def homologyTensorToTor (n : I) :
     (((tensorRight M).mapHomologicalComplex _).obj K).homology (n + 1) ⟶
       ((Tor (ModuleCat.{u} R) 1).obj (K.homology n)).obj M :=
   homologyMap (tensorSingleIso K M).hom (n + 1) ≫
-    homologyToTorLeft K ((single _ (.down I) 0).obj M) n ≫ (kunnethTorIso K M n).hom
+    homologyToTorLeft K ((single _ (.down I) 0).obj M) n ≫ (homologyTorLeftSingleIso K M n).hom
 
-/-- The classes of the cycles `z ⊗ m` go to zero in `Tor₁`. -/
+/-- The map `HomologicalComplex.homologyTensorToTor` is the map
+`HomologicalComplex.homologyToTorLeft` of the Künneth sequence of `K` and `M[0]`, under the
+identifications `HomologicalComplex.tensorSingleIso` and
+`HomologicalComplex.homologyTorLeftSingleIso`. -/
+lemma homologyTensorToTor_eq_homologyToTorLeft (n : I) :
+    homologyTensorToTor K M n = homologyMap (tensorSingleIso K M).hom (n + 1) ≫
+      homologyToTorLeft K ((single _ (.down I) 0).obj M) n ≫
+        (homologyTorLeftSingleIso K M n).hom :=
+  (rfl)
+
+/-- For every cycle `z` of `K` and every `m : M`, the class of `z ⊗ m` goes to zero in `Tor₁`. -/
 @[reassoc (attr := simp)]
 lemma homologyTensorToHomology_homologyTensorToTor (n : I) :
     homologyTensorToHomology K M (n + 1) ≫ homologyTensorToTor K M n = 0 := by
-  rw [homologyTensorToHomology_eq, homologyTensorToTor]
-  simp only [Category.assoc]
-  rw [← homologyMap_comp_assoc, Iso.inv_hom_id, homologyMap_id, Category.id_comp,
-    homologyKunneth_comp_homologyToTorLeft_assoc, zero_comp, comp_zero]
+  have h : homologyMap (tensorSingleIso K M).inv (n + 1) ≫
+      homologyMap (tensorSingleIso K M).hom (n + 1) = 𝟙 _ :=
+    (homologyMapIso (tensorSingleIso K M) (n + 1)).inv_hom_id
+  rw [homologyTensorToHomology_eq_homologyKunneth, homologyTensorToTor_eq_homologyToTorLeft]
+  simp [reassoc_of% h]
 
 /-- The universal coefficient short complex `Hₙ₊₁(K) ⊗ M ⟶ Hₙ₊₁(K ⊗ M) ⟶ Tor₁(Hₙ(K), M)`. -/
 abbrev homologyTensorShortComplex (n : I) : ShortComplex (ModuleCat.{u} R) :=
@@ -254,8 +321,9 @@ private def kunnethShortComplexIso (n : I) :
     homologyKunnethShortComplexLeft K ((single _ (.down I) 0).obj M) n ≅
       homologyTensorShortComplex K M n :=
   ShortComplex.isoMk (kunnethTensorIso K M (n + 1))
-    (homologyMapIso (tensorSingleIso K M).symm (n + 1)) (kunnethTorIso K M n)
-    ((congrArg _ (homologyTensorToHomology_eq K M (n + 1))).trans (Iso.hom_inv_id_assoc _ _))
+    (homologyMapIso (tensorSingleIso K M).symm (n + 1)) (homologyTorLeftSingleIso K M n)
+    ((congrArg _ (homologyTensorToHomology_eq_homologyKunneth K M (n + 1))).trans
+      (Iso.hom_inv_id_assoc _ _))
     (Iso.inv_hom_id_assoc (homologyMapIso (tensorSingleIso K M) (n + 1)) _)
 
 /-- **The universal coefficient theorem for chain complexes.** Let `K` be a chain complex of

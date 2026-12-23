@@ -8,7 +8,7 @@ module
 public import Mathlib.RepresentationTheory.Homological.GroupHomology.Functoriality
 public import TauCeti.Algebra.Category.ModuleCat.Projective.Dimension
 public import TauCeti.Algebra.Homology.UniversalCoefficient.Chain
-import Mathlib.LinearAlgebra.DirectSum.Finsupp
+import TauCeti.RepresentationTheory.Homological.GroupHomology.InhomogeneousChains
 
 /-!
 # The universal coefficient sequence for group homology
@@ -32,7 +32,8 @@ degree `0`, and it is an isomorphism in all degrees when `A` is flat.
 * `groupHomology.trivialChainsTensorIso`: the isomorphism `C(G; k) ⊗ A ≅ C(G; A)`.
 * `groupHomology.tensorToHomology`: the map `Hₙ(G, k) ⊗ A ⟶ Hₙ(G, A)`. It sends `x ⊗ a` to the image
   of `x` under the map of coefficients `r ↦ r • a` (`groupHomology.tensorToHomology_tmul`).
-* `groupHomology.homologyToTor`: the map `Hₙ₊₁(G, A) ⟶ Tor₁(Hₙ(G, k), A)`.
+* `groupHomology.homologyToTor`: the map `Hₙ₊₁(G, A) ⟶ Tor₁(Hₙ(G, k), A)`. It is the map of the
+  algebraic sequence (`groupHomology.homologyToTor_eq_homologyTensorToTor`).
 * `groupHomology.universalCoefficient_homology` and `groupHomology.universalCoefficientSplitting`:
   the sequence is exact and splits.
 * `groupHomology.isIso_tensorToHomology_zero` and `groupHomology.isIso_tensorToHomology_of_flat`:
@@ -58,12 +59,6 @@ universe u
 variable (k G : Type u) [CommRing k] [Group G]
 
 namespace groupHomology
-
-/-- The inhomogeneous chains with coefficients in `k` are projective `k`-modules. -/
-private instance projective_trivialChains_X (n : ℕ) :
-    Projective ((inhomogeneousChains (Rep.trivial k G k)).X n) := by
-  have h : Projective (ModuleCat.of k ((Fin n → G) →₀ k)) := inferInstance
-  exact h
 
 section
 
@@ -209,12 +204,22 @@ def homologyToTor (n : ℕ) :
   homologyMap (trivialChainsTensorIso k G A).inv (n + 1) ≫
     homologyTensorToTor (inhomogeneousChains (Rep.trivial k G k)) (ModuleCat.of k A) n
 
+/-- The map `groupHomology.homologyToTor` is the map `HomologicalComplex.homologyTensorToTor` of the
+chains `C(G; k)`, under the identification `groupHomology.trivialChainsTensorIso`. -/
+theorem homologyToTor_eq_homologyTensorToTor (n : ℕ) :
+    homologyToTor k G A n = homologyMap (trivialChainsTensorIso k G A).inv (n + 1) ≫
+      homologyTensorToTor (inhomogeneousChains (Rep.trivial k G k)) (ModuleCat.of k A) n :=
+  (rfl)
+
 /-- The composite `Hₙ₊₁(G, k) ⊗ A ⟶ Hₙ₊₁(G, A) ⟶ Tor₁(Hₙ(G, k), A)` is zero. -/
 @[reassoc (attr := simp)]
 theorem tensorToHomology_homologyToTor (n : ℕ) :
     tensorToHomology k G A (n + 1) ≫ homologyToTor k G A n = 0 := by
-  rw [tensorToHomology, homologyToTor, Category.assoc, ← homologyMap_comp_assoc, Iso.hom_inv_id,
-    homologyMap_id, Category.id_comp, homologyTensorToHomology_homologyTensorToTor]
+  have h : homologyMap (trivialChainsTensorIso k G A).hom (n + 1) ≫
+      homologyMap (trivialChainsTensorIso k G A).inv (n + 1) = 𝟙 _ :=
+    (homologyMapIso (trivialChainsTensorIso k G A) (n + 1)).hom_inv_id
+  rw [tensorToHomology, homologyToTor_eq_homologyTensorToTor]
+  simp [reassoc_of% h]
 
 /-- **The universal coefficient short complex**
 `Hₙ₊₁(G, k) ⊗ A ⟶ Hₙ₊₁(G, A) ⟶ Tor₁(Hₙ(G, k), A)`. -/
