@@ -39,21 +39,24 @@ variable {X Y : StackInGroupoids.{u}} {f : Hom X Y}
 /-- Over any representative of a point in the image of a monomorphism, the projection
 `Spec K ×_Y X ⟶ Spec K` is an equivalence. -/
 theorem isFiberwiseEquiv_fst_of_mem_range_pointSetMap (hf : f.IsMonomorphism)
-    (y : Y.toSchPseudofunctor.FieldValuedObject) (hy : y.toPoint ∈ Set.range (pointSetMap f)) :
-    let p := (yonedaEquiv (Spec (.of y.K)) Y).inverse.obj y.obj
+    {K : Type u} [Field K] (p :
+      (ofScheme (Spec (.of K))).toSchPseudofunctor ⟶ Y.toSchPseudofunctor)
+    (hp : FieldValuedObject.toPoint ⟨K, (yonedaEquiv (Spec (.of K)) Y).functor.obj p⟩ ∈
+      Set.range (pointSetMap f)) :
     IsFiberwiseEquiv (X := twoFiberProduct p f) (Stack.twoFiberProduct.fst.{u + 1, u} p f) := by
-  intro p
-  obtain ⟨q, hq⟩ := hy
+  obtain ⟨q, hq⟩ := hp
   obtain ⟨x, rfl⟩ := FieldValuedObject.toPoint_surjective _ q
   rw [pointSetMap_toPoint, FieldValuedObject.toPoint_eq_iff, FieldValuedObject.related_iff] at hq
   obtain ⟨L, _, i, j, ⟨e⟩⟩ := hq
-  -- Over the common field, 2-Yoneda evaluates p at Spec j as the restriction of y.
-  -- The fibre of the 2-product is the categorical pullback of the component functors.
+  -- Restricting the identity of Spec K along Spec j gives the first component of the
+  -- pullback object. Naturality compares its image under p with the restriction in e.
+  let T := Spec (CommRingCat.of K)
   let a := (Pseudofunctor.ofPresheaf.objEquiv.{u + 1}
-    (P := CategoryTheory.yoneda.obj (Spec (.of y.K)))
-    (op (Spec (.of L)))).symm (Spec.map (CommRingCat.ofHom j))
+    (P := CategoryTheory.yoneda.obj T) (op T)).symm (𝟙 T)
+  let g := (Spec.map (CommRingCat.ofHom j)).op.toLoc
   exact hf.isFiberwiseEquiv_fst p (T := Spec (.of L))
-    ⟨a, x.restrict i, e.symm ≪≫
+    ⟨((ofScheme T).toSchPseudofunctor.map g).toFunctor.obj a, x.restrict i,
+      p.naturalityObjIso g a ≪≫ e.symm ≪≫
       (f.naturalityObjIso (Spec.map (CommRingCat.ofHom i)).op.toLoc x.obj).symm⟩
 
 /-- A field-valued object represents a point in the image of a monomorphism exactly when
@@ -67,14 +70,19 @@ theorem toPoint_mem_range_pointSetMap_iff (hf : f.IsMonomorphism)
   · intro hy
     let T := Spec (CommRingCat.of y.K)
     let p := (yonedaEquiv T Y).inverse.obj y.obj
-    have h := hf.isFiberwiseEquiv_fst_of_mem_range_pointSetMap y hy
+    have counit : (yonedaEquiv T Y).functor.obj p ≅ y.obj := (yonedaEquiv T Y).counitIso.app y.obj
+    have h := hf.isFiberwiseEquiv_fst_of_mem_range_pointSetMap p (by
+      rw [← pointOfObject_moduliClass,
+        Y.toSchPseudofunctor.moduliClass_eq_iff.mpr ⟨counit⟩,
+        pointOfObject_moduliClass]
+      exact hy)
     -- Lift the identity of Spec K along the first projection. Its composite with p
     -- evaluates to y via the counit of 2-Yoneda.
     let a := (Pseudofunctor.ofPresheaf.objEquiv.{u + 1}
       (P := CategoryTheory.yoneda.obj T) (op T)).symm (𝟙 T)
     obtain ⟨z, ⟨e⟩⟩ := ((isFiberwiseEquiv_iff _).1 h T).essSurj.mem_essImage a
     exact ⟨z.snd, ⟨z.iso.symm ≪≫ (p.app (.mk (op T))).toFunctor.mapIso e ≪≫
-      (yonedaEquiv T Y).counitIso.app y.obj⟩⟩
+      counit⟩⟩
   · rintro ⟨x, ⟨e⟩⟩
     refine ⟨X.toSchPseudofunctor.pointOfObject y.K (X.toSchPseudofunctor.moduliClass x), ?_⟩
     rw [pointSetMap_pointOfObject, Pseudofunctor.StrongTrans.moduliFunctorMap_app_moduliClass,
