@@ -19,7 +19,7 @@ Let `Y₁(N)_ℂ` be the base change to `ℂ` of the scheme `Y₁(N)`. It is clo
 `Spec ℂ × Spec ℤ[A, B][Δ⁻¹]`, so it is affine. For `N ≥ 4` the uniformisation
 `TauCeti.gamma1QuotientEquivYOnePoints` gives for every `z ∈ ℍ` the complex point
 `u₁(z) = (E_z, 1 / N)` of `Y₁(N)_ℂ`, where `E_z = ℂ / (ℤ z + ℤ)`, and every point over `ℂ` is of
-this form. As `Y₁(N)_ℂ` is smooth, its complex points are dense, so a regular function is
+this form. As `Y₁(N)_ℂ` is smooth, its points over `ℂ` are dense, so a regular function is
 determined by its values at the points `u₁(z)`.
 
 ## Main definitions
@@ -29,7 +29,7 @@ determined by its values at the points `u₁(z)`.
 
 ## Main results
 
-* `TauCeti.exists_complexYOnePoint_eq`: every complex point of `Y₁(N)_ℂ` is `u₁(z)` for some `z`.
+* `TauCeti.exists_complexYOnePoint_eq`: every point of `Y₁(N)_ℂ` over `ℂ` is `u₁(z)` for some `z`.
 * `TauCeti.eq_of_sectionValue_complexYOnePoint_eq`: a regular function on an open subset of
   `Y₁(N)_ℂ` is determined by its values at the points `u₁(z)`.
 * `TauCeti.isAffine_complexYOne`: the scheme `Y₁(N)_ℂ` is affine.
@@ -77,7 +77,8 @@ theorem complexYOnePoint_snd (hN : 4 ≤ N) (z : ℍ) :
     complexYOnePoint hN z ≫ prod.snd = gamma1QuotientEquivYOnePoints N hN ⟦z⟧ :=
   prod.lift_snd _ _
 
-/-- Every complex point of `Y₁(N)_ℂ` is `u₁(z)` for some `z ∈ ℍ`. -/
+/-- Every point of `Y₁(N)_ℂ` over `ℂ`, that is, every complex point whose first projection is the
+identity of `Spec ℂ`, is `u₁(z)` for some `z ∈ ℍ`. -/
 theorem exists_complexYOnePoint_eq (hN : 4 ≤ N) {x : Spec (.of ℂ) ⟶ complexYOne N}
     (hx : x ≫ prod.fst = 𝟙 _) : ∃ z, complexYOnePoint hN z = x := by
   obtain ⟨q, hq⟩ := (gamma1QuotientEquivYOnePoints N hN).surjective (x ≫ prod.snd)

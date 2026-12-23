@@ -64,6 +64,7 @@ value of a root of `Q`. Since `j : Y(1) → ℂ` is surjective, the functions on
 * `TauCeti.ModularGroup.jMeromorphicFunction`: the modular invariant `j` as a meromorphic function
   on the compactified level-one modular curve.
 * `TauCeti.ModularGroup.jRatFuncEquiv`: the isomorphism `ℂ(X) ≃ₐ[ℂ] M(X(1))`, `X ↦ j`.
+* `Subgroup.compactifiedModularJMap`: the finite holomorphic map `X_H → X(1) → ℙ¹(ℂ)` given by `j`.
 
 ## Main results
 
@@ -78,7 +79,7 @@ value of a root of `Q`. Since `j : Y(1) → ℂ` is surjective, the functions on
 * `Subgroup.exists_compactifiedQuotientComap_eq_iff`: the meromorphic functions on
   `X_H` pulled back from `X(1)` are those invariant under `SL(2, ℤ)`.
 * `Subgroup.comap_coordinate_eq_compactifiedQuotientComap_jMeromorphicFunction`: the pullback of the
-  coordinate of the sphere along `β : X_H → ℙ¹(ℂ)` is the pullback of `j` from `X(1)`.
+  coordinate of the sphere along `X_H → X(1) → ℙ¹(ℂ)` is the pullback of `j` from `X(1)`.
 * `Subgroup.isIntegral_adjoin_jMeromorphicFunction_iff`: a meromorphic function on `X_H` is
   integral over `ℂ[j]` exactly when it has no poles on the upper half-plane.
 * `TauCeti.ModularGroup.holomorphicSubalgebra_range_ofQuotient_eq_adjoin`: the meromorphic
@@ -301,6 +302,12 @@ theorem coeffSubfield_cuspDatumInfty_bot :
 
 /-! ### Functions pulled back from `X(1)` -/
 
+/-- For a finite-index subgroup `H` of `SL(2, ℤ)`, the finite holomorphic map
+`X_H → X(1) → ℙ¹(ℂ)` from the compactified modular curve to the sphere of values of `j`. -/
+abbrev _root_.Subgroup.compactifiedModularJMap (H : _root_.Subgroup SL(2, ℤ)) [H.FiniteIndex] :=
+  jFiniteHolomorphicMap.comp
+    (Fuchsian.compactifiedQuotientFiniteHolomorphicMap H.map_sl2zToPSL2R_le_range_psl2zToPSL2R)
+
 /-- **The functions pulled back from `X(1)`.** For a finite-index subgroup `H` of `SL(2, ℤ)`, a
 meromorphic function `F` on the compactified quotient `X_H` is the pullback along `X_H → X(1)` of
 a meromorphic function on `X(1)` exactly when its value at the orbit of `τ` depends only on the
@@ -319,7 +326,7 @@ theorem _root_.Subgroup.exists_compactifiedQuotientComap_eq_iff (H : _root_.Subg
       _root_.Subgroup.compactifiedQuotientMap_ofQuotient]
     refine congrArg (G ∘ ofQuotient) (Quotient.sound (orbitRel_apply.2 ?_))
     exact ⟨⟨sl2zToPSL2R γ, γ, psl2zToPSL2R_mk γ⟩, UpperHalfPlane.sl2zToPSL2R_smul γ τ⟩
-  set β := jFiniteHolomorphicMap.comp (Fuchsian.compactifiedQuotientFiniteHolomorphicMap h)
+  let β := H.compactifiedModularJMap
   -- Over a finite point of the sphere, the fibre of `β` consists of the orbits of the
   -- `SL(2, ℤ)`-translates of one point of the upper half-plane, where `F` takes one value.
   have hfib : ∀ᶠ y in Filter.cofinite, (F '' (β ⁻¹' {y})).Subsingleton := by
@@ -349,13 +356,12 @@ theorem _root_.Subgroup.exists_compactifiedQuotientComap_eq_iff (H : _root_.Subg
   simp [β]
 
 /-- For a finite-index subgroup `H` of `SL(2, ℤ)`, the pullback of the coordinate of the Riemann
-sphere along the finite holomorphic map `X_H → X(1) → ℙ¹(ℂ)` given by `j` is the pullback of the
-meromorphic function `j` along `X_H → X(1)`. -/
+sphere along `X_H → X(1) → ℙ¹(ℂ)` is the pullback of the meromorphic function `j` along
+`X_H → X(1)`. -/
 theorem _root_.Subgroup.comap_coordinate_eq_compactifiedQuotientComap_jMeromorphicFunction
     (H : _root_.Subgroup SL(2, ℤ)) [H.FiniteIndex] :
-    let β := jFiniteHolomorphicMap.comp
-      (Fuchsian.compactifiedQuotientFiniteHolomorphicMap H.map_sl2zToPSL2R_le_range_psl2zToPSL2R)
-    comap β β.holomorphic β.nonconstant coordinate =
+    comap H.compactifiedModularJMap H.compactifiedModularJMap.holomorphic
+        H.compactifiedModularJMap.nonconstant coordinate =
       _root_.Subgroup.compactifiedQuotientComap H.map_sl2zToPSL2R_le_range_psl2zToPSL2R
         jMeromorphicFunction := by
   ext x
