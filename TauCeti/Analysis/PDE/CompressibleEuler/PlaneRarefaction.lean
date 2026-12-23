@@ -249,9 +249,8 @@ private theorem densityDerivative_planeRarefaction (hdom : ∀ ρ, 0 < ρ → (�
     e.densityDerivative ((planeRarefaction k γ c_r v_r s₀ ν q).1, s₀) =
       planeRarefactionSoundSpeed γ c_r v_r ν q ^ 2 := by
   obtain ⟨h1, -⟩ := ne_of_planeRarefactionSoundSpeed_ne_zero hc
-  have hkγ := e.mul_pos_of_pressure_eq hdom hP
-  rw [e.densityDerivative_of_pressure_eq hP (planeRarefaction_fst_pos hkγ hc),
-    planeRarefaction_fst, Real.rpow_inv_rpow (by positivity) h1, mul_div_cancel₀ _ hkγ.ne']
+  rw [planeRarefaction_fst]
+  exact e.densityDerivative_eq_sq_of_pressure_eq hdom hP (sub_ne_zero.1 h1) hc
 
 /-- **The sound speed of the plane rarefaction wave.** For a pressure law `k ρ ^ γ` at entropy
 `s₀` with every positive density admissible, at every point where `c` does not vanish the sound
