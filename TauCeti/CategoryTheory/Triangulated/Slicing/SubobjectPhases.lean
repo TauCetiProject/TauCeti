@@ -56,7 +56,7 @@ theorem phiMinus_le_phiMinus_of_epi (f : X ⟶ Y) [Epi f] (hY : ¬ IsZero Y) :
   obtain ⟨δ, hT⟩ := (s.tStructure a).exists_distTriang_of_shortExact (kernelSequence_shortExact f)
   exact s.phiMinus_le_phiMinus_of_distTriang (I := Ioc a (a + 1)) _ hT
     (fun x hx y hy ↦ hx.2.trans (add_le_add_left hy.1.le 1)) (s.interval_Ioc_obj _)
-    -- `(ι _).obj X` is `X.obj` by definition (`ObjectProperty.ι_obj`), here and below.
+    -- `(ι _).obj X` is `X.obj` by definition (`ObjectProperty.ι_obj`).
     (s.interval_Ioc_obj _) (fun h ↦ hY (((ι _).isZero_of_isZero_obj h).of_epi f))
     (mt (ι _).isZero_of_isZero_obj hY)
 
@@ -68,6 +68,7 @@ theorem phiPlus_le_phiPlus_of_mono (f : X ⟶ Y) [Mono f] (hX : ¬ IsZero X) :
   obtain ⟨δ, hT⟩ := (s.tStructure a).exists_distTriang_of_shortExact (cokernelSequence_shortExact f)
   exact s.phiPlus_le_phiPlus_of_distTriang (I := Ioc a (a + 1)) _ hT
     (fun x hx y hy ↦ hx.2.trans (add_le_add_left hy.1.le 1)) (s.interval_Ioc_obj _)
+    -- As above, `(ι _).obj Y` is `Y.obj` by definition.
     (s.interval_Ioc_obj _) (mt (ι _).isZero_of_isZero_obj hX)
     (fun h ↦ hX (((ι _).isZero_of_isZero_obj h).of_mono f))
 
@@ -78,7 +79,8 @@ theorem interval_cokernel_ofLE {I : Set ℝ} [OrdConnected I] {A B : Subobject X
     (hA : s.interval I (cokernel A.arrow).obj) :
     s.interval I (cokernel (Subobject.ofLE A B h)).obj := by
   by_cases hQ : IsZero (cokernel (Subobject.ofLE A B h))
-  · exact (s.interval I).prop_of_isZero ((ι _).map_isZero hQ)
+  · -- As above, `(ι _).obj` is the underlying object by definition, here and at the end.
+    exact (s.interval I).prop_of_isZero ((ι _).map_isZero hQ)
   -- The quotient `B / A` is a subobject of `X / A`.
   let j := cokernel.map (Subobject.ofLE A B h) A.arrow (𝟙 _) B.arrow (by simp)
   have : Mono j :=
