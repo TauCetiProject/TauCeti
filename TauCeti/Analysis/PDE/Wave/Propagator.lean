@@ -267,14 +267,12 @@ theorem integrable_waveSinSymbol_smul {F : Type*} [NormedAddCommGroup F] [Normed
   ha.bdd_smul |t| (continuous_waveSinSymbol t).aestronglyMeasurable
     (ae_of_all _ (norm_waveSinSymbol_le t))
 
-/-- `cos x = (e^{ix} + e^{-ix}) / 2` for the half-wave phases `x = ±2π t ‖ξ‖`. -/
+/-- `cos x = (e^{ix} + e^{-ix}) / 2` for the half-wave phases `x = ±2π t ‖ξ‖`, written through
+the symbol of `cos(tD)`. -/
 theorem waveCosSymbol_eq_phaseSymbol (t : ℝ) (ξ : E) :
     waveCosSymbol t ξ = 2⁻¹ * (phaseSymbol sqrtNegLaplacianSymbol t ξ +
       phaseSymbol sqrtNegLaplacianSymbol (-t) ξ) := by
-  rw [waveCosSymbol_apply, phaseSymbol_apply, phaseSymbol_apply, Complex.ofReal_cos,
-    Complex.cos]
-  push_cast
-  ring_nf
+  rw [waveCosSymbol_apply, ofReal_cos_mul_eq_phaseSymbol]
 
 /-- The subtraction formula `(t - s) sinc ((t - s) a) = t sinc (t a) cos (s a) -
 cos (t a) s sinc (s a)` for the symbol of `D⁻¹ sin(tD)`, `a = 2π ‖ξ‖`. For `a ≠ 0` it reads

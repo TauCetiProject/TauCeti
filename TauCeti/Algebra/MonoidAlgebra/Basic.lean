@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Group.UniqueProds.Basic
 public import Mathlib.Algebra.GroupWithZero.NonZeroDivisors
+public import Mathlib.Algebra.MonoidAlgebra.Basic
 public import Mathlib.Algebra.MonoidAlgebra.MapDomain
 public import Mathlib.Algebra.MonoidAlgebra.Module
 public import Mathlib.GroupTheory.Torsion
@@ -78,6 +79,9 @@ none of the further theory built on it.
   monomial `a · m` to `e a · m`.
 * `MonoidAlgebra.mapRingHom_smul` and its additive form `AddMonoidAlgebra.mapRingHom_smul`: the
   coefficient map along `ψ : R →+* S` is semilinear along `ψ`.
+* `MonoidAlgebra.isScalarTower_coefficients` and its additive form
+  `AddMonoidAlgebra.isScalarTower_coefficients`: for a commutative monoid `M` and a tower
+  `R → S → T` of coefficient semirings, the coefficient maps `R[M] → S[M] → T[M]` form a tower.
 * `TauCeti.MonoidAlgebra.isRegular_single_one_iff` and
   `TauCeti.MonoidAlgebra.isRegular_natCast_iff`: for an arbitrary monoid `M`, an element of `R`
   placed at the identity, for instance a natural number, is regular in `R[M]` exactly when it is
@@ -114,6 +118,8 @@ none of the further theory built on it.
   instance a generator of a cyclic group (`Subgroup.commute_of_zpowers_eq_top`), the basis
   difference `single g 1 - 1` is central, so that `(1 - single g 1) x = -x (single g 1 - 1)`
   (`MonoidAlgebra.one_sub_single_mul_eq_neg_mul_single_sub_one`).
+* `MonoidAlgebra.prod_single_piMulSingle` and `AddMonoidAlgebra.prod_single_piSingle`: over a finite
+  product of commutative monoids, a monomial is the product of the monomials at its coordinates.
 
 ## References
 
@@ -765,6 +771,29 @@ theorem mapRingHom_smul {R S M : Type*} [Semiring R] [Semiring S] [Monoid M]
   rw [coe_mapRingHom, coeff_smul, coeff_map, coeff_smul, coeff_map]
   exact Finsupp.mapRange_smul' r (ψ r) p.coeff (map_mul ψ r)
 
+section CoefficientTower
+
+open scoped AlgebraMonoidAlgebra
+
+variable {R S T M : Type*} [CommSemiring R] [CommSemiring S] [CommSemiring T] [Algebra R S]
+  [Algebra R T] [Algebra S T] [IsScalarTower R S T]
+
+/-- For a tower `R → S → T` of coefficient semirings, the monoid algebras `R[M] → S[M] → T[M]`,
+with the algebra structures given by the coefficient maps, form a tower. -/
+@[to_additive (dont_translate := R S T) _root_.AddMonoidAlgebra.isScalarTower_coefficients
+/-- For a tower `R → S → T` of coefficient semirings, the additive monoid algebras
+`R[M] → S[M] → T[M]`, with the algebra structures given by the coefficient maps, form a tower. -/]
+theorem isScalarTower_coefficients [CommMonoid M] :
+    IsScalarTower (MonoidAlgebra R M) (MonoidAlgebra S M) (MonoidAlgebra T M) :=
+  .of_algebraMap_eq' <| by
+    simp only [MonoidAlgebra.algebraMap_def, ← MonoidAlgebra.mapRingHom_comp,
+      IsScalarTower.algebraMap_eq R S T]
+
+scoped[AlgebraMonoidAlgebra] attribute [instance] MonoidAlgebra.isScalarTower_coefficients
+  AddMonoidAlgebra.isScalarTower_coefficients
+
+end CoefficientTower
+
 section CoeffFun
 
 variable (R : Type*) {S M : Type*} [Semiring R] [Semiring S] [Module R S] [Finite M]
@@ -813,6 +842,17 @@ theorem one_sub_single_mul_eq_neg_mul_single_sub_one {M : Type*} [Monoid M] {g :
   rw [← neg_sub, neg_mul, (commute_single_sub_one hg x).eq, neg_mul]
 
 end Centrality
+
+/-- The monomial at a family `γ` of elements of commutative monoids is the product of the monomials
+at the coordinates of `γ`. -/
+@[to_additive (dont_translate := R) prod_single_piSingle
+/-- The monomial at a family `γ` of elements of additive commutative monoids is the product of the
+monomials at the coordinates of `γ`; for exponents in `ι → ℤ`, a Laurent monomial is the product of
+powers of the variables. -/]
+theorem prod_single_piMulSingle {R ι : Type*} {M : ι → Type*} [CommSemiring R] [Fintype ι]
+    [DecidableEq ι] [∀ i, CommMonoid (M i)] (γ : ∀ i, M i) :
+    ∏ i, single (Pi.mulSingle i (γ i)) (1 : R) = single γ 1 := by
+  rw [prod_single, Finset.prod_const_one, Finset.univ_prod_mulSingle]
 
 end MonoidAlgebra
 

@@ -22,6 +22,15 @@ This is what makes the purely metric notions of `TauCeti/Topology/MetricSpace/Le
 available on a Riemannian manifold. No completeness is needed here; it is the refinement in which
 the infimum is attained, `TauCeti.Manifold.isGeodesicSpace_of_completeSpace`, that needs it.
 
+For a Riemannian manifold with a finite distance, install the bridge locally with
+`letI : TauCeti.IsLengthSpace M := TauCeti.Manifold.isLengthSpace I`. Then
+`TauCeti.IsLengthSpace.pathConnectedSpace` applies when the manifold is nonempty,
+`TauCeti.IsLengthSpace.isPathConnected_ball` applies to open balls of positive radius, and
+`TauCeti.IsLengthSpace.isPreconnected_ball` applies to every open ball. For a `C¹` path whose
+Riemannian length is less than the radius, use
+`TauCeti.IsRiemannianManifold.exists_pathELength_lt_of_dist_lt` together with
+`TauCeti.Manifold.mem_ball_of_pathELength_lt`.
+
 ## Main results
 
 * `TauCeti.Manifold.isLengthSpace`: a manifold whose extended distance is the Riemannian distance

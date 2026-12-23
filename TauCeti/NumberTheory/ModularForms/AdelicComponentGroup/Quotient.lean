@@ -148,7 +148,7 @@ theorem mdifferentiable_componentQuotientConjHomeomorph
     [ProperlyDiscontinuousSMul (componentGroupPSL U g) ℍ] (q : GL(2, ℚ)⁺)
     {u : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)} (hu : u ∈ U) :
     letI := TauCeti.properlyDiscontinuousSMul_of_conjAct_smul_eq (X := ℍ)
-      (conjAct_smul_componentGroupPSL g q hu)
+      (conjAct_smul_componentGroupPSL g q hu) (continuous_const_smul _)
     MDifferentiable 𝓘(ℂ) 𝓘(ℂ) (componentQuotientConjHomeomorph g q hu) :=
   Subgroup.mdifferentiable_quotientConjHomeomorph _
 
@@ -159,7 +159,7 @@ theorem mdifferentiable_componentQuotientConjHomeomorph_symm
     [ProperlyDiscontinuousSMul (componentGroupPSL U g) ℍ] (q : GL(2, ℚ)⁺)
     {u : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)} (hu : u ∈ U) :
     letI := TauCeti.properlyDiscontinuousSMul_of_conjAct_smul_eq (X := ℍ)
-      (conjAct_smul_componentGroupPSL g q hu)
+      (conjAct_smul_componentGroupPSL g q hu) (continuous_const_smul _)
     MDifferentiable 𝓘(ℂ) 𝓘(ℂ) (componentQuotientConjHomeomorph g q hu).symm :=
   Subgroup.mdifferentiable_quotientConjHomeomorph_symm _
 

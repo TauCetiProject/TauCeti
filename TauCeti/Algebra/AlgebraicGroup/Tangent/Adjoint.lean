@@ -37,6 +37,10 @@ computation appears; inverses come from the group of points.
   `g ⋆ d ⋆ g⁻¹`, the form the algebraic manipulations use.
 * `Derivation.snd_conjugate_tangentPoint`: conjugation on dual-number tangent points
   induces the adjoint action on their infinitesimal coefficients.
+* `Derivation.dualNumberConstantPoint_mul_tangentPoint`: the result above, restated as an identity
+  between dual-number points, `g * (1 + ε d) = (1 + ε (Ad g d)) * g`.
+* `Derivation.derivationMulEquivTangentKer_adDerivation`: `x ↦ 1 + ε x` is equivariant for the
+  adjoint action and conjugation by constant points.
 * `Derivation.adDerivation_eq_self_iff_commute_tangentPoint`: a point fixes a tangent
   vector exactly when its constant lift commutes with the tangent point.
 * `Derivation.adDerivation_eq_self_of_isCentralPoint`: universally central points
@@ -235,27 +239,21 @@ action on its infinitesimal coefficient. -/
 theorem snd_conjugate_tangentPoint
     (d : Derivation R A (Bialgebra.CounitAlgebra R A B))
     (g : WithConv (A →ₐ[R] Bialgebra.CounitAlgebra R A B)) (a : A) :
-    snd (((AlgHom.mapValue
-        (inlAlgHom R (Bialgebra.CounitAlgebra R A B)
-          (Bialgebra.CounitAlgebra R A B)) g) *
+    snd ((dualNumberConstantPoint R A B g *
       (derivationMulEquivTangentKer R A B (Multiplicative.ofAdd d)).val *
-      (AlgHom.mapValue
-        (inlAlgHom R (Bialgebra.CounitAlgebra R A B)
-          (Bialgebra.CounitAlgebra R A B)) g)⁻¹).ofConv a) =
+      (dualNumberConstantPoint R A B g)⁻¹).ofConv a) =
       Derivation.adDerivation B g d a := by
   let C := Bialgebra.CounitAlgebra R A B
-  let q := AlgHom.mapValue (H := A) (inlAlgHom R C C)
+  let q := dualNumberConstantPoint R A B
   let p := (derivationMulEquivTangentKer R A B (Multiplicative.ofAdd d)).val
   let F := (fstHom R C C).toLinearMap
   let S := (sndHom C C).restrictScalars R
   have hF (g : WithConv (A →ₐ[R] C)) :
-      F ∘ₗ (q g).ofConv.toLinearMap = g.ofConv.toLinearMap := by
-    ext x
-    simp [F, q, AlgHom.mapValue_apply]
+      F ∘ₗ (q g).ofConv.toLinearMap = g.ofConv.toLinearMap :=
+    fstHom_comp_dualNumberConstantPoint R A B g
   have hS (g : WithConv (A →ₐ[R] C)) :
-      S ∘ₗ (q g).ofConv.toLinearMap = 0 := by
-    ext x
-    simp [S, q, AlgHom.mapValue_apply]
+      S ∘ₗ (q g).ofConv.toLinearMap = 0 :=
+    sndHom_comp_dualNumberConstantPoint R A B g
   have hp : S ∘ₗ p.ofConv.toLinearMap = d.toLinearMap := by
     ext x
     exact derivationMulEquivTangentKer_apply_snd (Multiplicative.ofAdd d) x
@@ -271,6 +269,38 @@ theorem snd_conjugate_tangentPoint
   have ha := LinearMap.congr_fun hc a
   simpa only [LinearMap.comp_apply, LinearMap.restrictScalars_apply, sndHom_apply,
     AlgHom.toLinearMap_apply, Derivation.coeFn_coe, S, q, p, map_inv] using ha
+
+open TrivSqZeroExt in
+/-- Conjugation of the tangent point of `d` by the constant point of `g` gives the tangent point of
+`Ad g d`. -/
+theorem dualNumberConstantPoint_mul_tangentPoint
+    (d : Derivation R A (Bialgebra.CounitAlgebra R A B))
+    (g : WithConv (A →ₐ[R] Bialgebra.CounitAlgebra R A B)) :
+    dualNumberConstantPoint R A B g *
+        (derivationMulEquivTangentKer R A B (Multiplicative.ofAdd d)).val =
+      (derivationMulEquivTangentKer R A B (Multiplicative.ofAdd (adDerivation B g d))).val *
+        dualNumberConstantPoint R A B g := by
+  refine (mul_inv_eq_iff_eq_mul (G := WithConv (A →ₐ[R] DualNumber
+    (Bialgebra.CounitAlgebra R A B)))).1 ?_
+  have hmem := (inferInstance : (tangentKer R A B).Normal).conj_mem _
+    (derivationMulEquivTangentKer R A B (Multiplicative.ofAdd d)).property
+    (dualNumberConstantPoint R A B g)
+  refine ofConv_injective (AlgHom.ext fun a ↦ TrivSqZeroExt.ext ?_ ?_)
+  · exact (fst_apply_of_mem_tangentKer hmem a).trans
+      (fst_apply_of_mem_tangentKer (derivationMulEquivTangentKer R A B _).property a).symm
+  · exact (snd_conjugate_tangentPoint d g a).trans
+      (derivationMulEquivTangentKer_apply_snd (Multiplicative.ofAdd (adDerivation B g d)) a).symm
+
+/-- The isomorphism `x ↦ 1 + ε x` onto `tangentKer` carries the adjoint action of `g` to
+conjugation by the constant point of `g`. -/
+theorem derivationMulEquivTangentKer_adDerivation
+    (d : Derivation R A (Bialgebra.CounitAlgebra R A B))
+    (g : WithConv (A →ₐ[R] Bialgebra.CounitAlgebra R A B)) :
+    derivationMulEquivTangentKer R A B (.ofAdd (adDerivation B g d)) =
+      MulAut.conjNormal (dualNumberConstantPoint R A B g)
+        (derivationMulEquivTangentKer R A B (.ofAdd d)) :=
+  Subtype.ext <| (eq_mul_inv_of_mul_eq (dualNumberConstantPoint_mul_tangentPoint d g).symm).trans
+    (MulAut.conjNormal_apply _ _).symm
 
 end Derivation
 
@@ -291,38 +321,14 @@ theorem adDerivation_eq_self_iff_commute_tangentPoint
     (d : Derivation R H (Bialgebra.CounitAlgebra R H B))
     (g : WithConv (H →ₐ[R] Bialgebra.CounitAlgebra R H B)) :
     adDerivation B g d = d ↔
-      Commute (AlgHom.mapValue
-        (inlAlgHom R (Bialgebra.CounitAlgebra R H B) (Bialgebra.CounitAlgebra R H B)) g)
+      Commute (dualNumberConstantPoint R H B g)
         (derivationMulEquivTangentKer R H B (Multiplicative.ofAdd d)).val := by
-  let p := derivationMulEquivTangentKer R H B (Multiplicative.ofAdd d)
-  let q := AlgHom.mapValue
-    (inlAlgHom R (Bialgebra.CounitAlgebra R H B) (Bialgebra.CounitAlgebra R H B)) g
-  let _ : (tangentKer R H B).Normal := by
-    rw [tangentKer_def]
-    infer_instance
-  have hmem : q * p.val * q⁻¹ ∈ tangentKer R H B :=
-    Subgroup.Normal.conj_mem p.val p.property q
+  have h := dualNumberConstantPoint_mul_tangentPoint d g
   constructor
-  · intro h
-    have he : q * p.val * q⁻¹ = p.val := by
-      apply ofConv_injective
-      apply AlgHom.ext
-      intro a
-      apply TrivSqZeroExt.ext
-      · exact (fst_apply_of_mem_tangentKer hmem a).trans
-          (fst_apply_of_mem_tangentKer p.property a).symm
-      · exact (snd_conjugate_tangentPoint d g a).trans
-          ((DFunLike.congr_fun h a).trans
-            (derivationMulEquivTangentKer_apply_snd (Multiplicative.ofAdd d) a).symm)
-    exact (mul_inv_eq_iff_eq_mul (G := WithConv (H →ₐ[R] DualNumber
-      (Bialgebra.CounitAlgebra R H B)))).mp he
-  · intro h
-    ext a
-    have he := congrArg (fun z ↦ snd (z.ofConv a))
-      (Commute.mul_inv_cancel (G := WithConv (H →ₐ[R] DualNumber
-      (Bialgebra.CounitAlgebra R H B))) h)
-    exact (snd_conjugate_tangentPoint d g a).symm.trans
-      (he.trans (derivationMulEquivTangentKer_apply_snd (Multiplicative.ofAdd d) a))
+  · intro hd
+    rwa [hd] at h
+  · intro hc
+    exact WithConv.tangentPoint_mul_dualNumberConstantPoint_injective g (h.symm.trans hc.eq)
 
 end Fixed
 
@@ -337,7 +343,7 @@ theorem adDerivation_eq_self_of_isCentralPoint
   let C := Bialgebra.CounitAlgebra R H B
   let p := (derivationMulEquivTangentKer R H B (Multiplicative.ofAdd d)).val
   rw [HopfAlgebra.isCentralPoint_def] at hg
-  exact (adDerivation_eq_self_iff_commute_tangentPoint d g).mpr
-    (hg (inlAlgHom R C C) p)
+  rw [adDerivation_eq_self_iff_commute_tangentPoint, dualNumberConstantPoint_def]
+  exact hg (inlAlgHom R C C) p
 
 end Derivation

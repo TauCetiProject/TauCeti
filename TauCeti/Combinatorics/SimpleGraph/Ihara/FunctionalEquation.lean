@@ -50,7 +50,7 @@ side is `-1` and the right side is `1 / 4`.
 
 public section
 
-open Finset Matrix Polynomial
+open Finset Matrix
 
 namespace SimpleGraph
 
