@@ -676,7 +676,7 @@ theorem exists_apply_eq_integral_inner_section
   have hi := isInducing_totalSpaceModelFiberInduced F F' E
   let := FiberBundle.ofModelFiberHomeomorph F φ.toHomeomorph hi
   let := VectorBundle.ofModelFiberContinuousLinearEquiv F φ hi
-  have := continuousFiberNorm_of_isInducing hi
+  have := continuousFiberNorm_of_continuous hi.continuous
   have := ContinuousFiberNorm.isContinuousRiemannianBundle (F := F') (E := E)
   have hmem {X : ∀ x, E x} := mem_compactlySupportedSections_modelFiber_iff hi (X := X)
   let L' : compactlySupportedSections F' E →ₗ[ℝ] ℝ :=
@@ -708,7 +708,7 @@ theorem measure_eq_and_ae_eq_of_apply_eq_integral_inner_section {μ₁ μ₂ : M
   have hi := isInducing_totalSpaceModelFiberInduced F F' E
   let := FiberBundle.ofModelFiberHomeomorph F φ.toHomeomorph hi
   let := VectorBundle.ofModelFiberContinuousLinearEquiv F φ hi
-  have := continuousFiberNorm_of_isInducing hi
+  have := continuousFiberNorm_of_continuous hi.continuous
   have := ContinuousFiberNorm.isContinuousRiemannianBundle (F := F') (E := E)
   have hmem {X : ∀ x, E x} := mem_compactlySupportedSections_modelFiber_iff hi (X := X)
   exact measure_eq_and_ae_eq_of_apply_eq_integral_inner_section_aux (H := H)
