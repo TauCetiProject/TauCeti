@@ -154,8 +154,8 @@ theorem exists_domRestrict_eq_and_isOpen_ker_iff [IsRootableBy A ℕ] (χ : H �
       IsOpen (χ.ker : Set H) := by
   refine ⟨?_, fun hχ ↦ ?_⟩
   · rintro ⟨ψ, rfl, hψ⟩
-    rw [ker_domRestrict, Subgroup.coe_subgroupOf]
-    exact hψ.preimage continuous_subtypeVal
+    rw [ker_domRestrict]
+    exact H.subgroupOf_isOpen _ hψ
   -- An open subgroup `U` of `G` with `U ⊓ H` inside the kernel of `χ`.
   obtain ⟨t, ht, hmem⟩ := (mem_nhds_subtype _ _ _).mp (hχ.mem_nhds χ.ker.one_mem)
   obtain ⟨U, hU⟩ := NonarchimedeanGroup.is_nonarchimedean t ht
