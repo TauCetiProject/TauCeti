@@ -55,11 +55,11 @@ they are values of `P` on a measurable partition of `X`.
   of the three components of `x` are the three parts of `μ_x`.
 * `TauCeti.ProjValMeasure.ppSubspace_eq_topologicalClosure_iSup`: `H_pp` is the closed span of the
   ranges of the projections `P({t})`.
-* `TauCeti.ProjValMeasure.mem_of_range_proj_eq_ppSubspace`: if `H_pp` is the range of `P(B)`, then
-  `B` contains every atom of `P`.
 * `TauCeti.ProjValMeasure.range_proj_positiveSingletons`,
   `TauCeti.ProjValMeasure.exists_range_proj_eq_of_absolutelyContinuous`: with an s-finite
   control measure the three subspaces are ranges of spectral projections.
+* `TauCeti.ProjValMeasure.mem_of_range_proj_eq_ppSubspace`: if `H_pp` is the range of `P(B)`, then
+  `B` contains every atom of `P`.
 
 ## References
 
