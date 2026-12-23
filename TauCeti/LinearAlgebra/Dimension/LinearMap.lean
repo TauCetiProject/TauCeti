@@ -9,7 +9,6 @@ public import Mathlib.LinearAlgebra.Dimension.LinearMap
 public import Mathlib.LinearAlgebra.BilinearMap
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
-import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.Dimension.Localization
 import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 import TauCeti.LinearAlgebra.Basis.Basic
@@ -31,9 +30,6 @@ import TauCeti.LinearAlgebra.Span.Basic
 * `LinearMap.finrank_range_le_card_sub_of_map_basis_eq_zero`: a linear map killing the vectors
   `b i`, `i ∈ S`, of a finite basis `b` indexed by `ι` has range of dimension at most
   `Fintype.card ι - #S`.
-* `LinearMap.finrank_le_finrank_add_of_forall_eq_zero`: if only `l = 0` is killed by the values
-  `g y l` of a `K`-linear family `g` of `k`-linear forms on `W`, indexed by a finite-dimensional
-  `K`-vector space `P`, and by `m` further linear forms, then `dim_k W ≤ dim_K P + m`.
 -/
 
 public section
@@ -117,31 +113,5 @@ theorem finrank_range_le_card_sub_of_map_basis_eq_zero {R M N ι : Type*} [Semir
     (Subtype.val : {i // i ∉ S} → ι) fun i hi ↦ hf i (by simpa using hi)]
   refine (finrank_range_le_card _).trans_eq ?_
   rw [Fintype.card_subtype_compl, Fintype.card_coe]
-
-/-- Let `K ⊆ k` be fields, `P` a finite-dimensional `K`-vector space, `W` a `k`-vector space,
-`g : P → (W →ₗ[k] k)` a `K`-linear map and `c j`, `j < m`, linear forms on `W`. If only `l = 0`
-is killed by all `g y` and all `c j`, then `dim_k W ≤ dim_K P + m`: `l` embeds into
-`(P →ₗ[K] k) × kᵐ`.
-
-Generalizes `New.Variety.finrank_le_of_semilinear_and_dual` in
-`src/Lib/Shimura/Deformation/TangentCount.lean` of leanprover-community/riemann-hypothesis
-(https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0). -/
-theorem finrank_le_finrank_add_of_forall_eq_zero {K k P W : Type*} [Field K] [Field k]
-    [Algebra K k] [AddCommGroup P] [Module K P] [FiniteDimensional K P] [AddCommGroup W]
-    [Module k W] (g : P →ₗ[K] W →ₗ[k] k) {m : ℕ} (c : Fin m → Module.Dual k W)
-    (h_zero : ∀ l : W, (∀ y, g y l = 0) → (∀ j, c j l = 0) → l = 0) :
-    Module.finrank k W ≤ Module.finrank K P + m := by
-  let Φ₁ : W →ₗ[k] P →ₗ[K] k :=
-    { toFun l :=
-        { toFun y := g y l
-          map_add' y y' := by simp
-          map_smul' a y := by simp [Algebra.smul_def] }
-      map_add' l l' := by ext; simp
-      map_smul' a l := by ext; simp }
-  have hΦ : Function.Injective (Φ₁.prod (.pi c)) := (injective_iff_map_eq_zero _).mpr fun l hl ↦
-    h_zero l (fun y ↦ LinearMap.congr_fun (congrArg Prod.fst hl) y)
-      fun j ↦ congrFun (congrArg Prod.snd hl) j
-  have := (Φ₁.prod (.pi c)).finrank_le_finrank_of_injective hΦ
-  rwa [Module.finrank_prod, Module.finrank_linearMap_self, Module.finrank_fin_fun] at this
 
 end LinearMap
