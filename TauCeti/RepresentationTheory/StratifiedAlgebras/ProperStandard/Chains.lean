@@ -8,7 +8,7 @@ module
 public import Mathlib.Order.RelSeries
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.Standard.End
 public import TauCeti.Algebra.Module.ProjectiveCover.Ext
-import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperStandard.Comparison
+public import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperStandard.Comparison
 import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 
 /-!
@@ -34,9 +34,12 @@ variable {R : Type u} [Ring R] {I : Type w} [PartialOrder I]
 variable [HasExt.{t} (ModuleCat.{v} R)]
 
 /-- A nonzero extension from a simple that vanishes on the standard implies
-the existence of a nonzero extension one degree lower from a strictly lower simple. -/
+a nonzero extension one degree lower from a strictly lower simple, provided the
+kernel of the standard head admits detection on its support. -/
 theorem exists_lt_ext_ne_zero
-    [IsNoetherian R (standardQuotient D.P i)] [IsArtinian R (standardQuotient D.P i)]
+    (hd : ∀ {y : Ext.{t} (ModuleCat.of R (LinearMap.ker (standardHead D i le_rfl).hom)) N n},
+      D.supportedOn {j | j < i} (ModuleCat.of R (LinearMap.ker (standardHead D i le_rfl).hom)) →
+      y ≠ 0 → ∃ j, j < i ∧ ∃ z : Ext.{t} (D.L j) N n, z ≠ 0)
     (h : ∀ f : standardQuotient D.P i ⟶ standardQuotient D.P i, f ≠ 0 → IsIso f)
     {x : Ext.{t} (D.L i) N (n + 1)} (hx : x ≠ 0)
     (he : (Ext.mk₀ (standardHead D i le_rfl)).comp x (zero_add _) = 0) :
@@ -44,20 +47,21 @@ theorem exists_lt_ext_ne_zero
   have hS := LinearMap.shortExact_shortComplexKer
     ((ModuleCat.epi_iff_surjective (standardHead D i le_rfl)).mp inferInstance)
   obtain ⟨y, hy⟩ := Ext.contravariant_sequence_exact₃ hS N x he (add_comm 1 n)
-  apply D.exists_simple_ext_ne_zero_of_supportedOn (supportedOn_ker_standardHead D i h) (x := y)
+  apply hd (y := y) (supportedOn_ker_standardHead D i h)
   intro hzero
   rw [hzero, Ext.comp_zero] at hy
   exact hx hy.symm
 
 namespace HasDivisionStandardEnds
 
-variable
-  [∀ i, IsNoetherian R (standardQuotient D.P i)]
-  [∀ i, IsArtinian R (standardQuotient D.P i)]
-
 /-- A nonzero extension from a simple can be detected on a standard after
-descending a strict chain from the original label. Each descent costs one degree. -/
+descending a strict chain from the original label. Each descent costs one degree
+and uses detection on the kernel of the corresponding standard head. -/
 theorem exists_series_of_ext_ne_zero (h : HasDivisionStandardEnds D)
+    (hd : ∀ (i : I) {n : ℕ}
+      {y : Ext.{t} (ModuleCat.of R (LinearMap.ker (standardHead D i le_rfl).hom)) N n},
+      D.supportedOn {j | j < i} (ModuleCat.of R (LinearMap.ker (standardHead D i le_rfl).hom)) →
+      y ≠ 0 → ∃ j, j < i ∧ ∃ z : Ext.{t} (D.L j) N n, z ≠ 0)
     {x : Ext.{t} (D.L i) N n} (hx : x ≠ 0) :
     ∃ (p : LTSeries I) (b : ℕ), p.last = i ∧ p.length + b = n ∧
       ∃ y : Ext.{t} (standardQuotient D.P p.head) N b, y ≠ 0 := by
@@ -70,7 +74,7 @@ theorem exists_series_of_ext_ne_zero (h : HasDivisionStandardEnds D)
   | succ n ih =>
     by_cases he : (Ext.mk₀ (standardHead D i le_rfl)).comp x (zero_add _) = 0
     · have hi := ((hasDivisionStandardEnds_def D).mp h i).2
-      obtain ⟨j, hji, y, hy⟩ := exists_lt_ext_ne_zero hi hx he
+      obtain ⟨j, hji, y, hy⟩ := exists_lt_ext_ne_zero (hd i) hi hx he
       obtain ⟨p, b, rfl, hab, hz⟩ := ih hy
       refine ⟨p.snoc i hji, b, RelSeries.last_snoc .., ?_, ?_⟩
       · rw [RelSeries.snoc_length]

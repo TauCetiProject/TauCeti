@@ -28,7 +28,6 @@ universe t u v w
 
 variable {R : Type u} [Ring R] {I : Type w} [PartialOrder I]
   {D : LabelledCovers.{u, v} R I} [Small.{v} R] [IsSemiprimaryRing R]
-  [∀ i, IsArtinian R (standardQuotient D.P i)]
 
 /-- Equality in the order bound is detected by a nonzero extension between
 the endpoints of two chains of maximal length with a common first label. -/
@@ -37,13 +36,12 @@ theorem globalDimension_eq_iff_exists_chains [HasExt.{t} (ModuleCat.{v} R)]
     globalDimension.{v} R = ((2 * d : ℕ) : WithBot ℕ∞) ↔
       ∃ p q : LTSeries I, p.head = q.head ∧ p.length = d ∧ q.length = d ∧
         ∃ x : Ext.{t} (D.L p.last) (D.L q.last) (2 * d), x ≠ 0 := by
-  have (i : I) : IsNoetherian R (standardQuotient D.P i) :=
-    IsSemiprimaryRing.isNoetherian_iff_isArtinian.mpr inferInstance
   rw [le_antisymm_iff, and_iff_right (h.globalDimension_le_of_length_le hd),
     D.le_globalDimension_iff_exists_ext_ne_zero.{t}]
   constructor
   · rintro ⟨i, j, x, hx⟩
-    obtain ⟨p, q, he, rfl, rfl, hn⟩ := h.exists_chains_of_simple_ext_ne_zero hx
+    obtain ⟨p, q, he, rfl, rfl, hn⟩ :=
+      h.exists_chains_of_simple_ext_ne_zero_of_isSemiprimaryRing hx
     have := hd p
     have := hd q
     exact ⟨p, q, he, by omega, by omega, x, hx⟩
