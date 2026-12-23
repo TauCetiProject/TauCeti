@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.Functoriality
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.DimensionShift
 import TauCeti.GroupTheory.Index.Exact
@@ -48,6 +49,8 @@ extensions `K ⊆ L ⊆ M`, where `Gal(M/L) → Gal(M/K) → Gal(L/K)` and the u
   `0 < i ≤ n + 1`.
 * `TauCeti.groupCohomology.isIso_HInfRes_f_of_bijective_nsmul`: inflation is an isomorphism when
   multiplication by the order of `S` is bijective on `A`.
+* `TauCeti.groupCohomology.finrank_groupCohomology_succ_quotientToInvariants_of_bijective_nsmul`:
+  then `Hⁿ⁺¹(G ⧸ S, A^S)` and `Hⁿ⁺¹(G, A)` have the same rank.
 * `TauCeti.groupCohomology.natCard_groupCohomology_succ_dvd_mul`: the order of `Hⁿ⁺¹(G, A)` divides
   the product of the orders of `Hⁿ⁺¹(G ⧸ S, A^S)` and `Hⁿ⁺¹(S, A)`.
 * `TauCeti.groupCohomology.map_succ_injective`,
@@ -162,6 +165,15 @@ theorem isIso_HInfRes_f_of_bijective_nsmul (h : Function.Bijective fun a : A ↦
   isIso_HInfRes_f A n fun i _ ↦
     have := subsingleton_of_bijective_nsmul (res S.subtype A) h i
     ModuleCat.isZero_of_subsingleton _
+
+/-- `Hⁿ⁺¹(G ⧸ S, A^S)` and `Hⁿ⁺¹(G, A)` have the same rank over `k` when multiplication by the
+order of the normal subgroup `S` is bijective on `A`. -/
+theorem finrank_groupCohomology_succ_quotientToInvariants_of_bijective_nsmul
+    (h : Function.Bijective fun a : A ↦ Nat.card S • a) (n : ℕ) :
+    Module.finrank k (groupCohomology (A.quotientToInvariants S) (n + 1)) =
+      Module.finrank k (groupCohomology A (n + 1)) :=
+  have := isIso_HInfRes_f_of_bijective_nsmul (S := S) A h n
+  (asIso (HInfRes A S (n + 1)).f).toLinearEquiv.finrank_eq
 
 /-- **Counting along the inflation-restriction sequence.** If `Hⁱ(S, A) = 0` for `0 < i ≤ n`, the
 order of `Hⁿ⁺¹(G, A)` divides the product of the orders of `Hⁿ⁺¹(G ⧸ S, A^S)` and `Hⁿ⁺¹(S, A)`.
