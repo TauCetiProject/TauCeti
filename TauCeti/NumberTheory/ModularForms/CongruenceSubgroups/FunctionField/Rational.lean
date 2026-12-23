@@ -62,15 +62,21 @@ private theorem subfield_eq_top_of_mem_coeffSubfield_bot {S : Subfield (modularF
   let G := (modularFunctionFieldDiagAction N).range
   have hfin : Finite G :=
     Finite.of_surjective _ (modularFunctionFieldDiagAction N).rangeRestrict_surjective
+  have hsmul (d : (ZMod N)ˣ) (F : modularFunctionField N) :
+      (⟨_, d, rfl⟩ : G) • F = modularFunctionFieldDiagAction N d F := by
+    rw [Subgroup.smul_def, RingAut.smul_def]
   have hle : FixedPoints.subfield G (modularFunctionField N) ≤ S := fun F hF ↦
-    hS F (forall_modularFunctionFieldDiagAction_apply_eq_iff.mp fun d ↦ hF ⟨_, d, rfl⟩)
+    hS F (forall_modularFunctionFieldDiagAction_apply_eq_iff.mp fun d ↦
+      (hsmul d F).symm.trans (hF ⟨_, d, rfl⟩))
   have hfix : (Subfield.extendScalars hle).fixingSubgroup = ⊥ := by
     refine (Subgroup.eq_bot_iff_forall _).mpr fun σ hσ ↦ ?_
     obtain ⟨⟨_, d, rfl⟩, rfl⟩ := FixedPoints.toAlgAut_surjective G (modularFunctionField N) σ
     have hd : d = 1 := d.eq_one_of_forall_cyclotomicConjugate_apply_eq fun c ↦ by
       apply (modularFunctionFieldConst N).injective
-      rw [← modularFunctionFieldDiagAction_modularFunctionFieldConst]
-      exact (IntermediateField.mem_fixingSubgroup_iff _ _).mp hσ _ (hc c)
+      have h := (IntermediateField.mem_fixingSubgroup_iff _ _).mp hσ _
+        (Subfield.mem_extendScalars hle |>.mpr (hc c))
+      rwa [MulSemiringAction.toAlgAut_apply, MulSemiringAction.toAlgEquiv_apply, hsmul,
+        modularFunctionFieldDiagAction_modularFunctionFieldConst] at h
     subst hd
     exact (congrArg _ (Subtype.ext (map_one _))).trans (map_one _)
   have h := IsGalois.fixedField_fixingSubgroup (Subfield.extendScalars hle)
@@ -88,9 +94,11 @@ theorem adjoin_coeffSubfield_eq_top (K : Subfield ℂ) :
       Set (MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient))
   have htop : E.toSubfield.comap (modularFunctionField N).subtype = ⊤ := by
     refine subfield_eq_top_of_mem_coeffSubfield_bot N (fun c ↦ ?_) fun F hF ↦ ?_
-    · rw [Subfield.mem_comap, Subfield.subtype_apply, coe_modularFunctionFieldConst_apply]
+    · rw [Subfield.mem_comap, Subfield.subtype_apply, IntermediateField.mem_toSubfield,
+        coe_modularFunctionFieldConst_apply]
       exact E.algebraMap_mem _
-    · refine IntermediateField.subset_adjoin _ _ ((mem_coeffSubfield _).mpr fun n ↦ ?_)
+    · rw [Subfield.mem_comap, Subfield.subtype_apply, IntermediateField.mem_toSubfield]
+      refine IntermediateField.subset_adjoin _ _ ((mem_coeffSubfield _).mpr fun n ↦ ?_)
       exact (bot_le : (⊥ : Subfield ℂ) ≤ K) ((mem_coeffSubfield _).mp hF n)
   have hle (F : modularFunctionField N) :
       (F : MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient) ∈ E := by

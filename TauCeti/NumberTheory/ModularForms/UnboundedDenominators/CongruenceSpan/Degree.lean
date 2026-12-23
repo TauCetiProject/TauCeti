@@ -87,9 +87,13 @@ private theorem coe_ratFuncEquivLambdaField_jOfLambda (N : ℕ+) :
         (isCongruenceGenerator_modularLambda N)).1.meromorphicAt_cuspFunction_level⟩
   let J : S := ⟨j, TauCeti.UpperHalfPlane.mem_cuspMeromorphicSubalgebra.mpr
     (by simpa using meromorphicAt_cuspFunction_pnat_j (2 * N))⟩
-  have hrel : J * (l ^ 2 * (1 - l) ^ 2) = 256 * (1 - l + l ^ 2) ^ 3 :=
-    Subtype.ext <| funext fun τ ↦ (eq_div_iff (mul_ne_zero
-      (pow_ne_zero 2 (modularLambda_ne_zero τ.im_pos))
+  have hrel : J * (l ^ 2 * (1 - l) ^ 2) = 256 * (1 - l + l ^ 2) ^ 3 := by
+    ext τ
+    have h256 : ((256 : S) : ℍ → ℂ) = 256 := map_ofNat S.val 256
+    simp only [l, J, MulMemClass.coe_mul, SubmonoidClass.coe_pow, AddSubgroupClass.coe_sub,
+      AddMemClass.coe_add, OneMemClass.coe_one, h256, Pi.mul_apply, Pi.pow_apply, Pi.sub_apply,
+      Pi.add_apply, Pi.ofNat_apply]
+    exact (eq_div_iff (mul_ne_zero (pow_ne_zero 2 (modularLambda_ne_zero τ.im_pos))
       (pow_ne_zero 2 (sub_ne_zero.mpr (modularLambda_ne_one τ.im_pos).symm)))).mp
         (j_eq_modularLambda τ)
   have h := congrArg (TauCeti.UpperHalfPlane.laurentQExpansionAlgHom (2 * (N : ℕ))) hrel
@@ -115,11 +119,9 @@ private theorem relfinrank_closure_j_lambdaField (N : ℕ+) :
     rw [RingHom.map_field_closure, Set.image_singleton, ← coe_ratFuncEquivLambdaField_jOfLambda]
     simp [φ]
   have hl : (⊤ : Subfield (RatFunc ℚ)).map φ = lambdaField N := by
-    rw [← RingHom.fieldRange_eq_map]
-    ext x
-    simp only [φ, RingHom.mem_fieldRange, RingHom.comp_apply]
-    exact ⟨fun ⟨r, hr⟩ ↦ hr ▸ (ratFuncEquivLambdaField N r).property,
-      fun hx ↦ ⟨(ratFuncEquivLambdaField N).symm ⟨x, hx⟩, by simp⟩⟩
+    rw [← Subfield.map_map, ← RingHom.fieldRange_eq_map,
+      RingHom.fieldRange_eq_top_iff.mpr (ratFuncEquivLambdaField N).surjective,
+      ← RingHom.fieldRange_eq_map, Subfield.fieldRange_subtype]
   rw [← hj, ← hl, Subfield.relfinrank_map_map, Subfield.relfinrank_top_right,
     RatFunc.finrank_closure_singleton_eq_mapDegree, mapDegree_jOfLambda]
 
@@ -129,22 +131,14 @@ private theorem relfinrank_closure_j_lambdaField (N : ℕ+) :
 private theorem relfinrank_closure_j_congruenceField (N : ℕ+) :
     (Subfield.closure {TauCeti.UpperHalfPlane.laurentQExpansion (2 * (N : ℕ)) j}).relfinrank
       (congruenceField N).toSubfield = (Gamma (2 * N)).projectiveIndex := by
-  let B := coeffIntermediateField (cuspDatumInftyGamma (2 * N)) ⊥
-  let φ : B →+* LaurentSeries ℂ :=
-    (laurentQExpansion (cuspDatumInftyGamma (2 * N)) :
-      MeromorphicFunction _ →+* LaurentSeries ℂ).comp B.toSubfield.subtype
-  have hj : ((⊥ : Subfield ℂ)⟮modularFunctionJ (2 * N) ⊥⟯).toSubfield.map φ =
+  have hj : ((⊥ : Subfield ℂ)⟮modularFunctionJ (2 * N) ⊥⟯).toSubfield.map (expansionHom N) =
       Subfield.closure {TauCeti.UpperHalfPlane.laurentQExpansion (2 * (N : ℕ)) j} := by
     rw [IntermediateField.adjoin_toSubfield_of_subsingleton, RingHom.map_field_closure,
-      Set.image_singleton]
-    have h : φ (modularFunctionJ (2 * N) ⊥) =
-        laurentQExpansion (cuspDatumInftyGamma (2 * N)) (modularFunctionJ (2 * N) ⊥) :=
-      rfl -- the definition of `φ` on an element of `B`
-    rw [h, laurentQExpansion_cuspDatumInftyGamma, coe_modularFunctionJ]
+      Set.image_singleton, expansionHom_apply, laurentQExpansion_cuspDatumInftyGamma,
+      coe_modularFunctionJ]
     simp
-  have hB : (⊤ : Subfield B).map φ = (congruenceField N).toSubfield := by
-    rw [toSubfield_congruenceField, ← toSubfield_coeffIntermediateField, ← Subfield.map_map,
-      ← RingHom.fieldRange_eq_map, Subfield.fieldRange_subtype]
+  have hB : (⊤ : Subfield _).map (expansionHom N) = (congruenceField N).toSubfield := by
+    rw [← RingHom.fieldRange_eq_map, fieldRange_expansionHom, toSubfield_congruenceField]
   rw [← hj, ← hB, Subfield.relfinrank_map_map, Subfield.relfinrank_top_right,
     IntermediateField.finrank_toSubfield, finrank_adjoin_modularFunctionJ (2 * N) ⊥]
 
@@ -152,8 +146,9 @@ private theorem relfinrank_closure_j_congruenceField (N : ℕ+) :
 `6 [M₂N : ℚ(λ)] = [SL(2, ℤ) : ±Γ(2 N)]`. -/
 theorem six_mul_finrank_congruenceField (N : ℕ+) :
     6 * Module.finrank (lambdaField N) (congruenceField N) = (Gamma (2 * N)).projectiveIndex := by
-  have hle : lambdaField N ≤ (congruenceField N).toSubfield := fun x hx ↦
-    (congruenceField N).algebraMap_mem ⟨x, hx⟩
+  have hle : lambdaField N ≤ (congruenceField N).toSubfield := fun x hx ↦ by
+    rw [IntermediateField.mem_toSubfield, mem_congruenceField]
+    exact coe_mem_congruenceSpan N ⟨x, hx⟩
   have hj : Subfield.closure {TauCeti.UpperHalfPlane.laurentQExpansion (2 * (N : ℕ)) j} ≤
       lambdaField N := by
     rw [Subfield.closure_le, Set.singleton_subset_iff, ← coe_ratFuncEquivLambdaField_jOfLambda]

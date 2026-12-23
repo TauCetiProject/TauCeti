@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.Basic
+public import TauCeti.NumberTheory.ModularForms.QExpansion.LinearDisjoint
 public import TauCeti.NumberTheory.ModularForms.UnboundedDenominators.BoundedDenominatorSpan
 import Mathlib.FieldTheory.PrimeField
 import TauCeti.Algebra.Field.Subfield.Basic
@@ -46,6 +47,8 @@ rests on the equality of the two spans.
   (`TauCeti.ModularForm.isCongruenceGenerator_iff_exists`).
 * `TauCeti.ModularForm.congruenceSpan`: the `ℚ(λ)`-span `M₂N` of their expansions, with its
   universal property `TauCeti.ModularForm.congruenceSpan_le_iff`.
+* `TauCeti.ModularForm.expansionHom`: the expansion at `∞`, as a homomorphism from the field of
+  functions on `X(2 N)` with rational expansion there to the Laurent series.
 * `TauCeti.ModularForm.mem_congruenceSpan_iff`: `M₂N` is the set of expansions of the meromorphic
   functions on `X(2 N)` with rational coefficients.
 * `TauCeti.ModularForm.congruenceField`: `M₂N` as an intermediate field of `ℂ⸨t⸩ / ℚ(λ)`, finite
@@ -239,18 +242,21 @@ private def lambdaFunction (N : ℕ+) : coeffIntermediateField (cuspDatumInftyGa
       IsWeakForm.laurentQExpansion_meromorphicFunction]
     simpa using (isCongruenceGenerator_modularLambda N).2⟩
 
-/-- The expansion at `∞` on the field of functions on `X(2 N)` with rational expansion there. -/
-private def expansionHom (N : ℕ+) :
+/-- The expansion at `∞` on the field of functions on `X(2 N)` with rational expansion there. Its
+range is the subfield underlying `TauCeti.ModularForm.congruenceField N`. -/
+def expansionHom (N : ℕ+) :
     coeffIntermediateField (cuspDatumInftyGamma (2 * N)) ⊥ →+* LaurentSeries ℂ :=
   (laurentQExpansion (cuspDatumInftyGamma (2 * N)) :
     MeromorphicFunction ((Gamma (2 * N)).map sl2zToPSL2R).CompactifiedQuotient →+*
       LaurentSeries ℂ).comp
         (coeffIntermediateField (cuspDatumInftyGamma (2 * N)) ⊥).toSubfield.subtype
 
-private theorem expansionHom_apply (N : ℕ+)
+/-- `TauCeti.ModularForm.expansionHom` sends a function to its Laurent expansion at `∞`. -/
+@[simp]
+theorem expansionHom_apply (N : ℕ+)
     (F : coeffIntermediateField (cuspDatumInftyGamma (2 * N)) ⊥) :
     expansionHom N F = laurentQExpansion (cuspDatumInftyGamma (2 * N)) F :=
-  rfl
+  (rfl)
 
 private theorem expansionHom_lambdaFunction (N : ℕ+) :
     expansionHom N (lambdaFunction N) =
@@ -260,7 +266,7 @@ private theorem expansionHom_lambdaFunction (N : ℕ+) :
 
 /-- The expansions of the functions on `X(2 N)` with rational expansion at `∞`, as the image of
 `coeffSubfield`. -/
-private theorem fieldRange_expansionHom (N : ℕ+) :
+theorem fieldRange_expansionHom (N : ℕ+) :
     (expansionHom N).fieldRange = (coeffSubfield (cuspDatumInftyGamma (2 * N)) ⊥).map
       (laurentQExpansion (cuspDatumInftyGamma (2 * N)) :
         MeromorphicFunction _ →+* LaurentSeries ℂ) := by
