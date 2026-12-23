@@ -8,20 +8,23 @@ module
 public import Mathlib.Analysis.Complex.Polynomial.Basic
 public import TauCeti.Analysis.Complex.Cardinality
 public import TauCeti.RepresentationTheory.Smooth.Admissible
+public import TauCeti.RepresentationTheory.Smooth.Hecke.Spherical.Basic
 public import TauCeti.RepresentationTheory.Smooth.Hecke.Spherical.GeneralLinear
 
 /-!
 # Examples for the spherical line of `GL_n`
 
 Let `F` be a nonarchimedean local field. The `GL_n(𝒪[F])`-invariants of an irreducible smooth
-representation of `GL_n(F)` over `ℂ` have dimension at most one. The trivial representation has a
+representation of `GL_n(F)` over `ℂ` have dimension at most one. When they are finite-dimensional,
+each nonzero invariant vector spans them, and the Hecke algebra of level `GL_n(𝒪[F])` acts on them,
+if they are nonzero, through a unique character. The trivial representation has a
 line of invariants, and a one-dimensional representation that is nontrivial on `GL_n(𝒪[F])` has
 none.
 -/
 
 public section
 
-open HeckeRing.GLn Matrix Representation ValuativeRel
+open HeckeRing.GLn Matrix Representation TauCeti ValuativeRel
 
 variable {F : Type*} [Field F] [ValuativeRel F] [TopologicalSpace F] [IsNonarchimedeanLocalField F]
   {n : ℕ}
@@ -37,6 +40,28 @@ example {V : Type*} [AddCommGroup V] [Module ℂ V] (ρ : Representation ℂ (GL
     [ρ.IsIrreducible] [IsSmooth ρ] :
     Module.rank ℂ (invariants (ρ.comp (integralGL 𝒪[F] F (Fin n)).subtype)) ≤ 1 :=
   ρ.rank_spherical_le_one_of_uncountable
+
+section Line
+
+variable {k V : Type*} [Field k] [IsAlgClosed k] [CharZero k] [AddCommGroup V] [Module k V]
+  (ρ : Representation k (GL (Fin n) F) V) [ρ.IsIrreducible] [IsSmooth ρ]
+  [Module.Finite k (invariants (ρ.comp (integralGL 𝒪[F] F (Fin n)).subtype))]
+
+-- A nonzero spherical vector spans the invariants.
+example {v : V} (hv : v ∈ invariants (ρ.comp (integralGL 𝒪[F] F (Fin n)).subtype)) (hv0 : v ≠ 0) :
+    invariants (ρ.comp (integralGL 𝒪[F] F (Fin n)).subtype) = Submodule.span k {v} :=
+  HeckeAlgebraLevel.invariants_eq_span_singleton (isOpen_integralGL_integer F (Fin n))
+    (hasUnitProOrder_integralGL_integer F (Fin n) k) hv hv0
+
+-- The Hecke algebra acts on nonzero invariants through a unique character.
+example [Nontrivial (invariants (ρ.comp (integralGL 𝒪[F] F (Fin n)).subtype))] :
+    ∃! χ : (HeckeAlgebraLevel (GL (Fin n) F) (integralGL 𝒪[F] F (Fin n)) k)ᵐᵒᵖ →ₐ[k] k,
+      ∀ (h : (HeckeAlgebraLevel (GL (Fin n) F) (integralGL 𝒪[F] F (Fin n)) k)ᵐᵒᵖ)
+        (v : invariants (ρ.comp (integralGL 𝒪[F] F (Fin n)).subtype)), h • v = χ h • v :=
+  HeckeAlgebraLevel.existsUnique_algHom_smul_invariants (isOpen_integralGL_integer F (Fin n))
+    (hasUnitProOrder_integralGL_integer F (Fin n) k)
+
+end Line
 
 -- The trivial representation has a spherical line.
 example : Module.finrank ℂ (invariants ((trivial ℂ (GL (Fin n) F) ℂ).comp

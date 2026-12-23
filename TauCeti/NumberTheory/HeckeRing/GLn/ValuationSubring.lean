@@ -48,6 +48,8 @@ Combining the symmetrizing right factor over a valuation pair
   `GL n F`.
 * `Valuation.integralGL_integer_eq`: the integral points over the ring of integers of a
   valuation are those over its valuation subring.
+* `Valuation.isMulCommutative_heckeAlgebraLevel_integralGL_integer`: the Hecke algebra of level
+  `integralGL v.integer F n` over a commutative ring is commutative, for a valuation `v` of `F`.
 
 ## References
 
@@ -189,6 +191,18 @@ theorem Valuation.integralGL_integer_eq {F Γ₀ : Type*} [Field F]
     [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation F Γ₀) :
     integralGL v.integer F n = integralGL v.valuationSubring F n :=
   (rfl)
+
+/-- **The Hecke algebra of level `GL_n(𝒪)` is commutative**, for the ring of integers
+`𝒪 = v.integer` of a valuation `v` on a field `F`, such as `𝒪[F]`, when every double coset of
+`GL_n(𝒪)` in `GL_n(F)` is a finite union of left cosets. -/
+instance Valuation.isMulCommutative_heckeAlgebraLevel_integralGL_integer {A F Γ₀ : Type*}
+    [CommRing A] [Field F] [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation F Γ₀)
+    [h : TauCeti.FiniteStabilizerOrbits (GL n F) (GL n F ⧸ integralGL v.integer F n)] :
+    IsMulCommutative (TauCeti.HeckeAlgebraLevel (GL n F) (integralGL v.integer F n) A) := by
+  revert h
+  rw [v.integralGL_integer_eq]
+  intro _
+  infer_instance
 
 end GLnValuation
 
