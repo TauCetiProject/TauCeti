@@ -16,11 +16,6 @@ their braided tensor product for `χ'`, where both algebras are graded by `H` th
 graded homomorphism to the first, such as a braided coproduct, gives one to the second. The
 isomorphism is defined for two homomorphisms `φ` and `ψ`, one for each factor.
 
-The construction of `coarsenAlgEquiv` follows that of
-`TauCeti.BraidedTensorProduct.equivGradedTensorProduct`, the comparison with Mathlib's graded tensor
-product: the identity of the underlying tensor product is multiplicative because it agrees with the
-homomorphism given by the universal property of the braided tensor product.
-
 ## Main definitions
 
 * `TauCeti.BraidedTensorProduct.coarsenAlgEquiv`: the comparison isomorphism `a ⊗ b ↦ a ⊗ b`.
@@ -44,8 +39,8 @@ variable {R G₁ G₂ H₁ H₂ A B : Type*} [CommSemiring R] [AddMonoid G₁] [
   (hχ : ∀ j i, χ j i = χ' (ψ j) (φ i))
 
 include hχ in
-/-- The linear isomorphism `a ⊗ b ↦ a ⊗ b` respects multiplication, as it is given by the universal
-property of the braided tensor product. The proof follows that of `equivGradedTensorProduct`. -/
+/-- The linear isomorphism `a ⊗ b ↦ a ⊗ b` respects multiplication when `χ` is the pullback of `χ'`
+along `φ` and `ψ`. -/
 private theorem coarsenAlgEquiv_mul (x y : BraidedTensorProduct R 𝒜 ℬ χ) :
     ((ofLinearEquiv 𝒜 ℬ χ).symm.trans
         (ofLinearEquiv (coarsenGrading 𝒜 φ) (coarsenGrading ℬ ψ) χ')) (x * y) =
@@ -53,6 +48,8 @@ private theorem coarsenAlgEquiv_mul (x y : BraidedTensorProduct R 𝒜 ℬ χ) :
           (ofLinearEquiv (coarsenGrading 𝒜 φ) (coarsenGrading ℬ ψ) χ')) x *
         ((ofLinearEquiv 𝒜 ℬ χ).symm.trans
           (ofLinearEquiv (coarsenGrading 𝒜 φ) (coarsenGrading ℬ ψ) χ')) y := by
+  -- As for `equivGradedTensorProduct`, whose construction is followed here, the linear isomorphism
+  -- agrees with the homomorphism given by the universal property of the braided tensor product.
   let f : BraidedTensorProduct R 𝒜 ℬ χ →ₐ[R]
       BraidedTensorProduct R (coarsenGrading 𝒜 φ) (coarsenGrading ℬ ψ) χ' :=
     lift 𝒜 ℬ χ (includeLeft _ _ χ') (includeRight _ _ χ') fun i j _ ha _ hb ↦ by
