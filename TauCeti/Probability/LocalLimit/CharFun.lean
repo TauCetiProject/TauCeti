@@ -8,10 +8,11 @@ module
 public import TauCeti.Probability.LocalLimit.MaximalSpan.One
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 import Mathlib.MeasureTheory.Measure.CharacteristicFunction.TaylorExpansion
+import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Int
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Lattice.Basic
 
 /-!
-# The characteristic function of an integer law of maximal span one
+# The characteristic function of an integer law of given maximal span
 
 Let `μ` be a probability measure on `ℤ` and `φ = charFun (μ.map Int.cast)` the characteristic
 function of its image on the line, which has period `2π`. Then `μ` has maximal span one exactly
@@ -25,7 +26,10 @@ Conversely, `|φ(t)| = 1` forces the phases `t k` of the atoms `k` of `μ` into 
 By continuity and compactness, the characteristic function of a law of maximal span one is then
 bounded away from modulus one on every compact set of frequencies avoiding `2πℤ`, in particular on
 `δ ≤ |t| ≤ π` for `δ > 0`. This is the bound that controls the contribution of the frequencies
-away from `0` in the Fourier-analytic proof of the local limit theorem for lattice laws.
+away from `0` in the Fourier-analytic proof of the local limit theorem for lattice laws. If `μ` has
+maximal span `d` on `c + dℤ`, then `|φ(t)|` is the modulus at `d t` of the characteristic function
+of the image of `μ` under `k ↦ (k - c) / d`, which has maximal span one; so `|φ|` is bounded away
+from one on `δ ≤ |t| ≤ π / d`.
 
 ## Main results
 
@@ -39,6 +43,8 @@ Throughout, `μ` is a probability measure on `ℤ`.
   set of frequencies avoiding `2πℤ`, `|φ|` is at most some `η < 1`;
   `MeasureTheory.Measure.HasMaximalSpanOne.exists_lt_one_forall_norm_charFun_le_of_le_abs`: in
   particular, for `δ > 0` there is `η < 1` with `|φ(t)| ≤ η` whenever `δ ≤ |t| ≤ π`.
+* `MeasureTheory.Measure.HasMaximalSpan.exists_lt_one_forall_norm_charFun_le_of_le_abs`: for a law
+  of maximal span `d`, the same on `δ ≤ |t| ≤ π / d`.
 
 ## References
 
@@ -135,5 +141,23 @@ theorem HasMaximalSpanOne.exists_lt_one_forall_norm_charFun_le_of_le_abs
     rw [abs_mul, abs_of_pos two_pi_pos] at htπ
     nlinarith [pi_pos]
   exact ⟨η, hη, fun t h₁ h₂ ↦ hle t ⟨h₁, h₂⟩⟩
+
+/-- The characteristic function of a law on `ℤ` of maximal span `d` is bounded away from modulus one
+on `δ ≤ |t| ≤ π / d`, for every `δ > 0`. -/
+theorem HasMaximalSpan.exists_lt_one_forall_norm_charFun_le_of_le_abs {c : ℤ} {d : ℕ}
+    (hμ : μ.HasMaximalSpan c d) {δ : ℝ} (hδ : 0 < δ) :
+    ∃ η < 1, ∀ t : ℝ, δ ≤ |t| → |t| ≤ π / d → ‖charFun (μ.map (Int.cast : ℤ → ℝ)) t‖ ≤ η := by
+  have hd : 0 < (d : ℝ) := Nat.cast_pos.2 hμ.pos
+  have := (isProbabilityMeasure_map_iff (μ := μ)
+    (measurable_of_countable fun k : ℤ ↦ (k - c) / (d : ℤ)).aemeasurable).2 inferInstance
+  obtain ⟨η, hη, h⟩ :=
+    hμ.hasMaximalSpanOne_map_sub_ediv.exists_lt_one_forall_norm_charFun_le_of_le_abs
+      (mul_pos hd hδ)
+  refine ⟨η, hη, fun t h₁ h₂ ↦ ?_⟩
+  rw [norm_charFun_map_intCast_eq_of_ae_dvd hμ.ae_dvd_sub]
+  refine h _ ?_ ?_
+  · rw [abs_mul, abs_of_pos hd]
+    gcongr
+  · rwa [abs_mul, abs_of_pos hd, ← le_div_iff₀' hd]
 
 end MeasureTheory.Measure
