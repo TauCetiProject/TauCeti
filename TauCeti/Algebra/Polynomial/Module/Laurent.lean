@@ -31,6 +31,7 @@ fails for every `M ≠ 0`.
 ## Main results
 
 * `IsLocalizedModule (.powers X) (PolynomialModule.toLaurent R M)`: an instance.
+* `PolynomialModule.toLaurent_map`: the map is natural in `M`.
 * `PolynomialModule.toLaurent_injective`: the map is injective.
 * `IsSMulRegular.toLaurent`: polynomials acting injectively on `M[X]` act
   injectively on `M[T,T⁻¹]`.
@@ -66,6 +67,17 @@ theorem toLaurent_single (n : ℕ) (m : M) :
     LinearEquiv.symm_apply_apply]
   simp
 
+/-- The map to the Laurent module is natural in the coefficient module: it commutes with the maps
+induced by an `R`-linear map `φ : M → M'`. -/
+@[simp]
+theorem toLaurent_map {M' : Type*} [AddCommGroup M'] [Module R M'] (φ : M →ₗ[R] M')
+    (v : PolynomialModule R M) :
+    toLaurent R M' (map R φ v) = φ.lTensor R[T;T⁻¹] (toLaurent R M v) := by
+  induction v using induction_linear with
+  | zero => simp
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | single n m => simp
+
 /-- The Laurent module `M[T,T⁻¹]` is the localization of `M[X]` at the powers of `X`. -/
 instance : IsLocalizedModule (.powers (X : R[X])) (toLaurent R M) := by
   have : IsLocalizedModule (.powers (X : R[X])) (Algebra.linearMap R[X] R[T;T⁻¹]) := inferInstance
@@ -93,8 +105,8 @@ namespace TauCeti
 theorem isSMulRegular_T_sub_one {m : ℤ} (hm : m ≠ 0) :
     IsSMulRegular (R[T;T⁻¹] ⊗[R] M) (T m - 1 : R[T;T⁻¹]) := by
   have h (n : ℕ) (hn : n ≠ 0) : IsSMulRegular (R[T;T⁻¹] ⊗[R] M) (T n - 1 : R[T;T⁻¹]) := by
-    simpa using (PolynomialModule.isSMulRegular_of_monic (M := M)
-      (monic_X_pow_sub_C (1 : R) hn)).toLaurent
+    simpa using (PolynomialModule.isSMulRegular_X_pow_sub_one (R := R) (M := M)
+      (Nat.pos_of_ne_zero hn)).toLaurent
   obtain ⟨n, rfl | rfl⟩ := m.eq_nat_or_neg
   · exact h n (by simpa using hm)
   · refine IsSMulRegular.of_mul (a := -T (n : ℤ)) ?_

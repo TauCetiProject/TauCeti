@@ -13,7 +13,8 @@ import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Module.Derived
 
 The Laurent map sends the Laurent vector `q⁻¹` of `ℤ[q,q⁻¹]` to the inverse of `q` acting on the
 constant vector `1`. The comparison of the derived and the ordinary completion applies to the
-module `ℤ/2` over `ℤ`, which has torsion, and commutes with the reduction `ℤ → ℤ/2`. The completion
+module `ℤ/2` over `ℤ`, which has torsion, and commutes with the reduction `ℤ → ℤ/2`. It also applies
+to `ℤ[q]` as a module over itself, on which every `q ^ m - 1` acts injectively. The completion
 `ℤ[q]^{1}` at the single order `1` is Habiro-complete as well.
 -/
 
@@ -32,6 +33,16 @@ example : IsHabiroComplete ℤ (CycloCompletionModule ℤ {1} ℤ) :=
   isHabiroComplete ℤ {1} ℤ
 
 variable [HasDerivedCategory.{w} (ModuleCat.{0} ℤ[X])]
+
+/-- The comparison applies to the ring `ℤ[q]` as a module over itself, on which every monic
+polynomial acts injectively. -/
+noncomputable example : (derivedCompletionAt (xPowSubOneSubmonoid ℤ)).obj
+      ((singleFunctor (ModuleCat.{0} ℤ[X]) 0).obj (.of ℤ[X] ℤ[X])) ≅
+    (singleFunctor (ModuleCat.{0} ℤ[X]) 0).obj (.of ℤ[X]
+      (PolyFamilyLimitModule (fun f : cycloIndex ℤ {n | 0 < n} ↦ (f : ℤ[X])) ℤ[X])) :=
+  habiroIso fun m hm ↦ by
+    have h : (X ^ m - 1 : ℤ[X]).Monic := monic_X_pow_sub_C 1 hm.ne'
+    exact h.isRegular.left.isSMulRegular
 
 /-- The derived Habiro completion of the Laurent module of `ℤ/2` has no cohomology in degree
 `-1`, although `ℤ/2` has torsion. -/

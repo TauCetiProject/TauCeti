@@ -104,9 +104,10 @@ divisibility, the kernels of the single projections already form such a basis, a
   `LinearEquiv.quotientSMulTopEquiv` of `R[X]/(g i)` with `N/(g i)N`, under which a residue acts on
   the class of `e 1` in `N/(g i)N`.
 * `TauCeti.PolyFamilyLimitModule.ker_proj_of_isSMulRegular`,
-  `TauCeti.PolyFamilyLimitModule.proj_eq_zero_iff_of_isSMulRegular`: if `g i` acts injectively on
-  `N` and every product `g i * g j` is a member of the family, the kernel of the projection to
-  `N/(g i)N` is `g i` times the limit.
+  `TauCeti.PolyFamilyLimitModule.proj_eq_zero_iff_of_isSMulRegular`,
+  `TauCeti.PolyFamilyLimitModule.exists_of_add_smul_eq`: if `g i` acts injectively on `N` and every
+  product `g i * g j` is a member of the family, the kernel of the projection to `N/(g i)N` is `g i`
+  times the limit, and every element of the limit comes from `N` modulo `g i` times the limit.
 * `TauCeti.PolyFamilyLimitModule.isSMulRegular_of_isSMulRegular`,
   `TauCeti.PolyFamilyLimitModule.exists_smul_eq_of_of_eq_zero`,
   `TauCeti.PolyFamilyLimitModule.smul_mem_range_of_iff`: if `g i` acts injectively on `N` and every
@@ -555,6 +556,16 @@ theorem proj_eq_zero_iff_of_isSMulRegular (hmul : ∀ j, ∃ k, g k = g i * g j)
     proj i x = 0 ↔ ∃ y, g i • y = x := by
   rw [← LinearMap.mem_ker, ker_proj_of_isSMulRegular hmul hreg,
     Submodule.mem_span_singleton_smul_top_iff]
+
+/-- Under the hypotheses of `TauCeti.PolyFamilyLimitModule.ker_proj_of_isSMulRegular`, every element
+of the limit is the sum of the image of an element of `N` and of `g i` times an element of the
+limit. -/
+theorem exists_of_add_smul_eq (hmul : ∀ j, ∃ k, g k = g i * g j) (hreg : IsSMulRegular N (g i))
+    (x : PolyFamilyLimitModule g N) : ∃ n y, of g N n + g i • y = x := by
+  obtain ⟨n, hn⟩ := Submodule.Quotient.mk_surjective _ (proj i x)
+  obtain ⟨y, hy⟩ := (proj_eq_zero_iff_of_isSMulRegular hmul hreg (x + of g N (-n))).1
+    (by rw [map_add, proj_of, Submodule.Quotient.mk_neg, hn, add_neg_cancel])
+  exact ⟨n, y, by rw [hy, add_left_comm, ← map_add, add_neg_cancel, map_zero, add_zero]⟩
 
 /-- If `g i` acts injectively on `N` and every product `g i * g j` divides a member of the family,
 `g i` acts injectively on the limit. -/
