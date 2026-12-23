@@ -264,8 +264,8 @@ the whole block when `L ≤ R`. -/
 theorem rescaledField_indicator (hL : 0 < L) :
     rescaledField L R s ({y | ∀ i, |y i| ≤ 1}.indicator 1) ω =
       (√s)⁻¹ * ∑ x ∈ Icc (-((min ⌊L⌋₊ R : ℕ) : Fin d → ℤ)) (min ⌊L⌋₊ R : ℕ), ω x := by
-  rw [rescaledField, ← Icc_neg_natCast_inter_Icc_neg_natCast, inter_comm, ← filter_mem_eq_inter,
-    sum_filter]
+  have hmin : ((min ⌊L⌋₊ R : ℕ) : Fin d → ℤ) = (⌊L⌋₊ : Fin d → ℤ) ⊓ R := by ext; simp
+  rw [rescaledField, hmin, ← Icc_neg_inter_Icc_neg, inter_comm, ← filter_mem_eq_inter, sum_filter]
   congr 1
   refine sum_congr rfl fun x _ ↦ ?_
   simp_rw [← abs_inv_smul_latticePoint_le_one_iff_mem_Icc hL]

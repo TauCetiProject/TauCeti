@@ -92,7 +92,8 @@ theorem ae_boxGibbs_sum_Icc_eq (N : ℕ) :
     · exact ae_of_all _ fun _ h ↦ absurd hx h
     · exact (ae_boxGibbs_apply_eq_zero J ρ hx).mono fun _ h _ ↦ h
   filter_upwards [h] with ω hω
-  rw [← Finset.Icc_neg_natCast_inter_Icc_neg_natCast]
+  have hmin : ((min N R : ℕ) : Fin d → ℤ) = (N : Fin d → ℤ) ⊓ R := by ext; simp
+  rw [hmin, ← Finset.Icc_neg_inter_Icc_neg]
   refine (Finset.sum_subset Finset.inter_subset_left fun x hx hx' ↦ hω x hx fun hR ↦ ?_).symm
   exact hx' (Finset.mem_inter.mpr ⟨hx, hR⟩)
 
