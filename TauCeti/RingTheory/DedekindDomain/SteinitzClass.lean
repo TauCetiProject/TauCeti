@@ -350,10 +350,8 @@ private theorem steinitzClass_ideal_of_isPrime (P : (Ideal S)⁰) [hP : (P : Ide
     (e.surjective.comp P.mkQ_surjective)
     (.piMap fun _ ↦ LinearMap.exact_subtype_mkQ (P.under R))
     (P.under R).injective_subtype.comp_left (P.under R).mkQ_surjective.comp_left
-  have hR : steinitzClass R (Fin n → R) = 1 := steinitzClass_eq_one_of_free R _
   have hp : steinitzClass R (P.under R) = ClassGroup.mk0 p := steinitzClass_ideal R p
-  rw [hR, mul_one, steinitzClass_pi, Finset.prod_const, Finset.card_univ, Fintype.card_fin, hp] at h
-  rw [h, ClassGroup.relNorm_mk0, hN, map_pow]
+  simpa [hp, hN] using h
 
 /-- **The Steinitz class of an ideal over a smaller Dedekind domain.** For a finite torsion-free
 extension `S` of `R`, a nonzero ideal `I` of `S` has Steinitz class `N_{S/R}(I) · st_R(S)` over
