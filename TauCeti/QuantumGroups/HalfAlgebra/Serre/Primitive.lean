@@ -34,12 +34,12 @@ so there is no nonzero primitive element of degree `δ`. In type `B₂` the two 
 
 ## Main results
 
-* `TauCeti.exists_eq_single_of_isSkewPrimitiveElem`: the degree of a nonzero homogeneous primitive
-  element is a simple root.
-* `TauCeti.braidedAntipodeSquareExponent_eq_zero_of_isSkewPrimitiveElem`: the exponent `e` vanishes
-  in the degree of a nonzero homogeneous primitive element.
-* `TauCeti.eq_zero_of_isSkewPrimitiveElem_of_norm_nonpos`: no nonzero primitive elements in degrees
-  of nonpositive norm.
+* `TauCeti.exists_eq_single_of_halfSerre_isSkewPrimitiveElem`: the degree of a nonzero
+  homogeneous primitive element is a simple root.
+* `TauCeti.braidedAntipodeSquareExponent_eq_zero_of_halfSerre_isSkewPrimitiveElem`: the exponent
+  `e` vanishes in the degree of a nonzero homogeneous primitive element.
+* `TauCeti.eq_zero_of_halfSerre_isSkewPrimitiveElem_of_norm_nonpos`: no nonzero primitive
+  elements in degrees of nonpositive norm.
 
 ## References
 
@@ -62,7 +62,7 @@ local notation "E" => D.toSymmetrizableDatum.braidedAntipodeSquareExponent
 
 /-- **For generic `q`, the degree of a nonzero homogeneous primitive element of the Serre half
 algebra is a simple root.** -/
-theorem exists_eq_single_of_isSkewPrimitiveElem
+theorem exists_eq_single_of_halfSerre_isSkewPrimitiveElem
     (hgen : IsGenericQuantumParameter q) {ν : I →₀ ℕ} {x : HalfSerre D q}
     (hν : x ∈ halfSerreGradedPiece D q ν)
     (hx : let := halfSerreCoalgebra D q hgen.ne_zero
@@ -94,19 +94,19 @@ theorem exists_eq_single_of_isSkewPrimitiveElem
 
 /-- For generic `q`, the degree `ν` of a nonzero homogeneous primitive element of the Serre half
 algebra satisfies `(ν, ν) = Σᵢ 2dᵢνᵢ`. -/
-theorem braidedAntipodeSquareExponent_eq_zero_of_isSkewPrimitiveElem
+theorem braidedAntipodeSquareExponent_eq_zero_of_halfSerre_isSkewPrimitiveElem
     (hgen : IsGenericQuantumParameter q) {ν : I →₀ ℕ} {x : HalfSerre D q}
     (hν : x ∈ halfSerreGradedPiece D q ν)
     (hx : let := halfSerreCoalgebra D q hgen.ne_zero
             fun i _ _ => quantumFactorial_ne_zero (hgen.pow (D.symmetrizer_pos i)) _
           Coalgebra.IsSkewPrimitiveElem K 1 1 x)
     (hx0 : x ≠ 0) : E (toRootLattice ν) = 0 := by
-  obtain ⟨i, rfl⟩ := exists_eq_single_of_isSkewPrimitiveElem hgen hν hx hx0
+  obtain ⟨i, rfl⟩ := exists_eq_single_of_halfSerre_isSkewPrimitiveElem hgen hν hx hx0
   simp [Finsupp.mapRange.addMonoidHom_apply]
 
 /-- For generic `q`, a primitive element of the Serre half algebra whose degree `ν` satisfies
 `(ν, ν) ≤ 0` is zero. -/
-theorem eq_zero_of_isSkewPrimitiveElem_of_norm_nonpos
+theorem eq_zero_of_halfSerre_isSkewPrimitiveElem_of_norm_nonpos
     (hgen : IsGenericQuantumParameter q) {ν : I →₀ ℕ} {x : HalfSerre D q}
     (hν : x ∈ halfSerreGradedPiece D q ν)
     (hx : let := halfSerreCoalgebra D q hgen.ne_zero
@@ -115,7 +115,7 @@ theorem eq_zero_of_isSkewPrimitiveElem_of_norm_nonpos
     (hnorm : D.toSymmetrizableDatum.symmetrizedMatrix.finsuppBilinForm
       (toRootLattice ν) (toRootLattice ν) ≤ 0) : x = 0 := by
   by_contra hx0
-  obtain ⟨i, rfl⟩ := exists_eq_single_of_isSkewPrimitiveElem hgen hν hx hx0
+  obtain ⟨i, rfl⟩ := exists_eq_single_of_halfSerre_isSkewPrimitiveElem hgen hν hx hx0
   refine hnorm.not_gt ?_
   simpa [Finsupp.mapRange.addMonoidHom_apply, Matrix.finsuppBilinForm_single_single,
     SymmetrizableDatum.symmetrizedMatrix_apply_self] using D.symmetrizer_pos i
@@ -153,14 +153,14 @@ theorem halfSerreAntipode_halfSerreAntipode_delta_of_cartan_eq_affineA₁
 
 /-- For generic `q`, for instance `q = t` in `𝔽₂(t)`, the Serre half algebra of type `A₁^(1)` has no
 nonzero primitive element of degree `δ = α₀ + α₁`. -/
-theorem eq_zero_of_isSkewPrimitiveElem_delta_of_cartan_eq_affineA₁
+theorem eq_zero_of_halfSerre_isSkewPrimitiveElem_delta_of_cartan_eq_affineA₁
     (hD : D.cartan = !![2, -2; -2, 2])
     (hgen : IsGenericQuantumParameter q) {x : HalfSerre D q}
     (hδ : x ∈ halfSerreGradedPiece D q (Finsupp.single 0 1 + Finsupp.single 1 1))
     (hx : let := halfSerreCoalgebra D q hgen.ne_zero
             fun i _ _ => quantumFactorial_ne_zero (hgen.pow (D.symmetrizer_pos i)) _
           Coalgebra.IsSkewPrimitiveElem K 1 1 x) : x = 0 :=
-  eq_zero_of_isSkewPrimitiveElem_of_norm_nonpos hgen hδ hx
+  eq_zero_of_halfSerre_isSkewPrimitiveElem_of_norm_nonpos hgen hδ hx
     (norm_delta_eq_zero_of_cartan_eq_affineA₁ hD).le
 
 end AffineA₁

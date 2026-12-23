@@ -153,9 +153,8 @@ theorem halfSerreAugmentation_eq_zero_of_mem {ν : I →₀ ℕ} (hν : ν ≠ 0
 theorem serreSum_mem_wordSpan (i j : I) :
     QuantizedEnvelopingAlgebra.serreSum D q (FreeAlgebra.ι K) i j ∈
       GradedAlgebra.wordSpan K (FreeAlgebra.ι K) (fun i => Finsupp.single i 1)
-        (D.serreLength i j • Finsupp.single i 1 + Finsupp.single j 1) := by
-  rw [QuantizedEnvelopingAlgebra.serreSum_eq_serreSumWithCoefficients]
-  exact QuantizedEnvelopingAlgebra.serreSumWithCoefficients_mem_graded D _
+        (D.serreLength i j • Finsupp.single i 1 + Finsupp.single j 1) :=
+  QuantizedEnvelopingAlgebra.serreSum_mem_graded D q
     (GradedAlgebra.mem_wordSpan_self (FreeAlgebra.ι K) (fun i => Finsupp.single i 1) i)
     (GradedAlgebra.mem_wordSpan_self (FreeAlgebra.ι K) (fun i => Finsupp.single i 1) j)
 
