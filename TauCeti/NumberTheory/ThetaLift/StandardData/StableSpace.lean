@@ -66,6 +66,12 @@ and `O` its integers, the averaged function is `r · Ψ_s` with `r` integer valu
 are normalized with `|χ| = 1`. Here `A` is any Hausdorff topological ring, the averaged function
 takes the values `0` and `Ψ_s`, no bound on `χ` is used, and the average is over a left Haar
 measure, with the orbit of `x` reached by left translation.
+
+`Subring.mem_ker_of_areMatrixPartners` is adapted from the proof of
+`New.Exchange.thetaLarge_eq_smul_of_areMatched` in
+`src/New/Determinant/Exchange/TheoremForPartners.lean` of the same repository and commit, where
+`match_mem_of_stdColDatum` is applied to the kernel of an equivariant lift; here the kernel is that
+of any linear map that is stable under the translations, and the functions are read along `σ`.
 -/
 
 public section
