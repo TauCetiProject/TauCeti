@@ -20,9 +20,10 @@ consists of monic polynomials. The polynomial `X ^ n - X - C a` is monic wheneve
 `Polynomial.Monic.add_of_natDegree_ne` gives monicity of a sum of monic polynomials of
 different degrees.
 
-For monic `p` and `q` of the same degree `g`, `Polynomial.Monic.coeff_pow_sub_pow` computes the
-coefficient of `p ^ n - q ^ n` in degree `(n - 1) g + deg (p - q)`: it is `n` times the leading
-coefficient of `p - q`. Consequently monic `n`-th roots are unique when `n` is a non-zero-divisor
+For monic `p` and `q` of the same degree `g`,
+`Polynomial.Monic.coeff_pow_sub_pow_mul_natDegree_add_natDegree_sub` computes the coefficient of
+`p ^ n - q ^ n` in degree `(n - 1) g + deg (p - q)`: it is `n` times the leading coefficient of
+`p - q`. Consequently monic `n`-th roots are unique when `n` is a non-zero-divisor
 (`Polynomial.Monic.eq_of_pow_eq_pow`).
 -/
 
@@ -81,12 +82,12 @@ variable {S : Type*} [CommRing S]
 /-- Let `p` and `q` be monic polynomials of the same degree `g`. Then `p ^ n - q ^ n` has
 coefficient `n · c` in degree `(n - 1) g + d`, where `c` and `d` are the leading coefficient and
 the degree of `p - q`. -/
-theorem Monic.coeff_pow_sub_pow {p q : S[X]} (hp : p.Monic) (hq : q.Monic)
-    (hpq : p.natDegree = q.natDegree) (n : ℕ) :
+theorem Monic.coeff_pow_sub_pow_mul_natDegree_add_natDegree_sub {p q : S[X]} (hp : p.Monic)
+    (hq : q.Monic) (hpq : p.natDegree = q.natDegree) (n : ℕ) :
     (p ^ n - q ^ n).coeff ((n - 1) * p.natDegree + (p - q).natDegree) =
       n * (p - q).leadingCoeff := by
   rw [← geom_sum₂_mul, coeff_mul_add_eq_of_natDegree_le (natDegree_geom_sum₂_le hp hq hpq n) le_rfl,
-    coeff_geom_sum₂ hp hq hpq n, Polynomial.coeff_natDegree]
+    coeff_geom_sum₂_mul_natDegree hp hq hpq n, Polynomial.coeff_natDegree]
 
 /-- **Monic `n`-th roots are unique** when `n` is a non-zero-divisor: two monic polynomials with
 the same `n`-th power are equal. -/
@@ -99,7 +100,7 @@ theorem Monic.eq_of_pow_eq_pow {p q : S[X]} (hp : p.Monic) (hq : q.Monic) {n : �
   have hpq : p.natDegree = q.natDegree := by
     have := congrArg natDegree h
     rwa [hp.natDegree_pow, hq.natDegree_pow, Nat.mul_right_inj hn0] at this
-  have hc := hp.coeff_pow_sub_pow hq hpq n
+  have hc := hp.coeff_pow_sub_pow_mul_natDegree_add_natDegree_sub hq hpq n
   rw [h, sub_self, coeff_zero, eq_comm, mul_left_mem_nonZeroDivisors_eq_zero_iff hn,
     leadingCoeff_eq_zero, sub_eq_zero] at hc
   exact hc

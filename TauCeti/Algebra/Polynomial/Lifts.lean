@@ -124,7 +124,7 @@ theorem Monic.mem_lifts_of_pow_mem_lifts {n : ℕ} (hn : IsUnit (n : R)) {q : S[
         rw [lifts_iff_liftsRing] at hqn hrl ⊢
         exact sub_mem hqn (pow_mem hrl n)
       obtain ⟨a, ha⟩ := (lifts_iff_coeff_lifts _).1 hsub ((n - 1) * q.natDegree + d)
-      rw [← hd, hq.coeff_pow_sub_pow hr hrq.symm n] at ha
+      rw [← hd, hq.coeff_pow_sub_pow_mul_natDegree_add_natDegree_sub hr hrq.symm n] at ha
       obtain ⟨u, hu⟩ := hn
       refine ⟨↑u⁻¹ * a, ?_⟩
       rw [map_mul, ha, ← mul_assoc, ← map_natCast f n, ← hu, ← map_mul, Units.inv_mul, map_one,

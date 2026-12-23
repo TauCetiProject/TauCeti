@@ -339,8 +339,9 @@ theorem natDegree_geom_sum₂_le (hp : p.Monic) (hq : q.Monic) (hdeg : p.natDegr
 
 /-- The geometric sum of mixed powers of two monic polynomials of equal degree `g` has
 coefficient `n` in degree `(n - 1) g`, since each of its `n` terms is monic of that degree. -/
-theorem coeff_geom_sum₂ (hp : p.Monic) (hq : q.Monic) (hdeg : p.natDegree = q.natDegree)
-    (n : ℕ) : (∑ i ∈ range n, p ^ i * q ^ (n - 1 - i)).coeff ((n - 1) * p.natDegree) = n := by
+theorem coeff_geom_sum₂_mul_natDegree (hp : p.Monic) (hq : q.Monic)
+    (hdeg : p.natDegree = q.natDegree) (n : ℕ) :
+    (∑ i ∈ range n, p ^ i * q ^ (n - 1 - i)).coeff ((n - 1) * p.natDegree) = n := by
   rw [finsetSum_coeff, sum_congr rfl fun i hi ↦ natDegree_pow_mul_pow_of_mem_range hp hq hdeg hi ▸
       ((hp.pow i).mul (hq.pow _)).coeff_natDegree, sum_const, card_range, nsmul_one]
 
@@ -352,7 +353,7 @@ theorem natDegree_geom_sum₂ [CharZero S] (hp : p.Monic) (hq : q.Monic)
   rcases n.eq_zero_or_pos with rfl | hn
   · simp
   refine natDegree_eq_of_le_of_coeff_ne_zero (natDegree_geom_sum₂_le hp hq hdeg n) ?_
-  rw [coeff_geom_sum₂ hp hq hdeg n]
+  rw [coeff_geom_sum₂_mul_natDegree hp hq hdeg n]
   exact_mod_cast hn.ne'
 
 end GeomSum

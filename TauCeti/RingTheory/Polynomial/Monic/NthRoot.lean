@@ -14,10 +14,11 @@ import TauCeti.Algebra.Polynomial.Lifts
 Let `q` be a monic polynomial over a commutative ring `S` and `n` a natural number. The
 coefficients of `q` are determined by those of `q ^ n` whenever `n` can be cancelled, and they can
 be computed from them using only ring operations and division by `n`. The basic identity
-(`Polynomial.Monic.coeff_pow_sub_pow`) compares two monic polynomials `p` and `q` of the same
-degree `g`. Writing `p ^ n - q ^ n = (∑_{i < n} p ^ i q ^ (n - 1 - i)) (p - q)`, the sum has degree
-at most `(n - 1) g` with coefficient `n` there, so `p ^ n - q ^ n` has coefficient `n · c` in
-degree `(n - 1) g + d`, where `c` and `d` are the leading coefficient and the degree of `p - q`.
+(`Polynomial.Monic.coeff_pow_sub_pow_mul_natDegree_add_natDegree_sub`) compares two monic
+polynomials `p` and `q` of the same degree `g`. Writing
+`p ^ n - q ^ n = (∑_{i < n} p ^ i q ^ (n - 1 - i)) (p - q)`, the sum has degree at most `(n - 1) g`
+with coefficient `n` there, so `p ^ n - q ^ n` has coefficient `n · c` in degree `(n - 1) g + d`,
+where `c` and `d` are the leading coefficient and the degree of `p - q`.
 Two consequences, proved in `TauCeti.Algebra.Polynomial.Monic` and
 `TauCeti.Algebra.Polynomial.Lifts`, follow.
 
@@ -51,7 +52,8 @@ unique.
 
 ## References
 
-* M. Caro and H. Pasten, *A Chabauty–Coleman bound for surfaces*, Lemma 5.2 and its proof.
+* J. Caro and H. Pasten, *A Chabauty–Coleman bound for surfaces*, arXiv:2102.01055v2, Lemma 5.2
+  and its proof, pp. 16–17.
 -/
 
 public section
