@@ -112,11 +112,7 @@ private theorem isLeFiberMeasure_dual :
   have hJ : (J).IsHermitian := isHermitian_splitGram_middleGram_one
   have hE : (J * 𝔼)ᴴ * (J * 𝔼) = 1 := by
     rw [conjTranspose_mul, hJ.eq, Matrix.mul_assoc, ← Matrix.mul_assoc J,
-      splitGram_middleGram_one_mul_self, Matrix.one_mul]
-    ext i j
-    induction i using Fin.lastCases <;> induction j using Fin.lastCases <;>
-      simp [Matrix.mul_apply, Matrix.one_apply, Fin.castSucc_ne_last,
-        (Fin.castSucc_ne_last _).symm, eq_comm]
+      splitGram_middleGram_one_mul_self, Matrix.one_mul, besselFrameMatrix_conjTranspose_mul_self]
   have hF : Fᴴ * F = 1 := by
     ext (i | i) (j | j) <;> simp [Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply]
   have hEF : (J * 𝔼)ᴴ * F = 0 := by
