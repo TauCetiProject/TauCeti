@@ -390,7 +390,8 @@ private theorem one_le_four_sub_trace_sq_mul_one_add_cosh_div_two [DiscreteTopol
   have hfin := ProperlyDiscontinuousSMul.finite_setOf_smul_mem (Γ := Γ)
     (isCompact_closedBall z (dist (B • z) z)) z
   refine Set.infinite_range_of_injective hinj (hfin.subset (Set.range_subset_iff.2 fun n ↦ ?_))
-  rw [Set.mem_ofPred_eq, Subgroup.mk_smul, Metric.mem_closedBall, ← abs_of_nonneg (dist_nonneg (x := J n • z)),
+  rw [Set.mem_ofPred_eq, Subgroup.mk_smul, Metric.mem_closedBall,
+    ← abs_of_nonneg (dist_nonneg (x := J n • z)),
     ← abs_of_nonneg (dist_nonneg (x := B • z)), ← Real.cosh_le_cosh, ← hc₀]
   exact hanti.antitone n.zero_le
 
