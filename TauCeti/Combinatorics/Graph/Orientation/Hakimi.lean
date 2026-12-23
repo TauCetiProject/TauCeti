@@ -34,7 +34,8 @@ of inequalities (`Graph.forall_cutBound_endpointBound_iff`).
 
 For a simple graph `G`, the orientations of `Graph.ofSimpleGraph G` are the dart orientations of
 `G` (`SimpleGraph.graphOrientationEquiv`), and the indegree of a vertex is the number of chosen
-darts ending there, so both theorems hold verbatim for dart orientations.
+darts ending there (`SimpleGraph.exists_orientation_indegree_iff_ofSimpleGraph`), so both
+theorems hold verbatim for dart orientations.
 
 ## Main declarations
 
@@ -47,9 +48,6 @@ darts ending there, so both theorems hold verbatim for dart orientations.
   `SimpleGraph.exists_orientation_indegree_eq_iff`: the same two theorems for the dart
   orientations `TauCeti.DoubledQuiver.Orientation` of a finite simple graph, where `E(S)` is the
   set of edges with both ends in `S` and `I(S)` the set of edges with an end in `S`.
-* `SimpleGraph.exists_orientation_indegree_iff_ofSimpleGraph`: a condition on the indegrees is
-  met by some dart orientation exactly when it is met by some orientation of
-  `Graph.ofSimpleGraph G`; both simple-graph theorems are read off from it.
 
 ## References
 
@@ -635,21 +633,7 @@ namespace SimpleGraph
 
 universe u
 
-variable {V : Type u} {G : SimpleGraph V}
-
-/-- A condition on the indegrees holds for some dart orientation of `G`, where the indegree of `v`
-is the number of chosen darts with head `v`, exactly when it holds for some orientation of
-`Graph.ofSimpleGraph G`. -/
-theorem exists_orientation_indegree_iff_ofSimpleGraph
-    [Fintype (Graph.ofSimpleGraph G).edgeSet] (P : (V → ℕ) → Prop) :
-    (∃ o : DoubledQuiver.Orientation G, P fun v ↦ Nat.card {x : G.Dart // x ∈ o ∧ x.snd = v}) ↔
-      ∃ o : (Graph.ofSimpleGraph G).Orientation,
-        P fun v ↦ o.indegree (G.ofSimpleGraphVertexEquiv v) :=
-  G.graphOrientationEquiv.exists_congr_right.symm.trans <| exists_congr fun o ↦ by
-    simp only [graphOrientationEquiv_apply, Graph.Orientation.indegree_eq_natCard,
-      ofSimpleGraphVertexEquiv_apply_val]
-
-variable [DecidableEq V] [Fintype G.edgeSet]
+variable {V : Type u} {G : SimpleGraph V} [DecidableEq V] [Fintype G.edgeSet]
 
 /-- **Bounded-indegree orientations of a simple graph.** For vertex bounds `a ≤ b`, a finite
 simple graph has a dart orientation in which every vertex `v` is the head of between `a v` and
