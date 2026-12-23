@@ -136,7 +136,7 @@ theorem integrableOn_of_laplaceAbscissaOfAbsConv_lt
   exact hx.hasLaplace.integrableOn_of_re_le (by simpa using (EReal.coe_lt_coe_iff.mp hxs).le)
 
 /-- If the Laplace integral converges absolutely at `s`, then `σ_a(f) ≤ Re s`. -/
-theorem laplaceAbscissaOfAbsConv_le_of_integrableOn
+theorem _root_.MeasureTheory.IntegrableOn.laplaceAbscissaOfAbsConv_le
     (h : IntegrableOn (fun t : ℝ ↦ cexp (-s * t) • f t) (Ioi 0)) :
     laplaceAbscissaOfAbsConv f ≤ (s.re : EReal) :=
   sInf_le (mem_image_of_mem _ (h.hasLaplace.integrableOn_of_re_le (s := (s.re : ℂ)) (by simp)))
@@ -146,7 +146,7 @@ for `Re s < σ_a(f)`. -/
 theorem not_integrableOn_of_lt_laplaceAbscissaOfAbsConv
     (h : (s.re : EReal) < laplaceAbscissaOfAbsConv f) :
     ¬ IntegrableOn (fun t : ℝ ↦ cexp (-s * t) • f t) (Ioi 0) :=
-  fun hs ↦ (laplaceAbscissaOfAbsConv_le_of_integrableOn hs).not_gt h
+  fun hs ↦ hs.laplaceAbscissaOfAbsConv_le.not_gt h
 
 /-! ### Comparison of the abscissae -/
 
@@ -170,7 +170,7 @@ theorem ImproperLaplaceConvergent.integrableOn_of_nonneg {f : ℝ → ℝ}
   · rcases le_total T 0 with hT | hT
     · simp [Ioc_eq_empty_of_le hT]
     · exact (intervalIntegrable_iff_integrableOn_Ioc_of_le hT).mp
-        (intervalIntegrable_cexp_neg_mul_smul_of_locallyIntegrableOn hF.locallyIntegrableOn _ hT)
+        (hF.locallyIntegrableOn.intervalIntegrable_cexp_neg_mul_smul _ hT)
   · filter_upwards [eventually_ge_atTop 0] with T hT
     have hnonneg : ∀ᵐ t ∂volume.restrict (Ioc 0 T), 0 ≤ Real.exp (-x * t) * f t :=
       (ae_restrict_of_ae_restrict_of_subset Ioc_subset_Ioi_self hf).mono fun t ht ↦
@@ -188,6 +188,6 @@ theorem laplaceAbscissaOfConv_eq_laplaceAbscissaOfAbsConv_of_nonneg {f : ℝ →
       laplaceAbscissaOfAbsConv (fun t : ℝ ↦ (f t : ℂ)) :=
   (laplaceAbscissaOfConv_le_laplaceAbscissaOfAbsConv _).antisymm <|
     le_laplaceAbscissaOfConv_iff.mpr fun _ hx ↦ by
-      simpa using laplaceAbscissaOfAbsConv_le_of_integrableOn (hx.integrableOn_of_nonneg hf)
+      simpa using (hx.integrableOn_of_nonneg hf).laplaceAbscissaOfAbsConv_le
 
 end TauCeti
