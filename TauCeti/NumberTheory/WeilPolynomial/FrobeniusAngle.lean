@@ -31,7 +31,10 @@ For a Weil `q`-polynomial the angles and `q` determine the complex roots,
 polynomial itself (`TauCeti.IsWeilPolynomial.eq_of_frobeniusAngles_eq`).
 
 The *angle rank* (`TauCeti.angleRank`) is `dim_ℚ span_ℚ ({1} ∪ {θ_i}) - 1`. It vanishes exactly
-when every angle is rational (`TauCeti.angleRank_eq_zero_iff_forall_eq_ratCast`), it is at most
+when every angle is rational (`TauCeti.angleRank_eq_zero_iff_forall_eq_ratCast`), that is, when
+`arg z / π` is rational for every complex root `z` (`TauCeti.angleRank_eq_zero_iff_forall_aroots`);
+for a Weil `q`-polynomial this means that one positive `m` gives `z ^ (2 * m) = q ^ m` for all roots
+(`TauCeti.IsWeilPolynomial.angleRank_eq_zero_iff_exists_pow_eq`). The angle rank is at most
 half the degree (`TauCeti.two_mul_angleRank_le_natDegree`), and it is subadditive on products
 (`TauCeti.angleRank_mul_le`). Every complex root `z` of `P`, in either half-plane, has `arg z / π`
 in this span (`TauCeti.arg_div_pi_mem_span_frobeniusAngles`), and the angle rank is unchanged by the
@@ -259,6 +262,15 @@ private theorem one_le_finrank_span_frobeniusAngles (P : ℤ[X]) :
   rw [← finrank_span_singleton (K := ℚ) (one_ne_zero (α := ℝ))]
   exact Submodule.finrank_mono (span_one_le_span_frobeniusAngles P)
 
+/-- If all Frobenius angles are rational, then they lie with `1` in the `ℚ`-line of `1`. -/
+private theorem span_insert_one_frobeniusAngles_le {P : ℤ[X]}
+    (h : ∀ θ ∈ frobeniusAngles P, ∃ r : ℚ, θ = r) :
+    Submodule.span ℚ (insert (1 : ℝ) {θ | θ ∈ frobeniusAngles P}) ≤ ℚ ∙ (1 : ℝ) := by
+  refine Submodule.span_le.mpr (Set.insert_subset_iff.mpr ⟨Submodule.mem_span_singleton_self _,
+    fun θ hθ => ?_⟩)
+  obtain ⟨r, rfl⟩ := h θ hθ
+  exact Submodule.mem_span_singleton.mpr ⟨r, Rat.smul_one_eq_cast ℝ r⟩
+
 /-- The angle rank vanishes exactly when every Frobenius angle is rational. -/
 theorem angleRank_eq_zero_iff_forall_eq_ratCast {P : ℤ[X]} :
     angleRank P = 0 ↔ ∀ θ ∈ frobeniusAngles P, ∃ r : ℚ, θ = r := by
@@ -272,12 +284,7 @@ theorem angleRank_eq_zero_iff_forall_eq_ratCast {P : ℤ[X]} :
     obtain ⟨r, hr⟩ := Submodule.mem_span_singleton.mp hmem
     exact ⟨r, by rw [← hr, Rat.smul_one_eq_cast]⟩
   · intro h
-    have hle : Submodule.span ℚ (insert (1 : ℝ) {θ | θ ∈ frobeniusAngles P}) ≤ ℚ ∙ (1 : ℝ) := by
-      refine Submodule.span_le.mpr (Set.insert_subset_iff.mpr ⟨Submodule.mem_span_singleton_self _,
-        fun θ hθ => ?_⟩)
-      obtain ⟨r, rfl⟩ := h θ hθ
-      exact Submodule.mem_span_singleton.mpr ⟨r, Rat.smul_one_eq_cast ℝ r⟩
-    exact (Submodule.finrank_mono hle).trans
+    exact (Submodule.finrank_mono (span_insert_one_frobeniusAngles_le h)).trans
       (finrank_span_singleton (K := ℚ) (one_ne_zero (α := ℝ))).le
 
 /-- For every complex root `z` of `P`, also one with `im z < 0`, the number `arg z / π` lies in the
@@ -299,6 +306,50 @@ theorem arg_div_pi_mem_span_frobeniusAngles {P : ℤ[X]} {z : ℂ} (hz : z ∈ P
     Submodule.subset_span (Set.mem_insert_of_mem _
       (mem_frobeniusAngles.mpr ⟨conj z, hconj, by simpa using him.le, rfl⟩))
   rwa [harg, neg_div, neg_mem_iff] at hmem
+
+/-- The angle rank of `P` is zero exactly when `arg z / π` is rational for every
+complex root `z`, including those below the real axis. -/
+theorem angleRank_eq_zero_iff_forall_aroots {P : ℤ[X]} :
+    angleRank P = 0 ↔ ∀ z ∈ P.aroots ℂ, ∃ r : ℚ, arg z / Real.pi = r := by
+  rw [angleRank_eq_zero_iff_forall_eq_ratCast]
+  constructor
+  · intro h z hz
+    obtain ⟨r, hr⟩ := Submodule.mem_span_singleton.mp
+      (span_insert_one_frobeniusAngles_le h (arg_div_pi_mem_span_frobeniusAngles hz))
+    exact ⟨r, by rw [← hr, Rat.smul_one_eq_cast]⟩
+  · intro h θ hθ
+    obtain ⟨z, hz, -, rfl⟩ := mem_frobeniusAngles.mp hθ
+    exact h z hz
+
+/-- For a Weil `q`-polynomial and a root `z`, the angle `arg z / π` is rational exactly when
+`z ^ (2 * m) = q ^ m` for some positive `m`. -/
+theorem IsWeilPolynomial.exists_arg_div_pi_eq_ratCast_iff {q : ℕ} {P : ℤ[X]}
+    (hP : IsWeilPolynomial q P) {z : ℂ} (hz : z ∈ P.aroots ℂ) :
+    (∃ r : ℚ, arg z / Real.pi = r) ↔ ∃ m : ℕ, 0 < m ∧ z ^ (2 * m) = (q : ℂ) ^ m := by
+  have h (m : ℕ) : (‖z‖ : ℂ) ^ (2 * m) = (q : ℂ) ^ m := by
+    rw [pow_mul, hP.norm_eq_of_mem_aroots hz, ← ofReal_pow, Real.sq_sqrt (Nat.cast_nonneg q),
+      ofReal_natCast]
+  simp only [Complex.exists_arg_div_pi_eq_ratCast_iff, h]
+
+/-- A Weil `q`-polynomial has angle rank zero exactly when there is one positive `m` with
+`z ^ (2 * m) = q ^ m` for all its complex roots `z`. -/
+theorem IsWeilPolynomial.angleRank_eq_zero_iff_exists_pow_eq {q : ℕ} {P : ℤ[X]}
+    (hP : IsWeilPolynomial q P) :
+    angleRank P = 0 ↔ ∃ m : ℕ, 0 < m ∧ ∀ z ∈ P.aroots ℂ, z ^ (2 * m) = (q : ℂ) ^ m := by
+  rw [angleRank_eq_zero_iff_forall_aroots]
+  constructor
+  · intro h
+    have h' : ∀ z, ∃ m : ℕ, 0 < m ∧ (z ∈ P.aroots ℂ → z ^ (2 * m) = (q : ℂ) ^ m) := fun z => by
+      by_cases hz : z ∈ P.aroots ℂ
+      · obtain ⟨m, hm, hzm⟩ := (hP.exists_arg_div_pi_eq_ratCast_iff hz).mp (h z hz)
+        exact ⟨m, hm, fun _ => hzm⟩
+      · exact ⟨1, one_pos, fun h => absurd h hz⟩
+    choose m hm hpow using h'
+    refine ⟨∏ z ∈ (P.aroots ℂ).toFinset, m z, Finset.prod_pos fun z _ => hm z, fun z hz => ?_⟩
+    obtain ⟨k, hk⟩ := Finset.dvd_prod_of_mem m (Multiset.mem_toFinset.mpr hz)
+    rw [hk, ← mul_assoc, pow_mul, hpow z hz, ← pow_mul]
+  · rintro ⟨m, hm, h⟩ z hz
+    exact (hP.exists_arg_div_pi_eq_ratCast_iff hz).mpr ⟨m, hm, h z hz⟩
 
 /-- A Weil power with positive exponent has the same angle rank as the original monic
 polynomial. -/

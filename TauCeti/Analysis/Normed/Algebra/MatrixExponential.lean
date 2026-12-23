@@ -347,7 +347,8 @@ theorem det_exp (A : Matrix n n 𝕂) : det (exp A) = exp (trace A) := by
   have hf0 : HasDerivAt f (trace A) 0 := by
     have hexp := hasDerivAt_exp_smul_const (𝕂 := 𝕂) A 0
     simp only [zero_smul, exp_zero, one_mul] at hexp
-    exact hasFDerivAt_det_one.comp_hasDerivAt_of_eq (0 : 𝕂) hexp (by simp)
+    exact (hasFDerivAt_det_one.comp_hasDerivAt_of_eq (0 : 𝕂) hexp (by simp)).congr_deriv
+      (traceCLM_apply 𝕂 A)
   have hf (t : 𝕂) : HasDerivAt f (f t * trace A) t := by
     have hshift : f = fun s => f t * f (s - t) := by
       funext s

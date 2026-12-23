@@ -10,7 +10,6 @@ public import Mathlib.Analysis.Analytic.Constructions
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.Analysis.Analytic.ConvergenceRadius
-import TauCeti.Topology.Instances.RealVectorSpace
 
 /-!
 # Integrating an analytic function over a family of contractions
@@ -163,7 +162,9 @@ theorem AnalyticAt.intervalIntegral_smul_comp {f : E → F} {c : E} (hf : Analyt
     (hg : IntervalIntegrable g volume a b) :
     AnalyticAt 𝕜 (fun z ↦ ∫ t in a..b, g t • f (c + L t (z - c))) c := by
   by_cases hF : CompleteSpace F
-  · have := ContinuousConstSMul.smulCommClass_real 𝕜 F
+  · have : SMulCommClass 𝕜 ℝ F :=
+      ⟨fun s r x ↦ map_real_smul (DistribSMul.toAddMonoidHom F s)
+        (continuous_const_smul s) r x⟩
     obtain ⟨k, hk⟩ := NormedField.exists_lt_norm 𝕜 (max C 1)
     have hk₀ : 0 < ‖k‖ := (zero_lt_one.trans_le (le_max_right C 1)).trans hk
     have hkne : k ≠ 0 := norm_pos_iff.mp hk₀

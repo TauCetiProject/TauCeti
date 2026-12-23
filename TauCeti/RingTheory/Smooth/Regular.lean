@@ -34,6 +34,9 @@ regularity ascends by `TauCeti.IsRegularLocalRing.of_flat_of_formallyUnramified`
   presented algebra over a regular ring at a prime where it is smooth is a regular local ring;
 * `TauCeti.IsRegularRing.of_smooth`: a smooth algebra over a regular ring is a regular ring, and
   `TauCeti.isRegularRing_quotient_map_of_smooth`: so is `S ⧸ I S` when `R ⧸ I` is regular.
+* `TauCeti.isRegularLocalRing_localization_tensorProduct_of_smooth`: if `A[1/s]` is smooth over
+  `R[1/s]` and `R'[1/s]` is regular, the local rings of `A ⊗[R] R'` at primes not containing `s`
+  are regular.
 * `TauCeti.IsRegularLocalRing.of_formallySmooth`: a local algebra, essentially of finite type and
   formally smooth over a regular ring, is a regular local ring.
 * `TauCeti.Excellence.mem_regularLocus_of_mem_smoothLocus`: a prime of an algebra essentially of
@@ -114,6 +117,56 @@ theorem isRegularRing_quotient_map_of_smooth [Algebra.Smooth R S] (I : Ideal R)
     [IsRegularRing (R ⧸ I)] : IsRegularRing (S ⧸ I.map (algebraMap R S)) := by
   have := IsRegularRing.of_smooth (R := R ⧸ I) (S := (R ⧸ I) ⊗[R] S)
   exact .of_ringEquiv (Algebra.TensorProduct.quotIdealMapEquivQuotTensor S I).toRingEquiv.symm
+
+section BaseChange
+
+variable {R' A : Type*} [CommRing R'] [CommRing A] [Algebra R R'] [Algebra R A]
+  (s : R) (K K' : Type*) [CommRing K] [Algebra R K] [IsLocalization.Away s K]
+  [CommRing K'] [Algebra R' K'] [IsLocalization.Away (algebraMap R R' s) K']
+
+/-- **Regularity away from `s`.** Let `K = R[1/s]` and `K' = R'[1/s]`. If the generic fibre
+`K ⊗[R] A` is smooth over `K` and `K'` is a regular ring, then the localization of `A ⊗[R] R'` at
+every prime not containing `s` is a regular local ring. -/
+theorem isRegularLocalRing_localization_tensorProduct_of_smooth [IsRegularRing K']
+    [Algebra.Smooth K (K ⊗[R] A)] (Q : Ideal (A ⊗[R] R')) [Q.IsPrime]
+    (hQ : algebraMap R (A ⊗[R] R') s ∉ Q) : IsRegularLocalRing (Localization.AtPrime Q) := by
+  -- `K'` is a `K`-algebra, and `K' ⊗[K] (K ⊗[R] A) = K' ⊗[R] A` is smooth over `K'`.
+  let : Algebra R K' := ((algebraMap R' K').comp (algebraMap R R')).toAlgebra
+  have : IsScalarTower R R' K' := .of_algebraMap_eq' rfl
+  have hs : IsUnit (algebraMap R K' s) :=
+    IsLocalization.Away.algebraMap_isUnit (S := K') (algebraMap R R' s)
+  let : Algebra K K' := (IsLocalization.Away.lift s hs).toAlgebra
+  have : IsScalarTower R K K' := .of_algebraMap_eq fun r ↦
+    (IsLocalization.Away.lift_eq s hs r).symm
+  have : IsRegularRing (K' ⊗[K] (K ⊗[R] A)) := IsRegularRing.of_smooth (R := K')
+  have : IsRegularRing (A ⊗[R] K') := .of_ringEquiv
+    ((Algebra.TensorProduct.cancelBaseChange R K K' K' A).toRingEquiv.trans
+      (Algebra.TensorProduct.comm R K' A).toRingEquiv)
+  -- `A ⊗[R] K'` is the localization of `A ⊗[R] R'` away from `s`.
+  let : Algebra (A ⊗[R] R') (A ⊗[R] K') :=
+    (Algebra.TensorProduct.map (AlgHom.id A A) (IsScalarTower.toAlgHom R R' K')).toAlgebra
+  have : IsScalarTower A (A ⊗[R] R') (A ⊗[R] K') := .of_algebraMap_eq fun a ↦ by
+    simp [RingHom.algebraMap_toAlgebra, Algebra.TensorProduct.algebraMap_apply]
+  have : IsLocalization.Away (algebraMap R (A ⊗[R] R') s) (A ⊗[R] K') := by
+    have hM : (Submonoid.powers (algebraMap R R' s)).map
+        (Algebra.TensorProduct.includeRight (R := R) (A := A)) =
+        Submonoid.powers (algebraMap R (A ⊗[R] R') s) := by
+      simp [Algebra.TensorProduct.algebraMap_apply, Algebra.TensorProduct.tmul_one_eq_one_tmul]
+    rw [IsLocalization.Away, ← hM]
+    exact IsLocalization.tensorProduct_tensorProduct_right R A _ K'
+      (by ext; simp [RingHom.algebraMap_toAlgebra])
+  -- `Q` comes from the regular localization `A ⊗[R] K'`.
+  obtain ⟨q, hq⟩ : (⟨Q, ‹_›⟩ : PrimeSpectrum (A ⊗[R] R')) ∈
+      Set.range (PrimeSpectrum.comap (algebraMap (A ⊗[R] R') (A ⊗[R] K'))) := by
+    rwa [PrimeSpectrum.localization_away_comap_range _ (algebraMap R (A ⊗[R] R') s),
+      SetLike.mem_coe, PrimeSpectrum.mem_basicOpen]
+  refine (Excellence.mem_regularLocus (p := ⟨Q, ‹_›⟩)).mp ?_
+  rw [← hq, ← Set.mem_preimage,
+    (Submonoid.powers (algebraMap R (A ⊗[R] R') s)).preimage_comap_regularLocus,
+    Excellence.regularLocus_eq_univ]
+  trivial
+
+end BaseChange
 
 /-- A local algebra, essentially of finite type and formally smooth over a regular ring, is a
 regular local ring: it is the localization at a prime of a finitely presented algebra which is

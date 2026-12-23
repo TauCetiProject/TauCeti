@@ -42,7 +42,10 @@ variable (𝕜 E : Type*) [NontriviallyNormedField 𝕜] [NormedAddCommGroup E]
   [NormedSpace ℝ E] [NormedSpace 𝕜 E] [CompleteSpace E]
   (p : ℝ≥0∞) [Fact (1 ≤ p)]
 
-local instance : SMulCommClass 𝕜 ℝ E := ContinuousConstSMul.smulCommClass_real 𝕜 E
+local instance : SMulCommClass ℝ 𝕜 E :=
+  (ContinuousConstSMul.smulCommClass_real 𝕜 E).symm
+
+local instance : SMulCommClass 𝕜 ℝ E := SMulCommClass.symm ℝ 𝕜 E
 
 /-- The cancellative Haar projection on a single cell of a shifted dyadic grid, as an
 operator on Bochner `Lᵖ` of the line. -/

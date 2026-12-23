@@ -108,6 +108,12 @@ open scoped InnerProductSpace Topology
 
 namespace TauCeti
 
+local instance realScalarComm {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedSpace ℝ E] :
+    SMulCommClass ℝ 𝕜 E := by
+  have := ContinuousConstSMul.smulCommClass_real 𝕜 E
+  exact SMulCommClass.symm 𝕜 ℝ E
+
 section Action
 
 variable {𝕜 G E X : Type*} [RCLike 𝕜] [Group G] [NormedAddCommGroup E] [NormedSpace 𝕜 E]

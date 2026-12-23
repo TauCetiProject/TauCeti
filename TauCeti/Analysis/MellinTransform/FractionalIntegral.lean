@@ -460,6 +460,8 @@ theorem fractionalIntegral_sub {μ x : ℝ} {g₁ g₂ : ℝ → E}
 theorem fractionalIntegral_smul {𝕜 : Type*} [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 E]
     (μ : ℝ) (c : 𝕜) (g : ℝ → E) (x : ℝ) :
     fractionalIntegral μ (fun t ↦ c • g t) x = c • fractionalIntegral μ g x := by
+  -- `c • ·` is additive and continuous, hence `ℝ`-linear
+  have := (ContinuousConstSMul.smulCommClass_real 𝕜 E).symm
   simp only [fractionalIntegral_def, smul_comm _ c, intervalIntegral.integral_smul]
 
 /-- The fractional integral of a scalar function times a constant vector. -/

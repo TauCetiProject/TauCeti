@@ -152,6 +152,7 @@ variable {A : Type*} [NonUnitalNormedRing A] [NormedSpace ℝ A]
   {α : ℝ≥0} {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 attribute [local instance] NonUnitalNonAssocRing.isScalarTower_real
+  NonUnitalNonAssocRing.smulCommClass_real
 
 /-- Pointwise multiplication on the bounded `C^{1,α}` space. -/
 noncomputable instance instMul : Mul (C1HolderSpace α E A) :=

@@ -51,6 +51,10 @@ variable {S 𝕜 X Y : Type*} [MeasurableSpace S] {μ : Measure S} [Nontrivially
   [NormedAddCommGroup Y] [NormedSpace 𝕜 Y] [CompleteSpace Y]
   [NormedSpace ℝ Y]
 
+local instance : SMulCommClass ℝ 𝕜 Y := by
+  have := ContinuousConstSMul.smulCommClass_real 𝕜 Y
+  exact SMulCommClass.symm 𝕜 ℝ Y
+
 /-- Integrate an operator field orbitwise. Integrability of each orbit suffices for
 the resulting linear operator to be bounded, even on an arbitrary measure space. -/
 noncomputable def orbitIntegralCLM (A : S → X →L[𝕜] Y)
@@ -120,6 +124,10 @@ namespace TauCeti
 variable {𝕜 X E F : Type*} [NontriviallyNormedField 𝕜] [MeasurableSpace X]
   [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
   [NormedAddCommGroup F] [NormedSpace 𝕜 F] [NormedSpace ℝ F] {μ : Measure X}
+
+local instance : SMulCommClass ℝ 𝕜 F := by
+  have := ContinuousConstSMul.smulCommClass_real 𝕜 F
+  exact SMulCommClass.symm 𝕜 ℝ F
 
 variable (K : X → E →L[𝕜] F)
 

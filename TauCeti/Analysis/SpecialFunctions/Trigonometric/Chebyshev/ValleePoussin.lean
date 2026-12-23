@@ -211,6 +211,7 @@ theorem valleePoussinMean_sub (n : ℕ) (hf : IntervalIntegrable (fun s ↦ f (c
 theorem valleePoussinMean_smul {𝕜 : Type*} [NormedDivisionRing 𝕜] [Module 𝕜 E]
     [NormSMulClass 𝕜 E] (c : 𝕜) (f : ℝ → E) (n : ℕ) :
     valleePoussinMean (c • f) n = c • valleePoussinMean f n := by
+  have := (ContinuousConstSMul.smulCommClass_real 𝕜 E).symm
   funext x
   simp [valleePoussinMean_def, smul_sum, smul_comm _ c]
 

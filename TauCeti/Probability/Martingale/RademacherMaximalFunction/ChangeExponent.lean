@@ -115,6 +115,7 @@ private def columnLpₗ (N : ℕ) : (Fin (N + 1) → X) →ₗ[ℝ] ColumnLp �
     unfold columnFun
     simp [smul_add, sum_add_distrib]
   map_smul' r x := by
+    have := (ContinuousConstSMul.smulCommClass_real 𝕜 X).symm
     ext a ε
     simp [columnFun, smul_sum, smul_comm r]
 

@@ -80,6 +80,8 @@ theorem riemannLiouvilleDeriv_congr {α T x : ℝ} {f g : ℝ → E} (h : EqOn f
 theorem riemannLiouvilleDeriv_const_smul {𝕜 : Type*} [NontriviallyNormedField 𝕜]
     [NormedSpace 𝕜 E] (α : ℝ) (c : 𝕜) (f : ℝ → E) (x : ℝ) :
     riemannLiouvilleDeriv α (fun t ↦ c • f t) x = c • riemannLiouvilleDeriv α f x := by
+  -- `c • ·` is additive and continuous, hence `ℝ`-linear
+  have := (ContinuousConstSMul.smulCommClass_real 𝕜 E).symm
   simp only [riemannLiouvilleDeriv_def, funext (fractionalIntegral_smul _ c f),
     iteratedDeriv_fun_const_smul_field]
 

@@ -86,6 +86,7 @@ theorem lt_smoothMaximalFunction_iff {μ : Measure E} {φ : E → 𝕜} {f : E �
 /-- Scalar multiplication pulls out of `smoothMaximalFunction` as `‖c‖ₑ`. -/
 @[simp] theorem smoothMaximalFunction_const_smul (μ : Measure E) (φ : E → 𝕜) (c : 𝕜) (f : E → F)
     (x : E) : smoothMaximalFunction μ φ (c • f) x = ‖c‖ₑ * smoothMaximalFunction μ φ f x := by
+  have : SMulCommClass ℝ 𝕜 F := (ContinuousConstSMul.smulCommClass_real 𝕜 F).symm
   simp only [smoothMaximalFunction, ENNReal.mul_iSup]
   refine iSup_congr fun t => iSup_congr fun _ => ?_
   simpa [eNorm_smul] using congrArg (‖· x‖ₑ) (convolution_smul (L := lsmul 𝕜 𝕜) (μ := μ)

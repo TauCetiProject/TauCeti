@@ -60,7 +60,8 @@ variable (K) in
 defined because `K` acts linearly on `V`. -/
 def fiberScaling (t : ℝ) : BalancedProduct K K.RightTranslation V →
     BalancedProduct K K.RightTranslation V :=
-  mapRight (fun v : V ↦ t • v) fun k v ↦ smul_comm t k v
+  mapRight (fun v : V ↦ t • v) fun k v ↦
+    ((ContinuousConstSMul.smulCommClass_real K V).smul_comm k t v).symm
 
 /-- Fibre scaling sends `[g, v]` to `[g, t • v]`. -/
 @[simp]

@@ -11,7 +11,6 @@ import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import TauCeti.Analysis.SpecialFunctions.Integrals.HalfLineRational
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Analysis.SpecialFunctions.Sqrt
-import TauCeti.Topology.Instances.RealVectorSpace
 
 /-!
 # The Euclidean Abel transform of a radial profile
@@ -131,6 +130,10 @@ theorem euclideanAbelTransform_neg (f : ℝ → F) (x : ℝ) :
 theorem euclideanAbelTransform_const_smul {𝕜 : Type*} [NormedDivisionRing 𝕜] [Module 𝕜 F]
     [NormSMulClass 𝕜 F] (c : 𝕜) (f : ℝ → F) (x : ℝ) :
     euclideanAbelTransform (fun r ↦ c • f r) x = c • euclideanAbelTransform f x := by
+  -- `c • ·` is additive and continuous, hence `ℝ`-linear
+  have : SMulCommClass ℝ 𝕜 F :=
+    ⟨fun r c v ↦
+      (map_real_smul (DistribSMul.toAddMonoidHom F c) (continuous_const_smul c) r v).symm⟩
   simp only [euclideanAbelTransform_eq_integral_sqrt, integral_smul, smul_comm (2 : ℝ) c]
 
 /-- For `0 ≤ r ≤ x` the Abel transform is an integral over `(r, ∞)`,

@@ -103,6 +103,12 @@ open scoped ENNReal
 
 namespace MeasureTheory.Lp
 
+local instance realScalarComm {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedSpace ℝ E] :
+    SMulCommClass ℝ 𝕜 E := by
+  have := ContinuousConstSMul.smulCommClass_real 𝕜 E
+  exact SMulCommClass.symm 𝕜 ℝ E
+
 section LeftInvariant
 
 variable {G E : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [MeasurableSpace G]

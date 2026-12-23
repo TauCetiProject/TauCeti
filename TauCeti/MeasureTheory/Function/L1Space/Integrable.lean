@@ -14,7 +14,6 @@ public import Mathlib.Topology.MetricSpace.HausdorffDistance
 import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Integral.Bochner.Set
 import Mathlib.Tactic.NormNum
-import TauCeti.Topology.Instances.RealVectorSpace
 import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
@@ -105,6 +104,9 @@ unweighted factor (`MeasureTheory.Integrable.of_mul_lower_bound`). A weight fixi
 vector `v` under an integrated family of linear isometries, `∫ k x • A x v = v`, is integrable
 when the orbit `x ↦ A x v` is a.e. strongly measurable
 (`TauCeti.integrable_kernel_of_integral_smul_eq_self`).
+
+Over a finite measure, a function at finite `Lᵖ` distance from an integrable one is integrable, for
+`p ≥ 1` (`MeasureTheory.Integrable.of_eLpNorm_sub_lt_top`).
 
 The reciprocal of a density over a finite base measure is integrable under the weighted measure,
 even when that measure is infinite (`AEMeasurable.integrable_inv_toReal_withDensity`).
@@ -475,6 +477,14 @@ theorem integrable_of_forall_notMem_eq_zero_of_norm_le {α E : Type*} [Measurabl
   IntegrableOn.integrable_of_forall_notMem_eq_zero
     (hg.mono' hf (ae_restrict_of_forall_mem hs hfg)) hf0
 
+/-- Over a finite measure, a function at finite `Lᵖ` distance from an integrable one is integrable,
+for `p ≥ 1`. -/
+theorem Integrable.of_eLpNorm_sub_lt_top {X E : Type*} [MeasurableSpace X] {μ : Measure X}
+    [IsFiniteMeasure μ] [NormedAddCommGroup E] {f g : X → E} {p : ℝ≥0∞} (hg : Integrable g μ)
+    (hp : 1 ≤ p) (h : eLpNorm (fun x ↦ f x - g x) p μ < ∞) : Integrable f μ := by
+  have hfg := ((memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le hp).ne').2 h).integrable hp
+  exact (hfg.add hg).congr (.of_forall fun x ↦ sub_add_cancel (f x) (g x))
+
 open Filter Topology in
 /-- For a finite measure, a function that is approximated almost everywhere to within every
 `ε > 0` by integrable functions is integrable. -/
@@ -548,7 +558,7 @@ theorem withDensitySMulLI_smul {𝕜 : Type*} [NormedRing 𝕜] [Module 𝕜 E] 
   rcases eq_or_ne (w x) 0 with hx | hx
   · simp [hx]
   · rw [h₁ (ENNReal.coe_ne_zero.2 hx), Pi.smul_apply, NNReal.smul_def, NNReal.smul_def]
-    exact smul_comm _ _ _
+    exact (map_real_smul (DistribSMul.toAddMonoidHom E c) (continuous_const_smul c) _ _).symm
 
 /-- Multiplication by a weight `w` vanishing only on a `μ`-null set maps `L¹(w μ)` onto `L¹(μ)`:
 the preimage of `f` is `w⁻¹ • f`. -/

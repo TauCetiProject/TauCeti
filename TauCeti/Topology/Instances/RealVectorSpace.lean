@@ -27,17 +27,13 @@ the resulting continuous bilinear map is bounded, so a continuous action of a no
 a real normed space satisfies `‖r • x‖ ≤ C * ‖r‖ * ‖x‖` for some `C`.
 
 For a Hausdorff real topological vector space with separately continuous ring multiplication,
-`NonUnitalNonAssocRing.isScalarTower_real` gives scalar compatibility in the first slot.
-Compatibility in the second slot follows from the automatic `TauCeti.smulCommClass_real`
-instance below.
-Likewise, a scalar type acting on a Hausdorff real topological vector space by continuous additive maps
+`map_real_smul` gives scalar compatibility in both slots:
+`NonUnitalNonAssocRing.isScalarTower_real` and `NonUnitalNonAssocRing.smulCommClass_real`.
+Likewise, a monoid acting on a Hausdorff real topological vector space by continuous additive maps
 acts by real-linear maps, so its action commutes with real scalars
 (`ContinuousConstSMul.smulCommClass_real`), and a ring that is a real topological vector space
 acting continuously on a Hausdorff real topological vector space forms a scalar tower with `ℝ`
 (`ContinuousSMul.isScalarTower_real`).
-
-The reverse commutation direction for any such continuous distributive scalar action is
-registered automatically by `TauCeti.smulCommClass_real`.
 -/
 
 public section
@@ -77,26 +73,25 @@ theorem isScalarTower_real : IsScalarTower ℝ A A := by
   intro r a b
   exact map_real_smul (AddMonoidHom.mulRight b) (continuous_mul_const b) r a
 
+/-- On a Hausdorff real topological vector space, separately continuous ring multiplication
+is real-linear in its second argument. -/
+theorem smulCommClass_real : SMulCommClass ℝ A A := by
+  constructor
+  intro r a b
+  exact (map_real_smul (AddMonoidHom.mulLeft a) (continuous_const_mul a) r b).symm
+
 end NonUnitalNonAssocRing
 
 namespace ContinuousConstSMul
 
-/-- A scalar type acting on a Hausdorff real topological vector space by continuous additive maps acts by
+/-- A monoid acting on a Hausdorff real topological vector space by continuous additive maps acts by
 real-linear maps: its action commutes with real scalars. -/
-theorem smulCommClass_real (M F : Type*) [AddCommGroup F] [TopologicalSpace F]
-    [Module ℝ F] [ContinuousSMul ℝ F] [T2Space F] [DistribSMul M F] [ContinuousConstSMul M F] :
+theorem smulCommClass_real (M F : Type*) [Monoid M] [AddCommGroup F] [TopologicalSpace F]
+    [Module ℝ F] [ContinuousSMul ℝ F] [T2Space F] [DistribMulAction M F] [ContinuousConstSMul M F] :
     SMulCommClass M ℝ F :=
   ⟨fun m r x ↦ map_real_smul (DistribSMul.toAddMonoidHom F m) (continuous_const_smul m) r x⟩
 
 end ContinuousConstSMul
-
-/-- A continuous distributive scalar action commutes with continuous real scalar
-multiplication. -/
-instance (priority := 900) TauCeti.smulCommClass_real {M F : Type*}
-    [AddCommGroup F] [TopologicalSpace F] [T2Space F] [Module ℝ F]
-    [ContinuousSMul ℝ F] [DistribSMul M F] [ContinuousConstSMul M F] : SMulCommClass ℝ M F :=
-  haveI := ContinuousConstSMul.smulCommClass_real M F
-  SMulCommClass.symm M ℝ F
 
 namespace ContinuousSMul
 

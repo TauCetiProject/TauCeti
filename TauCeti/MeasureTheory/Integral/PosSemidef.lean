@@ -95,6 +95,7 @@ theorem dotProduct_mulVec_integral {α ι κ 𝕜 : Type*} [MeasurableSpace α] 
     (hint : ∀ i j, Integrable (fun x => M x i j) μ) (b : ι → 𝕜) (c : κ → 𝕜) :
     b ⬝ᵥ ((Matrix.of fun i j => ∫ x, M x i j ∂μ) *ᵥ c) = ∫ x, b ⬝ᵥ (M x *ᵥ c) ∂μ := by
   let := NonUnitalNonAssocRing.isScalarTower_real 𝕜
+  let := NonUnitalNonAssocRing.smulCommClass_real 𝕜
   have hrow (i) := integrable_finsetSum Finset.univ fun j _ => (hint i j).mul_const (c j)
   simp only [dotProduct, Matrix.mulVec, Matrix.of_apply]
   rw [integral_finsetSum _ fun i _ => (hrow i).const_mul _]

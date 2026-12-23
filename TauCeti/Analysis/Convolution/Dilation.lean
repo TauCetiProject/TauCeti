@@ -44,6 +44,7 @@ theorem convolution_inv_pow_finrank_smul_comp_inv_smul (φ : E → 𝕜) (f : E 
       (fun y => (s ^ finrank ℝ E)⁻¹ • f (s⁻¹ • y))) x =
     (s ^ finrank ℝ E)⁻¹ •
       ((fun y => ((t / s) ^ finrank ℝ E)⁻¹ • φ ((t / s)⁻¹ • y)) ⋆[lsmul 𝕜 𝕜, μ] f) (s⁻¹ • x) := by
+  have : SMulCommClass ℝ 𝕜 F := (ContinuousConstSMul.smulCommClass_real 𝕜 F).symm
   have : IsScalarTower ℝ 𝕜 F := ContinuousSMul.isScalarTower_real 𝕜 F
   have hsn : 0 < s ^ finrank ℝ E := pow_pos hs _
   simp only [convolution_def, lsmul_apply]

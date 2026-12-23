@@ -139,6 +139,7 @@ theorem tendsto_integral_mul_of_integral_norm_sub {A : Type*} [NonUnitalNormedRi
     (hconv : Tendsto (fun n ↦ ∫ x, ‖wn n x - w x‖ ∂μ) l (𝓝 0)) :
     Tendsto (fun n ↦ ∫ x, wn n x * R x ∂μ) l (𝓝 (∫ x, w x * R x ∂μ)) := by
   have := NonUnitalNonAssocRing.isScalarTower_real A
+  have := NonUnitalNonAssocRing.smulCommClass_real A
   have hnorm (r : A) : ‖(ContinuousLinearMap.mul ℝ A).flip r‖ ≤ ‖r‖ :=
     ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg r) fun u ↦ by
       rw [ContinuousLinearMap.flip_apply, ContinuousLinearMap.mul_apply', mul_comm ‖r‖]

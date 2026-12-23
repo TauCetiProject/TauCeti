@@ -38,6 +38,7 @@ variable {Ω E : Type*} {m m₀ : MeasurableSpace Ω} {μ : Measure Ω}
 /-- Relative conditional expectation as a contractive continuous linear operator on Lᵖ.
 It is characterized by `isRelativeCondExp_relativeCondExpLpCLM`. -/
 def relativeCondExpLpCLM : Lp E p μ →L[𝕜] Lp E p μ := by
+  have := (ContinuousConstSMul.smulCommClass_real 𝕜 E).symm
   let g (f : Lp E p μ) := ((Lp.memLp f).sigmaIntegrable hm Fact.out).exists_isRelativeCondExp hm
   let T (f : Lp E p μ) := ((g f).choose_spec.memLp Fact.out (Lp.memLp f)).toLp (g f).choose
   have hT (f : Lp E p μ) : IsRelativeCondExp hm μ f (T f) :=

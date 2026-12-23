@@ -13,9 +13,11 @@ import Mathlib.Topology.ShrinkingLemma
 /-!
 # Locally finite families
 
-A locally finite family of sets stays locally finite when it is reindexed along the first
-projection `ι × κ → ι` with `κ` finite (`LocallyFinite.comp_fst`), and more generally along
-`(Σ i, κ i) → ι` with every `κ i` finite (`LocallyFinite.comp_sigma_fst`). Together with
+Given a locally finite family `f` and, for each `i`, a locally finite family `k ↦ g i k` of
+subsets of `f i`, all the members `g i k`, indexed by `Σ i, κ i`, form a locally finite family
+(`LocallyFinite.sigma`). In particular a locally finite family of sets stays locally finite when it
+is reindexed along `(Σ i, κ i) → ι` with every `κ i` finite (`LocallyFinite.comp_sigma_fst`), or
+along the first projection `ι × κ → ι` with `κ` finite (`LocallyFinite.comp_fst`). Together with
 `LocallyFinite.subset`, this makes a family indexed by `ι × κ` whose `(i, k)`-th member lies in
 the `i`-th member of a locally finite family locally finite. Dually, the pointwise union of
 finitely many locally finite families is locally finite (`LocallyFinite.iUnion`), as is the family
@@ -50,14 +52,30 @@ namespace LocallyFinite
 
 variable {ι κ X : Type*} [TopologicalSpace X] {f : ι → Set X}
 
+/-- Let `f` be a locally finite family and, for each `i`, let `g i` be a locally finite family of
+subsets of `f i`. Then all the members `g i k`, indexed by `Σ i, κ i`, form a locally finite
+family. Neither the base nor the fibres need be finite. -/
+protected theorem sigma {κ : ι → Type*} {g : ∀ i, κ i → Set X} (hf : LocallyFinite f)
+    (hg : ∀ i, LocallyFinite (g i)) (hgf : ∀ i k, g i k ⊆ f i) :
+    LocallyFinite fun p : (Σ i, κ i) ↦ g p.1 p.2 := by
+  intro x
+  obtain ⟨U, hU, hfin⟩ := hf x
+  choose V hV hVfin using fun i ↦ hg i x
+  -- Near `x`, only the finitely many `i` with `f i` meeting `U` contribute, and for each of them
+  -- only the finitely many `k` with `g i k` meeting `V i`.
+  refine ⟨U ∩ ⋂ i ∈ {i | (f i ∩ U).Nonempty}, V i,
+    Filter.inter_mem hU ((Filter.biInter_mem hfin).mpr fun i _ ↦ hV i),
+    (hfin.biUnion fun i _ ↦ (hVfin i).image (Sigma.mk i)).subset ?_⟩
+  rintro ⟨i, k⟩ ⟨y, hyg, hyU, hyV⟩
+  have hi : (f i ∩ U).Nonempty := ⟨y, hgf i k hyg, hyU⟩
+  exact mem_biUnion hi ⟨k, ⟨y, hyg, mem_iInter₂.mp hyV i hi⟩, rfl⟩
+
 /-- A locally finite family stays locally finite when reindexed along the first projection
 `(Σ i, κ i) → ι`, for finite fibres `κ i`. -/
 theorem comp_sigma_fst {κ : ι → Type*} [∀ i, Finite (κ i)] (hf : LocallyFinite f) :
     LocallyFinite fun p : (Σ i, κ i) ↦ f p.1 :=
-  fun x ↦
-    let ⟨U, hU, hfin⟩ := hf x
-    ⟨U, hU, (hfin.biUnion fun i _ ↦ finite_range (Sigma.mk i)).subset
-      fun ⟨_, k⟩ hp ↦ mem_biUnion hp ⟨k, rfl⟩⟩
+  hf.sigma (g := fun i (_ : κ i) ↦ f i) (fun _ ↦ locallyFinite_of_finite _)
+    fun _ _ ↦ subset_rfl
 
 /-- A locally finite family stays locally finite when reindexed along the first projection
 `ι × κ → ι`, for `κ` finite. -/
