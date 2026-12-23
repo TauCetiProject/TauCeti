@@ -61,9 +61,8 @@ theorem trace_adjoint_comp_eq_sq_frobenius_adjoint_comp (X : R →ₗ[𝕜] T) (
     _ = trace 𝕜 S ((X.adjoint ∘ₗ Y).adjoint ∘ₗ X.adjoint ∘ₗ Y) := by
         simp only [adjoint_comp, adjoint_adjoint, comp_assoc]
 
-/-- For a family of linear maps `A i : S → T`, the numbers `‖(A i)† A j‖²` in the Frobenius
-seminorm are the inner products of vectors `u i`: the matrices of `A i (A i)†`, with the Frobenius
-inner product. The index set is arbitrary. -/
+/-- For a family of linear maps `A i : S → T`, there are matrices `u i` whose
+Frobenius inner products are the squared Frobenius seminorms `‖(A i)† A j‖²`. -/
 theorem exists_inner_eq_sq_frobenius_adjoint_comp {ι : Type*} (A : ι → S →ₗ[𝕜] T) :
     ∃ u : ι → Matrix (Fin (finrank 𝕜 T)) (Fin (finrank 𝕜 T)) 𝕜, ∀ i j,
       ⟪u i, u j⟫_𝕜 = ((frobenius 𝕜 S S ((A i).adjoint ∘ₗ A j) ^ 2 : ℝ) : 𝕜) := by

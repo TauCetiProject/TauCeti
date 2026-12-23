@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Star.StarProjection
 public import Mathlib.RepresentationTheory.Basic
 public import TauCeti.Algebra.MonoidAlgebra.Star
 public import TauCeti.Analysis.InnerProductSpace.NearIsometry.Basic
+import TauCeti.Algebra.Order.BigOperators.Sum.FiniteSet
 import TauCeti.RepresentationTheory.GroupAlgebra.Convolution
 import TauCeti.RepresentationTheory.AsAlgebraHom
 import TauCeti.RepresentationTheory.Compression.Equivariance
@@ -48,7 +49,8 @@ This is the argument of `New.Filling.HasAmplitudeBlocks.hilbertSchmidtNorm_sub_o
 `New.Filling.HasAmplitudeBlocks.hilbertSchmidtNorm_one_sub_piTensorElem_comp_sq_le` and
 `New.Filling.HasAmplitudeBlocks.isNearIsometry_piTensorElem_comp` in
 [`New/Spanning/Unfolding/Moments.lean`][moments] of lsernau/grh-lean, where `G` is a product of two
-finite groups, `σ` is the action of a unipotent character and `ε = b⁻⁴`.
+finite groups, `H` is the reduced Bessel subgroup, `σ` is its action on the source built
+from the unipotent character, and `ε = b⁻⁴`.
 
 [moments]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/Spanning/Unfolding/Moments.lean
 -/
@@ -75,8 +77,6 @@ theorem card_mul_sq_frobenius_adjoint_comp_self_sub_one_le
     Nat.card H * frobenius 𝕜 S S (P.adjoint ∘ₗ P - 1) ^ 2 ≤
       ∑ g ∈ Ω, frobenius 𝕜 S S
         (P.adjoint ∘ₗ ρ g ∘ₗ P - Function.extend ((↑) : H → G) σ 0 g) ^ 2 := by
-  have : Finite H := (Ω.finite_toSet.subset hH).to_subtype
-  cases nonempty_fintype H
   -- At `h ∈ H` the residual is `(P† P - 1) σ(h)`, and `σ(h)` preserves the seminorm.
   have h_res (h : H) : frobenius 𝕜 S S
       (P.adjoint ∘ₗ ρ h ∘ₗ P - Function.extend ((↑) : H → G) σ 0 h) =
@@ -84,22 +84,13 @@ theorem card_mul_sq_frobenius_adjoint_comp_self_sub_one_le
     have h_factor : P.adjoint ∘ₗ ρ h ∘ₗ P - Function.extend ((↑) : H → G) σ 0 h =
         (P.adjoint ∘ₗ P - 1) ∘ₗ σ h := by
       rw [Subtype.coe_injective.extend_apply, hP, sub_comp, comp_assoc, End.one_eq_id, id_comp]
-    rw [h_factor, ← frobenius_adjoint, adjoint_comp, σ.adjoint_eq_inv (hσ h),
-      ← frobenius_adjoint (P.adjoint ∘ₗ P - 1)]
-    exact frobenius_linearIsometry_comp ⟨σ h⁻¹, hσ h⁻¹⟩ _
-  let incl : H ↪ G := ⟨(↑), Subtype.coe_injective⟩
-  calc (Nat.card H : ℝ) * frobenius 𝕜 S S (P.adjoint ∘ₗ P - 1) ^ 2
-    _ = ∑ h : H, frobenius 𝕜 S S
-        (P.adjoint ∘ₗ ρ h ∘ₗ P - Function.extend ((↑) : H → G) σ 0 h) ^ 2 := by
-      simp only [h_res, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, Nat.card_eq_fintype_card]
-    _ = ∑ g ∈ Finset.univ.map incl, frobenius 𝕜 S S
-        (P.adjoint ∘ₗ ρ g ∘ₗ P - Function.extend ((↑) : H → G) σ 0 g) ^ 2 := by
-      rw [Finset.sum_map]
-      simp only [incl, Function.Embedding.coeFn_mk]
-    _ ≤ _ := Finset.sum_le_sum_of_subset_of_nonneg
-      (fun g hg ↦ by
-        obtain ⟨h, -, rfl⟩ := Finset.mem_map.1 hg
-        exact hH h.property) fun _ _ _ ↦ sq_nonneg _
+    rw [h_factor]
+    exact frobenius_comp_linearIsometryEquiv _
+      ((⟨σ h, hσ h⟩ : S →ₗᵢ[𝕜] S).toLinearIsometryEquiv rfl)
+  rw [← nsmul_eq_mul]
+  exact Finset.natCard_nsmul_le_sum_of_subset hH
+    (fun g hg ↦ (congrArg (· ^ 2) (h_res ⟨g, hg⟩)).symm.le)
+    (fun _ _ _ ↦ sq_nonneg _)
 
 /-- If the second moment of the residual over `Ω ⊇ H` is at most `#H ε² dim S`, then `P` is a near
 isometry with error `ε`. -/
@@ -170,8 +161,9 @@ theorem isNearIsometry_asAlgebraHom_comp_asAlgebraHom_comp {K : Fin 2 → Type*}
     refine (commute_asAlgebraHom_of_forall_commute _ (fun s ↦ ?_) _).symm
     exact ((hφ s t).map ρ).symm
   have h_proj : (p 0 * p 1).IsSymmetricProjection :=
-    ⟨IsIdempotentElem.mul_of_commute h_comm (hp 0).isIdempotentElem (hp 1).isIdempotentElem,
-      (hp 0).isSymmetric.mul_of_commute (hp 1).isSymmetric h_comm⟩
+    LinearMap.isStarProjection_iff_isSymmetricProjection.1
+      ((LinearMap.isStarProjection_iff_isSymmetricProjection.2 (hp 0)).mul
+        (LinearMap.isStarProjection_iff_isSymmetricProjection.2 (hp 1)) h_comm)
   have h_loss (i : Fin 2) : frobenius 𝕜 S T ((1 - p i) ∘ₗ P) ^ 2 ≤ 2 * ε * finrank 𝕜 S :=
     sq_frobenius_one_sub_asAlgebraHom_comp_le hρ hσ hP (φ i) (he i) (hH i) (hΩ i) hε
       (h_moment i) (h_trace i)
