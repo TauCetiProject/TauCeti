@@ -232,6 +232,12 @@ theorem differenceEnd_apply_eq_iff {q t : R} {r n : ℕ}
   rw [← algebraMap_differenceEnd_apply, (IsFractionRing.injective _ _).eq_iff, Subtype.ext_iff,
     eq_comm]
 
+/-- `D_N^0` is the identity. -/
+@[simp]
+theorem differenceEnd_zero (q t : R) (n : ℕ) : differenceEnd N q t 0 n = 1 :=
+  LinearMap.ext fun p ↦
+    differenceEnd_apply_eq_iff.2 (difference_zero q t (p : MvPolynomial (Fin N) R)).symm
+
 /-- The column of `m_λ` in the matrix of `D_N^r` in the basis of the monomial symmetric
 polynomials vanishes outside the partitions dominated by `λ`, and its diagonal entry is
 `e_r(q^{λ_i} t^{N - 1 - i})`. -/
