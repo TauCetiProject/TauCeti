@@ -37,12 +37,12 @@ is the finest partition (`Nat.Partition.eq_ones_iff`). Finally, `Nat.Partition.s
 `Nat.Partition.sort_parts_injective` say that the decreasingly sorted parts of a partition of `n`
 sum to `n` and determine the partition, and `Nat.Partition.map_add_map_sub_parts` says that
 lowering every part by `c` and raising it back recovers the parts when every part is at least `c`.
-Removing the first column of the Young diagram, `Nat.Partition.removeFirstColumnEquiv`, identifies
-the partitions of `m + b` into exactly `b` parts with the partitions of `m` into at most `b` parts.
 Lowering every part by `c` thus identifies the partitions of `n + c k` into `k` parts larger than
 `l + c` with the partitions of `n` into `k` parts larger than `l`, also when a shift-invariant
 condition is imposed on the parts
 (`Nat.Partition.card_filter_forall_add_lt_eq_card_filter_forall_lt`).
+Removing the first column of the Young diagram, `Nat.Partition.removeFirstColumnEquiv`, identifies
+the partitions of `m + b` into exactly `b` parts with the partitions of `m` into at most `b` parts.
 
 For `k ≠ 1`, the sum of the `k`-th powers of the parts equals `n` exactly for `(1ⁿ)`
 (`Nat.Partition.sum_pow_parts_eq_self_iff`). Away from this partition, the sum is at least

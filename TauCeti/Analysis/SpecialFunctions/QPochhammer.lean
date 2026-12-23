@@ -49,8 +49,9 @@ convergence and holomorphy argument is adapted from `Mathlib.NumberTheory.Modula
 * `TauCeti.tprod_one_sub_pow_mul_ne_zero`: the product is nonzero when all of its factors are.
 * `TauCeti.tendsto_tprod_one_sub_pow_mul`: `∏_{n ≥ 1} (1 - qⁿ w) → 1` when `q → 0` and
   `q w → 0`; `w` may be unbounded, and no completeness assumption is needed.
-* `TauCeti.tendsto_prod_one_sub_pow`: a finite product `∏ᵢ (1 - q ^ eᵢ(a))` with `‖q‖ < 1` tends
-  to `1` along a filter when every exponent `eᵢ(a)` tends to infinity along it.
+* `TauCeti.tendsto_prod_one_sub_pow`: in a seminormed commutative ring, a finite product
+  `∏ᵢ (1 - q ^ eᵢ(a))` with `‖q‖ < 1` tends to `1` along a filter when every exponent `eᵢ(a)`
+  tends to infinity along it.
 * `TauCeti.tprod_one_sub_pow_ne_zero`: the Euler function `∏_{n ≥ 1} (1 - qⁿ)` is nonzero.
 * `TauCeti.norm_tprod_one_sub_pow_mul_le`, `TauCeti.norm_qTheta_le`: the bounds
   `‖∏_{n ≥ 1} (1 - qⁿ w)‖ ≤ exp (‖q‖ ‖w‖ / (1 - ‖q‖))` and
@@ -158,6 +159,16 @@ theorem Differentiable.qPochhammer {𝕜 E A : Type*} [NontriviallyNormedField �
     exact ih.mul ((differentiable_const (1 : A)).sub (hf.mul (hg.pow n)))
 
 namespace TauCeti
+
+open Filter Topology in
+/-- For `‖q‖ < 1`, a finite product of factors `1 - q ^ eᵢ(a)` whose exponents `eᵢ(a)` tend to
+infinity along a filter `l` tends to `1` along `l`. -/
+theorem tendsto_prod_one_sub_pow {R ι α : Type*} [SeminormedCommRing R] {l : Filter α} {q : R}
+    (hq : ‖q‖ < 1) (s : Finset ι) {e : α → ι → ℕ}
+    (he : ∀ i ∈ s, Tendsto (fun a ↦ e a i) l atTop) :
+    Tendsto (fun a ↦ ∏ i ∈ s, (1 - q ^ e a i)) l (𝓝 1) := by
+  simpa using tendsto_finsetProd s (a := fun _ ↦ (1 : R) - 0) fun i hi ↦
+    tendsto_const_nhds.sub ((tendsto_pow_atTop_nhds_zero_of_norm_lt_one hq).comp (he i hi))
 
 section NormedField
 
@@ -659,15 +670,6 @@ theorem qPochhammer_ne_zero_of_norm_lt_one {x q : 𝕜} (hx : ‖x‖ < 1) (hq :
     rw [norm_mul, norm_pow]
     exact (mul_le_of_le_one_right (norm_nonneg x) (pow_le_one₀ (norm_nonneg q) hq)).trans_lt hx
   exact one_sub_ne_zero_of_norm_lt_one h₁ (sub_eq_zero.2 h.symm)
-
-omit [CompleteSpace 𝕜] in
-/-- For `‖q‖ < 1`, a finite product of factors `1 - q ^ eᵢ(a)` whose exponents `eᵢ(a)` tend to
-infinity along a filter `l` tends to `1` along `l`. -/
-theorem tendsto_prod_one_sub_pow {ι α : Type*} {l : Filter α} {q : 𝕜} (hq : ‖q‖ < 1)
-    (s : Finset ι) {e : α → ι → ℕ} (he : ∀ i ∈ s, Tendsto (fun a ↦ e a i) l atTop) :
-    Tendsto (fun a ↦ ∏ i ∈ s, (1 - q ^ e a i)) l (𝓝 1) := by
-  simpa using tendsto_finsetProd s (a := fun _ ↦ (1 : 𝕜) - 0) fun i hi ↦
-    tendsto_const_nhds.sub ((tendsto_pow_atTop_nhds_zero_of_norm_lt_one hq).comp (he i hi))
 
 /-- For `‖q‖ < 1` the infinite q-Pochhammer product `(z; q)_∞ = ∏_{n ≥ 0} (1 - z qⁿ)`
 converges. -/
