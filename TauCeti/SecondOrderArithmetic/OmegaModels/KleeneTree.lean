@@ -32,8 +32,8 @@ computable infinite branch.
 The canonical **relativized Kleene tree** `kleeneTree X` consists of those finite binary strings
 `w` such that for every `i < w.length`, if the `i`-th single-oracle program halts on input `i`
 within fuel `w.length` against `X`, its output disagrees with `(w[i]).toNat`. Its infinite
-branches are precisely the 2-valued diagonally non-computable functions relative to `X`. Since
-every oracle computes a total diagonalizing selector classically, `kleeneTree X` is infinite; its
+branches are precisely the 2-valued diagonally non-computable functions relative to `X`. For every
+oracle `X`, a total diagonalizing selector exists classically, so `kleeneTree X` is infinite; its
 encoded membership predicate is `X`-computable; and none of its branches is `X`-computable.
 
 ## Main definitions
