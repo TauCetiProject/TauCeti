@@ -8,20 +8,25 @@ module
 public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Algebra.Module.LocalizedModule.AtPrime
 public import Mathlib.RingTheory.Flat.Basic
+public import Mathlib.RingTheory.Ideal.Height
 public import Mathlib.RingTheory.LocalRing.RingHom.Basic
 public import Mathlib.RingTheory.OrderOfVanishing.Basic
 public import Mathlib.RingTheory.QuotSMulTop
 public import Mathlib.RingTheory.Spectrum.Prime.Defs
 import Mathlib.Algebra.Module.LocalizedModule.Exact
+import Mathlib.Data.ENat.BigOperators
 import Mathlib.RingTheory.Ideal.AssociatedPrime.Finiteness
 import Mathlib.RingTheory.Ideal.Quotient.Noetherian
-import Mathlib.RingTheory.KrullDimension.Regular
 import TauCeti.Algebra.Module.Torsion.Snake
 import TauCeti.RingTheory.Flat.NonZeroDivisors
+import TauCeti.RingTheory.Ideal.Height
+import TauCeti.RingTheory.KrullDimension.Regular
 import TauCeti.RingTheory.Length
 import TauCeti.RingTheory.Length.Kernel
 import TauCeti.RingTheory.Length.Localization
+import TauCeti.RingTheory.Length.SMulTop
 import TauCeti.RingTheory.LocalRing.Length
+import TauCeti.RingTheory.OrderOfVanishing
 
 /-!
 # Lengths of `M ⧸ aM` as sums over the minimal primes
@@ -59,6 +64,12 @@ and `B ⧸ q` is the local ring of `W'_i` at `x`. Applied to the numerator and t
 rational function `r` on `W`, the identity says that the coefficient at `x` of the pullback of
 `div r` is that of `Σ_i m_i div (r|_{W'_i})`.
 
+Applied to the ring `R ⧸ (a)` for a non-zero-divisor `a` of a Noetherian ring `R` of dimension at
+most two, the formula computes `ℓ_R(R ⧸ (a, b))` as a torsion length plus
+`Σ_q ord_{R_q}(a) · ord_{R/q}(b)`, the sum running over the primes `q` of height one. Both lengths
+are symmetric in `a` and `b`, and so is the sum. This is the local form of the commutativity of
+intersections with principal divisors.
+
 ## Main results
 
 * `TauCeti.length_quotSMulTop_eq_length_torsionBy_add_finsum`: the formula for `ℓ_R(M ⧸ aM)`.
@@ -68,6 +79,9 @@ rational function `r` on `W`, the identity says that the coefficient at `x` of t
   dimension.
 * `TauCeti.ord_mul_length_quotient_map_maximalIdeal_eq_finsum`: the formula along a flat local
   homomorphism.
+* `TauCeti.finsum_ord_localization_mul_ord_quotient_comm`: in dimension at most two, the sum
+  `Σ_q ord_{R_q}(a) · ord_{R/q}(b)` over the primes of height one is symmetric in `a` and `b`;
+  `TauCeti.finsum_toNat_ord_localization_mul_toNat_ord_quotient_comm` is its version in `ℕ`.
 
 ## References
 
@@ -334,5 +348,228 @@ theorem ord_mul_length_quotient_map_maximalIdeal_eq_finsum {A B : Type*} [CommRi
     (RingHom.flat_algebraMap_iff.mpr inferInstance) (Ideal.span {a})
   rw [RingHom.comp_id, Ideal.map_span, Set.image_singleton, Ideal.map_id] at h
   rw [← ord_eq_finsum_length_mul_ord hb, Ring.ord, Ring.ord, h]
+
+/-! ### Two non-zero-divisors in dimension two -/
+
+section Comm
+
+variable {a b : R}
+
+/-- Multiplication by `b` identifies the `b`-torsion of `R ⧸ (a)` with `((a) ⊓ (b)) ⧸ (ab)`. -/
+private lemma length_torsionBy_quotient_span_singleton (a : R) (hb : b ∈ R⁰) :
+    Module.length R (torsionBy R (R ⧸ Ideal.span {a}) b) =
+      Module.length R (Submodule.map (b • Ideal.span {a}).mkQ
+        (Ideal.span {a} ⊓ Ideal.span {b})) := by
+  have hcomap : (torsionBy R (R ⧸ Ideal.span {a}) b).comap (Ideal.span {a}).mkQ =
+      Submodule.comap (LinearMap.mul R R b) (Ideal.span {a}) := by
+    ext x
+    rw [mem_comap, mem_torsionBy_iff, ← map_smul, mkQ_apply, Submodule.Quotient.mk_eq_zero,
+      mem_comap, LinearMap.mul_apply_apply, smul_eq_mul]
+  have hcomp : Ideal.mulQuot b (Ideal.span {a}) ∘ₗ (Ideal.span {a}).mkQ =
+      (b • Ideal.span {a}).mkQ ∘ₗ LinearMap.mul R R b := mapQ_mkQ _ _ _
+  have h : (torsionBy R (R ⧸ Ideal.span {a}) b).map (Ideal.mulQuot b (Ideal.span {a})) =
+      Submodule.map (b • Ideal.span {a}).mkQ (Ideal.span {a} ⊓ Ideal.span {b}) := by
+    rw [← map_comap_eq_of_surjective (mkQ_surjective (Ideal.span {a})) (torsionBy R _ b), hcomap,
+      ← map_comp, hcomp, map_comp, map_comap_eq, Ideal.range_mul', inf_comm]
+  rw [← h, (Submodule.equivMapOfInjective _ (Ideal.mulQuot_injective _ hb) _).length_eq]
+
+/-- For non-zero-divisors `a` and `b`, the `b`-torsion of `R ⧸ (a)` has the same length as the
+`a`-torsion of `R ⧸ (b)`: both are the length of `((a) ⊓ (b)) ⧸ (ab)`. -/
+theorem length_torsionBy_quotient_span_singleton_comm (ha : a ∈ R⁰) (hb : b ∈ R⁰) :
+    Module.length R (torsionBy R (R ⧸ Ideal.span {a}) b) =
+      Module.length R (torsionBy R (R ⧸ Ideal.span {b}) a) := by
+  have h : b • Ideal.span {a} = a • Ideal.span {b} := by
+    simp only [← Submodule.ideal_span_singleton_smul, smul_eq_mul, mul_comm]
+  rw [length_torsionBy_quotient_span_singleton a hb, length_torsionBy_quotient_span_singleton b ha,
+    h, inf_comm]
+
+private lemma notMem_of_mem_minimalPrimes (ha : a ∈ R⁰) (q : Ideal R) (hq : q ∈ minimalPrimes R) :
+    a ∉ q :=
+  fun h ↦ notMem_nonZeroDivisors_of_mem_mem_minimalPrimes h hq ha
+
+/-- A prime that does not contain `a` contributes zero to `Σ_q ord_{R_q}(a) · ord_{R/q}(b)`. -/
+private lemma ord_localization_eq_zero (q : PrimeSpectrum R) (hq : a ∉ q.asIdeal) :
+    Ring.ord (Localization.AtPrime q.asIdeal) (algebraMap R _ a) = 0 :=
+  Ring.ord_of_isUnit (IsLocalization.map_units (M := q.asIdeal.primeCompl) _ ⟨a, hq⟩)
+
+private lemma krullDimLE_quotient_span_singleton [Ring.KrullDimLE 2 R] (ha : a ∈ R⁰) :
+    Ring.KrullDimLE 1 (R ⧸ Ideal.span {a}) := by
+  rw [Ring.KrullDimLE, Order.krullDimLE_iff, ← ENat.WithBot.add_le_add_one_right_iff]
+  exact (ringKrullDim_quotient_span_singleton_succ_le_of_notMem_minimalPrimes
+    (notMem_of_mem_minimalPrimes ha)).trans Order.KrullDimLE.krullDim_le
+
+variable [IsNoetherianRing R]
+
+/-- The minimal primes of `R ⧸ (a)` are the primes of height one of `R` containing `a`. -/
+private lemma image_comap_minimalPrimes_quotient_span_singleton (ha : a ∈ R⁰) :
+    PrimeSpectrum.comap (Ideal.Quotient.mk (Ideal.span {a})) ''
+        {q | q.asIdeal ∈ minimalPrimes (R ⧸ Ideal.span {a})} =
+      {q | q.asIdeal.height = 1 ∧ a ∈ q.asIdeal} := by
+  ext q
+  constructor
+  · rintro ⟨q, hq, rfl⟩
+    have h : (PrimeSpectrum.comap (Ideal.Quotient.mk (Ideal.span {a})) q).asIdeal ∈
+        (Ideal.span {a}).minimalPrimes := by
+      rw [Ideal.minimalPrimes_eq_comap]
+      exact ⟨_, hq, rfl⟩
+    exact ⟨Ideal.height_eq_one_of_mem_minimalPrimes_span_singleton
+      (notMem_of_mem_minimalPrimes ha) h, h.le (Ideal.mem_span_singleton_self a)⟩
+  · rintro ⟨hq, haq⟩
+    have h := Ideal.mem_minimalPrimes_span_singleton_of_height_eq_one
+      (notMem_of_mem_minimalPrimes ha) haq hq
+    rw [Ideal.minimalPrimes_eq_comap] at h
+    obtain ⟨p, hp, hpq⟩ := h
+    exact ⟨⟨p, hp.isPrime⟩, hp, PrimeSpectrum.ext hpq⟩
+
+/-- The sum over the minimal primes of `R ⧸ (a)` in the length formula for `R ⧸ (a)`, written as a
+sum over the primes of height one of `R`. -/
+private lemma finsum_minimalPrimes_quotient_span_singleton (ha : a ∈ R⁰) (b : R) :
+    ∑ᶠ (q : PrimeSpectrum (R ⧸ Ideal.span {a}))
+        (_ : q.asIdeal ∈ minimalPrimes (R ⧸ Ideal.span {a})),
+        Module.length (Localization.AtPrime q.asIdeal) (Localization.AtPrime q.asIdeal) *
+          Ring.ord ((R ⧸ Ideal.span {a}) ⧸ q.asIdeal)
+            (Ideal.Quotient.mk q.asIdeal (Ideal.Quotient.mk _ b)) =
+      ∑ᶠ (q : PrimeSpectrum R) (_ : q.asIdeal.height = 1),
+        Ring.ord (Localization.AtPrime q.asIdeal) (algebraMap R _ a) *
+          Ring.ord (R ⧸ q.asIdeal) (Ideal.Quotient.mk q.asIdeal b) := by
+  let π := Ideal.Quotient.mk (Ideal.span {a})
+  have hπ : Surjective π := Ideal.Quotient.mk_surjective
+  trans ∑ᶠ q ∈ PrimeSpectrum.comap π '' {q | q.asIdeal ∈ minimalPrimes (R ⧸ Ideal.span {a})},
+    Ring.ord (Localization.AtPrime q.asIdeal) (algebraMap R _ a) *
+      Ring.ord (R ⧸ q.asIdeal) (Ideal.Quotient.mk q.asIdeal b)
+  · rw [finsum_mem_image (PrimeSpectrum.comap_injective_of_surjective π hπ).injOn]
+    refine finsum_congr fun q ↦ finsum_congr fun _ ↦ ?_
+    congr 1
+    · rw [Ideal.length_localization_quotient, Ideal.map_span, Set.image_singleton]
+      rfl
+    · let e : (R ⧸ q.asIdeal.comap π) ≃+* (R ⧸ Ideal.span {a}) ⧸ q.asIdeal :=
+        RingEquiv.ofBijective (Ideal.quotientMap q.asIdeal π le_rfl)
+          ⟨Ideal.quotientMap_injective, Ideal.quotientMap_surjective hπ⟩
+      exact TauCeti.Ring.ord_ringEquiv e (Ideal.Quotient.mk _ b)
+  · rw [image_comap_minimalPrimes_quotient_span_singleton ha]
+    refine finsum_congr fun q ↦ ?_
+    by_cases haq : a ∈ q.asIdeal <;> simp [haq, ord_localization_eq_zero]
+
+/-- The length of `R ⧸ (a, b)` in a ring of dimension at most two, as the length formula for the
+ring `R ⧸ (a)` of dimension at most one. -/
+private lemma length_quotient_span_sup_span [Ring.KrullDimLE 2 R] (ha : a ∈ R⁰)
+    (hab : ∀ q : Ideal R, q.IsPrime → q.height = 1 → a ∈ q → b ∉ q) :
+    Module.length R (R ⧸ Ideal.span {a} ⊔ Ideal.span {b}) =
+        Module.length R (torsionBy R (R ⧸ Ideal.span {a}) b) +
+          ∑ᶠ (q : PrimeSpectrum R) (_ : q.asIdeal.height = 1),
+            Ring.ord (Localization.AtPrime q.asIdeal) (algebraMap R _ a) *
+              Ring.ord (R ⧸ q.asIdeal) (Ideal.Quotient.mk q.asIdeal b) ∧
+      Module.length R (torsionBy R (R ⧸ Ideal.span {a}) b) ≠ ⊤ := by
+  let B := R ⧸ Ideal.span {a}
+  let π : R →+* B := Ideal.Quotient.mk (Ideal.span {a})
+  have : Ring.KrullDimLE 1 B := krullDimLE_quotient_span_singleton ha
+  have hb (q : Ideal B) (hq : q ∈ minimalPrimes B) : π b ∉ q := by
+    obtain ⟨h1, haq⟩ := (image_comap_minimalPrimes_quotient_span_singleton ha).le
+      ⟨⟨q, hq.isPrime⟩, hq, rfl⟩
+    exact hab _ (PrimeSpectrum.isPrime _) h1 haq
+  -- Lengths over `R` and over its quotient `B` agree.
+  have htor : Module.length R (torsionBy R B b) = Module.length B (torsionBy B B (π b)) := by
+    let e : torsionBy R B b ≃ₗ[R] torsionBy B B (π b) :=
+      LinearEquiv.ofEq _ ((torsionBy B B (π b)).restrictScalars R) (Submodule.ext fun _ ↦ Iff.rfl)
+    rw [e.length_eq,
+      Module.length_eq_of_surjective (R := B) (S := R) Ideal.Quotient.mk_surjective]
+  have hquot : Module.length R (R ⧸ Ideal.span {a} ⊔ Ideal.span {b}) =
+      Module.length B (QuotSMulTop (π b) B) := by
+    have h : (Ideal.span {b} • ⊤ : Submodule R B) =
+        (π b • ⊤ : Submodule B B).restrictScalars R := by
+      rw [Submodule.ideal_span_singleton_smul]
+      ext x
+      simp only [Submodule.mem_smul_pointwise_iff_exists, Submodule.restrictScalars_mem]
+      rfl
+    rw [← Ideal.length_quotient_quotient_smul_top, (Submodule.quotEquivOfEq _ _ h).length_eq,
+      (Submodule.Quotient.restrictScalarsEquiv R _).length_eq,
+      Module.length_eq_of_surjective (R := B) (S := R) Ideal.Quotient.mk_surjective]
+  rw [htor, hquot, ← finsum_minimalPrimes_quotient_span_singleton ha]
+  refine ⟨?_, Module.length_ne_top_iff.mpr (isFiniteLength_torsionBy_of_notMem_minimalPrimes hb)⟩
+  simpa only [Ideal.length_localizedModule_self] using
+    length_quotSMulTop_eq_length_torsionBy_add_finsum hb B
+
+/-- **Symmetry of the intersection of two principal divisors.** Let `R` be a Noetherian ring of
+Krull dimension at most two, and `a` and `b` non-zero-divisors of `R` that no prime of height one
+contains simultaneously. Then
+`Σ_q ord_{R_q}(a) · ord_{R/q}(b) = Σ_q ord_{R_q}(b) · ord_{R/q}(a)`,
+the sums running over the primes `q` of height one.
+
+For `R` the local ring of an integral scheme at a point of codimension two, the left-hand side is
+the multiplicity of that point in the cycle cut out by `b` on the divisor of `a`. -/
+theorem finsum_ord_localization_mul_ord_quotient_comm [Ring.KrullDimLE 2 R]
+    (ha : a ∈ R⁰) (hb : b ∈ R⁰)
+    (hab : ∀ q : Ideal R, q.IsPrime → q.height = 1 → a ∈ q → b ∉ q) :
+    ∑ᶠ (q : PrimeSpectrum R) (_ : q.asIdeal.height = 1),
+        Ring.ord (Localization.AtPrime q.asIdeal) (algebraMap R _ a) *
+          Ring.ord (R ⧸ q.asIdeal) (Ideal.Quotient.mk q.asIdeal b) =
+      ∑ᶠ (q : PrimeSpectrum R) (_ : q.asIdeal.height = 1),
+        Ring.ord (Localization.AtPrime q.asIdeal) (algebraMap R _ b) *
+          Ring.ord (R ⧸ q.asIdeal) (Ideal.Quotient.mk q.asIdeal a) := by
+  -- Both sums are `ℓ(R ⧸ (a, b))` minus a finite torsion length, and both lengths are symmetric.
+  obtain ⟨h₁, hfin⟩ := length_quotient_span_sup_span ha hab
+  obtain ⟨h₂, -⟩ := length_quotient_span_sup_span hb fun q hq h1 hbq haq ↦ hab q hq h1 haq hbq
+  refine WithTop.add_left_cancel hfin (h₁.symm.trans ?_)
+  rw [sup_comm, h₂, length_torsionBy_quotient_span_singleton_comm hb ha]
+  rfl
+
+/-- In the sum `Σ_q ord_{R_q}(a) · ord_{R/q}(b)` over the primes of height one, only the finitely
+many primes containing `a` contribute, and their terms are finite. So the sum may be computed in
+`ℕ`. -/
+private lemma toNat_finsum_ord_localization_mul_ord_quotient [Ring.KrullDimLE 2 R] (ha : a ∈ R⁰)
+    (hab : ∀ q : Ideal R, q.IsPrime → q.height = 1 → a ∈ q → b ∉ q) :
+    (∑ᶠ (q : PrimeSpectrum R) (_ : q.asIdeal.height = 1),
+        Ring.ord (Localization.AtPrime q.asIdeal) (algebraMap R _ a) *
+          Ring.ord (R ⧸ q.asIdeal) (Ideal.Quotient.mk q.asIdeal b)).toNat =
+      ∑ᶠ (q : PrimeSpectrum R) (_ : q.asIdeal.height = 1),
+        (Ring.ord (Localization.AtPrime q.asIdeal) (algebraMap R _ a)).toNat *
+          (Ring.ord (R ⧸ q.asIdeal) (Ideal.Quotient.mk q.asIdeal b)).toNat := by
+  have hfin : {q : PrimeSpectrum R | q.asIdeal.height = 1 ∧ a ∈ q.asIdeal}.Finite := by
+    rw [← image_comap_minimalPrimes_quotient_span_singleton ha]
+    exact ((minimalPrimes.finite_of_isNoetherianRing _).preimage
+      fun _ _ _ _ ↦ PrimeSpectrum.ext).image _
+  -- Only the primes containing `a` contribute.
+  have hs {M : Type} [AddCommMonoid M] (F : PrimeSpectrum R → M)
+      (hF : ∀ q : PrimeSpectrum R, a ∉ q.asIdeal → F q = 0) :
+      ∑ᶠ (q : PrimeSpectrum R) (_ : q.asIdeal.height = 1), F q = ∑ q ∈ hfin.toFinset, F q := by
+    rw [← finsum_mem_eq_finite_toFinset_sum F hfin]
+    refine finsum_congr fun q ↦ ?_
+    by_cases haq : a ∈ q.asIdeal <;> simp [haq, hF]
+  rw [hs _ fun q hq ↦ by rw [ord_localization_eq_zero q hq, zero_mul],
+    hs _ fun q hq ↦ by rw [ord_localization_eq_zero q hq, ENat.toNat_zero, zero_mul],
+    ENat.toNat_sum]
+  · exact Finset.sum_congr rfl fun q _ ↦ ENat.toNat_mul _ _
+  intro q hq
+  obtain ⟨h1, haq⟩ := hfin.mem_toFinset.mp hq
+  have : Ring.KrullDimLE 1 (Localization.AtPrime q.asIdeal) := by
+    rw [Ring.krullDimLE_iff, IsLocalization.AtPrime.ringKrullDim_eq_height q.asIdeal, h1]
+    rfl
+  have : Ring.KrullDimLE 1 (R ⧸ q.asIdeal) := by
+    have := krullDimLE_quotient_span_singleton ha
+    exact Ring.krullDimLE_iff.mpr ((ringKrullDim_le_of_surjective _
+      (Ideal.Quotient.factor_surjective ((Ideal.span_singleton_le_iff_mem _).mpr haq))).trans
+        (Ring.krullDimLE_iff.mp this))
+  refine WithTop.mul_ne_top (Ring.ord_ne_top ?_) (Ring.ord_ne_top ?_)
+  · exact IsLocalization.map_nonZeroDivisors_le q.asIdeal.primeCompl _
+      (Submonoid.mem_map_of_mem _ ha)
+  · exact mem_nonZeroDivisors_of_ne_zero
+      (Ideal.Quotient.eq_zero_iff_mem.not.mpr (hab _ q.isPrime h1 haq))
+/-- **Symmetry of the intersection of two principal divisors, in natural numbers.** All orders at
+the primes of height one containing `a` or `b` are finite, so
+`TauCeti.finsum_ord_localization_mul_ord_quotient_comm` holds for the multiplicities in `ℕ`. -/
+theorem finsum_toNat_ord_localization_mul_toNat_ord_quotient_comm [Ring.KrullDimLE 2 R]
+    (ha : a ∈ R⁰) (hb : b ∈ R⁰)
+    (hab : ∀ q : Ideal R, q.IsPrime → q.height = 1 → a ∈ q → b ∉ q) :
+    ∑ᶠ (q : PrimeSpectrum R) (_ : q.asIdeal.height = 1),
+        (Ring.ord (Localization.AtPrime q.asIdeal) (algebraMap R _ a)).toNat *
+          (Ring.ord (R ⧸ q.asIdeal) (Ideal.Quotient.mk q.asIdeal b)).toNat =
+      ∑ᶠ (q : PrimeSpectrum R) (_ : q.asIdeal.height = 1),
+        (Ring.ord (Localization.AtPrime q.asIdeal) (algebraMap R _ b)).toNat *
+          (Ring.ord (R ⧸ q.asIdeal) (Ideal.Quotient.mk q.asIdeal a)).toNat := by
+  rw [← toNat_finsum_ord_localization_mul_ord_quotient ha hab,
+    ← toNat_finsum_ord_localization_mul_ord_quotient hb fun q hq h1 hbq haq ↦ hab q hq h1 haq hbq,
+    finsum_ord_localization_mul_ord_quotient_comm ha hb hab]
+
+end Comm
 
 end TauCeti

@@ -51,6 +51,8 @@ sections as polynomial variables, also after evaluation along an algebra map.
   coordinates.
 * `AlgebraicGeometry.AffineSpace.homOfAlgebra`: the evaluation morphism
   `Spec (.of A) ⟶ 𝔸(n; Spec (.of R))` attached to a coordinate tuple `x : n → A`.
+* `AlgebraicGeometry.AffineSpace.isLocallyNoetherian`: affine space in finitely many coordinates
+  over a locally Noetherian scheme is locally Noetherian.
 -/
 
 public section
@@ -62,6 +64,12 @@ namespace AlgebraicGeometry.AffineSpace
 universe u
 
 noncomputable section
+
+/-- Affine space in finitely many coordinates over a locally Noetherian scheme is locally
+Noetherian. -/
+instance isLocallyNoetherian (n : Type u) [Finite n] (S : Scheme.{u}) [IsLocallyNoetherian S] :
+    IsLocallyNoetherian 𝔸(n; S) :=
+  LocallyOfFiniteType.isLocallyNoetherian (𝔸(n; S) ↘ S)
 
 /-- Restricting the coordinates before pulling them back along `homOfVector` gives the
 corresponding restricted entries of the coordinate family. -/

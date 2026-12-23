@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.AffineSpace.Basic
 public import TauCeti.AlgebraicGeometry.AffineSpace.Cubical
 public import TauCeti.AlgebraicGeometry.Chow.OpenRestriction
 public import TauCeti.AlgebraicGeometry.Chow.ClosedImmersion
@@ -123,7 +124,6 @@ lemma isAdmissibleCubeSupport_univ_of_dim_le [IsLocallyNoetherian X] {d : ℕ}
     IsAdmissibleCubeSupport X d n Set.univ := by
   have bound (m : ℕ) (y : 𝔸(ULift.{u} (Fin m); X)) : height y ≤ d + m := by
     let f := 𝔸(ULift.{u} (Fin m); X) ↘ X
-    have : IsLocallyNoetherian 𝔸(ULift.{u} (Fin m); X) := LocallyOfFiniteType.isLocallyNoetherian f
     exact_mod_cast (height_le_topologicalKrullDim y).trans
       ((topologicalKrullDim_le_add_of_relativeDimensionLE (d := m) f).trans (add_le_add hX le_rfl))
   induction n with
