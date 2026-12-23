@@ -7,6 +7,7 @@ module
 
 public import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Order
 public import TauCeti.FieldTheory.FunctionField.Place.Residue
+public import TauCeti.FieldTheory.RatFunc.Basic
 public import TauCeti.RingTheory.Polynomial.Resultant.AdjoinRoot
 
 /-!
@@ -83,6 +84,19 @@ theorem coe_normResidueOrOne_adicOfIrreducible {q : k[X]} (hq : Irreducible q) (
   rw [normResidueOrOne_of_ord_eq_zero hf, coe_normResidue, coe_residueUnit, eq_div_iff hden0,
     ← norm_residue_algebraMap_ofIrreducible hq hqm, ← norm_residue_algebraMap_ofIrreducible hq hqm,
     ← map_mul, hres]
+
+/-- The local norm at zero of a polynomial nonvanishing there equals its constant term. -/
+theorem coe_normResidueOrOne_polyUnit_at_zero {p : k[X]} (hp : ¬ X ∣ p) :
+    ((adicOfIrreducible irreducible_X).normResidueOrOne
+      (RatFunc.polyUnit p (fun h ↦ hp (h ▸ dvd_zero _))) : k) =
+      p.coeff 0 := by
+  have hu : ¬ X ∣ (1 : k[X]) := fun h ↦ irreducible_X.not_isUnit (isUnit_of_dvd_one h)
+  rw [coe_normResidueOrOne_adicOfIrreducible irreducible_X monic_X
+    (by simpa using hp) (by simpa using hu), RatFunc.coe_polyUnit, RatFunc.num_algebraMap,
+    RatFunc.denom_algebraMap]
+  have h := resultant_X_pow_left p 1 p.natDegree le_rfl
+  rw [pow_one, pow_one] at h
+  simp [h]
 
 /-- **The local factor of `k(x)` at infinity.** A function of degree `0` takes at the place at
 infinity the value `lc(f.num)`, the denominator being monic; this is the norm of its residue,

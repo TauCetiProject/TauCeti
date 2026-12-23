@@ -349,4 +349,18 @@ theorem normResidueOrOne_div {P : Place k F} {f g : Fˣ} (hf : P.ord (f : F) = 0
   rw [div_eq_mul_inv, normResidueOrOne_mul hf (ord_inv_eq_zero hg),
     normResidueOrOne_inv, div_eq_mul_inv]
 
+/-- The residue norm is multiplicative on finite products of local units. -/
+theorem normResidueOrOne_prod {ι : Type*} (P : Place k F) (s : Finset ι)
+    (f : ι → Fˣ)
+    (h : ∀ i ∈ s, P.ord (f i) = 0) :
+    P.normResidueOrOne (∏ i ∈ s, f i) = ∏ i ∈ s, P.normResidueOrOne (f i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | @insert i s hi ih =>
+    rw [Finset.forall_mem_insert] at h
+    rw [Finset.prod_insert hi, Finset.prod_insert hi, normResidueOrOne_mul h.1, ih h.2]
+    rw [Units.coe_prod, ord_prod _ _ (fun j _ ↦ (f j).ne_zero)]
+    exact Finset.sum_eq_zero h.2
+
 end TauCeti.Place
