@@ -51,7 +51,7 @@ a product of schemes is the product of the stacks
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.ofScheme`: the stack represented by a scheme, with
   `ofScheme.objEquiv` identifying the objects of its fibre over `T` with the morphisms `T ⟶ X`.
   Its pseudofunctor is the discrete pseudofunctor of the presheaf represented by `X`
-  (`ofScheme_toSchPseudofunctor_eq_ofPresheaf`).
+  (`ofScheme_toSchPseudofunctor`).
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.ofSheafMapCompIsoOfEq`: the invertible modification
   between composites of induced morphisms attached to a commutative square of fppf sheaves.
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.isPullback_iff_isEquivalence_lift_ofSheafMap_app`:
@@ -173,15 +173,6 @@ instance isEquivalence_ofSheafMap_app {F G : Sheaf Scheme.fppfTopology (Type u)}
 def ofScheme (X : Scheme.{u}) : StackInGroupoids.{u} :=
   ofSheaf (Scheme.fppfTopology.yoneda.obj X)
 
-/-- The pseudofunctor of the stack represented by `X` is the discrete pseudofunctor of the presheaf
-represented by `X`. -/
-lemma ofScheme_toSchPseudofunctor_eq_ofPresheaf (X : Scheme.{u}) :
-    (ofScheme X).toSchPseudofunctor =
-      Pseudofunctor.ofPresheaf.{u + 1} (CategoryTheory.yoneda.obj X) :=
-  -- The presheaf underlying the sheaf `Scheme.fppfTopology.yoneda.obj X` is `yoneda.obj X` by
-  -- definition of Mathlib's `GrothendieckTopology.yoneda`.
-  (rfl)
-
 /-- The fibres of the stack represented by a scheme are discrete categories. -/
 instance isDiscrete_ofScheme_obj (X : Scheme.{u}) (S : LocallyDiscrete Scheme.{u}ᵒᵖ) :
     IsDiscrete ((ofScheme X).toSchPseudofunctor.obj S) :=
@@ -198,8 +189,9 @@ presheaf represented by `X`. -/
 lemma ofScheme.objEquiv_def (X T : Scheme.{u}) :
     ofScheme.objEquiv X T =
       Pseudofunctor.ofPresheaf.objEquiv.{u + 1} (P := CategoryTheory.yoneda.obj X) (op T) :=
-  -- The two sides are about the same pseudofunctor by `ofScheme_toSchPseudofunctor_eq_ofPresheaf`,
-  -- which holds by definition.
+  -- The two sides are about the same pseudofunctor by `ofScheme_toSchPseudofunctor`, which holds by
+  -- definition: the presheaf underlying the sheaf `Scheme.fppfTopology.yoneda.obj X` is
+  -- `yoneda.obj X` by definition of Mathlib's `GrothendieckTopology.yoneda`.
   (rfl)
 
 /-- Pulling back an object `T ⟶ X` of the stack represented by `X` along `f` is composition with

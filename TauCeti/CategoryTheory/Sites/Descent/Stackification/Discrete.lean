@@ -367,6 +367,8 @@ def stackificationDiscreteHom :
       (ofPresheaf.{max (w + 1) w'} (J.plusObj P)) :=
   strongTransMk (fun _ A ↦ toPlusObj A)
     (fun φ ↦ eq_of_hom ((toPlusObjFunctor.{w, w', max (w + 1) w'} J P _).map φ))
+    -- The pullback of the descent datum `A` along `f` in `stackification` is `pullObj f.unop A` by
+    -- definition, so `toPlusObj_pullObj` applies to it directly.
     fun f A ↦ toPlusObj_pullObj f.unop A
 
 /-- The component of `stackificationDiscreteHom` over `U` is `toPlusObjFunctor`. -/
