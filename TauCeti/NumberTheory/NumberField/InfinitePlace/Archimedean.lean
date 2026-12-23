@@ -202,14 +202,10 @@ instance liesOver_infinitePlace (hv : ¬ IsNonarchimedean v) {u : AbsoluteValue 
     (hu : ¬ IsNonarchimedean u) [u.LiesOver v] :
     (u.infinitePlace hu).LiesOver (v.infinitePlace hv) := by
   -- The restriction of the infinite place of `u` is an infinite place equivalent to `v`.
-  have h : v.infinitePlace hv = (u.infinitePlace hu).comap (algebraMap K L) :=
-    (infinitePlace_eq_iff hv).mpr fun a b ↦ by
-      simpa only [LiesOver.apply_algebraMap v, ← InfinitePlace.coe_apply,
-        InfinitePlace.comap_apply] using
-        isEquiv_infinitePlace hu (algebraMap K L a) (algebraMap K L b)
-  exact ⟨AbsoluteValue.ext fun a ↦ by
-    rw [h, under_apply, ← InfinitePlace.coe_apply, ← InfinitePlace.coe_apply,
-      InfinitePlace.comap_apply]⟩
+  refine InfinitePlace.liesOver_iff_comap_eq.mpr ((infinitePlace_eq_iff hv).mpr fun a b ↦ ?_).symm
+  simpa only [LiesOver.apply_algebraMap v, ← InfinitePlace.coe_apply,
+    InfinitePlace.comap_apply] using
+    isEquiv_infinitePlace hu (algebraMap K L a) (algebraMap K L b)
 
 /-- Every absolute value `u` of `L` lying over an archimedean absolute value `v` of `K` is
 `AbsoluteValue.archExtension hv w` for an infinite place `w` of `L` over the infinite place
