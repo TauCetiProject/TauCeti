@@ -275,13 +275,6 @@ def pullbackIdInv (F : LocallyDiscrete Γ ⥤ᵖ B) : F ⟶ (𝟭 Γ).toPseudofu
     rw [toPseudofunctor_id_comp_mapComp]
     exact (StrongTrans.id F).naturality_comp φ ψ
 
-/-- The left unitors of an identity `1`-morphism satisfy the left triangle identity. -/
-private lemma leftZigzag_leftUnitor_id (X : B) :
-    leftZigzag (λ_ (𝟙 X)).inv (λ_ (𝟙 X)).hom = (λ_ (𝟙 X)).hom ≫ (ρ_ (𝟙 X)).inv :=
-  -- The unit and the counit of the identity adjunction are the right unitors.
-  (congrArg₂ leftZigzag unitors_inv_equal unitors_equal).trans
-    (Bicategory.Adjunction.id X).left_triangle
-
 /-- The adjoint equivalence between the pullback along `𝟭 Γ` and the original pseudofunctor, with
 `1`-morphisms `pullbackIdHom` and `pullbackIdInv`. -/
 -- The body is exposed so that `hom` and `inv` reduce to `pullbackIdHom` and `pullbackIdInv` in
