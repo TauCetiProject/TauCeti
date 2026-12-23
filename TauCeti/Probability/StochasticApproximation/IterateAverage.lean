@@ -230,7 +230,7 @@ theorem tendstoInMeasure_inv_sqrt_smul_sum_range_apply_of_norm_le {L : ℕ → �
       (fun (t : ℕ) ω ↦ (√(t : ℝ))⁻¹ • ∑ i ∈ range t, L t i (r i ω)) atTop 0 := by
   obtain ⟨C, hC⟩ := hL
   -- The linearization term is dominated by `C` times the hypothesis' quantity.
-  refine hr.of_norm_le_mul (K := C) fun t ω ↦ ?_
+  refine hr.of_norm_le_mul (K := C) (.of_forall fun t ↦ .of_forall fun ω ↦ ?_)
   rw [norm_smul, norm_inv, Real.norm_of_nonneg (Real.sqrt_nonneg _), mul_left_comm, mul_sum]
   gcongr
   refine (norm_sum_le _ _).trans (sum_le_sum fun i hi ↦ ?_)
