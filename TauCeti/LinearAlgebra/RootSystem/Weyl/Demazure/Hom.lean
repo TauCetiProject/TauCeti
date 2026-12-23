@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Demazure.LongestElement
 import Mathlib.Algebra.MonoidAlgebra.Grading
-import TauCeti.LinearAlgebra.RootSystem.HomInvariance
 import TauCeti.LinearAlgebra.RootSystem.PairingInvariance
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Hom
 
@@ -71,13 +70,13 @@ private lemma single_mem_cosetPart {q : M ⧸ P.rootSpan ℤ} {x : M}
   hx ▸ single_mem_gradeBy (P.rootSpan ℤ).mkQ.toAddMonoidHom x 1
 
 private lemma weylDenominator_mem_cosetPart : weylDenominator P b ∈ cosetPart P 0 := by
-  rw [weylDenominator_def]
-  refine Finset.prod_induction _ (· ∈ cosetPart P 0) (fun x y hx hy ↦ ?_)
-    (SetLike.one_mem_graded _) fun i _ ↦ ?_
-  · simpa using SetLike.mul_mem_graded hx hy
-  · refine sub_mem (SetLike.one_mem_graded _) (single_mem_cosetPart P ?_)
+  have hfactor (i : ι) : 1 - single (-P.root i) (1 : ℤ) ∈ cosetPart P 0 := by
+    refine sub_mem (SetLike.one_mem_graded _) (single_mem_cosetPart P ?_)
     rw [map_neg, neg_eq_zero, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
     exact Submodule.subset_span ⟨i, rfl⟩
+  simpa only [weylDenominator_def, Finset.sum_const_zero] using
+    SetLike.prod_mem_graded (F := posRootsFinset P b) (cosetPart P) (fun _ ↦ 0) _
+      fun i _ ↦ hfactor i
 
 variable [P.IsReduced] [Fintype P.weylGroup]
 
@@ -134,12 +133,6 @@ end Support
 
 namespace Hom
 
-omit [Finite ι] in
-/-- The map `e^x ↦ e^{f x}` as a ring homomorphism. -/
-private lemma mapDomain_weightMap (f : P.Hom Q) (g : AddMonoidAlgebra ℤ M) :
-    mapDomain f.weightMap g = mapDomainRingHom ℤ f.weightMap.toAddMonoidHom g :=
-  (mapDomainRingHom_apply ℤ f.weightMap.toAddMonoidHom g).symm
-
 variable [Finite ι₂] {b : P.Base} {b' : Q.Base} (f : P.Hom Q)
   (hb : ∀ i ∈ b.support, f.indexEquiv i ∈ b'.support)
 
@@ -149,11 +142,12 @@ include hb
 simple roots to simple roots. -/
 theorem mapDomain_weylDenominator :
     mapDomain f.weightMap (weylDenominator P b) = weylDenominator Q b' := by
-  rw [mapDomain_weightMap, weylDenominator_def, weylDenominator_def, map_prod]
+  rw [← LinearMap.toAddMonoidHom_coe, ← mapDomainRingHom_apply ℤ f.weightMap.toAddMonoidHom,
+    weylDenominator_def, weylDenominator_def, map_prod]
   refine Finset.prod_equiv f.indexEquiv (fun i ↦ ?_) fun i _ ↦ ?_
   · simp only [mem_posRootsFinset, mem_posRoots, f.isPos_indexEquiv_iff hb]
-  · rw [map_sub, map_one, ← mapDomain_weightMap, mapDomain_single, map_neg,
-      f.root_weightMap_apply]
+  · rw [map_sub, map_one, mapDomainRingHom_apply, mapDomain_single, LinearMap.toAddMonoidHom_coe,
+      map_neg, f.root_weightMap_apply]
 
 variable [P.IsReduced] [Q.IsReduced]
 
@@ -169,16 +163,17 @@ theorem mapDomain_dotAlternatization [Fintype P.weylGroup] [Fintype Q.weylGroup]
     rw [map_sum, ← map_inv]
     refine Finset.sum_equiv f.indexEquiv (fun i ↦ ?_) fun i _ ↦ f.root_weightMap_apply P Q i
     rw [mem_inversionsFinset, mem_inversionsFinset, f.mem_inversions_weylGroupEquiv_iff hb]
-  rw [mapDomain_weightMap, dotAlternatization_apply, dotAlternatization_apply, map_sum]
-  rw [← f.weylGroupEquiv.bijective.sum_comp]
-  refine Finset.sum_congr rfl fun w _ ↦ ?_
-  have hcomp : mapDomain f.weightMap (mapDomain (w • ·) g) =
+  have hcomp (w : P.weylGroup) : mapDomain f.weightMap (mapDomain (w • ·) g) =
       mapDomain (f.weylGroupEquiv w • ·) (mapDomain f.weightMap g) := by
-    refine AddMonoidAlgebra.ext ?_
-    simp only [coeff_mapDomain, ← Finsupp.mapDomain_comp, Function.comp_def,
+    simp only [AddMonoidAlgebra.mapDomain_mapDomain, Function.comp_def,
       f.weylGroupEquiv_smul_weightMap]
-  rw [map_zsmul, map_mul, ← mapDomain_weightMap, ← mapDomain_weightMap, mapDomain_single,
-    map_neg, hshift, hcomp, f.weylSign_weylGroupEquiv b b']
+  rw [← LinearMap.toAddMonoidHom_coe, ← mapDomainRingHom_apply ℤ f.weightMap.toAddMonoidHom,
+    dotAlternatization_apply, dotAlternatization_apply, map_sum,
+    ← f.weylGroupEquiv.bijective.sum_comp]
+  refine Finset.sum_congr rfl fun w _ ↦ ?_
+  rw [map_zsmul, map_mul, mapDomainRingHom_apply, mapDomainRingHom_apply,
+    LinearMap.toAddMonoidHom_coe, mapDomain_single, map_neg, hshift, hcomp,
+    f.weylSign_weylGroupEquiv b b']
 
 /-- **A morphism of root data carries Weyl characters to Weyl characters**, if it sends simple roots
 to simple roots: the image of `χ(λ)` under `e^x ↦ e^{f x}` is `χ(f λ)`. -/

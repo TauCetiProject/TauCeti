@@ -7,7 +7,8 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Sign
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Transport
-import TauCeti.LinearAlgebra.RootSystem.HomInvariance
+import TauCeti.LinearAlgebra.RootSystem.Flip
+import TauCeti.LinearAlgebra.RootSystem.InvariantForm.Hom
 import TauCeti.LinearAlgebra.RootSystem.Weyl.ReflectionPerm
 
 /-!
@@ -74,22 +75,18 @@ theorem weylGroupToPerm_injective_of_isAnisotropic [Fintype ι] [IsDomain R] [P.
 namespace Hom
 
 /-- The target of a morphism from a finite anisotropic root pairing is anisotropic: a morphism
-preserves the pairings of roots with coroots, and the values of the root form at a root and of the
-coroot form at a coroot are sums of squares of these. -/
+preserves the canonical forms on weights and on coweights. -/
 theorem isAnisotropic [Fintype ι] [Fintype ι₂] [P.IsAnisotropic] (f : P.Hom Q) :
     Q.IsAnisotropic where
   rootForm_root_ne_zero i := by
     obtain ⟨i, rfl⟩ := f.indexEquiv.surjective i
-    have h := IsAnisotropic.rootForm_root_ne_zero (P := P) i
-    rw [rootForm_apply_apply] at h ⊢
-    rw [← f.indexEquiv.sum_comp]
-    simpa only [root_coroot'_eq_pairing, f.pairing] using h
+    rw [← f.root_weightMap_apply, f.rootForm_weightMap]
+    exact IsAnisotropic.rootForm_root_ne_zero i
   corootForm_coroot_ne_zero i := by
-    obtain ⟨i, rfl⟩ := f.indexEquiv.surjective i
-    have h := IsAnisotropic.corootForm_coroot_ne_zero (P := P) i
-    rw [corootForm_apply_apply] at h ⊢
-    rw [← f.indexEquiv.sum_comp]
-    simpa only [root'_coroot_eq_pairing, f.pairing] using h
+    -- The coroot form is defined as the root form of the flipped pairing.
+    change Q.flip.RootForm (Q.coroot i) (Q.coroot i) ≠ 0
+    rw [← f.flip.rootForm_weightMap, flip_weightMap, f.coroot_coweightMap_apply]
+    exact IsAnisotropic.corootForm_coroot_ne_zero (P := P) _
 
 section WeylGroup
 
@@ -147,11 +144,8 @@ theorem weylGroupEquiv_smul_weightMap (w : P.weylGroup) (x : M) :
   induction hg using weylGroup.induction with
   | mem i =>
     intro x
-    -- This element is the definition of `weylGroup.ofIdx P i`.
-    have h : (⟨Equiv.reflection P i, P.reflection_mem_weylGroup i⟩ : P.weylGroup) =
-      weylGroup.ofIdx P i := rfl
-    rw [h, weylGroupEquiv_ofIdx, weylGroup.ofIdx_smul, weylGroup.ofIdx_smul,
-      Equiv.reflection_smul, Equiv.reflection_smul, f.weightMap_reflection]
+    rw [weylGroup.mk_reflection_eq_ofIdx, weylGroupEquiv_ofIdx, weylGroup.ofIdx_smul,
+      weylGroup.ofIdx_smul, Equiv.reflection_smul, Equiv.reflection_smul, f.weightMap_reflection]
   | one =>
     intro x
     -- This element is the definition of the identity of the subgroup `P.weylGroup`.
