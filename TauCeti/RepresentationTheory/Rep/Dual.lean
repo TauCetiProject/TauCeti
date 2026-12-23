@@ -66,14 +66,13 @@ theorem dualMap_eqToHom {V W : Rep.{w} R G} (h : V = W) :
 /-- Evaluation identifies a representation on a reflexive module with its double dual. -/
 noncomputable def doubleDualIso (V : Rep.{max u w} R G) [Module.IsReflexive R V] :
     V ≅ V.dual.dual :=
-  Rep.mkIso (Representation.Equiv.mk (Module.evalEquiv R V) fun g ↦ by
-    ext x φ
-    simp [Representation.dual_apply, Module.Dual.transpose_apply])
+  Rep.mkIso (Representation.dualDualEquiv V.ρ)
 
 @[simp]
 theorem doubleDualIso_hom_apply (V : Rep.{max u w} R G) [Module.IsReflexive R V]
     (x : V) (φ : Module.Dual R V) :
-    (doubleDualIso V).hom.hom x φ = φ x := by rfl
+    (doubleDualIso V).hom.hom x φ = φ x := by
+  simp [doubleDualIso]
 
 /-- Evaluation into the double dual is natural on reflexive representations. -/
 @[reassoc]

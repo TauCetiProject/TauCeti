@@ -20,7 +20,8 @@ over a field, invertibility is equivalent to the order being nonzero in that fie
 The local tests impose no Noetherian or quasi-compactness assumptions and apply also
 to the empty scheme.
 
-Invertibility pulls back along every scheme morphism, is detected by surjective
+Invertibility pulls back along every scheme morphism, also for an integer
+(`AlgebraicGeometry.Scheme.Hom.isUnit_intCast`). It is detected by surjective
 morphisms, and can be checked on any open cover. Divisors of an invertible order are
 again invertible, as required when changing torsion coefficients. The localization is
 universe-lifted so that its spectrum has the same universe as the scheme.
@@ -118,6 +119,12 @@ theorem IsInvertibleOn.of_hom {Y : Scheme.{u}} (f : Y ⟶ X) [IsInvertibleOn n X
   constructor
   intro y
   simpa using (IsInvertibleOn.isUnit_stalk (n := n) (f y)).map (f.stalkMap y).hom
+
+/-- An integer that is a unit in the global functions of `X` is one on every scheme over `X`. For a
+natural number this is `AlgebraicGeometry.Scheme.IsInvertibleOn.of_hom`. -/
+theorem Hom.isUnit_intCast {Y : Scheme.{u}} (f : Y ⟶ X) {m : ℤ} (hm : IsUnit (m : Γ(X, ⊤))) :
+    IsUnit (m : Γ(Y, ⊤)) := by
+  simpa using hm.map f.appTop.hom
 
 /-- A jointly surjective family of morphisms detects invertibility of an order;
 no flatness is needed. -/
