@@ -204,19 +204,16 @@ theorem contMDiffOn_comp_of_isMIntegralCurveOn [IsManifold I 2 M] [IsManifold J 
     ((mdifferentiableAt_totalSpace_iff I _).mp ((hV t ht).mdifferentiableAt one_ne_zero)).1
   -- The velocity of `σ` is continuous, so `σ` is `C¹`.
   have hσ1 : ContMDiffOn 𝓘(ℝ, ℝ) J 1 σ s := by
-    have : IsManifold J ((0 : ℕ) + 1) N := by simpa using ‹IsManifold J 1 N›
-    have h := contMDiffOn_succ_of_contMDiffOn_curveVelocityLiftWithin (n := 0) hs hσd <| by
-      rw [Nat.cast_zero, contMDiffOn_zero_iff]
+    have h := hσd.contMDiffOn_succ_of_contMDiffOn_curveVelocityLiftWithin (n := 0) <| by
+      rw [contMDiffOn_zero_iff]
       refine ContinuousOn.congr (f := fun t ↦ (T% X) (σ t))
         (fun t ht ↦ (hX t ht).comp_continuousWithinAt (hσ t ht).continuousWithinAt) fun t ht ↦ ?_
       rw [curveVelocityLiftWithin_apply,
         curveVelocityWithin_eq_of_hasMFDerivWithinAt (hσ t ht) (hs t ht)]
     simpa using h
   -- The velocity `V ∘ σ` of `f ∘ σ` is then `C¹`.
-  have : IsManifold I ((1 : ℕ) + 1) M := by simpa [one_add_one_eq_two] using ‹IsManifold I 2 M›
-  have h := contMDiffOn_succ_of_contMDiffOn_curveVelocityLiftWithin (I := I) (n := 1) hs
-    (fun t ht ↦ (hf t ht).comp_mdifferentiableWithinAt t (hσd t ht)) <| by
-      rw [Nat.cast_one]
+  have h := MDifferentiableOn.contMDiffOn_succ_of_contMDiffOn_curveVelocityLiftWithin (I := I)
+    (n := 1) (fun t ht ↦ (hf t ht).comp_mdifferentiableWithinAt t (hσd t ht)) <| by
       refine ContMDiffOn.congr
         (fun t ht ↦ (hV t ht).comp_contMDiffWithinAt t (hσ1 t ht)) fun t ht ↦ ?_
       rw [curveVelocityLiftWithin_apply,
