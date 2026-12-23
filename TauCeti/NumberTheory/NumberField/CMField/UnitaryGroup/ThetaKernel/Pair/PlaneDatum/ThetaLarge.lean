@@ -67,8 +67,6 @@ variable [DecidableEq (InfinitePlace E)] (W : WeilData Φ) {s : n → ℤˣ} {s'
   {X : FramedHermitianSpace E s} {X' : FramedHermitianSpace E s'}
   {D : IsotropicSplitting X'.gram X.gram p} (hD : IsotropicSplitting.IsBaseAdapted X' X D)
   (h : Φ.HasWeightTamePart e ψ ν) (hS : ∀ v ∈ S, v.conjPlace ∉ S)
-  (hc : indicatorOne (K := E) (S : Set (HeightOneSpectrum (𝓞 E))) *
-    star (indicatorOne (K := E) (S : Set (HeightOneSpectrum (𝓞 E)))) = 0)
   (ν₁ : normOneAutomorphicCharacters E) {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4)
   (h₇ : IsPrimitiveRoot ζ₇ 7) {j : Eˣ} (hj : star (j : E) = -j)
 
@@ -87,10 +85,12 @@ constant term along `D` of the large theta integral of `(X', V)` at the standard
 for the character `ν₁⁻¹ υ₁^{⌊#n'/2⌋}` and the measure of `[U(V)]`. -/
 theorem constantTerm_thetaLarge_standardRowDatum (σ : b ⊕ m ≃ n')
     (z : Matrix b n (piIntegers E (S : Set (HeightOneSpectrum (𝓞 E))))) :
-    D.constantTerm hj (W.thetaLarge h₄ h₇ ν₁ S.finite_toSet hc hθ μ v
+    D.constantTerm hj (W.thetaLarge h₄ h₇ ν₁ S.finite_toSet
+        (indicatorOne_mul_star_eq_zero_iff.2 hS) hθ μ v
         (h.standardRowDatum hS σ ((IsotropicSplitting.planeRow hD
           (readsAt_restrictAt S.finite_toSet) σ z).submatrix id σ.symm))) =
-      W.planeConstantTerm hD hc (readsAt_restrictAt S.finite_toSet) σ z
+      W.planeConstantTerm hD (indicatorOne_mul_star_eq_zero_iff.2 hS)
+        (readsAt_restrictAt S.finite_toSet) σ z
         (semilocalIntegerCharacter S.finite_toSet ν)
         (h.isLocallyConstant_semilocalIntegerCharacter hS) v
         (ν₁⁻¹ * normOneAutomorphicRestriction W.υ ^ (Fintype.card n' / 2)) h₄ h₇ hθ
@@ -124,14 +124,16 @@ term of the matrix `z` without rows, for the character `ν₁⁻¹ υ₁^{⌊#n'
 `[U(V)]`. -/
 theorem constantTerm_thetaLarge_determinantDatum [IsEmpty b]
     (z : Matrix b n (piIntegers E (S : Set (HeightOneSpectrum (𝓞 E))))) :
-    D.constantTerm hj (W.thetaLarge h₄ h₇ ν₁ S.finite_toSet hc hθ μ v
+    D.constantTerm hj (W.thetaLarge h₄ h₇ ν₁ S.finite_toSet
+        (indicatorOne_mul_star_eq_zero_iff.2 hS) hθ μ v
         (h.determinantDatum hS n')) =
-      W.planeConstantTerm hD hc (readsAt_restrictAt S.finite_toSet) (Equiv.emptySum b n') z
+      W.planeConstantTerm hD (indicatorOne_mul_star_eq_zero_iff.2 hS)
+        (readsAt_restrictAt S.finite_toSet) (Equiv.emptySum b n') z
         (semilocalIntegerCharacter S.finite_toSet ν)
         (h.isLocallyConstant_semilocalIntegerCharacter hS) v
         (ν₁⁻¹ * normOneAutomorphicRestriction W.υ ^ (Fintype.card n' / 2)) h₄ h₇ hθ
         (V.rationalPoints.cutoffMeasure μ) hj := by
-  rw [← W.constantTerm_thetaLarge_standardRowDatum hD h hS hc ν₁ h₄ h₇ hj hθ μ v
+  rw [← W.constantTerm_thetaLarge_standardRowDatum hD h hS ν₁ h₄ h₇ hj hθ μ v
     (Equiv.emptySum b n') z, h.standardRowDatum_emptySum]
 
 end Determinant
