@@ -12,6 +12,7 @@ public import Mathlib.CategoryTheory.MorphismProperty.Limits
 public import TauCeti.CategoryTheory.Comma.Over.Pullback
 public import TauCeti.CategoryTheory.Monoidal.Mod.Basic
 import TauCeti.CategoryTheory.Comma.Over
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Pullback
 
 /-!
 # Products and base-change factorizations in a slice category
@@ -124,8 +125,8 @@ theorem isPullback_whiskerLeft (G : Over S) {A B : Over S} (p : A ⟶ B) :
 theorem isPullback_whiskerRight {X Y : Over S} (g : X ⟶ Y) (Z : Over S) :
     IsPullback (pullback.fst X.hom Z.hom) (g ▷ Z).left g.left
       (pullback.fst Y.hom Z.hom) := by
-  refine IsPullback.of_bot ?_ (Over.whiskerRight_left_fst g).symm (.of_hasPullback _ _)
-  simpa only [Over.whiskerRight_left_snd, Over.w] using IsPullback.of_hasPullback X.hom Z.hom
+  simpa only [Over.forget_map, Over.fst_left] using
+    (TauCeti.isPullback_fst_whiskerRight g Z).map (Over.forget S)
 
 /-- The pullback of two sections `a` and `b` over the same base has equal projections to that base,
 so the map it induces to `pullback D.hom D'.hom` is the first projection followed by the pairing

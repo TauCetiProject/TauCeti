@@ -68,6 +68,15 @@ theorem subschemeTranslation_structureMap :
 
 variable {E I} {N : ℕ}
 
+/-- As a morphism over the base, the inclusion of a closed subscheme is killed by multiplication by
+`n` exactly when multiplication by `n` sends the closed subscheme to the origin. -/
+theorem homMk_subschemeι_comp_mulBy_eq_one_iff {n : ℤ} :
+    (Over.homMk I.subschemeι :
+      Over.mk (I.subschemeι ≫ E.structureMap) ⟶ Over.mk E.structureMap) ≫ E.mulBy n = 1 ↔
+      I.subschemeι ≫ (E.mulBy n).left = I.subschemeι ≫ E.structureMap ≫ E.zero := by
+  simp only [Over.OverMorphism.ext_iff, Over.comp_left, Over.homMk_left, hom_one_left, Over.mk_hom,
+    Category.assoc]
+
 /-- Projection and translation along a closed subgroup scheme form an equivalence relation on the
 elliptic curve as a scheme. -/
 theorem isEquivalenceRelation_subschemeTranslation
@@ -90,13 +99,9 @@ theorem subschemeTranslation_mulBy
     (hN : I.subschemeι ≫ (E.mulBy N).left = I.subschemeι ≫ E.structureMap ≫ E.zero) :
     E.subschemeTranslation I ≫ (E.mulBy N).left =
       pullback.fst E.structureMap (I.subschemeι ≫ E.structureMap) ≫ (E.mulBy N).left := by
-  let i : Over.mk (I.subschemeι ≫ E.structureMap) ⟶ Over.mk E.structureMap :=
-    Over.homMk I.subschemeι
-  have hi : i ≫ E.mulBy N = 1 := Over.OverMorphism.ext hN
-  have key : translationAlong i ≫ E.mulBy N = fst _ _ ≫ E.mulBy N := by
-    rw [translationAlong_def, MonObj.mul_comp, Category.assoc, hi, MonObj.comp_one, _root_.mul_one]
   simpa only [subschemeTranslation_def, Over.comp_left, Over.fst_left, Over.mk_hom] using
-    congrArg Over.Hom.left key
+    congrArg Over.Hom.left (translationAlong_comp_of_comp_eq_one _ (E.mulBy N)
+      (homMk_subschemeι_comp_mulBy_eq_one_iff.mpr hN))
 
 section KernelPair
 
@@ -117,9 +122,10 @@ include hp in
 /-- The fibre of a translation quotient over the image of the zero section is the given
 closed subscheme of the elliptic curve. -/
 theorem isPullback_subschemeι_quotient_zero :
-    IsPullback I.subschemeι (I.subschemeι ≫ E.structureMap) p.left (E.zero ≫ p.left) :=
-  (isPullback_one_of_isKernelPair_translation _ p
-    (isKernelPair_translationAlong_of_isKernelPair_left p hp)).map (Over.forget S)
+    IsPullback I.subschemeι (I.subschemeι ≫ E.structureMap) p.left (E.zero ≫ p.left) := by
+  simpa only [Over.forget_map, Over.homMk_left, Over.toUnit_left, Over.mk_hom, Over.comp_left,
+    one_left] using (isPullback_one_of_isKernelPair_translation _ p
+      (isKernelPair_translationAlong_of_isKernelPair_left p hp)).map (Over.forget S)
 
 end KernelPair
 

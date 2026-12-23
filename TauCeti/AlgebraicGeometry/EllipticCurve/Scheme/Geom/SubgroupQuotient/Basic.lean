@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Torsion
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Translation.BaseChange
-public import TauCeti.AlgebraicGeometry.Quotient.EquivalenceRelation.Relative
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Integral
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.GlobalSections
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.MulBy.Finite
@@ -16,6 +15,7 @@ import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Torsion.Etale.Locus
 import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.FiniteFlatDescent
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.SourceDescent
 import TauCeti.AlgebraicGeometry.Geometrically.Irreducible
+import TauCeti.AlgebraicGeometry.GroupScheme.TranslationQuotient
 import TauCeti.AlgebraicGeometry.Morphisms.Proper
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyIntegral
 import Mathlib.AlgebraicGeometry.Morphisms.LocalFlatDescent
@@ -83,9 +83,8 @@ attribute [reassoc (attr := simp)] SubgroupQuotient.π_factorMulBy
 variable {E I N}
 
 /-- A chosen scheme of orbits of a finite locally free closed subgroup scheme killed by `N > 0`:
-a quotient of the translation relation, which exists because the relation is finite locally free
-and lies over the target of the finite morphism `[N]`
-(`AlgebraicGeometry.Scheme.Hom.exists_quotient_of_affine_over`). -/
+the quotient of `TauCeti.GroupScheme.exists_quotient_of_comp_eq_one` for the finite homomorphism
+`[N]`. -/
 noncomputable def quotientOfSubgroup [NeZero N]
     (hI : ∃ _ : GrpObj (Over.mk (I.subschemeι ≫ E.structureMap)),
       IsMonHom (Over.homMk I.subschemeι :
@@ -94,13 +93,23 @@ noncomputable def quotientOfSubgroup [NeZero N]
     [LocallyOfFinitePresentation (I.subschemeι ≫ E.structureMap)]
     (hN : I.subschemeι ≫ (E.mulBy N).left = I.subschemeι ≫ E.structureMap ≫ E.zero) :
     E.SubgroupQuotient I N := by
-  have := isEquivalenceRelation_subschemeTranslation hI
   have := E.isFinite_mulBy_left (Int.natCast_ne_zero.mpr (NeZero.ne N))
+  let i : Over.mk (I.subschemeι ≫ E.structureMap) ⟶ Over.mk E.structureMap :=
+    Over.homMk I.subschemeι
+  have : Mono i := Over.mono_of_mono_left i
+  -- instance search does not reduce the structure map of `Over.mk`
+  have : IsFinite (Over.mk (I.subschemeι ≫ E.structureMap)).hom := by simpa only [Over.mk_hom]
+  have : Flat (Over.mk (I.subschemeι ≫ E.structureMap)).hom := by simpa only [Over.mk_hom]
+  have : LocallyOfFinitePresentation (Over.mk (I.subschemeι ≫ E.structureMap)).hom := by
+    simpa only [Over.mk_hom]
   apply Classical.choice
-  obtain ⟨Q, q, d, hw, hd, hk, hf, hfl, hs, hl⟩ := Scheme.Hom.exists_quotient_of_affine_over
-    (pullback.fst E.structureMap (I.subschemeι ≫ E.structureMap)) (E.subschemeTranslation I)
-    (E.mulBy N).left (subschemeTranslation_mulBy hN)
-  exact ⟨⟨Q, q, d, hw, hd, hk, hf, hfl, hs, hl⟩⟩
+  obtain ⟨grp, hi⟩ := hI
+  obtain ⟨Q, p, d, hd, hda, hk, hf, hfl, hs, hl⟩ := GroupScheme.exists_quotient_of_comp_eq_one i
+    (E.mulBy N) (homMk_subschemeι_comp_mulBy_eq_one_iff.mpr hN)
+  refine ⟨⟨Q.left, p.left, d.left, ?_, hda, ?_, hf, hfl, hs, hl⟩⟩
+  · rw [← Over.comp_left, hd]
+  · simpa only [Over.forget_map, Over.fst_left, Over.mk_hom, subschemeTranslation_def, i] using
+      hk.map (Over.forget S)
 
 namespace SubgroupQuotient
 
@@ -210,9 +219,7 @@ theorem ker_torsionι_le : (E.torsionι N).left.ker ≤ I := by
   -- the origin says that `[N]` sends the closed subscheme to the origin
   have hw := Q.isPullback_subschemeι_π.w =≫ Q.factorMulBy
   simp only [Category.assoc, π_factorMulBy, zero_factorMulBy] at hw
-  have hc : c ≫ E.mulBy N = 1 := Over.OverMorphism.ext (by
-    simpa only [c, Over.comp_left, Over.homMk_left, hom_one_left, Over.mk_hom, Category.assoc]
-      using hw)
+  have hc : c ≫ E.mulBy N = 1 := homMk_subschemeι_comp_mulBy_eq_one_iff.mpr hw
   have hker := (torsionLift c hc).left.le_ker_comp (E.torsionι N).left
   simpa only [← Over.comp_left, torsionLift_torsionι, c, Over.homMk_left,
     Scheme.IdealSheafData.ker_subschemeι] using hker

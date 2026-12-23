@@ -70,6 +70,8 @@ first projection relates `y` to its translates by points of `X`.
   object.
 * `TauCeti.GrpObj.map_universalShift_comp_prodComparison`: compatibility with monoidal functors.
 * `TauCeti.lift_comp_translationAlong`: translation along `c` sends a point `(y, x)` to `y * c x`.
+* `TauCeti.translationAlong_comp_of_comp_eq_one`: a homomorphism that kills `c` is constant along
+  translations by `c`.
 
 ## References
 
@@ -387,5 +389,11 @@ theorem translationAlong_def : translationAlong i = fst G H * (snd G H ≫ i) :=
 theorem lift_comp_translationAlong {T : C} (x : T ⟶ G) (c : T ⟶ H) :
     lift x c ≫ translationAlong i = x * (c ≫ i) := by
   simp [translationAlong_def, MonObj.comp_mul]
+
+/-- A homomorphism of monoid objects that kills `i` is constant along translations by `i`. -/
+@[reassoc]
+theorem translationAlong_comp_of_comp_eq_one {G' : C} [MonObj G'] (φ : G ⟶ G') [IsMonHom φ]
+    (h : i ≫ φ = 1) : translationAlong i ≫ φ = fst G H ≫ φ := by
+  rw [translationAlong_def, MonObj.mul_comp, Category.assoc, h, MonObj.comp_one, _root_.mul_one]
 
 end TauCeti
