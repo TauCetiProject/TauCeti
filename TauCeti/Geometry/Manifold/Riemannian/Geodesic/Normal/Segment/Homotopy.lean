@@ -82,8 +82,7 @@ theorem homotopicRel_of_forall_mem_riemannianExp_image_ball {X : Type*} [Topolog
     toFun := fun p ↦
       riemannianExp I M (f p.2) ((p.1 : ℝ) • riemannianLog I M (f p.2) (Metric.ball 0 r) (g p.2))
     continuous_toFun := continuousOn_riemannianExp_tangentBundle.comp_continuous hsmul fun p ↦
-      (hf p.2).subset_expDomain ((hf p.2).smul_mem (riemannianLog_mem
-          (hg p.2)) p.1.property.1 p.1.property.2)
+      (hf p.2).smul_riemannianLog_mem_expDomain (hg p.2) p.1.property
     map_zero_left := fun z ↦ by simp
     map_one_left := fun z ↦ by simp [riemannianExp_riemannianLog (hg z)]
     prop' := fun t z hz ↦ ?_ }⟩

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Order.Floor.Ring
+public import TauCeti.Algebra.Order.Floor.Semifield
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Broken
 public import TauCeti.Topology.PathSpace.BrokenPath
 
@@ -32,7 +32,7 @@ noncomputable section
 
 open Bundle Function Manifold Metric Set Topology
 open scoped ContDiff ENNReal Manifold NNReal
-open unitInterval (arcPoint coe_arcPoint)
+open unitInterval (arcPoint)
 
 namespace TauCeti.Manifold
 
@@ -44,37 +44,23 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 variable [IsRiemannianManifold I M]
 
-private theorem normal_straightening_mem_tube {x y : M} (α : Path x y) {n : ℕ}
-    (hn : 0 < n) {r : ℝ}
-    (hU : ArcsWithin (normalDomainPairs I M r) n α.toContinuousMap)
-    (t s : unitInterval) :
-    ∃ u : unitInterval,
-      dist (straightenArcs (normalInterpolation I r) n α.toContinuousMap t s) (α u) < r := by
-  have hnear {j : ℕ} (hj : j < n) (a b : unitInterval) :
-      normalInterpolation I r (α (arcPoint n j 0), α (arcPoint n j a)) b ∈
-        ball (α (arcPoint n j 0)) r := by
-    have hp : (α (arcPoint n j 0), α (arcPoint n j a)) ∈ normalDomainPairs I M r := by
-      simpa only [Path.coe_toContinuousMap] using hU j hj a
-    rw [normalInterpolation_apply hp]
-    obtain ⟨hpNormal, hpImage⟩ := mem_normalDomainPairs.mp hp
-    have hx := hpNormal.mapsTo_radialGeodesicHomotopy
-      (x := ((b : ℝ), α (arcPoint n j a))) ⟨b.property, hpImage⟩
-    rw [radialGeodesicHomotopy_def, hpNormal.image_riemannianExp_ball_eq_ball subset_rfl] at hx
-    exact hx
-  have hmem : straightenArcs (normalInterpolation I r) n α.toContinuousMap t s ∈
-      ⋃ u : unitInterval, ball (α u) r := by
-    apply straightenArcs_mem hn (f := α.toContinuousMap) _ t s
-    intro j hj a b
-    simp only [Path.coe_toContinuousMap]
-    exact mem_iUnion.mpr ⟨arcPoint n j 0, hnear hj a b⟩
-  simpa only [mem_ball] using mem_iUnion.mp hmem
+/-- Interpolation at a positive normal radius `r` stays within distance `r` of its initial point. -/
+theorem normalInterpolation_mem_ball {r : ℝ} (hr : 0 < r) (p : M × M) (s : unitInterval) :
+    normalInterpolation I r p s ∈ ball p.1 r := by
+  by_cases hp : p ∈ normalDomainPairs I M r
+  · obtain ⟨hpNormal, hpImage⟩ := mem_normalDomainPairs.mp hp
+    have hx := hpNormal.mapsTo_radialGeodesicHomotopy (x := ((s : ℝ), p.2)) ⟨s.property, hpImage⟩
+    rwa [radialGeodesicHomotopy_def, hpNormal.image_riemannianExp_ball_eq_ball subset_rfl,
+      ← normalInterpolation_apply hp] at hx
+  · rw [normalInterpolation_of_notMem hp]
+    exact mem_ball_self hr
 
 /-- Replace a path with Lipschitz bound `L` by `n` minimizing geodesics whenever
 `L / n < r`. A normal radius `r` is required only at the starts of the sampled edges.
 The total edge length is at most `L`; the homotopy fixes the sampled vertices and stays
 within distance `r` of the path. -/
 theorem _root_.Path.exists_geodesic_polygonal_approximation {x y : M} (α : Path x y) {L : ℝ≥0}
-    (hα : LipschitzWith L α) {r : ℝ} {n : ℕ} (hn : 0 < n) (hmesh : (L : ℝ) / n < r)
+    (hα : LipschitzWith L α) {r : ℝ} {n : ℕ} (hmesh : (L : ℝ) / n < r)
     (hnormal : ∀ j : Fin n,
       IsNormalDomain I M (α (arcPoint n j 0)) (ball 0 r)) :
     ∃ (β : Path x y) (F : α.Homotopy β) (g : Fin n → ℝ → M),
@@ -84,22 +70,24 @@ theorem _root_.Path.exists_geodesic_polygonal_approximation {x y : M} (α : Path
         (∀ a : unitInterval, β (arcPoint n j a) = g j a) ∧
         pathELength I (g j) 0 1 = edist (α (arcPoint n j 0)) (α (arcPoint n j 1))) ∧
       (∑ j, pathELength I (g j) 0 1) ≤ (L : ℝ≥0∞) := by
+  have hr : 0 < r := (by positivity : (0 : ℝ) ≤ L / n).trans_lt hmesh
+  rcases n.eq_zero_or_pos with rfl | hn
+  · exact ⟨α, .refl α, fun j ↦ j.elim0, fun _ _ _ ↦ rfl, fun _ s ↦ ⟨s, by simpa using hr⟩,
+      fun j ↦ j.elim0, by simp⟩
   have hρ := isPathInterpolation_normalInterpolation (I := I) (M := M) r
   have hU : ArcsWithin (normalDomainPairs I M r) n α.toContinuousMap := by
     intro j hj a
     rw [Path.coe_toContinuousMap]
     exact mem_normalDomainPairs.mpr
       ⟨hnormal ⟨j, hj⟩, (hnormal ⟨j, hj⟩).mem_image_riemannianExp_ball subset_rfl
-      ((hα.dist_arcPoint_le hj a).trans_lt hmesh)⟩
+      ((hα.dist_arcPoint_le n j a).trans_lt hmesh)⟩
   let β := α.brokenPath hρ hn hU
   let F := α.straightenArcsHomotopy hρ hn hU
   have hF (t s : unitInterval) :
       F (t, s) = straightenArcs (normalInterpolation I r) n α.toContinuousMap t s :=
     α.straightenArcsHomotopy_apply hρ hn hU t s
-  let g (j : Fin n) (a : ℝ) : M :=
-    let p := α (arcPoint n j 0)
-    let q := α (arcPoint n j 1)
-    riemannianExp I M p (a • riemannianLog I M p (ball 0 r) q)
+  let g (j : Fin n) (a : ℝ) : M := riemannianExp I M (α (arcPoint n j 0))
+    (a • riemannianLog I M (α (arcPoint n j 0)) (ball 0 r) (α (arcPoint n j 1)))
   have hedge (j : Fin n) :
       (α (arcPoint n j 0), α (arcPoint n j 1)) ∈ normalDomainPairs I M r := by
     simpa only [Path.coe_toContinuousMap] using hU j j.isLt (1 : unitInterval)
@@ -108,13 +96,9 @@ theorem _root_.Path.exists_geodesic_polygonal_approximation {x y : M} (α : Path
     obtain ⟨hjNormal, hjImage⟩ := mem_normalDomainPairs.mp (hedge j)
     exact hjNormal.pathELength_riemannianExp_smul_riemannianLog_of_mem_ball subset_rfl hjImage
   have hβ (j : Fin n) (a : unitInterval) :
-      β (arcPoint n j a) = normalInterpolation I r (α (arcPoint n j 0), α (arcPoint n j 1)) a :=
-    calc
-      _ = brokenPath (normalInterpolation I r) n α.toContinuousMap (arcPoint n j a) :=
-        α.brokenPath_apply hρ hn hU _
-      _ = _ := by
-        simpa only [Path.coe_toContinuousMap, ← unitInterval.arcPoint_one] using
-          brokenPath_arcPoint_of_arcsWithin hρ hU j.isLt a
+      β (arcPoint n j a) = normalInterpolation I r (α (arcPoint n j 0), α (arcPoint n j 1)) a := by
+    simpa only [Path.coe_toContinuousMap, ← unitInterval.arcPoint_one] using
+      (α.brokenPath_apply hρ hn hU _).trans (brokenPath_arcPoint_of_arcsWithin hρ hU j.isLt a)
   refine ⟨β, F, g, ?_, ?_, ?_, ?_⟩
   · intro t j hj
     rw [hF]
@@ -124,7 +108,8 @@ theorem _root_.Path.exists_geodesic_polygonal_approximation {x y : M} (α : Path
     · exact straightenArcs_arcPoint_zero hρ hU hj' t
   · intro t s
     rw [hF]
-    exact normal_straightening_mem_tube α hn hU t s
+    exact mem_iUnion.1 (straightenArcs_mem hn (S := ⋃ u, ball (α u) r) (fun j _ a b ↦
+      mem_iUnion.2 ⟨arcPoint n j 0, normalInterpolation_mem_ball hr _ b⟩) t s)
   · intro j
     obtain ⟨hjNormal, hjImage⟩ := mem_normalDomainPairs.mp (hedge j)
     refine ⟨hjNormal.isGeodesicCurveOn_riemannianExp_smul_Icc (riemannianLog_mem hjImage),
@@ -136,7 +121,7 @@ theorem _root_.Path.exists_geodesic_polygonal_approximation {x y : M} (α : Path
 /-- A subdivision into `⌊L / r⌋₊ + 1` minimizing edges gives a polygonal replacement
 of total length at most `L`, with a vertex-fixing homotopy in the radius-`r` tube. -/
 theorem _root_.Path.exists_geodesic_polygonal_approximation_natFloor {x y : M}
-    (α : Path x y) {L : ℝ≥0} (hα : LipschitzWith L α) {r : ℝ} (hr : 0 < r)
+    (α : Path x y) {L : ℝ≥0} (hα : LipschitzWith L α) {r : ℝ}
     (hnormal : ∀ j : Fin (⌊(L : ℝ) / r⌋₊ + 1),
       IsNormalDomain I M (α (arcPoint (⌊(L : ℝ) / r⌋₊ + 1) j 0)) (ball 0 r)) :
     let n := ⌊(L : ℝ) / r⌋₊ + 1
@@ -147,7 +132,7 @@ theorem _root_.Path.exists_geodesic_polygonal_approximation_natFloor {x y : M}
         (∀ a : unitInterval, β (arcPoint n j a) = g j a) ∧
         pathELength I (g j) 0 1 = edist (α (arcPoint n j 0)) (α (arcPoint n j 1))) ∧
       (∑ j, pathELength I (g j) 0 1) ≤ (L : ℝ≥0∞) := by
-  exact α.exists_geodesic_polygonal_approximation hα (Nat.succ_pos _)
-    (div_natFloor_div_add_one_lt hr) hnormal
+  have hr : 0 < r := pos_of_mem_ball (hnormal 0).zero_mem
+  exact α.exists_geodesic_polygonal_approximation hα (div_natFloor_div_add_one_lt hr) hnormal
 
 end TauCeti.Manifold

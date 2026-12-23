@@ -55,6 +55,7 @@ lying under a line above a block lower polygon.
   `⌈(T - t 0) / m⌉₊` steps.
 * `TauCeti.le_ceil_div_mul`: `t ≤ ⌈t / τ⌉₊ * τ` for `τ > 0`.
 * `TauCeti.ceil_div_mul_lt_add`: `⌈t / τ⌉₊ * τ < t + τ` for `t ≥ 0` and `τ > 0`.
+* `TauCeti.div_natFloor_div_add_one_lt`: `x / (⌊x / r⌋₊ + 1) < r` for `r > 0`.
 * `TauCeti.natCast_ceil_div_lt_mul_ceil_div`: `⌈t / b⌉₊ < (a / b + a / t) * ⌈t / a⌉₊` for positive
   `a`, `b` and `t`.
 * `TauCeti.natCast_ceil_div_sub_ceil_div_lt`: `⌈t / τ⌉₊ - ⌈s / τ⌉₊ < (t - s) / τ + 1`.
@@ -106,6 +107,12 @@ theorem ceil_div_mul_lt_add (ht : 0 ≤ t) (hτ : 0 < τ) :
     (⌈t / τ⌉₊ : K) * τ < t + τ := by
   simpa [add_mul, div_mul_cancel₀ t hτ.ne'] using
     mul_lt_mul_of_pos_right (Nat.ceil_lt_add_one (div_nonneg ht hτ.le)) hτ
+
+/-- Dividing `x` into `⌊x / r⌋₊ + 1` equal parts gives a mesh smaller than the positive step `r`. -/
+theorem div_natFloor_div_add_one_lt {x r : K} (hr : 0 < r) :
+    x / (⌊x / r⌋₊ + 1 : ℕ) < r := by
+  rw [div_lt_iff₀ (Nat.cast_pos.2 (Nat.succ_pos _)), ← (Nat.cast_commute _ r).eq, Nat.cast_succ]
+  exact (div_lt_iff₀ hr).1 (Nat.lt_floor_add_one (x / r))
 
 /-- For positive steps `a` and `b` and `t > 0`, the factor `a / b + a / t` compares the
 two ceiling quotients. The term `a / t` accounts for rounding up by less than one. -/

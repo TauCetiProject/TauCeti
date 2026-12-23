@@ -9,6 +9,7 @@ public import Mathlib.Topology.UnitInterval
 public import Mathlib.Topology.MetricSpace.Lipschitz
 public import Mathlib.Topology.Order.ProjIcc
 import Mathlib.Algebra.Order.Floor.Semiring
+import Mathlib.Topology.MetricSpace.Pseudo.Real
 
 /-!
 # Partitions and clipped subdivisions of intervals
@@ -214,12 +215,6 @@ section Lipschitz
 
 open scoped NNReal ENNReal BigOperators
 
-/-- Two points in the unit interval are at distance at most one. -/
-theorem dist_le_one (a b : I) : dist a b ≤ 1 := by
-  rw [Subtype.dist_eq, Real.dist_eq, abs_le]
-  exact ⟨by linarith [a.property.1, b.property.2],
-    by linarith [a.property.2, b.property.1]⟩
-
 /-- An equal subdivision arc has extended distance between its endpoints equal to the reciprocal
 of the number of arcs. -/
 theorem edist_arcPoint_zero_one {n j : ℕ} (hj : j < n) :
@@ -232,16 +227,16 @@ theorem edist_arcPoint_zero_one {n j : ℕ} (hj : j < n) :
 
 /-- The image of a subdivision arc stays within `L / n` of its initial vertex. -/
 theorem _root_.LipschitzWith.dist_arcPoint_le {X : Type*} [PseudoMetricSpace X]
-    {f : unitInterval → X} {L : ℝ≥0} (hf : LipschitzWith L f)
-    {n j : ℕ} (hj : j < n) (a : unitInterval) :
+    {f : unitInterval → X} {L : ℝ≥0} (hf : LipschitzWith L f) (n j : ℕ) (a : unitInterval) :
     dist (f (arcPoint n j 0)) (f (arcPoint n j a)) ≤ (L : ℝ) / n := by
-  calc
-    _ ≤ (L : ℝ) * dist (arcPoint n j 0) (arcPoint n j a) := hf.dist_le_mul _ _
-    _ = (L : ℝ) * (dist (0 : I) a / n) := by rw [dist_arcPoint hj]
-    _ ≤ (L : ℝ) / n :=
-      (mul_le_mul_of_nonneg_left
-        (div_le_div_of_nonneg_right (dist_le_one 0 a) (Nat.cast_nonneg n)) L.val_nonneg).trans_eq
-        (mul_one_div (L : ℝ) (n : ℝ))
+  have harc : dist (arcPoint n j 0) (arcPoint n j a) ≤ 1 / n := by
+    refine ((LipschitzWith.projIcc zero_le_one).dist_le_mul _ _).trans ?_
+    rw [NNReal.coe_one, one_mul, Real.dist_eq, ← sub_div, add_sub_add_left_eq_sub, abs_div,
+      Nat.abs_cast, ← Real.dist_eq]
+    exact div_le_div_of_nonneg_right (Real.dist_le_of_mem_Icc_01 (0 : I).property a.property)
+      n.cast_nonneg
+  exact ((hf.dist_le_mul _ _).trans (mul_le_mul_of_nonneg_left harc L.coe_nonneg)).trans_eq
+    (mul_one_div _ _)
 
 /-- The sum of the endpoint distances of an equal subdivision is bounded by the Lipschitz
 constant on the unit interval. -/
