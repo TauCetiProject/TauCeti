@@ -21,6 +21,7 @@ import TauCeti.LinearAlgebra.LinearMap.Semiconj
 import TauCeti.RingTheory.DiscreteValuationRing.DifferenceEquation
 import TauCeti.RingTheory.DiscreteValuationRing.Valuation
 import TauCeti.RingTheory.Isocrystal.DecentBasis.Eigenvector
+import TauCeti.RingTheory.LocalRing.FrobeniusLift
 
 /-!
 # Existence of Newton slopes
@@ -32,7 +33,9 @@ its extension to `L`. This file proves the existence part of the **Dieudonné–
 classification**: every injective `σ`-semilinear endomorphism `Φ` of a finite-dimensional
 `L`-vector space `V` has a decent basis, that is, a basis of vectors `e i` with
 `Φ ^ r (e i) = π ^ (r * s i) • e i` for a common period `r > 0`. The slopes `s i` are the Newton
-slopes of `Φ`. Listed in decreasing order they are unique, and they form a Newton vector.
+slopes of `Φ`. Listed in decreasing order they are unique, and they form a Newton vector. They do
+not depend on the uniformizer: if `ϖ = u π` with a unit `u`, then `ϖ` takes the place of `π` after
+`e i` is multiplied by a unit `x i` with `φ ^ r (x i) = u ^ (r * s i) x i`.
 
 The vectors `x` with `Φ ^ r x = π ^ c • x` for some `r > 0` and `c ∈ ℤ` span `V`. Indeed, their span
 `U` is stable under `Φ`, and `Φ` induces an injective map on `V / U`. If `V / U` were nonzero, it
@@ -54,6 +57,8 @@ twisted conjugacy classes of invertible matrices over `L`, in
 * `LinearMap.exists_hasNewtonSlopes`: `Φ` has Newton slopes.
 * `LinearMap.existsUnique_isNewtonVector_hasNewtonSlopes`: exactly one Newton vector is a tuple of
   Newton slopes of `Φ`.
+* `LinearMap.hasNewtonSlopes_iff_of_irreducible`: the Newton slopes do not depend on the
+  uniformizer.
 
 The cases of isocrystals over the fraction field of the Witt vectors, and over the completed maximal
 unramified extension of a nonarchimedean local field, are in
@@ -204,5 +209,36 @@ theorem existsUnique_isNewtonVector_hasNewtonSlopes [FiniteDimensional L V]
   exact ⟨_, ⟨hs'.isNewtonVector hv hπv hσπ (Tuple.antitone_sortDesc s), hs'⟩, fun t ht =>
     ht.2.eq_of_antitone hv hπv.ne_zero hπv.val_lt_one.ne hσπ hs' ht.1.antitone
       (Tuple.antitone_sortDesc s)⟩
+
+omit [IsFractionRing O L] in
+/-- **Newton slopes do not depend on the uniformizer.** Let `O` be a complete discrete valuation
+ring with algebraically closed residue field of characteristic `p`, let `φ` be an endomorphism of
+`O` which lifts the `p ^ f`-power Frobenius, with `f ≠ 0`, and let `σ` be an extension of `φ` to a
+field `L` over `O`, for instance the fraction field. A `σ`-semilinear endomorphism of an `L`-vector
+space has the same Newton slopes with respect to all uniformizers of `O`. -/
+theorem hasNewtonSlopes_iff_of_irreducible (hσ : ∀ x, σ (algebraMap O L x) = algebraMap O L (φ x))
+    (hf : f ≠ 0) (hφ : ∀ x, residue O (φ x) = residue O x ^ p ^ f) {ϖ : O} (hπ : Irreducible π)
+    (hϖ : Irreducible ϖ) {Φ : V →ₛₗ[σ] V} {ι : Type*} {s : ι → ℚ} :
+    Φ.HasNewtonSlopes (algebraMap O L π) s ↔ Φ.HasNewtonSlopes (algebraMap O L ϖ) s := by
+  have key {π ϖ : O} (hπ : Irreducible π) (hϖ : Irreducible ϖ)
+      (h : Φ.HasNewtonSlopes (algebraMap O L π) s) :
+      Φ.HasNewtonSlopes (algebraMap O L ϖ) s := by
+    obtain ⟨e, r, a, hr, ha, he⟩ := hasNewtonSlopes_iff.1 h
+    obtain ⟨u, rfl⟩ := IsDiscreteValuationRing.associated_of_irreducible O hπ hϖ
+    choose x hx using fun i => TauCeti.IsLocalRing.exists_units_map_eq_mul (φ := φ ^ r)
+      (f := f * r) (IsNoetherian.noetherian _) (mul_ne_zero hf hr.ne')
+      (fun x => by rw [(residue O).map_pow_endomorphism_apply hφ, ← pow_mul]) (u ^ a i)
+    have hφσ : Semiconj (algebraMap O L) φ σ := fun x => (hσ x).symm
+    refine hasNewtonSlopes_iff.2 ⟨e.unitsSMul fun i => Units.map (algebraMap O L) (x i), r, a, hr,
+      ha, fun i => ?_⟩
+    have hxi : σ^[r] (algebraMap O L (x i)) = algebraMap O L u ^ a i * algebraMap O L (x i) := by
+      rw [← hφσ.iterate_right r, ← RingHom.coe_pow, hx, map_mul]
+      congr 1
+      simpa only [Units.val_zpow_eq_zpow_val, Units.coe_map, MonoidHom.coe_ofClass] using
+        congrArg Units.val (map_zpow (Units.map (algebraMap O L : O →* L)) u (a i))
+    simp only [Basis.unitsSMul_apply, Units.smul_def, Units.coe_map, MonoidHom.coe_ofClass,
+      TauCeti.iterate_map_smulₛₗ, he, hxi, smul_smul, map_mul, mul_zpow]
+    ring_nf
+  exact ⟨key hπ hϖ, key hϖ hπ⟩
 
 end LinearMap

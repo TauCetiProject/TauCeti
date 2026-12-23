@@ -38,6 +38,9 @@ isocrystal over `Breve E` has exactly one Newton vector, and the `σ`-conjugacy 
   vector is a tuple of Newton slopes with respect to `π`.
 * `TauCeti.MaxUnramifiedCompletion.newtonVectorEquiv_mk_eq_iff`: the class of `b` corresponds to `ν`
   exactly when `ν` is a tuple of Newton slopes of `x ↦ b σ(x)`.
+* `TauCeti.MaxUnramifiedCompletion.hasNewtonSlopes_iff_of_irreducible` and
+  `TauCeti.MaxUnramifiedCompletion.newtonVectorEquiv_eq_of_irreducible`: the Newton slopes and the
+  bijection do not depend on the uniformizer of `E`.
 * `TauCeti.MaxUnramifiedCompletion.newtonVectorEquiv_mk_toMatrixGLₛₗ_eq_iff`: the same for the
   matrix of a semilinear automorphism `Φ` in a basis and the Newton slopes of `Φ`.
 
@@ -76,6 +79,27 @@ theorem existsUnique_isNewtonVector_hasNewtonSlopes {π : 𝒪[E]} (hπ : Irredu
     (σ := (frobenius E : Breve E →+* Breve E))
     (by simp [Algebra.algebraMap_ofSubsemiring_apply]) hf hφ
     hπ.algebraMap_integer_breve (by simp) hΦ hn
+
+/-- **Newton slopes over `Breve E` do not depend on the uniformizer.** An endomorphism of a
+`Breve E`-vector space which is semilinear for the arithmetic Frobenius has the same Newton slopes
+with respect to all uniformizers of `E`. -/
+theorem hasNewtonSlopes_iff_of_irreducible {π ϖ : 𝒪[E]} (hπ : Irreducible π) (hϖ : Irreducible ϖ)
+    {V : Type*} [AddCommGroup V] [Module (Breve E) V]
+    {Φ : V →ₛₗ[(frobenius E : Breve E →+* Breve E)] V} {ι : Type*} {s : ι → ℚ} :
+    Φ.HasNewtonSlopes (algebraMap E (Breve E) π) s ↔
+      Φ.HasNewtonSlopes (algebraMap E (Breve E) ϖ) s := by
+  have := breveIsDiscreteValuationRing E
+  have := breveIsAdicComplete E
+  obtain ⟨p, f, hp, _, hf, hφ⟩ := exists_residue_integerFrobenius_eq_pow E
+  have : Fact p.Prime := ⟨hp⟩
+  rw [← Valuation.HasExtension.val_algebraMap (vA := valuation (Breve E)) π,
+    ← Valuation.HasExtension.val_algebraMap (vA := valuation (Breve E)) ϖ,
+    ← Algebra.algebraMap_ofSubsemiring_apply, ← Algebra.algebraMap_ofSubsemiring_apply]
+  exact LinearMap.hasNewtonSlopes_iff_of_irreducible (O := 𝒪[Breve E])
+    (φ := (integerFrobenius E : 𝒪[Breve E] →+* 𝒪[Breve E]))
+    (σ := (frobenius E : Breve E →+* Breve E))
+    (by simp [Algebra.algebraMap_ofSubsemiring_apply]) hf hφ
+    hπ.algebraMap_integer_breve hϖ.algebraMap_integer_breve
 
 /-- Each `σ`-conjugacy class has exactly one Newton vector, and each Newton vector occurs for
 exactly one class. -/
@@ -120,6 +144,15 @@ theorem newtonVectorEquiv_mk_eq_iff {π : 𝒪[E]} (hπ : Irreducible π) {n : �
         (frobenius E : Breve E →+* Breve E)).HasNewtonSlopes (algebraMap E (Breve E) π)
           (ν : Fin n → ℚ) :=
   (exists_equiv_forall_mk_eq_iff hπ n).choose_spec b ν
+
+/-- The bijection between `σ`-conjugacy classes and Newton vectors is the same for all uniformizers
+of `E`. -/
+theorem newtonVectorEquiv_eq_of_irreducible {π ϖ : 𝒪[E]} (hπ : Irreducible π) (hϖ : Irreducible ϖ)
+    (n : ℕ) : newtonVectorEquiv hπ n = newtonVectorEquiv hϖ n := by
+  ext1 x
+  obtain ⟨b, rfl⟩ := TwistedConjClasses.mk_surjective _ x
+  rw [newtonVectorEquiv_mk_eq_iff, hasNewtonSlopes_iff_of_irreducible hπ hϖ,
+    ← newtonVectorEquiv_mk_eq_iff hϖ]
 
 /-- Let `Φ` be an automorphism of an `n`-dimensional `Breve E`-vector space which is semilinear for
 the arithmetic Frobenius. The class of its matrix in any basis corresponds to the Newton vector `ν`

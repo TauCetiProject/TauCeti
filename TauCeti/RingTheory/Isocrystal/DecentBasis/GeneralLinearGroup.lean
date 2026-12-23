@@ -17,7 +17,7 @@ import TauCeti.RingTheory.DiscreteValuationRing.Valuation
 import TauCeti.RingTheory.Isocrystal.DecentBasis.Classification
 import TauCeti.RingTheory.Isocrystal.DecentBasis.Existence
 import TauCeti.RingTheory.Isocrystal.DecentBasis.Realization
-import TauCeti.RingTheory.Teichmuller
+import TauCeti.RingTheory.LocalRing.FrobeniusLift
 
 /-!
 # Twisted conjugacy classes of `GL_n` and Newton vectors
@@ -45,6 +45,8 @@ matrix of the `π ^ (r * s i)`.
 
 * `TauCeti.IsDiscreteValuationRing.newtonVectorEquiv_mk_eq_iff`: the class of `b` corresponds to `ν`
   exactly when `ν` is a tuple of Newton slopes of `x ↦ b σ(x)`.
+* `TauCeti.IsDiscreteValuationRing.newtonVectorEquiv_eq_of_irreducible`: the bijection does not
+  depend on the uniformizer.
 
 ## References
 
@@ -150,6 +152,15 @@ theorem newtonVectorEquiv_mk_eq_iff {n : ℕ} {b : GL (Fin n) L}
       ((b : Matrix (Fin n) (Fin n) L).mulVecSemilinear σ).HasNewtonSlopes
         (algebraMap O L π) (ν : Fin n → ℚ) :=
   (exists_equiv_forall_mk_eq_iff hσ hf hφ hπ hφπ n).choose_spec b ν
+
+/-- The bijection between `σ`-conjugacy classes and Newton vectors is the same for all uniformizers
+fixed by `φ`. -/
+theorem newtonVectorEquiv_eq_of_irreducible {ϖ : O} (hϖ : Irreducible ϖ) (hφϖ : φ ϖ = ϖ) (n : ℕ) :
+    newtonVectorEquiv hσ hf hφ hπ hφπ n = newtonVectorEquiv hσ hf hφ hϖ hφϖ n := by
+  ext1 x
+  obtain ⟨b, rfl⟩ := TwistedConjClasses.mk_surjective _ x
+  rw [newtonVectorEquiv_mk_eq_iff, LinearMap.hasNewtonSlopes_iff_of_irreducible hσ hf hφ hπ hϖ,
+    ← newtonVectorEquiv_mk_eq_iff hσ hf hφ hϖ hφϖ]
 
 /-- Let `Φ` be a `σ`-semilinear automorphism of an `n`-dimensional space. The class of its matrix in
 any basis corresponds to the Newton vector `ν` exactly when `ν` is a tuple of Newton slopes of `Φ`.
