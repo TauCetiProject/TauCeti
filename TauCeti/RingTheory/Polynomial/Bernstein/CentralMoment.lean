@@ -27,6 +27,8 @@ in `TauCeti/Analysis/Approximation/PositiveOperators/BernsteinCentralMoment.lean
 
 ## Main statements
 
+* `TauCeti.eval_bernsteinCentralMoment`: `Tₙ,ₛ(x) = ∑_{k ≤ n} (k - n x)ˢ bₙ,ₖ(x)`.
+* `TauCeti.map_bernsteinCentralMoment`: `Tₙ,ₛ` commutes with ring homomorphisms.
 * `TauCeti.bernsteinCentralMoment_add_two`: `Tₙ,ₛ₊₂ = X (1 - X) (T'ₙ,ₛ₊₁ + n (s + 1) Tₙ,ₛ)`.
 * `TauCeti.bernsteinCentralMoment_two`: `Tₙ,₂ = n X (1 - X)`.
 * `TauCeti.exists_bernsteinCentralMoment_eq_sum`: `Tₙ,ₛ = ∑_{j ≤ ⌊s/2⌋} nʲ Pₛ,ⱼ` with polynomials
@@ -56,6 +58,18 @@ def bernsteinCentralMoment (n s : ℕ) : R[X] :=
 theorem bernsteinCentralMoment_def (n s : ℕ) :
     bernsteinCentralMoment R n s =
       ∑ k ∈ range (n + 1), (C (k : R) - C (n : R) * X) ^ s * bernsteinPolynomial R n k := (rfl)
+
+/-- The value of `Tₙ,ₛ` at `x` is `∑_{k ≤ n} (k - n x)ˢ bₙ,ₖ(x)`. -/
+theorem eval_bernsteinCentralMoment (n s : ℕ) (x : R) :
+    (bernsteinCentralMoment R n s).eval x =
+      ∑ k ∈ range (n + 1), ((k : R) - n * x) ^ s * (bernsteinPolynomial R n k).eval x := by
+  simp [bernsteinCentralMoment_def, eval_finsetSum]
+
+/-- The central moments are compatible with ring homomorphisms. -/
+@[simp]
+theorem map_bernsteinCentralMoment {S : Type*} [CommRing S] (f : R →+* S) (n s : ℕ) :
+    (bernsteinCentralMoment R n s).map f = bernsteinCentralMoment S n s := by
+  simp [bernsteinCentralMoment_def, Polynomial.map_sum, bernsteinPolynomial.map]
 
 /-- `Tₙ,₀ = 1`: the Bernstein basis is a partition of unity. -/
 @[simp]
