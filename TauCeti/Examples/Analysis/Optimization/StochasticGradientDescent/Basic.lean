@@ -117,15 +117,15 @@ satisfies
 `E[‖x (n + 1) - c‖ ^ 2 | ℱ n] = (1 - η n * μ) ^ 2 * ‖x n - c‖ ^ 2 + η n ^ 2 * σ ^ 2`. -/
 theorem condExp_norm_succ_sub_sq [IsFiniteMeasure P] {η : ℕ → ℝ} {c : E}
     (h : IsSGD ℱ P f η σ x g) (hgrad : ∀ y, ∇ f y = μ • (y - c))
-    (hvar : ∀ n, P[fun ω ↦ ‖g n ω - ∇ f (x n ω)‖ ^ 2 | ℱ n] =ᵐ[P] fun _ ↦ σ ^ 2)
-    (hx : MemLp (x 0) 2 P) (n : ℕ) :
+    {n : ℕ} (hvar : P[fun ω ↦ ‖g n ω - ∇ f (x n ω)‖ ^ 2 | ℱ n] =ᵐ[P] fun _ ↦ σ ^ 2)
+    (hx : MemLp (x 0) 2 P) :
     P[fun ω ↦ ‖x (n + 1) ω - c‖ ^ 2 | ℱ n] =ᵐ[P] fun ω ↦
       (1 - η n * μ) ^ 2 * ‖x n ω - c‖ ^ 2 + η n ^ 2 * σ ^ 2 := by
   have hsplit := h.condExp_norm_sub_smul_oracle_sq n (y := fun ω ↦ x n ω - c)
     ((h.adapted n).sub stronglyMeasurable_const).aestronglyMeasurable
     ((h.memLp_iterate hx n).sub (memLp_const c)) (η n)
   simp only [sub_right_comm _ c, ← h.step] at hsplit
-  filter_upwards [hsplit, hvar n] with ω h₁ h₂
+  filter_upwards [hsplit, hvar] with ω h₁ h₂
   rw [h₁, h₂, hgrad, smul_smul, sub_right_comm,
     show x n ω - c - (η n * μ) • (x n ω - c) = (1 - η n * μ) • (x n ω - c) by
       rw [sub_smul, one_smul], norm_smul, mul_pow, Real.norm_eq_abs, sq_abs]
@@ -135,11 +135,11 @@ the exact recursion
 `E[‖x (n + 1) - c‖ ^ 2] = (1 - η n * μ) ^ 2 * E[‖x n - c‖ ^ 2] + η n ^ 2 * σ ^ 2`. -/
 theorem integral_norm_succ_sub_sq [IsProbabilityMeasure P] {η : ℕ → ℝ} {c : E}
     (h : IsSGD ℱ P f η σ x g) (hgrad : ∀ y, ∇ f y = μ • (y - c))
-    (hvar : ∀ n, P[fun ω ↦ ‖g n ω - ∇ f (x n ω)‖ ^ 2 | ℱ n] =ᵐ[P] fun _ ↦ σ ^ 2)
-    (hx : MemLp (x 0) 2 P) (n : ℕ) :
+    {n : ℕ} (hvar : P[fun ω ↦ ‖g n ω - ∇ f (x n ω)‖ ^ 2 | ℱ n] =ᵐ[P] fun _ ↦ σ ^ 2)
+    (hx : MemLp (x 0) 2 P) :
     ∫ ω, ‖x (n + 1) ω - c‖ ^ 2 ∂P =
       (1 - η n * μ) ^ 2 * (∫ ω, ‖x n ω - c‖ ^ 2 ∂P) + η n ^ 2 * σ ^ 2 := by
-  rw [← integral_condExp (ℱ.le n), integral_congr_ae (condExp_norm_succ_sub_sq h hgrad hvar hx n),
+  rw [← integral_condExp (ℱ.le n), integral_congr_ae (condExp_norm_succ_sub_sq h hgrad hvar hx),
     integral_add ((h.integrable_norm_iterate_sub_sq hx c n).const_mul _)
       (integrable_const _), integral_const_mul, integral_const, probReal_univ, one_smul]
 
@@ -156,7 +156,7 @@ theorem integral_norm_sub_sq_eq [IsProbabilityMeasure P] {η : ℝ} {c : E}
   induction n with
   | zero => simp
   | succ n ih =>
-    rw [integral_norm_succ_sub_sq h hgrad hvar hx n, ih, sum_range_succ', pow_zero, pow_succ']
+    rw [integral_norm_succ_sub_sq h hgrad (hvar n) hx, ih, sum_range_succ', pow_zero, pow_succ']
     simp only [pow_succ']
     rw [← mul_sum]
     ring
@@ -168,10 +168,10 @@ variance `σ ^ 2`, a step `η n = 1 / μ` lands the next iterate at mean square 
 `0 < μ`. -/
 theorem integral_norm_succ_sub_sq_of_mul_eq_one [IsProbabilityMeasure P] {η : ℕ → ℝ} {c : E}
     (h : IsSGD ℱ P f η σ x g) (hgrad : ∀ y, ∇ f y = μ • (y - c))
-    (hvar : ∀ n, P[fun ω ↦ ‖g n ω - ∇ f (x n ω)‖ ^ 2 | ℱ n] =ᵐ[P] fun _ ↦ σ ^ 2)
-    (hx : MemLp (x 0) 2 P) {n : ℕ} (hημ : η n * μ = 1) :
+    {n : ℕ} (hvar : P[fun ω ↦ ‖g n ω - ∇ f (x n ω)‖ ^ 2 | ℱ n] =ᵐ[P] fun _ ↦ σ ^ 2)
+    (hx : MemLp (x 0) 2 P) (hημ : η n * μ = 1) :
     ∫ ω, ‖x (n + 1) ω - c‖ ^ 2 ∂P = η n ^ 2 * σ ^ 2 := by
-  rw [integral_norm_succ_sub_sq h hgrad hvar hx n, hημ]
+  rw [integral_norm_succ_sub_sq h hgrad hvar hx, hημ]
   ring
 
 /-- **A constant step leaves a positive floor.** On an isotropic quadratic of centre `c` with exact
@@ -266,7 +266,7 @@ theorem condExp_succ_sq_rademacher [IsProbabilityMeasure P] (hx₀ : StronglyMea
       (1 - η n) ^ 2 * x n ω ^ 2 + η n ^ 2 * M ^ 2 := by
   have h := condExp_norm_succ_sub_sq (μ := 1) (c := 0)
     (isSGD_rademacher hx₀ hx hstep hξ hξ₁ hind hmean) (by simp)
-    (fun n ↦ condExp_noise_sq_rademacher hξ₁ n) hx n
+    (condExp_noise_sq_rademacher hξ₁ n) hx
   simpa only [sub_zero, Real.norm_eq_abs, sq_abs, mul_one] using h
 
 /-- Since the conditional variance of the Rademacher oracle is exactly `M ^ 2`, `M ^ 2` is the
@@ -334,7 +334,7 @@ example (n : ℕ) :
     simpa only [sub_zero, Real.norm_eq_abs, sq_abs, mul_one] using
       integral_norm_succ_sub_sq (μ := 1) (c := 0)
         (isSGD_rademacher hx₀ hx hstep hξ hξ₁ hind hmean) (by simp)
-        (fun n ↦ condExp_noise_sq_rademacher hξ₁ n) hx n
+        (condExp_noise_sq_rademacher hξ₁ n) hx
   refine ⟨he, he ▸ le_add_of_nonneg_left (mul_nonneg (sq_nonneg _) ?_)⟩
   exact integral_nonneg fun _ ↦ sq_nonneg _
 

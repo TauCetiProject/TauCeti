@@ -177,21 +177,21 @@ theorem not_bddAbove_spread_one_two : ¬BddAbove (Set.range (spread ![(1 : ℝ),
 
 /-! ### Sampling a row uniformly -/
 
-variable [MeasurableSpace ι] [MeasurableSingletonClass ι] {m₀ : MeasurableSpace Ω}
+variable [MeasurableSpace ι] [MeasurableSingletonClass ι] {m m₀ : MeasurableSpace Ω}
   {P : Measure Ω} {ℱ : Filtration ℕ m₀} {I : ℕ → Ω → ι} {x : ℕ → Ω → E} {η : ℕ → ℝ} {σ : ℝ}
 
-/-- **The conditional variance of a sampled row.** Let the row index `I n` be uniform on the rows
-and independent of the past `ℱ n`, and let `y` be a square integrable point known at time `n`.
-Given the past, the conditional variance of the gradient of the sampled row at `y` is exactly the
+/-- **The conditional variance of a sampled row.** Let the row index `J` be uniform on the rows
+and independent of the sub-σ-algebra `m`, and let `y` be a square integrable `m`-measurable point.
+Given `m`, the conditional variance of the gradient of the sampled row at `y` is exactly the
 spread at `y`. -/
-theorem condExp_norm_rowGradient_sub_sq [IsFiniteMeasure P] {n : ℕ} (hI : Measurable (I n))
-    (hind : Indep (MeasurableSpace.comap (I n) inferInstance) (ℱ n) P)
-    (hlaw : ∀ i, P.real (I n ⁻¹' {i}) = (Fintype.card ι : ℝ)⁻¹) (a : ι → E) (b : ι → ℝ)
-    {y : Ω → E} (hy : StronglyMeasurable[ℱ n] y) (hy₂ : MemLp y 2 P) :
-    P[fun ω ↦ ‖rowGradient a b (I n ω) (y ω) - ∇ (loss a b) (y ω)‖ ^ 2 | ℱ n] =ᵐ[P]
+theorem condExp_norm_rowGradient_sub_sq [IsFiniteMeasure P] {J : Ω → ι} (hm : m ≤ m₀)
+    (hJ : Measurable J) (hind : Indep (MeasurableSpace.comap J inferInstance) m P)
+    (hlaw : ∀ i, P.real (J ⁻¹' {i}) = (Fintype.card ι : ℝ)⁻¹) (a : ι → E) (b : ι → ℝ)
+    {y : Ω → E} (hy : StronglyMeasurable[m] y) (hy₂ : MemLp y 2 P) :
+    P[fun ω ↦ ‖rowGradient a b (J ω) (y ω) - ∇ (loss a b) (y ω)‖ ^ 2 | m] =ᵐ[P]
       fun ω ↦ spread a b (y ω) := by
-  simpa only [spread_def] using condExp_norm_eval_index_sub_gradient_sq
-    (fun i ↦ lipschitzWith_rowGradient a b i) hI hind hlaw (gradient_loss a b) hy hy₂
+  simpa only [spread_def] using condExp_norm_eval_index_sub_gradient_sq hm
+    (fun i ↦ lipschitzWith_rowGradient a b i) hJ hind hlaw (gradient_loss a b) hy hy₂
 
 /-- **Sampled rows give stochastic gradient descent.** Let the row index `I n` be uniform on the
 rows, revealed at time `n + 1` and independent of the past `ℱ n`, and let the spread of the row
@@ -264,15 +264,15 @@ theorem integral_sub_mean_sq [IsProbabilityMeasure P] {x : ℕ → Ω → ℝ} {
   have hvar (k : ℕ) : P[fun ω ↦ ‖rowGradient (fun _ ↦ (1 : ℝ)) b (I k ω) (x k ω) -
       ∇ (loss (fun _ ↦ (1 : ℝ)) b) (x k ω)‖ ^ 2 | ℱ k] =ᵐ[P] fun _ ↦ √V ^ 2 := by
     simpa only [hspread, Real.sq_sqrt hV] using
-      condExp_norm_rowGradient_sub_sq ((hI k).mono (ℱ.le _) le_rfl) (hind k) (hlaw k)
+      condExp_norm_rowGradient_sub_sq (ℱ.le k) ((hI k).mono (ℱ.le _) le_rfl) (hind k) (hlaw k)
         (fun _ ↦ (1 : ℝ)) b (h.adapted k) (h.memLp_iterate hx k)
   -- One step on the quadratic of centre `c`:
   -- `E[(x (k + 1) - c) ^ 2] = (1 - η k) ^ 2 * E[(x k - c) ^ 2] + η k ^ 2 * V`.
   have hrec (k : ℕ) : ∫ ω, (x (k + 1) ω - c) ^ 2 ∂P =
       (1 - (k + 1 : ℝ)⁻¹) ^ 2 * (∫ ω, (x k ω - c) ^ 2 ∂P) + (k + 1 : ℝ)⁻¹ ^ 2 * V := by
     simpa only [Real.norm_eq_abs, sq_abs, mul_one, Real.sq_sqrt hV] using
-      StochasticGradientDescent.integral_norm_succ_sub_sq (μ := 1) h (by simpa using hgrad) hvar
-        hx k
+      StochasticGradientDescent.integral_norm_succ_sub_sq (μ := 1) h (by simpa using hgrad)
+        (hvar k) hx
   induction n with
   | zero =>
     rw [hrec]

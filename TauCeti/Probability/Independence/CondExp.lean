@@ -146,7 +146,8 @@ theorem condExp_eval_ae_eq_sum_of_indep [Fintype β] [MeasurableSingletonClass �
     stronglyMeasurable_eval_of_countable (h := fun y p ↦ h y p.1) measurable_snd
       fun y ↦ (hh y).comp_measurable measurable_fst
   have hint' : Integrable (fun ω ↦ h (Y ω) ω) μ :=
-    memLp_one_iff_integrable.1 (memLp_eval_of_finite hY fun y ↦ memLp_one_iff_integrable.2 (hint y))
+    memLp_one_iff_integrable.1
+      (memLp_eval_of_finite hY.aemeasurable fun y ↦ memLp_one_iff_integrable.2 (hint y))
   filter_upwards [condExp_comp_prodMk_ae_eq_integral_of_indep (mα := m) (X := id) hm
     measurable_id hY hindep hf hint'] with ω hω
   simp only [id_eq] at hω
