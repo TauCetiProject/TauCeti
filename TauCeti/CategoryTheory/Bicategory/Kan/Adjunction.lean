@@ -12,6 +12,7 @@ import Mathlib.CategoryTheory.Adjunction.Comma
 import Mathlib.Tactic.TFAE
 import TauCeti.CategoryTheory.Bicategory.Adjunction.Basic
 import TauCeti.CategoryTheory.Bicategory.Adjunction.Postcomp.Basic
+import TauCeti.CategoryTheory.Bicategory.Kan.IsKan
 
 /-!
 # Detecting left adjoints by right Kan lifts
@@ -61,13 +62,6 @@ noncomputable def Adjunction.isRightKanLift {f : a ⟶ b} {g : b ⟶ a} (adj : f
   exact mkTerminalOfRightAdjoint _ (adj.postcomp c) k
 
 namespace RightLift
-
-/-- A right lift is a Kan lift if and only if its comparison with a given right Kan lift is an
-isomorphism. -/
-theorem IsKan.nonempty_isKan_iff_isIso_desc {f : a ⟶ b} {g : c ⟶ b} {s : RightLift f g}
-    (Hs : s.IsKan) (t : RightLift f g) : Nonempty t.IsKan ↔ IsIso (Hs.desc t) :=
-  (Limits.IsLimit.nonempty_isLimit_iff_isIso_lift (t := Limits.asEmptyCone t) Hs).trans
-    (isIso_iff_of_reflects_iso (Hs.from t) (CostructuredArrow.proj _ _)).symm
 
 /-- A right Kan lift along a left adjoint is absolute. -/
 noncomputable def IsKan.isAbsKan {f : a ⟶ b} {k : c ⟶ b} {t : RightLift f k} [IsLeftAdjoint f]
