@@ -32,6 +32,8 @@ the time constant.
 
 ## Main definitions
 
+* `TauCeti.FirstPassage.meanPassageTime ν x`: the expected passage time from the origin to `x`.
+* `TauCeti.FirstPassage.timeConstantAt ν x`: the infimum of normalized means along `x`.
 * `TauCeti.FirstPassage.timeConstant ν`: the time constant `inf_{n ≥ 1} E T(0, n e₀) / n` of
   `ℤ^d` along the first axis, in `ℝ≥0∞`.
 
@@ -53,6 +55,13 @@ the time constant.
   and `T(0, n e₀) / n` converges to it almost surely.
 * `TauCeti.FirstPassage.tendsto_passageTime_div_of_lintegral_lt_top`: the same when the weights
   have finite mean, since `T(0, e₀)` is at most the weight of the edge from `0` to `e₀`.
+* `TauCeti.FirstPassage.meanPassageTime_lt_top`: on a lattice with countably many axes,
+  finite mean passage time along one axis gives finite means in all directions.
+* `TauCeti.FirstPassage.tendsto_meanPassageTime_nsmul_div`: for countable `ι`, the normalized
+  means along a direction of finite mean converge to its time constant.
+* `TauCeti.FirstPassage.timeConstantAt_add_le`, `timeConstantAt_nsmul`, `timeConstantAt_neg`,
+  `timeConstantAt_comp_perm`: subadditivity, homogeneity and symmetries on finite-dimensional
+  lattices, without moment assumptions.
 * `TauCeti.FirstPassage.timeConstant_dirac`: for constant weights `c` the time constant is `c`.
 
 ## References
@@ -223,6 +232,256 @@ theorem tendsto_passageTime_nsmul_div [Countable ι] (ν : Measure ℝ≥0) [IsP
   rw [Function.comp_apply, ENNReal.ofReal_div_of_pos (Nat.cast_pos.2 hn), ENNReal.ofReal_natCast,
     ENNReal.ofReal_coe_nnreal]
 
+/-! ### Directional time constants
+
+For exponential weights on the plane, see openai/math, commit
+`25d68c071b4859f800ddbe07a3d51f37830104d2`, in `lean/OAI/Probability/LatticePassage/`.
+`MeanTimeConstant.lean` supplies the statements on means and their limit. We adapt the proofs of
+translation invariance and subadditivity in `Stationarity.lean` and the symmetry argument of
+`TimeConstantNorm.lean` to lower integrals. A common multiple lets us compare two normalized
+means even when some expectations are infinite. See also Auffinger, Damron and Hanson,
+*50 years of first-passage percolation*, §2.1, after (2.4).
+-/
+
+variable (ν : Measure ℝ≥0)
+
+/-- Expected passage time from the origin to `x` for i.i.d. weights of law `ν`. -/
+noncomputable def meanPassageTime (x : ι → ℤ) : ℝ≥0∞ :=
+  ∫⁻ τ, (passageTime τ 0 x : ℝ≥0∞) ∂(Measure.infinitePi fun _ ↦ ν)
+
+/-- The mean as a lower integral over edge configurations. -/
+theorem meanPassageTime_def (x : ι → ℤ) :
+    meanPassageTime ν x = ∫⁻ τ, (passageTime τ 0 x : ℝ≥0∞) ∂(Measure.infinitePi fun _ ↦ ν) :=
+  (rfl)
+
+@[simp↓]
+theorem meanPassageTime_zero : meanPassageTime ν (0 : ι → ℤ) = 0 := by
+  simp [meanPassageTime_def]
+
+omit [DecidableEq ι] in
+private theorem edgeLaw_eq_zero (h : Nonempty ι) (hν : ¬IsProbabilityMeasure ν) :
+    (Measure.infinitePi fun _ : ι × (ι → ℤ) ↦ ν) = 0 :=
+  MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure
+    (μ := fun _ : ι × (ι → ℤ) ↦ ν) (fun hp ↦ hν (hp (Classical.choice h, 0)))
+
+/-- Translation invariance of the expected passage time. -/
+theorem lintegral_passageTime_add (x y : ι → ℤ) :
+    (∫⁻ τ, (passageTime τ x (x + y) : ℝ≥0∞) ∂(Measure.infinitePi fun _ ↦ ν)) =
+      meanPassageTime ν y := by
+  rw [meanPassageTime_def]
+  cases isEmpty_or_nonempty ι with
+  | inl h => simp [Subsingleton.elim x 0]
+  | inr h =>
+    by_cases hν : IsProbabilityMeasure ν
+    · have hT := measurePreserving_translateWeights ν x
+      have he : MeasurableEmbedding (translateWeights x) := by
+        have hs : Function.Surjective (translateWeights x) := fun τ ↦
+          ⟨translateWeights (-x) τ, by simp⟩
+        exact .of_measurable_inverse hT.measurable (hs.range_eq ▸ MeasurableSet.univ)
+          (measurePreserving_translateWeights ν (-x)).measurable (fun _ ↦ by simp)
+      simpa only [passageTime_translate, zero_add, add_comm y x] using
+        hT.lintegral_comp_emb he (fun τ ↦ (passageTime τ 0 y : ℝ≥0∞))
+    · rw [edgeLaw_eq_zero ν h hν]
+      simp
+
+@[simp]
+theorem meanPassageTime_neg (x : ι → ℤ) :
+    meanPassageTime ν (-x) = meanPassageTime ν x := by
+  rw [← lintegral_passageTime_add ν x (-x), add_neg_cancel, meanPassageTime_def]
+  simp_rw [passageTime_comm _ x 0]
+
+/-- A reachable intermediate point gives an upper bound on the mean passage time. -/
+theorem meanPassageTime_add_le_of_exists_pathEnd [Countable ι] {x : ι → ℤ}
+    (hx : ∃ p, pathEnd 0 p = x) (y : ι → ℤ) :
+    meanPassageTime ν (x + y) ≤ meanPassageTime ν x + meanPassageTime ν y := by
+  rw [← lintegral_passageTime_add ν x y, meanPassageTime_def, meanPassageTime_def,
+    ← lintegral_add_left (measurable_passageTime 0 x).coe_nnreal_ennreal]
+  refine lintegral_mono fun τ ↦ ?_
+  rw [← ENNReal.coe_add]
+  exact ENNReal.coe_le_coe.mpr (passageTime_le_add_of_exists_pathEnd τ hx (x + y))
+
+/-- Subadditivity of expected passage times on a finite-dimensional lattice. -/
+theorem meanPassageTime_add_le [Finite ι] (x y : ι → ℤ) :
+    meanPassageTime ν (x + y) ≤ meanPassageTime ν x + meanPassageTime ν y :=
+  meanPassageTime_add_le_of_exists_pathEnd ν (exists_pathEnd_eq 0 x) y
+
+/-- The directional time constant is the infimum of normalized expected passage times. -/
+noncomputable def timeConstantAt (x : ι → ℤ) : ℝ≥0∞ :=
+  ⨅ (n : ℕ) (_ : 0 < n), meanPassageTime ν (n • x) / n
+
+/-- The formula for the time constant along a lattice direction. -/
+theorem timeConstantAt_def (x : ι → ℤ) :
+    timeConstantAt ν x = ⨅ (n : ℕ) (_ : 0 < n), meanPassageTime ν (n • x) / n :=
+  (rfl)
+
+/-- Each positive multiple gives an upper bound on the time constant. -/
+theorem timeConstantAt_le_div (x : ι → ℤ) {n : ℕ} (hn : 0 < n) :
+    timeConstantAt ν x ≤ meanPassageTime ν (n • x) / n := by
+  rw [timeConstantAt_def]
+  exact iInf₂_le n hn
+
+/-- Common lower bounds on the normalized means are exactly the lower bounds on the
+directional time constant. -/
+theorem le_timeConstantAt_iff {x : ι → ℤ} {a : ℝ≥0∞} :
+    a ≤ timeConstantAt ν x ↔ ∀ n : ℕ, 0 < n → a ≤ meanPassageTime ν (n • x) / n := by
+  rw [timeConstantAt_def, le_iInf₂_iff]
+
+/-- The time constant is bounded by the mean passage time. -/
+theorem timeConstantAt_le_meanPassageTime (x : ι → ℤ) :
+    timeConstantAt ν x ≤ meanPassageTime ν x := by
+  simpa using timeConstantAt_le_div ν x one_pos
+
+@[simp↓]
+theorem timeConstantAt_zero : timeConstantAt ν (0 : ι → ℤ) = 0 :=
+  nonpos_iff_eq_zero.mp ((timeConstantAt_le_meanPassageTime ν _).trans_eq
+    (meanPassageTime_zero ν))
+
+@[simp]
+theorem timeConstantAt_neg (x : ι → ℤ) : timeConstantAt ν (-x) = timeConstantAt ν x := by
+  simp only [timeConstantAt_def, smul_neg, meanPassageTime_neg]
+
+/-- Along a direction with finite mean passage time, the normalized means converge to the
+finite directional time constant. -/
+theorem tendsto_meanPassageTime_nsmul_div [Countable ι] {x : ι → ℤ}
+    (hx : meanPassageTime ν x < ∞) :
+    timeConstantAt ν x < ∞ ∧
+      Tendsto (fun n : ℕ ↦ meanPassageTime ν (n • x) / n) atTop (𝓝 (timeConstantAt ν x)) := by
+  refine ⟨(timeConstantAt_le_meanPassageTime ν x).trans_lt hx, ?_⟩
+  cases isEmpty_or_nonempty ι with
+  | inl h => simp [Subsingleton.elim x 0]
+  | inr h =>
+    simp only [timeConstantAt_def, meanPassageTime_def] at hx ⊢
+    by_cases hν : IsProbabilityMeasure ν
+    · have hint (n : ℕ) (_ : 0 < n) := integrable_passageTime_nsmul ν hx n
+      rw [iInf_lintegral_div_eq_ofReal_toReal_subadditiveRate hint]
+      have hf := isSubadditiveProcess_passageTime (Measure.infinitePi fun _ ↦ ν) x
+      have ht := hf.tendsto_integral_div_of_coe_eq_subadditiveRate
+        (measurePreserving_translateWeights ν x) hint
+        (coe_toReal_subadditiveRate_of_nonneg fun _ _ ↦ .of_forall fun _ ↦ NNReal.coe_nonneg _)
+      refine ((ENNReal.continuous_ofReal.tendsto _).comp ht).congr' ?_
+      filter_upwards [eventually_gt_atTop 0] with n hn
+      rw [Function.comp_apply, ENNReal.ofReal_div_of_pos (Nat.cast_pos.2 hn),
+        ENNReal.ofReal_natCast, ofReal_integral_eq_lintegral_ofReal (hint n hn)
+          (.of_forall fun _ ↦ NNReal.coe_nonneg _)]
+      simp only [ENNReal.ofReal_coe_nnreal]
+    · rw [edgeLaw_eq_zero ν h hν]
+      simp only [lintegral_zero_measure, ENNReal.zero_div, tendsto_const_nhds_iff]
+      exact le_antisymm zero_le (iInf₂_le 1 one_pos)
+
+/-- A multiple of a given displacement costs at most the corresponding multiple of its mean. -/
+theorem meanPassageTime_nsmul_le [Countable ι] (k : ℕ) (x : ι → ℤ) :
+    meanPassageTime ν (k • x) ≤ k * meanPassageTime ν x := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    by_cases hx : ∃ p, pathEnd 0 p = x
+    · rw [succ_nsmul', Nat.cast_succ, add_mul, one_mul, add_comm (_ * _)]
+      exact (meanPassageTime_add_le_of_exists_pathEnd ν hx _).trans (add_le_add_right ih _)
+    · have h : ¬∃ p, pathEnd 0 p = (k + 1) • x := by
+        simp only [exists_pathEnd_eq_iff, sub_zero] at hx ⊢
+        rwa [Function.support_const_smul_of_ne_zero _ _ (Nat.succ_ne_zero k)]
+      simp only [meanPassageTime_def, passageTime_eq_zero_of_not_exists_pathEnd _ h,
+        ENNReal.coe_zero, lintegral_zero, zero_le]
+
+private theorem div_meanPassageTime_mul_le [Countable ι] (x : ι → ℤ) (k : ℕ)
+    (n : ℕ) :
+    meanPassageTime ν ((k * n) • x) / ↑(k * n) ≤ meanPassageTime ν (n • x) / n := by
+  rcases k.eq_zero_or_pos with rfl | hk
+  · simp
+  rw [mul_smul, Nat.cast_mul]
+  exact (ENNReal.div_le_div_right (meanPassageTime_nsmul_le ν k _) _).trans_eq
+    (ENNReal.mul_div_mul_left _ _ (Nat.cast_ne_zero.mpr hk.ne') (ENNReal.natCast_ne_top _))
+
+/-- The directional time constant is subadditive even without a moment assumption. -/
+theorem timeConstantAt_add_le [Finite ι] (x y : ι → ℤ) :
+    timeConstantAt ν (x + y) ≤ timeConstantAt ν x + timeConstantAt ν y := by
+  -- Compare the bounds at n and m by taking the common multiple m * n.
+  rw [timeConstantAt_def ν x, timeConstantAt_def ν y]
+  simp only [ENNReal.iInf_add, ENNReal.add_iInf, le_iInf_iff]
+  intro m hm n hn
+  refine (timeConstantAt_le_div ν _ (Nat.mul_pos hm hn)).trans ?_
+  rw [smul_add]
+  refine (ENNReal.div_le_div_right (meanPassageTime_add_le ν _ _) _).trans ?_
+  rw [ENNReal.add_div]
+  exact add_le_add (div_meanPassageTime_mul_le ν x m n)
+    (by rw [Nat.mul_comm m n]; exact div_meanPassageTime_mul_le ν y n m)
+
+/-- Natural-number homogeneity of the directional time constant, including the zero scalar. -/
+@[simp↓]
+theorem timeConstantAt_nsmul [Countable ι] (k : ℕ) (x : ι → ℤ) :
+    timeConstantAt ν (k • x) = k * timeConstantAt ν x := by
+  rcases k.eq_zero_or_pos with rfl | hk
+  · simp
+  apply le_antisymm
+  · rw [timeConstantAt_def ν x]
+    simp only [ENNReal.mul_iInf_of_ne (Nat.cast_ne_zero.mpr hk.ne') (ENNReal.natCast_ne_top k),
+      le_iInf_iff]
+    intro n hn
+    refine (timeConstantAt_le_div ν _ hn).trans ?_
+    rw [smul_comm n k, ← mul_div_assoc]
+    exact ENNReal.div_le_div_right (meanPassageTime_nsmul_le ν _ _) _
+  · refine (le_timeConstantAt_iff ν).mpr fun n hn ↦ ?_
+    have h := timeConstantAt_le_div ν x (Nat.mul_pos hn hk)
+    rw [mul_smul, Nat.cast_mul, ENNReal.le_div_iff_mul_le
+      (.inl (mul_ne_zero (Nat.cast_ne_zero.mpr hn.ne') (Nat.cast_ne_zero.mpr hk.ne')))
+      (.inl (ENNReal.mul_ne_top (ENNReal.natCast_ne_top _) (ENNReal.natCast_ne_top _)))] at h
+    rw [ENNReal.le_div_iff_mul_le (.inl (Nat.cast_ne_zero.mpr hn.ne'))
+      (.inl (ENNReal.natCast_ne_top _))]
+    exact le_trans (le_of_eq (by ac_rfl)) h
+
+/-- Permutations of axes preserve mean passage times. -/
+@[simp]
+theorem meanPassageTime_comp_perm (σ : Equiv.Perm ι) (x : ι → ℤ) :
+    meanPassageTime ν (x ∘ σ) = meanPassageTime ν x := by
+  cases isEmpty_or_nonempty ι with
+  | inl h => rw [Subsingleton.elim (x ∘ σ) x]
+  | inr h =>
+    simp only [meanPassageTime_def]
+    by_cases hν : IsProbabilityMeasure ν
+    · let e := σ.symm.prodCongr (σ.symm.arrowCongr (Equiv.refl ℤ))
+      have hp := measurePreserving_infinitePi_comp_of_injective (fun _ ↦ ν) e.injective
+      -- The measurable arrow equivalence for e⁻¹ acts by precomposition with e.
+      have he : MeasurableEmbedding (fun τ : ι × (ι → ℤ) → ℝ≥0 ↦ fun a ↦ τ (e a)) :=
+        (MeasurableEquiv.arrowCongr' e.symm (MeasurableEquiv.refl ℝ≥0)).measurableEmbedding
+      rw [← hp.lintegral_comp_emb he (fun τ ↦ (passageTime τ 0 x : ℝ≥0∞))]
+      refine lintegral_congr fun τ ↦ ?_
+      have heq : (fun a ↦ τ (e a)) = fun a ↦ τ (σ.symm a.1, a.2 ∘ σ) := by
+        funext a
+        refine congrArg τ (Prod.ext rfl ?_)
+        funext i
+        exact Equiv.arrowCongr_apply _ _ _ _
+      rw [heq]
+      simpa only [Pi.zero_comp] using congrArg ENNReal.ofNNReal (passageTime_comp_perm τ σ 0 x)
+    · rw [edgeLaw_eq_zero ν h hν]
+      simp
+
+/-- Finite mean passage time along one axis implies finite mean in every direction. -/
+theorem meanPassageTime_lt_top [Countable ι] {i : ι}
+    (hi : meanPassageTime ν (Pi.single i 1) < ∞) (x : ι → ℤ) :
+    meanPassageTime ν x < ∞ := by
+  by_cases hx : ∃ p, pathEnd 0 p = x
+  swap
+  · simp [meanPassageTime_def, passageTime_eq_zero_of_not_exists_pathEnd _ hx]
+  obtain ⟨p, rfl⟩ := hx
+  induction p with
+  | nil => simp
+  | cons s p ih =>
+    rw [pathEnd_cons, pathEnd_add]
+    have hs : ∃ q, pathEnd 0 q = stepVec s.1 s.2 := ⟨[s], by simp⟩
+    rw [add_comm]
+    refine (meanPassageTime_add_le_of_exists_pathEnd ν hs _).trans_lt
+      (ENNReal.add_lt_top.mpr ⟨?_, ih⟩)
+    rcases s with ⟨j, b⟩
+    have hj := (meanPassageTime_comp_perm ν (Equiv.swap i j) (Pi.single i 1)).trans_lt hi
+    rw [Pi.single_comp_equiv, Equiv.symm_swap, Equiv.swap_apply_left] at hj
+    cases b <;> simpa using hj
+
+/-- The directional constant is invariant under permutations of the coordinates. -/
+@[simp]
+theorem timeConstantAt_comp_perm (σ : Equiv.Perm ι) (x : ι → ℤ) :
+    timeConstantAt ν (x ∘ σ) = timeConstantAt ν x := by
+  simp only [timeConstantAt_def, ← Pi.smul_comp, meanPassageTime_comp_perm]
+
 /-! ### The time constant -/
 
 section TimeConstant
@@ -232,14 +491,19 @@ variable {d : ℕ} [NeZero d]
 /-- The time constant of first-passage percolation on `ℤ^d` along the first axis, for i.i.d. edge
 weights of law `ν`: `inf_{n ≥ 1} E T(0, n e₀) / n`, in `ℝ≥0∞`. -/
 noncomputable def timeConstant (ν : Measure ℝ≥0) : ℝ≥0∞ :=
-  ⨅ (n : ℕ) (_ : 0 < n), (∫⁻ τ, (passageTime τ 0 (n • Pi.single 0 1) : ℝ≥0∞)
-    ∂(Measure.infinitePi fun _ : Fin d × (Fin d → ℤ) ↦ ν)) / n
+  timeConstantAt ν (Pi.single (0 : Fin d) 1)
 
 /-- Unfolding `timeConstant`. -/
 theorem timeConstant_def (ν : Measure ℝ≥0) :
     timeConstant (d := d) ν = ⨅ (n : ℕ) (_ : 0 < n),
       (∫⁻ τ, (passageTime τ 0 (n • Pi.single 0 1) : ℝ≥0∞)
         ∂(Measure.infinitePi fun _ : Fin d × (Fin d → ℤ) ↦ ν)) / n :=
+  (rfl)
+
+/-- Agreement of the directional and axial time constants. -/
+@[simp]
+theorem timeConstantAt_single_zero (ν : Measure ℝ≥0) :
+    timeConstantAt ν (Pi.single (0 : Fin d) 1) = timeConstant (d := d) ν :=
   (rfl)
 
 /-- The time constant is at most `E T(0, n e₀) / n` for every `n ≥ 1`. -/

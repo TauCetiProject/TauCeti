@@ -10,6 +10,7 @@ public import Mathlib.Basic.NNReal.Defs
 import Mathlib.Algebra.BigOperators.Pi
 import Mathlib.Basic.NNReal.Basic
 import Mathlib.Dynamics.FixedPoints.Basic
+import Mathlib.Logic.Equiv.List
 import TauCeti.Logic.Function.Iterate
 
 /-!
@@ -44,6 +45,7 @@ the properties that make `n ↦ T(0, n e₀)` a subadditive process over the tra
   joined by a path (`TauCeti.FirstPassage.passageTime_le_add_of_exists_pathEnd`).
 * `TauCeti.FirstPassage.passageTime_translate`: translating the weights by `z` translates the
   passage times by `z`.
+* `TauCeti.FirstPassage.passageTime_comp_perm`: covariance under coordinate permutations.
 * `TauCeti.FirstPassage.passageTime_const_zero_nsmul_single`: for constant weights `c`,
   `T(0, n eᵢ) = n c`.
 
@@ -354,6 +356,40 @@ theorem passageTime_translate (z x y : ι → ℤ) :
   -- The paths from `x` to `y` are the paths from `x + z` to `y + z`: the same lists of steps.
   exact (Equiv.subtypeEquivRight fun p ↦ by rw [pathEnd_add, add_left_inj]).iInf_congr
     fun p ↦ rfl
+
+/-- Permuting the coordinates of both endpoints amounts to reindexing all edge weights.
+The new axis of a step in direction `i` is `σ.symm i`. -/
+theorem passageTime_comp_perm (σ : Equiv.Perm ι) (x y : ι → ℤ) :
+    passageTime τ (x ∘ σ) (y ∘ σ) =
+      passageTime (fun e ↦ τ (σ.symm e.1, e.2 ∘ σ)) x y := by
+  let e := σ.symm.prodCongr (Equiv.refl Bool)
+  have hstep (i : ι) (b : Bool) : stepVec i b ∘ σ = stepVec (σ.symm i) b := by
+    cases b <;> simp only [stepVec_true, stepVec_false, Pi.neg_comp, Pi.single_comp_equiv]
+  have hend (x : ι → ℤ) (p : List (ι × Bool)) :
+      pathEnd (x ∘ σ) (p.map e) = pathEnd x p ∘ σ := by
+    induction p generalizing x with
+    | nil => simp
+    | cons s p ih =>
+      rw [List.map_cons, pathEnd_cons, pathEnd_cons]
+      simpa only [Pi.add_comp, hstep, e, Equiv.prodCongr_apply, Prod.map_fst, Prod.map_snd,
+        Equiv.refl_apply] using ih (x + stepVec s.1 s.2)
+  have hweight (p : List (ι × Bool)) : pathWeight τ (x ∘ σ) (p.map e) =
+      pathWeight (fun a ↦ τ (σ.symm a.1, a.2 ∘ σ)) x p := by
+    induction p generalizing x with
+    | nil => simp
+    | cons s p ih =>
+      have hr := ih (x + stepVec s.1 s.2)
+      rw [Pi.add_comp, hstep] at hr
+      rw [List.map_cons, pathWeight_cons, pathWeight_cons]
+      refine congrArg₂ (· + ·) ?_ hr
+      rcases s with ⟨i, _ | _⟩ <;>
+        simp [e, Equiv.prodCongr_apply, Pi.sub_comp, Pi.single_comp_equiv]
+  rw [passageTime_def, passageTime_def, eq_comm]
+  -- The list equivalence acts by mapping the permutation of steps.
+  have he (p : List (ι × Bool)) : e.listEquivOfEquiv p = p.map e := rfl
+  refine (e.listEquivOfEquiv.subtypeEquiv fun p ↦ ?_).iInf_congr fun p ↦ ?_
+  · rw [he, hend, σ.surjective.injective_comp_right.eq_iff]
+  · exact hweight p.val
 
 /-- For constant weights `c`, the passage time from `0` to `n eᵢ` is `n c`. -/
 theorem passageTime_const_zero_nsmul_single (c : ℝ≥0) (i : ι) (n : ℕ) :
