@@ -8,8 +8,8 @@ module
 public import Mathlib.Analysis.Complex.Basic
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Liouville
 public import TauCeti.Geometry.Symplectic.Lagrangian.Mostly
-import TauCeti.Analysis.Normed.Module.FiniteDimension
 import TauCeti.Geometry.Symplectic.Cotangent.Bundle.LagrangianEmbedding
+import TauCeti.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Topology.VectorBundle.ZeroSection
 
 /-!
