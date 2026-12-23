@@ -104,6 +104,8 @@ applies to the quotients appearing here without any further appeal to defeq.
   `f(N) ⧸ (f(N) ⊓ f(P))`.
 * `TauCeti.length_quotient_comap_subtype_eq_add`: for `P ≤ Q ≤ N`, `N ⧸ P` is filtered by `Q ⧸ P`
   and `N ⧸ Q`.
+* `TauCeti.natCast_length_toNat_of_finite`: the length of a finite module is finite, so it is the
+  cast of its `ENat.toNat`.
 * `TauCeti.map_lsmul_eq_smul` and `TauCeti.range_lsmul_eq_smul_top`: `aN` and `aM` as Mathlib's
   pointwise `a • N` and `a • ⊤`.
 * `TauCeti.comap_subtype_map_lsmul`: `aN` computed inside `N` agrees with `aN` computed in the
@@ -137,6 +139,8 @@ applies to the quotients appearing here without any further appeal to defeq.
   finite length `ℓ` over a local ring whose residue field has `q` elements has `q ^ ℓ` elements;
   conversely, by `TauCeti.length_eq_iff_natCard_eq_pow`, it has length `n` iff it has `q ^ n`
   elements. If the residue field is finite, so is the module (`TauCeti.finite_of_length_eq`).
+  Hence `#M ≤ #N · #P` gives `length M ≤ length N + length P` for finite modules
+  (`TauCeti.length_le_length_add_length_of_natCard_le_mul`).
 * `TauCeti.length_self_eq_top_of_ringKrullDim_pos`: a ring of positive Krull dimension has infinite
   length over itself.
 * `Ideal.length_quotient_eq_one`: `length (A ⧸ 𝔪) = 1` for a maximal (left) ideal `𝔪` of a ring
@@ -556,6 +560,14 @@ theorem length_quotient_comap_subtype_eq_add {P Q N : Submodule A M} (hPQ : P �
     ← length_quotient_comap_subtype_map N.injective_subtype, Submodule.map_comap_subtype,
     Submodule.map_comap_subtype, inf_eq_right.2 hQN, inf_eq_right.2 (hPQ.trans hQN)]
 
+/-- A finite module has finite length, so its length is the cast of a natural number. -/
+@[simp]
+theorem natCast_length_toNat_of_finite [Finite M] :
+    ((Module.length A M).toNat : ℕ∞) = Module.length A M :=
+  have : IsArtinian A M := isArtinian_of_finite
+  have : IsNoetherian A M := isNoetherian_of_finite A M
+  ENat.natCast_toNat Module.length_ne_top
+
 end Ring
 
 section CommSemiring
@@ -861,10 +873,8 @@ theorem finite_of_length_eq [Finite (ResidueField A)] {n : ℕ} (h : Module.leng
 /-- A finite module over a local ring `A` has `q ^ ℓ` elements, where `q` is the cardinality of the
 residue field and `ℓ` the (finite) length of the module. -/
 theorem natCard_eq_pow_length_toNat [Finite M] :
-    Nat.card M = Nat.card (ResidueField A) ^ (Module.length A M).toNat := by
-  have : IsArtinian A M := isArtinian_of_finite
-  have : IsNoetherian A M := isNoetherian_of_finite A M
-  exact natCard_eq_pow_of_length_eq (ENat.natCast_toNat Module.length_ne_top).symm
+    Nat.card M = Nat.card (ResidueField A) ^ (Module.length A M).toNat :=
+  natCard_eq_pow_of_length_eq natCast_length_toNat_of_finite.symm
 
 /-- Over a local ring whose residue field is finite with `q` elements, a module has length `n`
 exactly when it has `q ^ n` elements. -/
@@ -873,10 +883,32 @@ theorem length_eq_iff_natCard_eq_pow [Finite (ResidueField A)] (n : ℕ) :
   refine ⟨natCard_eq_pow_of_length_eq, fun h ↦ ?_⟩
   have hq : 1 < Nat.card (ResidueField A) := Finite.one_lt_card
   have : Finite M := Nat.finite_of_card_ne_zero (by rw [h]; positivity)
-  have : IsArtinian A M := isArtinian_of_finite
-  have : IsNoetherian A M := isNoetherian_of_finite A M
   rw [natCard_eq_pow_length_toNat (A := A)] at h
-  rw [← ENat.natCast_toNat Module.length_ne_top, Nat.pow_right_injective hq h]
+  rw [← natCast_length_toNat_of_finite, Nat.pow_right_injective hq h]
+
+/-- **Lengths are bounded through orders.** Over a local ring, a finite module `M` and modules
+`N`, `P` with `#M ≤ #N · #P` satisfy `length M ≤ length N + length P`. (`N` and `P` are then
+finite, as `Nat.card` vanishes on infinite types.) -/
+theorem length_le_length_add_length_of_natCard_le_mul {N P : Type*} [AddCommGroup N] [Module A N]
+    [AddCommGroup P] [Module A P] [Finite M] (h : Nat.card M ≤ Nat.card N * Nat.card P) :
+    Module.length A M ≤ Module.length A N + Module.length A P := by
+  have hNP : Nat.card N * Nat.card P ≠ 0 := (Nat.card_pos.trans_le h).ne'
+  have : Finite N := Nat.finite_of_card_ne_zero (left_ne_zero_of_mul hNP)
+  have : Finite P := Nat.finite_of_card_ne_zero (right_ne_zero_of_mul hNP)
+  rw [← natCast_length_toNat_of_finite (M := M), ← natCast_length_toNat_of_finite (M := N),
+    ← natCast_length_toNat_of_finite (M := P)]
+  rw [natCard_eq_pow_length_toNat (A := A) (M := M), natCard_eq_pow_length_toNat (A := A) (M := N),
+    natCard_eq_pow_length_toNat (A := A) (M := P), ← pow_add] at h
+  by_cases hfin : Finite (ResidueField A)
+  · exact_mod_cast (Nat.pow_le_pow_iff_right Finite.one_lt_card).mp h
+  · -- With an infinite residue field, every finite module has length `0`.
+    have : Infinite (ResidueField A) := not_finite_iff_infinite.mp hfin
+    have hM := natCard_eq_pow_length_toNat (A := A) (M := M)
+    rw [Nat.card_eq_zero_of_infinite (α := ResidueField A)] at hM
+    have h0 : (Module.length A M).toNat = 0 := by
+      by_contra hne
+      exact Nat.card_pos.ne' (hM.trans (zero_pow hne))
+    simp [h0]
 
 end LocalRing
 
