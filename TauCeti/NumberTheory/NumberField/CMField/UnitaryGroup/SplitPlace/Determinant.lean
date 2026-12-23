@@ -14,13 +14,10 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Star
 
 Let `E` be a CM field, `w` a split finite place, that is one with `conj w ≠ w`, and
 `ι_w : GL_n(E_w) → G_f` the embedding of `TauCeti.finiteAdelicUnitaryGroup.ofSplitPlace`. This file
-reads `ι_w(g)` at the place `w` alone, and computes its determinant.
+computes the determinant of `ι_w(g)`.
 
 ## Main results
 
-* `TauCeti.finiteAdelicUnitaryGroup.ofSplitPlace_apply_self`: the entries of `ι_w(g)` at `w`.
-* `TauCeti.finiteAdelicUnitaryGroup.cutGL_indicatorOne_ofSplitPlace`: the matrix that is `ι_w(g)` at
-  `w` and `1` elsewhere.
 * `TauCeti.adelicUnitaryGroup.det_ofFinite_ofSplitPlace`: `det ι_w(g) = x / conj x`, for the idele
   `x` with component `det g` at `w` and `1` elsewhere.
 
@@ -44,34 +41,6 @@ namespace TauCeti
 
 variable {E : Type} [Field E] [NumberField E] [IsCMField E] {n : Type*} [Fintype n]
   [DecidableEq n] {w : HeightOneSpectrum (𝓞 E)}
-
-/-- The cut of `ι_w(g)` along the place `w` has component `g` at `w` and `1` elsewhere. -/
-theorem finiteAdelicUnitaryGroup.cutGL_indicatorOne_ofSplitPlace (hw : w.conjPlace ≠ w)
-    (g : GL n (w.adicCompletion E)) :
-    (isIdempotentElem_indicatorOne (K := E) {w}).cutGL
-        (finiteAdelicUnitaryGroup.ofSplitPlace E n w hw g : GL n 𝔸ᶠ[E]) =
-      ofAdicCompletionGL E w g := by
-  refine Units.ext <| Matrix.ext fun i j ↦ FiniteAdeleRing.ext E fun v ↦ ?_
-  rw [IsIdempotentElem.val_cutGL, apply_eq_map_proj_apply (ofAdicCompletionGL E w g)]
-  simp only [Matrix.add_apply, Matrix.smul_apply, smul_eq_mul, FiniteAdeleRing.add_apply,
-    FiniteAdeleRing.mul_apply, FiniteAdeleRing.sub_apply, FiniteAdeleRing.one_apply]
-  rcases eq_or_ne v w with rfl | hv
-  · have h := finiteAdelicUnitaryGroup.proj_ofSplitPlace_self hw g
-    rw [finiteAdelicUnitaryGroup.proj_eq_map] at h
-    rw [apply_eq_map_proj_apply, h, map_proj_ofAdicCompletionGL_self,
-      indicatorOne_apply_of_mem (Set.mem_singleton _)]
-    simp
-  · rw [map_proj_ofAdicCompletionGL_of_ne hv, indicatorOne_apply_of_notMem (by simpa using hv)]
-    simp [Matrix.one_apply, apply_ite (fun a : 𝔸ᶠ[E] ↦ a v)]
-
-/-- The entries of `ι_w(g)` at the place `w` are those of `g`. -/
-theorem finiteAdelicUnitaryGroup.ofSplitPlace_apply_self (hw : w.conjPlace ≠ w)
-    (g : GL n (w.adicCompletion E)) (i j : n) :
-    ((finiteAdelicUnitaryGroup.ofSplitPlace E n w hw g : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) i j w =
-      (g : Matrix n n (w.adicCompletion E)) i j := by
-  have h := finiteAdelicUnitaryGroup.proj_ofSplitPlace_self hw g
-  rw [finiteAdelicUnitaryGroup.proj_eq_map] at h
-  rw [apply_eq_map_proj_apply, h]
 
 /-- The determinant of `ι_w(g)` is the norm-one idele `x / conj x`, for the idele `x` with component
 `det g` at `w` and `1` elsewhere. -/

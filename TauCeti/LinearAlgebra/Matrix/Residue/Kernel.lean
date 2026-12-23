@@ -31,6 +31,10 @@ its determinant:
 
 * `Matrix.associated_det_pow_finrank_residueKer`: if `A * B = ϖ • 1`, then `det A` is associated
   to `ϖ ^ dim ker Ā`;
+* `Matrix.exists_mul_eq_smul_of_residueKer_le`: if `A * B = ϖ • 1` and the reduction of a matrix
+  `Y` with `n` columns kills `ker Ā`, then `ϖ` divides `Y * B`;
+* `Matrix.exists_eq_mul_iff_residueKer_le`: if `A * B = ϖ • 1`, then a matrix `Y` with `n` columns
+  is a left multiple `Z * A` exactly when its reduction kills `ker Ā`;
 * `Matrix.exists_eq_mul_iff_residueKer_eq`: if `A * B = ϖ • 1` and `A' * B' = ϖ • 1`, then
   `A' = U A` for some `U ∈ GL_n(R)` exactly when `ker Ā = ker Ā'`;
 * `Matrix.exists_residueKer_mul_eq`: right multiplication by `GL_n(R)` moves the kernel of the
@@ -233,17 +237,37 @@ theorem le_card_of_associated_det (hϖ : Irreducible ϖ) {A B : Matrix ι ι R} 
   rw [← finrank_residueKer_eq_of_associated_det hϖ h hj]
   simpa using Submodule.finrank_le A.residueKer
 
-/-- If `A * B = ϖ • 1` and the kernel of `Ā` lies in that of `Ā'`, then `A' * B` reduces to `0`,
-so it is divisible by `ϖ`. -/
-private theorem exists_mul_eq_smul (hϖ : Irreducible ϖ) {A B A' : Matrix ι ι R}
-    (h : A * B = ϖ • 1) (hker : A.residueKer ≤ A'.residueKer) :
-    ∃ C : Matrix ι ι R, A' * B = ϖ • C := by
+/-- **Divisibility by the uniformizer.** Let `A * B = ϖ • 1` for a uniformizer `ϖ`, and let `Y` be a
+matrix, not necessarily square, whose reduction kills the kernel of `Ā`. Then `Y * B` is divisible
+by `ϖ`, since the columns of the reduction of `B` lie in that kernel. -/
+theorem exists_mul_eq_smul_of_residueKer_le (hϖ : Irreducible ϖ) {a : Type*} {A B : Matrix ι ι R}
+    (h : A * B = ϖ • 1) {Y : Matrix a ι R}
+    (hker : A.residueKer ≤ LinearMap.ker (Y.map (residue R)).mulVecLin) :
+    ∃ C : Matrix a ι R, Y * B = ϖ • C := by
   refine (map_eq_zero_iff_exists_eq_smul (f := residue R)
     (ker_residue.trans hϖ.maximalIdeal_eq)).mp
     (ext fun i j ↦ ?_)
-  have h0 := mem_residueKer.mp (hker (mulVec_mem_residueKer hϖ h (Pi.single j 1)))
-  rw [mulVec_mulVec, ← Matrix.map_mul] at h0
+  have h0 := LinearMap.mem_ker.mp (hker (mulVec_mem_residueKer hϖ h (Pi.single j 1)))
+  rw [mulVecLin_apply, mulVec_mulVec, ← Matrix.map_mul] at h0
   simpa [-Matrix.map_mul] using congrFun h0 i
+
+/-- **Left multiples of `A` and the kernel of the reduction.** Let `A * B = ϖ • 1` for a uniformizer
+`ϖ`. A matrix `Y`, not necessarily square, is of the form `Z * A` with `Z` integral exactly when its
+reduction kills the kernel of `Ā`. -/
+theorem exists_eq_mul_iff_residueKer_le (hϖ : Irreducible ϖ) {a : Type*} {A B : Matrix ι ι R}
+    (h : A * B = ϖ • 1) {Y : Matrix a ι R} :
+    (∃ Z : Matrix a ι R, Y = Z * A) ↔
+      A.residueKer ≤ LinearMap.ker (Y.map (residue R)).mulVecLin := by
+  refine ⟨?_, fun hker ↦ ?_⟩
+  · rintro ⟨Z, rfl⟩ v hv
+    rw [LinearMap.mem_ker, mulVecLin_apply, Matrix.map_mul, ← mulVec_mulVec, mem_residueKer.mp hv,
+      mulVec_zero]
+  · obtain ⟨C, hC⟩ := exists_mul_eq_smul_of_residueKer_le hϖ h hker
+    have hBA := (mul_eq_smul_one_comm (mem_nonZeroDivisors_of_ne_zero hϖ.ne_zero)).mp h
+    have hY : ϖ • Y = ϖ • (C * A) := by
+      rw [← smul_mul, ← hC]
+      simp [Matrix.mul_assoc, hBA]
+    exact ⟨C, (IsRegular.of_ne_zero hϖ.ne_zero).left.isSMulRegular.matrix hY⟩
 
 /-- **The cosets `GL_n(R) A` and the kernel of the reduction.** Let `A * B = ϖ • 1` and
 `A' * B' = ϖ • 1` for a uniformizer `ϖ`. Then `A' = U A` for some `U ∈ GL_n(R)` exactly when the
@@ -254,19 +278,15 @@ theorem exists_eq_mul_iff_residueKer_eq (hϖ : Irreducible ϖ) {A B A' B' : Matr
   refine ⟨?_, fun hker ↦ ?_⟩
   · rintro ⟨U, rfl⟩
     exact (residueKer_units_mul U A).symm
-  obtain ⟨C, hC⟩ := exists_mul_eq_smul hϖ h hker.le
-  obtain ⟨C', hC'⟩ := exists_mul_eq_smul hϖ h' hker.ge
-  have hϖ0 := hϖ.ne_zero
-  have hBA := (mul_eq_smul_one_comm (mem_nonZeroDivisors_of_ne_zero hϖ0)).mp h
-  -- `ϖ (C A) = A' B A = ϖ A'`
-  have hCA : C * A = A' := (smul_right_inj hϖ0).mp <| by
-    rw [← smul_mul, ← hC]
-    simp [Matrix.mul_assoc, hBA]
-  -- `ϖ (C C') = C A B' = A' B' = ϖ 1`
-  have hCC' : C * C' = 1 := (smul_right_inj hϖ0).mp <| by
-    rw [← Matrix.mul_smul, ← hC']
-    simpa only [← Matrix.mul_assoc, hCA] using h'
-  exact ⟨⟨C, C', hCC', mul_eq_one_comm.mp hCC'⟩, hCA.symm⟩
+  obtain ⟨C, hC⟩ := (exists_eq_mul_iff_residueKer_le hϖ h (Y := A')).mpr
+    (hker.le.trans_eq (residueKer_def A'))
+  obtain ⟨C', hC'⟩ := (exists_eq_mul_iff_residueKer_le hϖ h' (Y := A)).mpr
+    (hker.ge.trans_eq (residueKer_def A))
+  -- `ϖ (C C') = C C' A' B' = C A B' = A' B' = ϖ 1`
+  have hCC' : C * C' = 1 := (smul_right_inj hϖ.ne_zero).mp <|
+    calc ϖ • (C * C') = C * (C' * A') * B' := by simp [Matrix.mul_assoc, h']
+      _ = ϖ • 1 := by rw [← hC', ← hC, h']
+  exact ⟨⟨C, C', hCC', mul_eq_one_comm.mp hCC'⟩, hC⟩
 
 end DiscreteValuationRing
 

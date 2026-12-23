@@ -13,6 +13,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitPlace.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Pair.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Idempotent.Kronecker
+import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.ResidueKernel
 import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.ResidueKernel.WeightedSum
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.NamedData.WeilAction
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitPlace.Determinant
@@ -28,15 +29,17 @@ and `f` a vector of the space of data which is a vacuum at `w`, that is `P^{w} f
 Through `ι_w`, the groups `GL_n(E_w)` and `GL_{n'}(E_w)` act on `f` by moving a name: `(g, h)` sends
 `f` to a character value times the vector named by the indicator of the `n' × n` matrices `x` with
 `h⁻¹ x_w g` integral. The Hecke polynomials of the two groups at `f` are weighted sums of such
-vectors over the subspaces of `𝔽_w^{n'}` and of `𝔽_w^n`. By the `q`-binomial theorem they agree, up
-to the factor `(X; q)_{n' - n}`, if the variables are scaled by the Frobenius values of the two
-characters. This is the relation of Satake parameters of the unramified theta correspondence at a
-split place, as an identity of operators on the space of data.
+vectors over the subspaces of `𝔽_w^{n'}` and of `𝔽_w^n`. Suppose that `n ≤ n'` and that the
+characters `x ↦ a(x / conj x)` and `x ↦ b(x / conj x)` are unramified at `w`, and let `α` and `β` be
+the Frobenius values of the pair for `a` and `b`. By the `q`-binomial theorem, the polynomial of the
+second group at `X / α` is `(X; q)_{n' - n}` times the polynomial of the first group at
+`X q ^ (n' - n) / β`. This is the relation of Satake parameters of the unramified theta
+correspondence at a split place, as an identity on the vectors fixed by `P^{w}`.
 
 ## Main definitions
 
 * `TauCeti.WeilData.splitPlaceCharacter`: the character of `E_wˣ` by which the determinants act.
-* `TauCeti.WeilData.splitPlaceBox`: the indicator of the `x` with `h⁻¹ x_w g` integral.
+* `TauCeti.WeilData.splitPlaceBoxIndicator`: the indicator of the `x` with `h⁻¹ x_w g` integral.
 
 ## Main results
 
@@ -127,9 +130,9 @@ theorem splitPlaceCharacter_eq_frobeniusValue
   have hv : Valued.v (ϖ.val : w.adicCompletion E) = WithZero.exp (-1 : ℤ) :=
     isUniformizer_adicCompletion_iff.1 ϖ.property
   have hυ : conj (W.υ.finiteComponent w ϖ.val : ℂ) = (W.υ.finiteComponent w ϖ.val : ℂ)⁻¹ := by
-    rw [finiteComponent_apply, Complex.inv_def, Complex.normSq_eq_norm_sq,
-      W.isSplitting.norm_apply]
-    simp
+    refine (Complex.inv_eq_conj ?_).symm
+    rw [finiteComponent_apply]
+    exact W.isSplitting.norm_apply _
   have hq : ((genIndex E (unitsOfAdicCompletion E w ϖ.val : 𝔸ᶠ[E]) : ℝ) ^ (2⁻¹ : ℝ) : ℝ) =
       √(Nat.card (𝓞 E ⧸ w.asIdeal)) := by
     rw [genIndex_unitsOfAdicCompletion, hv, WithZero.log_exp, neg_neg, zpow_one,
@@ -144,7 +147,7 @@ open scoped Classical in
 /-- The name of a translate of the vacuum at a split place `w`: for `g ∈ GL_n(E_w)` and
 `h ∈ GL_{n'}(E_w)`, the function on finite adelic `n' × n` matrices `x` that is `1` when `h⁻¹ x_w g`
 has entries in `𝒪_w`, for the component `x_w` of `x` at `w`, and `0` otherwise. -/
-def splitPlaceBox (w : HeightOneSpectrum (𝓞 E)) (g : GL n (w.adicCompletion E))
+def splitPlaceBoxIndicator (w : HeightOneSpectrum (𝓞 E)) (g : GL n (w.adicCompletion E))
     (h : GL n' (w.adicCompletion E)) (x : n' × n → 𝔸ᶠ[E]) : ℂ :=
   if ∀ i j, (((h⁻¹ : GL n' _) : Matrix n' n' (w.adicCompletion E)) *
       Matrix.of (fun i j ↦ x (i, j) w) * (g : Matrix n n (w.adicCompletion E))) i j ∈
@@ -152,17 +155,17 @@ def splitPlaceBox (w : HeightOneSpectrum (𝓞 E)) (g : GL n (w.adicCompletion E
 
 omit [IsCMField E] in
 open scoped Classical in
-/-- The defining formula of `TauCeti.WeilData.splitPlaceBox`. -/
-theorem splitPlaceBox_apply (g : GL n (w.adicCompletion E)) (h : GL n' (w.adicCompletion E))
-    (x : n' × n → 𝔸ᶠ[E]) :
-    splitPlaceBox w g h x =
+/-- The defining formula of `TauCeti.WeilData.splitPlaceBoxIndicator`. -/
+theorem splitPlaceBoxIndicator_apply (g : GL n (w.adicCompletion E))
+    (h : GL n' (w.adicCompletion E)) (x : n' × n → 𝔸ᶠ[E]) :
+    splitPlaceBoxIndicator w g h x =
       if ∀ i j, (((h⁻¹ : GL n' _) : Matrix n' n' (w.adicCompletion E)) *
           Matrix.of (fun i j ↦ x (i, j) w) * (g : Matrix n n (w.adicCompletion E))) i j ∈
         w.adicCompletionIntegers E then 1 else 0 :=
   (rfl)
 
 /-- The indicator of the matrices integral at `w`, composed with the inverse of the action
-`x ↦ ι_w(h) x ι_w(g)⁻¹`, is `splitPlaceBox w g h`. -/
+`x ↦ ι_w(h) x ι_w(g)⁻¹`, is `splitPlaceBoxIndicator w g h`. -/
 theorem indicator_integralBox_inv_onHom_smul (hw : w.conjPlace ≠ w)
     (g : GL n (w.adicCompletion E)) (h : GL n' (w.adicCompletion E)) (x : n' × n → 𝔸ᶠ[E]) :
     (integralBox (K := E) (ι := n' × n) {w} : Set (n' × n → 𝔸ᶠ[E])).indicator (fun _ ↦ (1 : ℂ))
@@ -170,10 +173,10 @@ theorem indicator_integralBox_inv_onHom_smul (hw : w.conjPlace ≠ w)
           (adelicUnitaryGroup.ofFinite E s (finiteAdelicUnitaryGroup.ofSplitPlace E n w hw g),
             adelicUnitaryGroup.ofFinite E s'
               (finiteAdelicUnitaryGroup.ofSplitPlace E n' w hw h))))⁻¹ • x) =
-      splitPlaceBox w g h x := by
+      splitPlaceBoxIndicator w g h x := by
   classical
   rw [← map_inv, ← map_inv, Prod.inv_mk, ← map_inv, ← map_inv, ← map_inv, ← map_inv,
-    splitPlaceBox, Set.indicator_apply]
+    splitPlaceBoxIndicator, Set.indicator_apply]
   refine if_congr ?_ rfl rfl
   rw [SetLike.mem_coe, mem_integralBox_iff_forall_mem, Prod.forall]
   refine forall₂_congr fun i j ↦ ?_
@@ -212,10 +215,11 @@ private theorem onHom_ofSplitPlace_mem_supportedOn (hw : w.conjPlace ≠ w)
   rw [adelicUnitaryGroup.coe_finitePart_onHom_ofFinite_eq_kroneckerHom, map_kroneckerHom,
     map_inverseTranspose, hg, hh, map_one, Prod.mk_one_one, map_one]
 
-/-- The function `splitPlaceBox w g h` names an operator on the space of data. -/
-theorem splitPlaceBox_mem_range_schrodingerCombination (hw : w.conjPlace ≠ w)
+/-- The function `splitPlaceBoxIndicator w g h` names an operator on the space of data. -/
+theorem splitPlaceBoxIndicator_mem_range_schrodingerCombination (hw : w.conjPlace ≠ w)
     (g : GL n (w.adicCompletion E)) (h : GL n' (w.adicCompletion E)) :
-    splitPlaceBox w g h ∈ LinearMap.range (W.schrodingerCombination (n := n' × n) {w}) := by
+    splitPlaceBoxIndicator w g h ∈
+      LinearMap.range (W.schrodingerCombination (n := n' × n) {w}) := by
   have hB : IsSchwartzBruhatAbove {w}
       ((integralBox (K := E) (ι := n' × n) {w} : Set (n' × n → 𝔸ᶠ[E])).indicator
         fun _ ↦ (1 : ℂ)) := by
@@ -232,8 +236,9 @@ theorem splitPlaceBox_mem_range_schrodingerCombination (hw : w.conjPlace ≠ w)
 /-- **The Weil action at a split place on a vector fixed by the vacuum projection.** Let `w` be a
 split place and `f` a vector with `P^{w} f = f`. For `g ∈ GL_n(E_w)` and `h ∈ GL_{n'}(E_w)`, the
 pair `(ι_w(g), ι_w(h))` sends `f` to `χ_a(det h) χ_b(det g)⁻¹` times the vector named by the
-function `splitPlaceBox w g h`, the indicator of the `x` with `h⁻¹ x_w g` integral. Here `χ_a` and
-`χ_b` are the characters `splitPlaceCharacter` of `a` and `b` for the ranks `|n|` and `|n'|`. -/
+function `splitPlaceBoxIndicator w g h`, the indicator of the `x` with `h⁻¹ x_w g` integral. Here
+`χ_a` and `χ_b` are the characters `splitPlaceCharacter` of `a` and `b` for the ranks `|n|` and
+`|n'|`. -/
 theorem pairWeilRep_ofSplitPlace (hw : w.conjPlace ≠ w) (g : GL n (w.adicCompletion E))
     (h : GL n' (w.adicCompletion E)) {f : W.spaceOfData (pairSigns s' s)}
     (hf : W.projOn (pairSigns s' s) {w} f = f) :
@@ -243,7 +248,8 @@ theorem pairWeilRep_ofSplitPlace (hw : w.conjPlace ≠ w) (g : GL n (w.adicCompl
       ((W.splitPlaceCharacter a (Fintype.card n) w (GeneralLinearGroup.det h) *
           (W.splitPlaceCharacter b (Fintype.card n') w (GeneralLinearGroup.det g))⁻¹ : ℂˣ) : ℂ) •
         W.schrodingerOp (pairSigns s' s) (indicatorOne_singleton_mul_star_eq_zero_iff.2 hw)
-          ⟨splitPlaceBox w g h, W.splitPlaceBox_mem_range_schrodingerCombination hw g h⟩ f := by
+          ⟨splitPlaceBoxIndicator w g h,
+            W.splitPlaceBoxIndicator_mem_range_schrodingerCombination hw g h⟩ f := by
   have hB : IsSchwartzBruhatAbove {w}
       ((integralBox (K := E) (ι := n' × n) {w} : Set (n' × n → 𝔸ᶠ[E])).indicator
         fun _ ↦ (1 : ℂ)) := by
@@ -271,9 +277,12 @@ theorem pairWeilRep_ofSplitPlace (hw : w.conjPlace ≠ w) (g : GL n (w.adicCompl
 
 local notation3 "𝔽_w" => ResidueField (w.adicCompletionIntegers E)
 
-/-- The element `ι_w(γᵀ)` of the second group, for `γ` the image of an integral matrix `A` with
-`A B = ϖ 1` for an integral `B`, whose reduction has kernel `U`, sends a vacuum vector `f` to
-`α ^ dim U` times the vector named by a moved box. -/
+/-- Let `x ↦ a(x / conj x)` be unramified at `w`, and let `α` be the value at the uniformizer `π` of
+the character `splitPlaceCharacter` of `a` for the rank `|n|`. Let `γ ∈ GL_{n'}(E_w)` be the image
+of an integral matrix `A` with `A B = ϖ 1` for an integral `B`, whose reduction has kernel `U`. Then
+the element `ι_w(γᵀ)` of the second group sends a vector `f` with `P^{w} f = f` to `α ^ dim U` times
+the vector named by `splitPlaceBoxIndicator w 1 γᵀ`, the indicator of the `x` with `(γᵀ)⁻¹ x_w`
+integral. -/
 private theorem pairWeilRep_ofSplitPlace_transpose (hw : w.conjPlace ≠ w)
     (ha : ∀ u : (w.adicCompletionIntegers E)ˣ, a.val (ideleDivConj (IdeleGroup.ofAdicCompletion
       (𝓞 E) E w (Units.map (algebraMap _ (w.adicCompletion E)).toMonoidHom u))) = 1)
@@ -287,8 +296,8 @@ private theorem pairWeilRep_ofSplitPlace_transpose (hw : w.conjPlace ≠ w)
         (finiteAdelicUnitaryGroup.ofSplitPlace E n' w hw (transposeMulEquiv n' γ).unop)) f =
       (W.splitPlaceCharacter a (Fintype.card n) w π : ℂ) ^ finrank 𝔽_w U •
         W.schrodingerOp (pairSigns s' s) (indicatorOne_singleton_mul_star_eq_zero_iff.2 hw)
-          ⟨splitPlaceBox w 1 (transposeMulEquiv n' γ).unop,
-            W.splitPlaceBox_mem_range_schrodingerCombination hw _ _⟩ f := by
+          ⟨splitPlaceBoxIndicator w 1 (transposeMulEquiv n' γ).unop,
+            W.splitPlaceBoxIndicator_mem_range_schrodingerCombination hw _ _⟩ f := by
   obtain ⟨A, B, hA, hAB, rfl⟩ := hγ
   have h := W.pairWeilRep_ofSplitPlace a b h₄ h₇ hw 1 (transposeMulEquiv n' γ).unop hf
   rw [map_one, map_one] at h
@@ -296,9 +305,12 @@ private theorem pairWeilRep_ofSplitPlace_transpose (hw : w.conjPlace ≠ w)
     map_det_eq_pow_finrank_residueKer hϖ hπ _ (W.splitPlaceCharacter_unitsMap_eq_one a _ ha) hA hAB,
     Units.val_pow_eq_pow_val]
 
-/-- The element `ι_w(γ⁻¹)` of the first group, for `γ` the image of an integral matrix `A` with
-`A B = ϖ 1` for an integral `B`, whose reduction has kernel `U`, sends a vacuum vector `f` to
-`β ^ dim U` times the vector named by a moved box. -/
+/-- **A coset representative of the first group at a split place.** Let `x ↦ b(x / conj x)` be
+unramified at `w`, and let `β` be the value at the uniformizer `π` of the character
+`splitPlaceCharacter` of `b` for the rank `|n'|`. Let `γ ∈ GL_n(E_w)` be the image of an integral
+matrix `A` with `A B = ϖ 1` for an integral `B`, whose reduction has kernel `U`. Then the element
+`ι_w(γ⁻¹)` of the first group sends a vector `f` with `P^{w} f = f` to `β ^ dim U` times the vector
+named by `splitPlaceBoxIndicator w γ⁻¹ 1`, the indicator of the `x` with `x_w γ⁻¹` integral. -/
 theorem pairWeilRep_ofSplitPlace_inv (hw : w.conjPlace ≠ w)
     (hb : ∀ u : (w.adicCompletionIntegers E)ˣ, b.val (ideleDivConj (IdeleGroup.ofAdicCompletion
       (𝓞 E) E w (Units.map (algebraMap _ (w.adicCompletion E)).toMonoidHom u))) = 1)
@@ -312,7 +324,8 @@ theorem pairWeilRep_ofSplitPlace_inv (hw : w.conjPlace ≠ w)
         (finiteAdelicUnitaryGroup.ofSplitPlace E n w hw γ⁻¹), 1) f =
       (W.splitPlaceCharacter b (Fintype.card n') w π : ℂ) ^ finrank 𝔽_w U •
         W.schrodingerOp (pairSigns s' s) (indicatorOne_singleton_mul_star_eq_zero_iff.2 hw)
-          ⟨splitPlaceBox w γ⁻¹ 1, W.splitPlaceBox_mem_range_schrodingerCombination hw _ _⟩ f := by
+          ⟨splitPlaceBoxIndicator w γ⁻¹ 1,
+            W.splitPlaceBoxIndicator_mem_range_schrodingerCombination hw _ _⟩ f := by
   obtain ⟨A, B, hA, hAB, rfl⟩ := hγ
   have h := W.pairWeilRep_ofSplitPlace a b h₄ h₇ hw γ⁻¹ (1 : GL n' _) hf
   rw [map_one, map_one] at h
@@ -320,19 +333,21 @@ theorem pairWeilRep_ofSplitPlace_inv (hw : w.conjPlace ≠ w)
     map_det_eq_pow_finrank_residueKer hϖ hπ _ (W.splitPlaceCharacter_unitsMap_eq_one b _ hb) hA hAB,
     Units.val_pow_eq_pow_val]
 
-/-- **The Hecke polynomials of the two groups agree on a vacuum vector.** Let `w` be a split place
-of norm `q`, let `x ↦ a(x / conj x)` and `x ↦ b(x / conj x)` be unramified at `w`, let the ranks
-satisfy `|n'| = |n| + k`, and let `f` be a vector with `P^{w} f = f`. For each subspace `U` of
-`𝔽_w^n`, and of `𝔽_w^{n'}`, let `γ_U`, respectively `γ'_U`, be the image of an integral matrix `A`
-with `A B = ϖ 1` for an integral `B`, whose reduction has kernel `U`. Put `c_X(U) = (-X) ^ dim U * q
-^ (dim U choose 2)`. Then, for every `X`,
+/-- **The Hecke polynomials of the two groups on a vacuum vector** agree up to the factor `(X; q)_k`
+and a change of variable. Let `w` be a split place of norm `q`, let `x ↦ a(x / conj x)` and
+`x ↦ b(x / conj x)` be unramified at `w`, let the ranks satisfy `|n'| = |n| + k`, and let `f` be a
+vector with `P^{w} f = f`. For each subspace `U` of `𝔽_w^n`, and of `𝔽_w^{n'}`, let `γ_U`,
+respectively `γ'_U`, be the image of an integral matrix `A` with `A B = ϖ 1` for an integral `B`,
+whose reduction has kernel `U`. Put `c_X(U) = (-X) ^ dim U * q ^ (dim U choose 2)`. Then, for every
+`X`,
 
 `∑_U c_{X / α}(U) ω(1, ι_w(γ'_Uᵀ)) f = (X; q)_k ∑_U c_{X q ^ k / β}(U) ω(ι_w(γ_U⁻¹), 1) f`,
 
 where `α` and `β` are the values at a uniformizer of the characters `splitPlaceCharacter` of `a` and
 `b` for the ranks `|n|` and `|n'|`. The elements `γ'_Uᵀ` represent the left cosets of the minuscule
 double cosets of `GL_{n'}(𝒪_w)`, and the `γ_U⁻¹` those of the inverse double cosets of `GL_n(𝒪_w)`,
-so the two sides are the Hecke polynomials at `w` and at `conj w` of the two groups. -/
+so the two sums are the Hecke polynomials of the two groups, at `X / α` for the second group and at
+`X q ^ k / β` for the first, applied to `f`. -/
 theorem sum_submodule_smul_pairWeilRep_ofSplitPlace
     [Fintype (Submodule 𝔽_w (n → 𝔽_w))] [Fintype (Submodule 𝔽_w (n' → 𝔽_w))] (hw : w.conjPlace ≠ w)
     (ha : ∀ u : (w.adicCompletionIntegers E)ˣ, a.val (ideleDivConj (IdeleGroup.ofAdicCompletion
@@ -376,13 +391,13 @@ theorem sum_submodule_smul_pairWeilRep_ofSplitPlace
   simp only [← _root_.smul_apply, ← map_smul, ← _root_.sum_apply, ← map_sum]
   congr 2
   refine Subtype.ext (funext fun x ↦ ?_)
-  have h := sum_submodule_mul_ite_transpose_inv_mul_mem_range hϖ
-    (IsFractionRing.injective _ (w.adicCompletion E)) hγ hγ' hk X (Matrix.of fun i j ↦ x (i, j) w)
+  have h := sum_submodule_mul_ite_transpose_inv_mul_mem_range hϖ hγ hγ' hk X
+    (Matrix.of fun i j ↦ x (i, j) w)
   have hrange (z : w.adicCompletion E) :
       z ∈ (algebraMap (w.adicCompletionIntegers E) (w.adicCompletion E)).range ↔
         z ∈ w.adicCompletionIntegers E :=
     ⟨fun ⟨u, hu⟩ ↦ hu ▸ u.property, fun hz ↦ ⟨⟨z, hz⟩, rfl⟩⟩
   rw [hq] at h
-  simpa [splitPlaceBox_apply, Finset.sum_apply, hrange] using h
+  simpa [splitPlaceBoxIndicator_apply, Finset.sum_apply, hrange] using h
 
 end TauCeti.WeilData
