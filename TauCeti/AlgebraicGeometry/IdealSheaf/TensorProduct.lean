@@ -27,7 +27,8 @@ the ideal sheaf of an effective Cartier divisor the multiplication is an isomorp
 
 For a finite locally free module sheaf `M`, a section of `M` lifting through `M ⊗ I` has its
 corresponding dual functional's image ideal contained in `I`. If the support of `I` meets the
-nonvanishing locus of that functional, `M ⊗ I → M` is not surjective on global sections.
+nonvanishing locus of that functional, the inclusion `M ⊗ I ⟶ M`
+(`Scheme.IdealSheafData.tensorSheafι`) is not surjective on global sections.
 
 ## Main declarations
 
@@ -44,6 +45,8 @@ nonvanishing locus of that functional, `M ⊗ I → M` is not surjective on glob
   (`Scheme.IdealSheafData.isLocallySurjective_tensorPresheafHom`);
 * `Scheme.IdealSheafData.sheafιUnit`: the inclusion `I ⟶ 𝒪_X` read as a morphism to the monoidal
   unit of `X.Modules`, with its transport rule `Scheme.IdealSheafData.eqToHom_sheafιUnit`;
+* `Scheme.IdealSheafData.tensorSheafι`: the inclusion `E ⊗ I ⟶ E` of the tensor product of a
+  sheaf of modules `E` with `I`;
 * `Scheme.Modules.imageIdealSheaf_le_of_tensorLift`: a tensor lift places the functional's
   image ideal in the given ideal sheaf;
 * `Scheme.Modules.not_surjective_app_tensorIdeal`: an ideal meeting the nonvanishing locus of
@@ -331,6 +334,16 @@ lemma eqToHom_sheafιUnit {J K : X.IdealSheafData} (h : J = K) :
   subst h
   exact Category.id_comp _
 
+/-- The inclusion `E ⊗ I ⟶ E ⊗ 𝒪_X ≅ E` of the tensor product of a sheaf of modules `E` with the
+ideal sheaf `I`. -/
+def tensorSheafι (I : X.IdealSheafData) (E : X.Modules) : E ⊗ I.sheaf ⟶ E :=
+  E ◁ I.sheafι ≫ (ρ_ E).hom
+
+/-- The inclusion `E ⊗ I ⟶ E` is `E ◁ I.sheafι` followed by the right unitor. -/
+theorem tensorSheafι_def (I : X.IdealSheafData) (E : X.Modules) :
+    I.tensorSheafι E = E ◁ I.sheafι ≫ (ρ_ E).hom :=
+  (rfl)
+
 end SheafιUnit
 
 end
@@ -352,7 +365,7 @@ theorem imageIdealSheaf_le_of_tensorLift (M : X.Modules)
     (I : X.IdealSheafData)
     (φ : (ihom M).obj (𝟙_ X.Modules) ⟶ 𝟙_ X.Modules)
     (t : 𝟙_ X.Modules ⟶ M ⊗ I.sheaf)
-    (ht : t ≫ M ◁ I.sheafι ≫ (ρ_ M).hom = dualHomUnitEquiv M φ) :
+    (ht : t ≫ I.tensorSheafι M = dualHomUnitEquiv M φ) :
     φ.imageIdealSheaf ≤ I := by
   let D := (ihom M).obj (𝟙_ X.Modules)
   let : ExactPairing D M := exactPairingOfIsIsoDualTensorIhom
@@ -382,7 +395,7 @@ theorem not_surjective_app_tensorIdeal (M : X.Modules)
     [M.IsLocallyFree] [M.IsFiniteType]
     (I : X.IdealSheafData) (φ : (ihom M).obj (𝟙_ X.Modules) ⟶ 𝟙_ X.Modules)
     (x : X) (hxI : x ∈ I.support) (hxφ : x ∉ φ.imageIdealSheaf.support) :
-    ¬Function.Surjective ((M ◁ I.sheafι ≫ (ρ_ M).hom).app ⊤) := by
+    ¬Function.Surjective ((I.tensorSheafι M).app ⊤) := by
   intro hsurj
   obtain ⟨t, ht⟩ := exists_unitHom_comp_eq_of_surjective_app_top hsurj (dualHomUnitEquiv M φ)
   exact hxφ (IdealSheafData.support_antitone
