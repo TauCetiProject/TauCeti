@@ -37,8 +37,8 @@ namespace FiniteHopfModuleCat
 variable {k : Type u} [Field k] {H : Type v} [Ring H] [Algebra k H] {H' : Type v'} [Ring H']
   [Algebra k H'] (g : H →ₐ[k] H')
 
--- The bodies of `restrictScalars`, `restrictScalarsEquiv` and `restrictScalarsCompIso` are exposed,
--- so that the monoidal lift of `RestrictScalars.Monoidal` applies to them.
+-- The body of `restrictScalars` is exposed, so that the monoidal lift of `RestrictScalars.Monoidal`
+-- applies to it.
 /-- Restriction of scalars along a map `g : H → H'` of `k`-algebras, on finite-dimensional
 modules. -/
 @[expose]
@@ -50,9 +50,14 @@ def restrictScalars : FiniteHopfModuleCat k H' ⥤ FiniteHopfModuleCat k H :=
       Module.Finite.equiv (HopfModuleCat.restrictScalarsEquiv g M.obj).symm
 
 /-- The `k`-linear identification of the restriction of `M` with `M`. -/
-@[expose]
 def restrictScalarsEquiv (M : FiniteHopfModuleCat k H') : (restrictScalars g).obj M ≃ₗ[k] M :=
   HopfModuleCat.restrictScalarsEquiv g M.obj
+
+/-- `restrictScalarsEquiv` is the identification for the underlying object of the category of all
+modules. -/
+theorem restrictScalarsEquiv_eq (M : FiniteHopfModuleCat k H') :
+    restrictScalarsEquiv g M = HopfModuleCat.restrictScalarsEquiv g M.obj :=
+  (rfl)
 
 /-- The restriction of `M` has the carrier of `M`. -/
 theorem restrictScalars_obj_carrier (M : FiniteHopfModuleCat k H') :
@@ -101,11 +106,18 @@ instance : (restrictScalars g).Faithful :=
 
 /-- Restriction of scalars of finite-dimensional modules is restriction of scalars of all modules,
 after inclusion. -/
-@[expose]
 def restrictScalarsCompIso :
     restrictScalars g ⋙ toHopfModuleCat k H ≅
       toHopfModuleCat k H' ⋙ HopfModuleCat.restrictScalars g :=
   (HopfModuleCat.isFinite k H).liftCompιIso _ _
+
+/-- `restrictScalarsCompIso` is the comparison of the lift to the full subcategory with the lifted
+functor. -/
+theorem restrictScalarsCompIso_eq :
+    restrictScalarsCompIso g = (HopfModuleCat.isFinite k H).liftCompιIso
+      (ObjectProperty.ι (HopfModuleCat.isFinite k H') ⋙ HopfModuleCat.restrictScalars g)
+      fun M => ((restrictScalars g).obj M).property :=
+  (rfl)
 
 /-- The components of `restrictScalarsCompIso` are the identity on the common carrier. -/
 @[simp]
