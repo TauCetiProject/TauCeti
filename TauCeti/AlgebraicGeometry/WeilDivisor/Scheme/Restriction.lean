@@ -41,6 +41,8 @@ codimension-one point `w` is the tame symbol of `y` and `x` at `w`, in the conve
 * `AlgebraicGeometry.Scheme.Hom.restrictFunction_mul`: the restriction along `i` is multiplicative
   on functions of order zero at the image of the generic point of `V`, when the local ring there is
   a discrete valuation ring.
+* `AlgebraicGeometry.Scheme.Hom.restrictFunction_inv`: the restriction along `i` commutes with
+  inversion.
 -/
 
 public section
@@ -180,18 +182,6 @@ theorem restrictFunction_mul_of_isUnit {f g : X.functionFieldˣ}
   ext
   simp
 
-variable {i} in
-/-- Restriction commutes with inversion on functions that are units at the image of the generic
-point of `V`. -/
-theorem restrictFunction_inv_of_isUnit {f : X.functionFieldˣ}
-    {a : X.presheaf.stalk (i (genericPoint V))} (ha : IsUnit a)
-    (haf : algebraMap _ X.functionField a = f) :
-    i.restrictFunction f⁻¹ = (i.restrictFunction f)⁻¹ := by
-  refine eq_inv_of_mul_eq_one_left ?_
-  rw [← restrictFunction_mul_of_isUnit (ha.unit⁻¹).isUnit
-    (by rw [map_units_inv, IsUnit.unit_spec, haf, Units.val_inv_eq_inv_val]) ha haf,
-    inv_mul_cancel, restrictFunction_one]
-
 /-- **Restriction is multiplicative** on functions of order zero at the image of the generic point
 of `V`, when the local ring there is a discrete valuation ring, for instance at a codimension-one
 point of a normal locally Noetherian scheme. -/
@@ -206,14 +196,22 @@ theorem restrictFunction_mul [IsLocallyNoetherian X]
     TauCeti.AlgebraicGeometry.Scheme.exists_isUnit_algebraMap_eq_of_ord_eq_zero hg
   exact restrictFunction_mul_of_isUnit ha haf hb hbg
 
-/-- Restriction commutes with inversion on functions of order zero at the image of the generic point
-of `V`, when the local ring there is a discrete valuation ring. -/
-theorem restrictFunction_inv [IsLocallyNoetherian X]
-    [IsDiscreteValuationRing (X.presheaf.stalk (i (genericPoint V)))] {f : X.functionFieldˣ}
-    (hf : X.ord (f : X.functionField) (i (genericPoint V)) = 0) :
+/-- **Restriction commutes with inversion.** This needs no hypothesis on `f`: `f⁻¹` is a unit at
+the image of the generic point of `V` exactly when `f` is, and otherwise both restrictions are the
+junk value `1`. -/
+@[simp]
+theorem restrictFunction_inv (f : X.functionFieldˣ) :
     i.restrictFunction f⁻¹ = (i.restrictFunction f)⁻¹ := by
-  obtain ⟨a, ha, haf⟩ :=
-    TauCeti.AlgebraicGeometry.Scheme.exists_isUnit_algebraMap_eq_of_ord_eq_zero hf
-  exact restrictFunction_inv_of_isUnit ha haf
+  by_cases h : ∃ a : X.presheaf.stalk (i (genericPoint V)), IsUnit a ∧
+      algebraMap _ X.functionField a = f
+  · obtain ⟨a, ha, haf⟩ := h
+    refine eq_inv_of_mul_eq_one_left ?_
+    rw [← restrictFunction_mul_of_isUnit (ha.unit⁻¹).isUnit
+      (by rw [map_units_inv, IsUnit.unit_spec, haf, Units.val_inv_eq_inv_val]) ha haf,
+      inv_mul_cancel, restrictFunction_one]
+  · -- Neither `f` nor `f⁻¹` is a unit at the image of the generic point of `V`.
+    rw [restrictFunction_of_not_isUnit (fun a haf ha ↦ h ⟨a, ha, haf⟩),
+      restrictFunction_of_not_isUnit fun b hbf hb ↦ h ⟨_, (hb.unit⁻¹).isUnit, ?_⟩, inv_one]
+    rw [map_units_inv, IsUnit.unit_spec, hbf, Units.val_inv_eq_inv_val, inv_inv]
 
 end AlgebraicGeometry.Scheme.Hom

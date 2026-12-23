@@ -12,7 +12,6 @@ public import TauCeti.AlgebraicGeometry.Chow.TopDimension
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Noetherian
 public import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Restriction
-import TauCeti.AlgebraicGeometry.Scheme.CodimensionOnePoint
 import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Order
 
 /-!
@@ -29,8 +28,8 @@ of the points `w ∈ S`, each with the restriction to `W` of `y ^ ord_w(x) / x ^
 normal scheme these are the rational equivalences `(W, (y ^ ord_w(x) / x ^ ord_w(y))|_W)`, and the
 cycle of the family is `Σ_{w ∈ S} div((y ^ ord_w(x) / x ^ ord_w(y))|_W)`; on a scheme that is not
 normal, a member's function is the junk value `1` wherever `y ^ ord_w(x) / x ^ ord_w(y)` is not a
-unit at `w`. The cycle vanishes for `y = x`, and on a normal scheme it is additive in `y` and
-changes sign when `x` and `y` are exchanged (if `y` too has nonzero order at every point of `S`).
+unit at `w`. The cycle vanishes for `y = x` and changes sign when `x` and `y` are exchanged (if `y`
+too has nonzero order at every point of `S`), and on a normal scheme it is additive in `y`.
 
 Kresch builds from it the intersection of `P`-divisors with rational equivalences. For a
 `P`-divisor `D` with defining function `x` on a normal integral scheme `M` and `y ∈ k(M)ˣ`,
@@ -43,8 +42,10 @@ Kresch builds from it the intersection of `P`-divisors with rational equivalence
 
 On a normal scheme the support of `D` is read off its Weil divisor
 (`AlgebraicGeometry.Scheme.cartierSupport_eq_closure`), so its codimension-one points are the
-points off `U'` at which `x` has nonzero order. For an integral closed subscheme `V` that is not
-normal, Kresch's `D · (V, y)` is the pushforward of this construction from the normalization of `V`.
+points off `U'` at which `x` has nonzero order
+(`TauCeti.AlgebraicGeometry.PDivisor.mem_support_and_coheight_eq_one_iff`). For an integral
+closed subscheme `V` that is not normal, Kresch's `D · (V, y)` is the pushforward of this
+construction from the normalization of `V`.
 
 ## Main definitions
 
@@ -58,10 +59,11 @@ normal, Kresch's `D · (V, y)` is the pushforward of this construction from the 
 
 ## Main results
 
-* `TauCeti.AlgebraicGeometry.Chow.RatEquivFamily.cycle_tame_mul_right`,
+* `TauCeti.AlgebraicGeometry.Chow.RatEquivFamily.cycle_tame_mul_right`: on a normal scheme the
+  cycle of the family is additive in `y`;
   `TauCeti.AlgebraicGeometry.Chow.RatEquivFamily.cycle_tame_swap` and
-  `TauCeti.AlgebraicGeometry.Chow.RatEquivFamily.cycle_tame_self`: on a normal scheme the cycle of
-  the family is additive in `y` and antisymmetric, and it vanishes for `y = x`.
+  `TauCeti.AlgebraicGeometry.Chow.RatEquivFamily.cycle_tame_self`: it is antisymmetric, and it
+  vanishes for `y = x`.
 * `TauCeti.AlgebraicGeometry.PDivisor.cycle_intersectionWithFunction_mul`: the cycle of
   `D · (M, y)` is additive in `y`, and
   `TauCeti.AlgebraicGeometry.PDivisor.cycle_intersectionWithFunction_definingFunction`:
@@ -184,22 +186,16 @@ theorem cycle_tame_mul_right [IsNormalScheme X] (y₁ y₂ : X.functionFieldˣ) 
     AlgebraicCycle.div_mul, AlgebraicCycle.map_add, Function.locallyFinsuppWithin.coe_add,
     Pi.add_apply]
 
-/-- **Antisymmetry.** On a normal scheme, if both `x` and `y` have nonzero order at every point of
-`S`, the cycle of `tame y x S` is the negative of that of `tame x y S`. -/
-theorem cycle_tame_swap [IsNormalScheme X] (hSy : S ⊆ {w | X.ord (y : X.functionField) w ≠ 0}) :
+/-- **Antisymmetry.** If both `x` and `y` have nonzero order at every point of `S`, the cycle of
+`tame y x S` is the negative of that of `tame x y S`. -/
+theorem cycle_tame_swap (hSy : S ⊆ {w | X.ord (y : X.functionField) w ≠ 0}) :
     (tame y x S hSy hSj).cycle = -(tame x y S hSx hSj).cycle := by
   ext p
   rw [Function.locallyFinsuppWithin.coe_neg, Pi.neg_apply, cycle_tame_apply, cycle_tame_apply,
     ← finsum_neg_distrib]
   refine finsum_congr fun w ↦ ?_
-  have hw := subschemeι_genericPoint_vanishingIdeal_closure_singleton w.val
-  have hw1 : coheight w.val = 1 := Scheme.coheight_eq_one_of_ord_ne_zero (hSx w.property)
-  rw [← hw] at hw1
-  have := IsNormalScheme.isDiscreteValuationRing_stalk _ hw1
-  rw [Scheme.tameQuotient_swap,
-    Scheme.Hom.restrictFunction_inv _ (by rw [hw]; exact Scheme.ord_tameQuotient _ _ _),
-    AlgebraicCycle.div_inv, AlgebraicCycle.map_neg, Function.locallyFinsuppWithin.coe_neg,
-    Pi.neg_apply]
+  rw [Scheme.tameQuotient_swap, Scheme.Hom.restrictFunction_inv, AlgebraicCycle.div_inv,
+    AlgebraicCycle.map_neg, Function.locallyFinsuppWithin.coe_neg, Pi.neg_apply]
 
 /-- The cycle of `tame x y S` depends on `S` only as a set. -/
 private theorem cycle_tame_congr {T : Set X} (hST : S = T)
@@ -225,37 +221,6 @@ namespace PDivisor
 variable {M : Scheme.{u}} [IsIntegral M]
   [IsLocallyNoetherian (M.fromSpecStalk (genericPoint M)).normalization] [IsLocallyNoetherian M]
   [IsNormalScheme M] (D E : PDivisor M)
-
-/-- **The prime divisors of the support on a normal scheme.** On a normal scheme, the
-codimension-one points of the support of a `P`-divisor are the points off `U'` at which its
-defining function has nonzero order, the generic points of the components of its Weil divisor. -/
-theorem mem_support_and_coheight_eq_one_iff {w : M} :
-    w ∈ D.support ∧ coheight w = 1 ↔
-      w ∉ D.U' ∧ M.ord (D.definingFunction : M.functionField) w ≠ 0 := by
-  constructor
-  · rintro ⟨hw, hw1⟩
-    have hwU := D.mem_support_iff.mp hw
-    have hw' : w ∈ M.cartierSupport D.U' D.definingFunction := by
-      rwa [D.cartierSupport_eq]
-    rw [M.cartierSupport_eq_closure, Scheme.mem_closure_setOf_ord_ne_zero_iff] at hw'
-    obtain ⟨q, -, hq0, hqw⟩ := hw'
-    have hq1 : coheight q = 1 := Scheme.coheight_eq_one_of_ord_ne_zero hq0
-    -- A codimension-one point specializing to the codimension-one point `w` is `w` itself.
-    obtain rfl : w = q := by
-      by_contra hne
-      have h2 := CodimensionOnePoint.two_le_coheight_of_mem_closure_of_ne (i := ⟨q, hq1⟩)
-        (specializes_iff_mem_closure.mp hqw) hne
-      rw [hw1] at h2
-      exact absurd h2 (by decide)
-    exact ⟨hwU, hq0⟩
-  · rintro ⟨hwU, hw0⟩
-    exact ⟨D.mem_support_iff.mpr hwU, Scheme.coheight_eq_one_of_ord_ne_zero hw0⟩
-
-/-- On a normal scheme, the defining function of a `P`-divisor has nonzero order at every
-codimension-one point of its support. -/
-theorem ord_definingFunction_ne_zero {w : M} (hw : w ∈ D.support) (hw1 : coheight w = 1) :
-    M.ord (D.definingFunction : M.functionField) w ≠ 0 :=
-  ((D.mem_support_and_coheight_eq_one_iff).mp ⟨hw, hw1⟩).2
 
 variable (k : Type u) [Field k] [M.Over (Spec (.of k))] [LocallyOfFiniteType (M ↘ Spec (.of k))]
   {j : ℤ}
