@@ -5,6 +5,7 @@ Authors: Jincheng Guu
 -/
 module
 
+public import TauCeti.Algebra.GroupAction.CosetRepresentation
 public import TauCeti.RepresentationTheory.Coset
 public import TauCeti.NumberTheory.ModularForms.WeakForm.Basic
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Laurent
