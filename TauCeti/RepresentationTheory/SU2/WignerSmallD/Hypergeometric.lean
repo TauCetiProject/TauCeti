@@ -31,8 +31,11 @@ public section
 namespace TauCeti.SU2
 
 /-- **The hypergeometric form of Wigner's small `d`-function** for all real angles.
-With `a = |m' - m|`, `b = |m' + m|` and `r = j - max(|m'|, |m|)`, the Gauss factor
-is `₂F₁(-r, d - r + 1; a + 1; sin²(β/2))`, where `d = 2j`. -/
+For `i, k ≤ d`, write `d = 2j`, `i = j + m'` and `k = j + m`. With `a = |m' - m|`,
+`b = |m' + m|` and `r = j - max(|m'|, |m|)`, we have
+
+`d^j_{m'm}(β) = (-1)^{max(k - i, 0)} √(r!(d-r)!/((r+a)!(r+b)!)) sin(β/2)^a cos(β/2)^b
+· (a + 1)_r / r! · ₂F₁(-r, d - r + 1; a + 1; sin²(β/2))`. -/
 theorem wignerSmallD_eq_hypergeometric (d i k : ℕ) (hi : i ≤ d) (hk : k ≤ d) (β : ℝ) :
     let a := Int.natAbs ((i : ℤ) - k)
     let b := Int.natAbs ((d : ℤ) - i - k)

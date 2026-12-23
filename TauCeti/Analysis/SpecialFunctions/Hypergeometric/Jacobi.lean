@@ -53,8 +53,8 @@ open scoped Nat
 namespace Polynomial
 
 /-- **The hypergeometric form of the Jacobi polynomial** (DLMF 18.5.7):
-`P_n^{(α,β)}(1 - 2u) = (α + 1)_n / n! · ₂F₁(-n, n + α + β + 1; α + 1; u)`.
-The series terminates, so no restriction on `u` is required. -/
+`P_n^{(α,β)}(1 - 2u) = (α + 1)_n / n! · ₂F₁(-n, n + α + β + 1; α + 1; u)`
+when `(α + 1)_n ≠ 0`. The series terminates, so no restriction on `u` is required. -/
 theorem eval_one_sub_two_mul_jacobi_eq_ordinaryHypergeometric {K : Type*} [Field K] [CharZero K]
     [TopologicalSpace K] [IsTopologicalRing K] (α β u : K) (n : ℕ)
     (hα : (ascPochhammer K n).eval (α + 1) ≠ 0) :
