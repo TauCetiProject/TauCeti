@@ -89,6 +89,43 @@ namespace TauCeti.MvAnalyticStage
 
 variable {ι : Type*} [Fintype ι] {h : ℕ}
 
+/-! ### The order of the coordinates -/
+
+section Order
+
+/-- The position of the coordinate `(r, q)` of a one-variable analytic stage in the order used for
+Amice's theorem: by degree `q`, and then by decreasing residue `r`. -/
+private def amiceKey (x : ZMod (p ^ h) × ℕ) : ℕ ×ₗ ℕᵒᵈ :=
+  toLex (x.2, OrderDual.toDual x.1.val)
+
+private theorem amiceKey_injective : Function.Injective (amiceKey (p := p) (h := h)) := by
+  intro x y hxy
+  simp only [amiceKey, toLex_inj, Prod.mk.injEq, OrderDual.toDual_inj] at hxy
+  exact Prod.ext (ZMod.val_injective _ hxy.2) hxy.1
+
+/-- Modulo `p`, the coefficients of Amice's polynomial `e_{h,n}` vanish at the coordinates that
+come after the diagonal coordinate `(n mod pʰ, ⌊n / pʰ⌋)` of `e_{h,n}`. -/
+private theorem norm_coeff_amicePolynomial_lt_one_of_amiceKey_lt {n : ℕ}
+    {x : ZMod (p ^ h) × ℕ} (hlt : amiceKey (Nat.residueClassesEquiv (p ^ h) n) < amiceKey x) :
+    ‖(amicePolynomial p h n (x.1.val : ℤ_[p])).coeff x.2‖ < 1 := by
+  rw [amiceKey, amiceKey, Prod.Lex.toLex_lt_toLex] at hlt
+  rcases hlt with hq | ⟨-, hr⟩
+  · exact norm_coeff_amicePolynomial_lt_one_of_div_lt _ hq
+  · refine norm_coeff_amicePolynomial_lt_one_of_mod_lt ?_ _
+    rw [Nat.mod_eq_of_lt (ZMod.val_lt _)]
+    simpa [Nat.residueClassesEquiv, ZMod.val_natCast] using hr
+
+/-- On its diagonal coordinate `(n mod pʰ, ⌊n / pʰ⌋)`, the coefficient of Amice's polynomial
+`e_{h,n}` is a unit. -/
+private theorem isUnit_coeff_amicePolynomial_symm (x : ZMod (p ^ h) × ℕ) :
+    IsUnit ((amicePolynomial p h ((Nat.residueClassesEquiv (p ^ h)).symm x)
+      (x.1.val : ℤ_[p])).coeff x.2) := by
+  obtain ⟨n, rfl⟩ := (Nat.residueClassesEquiv (p ^ h)).surjective x
+  rw [Equiv.symm_apply_apply, PadicInt.isUnit_iff]
+  simp [Nat.residueClassesEquiv, ZMod.val_natCast]
+
+end Order
+
 /-! ### Amice's vectors -/
 
 section Term
@@ -143,11 +180,27 @@ theorem amiceTerm_smul {S : Type*} [SMulZeroClass S E] [ContinuousConstSMul S E]
 
 variable [IsBoundedSMul ℤ_[p] E]
 
-/-- Amice's vectors have norm at most `‖e‖`: their coefficients are integral multiples of `e`. -/
-theorem norm_amiceTerm_le (α : ι → ℕ) (e : E) : ‖amiceTerm p h α e‖ ≤ ‖e‖ :=
-  (norm_le (norm_nonneg e)).mpr fun x ↦ by
-    rw [amiceTerm_apply]
+/-- Amice's vectors preserve norms: `‖e_{h,α} • e‖ = ‖e‖`. Their coefficients are integral
+multiples of `e`, and on the diagonal coordinate `(α mod pʰ, ⌊α / pʰ⌋)` a unit multiple. -/
+@[simp]
+theorem norm_amiceTerm (α : ι → ℕ) (e : E) : ‖amiceTerm p h α e‖ = ‖e‖ := by
+  refine le_antisymm ((norm_le (norm_nonneg e)).mpr fun x ↦ ?_) ?_
+  · rw [amiceTerm_apply]
     exact PadicInt.norm_smul_le_norm _ e
+  let x : (ι → ZMod (p ^ h)) × (ι → ℕ) := (fun i ↦ (Nat.residueClassesEquiv (p ^ h) (α i)).1,
+    fun i ↦ (Nat.residueClassesEquiv (p ^ h) (α i)).2)
+  have hu : IsUnit (∏ i, (amicePolynomial p h (α i) ((x.1 i).val : ℤ_[p])).coeff (x.2 i)) :=
+    IsUnit.prod_univ_iff.2 fun i ↦ by
+      simpa only [Equiv.symm_apply_apply] using
+        isUnit_coeff_amicePolynomial_symm (Nat.residueClassesEquiv (p ^ h) (α i))
+  calc ‖e‖ = ‖amiceTerm p h α e x‖ := by rw [amiceTerm_apply, PadicInt.norm_smul_of_isUnit hu]
+    _ ≤ ‖amiceTerm p h α e‖ := norm_coe_le_norm _ x
+
+/-- The Mahler coefficients `(∏ᵢ ⌊αᵢ / pʰ⌋!) • c_α` of Amice's series tend to zero. -/
+private theorem tendsto_prod_factorial_smul (c : C₀(ι → ℕ, E)) :
+    Tendsto (fun α ↦ (∏ i, (α i / p ^ h)!) • c α) cofinite (𝓝 0) := by
+  simpa only [Nat.cast_smul_eq_nsmul] using PadicInt.tendsto_smul_of_tendsto_zero
+    c.tendsto_cofinite fun α ↦ (((∏ i, (α i / p ^ h)!) : ℕ) : ℤ_[p])
 
 variable [IsUltrametricDist E] [CompleteSpace E]
   (S : Type*) [Semiring S] [Module S E] [ContinuousConstSMul S E] [SMulCommClass ℤ_[p] S E]
@@ -226,8 +279,7 @@ theorem eval_amiceMap (c : C₀(ι → ℕ, E)) :
     eval S (amiceMap p h S c) =
       PadicInt.mvMahlerSeries fun α ↦ (∏ i, (α i / p ^ h)!) • c α := by
   refine (((hasSum_amiceMap S c).mapL (eval S)).congr_fun fun α ↦ ?_).unique <|
-    PadicInt.hasSum_mvMahlerSeries
-      (PadicInt.tendsto_nsmul_of_tendsto_zero (p := p) c.tendsto_cofinite _)
+    PadicInt.hasSum_mvMahlerSeries (tendsto_prod_factorial_smul c)
   simp
 
 /-- The Mahler coefficients of the evaluation of Amice's series `∑_α e_{h,α} • c_α` are
@@ -236,47 +288,9 @@ theorem eval_amiceMap (c : C₀(ι → ℕ, E)) :
 theorem mvMahlerCoeff_eval_amiceMap [DecidableEq ι] (c : C₀(ι → ℕ, E)) (α : ι → ℕ) :
     PadicInt.mvMahlerCoeff (eval S (amiceMap p h S c)) α = (∏ i, (α i / p ^ h)!) • c α := by
   rw [eval_amiceMap]
-  exact PadicInt.mvMahlerCoeff_mvMahlerSeries
-    (PadicInt.tendsto_nsmul_of_tendsto_zero (p := p) c.tendsto_cofinite _) α
+  exact PadicInt.mvMahlerCoeff_mvMahlerSeries (tendsto_prod_factorial_smul c) α
 
 end Term
-
-/-! ### The order of the coordinates -/
-
-section Order
-
-/-- The position of the coordinate `(r, q)` of a one-variable analytic stage in the order used for
-Amice's theorem: by degree `q`, and then by decreasing residue `r`. -/
-private def amiceKey (x : ZMod (p ^ h) × ℕ) : ℕ ×ₗ ℕᵒᵈ :=
-  toLex (x.2, OrderDual.toDual x.1.val)
-
-private theorem amiceKey_injective : Function.Injective (amiceKey (p := p) (h := h)) := by
-  intro x y hxy
-  simp only [amiceKey, toLex_inj, Prod.mk.injEq, OrderDual.toDual_inj] at hxy
-  exact Prod.ext (ZMod.val_injective _ hxy.2) hxy.1
-
-/-- Modulo `p`, the coefficients of Amice's polynomial `e_{h,n}` vanish at the coordinates that
-come after the diagonal coordinate `(n mod pʰ, ⌊n / pʰ⌋)` of `e_{h,n}`. -/
-private theorem norm_coeff_amicePolynomial_lt_one_of_amiceKey_lt {n : ℕ}
-    {x : ZMod (p ^ h) × ℕ} (hlt : amiceKey (Nat.residueClassesEquiv (p ^ h) n) < amiceKey x) :
-    ‖(amicePolynomial p h n (x.1.val : ℤ_[p])).coeff x.2‖ < 1 := by
-  rw [amiceKey, amiceKey, Prod.Lex.toLex_lt_toLex] at hlt
-  rcases hlt with hq | ⟨-, hr⟩
-  · exact norm_coeff_amicePolynomial_lt_one_of_div_lt _ hq
-  · refine norm_coeff_amicePolynomial_lt_one_of_mod_lt ?_ _
-    rw [Nat.mod_eq_of_lt (ZMod.val_lt _)]
-    simpa [Nat.residueClassesEquiv, ZMod.val_natCast] using hr
-
-/-- On its diagonal coordinate `(n mod pʰ, ⌊n / pʰ⌋)`, the coefficient of Amice's polynomial
-`e_{h,n}` is a unit. -/
-private theorem isUnit_coeff_amicePolynomial_symm (x : ZMod (p ^ h) × ℕ) :
-    IsUnit ((amicePolynomial p h ((Nat.residueClassesEquiv (p ^ h)).symm x)
-      (x.1.val : ℤ_[p])).coeff x.2) := by
-  obtain ⟨n, rfl⟩ := (Nat.residueClassesEquiv (p ^ h)).surjective x
-  rw [Equiv.symm_apply_apply, PadicInt.isUnit_iff]
-  simp [Nat.residueClassesEquiv, ZMod.val_natCast]
-
-end Order
 
 /-! ### Amice's theorem -/
 
@@ -328,12 +342,6 @@ theorem norm_amiceMap (c : C₀(ι → ℕ, E)) : ‖amiceMap p h S c‖ = ‖c�
     simp [M, κ, ρ, amiceMatrix, Equiv.toHomeomorphOfDiscrete]
   rw [← hT, LinearIsometryEquiv.norm_map, M.norm_toZeroAtInftySMulCLM_apply S hcol hle hdiag hlow,
     LinearIsometryEquiv.norm_map]
-
-/-- Amice's vectors preserve norms: `‖e_{h,α} • e‖ = ‖e‖`. -/
-@[simp]
-theorem norm_amiceTerm (α : ι → ℕ) (e : E) : ‖amiceTerm p h α e‖ = ‖e‖ := by
-  classical
-  rw [← amiceMap_single ℤ_[p], norm_amiceMap, norm_single]
 
 /-- Amice's map is an isometry. -/
 theorem isometry_amiceMap : Isometry (amiceMap p h S (ι := ι) (E := E)) :=
