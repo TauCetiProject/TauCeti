@@ -8,7 +8,6 @@ module
 public import TauCeti.RingTheory.Derivation.CyclicVector
 public import TauCeti.RingTheory.LaurentSeries.Differential.Basic
 public import TauCeti.RingTheory.LaurentSeries.Module.BasisLattice
-import TauCeti.RingTheory.LaurentSeries.HahnModuleDerivative
 
 /-!
 # Continuity of connections on the punctured formal disc

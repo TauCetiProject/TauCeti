@@ -57,9 +57,7 @@ namespace TauCeti.LaurentSeries
 /-- The coefficients are constants of the differential ring `R⸨X⸩`. -/
 @[simp]
 theorem deriv_algebraMap (r : R) : (algebraMap R R⸨X⸩ r)′ = 0 := by
-  rw [deriv_eq_derivative, ← laurentSeriesAlgebraDerivation_apply]
-  exact @Derivation.map_algebraMap R R⸨X⸩ R⸨X⸩ _ _ _ _ _ Algebra.toModule
-    (laurentSeriesAlgebraDerivation R) r
+  rw [deriv_eq_derivative, ← laurentSeriesDerivation_apply, laurentSeriesDerivation_algebraMap]
 
 /-- The derivation of `R⸨X⸩` is not zero, since `X′ = 1`. -/
 theorem deriv_ne_zero [Nontrivial R] : Differential.deriv (R := R⸨X⸩) ≠ 0 := by

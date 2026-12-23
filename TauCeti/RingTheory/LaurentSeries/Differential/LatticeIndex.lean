@@ -13,7 +13,6 @@ import TauCeti.Algebra.Module.Lattice.ComapIndex
 import TauCeti.RingTheory.Derivation.Horizontal
 import TauCeti.RingTheory.LaurentSeries.Differential.Continuity
 import TauCeti.RingTheory.LaurentSeries.Differential.Operator
-import TauCeti.RingTheory.LaurentSeries.HahnModuleDerivative
 import TauCeti.RingTheory.LaurentSeries.Module.BasisLattice
 import TauCeti.RingTheory.LaurentSeries.Primitive
 import TauCeti.RingTheory.Length.Free
@@ -85,12 +84,13 @@ private theorem exists_eq_sub_derivative (n : ℕ) (a : ℤ) (z : ℕ → k⸨X�
   refine ⟨fun i ↦ ∑ l ∈ Finset.range (n + 1 - i), (-1 : k) ^ l • (derivative k)^[l] (z (i + l)),
     by simpa using h, by simp, fun i hi ↦ ?_, fun i hi ↦ ?_⟩
   · beta_reduce
-    rw [show n + 1 - i = (n + 1 - (i + 1)) + 1 by lia, Finset.sum_range_succ', map_sum, ← add_assoc,
-      ← Finset.sum_add_distrib, Finset.sum_eq_zero, zero_add]
-    · simp
-    · intro l _
-      rw [map_smul, ← Function.iterate_succ_apply' (derivative k), pow_succ, mul_neg_one, neg_smul,
-        show i + 1 + l = i + (l + 1) by ring, add_neg_cancel]
+    -- The derivative of the `l`-th term for `i + 1` cancels the `(l + 1)`-st term for `i`.
+    have hterm (l : ℕ) : derivative k ((-1 : k) ^ l • (derivative k)^[l] (z (i + 1 + l))) =
+        -((-1 : k) ^ (l + 1) • (derivative k)^[l + 1] (z (i + (l + 1)))) := by
+      simp [pow_succ, Function.iterate_succ_apply', add_assoc, add_comm 1 l]
+    have hrange : n + 1 - i = (n + 1 - (i + 1)) + 1 := by lia
+    simp only [hrange, Finset.sum_range_succ', map_sum, hterm, Finset.sum_neg_distrib]
+    simp
   · refine Submodule.sum_mem _ fun l hl ↦ Submodule.smul_mem _ _ ?_
     have := iterate_derivative_mem_lattice (hz (i + l) (by have := Finset.mem_range.1 hl; lia)) l
     rwa [show a + ((i + l : ℕ) : ℤ) - l = a + i by push_cast; ring] at this
@@ -117,8 +117,8 @@ private theorem exists_map_sum_smul_iterate_eq [CharZero k] {D : V →+ V}
         simpa using iterate_derivative_mem_lattice (hy j) j
   have hz (j : ℕ) (hj : j ≤ n) : y j + c j * g ∈ lattice k k (m - ρ + j) := by
     have h₁ : c j ∈ lattice k k (j - ρ) := by
-      have := Submodule.smul_mem _ ((-1 : k) ^ j) (hρ j (by lia))
-      rwa [smul_smul, ← mul_pow, neg_one_mul, neg_neg, one_pow, one_smul] at this
+      simpa [smul_smul, ← mul_pow] using
+        Submodule.smul_mem _ ((-1 : k) ^ j) (hρ j (by lia))
     have := mul_mem_lattice h₁ hg
     exact Submodule.add_mem _ (hy j) (by rwa [show (j : ℤ) - ρ + m = m - ρ + j by ring] at this)
   have hadj : ∑ j ∈ Finset.range (n + 1), (-1 : k) ^ j • (derivative k)^[j] (y j + c j * g) =

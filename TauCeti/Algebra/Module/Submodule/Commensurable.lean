@@ -88,30 +88,15 @@ theorem Commensurable.refl (A : Submodule R M) : A.Commensurable A := by
   rw [commensurable_iff_of_le le_rfl, comap_subtype_self]
   exact .of_subsingleton
 
-/-- `A ⧸ (A ⊓ C)` has finite length when `A ⧸ (A ⊓ B)` and `B ⧸ (B ⊓ C)` do. -/
-private theorem length_quotient_comap_subtype_ne_top_trans
-    (hAB : length R (A ⧸ B.comap A.subtype) ≠ ⊤) (hBC : length R (B ⧸ C.comap B.subtype) ≠ ⊤) :
-    length R (A ⧸ C.comap A.subtype) ≠ ⊤ := by
-  have h := length_quotient_comap_subtype_eq_add (inf_le_left : A ⊓ B ⊓ C ≤ A ⊓ B)
-    (inf_le_left : A ⊓ B ≤ A)
-  have h₁ : (A ⊓ B ⊓ C).comap (A ⊓ B).subtype = C.comap (A ⊓ B).subtype := by
-    rw [comap_inf, comap_subtype_self, top_inf_eq]
-  have h₂ : (A ⊓ B).comap A.subtype = B.comap A.subtype := by
-    rw [comap_inf, comap_subtype_self, top_inf_eq]
-  rw [h₁, h₂] at h
-  refine ne_top_of_le_ne_top ?_ (length_quotient_anti
-    (comap_mono (inf_le_right : A ⊓ B ⊓ C ≤ C)))
-  rw [h]
-  exact WithTop.add_ne_top.2
-    ⟨ne_top_of_le_ne_top hBC (length_quotient_comap_subtype_mono inf_le_right C), hAB⟩
-
 /-- Commensurability is transitive. -/
 @[trans]
 theorem Commensurable.trans (hAB : A.Commensurable B) (hBC : B.Commensurable C) :
     A.Commensurable C := by
-  rw [commensurable_iff_length_ne_top] at *
-  exact ⟨length_quotient_comap_subtype_ne_top_trans hAB.1 hBC.1,
-    length_quotient_comap_subtype_ne_top_trans hBC.2 hAB.2⟩
+  simp only [commensurable_iff_length_ne_top, ← length_map_mkQ] at hAB hBC ⊢
+  exact ⟨ne_top_of_le_ne_top (WithTop.add_ne_top.2 ⟨hBC.1, length_map_mkQ A B ▸ hAB.1⟩)
+      (length_map_mkQ_le_add_length_quotient A B C),
+    ne_top_of_le_ne_top (WithTop.add_ne_top.2 ⟨hAB.2, length_map_mkQ C B ▸ hBC.2⟩)
+      (length_map_mkQ_le_add_length_quotient C B A)⟩
 
 /-- Commensurability is an equivalence relation. -/
 theorem Commensurable.equivalence : Equivalence (Commensurable (R := R) (M := M)) :=

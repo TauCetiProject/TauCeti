@@ -51,6 +51,9 @@ operation is introduced.
   the Euler operator `X D`.
 * `LaurentSeries.coeff_neg_one_single_neg_mul_derivative`: `n` times the coefficient of `Xⁿ` in
   `f` is the residue of `X⁻ⁿ D f`.
+* `LaurentSeries.coeff_iterate_derivative`: the coefficient of `Xⁿ` in `Dⁱ f` is
+  `(n + 1) ⋯ (n + i)` times that of `Xⁿ⁺ⁱ` in `f`.
+* `LaurentSeries.coeff_iterate_derivative_mul_single`: the coefficients of `Dⁱ (b v X ^ a)`.
 * `LaurentSeries.coeff_derivative_order_sub_one`: the coefficient of `X ^ (r - 1)` in `D f` is
   `r` times the leading coefficient of `f`, where `r = f.order`.
 * `LaurentSeries.orderTop_le_orderTop_derivative_add_one`: `ord f ≤ ord (D f) + 1`.
@@ -109,6 +112,13 @@ noncomputable def laurentSeriesDerivation :
 @[simp]
 theorem laurentSeriesDerivation_apply (f : LaurentSeries R) :
     laurentSeriesDerivation R f = _root_.LaurentSeries.derivative R f := (rfl)
+
+/-- The Laurent derivation vanishes on the coefficient ring. This is `Derivation.map_algebraMap`
+for the coefficientwise scalar action, to which that lemma does not apply directly. -/
+theorem laurentSeriesDerivation_algebraMap (r : R) :
+    laurentSeriesDerivation R (algebraMap R (LaurentSeries R) r) = 0 := by
+  rw [Algebra.algebraMap_eq_smul_one, (laurentSeriesDerivation R).map_smul,
+    (laurentSeriesDerivation R).map_one_eq_zero, smul_zero]
 
 end TauCeti
 
@@ -221,6 +231,14 @@ theorem coeff_derivative_sub_one (f : LaurentSeries V) (n : ℤ) :
     (derivative R f).coeff (n - 1) = n • f.coeff n := by
   simp
 
+/-- The coefficient of `Xⁿ` in the `i`-th derivative of `f` is `(n + 1) ⋯ (n + i)` times the
+coefficient of `Xⁿ⁺ⁱ` in `f`. -/
+theorem coeff_iterate_derivative (f : LaurentSeries V) (i : ℕ) (n : ℤ) :
+    ((derivative R)^[i] f).coeff n = (ascPochhammer ℤ i).eval (n + 1) • f.coeff (n + i) := by
+  have h : (descPochhammer ℤ i).smeval (n + i : ℤ) = (ascPochhammer ℤ i).eval (n + 1) := by
+    rw [← Polynomial.eval_eq_smeval, descPochhammer_eval_eq_ascPochhammer, add_sub_cancel_right]
+  rw [derivative_iterate_coeff, h]
+
 /-- The residue of a formal derivative is zero, including for module-valued coefficients. -/
 theorem coeff_neg_one_derivative (f : LaurentSeries V) :
     (derivative R f).coeff (-1) = 0 := by
@@ -294,6 +312,16 @@ theorem derivative_eq_zero_iff_eq_single [IsAddTorsionFree V] {f : LaurentSeries
     by_cases hn : n = 0 <;> simp [hn]
 
 end Module
+
+/-- The coefficient of `Xⁿ` in the `i`-th derivative of `b v X^a` is `(n + 1) ⋯ (n + i)` times the
+coefficient of `X^(n + i - a)` in `b`, times `v`. -/
+theorem coeff_iterate_derivative_mul_single {R : Type*} [Ring R] (b : R⸨X⸩) (i : ℕ) (a n : ℤ)
+    (v : R) : ((derivative R)^[i] (b * single a v)).coeff n =
+      b.coeff (n + i - a) * (ascPochhammer R i).eval ((n + 1 : ℤ) : R) * v := by
+  have h : (ascPochhammer R i).eval ((n + 1 : ℤ) : R) = ((ascPochhammer ℤ i).eval (n + 1) : ℤ) := by
+    rw [← ascPochhammer_map (Int.castRingHom R), Polynomial.eval_intCast_map]
+    simp
+  rw [coeff_iterate_derivative, coeff_mul_single, h, ← Int.cast_comm, zsmul_eq_mul, mul_assoc]
 
 /-- Over any ring, the derivative of `X ^ n` vanishes if and only if `n` vanishes in `R`. -/
 theorem derivative_single_one_eq_zero_iff {R : Type*} [Ring R] {n : ℤ} :

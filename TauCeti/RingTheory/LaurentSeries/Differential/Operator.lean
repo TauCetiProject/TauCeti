@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.LaurentSeries.CompleteFiltration
-import TauCeti.RingTheory.LaurentSeries.HahnModuleDerivative
-import Mathlib.Algebra.Polynomial.Sequence
+import TauCeti.RingTheory.LaurentSeries.Derivative
+import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
 # Scalar differential operators on Laurent series of large order
@@ -30,21 +30,10 @@ In characteristic `p` the statement fails for `P = ∂`, whose image has no `X�
 public section
 
 open HahnSeries LaurentSeries
-open scoped Polynomial
 
 namespace TauCeti.LaurentSeries
 
 variable {k : Type*} [Field k]
-
-/-- The coefficient of `X^(a - ρ)` in `∂ⁱ (b v X^a)` is `(a - ρ + 1) ⋯ (a - ρ + i)` times the
-coefficient of `X^(i - ρ)` in `b`, times `v`. -/
-private theorem coeff_iterate_derivative_mul_single (b : k⸨X⸩) (i : ℕ) (a ρ : ℤ) (v : k) :
-    ((derivative k)^[i] (b * single a v)).coeff (a - ρ) =
-      b.coeff (i - ρ) * (ascPochhammer k i).eval ((a - ρ + 1 : ℤ) : k) * v := by
-  rw [derivative_iterate_coeff, show a - ρ + (i : ℤ) = (i - ρ) + a by ring, coeff_mul_single_add,
-    ← Polynomial.eval_eq_smeval, descPochhammer_eval_eq_ascPochhammer, zsmul_eq_mul,
-    show (i - ρ : ℤ) + a - i + 1 = a - ρ + 1 by ring, ← ascPochhammer_map (Int.castRingHom k),
-    Polynomial.eval_intCast_map, eq_intCast, Int.cast_id, mul_left_comm, mul_assoc]
 
 /-- A family of Laurent series which are not all zero has a finite slope: some `ρ` with
 `ord bᵢ ≥ i - ρ` for all `i`, with equality for at least one `i`. -/
@@ -65,26 +54,6 @@ private theorem exists_forall_mem_lattice_sub {N : ℕ} (b : ℕ → k⸨X⸩) (
   · rw [sub_sub_cancel]
     exact coeff_order_eq_zero.not.2 hj.2
 
-/-- A combination `∑ᵢ βᵢ (x + 1) ⋯ (x + i)` in which not all `βᵢ` vanish has no zero at large
-integers, in characteristic zero. -/
-private theorem exists_forall_sum_ascPochhammer_ne_zero [CharZero k] {N : ℕ} (β : ℕ → k)
-    (hβ : ∃ i < N, β i ≠ 0) (ρ : ℤ) :
-    ∃ m₀ : ℤ, ∀ a ≥ m₀,
-      ∑ i ∈ Finset.range N, β i * (ascPochhammer k i).eval ((a - ρ + 1 : ℤ) : k) ≠ 0 := by
-  let S : Polynomial.Sequence k := ⟨ascPochhammer k, fun i ↦ by
-    rw [Polynomial.degree_eq_natDegree (monic_ascPochhammer k i).ne_zero, ascPochhammer_natDegree]⟩
-  let p : k[X] := ∑ i ∈ Finset.range N, β i • ascPochhammer k i
-  have hp : p ≠ 0 := by
-    obtain ⟨i, hi, h⟩ := hβ
-    exact fun h0 ↦ h (linearIndependent_iff'.1 S.linearIndependent _ β h0 i
-      (Finset.mem_range.2 hi))
-  have hinj : Function.Injective fun a : ℤ ↦ ((a - ρ + 1 : ℤ) : k) := fun a a' h ↦ by
-    simpa using h
-  obtain ⟨B, hB⟩ := ((Polynomial.finite_setOfPred_isRoot hp).preimage hinj.injOn).bddAbove
-  refine ⟨B + 1, fun a ha h ↦ ?_⟩
-  have : a ≤ B := hB (by simpa [p, Polynomial.IsRoot, Polynomial.eval_finsetSum] using h)
-  lia
-
 /-- **Solving a scalar differential equation at large order.** Let `P = ∑_{i < N} ∂ⁱ ∘ bᵢ` be a
 nonzero linear differential operator over `k⸨X⸩`, with `k` a field of characteristic zero. There
 is an integer `ρ`, with `ord bᵢ ≥ i - ρ` for all `i`, such that `P` maps `X^m k⟦X⟧` onto
@@ -95,8 +64,13 @@ theorem exists_forall_surjOn_sum_iterate_derivative [CharZero k] {N : ℕ} (b : 
       Set.SurjOn (fun g : k⸨X⸩ ↦ ∑ i ∈ Finset.range N, (derivative k)^[i] (b i * g))
         (lattice k k m) (lattice k k (m - ρ)) := by
   obtain ⟨ρ, hρ, hcoeff⟩ := exists_forall_mem_lattice_sub b hb
-  obtain ⟨m₀, hm₀⟩ := exists_forall_sum_ascPochhammer_ne_zero
-    (fun i ↦ (b i).coeff (i - ρ)) hcoeff ρ
+  -- The indicial polynomial has no zero at large integers.
+  have hinj : Function.Injective fun a : ℤ ↦ ((a - ρ + 1 : ℤ) : k) := fun a a' h ↦ by
+    simpa using h
+  obtain ⟨m₀, hm₀⟩ := Filter.eventually_atTop.1 <|
+    (hinj.tendsto_cofinite.eventually <| eventually_sum_mul_ascPochhammer_eval_ne_zero
+      (s := Finset.range N) (β := fun i ↦ (b i).coeff (i - ρ)) (by simpa using hcoeff)).filter_mono
+        Filter.atTop_le_cofinite
   refine ⟨ρ, hρ, m₀, fun m hm ↦ ?_⟩
   let T : k⸨X⸩ →ₗ[k] k⸨X⸩ :=
     { toFun g := ∑ i ∈ Finset.range N, (derivative k)^[i] (b i * g)
@@ -112,9 +86,10 @@ theorem exists_forall_surjOn_sum_iterate_derivative [CharZero k] {N : ℕ} (b : 
   · have h := hm₀ (m + n) (by lia)
     refine ⟨(∑ i ∈ Finset.range N, (b i).coeff (i - ρ) *
       (ascPochhammer k i).eval ((m + n - ρ + 1 : ℤ) : k))⁻¹ * w, ?_⟩
+    have hexp (i : ℕ) : m + n - ρ + i - (m + n) = i - ρ := by ring
     rw [show m - ρ + (n : ℤ) = m + n - ρ by ring]
     simp only [T, LinearMap.coe_mk, AddHom.coe_mk, HahnSeries.coeff_sum,
-      coeff_iterate_derivative_mul_single]
+      _root_.LaurentSeries.coeff_iterate_derivative_mul_single, hexp]
     rw [← Finset.sum_mul, mul_inv_cancel_left₀ h]
 
 end TauCeti.LaurentSeries
