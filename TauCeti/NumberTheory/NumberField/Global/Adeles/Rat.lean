@@ -58,13 +58,19 @@ def ratEquiv : AdeleRing ℤ ℚ ≃+* ℝ × FiniteAdeleRing ℤ ℚ :=
 
 /-- The first coordinate of `𝔸 ≃ ℝ × 𝔸_f` is the real component. -/
 @[simp]
-theorem ratEquiv_fst (x : AdeleRing ℤ ℚ) : (ratEquiv x).1 = ratRealComponent x :=
-  (rfl)
+theorem ratEquiv_fst (x : AdeleRing ℤ ℚ) : (ratEquiv x).1 = ratRealComponent x := by
+  have h (v : InfinitePlace ℚ) (hv : v.IsReal) :
+      InfinitePlace.Completion.extensionEmbeddingOfIsReal hv (x.1 v) = ratRealComponent x := by
+    obtain rfl : v = Rat.infinitePlace := Subsingleton.elim _ _
+    exact (ratRealComponent_apply x).symm
+  rw [ratEquiv, RingEquiv.coe_prodCongr, Prod.map_fst, RingEquiv.trans_apply,
+    InfinitePlace.Completion.ringEquivRealOfIsReal_apply, RingEquiv.piUnique_apply]
+  exact h default _
 
 /-- The second coordinate of `𝔸 ≃ ℝ × 𝔸_f` is the finite part. -/
 @[simp]
-theorem ratEquiv_snd (x : AdeleRing ℤ ℚ) : (ratEquiv x).2 = x.2 :=
-  (rfl)
+theorem ratEquiv_snd (x : AdeleRing ℤ ℚ) : (ratEquiv x).2 = x.2 := by
+  rw [ratEquiv, RingEquiv.coe_prodCongr, Prod.map_snd, RingEquiv.refl_apply]
 
 /-- The isomorphism `𝔸 ≃ ℝ × 𝔸_f` is diagonal on `ℚ`. -/
 @[simp]
