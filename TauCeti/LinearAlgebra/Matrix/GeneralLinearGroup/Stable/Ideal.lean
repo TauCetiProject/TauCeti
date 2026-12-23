@@ -163,7 +163,6 @@ theorem mem_congruenceSubgroup_iff_exists {x : StableGeneralLinearGroup R} :
   obtain ⟨n, u, rfl⟩ := exists_of x
   exact ⟨n, u, of_mem_congruenceSubgroup_iff_mem_congruenceSubgroupGL.1 hx, rfl⟩
 
-variable (I) in
 /-- The congruence subgroup `GL_∞(R, I)` is the union of the images of the finite congruence
 subgroups `GLₙ(R, I)`. -/
 theorem congruenceSubgroup_eq_iSup :
@@ -399,7 +398,6 @@ theorem _root_.TauCeti.map_stabilizeGL_relativeElementarySubgroupGL_le {m n : �
   rw [← Function.Embedding.extendGL_castLEEmb]
   exact Function.Embedding.map_extendGL_relativeElementarySubgroupGL_le _
 
-variable (I) in
 /-- The relative elementary subgroup `E_∞(R, I)` is the union of the images of the finite relative
 elementary subgroups `Eₙ(R, I)`. -/
 theorem relativeElementarySubgroup_eq_iSup :

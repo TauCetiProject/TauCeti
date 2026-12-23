@@ -35,6 +35,8 @@ in `TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Stable.Ideal`.
 ## Main results
 
 * `TauCeti.relativeElementarySubgroupGL_le_iff`: the universal property of `Eₙ(R, I)`.
+* `TauCeti.mem_relativeElementarySubgroupGL_iff`: the elements of `Eₙ(R, I)` are the finite products
+  of conjugates `e eᵢⱼ(x) e⁻¹` with `e ∈ Eₙ(R)` and `x ∈ I`.
 * `TauCeti.conj_mem_relativeElementarySubgroupGL`: `Eₙ(R)` normalizes `Eₙ(R, I)`.
 * `TauCeti.relativeElementarySubgroupGL_eq_map_normalClosure`: `Eₙ(R, I)` is the normal closure in
   `Eₙ(R)` of the elementary matrices with parameter in `I`.
@@ -114,6 +116,26 @@ theorem relativeElementarySubgroupGL_le_iff {H : Subgroup (GL n R)} :
   · exact fun h e he i j hij x hx ↦ h ⟨e, he, i, j, hij, x, hx, rfl⟩
   · rintro h _ ⟨e, he, i, j, hij, x, hx, rfl⟩
     exact h e he i j hij x hx
+
+/-- An invertible matrix is relatively elementary exactly when it is a finite product of conjugates
+of elementary matrices with parameter in `I` by elementary matrices. Inverses of such conjugates are
+not needed as factors, because `(e eᵢⱼ(x) e⁻¹)⁻¹ = e eᵢⱼ(-x) e⁻¹`. -/
+theorem mem_relativeElementarySubgroupGL_iff {g : GL n R} :
+    g ∈ relativeElementarySubgroupGL n I ↔
+      ∃ l : List (GL n R), (∀ h ∈ l, ∃ e ∈ elementarySubgroup n R, ∃ (i j : n) (hij : i ≠ j),
+        ∃ x ∈ I, e * transvectionUnit hij x * e⁻¹ = h) ∧ l.prod = g := by
+  refine ⟨fun hg ↦ ?_, ?_⟩
+  · rw [relativeElementarySubgroupGL_def, ← Subgroup.mem_toSubmonoid,
+      Subgroup.closure_toSubmonoid, Set.union_eq_self_of_subset_right] at hg
+    · exact Submonoid.exists_list_of_mem_closure hg
+    · rintro h ⟨e, he, i, j, hij, x, hx, hh⟩
+      refine ⟨e, he, i, j, hij, -x, neg_mem hx, ?_⟩
+      rw [← inv_inv h, ← hh, ← transvectionUnit_inv]
+      group
+  · rintro ⟨l, hl, rfl⟩
+    refine list_prod_mem fun h hh ↦ ?_
+    obtain ⟨e, he, i, j, hij, x, hx, rfl⟩ := hl h hh
+    exact mul_transvectionUnit_mul_inv_mem_relativeElementarySubgroupGL he hij hx
 
 /-- The elementary subgroup normalizes the relative elementary subgroup. -/
 theorem elementarySubgroup_le_normalizer_relativeElementarySubgroupGL :
