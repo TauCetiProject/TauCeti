@@ -28,10 +28,10 @@ of points that the deformation of `Y` carries into `B` at time `1`.
 The retract argument does not need the deformation to keep `V` inside `V`, which homotopy invariance
 for the inclusion `(Y, B) ⟶ (Y, V)` would require.
 
-When `f` is a closed embedding, a deformation of `X` fixing `A` pointwise extends to `Y` by the
-identity of `B`; that case is `TopPair.isIso_singularHomologyMap_of_attach`, in
-`TauCeti.AlgebraicTopology.Singular.Attach`. Here `f` need not be injective on `A`, so the
-deformation is given on `Y`.
+Here `f` need not be injective on `A`, so the deformation is given on `Y`. When `f` is a closed
+embedding, a deformation of `X` fixing `A` pointwise extends to `Y` by the identity of `B`; that
+case is `TopPair.isIso_singularHomologyMap_of_attach`, in
+`TauCeti.AlgebraicTopology.Singular.Attach`.
 
 As an application, the excision map `(A × Y, A × B) ⟶ (A × Y ∪ X × B, X × B)` of a product of pairs
 induces isomorphisms when `B` is closed in `Y` and a neighbourhood of it deforms into it, with no
@@ -142,15 +142,14 @@ theorem isIso_singularHomologyMap_of_neighborhoodDeformation
     (N : TauCeti.NeighborhoodDeformation (range Q.map)) (H : C(I × P.fst, P.fst))
     (H₀ : ∀ x, H (0, x) = x) (hH : ∀ t x, Hom.fst f (H (t, x)) = N.deformation (t, Hom.fst f x))
     (n : ℕ) : IsIso (TopPair.singularHomologyMap f R n) := by
-  have hmaps : MapsTo (Hom.fst f) (range P.map) (range Q.map) := by
-    rintro _ ⟨a, rfl⟩
-    exact ⟨Hom.snd f a, Hom.w_apply f a⟩
-  have := isIso_singularHomologyMap_ofSubsetMap_of_neighborhoodDeformation R (Hom.fst f) hmaps hPQ
-    hQ hf N H H₀ hH n
-  have hsq : (isoOfSubsetRange P).hom ≫ ofSubsetMap (Hom.fst f) hmaps =
-      f ≫ (isoOfSubsetRange Q).hom := hom_ext_of_fst _ <| by
-    rw [Hom.fst_comp, Hom.fst_comp, isoOfSubsetRange_hom_fst, isoOfSubsetRange_hom_fst]
-    exact (Category.id_comp _).trans ((ofSubsetMap_fst _ _).trans (Category.comp_id _).symm)
+  have := isIso_singularHomologyMap_ofSubsetMap_of_neighborhoodDeformation R (Hom.fst f)
+    (mapsTo_range_map f) hPQ hQ hf N H H₀ hH n
+  have hsq : (isoOfSubsetRange P).hom ≫ ofSubsetMap (Hom.fst f) (mapsTo_range_map f) =
+      f ≫ (isoOfSubsetRange Q).hom := by
+    have hfst : Hom.fst (f ≫ (isoOfSubsetRange Q).hom) = Hom.fst f := by
+      rw [Hom.fst_comp, isoOfSubsetRange_hom_fst]
+      exact Category.comp_id _
+    simpa only [hfst] using isoOfSubsetRange_hom_comp_ofSubsetMap (f ≫ (isoOfSubsetRange Q).hom)
   have h := congrArg (TopPair.singularHomologyMap · R n) hsq
   simp only [singularHomologyMap_comp] at h
   have := (singularHomologyMapIso R (isoOfSubsetRange P) n).isIso_hom

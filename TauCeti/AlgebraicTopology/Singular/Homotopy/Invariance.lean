@@ -21,9 +21,9 @@ of relative singular chain complexes, so homotopic maps of pairs induce the same
 singular homology, and maps of pairs that are inverse to each other up to homotopy induce
 isomorphisms on it.  This is the homotopy axiom of Eilenberg--Steenrod for the relative singular
 theory.  More generally, a retract up to homotopy of a map of pairs inducing an isomorphism induces
-one too (`TopPair.isIso_singularHomologyMap_of_retract`).  In particular, if `s ⊆ c ⊆ t` and `t` strong
-deformation retracts onto `c`, the inclusion of pairs `(c, s) ⟶ (t, s)` induces isomorphisms on
-relative singular homology
+one too (`TopPair.isIso_singularHomologyMap_of_retract`).  In particular, if `s ⊆ c ⊆ t` and `t`
+strong deformation retracts onto `c`, the inclusion of pairs `(c, s) ⟶ (t, s)` induces isomorphisms
+on relative singular homology
 (`TopPair.isIso_singularHomologyMap_ofInclusionMap_inclusion_of_homotopyRel`), and if `t` strong
 deformation retracts onto `s` the relative homology of `(t, s)` vanishes
 (`TopPair.isZero_singularHomology_ofInclusion_of_homotopyRel`), as it does whenever a homotopy

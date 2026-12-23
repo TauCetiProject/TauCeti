@@ -46,7 +46,6 @@ it extends by the identity to all of `X`, and takes `min 1 (2 f)` as control fun
 ## Main declarations
 
 * `TauCeti.NDRPair A`: NDR data for `A ⊆ X`.
-* `TauCeti.NDRPair.homotopyRel`: the deformation, as a homotopy relative to `A`.
 * `TauCeti.NDRPair.cylinderControl`: the control function `(t, x) ↦ t * u x` of `J`.
 * `TauCeti.NDRPair.cylinderDeformation`: the deformation of the cylinder onto `J`, with
   `TauCeti.NDRPair.cylinderDeformation_one_mem`.
@@ -134,18 +133,6 @@ private theorem continuousAt_prodTime {Z : Type*} [TopologicalSpace Z] (u : C(X,
   ht.continuousAt.mul (u.continuousAt_projIcc_div_of_notMem hu hv hq hz)
 
 variable (N : NDRPair A)
-
-/-- The deformation of an NDR pair, as a homotopy relative to `A` from the identity to the map at
-time `1`. -/
-def homotopyRel : (ContinuousMap.id X).HomotopyRel
-    (N.deformation.comp (.prodMk (.const X 1) (.id X))) A where
-  toContinuousMap := N.deformation
-  map_zero_left := N.deformation_zero
-  map_one_left _ := rfl
-  prop' t _ hx := N.deformation_of_mem t hx
-
-@[simp]
-theorem homotopyRel_apply (p : I × X) : N.homotopyRel p = N.deformation p := (rfl)
 
 /-- The control function `(t, x) ↦ t * u x` of the bottom-and-sides subspace
 `{0} × X ∪ I × A` of the cylinder. -/

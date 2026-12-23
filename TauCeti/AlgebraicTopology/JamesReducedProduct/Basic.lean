@@ -672,17 +672,20 @@ instance : UCompactlyGeneratedSpace.{u} (JamesReducedProduct X x₀) :=
   uCompactlyGeneratedSpace_of_isOpen fun _ hs => isOpen_iff.2 fun _ S g =>
     hs S ⟨_, continuous_mk g.continuous⟩
 
-/-- The letters of a compactly generated space depend continuously on the point. -/
+/-- The letters of a continuous family of points parametrized by a compactly generated space depend
+continuously on the parameter. -/
 @[fun_prop]
-theorem continuous_letter [CompactlyGeneratedSpace X] :
-    Continuous (letter : X → JamesReducedProduct X x₀) := by
+theorem continuous_letter {Z : Type v} [TopologicalSpace Z] [UCompactlyGeneratedSpace.{u} Z]
+    {g : Z → X} (hg : Continuous g) :
+    Continuous fun z => (letter (g z) : JamesReducedProduct X x₀) := by
   simpa only [mk_fin_one] using
-    continuous_mk (x₀ := x₀) (g := fun (x : X) (_ : Fin 1) => x) (by fun_prop)
+    continuous_mk (x₀ := x₀) (g := fun z (_ : Fin 1) => g z) (by fun_prop)
 
 /-- The letters `X → J X` of a compactly generated space form a topological embedding. -/
 theorem isEmbedding_letter [CompactlyGeneratedSpace X] :
     IsEmbedding (letter : X → JamesReducedProduct X x₀) := by
-  refine ⟨⟨le_antisymm continuous_letter.le_induced fun U hU => ?_⟩, letter_injective⟩
+  refine ⟨⟨le_antisymm (continuous_letter continuous_id).le_induced fun U hU => ?_⟩,
+    letter_injective⟩
   rw [isOpen_induced_iff]
   by_cases h₀ : x₀ ∈ U
   · -- The reduced words all of whose letters lie in `U`.

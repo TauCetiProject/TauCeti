@@ -17,8 +17,8 @@ Let `Z` be obtained from a closed subset `X` by attaching `A` along `S` through 
 fixing `S` pushes into `S`. Then `f` induces isomorphisms `Hⁿ(Z, X) ≅ Hⁿ(A, S)` on relative
 singular cohomology, with arbitrary coefficients, in every degree
 (`TopPair.isIso_singularCohomologyMap_of_attach`). This is the cohomology form of
-`TopPair.isIso_singularHomologyMap_of_attach`, proved in the same way: the subspaces are thickened
-to the open neighbourhoods `O` of `S` and `X ∪ φ(O)` of `X`, which the deformation and its
+`TopPair.isIso_singularHomologyMap_of_attach`, proved directly by excision: the subspaces are
+thickened to the open neighbourhoods `O` of `S` and `X ∪ φ(O)` of `X`, which the deformation and its
 extension (`Topology.IsClosedEmbedding.attachDeformation`) push back into the subspaces, and
 excision compares the thickened pairs.
 
@@ -65,9 +65,10 @@ theorem isIso_singularCohomologyMap_ofSubsetMap_union_image {A : TopCat.{w}} {O 
     (cond_union_image_compl_subset_range_or_subset_range_fst φ hcover hφO) n
 
 /-- **Attaching along a subspace with a deformation neighbourhood induces isomorphisms on relative
-cohomology.** Under the hypotheses of `TopPair.isIso_singularHomologyMap_of_attach`, the map of
-pairs `f : (A, S) ⟶ (Z, X)` induces isomorphisms `Hⁿ(Z, X) ≅ Hⁿ(A, S)` on relative singular
-cohomology, with arbitrary coefficients, in every degree. -/
+cohomology.** Under the hypotheses of `TopPair.isIso_singularHomologyMap_of_attach`, and if the
+deformation keeps `O` inside `O`, the map of pairs `f : (A, S) ⟶ (Z, X)` induces
+isomorphisms `Hⁿ(Z, X) ≅ Hⁿ(A, S)` on relative singular cohomology, with arbitrary
+coefficients, in every degree. -/
 theorem isIso_singularCohomologyMap_of_attach (f : P ⟶ ofSubset X) (hX : IsClosed X)
     (hf : IsClosedEmbedding (Hom.fst f)) (hfX : ∀ a, Hom.fst f a ∈ X → a ∈ range P.map)
     (hcover : X ∪ range (Hom.fst f) = univ) (hO : IsOpen O) (hSO : range P.map ⊆ O)

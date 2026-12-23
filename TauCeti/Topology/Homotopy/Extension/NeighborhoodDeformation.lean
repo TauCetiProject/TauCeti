@@ -27,6 +27,8 @@ does every subset with the homotopy extension property, closed or not
 * `TauCeti.NeighborhoodDeformation A`: the deformations of a neighbourhood of `A` into `A`.
 * `TauCeti.NeighborhoodDeformation.endpoint`, `TauCeti.NeighborhoodDeformation.homotopy`: the map at
   time `1` and the homotopy to it from the identity.
+* `TauCeti.NeighborhoodDeformation.homotopyRel`: for a point, that homotopy as one relative to the
+  point.
 * `TauCeti.NDRPair.neighborhoodDeformation`: the neighbourhood deformation of an NDR pair.
 
 ## References
@@ -85,6 +87,20 @@ theorem homotopy_apply (p : I × X) : N.homotopy p = N.deformation p := (rfl)
 theorem preimage_endpoint_mem_nhdsSet : N.endpoint ⁻¹' A ∈ 𝓝ˢ A :=
   N.preimage_deformation_one_mem_nhdsSet
 
+/-- A neighbourhood deformation of a point, as a homotopy relative to that point: it cannot move the
+point inside `{x}`. -/
+def homotopyRel {x : X} (N : NeighborhoodDeformation ({x} : Set X)) :
+    (ContinuousMap.id X).HomotopyRel N.endpoint {x} where
+  toHomotopy := N.homotopy
+  prop' t y hy := by
+    obtain rfl := mem_singleton_iff.1 hy
+    exact (N.homotopy_apply (t, y)).trans (N.mapsTo_deformation t hy)
+
+@[simp]
+theorem homotopyRel_apply {x : X} (N : NeighborhoodDeformation ({x} : Set X)) (p : I × X) :
+    N.homotopyRel p = N.deformation p :=
+  N.homotopy_apply p
+
 end NeighborhoodDeformation
 
 namespace NDRPair
@@ -108,21 +124,21 @@ theorem neighborhoodDeformation_deformation :
 
 end NDRPair
 
-/-- A subset with the homotopy extension property, closed or not, has a neighbourhood deformation:
-retract the cylinder `I × X` to `{0} × X ∪ I × A` and project to `X`. At time `1` the points that
-the retraction does not send to the bottom of the cylinder form a neighbourhood of `A`. -/
+/-- A subset with the homotopy extension property, closed or not, has a neighbourhood
+deformation. -/
 theorem HasHomotopyExtensionProperty.nonempty_neighborhoodDeformation
     (h : HasHomotopyExtensionProperty A) : Nonempty (NeighborhoodDeformation A) := by
-  obtain ⟨F, hF₀, hF⟩ := hasHomotopyExtensionProperty_iff.1 h (Y := cylinderExtensionDomain A)
-    ⟨fun x ↦ ⟨(0, x), zero_mem_cylinderExtensionDomain x⟩, by fun_prop⟩
-    ⟨fun p ↦ ⟨(p.1, p.2), mem_cylinderExtensionDomain_of_mem p.2.property⟩, by fun_prop⟩
-    fun _ ↦ rfl
-  refine ⟨⟨⟨fun p ↦ (F p).val.2, by fun_prop⟩, fun x ↦ congrArg (·.val.2) (hF₀ x),
-    fun t x hx ↦ ?_, ?_⟩⟩
-  · exact mem_of_eq_of_mem (congrArg (·.val.2) (hF t ⟨x, hx⟩)) hx
-  · have hopen : IsOpen {x | (F (1, x)).val.1 ≠ 0} := isOpen_ne_fun (by fun_prop) (by fun_prop)
-    refine Filter.mem_of_superset (hopen.mem_nhdsSet.2 fun x hx ↦ ?_)
-      fun x hx ↦ (mem_cylinderExtensionDomain_iff.1 (F (1, x)).property).resolve_left hx
-    exact (congrArg (·.val.1) (hF 1 ⟨x, hx⟩)).trans_ne one_ne_zero
+  -- Retract the cylinder to `{0} × X ∪ I × A` and project to `X`. At time `1` the points that the
+  -- retraction does not send to the bottom of the cylinder form a neighbourhood of `A`.
+  obtain ⟨r, hr, hr'⟩ := h.exists_retraction
+  have hrA (t : I) {x : X} (hx : x ∈ A) : r (t, x) = (t, x) :=
+    hr' _ (mem_cylinderExtensionDomain_of_mem hx)
+  refine ⟨⟨⟨fun p ↦ (r p).2, by fun_prop⟩,
+    fun x ↦ congrArg Prod.snd (hr' _ (zero_mem_cylinderExtensionDomain x)),
+    fun t x hx ↦ mem_of_eq_of_mem (congrArg Prod.snd (hrA t hx)) hx, ?_⟩⟩
+  have hopen : IsOpen {x | (r (1, x)).1 ≠ 0} := isOpen_ne_fun (by fun_prop) (by fun_prop)
+  exact Filter.mem_of_superset
+    (hopen.mem_nhdsSet.2 fun x hx ↦ (congrArg Prod.fst (hrA 1 hx)).trans_ne one_ne_zero)
+    fun x hx ↦ (mem_cylinderExtensionDomain_iff.1 (hr (1, x))).resolve_left hx
 
 end TauCeti

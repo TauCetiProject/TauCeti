@@ -133,6 +133,13 @@ theorem equiv_toGeneratedBy_apply (f : C(X, Y)) (x : X) :
     WithGeneratedByTopology.equiv (f.toGeneratedBy G x) = f x := by
   rw [toGeneratedBy_apply, Equiv.apply_symm_apply]
 
+/-- The lift of a map carries a set into the preimage of `B` under the counit when the map carries
+it into `B`. -/
+theorem mapsTo_toGeneratedBy {f : C(X, Y)} {S : Set X} {B : Set Y} (hf : Set.MapsTo f S B) :
+    Set.MapsTo (f.toGeneratedBy G) S (WithGeneratedByTopology.counit G Y ⁻¹' B) := fun x hx ↦
+  Set.mem_preimage.2 <| Set.mem_of_eq_of_mem ((WithGeneratedByTopology.counit_apply G _).trans
+    (f.equiv_toGeneratedBy_apply x)) (hf hx)
+
 /-- Composing the lifted map with the counit recovers the original map. -/
 @[simp]
 theorem counit_comp_toGeneratedBy (f : C(X, Y)) :

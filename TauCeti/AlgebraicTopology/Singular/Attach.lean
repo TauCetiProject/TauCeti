@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.Excision
 public import TauCeti.AlgebraicTopology.Singular.Homotopy.Invariance
+public import TauCeti.AlgebraicTopology.Singular.RelativeHomeomorphism
 public import TauCeti.Topology.Homotopy.Attach
 public import TauCeti.Topology.Maps.IsClosedEmbedding
 
@@ -17,8 +18,8 @@ Let `P = (A, S)` be a topological pair and let `Z` be obtained from a closed sub
 `A` along `S` through a map of pairs `f : (A, S) ⟶ (Z, X)`: the map `φ : A → Z` underlying `f` is a
 closed embedding, it sends a point into `X` only if the point lies in `S`, and `X` together with the
 image of `φ` is all of `Z`. Suppose that `S` has an open neighbourhood `O` in `A` and that there is
-a deformation `H` of `A`, starting at the identity, which fixes `S` pointwise, keeps `O` inside
-`O` and pushes `O` into `S` at time one. Then `f` induces isomorphisms `Hₙ(A, S) ≅ Hₙ(Z, X)` on
+a deformation `H` of `A`, starting at the identity, which fixes `S` pointwise and pushes `O` into
+`S` at time one. Then `f` induces isomorphisms `Hₙ(A, S) ≅ Hₙ(Z, X)` on
 relative singular homology, with coefficients in any abelian category with coproducts, in every
 degree (`TopPair.isIso_singularHomologyMap_of_attach`).
 
@@ -27,15 +28,14 @@ attachment of a closed disc along its boundary sphere, where `O` is the outer ha
 `H` the radial push onto the sphere, and of the disc bundle of a vector bundle along its sphere
 bundle, where the same push runs in every fibre.
 
-The proof thickens `X` to the open set `N = X ∪ φ(O)`
-(`Topology.IsClosedEmbedding.isOpen_union_image`). The deformation `H` shows that
-`(A, S) ⟶ (A, O)` induces isomorphisms, and its extension by the identity of `X`
-(`Topology.IsClosedEmbedding.attachDeformation`) that `(Z, X) ⟶ (Z, N)` does
-(`ContinuousMap.exists_homotopy_id_of_deformation`,
-`Topology.IsClosedEmbedding.exists_homotopy_id_attach` and
-`TopPair.isIso_singularHomologyMap_ofSubsetMap_id_of_homotopy`). Finally the complement of `X`
-lies in the image of `φ`, so excision for the open cover of `Z` by `N` and the complement of `X`
-(`TopPair.isIso_singularHomologyMap_of_open_cover`) makes `(A, O) ⟶ (Z, N)` an isomorphism.
+This is the case of a closed embedding of the theorem on relative homeomorphisms
+(`TopPair.isIso_singularHomologyMap_ofSubsetMap_of_neighborhoodDeformation`). The deformation `H`
+extends by the identity of `X` to `Z` (`Topology.IsClosedEmbedding.attachDeformation`), and the
+extension pushes the open set `X ∪ φ(O)` (`Topology.IsClosedEmbedding.isOpen_union_image`) into `X`.
+
+The file also contains the open cover of `Z` by `X ∪ φ(O)` and the complement of `X`, with which the
+corresponding theorem in cohomology is proved by excision
+(`TopPair.isIso_singularCohomologyMap_of_attach`, in `TauCeti.AlgebraicTopology.Cohomology.Attach`).
 
 ## Main results
 
@@ -146,47 +146,36 @@ theorem isIso_singularHomologyMap_ofSubsetMap_union_image {A : TopCat.{w}} {O : 
 homology.** Let `f : (A, S) ⟶ (Z, X)` be a map of pairs with `X` closed in `Z`, whose map
 `φ : A → Z` is a closed embedding sending a point into `X` only if it lies in `S`, and such that
 `X` together with the image of `φ` is all of `Z`. Let `O` be an open neighbourhood of `S` in `A`,
-and `H : I × A → A` a deformation starting at the identity, fixing `S` pointwise, keeping `O`
-inside `O`, and pushing `O` into `S` at time one. Then `f` induces isomorphisms
+and `H : I × A → A` a deformation starting at the identity, fixing `S` pointwise, and pushing `O`
+into `S` at time one. Then `f` induces isomorphisms
 `Hₙ(A, S) ≅ Hₙ(Z, X)` on relative singular homology, with coefficients in any abelian category with
 coproducts, in every degree. -/
 theorem isIso_singularHomologyMap_of_attach (f : P ⟶ ofSubset X) (hX : IsClosed X)
     (hf : IsClosedEmbedding (Hom.fst f)) (hfX : ∀ a, Hom.fst f a ∈ X → a ∈ range P.map)
     (hcover : X ∪ range (Hom.fst f) = univ) (hO : IsOpen O) (hSO : range P.map ⊆ O)
     (H : C(I × P.fst, P.fst)) (hH₀ : ∀ a, H (0, a) = a)
-    (hHS : ∀ t, ∀ a ∈ range P.map, H (t, a) = a) (hHO : ∀ t, ∀ a ∈ O, H (t, a) ∈ O)
+    (hHS : ∀ t, ∀ a ∈ range P.map, H (t, a) = a)
     (hH₁ : ∀ a ∈ O, H (1, a) ∈ range P.map) :
     IsIso (TopPair.singularHomologyMap f R n) := by
-  -- The map `φ` with its codomain read as `Z` rather than as the ambient space of `(Z, X)`.
-  let g : P.fst ⟶ Z := Hom.fst f
-  -- Both subspaces are enlarged: `S` to `O`, and `X` to the open thickening `X ∪ φ(O)`.
-  have hSO' : MapsTo (𝟙 P.fst) (range P.map) O :=
-    ConcreteCategory.coe_id (X := P.fst) ▸ (mapsTo_id _).mono_right hSO
-  have hXN : MapsTo (𝟙 Z) X (X ∪ g '' O) := fun _ hz ↦ Or.inl hz
-  have hφO : MapsTo g O (X ∪ g '' O) := fun a ha ↦ Or.inr ⟨a, ha, rfl⟩
-  -- The deformation `H` and its extension to `Z` make both enlargements isomorphisms, and excision
-  -- for the open cover of `Z` by the thickening and the complement of `X` makes the map of the
-  -- enlarged pairs one.
-  obtain ⟨ρA, HA, hA₁, hA₂, hA₃⟩ := ContinuousMap.exists_homotopy_id_of_deformation H hH₀
-    (fun t a ha ↦ (hHS t a ha).symm ▸ ha) hHO hH₁
-  obtain ⟨ρZ, HZ, hZ₁, hZ₂, hZ₃⟩ := hf.exists_homotopy_id_attach hX hfX hcover H hHS
-    (mapsTo_range_map_of_hom f) hH₀ hHO hH₁
-  -- The homotopies are read as homotopies of morphisms of `TopCat`: the identity morphism has
-  -- underlying map `ContinuousMap.id`, and `TopCat.ofHom ρ` has underlying map `ρ`, definitionally.
-  have := isIso_singularHomologyMap_ofSubsetMap_id_of_homotopy (ρ := TopCat.ofHom ρA) hSO' HA
-    hA₁ hA₂ hA₃ R n
-  have := isIso_singularHomologyMap_ofSubsetMap_id_of_homotopy (ρ := TopCat.ofHom ρZ) hXN HZ
-    hZ₁ hZ₂ hZ₃ R n
-  have := isIso_singularHomologyMap_ofSubsetMap_union_image R n g hX hf hO
-    (fun a ha ↦ hSO (hfX a ha)) hcover hφO
-  have : IsIso (TopPair.singularHomologyMap (isoOfSubsetRange P).hom R n) := by
-    rw [← singularHomologyMapIso_hom]
-    infer_instance
-  have : IsIso (TopPair.singularHomologyMap f R n ≫
-      TopPair.singularHomologyMap (ofSubsetMap (𝟙 Z) hXN) R n) := by
-    rw [← singularHomologyMap_comp, comp_ofSubsetMap_id_eq f hXN hSO' hφO,
-      singularHomologyMap_comp, singularHomologyMap_comp]
-    infer_instance
-  exact IsIso.of_isIso_comp_right _ (TopPair.singularHomologyMap (ofSubsetMap (𝟙 Z) hXN) R n)
+  have hfS := mapsTo_range_map_of_hom f
+  let N : NeighborhoodDeformation X :=
+    { deformation := hf.attachDeformation hX hfX hcover H hHS
+      deformation_zero := hf.attachDeformation_zero hX hfX hcover H hHS hH₀
+      mapsTo_deformation := fun t z hz ↦
+        mem_of_eq_of_mem (hf.attachDeformation_apply_of_mem hX hfX hcover H hHS t hz) hz
+      preimage_deformation_one_mem_nhdsSet := Filter.mem_of_superset
+        ((hf.isOpen_union_image hO (fun a ha ↦ hSO (hfX a ha)) hcover).mem_nhdsSet.2
+          subset_union_left)
+        fun _ hz ↦ hf.attachDeformation_one_mem hX hfX hcover H hHS hfS hH₁ hz }
+  have hhomeo : IsHomeomorph (Xᶜ.restrictPreimage (Hom.fst f)) :=
+    isHomeomorph_iff_isEmbedding_surjective.2 ⟨.restrictPreimage _ hf.isEmbedding, fun ⟨z, hz⟩ ↦ by
+      obtain ⟨a, rfl⟩ := (hcover.symm ▸ mem_univ z : z ∈ X ∪ _).resolve_left hz
+      exact ⟨⟨a, hz⟩, rfl⟩⟩
+  have := isIso_singularHomologyMap_ofSubsetMap_of_neighborhoodDeformation R (Y := Z) (Hom.fst f)
+    hfS hfX hX hhomeo N H hH₀
+    (fun t a ↦ (hf.attachDeformation_apply hX hfX hcover H hHS t a).symm) n
+  have := (singularHomologyMapIso R (isoOfSubsetRange P) n).isIso_hom
+  rw [← isoOfSubsetRange_hom_comp_ofSubsetMap f, singularHomologyMap_comp]
+  exact IsIso.comp_isIso' this ‹_›
 
 end TopPair
