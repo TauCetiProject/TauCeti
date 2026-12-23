@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Complex.Fuchsian.LevelOne.Basic
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Index
-import TauCeti.Topology.Algebra.GroupAction.Quotient
 
 /-!
 # The hyperbolic measure on the quotient `Γ \ ℍ`
@@ -46,7 +45,6 @@ domain (`Subgroup.lintegral_quotientVolume`, `Subgroup.integral_quotientVolume`)
 * `Subgroup.instIsOpenPosMeasureQuotientVolume`: nonempty open sets of `Γ \ ℍ` have positive
   measure, so continuous functions on `Γ \ ℍ` that agree almost everywhere agree.
 * `Subgroup.instSecondCountableTopologyOrbitRelQuotientSL2Z`: `Γ \ ℍ` is second countable.
-* `Subgroup.instT2SpaceOrbitRelQuotientSL2Z`: `Γ \ ℍ` is Hausdorff.
 * `Subgroup.instIsLocallyFiniteMeasureQuotientVolume`: the measure is locally finite.
 * `Subgroup.ae_quotientMk_iff`: a property holds almost everywhere on `Γ \ ℍ` exactly when its
   lift holds almost everywhere on `ℍ`.
@@ -186,11 +184,6 @@ instance instIsOpenPosMeasureQuotientVolume : Measure.IsOpenPosMeasure Γ.quotie
 instance instSecondCountableTopologyOrbitRelQuotientSL2Z :
     SecondCountableTopology (orbitRel.Quotient Γ ℍ) :=
   Topology.IsOpenQuotientMap.secondCountableTopology isOpenQuotientMap_quotientMk
-
-/-- The quotient `Γ \ ℍ` is Hausdorff, since the effective image of `Γ` in `PSL(2, ℝ)` acts
-properly discontinuously. -/
-instance instT2SpaceOrbitRelQuotientSL2Z : T2Space (orbitRel.Quotient Γ ℍ) :=
-  (Γ.orbitRelQuotientHomeomorphMap sl2zToPSL2R_smul).isEmbedding.t2Space
 
 /-- The hyperbolic measure on `Γ \ ℍ` is locally finite. -/
 instance instIsLocallyFiniteMeasureQuotientVolume : IsLocallyFiniteMeasure Γ.quotientVolume := by
