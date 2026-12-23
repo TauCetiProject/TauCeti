@@ -37,7 +37,8 @@ open scoped TensorProduct
 
 variable {R A ι : Type*} [DecidableEq ι] [AddMonoid ι]
 
-/-- An algebra with an internal grading whose pieces multiply is a graded algebra. -/
+/-- An algebra with an internal grading whose pieces multiply is a graded algebra, with the
+decomposition already chosen by the internal grading. It is not a global instance. -/
 @[expose, instance_reducible]
 noncomputable def gradedAlgebra [CommSemiring R] [Semiring A] [Algebra R A]
     (G : InternalGrading R A ι) [SetLike.GradedMonoid G.piece] : GradedAlgebra G.piece where
