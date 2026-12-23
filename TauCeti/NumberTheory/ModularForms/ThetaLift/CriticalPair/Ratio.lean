@@ -111,6 +111,22 @@ theorem coe_automorphicCharacter_mul_apply_of_toFiniteIdele_eq_one (p : Critical
     NormOneTameCharacter.coe_automorphicCharacter_apply,
     NormOneTameCharacter.apply_eq_one_of_toFiniteIdele_eq_one ϑ x hx, Circle.coe_one, mul_one]
 
+/-- On norm-one ideles with trivial finite part, the automorphic character of a critical pair
+twisted by the inverse of a tame character is that of the pair. -/
+theorem coe_automorphicCharacter_mul_inv_apply_of_toFiniteIdele_eq_one (p : CriticalPair Φ Q t B)
+    {T : Finset (HeightOneSpectrum (𝓞 E))} (ϑ : NormOneTameCharacter (maximalRealSubfield E) E T)
+    (x : normOneIdeles (maximalRealSubfield E) E)
+    (hx : IdeleGroup.toFiniteIdele (𝓞 E) E x.val = 1) :
+    ((p.automorphicCharacter * ϑ.automorphicCharacter⁻¹).val x : ℂ) =
+      ∏ w, InfinitePlace.Completion.extensionEmbedding w
+        (w.ideleInfiniteCoord x.val : w.Completion) ^
+          Φ.weightToDefault (fun w ↦ -(p.negWeight w : ℤ)) w := by
+  rw [← p.coe_automorphicCharacter_mul_apply_of_toFiniteIdele_eq_one ϑ x hx]
+  have hϑ : (ϑ.automorphicCharacter.val x : ℂ) = 1 := by
+    rw [NormOneTameCharacter.coe_automorphicCharacter_apply,
+      NormOneTameCharacter.apply_eq_one_of_toFiniteIdele_eq_one ϑ x hx, Circle.coe_one]
+  simp [hϑ]
+
 /-- Lowering the point of a critical pair does not change its automorphic character. -/
 @[simp]
 theorem automorphicCharacter_lowerPoint (p : CriticalPair Φ Q t B) (y : ℕ) (hy : 0 < y)
