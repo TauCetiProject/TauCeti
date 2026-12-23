@@ -68,13 +68,15 @@ The other fibres of that map are described by twisting in
 * `TauCeti.NonabelianH1.IsGroupExtension.map_eq_one_iff_mem_range_map`: exactness at `H¹(G, A)`.
 * `TauCeti.NonabelianH1.IsGroupExtension.subsingleton_nonabelianH1`: `H¹(G, A)` is trivial when
   `H¹(G, A')` and `H¹(G, A'')` are trivial.
-* `TauCeti.NonabelianH1.IsGroupExtension.smul_eq_smul_left`,
-  `TauCeti.NonabelianH1.IsGroupExtension.smul_eq_smul_right`: if a second group acts on `A`
-  through `ψ` and the sequence is also an extension for it, it acts on `A'` and `A''` through `ψ`.
-* `TauCeti.NonabelianH1.IsGroupExtension.map_connecting`: the connecting map commutes with the
-  maps along a group homomorphism `G' → G` through which `G'` acts.
+* `TauCeti.NonabelianH1.IsGroupExtension.compatible_left_of_comp`,
+  `TauCeti.NonabelianH1.IsGroupExtension.compatible_right_of_comp`: in a morphism of extensions
+  over `ψ : G' → G`, the maps of kernels and of quotients are compatible with `ψ` when the middle
+  map is.
+* `TauCeti.NonabelianH1.IsGroupExtension.map_connecting`: the connecting map is natural in a
+  morphism of extensions over a continuous homomorphism `ψ : G' →ₜ* G`.
 * `TauCeti.NonabelianH1.IsGroupExtension.eq_one_of_forall_map_eq_one`: a local-global principle
-  for `H¹(G, A)`, for a family of groups `G_v → G`, from local-global data on `A'` and `A''`.
+  for `H¹(G, A)`, for a family of continuous homomorphisms `ψ_v : G_v →ₜ* G` and morphisms into
+  extensions of `G_v`-groups, from local-global data on `A'` and `A''`.
 
 ## References
 
@@ -138,22 +140,30 @@ private theorem apply_liftFixed_mem (c : FixedPoints.subgroup G A'') :
     p (hE.liftFixed c) ∈ FixedPoints.subgroup G A'' :=
   hE.apply_liftFixed c ▸ c.property
 
-/-- If a group `G'` acts on `A` through `ψ : G' → G` and `1 → A' → A → A'' → 1` is also an
-extension of `G'`-groups, then `G'` acts on `A'` through `ψ` as well. -/
-theorem smul_eq_smul_left {G' : Type*} [Group G'] [MulDistribMulAction G' A']
-    [MulDistribMulAction G' A] [MulDistribMulAction G' A''] (hE' : IsGroupExtension G' i p)
-    {ψ : G' → G} (h : ∀ (g : G') (a : A), ψ g • a = g • a) (g : G') (a : A') :
-    ψ g • a = g • a :=
-  hE.isEmbedding.injective <| by rw [hE.map_smul_left, hE'.map_smul_left, h]
+variable {G' B' B B'' : Type*} [Group G']
+  [Group B'] [TopologicalSpace B'] [MulDistribMulAction G' B']
+  [Group B] [TopologicalSpace B] [MulDistribMulAction G' B]
+  [Group B''] [TopologicalSpace B''] [MulDistribMulAction G' B''] {j : B' →ₜ* B} {q : B →ₜ* B''}
 
-/-- If a group `G'` acts on `A` through `ψ : G' → G` and `1 → A' → A → A'' → 1` is also an
-extension of `G'`-groups, then `G'` acts on `A''` through `ψ` as well. -/
-theorem smul_eq_smul_right {G' : Type*} [Group G'] [MulDistribMulAction G' A']
-    [MulDistribMulAction G' A] [MulDistribMulAction G' A''] (hE' : IsGroupExtension G' i p)
-    {ψ : G' → G} (h : ∀ (g : G') (a : A), ψ g • a = g • a) (g : G') (a : A'') :
-    ψ g • a = g • a := by
+/-- In a morphism `(φ', φ, φ'')` from `1 → A' → A → A'' → 1` to an extension
+`1 → B' → B → B'' → 1` of `G'`-groups over `ψ : G' → G`, the map `φ'` of kernels is compatible
+with `ψ` when `φ` is: this follows from `j ∘ φ' = φ ∘ i` because `j` is injective. -/
+theorem compatible_left_of_comp (hE' : IsGroupExtension G' j q) {ψ : G' → G}
+    {φ' : A' →ₜ* B'} {φ : A →ₜ* B} (hφ : ∀ (g : G') (a : A), φ (ψ g • a) = g • φ a)
+    (hi : j.comp φ' = φ.comp i) (g : G') (a : A') : φ' (ψ g • a) = g • φ' a := by
+  have hia (x : A') : j (φ' x) = φ (i x) := by simpa using DFunLike.congr_fun hi x
+  refine hE'.isEmbedding.injective ?_
+  rw [hE'.map_smul_left, hia, hia, hE.map_smul_left, hφ]
+
+/-- In a morphism `(φ', φ, φ'')` from `1 → A' → A → A'' → 1` to an extension
+`1 → B' → B → B'' → 1` of `G'`-groups over `ψ : G' → G`, the map `φ''` of quotients is compatible
+with `ψ` when `φ` is: this follows from `q ∘ φ = φ'' ∘ p` because `p` is surjective. -/
+theorem compatible_right_of_comp (hE' : IsGroupExtension G' j q) {ψ : G' → G}
+    {φ : A →ₜ* B} {φ'' : A'' →ₜ* B''} (hφ : ∀ (g : G') (a : A), φ (ψ g • a) = g • φ a)
+    (hp : q.comp φ = φ''.comp p) (g : G') (a : A'') : φ'' (ψ g • a) = g • φ'' a := by
+  have hpa (x : A) : φ'' (p x) = q (φ x) := by simpa using (DFunLike.congr_fun hp x).symm
   obtain ⟨b, rfl⟩ := hE.surjective a
-  rw [← hE.map_smul_right, ← hE'.map_smul_right, h]
+  rw [← hE.map_smul_right, hpa, hpa, hφ, hE'.map_smul_right]
 
 variable [TopologicalSpace G]
 
@@ -287,15 +297,22 @@ theorem connecting_eq_mk {c : FixedPoints.subgroup G A''} {b : A} (hb : p b = c)
 theorem connecting_one : hE.connecting 1 = 1 :=
   (hE.connecting_eq_mk (b := 1) (by simp) (f := 1) fun g ↦ by simp).trans mk_one
 
+/-- The connecting map sends `c` to the class of the connecting cocycle of a lift `b` of `c`. -/
+private theorem exists_connecting_eq_mk (c : FixedPoints.subgroup G A'') :
+    ∃ b : A, p b = c ∧ ∃ hmem : ∀ g : G, b⁻¹ * g • b ∈ Set.range i, hE.connecting c =
+      NonabelianH1.mk (Cocycle.connecting hE.compatible_left hE.isEmbedding b hmem) := by
+  obtain ⟨b, hb⟩ := hE.surjective c
+  have hmem : ∀ g : G, b⁻¹ * g • b ∈ Set.range i := fun g ↦
+    (hE.mulExact _).mp <| by simp [hE.map_smul_right, hb, c.property g]
+  exact ⟨b, hb, hmem,
+    hE.connecting_eq_mk hb (Cocycle.apply_connecting hE.compatible_left hE.isEmbedding hmem)⟩
+
 /-- **Exactness at `A''ᴳ`**: the connecting map sends `c` to the base point exactly when `c` lifts
 to a fixed point of `A`. -/
 theorem connecting_eq_one_iff {c : FixedPoints.subgroup G A''} :
     hE.connecting c = 1 ↔ ∃ a ∈ FixedPoints.subgroup G A, p a = c := by
-  obtain ⟨b, hb⟩ := hE.surjective c
-  have hmem : ∀ g : G, b⁻¹ * g • b ∈ Set.range i := fun g ↦
-    (hE.mulExact _).mp <| by simp [hE.map_smul_right, hb, c.property g]
-  rw [hE.connecting_eq_mk hb (Cocycle.apply_connecting hE.compatible_left hE.isEmbedding hmem),
-    mk_connecting_eq_one_iff]
+  obtain ⟨b, hb, hmem, h⟩ := hE.exists_connecting_eq_mk c
+  rw [h, mk_connecting_eq_one_iff]
   constructor
   · -- If `b * i a` is fixed, it is a fixed point of `A` lifting `c`.
     rintro ⟨a, ha⟩
@@ -422,77 +439,79 @@ theorem coe_orbitRelQuotientEquiv_mk (x : NonabelianH1 G A') :
       map (ContinuousMonoidHom.id G) i hE.compatible_left x :=
   (rfl)
 
-/-- **The connecting map commutes with change of group**: let `ψ : G' → G` be a homomorphism
-such that `G'` acts on `A` through `ψ`, and let `1 → A' → A → A'' → 1` also be an extension of
-`G'`-groups (so `G'` also acts on `A'` and `A''` through `ψ`, by `smul_eq_smul_left` and
-`smul_eq_smul_right`). If `c ∈ A''ᴳ` and `c' ∈ A''ᴳ'` are the same element of `A''`, then
-the map `H¹(G, A') → H¹(G', A')` along `ψ` sends `δ c` to `δ c'`. -/
-theorem map_connecting {G' : Type*} [Group G'] [TopologicalSpace G']
-    [MulDistribMulAction G' A'] [MulDistribMulAction G' A] [MulDistribMulAction G' A'']
-    [ContinuousSMul G' A] (hE' : IsGroupExtension G' i p) (ψ : G' →ₜ* G)
-    (h : ∀ (g : G') (a : A), ψ g • a = g • a) {c : FixedPoints.subgroup G A''}
-    {c' : FixedPoints.subgroup G' A''} (hc : (c' : A'') = c) :
-    map ψ (ContinuousMonoidHom.id A') (fun g a ↦ by simp [hE.smul_eq_smul_left hE' h])
-        (hE.connecting c) =
-      hE'.connecting c' := by
-  obtain ⟨b, hb⟩ := hE.surjective c
-  have hmem : ∀ g : G, b⁻¹ * g • b ∈ Set.range i := fun g ↦
-    (hE.mulExact _).mp <| by simp [hE.map_smul_right, hb, c.property g]
-  rw [hE.connecting_eq_mk hb (Cocycle.apply_connecting hE.compatible_left hE.isEmbedding hmem),
-    map_mk]
-  exact (hE'.connecting_eq_mk (hb.trans hc.symm) fun g ↦ by
-    simp [Cocycle.apply_connecting, h]).symm
+variable [TopologicalSpace G'] [ContinuousMul B] [ContinuousSMul G' B]
 
-/-- **A local-global principle for `H¹(G, A)`**: let `ψ_v : G_v → G` be a family of
-homomorphisms such that each `G_v` acts on `A` through `ψ_v`, with `1 → A' → A → A'' → 1` an
-extension of `G_v`-groups (so `G_v` also acts on `A'` and `A''` through `ψ_v`), and let `R` be a
-set of indices. Suppose that
+/-- **The connecting map is natural in a morphism of extensions**: let `ψ : G' →ₜ* G` be a
+continuous homomorphism, let `1 → B' → B → B'' → 1` be an extension of `G'`-groups, and let
+`φ' : A' →ₜ* B'`, `φ : A →ₜ* B` and `φ'' : A'' →ₜ* B''` be continuous homomorphisms with
+`j ∘ φ' = φ ∘ i` and `q ∘ φ = φ'' ∘ p`, where `φ` is compatible with `ψ`. If `c ∈ A''ᴳ` and
+`c' ∈ B''ᴳ'` satisfy `φ'' c = c'`, then the map `H¹(G, A') → H¹(G', B')` induced by `(ψ, φ')`
+sends `δ c` to `δ c'`. -/
+theorem map_connecting (hE' : IsGroupExtension G' j q) (ψ : G' →ₜ* G) {φ' : A' →ₜ* B'}
+    {φ : A →ₜ* B} {φ'' : A'' →ₜ* B''} (hφ : ∀ (g : G') (a : A), φ (ψ g • a) = g • φ a)
+    (hi : j.comp φ' = φ.comp i) (hp : q.comp φ = φ''.comp p) {c : FixedPoints.subgroup G A''}
+    {c' : FixedPoints.subgroup G' B''} (hc : φ'' c = c') :
+    map ψ φ' (hE.compatible_left_of_comp hE' hφ hi) (hE.connecting c) = hE'.connecting c' := by
+  obtain ⟨b, hb, hmem, h⟩ := hE.exists_connecting_eq_mk c
+  rw [h, map_mk]
+  refine (hE'.connecting_eq_mk (b := φ b) ?_ fun g ↦ ?_).symm
+  · simpa [hb, hc] using DFunLike.congr_fun hp b
+  · have hj :=
+      DFunLike.congr_fun hi (Cocycle.connecting hE.compatible_left hE.isEmbedding b hmem (ψ g))
+    simp only [ContinuousMonoidHom.comp_toFun] at hj
+    simp [hj, hφ]
 
-* a class of `H¹(G, A'')` that is trivial in every `H¹(G_v, A'')` is trivial,
-* the map `H¹(G, A') → ∏_{v ∈ R} H¹(G_v, A')` is injective, and
-* for each family `c_v ∈ A''^{G_v}`, some `c ∈ A''ᴳ` lies in the coset `p(A^{G_v}) c_v` for each
-  `v ∈ R`.
+/-- **A local-global principle for `H¹(G, A)`**: let `ψ_v : G_v →ₜ* G` be a family of continuous
+homomorphisms, let `1 → B'_v → B_v → B''_v → 1` be extensions of `G_v`-groups, and let
+`φ'_v : A' →ₜ* B'_v`, `φ_v : A →ₜ* B_v` and `φ''_v : A'' →ₜ* B''_v` be continuous homomorphisms
+with `j_v ∘ φ'_v = φ_v ∘ i` and `q_v ∘ φ_v = φ''_v ∘ p`, where `φ_v` is compatible with `ψ_v`.
+Let `R` be a set of indices. Suppose that
 
-Then a class of `H¹(G, A)` that is trivial in every `H¹(G_v, A)` is trivial. -/
-theorem eq_one_of_forall_map_eq_one {ι : Type*} {Gv : ι → Type*} [∀ v, Group (Gv v)]
-    [∀ v, TopologicalSpace (Gv v)] [∀ v, MulDistribMulAction (Gv v) A']
-    [∀ v, MulDistribMulAction (Gv v) A] [∀ v, MulDistribMulAction (Gv v) A'']
-    [∀ v, ContinuousSMul (Gv v) A] (hEv : ∀ v, IsGroupExtension (Gv v) i p)
-    (ψ : ∀ v, Gv v →ₜ* G) (h : ∀ v (g : Gv v) (a : A), ψ v g • a = g • a) (R : Set ι)
+* a class of `H¹(G, A'')` that is trivial in every `H¹(G_v, B''_v)` is trivial,
+* the map `H¹(G, A') → ∏_{v ∈ R} H¹(G_v, B'_v)` is injective, and
+* for each family `c_v ∈ B''_v^{G_v}`, some `c ∈ A''ᴳ` has `φ''_v c` in the coset
+  `q_v(B_v^{G_v}) c_v` for each `v ∈ R`.
+
+Then a class of `H¹(G, A)` that is trivial in every `H¹(G_v, B_v)` is trivial. -/
+theorem eq_one_of_forall_map_eq_one {ι : Type*} {Gv Bv' Bv Bv'' : ι → Type*}
+    [∀ v, Group (Gv v)] [∀ v, TopologicalSpace (Gv v)]
+    [∀ v, Group (Bv' v)] [∀ v, TopologicalSpace (Bv' v)] [∀ v, MulDistribMulAction (Gv v) (Bv' v)]
+    [∀ v, Group (Bv v)] [∀ v, TopologicalSpace (Bv v)] [∀ v, MulDistribMulAction (Gv v) (Bv v)]
+    [∀ v, ContinuousMul (Bv v)] [∀ v, ContinuousSMul (Gv v) (Bv v)] [∀ v, Group (Bv'' v)]
+    [∀ v, TopologicalSpace (Bv'' v)] [∀ v, MulDistribMulAction (Gv v) (Bv'' v)]
+    {j : ∀ v, Bv' v →ₜ* Bv v} {q : ∀ v, Bv v →ₜ* Bv'' v}
+    (hEv : ∀ v, IsGroupExtension (Gv v) (j v) (q v)) (ψ : ∀ v, Gv v →ₜ* G)
+    {φ' : ∀ v, A' →ₜ* Bv' v} {φ : ∀ v, A →ₜ* Bv v} {φ'' : ∀ v, A'' →ₜ* Bv'' v}
+    (hφ : ∀ v (g : Gv v) (a : A), φ v (ψ v g • a) = g • φ v a)
+    (hi : ∀ v, (j v).comp (φ' v) = (φ v).comp i) (hp : ∀ v, (q v).comp (φ v) = (φ'' v).comp p)
+    (R : Set ι)
     (hA'' : ∀ z : NonabelianH1 G A'',
-      (∀ v, map (ψ v) (ContinuousMonoidHom.id A'')
-        (fun g a ↦ by simp [hE.smul_eq_smul_right (hEv v) (h v)]) z = 1) → z = 1)
+      (∀ v, map (ψ v) (φ'' v) (hE.compatible_right_of_comp (hEv v) (hφ v) (hp v)) z = 1) → z = 1)
     (hA' : Function.Injective fun (y : NonabelianH1 G A') (v : R) ↦
-      map (ψ v) (ContinuousMonoidHom.id A') (fun g a ↦ by simp [hE.smul_eq_smul_left (hEv v) (h v)])
-        y)
-    (hfix : ∀ c : (v : ι) → FixedPoints.subgroup (Gv v) A'', ∃ c₀ : FixedPoints.subgroup G A'',
-      ∀ v ∈ R, ∃ a ∈ FixedPoints.subgroup (Gv v) A, p a * c₀ = c v)
-    {x : NonabelianH1 G A}
-    (hx : ∀ v, map (ψ v) (ContinuousMonoidHom.id A) (fun g a ↦ by simp [h]) x = 1) : x = 1 := by
+      map (ψ v) (φ' v) (hE.compatible_left_of_comp (hEv v) (hφ v) (hi v)) y)
+    (hfix : ∀ c : (v : ι) → FixedPoints.subgroup (Gv v) (Bv'' v),
+      ∃ c₀ : FixedPoints.subgroup G A'',
+        ∀ v ∈ R, ∃ b ∈ FixedPoints.subgroup (Gv v) (Bv v), q v b * φ'' v c₀ = c v)
+    {x : NonabelianH1 G A} (hx : ∀ v, map (ψ v) (φ v) (hφ v) x = 1) : x = 1 := by
   have hψ (v : ι) : (ContinuousMonoidHom.id G).comp (ψ v) = (ψ v).comp (ContinuousMonoidHom.id _) :=
-    ContinuousMonoidHom.ext fun _ ↦ rfl
-  have hp : (ContinuousMonoidHom.id A'').comp p = p.comp (ContinuousMonoidHom.id A) :=
-    ContinuousMonoidHom.ext fun _ ↦ rfl
-  have hi : i.comp (ContinuousMonoidHom.id A') = (ContinuousMonoidHom.id A).comp i :=
     ContinuousMonoidHom.ext fun _ ↦ rfl
   obtain ⟨y, rfl⟩ := hE.map_eq_one_iff_mem_range_map.mp <|
     hA'' (map (ContinuousMonoidHom.id G) p hE.compatible_right x) fun v ↦ by
-      rw [← map_one (ContinuousMonoidHom.id (Gv v)) p (hEv v).compatible_right, ← hx v]
+      rw [← map_one (ContinuousMonoidHom.id (Gv v)) (q v) (hEv v).compatible_right, ← hx v]
       simp only [map_map, hψ, hp]
-  have hloc (v : ι) : ∃ c : FixedPoints.subgroup (Gv v) A'',
-      (hEv v).connecting c = map (ψ v) (ContinuousMonoidHom.id A')
-        (fun g a ↦ by simp [hE.smul_eq_smul_left (hEv v) (h v)]) y :=
+  have hloc (v : ι) : ∃ c : FixedPoints.subgroup (Gv v) (Bv'' v), (hEv v).connecting c =
+      map (ψ v) (φ' v) (hE.compatible_left_of_comp (hEv v) (hφ v) (hi v)) y :=
     (hEv v).map_eq_one_iff_mem_range_connecting.mp <| by
       rw [← hx v]
       simp only [map_map, hψ, hi]
   choose c hc using hloc
   obtain ⟨c₀, hc₀⟩ := hfix c
   have hy : y = hE.connecting c₀ := hA' <| funext fun ⟨v, hv⟩ ↦ by
-    obtain ⟨a, ha, hac⟩ := hc₀ v hv
+    obtain ⟨b, hb, hbc⟩ := hc₀ v hv
     dsimp only
-    rw [← hc v, hE.map_connecting (hEv v) (ψ v) (h v) (c' := ⟨c₀, fun g ↦
-      (hE.smul_eq_smul_right (hEv v) (h v) g c₀).symm.trans (c₀.property (ψ v g))⟩) rfl]
-    exact (hEv v).connecting_eq_connecting_iff.mpr ⟨a, ha, hac⟩
+    rw [← hc v, hE.map_connecting (hEv v) (ψ v) (hφ v) (hi v) (hp v) (c' := ⟨φ'' v c₀, fun g ↦ by
+      rw [← hE.compatible_right_of_comp (hEv v) (hφ v) (hp v), c₀.property (ψ v g)]⟩) rfl]
+    exact (hEv v).connecting_eq_connecting_iff.mpr ⟨b, hb, hbc⟩
   rw [hy]
   exact hE.map_eq_one_iff_mem_range_connecting.mpr ⟨c₀, rfl⟩
 
