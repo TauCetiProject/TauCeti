@@ -381,41 +381,6 @@ theorem operatorAbs_linearIsometry_comp (W : F →ₗᵢ[𝕜] G) (A : E →ₗ[
   rw [operatorAbs_sq, adjoint_comp, comp_assoc, ← comp_assoc A, LinearIsometry.adjoint_comp_self',
     id_comp]
 
-/-- Composing with a linear isometric equivalence on the right conjugates the modulus:
-`|A e| = e⁻¹ |A| e`. -/
-theorem operatorAbs_comp_linearIsometryEquiv (A : F →ₗ[𝕜] G) (e : E ≃ₗᵢ[𝕜] F) :
-    (A ∘ₗ e.toLinearMap).operatorAbs = e.symm.toLinearMap ∘ₗ A.operatorAbs ∘ₗ e.toLinearMap := by
-  have he := e.adjoint_toLinearMap_eq_symm
-  refine (IsPositive.eq_operatorAbs ?_ ?_).symm
-  · rw [← he]
-    exact A.isPositive_operatorAbs.adjoint_conj e.toLinearMap
-  · rw [adjoint_comp, he]
-    ext x
-    have hx := LinearMap.congr_fun A.operatorAbs_sq (e x)
-    rw [comp_apply, comp_apply] at hx
-    simp [hx]
-
-/-- Composing with an isometric embedding on the left composes the canonical polar factor:
-the polar factor of `W A` is `W U`. -/
-@[simp]
-theorem polarFactor_linearIsometry_comp (W : F →ₗᵢ[𝕜] G) (A : E →ₗ[𝕜] F) :
-    (W.toLinearMap ∘ₗ A).polarFactor = W.toLinearMap ∘ₗ A.polarFactor := by
-  refine ((W.toLinearMap ∘ₗ A).eq_polarFactor ?_ fun x hx ↦ ?_).symm
-  · rw [operatorAbs_linearIsometry_comp, comp_assoc, polarFactor_comp_operatorAbs]
-  · have hx' : A x = 0 := W.injective (by simpa using hx)
-    simp [A.polarFactor_apply_of_mem_ker hx']
-
-/-- Composing with a linear isometric equivalence on the right composes the canonical polar
-factor: the polar factor of `A e` is `U e`. -/
-@[simp]
-theorem polarFactor_comp_linearIsometryEquiv (A : F →ₗ[𝕜] G) (e : E ≃ₗᵢ[𝕜] F) :
-    (A ∘ₗ e.toLinearMap).polarFactor = A.polarFactor ∘ₗ e.toLinearMap := by
-  refine ((A ∘ₗ e.toLinearMap).eq_polarFactor ?_ fun x hx ↦ ?_).symm
-  · rw [operatorAbs_comp_linearIsometryEquiv]
-    ext x
-    simp
-  · exact A.polarFactor_apply_of_mem_ker hx
-
 /-- Composing with the adjoint `K†` of an isometric embedding `K` on the right conjugates the
 modulus: `|A K†| = K |A| K†`. -/
 theorem operatorAbs_comp_adjoint_linearIsometry (A : F →ₗ[𝕜] G) (K : F →ₗᵢ[𝕜] E) :
@@ -427,6 +392,25 @@ theorem operatorAbs_comp_adjoint_linearIsometry (A : F →ₗ[𝕜] G) (K : F �
   simp only [comp_apply] at hA
   simp [hA]
 
+/-- Composing with a linear isometric equivalence on the right conjugates the modulus:
+`|A e| = e⁻¹ |A| e`. -/
+theorem operatorAbs_comp_linearIsometryEquiv (A : F →ₗ[𝕜] G) (e : E ≃ₗᵢ[𝕜] F) :
+    (A ∘ₗ e.toLinearMap).operatorAbs = e.symm.toLinearMap ∘ₗ A.operatorAbs ∘ₗ e.toLinearMap := by
+  have he : adjoint e.symm.toLinearIsometry.toLinearMap = e.toLinearMap :=
+    e.symm.adjoint_toLinearMap_eq_symm
+  rw [← he]
+  exact A.operatorAbs_comp_adjoint_linearIsometry e.symm.toLinearIsometry
+
+/-- Composing with an isometric embedding on the left composes the canonical polar factor:
+the polar factor of `W A` is `W U`. -/
+@[simp]
+theorem polarFactor_linearIsometry_comp (W : F →ₗᵢ[𝕜] G) (A : E →ₗ[𝕜] F) :
+    (W.toLinearMap ∘ₗ A).polarFactor = W.toLinearMap ∘ₗ A.polarFactor := by
+  refine ((W.toLinearMap ∘ₗ A).eq_polarFactor ?_ fun x hx ↦ ?_).symm
+  · rw [operatorAbs_linearIsometry_comp, comp_assoc, polarFactor_comp_operatorAbs]
+  · have hx' : A x = 0 := W.injective (by simpa using hx)
+    simp [A.polarFactor_apply_of_mem_ker hx']
+
 /-- Composing with the adjoint `K†` of an isometric embedding `K` on the right composes the
 canonical polar factor: the polar factor of `A K†` is `U K†`. -/
 @[simp]
@@ -436,6 +420,16 @@ theorem polarFactor_comp_adjoint_linearIsometry (A : F →ₗ[𝕜] G) (K : F �
   · ext x
     simp [operatorAbs_comp_adjoint_linearIsometry]
   · exact A.polarFactor_apply_of_mem_ker hx
+
+/-- Composing with a linear isometric equivalence on the right composes the canonical polar
+factor: the polar factor of `A e` is `U e`. -/
+@[simp]
+theorem polarFactor_comp_linearIsometryEquiv (A : F →ₗ[𝕜] G) (e : E ≃ₗᵢ[𝕜] F) :
+    (A ∘ₗ e.toLinearMap).polarFactor = A.polarFactor ∘ₗ e.toLinearMap := by
+  have he : adjoint e.symm.toLinearIsometry.toLinearMap = e.toLinearMap :=
+    e.symm.adjoint_toLinearMap_eq_symm
+  rw [← he]
+  exact A.polarFactor_comp_adjoint_linearIsometry e.symm.toLinearIsometry
 
 /-- The modulus is natural under conjugation by a linear isometric equivalence. -/
 theorem operatorAbs_conj (e : E ≃ₗᵢ[𝕜] F) (T : E →ₗ[𝕜] E) :

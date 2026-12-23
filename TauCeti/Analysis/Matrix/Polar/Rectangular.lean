@@ -21,9 +21,10 @@ decomposition of linear maps directly to rectangular matrices of any rank.
 For a matrix of full column rank, the polar factor `U` has orthonormal columns
 (`Uᴴ * U = 1`) and preserves norms on the whole domain.
 
-The polar factor can be read off a compact singular value decomposition. Multiplying by matrices
-with orthonormal columns on both sides transforms it in the same way: the polar factor of
-`U S Vᴴ` is `U` times the polar factor of `S` times `Vᴴ` when `Uᴴ U = 1` and `Vᴴ V = 1`
+The polar factor can be read off a compact singular value decomposition. If `U` and `V` have
+orthonormal columns (`Uᴴ U = 1` and `Vᴴ V = 1`), then multiplying by `U` on the left and by `Vᴴ` on
+the right transforms it in the same way: for any rectangular `S`, the polar factor of `U S Vᴴ` is
+`U` times the polar factor of `S` times `Vᴴ`
 (`Matrix.polarFactor_mul_mul_conjTranspose`). A positive definite matrix has polar factor `1`
 (`Matrix.PosDef.polarFactor_eq_one`). Hence if `A = U Σ Vᴴ` with `Σ` diagonal with positive
 entries, then the polar factor of `A` is `U Vᴴ`
@@ -82,21 +83,17 @@ open scoped ComplexOrder
 
 variable {r : Type*} [Fintype r] [DecidableEq r]
 
-/-- Multiplying by matrices with orthonormal columns on both sides, `U` on the left and `Vᴴ` on the
-right, transforms the canonical polar factor in the same way: the polar factor of `U S Vᴴ` is
-`U U_S Vᴴ`. -/
-theorem polarFactor_mul_mul_conjTranspose {U : Matrix m r 𝕜} {V : Matrix n r 𝕜}
-    (hU : Uᴴ * U = 1) (hV : Vᴴ * V = 1) (S : Matrix r r 𝕜) :
-    (U * S * Vᴴ).polarFactor = U * S.polarFactor * Vᴴ := by
+/-- If `U` and `V` have orthonormal columns, then multiplying by `U` on the left and by `Vᴴ` on the
+right transforms the canonical polar factor in the same way: the polar factor of `U S Vᴴ` is
+`U U_S Vᴴ`, where `U_S` is the polar factor of `S`. The middle factor `S` may be rectangular. -/
+theorem polarFactor_mul_mul_conjTranspose {s : Type*} [Fintype s] [DecidableEq s]
+    {U : Matrix m r 𝕜} {V : Matrix n s 𝕜} (hU : Uᴴ * U = 1) (hV : Vᴴ * V = 1)
+    (S : Matrix r s 𝕜) : (U * S * Vᴴ).polarFactor = U * S.polarFactor * Vᴴ := by
   apply toEuclideanLin.injective
-  have hU' : (toEuclideanLinearIsometry hU).toLinearMap = toEuclideanLin U :=
-    LinearMap.ext fun x ↦ by simp
-  have hV' : (toEuclideanLinearIsometry hV).toLinearMap = toEuclideanLin V :=
-    LinearMap.ext fun x ↦ by simp
-  rw [toEuclideanLin_polarFactor, toEuclideanLin_mul_conjTranspose,
-    toEuclideanLin_mul_conjTranspose, toLpLin_mul_same, toLpLin_mul_same, ← hU', ← hV',
-    LinearMap.polarFactor_comp_adjoint_linearIsometry, LinearMap.polarFactor_linearIsometry_comp,
-    toEuclideanLin_polarFactor]
+  simp only [toEuclideanLin_polarFactor, toEuclideanLin_mul_conjTranspose]
+  simp only [toLpLin_mul_same, toEuclideanLin_polarFactor,
+    ← toEuclideanLinearIsometry_toLinearMap hU, ← toEuclideanLinearIsometry_toLinearMap hV,
+    LinearMap.polarFactor_comp_adjoint_linearIsometry, LinearMap.polarFactor_linearIsometry_comp]
 
 /-- The canonical polar factor of a positive definite matrix is the identity. -/
 theorem PosDef.polarFactor_eq_one {S : Matrix r r 𝕜} (hS : S.PosDef) : S.polarFactor = 1 := by
