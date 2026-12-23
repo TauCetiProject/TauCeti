@@ -76,7 +76,7 @@ theorem exists_isEF1_of_monotone {ι α R : Type*} [DecidableEq ι] [Nonempty ι
     (u : ι → Finset α → R) (hu : ∀ i, Monotone (u i)) :
     ∃ a : α → ι, IsEF1 u a := by
   by_cases hfin : Finite ι
-  · haveI : Fintype ι := Fintype.ofFinite ι
+  · have : Fintype ι := Fintype.ofFinite ι
     suffices ∀ S : Finset α, ∃ a : α → ι, IsEF1On u S a from this Finset.univ
     intro S
     induction S using Finset.induction_on with
@@ -89,12 +89,12 @@ theorem exists_isEF1_of_monotone {ι α R : Type*} [DecidableEq ι] [Nonempty ι
           {b : α → ι | IsEF1On u S b} (Set.toFinite _) ih
       have hunenv : ∃ i, ∀ j, u j (S.filter (a · = i)) ≤ u j (S.filter (a · = j)) := by
         by_contra h
-        push_neg at h
+        push Not at h
         choose f hf using h
         obtain ⟨c, hc, hcs⟩ := (Set.mapsTo_univ f Set.univ).exists_isCycle
           (fun j _ heq => lt_irrefl _ (heq ▸ hf j)) Set.univ_nonempty
         have hfb : ∀ k, S.filter ((c ∘ a) · = k) = S.filter (a · = c.symm k) := fun k =>
-          Finset.filter_congr fun _ _ => c.apply_eq_iff_eq_symm_apply
+          Finset.filter_congr fun _ _ => c.eq_symm_apply.symm
         have hge : ∀ k, u k (S.filter (a · = k)) ≤ u k (S.filter ((c ∘ a) · = k)) := fun k => by
           rw [hfb]
           by_cases hk : c.symm k ∈ c.supportFinset
@@ -107,33 +107,34 @@ theorem exists_isEF1_of_monotone {ι α R : Type*} [DecidableEq ι] [Nonempty ι
           rcases ha_ef1 i (c.symm j) with hle | ⟨g, hg, hle⟩
           · exact Or.inl (hle.trans (hge i))
           · exact Or.inr ⟨g, hg, hle.trans (hge i)⟩
-        have hle := ha_max ha'_ef1 hge
         obtain ⟨j₀, hj₀⟩ := hc.nonempty_supportFinset
         have hcj : c.symm (f j₀) = j₀ := by rw [← (hcs j₀ hj₀).2, c.symm_apply_apply]
-        have hle0 := hle (f j₀)
+        have hle0 : u (f j₀) (S.filter ((c ∘ a) · = f j₀)) ≤ u (f j₀) (S.filter (a · = f j₀)) :=
+          ha_max ha'_ef1 hge (f j₀)
         rw [hfb, hcj] at hle0
         exact not_le_of_gt (hf j₀) hle0
       obtain ⟨i₀, hi₀⟩ := hunenv
       let a' : α → ι := Function.update a g₀ i₀
+      have hS : ∀ k, S.filter (a' · = k) = S.filter (a · = k) := fun k =>
+        Finset.filter_congr fun g hg => by
+          simp [a', Function.update_of_ne (show g ≠ g₀ from fun h => hg₀ (h ▸ hg))]
       have hins : ∀ k, (insert g₀ S).filter (a' · = k) =
           if i₀ = k then insert g₀ (S.filter (a · = k)) else S.filter (a · = k) := fun k => by
-        rw [Finset.filter_insert, Finset.filter_congr fun g hg => by
-          simp [a', Function.update_of_ne (fun h => hg₀ (h ▸ hg))]]
-        simp [a']
+        rw [Finset.filter_insert, hS]; simp [a']
       have hmono : ∀ i, u i (S.filter (a · = i)) ≤ u i ((insert g₀ S).filter (a' · = i)) := fun i =>
         by rw [hins]; split_ifs; exact hu i (Finset.subset_insert _ _); exact le_rfl
       refine ⟨a', fun i j => ?_⟩
       by_cases hj : j = i₀
       · subst hj
-        refine Or.inr ⟨g₀, by rw [hins, if_pos rfl]; exact Finset.mem_insert_self _ _, ?_⟩
+        refine Or.inr ⟨g₀, by simp [hins], ?_⟩
         have hg₀' : g₀ ∉ S.filter (a · = j) := fun h => hg₀ (Finset.mem_filter.mp h).1
-        rw [hins, if_pos rfl, Finset.erase_insert hg₀']
+        simp only [hins, ↓reduceIte, Finset.erase_insert hg₀']
         exact (hi₀ i).trans (hmono i)
-      · rw [hins, if_neg (Ne.symm hj)]
+      · simp only [hins, Ne.symm hj, ↓reduceIte]
         rcases ha_ef1 i j with hle | ⟨g, hg, hle⟩
         · exact Or.inl (hle.trans (hmono i))
         · exact Or.inr ⟨g, hg, hle.trans (hmono i)⟩
-  · haveI : Infinite ι := ⟨hfin⟩
+  · have : Infinite ι := ⟨hfin⟩
     let a : α → ι := fun g => Infinite.natEmbedding ι (Fintype.equivFin α g)
     have ha : Function.Injective a := (Infinite.natEmbedding ι).injective.comp
       (Fin.val_injective.comp (Fintype.equivFin α).injective)
