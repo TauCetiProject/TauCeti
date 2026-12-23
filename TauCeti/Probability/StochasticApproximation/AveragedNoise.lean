@@ -10,17 +10,18 @@ public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
 public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 public import Mathlib.Probability.Process.Filtration
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
+import TauCeti.Analysis.SpecificLimits.Cesaro.Basic
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.Probability.Martingale.Difference.Hilbert
 
 /-!
 # The noise term of the averaged stochastic approximation iterate
 
-In averaged stochastic approximation the noise `ξ i` enters `t` times the averaged error through
-a deterministic gain matrix `B^t_i`, and the averaged error is compared with
-`-A⁻¹ t^(-1/2) ∑_{i < t} ξ i`, the term whose limit law is Gaussian. Their difference contains the
-noise term `t^(-1/2) ∑_{i < t} (B^t_i - A⁻¹) ξ i`, and this file shows that such terms tend to `0`
-in probability once the gains approach `A⁻¹` in Cesàro mean.
+In averaged stochastic approximation the noise `ξ i` enters `t` times the averaged error as
+`-B^t_i ξ i` for a deterministic gain matrix `B^t_i`, and `√t` times the averaged error is compared
+with `-A⁻¹ t^(-1/2) ∑_{i < t} ξ i`, the term whose limit law is Gaussian. Up to sign, their
+difference contains the noise term `t^(-1/2) ∑_{i < t} (B^t_i - A⁻¹) ξ i`, and this file shows
+that such terms tend to `0` in probability once the gains approach `A⁻¹` in Cesàro mean.
 
 Let `ξ i` be martingale differences for a filtration `ℱ` (each `ξ i` is `ℱ (i + 1)`-measurable and
 square-integrable, with `P[ξ i | ℱ i] = 0`) whose second moments are bounded by `C`, and let
@@ -124,13 +125,9 @@ theorem tendstoInMeasure_inv_sqrt_smul_sum_range_toEuclideanLin {n : Type*} [Fin
     TendstoInMeasure P
       (fun (t : ℕ) ω ↦ (√t)⁻¹ • ∑ i ∈ range t, Matrix.toEuclideanLin (M t i) (ξ i ω)) atTop 0 := by
   obtain ⟨C, hC⟩ := hM
-  have hsq : Tendsto (fun t : ℕ ↦ (t : ℝ)⁻¹ * ∑ i ∈ range t, ‖M t i‖ ^ 2) atTop (𝓝 0) := by
-    refine squeeze_zero (fun t ↦ mul_nonneg (inv_nonneg.2 t.cast_nonneg)
-      (sum_nonneg fun _ _ ↦ sq_nonneg _)) (fun t ↦ ?_) (by simpa using hcesaro.const_mul C)
-    rw [mul_left_comm C, mul_sum _ _ C]
-    gcongr with i hi
-    rw [sq]
-    exact mul_le_mul_of_nonneg_right (hC t i (mem_range.1 hi)) (norm_nonneg _)
+  have hsq : Tendsto (fun t : ℕ ↦ (t : ℝ)⁻¹ * ∑ i ∈ range t, ‖M t i‖ ^ 2) atTop (𝓝 0) :=
+    tendsto_cesaro_sq_of_tendsto_cesaro_abs (a := fun t i ↦ ‖M t i‖)
+      (fun t i hi ↦ (abs_norm _).trans_le (hC t i hi)) (by simpa only [abs_norm] using hcesaro)
   have happly (A : Matrix n n ℝ) (x : EuclideanSpace ℝ n) :
       Matrix.toEuclideanCLM (n := n) (𝕜 := ℝ) A x = Matrix.toEuclideanLin A x :=
     LinearMap.congr_fun (Matrix.coe_toEuclideanCLM_eq_toEuclideanLin A) x

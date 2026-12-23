@@ -9,6 +9,7 @@ public import Mathlib.Probability.Martingale.Basic
 public import TauCeti.MeasureTheory.Function.ConditionalExpectation.CondexpL2
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.OperatorField
 import TauCeti.MeasureTheory.Function.Holder
+import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.Probability.Martingale.Difference.Series
 
 /-!
@@ -150,8 +151,6 @@ theorem eLpNorm_sum_range_apply_sq_le [SigmaFiniteFiltration μ ℱ] {E : Type*}
   gcongr with s
   rw [← mul_pow]
   gcongr
-  simpa [ENNReal.smul_def, eNorm_eq_nnNorm] using eLpNorm_le_nnreal_smul_eLpNorm_of_ae_le_mul'
-    ((L s).continuous.comp_aestronglyMeasurable (hY₂ s).aestronglyMeasurable) (c := ‖L s‖₊)
-    (ae_of_all _ fun ω ↦ (L s).le_opENorm (Y s ω)) 2
+  exact (L s).eLpNorm_comp_le
 
 end TauCeti.MeasureTheory
