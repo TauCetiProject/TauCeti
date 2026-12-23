@@ -11,6 +11,7 @@ import Mathlib.Topology.Instances.EReal.Lemmas
 import Mathlib.Topology.Semicontinuity.Basic
 import TauCeti.Data.EReal.Operations
 import TauCeti.MeasureTheory.Measure.Tilted
+import TauCeti.Probability.LargeDeviations.RateFunction
 import TauCeti.Topology.Instances.EReal
 
 /-!
@@ -211,12 +212,7 @@ theorem HasLDP.tilted [OpensMeasurableSpace X]
       ENNReal.log (∫⁻ x, ENNReal.ofReal (Real.exp (F x / ε i)) ∂μ i))) l (𝓝 (-(c : EReal))) :=
     (continuous_neg.tendsto _).comp (hc ▸ (h.laplacePrinciple hε).tendsto F)
   -- The measures are eventually finite, by the upper bound on `univ`.
-  have hfin : ∀ᶠ i in l, μ i Set.univ < ⊤ := by
-    have hlt := (h.upper_bound Set.univ isClosed_univ).trans_lt
-      ((EReal.neg_le.2 (by simpa using EReal.coe_ennreal_nonneg _)).trans_lt EReal.zero_lt_top)
-    filter_upwards [eventually_lt_of_limsup_lt hlt, h.eventually_pos] with i hi hpos
-    refine lt_top_iff_ne_top.2 fun htop => hi.ne ?_
-    rw [htop, ENNReal.log_top, EReal.coe_mul_top_of_pos (NNReal.coe_pos.2 hpos)]
+  have hfin : ∀ᶠ i in l, μ i Set.univ < ⊤ := h.eventually_measure_univ_lt_top
   have hlog (A : Set X) :
       (fun i => ((ε i : ℝ) : EReal) * ENNReal.log ((μ i).tilted (fun x => F x / ε i) A)) =ᶠ[l]
         (fun i => ((ε i : ℝ) : EReal) *
