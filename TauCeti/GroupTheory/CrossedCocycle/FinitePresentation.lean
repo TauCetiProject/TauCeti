@@ -120,6 +120,10 @@ theorem relatorIdeal_pointsFunctor {H : Type v} [CommRing H] [_root_.HopfAlgebra
           algebraMap k T (Coalgebra.counit a) = t} := by
   have key (p : WithConv (H →ₐ[k] T)) :
       ((HopfAlgebra.pointsCorepresentableBy (R := k) H).homEquiv.symm p).hom = p.ofConv :=
+    -- The lemmas are chained as terms: `rw [pointsCorepresentableBy_homEquiv]` leaves an
+    -- equivalence onto `(pointsFunctor ⋙ forget GrpCat).obj T`, which is `WithConv (H →ₐ[k] T)`
+    -- only through the semireducible `Functor.comp`, `forget` and `pointsFunctor`, so
+    -- `rw [pointsHomEquiv_symm_apply]` does not find its pattern.
     (congrArg (fun q : (CommAlgCat.of k H ⟶ T) ≃ WithConv (H →ₐ[k] T) ↦ (q.symm p).hom)
       (HopfAlgebra.pointsCorepresentableBy_homEquiv H T)).trans <|
         (congrArg CommAlgCat.Hom.hom (HopfAlgebra.pointsHomEquiv_symm_apply H p)).trans
@@ -268,11 +272,11 @@ end Corepresentable
 
 section Finiteness
 
-variable {k : Type u} [CommRing k] {Γ : Type w} [Group Γ]
-  {P : CommAlgCat.{u} k ⥤ _root_.GrpCat.{u₁}} {φ : ∀ X, Γ →* MulAut (P.obj X)}
-  {hφ : ∀ ⦃X Y : CommAlgCat.{u} k⦄ (g : X ⟶ Y) (γ : Γ) (n : P.obj X),
+variable {k : Type v} [CommRing k] {Γ : Type w} [Group Γ]
+  {P : CommAlgCat.{max u v} k ⥤ _root_.GrpCat.{u₁}} {φ : ∀ X, Γ →* MulAut (P.obj X)}
+  {hφ : ∀ ⦃X Y : CommAlgCat.{max u v} k⦄ (g : X ⟶ Y) (γ : Γ) (n : P.obj X),
     P.map g (φ X γ n) = φ Y γ (P.map g n)}
-  {A B : CommAlgCat.{u} k} (E : (crossedCocycleFunctor P φ hφ).CorepresentableBy A)
+  {A B : CommAlgCat.{max u v} k} (E : (crossedCocycleFunctor P φ hφ).CorepresentableBy A)
   (e : (P ⋙ forget _root_.GrpCat).CorepresentableBy B)
 
 include E e
@@ -283,7 +287,8 @@ and `B` is of finite type, then `A` is of finite type. -/
 theorem finiteType_of_corepresentableBy [Group.FG Γ] [Algebra.FiniteType k B] :
     Algebra.FiniteType k A := by
   obtain ⟨I, _, f, hf⟩ := Group.fg_iff_exists_freeGroup_hom_surjective_finite.1 ‹Group.FG Γ›
-  have : Algebra.FiniteType k (∐ fun _ : I ↦ B : CommAlgCat.{u} k) :=
+  have := CommAlgCat.hasFiniteCoproducts.{u} k
+  have : Algebra.FiniteType k (∐ fun _ : I ↦ B : CommAlgCat.{max u v} k) :=
     (coproductIsCoproduct fun _ : I ↦ B).finiteType_pt
   let E₀ := corepresentableBySigma P (fun X ↦ (φ X).comp f) (fun _ _ g δ n ↦ hφ g (f δ) n) e
   exact .equiv inferInstance <| CommAlgCat.algEquivOfIso <|
@@ -297,7 +302,8 @@ theorem finitePresentation_of_corepresentableBy [Group.IsFinitelyPresented Γ]
     [Algebra.FinitePresentation k B] : Algebra.FinitePresentation k A := by
   obtain ⟨n, f, hf, rels, hfin, hrels⟩ := Group.IsFinitelyPresented.out (G := Γ)
   have := hfin.to_subtype
-  have : Algebra.FinitePresentation k (∐ fun _ : Fin n ↦ B : CommAlgCat.{u} k) :=
+  have := CommAlgCat.hasFiniteCoproducts.{u} k
+  have : Algebra.FinitePresentation k (∐ fun _ : Fin n ↦ B : CommAlgCat.{max u v} k) :=
     (coproductIsCoproduct fun _ : Fin n ↦ B).finitePresentation_pt
   let E₀ := corepresentableBySigma P (fun X ↦ (φ X).comp f) (fun _ _ g δ n ↦ hφ g (f δ) n) e
   have := finitePresentation_quotient_relatorIdeal P _ _ e E₀ rels
