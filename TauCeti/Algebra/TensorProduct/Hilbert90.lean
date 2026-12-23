@@ -24,10 +24,10 @@ H¹(Gal(L/K), (L ⊗[K] A)ˣ) = 0.
 ```
 
 For `A = K` this is Noether's form of Hilbert's Theorem 90. For `A = ∏ᵢ Kᵢ`, a finite product of
-finite field extensions of `K`, the group `(L ⊗[K] A)ˣ` is the group of `L`-points of the torus
-`∏ᵢ Res_{Kᵢ/K} 𝔾ₘ`, and the usual proof combines Shapiro's lemma with Hilbert's Theorem 90 for the
-factors of `L ⊗[K] Kᵢ`. The proof here does not decompose `L ⊗[K] A`. So it needs no embedding of
-`Kᵢ` in `L`, and `A` can be infinite-dimensional or nonreduced.
+finite separable field extensions of `K`, the group `(L ⊗[K] A)ˣ` is the group of `L`-points of
+the torus `∏ᵢ Res_{Kᵢ/K} 𝔾ₘ`, and the usual proof combines Shapiro's lemma with Hilbert's
+Theorem 90 for the factors of `L ⊗[K] Kᵢ`. The proof here does not decompose `L ⊗[K] A`. So it
+needs no embedding of `Kᵢ` in `L`, and `A` can be infinite-dimensional or nonreduced.
 
 As in Noether's proof, a cocycle `f` is split by a unit of the form `∑ σ, f σ * σ • w`. Two facts
 replace the arguments that use that `L` is a field. Independence of characters gives, for each
@@ -120,7 +120,8 @@ theorem isUnit_of_forall_dvd_smul [Algebra.IsInvariant K L Gal(L/K)] {x : L ⊗[
       ?_ (map_zero _) (fun y z _ _ hy hz ↦ by rw [map_add, hy, hz, add_zero])
       (fun c y _ hy ↦ ?_) hmem
     · rintro _ ⟨a, ha, rfl⟩
-      have ham : Ideal.Quotient.mk m a = 0 := Ideal.Quotient.eq_zero_iff_mem.2 (hIm ha)
+      have haI : a ∈ I := by simpa [I, Ideal.mem_comap] using ha
+      have ham : Ideal.Quotient.mk m a = 0 := Ideal.Quotient.eq_zero_iff_mem.2 (hIm haI)
       simp [ham]
     · have hcy : c • y = algebraMap L (L ⊗[K] A) c * y := Algebra.smul_def c y
       rw [hcy, map_mul, hy, mul_zero]

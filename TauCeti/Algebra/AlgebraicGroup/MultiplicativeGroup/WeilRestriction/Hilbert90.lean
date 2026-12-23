@@ -72,12 +72,15 @@ theorem exists_eq_inv_mul_mapValue_multiplicativeGroup [FiniteDimensional F L] [
     | add x y hx hy => rw [map_add, map_add, hx, hy, map_add, ScalarAut.smul_add_tensor]
   let e : WithConv (WeilRestriction K B B[T;T⁻¹] →ₐ[K] L) ≃* (L ⊗[F] (F ⊗[K] B))ˣ :=
     (multiplicativeGroupPoints K B L).trans (Units.mapEquiv ψ.toMulEquiv)
+  have he_val (p : WithConv (WeilRestriction K B B[T;T⁻¹] →ₐ[K] L)) :
+      (e p : L ⊗[F] (F ⊗[K] B)) = ψ (multiplicativeGroupPoints K B L p : (B ⊗[K] L)ˣ) := by
+    simp [e]
   have he (γ : Gal(L/F)) (p : WithConv (WeilRestriction K B B[T;T⁻¹] →ₐ[K] L)) :
       e (AlgHom.mapValue (γ.restrictScalars K : L →ₐ[K] L) p) = γ • e p := by
     refine Units.ext ?_
-    rw [AlgHom.mapValue_apply]
-    exact (congrArg (fun u : (B ⊗[K] L)ˣ ↦ ψ u) (multiplicativeGroupPoints_naturality _ p)).trans
-      (hψ γ _)
+    rw [Units.coe_smul, he_val, he_val, AlgHom.mapValue_apply, multiplicativeGroupPoints_naturality,
+      Units.coe_map]
+    exact hψ γ _
   have : IsArtinianRing (F ⊗[K] B) := IsArtinianRing.of_finite F (F ⊗[K] B)
   obtain ⟨u, hu⟩ := ScalarAut.isMulCoboundary₁_of_isMulCocycle₁ (f := fun γ ↦ e (c γ))
     fun γ δ ↦ by
@@ -88,8 +91,8 @@ theorem exists_eq_inv_mul_mapValue_multiplicativeGroup [FiniteDimensional F L] [
   rw [map_mul, he, e.apply_symm_apply, ← hγ]
   exact mul_div_cancel u (γ • u)
 
-/-- The theorem applies to the torus `∏ᵢ Res_{Eᵢ/K} 𝔾ₘ` of a finite family of finite extensions
-`Eᵢ/K`, without a map from `Eᵢ` to `L`. -/
+/-- The theorem applies to the group `∏ᵢ Res_{Eᵢ/K} 𝔾ₘ` of a finite family of finite extensions
+`Eᵢ/K`, without a map from `Eᵢ` to `L`. This group is a torus when each `Eᵢ/K` is separable. -/
 example {ι : Type*} [Finite ι] (E : ι → Type*) [∀ i, Field (E i)] [∀ i, Algebra K (E i)]
     [∀ i, FiniteDimensional K (E i)] [FiniteDimensional F L] [IsGalois F L]
     (c : Gal(L/F) → WithConv (WeilRestriction K (∀ i, E i) (∀ i, E i)[T;T⁻¹] →ₐ[K] L))
