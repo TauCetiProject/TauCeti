@@ -87,8 +87,6 @@ a sign.
   `Ideal.Filtration.detLineEquivDetSubquotient`, and its value for one step.
 * `Ideal.Filtration.detLineRefine_zero_tmul`, `Ideal.Filtration.detLineRefine_succ_tmul`: the
   recursion that computes `Ideal.Filtration.detLineRefine`.
-* `Ideal.Filtration.detLineRefine_trans_tmul`, `Ideal.Filtration.detLineRefineOfEqZero_trans`:
-  invariance under refinement is compatible with refining twice.
 * `Ideal.Filtration.detLineRefineOfEqZero_eq_detLineEquivOfSmulLe`: when `I • N 0 ≤ N h`, invariance
   under refinement is the comparison of filtrations with the same ends.
 * `Ideal.Filtration.detLineEquivOfSmulLe_refl`, `Ideal.Filtration.detLineEquivOfSmulLe_symm`,
@@ -331,16 +329,6 @@ theorem detLineExtend_succ_tmul (hab : a ≤ b) (h : I • F.N a ≤ F.N (b + 1)
       F.detLineSuccEquiv b (detLineExtend hab (h.trans (F.mono b)) (x ⊗ₜ v) ⊗ₜ u) := by
   rw [detLineExtend, Nat.leRec_succ _ _ hab]
   simp [detLineExtend]
-
-/-- Extending the line by one step appends the last factor. -/
-theorem detLineExtend_le_succ_tmul (x : F.detLine a) (u : F.detSubquotient (F.smul_le a)) :
-    detLineExtend a.le_succ (F.smul_le a) (x ⊗ₜ u) = F.detLineSuccEquiv a (x ⊗ₜ u) := by
-  have hu : u = detSubquotientEquiv le_rfl a.le_succ (F.smul_le a) (u ⊗ₜ
-      (projectiveDeterminantEquivOfSubsingleton (A ⧸ I) (F.ReducedSubquotient a a)).symm 1) := by
-    simp
-  conv_lhs => rw [hu]
-  rw [detLineExtend_succ_tmul le_rfl, detLineExtend_self_tmul, LinearEquiv.apply_symm_apply,
-    one_smul]
 
 /-- **Extending the line in two steps**: for `a ≤ b ≤ c`, extending `x` by the determinant of
 `N a / N c` is extending it first by the determinant of `N a / N b` and then by that of
@@ -609,78 +597,6 @@ theorem detLineRefine_succ_tmul {h : ℕ} (hs : ∀ i < h + 1, s i ≤ s (i + 1)
             (by simpa using hF (h + 1) le_rfl)).projectiveDeterminantCongr u) := by
   simp [detLineRefine, detLineRefineSucc]
 
-/-- Refinement commutes with extending the line: if `F` is refined by `G`, the determinant of
-`N a / N b` of `F`, read in the subquotient `N (s a) / N (s b)` of `G`, extends the line of the
-first `s a` steps of `G`. -/
-theorem detLineRefine_detLineExtend_tmul (hab : a ≤ b) (hs : ∀ i < b, s i ≤ s (i + 1))
-    (hF : ∀ i ≤ b, F.N i = G.N (s i)) (hsab : s a ≤ s b) (h : I • F.N a ≤ F.N b)
-    (h' : I • G.N (s a) ≤ G.N (s b)) (x : G.detLine (s 0)) (y : F.detLine a)
-    (v : F.detSubquotient h) :
-    haveI := projective_reducedSubquotient h
-    haveI := projective_reducedSubquotient h'
-    detLineRefine hs hF (x ⊗ₜ detLineExtend hab h (y ⊗ₜ v)) =
-      detLineExtend hsab h'
-        (detLineRefine (fun i hi ↦ hs i (hi.trans_le hab)) (fun i hi ↦ hF i (hi.trans hab))
-            (x ⊗ₜ y) ⊗ₜ
-          (reducedSubquotientCongr F G (.refl A M) (by simpa using hF a hab)
-            (by simpa using hF b le_rfl)).projectiveDeterminantCongr v) := by
-  induction b, hab using Nat.le_induction with
-  | base => simp
-  | succ b hab ih =>
-    have hsb : s a ≤ s b := monotoneOn_of_le_succ Set.ordConnected_Iic
-      (fun i _ _ hi ↦ hs i hi) (Set.mem_Iic.2 (hab.trans b.le_succ)) (Set.mem_Iic.2 b.le_succ) hab
-    have hI : I • G.N (s a) ≤ G.N (s b) := by
-      rw [← hF a (hab.trans b.le_succ), ← hF b b.le_succ]
-      exact h.trans (F.mono b)
-    obtain ⟨t, rfl⟩ := (detSubquotientEquiv hab b.le_succ h).surjective v
-    induction t using TensorProduct.inductionOn with
-    | add t t' ht ht' => simp only [map_add, tmul_add, ht, ht']
-    | tmul u w =>
-      rw [detLineExtend_succ_tmul, detLineRefine_succ_tmul,
-        ih (fun i hi ↦ hs i (hi.trans b.lt_succ_self)) (fun i hi ↦ hF i (hi.trans b.le_succ)) hsb
-          (h.trans (F.mono b)) hI,
-        projectiveDeterminantCongr_detSubquotientEquiv_tmul (.refl A M) hab b.le_succ h hsb
-          (hs b b.lt_succ_self) h' _ (by simpa using hF b b.le_succ),
-        detLineExtend_trans_tmul]
-
-/-- **Refining twice**: if `F` is refined by `G` along `s`, and `G` by `H` along `t`, the two
-invariances under refinement compose to the one for `F` and `H` along `t ∘ s`. -/
-theorem detLineRefine_trans_tmul {H : I.Filtration M} [H.HasFiniteProjectiveGradedPieces]
-    {t : ℕ → ℕ} {h : ℕ} (hs : ∀ i < h, s i ≤ s (i + 1)) (hF : ∀ i ≤ h, F.N i = G.N (s i))
-    (ht : ∀ i < s h, t i ≤ t (i + 1)) (hG : ∀ i ≤ s h, G.N i = H.N (t i)) (z : H.detLine (t 0))
-    (x : G.detLine (s 0)) (y : F.detLine h) :
-    have hs' : MonotoneOn s (Set.Iic h) :=
-      monotoneOn_of_le_succ Set.ordConnected_Iic fun i _ _ hi ↦ hs i hi
-    have ht' : MonotoneOn t (Set.Iic (s h)) :=
-      monotoneOn_of_le_succ Set.ordConnected_Iic fun i _ _ hi ↦ ht i hi
-    have h₀ : s 0 ≤ s h := hs' (Set.mem_Iic.2 h.zero_le) Set.self_mem_Iic h.zero_le
-    detLineRefine ht hG (z ⊗ₜ detLineRefine hs hF (x ⊗ₜ y)) =
-      detLineRefine (s := fun i ↦ t (s i))
-        (fun i hi ↦ ht' (hs' hi.le Set.self_mem_Iic hi.le) (hs' hi Set.self_mem_Iic hi) (hs i hi))
-        (fun i hi ↦ (hF i hi).trans (hG _ (hs' hi Set.self_mem_Iic hi)))
-        (detLineRefine (fun i hi ↦ ht i (hi.trans_le h₀)) (fun i hi ↦ hG i (hi.trans h₀))
-          (z ⊗ₜ x) ⊗ₜ y) := by
-  intro hs' ht' h₀
-  induction h with
-  | zero => simp
-  | succ h ih =>
-    have hh : s h ≤ s (h + 1) := hs h h.lt_succ_self
-    have hI := smul_N_le_of_refinement (hF h h.le_succ) (hF (h + 1) le_rfl)
-    have hI' : I • H.N (t (s h)) ≤ H.N (t (s (h + 1))) := by rwa [← hG _ hh, ← hG _ le_rfl]
-    obtain ⟨y, rfl⟩ := (F.detLineSuccEquiv h).surjective y
-    induction y using TensorProduct.inductionOn with
-    | add y y' hy hy' => simp only [map_add, tmul_add, hy, hy']
-    | tmul y u =>
-      have := projective_reducedSubquotient (F.smul_le h)
-      have := projective_reducedSubquotient hI
-      have := projective_reducedSubquotient hI'
-      rw [detLineRefine_succ_tmul, detLineRefine_succ_tmul,
-        detLineRefine_detLineExtend_tmul hh ht hG (ht' hh Set.self_mem_Iic hh) hI hI',
-        ih (fun i hi ↦ hs i (hi.trans h.lt_succ_self)) (fun i hi ↦ hF i (hi.trans h.le_succ))
-          (fun i hi ↦ ht i (hi.trans_le hh)) (fun i hi ↦ hG i (hi.trans hh)),
-        ← LinearEquiv.trans_apply, ← LinearEquiv.projectiveDeterminantCongr_trans]
-      simp only [reducedSubquotientCongr_trans, LinearEquiv.trans_refl]
-
 /-- If the first `h` steps of `F` are the steps `0 = s 0 ≤ s 1 ≤ ⋯ ≤ s h` of `G`, the determinant
 line of the first `h` steps of `F` is that of the first `s h` steps of `G`. -/
 noncomputable def detLineRefineOfEqZero {h : ℕ} (hs : ∀ i < h, s i ≤ s (i + 1))
@@ -698,58 +614,6 @@ theorem detLineRefineOfEqZero_apply {h : ℕ} (hs : ∀ i < h, s i ≤ s (i + 1)
     detLineRefineOfEqZero hs hF h₀ x =
       detLineRefine hs hF (PiTensorProduct.tprod (A ⧸ I) isEmptyElim ⊗ₜ x) := by
   simp [detLineRefineOfEqZero]
-
-/-- Refining a filtration by itself does not change the line. -/
-@[simp]
-theorem detLineRefineOfEqZero_refl (h : ℕ) :
-    detLineRefineOfEqZero (F := F) (G := F) (s := fun i ↦ i) (h := h) (fun i _ ↦ i.le_succ)
-      (fun _ _ ↦ rfl) rfl = .refl (A ⧸ I) (F.detLine h) := by
-  ext x
-  rw [LinearEquiv.refl_apply]
-  induction h with
-  | zero =>
-    obtain ⟨r, rfl⟩ := (PiTensorProduct.isEmptyEquiv (R := A ⧸ I) (Fin 0)).symm.surjective x
-    rw [detLineRefineOfEqZero_apply, detLineRefine_zero_tmul, LinearEquiv.apply_symm_apply,
-      PiTensorProduct.isEmptyEquiv_symm_apply]
-  | succ h ih =>
-    obtain ⟨t, rfl⟩ := (F.detLineSuccEquiv h).surjective x
-    induction t using TensorProduct.inductionOn with
-    | add t t' ht ht' => simp only [map_add, ht, ht']
-    | tmul y u =>
-      rw [detLineRefineOfEqZero_apply, detLineRefine_succ_tmul, ← detLineRefineOfEqZero_apply
-        (fun i _ ↦ i.le_succ) (fun _ _ ↦ rfl) rfl, ih, reducedSubquotientCongr_refl,
-        LinearEquiv.projectiveDeterminantCongr_refl, LinearEquiv.refl_apply,
-        detLineExtend_le_succ_tmul]
-
-/-- The invariances under refinement along `s` and along `t` compose to the one along `t ∘ s`. -/
-theorem detLineRefineOfEqZero_trans {H : I.Filtration M} [H.HasFiniteProjectiveGradedPieces]
-    {t : ℕ → ℕ} {h : ℕ} (hs : ∀ i < h, s i ≤ s (i + 1)) (hF : ∀ i ≤ h, F.N i = G.N (s i))
-    (ht : ∀ i < s h, t i ≤ t (i + 1)) (hG : ∀ i ≤ s h, G.N i = H.N (t i)) (hs₀ : s 0 = 0)
-    (ht₀ : t 0 = 0) :
-    have hs' : MonotoneOn s (Set.Iic h) :=
-      monotoneOn_of_le_succ Set.ordConnected_Iic fun i _ _ hi ↦ hs i hi
-    have ht' : MonotoneOn t (Set.Iic (s h)) :=
-      monotoneOn_of_le_succ Set.ordConnected_Iic fun i _ _ hi ↦ ht i hi
-    detLineRefineOfEqZero hs hF hs₀ ≪≫ₗ detLineRefineOfEqZero ht hG ht₀ =
-      detLineRefineOfEqZero (s := fun i ↦ t (s i))
-        (fun i hi ↦ ht' (hs' hi.le Set.self_mem_Iic hi.le) (hs' hi Set.self_mem_Iic hi) (hs i hi))
-        (fun i hi ↦ (hF i hi).trans (hG _ (hs' hi Set.self_mem_Iic hi)))
-        (by rw [hs₀, ht₀]) := by
-  intro hs' ht'
-  -- For no steps, the refinement of the empty tensors is the empty tensor.
-  have h₀ {n : ℕ} (hn : n = 0) [IsEmpty (Fin (t 0))] [IsEmpty (Fin n)] [IsEmpty (Fin (t n))]
-      (ht : ∀ i < n, t i ≤ t (i + 1)) (hG : ∀ i ≤ n, G.N i = H.N (t i)) :
-      detLineRefine ht hG (PiTensorProduct.tprod (A ⧸ I) isEmptyElim ⊗ₜ
-        PiTensorProduct.tprod (A ⧸ I) isEmptyElim) =
-          PiTensorProduct.tprod (A ⧸ I) isEmptyElim := by
-    subst hn
-    simp
-  have : IsEmpty (Fin (s 0)) := by rw [hs₀]; infer_instance
-  have : IsEmpty (Fin (t 0)) := by rw [ht₀]; infer_instance
-  have : IsEmpty (Fin (t (s 0))) := by rw [hs₀, ht₀]; infer_instance
-  ext x
-  rw [LinearEquiv.trans_apply, detLineRefineOfEqZero_apply, detLineRefineOfEqZero_apply,
-    detLineRefineOfEqZero_apply, detLineRefine_trans_tmul, h₀ hs₀]
 
 /-- **Independence of the filtration.** If `F` and `G` start at the same submodule `N 0` and reach
 the same submodule in `h` and `k` steps, and `I • N 0` lies in it, then their determinant lines are
