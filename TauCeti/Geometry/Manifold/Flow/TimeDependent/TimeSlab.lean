@@ -22,8 +22,7 @@ on the product manifold `J × M`. Its maximal autonomous flow defines
 The lemma `flowOf_timeDependentSuspensionFieldOn` recovers the target time and the spatial
 flow as a pair, since the clock of every integral curve of the suspension runs at unit speed
 (`coe_fst_of_isMIntegralCurveOn_timeDependentSuspensionFieldOn`). The identification
-`topSlabProdDiffeomorph` with the full time axis recovers `timeDependentFlowOf`, and an autonomous
-field there recovers `flowOf`.
+`topSlabProdDiffeomorph` with the full time axis recovers `timeDependentFlowOf`.
 
 For a jointly `C¹` field `X` on `J × M`, with `M` Hausdorff and boundaryless, the suspension is a
 `C¹` vector field (`contMDiff_timeDependentSuspensionFieldOn`), and the theorems on maximal flows
@@ -647,23 +646,5 @@ theorem timeDependentFlowOn_top {X : ℝ → (x : M) → TangentSpace I x}
     ((t : ℝ) - (s : ℝ)) (s, x)
   rw [timeDependentFlowOn_eq_snd_flowOf, timeDependentFlowOf_def]
   simpa only [topSlabProdDiffeomorph_apply] using congrArg Prod.snd heq
-
-variable [BoundarylessManifold I M]
-
-/-- On the full time axis, the slab flow of an autonomous `C¹` field is its maximal flow at
-elapsed time `t - s`, including the initial-point value outside the domain. -/
-theorem timeDependentFlowOn_top_const_eq_flowOf {v : (x : M) → TangentSpace I x}
-    (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) :
-    timeDependentFlowOn (fun _ : (⊤ : Opens ℝ) ↦ v) t s x =
-      flowOf v ((t : ℝ) - (s : ℝ)) x := by
-  have hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1
-      (fun p : ℝ × M ↦ (⟨p.2, v p.2⟩ : TangentBundle I M)) := hv.comp contMDiff_snd
-  by_cases h : ((t : ℝ) - (s : ℝ), x) ∈ flowDomain v
-  · rw [timeDependentFlowOn_top (X := fun _ ↦ v) hX]
-    exact (timeDependentFlowOf_const_eq_flowOf_of_mem hv h).2
-  have hnOn : (t, s, x) ∉ timeDependentFlowDomainOn (fun _ : (⊤ : Opens ℝ) ↦ v) :=
-    fun ht ↦ h (mem_flowDomain_of_mem_timeDependentFlowDomain_const
-      (mem_timeDependentFlowDomainOn_top_iff.mp ht))
-  rw [timeDependentFlowOn_of_notMem hnOn, flowOf_of_notMem h]
 
 end TauCeti

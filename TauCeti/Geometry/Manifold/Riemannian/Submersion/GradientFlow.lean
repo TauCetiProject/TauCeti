@@ -131,11 +131,15 @@ private theorem contMDiff_comp (h : IsRiemannianSubmersion I J f) (hg : ContMDif
 
 section Flow
 
-variable [IsManifold I 2 M] [IsManifold J 2 N]
+variable [IsManifold J 2 N]
   [IsContMDiffRiemannianBundle J 1 F (fun y : N ↦ TangentSpace J y)]
   [T2Space N]
   (h : IsRiemannianSubmersion I J f)
 include h
+
+section
+
+variable [IsManifold I 1 M]
 
 /-- **The flow of the lifted field covers the flow on the base.** Along the maximal trajectory of
 `-grad (g ∘ f)` through `z`, the projection `f` agrees with the maximal trajectory of `-grad g`
@@ -145,7 +149,6 @@ theorem apply_maximalIntegralCurve (hg : ContMDiff J 𝓘(ℝ) 2 g) {z : M} {t :
     f (maximalIntegralCurve (-mgradient I (g ∘ f)) z t) =
       maximalIntegralCurve (-mgradient J g) (f z) t := by
   have : IsManifold J 1 N := IsManifold.of_le one_le_two
-  have : IsManifold I 1 M := IsManifold.of_le one_le_two
   have hg1 : MDifferentiable J 𝓘(ℝ) g := hg.mdifferentiable (by norm_num)
   simpa only [flowOf_apply] using
     (h.isSubmersion.contMDiff.mdifferentiable (by simp)).apply_flowOf
@@ -171,12 +174,11 @@ theorem tendsto_maximalIntegralCurve_of_tendsto (hg : ContMDiff J 𝓘(ℝ) 2 g)
   rw [← h.comp_maximalIntegralCurve hg hV]
   exact (h.isSubmersion.contMDiff.continuous.tendsto z').comp hγ
 
-variable [BoundarylessManifold J N]
-
 /-- **Lifting a trajectory through a point of the fibre.** If `-grad (g ∘ f)` is complete, then
 for every global trajectory `c` of `-grad g` and every point `z` of the fibre over `c 0`, the
 maximal trajectory of `-grad (g ∘ f)` through `z` lies over `c`. -/
-theorem comp_maximalIntegralCurve_of_isMIntegralCurve (hg : ContMDiff J 𝓘(ℝ) 2 g)
+theorem comp_maximalIntegralCurve_of_isMIntegralCurve [BoundarylessManifold J N]
+    (hg : ContMDiff J 𝓘(ℝ) 2 g)
     (hV : IsCompleteVectorField (-mgradient I (g ∘ f))) {c : ℝ → N}
     (hc : IsMIntegralCurve c (-mgradient J g)) {z : M} (hz : f z = c 0) :
     f ∘ maximalIntegralCurve (-mgradient I (g ∘ f)) z = c := by
@@ -184,7 +186,10 @@ theorem comp_maximalIntegralCurve_of_isMIntegralCurve (hg : ContMDiff J 𝓘(ℝ
   rw [h.comp_maximalIntegralCurve hg hV, hz]
   exact funext (hc.maximalIntegralCurve_eq (contMDiff_neg_mgradient_one hg))
 
-variable [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
+end
+
+variable [IsManifold I 2 M] [BoundarylessManifold J N]
+  [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
   [T2Space M] [BoundarylessManifold I M]
 
 /-- **A lifted trajectory has the length of its projection.** On every time interval within its

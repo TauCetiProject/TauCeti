@@ -13,9 +13,10 @@ public import TauCeti.Geometry.Manifold.Riemannian.OneForm.Pullback
 
 Along a Riemannian covering, a one-form pulled back from the base has the same maximal
 metric-dual trajectory interval through a point as the original form has through its image.
-The flows agree after projection on that common interval. A constant real rescaling includes
-both the ascending and descending flows of a closed one-form. The descending comparison
-lets one study trajectories on a period cover using a primitive of the pulled-back form.
+The flows agree after projection at every time, taking their initial values outside that
+interval. A constant real rescaling includes both the ascending and descending flows of a
+closed one-form. The descending comparison lets one study trajectories on a period cover
+using a primitive of the pulled-back form.
 -/
 
 public section
@@ -50,21 +51,20 @@ variable [T2Space N] [IsManifold J 2 N]
   [IsContMDiffRiemannianBundle J 1 F (fun y : N ↦ TangentSpace J y)]
 
 /-- The flow of the scaled metric dual upstairs projects to the corresponding base flow
-at every time for which the base flow exists. -/
+at every time, including outside their common interval of existence. -/
 theorem apply_flowOf_smul_metricDual_mpullback
     (hp : IsLocalRiemannianIsometry I J p) (hcov : IsCoveringMap p)
-    {α : RoughForm J N ℝ 1} (hα : IsSmoothForm J 1 α) (c : ℝ) {t : ℝ} {x : M}
-    (ht : t ∈ maximalIntegralCurveInterval (c • α.metricDual) (p x)) :
+    {α : RoughForm J N ℝ 1} (hα : IsSmoothForm J 1 α) (c t : ℝ) (x : M) :
     p (flowOf (c • (mpullback I J p α).metricDual) t x) =
       flowOf (c • α.metricDual) t (p x) := by
   have : IsManifold J ((1 : ℕ∞ω) + 1) N := by
     simpa only [one_add_one_eq_two] using (inferInstance : IsManifold J 2 N)
   have hfield := (hα.smul c).contMDiff_metricDual
-  have ht' : t ∈ maximalIntegralCurveInterval (c • (mpullback I J p α).metricDual) x := by
-    rwa [hp.maximalIntegralCurveInterval_smul_metricDual_mpullback hcov]
-  exact (hp.contMDiff.mdifferentiable (by simp)).apply_flowOf
-    (by simpa only [RoughForm.metricDual_smul] using hfield)
-    (fun y ↦ by simp only [Pi.smul_apply, map_smul, hp.mfderiv_metricDual_mpullback])
-    (mem_flowDomain.mpr ht')
+  refine (hp.contMDiff.mdifferentiable (by simp)).apply_flowOf_of_mem_imp
+    (fun _ ↦ by simpa only [RoughForm.metricDual_smul] using hfield.contMDiffAt)
+    (fun y ↦ by simp only [Pi.smul_apply, map_smul, hp.mfderiv_metricDual_mpullback]) ?_
+  intro ht
+  rwa [mem_flowDomain, hp.maximalIntegralCurveInterval_smul_metricDual_mpullback hcov,
+    ← mem_flowDomain]
 
 end TauCeti.IsLocalRiemannianIsometry

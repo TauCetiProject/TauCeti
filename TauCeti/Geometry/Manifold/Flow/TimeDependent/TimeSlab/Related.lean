@@ -246,7 +246,7 @@ theorem mem_timeDependentFlowDomainOn_const_iff {v : (x : M) → TangentSpace I 
 
 section Const
 
-variable [BoundarylessManifold I M] {v : (x : M) → TangentSpace I x}
+variable {v : (x : M) → TangentSpace I x}
   (hv : ContMDiff I I.tangent 1 (fun x ↦ (⟨x, v x⟩ : TangentBundle I M)))
 include hv
 
@@ -255,9 +255,11 @@ open-slab flow of `v` over `J` runs from `s` to `t` at `x`, it is the maximal fl
 elapsed time `t - s`. -/
 theorem timeDependentFlowOn_const_eq_flowOf_of_mem
     (h : (t, s, x) ∈ timeDependentFlowDomainOn (fun _ : J ↦ v)) :
-    timeDependentFlowOn (fun _ : J ↦ v) t s x = flowOf v ((t : ℝ) - s) x :=
-  (timeDependentFlowOn_comp_inclusion_of_mem (X := fun _ : (⊤ : Opens ℝ) ↦ v)
-    (hv.comp contMDiff_snd) le_top h).trans (timeDependentFlowOn_top_const_eq_flowOf hv)
+    timeDependentFlowOn (fun _ : J ↦ v) t s x = flowOf v ((t : ℝ) - s) x := by
+  rw [timeDependentFlowOn_eq_snd_flowOf]
+  exact mdifferentiable_snd.apply_flowOf hv
+    (fun p ↦ by rw [mfderiv_snd]; exact timeDependentSuspensionFieldOn_snd (fun _ : J ↦ v) p)
+    (mem_timeDependentFlowDomainOn_iff.mp h)
 
 /-- **The open-slab flow of a time-independent field over an interval.** For a `C¹` field `v` and
 an order-connected open set of times `J`, the open-slab flow of `v` over `J` from `s` to `t` is the
@@ -270,6 +272,13 @@ theorem timeDependentFlowOn_const_eq_flowOf_of_ordConnected (hJ : (J : Set ℝ).
   · exact timeDependentFlowOn_const_eq_flowOf_of_mem hv h
   rw [timeDependentFlowOn_of_notMem h, flowOf_of_notMem fun h' ↦
     h (mem_timeDependentFlowDomainOn_const_iff.2 ⟨h', hJ.uIcc_subset s.property t.property⟩)]
+
+/-- On the full time axis, the slab flow of an autonomous `C¹` field is its maximal flow at
+elapsed time `t - s`, including the initial-point value outside the domain. -/
+theorem timeDependentFlowOn_top_const_eq_flowOf {t s : (⊤ : Opens ℝ)} :
+    timeDependentFlowOn (fun _ : (⊤ : Opens ℝ) ↦ v) t s x =
+      flowOf v ((t : ℝ) - (s : ℝ)) x :=
+  timeDependentFlowOn_const_eq_flowOf_of_ordConnected hv ordConnected_univ
 
 end Const
 
