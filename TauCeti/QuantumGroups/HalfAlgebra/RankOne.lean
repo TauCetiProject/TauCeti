@@ -57,7 +57,7 @@ nonzero norms for Lusztig's form. -/
 theorem aeval_halfGenerator_injective (i : I)
     (h : ∀ n : ℕ, freePairing χ (ι R i ^ n) (ι R i ^ n) ≠ 0) :
     Function.Injective (aeval (halfGenerator χ hχ i) : Polynomial R →ₐ[R] Half χ hχ) :=
-  Function.LeftInverse.injective (halfToPolynomial_aeval χ hχ h)
+  Function.LeftInverse.injective (halfToPolynomial_aeval χ hχ fun n => .of_ne_zero (h n))
 
 /-- The powers of a simple generator of Lusztig's half algebra are linearly independent when
 they all have nonzero norm. -/
