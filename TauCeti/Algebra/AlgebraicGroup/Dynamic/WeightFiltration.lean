@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Points
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Representability
+public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Basic
 
 /-!
 # Dynamic subgroups and the weight filtration of a representation
@@ -24,6 +25,9 @@ For a point `g` of `G` and a vector `v` of weight `n`, the conjugate `l(t) g l(t
 identity `∑ v₀ ⊗ cⱼ(v₁) = ∑ p₍ₙ₊ⱼ₎(v₀) ⊗ v₁`, where `cⱼ(h)` is the `j`-th coefficient of the
 universal conjugation `H → H[T, T⁻¹]`, the linear map `TauCeti.Cocharacter.conjugationCoeff`
 (`BialgHom.lTensor_conjugationCoeff_coact_of_mem_cocharacterWeightSpace`).
+In particular, `cⱼ` sends the matrix coefficient of `v` against a functional `φ` to that of `v`
+against `φ ∘ p₍ₙ₊ⱼ₎`
+(`BialgHom.conjugationCoeff_matrixCoefficient_of_mem_cocharacterWeightSpace`).
 
 The dynamic parabolic `P(l)` is cut out by the coefficients `cⱼ` with `j < 0`, and the dynamic
 unipotent subgroup `U(l)` by these together with `c₀ - ε`. The identities give the following
@@ -89,6 +93,18 @@ theorem lTensor_conjugationCoeff_coact_of_mem_cocharacterWeightSpace
     (fun h ↦ by simp [coeff_conjugate, -conjugate_apply]) hv
   apply (TensorProduct.comm R V H).injective
   simpa [LinearMap.baseChange_eq_lTensor, LinearMap.lTensor_comm] using h.symm
+
+/-- The `j`-th coefficient of universal conjugation sends the matrix coefficient of a vector `v` of
+weight `n` against a functional `φ` to the matrix coefficient of `v` against `φ ∘ p₍ₙ₊ⱼ₎`, where
+`p₍ₙ₊ⱼ₎` is the projection onto the weight space of weight `n + j`. -/
+theorem conjugationCoeff_matrixCoefficient_of_mem_cocharacterWeightSpace
+    (l : H →ₐc[R] LaurentPolynomial R) (φ : Module.Dual R V) {n : ℤ} {v : V}
+    (hv : v ∈ l.cocharacterWeightSpace V n) (j : ℤ) :
+    conjugationCoeff l j (Comodule.matrixCoefficient φ v) =
+      Comodule.matrixCoefficient (φ ∘ₗ l.cocharacterWeightProj V (n + j)) v := by
+  simp only [Comodule.matrixCoefficient_def, ← LinearMap.rTensor_def, LinearMap.rTensor_comp_apply,
+    ← l.lTensor_conjugationCoeff_coact_of_mem_cocharacterWeightSpace hv,
+    ← LinearMap.lTensor_rTensor_comm, LinearMap.lid_lTensor_apply]
 
 variable {N : Type*} [AddCommMonoid N] [Module R N]
 
