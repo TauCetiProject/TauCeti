@@ -8,9 +8,13 @@ module
 public import Mathlib.Combinatorics.SimpleGraph.Acyclic
 public import Mathlib.Combinatorics.SimpleGraph.Matching
 public import TauCeti.Combinatorics.SimpleGraph.Matching.Charpoly
+public import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Forest
 public import TauCeti.Combinatorics.SimpleGraph.Spectrum
+public import TauCeti.Analysis.Polynomial.Interlacing.Basic
 
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
+import TauCeti.LinearAlgebra.Eigenspace.Matrix
+import TauCeti.Analysis.Matrix.Eigenvalues.Interlacing
 
 /-!
 # Matchings in forests
@@ -23,13 +27,24 @@ import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
   characteristic polynomial of the adjacency matrix equals its matching polynomial.
 - `SimpleGraph.charpoly_adjMatrix_eq_matchingPolynomial_iff`: conversely, equality holds only for
   forests.
+- `SimpleGraph.IsAcyclic.splits_matchingPolynomial`: the matching polynomial of a finite forest
+  splits over `ℝ`.
+- `SimpleGraph.IsAcyclic.interlaces_sortedRoots_matchingPolynomial_induce`: for every set `s` of
+  vertices of a finite forest, the sorted real roots of the matching polynomial of the induced
+  forest on `s` interlace those of the forest. For `s` the complement of a vertex `v`, this is
+  the Heilmann–Lieb interlacing of the roots of `μ(G − v)` with those of `μ(G)`.
 - `SimpleGraph.IsAcyclic.count_zero_adjSpectrum`: for a forest, `0` has multiplicity `n - 2ν` in
   the adjacency spectrum, stated as `count 0 + 2ν = n` in `ℕ∞`.
 - `SimpleGraph.IsAcyclic.det_adjMatrix`: for a forest, `det A = (-1)^(n/2)` if it has a perfect
   matching and `det A = 0` otherwise, over every commutative ring.
+- `SimpleGraph.IsAcyclic.norm_le_of_isRoot_matchingPolynomial`: if every vertex of a forest has
+  degree at most `d` and `d ≥ 2`, every root `x` of its matching polynomial, in any normed field,
+  satisfies `‖x‖ ≤ 2 √(d - 1)`.
 
 Consequently identities about the matching polynomial of a tree can be studied using its
-adjacency eigenvalues. No connectedness or nonemptiness is required.
+adjacency eigenvalues. No connectedness or nonemptiness is required. In particular, real-rootedness
+and interlacing for forests are the spectral theorem and Cauchy interlacing for the adjacency
+matrix and its principal submatrices.
 
 Every signing of a forest has the same characteristic polynomial, so the Godsil–Gutman
 average is already the unsigned characteristic polynomial.
@@ -38,7 +53,11 @@ average is already the unsigned characteristic polynomial.
 
 * C. D. Godsil, *Algebraic matching theory*, Electron. J. Combin. 2 (1995), #R8, §1.
 * D. A. Spielman, *Spectral Graph Theory*, Lecture 26 (2018), Theorem 26.3.2.
+* O. J. Heilmann, E. H. Lieb, *Theory of monomer-dimer systems*, Comm. Math. Phys. 25 (1972),
+  190–232, for real-rootedness and interlacing of matching polynomials.
 * R. B. Bapat, *Graphs and Matrices*, 2nd ed., Springer 2014, Lemma 3.32, p. 42.
+* A. W. Marcus, D. A. Spielman, N. Srivastava, *Interlacing families I: bipartite Ramanujan graphs
+  of all degrees*, Ann. of Math. 182 (2015), Theorem 3.2, for the root bound `2 √(d - 1)`.
 
 The nullity is adapted from lean-ASGT, <https://github.com/bjbraams/lean-ASGT>,
 file `ASGT/GraphPolynomials/Matching.lean` (`IsAcyclic.count_zero_adjSpectrum`), where
@@ -76,6 +95,8 @@ theorem IsAcyclic.eq_of_isPerfectMatching [Finite V] (hG : G.IsAcyclic)
   have hverts : M.verts = N.verts := hM.2.verts_eq_univ.trans hN.2.verts_eq_univ.symm
   have hadj : M.Adj = N.Adj := Subgraph.spanningCoe_inj.mp (symmDiff_eq_bot.mp hbot)
   exact Subgraph.ext hverts hadj
+
+section Fintype
 
 variable [Fintype V] [DecidableEq V] [DecidableRel G.Adj]
 
@@ -128,5 +149,56 @@ theorem IsAcyclic.det_adjMatrix {R : Type*} [CommRing R] (hG : G.IsAcyclic) :
       rw [h0, Set.ncard_empty, Nat.cast_zero, mul_zero, mul_zero]
   rw [← G.adjMatrix_map (Int.castRingHom R), ← RingHom.mapMatrix_apply, ← RingHom.map_det, hZ]
   split_ifs <;> simp
+
+/-- The adjacency characteristic polynomial of a finite forest over any commutative ring is the
+image of its matching polynomial. -/
+theorem IsAcyclic.charpoly_adjMatrix_eq_map_matchingPolynomial {R : Type*} [CommRing R]
+    (hG : G.IsAcyclic) :
+    (G.adjMatrix R).charpoly = G.matchingPolynomial.map (Int.castRingHom R) := by
+  rw [← hG.charpoly_adjMatrix_eq_matchingPolynomial, ← Matrix.charpoly_map, adjMatrix_map]
+
+omit [DecidableEq V] in
+/-- **The root bound for forests.** If every vertex of a finite forest has degree at most `d` and
+`d ≥ 2`, every root `x` of its matching polynomial in a normed field satisfies
+`‖x‖ ≤ 2 √(d - 1)`. The roots are the adjacency eigenvalues, which
+`SimpleGraph.IsAcyclic.norm_le_of_adjMatrix_mulVec_eq_smul` bounds. -/
+theorem IsAcyclic.norm_le_of_isRoot_matchingPolynomial {𝕜 : Type*} [NormedField 𝕜]
+    (hG : G.IsAcyclic) {d : ℕ} (hd : 2 ≤ d) (hdeg : ∀ v, G.degree v ≤ d) {x : 𝕜}
+    (hx : (G.matchingPolynomial.map (Int.castRingHom 𝕜)).IsRoot x) :
+    ‖x‖ ≤ 2 * √((d : ℝ) - 1) := by
+  classical
+  rw [← hG.charpoly_adjMatrix_eq_map_matchingPolynomial,
+    Matrix.isRoot_charpoly_iff_exists_mulVec_eq_smul] at hx
+  obtain ⟨z, hz, hAz⟩ := hx
+  exact hG.norm_le_of_adjMatrix_mulVec_eq_smul hd hdeg hz hAz
+
+end Fintype
+
+variable [Finite V]
+
+/-- **Real-rootedness for forests.** The matching polynomial of a finite forest splits over `ℝ`:
+it is the characteristic polynomial of the real symmetric adjacency matrix. -/
+theorem IsAcyclic.splits_matchingPolynomial (hG : G.IsAcyclic) :
+    (G.matchingPolynomial.map (Int.castRingHom ℝ)).Splits := by
+  classical
+  have := Fintype.ofFinite V
+  rw [← hG.charpoly_adjMatrix_eq_map_matchingPolynomial]
+  exact (G.isHermitian_adjMatrix ℝ).splits_charpoly
+
+/-- **Interlacing for forests.** For every set `s` of vertices of a finite forest `G`, the sorted
+real roots of the matching polynomial of the induced forest `G[s]` interlace those of the matching
+polynomial of `G`: with `n = |V|` and `m = |s|`, the `i`-th largest root of `μ(G[s])` lies
+between the `i`-th and the `(i + n - m)`-th largest roots of `μ(G)`. For `s = {v}ᶜ` this is the
+interlacing of the roots of `μ(G − v)` with those of `μ(G)`. -/
+theorem IsAcyclic.interlaces_sortedRoots_matchingPolynomial_induce (hG : G.IsAcyclic)
+    (s : Set V) :
+    TauCeti.Interlaces ((G.induce s).matchingPolynomial.map (Int.castRingHom ℝ)).sortedRoots.get
+      (G.matchingPolynomial.map (Int.castRingHom ℝ)).sortedRoots.get := by
+  classical
+  have := Fintype.ofFinite V
+  rw [← hG.charpoly_adjMatrix_eq_map_matchingPolynomial,
+    ← (hG.induce s).charpoly_adjMatrix_eq_map_matchingPolynomial, ← submatrix_adjMatrix_induce]
+  exact (G.isHermitian_adjMatrix ℝ).interlaces_sortedRoots_charpoly_submatrix
+    (Function.Embedding.subtype _)
 
 end SimpleGraph

@@ -16,6 +16,7 @@ import Mathlib.AlgebraicGeometry.Morphisms.QuasiFinite
 import Mathlib.AlgebraicGeometry.Sites.EtalePoint
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Rank
 import TauCeti.AlgebraicGeometry.Morphisms.FormallyUnramified.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.UniversallyInjective.Basic
 import TauCeti.AlgebraicGeometry.RationalPoint.Affine
 import TauCeti.AlgebraicGeometry.Restrict
 import TauCeti.RingTheory.Etale.Field
@@ -30,7 +31,10 @@ universally injective morphism is a monomorphism, and a flat monomorphism locall
 presentation is an open immersion (Mathlib's `AlgebraicGeometry.IsOpenImmersion.of_flat_of_mono`).
 In particular an étale morphism that is universally injective and surjective, for instance an
 étale universal homeomorphism, is an isomorphism
-(`AlgebraicGeometry.isIso_of_etale_of_universallyInjective_of_surjective`).
+(`AlgebraicGeometry.isIso_of_etale_of_universallyInjective_of_surjective`). Hence a commutative
+square with étale vertical sides and universally injective horizontal sides, the one with étale
+target surjective, is cartesian
+(`AlgebraicGeometry.Scheme.Hom.isPullback_of_etale_of_universallyInjective_of_surjective`).
 
 Let `f : X ⟶ Spec R` be a morphism from an affine scheme to the spectrum of a commutative ring.
 Then `f` is étale exactly when `Γ(X, ⊤)` is an étale `R`-algebra. In particular, for any étale
@@ -75,6 +79,9 @@ restrictions to both summands are (`TauCeti.AlgebraicGeometry.etale_coprodDesc`)
   the étale universally injective morphisms.
 * `AlgebraicGeometry.isIso_of_etale_of_universallyInjective_of_surjective`: an étale universally
   injective surjective morphism is an isomorphism.
+* `AlgebraicGeometry.Scheme.Hom.isPullback_of_etale_of_universallyInjective_of_surjective`: a
+  commutative square of two étale morphisms over two universally injective morphisms, the one with
+  étale target surjective, is cartesian. This applies to two universal homeomorphisms.
 * `AlgebraicGeometry.Scheme.Hom.etale_iff_algebraEtale`: for affine `X`, `f : X ⟶ Spec R` is
   étale exactly when `Γ(X, ⊤)` is an étale `R`-algebra.
 * `TauCeti.AlgebraicGeometry.etale_specAlgebraMap`: for any étale `R`-algebra `A`,
@@ -110,11 +117,6 @@ namespace AlgebraicGeometry
 
 variable {R : Type u} [CommRing R] {X : Scheme.{u}}
 
-/-- The spectrum of an étale `R`-algebra is étale over `Spec R`. -/
-instance etale_SpecMap_algebraMap (S : Type u) [CommRing S] [Algebra R S] [Algebra.Etale R S] :
-    Etale (Spec.map (CommRingCat.ofHom (algebraMap R S))) :=
-  (HasRingHomProperty.Spec_iff (P := @Etale)).mpr (RingHom.etale_algebraMap.mpr inferInstance)
-
 /-- **The open immersions are the étale universally injective morphisms.** Stacks, Tag 025G. -/
 theorem isOpenImmersion_iff_etale_and_universallyInjective {Y : Scheme.{u}} (f : X ⟶ Y) :
     IsOpenImmersion f ↔ Etale f ∧ UniversallyInjective f := by
@@ -132,6 +134,34 @@ theorem isIso_of_etale_of_universallyInjective_of_surjective {Y : Scheme.{u}} (f
     [Etale f] [UniversallyInjective f] [Surjective f] : IsIso f :=
   (isIso_iff_isOpenImmersion_and_surjective f).2
     ⟨.of_etale_of_universallyInjective f, ‹_›⟩
+
+open Limits in
+/-- Let `g ≫ u = v ≫ f` be a commutative square with `u` and `v` étale, `f` universally injective
+and `g : V ⟶ U` universally injective and surjective, for instance with `f` and `g` universal
+homeomorphisms. Then the square is cartesian. -/
+theorem Scheme.Hom.isPullback_of_etale_of_universallyInjective_of_surjective {X Y V U : Scheme.{u}}
+    (f : X ⟶ Y) [UniversallyInjective f] (v : V ⟶ X) (u : U ⟶ Y) (g : V ⟶ U)
+    (h : g ≫ u = v ≫ f) [Etale v] [Etale u] [UniversallyInjective g] [Surjective g] :
+    IsPullback g v u f := by
+  -- `V ⟶ U ×_Y X` is étale, universally injective and surjective, as `V ⟶ U` is and
+  -- `U ×_Y X ⟶ U` is injective
+  let k : V ⟶ pullback u f := pullback.lift g v h
+  have hk₁ : k ≫ pullback.fst u f = g := pullback.lift_fst _ _ _
+  have hk₂ : k ≫ pullback.snd u f = v := pullback.lift_snd _ _ _
+  have : Etale k :=
+    have : Etale (k ≫ pullback.snd u f) := hk₂ ▸ inferInstance
+    .of_comp k (pullback.snd u f)
+  have : UniversallyInjective k :=
+    have : UniversallyInjective (k ≫ pullback.fst u f) := hk₁ ▸ inferInstance
+    .of_comp k (pullback.fst u f)
+  have : UniversallyInjective (pullback.fst u f) :=
+    MorphismProperty.of_isPullback (IsPullback.of_hasPullback u f).flip ‹_›
+  have : Surjective k := ⟨fun z ↦ by
+    obtain ⟨v, hv⟩ := g.surjective (pullback.fst u f z)
+    refine ⟨v, (pullback.fst u f).injective ?_⟩
+    rw [← Scheme.Hom.comp_apply, hk₁, hv]⟩
+  have : IsIso k := isIso_of_etale_of_universallyInjective_of_surjective k
+  exact .of_iso_pullback ⟨h⟩ (asIso k) hk₁ hk₂
 
 /-- A morphism `f : X ⟶ Spec R` from an affine scheme is étale exactly when its coordinate ring
 `Γ(X, ⊤)` is an étale `R`-algebra, for the `R`-algebra structure given by the map of global

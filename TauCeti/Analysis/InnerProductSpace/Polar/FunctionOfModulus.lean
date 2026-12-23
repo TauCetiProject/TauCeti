@@ -33,12 +33,16 @@ finite computations on the singular values.
 ## Main statements
 
 * `LinearMap.polarFactor_rightSingularBasis`: `U vᵢ = uᵢ`.
+* `LinearMap.polarFactor_eq_sum_rankOne`: `U = ∑ᵢ uᵢ ⊗ vᵢ`, the compact singular value
+  decomposition of `X` with every nonzero singular value replaced by `1`.
 * `LinearMap.polarFactor_comp_cfc_congr`: `U f(|X|)` only depends on `f` at the nonzero
   singular values of `X`.
 * `LinearMap.opNorm_polarFactor_comp_cfc_le_iff`, `LinearMap.opNorm_polarFactor_comp_cfc`: the
   operator norm of `U f(|X|)` is the largest `|f(σᵢ)|` over the nonzero singular values.
 * `LinearMap.sq_frobenius_polarFactor_comp_cfc`: `‖U f(|X|)‖_F² = ∑ᵢ<r f(σᵢ)²`.
 * `LinearMap.traceInner_polarFactor_comp_cfc`: `⟪U f(|X|), X⟫ = ∑ᵢ<r σᵢ f(σᵢ)`.
+* `LinearMap.mul_nuclear_le_traceInner_polarFactor_comp_cfc`: if `κ ≤ f(σᵢ)` for `i < r`, then
+  `κ ‖X‖₁ ≤ ⟪U f(|X|), X⟫`.
 -/
 
 public section
@@ -62,6 +66,17 @@ theorem polarFactor_rightSingularBasis (i : Fin (finrank 𝕜 E)) :
       (X.leftSingularVector_eq_zero_iff).2 hσ]
   · exact (X.comp_operatorAbs_eq_iff_apply_rightSingularBasis _).1 X.polarFactor_comp_operatorAbs
       i hσ
+
+/-- **The polar factor in singular vectors**: `U = ∑ᵢ uᵢ ⊗ vᵢ`, where `u ⊗ v` is the rank-one map
+`x ↦ ⟪v, x⟫ u`. The terms with `σᵢ = 0` vanish, because then `uᵢ = 0`, so this is the compact
+singular value decomposition `X = ∑ᵢ σᵢ uᵢ ⊗ vᵢ` (`LinearMap.eq_sum_singularValues_smul_rankOne`)
+with every nonzero `σᵢ` replaced by `1`. -/
+theorem polarFactor_eq_sum_rankOne :
+    X.polarFactor = ∑ i : Fin (finrank 𝕜 E),
+      (InnerProductSpace.rankOne 𝕜 (X.leftSingularVector i)
+        (X.rightSingularBasis i)).toLinearMap := by
+  refine X.rightSingularBasis.toBasis.ext fun j ↦ ?_
+  simp [orthonormal_iff_ite.mp X.rightSingularBasis.orthonormal]
 
 /-- `U f(|X|)` sends the right singular vector `vᵢ` to `f(σᵢ) uᵢ`. -/
 theorem polarFactor_comp_cfc_rightSingularBasis (i : Fin (finrank 𝕜 E)) :
@@ -183,5 +198,19 @@ theorem traceInner_polarFactor_comp_cfc :
   simp_rw [hterm]
   rw [X.sum_fin_singularValues (fun t ↦ t * f t) (zero_mul _), Finsupp.sum,
     support_singularValues]
+
+/-- **Lower bound for the alignment of `U f(|X|)` with `X`.** If `κ ≤ f(σ)` at every nonzero
+singular value `σ` of `X`, then `κ ‖X‖₁ ≤ ⟪U f(|X|), X⟫`, where `‖X‖₁` is the nuclear
+seminorm. -/
+theorem mul_nuclear_le_traceInner_polarFactor_comp_cfc {κ : ℝ}
+    (h : ∀ i, X.singularValues i ≠ 0 → κ ≤ f (X.singularValues i)) :
+    κ * nuclear 𝕜 E F X ≤ traceInner (X.polarFactor ∘ₗ X.isSymmetric_operatorAbs.cfc f) X := by
+  rw [traceInner_polarFactor_comp_cfc, nuclear_apply, Finsupp.sum, support_singularValues,
+    Finset.mul_sum]
+  refine Finset.sum_le_sum fun i hi ↦ ?_
+  rw [mul_comm]
+  exact mul_le_mul_of_nonneg_left
+    (h i (X.singularValues_ne_zero_iff_lt_finrank_range.2 (Finset.mem_range.1 hi)))
+    (X.singularValues_nonneg i)
 
 end LinearMap

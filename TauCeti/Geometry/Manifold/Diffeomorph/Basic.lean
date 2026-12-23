@@ -21,7 +21,12 @@ The differentials of a diffeomorphism and its inverse undo each other, so the di
 nonzero exactly where the tangent space is nontrivial, pulls back only the zero covector to zero
 (`Diffeomorph.comp_mfderiv_eq_zero_iff`), pulls back covectors bijectively
 (`Diffeomorph.comp_mfderiv_bijective`), and undoes the pullback of vector fields along the
-diffeomorphism.
+diffeomorphism. Pulling vector fields back is functorial on diffeomorphisms: pulling back along
+`h` and along `h⁻¹` are inverse operations (`Diffeomorph.mpullback_symm_mpullback`,
+`Diffeomorph.mpullback_mpullback_symm`), and pulling back along a composite is pulling back along
+each factor in turn (`Diffeomorph.mpullback_trans`). These are the global forms, for
+diffeomorphisms, of Mathlib's pointwise chain rules `VectorField.mpullbackWithin_comp_of_left` and
+`VectorField.mpullbackWithin_comp_of_right`.
 Differentiability at a point is also preserved by postcomposition with a diffeomorphism, so the
 chain rule for postcomposition holds without differentiability assumptions (both for `mfderiv`
 and for vector-valued maps via `Diffeomorph.mvfderiv_diffeomorph_comp`), including for maps
@@ -127,6 +132,31 @@ theorem mfderiv_symm_apply_mfderiv_apply (h : M ≃ₘ^n⟮I, J⟯ N) (hn : n �
   rw [h.symm_symm, h.symm_apply_apply] at hh
   exact hh
 
+/-- **A constant differential has a constant inverse differential.** If a diffeomorphism `f` of a
+manifold modelled on `E` has differential `A` at every point of a nonempty set `s` mapped into
+itself by `f⁻¹`, then `A` has a two-sided inverse `B`, and `f⁻¹` has differential `B` at every
+point of `s`. -/
+theorem exists_mfderiv_symm_eq (f : M ≃ₘ^n⟮I, I⟯ M) (hn : n ≠ 0) {s : Set M} {A : E →L[𝕜] E}
+    (hne : s.Nonempty) (hs : Set.MapsTo f.symm s s) (hA : ∀ x ∈ s, mfderiv I I f x = A) :
+    ∃ B : E →L[𝕜] E, A.toLinearMap * B.toLinearMap = 1 ∧ B.toLinearMap * A.toLinearMap = 1 ∧
+      ∀ x ∈ s, mfderiv I I f.symm x = B := by
+  -- At every `y ∈ s`, `D(f⁻¹)_y` is a two-sided inverse of `A = Df_(f⁻¹ y)`.
+  have key (y : M) (hy : y ∈ s) (D : E →L[𝕜] E) (hD : mfderiv I I f.symm y = D) :
+      A.toLinearMap * D.toLinearMap = 1 ∧ D.toLinearMap * A.toLinearMap = 1 := by
+    obtain ⟨x, rfl⟩ := f.surjective y
+    have hx : x ∈ s := f.symm_apply_apply x ▸ hs hy
+    subst hD
+    have h₁ := f.mfderiv_apply_mfderiv_symm_apply hn x
+    have h₂ := f.mfderiv_symm_apply_mfderiv_apply hn x
+    rw [hA x hx] at h₁ h₂
+    exact ⟨LinearMap.ext h₁, LinearMap.ext h₂⟩
+  obtain ⟨x₀, hx₀⟩ := hne
+  obtain ⟨B, hB⟩ : ∃ B : E →L[𝕜] E, mfderiv I I f.symm x₀ = B := ⟨_, rfl⟩
+  obtain ⟨hAB, hBA⟩ := key x₀ hx₀ B hB
+  refine ⟨B, hAB, hBA, fun x hx ↦ ?_⟩
+  obtain ⟨D, hD⟩ : ∃ D : E →L[𝕜] E, mfderiv I I f.symm x = D := ⟨_, rfl⟩
+  rw [hD, ContinuousLinearMap.coe_injective (left_inv_eq_right_inv (key x hx D hD).2 hAB)]
+
 /-- The differential of a diffeomorphism at `x` is nonzero exactly when the tangent space at `h x`
 is nontrivial. -/
 theorem mfderiv_ne_zero_iff (h : M ≃ₘ^n⟮I, J⟯ N) (hn : n ≠ 0) {x : M} :
@@ -168,6 +198,39 @@ of the field at `h x`. -/
 theorem mfderiv_apply_mpullback (h : M ≃ₘ^n⟮I, J⟯ N) (hn : n ≠ 0) (V : Π y : N, TangentSpace J y)
     (x : M) : mfderiv I J h x (VectorField.mpullback I J h V x) = V (h x) :=
   (h.isInvertible_mfderiv hn).self_apply_inverse _
+
+/-- Pulling a vector field back along a composite of diffeomorphisms is pulling it back along the
+second and then along the first. -/
+theorem mpullback_trans {E' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
+    {H'' : Type*} [TopologicalSpace H''] {K : ModelWithCorners 𝕜 E' H''}
+    {P : Type*} [TopologicalSpace P] [ChartedSpace H'' P]
+    (h : M ≃ₘ^n⟮I, J⟯ N) (h' : N ≃ₘ^n⟮J, K⟯ P) (hn : n ≠ 0) (V : Π z : P, TangentSpace K z) :
+    VectorField.mpullback I K (h.trans h') V =
+      VectorField.mpullback I J h (VectorField.mpullback J K h' V) := by
+  ext x
+  have hcomp := VectorField.mpullbackWithin_comp_of_left (I := I) (I' := J) (I'' := K) (V := V)
+    (g := h') (f := h) (s := Set.univ) (t := Set.univ) (x₀ := x)
+    (h.mdifferentiable hn x).mdifferentiableWithinAt (Set.mapsTo_univ _ _)
+    (uniqueMDiffWithinAt_univ I)
+    (by rw [mfderivWithin_univ]; exact h'.isInvertible_mfderiv hn)
+  rw [coe_trans]
+  simpa only [VectorField.mpullbackWithin_univ] using hcomp
+
+/-- Pulling a vector field back along a diffeomorphism and then along its inverse returns the
+vector field. -/
+@[simp]
+theorem mpullback_symm_mpullback (h : M ≃ₘ^n⟮I, J⟯ N) (hn : n ≠ 0)
+    (V : Π y : N, TangentSpace J y) :
+    VectorField.mpullback J I h.symm (VectorField.mpullback I J h V) = V := by
+  rw [← mpullback_trans _ _ hn, symm_trans_self, coe_refl, VectorField.mpullback_id]
+
+/-- Pulling a vector field back along the inverse of a diffeomorphism and then along the
+diffeomorphism returns the vector field. -/
+@[simp]
+theorem mpullback_mpullback_symm (h : M ≃ₘ^n⟮I, J⟯ N) (hn : n ≠ 0)
+    (V : Π x : M, TangentSpace I x) :
+    VectorField.mpullback I J h (VectorField.mpullback J I h.symm V) = V := by
+  simpa only [symm_symm] using h.symm.mpullback_symm_mpullback hn V
 
 /-- Applying the tangent map of a diffeomorphism and then that of its inverse returns the
 original tangent vector. -/

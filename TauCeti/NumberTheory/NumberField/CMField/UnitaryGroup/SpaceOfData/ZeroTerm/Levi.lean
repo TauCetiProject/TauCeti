@@ -25,7 +25,9 @@ adelic Levi element `m(a, g₀)` transforms the zero term by the inverse of the 
 `χ_𝔸 = υ |·|^{−1/2}` of the Weil data at `det a`:
 `ev_D(ω(m(a, g₀)) f) = χ_𝔸(det a)⁻¹ · ω₀(g₀) ev_D(f)`, and on the slices
 `(ω(m(a, g₀)) f)[x] = χ_𝔸(det a)⁻¹ · ω₀(g₀)(f[a* x])`. With the unipotent invariance, a parabolic
-element `n(c, b) m(a, g₀)` transforms the zero term in the same way.
+element `n(c, b) m(a, g₀)` transforms the zero term in the same way, and so does every `g ∈ G(s)`
+that maps the adelic frame `k` to `k a` and acts on the core modulo `k` by `g₀`, since such a `g`
+is `n(c, b) m(a, g₀)` for some `c`, `b`.
 
 ## Main results
 
@@ -36,6 +38,8 @@ element `n(c, b) m(a, g₀)` transforms the zero term in the same way.
 * `TauCeti.IsotropicSplitting.slice_dataWeilRep_adelicLevi`: the Levi formula for the slices.
 * `TauCeti.IsotropicSplitting.zeroTerm_dataWeilRep_adelicUnipotent_mul_adelicLevi`: the formula
   for the parabolic elements `n(c, b) m(a, g₀)`.
+* `TauCeti.IsotropicSplitting.zeroTerm_dataWeilRep_of_smul_kVec`: the formula for every element
+  mapping `k` to `k a` with core block `g₀`.
 
 ## References
 
@@ -260,6 +264,31 @@ theorem zeroTerm_dataWeilRep_adelicUnipotent_mul_adelicLevi
         W.dataWeilRep s₀ h₄ h₇ x.2 (D.zeroTerm W μ θ θ₀ f) := by
   rw [map_mul, mul_apply_eq_comp, D.zeroTerm_dataWeilRep_adelicUnipotent W μ hθ h₄ h₇ hθ₀ hj,
     D.zeroTerm_dataWeilRep_adelicLevi W μ hθ h₄ h₇ hθ₀]
+
+include hθ h₄ h₇ hθ₀ in
+/-- **The parabolic law for the zero term**: if `g ∈ G(s)` maps the adelic frame `k` to `k a`,
+that is `g (x⁻¹ k v) = x⁻¹ k (a v)` for all `v`, with `a ∈ GL_p(𝔸)`, and acts on the core modulo
+`k` by `g₀`, that is `g (x⁻¹ ι x₀ w) = x⁻¹ ι x₀ (g₀ w)` plus a vector of `k`, then
+`ev_D(ω(g) f) = χ_𝔸(det a)⁻¹ · ω₀(g₀) ev_D(f)`, where `χ_𝔸 = υ |·|^{−1/2}` is the adelic character
+of the Weil data and `det a` the idele `(det a_∞, det a_f)`.
+Here `θ` is invariant under the rational vectors of `V`, `θ₀` is a theta functional of `V₀` for a
+finite right-invariant measure on the core quotient, `μ` is a right-invariant measure on
+`𝔸^p / E^p` and `E` contains primitive fourth and seventh roots of unity. -/
+theorem zeroTerm_dataWeilRep_of_smul_kVec {g : adelicUnitaryGroup E s}
+    {a : GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E]} {g₀ : adelicUnitaryGroup E s₀}
+    (hk : ∀ v, g • D.kVec v =
+      D.kVec (Prod.adelicMulVec ((a.1 : Matrix p p (InfiniteAdeleRing E)),
+        (a.2 : Matrix p p 𝔸ᶠ[E])) v))
+    (hcore : ∀ w, ∃ b, g • D.coreVec w = D.coreVec (g₀ • w) + D.kVec b) (f : W.spaceOfData s) :
+    D.zeroTerm W μ θ θ₀ (W.dataWeilRep s h₄ h₇ g f) =
+      (W.adelicChar (IdeleGroup.ofInfiniteIdele (𝓞 E) E (GeneralLinearGroup.det a.1) *
+        IdeleGroup.ofFiniteIdele (𝓞 E) E (GeneralLinearGroup.det a.2)) : ℂ)⁻¹ •
+        W.dataWeilRep s₀ h₄ h₇ g₀ (D.zeroTerm W μ θ θ₀ f) := by
+  -- The unit `j` of the Weil data, with `star j = -j`, names the unipotent elements.
+  have hj : star ((Units.mk0 W.j W.j_ne_zero : Eˣ) : E) = -(Units.mk0 W.j W.j_ne_zero : Eˣ) :=
+    W.star_j
+  obtain ⟨c, b, rfl⟩ := D.exists_eq_adelicUnipotent_mul_adelicLevi hj hk hcore
+  rw [D.zeroTerm_dataWeilRep_adelicUnipotent_mul_adelicLevi W μ hθ h₄ h₇ hθ₀ hj]
 
 end IsotropicSplitting
 

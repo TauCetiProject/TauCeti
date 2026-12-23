@@ -114,8 +114,8 @@ theorem faceBarycenter_apply (K : AbstractSimplicialComplex ι) (σ : Face K) (v
     Finset.sum_centroidWeights_eq_one_of_nonempty ℝ _ hne
   rw [faceBarycenter, Finset.centroid_eq_centerMass _ hne,
     (σ.val.image fun w => Finsupp.single w (1 : ℝ)).centerMass_eq_of_sum_1 _ hweights,
-    Finset.sum_apply']
-  simp only [Finset.centroidWeights_apply, id_eq, Finsupp.smul_apply, smul_eq_mul]
+    sum_apply]
+  simp only [Finset.centroidWeights_apply, id_eq, smul_apply, smul_eq_mul]
   rw [Finset.card_image_of_injOn hinj.injOn, Finset.sum_image hinj.injOn]
   simp [Finsupp.single_apply]
 
@@ -314,7 +314,7 @@ theorem StandardSimplex.nonneg {σ : Finset ι} (x : StandardSimplex σ) (v : ι
       by_cases h : w = v <;> simp [h])
     (by
       intro y hy z hz a b ha hb _
-      simp only [Set.mem_ofPred_eq, Finsupp.add_apply, Finsupp.smul_apply] at hy hz ⊢
+      simp only [Set.mem_ofPred_eq, add_apply, smul_apply] at hy hz ⊢
       exact add_nonneg (mul_nonneg ha hy) (mul_nonneg hb hz))
     x.property
 
@@ -539,11 +539,26 @@ theorem Realization.sum_eq_one (K : AbstractSimplicialComplex ι) (x : Realizati
     x.val.sum (fun _ r => r) = 1 :=
   StandardSimplex.sum_eq_one ⟨x.val, mem_convexHull_carrier K x⟩
 
+/-- A complex on an empty vertex type has empty realization: its points would have barycentric
+coordinates summing to one. -/
+instance instIsEmptyRealization [IsEmpty ι] (K : AbstractSimplicialComplex ι) :
+    IsEmpty (Realization K) :=
+  ⟨fun x => by simpa [Subsingleton.elim x.val 0] using Realization.sum_eq_one K x⟩
+
 /-- The barycentric coordinates of a realization point sum to one over every finite set containing
 its support. -/
 theorem Realization.sum_eq_one_of_support_subset (K : AbstractSimplicialComplex ι)
     (x : Realization K) {s : Finset ι} (hx : x.val.support ⊆ s) : ∑ v ∈ s, x.val v = 1 := by
   rw [← Realization.sum_eq_one K x, Finsupp.sum_of_support_subset _ hx _ fun _ _ => rfl]
+
+/-- The barycentric coordinates of a realization point sum to one over every list without
+duplicates containing its support. -/
+theorem Realization.sum_map_eq_one_of_forall_mem (K : AbstractSimplicialComplex ι)
+    (x : Realization K) {l : List ι} (hl : l.Nodup) (hx : ∀ v ∈ x.val.support, v ∈ l) :
+    (l.map x.val).sum = 1 := by
+  classical
+  rw [← List.sum_toFinset _ hl]
+  exact Realization.sum_eq_one_of_support_subset K x fun v hv ↦ List.mem_toFinset.2 (hx v hv)
 
 /-- The segment between two points of `|K|` whose supports together span a face of `K` lies
 in `|K|`. -/

@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Category.ModuleCat.Monoidal.Unit
 public import TauCeti.AlgebraicTopology.Singular.Cubical.Kunneth.Excisive
 public import TauCeti.AlgebraicTopology.Singular.Kunneth.Basic
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.IsFundamentalClass
+public import TauCeti.AlgebraicTopology.Singular.LocalHomology.OpenEmbedding
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.RelativeFundamentalClass
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Sphere
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.TopHomology
@@ -16,7 +17,6 @@ import TauCeti.Algebra.Category.ModuleCat.End
 import TauCeti.Algebra.Category.ModuleCat.SpanSingleton
 import TauCeti.Algebra.Homology.PrincipalIdealRing
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.Cross
-import TauCeti.AlgebraicTopology.Singular.LocalHomology.OpenEmbedding
 import TauCeti.CategoryTheory.GradedObject.Monoidal
 import TauCeti.Geometry.Manifold.Instances.TopCatSphere
 
@@ -183,6 +183,8 @@ so the cross product of two local orientations is a local orientation
   cross product is the singular cross product.
 * `TauCeti.localHomologyCross_localHomologyPointClass_tmul`: the local cross product of the
   weighted classes of two points is the class of the pair, weighted by the product.
+* `TauCeti.localHomologyIsoOfIsOpenEmbedding_hom_localHomologyCross_zsmul_localHomologyPointClass`:
+  the same, restricted to the pair and carried along an open embedding of the product.
 * `TauCeti.IsLocalOrientation.localHomologyCross`: the cross product of local orientations is a
   local orientation.
 * `TauCeti.HomologicalOrientation.span_cubicalHomologyKunnethPair_fundamentalClassRel_eq_top`:
@@ -547,6 +549,42 @@ theorem mapsTo_compl_singleton_of_mapsTo_prodSubspace (f : X₁ ⊗ X₂ ⟶ Top
       exact hfz)
     exact hz.elim (fun h ↦ h hs₁.symm) (fun h ↦ h hs₂.symm)
 
+/-- **A face map sends the boundary of the product off the interior of its face.** Let `j₁` and
+`j₂` have dense ranges, the interiors of `X₁` and `X₂`, with `N₁` and `N₂` locally compact and
+`X₁`, `X₂` Hausdorff, and let the face map `f` be an open embedding on `N₁ × N₂`. Then `f` sends
+the boundary `(X₁ ∖ j₁(N₁)) × X₂ ∪ X₁ × (X₂ ∖ j₂(N₂))` of the product off the image of `N₁ × N₂`.
+A boundary point with the same image as `(j₁ r.1, j₂ r.2)` would be a limit of interior points
+whose images lie in the image of a compact neighbourhood `K` of `r`, so it would lie in the
+compact, hence closed, image of `K`. -/
+theorem mapsTo_prodSubspace_compl_range [T2Space X₁] [T2Space X₂]
+    [LocallyCompactSpace N₁] [LocallyCompactSpace N₂] (hj₁ : Continuous j₁) (hj₂ : Continuous j₂)
+    (hd₁ : Dense (range j₁)) (hd₂ : Dense (range j₂)) (f : X₁ ⊗ X₂ ⟶ TopCat.of Y)
+    (hf : IsOpenEmbedding fun r : N₁ × N₂ ↦ f (j₁ r.1, j₂ r.2)) :
+    MapsTo f ((TopPair.ofSubset (range j₁)ᶜ).prodSubspace (TopPair.ofSubset (range j₂)ᶜ))
+      (range fun r : N₁ × N₂ ↦ f (j₁ r.1, j₂ r.2))ᶜ := by
+  rintro b hb ⟨r, hr⟩
+  rw [TopPair.prodSubspace, TopPair.range_ofSubset_map, TopPair.range_ofSubset_map] at hb
+  let j : N₁ × N₂ → X₁ × X₂ := Prod.map j₁ j₂
+  have hj : Continuous j := hj₁.prodMap hj₂
+  obtain ⟨K, hKc, hK⟩ := exists_compact_mem_nhds r
+  -- The points sent into the image of the interior of `K` form a neighbourhood of `b`, and its
+  -- interior points all come from `K`, since `f` is injective on the interior.
+  have hW : IsOpen (f ⁻¹' ((fun r : N₁ × N₂ ↦ f (j₁ r.1, j₂ r.2)) '' interior K)) :=
+    (hf.isOpenMap _ isOpen_interior).preimage f.hom.continuous
+  have hcl : (b : X₁ × X₂) ∈ closure (j '' K) := by
+    have hd : Dense (range j) := by
+      rw [range_prodMap]
+      exact hd₁.prod hd₂
+    refine closure_mono ?_
+      (hd.open_subset_closure_inter hW ⟨r, mem_interior_iff_mem_nhds.2 hK, hr⟩)
+    rintro _ ⟨⟨s, hs, he⟩, t, rfl⟩
+    exact ⟨t, hf.injective he ▸ interior_subset hs, rfl⟩
+  rw [(hKc.image hj).isClosed.closure_eq] at hcl
+  obtain ⟨s, -, hs⟩ := hcl
+  rcases hb with h | h
+  · exact h ⟨s.1, congrArg Prod.fst hs⟩
+  · exact h ⟨s.2, congrArg Prod.snd hs⟩
+
 /-- A face map which is an open embedding on the interior of the product and sends every point
 other than `(j₁ r.1, j₂ r.2)` off its image induces an isomorphism from the local homology of the
 product there, written along `{j₁ r.1}ᶜ × X₂ ∪ X₁ × {j₂ r.2}ᶜ`, to the local homology of `Y`. -/
@@ -823,6 +861,40 @@ lemma prodPairIso_inv_fst (S : Set M) (T : Set N) :
     Hom.fst (prodPairIso S T).inv = TopCat.ofHom (Homeomorph.refl (M × N)).toContinuousMap :=
   (congrArg Hom.fst (ofSubsetIso_inv _ _)).trans (ofSubsetMap_fst _ _)
 
+/-- A map of pairs out of `(M × N, M × N ∖ S × T)` induced by a continuous map `f`, read on the
+product of the pairs `(M, M ∖ S)` and `(N, N ∖ T)` through `prodPairIso S T`, has ambient map
+`f`. -/
+theorem prodPairIso_hom_comp_ofSubsetMap_fst_apply {Y : TopCat.{0}} {B' : Set Y} (S : Set M)
+    (T : Set N) (f : TopCat.of (M × N) ⟶ Y)
+    (hf : MapsTo f ((S ×ˢ T)ᶜ : Set (TopCat.of (M × N))) B') (p : M × N) :
+    Hom.fst ((prodPairIso S T).hom ≫ ofSubsetMap f hf) p = f p := by
+  rw [Hom.fst_comp, prodPairIso_hom_fst]
+  -- `erw`: the ambient space of the product pair is `TopCat.of M ⊗ TopCat.of N`, which is
+  -- `TopCat.of (M × N)` only after unfolding, so `ofSubsetMap_fst_apply` does not match
+  -- syntactically.
+  erw [ConcreteCategory.comp_apply, ofSubsetMap_fst_apply, TopCat.ofHom_apply]
+
+/-- The identification `prodPairIso S T` is compatible with the maps from the singular homology of
+`M × N`: it carries the image of a class in the homology of the product of the pairs
+`(M, M ∖ S)` and `(N, N ∖ T)` to its image in `Hₙ(M × N, M × N ∖ S × T; R)`. -/
+theorem singularHomologyMap_prodPairIso_singularHomologyπ (S : Set M) (T : Set N)
+    (R : ModuleCat.{0} ℤ) (n : ℕ)
+    (c : ((TopCat.toSSet.obj (TopCat.of M ⊗ TopCat.of N)).homology R n : ModuleCat.{0} ℤ)) :
+    TopPair.singularHomologyMap (prodPairIso S T).hom R n
+        ((ofSubset (CartesianMonoidalCategory.fst (TopCat.of M) (TopCat.of N) ⁻¹' Sᶜ ∪
+          CartesianMonoidalCategory.snd (TopCat.of M) (TopCat.of N) ⁻¹' Tᶜ)).singularHomologyπ
+            R n c) =
+      (ofSubset ((S ×ˢ T)ᶜ : Set (TopCat.of (M × N)))).singularHomologyπ R n c := by
+  -- The ambient map of `prodPairIso` is the identity of `M × N`.
+  have hid : SSet.homologyMap (TopCat.toSSet.map (Hom.fst (prodPairIso S T).hom)) R n = 𝟙 _ := by
+    rw [prodPairIso_hom_fst]
+    exact (congrArg (SSet.homologyMap · _ _) (TopCat.toSSet.map_id _)).trans
+      (SSet.homologyMap_id _ _ _)
+  have hnat := ConcreteCategory.congr_hom
+    (singularHomologyπ_naturality (f := (prodPairIso S T).hom) R n) c
+  rw [hid] at hnat
+  exact hnat.symm
+
 /-- **The local cross product.** For `S ⊆ M` and `T ⊆ N`, the Künneth class of the product of the
 pairs `(M, M ∖ S)` and `(N, N ∖ T)`, read in the integral local homology of `M × N` along
 `S × T`: a map `Hₘ(M, M ∖ S; ℤ) ⊗ Hₙ(N, N ∖ T; ℤ) ⟶ Hₘ₊ₙ(M × N, M × N ∖ S × T; ℤ)`. -/
@@ -1033,16 +1105,7 @@ theorem localHomologyCross_singularHomologyπ_tmul (S : Set M) (T : Set N) (m n 
     (ofSubset ((S ×ˢ T)ᶜ : Set (TopCat.of (M × N)))) (m + n)
     ((uliftIntHomologyIso (TopCat.of (M × N)) (m + n)).inv c)).trans
       (congrArg _ (Iso.inv_hom_id_apply (uliftIntHomologyIso (TopCat.of (M × N)) (m + n)) c))).symm
-  -- The ambient map of `prodPairIso` is the identity of `M × N`.
-  have hid : SSet.homologyMap (TopCat.toSSet.map (Hom.fst (prodPairIso S T).hom))
-      (ModuleCat.of ℤ ℤ) (m + n) = 𝟙 _ := by
-    rw [prodPairIso_hom_fst]
-    exact (congrArg (SSet.homologyMap · _ _) (TopCat.toSSet.map_id _)).trans
-      (SSet.homologyMap_id _ _ _)
-  have hnat := congrArg (fun f ↦ f.hom c)
-    (singularHomologyπ_naturality (f := (prodPairIso S T).hom) (ModuleCat.of ℤ ℤ) (m + n))
-  rw [hid] at hnat
-  exact hnat.symm
+  exact singularHomologyMap_prodPairIso_singularHomologyπ S T (ModuleCat.of ℤ ℤ) (m + n) c
 
 /-- **The local cross product of the classes of two points.** For `x ∈ M`, `y ∈ N`, `S ⊆ M`,
 `T ⊆ N` and weights `r` and `s`, the local cross product of the class of `x` weighted by `r` in
@@ -1077,6 +1140,27 @@ theorem localHomologyCross_localHomologyPointClass_tmul (S : Set M) (T : Set N) 
     ConcreteCategory.comp_apply]
   -- `rfl`: the two sides differ only in the degree, `0 + 0` against `0`.
   rfl
+
+/-- **The product of two weighted point classes along a face map.** For an open embedding
+`φ : N₁ × N₂ → Y` into a `T₁` space, a point `r` of `N₁ × N₂` and integers `s` and `t`, the local
+cross product of `s` times the class of `r.1` and `t` times the class of `r.2`, restricted to `{r}`
+and carried along `φ`, is `s * t` times the class of `φ r`. This is the product orientation along a
+face of two zero-dimensional orientations by signs, the left side of the face conditions
+`TauCeti.HomologicalOrientation.face_eq_negOnePow_smul_boundary` and
+`TauCeti.HomologicalOrientation.face_eq_boundary` for them. -/
+theorem localHomologyIsoOfIsOpenEmbedding_hom_localHomologyCross_zsmul_localHomologyPointClass
+    {N₁ N₂ Y : Type} [TopologicalSpace N₁] [TopologicalSpace N₂] [TopologicalSpace Y] [T1Space Y]
+    {φ : N₁ × N₂ → Y} (hφ : IsOpenEmbedding φ) (r : N₁ × N₂) (s t : ℤ) :
+    (localHomologyIsoOfIsOpenEmbedding (ModuleCat.of ℤ (ULift.{0} ℤ)) hφ r (0 + 0)).hom
+        (localHomologyRestriction (ModuleCat.of ℤ (ULift.{0} ℤ)) singleton_prod_singleton.ge _
+          (localHomologyCross {r.1} {r.2} 0 0
+            ((s • localHomologyPointClass (ModuleCat.of ℤ (ULift.{0} ℤ)) {r.1} r.1 1) ⊗ₜ
+              (t • localHomologyPointClass (ModuleCat.of ℤ (ULift.{0} ℤ)) {r.2} r.2 1)))) =
+      (s * t) • localHomologyPointClass (ModuleCat.of ℤ (ULift.{0} ℤ)) {φ r} (φ r) 1 := by
+  rw [← map_zsmul, ← map_zsmul, localHomologyCross_localHomologyPointClass_tmul,
+    localHomologyPointClass_restriction_apply, localHomologyIsoOfIsOpenEmbedding_hom,
+    localHomologyPointClass_map_apply, smul_mul_smul_comm, mul_one, map_zsmul,
+    ContinuousMap.coe_mk]
 
 /-- Read with coefficients `ℤ`, the local cross product at a point is the Künneth class of the
 two classes, carried to the local homology of `M × N` at `(x, y)` by isomorphisms. -/

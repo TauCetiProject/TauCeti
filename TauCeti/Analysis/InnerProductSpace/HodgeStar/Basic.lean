@@ -62,7 +62,8 @@ of a curvature form, its self-dual part and its Chern–Weil density.
 * `Orientation.volumeEquiv_neg_orientation`: reversing the orientation negates the volume.
 * `Orientation.inner_hodgeStar_apply`: the characterization `⟪⋆x, y⟫ = vol (x ∧ y)`.
 * `Orientation.hodgeStar_basis`: the formula `⋆ e_I = ε(I) e_{Iᶜ}` on an orthonormal basis.
-* `Orientation.hodgeStar_hodgeStar`: `⋆⋆x = (-1) ^ (k * l) x`, and
+* `Orientation.hodgeStar_hodgeStar`: `⋆⋆x = (-1) ^ (k * l) x`, so
+  `Orientation.hodgeStar_symm_apply`: `⋆⁻¹x = (-1) ^ (k * l) ⋆x`, and
   `Orientation.hodgeStar_hodgeStar_of_even`: `⋆⋆x = x` in an even middle degree.
 * `Orientation.hodgeStar_smul_add_hodgeStar`, `Orientation.hodgeStar_smul_sub_hodgeStar`: in an
   even middle degree, `(x + ⋆x) / 2` is self-dual and `(x - ⋆x) / 2` is anti-self-dual.
@@ -234,6 +235,15 @@ theorem hodgeStar_hodgeStar {k l : ℕ} (hkl : k + l = finrank ℝ V) (hlk : l +
   set ε := powersetCard.sign s
   set ε' := powersetCard.sign (powersetCard.compl hcard s)
   linear_combination ((ε : ℤ) * (ε' : ℤ) : ℝ) * hvol + hsign
+
+/-- The inverse of the Hodge star is `(-1) ^ (k * l)` times the Hodge star in the complementary
+degree: `⋆⁻¹x = (-1) ^ (k * l) ⋆x` for `x ∈ ⋀ˡ V` and `k + l = finrank ℝ V`. -/
+theorem hodgeStar_symm_apply {k l : ℕ} (hkl : k + l = finrank ℝ V) (hlk : l + k = finrank ℝ V)
+    (x : ⋀[ℝ]^l V) : (o.hodgeStar hkl).symm x = (-1 : ℝ) ^ (k * l) • o.hodgeStar hlk x := by
+  apply (o.hodgeStar hkl).injective
+  rw [LinearEquiv.apply_symm_apply, map_smul, mul_comm k l, o.hodgeStar_hodgeStar hlk hkl,
+    smul_smul, ← mul_pow]
+  simp
 
 /-- In an even middle degree, `k + k = finrank ℝ V` with `k` even, the Hodge star is an
 involution, `⋆⋆x = x`. This covers two-forms in dimension four, where the self-dual and

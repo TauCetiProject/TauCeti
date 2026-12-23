@@ -11,6 +11,7 @@ public import Mathlib.FieldTheory.Relrank
 public import TauCeti.Topology.Algebra.Group.OpenNormalSubgroup
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.PadicInt.Basic
 import TauCeti.FieldTheory.Galois.FixedField
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.Topology.Algebra.Group.ClosedSubgroup
 public import TauCeti.FieldTheory.Galois.Restriction
 public import TauCeti.FieldTheory.KrullTopology
@@ -43,6 +44,21 @@ are compatible with restriction of automorphisms and reduction `ℤ / pᵐ ℤ �
 Every proper intermediate field is finite over `K` and is a unique layer. Its degree
 determines its layer index, and `[Kₘ : Kₙ] = p^(m - n)` for `n ≤ m`. The ambient extension
 and every layer are abelian Galois over `K`. The prime `p` is determined by the extension.
+A subextension lies in `Kₙ` exactly when `σ ^ (pⁿ)` fixes it for every `σ ∈ Γ`, i.e. when its
+Galois group is killed by `pⁿ`, and then it is one of `K₀, …, Kₙ`.
+
+A character `χ` of `Γ` factors through `Gal(Kₙ / K)` exactly when it is trivial on `Γₙ`
+(`TauCeti.ZpExtension.exists_comp_restrictNormalHom_eq_iff`). Its **conductor exponent**
+(`TauCeti.ZpExtension.conductorExponent`) is `0` for the trivial character and `n + 1` for a
+nontrivial character first factoring through `Gal(Kₙ / K)`; a character factoring through no
+layer is assigned `0` (`TauCeti.ZpExtension.conductorExponent_eq_zero_of_not_exists`).
+Splitting the characters that factor through some layer by the parity of this exponent is how
+Burungale, Kobayashi and Ota cut out the signed submodules of local units along the
+anticyclotomic `ℤ_p`-extension. Since `Γₙ` consists of the `pⁿ`-th powers, `χ` is trivial on `Γₙ`
+exactly when `χ ^ (pⁿ) = 1`. So the characters that factor through some layer are those of finite
+order; these have `p`-power order, and a nontrivial character of exact order `p ^ r` has conductor
+exponent `r + 1`. The parity of the conductor exponent is therefore not that of `r`: a character
+of order `p` has conductor exponent `2`.
 
 A finite extension `M` of `K` inside `L` is again the base of a `ℤ_p`-extension `L / M`
 (`TauCeti.ZpExtension.towerTopOfFinite`): its coordinate is the coordinate of the restriction of
@@ -51,13 +67,25 @@ multiplies that coordinate by `pⁿ` (`TauCeti.ZpExtension.toAdd_galEquiv_towerT
 the layers of `L / M`, viewed over `K`, are the original layers shifted by `n`
 (`TauCeti.ZpExtension.restrictScalars_layer_towerTopOfFinite`).
 
+For `n ≤ m` the layer `Kₘ` is an algebra over `Kₙ` through the inclusion
+(`TauCeti.ZpExtension.layerAlgebra`). Along it `Kₘ / Kₙ` is Galois of degree `p ^ (m - n)`, and
+three layers form a scalar tower. This is the form in which the norms and extensions between the
+arithmetic of the layers are stated.
+
 ## Main definitions
 
 * `TauCeti.ZpExtension p K L`: a Galois extension `L / K` with a topological group isomorphism
   `Gal(L/K) ≃ₜ* Multiplicative ℤ_[p]`.
+* `TauCeti.ZpExtension.ofAlgEquiv E e`: the `ℤ_p`-extension structure transported along an
+  isomorphism `e : L ≃ₐ[K] L'`.
 * `TauCeti.ZpExtension.layerSubgroup E n`: the open normal subgroup `Γ ^ (pⁿ)` of `Gal(L/K)`.
 * `TauCeti.ZpExtension.layer E n`: the `n`-th layer `Kₙ`, the fixed field of `Γ ^ (pⁿ)`.
 * `TauCeti.ZpExtension.layerGaloisEquiv E n`: the isomorphism `Gal(Kₙ/K) ≃* ℤ / pⁿ ℤ`.
+* `TauCeti.ZpExtension.layerAlgebra E h`: the algebra `Kₘ` over `Kₙ` for `h : n ≤ m`.
+* `TauCeti.ZpExtension.conductorExponent E χ`: the conductor exponent of a character of `Γ`.
+* `TauCeti.ZpExtension.evenConductorCharacters E H`,
+  `TauCeti.ZpExtension.oddConductorCharacters E H`: the characters factoring through some layer
+  whose conductor exponent is even, respectively odd.
 * `TauCeti.ZpExtension.towerIndex E M`: the layer index of a finite intermediate field `M`.
 * `TauCeti.ZpExtension.towerTopOfFinite E M`: the `ℤ_p`-extension `L / M` for a finite extension
   `M / K` inside `L`.
@@ -77,9 +105,31 @@ the layers of `L / M`, viewed over `K`, are the original layers shifted by `n`
 * `TauCeti.ZpExtension.relfinrank_layer`: the relative degrees between layers.
 * `TauCeti.ZpExtension.prime_eq`: the prime of a `ℤ_p`-extension is unique.
 * `TauCeti.ZpExtension.mem_layer_iff_apply_eq`: `Kₙ` is the field fixed by `γ ^ (pⁿ)`.
+* `TauCeti.ZpExtension.le_layer_iff`, `TauCeti.ZpExtension.le_layer_iff_exists_eq`: a
+  subextension lies in `Kₙ` exactly when its Galois group is killed by `pⁿ`, and the
+  subextensions of `Kₙ` are `K₀, …, Kₙ`.
 * `TauCeti.ZpExtension.layerGaloisEquiv_restrictNormal`,
   `TauCeti.ZpExtension.castHom_layerGaloisEquiv_restrictNormal`: the identification of
   `Gal(Kₙ/K)` with `ℤ / pⁿ ℤ` on restrictions, and its compatibility between layers.
+* `TauCeti.ZpExtension.finrank_layerAlgebra`, `TauCeti.ZpExtension.isGalois_layerAlgebra`:
+  `Kₘ / Kₙ` is Galois of degree `p ^ (m - n)`.
+* `TauCeti.ZpExtension.restrictNormal_pow_mul_pow_apply`,
+  `TauCeti.ZpExtension.injOn_restrictNormal_pow_mul_pow`: the restrictions to `Kₘ` of the
+  `γ ^ (i pⁿ)` fix `Kₙ`, and for a topological generator `γ` they are pairwise distinct for
+  `i < p ^ (m - n)`.
+* `TauCeti.ZpExtension.image_restrictNormal_pow_mul_pow`: for a topological generator `γ`, these
+  restrictions are exactly `Gal(Kₘ / Kₙ)` inside `Gal(Kₘ / K)`.
+* `TauCeti.ZpExtension.conductorExponent_eq_succ_iff`: a nontrivial character has conductor
+  exponent `n + 1` exactly when `n` is the least index with `χ` trivial on `Γ ^ (pⁿ)`.
+* `TauCeti.ZpExtension.exists_layerSubgroup_le_ker_iff_isOfFinOrder`,
+  `TauCeti.ZpExtension.conductorExponent_eq_of_orderOf_eq`: the characters factoring through some
+  layer are those of finite order, and exact order `p ^ r` with `r ≠ 0` gives conductor exponent
+  `r + 1`.
+* `TauCeti.ZpExtension.disjoint_evenConductorCharacters_oddConductorCharacters`,
+  `TauCeti.ZpExtension.evenConductorCharacters_union_oddConductorCharacters`: the two parities
+  partition the characters factoring through some layer.
+* `TauCeti.ZpExtension.conductorExponent_inv`, `TauCeti.ZpExtension.conductorExponent_comp`: the
+  conductor exponent is unchanged by inversion and by injective coefficient maps.
 * `TauCeti.ZpExtension.toAdd_galEquiv_towerTopOfFinite`,
   `TauCeti.ZpExtension.toAdd_galEquiv_symm_towerTopOfFinite`: the coordinate inclusion diagram
   between the tower over a finite intermediate field and the original tower.
@@ -90,6 +140,9 @@ the layers of `L / M`, viewed over `K`, are the original layers shifted by `n`
 
 * R. Sharifi, *Iwasawa theory* (lecture notes), Definition 3.1.1 and Definition 3.2.3.
 * L. Washington, *Introduction to Cyclotomic Fields*, 2nd ed., GTM 83, §13.1.
+* A. Burungale, S. Kobayashi and K. Ota, *Rubin's conjecture on local units in the anticyclotomic
+  tower at inert primes*, Ann. of Math. 194 (2021), 943–966, §2, p. 948, for the conductor
+  exponent and its parity.
 
 ## Provenance
 
@@ -126,6 +179,21 @@ theorem isAbelianGalois : IsAbelianGalois K L :=
   have := E.isGalois
   { is_comm.comm σ τ := E.galEquiv.injective (by simp [mul_comm]) }
 
+/-- A `ℤ_p`-extension structure transported along an isomorphism `e : L ≃ₐ[K] L'` of extensions of
+`K`: an automorphism of `L'` is identified with the `p`-adic integer of its conjugate
+`e⁻¹ ∘ σ ∘ e` (`TauCeti.ZpExtension.galEquiv_ofAlgEquiv_apply`). -/
+noncomputable def ofAlgEquiv {L' : Type*} [Field L'] [Algebra K L'] (e : L ≃ₐ[K] L') :
+    ZpExtension p K L' where
+  isGalois := have := E.isGalois; .of_algEquiv e
+  galEquiv := e.symm.autCongrContinuousMulEquiv.trans E.galEquiv
+
+/-- The `p`-adic integer of an automorphism `σ` of `L'` for the transported structure is that of
+its conjugate `e⁻¹ ∘ σ ∘ e` for the original one. -/
+@[simp]
+theorem galEquiv_ofAlgEquiv_apply {L' : Type*} [Field L'] [Algebra K L'] (e : L ≃ₐ[K] L')
+    (σ : Gal(L'/K)) : (E.ofAlgEquiv e).galEquiv σ = E.galEquiv (e.symm.autCongr σ) := by
+  rw [ofAlgEquiv, ContinuousMulEquiv.trans_apply, AlgEquiv.autCongrContinuousMulEquiv_apply]
+
 /-! ### The subgroups `Γ ^ (pⁿ)` -/
 
 /-- The open normal subgroup `Γₙ = Γ ^ (pⁿ)` of the Galois group `Γ` of a `ℤ_p`-extension: the
@@ -159,6 +227,16 @@ theorem mem_layerSubgroup_iff_exists_pow_eq {n : ℕ} {σ : Gal(L/K)} :
     simp [hz]
   · rintro ⟨τ, rfl⟩
     exact ⟨(E.galEquiv τ).toAdd, by simp⟩
+
+include E in
+/-- **Every automorphism is an `m`-th power for `p ∤ m`**: such an `m` is a unit of `ℤ_p`. -/
+theorem exists_pow_eq_of_not_dvd {m : ℕ} (hm : ¬p ∣ m) (σ : Gal(L/K)) :
+    ∃ τ : Gal(L/K), τ ^ m = σ := by
+  have hu : IsUnit (m : ℤ_[p]) := PadicInt.isUnit_natCast_iff.mpr hm
+  refine ⟨E.galEquiv.symm (Multiplicative.ofAdd (↑hu.unit⁻¹ * (E.galEquiv σ).toAdd)),
+    E.galEquiv.injective <| Multiplicative.toAdd.injective ?_⟩
+  simp only [map_pow, ContinuousMulEquiv.apply_symm_apply, toAdd_pow, toAdd_ofAdd, nsmul_eq_mul,
+    ← mul_assoc, hu.mul_val_inv, one_mul]
 
 /-- The subgroups `Γ ^ (pⁿ)` do not depend on the identification of the Galois group with
 `ℤ_p`. -/
@@ -405,6 +483,26 @@ theorem mem_layer_iff_apply_eq {n : ℕ} {x : L} :
     hσ ▸ U.mul_mem (U.pow_mem (hU.mpr hx) _) (hm ((mem_padicIntLevel_iff p m).mpr (by simp)))
   simpa using hU.mp hmem
 
+/-! ### The subextensions of the layers -/
+
+/-- **A subextension lies in the `n`-th layer exactly when it is fixed by all `pⁿ`-th powers**,
+that is, when its Galois group is killed by `pⁿ`. -/
+theorem le_layer_iff {M : IntermediateField K L} {n : ℕ} :
+    M ≤ E.layer n ↔ ∀ σ : Gal(L/K), σ ^ p ^ n ∈ M.fixingSubgroup := by
+  rw [layer, le_fixedField_iff_le_fixingSubgroup]
+  refine ⟨fun h σ ↦ h (E.mem_layerSubgroup_iff_exists_pow_eq.mpr ⟨σ, rfl⟩), fun h σ hσ ↦ ?_⟩
+  obtain ⟨τ, rfl⟩ := E.mem_layerSubgroup_iff_exists_pow_eq.mp hσ
+  exact h τ
+
+/-- **The subextensions of the `n`-th layer are the layers `Kₘ` for `m ≤ n`.** -/
+theorem le_layer_iff_exists_eq {M : IntermediateField K L} {n : ℕ} :
+    M ≤ E.layer n ↔ ∃ m ≤ n, M = E.layer m := by
+  refine ⟨fun h ↦ ?_, fun ⟨m, hmn, hM⟩ ↦ hM ▸ E.layer_mono hmn⟩
+  -- `M` is proper because the layer containing it is, so `M` is itself a layer.
+  obtain ⟨m, rfl⟩ := E.exists_layer_eq_of_ne_top M
+    (ne_top_of_le_ne_top ((E.finiteDimensional_iff_ne_top _).mp inferInstance) h)
+  exact ⟨m, E.layer_le_layer_iff.mp h, rfl⟩
+
 /-! ### The Galois groups of the layers -/
 
 /-- The reduction modulo `pⁿ` of the `p`-adic integer of an automorphism of a `ℤ_p`-extension, as a
@@ -458,7 +556,422 @@ theorem castHom_layerGaloisEquiv_restrictNormal {m n : ℕ} (hmn : m ≤ n) (σ 
   simp only [layerGaloisEquiv_restrictNormal, toAdd_ofAdd, ZMod.castHom_apply]
   exact PadicInt.cast_toZModPow m n hmn _
 
+/-! ### A layer as an extension of a lower layer -/
 
+/-- The `m`-th layer `Kₘ` as an algebra over the `n`-th layer `Kₙ` for `n ≤ m`, through the
+inclusion `Kₙ ⊆ Kₘ` of intermediate fields. It is not an instance, because it depends on the proof
+of `n ≤ m`; statements about `Kₘ / Kₙ` install it with `letI`. -/
+noncomputable abbrev layerAlgebra {n m : ℕ} (h : n ≤ m) : Algebra (E.layer n) (E.layer m) :=
+  (IntermediateField.inclusion (E.layer_mono h)).toRingHom.toAlgebra
+
+/-- Along `layerAlgebra`, an element of `Kₙ` maps to the same element of `L`. -/
+@[simp]
+theorem coe_algebraMap_layerAlgebra {n m : ℕ} (h : n ≤ m) (x : E.layer n) :
+    letI := E.layerAlgebra h
+    ((algebraMap (E.layer n) (E.layer m) x : E.layer m) : L) = x :=
+  (rfl)
+
+/-- The base field, `Kₙ` and `Kₘ` form a scalar tower along `layerAlgebra`. -/
+theorem isScalarTower_layerAlgebra {n m : ℕ} (h : n ≤ m) :
+    letI := E.layerAlgebra h
+    IsScalarTower K (E.layer n) (E.layer m) :=
+  letI := E.layerAlgebra h
+  .of_algebraMap_eq fun _ ↦ (rfl)
+
+/-- Three layers `Kₙ ⊆ Kₘ ⊆ Kₖ` form a scalar tower along `layerAlgebra`. -/
+theorem isScalarTower_layerAlgebra_layerAlgebra {n m k : ℕ} (hnm : n ≤ m) (hmk : m ≤ k) :
+    letI := E.layerAlgebra hnm
+    letI := E.layerAlgebra hmk
+    letI := E.layerAlgebra (hnm.trans hmk)
+    IsScalarTower (E.layer n) (E.layer m) (E.layer k) :=
+  letI := E.layerAlgebra hnm
+  letI := E.layerAlgebra hmk
+  letI := E.layerAlgebra (hnm.trans hmk)
+  .of_algebraMap_eq fun _ ↦ (rfl)
+
+/-- **`[Kₘ : Kₙ] = p ^ (m - n)`** for `n ≤ m`, along `layerAlgebra`. -/
+theorem finrank_layerAlgebra {n m : ℕ} (h : n ≤ m) :
+    letI := E.layerAlgebra h
+    Module.finrank (E.layer n) (E.layer m) = p ^ (m - n) :=
+  (relfinrank_eq_finrank_of_le (E.layer_mono h)).symm.trans (E.relfinrank_layer n m)
+
+/-- `Kₘ` is Galois over `Kₙ` for `n ≤ m`, along `layerAlgebra`. -/
+theorem isGalois_layerAlgebra {n m : ℕ} (h : n ≤ m) :
+    letI := E.layerAlgebra h
+    IsGalois (E.layer n) (E.layer m) :=
+  letI := E.layerAlgebra h
+  have := E.isScalarTower_layerAlgebra h
+  IsGalois.tower_top_of_isGalois K (E.layer n) (E.layer m)
+
+/-- For `n ≤ m` and `γ ∈ Gal(L / K)`, the restriction of `γ ^ (i pⁿ)` to `Kₘ` fixes `Kₙ`. -/
+theorem restrictNormal_pow_mul_pow_apply {n m : ℕ} (h : n ≤ m) (γ : Gal(L/K)) (i : ℕ)
+    (x : E.layer n) :
+    letI := E.layerAlgebra h
+    (γ ^ (i * p ^ n)).restrictNormal (E.layer m) (algebraMap (E.layer n) (E.layer m) x) =
+      algebraMap (E.layer n) (E.layer m) x := by
+  let := E.layerAlgebra h
+  have := E.isGalois
+  apply Subtype.ext
+  rw [← IntermediateField.algebraMap_apply, AlgEquiv.restrictNormal_commutes,
+    IntermediateField.algebraMap_apply, coe_algebraMap_layerAlgebra]
+  refine E.mem_layer_iff.mp x.property _ ⟨i * (E.galEquiv γ).toAdd, ?_⟩
+  simp only [map_pow, toAdd_pow, nsmul_eq_mul, Nat.cast_mul, Nat.cast_pow]
+  ring
+
+/-- For a topological generator `γ` of `Gal(L / K)` and `n ≤ m`, the restrictions of the
+`γ ^ (i pⁿ)` to `Kₘ` for `i < p ^ (m - n)` are pairwise distinct. -/
+theorem injOn_restrictNormal_pow_mul_pow {n m : ℕ} (h : n ≤ m) {γ : Gal(L/K)}
+    (hγ : IsUnit (E.galEquiv γ).toAdd) :
+    Set.InjOn (fun i : ℕ ↦ (γ ^ (i * p ^ n)).restrictNormal (E.layer m))
+      (Finset.range (p ^ (m - n))) := by
+  intro i hi j hj hij
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le h
+  have hu := hγ.map (PadicInt.toZModPow (p := p) (n + k))
+  -- Compare the images of both sides in `ZMod (p ^ (n + k))` and cancel the unit.
+  have hcast : (i : ZMod (p ^ (n + k))) * p ^ n = j * p ^ n := by
+    have hσ := congrArg (fun σ ↦ (E.layerGaloisEquiv (n + k) σ).toAdd) hij
+    rw [layerGaloisEquiv_restrictNormal, layerGaloisEquiv_restrictNormal] at hσ
+    simp only [map_pow, toAdd_pow, toAdd_ofAdd, nsmul_eq_mul, map_mul, map_natCast] at hσ
+    rw [hu.mul_left_inj] at hσ
+    exact_mod_cast hσ
+  have hmod : i * p ^ n ≡ j * p ^ n [MOD p ^ k * p ^ n] := by
+    rw [← pow_add, add_comm, ← ZMod.natCast_eq_natCast_iff]
+    exact_mod_cast hcast
+  simp only [Finset.coe_range, Set.mem_Iio, Nat.add_sub_cancel_left] at hi hj
+  exact (Nat.ModEq.mul_right_cancel' (pow_ne_zero n (Fact.out : p.Prime).ne_zero) hmod)
+    |>.eq_of_lt_of_lt hi hj
+
+/-- **The restricted powers of a topological generator are `Gal(Kₘ / Kₙ)`**: for a topological
+generator `γ` of `Gal(L / K)` and `n ≤ m`, the restrictions to `Kₘ` of the `γ ^ (i pⁿ)` for
+`i < p ^ (m - n)` are exactly the automorphisms of `Kₘ` fixing `Kₙ`, viewed in `Gal(Kₘ / K)`. -/
+theorem image_restrictNormal_pow_mul_pow {n m : ℕ} (h : n ≤ m) [DecidableEq Gal(E.layer m/K)]
+    {γ : Gal(L/K)} (hγ : IsUnit (E.galEquiv γ).toAdd) :
+    letI := E.layerAlgebra h
+    haveI := E.isScalarTower_layerAlgebra h
+    haveI : FiniteDimensional (E.layer n) (E.layer m) := .of_restrictScalars_finite K _ _
+    (Finset.range (p ^ (m - n))).image
+        (fun i : ℕ ↦ (γ ^ (i * p ^ n)).restrictNormal (E.layer m)) =
+      Finset.univ.image (AlgEquiv.restrictScalarsHom K :
+        Gal(E.layer m/E.layer n) →* Gal(E.layer m/K)) := by
+  let := E.layerAlgebra h
+  have := E.isScalarTower_layerAlgebra h
+  have := E.isGalois_layerAlgebra h
+  have : FiniteDimensional (E.layer n) (E.layer m) := .of_restrictScalars_finite K _ _
+  have hg := E.injOn_restrictNormal_pow_mul_pow h hγ
+  have hrs : Function.Injective (AlgEquiv.restrictScalarsHom K :
+      Gal(E.layer m/E.layer n) →* Gal(E.layer m/K)) := AlgEquiv.restrictScalars_injective K
+  refine Finset.eq_of_subset_of_card_le ?_ ?_
+  -- Each restriction of `γ ^ (i pⁿ)` fixes `Kₙ`, so it comes from `Gal(Kₘ / Kₙ)`.
+  · simp only [Finset.image_subset_iff, Finset.mem_image, Finset.mem_univ, true_and]
+    exact fun i _ ↦ ⟨.ofCommutes ((γ ^ (i * p ^ n)).restrictNormal (E.layer m)).toRingEquiv
+      (E.restrictNormal_pow_mul_pow_apply h γ i), AlgEquiv.ext fun _ ↦ by simp⟩
+  -- Both images have `p ^ (m - n)` elements.
+  · rw [Finset.card_image_of_injective _ hrs, Finset.card_image_of_injOn hg, Finset.card_univ,
+      Finset.card_range, ← Nat.card_eq_fintype_card, IsGalois.card_aut_eq_finrank,
+      E.finrank_layerAlgebra h]
+
+/-! ### Conductor exponents of characters
+
+A character of `Γ` is a homomorphism `χ : Gal(L/K) →* H` to a monoid. It factors through the
+Galois group `Gal(Kₙ/K)` of the `n`-th layer exactly when it is trivial on `Γ ^ (pⁿ)`. -/
+
+section Conductor
+
+variable {H H' : Type*} [Monoid H] [Monoid H']
+
+/-- **A character factors through the `n`-th layer** exactly when it is trivial on `Γ ^ (pⁿ)`:
+`χ = ψ ∘ res` for a character `ψ` of `Gal(Kₙ/K)`, where `res` restricts automorphisms to `Kₙ`. -/
+theorem exists_comp_restrictNormalHom_eq_iff (χ : Gal(L/K) →* H) (n : ℕ) :
+    (∃ ψ : Gal(E.layer n/K) →* H, ψ.comp (AlgEquiv.restrictNormalHom (E.layer n)) = χ) ↔
+      (E.layerSubgroup n).toSubgroup ≤ χ.ker := by
+  have := E.isGalois
+  have hker : (AlgEquiv.restrictNormalHom (E.layer n)).ker = (E.layerSubgroup n).toSubgroup := by
+    rw [IntermediateField.restrictNormalHom_ker, fixingSubgroup_layer]
+  rw [← hker]
+  refine ⟨?_, fun h ↦ ?_⟩
+  · rintro ⟨ψ, rfl⟩ σ hσ
+    simp [MonoidHom.mem_ker.mp hσ]
+  -- `χ` is trivial on the kernel of the surjective restriction, so it factors through its image.
+  let e := QuotientGroup.quotientKerEquivOfSurjective _
+    (AlgEquiv.restrictNormalHom_surjective (F := K) (K₁ := E.layer n) L)
+  -- `e` is `QuotientGroup.quotientKerEquivOfRightInverse`, whose forward map is
+  -- `QuotientGroup.kerLift`, so it sends the class of `σ` to its restriction (`kerLift_mk`).
+  have he (σ : Gal(L/K)) :
+      e (QuotientGroup.mk σ) = AlgEquiv.restrictNormalHom (E.layer n) σ :=
+    QuotientGroup.kerLift_mk (AlgEquiv.restrictNormalHom (E.layer n)) σ
+  refine ⟨(QuotientGroup.lift _ χ h).comp e.symm.toMonoidHom, MonoidHom.ext fun σ ↦ ?_⟩
+  simp only [MonoidHom.comp_apply, ← he, MulEquiv.coe_toMonoidHom, MulEquiv.symm_apply_apply,
+    QuotientGroup.lift_mk]
+
+open scoped Classical in
+/-- The **conductor exponent** of a character `χ` of the Galois group `Γ` of a `ℤ_p`-extension
+with layers `Kₙ`: it is `0` for the trivial character, and `n + 1` for a nontrivial character
+when `n` is the least index for which `χ` factors through `Gal(Kₙ/K)`
+(`exists_comp_restrictNormalHom_eq_iff`), that is, is trivial on `Γ ^ (pⁿ)`
+(`conductorExponent_eq_succ_iff`). A nontrivial character of exact order `p ^ r` has conductor
+exponent `r + 1` (`conductorExponent_eq_of_orderOf_eq`). A character that factors through no
+layer is assigned the value `0` (`conductorExponent_eq_zero_of_not_exists`); for characters to
+a commutative monoid these are the characters of infinite order
+(`exists_layerSubgroup_le_ker_iff_isOfFinOrder`). -/
+noncomputable def conductorExponent (χ : Gal(L/K) →* H) : ℕ :=
+  if h : χ ≠ 1 ∧ ∃ n, (E.layerSubgroup n).toSubgroup ≤ χ.ker then Nat.find h.2 + 1 else 0
+
+/-- The trivial character has conductor exponent `0`. -/
+@[simp]
+theorem conductorExponent_one : E.conductorExponent (1 : Gal(L/K) →* H) = 0 := by
+  simp [conductorExponent]
+
+/-- **A nontrivial character has conductor exponent `n + 1`** exactly when `n` is the least index
+for which it is trivial on `Γ ^ (pⁿ)`. -/
+theorem conductorExponent_eq_succ_iff {χ : Gal(L/K) →* H} (hχ : χ ≠ 1) {n : ℕ} :
+    E.conductorExponent χ = n + 1 ↔ (E.layerSubgroup n).toSubgroup ≤ χ.ker ∧
+      ∀ m < n, ¬(E.layerSubgroup m).toSubgroup ≤ χ.ker := by
+  classical
+  by_cases h : ∃ n, (E.layerSubgroup n).toSubgroup ≤ χ.ker
+  · rw [conductorExponent, dite_eq_left ⟨hχ, h⟩, Nat.add_right_cancel_iff]
+    exact Nat.find_eq_iff h
+  · rw [conductorExponent, dite_eq_right fun h' ↦ h h'.2]
+    exact ⟨fun h' ↦ absurd h' (Nat.succ_ne_zero n).symm, fun h' ↦ absurd ⟨n, h'.1⟩ h⟩
+
+/-- For a character trivial on some `Γ ^ (pᵐ)`, triviality on `Γ ^ (pⁿ)` is the bound
+`conductorExponent χ ≤ n + 1`. -/
+theorem layerSubgroup_le_ker_iff_conductorExponent_le {χ : Gal(L/K) →* H}
+    (h : ∃ m, (E.layerSubgroup m).toSubgroup ≤ χ.ker) {n : ℕ} :
+    (E.layerSubgroup n).toSubgroup ≤ χ.ker ↔ E.conductorExponent χ ≤ n + 1 := by
+  classical
+  rcases eq_or_ne χ 1 with rfl | hχ
+  · simp
+  rw [conductorExponent, dite_eq_left ⟨hχ, h⟩, Nat.add_le_add_iff_right]
+  exact ⟨Nat.find_min' h, fun hn _ hσ ↦ Nat.find_spec h (E.layerSubgroup_antitone hn hσ)⟩
+
+/-- **No character has conductor exponent `1`**: a nontrivial character is not trivial on
+`Γ ^ (p⁰) = Γ`. -/
+theorem conductorExponent_ne_one (χ : Gal(L/K) →* H) : E.conductorExponent χ ≠ 1 := by
+  intro h1
+  have hχ : χ ≠ 1 := by
+    rintro rfl
+    simp at h1
+  have := ((E.conductorExponent_eq_succ_iff hχ (n := 0)).mp h1).1
+  rw [layerSubgroup_zero, top_le_iff, MonoidHom.ker_eq_top_iff] at this
+  exact hχ this
+
+/-- A character trivial on some `Γ ^ (pⁿ)` has conductor exponent `0` exactly when it is
+trivial. -/
+theorem conductorExponent_eq_zero_iff {χ : Gal(L/K) →* H}
+    (h : ∃ n, (E.layerSubgroup n).toSubgroup ≤ χ.ker) :
+    E.conductorExponent χ = 0 ↔ χ = 1 := by
+  classical
+  refine ⟨fun h0 ↦ ?_, fun h1 ↦ h1 ▸ E.conductorExponent_one⟩
+  by_contra hχ
+  rw [conductorExponent, dite_eq_left ⟨hχ, h⟩] at h0
+  exact Nat.succ_ne_zero _ h0
+
+/-- A character that factors through no layer has conductor exponent `0`. -/
+theorem conductorExponent_eq_zero_of_not_exists {χ : Gal(L/K) →* H}
+    (h : ¬∃ n, (E.layerSubgroup n).toSubgroup ≤ χ.ker) : E.conductorExponent χ = 0 := by
+  classical
+  rw [conductorExponent, dite_eq_right fun h' ↦ h h'.2]
+
+/-- The conductor exponent of a character depends only on its kernel. -/
+theorem conductorExponent_congr_ker {χ : Gal(L/K) →* H} {ψ : Gal(L/K) →* H'}
+    (h : χ.ker = ψ.ker) : E.conductorExponent χ = E.conductorExponent ψ := by
+  have h1 : χ = 1 ↔ ψ = 1 := by rw [← MonoidHom.ker_eq_top_iff, ← MonoidHom.ker_eq_top_iff, h]
+  rcases eq_or_ne χ 1 with hχ | hχ
+  · rw [hχ, h1.mp hχ, conductorExponent_one, conductorExponent_one]
+  have key (n : ℕ) : E.conductorExponent χ = n + 1 ↔ E.conductorExponent ψ = n + 1 := by
+    rw [E.conductorExponent_eq_succ_iff hχ, E.conductorExponent_eq_succ_iff (mt h1.mpr hχ), h]
+  cases hc : E.conductorExponent χ with
+  | succ n => exact ((key n).mp hc).symm
+  | zero =>
+    cases hc' : E.conductorExponent ψ with
+    | zero => rfl
+    | succ n => exact absurd ((key n).mpr hc') (by omega)
+
+/-- **Coefficient embeddings preserve the conductor exponent.** -/
+@[simp]
+theorem conductorExponent_comp {G : Type*} [Monoid G] {f : G →* H} (hf : Function.Injective f)
+    (χ : Gal(L/K) →* G) : E.conductorExponent (f.comp χ) = E.conductorExponent χ :=
+  E.conductorExponent_congr_ker (χ.ker_comp_of_injective_of_monoid f hf)
+
+/-- **A character and its inverse have the same conductor exponent.** -/
+@[simp]
+theorem conductorExponent_inv {G : Type*} [CommGroup G] (χ : Gal(L/K) →* G) :
+    E.conductorExponent χ⁻¹ = E.conductorExponent χ :=
+  E.conductorExponent_congr_ker (MonoidHom.ker_inv χ)
+
+/-! #### Characters of finite order -/
+
+section CommMonoid
+
+variable {M : Type*} [CommMonoid M]
+
+/-- **A character is trivial on `Γ ^ (pⁿ)` exactly when its `pⁿ`-th power is trivial**, because
+`Γ ^ (pⁿ)` consists of the `pⁿ`-th powers. -/
+theorem layerSubgroup_le_ker_iff_pow_eq_one (χ : Gal(L/K) →* M) (n : ℕ) :
+    (E.layerSubgroup n).toSubgroup ≤ χ.ker ↔ χ ^ p ^ n = 1 := by
+  refine ⟨fun h ↦ MonoidHom.ext fun σ ↦ ?_, fun h σ hσ ↦ ?_⟩
+  · rw [pow_apply, ← map_pow, one_apply]
+    exact h (E.mem_layerSubgroup_iff_exists_pow_eq.mpr ⟨σ, rfl⟩)
+  · obtain ⟨τ, rfl⟩ := E.mem_layerSubgroup_iff_exists_pow_eq.mp hσ
+    rw [MonoidHom.mem_ker, map_pow, ← pow_apply, h, one_apply]
+
+/-- **A character to a commutative monoid factors through some layer, that is, is trivial on
+some `Γ ^ (pⁿ)`, exactly when it has finite order.** -/
+theorem exists_layerSubgroup_le_ker_iff_isOfFinOrder (χ : Gal(L/K) →* M) :
+    (∃ n, (E.layerSubgroup n).toSubgroup ≤ χ.ker) ↔ IsOfFinOrder χ := by
+  simp_rw [layerSubgroup_le_ker_iff_pow_eq_one]
+  refine ⟨fun ⟨n, hn⟩ ↦ isOfFinOrder_iff_pow_eq_one.mpr
+    ⟨p ^ n, pow_pos (Fact.out : p.Prime).pos n, hn⟩, fun hχ ↦ ?_⟩
+  obtain ⟨a, m, hpm, hk⟩ := Nat.exists_eq_pow_mul_and_not_dvd hχ.orderOf_pos.ne' p
+    (Fact.out : p.Prime).ne_one
+  refine ⟨a, MonoidHom.ext fun σ ↦ ?_⟩
+  -- Since every integer prime to `p` is a unit of `ℤ_p`, `σ` is an `m`-th power, so a character
+  -- killed by `pᵃ m` is killed by `pᵃ`.
+  obtain ⟨τ, rfl⟩ := E.exists_pow_eq_of_not_dvd hpm σ
+  rw [map_pow, ← pow_apply, ← pow_mul, ← hk, pow_orderOf_eq_one, one_apply,
+    one_apply]
+
+include E in
+/-- **A character of finite order of the Galois group of a `ℤ_p`-extension has order a power
+of `p`.** -/
+theorem exists_orderOf_eq_prime_pow {χ : Gal(L/K) →* M} (hχ : IsOfFinOrder χ) :
+    ∃ r, orderOf χ = p ^ r := by
+  obtain ⟨n, hn⟩ := (E.exists_layerSubgroup_le_ker_iff_isOfFinOrder χ).mpr hχ
+  exact exists_orderOf_eq_prime_pow_iff.mpr ⟨n, (E.layerSubgroup_le_ker_iff_pow_eq_one χ n).mp hn⟩
+
+/-- A character of order `p ^ r` is trivial on `Γ ^ (pʳ)`. -/
+theorem layerSubgroup_le_ker_of_orderOf_eq {χ : Gal(L/K) →* M} {r : ℕ}
+    (hχ : orderOf χ = p ^ r) : (E.layerSubgroup r).toSubgroup ≤ χ.ker :=
+  (E.layerSubgroup_le_ker_iff_pow_eq_one χ r).mpr (hχ ▸ pow_orderOf_eq_one χ)
+
+/-- A character of infinite order to a commutative monoid has conductor exponent `0`. -/
+theorem conductorExponent_eq_zero_of_not_isOfFinOrder {χ : Gal(L/K) →* M}
+    (hχ : ¬IsOfFinOrder χ) : E.conductorExponent χ = 0 :=
+  E.conductorExponent_eq_zero_of_not_exists
+    (mt (E.exists_layerSubgroup_le_ker_iff_isOfFinOrder χ).mp hχ)
+
+/-- **A nontrivial character of exact order `p ^ r` has conductor exponent `r + 1`**: it first
+factors through the layer `Kᵣ`, of degree `p ^ r`. -/
+theorem conductorExponent_eq_of_orderOf_eq {χ : Gal(L/K) →* M} {r : ℕ} (hχ : orderOf χ = p ^ r)
+    (hr : r ≠ 0) : E.conductorExponent χ = r + 1 := by
+  have hp := (Fact.out : p.Prime).one_lt
+  have hne : χ ≠ 1 := by
+    rintro rfl
+    rw [orderOf_one, eq_comm, Nat.pow_eq_one] at hχ
+    omega
+  rw [E.conductorExponent_eq_succ_iff hne]
+  simp_rw [layerSubgroup_le_ker_iff_pow_eq_one, ← orderOf_dvd_iff_pow_eq_one, hχ,
+    Nat.pow_dvd_pow_iff_le_right hp]
+  exact ⟨le_rfl, fun m hm h ↦ (not_le.mpr hm) h⟩
+
+end CommMonoid
+
+/-! #### Characters of even and odd conductor exponent -/
+
+variable (H) in
+/-- The characters of `Γ` of **even conductor exponent**: those factoring through some layer
+whose conductor exponent is even. It contains the trivial character, of conductor exponent `0`. -/
+def evenConductorCharacters : Set (Gal(L/K) →* H) :=
+  {χ | (∃ n, (E.layerSubgroup n).toSubgroup ≤ χ.ker) ∧ Even (E.conductorExponent χ)}
+
+variable (H) in
+/-- The characters of `Γ` of **odd conductor exponent**: those factoring through some layer
+whose conductor exponent is odd. -/
+def oddConductorCharacters : Set (Gal(L/K) →* H) :=
+  {χ | (∃ n, (E.layerSubgroup n).toSubgroup ≤ χ.ker) ∧ Odd (E.conductorExponent χ)}
+
+@[simp]
+theorem mem_evenConductorCharacters_iff {χ : Gal(L/K) →* H} :
+    χ ∈ E.evenConductorCharacters H ↔
+      (∃ n, (E.layerSubgroup n).toSubgroup ≤ χ.ker) ∧ Even (E.conductorExponent χ) :=
+  Iff.rfl
+
+@[simp]
+theorem mem_oddConductorCharacters_iff {χ : Gal(L/K) →* H} :
+    χ ∈ E.oddConductorCharacters H ↔
+      (∃ n, (E.layerSubgroup n).toSubgroup ≤ χ.ker) ∧ Odd (E.conductorExponent χ) :=
+  Iff.rfl
+
+/-- The trivial character has even conductor exponent. -/
+theorem one_mem_evenConductorCharacters : (1 : Gal(L/K) →* H) ∈ E.evenConductorCharacters H :=
+  ⟨⟨0, by simp⟩, by simp⟩
+
+/-- **The characters of even and of odd conductor exponent are disjoint.** -/
+theorem disjoint_evenConductorCharacters_oddConductorCharacters :
+    Disjoint (E.evenConductorCharacters H) (E.oddConductorCharacters H) :=
+  Set.disjoint_left.mpr fun _ he ho ↦ Nat.not_even_iff_odd.mpr ho.2 he.2
+
+/-- The trivial character does not have odd conductor exponent. -/
+theorem one_notMem_oddConductorCharacters : (1 : Gal(L/K) →* H) ∉ E.oddConductorCharacters H :=
+  Set.disjoint_left.mp E.disjoint_evenConductorCharacters_oddConductorCharacters
+    E.one_mem_evenConductorCharacters
+
+/-- **The characters of even and of odd conductor exponent exhaust the characters factoring
+through some layer.** -/
+theorem evenConductorCharacters_union_oddConductorCharacters :
+    E.evenConductorCharacters H ∪ E.oddConductorCharacters H =
+      {χ | ∃ n, (E.layerSubgroup n).toSubgroup ≤ χ.ker} := by
+  ext χ
+  simp only [Set.mem_union, mem_evenConductorCharacters_iff, mem_oddConductorCharacters_iff,
+    Set.mem_ofPred_eq, ← and_or_left, Nat.even_or_odd, and_true]
+
+/-- For characters to a commutative monoid, the characters of even and of odd conductor exponent
+exhaust the characters of finite order. -/
+theorem evenConductorCharacters_union_oddConductorCharacters_eq_setOf_isOfFinOrder
+    {M : Type*} [CommMonoid M] :
+    E.evenConductorCharacters M ∪ E.oddConductorCharacters M = {χ | IsOfFinOrder χ} := by
+  rw [evenConductorCharacters_union_oddConductorCharacters]
+  exact Set.ext fun χ ↦ E.exists_layerSubgroup_le_ker_iff_isOfFinOrder χ
+
+/-- A character of exact order `p ^ r` has even conductor exponent exactly when `r = 0` or `r` is
+odd. -/
+theorem mem_evenConductorCharacters_iff_of_orderOf_eq {M : Type*} [CommMonoid M]
+    {χ : Gal(L/K) →* M} {r : ℕ} (hχ : orderOf χ = p ^ r) :
+    χ ∈ E.evenConductorCharacters M ↔ r = 0 ∨ Odd r := by
+  have hfin : ∃ n, (E.layerSubgroup n).toSubgroup ≤ χ.ker :=
+    ⟨r, E.layerSubgroup_le_ker_of_orderOf_eq hχ⟩
+  rcases eq_or_ne r 0 with rfl | hr
+  · rw [pow_zero, orderOf_eq_one_iff] at hχ
+    simp [hχ, E.one_mem_evenConductorCharacters]
+  simp [hfin, E.conductorExponent_eq_of_orderOf_eq hχ hr, hr, Nat.even_add_one]
+
+/-- A character of exact order `p ^ r` has odd conductor exponent exactly when `r` is even and
+positive. -/
+theorem mem_oddConductorCharacters_iff_of_orderOf_eq {M : Type*} [CommMonoid M]
+    {χ : Gal(L/K) →* M} {r : ℕ} (hχ : orderOf χ = p ^ r) :
+    χ ∈ E.oddConductorCharacters M ↔ r ≠ 0 ∧ Even r := by
+  have hfin : ∃ n, (E.layerSubgroup n).toSubgroup ≤ χ.ker :=
+    ⟨r, E.layerSubgroup_le_ker_of_orderOf_eq hχ⟩
+  rcases eq_or_ne r 0 with rfl | hr
+  · rw [pow_zero, orderOf_eq_one_iff] at hχ
+    simp [hχ]
+  simp [hfin, E.conductorExponent_eq_of_orderOf_eq hχ hr, hr, Nat.odd_add_one]
+
+/-- **Coefficient embeddings preserve characters of even conductor exponent.** -/
+theorem comp_mem_evenConductorCharacters_iff {G : Type*} [Monoid G] {f : G →* H}
+    (hf : Function.Injective f) {χ : Gal(L/K) →* G} :
+    f.comp χ ∈ E.evenConductorCharacters H ↔ χ ∈ E.evenConductorCharacters G := by
+  simp [χ.ker_comp_of_injective_of_monoid f hf, E.conductorExponent_comp hf]
+
+/-- **Coefficient embeddings preserve characters of odd conductor exponent.** -/
+theorem comp_mem_oddConductorCharacters_iff {G : Type*} [Monoid G] {f : G →* H}
+    (hf : Function.Injective f) {χ : Gal(L/K) →* G} :
+    f.comp χ ∈ E.oddConductorCharacters H ↔ χ ∈ E.oddConductorCharacters G := by
+  simp [χ.ker_comp_of_injective_of_monoid f hf, E.conductorExponent_comp hf]
+
+/-- **A character has even conductor exponent exactly when its inverse does.** -/
+theorem inv_mem_evenConductorCharacters_iff {G : Type*} [CommGroup G] {χ : Gal(L/K) →* G} :
+    χ⁻¹ ∈ E.evenConductorCharacters G ↔ χ ∈ E.evenConductorCharacters G := by
+  simp only [mem_evenConductorCharacters_iff, conductorExponent_inv,
+    exists_layerSubgroup_le_ker_iff_isOfFinOrder, isOfFinOrder_inv_iff]
+
+/-- **A character has odd conductor exponent exactly when its inverse does.** -/
+theorem inv_mem_oddConductorCharacters_iff {G : Type*} [CommGroup G] {χ : Gal(L/K) →* G} :
+    χ⁻¹ ∈ E.oddConductorCharacters G ↔ χ ∈ E.oddConductorCharacters G := by
+  simp only [mem_oddConductorCharacters_iff, conductorExponent_inv,
+    exists_layerSubgroup_le_ker_iff_isOfFinOrder, isOfFinOrder_inv_iff]
+
+end Conductor
 
 /-! ### The tower over a finite intermediate field -/
 

@@ -20,7 +20,7 @@ function (`Complex.regularizedWhittakerM`), `M_{κ,μ}(z) = Γ(1 + 2μ) 𝐌_{κ
 function of the first kind (`Complex.whittakerM`) and
 `W_{κ,μ}(z) = e^{−z/2} z^{½+μ} U(½ + μ − κ, 1 + 2μ, z)` for Whittaker's function of the second
 kind (`Complex.whittakerW`), with principal powers. This file proves the contiguous relations
-DLMF 13.15.1–13.15.14 and the derivative formulas DLMF 13.15.15–13.15.20.
+DLMF 13.15.1–13.15.14 and the derivative formulas DLMF 13.15.15–13.15.26.
 
 The relations for `𝐌_{κ,μ}` hold for all complex `κ`, `μ`, `z` (at `z = 0` every term vanishes);
 the relations DLMF 13.15.1–13.15.7 for `M_{κ,μ}` follow with the factors `Γ(1 + 2μ + 1) =
@@ -31,7 +31,9 @@ contiguous relations of Kummer's `𝐌` (DLMF 13.3.1–13.3.6) and of Tricomi's 
 are stated for `𝐌_{κ,μ}`, for all complex `κ`, `μ` and `z` in the slit plane (`z ≠ 0` for
 DLMF 13.15.16 and 13.15.19, where the powers cancel), where the operator
 `(z d/dz z)ⁿ` is the `n`-th iterate of `g ↦ (z ↦ z (d/dz)(z g(z)))`; they are the derivative
-formulas DLMF 13.3.16–13.3.21 of `𝐌` read through the same prefactor.
+formulas DLMF 13.3.16–13.3.21 of `𝐌` read through the same prefactor. The derivative formulas
+DLMF 13.15.21–13.15.26 for `W_{κ,μ}` hold on the slit plane, where `U` is holomorphic, and are
+the formulas DLMF 13.3.23–13.3.28 of `U` read through the prefactor.
 
 ## Main results
 
@@ -58,6 +60,13 @@ formulas DLMF 13.3.16–13.3.21 of `𝐌` read through the same prefactor.
   `Complex.iteratedDeriv_exp_neg_mul_cpow_neg_sub_half_mul_regularizedWhittakerM` (13.15.19),
   `Complex.iterate_mul_deriv_mul_exp_neg_mul_cpow_mul_regularizedWhittakerM` (13.15.20): the
   derivative formulas for `𝐌_{κ,μ}`.
+* `Complex.iteratedDeriv_exp_mul_cpow_neg_sub_half_mul_whittakerW` (13.15.21),
+  `Complex.iteratedDeriv_exp_mul_cpow_sub_half_mul_whittakerW` (13.15.22),
+  `Complex.iterate_mul_deriv_mul_exp_mul_cpow_mul_whittakerW` (13.15.23),
+  `Complex.iteratedDeriv_exp_neg_mul_cpow_neg_sub_half_mul_whittakerW` (13.15.24),
+  `Complex.iteratedDeriv_exp_neg_mul_cpow_sub_half_mul_whittakerW` (13.15.25),
+  `Complex.iterate_mul_deriv_mul_exp_neg_mul_cpow_mul_whittakerW` (13.15.26): the derivative
+  formulas for `W_{κ,μ}`.
 
 ## References
 
@@ -451,6 +460,26 @@ theorem whittakerW_contiguous_antidiagonal (κ μ : ℂ) {z : ℂ} (hz : z ≠ 0
   rw [sub_add_cancel] at h₂
   linear_combination cexp (-z / 2) * z ^ μ * z ^ (1 / 2 : ℂ) * (z * h₁ - h₂ + h₃)
 
+/-! ### The prefactor `e^{−z/2} z^{½+μ}` under the derivative formulas -/
+
+/-- `e^{z/2} z^c (e^{−z/2} z^{½+μ} f) = z^{c+½+μ} f` for `z ≠ 0`. -/
+private theorem exp_mul_cpow_mul_exp_neg_mul_cpow_mul (μ c f : ℂ) {z : ℂ} (hz : z ≠ 0) :
+    cexp (z / 2) * z ^ c * (cexp (-z / 2) * z ^ (1 / 2 + μ) * f) = z ^ (c + (1 / 2 + μ)) * f := by
+  have he : cexp (z / 2) * cexp (-z / 2) = 1 := by
+    rw [← exp_add, neg_div, add_neg_cancel, exp_zero]
+  rw [cpow_add c (1 / 2 + μ) hz]
+  linear_combination z ^ c * z ^ (1 / 2 + μ) * f * he
+
+/-- `e^{−z/2} z^c (e^{−z/2} z^{½+μ} f) = z^{c+½+μ} e^{−z} f` for `z ≠ 0`. -/
+private theorem exp_neg_mul_cpow_mul_exp_neg_mul_cpow_mul (μ c f : ℂ) {z : ℂ} (hz : z ≠ 0) :
+    cexp (-z / 2) * z ^ c * (cexp (-z / 2) * z ^ (1 / 2 + μ) * f) =
+      z ^ (c + (1 / 2 + μ)) * cexp (-z) * f := by
+  have he : cexp (-z / 2) * cexp (-z / 2) = cexp (-z) := by
+    rw [← exp_add]
+    ring_nf
+  rw [cpow_add c (1 / 2 + μ) hz]
+  linear_combination z ^ c * z ^ (1 / 2 + μ) * f * he
+
 /-! ### Derivatives of the regularized function `𝐌_{κ,μ}` -/
 
 /-- `e^{z/2} z^c 𝐌_{κ,μ}(z)` as a power times Kummer's `𝐌`, with its exponent and parameters
@@ -458,10 +487,7 @@ given in a prescribed form, for `z ≠ 0`. -/
 private theorem exp_mul_cpow_mul_regularizedWhittakerM (κ μ c : ℂ) {z : ℂ} (hz : z ≠ 0)
     {p a b : ℂ} (hp : c + (1 / 2 + μ) = p) (ha : 1 / 2 + μ - κ = a) (hb : 1 + 2 * μ = b) :
     cexp (z / 2) * z ^ c * regularizedWhittakerM κ μ z = z ^ p * regularizedHGFun {a} {b} z := by
-  have he : cexp (z / 2) * cexp (-z / 2) = 1 := by
-    rw [← exp_add, neg_div, add_neg_cancel, exp_zero]
-  rw [regularizedWhittakerM_def, ha, hb, ← hp, cpow_add c (1 / 2 + μ) hz]
-  linear_combination z ^ c * z ^ (1 / 2 + μ) * regularizedHGFun {a} {b} z * he
+  rw [regularizedWhittakerM_def, ha, hb, ← hp, exp_mul_cpow_mul_exp_neg_mul_cpow_mul _ _ _ hz]
 
 /-- `e^{−z/2} z^c 𝐌_{κ,μ}(z)` as a power times `e^{−z}` times Kummer's `𝐌`, with its exponent and
 parameters given in a prescribed form, for `z ≠ 0`. -/
@@ -469,11 +495,7 @@ private theorem exp_neg_mul_cpow_mul_regularizedWhittakerM (κ μ c : ℂ) {z : 
     {p a b : ℂ} (hp : c + (1 / 2 + μ) = p) (ha : 1 / 2 + μ - κ = a) (hb : 1 + 2 * μ = b) :
     cexp (-z / 2) * z ^ c * regularizedWhittakerM κ μ z =
       z ^ p * cexp (-z) * regularizedHGFun {a} {b} z := by
-  have he : cexp (-z / 2) * cexp (-z / 2) = cexp (-z) := by
-    rw [← exp_add]
-    ring_nf
-  rw [regularizedWhittakerM_def, ha, hb, ← hp, cpow_add c (1 / 2 + μ) hz]
-  linear_combination z ^ c * z ^ (1 / 2 + μ) * regularizedHGFun {a} {b} z * he
+  rw [regularizedWhittakerM_def, ha, hb, ← hp, exp_neg_mul_cpow_mul_exp_neg_mul_cpow_mul _ _ _ hz]
 
 /-- **DLMF 13.15.15** for the regularized function:
 `(d/dz)ⁿ (e^{z/2} z^{μ−½} 𝐌_{κ,μ}(z)) = e^{z/2} z^{μ−(n+1)/2} 𝐌_{κ−n/2,μ−n/2}(z)` on the slit
@@ -627,5 +649,140 @@ theorem iterate_mul_deriv_mul_exp_neg_mul_cpow_mul_regularizedWhittakerM (n : �
         ascPochhammer_succ_eval k (1 + 2 * μ - a)
   simpa only [smul_eq_mul, Nat.cast_zero, add_zero, ascPochhammer_zero, Polynomial.eval_one,
     one_mul] using h hz
+
+/-! ### Derivatives of `W_{κ,μ}` -/
+
+/-- `e^{z/2} z^c W_{κ,μ}(z)` as a power times Tricomi's `U`, with its exponent and parameters
+given in a prescribed form, for `z ≠ 0`. -/
+private theorem exp_mul_cpow_mul_whittakerW (κ μ c : ℂ) {z : ℂ} (hz : z ≠ 0)
+    {p a b : ℂ} (hp : c + (1 / 2 + μ) = p) (ha : 1 / 2 + μ - κ = a) (hb : 1 + 2 * μ = b) :
+    cexp (z / 2) * z ^ c * whittakerW κ μ z = z ^ p * kummerU a b z := by
+  rw [whittakerW_def, ha, hb, ← hp, exp_mul_cpow_mul_exp_neg_mul_cpow_mul _ _ _ hz]
+
+/-- `e^{−z/2} z^c W_{κ,μ}(z)` as a power times `e^{−z}` times Tricomi's `U`, with its exponent and
+parameters given in a prescribed form, for `z ≠ 0`. -/
+private theorem exp_neg_mul_cpow_mul_whittakerW (κ μ c : ℂ) {z : ℂ} (hz : z ≠ 0)
+    {p a b : ℂ} (hp : c + (1 / 2 + μ) = p) (ha : 1 / 2 + μ - κ = a) (hb : 1 + 2 * μ = b) :
+    cexp (-z / 2) * z ^ c * whittakerW κ μ z = z ^ p * cexp (-z) * kummerU a b z := by
+  rw [whittakerW_def, ha, hb, ← hp, exp_neg_mul_cpow_mul_exp_neg_mul_cpow_mul _ _ _ hz]
+
+/-- **DLMF 13.15.21**: `(d/dz)ⁿ (e^{z/2} z^{−μ−½} W_{κ,μ}(z))
+= (−1)ⁿ (½ + μ − κ)ₙ e^{z/2} z^{−μ−(n+1)/2} W_{κ−n/2,μ+n/2}(z)` on the slit plane, for all complex
+`κ`, `μ` and `n : ℕ`. -/
+theorem iteratedDeriv_exp_mul_cpow_neg_sub_half_mul_whittakerW (n : ℕ) (κ μ : ℂ) {z : ℂ}
+    (hz : z ∈ slitPlane) :
+    iteratedDeriv n (fun w => cexp (w / 2) * w ^ (-μ - 1 / 2) * whittakerW κ μ w) z =
+      (-1) ^ n * (ascPochhammer ℂ n).eval (1 / 2 + μ - κ) * cexp (z / 2) *
+        z ^ (-μ - (n + 1) / 2) * whittakerW (κ - n / 2) (μ + n / 2) z := by
+  have h : (fun w => cexp (w / 2) * w ^ (-μ - 1 / 2) * whittakerW κ μ w) =ᶠ[𝓝 z]
+      kummerU (1 / 2 + μ - κ) (1 + 2 * μ) := by
+    filter_upwards [isOpen_ne.mem_nhds (slitPlane_ne_zero hz)] with w hw
+    rw [exp_mul_cpow_mul_whittakerW κ μ _ hw (p := 0) (by ring) rfl rfl, cpow_zero, one_mul]
+  have h₁ := exp_mul_cpow_mul_whittakerW (κ - n / 2) (μ + n / 2) (-μ - (n + 1) / 2)
+    (slitPlane_ne_zero hz) (p := 0) (a := 1 / 2 + μ - κ + n) (b := 1 + 2 * μ + n) (by ring)
+    (by ring) (by ring)
+  rw [cpow_zero, one_mul] at h₁
+  rw [h.iteratedDeriv_eq, iteratedDeriv_kummerU n _ _ hz]
+  linear_combination -(-1) ^ n * (ascPochhammer ℂ n).eval (1 / 2 + μ - κ) * h₁
+
+/-- **DLMF 13.15.22**: `(d/dz)ⁿ (e^{z/2} z^{μ−½} W_{κ,μ}(z))
+= (−1)ⁿ (½ − μ − κ)ₙ e^{z/2} z^{μ−(n+1)/2} W_{κ−n/2,μ−n/2}(z)` on the slit plane, for all complex
+`κ`, `μ` and `n : ℕ`. -/
+theorem iteratedDeriv_exp_mul_cpow_sub_half_mul_whittakerW (n : ℕ) (κ μ : ℂ) {z : ℂ}
+    (hz : z ∈ slitPlane) :
+    iteratedDeriv n (fun w => cexp (w / 2) * w ^ (μ - 1 / 2) * whittakerW κ μ w) z =
+      (-1) ^ n * (ascPochhammer ℂ n).eval (1 / 2 - μ - κ) * cexp (z / 2) *
+        z ^ (μ - (n + 1) / 2) * whittakerW (κ - n / 2) (μ - n / 2) z := by
+  have h : (fun w => cexp (w / 2) * w ^ (μ - 1 / 2) * whittakerW κ μ w) =ᶠ[𝓝 z]
+      fun t => t ^ (1 + 2 * μ - 1) * kummerU (1 / 2 + μ - κ) (1 + 2 * μ) t := by
+    filter_upwards [isOpen_slitPlane.mem_nhds hz] with w hw
+    exact exp_mul_cpow_mul_whittakerW κ μ _ (slitPlane_ne_zero hw) (by ring) rfl rfl
+  have h₁ := exp_mul_cpow_mul_whittakerW (κ - n / 2) (μ - n / 2) (μ - (n + 1) / 2)
+    (slitPlane_ne_zero hz) (p := 1 + 2 * μ - n - 1) (a := 1 / 2 + μ - κ) (b := 1 + 2 * μ - n)
+    (by ring) (by ring) (by ring)
+  rw [h.iteratedDeriv_eq, iteratedDeriv_cpow_mul_kummerU n _ _ hz,
+    show 1 / 2 + μ - κ - (1 + 2 * μ) + 1 = 1 / 2 - μ - κ by ring]
+  beta_reduce
+  linear_combination -(-1) ^ n * (ascPochhammer ℂ n).eval (1 / 2 - μ - κ) * h₁
+
+/-- **DLMF 13.15.23**: `(z d/dz z)ⁿ (e^{z/2} z^{−κ−1} W_{κ,μ}(z))
+= (½ + μ − κ)ₙ (½ − μ − κ)ₙ e^{z/2} z^{n−κ−1} W_{κ−n,μ}(z)` on the slit plane, for all complex
+`κ`, `μ` and `n : ℕ`; here `(z d/dz z)` is the operator `g ↦ (z ↦ z (d/dz)(z g(z)))`. -/
+theorem iterate_mul_deriv_mul_exp_mul_cpow_mul_whittakerW (n : ℕ) (κ μ : ℂ) {z : ℂ}
+    (hz : z ∈ slitPlane) :
+    (fun g : ℂ → ℂ => fun z => z * deriv (fun t => t * g t) z)^[n]
+        (fun w => cexp (w / 2) * w ^ (-κ - 1) * whittakerW κ μ w) z =
+      (ascPochhammer ℂ n).eval (1 / 2 + μ - κ) * (ascPochhammer ℂ n).eval (1 / 2 - μ - κ) *
+        cexp (z / 2) * z ^ (n - κ - 1) * whittakerW (κ - n) μ z := by
+  have h : EqOn (fun w => cexp (w / 2) * w ^ (-κ - 1) * whittakerW κ μ w)
+      (fun t => t ^ (1 / 2 + μ - κ - 1) * kummerU (1 / 2 + μ - κ) (1 + 2 * μ) t) slitPlane :=
+    fun w hw => exp_mul_cpow_mul_whittakerW κ μ _ (slitPlane_ne_zero hw) (by ring) rfl rfl
+  have h₁ := h.iterate_smul_deriv_smul_of_isOpen isOpen_slitPlane n hz
+  simp only [smul_eq_mul] at h₁
+  have h₂ := exp_mul_cpow_mul_whittakerW (κ - n) μ (n - κ - 1) (slitPlane_ne_zero hz)
+    (p := 1 / 2 + μ - κ + n - 1) (a := 1 / 2 + μ - κ + n) (by ring) (by ring) rfl
+  rw [h₁, iterate_mul_deriv_mul_cpow_mul_kummerU n _ _ hz,
+    show 1 / 2 + μ - κ - (1 + 2 * μ) + 1 = 1 / 2 - μ - κ by ring]
+  beta_reduce
+  linear_combination -(ascPochhammer ℂ n).eval (1 / 2 + μ - κ) *
+    (ascPochhammer ℂ n).eval (1 / 2 - μ - κ) * h₂
+
+/-- **DLMF 13.15.24**: `(d/dz)ⁿ (e^{−z/2} z^{−μ−½} W_{κ,μ}(z))
+= (−1)ⁿ e^{−z/2} z^{−μ−(n+1)/2} W_{κ+n/2,μ+n/2}(z)` on the slit plane, for all complex `κ`, `μ`
+and `n : ℕ`. -/
+theorem iteratedDeriv_exp_neg_mul_cpow_neg_sub_half_mul_whittakerW (n : ℕ) (κ μ : ℂ) {z : ℂ}
+    (hz : z ∈ slitPlane) :
+    iteratedDeriv n (fun w => cexp (-w / 2) * w ^ (-μ - 1 / 2) * whittakerW κ μ w) z =
+      (-1) ^ n * cexp (-z / 2) * z ^ (-μ - (n + 1) / 2) *
+        whittakerW (κ + n / 2) (μ + n / 2) z := by
+  have h : (fun w => cexp (-w / 2) * w ^ (-μ - 1 / 2) * whittakerW κ μ w) =ᶠ[𝓝 z]
+      fun t => cexp (-t) * kummerU (1 / 2 + μ - κ) (1 + 2 * μ) t := by
+    filter_upwards [isOpen_ne.mem_nhds (slitPlane_ne_zero hz)] with w hw
+    rw [exp_neg_mul_cpow_mul_whittakerW κ μ _ hw (p := 0) (by ring) rfl rfl, cpow_zero, one_mul]
+  have h₁ := exp_neg_mul_cpow_mul_whittakerW (κ + n / 2) (μ + n / 2) (-μ - (n + 1) / 2)
+    (slitPlane_ne_zero hz) (p := 0) (a := 1 / 2 + μ - κ) (b := 1 + 2 * μ + n) (by ring)
+    (by ring) (by ring)
+  rw [cpow_zero, one_mul] at h₁
+  rw [h.iteratedDeriv_eq, iteratedDeriv_exp_neg_mul_kummerU n _ _ hz]
+  linear_combination -(-1) ^ n * h₁
+
+/-- **DLMF 13.15.25**: `(d/dz)ⁿ (e^{−z/2} z^{μ−½} W_{κ,μ}(z))
+= (−1)ⁿ e^{−z/2} z^{μ−(n+1)/2} W_{κ+n/2,μ−n/2}(z)` on the slit plane, for all complex `κ`, `μ`
+and `n : ℕ`. -/
+theorem iteratedDeriv_exp_neg_mul_cpow_sub_half_mul_whittakerW (n : ℕ) (κ μ : ℂ) {z : ℂ}
+    (hz : z ∈ slitPlane) :
+    iteratedDeriv n (fun w => cexp (-w / 2) * w ^ (μ - 1 / 2) * whittakerW κ μ w) z =
+      (-1) ^ n * cexp (-z / 2) * z ^ (μ - (n + 1) / 2) *
+        whittakerW (κ + n / 2) (μ - n / 2) z := by
+  have h : (fun w => cexp (-w / 2) * w ^ (μ - 1 / 2) * whittakerW κ μ w) =ᶠ[𝓝 z]
+      fun t => t ^ (1 + 2 * μ - 1) * cexp (-t) * kummerU (1 / 2 + μ - κ) (1 + 2 * μ) t := by
+    filter_upwards [isOpen_slitPlane.mem_nhds hz] with w hw
+    exact exp_neg_mul_cpow_mul_whittakerW κ μ _ (slitPlane_ne_zero hw) (by ring) rfl rfl
+  have h₁ := exp_neg_mul_cpow_mul_whittakerW (κ + n / 2) (μ - n / 2) (μ - (n + 1) / 2)
+    (slitPlane_ne_zero hz) (p := 1 + 2 * μ - n - 1) (a := 1 / 2 + μ - κ - n)
+    (b := 1 + 2 * μ - n) (by ring) (by ring) (by ring)
+  rw [h.iteratedDeriv_eq, iteratedDeriv_cpow_mul_exp_neg_mul_kummerU n _ _ hz]
+  beta_reduce
+  linear_combination -(-1) ^ n * h₁
+
+/-- **DLMF 13.15.26**: `(z d/dz z)ⁿ (e^{−z/2} z^{κ−1} W_{κ,μ}(z))
+= (−1)ⁿ e^{−z/2} z^{κ+n−1} W_{κ+n,μ}(z)` on the slit plane, for all complex `κ`, `μ` and `n : ℕ`;
+here `(z d/dz z)` is the operator `g ↦ (z ↦ z (d/dz)(z g(z)))`. -/
+theorem iterate_mul_deriv_mul_exp_neg_mul_cpow_mul_whittakerW (n : ℕ) (κ μ : ℂ) {z : ℂ}
+    (hz : z ∈ slitPlane) :
+    (fun g : ℂ → ℂ => fun z => z * deriv (fun t => t * g t) z)^[n]
+        (fun w => cexp (-w / 2) * w ^ (κ - 1) * whittakerW κ μ w) z =
+      (-1) ^ n * cexp (-z / 2) * z ^ (κ + n - 1) * whittakerW (κ + n) μ z := by
+  have h : EqOn (fun w => cexp (-w / 2) * w ^ (κ - 1) * whittakerW κ μ w)
+      (fun t => t ^ (1 + 2 * μ - (1 / 2 + μ - κ) - 1) * cexp (-t) *
+        kummerU (1 / 2 + μ - κ) (1 + 2 * μ) t) slitPlane :=
+    fun w hw => exp_neg_mul_cpow_mul_whittakerW κ μ _ (slitPlane_ne_zero hw) (by ring) rfl rfl
+  have h₁ := h.iterate_smul_deriv_smul_of_isOpen isOpen_slitPlane n hz
+  simp only [smul_eq_mul] at h₁
+  have h₂ := exp_neg_mul_cpow_mul_whittakerW (κ + n) μ (κ + n - 1) (slitPlane_ne_zero hz)
+    (p := 1 + 2 * μ - (1 / 2 + μ - κ) + n - 1) (a := 1 / 2 + μ - κ - n) (by ring) (by ring) rfl
+  rw [h₁, iterate_mul_deriv_mul_cpow_mul_exp_neg_mul_kummerU n _ _ hz]
+  beta_reduce
+  linear_combination -(-1) ^ n * h₂
 
 end Complex

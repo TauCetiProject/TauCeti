@@ -175,7 +175,7 @@ theorem MemBesov.add {u v : 𝓢'(E, F)} (hu : u.MemBesov φ s p q) (hv : v.MemB
   obtain ⟨a, ha⟩ := hu
   obtain ⟨b, hb⟩ := hv
   refine ⟨a + b, fun j ↦ ?_⟩
-  rw [lp.coeFn_add, Pi.add_apply, Lp.toTemperedDistribution_add, ha, hb, map_add, smul_add]
+  rw [FunLike.coe_add, Pi.add_apply, Lp.toTemperedDistribution_add, ha, hb, map_add, smul_add]
 
 /-- A finite sum of tempered distributions in `B^s_{p,q}` lies in `B^s_{p,q}`. -/
 theorem MemBesov.sum {ι : Type*} {t : Finset ι} {g : ι → 𝓢'(E, F)}
@@ -186,7 +186,7 @@ theorem MemBesov.smul {u : 𝓢'(E, F)} (hu : u.MemBesov φ s p q) (c : ℂ) :
     (c • u).MemBesov φ s p q := by
   obtain ⟨a, ha⟩ := hu
   refine ⟨c • a, fun j ↦ ?_⟩
-  rw [lp.coeFn_smul, Pi.smul_apply, Lp.toTemperedDistribution_smul, ha, map_smul, smul_comm]
+  rw [FunLike.coe_smul, Pi.smul_apply, Lp.toTemperedDistribution_smul, ha, map_smul, smul_comm]
 
 /-- `B^s_{p,q}` is closed under scalar multiplication by any scalars acting on tempered
 distributions through `ℂ`, such as real numbers. -/
@@ -273,7 +273,7 @@ instance : Sub (BesovSpace F φ s p q) where
 
 instance : SMul ℂ (BesovSpace F φ s p q) where
   smul c u := ⟨c • u.toDistr, c • u.weightedBlocks, fun j ↦ by
-    rw [lp.coeFn_smul, Pi.smul_apply, Lp.toTemperedDistribution_smul, u.coe_weightedBlocks_apply,
+    rw [FunLike.coe_smul, Pi.smul_apply, Lp.toTemperedDistribution_smul, u.coe_weightedBlocks_apply,
       map_smul, smul_comm]⟩
 
 instance : SMul ℕ (BesovSpace F φ s p q) where
@@ -382,12 +382,12 @@ theorem norm_weightedBlocks_apply (u : BesovSpace F φ s p q) (j : ℕ) :
 
 /-- The weighted block norms `2^{js} ‖Δⱼ u‖_p` of `u ∈ B^s_{p,q}`, as an element of `ℓ^q`. -/
 def weightedBlockNorms (u : BesovSpace F φ s p q) : lp (fun _ : ℕ ↦ ℝ) q :=
-  lp.normSeq u.weightedBlocks
+  lp.toNorm u.weightedBlocks
 
 @[simp]
 theorem weightedBlockNorms_apply (u : BesovSpace F φ s p q) (j : ℕ) :
     u.weightedBlockNorms j = 2 ^ (s * j) * ‖u.block j‖ :=
-  (lp.normSeq_apply _ j).trans (norm_weightedBlocks_apply u j)
+  by rw [weightedBlockNorms, lp.coe_toNorm, norm_weightedBlocks_apply]
 
 @[simp]
 theorem block_zero (j : ℕ) : (0 : BesovSpace F φ s p q).block j = 0 := by
@@ -410,7 +410,7 @@ theorem block_sub (u v : BesovSpace F φ s p q) (j : ℕ) :
 @[simp]
 theorem block_smul (c : ℂ) (u : BesovSpace F φ s p q) (j : ℕ) :
     (c • u).block j = c • u.block j := by
-  rw [block, block, weightedBlocks_smul, lp.coeFn_smul, Pi.smul_apply, smul_comm]
+  rw [block, block, weightedBlocks_smul, FunLike.coe_smul, Pi.smul_apply, smul_comm]
 
 variable (F φ s p q) in
 /-- The `j`-th Littlewood–Paley block `u ↦ Δⱼ u` as a `ℂ`-linear map `B^s_{p,q} →ₗ[ℂ] Lᵖ`. -/
@@ -484,7 +484,7 @@ theorem rpow_mul_norm_block_le_norm_sub_add (u v : BesovSpace F φ s p q) (j : �
 /-- The `ℓ^q` norm of the weighted block norms of `u` is the Besov norm of `u`. -/
 @[simp]
 theorem norm_weightedBlockNorms (u : BesovSpace F φ s p q) : ‖u.weightedBlockNorms‖ = ‖u‖ := by
-  rw [weightedBlockNorms, lp.norm_normSeq, norm_weightedBlocks]
+  rw [weightedBlockNorms, lp.norm_toNorm, norm_weightedBlocks]
 
 /-- **The single-block bound, unweighted:** `‖Δⱼ u‖_p ≤ (2^{-s})^j ‖u‖`. -/
 theorem norm_block_le (u : BesovSpace F φ s p q) (j : ℕ) :
@@ -667,7 +667,7 @@ theorem exists_toDistr_eq_and_norm_le_of_block {F' : Type*} [NormedAddCommGroup 
   obtain ⟨v, hv, hvn⟩ :=
     exists_toDistr_eq_and_norm_le_of_littlewoodPaleyBlock_eq g (B • u.weightedBlockNorms) hg
       fun j ↦ by
-        rw [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, weightedBlockNorms_apply]
+        rw [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, weightedBlockNorms_apply]
         exact hgn j
   refine ⟨v, hv, hvn.trans ?_⟩
   rw [norm_smul, norm_weightedBlockNorms, Real.norm_eq_abs]
@@ -680,7 +680,7 @@ theorem exists_toDistr_eq_and_norm_le_of_block {F' : Type*} [NormedAddCommGroup 
       have hx : 0 ≤ 2 ^ (s * j) * ‖u.block j‖ := by positivity
       have hg0 : 0 ≤ 2 ^ (s' * j) * ‖g j‖ := by positivity
       have := hgn j
-      simp only [weightedBlockNorms_apply, lp.coeFn_zero, Pi.zero_apply]
+      simp only [weightedBlockNorms_apply, FunLike.coe_zero, Pi.zero_apply]
       nlinarith
     rw [hu, mul_zero, mul_zero]
 
