@@ -21,6 +21,11 @@ special orthogonal group scheme `SO(q_l)`. Each `x_α` is a closed immersion, an
 root `w_i - w_j`: for `n = l / 2` these are the roots `±ε_i ± ε_j` and, for odd `l`, the short roots
 `±ε_i`.
 
+The construction of the group-scheme morphism follows the long root subgroups of `SO_l^J`
+(`TauCeti.Algebra.AlgebraicGroup.AntidiagonalSpecialOrthogonal.RootSubgroup`): the homomorphism on
+algebra-valued points determines the coordinate morphism, whose values on the matrix coordinates are
+read off at the generic point, and one matrix entry shows that it is surjective.
+
 ## Main declarations
 
 In the namespace `TauCeti.AntidiagonalSpecialOrthogonal`:
@@ -211,6 +216,7 @@ theorem pointToGeneralLinear_mkQuotient_comp_splitFormRootSubgroupCoordinateMap 
 
 /-- The root coordinate morphism sends the coordinate at `(a, b)` to the `(a, b)` entry of the root
 matrix of the coordinate of `𝔾ₐ`. -/
+@[simp↓]
 theorem splitFormRootSubgroupCoordinateMap_mkQuotient_genericMatrix (a b : Fin l) :
     (splitFormRootSubgroupCoordinateMap α R).hom
         ((CommHopfAlgCat.mkQuotient (GeneralLinear.coordinateHopfAlgebra R l)
@@ -253,10 +259,9 @@ theorem splitFormRootSubgroup_def :
 /-- **Each root subgroup is a closed subgroup scheme** of `ker(det) ⊆ O(q_l)`. -/
 instance isClosedImmersion_splitFormRootSubgroup :
     IsClosedImmersion (splitFormRootSubgroup α R).hom.hom.left := by
-  have h := (CommHopfAlgCat.isClosedImmersion_eqToHom_comp_hopfSpec_map_comp_eqToHom_iff
-    (AdditiveGroup.groupScheme_def R) rfl (splitFormRootSubgroupCoordinateMap α R)).mpr
-    (splitFormRootSubgroupCoordinateMap_surjective α R)
-  rwa [eqToHom_refl, Category.comp_id, ← splitFormRootSubgroup_def] at h
+  rw [splitFormRootSubgroup_def]
+  exact (CommHopfAlgCat.isClosedImmersion_eqToHom_comp_hopfSpec_map_iff
+    (AdditiveGroup.groupScheme_def R) _).mpr (splitFormRootSubgroupCoordinateMap_surjective α R)
 
 end Scheme
 
@@ -315,8 +320,7 @@ theorem splitFormDiagonalTorusPoints_mul_splitFormRootSubgroupPoints_mul_inv
     GeneralLinearGroup.coe_diagonal_apply, coe_splitFormRootHom, coe_splitFormRootHom, toAdd_ofAdd,
     div_eq_mul_inv, Units.val_mul]
   exact diagonal_mul_splitFormRootMatrix_mul_diagonal_inv α _
-    (fun k ↦ by rw [diagonalTorusWeight_rev, torusCharacter_neg])
-    (fun m hm ↦ by rw [diagonalTorusWeight_eq_zero_of_rev_eq hm, torusCharacter_zero]) _
+    (fun k ↦ by rw [diagonalTorusWeight_rev, torusCharacter_neg]) _
 
 end Torus
 

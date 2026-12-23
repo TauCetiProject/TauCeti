@@ -200,6 +200,14 @@ theorem rootMatrix_apply_i_j (a : A) : rootMatrix r a r.i r.j = a := by
     r.j_ne_rev_i (by rw [← h.1, Fin.rev_rev])
   simp [rootMatrix, rootNilpotent, Matrix.one_apply_ne r.ne, h]
 
+/-- The entry of `x_ij(a)` at `(j', i')` is `-a`. -/
+@[simp]
+theorem rootMatrix_apply_rev_rev (a : A) :
+    rootMatrix r a (Fin.rev r.j) (Fin.rev r.i) = -a := by
+  have h : ¬(r.i = Fin.rev r.j ∧ r.j = Fin.rev r.i) := fun h => r.j_ne_rev_i h.2
+  have h' : Fin.rev r.j ≠ Fin.rev r.i := fun h => r.ne (Fin.rev_injective h).symm
+  simp [rootMatrix, rootNilpotent, Matrix.one_apply_ne h', h]
+
 /-- Mapping a root matrix entrywise along a ring homomorphism gives the root matrix of the image
 parameter. -/
 theorem map_rootMatrix {B : Type v} [CommRing B] (f : A →+* B) (a : A) :
@@ -236,8 +244,9 @@ theorem rootMatrix_mul_rootMatrix_of_comp (r s t : RootSubgroupIndex l) (hrs : r
     Fin.rev_ne_iff.mp h5.symm, r.i_ne_rev, s.j_ne_rev, ite_true, ite_false]
   split_ifs <;> ring
 
-/-- **Two root matrices commute** when no index of one matches an index of the other, so that
-the products of their nilpotent parts vanish. -/
+/-- **Two root matrices commute** when the products of their nilpotent parts vanish: `x_ij(a)` and
+`x_kl(b)` commute if `j ≠ k`, `l ≠ i`, `j ≠ l'` and `k ≠ i'`. The row indices `i`, `k` may agree,
+and so may the column indices `j`, `l`. -/
 theorem commute_rootMatrix_rootMatrix (r s : RootSubgroupIndex l) (h1 : r.j ≠ s.i)
     (h2 : s.j ≠ r.i) (h3 : r.j ≠ s.j.rev) (h4 : s.i ≠ r.i.rev) (a b : A) :
     Commute (rootMatrix r a) (rootMatrix s b) := by
@@ -249,12 +258,16 @@ theorem commute_rootMatrix_rootMatrix (r s : RootSubgroupIndex l) (h1 : r.j ≠ 
     Fin.rev_ne_iff.mp h4.symm, ite_false]
   split_ifs <;> ring
 
-/-- The root matrices `x_ij(a)` and `x_{j i'}(b)` commute: the sum of their roots, twice the weight
-of `i`, is not a root. -/
-theorem commute_rootMatrix_rootMatrix_of_rev (r s : RootSubgroupIndex l) (hi : s.i = r.j)
+/-- The root matrices `x_ij(a)` and `x_{k i'}(b)` commute for every `k`. For `k = j` the sum of
+their roots is twice the weight of `i`, which is not a root. -/
+theorem commute_rootMatrix_rootMatrix_of_rev (r s : RootSubgroupIndex l)
     (hj : s.j = r.i.rev) (a b : A) : Commute (rootMatrix r a) (rootMatrix s b) := by
   have h1 := r.ne
   have h2 := r.j_ne_rev_i
+  by_cases hi : s.i = r.j
+  swap
+  · exact commute_rootMatrix_rootMatrix r s (Ne.symm hi) (hj ▸ r.i_ne_rev.symm)
+      (by rw [hj, Fin.rev_rev]; exact h1.symm) (hj ▸ s.ne) a b
   refine mulVec_injective (funext fun x ↦ ?_)
   rw [← mulVec_mulVec, ← mulVec_mulVec]
   ext p
