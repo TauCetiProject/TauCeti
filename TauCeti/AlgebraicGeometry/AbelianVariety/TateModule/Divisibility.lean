@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Divisibility
 public import TauCeti.AlgebraicGeometry.AbelianVariety.TateModule.Basic
-import Mathlib.AlgebraicGeometry.Sites.EtalePoint
+import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Etale
 
 /-!
 # Divisibility of geometric points and of Tate maps
@@ -62,17 +62,8 @@ theorem exists_zpow_eq_of_isSepClosed (A : AbelianVariety K) (n : ℤ) {Ω : Typ
     [Etale (Hom.toSchemeHom (mulBy A n))]
     (y : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap K Ω))) ⟶ A.toOver) :
     ∃ z : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap K Ω))) ⟶ A.toOver, z ^ n = y := by
-  obtain ⟨x, hx⟩ := (Hom.toSchemeHom (mulBy A n)).surjective (y.left (default : Spec (.of Ω)))
-  -- The fibre of `[n]` over `y` is étale over `Ω`, so it has an `Ω`-valued point.
-  obtain ⟨l, hl, -⟩ :=
-    Scheme.exists_fac_of_etale_of_isSepClosed (Hom.toSchemeHom (mulBy A n)) y.left x hx
-  have hl' : l ≫ A.toOver.hom = Spec.map (CommRingCat.ofHom (algebraMap K Ω)) := by
-    rw [← Over.w (Hom.toOverHom (mulBy A n)), ← Category.assoc, hl]
-    exact Over.w y
-  refine ⟨Over.homMk l hl', ?_⟩
-  rw [← comp_toOverHom_mulBy]
-  ext1
-  simpa only [Over.comp_left, Over.homMk_left] using hl
+  obtain ⟨z, hz⟩ := exists_comp_eq_of_isSepClosed (f := mulBy A n) y
+  exact ⟨z, by rwa [← comp_toOverHom_mulBy]⟩
 
 /-- **The `ℓ`-power torsion tower of `A(K^sep)` has surjective transitions.** If multiplication
 by `ℓ` on `A` is surjective and étale, then multiplication by `ℓ` maps the `ℓ ^ (n + 1)`-torsion

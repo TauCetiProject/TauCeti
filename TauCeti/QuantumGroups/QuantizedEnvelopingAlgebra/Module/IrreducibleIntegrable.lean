@@ -248,14 +248,15 @@ def lift (m : M) (hk : ∀ y, k D q y • m = q ^ D.pairing lam y • m) (he : �
   simp only [lift, highestVector_def, Submodule.liftQ_apply, LinearMap.toSpanSingleton_apply,
     one_smul]
 
-omit [Module K M] [IsScalarTower K (QuantizedEnvelopingAlgebra D q) M] in
-/-- Two `U`-linear maps out of `V(λ)` that agree on `u_λ` are equal. -/
+/-- Two maps out of `V(λ)` that are `U`-linear, or semilinear along the same ring homomorphism, and
+agree on `u_λ` are equal. -/
 @[ext high]
-theorem hom_ext {g g' : IrreducibleIntegrable D q lam →ₗ[QuantizedEnvelopingAlgebra D q] M}
+theorem hom_ext {S N : Type*} [Semiring S] {σ : QuantizedEnvelopingAlgebra D q →+* S}
+    [AddCommMonoid N] [Module S N] {g g' : IrreducibleIntegrable D q lam →ₛₗ[σ] N}
     (h : g (highestVector D q lam) = g' (highestVector D q lam)) : g = g' := by
   refine LinearMap.ext fun v => ?_
   obtain ⟨u, rfl⟩ := exists_smul_highestVector_eq v
-  rw [map_smul, map_smul, h]
+  rw [LinearMap.map_smulₛₗ, LinearMap.map_smulₛₗ, h]
 
 end IrreducibleIntegrable
 

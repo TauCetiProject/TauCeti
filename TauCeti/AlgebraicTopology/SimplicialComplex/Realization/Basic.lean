@@ -545,6 +545,15 @@ theorem Realization.sum_eq_one_of_support_subset (K : AbstractSimplicialComplex 
     (x : Realization K) {s : Finset ι} (hx : x.val.support ⊆ s) : ∑ v ∈ s, x.val v = 1 := by
   rw [← Realization.sum_eq_one K x, Finsupp.sum_of_support_subset _ hx _ fun _ _ => rfl]
 
+/-- The barycentric coordinates of a realization point sum to one over every list without
+duplicates containing its support. -/
+theorem Realization.sum_map_eq_one_of_forall_mem (K : AbstractSimplicialComplex ι)
+    (x : Realization K) {l : List ι} (hl : l.Nodup) (hx : ∀ v ∈ x.val.support, v ∈ l) :
+    (l.map x.val).sum = 1 := by
+  classical
+  rw [← List.sum_toFinset _ hl]
+  exact Realization.sum_eq_one_of_support_subset K x fun v hv ↦ List.mem_toFinset.2 (hx v hv)
+
 /-- The segment between two points of `|K|` whose supports together span a face of `K` lies
 in `|K|`. -/
 theorem lineMap_mem_realization [DecidableEq ι] {K : AbstractSimplicialComplex ι}
