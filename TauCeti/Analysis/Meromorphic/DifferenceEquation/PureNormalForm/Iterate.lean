@@ -69,8 +69,8 @@ theorem ramifiedRankOne_iterate_parameter_zpow (k : ℕ) (j : ℤ) :
       ι (algebraMap 𝕜 K (pureNormalFormIterateCoeff p c a k j : 𝕜)) * u ^ (j + k * a) := by
   induction k with
   | zero =>
-    rw [pureNormalFormIterateCoeff_zero, Units.val_one,
-      map_one, map_one, one_mul, Nat.cast_zero, zero_mul, add_zero]
+    simp only [pureNormalFormIterateCoeff_zero, Units.val_one, map_one, one_mul,
+      Nat.cast_zero, zero_mul, add_zero]
     exact Function.iterate_zero_apply _ _
   | succ k ih =>
     have he : j + (↑(k + 1) : ℤ) * a = a + (j + k * a) := by push_cast; ring

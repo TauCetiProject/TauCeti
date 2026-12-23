@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Meromorphic.DifferenceEquation.Iteration
 public import TauCeti.Analysis.Meromorphic.LaurentSeries.Matrix
-import TauCeti.RingTheory.LaurentSeries.Basic
 public import TauCeti.Analysis.Meromorphic.DifferenceEquation.BirkhoffGuenther
 public import TauCeti.RingTheory.LaurentSeries.DifferenceEquation.Block.Horizontal
 
@@ -99,14 +98,6 @@ variable {α β : Type*} [Fintype α] [Fintype β] [DecidableEq α] [DecidableEq
 variable {K : Type*} [NontriviallyNormedField K]
 local notation "F" => meromorphicGerms K 0
 local notation "ℓ" => laurentSeries (0 : K)
-
-omit [Fintype α] [Fintype β] [DecidableEq α] [DecidableEq β] in
-/-- Laurent expansion of a constant matrix times an integral power of the coordinate. -/
-theorem map_laurentSeries_coordinate_zpow_smul (k : ℤ) (C : Matrix α β K) :
-    (coordinate (0 : K) ^ k • C.map (algebraMap K F)).map (ℓ) =
-      HahnSeries.single k (1 : K) • C.map HahnSeries.C := by
-  ext i j : 1
-  simp [LaurentSeries.algebraMap_apply]
 
 /-- Laurent expansion is bijective on intertwiners of systems for which a common iterate
 has constant blocks times powers of the coordinate. At unequal slopes assume the block

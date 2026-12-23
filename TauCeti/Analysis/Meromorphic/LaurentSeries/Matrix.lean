@@ -271,6 +271,14 @@ theorem mem_range_blockLaurentPolyToGerm_iff {m n : ℤ} (Y : Matrix α β (mero
   · intro hY
     exact ⟨_, Y.blockLaurentPolyToGerm_meromorphicLaurentCoeff hY⟩
 
+/-- Laurent expansion of a constant matrix times an integral power of the coordinate. -/
+theorem map_laurentSeries_coordinate_zpow_smul (k : ℤ) (C : Matrix α β K) :
+    (coordinate (0 : K) ^ k • C.map (algebraMap K (meromorphicGerms K 0))).map
+       (laurentSeries (0 : K)) =
+      HahnSeries.single k (1 : K) • C.map HahnSeries.C := by
+  ext i j : 1
+  simp [LaurentSeries.algebraMap_apply]
+
 open Matrix in
 /-- A formal matrix supported in finitely many degrees is the Laurent expansion of a germ
 matrix. -/

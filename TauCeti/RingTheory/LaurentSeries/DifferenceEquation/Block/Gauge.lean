@@ -255,11 +255,10 @@ theorem blockDiffOp_transpose_rescale (q : Kˣ) (m n : ℤ)
     blockDiffOp q⁻¹ n m Bᵀ Aᵀ (X.map (rescale q))ᵀ = -(blockDiffOp q m n A B X)ᵀ := by
   have he : (X.map (rescale q)).map (rescale q⁻¹) = X := by
     ext i j : 1
-    rw [Matrix.map_apply, Matrix.map_apply, map_inv]
-    exact (rescale q).symm_apply_apply _
-  rw [blockDiffOp_apply, blockDiffOp_apply, transpose_map, he,
-    transpose_sub, transpose_mul, transpose_mul, transpose_smul, transpose_smul,
-    transpose_map, transpose_map, neg_sub]
+    rw [Matrix.map_apply, Matrix.map_apply, map_inv, AlgEquiv.aut_inv,
+      AlgEquiv.symm_apply_apply]
+  simp only [blockDiffOp_apply, he, transpose_sub, transpose_mul, transpose_smul,
+    transpose_map, neg_sub]
 
 omit [DecidableEq β] in
 /-- For `n < m`, invertibility of the target block suffices for formal bijectivity. -/
