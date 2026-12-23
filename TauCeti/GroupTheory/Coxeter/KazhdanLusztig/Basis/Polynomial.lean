@@ -39,6 +39,8 @@ of `C` at `T_u` is `v ^ (ℓ(u) - ℓ(w))` times the left-hand side evaluated at
 * `CoxeterSystem.kazhdanLusztigBasis_eq_sum`: `C_w` as a sum over the Bruhat interval below `w`.
 * `CoxeterSystem.coeff_basisTw_repr_kazhdanLusztigBasis`: the coefficient of `q ^ i` in
   `P(x, w)` is the coefficient of `v ^ (ℓ(x) - ℓ(w) + 2 i)` in the coordinate of `C_w` at `T_x`.
+* `CoxeterSystem.coeff_neg_one_basisTw_repr_kazhdanLusztigBasis`: `μ(x, w)` is the coefficient of
+  `v⁻¹` in the coordinate of `C_w` at `T_x`.
 
 ## References
 
@@ -185,5 +187,23 @@ theorem coeff_basisTw_repr_kazhdanLusztigBasis (x w : W) (i : ℕ) :
   rw [basisTw_repr_kazhdanLusztigBasis, mul_comm, coeff_mul_T, add_sub_cancel_left,
     show (2 * i : ℤ) = ((2 * i : ℕ) : ℤ) by push_cast; ring, coeff_toLaurent_natCast,
     mul_comm, coeff_expand_mul two_pos]
+
+
+/-- **`μ` as a coefficient of the Kazhdan–Lusztig basis**: `μ(x, w)` is the coefficient of `v⁻¹`
+in the coordinate of `C_w` at `T_x`. -/
+theorem coeff_neg_one_basisTw_repr_kazhdanLusztigBasis (x w : W) :
+    ((𝒯 cs).repr (cs.kazhdanLusztigBasis w) x).coeff (-1) = cs.kazhdanLusztigMu x w := by
+  rw [basisTw_repr_kazhdanLusztigBasis, mul_comm, coeff_mul_T]
+  rcases le_or_gt (cs.length w) (cs.length x) with h | h
+  · rw [coeff_toLaurent_eq_zero_of_neg _ (by omega),
+      kazhdanLusztigMu_of_even (by simp [Nat.sub_eq_zero_of_le h])]
+  · rw [show (-1 - ((cs.length x : ℤ) - cs.length w)) =
+        ((cs.length w - cs.length x - 1 : ℕ) : ℤ) by omega,
+      coeff_toLaurent_natCast, coeff_expand two_pos, kazhdanLusztigMu_def]
+    by_cases hd : 2 ∣ cs.length w - cs.length x - 1
+    · rw [ite_eq_left hd, ite_eq_left (Nat.odd_iff.mpr (by omega))]
+      congr 1
+      omega
+    · rw [ite_eq_right hd, ite_eq_right fun h' ↦ hd (by have := Nat.odd_iff.mp h'; omega)]
 
 end CoxeterSystem

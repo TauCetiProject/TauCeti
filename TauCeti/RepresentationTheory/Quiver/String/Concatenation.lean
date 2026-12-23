@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Quiver.String.Directed
+import TauCeti.Combinatorics.Quiver.Path.Cut
 
 /-!
 # Extending a string across a change of orientation
@@ -13,7 +14,8 @@ public import TauCeti.RepresentationTheory.Quiver.String.Directed
 For an arbitrary ideal one has to test all newly created factors. When the last two
 letters have opposite orientations only cancellation can obstruct the extension of a
 string by another string of length one. This gives in particular the test for two
-parallel arrows, including distinct loops at the same vertex.
+parallel arrows, including distinct loops at the same vertex. Two strings also
+glue along any common segment using both orientations.
 -/
 
 public section
@@ -79,5 +81,37 @@ theorem isString_toPos_toPath_cons_toNeg_iff {i j : Q} (u v : i ⟶ j) :
       exact congrArg₂ (· + ·) (reverseArrowWeight_inl u) (reverseArrowWeight_inr v))).trans ?_
   refine and_congr (isString_toPos_iff I u) (and_congr (isString_toNeg_iff I v) ?_)
   exact not_congr ⟨fun h => Sum.inr.inj (Sigma.mk.inj h).2.eq, by rintro rfl; rfl⟩
+
+/-- Glue two strings along a common part that is neither direct nor inverse.
+Every forbidden factor would already lie in one of the strings. -/
+theorem IsString.glue {d : Symmetrify Q} {p : Path a b} {q : Path b c} {r : Path c d}
+    (h : IsString I (p.comp q)) (g : IsString I (q.comp r))
+    (hd : ¬ ∃ x : Path (V := Q) b c, Symmetrify.of.mapPath x = q)
+    (hi : ¬ ∃ x : Path (V := Q) c b, (Symmetrify.of.mapPath x).reverse = q) :
+    IsString I ((p.comp q).comp r) where
+  reduced e he := by
+    rcases he.triple with h₁ | h₂ | ⟨_, hl⟩
+    · exact h.reduced e h₁
+    · exact g.reduced e h₂
+    · rw [Path.length_cons, Path.length_toPath] at hl
+      have hzero : q.length = 0 := by omega
+      obtain rfl := q.eq_of_length_zero hzero
+      obtain rfl := q.eq_nil_of_length_zero hzero
+      exact hd ⟨.nil, rfl⟩
+  direct x hx he := by
+    rcases he.triple with h₁ | h₂ | ⟨hf, _⟩
+    · exact h.direct x hx h₁
+    · exact g.direct x hx h₂
+    · exact (hd (q.addWeight_reverseArrowWeight_eq_zero_iff.mp
+        hf.addWeight_reverseArrowWeight_eq_zero)).elim
+  inverse x hx he := by
+    rcases he.triple with h₁ | h₂ | ⟨hf, _⟩
+    · exact h.inverse x hx h₁
+    · exact g.inverse x hx h₂
+    · have hr := hf.reverse
+      rw [Path.reverse_reverse] at hr
+      obtain ⟨y, hy⟩ := q.reverse.addWeight_reverseArrowWeight_eq_zero_iff.mp
+        hr.addWeight_reverseArrowWeight_eq_zero
+      exact (hi ⟨y, (congrArg Path.reverse hy).trans (Path.reverse_reverse q)⟩).elim
 
 end TauCeti.PathAlgebra

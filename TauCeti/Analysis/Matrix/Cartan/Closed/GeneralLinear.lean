@@ -71,6 +71,13 @@ theorem generalLinear_hermitianLieSubmodule :
       selfAdjoint.submodule ℝ (Matrix (Fin N) (Fin N) ℝ) :=
   Subgroup.hermitianLieSubmodule_top
 
+/-- The identity matrix lies in `𝔭_H` for the model `GL(N, ℝ)`, whose `𝔭_H` consists of all
+symmetric matrices. -/
+theorem one_mem_generalLinear_hermitianLieSubmodule :
+    (1 : Matrix (Fin N) (Fin N) ℝ) ∈ (generalLinear N).H.hermitianLieSubmodule := by
+  rw [generalLinear_hermitianLieSubmodule]
+  exact IsSelfAdjoint.one _
+
 /-- **The lifted exponential of the model `GL(N, ℝ)` is the matrix exponential.** -/
 @[simp]
 theorem val_generalLinear_coverExp (X : (generalLinear N).H.hermitianLieSubmodule) :
