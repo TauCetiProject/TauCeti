@@ -98,9 +98,10 @@ section Agreement
 
 variable [MeasurableSpace ι] [TopologicalSpace ι] [ClosedIicTopology ι] [OpensMeasurableSpace ι]
 
-/-- **The increments of the elementary integral are Stieltjes integrals.** If the vector measure
-`μ` has finite variation on `(s, t]` and gives mass `X v ω - X u ω` to the intervals `(u, v]`
-with `s ≤ u ≤ v ≤ t`, then `(V ●[B] X) t ω - (V ●[B] X) s ω = ∫_{(s, t]} B (V u ω) dμ(u)`. -/
+/-- **The increments of the elementary integral are Stieltjes integrals.** Let `s ≤ t`. If the
+vector measure `μ` has finite variation on `(s, t]` and gives mass `X v ω - X u ω` to the intervals
+`(u, v]` with `s ≤ u ≤ v ≤ t`, then
+`(V ●[B] X) t ω - (V ●[B] X) s ω = ∫_{(s, t]} B (V u ω) dμ(u)`. -/
 theorem integral_sub_eq_setIntegral [CompleteSpace G] (V : SimpleProcess E 𝓕) (hst : s ≤ t)
     {μ : VectorMeasure ι F} (hμ_fin : μ.variation (Ioc s t) ≠ ∞)
     (hμ : ∀ ⦃u v⦄, s ≤ u → u ≤ v → v ≤ t → μ (Ioc u v) = X v ω - X u ω) :
@@ -185,8 +186,8 @@ section Dominated
 
 variable [MeasurableSpace ι] [TopologicalSpace ι] [OpensMeasurableSpace ι] {m : Measure ι}
 
-/-- If a measure `m` dominates the increments of `X` within `[s, t]`, the increment of the
-elementary integral satisfies `‖(V ●[B] X) t - (V ●[B] X) s‖ ≤ ‖B‖ ∫_{(s, t]} ‖V‖ dm`. -/
+/-- If `s ≤ t` and a measure `m` dominates the increments of `X` within `[s, t]`, the increment of
+the elementary integral satisfies `‖(V ●[B] X) t - (V ●[B] X) s‖ ≤ ‖B‖ ∫_{(s, t]} ‖V‖ dm`. -/
 theorem eNorm_integral_sub_le_lintegral [ClosedIicTopology ι] (V : SimpleProcess E 𝓕)
     (B : E →L[ℝ] F →L[ℝ] G) (hst : s ≤ t)
     (hm : ∀ ⦃u v⦄, s ≤ u → u ≤ v → v ≤ t → ‖X v ω - X u ω‖ₑ ≤ m (Ioc u v)) :
@@ -226,8 +227,8 @@ theorem eVariationOn_integral_le_lintegral (V : SimpleProcess E 𝓕) (B : E →
         rw [← Finset.mul_sum, sum_setLIntegral_Ioc_adjacent_intervals hu]
     _ ≤ ‖B‖ₑ * ∫⁻ r in Ioc s t, ‖V r ω‖ₑ ∂m := by gcongr; exacts [(hut 0).1, (hut n).2]
 
-/-- If a measure `m` dominates the increments of `X` within `[s, t]`, the increment of the
-elementary integral satisfies
+/-- If `s ≤ t` and a measure `m` dominates the increments of `X` within `[s, t]`, the increment of
+the elementary integral satisfies
 `‖(V ●[B] X) t - (V ●[B] X) s‖² ≤ ‖B‖² m((s, t]) ∫_{(s, t]} ‖V‖² dm`. -/
 theorem eNorm_integral_sub_sq_le_lintegral (V : SimpleProcess E 𝓕) (B : E →L[ℝ] F →L[ℝ] G)
     (hst : s ≤ t)
@@ -276,7 +277,8 @@ variable [MeasurableSpace ι] [TopologicalSpace ι] [OrderTopology ι] [SecondCo
 
 omit [NormedSpace ℝ F] in
 /-- The increments of a right-continuous path of locally bounded variation are dominated by the
-Stieltjes measure of its cumulative variation, in terms of the norm of a difference. -/
+Stieltjes measure of its cumulative variation: for `u ≤ v`, the norm of `X v ω - X u ω` is at most
+the mass of `(u, v]`. -/
 private theorem eNorm_sub_le_stieltjesMeasureOfMono (hX : LocallyBoundedVariationOn (X · ω) univ)
     (hX_rc : IsRightContinuous (X · ω)) {u v : ι} (huv : u ≤ v) :
     ‖X v ω - X u ω‖ₑ ≤ stieltjesMeasureOfMono (variationOnFromTo (X · ω) univ ⊥) (Ioc u v) := by

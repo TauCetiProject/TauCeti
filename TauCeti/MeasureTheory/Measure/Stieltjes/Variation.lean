@@ -16,14 +16,15 @@ Let `f` be a right-continuous function of locally bounded variation on a linear 
 have gaps, with values in a pseudometric space. Its cumulative variation
 `|f| = variationOnFromTo f univ x₀` from a base point `x₀` is monotone and right-continuous, so it
 has a Stieltjes measure `d|f| = stieltjesMeasureOfMono |f|`. This file computes the mass of
-`(a, b]` for this measure, and shows that it dominates the increments of `f`.
+`(a, b]` for this measure, and shows that for `a ≤ b` it is at least the distance between `f a`
+and `f b`.
 
 ## Main statements
 
 * `LocallyBoundedVariationOn.stieltjesMeasureOfMono_variationOnFromTo_Ioc`: the mass of `(a, b]`
-  is `|f| b - |f| a`.
-* `LocallyBoundedVariationOn.edist_le_stieltjesMeasureOfMono_variationOnFromTo`: the distance
-  between `f a` and `f b` is at most the mass of `(a, b]`.
+  is `ENNReal.ofReal (|f| b - |f| a)`, that is `|f| b - |f| a` if `a ≤ b` and `0` otherwise.
+* `LocallyBoundedVariationOn.edist_le_stieltjesMeasureOfMono_variationOnFromTo`: for `a ≤ b`,
+  the distance between `f a` and `f b` is at most the mass of `(a, b]`.
 -/
 
 public section
@@ -37,7 +38,8 @@ variable {R E : Type*} [LinearOrder R] [TopologicalSpace R] [OrderTopology R]
   [PseudoMetricSpace E] {f : R → E}
 
 /-- The Stieltjes measure of the cumulative variation `|f|` of a right-continuous function `f` of
-locally bounded variation gives mass `|f| b - |f| a` to `(a, b]`. -/
+locally bounded variation gives mass `ENNReal.ofReal (|f| b - |f| a)` to `(a, b]`. This is
+`|f| b - |f| a` if `a ≤ b`, and `0` if `b ≤ a`, when the interval is empty. -/
 theorem stieltjesMeasureOfMono_variationOnFromTo_Ioc (hf : LocallyBoundedVariationOn f univ)
     (hf_rc : IsRightContinuous f) (x₀ a b : R) :
     stieltjesMeasureOfMono (variationOnFromTo f univ x₀) (Ioc a b) =
@@ -48,8 +50,8 @@ theorem stieltjesMeasureOfMono_variationOnFromTo_Ioc (hf : LocallyBoundedVariati
     (mem_univ x) hf (by simpa [ContinuousWithinAt] using hf_rc x)
 
 /-- The Stieltjes measure of the cumulative variation of a right-continuous function `f` of locally
-bounded variation dominates the increments of `f`: the distance between `f a` and `f b` is at most
-the mass of `(a, b]`. -/
+bounded variation dominates the increments of `f`: for `a ≤ b`, the distance between `f a` and `f b`
+is at most the mass of `(a, b]`. -/
 theorem edist_le_stieltjesMeasureOfMono_variationOnFromTo
     (hf : LocallyBoundedVariationOn f univ) (hf_rc : IsRightContinuous f) (x₀ : R) {a b : R}
     (hab : a ≤ b) :
