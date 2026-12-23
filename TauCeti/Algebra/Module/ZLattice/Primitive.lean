@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Module.ZLattice.Dual
 public import TauCeti.Algebra.Module.Primitive.Basic
-public import TauCeti.Analysis.InnerProductSpace.OrthogonalSpanSingleton
 import TauCeti.Algebra.Module.Primitive.Submodule
 import TauCeti.LinearAlgebra.Projection
 import TauCeti.LinearAlgebra.SesquilinearForm.Dual.Submodule
@@ -22,7 +21,8 @@ the original subgroup, only one additional pairing needs to be integral.
 
 `inf_orthogonal_sup_span_singleton_of_inner_eq_one` gives the sum equality.
 `TauCeti.disjoint_inf_orthogonal_span_singleton_of_inner_ne_zero` gives disjointness
-of the two summands whenever the pairing is nonzero.
+in the separate module `TauCeti.Analysis.InnerProductSpace.OrthogonalSpanSingleton`
+whenever the pairing is nonzero.
 Neither discreteness nor a spanning assumption is needed.
 -/
 
@@ -36,10 +36,10 @@ namespace ZLattice
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 variable {L : Submodule ℤ E}
 
-/-- An indivisible dual vector pairs to one with a subgroup element. The divisibility
-condition already excludes zero, which is twice itself. -/
+/-- A dual vector indivisible by every prime pairs to one with a subgroup element.
+This condition excludes zero, which is twice itself. -/
 theorem exists_mem_inner_eq_one_of_not_nsmul (w : dual L)
-    (hw : ∀ (n : ℕ), 2 ≤ n → ∀ v : dual L, w ≠ n • v) :
+    (hw : ∀ p : ℕ, p.Prime → ∀ v : dual L, w ≠ p • v) :
     ∃ z ∈ L, ⟪(w : E), z⟫ = 1 := by
   suffices h : ∃ x : L, TauCeti.IsPrimitive (dualPairing L w x) by
     obtain ⟨x, hx⟩ := h
@@ -57,7 +57,7 @@ theorem exists_mem_inner_eq_one_of_not_nsmul (w : dual L)
     have he := congrArg (Int.cast : ℤ → ℝ) hk
     simp only [dualPairing_cast, nsmul_eq_mul, Int.cast_mul, Int.cast_natCast] at he
     exact ⟨k, by rw [real_inner_smul_left, ← he, inv_mul_cancel_left₀ hp0]⟩
-  apply hw p hp.two_le ⟨_, hv⟩
+  apply hw p hp ⟨_, hv⟩
   apply Subtype.ext
   rw [Submodule.coe_smul_of_tower, ← Nat.cast_smul_eq_nsmul ℝ, smul_inv_smul₀ hp0]
 
@@ -67,9 +67,8 @@ theorem isPrimitive_iff_exists_mem_inner_eq_one (w : dual L) :
   constructor
   · intro hw
     apply exists_mem_inner_eq_one_of_not_nsmul
-    intro n hn v he
-    have := hw.eq_one_of_eq_nsmul he
-    omega
+    intro p hp v he
+    exact hp.ne_one (hw.eq_one_of_eq_nsmul he)
   · rintro ⟨z, hz, he⟩
     refine TauCeti.isPrimitive_def.mpr
       ⟨(dualPairing L).flip ⟨z, hz⟩, Int.cast_injective (α := ℝ) ?_⟩
