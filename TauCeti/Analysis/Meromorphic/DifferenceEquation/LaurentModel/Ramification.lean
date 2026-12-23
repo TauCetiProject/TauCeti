@@ -78,7 +78,7 @@ theorem map_mem_laurentModelSubmodule_pullbackPow_iff
     intro x y he
     rw [overConstants_apply, overConstants_apply] at he
     exact hi he
-  have H := Module.End.map_mem_locallyFiniteSubmodule_iff _ hi' (orbit_comp d M N r a f hf) v
+  have H := LinearMap.map_mem_locallyFiniteSubmodule_iff _ hi' (orbit_comp d M N r a f hf) v
   -- Here v is given in M.carrier, before restricting the action to the constants.
   erw [overConstants_apply] at H
   erw [Module.End.mem_locallyFiniteSubmodule, Module.End.mem_locallyFiniteSubmodule] at H

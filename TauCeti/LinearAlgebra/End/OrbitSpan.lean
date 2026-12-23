@@ -49,18 +49,6 @@ theorem mapsTo_span_range_iterate {V : Type*} [AddCommMonoid V] [Module 𝕜 V]
     rintro _ ⟨n, rfl⟩
     exact ⟨n + 1, Function.iterate_succ_apply' _ n v₀⟩)
 
-/-- An intertwiner carries the orbit span onto the orbit span of the image. -/
-theorem map_span_range_iterate {k V W : Type*} [Semiring k]
-    [AddCommMonoid V] [AddCommMonoid W] [Module k V] [Module k W]
-    {T : Module.End k V} {U : Module.End k W} (f : V →ₗ[k] W)
-    (h : U.comp f = f.comp T) (x : V) :
-    (Submodule.span k (Set.range fun n : ℕ ↦ T^[n] x)).map f =
-      Submodule.span k (Set.range fun n : ℕ ↦ U^[n] (f x)) := by
-  have hc : Function.Semiconj f T U := fun v ↦ (LinearMap.congr_fun h v).symm
-  rw [Submodule.map_span, ← Set.range_comp]
-  exact congrArg (fun g : ℕ → W ↦ Submodule.span k (Set.range g))
-    (funext fun n ↦ hc.iterate_right n x)
-
 section NoetherianRing
 
 variable {R : Type*} [Ring R] [IsNoetherianRing R]
@@ -80,15 +68,6 @@ noncomputable def locallyFiniteSubmodule {V : Type*} [AddCommMonoid V] [Module R
   rw [locallyFiniteSubmodule, TauCeti.mem_finiteSpanRangeSubmodule]
   have h (n : ℕ) : (T ^ n) v = T^[n] v := by rw [pow_apply_eq_iterate]
   rw [funext h]
-
-/-- An injective intertwiner detects local finiteness. -/
-theorem map_mem_locallyFiniteSubmodule_iff {V W : Type*} [AddCommMonoid V] [AddCommMonoid W]
-    [Module R V] [Module R W] {T : Module.End R V} {U : Module.End R W}
-    (f : V →ₗ[R] W) (hf : Function.Injective f) (h : U.comp f = f.comp T) (x : V) :
-    f x ∈ U.locallyFiniteSubmodule ↔ x ∈ T.locallyFiniteSubmodule := by
-  rw [mem_locallyFiniteSubmodule, mem_locallyFiniteSubmodule, Module.Finite.iff_fg,
-    Module.Finite.iff_fg, ← map_span_range_iterate f h]
-  exact Submodule.fg_map_iff f hf
 
 /-- An endomorphism sends locally finite vectors to locally finite vectors. -/
 theorem mapsTo_locallyFiniteSubmodule {V : Type*} [AddCommMonoid V] [Module R V]
@@ -160,6 +139,29 @@ namespace LinearMap
 
 open Module.End
 
+/-- An intertwiner carries the orbit span onto the orbit span of the image. -/
+theorem map_span_range_iterate {k V W : Type*} [Semiring k]
+    [AddCommMonoid V] [AddCommMonoid W] [Module k V] [Module k W]
+    (f : V →ₗ[k] W) {T : Module.End k V} {U : Module.End k W}
+    (h : U.comp f = f.comp T) (x : V) :
+    (Submodule.span k (Set.range fun n : ℕ ↦ T^[n] x)).map f =
+      Submodule.span k (Set.range fun n : ℕ ↦ U^[n] (f x)) := by
+  have hc : Function.Semiconj f T U := fun v ↦ (LinearMap.congr_fun h v).symm
+  rw [Submodule.map_span, ← Set.range_comp]
+  exact congrArg (fun g : ℕ → W ↦ Submodule.span k (Set.range g))
+    (funext fun n ↦ hc.iterate_right n x)
+
+/-- An injective intertwiner detects local finiteness. -/
+theorem map_mem_locallyFiniteSubmodule_iff {R V W : Type*} [Ring R] [IsNoetherianRing R]
+    [AddCommMonoid V] [AddCommMonoid W]
+    [Module R V] [Module R W] (f : V →ₗ[R] W)
+    {T : Module.End R V} {U : Module.End R W}
+    (hf : Function.Injective f) (h : U.comp f = f.comp T) (x : V) :
+    f x ∈ U.locallyFiniteSubmodule ↔ x ∈ T.locallyFiniteSubmodule := by
+  rw [mem_locallyFiniteSubmodule, mem_locallyFiniteSubmodule, Module.Finite.iff_fg,
+    Module.Finite.iff_fg, ← map_span_range_iterate f h]
+  exact Submodule.fg_map_iff f hf
+
 variable {R : Type*} [CommRing R] [IsNoetherianRing R]
 
 /-- Over a Noetherian ring, scaled intertwining preserves finitely generated orbit spans. -/
@@ -225,16 +227,16 @@ theorem sum_mem_locallyFiniteSubmodule_iff {k W ι : Type*} {V : ι → Type*}
       rw [LinearMap.comp_apply, LinearMap.comp_apply, hE, hE, map_sum]
       exact Finset.sum_congr rfl fun j _ ↦ LinearMap.congr_fun (he j) (v j)
     have hinj : Function.Injective E := fun v w hv ↦ hi ((hE v).symm.trans (hv.trans (hE w)))
-    rw [← hE, map_mem_locallyFiniteSubmodule_iff E hinj hc, mem_locallyFiniteSubmodule,
+    rw [← hE, E.map_mem_locallyFiniteSubmodule_iff hinj hc, mem_locallyFiniteSubmodule,
       Module.Finite.iff_fg] at h
     have hp : (T i).comp (LinearMap.proj i) = (LinearMap.proj i).comp D :=
       (LinearMap.proj_comp_piMap T i).symm
     rw [mem_locallyFiniteSubmodule, Module.Finite.iff_fg, ← LinearMap.proj_apply (R := k) i x,
-      ← map_span_range_iterate _ hp]
+      ← LinearMap.map_span_range_iterate _ hp]
     exact h.map _
   · intro h
     refine Submodule.sum_mem _ fun i _ ↦ ?_
-    rw [mem_locallyFiniteSubmodule, Module.Finite.iff_fg, ← map_span_range_iterate _ (he i)]
+    rw [mem_locallyFiniteSubmodule, Module.Finite.iff_fg, ← (e i).map_span_range_iterate (he i)]
     exact (Module.Finite.iff_fg.mp ((mem_locallyFiniteSubmodule _ _).mp (h i))).map _
 
 end Module.End
