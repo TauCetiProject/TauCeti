@@ -189,24 +189,24 @@ variable (σ) in
 /-- **The isomorphism classes of the groupoid of twisted conjugation** are the `σ`-twisted
 conjugacy classes. -/
 def isomorphismClassesEquiv :
-    σ.TwistedConjClasses ≃ Quotient (isIsomorphicSetoid σ.TwistedConjGroupoid) :=
+    Quotient (isIsomorphicSetoid σ.TwistedConjGroupoid) ≃ σ.TwistedConjClasses :=
   letI := σ.twistedConjAction
-  ActionCategory.orbitQuotientEquivIsomorphismClasses G G
+  (ActionCategory.orbitQuotientEquivIsomorphismClasses G G).symm
 
 /-- The class of `b` corresponds to the isomorphism class of the object `b`. -/
 @[simp]
-theorem isomorphismClassesEquiv_mk (b : G) :
-    isomorphismClassesEquiv σ (TwistedConjClasses.mk σ b) = Quotient.mk _ (objEquiv σ b) :=
+theorem isomorphismClassesEquiv_symm_mk (b : G) :
+    (isomorphismClassesEquiv σ).symm (TwistedConjClasses.mk σ b) =
+      Quotient.mk _ (objEquiv σ b) :=
   letI := σ.twistedConjAction
   (congrArg _ (TwistedConjClasses.quotientMk_eq_mk σ b).symm).trans
     (ActionCategory.orbitQuotientEquivIsomorphismClasses_mk b)
 
 /-- The isomorphism class of the object `b` corresponds to the class of `b`. -/
 @[simp]
-theorem isomorphismClassesEquiv_symm_mk (b : G) :
-    (isomorphismClassesEquiv σ).symm (Quotient.mk _ (objEquiv σ b)) =
-      TwistedConjClasses.mk σ b :=
-  (Equiv.symm_apply_eq _).mpr (isomorphismClassesEquiv_mk b).symm
+theorem isomorphismClassesEquiv_mk (b : G) :
+    isomorphismClassesEquiv σ (Quotient.mk _ (objEquiv σ b)) = TwistedConjClasses.mk σ b :=
+  (Equiv.eq_symm_apply _).mp (isomorphismClassesEquiv_symm_mk b).symm
 
 end Classes
 
@@ -339,20 +339,19 @@ theorem faithful_map (hinj : Function.Injective κ) : (map κ hκ).Faithful :=
 twisted conjugation. -/
 def congr (e : G ≃* G') (he : (e : G →* G').comp σ = τ.comp (e : G →* G')) :
     σ.TwistedConjGroupoid ≌ τ.TwistedConjGroupoid :=
-  have he' := e.symm_comp_eq_comp_symm_iff.2 he
-  { functor := map (e : G →* G') he
-    inverse := map (e.symm : G' →* G) he'
-    unitIso := eqToIso <| ((map_comp _ he _ he' (by simp)).trans <|
-      (map_congr e.toMonoidHom_symm_comp_toMonoidHom _ (by simp)).trans (map_id _)).symm
-    counitIso := eqToIso <| (map_comp _ he' _ he (by simp)).trans <|
-      (map_congr e.toMonoidHom_comp_toMonoidHom_symm _ (by simp)).trans (map_id _)
-    functor_unitIso_comp _ := by ext; simp [eqToHom_app] }
+  letI := σ.twistedConjAction
+  letI := τ.twistedConjAction
+  ActionCategory.mapEquivalence e (twistedConjActionHom (e : G →* G') he) e.symm
+    (fun g ↦ (congrArg e.symm (twistedConjActionHom_apply _ he g)).trans (e.symm_apply_apply g))
+    (fun g ↦ (twistedConjActionHom_apply _ he _).trans (e.apply_symm_apply g))
 
 /-- The equivalence induced by an isomorphism `e` is the functor induced by `e`. -/
 @[simp]
 theorem congr_functor (e : G ≃* G') (he : (e : G →* G').comp σ = τ.comp (e : G →* G')) :
     (congr e he).functor = map (e : G →* G') he :=
-  (rfl)
+  letI := σ.twistedConjAction
+  letI := τ.twistedConjAction
+  ActionCategory.mapEquivalence_functor e _ _ _ _
 
 /-- The inverse of the equivalence induced by an isomorphism `e` is the functor induced by
 `e.symm`. -/
@@ -360,35 +359,47 @@ theorem congr_functor (e : G ≃* G') (he : (e : G →* G').comp σ = τ.comp (e
 theorem congr_inverse (e : G ≃* G') (he : (e : G →* G').comp σ = τ.comp (e : G →* G')) :
     (congr e he).inverse =
       map (e.symm : G' →* G) (e.symm_comp_eq_comp_symm_iff.2 he) :=
-  (rfl)
+  letI := σ.twistedConjAction
+  letI := τ.twistedConjAction
+  (ActionCategory.mapEquivalence_inverse e _ _ _ _).trans <|
+    ActionCategory.map_congr rfl fun g ↦
+      (twistedConjActionHom_apply (e.symm : G' →* G) (e.symm_comp_eq_comp_symm_iff.2 he) g).symm
 
 /-- The unit of the equivalence induced by an isomorphism has conjugator `1`. -/
 @[simp]
 theorem conjugator_congr_unit_app (e : G ≃* G')
     (he : (e : G →* G').comp σ = τ.comp (e : G →* G')) (a : σ.TwistedConjGroupoid) :
-    conjugator ((congr e he).unit.app a) = 1 := by
-  simp [congr, eqToHom_app]
+    conjugator ((congr e he).unit.app a) = 1 :=
+  letI := σ.twistedConjAction
+  letI := τ.twistedConjAction
+  ActionCategory.mapEquivalence_unit_app_hom e _ _ _ _ _
 
 /-- The inverse of the unit of the equivalence induced by an isomorphism has conjugator `1`. -/
 @[simp]
 theorem conjugator_congr_unitInv_app (e : G ≃* G')
     (he : (e : G →* G').comp σ = τ.comp (e : G →* G')) (a : σ.TwistedConjGroupoid) :
-    conjugator ((congr e he).unitInv.app a) = 1 := by
-  simp [congr, eqToHom_app]
+    conjugator ((congr e he).unitInv.app a) = 1 :=
+  letI := σ.twistedConjAction
+  letI := τ.twistedConjAction
+  ActionCategory.mapEquivalence_unitInv_app_hom e _ _ _ _ _
 
 /-- The counit of the equivalence induced by an isomorphism has conjugator `1`. -/
 @[simp]
 theorem conjugator_congr_counit_app (e : G ≃* G')
     (he : (e : G →* G').comp σ = τ.comp (e : G →* G')) (b : τ.TwistedConjGroupoid) :
-    conjugator ((congr e he).counit.app b) = 1 := by
-  simp [congr, eqToHom_app]
+    conjugator ((congr e he).counit.app b) = 1 :=
+  letI := σ.twistedConjAction
+  letI := τ.twistedConjAction
+  ActionCategory.mapEquivalence_counit_app_hom e _ _ _ _ _
 
 /-- The inverse of the counit of the equivalence induced by an isomorphism has conjugator `1`. -/
 @[simp]
 theorem conjugator_congr_counitInv_app (e : G ≃* G')
     (he : (e : G →* G').comp σ = τ.comp (e : G →* G')) (b : τ.TwistedConjGroupoid) :
-    conjugator ((congr e he).counitInv.app b) = 1 := by
-  simp [congr, eqToHom_app]
+    conjugator ((congr e he).counitInv.app b) = 1 :=
+  letI := σ.twistedConjAction
+  letI := τ.twistedConjAction
+  ActionCategory.mapEquivalence_counitInv_app_hom e _ _ _ _ _
 
 end Map
 
