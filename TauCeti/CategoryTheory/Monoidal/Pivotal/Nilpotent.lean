@@ -34,7 +34,7 @@ without that hypothesis.
 ## Main results
 
 * `TauCeti.leftTrace_eq_zero_of_isNilpotent`: the left trace of a nilpotent endomorphism is zero.
-* `TauCeti.rightTrace_eq_zero_of_isNilpotent_of_hasKernels`: the same for the right trace.
+* `TauCeti.rightTrace_eq_zero_of_isNilpotent`: the same for the right trace.
 
 ## References
 
@@ -72,8 +72,9 @@ theorem leftTrace_eq_zero_of_isNilpotent (X : C) (f : X ⟶ X) (hf : IsNilpotent
 
 /-- **The right trace of a nilpotent endomorphism is zero** in a preadditive pivotal category with
 kernels, for example in an abelian pivotal category. -/
-theorem rightTrace_eq_zero_of_isNilpotent_of_hasKernels (X : C) (f : X ⟶ X)
+theorem rightTrace_eq_zero_of_isNilpotent (X : C) (f : X ⟶ X)
     (hf : IsNilpotent (End.of f)) : rightTrace f = 0 :=
-  rightTrace_eq_zero_of_isNilpotent leftTrace_eq_zero_of_isNilpotent hf
+  rightTrace_eq_zero_of_forall_leftTrace_eq_zero_of_isNilpotent
+    leftTrace_eq_zero_of_isNilpotent hf
 
 end TauCeti
