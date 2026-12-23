@@ -149,9 +149,9 @@ theorem pureNormalFormNegCokerEquiv_mk [CompleteSpace 𝕜]
       ((rescaleSubMonomialEquiv p h hd (Matrix.GeneralLinearGroup.scalar Unit c)).symm
         (fun _ ↦ coordinate (0 : 𝕜) ^ d * algebraMap 𝕜 K c.val *
           pureNormalFormGermEquiv q r p hp (-(d : ℤ)) c x)).2 i () := by
-  rw [pureNormalFormNegCokerEquiv, LinearEquiv.trans_apply, LinearMap.cokerEquivOfComp_mk,
-    LinearEquiv.trans_apply, polynomialDegreeLTEquivQuotientRange_symm_apply_mk,
-    out_apply, LinearEquiv.piCongrRight_apply, LinearEquiv.funUnique_apply]
+  simp only [pureNormalFormNegCokerEquiv, LinearEquiv.trans_apply, LinearMap.cokerEquivOfComp_mk,
+    polynomialDegreeLTEquivQuotientRange_symm_apply_mk, out_apply, LinearEquiv.piCongrRight_apply,
+    LinearEquiv.funUnique_apply]
 
 /-- A tuple of obstruction coordinates is represented by its polynomial divided by
 `c u^d` in the ramified coordinate. -/
@@ -217,8 +217,8 @@ theorem pureNormalFormZeroKerEquiv_symm_val (h : ¬ IsOfFinOrder p)
   let e := LinearMap.kerEquivOfComp _ _ (zero_comp q r p hp c)
   let x := (zeroSlopeKerEquiv p h (Matrix.GeneralLinearGroup.scalar Unit c).val).symm v
   have he := congrArg Subtype.val (e.apply_symm_apply x)
-  rw [show e = LinearMap.kerEquivOfComp _ _ (zero_comp q r p hp c) from rfl,
-    LinearMap.coe_kerEquivOfComp_apply] at he
+  dsimp only [e] at he
+  rw [LinearMap.coe_kerEquivOfComp_apply] at he
   have he' := congrFun he ()
   rw [vec_apply] at he'
   rw [pureNormalFormZeroKerEquiv, LinearEquiv.symm_trans_apply]
