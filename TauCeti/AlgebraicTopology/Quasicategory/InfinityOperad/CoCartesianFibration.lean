@@ -177,7 +177,7 @@ lemma Edge.IsCoCartesian.map_of_comp_of_inert {q : O ⟶ nerve FinPointed.{u}} {
     (he : e.IsCoCartesian (p ≫ q)) (hinert : FinPointed.inert (e.map (p ≫ q)).edge.hom) :
     (e.map p).IsCoCartesian q := by
   -- Lift the same edge first along `q` and then along `p`.
-  obtain ⟨s, g, hg, hge⟩ := InfinityOperad.exists_isCoCartesian_lift_of_inert
+  obtain ⟨s, g, hg, hge⟩ := HasInertCoCartesianLifts.exists_isCoCartesian_lift_of_inert
     (p := q) ((e.map p).map q) (by rwa [← Edge.map_comp])
   obtain ⟨z, f, hf, hfg⟩ := CoCartesianFibration.exists_isCoCartesian_lift (p := p) g
   have hfe : (f.map (p ≫ q)).edge = (e.map (p ≫ q)).edge := calc

@@ -37,7 +37,8 @@ isomorphism (`SSet.InfinityOperad.functors.eq_top_of_leftFibration`,
   the unique color `⟨1⟩` of the commutative `∞`-operad.
   A map of `∞`-operads `F` from `q` to `r` induces the map
   `SSet.InfinityOperad.functors.map (𝟙 _) F : CAlg(C) ⟶ CAlg(D)`, compatible with the forgetful
-  functors (`SSet.InfinityOperad.commAlgebras.map_forget`).
+  functors (`SSet.InfinityOperad.commAlgebras.map_forget`) and with the restrictions below
+  (`SSet.InfinityOperad.commAlgebras.map_restrict`).
 * `SSet.InfinityOperad.commAlgebras.restrict q g`: for any `g : O^⊗ ⟶ N(Fin_*)`, the restriction
   `CAlg(C) ⟶ Fun_{N(Fin_*)}(O^⊗, C^⊗)` of commutative algebra objects to maps of `∞`-operads
   from `g` to `q`, precomposition with `g`. Through `SSet.InfinityOperad.algebras.ofIsPullback` it
@@ -126,6 +127,18 @@ lemma forget_def :
   (rfl)
 
 variable {q} in
+/-- Every color of the commutative `∞`-operad is `⟨1⟩`, so a property holds for the values of a
+commutative algebra object at all colors exactly when it holds for its underlying object. -/
+lemma forall_evalColor_iff_forget {P : (fiber q (FinPointed.mk 1).vertex : SSet) _⦋0⦌ → Prop}
+    (A : (commAlgebras q : SSet) _⦋0⦌) :
+    (∀ x, P ((functors.evalColor (𝟙 _) q x).app _ A)) ↔ P ((forget q).app _ A) := by
+  rw [forget_def]
+  refine ⟨fun h ↦ h _, fun h x ↦ ?_⟩
+  have hx : x = fiber.basePoint (𝟙 _) rfl :=
+    Subtype.ext ((fiber.app_coe_obj₀ _ x).trans (fiber.coe_basePoint _ _).symm)
+  rwa [hx]
+
+variable {q} in
 /-- The underlying object of a commutative algebra object is its value at `⟨1⟩`. -/
 @[simp]
 lemma coe_forget_app (A : (commAlgebras q : SSet) _⦋0⦌) :
@@ -183,6 +196,19 @@ lemma obj₀Equiv_restrict_app (A : (commAlgebras q : SSet) _⦋0⦌) :
     rw [Hom.comp_hom, Hom.toBase_hom, functors.obj₀Equiv_apply_hom, functors.obj₀Equiv_apply_hom,
       ← functorsOver.obj₀Equiv_apply_hom, ← functorsOver.obj₀Equiv_apply_hom, restrict,
       algebras.obj₀Equiv_restrict_app_hom])
+
+variable {q} in
+/-- **Restriction of commutative algebra objects is natural in the target**: postcomposition with a
+map of `∞`-operads `F` commutes with restriction along `g`. -/
+@[reassoc]
+lemma map_restrict {Z : SSet.{u}} {r : Z ⟶ nerve FinPointed.{u}} (F : Hom q r) :
+    functors.map (𝟙 _) F ≫ restrict r g = restrict q g ≫ functors.map g F := by
+  apply (cancel_mono (functors g r).ι).1
+  apply ihomOver.homEquiv.injective
+  apply Subtype.ext
+  rw [Category.assoc, Category.assoc, functors.homEquiv_comp_map_ι_coe, homEquiv_restrict_ι_coe,
+    ihomOver.homEquiv_comp_coe, homEquiv_restrict_ι_coe, whisker_exchange_assoc,
+    ← ihomOver.homEquiv_comp_coe, functors.homEquiv_map_ι_coe, Category.assoc]
 
 end commAlgebras
 
