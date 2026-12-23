@@ -66,6 +66,8 @@ estimate for the eigenvalue of the solution operator.
 
 * `TauCeti.CompactFormPair.norm_solutionMap_apply_sub_le_directedGap`: the Galerkin approximation
   `S (λ j e)` of an eigenvector `e` has error at most `√(‖a‖ / α) δ(E_λ, L) ‖e‖`.
+* `TauCeti.CompactFormPair.tendsto_rayleighMinMax_of_tendsto_norm`: norm convergence of the solution
+  operators implies `rayleighMinMax Lᵢ k → rayleighMinMax ⊤ k` for every `k`.
 * `TauCeti.CompactFormPair.rayleighMinMax_le_eigenvalue_add_sq_directedGap`: the double order bound
   for an ordered family of eigenvectors with orthonormal images.
 * `TauCeti.CompactFormPair.rayleighMinMax_le_add_sq_directedGap`: the double order bound with the
@@ -379,29 +381,33 @@ theorem rayleighMinMax_le_eigenvalue_add_sq_directedGap (P : CompactFormPair ℝ
       (by omega)))
   simpa [hj] using heq (Nat.find hex + j) (by omega)
 
-/-- If `H` is finite dimensional, norm convergence of the solution operators forces `L i = V`
-eventually along `l`. -/
-private theorem eventually_eq_top_of_finiteDimensional [FiniteDimensional ℝ H] {ι : Type*}
-    {l : Filter ι} {L : ι → Submodule ℝ V} {S₀ : H →L[ℝ] V} (hS₀ : P.IsSolutionMap ⊤ S₀)
+/-- **Convergence of the Ritz values under norm convergence.** For a real compact form pair on
+Hilbert spaces with coercive form, `α ‖u‖² ≤ a(u, u)` with `α > 0`, and solution maps `S i` on
+subspaces `L i` whose solution operators converge in norm, `‖j ∘ S₀ - j ∘ S i‖ → 0` along `l`,
+every min–max value of `L i` converges to that of `V`:
+`rayleighMinMax (L i) k → rayleighMinMax ⊤ k`. -/
+theorem tendsto_rayleighMinMax_of_tendsto_norm [CompleteSpace V] [CompleteSpace H]
+    (P : CompactFormPair ℝ V H) {α : ℝ} (hα : 0 < α)
+    (hcoer : ∀ u, α * ‖u‖ ^ 2 ≤ P.energy u) {ι : Type*} {l : Filter ι}
+    {L : ι → Submodule ℝ V} {S₀ : H →L[ℝ] V} (hS₀ : P.IsSolutionMap ⊤ S₀)
     {S : ι → H →L[ℝ] V} (hS : ∀ i, P.IsSolutionMap (L i) (S i))
-    (hconv : Tendsto (fun i ↦ ‖P.inclusion ∘L S₀ - P.inclusion ∘L S i‖) l (𝓝 0)) :
-    ∀ᶠ i in l, L i = ⊤ := by
-  -- `j ∘ S₀` is injective: `S₀ f = 0` makes `f` orthogonal to the dense range of `j`. Hence its
-  -- perturbations `j ∘ S i` are eventually injective, so surjective, and `range (S i) ≤ L i`.
-  have hinj : Function.Injective (P.inclusion ∘L S₀) := by
-    refine (injective_iff_map_eq_zero _).2 fun f hf ↦ ?_
-    have h0 : S₀ f = 0 := P.injective (by simpa using hf)
-    exact P.denseRange.eq_zero_of_inner_left ℝ fun v ↦ by
-      rw [← hS₀.form_apply f Submodule.mem_top, h0, map_zero, zero_apply]
-  have hT : Tendsto (fun i ↦ P.inclusion ∘L S i) l (𝓝 (P.inclusion ∘L S₀)) :=
-    tendsto_iff_norm_sub_tendsto_zero.2 (by simpa only [norm_sub_rev] using hconv)
-  filter_upwards [hT.eventually (ContinuousLinearMap.isOpen_injective.mem_nhds hinj)] with i hinj'
-  have hsurj :=
-    (LinearMap.injective_iff_surjective (f := (P.inclusion ∘L S i : H →ₗ[ℝ] H))).1 hinj'
-  refine eq_top_iff.2 fun v _ ↦ ?_
-  obtain ⟨f, hf⟩ := hsurj (P.inclusion v)
-  have hfv : S i f = v := P.injective hf
-  exact hfv ▸ (hS i).apply_mem f
+    (hconv : Tendsto (fun i ↦ ‖P.inclusion ∘L S₀ - P.inclusion ∘L S i‖) l (𝓝 0)) (k : ℕ) :
+    Tendsto (fun i ↦ P.rayleighMinMax (L i) k) l (𝓝 (P.rayleighMinMax ⊤ k)) := by
+  by_cases hH : FiniteDimensional ℝ H
+  · refine tendsto_const_nhds.congr' ?_
+    filter_upwards [P.eventually_eq_top_of_finiteDimensional hS₀ hS hconv] with i hi
+    rw [hi]
+  obtain ⟨b, u, lam, hb, hmono, -, heq⟩ := P.exists_ordered_eigenbasis hH
+  rw [← eigenvalue_eq_rayleighMinMax b hb hmono heq k]
+  refine tendsto_rayleighMinMax_of_tendsto_infDist b hb hmono heq fun m _ ↦ ?_
+  -- `Sᵢ (λₘ j uₘ) ∈ Lᵢ` converges to `S₀ (λₘ j uₘ) = uₘ`.
+  have hSu := ((ContinuousLinearMap.apply ℝ V (lam m • P.inclusion (u m))).continuous.tendsto
+    S₀).comp (P.tendsto_solutionMap_of_tendsto_norm hα hcoer hS₀ hS hconv)
+  rw [ContinuousLinearMap.apply_apply,
+    hS₀.apply_smul_inclusion_of_mem_formEigenspace hα hcoer (heq m)] at hSu
+  exact squeeze_zero (fun _ ↦ infDist_nonneg)
+    (fun i ↦ infDist_le_dist_of_mem ((hS i).apply_mem (lam m • P.inclusion (u m))))
+    (by simpa [dist_comm] using tendsto_iff_dist_tendsto_zero.1 hSu)
 
 /-- **Double order of convergence of the Ritz values** (Boffi, Theorem 9.12). Let `P` be a real
 compact form pair on Hilbert spaces with coercive form, `α ‖u‖² ≤ a(u, u)` with `α > 0`, and let
@@ -423,7 +429,7 @@ theorem rayleighMinMax_le_add_sq_directedGap [CompleteSpace V] [CompleteSpace H]
   -- Finite-dimensional `H`: `L i = V` eventually. Otherwise: the eigen-family version applied to
   -- the ordered eigenbasis of the pair.
   by_cases hH : FiniteDimensional ℝ H
-  · refine ⟨0, (eventually_eq_top_of_finiteDimensional hS₀ hS hconv).mono fun i hi ↦ ?_⟩
+  · refine ⟨0, (P.eventually_eq_top_of_finiteDimensional hS₀ hS hconv).mono fun i hi ↦ ?_⟩
     rw [hi, zero_mul, add_zero]
   obtain ⟨b, u, lam, hb, hmono, -, heq⟩ := P.exists_ordered_eigenbasis hH
   rw [← eigenvalue_eq_rayleighMinMax b hb hmono heq k]

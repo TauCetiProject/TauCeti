@@ -46,6 +46,8 @@ The argument runs as follows.
 * `TauCeti.CompactFormPair.norm_solutionMap_sub_le_sqrt`: `‖S₀ - S‖ ≤ √(‖j ∘ S₀ - j ∘ S‖ / α)`, and
   hence `TauCeti.CompactFormPair.tendsto_solutionMap_of_tendsto_norm`: if `‖T - Tᵢ‖ → 0`, then
   `Sᵢ → S₀` in operator norm.
+* `TauCeti.CompactFormPair.eventually_eq_top_of_finiteDimensional`: if `H` is finite dimensional and
+  `‖T - Tᵢ‖ → 0`, then `Lᵢ = V` eventually.
 
 ## References
 
@@ -133,6 +135,31 @@ theorem tendsto_solutionMap_of_tendsto_norm (P : CompactFormPair ℝ V H) {α : 
   have h := hconv.div_const α
   rw [zero_div] at h
   simpa [Function.comp_def] using (Real.continuous_sqrt.tendsto 0).comp h
+
+/-- If `H` is finite dimensional, norm convergence of the solution operators forces `L i = V`
+eventually along `l`. No completeness of `V` and no coercivity is needed. -/
+theorem eventually_eq_top_of_finiteDimensional [FiniteDimensional ℝ H]
+    (P : CompactFormPair ℝ V H) {ι : Type*} {l : Filter ι} {L : ι → Submodule ℝ V}
+    {S₀ : H →L[ℝ] V} {S : ι → H →L[ℝ] V} (hS₀ : P.IsSolutionMap ⊤ S₀)
+    (hS : ∀ i, P.IsSolutionMap (L i) (S i))
+    (hconv : Tendsto (fun i ↦ ‖P.inclusion ∘L S₀ - P.inclusion ∘L S i‖) l (𝓝 0)) :
+    ∀ᶠ i in l, L i = ⊤ := by
+  -- `j ∘ S₀` is injective: `S₀ f = 0` makes `f` orthogonal to the dense range of `j`. Hence its
+  -- perturbations `j ∘ S i` are eventually injective, so surjective, and `range (S i) ≤ L i`.
+  have hinj : Function.Injective (P.inclusion ∘L S₀) := by
+    refine (injective_iff_map_eq_zero _).2 fun f hf ↦ ?_
+    have h0 : S₀ f = 0 := P.injective (by simpa using hf)
+    exact P.denseRange.eq_zero_of_inner_left ℝ fun v ↦ by
+      rw [← hS₀.form_apply f Submodule.mem_top, h0, map_zero, zero_apply]
+  have hT : Tendsto (fun i ↦ P.inclusion ∘L S i) l (𝓝 (P.inclusion ∘L S₀)) :=
+    tendsto_iff_norm_sub_tendsto_zero.2 (by simpa only [norm_sub_rev] using hconv)
+  filter_upwards [hT.eventually (ContinuousLinearMap.isOpen_injective.mem_nhds hinj)] with i hinj'
+  have hsurj :=
+    (LinearMap.injective_iff_surjective (f := (P.inclusion ∘L S i : H →ₗ[ℝ] H))).1 hinj'
+  refine eq_top_iff.2 fun v _ ↦ ?_
+  obtain ⟨f, hf⟩ := hsurj (P.inclusion v)
+  have hfv : S i f = v := P.injective hf
+  exact hfv ▸ (hS i).apply_mem f
 
 variable [CompleteSpace V] [CompleteSpace H]
 
