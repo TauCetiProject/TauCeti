@@ -89,6 +89,10 @@ abbrev TypeOneModuleCat := (FiniteHopfModuleCat.isTypeOne D k).FullSubcategory
 
 namespace TypeOneModuleCat
 
+/-- The category `Rep_q(G)` has finite products. -/
+instance : HasFiniteProducts (TypeOneModuleCat D k) :=
+  hasFiniteProducts_of_has_binary_and_terminal
+
 /-- The spaces of morphisms in `Rep_q(G)` are finite-dimensional. -/
 instance (M N : TypeOneModuleCat D k) : Module.Finite k (M ⟶ N) :=
   FiniteDimensional.of_injective ((FiniteHopfModuleCat.isTypeOne D k).ι.mapLinearMap k)
