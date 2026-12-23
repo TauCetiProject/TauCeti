@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Polynomial.Gauss.Valuation.ResidueField
+import TauCeti.Algebra.Polynomial.Lifts
+import TauCeti.RingTheory.Valuation.AddValuation
 import TauCeti.RingTheory.Valuation.GeomSum
 
 /-!
@@ -18,6 +20,10 @@ For a reference product of an initial polynomial and cleared Euler factors, the 
 the initial polynomial and the weighted leading coefficient of the Euler product give a lower
 bound. If this bound exceeds `(v c) ^ (n + 1)` and the residue field has more than `1 + P.natDegree`
 elements, the bound is achieved or exceeded by `P` at some point on the circle `v x = v c`.
+
+`AddValuation.exists_eval_le_of_one_add_X_pow_congruence` is the additive form for polynomials
+with integral coefficients, a reference factor `B` of unit leading coefficient and an infinite
+residue field: the integrality of the quotient comes from the monic modulus.
 
 This is the polynomial estimate used in
 `New.Selmer.StickelbergerSystem.exists_point_ellVal_universalChar_le` in
@@ -89,3 +95,57 @@ theorem exists_valuation_eval_ge_of_one_add_X_pow_congruence {K Γ₀ : Type*} [
   exact hprod
 
 end Valuation
+
+namespace AddValuation
+
+open Polynomial
+
+/-- **An additive form of the congruence estimate, for integral polynomials.** Let `v` be an
+additive valuation of `K` with infinite residue field, and let `P`, `A`, `B` have integral
+coefficients, with `P ≡ (1 + X) ^ k A B` modulo `(1 + X) ^ p ^ N - 1` and `B` of unit leading
+coefficient. If `0 ≤ v(c) ≤ v(p)` and `v(A(0)) + deg(B) v(c) < (N + 1) v(c)`, then
+`v(P(x)) ≤ v(A(0)) + deg(B) v(c)` at some `x` with `v(x) = v(c)`. -/
+theorem exists_eval_le_of_one_add_X_pow_congruence {K Γ : Type*} [Field K] [AddCommGroup Γ]
+    [LinearOrder Γ] [IsOrderedAddMonoid Γ] (v : AddValuation K (WithTop Γ))
+    [Infinite (IsLocalRing.ResidueField v.toValuation.valuationSubring)] {p N k : ℕ} (hp : p ≠ 0)
+    {P A B H : K[X]} (hP : P ∈ lifts v.toValuation.integer.subtype)
+    (hA : A ∈ lifts v.toValuation.integer.subtype) (hB : B ∈ lifts v.toValuation.integer.subtype)
+    (hcong : P - (1 + X) ^ k * (A * B) = ((1 + X) ^ p ^ N - 1) * H)
+    (hB_lead : v B.leadingCoeff = 0) {c : K} (hc : 0 ≤ v c) (hcp : v c ≤ v (p : K))
+    (hsep : v (A.coeff 0) + B.natDegree • v c < (N + 1) • v c) :
+    ∃ x : K, v x = v c ∧ v (P.eval x) ≤ v (A.coeff 0) + B.natDegree • v c := by
+  set V := v.toValuation
+  have hV_lt {x y : K} : V x < V y ↔ v y < v x := by
+    rw [← not_le, ← not_le, toValuation_le_toValuation_iff]
+  have hlead : V B.leadingCoeff = 1 := by simp [V, toValuation_apply, hB_lead]
+  -- The quotient `H` has integral coefficients, as `(1 + X) ^ p ^ N - 1` is monic over them.
+  have hF : P - (1 + X) ^ k * (A * B) ∈ lifts V.integer.subtype := by
+    have hX : (1 + X : K[X]) ^ k ∈ lifts V.integer.subtype :=
+      pow_mem (add_mem (one_mem _) (X_mem_lifts _)) k
+    rw [lifts_iff_liftsRing] at hP hA hB hX ⊢
+    exact sub_mem hP (mul_mem hX (mul_mem hA hB))
+  have hmonic : (((X : V.integer[X]) ^ p ^ N - 1).comp (X + C 1)).Monic :=
+    (monic_X_pow_sub_one (pow_ne_zero N hp)).comp (monic_X_add_C 1) (by simp)
+  have hmap : (((X : V.integer[X]) ^ p ^ N - 1).comp (X + C 1)).map V.integer.subtype =
+      (1 + X) ^ p ^ N - 1 := by
+    simp [sub_comp, pow_comp, add_comm]
+  have hc' : V c ≤ 1 := (mem_integer_toValuation_iff v).2 hc
+  have hH : H.gaussValuation V (V c) ≤ 1 :=
+    (monotone_gaussValuation V H hc').trans ((Valuation.gaussValuation_le_one_iff_mem_lifts V).2
+      (mem_lifts_of_eq_map_mul hmonic hF (hmap ▸ hcong)))
+  have hsep' : V c ^ (N + 1) < V (A.coeff 0) * (V B.leadingCoeff * V c ^ B.natDegree) := by
+    rw [hlead, one_mul, ← _root_.map_pow, ← _root_.map_pow, ← _root_.map_mul, hV_lt, v.map_mul,
+      v.map_pow, v.map_pow]
+    exact hsep
+  have hcard : ((1 + P.natDegree : ℕ) : ENat) <
+      ENat.card (IsLocalRing.ResidueField V.valuationSubring) := by
+    rw [ENat.card_eq_top_of_infinite]
+    exact ENat.natCast_lt_top _
+  obtain ⟨x, hx, hPx⟩ := Valuation.exists_valuation_eval_ge_of_one_add_X_pow_congruence V c
+    ((toValuation_le_toValuation_iff v).2 hcp) hc' hcong hH hsep' hcard
+  refine ⟨x, le_antisymm ((toValuation_le_toValuation_iff v).1 hx.ge)
+    ((toValuation_le_toValuation_iff v).1 hx.le), ?_⟩
+  rwa [hlead, one_mul, ← _root_.map_pow, ← _root_.map_mul, toValuation_le_toValuation_iff,
+    v.map_mul, v.map_pow] at hPx
+
+end AddValuation
