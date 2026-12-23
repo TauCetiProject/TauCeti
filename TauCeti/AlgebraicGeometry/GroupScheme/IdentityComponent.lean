@@ -397,7 +397,7 @@ instance normal_identityComponentPoints : G.identityComponentPoints.Normal where
 
 /-- If `G` has finitely many connected components, the rational points of its identity component
 form a subgroup of finite index in the rational points of `G`. -/
-theorem finiteIndex_identityComponentPoints [Finite (ConnectedComponents G.X.left)] :
+instance finiteIndex_identityComponentPoints [Finite (ConnectedComponents G.X.left)] :
     G.identityComponentPoints.FiniteIndex := by
   -- Distinct cosets lie in distinct connected components.
   let f : (𝟙_ (Over (Spec (.of k))) ⟶ G.X) ⧸ G.identityComponentPoints →
@@ -417,7 +417,7 @@ rational point for every `n > 0` lies in the identity component. -/
 theorem mem_identityComponentPoints_of_forall_exists_pow_eq
     [Finite (ConnectedComponents G.X.left)] {p : 𝟙_ (Over (Spec (.of k))) ⟶ G.X}
     (hp : ∀ n : ℕ, 0 < n → ∃ q, q ^ n = p) : p ∈ G.identityComponentPoints := by
-  have h := (G.finiteIndex_identityComponentPoints).index_ne_zero
+  have h : G.identityComponentPoints.index ≠ 0 := Subgroup.FiniteIndex.index_ne_zero
   obtain ⟨q, rfl⟩ := hp _ (Nat.factorial_pos G.identityComponentPoints.index)
   exact Subgroup.pow_mem_of_index_ne_zero_of_dvd h q fun _ hm hle ↦ Nat.dvd_factorial hm hle
 
