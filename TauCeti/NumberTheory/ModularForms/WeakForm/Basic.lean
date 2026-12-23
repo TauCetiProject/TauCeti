@@ -128,8 +128,8 @@ theorem mono (hf : IsWeakForm Γ k f) (h : Γ' ≤ Γ) : IsWeakForm Γ' k f :=
 /-- A scalar weak form satisfies the pointwise weight transformation law on its subgroup. -/
 theorem apply_smul (hf : IsWeakForm Γ k f) {γ : SL(2, ℤ)} (hγ : γ ∈ Γ) (τ : ℍ) :
     f (γ • τ) = denom γ τ ^ k * f τ := by
-  simpa [denom] using
-    (ModularForm.slash_action_eq'_iff k f γ τ).mp (congrFun (hf.slash_eq γ hγ) τ)
+  rw [ModularGroup.denom_apply]
+  exact (ModularForm.slash_action_eq'_iff k f γ τ).mp (congrFun (hf.slash_eq γ hγ) τ)
 
 /-- A weak form on `Γ'` that is invariant under the weight-`k` slash action of `Γ` is a weak form
 on `Γ`: holomorphy and the growth at the cusps do not depend on the group. -/

@@ -7,6 +7,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.ModularForms.SlashActions
+import TauCeti.Algebra.BigOperators.ZPow
 
 /-!
 # Slash covariance for vector-valued functions
@@ -39,33 +40,25 @@ theorem slash_apply_eq_mulVec_iff (τ : ℍ) :
   rw [SL_slash_apply, _root_.zpow_neg, ← div_eq_mul_inv,
     div_eq_iff (zpow_ne_zero _ (denom_ne_zero γ τ)), Pi.smul_apply, smul_eq_mul, mul_comm]
 
-/-- The zero function satisfies the slash identity for every weight and matrix. -/
-theorem zero_slash_eq_mulVec (τ : ℍ) (i : ι) :
-    ((0 : ℍ → ℂ) ∣[k] γ) τ = (A *ᵥ (0 : ι → ℂ)) i := by
-  simp only [SlashAction.zero_slash, Matrix.mulVec_zero, Pi.zero_apply]
-
 /-- The componentwise slash identity for a fixed matrix is preserved by addition. -/
 theorem add_slash_eq_mulVec (τ : ℍ)
     (hF : ∀ i, ((fun z ↦ F z i) ∣[k] γ) τ = (A *ᵥ F τ) i)
     (hG : ∀ i, ((fun z ↦ G z i) ∣[k] γ) τ = (A *ᵥ G τ) i) (i : ι) :
     ((fun z ↦ F z i + G z i) ∣[k] γ) τ = (A *ᵥ (F τ + G τ)) i := by
-  rw [show (fun z ↦ F z i + G z i) = (fun z ↦ F z i) + (fun z ↦ G z i) from rfl,
-    SlashAction.add_slash, Matrix.mulVec_add, Pi.add_apply, Pi.add_apply, hF i, hG i]
+  have h : (fun z ↦ F z i + G z i) = (fun z ↦ F z i) + fun z ↦ G z i := by
+    funext z
+    simp only [Pi.add_apply]
+  rw [h, SlashAction.add_slash, Matrix.mulVec_add, Pi.add_apply, Pi.add_apply, hF i, hG i]
 
 /-- Multiplying by a scalar function invariant at `τ` under the weight-`r` slash by `γ`
 preserves the componentwise matrix identity and adds `r` to the weight. -/
 theorem smul_slash_eq_mulVec {s : ℍ → ℂ} (τ : ℍ) (hs : (s ∣[r] γ) τ = s τ)
     (hF : ∀ i, ((fun z ↦ F z i) ∣[k] γ) τ = (A *ᵥ F τ) i) (i : ι) :
     ((fun z ↦ s z • F z i) ∣[r + k] γ) τ = (A *ᵥ (s τ • F τ)) i := by
-  rw [show (fun z ↦ s z • F z i) = s * (fun z ↦ F z i) from rfl, mul_slash_SL2,
-    Pi.mul_apply, hs, hF i, Matrix.mulVec_smul, Pi.smul_apply, smul_eq_mul]
-
-/-- Constant scalar multiplication preserves the componentwise slash identity. -/
-theorem const_smul_slash_eq_mulVec (c : ℂ) (τ : ℍ)
-    (hF : ∀ i, ((fun z ↦ F z i) ∣[k] γ) τ = (A *ᵥ F τ) i) (i : ι) :
-    ((fun z ↦ c • F z i) ∣[k] γ) τ = (A *ᵥ (c • F τ)) i := by
-  simpa only [zero_add, Function.const_apply] using
-    smul_slash_eq_mulVec τ (congrFun (is_invariant_const γ c) τ) hF i
+  have h : (fun z ↦ s z • F z i) = s * fun z ↦ F z i := by
+    funext z
+    simp only [Pi.mul_apply, smul_eq_mul]
+  rw [h, mul_slash_SL2, Pi.mul_apply, hs, hF i, Matrix.mulVec_smul, Pi.smul_apply, smul_eq_mul]
 
 end TauCeti.VectorValuedModularForm
 
@@ -104,11 +97,7 @@ theorem det_frameMatrix_smul {ι : Type*} [Fintype ι] [DecidableEq ι]
     rw [hmul]
     simpa only [Pi.smul_apply, smul_eq_mul] using
       congrFun ((VectorValuedModularForm.slash_apply_eq_mulVec_iff τ).mp (hG j)) i
-  let f := (Units.coeHom ℂ).comp (zpowersHom ℂˣ (Units.mk0 _ (denom_ne_zero γ τ)))
-  have hprod : ∏ j, denom γ τ ^ w j = denom γ τ ^ ∑ j, w j := by
-    simpa only [toAdd_prod, MonoidHom.comp_apply, zpowersHom_apply,
-      toAdd_ofAdd, Units.coeHom_apply, Units.val_zpow_eq_zpow_val, Units.val_mk0,
-      f] using (map_prod f (fun j ↦ Multiplicative.ofAdd (w j)) Finset.univ).symm
-  rw [hmat, Matrix.det_mul_row, Matrix.det_mul, hprod, mul_assoc]
+  rw [hmat, Matrix.det_mul_row, Matrix.det_mul,
+    Finset.prod_zpow_eq_zpow_sum_of_isUnit _ (denom_ne_zero γ τ).isUnit, mul_assoc]
 
 end TauCeti
