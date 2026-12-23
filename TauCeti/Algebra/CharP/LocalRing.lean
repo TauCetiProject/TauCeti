@@ -28,8 +28,8 @@ ideal because iterated Frobenius on the residue field is injective.
 
 * `IsLocalRing.isUnit_natCast_iff_not_dvd`: `n` is a unit of a local ring `R` exactly when
   the residue characteristic of `R` does not divide `n`.
-* `IsLocalRing.natCast_dvd_natCast_iff_ordProj_dvd`: in a local domain of characteristic `0` and
-  residue characteristic `p`, a nonzero natural number `N` divides `n` in `R` exactly when the
+* `IsLocalRing.natCast_dvd_natCast_iff_ordProj_dvd`: in a local ring `R` of characteristic `0`
+  and residue characteristic `p`, a nonzero natural number `N` divides `n` in `R` exactly when the
   `p`-part of `N` divides `n` in `ℕ`.
 * `IsLocalRing.natCast_ringChar_mem_maximalIdeal`: the residue characteristic lies in the
   maximal ideal.
@@ -54,39 +54,36 @@ theorem isUnit_natCast_iff_not_dvd {R : Type*} [CommRing R] [IsLocalRing R]
     IsUnit (n : R) ↔ ¬ ringChar (IsLocalRing.ResidueField R) ∣ n := by
   rw [← IsLocalRing.residue_ne_zero_iff_isUnit, map_natCast, ne_eq, ← ringChar.spec]
 
-/-- In a local domain `R` of characteristic `0` whose residue field has characteristic `p`, a
+/-- In a local ring `R` of characteristic `0` whose residue field has characteristic `p`, a
 nonzero natural number `N` divides `n` in `R` exactly when the `p`-part of `N` divides `n` in
 `ℕ`. -/
-theorem natCast_dvd_natCast_iff_ordProj_dvd {R : Type*} [CommRing R] [IsLocalRing R] [IsDomain R]
+theorem natCast_dvd_natCast_iff_ordProj_dvd {R : Type*} [CommRing R] [IsLocalRing R]
     [CharZero R] (p : ℕ) [Fact p.Prime] [CharP (ResidueField R) p] {N n : ℕ} (hN : N ≠ 0) :
     (N : R) ∣ (n : R) ↔ ordProj[p] N ∣ n := by
+  have hp : p.Prime := Fact.out
   have hunit (m : ℕ) : IsUnit (m : R) ↔ ¬ p ∣ m := by
     rw [isUnit_natCast_iff_not_dvd, ringChar.eq (ResidueField R) p]
-  constructor
-  · rintro ⟨c, hc⟩
-    replace hc : c * N = n := by rw [hc, mul_comm]
-    obtain ⟨N', n', hcop, h1, h2⟩ := Nat.exists_coprime N n
-    generalize N.gcd n = d at h1 h2
-    subst h1 h2
-    have hc' : c * N' = n' := by
-      refine mul_right_cancel₀ (Nat.cast_ne_zero.2 (right_ne_zero_of_mul hN) : (d : R) ≠ 0) ?_
-      rw [mul_assoc]
-      exact_mod_cast hc
-    have hp : ¬ p ∣ N' := by
-      intro hpN
-      have hpn : IsUnit (n' : R) := (hunit n').2 fun h ↦
-        Nat.not_coprime_of_dvd_of_dvd (Fact.out : p.Prime).one_lt hpN h hcop
-      rw [← hc'] at hpn
-      exact (hunit N').1 (isUnit_of_mul_isUnit_right hpn) hpN
-    refine Dvd.dvd.mul_left (Nat.Coprime.dvd_of_dvd_mul_left ?_ (Nat.ordProj_dvd (N' * d) p)) n'
-    exact Nat.Coprime.pow_left _ ((Nat.Prime.coprime_iff_not_dvd Fact.out).2 hp)
-  · rintro ⟨d, rfl⟩
-    obtain ⟨u, hu⟩ := (hunit (ordCompl[p] N)).2 (Nat.not_dvd_ordCompl Fact.out hN)
-    refine ⟨d * ↑u⁻¹, ?_⟩
-    have hN' : (N : R) = (ordProj[p] N : ℕ) * u := by
-      rw [hu, ← Nat.cast_mul, Nat.ordProj_mul_ordCompl_eq_self]
-    rw [hN', Nat.cast_mul]
-    linear_combination (-((ordProj[p] N : ℕ) * d : R)) * u.inv_mul
+  have hassoc {m : ℕ} (hm : m ≠ 0) : Associated ((ordProj[p] m : ℕ) : R) (m : R) := by
+    obtain ⟨u, hu⟩ := (hunit (ordCompl[p] m)).2 (Nat.not_dvd_ordCompl hp hm)
+    exact ⟨u, by rw [hu, ← Nat.cast_mul, Nat.ordProj_mul_ordCompl_eq_self]⟩
+  rw [← (hassoc hN).dvd_iff_dvd_left]
+  refine ⟨fun h ↦ ?_, fun h ↦ Nat.cast_dvd_cast h⟩
+  rcases eq_or_ne n 0 with rfl | hn
+  · exact dvd_zero _
+  rw [← (hassoc hn).dvd_iff_dvd_right] at h
+  by_contra hdvd
+  rw [hp.pow_dvd_iff_le_factorization hn, not_le] at hdvd
+  obtain ⟨k, hk⟩ := Nat.exists_eq_add_of_lt hdvd
+  obtain ⟨c, hc⟩ := h
+  -- Here `p ^ b = p ^ b * (p ^ (k + 1) * c)` for `b` the multiplicity of `p` in `n`, and
+  -- `1 - p ^ (k + 1) * c` is a unit, so `p ^ b = 0` in `R`.
+  have hmem : (p : R) ^ (k + 1) * c ∈ nonunits R := fun h ↦
+    (hunit p).1 (isUnit_pow_succ_iff.1 (isUnit_of_mul_isUnit_left h)) dvd_rfl
+  refine Nat.cast_ne_zero.2 (pow_ne_zero (n.factorization p) hp.ne_zero)
+    ((isUnit_one_sub_self_of_mem_nonunits _ hmem).mul_left_eq_zero.1 ?_)
+  rw [hk] at hc
+  push_cast at hc ⊢
+  linear_combination hc
 
 variable (R) in
 /-- The residue characteristic of a commutative local ring lies in its maximal ideal. -/
