@@ -92,11 +92,8 @@ theorem wittClass_formClass_atRealPlace_eq_iff_equivalent {Q : _root_.QuadraticF
     (hr : Module.finrank K V = Module.finrank K W) (w : {w : InfinitePlace K // w.IsReal}) :
     wittClass (formClass (Q.atRealPlace w) (Nondegenerate.atRealPlace hQ w)) =
         wittClass (formClass (R.atRealPlace w) (Nondegenerate.atRealPlace hR w)) ↔
-      (Q.atRealPlace w).Equivalent (R.atRealPlace w) := by
-  rw [← formClass_eq_iff _ (Nondegenerate.atRealPlace hQ w) _ (Nondegenerate.atRealPlace hR w),
-    RegularFormClass.eq_iff_rank_eq_and_wittClass_eq, rank_formClass, rank_formClass,
-    finrank_atRealPlace, finrank_atRealPlace, hr]
-  exact (and_iff_right rfl).symm
+      (Q.atRealPlace w).Equivalent (R.atRealPlace w) :=
+  wittClass_formClass_eq_iff_equivalent _ _ (by rw [finrank_atRealPlace, finrank_atRealPlace, hr])
 
 variable [NumberField K]
 
@@ -129,12 +126,10 @@ theorem wittClass_formClass_atFinitePlace_eq_iff_equivalent {Q : _root_.Quadrati
     (hr : Module.finrank K V = Module.finrank K W) (v : HeightOneSpectrum (𝓞 K)) :
     wittClass (formClass (Q.atFinitePlace v) (Nondegenerate.atFinitePlace hQ v)) =
         wittClass (formClass (R.atFinitePlace v) (Nondegenerate.atFinitePlace hR v)) ↔
-      (Q.atFinitePlace v).Equivalent (R.atFinitePlace v) := by
-  rw [← formClass_eq_iff _ (Nondegenerate.atFinitePlace hQ v) _ (Nondegenerate.atFinitePlace hR v),
-    RegularFormClass.eq_iff_rank_eq_and_wittClass_eq, rank_formClass, rank_formClass,
-    HeightOneSpectrum.finrank_FiniteScalarExtension,
-    HeightOneSpectrum.finrank_FiniteScalarExtension, hr]
-  exact (and_iff_right rfl).symm
+      (Q.atFinitePlace v).Equivalent (R.atFinitePlace v) :=
+  wittClass_formClass_eq_iff_equivalent _ _ (by
+    rw [HeightOneSpectrum.finrank_FiniteScalarExtension,
+      HeightOneSpectrum.finrank_FiniteScalarExtension, hr])
 
 /-- **Witt classes at every place.** The localizations of two regular forms over a number field
 have the same Witt class at every finite and every real place exactly when their ranks have the

@@ -54,6 +54,8 @@ also contains formal differences.
   trivial Witt class only on the zero space.
 * `TauCeti.RegularFormClass.eq_iff_rank_eq_and_wittClass_eq`: a form is determined by its rank
   and its Witt class.
+* `TauCeti.wittClass_formClass_eq_iff_equivalent`: two regular forms of the same rank have the
+  same Witt class exactly when they are isometric.
 * `TauCeti.wittClass_surjective`: every element of the Witt ring is the class of a form.
 * `TauCeti.wittClass_formClass_neg`: the Witt class of `-Q` is minus the Witt class of `Q`.
 * `TauCeti.WittRing.exact_of_anisotropic_split` proves exactness of additive maps through `W(K)`
@@ -70,7 +72,7 @@ open QuadraticMap QuadraticForm
 
 namespace TauCeti
 
-universe u v
+universe u v w
 
 variable {K : Type u} [Field K] [Invertible (2 : K)]
 
@@ -385,6 +387,17 @@ theorem _root_.QuadraticMap.Anisotropic.wittClass_formClass_eq_zero_iff {V : Typ
     wittClass (formClass Q hQ) = 0 ↔ Module.finrank K V = 0 := by
   rw [wittClass_eq_zero_iff, RegularFormClass.anisotropicPart_eq_self
     ((anisotropic_formClass Q hQ).mpr hA), ← RegularFormClass.rank_eq_zero_iff, rank_formClass]
+
+/-- **Witt cancellation for forms of the same rank**: two regular forms of the same rank have the
+same Witt class exactly when they are isometric. -/
+theorem wittClass_formClass_eq_iff_equivalent {V : Type v} [AddCommGroup V] [Module K V]
+    [FiniteDimensional K V] {W : Type w} [AddCommGroup W] [Module K W] [FiniteDimensional K W]
+    {Q : QuadraticForm K V} {R : QuadraticForm K W} (hQ : Q.Nondegenerate)
+    (hR : R.Nondegenerate) (hr : Module.finrank K V = Module.finrank K W) :
+    wittClass (formClass Q hQ) = wittClass (formClass R hR) ↔ Q.Equivalent R := by
+  rw [← formClass_eq_iff Q hQ R hR, RegularFormClass.eq_iff_rank_eq_and_wittClass_eq,
+    rank_formClass, rank_formClass, hr]
+  exact (and_iff_right rfl).symm
 
 /-- **Scaling by `⟨-1⟩` negates Witt classes**: the Witt class of `⟨-1⟩ ⊗ q` is minus the Witt
 class of `q`, because `q ⊥ (⟨-1⟩ ⊗ q)` is a sum of hyperbolic planes. -/
