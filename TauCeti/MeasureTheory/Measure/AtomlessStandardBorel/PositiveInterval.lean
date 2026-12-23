@@ -7,14 +7,13 @@ module
 
 public import TauCeti.MeasureTheory.Measure.AtomlessStandardBorel
 import TauCeti.MeasureTheory.Function.DecreasingRearrangement.Band.Gluing
-import Mathlib.MeasureTheory.Integral.Lebesgue.Countable
-import Mathlib.MeasureTheory.Integral.Lebesgue.Markov
+import Mathlib.MeasureTheory.Function.L1Space.Integrable
 
 /-!
 # The Lebesgue interval model of an atomless standard Borel measure
 
-A σ-finite standard Borel measure with null singletons is isomorphic modulo null sets
-to Lebesgue measure on the positive interval of the same mass. For infinite mass the
+A σ-finite measure with null singletons on a nonempty standard Borel space is isomorphic
+modulo null sets to Lebesgue measure on the positive interval of the same mass. For infinite mass the
 interval is the whole positive half-line.
 
 ## References
@@ -38,14 +37,9 @@ theorem nonempty_mod0MeasureIso_positiveInterval {α : Type*} [MeasurableSpace �
       (volume.restrict (Ioi 0 ∩ {t | ENNReal.ofReal t < μ univ}))) := by
   -- A positive integrable weight gives finite superlevel sets even when μ is infinite.
   obtain ⟨w, hw, hm, hi⟩ := exists_pos_lintegral_lt_of_sigmaFinite μ one_ne_zero
-  have hlevel (c : ℝ≥0∞) (hc : 0 < c) : μ {x | c < (w x : ℝ≥0∞)} < ∞ := by
-    have hsub : {x | c < (w x : ℝ≥0∞)} ⊆ {x | c ≤ (w x : ℝ≥0∞)} :=
-      fun x hx ↦ (show c < (w x : ℝ≥0∞) from hx).le
-    refine (measure_mono hsub).trans_lt ?_
-    have h := (mul_meas_ge_le_lintegral (μ := μ) hm.coe_nnreal_ennreal c).trans_lt hi
-    by_contra! htop
-    rw [top_unique htop, ENNReal.mul_top hc.ne'] at h
-    exact h.not_ge le_top
+  have hwint : Integrable w μ := ⟨hm.aestronglyMeasurable, hi.trans ENNReal.one_lt_top⟩
+  have hlevel (c : ℝ≥0∞) (hc : 0 < c) : μ {x | c < (w x : ℝ≥0∞)} < ∞ :=
+    hwint.measure_norm_gt_lt_top_eNorm hc
   obtain ⟨e, _⟩ := μ.exists_mod0MeasureIso_le_two_mul_decreasingRearrangement
     hm.coe_nnreal_ennreal (.of_forall fun x ↦ ENNReal.coe_pos.2 (hw x))
     (.of_forall fun _ ↦ ENNReal.coe_lt_top) hlevel
