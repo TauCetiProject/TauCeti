@@ -510,6 +510,23 @@ theorem k_mulVec_kCoord_mulVec_add_ι_mulVec_ιCoord_mulVec_add_l_mulVec_lCoord_
   simp only [mulVec_mulVec, ← add_mulVec, k_mul_kCoord_add_ι_mul_ιCoord_add_l_mul_lCoord,
     one_mulVec]
 
+/-- A vector `y` orthogonal to the span of `k` (`star (k a) A y = 0` for every `a`) has coordinate
+`lCoord y = 0`. -/
+theorem lCoord_mulVec_eq_zero_of_orthogonal {y : n → R}
+    (hy : ∀ a, star (D.k *ᵥ a) ⬝ᵥ A *ᵥ y = 0) : D.lCoord *ᵥ y = 0 := by
+  have hz (a : p → R) : star a ⬝ᵥ D.lCoord *ᵥ y = 0 := by
+    rw [lCoord_def, ← mulVec_mulVec, dotProduct_mulVec, ← star_mulVec]
+    exact hy a
+  funext j
+  simpa [Pi.star_single] using hz (Pi.single j 1)
+
+/-- A vector `y` orthogonal to the span of `k` is `k (kCoord y) + ι (ιCoord y)`. -/
+theorem k_mulVec_kCoord_mulVec_add_ι_mulVec_ιCoord_mulVec_of_orthogonal {y : n → R}
+    (hy : ∀ a, star (D.k *ᵥ a) ⬝ᵥ A *ᵥ y = 0) :
+    D.k *ᵥ (D.kCoord *ᵥ y) + D.ι *ᵥ (D.ιCoord *ᵥ y) = y := by
+  simpa [D.lCoord_mulVec_eq_zero_of_orthogonal hy] using
+    D.k_mulVec_kCoord_mulVec_add_ι_mulVec_ιCoord_mulVec_add_l_mulVec_lCoord_mulVec y
+
 /-- If a second splitting `D'` of `A` over `A₀` along `q` has the same core embedding `ι` as `D`
 and a frame `k'` orthogonal to `k` (`kᴴ A k' = 0`), then `k'` lies in the span of `k`:
 `k' = k (kCoord k')`. -/

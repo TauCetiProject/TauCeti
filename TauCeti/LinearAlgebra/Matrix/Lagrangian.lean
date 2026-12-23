@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
 public import Mathlib.LinearAlgebra.SesquilinearForm.Orthogonal
+public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Form
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.SesquilinearForm
 import TauCeti.LinearAlgebra.SesquilinearForm.Orthogonal
@@ -39,6 +40,8 @@ left-separating hermitian form; here no assumption is made on `A`. The form is t
 * `Matrix.IsLagrangian.mem_iff`: a vector lies in a Lagrangian `L` exactly when it is orthogonal
   to `L`.
 * `Matrix.IsLagrangian.eq_of_le`: a Lagrangian contained in another Lagrangian is equal to it.
+* `Matrix.IsLagrangian.smul`: the image of a Lagrangian under an element of the unitary group of
+  `A` is a Lagrangian.
 -/
 
 public section
@@ -95,5 +98,37 @@ theorem IsLagrangian.dotProduct_eq_zero (hL : A.IsLagrangian L) {x y : n → R} 
 theorem IsLagrangian.eq_of_le {L' : Submodule R (n → R)} (hL : A.IsLagrangian L)
     (hL' : A.IsLagrangian L') (h : L ≤ L') : L = L' :=
   le_antisymm h fun _ hy ↦ hL.mem_iff.2 fun _ hx ↦ hL'.dotProduct_eq_zero (h hx) hy
+
+section UnitaryGroup
+
+open Pointwise
+
+variable {R : Type*} [CommRing R] [StarRing R] {n : Type*} [Fintype n] [DecidableEq n]
+  {A : Matrix n n R} {L : Submodule R (n → R)}
+
+/-- **Isometries carry Lagrangians to Lagrangians**: for `g` in the unitary group of `A`, the image
+`g • L` of a Lagrangian `L` of `A` is a Lagrangian of `A`. -/
+theorem IsLagrangian.smul (hL : A.IsLagrangian L) (g : unitaryGroupOf A) :
+    A.IsLagrangian (g • L) := by
+  have hg := mem_unitaryGroupOf_iff_forall_dotProduct.1 g.property
+  have mem (y : n → R) : y ∈ g • L ↔ g⁻¹ • y ∈ L :=
+    ⟨fun h ↦ by
+      obtain ⟨x, hx, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).1 h
+      simpa using hx,
+     fun h ↦ (Submodule.mem_smul_pointwise_iff_exists _ _ _).2 ⟨_, h, smul_inv_smul g y⟩⟩
+  have pair (x y : n → R) : star (g • x) ⬝ᵥ A *ᵥ y = star x ⬝ᵥ A *ᵥ (g⁻¹ • y) := by
+    conv_lhs => rw [← smul_inv_smul g y]
+    exact hg x _
+  refine isLagrangian_iff.2 fun y ↦ ?_
+  rw [mem, hL.mem_iff]
+  constructor
+  · intro h x' hx'
+    rw [← smul_inv_smul g x', pair]
+    exact h _ ((mem x').1 hx')
+  · intro h x hx
+    rw [← pair]
+    exact h _ ((mem _).2 (by simpa using hx))
+
+end UnitaryGroup
 
 end Matrix
