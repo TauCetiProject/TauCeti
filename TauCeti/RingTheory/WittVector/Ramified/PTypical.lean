@@ -24,6 +24,7 @@ algebra. The ramified Dwork criterion also specializes to the `p`-typical ghost 
 * `TauCeti.RamifiedWittVector.ringEquivWittVector` gives the coordinatewise ring equivalence.
 * `TauCeti.WittVector.mem_range_ghostMap_iff` gives Dwork's criterion for the `p`-typical ghost map.
 * `TauCeti.WittVector.ghostMap_injective` gives injectivity of the ghost map when `p` is regular.
+* `WittVector.natCast_mem_nonZeroDivisors`: if `p` is a nonzerodivisor of `A`, it is one of `W(A)`.
 -/
 
 public section
@@ -81,6 +82,16 @@ theorem ghostMap_injective (hp : (p : A) ∈ nonZeroDivisors A) :
   refine ext fun n ↦ congrFun (ramifiedGhost_injective (O := ℤ) (π := p) (q := p)
     (by simpa using hp) (funext fun k ↦ ?_)) n
   simpa [ramifiedGhost_natCast_self_coeff, ghostMap_apply] using congrFun h k
+
+/-- If `p` is a nonzerodivisor of `A`, then `p` is a nonzerodivisor of `W(A)`: multiplication by
+`p` acts on each ghost component, and the ghost map is injective. -/
+theorem _root_.WittVector.natCast_mem_nonZeroDivisors (hp : (p : A) ∈ nonZeroDivisors A) :
+    (p : _root_.WittVector p A) ∈ nonZeroDivisors (_root_.WittVector p A) :=
+  mem_nonZeroDivisors_iff_right.2 fun z hz ↦ ghostMap_injective hp <|
+    funext fun n ↦ by
+      have h := congrArg (ghostComponent n) hz
+      rw [map_mul, map_natCast, map_zero] at h
+      rw [ghostMap_apply, map_zero, Pi.zero_apply, mem_nonZeroDivisors_iff_right.1 hp _ h]
 
 end WittVector
 

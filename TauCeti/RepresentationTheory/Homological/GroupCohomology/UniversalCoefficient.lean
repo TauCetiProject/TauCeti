@@ -5,13 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Category.ModuleCat.Ext.HasExt
-public import Mathlib.GroupTheory.Divisible
+public import TauCeti.Algebra.Category.ModuleCat.Injective.Divisible
 public import TauCeti.Algebra.Category.ModuleCat.Projective.Dimension
 public import TauCeti.Algebra.Homology.UniversalCoefficient.Basic
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Kronecker
-import Mathlib.Algebra.Category.Grp.Injective
-import TauCeti.RepresentationTheory.Homological.GroupHomology.Resolution
 
 /-!
 # The universal coefficient sequence for group cohomology
@@ -34,15 +31,19 @@ bijective in all degrees when `N` is injective.
 
 ## Main declarations
 
-* `Rep.inhomogeneousCochainsDualIso`: the cochains with values in `Homₖ(A, N)` are the linear dual
-  of the inhomogeneous chains of `A`.
+* `groupCohomology.trivialCochainsDualIso`: the inhomogeneous cochains with values in `N` are the
+  linear dual of the inhomogeneous chains. It is `Rep.inhomogeneousCochainsDualIso` for `A = k`.
 * `groupCohomology.cohomologyEvaluation`: the evaluation `Hⁿ(G, N) →ₗ[k] (Hₙ(G, k) ⟶ N)`,
   computed on representatives by `groupCohomology.cohomologyEvaluation_π_π`.
 * `groupCohomology.extToCohomology`: the map `Ext¹(Hₙ(G, k), N) →ₗ[k] Hⁿ⁺¹(G, N)`, characterized
   by `groupCohomology.extToCohomology_extClass_comp_mk₀`.
 * `groupCohomology.universalCoefficient_cohomology`: the sequence is exact and splits.
+* `groupCohomology.universalCoefficientEquiv`: the resulting decomposition
+  `Hⁿ⁺¹(G, N) ≃ₗ[k] Ext¹(Hₙ(G, k), N) × (Hₙ₊₁(G, k) ⟶ N)`.
 * `groupCohomology.cohomologyEvaluation_bijective_zero` and
-  `groupCohomology.cohomologyEvaluation_bijective_of_injective`: the two bijective cases.
+  `groupCohomology.cohomologyEvaluation_bijective_of_injective`: the two bijective cases, from
+  the statements for every representation `A` in
+  `TauCeti.RepresentationTheory.Homological.GroupCohomology.Kronecker`.
 
 ## References
 
@@ -61,65 +62,6 @@ open CategoryTheory Limits MonoidalCategory HomologicalComplex Abelian
 universe u
 
 variable {k G : Type u} [CommRing k] [Group G]
-
-/-- The inhomogeneous chains with coefficients in a projective `k`-module are projective. -/
-instance groupHomology.projective_inhomogeneousChains_X (A : Rep.{u} k G) [Module.Projective k A]
-    (n : ℕ) : Projective ((groupHomology.inhomogeneousChains A).X n) := by
-  have h : Projective (ModuleCat.of k ((Fin n → G) →₀ A)) := inferInstance
-  exact h
-
-namespace Rep
-
-variable (A : Rep.{u} k G) (N : Type u) [AddCommGroup N] [Module k N]
-
-/-- **Cochains are the dual of chains**: the inhomogeneous cochains with values in `Homₖ(A, N)`
-are the linear dual with values in `N` of the inhomogeneous chains with coefficients in `A`. -/
-def inhomogeneousCochainsDualIso :
-    groupCohomology.inhomogeneousCochains ((Rep.ihom A).obj (Rep.trivial k G N)) ≅
-      (groupHomology.inhomogeneousChains A).linearYonedaObj k (ModuleCat.of k N) :=
-  A.inhomogeneousCochainsIhomIso N ≪≫
-    (TauCeti.ChainComplex.linearYonedaFunctor k (ModuleCat.of k N)).mapIso
-      (groupHomology.inhomogeneousChainsIso A).op
-
-/-- The linear form of a cochain sums the values of the cochain at the tuples of a chain, applied
-to their coefficients. -/
-theorem inhomogeneousCochainsDualIso_hom_f_apply (n : ℕ)
-    (κ : (Fin n → G) → (Rep.ihom A).obj (Rep.trivial k G N)) (c : (Fin n → G) →₀ A) :
-    ConcreteCategory.hom (X := (groupHomology.inhomogeneousChains A).X n)
-        (Y := ModuleCat.of k N) ((A.inhomogeneousCochainsDualIso N).hom.f n κ) c =
-      c.sum (fun g a ↦ DFunLike.coe (F := A →ₗ[k] N) (κ g) a) :=
-  A.inhomogeneousCochainsIhomIso_hom_f_apply N n κ c
-
-/-- The pairing of group cohomology with group homology is the Kronecker map of the complex of
-inhomogeneous chains. -/
-theorem groupCohomologyKronecker_eq_kronecker (n : ℕ)
-    (x : groupCohomology ((Rep.ihom A).obj (Rep.trivial k G N)) n) :
-    A.groupCohomologyKronecker N n x =
-      TauCeti.ChainComplex.kronecker k (groupHomology.inhomogeneousChains A) (ModuleCat.of k N) n
-        (homologyMap (A.inhomogeneousCochainsDualIso N).hom n x) := by
-  refine ModuleCat.hom_ext <| LinearMap.ext fun y ↦ ?_
-  refine (A.groupCohomologyKronecker_eq_resolution N n (barResolution k G) x y).trans ?_
-  rw [groupHomologyIso_barResolution_hom, ← inhomogeneousCochainsIhomIso_homologyMap_hom]
-  have hx := ConcreteCategory.congr_hom (homologyMap_comp (A.inhomogeneousCochainsIhomIso N).hom
-    ((TauCeti.ChainComplex.linearYonedaFunctor k (ModuleCat.of k N)).map
-      (groupHomology.inhomogeneousChainsIso A).hom.op) n) x
-  have h := (congrArg (TauCeti.ChainComplex.kronecker k (groupHomology.inhomogeneousChains A)
-    (ModuleCat.of k N) n) hx).trans (TauCeti.ChainComplex.kronecker_naturality
-      (groupHomology.inhomogeneousChainsIso A).hom n _)
-  exact (ConcreteCategory.congr_hom h y).symm
-
-variable (k G) in
-/-- A module with trivial action is the internal hom from the trivial representation `k`. -/
-def trivialIhomUnitIso :
-    Rep.trivial k G N ≅ (Rep.ihom (Rep.trivial k G k)).obj (Rep.trivial k G N) :=
-  (MonoidalClosed.unitNatIso (C := Rep.{u} k G)).app (Rep.trivial k G N)
-
-/-- An element `x` corresponds to the linear map `r ↦ r • x`. -/
-theorem trivialIhomUnitIso_hom_apply (x : N) (r : k) :
-    DFunLike.coe (F := k →ₗ[k] N) ((trivialIhomUnitIso k G N).hom.hom x) r = r • x :=
-  (rfl)
-
-end Rep
 
 namespace groupCohomology
 
@@ -216,18 +158,31 @@ theorem cohomologyEvaluation_π_π (n : ℕ) (κ : cocycles (Rep.trivial k G N) 
   rw [hi]
   exact trivialCochainsDualIso_hom_f_apply n _ _
 
+/-- The evaluation is bijective when the pairing `Rep.groupCohomologyKronecker` for `A = k` is,
+since the two differ by the isomorphism `N ≅ Homₖ(k, N)` on coefficients. -/
+private theorem cohomologyEvaluation_bijective {n : ℕ}
+    (h : Function.Bijective ((Rep.trivial k G k).groupCohomologyKronecker N n)) :
+    Function.Bijective (cohomologyEvaluation k G N n) := by
+  rw [cohomologyEvaluation, LinearMap.coe_comp]
+  exact h.comp ((functor k G n).mapIso (Rep.trivialIhomUnitIso k G N)).toLinearEquiv.bijective
+
 /-- **Degree zero**: over every commutative ring, `H⁰(G, N) ⟶ Hom(H₀(G, k), N)` is bijective. -/
 theorem cohomologyEvaluation_bijective_zero :
-    Function.Bijective (cohomologyEvaluation k G N 0) := by
-  rw [funext (cohomologyEvaluation_eq_kronecker (k := k) (G := G) (N := N) 0)]
-  exact (TauCeti.ChainComplex.kronecker_bijective_of_isIso 0).comp (dualEquiv k G N 0).bijective
+    Function.Bijective (cohomologyEvaluation k G N 0) :=
+  cohomologyEvaluation_bijective ((Rep.trivial k G k).groupCohomologyKronecker_bijective_zero N)
 
 /-- **Injective coefficients**: over every commutative ring, if `N` is an injective module, then
-the evaluation `Hⁿ(G, N) ⟶ Hom(Hₙ(G, k), N)` is bijective in every degree. -/
+the evaluation `Hⁿ(G, N) ⟶ Hom(Hₙ(G, k), N)` is bijective in every degree. For `k = ℤ` this applies
+to every divisible group `N`, for example `ℚ/ℤ`, by `ModuleCat.injective_of_isDivisibleBy`. -/
 theorem cohomologyEvaluation_bijective_of_injective [Injective (ModuleCat.of k N)] (n : ℕ) :
-    Function.Bijective (cohomologyEvaluation k G N n) := by
-  rw [funext (cohomologyEvaluation_eq_kronecker (k := k) (G := G) (N := N) n)]
-  exact (TauCeti.ChainComplex.kronecker_bijective n).comp (dualEquiv k G N n).bijective
+    Function.Bijective (cohomologyEvaluation k G N n) :=
+  cohomologyEvaluation_bijective
+    ((Rep.trivial k G k).groupCohomologyKronecker_bijective_of_injective N n)
+
+/-- Divisible coefficients are covered for `k = ℤ`, by instance search. -/
+example (G N : Type) [Group G] [AddCommGroup N] [IsDivisibleBy N ℕ] (n : ℕ) :
+    Function.Bijective (cohomologyEvaluation ℤ G N n) :=
+  cohomologyEvaluation_bijective_of_injective n
 
 section Hereditary
 
@@ -303,6 +258,12 @@ theorem cohomologyEvaluation_cohomologyEvaluationSection (n : ℕ)
     (congrArg _ ((dualEquiv k G N n).apply_symm_apply _)).trans
       (TauCeti.ChainComplex.kronecker_kroneckerSection n g)
 
+/-- Every morphism `Hₙ(G, k) ⟶ N` is the evaluation of a class in `Hⁿ(G, N)`. -/
+theorem cohomologyEvaluation_surjective (n : ℕ) :
+    Function.Surjective (cohomologyEvaluation k G N n) :=
+  fun g ↦
+    ⟨cohomologyEvaluationSection k G N n g, cohomologyEvaluation_cohomologyEvaluationSection n g⟩
+
 /-- **The universal coefficient theorem for group cohomology**: if every `k`-module has projective
 dimension at most one and `G` acts trivially on `N`, then
 `0 ⟶ Ext¹(Hₙ(G, k), N) ⟶ Hⁿ⁺¹(G, N) ⟶ Hom(Hₙ₊₁(G, k), N) ⟶ 0` is exact, and the evaluation has a
@@ -317,18 +278,43 @@ theorem universalCoefficient_cohomology (n : ℕ) :
     cohomologyEvaluationSection k G N (n + 1),
     LinearMap.ext (cohomologyEvaluation_cohomologyEvaluationSection (n + 1))⟩
 
+variable (k G N) in
+/-- **The splitting of the universal coefficient sequence**: a `k`-linear equivalence
+`Hⁿ⁺¹(G, N) ≃ₗ[k] Ext¹(Hₙ(G, k), N) × (Hₙ₊₁(G, k) ⟶ N)` whose second component is the evaluation
+(`groupCohomology.universalCoefficientEquiv_apply_snd`) and whose inverse restricts to
+`groupCohomology.extToCohomology` on the first factor
+(`groupCohomology.universalCoefficientEquiv_symm_inl`). It depends on a chosen retraction of the
+chains onto the cycles. -/
+def universalCoefficientEquiv (n : ℕ) :
+    groupCohomology (Rep.trivial k G N) (n + 1) ≃ₗ[k]
+      Ext.{u} (groupHomology (Rep.trivial k G k) n) (ModuleCat.of k N) 1 ×
+        (groupHomology (Rep.trivial k G k) (n + 1) ⟶ ModuleCat.of k N) :=
+  (dualEquiv k G N (n + 1)).trans
+    (TauCeti.ChainComplex.universalCoefficientEquiv k
+      (groupHomology.inhomogeneousChains (Rep.trivial k G k)) (ModuleCat.of k N) rfl)
+
+/-- The inverse of `groupCohomology.universalCoefficientEquiv` restricts to
+`groupCohomology.extToCohomology` on the `Ext` term. -/
+@[simp]
+theorem universalCoefficientEquiv_symm_inl (n : ℕ)
+    (e : Ext.{u} (groupHomology (Rep.trivial k G k) n) (ModuleCat.of k N) 1) :
+    (universalCoefficientEquiv k G N n).symm (e, 0) = extToCohomology k G N n e :=
+  congrArg (dualEquiv k G N (n + 1)).symm
+    (TauCeti.ChainComplex.universalCoefficientEquiv_symm_inl rfl e)
+
+/-- The second component of `groupCohomology.universalCoefficientEquiv` is the evaluation. -/
+@[simp]
+theorem universalCoefficientEquiv_apply_snd (n : ℕ)
+    (x : groupCohomology (Rep.trivial k G N) (n + 1)) :
+    (universalCoefficientEquiv k G N n x).2 = cohomologyEvaluation k G N (n + 1) x :=
+  (TauCeti.ChainComplex.universalCoefficientEquiv_apply_snd rfl
+    (dualEquiv k G N (n + 1) x)).trans (cohomologyEvaluation_eq_kronecker (n + 1) x).symm
+
 /-- The hypothesis on projective dimension holds for `k = ℤ`, by instance search. -/
 example (G A : Type) [Group G] [AddCommGroup A] (n : ℕ) :
     Function.Exact (extToCohomology ℤ G A n) (cohomologyEvaluation ℤ G A (n + 1)) :=
   exact_extToCohomology_cohomologyEvaluation n
 
 end Hereditary
-
-/-- **Divisible coefficients**: for a divisible abelian group `N` with trivial action, for example
-`ℚ/ℤ`, the evaluation `Hⁿ(G, N) ⟶ Hom(Hₙ(G, ℤ), N)` is bijective in every degree. -/
-theorem cohomologyEvaluation_bijective_of_isDivisibleBy {G N : Type} [Group G] [AddCommGroup N]
-    [IsDivisibleBy N ℕ] (n : ℕ) : Function.Bijective (cohomologyEvaluation ℤ G N n) :=
-  have := (AddCommGrpCat.injective_as_module_iff N).2 inferInstance
-  cohomologyEvaluation_bijective_of_injective n
 
 end groupCohomology

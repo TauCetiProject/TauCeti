@@ -26,6 +26,8 @@ This is the homological counterpart of `TauCeti.Rep.groupCohomologyIso_inv_eq_ho
   homology induced by a comparison map from the bar resolution to `P`.
 * `Rep.groupHomologyIso_barResolution_hom`: for the bar resolution itself, this is the map
   induced by the inhomogeneous chain isomorphism.
+* `groupHomology.projective_inhomogeneousChains_X`: the inhomogeneous chains with coefficients in a
+  representation that is projective over `k` are projective `k`-modules.
 
 ## References
 
@@ -88,3 +90,20 @@ theorem groupHomologyIso_barResolution_hom (n : ℕ) :
       (congrArg (HomologicalComplex.homologyMap · n) (Category.comp_id t)))
 
 end Rep
+
+namespace groupHomology
+
+universe u
+
+variable {k G : Type u} [CommRing k] [Group G]
+
+/-- The inhomogeneous chains with coefficients in a representation that is projective over `k` are
+projective `k`-modules. -/
+instance projective_inhomogeneousChains_X (A : Rep.{u} k G) [Module.Projective k A] (n : ℕ) :
+    Projective ((inhomogeneousChains A).X n) := by
+  -- The `n`-chains are `ModuleCat.of k ((Fin n → G) →₀ A)` by definition of `inhomogeneousChains`;
+  -- `exact` relies on this.
+  have h : Projective (ModuleCat.of k ((Fin n → G) →₀ A)) := inferInstance
+  exact h
+
+end groupHomology

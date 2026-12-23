@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import Mathlib.Algebra.Module.Projective
+public import Mathlib.CategoryTheory.Preadditive.Projective.Preserves
 public import Mathlib.RepresentationTheory.Rep.Res
 public import TauCeti.RepresentationTheory.Rep.TensorShortExact
 
@@ -21,8 +22,12 @@ sequences of coefficients `Homₖ(A, N)` along which group cohomology with coeff
 internal hom has its long exact sequence. In particular `Homₖ(A, -)` preserves epimorphisms
 (`Rep.preservesEpimorphisms_ihom`), so its left adjoint `A ⊗ -` preserves projective objects: the
 tensor product `A ⊗ P` of a representation `A` whose underlying module is projective over `k` with
-a projective representation `P` is projective (`Rep.projective_tensorObj`). For instance, twisting
+a projective representation `P` is projective (`Rep.projective_tensorObj`), that is, `tensorLeft A`
+preserves projective objects (`Rep.preservesProjectiveObjects_tensorLeft`). For instance, twisting
 a projective representation by a one-dimensional representation keeps it projective.
+
+A module `N` with trivial action is the internal hom `Homₖ(k, N)` from the trivial representation
+`k` (`Rep.trivialIhomUnitIso`); an element `x` corresponds to the linear map `r ↦ r • x`.
 
 For a group homomorphism `f : G →* H`, an equivariant map `φ : A ⟶ Rep.res f B`,
 and a module `N` with trivial action, precomposition with `φ` gives an equivariant map
@@ -131,6 +136,12 @@ instance projective_tensorObj [Module.Projective k A] (P : Rep.{u} k G) [Project
     Projective (A ⊗ P) :=
   (ihom.adjunction A).map_projective P inferInstance
 
+/-- Tensoring on the left with a representation whose underlying module is projective over `k`
+preserves projective objects. -/
+instance preservesProjectiveObjects_tensorLeft [Module.Projective k A] :
+    (tensorLeft A).PreservesProjectiveObjects where
+  projective_obj _ := projective_tensorObj A _
+
 /-- Precomposition with a morphism `f : A ⟶ B` of representations, as a morphism from `Homₖ(B, M)`
 to `Homₖ(A, M)`, sends `ℓ` to `ℓ ∘ f`. -/
 @[simp↓]
@@ -148,6 +159,23 @@ theorem pre_app_hom_apply {A B : Rep.{u} k G} (f : A ⟶ B) (M : Rep.{u} k G) (�
   have hh := LinearMap.congr_fun e (a ⊗ₜ[k] ℓ)
   simpa only [LinearMap.comp_apply, LinearMap.lTensor_tmul, LinearMap.rTensor_tmul,
     TensorProduct.uncurry_apply, LinearMap.id_apply, LinearMap.flip_apply] using! hh
+
+section TrivialUnit
+
+variable (N : Type u) [AddCommGroup N] [Module k N]
+
+variable (k G) in
+/-- A module with trivial action is the internal hom from the trivial representation `k`. -/
+def trivialIhomUnitIso :
+    Rep.trivial k G N ≅ (Rep.ihom (Rep.trivial k G k)).obj (Rep.trivial k G N) :=
+  (MonoidalClosed.unitNatIso (C := Rep.{u} k G)).app (Rep.trivial k G N)
+
+/-- An element `x` corresponds to the linear map `r ↦ r • x`. -/
+theorem trivialIhomUnitIso_hom_apply (x : N) (r : k) :
+    DFunLike.coe (F := k →ₗ[k] N) ((trivialIhomUnitIso k G N).hom.hom x) r = r • x :=
+  (rfl)
+
+end TrivialUnit
 
 end Monoidal
 
