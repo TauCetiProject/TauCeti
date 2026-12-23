@@ -5,19 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.TypeAHeckeAlgebra.AtomicModel.L2
+public import TauCeti.Algebra.TypeAHeckeAlgebra.AtomicModel.L2.Basic
+public import TauCeti.Analysis.OperatorIdeal.Family.TraceClass.ProductDensity
 public import TauCeti.Analysis.OperatorIdeal.Family.TraceClass.Trace
 import TauCeti.Analysis.Normed.Ring.InfiniteSum
-import TauCeti.Analysis.OperatorIdeal.Family.TraceClass.Diagonal
 import Mathlib.Tactic.LinearCombination
 
 /-!
 # Atomic traces on infinite alphabets
 
 Let `ι` be a linearly ordered alphabet of positive and negative letters, possibly infinite, with
-absolutely summable weights `p ∈ ℓ¹(ι, 𝕜)`, `𝕜 = ℝ` or `ℂ`. The product density `D^(⊗ n)`, the
-diagonal operator multiplying a word `w` by `∏ i, p (w i)`, is then a trace-class operator on
-`ℓ²(Fin n → ι, 𝕜)`. This file studies the functional
+absolutely summable weights `p ∈ ℓ¹(ι, 𝕜)`, `𝕜 = ℝ` or `ℂ`. The product density `D^(⊗ n)`
+(`TauCeti.l2ProductDensity`), the diagonal operator multiplying a word `w` by `∏ i, p (w i)`, is
+then a trace-class operator on `ℓ²(Fin n → ι, 𝕜)`. This file studies the functional
 
 `x ↦ Tr (ρ(x) * D^(⊗ n))`
 
@@ -35,12 +35,10 @@ it satisfies the Markov rule and is the restriction of the Ocneanu trace with pa
 
 ## Main definitions
 
-* `TauCeti.l2ProductDensity`: the product density as a bounded operator on `ℓ²`.
 * `TauCeti.TypeAHeckeAlgebra.l2AtomicTrace`: the atomic trace of summable weights.
 
 ## Main results
 
-* `TauCeti.l2ProductDensity_mem_traceClass`: the product density is trace class.
 * `TauCeti.TypeAHeckeAlgebra.hasSum_l2AtomicTrace`: the atomic trace as the sum over all words of
   the diagonal coefficients times the weights.
 * `TauCeti.TypeAHeckeAlgebra.l2AtomicTrace_eq_atomicTrace`: agreement with the atomic trace of a
@@ -64,41 +62,6 @@ open scoped lp ENNReal InnerProductSpace
 namespace TauCeti
 
 variable {𝕜 : Type*} [RCLike 𝕜] {ι : Type*} {n : ℕ}
-
-/-- The weights of the letters are absolutely summable. -/
-private theorem summable_norm_weight (p : ℓ^1(ι, 𝕜)) : Summable fun a ↦ ‖p a‖ := by
-  simpa using (lp.memℓp p).summable (by simp)
-
-/-- The products of the weights of the letters are absolutely summable over the words. -/
-private theorem summable_norm_prod (p : ℓ^1(ι, 𝕜)) (n : ℕ) :
-    Summable fun w : Fin n → ι ↦ ‖∏ i, p (w i)‖ :=
-  summable_norm_prod_of_summable_norm fun _ ↦ summable_norm_weight p
-
-/-- The product density `D^(⊗ n)` of summable weights `p`, as a bounded operator on
-`ℓ²(Fin n → ι, 𝕜)`: it multiplies the coefficient of a word `w` by `∏ i, p (w i)`. -/
-noncomputable def l2ProductDensity (n : ℕ) (p : ℓ^1(ι, 𝕜)) :
-    ℓ²(Fin n → ι, 𝕜) →L[𝕜] ℓ²(Fin n → ι, 𝕜) :=
-  lp.diagonalCLM ⟨fun w ↦ ∏ i, p (w i),
-    (memℓp_gen (p := 1) (by simpa using summable_norm_prod p n)).of_exponent_ge le_top⟩
-
-/-- The product density multiplies the coefficient of a word by the weights of its letters. -/
-@[simp]
-theorem l2ProductDensity_apply (p : ℓ^1(ι, 𝕜)) (v : ℓ²(Fin n → ι, 𝕜)) (w : Fin n → ι) :
-    l2ProductDensity n p v w = (∏ i, p (w i)) * v w := by
-  simp [l2ProductDensity]
-
-/-- The product density on `ℓ²` extends the one on finitely supported vectors. -/
-@[simp]
-theorem l2ProductDensity_toLp (p : ℓ^1(ι, 𝕜)) (f : (Fin n → ι) →₀ 𝕜) :
-    l2ProductDensity n p (toLp 2 f) = toLp 2 (productDensity p f) := by
-  ext w
-  simp
-
-/-- The product density of summable weights is trace class. -/
-theorem l2ProductDensity_mem_traceClass (p : ℓ^1(ι, 𝕜)) :
-    l2ProductDensity n p ∈ ((traceClass 𝕜).operatorGauge
-      ℓ²(Fin n → ι, 𝕜) ℓ²(Fin n → ι, 𝕜)).finiteSubmodule :=
-  (lp.diagonalCLM_mem_traceClass_iff _).2 (summable_norm_prod p n)
 
 namespace TypeAHeckeAlgebra
 
@@ -179,7 +142,7 @@ theorem l2AtomicTrace_mul_comm (x y : TypeAHeckeAlgebra 𝕜 q n) :
 /-- The atomic trace of `1` is the `n`-th power of the total weight. -/
 @[simp]
 theorem l2AtomicTrace_one : l2AtomicTrace pos q p n 1 = (∑' a, p a) ^ n := by
-  have hp := summable_norm_weight p
+  have hp := (lp.memℓp p).summable_of_one.norm
   refine (hasSum_l2AtomicTrace pos q p 1).unique ?_
   simpa using hasSum_prod_of_summable_norm (ι := Fin n) (fun _ ↦ hp.of_norm.hasSum) fun _ ↦ hp
 
@@ -188,13 +151,13 @@ theorem l2AtomicTrace_one : l2AtomicTrace pos q p n 1 = (∑' a, p a) ^ n := by
 theorem l2AtomicTrace_strandIncl (x : TypeAHeckeAlgebra 𝕜 q n) :
     l2AtomicTrace pos q p (n + 1) (strandIncl 𝕜 q n x) =
       l2AtomicTrace pos q p n x * ∑' a, p a := by
-  have hp := summable_norm_weight p
+  have hp := (lp.memℓp p).summable_of_one.norm
   have hx := hasSum_l2AtomicTrace pos q p x
   have h := ((Equiv.prodComm _ _).trans (Fin.snocEquiv fun _ : Fin (n + 1) ↦ ι)).hasSum_iff.2
     (hasSum_l2AtomicTrace pos q p (strandIncl 𝕜 q n x))
   refine h.unique ((hx.mul hp.of_norm.hasSum
     (summable_mul_of_summable_norm hx.summable.norm hp)).congr_fun fun w ↦ ?_)
-  simp [Fin.snocEquiv, signedChecked_strandIncl_single_snoc_apply_snoc, Fin.prod_univ_castSucc,
+  simp [signedChecked_strandIncl_single_snoc_apply_snoc, Fin.prod_univ_castSucc,
     mul_assoc]
 
 /-- The right slice of the R-matrix: summing the diagonal coefficient of the last crossing against
@@ -204,7 +167,7 @@ private theorem hasSum_slice (b : ι) :
       else if b < c then (q : 𝕜) ^ 2 - 1 else 0) * p c)
       ((if pos b then (q : 𝕜) ^ 2 else -1) * p b +
         ((q : 𝕜) ^ 2 - 1) * ∑' c : Set.Ioi b, p c) := by
-  have hp := (summable_norm_weight p).of_norm
+  have hp := (lp.memℓp p).summable_of_one
   refine ((hasSum_ite_eq b _).add ((hasSum_subtype_iff_indicator.1
     (hp.subtype (· ∈ Set.Ioi b)).hasSum).mul_left ((q : 𝕜) ^ 2 - 1))).congr_fun fun c ↦ ?_
   rcases lt_trichotomy b c with h | rfl | h
@@ -231,7 +194,7 @@ theorem l2AtomicTrace_strandIncl_mul_T_last {z : 𝕜}
   convert hs using 1
   · ext c
     simp only [Function.comp_apply, Equiv.trans_apply, Equiv.prodComm_apply, Prod.swap_prod_mk,
-      Fin.snocEquiv, Equiv.coe_fn_mk, signedChecked_strandIncl_mul_T_last_single_snoc_apply,
+      Fin.snocEquiv_apply, signedChecked_strandIncl_mul_T_last_single_snoc_apply,
       Fin.prod_univ_castSucc (n := n + 1), Fin.snoc_castSucc, Fin.snoc_last]
     ring
   · linear_combination

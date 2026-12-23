@@ -12,7 +12,7 @@ public import TauCeti.Algebra.TypeAHeckeAlgebra.Star
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Ring.Units
-import TauCeti.Algebra.TypeAHeckeAlgebra.AtomicModel.L2Trace
+import TauCeti.Algebra.TypeAHeckeAlgebra.AtomicModel.L2.Trace
 import TauCeti.Algebra.TypeAHeckeAlgebra.OcneanuTrace.Geometric
 import TauCeti.Algebra.TypeAHeckeAlgebra.OcneanuTrace.Positive
 
@@ -52,8 +52,14 @@ the regular trace of the infinite symmetric group has no atomic model.
 
 ## Main results
 
+* `TauCeti.hasSum_twoBlockWeight_eq_one_of_one_lt` and
+  `TauCeti.hasSum_twoBlockWeight_eq_one_of_lt_one`: the weights of the two models have total
+  mass `1`.
+* `TauCeti.twoBlockWeight_rightSlice_of_one_lt` and
+  `TauCeti.twoBlockWeight_rightSlice_of_lt_one`: their right slice is the scalar `s`.
 * `TauCeti.InfiniteTypeAHeckeAlgebra.ocneanuTrace_toInfinite_eq_tsum`: an Ocneanu trace is the
-  weighted sum over words of any model with real weights whose right slice is scalar.
+  weighted sum over words of any model with real weights of total mass `1` whose right slice is the
+  scalar `q * z`.
 * `TauCeti.InfiniteTypeAHeckeAlgebra.ocneanuTrace_toInfinite_eq_tsum_of_one_lt` and
   `TauCeti.InfiniteTypeAHeckeAlgebra.ocneanuTrace_toInfinite_eq_tsum_of_lt_one`: the models on
   `ℕ ⊕ₗ ℕᵒᵈ`.
@@ -79,7 +85,8 @@ namespace TauCeti
 /-! ### Two geometric blocks -/
 
 /-- The weights `A * t ^ i` on the first block and `B * t ^ i` on the second block of the ordered
-alphabet `ℕ ⊕ₗ ℕᵒᵈ`: they decrease away from the first letter and away from the last letter. -/
+alphabet `ℕ ⊕ₗ ℕᵒᵈ`. For `A, B ≥ 0` and `0 ≤ t ≤ 1` they do not increase away from the first
+letter and away from the last letter. -/
 def twoBlockWeight (A B t : ℝ) (a : ℕ ⊕ₗ ℕᵒᵈ) : ℝ :=
   Sum.elim (fun i ↦ A * t ^ i) (fun i ↦ B * t ^ OrderDual.ofDual i) (ofLex a)
 
@@ -105,27 +112,13 @@ theorem twoBlockWeight_nonneg (hA : 0 ≤ A) (hB : 0 ≤ B) (ht : 0 ≤ t) (a : 
   | h a => rcases a with i | i <;> simp only [twoBlockWeight_inl, twoBlockWeight_inr] <;>
       positivity
 
-/-- A series over `ℕ ⊕ₗ ℕᵒᵈ` is summed block by block. -/
-private theorem hasSum_lex {f : ℕ ⊕ₗ ℕᵒᵈ → ℝ} {a b : ℝ}
-    (ha : HasSum (fun i ↦ f (toLex (.inl i))) a)
-    (hb : HasSum (fun i ↦ f (toLex (.inr (OrderDual.toDual i)))) b) : HasSum f (a + b) :=
-  toLex.hasSum_iff.1 (HasSum.sum (f := f ∘ toLex) ha (OrderDual.toDual.hasSum_iff.1 hb))
-
 /-- The total weight of the two blocks. -/
 theorem hasSum_twoBlockWeight (ht₀ : 0 ≤ t) (ht₁ : t < 1) :
     HasSum (twoBlockWeight A B t) ((A + B) / (1 - t)) := by
   have h := hasSum_geometric_of_lt_one ht₀ ht₁
   rw [add_div, div_eq_mul_inv, div_eq_mul_inv]
-  exact hasSum_lex (h.mul_left A) (h.mul_left B)
-
-/-- The initial part of a geometric series. -/
-private theorem hasSum_ite_lt (ht₁ : t < 1) (i : ℕ) :
-    HasSum (fun j ↦ if j < i then t ^ j else 0) ((1 - t ^ i) / (1 - t)) := by
-  have h : ∑ j ∈ Finset.range i, (if j < i then t ^ j else 0) = (1 - t ^ i) / (1 - t) := by
-    rw [Finset.sum_congr rfl fun j hj ↦ ite_eq_left (Finset.mem_range.1 hj), geom_sum_eq ht₁.ne,
-      ← neg_div_neg_eq, neg_sub, neg_sub]
-  rw [← h]
-  exact hasSum_sum_of_ne_finset_zero fun j hj ↦ ite_eq_right (by simpa using hj)
+  exact toLex.hasSum_iff.1 (HasSum.sum (f := twoBlockWeight A B t ∘ toLex) (h.mul_left A)
+    (OrderDual.ofDual.hasSum_iff.2 (h.mul_left B)))
 
 /-- The total weight of the letters after a letter of the first block. -/
 theorem tsum_Ioi_twoBlockWeight_inl (ht₀ : 0 ≤ t) (ht₁ : t < 1) (i : ℕ) :
@@ -133,13 +126,15 @@ theorem tsum_Ioi_twoBlockWeight_inl (ht₀ : 0 ≤ t) (ht₁ : t < 1) (i : ℕ) 
       (A * t ^ (i + 1) + B) / (1 - t) := by
   have h := hasSum_geometric_of_lt_one ht₀ ht₁
   have ht : 1 - t ≠ 0 := (sub_pos.2 ht₁).ne'
-  have key := hasSum_lex (f := (Set.Ioi (toLex (.inl i))).indicator (twoBlockWeight A B t))
-    (((h.sub (hasSum_ite_lt ht₁ (i + 1))).mul_left A).congr_fun fun j ↦ by
+  have key := HasSum.sum (f := (Set.Ioi (toLex (.inl i))).indicator (twoBlockWeight A B t) ∘ toLex)
+    (((h.sub (hasSum_subtype_iff_indicator.1
+      ((Finset.range (i + 1)).hasSum (t ^ ·)))).mul_left A).congr_fun fun j ↦ by
       rcases lt_or_ge i j with hj | hj
       · simp [hj, hj.not_ge]
       · simp [hj, hj.not_gt])
-    ((h.mul_left B).congr_fun fun j ↦ by simp)
-  refine (hasSum_subtype_iff_indicator.2 key).tsum_eq.trans ?_
+    ((OrderDual.ofDual.hasSum_iff.2 (h.mul_left B)).congr_fun fun j ↦ by simp)
+  refine (hasSum_subtype_iff_indicator.2 (toLex.hasSum_iff.1 key)).tsum_eq.trans ?_
+  rw [geom_sum_eq ht₁.ne, ← neg_div_neg_eq (t ^ (i + 1) - 1), neg_sub, neg_sub]
   field_simp
   ring
 
@@ -147,11 +142,13 @@ theorem tsum_Ioi_twoBlockWeight_inl (ht₀ : 0 ≤ t) (ht₁ : t < 1) (i : ℕ) 
 theorem tsum_Ioi_twoBlockWeight_inr (ht₁ : t < 1) (i : ℕᵒᵈ) :
     ∑' c : Set.Ioi (toLex (.inr i) : ℕ ⊕ₗ ℕᵒᵈ), twoBlockWeight A B t c =
       B * (1 - t ^ OrderDual.ofDual i) / (1 - t) := by
-  have key := hasSum_lex (f := (Set.Ioi (toLex (.inr i))).indicator (twoBlockWeight A B t))
+  have key := HasSum.sum (f := (Set.Ioi (toLex (.inr i))).indicator (twoBlockWeight A B t) ∘ toLex)
     (hasSum_zero.congr_fun fun j ↦ by simp)
-    (((hasSum_ite_lt ht₁ (OrderDual.ofDual i)).mul_left B).congr_fun fun j ↦ by
-      simp [Set.indicator_apply, OrderDual.lt_toDual])
-  refine (hasSum_subtype_iff_indicator.2 key).tsum_eq.trans ?_
+    ((OrderDual.ofDual.hasSum_iff.2 ((hasSum_subtype_iff_indicator.1
+      ((Finset.range (OrderDual.ofDual i)).hasSum (t ^ ·))).mul_left B)).congr_fun fun j ↦ by
+      simp [Set.indicator_apply, ← OrderDual.ofDual_lt_ofDual, -Finset.coe_range])
+  refine (hasSum_subtype_iff_indicator.2 (toLex.hasSum_iff.1 key)).tsum_eq.trans ?_
+  rw [geom_sum_eq ht₁.ne, ← neg_div_neg_eq (t ^ OrderDual.ofDual i - 1), neg_sub, neg_sub]
   ring
 
 /-! The weights of the models on Wenzl's interval have total mass `1` and scalar right slice. -/
@@ -164,7 +161,8 @@ private theorem one_sub_inv_eq (hQ : 1 < Q) : 1 - Q⁻¹ = (Q - 1) / Q := by
   have : Q ≠ 0 := (zero_lt_one.trans hQ).ne'
   field_simp
 
-private theorem hasSum_twoBlockWeight_of_one_lt (hQ : 1 < Q) :
+/-- For `Q > 1`, the weights of the model on Wenzl's interval have total mass `1`. -/
+theorem hasSum_twoBlockWeight_eq_one_of_one_lt (hQ : 1 < Q) :
     HasSum (twoBlockWeight ((Q - 1 - s) / Q) (s / Q) Q⁻¹) 1 := by
   have hQ₀ : Q ≠ 0 := (zero_lt_one.trans hQ).ne'
   have hQ₁ : Q - 1 ≠ 0 := (sub_pos.2 hQ).ne'
@@ -174,7 +172,9 @@ private theorem hasSum_twoBlockWeight_of_one_lt (hQ : 1 < Q) :
   field_simp
   ring
 
-private theorem slice_of_one_lt (hQ : 1 < Q) (b : ℕ ⊕ₗ ℕᵒᵈ) :
+/-- **The Markov identity for `Q > 1`.** The right slice of the R-matrix at every letter `b`,
+with the letters of the second block positive, is the scalar `s`. -/
+theorem twoBlockWeight_rightSlice_of_one_lt (hQ : 1 < Q) (b : ℕ ⊕ₗ ℕᵒᵈ) :
     (if (ofLex b).isRight then Q else -1) * twoBlockWeight ((Q - 1 - s) / Q) (s / Q) Q⁻¹ b +
       (Q - 1) * ∑' c : Set.Ioi b, twoBlockWeight ((Q - 1 - s) / Q) (s / Q) Q⁻¹ c = s := by
   have hQ₀ : Q ≠ 0 := (zero_lt_one.trans hQ).ne'
@@ -193,14 +193,17 @@ private theorem slice_of_one_lt (hQ : 1 < Q) (b : ℕ ⊕ₗ ℕᵒᵈ) :
       field_simp
       ring
 
-private theorem hasSum_twoBlockWeight_of_lt_one (hQ₀ : 0 ≤ Q) (hQ : Q < 1) :
+/-- For `Q < 1`, the weights of the model on Wenzl's interval have total mass `1`. -/
+theorem hasSum_twoBlockWeight_eq_one_of_lt_one (hQ₀ : 0 ≤ Q) (hQ : Q < 1) :
     HasSum (twoBlockWeight (s + 1 - Q) (-s) Q) 1 := by
   have hQ₁ : 1 - Q ≠ 0 := (sub_pos.2 hQ).ne'
   convert hasSum_twoBlockWeight hQ₀ hQ using 1
   field_simp
   ring
 
-private theorem slice_of_lt_one (hQ₀ : 0 ≤ Q) (hQ : Q < 1) (b : ℕ ⊕ₗ ℕᵒᵈ) :
+/-- **The Markov identity for `Q < 1`.** The right slice of the R-matrix at every letter `b`,
+with the letters of the first block positive, is the scalar `s`. -/
+theorem twoBlockWeight_rightSlice_of_lt_one (hQ₀ : 0 ≤ Q) (hQ : Q < 1) (b : ℕ ⊕ₗ ℕᵒᵈ) :
     (if (ofLex b).isLeft then Q else -1) * twoBlockWeight (s + 1 - Q) (-s) Q b +
       (Q - 1) * ∑' c : Set.Ioi b, twoBlockWeight (s + 1 - Q) (-s) Q c = s := by
   have hQ₁ : 1 - Q ≠ 0 := (sub_pos.2 hQ).ne'
@@ -261,8 +264,8 @@ theorem ocneanuTrace_toInfinite_eq_tsum_of_one_lt {Q s : ℝ} {z : 𝕜} (hQ : 1
       ∑' w : Fin n → ℕ ⊕ₗ ℕᵒᵈ,
         (∏ i, (twoBlockWeight ((Q - 1 - s) / Q) (s / Q) Q⁻¹ (w i) : 𝕜)) *
           signedChecked (fun a : ℕ ⊕ₗ ℕᵒᵈ ↦ (ofLex a).isRight) q x (single w 1) w :=
-  ocneanuTrace_toInfinite_eq_tsum q _ (hasSum_twoBlockWeight_of_one_lt hQ) hq hz
-    (slice_of_one_lt hQ) x
+  ocneanuTrace_toInfinite_eq_tsum q _ (hasSum_twoBlockWeight_eq_one_of_one_lt hQ) hq hz
+    (twoBlockWeight_rightSlice_of_one_lt hQ) x
 
 /-- **The atomic model on Wenzl's interval for `Q < 1`.** Let `Q = q ^ 2 < 1` and `s = q * z` be
 real. The Ocneanu trace with parameter `z` is realized by positive letters of weights
@@ -274,8 +277,8 @@ theorem ocneanuTrace_toInfinite_eq_tsum_of_lt_one {Q s : ℝ} {z : 𝕜} (hQ₀ 
       ∑' w : Fin n → ℕ ⊕ₗ ℕᵒᵈ,
         (∏ i, (twoBlockWeight (s + 1 - Q) (-s) Q (w i) : 𝕜)) *
           signedChecked (fun a : ℕ ⊕ₗ ℕᵒᵈ ↦ (ofLex a).isLeft) q x (single w 1) w :=
-  ocneanuTrace_toInfinite_eq_tsum q _ (hasSum_twoBlockWeight_of_lt_one hQ₀ hQ) hq hz
-    (slice_of_lt_one hQ₀ hQ) x
+  ocneanuTrace_toInfinite_eq_tsum q _ (hasSum_twoBlockWeight_eq_one_of_lt_one hQ₀ hQ) hq hz
+    (twoBlockWeight_rightSlice_of_lt_one hQ₀ hQ) x
 
 end Model
 
@@ -326,12 +329,14 @@ private theorem exists_atomicModel_of_mem_Icc {Q η : ℝ} {z : ℂ} (hQ₀ : 0 
   · rw [min_eq_right (by gcongr), max_eq_left (by gcongr), Set.mem_Icc, div_le_iff₀ h1Q,
       le_div_iff₀ h1Q] at hη
     refine exists_pos_of_nonneg q _ (twoBlockWeight_nonneg ?_ ?_ hQ₀.le)
-      (hasSum_twoBlockWeight_of_lt_one hQ₀.le hQ) hq hz (slice_of_lt_one hQ₀.le hQ) <;> linarith
+      (hasSum_twoBlockWeight_eq_one_of_lt_one hQ₀.le hQ) hq hz
+      (twoBlockWeight_rightSlice_of_lt_one hQ₀.le hQ) <;> linarith
   · rw [min_eq_left (by gcongr), max_eq_right (by gcongr), Set.mem_Icc, div_le_iff₀ h1Q,
       le_div_iff₀ h1Q] at hη
     refine exists_pos_of_nonneg q _ (twoBlockWeight_nonneg (div_nonneg ?_ hQ₀.le)
       (div_nonneg ?_ hQ₀.le) (inv_nonneg.2 hQ₀.le))
-      (hasSum_twoBlockWeight_of_one_lt hQ) hq hz (slice_of_one_lt hQ) <;> linarith
+      (hasSum_twoBlockWeight_eq_one_of_one_lt hQ) hq hz
+      (twoBlockWeight_rightSlice_of_one_lt hQ) <;> linarith
 
 /-- Atomic models at Wenzl's discrete projection parameters `a_d(Q)`: `|d|` letters of the sign of
 `d` with geometric weights. -/

@@ -13,19 +13,18 @@ import TauCeti.Analysis.OperatorIdeal.Family.TraceClass.Trace
 /-!
 # Diagonal operators in the trace-class and Hilbert–Schmidt ideals
 
-On `ℓ²(ℕ, 𝕜)`, the diagonal operator with decreasing nonnegative coefficients `cₙ` has
-approximation numbers `cₙ` (`lp.singularValue_diagonalCLM_ofAntitone`). It is therefore trace
-class exactly when `∑ cₙ < ∞`. More generally, a diagonal operator on `ℓ²(ι, 𝕜)` with bounded
-coefficients `dᵢ` is trace class exactly when `∑ ‖dᵢ‖ < ∞`, and Hilbert–Schmidt exactly when
-`∑ ‖dᵢ‖² < ∞`, with no ordering needed: its Hilbert–Schmidt energy in the coordinate basis is
-`∑ ‖dᵢ‖²`.
+A diagonal operator on `ℓ²(ι, 𝕜)` with bounded coefficients `dᵢ` is trace class exactly when
+`∑ ‖dᵢ‖ < ∞`, and Hilbert–Schmidt exactly when `∑ ‖dᵢ‖² < ∞`, with no ordering needed: its
+Hilbert–Schmidt energy in the coordinate basis is `∑ ‖dᵢ‖²`. In particular, on `ℓ²(ℕ, 𝕜)` the
+diagonal operator with decreasing nonnegative coefficients `cₙ` is trace class exactly when
+`∑ cₙ < ∞`.
 
 ## Main results
 
-* `lp.diagonalCLM_ofAntitone_mem_traceClass_iff`: a decreasing diagonal operator on `ℓ²` is
-  trace class iff its coefficients are summable.
 * `lp.diagonalCLM_mem_traceClass_iff`: a bounded diagonal operator on `ℓ²` is trace class iff the
   norms of its coefficients are summable.
+* `lp.diagonalCLM_ofAntitone_mem_traceClass_iff`: a decreasing diagonal operator on `ℓ²` is
+  trace class iff its coefficients are summable.
 * `lp.diagonalCLM_mem_hilbertSchmidt_iff`: a bounded diagonal operator on `ℓ²` is Hilbert–Schmidt
   iff the squared norms of its coefficients are summable.
 
@@ -46,16 +45,6 @@ namespace lp
 
 variable {𝕜 : Type u} [RCLike 𝕜]
 
-/-- A diagonal operator on `ℓ²(ℕ, 𝕜)` with decreasing nonnegative coefficients `cₙ` is trace class
-exactly when `∑ cₙ < ∞`. -/
-theorem diagonalCLM_ofAntitone_mem_traceClass_iff {c : ℕ → ℝ≥0} (hc : Antitone c) :
-    diagonalCLM (p := 2) (ofAntitone 𝕜 hc) ∈
-        ((traceClass.{u, u, u} 𝕜).operatorGauge ℓ²(ℕ, 𝕜) ℓ²(ℕ, 𝕜)).finiteSubmodule ↔
-      Summable c := by
-  rw [mem_finiteSubmodule_traceClass_iff,
-    show (diagonalCLM (p := 2) (ofAntitone 𝕜 hc)).singularValue = c from
-      funext (singularValue_diagonalCLM_ofAntitone hc)]
-
 /-- A diagonal operator on `ℓ²(ι, 𝕜)` with bounded coefficients `dᵢ` is trace class exactly when
 `∑ ‖dᵢ‖ < ∞`. -/
 theorem diagonalCLM_mem_traceClass_iff {ι : Type*} (d : ℓ^∞(ι, 𝕜)) :
@@ -74,6 +63,15 @@ theorem diagonalCLM_mem_traceClass_iff {ι : Type*} (d : ℓ^∞(ι, 𝕜)) :
     refine (tendsto_diagonalTruncation d h.tendsto_cofinite_zero).congr fun s ↦ ?_
     ext x j
     simp [diagonalTruncation_apply_eq_sum_single, lp.inner_single_left, smul_smul, mul_comm]
+
+/-- A diagonal operator on `ℓ²(ℕ, 𝕜)` with decreasing nonnegative coefficients `cₙ` is trace class
+exactly when `∑ cₙ < ∞`. -/
+theorem diagonalCLM_ofAntitone_mem_traceClass_iff {c : ℕ → ℝ≥0} (hc : Antitone c) :
+    diagonalCLM (p := 2) (ofAntitone 𝕜 hc) ∈
+        ((traceClass.{u, u, u} 𝕜).operatorGauge ℓ²(ℕ, 𝕜) ℓ²(ℕ, 𝕜)).finiteSubmodule ↔
+      Summable c := by
+  rw [diagonalCLM_mem_traceClass_iff, ← NNReal.summable_coe]
+  simp only [norm_ofAntitone_apply]
 
 /-- A diagonal operator on `ℓ²(ι, 𝕜)` with bounded coefficients `dᵢ` is Hilbert–Schmidt exactly
 when `∑ ‖dᵢ‖² < ∞`: its Hilbert–Schmidt energy in the coordinate basis is `∑ ‖dᵢ‖²`. -/
