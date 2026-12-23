@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.PowerSeries.Basic
 public import TauCeti.Combinatorics.Matroid.CharacteristicPolynomial.Basic
 public import TauCeti.Combinatorics.Matroid.Initial
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Order.Antidiag.Pi
 
 /-!
 # The motivic zeta functions of a matroid
@@ -154,54 +155,6 @@ private theorem initial_add_indicator_ground (w : α → ℕ) :
   · rw [← M.initial_add_const w 1]
     exact initial_congr fun e he f hf ↦ by rw [h he, h hf]
   · rw [maxBaseWeight_congr h, maxBaseWeight_add_const, smul_eq_mul, mul_one]
-
-/-- The weights of total weight `n` on a finite set `s` that are positive on `s` are the shifts
-`w + 1_s` of the weights of total weight `n - #s`, when `#s ≤ n`. -/
-private theorem sum_filter_piAntidiag_ne_zero {β : Type*} [AddCommMonoid β] [DecidableEq α]
-    (s : Finset α) {n : ℕ} (hn : #s ≤ n) (f : (α → ℕ) → β) :
-    ∑ w ∈ piAntidiag s n with ∀ e ∈ s, w e ≠ 0, f w =
-      ∑ w ∈ piAntidiag s (n - #s), f (w + (s : Set α).indicator 1) := by
-  symm
-  -- Shift by the constant weight `1` on `s`, with inverse the truncated subtraction.
-  refine sum_nbij' (· + (s : Set α).indicator 1) (fun w e ↦ w e - 1) (fun w hw ↦ ?_)
-    (fun w hw ↦ ?_) (fun w hw ↦ ?_) (fun w hw ↦ ?_) (fun w _ ↦ rfl)
-  -- The shift maps the weights of total weight `n - #s` into the positive ones of weight `n`.
-  · simp only [mem_piAntidiag, mem_filter, Pi.add_apply] at hw ⊢
-    refine ⟨⟨?_, fun e he ↦ ?_⟩, fun e he ↦ by simp [Set.indicator_of_mem (mem_coe.2 he)]⟩
-    · rw [sum_add_distrib, hw.1, sum_congr rfl fun e he ↦ Set.indicator_of_mem (mem_coe.2 he) 1]
-      simp only [Pi.one_apply, sum_const, smul_eq_mul, mul_one]
-      exact Nat.sub_add_cancel hn
-    · by_cases hes : e ∈ s
-      · exact hes
-      · exact hw.2 e (by simpa [Set.indicator_of_notMem (mt mem_coe.1 hes)] using he)
-  -- The truncated subtraction maps back.
-  · simp only [mem_piAntidiag, mem_filter] at hw ⊢
-    refine ⟨?_, fun e he ↦ hw.1.2 e (by omega)⟩
-    rw [sum_tsub_distrib s fun e he ↦ Nat.one_le_iff_ne_zero.2 (hw.2 e he), hw.1.1,
-      sum_const, smul_eq_mul, mul_one]
-  -- Subtraction undoes the shift.
-  · simp only [mem_piAntidiag] at hw
-    funext e
-    by_cases hes : e ∈ s
-    · simp [Set.indicator_of_mem (mem_coe.2 hes)]
-    · have : w e = 0 := by_contra fun h ↦ hes (hw.2 e h)
-      simp [Set.indicator_of_notMem (mt mem_coe.1 hes), this]
-  -- The shift undoes subtraction on the positive weights.
-  · simp only [mem_piAntidiag, mem_filter] at hw
-    funext e
-    by_cases hes : e ∈ s
-    · have := hw.2 e hes
-      simp only [Pi.add_apply, Set.indicator_of_mem (mem_coe.2 hes), Pi.one_apply]
-      omega
-    · have : w e = 0 := by_contra fun h ↦ hes (hw.1.2 e h)
-      simp [Set.indicator_of_notMem (mt mem_coe.1 hes), this]
-
-/-- There is no weight of total weight `n < #s` on a finite set `s` that is positive on `s`. -/
-private theorem filter_piAntidiag_ne_zero_eq_empty [DecidableEq α] (s : Finset α) {n : ℕ}
-    (hn : n < #s) : {w ∈ piAntidiag s n | ∀ e ∈ s, w e ≠ 0} = ∅ := by
-  refine filter_eq_empty_iff.2 fun w hw hpos ↦ hn.not_ge ?_
-  rw [← (mem_piAntidiag.1 hw).1, card_eq_sum_ones]
-  exact sum_le_sum fun e he ↦ Nat.one_le_iff_ne_zero.2 (hpos e he)
 
 /-- **The local zeta function in terms of the global one.** The weights positive on the ground
 set `E` are the shifts by the constant weight `1` of the weights on `E`, so
