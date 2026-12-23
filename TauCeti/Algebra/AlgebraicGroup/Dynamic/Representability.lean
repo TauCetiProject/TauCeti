@@ -172,6 +172,15 @@ theorem quotientPointsSubgroup_parabolicDefiningHopfIdeal
   rw [hker, parabolicDefiningHopfIdeal_toIdeal]
   exact negativeCoefficientIdeal_le_ker_iff l g
 
+/-- The universal point of the closed subgroup defined by the coefficient ideal lies in the dynamic
+parabolic. -/
+theorem toConv_mkQuotient_mem_parabolic (l : H →ₐc[R] LaurentPolynomial R) :
+    toConv (CommHopfAlgCat.mkQuotient (.of R H) (parabolicDefiningHopfIdeal l)).hom.toAlgHom ∈
+      parabolic (CommHopfAlgCat.quotient (.of R H) (parabolicDefiningHopfIdeal l)) l := by
+  rw [← quotientPointsSubgroup_parabolicDefiningHopfIdeal,
+    CommHopfAlgCat.mem_quotientPointsSubgroup_iff]
+  exact fun h ↦ (CommHopfAlgCat.mkQuotient_eq_zero_iff (.of R H) _ h).mpr
+
 /-- The coefficient ideal is the smallest Hopf ideal containing all the negative coefficients. -/
 theorem parabolicDefiningHopfIdeal_le_iff (l : H →ₐc[R] LaurentPolynomial R)
     (I : HopfIdeal R H) :

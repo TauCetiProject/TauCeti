@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Calculus.FDeriv.WithLp
 public import TauCeti.MeasureTheory.Function.AreaFormula.Integral
 public import TauCeti.MeasureTheory.Function.LusinN.Hausdorff
 public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
+public import Mathlib.MeasureTheory.Measure.Support
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import Mathlib.Analysis.Calculus.Rademacher
 import TauCeti.Analysis.Calculus.Rademacher
@@ -103,6 +104,9 @@ is differentiable; the remaining points form a null set by Rademacher's theorem
 (`LocallyLipschitzOn.ae_differentiableAt_of_mem`), and its image under the graph parametrization
 is `H^{dim E}`-null because the parametrization is locally Lipschitz. A Lipschitz `φ` is the case
 `U = univ`.
+
+The surface measure of the graph of a continuous function has the whole graph as its support
+(`Continuous.support_restrict_euclideanHausdorffMeasure_range_normalGraphEmbedding`).
 
 ## References
 
@@ -206,6 +210,19 @@ theorem volume_le_euclideanHausdorffMeasure_normalGraphEmbedding_image (φ : E �
     simp only [π, normalGraphEmbedding_snd, image_id']
   rw [h_image, InnerProductSpace.euclideanHausdorffMeasure_eq_volume] at h
   simpa using h
+
+/-- The surface measure of the graph of a continuous function has this graph as its support. -/
+theorem _root_.Continuous.support_restrict_euclideanHausdorffMeasure_range_normalGraphEmbedding
+    {φ : E → ℝ} (hφ : Continuous φ) :
+    ((μHE[finrank ℝ E]).restrict (range (TauCeti.normalGraphEmbedding φ))).support =
+      range (TauCeti.normalGraphEmbedding φ) := by
+  have hcl := hφ.isClosed_range_normalGraphEmbedding
+  refine Subset.antisymm ((Measure.support_restrict_subset.trans inter_subset_left).trans
+    hcl.closure_eq.subset) (range_subset_iff.2 fun y ↦
+      (Measure.mem_support_iff_forall _).2 fun U hU ↦ ?_)
+  rw [Measure.restrict_apply' hcl.measurableSet, ← image_preimage_eq_inter_range]
+  exact (Measure.measure_pos_of_mem_nhds volume (hφ.normalGraphEmbedding.continuousAt hU)).trans_le
+    (volume_le_euclideanHausdorffMeasure_normalGraphEmbedding_image φ _)
 
 /-- The Euclidean surface measure of a `K`-Lipschitz normal graph over `s` is at most
 `(K + 1) ^ dim E` times the volume of `s`. -/
