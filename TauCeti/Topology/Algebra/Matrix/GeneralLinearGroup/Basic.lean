@@ -160,8 +160,7 @@ theorem Matrix.GeneralLinearGroup.continuous_prodEquiv_symm {n R S : Type*} [Fin
     [DecidableEq n] [CommRing R] [TopologicalSpace R] [CommRing S] [TopologicalSpace S] :
     Continuous (prodEquiv n R S).symm :=
   TauCeti.continuous_prodEquivGL_symm.congr fun p ↦ Units.ext <| by
-    rw [TauCeti.coe_prodEquivGL_symm_apply, val_prodEquiv_symm_apply]
-    rfl
+    ext i j <;> simp
 
 /-- **Retracts of continuous families of invertible matrices are continuous.** If `Q * P = 1` and
 `R x * P = P * r x` for every `x`, then `r x = Q * R x * P` and, multiplying by the inverses,
