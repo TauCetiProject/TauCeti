@@ -194,6 +194,7 @@ If conjugation by `G` is `S`-linear, it is therefore also `K`-linear, and restri
 
 In particular, for `S = ZMod p` and `K = ℤ`, the compatibility follows from the instances in
 Mathlib and `TauCeti.Algebra.Module.ZMod.CompatibleSMul`. -/
+@[simp]
 theorem restrictScalarsMulEquiv_comp_regularAffineHom (S : Type*) [Ring S]
     [Module S (Additive N)] [SMulCommClass (ConjAct G) S (Additive N)]
     [LinearMap.CompatibleSMul (Additive N) (Additive N) K S]
