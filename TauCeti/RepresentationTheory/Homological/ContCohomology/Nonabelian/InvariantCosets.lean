@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.GroupTheory.Coset.Basic
 public import TauCeti.GroupTheory.GroupAction.ConjAct
 public import TauCeti.GroupTheory.GroupAction.Orbit.FixedPoints
 public import TauCeti.GroupTheory.GroupAction.Quotient.Basic
@@ -179,11 +180,51 @@ theorem invariantCoset_eq_invariantCoset_one_iff (hinj : Function.Injective f)
   rw [eq_comm, invariantCoset_eq_invariantCoset_iff f hf hinj]
   simp
 
-/-- Left multiplication by `b` sends the base coset `[1]` to the coset `[b]`. -/
-theorem id_smul_coe_one {s : Subgroup B} (b : B) : MonoidHom.id B b • ((1 : B) : B ⧸ s) = b := by
-  rw [MonoidHom.id_apply, MulAction.Quotient.smul_mk, smul_eq_mul, mul_one]
+/-- The action of `B` on the cosets `B ⧸ f(A)` by left multiplication is compatible with the
+action `g • [b] = [g • b]` of `G`. -/
+theorem smul_id_smul_coset (g : G) (b : B) (x : B ⧸ f.range) :
+    haveI := MonoidHom.quotientAction_range f hf
+    g • (MonoidHom.id B b • x) = MonoidHom.id B (g • b) • (g • x) := by
+  have := MonoidHom.quotientAction_range f hf
+  obtain ⟨c, rfl⟩ := QuotientGroup.mk_surjective x
+  simp only [MonoidHom.id_apply, MulAction.Quotient.smul_mk, smul_eq_mul, smul_mul']
+
+/-- The base coset `[1]` is fixed by `G`. -/
+theorem coe_one_mem_fixedPoints :
+    haveI := MonoidHom.quotientAction_range f hf
+    ((1 : B) : B ⧸ f.range) ∈ MulAction.fixedPoints G (B ⧸ f.range) :=
+  (invariantCoset f hf 1).property
+
+/-- The stabilizer of the base coset `[1]` under left multiplication is `f(A)`. -/
+theorem id_smul_coe_one_eq_iff (b : B) :
+    MonoidHom.id B b • ((1 : B) : B ⧸ f.range) = (1 : B) ↔ b ∈ Set.range f := by
+  have hb : MonoidHom.id B b • ((1 : B) : B ⧸ f.range) = b :=
+    congrFun QuotientGroup.smul_mk_one_eq_mk b
+  rw [hb, QuotientGroup.eq, mul_one, inv_mem_iff, MonoidHom.mem_range, Set.mem_range]
+
+/-- **The invariant cosets are the `G`-fixed points of the orbit** of the base coset `[1]` under
+left multiplication. -/
+theorem orbitFixedPoints_eq_invariantCosets :
+    haveI := MonoidHom.quotientAction_range f hf
+    MulAction.orbitFixedPoints G (MonoidHom.id B) ((1 : B) : B ⧸ f.range) = invariantCosets f hf :=
+  haveI := MonoidHom.quotientAction_range f hf
+  Set.ext fun q ↦ MulAction.mem_orbitFixedPoints_iff.trans <| and_iff_left
+    ⟨q.out, (congrFun QuotientGroup.smul_mk_one_eq_mk q.out).trans (QuotientGroup.out_eq' q)⟩
 
 end InvariantCosets
+
+section ConjStabilizer
+
+variable {A B : Type*} [Group A] [Group B] {f : A →* B} {δ : B}
+
+/-- Conjugation by `b` fixes `δ` exactly when `b` lies in `f(A)`, the centralizer of `δ`. This is
+the stabilizer hypothesis of `TauCeti.NonabelianH1.orbitConnecting` for conjugation. -/
+theorem coe_toConjAct_smul_eq_iff_mem_range (hC : Set.range f = Subgroup.centralizer {δ})
+    (b : B) :
+    ((ConjAct.toConjAct : B ≃* ConjAct B) : B →* ConjAct B) b • δ = δ ↔ b ∈ Set.range f := by
+  rw [MonoidHom.coe_ofClass, ConjAct.toConjAct_smul_eq_iff_mem_centralizer, hC, SetLike.mem_coe]
+
+end ConjStabilizer
 
 variable {G A B : Type*} [Group G] [TopologicalSpace G]
   [Group A] [TopologicalSpace A] [MulDistribMulAction G A]
@@ -424,42 +465,6 @@ end Orbit
 
 section Coset
 
-omit [ContinuousMul B] [ContinuousSMul G B] in
-/-- The action of `B` on the cosets `B ⧸ i(A)` by left multiplication is compatible with the
-action `g • [b] = [g • b]` of `G`. -/
-theorem smul_id_smul_coset (g : G) (b : B) (x : B ⧸ (i : A →* B).range) :
-    haveI := MonoidHom.quotientAction_range (i : A →* B) (NonabelianH1.map_smul h)
-    g • (MonoidHom.id B b • x) = MonoidHom.id B (g • b) • (g • x) := by
-  have := MonoidHom.quotientAction_range (i : A →* B) (NonabelianH1.map_smul h)
-  obtain ⟨c, rfl⟩ := QuotientGroup.mk_surjective x
-  simp only [MonoidHom.id_apply, MulAction.Quotient.smul_mk, smul_eq_mul, smul_mul']
-
-omit [ContinuousMul B] [ContinuousSMul G B] in
-/-- The base coset `[1]` is fixed by `G`. -/
-theorem coe_one_mem_fixedPoints :
-    haveI := MonoidHom.quotientAction_range (i : A →* B) (NonabelianH1.map_smul h)
-    ((1 : B) : B ⧸ (i : A →* B).range) ∈ fixedPoints G (B ⧸ (i : A →* B).range) :=
-  (invariantCoset (i : A →* B) (NonabelianH1.map_smul h) 1).property
-
-omit [ContinuousMul B] in
-/-- The stabilizer of the base coset `[1]` under left multiplication is `i(A)`. -/
-theorem id_smul_coe_one_eq_iff (b : B) :
-    MonoidHom.id B b • ((1 : B) : B ⧸ (i : A →* B).range) = (1 : B) ↔ b ∈ Set.range i := by
-  simp only [id_smul_coe_one, QuotientGroup.eq, mul_one, inv_mem_iff, MonoidHom.mem_range,
-    MonoidHom.coe_ofClass, Set.mem_range]
-
-omit [ContinuousMul B] [ContinuousSMul G B] in
-/-- **The invariant cosets are the `G`-fixed points of the orbit** of the base coset `[1]` under
-left multiplication. -/
-theorem orbitFixedPoints_eq_invariantCosets :
-    haveI := MonoidHom.quotientAction_range (i : A →* B) (NonabelianH1.map_smul h)
-    orbitFixedPoints G (MonoidHom.id B) ((1 : B) : B ⧸ (i : A →* B).range) =
-      invariantCosets (i : A →* B) (NonabelianH1.map_smul h) :=
-  haveI := MonoidHom.quotientAction_range (i : A →* B) (NonabelianH1.map_smul h)
-  Set.ext fun q ↦ mem_orbitFixedPoints_iff.trans <| and_iff_left ⟨q.out, by
-    rw [id_smul_coe_one, QuotientGroup.out_eq']⟩
-
-
 /-- The **connecting map** `(B ⧸ i(A))ᴳ → H¹(G, A)`, sending an invariant coset `[b]` to the class
 of the connecting cocycle `g ↦ b⁻¹ * g • b` (`TauCeti.NonabelianH1.connecting_eq_mk`). -/
 noncomputable def connecting (q : invariantCosets (i : A →* B) (NonabelianH1.map_smul h)) :
@@ -487,11 +492,15 @@ theorem connecting_invariantCoset (t : FixedPoints.subgroup G B) :
 point of the orbit of `[1]`. -/
 theorem connecting_eq_orbitConnecting (q : invariantCosets (i : A →* B) (NonabelianH1.map_smul h)) :
     haveI := MonoidHom.quotientAction_range (i : A →* B) (NonabelianH1.map_smul h)
-    connecting h hi q = orbitConnecting h hi (smul_id_smul_coset h) (coe_one_mem_fixedPoints h)
-      id_smul_coe_one_eq_iff ⟨q, (orbitFixedPoints_eq_invariantCosets h).ge q.property⟩ := by
+    connecting h hi q = orbitConnecting h hi
+      (smul_id_smul_coset (i : A →* B) (NonabelianH1.map_smul h))
+      (coe_one_mem_fixedPoints (i : A →* B) (NonabelianH1.map_smul h))
+      (id_smul_coe_one_eq_iff (i : A →* B))
+      ⟨q, (orbitFixedPoints_eq_invariantCosets (i : A →* B) (NonabelianH1.map_smul h)).ge
+        q.property⟩ := by
   have := MonoidHom.quotientAction_range (i : A →* B) (NonabelianH1.map_smul h)
   rw [orbitConnecting_eq_mk h hi _ _ _ (x := ⟨(q : B ⧸ (i : A →* B).range), _⟩)
-    ((id_smul_coe_one _).trans (QuotientGroup.out_eq' _))]
+    ((congrFun QuotientGroup.smul_mk_one_eq_mk _).trans (QuotientGroup.out_eq' _))]
   exact connecting_eq_mk h hi _ (QuotientGroup.out_eq' _)
 
 /-- **Exactness at `(B ⧸ i(A))ᴳ`**: the connecting map sends an invariant coset to the base point
@@ -503,9 +512,9 @@ theorem connecting_eq_one_iff {q : invariantCosets (i : A →* B) (NonabelianH1.
   rw [connecting_eq_orbitConnecting h hi, orbitConnecting_eq_one_iff]
   constructor
   · rintro ⟨t, ht, htq⟩
-    exact ⟨⟨t, ht⟩, Subtype.ext ((id_smul_coe_one t).symm.trans htq)⟩
+    exact ⟨⟨t, ht⟩, Subtype.ext ((congrFun QuotientGroup.smul_mk_one_eq_mk (t : B)).symm.trans htq)⟩
   · rintro ⟨t, rfl⟩
-    exact ⟨t, t.property, id_smul_coe_one _⟩
+    exact ⟨t, t.property, congrFun QuotientGroup.smul_mk_one_eq_mk (t : B)⟩
 
 /-- **The fibres of the connecting map** are the orbits of `Bᴳ` acting on the invariant cosets by
 left multiplication. -/
@@ -524,12 +533,14 @@ the connecting map. -/
 theorem map_eq_one_iff_mem_range_connecting {x : NonabelianH1 G A} :
     map (ContinuousMonoidHom.id G) i h x = 1 ↔ x ∈ Set.range (connecting h hi) := by
   have := MonoidHom.quotientAction_range (i : A →* B) (NonabelianH1.map_smul h)
-  rw [map_eq_one_iff_mem_range_orbitConnecting h hi (smul_id_smul_coset h)
-    (coe_one_mem_fixedPoints h) id_smul_coe_one_eq_iff]
-  refine ⟨fun ⟨y, hy⟩ ↦ ⟨⟨y, (orbitFixedPoints_eq_invariantCosets h).le y.property⟩,
+  have hfix := orbitFixedPoints_eq_invariantCosets (i : A →* B) (NonabelianH1.map_smul h)
+  rw [map_eq_one_iff_mem_range_orbitConnecting h hi
+    (smul_id_smul_coset (i : A →* B) (NonabelianH1.map_smul h))
+    (coe_one_mem_fixedPoints (i : A →* B) (NonabelianH1.map_smul h))
+    (id_smul_coe_one_eq_iff (i : A →* B))]
+  refine ⟨fun ⟨y, hy⟩ ↦ ⟨⟨y, hfix.le y.property⟩,
     (connecting_eq_orbitConnecting h hi _).trans hy⟩, fun ⟨q, hq⟩ ↦
-      ⟨⟨q, (orbitFixedPoints_eq_invariantCosets h).ge q.property⟩,
-        (connecting_eq_orbitConnecting h hi q).symm.trans hq⟩⟩
+      ⟨⟨q, hfix.ge q.property⟩, (connecting_eq_orbitConnecting h hi q).symm.trans hq⟩⟩
 
 /-- **Serre I.5.4, Corollary 1**: the invariant cosets `(B ⧸ i(A))ᴳ` modulo `Bᴳ` are in bijection
 with the kernel of `H¹(G, A) → H¹(G, B)`. The invariant cosets are the `G`-fixed points of the
@@ -537,23 +548,26 @@ orbit of `[1]` (`TauCeti.NonabelianH1.orbitFixedPoints_eq_invariantCosets`), and
 coset `q` goes to its connecting class (`TauCeti.NonabelianH1.coe_connectingEquiv_mk`). -/
 noncomputable def connectingEquiv :
     haveI := MonoidHom.quotientAction_range (i : A →* B) (NonabelianH1.map_smul h)
-    letI := orbitFixedPointsMulAction (smul_id_smul_coset h)
+    letI := orbitFixedPointsMulAction (smul_id_smul_coset (i : A →* B) (NonabelianH1.map_smul h))
       (x₀ := ((1 : B) : B ⧸ (i : A →* B).range))
     orbitRel.Quotient (FixedPoints.subgroup G B)
         (orbitFixedPoints G (MonoidHom.id B) ((1 : B) : B ⧸ (i : A →* B).range)) ≃
       {y : NonabelianH1 G A // map (ContinuousMonoidHom.id G) i h y = 1} :=
   haveI := MonoidHom.quotientAction_range (i : A →* B) (NonabelianH1.map_smul h)
-  orbitConnectingEquiv h hi (smul_id_smul_coset h) (coe_one_mem_fixedPoints h)
-    id_smul_coe_one_eq_iff
+  orbitConnectingEquiv h hi (smul_id_smul_coset (i : A →* B) (NonabelianH1.map_smul h))
+    (coe_one_mem_fixedPoints (i : A →* B) (NonabelianH1.map_smul h))
+    (id_smul_coe_one_eq_iff (i : A →* B))
 
 /-- An invariant coset `q` goes to its connecting class. -/
 @[simp]
 theorem coe_connectingEquiv_mk (q : invariantCosets (i : A →* B) (NonabelianH1.map_smul h)) :
     haveI := MonoidHom.quotientAction_range (i : A →* B) (NonabelianH1.map_smul h)
-    letI := orbitFixedPointsMulAction (smul_id_smul_coset h)
+    letI := orbitFixedPointsMulAction (smul_id_smul_coset (i : A →* B) (NonabelianH1.map_smul h))
       (x₀ := ((1 : B) : B ⧸ (i : A →* B).range))
     (connectingEquiv h hi
-        (Quotient.mk _ ⟨q, (orbitFixedPoints_eq_invariantCosets h).ge q.property⟩) :
+        (Quotient.mk _
+          ⟨q, (orbitFixedPoints_eq_invariantCosets (i : A →* B) (NonabelianH1.map_smul h)).ge
+            q.property⟩) :
       NonabelianH1 G A) = connecting h hi q :=
   (connecting_eq_orbitConnecting h hi q).symm
 
@@ -563,14 +577,6 @@ end Coset
 section Conj
 
 variable {δ : B} (hC : Set.range i = Subgroup.centralizer {δ}) (hδ : δ ∈ fixedPoints G B)
-
-omit [ContinuousMul B] in
-include hC in
-/-- Conjugation by `b` fixes `δ` exactly when `b` lies in `i(A)`, the centralizer of `δ`. This is
-the stabilizer hypothesis of `TauCeti.NonabelianH1.orbitConnecting` for conjugation. -/
-theorem coe_toConjAct_smul_eq_iff_mem_range (b : B) :
-    ((ConjAct.toConjAct : B ≃* ConjAct B) : B →* ConjAct B) b • δ = δ ↔ b ∈ Set.range i := by
-  rw [MonoidHom.coe_ofClass, ConjAct.toConjAct_smul_eq_iff_mem_centralizer, hC, SetLike.mem_coe]
 
 /-- **The `G`-fixed conjugates of a `G`-fixed element `δ`, modulo conjugation by `Bᴳ`**, are in
 bijection with the kernel of `H¹(G, A) → H¹(G, B)`, for `A` embedded in `B` as the centralizer of
@@ -583,7 +589,7 @@ noncomputable def conjConnectingEquiv :
         (orbitFixedPoints G ((ConjAct.toConjAct : B ≃* ConjAct B) : B →* ConjAct B) δ) ≃
       {y : NonabelianH1 G A // map (ContinuousMonoidHom.id G) i h y = 1} :=
   orbitConnectingEquiv h hi (ConjAct.smul_toConjAct_smul (M := G)) hδ
-    (coe_toConjAct_smul_eq_iff_mem_range hC)
+    (coe_toConjAct_smul_eq_iff_mem_range (f := (i : A →* B)) hC)
 
 /-- The class of a fixed conjugate `x` of `δ` goes to its connecting class. -/
 @[simp]
@@ -593,7 +599,7 @@ theorem coe_conjConnectingEquiv_mk
       (φ := ((ConjAct.toConjAct : B ≃* ConjAct B) : B →* ConjAct B)) (x₀ := δ)
     (conjConnectingEquiv h hi hC hδ (Quotient.mk _ x) : NonabelianH1 G A) =
       orbitConnecting h hi (ConjAct.smul_toConjAct_smul (M := G)) hδ
-        (coe_toConjAct_smul_eq_iff_mem_range hC) x :=
+        (coe_toConjAct_smul_eq_iff_mem_range (f := (i : A →* B)) hC) x :=
   coe_orbitConnectingEquiv_mk h hi _ hδ _ x
 
 /-- The class of a fixed conjugate `x = b * δ * b⁻¹` of `δ` goes to the class of the connecting
@@ -605,11 +611,11 @@ theorem coe_conjConnectingEquiv_mk_eq_mk
       (φ := ((ConjAct.toConjAct : B ≃* ConjAct B) : B →* ConjAct B)) (x₀ := δ)
     (conjConnectingEquiv h hi hC hδ (Quotient.mk _ x) : NonabelianH1 G A) =
       mk (Cocycle.connecting h hi b
-        (inv_mul_smul_mem_of_smul_eq (coe_toConjAct_smul_eq_iff_mem_range hC)
+        (inv_mul_smul_mem_of_smul_eq (coe_toConjAct_smul_eq_iff_mem_range (f := (i : A →* B)) hC)
           (ConjAct.smul_toConjAct_smul (M := G)) hδ
-          ((ConjAct.coe_toConjAct_smul b δ).trans hbx))) := by
+          ((ConjAct.toConjAct_smul b δ).trans hbx))) := by
   rw [coe_conjConnectingEquiv_mk]
-  exact orbitConnecting_eq_mk h hi _ hδ _ ((ConjAct.coe_toConjAct_smul b δ).trans hbx)
+  exact orbitConnecting_eq_mk h hi _ hδ _ ((ConjAct.toConjAct_smul b δ).trans hbx)
 
 end Conj
 

@@ -11,15 +11,15 @@ public import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
 /-!
 # The fixed points of an orbit
 
-Let a monoid `G` act on a set `X`, and let a group `B` act on `X` through a homomorphism
+Let a monoid `G` act on a set `X`, and let a monoid `B` act on `X` through a homomorphism
 `φ : B →* H` to a monoid `H` acting on `X`. For a point `x₀`, this file studies the `G`-fixed
 points of the orbit `{φ b • x₀}` of `x₀`.
 
 Let `G` also act on `B` by automorphisms, compatibly: `g • (φ b • x) = φ (g • b) • (g • x)`. Then
-the fixed points `Bᴳ` act on the `G`-fixed points of the orbit. Let `x₀` be fixed by `G`, with
-stabilizer `S`, that is, `φ b • x₀ = x₀` exactly when `b ∈ S`. Then `φ b • x₀` is fixed by `G`
-exactly when `b⁻¹ * g • b` lies in `S` for every `g`. These are the points and the condition of
-the connecting map of nonabelian cohomology for the subgroup `S`.
+for a group `B`, the fixed points `Bᴳ` act on the `G`-fixed points of the orbit. Let `x₀` be
+fixed by `G`, with stabilizer `S`, that is, `φ b • x₀ = x₀` exactly when `b ∈ S`. Then
+`φ b • x₀` is fixed by `G` exactly when `b⁻¹ * g • b` lies in `S` for every `g`. These are the
+points and the condition of the connecting map of nonabelian cohomology for the subgroup `S`.
 
 For the action of `B` on itself by conjugation, the points are the `G`-fixed conjugates of an
 element `δ`, and the stabilizer is the centralizer of `δ`
@@ -54,10 +54,14 @@ open _root_.MulAction
 
 section Orbit
 
-variable {G B H X : Type*} [Monoid G] [MulAction G X] [Group B] [Monoid H] [MulAction H X]
+variable {G B H X : Type*} [Monoid G] [MulAction G X] [Monoid H] [MulAction H X]
+
+section Monoid
+
+variable [Monoid B]
 
 variable (G) in
-/-- The **`G`-fixed points of the orbit** of `x₀` under a group `B` acting through `φ : B →* H`:
+/-- The **`G`-fixed points of the orbit** of `x₀` under a monoid `B` acting through `φ : B →* H`:
 the points `x` fixed by `G` with `x = φ b • x₀` for some `b`. -/
 def orbitFixedPoints (φ : B →* H) (x₀ : X) : Set X :=
   {x | x ∈ fixedPoints G X ∧ ∃ b : B, φ b • x₀ = x}
@@ -73,7 +77,9 @@ theorem mem_orbitFixedPoints_self {φ : B →* H} {x₀ : X} (hx₀ : x₀ ∈ f
     x₀ ∈ orbitFixedPoints G φ x₀ :=
   mem_orbitFixedPoints_iff.mpr ⟨hx₀, 1, by rw [map_one, one_smul]⟩
 
-variable {φ : B →* H} {x₀ : X} {S : Set B} (hstab : ∀ b : B, φ b • x₀ = x₀ ↔ b ∈ S)
+end Monoid
+
+variable [Group B] {φ : B →* H} {x₀ : X} {S : Set B} (hstab : ∀ b : B, φ b • x₀ = x₀ ↔ b ∈ S)
 
 include hstab in
 /-- Two points `φ b • x₀` and `φ b' • x₀` of the orbit agree exactly when `b⁻¹ * b'` lies in the
