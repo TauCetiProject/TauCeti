@@ -50,18 +50,28 @@ theorem continuous_smul {h : H} (hc : Continuous c) (hh : Continuous fun γ ↦ 
   rw [funext (smul_apply h c)]
   exact (hc.const_mul h).mul hh.inv
 
+end Gauge
+
+section SubMulAction
+
+variable [ContinuousMul H]
+
 /-- Continuous crossed cocycles as a subaction for gauge, with the inherited gauge action. -/
 def continuousSubMulAction (α : Γ →* MulAut H)
     (hα : ∀ h : H, Continuous fun γ ↦ α γ h) : SubMulAction H (CrossedCocycle α) where
   carrier := {c | Continuous c}
-  smul_mem' h {_} hc := continuous_smul hc (hα h)
+  smul_mem' h c (hc : Continuous c) := by
+    change Continuous (h • c : CrossedCocycle α)
+    rw [funext (smul_apply h c)]
+    simp only [← map_inv]
+    exact (hc.const_mul h).mul (hα h⁻¹)
 
 @[simp]
 theorem mem_continuousSubMulAction (hα : ∀ h : H, Continuous fun γ ↦ α γ h) :
     c ∈ continuousSubMulAction α hα ↔ Continuous c :=
   Iff.rfl
 
-end Gauge
+end SubMulAction
 
 section OpenSubgroup
 

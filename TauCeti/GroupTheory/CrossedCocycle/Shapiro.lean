@@ -25,9 +25,10 @@ groupoid, and so do the continuous crossed cocycles of `H` in `A`. Restriction t
 evaluation at `1` is an equivalence between these groupoids.
 
 Each choice of representatives of the right cosets of `H`, given by a map `r : W → H` with
-`r (h * x) = h * r x`, gives an extension functor in the other direction. It is an explicit inverse
-when `r 1 = 1`. The extension functors for two choices are canonically isomorphic, and these
-isomorphisms compose. When both choices are normalized by `r 1 = 1`, the isomorphism is the only one
+`r (h * x) = h * r x`, gives an extension functor in the other direction. It is an explicit inverse.
+When `r 1 = 1`, extension followed by restriction is the identity. The extension functors for two
+choices are canonically isomorphic, and these isomorphisms compose. When both choices are
+normalized by `r 1 = 1`, the isomorphism is the only one
 whose gauges have the value `1` at `1`. A normalized map `r` always exists, by
 `Subgroup.exists_isComplement_right`. Since `H` is open, each such map is continuous, by
 `Subgroup.continuous_of_map_mul_of_isOpen`. The index of `H` need not be finite.
@@ -121,7 +122,7 @@ theorem continuous_coinducedExtend [ContinuousConstSMul A A] (r : W → H)
   simpa [Function.comp_def] using
     (continuous_const_smul (c (r x))⁻¹).comp (hc.comp (hr'.comp (continuous_const_mul x)))
 
-variable [IsTopologicalGroup A] (hα : ∀ a : A, Continuous fun h ↦ α h a)
+variable [ContinuousMul A] (hα : ∀ a : A, Continuous fun h ↦ α h a)
 
 /-! ### The Shapiro functor -/
 
@@ -155,14 +156,15 @@ instance faithful_shapiroFunctor : (shapiroFunctor hH hα).Faithful := by
   have h' : b • c.val = b' • c.val := by
     simpa only [SubMulAction.val_smul] using congrArg Subtype.val h
   have hs : (b : W → A) 1 • c.val.shapiro = (b' • c.val).shapiro := by rw [← h', shapiro_smul]
-  exact (existsUnique_smul_eq_of_smul_shapiro_eq hs).unique ⟨rfl, h'⟩ ⟨by simpa using hb.symm, rfl⟩
+  exact (existsUnique_apply_one_eq_and_smul_eq_of_smul_shapiro_eq hs).unique ⟨rfl, h'⟩
+    ⟨by simpa using hb.symm, rfl⟩
 
 /-- The Shapiro functor is full, since gauges between image cocycles lift. -/
 instance full_shapiroFunctor : (shapiroFunctor hH hα).Full := by
   refine (ActionCategory.full_map_iff _ _).2 fun c c' a h ↦ ?_
   have h' : a • c.val.shapiro = c'.val.shapiro := by
     simpa only [SubMulAction.val_smul, coe_shapiroHom] using congrArg Subtype.val h
-  obtain ⟨b, ⟨hb, hc⟩, -⟩ := existsUnique_smul_eq_of_smul_shapiro_eq h'
+  obtain ⟨b, ⟨hb, hc⟩, -⟩ := existsUnique_apply_one_eq_and_smul_eq_of_smul_shapiro_eq h'
   exact ⟨b, by simpa using hb, Subtype.ext (by rw [SubMulAction.val_smul, hc])⟩
 
 /-- Two arrows between continuous crossed cocycles in the coinduced group are equal if their gauges
@@ -214,12 +216,9 @@ theorem coinducedExtendFunctor_comp_shapiroFunctor (hr₁ : r 1 = 1) :
   ext c : 2
   simp [hr₁]
 
-/-- **Shapiro's lemma for groupoids of continuous crossed cocycles.** For an open subgroup `H` of
-`W` acting on `A` with continuous orbit maps, restriction to `H` followed by evaluation at `1` is an
-equivalence from the groupoid of continuous crossed cocycles of `W` in the coinduced group to the
-groupoid of continuous crossed cocycles of `H` in `A`. A normalized choice of representatives of the
-right cosets gives the inverse. -/
-noncomputable def shapiroEquivalence (hr₁ : r 1 = 1) :
+/-- The equivalence of Shapiro's lemma for a normalized choice of representatives, with the
+extension functor as inverse and with the identity as counit. -/
+private noncomputable def normalizedShapiroEquivalence (hr₁ : r 1 = 1) :
     ActionCategory α.coinducedSubgroup
         (continuousSubMulAction α.coinducedAction (α.continuous_coinducedAction_apply hH hα)) ≌
       ActionCategory A (continuousSubMulAction α hα) where
@@ -233,77 +232,17 @@ noncomputable def shapiroEquivalence (hr₁ : r 1 = 1) :
   counitIso := eqToIso (coinducedExtendFunctor_comp_shapiroFunctor hH hα r hr hr₁)
   functor_unitIso_comp X := by simp
 
-/-- The functor of the equivalence is the Shapiro functor. -/
-@[simp]
-theorem shapiroEquivalence_functor (hr₁ : r 1 = 1) :
-    (shapiroEquivalence hH hα r hr hr₁).functor = shapiroFunctor hH hα :=
-  (rfl)
-
-/-- The inverse of the equivalence is the extension functor. -/
-@[simp]
-theorem shapiroEquivalence_inverse (hr₁ : r 1 = 1) :
-    (shapiroEquivalence hH hα r hr hr₁).inverse = coinducedExtendFunctor hH hα r hr :=
-  (rfl)
-
-/-- The gauges of the unit of the equivalence have the value `1` at `1`. By
-`TauCeti.CrossedCocycle.actionCategory_hom_ext_of_coinducedEval_eq`, this determines them. -/
-theorem coinducedEval_shapiroEquivalence_unitIso_hom_app_hom (hr₁ : r 1 = 1)
+private theorem coinducedEval_normalizedShapiroEquivalence_unitIso_hom_app_hom (hr₁ : r 1 = 1)
     (c : ActionCategory α.coinducedSubgroup
       (continuousSubMulAction α.coinducedAction (α.continuous_coinducedAction_apply hH hα))) :
-    α.coinducedEval ((shapiroEquivalence hH hα r hr hr₁).unitIso.hom.app c).hom = 1 := by
+    α.coinducedEval ((normalizedShapiroEquivalence hH hα r hr hr₁).unitIso.hom.app c).hom = 1 := by
   rw [← ActionCategory.map_map_hom α.coinducedEval (shapiroHom hH hα)]
-  simp [shapiroEquivalence, eqToHom_app]
+  simp [normalizedShapiroEquivalence, eqToHom_app]
 
-/-- The gauge of the unit of the equivalence at `c` is `x ↦ (c (r x) 1)⁻¹ * c x 1`. -/
-@[simp]
-theorem shapiroEquivalence_unitIso_hom_app_hom_coe (hr₁ : r 1 = 1)
-    (c : ActionCategory α.coinducedSubgroup
-      (continuousSubMulAction α.coinducedAction (α.continuous_coinducedAction_apply hH hα)))
-    (x : W) :
-    (((shapiroEquivalence hH hα r hr hr₁).unitIso.hom.app c).hom : α.coinducedSubgroup).val x =
-      ((c.back.val (r x) : W → A) 1)⁻¹ * (c.back.val x : W → A) 1 := by
-  have h : (((shapiroEquivalence hH hα r hr hr₁).unitIso.hom.app c).hom : α.coinducedSubgroup) •
-      c.back.val = c.back.val.shapiro.coinducedExtend r hr := by
-    have hc : ((shapiroEquivalence hH hα r hr hr₁).inverse.obj
-        ((shapiroEquivalence hH hα r hr hr₁).functor.obj c)).back =
-          coinducedExtendHom hH hα r hr (shapiroHom hH hα c.back) := by
-      rw [shapiroEquivalence_inverse, shapiroEquivalence_functor, ActionCategory.back_map_obj,
-        ActionCategory.back_map_obj]
-    rw [← coe_shapiroHom hH hα, ← coe_coinducedExtendHom hH hα, ← hc]
-    refine (SubMulAction.val_smul _ c.back).symm.trans (congrArg Subtype.val ?_)
-    -- By definition, an arrow of the action category is a gauge from its source to its target.
-    exact ((shapiroEquivalence hH hα r hr hr₁).unitIso.hom.app c).map_val
-  have h₁ := (α.coinducedEval_apply _).symm.trans
-    (coinducedEval_shapiroEquivalence_unitIso_hom_app_hom hH hα r hr hr₁ c)
-  rw [coinduced_coe_eq_of_smul_eq h x, h₁]
-  simp [hr₁]
-
-/-- The gauge of the inverse of the unit of the equivalence at `c` is
-`x ↦ (c x 1)⁻¹ * c (r x) 1`. -/
-@[simp]
-theorem shapiroEquivalence_unitIso_inv_app_hom_coe (hr₁ : r 1 = 1)
-    (c : ActionCategory α.coinducedSubgroup
-      (continuousSubMulAction α.coinducedAction (α.continuous_coinducedAction_apply hH hα)))
-    (x : W) :
-    (((shapiroEquivalence hH hα r hr hr₁).unitIso.inv.app c).hom : α.coinducedSubgroup).val x =
-      ((c.back.val x : W → A) 1)⁻¹ * (c.back.val (r x) : W → A) 1 := by
-  rw [IsIso.eq_inv_of_hom_inv_id (Iso.hom_inv_id_app _ c), ActionCategory.inv_hom,
-    Subgroup.coe_inv, Pi.inv_apply, shapiroEquivalence_unitIso_hom_app_hom_coe, mul_inv_rev,
-    inv_inv]
-
-/-- The gauges of the counit of the equivalence are `1`. -/
-@[simp]
-theorem shapiroEquivalence_counitIso_hom_app_hom (hr₁ : r 1 = 1)
+private theorem normalizedShapiroEquivalence_counitIso_hom_app_hom (hr₁ : r 1 = 1)
     (c : ActionCategory A (continuousSubMulAction α hα)) :
-    ((shapiroEquivalence hH hα r hr hr₁).counitIso.hom.app c).hom = (1 : A) := by
-  simp [shapiroEquivalence, eqToHom_app]
-
-/-- The gauges of the inverse of the counit of the equivalence are `1`. -/
-@[simp]
-theorem shapiroEquivalence_counitIso_inv_app_hom (hr₁ : r 1 = 1)
-    (c : ActionCategory A (continuousSubMulAction α hα)) :
-    ((shapiroEquivalence hH hα r hr hr₁).counitIso.inv.app c).hom = (1 : A) := by
-  simp [shapiroEquivalence, eqToHom_app]
+    ((normalizedShapiroEquivalence hH hα r hr hr₁).counitIso.hom.app c).hom = (1 : A) := by
+  simp [normalizedShapiroEquivalence, eqToHom_app]
 
 end Extend
 
@@ -393,12 +332,146 @@ end Comparison
 
 /-! ### Equivalence and gauge classes -/
 
+omit [TopologicalSpace W] [SeparatelyContinuousMul W] in
+/-- There is a normalized choice of representatives of the right cosets of a subgroup. -/
+private theorem exists_normalized_representatives (H : Subgroup W) :
+    ∃ r : W → H, (∀ (h : H) (x : W), r (h * x) = h * r x) ∧ r 1 = 1 := by
+  obtain ⟨T, hT, h₁⟩ := H.exists_isComplement_right 1
+  exact ⟨fun x ↦ (hT.equiv x).1, fun h x ↦ by dsimp only; rw [hT.equiv_mul_left],
+    hT.equiv_fst_eq_one_of_mem_of_one_mem H.one_mem h₁⟩
+
+/-- A chosen normalized choice of representatives of the right cosets of a subgroup. -/
+private noncomputable def normalizedRepresentative (H : Subgroup W) : W → H :=
+  (exists_normalized_representatives H).choose
+
+omit [TopologicalSpace W] [SeparatelyContinuousMul W] in
+private theorem normalizedRepresentative_mul (H : Subgroup W) (h : H) (x : W) :
+    normalizedRepresentative H (h * x) = h * normalizedRepresentative H x :=
+  (exists_normalized_representatives H).choose_spec.1 h x
+
+omit [TopologicalSpace W] [SeparatelyContinuousMul W] in
+private theorem normalizedRepresentative_one (H : Subgroup W) :
+    normalizedRepresentative H 1 = 1 :=
+  (exists_normalized_representatives H).choose_spec.2
+
+section Equivalence
+
+variable (r : W → H) (hr : ∀ (h : H) (x : W), r (h * x) = h * r x)
+
+/-- **Shapiro's lemma for groupoids of continuous crossed cocycles.** For an open subgroup `H` of
+`W` acting on `A` with continuous orbit maps, restriction to `H` followed by evaluation at `1` is an
+equivalence from the groupoid of continuous crossed cocycles of `W` in the coinduced group to the
+groupoid of continuous crossed cocycles of `H` in `A`. The extension functor for any choice of
+representatives of the right cosets is the inverse. -/
+noncomputable def shapiroEquivalence :
+    ActionCategory α.coinducedSubgroup
+        (continuousSubMulAction α.coinducedAction (α.continuous_coinducedAction_apply hH hα)) ≌
+      ActionCategory A (continuousSubMulAction α hα) :=
+  (normalizedShapiroEquivalence hH hα (normalizedRepresentative H)
+    (normalizedRepresentative_mul H) (normalizedRepresentative_one H)).changeInverse
+      (coinducedExtendIso hH hα (normalizedRepresentative H) r
+        (normalizedRepresentative_mul H) hr)
+
+/-- The functor of the equivalence is the Shapiro functor. -/
+@[simp]
+theorem shapiroEquivalence_functor :
+    (shapiroEquivalence hH hα r hr).functor = shapiroFunctor hH hα :=
+  (rfl)
+
+/-- The inverse of the equivalence is the extension functor. -/
+@[simp]
+theorem shapiroEquivalence_inverse :
+    (shapiroEquivalence hH hα r hr).inverse = coinducedExtendFunctor hH hα r hr :=
+  (rfl)
+
+/-- The gauges of the unit of the equivalence have the value `1` at `1`. By
+`TauCeti.CrossedCocycle.actionCategory_hom_ext_of_coinducedEval_eq`, this determines them. -/
+theorem coinducedEval_shapiroEquivalence_unitIso_hom_app_hom (hr₁ : r 1 = 1)
+    (c : ActionCategory α.coinducedSubgroup
+      (continuousSubMulAction α.coinducedAction (α.continuous_coinducedAction_apply hH hα))) :
+    α.coinducedEval ((shapiroEquivalence hH hα r hr).unitIso.hom.app c).hom = 1 := by
+  let e := normalizedShapiroEquivalence hH hα (normalizedRepresentative H)
+    (normalizedRepresentative_mul H) (normalizedRepresentative_one H)
+  have key : (shapiroEquivalence hH hα r hr).unitIso.hom.app c = e.unitIso.hom.app c ≫
+      (coinducedExtendIso hH hα (normalizedRepresentative H) r
+        (normalizedRepresentative_mul H) hr).hom.app (e.functor.obj c) := rfl
+  refine (congrArg (fun f ↦ α.coinducedEval f.hom) key).trans ?_
+  refine (congrArg α.coinducedEval (ActionCategory.comp_hom _ _)).trans ?_
+  rw [map_mul, coinducedExtendIso_hom_app_hom,
+    coinducedEval_normalizedShapiroEquivalence_unitIso_hom_app_hom]
+  simp [e, hr₁, normalizedRepresentative_one, apply_one]
+
+/-- The gauge of the unit of the equivalence at `c` is `x ↦ (c (r x) 1)⁻¹ * c x 1`. -/
+@[simp]
+theorem shapiroEquivalence_unitIso_hom_app_hom_coe (hr₁ : r 1 = 1)
+    (c : ActionCategory α.coinducedSubgroup
+      (continuousSubMulAction α.coinducedAction (α.continuous_coinducedAction_apply hH hα)))
+    (x : W) :
+    (((shapiroEquivalence hH hα r hr).unitIso.hom.app c).hom : α.coinducedSubgroup).val x =
+      ((c.back.val (r x) : W → A) 1)⁻¹ * (c.back.val x : W → A) 1 := by
+  have h : (((shapiroEquivalence hH hα r hr).unitIso.hom.app c).hom : α.coinducedSubgroup) •
+      c.back.val = c.back.val.shapiro.coinducedExtend r hr := by
+    have hc : ((shapiroEquivalence hH hα r hr).inverse.obj
+        ((shapiroEquivalence hH hα r hr).functor.obj c)).back =
+          coinducedExtendHom hH hα r hr (shapiroHom hH hα c.back) := by
+      rw [shapiroEquivalence_inverse, shapiroEquivalence_functor, ActionCategory.back_map_obj,
+        ActionCategory.back_map_obj]
+    rw [← coe_shapiroHom hH hα, ← coe_coinducedExtendHom hH hα, ← hc]
+    refine (SubMulAction.val_smul _ c.back).symm.trans (congrArg Subtype.val ?_)
+    -- By definition, an arrow of the action category is a gauge from its source to its target.
+    exact ((shapiroEquivalence hH hα r hr).unitIso.hom.app c).map_val
+  have h₁ := (α.coinducedEval_apply _).symm.trans
+    (coinducedEval_shapiroEquivalence_unitIso_hom_app_hom hH hα r hr hr₁ c)
+  rw [coinduced_coe_eq_of_smul_eq h x, h₁]
+  simp [hr₁]
+
+/-- The gauge of the inverse of the unit of the equivalence at `c` is
+`x ↦ (c x 1)⁻¹ * c (r x) 1`. -/
+@[simp]
+theorem shapiroEquivalence_unitIso_inv_app_hom_coe (hr₁ : r 1 = 1)
+    (c : ActionCategory α.coinducedSubgroup
+      (continuousSubMulAction α.coinducedAction (α.continuous_coinducedAction_apply hH hα)))
+    (x : W) :
+    (((shapiroEquivalence hH hα r hr).unitIso.inv.app c).hom : α.coinducedSubgroup).val x =
+      ((c.back.val x : W → A) 1)⁻¹ * (c.back.val (r x) : W → A) 1 := by
+  rw [IsIso.eq_inv_of_hom_inv_id (Iso.hom_inv_id_app _ c), ActionCategory.inv_hom,
+    Subgroup.coe_inv, Pi.inv_apply, shapiroEquivalence_unitIso_hom_app_hom_coe hH hα r hr hr₁,
+    mul_inv_rev,
+    inv_inv]
+
+/-- The gauges of the counit of the equivalence are `1`. -/
+@[simp]
+theorem shapiroEquivalence_counitIso_hom_app_hom (hr₁ : r 1 = 1)
+    (c : ActionCategory A (continuousSubMulAction α hα)) :
+    ((shapiroEquivalence hH hα r hr).counitIso.hom.app c).hom = (1 : A) := by
+  let e := normalizedShapiroEquivalence hH hα (normalizedRepresentative H)
+    (normalizedRepresentative_mul H) (normalizedRepresentative_one H)
+  have key : (shapiroEquivalence hH hα r hr).counitIso.hom.app c = (shapiroFunctor hH hα).map
+      ((coinducedExtendIso hH hα (normalizedRepresentative H) r
+        (normalizedRepresentative_mul H) hr).inv.app c) ≫
+        (e.counitIso.hom.app c : (shapiroFunctor hH hα).obj ((coinducedExtendFunctor hH hα
+          (normalizedRepresentative H) (normalizedRepresentative_mul H)).obj c) ⟶ c) := rfl
+  rw [key]
+  erw [ActionCategory.comp_hom]
+  rw [normalizedShapiroEquivalence_counitIso_hom_app_hom, one_mul, ActionCategory.map_map_hom,
+    coinducedExtendIso_inv, coinducedExtendIso_hom_app_hom]
+  simp [hr₁, normalizedRepresentative_one]
+
+/-- The gauges of the inverse of the counit of the equivalence are `1`. -/
+@[simp]
+theorem shapiroEquivalence_counitIso_inv_app_hom (hr₁ : r 1 = 1)
+    (c : ActionCategory A (continuousSubMulAction α hα)) :
+    ((shapiroEquivalence hH hα r hr).counitIso.inv.app c).hom = (1 : A) := by
+  rw [IsIso.eq_inv_of_hom_inv_id (Iso.hom_inv_id_app _ c), ActionCategory.inv_hom,
+    shapiroEquivalence_counitIso_hom_app_hom hH hα r hr hr₁, inv_one]
+
+end Equivalence
+
 /-- The Shapiro functor is an equivalence, without a choice of representatives. -/
 instance isEquivalence_shapiroFunctor : (shapiroFunctor hH hα).IsEquivalence := by
-  obtain ⟨T, hT, h₁⟩ := H.exists_isComplement_right 1
+  obtain ⟨T, hT, -⟩ := H.exists_isComplement_right 1
   exact (shapiroEquivalence hH hα (fun x ↦ (hT.equiv x).1)
-    (fun h x ↦ by rw [hT.equiv_mul_left])
-    (hT.equiv_fst_eq_one_of_mem_of_one_mem H.one_mem h₁)).isEquivalence_functor
+    (fun h x ↦ by rw [hT.equiv_mul_left])).isEquivalence_functor
 
 /-- **Shapiro's lemma for gauge classes.** Restriction to an open subgroup followed by evaluation
 at `1` is a bijection from the gauge classes of continuous crossed cocycles in the coinduced group

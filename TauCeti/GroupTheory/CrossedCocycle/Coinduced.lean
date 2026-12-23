@@ -35,8 +35,8 @@ cocycles is in `TauCeti/GroupTheory/CrossedCocycle/Shapiro.lean`.
 
 ## Main results
 
-* `TauCeti.CrossedCocycle.existsUnique_smul_eq_of_smul_shapiro_eq`: a gauge between the images of
-  two crossed cocycles lifts to a unique gauge between them.
+* `TauCeti.CrossedCocycle.existsUnique_apply_one_eq_and_smul_eq_of_smul_shapiro_eq`: a gauge
+  between the images of two crossed cocycles lifts to a unique gauge between them.
 * `TauCeti.CrossedCocycle.coinduced_coe_eq_of_smul_eq`: a gauge in the coinduced group is determined
   by its value at `1`.
 * `TauCeti.CrossedCocycle.shapiro_coinducedExtend_eq_smul`: the image of the extension of `c` under
@@ -118,7 +118,8 @@ theorem coinduced_coe_eq_of_smul_eq {b : α.coinducedSubgroup}
 
 /-- **Gauges lift uniquely along the Shapiro map.** If `a` is a gauge from the image of `c` to the
 image of `c'`, then exactly one gauge from `c` to `c'` has the value `a` at `1`. -/
-theorem existsUnique_smul_eq_of_smul_shapiro_eq {c c' : CrossedCocycle α.coinducedAction}
+theorem existsUnique_apply_one_eq_and_smul_eq_of_smul_shapiro_eq
+    {c c' : CrossedCocycle α.coinducedAction}
     {a : A} (h : a • c.shapiro = c'.shapiro) :
     ∃! b : α.coinducedSubgroup, (b : W → A) 1 = a ∧ b • c = c' := by
   have key (g : H) : α g a = (c'.shapiro g)⁻¹ * a * c.shapiro g := by

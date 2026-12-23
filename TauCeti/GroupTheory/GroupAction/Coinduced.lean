@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Group.Action.End
-public import Mathlib.Algebra.Group.Subgroup.Defs
-public import Mathlib.Algebra.Group.Submonoid.Operations
+public import Mathlib.GroupTheory.GroupAction.DomAct.Basic
+public import TauCeti.Algebra.Group.End
 
 /-!
 # The coinduced group of a group action by automorphisms
@@ -89,18 +88,20 @@ theorem coinducedSubgroup_apply_coe (b : α.coinducedSubgroup) (h : H) :
 
 /-- The action of `W` on the coinduced group by right translation, `(w • b) x = b (x * w)`. -/
 def coinducedAction : W →* MulAut α.coinducedSubgroup :=
-  letI : MulDistribMulAction W α.coinducedSubgroup :=
-    { smul w b := ⟨fun x ↦ (b : W → A) (x * w), fun h x ↦ by simp [mul_assoc]⟩
-      one_smul b := Subtype.ext (funext fun x ↦ congrArg (b : W → A) (mul_one x))
-      mul_smul w w' b := Subtype.ext (funext fun x ↦ congrArg (b : W → A) (mul_assoc x w w').symm)
-      smul_one _ := rfl
-      smul_mul _ _ _ := rfl }
-  MulDistribMulAction.toMulAut W α.coinducedSubgroup
+  let ρ : W →* Wᵐᵒᵖᵈᵐᵃ :=
+    { toFun w := DomMulAct.mk (MulOpposite.op w)
+      map_one' := rfl
+      map_mul' _ _ := rfl }
+  ((MulDistribMulAction.toMulAut Wᵐᵒᵖᵈᵐᵃ (W → A)).comp ρ).restrictMulAut α.coinducedSubgroup
+    fun w b hb h x ↦ by
+      change b (h * x * w) = α h (b (x * w))
+      rw [mul_assoc]
+      exact hb h (x * w)
 
 @[simp]
 theorem coinducedAction_apply_coe (w : W) (b : α.coinducedSubgroup) (x : W) :
     (α.coinducedAction w b : W → A) x = (b : W → A) (x * w) :=
-  (rfl)
+  (congrFun (restrictMulAut_apply_coe _ α.coinducedSubgroup _ w b) x)
 
 /-- Evaluation at `1`, as a homomorphism from the coinduced group to `A`. -/
 def coinducedEval : α.coinducedSubgroup →* A :=
