@@ -18,10 +18,10 @@ lift `x`. In other words `M_{m,n}(E ⧸ V)` is the quotient of `M_{m,n}(E)` by `
 ## Main declarations
 
 * `TauCeti.OperatorSpace.instQuotient`: the operator space structure on `E ⧸ V`.
-* `TauCeti.OperatorSpace.isCompleteQuotient_mkQ`: the quotient map is a complete quotient map,
+* `Submodule.isCompleteQuotient_mkQ`: the quotient map is a complete quotient map,
   sending the open unit ball of `M_{m,n}(E)` onto that of `M_{m,n}(E ⧸ V)` at every level; in
-  particular it is a complete contraction (`TauCeti.OperatorSpace.isCompleteContraction_mkQ`).
-* `TauCeti.OperatorSpace.isCompleteContraction_liftQ`: a complete contraction that vanishes on `V`
+  particular it is a complete contraction (`Submodule.isCompleteContraction_mkQ`).
+* `Submodule.isCompleteContraction_liftQ`: a complete contraction that vanishes on `V`
   descends to a complete contraction on `E ⧸ V`.
 
 ## References
@@ -97,7 +97,7 @@ private theorem liftNorm_scalarMulMul_le (α : Matrix p m ℂ) (x : Matrix m n (
   rw [← map_scalarMulMul]
   exact (liftNorm_map_le _).trans (matrixNorm_scalarMulMul_le _ _ _)
 
-private theorem liftNorm_fromBlocks (x : Matrix m n (E ⧸ V)) (y : Matrix p q (E ⧸ V)) :
+private theorem liftNorm_fromBlocks_zero_zero (x : Matrix m n (E ⧸ V)) (y : Matrix p q (E ⧸ V)) :
     liftNorm (fromBlocks x 0 0 y) = max (liftNorm x) (liftNorm y) := by
   refine le_antisymm (le_of_forall_gt fun c hc ↦ ?_) (le_ciInf ?_)
   · obtain ⟨x', rfl, hx⟩ := exists_lift_lt ((le_max_left _ _).trans_lt hc)
@@ -146,8 +146,8 @@ noncomputable instance instQuotient : OperatorSpace (E ⧸ V) where
     · rintro ⟨y, rfl⟩
       rw [matrixNorm_of_unique]
       exact Submodule.Quotient.norm_mk_le V (y 0 0)
-  finMatrixNorm_fromBlocks x y := by
-    exact (liftNorm_submatrix_equiv _ _ _).trans (liftNorm_fromBlocks x y)
+  finMatrixNorm_fromBlocks_zero_zero x y := by
+    exact (liftNorm_submatrix_equiv _ _ _).trans (liftNorm_fromBlocks_zero_zero x y)
   finMatrixNorm_scalarMulMul_le α x β := by exact liftNorm_scalarMulMul_le α x β
 
 variable {m n : Type*} [Fintype m] [Fintype n]
@@ -163,7 +163,7 @@ theorem matrixNorm_quotient (x : Matrix m n (E ⧸ V)) :
 
 /-- The quotient map of an operator space by a closed subspace is a complete contraction. -/
 @[simp, grind .]
-theorem isCompleteContraction_mkQ : V.mkQ.IsCompleteContraction :=
+theorem _root_.Submodule.isCompleteContraction_mkQ : V.mkQ.IsCompleteContraction :=
   LinearMap.isCompleteContraction_def.2 fun _ _ y ↦
     (matrixNorm_eq_liftNorm _).trans_le (liftNorm_map_le y)
 
@@ -171,16 +171,17 @@ theorem isCompleteContraction_mkQ : V.mkQ.IsCompleteContraction :=
 matrix over `E ⧸ V` of norm less than `1` lifts to a matrix over `E` of norm less than `1`, at
 every matrix level. -/
 @[simp, grind .]
-theorem isCompleteQuotient_mkQ : V.mkQ.IsCompleteQuotient :=
-  .of_isCompleteContraction_of_exists_map_eq isCompleteContraction_mkQ fun _ x h ↦
+theorem _root_.Submodule.isCompleteQuotient_mkQ : V.mkQ.IsCompleteQuotient :=
+  .of_isCompleteContraction_of_exists_map_eq Submodule.isCompleteContraction_mkQ fun _ x h ↦
     exists_lift_lt (matrixNorm_eq_liftNorm x ▸ h)
 
 /-- A complete contraction that vanishes on the closed subspace `V` of `E` descends to a complete
 contraction on `E ⧸ V`. -/
-theorem isCompleteContraction_liftQ {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
-    [OperatorSpace F] {u : E →ₗ[ℂ] F} (hu : u.IsCompleteContraction) (h : V ≤ LinearMap.ker u) :
+theorem _root_.Submodule.isCompleteContraction_liftQ {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℂ F] [OperatorSpace F] {u : E →ₗ[ℂ] F} (hu : u.IsCompleteContraction)
+    (h : V ≤ LinearMap.ker u) :
     (V.liftQ u h).IsCompleteContraction :=
-  isCompleteQuotient_mkQ.isCompleteContraction_comp_iff.1 (by rwa [Submodule.liftQ_mkQ])
+  Submodule.isCompleteQuotient_mkQ.isCompleteContraction_comp_iff.1 (by rwa [Submodule.liftQ_mkQ])
 
 end OperatorSpace
 

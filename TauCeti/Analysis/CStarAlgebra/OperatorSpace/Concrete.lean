@@ -28,6 +28,8 @@ quotient map.
 
 * `TauCeti.OperatorSpace.instCStarAlgebra`, `TauCeti.OperatorSpace.matrixNorm_eq_norm_ofMatrix`:
   the operator space structure of a C⋆-algebra.
+* `CStarMatrix.norm_ofMatrix_single`: the norm of a matrix over a C⋆-algebra with a single nonzero
+  entry is the norm of the entry, a case of `TauCeti.OperatorSpace.matrixNorm_single`.
 * `TauCeti.OperatorSpace.induced`: the operator space structure pulled back along a linear
   isometry.
 * `TauCeti.OperatorSpace.instSubmodule`, `TauCeti.OperatorSpace.matrixNorm_submodule`: subspaces
@@ -74,7 +76,7 @@ noncomputable instance instCStarAlgebra : OperatorSpace A where
   finMatrixNorm_nonneg _ := norm_nonneg _
   finMatrixNorm_one_one x := by
     rw [norm_ofMatrix_of_unique, Fin.default_eq_zero]
-  finMatrixNorm_fromBlocks x y := by
+  finMatrixNorm_fromBlocks_zero_zero x y := by
     rw [norm_ofMatrix_submatrix_equiv, norm_ofMatrix_fromBlocks_zero_zero]
   finMatrixNorm_scalarMulMul_le α x β := by exact norm_ofMatrix_scalarMulMul_le α x β
 
@@ -82,6 +84,14 @@ noncomputable instance instCStarAlgebra : OperatorSpace A where
 @[simp]
 theorem matrixNorm_eq_norm_ofMatrix (x : Matrix m n A) : matrixNorm x = ‖ofMatrix x‖ :=
   (matrixNorm_def x).trans (norm_ofMatrix_submatrix_equiv x _ _)
+
+/-- The norm of a matrix over a C⋆-algebra with a single nonzero entry is the norm of that entry:
+this is `matrixNorm_single` for the operator space structure of the algebra, in the simp normal
+form of `matrixNorm_eq_norm_ofMatrix`. -/
+@[simp]
+theorem _root_.CStarMatrix.norm_ofMatrix_single [DecidableEq m] [DecidableEq n] (i : m) (j : n)
+    (a : A) : ‖ofMatrix (single i j a)‖ = ‖a‖ :=
+  (matrixNorm_eq_norm_ofMatrix _).symm.trans (matrixNorm_single i j a)
 
 end CStarAlgebra
 
@@ -97,8 +107,8 @@ noncomputable def induced (u : E →ₗᵢ[ℂ] F) : OperatorSpace E where
   finMatrixNorm m n x := finMatrixNorm m n (x.map u)
   finMatrixNorm_nonneg _ := finMatrixNorm_nonneg _
   finMatrixNorm_one_one x := by simp [finMatrixNorm_one_one]
-  finMatrixNorm_fromBlocks x y := by
-    rw [← finMatrixNorm_fromBlocks, ← submatrix_map, fromBlocks_map,
+  finMatrixNorm_fromBlocks_zero_zero x y := by
+    rw [← finMatrixNorm_fromBlocks_zero_zero, ← submatrix_map, fromBlocks_map,
       Matrix.map_zero _ (map_zero u), Matrix.map_zero _ (map_zero u)]
   finMatrixNorm_scalarMulMul_le α x β := by
     have h := map_scalarMulMul u.toLinearMap α x β

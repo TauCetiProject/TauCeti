@@ -80,7 +80,7 @@ private theorem complNorm_submatrix_equiv (x : Matrix m n (Completion E)) (e : p
     fun y ↦ by
       rw [submatrix_map, complNorm_map_coe, complNorm_map_coe, matrixNorm_submatrix_equiv]
 
-private theorem complNorm_fromBlocks (x : Matrix m n (Completion E))
+private theorem complNorm_fromBlocks_zero_zero (x : Matrix m n (Completion E))
     (y : Matrix p q (Completion E)) :
     complNorm (fromBlocks x 0 0 y) = max (complNorm x) (complNorm y) := by
   refine (Completion.denseRange_coe (X := E)).matrix_map.induction_on x (isClosed_eq
@@ -93,7 +93,7 @@ private theorem complNorm_fromBlocks (x : Matrix m n (Completion E))
       (fromBlocks x 0 0 y).map (↑) := by
     rw [fromBlocks_map, Matrix.map_zero _ Completion.coe_zero,
       Matrix.map_zero _ Completion.coe_zero]
-  rw [h, complNorm_map_coe, complNorm_map_coe, complNorm_map_coe, matrixNorm_fromBlocks]
+  rw [h, complNorm_map_coe, complNorm_map_coe, complNorm_map_coe, matrixNorm_fromBlocks_zero_zero]
 
 private theorem complNorm_scalarMulMul_le (α : Matrix p m ℂ) (x : Matrix m n (Completion E))
     (β : Matrix n q ℂ) :
@@ -125,8 +125,8 @@ noncomputable instance instCompletion : OperatorSpace (Completion E) where
       (by exact continuous_complNorm) (continuous_id.matrix_elem 0 0).norm) fun y ↦ ?_
     refine (complNorm_map_coe y).trans ?_
     simp [matrixNorm_of_unique]
-  finMatrixNorm_fromBlocks x y := by
-    exact (complNorm_submatrix_equiv _ _ _).trans (complNorm_fromBlocks x y)
+  finMatrixNorm_fromBlocks_zero_zero x y := by
+    exact (complNorm_submatrix_equiv _ _ _).trans (complNorm_fromBlocks_zero_zero x y)
   finMatrixNorm_scalarMulMul_le α x β := by exact complNorm_scalarMulMul_le α x β
 
 /-- The norm of a matrix over an operator space `E` is unchanged in the completion of `E`. -/

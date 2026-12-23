@@ -154,7 +154,7 @@ private theorem matrixNorm_comp_one_one (x : Matrix (Fin 1) (Fin 1) (Matrix m n 
     simp
   rw [h, matrixNorm_submatrix_equiv]
 
-private theorem matrixNorm_comp_fromBlocks {k l k' l' : ℕ}
+private theorem matrixNorm_comp_fromBlocks_zero_zero {k l k' l' : ℕ}
     (x : Matrix (Fin k) (Fin l) (Matrix m n E)) (y : Matrix (Fin k') (Fin l') (Matrix m n E)) :
     matrixNorm (Matrix.comp _ _ m n E
       ((fromBlocks x 0 0 y).submatrix finSumFinEquiv.symm finSumFinEquiv.symm)) =
@@ -168,7 +168,7 @@ private theorem matrixNorm_comp_fromBlocks {k l k' l' : ℕ}
     simp only [Matrix.comp_apply, submatrix_apply, Equiv.trans_apply, Equiv.prodCongr_apply,
       Prod.map_apply, Equiv.coe_refl, id_eq]
     rcases finSumFinEquiv.symm i with i | i <;> rcases finSumFinEquiv.symm j with j | j <;> simp
-  rw [h, matrixNorm_submatrix_equiv, matrixNorm_fromBlocks]
+  rw [h, matrixNorm_submatrix_equiv, matrixNorm_fromBlocks_zero_zero]
 
 private theorem matrixNorm_comp_scalarMulMul_le {k l p q : ℕ} (α : Matrix (Fin p) (Fin k) ℂ)
     (x : Matrix (Fin k) (Fin l) (Matrix m n E)) (β : Matrix (Fin l) (Fin q) ℂ) :
@@ -195,7 +195,7 @@ noncomputable abbrev matrixOperatorSpace :
     finMatrixNorm_one_one := fun x ↦ by
       rw [norm_matrixNormedAddCommGroup]
       exact matrixNorm_comp_one_one x
-    finMatrixNorm_fromBlocks := by exact matrixNorm_comp_fromBlocks
+    finMatrixNorm_fromBlocks_zero_zero := by exact matrixNorm_comp_fromBlocks_zero_zero
     finMatrixNorm_scalarMulMul_le := by exact matrixNorm_comp_scalarMulMul_le }
 
 /-- The norm of a matrix of matrices over an operator space is the norm of the flattened

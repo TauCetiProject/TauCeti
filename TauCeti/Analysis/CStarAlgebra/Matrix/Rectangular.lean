@@ -44,8 +44,7 @@ of a block-diagonal matrix.
   (`CStarMatrix.norm_ofMatrix_one_submatrix_id_le`).
 * `CStarMatrix.norm_ofMatrix_submatrix_le`, `CStarMatrix.norm_ofMatrix_submatrix_equiv`: passing
   to a submatrix does not increase norms, and reindexing preserves them.
-* `CStarMatrix.norm_ofMatrix_of_unique`, `CStarMatrix.norm_ofMatrix_single`: the norms of `1 × 1`
-  matrices and of matrices with a single nonzero entry are the norms of the entry.
+* `CStarMatrix.norm_ofMatrix_of_unique`: the norm of a `1 × 1` matrix is the norm of its entry.
 * `CStarMatrix.norm_ofMatrix_kronecker_one_le`: `‖α ⊗ 1‖ ≤ ‖α‖` for a scalar matrix `α`.
 
 ## Implementation notes
@@ -303,22 +302,6 @@ theorem norm_ofMatrix_of_unique [Unique m] [Unique n] (x : Matrix m n A) :
   rw [← norm_ofMatrix_submatrix_equiv x (Equiv.ofUnique (Fin 1) m) (Equiv.ofUnique (Fin 1) n), h]
   -- `toOneByOne` uses the `Fintype` instance of a type with one element, not that of `Fin 1`
   convert norm_toOneByOne (ι := Fin 1) (x default default)
-
-/-- The norm of a matrix over a C⋆-algebra with a single nonzero entry is the norm of that
-entry. -/
-@[simp]
-theorem norm_ofMatrix_single [DecidableEq m] [DecidableEq n] (i : m) (j : n) (a : A) :
-    ‖ofMatrix (single i j a)‖ = ‖a‖ := by
-  refine le_antisymm ?_ ?_
-  · rw [single_eq_scalarMulMul (R := ℂ)]
-    refine (norm_ofMatrix_scalarMulMul_le _ _ _).trans ?_
-    rw [norm_ofMatrix_of_unique (of fun _ _ : Unit ↦ a), of_apply]
-    exact TauCeti.mul_mul_le_of_le_one (norm_nonneg _) (norm_nonneg a)
-      (norm_ofMatrix_one_id_submatrix_le (Function.injective_of_subsingleton _))
-      (norm_ofMatrix_one_submatrix_id_le (Function.injective_of_subsingleton _))
-  · simpa using norm_ofMatrix_submatrix_le (single i j a) (e := fun _ : Unit ↦ i)
-      (f := fun _ : Unit ↦ j) (Function.injective_of_subsingleton _)
-      (Function.injective_of_subsingleton _)
 
 /-- The Kronecker product of a scalar matrix with an identity matrix has norm at most that of the
 matrix: `‖α ⊗ 1‖ ≤ ‖α‖`. -/

@@ -28,8 +28,8 @@ The levels `m = 0` and `n = 0` are included; there the matrix space and the norm
 
 * `TauCeti.OperatorSpace`: operator space structures on a complex normed space.
 * `TauCeti.OperatorSpace.matrixNorm`: the norm of a matrix `x : Matrix m n E` over any finite
-  index types, with `matrixNorm_fromBlocks` and `matrixNorm_scalarMulMul_le` (Ruan's axioms),
-  `matrixNorm_of_unique` (level one is `E`) and `matrixNorm_of_isEmpty_left`,
+  index types, with `matrixNorm_fromBlocks_zero_zero` and `matrixNorm_scalarMulMul_le` (Ruan's
+  axioms), `matrixNorm_of_unique` (level one is `E`) and `matrixNorm_of_isEmpty_left`,
   `matrixNorm_of_isEmpty_right` (level zero).
 * `TauCeti.OperatorSpace.matrixNorm_add_le`, `matrixNorm_smul`, `matrixNorm_eq_zero_iff`:
   `matrixNorm` is a norm.
@@ -85,7 +85,7 @@ class OperatorSpace (E : Type*) [NormedAddCommGroup E] [NormedSpace ℂ E] where
   /-- Level one is the normed space `E`. -/
   finMatrixNorm_one_one (x : Matrix (Fin 1) (Fin 1) E) : finMatrixNorm 1 1 x = ‖x 0 0‖
   /-- Ruan's first axiom, `‖x ⊕ y‖ = max ‖x‖ ‖y‖`. -/
-  finMatrixNorm_fromBlocks {m n p q : ℕ} (x : Matrix (Fin m) (Fin n) E)
+  finMatrixNorm_fromBlocks_zero_zero {m n p q : ℕ} (x : Matrix (Fin m) (Fin n) E)
     (y : Matrix (Fin p) (Fin q) E) :
     finMatrixNorm (m + p) (n + q)
       ((fromBlocks x 0 0 y).submatrix finSumFinEquiv.symm finSumFinEquiv.symm) =
@@ -299,7 +299,7 @@ theorem matrixNorm_reindex (x : Matrix m n E) (e : m ≃ p) (f : n ≃ q) :
 /-- **Ruan's first axiom**: the norm of a block-diagonal matrix is the maximum of the norms of
 its blocks, `‖x ⊕ y‖ = max ‖x‖ ‖y‖`. -/
 @[simp]
-theorem matrixNorm_fromBlocks (x : Matrix m n E) (y : Matrix p q E) :
+theorem matrixNorm_fromBlocks_zero_zero (x : Matrix m n E) (y : Matrix p q E) :
     matrixNorm (fromBlocks x 0 0 y) = max (matrixNorm x) (matrixNorm y) := by
   let e := Fintype.equivFin m
   let f := Fintype.equivFin n
@@ -307,7 +307,7 @@ theorem matrixNorm_fromBlocks (x : Matrix m n E) (y : Matrix p q E) :
   let h := Fintype.equivFin q
   rw [matrixNorm_eq_finMatrixNorm (finSumFinEquiv.symm.trans (e.sumCongr g).symm)
     (finSumFinEquiv.symm.trans (f.sumCongr h).symm), matrixNorm, matrixNorm,
-    ← finMatrixNorm_fromBlocks]
+    ← finMatrixNorm_fromBlocks_zero_zero]
   congr 1
   ext i j
   simp only [submatrix_apply, Equiv.trans_apply]
@@ -333,7 +333,8 @@ theorem norm_entry_le_matrixNorm (x : Matrix m n E) (i : m) (j : n) :
 assume it. -/
 theorem matrixNorm_add_le (x y : Matrix m n E) :
     matrixNorm (x + y) ≤ matrixNorm x + matrixNorm y :=
-  add_le_of_ruan finMatrixNorm_scalarMulMul_le finMatrixNorm_fromBlocks finMatrixNorm_nonneg _ _
+  add_le_of_ruan finMatrixNorm_scalarMulMul_le finMatrixNorm_fromBlocks_zero_zero
+    finMatrixNorm_nonneg _ _
 
 private theorem matrixNorm_smul_le (c : ℂ) (x : Matrix m n E) :
     matrixNorm (c • x) ≤ ‖c‖ * matrixNorm x :=
@@ -412,7 +413,7 @@ structure Core (E : Type*) [AddCommGroup E] [Module ℂ E] where
   /-- The norm of level one is definite. -/
   definite (x : E) : finMatrixNorm 1 1 (of fun _ _ ↦ x) = 0 → x = 0
   /-- Ruan's first axiom, `‖x ⊕ y‖ = max ‖x‖ ‖y‖`. -/
-  finMatrixNorm_fromBlocks {m n p q : ℕ} (x : Matrix (Fin m) (Fin n) E)
+  finMatrixNorm_fromBlocks_zero_zero {m n p q : ℕ} (x : Matrix (Fin m) (Fin n) E)
     (y : Matrix (Fin p) (Fin q) E) :
     finMatrixNorm (m + p) (n + q)
       ((fromBlocks x 0 0 y).submatrix finSumFinEquiv.symm finSumFinEquiv.symm) =
@@ -459,7 +460,7 @@ theorem normedSpaceCore : letI := c.toNorm; NormedSpace.Core ℂ E :=
       ext
       simp
     rw [c.norm_def, c.norm_def, c.norm_def, h]
-    exact add_le_of_ruan c.finMatrixNorm_scalarMulMul_le c.finMatrixNorm_fromBlocks
+    exact add_le_of_ruan c.finMatrixNorm_scalarMulMul_le c.finMatrixNorm_fromBlocks_zero_zero
       c.finMatrixNorm_nonneg _ _
   { norm_nonneg := hnonneg
     norm_smul := (Seminorm.ofSMulLE (𝕜 := ℂ) (fun x : E ↦ ‖x‖) hzero hadd hle).smul'
@@ -492,7 +493,7 @@ noncomputable abbrev toOperatorSpace :
         ext i j
         rw [Subsingleton.elim i 0, Subsingleton.elim j 0, of_apply]
       exact (congrArg (c.finMatrixNorm 1 1) h).trans (c.norm_def (x 0 0)).symm
-    finMatrixNorm_fromBlocks := c.finMatrixNorm_fromBlocks
+    finMatrixNorm_fromBlocks_zero_zero := c.finMatrixNorm_fromBlocks_zero_zero
     finMatrixNorm_scalarMulMul_le := c.finMatrixNorm_scalarMulMul_le }
 
 /-- The matrix norms of the operator space defined by a family of Ruan matrix norms are the given
