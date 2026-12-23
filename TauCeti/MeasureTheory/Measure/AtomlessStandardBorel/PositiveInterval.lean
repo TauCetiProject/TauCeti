@@ -13,8 +13,8 @@ import Mathlib.MeasureTheory.Function.L1Space.Integrable
 # The Lebesgue interval model of an atomless standard Borel measure
 
 A σ-finite measure with null singletons on a nonempty standard Borel space is isomorphic
-modulo null sets to Lebesgue measure on the positive interval of the same mass. For infinite mass the
-interval is the whole positive half-line.
+modulo null sets to Lebesgue measure on the positive interval of the same mass. For infinite mass
+the interval is the whole positive half-line.
 
 ## References
 
