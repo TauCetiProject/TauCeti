@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Bicategory.Functor.EquivariantGroupoidLift.Isomorphism
+public import TauCeti.CategoryTheory.Bicategory.FunctorBicategory.Precomp
 import Mathlib.CategoryTheory.Bicategory.Adjunction.Cat
 import Mathlib.CategoryTheory.Bicategory.Adjunction.Mate
 
@@ -103,12 +104,11 @@ of those of `φ`, followed by `ε`. -/
     (ε : S ≫ φ.joint ≅ 𝟙 L'.joint) : L'.Hom L where
   joint := S
   fiberIso p :=
+    -- Restricting along `P` preserves composites and identities of strong transformations by
+    -- definition, so the restriction of `ε` has the endpoints that the whiskering requires.
     let P := (CategoryTheory.Prod.sectR p (SingleObj H)).toPseudofunctor
     whiskerLeftIso _ (φ.fiberIso p).symm ≪≫ (α_ _ _ _).symm ≪≫
-      whiskerRightIso
-        (Pseudofunctor.StrongTrans.isoMk (fun a => isoApp ε (P.obj a))
-          (fun f => by simpa only [isoApp_hom] using! ε.hom.as.naturality (P.map f)))
-        _ ≪≫ λ_ _
+      whiskerRightIso ((Pseudofunctor.precomp Cat.{v, w} P).map₂Iso ε) _ ≪≫ λ_ _
 
 section ofJointInverse
 
@@ -123,9 +123,8 @@ lemma ofJointInverse_fiberIso_hom_as_app (p : Γ) (a : LocallyDiscrete (SingleOb
       S.app ⟨(p, a.as)⟩ ◁ (φ.fiberIso p).inv.as.app a ≫ (α_ _ _ _).inv ≫
         ε.hom.as.app ⟨(p, a.as)⟩ ▷ (L'.comparison p).app a ≫
           (λ_ ((L'.comparison p).app a)).hom := by
-  dsimp only [ofJointInverse]
-  rw [inverseComparison_hom_as_app]
-  simp only [Pseudofunctor.StrongTrans.isoMk, isoApp_hom]
+  unfold ofJointInverse
+  refine (inverseComparison_hom_as_app _ _ _ _ _ _ a).trans ?_
   -- What remains is that the components at `a` of the restrictions of `S`, `φ.joint` and `ε` along
   -- `(Prod.sectR p _).toPseudofunctor` are by definition their components at `⟨(p, a.as)⟩`.
   rfl
@@ -136,9 +135,8 @@ lemma ofJointInverse_fiberIso_inv_as_app (p : Γ) (a : LocallyDiscrete (SingleOb
       (λ_ ((L'.comparison p).app a)).inv ≫
         ε.inv.as.app ⟨(p, a.as)⟩ ▷ (L'.comparison p).app a ≫ (α_ _ _ _).hom ≫
           S.app ⟨(p, a.as)⟩ ◁ (φ.fiberIso p).hom.as.app a := by
-  dsimp only [ofJointInverse]
-  rw [inverseComparison_inv_as_app]
-  simp only [Pseudofunctor.StrongTrans.isoMk, isoApp_inv]
+  unfold ofJointInverse
+  refine (inverseComparison_inv_as_app _ _ _ _ _ _ a).trans ?_
   -- As for `ofJointInverse_fiberIso_hom_as_app`.
   rfl
 
@@ -172,6 +170,8 @@ noncomputable def ofJointInverseCompIso :
     (φ.ofJointInverse S ε).comp φ ≅ Hom.id L' :=
   isoMk ε (fun p a ↦ by
     simp only [id_fiberIso_hom_as_app, comp_fiberIso_hom_as_app]
+    -- Here and below, the components at `a` of the restrictions along
+    -- `(Prod.sectR p _).toPseudofunctor` are by definition the components at `⟨(p, a.as)⟩`.
     have h := inverseCounit_compatibility (φ.joint.app ⟨(p, a.as)⟩) (S.app ⟨(p, a.as)⟩)
       ((L'.comparison p).app a) ((L.comparison p).app a) (isoApp (φ.fiberIso p) a)
       (ε.hom.as.app ⟨(p, a.as)⟩) (((φ.ofJointInverse S ε).fiberIso p).hom.as.app a)
@@ -201,6 +201,8 @@ The unit and counit are the compatible modifications induced by the component un
     (fun p a => by
       simp only [EquivariantGroupoidLift.id_fiberIso, EquivariantGroupoidLift.comp_fiberIso,
         id_fiberIso_hom_as_app, comp_fiberIso_hom_as_app]
+      -- As in `ofJointInverseCompIso`, components of restrictions along
+      -- `(Prod.sectR p _).toPseudofunctor` at `a` are components at `⟨(p, a.as)⟩` by definition.
       have h := inverseUnit_compatibility (φ.joint.app ⟨(p, a.as)⟩)
         ((L'.comparison p).app a) ((L.comparison p).app a) (isoApp (φ.fiberIso p) a)
         _ (φ.joint.equivalenceOfIsEquivalence_unit_hom_as_app ⟨(p, a.as)⟩)

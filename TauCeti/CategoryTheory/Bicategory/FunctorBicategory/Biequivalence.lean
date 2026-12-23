@@ -178,6 +178,8 @@ counit at `F` are those of `pullbackIdEquiv F`. -/
   left_triangle := by
     apply Iso.ext
     apply (left_triangle_iff_components _ _).mpr
+    -- The components at `F` of the unit, the counit and the two `1`-morphisms are those of
+    -- `pullbackIdEquiv F` by definition.
     exact fun F ↦ (pullbackIdEquiv F).left_triangle_hom
 
 @[simp]
