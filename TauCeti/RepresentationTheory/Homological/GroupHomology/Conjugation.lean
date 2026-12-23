@@ -31,7 +31,9 @@ For a normal subgroup `N`, conjugation preserves `N`, so every `g ∈ G` acts on
 `TauCeti.groupHomology.conjNormalMap N A g n` is the map induced by `n ↦ g n g⁻¹` on `N` and by
 `A.ρ g` on coefficients, and `TauCeti.groupHomology.conjNormalRepresentation N A n` makes
 `Hₙ(N, A)` a representation of `G` on which `N` acts trivially
-(`TauCeti.groupHomology.conjNormalMap_eq_id_of_mem`). Corestriction to `Hₙ(G, A)` is invariant
+(`TauCeti.groupHomology.conjNormalMap_eq_id_of_mem`). The action of `g` is the
+conjugation-corestriction map from `N` to itself for the element `g⁻¹`
+(`TauCeti.groupHomology.conjNormalMap_eq_conjCores`). Corestriction to `Hₙ(G, A)` is invariant
 under this action (`TauCeti.groupHomology.conjNormalMap_comp_map_subtype`), so it factors through
 the coinvariants as `TauCeti.groupHomology.coresCoinvariants`. The action commutes with the
 connecting maps of short exact sequences restricted to `N`
@@ -350,6 +352,16 @@ theorem conjNormalMap_def (g : G) (n : ℕ) :
     conjNormalMap N A g n = map (MulAut.conjNormal g).toMonoidHom (conjNormalCoeff N A g) n :=
   (rfl)
 
+/-- The action of `g` on `Hₙ(N, A)` is conjugation-corestriction from `N` to itself for the
+inclusion of `N` and the conjugating element `g⁻¹`. -/
+theorem conjNormalMap_eq_conjCores (g : G) (n : ℕ) :
+    conjNormalMap N A g n =
+      conjCores A N N.subtype g⁻¹
+        (fun b ↦ by simpa using ‹N.Normal›.conj_mem _ b.property g) n := by
+  rw [conjNormalMap_def, conjCores_def]
+  refine map_congr (MonoidHom.ext fun b ↦ Subtype.ext (by simp [MulAut.conjNormal_apply])) ?_ n
+  rw [conjNormalCoeff_hom_toLinearMap, conjCoresCoeff_hom_toLinearMap, inv_inv]
+
 /-- In degree zero, `g` sends the class of `a` in the `N`-coinvariants to the class of `g • a`. -/
 @[simp]
 theorem conjNormalMap_H0π_apply (g : G) (a : A) :
@@ -468,10 +480,7 @@ theorem coresCoinvariants_mk (n : ℕ) (z : groupHomology (res N.subtype A) n) :
 /-- `coresCoinvariants` has the same range as corestriction. -/
 theorem range_coresCoinvariants (n : ℕ) :
     LinearMap.range (coresCoinvariants N A n) =
-      LinearMap.range (map N.subtype (𝟙 (res N.subtype A)) n).hom := by
-  refine le_antisymm ?_ fun _ ⟨z, hz⟩ ↦ ⟨_, (coresCoinvariants_mk N A n z).trans hz⟩
-  rintro _ ⟨w, rfl⟩
-  obtain ⟨z, rfl⟩ := Representation.Coinvariants.mk_surjective _ w
-  exact ⟨z, (coresCoinvariants_mk N A n z).symm⟩
+      LinearMap.range (map N.subtype (𝟙 (res N.subtype A)) n).hom :=
+  Submodule.range_liftQ _ _ _
 
 end TauCeti.groupHomology
