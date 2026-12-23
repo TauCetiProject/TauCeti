@@ -59,6 +59,8 @@ representation, and its irreducibility is what the Mackey criterion decides.
   subrepresentation.
 * `Representation.nonempty_equiv_ofLinearCharacter_iff`: the lines of two linear characters are
   equivalent exactly when the characters are equal.
+* `Representation.algebraMap_intertwiningMap_ofLinearCharacter_bijective`: the endomorphisms of
+  the line of a linear character are the scalars.
 * `Representation.IsIrreducible.exists_linearCharacter_of_commute`: over an algebraically closed
   field, an irreducible finite-dimensional representation whose operators commute pairwise acts
   through a linear character.
@@ -247,6 +249,15 @@ theorem nonempty_equiv_ofLinearCharacter_iff [CommSemiring k] [Monoid G] (χ ψ 
   apply EquivLike.injective f
   rw [hlin (χ g : k), hlin (ψ g : k)]
   simpa [hlin (χ g : k)] using IntertwiningMap.isIntertwining _ _ f.toIntertwiningMap g 1
+
+/-- The line of a character has scalar endomorphisms. -/
+theorem algebraMap_intertwiningMap_ofLinearCharacter_bijective [CommSemiring k] [Monoid G]
+    (χ : G →* kˣ) :
+    Function.Bijective
+      (algebraMap k (IntertwiningMap (ofLinearCharacter χ) (ofLinearCharacter χ))) := by
+  refine ⟨fun a b hab ↦ ?_, fun f ↦ ⟨f 1, IntertwiningMap.ext (LinearMap.ext_ring ?_)⟩⟩
+  · simpa using DFunLike.congr_fun hab (1 : k)
+  · simp
 
 section Stabilizer
 

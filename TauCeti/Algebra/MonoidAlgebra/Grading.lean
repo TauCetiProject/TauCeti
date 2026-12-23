@@ -182,6 +182,14 @@ theorem exists_mem_support_minDeg_gradeBy {x : R[M]} (hx : x ≠ 0) :
   rw [minHomogPart_def] at hne
   exact (coe_decompose_gradeBy_ne_zero_iff w x _).mp hne
 
+/-- A supported exponent of `x : R[M]` has weight `minDeg (gradeBy R w) x` exactly when no
+supported exponent of `x` has smaller weight. -/
+theorem eq_minDeg_gradeBy_iff_forall_le {x : R[M]} {m : M} (hm : m ∈ x.coeff.support) :
+    w m = minDeg (gradeBy R w) x ↔ ∀ n ∈ x.coeff.support, w m ≤ w n := by
+  refine ⟨fun h n hn ↦ h ▸ minDeg_gradeBy_le_of_mem_support w hn, fun h ↦ ?_⟩
+  obtain ⟨n, hn, hnm⟩ := exists_mem_support_minDeg_gradeBy w (x := x) (by rintro rfl; simp at hm)
+  exact le_antisymm (hnm ▸ h n hn) (minDeg_gradeBy_le_of_mem_support w hm)
+
 /-- For nonzero `x : R[M]`, `maxDeg (gradeBy R w) x` is attained at some supported exponent. -/
 theorem exists_mem_support_maxDeg_gradeBy {x : R[M]} (hx : x ≠ 0) :
     ∃ m ∈ x.coeff.support, w m = maxDeg (gradeBy R w) x := by
