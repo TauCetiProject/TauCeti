@@ -8,10 +8,10 @@ module
 public import Mathlib.Data.List.Cycle
 public import Mathlib.Data.Nat.Totient
 public import Mathlib.SetTheory.Cardinal.Finite
-import Mathlib.Data.ZMod.Basic
-import Mathlib.GroupTheory.GroupAction.DomAct.Basic
-import Mathlib.GroupTheory.GroupAction.Quotient
-import TauCeti.GroupTheory.Coset.Periodic
+public import Mathlib.Data.ZMod.Basic
+public import Mathlib.GroupTheory.GroupAction.DomAct.Basic
+public import Mathlib.GroupTheory.GroupAction.Quotient
+import TauCeti.GroupTheory.QuotientGroup.LiftPeriodic
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.OrderCount
 
 /-!
@@ -39,7 +39,7 @@ the translation by `r` are those with period `r`, and there are `(#α) ^ (n / or
 ## References
 
 * P. Flajolet and R. Sedgewick, *Analytic Combinatorics*, Cambridge University Press, 2009,
-  Section I.2.2, equations (64) and (65), p. 64.
+  equations (64) and (65), p. 64.
 * B. Braams, `lean-COMB`, file `COMB/GeneratingFunctions/Necklace.lean`,
   <https://github.com/bjbraams/lean-COMB>, which counts weighted necklaces by the same method.
 -/
@@ -95,34 +95,30 @@ private theorem isRotated_listOfFun_iff {F F' : ZMod n → α} :
     rw [listOfFun_rotate, ZMod.natCast_zmod_val, Equiv.apply_symm_apply]
 
 /-- The cycles of length `n` are the orbits of the translations on functions on `ZMod n`. -/
-private theorem card_cycle_length_eq_card_orbits :
-    Nat.card {c : Cycle α // c.length = n} =
-      Nat.card (AddAction.orbitRel.Quotient (ZMod n)ᵈᵃᵃ (ZMod n → α)) := by
-  refine (Nat.card_eq_of_bijective (fun q ↦ q.lift
+noncomputable def orbitEquivCycle (α : Type*) (n : ℕ) [NeZero n] :
+    AddAction.orbitRel.Quotient (ZMod n)ᵈᵃᵃ (ZMod n → α) ≃ {c : Cycle α // c.length = n} := by
+  refine Equiv.ofBijective (fun q ↦ q.lift
     (fun F ↦ (⟨listOfFun F, by rw [Cycle.length_coe, length_listOfFun]⟩ :
       {c : Cycle α // c.length = n}))
     fun F F' h ↦ Subtype.ext (Cycle.coe_eq_coe.2 (isRotated_listOfFun_iff.2 h).symm))
-    ⟨fun q q' ↦ ?_, fun c ↦ ?_⟩).symm
+    ⟨fun q q' ↦ ?_, fun c ↦ ?_⟩
   · refine Quotient.inductionOn₂ q q' fun F F' h ↦ (Quotient.sound ?_).symm
     exact isRotated_listOfFun_iff.1 (Cycle.coe_eq_coe.1 (congrArg Subtype.val h))
   · obtain ⟨c, hc⟩ := c
-    obtain ⟨l, rfl⟩ : ∃ l : List α, (l : Cycle α) = c := Quotient.exists_rep c
+    obtain ⟨l, h⟩ := Quot.exists_rep c
+    rw [Cycle.mk_eq_coe] at h
+    subst c
     rw [Cycle.length_coe] at hc
     have hl : listOfFun (fun x : ZMod n ↦ l[x.val]'(hc ▸ x.val_lt)) = l := by
       refine List.ext_getElem (by rw [length_listOfFun, hc]) fun i _ hi ↦ ?_
       simp only [getElem_listOfFun, ZMod.val_cast_of_lt (hi.trans_eq hc)]
     exact ⟨Quotient.mk _ _, Subtype.ext (congrArg ((↑) : List α → Cycle α) hl)⟩
 
-/-- The functions on `ZMod n` fixed by the translation by `r` are those with period `r`. -/
-private theorem card_fixedBy_translation (r : ZMod n) :
-    Nat.card (AddAction.fixedBy (ZMod n → α) (DomAddAct.mk r)) =
-      Nat.card α ^ (n / addOrderOf r) := by
-  have h := card_periodic r α
-  rw [Nat.card_zmod] at h
-  rw [← h]
-  refine Nat.card_congr (Equiv.subtypeEquivRight fun F ↦ ?_)
-  simp only [AddAction.mem_fixedBy, funext_iff, DomAddAct.vadd_apply, Equiv.symm_apply_apply,
-    vadd_eq_add, add_comm r, Periodic]
+/-- The orbit of `F` corresponds to the cycle of its values in residue order. -/
+@[simp] theorem orbitEquivCycle_apply_mk (F : ZMod n → α) :
+    (orbitEquivCycle α n (Quotient.mk _ F)).val =
+      (List.ofFn (fun i : Fin n ↦ F (i : ℕ)) : Cycle α) :=
+  (rfl)
 
 /-- The count of necklaces over a finite alphabet, summed over the rotations. -/
 private theorem card_cycle_length_mul_eq_sum_addOrderOf [Finite α] :
@@ -134,9 +130,10 @@ private theorem card_cycle_length_mul_eq_sum_addOrderOf [Finite α] :
   have h := AddAction.sum_card_fixedBy_eq_card_orbits_mul_card_addGroup (ZMod n)ᵈᵃᵃ (ZMod n → α)
   simp only [Fintype.card_eq_nat_card, ← Nat.card_congr (DomAddAct.mk (M := ZMod n)),
     Nat.card_zmod] at h
-  rw [card_cycle_length_eq_card_orbits]
+  rw [← Nat.card_congr (orbitEquivCycle α n)]
   refine h.symm.trans (Fintype.sum_equiv DomAddAct.mk.symm _ _ fun c ↦ ?_)
-  rw [← card_fixedBy_translation, Equiv.apply_symm_apply]
+  rw [← Equiv.apply_symm_apply DomAddAct.mk c, DomAddAct.card_fixedBy_translation,
+    Nat.card_zmod, Equiv.symm_apply_apply]
 
 /-- **Counting necklaces** (Flajolet–Sedgewick, (64)–(65)): `n` times the number of cycles of length
 `n` over `α` is `∑_{d ∣ n} φ(d) (#α) ^ (n / d)`. For `n = 0`, and for an infinite `α`, both sides
