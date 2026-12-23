@@ -36,11 +36,10 @@ For the second characterization, a finitely generated projective module is a ret
 sum of representables, hence of a finite biproduct of modules with local endomorphism rings, and
 such retracts are again finite biproducts of modules with local endomorphism rings
 (`TauCeti.exists_iso_biproduct_of_retract`, as idempotents split in `Mod C`). When the
-representables themselves have local endomorphism rings, each of these summands is isomorphic to a
-representable (`TauCeti.exists_isIso_comp_π_of_retract`), so every finitely generated projective
-module is a finite sum of representables. For the third, a
-finitely generated module whose simple quotients have projective covers has a projective cover by
-a finite biproduct of modules with local endomorphism rings
+representables have local endomorphism rings, `TauCeti.exists_iso_biproduct_comp_of_retract`
+expresses every finitely generated projective module as a finite sum of representables.
+For the third, a finitely generated module whose simple quotients have projective covers has
+a projective cover by a finite biproduct of modules with local endomorphism rings
 (`TauCeti.ModCat.exists_isEssentialEpi_biproduct_of_isCompactElement_top`). Applied to a
 representable module, which is projective and so is its own projective cover, this decomposes it
 as in the first characterization.
@@ -124,17 +123,8 @@ theorem proj_eq_isFiniteFree (hC : ∀ X : C, IsLocalRing (End X)) : proj C = is
   have hY (j : Fin m) : IsLocalRing (End ((yoneda C).obj (Y j))) :=
     ((yoneda C).isLocalRing_end_obj_iff (Y j)).2 (hC (Y j))
   let r' := r.trans (Retract.ofIso e)
-  obtain ⟨n, P, hP, ⟨φ⟩⟩ := exists_iso_biproduct_of_retract _ hY r'
-  -- Each summand `P i` is a retract of `⨁ⱼ Hom(-, Yⱼ)` with local endomorphism ring, so it is
-  -- isomorphic to one of the representables `Hom(-, Yⱼ)`.
-  have (i : Fin n) : ∃ j, Nonempty (P i ≅ (yoneda C).obj (Y j)) := by
-    have := hP i
-    let s := ((biproduct.bicone P).retract i).trans ((Retract.ofIso φ.symm).trans r')
-    obtain ⟨j, hj⟩ := exists_isIso_comp_π_of_retract _ hY s
-    exact ⟨j, ⟨asIso (s.i ≫ biproduct.π _ j)⟩⟩
-  choose σ hσ using this
-  exact isFiniteFree_iff_exists_iso_biproduct.2
-    ⟨n, Y ∘ σ, ⟨φ ≪≫ biproduct.mapIso fun i ↦ (hσ i).some⟩⟩
+  obtain ⟨n, σ, e⟩ := exists_iso_biproduct_comp_of_retract _ hY r'
+  exact isFiniteFree_iff_exists_iso_biproduct.2 ⟨n, Y ∘ σ, e⟩
 
 /-- Every simple module over a semiperfect preadditive category has a projective cover. -/
 theorem hasProjectiveCover_of_simple [IsSemiperfectCategory C] (S : ModCat.{v} C) [Simple S] :
