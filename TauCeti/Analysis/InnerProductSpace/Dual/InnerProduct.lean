@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
-public import Mathlib.Analysis.InnerProductSpace.Dual
-public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import TauCeti.Analysis.InnerProductSpace.Conjugation
 
 /-!
 # The dual Hilbert space
@@ -23,8 +22,9 @@ of `T`.
 ## Main declarations
 
 * `InnerProductSpace.instStrongDual`: the inner product on `StrongDual 𝕜 E`, for the operator norm,
-  with `InnerProductSpace.inner_strongDual_eq` and `InnerProductSpace.inner_toDual_toDual`.
-* `OrthonormalBasis.strongDual`: the dual orthonormal basis.
+  with `StrongDual.inner_eq` and `InnerProductSpace.inner_toDual_toDual`.
+* `OrthonormalBasis.strongDual`: the dual orthonormal basis, with the expansion
+  `OrthonormalBasis.sum_apply_smul_innerSL` of a functional.
 * `ContinuousLinearMap.adjoint_precomp`: transposes commute with adjoints.
 -/
 
@@ -50,14 +50,14 @@ instance instStrongDual : InnerProductSpace 𝕜 (StrongDual 𝕜 E) where
 
 /-- The inner product of two functionals is that of their Riesz representatives, in the opposite
 order. -/
-theorem inner_strongDual_eq (φ ψ : StrongDual 𝕜 E) :
+theorem _root_.StrongDual.inner_eq (φ ψ : StrongDual 𝕜 E) :
     ⟪φ, ψ⟫_𝕜 = ⟪(toDual 𝕜 E).symm ψ, (toDual 𝕜 E).symm φ⟫_𝕜 := (rfl)
 
 /-- The inner product with the functional `⟪x, ·⟫` in the first argument is evaluation at `x`. -/
 @[simp] theorem inner_innerSL_left (x : E) (φ : StrongDual 𝕜 E) :
     ⟪innerSL 𝕜 x, φ⟫_𝕜 = φ x := by
   have h : (toDual 𝕜 E).symm (innerSL 𝕜 x) = x := (toDual 𝕜 E).symm_apply_apply x
-  rw [inner_strongDual_eq, h, toDual_symm_apply]
+  rw [StrongDual.inner_eq, h, toDual_symm_apply]
 
 /-- The inner product with the functional `⟪x, ·⟫` in the second argument is the conjugate of
 evaluation at `x`. -/
@@ -67,7 +67,7 @@ evaluation at `x`. -/
 
 /-- The Riesz isomorphism exchanges the arguments of the inner product. -/
 theorem inner_toDual_toDual (x y : E) : ⟪toDual 𝕜 E x, toDual 𝕜 E y⟫_𝕜 = ⟪y, x⟫_𝕜 := by
-  rw [inner_strongDual_eq, LinearIsometryEquiv.symm_apply_apply,
+  rw [StrongDual.inner_eq, LinearIsometryEquiv.symm_apply_apply,
     LinearIsometryEquiv.symm_apply_apply]
 
 end InnerProductSpace
@@ -79,34 +79,32 @@ variable {𝕜 E ι : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductS
 
 open InnerProductSpace
 
-/-- The dual orthonormal basis of the strong dual, consisting of the functionals `⟪bᵢ, ·⟫`. -/
+omit [CompleteSpace E] in
+/-- A functional is the combination of the functionals `⟪bᵢ, ·⟫` with its values on the basis as
+coefficients. -/
+theorem sum_apply_smul_innerSL (b : OrthonormalBasis ι 𝕜 E) (φ : StrongDual 𝕜 E) :
+    ∑ i, φ (b i) • innerSL 𝕜 (b i) = φ := by
+  ext x
+  conv_rhs => rw [← b.sum_repr' x]
+  simp [mul_comm]
+
+/-- The dual orthonormal basis of the strong dual, consisting of the functionals `⟪bᵢ, ·⟫`: the
+image of `b` under the Riesz isomorphism, made linear by the conjugation of `b`, which fixes `b`. -/
 protected def strongDual (b : OrthonormalBasis ι 𝕜 E) : OrthonormalBasis ι 𝕜 (StrongDual 𝕜 E) :=
-  OrthonormalBasis.mk (v := fun i ↦ innerSL 𝕜 (b i))
-    (by classical simp [orthonormal_iff_ite, inner_eq_ite])
-    fun φ _ ↦ by
-      have h : φ = ∑ i, φ (b i) • innerSL 𝕜 (b i) := by
-        ext x
-        conv_lhs => rw [← b.sum_repr' x]
-        simp [mul_comm]
-      rw [h]
-      exact Submodule.sum_mem _ fun i _ ↦
-        Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, rfl⟩)
+  b.map (b.conjugation.trans (toDual 𝕜 E))
 
 /-- The members of the dual orthonormal basis are the functionals `⟪bᵢ, ·⟫`. -/
 @[simp] theorem strongDual_apply (b : OrthonormalBasis ι 𝕜 E) (i : ι) :
     b.strongDual i = innerSL 𝕜 (b i) := by
-  simp [OrthonormalBasis.strongDual]
+  rw [OrthonormalBasis.strongDual, OrthonormalBasis.map_apply, LinearIsometryEquiv.trans_apply,
+    conjugation_basis]
+  ext x
+  simp
 
 /-- The coordinates of a functional in the dual orthonormal basis are its values on the basis. -/
 @[simp] theorem strongDual_repr_apply (b : OrthonormalBasis ι 𝕜 E) (φ : StrongDual 𝕜 E) (i : ι) :
     b.strongDual.repr φ i = φ (b i) := by
   rw [OrthonormalBasis.repr_apply_apply, strongDual_apply, inner_innerSL_left]
-
-/-- A functional is the combination of the dual orthonormal basis with its values as
-coefficients. -/
-theorem sum_apply_smul_innerSL (b : OrthonormalBasis ι 𝕜 E) (φ : StrongDual 𝕜 E) :
-    ∑ i, φ (b i) • innerSL 𝕜 (b i) = φ := by
-  simpa using b.strongDual.sum_repr φ
 
 end OrthonormalBasis
 
@@ -124,10 +122,12 @@ its adjoint. -/
   obtain ⟨y, rfl⟩ := (InnerProductSpace.toDual 𝕜 F).surjective ψ
   have h₁ : precomp 𝕜 (adjoint T) (InnerProductSpace.toDual 𝕜 E x) =
       InnerProductSpace.toDual 𝕜 F (T x) := by
-    ext z; simp [adjoint_inner_right]
+    have h := innerSL_apply_comp x (adjoint T)
+    rw [adjoint_adjoint] at h
+    exact h
   have h₂ : precomp 𝕜 T (InnerProductSpace.toDual 𝕜 F y) =
-      InnerProductSpace.toDual 𝕜 E (adjoint T y) := by
-    ext z; simp [adjoint_inner_left]
+      InnerProductSpace.toDual 𝕜 E (adjoint T y) :=
+    innerSL_apply_comp y T
   rw [h₁, h₂, InnerProductSpace.inner_toDual_toDual, InnerProductSpace.inner_toDual_toDual,
     adjoint_inner_left]
 

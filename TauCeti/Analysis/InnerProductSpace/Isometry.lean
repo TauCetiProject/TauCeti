@@ -40,6 +40,8 @@ values of `g`, which equal the corresponding inner products in the source, where
 * `LinearIsometry.re_inner_map_map` and `LinearIsometryEquiv.re_inner_map_map` — a semilinear
   isometry preserves the real part of the inner product.
 * `LinearIsometry.inner_map_map_eq_conj` — a conjugate-linear isometry conjugates inner products.
+* `LinearIsometryEquiv.inner_map_map_eq_flip`: an antiunitary map exchanges the arguments of the
+  inner product.
 * `LinearIsometry.inner_map_comm_of_involutive` and
   `LinearIsometry.real_inner_map_comm_of_involutive` — an involution of this kind gives a
   symmetric pairing. Over the reals the symmetry holds for any involutive semilinear isometry.
@@ -181,5 +183,13 @@ theorem re_inner_map_map {𝕜 𝕜₂ E F : Type*} [RCLike 𝕜] [RCLike 𝕜�
     {σ' : 𝕜₂ →+* 𝕜} [RingHomInvPair σ σ'] [RingHomInvPair σ' σ] (f : E ≃ₛₗᵢ[σ] F) (x y : E) :
     RCLike.re ⟪f x, f y⟫_𝕜₂ = RCLike.re ⟪x, y⟫_𝕜 :=
   f.toLinearIsometry.re_inner_map_map x y
+
+variable {𝕜 E E' : Type*} [RCLike 𝕜] [SeminormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+  [SeminormedAddCommGroup E'] [InnerProductSpace 𝕜 E']
+
+/-- An antiunitary map exchanges the arguments of the inner product: `⟪J x, J y⟫ = ⟪y, x⟫`. -/
+@[simp]
+theorem inner_map_map_eq_flip (J : E ≃ₗᵢ⋆[𝕜] E') (x y : E) : ⟪J x, J y⟫_𝕜 = ⟪y, x⟫_𝕜 :=
+  (J.toLinearIsometry.inner_map_map_eq_conj x y).trans (inner_conj_symm y x)
 
 end LinearIsometryEquiv
