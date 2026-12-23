@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
+import TauCeti.Analysis.SpecificLimits.TruncatedRatio
 import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Remainder
 
 /-!
@@ -243,14 +244,7 @@ theorem tendsto_krikunNumber_ratio (p₀ p k : ℕ) :
     ((isEquivalent_krikunNumber p).comp_tendsto (tendsto_sub_atTop_nat k))).div
     ((IsEquivalent.refl (u := fun n : ℕ => (n : ℝ))).mul (isEquivalent_krikunNumber p₀))
   -- the asymptotic quotient tends to `C(p) / C(p₀) · (12√3)^(-k)`, since `(n - k) / n → 1`
-  have hq : Tendsto (fun n : ℕ => ((n - k : ℕ) : ℝ) / n) atTop (𝓝 1) := by
-    have := (tendsto_const_div_atTop_nhds_zero_nat (k : ℝ)).const_sub 1
-    rw [sub_zero] at this
-    refine this.congr' ?_
-    filter_upwards [eventually_gt_atTop k] with n hn
-    have hn0 : (0 : ℝ) < n := by exact_mod_cast Nat.zero_lt_of_lt hn
-    rw [Nat.cast_sub hn.le]
-    field_simp
+  have hq := tendsto_natCast_sub_div_natCast (𝕜 := ℝ) k
   have hlim : Tendsto (fun n : ℕ => krikunConstant p / krikunConstant p₀ * (12 * √3)⁻¹ ^ k *
       (((n - k : ℕ) : ℝ) / n) ^ (-(3 / 2 : ℝ))) atTop
       (𝓝 (krikunConstant p / krikunConstant p₀ * (12 * √3)⁻¹ ^ k)) := by

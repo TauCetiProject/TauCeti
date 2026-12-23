@@ -36,10 +36,10 @@ the number of sample points near zero on the unit circle.
 The normalization uses `AddCircle.haarAddCircle`, of total mass one, and the Fourier
 monomials of Mathlib. This is the positive kernel underlying Cesàro means of Fourier sums.
 
-The Fejér means `fejerMean` are finite Fourier polynomials for complex normed spaces, given
-by convolution with this kernel. For complex-valued inputs they preserve almost everywhere
-nonnegativity and converge in `L²`. Their triangular
-Fourier multipliers decrease every summable nonnegative weighted quadratic Fourier energy,
+The Fejér means `fejerMean` are finite Fourier polynomials for complex normed spaces and,
+for integrable inputs, equal convolution with this kernel. For complex-valued inputs they preserve
+almost everywhere nonnegativity; for square-integrable complex-valued inputs they converge in `L²`.
+Their triangular Fourier multipliers decrease every summable nonnegative weighted quadratic energy,
 and the approximating energies converge to that of the input. The weight `|n|` gives the
 energy of the Poisson generator, allowing positive polynomial approximation in its energy domain.
 
@@ -176,14 +176,6 @@ theorem ofReal_fejerKernel (N : ℕ) (x : AddCircle T) :
   simp only [map_sum, Finset.sum_mul, Finset.mul_sum, ← AddCircle.fourier_neg, sub_eq_add_neg,
     ← AddCircle.fourier_add]
   rw [Finset.sum_comm]
-
-private theorem natCast_sub_natAbs_eq_max (N : ℕ) (k : ℤ) :
-    ((N - k.natAbs : ℕ) : ℝ) = max 0 ((N : ℝ) - |(k : ℝ)|) := by
-  rw [← Int.cast_abs, ← Nat.cast_natAbs]
-  by_cases hk : k.natAbs ≤ N
-  · rw [Nat.cast_sub hk, max_eq_right (sub_nonneg.mpr (by exact_mod_cast hk))]
-  · rw [Nat.sub_eq_zero_of_le (le_of_not_ge hk), Nat.cast_zero,
-      max_eq_left (sub_nonpos.mpr (by exact_mod_cast le_of_not_ge hk))]
 
 /-- For `M ≤ K`, the triangular Fourier polynomial over `[-K, K]` equals `M` times the
 Fejér kernel `fejerKernel M x`. -/
@@ -432,13 +424,13 @@ theorem continuous_fejerMean (N : ℕ) (f : AddCircle T → E) : Continuous (fej
 
 /-- The zeroth-order Fejér mean vanishes. -/
 @[simp]
-theorem fejerMean_zero_order (f : AddCircle T → E) : fejerMean 0 f = 0 := by
+theorem fejerMean_zero_left (f : AddCircle T → E) : fejerMean 0 f = 0 := by
   ext x
   simp [fejerMean_def]
 
 /-- The Fejér mean of zero vanishes. -/
 @[simp]
-theorem fejerMean_zero (N : ℕ) : fejerMean (T := T) (E := E) N 0 = 0 := by
+theorem fejerMean_zero_right (N : ℕ) : fejerMean (T := T) (E := E) N 0 = 0 := by
   ext x
   simp [fejerMean_def, AddCircle.fourierCoeff]
 
@@ -479,7 +471,8 @@ theorem fourierCoeff_fejerMean [CompleteSpace E] (N : ℕ) (f : AddCircle T → 
     rw [Set.indicator_of_notMem hk]
     simp [Nat.sub_eq_zero_of_le hNk]
 
-/-- Fejér means are convolutions with the nonnegative normalized Fejér kernels. -/
+/-- The Fejér mean of an integrable function is its convolution with the nonnegative
+Fejér kernel. -/
 theorem fejerMean_eq_integral (N : ℕ) {f : AddCircle T → E}
     (hf : Integrable f haarAddCircle) (x : AddCircle T) :
     fejerMean N f x = ∫ t : AddCircle T, (fejerKernel N t : ℂ) • f (x - t) ∂haarAddCircle := by
@@ -522,7 +515,7 @@ theorem norm_fourierCoeff_fejerMean_le (N : ℕ) (f : AddCircle T → E) (k : �
     ‖AddCircle.fourierCoeff (fejerMean N f) k‖ ≤ ‖AddCircle.fourierCoeff f k‖ := by
   rw [fourierCoeff_fejerMean, norm_smul]
   exact mul_le_of_le_one_left (norm_nonneg _)
-    (norm_natCast_sub_div_natCast_bounds (𝕜 := ℂ) N k.natAbs).1
+    (norm_natCast_sub_div_natCast_le_one (𝕜 := ℂ) N k.natAbs)
 
 /-- Fejér means do not increase any summable nonnegative weighted quadratic Fourier energy.
 Taking `w k = |k|` gives the energy of the Poisson generator. -/
@@ -569,9 +562,7 @@ theorem _root_.MeasureTheory.MemLp.tendsto_eLpNorm_fejerMean_sub {f : AddCircle 
       ((continuous_fejerMean N f).integrable_of_hasCompactSupport (.of_compactSpace _))
       (hf.integrable (by norm_num)), fourierCoeff_fejerMean, smul_eq_mul]
     ring
-  have hs : Summable fun k ↦ ‖AddCircle.fourierCoeff f k‖ ^ 2 := by
-    simpa only [AddCircle.fourierCoeff_congr_ae hf.coeFn_toLp] using
-      (AddCircle.hasSum_sq_fourierCoeff (hf.toLp f)).summable
+  have hs := hf.hasSum_sq_fourierCoeff.summable
   have hlim : Tendsto (fun N ↦ ∑' k,
       ‖AddCircle.fourierCoeff (fun x ↦ fejerMean N f x - f x) k‖ ^ 2) atTop (𝓝 0) := by
     simpa only [tsum_zero] using tendsto_tsum_of_dominated_convergence hs
@@ -583,15 +574,8 @@ theorem _root_.MeasureTheory.MemLp.tendsto_eLpNorm_fejerMean_sub {f : AddCircle 
         rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _), hcoeff, norm_mul]
         exact pow_le_pow_left₀ (by positivity)
           (mul_le_of_le_one_left (norm_nonneg _)
-            (norm_natCast_sub_div_natCast_bounds (𝕜 := ℂ) N k.natAbs).2) 2)
-  have hparseval (N : ℕ) : ∑' k,
-      ‖AddCircle.fourierCoeff (fun x ↦ fejerMean N f x - f x) k‖ ^ 2 =
-        ∫ x, ‖fejerMean N f x - f x‖ ^ 2 ∂haarAddCircle := by
-    have h := (AddCircle.hasSum_sq_fourierCoeff ((hmem N).toLp _)).tsum_eq
-    rw [AddCircle.fourierCoeff_congr_ae (hmem N).coeFn_toLp] at h
-    exact h.trans (integral_congr_ae ((hmem N).coeFn_toLp.mono fun x hx ↦ by
-      simpa only using congrArg (fun z : ℂ ↦ ‖z‖ ^ 2) hx))
-  simp_rw [hparseval] at hlim
+            (norm_natCast_sub_div_natCast_sub_one_le_one (𝕜 := ℂ) N k.natAbs)) 2)
+  simp_rw [fun N ↦ (hmem N).hasSum_sq_fourierCoeff.tsum_eq] at hlim
   have ht : Tendsto (fun N ↦ ENNReal.ofReal
       (Real.sqrt (∫ x, ‖fejerMean N f x - f x‖ ^ 2 ∂haarAddCircle))) atTop (𝓝 0) := by
     simpa only [Function.comp_def, Real.sqrt_zero, ENNReal.ofReal_zero] using

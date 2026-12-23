@@ -16,6 +16,7 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.Calculus.Deriv.Mobius
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.SlitPlane
+import TauCeti.Analysis.SpecificLimits.TruncatedRatio
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
@@ -844,14 +845,7 @@ theorem tendsto_natCast_cpow_neg_atTop {y : ℂ} (hy : 0 < y.re) :
 numbers `n`. -/
 theorem tendsto_natCast_sub_div_natCast_cpow (s : ℂ) (i : ℕ) :
     Tendsto (fun n : ℕ => (((n - i : ℕ) : ℂ) / n) ^ s) atTop (𝓝 1) := by
-  have hq : Tendsto (fun n : ℕ => ((n - i : ℕ) : ℝ) / n) atTop (𝓝 1) := by
-    have h := (tendsto_const_div_atTop_nhds_zero_nat (i : ℝ)).const_sub (1 : ℝ)
-    rw [sub_zero] at h
-    refine h.congr' ?_
-    filter_upwards [eventually_ge_atTop i, eventually_ne_atTop 0] with n hi hn
-    have hn' : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hn
-    rw [Nat.cast_sub hi]
-    field_simp
+  have hq := TauCeti.tendsto_natCast_sub_div_natCast (𝕜 := ℝ) i
   simpa using hq.ofReal.cpow (tendsto_const_nhds (x := s)) (by simp)
 
 /-- For `0 < re s`, `x ^ s` tends to `0` as the real number `x` tends to `0`. -/
