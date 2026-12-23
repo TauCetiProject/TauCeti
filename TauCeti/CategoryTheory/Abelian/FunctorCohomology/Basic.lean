@@ -18,6 +18,7 @@ public import TauCeti.CategoryTheory.Subfunctor.Basic
 public import TauCeti.CategoryTheory.Subfunctor.Image
 public import TauCeti.CategoryTheory.Yoneda
 
+import Mathlib.Algebra.Category.Grp.Zero
 import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
 import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Kernels
 
@@ -35,7 +36,9 @@ sends the generator of a point of `U` to the generator of the same point of `V`
 (`CategoryTheory.Subfunctor.whiskerRight_ι_free_comp_app_freeMk`). Points
 of `U` vanish in `ℤ[V] / ℤ[U]` (`CategoryTheory.Subfunctor.cokernel_π_free_app_freeMk_of_mem`), so
 the class of a point `y` is annihilated by every map moving `y` into `U`
-(`CategoryTheory.Subfunctor.preimage_le_annihilatorSubfunctor_cokernel`). Whether a functor out of
+(`CategoryTheory.Subfunctor.preimage_le_annihilatorSubfunctor_cokernel`), and `ℤ[V] / ℤ[U]` is zero
+at an object over which `U` contains every point of `V`
+(`CategoryTheory.Subfunctor.subsingleton_cokernel_free_obj`). Whether a functor out of
 `C ⥤ Type w` sends a monomorphism to an equivalence for `F` depends only on its range
 (`CategoryTheory.isExtEquivFor_map_iff_of_range_eq`). When `C` is essentially small these Ext groups
 exist by `CategoryTheory.Functor.isGrothendieckAbelian`.
@@ -120,6 +123,16 @@ lemma Subfunctor.cokernel_π_free_app_freeMk_of_mem {Y : C ⥤ Type w} (U : Subf
   have hcond := congrArg (fun g ↦ g.app d (AddCommGrpCat.freeMk ⟨y, hy⟩))
     (cokernel.condition (Functor.whiskerRight U.ι AddCommGrpCat.free))
   rwa [U.whiskerRight_ι_free_comp_app_freeMk] at hcond
+
+/-- In the relative free abelian functor `ℤ[Y] / ℤ[U]`, the group at an object `d` is zero if `U`
+contains every point of `Y` over `d`. -/
+lemma Subfunctor.subsingleton_cokernel_free_obj {Y : C ⥤ Type w} (U : Subfunctor Y) {d : C}
+    (h : ∀ y : Y.obj d, y ∈ U.obj d) :
+    Subsingleton ((cokernel (Functor.whiskerRight U.ι AddCommGrpCat.free)).obj d) := by
+  have h0 : (cokernel.π (Functor.whiskerRight U.ι AddCommGrpCat.free)).app d = 0 :=
+    AddCommGrpCat.free_hom_ext fun y ↦
+      U.cokernel_π_free_app_freeMk_of_mem (h y)
+  exact AddCommGrpCat.subsingleton_of_isZero (IsZero.of_epi_eq_zero _ h0)
 
 /-- Pushing a projected free generator `[y]` in `ℤ[Y] / ℤ[U]` along a morphism `f : c ⟶ d` gives
 `[Y.map f y]`. -/

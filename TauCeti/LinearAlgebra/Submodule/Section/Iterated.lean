@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Submodule.Section.Basic
-import TauCeti.LinearAlgebra.Submodule.Quotient
+import TauCeti.LinearAlgebra.LinearMap.Ker
 
 /-!
 # Taking two section factors successively

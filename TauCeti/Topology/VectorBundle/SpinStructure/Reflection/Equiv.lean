@@ -194,7 +194,7 @@ theorem precompIsometryPrecompIsometryEquiv_toEquiv_mk
   unfold precompIsometryPrecompIsometryEquiv
   refine (extendSpinCEquivOfEquivariant_toEquiv_mk ..).trans ?_
   rw [Extend.inl_def, Extend.compEquiv_mk, mul_one, Extend.congrEquiv_mk]
-  exact Extend.smul_mk _ _ _ _ _
+  exact Extend.op_smul_mk _ _ _ _ _
 
 /-- **Precomposing with the identity gives back the structure**: if `f` is the identity of
 `ℝⁿ`, then `s.precompIsometry f ≃ s`, by `[p, h] ↦ p · h`. The isometry is a variable with
