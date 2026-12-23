@@ -49,7 +49,8 @@ proves their basic properties.
   (`TauCeti.locallyIntegrableOn_and_totalVariationOn_ne_top_of_mem_reducedBoundary`), and in
   particular to be null-measurable on `Ω`
   (`TauCeti.nullMeasurableSet_restrict_of_mem_reducedBoundary`), so otherwise `∂*s` is empty
-  (`TauCeti.reducedBoundary_eq_empty_of_not`).
+  (`TauCeti.reducedBoundary_eq_empty_of_not`). In dimension zero there are no unit vectors, so
+  `∂*s` is empty (`TauCeti.reducedBoundary_eq_empty_of_finrank_eq_zero`).
 * Every point of the reduced boundary lies in the support of `|Dχ_s|`
   (`TauCeti.variationMeasure_preimage_closedBall_ne_zero`). Hence `s` has nonzero perimeter and
   positive measure in every small ball around it (`TauCeti.perimeter_ball_ne_zero`,
@@ -193,6 +194,15 @@ theorem reducedBoundary_eq_empty_of_not (h : ¬(LocallyIntegrableOn (s.indicator
     reducedBoundary μ Ω s = ∅ :=
   eq_empty_of_forall_notMem fun _ hx =>
     h (locallyIntegrableOn_and_totalVariationOn_ne_top_of_mem_reducedBoundary hx)
+
+/-- In dimension zero the reduced boundary is empty, since there are no unit vectors. -/
+theorem reducedBoundary_eq_empty_of_finrank_eq_zero (hn : Module.finrank ℝ E = 0) :
+    reducedBoundary μ Ω s = ∅ := by
+  have := Module.finrank_zero_iff.1 hn
+  refine eq_empty_of_forall_notMem fun x hx => ?_
+  obtain ⟨-, ν, hν, -⟩ := mem_reducedBoundary.1 hx
+  rw [Subsingleton.elim ν 0, norm_zero] at hν
+  exact zero_ne_one hν
 
 /-- A point of the reduced boundary forces `s` to be null-measurable on `Ω`. -/
 theorem nullMeasurableSet_restrict_of_mem_reducedBoundary (hx : x ∈ reducedBoundary μ Ω s) :

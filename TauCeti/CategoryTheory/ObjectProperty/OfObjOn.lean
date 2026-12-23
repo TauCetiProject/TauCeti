@@ -1,0 +1,47 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.CategoryTheory.ObjectProperty.ClosedUnderIsomorphisms
+public import Mathlib.Data.Set.Basic
+public import Mathlib.Data.Set.CoeSort
+public import Mathlib.Order.Monotone.Defs
+
+/-!
+# Objects of a family over a set of indices
+
+Taking the isomorphism closure of the restricted family gives the object property
+used to specify allowed factors in a filtration. It is monotone in the set of indices.
+-/
+
+public section
+
+namespace CategoryTheory.ObjectProperty
+
+variable {C : Type*} [Category* C] {I : Type*} (F : I → C)
+
+/-- Objects isomorphic to a member of the family with index in `s`. -/
+abbrev ofObjOn (s : Set I) : ObjectProperty C :=
+  (ofObj fun j : s ↦ F j).isoClosure
+
+/-- An allowed index and an isomorphism witness membership. -/
+theorem ofObjOn_iff {s : Set I} {M : C} :
+    ofObjOn F s M ↔ ∃ j ∈ s, Nonempty (M ≅ F j) := by
+  simp only [ofObjOn, prop_isoClosure_iff, ofObj_iff]
+  exact ⟨fun ⟨_, ⟨j, rfl⟩, e⟩ ↦ ⟨j, j.property, e⟩,
+    fun ⟨j, hj, e⟩ ↦ ⟨_, ⟨⟨j, hj⟩, rfl⟩, e⟩⟩
+
+/-- The family contains the object at any allowed index. -/
+theorem ofObjOn_apply {s : Set I} {j : I} (hj : j ∈ s) : ofObjOn F s (F j) :=
+  (ofObjOn_iff F).mpr ⟨j, hj, ⟨Iso.refl _⟩⟩
+
+/-- Enlarging the set of indices enlarges the class of objects. -/
+theorem ofObjOn_monotone : Monotone (ofObjOn F) := by
+  intro s t h M hM
+  obtain ⟨j, hj, e⟩ := (ofObjOn_iff F).mp hM
+  exact (ofObjOn_iff F).mpr ⟨j, h hj, e⟩
+
+end CategoryTheory.ObjectProperty

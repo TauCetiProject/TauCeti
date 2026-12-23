@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.VectorMeasure.Basic
 import Mathlib.Order.Cofinal
 import TauCeti.MeasureTheory.Measure.BooleanPartition
 import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
+import TauCeti.Order.Filter.AtTopBot.CompleteLattice
 
 /-!
 # Measurability and measure extensionality on ordered Borel spaces
@@ -45,6 +46,8 @@ soon as the open sets are measurable (`TauCeti.measurable_abs_of_measurableNeg`)
 * `TauCeti.measurableSet_le_of_preorder` and `TauCeti.measurableSet_lt_of_preorder` give
   measurability of the sets where one measurable function is weakly or strictly below another
   in a second-countable preorder with measurable open sets and closed order graph.
+* `TauCeti.aemeasurable_iSup_of_forall_biSup_le`: over a directed index whose filter `atTop` is
+  countably generated, a supremum is almost everywhere measurable when its running suprema are.
 * `TauCeti.measurable_abs_of_measurableNeg`: the absolute value is measurable on a linearly
   ordered additive group with measurable negation whose open sets are measurable.
 * `MeasureTheory.Measure.nullSingletonClass_map_abs`: the law of `|X|` has null singletons when
@@ -95,6 +98,24 @@ theorem measurable_iSup_of_isRightContinuous {ι β : Type*} [CompleteLinearOrde
     obtain ⟨i, hi⟩ := lt_iSup_iff.1 (mem_preimage.1 hx)
     exact Filter.mem_of_superset ((hf i x).preimage_mem_nhdsWithin (isOpen_Ioi.mem_nhds hi))
       fun y hy ↦ hy.trans_le (le_iSup (fun i ↦ f i y) i)
+
+/-- Let the index `ι` be a directed order whose filter `atTop` is countably generated. The supremum
+of a family of functions indexed by `ι`, with values in a complete second-countable linear order, is
+almost everywhere measurable as soon as its running suprema `⨆ t ≤ T, f t` are. The index need not
+be countable. -/
+theorem aemeasurable_iSup_of_forall_biSup_le {ι Ω β : Type*} [Preorder ι] [IsDirectedOrder ι]
+    [(Filter.atTop : Filter ι).IsCountablyGenerated] [CompleteLinearOrder β] [TopologicalSpace β]
+    [OrderTopology β] [SecondCountableTopology β] [MeasurableSpace β] [BorelSpace β]
+    [MeasurableSpace Ω] {μ : MeasureTheory.Measure Ω} {f : ι → Ω → β}
+    (hf : ∀ T, AEMeasurable (fun ω ↦ ⨆ t ≤ T, f t ω) μ) :
+    AEMeasurable (fun ω ↦ ⨆ t, f t ω) μ := by
+  cases isEmpty_or_nonempty ι
+  · simp
+  obtain ⟨u, -, -, h⟩ := exists_seq_iSup_eq_iSup_biSup_le f
+  replace h : (fun ω ↦ ⨆ t, f t ω) = fun ω ↦ ⨆ n, ⨆ t ≤ u n, f t ω := by
+    simpa only [funext_iff, iSup_apply] using h
+  rw [h]
+  exact AEMeasurable.iSup fun n ↦ hf (u n)
 
 /-- The absolute value on a linearly ordered additive group with measurable negation and an
 order-closed, second-countable topology whose open sets are measurable is measurable. Unlike

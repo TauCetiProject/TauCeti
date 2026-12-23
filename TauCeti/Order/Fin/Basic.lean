@@ -48,6 +48,8 @@ and records that the embedded indices `Fin.castLE` form an initial segment.
 * `Fin.isLowerSet_range_castLE`: the image of `Fin.castLE` is an initial segment.
 * `Fin.isLowerSet_iff_exists_eq_setOf_val_lt`: the lower sets of `Fin n` are the initial
   segments `{i | i < m}`.
+* `Fin.exists_forall_iff_val_lt`: a property of the elements of `Fin n` which passes to smaller
+  elements holds exactly below some `k : Fin (n + 1)`.
 -/
 
 public section
@@ -190,6 +192,18 @@ theorem isLowerSet_iff_exists_eq_setOf_val_lt {n : ℕ} {s : Set (Fin n)} :
     · exact ⟨a, by ext i; simp⟩
   · rintro ⟨m, rfl⟩ i j hji hi
     exact (le_def.1 hji).trans_lt hi
+
+/-- A property of the elements of `Fin n` which passes to smaller elements holds exactly below some
+`k : Fin (n + 1)`. -/
+theorem exists_forall_iff_val_lt {n : ℕ} {Q : Fin n → Prop}
+    (hQ : ∀ ⦃i j⦄, i ≤ j → Q j → Q i) :
+    ∃ k : Fin (n + 1), ∀ j : Fin n, Q j ↔ j.val < k.val := by
+  obtain ⟨m, hm⟩ := isLowerSet_iff_exists_eq_setOf_val_lt.1
+    (show IsLowerSet {j | Q j} from fun _ _ h ↦ hQ h)
+  refine ⟨⟨min m n, by omega⟩, fun j ↦ (Set.ext_iff.1 hm j).trans ?_⟩
+  have := j.isLt
+  simp only [mem_ofPred_eq]
+  omega
 
 end Fin
 
