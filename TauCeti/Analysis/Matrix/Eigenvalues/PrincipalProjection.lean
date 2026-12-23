@@ -55,6 +55,8 @@ so the inequality reduces to `Finset.sum_mul_add_sum_compl_le`. Equality forces 
   `Matrix.IsHermitian.rank_principalProjection`,
   `Matrix.IsHermitian.trace_principalProjection_mul`: it is an orthogonal projection commuting
   with `S`, its rank is the number of eigenvalues at least `c`, and `tr (P S)` is their sum.
+* `Matrix.IsHermitian.principalProjection_eq_vecMulVec`: when exactly one eigenvalue is at least
+  `c`, it is `θ θᴴ` for a normalized eigenvector `θ` of that eigenvalue.
 * `IsStarProjection.re_trace_mul_le_re_trace_principalProjection_mul`,
   `IsStarProjection.mul_principalProjection_eq_of_re_trace_mul_le`: Ky Fan's inequality
   `Re tr (Q S) ≤ Re tr (P S)` for positive semidefinite `S` and star projections `Q` of rank at
@@ -159,6 +161,16 @@ theorem rank_principalProjection (hS : S.IsHermitian) (c : ℝ) :
     simp only [Set.indicator_apply, Set.mem_Ici, Pi.one_apply]
     split_ifs <;> simp
   exact_mod_cast h.symm.trans h'
+
+/-- If exactly one eigenvalue of `S`, counted with multiplicity, is at least `c`, the principal
+projection at the threshold `c` is the rank-one projection `θ θᴴ` for every eigenvector `θ` of `S`
+with eigenvalue at least `c` and `θᴴ θ = 1`. -/
+theorem principalProjection_eq_vecMulVec (hS : S.IsHermitian) {c : ℝ}
+    (hc : #{i | c ≤ hS.eigenvalues i} = 1) {γ : ℝ} {θ : κ → 𝕜} (hθ : S *ᵥ θ = (γ : 𝕜) • θ)
+    (hγ : c ≤ γ) (hnorm : star θ ⬝ᵥ θ = 1) : S.principalProjection c = vecMulVec θ (star θ) :=
+  (S.isStarProjection_principalProjection c).eq_vecMulVec_of_rank_eq_one
+    (by rw [hS.rank_principalProjection, hc])
+    (by simp [hS.principalProjection_mulVec_of_mulVec_eq_smul c hθ, hγ]) hnorm
 
 end IsHermitian
 

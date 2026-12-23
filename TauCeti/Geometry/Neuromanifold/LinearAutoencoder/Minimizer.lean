@@ -28,6 +28,8 @@ parameter `(A, B)` of the linear autoencoder of hidden width `p` is a global min
 square loss exactly when the network sends the data to their principal projections: `B A X = P X`.
 When `X` has rank `n` the condition reads `B A = P`, and the global minimizers form a single orbit
 of the general linear group `GL_p` acting by `(A, B) ↦ (C A, B C⁻¹)`.
+For hidden width one, when the largest eigenvalue of `Σ` is simple with unit eigenvector `θ`,
+the principal projection is `θ θᵀ` and the condition reads `B A X = θ θᵀ X`.
 
 Without a separating threshold the minimizers need not have a common product: for
 `X = diag(2, 2, 1)` and `p = 1` both `e₁ e₁ᵀ` and `u uᵀ`, `u = (3/5, 4/5, 0)`, are products `B A`
@@ -47,6 +49,9 @@ Pythagoras for `P` gives `Q X = P X`.
   least `p` eigenvalues are at least `c`, the loss is at least `tr (X Xᴴ) - tr (P X Xᴴ)`.
 * `TauCeti.Neuromanifold.isMinOn_linearAutoencoderLoss_iff`: if exactly `p` eigenvalues are at
   least `c`, the global minimizers are the parameters with `B A X = P X`.
+* `TauCeti.Neuromanifold.isMinOn_linearAutoencoderLoss_iff_vecMulVec`: for hidden width one and
+  a simple largest eigenvalue with unit eigenvector `θ`, the global minimizers are the parameters
+  with `B A X = θ θᵀ X`.
 * `TauCeti.Neuromanifold.isMinOn_linearAutoencoderLoss_iff_of_rank_eq`,
   `TauCeti.Neuromanifold.isMinOn_linearAutoencoderLoss_iff_glSetoid`: if moreover `X` has rank
   `n`, the global minimizers are the parameters with `B A = P`, and they form one `GL_p`-orbit.
@@ -184,5 +189,19 @@ theorem isMinOn_linearAutoencoderLoss_iff_glSetoid {X : Matrix (Fin n) ι ℝ} {
   rw [isMinOn_linearAutoencoderLoss_iff_of_rank_eq hc hX, ← h, ← identifiableAt_iff.1 hid q',
     linearAutoencoder_apply, linearAutoencoder_apply]
   exact mulVec_injective.eq_iff.symm
+
+/-- **The global minimizers for one hidden unit.** Let `θ` be a unit eigenvector of `X Xᴴ` for an
+eigenvalue `γ` such that exactly one eigenvalue of `X Xᴴ`, counted with multiplicity, is at least
+`γ`, so that `γ` is the largest eigenvalue and it is simple. Then a parameter `(A, B)` of the
+linear autoencoder of hidden width one is a global minimizer of the square loss exactly when
+`B A X = θ θᵀ X`. -/
+theorem isMinOn_linearAutoencoderLoss_iff_vecMulVec {X : Matrix (Fin n) ι ℝ} {θ : Fin n → ℝ}
+    (hθ : θ ⬝ᵥ θ = 1) {γ : ℝ} (hγ : (X * Xᴴ) *ᵥ θ = γ • θ)
+    (hc : #{i | γ ≤ (isHermitian_mul_conjTranspose_self X).eigenvalues i} = 1)
+    {q : Matrix (Fin 1) (Fin n) ℝ × Matrix (Fin n) (Fin 1) ℝ} :
+    IsMinOn (linearAutoencoderLoss X) Set.univ q ↔ q.2 * q.1 * X = vecMulVec θ θ * X := by
+  rw [isMinOn_linearAutoencoderLoss_iff hc,
+    (isHermitian_mul_conjTranspose_self X).principalProjection_eq_vecMulVec hc
+      (by simpa using hγ) le_rfl (by simpa using hθ), star_trivial]
 
 end TauCeti.Neuromanifold
