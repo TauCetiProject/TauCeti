@@ -20,14 +20,12 @@ public import Mathlib.Topology.Algebra.Nonarchimedean.TotallyDisconnected
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Units
 import Mathlib.Analysis.SpecificLimits.Normed
 import Mathlib.NumberTheory.Padics.ProperSpace
-import Mathlib.NumberTheory.Padics.RingHoms
 import Mathlib.RingTheory.Filtration
 import Mathlib.RingTheory.Flat.Basic
 import Mathlib.Topology.Algebra.Algebra
 import Mathlib.Topology.Algebra.OpenSubgroup
 import TauCeti.Algebra.Algebra.Pi
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
-import TauCeti.NumberTheory.Padics.RingHoms
 import TauCeti.RingTheory.Norm.Congruence
 import TauCeti.RingTheory.NormTrace.BaseChange
 import TauCeti.RingTheory.NormTrace.Pi
@@ -384,8 +382,8 @@ private theorem isOpen_span_pow (r : ℕ) :
     IsOpen ((Ideal.span {(p : PadicIntegralAlgebra K p)} ^ r : Ideal (PadicIntegralAlgebra K p)) :
       Set (PadicIntegralAlgebra K p)) := by
   have h : IsOpen ((Ideal.span {(p : ℤ_[p])} ^ r : Ideal ℤ_[p]) : Set ℤ_[p]) := by
-    rw [Ideal.span_singleton_pow, ← PadicInt.ker_toZModPow]
-    exact (isOpen_discrete {0}).preimage (PadicInt.continuous_toZModPow r)
+    rw [Ideal.span_singleton_pow]
+    exact PadicInt.isOpen_span_pow r
   have h' := IsModuleTopology.isOpen_smul_top (M := PadicIntegralAlgebra K p) h
   rwa [← restrictScalars_span_pow, Submodule.coe_restrictScalars] at h'
 
