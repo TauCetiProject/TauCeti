@@ -11,6 +11,7 @@ import Mathlib.NumberTheory.NumberField.InfinitePlace.Embeddings
 import TauCeti.Algebra.BigOperators.ZPow
 import TauCeti.NumberTheory.GaussSum.JacobiTypeQuotient.Cyclotomic
 import TauCeti.NumberTheory.MulChar.Basic
+import TauCeti.NumberTheory.NumberField.Cyclotomic.PrimeFieldCharacter
 
 /-!
 # The distribution relation of Jacobi-type quotients

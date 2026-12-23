@@ -19,6 +19,7 @@ import TauCeti.NumberTheory.GaussSum.JacobiTypeQuotient.Distribution
 import TauCeti.NumberTheory.GaussSum.JacobiTypeQuotient.Valuation
 import TauCeti.NumberTheory.MulChar.Cyclic
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Over
+import TauCeti.NumberTheory.NumberField.Cyclotomic.PrimeFieldCharacter
 import TauCeti.NumberTheory.NumberField.PrimeIdeal
 import TauCeti.RingTheory.Valuation.Basic
 
@@ -188,7 +189,7 @@ theorem jacobiFamily_neg (c : ℕ) (ψ : AddChar (ZMod p) L) (x : AddCircle (1 :
   · rw [jacobiFamily_of_nsmul_ne_zero c ψ hx, inv_one,
       jacobiFamily_of_nsmul_ne_zero c ψ (by rwa [smul_neg, neg_ne_zero])]
 
-/-- Each value of the Jacobi family is nonzero. -/
+/-- If `ψ` is nontrivial, every value of the Jacobi family is nonzero. -/
 theorem jacobiFamily_ne_zero (c : ℕ) {ψ : AddChar (ZMod p) L} (hψ : ψ ≠ 1)
     (x : AddCircle (1 : ℚ)) : jacobiFamily c ψ S x ≠ 0 := by
   rw [jacobiFamily]
@@ -217,22 +218,19 @@ theorem map_jacobiFamily (c : ℕ) (ψ : AddChar (ZMod p) L) {M : ℕ} [NeZero M
     obtain ⟨k, hk⟩ := Nat.gcd_dvd_left M (p - 1)
     have : NeZero (M.gcd (p - 1)) := ⟨(Nat.gcd_pos_of_pos_left _ (NeZero.pos M)).ne'⟩
     refine map_jacobiFamily_of_dvd c ψ (Nat.gcd_dvd_right M (p - 1))
-      (addOrderOf_dvd_iff_nsmul_eq_zero.mp (Nat.dvd_gcd (addOrderOf_dvd_of_nsmul_eq_zero hx)
-        (addOrderOf_dvd_of_nsmul_eq_zero hxp)))
-      (hζ.pow (NeZero.pos M) (hk.trans (mul_comm _ _))) ?_
+      (gcd_nsmul_eq_zero.mpr ⟨hx, hxp⟩) (hζ.pow (NeZero.pos M) (hk.trans (mul_comm _ _))) ?_
     rw [map_pow, hσ, ← pow_mul, ← pow_mul, mul_comm]
   -- Otherwise neither `x` nor `a • x` is killed by `p - 1`, as `a` is prime to `M`.
   have ha : a.Coprime M :=
     (hζ.pow_iff_coprime (NeZero.pos M) a).mp (hσ ▸ hζ.map_of_injective σ.injective)
-  have hord : addOrderOf (a • x) = addOrderOf x := by
-    rw [(isOfFinAddOrder_iff_nsmul_eq_zero.mpr ⟨M, NeZero.pos M, hx⟩).addOrderOf_nsmul,
-      ((ha.coprime_dvd_right (addOrderOf_dvd_of_nsmul_eq_zero hx)).symm).gcd_eq_one, Nat.div_one]
+  have hord : addOrderOf (a • x) = addOrderOf x :=
+    (ha.coprime_dvd_right (addOrderOf_dvd_of_nsmul_eq_zero hx)).symm.addOrderOf_nsmul
   have hax : (p - 1) • (a • x) ≠ 0 := by
     rwa [Ne, ← addOrderOf_dvd_iff_nsmul_eq_zero, hord, addOrderOf_dvd_iff_nsmul_eq_zero]
   rw [jacobiFamily_of_nsmul_ne_zero c ψ hxp, jacobiFamily_of_nsmul_ne_zero c ψ hax, map_one]
 
-/-- **The norms of the Jacobi family.** Every value of the Jacobi family has absolute value `1`
-under every embedding into `ℂ`. -/
+/-- **The norms of the Jacobi family.** If `ψ` is nontrivial, every value of the Jacobi
+family has absolute value `1` under every embedding into `ℂ`. -/
 theorem norm_jacobiFamily (c : ℕ) {ψ : AddChar (ZMod p) L} (hψ : ψ ≠ 1) (φ : L →+* ℂ)
     (x : AddCircle (1 : ℚ)) : ‖φ (jacobiFamily c ψ S x)‖ = 1 := by
   rw [jacobiFamily]
@@ -360,8 +358,8 @@ variable {L Γ₀ : Type*} [Field L] [LinearOrderedCommGroupWithZero Γ₀] (v :
   {p : ℕ} [Fact p.Prime]
   {S : Additive (MulChar (ZMod p) L) ≃+ AddSubgroup.torsionBy (AddCircle (1 : ℚ)) ((p - 1 : ℕ) : ℤ)}
 
-/-- **The Jacobi family is a unit away from `p`.** At a valuation `v` with `v p = 1`, every value of
-the Jacobi family has valuation `1`. -/
+/-- **The Jacobi family is a unit away from `p`.** If `ψ` is nontrivial, then at a valuation `v`
+with `v p = 1` every value of the Jacobi family has valuation `1`. -/
 theorem map_jacobiFamily_eq_one (hv : v (p : L) = 1) (c : ℕ) {ψ : AddChar (ZMod p) L}
     (hψ : ψ ≠ 1) (x : AddCircle (1 : ℚ)) : v (jacobiFamily c ψ S x) = 1 := by
   rw [jacobiFamily]
@@ -370,8 +368,8 @@ theorem map_jacobiFamily_eq_one (hv : v (p : L) = 1) (c : ℕ) {ψ : AddChar (ZM
       (AddChar.IsPrimitive.of_ne_one hψ)
   · exact v.map_one
 
-/-- **The congruence of the Jacobi family at a prime `q ∣ p - 1`.** If `v q < 1` and `q b = 0`,
-then `J(x + b) / J(x)` is congruent to `1` at `v`. -/
+/-- **The congruence of the Jacobi family at a prime `q ∣ p - 1`.** If `ψ` is nontrivial,
+`v q < 1` and `q b = 0`, then `J(x + b) / J(x)` is congruent to `1` at `v`. -/
 theorem map_jacobiFamily_add_div_sub_one_lt_one {q : ℕ} (hq : q.Prime) (hqp : q ∣ p - 1)
     (hvq : v q < 1) (c : ℕ) {ψ : AddChar (ZMod p) L} (hψ : ψ ≠ 1) (x : AddCircle (1 : ℚ))
     {b : AddCircle (1 : ℚ)} (hb : q • b = 0) :
