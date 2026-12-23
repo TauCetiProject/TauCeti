@@ -185,7 +185,7 @@ theorem IsSobolevMap.memLpLocM_orientedJacobianAlong (hf : IsSobolevMap I J p f)
 
 /-- **Integrability of the Jacobian on compact sets.** For `f` in `W^{1,p}_loc(M, N)` with `n ≤ p`,
 the Jacobian of a weak differential is integrable on compact sets for the Riemannian volume. -/
-theorem IsSobolevMap.integrableOn_orientedJacobianAlong [T2Space M] [SecondCountableTopology M]
+theorem IsSobolevMap.integrableOn_orientedJacobianAlong [T2Space M] [LindelofSpace M]
     [MeasurableSpace M] [BorelSpace M] (hf : IsSobolevMap I J p f)
     (hDf : HasWeakMFDerivMap I J f Df) (hp : n ≤ p) {K : Set M} (hK : IsCompact K) :
     IntegrableOn (orientedJacobianAlong oM oN f Df) K (riemannianVolume I M) :=
