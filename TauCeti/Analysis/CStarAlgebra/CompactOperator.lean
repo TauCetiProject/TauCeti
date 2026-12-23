@@ -48,8 +48,8 @@ theorem isStrictlyPositive_compactOperator_iff_denseRange {h : compactOperatorId
         simpa using hv ⟨rankOne ℂ v v, mem_compactOperatorIdeal.mpr (isCompactOperator_rankOne v v)⟩
     rw [DenseRange]
     simpa using hsp.dense_range_of_isNondegenerate _ hπ
-  have hadj : ContinuousLinearMap.adjoint (h : H →L[ℂ] H) = h :=
-    congrArg Subtype.val hh.isSelfAdjoint.star_eq
+  have hadj : ContinuousLinearMap.adjoint (h : H →L[ℂ] H) = h := by
+    rw [← ContinuousLinearMap.star_eq_adjoint, ← TwoSidedIdeal.coe_star, hh.isSelfAdjoint.star_eq]
   -- The image in `H →L[ℂ] H` of the hereditary C⋆-subalgebra `closure (h * K(H) * h)`.
   let S := (hereditarySubalgebra h hh.isSelfAdjoint).map (compactOperatorIdeal ℂ H).starAlgHom
   have hS_closed : IsClosed (S : Set (H →L[ℂ] H)) := by
