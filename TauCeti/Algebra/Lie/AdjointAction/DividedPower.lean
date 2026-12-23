@@ -19,7 +19,8 @@ powers implies the relation for iterated commutators, in every characteristic.
 
 ## Main results
 
-* `TauCeti.LieAlgebra.ad_pow_apply_eq_zero_of_sum_eq_zero`.
+* `TauCeti.LieAlgebra.ad_pow_apply_eq_smul_sum`: the formula for `(ad x)ⁿ y`.
+* `TauCeti.LieAlgebra.ad_pow_apply_eq_zero_of_sum_eq_zero`: `(ad x)ⁿ y = 0` if the sum vanishes.
 -/
 
 public section
@@ -30,13 +31,13 @@ open Finset
 
 namespace TauCeti.LieAlgebra
 
-/-- If `n! aₙ = xⁿ` for every `n` and `∑_{r ≤ n} (-1)ʳ aᵣ y a_{n-r} = 0`, then `(ad x)ⁿ y = 0`. -/
-theorem ad_pow_apply_eq_zero_of_sum_eq_zero {S B : Type*} [CommRing S] [Ring B] [Algebra S B]
-    {x y : B} {a : ℕ → B}
-    (ha : ∀ n, n.factorial • a n = x ^ n) (n : ℕ)
-    (h : ∑ r ∈ range (n + 1), (-1 : ℤ) ^ r • (a r * y * a (n - r)) = 0) :
-    (LieAlgebra.ad S B x ^ n) y = 0 := by
-  rw [ad_pow_apply, ← smul_zero ((-1 : ℤ) ^ n * n.factorial), ← h, smul_sum]
+variable {S B : Type*} [CommRing S] [Ring B] [Algebra S B] {x : B} {a : ℕ → B} {n : ℕ}
+
+/-- If `r! aᵣ = xʳ` for every `r ≤ n`, then `(ad x)ⁿ y = (-1)ⁿ n! ∑_{r ≤ n} (-1)ʳ aᵣ y a_{n-r}`. -/
+theorem ad_pow_apply_eq_smul_sum (ha : ∀ r ≤ n, r.factorial • a r = x ^ r) (y : B) :
+    (LieAlgebra.ad S B x ^ n) y =
+      ((-1 : ℤ) ^ n * n.factorial) • ∑ r ∈ range (n + 1), (-1 : ℤ) ^ r • (a r * y * a (n - r)) := by
+  rw [ad_pow_apply, smul_sum]
   refine sum_congr rfl fun r hr => ?_
   have hrn : r ≤ n := Nat.lt_succ_iff.mp (mem_range.mp hr)
   have hsign : (-1 : ℤ) ^ (n - r) = (-1) ^ n * (-1) ^ r := by
@@ -45,9 +46,16 @@ theorem ad_pow_apply_eq_zero_of_sum_eq_zero {S B : Type*} [CommRing S] [Ring B] 
     rw [neg_pow, zsmul_eq_mul, Int.cast_pow, Int.cast_neg, Int.cast_one]
   have hfac : (n.factorial : ℤ) = n.choose r * r.factorial * (n - r).factorial := by
     exact_mod_cast (Nat.choose_mul_factorial_mul_factorial hrn).symm
-  rw [hneg, ← ha r, ← ha (n - r), hsign, hfac]
+  rw [hneg, ← ha r hrn, ← ha (n - r) (n.sub_le r), hsign, hfac]
   simp only [← natCast_zsmul, smul_mul_assoc, mul_smul_comm, smul_smul]
   congr 1
   ring
+
+/-- If `r! aᵣ = xʳ` for every `r ≤ n` and `∑_{r ≤ n} (-1)ʳ aᵣ y a_{n-r} = 0`, then
+`(ad x)ⁿ y = 0`. -/
+theorem ad_pow_apply_eq_zero_of_sum_eq_zero {y : B} (ha : ∀ r ≤ n, r.factorial • a r = x ^ r)
+    (h : ∑ r ∈ range (n + 1), (-1 : ℤ) ^ r • (a r * y * a (n - r)) = 0) :
+    (LieAlgebra.ad S B x ^ n) y = 0 := by
+  rw [ad_pow_apply_eq_smul_sum ha, h, smul_zero]
 
 end TauCeti.LieAlgebra

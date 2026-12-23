@@ -216,7 +216,7 @@ private theorem ad_pow_map_eq_zero (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) {
     rw [ha, quantumDividedPower_one (generic_pow K (D.symmetrizer_pos l)).sub_inv_ne_zero]
   rw [← ad_pow_succ_apply, ← D.serreLength_eq_toNat_add_one hij]
   refine LieAlgebra.ad_pow_apply_eq_zero_of_sum_eq_zero (a := fun n => φ (a i n))
-    (fun n => factorial_smul_map hR (D.symmetrizer_pos i) (ha i n) (h₁ i)) _ ?_
+    (fun n _ => factorial_smul_map hR (D.symmetrizer_pos i) (ha i n) (h₁ i)) ?_
   simp only [← map_mul, ← map_zsmul, ← map_sum]
   rw [← map_zero φ]
   refine congrArg φ (Subtype.ext ?_)
