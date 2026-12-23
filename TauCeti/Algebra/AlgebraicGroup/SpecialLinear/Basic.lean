@@ -169,8 +169,10 @@ theorem adjoin_range_map_genericMatrix :
   rw [hinv]
   exact (M.adjugate i j).property
 
-/-- The special-linear coordinate Hopf algebra bundled with its finite-type algebra property. -/
-noncomputable def finiteTypeCoordinateHopfAlgebra : FiniteTypeCommHopfAlgCat R :=
+/-- The special-linear coordinate Hopf algebra bundled with its finite-type algebra property.
+The body is exposed so that the points of the bundled object are those of `coordinateHopfAlgebra`,
+to which `pointsMulEquiv` applies. -/
+@[expose] noncomputable def finiteTypeCoordinateHopfAlgebra : FiniteTypeCommHopfAlgCat R :=
   FiniteTypeCommHopfAlgCat.quotient
     (⟨GeneralLinear.coordinateHopfAlgebra R n,
       inferInstanceAs (Algebra.FiniteType R (GeneralLinear.coordinateHopfAlgebra R n))⟩ :

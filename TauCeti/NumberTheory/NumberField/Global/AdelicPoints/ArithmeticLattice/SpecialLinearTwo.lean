@@ -42,22 +42,12 @@ namespace TauCeti
 open IntegralModel (SIntegerModel)
 
 /-- The coordinate Hopf algebra of `SL₂` over `ℚ`, as a finite type Hopf algebra. -/
-private noncomputable def coordSL2 : FiniteTypeCommHopfAlgCat.{0, 0} ℚ :=
-  ⟨SpecialLinear.coordinateHopfAlgebra ℚ 2,
-    inferInstanceAs (Algebra.FiniteType ℚ (SpecialLinear.coordinateHopfAlgebra ℚ 2))⟩
-
-private theorem semisimple_coordSL2 : semisimpleCommHopfAlgProperty ℚ coordSL2 := by
-  have h : coordSL2 = SpecialLinear.finiteTypeCoordinateHopfAlgebra ℚ 2 :=
-    CategoryTheory.ObjectProperty.FullSubcategory.ext
-      (SpecialLinear.finiteTypeCoordinateHopfAlgebra_obj ℚ 2).symm
-  exact h ▸ SpecialLinear.semisimpleCommHopfAlgProperty_finiteTypeCoordinateHopfAlgebra ℚ 2
+private noncomputable abbrev coordSL2 : FiniteTypeCommHopfAlgCat.{0, 0} ℚ :=
+  SpecialLinear.finiteTypeCoordinateHopfAlgebra ℚ 2
 
 /-- The real points of `SL₂`, as the topological group `SL(2, ℝ)`. -/
 private noncomputable def realPointsSL2 : WithConv (coordSL2 →ₐ[ℚ] ℝ) ≃ₜ* SL(2, ℝ) :=
   SpecialLinear.pointsContinuousMulEquiv (k := ℚ) (R := ℝ) 2
-
-private instance connectedSpace_realPointsSL2 : ConnectedSpace (WithConv (coordSL2 →ₐ[ℚ] ℝ)) :=
-  realPointsSL2.symm.surjective.connectedSpace realPointsSL2.symm.continuous
 
 /-- The projection `SL(2, ℝ) → PSL(2, ℝ)` from the real points of `SL₂`. -/
 private noncomputable def realPointsToPSL2 : WithConv (coordSL2 →ₐ[ℚ] ℝ) →ₜ* PSL(2, ℝ) :=
@@ -97,8 +87,9 @@ private theorem map_globalPointsSL2 :
 private theorem realPointsSL2_rationalToReal (g : WithConv (coordSL2 →ₐ[ℚ] ℚ)) :
     realPointsSL2 (AdelicPoints.rationalToReal ℚ coordSL2 g) =
       Matrix.SpecialLinearGroup.map (algebraMap ℚ ℝ) (rationalPointsSL2 g) :=
-  (SpecialLinear.pointsContinuousMulEquiv_apply (k := ℚ) (R := ℝ) 2 _).trans
-    (SpecialLinear.pointsMulEquiv_mapValue ℚ 2 (Algebra.ofId ℚ ℝ) g)
+  (SpecialLinear.pointsContinuousMulEquiv_apply (k := ℚ) (R := ℝ) 2 _).trans <|
+    AdelicPoints.rationalToReal_def ℚ coordSL2 ▸
+      SpecialLinear.pointsMulEquiv_mapValue ℚ 2 (Algebra.ofId ℚ ℝ) g
 
 /-- The image of `SL₂(ℤ)` in `PSL(2, ℝ)` is `PSL(2, ℤ)`. -/
 private theorem map_globalPointsSL2_realPointsToPSL2 :
@@ -130,11 +121,15 @@ open TauCeti
 /-- **`PSL(2, ℤ)` is an arithmetic lattice in `PSL(2, ℝ)`.** -/
 theorem isArithmeticLattice_range_psl2zToPSL2R :
     psl2zToPSL2R.range.IsArithmeticLattice (volume : Measure PSL(2, ℝ)) := by
+  have : ConnectedSpace (WithConv (coordSL2 →ₐ[ℚ] ℝ)) :=
+    SpecialLinear.instConnectedSpacePoints (k := ℚ) (K := ℝ) 2
   refine Subgroup.isArithmeticLattice_iff_commensurable_map_subtype.2
-    ⟨isLattice_range_psl2zToPSL2R, .ofSurjective coordSL2 semisimple_coordSL2 realPointsToPSL2
-      surjective_realPointsToPSL2 isCompact_ker_realPointsToPSL2, globalPointsSL2,
+    ⟨isLattice_range_psl2zToPSL2R, .ofSurjective coordSL2
+      (SpecialLinear.semisimpleCommHopfAlgProperty_finiteTypeCoordinateHopfAlgebra ℚ 2)
+      realPointsToPSL2 surjective_realPointsToPSL2 isCompact_ker_realPointsToPSL2, globalPointsSL2,
       isSArithmetic_globalPointsSL2, ?_⟩
-  rw [RationalSemisimpleCover.map_subtype_image_ofSurjective, map_globalPointsSL2_realPointsToPSL2]
+  rw [RationalSemisimpleQuotient.map_subtype_image_ofSurjective,
+    map_globalPointsSL2_realPointsToPSL2]
 
 /-- Every subgroup of `PSL(2, ℝ)` commensurable with `PSL(2, ℤ)` is an arithmetic lattice. -/
 theorem _root_.Subgroup.Commensurable.isArithmeticLattice_of_range_psl2zToPSL2R

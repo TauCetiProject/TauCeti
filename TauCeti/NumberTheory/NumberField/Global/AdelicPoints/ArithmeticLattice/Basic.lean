@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Semisimple.Basic
 public import TauCeti.MeasureTheory.Group.Lattice
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.SArithmetic.RealPoints
+import TauCeti.GroupTheory.Commensurable
+import TauCeti.MeasureTheory.Group.Conjugation
 import TauCeti.MeasureTheory.Group.Lattice.Commensurable
 import TauCeti.MeasureTheory.Group.Lattice.Map
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
@@ -27,8 +29,9 @@ required to be trivial: some arithmetic lattices need compact factors of `𝐇(�
 obtained from a group over a number field larger than `ℚ` by restriction of scalars and projection
 away from the compact archimedean factors.
 
-The pair `(𝐇, p)` is `TauCeti.RationalSemisimpleCover G`, and `p(Λ ∩ 𝐇(ℝ)⁰)` is
-`TauCeti.RationalSemisimpleCover.image`. The definition only uses the topological group structure
+The pair `(𝐇, p)` is `TauCeti.RationalSemisimpleQuotient G`, since `p` presents `G⁰` as the quotient
+of `𝐇(ℝ)⁰` by a compact normal subgroup, and `p(Λ ∩ 𝐇(ℝ)⁰)` is
+`TauCeti.RationalSemisimpleQuotient.image`. The definition only uses the topological group structure
 of `G`, so it is stated for topological groups. Arithmetic subgroups of `𝐇(ℚ)` are the
 `∅`-arithmetic subgroups of `TauCeti.AdelicPoints.IsSArithmetic` for the Dedekind domain `ℤ`.
 
@@ -36,20 +39,21 @@ The condition does not depend on the choice of `Λ`, and depends only on the com
 of `Γ`; it is preserved by isomorphisms of topological groups, in particular by automorphisms of
 `G`. When `G` has finitely many components it can be tested in `G` instead of `G⁰`.
 
-The group `p(Λ ∩ 𝐇(ℝ)⁰)` is always discrete in `G⁰`. By the theorem of Borel and Harish-Chandra it
-is a lattice there. That theorem is not available, so finite covolume of `Γ` is part of the
-definition here, as in the usual formulation, and is not derived from the other conditions.
+When `G` is Hausdorff and locally compact, the group `p(Λ ∩ 𝐇(ℝ)⁰)` is discrete in `G⁰`
+(`TauCeti.RationalSemisimpleQuotient.discreteTopology_image`). Finite covolume of `Γ` is part of the
+definition, as in the usual formulation.
 
 ## Main definitions
 
-* `TauCeti.RationalSemisimpleCover G`: a connected semisimple group `𝐇` over `ℚ` with a continuous
-  surjection `𝐇(ℝ)⁰ → G⁰` with compact kernel.
-* `TauCeti.RationalSemisimpleCover.image`: the subgroup `p(Λ ∩ 𝐇(ℝ)⁰)` of `G⁰`.
+* `TauCeti.RationalSemisimpleQuotient G`: a connected semisimple group `𝐇` over `ℚ` with a
+  continuous surjection `𝐇(ℝ)⁰ → G⁰` with compact kernel.
+* `TauCeti.RationalSemisimpleQuotient.image`: the subgroup `p(Λ ∩ 𝐇(ℝ)⁰)` of `G⁰`.
 * `Subgroup.IsArithmeticLattice Γ μ`: `Γ` is an arithmetic lattice for the Haar measure `μ`.
 
 ## Main results
 
-* `TauCeti.RationalSemisimpleCover.discreteTopology_image`: `p(Λ ∩ 𝐇(ℝ)⁰)` is discrete.
+* `TauCeti.RationalSemisimpleQuotient.discreteTopology_image`: `p(Λ ∩ 𝐇(ℝ)⁰)` is discrete, for
+  `G` Hausdorff and `G⁰` a Baire space.
 * `Subgroup.isArithmeticLattice_iff_forall`: independence of the arithmetic subgroup `Λ`.
 * `Subgroup.Commensurable.isArithmeticLattice_iff`: arithmeticity depends only on the
   commensurability class of the lattice.
@@ -77,10 +81,11 @@ variable {G G' : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [Group G'] [TopologicalSpace G'] [IsTopologicalGroup G']
 
 variable (G) in
-/-- A **rational semisimple cover** of a topological group `G`: a connected semisimple group `𝐇`
+/-- A **rational semisimple quotient** of a topological group `G`: a connected semisimple group `𝐇`
 over `ℚ` with a continuous surjective homomorphism `𝐇(ℝ)⁰ → G⁰` with compact kernel, where `⁰`
-denotes the identity component. -/
-structure RationalSemisimpleCover where
+denotes the identity component. It presents `G⁰` as a quotient of `𝐇(ℝ)⁰`; the kernel may have
+positive dimension, so the homomorphism need not be a covering. -/
+structure RationalSemisimpleQuotient where
   /-- The coordinate Hopf algebra of the group `𝐇`. -/
   coord : FiniteTypeCommHopfAlgCat.{0, 0} ℚ
   /-- The group `𝐇` is semisimple; this includes that it is connected. -/
@@ -93,9 +98,9 @@ structure RationalSemisimpleCover where
   isCompact_ker_hom : IsCompact
     (hom.toMonoidHom.ker : Set (connectedComponentOfOne (WithConv (coord →ₐ[ℚ] ℝ))))
 
-namespace RationalSemisimpleCover
+namespace RationalSemisimpleQuotient
 
-variable (C : RationalSemisimpleCover G) {Λ Λ' : Subgroup (WithConv (C.coord →ₐ[ℚ] ℚ))}
+variable (C : RationalSemisimpleQuotient G) {Λ Λ' : Subgroup (WithConv (C.coord →ₐ[ℚ] ℚ))}
 
 /-- The subgroup `p(Λ ∩ 𝐇(ℝ)⁰)` of `G⁰` attached to a subgroup `Λ` of `𝐇(ℚ)`. -/
 noncomputable def image (Λ : Subgroup (WithConv (C.coord →ₐ[ℚ] ℚ))) :
@@ -103,7 +108,7 @@ noncomputable def image (Λ : Subgroup (WithConv (C.coord →ₐ[ℚ] ℚ))) :
   ((Λ.map (rationalToReal ℚ C.coord)).subgroupOf (connectedComponentOfOne _)).map
     C.hom.toMonoidHom
 
-/-- The definition of `RationalSemisimpleCover.image`. -/
+/-- The definition of `RationalSemisimpleQuotient.image`. -/
 theorem image_def (Λ : Subgroup (WithConv (C.coord →ₐ[ℚ] ℚ))) :
     C.image Λ = ((Λ.map (rationalToReal ℚ C.coord)).subgroupOf
       (connectedComponentOfOne _)).map C.hom.toMonoidHom :=
@@ -139,17 +144,19 @@ theorem _root_.TauCeti.AdelicPoints.IsSArithmetic.commensurable_image
     (h : IsSArithmetic (∅ : Set (HeightOneSpectrum ℤ)) Λ)
     (h' : IsSArithmetic (∅ : Set (HeightOneSpectrum ℤ)) Λ') :
     (C.image Λ).Commensurable (C.image Λ') :=
+  -- `IsSArithmetic.commensurable` needs the rings of integers of the completions of `ℚ` to be
+  -- compact, an instance supplied by the import `AdicValuation.ValuativeRel`.
   C.commensurable_image (h.commensurable h')
 
-/-- The group of a rational semisimple cover has an arithmetic subgroup. -/
+/-- The group of a rational semisimple quotient has an arithmetic subgroup. -/
 theorem exists_isSArithmetic :
     ∃ Λ : Subgroup (WithConv (C.coord →ₐ[ℚ] ℚ)),
       IsSArithmetic (∅ : Set (HeightOneSpectrum ℤ)) Λ :=
   let ⟨M⟩ := IntegralModel.SIntegerModel.nonempty (R := ℤ) (K := ℚ) (H := C.coord) ∅
   ⟨_, M.isSArithmetic_globalPoints subset_rfl⟩
 
-/-- The homomorphism `𝐇(ℝ)⁰ → G⁰` of a rational semisimple cover is proper when `G` is Hausdorff and
-`G⁰` is a Baire space, for instance when `G` is locally compact: it is open by the open mapping
+/-- The homomorphism `𝐇(ℝ)⁰ → G⁰` of a rational semisimple quotient is proper when `G` is Hausdorff
+and `G⁰` is a Baire space, for instance when `G` is locally compact: it is open by the open mapping
 theorem, and its kernel is compact. -/
 theorem isProperMap_hom [T2Space G] [BaireSpace (connectedComponentOfOne G)] :
     IsProperMap C.hom := by
@@ -170,12 +177,12 @@ theorem discreteTopology_image [T2Space G] [BaireSpace (connectedComponentOfOne 
   exact C.isProperMap_hom.isClosedMap.discreteTopology_subgroup_map
 
 /-- A continuous surjective homomorphism `f : 𝐇(ℝ) → G` with compact kernel, for a connected
-semisimple group `𝐇` over `ℚ` with `𝐇(ℝ)` connected, is a rational semisimple cover of `G`. -/
+semisimple group `𝐇` over `ℚ` with `𝐇(ℝ)` connected, is a rational semisimple quotient of `G`. -/
 @[expose] noncomputable def ofSurjective (H : FiniteTypeCommHopfAlgCat.{0, 0} ℚ)
     (hH : semisimpleCommHopfAlgProperty ℚ H) [ConnectedSpace (WithConv (H →ₐ[ℚ] ℝ))]
     (f : WithConv (H →ₐ[ℚ] ℝ) →ₜ* G) (hf : Function.Surjective f)
     (hk : IsCompact (f.toMonoidHom.ker : Set (WithConv (H →ₐ[ℚ] ℝ)))) :
-    RationalSemisimpleCover G where
+    RationalSemisimpleQuotient G where
   coord := H
   semisimple := hH
   hom :=
@@ -191,7 +198,7 @@ semisimple group `𝐇` over `ℚ` with `𝐇(ℝ)` connected, is a rational sem
     ext x
     simp
 
-/-- The coordinate Hopf algebra of the cover given by a surjection from the real points. -/
+/-- The coordinate Hopf algebra of the quotient given by a surjection from the real points. -/
 @[simp]
 theorem ofSurjective_coord (H : FiniteTypeCommHopfAlgCat.{0, 0} ℚ)
     (hH : semisimpleCommHopfAlgProperty ℚ H) [ConnectedSpace (WithConv (H →ₐ[ℚ] ℝ))]
@@ -200,7 +207,7 @@ theorem ofSurjective_coord (H : FiniteTypeCommHopfAlgCat.{0, 0} ℚ)
     (ofSurjective H hH f hf hk).coord = H :=
   (rfl)
 
-/-- The homomorphism of the cover given by a surjection `f` from the real points acts as `f`. -/
+/-- The homomorphism of the quotient given by a surjection `f` from the real points acts as `f`. -/
 @[simp]
 theorem coe_ofSurjective_hom_apply (H : FiniteTypeCommHopfAlgCat.{0, 0} ℚ)
     (hH : semisimpleCommHopfAlgProperty ℚ H) [ConnectedSpace (WithConv (H →ₐ[ℚ] ℝ))]
@@ -210,7 +217,7 @@ theorem coe_ofSurjective_hom_apply (H : FiniteTypeCommHopfAlgCat.{0, 0} ℚ)
     ((ofSurjective H hH f hf hk).hom x : G) = f x :=
   (rfl)
 
-/-- In the cover given by `f : 𝐇(ℝ) → G`, the image of `Λ` is `f(Λ)`. -/
+/-- In the quotient given by `f : 𝐇(ℝ) → G`, the image of `Λ` is `f(Λ)`. -/
 theorem map_subtype_image_ofSurjective (H : FiniteTypeCommHopfAlgCat.{0, 0} ℚ)
     (hH : semisimpleCommHopfAlgProperty ℚ H) [ConnectedSpace (WithConv (H →ₐ[ℚ] ℝ))]
     (f : WithConv (H →ₐ[ℚ] ℝ) →ₜ* G) (hf : Function.Surjective f)
@@ -226,8 +233,8 @@ theorem map_subtype_image_ofSurjective (H : FiniteTypeCommHopfAlgCat.{0, 0} ℚ)
     have hx' : x ∈ connectedComponentOfOne (WithConv (H →ₐ[ℚ] ℝ)) := by simp
     exact ⟨_, ⟨⟨x, hx'⟩, hx, rfl⟩, rfl⟩
 
-/-- Transport of a rational semisimple cover along an isomorphism of topological groups. -/
-@[expose] noncomputable def map (e : G ≃ₜ* G') : RationalSemisimpleCover G' where
+/-- Transport of a rational semisimple quotient along an isomorphism of topological groups. -/
+@[expose] noncomputable def map (e : G ≃ₜ* G') : RationalSemisimpleQuotient G' where
   coord := C.coord
   semisimple := C.semisimple
   hom := (ContinuousMonoidHom.ofClass e.connectedComponentOfOneCongr).comp C.hom
@@ -238,25 +245,25 @@ theorem map_subtype_image_ofSurjective (H : FiniteTypeCommHopfAlgCat.{0, 0} ℚ)
       MonoidHom.ker_mulEquiv_comp C.hom.toMonoidHom e.connectedComponentOfOneCongr.toMulEquiv
     exact h ▸ C.isCompact_ker_hom
 
-/-- The coordinate Hopf algebra of a transported cover is unchanged. -/
+/-- The coordinate Hopf algebra of a transported quotient is unchanged. -/
 @[simp]
 theorem map_coord (e : G ≃ₜ* G') : (C.map e).coord = C.coord :=
   (rfl)
 
-/-- The homomorphism of a transported cover is the original one followed by the isomorphism of
-identity components. -/
+/-- The homomorphism of a transported quotient is the original one followed by the isomorphism
+of identity components. -/
 @[simp]
 theorem map_hom_apply (e : G ≃ₜ* G') (x : connectedComponentOfOne (WithConv (C.coord →ₐ[ℚ] ℝ))) :
     (C.map e).hom x = e.connectedComponentOfOneCongr (C.hom x) :=
   (rfl)
 
-/-- Images in a transported cover are the transported images. -/
+/-- Images in a transported quotient are the transported images. -/
 theorem image_map (e : G ≃ₜ* G') (Λ : Subgroup (WithConv (C.coord →ₐ[ℚ] ℚ))) :
     (C.map e).image Λ =
       (C.image Λ).map (e.connectedComponentOfOneCongr : _ →* connectedComponentOfOne G') :=
   (Subgroup.map_map _ _ _).symm
 
-end RationalSemisimpleCover
+end RationalSemisimpleQuotient
 
 end TauCeti
 
@@ -278,16 +285,16 @@ Any arithmetic subgroup `Λ` of `𝐇(ℚ)` may be used (`Subgroup.isArithmeticL
 the choice of Haar measure does not matter (`Subgroup.IsArithmeticLattice.of_isHaarMeasure`). -/
 structure IsArithmeticLattice (Γ : Subgroup G) (μ : Measure G) : Prop extends Γ.IsLattice μ where
   /-- The lattice comes from an arithmetic subgroup of a semisimple group over `ℚ`. -/
-  exists_commensurable_image : ∃ (C : RationalSemisimpleCover G)
+  exists_commensurable_image : ∃ (C : RationalSemisimpleQuotient G)
     (Λ : Subgroup (WithConv (C.coord →ₐ[ℚ] ℚ))),
       IsSArithmetic (∅ : Set (HeightOneSpectrum ℤ)) Λ ∧
         (C.image Λ).Commensurable (Γ.subgroupOf (connectedComponentOfOne G))
 
 /-- **Independence of the arithmetic subgroup.** A lattice `Γ` is arithmetic exactly when there is
-a rational semisimple cover `(𝐇, p)` of `G` such that, for every arithmetic subgroup `Λ` of
+a rational semisimple quotient `(𝐇, p)` of `G` such that, for every arithmetic subgroup `Λ` of
 `𝐇(ℚ)`, the group `p(Λ ∩ 𝐇(ℝ)⁰)` is commensurable with `Γ ∩ G⁰`. -/
 theorem isArithmeticLattice_iff_forall :
-    Γ.IsArithmeticLattice μ ↔ Γ.IsLattice μ ∧ ∃ C : RationalSemisimpleCover G,
+    Γ.IsArithmeticLattice μ ↔ Γ.IsLattice μ ∧ ∃ C : RationalSemisimpleQuotient G,
       ∀ Λ : Subgroup (WithConv (C.coord →ₐ[ℚ] ℚ)),
         IsSArithmetic (∅ : Set (HeightOneSpectrum ℤ)) Λ →
           (C.image Λ).Commensurable (Γ.subgroupOf (connectedComponentOfOne G)) :=
@@ -324,18 +331,17 @@ end Commensurable
 
 /-- **Arithmeticity tested in the whole group.** If `G` has finitely many connected components, a
 lattice `Γ` is arithmetic exactly when it is commensurable, as a subgroup of `G`, with
-`p(Λ ∩ 𝐇(ℝ)⁰)` for some rational semisimple cover `(𝐇, p)` and some arithmetic subgroup `Λ`. -/
+`p(Λ ∩ 𝐇(ℝ)⁰)` for some rational semisimple quotient `(𝐇, p)` and some arithmetic subgroup `Λ`. -/
 theorem isArithmeticLattice_iff_commensurable_map_subtype [Finite (ConnectedComponents G)] :
-    Γ.IsArithmeticLattice μ ↔ Γ.IsLattice μ ∧ ∃ (C : RationalSemisimpleCover G)
+    Γ.IsArithmeticLattice μ ↔ Γ.IsLattice μ ∧ ∃ (C : RationalSemisimpleQuotient G)
       (Λ : Subgroup (WithConv (C.coord →ₐ[ℚ] ℚ))),
         IsSArithmetic (∅ : Set (HeightOneSpectrum ℤ)) Λ ∧
           ((C.image Λ).map (connectedComponentOfOne G).subtype).Commensurable Γ := by
   have hΓ : ((Γ.subgroupOf (connectedComponentOfOne G)).map
       (connectedComponentOfOne G).subtype).Commensurable Γ := by
     rw [subgroupOf_map_subtype]
-    refine ⟨⟨?_⟩, isFiniteRelIndex_of_le_left (H := Γ ⊓ connectedComponentOfOne G) _ inf_le_left⟩
-    rw [inf_relIndex_left]
-    exact isFiniteRelIndex_of_finiteIndex.relIndex_ne_zero
+    simpa using (Commensurable.refl Γ).inf (Commensurable.top_right_iff.2
+      (inferInstance : (connectedComponentOfOne G).FiniteIndex))
   have key (Δ : Subgroup (connectedComponentOfOne G)) :
       Δ.Commensurable (Γ.subgroupOf (connectedComponentOfOne G)) ↔
         (Δ.map (connectedComponentOfOne G).subtype).Commensurable Γ := by
@@ -364,11 +370,10 @@ theorem IsArithmeticLattice.map_conj (h : Γ.IsArithmeticLattice μ) (g : G) :
   have := h.isMulRightInvariant
   have hg : (MulAut.conj g : G →* G) = (ContinuousAut.conj g : G →* G) :=
     MonoidHom.ext fun x ↦ (ContinuousAut.conj_apply g x).symm
-  -- Conjugation is a left translation followed by a right translation, so it preserves `μ`.
   have hμ : μ.map (ContinuousAut.conj g) = μ := by
-    rw [show ⇑(ContinuousAut.conj g) = (· * g⁻¹) ∘ (g * ·) from
+    rw [show ⇑(ContinuousAut.conj g) = fun x ↦ g * x * g⁻¹ from
       funext (ContinuousAut.conj_apply g)]
-    exact ((measurePreserving_mul_right μ g⁻¹).comp (measurePreserving_mul_left μ g)).map_eq
+    exact (measurePreserving_conj μ g).map_eq
   simpa only [hg, hμ] using h.map (ContinuousAut.conj g)
 
 /-- **An isomorphism of topological groups preserves and reflects arithmetic lattices.** The Haar
@@ -377,14 +382,10 @@ stable under the automorphisms of `G`. -/
 theorem _root_.ContinuousMulEquiv.isArithmeticLattice_map_iff [LocallyCompactSpace G]
     [SecondCountableTopology G] (e : G ≃ₜ* G') [μ.IsHaarMeasure] {ν : Measure G'}
     [ν.IsHaarMeasure] :
-    (Γ.map (e : G →* G')).IsArithmeticLattice ν ↔ Γ.IsArithmeticLattice μ := by
-  have : LocallyCompactSpace G' := e.symm.toHomeomorph.isClosedEmbedding.locallyCompactSpace
-  have : SecondCountableTopology G' := e.symm.toHomeomorph.secondCountableTopology
-  refine ⟨fun h ↦ ?_, fun h ↦ (h.map e).of_isHaarMeasure⟩
-  have h' := (h.map e.symm).of_isHaarMeasure (ν := μ)
-  have he : (Γ.map (e : G →* G')).map (e.symm : G' →* G) = Γ :=
-    (map_symm_eq_iff_map_eq (e := e.toMulEquiv) Γ).mpr rfl
-  rwa [he] at h'
+    (Γ.map (e : G →* G')).IsArithmeticLattice ν ↔ Γ.IsArithmeticLattice μ :=
+  e.map_iff_of_isHaarMeasure (P := IsArithmeticLattice) (P' := IsArithmeticLattice)
+    (fun h ↦ h.map e) (fun h ↦ h.map e.symm) (fun h ↦ h.of_isHaarMeasure)
+    fun h ↦ h.of_isHaarMeasure
 
 end Map
 

@@ -142,7 +142,7 @@ noncomputable def infiniteDiagonal : WithConv (H →ₐ[K] K) →* InfinitePoint
 
 /-- The inclusion `G(K) → G(ℝ)` of the rational points of `G = Spec H` over a field `K` embedded
 in `ℝ`. -/
-noncomputable abbrev rationalToReal [Algebra K ℝ] : WithConv (H →ₐ[K] K) →* WithConv (H →ₐ[K] ℝ) :=
+noncomputable def rationalToReal [Algebra K ℝ] : WithConv (H →ₐ[K] K) →* WithConv (H →ₐ[K] ℝ) :=
   AlgHom.mapValue (Algebra.ofId K ℝ)
 
 /-- The rational diagonal is change of coefficients along the diagonal embedding `K → 𝔸_K`. -/
@@ -156,6 +156,11 @@ theorem finiteDiagonal_def :
 theorem infiniteDiagonal_def :
     infiniteDiagonal K H = AlgHom.mapValue (Algebra.ofId K (InfiniteAdeleRing K)) := (rfl)
 
+/-- The inclusion of the rational points in the real points is change of coefficients along
+`K → ℝ`. -/
+theorem rationalToReal_def [Algebra K ℝ] :
+    rationalToReal K H = AlgHom.mapValue (Algebra.ofId K ℝ) := (rfl)
+
 variable {R K H}
 
 /-- The rational diagonal is post-composition with the structure map `K → 𝔸_K`. -/
@@ -167,6 +172,12 @@ theorem diagonal_eq_mapValue :
 theorem diagonal_apply_apply (g : WithConv (H →ₐ[K] K)) (h : H) :
     diagonal R K H g h = algebraMap K (AdeleRing R K) (g h) := by
   simp [diagonal]
+
+/-- The real point attached to a rational point `g` is `g` followed by the embedding `K → ℝ`. -/
+@[simp]
+theorem rationalToReal_apply [Algebra K ℝ] (g : WithConv (H →ₐ[K] K)) :
+    (rationalToReal K H g).ofConv = (Algebra.ofId K ℝ).comp g.ofConv := by
+  simp [rationalToReal]
 
 @[simp]
 theorem finiteDiagonal_apply_apply (g : WithConv (H →ₐ[K] K)) (h : H) :

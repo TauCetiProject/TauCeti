@@ -9,18 +9,22 @@ public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Basic
 public import TauCeti.Topology.Algebra.PointTopology.Group
 public import Mathlib.Topology.Algebra.Group.Matrix
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Topology
+import TauCeti.Topology.Algebra.Matrix.SpecialLinearGroup.Connected
 
 /-!
 # The topology on the points of `SLₙ`
 
 For a commutative topological ring `R`, the points of `SLₙ` with values in `R`, with the point
 topology, are the topological group `SL(n, R)` of matrices of determinant one, with the topology of
-their entries. Both are embedded in the points of `GLₙ`.
+their entries. Both are embedded in the points of `GLₙ`. Over a connected topological field, such as
+`ℝ`, the points of `SLₙ` are therefore connected.
 
 ## Main declarations
 
 * `TauCeti.SpecialLinear.pointsContinuousMulEquiv`: `TauCeti.SpecialLinear.pointsMulEquiv` as an
   isomorphism of topological groups.
+* `TauCeti.SpecialLinear.instConnectedSpacePoints`: the points of `SLₙ` over a connected topological
+  field are connected.
 
 ## References
 
@@ -80,5 +84,12 @@ theorem pointsContinuousMulEquiv_apply (x : WithConv (coordinateHopfAlgebra k n 
 theorem pointsContinuousMulEquiv_symm_apply (M : Matrix.SpecialLinearGroup (Fin n) R) :
     (pointsContinuousMulEquiv (k := k) n).symm M = (pointsMulEquiv (A := R) k n).symm M :=
   (rfl)
+
+/-- **The points of `SLₙ` over a connected topological field are connected.** -/
+instance instConnectedSpacePoints {K : Type*} [Field K] [Algebra k K] [TopologicalSpace K]
+    [IsTopologicalRing K] [PreconnectedSpace K] :
+    ConnectedSpace (WithConv (coordinateHopfAlgebra k n →ₐ[k] K)) :=
+  let e := pointsContinuousMulEquiv (k := k) (R := K) n
+  e.symm.surjective.connectedSpace e.symm.continuous
 
 end TauCeti.SpecialLinear

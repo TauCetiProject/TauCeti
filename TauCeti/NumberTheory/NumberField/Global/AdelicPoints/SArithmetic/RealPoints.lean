@@ -56,10 +56,8 @@ theorem IsSArithmetic.inf_comap_connectedComponentOfOne {R : Type*} [CommRing R]
       (rationalToReal K H)) := by
   have := hΓ.finiteType
   have : (Γ ⊓ (Subgroup.connectedComponentOfOne (WithConv (H →ₐ[K] ℝ))).comap
-      (rationalToReal K H)).IsFiniteRelIndex Γ := by
-    refine ⟨?_⟩
-    rw [Subgroup.inf_relIndex_left]
-    exact (Subgroup.isFiniteRelIndex_of_finiteIndex).relIndex_ne_zero
+      (rationalToReal K H)).IsFiniteRelIndex Γ :=
+    (inferInstance : Γ.IsFiniteRelIndex Γ).inf Subgroup.isFiniteRelIndex_of_finiteIndex
   exact hΓ.of_le inf_le_left
 
 variable {H : Type} [CommRing H] [HopfAlgebra ℚ H]
@@ -81,6 +79,9 @@ private theorem discreteTopology_map_globalPoints
       (fun z : WithConv (ℚ ⊗[A] M.coord →ₐ[ℚ] ℝ) ↦ z.ofConv (1 ⊗ₜ a))
       (M.genericFiberEquiv.mapDomainContinuousMulEquiv_apply y)).trans ?_)
     rw [BialgHom.mapDomain_apply]
+    -- Both sides are `y` applied to `M.genericFiberEquiv (1 ⊗ₜ a)`: this is `AlgHom.comp_apply`.
+    -- The two sides reach the algebra structure of `ℚ ⊗[A] M.coord` through different instances,
+    -- equal only after unfolding, so `rw [AlgHom.comp_apply]` fails and `rfl` is needed.
     rfl
   -- The integral points restrict to points with values in `ℤ`, and those form a discrete set.
   let ψ : B →ₐ[A] ℝ := (IsScalarTower.toAlgHom A ℚ ℝ).comp B.val
@@ -101,7 +102,7 @@ private theorem discreteTopology_map_globalPoints
   refine ⟨x, WithConv.ofConv_injective (AlgHom.ext fun a ↦ ?_)⟩
   have h₁ := M.globalPointsMulEquiv_apply_one_tmul subset_rfl x a
   rw [hx] at h₁
-  rw [hc, AlgHom.mapValue_apply, AlgHom.mapValue_apply]
+  rw [hc, rationalToReal_apply, AlgHom.mapValue_apply]
   exact congrArg (algebraMap ℚ ℝ) h₁.symm
 
 /-- **Arithmetic subgroups are discrete in the real points.** If `Γ` is an arithmetic subgroup of

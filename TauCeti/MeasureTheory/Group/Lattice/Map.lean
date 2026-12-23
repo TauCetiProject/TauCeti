@@ -21,6 +21,8 @@ lattices.
 
 * `Subgroup.IsLattice.map`: the image of a lattice, for the image measure.
 * `Subgroup.IsUniformLattice.map`: the same for uniform lattices.
+* `ContinuousMulEquiv.map_iff_of_isHaarMeasure`: the general transport principle for properties of
+  a subgroup that do not depend on the Haar measure.
 * `ContinuousMulEquiv.isLattice_map_iff`: `e(Γ)` is a lattice exactly when `Γ` is, for arbitrary
   Haar measures on the two groups.
 * `ContinuousMulEquiv.isUniformLattice_map_iff`: the same for uniform lattices.
@@ -69,30 +71,46 @@ theorem Subgroup.IsUniformLattice.map (h : Γ.IsUniformLattice μ) (e : G ≃ₜ
 
 namespace ContinuousMulEquiv
 
+/-- **Transport of properties independent of the Haar measure.** Let `P` and `P'` be properties of
+a subgroup and a measure, on `G` and on `G'`, such as being a lattice. If an isomorphism `e` and
+its inverse transport them for the image measures (`map`, `map_symm`), and neither depends on the
+choice of Haar measure (`congr`, `congr'`), then `P'` holds for `e(Γ)` exactly when `P` holds for
+`Γ`, for arbitrary Haar measures on the two groups. The countability and compactness assumptions
+are made on `G` only, and are available on `G'` in `congr'`. -/
+theorem map_iff_of_isHaarMeasure [LocallyCompactSpace G] [SecondCountableTopology G]
+    (e : G ≃ₜ* G') [μ.IsHaarMeasure] {ν : Measure G'} [ν.IsHaarMeasure]
+    {P : Subgroup G → Measure G → Prop} {P' : Subgroup G' → Measure G' → Prop}
+    (map : P Γ μ → P' (Γ.map (e : G →* G')) (μ.map e))
+    (map_symm : P' (Γ.map (e : G →* G')) ν →
+      P ((Γ.map (e : G →* G')).map (e.symm : G' →* G)) (ν.map e.symm))
+    (congr : ∀ {ρ : Measure G} [ρ.IsHaarMeasure], P Γ ρ → P Γ μ)
+    (congr' : ∀ [LocallyCompactSpace G'] [SecondCountableTopology G'] {ρ : Measure G'}
+      [ρ.IsHaarMeasure], P' (Γ.map (e : G →* G')) ρ → P' (Γ.map (e : G →* G')) ν) :
+    P' (Γ.map (e : G →* G')) ν ↔ P Γ μ := by
+  have : LocallyCompactSpace G' := e.symm.toHomeomorph.isClosedEmbedding.locallyCompactSpace
+  have : SecondCountableTopology G' := e.symm.toHomeomorph.secondCountableTopology
+  have := e.isHaarMeasure_map μ
+  have := e.symm.isHaarMeasure_map ν
+  have he : (Γ.map (e : G →* G')).map (e.symm : G' →* G) = Γ :=
+    (Subgroup.map_symm_eq_iff_map_eq (e := e.toMulEquiv) Γ).mpr rfl
+  exact ⟨fun h ↦ congr (he ▸ map_symm h), fun h ↦ congr' (map h)⟩
+
 /-- **An isomorphism of topological groups preserves and reflects lattices.** The Haar measures on
 the two groups are arbitrary. -/
 theorem isLattice_map_iff [LocallyCompactSpace G] [SecondCountableTopology G] (e : G ≃ₜ* G')
     [μ.IsHaarMeasure] {ν : Measure G'} [ν.IsHaarMeasure] :
-    (Γ.map (e : G →* G')).IsLattice ν ↔ Γ.IsLattice μ := by
-  have : LocallyCompactSpace G' := e.symm.toHomeomorph.isClosedEmbedding.locallyCompactSpace
-  have : SecondCountableTopology G' := e.symm.toHomeomorph.secondCountableTopology
-  refine ⟨fun h ↦ ?_, fun h ↦ (h.map e).of_isHaarMeasure⟩
-  have h' := (h.map e.symm).of_isHaarMeasure (ν := μ)
-  have he : (Γ.map (e : G →* G')).map (e.symm : G' →* G) = Γ :=
-    (Subgroup.map_symm_eq_iff_map_eq (e := e.toMulEquiv) Γ).mpr rfl
-  rwa [he] at h'
+    (Γ.map (e : G →* G')).IsLattice ν ↔ Γ.IsLattice μ :=
+  e.map_iff_of_isHaarMeasure (P := Subgroup.IsLattice) (P' := Subgroup.IsLattice)
+    (fun h ↦ h.map e) (fun h ↦ h.map e.symm) (fun h ↦ h.of_isHaarMeasure)
+    fun h ↦ h.of_isHaarMeasure
 
 /-- **An isomorphism of topological groups preserves and reflects uniform lattices.** The Haar
 measures on the two groups are arbitrary. -/
 theorem isUniformLattice_map_iff [LocallyCompactSpace G] [SecondCountableTopology G] (e : G ≃ₜ* G')
     [μ.IsHaarMeasure] {ν : Measure G'} [ν.IsHaarMeasure] :
-    (Γ.map (e : G →* G')).IsUniformLattice ν ↔ Γ.IsUniformLattice μ := by
-  have : LocallyCompactSpace G' := e.symm.toHomeomorph.isClosedEmbedding.locallyCompactSpace
-  have : SecondCountableTopology G' := e.symm.toHomeomorph.secondCountableTopology
-  refine ⟨fun h ↦ ?_, fun h ↦ (h.map e).of_isHaarMeasure⟩
-  have h' := (h.map e.symm).of_isHaarMeasure (ν := μ)
-  have he : (Γ.map (e : G →* G')).map (e.symm : G' →* G) = Γ :=
-    (Subgroup.map_symm_eq_iff_map_eq (e := e.toMulEquiv) Γ).mpr rfl
-  rwa [he] at h'
+    (Γ.map (e : G →* G')).IsUniformLattice ν ↔ Γ.IsUniformLattice μ :=
+  e.map_iff_of_isHaarMeasure (P := Subgroup.IsUniformLattice) (P' := Subgroup.IsUniformLattice)
+    (fun h ↦ h.map e) (fun h ↦ h.map e.symm) (fun h ↦ h.of_isHaarMeasure)
+    fun h ↦ h.of_isHaarMeasure
 
 end ContinuousMulEquiv
