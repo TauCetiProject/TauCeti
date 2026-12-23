@@ -67,21 +67,22 @@ theorem divisionHull_mono : Monotone (divisionHull (G := G)) := fun _ _ h ↦
 /-- The division hull of the division hull is the division hull. -/
 @[simp]
 theorem divisionHull_divisionHull (Δ : AddSubgroup G) :
-    Δ.divisionHull.divisionHull = Δ.divisionHull :=
-  congrArg Submodule.toAddSubgroup ((Submodule.saturation ℤ⁰).idempotent Δ.toIntSubmodule)
+    Δ.divisionHull.divisionHull = Δ.divisionHull := by
+  apply AddSubgroup.toIntSubmodule.injective
+  rw [toIntSubmodule_divisionHull, toIntSubmodule_divisionHull]
+  exact (Submodule.saturation ℤ⁰).idempotent _
 
 /-- The division hull of the trivial subgroup is the torsion subgroup. -/
 @[simp]
 theorem divisionHull_bot : (⊥ : AddSubgroup G).divisionHull = AddCommGroup.torsion G := by
-  ext x
-  simp [AddCommGroup.mem_torsion, isOfFinAddOrder_iff_zsmul_eq_zero]
+  rw [divisionHull, OrderIso.map_bot, Submodule.bot_saturation, Submodule.torsion_int]
 
 /-- The preimage of the division hull of `Δ` under `f` is the division hull of the preimage
 of `Δ`. -/
 theorem comap_divisionHull (f : G →+ H) (Δ : AddSubgroup H) :
-    Δ.divisionHull.comap f = (Δ.comap f).divisionHull := by
-  ext x
-  simp
+    Δ.divisionHull.comap f = (Δ.comap f).divisionHull :=
+  congrArg Submodule.toAddSubgroup
+    (Submodule.comap_saturation f.toIntLinearMap Δ.toIntSubmodule ℤ⁰)
 
 /-- The image of the division hull of `Δ` under `f` lies in the division hull of the image
 of `Δ`. -/

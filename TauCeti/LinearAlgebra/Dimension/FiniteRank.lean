@@ -82,14 +82,13 @@ theorem _root_.AddSubgroup.hasFiniteRank_iff_exists_isAddFG_le_divisionHull
   rw [hasFiniteRank_iff_exists_isAddFG_divisionHull_eq_top]
   constructor
   · rintro ⟨Δ, hΔ, h⟩
-    refine ⟨Δ.map Γ.subtype, AddSubgroup.map_subtype_le _, inferInstance, fun x hx ↦ ?_⟩
-    obtain ⟨n, hn, hx⟩ := AddSubgroup.mem_divisionHull.1 (h ▸ AddSubgroup.mem_top (⟨x, hx⟩ : Γ))
-    exact AddSubgroup.mem_divisionHull.2 ⟨n, hn, ⟨_, hx, by simp⟩⟩
+    refine ⟨Δ.map Γ.subtype, AddSubgroup.map_subtype_le _, inferInstance, ?_⟩
+    simpa only [h, ← AddMonoidHom.range_eq_map, AddSubgroup.range_subtype] using
+      AddSubgroup.map_divisionHull_le Γ.subtype Δ
   · rintro ⟨Δ, hΔΓ, hΔ, h⟩
-    refine ⟨Δ.addSubgroupOf Γ, (isAddFG_congr (AddSubgroup.addSubgroupOfEquivOfLe hΔΓ)).2 hΔ,
-      (AddSubgroup.eq_top_iff' _).2 fun x ↦ ?_⟩
-    obtain ⟨n, hn, hx⟩ := AddSubgroup.mem_divisionHull.1 (h x.property)
-    exact AddSubgroup.mem_divisionHull.2 ⟨n, hn, AddSubgroup.mem_addSubgroupOf.2 (by simpa)⟩
+    exact ⟨Δ.addSubgroupOf Γ, (isAddFG_congr (AddSubgroup.addSubgroupOfEquivOfLe hΔΓ)).2 hΔ,
+      (AddSubgroup.comap_divisionHull Γ.subtype Δ).symm.trans
+        (AddSubgroup.addSubgroupOf_eq_top.mpr h)⟩
 
 namespace HasFiniteRank
 
@@ -105,8 +104,9 @@ theorem of_injective (f : G →+ H) (hf : Function.Injective f) (h : HasFiniteRa
     HasFiniteRank G := by
   rw [hasFiniteRank_iff] at *
   have := IsLocalization.flat ℚ ℤ⁰
-  exact Module.Finite.of_injective (f.toIntLinearMap.baseChange ℚ)
-    (Module.Flat.lTensor_preserves_injective_linearMap _ hf)
+  refine Module.Finite.of_injective (f.toIntLinearMap.baseChange ℚ) ?_
+  rw [LinearMap.baseChange_eq_lTensor]
+  exact Module.Flat.lTensor_preserves_injective_linearMap _ hf
 
 /-- If a surjective homomorphism `G →+ H` exists and `G` has finite rank, then `H` has finite
 rank. -/
@@ -114,7 +114,7 @@ theorem of_surjective (f : G →+ H) (hf : Function.Surjective f) (h : HasFinite
     HasFiniteRank H := by
   rw [hasFiniteRank_iff] at *
   exact Module.Finite.of_surjective (f.toIntLinearMap.baseChange ℚ)
-    (LinearMap.lTensor_surjective _ hf)
+    (LinearMap.baseChange_surjective ℚ hf)
 
 /-- A subgroup of a subgroup of finite rank has finite rank. -/
 theorem of_le {Γ Γ' : AddSubgroup G} (hΓ : Γ ≤ Γ') (h : HasFiniteRank Γ') : HasFiniteRank Γ :=
