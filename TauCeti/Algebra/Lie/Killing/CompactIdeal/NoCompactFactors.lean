@@ -76,7 +76,7 @@ theorem hasNoCompactFactors_of_subsingleton [Subsingleton L] : HasNoCompactFacto
 definite. -/
 theorem hasNoCompactFactors_iff_of_isSimple [IsSimple K L] :
     HasNoCompactFactors K L ↔ ¬ ∀ x : L, x ≠ 0 → killingForm K L x x < 0 := by
-  rw [hasNoCompactFactors_iff, ← LieIdeal.topEquiv.forall_killingForm_neg_iff]
+  rw [hasNoCompactFactors_iff, LieIdeal.topEquiv.forall_killingForm_neg_iff]
   simp only [isAtom_iff_eq_top, forall_eq]
 
 section FiniteDimensional
