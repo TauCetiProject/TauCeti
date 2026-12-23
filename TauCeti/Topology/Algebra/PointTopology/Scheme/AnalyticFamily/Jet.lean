@@ -39,6 +39,7 @@ for morphisms of schemes and for differentiable maps of parameter spaces.
 * `TauCeti.SchemePointTopology.IsJet.mapAlgHom_fstHom`: a jet at `w` reduces to `φ w` modulo `ε`.
 * `TauCeti.SchemePointTopology.IsAnalyticFamilyAt.isJet_iff_of_isAffineOpen`: jets are tested on
   the regular functions on one affine open neighbourhood.
+* `Filter.EventuallyEq.isJet_iff`: families that agree near `w` have the same jets at `w`.
 * `TauCeti.SchemePointTopology.isJet_zero_right`, `TauCeti.SchemePointTopology.isJet_const`: the
   jet in the direction `0`, and the jets of a constant family, are constant points.
 
@@ -92,6 +93,13 @@ theorem isJet_const (y : Points (R := 𝕜) f) :
   rw [mapAlgHom_val, Scheme.Hom.sectionValue_specMap_comp _ _
     (Scheme.preimage_eq_top_of_closedPoint_mem _ hU), jetDualNumber_const]
   simp
+
+/-- Families that agree near `w` have the same jets at `w`. -/
+theorem _root_.Filter.EventuallyEq.isJet_iff {ψ : P → Points (R := 𝕜) f} (h : φ =ᶠ[𝓝 w] ψ) :
+    IsJet φ w v x ↔ IsJet ψ w v x := by
+  have hs (U : X.Opens) (s : Γ(X, U)) : (fun z ↦ (φ z).val.sectionValue s) =ᶠ[𝓝 w]
+      fun z ↦ (ψ z).val.sectionValue s := h.mono fun z hz ↦ by simp only [hz]
+  simp only [SchemePointTopology.isJet_iff, h.self_of_nhds, (hs _ _).jetDualNumber_eq]
 
 namespace IsJet
 
@@ -202,27 +210,16 @@ theorem IsAnalyticFamilyAt.exists_isJet (hφ : IsAnalyticFamilyAt φ w) (v : P) 
       map_add' s t := by
         simp only [Scheme.Hom.sectionValue_add]
         exact jetDualNumber_add (hd s) (hd t) v }
-  let x₀ : Spec (.of 𝕜[ε]) ⟶ X := Spec.map (CommRingCat.ofHom ρ) ≫ hU.fromSpec
-  have hx₀ (s : Γ(X, U)) :
-      x₀.sectionValue s = jetDualNumber (fun z ↦ (φ z).val.sectionValue s) w v :=
-    Scheme.Hom.sectionValue_specMap_comp_fromSpec hU _ s
-  have hx₀U : x₀ ⁻¹ᵁ U = ⊤ := by
-    rw [Scheme.Hom.comp_preimage, hU.fromSpec_preimage_self, Scheme.Hom.preimage_top]
-  -- `x₀` is a morphism over `k`: test it on the functions `t` on the base `Spec k`.
-  have hk : x₀ ≫ f = Spec.algebraMap k 𝕜[ε] := by
-    refine Scheme.Hom.ext_of_sectionValue_eq (isAffineOpen_top _) (Scheme.Hom.preimage_top _)
-      fun t ↦ ?_
-    have hle : U ≤ f ⁻¹ᵁ ⊤ := by simp
-    -- Near `w`, the pull-back of `t` has a constant value along `φ`.
-    have hc : (fun z ↦ (φ z).val.sectionValue (f.appLE ⊤ U hle t))
-        =ᶠ[𝓝 w] fun _ ↦ algebraMap k 𝕜 ((Scheme.ΓSpecIso (.of k)).hom t) := by
-      filter_upwards [hφ.eventually_mem hw] with z hz
-      exact Points.sectionValue_appLE _ hle (Scheme.preimage_eq_top_of_closedPoint_mem _ hz) t
-    rw [← Scheme.Hom.sectionValue_appLE x₀ f hle hx₀U, hx₀, hc.jetDualNumber_eq,
-      jetDualNumber_const]
-    exact ((Scheme.Hom.sectionValue_specMap (CommRingCat.ofHom (algebraMap k 𝕜[ε])) t).trans
-      (algebraMap_eq_inl' k 𝕜 𝕜 _)).symm
-  exact ⟨⟨x₀, hk⟩, (hφ.isJet_iff_of_isAffineOpen hU hw).2 hx₀⟩
+  -- Near `w`, the pull-back of a function `t` on the base has a constant value along `φ`.
+  have hle : U ≤ f ⁻¹ᵁ ⊤ := by simp
+  have hc (t : Γ(Spec (.of k), ⊤)) : (fun z ↦ (φ z).val.sectionValue (f.appLE ⊤ U hle t))
+      =ᶠ[𝓝 w] fun _ ↦ algebraMap k 𝕜 ((Scheme.ΓSpecIso (.of k)).hom t) := by
+    filter_upwards [hφ.eventually_mem hw] with z hz
+    exact Points.sectionValue_appLE _ hle (Scheme.preimage_eq_top_of_closedPoint_mem _ hz) t
+  obtain ⟨x, -, hx⟩ := Points.exists_sectionValue_eq hU hle ρ fun t ↦
+    ((hc t).jetDualNumber_eq v).trans <| (jetDualNumber_const _ w v).trans
+      (algebraMap_eq_inl' k 𝕜 𝕜 _).symm
+  exact ⟨x, (hφ.isJet_iff_of_isAffineOpen hU hw).2 hx⟩
 
 /-- **Jets exist and are unique**: a family of points analytic at `w` has exactly one jet at `w` in
 each direction. -/

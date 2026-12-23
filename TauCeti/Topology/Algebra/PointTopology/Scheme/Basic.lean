@@ -240,6 +240,28 @@ theorem Points.sectionValue_appLE {f : X ⟶ Spec (.of k)} (x : Points (R := R) 
   rw [Scheme.Hom.sectionValue_appLE _ _ _ hx, x.property]
   exact Scheme.Hom.sectionValue_specMap _ t
 
+/-- **Points with values in an algebra, on an affine open.** Let `U` be an affine open of `X` and
+`ρ : Γ(X, U) → R` a ring homomorphism that sends the pull-back to `U` of a function on the base
+`Spec k` to its image under `algebraMap`. Then there is an `R`-point of `X` over `k` that factors
+through `U`, at which every regular function `s` on `U` has the value `ρ s`. -/
+theorem Points.exists_sectionValue_eq {f : X ⟶ Spec (.of k)} {U : X.Opens} (hU : IsAffineOpen U)
+    (h : U ≤ f ⁻¹ᵁ ⊤) (ρ : Γ(X, U) →+* R)
+    (hρ : ∀ t : Γ(Spec (.of k), ⊤),
+      ρ (f.appLE ⊤ U h t) = algebraMap k R ((Scheme.ΓSpecIso (.of k)).hom t)) :
+    ∃ x : Points (R := R) f, x.val ⁻¹ᵁ U = ⊤ ∧ ∀ s : Γ(X, U), x.val.sectionValue s = ρ s := by
+  let x₀ : Spec (.of R) ⟶ X := Spec.map (CommRingCat.ofHom ρ) ≫ hU.fromSpec
+  have hx₀ (s : Γ(X, U)) : x₀.sectionValue s = ρ s :=
+    Scheme.Hom.sectionValue_specMap_comp_fromSpec hU _ s
+  have hx₀U : x₀ ⁻¹ᵁ U = ⊤ := by
+    rw [Scheme.Hom.comp_preimage, hU.fromSpec_preimage_self, Scheme.Hom.preimage_top]
+  -- `x₀` is a morphism over `k`: test it on the functions `t` on the base `Spec k`.
+  have hk : x₀ ≫ f = Spec.algebraMap k R := by
+    refine Scheme.Hom.ext_of_sectionValue_eq (isAffineOpen_top _) (Scheme.Hom.preimage_top _)
+      fun t ↦ ?_
+    rw [← Scheme.Hom.sectionValue_appLE x₀ f h hx₀U, hx₀, hρ]
+    exact (Scheme.Hom.sectionValue_specMap (CommRingCat.ofHom (algebraMap k R)) t).symm
+  exact ⟨⟨x₀, hk⟩, hx₀U, hx₀⟩
+
 /-- The value at a point over `k` of the pull-back of a function on the base `Spec k` is its
 image under `algebraMap`. -/
 theorem Points.sectionValue_app_top {f : X ⟶ Spec (.of k)} (x : Points (R := R) f)
