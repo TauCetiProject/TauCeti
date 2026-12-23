@@ -12,6 +12,7 @@ import TauCeti.Algebra.Group.Action.MulDistribMulAction
 import TauCeti.Analysis.Calculus.DerivativeTest
 import TauCeti.Analysis.SpecialFunctions.Exponential
 import TauCeti.Geometry.Lie.Subgroup.Conjugation
+import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.Basic
 import TauCeti.Geometry.Lie.Subgroup.Unitary.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
 import TauCeti.LinearAlgebra.Matrix.Trace.Basic
@@ -69,7 +70,7 @@ noncomputable section
 
 open Matrix Matrix.GeneralLinearGroup Module Topology Pointwise
 
-open scoped Matrix.Norms.L2Operator MatrixOrder
+open scoped Matrix.Norms.L2Operator
 
 attribute [local instance] Matrix.l2OpNormedAlgebraReal TauCeti.normedAlgebraRatOfReal
 
@@ -164,9 +165,7 @@ theorem exists_mem_commute_smul (hG : IsClosed (G : Set (GL m ℝ))) {Y H : Matr
       mem_linearLieAlgebra_inf_unitarySubgroup_iff.2
         ⟨hZ, by rw [star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial, hZs]⟩
     have hs : TauCeti.expUnit (s • Z) ∈ K₀ :=
-      mem_ambientConnectedComponentOfOne_of_continuous
-        (TauCeti.continuous_expUnit.comp (continuous_id.smul continuous_const))
-        (mem_linearLieAlgebra_iff.1 hZK) (x₀ := 0) (by simp) s
+      expUnit_mem_ambientConnectedComponentOfOne (smul_mem_linearLieAlgebra s hZK)
     have h := isMaxOn_iff.1 hmax _ (mul_mem hs hk)
     have he : (((TauCeti.expUnit (s • Z) * k : GL m ℝ)) : Matrix m m ℝ) * Y *
         ((TauCeti.expUnit (s • Z) * k)⁻¹ : GL m ℝ) =
@@ -287,14 +286,14 @@ theorem exists_smul_eq_and_forall_restrictedRoots (h𝔞 : G.IsMaximalAbelianSym
   -- The second order condition for `Z = X - Xᵀ`, with `X` a root vector of `μ`.
   obtain ⟨hμ0, X, hX, hX0⟩ := mem_restrictedRoots_iff_exists.1 hμ
   have hS := add_transpose_ne_zero_of_mem_restrictedRootSpace h𝔞'.isSymm hμ0 hX hX0
-  have hbr := commutator_sub_transpose_eq_smul_add_transpose h𝔞'.isSymm hX
+  have hbr (A : 𝔞') : (X - Xᵀ) * (A : Matrix m m ℝ) - A * (X - Xᵀ) = -(μ A • (X + Xᵀ)) := by
+    rw [← commutator_sub_transpose_eq_smul_add_transpose h𝔞'.isSymm hX A, neg_sub]
   have hXT := transpose_mem_restrictedRootSpace_neg hstar h𝔞'.isSymm hX
   have hZ : X - Xᵀ ∈ G.linearLieAlgebra := by
     simpa [sub_eq_add_neg] using add_mem_linearLieAlgebra (mem_restrictedRootSpace.1 hX).1
       (neg_mem_linearLieAlgebra (mem_restrictedRootSpace.1 hXT).1)
   have h3 := h2 _ hZ (by rw [transpose_sub, transpose_transpose, neg_sub])
-  rw [← neg_sub (_ * (X - Xᵀ)), ← neg_sub (_ * (X - Xᵀ)), hbr Y, hbr H, neg_mul_neg,
-    smul_mul_smul_comm, trace_smul, smul_eq_mul] at h3
+  rw [hbr Y, hbr H, neg_mul_neg, smul_mul_smul_comm, trace_smul, smul_eq_mul] at h3
   have hpos : 0 < ((X + Xᵀ) * (X + Xᵀ)).trace :=
     IsSymm.trace_mul_self_pos (isSymm_add_transpose_self X) hS
   have h4 : 0 < μ Y * μ H :=
@@ -331,20 +330,13 @@ theorem exists_orthogonalNormalizer_mul_eq (h𝔞 : G.IsMaximalAbelianSymmetric 
       ∀ t : ℝ, TauCeti.expUnit (t • x) ∈ G) {g : GL m ℝ} (hg : g ∈ G) :
     ∃ n ∈ G.orthogonalNormalizer 𝔞, ∃ g₁ ∈ G.ambientConnectedComponentOfOne, n * g₁ = g := by
   -- `g = k * exp X` with `k ∈ K` and `X ∈ 𝔭`, and `exp X ∈ G⁰`.
-  obtain ⟨⟨k, X⟩, hkX, -⟩ := G.existsUnique_unitary_mul_exp hstar hexp hg
-  have hXG : TauCeti.expUnit (X : Matrix m m ℝ) ∈ G.ambientConnectedComponentOfOne := by
-    simpa using mem_ambientConnectedComponentOfOne_of_continuous
-      (TauCeti.continuous_expUnit.comp (continuous_id.smul continuous_const)) X.property (x₀ := 0)
-      (by simp) 1
-  have hk : Unitary.toUnits (k : unitaryGroup m ℝ) ∈ G ⊓ unitarySubgroup (GL m ℝ) :=
-    mem_inf.2 ⟨k.property,
-      TauCeti.mem_unitarySubgroup_GL_iff_mem_unitaryGroup.2 (k : unitaryGroup m ℝ).property⟩
+  obtain ⟨⟨k, X⟩, ⟨hk, hX, -, rfl⟩, -⟩ := existsUnique_mul_expUnit_of_star_mem hstar hexp hg
   obtain ⟨n, hn, k₁, hk₁, hnk⟩ := h𝔞.exists_orthogonalNormalizer_mul_eq_of_mem_inf hG hk
   have hle : (G ⊓ unitarySubgroup (GL m ℝ)).ambientConnectedComponentOfOne ≤
       G.ambientConnectedComponentOfOne :=
     le_ambientConnectedComponentOfOne ((ambientConnectedComponentOfOne_le _).trans inf_le_left)
-  refine ⟨n, hn, k₁ * TauCeti.expUnit (X : Matrix m m ℝ), mul_mem (hle hk₁) hXG, Units.ext ?_⟩
-  rw [← mul_assoc, hnk, hkX, Units.val_mul, TauCeti.expUnit_coe, Unitary.val_toUnits_apply]
+  exact ⟨n, hn, k₁ * TauCeti.expUnit X,
+    mul_mem (hle hk₁) (expUnit_mem_ambientConnectedComponentOfOne hX), by rw [← mul_assoc, hnk]⟩
 
 end IsMaximalAbelianSymmetric
 

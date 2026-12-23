@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Matrix.GeneralLinearGroup.Dynamic
 public import TauCeti.Analysis.Matrix.L2OpNorm
 public import TauCeti.Geometry.Lie.Subgroup.Units
-import TauCeti.Analysis.Normed.Algebra.Exponential
 import TauCeti.Analysis.Normed.Algebra.Logarithm.Naturality
 import TauCeti.Geometry.Lie.Subgroup.Conjugation
 

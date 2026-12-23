@@ -13,6 +13,7 @@ import TauCeti.Analysis.Matrix.Exponential.Log
 import TauCeti.Analysis.Matrix.Hermitian.Commutator
 import TauCeti.Geometry.Lie.Exponential.Matrix.Basic
 import TauCeti.Geometry.Lie.Subgroup.ProductNeighborhood
+import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.Basic
 import TauCeti.Geometry.Lie.Subgroup.Unitary.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
 
@@ -94,7 +95,7 @@ noncomputable section
 
 open Matrix Matrix.GeneralLinearGroup Module Filter Topology
 
-open scoped Matrix.Norms.L2Operator MatrixOrder
+open scoped Matrix.Norms.L2Operator
 
 attribute [local instance] Matrix.l2OpNormedAlgebraReal TauCeti.normedAlgebraRatOfReal
 
@@ -629,20 +630,12 @@ theorem exists_mul_eq (hG : IsClosed (G : Set (GL m ℝ))) (hstar : ∀ g ∈ G,
     (hH₀ : G.IsRegularElement 𝔞 H₀) {g : GL m ℝ} (hg : g ∈ G) :
     ∃ k ∈ G ⊓ unitarySubgroup (GL m ℝ), ∃ p ∈ G.minimalParabolic 𝔞 H₀, k * p = g := by
   -- `g = k * exp X`, and `exp X` lies in the identity component of `G`.
-  obtain ⟨⟨k, X⟩, hkX, -⟩ := G.existsUnique_unitary_mul_exp hstar hexp hg
-  have hXG : TauCeti.expUnit (X : Matrix m m ℝ) ∈ G.ambientConnectedComponentOfOne := by
-    have hc : Continuous fun t : ℝ ↦ TauCeti.expUnit (t • (X : Matrix m m ℝ)) :=
-      TauCeti.continuous_expUnit.comp (continuous_id.smul continuous_const)
-    simpa using mem_ambientConnectedComponentOfOne_of_continuous hc X.property (x₀ := 0)
-      (by simp) 1
+  obtain ⟨⟨k, X⟩, ⟨hk, hX, -, rfl⟩, -⟩ := existsUnique_mul_expUnit_of_star_mem hstar hexp hg
   obtain ⟨k', hk', p, hp, hkp⟩ := exists_mul_eq_of_mem_ambientConnectedComponentOfOne hG
     (K := G ⊓ unitarySubgroup (GL m ℝ)) (isCompact_unitarySubgroup.inter_left hG)
-    inf_le_left (h𝔞.linearLieSubalgebra_le_sup_minimalParabolic hstar hH₀) hXG
-  have hk : Unitary.toUnits (k : unitaryGroup m ℝ) ∈ G ⊓ unitarySubgroup (GL m ℝ) :=
-    mem_inf.2 ⟨k.property,
-      TauCeti.mem_unitarySubgroup_GL_iff_mem_unitaryGroup.2 (k : unitaryGroup m ℝ).property⟩
-  refine ⟨_, mul_mem hk hk', p, hp, Units.ext ?_⟩
-  rw [mul_assoc, hkp, hkX, Units.val_mul, TauCeti.expUnit_coe, Unitary.val_toUnits_apply]
+    inf_le_left (h𝔞.linearLieSubalgebra_le_sup_minimalParabolic hstar hH₀)
+    (expUnit_mem_ambientConnectedComponentOfOne hX)
+  exact ⟨_, mul_mem hk hk', p, hp, by rw [mul_assoc, hkp]⟩
 
 /-- **The centralizer of `𝔞` in `G` is `M * exp 𝔞`**: for a subgroup `G` of `GL m ℝ` stable under
 transposition and containing the line `t ↦ exp (t x)` through every symmetric `x` with `exp x ∈ G`
@@ -660,35 +653,27 @@ theorem exists_mul_expUnit_eq_iff_forall_commute (hstar : ∀ g ∈ G, star g �
     exact h𝔞.commute_mul_expUnit hk hH hH'
   -- The polar factors of `z` commute with `𝔞`, so the symmetric one is the exponential of an
   -- element of `𝔞` and the orthogonal one lies in `M`.
-  obtain ⟨⟨k, X⟩, hkX, -⟩ := G.existsUnique_unitary_mul_exp hstar hexp hz
-  have hXl : (X : Matrix m m ℝ) ∈ G.linearLieAlgebra := mem_linearLieAlgebra_iff.2 X.property
-  have hXh : (X : Matrix m m ℝ).IsHermitian :=
-    Matrix.isHermitian_iff_isSelfAdjoint.2 (X : selfAdjoint (Matrix m m ℝ)).property
-  let k' : GL m ℝ := Unitary.toUnits (k : unitaryGroup m ℝ)
-  have hk'u : k' ∈ unitarySubgroup (GL m ℝ) :=
-    TauCeti.mem_unitarySubgroup_GL_iff_mem_unitaryGroup.2 (k : unitaryGroup m ℝ).property
-  have hzk : z = k' * TauCeti.expUnit (X : Matrix m m ℝ) := Units.ext (by
-    rw [hkX, Units.val_mul, TauCeti.expUnit_coe, Unitary.val_toUnits_apply])
+  obtain ⟨⟨k, X⟩, ⟨hk, hXl, hXs, hzk⟩, -⟩ := existsUnique_mul_expUnit_of_star_mem hstar hexp hz
+  dsimp only at hk hXl hXs hzk
+  have hXh : X.IsHermitian := isHermitian_iff_isSymm.2 hXs
   -- `z` commutes with `𝔞`, hence so does `star z * z = exp (2 X)`.
   have hzHs (H) (hH : H ∈ 𝔞) : Commute (star (z : Matrix m m ℝ)) H := by
     have := (hzH H hH).star_star
     rwa [(h𝔞.isSelfAdjoint hH).star_eq] at this
-  have hXH (H) (hH : H ∈ 𝔞) : Commute (X : Matrix m m ℝ) H := by
-    have h1 : star (z : Matrix m m ℝ) * z =
-        NormedSpace.exp ((2 : ℝ) • (X : Matrix m m ℝ)) := by
-      have hu : star ((k : unitaryGroup m ℝ) : Matrix m m ℝ) * (k : unitaryGroup m ℝ) = 1 :=
-        Unitary.coe_star_mul_self _
-      rw [hkX, star_mul, (hXh.exp.isSelfAdjoint).star_eq, mul_assoc, ← mul_assoc (star _), hu,
-        one_mul, two_smul, NormedSpace.exp_add_of_commute (Commute.refl _)]
-    have h2 : ((2 : ℝ) • (X : Matrix m m ℝ)).IsHermitian := by
+  have hXH (H) (hH : H ∈ 𝔞) : Commute X H := by
+    have h1 : star (z : Matrix m m ℝ) * z = NormedSpace.exp ((2 : ℝ) • X) := by
+      have hu : star (k : Matrix m m ℝ) * k = 1 :=
+        mem_unitaryGroup_iff'.1 (TauCeti.mem_unitarySubgroup_GL_iff_mem_unitaryGroup.1 hk.2)
+      rw [hzk, Units.val_mul, TauCeti.expUnit_coe, star_mul, (hXh.exp.isSelfAdjoint).star_eq,
+        mul_assoc, ← mul_assoc (star _), hu, one_mul, two_smul,
+        NormedSpace.exp_add_of_commute (Commute.refl _)]
+    have h2 : ((2 : ℝ) • X).IsHermitian := by
       rw [IsHermitian, conjTranspose_smul, star_trivial, hXh.eq]
     have h3 := h2.commute_exp_iff.1 (h1 ▸ ((hzHs H hH).mul_left (hzH H hH)).symm)
     simpa using (h3.smul_right (2⁻¹ : ℝ)).symm
-  have hX𝔞 : (X : Matrix m m ℝ) ∈ 𝔞 := h𝔞.mem_of_forall_commute _ hXl
-    ((conjTranspose_eq_transpose_of_trivial _).symm.trans hXh) hXH
-  refine ⟨k', mem_orthogonalCentralizer.2 ⟨k.property, hk'u, fun H hH ↦ ?_⟩,
-    X, hX𝔞, hzk.symm⟩
-  have h1 : (k' : Matrix m m ℝ) = z * NormedSpace.exp (-(X : Matrix m m ℝ)) := by
+  refine ⟨k, mem_orthogonalCentralizer.2 ⟨hk.1, hk.2, fun H hH ↦ ?_⟩,
+    X, h𝔞.mem_of_forall_commute _ hXl hXs hXH, hzk.symm⟩
+  have h1 : (k : Matrix m m ℝ) = z * NormedSpace.exp (-X) := by
     rw [hzk, Units.val_mul, TauCeti.expUnit_coe, mul_assoc, Matrix.exp_mul_exp_neg, mul_one]
   rw [h1]
   exact (hzH H hH).mul_left (hXH H hH).neg_left.exp_left
