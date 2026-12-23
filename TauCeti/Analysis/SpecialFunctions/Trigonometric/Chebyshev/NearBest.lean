@@ -19,9 +19,9 @@ projection is within the factor `4 + (4/π²) log(n + 1)` of the best approximat
 
 ## Main results
 
-* `TauCeti.abs_sub_chebyshevProj_le_of_forall_abs_sub_eval_le`: for `θ ↦ f (cos θ)` interval
-  integrable on `[0, π]`, a polynomial of degree at most `n` within `M` of `f` on `[-1, 1]` gives
-  `|f - f_n| ≤ (1 + Λ_n) M` there.
+* `IntervalIntegrable.abs_sub_chebyshevProj_le_of_forall_abs_sub_eval_le`: for `θ ↦ f (cos θ)`
+  interval integrable on `[0, π]`, a polynomial of degree at most `n` within `M` of `f` on
+  `[-1, 1]` gives `|f - f_n| ≤ (1 + Λ_n) M` there.
 * `ContinuousOn.abs_sub_chebyshevProj_le_mul_bestApproxError`: `|f - f_n| ≤ (1 + Λ_n) Eₙ(f)` on
   `[-1, 1]`.
 * `ContinuousOn.abs_sub_chebyshevProj_le_bestApproxError`:
@@ -44,7 +44,7 @@ variable {f : ℝ → ℝ} {n : ℕ} {x : ℝ}
 /-- If `θ ↦ f (cos θ)` is interval integrable on `[0, π]` and a polynomial of degree at most `n` is
 within `M` of `f` on `[-1, 1]`, then the Chebyshev projection of `f` of degree `n` is within
 `(1 + Λ_n) M` of `f` there, where `Λ_n` is the Lebesgue constant of the projection. -/
-theorem abs_sub_chebyshevProj_le_of_forall_abs_sub_eval_le
+theorem _root_.IntervalIntegrable.abs_sub_chebyshevProj_le_of_forall_abs_sub_eval_le
     (hf : IntervalIntegrable (fun θ ↦ f (cos θ)) volume 0 π) {p : ℝ[X]} (hp : p.natDegree ≤ n)
     {M : ℝ} (hM : ∀ y ∈ Icc (-1 : ℝ) 1, |f y - p.eval y| ≤ M) (hx : x ∈ Icc (-1 : ℝ) 1) :
     |f x - chebyshevProj f n x| ≤ (1 + chebyshevProjLebesgue n) * M := by
@@ -71,8 +71,8 @@ theorem _root_.ContinuousOn.abs_sub_chebyshevProj_le_mul_bestApproxError
     |f x - chebyshevProj f n x| ≤ (1 + chebyshevProjLebesgue n) *
       bestApproxError (-1) 1 n ⟨(Icc (-1 : ℝ) 1).domRestrict f, hf.domRestrict⟩ := by
   obtain ⟨p, hp, hM⟩ := hf.exists_forall_abs_sub_eval_le_bestApproxError n
-  exact abs_sub_chebyshevProj_le_of_forall_abs_sub_eval_le
-    ((hf.comp_continuous continuous_cos cos_mem_Icc).intervalIntegrable _ _) hp hM hx
+  exact ((hf.comp_continuous continuous_cos cos_mem_Icc).intervalIntegrable _ _
+    ).abs_sub_chebyshevProj_le_of_forall_abs_sub_eval_le hp hM hx
 
 /-- **The Chebyshev projection is near-best**: for `f` continuous on `[-1, 1]` the error of the
 projection of degree `n` is at most `(4 + (4/π²) log(n + 1)) Eₙ(f)` at every point of `[-1, 1]`,
