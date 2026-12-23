@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.PowerSum.Ram
-public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Generators
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Map
 
 /-!
@@ -16,8 +15,12 @@ Ram's symmetric polynomials `q_m` (`TauCeti.ramPsum`) and their products `q_μ =
 (`TauCeti.ramPsumPart`) are stable: setting the last variable to zero turns `q_m` in `d + 1`
 variables into `q_m` in `d` variables. So they define symmetric functions in the ring `Λ_R`, for
 every commutative ring `R` and every parameter `Q ∈ R`. At `Q = 1` they are the power sums `p_m`
-(for `m ≠ 0`) and the power-sum products `p_μ`. Their Hall pairings with the Schur functions are the
-values of the irreducible characters of the type-A Hecke algebras on the cycle-block elements.
+(for `m ≠ 0`) and the power-sum products `p_μ`.
+
+At `Q = q ^ 2`, with `q` a unit of `R`, the Hall pairing of `q_μ` with the Schur function `s_λ` is
+the value of the character of the Specht module `S^λ` of the type-A Hecke algebra on the cycle-block
+element `ζ_μ` (`TauCeti.TypeAHeckeAlgebra.stableHallInner_stableRamPsumPart_stableSchur`). On a
+split semisimple fibre this is the irreducible character of shape `λ`.
 
 ## Main definitions
 

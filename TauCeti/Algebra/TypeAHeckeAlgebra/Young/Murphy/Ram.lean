@@ -41,22 +41,14 @@ in a field, `χ^λ` is the irreducible character of the seminormal module of sha
 
 Both sides are the trace of `ζ_μ` on tensor space against a product density. For real `q > 0` this
 trace is `q_μ(p)` on one side, and `∑_λ s_λ(p) χ^λ(ζ_μ)` on the other
-(`TauCeti.TypeAHeckeAlgebra.atomicTrace_eq_sum_aeval_schurPoly_mul_seminormalCharacter`). Since the
-characters of Murphy's Specht modules are compatible with coefficient change, the difference of the
-two sides is the specialization of a polynomial over `ℤ[u, u⁻¹]` that vanishes at every real
-`u > 0`, so it is zero. Conversely the formula gives the Schur expansion of the trace on tensor
-space over every commutative ring.
-
-## Main definitions
-
-* `TauCeti.TypeAHeckeAlgebra.murphyCharacter q μ`: the character `χ^μ` of the Specht module `S^μ`.
+(`TauCeti.TypeAHeckeAlgebra.atomicTrace_eq_sum_aeval_schurPoly_mul_seminormalCharacter_of_pos`).
+Since the characters of Murphy's Specht modules are compatible with coefficient change, the
+difference of the two sides is the specialization of a polynomial over `ℤ[u, u⁻¹]` that vanishes at
+every real `u > 0`, so it is zero. Conversely the formula gives the Schur expansion of the trace on
+tensor space over every commutative ring.
 
 ## Main results
 
-* `TauCeti.TypeAHeckeAlgebra.murphyCharacter_map`: the characters are compatible with coefficient
-  change.
-* `TauCeti.TypeAHeckeAlgebra.murphyCharacter_eq_seminormalCharacter`: on a split semisimple fibre
-  they are the seminormal characters.
 * `TauCeti.TypeAHeckeAlgebra.ramPsumPart_eq_sum_murphyCharacter_smul_schurPoly`,
   `TauCeti.TypeAHeckeAlgebra.stableRamPsumPart_eq_sum_murphyCharacter_smul_stableSchur`: Ram's
   formula `q_μ = ∑_λ χ^λ(ζ_μ) s_λ`, in every finite alphabet and in the symmetric functions.
@@ -64,7 +56,9 @@ space over every commutative ring.
   `⟨q_μ, s_λ⟩ = χ^λ(ζ_μ)`; `TauCeti.TypeAHeckeAlgebra.seminormalCharacter_cycleBlock` is the case of
   the irreducible characters over a field.
 * `TauCeti.TypeAHeckeAlgebra.atomicTrace_eq_sum_aeval_schurPoly_mul_murphyCharacter`: the trace of
-  `x` on tensor space against the product density of the weights `p` is `∑_λ s_λ(p) χ^λ(x)`.
+  `x` on tensor space against the product density of the weights `p` is `∑_λ s_λ(p) χ^λ(x)`;
+  `TauCeti.TypeAHeckeAlgebra.atomicTrace_eq_sum_aeval_schurPoly_mul_seminormalCharacter` is the
+  case of the irreducible characters over a field.
 
 ## References
 
@@ -76,67 +70,9 @@ space over every commutative ring.
 
 public section
 
-open OrderDual (toDual ofDual)
-open scoped TauCeti.PartitionLex
-
 namespace TauCeti.TypeAHeckeAlgebra
 
 open InfiniteTypeAHeckeAlgebra (cycleBlock cycleBlock_mem_stage)
-
-/-! ### The characters of the Specht modules -/
-
-section Character
-
-variable {R : Type*} [CommRing R] (q : Rˣ) {n : ℕ}
-
-/-- **The character `χ^μ` of the Specht module** `S^μ` of the Hecke algebra on `n` strands, the cell
-module of Murphy's cellular basis at the partition `μ` of `n`: the trace of the matrices by which
-the algebra acts on the tableau basis. -/
-noncomputable def murphyCharacter (μ : n.Partition) : TypeAHeckeAlgebra R q n →ₗ[R] R :=
-  Matrix.traceLinearMap _ R R ∘ₗ ((murphyCellularBasis q n).cellRep (toDual μ)).toLinearMap
-
-/-- The character `χ^μ` is the trace of the matrix of the action on the tableau basis. -/
-theorem murphyCharacter_apply (μ : n.Partition) (x : TypeAHeckeAlgebra R q n) :
-    murphyCharacter q μ x = ((murphyCellularBasis q n).cellRep (toDual μ) x).trace :=
-  (rfl)
-
-/-- The characters of the Specht modules are trace forms. -/
-theorem murphyCharacter_mul_comm (μ : n.Partition) (x y : TypeAHeckeAlgebra R q n) :
-    murphyCharacter q μ (x * y) = murphyCharacter q μ (y * x) := by
-  rw [murphyCharacter_apply, murphyCharacter_apply, map_mul, map_mul, Matrix.trace_mul_comm]
-
-/-- The degree of `χ^μ` is the number `f^μ` of standard tableaux of shape `μ`. -/
-@[simp]
-theorem murphyCharacter_one (μ : n.Partition) :
-    murphyCharacter q μ 1 = standardCount (YoungDiagram.ofPartition μ) := by
-  rw [murphyCharacter_apply, map_one, Matrix.trace_one, standardCount_def]
-  rfl
-
-variable {q}
-
-/-- **The characters of the Specht modules are compatible with coefficient change.** -/
-@[simp]
-theorem murphyCharacter_map {S : Type*} [CommRing S] [Algebra R S] {q' : Sˣ}
-    (h : algebraMap R S q = q') (μ : n.Partition) (x : TypeAHeckeAlgebra R q n) :
-    murphyCharacter q' μ (map n h x) = algebraMap R S (murphyCharacter q μ x) := by
-  rw [murphyCharacter_apply, murphyCharacter_apply, cellRep_murphyCellularBasis_map,
-    AddMonoidHom.map_trace (algebraMap R S)]
-
-/-- **On a split semisimple fibre the character of the Specht module is the seminormal
-character.** -/
-theorem murphyCharacter_eq_seminormalCharacter {K : Type*} [Field K] {q : Kˣ}
-    (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent ((q : K) ^ 2) d ≠ 0) (μ : n.Partition) :
-    murphyCharacter q μ = seminormalCharacter hn μ := by
-  have key (p : (n.Partition)ᵒᵈ) (x : TypeAHeckeAlgebra K q n) :
-      ((murphyCellularBasis q n).cellRep p x).trace =
-        (seminormalPiEquiv hn x (ofDual p)).trace := by
-    obtain ⟨P, ⟨P, rfl⟩, h⟩ := exists_isUnit_mul_cellRep_murphyCellularBasis_eq hn p
-    rw [← Units.inv_mul_cancel_left P ((murphyCellularBasis q n).cellRep p x), h x,
-      Matrix.trace_mul_comm, mul_assoc, Units.mul_inv, mul_one]
-  ext x
-  rw [murphyCharacter_apply, seminormalCharacter_apply, key, OrderDual.ofDual_toDual]
-
-end Character
 
 /-! ### Ram's formula -/
 
@@ -152,7 +88,7 @@ private theorem ramPsumPart_eq_sum_of_real (σ : Type*) [Fintype σ] [LinearOrde
         ((stageEquiv ℝ q n).symm ⟨cycleBlock q μ, cycleBlock_mem_stage μ⟩)) * schurPoly σ ℝ l := by
   refine MvPolynomial.funext fun p ↦ ?_
   have h := atomicTrace_cycleBlock_eq_aeval_ramPsumPart q p μ
-  rw [atomicTrace_eq_sum_aeval_schurPoly_mul_seminormalCharacter hq
+  rw [atomicTrace_eq_sum_aeval_schurPoly_mul_seminormalCharacter_of_pos hq
     (additiveContent_sq_ne_zero hq)] at h
   simp only [← coe_aeval_eq_eval, RingHom.coe_coe, map_sum, map_mul, aeval_C,
     Algebra.algebraMap_self, RingHom.id_apply, ← h,
@@ -265,6 +201,17 @@ theorem atomicTrace_eq_sum_aeval_schurPoly_mul_murphyCharacter {ι : Type*} [Lin
       ramPsumPart_eq_sum_murphyCharacter_smul_schurPoly q ι μ, map_sum, map_smul, smul_eq_mul]
     exact Finset.sum_congr rfl fun l _ ↦ mul_comm _ _
   simpa [hτ] using LinearMap.congr_fun key (stageEquiv R q n x)
+
+/-- **The Schur expansion of the atomic trace on a split semisimple fibre**: over a field in which
+the `Q`-integers `[d]_Q`, `0 < d ≤ n`, `Q = q ^ 2`, are nonzero,
+`tr (ρ(x) * D) = ∑_λ s_λ(p) χ^λ(x)` for the irreducible characters `χ^λ`. -/
+theorem atomicTrace_eq_sum_aeval_schurPoly_mul_seminormalCharacter {K : Type*} [Field K] {q : Kˣ}
+    (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent ((q : K) ^ 2) d ≠ 0) {ι : Type*}
+    [LinearOrder ι] [Fintype ι] (p : ι → K) (x : TypeAHeckeAlgebra K q n) :
+    atomicTrace (fun _ ↦ True) q p n x =
+      ∑ l : n.Partition, aeval p (schurPoly ι K l) * seminormalCharacter hn l x := by
+  simp only [atomicTrace_eq_sum_aeval_schurPoly_mul_murphyCharacter,
+    murphyCharacter_eq_seminormalCharacter hn]
 
 end Ram
 

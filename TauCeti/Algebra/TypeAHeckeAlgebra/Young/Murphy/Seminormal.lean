@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Young.Murphy.Cellular
+public import TauCeti.Algebra.TypeAHeckeAlgebra.Seminormal.SchurElement
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Seminormal.Split
+import TauCeti.LinearAlgebra.Matrix.Trace.Basic
 import TauCeti.Order.WellFounded.Injective
 import TauCeti.RepresentationTheory.Symmetric.TableauSubgroupConjugacy
 
@@ -53,6 +55,8 @@ point down is the identity.
   Specht module `S^p` is isomorphic to the seminormal module `V^p`.
 * `TauCeti.TypeAHeckeAlgebra.exists_isUnit_mul_cellRep_murphyCellularBasis_eq`: the cell
   representation of `S^p` is conjugate to the seminormal representation of `p`.
+* `TauCeti.TypeAHeckeAlgebra.murphyCharacter_eq_seminormalCharacter`: the character of `S^p` is
+  the seminormal character of `p`.
 
 ## References
 
@@ -253,5 +257,16 @@ theorem exists_isUnit_mul_cellRep_murphyCellularBasis_eq
       LinearEquiv.apply_symm_apply]
   simp only [← Matrix.mulVec_mulVec, LinearMap.toMatrix'_mulVec, LinearEquiv.coe_toLinearMap,
     f, LinearEquiv.trans_apply, hv, he, seminormalBlockRep_apply]
+
+/-- **On a split semisimple fibre the character of the Specht module is the seminormal
+character.** -/
+theorem murphyCharacter_eq_seminormalCharacter
+    (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent ((q : K) ^ 2) d ≠ 0) (μ : n.Partition) :
+    murphyCharacter q μ = seminormalCharacter hn μ := by
+  ext x
+  obtain ⟨P, hP, h⟩ := exists_isUnit_mul_cellRep_murphyCellularBasis_eq hn (toDual μ)
+  rw [murphyCharacter_apply, seminormalCharacter_apply]
+  exact (Matrix.trace_eq_of_mul_eq_mul
+    ((Matrix.isUnit_iff_isUnit_det P).mp hP).mem_nonZeroDivisors (h x).symm).symm
 
 end TauCeti.TypeAHeckeAlgebra

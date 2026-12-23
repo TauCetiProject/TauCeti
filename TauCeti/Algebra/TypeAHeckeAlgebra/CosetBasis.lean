@@ -89,6 +89,10 @@ letters in the symmetric group on `n + 1` letters. -/
 def cosetRep (n m : ℕ) : InfiniteTypeAHeckeAlgebra R q :=
   ((List.Ico m n).reverse.map (T q)).prod
 
+/-- The descending product as the product of the list of its generators. -/
+theorem cosetRep_def (n m : ℕ) : cosetRep q n m = ((List.Ico m n).reverse.map (T q)).prod :=
+  (rfl)
+
 /-- The descending product from `T (n - 1)` down to `T m` is empty when `n ≤ m`. -/
 theorem cosetRep_of_le {n m : ℕ} (h : n ≤ m) : cosetRep q n m = 1 := by
   rw [cosetRep, List.Ico.eq_nil_of_le h, List.reverse_nil, List.map_nil, List.prod_nil]

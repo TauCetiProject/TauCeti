@@ -47,6 +47,7 @@ identify `H_n(q)` with the product of the matrix algebras `∏_p M_(f^p)(K)`.
 ## Main definitions
 
 * `TauCeti.TypeAHeckeAlgebra.murphyCellularBasis`: Murphy's cellular basis.
+* `TauCeti.TypeAHeckeAlgebra.murphyCharacter q μ`: the character `χ^μ` of the Specht module `S^μ`.
 
 ## Main results
 
@@ -175,6 +176,32 @@ theorem cast_murphyElement_mem_span_dominating_murphyCellularBasis_sup (n : ℕ)
   simpa only [murphyCellularBasis_basis, lowerSpan_murphyCellularBasis,
     ← span_image_murphyFamily_preimage_Ioi] using
     cast_murphyElement_mem_span_dominating_murphyFamily_sup q (ofDual p) s t
+
+/-! ### The characters of the Specht modules -/
+
+/-- **The character `χ^μ` of the Specht module** `S^μ` of the Hecke algebra on `n` strands, the cell
+module of Murphy's cellular basis at the partition `μ` of `n`: the trace of the matrices by which
+the algebra acts on the tableau basis. -/
+noncomputable def murphyCharacter {n : ℕ} (μ : n.Partition) : TypeAHeckeAlgebra R q n →ₗ[R] R :=
+  Matrix.traceLinearMap _ R R ∘ₗ ((murphyCellularBasis q n).cellRep (toDual μ)).toLinearMap
+
+/-- The character `χ^μ` is the trace of the matrix of the action on the tableau basis. -/
+theorem murphyCharacter_apply {n : ℕ} (μ : n.Partition) (x : TypeAHeckeAlgebra R q n) :
+    murphyCharacter q μ x = ((murphyCellularBasis q n).cellRep (toDual μ) x).trace :=
+  (rfl)
+
+/-- The characters of the Specht modules are trace forms. -/
+theorem murphyCharacter_mul_comm {n : ℕ} (μ : n.Partition) (x y : TypeAHeckeAlgebra R q n) :
+    murphyCharacter q μ (x * y) = murphyCharacter q μ (y * x) := by
+  rw [murphyCharacter_apply, murphyCharacter_apply, map_mul, map_mul, Matrix.trace_mul_comm]
+
+/-- The degree of `χ^μ` is the number `f^μ` of standard tableaux of shape `μ`. -/
+@[simp]
+theorem murphyCharacter_one {n : ℕ} (μ : n.Partition) :
+    murphyCharacter q μ 1 = standardCount (ofPartition μ) := by
+  rw [murphyCharacter_apply, map_one, Matrix.trace_one, standardCount_def]
+  simp only [OrderDual.ofDual_toDual]
+  congr
 
 variable (n : ℕ)
 

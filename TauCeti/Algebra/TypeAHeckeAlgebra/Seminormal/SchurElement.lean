@@ -57,6 +57,8 @@ a set of shapes `μ`, the image of `z_Λ` has dimension `f^Λ` or `0`.
 
 * `TauCeti.TypeAHeckeAlgebra.trace_seminormalBlockRep`: `χ^μ` is the trace of the seminormal
   block representation of shape `μ`.
+* `TauCeti.TypeAHeckeAlgebra.seminormalCharacter_seminormalPathIdempotent`: `χ^μ` is `1` on a
+  path idempotent of shape `μ` and `0` on a path idempotent of any other shape.
 * `TauCeti.TypeAHeckeAlgebra.apply_eq_sum_mul_seminormalCharacter`: every trace form `τ` is
   `∑_μ τ(e_μ) χ^μ`, for path idempotents `e_μ`.
 * `TauCeti.TypeAHeckeAlgebra.canonicalTrace_eq_sum_inv_schurElement_mul_seminormalCharacter`:
@@ -153,14 +155,27 @@ theorem seminormalCharacter_seminormalPathIdempotent_mul {μ : n.Partition}
   rw [seminormalCharacter_apply, map_mul, seminormalPiEquiv_seminormalPathIdempotent_eq_single,
     Pi.mul_apply, Pi.single_eq_of_ne h, zero_mul, trace_zero]
 
-/-- The value of a seminormal character on a path idempotent of the same shape is `1`. -/
+open Classical in
+/-- The value of a seminormal character on a path idempotent: `1` for the shape of its tableau and
+`0` for every other shape. -/
 @[simp]
-theorem seminormalCharacter_seminormalPathIdempotent_self (μ : n.Partition)
-    (t : StandardYoungTableau (YoungDiagram.ofPartition μ)) :
-    seminormalCharacter hn μ (seminormalPathIdempotent hn ⟨μ, t⟩) = 1 := by
+theorem seminormalCharacter_seminormalPathIdempotent (μ : n.Partition)
+    (t : Σ μ : n.Partition, StandardYoungTableau (YoungDiagram.ofPartition μ)) :
+    seminormalCharacter hn μ (seminormalPathIdempotent hn t) = if μ = t.1 then 1 else 0 := by
+  split_ifs with h
+  · obtain ⟨ν, t⟩ := t
+    obtain rfl : μ = ν := h
+    rw [seminormalCharacter_apply, seminormalPiEquiv_seminormalPathIdempotent_eq_single,
+      Pi.single_eq_same, trace_single_eq_same]
+  · simpa using seminormalCharacter_seminormalPathIdempotent_mul hn h 1
+
+/-- A combination `∑_μ c_μ χ^μ` of the seminormal characters takes on a path idempotent the
+coefficient of the shape of its tableau. -/
+theorem sum_mul_seminormalCharacter_seminormalPathIdempotent (c : n.Partition → K)
+    (t : Σ μ : n.Partition, StandardYoungTableau (YoungDiagram.ofPartition μ)) :
+    ∑ μ, c μ * seminormalCharacter hn μ (seminormalPathIdempotent hn t) = c t.1 := by
   classical
-  rw [seminormalCharacter_apply, seminormalPiEquiv_seminormalPathIdempotent_eq_single,
-    Pi.single_eq_same, trace_single_eq_same]
+  simp
 
 /-! ### Trace forms -/
 
@@ -198,16 +213,10 @@ theorem canonicalTrace_seminormalPathIdempotent
     (t : Σ μ : n.Partition, StandardYoungTableau (YoungDiagram.ofPartition μ)) :
     canonicalTrace (permCoxeterSystem n) (seminormalPathIdempotent hn t) =
       (schurElement hn t.1)⁻¹ := by
-  classical
   rw [schurElement, inv_inv, apply_eq_sum_mul_seminormalCharacter hn
     (canonicalTrace_mul_comm (permCoxeterSystem n))
     (fun _ => StandardYoungTableau.rowSuperstandard _) (seminormalPathIdempotent hn t),
-    Finset.sum_eq_single t.1]
-  · rw [seminormalCharacter_seminormalPathIdempotent_self, mul_one]
-  · intro μ _ hμ
-    rw [← mul_one (seminormalPathIdempotent hn t),
-      seminormalCharacter_seminormalPathIdempotent_mul hn hμ, mul_zero]
-  · simp
+    sum_mul_seminormalCharacter_seminormalPathIdempotent]
 
 /-- **The canonical trace in terms of the seminormal characters**: `τ = ∑_μ c_μ⁻¹ χ^μ`. -/
 theorem canonicalTrace_eq_sum_inv_schurElement_mul_seminormalCharacter

@@ -10,8 +10,11 @@ public import TauCeti.Algebra.TypeAHeckeAlgebra.Seminormal.SchurElement
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.PowerSum.Basic
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Basic
 import TauCeti.Algebra.TypeAHeckeAlgebra.AtomicModel.Jimbo
+import TauCeti.Algebra.TypeAHeckeAlgebra.Jimbo.GroupAlgebra
 import TauCeti.Algebra.TypeAHeckeAlgebra.Regular.Projector
 import TauCeti.Algebra.TypeAHeckeAlgebra.Seminormal.Character
+import TauCeti.LinearAlgebra.Matrix.Diagonal
+import TauCeti.LinearAlgebra.Matrix.Idempotent.Basic
 import TauCeti.LinearAlgebra.Matrix.Rank.Continuous
 import TauCeti.LinearAlgebra.Trace.Idempotent
 import TauCeti.RepresentationTheory.Symmetric.FrobeniusCharacteristic
@@ -28,14 +31,15 @@ are the values `s_λ(p)` of the Schur polynomials:
 
 This is the character form of the decomposition of tensor space under the Hecke algebra (quantum
 Schur–Weyl duality): `S^λ` occurs in the span of the words with a given content as often as there
-are semistandard tableaux of shape `λ` with that content. This file proves it over a field of
-characteristic zero at `q = 1` and over `ℝ` at every `q > 0`; the case of an arbitrary commutative
-ring follows by polynomiality.
+are semistandard tableaux of shape `λ` with that content. This file proves it over `ℝ` at every
+`q > 0`; the case of an arbitrary commutative ring follows by polynomiality
+(`TauCeti.TypeAHeckeAlgebra.atomicTrace_eq_sum_aeval_schurPoly_mul_murphyCharacter`).
 
 At `q = 1` the atomic model is conjugate to the permutation of the letters of a word, so the trace
 of `T_σ` is the power-sum product over the cycle type of `σ`, and the expansion is Frobenius's
-formula. The coefficient of `χ^λ` at `q > 0` is the atomic trace of a path idempotent `e_t` of shape
-`λ`. The action preserves the content of a word, that is, the multiset of its letters
+formula, which gives the expansion over a field of characteristic zero. The coefficient of `χ^λ`
+at `q > 0` is the atomic trace of a path idempotent `e_t` of shape `λ`. The action preserves the
+content of a word, that is, the multiset of its letters
 (`TauCeti.TypeAHeckeAlgebra.signedChecked_single_apply_eq_zero`), so this coefficient is the sum
 over the contents `d` of `∏_(a ∈ d) p_a` times the rank of the idempotent by which `e_t` acts on
 the words of content `d`. These idempotents vary continuously with `q > 0`, by the continuity of
@@ -43,13 +47,10 @@ the path projectors on the regular carrier, so their ranks do not depend on `q`.
 
 ## Main results
 
-* `TauCeti.TypeAHeckeAlgebra.signedChecked_single_apply_eq_zero`: the signed checked
-  representation preserves the content of words.
 * `TauCeti.TypeAHeckeAlgebra.atomicTrace_one_Tw`: at `q = 1` the atomic trace of `T_σ` on positive
   letters is the power-sum product over the cycle type of `σ`.
-* `TauCeti.TypeAHeckeAlgebra.atomicTrace_one_eq_sum_aeval_schurPoly_mul_seminormalCharacter`,
-  `TauCeti.TypeAHeckeAlgebra.atomicTrace_eq_sum_aeval_schurPoly_mul_seminormalCharacter`: the Schur
-  expansion of the atomic trace at `q = 1` and at real `q > 0`.
+* `TauCeti.TypeAHeckeAlgebra.atomicTrace_eq_sum_aeval_schurPoly_mul_seminormalCharacter_of_pos`:
+  the Schur expansion of the atomic trace at real `q > 0`.
 
 ## References
 
@@ -65,85 +66,11 @@ open Finsupp Finset
 
 namespace TauCeti.TypeAHeckeAlgebra
 
-/-! ### The content of a word -/
-
-section Content
-
-variable {R : Type*} [CommRing R] {ι : Type*} [LinearOrder ι] (pos : ι → Prop) [DecidablePred pos]
-  (q : Rˣ) {n : ℕ}
-
-/-- **The signed checked representation preserves contents**: the coefficient of a word `u` in the
-image of a word `w` vanishes unless `u` and `w` have the same letters with the same
-multiplicities. -/
-theorem signedChecked_single_apply_eq_zero (x : TypeAHeckeAlgebra R q n) {u w : Fin n → ι}
-    (h : univ.val.map u ≠ univ.val.map w) : signedChecked pos q x (single w 1) u = 0 := by
-  -- The words with the content of `w` span an invariant submodule.
-  let N : Submodule R ((Fin n → ι) →₀ R) :=
-    Finsupp.supported R R {v | univ.val.map v = univ.val.map w}
-  have hT (i : Fin (n - 1)) : N ≤ N.comap (signedChecked pos q (T q i)) := by
-    simp only [N, Finsupp.supported_eq_span_single, Submodule.span_le]
-    rintro _ ⟨v, hv, rfl⟩
-    have hswap : univ.val.map (v ∘ Equiv.swap (BraidGroup.strand i) (BraidGroup.strandSucc i)) =
-        univ.val.map w := by
-      rw [← hv.out, ← Multiset.map_map, Multiset.map_univ_val_equiv]
-    have h₁ := Submodule.subset_span (R := R) (Set.mem_image_of_mem (fun v ↦ single v (1 : R)) hv)
-    have h₂ := Submodule.subset_span (R := R) (Set.mem_image_of_mem (fun v ↦ single v (1 : R))
-      (show _ ∈ {v : Fin n → ι | univ.val.map v = univ.val.map w} from hswap))
-    simp only [SetLike.mem_coe, Submodule.mem_comap]
-    by_cases hv' : v (BraidGroup.strand i) = v (BraidGroup.strandSucc i)
-    · rw [signedChecked_T_single_of_eq pos hv']
-      exact Submodule.smul_mem _ _ h₁
-    · rw [signedChecked_T_single_of_ne pos hv']
-      exact sub_mem (Submodule.smul_mem _ _ h₁) h₂
-  have hx : x ∈ Algebra.adjoin R (Set.range (T (n := n) q)) := by
-    rw [adjoin_range_T]
-    trivial
-  have hN : N ≤ N.comap (signedChecked pos q x) := by
-    induction hx using Algebra.adjoin_induction with
-    | mem y hy =>
-      obtain ⟨i, rfl⟩ := hy
-      exact hT i
-    | algebraMap r =>
-      intro v hv
-      rw [Submodule.mem_comap, AlgHom.commutes, Module.algebraMap_end_apply]
-      exact N.smul_mem r hv
-    | add x y _ _ hx hy =>
-      intro v hv
-      rw [Submodule.mem_comap, map_add, LinearMap.add_apply]
-      exact N.add_mem (hx hv) (hy hv)
-    | mul x y _ _ hx hy =>
-      intro v hv
-      rw [Submodule.mem_comap, map_mul, mul_apply_eq_comp]
-      exact hx (hy hv)
-  have hw : single w (1 : R) ∈ N := Finsupp.single_mem_supported R 1 rfl
-  exact (Finsupp.mem_supported' R _).1 (hN hw) u h
-
-end Content
-
 /-! ### The parameter one -/
 
 section One
 
-variable {ι : Type*} [LinearOrder ι] {n : ℕ}
-
-/-- At `q = 1` the element `T_σ` acts in the Jimbo representation by permuting the letters of a
-word. -/
-private theorem jimbo_one_Tw_single {R : Type*} [CommRing R] (σ : Equiv.Perm (Fin n))
-    (w : Fin n → ι) :
-    jimbo ι (1 : Rˣ) (Tw 1 (permCoxeterSystem n) σ) (single w 1) = single (w ∘ ⇑σ⁻¹) 1 := by
-  induction σ using (permCoxeterSystem n).simple_induction_left with
-  | one => simp
-  | mul_simple_left σ i ih =>
-    rw [← Tw_mul_Tw_of_eq_inv _ inv_one.symm, map_mul, mul_apply_eq_comp, ih, Tw_simple,
-      jimbo_T, KnotTheory.jimboGenerator_single_one, mul_inv_rev, permCoxeterSystem_simple,
-      BraidGroup.transposition_eq_swap, Equiv.swap_inv, Equiv.Perm.coe_mul, ← Function.comp_assoc]
-    split_ifs with h
-    · rw [Units.val_one, one_smul, Equiv.comp_swap_eq_update, h, Function.update_eq_self, ← h,
-        Function.update_eq_self]
-    · rfl
-    · simp
-
-variable [Fintype ι]
+variable {ι : Type*} [LinearOrder ι] [Fintype ι] {n : ℕ}
 
 /-- **The atomic trace at `q = 1`**: on an alphabet of positive letters with weights `p`, the
 atomic trace of `T_σ` is the power-sum product over the cycle type of `σ`, evaluated at `p`. -/
@@ -171,7 +98,7 @@ variable {K : Type*} [Field K] [CharZero K]
 
 /-- **The Schur expansion of the atomic trace at `q = 1`**, over a field of characteristic zero:
 `tr (ρ(x) * D) = ∑_λ s_λ(p) χ^λ(x)`. This is Frobenius's formula. -/
-theorem atomicTrace_one_eq_sum_aeval_schurPoly_mul_seminormalCharacter
+private theorem atomicTrace_one_eq_sum_aeval_schurPoly_mul_seminormalCharacter
     (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent (((1 : Kˣ) : K) ^ 2) d ≠ 0) (p : ι → K)
     (x : TypeAHeckeAlgebra K (1 : Kˣ) n) :
     atomicTrace (fun _ ↦ True) (1 : Kˣ) p n x =
@@ -212,20 +139,19 @@ private theorem wordMatrix_apply (q : ℝˣ) (x : TypeAHeckeAlgebra ℝ q n) (u 
   simp [wordMatrix, LinearMap.toMatrixAlgEquiv_apply]
 
 /-- The diagonal projection onto the words of content `d`. -/
-private def contentProj (d : Multiset ι) : Matrix (Fin n → ι) (Fin n → ι) ℝ :=
-  Matrix.diagonal fun w ↦ if univ.val.map w = d then 1 else 0
+private noncomputable def contentProj (d : Multiset ι) : Matrix (Fin n → ι) (Fin n → ι) ℝ :=
+  Matrix.diagonal ({w | univ.val.map w = d}.indicator 1)
 
 private theorem isIdempotentElem_contentProj (d : Multiset ι) :
-    IsIdempotentElem (contentProj (n := n) d) := by
-  simp [IsIdempotentElem, contentProj, Matrix.diagonal_mul_diagonal]
+    IsIdempotentElem (contentProj (n := n) d) :=
+  Matrix.isIdempotentElem_diagonal_indicator_one _
 
 private theorem commute_wordMatrix_contentProj (q : ℝˣ) (x : TypeAHeckeAlgebra ℝ q n)
     (d : Multiset ι) : Commute (wordMatrix q x) (contentProj d) := by
-  ext u w
-  rw [contentProj, Matrix.mul_diagonal, Matrix.diagonal_mul, wordMatrix_apply]
-  by_cases h : univ.val.map u = univ.val.map w
-  · rw [h, mul_comm]
-  · rw [signedChecked_single_apply_eq_zero _ q x h, zero_mul, mul_zero]
+  refine (commute_diagonal_of_apply_eq_zero fun u w h ↦ ?_).symm
+  rw [wordMatrix_apply]
+  refine signedChecked_single_apply_eq_zero _ x (fun e ↦ h ?_)
+  simp only [Set.indicator_apply, Set.mem_ofPred_eq, Pi.one_apply, e]
 
 /-- The atomic trace, grouped by the contents of the words. -/
 private theorem atomicTrace_eq_sum_content (q : ℝˣ) (p : ι → ℝ) (x : TypeAHeckeAlgebra ℝ q n) :
@@ -238,9 +164,10 @@ private theorem atomicTrace_eq_sum_content (q : ℝˣ) (p : ι → ℝ) (x : Typ
   rw [Matrix.trace, Finset.mul_sum, Finset.sum_filter]
   refine Finset.sum_congr rfl fun w _ ↦ ?_
   rw [Matrix.diag_apply, contentProj, Matrix.mul_diagonal, wordMatrix_apply]
+  simp only [Set.indicator_apply, Set.mem_ofPred_eq, Pi.one_apply]
   split_ifs with h
-  · rw [← h, Multiset.map_map, mul_one, mul_comm]
-    rfl
+  · rw [← h, Multiset.map_map, mul_one, mul_comm, Finset.prod_eq_multiset_prod,
+      Function.comp_def]
   · simp
 
 /-- The matrix of `T_σ` on words varies continuously with the parameter. -/
@@ -320,10 +247,12 @@ private theorem atomicTrace_seminormalPathIdempotent_eq [Finite ι] (p : ι → 
 
 /-- **The Schur expansion of the atomic trace at a positive real parameter**: on an alphabet of
 positive letters with weights `p`, `tr (ρ(x) * D) = ∑_λ s_λ(p) χ^λ(x)`, the sum over the partitions
-`λ` of `n`. -/
-theorem atomicTrace_eq_sum_aeval_schurPoly_mul_seminormalCharacter {q : ℝˣ} (hq : 0 < (q : ℝ))
-    (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent ((q : ℝ) ^ 2) d ≠ 0) (p : ι → ℝ)
-    (x : TypeAHeckeAlgebra ℝ q n) :
+`λ` of `n`. It is the step from which the expansion over every field,
+`TauCeti.TypeAHeckeAlgebra.atomicTrace_eq_sum_aeval_schurPoly_mul_seminormalCharacter`, follows by
+polynomiality. -/
+theorem atomicTrace_eq_sum_aeval_schurPoly_mul_seminormalCharacter_of_pos {q : ℝˣ}
+    (hq : 0 < (q : ℝ)) (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent ((q : ℝ) ^ 2) d ≠ 0)
+    (p : ι → ℝ) (x : TypeAHeckeAlgebra ℝ q n) :
     atomicTrace (fun _ ↦ True) q p n x =
       ∑ l : n.Partition, MvPolynomial.aeval p (schurPoly ι ℝ l) * seminormalCharacter hn l x := by
   have hn₁ := additiveContent_sq_ne_zero (q := ((1 : ℝˣ) : ℝ)) one_pos (m := n)
@@ -343,12 +272,8 @@ theorem atomicTrace_eq_sum_aeval_schurPoly_mul_seminormalCharacter {q : ℝˣ} (
       (fun _ ↦ StandardYoungTableau.rowSuperstandard _)]
     refine Finset.sum_congr rfl fun l _ ↦ congrArg (· * _) ?_
     -- The coefficient of `χ^λ` is the one at `q = 1`.
-    rw [atomicTrace_seminormalPathIdempotent_eq p q hq hn hn₁, h1, Finset.sum_eq_single l]
-    · rw [seminormalCharacter_seminormalPathIdempotent_self, mul_one]
-    · intro m _ hm
-      rw [← mul_one (seminormalPathIdempotent hn₁ _),
-        seminormalCharacter_seminormalPathIdempotent_mul hn₁ hm, mul_zero]
-    · simp
+    rw [atomicTrace_seminormalPathIdempotent_eq p q hq hn hn₁, h1,
+      sum_mul_seminormalCharacter_seminormalPathIdempotent]
 
 end Real
 

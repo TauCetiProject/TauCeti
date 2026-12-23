@@ -39,11 +39,7 @@ namespace InfiniteTypeAHeckeAlgebra
 @[simp]
 theorem map_cosetRep (h : algebraMap R S q = q') (n m : ℕ) :
     map h (cosetRep q n m) = cosetRep q' n m := by
-  rcases le_or_gt n m with hnm | hmn
-  · simp [cosetRep_of_le hnm]
-  induction n, hmn using Nat.le_induction with
-  | base => simp [cosetRep_succ le_rfl]
-  | succ n hmn ih => rw [cosetRep_succ (by omega), cosetRep_succ (by omega), map_mul, map_T, ih]
+  simp only [cosetRep_def, map_list_prod, List.map_map, Function.comp_def, map_T]
 
 /-- Coefficient change preserves the cycle words `ζₘ`. -/
 @[simp]
