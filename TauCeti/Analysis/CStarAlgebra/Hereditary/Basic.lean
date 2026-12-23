@@ -331,12 +331,9 @@ theorem coe_hereditarySubalgebra_eq_span_singleton_iff {a : A} {ha : IsSelfAdjoi
   · rw [← SetLike.mem_coe, ← h]
     exact mul_self_mem_hereditarySubalgebra a x ha
   · rw [coe_hereditarySubalgebra a ha]
-    refine closure_minimal ?_ (Submodule.isClosed_of_finiteDimensional _)
-    rintro _ ⟨x, rfl⟩
-    exact h x
-  · rintro _ hy
-    obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.mp hy
-    exact SMulMemClass.smul_mem c (self_mem_hereditarySubalgebra a ha)
+    exact closure_minimal (Set.range_subset_iff.mpr h) (Submodule.isClosed_of_finiteDimensional _)
+  · exact (Submodule.span_singleton_le_iff_mem a (hereditarySubalgebra a ha).toSubmodule).mpr
+      (self_mem_hereditarySubalgebra a ha)
 
 variable [PartialOrder A] [StarOrderedRing A]
 

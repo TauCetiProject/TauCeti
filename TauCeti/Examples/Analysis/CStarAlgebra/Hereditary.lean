@@ -29,8 +29,9 @@ developed in `TauCeti.Analysis.CStarAlgebra.Hereditary.Basic` and
   `CStarMatrix (Fin 2) (Fin 2) ℂ` contains a positive full element that is not strictly positive.
 * In `K(H)`, for a Hilbert space `H` with a Hilbert basis `b` indexed by `ℕ` (`ℓ²(ℕ, ℂ)` with its
   standard basis, or any separable infinite-dimensional Hilbert space), the rank-one projection
-  `b.rankOneProjection` onto `b 0` is full (`HilbertBasis.isFull_rankOneProjection`), because `K(H)`
-  has no proper nonzero closed two-sided ideals, but it is not strictly positive
+  `b.rankOneProjection` onto `b 0` (`HilbertBasis.isStarProjection_rankOneProjection`) is full
+  (`HilbertBasis.isFull_rankOneProjection`), because `K(H)` has no proper nonzero closed two-sided
+  ideals, but it is not strictly positive
   (`HilbertBasis.not_isStrictlyPositive_rankOneProjection`), because its hereditary C⋆-subalgebra
   is the line it spans (`HilbertBasis.coe_hereditarySubalgebra_rankOneProjection`). The diagonal
   operator `b.harmonicDiagonal = diag(1 / (n + 1))` is strictly positive
@@ -130,6 +131,15 @@ omit [CompleteSpace H] in
 theorem rankOneProjection_nonneg : 0 ≤ b.rankOneProjection := by
   rw [← Subtype.coe_le_coe, ZeroMemClass.coe_zero, coe_rankOneProjection]
   exact (isPositive_rankOne_self (b 0)).nonneg
+
+/-- The rank-one projection onto the unit vector `b 0` is a projection in `K(H)`. -/
+theorem isStarProjection_rankOneProjection : IsStarProjection b.rankOneProjection := by
+  have hp := isStarProjection_rankOne_self (𝕜 := ℂ) (b.orthonormal.1 0)
+  refine ⟨Subtype.ext ?_, Subtype.ext ?_⟩
+  · rw [MulMemClass.coe_mul, coe_rankOneProjection]
+    exact hp.isIdempotentElem.eq
+  · rw [TwoSidedIdeal.coe_star, coe_rankOneProjection]
+    exact hp.isSelfAdjoint.star_eq
 
 /-- The rank-one projection is full in `K(H)`, which has no proper nonzero closed two-sided
 ideals. -/

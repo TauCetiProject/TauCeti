@@ -65,10 +65,10 @@ theorem isStrictlyPositive_compactOperator_iff_denseRange {h : compactOperatorId
     simp [ContinuousLinearMap.mul_def, comp_rankOne, rankOne_comp, hadj]
   rw [isStrictlyPositive_iff_hereditarySubalgebra_eq_top hh, eq_top_iff]
   intro x _
-  obtain ⟨y, hy, hyx⟩ := NonUnitalStarSubalgebra.mem_map.mp <|
-    mem_of_isCompactOperator_of_forall_rankOne_mem hS_closed hrank
-      (mem_compactOperatorIdeal.mp x.property)
-  rw [TwoSidedIdeal.starAlgHom_apply] at hyx
-  exact Subtype.ext hyx ▸ hy
+  have hx := mem_of_isCompactOperator_of_forall_rankOne_mem hS_closed hrank
+    (mem_compactOperatorIdeal.mp x.property)
+  rw [← SetLike.mem_coe, NonUnitalStarSubalgebra.coe_map] at hx
+  exact (compactOperatorIdeal ℂ H).starAlgHom_injective.mem_set_image.mp
+    (by rwa [TwoSidedIdeal.starAlgHom_apply])
 
 end TauCeti.CStarAlgebra
