@@ -106,7 +106,7 @@ theorem rationalFiltration_zpow_smul {π : Bˣ} (hπ : (π : B) = algebraMap A B
   rw [mem_rationalFiltration_iff_one_tmul_mem hπ, mem_rationalFiltration_iff_one_tmul_mem hπ,
     smul_smul, ← zpow_add]
 
-/-- The filtration induced by a submodule is decreasing. -/
+/-- If the image of `ϖ` in `B` is nonzero, the filtration induced by a submodule is decreasing. -/
 theorem rationalFiltration_antitone (hϖ : algebraMap A B ϖ ≠ 0) :
     Antitone (rationalFiltration ϖ Λ) := by
   intro i j hij d hd

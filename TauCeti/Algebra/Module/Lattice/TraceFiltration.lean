@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Module.Torsion.Basic
 public import TauCeti.Algebra.Module.Lattice.ElementaryDivisors
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import TauCeti.Algebra.Module.Submodule.Pointwise
+import TauCeti.Data.Multiset.CountLE
 import TauCeti.LinearAlgebra.Basis.ExtendedIdeal
 
 /-!
@@ -51,6 +52,8 @@ with `L₁ = R` and `L₂ = t ^ a R`, the space `trFil^i` is the whole residue f
   classes of the `bⱼ` with `aⱼ ≤ -i`.
 * `Submodule.finrank_traceFiltration`: the dimension of `trFil^i` is the number of elementary
   divisors at most `-i`.
+* `Submodule.latticeElementaryDivisors_eq_iff_finrank_traceFiltration_eq`: these dimensions
+  determine the elementary divisors.
 * `Submodule.traceFiltration_eq_top_of_forall_le`, `Submodule.traceFiltration_eq_bot_of_forall_lt`:
   the filtration is exhaustive and separated, with all jumps in the interval spanned by the negated
   elementary divisors.
@@ -212,6 +215,20 @@ theorem finrank_traceFiltration (i : ℤ) :
   refine (finrank_span_eq_card ((b.linearIndependent_mk_smul_top _).comp _
     Subtype.val_injective)).trans ?_
   simp [Multiset.filter_map, ← Finset.filter_val, Fintype.card_subtype, -Fin.univ_val_map]
+
+/-- Two full lattices have the same elementary divisors relative to `L₁` exactly when the trace
+filtrations they induce on `L₁ / 𝔪 L₁` have the same dimensions. -/
+theorem latticeElementaryDivisors_eq_iff_finrank_traceFiltration_eq {M' : Submodule R V}
+    [M'.IsFullLattice K] :
+    L.latticeElementaryDivisors K M = L.latticeElementaryDivisors K M' ↔
+      ∀ i, finrank (R ⧸ maximalIdeal R) (L.traceFiltration K M i) =
+        finrank (R ⧸ maximalIdeal R) (L.traceFiltration K M' i) := by
+  simp only [finrank_traceFiltration, ← Multiset.countP_eq_card_filter]
+  refine ⟨fun h i ↦ by rw [h], fun h ↦ ?_⟩
+  -- In the opposite order on `ℤ`, the numbers of elements at most `-i` are upper counts.
+  refine Multiset.eq_of_forall_mem_countP_ge_eq (α := ℤᵒᵈ) fun a _ ↦ ?_
+  have := h (-OrderDual.ofDual a)
+  rwa [neg_neg] at this
 
 /-- The trace filtration is everything at indices `i` with every elementary divisor at most
 `-i`. -/

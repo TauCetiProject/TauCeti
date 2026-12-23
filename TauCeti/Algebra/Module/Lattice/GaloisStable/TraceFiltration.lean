@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Module.Lattice.RationalFiltration
 import TauCeti.Algebra.Module.Lattice.GaloisStable.Basic
 import TauCeti.Algebra.Module.Submodule.Pointwise
-import TauCeti.Data.Multiset.CountLE
 import TauCeti.LinearAlgebra.TensorProduct.SMulDistribClass
 import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 
@@ -193,13 +192,9 @@ theorem latticeElementaryDivisors_standardLattice_eq_iff [Λ'.IsFullLattice B]
     (standardLattice L A B D).latticeElementaryDivisors B Λ =
         (standardLattice L A B D).latticeElementaryDivisors B Λ' ↔
       ∀ i, finrank L (rationalFiltration ϖ Λ i) = finrank L (rationalFiltration ϖ Λ' i) := by
-  simp only [finrank_rationalFiltration hinv hϖ hΛ, finrank_rationalFiltration hinv hϖ hΛ',
-    ← Multiset.countP_eq_card_filter]
-  refine ⟨fun h i ↦ by rw [h], fun h ↦ ?_⟩
-  -- In the opposite order on `ℤ`, the numbers of elements at most `-i` are upper counts.
-  refine Multiset.eq_of_forall_mem_countP_ge_eq (α := ℤᵒᵈ) fun a _ ↦ ?_
-  have := h (-OrderDual.ofDual a)
-  rwa [neg_neg] at this
+  simp only [Submodule.latticeElementaryDivisors_eq_iff_finrank_traceFiltration_eq,
+    Submodule.finrank_traceFiltration, finrank_rationalFiltration hinv hϖ hΛ,
+    finrank_rationalFiltration hinv hϖ hΛ']
 
 end Stable
 

@@ -129,7 +129,8 @@ theorem standardLattice_eq_span_baseChange {ι : Type*} (b : Basis ι L D) :
   ext i
   simp
 
-/-- The standard lattice of `B ⊗[L] D` is a full lattice when `D` is a finite `L`-module. -/
+/-- If `B` is the fraction ring of `A` and `D` is a finite `L`-module, the standard lattice of
+`B ⊗[L] D` is a full lattice. -/
 instance isFullLattice_standardLattice [IsFractionRing A B] [Module.Finite L D] :
     (standardLattice L A B D).IsFullLattice B := by
   obtain ⟨s, hs⟩ := Module.Finite.fg_top (R := L) (M := D)
@@ -139,7 +140,8 @@ instance isFullLattice_standardLattice [IsFractionRing A B] [Module.Finite L D] 
 
 variable {A B} [FaithfulSMul A B] (J : Ideal A)
 
-/-- For flat `D`, the standard lattice is the scalar extension of `D` to `A`. -/
+/-- If `A → B` is injective and `D` is flat, the standard lattice is the scalar extension of `D` to
+`A`. -/
 theorem isBaseChange_toStandardLattice [Module.Flat L D] :
     IsBaseChange A (toStandardLattice L A B (D := D)) := by
   refine IsBaseChange.iff_liftBaseChange_bijective.mpr ⟨?_, ?_⟩
@@ -156,8 +158,8 @@ theorem isBaseChange_toStandardLattice [Module.Flat L D] :
     exact (Submodule.span_range_subtype_eq_top_iff _ (one_tmul_mem_standardLattice L A B)).mpr
       (standardLattice_eq_span L A B D).symm
 
-/-- For flat `D`, the reduction of the standard lattice modulo an ideal `J` is the scalar extension
-of `D` to `A ⧸ J`. -/
+/-- If `A → B` is injective and `D` is flat, the reduction of the standard lattice modulo an ideal
+`J` is the scalar extension of `D` to `A ⧸ J`. -/
 theorem isBaseChange_mkQ_comp_toStandardLattice [Module.Flat L D] :
     IsBaseChange (A ⧸ J)
       ((Submodule.mkQ (R := A) (M := standardLattice L A B D) (J • ⊤)).restrictScalars L ∘ₗ
@@ -166,8 +168,9 @@ theorem isBaseChange_mkQ_comp_toStandardLattice [Module.Flat L D] :
 
 variable {J} [Module.FaithfullyFlat L (A ⧸ J)] [Module.Flat L D]
 
-/-- Let `A ⧸ J` be faithfully flat over `L`, for example `L` a field and `J` a proper ideal. For a
-submodule `S` of `D`, the class of `1 ⊗ d` in the reduction of the standard lattice modulo `J` lies
+/-- Let `A → B` be injective, and let `D` be flat and `A ⧸ J` faithfully flat over `L`. The last two
+conditions hold for example if `L` is a field and `J` is a proper ideal. For a submodule `S` of `D`,
+the class of `1 ⊗ d` in the reduction of the standard lattice modulo `J` lies
 in the span of the classes of `1 ⊗ s` with `s ∈ S` exactly when `d ∈ S`. -/
 @[simp]
 theorem mk_toStandardLattice_mem_span_image_iff {S : Submodule L D} {d : D} :
@@ -179,9 +182,10 @@ theorem mk_toStandardLattice_mem_span_image_iff {S : Submodule L D} {d : D} :
     ← Submodule.mem_map_equiv, ← h.span_image_eq_map_baseChange]
   congr! 3
 
-/-- If `A ⧸ J` is faithfully flat over `L`, for example if `L` is a field and `J` is a proper ideal,
-then the vector `1 ⊗ d` lies in `J` times the standard lattice exactly when `d = 0`: reduction
-modulo `J` is injective on these vectors. -/
+/-- Let `A → B` be injective, and let `D` be flat and `A ⧸ J` faithfully flat over `L`. The last two
+conditions hold for example if `L` is a field and `J` is a proper ideal. Then the vector `1 ⊗ d`
+lies in `J` times the standard lattice exactly when `d = 0`: reduction modulo `J` is injective on
+these vectors. -/
 @[simp]
 theorem toStandardLattice_mem_smul_top_iff {d : D} :
     toStandardLattice L A B d ∈ J • (⊤ : Submodule A (standardLattice L A B D)) ↔ d = 0 := by
@@ -231,8 +235,8 @@ theorem tmul_mem_standardLattice_iff {x : B} {d : D} (hd : d ≠ 0) :
     rw [Algebra.algebraMap_eq_smul_one, ← smul_tmul']
     exact Submodule.smul_mem _ _ (one_tmul_mem_standardLattice L A B d)
 
-/-- An `L`-subspace `S` of `D` spans, in the reduction of the standard lattice modulo a proper
-ideal `J`, an `A ⧸ J`-submodule whose rank is the dimension of `S`. -/
+/-- If `A → B` is injective, an `L`-subspace `S` of `D` spans, in the reduction of the standard
+lattice modulo a proper ideal `J`, an `A ⧸ J`-submodule whose rank is the dimension of `S`. -/
 theorem finrank_span_mk_toStandardLattice [FaithfulSMul A B] (J : Ideal A) [Nontrivial (A ⧸ J)]
     (S : Submodule L D) :
     finrank (A ⧸ J) (Submodule.span (A ⧸ J)
