@@ -125,7 +125,7 @@ theorem eq_const_of_cusp_limit_max
     (v : V) (hlim : Filter.Tendsto H atImInfty (nhds v))
     (hmax : ∀ z, ‖H z‖ ≤ ‖v‖) :
     ∀ z, H z = v := by
-  have hUv : U v = v := map_eq_of_translation_tendsto U U.continuous htrans hlim
+  have hUv : U v = v := map_eq_of_translation_tendsto U U.continuous.continuousAt htrans hlim
   let φ : UpperHalfPlane → ℂ := fun z => ⟪v, H z⟫_ℂ
   have hφtrans : ∀ z, φ (h +ᵥ z) = φ z := by
     intro z

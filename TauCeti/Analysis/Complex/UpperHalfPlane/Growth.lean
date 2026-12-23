@@ -131,13 +131,13 @@ theorem tendsto_vadd_atImInfty (r : ℝ) :
     tendsto_smul_atImInfty (g := Matrix.GeneralLinearGroup.upperRightHom r)
       (by simp [Matrix.GeneralLinearGroup.upperRightHom_apply])
 
-/-- The cusp limit of a map that is quasi-periodic under a real translation with continuous
-monodromy `U` is fixed by `U`. -/
+/-- The cusp limit of a map that is quasi-periodic under a real translation is fixed by its
+monodromy `U` when `U` is continuous at that limit. -/
 theorem map_eq_of_translation_tendsto {V : Type*} [TopologicalSpace V] [T2Space V]
-    (U : V → V) (hU : Continuous U) {h : ℝ} {H : UpperHalfPlane → V}
-    (htrans : ∀ z, H (h +ᵥ z) = U (H z)) {v : V}
+    (U : V → V) {h : ℝ} {H : UpperHalfPlane → V} {v : V}
+    (hU : ContinuousAt U v) (htrans : ∀ z, H (h +ᵥ z) = U (H z))
     (hlim : Filter.Tendsto H atImInfty (nhds v)) : U v = v := by
-  exact tendsto_nhds_unique ((hU.tendsto v).comp hlim)
+  exact tendsto_nhds_unique (hU.tendsto.comp hlim)
     ((hlim.comp (tendsto_vadd_atImInfty h)).congr' (Filter.Eventually.of_forall htrans))
 
 end TauCeti.UpperHalfPlane
