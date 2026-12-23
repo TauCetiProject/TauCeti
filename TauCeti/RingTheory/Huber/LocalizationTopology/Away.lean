@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Localization.Away.Basic
+public import TauCeti.RingTheory.Henselian.Approximation.LocalizationTopology
 public import TauCeti.RingTheory.Huber.Basic
 public import TauCeti.RingTheory.Huber.Uniform
 
@@ -129,23 +130,25 @@ theorem mul_mem_awayNhd {n : ℕ} {x y : A} (hx : x ∈ awayNhd π A n) (hy : y 
 
 variable [IsLocalization.Away π A]
 
-/-- Multiplication by a fixed element `x = a / πᵏ` of `A₀[1/π]` carries `πⁿ⁺ᵏ A₀` into `πⁿ A₀`. -/
-private theorem exists_mul_mem_awayNhd (x : A) (n : ℕ) :
-    ∃ m, ∀ y ∈ awayNhd π A m, x * y ∈ awayNhd π A n := by
-  obtain ⟨k, a, ha⟩ := IsLocalization.Away.surj π x
-  refine ⟨n + k, fun y hy ↦ ?_⟩
-  obtain ⟨b, rfl⟩ := mem_awayNhd.mp hy
-  have hx : x * algebraMap A₀ A (π ^ k) = algebraMap A₀ A a := by rw [map_pow, ha]
-  rw [show π ^ (n + k) * b = π ^ k * (π ^ n * b) by ring, map_mul, ← mul_assoc, hx, ← map_mul,
-    mul_left_comm]
-  exact algebraMap_pow_mul_mem_awayNhd _ _
+omit [IsLocalization.Away π A] in
+/-- The subgroups `πⁿ A₀` are the images of the `(π, I)`-adic filtration for the total ideal
+`I`. -/
+theorem awayNhd_eq_localizedSubgroup_top (n : ℕ) :
+    awayNhd π A n = HenselianApproximation.localizedSubgroup π ⊤ A n := by
+  ext x
+  rw [mem_awayNhd, HenselianApproximation.mem_localizedSubgroup]
+  simp only [HenselianApproximation.filtrationIdeal_def, Ideal.span_singleton_pow, Ideal.mul_top,
+    Ideal.mem_span_singleton']
+  constructor
+  · rintro ⟨a, rfl⟩
+    exact ⟨π ^ n * a, ⟨a, mul_comm _ _⟩, rfl⟩
+  · rintro ⟨_, ⟨a, rfl⟩, rfl⟩
+    exact ⟨a, by rw [mul_comm]⟩
 
 variable (π A) in
-private theorem awayBasis : RingSubgroupsBasis (awayNhd π A) :=
-  .of_comm _ (fun i j ↦ ⟨max i j, le_inf (awayNhd_antitone (le_max_left i j))
-      (awayNhd_antitone (le_max_right i j))⟩)
-    (fun i ↦ ⟨i, fun _ ⟨_, hx, _, hy, hxy⟩ ↦ hxy ▸ mul_mem_awayNhd hx hy⟩)
-    fun x i ↦ (exists_mul_mem_awayNhd x i).imp fun _ h y hy ↦ h y hy
+private theorem awayBasis : RingSubgroupsBasis (awayNhd π A) := by
+  rw [funext (awayNhd_eq_localizedSubgroup_top (π := π) (A := A))]
+  exact HenselianApproximation.ringSubgroupsBasis_localizedSubgroup π ⊤ A
 
 variable (π A) in
 /-- **The `π`-adic topology on `A₀[1/π]`**: the ring topology on a localisation `A` of `A₀` away
