@@ -30,7 +30,7 @@ public noncomputable section
 namespace TauCeti.Perfectoid
 
 open Ideal (span mem_span_singleton_self)
-open _root_.WittVector (ker_fontaineTheta_le_comap dvd_map_generator)
+open _root_.WittVector (ker_fontaineTheta_le_comap dvd_map_of_ker_fontaineTheta_eq_span)
 
 variable (p : ℕ) [Fact p.Prime] {R S T : Type*} [CommRing R] [CommRing S] [CommRing T]
 
@@ -78,14 +78,53 @@ namespace ACris
 
 variable {ξ : _root_.WittVector p (PreTilt R p)}
 
+local notation "Env" A => periodPDEnvelopeOfIdeal p (fontaineKernel A)
+
+open periodPDEnvelopeOfIdeal.Completion
+
 /-- A generator of Fontaine's kernel gives the principal presentation of `ACris`. -/
 def presentation (hξ : (fontaineKernel R) = span {ξ}) :
     ACris p R ≃ₐ[W R] ACris.Principal (R := R) p ξ :=
   periodPDEnvelopeOfIdeal.Completion.presentation p hξ
 
+theorem presentation_def (hξ : (fontaineKernel R) = span {ξ}) :
+    presentation p hξ = periodPDEnvelopeOfIdeal.Completion.presentation p hξ :=
+  (rfl)
+
+@[simp]
+theorem presentation_of (hξ : (fontaineKernel R) = span {ξ}) (x : Env R) :
+    presentation p hξ (algebraMap (Env R) (ACris p R) x) =
+      algebraMap (periodPDEnvelope p (W R) ξ) (ACris.Principal p ξ)
+        (periodPDEnvelopeOfIdeal.presentation p hξ x) :=
+  periodPDEnvelopeOfIdeal.Completion.presentation_algebraMap p hξ x
+
+/-- The principal presentation preserves the completed divided powers. -/
+theorem isDPMorphism_presentation (hξ : (fontaineKernel R) = span {ξ}) :
+    DividedPowers.IsDPMorphism (dividedPowers p (fontaineKernel R))
+      (periodPDEnvelopeCompletion.dividedPowers p (W R) ξ)
+      (presentation p hξ : ACris p R →+* ACris.Principal p ξ) :=
+  periodPDEnvelopeOfIdeal.Completion.isDPMorphism_presentation p hξ
+
 /-- The crystalline map induced by a ring homomorphism on the untilts. -/
 def map (f : R →+* S) : ACris p R →+* ACris p S :=
   periodPDEnvelopeOfIdeal.Completion.map p (Wmap f) (ker_fontaineTheta_le_comap p f)
+
+theorem map_def (f : R →+* S) :
+    map p f = periodPDEnvelopeOfIdeal.Completion.map p (Wmap f) (ker_fontaineTheta_le_comap p f) :=
+  (rfl)
+
+@[simp]
+theorem map_of (f : R →+* S) (x : Env R) :
+    map p f (algebraMap (Env R) (ACris p R) x) =
+      algebraMap (Env S) (ACris p S)
+        ((Wmap f).mapPeriodPDEnvelopeOfIdeal (ker_fontaineTheta_le_comap p f) x) :=
+  periodPDEnvelopeOfIdeal.Completion.map_of p _ _ x
+
+/-- Maps of untilts induce maps preserving the completed divided powers. -/
+theorem isDPMorphism_map (f : R →+* S) :
+    DividedPowers.IsDPMorphism (dividedPowers p (fontaineKernel R))
+      (dividedPowers p (fontaineKernel S)) (map p f) :=
+  periodPDEnvelopeOfIdeal.Completion.isDPMorphism_map p _ (ker_fontaineTheta_le_comap p f)
 
 @[simp]
 theorem map_algebraMap (f : R →+* S) (x : W R) :
@@ -110,6 +149,25 @@ def wittFrobenius : ACris p R →+* ACris p R :=
   periodPDEnvelopeOfIdeal.Completion.frobeniusLift p (fontaineKernel R) _root_.WittVector.frobenius
     (_root_.WittVector.isFrobeniusLift_frobenius p (PreTilt R p))
 
+theorem wittFrobenius_def :
+    wittFrobenius (R := R) p = frobeniusLift p (fontaineKernel R) _root_.WittVector.frobenius
+      (_root_.WittVector.isFrobeniusLift_frobenius p (PreTilt R p)) :=
+  (rfl)
+
+@[simp]
+theorem wittFrobenius_of (x : Env R) :
+    wittFrobenius p (algebraMap (Env R) (ACris p R) x) =
+      algebraMap (Env R) (ACris p R) (_root_.WittVector.frobenius.mapPeriodPDEnvelopeOfIdealOfMem
+        (periodPDEnvelopeOfIdeal.algebraMap_frobeniusLift_mem_pdIdeal p (fontaineKernel R) _
+          (_root_.WittVector.isFrobeniusLift_frobenius p (PreTilt R p))) x) :=
+  frobeniusLift_of p _ _ _ x
+
+/-- Witt Frobenius preserves the completed divided powers. -/
+theorem isDPMorphism_wittFrobenius :
+    DividedPowers.IsDPMorphism (dividedPowers p (fontaineKernel R))
+      (dividedPowers p (fontaineKernel R)) (wittFrobenius p) :=
+  isDPMorphism_frobeniusLift p _ _ (_root_.WittVector.isFrobeniusLift_frobenius p (PreTilt R p))
+
 @[simp]
 theorem wittFrobenius_algebraMap (x : W R) :
     wittFrobenius p (algebraMap (W R) (ACris p R) x) =
@@ -132,40 +190,27 @@ theorem map_algebraMap_padicInt (f : R →+* S) (a : ℤ_[p]) :
   exact congrArg _ (TauCeti.WittVector.map_padicIntHom p (PreTilt.map p f) a)
 
 /-- Witt Frobenius agrees with the principal Frobenius in each presentation. -/
-theorem presentation_wittFrobenius (hξ : (fontaineKernel R) = span {ξ}) :
-    (presentation p hξ).toRingHom.comp (wittFrobenius (R := R) p) =
-      (periodPDEnvelopeCompletion.wittFrobenius p (PreTilt R p) ξ).comp
-        (presentation p hξ).toRingHom :=
-  periodPDEnvelopeOfIdeal.Completion.presentation_wittFrobenius p hξ
+@[simp]
+theorem presentation_wittFrobenius (hξ : (fontaineKernel R) = span {ξ}) (x : ACris p R) :
+    presentation p hξ (wittFrobenius p x) =
+      periodPDEnvelopeCompletion.wittFrobenius p (PreTilt R p) ξ (presentation p hξ x) :=
+  RingHom.congr_fun (periodPDEnvelopeOfIdeal.Completion.presentation_wittFrobenius p hξ) x
 
 end ACris
 
-private theorem awayNatCastMap_padic {A B : Type*} [CommRing A] [CommRing B]
-    [Algebra ℤ_[p] A] [Algebra ℤ_[p] B]
-    [Algebra ℚ_[p] (Localization.Away (p : A))] [Algebra ℚ_[p] (Localization.Away (p : B))]
-    [IsScalarTower ℤ_[p] ℚ_[p] (Localization.Away (p : A))]
-    [IsScalarTower ℤ_[p] ℚ_[p] (Localization.Away (p : B))]
-    (f : A →+* B) (hf : ∀ z, f (algebraMap ℤ_[p] A z) = algebraMap ℤ_[p] B z) (a : ℚ_[p]) :
-    Localization.awayNatCastMap p f (algebraMap ℚ_[p] (Localization.Away (p : A)) a) =
-      algebraMap ℚ_[p] (Localization.Away (p : B)) a := by
-  refine RingHom.congr_fun
-    (f := (Localization.awayNatCastMap p f).comp (algebraMap ℚ_[p] _))
-    (g := algebraMap ℚ_[p] _) ?_ a
-  apply IsLocalization.ringHom_ext (Submonoid.powers (p : ℤ_[p]))
-  ext z
-  simp only [RingHom.comp_apply, ← IsScalarTower.algebraMap_apply ℤ_[p] ℚ_[p],
-    IsScalarTower.algebraMap_apply ℤ_[p] A (A := Localization.Away (p : A)),
-    IsScalarTower.algebraMap_apply ℤ_[p] B (A := Localization.Away (p : B)),
-    Localization.awayNatCastMap_algebraMap, hf]
+local instance (A : Type*) [CommSemiring A] [Algebra ℤ_[p] A] :
+    IsLocalization (Algebra.algebraMapSubmonoid A (.powers (p : ℤ_[p])))
+      (Localization.Away (p : A)) :=
+  Localization.isLocalization_algebraMapSubmonoid_powers_natCast p (algebraMap ℤ_[p] A)
 
 namespace BCrisPlus
 
 /-- The rational scalar structure is obtained by localizing the p-adic integer scalars. -/
 instance : Algebra ℚ_[p] (BCrisPlus p R) :=
-  PadicInt.algebraLocalizationAway p (ACris p R) _
+  localizationAlgebra (.powers (p : ℤ_[p])) (ACris p R)
 
 instance : IsScalarTower ℤ_[p] ℚ_[p] (BCrisPlus p R) :=
-  PadicInt.isScalarTower_localizationAway p (ACris p R) _
+  isScalarTower_localizationAlgebra (.powers (p : ℤ_[p])) (ACris p R)
 
 variable {ξ : _root_.WittVector p (PreTilt R p)}
 
@@ -195,6 +240,10 @@ theorem presentation_symm_algebraMap (hξ : (fontaineKernel R) = span {ξ})
 def map (f : R →+* S) : BCrisPlus p R →+* BCrisPlus p S :=
   Localization.awayNatCastMap p (ACris.map p f)
 
+theorem map_def (f : R →+* S) :
+    map p f = Localization.awayNatCastMap p (ACris.map p f) :=
+  (rfl)
+
 @[simp]
 theorem map_algebraMap (f : R →+* S) (x : ACris p R) :
     map p f (algebraMap (ACris p R) (BCrisPlus p R) x) =
@@ -214,6 +263,10 @@ theorem map_comp (g : S →+* T) (f : R →+* S) :
 def wittFrobenius : BCrisPlus p R →+* BCrisPlus p R :=
   Localization.awayNatCastMap p (ACris.wittFrobenius p)
 
+theorem wittFrobenius_def :
+    wittFrobenius (R := R) p = Localization.awayNatCastMap p (ACris.wittFrobenius p) :=
+  (rfl)
+
 @[simp]
 theorem wittFrobenius_algebraMap (x : ACris p R) :
     wittFrobenius p (algebraMap (ACris p R) (BCrisPlus p R) x) =
@@ -227,21 +280,23 @@ theorem map_wittFrobenius (f : R →+* S) (x : BCrisPlus p R) :
   exact RingHom.ext (ACris.map_wittFrobenius p f)
 
 /-- The rational presentation intertwines the localized Frobenius maps. -/
-theorem presentation_wittFrobenius (hξ : (fontaineKernel R) = span {ξ}) :
-    (presentation p hξ).toRingHom.comp (wittFrobenius (R := R) p) =
+@[simp]
+theorem presentation_wittFrobenius (hξ : (fontaineKernel R) = span {ξ}) (x : BCrisPlus p R) :
+    presentation p hξ (wittFrobenius p x) =
+      Localization.awayNatCastMap p (periodPDEnvelopeCompletion.wittFrobenius p (PreTilt R p) ξ)
+        (presentation p hξ x) := by
+  suffices h : (presentation p hξ).toRingHom.comp (wittFrobenius (R := R) p) =
       (Localization.awayNatCastMap p
         (periodPDEnvelopeCompletion.wittFrobenius p (PreTilt R p) ξ)).comp
-          (presentation p hξ).toRingHom := by
+          (presentation p hξ).toRingHom from RingHom.congr_fun h x
   apply IsLocalization.ringHom_ext (Submonoid.powers (p : ACris p R))
-  ext x
-  simpa [Localization.awayNatCastMap_algebraMap] using
-    congrArg (algebraMap (ACris.Principal p ξ) (BCrisPlus.Principal p ξ))
-      (RingHom.congr_fun (ACris.presentation_wittFrobenius p hξ) x)
+  ext y
+  simp [Localization.awayNatCastMap_algebraMap]
 
 @[simp]
 theorem map_algebraMap_padic (f : R →+* S) (a : ℚ_[p]) :
     map p f (algebraMap ℚ_[p] (BCrisPlus p R) a) = algebraMap ℚ_[p] (BCrisPlus p S) a :=
-  awayNatCastMap_padic p (ACris.map p f) (ACris.map_algebraMap_padicInt p f) a
+  PadicInt.awayNatCastMap_padic p (ACris.map p f) (ACris.map_algebraMap_padicInt p f) a
 
 end BCrisPlus
 
@@ -256,16 +311,19 @@ private theorem theta_eq_zero_of_ker_eq (hξ : RingHom.ker (θ R) = span {ξ}) :
     (θ R) ξ = 0 :=
   RingHom.mem_ker.mp (hξ ▸ mem_span_singleton_self ξ)
 
-/-- The crystalline map induced by a ring homomorphism on the untilts. -/
+/-- The map of principal presentations `ACris.Principal` induced by a map of untilts. -/
 def map (hξ : RingHom.ker (θ R) = span {ξ}) (hη : RingHom.ker (θ S) = span {η})
     (f : R →+* S) : ACris.Principal p ξ →+* ACris.Principal p η :=
-  ((Wmap f).mapPeriodPDEnvelope (dvd_map_generator p hξ hη f)).mapPeriodPDEnvelopeCompletion
+  RingHom.mapPeriodPDEnvelopeCompletion ((Wmap f).mapPeriodPDEnvelope
+    (dvd_map_of_ker_fontaineTheta_eq_span p (theta_eq_zero_of_ker_eq p hξ) hη f))
 
 /-- The crystalline map is the completion of the map on principal envelopes. -/
 theorem map_def (hξ : RingHom.ker (θ R) = span {ξ}) (hη : RingHom.ker (θ S) = span {η})
     (f : R →+* S) :
     map p hξ hη f =
-      ((Wmap f).mapPeriodPDEnvelope (dvd_map_generator p hξ hη f)).mapPeriodPDEnvelopeCompletion :=
+      RingHom.mapPeriodPDEnvelopeCompletion ((Wmap f).mapPeriodPDEnvelope
+        (dvd_map_of_ker_fontaineTheta_eq_span p (RingHom.mem_ker.mp
+          (hξ ▸ mem_span_singleton_self ξ)) hη f)) :=
   (rfl)
 
 @[simp]
@@ -311,10 +369,11 @@ theorem map_comp (hξ : RingHom.ker (θ R) = span {ξ}) (hη : RingHom.ker (θ S
   rw [← RingHom.mapPeriodPDEnvelopeCompletion_comp]
   congr 1
   convert RingHom.mapPeriodPDEnvelope_comp (Wmap f) (Wmap g)
-    (dvd_map_generator p hξ hη f) (dvd_map_generator p hη hζ g) using 2
+    (dvd_map_of_ker_fontaineTheta_eq_span p (theta_eq_zero_of_ker_eq p hξ) hη f)
+    (dvd_map_of_ker_fontaineTheta_eq_span p (theta_eq_zero_of_ker_eq p hη) hζ g) using 2
   simp only [PreTilt.map_comp, _root_.WittVector.map_comp]
 
-/-- The extension of Fontaine's map to the integral crystalline carrier. -/
+/-- The extension of Fontaine's map to `ACris.Principal p ξ`. -/
 def theta (hξ : RingHom.ker (θ R) = span {ξ}) (hp : IsRegular (p : R)) :
     ACris.Principal p ξ →+* R :=
   (θ R).augmentPeriodPDEnvelopeCompletion (theta_eq_zero_of_ker_eq p hξ) hp
@@ -338,7 +397,8 @@ theorem theta_map (hξ : RingHom.ker (θ R) = span {ξ}) (hη : RingHom.ker (θ 
     theta p hη hq (map p hξ hη f x) = f (theta p hξ hp x) := by
   have hξ0 := theta_eq_zero_of_ker_eq p hξ
   have hη0 := theta_eq_zero_of_ker_eq p hη
-  let g := (Wmap f).mapPeriodPDEnvelope (p := p) (dvd_map_generator p hξ hη f)
+  let g := (Wmap f).mapPeriodPDEnvelope (p := p)
+    (dvd_map_of_ker_fontaineTheta_eq_span p (theta_eq_zero_of_ker_eq p hξ) hη f)
   have hD : ((θ S).augmentPeriodPDEnvelope hη0 hq).comp g =
       f.comp ((θ R).augmentPeriodPDEnvelope hξ0 hp) := by
     apply periodPDEnvelope.ringHom_ext' p (W R) ξ
@@ -347,7 +407,8 @@ theorem theta_map (hξ : RingHom.ker (θ R) = span {ξ}) (hη : RingHom.ker (θ 
     intro n
     by_cases hn : n = 0
     · simp [hn, periodPDEnvelope.dp_zero]
-    obtain ⟨a, ha⟩ := dvd_map_generator p hξ hη f
+    obtain ⟨a, ha⟩ :=
+      dvd_map_of_ker_fontaineTheta_eq_span p (theta_eq_zero_of_ker_eq p hξ) hη f
     simp [g, RingHom.mapPeriodPDEnvelope_dp_of_eq_mul _ _ ha,
       RingHom.augmentPeriodPDEnvelope_dp _ _ _ hn]
   have h : (theta p hη hq).comp (map p hξ hη f) = f.comp (theta p hξ hp) := by
@@ -387,7 +448,7 @@ theorem map_wittFrobenius (hξ : RingHom.ker (θ R) = span {ξ})
     apply RingHom.ext
     intro y
     exact (periodPDEnvelope.wittFrobenius_map p (PreTilt R p) ξ (PreTilt.map p f) η
-      (dvd_map_generator p hξ hη f) y).symm
+      (dvd_map_of_ker_fontaineTheta_eq_span p (theta_eq_zero_of_ker_eq p hξ) hη f) y).symm
   exact DFunLike.congr_fun h x
 
 end ACris.Principal
@@ -396,12 +457,12 @@ namespace BCrisPlus.Principal
 
 /-- The canonical rational scalar structure comes from localizing the p-adic integer scalars. -/
 instance : Algebra ℚ_[p] (BCrisPlus.Principal p ξ) :=
-  PadicInt.algebraLocalizationAway p (ACris.Principal p ξ) _
+  localizationAlgebra (.powers (p : ℤ_[p])) (ACris.Principal p ξ)
 
 instance : IsScalarTower ℤ_[p] ℚ_[p] (BCrisPlus.Principal p ξ) :=
-  PadicInt.isScalarTower_localizationAway p (ACris.Principal p ξ) _
+  isScalarTower_localizationAlgebra (.powers (p : ℤ_[p])) (ACris.Principal p ξ)
 
-/-- The crystalline plus map obtained by localizing the integral map at p. -/
+/-- The map of principal presentations `BCrisPlus.Principal` obtained by inverting p. -/
 def map (hξ : RingHom.ker (θ R) = span {ξ}) (hη : RingHom.ker (θ S) = span {η})
     (f : R →+* S) : BCrisPlus.Principal p ξ →+* BCrisPlus.Principal p η :=
   Localization.awayNatCastMap p (ACris.Principal.map p hξ hη f)
@@ -451,7 +512,7 @@ theorem map_algebraMap_padic (hξ : RingHom.ker (θ R) = span {ξ})
     (hη : RingHom.ker (θ S) = span {η}) (f : R →+* S) (a : ℚ_[p]) :
     map p hξ hη f (algebraMap ℚ_[p] (BCrisPlus.Principal p ξ) a) =
       algebraMap ℚ_[p] (BCrisPlus.Principal p η) a :=
-  awayNatCastMap_padic p (ACris.Principal.map p hξ hη f)
+  PadicInt.awayNatCastMap_padic p (ACris.Principal.map p hξ hη f)
     (ACris.Principal.map_algebraMap_padicInt p hξ hη f) a
 
 end BCrisPlus.Principal

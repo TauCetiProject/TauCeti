@@ -44,7 +44,8 @@ namespace ACris.Principal
 variable {k : Type*} [CommRing k] [CharP k p] [PerfectRing k p]
   (ξ : _root_.WittVector p (PreTilt R p)) (ι : _root_.WittVector p k →+* R)
 
-/-- Integral unramified constants in the principal presentation of the crystalline ring. -/
+/-- Integral unramified constants in `ACris.Principal p ξ` for arbitrary `ξ`.
+This presents `ACris p R` when `ξ` generates the kernel of Fontaine’s map. -/
 def unramifiedConstants : _root_.WittVector p k →+* ACris.Principal p ξ :=
   (algebraMap (_root_.WittVector p (PreTilt R p)) (ACris.Principal p ξ)).comp
     (_root_.WittVector.map ((PreTilt.wittVectorHomEquiv p k R).symm ι))
@@ -97,7 +98,8 @@ namespace BCrisPlus.Principal
 variable {k : Type*} [Field k] [CharP k p] [PerfectRing k p]
   (ξ : _root_.WittVector p (PreTilt R p)) (ι : _root_.WittVector p k →+* R)
 
-/-- The unramified coefficient map into rational crystalline plus periods. -/
+/-- Unramified constants in `BCrisPlus.Principal p ξ` for arbitrary `ξ`.
+This presents `BCrisPlus p R` when `ξ` generates the kernel of Fontaine’s map. -/
 def unramifiedConstants : K(p, k) →+* BCrisPlus.Principal p ξ :=
   IsLocalization.Away.lift (p : _root_.WittVector p k)
     (g := (algebraMap (ACris.Principal p ξ) (BCrisPlus.Principal p ξ)).comp

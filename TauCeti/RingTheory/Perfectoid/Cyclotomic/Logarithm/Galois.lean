@@ -6,7 +6,6 @@ Authors: Codex
 module
 
 public import TauCeti.NumberTheory.Padics.Complex.GaloisAction
-public import TauCeti.RingTheory.Perfectoid.ACris.Basic
 public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Logarithm.Equivariance
 public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Period.PadicComplex
 
@@ -46,8 +45,8 @@ theorem map_cyclotomicLogarithm_galoisEquiv [Algebra ℤ_[p] W] {ε : S}
     RingHom.mapPeriodPDEnvelopeCompletion
         (RingHom.mapPeriodPDEnvelope (p := p)
           (_root_.WittVector.map (PreTilt.map p (galoisEquiv σ).toRingHom))
-          (_root_.WittVector.dvd_map_generator p
-            (ker_fontaineTheta_eq_span_xi hε)
+          (_root_.WittVector.dvd_map_of_ker_fontaineTheta_eq_span p
+            (PreTilt.fontaineTheta_xi_eq_zero_of_ker (ker_fontaineTheta_eq_span_xi hε))
             (ker_fontaineTheta_eq_span_xi hε)
             (galoisEquiv σ).toRingHom)) (cyclotomicLogarithm p ε) =
       algebraMap ℤ_[p] (periodPDEnvelopeCompletion p W (xi p ε))

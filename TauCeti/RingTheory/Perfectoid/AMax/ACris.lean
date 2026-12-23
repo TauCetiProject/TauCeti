@@ -426,7 +426,7 @@ theorem frobeniusToACris_toAMax_presentation (x : ACris p R) :
     frobeniusToACris p he (toAMax p e (ACris.presentation p he x)) = ACris.wittFrobenius p x := by
   apply (ACris.presentation p he).injective
   rw [presentation_frobeniusToACris, frobeniusToACrisPrincipal_toAMax]
-  exact (RingHom.congr_fun (ACris.presentation_wittFrobenius p he) x).symm
+  exact (ACris.presentation_wittFrobenius p he x).symm
 
 @[simp]
 theorem presentation_frobeniusToBCrisPlus (x : BMaxPlus p e) :
@@ -451,7 +451,7 @@ theorem frobeniusToBCrisPlus_toBMaxPlus_presentation (x : BCrisPlus p R) :
       BCrisPlus.wittFrobenius p x := by
   apply (BCrisPlus.presentation p he).injective
   rw [presentation_frobeniusToBCrisPlus, frobeniusToBCrisPlusPrincipal_toBMaxPlus]
-  exact (RingHom.congr_fun (BCrisPlus.presentation_wittFrobenius p he) x).symm
+  exact (BCrisPlus.presentation_wittFrobenius p he x).symm
 
 end CrystallineCarrier
 

@@ -217,14 +217,15 @@ theorem ker_fontaineTheta_le_comap (f : A →+* B) :
   rw [Ideal.mem_comap, RingHom.mem_ker, theta_natural, RingHom.mem_ker.mp hx, map_zero]
 
 variable (p) in
-/-- The Witt-vector map sends a generator of the source Fontaine kernel to a multiple
+/-- The Witt-vector map sends every element of the source Fontaine kernel to a multiple
 of a generator of the target kernel. -/
-theorem dvd_map_generator {ξ : WittVector p (PreTilt A p)} {η : WittVector p (PreTilt B p)}
-    (hξ : RingHom.ker (fontaineTheta A p) = span {ξ})
+theorem dvd_map_of_ker_fontaineTheta_eq_span
+    {ξ : WittVector p (PreTilt A p)} {η : WittVector p (PreTilt B p)}
+    (hξ : fontaineTheta A p ξ = 0)
     (hη : RingHom.ker (fontaineTheta B p) = span {η}) (f : A →+* B) :
     η ∣ map (PreTilt.map p f) ξ := by
   rw [← mem_span_singleton, ← hη]
-  exact ker_fontaineTheta_le_comap p f (hξ ▸ mem_span_singleton_self ξ)
+  exact ker_fontaineTheta_le_comap p f (RingHom.mem_ker.mpr hξ)
 
 /-- **A ring isomorphism carries the kernel of Fontaine's map onto the kernel of Fontaine's map.**
 For `p`-adically complete `A` and `B` and `e : A ≃+* B`, the isomorphism `W(A♭) ≃+* W(B♭)` induced

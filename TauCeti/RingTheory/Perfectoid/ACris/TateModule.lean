@@ -63,7 +63,7 @@ theorem ACris.Principal.map_id_tateLogarithm (hη : RingHom.ker (fontaineTheta O
     ACris.Principal.map p hξ hη (RingHom.id O) (tateLogarithm p hξ x) = tateLogarithm p hη x := by
   simp
 
-/-- The rational Tate logarithm into the crystalline plus ring, formed by scalar extension. -/
+/-- The rational Tate logarithm into `BCrisPlus.Principal p ξ`, formed by scalar extension. -/
 def rationalTateLogarithm : ℚ_[p] ⊗[ℤ_[p]] T →ₗ[ℚ_[p]] BCrisPlus.Principal p ξ :=
   ((IsScalarTower.toAlgHom ℤ_[p] (ACris.Principal p ξ) (BCrisPlus.Principal p ξ)).toLinearMap.comp
     (tateLogarithm p hξ)).liftBaseChange ℚ_[p]

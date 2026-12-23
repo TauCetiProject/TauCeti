@@ -105,7 +105,7 @@ end ACris.Principal
 
 namespace BCrisPlus.Principal
 
-/-- The Galois action on the rational crystalline plus ring, by p-adic algebra endomorphisms. -/
+/-- The Galois action on `BCrisPlus.Principal p ξ` by p-adic algebra endomorphisms. -/
 def galoisAction : G →* (BCrisPlus.Principal p ξ →ₐ[ℚ_[p]] BCrisPlus.Principal p ξ) :=
   TauCeti.MulSemiringAction.mapAlgEnd G (map p hξ hξ) (map_id p hξ) (map_comp p hξ hξ hξ)
     (fun g ↦ map_algebraMap_padic p hξ hξ (ρ g))
