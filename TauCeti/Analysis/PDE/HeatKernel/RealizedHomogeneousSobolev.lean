@@ -325,7 +325,8 @@ private theorem exists_toDistr_eq_heatSemigroup_and_norm_le_of_ne_zero (φ : Con
   choose g hg hgn using fun j : ℤ ↦ h j t u.rieszDeriv
   have hbound (j : ℤ) : ‖g j‖ ≤ C * ‖u‖ * (2 ^ (r * j) * exp (-(c * (4 ^ j * t)))) :=
     (hgn j).trans_eq (by rw [norm_rieszDeriv]; ring)
-  -- The series `∑ⱼ |D|^{s+r} Pⱼ e^{tΔ} u = ∑ⱼ |D|^r Pⱼ e^{tΔ} |D|^s u` converges absolutely in `Lᵖ`.
+  -- The series `∑ⱼ |D|^{s+r} Pⱼ e^{tΔ} u = ∑ⱼ |D|^r Pⱼ e^{tΔ} |D|^s u` converges absolutely
+  -- in `Lᵖ`.
   obtain ⟨v, hv, hvg⟩ := exists_toDistr_eq_and_rieszDeriv_eq_of_hasSum (s := s + r)
     (heatSemigroup_mem_vanishingAtLowFrequencies φ u.mem_vanishingAtLowFrequencies_toDistr t)
     (fun j ↦ by
@@ -347,7 +348,8 @@ variable (F φ p) in
 def heatSemigroupOfNeZero {s s' : ℝ} (hs : s ≤ s') {t : ℝ≥0} (ht : t ≠ 0) :
     HomogeneousSobolevSpace F φ s p →L[ℂ] HomogeneousSobolevSpace F φ s' p :=
   ((TemperedDistribution.heatSemigroup E F t).toLinearMap ∘ₗ
-    toDistrₗ F φ s p).mkContinuousCodRestrictOfInjective (toDistrₗ F φ s' p) toDistrₗ_injective <| by
+    toDistrₗ F φ s p).mkContinuousCodRestrictOfInjective (toDistrₗ F φ s' p)
+      toDistrₗ_injective <| by
       obtain ⟨C, -, h⟩ := exists_toDistr_eq_heatSemigroup_and_norm_le_of_ne_zero (F := F) φ
         (sub_nonneg.2 hs)
       exact ⟨_, by simpa using h (p := p) (add_sub_cancel s s').symm t ht⟩
