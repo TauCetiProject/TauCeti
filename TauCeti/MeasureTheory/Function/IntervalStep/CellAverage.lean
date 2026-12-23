@@ -12,6 +12,7 @@ import Mathlib.MeasureTheory.Function.Floor
 import TauCeti.MeasureTheory.Function.CurveAction.Basic
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Integral.Average
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!
 # Cell averages on a uniform partition
@@ -116,13 +117,9 @@ theorem integral_Ioo_eq_sum_intervalIntegral_cell [NormedSpace ℝ E] {a b : ℝ
       (a + (k + 1) * ((b - a) / N))) :
     ∫ t in Ioo a b, f t = ∑ k ∈ Finset.range N,
       ∫ t in (a + k * ((b - a) / N))..(a + (k + 1) * ((b - a) / N)), f t := by
-  have hsum := intervalIntegral.sum_integral_adjacent_intervals
-    (a := fun k : ℕ ↦ a + (k : ℝ) * ((b - a) / N)) (n := N) fun k hk ↦ by
-      push_cast
-      exact hf k hk
-  push_cast at hsum
-  rw [zero_mul, add_zero, TauCeti.add_natCast_mul_sub_div_natCast_self a b hN] at hsum
-  rw [← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le hab.le, ← hsum]
+  rw [TauCeti.intervalIntegral.sum_integral_adjacent_intervals_add_mul hf,
+    TauCeti.add_natCast_mul_sub_div_natCast_self a b hN, ← integral_Ioc_eq_integral_Ioo,
+    ← intervalIntegral.integral_of_le hab.le]
 
 /-- **Integrals of cellwise constant functions.** For the partition of `(a, b)` into `N` cells of
 length `h = (b - a) / N`, the integral of `t ↦ F (intervalCellIndex a h t)` is

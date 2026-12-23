@@ -14,6 +14,7 @@ import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Topology.Algebra.Polynomial
 import Mathlib.Topology.Order.IntermediateValue
 import TauCeti.Analysis.Calculus.IteratedDeriv.Within
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.PeanoKernel
 
 /-!
@@ -125,11 +126,8 @@ private theorem sum_simpsonRule_error_adjacent_intervals {f : ℝ → ℝ} {n : 
     ∑ j ∈ Finset.range n, ((∫ x in a + j * h..a + (j + 1) * h, f x) -
         simpsonRule f 1 (a + j * h) (a + (j + 1) * h)) =
       (∫ x in a..a + n * h, f x) - simpsonRule f n a (a + n * h) := by
-  rw [Finset.sum_sub_distrib, sum_simpsonRule_adjacent_intervals]
-  have hsum := sum_integral_adjacent_intervals (μ := volume) (a := fun j : ℕ ↦ a + j * h)
-    (n := n) (by exact_mod_cast hf)
-  simp only [Nat.cast_zero, zero_mul, add_zero, Nat.cast_add, Nat.cast_one] at hsum
-  rw [hsum]
+  rw [Finset.sum_sub_distrib, sum_simpsonRule_adjacent_intervals,
+    TauCeti.intervalIntegral.sum_integral_adjacent_intervals_add_mul hf]
 
 /-- Simpson's rule with one panel integrates every cubic polynomial exactly. -/
 private theorem integral_eq_simpsonRule_one_of_natDegree_le {p : ℝ[X]} (hp : p.natDegree ≤ 3)

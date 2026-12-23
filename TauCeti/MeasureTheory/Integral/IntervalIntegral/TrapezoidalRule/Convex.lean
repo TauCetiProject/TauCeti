@@ -8,8 +8,10 @@ module
 public import Mathlib.Analysis.Convex.Function
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.TrapezoidalRule
 public import TauCeti.MeasureTheory.Integral.IntervalIntegral.MidpointRule
+import TauCeti.Algebra.Order.Interval.Set.Ring
 import TauCeti.Analysis.Convex.HermiteHadamard
 import TauCeti.Analysis.Convex.Integral
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!
 # Composite rules for convex integrands
@@ -49,31 +51,6 @@ namespace ConvexOn
 
 variable {f : ℝ → ℝ} {a b h : ℝ} {n : ℕ}
 
-/-- The `i`-th of `n` adjacent panels of width `h` starting at `a` lies in `[a, a + n h]`.
-For `h < 0` the panel is empty. -/
-private theorem Icc_panel_subset {i : ℕ} (hi : i < n) :
-    Icc (a + i * h) (a + (i + 1) * h) ⊆ Icc a (a + n * h) := by
-  rcases lt_or_ge h 0 with hh | hh
-  · rw [Icc_eq_empty (not_le.2 (by linarith))]
-    exact empty_subset _
-  have hi' : (i : ℝ) + 1 ≤ n := by exact_mod_cast hi
-  exact Icc_subset_Icc (by nlinarith [Nat.cast_nonneg (α := ℝ) i])
-    (by nlinarith [mul_le_mul_of_nonneg_right hi' hh])
-
-/-- The integral of a convex function over `[a, a + n h]` is the sum of its integrals over the
-`n` adjacent panels of width `h ≥ 0`. -/
-private theorem intervalIntegral_eq_sum_panels (hf : ConvexOn ℝ (Icc a (a + n * h)) f)
-    (hh : 0 ≤ h) :
-    ∫ x in a..a + n * h, f x =
-      ∑ i ∈ Finset.range n, ∫ x in a + i * h..a + (i + 1) * h, f x := by
-  have hint (i : ℕ) (hi : i < n) :
-      IntervalIntegrable f volume (a + (i : ℕ) * h) (a + ((i + 1 : ℕ) : ℝ) * h) := by
-    rw [Nat.cast_succ, intervalIntegrable_iff_integrableOn_Icc_of_le (by nlinarith)]
-    exact hf.integrableOn_Icc.mono_set (Icc_panel_subset hi)
-  have hsum := intervalIntegral.sum_integral_adjacent_intervals hint
-  simp only [Nat.cast_zero, zero_mul, add_zero, Nat.cast_succ] at hsum
-  exact hsum.symm
-
 /-- **Composite midpoint rule for convex integrands.** For `f` convex on `[a, b]`, `a ≤ b` and
 `0 < n` panels, the composite midpoint rule is at most the integral. -/
 theorem midpointRule_le_intervalIntegral (hf : ConvexOn ℝ (Icc a b) f) (hab : a ≤ b)
@@ -82,11 +59,14 @@ theorem midpointRule_le_intervalIntegral (hf : ConvexOn ℝ (Icc a b) f) (hab : 
   obtain ⟨h, rfl⟩ : ∃ h : ℝ, a + n * h = b :=
     ⟨(b - a) / n, by rw [mul_div_cancel₀ _ hnR.ne', add_sub_cancel]⟩
   have hh : 0 ≤ h := nonneg_of_mul_nonneg_right (by linarith) hnR
-  rw [← TauCeti.sum_midpointRule_one_adjacent_intervals, intervalIntegral_eq_sum_panels hf hh]
+  rw [← TauCeti.sum_midpointRule_one_adjacent_intervals,
+    ← TauCeti.intervalIntegral.sum_integral_adjacent_intervals_add_mul fun i hi ↦
+      (intervalIntegrable_iff_integrableOn_Icc_of_le (by nlinarith)).2
+        (hf.integrableOn_Icc.mono_set (TauCeti.Icc_add_mul_subset_Icc_add_mul hi))]
   refine Finset.sum_le_sum fun i hi ↦ ?_
   rw [TauCeti.midpointRule_one]
-  exact (hf.subset (Icc_panel_subset (Finset.mem_range.1 hi)) (convex_Icc _ _))
-    |>.sub_mul_le_intervalIntegral_midpoint (by nlinarith)
+  exact (hf.subset (TauCeti.Icc_add_mul_subset_Icc_add_mul (Finset.mem_range.1 hi))
+    (convex_Icc _ _)).sub_mul_le_intervalIntegral_midpoint (by nlinarith)
 
 /-- **Composite trapezoidal rule for convex integrands.** For `f` convex on `[a, b]`, `a ≤ b`
 and `0 < n` panels, the integral is at most the composite trapezoidal rule. -/
@@ -96,10 +76,13 @@ theorem intervalIntegral_le_trapezoidal_integral (hf : ConvexOn ℝ (Icc a b) f)
   obtain ⟨h, rfl⟩ : ∃ h : ℝ, a + n * h = b :=
     ⟨(b - a) / n, by rw [mul_div_cancel₀ _ hnR.ne', add_sub_cancel]⟩
   have hh : 0 ≤ h := nonneg_of_mul_nonneg_right (by linarith) hnR
-  rw [← sum_trapezoidal_integral_adjacent_intervals hn, intervalIntegral_eq_sum_panels hf hh]
+  rw [← sum_trapezoidal_integral_adjacent_intervals hn,
+    ← TauCeti.intervalIntegral.sum_integral_adjacent_intervals_add_mul fun i hi ↦
+      (intervalIntegrable_iff_integrableOn_Icc_of_le (by nlinarith)).2
+        (hf.integrableOn_Icc.mono_set (TauCeti.Icc_add_mul_subset_Icc_add_mul hi))]
   refine Finset.sum_le_sum fun i hi ↦ ?_
   rw [trapezoidal_integral_one, div_mul_eq_mul_div, mul_div_assoc]
-  exact (hf.subset (Icc_panel_subset (Finset.mem_range.1 hi)) (convex_Icc _ _))
-    |>.intervalIntegral_le_sub_mul_endpoints (by nlinarith)
+  exact (hf.subset (TauCeti.Icc_add_mul_subset_Icc_add_mul (Finset.mem_range.1 hi))
+    (convex_Icc _ _)).intervalIntegral_le_sub_mul_endpoints (by nlinarith)
 
 end ConvexOn
