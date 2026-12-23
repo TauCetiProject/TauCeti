@@ -25,8 +25,6 @@ no role here; the monoidal automorphisms are treated in
   endomorphisms of the identity functor and the families `ι → R`.
 * `TauCeti.FSymbols.Model.naturalAutEquiv`: the isomorphism of groups between the natural
   automorphisms of the identity functor and the families `ι → Rˣ`.
-* `TauCeti.FSymbols.Model.scaleIso`: the natural automorphism of the identity functor given by a
-  family of units.
 
 ## Main results
 
@@ -84,23 +82,32 @@ theorem naturalScalar_injective :
 @[simp]
 theorem naturalScalar_id : naturalScalar (𝟙 (𝟭 (Model P))) = 1 := by
   funext a
-  exact one_apply_eq (α := R) (default : (simple P a).basis a)
+  rw [naturalScalar_def, NatTrans.id_app, id_apply, one_apply_eq, Pi.one_apply]
 
 @[simp]
 theorem naturalScalar_comp (α β : 𝟭 (Model P) ⟶ 𝟭 (Model P)) :
     naturalScalar (α ≫ β) = naturalScalar α * naturalScalar β := by
   funext a
-  exact (Matrix.mul_apply (α := R) (m := (simple P a).basis a)).trans
-    (Fintype.sum_unique (ι := (simple P a).basis a) _)
+  rw [naturalScalar_def, NatTrans.comp_app, comp_apply, Matrix.mul_apply]
+  -- The sum is over the basis of `(𝟭 _).obj (simple P a)`.
+  dsimp only [Functor.id_obj]
+  rw [Fintype.sum_unique, Pi.mul_apply, naturalScalar_def, naturalScalar_def]
 
 /-- The natural endomorphism of the identity functor that multiplies the component of each grade
 `a` by `η a`. -/
 private def scale (η : ι → R) : 𝟭 (Model P) ⟶ 𝟭 (Model P) where
   app X a := scalar (X.basis a) (η a)
+  -- Composition is matrix multiplication in each grade, by definition, so naturality says that the
+  -- scalar matrix commutes with `f a`.
   naturality _ _ f := funext fun a ↦ (scalar_comm (η a) (Commute.all _) (f a)).symm
 
-private theorem naturalScalar_scale (η : ι → R) : naturalScalar (scale (P := P) η) = η :=
-  funext fun a ↦ diagonal_apply_eq (n := (simple P a).basis a) _ _
+private theorem scale_app_apply (η : ι → R) (X : Model P) (a : ι) :
+    (scale η).app X a = scalar (X.basis a) (η a) :=
+  rfl
+
+private theorem naturalScalar_scale (η : ι → R) : naturalScalar (scale (P := P) η) = η := by
+  funext a
+  rw [naturalScalar_def, scale_app_apply, scalar_apply, diagonal_apply_eq]
 
 variable (P) in
 /-- **The natural endomorphisms of the identity functor of the model** are the families of scalars
@@ -133,26 +140,10 @@ theorem naturalAutEquiv_apply_val (α : Aut (𝟭 (Model P))) (a : ι) :
     (naturalAutEquiv P α a : R) = naturalScalar α.asIso.hom a :=
   (rfl)
 
-/-- The natural automorphism of the identity functor of the model that multiplies the component of
-each grade `a` by the unit `η a`. -/
-def scaleIso (η : ι → Rˣ) : 𝟭 (Model P) ≅ 𝟭 (Model P) :=
-  ((naturalAutEquiv P).symm η).asIso
-
+/-- The natural automorphism given by a family of units `η` has the scalars `η`. -/
 @[simp]
-theorem naturalAutEquiv_symm_asIso (η : ι → Rˣ) :
-    ((naturalAutEquiv P).symm η).asIso = scaleIso η :=
-  (rfl)
-
-@[simp]
-theorem naturalScalar_scaleIso_hom (η : ι → Rˣ) (a : ι) :
-    naturalScalar (scaleIso (P := P) η).hom a = η a := by
-  rw [← naturalAutEquiv_symm_asIso, ← naturalAutEquiv_apply_val, MulEquiv.apply_symm_apply]
-
-@[simp]
-theorem naturalScalar_scaleIso_inv (η : ι → Rˣ) (a : ι) :
-    naturalScalar (scaleIso (P := P) η).inv a = ↑(η a)⁻¹ := by
-  have h := congrFun (naturalScalar_comp (scaleIso (P := P) η).hom (scaleIso η).inv) a
-  rw [Iso.hom_inv_id, naturalScalar_id, Pi.mul_apply, naturalScalar_scaleIso_hom] at h
-  exact (Units.inv_eq_of_mul_eq_one_right h.symm).symm
+theorem naturalScalar_naturalAutEquiv_symm (η : ι → Rˣ) (a : ι) :
+    naturalScalar ((naturalAutEquiv P).symm η).asIso.hom a = η a := by
+  rw [← naturalAutEquiv_apply_val, MulEquiv.apply_symm_apply]
 
 end TauCeti.FSymbols.Model

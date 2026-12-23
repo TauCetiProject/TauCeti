@@ -24,6 +24,12 @@ So the group of monoidal automorphisms of the identity functor is
 * `TauCeti.FSymbols.Model.monoidalAutEquiv`: the isomorphism of groups between the monoidal
   automorphisms of the identity functor and `TauCeti.FusionRules.characterGroup`.
 
+## Main results
+
+* `TauCeti.FSymbols.Model.isMonoidal_asIso_hom_iff_mem_characterGroup`: a natural automorphism of
+  the identity functor is monoidal if and only if its scalars are in
+  `TauCeti.FusionRules.characterGroup`.
+
 ## References
 
 * P. Etingof, S. Gelaki, D. Nikshych, V. Ostrik, *Tensor categories*, Mathematical Surveys and
@@ -56,11 +62,15 @@ private theorem app_tensorHom_app_apply
     (c : ι) : (α.app X ⊗ₘ α.app Y) c =
       diagonal fun p : Σ a b, X.basis a × Y.basis b × Fin (N.N a b c) ↦
         naturalScalar α p.1 * naturalScalar α p.2.1 := by
-  refine (tensorHom_apply (X₁ := X) (Y₁ := X) (X₂ := Y) (Y₂ := Y) _ _ c).trans ?_
+  rw [tensorHom_apply]
+  -- The matrices are indexed by the bases of `(𝟭 _).obj X` and `(𝟭 _).obj Y`.
+  dsimp only [Functor.id_obj]
   simp only [app_apply_eq_diagonal, ← diagonal_one, diagonal_kronecker_diagonal, mul_one,
     blockDiagonal'_diagonal]
 
-private theorem isMonoidal_iff (α : Aut (𝟭 (Model P.toPreFSymbols))) :
+/-- **The criterion for monoidality.** A natural automorphism of the identity functor of the model
+is monoidal if and only if its scalars `η` satisfy `η c = η a * η b` whenever `N_{ab}^c ≠ 0`. -/
+theorem isMonoidal_asIso_hom_iff_mem_characterGroup (α : Aut (𝟭 (Model P.toPreFSymbols))) :
     NatTrans.IsMonoidal α.asIso.hom ↔ naturalAutEquiv _ α ∈ N.characterGroup R := by
   simp only [FusionRules.mem_characterGroup, Units.ext_iff, Units.val_mul,
     naturalAutEquiv_apply_val]
@@ -74,25 +84,10 @@ private theorem isMonoidal_iff (α : Aut (𝟭 (Model P.toPreFSymbols))) :
     exact diagonal_eq_diagonal_iff
   refine ⟨fun h a b c hc ↦ ?_, fun h ↦ .of_tensor _ fun X Y ↦ ?_⟩
   · have ht := h.tensor (simple P.toPreFSymbols a) (simple P.toPreFSymbols b)
-    rw [Functor.LaxMonoidal.id_μ] at ht
-    have ht' := (Category.id_comp _).symm.trans (ht.trans (Category.comp_id _))
-    exact (key _ _ c).1 (congrFun ht' c) ⟨a, b, default, default, ⟨0, Nat.pos_of_ne_zero hc⟩⟩
-  · rw [Functor.LaxMonoidal.id_μ]
-    refine (Category.id_comp _).trans (Eq.trans ?_ (Category.comp_id _).symm)
+    rw [Functor.LaxMonoidal.id_μ, Category.id_comp, Category.comp_id] at ht
+    exact (key _ _ c).1 (congrFun ht c) ⟨a, b, default, default, ⟨0, Nat.pos_of_ne_zero hc⟩⟩
+  · rw [Functor.LaxMonoidal.id_μ, Category.id_comp, Category.comp_id]
     exact funext fun c ↦ (key X Y c).2 fun ⟨a, b, _, _, i⟩ ↦ h a b c (Fin.pos i).ne'
-
-/-- A natural automorphism of the identity functor that is monoidal, as a monoidal automorphism. -/
-private def autOfIsMonoidal (α : Aut (𝟭 (Model P.toPreFSymbols)))
-    (h : NatTrans.IsMonoidal α.asIso.hom) :
-    Aut (LaxMonoidalFunctor.of (𝟭 (Model P.toPreFSymbols))) :=
-  -- The instance argument of `isoMk` is stated for `(LaxMonoidalFunctor.of (𝟭 _)).toFunctor`,
-  -- whose lax monoidal structure is that of `𝟭 _` only up to unfolding, so it is given explicitly.
-  .of (@LaxMonoidalFunctor.isoMk _ _ _ _ _ _ _ _ α.asIso (by exact h))
-
-private theorem forgetAut_autOfIsMonoidal (α : Aut (𝟭 (Model P.toPreFSymbols)))
-    (h : NatTrans.IsMonoidal α.asIso.hom) :
-    LaxMonoidalFunctor.forgetAut _ (autOfIsMonoidal α h) = α :=
-  Aut.ext (Iso.ext (LaxMonoidalFunctor.forgetAut_apply_asIso_hom _ _))
 
 /-- **The monoidal automorphisms of the identity functor of the model of F-symbols** are the
 families `η : ι → Rˣ` with `η c = η a * η b` whenever `N_{ab}^c ≠ 0`. An automorphism corresponds to
@@ -100,13 +95,15 @@ its scalars on the simple objects. -/
 def monoidalAutEquiv :
     Aut (LaxMonoidalFunctor.of (𝟭 (Model P.toPreFSymbols))) ≃* N.characterGroup R where
   toFun u := ⟨naturalAutEquiv _ (LaxMonoidalFunctor.forgetAut _ u),
-    (isMonoidal_iff _).1 inferInstance⟩
-  invFun η := autOfIsMonoidal ((naturalAutEquiv _).symm η.val)
-    ((isMonoidal_iff _).2 (by rw [MulEquiv.apply_symm_apply]; exact η.property))
-  left_inv u := LaxMonoidalFunctor.forgetAut_injective _ <|
-    (forgetAut_autOfIsMonoidal _ _).trans ((naturalAutEquiv _).symm_apply_apply _)
-  right_inv η := Subtype.ext <|
-    (congrArg _ (forgetAut_autOfIsMonoidal _ _)).trans ((naturalAutEquiv _).apply_symm_apply η.val)
+    (isMonoidal_asIso_hom_iff_mem_characterGroup _).1 inferInstance⟩
+  invFun η := LaxMonoidalFunctor.autOfIsMonoidal ((naturalAutEquiv _).symm η.val)
+    ((isMonoidal_asIso_hom_iff_mem_characterGroup _).2
+      (by rw [MulEquiv.apply_symm_apply]; exact η.property))
+  left_inv u := LaxMonoidalFunctor.forgetAut_injective _ (by
+    rw [LaxMonoidalFunctor.forgetAut_autOfIsMonoidal, MulEquiv.symm_apply_apply])
+  right_inv η := Subtype.ext (by
+    dsimp only
+    rw [LaxMonoidalFunctor.forgetAut_autOfIsMonoidal, MulEquiv.apply_symm_apply])
   map_mul' u v := Subtype.ext (by simp only [map_mul, Subgroup.coe_mul])
 
 /-- The family of a monoidal automorphism of the identity functor is given by its scalars. -/
