@@ -40,21 +40,11 @@ namespace TauCeti
 variable {n V : Type*} [Fintype n] [DecidableEq n] [NormedAddCommGroup V] [NormedSpace ℂ V]
   {J : Matrix n n ℂ}
 
-/-- For a Hermitian involution `J`, the unitary part of a matrix commuting with `J` commutes
-with `J`. -/
-theorem commute_unitaryLiePart (hJ : Jᴴ = J) (hJJ : J * J = 1) {x : Matrix n n ℂ}
-    (hx : Commute x J) : Commute (unitaryLiePart hJ hJJ x : Matrix n n ℂ) J := by
-  have hxh : Commute xᴴ J := Commute.star_left (by rwa [star_eq_conjTranspose, hJ])
-  rw [coe_unitaryLiePart]
-  refine (hx.sub_left ?_).smul_left _
-  -- `J * xᴴ * J = xᴴ * (J * J) = xᴴ`, which commutes with `J`.
-  rwa [hxh.eq.symm, Matrix.mul_assoc, hJJ, Matrix.mul_one]
-
 /-- **A complex derivative is determined by the directions commuting with `J`.** Let `J` be a
 Hermitian involution and let `Φ` have the complex derivative `D` at `1`. If for every `Y` of
 `𝔲(J)` commuting with `J` the curve `t ↦ Φ (expU (t • Y))` has the derivative `φ Y` at `0`,
 for a complex linear map `φ`, then `D x = φ x` for every `x` commuting with `J`. -/
-theorem hasFDerivAt_apply_eq_of_commute (hJ : Jᴴ = J) (hJJ : J * J = 1)
+theorem apply_eq_of_hasFDerivAt_of_commute (hJ : Jᴴ = J) (hJJ : J * J = 1)
     {Φ : Matrix n n ℂ → V} {D : Matrix n n ℂ →L[ℂ] V} (hΦ : HasFDerivAt Φ D 1)
     (φ : Matrix n n ℂ →ₗ[ℂ] V)
     (h_deriv : ∀ Y : unitaryLieAlgebraOf J, Commute (Y : Matrix n n ℂ) J →

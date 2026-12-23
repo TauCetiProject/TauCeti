@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Analysis.Matrix.Exponential.UnitaryCommutant
 public import TauCeti.RepresentationTheory.DiscreteSeries.Unitary.KHighest
-import Mathlib.Analysis.Calculus.Deriv.ZPow
-import Mathlib.Analysis.Calculus.LineDeriv.Basic
 import TauCeti.Analysis.Calculus.ContDiff.Matrix
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 import TauCeti.Analysis.Matrix.PrincipalMinorProd
@@ -26,8 +24,9 @@ minors of weight `ν`, behaves on `ι M` like a highest weight vector of weight 
 
 The proof extends `j ↦ ψ (π j (ι y))` from `K` to the function
 `Φ g = ∫_K φ (π k (ι y)) m_ν (g k⁻¹) dk`, complex analytic near `1`. Along `K` the derivative of
-`Φ` at `1` is the action `ρ` (`TauCeti.hasFDerivAt_apply_eq_of_commute`); along the lines
-`1 + t E_ca`, which are block triangular, `Φ` is `diagChar ν` times `Φ 1`.
+`Φ` at `1` is the action `ρ` (`TauCeti.apply_eq_of_hasFDerivAt_of_commute`); along the lines
+`1 + t E_ca`, which are block triangular, `Φ` is `diagChar ν` times `Φ 1`
+(`HasFDerivAt.apply_single_eq_of_eventually_eq_diagChar`).
 
 ## Provenance
 
@@ -51,43 +50,6 @@ attribute [local instance 100] LieRing.ofAssociativeRing
 namespace TauCeti
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
-
-/-- **Derivative along a line of triangular matrices.** If `f` has the complex derivative `D` at
-`1` and `f (1 + t E_ij) = diagChar w (1 + t E_ij) * f 1` for `t` near `0`, then
-`D E_ij = δ_ij w_i f 1`. -/
-theorem hasFDerivAt_single_eq_of_eventually_eq_diagChar {f : Matrix n n ℂ → ℂ}
-    {D : Matrix n n ℂ →L[ℂ] ℂ} (hf : HasFDerivAt f D 1) {w : n → ℤ} {i j : n}
-    (h : ∀ᶠ t : ℂ in 𝓝 0,
-      f (1 + t • single i j 1) = diagChar w (1 + t • single i j (1 : ℂ)) * f 1) :
-    D (single i j 1) = (if i = j then (w i : ℂ) else 0) * f 1 := by
-  -- `diagChar w (1 + t E_ij)` is `(1 + t) ^ w i` if `i = j` and `1` otherwise
-  have h_fun : (fun t : ℂ ↦ diagChar w (1 + t • single i j (1 : ℂ))) =
-      fun t ↦ if i = j then (1 + t) ^ w i else 1 := by
-    funext t
-    rw [diagChar_def]
-    split_ifs with hij
-    · subst hij
-      rw [Finset.prod_eq_single i (fun b _ hb ↦ ?_) (by simp)]
-      · rw [Matrix.add_apply, Matrix.one_apply_eq, Matrix.smul_apply, single_apply]
-        simp
-      · rw [Matrix.add_apply, Matrix.one_apply_eq, Matrix.smul_apply, single_apply]
-        simp [Ne.symm hb]
-    · refine Finset.prod_eq_one fun b _ ↦ ?_
-      rw [Matrix.add_apply, Matrix.one_apply_eq, Matrix.smul_apply, single_apply]
-      have : ¬(i = b ∧ j = b) := fun h ↦ hij (h.1.trans h.2.symm)
-      simp [this]
-  have h_char : HasDerivAt (fun t : ℂ ↦ if i = j then (1 + t) ^ w i else 1)
-      (if i = j then (w i : ℂ) else 0) 0 := by
-    split_ifs
-    · simpa [Function.comp_def] using (hasDerivAt_zpow (w i) ((1 : ℂ) + 0) (Or.inl (by simp))).comp
-        (0 : ℂ) ((hasDerivAt_id (0 : ℂ)).const_add 1)
-    · exact hasDerivAt_const _ _
-  have hline : HasDerivAt (fun t : ℂ ↦ f (1 + t • single i j 1)) (D (single i j 1)) 0 :=
-    hf.hasLineDerivAt _
-  refine hline.unique ((h_char.mul_const (f 1)).congr_of_eventuallyEq ?_)
-  filter_upwards [h] with t ht
-  rw [ht]
-  exact congrArg (· * f 1) (congrFun h_fun t)
 
 namespace DiscreteSeries
 
@@ -138,15 +100,6 @@ private theorem integral_smul_principalMinorProd_mul_inv (F : Fock.maxCompact ε
     rw [invMat, ← Matrix.coe_units_inv, ← hGL, Units.val_mul]
   simp only [hκk, principalMinorProd_inv_of_mem_unitaryGroup hk, smul_eq_mul, Complex.star_def]
 
-/-- For `ε a = ε c`, the matrix unit `E_ca` is block diagonal for `ε`. -/
-private theorem single_mem_blockDiagonalSubalgebra {a c : n} (hε : ε a = ε c) :
-    single c a (1 : ℂ) ∈ Fock.blockDiagonalSubalgebra ε := by
-  refine Fock.mem_blockDiagonalSubalgebra_iff_apply_eq_zero.2 fun i j hij ↦ ?_
-  rw [single_apply]
-  split_ifs with h
-  · exact absurd (h.1 ▸ h.2 ▸ hε.symm) hij
-  · rfl
-
 /-- Along the line `1 + t E_ca`, for `ε a = ε c` and `l c ≤ l a`, block triangular for `-l`, the
 extension is `diagChar ν` times its value at `1`, for `‖t‖ < 1`. -/
 private theorem eventually_integral_smul_principalMinorProd_line {l ν : n → ℤ}
@@ -159,19 +112,20 @@ private theorem eventually_integral_smul_principalMinorProd_line {l ν : n → �
   filter_upwards [Metric.ball_mem_nhds (0 : ℂ) one_pos] with t ht
   have hbε : ∀ i j, ε i ≠ ε j → (1 + t • single c a (1 : ℂ)) i j = 0 :=
     Fock.mem_blockDiagonalSubalgebra_iff_apply_eq_zero.1
-      (add_mem (one_mem _) (Subalgebra.smul_mem _ (single_mem_blockDiagonalSubalgebra hε) t))
+      (add_mem (one_mem _)
+        (Subalgebra.smul_mem _ (Fock.single_mem_blockDiagonalSubalgebra hε.symm 1) t))
   have hbo : (1 + t • single c a (1 : ℂ)).BlockTriangular (OrderDual.toDual ∘ (-l)) :=
     blockTriangular_one.add ((blockTriangular_single' (b := -l) (neg_le_neg hlac) 1).smul t)
   have hdiag (i : n) : (1 + t • single c a (1 : ℂ)) i i ≠ 0 := by
-    rw [Matrix.add_apply, Matrix.one_apply_eq, Matrix.smul_apply, single_apply]
-    split_ifs
-    · intro h0
-      have : ‖t‖ = 1 := by
-        rw [smul_eq_mul, mul_one, add_eq_zero_iff_eq_neg'] at h0
-        simp [h0]
-      rw [Metric.mem_ball, dist_zero_right] at ht
+    by_cases h : c = i ∧ a = i
+    · rw [Metric.mem_ball, dist_zero_right] at ht
+      -- the diagonal entry is `1 + t`, and `‖t‖ < 1`
+      simp only [Matrix.add_apply, Matrix.one_apply_eq, Matrix.smul_apply, single_apply, h,
+        and_self, ↓reduceIte, smul_eq_mul, mul_one]
+      intro h0
+      have : ‖t‖ = 1 := by simp [add_eq_zero_iff_eq_neg'.1 h0]
       exact ht.ne this
-    · simp
+    · simp [h]
   rw [← integral_const_mul]
   refine integral_congr_ae (ae_of_all _ fun k ↦ ?_)
   dsimp only
@@ -187,13 +141,12 @@ theorem map_single_eq_of_integral_conj_principalMinorProd
     (hcont : ∀ x, Continuous fun g ↦ π g x) (hd : IsDerivedAction π ι ρ) {l ν : n → ℤ}
     (hl : Function.Injective l) (hν : IsKDominant ε (-l) ν) (φ : X →L[ℂ] ℂ) {ψ : X →L[ℂ] ℂ}
     (hψ : ∀ w, ψ w = ∫ k : Fock.maxCompact ε,
-      φ (π ⟨k.val, Fock.maxCompact_le_unitaryGroup ε k.property⟩ w) *
+      φ (π (Subgroup.inclusion (Fock.maxCompact_le_unitaryGroup ε) k) w) *
       conj (((k : GL n ℂ) : Matrix n n ℂ).principalMinorProd ν) ∂haarProb (Fock.maxCompact ε))
     (y : M) {a c : n} (hε : ε a = ε c) (hlac : l c ≤ l a) :
     ψ (ι (ρ (single c a 1) y)) = (if c = a then (ν c : ℂ) else 0) * ψ (ι y) := by
   set K := Fock.maxCompact ε
-  let toU (k : K) : Matrix.unitaryGroupOf (Fock.signMatrix ε) :=
-    ⟨k.val, Fock.maxCompact_le_unitaryGroup ε k.property⟩
+  let toU := Subgroup.inclusion (Fock.maxCompact_le_unitaryGroup ε)
   let f (k : K) : ℂ := φ (π (toU k) (ι y))
   have hf : Continuous f :=
     φ.continuous.comp ((hcont (ι y)).comp (continuous_subtypeVal.subtype_mk _))
@@ -205,10 +158,9 @@ theorem map_single_eq_of_integral_conj_principalMinorProd
     refine (integral_smul_principalMinorProd_mul_inv f ν j).trans ?_
     rw [hψ]
     refine integral_congr_ae (ae_of_all _ fun k ↦ ?_)
-    simp only [f, show toU (k * j) = toU k * toU j from rfl, map_mul]
-    rfl
+    simp only [f, toU, map_mul, ContinuousLinearMap.mul_def, ContinuousLinearMap.comp_apply]
   have hΦ1 : Φ 1 = ψ (ι y) := by
-    simpa [show toU 1 = 1 from rfl] using hΦK 1
+    simpa [toU] using hΦK 1
   -- along `K` the derivative of `Φ` at `1` is the action `ρ`
   let L : Matrix n n ℂ →ₗ[ℂ] ℂ :=
     ψ.toLinearMap ∘ₗ ι ∘ₗ LinearMap.applyₗ y ∘ₗ (ρ : Matrix n n ℂ →ₗ[ℂ] Module.End ℂ M)
@@ -226,11 +178,11 @@ theorem map_single_eq_of_integral_conj_principalMinorProd
     rw [h_eq]
     exact (ψ.restrictScalars ℝ).hasFDerivAt.comp_hasDerivAt 0 (isDerivedAction_iff.1 hd Y y)
   have hcomm : Commute (single c a (1 : ℂ)) (Fock.signMatrix ε) :=
-    Fock.mem_blockDiagonalSubalgebra.1 (single_mem_blockDiagonalSubalgebra hε)
-  have hD := hasFDerivAt_apply_eq_of_commute Fock.conjTranspose_signMatrix
+    Fock.mem_blockDiagonalSubalgebra.1 (Fock.single_mem_blockDiagonalSubalgebra hε.symm 1)
+  have hD := apply_eq_of_hasFDerivAt_of_commute Fock.conjTranspose_signMatrix
     Fock.signMatrix_mul_signMatrix hΦ L h_deriv hcomm
   -- along the triangular line `1 + t E_ca`, `Φ` is `diagChar ν` times `Φ 1`
-  have hlow := hasFDerivAt_single_eq_of_eventually_eq_diagChar hΦ
+  have hlow := hΦ.apply_single_eq_of_eventually_eq_diagChar
     (eventually_integral_smul_principalMinorProd_line hl hν hε hlac f)
   rw [hD] at hlow
   simpa [L, hΦ1] using hlow
