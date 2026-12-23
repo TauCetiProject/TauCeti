@@ -153,7 +153,7 @@ theorem IsGeodesicCurveOn.contMDiffOn_curveVelocityLiftWithin_of_le
     let _ : ContMDiffVectorBundle (n + 1 : ℕ) E (TangentSpace I : M → Type _) I :=
       TangentBundle.contMDiffVectorBundle
     have hγ_succ : ContMDiffOn 𝓘(ℝ, ℝ) I (n + 2 : ℕ) γ s :=
-      contMDiffOn_succ_of_contMDiffOn_curveVelocityLiftWithin h.uniqueDiffOn
+      contMDiffOn_succ_of_contMDiffOn_curveVelocityLiftWithin (n := n.succ)
         h.mdifferentiableOn ih_vel
     let cov := leviCivitaConnection I M
     have hcov (t : ℝ) (_ : t ∈ s) :
@@ -188,8 +188,7 @@ theorem IsGeodesicCurveOn.contMDiffOn_of_le
     {γ : ℝ → M} {s : Set ℝ} (h : IsGeodesicCurveOn I γ s) (n : ℕ)
     (hm : n + 2 ≤ m) (hk : n + 1 ≤ k) :
     ContMDiffOn 𝓘(ℝ, ℝ) I (n + 2) γ s := by
-  let _ : IsManifold I ((n + 1 : ℕ) + 1) M := IsManifold.of_le (n := m) (by exact_mod_cast hm)
-  have := contMDiffOn_succ_of_contMDiffOn_curveVelocityLiftWithin h.uniqueDiffOn
+  have := contMDiffOn_succ_of_contMDiffOn_curveVelocityLiftWithin (n := n.succ)
     h.mdifferentiableOn (by exact_mod_cast h.contMDiffOn_curveVelocityLiftWithin_of_le n hm hk)
   exact_mod_cast this
 

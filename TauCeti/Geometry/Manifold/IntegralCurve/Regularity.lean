@@ -6,35 +6,30 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.IntegralCurve.Basic
-import TauCeti.Analysis.ODE.Regularity
-import TauCeti.Geometry.Manifold.MFDeriv.Curve
+import TauCeti.Geometry.Manifold.MFDeriv.Curve.Lift
 
 /-!
 # Regularity of integral curves on parameter sets
 
-An integral curve gains one derivative when its vector field is `C^n` at every point of
-the curve image and those points are interior to the manifold. Regularity is within any
-parameter set, including closed intervals: no extension
-of the curve beyond its endpoints is assumed.
+On any parameter set, `IsMIntegralCurveOn.contMDiffOn_one` gives C¹ regularity
+from continuity of the field along the curve, even on manifolds with boundary.
 
-In coordinates the first derivative is the vector field evaluated along the curve. The
-within-set ODE regularity theorem then gives `C^(n + 1)` regularity. Applied to the geodesic
-spray, this removes the separate regularity assumption on the projected curve in the spray
-characterization of geodesics.
+An integral curve gains one derivative when its vector field is `C^n` within the curve image.
+This holds on arbitrary parameter sets, including at closed interval endpoints. The atlas need
+only be `C¹`. As in `ContMDiffWithinAt`, higher orders are read in the preferred charts at each
+point when the atlas itself has lower regularity.
+
+The field evaluated along the curve gives its velocity lift. At each order, composing the
+field with the curve and applying `TauCeti.Manifold.contMDiffWithinAt_succ_of_hasMFDerivWithinAt`
+gives the next order of regularity.
 
 ## Main results
 
+* `IsMIntegralCurveOn.contMDiffWithinAt_succ`: the pointwise result for finite and smooth orders.
 * `TauCeti.Manifold.contMDiffOn_succ_of_isMIntegralCurveOn`: regularity on arbitrary parameter sets.
 * `TauCeti.Manifold.contMDiffAt_two_of_isMIntegralCurveAt`: local `C²` regularity.
 * `TauCeti.Manifold.contMDiff_succ_of_isMIntegralCurve` and
   `TauCeti.Manifold.contMDiff_of_isMIntegralCurve`: all-time finite-order and smooth regularity.
-
-## References
-
-* The chart calculation adapts the original Tau Ceti proof of
-  `IsMIntegralCurveAt.contMDiffAt_two`, formerly in
-  `TauCeti.Geometry.Manifold.IntegralCurve.Basic`, to within-derivatives on arbitrary sets.
-  The local and all-time regularity results below now follow from that general calculation.
 -/
 
 public section
@@ -46,125 +41,68 @@ namespace TauCeti.Manifold
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
+  {γ : ℝ → M} {v : (x : M) → TangentSpace I x} {s : Set ℝ} {t : ℝ}
 
-/-- An integral curve is `C^(n + 1)` within any parameter set if the
-vector field is `C^n` at every point of the curve image and those points are interior to the
-manifold. -/
-theorem contMDiffOn_succ_of_isMIntegralCurveOn (n : ℕ) [IsManifold I (n + 1 : ℕ) M]
-    {γ : ℝ → M} {v : (x : M) → TangentSpace I x} {s : Set ℝ}
-    (hγ : IsMIntegralCurveOn γ v s)
-    (hinterior : ∀ t ∈ s, I.IsInteriorPoint (γ t))
-    (hv : let _ : IsManifold I 1 M := IsManifold.of_le (n := (n + 1 : ℕ)) (by
-      exact_mod_cast Nat.succ_le_succ (Nat.zero_le n));
-      ∀ t ∈ s,
-        ContMDiffAt I I.tangent n (fun x ↦ (⟨x, v x⟩ : TangentBundle I M)) (γ t)) :
-    ContMDiffOn 𝓘(ℝ, ℝ) I (n + 1 : ℕ) γ s := by
-  let _ : IsManifold I 1 M := IsManifold.of_le (n := (n + 1 : ℕ)) (by
-    exact_mod_cast Nat.succ_le_succ (Nat.zero_le n))
-  -- Unfold the dependent let so the tangent bundle uses the installed low-order instance.
-  change ∀ t ∈ s,
-    ContMDiffAt I I.tangent n (fun x ↦ (⟨x, v x⟩ : TangentBundle I M)) (γ t) at hv
-  intro t₀ ht₀
-  rw [contMDiffWithinAt_iff_target]
-  refine ⟨(hγ t₀ ht₀).continuousWithinAt, ?_⟩
-  -- Read the equation in the chart at the current value and restrict to its source.
-  let c : ℝ → E := extChartAt I (γ t₀) ∘ γ
-  let w : E → E := fun x ↦
-    tangentCoordChange I ((extChartAt I (γ t₀)).symm x) (γ t₀)
-      ((extChartAt I (γ t₀)).symm x) (v ((extChartAt I (γ t₀)).symm x))
-  have hw : ContDiffAt ℝ n w (extChartAt I (γ t₀) (γ t₀)) := by
-    have h := hv t₀ ht₀
-    rw [contMDiffAt_iff] at h
-    exact (h.2.contDiffAt
-      (range_mem_nhds_isInteriorPoint (hinterior t₀ ht₀))).snd
-  obtain ⟨u, hu, hwu⟩ := hw.contDiffOn le_rfl (by simp)
-  have hcsrc : ∀ᶠ t in 𝓝[s] t₀, γ t ∈ (extChartAt I (γ t₀)).source :=
-    (hγ t₀ ht₀).continuousWithinAt.preimage_mem_nhdsWithin (extChartAt_source_mem_nhds (I := I) _)
-  have hcu : ∀ᶠ t in 𝓝[s] t₀, c t ∈ u :=
-    ((continuousAt_extChartAt (γ t₀)).comp_continuousWithinAt
-      (hγ t₀ ht₀).continuousWithinAt).eventually hu
-  obtain ⟨U, hU, hUs⟩ := mem_nhdsWithin_iff_exists_mem_nhds_inter.mp
-    (hcsrc.and hcu)
-  obtain ⟨V, hVU, hVopen, htV⟩ := mem_nhds_iff.mp hU
-  let r := s ∩ V
-  have hsrc (t : ℝ) (ht : t ∈ r) : γ t ∈ (extChartAt I (γ t₀)).source :=
-    (hUs ⟨hVU ht.2, ht.1⟩).1
-  have hmaps : MapsTo c r u := fun t ht ↦ (hUs ⟨hVU ht.2, ht.1⟩).2
-  have hd (t : ℝ) (ht : t ∈ r) : HasDerivWithinAt c (w (c t)) r t := by
-    have h := hasDerivWithinAt_comp_curve (s := r)
-      (mdifferentiableAt_extChartAt (I := I) (extChartAt_source I (γ t₀) ▸ hsrc t ht))
-      ((hγ t ht.1).mono inter_subset_left)
-    convert h using 1
-    simp only [w, c, Function.comp_apply, mvfderiv]
-    rw [(extChartAt I (γ t₀)).left_inv (hsrc t ht),
-      (hasMFDerivAt_extChartAt (I := I)
-        (extChartAt_source I (γ t₀) ▸ hsrc t ht)).mfderiv,
-      mfderiv_chartAt_eq_tangentCoordChange (extChartAt_source I (γ t₀) ▸ hsrc t ht)]
-    rfl
-  have hc : ContDiffOn ℝ (n + 1 : ℕ) c r := mod_cast
-    TauCeti.contDiffOn_succ_of_hasDerivWithinAt_comp (n := n) (mod_cast hwu) hmaps hd
-  have hct := hc t₀ ⟨ht₀, htV⟩
-  rw [contDiffWithinAt_inter (hVopen.mem_nhds htV)] at hct
-  exact hct.contMDiffWithinAt
+/-- An integral curve is C¹ on any parameter set if the field along it is continuous.
+The field supplies the prescribed velocity, including at isolated parameters. -/
+theorem _root_.IsMIntegralCurveOn.contMDiffOn_one (hγ : IsMIntegralCurveOn γ v s)
+    (hv : ContinuousOn (fun t ↦ (⟨γ t, v (γ t)⟩ : TangentBundle I M)) s) :
+    ContMDiffOn 𝓘(ℝ, ℝ) I 1 γ s :=
+  fun t ht ↦ contMDiffWithinAt_succ_of_hasMFDerivWithinAt (V := fun r ↦ v (γ r)) (n := 0)
+    hγ ht (contMDiffOn_zero_iff.mpr hv t ht)
 
-/-- An integral curve on a boundaryless manifold is `C²` within any parameter set when the
-vector field is `C¹` at every point of the curve image. This includes closed interval endpoints. -/
-theorem contMDiffOn_two_of_isMIntegralCurveOn [BoundarylessManifold I M] [IsManifold I 2 M]
-    {γ : ℝ → M} {v : (x : M) → TangentSpace I x} {s : Set ℝ}
-    (hγ : IsMIntegralCurveOn γ v s)
-    (hv : ∀ t ∈ s,
-      ContMDiffAt I I.tangent 1 (fun x ↦ (⟨x, v x⟩ : TangentBundle I M)) (γ t)) :
+/-- At a parameter `t ∈ s`, an integral curve gains one derivative over the field.
+Regularity of the field within the curve image at `γ t` suffices. -/
+theorem _root_.IsMIntegralCurveOn.contMDiffWithinAt_succ {n : ℕ∞}
+    (hγ : IsMIntegralCurveOn γ v s) (ht : t ∈ s)
+    (hv : ContMDiffWithinAt I I.tangent n (fun x ↦ (⟨x, v x⟩ : TangentBundle I M))
+      (γ '' s) (γ t)) :
+    ContMDiffWithinAt 𝓘(ℝ, ℝ) I (n + 1) γ s t := by
+  suffices ∀ k : ℕ, k ≤ n + 1 → ContMDiffWithinAt 𝓘(ℝ, ℝ) I k γ s t by
+    exact_mod_cast contMDiffWithinAt_iff_nat.mpr this
+  intro k hk
+  induction k with
+  | zero => exact contMDiffOn_zero_iff.mpr hγ.continuousOn t ht
+  | succ k ih =>
+    have hkn : (k : ℕ∞) ≤ n := by simpa using hk
+    apply contMDiffWithinAt_succ_of_hasMFDerivWithinAt (n := k) (V := fun r ↦ v (γ r)) hγ ht
+    exact (hv.of_le (mod_cast hkn)).comp t (ih (hkn.trans le_self_add)) (mapsTo_image _ _)
+
+/-- An integral curve is `C^(n + 1)` on any parameter set if the vector field is `C^n`
+within the curve image. This includes closed interval endpoints. -/
+theorem contMDiffOn_succ_of_isMIntegralCurveOn (n : ℕ∞) (hγ : IsMIntegralCurveOn γ v s)
+    (hv : ContMDiffOn I I.tangent n (fun x ↦ (⟨x, v x⟩ : TangentBundle I M)) (γ '' s)) :
+    ContMDiffOn 𝓘(ℝ, ℝ) I (n + 1) γ s :=
+  fun _ ht ↦ hγ.contMDiffWithinAt_succ ht (hv _ (mem_image_of_mem γ ht))
+
+/-- An integral curve is `C²` within any parameter set when the vector field is `C¹`
+at every point of the curve image. -/
+theorem contMDiffOn_two_of_isMIntegralCurveOn (hγ : IsMIntegralCurveOn γ v s)
+    (hv : ∀ t ∈ s, ContMDiffAt I I.tangent 1 (fun x ↦ (⟨x, v x⟩ : TangentBundle I M)) (γ t)) :
     ContMDiffOn 𝓘(ℝ, ℝ) I 2 γ s :=
-  contMDiffOn_succ_of_isMIntegralCurveOn 1 hγ
-    (fun _ _ ↦ BoundarylessManifold.isInteriorPoint) hv
+  fun t ht ↦ hγ.contMDiffWithinAt_succ (n := 1) ht (hv t ht).contMDiffWithinAt
 
-variable [BoundarylessManifold I M]
-
-/-- A local integral curve on a boundaryless manifold is `C²` at its initial parameter if the
-vector field is `C¹` at the corresponding point of the curve. -/
-theorem contMDiffAt_two_of_isMIntegralCurveAt [IsManifold I 2 M]
-    {γ : ℝ → M} {v : (x : M) → TangentSpace I x} {t₀ : ℝ}
-    (hγ : IsMIntegralCurveAt γ v t₀)
-    (hv : ContMDiffAt I I.tangent 1 (fun x => (⟨x, v x⟩ : TangentBundle I M)) (γ t₀)) :
-    ContMDiffAt 𝓘(ℝ, ℝ) I 2 γ t₀ := by
-  have hv' : ∀ᶠ t in 𝓝 t₀,
-      ContMDiffAt I I.tangent 1 (fun x => (⟨x, v x⟩ : TangentBundle I M)) (γ t) :=
-    hγ.continuousAt.tendsto.eventually ((contMDiffAt_iff_contMDiffAt_nhds (by simp)).mp hv)
+/-- A local integral curve is `C²` at its initial parameter if the vector field is `C¹`
+at the corresponding point of the curve. -/
+theorem contMDiffAt_two_of_isMIntegralCurveAt (hγ : IsMIntegralCurveAt γ v t)
+    (hv : ContMDiffAt I I.tangent 1 (fun x ↦ (⟨x, v x⟩ : TangentBundle I M)) (γ t)) :
+    ContMDiffAt 𝓘(ℝ, ℝ) I 2 γ t := by
   obtain ⟨s, hs, hγs⟩ := isMIntegralCurveAt_iff.mp hγ
-  obtain ⟨u, hus, huopen, ht₀⟩ := mem_nhds_iff.mp (Filter.inter_mem hs hv')
-  exact (contMDiffOn_two_of_isMIntegralCurveOn
-    (hγs.mono fun _ ht => (hus ht).1) (fun _ ht => (hus ht).2)).contMDiffAt
-    (huopen.mem_nhds ht₀)
+  exact (hγs.contMDiffWithinAt_succ (n := 1) (mem_of_mem_nhds hs)
+    hv.contMDiffWithinAt).contMDiffAt hs
 
-/-- An integral curve of a `C^n` vector field on a boundaryless smooth manifold is `C^(n + 1)`. -/
-theorem contMDiff_succ_of_isMIntegralCurve (n : ℕ) [IsManifold I (n + 1 : ℕ) M]
-    {γ : ℝ → M} {v : (x : M) → TangentSpace I x}
-    (hγ : IsMIntegralCurve γ v)
-    (hv : let _ : IsManifold I 1 M := IsManifold.of_le (n := (n + 1 : ℕ)) (by
-      exact_mod_cast Nat.succ_le_succ (Nat.zero_le n));
-      CMDiff n (fun x => (⟨x, v x⟩ : TangentBundle I M))) :
-    ContMDiff 𝓘(ℝ, ℝ) I (n + 1 : ℕ) γ := by
-  let _ : IsManifold I 1 M := IsManifold.of_le (n := (n + 1 : ℕ)) (by
-    exact_mod_cast Nat.succ_le_succ (Nat.zero_le n))
-  -- Unfold the dependent let so the tangent bundle uses the installed low-order instance.
-  change CMDiff n (fun x => (⟨x, v x⟩ : TangentBundle I M)) at hv
-  exact contMDiffOn_univ.mp (contMDiffOn_succ_of_isMIntegralCurveOn n
-    (hγ.isMIntegralCurveOn univ)
-    (fun _ _ => BoundarylessManifold.isInteriorPoint) (fun _ _ => hv.contMDiffAt))
+/-- An integral curve of a `C^n` vector field is `C^(n + 1)`. -/
+theorem contMDiff_succ_of_isMIntegralCurve (n : ℕ∞) (hγ : IsMIntegralCurve γ v)
+    (hv : CMDiff n (fun x ↦ (⟨x, v x⟩ : TangentBundle I M))) :
+    ContMDiff 𝓘(ℝ, ℝ) I (n + 1) γ :=
+  contMDiffOn_univ.mp (contMDiffOn_succ_of_isMIntegralCurveOn n
+    (hγ.isMIntegralCurveOn univ) hv.contMDiffOn)
 
-/-- An integral curve of an infinitely smooth vector field on a boundaryless smooth manifold is
-infinitely smooth. -/
-theorem contMDiff_of_isMIntegralCurve [IsManifold I ∞ M]
-    {γ : ℝ → M} {v : (x : M) → TangentSpace I x}
-    (hγ : IsMIntegralCurve γ v)
-    (hv : CMDiff ∞ (fun x => (⟨x, v x⟩ : TangentBundle I M))) :
-    ContMDiff 𝓘(ℝ, ℝ) I ∞ γ := by
-  rw [contMDiff_infty]
-  intro n
-  let _ : IsManifold I (n + 1 : ℕ) M := IsManifold.of_le (n := ∞)
-    (by exact_mod_cast le_top)
-  exact (contMDiff_succ_of_isMIntegralCurve n hγ (hv.of_le (by exact_mod_cast le_top))).of_le
-    (by exact_mod_cast Nat.le_succ n)
+/-- An integral curve of a smooth vector field is smooth. -/
+theorem contMDiff_of_isMIntegralCurve (hγ : IsMIntegralCurve γ v)
+    (hv : CMDiff ∞ (fun x ↦ (⟨x, v x⟩ : TangentBundle I M))) :
+    ContMDiff 𝓘(ℝ, ℝ) I ∞ γ :=
+  contMDiff_succ_of_isMIntegralCurve ⊤ hγ hv
 
 end TauCeti.Manifold
