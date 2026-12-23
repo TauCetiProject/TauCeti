@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.Quasicategory.CoCartesian.HornFilling
 public import TauCeti.AlgebraicTopology.Quasicategory.OuterHorn.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.Basic
+import TauCeti.AlgebraicTopology.SimplicialSet.ProdStdSimplex.Op
 
 /-!
 # Joyal's theorem on special outer horns, parametrized
@@ -113,32 +114,26 @@ theorem exists_ext_unionProd_horn_one_zero [Quasicategory C] {n : ℕ}
     ∃ b : Δ[1] ⊗ Δ[n + 1] ⟶ C, (unionProd Λ[1, 0] ∂Δ[n + 1]).ι ≫ b = a :=
   exists_ext_unionProd_horn_zero a (const_mem_unionProd_boundary _ 0 _) (ha 0)
 
-/-- The isomorphism `Δ[1] ⊗ Δ[n + 1] ≅ (Δ[1] ⊗ Δ[n + 1])ᵒᵖ` reversing the vertices of the prism. -/
-private noncomputable def prismOpIso (n : ℕ) :
-    (Δ[1] ⊗ Δ[n + 1] : SSet.{u}) ≅ opFunctor.obj (Δ[1] ⊗ Δ[n + 1]) :=
-  ((stdSimplex.opIso _).symm ⊗ᵢ (stdSimplex.opIso _).symm) ≪≫ Functor.Monoidal.μIso opFunctor _ _
-
 /-- Reversing the vertices of the prism carries `Λ[1, 1]` to `Λ[1, 0]`. -/
-private lemma preimage_prismOpIso_hom (n : ℕ) :
-    (unionProd.{u} Λ[1, 0] ∂Δ[n + 1]).op.preimage (prismOpIso n).hom =
+private lemma preimage_opIso_inv (n : ℕ) :
+    (unionProd.{u} Λ[1, 0] ∂Δ[n + 1]).op.preimage (opIso 1 (n + 1)).inv =
       unionProd.{u} Λ[1, 1] ∂Δ[n + 1] := by
-  dsimp [prismOpIso]
-  rw [preimage_comp, preimage_op_unionProd, preimage_unionProd, op_boundary, op_horn]
+  rw [opIso_inv, preimage_comp, preimage_op_unionProd, preimage_unionProd, op_boundary, op_horn]
   -- The remaining reversed horn index is `(0 : Fin 2).rev`, definitionally `1`.
   rfl
 
 /-- The vertex reversal of the prism, restricted to `(Λ[1, 0] ⊗ Δ[n + 1]) ∪ (Δ[1] ⊗ ∂Δ[n + 1])`,
 sends the vertical edge at `t` to the vertical edge at `t.rev`. -/
-private lemma isoOfPreimageEq_prismOpIso_hom_app {n : ℕ} (t : Fin (n + 2)) :
-    (isoOfPreimageEq (prismOpIso.{u} n).symm (preimage_prismOpIso_hom n)).hom.app _
+private lemma isoOfPreimageEq_opIso_hom_app {n : ℕ} (t : Fin (n + 2)) :
+    (isoOfPreimageEq (opIso.{u} 1 (n + 1)) (preimage_opIso_inv n)).hom.app _
       ((Subcomplex.opIso _).hom.app _ (opObjEquiv.symm
         ⟨(stdSimplex.edge 1 0 1 (Fin.zero_le _), stdSimplex.const (n + 1) t _),
           const_mem_unionProd_boundary _ t _⟩)) =
       ⟨(stdSimplex.edge 1 0 1 (Fin.zero_le _), stdSimplex.const (n + 1) t.rev _),
         const_mem_unionProd_boundary _ t.rev _⟩ := by
   apply Subtype.ext
-  have h₁ := congr(($(isoOfPreimageEq_hom_ι (prismOpIso.{u} n).symm
-    (preimage_prismOpIso_hom n))).app _ ((Subcomplex.opIso _).hom.app _
+  have h₁ := congr(($(isoOfPreimageEq_hom_ι (opIso.{u} 1 (n + 1))
+    (preimage_opIso_inv n))).app _ ((Subcomplex.opIso _).hom.app _
       (opObjEquiv.symm ⟨(stdSimplex.edge 1 0 1 (Fin.zero_le _), stdSimplex.const (n + 1) t _),
         const_mem_unionProd_boundary _ t _⟩)))
   have h₂ := congr(($(Subcomplex.opIso_hom_ι (unionProd.{u} Λ[1, 0] ∂Δ[n + 1]))).app _
@@ -146,7 +141,7 @@ private lemma isoOfPreimageEq_prismOpIso_hom_app {n : ℕ} (t : Fin (n + 2)) :
       const_mem_unionProd_boundary _ t _⟩))
   simp only [NatTrans.comp_app, ConcreteCategory.comp_apply] at h₁ h₂
   refine h₁.trans ?_
-  rw [h₂, opFunctor_map, Iso.symm_hom]
+  rw [h₂, opFunctor_map, opIso_hom_app_apply]
   refine Prod.ext (stdSimplex.ext _ _ fun i ↦ ?_) (stdSimplex.ext _ _ fun i ↦ ?_) <;>
     fin_cases i <;> rfl
 
@@ -160,7 +155,7 @@ theorem exists_ext_unionProd_horn_one_one [Quasicategory C] {n : ℕ}
     (ha : ∀ t : Fin (n + 2), (Edge.mk' (a.app _ ⟨(stdSimplex.edge 1 0 1 (Fin.zero_le _),
       stdSimplex.const (n + 1) t _), const_mem_unionProd_boundary _ t _⟩)).IsEquivalence) :
     ∃ b : Δ[1] ⊗ Δ[n + 1] ⟶ C, (unionProd Λ[1, 1] ∂Δ[n + 1]).ι ≫ b = a := by
-  let E := isoOfPreimageEq (prismOpIso.{u} n).symm (preimage_prismOpIso_hom n)
+  let E := isoOfPreimageEq (opIso.{u} 1 (n + 1)) (preimage_opIso_inv n)
   -- Maps from the opposite of a simplicial set to `C` are maps to the opposite of `C`.
   let adj : opFunctor.{u} ⊣ opFunctor := opEquivalence.toAdjunction
   let ψ : (unionProd Λ[1, 0] ∂Δ[n + 1] : SSet.{u}) ⟶ C.op :=
@@ -174,13 +169,13 @@ theorem exists_ext_unionProd_horn_one_one [Quasicategory C] {n : ℕ}
       dsimp only [ψ, adj]
       rw [opEquivalence_toAdjunction_homEquiv_app, NatTrans.comp_app, NatTrans.comp_app,
         ConcreteCategory.comp_apply, ConcreteCategory.comp_apply,
-        isoOfPreimageEq_prismOpIso_hom_app]
+        isoOfPreimageEq_opIso_hom_app]
     rw [hψ, Edge.isEquivalence_mk'_opObjEquiv_symm_iff]
     exact ha t.rev
-  refine ⟨(prismOpIso n).hom ≫ (adj.homEquiv _ _).symm b, ?_⟩
-  have h₁ : (unionProd Λ[1, 1] ∂Δ[n + 1]).ι ≫ (prismOpIso n).hom =
+  refine ⟨(opIso 1 (n + 1)).inv ≫ (adj.homEquiv _ _).symm b, ?_⟩
+  have h₁ : (unionProd Λ[1, 1] ∂Δ[n + 1]).ι ≫ (opIso 1 (n + 1)).inv =
       E.inv ≫ (Subcomplex.opIso _).inv ≫ opFunctor.map (unionProd Λ[1, 0] ∂Δ[n + 1]).ι := by
-    rw [Subcomplex.opIso_inv_opFunctor_map_ι, isoOfPreimageEq_inv_ι, Iso.symm_inv]
+    rw [Subcomplex.opIso_inv_opFunctor_map_ι, isoOfPreimageEq_inv_ι]
   rw [reassoc_of% h₁, ← Adjunction.homEquiv_naturality_left_symm, hb, Equiv.symm_apply_apply,
     Iso.inv_hom_id_assoc, Iso.inv_hom_id_assoc]
 
