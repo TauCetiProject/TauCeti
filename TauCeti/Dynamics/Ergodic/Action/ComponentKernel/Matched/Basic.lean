@@ -61,12 +61,13 @@ theorem actionComponentKernel_smul [MeasurableConstSMul U X] (hx : x ∈ C) (u :
     (hu : u • x ∈ C) :
     actionComponentKernel U μ (u • x) = actionComponentKernel U μ x := by
   symm
-  have := h.invariant x hx
+  have := h.smulInvariantMeasure_actionComponentKernel x hx
   exact (measurePreserving_smul u (actionComponentKernel U μ x)).map_eq.symm.trans
     (h.equivariant x hx u.val (Subgroup.le_normalizer u.property) hu)
 
 /-- If `b` takes the visit `r • x` to `s • x'` and both visits lie in `V • C`, the pair matches. -/
-theorem componentMatched_of_visits [MeasurableConstSMul U X] (hx : x ∈ C) (hx' : x' ∈ C) {r s : U}
+theorem componentMatched_of_smul_mem_smul [MeasurableConstSMul U X]
+    (hx : x ∈ C) (hx' : x' ∈ C) {r s : U}
     (hr : r • x ∈ V • C) (hs : s • x' ∈ V • C) (he : b • r • x = s • x') :
     ComponentMatched U μ C V x x' b := by
   obtain ⟨u, hu, z, hz, huz⟩ := mem_smul.mp hr
@@ -94,7 +95,8 @@ theorem isClosed_componentMatched [TopologicalSpace G] [IsTopologicalGroup G] [C
   have hf : Continuous f := by unfold f; fun_prop
   have hg : Continuous g := by unfold g; fun_prop
   have hc := isClosedMap_fst_of_compactSpace _
-    ((h.closed.preimage hf).inter (h.closed.preimage hg))
+    ((h.isClosed_setOf_actionComponentKernel_eq.preimage hf).inter
+      (h.isClosed_setOf_actionComponentKernel_eq.preimage hg))
   convert hc using 1
   ext p
   rw [mem_ofPred_eq, componentMatched_iff]
@@ -112,7 +114,8 @@ theorem mem_smulStabilizer_of_componentMatched [MeasurableConstSMul G X]
     b ∈ (actionComponentKernel U μ x).smulStabilizer G := by
   obtain ⟨u, _, v, _, z, hz, hx, he, _, hy, he'⟩ := componentMatched_iff.mp hm
   let L := (actionComponentKernel U μ x).smulStabilizer G
-  have hU : U ≤ L := Measure.le_smulStabilizer_iff.mpr (h.invariant x hx)
+  have hU : U ≤ L :=
+    Measure.le_smulStabilizer_iff.mpr (h.smulInvariantMeasure_actionComponentKernel x hx)
   have hn := Subgroup.le_normalizer (H := U)
   have hm := h.equivariant z hz _ (Subgroup.mul_mem _
     (Subgroup.mul_mem _ (Subgroup.inv_mem _ (hn v.property)) hb) (hn u.property)) hy

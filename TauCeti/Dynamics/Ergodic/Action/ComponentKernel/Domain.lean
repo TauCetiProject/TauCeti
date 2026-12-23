@@ -41,10 +41,12 @@ the normalizer, and has a closed equality relation. -/
 structure IsComponentDomain (U : Subgroup G) (μ : Measure X) [IsFiniteMeasure μ]
     (C : Set X) : Prop where
   compact : IsCompact C
-  invariant : ∀ x ∈ C, SMulInvariantMeasure U X (actionComponentKernel U μ x)
+  smulInvariantMeasure_actionComponentKernel :
+    ∀ x ∈ C, SMulInvariantMeasure U X (actionComponentKernel U μ x)
   equivariant : ∀ x ∈ C, ∀ g ∈ Subgroup.normalizer (U : Set G),
     g • x ∈ C → (actionComponentKernel U μ x).map (g • ·) = actionComponentKernel U μ (g • x)
-  closed : IsClosed {p : X × X | p.1 ∈ C ∧ p.2 ∈ C ∧
+  isClosed_setOf_actionComponentKernel_eq :
+    IsClosed {p : X × X | p.1 ∈ C ∧ p.2 ∈ C ∧
     actionComponentKernel U μ p.1 = actionComponentKernel U μ p.2}
 
 variable [TopologicalSpace G] [IsTopologicalGroup G]
