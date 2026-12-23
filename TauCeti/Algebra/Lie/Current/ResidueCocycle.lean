@@ -47,6 +47,8 @@ of an invariant symmetric form `κ` is the cocycle attached here to `Φ = -κ`.
   preserves their pairing.
 * `TauCeti.CurrentAlgebra.residuePairing_eq_zero_of_mem_orderSubmodule`: vanishing on currents of
   orders summing to a positive integer.
+* `TauCeti.CurrentAlgebra.residueProductPairing_eq_zero_of_mem_orderSubmodule`: vanishing of the
+  residue product pairing on currents of orders summing to a nonnegative integer.
 * `TauCeti.CurrentAlgebra.residuePairing_eq_zero_of_mem_truncSubmodule`: vanishing on polynomial
   currents of orders below `M` and `N` with `M + N ≤ 1`.
 * `TauCeti.CurrentAlgebra.residuePairing_lie`: the 2-cocycle identity for an invariant form.
@@ -135,6 +137,12 @@ theorem residuePairing_zero : residuePairing R L 0 = 0 := by
 theorem residuePairing_smul (r : R) : residuePairing R L (r • Φ) = r • residuePairing R L Φ := by
   simp [residuePairing, LinearMap.BilinForm.tmul]
 
+/-- The residue product pairing is linear in the form: rescaling the form rescales the pairing. -/
+@[simp]
+theorem residueProductPairing_smul (r : R) :
+    residueProductPairing R L (r • Φ) = r • residueProductPairing R L Φ := by
+  simp [residueProductPairing, LinearMap.BilinForm.tmul]
+
 /-- The residue pairing is additive in the form. -/
 @[simp]
 theorem residuePairing_add (Ψ : LinearMap.BilinForm R L) :
@@ -171,6 +179,23 @@ theorem residuePairing_eq_zero_of_mem_orderSubmodule {M N : ℤ} {u v : currentA
     (hu : u ∈ orderSubmodule R L M) (hv : v ∈ orderSubmodule R L N) (hMN : 0 < M + N) :
     residuePairing R L Φ u v = 0 := by
   rw [residuePairing_eq_sum R L Φ hu hv, Finset.Icc_eq_empty (by omega), Finset.sum_empty]
+
+/-- The residue product pairing `Res(f g dt) Φ(x, y)` vanishes when the orders of its arguments sum
+to a nonnegative integer. -/
+theorem residueProductPairing_eq_zero_of_mem_orderSubmodule {M N : ℤ} {u v : currentAlgebra R L}
+    (hu : u ∈ orderSubmodule R L M) (hv : v ∈ orderSubmodule R L N) (hMN : 0 ≤ M + N) :
+    residueProductPairing R L Φ u v = 0 := by
+  rw [orderSubmodule_def] at hu hv
+  rw [← Submodule.mem_bot R]
+  refine LinearMap.BilinMap.apply_apply_mem_of_mem_span ⊥ _ _ (residueProductPairing R L Φ) ?_
+    u v hu hv
+  rintro _ ⟨f, x, hf, rfl⟩ _ ⟨g, y, hg, rfl⟩
+  have hfg : ((M + N : ℤ) : WithTop ℤ) ≤ (f * g).orderTop := by
+    rw [WithTop.coe_add]
+    exact (add_le_add hf hg).trans HahnSeries.orderTop_add_le_mul
+  rw [Submodule.mem_bot, residueProductPairing_tmul, LaurentSeries.residueProductPairing_apply,
+    HahnSeries.coeff_eq_zero_of_lt_orderTop (lt_of_lt_of_le (WithTop.coe_lt_coe.2 (by omega)) hfg),
+    zero_mul]
 
 /-- The residue pairing vanishes on two currents of nonnegative order. -/
 theorem residuePairing_eq_zero_of_mem_orderSubmodule_zero {u v : currentAlgebra R L}

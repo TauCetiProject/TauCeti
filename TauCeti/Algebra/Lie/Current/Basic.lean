@@ -235,6 +235,41 @@ theorem smul_mem_orderSubmodule {M N : ℤ} {f : R⸨X⸩} {u : currentAlgebra R
   | add u v _ _ hu hv => simpa only [smul_add] using Submodule.add_mem _ hu hv
   | smul r u _ hu => simpa only [smul_comm f r] using Submodule.smul_mem _ r hu
 
+variable {R L} in
+/-- **Laurent-linear maps of currents shift orders by a bounded amount.** If the coefficient module
+is finitely generated, an `R⸨X⸩`-linear map between formal currents carries the currents of order at
+least `N` to currents of order at least `M + N`, for one `M` and every `N`. -/
+theorem exists_forall_map_mem_orderSubmodule [Module.Finite R L] {L' : Type*} [AddCommGroup L']
+    [Module R L'] (F : currentAlgebra R L →ₗ[R⸨X⸩] currentAlgebra R L') :
+    ∃ M : ℤ, ∀ N : ℤ, ∀ u ∈ orderSubmodule R L N, F u ∈ orderSubmodule R L' (M + N) := by
+  obtain ⟨k, s, hs⟩ := Module.Finite.exists_fin (R := R) (M := L)
+  choose m hm using fun i ↦ exists_mem_orderSubmodule R L' (F (1 ⊗ₜ s i))
+  obtain ⟨M, hM⟩ := (Set.finite_range m).bddBelow
+  -- The constant currents `1 ⊗ x` have images of order at least `M`.
+  have hconst (x : L) : F (1 ⊗ₜ x) ∈ orderSubmodule R L' M := by
+    have hx : x ∈ Submodule.span R (Set.range s) := hs ▸ Submodule.mem_top
+    induction hx using Submodule.span_induction with
+    | mem x hx =>
+      obtain ⟨i, rfl⟩ := hx
+      exact orderSubmodule_antitone R L' (hM ⟨i, rfl⟩) (hm i)
+    | zero => simp
+    | add x y _ _ hx hy => simpa only [TensorProduct.tmul_add, map_add] using add_mem hx hy
+    | smul r x _ hx =>
+      simpa only [TensorProduct.tmul_smul, LinearMap.map_smul_of_tower] using
+        Submodule.smul_mem _ r hx
+  refine ⟨M, fun N u hu ↦ ?_⟩
+  rw [orderSubmodule_def] at hu
+  induction hu using Submodule.span_induction with
+  | mem u hu =>
+    obtain ⟨f, x, hf, rfl⟩ := hu
+    have hfx : f ⊗ₜ[R] x = f • (1 ⊗ₜ[R] x : currentAlgebra R L) := by
+      rw [TensorProduct.smul_tmul', smul_eq_mul, mul_one]
+    rw [hfx, map_smul, add_comm]
+    exact smul_mem_orderSubmodule R L' hf (hconst x)
+  | zero => simp
+  | add u v _ _ hu hv => simpa only [map_add] using add_mem hu hv
+  | smul r u _ hu => simpa only [LinearMap.map_smul_of_tower] using Submodule.smul_mem _ r hu
+
 /-- Truncate a formal current strictly below an integer cutoff, producing a polynomial current. -/
 def trunc (N : ℤ) : currentAlgebra R L →ₗ[R] R[T;T⁻¹] ⊗[R] L :=
   (_root_.LaurentSeries.trunc N).rTensor L

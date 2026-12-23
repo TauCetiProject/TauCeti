@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Lie.Cohomology.Continuous.Basic
 public import TauCeti.Algebra.Lie.Current.ResidueCocycle
 public import TauCeti.Algebra.Lie.Current.Topology
 public import TauCeti.Algebra.Lie.Loop.Cocycle
+public import Mathlib.Topology.LocallyConstant.Basic
 -- Non-public: used only inside proofs.
 import TauCeti.Algebra.Lie.Killing.Basic
 
@@ -66,6 +67,8 @@ finite-dimensionality of `Z` is needed, as no basis of `Z` is used.
   one-cochains with trivial coefficients are continuous two-cocycles.
 * `TauCeti.CurrentAlgebra.twoCochainOfBilinear_mem_continuousTwoCocycle`: the residue cocycle is
   continuous.
+* `TauCeti.CurrentAlgebra.isLocallyConstant_residueProductPairing`: the residue product pairing
+  with a fixed current is locally constant.
 * `TauCeti.CurrentAlgebra.residueClass`: its class in continuous second cohomology.
 * `TauCeti.CurrentAlgebra.residueClass_add`, `TauCeti.CurrentAlgebra.residueClass_smul`: the
   residue class is linear in the form.
@@ -111,6 +114,17 @@ open _root_.LieModule.Cohomology TauCeti.LieModule.Cohomology
 
 -- The coefficientwise algebra structure matches the module used by the tensor product.
 attribute [local instance 1100] HahnSeries.instAlgebra
+
+/-- The residue product pairing `Res(f g dt) Φ(x, y)` with a fixed current is locally constant: it
+vanishes on the currents of high order. -/
+theorem isLocallyConstant_residueProductPairing (R V : Type*) [CommRing R] [AddCommGroup V]
+    [Module R V] (Φ : LinearMap.BilinForm R V) (u : currentAlgebra R V) :
+    IsLocallyConstant (residueProductPairing R V Φ u) := by
+  obtain ⟨M, hM⟩ := exists_mem_orderSubmodule R V u
+  refine (IsLocallyConstant.iff_eventually_eq _).2 fun v ↦ ?_
+  filter_upwards [(hasBasis_nhds R V v).mem_of_mem (i := -M) trivial] with w hw
+  rw [← sub_eq_zero, ← map_sub]
+  exact residueProductPairing_eq_zero_of_mem_orderSubmodule R V Φ hM hw (by omega)
 
 variable {R L M : Type*} [CommRing R] [LieRing L] [LieAlgebra R L] [AddCommGroup M] [Module R M]
 

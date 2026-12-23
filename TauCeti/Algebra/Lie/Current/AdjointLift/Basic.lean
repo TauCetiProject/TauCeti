@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Lie.Current.ExtensionTopology
 public import TauCeti.Algebra.Lie.Current.MaurerCartanLift
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Gauge.Infinitesimal
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Cotangent
@@ -53,6 +54,11 @@ its factors has abelian Lie algebra, so every form is invariant, while the swap 
 the lift is the spectral flow `u + a K ↦ u + (a - Res Φ(dlog g, u)) K`
 (`TauCeti.CurrentAlgebra.loopLift_ofProd_of_isCocomm`).
 
+The adjoint action of a loop is linear over the Laurent series and `𝔤` is finitely generated, so it
+shifts the orders of currents by a bounded amount
+(`TauCeti.CurrentAlgebra.exists_forall_loopAdjoint_mem_orderSubmodule`), and both it and the affine
+action are continuous (`TauCeti.CurrentAlgebra.continuous_loopLift`).
+
 Nothing here needs `R` to be a field or `Φ` to be nondegenerate.
 
 ## Main definitions
@@ -70,6 +76,9 @@ Nothing here needs `R` to be a field or `Φ` to be nondegenerate.
 * `TauCeti.CurrentAlgebra.isMaurerCartanPair_loopAdjoint`: `(Ad g, dlog g)` is a Maurer–Cartan
   pair for every loop preserving `Φ`.
 * `TauCeti.CurrentAlgebra.loopLift_ofProd`: the formula for the affine action.
+* `TauCeti.CurrentAlgebra.exists_forall_loopAdjoint_mem_orderSubmodule`: the order estimate for the
+  adjoint action.
+* `TauCeti.CurrentAlgebra.continuous_loopLift`: continuity of the affine action.
 
 ## References
 
@@ -155,6 +164,22 @@ theorem loopAdjoint_inv_apply_loopAdjoint (g : WithConv (H →ₐ[R] R⸨X⸩)) 
 theorem loopAdjoint_loopAdjoint_inv_apply (g : WithConv (H →ₐ[R] R⸨X⸩)) (u : C) :
     loopAdjoint R H g (loopAdjoint R H g⁻¹ u) = u := by
   rw [← loopAdjoint_mul_apply, mul_inv_cancel, loopAdjoint_one_apply]
+
+/-- **The adjoint action of a loop shifts orders by a bounded amount**: for one integer `M`, it
+carries the currents of order at least `N` to currents of order at least `M + N`, for every `N`. -/
+theorem exists_forall_loopAdjoint_mem_orderSubmodule (g : WithConv (H →ₐ[R] R⸨X⸩)) :
+    ∃ M : ℤ, ∀ N : ℤ, ∀ u ∈ orderSubmodule R 𝔤 N,
+      loopAdjoint R H g u ∈ orderSubmodule R 𝔤 (M + N) :=
+  -- The adjoint action is by definition the underlying map of `Derivation.adjointLieEquiv`, which
+  -- is linear over the Laurent series.
+  exists_forall_map_mem_orderSubmodule
+    (Derivation.adjointLieEquiv (CommAlgCat.of R R⸨X⸩) g).toLinearEquiv.toLinearMap
+
+/-- The adjoint action of a loop is continuous for the order topology of the currents. -/
+theorem continuous_loopAdjoint (g : WithConv (H →ₐ[R] R⸨X⸩)) : Continuous (loopAdjoint R H g) :=
+  -- As above, the adjoint action is linear over the Laurent series.
+  continuous_linearMap
+    (Derivation.adjointLieEquiv (CommAlgCat.of R R⸨X⸩) g).toLinearEquiv.toLinearMap
 
 /-- For a commutative group the adjoint action is trivial. -/
 theorem loopAdjoint_eq_one_of_isCocomm [Coalgebra.IsCocomm R H] (g : WithConv (H →ₐ[R] R⸨X⸩)) :
@@ -333,6 +358,22 @@ theorem proj_loopLift (g : loopFormStabilizer R H Φ) (v : EΦ) :
 theorem loopLift_centralElement (g : loopFormStabilizer R H Φ) :
     loopLift hΦ hΦs g (centralElement _) = centralElement _ :=
   maurerCartanLiftEquiv_centralElement ..
+
+/-- The affine action of a loop on the residue central extension is continuous. -/
+theorem continuous_loopLift (g : loopFormStabilizer R H Φ) : Continuous (loopLift hΦ hΦs g) := by
+  have hv (v : EΦ) : (ofProd _).symm (loopLift hΦ hΦs g v) =
+      (loopAdjoint R H g ((ofProd _).symm v).1, ((ofProd _).symm v).2 +
+        (TrivialLieModule.equiv R C R).symm (-residueProductPairing R 𝔤 Φ (loopLogDeriv R H g)
+          (loopAdjoint R H g ((ofProd _).symm v).1))) := by
+    obtain ⟨⟨u, z⟩, rfl⟩ := (ofProd _).surjective v
+    rw [loopLift_ofProd, Equiv.symm_apply_apply, Equiv.symm_apply_apply]
+  have hu : Continuous fun v : EΦ ↦ loopAdjoint R H g ((ofProd _).symm v).1 :=
+    (continuous_loopAdjoint _).comp (ofTwoCocycle.continuous_ofProd_symm_fst _)
+  refine ofTwoCocycle.continuous_iff.mpr ⟨by simpa only [hv] using hu, ?_⟩
+  simp only [hv]
+  exact (ofTwoCocycle.isLocallyConstant_snd _).add <|
+    ((isLocallyConstant_residueProductPairing R 𝔤 Φ _).comp_continuous hu).comp
+      fun r ↦ (TrivialLieModule.equiv R C R).symm (-r)
 
 /-- **Spectral flow.** For a commutative group the affine action of a loop fixes the currents up
 to the central shift `u + a K ↦ u + (a - Res Φ(dlog g, u)) K`. -/

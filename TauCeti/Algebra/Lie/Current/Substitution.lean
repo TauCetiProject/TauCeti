@@ -58,6 +58,14 @@ theorem substLieEquiv_tmul (φ : FormalCoordinate K) (f : K⸨X⸩) (x : L) :
     substLieEquiv (L := L) φ (f ⊗ₜ x) = LaurentSeries.substAlgEquiv φ f ⊗ₜ x :=
   congrArg (· ⊗ₜ x) (LaurentSeries.substAlgEquivRestrictScalars_apply K φ f)
 
+/-- Substitution in currents is the map `σ_φ ⊗ 1` on `K⸨X⸩ ⊗[K] L`. -/
+theorem substLieEquiv_apply (φ : FormalCoordinate K) (u : currentAlgebra K L) :
+    substLieEquiv φ u =
+      (LaurentSeries.substAlgEquivRestrictScalars K φ).toAlgHom.toLinearMap.rTensor L u := by
+  induction u using TensorProduct.inductionOn with
+  | tmul f x => simp
+  | add u v hu hv => simp only [map_add, hu, hv]
+
 /-- Substitution reverses composition of formal parameters. -/
 theorem substLieEquiv_mul_apply (φ ψ : FormalCoordinate K) (u : currentAlgebra K L) :
     substLieEquiv (φ * ψ) u = substLieEquiv ψ (substLieEquiv φ u) := by
@@ -128,5 +136,29 @@ theorem residuePairing_substLieEquiv (φ : FormalCoordinate K) (Φ : LinearMap.B
     | tmul g y => simp [LaurentSeries.coe_substAlgEquiv]
     | add v w hv hw => simp only [map_add, hv, hw]
   | add u w hu hw => simp only [map_add, LinearMap.add_apply, hu, hw]
+
+/-- The `K⸨X⸩`-bilinear extension of a form on `L` commutes with substitution. -/
+theorem baseChange_substLieEquiv (φ : FormalCoordinate K) (Φ : LinearMap.BilinForm K L)
+    (u v : currentAlgebra K L) :
+    LinearMap.BilinForm.baseChange K⸨X⸩ Φ (substLieEquiv φ u) (substLieEquiv φ v) =
+      LaurentSeries.substAlgEquiv φ (LinearMap.BilinForm.baseChange K⸨X⸩ Φ u v) := by
+  induction u using TensorProduct.inductionOn with
+  | tmul f x =>
+    induction v using TensorProduct.inductionOn with
+    | tmul g y => simp
+    | add v w hv hw => simp only [map_add, hv, hw]
+  | add u w hu hw => simp only [map_add, LinearMap.add_apply, hu, hw]
+
+/-- The residue product pairing `Res(f g dt) Φ(x, y)` pairs functions with differentials: it is
+invariant under coordinate changes when one argument is pulled back as a differential, that is
+multiplied by the derivative of the coordinate. -/
+theorem residueProductPairing_derivative_smul_substLieEquiv (φ : FormalCoordinate K)
+    (Φ : LinearMap.BilinForm K L) (u v : currentAlgebra K L) :
+    residueProductPairing K L Φ
+        (_root_.LaurentSeries.derivative K (φ.toPowerSeries : K⸨X⸩) • substLieEquiv φ u)
+        (substLieEquiv φ v) = residueProductPairing K L Φ u v := by
+  rw [residueProductPairing_apply_eq_coeff_baseChange, map_smul, LinearMap.smul_apply,
+    baseChange_substLieEquiv, residueProductPairing_apply_eq_coeff_baseChange, smul_eq_mul,
+    mul_comm, LaurentSeries.coeff_neg_one_substAlgEquiv_mul_derivative]
 
 end TauCeti.CurrentAlgebra
