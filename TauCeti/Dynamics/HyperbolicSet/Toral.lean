@@ -142,7 +142,8 @@ theorem isAnosov_constSmul_iff_fin_two {A : GL (Fin 2) ℤ}
   have habs : |((A : Matrix (Fin 2) (Fin 2) ℤ).map ((↑) : ℤ → ℝ)).det| = 1 := by
     rw [hdet, ← Int.cast_abs, Int.isUnit_iff_abs_eq.1 ((isUnit_iff_isUnit_det _).1 A.isUnit),
       Int.cast_one]
-  rw [isAnosov_constSmul_iff, forall_mem_aroots_norm_ne_one_iff_fin_two habs, hdet, htr]
+  rw [isAnosov_constSmul_iff, ← isSpectrallyHyperbolic_iff, isSpectrallyHyperbolic_iff_fin_two habs,
+    hdet, htr]
   exact_mod_cast Iff.rfl
 
 end TauCeti
