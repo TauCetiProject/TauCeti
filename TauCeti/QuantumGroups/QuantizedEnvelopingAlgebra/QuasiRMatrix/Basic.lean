@@ -10,6 +10,7 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Hopf
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.InverseHalves
 import TauCeti.Data.Finsupp.Antidiagonal
 import TauCeti.LinearAlgebra.TensorProduct.Basic
+import TauCeti.QuantumGroups.HalfAlgebra.Braiding
 import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
@@ -100,20 +101,6 @@ local notation "Θ₀" => halfCanonicalElement χ hχ n hn
 local notation "L₀" => halfRemove χ hχ
 local notation "R₀" => halfRemoveRight χ hχ
 
-private theorem map_lTensor_mulLeft (i : ι) (t : Half χ hχ ⊗[K] Half χ hχ) :
-    Algebra.TensorProduct.map a b ((LinearMap.mulLeft K (halfGenerator χ hχ i)).lTensor _ t) =
-      (1 ⊗ₜ[K] b (halfGenerator χ hχ i)) * Algebra.TensorProduct.map a b t := by
-  induction t with
-  | add s t hs ht => simp only [map_add, mul_add, hs, ht]
-  | tmul x y => simp
-
-private theorem map_lTensor_mulRight (i : ι) (t : Half χ hχ ⊗[K] Half χ hχ) :
-    Algebra.TensorProduct.map a b ((LinearMap.mulRight K (halfGenerator χ hχ i)).lTensor _ t) =
-      Algebra.TensorProduct.map a b t * (1 ⊗ₜ[K] b (halfGenerator χ hχ i)) := by
-  induction t with
-  | add s t hs ht => simp only [map_add, add_mul, hs, ht]
-  | tmul x y => simp
-
 variable {a} {i : ι} {x y y' : A}
 
 private theorem tmul_one_mul_map
@@ -140,7 +127,8 @@ private theorem map_halfCanonicalElement_mul
       (x ⊗ₜ[K] 1) * Algebra.TensorProduct.map a b (Θ₀ (ν + Finsupp.single i 1)) +
         (y ⊗ₜ[K] b (halfGenerator χ hχ i)) * Algebra.TensorProduct.map a b (Θ₀ ν) := by
   rw [tmul_one_mul_map b h, rTensor_halfRemove_halfCanonicalElement,
-    rTensor_halfRemoveRight_halfCanonicalElement, map_lTensor_mulLeft, map_lTensor_mulRight,
+    rTensor_halfRemoveRight_halfCanonicalElement, Algebra.TensorProduct.map_lTensor_mulLeft,
+    Algebra.TensorProduct.map_lTensor_mulRight,
     mul_assoc _ _ (y' ⊗ₜ[K] (1 : A)), ← mul_assoc (y ⊗ₜ[K] (1 : A))]
   simp only [Algebra.TensorProduct.tmul_mul_tmul, one_mul, mul_one]
   abel
@@ -154,12 +142,9 @@ variable (a) in
 /-- The canonical element is symmetric, so exchanging the two maps exchanges the two factors. -/
 private theorem comm_map_halfCanonicalElement (ν : ι →₀ ℕ) :
     Algebra.TensorProduct.comm K A A (Algebra.TensorProduct.map a b (Θ₀ ν)) =
-      Algebra.TensorProduct.map b a (Θ₀ ν) := by
-  conv_rhs => rw [← comm_halfCanonicalElement hn ν]
-  generalize Θ₀ ν = t
-  induction t with
-  | add s t hs ht => simp only [map_add, hs, ht]
-  | tmul u w => simp
+      Algebra.TensorProduct.map b a (Θ₀ ν) :=
+  (Algebra.TensorProduct.comm_comp_map_apply a b _).trans
+    (congrArg _ (comm_halfCanonicalElement hn ν))
 
 /-- `map_halfCanonicalElement_mul` for the second factor. -/
 private theorem map_halfCanonicalElement_mul_snd {b : Half χ hχ →ₐ[K] A}
@@ -201,15 +186,6 @@ local notation "σ" i => halfScale (cartanBraiding D q⁻¹) (cartanBraiding_sym
   (cartanBraiding D q⁻¹ i)
 local notation "aug" => halfAugmentation (cartanBraiding D q⁻¹) (cartanBraiding_symm D q⁻¹)
 local notation "c" i => (q ^ CartanDatum.symmetrizer D i - (q ^ CartanDatum.symmetrizer D i)⁻¹)⁻¹
-
-omit [DecidableEq ι] in
-include hq hq2 in
-/-- The generator norms `(qᵢ - qᵢ⁻¹)⁻¹` are units if `q ≠ 0` and `qᵢ² ≠ 1`. -/
-theorem isUnit_inv_pow_symmetrizer_sub_inv (i : ι) :
-    IsUnit (q ^ D.symmetrizer i - (q ^ D.symmetrizer i)⁻¹)⁻¹ := by
-  have hqi : q ^ D.symmetrizer i ≠ 0 := pow_ne_zero _ hq
-  exact (inv_ne_zero (sub_ne_zero.mpr fun h =>
-    hq2 i (by rw [sq]; exact (mul_eq_one_iff_eq_inv₀ hqi).mpr h))).isUnit
 
 /-! ### Lusztig's normalization -/
 
@@ -406,23 +382,6 @@ theorem commute_one_tmul_f_quasiRComponent {ν : ι →₀ ℕ} {i : ι} (hν : 
     Commute (1 ⊗ₜ[K] f D q i) (quasiRComponent hq hq2 ν) :=
   commute_map_halfCanonicalElement_snd _ (f_mul_positiveHalfInv hq i) hν
 
-omit [DecidableEq ι] in
-include hq in
-/-- The scalar by which the skew Leibniz rule for `Lᵢ` twists degree `ν`. -/
-private theorem prod_cartanBraiding_inv_pow (i : ι) (ν : ι →₀ ℕ) :
-    (ν.prod fun j m => cartanBraiding D q⁻¹ i j ^ m) =
-      q ^ (-D.pairing (D.root i) (D.degreeTorus ν)) := by
-  induction ν using Finsupp.induction_linear with
-  | zero => simp
-  | add μ ν hμ hν =>
-    rw [Finsupp.prod_add_index' (fun _ => pow_zero _) fun _ => pow_add _, hμ, hν,
-      D.degreeTorus_add, map_add, neg_add, zpow_add₀ hq]
-  | single j m =>
-    rw [Finsupp.prod_single_index (h := fun j m => cartanBraiding D q⁻¹ i j ^ m) (pow_zero _),
-      D.degreeTorus_single, map_nsmul,
-      D.pairing_root_simpleTorus, cartanBraiding_apply]
-    simp [← zpow_natCast, ← zpow_mul, inv_zpow', mul_comm]
-
 /-! ### The coproduct of a factor -/
 
 section Coproduct
@@ -442,19 +401,13 @@ private theorem del_place (g : H →ₐ[K] V) (i : ι) (t : H ⊗[K] H) :
     del V i (place g t) = place g ((L i).toLinearMap.rTensor H t) := by
   simp only [← AlgHom.lTensor_toLinearMap_apply, LinearMap.lTensor_rTensor_comm]
 
-private theorem place_lTensor_mulLeft (g : H →ₐ[K] V) (i : ι) (t : H ⊗[K] H) :
-    place g ((LinearMap.mulLeft K (θ i)).lTensor H t) = (1 ⊗ₜ[K] g (θ i)) * place g t := by
-  induction t with
-  | add s t hs ht => simp only [map_add, mul_add, hs, ht]
-  | tmul a b => simp
-
 private theorem smul_del_place (g : H →ₐ[K] V) (i : ι) (ν : ι →₀ ℕ) :
     (c i) • del V i (place g (Θ₀ (ν + Finsupp.single i 1))) =
       (1 ⊗ₜ[K] g (θ i)) * place g (Θ₀ ν) := by
   have h : (c i) • (L i).toLinearMap.rTensor H (Θ₀ (ν + Finsupp.single i 1)) =
       (LinearMap.mulLeft K (θ i)).lTensor H (Θ₀ ν) :=
     rTensor_halfRemove_halfCanonicalElement (isUnit_inv_pow_symmetrizer_sub_inv hq hq2) ν i
-  rw [del_place, ← map_smul, h, place_lTensor_mulLeft]
+  rw [del_place, ← map_smul, h, Algebra.TensorProduct.map_lTensor_mulLeft]
 
 private theorem del_place_eq_zero (g : H →ₐ[K] V) {i : ι} {ν : ι →₀ ℕ} (hν : ν i = 0) :
     del V i (place g (Θ₀ ν)) = 0 := by
@@ -464,18 +417,13 @@ private theorem scale_place (g : H →ₐ[K] V) (i : ι) (ν : ι →₀ ℕ) :
     (σ i).toLinearMap.rTensor V (place g (Θ₀ ν)) =
       q ^ (-D.pairing (D.root i) (D.degreeTorus ν)) • place g (Θ₀ ν) := by
   rw [← AlgHom.lTensor_toLinearMap_apply, ← LinearMap.lTensor_rTensor_comm,
-    rTensor_halfScale_halfCanonicalElement, map_smul, prod_cartanBraiding_inv_pow hq]
+    rTensor_halfScale_halfCanonicalElement, map_smul,
+    prod_cartanBraiding_pow D q⁻¹ (inv_ne_zero hq), inv_zpow']
 
 private theorem aug_place (g : H →ₐ[K] V) {ν : ι →₀ ℕ} (hν : ν ≠ 0) :
     (aug).toLinearMap.rTensor V (place g (Θ₀ ν)) = 0 := by
   rw [← AlgHom.lTensor_toLinearMap_apply, ← LinearMap.lTensor_rTensor_comm,
     rTensor_halfAugmentation_halfCanonicalElement_eq_zero _ hν, map_zero]
-
-private theorem commute_place (a : H →ₐ[K] V) {v : V} (hv : ∀ x, Commute v (a x))
-    (t : H ⊗[K] H) : (1 ⊗ₜ[K] v) * place a t = place a t * (1 ⊗ₜ[K] v) := by
-  induction t with
-  | add s t hs ht => simp only [map_add, mul_add, add_mul, hs, ht]
-  | tmul x y => simp [(hv y).eq]
 
 private theorem del_place_mul (a b : H →ₐ[K] V) (v : V) (i : ι) (μ κ : ι →₀ ℕ) :
     del V i (place a (Θ₀ μ) * (1 ⊗ₜ[K] v) * place b (Θ₀ κ)) =
@@ -500,7 +448,7 @@ private theorem place_mul_shift_right (a b : H →ₐ[K] V) {i : ι} {μ : ι �
     simp [hv]
   simp only [mul_assoc]
   rw [h1, mul_smul_comm, smul_smul, ← zpow_add₀ hq, neg_add_cancel, zpow_zero, one_smul,
-    ← mul_assoc, commute_place a hab, mul_assoc]
+    ← mul_assoc, (Algebra.TensorProduct.commute_one_tmul_map _ hab _).eq, mul_assoc]
 
 /-- Moving `s a(θᵢ)` to the left past `a(Θ_μ)`. -/
 private theorem place_mul_shift_left (a : H →ₐ[K] V) {i : ι} {μ : ι →₀ ℕ} {s : V}
@@ -512,7 +460,8 @@ private theorem place_mul_shift_left (a : H →ₐ[K] V) {i : ι} {μ : ι →�
   have h2 : (1 ⊗ₜ[K] (s * v) : H ⊗[K] V) = (1 ⊗ₜ[K] s) * (1 ⊗ₜ[K] v) := by simp
   rw [h1, h2]
   simp only [← mul_assoc]
-  rw [mul_assoc _ (1 ⊗ₜ[K] s) (place a _), commute_place a hs]
+  rw [mul_assoc _ (1 ⊗ₜ[K] s) (place a _),
+    (Algebra.TensorProduct.commute_one_tmul_map _ hs _).eq]
   simp only [← mul_assoc]
 
 /-- Suppose `g(θᵢ) = b(θᵢ) + sᵢ a(θᵢ)`, where `a` commutes with `b(θᵢ)` and `sᵢ`, and `t` is
@@ -621,13 +570,10 @@ theorem rTensor_comul_quasiRComponent (ν : ι →₀ ℕ) :
         (Algebra.TensorProduct.map (positiveHalfInv D hq) (.id K (U ⊗[K] U))
           (place (g.comp (negativeHalfInv D hq)) (Θ₀ μ))) =
       Algebra.TensorProduct.map g (.id K U) (quasiRComponent hq hq2 μ) := by
-    have hc : TensorProduct.comm K H H (Θ₀ μ) = Θ₀ μ := comm_halfCanonicalElement _ μ
-    rw [quasiRComponent]
-    conv_rhs => rw [← hc]
-    generalize Θ₀ μ = t
-    induction t with
-    | add s t hs ht => simp only [map_add, hs, ht]
-    | tmul a b => simp
+    rw [quasiRComponent, ← AlgHom.comp_apply, ← AlgHom.comp_apply,
+      ← Algebra.TensorProduct.map_comp, ← Algebra.TensorProduct.map_comp]
+    exact (Algebra.TensorProduct.comm_comp_map_apply _ _ _).trans
+      (congrArg _ (comm_halfCanonicalElement _ μ))
   simp only [map_sum, map_mul, key] at h'
   simpa using h'
 

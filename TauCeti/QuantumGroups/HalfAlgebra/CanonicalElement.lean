@@ -21,10 +21,10 @@ component `f_ν`, which is finite-dimensional, so it has a canonical element
 `Θ_ν = ∑_b b* ⊗ b ∈ f_ν ⊗ f_ν`,
 
 where `b` runs over a basis of `f_ν` and `b*` over the dual basis: it is the Casimir
-`LinearMap.casimir` of the form on `f_ν`. Lusztig's quasi-`R`-matrix is built from these elements
-by placing the two factors in the two halves of the quantum group; its component of degree `ν`
-also carries a sign and a power of the parameter depending on `ν`, which are not part of `Θ_ν`.
-The quantum Casimir is also built from the `Θ_ν`.
+`LinearMap.casimir` of the form on `f_ν`. Lusztig's quasi-`R`-matrix is the image of these
+elements in the two halves of the quantum group, for the generator norms `-(qᵢ - qᵢ⁻¹)⁻¹`; for
+Lusztig's own norms `(1 - qᵢ⁻²)⁻¹` its component of degree `ν` also carries a sign and a power of
+the parameter. The quantum Casimir is also built from the `Θ_ν`.
 
 ## Main definitions
 
