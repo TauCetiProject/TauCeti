@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Coinduced.Permutation
-public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Shapiro
+public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Shapiro.Basic
 import TauCeti.RepresentationTheory.Rep.Ihom
 
 /-!
