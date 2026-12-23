@@ -81,10 +81,7 @@ private theorem isSigma_zero_agreesAt_joinBits (X : Set ℕ) (e : Code) :
       Code.AgreesAt (Code.bitAnswers q.1.1.1) q.1.2.1 q.1.2.2 (fun _ => q.1.1.2) q.2 :=
     Code.primrecPred_agreesAt (Code.primrec₂_bitAnswers.comp (Primrec.fst.comp Primrec.fst)
       Primrec.snd).to₂ (Primrec.snd.comp Primrec.fst).to₂
-  let := hprim.choose
-  have hdec : Primrec fun q : ((List Bool × ℕ) × ℕ × Code) × ℕ =>
-      decide (Code.AgreesAt (Code.bitAnswers q.1.1.1) q.1.2.1 q.1.2.2 (fun _ => q.1.1.2) q.2) :=
-    hprim.choose_spec
+  have hdec := hprim.decide
   have hargs : ComputableIn {X.oracle}
       (fun p : List Bool × ℕ × ℕ × ℕ =>
         (((X.joinBits p.1, p.2.2.2), p.2.1, e), p.2.2.1)) :=
@@ -93,25 +90,6 @@ private theorem isSigma_zero_agreesAt_joinBits (X : Set ℕ) (e : Code) :
         ((ComputableIn.fst.comp ComputableIn.snd).pair (ComputableIn.const e))).pair
       (ComputableIn.fst.comp (ComputableIn.snd.comp ComputableIn.snd))
   exact isSigma_zero_iff.2 ⟨_, hdec.computableIn.comp hargs, fun _ => decide_eq_true_iff⟩
-
-private theorem isSigma_zero_mem_iff_turingReducible_encode {X : Set ℕ} {α : Type*}
-    [Primcodable α] {S : Set α} :
-    IsSigma X 0 (· ∈ S) ↔ TuringReducible (Encodable.encode '' S).oracle X.oracle := by
-  constructor
-  · intro hS
-    obtain ⟨b, hb, hbeq⟩ := isSigma_zero_iff.1 hS
-    have hmap : ComputableIn {X.oracle} fun n : ℕ => (Encodable.decode₂ α n).map b :=
-      Primrec.decode₂.computableIn.option_map (hb.comp ComputableIn.snd)
-    refine isSigma_zero_mem_iff_turingReducible.1 (isSigma_zero_iff.2
-      ⟨fun n => ((Encodable.decode₂ α n).map b).getD false,
-        (Primrec.option_getD.comp Primrec.id (Primrec.const false)).computableIn.comp hmap,
-        fun n => ?_⟩)
-    simp only [Option.getD_eq_iff, Option.map_eq_some_iff, Encodable.decode₂_eq_some, hbeq,
-      Set.mem_image, Option.map_eq_none_iff, Bool.false_eq_true, and_false, or_false]
-    exact exists_congr fun _ => and_comm
-  · intro hSc
-    exact ((isSigma_zero_mem_iff_turingReducible.2 hSc).preimage
-      Primrec.encode.computableIn).of_eq fun _ => Encodable.encode_injective.mem_set_image
 
 /-- The avoidance subtree of `T` removing nodes `w` where `e` agrees with output `v` on input `k`
 within fuel `w.length` against `X.joinBits w`. -/
@@ -159,7 +137,7 @@ private theorem turingReducible_encode_avoidTree {X : Set ℕ} {T : Descriptive.
     TuringReducible (Encodable.encode '' (avoidTree X T e k v : Set (List Bool))).oracle
       X.oracle := by
   have hmemT : IsSigma X 0 (fun w : List Bool => w ∈ T) :=
-    isSigma_zero_mem_iff_turingReducible_encode.2 hTc
+    isSigma_zero_mem_iff_turingReducible_image_encode.2 hTc
   have hev : IsSigma X 0 (fun w : List Bool =>
       Code.AgreesAt (Code.bitAnswers (X.joinBits w)) w.length e (fun _ => v) k) :=
     (isSigma_zero_agreesAt_joinBits X e).preimage
@@ -168,7 +146,7 @@ private theorem turingReducible_encode_avoidTree {X : Set ℕ} {T : Descriptive.
   have hnot : IsSigma X 0 (fun w : List Bool =>
       ¬ Code.AgreesAt (Code.bitAnswers (X.joinBits w)) w.length e (fun _ => v) k) :=
     isSigma_not_iff.2 (isPi_zero_iff.2 hev)
-  exact isSigma_zero_mem_iff_turingReducible_encode.1
+  exact isSigma_zero_mem_iff_turingReducible_image_encode.1
     ((hmemT.and hnot).of_eq fun _ => mem_avoidTree.symm)
 
 /-! ### Level forcing and the `Δ⁰₁(X)` dichotomy -/
@@ -220,7 +198,7 @@ private theorem isSigma_one_exists_levelForces {X : Set ℕ} {T : Descriptive.tr
     ((Primrec.list_getD ([] : List Bool)).comp
       (hwords.comp (Primrec.snd.comp Primrec.fst)) Primrec.snd).computableIn
   have hmemT : IsSigma X 0 (fun p : (ℕ × ℕ) × ℕ => (words p.1.2).getD p.2 [] ∈ T) :=
-    (isSigma_zero_mem_iff_turingReducible_encode.2 hTc).preimage hget
+    (isSigma_zero_mem_iff_turingReducible_image_encode.2 hTc).preimage hget
   have hev : IsSigma X 0 (fun p : (ℕ × ℕ) × ℕ =>
       Code.AgreesAt (Code.bitAnswers (X.joinBits ((words p.1.2).getD p.2 [])))
         p.1.2 e (fun _ => v) p.1.1) :=
