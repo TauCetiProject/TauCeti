@@ -420,6 +420,12 @@ theorem mapGrpPullbackCompOfEq_inv_app_hom_hom_eq_pullbackCompIsoOfEq_inv_app
 
 namespace Hom
 
+/-- The unit point of a monoid object `G` of `Over S` with values in `X` is the structure morphism
+of `X` followed by the unit section of `G`. -/
+theorem one_left {G : Over S} [MonObj G] {X : Over S} :
+    (1 : X ⟶ G).left = X.hom ≫ η[G].left := by
+  rw [Hom.one_def, Over.comp_left, Over.toUnit_left]
+
 /-- The restriction of the unit point of a monoid object `G` of `Over S` along a morphism
 `q : X ⟶ Y` over `S` is the unit point. -/
 @[reassoc (attr := simp)]
