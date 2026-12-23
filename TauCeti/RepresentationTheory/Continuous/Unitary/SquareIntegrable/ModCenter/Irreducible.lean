@@ -6,12 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.OpenPos
-public import TauCeti.RepresentationTheory.Continuous.Irreducible
 public import TauCeti.RepresentationTheory.Continuous.Unitary.SquareIntegrable.ModCenter.Basic
 import Mathlib.MeasureTheory.Group.LIntegral
 import TauCeti.MeasureTheory.Group.QuotientGroup
-import TauCeti.RepresentationTheory.Continuous.Unitary.Schur.Basic
 import TauCeti.RepresentationTheory.Continuous.Unitary.Schur.SquareIntegral
+import TauCeti.Topology.Algebra.Group.Quotient.Periodic
 
 /-!
 # Irreducible representations that are square integrable modulo a central subgroup
@@ -28,7 +27,7 @@ then there is `d > 0` with
 `∫ |⟪π(g) v, w⟫|² dμ(gZ) = ‖v‖² ‖w‖² / d` for **all** `v` and `w`
 
 (`ContRepresentation.IsTopologicallyIrreducible.exists_lintegral_normCoeffMod_sq_eq`). So square
-integrability modulo `Z` can be tested on any one nonzero coefficient
+integrability modulo `Z` can be tested on any one coefficient of nonzero vectors
 (`ContRepresentation.IsTopologicallyIrreducible.isSquareIntegrableMod_iff_memLp`).
 
 The proof applies Schur's lemma for invariant square integrals
@@ -38,8 +37,8 @@ the vectors `π(g) v`, which are determined by `gZ` up to a scalar of absolute v
 
 ## Main statements
 
-* `ContRepresentation.IsTopologicallyIrreducible.hasUnitaryCentralCharacter`: central subgroups act
-  through unitary characters.
+* `ContRepresentation.IsTopologicallyIrreducible.exists_lintegral_normCoeffMod_sq_eq_mul`: the
+  integrals are `C ‖v‖² ‖w‖²` with `C ≥ 0`, for `μ` not necessarily positive on open sets.
 * `ContRepresentation.IsTopologicallyIrreducible.exists_lintegral_normCoeffMod_sq_eq`: **Schur
   orthogonality modulo `Z`** for the squares of the coefficients.
 * `ContRepresentation.IsTopologicallyIrreducible.isSquareIntegrableMod_iff_memLp`: independence of
@@ -84,20 +83,13 @@ namespace IsTopologicallyIrreducible
 variable {G V : Type*} [Group G] [NormedAddCommGroup V] [InnerProductSpace ℂ V] [CompleteSpace V]
   {π : ContRepresentation ℂ G V} {Z : Subgroup G}
 
-/-- In a topologically irreducible unitary representation on a complex Hilbert space, every central
-subgroup acts through a unitary character, by Schur's lemma. -/
-theorem hasUnitaryCentralCharacter (hirr : π.IsTopologicallyIrreducible) (hu : π.IsUnitary)
-    (hZ : Z ≤ Subgroup.center G) : π.HasUnitaryCentralCharacter Z := by
-  refine hu.hasUnitaryCentralCharacter fun z hz ↦ ?_
-  obtain ⟨c, hc⟩ := hirr.exists_eq_smul_one hu (T := π z) fun g ↦ by
-    rw [← map_mul, ← map_mul, Subgroup.mem_center_iff.1 (hZ hz) g]
-  exact ⟨c, fun v ↦ by simp [hc]⟩
-
 variable [TopologicalSpace G] [MeasurableSpace G] [Z.Normal] [OpensMeasurableSpace (G ⧸ Z)]
   {μ : Measure (G ⧸ Z)} [μ.IsMulLeftInvariant]
 
-/-- If one coefficient `⟪π(g) v, w₀⟫` of `v`, with `w₀ ≠ 0`, is square integrable modulo `Z`, then
-all are, and `∫ |⟪π(g) v, w⟫|² dμ(gZ) = C ‖w‖²` with a constant `C ≥ 0`. -/
+/-- Let `π` be a strongly continuous, topologically irreducible unitary representation in which `Z`
+acts through a unitary character, and `μ` a left-invariant measure on `G ⧸ Z`. If one coefficient
+`⟪π(g) v, w₀⟫` of `v`, with `w₀ ≠ 0`, is square integrable modulo `Z`, then all are, and
+`∫ |⟪π(g) v, w⟫|² dμ(gZ) = C ‖w‖²` with a constant `C ≥ 0`. -/
 theorem exists_lintegral_normCoeffMod_sq_eq_right [MeasurableMul G]
     (hirr : π.IsTopologicallyIrreducible) (hu : π.IsUnitary)
     (hπ : ∀ v, Continuous fun g ↦ π g v) (h : π.HasUnitaryCentralCharacter Z) {v w₀ : V}
@@ -110,43 +102,50 @@ theorem exists_lintegral_normCoeffMod_sq_eq_right [MeasurableMul G]
     rw [eNorm_norm]
   have hmeas (a b : V) :
       AEStronglyMeasurable (fun x : G ⧸ Z ↦ ⟪a, π x.out v⟫_ℂ * ⟪π x.out v, b⟫_ℂ) μ := by
-    refine Continuous.aestronglyMeasurable ((QuotientGroup.isQuotientMap_mk Z).continuous_iff.2 ?_)
     have hcont : Continuous fun g ↦ ⟪a, π g v⟫_ℂ * ⟪π g v, b⟫_ℂ :=
       (continuous_const.inner (hπ v)).mul ((hπ v).inner continuous_const)
-    refine hcont.congr fun g ↦ ?_
-    obtain ⟨z, hz⟩ := QuotientGroup.mk_out_eq_mul Z g
-    rw [Function.comp_apply, hz, h.inner_mul_inner_mul_right a b v g z.property]
+    exact (QuotientGroup.continuous_apply_out hcont
+      fun g _ hz ↦ h.inner_mul_inner_mul_right a b v g hz).aestronglyMeasurable
   have key := hirr.exists_lintegral_enorm_inner_sq_eq_of_lt_top hu hmeas
     (fun g a ↦ by simpa only [hout] using h.lintegral_normCoeffMod_map_right_sq hu g v a) hw₀
     (by simpa only [hout] using hfin)
   simpa only [hout] using key
 
-variable [MeasurableMul G] [MeasurableInv G] [μ.IsInvInvariant] [μ.IsOpenPosMeasure]
+variable [MeasurableMul G] [MeasurableInv G] [μ.IsInvInvariant]
+
+/-- Let `π` be a strongly continuous, topologically irreducible unitary representation in which `Z`
+acts through a unitary character, and `μ` a measure on `G ⧸ Z` that is left invariant and invariant
+under inversion. If the absolute value of one coefficient `⟪π(g) v₀, w₀⟫`, with `v₀, w₀ ≠ 0`, is
+square integrable for `μ`, then there is `C ≥ 0` with `∫ |⟪π(g) v, w⟫|² dμ(gZ) = C ‖v‖² ‖w‖²` for
+all `v` and `w`. -/
+theorem exists_lintegral_normCoeffMod_sq_eq_mul (hirr : π.IsTopologicallyIrreducible)
+    (hu : π.IsUnitary) (hπ : ∀ v, Continuous fun g ↦ π g v) (h : π.HasUnitaryCentralCharacter Z)
+    {v₀ w₀ : V} (hv₀ : v₀ ≠ 0) (hw₀ : w₀ ≠ 0) (hL : MemLp (h.normCoeffMod v₀ w₀) 2 μ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ v w,
+      ∫⁻ x, ‖h.normCoeffMod v w x‖ₑ ^ 2 ∂μ = ENNReal.ofReal (C * ‖v‖ ^ 2 * ‖w‖ ^ 2) := by
+  obtain ⟨C, hC, hCw⟩ := hirr.exists_lintegral_normCoeffMod_sq_eq_right hu hπ h hw₀
+    ((h.memLp_normCoeffMod_iff hπ v₀ w₀).1 hL)
+  refine ⟨C / ‖v₀‖ ^ 2, by positivity, fun v ↦ ?_⟩
+  -- Exchange the vectors: every `v` has a square integrable coefficient, the one with `v₀`.
+  have hcomm := h.lintegral_normCoeffMod_sq_comm (μ := μ) hu v v₀
+  obtain ⟨C', -, hCw'⟩ := hirr.exists_lintegral_normCoeffMod_sq_eq_right hu hπ h (v := v) hv₀
+    (by rw [hcomm, hCw]; exact ENNReal.ofReal_lt_top)
+  exact TauCeti.eq_ofReal_mul_norm_sq_mul_norm_sq
+    (F := fun v w ↦ ∫⁻ x, ‖h.normCoeffMod v w x‖ₑ ^ 2 ∂μ) (norm_ne_zero_iff.2 hv₀) hcomm hCw hCw'
 
 /-- **Schur orthogonality modulo a central subgroup.** Let `π` be a strongly continuous,
-topologically irreducible unitary representation in which `Z` acts through a unitary character. If
-the absolute value of one coefficient `⟪π(g) v₀, w₀⟫`, with `v₀, w₀ ≠ 0`, is square integrable on
-`G ⧸ Z`, then there is `d > 0` with `∫ |⟪π(g) v, w⟫|² dμ(gZ) = ‖v‖² ‖w‖² / d` for all `v` and
-`w`. -/
-theorem exists_lintegral_normCoeffMod_sq_eq (hirr : π.IsTopologicallyIrreducible)
-    (hu : π.IsUnitary) (hπ : ∀ v, Continuous fun g ↦ π g v) (h : π.HasUnitaryCentralCharacter Z)
+topologically irreducible unitary representation in which `Z` acts through a unitary character, and
+`μ` a measure on `G ⧸ Z` that is left invariant, invariant under inversion and positive on nonempty
+open sets. If the absolute value of one coefficient `⟪π(g) v₀, w₀⟫`, with `v₀, w₀ ≠ 0`, is square
+integrable for `μ`, then there is `d > 0` with `∫ |⟪π(g) v, w⟫|² dμ(gZ) = ‖v‖² ‖w‖² / d` for all `v`
+and `w`. -/
+theorem exists_lintegral_normCoeffMod_sq_eq [μ.IsOpenPosMeasure]
+    (hirr : π.IsTopologicallyIrreducible) (hu : π.IsUnitary)
+    (hπ : ∀ v, Continuous fun g ↦ π g v) (h : π.HasUnitaryCentralCharacter Z)
     {v₀ w₀ : V} (hv₀ : v₀ ≠ 0) (hw₀ : w₀ ≠ 0) (hL : MemLp (h.normCoeffMod v₀ w₀) 2 μ) :
     ∃ d : ℝ, 0 < d ∧ ∀ v w,
       ∫⁻ x, ‖h.normCoeffMod v w x‖ₑ ^ 2 ∂μ = ENNReal.ofReal (‖v‖ ^ 2 * ‖w‖ ^ 2 / d) := by
-  obtain ⟨C, hC, hCw⟩ := hirr.exists_lintegral_normCoeffMod_sq_eq_right hu hπ h hw₀
-    ((h.memLp_normCoeffMod_iff hπ v₀ w₀).1 hL)
-  have hv₀' : 0 < ‖v₀‖ ^ 2 := by positivity
-  -- Exchange the vectors: every `v` has a square integrable coefficient, the one with `v₀`.
-  have hall (v w : V) : ∫⁻ x, ‖h.normCoeffMod v w x‖ₑ ^ 2 ∂μ =
-      ENNReal.ofReal (‖v‖ ^ 2 * ‖w‖ ^ 2 * (C / ‖v₀‖ ^ 2)) := by
-    have hv : ∫⁻ x, ‖h.normCoeffMod v v₀ x‖ₑ ^ 2 ∂μ = ENNReal.ofReal (C * ‖v‖ ^ 2) := by
-      rw [h.lintegral_normCoeffMod_sq_comm hu, hCw]
-    obtain ⟨C', hC', hCw'⟩ := hirr.exists_lintegral_normCoeffMod_sq_eq_right hu hπ h (v := v) hv₀
-      (hv ▸ ENNReal.ofReal_lt_top)
-    rw [hCw', ENNReal.ofReal_eq_ofReal_iff (by positivity) (by positivity)] at hv
-    rw [hCw', eq_div_of_mul_eq hv₀'.ne' hv]
-    congr 1
-    ring
+  obtain ⟨C, hC, hall⟩ := hirr.exists_lintegral_normCoeffMod_sq_eq_mul hu hπ h hv₀ hw₀ hL
   -- The constant is positive because the coefficient of `v₀` with itself does not vanish at `1`.
   have hCpos : 0 < C := by
     refine hC.lt_of_ne' fun hC0 ↦ hv₀ ?_
@@ -159,18 +158,19 @@ theorem exists_lintegral_normCoeffMod_sq_eq (hirr : π.IsTopologicallyIrreducibl
       refine (hcont.ae_eq_iff_eq μ continuous_zero).1 (h0.mono fun x hx ↦ ?_)
       simpa using hx
     simpa using (h.normCoeffMod_mk v₀ v₀ 1).symm.trans (congrFun h1 _)
-  exact ⟨‖v₀‖ ^ 2 / C, by positivity, fun v w ↦ by rw [hall, div_div_eq_mul_div, mul_div_assoc]⟩
+  exact ⟨C⁻¹, by positivity, fun v w ↦ by rw [hall, div_inv_eq_mul, mul_comm _ C, mul_assoc]⟩
 
 /-- **Independence of the coefficient**: a strongly continuous, topologically irreducible unitary
-representation in which `Z` acts through a unitary character is square integrable modulo `Z` exactly
-when the absolute value of any one given coefficient of nonzero vectors is. -/
+representation in which `Z` acts through a unitary character is square integrable modulo `Z`, for a
+measure on `G ⧸ Z` that is left invariant and invariant under inversion, exactly when the absolute
+value of any one given coefficient of nonzero vectors is. -/
 theorem isSquareIntegrableMod_iff_memLp (hirr : π.IsTopologicallyIrreducible)
     (hu : π.IsUnitary) (hπ : ∀ v, Continuous fun g ↦ π g v) (h : π.HasUnitaryCentralCharacter Z)
     {v₀ w₀ : V} (hv₀ : v₀ ≠ 0) (hw₀ : w₀ ≠ 0) :
     π.IsSquareIntegrableMod Z μ ↔ MemLp (h.normCoeffMod v₀ w₀) 2 μ := by
   refine ⟨fun h' ↦ h'.memLp v₀ w₀, fun hL ↦ ⟨h, fun v w ↦ ?_⟩⟩
-  obtain ⟨d, -, hd⟩ := hirr.exists_lintegral_normCoeffMod_sq_eq hu hπ h hv₀ hw₀ hL
-  rw [h.memLp_normCoeffMod_iff hπ, hd]
+  obtain ⟨C, -, hC⟩ := hirr.exists_lintegral_normCoeffMod_sq_eq_mul hu hπ h hv₀ hw₀ hL
+  rw [h.memLp_normCoeffMod_iff hπ, hC]
   exact ENNReal.ofReal_lt_top
 
 end IsTopologicallyIrreducible

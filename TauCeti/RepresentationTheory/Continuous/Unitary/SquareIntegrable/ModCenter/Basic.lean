@@ -6,18 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.QuotientGroup.LiftPeriodic
-public import TauCeti.RepresentationTheory.Continuous.CharTwist
+public import TauCeti.RepresentationTheory.Continuous.Unitary.CentralCharacter
 public import TauCeti.RepresentationTheory.Continuous.Unitary.SquareIntegrable
-import TauCeti.Analysis.RCLike.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Group.QuotientGroup
-import TauCeti.RepresentationTheory.Irreducible
+import TauCeti.Topology.Algebra.Group.Quotient.Periodic
 
 /-!
 # Square integrability modulo a central subgroup
 
 Let `π` be a unitary representation of a group `G` and `Z` a subgroup of `G`, in practice closed and
-central, which acts through a unitary character `ψ`: `π(z) v = ψ(z) v`. The matrix coefficients
+central, which acts through a unitary character `ψ`: `π(z) v = ψ(z) v`
+(`ContRepresentation.HasUnitaryCentralCharacter`). The matrix coefficients
 `g ↦ ⟪π(g) v, w⟫` are not functions on `G ⧸ Z`, but their absolute values are, because
 `|ψ(z)| = 1`. The representation is **square integrable modulo `Z`** for a measure `μ` on `G ⧸ Z`
 when all these absolute values lie in `L²(G ⧸ Z, μ)`. For a real reductive group, with `Z` its
@@ -26,9 +26,10 @@ connected split centre, this is the condition defining the discrete series.
 For `Z = 1` this is the square integrability of
 `TauCeti/RepresentationTheory/Continuous/Unitary/SquareIntegrable.lean`
 (`ContRepresentation.isSquareIntegrableMod_bot_iff`). The other extreme is a quotient of finite
-measure, for instance a compact one: there every strongly continuous unitary representation is
-square integrable (`ContRepresentation.IsUnitary.isSquareIntegrableMod`), and a nonzero
-finite-dimensional representation is square integrable only in this case
+measure, for instance a compact one: there every strongly continuous unitary representation in which
+`Z` acts through a unitary character is square integrable
+(`ContRepresentation.IsUnitary.isSquareIntegrableMod`), and a nonzero finite-dimensional unitary
+representation is square integrable only in this case
 (`ContRepresentation.IsUnitary.isSquareIntegrableMod_iff_isFiniteMeasure`).
 
 Irreducible representations are treated in `ModCenter/Irreducible.lean`, and twists by characters
@@ -36,7 +37,6 @@ that are not unitary in `ModCenter/Essential.lean`.
 
 ## Main definitions
 
-* `ContRepresentation.HasUnitaryCentralCharacter π Z`: `Z` acts through a unitary character.
 * `ContRepresentation.HasUnitaryCentralCharacter.normCoeffMod`: the function on `G ⧸ Z` induced by
   `g ↦ |⟪π(g) v, w⟫|`.
 * `ContRepresentation.IsSquareIntegrableMod π Z μ`: square integrability modulo `Z`.
@@ -46,6 +46,8 @@ that are not unitary in `ModCenter/Essential.lean`.
 * `ContRepresentation.IsSquareIntegrableMod.of_surjective`,
   `ContRepresentation.Equiv.isSquareIntegrableMod_iff`: invariance under surjective intertwining
   maps and under equivalence.
+* `ContRepresentation.Equiv.isSquareIntegrableMod_iff_of_norm_map`: invariance under equivalences
+  that preserve norms, on spaces that need not be complete.
 * `ContRepresentation.isSquareIntegrableMod_charTwist_iff`: invariance under unitary twists.
 * `ContRepresentation.isSquareIntegrableMod_bot_iff`: the case `Z = 1`.
 
@@ -62,88 +64,13 @@ open scoped ENNReal InnerProductSpace
 
 namespace ContRepresentation
 
-section CentralCharacter
+section Coefficients
 
 variable {𝕜 G V W : Type*} [RCLike 𝕜] [Group G] [NormedAddCommGroup V] [InnerProductSpace 𝕜 V]
   [NormedAddCommGroup W] [InnerProductSpace 𝕜 W]
   {π : ContRepresentation 𝕜 G V} {ρ : ContRepresentation 𝕜 G W} {Z : Subgroup G}
 
-/-- The subgroup `Z` acts in `π` through a **unitary character**: `π(z) v = ψ(z) v` for a
-homomorphism `ψ` from `Z` to the scalars of absolute value one. The subgroup is not required to be
-central. -/
-def HasUnitaryCentralCharacter (π : ContRepresentation 𝕜 G V) (Z : Subgroup G) : Prop :=
-  ∃ ψ : Z →* unitary 𝕜, ∀ (z : Z) (v : V), π z v = (ψ z : 𝕜) • v
-
-theorem hasUnitaryCentralCharacter_iff : π.HasUnitaryCentralCharacter Z ↔
-    ∃ ψ : Z →* unitary 𝕜, ∀ (z : Z) (v : V), π z v = (ψ z : 𝕜) • v :=
-  Iff.rfl
-
-/-- If every element of `Z` acts by a scalar in a unitary representation, then `Z` acts through a
-unitary character. -/
-theorem IsUnitary.hasUnitaryCentralCharacter (hπ : π.IsUnitary)
-    (h : ∀ z ∈ Z, ∃ c : 𝕜, ∀ v, π z v = c • v) : π.HasUnitaryCentralCharacter Z := by
-  rcases subsingleton_or_nontrivial V with hV | hV
-  · exact ⟨1, fun z v ↦ Subsingleton.elim _ _⟩
-  obtain ⟨v₀, hv₀⟩ := exists_ne (0 : V)
-  choose c hc using fun z : Z ↦ h z z.property
-  have hnorm (z : Z) : ‖c z‖ = 1 := by
-    refine mul_right_cancel₀ (norm_ne_zero_iff.2 hv₀) ?_
-    rw [← norm_smul, ← hc, hπ.norm_map, one_mul]
-  let ψ : Z →* 𝕜 :=
-    { toFun := c
-      map_one' := Representation.map_one_of_forall_apply_eq_smul
-        (π.restrict Z.subtype).toRepresentation hc
-      map_mul' := Representation.map_mul_of_forall_apply_eq_smul
-        (π.restrict Z.subtype).toRepresentation hc }
-  exact ⟨ψ.codRestrict (unitary 𝕜) fun z ↦
-    TauCeti.RCLike.mem_unitary_iff_norm_eq_one.mpr (hnorm z), hc⟩
-
 namespace HasUnitaryCentralCharacter
-
-/-- The trivial subgroup acts through a unitary character. -/
-protected theorem bot : π.HasUnitaryCentralCharacter ⊥ :=
-  ⟨1, fun z v ↦ by simp [Subgroup.mem_bot.1 z.property]⟩
-
-/-- A subgroup of a group acting through a unitary character does so too. -/
-theorem mono (h : π.HasUnitaryCentralCharacter Z) {Z' : Subgroup G} (hZ : Z' ≤ Z) :
-    π.HasUnitaryCentralCharacter Z' := by
-  obtain ⟨ψ, hψ⟩ := h
-  exact ⟨ψ.comp (Subgroup.inclusion hZ), fun z v ↦ hψ (Subgroup.inclusion hZ z) v⟩
-
-/-- The central character passes to the target of a surjective intertwining map. -/
-theorem of_surjective (h : π.HasUnitaryCentralCharacter Z) (T : ContIntertwiningMap π ρ)
-    (hT : Function.Surjective T) : ρ.HasUnitaryCentralCharacter Z := by
-  obtain ⟨ψ, hψ⟩ := h
-  refine ⟨ψ, fun z w ↦ ?_⟩
-  obtain ⟨v, rfl⟩ := hT w
-  rw [← T.isIntertwining, hψ, map_smul]
-
-/-- Twisting by a character with values of absolute value one multiplies the central character by
-the restriction of that character. -/
-theorem charTwist (h : π.HasUnitaryCentralCharacter Z) {χ : G →* 𝕜ˣ} (hχ : ∀ g, ‖(χ g : 𝕜)‖ = 1) :
-    (charTwist χ π).HasUnitaryCentralCharacter Z := by
-  obtain ⟨ψ, hψ⟩ := h
-  let χ' : Z →* unitary 𝕜 := (((Units.coeHom 𝕜).comp χ).codRestrict (unitary 𝕜) fun g ↦
-    TauCeti.RCLike.mem_unitary_iff_norm_eq_one.mpr (hχ g)).comp Z.subtype
-  have hχ' (z : Z) : (χ' z : 𝕜) = χ z := rfl
-  exact ⟨χ' * ψ, fun z v ↦ by
-    rw [charTwist_apply_apply, hψ, smul_smul, mul_apply, Submonoid.coe_mul, hχ']⟩
-
-/-- Products of two coefficients, one of them conjugated, are invariant under `Z`. -/
-theorem inner_mul_inner_mul_right (h : π.HasUnitaryCentralCharacter Z) (a b v : V) (g : G) {z : G}
-    (hz : z ∈ Z) : ⟪a, π (g * z) v⟫_𝕜 * ⟪π (g * z) v, b⟫_𝕜 = ⟪a, π g v⟫_𝕜 * ⟪π g v, b⟫_𝕜 := by
-  obtain ⟨ψ, hψ⟩ := h
-  have h1 : (starRingEnd 𝕜) (ψ ⟨z, hz⟩ : 𝕜) * (ψ ⟨z, hz⟩ : 𝕜) = 1 :=
-    Unitary.star_mul_self_of_mem (ψ ⟨z, hz⟩).property
-  rw [map_mul, mul_apply_eq_comp, hψ ⟨z, hz⟩, map_smul, inner_smul_left, inner_smul_right]
-  linear_combination ⟪a, π g v⟫_𝕜 * ⟪π g v, b⟫_𝕜 * h1
-
-/-- The absolute value of a coefficient is invariant under `Z`. -/
-theorem norm_inner_mul_right (h : π.HasUnitaryCentralCharacter Z) (v w : V) (g : G) {z : G}
-    (hz : z ∈ Z) : ‖⟪π (g * z) v, w⟫_𝕜‖ = ‖⟪π g v, w⟫_𝕜‖ := by
-  have h1 := congrArg norm (h.inner_mul_inner_mul_right w w v g hz)
-  rw [norm_mul, norm_mul, norm_inner_symm w, norm_inner_symm w, ← sq, ← sq] at h1
-  exact (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 h1
 
 /-- The function on `G ⧸ Z` induced by the absolute value `g ↦ |⟪π(g) v, w⟫|` of a matrix
 coefficient, for a subgroup `Z` acting through a unitary character. -/
@@ -169,9 +96,8 @@ theorem normCoeffMod_le (hπ : π.IsUnitary) (v w : V) (x : G ⧸ Z) :
 /-- The absolute values of the coefficients of a strongly continuous representation are continuous
 on `G ⧸ Z`. -/
 theorem continuous_normCoeffMod [TopologicalSpace G] (hπ : ∀ v, Continuous fun g ↦ π g v)
-    (v w : V) : Continuous (h.normCoeffMod v w) := by
-  refine (QuotientGroup.isQuotientMap_mk Z).continuous_iff.2 ?_
-  simpa [Function.comp_def] using ((hπ v).inner continuous_const).norm
+    (v w : V) : Continuous (h.normCoeffMod v w) :=
+  QuotientGroup.continuous_liftPeriodic ((hπ v).inner continuous_const).norm _
 
 /-- Exchanging the two vectors inverts the variable. -/
 theorem normCoeffMod_inv [Z.Normal] (hπ : π.IsUnitary) (v w : V) (x : G ⧸ Z) :
@@ -210,9 +136,19 @@ theorem normCoeffMod_apply_left [CompleteSpace V] [CompleteSpace W] (T : ContInt
     rw [normCoeffMod_mk, normCoeffMod_mk, ContinuousLinearMap.adjoint_inner_right,
       ContIntertwiningMap.toContinuousLinearMap_apply, T.isIntertwining]
 
+/-- An intertwining map that preserves norms preserves the absolute values of the coefficients. -/
+theorem normCoeffMod_map_map (T : ContIntertwiningMap π ρ) (hT : ∀ v, ‖T v‖ = ‖v‖)
+    (h' : ρ.HasUnitaryCentralCharacter Z) (v w : V) :
+    h'.normCoeffMod (T v) (T w) = h.normCoeffMod v w := by
+  ext x
+  induction x using QuotientGroup.induction_on with
+  | H g =>
+    rw [normCoeffMod_mk, normCoeffMod_mk, ← T.isIntertwining,
+      (LinearMap.norm_map_iff_inner_map_map (𝕜 := 𝕜) T).1 hT]
+
 end HasUnitaryCentralCharacter
 
-end CentralCharacter
+end Coefficients
 
 section SquareIntegrable
 
@@ -264,6 +200,23 @@ theorem Equiv.isSquareIntegrableMod_iff [CompleteSpace V] [CompleteSpace W] (e :
   ⟨fun h ↦ h.of_surjective e.toContIntertwiningMap (EquivLike.surjective e),
     fun h ↦ h.of_surjective e.symm.toContIntertwiningMap (EquivLike.surjective e.symm)⟩
 
+/-- Square integrability modulo `Z` is invariant under equivalences that preserve norms. The spaces
+need not be complete. -/
+theorem Equiv.isSquareIntegrableMod_iff_of_norm_map (e : π.Equiv ρ) (he : ∀ v, ‖e v‖ = ‖v‖) :
+    π.IsSquareIntegrableMod Z μ ↔ ρ.IsSquareIntegrableMod Z μ := by
+  have hsurj : Function.Surjective e.toContIntertwiningMap := EquivLike.surjective e
+  constructor
+  · refine fun h ↦ ⟨h.hasUnitaryCentralCharacter.of_surjective _ hsurj, fun v w ↦ ?_⟩
+    obtain ⟨v, rfl⟩ := hsurj v
+    obtain ⟨w, rfl⟩ := hsurj w
+    rw [h.hasUnitaryCentralCharacter.normCoeffMod_map_map _ he]
+    exact h.memLp v w
+  · refine fun h ↦ ⟨h.hasUnitaryCentralCharacter.of_surjective e.symm.toContIntertwiningMap
+      (EquivLike.surjective e.symm), fun v w ↦ ?_⟩
+    rw [← HasUnitaryCentralCharacter.normCoeffMod_map_map _ e.toContIntertwiningMap he
+      h.hasUnitaryCentralCharacter]
+    exact h.memLp _ _
+
 /-- A twist by a character with values of absolute value one preserves square integrability
 modulo `Z`. -/
 theorem IsSquareIntegrableMod.charTwist (h : π.IsSquareIntegrableMod Z μ) {χ : G →* 𝕜ˣ}
@@ -288,8 +241,7 @@ theorem isSquareIntegrableMod_bot_iff [TopologicalSpace G] [OpensMeasurableSpace
       π.squareIntegrableVectors ν = ⊤ := by
   have hbot : π.HasUnitaryCentralCharacter ⊥ := .bot
   have hmeas (v w : V) : Measurable (hbot.normCoeffMod v w) :=
-    measurable_from_quotient.2 <| by
-      simpa [Function.comp_def] using ((hπ v).inner continuous_const).norm.measurable
+    QuotientGroup.measurable_liftPeriodic _ _ ((hπ v).inner continuous_const).norm.measurable
   rw [hbot.isSquareIntegrableMod_iff, Submodule.eq_top_iff']
   refine forall_congr' fun v ↦ ?_
   rw [mem_squareIntegrableVectors]
@@ -311,12 +263,12 @@ theorem IsUnitary.isSquareIntegrableMod [TopologicalSpace G] [OpensMeasurableSpa
       exact h.normCoeffMod_le hu v w x)⟩
 
 /-- A nonzero finite-dimensional unitary representation that is square integrable modulo `Z` forces
-`G ⧸ Z` to have finite measure: the sum of the squares of the coefficients along an orthonormal
-basis is constant. -/
+`G ⧸ Z` to have finite measure. -/
 theorem IsSquareIntegrableMod.isFiniteMeasure [FiniteDimensional 𝕜 V] [Nontrivial V]
     (h : π.IsSquareIntegrableMod Z μ) (hu : π.IsUnitary) : IsFiniteMeasure μ := by
   obtain ⟨v, hv⟩ := exists_ne (0 : V)
   let b := stdOrthonormalBasis 𝕜 V
+  -- The sum of the squares of the coefficients along an orthonormal basis is constant.
   have hsum : (fun x ↦ ∑ i, h.hasUnitaryCentralCharacter.normCoeffMod v (b i) x ^ 2) =
       fun _ ↦ ‖v‖ ^ 2 := by
     ext x
@@ -329,8 +281,8 @@ theorem IsSquareIntegrableMod.isFiniteMeasure [FiniteDimensional 𝕜 V] [Nontri
 
 /-- **Finite-dimensional representations**: a nonzero finite-dimensional strongly continuous unitary
 representation in which `Z` acts through a unitary character is square integrable modulo `Z` exactly
-when `G ⧸ Z` has finite measure. In particular a unitary character of a noncompact locally compact
-group is not square integrable modulo the trivial subgroup. -/
+when `G ⧸ Z` has finite measure. In particular a continuous unitary character of a noncompact locally
+compact group is not square integrable modulo the trivial subgroup for a Haar measure. -/
 theorem IsUnitary.isSquareIntegrableMod_iff_isFiniteMeasure [TopologicalSpace G]
     [OpensMeasurableSpace (G ⧸ Z)] [FiniteDimensional 𝕜 V] [Nontrivial V] (hu : π.IsUnitary)
     (hπ : ∀ v, Continuous fun g ↦ π g v) (h : π.HasUnitaryCentralCharacter Z) :

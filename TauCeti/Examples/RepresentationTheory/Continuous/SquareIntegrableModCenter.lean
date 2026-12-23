@@ -20,8 +20,8 @@ The group is `ℝ`, written multiplicatively, and the representations are charac
   whole group, for any finite measure on the one-point quotient
   (`isSquareIntegrableMod_top_trivial`).
 * The character `t ↦ exp t`, which is not unitary, is not square integrable modulo the whole group
-  (`not_isSquareIntegrableMod_top_exp`), but it is essentially square integrable
-  (`isEssentiallySquareIntegrableMod_top_exp`).
+  (`not_isSquareIntegrableMod_top_exp`), but it is essentially square integrable, for
+  any finite measure on the quotient (`isEssentiallySquareIntegrableMod_top_exp`).
 -/
 
 public section
@@ -30,7 +30,8 @@ open MeasureTheory ContRepresentation
 
 namespace TauCeti.SquareIntegrableModCenterExamples
 
-/-- The trivial character of `ℝ` is not square integrable modulo the trivial subgroup. -/
+/-- The trivial character of `ℝ` is not square integrable modulo the trivial subgroup, for the image
+of a Haar measure. -/
 theorem not_isSquareIntegrableMod_bot_trivial (μ : Measure (Multiplicative ℝ)) [μ.IsHaarMeasure] :
     ¬(trivial ℂ (Multiplicative ℝ) ℂ).IsSquareIntegrableMod ⊥ (μ.map QuotientGroup.mk) := by
   intro h
@@ -39,7 +40,8 @@ theorem not_isSquareIntegrableMod_bot_trivial (μ : Measure (Multiplicative ℝ)
     measure_univ_of_isMulLeftInvariant] at hfin
   exact hfin.ne rfl
 
-/-- The trivial character of `ℝ` is square integrable modulo the whole group. -/
+/-- The trivial character of `ℝ` is square integrable modulo the whole group, for a finite measure on
+the quotient. -/
 theorem isSquareIntegrableMod_top_trivial
     (μ : Measure (Multiplicative ℝ ⧸ (⊤ : Subgroup (Multiplicative ℝ)))) [IsFiniteMeasure μ] :
     (trivial ℂ (Multiplicative ℝ) ℂ).IsSquareIntegrableMod ⊤ μ := by
@@ -64,7 +66,8 @@ theorem not_isSquareIntegrableMod_top_exp
     (Subgroup.mem_top (Multiplicative.ofAdd (1 : ℝ)))
   simp [-expUnitHom_apply, coe_expUnitHom_complex, Complex.norm_exp] at h1
 
-/-- The character `t ↦ exp t` is essentially square integrable modulo the whole group. -/
+/-- The character `t ↦ exp t` is essentially square integrable modulo the whole group, for a finite
+measure on the quotient. -/
 theorem isEssentiallySquareIntegrableMod_top_exp
     (μ : Measure (Multiplicative ℝ ⧸ (⊤ : Subgroup (Multiplicative ℝ)))) [IsFiniteMeasure μ] :
     (charTwist (expUnitHom (1 : ℂ)).toMonoidHom

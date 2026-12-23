@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Character.Twist
+public import TauCeti.RepresentationTheory.Continuous.Irreducible
 public import TauCeti.RepresentationTheory.Continuous.Unitary.Basic
+import TauCeti.RepresentationTheory.Continuous.Basic
 
 /-!
 # Twisting a continuous representation by a character
@@ -28,6 +30,8 @@ strongly continuous.
 ## Main statements
 
 * `ContRepresentation.charTwist_charTwist`: twists compose by multiplying the characters.
+* `ContRepresentation.isTopologicallyIrreducible_charTwist_iff`: twisting preserves and reflects
+  topological irreducibility.
 * `ContRepresentation.IsUnitary.charTwist`: unitary twists of unitary representations are unitary.
 * `ContRepresentation.eq_of_isUnitary_charTwist`: at most one character with positive real values
   makes the twist of a given representation on a nonzero space unitary.
@@ -65,8 +69,8 @@ theorem toRepresentation_charTwist (χ : G →* Rˣ) (π : ContRepresentation R 
     (charTwist χ π).toRepresentation = π.toRepresentation.charTwist χ :=
   MonoidHom.ext fun g ↦ by
     ext v
-    rw [Representation.charTwist_apply_apply]
-    exact charTwist_apply_apply χ π g v
+    rw [toRepresentation_apply, Representation.charTwist_apply_apply, toRepresentation_apply,
+      charTwist_apply_apply]
 
 /-- Twisting by the trivial character changes nothing. -/
 @[simp]
@@ -103,6 +107,26 @@ def Equiv.charTwist {π : ContRepresentation R G V} {ρ : ContRepresentation R G
 theorem Equiv.charTwist_apply {π : ContRepresentation R G V} {ρ : ContRepresentation R G W}
     (e : π.Equiv ρ) (χ : G →* Rˣ) (v : V) : e.charTwist χ v = e v :=
   (rfl)
+
+@[simp]
+theorem Equiv.charTwist_symm_apply {π : ContRepresentation R G V} {ρ : ContRepresentation R G W}
+    (e : π.Equiv ρ) (χ : G →* Rˣ) (w : W) : (e.charTwist χ).symm w = e.symm w :=
+  (rfl)
+
+/-- The continuous linear equivalence underlying a twisted equivalence is the original one. -/
+@[simp]
+theorem Equiv.toContinuousLinearEquiv_charTwist {π : ContRepresentation R G V}
+    {ρ : ContRepresentation R G W} (e : π.Equiv ρ) (χ : G →* Rˣ) :
+    (e.charTwist χ).toContinuousLinearEquiv = e.toContinuousLinearEquiv :=
+  (rfl)
+
+/-- A twist is topologically irreducible exactly when the representation is: the values of the
+character are units, so both have the same invariant submodules. -/
+@[simp]
+theorem isTopologicallyIrreducible_charTwist_iff (χ : G →* Rˣ) (π : ContRepresentation R G V) :
+    (charTwist χ π).IsTopologicallyIrreducible ↔ π.IsTopologicallyIrreducible := by
+  simp only [isTopologicallyIrreducible_iff_forall_closed_invariant, charTwist_apply_apply,
+    Submodule.smul_mem_iff_of_isUnit _ (χ _).isUnit]
 
 /-- The twist of a strongly continuous representation by a continuous character is strongly
 continuous. -/

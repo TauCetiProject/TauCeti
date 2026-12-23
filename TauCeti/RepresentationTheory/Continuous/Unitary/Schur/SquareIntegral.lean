@@ -11,34 +11,33 @@ public import TauCeti.RepresentationTheory.Continuous.Irreducible
 public import TauCeti.RepresentationTheory.Continuous.Unitary.Basic
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.SemiboundedForm
-import TauCeti.Analysis.InnerProductSpace.OperatorIdentities
 import TauCeti.RepresentationTheory.Continuous.Unitary.Schur.Basic
 
 /-!
-# Schur's lemma for intertwining maps and invariant square integrals
+# Schur's lemma for invariant square integrals
 
 Let `π` be a topologically irreducible unitary representation of a group `G` on a complex Hilbert
-space `V`.
+space `V`, and let `u : X → V` be a family of vectors indexed by a measure space `(X, μ)` for which
+the extended quadratic form `q(a) = ∫ |⟪u x, a⟫|² dμ(x)` is invariant under `π`. If `q(a₀) < ∞` for
+one vector `a₀ ≠ 0`, then `q(a) = C ‖a‖²` for all `a`, for a constant `C ≥ 0`
+(`ContRepresentation.IsTopologicallyIrreducible.exists_lintegral_enorm_inner_sq_eq_of_lt_top`).
 
-* A nonzero bounded intertwining map `T` from a unitary representation on a Hilbert space `W` to
-  `π` satisfies `T T† = c` for a constant `c > 0`
-  (`ContRepresentation.IsTopologicallyIrreducible.exists_apply_adjoint_eq_smul`). So `T` is
-  surjective, and if it is injective then `‖T w‖² = c ‖w‖²`.
-* Let `u : X → V` be a family of vectors indexed by a measure space `(X, μ)` for which the
-  extended quadratic form `q(a) = ∫ |⟪u x, a⟫|² dμ(x)` is invariant under `π`. If `q(a₀) < ∞` for
-  one vector `a₀ ≠ 0`, then `q(a) = C ‖a‖²` for all `a`, for a constant `C ≥ 0`
-  (`ContRepresentation.IsTopologicallyIrreducible.exists_lintegral_enorm_inner_sq_eq_of_lt_top`).
-
-The second statement follows from the first: the vectors with `q(a) < ∞` form a Hilbert space for
-the norm `(‖a‖² + q(a))^(1/2)`, complete by Fatou's lemma, on which `G` acts unitarily, and its
-inclusion into `V` is a nonzero intertwining map. This Hilbert space is the form space
+The vectors with `q(a) < ∞` form a Hilbert space for the norm `(‖a‖² + q(a))^(1/2)`, complete by
+Fatou's lemma, on which `G` acts unitarily, and its inclusion into `V` is a nonzero intertwining
+map. By Schur's lemma for intertwining maps
+(`ContRepresentation.IsTopologicallyIrreducible.exists_norm_apply_sq_eq`) this inclusion is
+surjective and multiplies norms by a constant. The Hilbert space is the form space
 `TauCeti.SemiboundedForm.FormSpace` of `q` for the shift `1`.
 
 Only the products `⟪a, u x⟫ ⟪u x, b⟫` have to be measurable. They do not change when `u x` is
 multiplied by a scalar of absolute value one, so the family may be given up to such scalars only.
 This is the case for the orbit `g ↦ π(g) v` on the quotient of `G` by a central subgroup, and
 `TauCeti/RepresentationTheory/Continuous/Unitary/SquareIntegrable/ModCenter/Irreducible.lean`
-applies the second statement there.
+applies the statement there. The orbit on `G` itself is treated in
+`TauCeti/RepresentationTheory/Continuous/Unitary/SquareIntegrable.lean`.
+
+For `F(v, w) = ∫ |⟪π(g) v, w⟫|² dμ`, which is symmetric when `μ` is invariant under inversion, the
+constants for different `v` are compared in `TauCeti.eq_ofReal_mul_norm_sq_mul_norm_sq`.
 -/
 
 public section
@@ -50,62 +49,6 @@ namespace ContRepresentation.IsTopologicallyIrreducible
 
 variable {G V : Type*} [Group G] [NormedAddCommGroup V] [InnerProductSpace ℂ V]
   {π : ContRepresentation ℂ G V}
-
-section Intertwining
-
-variable [CompleteSpace V] {W : Type*} [NormedAddCommGroup W] [InnerProductSpace ℂ W]
-  [CompleteSpace W] {σ : ContRepresentation ℂ G W}
-
-/-- **Schur's lemma for intertwining maps**: a nonzero bounded intertwining map `T` from a unitary
-representation to a topologically irreducible unitary representation satisfies `T T† = c` for some
-`c > 0`. -/
-theorem exists_apply_adjoint_eq_smul (hirr : π.IsTopologicallyIrreducible) (hσ : σ.IsUnitary)
-    (hπ : π.IsUnitary) {T : ContIntertwiningMap σ π} (hT : T ≠ 0) :
-    ∃ c : ℝ, 0 < c ∧ ∀ v, T (T.adjoint hσ hπ v) = c • v := by
-  obtain ⟨c, hc⟩ := hirr.exists_eq_smul_one hπ
-    (T := (T.comp (T.adjoint hσ hπ)).toContinuousLinearMap)
-    fun g ↦ ((T.comp (T.adjoint hσ hπ)).isIntertwining' g).symm
-  have happ (v : V) : T (T.adjoint hσ hπ v) = c • v := by
-    simpa using congr($hc v)
-  have hnorm (v : V) : ((‖T.adjoint hσ hπ v‖ ^ 2 : ℝ) : ℂ) = c * ((‖v‖ ^ 2 : ℝ) : ℂ) := by
-    have h := ContinuousLinearMap.adjoint_inner_left T.toContinuousLinearMap (T.adjoint hσ hπ v) v
-    rw [← ContIntertwiningMap.adjoint_apply T hσ hπ,
-      ContIntertwiningMap.toContinuousLinearMap_apply, happ, inner_smul_right,
-      inner_self_eq_norm_sq_to_K, inner_self_eq_norm_sq_to_K] at h
-    simpa using h
-  -- `T†` is nonzero, and a vector it does not kill shows that `c` is a positive real number.
-  obtain ⟨v, hv⟩ : ∃ v, T.adjoint hσ hπ v ≠ 0 := by
-    by_contra! h
-    refine hT ?_
-    rw [← T.adjoint_adjoint hσ hπ, show T.adjoint hσ hπ = 0 from DFunLike.ext _ _ h]
-    ext v
-    simp
-  have hv0 : v ≠ 0 := fun h ↦ hv (by simp [h])
-  have hreal : c = ((‖T.adjoint hσ hπ v‖ ^ 2 / ‖v‖ ^ 2 : ℝ) : ℂ) := by
-    have : ((‖v‖ ^ 2 : ℝ) : ℂ) ≠ 0 := by simpa using hv0
-    rw [Complex.ofReal_div, hnorm, mul_div_cancel_right₀ _ this]
-  exact ⟨_, div_pos (pow_pos (norm_pos_iff.2 hv) 2) (pow_pos (norm_pos_iff.2 hv0) 2),
-    fun v' ↦ by rw [happ, hreal, Complex.coe_smul]⟩
-
-/-- A nonzero bounded intertwining map from a unitary representation to a topologically irreducible
-unitary representation is surjective. -/
-theorem surjective_of_ne_zero (hirr : π.IsTopologicallyIrreducible) (hσ : σ.IsUnitary)
-    (hπ : π.IsUnitary) {T : ContIntertwiningMap σ π} (hT : T ≠ 0) : Function.Surjective T := by
-  obtain ⟨c, hc, h⟩ := hirr.exists_apply_adjoint_eq_smul hσ hπ hT
-  exact fun v ↦ ⟨T.adjoint hσ hπ (c⁻¹ • v), by rw [h, smul_smul, mul_inv_cancel₀ hc.ne', one_smul]⟩
-
-/-- A nonzero injective bounded intertwining map from a unitary representation to a topologically
-irreducible unitary representation multiplies norms by a constant. -/
-theorem exists_norm_apply_sq_eq (hirr : π.IsTopologicallyIrreducible) (hσ : σ.IsUnitary)
-    (hπ : π.IsUnitary) {T : ContIntertwiningMap σ π} (hT : T ≠ 0) (hinj : Function.Injective T) :
-    ∃ c : ℝ, 0 < c ∧ ∀ w, ‖T w‖ ^ 2 = c * ‖w‖ ^ 2 := by
-  obtain ⟨c, hc, h⟩ := hirr.exists_apply_adjoint_eq_smul hσ hπ hT
-  have hw (w : W) : T.adjoint hσ hπ (T w) = (c : ℂ) • w :=
-    hinj (by rw [h, map_smul, Complex.coe_smul])
-  exact ⟨c, hc, ContinuousLinearMap.norm_apply_sq_of_adjoint_comp_eq_smul
-    (T := T.toContinuousLinearMap) (ContinuousLinearMap.ext fun w ↦ by simpa using hw w)⟩
-
-end Intertwining
 
 section SquareIntegral
 
@@ -191,10 +134,22 @@ private noncomputable def coeffForm : TauCeti.SemiboundedForm ℂ V where
       Complex.ofReal_re, zero_mul]
     exact integral_nonneg fun x ↦ by positivity⟩
 
+private theorem coeffForm_domain : (coeffForm hmeas).domain = formDomain hmeas :=
+  rfl
+
+private theorem coeffForm_apply (a b : (coeffForm hmeas).domain) :
+    (coeffForm hmeas).form a b = ∫ x, coeffMul u (a : V) (b : V) x ∂μ := by
+  simp only [coeffForm]
+  exact LinearMap.mk₂'ₛₗ_apply ..
+
+private theorem mem_coeffForm_domain_iff {a : V} :
+    a ∈ (coeffForm hmeas).domain ↔ ∫⁻ x, ‖⟪u x, a⟫_ℂ‖ₑ ^ 2 ∂μ < ∞ := by
+  rw [coeffForm_domain, ← lintegral_coeffMul_self]
+  exact ⟨fun h ↦ h.hasFiniteIntegral, fun h ↦ ⟨hmeas a a, h⟩⟩
+
 private theorem re_coeffForm_self (a : (coeffForm hmeas).domain) :
     RCLike.re ((coeffForm hmeas).form a a) = ∫ x, ‖⟪u x, (a : V)⟫_ℂ‖ ^ 2 ∂μ := by
-  have h : (coeffForm hmeas).form a a = ∫ x, coeffMul u (a : V) (a : V) x ∂μ := rfl
-  rw [h, integral_coeffMul_self, RCLike.re_eq_complex_re, Complex.ofReal_re]
+  rw [coeffForm_apply, integral_coeffMul_self, RCLike.re_eq_complex_re, Complex.ofReal_re]
 
 private theorem isLowerBound_coeffForm : (coeffForm hmeas).IsLowerBound 0 :=
   (coeffForm hmeas).isLowerBound_iff.2 fun a ↦ by
@@ -217,8 +172,12 @@ private theorem enorm_formSpace_sq (a : FormSpace hmeas) :
       ∫⁻ x, ‖⟪u x, formIncl hmeas a⟫_ℂ‖ₑ ^ 2 ∂μ := by
   obtain ⟨a, rfl⟩ :=
     ((coeffForm hmeas).toFormSpace (isAdmissibleShift_coeffForm hmeas)).surjective a
+  have hself : Integrable (coeffMul u (a : V) (a : V)) μ :=
+    ⟨hmeas a a, by
+      rw [HasFiniteIntegral, lintegral_coeffMul_self]
+      exact (mem_coeffForm_domain_iff hmeas).1 a.property⟩
   have hint : Integrable (fun x ↦ ‖⟪u x, (a : V)⟫_ℂ‖ ^ 2) μ :=
-    (integrable_formDomain hmeas a a).norm.congr (.of_forall fun x ↦ norm_coeffMul_self _ x)
+    hself.norm.congr (.of_forall fun x ↦ norm_coeffMul_self _ x)
   rw [TauCeti.SemiboundedForm.norm_toFormSpace_sq, TauCeti.SemiboundedForm.inclusion_toFormSpace,
     re_coeffForm_self, one_mul, add_comm, ENNReal.ofReal_add (by positivity)
       (integral_nonneg fun x ↦ by positivity),
@@ -229,15 +188,10 @@ private theorem norm_formIncl_le (a : FormSpace hmeas) : ‖formIncl hmeas a‖ 
   simpa using (coeffForm hmeas).norm_inclusion_le (isAdmissibleShift_coeffForm hmeas)
     (isLowerBound_coeffForm hmeas) (by simp) a
 
-private theorem mem_formDomain_iff {a : V} :
-    a ∈ formDomain hmeas ↔ ∫⁻ x, ‖⟪u x, a⟫_ℂ‖ₑ ^ 2 ∂μ < ∞ := by
-  rw [← lintegral_coeffMul_self]
-  exact ⟨fun h ↦ h.hasFiniteIntegral, fun h ↦ ⟨hmeas a a, h⟩⟩
-
 private theorem exists_formIncl_eq {a : V} (ha : ∫⁻ x, ‖⟪u x, a⟫_ℂ‖ₑ ^ 2 ∂μ < ∞) :
     ∃ b : FormSpace hmeas, formIncl hmeas b = a := by
   rw [← Set.mem_range, TauCeti.SemiboundedForm.range_inclusion]
-  exact (mem_formDomain_iff hmeas).2 ha
+  exact (mem_coeffForm_domain_iff hmeas).2 ha
 
 /-- By Fatou's lemma, a bound for the norms `‖s m - s n‖` in `FormSpace` passes to the square
 integral of `s n - y`, for `y` the limit of the sequence in `V`. -/
@@ -308,9 +262,9 @@ private theorem exists_formRep (hπ : π.IsUnitary)
       ∀ g a, formIncl hmeas (σ g a) = π g (formIncl hmeas a) := by
   have hmem (g : G) (a : V) (ha : a ∈ (coeffForm hmeas).domain) :
       π g a ∈ (coeffForm hmeas).domain := by
-    refine (mem_formDomain_iff hmeas).2 ?_
+    refine (mem_coeffForm_domain_iff hmeas).2 ?_
     rw [hinv]
-    exact (mem_formDomain_iff hmeas).1 ha
+    exact (mem_coeffForm_domain_iff hmeas).1 ha
   let e := (coeffForm hmeas).toFormSpace (isAdmissibleShift_coeffForm hmeas)
   let S (g : G) : FormSpace hmeas →ₗ[ℂ] FormSpace hmeas :=
     e.conj ((π g : V →ₗ[ℂ] V).restrict (hmem g))
@@ -373,3 +327,21 @@ theorem exists_lintegral_enorm_inner_sq_eq_of_lt_top [CompleteSpace V]
 end SquareIntegral
 
 end ContRepresentation.IsTopologicallyIrreducible
+
+namespace TauCeti
+
+/-- **Comparison of constants through symmetry.** Let `F v₀ w = C₀ ‖w‖²` and `F v w = C ‖w‖²` for
+all `w`, where `‖v₀‖ ≠ 0` and `F v v₀ = F v₀ v`. Then `C = C₀ ‖v‖² / ‖v₀‖²`, so
+`F v w = (C₀ / ‖v₀‖²) ‖v‖² ‖w‖²`. -/
+theorem eq_ofReal_mul_norm_sq_mul_norm_sq {V : Type*} [Norm V] {F : V → V → ℝ≥0∞} {v₀ v : V}
+    (hv₀ : ‖v₀‖ ≠ 0) (hF : F v v₀ = F v₀ v) {C₀ C : ℝ}
+    (h₀ : ∀ w, F v₀ w = ENNReal.ofReal (C₀ * ‖w‖ ^ 2))
+    (h : ∀ w, F v w = ENNReal.ofReal (C * ‖w‖ ^ 2)) (w : V) :
+    F v w = ENNReal.ofReal (C₀ / ‖v₀‖ ^ 2 * ‖v‖ ^ 2 * ‖w‖ ^ 2) := by
+  have hpos : 0 < ‖v₀‖ ^ 2 := by positivity
+  have hC : ENNReal.ofReal C = ENNReal.ofReal (C₀ / ‖v₀‖ ^ 2 * ‖v‖ ^ 2) := by
+    rw [div_mul_eq_mul_div, ENNReal.ofReal_div_of_pos hpos, ← h₀, ← hF, h,
+      ← ENNReal.ofReal_div_of_pos hpos, mul_div_cancel_right₀ _ hpos.ne']
+  rw [h, ENNReal.ofReal_mul' (sq_nonneg _), hC, ← ENNReal.ofReal_mul' (sq_nonneg _)]
+
+end TauCeti

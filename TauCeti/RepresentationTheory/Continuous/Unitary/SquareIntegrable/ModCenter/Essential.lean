@@ -76,8 +76,8 @@ theorem isEssentiallySquareIntegrableMod_iff_exists_charTwist :
   · rintro ⟨χ, hχ, hu, hs⟩
     let δ : G →* ℝˣ := (Units.map (normHom : 𝕜 →*₀ ℝ).toMonoidHom).comp χ
     let δ' : G →* 𝕜ˣ := (Units.map (algebraMap ℝ 𝕜 : ℝ →* 𝕜)).comp δ
-    have hδ (g : G) : (δ g : ℝ) = ‖(χ g : 𝕜)‖ := rfl
-    have hδ' (g : G) : (δ' g : 𝕜) = ((‖(χ g : 𝕜)‖ : ℝ) : 𝕜) := rfl
+    have hδ (g : G) : (δ g : ℝ) = ‖(χ g : 𝕜)‖ := by simp [δ]
+    have hδ' (g : G) : (δ' g : 𝕜) = ((‖(χ g : 𝕜)‖ : ℝ) : 𝕜) := by simp [δ', δ]
     -- `|χ| ⊗ π` is the twist of `χ ⊗ π` by the unitary character `|χ| χ⁻¹`.
     have hnorm (g : G) : ‖((δ' * χ⁻¹) g : 𝕜)‖ = 1 := by
       simp [hδ']
@@ -116,12 +116,11 @@ theorem IsUnitary.isEssentiallySquareIntegrableMod_iff (hu : π.IsUnitary) :
 
 /-- **Invariance under unitary equivalence**: essential square integrability modulo `Z` is invariant
 under equivalences that preserve norms. -/
-theorem Equiv.isEssentiallySquareIntegrableMod_iff [CompleteSpace V] [CompleteSpace W]
-    (e : π.Equiv ρ) (he : ∀ v, ‖e v‖ = ‖v‖) :
+theorem Equiv.isEssentiallySquareIntegrableMod_iff (e : π.Equiv ρ) (he : ∀ v, ‖e v‖ = ‖v‖) :
     π.IsEssentiallySquareIntegrableMod Z μ ↔ ρ.IsEssentiallySquareIntegrableMod Z μ := by
   simp only [isEssentiallySquareIntegrableMod_iff_exists_charTwist]
   refine exists_congr fun χ ↦ and_congr_right fun _ ↦ and_congr ?_
-    (e.charTwist χ).isSquareIntegrableMod_iff
+    ((e.charTwist χ).isSquareIntegrableMod_iff_of_norm_map fun v ↦ by simpa using he v)
   rw [isUnitary_iff_norm_map, isUnitary_iff_norm_map]
   have hcomm (g : G) (v : V) : ρ g (e v) = e (π g v) :=
     (e.toContIntertwiningMap.isIntertwining g v).symm
