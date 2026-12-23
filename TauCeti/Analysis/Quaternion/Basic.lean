@@ -34,7 +34,9 @@ basis `1, i, j, k` of the quaternions as an orthonormal basis.
   four times the number of coordinates.
 * `TauCeti.finrank_piLp_quaternion_fin_succ`: `ℍᵏ⁺¹` has real dimension `(4k + 3) + 1`.
 * `TauCeti.quaternionPiLpRealCoords`: the real coordinates `ℍⁱ ≃L[ℝ] ℝ⁴ⁱ`, listing the
-  coordinates `re, imI, imJ, imK` of each quaternionic coordinate in turn.
+  coordinates `re, imI, imJ, imK` of each quaternionic coordinate in turn, with
+  `TauCeti.quaternionPiLpRealCoords_apply` and `TauCeti.quaternionPiLpRealCoords_symm_apply`
+  computing it and its inverse.
 * `Quaternion.orthonormalBasisOneIJK`: the basis `1, i, j, k` of `ℍ` as an orthonormal basis.
 * `Quaternion.normSq_inv_norm_smul_star`, `Quaternion.norm_inv_norm_smul_star`,
   `Quaternion.mul_inv_norm_smul_star`: for nonzero `q`, normalizing `star q` by `‖q‖⁻¹` gives a
@@ -229,5 +231,19 @@ theorem quaternionPiLpRealCoords_apply (p : ℝ≥0∞) [Fact (1 ≤ p)] {i m : 
     quaternionPiLpRealCoords p hm v (Fin.cast (by omega) (finProdFinEquiv (j, a))) =
       ![(v j).re, (v j).imI, (v j).imJ, (v j).imK] a := by
   simp [quaternionPiLpRealCoords, Module.Basis.smulTower_repr]
+
+/-- The coordinate `j` of `(quaternionPiLpRealCoords p hm).symm x` is the quaternion whose
+coordinates `re, imI, imJ, imK` are the coordinates `4j, 4j + 1, 4j + 2, 4j + 3` of `x`. -/
+@[simp]
+theorem quaternionPiLpRealCoords_symm_apply (p : ℝ≥0∞) [Fact (1 ≤ p)] {i m : ℕ} (hm : 4 * i = m)
+    (x : Fin m → ℝ) (j : Fin i) :
+    (quaternionPiLpRealCoords p hm).symm x j =
+      ⟨x (Fin.cast (by omega) (finProdFinEquiv (j, (0 : Fin 4)))),
+        x (Fin.cast (by omega) (finProdFinEquiv (j, (1 : Fin 4)))),
+        x (Fin.cast (by omega) (finProdFinEquiv (j, (2 : Fin 4)))),
+        x (Fin.cast (by omega) (finProdFinEquiv (j, (3 : Fin 4))))⟩ := by
+  conv_rhs => rw [← (quaternionPiLpRealCoords p hm).apply_symm_apply x]
+  simp only [quaternionPiLpRealCoords_apply]
+  rfl
 
 end TauCeti

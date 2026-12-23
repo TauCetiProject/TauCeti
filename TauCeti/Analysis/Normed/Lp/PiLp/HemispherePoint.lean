@@ -21,18 +21,14 @@ sphere of `𝕜ⁿ⁺¹` (`TauCeti.norm_hemispherePoint`), to unit vectors whose
 and nonnegative. The characteristic maps of the standard CW structures on projective spaces are
 built from these points.
 
-Its left inverse is `EuclideanSpace.take`, which keeps the first `i` coordinates of a vector of
-`𝕜ⁿ⁺¹` (`TauCeti.take_hemispherePoint`). When the coordinates beyond `i` vanish, the squared norm
-of a vector is that of its first `i` coordinates plus the squared norm of coordinate `i`
-(`TauCeti.norm_take_sq_add_sq`).
+Its left inverse is `EuclideanSpace.take`, which keeps the first `k` coordinates of a vector of
+`𝕜ⁿ⁺¹` (`TauCeti.take_hemispherePoint`).
 
 ## Main declarations
 
 * `TauCeti.hemispherePoint`: the vector `(v, √(1 - ‖v‖²), 0, …, 0)` of `𝕜ⁿ⁺¹` over `v ∈ 𝕜ᵏ`.
 * `TauCeti.norm_hemispherePoint`: for `k ≤ n` and `‖v‖ ≤ 1`, it is a unit vector.
 * `TauCeti.take_hemispherePoint`: `EuclideanSpace.take` is a left inverse of `hemispherePoint`.
-* `TauCeti.norm_take_sq_add_sq`: the squared norm of a vector whose coordinates beyond `i`
-  vanish splits into that of its first `i` coordinates and that of coordinate `i`.
 -/
 
 public section
@@ -42,15 +38,6 @@ noncomputable section
 namespace TauCeti
 
 variable {𝕜 : Type*}
-
-/-- For a vector whose coordinates beyond `i` vanish, the squared norm splits into that of its
-first `i` coordinates and the squared norm of coordinate `i`. -/
-theorem norm_take_sq_add_sq [SeminormedAddCommGroup 𝕜] {n : ℕ} {i : Fin (n + 1)}
-    {y : PiLp 2 fun _ : Fin (n + 1) ↦ 𝕜} (hy : ∀ j : Fin (n + 1), i < j → y j = 0) :
-    ‖EuclideanSpace.take i.is_lt.le y‖ ^ 2 + ‖y i‖ ^ 2 = ‖y‖ ^ 2 := by
-  rw [PiLp.norm_sq_eq_of_L2, PiLp.norm_sq_eq_of_L2,
-    Fin.sum_univ_eq_sum_castLE_add i _ fun j hj => by rw [hy j hj, norm_zero, sq, zero_mul]]
-  simp
 
 section Algebra
 
@@ -80,13 +67,17 @@ theorem hemispherePoint_apply_of_gt {n k : ℕ} (v : PiLp 2 fun _ : Fin k ↦ �
     (hj : k < (j : ℕ)) : hemispherePoint n v j = 0 := by
   simp [hemispherePoint, hj.not_gt, hj.ne']
 
+/-- The coordinate `Fin.castLE hk j` of `hemispherePoint n v` is the coordinate `j` of `v`. -/
+@[simp]
+theorem hemispherePoint_apply_castLE {n k : ℕ} (hk : k ≤ n + 1) (v : PiLp 2 fun _ : Fin k ↦ 𝕜)
+    (j : Fin k) : hemispherePoint n v (Fin.castLE hk j) = v j :=
+  hemispherePoint_apply_of_lt v (j := Fin.castLE hk j) j.is_lt
+
 /-- `EuclideanSpace.take` is a left inverse of `hemispherePoint n` on `𝕜ᵏ`. -/
 @[simp]
 theorem take_hemispherePoint {n k : ℕ} (hk : k ≤ n + 1) (v : PiLp 2 fun _ : Fin k ↦ 𝕜) :
-    EuclideanSpace.take hk (hemispherePoint n v) = v := by
-  refine PiLp.ext fun j => ?_
-  rw [EuclideanSpace.take_apply, hemispherePoint_apply_of_lt v (j := Fin.castLE hk j) j.is_lt]
-  rfl
+    EuclideanSpace.take hk (hemispherePoint n v) = v :=
+  PiLp.ext fun j => by rw [EuclideanSpace.take_apply, hemispherePoint_apply_castLE]
 
 end Algebra
 
@@ -109,12 +100,11 @@ theorem norm_hemispherePoint [NormOneClass 𝕜] {n k : ℕ} {v : PiLp 2 fun _ :
     (hk : k ≤ n) (hv : ‖v‖ ≤ 1) : ‖hemispherePoint n v‖ = 1 := by
   have hsq : ‖hemispherePoint n v‖ ^ 2 = 1 := by
     rw [PiLp.norm_sq_eq_of_L2, Fin.sum_univ_eq_sum_castLE_add ⟨k, by omega⟩ _
-      fun j hj => by rw [hemispherePoint_apply_of_gt v hj, norm_zero, sq, zero_mul],
-      hemispherePoint_apply_of_eq v rfl, norm_algebraMap', Real.norm_eq_abs, sq_abs,
-      Real.sq_sqrt (by nlinarith [norm_nonneg v] : 0 ≤ 1 - ‖v‖ ^ 2)]
-    have hc (j : Fin k) : hemispherePoint n v (Fin.castLE (by omega) j) = v j := by
-      simp [hemispherePoint]
-    simp only [hc, ← PiLp.norm_sq_eq_of_L2 _ v]
+      fun j hj => by simp [hemispherePoint_apply_of_gt v hj],
+      hemispherePoint_apply_of_eq v rfl]
+    simp only [hemispherePoint_apply_castLE, ← PiLp.norm_sq_eq_of_L2 _ v, norm_algebraMap',
+      Real.norm_eq_abs, sq_abs]
+    rw [Real.sq_sqrt (by nlinarith [norm_nonneg v] : 0 ≤ 1 - ‖v‖ ^ 2)]
     ring
   nlinarith [norm_nonneg (hemispherePoint n v)]
 

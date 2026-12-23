@@ -181,7 +181,7 @@ private theorem hemispherePoint_take_op_smul {i : Fin (n + 1)}
     hemispherePoint n
         (EuclideanSpace.take i.is_lt.le y.val <• ((‖y.val i‖⁻¹ : ℝ) • star (y.val i))) =
       y.val <• ((‖y.val i‖⁻¹ : ℝ) • star (y.val i)) := by
-  have hnorm := norm_take_sq_add_sq hy
+  have hnorm := EuclideanSpace.norm_take_sq_add_sq hy
   rw [norm_eq_of_mem_sphere y, one_pow] at hnorm
   have hw : ‖EuclideanSpace.take i.is_lt.le y.val <• ((‖y.val i‖⁻¹ : ℝ) • star (y.val i))‖ =
       ‖EuclideanSpace.take i.is_lt.le y.val‖ := by
@@ -192,15 +192,15 @@ private theorem hemispherePoint_take_op_smul {i : Fin (n + 1)}
     simp
   · have hji : j = i := Fin.ext h
     have hsq : 1 - ‖EuclideanSpace.take i.is_lt.le y.val‖ ^ 2 = ‖y.val i‖ ^ 2 := by linarith
-    rw [hemispherePoint_apply_of_eq _ h, Quaternion.algebraMap_def, hw, hji, PiLp.smul_apply,
-      op_smul_eq_mul, Quaternion.mul_inv_norm_smul_star, hsq, Real.sqrt_sq (norm_nonneg _)]
+    rw [hemispherePoint_apply_of_eq _ h, hw, hji, hsq, Real.sqrt_sq (norm_nonneg _)]
+    simpa using (Quaternion.mul_inv_norm_smul_star (y.val i)).symm
   · rw [hemispherePoint_apply_of_gt _ h, PiLp.smul_apply, hy j (Fin.lt_def.2 h), smul_zero]
 
 /-- On the open cell, the inverse of the characteristic map lands in the open unit ball. -/
 private theorem cellMapInv_mk_mem_ball (i : Fin (n + 1)) {m : ℕ} (hm : 4 * (i : ℕ) = m)
     {y : sphere (0 : PiLp 2 fun _ : Fin (n + 1) ↦ ℍ) 1} (hyi : y.val i ≠ 0)
     (hy : ∀ j : Fin (n + 1), i < j → y.val j = 0) : cellMapInv i hm (mk n y) ∈ ball 0 1 := by
-  have hnorm := norm_take_sq_add_sq hy
+  have hnorm := EuclideanSpace.norm_take_sq_add_sq hy
   rw [norm_eq_of_mem_sphere y] at hnorm
   simp only [cellMapInv_mk, mem_ball_zero_iff,
     ContinuousLinearEquiv.norm_unitBallHomeomorph_lt_one_iff, norm_smul, norm_op,
