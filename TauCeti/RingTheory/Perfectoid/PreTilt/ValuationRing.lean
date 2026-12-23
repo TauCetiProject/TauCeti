@@ -249,6 +249,21 @@ theorem isAdicComplete_span_singleton_of_not_isUnit_of_forall_exists_dvd_pow (hp
   obtain ⟨n, hn⟩ := hV hc' hp
   exact isAdicComplete_span_singleton_of_dvd_untilt_pow (n := n) hn
 
+/-- **Separatedness of the tilt** when every nonzero element of `V` divides some power of every
+nonunit: if every power of a nonunit `c` of `V♭` divides `a`, then `a = 0`. -/
+theorem eq_zero_of_forall_pow_dvd_of_forall_exists_dvd_pow {c a : PreTilt V p} (hc : ¬IsUnit c)
+    (h : ∀ n, c ^ n ∣ a) : a = 0 := by
+  by_contra ha
+  obtain ⟨m, hm⟩ := exists_dvd_pow_of_not_isUnit_of_forall_exists_dvd_pow hV hc ha
+  have hc0 : c ≠ 0 := by
+    rintro rfl
+    exact ha (zero_dvd_iff.mp (by simpa using h 1))
+  -- `c ^ (m + 1) ∣ a ∣ c ^ m` forces `c` to be a unit
+  obtain ⟨u, hu⟩ := (h (m + 1)).trans hm
+  rw [pow_succ, mul_assoc] at hu
+  exact hc (IsUnit.of_mul_eq_one u
+    (mul_left_cancel₀ (pow_ne_zero m hc0) (by rw [mul_one]; exact hu.symm)))
+
 end RankAtMostOne
 
 section RankOne
