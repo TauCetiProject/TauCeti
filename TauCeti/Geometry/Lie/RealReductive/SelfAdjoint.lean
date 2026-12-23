@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.Basic
 public import TauCeti.Geometry.Lie.Subgroup.Units.Inclusion
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 import TauCeti.Geometry.Lie.Adjoint.Units.StarInverse
+import TauCeti.LinearAlgebra.Matrix.Trace.Basic
 
 /-!
 # Self-adjoint linear groups are real reductive
@@ -32,7 +33,10 @@ agree. The Lie algebra `𝔤` of `G` is read in matrices through the differentia
 
 The trace form `(X, Y) ↦ tr (dι X * dι Y)` completes this to a reductive Cartan datum
 (`Subgroup.IsSelfAdjointLinearGroup.reductiveCartanDatum`), a case of
-`TauCeti.Lie.ReductiveCartanDatum.ofTraceForm`.
+`TauCeti.Lie.ReductiveCartanDatum.ofTraceForm`. It is also the datum which
+`TauCeti.Lie.CartanInvolution.reductiveCartanDatum` constructs from the model of `G`
+(`Subgroup.IsSelfAdjointLinearGroup.reductiveCartanDatum_cartanInvolution`), since the matrices of
+the model are those of `G` with the coordinates renumbered.
 
 ## References
 
@@ -117,6 +121,21 @@ private theorem unitsLieMap_subgroupSubtype_injective :
     Function.Injective ((ContinuousMonoidHom.subgroupSubtype G).unitsLieMap I) := by
   rw [← lieInclusion_eq_unitsLieMap]
   exact lieInclusion_injective
+
+/-- The matrix of `X` in the model of `G`, whose coordinates are numbered by `Fintype.equivFin m`,
+is the matrix `dι X` with its coordinates renumbered. -/
+theorem lieHom_finiteCartanMatrixModel_apply (X : LeftInvariantDerivation I G) :
+    hG.finiteCartanMatrixModel.lieHom I X =
+      reindexAlgEquiv ℝ ℝ (Fintype.equivFin m) (G.lieInclusion I X) := by
+  have h (g : G) : (hG.finiteCartanMatrixModel.toGL g).val =
+      reindexAlgEquiv ℝ ℝ (Fintype.equivFin m) (g : GL m ℝ).val := by
+    rw [FiniteCartanMatrixModel.toGL_apply]
+    refine (congrArg Units.val (hG.coe_finiteCartanMatrixModel_π_apply g)).trans ?_
+    rw [Equiv.coe_reindexGL, coe_reindexAlgEquiv, reindex_apply]
+  rw [FiniteCartanMatrixModel.lieHom_eq_unitsLieMap, lieInclusion_eq_unitsLieMap]
+  exact ContinuousMonoidHom.unitsLieMap_eq_apply_of_forall_eq
+    (f := ContinuousMonoidHom.subgroupSubtype G)
+    (reindexAlgEquiv ℝ ℝ (Fintype.equivFin m)).toAlgHom h X
 
 /-- The differential of the Cartan involution is `X ↦ -Xᵀ` in matrices. -/
 @[simp]
@@ -214,5 +233,20 @@ theorem innerForm_reductiveCartanDatum_apply (X Y : LeftInvariantDerivation I G)
       (G.lieInclusion I X * (G.lieInclusion I Y)ᵀ).trace := by
   rw [lieInclusion_eq_unitsLieMap]
   exact ReductiveCartanDatum.innerForm_ofTraceForm_apply ..
+
+/-- **The two trace forms agree**: the reductive Cartan datum which the general theory constructs
+from the model of `G` is the one given by the matrices of `G`. -/
+@[simp]
+theorem reductiveCartanDatum_cartanInvolution :
+    (hG.cartanInvolution I).reductiveCartanDatum = hG.reductiveCartanDatum I := by
+  refine ReductiveCartanDatum.ext (by simp) (LinearMap.ext₂ fun X Y ↦ ?_)
+  rw [CartanInvolution.form_reductiveCartanDatum_apply, cartanInvolution_model,
+    form_reductiveCartanDatum_apply]
+  have htrace (A B : Matrix m m ℝ) :
+      (reindexAlgEquiv ℝ ℝ (Fintype.equivFin m) A *
+        reindexAlgEquiv ℝ ℝ (Fintype.equivFin m) B).trace = (A * B).trace := by
+    rw [← map_mul, coe_reindexAlgEquiv, trace_reindex_self]
+  exact (congrArg₂ (fun A B ↦ (A * B).trace) (hG.lieHom_finiteCartanMatrixModel_apply I X)
+    (hG.lieHom_finiteCartanMatrixModel_apply I Y)).trans (htrace _ _)
 
 end Subgroup.IsSelfAdjointLinearGroup

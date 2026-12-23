@@ -73,16 +73,14 @@ end ContMDiffMonoidMorphism
 theorem ContinuousMonoidHom.lieMap_Ad (f : G →ₜ* K) (g : G) (X : LeftInvariantDerivation I G) :
     lieMap (I := I) (I' := I') f (Ad (I := I) g X) =
       Ad (I := I') (f g) (lieMap (I := I) (I' := I') f X) := by
-  let _ : T2Space G := I.t2Space_of_lieGroup ∞
-  let _ : T2Space K := I'.t2Space_of_lieGroup ∞
-  have key (Y : LeftInvariantDerivation I G) :
-      lieExp (lieMap (I := I) (I' := I') f (Ad (I := I) g Y)) =
-        lieExp (Ad (I := I') (f g) (lieMap (I := I) (I' := I') f Y)) := by
-    rw [← map_lieExp, ← conj_lieExp, map_mul, map_mul, map_inv, map_lieExp (I' := I'), conj_lieExp]
-  refine oneParameterSubgroup_injective (I := I') (G := K) ?_
-  ext t
-  rw [← ofAdd_toAdd t, oneParameterSubgroup_apply, oneParameterSubgroup_apply]
-  simpa only [map_smul] using key (t.toAdd • X)
+  -- `f ∘ (x ↦ g x g⁻¹)` is the conjugate of `f` by `f g`; compare the differentials of the two.
+  have h := ContMDiffMonoidMorphism.lieMap_eq_Ad_comp_of_apply_eq
+    (f.toContMDiffMonoidMorphism I I')
+    ((f.toContMDiffMonoidMorphism I I').comp (ContMDiffMonoidMorphism.id.conj g)) (f g) fun x ↦ by
+      simp
+  rw [_root_.lieMap_comp, ContMDiffMonoidMorphism.lieMap_conj, _root_.lieMap_id] at h
+  simpa only [lieMap_def, LieHom.comp_apply, LieEquiv.coe_toLieHom, one_apply_eq_self] using
+    LieHom.congr_fun h X
 
 /-- For an automorphism `θ` of a Lie group, `dθ (Ad g X) = Ad (θ g) (dθ X)`; more generally for an
 isomorphism of Lie groups. -/

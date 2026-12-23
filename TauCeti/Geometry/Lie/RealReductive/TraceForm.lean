@@ -137,6 +137,14 @@ theorem form_reductiveCartanDatum_apply (X Y : LeftInvariantDerivation I G) :
   rw [FiniteCartanMatrixModel.lieHom_eq_unitsLieMap]
   exact ReductiveCartanDatum.form_ofTraceForm_apply ..
 
+/-- The inner product of `reductiveCartanDatum` is `⟪X, Y⟫ = tr (dπ X * (dπ Y)ᵀ)`, in the
+matrices of the model. -/
+theorem innerForm_reductiveCartanDatum_apply (X Y : LeftInvariantDerivation I G) :
+    D.reductiveCartanDatum.innerForm X Y =
+      (D.model.lieHom I X * (D.model.lieHom I Y)ᵀ).trace := by
+  rw [FiniteCartanMatrixModel.lieHom_eq_unitsLieMap]
+  exact ReductiveCartanDatum.innerForm_ofTraceForm_apply ..
+
 end CartanInvolution
 
 /-- **A Lie group is real reductive exactly when it has a reductive Cartan datum.** -/

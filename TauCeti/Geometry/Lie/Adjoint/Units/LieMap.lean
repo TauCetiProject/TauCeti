@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Lie.ContinuousFunctor
 public import TauCeti.Geometry.Lie.Subgroup.Units
+import TauCeti.Geometry.Lie.Adjoint.LieMap
 import TauCeti.Geometry.Lie.Subgroup.Kernel
 
 /-!
@@ -28,6 +29,8 @@ No smoothness of `f` is assumed, since continuous homomorphisms of Lie groups ar
 
 * `ContinuousMonoidHom.exp_unitsLieMap`: `exp (df X) = f (exp X)`.
 * `ContinuousMonoidHom.unitsLieMap_Ad`: `df (Ad g X) = f g * df X * (f g)⁻¹`.
+* `ContinuousMonoidHom.unitsLieMap_eq_apply_of_forall_eq`: `df' = φ ∘ df` if `f' = φ ∘ f` for a
+  homomorphism of algebras `φ`.
 * `ContinuousMonoidHom.unitsLieMap_injective_of_discreteTopology_ker`: `df` is injective if the
   kernel of `f` is discrete.
 * `ContinuousMonoidHom.unitsLieMap_mem_linearLieSubalgebra`: if `f` takes values in a subgroup `K`,
@@ -89,11 +92,19 @@ theorem exp_smul_unitsLieMap [T2Space G] (f : G →ₜ* Rˣ) (t : ℝ)
 theorem unitsLieMap_Ad (f : G →ₜ* Rˣ) (g : G) (X : LeftInvariantDerivation I G) :
     f.unitsLieMap I (Ad (I := I) g X) =
       (f g : R) * f.unitsLieMap I X * (((f g)⁻¹ : Rˣ) : R) := by
+  rw [unitsLieMap_apply, lieMap_Ad, unitsLieAlgebraEquiv_Ad, ← unitsLieMap_apply]
+
+/-- **Naturality in the algebra.** If `f' : G → Sˣ` is `f : G → Rˣ` followed by a homomorphism of
+algebras `φ : R → S`, then `df' = φ ∘ df`. -/
+theorem unitsLieMap_eq_apply_of_forall_eq {S : Type*} [NormedRing S] [NormedAlgebra ℝ S]
+    [FiniteDimensional ℝ S] {f : G →ₜ* Rˣ} {f' : G →ₜ* Sˣ} (φ : R →ₐ[ℝ] S)
+    (h : ∀ g, (f' g : S) = φ (f g)) (X : LeftInvariantDerivation I G) :
+    f'.unitsLieMap I X = φ (f.unitsLieMap I X) := by
   have := I.t2Space_of_lieGroup (G := G) ∞
+  have := FiniteDimensional.completeSpace ℝ S
   refine eq_of_forall_exp_smul_eq fun t ↦ ?_
-  rw [exp_smul_unitsLieMap, ← map_smul (Ad (I := I) g), ← conj_lieExp, ← smul_mul_assoc,
-    ← mul_smul_comm, NormedSpace.exp_units_conj, exp_smul_unitsLieMap]
-  simp only [map_mul, map_inv, Units.val_mul]
+  rw [exp_smul_unitsLieMap, h, ← exp_smul_unitsLieMap, ← map_smul φ,
+    NormedSpace.map_exp φ φ.toLinearMap.continuous_of_finiteDimensional]
 
 /-- The differential of a continuous homomorphism `f : G → Rˣ` with discrete kernel is
 injective. -/
