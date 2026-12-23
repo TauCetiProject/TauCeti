@@ -111,9 +111,7 @@ theorem quotientToCoinvariantsFunctor_map_hom_hom_apply_mk {V W : SmoothRep.{w} 
     ((quotientToCoinvariantsFunctor A N).map f).hom.hom
         (Coinvariants.mk (V.obj.ρ.comp N.subtype) v) =
       Coinvariants.mk (W.obj.ρ.comp N.subtype) (f.hom.hom v) :=
-  -- By definition, the functor applies `Coinvariants.map` to the restriction of `f` to `N`.
-  (DFunLike.congr_fun (Rep.hom_ofHom _) _).trans
-    (Coinvariants.map_mk (Rep.resMap N.subtype f.hom).hom v)
+  Rep.quotientToCoinvariantsFunctor_map_hom_mk N f.hom v
 
 /-- **The projection `V ⟶ V_N`.** It is a morphism of smooth representations of `G`, where the
 target is the coinvariants restricted along the quotient map `G → G ⧸ N`. -/

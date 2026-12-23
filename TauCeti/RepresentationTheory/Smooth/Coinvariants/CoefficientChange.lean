@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.BaseChange.Coinvariants
 public import TauCeti.RepresentationTheory.Smooth.CoefficientChange
 public import TauCeti.RepresentationTheory.Smooth.Coinvariants
+public import TauCeti.Topology.Algebra.Group.Quotient.Basic
 
 /-!
 # Coinvariants of smooth representations commute with scalar extension
@@ -18,8 +19,8 @@ representations of `G ⧸ N` commutes with the scalar extension `V ↦ B ⊗_A V
 `b ⊗ [v] ↦ [b ⊗ v]` is `Rep.quotientToCoinvariantsExtendScalarsIso`, for which `B` need not be flat
 over `A` and the averages over compact subgroups need not exist.
 
-For a parabolic subgroup `P = M ⋉ N` take `G = P`: after restriction along `M → P ⧸ N`, this is the
-base change of the unnormalised Jacquet functor.
+For a parabolic subgroup `P = M ⋉ N` take `G = P`. The unnormalised Jacquet functor
+`TauCeti.SmoothRep.jacquetFunctor` is `V ↦ V_N` followed by restriction along `M → P ⧸ N`.
 
 ## Main definitions
 
@@ -44,7 +45,6 @@ universe u v w
 
 variable {A : Type u} [CommRing A] (B : Type v) [CommRing B] [Algebra A B] {G : Type*} [Group G]
   [TopologicalSpace G] [SeparatelyContinuousMul G] (N : Subgroup G) [N.Normal]
-  [SeparatelyContinuousMul (G ⧸ N)]
 
 /-- **Coinvariants of smooth representations commute with scalar extension**: the isomorphisms
 `B ⊗_A V_N ≅ (B ⊗_A V)_N` of smooth representations of `G ⧸ N`, natural in the smooth

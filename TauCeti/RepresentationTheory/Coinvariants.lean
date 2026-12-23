@@ -89,6 +89,8 @@ complexes of representations of `G ⧸ S`.
   `ρ g - 1` if and only if its coefficient sums along the orbits of `⟨g⟩` vanish.
 * `MonoidAlgebra.coeff_mapDomainLinearMap_orbitRel_sum_single`: the orbit sums of
   `∑ x ∈ s, single x r` are all equal to `r` when the finset `s` is a set of orbit representatives.
+* `Rep.quotientToCoinvariantsFunctor_map_hom_mk`: the functor of `S`-coinvariants sends `f` to
+  `[v] ↦ [f v]`.
 * `Rep.toCoinvariants_hom_ext`, `Rep.toCoinvariantsHomEquiv`,
   `Rep.quotientToCoinvariantsHomEquiv`, and `Rep.quotientToCoinvariantsAdjunction`: universal
   property of `S`-coinvariants for morphisms out of `X` into a representation trivial on `S` (or
@@ -620,6 +622,13 @@ theorem toCoinvariantsHomEquiv_comp {X Y Y' : Rep k G}
     (f : X.toCoinvariants S ⟶ Y) (g : Y ⟶ Y') :
     toCoinvariantsHomEquiv S (f ≫ g) = toCoinvariantsHomEquiv S f ≫ g := by
   simp [toCoinvariantsHomEquiv_apply]
+
+/-- On the class of `v`, the functor of coinvariants applies the underlying map of `f` to `v`. -/
+theorem quotientToCoinvariantsFunctor_map_hom_mk {V W : Rep k G} (f : V ⟶ W) (v : V) :
+    ((quotientToCoinvariantsFunctor k S).map f).hom (Coinvariants.mk (V.ρ.comp S.subtype) v) =
+      Coinvariants.mk (W.ρ.comp S.subtype) (f.hom v) :=
+  -- By definition, the functor applies `Coinvariants.map` to the restriction of `f` to `S`.
+  (DFunLike.congr_fun (hom_ofHom _) _).trans (Coinvariants.map_mk (resMap S.subtype f).hom v)
 
 /-- Naturality of `(Rep.toCoinvariantsHomEquiv).symm` in the source representation `X`. -/
 theorem toCoinvariantsHomEquiv_symm_comp {X' X Y : Rep k G}
