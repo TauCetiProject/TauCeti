@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.WittVector.Frobenius
 public import TauCeti.RingTheory.WittVector.Ramified.PTypical
 import Mathlib.RingTheory.MvPolynomial.Tower
+import TauCeti.RingTheory.Flat.NonZeroDivisors
 import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
 import TauCeti.RingTheory.MvPolynomial.RegularSequence
 import TauCeti.RingTheory.Polynomial.AdicEvaluation
@@ -52,6 +53,10 @@ diagonal of Fargues and Fontaine.
 * `TauCeti.RamifiedWittVector.coeff_frobenius_of_algebraMap_eq_zero`: if `π` maps to `0` in `A`,
   then `F` raises each coordinate to the `q`-th power.
 * `TauCeti.RamifiedWittVector.dvd_frobenius_sub_pow`: `π ∣ F x - x ^ q` in `W_π(A)`.
+* `TauCeti.RamifiedWittVector.coeff_succ_mul_of_coeff_zero_eq_zero`: the projection formula
+  `(0, u_0, u_1, …) * y = (0, z_0, z_1, …)` with `z = u * F y`.
+* `TauCeti.RamifiedWittVector.coeff_succ_algebraMap_mul`: if `π` maps to `0` in `A`, then
+  `π y = (0, y_0 ^ q, y_1 ^ q, …)`.
 * `TauCeti.RamifiedWittVector.ringEquivWittVector_frobenius`: for `π = q = p` the Frobenius is
   Mathlib's `p`-typical `WittVector.frobenius`.
 
@@ -226,6 +231,79 @@ theorem dvd_frobenius_sub_pow (x : W A) : algebraMap O (W A) π ∣ frobenius x 
   have hx : map ev (mk X) = x := by ext n; simp [ev]
   refine ⟨map ev z, ?_⟩
   rw [← hx, ← map_frobenius, ← map_pow, ← map_sub, hz, map_mul, AlgHom.commutes]
+
+/-- The vector `(0, u_0, u_1, …)`. -/
+private def shift (u : W A) : W A :=
+  mk fun
+    | 0 => 0
+    | n + 1 => u.coeff n
+
+private theorem map_shift (f : A →ₐ[O] B) (u : W A) : map f (shift u) = shift (map f u) := by
+  ext (_ | n) <;> simp [shift]
+
+private theorem ghostComponent_zero_shift (u : W A) : ghostComponent 0 (shift u) = 0 := by
+  simp [shift]
+
+/-- The ghost components of `(0, u_0, u_1, …)` are `0, π w_0(u), π w_1(u), …`. -/
+private theorem ghostComponent_succ_shift (u : W A) (n : ℕ) :
+    ghostComponent (n + 1) (shift u) = algebraMap O A π * ghostComponent n u := by
+  simp only [ghostComponent_apply, ramifiedGhost_def, shift]
+  rw [Finset.sum_range_succ']
+  simp [Finset.mul_sum, pow_succ', mul_assoc, (Nat.card_pos (α := ResidueField O)).ne']
+
+/-- The projection formula, checked by ghost components over a universal polynomial algebra. -/
+private theorem shift_mul (u y : W A) : shift u * y = shift (u * frobenius y) := by
+  let x : Bool → W (MvPolynomial (Bool × ℕ) O) := fun i ↦ mk fun k ↦ X (i, k)
+  have hU : shift (x false) * x true = shift (x false * frobenius (x true)) := by
+    refine ghostMap_injective (Module.Flat.algebraMap_mem_nonZeroDivisors Fact.out)
+      (funext fun n ↦ ?_)
+    rcases n with _ | n <;>
+      simp only [ghostMap_apply, map_mul, ghostComponent_zero_shift, ghostComponent_succ_shift,
+        ghostComponent_frobenius, zero_mul, mul_assoc]
+  let ev : MvPolynomial (Bool × ℕ) O →ₐ[O] A :=
+    aeval fun ik ↦ (cond ik.1 y u).coeff ik.2
+  have h := congrArg (map ev) hU
+  have hu : map ev (x false) = u := by ext n; simp [ev, x]
+  have hy : map ev (x true) = y := by ext n; simp [ev, x]
+  simpa only [map_mul, map_shift, map_frobenius, hu, hy] using h
+
+/-- **Projection formula**: if the zeroth coordinate of `x` vanishes, so that
+`x = (0, u_0, u_1, …)`, then `x * y = (0, z_0, z_1, …)` for `z = u * F y`. -/
+theorem coeff_succ_mul_of_coeff_zero_eq_zero {x : W A} (hx : x.coeff 0 = 0) (y : W A) (n : ℕ) :
+    (x * y).coeff (n + 1) = (mk (fun k ↦ x.coeff (k + 1)) * frobenius y).coeff n := by
+  have h : x = shift (mk fun k ↦ x.coeff (k + 1)) := by
+    ext (_ | k) <;> simp [shift, hx]
+  conv_lhs => rw [h, shift_mul]
+  simp [shift]
+
+/-- If `π` maps to `0` in `A`, then `π ∈ W_π(A)` has coordinates `(0, 1, 0, 0, …)`. -/
+theorem coeff_algebraMap_self_of_algebraMap_eq_zero (hπ : algebraMap O A π = 0) (n : ℕ) :
+    (algebraMap O (W A) π).coeff n = (Pi.single 1 1 : ℕ → A) n := by
+  have h : π ∣ (algebraMap O (W O) π).coeff n - (Pi.single 1 1 : ℕ → O) n := by
+    refine dvd_sub_of_forall_le_pow_succ_dvd_ramifiedGhost_sub (A := O) («q» := q) (n := n)
+      (algebraMap_dvd_natCard_residueField (Fact.out : maximalIdeal O = _).le) Fact.out
+      (fun k _ ↦ ?_) n le_rfl
+    rw [← ghostComponent_apply, AlgHom.commutes]
+    rcases k with _ | k
+    · simp
+    · rw [ramifiedGhost_def, Finset.sum_eq_single 1 (fun i _ hi ↦ ?_) (by simp)]
+      · simp
+      · rw [Pi.single_eq_of_ne hi, zero_pow (pow_pos Nat.card_pos _).ne', mul_zero]
+  have h' := map_dvd (algebraMap O A) h
+  rw [hπ, zero_dvd_iff, map_sub, sub_eq_zero, ← Algebra.ofId_apply, ← coeff_map,
+    AlgHom.commutes] at h'
+  rw [h', Pi.apply_single (fun _ ↦ algebraMap O A) (fun _ ↦ map_zero _), map_one]
+
+/-- If `π` maps to `0` in `A`, then `π y = (0, y_0 ^ q, y_1 ^ q, …)`. -/
+theorem coeff_succ_algebraMap_mul (hπ : algebraMap O A π = 0) (y : W A) (n : ℕ) :
+    (algebraMap O (W A) π * y).coeff (n + 1) = y.coeff n ^ q := by
+  have h : (mk fun k ↦ (algebraMap O (W A) π).coeff (k + 1) : W A) = 1 := by
+    ext k
+    rw [coeff_mk, coeff_algebraMap_self_of_algebraMap_eq_zero hπ, one_coeff, Pi.single_apply,
+      Pi.single_apply]
+    simp
+  rw [coeff_succ_mul_of_coeff_zero_eq_zero (by simp [hπ]), h, one_mul,
+    coeff_frobenius_of_algebraMap_eq_zero hπ]
 
 end RamifiedWittVector
 

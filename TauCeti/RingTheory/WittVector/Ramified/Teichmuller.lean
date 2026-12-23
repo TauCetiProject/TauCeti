@@ -33,6 +33,9 @@ is not injective.
 * `TauCeti.RamifiedWittVector.ghostComponent_teichmuller`: `w_n([a]) = a ^ (q ^ n)`.
 * `TauCeti.RamifiedWittVector.map_teichmuller`: `[a]` is natural in `A`.
 * `TauCeti.RamifiedWittVector.frobenius_teichmuller`: `F([a]) = [a ^ q]`.
+* `TauCeti.RamifiedWittVector.coeff_teichmuller_mul`: the coordinates of `[a] x` are
+  `a ^ (q ^ n) x_n`.
+* `TauCeti.RamifiedWittVector.teichmuller_coeff_zero_add`: `x = [x_0] + (0, x_1, x_2, …)`.
 
 ## References
 
@@ -147,5 +150,37 @@ theorem frobenius_pow_teichmuller (n : ℕ) (a : A) :
   | zero => simp
   | succ n ih =>
     rw [pow_succ', AlgHom.mul_apply, ih, frobenius_teichmuller, ← pow_mul, ← pow_succ]
+
+/-- Multiplication by `[a]` multiplies the `n`-th coordinate by `a ^ (q ^ n)`. -/
+theorem coeff_teichmuller_mul (a : A) (x : W A) (n : ℕ) :
+    (teichmuller a * x).coeff n = a ^ q ^ n * x.coeff n := by
+  have hU : teichmuller (X none) * mk (fun k ↦ X (some k)) =
+      (mk fun k ↦ X none ^ q ^ k * X (some k) : W (MvPolynomial (Option ℕ) O)) := by
+    refine ghostMap_injective (Module.Flat.algebraMap_mem_nonZeroDivisors Fact.out)
+      (funext fun n ↦ ?_)
+    rw [ghostMap_apply, ghostMap_apply, map_mul, ghostComponent_teichmuller, ghostComponent_apply,
+      ghostComponent_apply, ramifiedGhost_def, ramifiedGhost_def, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun i hi ↦ ?_
+    rw [coeff_mk, coeff_mk, mul_pow, ← pow_mul, ← pow_add,
+      Nat.add_sub_cancel' (Nat.lt_succ_iff.1 (Finset.mem_range.1 hi)), mul_left_comm]
+  have h := congrArg (fun z ↦ (map (aeval fun k ↦ k.elim a x.coeff) z).coeff n) hU
+  have hx : map (aeval fun k ↦ k.elim a x.coeff) (mk (fun k ↦ X (some k)) : W _) = x := by
+    ext k; simp
+  simpa [hx] using h
+
+/-- A ramified Witt vector is the sum of `[x_0]` and `(0, x_1, x_2, …)`. -/
+theorem teichmuller_coeff_zero_add (x : W A) :
+    teichmuller (x.coeff 0) + mk (Function.update x.coeff 0 0) = x := by
+  have hU : teichmuller (X 0) + mk (Function.update X 0 0) = (mk X : W (MvPolynomial ℕ O)) := by
+    refine ghostMap_injective (Module.Flat.algebraMap_mem_nonZeroDivisors Fact.out)
+      (funext fun n ↦ ?_)
+    rw [ghostMap_apply, ghostMap_apply, map_add, ghostComponent_teichmuller, ghostComponent_apply,
+      ghostComponent_apply, ramifiedGhost_def, ramifiedGhost_def, Finset.sum_range_succ',
+      Finset.sum_range_succ']
+    simp [(Nat.card_pos (α := ResidueField O)).ne', add_comm]
+  have h := congrArg (map (aeval x.coeff)) hU
+  rw [map_add, map_teichmuller, map_aeval_coeff_mk_X, aeval_X] at h
+  convert h using 2
+  ext (_ | k) <;> simp
 
 end TauCeti.RamifiedWittVector
