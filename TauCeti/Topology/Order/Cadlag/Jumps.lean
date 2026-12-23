@@ -24,7 +24,7 @@ facts that make the Skorokhod space of càdlàg paths workable.
   pseudo-emetric space, with `edist (f s) (f r) < ε` on every cell.
 * `IsCadlag.finite_setOf_dist_leftLim_gt`: before any horizon `T`, only finitely many times
   carry a jump `dist (f.leftLim t) (f t)` larger than a given `ε > 0`;
-  `IsCadlag.finite_setOf_le_dist_leftLim`: if `f` has a limit at infinity, only finitely many
+  `IsCadlag.finite_setOf_dist_leftLim_ge`: if `f` has a limit at infinity, only finitely many
   times in all carry a jump of size at least `ε > 0`;
   `IsCadlag.countable_setOf_dist_leftLim_pos`: the jump times form a countable set.
 * `IsCadlag.tendsto_subseq`: along any sequence of times in a compact set, the values of `f`
@@ -153,7 +153,7 @@ theorem finite_setOf_dist_leftLim_gt (hf : IsCadlag f) {ε : ℝ} (hε : 0 < ε)
 
 /-- A càdlàg path with a limit at infinity has only finitely many jumps of size at least
 `ε > 0`. -/
-theorem finite_setOf_le_dist_leftLim (hf : IsCadlag f) {l : E} (hl : Tendsto f atTop (𝓝 l))
+theorem finite_setOf_dist_leftLim_ge (hf : IsCadlag f) {l : E} (hl : Tendsto f atTop (𝓝 l))
     {ε : ℝ} (hε : 0 < ε) : {t | ε ≤ dist (f.leftLim t) (f t)}.Finite := by
   obtain ⟨T, hT⟩ := Metric.tendsto_atTop.1 hl (ε / 3) (by positivity)
   refine (hf.finite_setOf_dist_leftLim_gt (ε := ε / 2) (by positivity) T).subset fun t ht ↦ ?_

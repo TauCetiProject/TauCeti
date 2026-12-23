@@ -42,7 +42,7 @@ sums over daughters become sums over losses
 (`TauCeti.GrowthFragmentation.tsum_daughter_eq_tsum_loss`). This holds when the path has finitely
 many losses above each positive threshold (`TauCeti.GrowthFragmentation.finite_precede`), in
 particular for every path with a finite limit at infinity
-(`TauCeti.GrowthFragmentation.finite_setOf_le_loss`,
+(`TauCeti.GrowthFragmentation.finite_setOf_loss_ge`,
 `TauCeti.GrowthFragmentation.finite_precede_of_tendsto`), such as the paths of cells that tend to
 zero and their stopped paths. The loss is jointly Borel in the path and the time
 (`TauCeti.GrowthFragmentation.measurable_loss`).
@@ -113,9 +113,9 @@ theorem measurable_loss : Measurable fun z : Cadlag ℝ × ℝ≥0 ↦ loss z.1 
 
 /-- Above each positive threshold, a path with a finite limit at infinity has only finitely many
 times of loss. -/
-theorem finite_setOf_le_loss {l : ℝ} (hw : Tendsto (fun s ↦ w s) atTop (𝓝 l)) {ε : ℝ≥0}
+theorem finite_setOf_loss_ge {l : ℝ} (hw : Tendsto (fun s ↦ w s) atTop (𝓝 l)) {ε : ℝ≥0}
     (hε : 0 < ε) : {s | ε ≤ loss w s}.Finite :=
-  (w.finite_setOf_le_jumpSize hw (NNReal.coe_pos.2 hε)).subset fun s hs ↦
+  (w.finite_setOf_jumpSize_ge hw (NNReal.coe_pos.2 hε)).subset fun s hs ↦
     (NNReal.coe_le_coe.2 hs).trans (coe_loss_le_jumpSize w s)
 
 /-! ### The ranking order -/
@@ -179,7 +179,7 @@ theorem finite_precede (hw : ∀ ε : ℝ≥0, 0 < ε → {s | ε ≤ loss w s}.
 predecessors. -/
 theorem finite_precede_of_tendsto {l : ℝ} (hw : Tendsto (fun s ↦ w s) atTop (𝓝 l))
     (hs : 0 < loss w s) : (precede w s).Finite :=
-  finite_precede (fun _ ↦ finite_setOf_le_loss hw) hs
+  finite_precede (fun _ ↦ finite_setOf_loss_ge hw) hs
 
 /-- A time with finitely many predecessors has positive loss, since every later time is ranked
 before a time of zero loss. -/
