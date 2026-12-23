@@ -48,6 +48,8 @@ truncations at positive levels vanish near `closure Γ`.
   lies in `W^{1,p}_0(Ω)`.
 * `TauCeti.W1p.exists_mem_w1p0Submodule_value_ae_eq_of_contDiff`: on a bounded domain, a `C¹`
   function vanishing on the frontier is the value of an element of `W^{1,p}_0(Ω)`.
+* `TauCeti.W1p.mem_w1p0Submodule_ball_of_tendsto`: a Sobolev function on a ball equal to a radial
+  function whose profile tends to `0` at the radius lies in `W^{1,p}_0` of the ball.
 * `TauCeti.W1p.posPart_add_mem_w1p0Submodule`: the positive part of `ψ + G`, for `ψ ∈ W^{1,p}_0(Ω)`
   and `G` continuous up to the boundary and nonpositive there, lies in `W^{1,p}_0(Ω)`.
 * `TauCeti.W1p.mem_w1pVanishingOnSubmodule_of_locallyLipschitz_of_eqOn_zero`: a Sobolev function
@@ -199,6 +201,31 @@ theorem W1p.exists_mem_w1p0Submodule_value_ae_eq_of_contDiff (hp : p ≠ ∞)
     (p := p) isOpen_univ hg.contDiffOn hb.isCompact_closure subset_closure (Set.subset_univ _)
   exact ⟨u, W1p.mem_w1p0Submodule_of_continuousOn_closure hp hb hg.continuous.continuousOn hg0 hu,
     hu⟩
+
+/-- **A radial Sobolev function vanishing at the sphere lies in `W^{1,p}_0` of the ball.** Let
+`1 ≤ p < ∞`. If `u ∈ W^{1,p}(B(c, R))` agrees almost everywhere on the ball with the radial
+function `x ↦ φ ‖x - c‖`, where `φ(t) → 0` as `t → R⁻`, then `u ∈ W^{1,p}_0(B(c, R))`. The profile
+`φ` need not be bounded, nor continuous, away from `R`; for instance `‖x‖ ^ α - R ^ α` with
+`α < 0` and `log (‖x‖ / R)` are covered. -/
+theorem W1p.mem_w1p0Submodule_ball_of_tendsto (hp : p ≠ ∞) {c : E} {R : ℝ} {φ : ℝ → ℝ}
+    (hφ : Tendsto φ (𝓝[<] R) (𝓝 0)) {u : W1p mu ⟨Metric.ball c R, Metric.isOpen_ball⟩ p}
+    (hu : W1p.value u =ᵐ[mu.restrict (Metric.ball c R)] fun x => φ ‖x - c‖) :
+    u ∈ w1p0Submodule mu ⟨Metric.ball c R, Metric.isOpen_ball⟩ p := by
+  refine W1p.mem_w1p0Submodule_of_forall_exists_isCompact hp measure_ball_lt_top.ne
+    (fun k hk => ?_) hu
+  -- `|φ| < k` on `(R - δ, R)`, so `k ≤ |φ ‖x - c‖|` forces `x ∈ closedBall c (R - δ)`.
+  obtain ⟨δ, hδ, hφδ⟩ := Metric.tendsto_nhdsWithin_nhds.1 hφ k hk
+  refine ⟨Metric.closedBall c (R - δ), isCompact_closedBall _ _,
+    Metric.closedBall_subset_ball (by linarith), fun x hx hkx => ?_⟩
+  have hxR : ‖x - c‖ < R := by
+    simpa only [Opens.coe_mk, Metric.mem_ball, dist_eq_norm] using hx
+  rw [Metric.mem_closedBall, dist_eq_norm]
+  by_contra! hlt
+  have h := hφδ (show ‖x - c‖ ∈ Iio R from hxR) (by
+    rw [Real.dist_eq, abs_sub_lt_iff]
+    constructor <;> linarith)
+  rw [Real.dist_eq, sub_zero] at h
+  linarith
 
 /-- **Positive parts below continuous boundary values.** Let `Ω` be bounded and `1 ≤ p < ∞`. If
 `ψ ∈ W^{1,p}_0(Ω)` and `G ∈ W^{1,p}(Ω)` agrees almost everywhere on `Ω` with a function `g`

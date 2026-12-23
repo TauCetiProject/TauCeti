@@ -48,6 +48,8 @@ The comparison uses Mathlib's `isLocalizedModule_iff_isBaseChange` and `IsLocali
 
 * `IsLocalizedModule.length_eq_length_localizedModule`: the length of a localization of a module
   over the localized ring does not depend on the model of the localization.
+* `Ideal.length_localizedModule_self`: for a prime `𝔭`, the localization of the module `A` at `𝔭`
+  has the length of the ring `A_𝔭` over itself.
 * `Submonoid.length_localizedModule_under`: local lengths are unchanged
   after localizing the base ring and module.
 * `Module.length_le_of_isLocalizedModule`: localizing a module does not increase its length.
@@ -120,6 +122,16 @@ theorem IsLocalizedModule.length_eq_length_localizedModule {A S M N : Type*} [Co
   rw [← Module.length_eq_of_surjective (S := Localization T) (R := S) e.surjective]
   exact ((IsLocalizedModule.iso T f).extendScalarsOfIsLocalization T
     (Localization T)).length_eq.symm
+
+/-- **The localized ring has the length of the localized module.** For a prime `𝔭` of `A`, the
+localization at `𝔭` of the `A`-module `A` has the same length over `A_𝔭` as the ring `A_𝔭` over
+itself. -/
+@[simp]
+theorem Ideal.length_localizedModule_self {A : Type*} [CommRing A] (𝔭 : Ideal A) [𝔭.IsPrime] :
+    Module.length (Localization.AtPrime 𝔭) (LocalizedModule.AtPrime 𝔭 A) =
+      Module.length (Localization.AtPrime 𝔭) (Localization.AtPrime 𝔭) :=
+  (IsLocalizedModule.length_eq_length_localizedModule 𝔭.primeCompl
+    (Algebra.linearMap A (Localization.AtPrime 𝔭))).symm
 
 /-- Restricting scalars along a surjective algebra map preserves the length of the localization
 of a module at a prime above its contraction. -/

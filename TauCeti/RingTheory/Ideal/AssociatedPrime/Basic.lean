@@ -13,6 +13,7 @@ public import Mathlib.RingTheory.QuotSMulTop
 public import Mathlib.RingTheory.Regular.IsSMulRegular
 public import TauCeti.RingTheory.Ideal.Colon
 import Mathlib.Algebra.Module.LocalizedModule.Basic
+import Mathlib.GroupTheory.CosetCover
 import Mathlib.RingTheory.Nilpotent.Lemmas
 import TauCeti.Algebra.Module.Torsion.PrimaryComponent
 import TauCeti.Algebra.Module.Torsion.QuotientLinearMap
@@ -47,6 +48,10 @@ Over a Noetherian ring, prime avoidance characterises the ideals containing a re
   `Ideal.exists_mem_isSMulRegular_iff`: an ideal `I` contains an `M`-regular element if and only if
   it lies in no associated prime of `M`, for `M` with finitely many associated primes, in
   particular for `M` finite (Stacks, Tag 00LL).
+* `Submodule.exists_mem_isSMulRegular_iff_of_finite_associatedPrimes`: if `R` is an algebra over
+  an infinite field `K`, a `K`-subspace `F` of `R` contains an `M`-regular element if and only if
+  it lies in no associated prime of `M`, for `M` with finitely many associated primes, since `F` is
+  not a finite union of proper subspaces.
 
 For a finitely generated ideal over an arbitrary commutative ring, associatedness still admits
 direct annihilator and linear-map characterizations without assuming the ring is Noetherian:
@@ -169,6 +174,36 @@ prime of `M`. -/
 theorem Ideal.exists_mem_isSMulRegular_iff (I : Ideal R) :
     (∃ a ∈ I, IsSMulRegular M a) ↔ ∀ p ∈ associatedPrimes R M, ¬ I ≤ p :=
   I.exists_mem_isSMulRegular_iff_of_finite_associatedPrimes (associatedPrimes.finite R M)
+
+omit [Module.Finite R M] in
+/-- **Prime avoidance for regular elements of a subspace.** Let `R` be a Noetherian algebra over
+an infinite field `K`, and `M` an `R`-module with finitely many associated primes. A `K`-subspace
+`F` of `R` contains an `M`-regular element if and only if `F` lies in no associated prime of `M`.
+-/
+theorem Submodule.exists_mem_isSMulRegular_iff_of_finite_associatedPrimes {K : Type*} [Field K]
+    [Infinite K] [Algebra K R] (hfin : (associatedPrimes R M).Finite) (F : Submodule K R) :
+    (∃ a ∈ F, IsSMulRegular M a) ↔ ∀ p ∈ associatedPrimes R M, ¬ F ≤ p.restrictScalars K := by
+  classical
+  have hzd := biUnion_associatedPrimes_eq_compl_regular R M
+  refine ⟨fun ⟨a, ha, reg⟩ p hp hle ↦ ?_, fun h ↦ ?_⟩
+  · have hmem : a ∈ ⋃ p ∈ associatedPrimes R M, (p : Set R) := Set.mem_biUnion hp (hle ha)
+    rw [hzd] at hmem
+    exact hmem reg
+  · -- Otherwise `F` is the union of its finitely many proper subspaces `F ∩ p`.
+    by_contra! hreg
+    refine Subspace.biUnion_ne_univ_of_top_notMem (k := K) (E := F)
+      (s := hfin.toFinset.image fun p ↦ (p.restrictScalars K).comap F.subtype) ?_ ?_
+    · simp only [Finset.mem_image, Set.Finite.mem_toFinset, Submodule.comap_subtype_eq_top,
+        not_exists, not_and]
+      exact h
+    · refine Set.eq_univ_of_forall fun a ↦ ?_
+      have ha : (a : R) ∈ ⋃ p ∈ associatedPrimes R M, (p : Set R) := by
+        rw [hzd]
+        exact hreg a a.property
+      obtain ⟨p, hp, hap⟩ := Set.mem_iUnion₂.1 ha
+      simp only [Finset.mem_image, Set.Finite.mem_toFinset, Set.mem_iUnion, SetLike.mem_coe,
+        exists_prop, exists_exists_and_eq_and]
+      exact ⟨p, hp, hap⟩
 
 end RegularElements
 

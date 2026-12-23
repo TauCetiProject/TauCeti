@@ -33,6 +33,8 @@ or network representation.
   `IsMinOn f t b` (with no membership `a ∈ s` or `b ∈ t` required), `a ⊓ b ∈ s` and `a ⊔ b ∈ t`,
   then `f` attains its minimum over `t` at `a ⊔ b` and over `s` at `a ⊓ b`.
 * `TauCeti.IsSubmodular.isSublattice_minimizers`: minimizers over a sublattice form a sublattice.
+* `TauCeti.IsSubmodular.isSublattice_setOf_sum_eq`: for a submodular set function `f` and a
+  vector `x` bounded by `f` on every set, the tight sets of `x` form a sublattice.
 * `TauCeti.IsSubmodular.sub_le_sum_insert_sub`: for a submodular set function, the increase from
   `S` to `S ∪ T` is at most the sum of the increases from `S` to `insert x S` over `x ∈ T \ S`.
 * `TauCeti.IsSubmodular.union_le_of_insert_le`: adjoining elements with nonpositive individual
@@ -141,6 +143,20 @@ theorem isSublattice_minimizers [Add K] [Preorder K] [AddLeftMono K] [AddRightMo
   · rintro a ⟨ha, hamin⟩ b ⟨hb, hbmin⟩
     exact ⟨hs.infClosed ha hb,
       (hf.isMinOn_sup_inf hamin hbmin (hs.supClosed ha hb) (hs.infClosed ha hb)).2⟩
+
+/-- For a submodular set function `f` and a vector `x` with `∑ i ∈ S, x i ≤ f S` for every set
+`S`, the *tight* sets of `x`, those with `∑ i ∈ S, x i = f S`, are closed under union and
+intersection. -/
+theorem isSublattice_setOf_sum_eq [AddCommMonoid K] [PartialOrder K]
+    [AddLeftStrictMono K] {α : Type*} [DecidableEq α] {f : Finset α → K}
+    (hf : IsSubmodular f) {x : α → K} (hx : ∀ S, ∑ i ∈ S, x i ≤ f S) :
+    IsSublattice {S : Finset α | ∑ i ∈ S, x i = f S} := by
+  have key {A B : Finset α} (hA : ∑ i ∈ A, x i = f A) (hB : ∑ i ∈ B, x i = f B) :
+      ∑ i ∈ A ⊔ B, x i = f (A ⊔ B) ∧ ∑ i ∈ A ⊓ B, x i = f (A ⊓ B) := by
+    refine (add_le_add_iff_of_ge (hx _) (hx _)).1 ?_
+    rw [Finset.sum_union_inter, hA, hB]
+    exact hf.apply A B
+  exact ⟨fun _ hA _ hB ↦ (key hA hB).1, fun _ hA _ hB ↦ (key hA hB).2⟩
 
 /-- For a submodular set function, the increase from `S` to `S ∪ T` is at most the sum, over the
 elements `x` of `T \ S`, of the increases from `S` to `insert x S`. -/
