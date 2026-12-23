@@ -187,11 +187,8 @@ theorem regularizedGaussHGFun_pfaff_of_re_lt_half (a b c : ℂ) {z : ℂ} (hz : 
 theorem ordinaryHypergeometric_pfaff (a b : ℂ) {c : ℂ} (hc : ∀ k : ℕ, c ≠ -k) {z : ℂ}
     (hz : ‖z‖ < 1) (hre : z.re < 1 / 2) :
     ₂F₁ a b c z = (1 - z) ^ (-a) * ₂F₁ a (c - b) c (z / (z - 1)) := by
-  have hΓ : Gamma c ≠ 0 := Gamma_ne_zero hc
-  have h₁ := ordinaryHypergeometric_div_Gamma_eq (a := a) (b := b) (z := z) hc
-  have h₂ := ordinaryHypergeometric_div_Gamma_eq (a := a) (b := c - b) (z := z / (z - 1)) hc
-  rw [div_eq_iff hΓ] at h₁ h₂
-  rw [h₁, h₂, regularizedGaussHGFun_pfaff_of_re_lt_half a b c hz hre]
+  simp only [← Gamma_mul_regularizedGaussHGFun hc]
+  rw [regularizedGaussHGFun_pfaff_of_re_lt_half a b c hz hre]
   ring
 
 end Complex

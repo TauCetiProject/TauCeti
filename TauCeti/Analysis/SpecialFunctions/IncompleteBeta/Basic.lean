@@ -91,7 +91,7 @@ public section
 
 namespace TauCeti
 
-open Filter MeasureTheory ProbabilityTheory Set
+open Asymptotics Filter MeasureTheory ProbabilityTheory Set
 open scoped Topology
 
 variable {a b x : ℝ}
@@ -121,31 +121,12 @@ theorem incompleteBeta_zero_left (b x : ℝ) : incompleteBeta 0 b x = 0 := by
   rcases eq_or_ne x 0 with rfl | hx
   · exact incompleteBeta_zero 0 b
   rw [incompleteBeta_def]
-  refine intervalIntegral.integral_undef fun h => ?_
-  -- Restrict to `[0, y]` with `y = min x (1/2)`, where `(1 - t) ^ (1 - b)` is continuous.
-  set y : ℝ := min x (1 / 2)
-  have hy : y ≠ 0 := by
-    rcases min_choice x (1 / 2) with h | h <;> simp only [y, h] <;> [exact hx; norm_num]
-  have hsub : uIcc 0 y ⊆ uIcc 0 x := by
-    refine uIcc_subset_uIcc_left (mem_uIcc.2 ?_)
-    rcases le_total x 0 with hx0 | hx0
-    · exact .inr ⟨le_min le_rfl (by linarith), min_le_of_left_le hx0⟩
-    · exact .inl ⟨le_min hx0 (by norm_num), min_le_left _ _⟩
-  have hlt {t : ℝ} (ht : t ∈ uIcc 0 y) : 0 < 1 - t := by
-    have : max 0 y ≤ 1 / 2 := max_le (by norm_num) (min_le_right _ _)
-    linarith [ht.2]
-  have hc : ContinuousOn (fun t : ℝ => (1 - t) ^ (1 - b)) (uIcc 0 y) :=
-    ContinuousOn.rpow_const (by fun_prop) fun t ht => .inl (hlt ht).ne'
-  have h' : IntervalIntegrable (fun t : ℝ => t⁻¹) volume 0 y := by
-    refine ((h.mono_set hsub).mul_continuousOn hc).congr fun t ht => ?_
-    have hpow : (1 - t) ^ (b - 1) * (1 - t) ^ (1 - b) = 1 := by
-      rw [← Real.rpow_add (hlt (uIoc_subset_uIcc ht)), sub_add_sub_cancel, sub_self,
-        Real.rpow_zero]
-    simp only [zero_sub, Real.rpow_neg_one]
-    rw [mul_assoc, hpow, mul_one]
-  rcases intervalIntegrable_inv_iff.1 h' with h0 | h0
-  · exact hy h0.symm
-  · exact h0 left_mem_uIcc
+  refine intervalIntegral.integral_undef (not_intervalIntegrable_of_sub_inv_isBigO_punctured
+    ?_ hx.symm left_mem_uIcc)
+  have h1 : (fun _ : ℝ => (1 : ℝ)) =O[𝓝 0] fun t : ℝ => (1 - t) ^ (b - 1) :=
+    (ContinuousAt.isTheta (by fun_prop (disch := norm_num)) (by norm_num)).isBigO_symm
+  simpa only [sub_zero, zero_sub, Real.rpow_neg_one, mul_one] using
+    (isBigO_refl (fun t : ℝ => t⁻¹) (𝓝[≠] 0)).mul (h1.mono nhdsWithin_le_nhds)
 
 /-- At second parameter `1` the integrand is a power, and `B_x(a, 1) = x ^ a / a` for `0 ≤ a`.
 At `a = 0` both sides vanish: for `x ≠ 0` the reciprocal `t⁻¹` is not interval integrable on
