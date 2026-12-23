@@ -125,6 +125,13 @@ noncomputable def codRestrict (T : AdjointableMap A E F) (P : CStarSubmodule A F
     -- Coercing the codomain restriction forgets the membership proof.
     rfl
 
+/-- Forgetting adjointability commutes with codomain restriction. -/
+@[simp]
+theorem toContinuousLinearMap_codRestrict (T : AdjointableMap A E F) (P : CStarSubmodule A F)
+    (h : ∀ x, T x ∈ P) :
+    (T.codRestrict P h).toContinuousLinearMap =
+      T.toContinuousLinearMap.codRestrict P.toSubmodule h := (rfl)
+
 @[simp]
 theorem coe_codRestrict_apply (T : AdjointableMap A E F) (P : CStarSubmodule A F)
     (h : ∀ x, T x ∈ P) (x : E) : (T.codRestrict P h x : F) = T x := (rfl)
@@ -151,9 +158,9 @@ theorem adjoint_rangeRestrict_apply (T : AdjointableMap A E F) (y : T.rangeSubmo
 
 theorem surjective_rangeRestrict (T : AdjointableMap A E F) :
     Function.Surjective T.rangeRestrict := by
-  rw [rangeRestrict, codRestrict, coe_mk, ContinuousLinearMap.coe_codRestrict,
-    Set.surjective_codRestrict, coe_toContinuousLinearMap, CStarSubmodule.coe_toSubmodule,
-    coe_rangeSubmodule]
+  rw [rangeRestrict, ← coe_toContinuousLinearMap, toContinuousLinearMap_codRestrict,
+    ContinuousLinearMap.coe_codRestrict, Set.surjective_codRestrict, coe_toContinuousLinearMap,
+    CStarSubmodule.coe_toSubmodule, coe_rangeSubmodule]
 
 end Algebraic
 

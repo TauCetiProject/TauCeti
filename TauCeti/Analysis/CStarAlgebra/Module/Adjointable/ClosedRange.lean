@@ -13,8 +13,7 @@ import TauCeti.Analysis.Normed.Operator.GeneralizedInverse.Characterization
 # Closed range for adjointable maps of Hilbert C⋆-modules
 
 If an adjointable map has closed range, both its range and the range of its adjoint
-split orthogonally. Restricting the codomain to the range preserves adjointability
-even before we know that the range inclusion has an adjoint.
+split orthogonally.
 
 The theorem `isClosed_range_adjoint_iff` transfers closedness between a map and its adjoint.
 The bounded generalized inverse `moorePenroseInverse` gives the orthogonal projections
@@ -126,14 +125,14 @@ noncomputable def moorePenroseInverse : AdjointableMap A F E :=
 
 include hT in
 /-- The adjoint range complements the kernel of the underlying continuous linear map. -/
-theorem isTopCompl_ker_rangeSubmodule_adjoint :
+theorem isTopCompl_ker_rangeSubmodule_adjoint_of_isClosed_range :
     T.toContinuousLinearMap.ker.IsTopCompl T.adjoint.rangeSubmodule.toSubmodule := by
   rw [← toSubmodule_kerSubmodule, kerSubmodule_eq_orthogonal_rangeSubmodule_adjoint]
   exact (isOrthogonallyComplemented_rangeSubmodule_adjoint_of_isClosed_range hT).isTopCompl.symm
 
 include hT in
 /-- The range of the underlying continuous linear map splits along its orthogonal complement. -/
-theorem isTopCompl_range_orthogonal :
+theorem isTopCompl_range_orthogonal_of_isClosed_range :
     T.toContinuousLinearMap.range.IsTopCompl T.rangeSubmodule.orthogonal.toSubmodule := by
   rw [← toSubmodule_rangeSubmodule]
   exact (isOrthogonallyComplemented_rangeSubmodule_of_isClosed_range hT).isTopCompl
@@ -143,18 +142,19 @@ include hT in
 theorem hasGeneralizedInverse_of_isClosed_range :
     T.toContinuousLinearMap.HasGeneralizedInverse :=
   ContinuousLinearMap.hasGeneralizedInverse_iff_closedComplemented.mpr
-    ⟨(T.isTopCompl_ker_rangeSubmodule_adjoint hT).closedComplemented,
-      (T.isTopCompl_range_orthogonal hT).closedComplemented⟩
+    ⟨(T.isTopCompl_ker_rangeSubmodule_adjoint_of_isClosed_range hT).closedComplemented,
+      (T.isTopCompl_range_orthogonal_of_isClosed_range hT).closedComplemented⟩
 
 /-- Forgetting adjointability gives the generalized inverse for the orthogonal splittings. -/
 theorem toContinuousLinearMap_moorePenroseInverse :
     (T.moorePenroseInverse hT).toContinuousLinearMap =
       (T.hasGeneralizedInverse_of_isClosed_range hT).generalizedInverse
-        (T.isTopCompl_ker_rangeSubmodule_adjoint hT) (T.isTopCompl_range_orthogonal hT).symm := by
+        (T.isTopCompl_ker_rangeSubmodule_adjoint_of_isClosed_range hT)
+        (T.isTopCompl_range_orthogonal_of_isClosed_range hT).symm := by
   ext y
   obtain ⟨hy, hm⟩ := (T.exists_moorePenroseInverse hT).choose_spec y
   apply LinearMap.injOn_of_disjoint_ker Set.Subset.rfl
-    (T.isTopCompl_ker_rangeSubmodule_adjoint hT).symm.isCompl.disjoint hm
+    (T.isTopCompl_ker_rangeSubmodule_adjoint_of_isClosed_range hT).symm.isCompl.disjoint hm
     (ContinuousLinearMap.HasGeneralizedInverse.generalizedInverse_apply_mem _ _ _ _)
   rw [ContinuousLinearMap.coe_coe,
     ContinuousLinearMap.HasGeneralizedInverse.apply_generalizedInverse_apply,
@@ -178,6 +178,7 @@ theorem moorePenroseInverse_apply_apply (x : E) :
     CStarSubmodule.IsOrthogonallyComplemented.starProjection_eq_projectionL]
   simp only [← toSubmodule_kerSubmodule, kerSubmodule_eq_orthogonal_rangeSubmodule_adjoint]
 
+/-- The first Penrose equation for the Moore–Penrose inverse `G` of `T` is `T G T = T`. -/
 @[simp]
 theorem comp_moorePenroseInverse_comp_self :
     T.comp ((T.moorePenroseInverse hT).comp T) = T := by
@@ -186,6 +187,7 @@ theorem comp_moorePenroseInverse_comp_self :
     toContinuousLinearMap_moorePenroseInverse]
   exact (ContinuousLinearMap.HasGeneralizedInverse.generalizedInverse_spec _ _ _).1
 
+/-- The second Penrose equation for the Moore–Penrose inverse `G` of `T` is `G T G = G`. -/
 @[simp]
 theorem moorePenroseInverse_comp_self_comp :
     (T.moorePenroseInverse hT).comp (T.comp (T.moorePenroseInverse hT)) =
