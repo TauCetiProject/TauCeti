@@ -16,12 +16,12 @@ import TauCeti.LinearAlgebra.Determinant.Basic
 Let `ρ` and `σ` be finite-dimensional representations of a group `G` over a field `k`. If the
 sums `ρ ⊕ ρ^∨` and `σ ⊕ σ^∨` with their duals are equivalent, then `ρ` and `σ` have a common
 summand `α` and summands `β`, `β^∨` that are dual to each other: `ρ ≅ α ⊕ β` and `σ ≅ α ⊕ β^∨`
-(`Representation.exists_equiv_prod_and_equiv_prod_dual`). No semisimplicity is assumed.
+(`Representation.Equiv.exists_equiv_prod_and_equiv_prod_dual`). No semisimplicity is assumed.
 
 The proof is the Krull–Schmidt argument. A nonzero finite-dimensional representation splits off a
 summand `υ` whose intertwining endomorphisms form a local ring
 (`Representation.exists_isCompl_isLocalRing`). Such a summand of a direct sum is a retract of one of
-the two factors (`Representation.exists_comp_eq_id_or_exists_comp_eq_id_of_equiv_prod`), and a
+the two factors (`Representation.Equiv.exists_comp_eq_id_or_exists_comp_eq_id`), and a
 retract splits off (`Representation.IntertwiningMap.equivProdKer`). So `υ` is a summand of `σ` or of
 `σ^∨`; the summand `υ ⊕ υ^∨` then cancels from both sides
 (`Representation.nonempty_prod_equiv_prod_iff`), and induction on the dimension finishes the proof.
@@ -34,7 +34,7 @@ representation of `G₂` restricts to `SL₃` as `1 ⊕ Std ⊕ Std^∨`.
 
 ## Main results
 
-* `Representation.exists_equiv_prod_and_equiv_prod_dual`: the Krull–Schmidt comparison of
+* `Representation.Equiv.exists_equiv_prod_and_equiv_prod_dual`: the Krull–Schmidt comparison of
   `ρ ⊕ ρ^∨` with `σ ⊕ σ^∨`.
 * `Representation.nonempty_prod_dual_equiv_iff`: for representations of dimension at most three
   with trivial determinant, `ρ ⊕ ρ^∨ ≅ σ ⊕ σ^∨` exactly when `σ ≅ ρ` or `σ ≅ ρ^∨`.
@@ -73,7 +73,7 @@ private noncomputable def prodEquivOfEquivProd {X U Y A B : Type*} [AddCommMonoi
     (eχ : χ.Equiv (υ.prod ψ)) (eψ : ψ.Equiv (α.prod β)) : χ.Equiv ((υ.prod α).prod β) :=
   (eχ.trans ((Equiv.refl υ).prodCongr eψ)).trans (Equiv.prodAssoc υ α β).symm
 
-/-- The base case of `Representation.exists_equiv_prod_and_equiv_prod_dual`: in dimension zero
+/-- The base case of `Representation.Equiv.exists_equiv_prod_and_equiv_prod_dual`: in dimension zero
 both representations vanish. -/
 private theorem exists_equiv_prod_and_equiv_prod_dual_of_subsingleton {V W : Type u}
     [AddCommGroup V] [Module k V] [Subsingleton V] [AddCommGroup W] [Module k W]
@@ -109,7 +109,7 @@ private theorem nonempty_prod_dual_equiv_ker {U V V₁ W : Type*} [AddCommGroup 
 /-- **Krull–Schmidt for a representation plus its dual.** If `ρ ⊕ ρ^∨ ≅ σ ⊕ σ^∨` for
 finite-dimensional representations `ρ` and `σ` of a group, then `ρ ≅ α ⊕ β` and `σ ≅ α ⊕ β^∨` for
 some finite-dimensional representations `α` and `β`. -/
-theorem exists_equiv_prod_and_equiv_prod_dual {V W : Type u} [AddCommGroup V] [Module k V]
+theorem Equiv.exists_equiv_prod_and_equiv_prod_dual {V W : Type u} [AddCommGroup V] [Module k V]
     [FiniteDimensional k V] [AddCommGroup W] [Module k W] {ρ : Representation k G V}
     {σ : Representation k G W} (e : (ρ.prod ρ.dual).Equiv (σ.prod σ.dual)) :
     ∃ (A B : Type u) (_ : AddCommGroup A) (_ : Module k A) (_ : FiniteDimensional k A)
@@ -139,7 +139,7 @@ theorem exists_equiv_prod_and_equiv_prod_dual {V W : Type u} [AddCommGroup V] [M
   -- `υ` is a retract of `σ` or of `σ^∨`.
   have e' : ((υ.prod (ρ₁.prod ρ.dual))).Equiv (σ.prod σ.dual) :=
     (Equiv.prodAssoc υ ρ₁ ρ.dual).symm.trans ((eρ.symm.prodCongr (.refl _)).trans e)
-  rcases exists_comp_eq_id_or_exists_comp_eq_id_of_equiv_prod e' with ⟨f, g, h⟩ | ⟨f, g, h⟩
+  rcases e'.exists_comp_eq_id_or_exists_comp_eq_id with ⟨f, g, h⟩ | ⟨f, g, h⟩
   · -- If `σ ≅ υ ⊕ κ`, then `ρ₁ ⊕ ρ₁^∨ ≅ κ ⊕ κ^∨` and `υ` joins the common summand.
     obtain ⟨e₁⟩ := nonempty_prod_dual_equiv_ker eρ e f g h
     obtain ⟨A₁, B₁, _, _, _, _, _, _, α₁, β₁, ⟨eρ₁⟩, ⟨eκ⟩⟩ := ih _ hlt e₁ inferInstance rfl
@@ -195,7 +195,7 @@ theorem nonempty_prod_dual_equiv_iff {V W : Type u} [AddCommGroup V] [Module k V
     Nonempty ((ρ.prod ρ.dual).Equiv (σ.prod σ.dual)) ↔
       Nonempty (σ.Equiv ρ) ∨ Nonempty (σ.Equiv ρ.dual) := by
   refine ⟨fun ⟨e⟩ => ?_, ?_⟩
-  · obtain ⟨A, B, _, _, _, _, _, _, α, β, ⟨eρ⟩, ⟨eσ⟩⟩ := exists_equiv_prod_and_equiv_prod_dual e
+  · obtain ⟨A, B, _, _, _, _, _, _, α, β, ⟨eρ⟩, ⟨eσ⟩⟩ := e.exists_equiv_prod_and_equiv_prod_dual
     -- `det α · det β = 1 = det α · (det β)⁻¹`, so `det α = det β` has order dividing two.
     have hαβ : α.detChar * β.detChar = 1 := by rw [← detChar_prod, ← eρ.detChar_eq, hρ]
     have hab : α.detChar = β.detChar :=

@@ -141,10 +141,7 @@ theorem nonempty_imaginaryRep_specialLinearAut_equiv_iff [IsAlgClosed K]
     rw [stdSLDualRep_eq_dual, ← Representation.dual_comp]
     exact φ.symm
   · -- A conjugating automorphism is an equivalence.
-    have hρ : (MulAut.conj g : _ →* _).comp (specialLinearAut.comp τ) =
-        specialLinearAut.comp τ' :=
-      MonoidHom.ext hg
-    exact ⟨hρ ▸ imaginaryRepConjEquiv (specialLinearAut.comp τ) g⟩
+    exact ⟨imaginaryRepConjEquiv g hg⟩
 
 /-! ### Griess's theorem with a fixed vector -/
 
@@ -159,8 +156,7 @@ theorem exists_conj_eq_iff_of_invariants_imaginaryRep_ne_bot [IsAlgClosed K] [Ne
     (∃ g, ∀ γ, MulAut.conj g (ρ γ) = ρ' γ) ↔
       Nonempty ((imaginaryRep ρ).Equiv (imaginaryRep ρ')) := by
   refine ⟨fun ⟨g, hg⟩ => ?_, fun ⟨e⟩ => ?_⟩
-  · have hρ : (MulAut.conj g : _ →* _).comp ρ = ρ' := MonoidHom.ext hg
-    exact ⟨hρ ▸ imaginaryRepConjEquiv ρ g⟩
+  · exact ⟨imaginaryRepConjEquiv g hg⟩
   -- The hypotheses on `v ∘ ρ` transfer to `v ∘ ρ'`.
   have : (imaginaryRep ρ').IsSemisimpleRepresentation := e.isSemisimpleRepresentation_iff.1 ‹_›
   have h' : (imaginaryRep ρ').invariants ≠ ⊥ := by
@@ -169,10 +165,9 @@ theorem exists_conj_eq_iff_of_invariants_imaginaryRep_ne_bot [IsAlgClosed K] [Ne
   -- Conjugate both homomorphisms into the long-root `SL₃`.
   obtain ⟨g, τ, hg⟩ := exists_conj_eq_specialLinearAut_iff_invariants_imaginaryRep_ne_bot.2 h
   obtain ⟨g', τ', hg'⟩ := exists_conj_eq_specialLinearAut_iff_invariants_imaginaryRep_ne_bot.2 h'
-  have hτ : (MulAut.conj g : _ →* _).comp ρ = specialLinearAut.comp τ := MonoidHom.ext hg
-  have hτ' : (MulAut.conj g' : _ →* _).comp ρ' = specialLinearAut.comp τ' := MonoidHom.ext hg'
   obtain ⟨n, -, hn⟩ := nonempty_imaginaryRep_specialLinearAut_equiv_iff.1
-    ⟨(hτ ▸ imaginaryRepConjEquiv ρ g).symm.trans (e.trans (hτ' ▸ imaginaryRepConjEquiv ρ' g'))⟩
+    ⟨(imaginaryRepConjEquiv (ρ' := specialLinearAut.comp τ) g hg).symm.trans
+      (e.trans (imaginaryRepConjEquiv (ρ' := specialLinearAut.comp τ') g' hg'))⟩
   refine ⟨g'⁻¹ * n * g, fun γ => ?_⟩
   simp [MulAut.mul_apply, hg, hn, ← hg', mul_assoc]
 

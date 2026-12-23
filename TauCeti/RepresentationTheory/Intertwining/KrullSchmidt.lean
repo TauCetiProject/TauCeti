@@ -17,14 +17,14 @@ finite-dimensional representation `ρ` over a field splits off a summand whose i
 endomorphisms form a local ring (`Representation.exists_isCompl_isLocalRing`): by Fitting's lemma
 `TauCeti.isLocalRing_end_of_isIndecomposable`, an indecomposable summand of the `k[G]`-module
 `ρ.asModule` does. A summand with local endomorphism ring of a direct sum `σ₁ ⊕ σ₂` is a retract of
-`σ₁` or of `σ₂` (`Representation.exists_comp_eq_id_or_exists_comp_eq_id_of_equiv_prod`), and a
+`σ₁` or of `σ₂` (`Representation.Equiv.exists_comp_eq_id_or_exists_comp_eq_id`), and a
 retract splits off (`Representation.IntertwiningMap.equivProdKer`).
 
 Cancelling a common summand is `Representation.nonempty_prod_equiv_prod_iff`.
 
 ## Main results
 
-* `Representation.exists_comp_eq_id_or_exists_comp_eq_id_of_equiv_prod`: a summand with local
+* `Representation.Equiv.exists_comp_eq_id_or_exists_comp_eq_id`: a summand with local
   endomorphism ring of a direct sum is a retract of one of the two factors.
 * `Representation.exists_isCompl_isLocalRing`: a nonzero finite-dimensional representation has a
   summand with local endomorphism ring.
@@ -60,7 +60,7 @@ endomorphisms and `υ ⊕ τ ≅ σ₁ ⊕ σ₂`, then `υ` is a retract of `σ
 
 The identity of `υ` is the sum of its two composites through `σ₁` and through `σ₂`, and in a local
 ring one of the two summands of a unit is a unit. -/
-theorem exists_comp_eq_id_or_exists_comp_eq_id_of_equiv_prod {τ : Representation k G V}
+theorem Equiv.exists_comp_eq_id_or_exists_comp_eq_id {τ : Representation k G V}
     {σ₁ : Representation k G W} {σ₂ : Representation k G X} [IsLocalRing (IntertwiningMap υ υ)]
     (e : (υ.prod τ).Equiv (σ₁.prod σ₂)) :
     (∃ (f : IntertwiningMap υ σ₁) (g : IntertwiningMap σ₁ υ), g.comp f = .id υ) ∨
@@ -75,10 +75,7 @@ theorem exists_comp_eq_id_or_exists_comp_eq_id_of_equiv_prod {τ : Representatio
     have := congrArg Prod.fst (e.symm_apply_apply (u, 0))
     have hsplit : e (u, 0) = ((e (u, 0)).1, 0) + (0, (e (u, 0)).2) := by simp
     rw [hsplit, map_add] at this
-    have hinl (u : U) : IntertwiningMap.inl k υ τ u = (u, 0) := (rfl)
-    have hinl' (w : W) : IntertwiningMap.inl k σ₁ σ₂ w = (w, 0) := (rfl)
-    have hinr' (x : X) : IntertwiningMap.inr k σ₁ σ₂ x = (0, x) := (rfl)
-    simpa [f₁, g₁, f₂, g₂, IntertwiningMap.comp_apply, hinl, hinl', hinr'] using this
+    simpa [f₁, g₁, f₂, g₂, IntertwiningMap.comp_apply] using this
   exact (IsLocalRing.isUnit_or_isUnit_of_isUnit_add (hsum ▸ isUnit_one)).imp
     (exists_comp_eq_id_of_isUnit f₁ g₁) (exists_comp_eq_id_of_isUnit f₂ g₂)
 

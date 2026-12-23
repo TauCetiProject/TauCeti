@@ -156,6 +156,23 @@ end Representation.Equiv
 
 namespace Representation.IntertwiningMap
 
+section Inclusions
+
+variable {A G V W : Type*} [Semiring A] [Monoid G] [AddCommMonoid V] [Module A V]
+  [AddCommMonoid W] [Module A W] (ρ : Representation A G V) (σ : Representation A G W)
+
+/-- The left inclusion of a product representation sends `v` to `(v, 0)`. -/
+@[simp]
+theorem inl_apply (v : V) : inl A ρ σ v = (v, 0) :=
+  (rfl)
+
+/-- The right inclusion of a product representation sends `w` to `(0, w)`. -/
+@[simp]
+theorem inr_apply (w : W) : inr A ρ σ w = (0, w) :=
+  (rfl)
+
+end Inclusions
+
 /-- Two intertwining maps out of a product agree if they agree on both inclusions. -/
 @[ext 1100]
 theorem prod_ext {A G V W U : Type*} [Semiring A] [Monoid G]

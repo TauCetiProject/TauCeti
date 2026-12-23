@@ -120,11 +120,8 @@ theorem detChar_ofCharacter : (ofCharacter deg q χ hχ).detChar = χ := by
 
 /-- Isomorphic parameters have the same determinant character. -/
 theorem Iso.detChar_eq {D : WeilDeligneParameter E W V deg q}
-    {D' : WeilDeligneParameter E W V' deg q} (f : Iso D D') : D.detChar = D'.detChar := by
-  ext w
-  rw [f.eq_transport]
-  simpa [transport_r, LinearEquiv.conjAlgEquiv_apply] using
-    (LinearMap.det_conj (D.r w) f.toLinearEquiv).symm
+    {D' : WeilDeligneParameter E W V' deg q} (f : Iso D D') : D.detChar = D'.detChar :=
+  f.toRepresentationEquiv.detChar_eq
 
 /-- The determinant of a direct sum is the product of the determinants. -/
 @[simp]

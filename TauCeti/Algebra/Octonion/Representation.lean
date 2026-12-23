@@ -40,8 +40,8 @@ seven-dimensional representations `v ∘ ρ`.
 ## Main definitions
 
 * `TauCeti.Octonion.imaginaryRep`: the representation `v ∘ ρ` on the imaginary octonions.
-* `TauCeti.Octonion.imaginaryRepConjEquiv`: an automorphism `g` as an equivalence of `v ∘ ρ` with
-  `v ∘ (g ρ g⁻¹)`.
+* `TauCeti.Octonion.imaginaryRepConjEquiv`: an automorphism `g` conjugating `ρ` to `ρ'`, as an
+  equivalence of `v ∘ ρ` with `v ∘ ρ'`.
 * `TauCeti.Octonion.octonionRepEquivProd`: the equivalence `octonionRep ρ ≃ 1 ⊕ imaginaryRep ρ`.
 
 ## Main results
@@ -113,20 +113,21 @@ theorem isInvariantForm_imaginaryRep_polarBilin_restrict
   Representation.isInvariantForm_iff.2 fun γ x y => by
     simp [polar_map_of_mem_automorphismGroup (ρ γ).property]
 
-/-- **Conjugate homomorphisms give equivalent `v ∘ ρ`**: the restriction of an octonion
-automorphism `g` to the imaginary octonions intertwines `imaginaryRep ρ` with the representation
-of the conjugated homomorphism. -/
-def imaginaryRepConjEquiv (ρ : Γ →* automorphismGroup R (Octonion R))
-    (g : automorphismGroup R (Octonion R)) :
-    (imaginaryRep ρ).Equiv (imaginaryRep ((MulAut.conj g : _ →* _).comp ρ)) :=
+/-- **Conjugate homomorphisms give equivalent `v ∘ ρ`**: if the octonion automorphism `g`
+conjugates `ρ γ` to `ρ' γ` for every `γ`, its restriction to the imaginary octonions intertwines
+`imaginaryRep ρ` with `imaginaryRep ρ'`. -/
+def imaginaryRepConjEquiv {ρ ρ' : Γ →* automorphismGroup R (Octonion R)}
+    (g : automorphismGroup R (Octonion R)) (hg : ∀ γ, MulAut.conj g (ρ γ) = ρ' γ) :
+    (imaginaryRep ρ).Equiv (imaginaryRep ρ') :=
   .mk (restrictImaginary g) fun γ => LinearMap.ext fun x => Subtype.ext <| by
-    simp [MulAut.conj_apply, Subgroup.coe_mul]
+    simp [← hg γ, MulAut.conj_apply, Subgroup.coe_mul]
 
-/-- The forward map of `imaginaryRepConjEquiv ρ g` acts by the automorphism `g`. -/
+/-- The forward map of `imaginaryRepConjEquiv g hg` acts by the automorphism `g`. -/
 @[simp]
-theorem coe_imaginaryRepConjEquiv_apply (ρ : Γ →* automorphismGroup R (Octonion R))
-    (g : automorphismGroup R (Octonion R)) (x : imaginary R) :
-    (imaginaryRepConjEquiv ρ g x : Octonion R) = (g : Octonion R ≃ₗ[R] Octonion R) x :=
+theorem coe_imaginaryRepConjEquiv_apply {ρ ρ' : Γ →* automorphismGroup R (Octonion R)}
+    (g : automorphismGroup R (Octonion R)) (hg : ∀ γ, MulAut.conj g (ρ γ) = ρ' γ)
+    (x : imaginary R) :
+    (imaginaryRepConjEquiv g hg x : Octonion R) = (g : Octonion R ≃ₗ[R] Octonion R) x :=
   coe_restrictImaginary_apply g x
 
 variable [Invertible (2 : R)]

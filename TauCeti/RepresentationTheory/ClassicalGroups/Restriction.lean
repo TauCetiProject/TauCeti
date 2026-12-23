@@ -212,8 +212,10 @@ theorem nonempty_equiv_comp_stdSLRep_iff [IsAlgClosed k] {Γ : Type*} [Monoid Γ
     refine ⟨.mk (Matrix.SpecialLinearGroup.toLin' A) fun γ => LinearMap.ext fun v => ?_⟩
     have hA' : (A : Matrix (Fin n) (Fin n) k) * (σ γ : Matrix (Fin n) (Fin n) k) =
         (σ' γ : Matrix (Fin n) (Fin n) k) * A := by
+      have h := hA γ
+      rw [MulAut.conj_apply] at h
       rw [← Matrix.SpecialLinearGroup.coe_mul, ← Matrix.SpecialLinearGroup.coe_mul,
-        ← mul_inv_eq_iff_eq_mul.mp (hA γ)]
+        ← mul_inv_eq_iff_eq_mul.mp h]
     simp [Matrix.SpecialLinearGroup.toLin'_apply, Matrix.mulVec_mulVec, hA']
 
 end Field
