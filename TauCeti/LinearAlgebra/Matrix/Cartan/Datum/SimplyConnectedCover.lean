@@ -108,11 +108,14 @@ lemma cartan_simplyConnectedProdTorus : (D.simplyConnectedProdTorus hdet).cartan
 /-- The central coweights of the simply connected cover times a torus are those of the torus. -/
 theorem mem_centralCoweights_simplyConnectedProdTorus {y : (ι → ℤ) × D.centralCoweights} :
     y ∈ (D.simplyConnectedProdTorus hdet).centralCoweights ↔ y.1 = 0 := by
-  rw [mem_centralCoweights]
-  refine ⟨fun h ↦ ?_, fun h i ↦ by simp [h]⟩
-  refine Matrix.eq_zero_of_mulVec_eq_zero (M := D.cartanᵀ) (by rwa [Matrix.det_transpose])
-    (funext fun i ↦ ?_)
-  simpa [Matrix.mulVec, dotProduct] using h i
+  rw [simplyConnectedProdTorus, mem_centralCoweights_prodTorus]
+  refine ⟨fun h ↦ eq_zero_of_sum_smul_coroot_mem_centralCoweights
+    (D.toSymmetrizableDatum.simplyConnectedCartanDatum (by simpa using hdet))
+    (by simpa using hdet) ?_, fun h ↦ h ▸ zero_mem _⟩
+  -- the simple coroots of the simply connected datum are the standard basis
+  convert h using 1
+  ext j
+  simp [Finset.sum_apply, Pi.single_apply]
 
 /-- The **morphism from the simply connected cover times a torus** to a Cartan datum. On coweights
 it is `(c, z) ↦ ∑ᵢ cᵢ hᵢ + z`. -/
@@ -159,13 +162,9 @@ theorem det_smul_mem_range_simplyConnectedProdTorusHom (hdet : D.cartan.det ≠ 
 /-- **The weights embed in the weights of the simply connected cover times a torus**:
 `X ⊆ P ⊕ Z^∨`. -/
 theorem weightMap_simplyConnectedProdTorusHom_injective :
-    Injective (D.simplyConnectedProdTorusHom hdet).weightMap := by
-  refine (injective_iff_map_eq_zero _).mpr fun x hx ↦ ?_
-  refine (LinearMap.IsPerfPair.bijective_left D.pairing).injective (LinearMap.ext fun y ↦ ?_)
-  obtain ⟨w, hw⟩ := D.det_smul_mem_range_simplyConnectedProdTorusHom hdet y
-  have h := (D.simplyConnectedProdTorusHom hdet).pairing_weightMap x w
-  rw [hx, hw] at h
-  simpa [hdet] using h
+    Injective (D.simplyConnectedProdTorusHom hdet).weightMap :=
+  Hom.weightMap_injective_of_smul_mem_range _ hdet
+    (D.det_smul_mem_range_simplyConnectedProdTorusHom hdet)
 
 /-- **`P` is the saturation of the root lattice in `P ⊕ Z^∨`**: a weight of the simply connected
 cover times a torus has a nonzero multiple in the root lattice exactly when its component in `Z^∨`

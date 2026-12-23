@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.FreeModule.PID
-public import Mathlib.LinearAlgebra.Matrix.Nondegenerate
-public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Basic
+public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Constructions
 import TauCeti.LinearAlgebra.BilinearMap.Saturation
 import TauCeti.LinearAlgebra.Dual.Basic
 import TauCeti.LinearAlgebra.Exact
@@ -40,6 +39,8 @@ nonzero multiple in the root lattice. The Cartan matrix `A` may be singular. For
   `TauCeti.CartanDatum.eq_zero_of_sum_smul_coroot_mem_centralCoweights`: the coroot lattice and the
   central coweights span a subgroup of `Y` whose quotient is killed by `det A`, and they are
   independent if `det A ≠ 0`.
+* `TauCeti.CartanDatum.mem_centralCoweights_prodTorus`: the central coweights of the product with a
+  torus.
 
 ## References
 
@@ -63,6 +64,13 @@ def centralCoweights : Submodule ℤ Y := ⨅ i, LinearMap.ker (D.pairing (D.roo
 lemma mem_centralCoweights {y : Y} :
     y ∈ D.centralCoweights ↔ ∀ i, D.pairing (D.root i) y = 0 := by
   simp [centralCoweights]
+
+/-- **The central coweights of the product with a torus** are the pairs whose first component is
+central. This is not a simp lemma, since `mem_centralCoweights` already rewrites its left side. -/
+theorem mem_centralCoweights_prodTorus {T T' : Type*} [AddCommGroup T] [AddCommGroup T']
+    (p : T →ₗ[ℤ] T' →ₗ[ℤ] ℤ) [p.IsPerfPair] {y : Y × T'} :
+    y ∈ (D.prodTorus p).centralCoweights ↔ y.1 ∈ D.centralCoweights := by
+  simp
 
 /-- The restriction of a weight to the central coweights. -/
 def restrictCentral : X →ₗ[ℤ] Dual ℤ D.centralCoweights :=

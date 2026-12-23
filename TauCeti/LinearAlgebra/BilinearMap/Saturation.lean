@@ -6,65 +6,92 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Span.Basic
-import Mathlib.Tactic.LinearCombination
-import Mathlib.Tactic.Module
+import Mathlib.Data.Fintype.Pigeonhole
+import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 
 /-!
 # Vectors vanishing on the common kernel of finitely many vectors
 
-Let `p : M → N → R` be a bilinear pairing over a domain `R` with no left kernel, and let `v` be a
-finite family in `M`. If `x ∈ M` vanishes at every `y ∈ N` at which all `v i` vanish, then a nonzero
-multiple of `x` is in the span of the `v i`
+Let `p : M → N → R` be a bilinear pairing over a nonzero commutative ring `R` with no left kernel,
+and let `v` be a finite family in `M`. If `x ∈ M` vanishes at every `y ∈ N` at which all `v i`
+vanish, then a nonzero multiple of `x` is in the span of the `v i`
 (`LinearMap.exists_smul_mem_span_range_of_forall_eq_zero`). Over a field this says that `x` is in
 the span. Over `ℤ` it describes the saturation of a sublattice.
+
+The multiple is a nonzero minor of maximal size of the matrix with entries `p (v i) y`, as in
+Cramer's rule, so `R` may have zero divisors.
 -/
 
 public section
 
 namespace LinearMap
 
-variable {R M N ι : Type*} [CommRing R] [IsDomain R] [AddCommGroup M] [Module R M]
+variable {R M N ι : Type*} [CommRing R] [Nontrivial R] [AddCommGroup M] [Module R M]
   [AddCommGroup N] [Module R N] (p : M →ₗ[R] N →ₗ[R] R) {v : ι → M}
 
-/-- If `x` vanishes wherever `v i` vanishes for all `i` in a finite set `s`, then a nonzero multiple
-of `x` is in the span of these `v i`. -/
-theorem exists_smul_mem_span_image_of_forall_eq_zero (hp : Function.Injective p) (s : Finset ι)
-    {x : M} (hx : ∀ y, (∀ i ∈ s, p (v i) y = 0) → p x y = 0) :
-    ∃ m : R, m ≠ 0 ∧ m • x ∈ Submodule.span R (v '' s) := by
-  classical
-  induction s using Finset.induction_on generalizing x with
-  | empty =>
-    have h : x = 0 := hp (LinearMap.ext fun y ↦ by simpa using hx y (by simp))
-    exact ⟨1, one_ne_zero, by simp [h]⟩
-  | insert i s _ ih =>
-    have hle : Submodule.span R (v '' s) ≤ Submodule.span R (v '' ↑(insert i s)) :=
-      Submodule.span_mono (Set.image_mono (by simp))
-    by_cases h : ∀ y, (∀ j ∈ s, p (v j) y = 0) → p (v i) y = 0
-    · obtain ⟨m, hm, hmx⟩ := ih fun y hy ↦
-        hx y ((Finset.forall_mem_insert _ _ _).mpr ⟨h y hy, hy⟩)
-      exact ⟨m, hm, hle hmx⟩
-    · push Not at h
-      obtain ⟨y, hy, ha⟩ := h
-      -- subtract a multiple of `v i` from a multiple of `x`, so that the difference vanishes at `y`
-      obtain ⟨m, hm, hmx⟩ := ih (x := p (v i) y • x - p x y • v i) fun z hz ↦ by
-        have h := hx (p (v i) y • z - p (v i) z • y) ((Finset.forall_mem_insert _ _ _).mpr
-          ⟨by simp [mul_comm], fun j hj ↦ by simp [hz j hj, hy j hj]⟩)
-        simp only [map_sub, map_smul, smul_eq_mul, LinearMap.sub_apply,
-          LinearMap.smul_apply] at h ⊢
-        linear_combination h
-      refine ⟨m * p (v i) y, mul_ne_zero hm ha, ?_⟩
-      have h : (m * p (v i) y) • x =
-          m • (p (v i) y • x - p x y • v i) + (m * p x y) • v i := by module
-      rw [h]
-      exact add_mem (hle hmx) (Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, by simp, rfl⟩))
+/-- For a finite family `v` there is a nonzero minor of the matrix `p (v i) y` such that all minors
+with one more row and column vanish. -/
+private theorem exists_det_ne_zero_and_forall_det_eq_zero [Finite ι] (v : ι → M) :
+    ∃ (n : ℕ) (i : Fin n → ι) (y : Fin n → N), (Matrix.of fun a b ↦ p (v (i a)) (y b)).det ≠ 0 ∧
+      ∀ (j : Fin (n + 1) → ι) (z : Fin (n + 1) → N),
+        (Matrix.of fun a b ↦ p (v (j a)) (z b)).det = 0 := by
+  have := Fintype.ofFinite ι
+  by_contra! h
+  have key (n : ℕ) : ∃ (i : Fin n → ι) (y : Fin n → N),
+      (Matrix.of fun a b ↦ p (v (i a)) (y b)).det ≠ 0 := by
+    induction n with
+    | zero => exact ⟨Fin.elim0, Fin.elim0, by simp⟩
+    | succ n ih =>
+      obtain ⟨i, y, hd⟩ := ih
+      exact h n i y hd
+  -- a minor with more rows than the family has members has two equal rows
+  obtain ⟨i, y, hd⟩ := key (Fintype.card ι + 1)
+  obtain ⟨a, b, hab, he⟩ := Fintype.exists_ne_map_eq_of_card_lt i (by simp)
+  exact hd (Matrix.det_zero_of_row_eq hab (by ext c; simp [he]))
 
 /-- If `x` vanishes wherever all members of a finite family `v` vanish, then a nonzero multiple of
 `x` is in the span of the family. -/
 theorem exists_smul_mem_span_range_of_forall_eq_zero [Finite ι] (hp : Function.Injective p) {x : M}
     (hx : ∀ y, (∀ i, p (v i) y = 0) → p x y = 0) :
     ∃ m : R, m ≠ 0 ∧ m • x ∈ Submodule.span R (Set.range v) := by
-  have := Fintype.ofFinite ι
-  simpa using p.exists_smul_mem_span_image_of_forall_eq_zero hp Finset.univ (x := x) (v := v)
-    fun y hy ↦ hx y fun i ↦ hy i (Finset.mem_univ i)
+  obtain ⟨n, i, y, hd, hmax⟩ := p.exists_det_ne_zero_and_forall_det_eq_zero v
+  -- the matrix of the minor with a row `u` and a column `w` added in front
+  let r (u : M) : Fin (n + 1) → M := Fin.cons u (v ∘ i)
+  let c (w : N) : Fin (n + 1) → N := Fin.cons w y
+  let B (u : M) (w : N) : Matrix (Fin (n + 1)) (Fin (n + 1)) R := .of fun a b ↦ p (r u a) (c w b)
+  -- expanding along the row `u`, the determinant is the value of `u` at a vector `z w`
+  let z (w : N) : N :=
+    ∑ b : Fin (n + 1), ((-1) ^ (b : ℕ) * ((B 0 w).submatrix Fin.succ b.succAbove).det) • c w b
+  have hrow (u : M) (w : N) : (B u w).det = p u (z w) := by
+    rw [Matrix.det_succ_row_zero, map_sum]
+    refine Finset.sum_congr rfl fun b _ ↦ ?_
+    rw [map_smul, smul_eq_mul, mul_right_comm]
+    rfl
+  -- all members of the family vanish at `z w`, so `x` does
+  have hzero (w : N) : (B x w).det = 0 := by
+    rw [hrow]
+    refine hx _ fun j ↦ ?_
+    rw [← hrow, ← hmax (Fin.cons j i) (c w)]
+    congr 1
+    ext a b
+    refine Fin.cases ?_ (fun a ↦ ?_) a <;> rfl
+  -- expanding along the column `w` gives a relation between `x` and the `v (i a)`
+  have hcol : ∑ a : Fin (n + 1),
+      ((-1) ^ (a : ℕ) * ((B x 0).submatrix a.succAbove Fin.succ).det) • r x a = 0 := by
+    refine hp (LinearMap.ext fun w ↦ ?_)
+    rw [map_zero, LinearMap.zero_apply, ← hzero w, Matrix.det_succ_column_zero, map_sum,
+      LinearMap.sum_apply]
+    refine Finset.sum_congr rfl fun a _ ↦ ?_
+    rw [map_smul, LinearMap.smul_apply, smul_eq_mul, mul_right_comm]
+    rfl
+  rw [Fin.sum_univ_succ] at hcol
+  refine ⟨_, hd, ?_⟩
+  have h0 : (Matrix.of fun a b ↦ p (v (i a)) (y b)).det • x =
+      -∑ a : Fin n, ((-1) ^ (a.succ : ℕ) *
+        ((B x 0).submatrix a.succ.succAbove Fin.succ).det) • r x a.succ := by
+    rw [← add_eq_zero_iff_eq_neg, ← hcol, Fin.val_zero, pow_zero, one_mul]
+    rfl
+  rw [h0]
+  exact neg_mem (sum_mem fun a _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨i a, rfl⟩))
 
 end LinearMap
