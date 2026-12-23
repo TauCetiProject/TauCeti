@@ -262,47 +262,52 @@ private theorem exists_formIncl_eq {a : V} (ha : ∫⁻ x, ‖⟪u x, a⟫_ℂ�
     ∃ b : FormSpace hmeas, formIncl hmeas b = a :=
   ⟨⟨a, (mem_formDomain_iff hmeas).2 ha⟩, rfl⟩
 
+/-- By Fatou's lemma, a bound for the norms `‖s m - s n‖` in `FormSpace` passes to the square
+integral of `s n - y`, for `y` the limit of the sequence in `V`. -/
+private theorem lintegral_sub_le {s : ℕ → FormSpace hmeas} {y : V}
+    (hy : Tendsto (fun n ↦ formIncl hmeas (s n)) atTop (𝓝 y)) {ε : ℝ} {N : ℕ}
+    (hN : ∀ m ≥ N, ∀ n ≥ N, ‖s m - s n‖ ≤ ε) {n : ℕ} (hn : N ≤ n) :
+    ∫⁻ x, ‖⟪u x, formIncl hmeas (s n) - y⟫_ℂ‖ₑ ^ 2 ∂μ ≤ ENNReal.ofReal (ε ^ 2) := by
+  have hlim (x : X) : Tendsto (fun m ↦ ‖coeffMul u (formIncl hmeas (s n - s m))
+      (formIncl hmeas (s n - s m)) x‖ₑ) atTop (𝓝 (‖⟪u x, formIncl hmeas (s n) - y⟫_ℂ‖ₑ ^ 2)) := by
+    have h1 : Tendsto (fun m ↦ formIncl hmeas (s n - s m)) atTop
+        (𝓝 (formIncl hmeas (s n) - y)) := by
+      simpa only [map_sub] using tendsto_const_nhds.sub hy
+    have h2 := ((h1.inner (𝕜 := ℂ) (tendsto_const_nhds (x := u x))).mul
+      ((tendsto_const_nhds (x := u x)).inner h1)).eNorm
+    have h3 : ‖⟪formIncl hmeas (s n) - y, u x⟫_ℂ * ⟪u x, formIncl hmeas (s n) - y⟫_ℂ‖ₑ =
+        ‖⟪u x, formIncl hmeas (s n) - y⟫_ℂ‖ₑ ^ 2 := by
+      rw [eNorm_mul, ← ofReal_norm, norm_inner_symm, ofReal_norm, sq]
+    rw [← h3]
+    exact h2
+  calc ∫⁻ x, ‖⟪u x, formIncl hmeas (s n) - y⟫_ℂ‖ₑ ^ 2 ∂μ
+      = ∫⁻ x, liminf (fun m ↦ ‖coeffMul u (formIncl hmeas (s n - s m))
+          (formIncl hmeas (s n - s m)) x‖ₑ) atTop ∂μ :=
+        lintegral_congr fun x ↦ (hlim x).liminf_eq.symm
+    _ ≤ liminf (fun m ↦ ∫⁻ x, ‖coeffMul u (formIncl hmeas (s n - s m))
+          (formIncl hmeas (s n - s m)) x‖ₑ ∂μ) atTop :=
+        lintegral_liminf_le' fun m ↦ (hmeas _ _).eNorm
+    _ ≤ ENNReal.ofReal (ε ^ 2) := by
+        refine liminf_le_of_frequently_le' (Eventually.frequently ?_)
+        filter_upwards [eventually_ge_atTop N] with m hm
+        rw [lintegral_coeffMul_self]
+        refine (le_add_self.trans_eq (enorm_formSpace_sq hmeas (s n - s m)).symm).trans ?_
+        exact ENNReal.ofReal_le_ofReal (pow_le_pow_left₀ (norm_nonneg _) (hN n hn m hm) 2)
+
 private theorem completeSpace_formSpace [CompleteSpace V] : CompleteSpace (FormSpace hmeas) := by
   refine Metric.complete_of_cauchySeq_tendsto fun s hs ↦ ?_
   have hsV : CauchySeq fun n ↦ formIncl hmeas (s n) :=
     hs.map ((formIncl hmeas).mkContinuous 1 fun a ↦ by
       simpa using norm_formIncl_le hmeas a).uniformContinuous
   obtain ⟨y, hy⟩ := cauchySeq_tendsto_of_complete hsV
-  -- By Fatou's lemma, the square integral of `s n - y` is small for large `n`.
-  have hfatou {ε : ℝ} {N : ℕ} (hN : ∀ m ≥ N, ∀ n ≥ N, ‖s m - s n‖ ≤ ε) {n : ℕ} (hn : N ≤ n) :
-      ∫⁻ x, ‖⟪u x, formIncl hmeas (s n) - y⟫_ℂ‖ₑ ^ 2 ∂μ ≤ ENNReal.ofReal (ε ^ 2) := by
-    have hlim (x : X) : Tendsto (fun m ↦ ‖coeffMul u (formIncl hmeas (s n - s m))
-        (formIncl hmeas (s n - s m)) x‖ₑ) atTop (𝓝 (‖⟪u x, formIncl hmeas (s n) - y⟫_ℂ‖ₑ ^ 2)) := by
-      have h1 : Tendsto (fun m ↦ formIncl hmeas (s n - s m)) atTop
-          (𝓝 (formIncl hmeas (s n) - y)) := by
-        simpa only [map_sub] using tendsto_const_nhds.sub hy
-      have h2 := ((h1.inner (𝕜 := ℂ) (tendsto_const_nhds (x := u x))).mul
-        ((tendsto_const_nhds (x := u x)).inner h1)).eNorm
-      have h3 : ‖⟪formIncl hmeas (s n) - y, u x⟫_ℂ * ⟪u x, formIncl hmeas (s n) - y⟫_ℂ‖ₑ =
-          ‖⟪u x, formIncl hmeas (s n) - y⟫_ℂ‖ₑ ^ 2 := by
-        rw [eNorm_mul, ← ofReal_norm, norm_inner_symm, ofReal_norm, sq]
-      rw [← h3]
-      exact h2
-    calc ∫⁻ x, ‖⟪u x, formIncl hmeas (s n) - y⟫_ℂ‖ₑ ^ 2 ∂μ
-        = ∫⁻ x, liminf (fun m ↦ ‖coeffMul u (formIncl hmeas (s n - s m))
-            (formIncl hmeas (s n - s m)) x‖ₑ) atTop ∂μ :=
-          lintegral_congr fun x ↦ (hlim x).liminf_eq.symm
-      _ ≤ liminf (fun m ↦ ∫⁻ x, ‖coeffMul u (formIncl hmeas (s n - s m))
-            (formIncl hmeas (s n - s m)) x‖ₑ ∂μ) atTop :=
-          lintegral_liminf_le' fun m ↦ (hmeas _ _).eNorm
-      _ ≤ ENNReal.ofReal (ε ^ 2) := by
-          refine liminf_le_of_frequently_le' (Eventually.frequently ?_)
-          filter_upwards [eventually_ge_atTop N] with m hm
-          rw [lintegral_coeffMul_self]
-          refine (le_add_self.trans_eq (enorm_formSpace_sq hmeas (s n - s m)).symm).trans ?_
-          exact ENNReal.ofReal_le_ofReal (pow_le_pow_left₀ (norm_nonneg _) (hN n hn m hm) 2)
   have hcauchy (ε : ℝ) (hε : 0 < ε) : ∃ N, ∀ m ≥ N, ∀ n ≥ N, ‖s m - s n‖ ≤ ε := by
     obtain ⟨N, hN⟩ := Metric.cauchySeq_iff.1 hs ε hε
     exact ⟨N, fun m hm n hn ↦ by simpa only [dist_eq_norm] using (hN m hm n hn).le⟩
   have hyD : y ∈ formDomain hmeas := by
     obtain ⟨N, hN⟩ := hcauchy 1 one_pos
     have h : formIncl hmeas (s N) - y ∈ formDomain hmeas :=
-      (mem_formDomain_iff hmeas).2 ((hfatou hN le_rfl).trans_lt ENNReal.ofReal_lt_top)
+      (mem_formDomain_iff hmeas).2
+        ((lintegral_sub_le hmeas hy hN le_rfl).trans_lt ENNReal.ofReal_lt_top)
     rw [← sub_sub_cancel (formIncl hmeas (s N)) y]
     exact (formDomain hmeas).sub_mem (s N).property h
   refine ⟨⟨y, hyD⟩, tendsto_iff_norm_sub_tendsto_zero.2 ?_⟩
@@ -317,7 +322,7 @@ private theorem completeSpace_formSpace [CompleteSpace V] : CompleteSpace (FormS
     · obtain ⟨δ, hδ, hδε⟩ := ENNReal.lt_iff_exists_real_btwn.1 hε
       obtain ⟨N, hN⟩ := hcauchy (√δ) (Real.sqrt_pos.2 (ENNReal.ofReal_pos.1 hδε.1))
       filter_upwards [eventually_ge_atTop N] with n hn
-      refine (hfatou hN hn).trans ?_
+      refine (lintegral_sub_le hmeas hy hN hn).trans ?_
       rw [Real.sq_sqrt hδ]
       exact hδε.2.le
   have hsq' : Tendsto (fun n ↦ ‖s n - ⟨y, hyD⟩‖ ^ 2) atTop (𝓝 0) := by
