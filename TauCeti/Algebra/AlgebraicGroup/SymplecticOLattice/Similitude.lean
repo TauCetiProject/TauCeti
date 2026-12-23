@@ -106,6 +106,15 @@ theorem coe_similitudePointsEquivMatrix (p : L.similitudePoints R) :
         (p : (R ⊗[ℤ] L.lattice ≃ₗ[R] R ⊗[ℤ] L.lattice) × Rˣ).2) :=
   Subgroup.coe_congrOfMapEq_apply ..
 
+/-- The similitude with matrix `g` and multiplier `r` is the automorphism with matrix `g`, together
+with `r`. -/
+@[simp]
+theorem coe_similitudePointsEquivMatrix_symm
+    (q : EquivariantSimilitude.pointsSubgroup ℤ n (L.gramMatrix b) (L.actionMatrices b) R) :
+    ((L.similitudePointsEquivMatrix b).symm q : (R ⊗[ℤ] L.lattice ≃ₗ[R] R ⊗[ℤ] L.lattice) × Rˣ) =
+      ((b.baseChange R).toGL.symm (q : GL (Fin n) R × Rˣ).1, (q : GL (Fin n) R × Rˣ).2) :=
+  Subgroup.coe_congrOfMapEq_symm_apply ..
+
 /-- Writing similitudes as matrices commutes with change of rings. -/
 theorem similitudePointsEquivMatrix_similitudeMap {S : Type*} [CommRing S] (φ : R →+* S)
     (p : L.similitudePoints R) :
@@ -164,14 +173,25 @@ theorem similitudePointsEquivMatrix_coordinatePoints
       EquivariantSimilitude.pointsMulEquiv ℤ n (L.gramMatrix b) (L.actionMatrices b) (A := R) f :=
   MulEquiv.apply_symm_apply _ _
 
+/-- The similitude attached to a point is the automorphism whose matrix is that of the point,
+together with the multiplier of the point. -/
+@[simp]
+theorem coe_coordinatePoints
+    (f : HopfAlgebra.points (R := ℤ) (H := L.coordinate b) (CommAlgCat.of ℤ R)) :
+    (L.coordinatePoints b R f : (R ⊗[ℤ] L.lattice ≃ₗ[R] R ⊗[ℤ] L.lattice) × Rˣ) =
+      ((b.baseChange R).toGL.symm (EquivariantSimilitude.pointsMulEquiv ℤ n (L.gramMatrix b)
+          (L.actionMatrices b) (A := R) f : GL (Fin n) R × Rˣ).1,
+        (EquivariantSimilitude.pointsMulEquiv ℤ n (L.gramMatrix b) (L.actionMatrices b) (A := R) f :
+          GL (Fin n) R × Rˣ).2) := by
+  rw [coordinatePoints, MulEquiv.trans_apply, coe_similitudePointsEquivMatrix_symm]
+
 /-- The multiplier of the similitude attached to a point is the value of the point on the
 multiplier character. -/
 theorem similitudeMultiplier_coordinatePoints
     (f : HopfAlgebra.points (R := ℤ) (H := L.coordinate b) (CommAlgCat.of ℤ R)) :
     (L.similitudeMultiplier R (L.coordinatePoints b R f) : R) =
       f.ofConv ((L.similitudeMultiplierCoordinateMap b).hom (LaurentPolynomial.T 1)) := by
-  rw [← EquivariantSimilitude.pointsMulEquiv_snd, ← similitudePointsEquivMatrix_coordinatePoints,
-    coe_similitudePointsEquivMatrix, similitudeMultiplier_apply]
+  rw [← EquivariantSimilitude.pointsMulEquiv_snd, similitudeMultiplier_apply, coe_coordinatePoints]
 
 /-- **The identification of points is natural in the ring.** -/
 theorem coordinatePoints_mapValue {S : Type*} [CommRing S] (φ : R →+* S)
@@ -212,14 +232,15 @@ def isometryCoordinatePoints :
 variable {R}
 
 /-- The isometry attached to a point is the automorphism whose matrix is that of the point. -/
+@[simp]
 theorem coe_isometryCoordinatePoints
     (f : HopfAlgebra.points (R := ℤ) (H := L.isometryCoordinate b) (CommAlgCat.of ℤ R)) :
     (L.isometryCoordinatePoints b R f : R ⊗[ℤ] L.lattice ≃ₗ[R] R ⊗[ℤ] L.lattice) =
-      ((L.similitudePointsEquivMatrix b).symm
-        (EquivariantSimilitude.multiplierKernelPointsMulEquiv ℤ n (L.gramMatrix b)
-          (L.actionMatrices b) (A := R) f)).val.1 := by
+      (b.baseChange R).toGL.symm (EquivariantSimilitude.multiplierKernelPointsMulEquiv ℤ n
+        (L.gramMatrix b) (L.actionMatrices b) (A := R) f).val.val.1 := by
   rw [isometryCoordinatePoints, MulEquiv.trans_apply, MulEquiv.trans_apply,
-    coe_isometryPointsEquivKer_symm, Subgroup.coe_congrOfMapEq_symm_apply]
+    coe_isometryPointsEquivKer_symm, Subgroup.coe_congrOfMapEq_symm_apply,
+    coe_similitudePointsEquivMatrix_symm]
 
 /-- The inclusion of the isometry group scheme into the similitude group scheme is `g ↦ (g, 1)` on
 points. -/
@@ -229,17 +250,11 @@ theorem coe_coordinatePoints_quotientPointsHom
         (EquivariantSimilitude.multiplierKernelHopfIdeal ℤ n (L.gramMatrix b) (L.actionMatrices b))
         (CommAlgCat.of ℤ R) f) : (R ⊗[ℤ] L.lattice ≃ₗ[R] R ⊗[ℤ] L.lattice) × Rˣ) =
       ((L.isometryCoordinatePoints b R f : R ⊗[ℤ] L.lattice ≃ₗ[R] R ⊗[ℤ] L.lattice), 1) := by
-  have h := L.similitudePointsEquivMatrix_coordinatePoints b
-    (CommHopfAlgCat.quotientPointsHom (L.coordinate b)
-      (EquivariantSimilitude.multiplierKernelHopfIdeal ℤ n (L.gramMatrix b) (L.actionMatrices b))
-      (CommAlgCat.of ℤ R) f)
-  rw [← EquivariantSimilitude.coe_multiplierKernelPointsMulEquiv] at h
-  refine Prod.ext ?_ ?_
-  · rw [coe_isometryCoordinatePoints, ← h, MulEquiv.symm_apply_apply]
-  · have h₂ := (EquivariantSimilitude.mem_ker_multiplierPoints_iff _).mp
-      (EquivariantSimilitude.multiplierKernelPointsMulEquiv ℤ n (L.gramMatrix b)
-        (L.actionMatrices b) (A := R) f).property
-    rwa [← h, coe_similitudePointsEquivMatrix] at h₂
+  rw [coe_coordinatePoints, ← EquivariantSimilitude.coe_multiplierKernelPointsMulEquiv,
+    coe_isometryCoordinatePoints]
+  exact Prod.ext rfl <| (EquivariantSimilitude.mem_ker_multiplierPoints_iff _).mp
+    (EquivariantSimilitude.multiplierKernelPointsMulEquiv ℤ n (L.gramMatrix b)
+      (L.actionMatrices b) (A := R) f).property
 
 /-- **The identification of the points of the isometry group scheme is natural in the ring.** -/
 theorem isometryCoordinatePoints_mapValue {S : Type*} [CommRing S] (φ : R →+* S)
@@ -361,7 +376,7 @@ theorem definingHopfIdeal_eq_symplecticSimilitude_definingHopfIdeal {V : Type*}
   rw [JFin_map]
   refine and_iff_left ?_
   intro s hs
-  obtain ⟨a, rfl⟩ := L.exists_eq_smul_one_of_mem_actionMatrices b hs
+  obtain ⟨a, rfl⟩ := L.exists_eq_smul_one_of_mem_actionMatrices b (fun a ↦ ⟨a, Int.cast_id⟩) hs
   rw [zsmul_one, ← RingHom.mapMatrix_apply, map_intCast]
   exact Int.cast_commute a _
 

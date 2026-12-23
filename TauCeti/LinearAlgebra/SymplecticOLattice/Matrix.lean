@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
 public import TauCeti.LinearAlgebra.SymplecticOLattice.Basic
+import TauCeti.Algebra.Module.LinearMap.End
 
 /-!
 # Matrices of a symplectic `O`-lattice in a basis
@@ -20,8 +21,8 @@ second basis `b'` in the basis `b`, the Gram matrix in `b'` is `Pᵀ C P` and th
 ## Main declarations
 
 * `SymplecticOLattice.gramMatrix` and `SymplecticOLattice.actionMatrices`.
-* `SymplecticOLattice.exists_eq_smul_one_of_mem_actionMatrices`: for `O = ℤ` the action matrices
-  are scalar.
+* `SymplecticOLattice.exists_eq_smul_one_of_mem_actionMatrices`: the action matrices are scalar if
+  every element of `O` is an integer.
 * `SymplecticOLattice.transpose_toMatrixGL_mul_gramMatrix_mul_toMatrixGL` and
   `SymplecticOLattice.mem_actionMatrices_iff_toMatrixGL_mul_mul_inv_mem`: change of basis.
 -/
@@ -56,20 +57,13 @@ theorem mem_actionMatrices_iff {s : Matrix ι ι ℤ} :
       ∃ a : O, LinearMap.toMatrix b b (DistribSMul.toLinearMap ℤ L.lattice a) = s :=
   Iff.rfl
 
-/-- Integers in the order act by scalar matrices. -/
-@[simp]
-theorem toMatrix_toLinearMap_intCast (a : ℤ) :
-    LinearMap.toMatrix b b (DistribSMul.toLinearMap ℤ L.lattice (a : O)) = a • 1 := by
-  have h : DistribSMul.toLinearMap ℤ L.lattice (a : O) = a • LinearMap.id :=
-    LinearMap.ext fun x ↦ Int.cast_smul_eq_zsmul O a x
-  rw [h, map_zsmul, LinearMap.toMatrix_id]
-
-/-- For `O = ℤ` the matrices of the order are scalar. -/
-theorem exists_eq_smul_one_of_mem_actionMatrices {V : Type*} [AddCommGroup V] [Module ℚ V]
-    (L : SymplecticOLattice ℤ V) (b : Module.Basis ι ℤ L.lattice) {s : Matrix ι ι ℤ}
-    (hs : s ∈ L.actionMatrices b) : ∃ a : ℤ, s = a • 1 := by
-  obtain ⟨a, rfl⟩ := (L.mem_actionMatrices_iff b).mp hs
-  exact ⟨a, L.toMatrix_toLinearMap_intCast b a⟩
+/-- If every element of the order is an integer, in particular for `O = ℤ`, the matrices of the
+order are scalar. -/
+theorem exists_eq_smul_one_of_mem_actionMatrices (hO : Function.Surjective (Int.cast : ℤ → O))
+    {s : Matrix ι ι ℤ} (hs : s ∈ L.actionMatrices b) : ∃ a : ℤ, s = a • 1 := by
+  obtain ⟨x, rfl⟩ := (L.mem_actionMatrices_iff b).mp hs
+  obtain ⟨a, rfl⟩ := hO x
+  exact ⟨a, by rw [DistribSMul.toLinearMap_intCast, map_zsmul, LinearMap.toMatrix_id]⟩
 
 /-! ### Change of basis -/
 
