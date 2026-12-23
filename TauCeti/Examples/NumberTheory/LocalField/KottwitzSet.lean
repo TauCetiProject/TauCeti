@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.TwistedConj
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.TwistedConj
 import TauCeti.NumberTheory.LocalField.Unramified.DiscreteValuation
 import TauCeti.NumberTheory.LocalField.Unramified.Frobenius
@@ -76,4 +75,4 @@ example {π : Eˣ} (hπ : IsUniformizer E π) :
   have hv := congrArg (fun u : (Breve E)ˣ ↦ valuation (Breve E) u) hx
   have hx0 : valuation (Breve E) (x : Breve E) ≠ 0 := by simp
   exact (isUniformizer_algebraMap hπ).val_lt_one.ne' <| by
-    simpa [MonoidHom.commutatorMap_apply, hx0] using hv
+    simpa [MonoidHom.commutatorMap_apply, frobenius_valuation_eq, hx0] using hv
