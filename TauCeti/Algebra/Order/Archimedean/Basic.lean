@@ -31,8 +31,8 @@ dominated by the powers of `a / R`. Likewise, for `r > 1` a nonnegative `u` whos
 `r ^ n * u` stay bounded is `0`. For `0 < a < 1` the half-open intervals `[a ^ (n + 1), a ^ n)`
 partition `(0, 1)`; for `a = 1 / 2` this splits integrals over `(0, 1)` into dyadic pieces.
 Similarly, for `s > 1` the intervals `(t / s ^ (k + 1), t / s ^ k]` cover `(0, t]`.
-The integer powers of a single `0 < c < 1` separate `a < b` after raising `a` and `b` to a common
-positive power.
+The integer powers of a single `0 < c < 1` separate `0 ≤ a < b` after raising `a` and `b` to a
+common positive power.
 A positive `ε` with `v₂ ε < v₁ ε` under two multiplicative maps `v₁ v₂` into the field acts on
 slopes `v₂ u / v₁ u` by a factor below `1`, so an integer power of `ε` moves any positive slope
 into a fundamental interval `[1, v₁ ε / v₂ ε)`.

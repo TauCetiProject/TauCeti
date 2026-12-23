@@ -205,11 +205,13 @@ theorem exists_isRationalSubset_mem_nhds_notMem_of_isUnit (hu : IsUnit u) (hc : 
     ∃ U : Set (Spectrum A), IsRationalSubset U ∧ U ∈ 𝓝 x ∧ y ∉ U := by
   obtain ⟨a, ha⟩ := not_forall.mp (mt ext hne)
   rcases lt_or_gt_of_ne ha with hlt | hlt
-  · obtain ⟨b, v, hv, hxb, hyb⟩ := exists_isUnit_apply_lt_apply_lt hu hc hx hy hlt
+  · obtain ⟨b, v, hv, hxb, hyb⟩ :=
+      MulRingSeminorm.exists_isUnit_apply_lt_apply_lt hu hc hx hy hlt
     refine ⟨rationalSubset {b} v, isRationalSubset_of_isUnit_mem (finite_singleton _)
       (mem_insert _ _) hv, rationalSubset_singleton_mem_nhds hxb, ?_⟩
     exact fun hmem ↦ hyb.not_ge ((mem_rationalSubset_iff.mp hmem).1 b rfl)
-  · obtain ⟨b, v, hv, hyb, hxb⟩ := exists_isUnit_apply_lt_apply_lt hu hc hy hx hlt
+  · obtain ⟨b, v, hv, hyb, hxb⟩ :=
+      MulRingSeminorm.exists_isUnit_apply_lt_apply_lt hu hc hy hx hlt
     refine ⟨rationalSubset {v} b, isRationalSubset_of_isUnit_mem (finite_singleton _)
       (by simp) hv, rationalSubset_singleton_mem_nhds hxb, ?_⟩
     exact fun hmem ↦ hyb.not_ge ((mem_rationalSubset_iff.mp hmem).1 v rfl)
@@ -276,26 +278,18 @@ end Unit
 variable (k : Type*) [NontriviallyNormedField k] [Algebra k A] [IsBoundedSMul k A]
 
 include k in
-/-- Over a nontrivially normed field some scalar gives a unit with a constant value below one. -/
-private theorem exists_isUnit_forall_apply_eq :
-    ∃ u : A, IsUnit u ∧ ∃ c < (1 : ℝ), ∀ x : Spectrum A, x u = c := by
-  obtain ⟨c, hc₀, hc⟩ := NormedField.exists_norm_lt_one k
-  exact ⟨algebraMap k A c, (isUnit_iff_ne_zero.mpr (norm_pos_iff.mp hc₀)).map _, ‖c‖, hc,
-    fun x ↦ x.apply_algebraMap c⟩
-
-include k in
 /-- Distinct points can be separated by a rational neighborhood even when the value
 group of `k` is discrete. -/
 theorem exists_isRationalSubset_mem_nhds_notMem {x y : Spectrum A} (hne : x ≠ y) :
     ∃ U : Set (Spectrum A), IsRationalSubset U ∧ U ∈ 𝓝 x ∧ y ∉ U := by
-  obtain ⟨u, hu, c, hc, h⟩ := exists_isUnit_forall_apply_eq (A := A) k
+  obtain ⟨u, hu, c, hc, h⟩ := exists_isUnit_forall_apply_eq A k
   exact exists_isRationalSubset_mem_nhds_notMem_of_isUnit hu hc (h x) (h y) hne
 
 include k in
 /-- The rational subspaces containing a point cut out precisely that point. -/
 theorem sInter_isRationalSubset_eq_singleton (x : Spectrum A) :
     ⋂₀ {U : Set (Spectrum A) | IsRationalSubset U ∧ x ∈ U} = {x} := by
-  obtain ⟨u, hu, c, hc, h⟩ := exists_isUnit_forall_apply_eq (A := A) k
+  obtain ⟨u, hu, c, hc, h⟩ := exists_isUnit_forall_apply_eq A k
   exact sInter_isRationalSubset_eq_singleton_of_isUnit hu hc h x
 
 include k in
@@ -303,7 +297,7 @@ include k in
 A rational subspace can also contain `x` on its boundary. -/
 theorem nhds_basis_isRationalSubset (x : Spectrum A) :
     (𝓝 x).HasBasis (fun U : Set (Spectrum A) ↦ IsRationalSubset U ∧ U ∈ 𝓝 x) id := by
-  obtain ⟨u, hu, c, hc, h⟩ := exists_isUnit_forall_apply_eq (A := A) k
+  obtain ⟨u, hu, c, hc, h⟩ := exists_isUnit_forall_apply_eq A k
   exact nhds_basis_isRationalSubset_of_isUnit hu hc h x
 
 include k in
@@ -312,7 +306,7 @@ theorem exists_finite_isRationalSubset_refinement {ι : Type*} (W : ι → Set (
     (ho : ∀ i, IsOpen (W i)) (hc : ⋃ i, W i = univ) :
     ∃ S : Finset (Set (Spectrum A)), (∀ U ∈ S, IsRationalSubset U ∧ ∃ i, U ⊆ W i) ∧
       ⋃ U ∈ S, interior U = univ := by
-  obtain ⟨u, hu, c, hc₁, h⟩ := exists_isUnit_forall_apply_eq (A := A) k
+  obtain ⟨u, hu, c, hc₁, h⟩ := exists_isUnit_forall_apply_eq A k
   obtain ⟨S, hS, hcov⟩ :=
     exists_finite_isRationalSubset_refinement_of_isCompact hu hc₁ h ho isCompact_univ hc.ge
   exact ⟨S, hS, eq_univ_of_univ_subset hcov⟩

@@ -90,9 +90,11 @@ theorem eq_of_toSpa_eq {u : A} {c : ℝ} (hu : IsUnit u) (hc : c < 1) {x y : Spe
     (h : x.toSpa hx = y.toSpa hy) : x = y := by
   have hle (a b : A) : x a ≤ x b ↔ y a ≤ y b := by rw [← vle_toSpa x hx, h, vle_toSpa]
   refine ext fun a ↦ le_antisymm (not_lt.mp fun hlt ↦ ?_) (not_lt.mp fun hlt ↦ ?_)
-  · obtain ⟨b, v, -, hb, hv⟩ := exists_isUnit_apply_lt_apply_lt hu hc hyu hxu hlt
+  · obtain ⟨b, v, -, hb, hv⟩ :=
+      MulRingSeminorm.exists_isUnit_apply_lt_apply_lt hu hc hyu hxu hlt
     exact hv.not_ge ((hle b v).mpr hb.le)
-  · obtain ⟨b, v, -, hb, hv⟩ := exists_isUnit_apply_lt_apply_lt hu hc hxu hyu hlt
+  · obtain ⟨b, v, -, hb, hv⟩ :=
+      MulRingSeminorm.exists_isUnit_apply_lt_apply_lt hu hc hxu hyu hlt
     exact hv.not_ge ((hle b v).mp hb.le)
 
 /-- If a unit has the same value `c < 1` at every point of `M(A)`, the map `M(A) → Spa(A, A⁺)` is

@@ -21,6 +21,9 @@ norm on *one* scalar of norm strictly between zero and one to define a point. In
 over the p-adics one can normalize at p. The completed residue field contains the base
 field isometrically and inherits ultrametricity from it.
 
+Over a nontrivially normed field some scalar gives a unit with the same value `c < 1` at every point
+(`TauCeti.Spectrum.exists_isUnit_forall_apply_eq`).
+
 ## References
 
 * J. Anschütz, G. Bosco, A.-C. Le Bras, J. E. Rodríguez Camargo and P. Scholze,
@@ -44,6 +47,15 @@ variable {k : Type*} [NormedField k] [Algebra k A] [IsBoundedSMul k A]
 @[simp]
 theorem apply_algebraMap (x : Spectrum A) (c : k) : x (algebraMap k A c) = ‖c‖ := by
   simpa using DFunLike.congr_fun (comap (algebraMap k A) isBounded_algebraMap x).eq_normPoint c
+
+variable (A) in
+/-- Over a nontrivially normed field some scalar gives a unit with the same value `c < 1` at every
+point. -/
+theorem exists_isUnit_forall_apply_eq (K : Type*) [NontriviallyNormedField K] [Algebra K A]
+    [IsBoundedSMul K A] : ∃ u : A, IsUnit u ∧ ∃ c < (1 : ℝ), ∀ x : Spectrum A, x u = c := by
+  obtain ⟨c, hc₀, hc⟩ := NormedField.exists_norm_lt_one K
+  exact ⟨algebraMap K A c, (isUnit_iff_ne_zero.mpr (norm_pos_iff.mp hc₀)).map _, ‖c‖, hc,
+    fun x ↦ x.apply_algebraMap c⟩
 
 /-- Continuity and normalization at a single topologically nilpotent nonzero scalar
 characterize the multiplicative seminorms in the Berkovich spectrum. -/

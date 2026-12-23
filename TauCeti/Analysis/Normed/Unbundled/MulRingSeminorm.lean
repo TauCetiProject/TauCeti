@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.Normed.Unbundled.RingSeminorm
 public import Mathlib.Topology.Algebra.UniformRing
 
+import TauCeti.Algebra.Group.Units.Basic
+import TauCeti.Algebra.Order.Archimedean.Basic
 import TauCeti.Algebra.Order.Ring.IsPowMul
 
 /-!
@@ -30,6 +32,11 @@ spectra.
 Every multiplicative ring seminorm can be viewed as a `RingSeminorm`
 (`MulRingSeminorm.toRingSeminorm`), is power-multiplicative (`MulRingSeminorm.isPowMul`), and
 vanishes on nilpotent elements (`MulRingSeminorm.eq_zero_of_isNilpotent`).
+
+Upper bounds at a unit and at its inverse determine the value at the unit
+(`MulRingSeminorm.apply_eq_of_apply_le_of_apply_inv_le`). Two multiplicative seminorms that have the
+same value `c < 1` at a unit are separated by comparisons of an element with a unit
+(`MulRingSeminorm.exists_isUnit_apply_lt_apply_lt`).
 -/
 
 public section
@@ -166,6 +173,29 @@ theorem isPowMul (α : MulRingSeminorm R) : IsPowMul α :=
 /-- Every multiplicative ring seminorm vanishes on nilpotent elements. -/
 theorem eq_zero_of_isNilpotent (α : MulRingSeminorm R) {x : R} (hx : IsNilpotent x) : α x = 0 :=
   α.isPowMul.eq_zero_of_isNilpotent (map_zero α) hx
+
+variable {F : Type*} [FunLike F R ℝ] [MulRingSeminormClass F R ℝ]
+
+/-- A multiplicative seminorm that is at most `c` at a unit and at most `c⁻¹` at its inverse has the
+value `c` at the unit. -/
+theorem apply_eq_of_apply_le_of_apply_inv_le (x : F) {u : Rˣ} {c : ℝ}
+    (h : x (u : R) ≤ c) (h' : x ((u⁻¹ : Rˣ) : R) ≤ c⁻¹) : x (u : R) = c := by
+  have hpos : 0 < x (u : R) := (apply_nonneg x _).lt_of_ne' (u.isUnit.map x).ne_zero
+  refine h.antisymm ((inv_le_inv₀ hpos (hpos.trans_le h)).mp ?_)
+  simpa only [map_units_inv] using h'
+
+/-- Suppose that a unit has the same value `c < 1` under two multiplicative seminorms `x` and `y`.
+If `x a < y a`, then some `b` and some unit `v` satisfy `x b < x v` and `y v < y b`. -/
+theorem exists_isUnit_apply_lt_apply_lt {x y : F} {u a : R} {c : ℝ} (hu : IsUnit u)
+    (hc : c < 1) (hx : x u = c) (hy : y u = c) (h : x a < y a) :
+    ∃ b v : R, IsUnit v ∧ x b < x v ∧ y v < y b := by
+  have hc₀ : 0 < c := hx ▸ (apply_nonneg x u).lt_of_ne' (hu.map x).ne_zero
+  obtain ⟨u, rfl⟩ := hu
+  have hpow (z : F) (hz : z (u : R) = c) (m : ℤ) : z ((u ^ m : Rˣ) : R) = c ^ m := by
+    simpa using Units.map_val_zpow (g := z) (v := Units.mk0 c hc₀.ne') hz m
+  obtain ⟨n, m, -, hl, hr⟩ := TauCeti.exists_pow_lt_zpow_lt_pow (apply_nonneg x a) h hc₀ hc
+  exact ⟨a ^ n, (u ^ m : Rˣ), (u ^ m).isUnit, by rwa [map_pow, hpow x hx],
+    by rwa [map_pow, hpow y hy]⟩
 
 end Ring
 

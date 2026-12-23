@@ -70,7 +70,7 @@ theorem spectrum_apply_T_zpow (y : Spectrum (WeightedLaurentCompletion A r)) (n 
         ‖(1 : A)‖ * (r ^ m) ^ k := by
     rw [← Units.val_pow_eq_pow_val, ← zpow_natCast, ← zpow_mul, norm_T_zpow, zpow_mul,
       zpow_natCast]
-  exact y.apply_eq_of_forall_norm_pow_le (zpow_pos Fact.out n) (hbound n) fun k ↦ by
+  exact y.apply_eq_of_forall_norm_pow_le (hbound n) fun k ↦ by
     simpa only [zpow_neg] using hbound (-n) k
 
 /-- Every point `y` of the Berkovich spectrum of `A((T))_r` satisfies `y(T) = r`. -/

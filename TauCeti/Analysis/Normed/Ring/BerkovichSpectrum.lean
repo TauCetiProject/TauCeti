@@ -13,7 +13,6 @@ public import Mathlib.Topology.Metrizable.Urysohn
 public import Mathlib.Topology.Order.Compact
 public import TauCeti.Analysis.Normed.Ring.Completion
 
-import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.Algebra.Order.Archimedean.Basic
 import TauCeti.Analysis.Normed.Group.Seminorm
 
@@ -45,8 +44,6 @@ it directly.
   value at `a` of every point by `c`.
 * `TauCeti.Spectrum.apply_eq_of_forall_norm_pow_le`: such bounds for a unit with `c` and for its
   inverse with `c⁻¹` give the unit the value `c` at every point.
-* `TauCeti.Spectrum.exists_isUnit_apply_lt_apply_lt`: two points with the same value `c < 1` at a
-  unit are separated by comparisons with a unit.
 * `TauCeti.Spectrum.ofIsBoundedWrt`: a multiplicative seminorm bounded by a constant
   multiple of the norm is a point; by the power trick
   (`RingHom.isBoundedWrt_norm_iff`) the bounded points of Berkovich's definition are exactly
@@ -145,42 +142,25 @@ theorem apply_le_norm (x : Spectrum A) (a : A) : x a ≤ ‖a‖ :=
   x.apply_le_norm' a
 
 /-- If the norms of the powers of `a` grow at most like `cⁿ`, every point is at most `c` at `a`. -/
-theorem apply_le_of_forall_norm_pow_le (x : Spectrum A) {a : A} {c C : ℝ} (hc : 0 < c)
-    (h : ∀ n : ℕ, ‖a ^ n‖ ≤ C * c ^ n) : x a ≤ c :=
-  le_of_forall_pow_two_pow_le hc fun j ↦ by
+theorem apply_le_of_forall_norm_pow_le (x : Spectrum A) {a : A} {c C : ℝ}
+    (h : ∀ n : ℕ, ‖a ^ n‖ ≤ C * c ^ n) : x a ≤ c := by
+  have hC : 1 ≤ C := by simpa using (x.apply_le_norm _).trans (h 0)
+  have hle : x a ≤ C * c := by simpa using (x.apply_le_norm _).trans (h 1)
+  have hc : 0 ≤ c :=
+    (mul_nonneg_iff_of_pos_left (one_pos.trans_le hC)).mp ((apply_nonneg x a).trans hle)
+  rcases hc.eq_or_lt with rfl | hc
+  · simpa using hle
+  · refine le_of_forall_pow_two_pow_le (m := C) hc fun j ↦ ?_
     rw [← map_pow]
     exact (x.apply_le_norm _).trans (h _)
 
-/-- A point that is at most `c` at a unit and at most `c⁻¹` at its inverse has the value `c` at the
-unit. -/
-theorem apply_eq_of_apply_le_of_apply_inv_le (x : Spectrum A) {u : Aˣ} {c : ℝ}
-    (h : x (u : A) ≤ c) (h' : x ((u⁻¹ : Aˣ) : A) ≤ c⁻¹) : x (u : A) = c := by
-  have hmul : x (u : A) * x ((u⁻¹ : Aˣ) : A) = 1 := by rw [← map_mul, Units.mul_inv, map_one]
-  have hpos : 0 < x (u : A) :=
-    (apply_nonneg x _).lt_of_ne (left_ne_zero_of_mul_eq_one hmul).symm
-  refine h.antisymm ((inv_le_inv₀ hpos (hpos.trans_le h)).mp ?_)
-  rwa [← eq_inv_of_mul_eq_one_right hmul]
-
 /-- If the norms of the powers of a unit grow at most like `cⁿ`, and those of its inverse at most
 like `c⁻ⁿ`, the unit has the value `c` at every point. -/
-theorem apply_eq_of_forall_norm_pow_le (x : Spectrum A) {u : Aˣ} {c C D : ℝ} (hc : 0 < c)
+theorem apply_eq_of_forall_norm_pow_le (x : Spectrum A) {u : Aˣ} {c C D : ℝ}
     (h : ∀ n : ℕ, ‖(u : A) ^ n‖ ≤ C * c ^ n)
     (h' : ∀ n : ℕ, ‖((u⁻¹ : Aˣ) : A) ^ n‖ ≤ D * c⁻¹ ^ n) : x (u : A) = c :=
-  x.apply_eq_of_apply_le_of_apply_inv_le (x.apply_le_of_forall_norm_pow_le hc h)
-    (x.apply_le_of_forall_norm_pow_le (inv_pos.mpr hc) h')
-
-/-- Suppose that a unit has the same value `c < 1` at two points `x` and `y`. If `x a < y a`, then
-some `b` and some unit `v` satisfy `x b < x v` and `y v < y b`. -/
-theorem exists_isUnit_apply_lt_apply_lt {x y : Spectrum A} {u a : A} {c : ℝ} (hu : IsUnit u)
-    (hc : c < 1) (hx : x u = c) (hy : y u = c) (h : x a < y a) :
-    ∃ b v : A, IsUnit v ∧ x b < x v ∧ y v < y b := by
-  have hc₀ : 0 < c := hx ▸ (apply_nonneg x u).lt_of_ne (hu.map x).ne_zero.symm
-  obtain ⟨u, rfl⟩ := hu
-  have hpow (z : Spectrum A) (hz : z (u : A) = c) (m : ℤ) : z ((u ^ m : Aˣ) : A) = c ^ m := by
-    simpa using Units.map_val_zpow (g := z) (v := Units.mk0 c hc₀.ne') hz m
-  obtain ⟨n, m, -, hl, hr⟩ := exists_pow_lt_zpow_lt_pow (apply_nonneg x a) h hc₀ hc
-  exact ⟨a ^ n, (u ^ m : Aˣ), (u ^ m).isUnit, by rwa [map_pow, hpow x hx],
-    by rwa [map_pow, hpow y hy]⟩
+  MulRingSeminorm.apply_eq_of_apply_le_of_apply_inv_le x (x.apply_le_of_forall_norm_pow_le h)
+    (x.apply_le_of_forall_norm_pow_le h')
 
 /-- A ring with a point in its Berkovich spectrum has `1 ≤ ‖1‖`. -/
 theorem one_le_norm_one (x : Spectrum A) : 1 ≤ ‖(1 : A)‖ := by

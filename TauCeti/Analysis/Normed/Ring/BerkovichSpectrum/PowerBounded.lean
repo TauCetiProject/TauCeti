@@ -34,7 +34,7 @@ theorem apply_le_one_of_isPowerBounded {A : Type*} [SeminormedRing A] {ϖ a : A}
     (hϖ : Huber.IsPseudoUniformizer ϖ) (ha : Huber.IsPowerBounded a) (x : Spectrum A) :
     x a ≤ 1 := by
   obtain ⟨C, hC⟩ := hϖ.isBounded_iff_forall_norm_le.mp (Huber.isPowerBounded_iff.mp ha)
-  exact x.apply_le_of_forall_norm_pow_le one_pos fun n ↦ by
+  exact x.apply_le_of_forall_norm_pow_le fun n ↦ by
     simpa only [one_pow, mul_one] using hC _ (Set.mem_range_self n)
 
 end TauCeti.Spectrum
