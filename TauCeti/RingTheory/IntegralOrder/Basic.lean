@@ -271,6 +271,14 @@ theorem IsOrder.ambientBasis_apply {ι : Type*} {Λ : Subalgebra R E} (h : IsOrd
     (b : Basis ι R Λ) (i : ι) : h.ambientBasis b i = b i :=
   congrFun (h.coe_ambientBasis b) i
 
+/-- The coordinates of an element of the order in `IsOrder.ambientBasis` are the images in `F` of
+its coordinates in the given `R`-basis. -/
+@[simp]
+theorem IsOrder.ambientBasis_repr_apply {ι : Type*} [Finite ι] {Λ : Subalgebra R E}
+    (h : IsOrder F Λ) (b : Basis ι R Λ) (x : Λ) (i : ι) :
+    (h.ambientBasis b).repr (x : E) i = algebraMap R F (b.repr x i) :=
+  b.ofFractionRingOfSpan_repr_apply Λ.val.toLinearMap _ _ x i
+
 /-- **Orders over a principal ideal domain are free.** The rank is the dimension of the ambient
 algebra, by `Submodule.IsFullLattice.finrank_eq`. -/
 theorem IsOrder.free [IsPrincipalIdealRing R] {Λ : Subalgebra R E} (h : IsOrder F Λ) :

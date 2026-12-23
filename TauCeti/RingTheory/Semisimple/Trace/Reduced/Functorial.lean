@@ -114,11 +114,15 @@ theorem semisimpleReducedTrace_op [CharZero F] (b : B) :
   refine semisimpleReducedTrace_eq_of_isAtom
     (e := (opLinearEquiv F : B ≃ₗ[F] Bᵐᵒᵖ).toLinearMap) (opLinearEquiv F).injective hI
     ((TwoSidedIdeal.opOrderIso.isAtom_iff I).mpr hI) (fun y ↦ ?_) (fun y _ ↦ ?_)
-    (fun y _ ↦ Algebra.trace_lmul_op nondegenerate_regularTraceForm y) hx
-  · rw [TwoSidedIdeal.opOrderIso_apply, TwoSidedIdeal.mem_op_iff]
-    exact ⟨fun hy ↦ ⟨unop y, hy, op_unop y⟩, by rintro ⟨z, hz, rfl⟩; exact hz⟩
-  · simp only [Subalgebra.mem_center_iff]
-    exact ⟨fun H z ↦ (op_injective (H (op z))).symm, fun H z ↦ unop_injective (H (unop z)).symm⟩
+    (fun y _ ↦ ?_) hx
+  · simp only [TwoSidedIdeal.opOrderIso_apply, TwoSidedIdeal.mem_op_iff,
+      LinearEquiv.coe_toLinearMap, coe_opLinearEquiv]
+    exact ⟨fun hy ↦ ⟨unop y, hy, op_unop y⟩, by rintro ⟨z, hz, rfl⟩; rwa [unop_op]⟩
+  · simp only [Subalgebra.mem_center_iff, LinearEquiv.coe_toLinearMap, coe_opLinearEquiv,
+      op_surjective.forall, ← op_mul, op_inj]
+    exact forall_congr' fun _ ↦ eq_comm
+  · rw [LinearEquiv.coe_toLinearMap, coe_opLinearEquiv]
+    exact Algebra.trace_lmul_op nondegenerate_regularTraceForm y
 
 /-- **The reduced trace is invariant under involutions** which are linear over the base field. -/
 @[simp]

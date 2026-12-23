@@ -16,11 +16,13 @@ import TauCeti.RingTheory.Semisimple.Trace.Reduced.Functorial
 /-!
 # Integrality of the reduced trace of a semisimple algebra
 
-Let `F` be a field of characteristic zero which is an algebra over a commutative ring `R`, and `B` a
-finite-dimensional semisimple `F`-algebra. The reduced trace of an element of `B` integral over `R`
-is integral over `R` (`TauCeti.Algebra.isIntegral_semisimpleReducedTrace`). For a simple algebra it
-is the trace from the centre of the reduced trace over the centre, which is integral by the central
-simple case, and the general case follows by the Wedderburn-Artin theorem.
+Let `F` be a field which is an algebra over a commutative ring `R`, and `B` a finite-dimensional
+semisimple `F`-algebra. The reduced trace of an element of `B` integral over `R` is integral over
+`R` (`TauCeti.Algebra.isIntegral_semisimpleReducedTrace`). For a simple algebra whose degree is
+nonzero in `F` it is the trace from the centre of the reduced trace over the centre, which is
+integral by the central simple case. If the degree is zero in `F`, then
+`TauCeti.Algebra.semisimpleReducedTrace` is zero by definition. The general case follows by the
+Wedderburn-Artin theorem.
 -/
 
 public section
@@ -30,7 +32,7 @@ open Module
 namespace TauCeti.Algebra
 
 variable {R F B : Type*} [CommRing R] [Field F] [Algebra R F] [Ring B] [Algebra F B] [Algebra R B]
-  [IsScalarTower R F B] [FiniteDimensional F B] [CharZero F]
+  [IsScalarTower R F B] [FiniteDimensional F B]
 
 /-- The simple case of `isIntegral_semisimpleReducedTrace`, by passing to the centre. -/
 private theorem isIntegral_semisimpleReducedTrace_of_isSimpleRing [IsSimpleRing B] {b : B}
@@ -48,12 +50,16 @@ private theorem isIntegral_semisimpleReducedTrace_of_isSimpleRing [IsSimpleRing 
   have : FiniteDimensional F Z :=
     .of_injective (IsScalarTower.toAlgHom F Z B).toLinearMap Subtype.val_injective
   have : FiniteDimensional Z B := Module.Finite.of_restrictScalars_finite F Z B
-  rw [semisimpleReducedTrace_eq_trace_reducedTrace Z]
-  exact Algebra.isIntegral_trace (isIntegral_reducedTrace hb)
+  by_cases hdeg : (deg Z B : F) = 0
+  · -- The definition of the reduced trace inverts the degree, and `0⁻¹ = 0` in `F`.
+    rw [semisimpleReducedTrace_eq_inv_deg_mul_trace_of_isScalarTower Z, hdeg, inv_zero, zero_mul]
+    exact isIntegral_zero
+  · rw [semisimpleReducedTrace_eq_trace_reducedTrace_of_ne_zero Z hdeg]
+    exact Algebra.isIntegral_trace (isIntegral_reducedTrace hb)
 
-/-- **Reduced traces of integral elements are integral.** Let `F` be a field of characteristic zero
-which is an algebra over `R`, and `B` a finite-dimensional semisimple `F`-algebra. The reduced trace
-of an element of `B` integral over `R` is integral over `R`. -/
+/-- **Reduced traces of integral elements are integral.** Let `F` be a field which is an algebra
+over `R`, and `B` a finite-dimensional semisimple `F`-algebra. The reduced trace of an element of
+`B` integral over `R` is integral over `R`. -/
 theorem isIntegral_semisimpleReducedTrace [IsSemisimpleRing B] {b : B} (hb : IsIntegral R b) :
     IsIntegral R (semisimpleReducedTrace F B b) := by
   classical

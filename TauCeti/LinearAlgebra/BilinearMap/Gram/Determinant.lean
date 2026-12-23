@@ -128,6 +128,10 @@ theorem gramDet_comp_eq_relIndex_sq_mul {D : Type*} [AddCommGroup D] {L' L : Sub
     (B : BilinForm R M) (f : L →ₗ[ℤ] M) (h : L' ≤ L) (b' : Basis ι ℤ L') (b : Basis ι ℤ L) :
     B.gramDet (f ∘ Submodule.inclusion h ∘ b') =
       (L'.toAddSubgroup.relIndex L.toAddSubgroup : R) ^ 2 * B.gramDet (f ∘ b) := by
+  -- `L'` and `L` are the submodules `L'.toAddSubgroup.toIntSubmodule` and
+  -- `L.toAddSubgroup.toIntSubmodule` up to definitional unfolding, so `b'` and `b` are bases of
+  -- these. The family `fun i ↦ ⟨b' i, _⟩` in `AddSubgroup.relIndex_eq_natAbs_det` is
+  -- `Submodule.inclusion h ∘ b'` by definition.
   have hidx : L'.toAddSubgroup.relIndex L.toAddSubgroup =
       (b.toMatrix (Submodule.inclusion h ∘ b')).det.natAbs :=
     (AddSubgroup.relIndex_eq_natAbs_det _ _ h b' b).trans <|

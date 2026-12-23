@@ -157,7 +157,7 @@ theorem semisimpleReducedTraceDiscr_algEquiv_comp [FiniteDimensional F B] [IsSem
 /-- **Regular and reduced trace discriminants of a central simple algebra.** The discriminant of a
 family of `m` elements for the trace of left multiplication is `(deg B) ^ m` times its reduced trace
 discriminant. -/
-theorem regularDiscr_eq_deg_pow_mul_semisimpleReducedTraceDiscr [CharZero F] [Algebra.IsCentral F B]
+theorem regularDiscr_eq_deg_pow_mul_semisimpleReducedTraceDiscr [Algebra.IsCentral F B]
     [IsSimpleRing B] [FiniteDimensional F B] (v : ι → B) :
     Algebra.regularDiscr F v =
       (deg F B : F) ^ Fintype.card ι * semisimpleReducedTraceDiscr F v := by
@@ -165,8 +165,10 @@ theorem regularDiscr_eq_deg_pow_mul_semisimpleReducedTraceDiscr [CharZero F] [Al
   congr 1
   ext i j
   rw [Matrix.smul_apply, Matrix.of_apply, Matrix.of_apply, Algebra.regularTraceForm_apply,
-    semisimpleReducedTrace_eq_reducedTrace, smul_eq_mul, lmul_eq_lsmul, lsmul_eq_mulLeft,
-    trace_mulLeft_eq_deg_mul_reducedTrace]
+    smul_eq_mul, lmul_eq_lsmul, lsmul_eq_mulLeft, trace_mulLeft_eq_deg_mul_reducedTrace]
+  by_cases hdeg : (deg F B : F) = 0
+  · rw [hdeg, zero_mul, zero_mul]
+  · rw [semisimpleReducedTrace_eq_reducedTrace_of_ne_zero hdeg]
 
 /-- **The reduced trace discriminant of a basis is nonzero**, for a semisimple algebra over a field
 of characteristic zero. -/
