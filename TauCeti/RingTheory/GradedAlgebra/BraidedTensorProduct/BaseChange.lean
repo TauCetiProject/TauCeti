@@ -80,8 +80,7 @@ private theorem baseChangeLinearEquiv_tmul (s : S) (a : A) (b : B) :
   simp [baseChangeLinearEquiv]
 
 include hχ in
-/-- The linear isomorphism is multiplicative, since it is the scalar extension of the homomorphism
-given by the universal property of the braided tensor product. -/
+/-- The linear isomorphism `baseChangeLinearEquiv` is multiplicative. -/
 private theorem baseChangeLinearEquiv_mul (x y : S ⊗[R] BraidedTensorProduct R 𝒜 ℬ χ) :
     baseChangeLinearEquiv 𝒜 ℬ χ χ' (x * y) =
       baseChangeLinearEquiv 𝒜 ℬ χ χ' x * baseChangeLinearEquiv 𝒜 ℬ χ χ' y := by
@@ -92,6 +91,7 @@ private theorem baseChangeLinearEquiv_mul (x y : S ⊗[R] BraidedTensorProduct R
     Algebra.compHom _ (algebraMap R S)
   have : IsScalarTower R S (BraidedTensorProduct S 𝒜' ℬ' χ') :=
     .of_algebraMap_eq fun _ ↦ rfl
+  -- the homomorphism given by the universal property of the braided tensor product
   let F : BraidedTensorProduct R 𝒜 ℬ χ →ₐ[R] BraidedTensorProduct S 𝒜' ℬ' χ' :=
     lift 𝒜 ℬ χ (((includeLeft 𝒜' ℬ' χ').restrictScalars R).comp Algebra.TensorProduct.includeRight)
       (((includeRight 𝒜' ℬ' χ').restrictScalars R).comp Algebra.TensorProduct.includeRight)
@@ -101,6 +101,7 @@ private theorem baseChangeLinearEquiv_mul (x y : S ⊗[R] BraidedTensorProduct R
         rw [includeRight_mul_includeLeft_of_mem 𝒜' ℬ' χ'
           (Submodule.tmul_mem_baseChange_of_mem 1 ha) (Submodule.tmul_mem_baseChange_of_mem 1 hb),
           hχ, algebraMap_smul]
+  -- the linear isomorphism is the scalar extension of `F`, hence multiplicative
   have hF : (baseChangeLinearEquiv 𝒜 ℬ χ χ').toLinearMap =
       (AlgHom.liftEquiv R S _ _ F).toLinearMap := by
     refine LinearMap.ext_one_tmul fun z ↦ ?_
@@ -271,7 +272,8 @@ theorem mapGraded_comp_baseChangeGraded {A' B' : Type*} [Semiring A'] [Algebra R
   GradedAlgHom.coe_toAlgHom_injective <| by
     simpa [GradedAlgHom.comp_toAlgHom] using mapBigraded_comp_baseChangeEquiv 𝒜 ℬ hχ f g
 
-/-- The base change `S ⊗ C → (S ⊗ A) ⊗_χ' (S ⊗ B)` of a graded homomorphism `C → A ⊗_χ B`. -/
+/-- The base change `S ⊗ C → (S ⊗ A) ⊗_χ' (S ⊗ B)` of a graded homomorphism `C → A ⊗_χ B`, for the
+bicharacter `χ'` with values in `S` obtained from `χ`. -/
 def baseChangeHom (Δ : 𝒞 →ₐᵍ[R] grading 𝒜 ℬ χ) :
     (fun i ↦ (𝒞 i).baseChange S) →ₐᵍ[S]
       grading (fun i ↦ (𝒜 i).baseChange S) (fun j ↦ (ℬ j).baseChange S) χ' :=
@@ -303,13 +305,12 @@ theorem baseChangeHom_injective
     (GradedAlgHom.cancel_left (f := baseChangeGraded 𝒜 ℬ hχ)
       (baseChangeEquiv 𝒜 ℬ hχ).injective).mp h
 
-/-- **Descent of a coproduct.** Suppose that `A ⊗_χ B → S ⊗ (A ⊗_χ B)` is injective, and let `Δ` be
-a graded homomorphism from `S ⊗ C` to the braided tensor product of `S ⊗ A` and `S ⊗ B`. If `C` is
-generated as an algebra by elements `x i` such that `Δ (1 ⊗ x i)` comes from an element `y i` of
-`A ⊗_χ B`, then `Δ` is the base change of a graded homomorphism `C → A ⊗_χ B`, which sends `x i` to
-`y i`. The `x i` need not be homogeneous. The homomorphism is unique by `baseChangeHom_injective`.
-
-This is `GradedAlgHom.exists_baseChange_eq_of_injective`, transported along `baseChangeEquiv`. -/
+/-- **Descent of a coproduct.** Let `χ'` be the bicharacter with values in `S` obtained from `χ`.
+Suppose that `A ⊗_χ B → S ⊗ (A ⊗_χ B)` is injective, and let `Δ` be a graded homomorphism
+`S ⊗ C → (S ⊗ A) ⊗_χ' (S ⊗ B)`. If `C` is generated as an algebra by elements `x i` such that
+`Δ (1 ⊗ x i)` is the image of `1 ⊗ y i` under `baseChangeEquiv`, for elements `y i` of `A ⊗_χ B`,
+then `Δ` is the base change of a graded homomorphism `C → A ⊗_χ B`, which sends `x i` to `y i`. The
+`x i` need not be homogeneous. The homomorphism is unique by `baseChangeHom_injective`. -/
 theorem exists_baseChangeHom_eq_of_injective
     (hinj : Function.Injective (Algebra.TensorProduct.includeRight :
       BraidedTensorProduct R 𝒜 ℬ χ →ₐ[R] S ⊗[R] BraidedTensorProduct R 𝒜 ℬ χ))
@@ -319,6 +320,7 @@ theorem exists_baseChangeHom_eq_of_injective
     {y : κ → BraidedTensorProduct R 𝒜 ℬ χ}
     (h : ∀ i, Δ (1 ⊗ₜ x i) = baseChangeEquiv 𝒜 ℬ hχ (1 ⊗ₜ y i)) :
     ∃ Δ₀ : 𝒞 →ₐᵍ[R] grading 𝒜 ℬ χ, baseChangeHom hχ Δ₀ = Δ ∧ ∀ i, Δ₀ (x i) = y i := by
+  -- descend the composite of `Δ` with the inverse of `baseChangeEquiv`
   obtain ⟨Δ₀, hΔ₀, hy⟩ := GradedAlgHom.exists_baseChange_eq_of_injective hinj
     ((baseChangeSymmGraded 𝒜 ℬ hχ).comp Δ) hx (y := y) fun i ↦ by
       rw [GradedAlgHom.comp_apply, h, baseChangeSymmGraded_apply, AlgEquiv.symm_apply_apply]

@@ -16,8 +16,8 @@ import TauCeti.Algebra.GradedFunLike
 
 Let `S` be a commutative algebra over a commutative semiring `R`. Mathlib grades the base change
 `S ⊗ A` of a graded `R`-algebra by the submodules `S ⊗ 𝒜 i`, and `GradedAlgHom.liftEquiv` is the
-adjunction between base change and restriction of scalars. This file uses the adjunction to define
-the base change of a homomorphism of graded algebras, and proves a descent criterion.
+adjunction between base change and restriction of scalars. This file defines the base change of a
+homomorphism of graded algebras, and proves a descent criterion.
 
 ## Main definitions
 
@@ -89,10 +89,7 @@ theorem baseChange_injective
 homomorphism `S ⊗ A → S ⊗ B` of graded `S`-algebras. If `A` is generated as an algebra by elements
 `x i` such that `φ (1 ⊗ x i) = 1 ⊗ y i` for elements `y i` of `B`, then `φ` is the base change of a
 homomorphism `A → B` of graded `R`-algebras, which sends `x i` to `y i`. The `x i` need not be
-homogeneous. By `GradedAlgHom.baseChange_injective` the homomorphism `A → B` is unique.
-
-The homomorphism of algebras comes from `AlgHom.range_comp_left_eq_of_adjoin_eq_top`, and it
-preserves degrees by `Graded.map_mem_iff_of_injective`. -/
+homogeneous. By `GradedAlgHom.baseChange_injective` the homomorphism `A → B` is unique. -/
 theorem exists_baseChange_eq_of_injective
     (hinj : Function.Injective (Algebra.TensorProduct.includeRight : B →ₐ[R] S ⊗[R] B))
     (φ : (fun i ↦ (𝒜 i).baseChange S) →ₐᵍ[S] fun i ↦ (ℬ i).baseChange S)
@@ -101,6 +98,7 @@ theorem exists_baseChange_eq_of_injective
     ∃ f : 𝒜 →ₐᵍ[R] ℬ, f.baseChange S = φ ∧ ∀ i, f (x i) = y i := by
   -- the homomorphism `A → S ⊗ B` corresponding to `φ`
   let ψ := (liftEquiv 𝒜 fun i ↦ (ℬ i).baseChange S).symm φ
+  -- it factors through `B → S ⊗ B`, as it does so on the generators `x i`
   have hψ_mem : ψ.toAlgHom ∈ Set.range fun g : A →ₐ[R] B ↦
       (Algebra.TensorProduct.includeRight : B →ₐ[R] S ⊗[R] B).comp g := by
     rw [AlgHom.range_comp_left_eq_of_adjoin_eq_top _ hinj hx]
@@ -113,7 +111,8 @@ theorem exists_baseChange_eq_of_injective
   have hinj' : Function.Injective (includeRight S ℬ) := fun a b hab ↦ hinj <| by
     simpa only [includeRight_apply, Algebra.TensorProduct.includeRight_apply] using hab
   refine ⟨{ toAlgHom := g, map_mem := fun {i a} ha ↦ ?_ }, ?_, fun i ↦ hinj ?_⟩
-  · refine (Graded.map_mem_iff_of_injective (includeRight S ℬ) hinj').mp ?_
+  · -- `g` preserves degrees, since `B → S ⊗ B` is injective and preserves them
+    refine (Graded.map_mem_iff_of_injective (includeRight S ℬ) hinj').mp ?_
     rw [includeRight_apply]
     exact (hg_apply a).symm ▸ φ.map_mem (Submodule.tmul_mem_baseChange_of_mem 1 ha)
   · refine (liftEquiv 𝒜 fun i ↦ (ℬ i).baseChange S).symm.injective (GradedAlgHom.ext fun a ↦ ?_)
