@@ -392,8 +392,10 @@ theorem VariableChange.IsDescentCocycle.exists_notMem_and_smul_map_eq_map
   obtain ⟨f, hf, m, n, hmn, hm⟩ := TauCeti.Amitsur.exists_notMem_and_mul_eq_algebraMap C.u.isUnit
     (by
       have h := congrArg (fun C ↦ (C.u : S ⊗[R] (S ⊗[R] S))) (isDescentCocycle_iff.mp hC)
-      simpa only [mul_def, Units.val_mul, coe_evalPair_u,
-        AlgHom.productMap_includeLeft_includeRight_comp,
+      have key (g : S →ₐ[R] S ⊗[R] S) : productMap includeLeft (includeRight.comp g) =
+          Algebra.TensorProduct.map (.id R S) g := by
+        ext <;> simp
+      simpa only [mul_def, Units.val_mul, coe_evalPair_u, key,
         AlgHom.productMap_comp_includeLeft_includeRight] using h) hI
   refine ⟨f, hf, fun R' _ _ _ ↦ ?_⟩
   refine exists_smul_map_eq_map hC hW _ (isUnit_of_mul_isUnit_left (y := includeRight n) ?_) hm

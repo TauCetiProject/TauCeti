@@ -210,9 +210,10 @@ theorem exists_tmul_one_sub_one_tmul_eq {R S : Type*} [CommRing R] [CommRing S] 
         productMap (includeRight.comp includeLeft) (includeRight.comp includeRight) c =
       productMap (includeLeft : S →ₐ[R] S ⊗[R] (S ⊗[R] S)) (includeRight.comp includeRight) c) :
     ∃ b : S, b ⊗ₜ 1 - 1 ⊗ₜ b = c := by
-  rw [AlgHom.productMap_includeLeft_includeRight_comp,
-    AlgHom.productMap_comp_includeLeft_includeRight,
-    AlgHom.productMap_includeLeft_includeRight_comp] at h
+  have key (g : S →ₐ[R] S ⊗[R] S) :
+      productMap includeLeft (includeRight.comp g) = map (.id R S) g := by
+    ext <;> simp
+  rw [key, key, AlgHom.productMap_comp_includeLeft_includeRight] at h
   refine exists_includeLeftSubRight_eq c ?_
   rw [AlgHom.lTensor_toLinearMap_apply, AlgHom.lTensor_toLinearMap_apply, ← h,
     includeRight_apply]

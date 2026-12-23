@@ -91,9 +91,6 @@ ones, so the public `LinearMap.baseChange` API applies.
 * `AlgHom.productMap_comp_includeLeft_includeRight`: an algebra map `g` out of `H₁ ⊗[R] H₂` is
   the `productMap` of its restrictions along the two canonical inclusions; `H₁` and `H₂` need not
   be commutative.
-* `AlgHom.productMap_includeLeft_includeRight_comp`: the product map of `a ↦ a ⊗ 1` and
-  `b ↦ 1 ⊗ g b` is `id ⊗ g`. In the tensor cube of an algebra, this identifies the maps given by the
-  first and second, or first and third, coordinates with the insertions of a tensor factor `1`.
 * `Algebra.TensorProduct.mulLeft_map`, `Algebra.TensorProduct.mulLeft_map_includeRight`:
   naturality of tensor multiplication and cancellation of an inserted middle factor `1`.
 * `Algebra.TensorProduct.map_rTensor_eq_rTensor_lTensor`: `g ⊗ φ` after `f ⊗ id` is
@@ -753,17 +750,6 @@ theorem productMap_comp_includeLeft_includeRight (g : H₁ ⊗[R] H₂ →ₐ[R]
     Algebra.TensorProduct.productMap (g.comp Algebra.TensorProduct.includeLeft)
         (g.comp Algebra.TensorProduct.includeRight) = g :=
   Algebra.TensorProduct.ext' fun _ _ ↦ by simp [← map_mul]
-
-/-- The product map of the first inclusion and of an algebra map followed by the second inclusion is
-the base change of the algebra map. -/
-@[simp]
-theorem productMap_includeLeft_includeRight_comp {R A B C : Type*} [CommSemiring R]
-    [CommSemiring A] [Algebra R A] [Semiring B] [Algebra R B] [CommSemiring C] [Algebra R C]
-    (g : B →ₐ[R] C) :
-    Algebra.TensorProduct.productMap (Algebra.TensorProduct.includeLeft : A →ₐ[R] A ⊗[R] C)
-        (Algebra.TensorProduct.includeRight.comp g) =
-      Algebra.TensorProduct.map (.id R A) g := by
-  ext <;> simp
 
 end ProductMap
 
