@@ -13,6 +13,7 @@ public import TauCeti.LinearAlgebra.SymmetricAlgebra.Homogeneous
 import Mathlib.Algebra.Polynomial.Eval.Degree
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 import TauCeti.LinearAlgebra.SymmetricAlgebra.GradedMap
+import TauCeti.RingTheory.GradedAlgebra.Homogenization
 
 /-!
 # The ideal of relations of a linear system in a field
@@ -191,8 +192,17 @@ private theorem lift_inv_smul_eq_zero_iff (ht : t ∈ V) (ht0 : t ≠ 0) (g : V 
     (x : SymmetricAlgebra k V) :
     SymmetricAlgebra.lift (t⁻¹ • V.subtype) x = 0 ↔
       SymmetricAlgebra.lift ((g ⟨t, ht⟩ : F)⁻¹ • (V.subtype ∘ₗ (g : V →ₗ[k] V))) x = 0 := by
-  obtain ⟨d, y, hy, hyw⟩ :=
-    SymmetricAlgebra.exists_mem_homogeneousSubmodule_lift_eq_pow_mul (K := F) ⟨t, ht⟩ x
+  -- homogenize `x` against `t`: a form `y` of degree `d` with the values of `x` where `t = 1`
+  obtain ⟨d, y, hy, hφ⟩ := TauCeti.GradedAlgebra.exists_mem_grade_and_forall_map_eq_of_mem_one
+    (TauCeti.SymmetricAlgebra.homogeneousSubmodule k V)
+    (TauCeti.SymmetricAlgebra.ι_mem_homogeneousSubmodule k V ⟨t, ht⟩) x
+  have hyw (w : V →ₗ[k] F) (hw : w ⟨t, ht⟩ ≠ 0) : SymmetricAlgebra.lift w y =
+      w ⟨t, ht⟩ ^ d * SymmetricAlgebra.lift ((w ⟨t, ht⟩)⁻¹ • w) x := by
+    rw [AlgHom.apply_eq_pow_mul_of_forall_ι_eq (SymmetricAlgebra.lift ((w ⟨t, ht⟩)⁻¹ • w))
+      (SymmetricAlgebra.lift w) (w ⟨t, ht⟩) (fun s ↦ by simp [mul_inv_cancel_left₀ hw]) hy]
+    congr 1
+    exact hφ (SymmetricAlgebra.lift ((w ⟨t, ht⟩)⁻¹ • w) : SymmetricAlgebra k V →+* F)
+      (by simp [hw])
   have hgt : (g ⟨t, ht⟩ : F) ≠ 0 := by
     simpa using g.injective.ne (show (⟨t, ht⟩ : V) ≠ 0 by simpa using ht0)
   have h₁ := hyw V.subtype ht0

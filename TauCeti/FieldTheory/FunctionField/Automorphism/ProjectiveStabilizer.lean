@@ -70,7 +70,9 @@ theorem comap_map_relationIdeal_riemannRochSpace_eq_iff (hF : IsFunctionField k 
         (SymmetricAlgebra.map k (g : riemannRochSpace D →ₗ[k] riemannRochSpace D)) =
       (riemannRochSpace D).relationIdeal ↔
       ∃ σ : F ≃ₐ[k] F, ∃ c : F, ∀ f : riemannRochSpace D, (g f : F) = c * σ f := by
-  obtain ⟨t, ht, ht0⟩ := Divisor.exists_mem_riemannRochSpace_ne_zero hF hex hdeg
+  obtain ⟨t, ht, ht0⟩ :=
+    (Submodule.ne_bot_iff _).mp
+      (Divisor.riemannRochSpace_ne_bot_of_genus_le_degree hF (D := D) (by omega))
   exact Submodule.comap_map_relationIdeal_eq_iff ht ht0
     (Divisor.adjoin_div_riemannRochSpace_eq_top hF hex hdeg ht0) g
 
@@ -110,8 +112,7 @@ theorem comap_map_relationIdeal_pluricanonical_eq_iff (n : ℕ)
         (riemannRochSpace (n • weilDifferentialDivisor hF hex hmem hω)) ?_
         ((Submodule.fg_iff_finiteDimensional _).mpr (finiteDimensional_riemannRochSpace hF _)) e
         fun f hf ↦ ?_
-      · exact (Submodule.ne_bot_iff _).mpr
-          (Divisor.exists_mem_riemannRochSpace_ne_zero hF hex hdeg')
+      · exact Divisor.riemannRochSpace_ne_bot_of_genus_le_degree hF (by omega)
       · obtain ⟨f', hf'⟩ :=
           ((pluricanonicalRepresentation hF hex hmem hω n).apply_bijective σ).surjective ⟨f, hf⟩
         have hff : (pluricanonicalRepresentation hF hex hmem hω n σ f' : F) = f :=
