@@ -96,13 +96,11 @@ private theorem IsHighestWeightVector.exists_mem_weightSpace_dotAction {lam : Du
     (mem_weightSpace _ _).mpr fun h ↦ by
       rw [LieSubalgebra.coe_bracket_of_module]
       exact hr.lie_eq_smul h
-  have hmap := map_weightSpace_eq_of_iSup_weightSpace_eq_top
-    ((LieSubmodule.Quotient.mk' B).restrictLie H) hO.iSup_weightSpace_eq_top (nu : H → K)
   obtain ⟨x, hx, hxr⟩ : r ∈ (weightSpace M (nu : H → K)).map
       ((LieSubmodule.Quotient.mk' B).restrictLie H) := by
-    rw [hmap]
-    obtain ⟨y, rfl⟩ := LieSubmodule.Quotient.surjective_mk' B r
-    exact ⟨hrw, y, rfl⟩
+    rwa [map_weightSpace_eq_of_iSup_weightSpace_eq_top
+      ((LieSubmodule.Quotient.mk' B).restrictLie H) (LieSubmodule.Quotient.surjective_mk' B)
+      hO.iSup_weightSpace_eq_top]
   simp only [LieModuleHom.coe_toLinearMap, LieModuleHom.coe_restrictLie] at hxr
   -- `x` lies in `B'`, the preimage of its image in `M ⧸ B`, but not in `B`
   have hxB' : x ∈ B' := by

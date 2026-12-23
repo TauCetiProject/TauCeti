@@ -381,13 +381,9 @@ theorem IsHighestWeightVector.finiteDimensional_weightSpace {M : Type*} [AddComm
     (hv : IsHighestWeightVector b lam v) (hgen : LieSubmodule.lieSpan K L {v} = ⊤)
     (mu : Dual K H) : FiniteDimensional K (weightSpace M (mu : H → K)) := by
   obtain ⟨φ, hφ, -⟩ := exists_surjective_lieModuleHom_of_isHighestWeightVector b lam hv hgen
-  have hrange : (φ.restrictLie H).range = ⊤ := by
-    rw [LieModuleHom.range_eq_top, LieModuleHom.coe_restrictLie]
-    exact hφ
-  have h := map_weightSpace_eq_of_iSup_weightSpace_eq_top (φ.restrictLie H)
+  have h := map_weightSpace_eq_of_iSup_weightSpace_eq_top (φ.restrictLie H) hφ
     (eq_top_iff.2 <| (iSup_weightSpace_vermaModule_eq_top b lam).ge.trans (iSup_comp_le _ _))
     (mu : H → K)
-  rw [hrange, inf_top_eq] at h
   have : FiniteDimensional K
       ((weightSpace (VermaModule b lam) (mu : H → K)).map (φ.restrictLie H)).toSubmodule := by
     have : FiniteDimensional K (weightSpace (VermaModule b lam) (mu : H → K)).toSubmodule :=
