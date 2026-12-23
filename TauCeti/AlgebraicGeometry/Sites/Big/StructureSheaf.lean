@@ -245,6 +245,19 @@ noncomputable def powHom (n : ℕ) : Gm S ⟶ Gm S where
 lemma powHom_app_apply (n : ℕ) (T : Over S) (u : Additive Γ(T.left, ⊤)ˣ) :
     (powHom S n).hom.app (op T) u = Additive.ofMul (u.toMul ^ n) := (rfl)
 
+/-- On the big fpqc site, raising units to the `n`-th power is multiplication by `n`
+in additive notation. -/
+lemma powHom_eq_nsmul_id (n : ℕ) : powHom S n = n • 𝟙 (Gm S) := by
+  apply (sheafToPresheaf _ _).map_injective
+  rw [Functor.map_nsmul, CategoryTheory.Functor.map_id]
+  ext ⟨T⟩ u
+  simp only [NatTrans.app_nsmul, NatTrans.id_app, AddCommGrpCat.hom_nsmul,
+    AddMonoidHom.smul_apply, AddCommGrpCat.hom_id, AddMonoidHom.id_apply]
+  -- `sheafToPresheaf` maps `powHom S n` to `(powHom S n).hom` by definition.
+  -- By `Gm_obj` (rfl), the action on sections is the one on `Additive Γ(T.left, ⊤)ˣ`.
+  exact (powHom_app_apply S n T u).trans
+    ((ofMul_pow n _).trans (congrArg (n • ·) (ofMul_toMul u)))
+
 /-- The first power map of `𝔾_m` is the identity. -/
 @[simp]
 lemma powHom_one : powHom S 1 = 𝟙 (Gm S) := by
