@@ -12,7 +12,7 @@ import Mathlib.Topology.MetricSpace.ProperSpace.Lemmas
 import TauCeti.Analysis.Calculus.IteratedDeriv.Polynomial
 import TauCeti.Analysis.Complex.Taylor.JetRemainder
 import TauCeti.Analysis.Normed.Group.InfiniteSum
-import TauCeti.Analysis.SpecificLimits.Normed
+import TauCeti.Analysis.SpecificLimits.DescFactorialGeometric
 
 /-!
 # Geometric Taylor remainders on a smaller disc
@@ -185,9 +185,9 @@ theorem summable_iSup_norm_deriv_taylorSeries_term (hf : DifferentiableOn ℂ f 
     exists_bound_closedBall_of_isCompact hf hK hKρ hne
   have ht0 : 0 ≤ r / ρ' := div_nonneg hr hρ'.le
   have hsum : Summable fun n : ℕ ↦ (n : ℝ) * (r / ρ') ^ (n - 1) := by
-    refine (summable_nat_add_iff 1).1 ?_
-    simpa using (TauCeti.hasSum_affine_mul_geometric_of_norm_lt_one
-      (by rwa [Real.norm_of_nonneg ht0, div_lt_one hρ']) (1 : ℝ) 1).summable
+    simpa only [Nat.add_zero, Nat.descFactorial_one] using
+      (TauCeti.hasSum_descFactorial_geometric_tail 0 1 (t := r / ρ')
+        (by rwa [Real.norm_of_nonneg ht0, div_lt_one hρ'])).summable
   exact TauCeti.summable_iSup_norm_of_le
     (u := fun n z ↦ (n ! : ℂ)⁻¹ • ((n : ℂ) * (z - c) ^ (n - 1)) • iteratedDeriv n f c)
     (hsum.mul_left (M / ρ'))
