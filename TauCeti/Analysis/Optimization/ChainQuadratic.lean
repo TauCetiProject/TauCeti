@@ -142,8 +142,9 @@ theorem IsSpanFirstOrder.smul_sub {f : E → ℝ} {c a : ℝ} {b : E} {x : ℕ �
 
 /-- **Rescaling to a minimizer at a given distance.** If `z ≠ 0` minimizes `φ`, then for every
 `x₀` and `R > 0` some scale `s > 0` puts the minimizer `x₀ + s • z` of
-`y ↦ s² φ (s⁻¹ • (y - x₀))` at distance `R` from `x₀`. Squared distances to the minimizers scale by
-`s²` under `w ↦ s⁻¹ • (w - x₀)`. -/
+`y ↦ s² φ (s⁻¹ • (y - x₀))` at distance `R` from `x₀`. Moreover `R² = s² ‖z‖²`, and the squared
+distance from any `w` to `x₀ + s • z` is `s²` times the squared distance from `s⁻¹ • (w - x₀)`
+to `z`. -/
 theorem exists_pos_rescale_minimizer_norm_sub_eq {F : Type*} [NormedAddCommGroup F]
     [NormedSpace ℝ F] {φ : F → ℝ} {z : F} (hz : z ≠ 0) (hmin : ∀ y, φ z ≤ φ y) (x₀ : F) {R : ℝ}
     (hR : 0 < R) :
