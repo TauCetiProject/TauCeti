@@ -32,7 +32,8 @@ algebras to truncated polynomial algebras in two variables, `TauCeti.TruncatedBi
 * `TauCeti.Lefschetz.isInternal_map_primitive_powMul`: the Lefschetz decomposition of every degree
   `n ≤ r`.
 * `TauCeti.Lefschetz.powMul_mul_powMul_eq_zero`: blocks of different primitive degrees multiply to
-  zero from the top degree on.
+  zero from the top degree on. `TauCeti.Lefschetz.powMul_mul_powMul_eq_zero_of_lt` needs
+  primitivity only of the vector of the higher degree.
 * `TauCeti.Lefschetz.deg_powMul_mul_powMul`: in complementary degrees, the pairing in one block is
   the Hodge–Riemann form up to sign.
 * `TauCeti.Lefschetz.deg_powMul_mul_powMul_eq_zero`: for families of primitive vectors that are
@@ -53,25 +54,6 @@ public noncomputable section
 open Module LinearMap Function
 
 namespace TauCeti.Lefschetz
-
-section Injective
-
-variable {K R : Type*} [Semiring K] [Semiring R] [Module K R] [SMulCommClass K R R]
-  {A : ℕ → Submodule K R} [SetLike.GradedMul A] {ℓ : A 1} {r n : ℕ}
-
-/-- Under the hypotheses of `isInternal_map_primitive_powMul`, multiplication by `ℓ ^ (n - i)`
-is injective on degree `i` for every `i ≤ min n (r - n)`. -/
-theorem powMul_injective_of_le_min (hn : n ≤ r) (hl : ∀ p (_hp : p < n) (_hpn : p + n ≤ r),
-      Bijective (powMul ℓ p (r - p) (by omega)))
-    {i : ℕ} (hi : i ≤ min n (r - n)) : Injective (powMul ℓ i n (by omega)) := by
-  obtain ⟨hin, hir⟩ := le_min_iff.mp hi
-  rcases hin.lt_or_eq with hin | rfl
-  · exact powMul_injective_of_powMul_injective (s := r - i) hin.le (by omega)
-      (hl i hin (by omega)).injective
-  · rw [powMul_refl]
-    exact injective_id
-
-end Injective
 
 section Decomposition
 
@@ -116,16 +98,18 @@ vectors `ℓ ^ (n - i) * b i j` for `i ≤ min n (r - n)`, where `b i` is a basi
 subspace of degree `i`. -/
 def lefschetzBasis (ht : primitive ℓ r 0 = ⊤) (hn : n ≤ r)
     (hl : ∀ p (_hp : p < n) (_hpn : p + n ≤ r), Bijective (powMul ℓ p (r - p) (by omega)))
-    (b : ∀ i, Basis (ι i) K (primitive ℓ r i)) :
+    (b : ∀ i : Fin (min n (r - n) + 1), Basis (ι i) K (primitive ℓ r i)) :
     Basis (Σ i : Fin (min n (r - n) + 1), ι i) K (A n) :=
   (isInternal_map_primitive_powMul ht hn hl).collectedBasis fun i ↦
     (b i).map ((primitive ℓ r i).equivMapOfInjective _
-      (powMul_injective_of_le_min hn hl (Nat.le_of_lt_succ i.isLt)))
+      (powMul_injective_of_le_min hn (Nat.le_of_lt_succ i.isLt)
+        fun h ↦ (hl i h (by have := i.isLt; omega)).injective))
 
 /-- The vectors of `lefschetzBasis` are the images `ℓ ^ (n - i) * b i j`. -/
 @[simp] theorem lefschetzBasis_apply (ht : primitive ℓ r 0 = ⊤) (hn : n ≤ r)
     (hl : ∀ p (_hp : p < n) (_hpn : p + n ≤ r), Bijective (powMul ℓ p (r - p) (by omega)))
-    (b : ∀ i, Basis (ι i) K (primitive ℓ r i)) (x : Σ i : Fin (min n (r - n) + 1), ι i) :
+    (b : ∀ i : Fin (min n (r - n) + 1), Basis (ι i) K (primitive ℓ r i))
+    (x : Σ i : Fin (min n (r - n) + 1), ι i) :
     lefschetzBasis ht hn hl b x =
       powMul ℓ x.1 n (by have := x.1.isLt; omega) (b x.1 x.2) := by
   simp [lefschetzBasis, Submodule.coe_equivMapOfInjective_apply]
@@ -137,22 +121,29 @@ section Pairing
 variable {K R : Type*} [Semiring K] [CommSemiring R] [Module K R] [SMulCommClass K R R]
   {A : ℕ → Submodule K R} [SetLike.GradedMul A] {ℓ : A 1} {r i j m n : ℕ}
 
+/-- In degrees `m` and `n` with `r ≤ m + n`, the image `ℓ ^ (m - i) * x` of any vector of
+degree `i` and the image `ℓ ^ (n - j) * y` of a primitive vector of a higher degree
+`j ≤ r / 2` multiply to zero. -/
+theorem powMul_mul_powMul_eq_zero_of_lt (hij : i < j) (hj : 2 * j ≤ r)
+    (him : i ≤ m) (hjn : j ≤ n) (hmn : r ≤ m + n) (x : A i) {y : A j}
+    (hy : y ∈ primitive ℓ r j) :
+    (powMul ℓ i m him x : R) * powMul ℓ j n hjn y = 0 := by
+  rw [coe_powMul, coe_powMul]
+  have hz := pow_mul_eq_zero_of_le (show r - 2 * j + 1 ≤ m - i + (n - j) by omega)
+    (mem_primitive_iff.mp hy)
+  calc (ℓ : R) ^ (m - i) * x * (ℓ ^ (n - j) * y) = ℓ ^ (m - i + (n - j)) * y * x := by ring
+    _ = 0 := by rw [hz, zero_mul]
+
 /-- In degrees `m` and `n` with `r ≤ m + n`, the images `ℓ ^ (m - i) * x` and
 `ℓ ^ (n - j) * y` of primitive vectors of different degrees `i ≠ j ≤ r / 2` multiply to zero. -/
 theorem powMul_mul_powMul_eq_zero (hij : i ≠ j) (hi : 2 * i ≤ r) (hj : 2 * j ≤ r)
     (him : i ≤ m) (hjn : j ≤ n) (hmn : r ≤ m + n) {x : A i} {y : A j}
     (hx : x ∈ primitive ℓ r i) (hy : y ∈ primitive ℓ r j) :
     (powMul ℓ i m him x : R) * powMul ℓ j n hjn y = 0 := by
-  rw [coe_powMul, coe_powMul]
   rcases lt_or_gt_of_ne hij with h | h
-  · have hz := pow_mul_eq_zero_of_le (show r - 2 * j + 1 ≤ m - i + (n - j) by omega)
-      (mem_primitive_iff.mp hy)
-    calc (ℓ : R) ^ (m - i) * x * (ℓ ^ (n - j) * y) = ℓ ^ (m - i + (n - j)) * y * x := by ring
-      _ = 0 := by rw [hz, zero_mul]
-  · have hz := pow_mul_eq_zero_of_le (show r - 2 * i + 1 ≤ m - i + (n - j) by omega)
-      (mem_primitive_iff.mp hx)
-    calc (ℓ : R) ^ (m - i) * x * (ℓ ^ (n - j) * y) = ℓ ^ (m - i + (n - j)) * x * y := by ring
-      _ = 0 := by rw [hz, zero_mul]
+  · exact powMul_mul_powMul_eq_zero_of_lt h hj him hjn hmn x hy
+  · rw [mul_comm]
+    exact powMul_mul_powMul_eq_zero_of_lt h hi hjn him (by omega) y hx
 
 end Pairing
 
@@ -165,10 +156,13 @@ variable {K R : Type*} [CommRing K] [CommSemiring R] [Algebra K R]
 `ℓ ^ (n - i) * y` is the signed form of degree `i` evaluated at `x` and `y`, times `(-1) ^ i`. -/
 theorem deg_powMul_mul_powMul (him : i ≤ m) (hin : i ≤ n) (hmn : m + n = r) (x y : A i) :
     deg ((powMul ℓ i m him x : R) * powMul ℓ i n hin y) = (-1) ^ i * form ℓ deg r i x y := by
+  have hs : (-1 : K) ^ i * (-1) ^ i = 1 := by
+    rw [← mul_pow]
+    simp
   have he : r - 2 * i = m - i + (n - i) := by omega
-  rw [coe_powMul, coe_powMul, form_apply, ← mul_assoc ((-1 : K) ^ i), ← mul_pow, neg_one_mul,
-    neg_neg, one_pow, one_mul, he, pow_add]
+  rw [form_apply, ← mul_assoc, hs, one_mul]
   congr 1
+  simp only [coe_powMul, he, pow_add]
   ring
 
 /-- Let `v i` be a family in the primitive subspace of degree `i`, orthogonal for the signed form
