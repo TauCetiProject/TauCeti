@@ -59,7 +59,7 @@ private theorem apply_eq_zero_or_apply_eq_zero_of_inf_eq_zero (he : IsOrderUnitN
   let : HasSolidNorm E := he.hasSolidNorm
   let J := OrderIdeal.closure {p} (by simp [hp])
   let I := J.toAddSubgroup.toAddSubmonoid
-  have hI : IsHereditary I := (isHereditary_congr rfl).1 J.isHereditary
+  have hI : IsHereditary I := (isHereditary_congr (s₁ := J) rfl).1 J.isHereditary
   have hpI : p ∈ I := OrderIdeal.subset_closure (by simp [hp] : ∀ s ∈ ({p} : Set E), 0 ≤ s) rfl
   set g := (toStrongDual φ).posPartOn hI with hg
   have hmono := OrderUnit.monotone_of_mem_stateSpace hφ.1
