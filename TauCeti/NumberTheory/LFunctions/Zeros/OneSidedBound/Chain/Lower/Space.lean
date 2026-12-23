@@ -255,9 +255,10 @@ private theorem exists_framedHermitianSpace_gram_eq_lowerChainGram
     fun h ↦ absurd h hj.not_ge, k, hred, rfl⟩
 
 /-- **The lower space `Y_j`** of the theta chain, with the Weil data `W`: a framed hermitian space
-with Gram matrix `lowerChainGram`, standard from the terminal stage on and framed by the glued
-lattice basis before it. Its properties are `gram_lowerChainSpace`,
-`frame_lowerChainSpace_of_le` and `exists_frame_snd_lowerChainSpace_eq`. -/
+with Gram matrix `lowerChainGram`, standard from the terminal stage on. Its finite frame is the
+glued lattice basis times some matrix of `GL_n(Ô)` that reduces to `1` at every auxiliary place.
+The frame is a choice, so only the properties `gram_lowerChainSpace`,
+`frame_lowerChainSpace_of_le` and `exists_frame_snd_lowerChainSpace_eq` should be used. -/
 noncomputable def lowerChainSpace (W : WeilData (P.hostCMType (22 * D.e))) (j : ℕ) :
     FramedHermitianSpace E (D.lowerChainSign j) :=
   (D.exists_framedHermitianSpace_gram_eq_lowerChainGram W j).choose
