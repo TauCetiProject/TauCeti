@@ -18,6 +18,7 @@ third of a full turn into a morphism `Y ⊗ Z' ⟶ X'`, and a morphism `g : Z �
 The two rotations are compatible with closing up: `g ≫ f`, closed up along `Z`, is
 `corotate g ≫ rotate f`, closed up along `X'`. Three rotations are a full turn, and give the double
 right adjoint mate of `g` and the double left adjoint mate of `f` for the tensor product pairings.
+So on morphisms `X ⊗ Y ⟶ Z` the double right adjoint mate is the inverse of three rotations.
 No pivotal structure is assumed, so a full turn need not be the identity.
 
 ## Main definitions
@@ -32,6 +33,9 @@ No pivotal structure is assumed, so a full turn need not be the identity.
 * `CategoryTheory.ExactPairing.corotate_corotate_corotate_eq_rightMate_rightMate` and
   `CategoryTheory.ExactPairing.rotate_rotate_rotate_eq_leftMate_leftMate`: three rotations are
   the double mate.
+* `CategoryTheory.ExactPairing.rightMate_rightMate_rotate_rotate_rotate` and
+  `CategoryTheory.ExactPairing.rotate_rotate_rotate_rightMate_rightMate`: on `X ⊗ Y ⟶ Z`, the double
+  right adjoint mate and three rotations are inverse to each other.
 
 ## References
 
@@ -224,5 +228,27 @@ theorem rotate_rotate_rotate_eq_leftMate_leftMate (pX : ExactPairing X' X) (pY :
           Z'' ◁ (Z' ◁ η_ X'' X' ≫ (α_ Z' X'' X').inv ≫ f₂ ▷ X') ⊗≫ 𝟙 _ := by
       rw [whisker_exchange]; monoidal
     _ = _ := by rw [h₂]; monoidal
+
+/-- **The double right adjoint mate undoes three rotations** of `f : X ⊗ Y ⟶ Z`, for the same
+pairings. -/
+@[simp]
+theorem rightMate_rightMate_rotate_rotate_rotate (pX : ExactPairing X' X) (pY : ExactPairing Y' Y)
+    (pZ : ExactPairing Z' Z) (pX' : ExactPairing X'' X') (pY' : ExactPairing Y'' Y')
+    (pZ' : ExactPairing Z'' Z') (f : X ⊗ Y ⟶ Z) :
+    rightMate pZ (tensor : ExactPairing (Y' ⊗ X') (X ⊗ Y))
+      (rightMate (tensor : ExactPairing (X'' ⊗ Y'') (Y' ⊗ X')) pZ'
+        (rotate pZ' pY' (rotate pY pX' (rotate pX pZ f)))) = f := by
+  rw [rotate_rotate_rotate_eq_leftMate_leftMate, rightMate_leftMate, rightMate_leftMate]
+
+/-- **Three rotations undo the double right adjoint mate** of `f : X ⊗ Y ⟶ Z`, for the same
+pairings. So the double right adjoint mate is the inverse of a full turn by `rotate`. -/
+@[simp]
+theorem rotate_rotate_rotate_rightMate_rightMate (pX : ExactPairing X X') (pY : ExactPairing Y Y')
+    (pZ : ExactPairing Z Z') (pX' : ExactPairing X' X'') (pY' : ExactPairing Y' Y'')
+    (pZ' : ExactPairing Z' Z'') (f : X ⊗ Y ⟶ Z) :
+    rotate pZ pY (rotate pY' pX (rotate pX' pZ'
+      (rightMate pZ' (tensor : ExactPairing (Y' ⊗ X') (X'' ⊗ Y''))
+        (rightMate (tensor : ExactPairing (X ⊗ Y) (Y' ⊗ X')) pZ f)))) = f := by
+  rw [rotate_rotate_rotate_eq_leftMate_leftMate, leftMate_rightMate, leftMate_rightMate]
 
 end CategoryTheory.ExactPairing
