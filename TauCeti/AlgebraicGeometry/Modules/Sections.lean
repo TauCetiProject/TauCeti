@@ -757,6 +757,8 @@ instance isIso_unitHomEquivTop_symm_one :
   have h : (unitHomEquivTop (SheafOfModules.unit X.ringCatSheaf)).symm (1 : Γ(X, ⊤)) =
       𝟙 (SheafOfModules.unit X.ringCatSheaf) := by
     refine (Equiv.symm_apply_eq _).mpr ?_
+    -- The component of the identity morphism over `X` is by definition the identity on `Γ(X, ⊤)`,
+    -- so it sends `1` to `1`.
     exact (unitHomEquivTop_apply (SheafOfModules.unit X.ringCatSheaf) (𝟙 _)).symm
   rw [h]
   exact IsIso.id (C := X.Modules) _

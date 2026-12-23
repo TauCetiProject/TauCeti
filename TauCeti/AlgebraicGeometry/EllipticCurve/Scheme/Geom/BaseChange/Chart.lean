@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.InvariantDifferential.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.BaseChange.Basic
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Chart
 
 /-!
 # Base change of pointed Weierstrass charts
@@ -61,20 +61,6 @@ namespace PointedWeierstrassChart
 
 variable {S X S' X' : Scheme.{u}} {π : X ⟶ S} {zero : S ⟶ X} {π' : X' ⟶ S'} {zero' : S' ⟶ X'}
   {g : X' ⟶ X} {f : S' ⟶ S}
-
--- A relation by a change of variables is unchanged by identifying the equations with equal ones.
-private theorem exists_eq_comp_variableChangeIso_of_eq {R : Type u} [CommRing R]
-    {W₁ W₂ W₁' W₂' : WeierstrassCurve R} {Z : Scheme.{u}} {t₁ : Z ⟶ W₁.projModel}
-    {t₂ : Z ⟶ W₂.projModel} {t₁' : Z ⟶ W₁'.projModel} {t₂' : Z ⟶ W₂'.projModel}
-    {C : VariableChange R} (h₁ : W₁ = W₁') (h₂ : W₂ = W₂')
-    (ht₁ : t₁ ≫ eqToHom (congrArg projModel h₁) = t₁')
-    (ht₂ : t₂ ≫ eqToHom (congrArg projModel h₂) = t₂') (hC : C • W₂ = W₁)
-    (ht : t₂ = t₁ ≫ eqToHom (congrArg projModel hC.symm) ≫ (W₂.projModelVariableChangeIso C).hom) :
-    ∃ hC' : C • W₂' = W₁', t₂' = t₁' ≫ eqToHom (congrArg projModel hC'.symm) ≫
-      (W₂'.projModelVariableChangeIso C).hom := by
-  subst h₁ h₂
-  refine ⟨hC, ?_⟩
-  rw [← ht₁, ← ht₂, eqToHom_refl, eqToHom_refl, Category.comp_id, Category.comp_id, ht]
 
 /-- **Base change of charts.** For a base change square `hg` of `π` along `f : S' ⟶ S`, the chart
 `k` of `π'` is the *base change* of the chart `c` of `π` along `h : k.base ⟶ c.base` if `h` lies
@@ -293,7 +279,7 @@ theorem variableChange_eq {k₁ k₂ : PointedWeierstrassChart π' zero'}
   obtain ⟨χ₁, hχ₁, hW₁, ht₁⟩ := H₁.exists_toProjModel_comp_eqToHom hP₁ _ hφ₁
   obtain ⟨χ₂, hχ₂, hW₂, ht₂⟩ := H₂.exists_toProjModel_comp_eqToHom hP₂ _ hφ₂
   exact eq_variableChange c₁ c₂ _ (H₁.isPullback_comp hP₁) (H₂.isPullback_comp hP₂) hχ₁ hχ₂
-    (exists_eq_comp_variableChangeIso_of_eq hW₁ hW₂ ht₁ ht₂ hC hm)
+    (exists_eq_comp_projModelVariableChangeIso_hom_of_eq hW₁ hW₂ ht₁ ht₂ hC hm)
 
 end VariableChange
 

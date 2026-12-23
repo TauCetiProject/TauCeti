@@ -255,6 +255,8 @@ lemma bigSectionsRestrictLE_id {X : Scheme.{u}} (h : X ⟶ S) (U U' : X.Opens)
     rw [← cancel_epi ((pullbackComp (𝟙 X) h).inv.app F), pseudofunctor_right_unitality_app]
     simp [pullbackCongr]
   rw [bigSectionsRestrictLE_apply, key, Hom.pullbackSectionsLE_apply]
+  -- `𝟙 X ⁻¹ᵁ U` is `U` by definition (`Hom.id_preimage`), and `Hom.app` is the component of the
+  -- underlying morphism of presheaves of modules, so its naturality applies to the restriction.
   refine (PresheafOfModules.naturality_apply ((pullbackId X).hom.app _).val
     (homOfLE hU).op _).trans ?_
   exact congrArg _ (Hom.pullbackSections_id _ _ s)

@@ -65,6 +65,8 @@ variable {M : QuasicoherentSheaf S}
 the twist by `c` of the descent datum of `𝒪_S`, through `e`, this is the global section of
 `(f i)^* M` corresponding to `1` under the component of `e` at `i`. -/
 def generator (i : ι) : Γ((pullback (f i)).obj M.obj, ⊤) :=
+  -- The tensor unit `𝟙_ S.Modules` is by definition `SheafOfModules.unit S.ringCatSheaf`, whose
+  -- global sections are `Γ(S, ⊤)`.
   (e.inv.hom i).hom.app ⊤
     ((f i).pullbackSectionsLE (𝟙_ S.Modules) ⊤ ⊤ (f i).preimage_top.ge
       (show Γ(𝟙_ S.Modules, ⊤) from (1 : Γ(S, ⊤))))
@@ -87,6 +89,8 @@ theorem isIso_unitHomEquivTop_symm_generator (i : ι) :
     dsimp only [φ]
     rw [← DescentData.isoApp_inv]
     exact ((CategoryTheory.ObjectProperty.ι _).mapIso (DescentData.isoApp e i)).isIso_inv
+  -- `isIso_unitHomEquivTop_symm_one` is about `SheafOfModules.unit S.ringCatSheaf`, which is
+  -- `𝟙_ S.Modules` by definition.
   exact isIso_unitHomEquivTop_symm_app φ _
     (isIso_unitHomEquivTop_symm_pullbackSectionsLE (f i) (M := 𝟙_ S.Modules) _
       isIso_unitHomEquivTop_symm_one)

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.BaseChange.Chart
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.InvariantDifferential.Basic
 public import TauCeti.AlgebraicGeometry.Sites.Big.BaseChangeHom
 import TauCeti.AlgebraicGeometry.Descent.QuasicoherentSheaf.GeneratorGluing
 import TauCeti.AlgebraicGeometry.Modules.Pullback.Flat
