@@ -29,8 +29,9 @@ cyclic, negative cyclic and periodic cyclic homology of `k` over itself:
 Under these identifications the map `S : HC_{2m+2}(k/k) ⟶ HC_{2m}(k/k)` and multiplication by
 `u : HC⁻_{-2m}(k/k) ⟶ HC⁻_{-2m-2}(k/k)` are the identity of `k`.
 
-In particular `HC_2(k/k) ≅ k` while `HC⁻_2(k/k) = 0`: defining negative cyclic homology with the
-direct-sum totalization over `k[u⁻¹]` instead of the product over `k⟦u⟧` gives the wrong groups.
+In particular `HC_2(k/k) ≅ k` while `HC⁻_2(k/k) = 0`: for a nonzero ring `k`, defining negative
+cyclic homology with the direct-sum totalization over `k[u⁻¹]` instead of the product over `k⟦u⟧`
+gives the wrong groups.
 -/
 
 public section
@@ -233,8 +234,8 @@ theorem isZero_periodicCyclic_homology_of_odd {n : ℤ} (hn : Odd n) :
     IsZero ((mixedComplex R R).periodicCyclic.homology n) :=
   MixedComplex.isZero_periodicCyclic_homology_of_isZero (fun _ ↦ isZero_mixedComplex_X R) hn
 
-/-- The cyclic and negative cyclic totalizations differ for `R` over itself: `HC_2(R/R) ≅ R`
-whereas `HC⁻_2(R/R) = 0`. -/
+/-- `HC_2(R/R) ≅ R` whereas `HC⁻_2(R/R) = 0`, so the cyclic and negative cyclic totalizations
+differ for `R` over itself as soon as `R` is nonzero. -/
 example : Nonempty ((mixedComplex R R).cyclic.homology 2 ≅ ModuleCat.of R R) ∧
     IsZero ((mixedComplex R R).negativeCyclic.homology 2) :=
   ⟨⟨cyclicHomologyIso R 2 1 (by norm_num)⟩, isZero_negativeCyclic_homology_of_pos R (by norm_num)⟩

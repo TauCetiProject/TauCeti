@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Homology.HomologicalComplex.ZeroDifferential
 public import TauCeti.Algebra.Homology.MixedComplex.NegativeCyclic.HomologySequence
 public import TauCeti.Algebra.Homology.MixedComplex.Periodic.Basic
 public import TauCeti.Algebra.Homology.MixedComplex.SBI
+import TauCeti.CategoryTheory.Limits.Shapes.Products
 
 /-!
 # Cyclic homology of a mixed complex concentrated in degree zero
@@ -27,9 +28,9 @@ the three totalizations have zero differentials, so their homology is read off f
   coefficient of `u ^ (-m)`, and zero for odd `n`. So `HP_n(M) ≅ M_0` for every even `n ∈ ℤ` and
   `HP_n(M) = 0` for odd `n`.
 
-In particular `HC_2(M) ≅ M_0` while `HC⁻_2(M) = 0`: the cyclic and negative cyclic totalizations
-differ already for `(k, 0, 0)`. In the language of `u`-modules, `HC_*(M) = M_0[u⁻¹]` and
-`HC⁻_*(M) = M_0[u]`.
+In particular `HC_2(M) ≅ M_0` while `HC⁻_2(M) = 0`: as soon as `M_0 ≠ 0`, the cyclic and negative
+cyclic totalizations differ, already for `(k, 0, 0)` with `k` a nonzero ring. In the language of
+`u`-modules, `HC_*(M) = M_0[u⁻¹]` and `HC⁻_*(M) = M_0[u]`.
 
 For `CP(M)` the term in degree `n` is a colimit over the stages `u ^ (-r) CC⁻(M)`; since `M`
 vanishes in negative degrees, from `r ≥ n / 2` on the stage inclusions are isomorphisms in degree
@@ -80,27 +81,31 @@ section Cyclic
 
 variable [HasCoproductsOfShape ℕ C]
 
-/-- If `M` vanishes away from degree zero, `CC(M)_n` is `M_0` for `n = 2 m`: the only nonzero
-column is that of `u ^ (-m)`. -/
+/-- If `M` vanishes away from degree zero, the inclusion `M_{n - 2 m} ⟶ CC(M)_n` of the column of
+`u ^ (-m)` is an isomorphism for `n = 2 m`: every other column vanishes. -/
+lemma isIso_cyclicι_of_isZero (n : ℤ) (m : ℕ) (h : n - 2 * m = 0) : IsIso (M.cyclicι n m) :=
+  Cofan.IsColimit.isIso_inj_of_isInitial (c := Cofan.mk _ (M.cyclicι n))
+    (Cofan.IsColimit.mk _ (fun s ↦ M.cyclicDesc n s.inj) (fun _ _ ↦ M.cyclicι_cyclicDesc _ _ _)
+      fun _ _ hm ↦ M.cyclic_hom_ext fun i ↦ by simpa using hm i) m
+    fun _ hi ↦ (hM _ (by omega)).isInitial
+
+/-- If `M` vanishes away from degree zero, `CC(M)_n` is `M_0` for `n = 2 m`: the column of
+`u ^ (-m)` is the only one that can be nonzero. -/
 noncomputable def cyclicXIsoOfIsZero (n : ℤ) (m : ℕ) (h : n - 2 * m = 0) :
-    M.cyclic.X n ≅ M.complex.X 0 where
-  hom := M.cyclicDesc n fun i ↦ if hi : i = m then (M.complex.XIsoOfEq (by omega)).hom else 0
-  inv := (M.complex.XIsoOfEq h).inv ≫ M.cyclicι n m
-  hom_inv_id := by
-    ext i
-    by_cases hi : i = m
-    · subst hi
-      rw [cyclicι_cyclicDesc_assoc]
-      simp
-    · exact (hM _ (by omega)).eq_of_src _ _
-  inv_hom_id := by simp
+    M.cyclic.X n ≅ M.complex.X 0 :=
+  have := isIso_cyclicι_of_isZero hM n m h
+  (asIso (M.cyclicι n m)).symm ≪≫ M.complex.XIsoOfEq h
 
 /-- The isomorphism `CC(M)_n ≅ M_0` is the identity on the column of `u ^ (-m)` and zero on the
 other columns. -/
 lemma cyclicXIsoOfIsZero_hom (n : ℤ) (m : ℕ) (h : n - 2 * m = 0) :
     (cyclicXIsoOfIsZero hM n m h).hom =
-      M.cyclicDesc n fun i ↦ if hi : i = m then (M.complex.XIsoOfEq (by omega)).hom else 0 :=
-  (rfl)
+      M.cyclicDesc n fun i ↦ if hi : i = m then (M.complex.XIsoOfEq (by omega)).hom else 0 := by
+  ext i
+  by_cases hi : i = m
+  · subst hi
+    simp [cyclicXIsoOfIsZero]
+  · exact (hM _ (by omega)).eq_of_src _ _
 
 /-- The inverse of `CC(M)_n ≅ M_0` is the inclusion of the column of `u ^ (-m)`. -/
 @[simp]
@@ -112,7 +117,7 @@ lemma cyclicXIsoOfIsZero_inv (n : ℤ) (m : ℕ) (h : n - 2 * m = 0) :
 @[reassoc (attr := simp)]
 lemma cyclicι_cyclicXIsoOfIsZero_hom (n : ℤ) (m : ℕ) (h : n - 2 * m = 0) :
     M.cyclicι n m ≫ (cyclicXIsoOfIsZero hM n m h).hom = (M.complex.XIsoOfEq h).hom := by
-  simp [cyclicXIsoOfIsZero_hom]
+  simp [cyclicXIsoOfIsZero]
 
 /-- Multiplication by `u` on `CC(M)_n = M_0` is the identity of `M_0` in positive even degrees. -/
 private lemma cyclicS_f_cyclicXIsoOfIsZero_hom (n : ℤ) (m : ℕ) (h : n - 2 * (m + 1) = 0) :
@@ -125,16 +130,16 @@ private lemma cyclicS_f_cyclicXIsoOfIsZero_hom (n : ℤ) (m : ℕ) (h : n - 2 * 
       simp
     · exact (hM _ (by omega)).eq_of_src _ _
 
-variable [CategoryWithHomology C]
-
 /-- If `M` vanishes away from degree zero, `HC_n(M) = 0` unless `n = 2 i` for some `i ≥ 0`. -/
-lemma isZero_cyclic_homology_of_isZero {n : ℤ} (hn : ∀ i : ℕ, n - 2 * i ≠ 0) :
+lemma isZero_cyclic_homology_of_isZero {n : ℤ} [M.cyclic.HasHomology n]
+    (hn : ∀ i : ℕ, n - 2 * i ≠ 0) :
     IsZero (M.cyclic.homology n) :=
   ShortComplex.isZero_homology_of_isZero_X₂ (M.cyclic.sc n) (M.isZero_cyclic_X fun i ↦ hM _ (hn i))
 
 /-- If `M` vanishes away from degree zero, `HC_n(M) ≅ M_0` for `n = 2 m ≥ 0`: every element of
 `M_0`, placed in the column of `u ^ (-m)`, is a cycle, and it is a boundary only if it is zero. -/
-noncomputable def cyclicHomologyIsoOfIsZero (n : ℤ) (m : ℕ) (h : n - 2 * m = 0) :
+noncomputable def cyclicHomologyIsoOfIsZero (n : ℤ) [M.cyclic.HasHomology n] (m : ℕ)
+    (h : n - 2 * m = 0) :
     M.cyclic.homology n ≅ M.complex.X 0 :=
   (M.cyclic.XIsoHomologyOfDEqZero n
       ((M.isZero_cyclic_X fun _ ↦ hM _ (by simp; omega)).eq_of_src _ _)
@@ -144,7 +149,8 @@ noncomputable def cyclicHomologyIsoOfIsZero (n : ℤ) (m : ℕ) (h : n - 2 * m =
 /-- The isomorphism `HC_n(M) ≅ M_0` sends the class of a cycle to its component in the column of
 `u ^ (-m)`. -/
 @[reassoc (attr := simp)]
-lemma homologyπ_cyclicHomologyIsoOfIsZero_hom (n : ℤ) (m : ℕ) (h : n - 2 * m = 0) :
+lemma homologyπ_cyclicHomologyIsoOfIsZero_hom (n : ℤ) [M.cyclic.HasHomology n] (m : ℕ)
+    (h : n - 2 * m = 0) :
     M.cyclic.homologyπ n ≫ (cyclicHomologyIsoOfIsZero hM n m h).hom =
       M.cyclic.iCycles n ≫ (cyclicXIsoOfIsZero hM n m h).hom := by
   simp [cyclicHomologyIsoOfIsZero]
@@ -152,7 +158,7 @@ lemma homologyπ_cyclicHomologyIsoOfIsZero_hom (n : ℤ) (m : ℕ) (h : n - 2 * 
 /-- If `M` vanishes away from degree zero, the map `S : HC_n(M) ⟶ HC_{n - 2}(M)` of Connes' `SBI`
 sequence is, for `n = 2 (m + 1)`, the identity of `M_0` under `cyclicHomologyIsoOfIsZero`. -/
 @[reassoc (attr := simp)]
-theorem cyclicHomologyS_cyclicHomologyIsoOfIsZero_hom (n : ℤ) (m : ℕ)
+theorem cyclicHomologyS_cyclicHomologyIsoOfIsZero_hom [CategoryWithHomology C] (n : ℤ) (m : ℕ)
     (h : n - 2 * (m + 1) = 0) :
     M.cyclicHomologyS n ≫ (cyclicHomologyIsoOfIsZero hM (n - 2) m (by omega)).hom =
       (cyclicHomologyIsoOfIsZero hM n (m + 1) (by omega)).hom := by
@@ -169,20 +175,22 @@ section NegativeCyclic
 
 variable [HasProductsOfShape ℕ C]
 
-/-- If `M` vanishes away from degree zero, `CC⁻(M)_n` is `M_0` for `n = -2 m`: the only nonzero
-coefficient is that of `u ^ m`. -/
+/-- If `M` vanishes away from degree zero, the coefficient `CC⁻(M)_n ⟶ M_{n + 2 m}` of `u ^ m` is
+an isomorphism for `n = -2 m`: every other coefficient vanishes. -/
+lemma isIso_negativeCyclicπ_of_isZero (n : ℤ) (m : ℕ) (h : n + 2 * m = 0) :
+    IsIso (M.negativeCyclicπ n m) :=
+  Fan.IsLimit.isIso_proj_of_isTerminal (c := Fan.mk _ (M.negativeCyclicπ n))
+    (Fan.IsLimit.mk _ (fun s ↦ M.negativeCyclicLift n s.proj)
+      (fun _ _ ↦ M.negativeCyclicLift_π _ _ _)
+      fun _ _ hm ↦ M.negativeCyclic_hom_ext fun i ↦ by simpa using hm i) m
+    fun _ hi ↦ (hM _ (by omega)).isTerminal
+
+/-- If `M` vanishes away from degree zero, `CC⁻(M)_n` is `M_0` for `n = -2 m`: the coefficient of
+`u ^ m` is the only one that can be nonzero. -/
 noncomputable def negativeCyclicXIsoOfIsZero (n : ℤ) (m : ℕ) (h : n + 2 * m = 0) :
-    M.negativeCyclic.X n ≅ M.complex.X 0 where
-  hom := M.negativeCyclicπ n m ≫ (M.complex.XIsoOfEq h).hom
-  inv := M.negativeCyclicLift n fun i ↦
-    if hi : i = m then (M.complex.XIsoOfEq (by omega)).hom else 0
-  hom_inv_id := by
-    ext i
-    by_cases hi : i = m
-    · subst hi
-      simp
-    · exact (hM _ (by omega)).eq_of_tgt _ _
-  inv_hom_id := by simp
+    M.negativeCyclic.X n ≅ M.complex.X 0 :=
+  have := isIso_negativeCyclicπ_of_isZero hM n m h
+  asIso (M.negativeCyclicπ n m) ≪≫ M.complex.XIsoOfEq h
 
 /-- The isomorphism `CC⁻(M)_n ≅ M_0` takes the coefficient of `u ^ m`. -/
 @[simp]
@@ -195,27 +203,31 @@ lemma negativeCyclicXIsoOfIsZero_hom (n : ℤ) (m : ℕ) (h : n + 2 * m = 0) :
 coefficients being zero. -/
 lemma negativeCyclicXIsoOfIsZero_inv (n : ℤ) (m : ℕ) (h : n + 2 * m = 0) :
     (negativeCyclicXIsoOfIsZero hM n m h).inv = M.negativeCyclicLift n fun i ↦
-      if hi : i = m then (M.complex.XIsoOfEq (by omega)).hom else 0 :=
-  (rfl)
+      if hi : i = m then (M.complex.XIsoOfEq (by omega)).hom else 0 := by
+  ext i
+  by_cases hi : i = m
+  · subst hi
+    simp [negativeCyclicXIsoOfIsZero, HomologicalComplex.XIsoOfEq]
+  · exact (hM _ (by omega)).eq_of_tgt _ _
 
 /-- The coefficient of `u ^ m` of the inverse of `CC⁻(M)_n ≅ M_0` is the identity. -/
 @[reassoc (attr := simp)]
 lemma negativeCyclicXIsoOfIsZero_inv_π (n : ℤ) (m : ℕ) (h : n + 2 * m = 0) :
     (negativeCyclicXIsoOfIsZero hM n m h).inv ≫ M.negativeCyclicπ n m =
       (M.complex.XIsoOfEq h).inv := by
-  simp [negativeCyclicXIsoOfIsZero_inv, HomologicalComplex.XIsoOfEq]
-
-variable [CategoryWithHomology C]
+  simp [negativeCyclicXIsoOfIsZero]
 
 /-- If `M` vanishes away from degree zero, `HC⁻_n(M) = 0` unless `n = -2 i` for some `i ≥ 0`. -/
-lemma isZero_negativeCyclic_homology_of_isZero {n : ℤ} (hn : ∀ i : ℕ, n + 2 * i ≠ 0) :
+lemma isZero_negativeCyclic_homology_of_isZero {n : ℤ} [M.negativeCyclic.HasHomology n]
+    (hn : ∀ i : ℕ, n + 2 * i ≠ 0) :
     IsZero (M.negativeCyclic.homology n) :=
   ShortComplex.isZero_homology_of_isZero_X₂ (M.negativeCyclic.sc n)
     (M.isZero_negativeCyclic_X fun i ↦ hM _ (hn i))
 
 /-- If `M` vanishes away from degree zero, `HC⁻_n(M) ≅ M_0` for `n = -2 m ≤ 0`: every element of
 `M_0`, as the coefficient of `u ^ m`, is a cycle, and it is a boundary only if it is zero. -/
-noncomputable def negativeCyclicHomologyIsoOfIsZero (n : ℤ) (m : ℕ) (h : n + 2 * m = 0) :
+noncomputable def negativeCyclicHomologyIsoOfIsZero (n : ℤ) [M.negativeCyclic.HasHomology n]
+    (m : ℕ) (h : n + 2 * m = 0) :
     M.negativeCyclic.homology n ≅ M.complex.X 0 :=
   (M.negativeCyclic.XIsoHomologyOfDEqZero n
       ((M.isZero_negativeCyclic_X fun _ ↦ hM _ (by simp; omega)).eq_of_src _ _)
@@ -224,7 +236,8 @@ noncomputable def negativeCyclicHomologyIsoOfIsZero (n : ℤ) (m : ℕ) (h : n +
 
 /-- The isomorphism `HC⁻_n(M) ≅ M_0` sends the class of a cycle to its coefficient of `u ^ m`. -/
 @[reassoc (attr := simp)]
-lemma homologyπ_negativeCyclicHomologyIsoOfIsZero_hom (n : ℤ) (m : ℕ) (h : n + 2 * m = 0) :
+lemma homologyπ_negativeCyclicHomologyIsoOfIsZero_hom (n : ℤ) [M.negativeCyclic.HasHomology n]
+    (m : ℕ) (h : n + 2 * m = 0) :
     M.negativeCyclic.homologyπ n ≫ (negativeCyclicHomologyIsoOfIsZero hM n m h).hom =
       M.negativeCyclic.iCycles n ≫ M.negativeCyclicπ n m ≫ (M.complex.XIsoOfEq h).hom := by
   simp [negativeCyclicHomologyIsoOfIsZero]
@@ -232,8 +245,8 @@ lemma homologyπ_negativeCyclicHomologyIsoOfIsZero_hom (n : ℤ) (m : ℕ) (h : 
 /-- If `M` vanishes away from degree zero, the map `u : HC⁻_n(M) ⟶ HC⁻_{n - 2}(M)` is, for
 `n = -2 m`, the identity of `M_0` under `negativeCyclicHomologyIsoOfIsZero`. -/
 @[reassoc (attr := simp)]
-theorem negativeCyclicHomologyU_negativeCyclicHomologyIsoOfIsZero_hom (n : ℤ) (m : ℕ)
-    (h : n + 2 * m = 0) :
+theorem negativeCyclicHomologyU_negativeCyclicHomologyIsoOfIsZero_hom [CategoryWithHomology C]
+    (n : ℤ) (m : ℕ) (h : n + 2 * m = 0) :
     M.negativeCyclicHomologyU n ≫
         (negativeCyclicHomologyIsoOfIsZero hM (n - 2) (m + 1) (by omega)).hom =
       (negativeCyclicHomologyIsoOfIsZero hM n m h).hom := by
@@ -255,9 +268,9 @@ lemma isZero_periodicCyclic_X_of_isZero {n : ℤ} (hn : Odd n) : IsZero (M.perio
       omega)).of_iso
     (asIso ((M.toPeriodicCyclic n.toNat).f n)).symm
 
-/-- If `M` vanishes away from degree zero, `CP(M)_n` is `M_0` for `n = 2 m`, `m ∈ ℤ`: the only
-nonzero coefficient is that of `u ^ (-m)`. It is computed on the stage `u ^ (-max(m, 0)) CC⁻(M)`,
-whose term in degree `n` is `CC⁻(M)_{n - 2 max(m, 0)}`. -/
+/-- If `M` vanishes away from degree zero, `CP(M)_n` is `M_0` for `n = 2 m`, `m ∈ ℤ`: the
+coefficient of `u ^ (-m)` is the only one that can be nonzero. It is computed on the stage
+`u ^ (-max(m, 0)) CC⁻(M)`, whose term in degree `n` is `CC⁻(M)_{n - 2 max(m, 0)}`. -/
 noncomputable def periodicCyclicXIsoOfIsZero (n m : ℤ) (h : n = 2 * m) :
     M.periodicCyclic.X n ≅ M.complex.X 0 :=
   have := M.isIso_toPeriodicCyclic_f_of_isZero (r := m.toNat) (n := n) (fun i hi ↦ hM i (by omega))
@@ -285,10 +298,9 @@ lemma toPeriodicCyclic_f_periodicCyclicXIsoOfIsZero_hom (n m : ℤ) (h : n = 2 *
   -- The stage `u ^ (-r) CC⁻(M)` has `CC⁻(M)_{n - 2 r}` in degree `n` by definition.
   exact (Iso.hom_inv_id_assoc _ _).symm
 
-variable [CategoryWithHomology C]
-
 /-- If `M` vanishes away from degree zero, `HP_n(M) = 0` for odd `n`. -/
-lemma isZero_periodicCyclic_homology_of_isZero {n : ℤ} (hn : Odd n) :
+lemma isZero_periodicCyclic_homology_of_isZero {n : ℤ} [M.periodicCyclic.HasHomology n]
+    (hn : Odd n) :
     IsZero (M.periodicCyclic.homology n) :=
   ShortComplex.isZero_homology_of_isZero_X₂ (M.periodicCyclic.sc n)
     (isZero_periodicCyclic_X_of_isZero hM hn)
@@ -296,7 +308,8 @@ lemma isZero_periodicCyclic_homology_of_isZero {n : ℤ} (hn : Odd n) :
 /-- If `M` vanishes away from degree zero, `HP_n(M) ≅ M_0` for every even `n = 2 m`, `m ∈ ℤ`:
 every element of `M_0`, as the coefficient of `u ^ (-m)`, is a cycle, and it is a boundary only
 if it is zero. -/
-noncomputable def periodicCyclicHomologyIsoOfIsZero (n m : ℤ) (h : n = 2 * m) :
+noncomputable def periodicCyclicHomologyIsoOfIsZero (n : ℤ) [M.periodicCyclic.HasHomology n]
+    (m : ℤ) (h : n = 2 * m) :
     M.periodicCyclic.homology n ≅ M.complex.X 0 :=
   (M.periodicCyclic.XIsoHomologyOfDEqZero n
       ((isZero_periodicCyclic_X_of_isZero hM ⟨m, by simp; omega⟩).eq_of_src _ _)
@@ -305,7 +318,8 @@ noncomputable def periodicCyclicHomologyIsoOfIsZero (n m : ℤ) (h : n = 2 * m) 
 
 /-- The isomorphism `HP_n(M) ≅ M_0` sends the class of a cycle to its coefficient of `u ^ (-m)`. -/
 @[reassoc (attr := simp)]
-lemma homologyπ_periodicCyclicHomologyIsoOfIsZero_hom (n m : ℤ) (h : n = 2 * m) :
+lemma homologyπ_periodicCyclicHomologyIsoOfIsZero_hom (n : ℤ) [M.periodicCyclic.HasHomology n]
+    (m : ℤ) (h : n = 2 * m) :
     M.periodicCyclic.homologyπ n ≫ (periodicCyclicHomologyIsoOfIsZero hM n m h).hom =
       M.periodicCyclic.iCycles n ≫ (periodicCyclicXIsoOfIsZero hM n m h).hom := by
   simp [periodicCyclicHomologyIsoOfIsZero]
