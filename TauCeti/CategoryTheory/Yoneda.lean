@@ -98,6 +98,8 @@ corepresented by its algebra.
   two corepresenting objects classifies the universal element of the second.
 * `CategoryTheory.Functor.CorepresentableBy.homEquiv_uniqueUpToIso_inv_comp`: precomposition with
   the inverse comparison identifies the two corepresentations.
+* `CategoryTheory.Functor.CorepresentableBy.uliftCoyoneda`: the corepresentation of the
+  universe-lifted co-Yoneda functor.
 * `CategoryTheory.Functor.CorepresentableBy.unopUnop`: a corepresentation as a representation on
   the opposite category.
 * `CategoryTheory.Functor.CorepresentableBy.opOpCompYonedaObj`: the functor
@@ -428,6 +430,21 @@ theorem coyoneda_map_app_homEquiv {C : Type u} [Category.{v} C] {B X A : C} (φ 
     (coyoneda.map φ.op).app A ((Functor.CorepresentableBy.coyoneda (Opposite.op X)).homEquiv g) =
       (Functor.CorepresentableBy.coyoneda (Opposite.op B)).homEquiv (φ ≫ g) := by
   simp [Functor.CorepresentableBy.coyoneda_homEquiv]
+
+/-- An object corepresents its universe-lifted co-Yoneda functor: `uliftCoyoneda.obj X` is
+corepresented by `X.unop`. -/
+protected def uliftCoyoneda {C : Type u} [Category.{v} C] (X : Cᵒᵖ) :
+    (uliftCoyoneda.{w}.obj X).CorepresentableBy X.unop :=
+  corepresentableByUliftFunctorEquiv.symm (CorepresentableBy.coyoneda X)
+
+/-- The class of a morphism in the corepresentation of `uliftCoyoneda.obj X` is its universe
+lift. -/
+-- Simplify the value before the functor's object type is rewritten by `Functor.comp_obj`.
+@[simp↓]
+theorem uliftCoyoneda_homEquiv_apply {C : Type u} [Category.{v} C] (X : Cᵒᵖ) {T : C}
+    (f : X.unop ⟶ T) :
+    (CorepresentableBy.uliftCoyoneda.{w} X).homEquiv f = ULift.up.{w} f :=
+  (rfl)
 
 /-- Compatibility of `uliftCoyoneda.map φ.op` with the canonical corepresentations of
 `uliftCoyoneda`. -/

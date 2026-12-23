@@ -182,23 +182,20 @@ section Base
 variable [HasExt.{t} (CommAlgCat.{w} R ⥤ AddCommGrpCat.{max w w'})]
   [EnoughInjectives (CommAlgCat.{w} R ⥤ AddCommGrpCat.{max w w'})]
 
-/-- The corepresentation of `uliftCoyoneda.obj (op A)` by `A`. -/
-private noncomputable abbrev coyonedaRepr (A : CommAlgCat.{w} R) :
-    (uliftCoyoneda.{w'}.obj (op A)).CorepresentableBy A :=
-  Functor.corepresentableByUliftFunctorEquiv.{w'}.symm (Functor.CorepresentableBy.coyoneda (op A))
-
 /-- Classes of degree `0` on `ℤ[pointsSum (𝟭 _) B]` are families of elements of the `F(B b)`. -/
 noncomputable def extZeroPointsSumAddEquiv (F : CommAlgCat.{w} R ⥤ AddCommGrpCat.{max w w'})
     (B : Bool → CommAlgCat.{w} R) :
     Ext.{t} (pointsSum.{w'} (𝟭 _) B ⋙ AddCommGrpCat.free) F 0 ≃+ ∀ b, F.obj (B b) :=
   (extFreeCoproductAddEquiv (isColimitPointsSumCofan.{w'} (𝟭 _) B) F 0).trans
-    (AddEquiv.piCongrRight fun b ↦ (coyonedaRepr.{w'} (B b)).extZeroAddEquiv F)
+    (AddEquiv.piCongrRight fun b ↦
+      (Functor.CorepresentableBy.uliftCoyoneda.{w'} (op (B b))).extZeroAddEquiv F)
 
 private theorem extZeroPointsSumAddEquiv_apply (F : CommAlgCat.{w} R ⥤ AddCommGrpCat.{max w w'})
     (B : Bool → CommAlgCat.{w} R)
     (x : Ext.{t} (pointsSum.{w'} (𝟭 _) B ⋙ AddCommGrpCat.free) F 0) (b : Bool) :
-    extZeroPointsSumAddEquiv F B x b = (coyonedaRepr.{w'} (B b)).extZeroAddEquiv F
-      (extFreeCoproductAddEquiv (isColimitPointsSumCofan.{w'} (𝟭 _) B) F 0 x b) := by
+    extZeroPointsSumAddEquiv F B x b =
+      (Functor.CorepresentableBy.uliftCoyoneda.{w'} (op (B b))).extZeroAddEquiv F
+        (extFreeCoproductAddEquiv (isColimitPointsSumCofan.{w'} (𝟭 _) B) F 0 x b) := by
   rfl
 
 /-- `ℤ[pointsSum (𝟭 _) B]` has no `Ext` in positive degrees. -/
@@ -208,7 +205,7 @@ theorem subsingleton_ext_pointsSum (F : CommAlgCat.{w} R ⥤ AddCommGrpCat.{max 
   have (b : Bool) : Subsingleton (Ext.{t}
       ((𝟭 _ ⋙ uliftCoyoneda.{w'}.obj (op (B b))) ⋙ AddCommGrpCat.free) F (n + 1)) := by
     have : (𝟭 (CommAlgCat.{w} R) ⋙ uliftCoyoneda.{w'}.obj (op (B b))).IsCorepresentable :=
-      (coyonedaRepr.{w'} (B b)).isCorepresentable
+      (Functor.CorepresentableBy.uliftCoyoneda.{w'} (op (B b))).isCorepresentable
     exact Ext.subsingleton_of_projective _ _ n
   exact (extFreeCoproductAddEquiv (isColimitPointsSumCofan.{w'} (𝟭 _) B) F (n + 1)).injective
     |>.subsingleton
@@ -239,8 +236,7 @@ theorem extZeroPointsSumAddEquiv_mk₀ {F : CommAlgCat.{w} R ⥤ AddCommGrpCat.{
     Functor.CorepresentableBy.extZeroAddEquiv_apply, Ext.addEquiv₀_mk₀,
     Functor.CorepresentableBy.freeHomAddEquiv_apply, NatTrans.comp_app,
     AddCommGrpCat.free_comp_apply, AddCommGrpCat.whiskerRight_free_app_of,
-    AddCommGrpCat.freeMk_eq_of]
-  -- The universal element of `uliftCoyoneda.obj (op (B b))` is `⟨𝟙 _⟩`.
+    AddCommGrpCat.freeMk_eq_of, Functor.CorepresentableBy.uliftCoyoneda_homEquiv_apply]
   rfl
 
 /-- Under the additive Yoneda lemma, precomposition with `gluing (𝟭 _) ψ` in degree `0` is
@@ -349,24 +345,6 @@ namespace CategoryTheory.LaurentLine
 variable {R : Type w} [CommRing R] {G : Type w} [AddCommGroup G] [LinearOrder G]
   [IsOrderedAddMonoid G]
 
-/-- An additive functor `U` of `R`-modules turns two maps `f b : Y ⟶ P b` exhibiting `Y` as the
-product of `P false` and `P true` into two maps exhibiting `U Y` as the product of their images:
-`U` preserves binary products (`Functor.bijective_pi_prod_map_of_bijective`). -/
-private theorem bijective_map_of_bijective_prod (U : ModuleCat.{w} R ⥤ AddCommGrpCat.{w'})
-    [U.Additive] {Y : ModuleCat.{w} R} {P : Bool → ModuleCat.{w} R} (f : ∀ b, Y ⟶ P b)
-    (hf : Function.Bijective fun y ↦ (f false y, f true y)) :
-    Function.Bijective fun (x : U.obj Y) b ↦ U.map (f b) x := by
-  have h := (U ⋙ forget AddCommGrpCat.{w'}).bijective_pi_prod_map_of_bijective
-    (F := forget (ModuleCat.{w} R)) (f := f false) (g := f true) hf
-  let e : (∀ b, U.obj (P b)) ≃ U.obj (P false) × U.obj (P true) :=
-    { toFun y := (y false, y true)
-      invFun z
-        | false => z.1
-        | true => z.2
-      left_inv y := funext fun b ↦ by cases b <;> rfl
-      right_inv _ := rfl }
-  exact (e.bijective.of_comp_iff' _).mp h
-
 /-- **The degree-zero gluing map for coefficients coming from modules.** For an additive functor
 `U` of `R`-modules, `gluingValueMap` of the composite of the forgetful functor to modules with `U`
 is bijective: it is `U` applied to the Laurent gluing equivalence `R[G₊] × R[G₊] ≃ R × R[G]`. -/
@@ -385,16 +363,21 @@ theorem bijective_gluingValueMap_forget₂_comp (U : ModuleCat.{w} R ⥤ AddComm
     | true => π false ≫ L.map (discToTorus R G (-(AddSubmonoid.nonneg G).subtype)) -
         π true ≫ L.map (discToTorus R G (AddSubmonoid.nonneg G).subtype)
   have hπ₀ (y : Y) : π false y = y.1 := by
-    simp only [π, ModuleCat.hom_ofHom]
-    exact LinearMap.fst_apply R D D y
+    simpa only [π, ModuleCat.hom_ofHom] using LinearMap.fst_apply R D D y
   have hπ₁ (y : Y) : π true y = y.2 := by
-    simp only [π, ModuleCat.hom_ofHom]
-    exact LinearMap.snd_apply R D D y
+    simpa only [π, ModuleCat.hom_ofHom] using LinearMap.snd_apply R D D y
+  -- `U` preserves the product of a `Bool`-indexed family, given here by pairs.
+  have hU {P : Bool → ModuleCat.{w} R} (f : ∀ b, Y ⟶ P b)
+      (hf : Function.Bijective fun y ↦ (f false y, f true y)) :
+      Function.Bijective fun (x : U.obj Y) b ↦ U.map (f b) x :=
+    (U ⋙ forget AddCommGrpCat.{w'}).bijective_pi_map_of_bijective (F := forget (ModuleCat.{w} R))
+      ⟨fun _ _ h ↦ hf.1 (Prod.ext (congrFun h false) (congrFun h true)),
+        fun x ↦ (hf.2 (x false, x true)).imp fun _ hy ↦
+          funext (Bool.forall_bool.2 (Prod.ext_iff.1 hy))⟩
   have hπ : Function.Bijective fun (x : U.obj Y) b ↦ U.map (π b) x :=
-    bijective_map_of_bijective_prod U π
-      (by simpa only [hπ₀, hπ₁, Prod.mk.eta, Function.id_def] using Function.bijective_id)
+    hU π (by simpa only [hπ₀, hπ₁, Prod.mk.eta, Function.id_def] using Function.bijective_id)
   have hg : Function.Bijective fun (x : U.obj Y) b ↦ U.map (g b) x := by
-    refine bijective_map_of_bijective_prod U g ?_
+    refine hU g ?_
     have hfun : (fun y : Y ↦ (g false y, g true y)) =
         fun y ↦ AddMonoidAlgebra.laurentGluing G R y := by
       funext y
@@ -416,11 +399,7 @@ theorem bijective_gluingValueMap_forget₂_comp (U : ModuleCat.{w} R ⥤ AddComm
     · rw [Function.comp_apply, gluingValueMap_true]
       simp only [g, Functor.comp_map, Functor.id_map, U.map_sub, U.map_comp, AddCommGrpCat.hom_sub,
         sub_apply, ConcreteCategory.comp_apply]
-  have key : Function.Bijective
-      (gluingValueMap (G := G) (L ⋙ U) (𝟭 _) ∘ fun (x : U.obj Y) b ↦ U.map (π b) x) := by
-    rw [hVπ]
-    exact hg
-  exact (Function.Bijective.of_comp_iff _ hπ).mp key
+  exact (Function.Bijective.of_comp_iff _ hπ).mp ((congrArg Function.Bijective hVπ).mpr hg)
 
 /-- **The degree-zero gluing map for coefficients coming from modules.** If `ψ ⋙ F` is isomorphic
 to an additive functor `U` of the underlying `R`-module, then `gluingValueMap F ψ` is bijective. -/
