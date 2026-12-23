@@ -59,29 +59,28 @@ def integralFormChevalleyInvolution : integralForm D K ≃ₐ[ℤ[T;T⁻¹]] int
     ((((chevalleyInvolution D (laurentParameter K)).restrictScalars ℤ[T;T⁻¹]).toAlgHom).comp
       (integralForm D K).val).codRestrict (integralForm D K) fun x =>
         chevalleyInvolution_mem_integralForm x.property
-  -- On underlying elements `f` is `chevalleyInvolution D (laurentParameter K)`, by definition.
-  have h : f.comp f = AlgHom.id _ _ :=
-    AlgHom.ext fun x => Subtype.ext
-      (chevalleyInvolution_chevalleyInvolution D (laurentParameter K) x)
+  have h : f.comp f = AlgHom.id _ _ := by
+    ext x
+    simp [f]
   AlgEquiv.ofAlgHom f f h h
 
 @[simp]
 theorem coe_integralFormChevalleyInvolution (x : integralForm D K) :
     (integralFormChevalleyInvolution D K x : QuantizedEnvelopingAlgebra D (laurentParameter K)) =
-      chevalleyInvolution D (laurentParameter K) x :=
-  (rfl)
+      chevalleyInvolution D (laurentParameter K) x := by
+  simp [integralFormChevalleyInvolution]
 
 variable (D K) in
 @[simp]
 theorem integralFormChevalleyInvolution_symm :
-    (integralFormChevalleyInvolution D K).symm = integralFormChevalleyInvolution D K :=
-  -- The inverse in the definition is the same map.
-  (rfl)
+    (integralFormChevalleyInvolution D K).symm = integralFormChevalleyInvolution D K := by
+  rw [integralFormChevalleyInvolution, AlgEquiv.ofAlgHom_symm]
 
 @[simp]
 theorem integralFormChevalleyInvolution_integralFormChevalleyInvolution (x : integralForm D K) :
-    integralFormChevalleyInvolution D K (integralFormChevalleyInvolution D K x) = x :=
-  (integralFormChevalleyInvolution D K).symm_apply_apply x
+    integralFormChevalleyInvolution D K (integralFormChevalleyInvolution D K x) = x := by
+  simpa only [integralFormChevalleyInvolution_symm] using
+    (integralFormChevalleyInvolution D K).symm_apply_apply x
 
 end IntegralForm
 
@@ -94,9 +93,8 @@ def specializedChevalleyInvolution : IntegralFormBaseChange D R ≃ₐ[R] Integr
 
 @[simp]
 theorem specializedChevalleyInvolution_tmul (r : R) (x : integralForm D K₀) :
-    specializedChevalleyInvolution D R (r ⊗ₜ x) = r ⊗ₜ integralFormChevalleyInvolution D K₀ x :=
-  -- `Algebra.TensorProduct.congr` acts on pure tensors factor by factor, by definition.
-  (rfl)
+    specializedChevalleyInvolution D R (r ⊗ₜ x) = r ⊗ₜ integralFormChevalleyInvolution D K₀ x := by
+  simp [specializedChevalleyInvolution]
 
 variable (D R) in
 @[simp]
@@ -108,8 +106,9 @@ theorem specializedChevalleyInvolution_symm :
 @[simp]
 theorem specializedChevalleyInvolution_specializedChevalleyInvolution
     (u : IntegralFormBaseChange D R) :
-    specializedChevalleyInvolution D R (specializedChevalleyInvolution D R u) = u :=
-  (specializedChevalleyInvolution D R).symm_apply_apply u
+    specializedChevalleyInvolution D R (specializedChevalleyInvolution D R u) = u := by
+  simpa only [specializedChevalleyInvolution_symm] using
+    (specializedChevalleyInvolution D R).symm_apply_apply u
 
 @[simp]
 theorem specializedChevalleyInvolution_specializedDividedF (i : ι) (n : ℕ) :
@@ -129,8 +128,8 @@ theorem specializedChevalleyInvolution_specializedDividedE (i : ι) (n : ℕ) :
 theorem specializedChevalleyInvolution_specializedK (y : Y) :
     specializedChevalleyInvolution D R (specializedK D R y) = specializedK D R (-y) := by
   rw [specializedK_def, specializedChevalleyInvolution_tmul, specializedK_def]
-  exact congrArg _ (Subtype.ext
-    ((coe_integralFormChevalleyInvolution _).trans (chevalleyInvolution_k D v₀ y)))
+  exact congrArg _ (Subtype.ext (by simp only [coe_integralFormChevalleyInvolution,
+    chevalleyInvolution_k]))
 
 @[simp]
 theorem specializedChevalleyInvolution_specializedToralBinomial (y : Y) (c : ℤ) (n : ℕ) :
