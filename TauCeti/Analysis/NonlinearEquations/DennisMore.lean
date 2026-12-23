@@ -37,15 +37,21 @@ finite-dimensional, over any nontrivially normed field for the little-o form and
 the form with directional derivatives, which uses the mean value inequality.
 
 Writing `A` for the derivative at `x⋆` (`A = f' x⋆` above), the step equation gives
-`(B_k - A) s_k = (f(x_(k+1)) - f(x_k) - A s_k) - f(x_(k+1))`. The bracket is `o(s_k)` by strict
+`(B_k - A) s_k = -(f(x_k) + A s_k)`, so the Dennis–Moré condition says that the linearized residual
+`f(x_k) + A s_k` is `o(s_k)`. In this form the characterization mentions no `B_k` and holds for
+every sequence `x_k → x⋆` (`TauCeti.superlinear_iff_isLittleO_add_apply`). For its proof, write
+`f(x_k) + A s_k = f(x_(k+1)) - (f(x_(k+1)) - f(x_k) - A s_k)`. The bracket is `o(s_k)` by strict
 differentiability, which continuous directional derivatives provide
-(`TauCeti.hasStrictFDerivAt_of_hasLineDerivAt_of_continuousAt`). So the Dennis–Moré condition says
+(`TauCeti.hasStrictFDerivAt_of_hasLineDerivAt_of_continuousAt`). So the condition says
 `f(x_(k+1)) = o(s_k)`. Since `A` is bounded below, `f(x) - f(x⋆)` and `x - x⋆` have the same order
 near `x⋆`. Finally, as `s_k = (x_(k+1) - x⋆) - (x_k - x⋆)`, the superlinear rate
 `x_(k+1) - x⋆ = o(x_k - x⋆)` is equivalent to `x_(k+1) - x⋆ = o(s_k)`.
 
 ## Main results
 
+* `TauCeti.superlinear_iff_isLittleO_add_apply`: for `f` strictly differentiable at `x⋆` with
+  antilipschitz derivative `A` and any `x_k → x⋆`, `x_(k+1) - x⋆ = o(x_k - x⋆)` and `f x⋆ = 0` if
+  and only if `f(x_k) + A s_k = o(s_k)`.
 * `TauCeti.superlinear_iff_dennisMore_isLittleO`: for `f` strictly differentiable at `x⋆` with
   antilipschitz derivative `A`, `x_(k+1) - x⋆ = o(x_k - x⋆)` and `f x⋆ = 0` if and only if
   `(B_k - A) s_k = o(s_k)`.
@@ -72,43 +78,28 @@ variable {𝕜 E F : Type*} [NormedAddCommGroup E] [NormedAddCommGroup F] {f : E
 
 section NontriviallyNormedField
 
-variable [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 E] [NormedSpace 𝕜 F] {B : ℕ → E →L[𝕜] F}
+variable [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 E] [NormedSpace 𝕜 F] {A : E →L[𝕜] F} {K : ℝ≥0}
 
-/-- If `f` is strictly differentiable at `x⋆` with derivative `A`, `x_k → x⋆` and
-`B_k s_k = -f(x_k)` for the steps `s_k = x_(k+1) - x_k`, then `(B_k - A) s_k = o(s_k)` if and only
-if `f(x_(k+1)) = o(s_k)`: their sum is the linearization error
-`f(x_(k+1)) - f(x_k) - A s_k`, which is `o(s_k)`. -/
-private theorem isLittleO_sub_apply_iff_isLittleO_apply {A : E →L[𝕜] F}
-    (hstrict : HasStrictFDerivAt f A xStar)
-    (hstep : ∀ᶠ k in atTop, B k (x (k + 1) - x k) = -f (x k))
-    (hlim : Tendsto x atTop (𝓝 xStar)) :
-    (fun k ↦ (B k - A) (x (k + 1) - x k)) =o[atTop] (fun k ↦ x (k + 1) - x k) ↔
-      (fun k ↦ f (x (k + 1))) =o[atTop] (fun k ↦ x (k + 1) - x k) := by
-  have hr : (fun k ↦ f (x (k + 1)) - f (x k) - A (x (k + 1) - x k)) =o[atTop]
-      (fun k ↦ x (k + 1) - x k) :=
-    hstrict.isLittleO.comp_tendsto ((hlim.comp (tendsto_add_atTop_nat 1)).prodMk_nhds hlim)
-  have hdecomp : (fun k ↦ (B k - A) (x (k + 1) - x k)) =ᶠ[atTop]
-      fun k ↦ (f (x (k + 1)) - f (x k) - A (x (k + 1) - x k)) - f (x (k + 1)) := by
-    filter_upwards [hstep] with k hk
-    rw [sub_apply, hk]
-    abel
-  rw [isLittleO_congr hdecomp EventuallyEq.rfl]
-  exact hr.sub_iff_right
-
-/-- **The Dennis–Moré characterization, little-o form.** Let `f` be strictly differentiable at
-`x⋆` with derivative `A`, where `A` is antilipschitz: `‖v‖ ≤ K ‖A v‖`. Let `x_k → x⋆` with
-`B_k (x_(k+1) - x_k) = -f(x_k)` for all large `k`. Then `x_(k+1) - x⋆ = o(x_k - x⋆)` and
-`f x⋆ = 0` if and only if `(B_k - A)(x_(k+1) - x_k) = o(x_(k+1) - x_k)`. -/
-theorem superlinear_iff_dennisMore_isLittleO {A : E →L[𝕜] F} {K : ℝ≥0}
-    (hstrict : HasStrictFDerivAt f A xStar) (hA : AntilipschitzWith K A)
-    (hstep : ∀ᶠ k in atTop, B k (x (k + 1) - x k) = -f (x k))
-    (hlim : Tendsto x atTop (𝓝 xStar)) :
+/-- **Superlinear convergence in terms of the linearized residual.** Let `f` be strictly
+differentiable at `x⋆` with derivative `A`, where `A` is antilipschitz: `‖v‖ ≤ K ‖A v‖`, and let
+`x_k → x⋆` be any convergent sequence. Then `x_(k+1) - x⋆ = o(x_k - x⋆)` and `f x⋆ = 0` if and only
+if `f(x_k) + A (x_(k+1) - x_k) = o(x_(k+1) - x_k)`. -/
+theorem superlinear_iff_isLittleO_add_apply (hstrict : HasStrictFDerivAt f A xStar)
+    (hA : AntilipschitzWith K A) (hlim : Tendsto x atTop (𝓝 xStar)) :
     ((fun k ↦ x (k + 1) - xStar) =o[atTop] (fun k ↦ x k - xStar) ∧ f xStar = 0) ↔
-      (fun k ↦ (B k - A) (x (k + 1) - x k)) =o[atTop] (fun k ↦ x (k + 1) - x k) := by
+      (fun k ↦ f (x k) + A (x (k + 1) - x k)) =o[atTop] (fun k ↦ x (k + 1) - x k) := by
   have hlim' : Tendsto (fun k ↦ x (k + 1)) atTop (𝓝 xStar) :=
     hlim.comp (tendsto_add_atTop_nat 1)
-  -- The Dennis–Moré condition says `f(x_(k+1)) = o(s_k)`.
-  rw [isLittleO_sub_apply_iff_isLittleO_apply hstrict hstep hlim]
+  -- The residual is `f(x_(k+1))` minus the linearization error, which is `o(s_k)`, so the
+  -- condition says `f(x_(k+1)) = o(s_k)`.
+  have hr : (fun k ↦ f (x (k + 1)) - f (x k) - A (x (k + 1) - x k)) =o[atTop]
+      (fun k ↦ x (k + 1) - x k) :=
+    hstrict.isLittleO.comp_tendsto (hlim'.prodMk_nhds hlim)
+  have hres : (fun k ↦ f (x k) + A (x (k + 1) - x k)) =
+      fun k ↦ f (x (k + 1)) - (f (x (k + 1)) - f (x k) - A (x (k + 1) - x k)) := by
+    funext k
+    abel
+  rw [hres, hr.sub_iff_left]
   -- Near `x⋆`, `f x - f x⋆` and `x - x⋆` have the same order, since `A` is bounded below.
   have hΘ := hstrict.hasFDerivAt.isTheta_sub (hA.isInducing A.continuous)
   constructor
@@ -135,6 +126,25 @@ theorem superlinear_iff_dennisMore_isLittleO {A : E →L[𝕜] F} {K : ℝ≥0}
       refine isBigO_neg_right.1 (h1.right_isBigO_sub.congr_right fun k ↦ ?_)
       abel
     exact h1.trans_isBigO h2
+
+/-- **The Dennis–Moré characterization, little-o form.** Let `f` be strictly differentiable at
+`x⋆` with derivative `A`, where `A` is antilipschitz: `‖v‖ ≤ K ‖A v‖`. Let `x_k → x⋆` with
+`B_k (x_(k+1) - x_k) = -f(x_k)` for all large `k`. Then `x_(k+1) - x⋆ = o(x_k - x⋆)` and
+`f x⋆ = 0` if and only if `(B_k - A)(x_(k+1) - x_k) = o(x_(k+1) - x_k)`. -/
+theorem superlinear_iff_dennisMore_isLittleO {B : ℕ → E →L[𝕜] F}
+    (hstrict : HasStrictFDerivAt f A xStar) (hA : AntilipschitzWith K A)
+    (hstep : ∀ᶠ k in atTop, B k (x (k + 1) - x k) = -f (x k))
+    (hlim : Tendsto x atTop (𝓝 xStar)) :
+    ((fun k ↦ x (k + 1) - xStar) =o[atTop] (fun k ↦ x k - xStar) ∧ f xStar = 0) ↔
+      (fun k ↦ (B k - A) (x (k + 1) - x k)) =o[atTop] (fun k ↦ x (k + 1) - x k) := by
+  -- By the step equation, `(B_k - A) s_k` is the negative of the residual `f(x_k) + A s_k`.
+  have hneg : (fun k ↦ (B k - A) (x (k + 1) - x k)) =ᶠ[atTop]
+      fun k ↦ -(f (x k) + A (x (k + 1) - x k)) := by
+    filter_upwards [hstep] with k hk
+    rw [sub_apply, hk]
+    abel
+  rw [superlinear_iff_isLittleO_add_apply hstrict hA hlim, isLittleO_congr hneg .rfl,
+    isLittleO_neg_left]
 
 end NontriviallyNormedField
 

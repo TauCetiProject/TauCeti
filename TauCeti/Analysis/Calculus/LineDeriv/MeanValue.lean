@@ -24,13 +24,19 @@ derivative `f' z` within `s` at `z` in the direction `y - x`, and `‖f' z - φ�
 Here `f' z` and `φ` are vectors, the derivatives in the one direction `y - x`, so nothing is assumed
 about other directions, and the domain need not carry a norm.
 
-As a consequence, a map that has directional derivatives `f' z v` in every direction `v` at every
-point `z` near `x`, given by continuous linear maps `f' z` depending continuously on `z` at `x`, is
-strictly differentiable at `x` with derivative `f' x`
+For a map with Fréchet derivatives within `s`, this gives a mean value inequality that needs no
+operator norm bound, only a bound on the derivative in the direction of the chord along the segment
+joining the two points (`Convex.norm_image_sub_le_of_norm_hasFDerivWithin_apply_le`). This is useful
+on lower-dimensional simplices, where derivatives are determined only on tangent directions, and
+when estimating a parametrized map in terms of the size of its geometric chord.
+
+As another consequence, a map that has directional derivatives `f' z v` in every direction `v` at
+every point `z` near `x`, given by continuous linear maps `f' z` depending continuously on `z` at
+`x`, is strictly differentiable at `x` with derivative `f' x`
 (`TauCeti.hasStrictFDerivAt_of_hasLineDerivAt_of_continuousAt`). This is the directional form of
 Mathlib's `hasStrictFDerivAt_of_hasFDerivAt_of_continuousAt`, and its proof follows Mathlib's.
-Neither result needs the spaces to be complete or finite-dimensional. The strict derivative is what
-the Dennis–Moré characterization of superlinear convergence uses, whose sources assume only
+None of these results needs the spaces to be complete or finite-dimensional. The strict derivative
+is what the Dennis–Moré characterization of superlinear convergence uses, whose sources assume only
 Gâteaux derivatives.
 -/
 
@@ -58,6 +64,24 @@ theorem Convex.norm_image_sub_le_of_norm_hasLineDerivWithinAt_le' [AddCommGroup 
     (f := fun t : 𝕜 ↦ f (x + t • (y - x))) (φ := φ) (x := 0) (y := 1)
     (fun t ht ↦ (hf _ ht).hasDerivWithinAt_add_smul) (fun t ht ↦ bound _ ht)
     (by simpa using hx) (by simpa using hy)
+
+/-- The mean value inequality with a bound only in the direction of the chord. The bound
+is needed only on the segment joining the endpoints. In particular, neither an operator norm
+bound nor a full-dimensional domain is required. Derivatives may be taken over a real or
+complex scalar field. -/
+theorem Convex.norm_image_sub_le_of_norm_hasFDerivWithin_apply_le
+    {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [IsRCLikeNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedSpace 𝕜 E]
+    [NormedAddCommGroup F] [NormedSpace 𝕜 F] {s : Set E} {f : E → F}
+    {f' : E → E →L[𝕜] F} {x y : E} {C : ℝ} (hs : Convex ℝ s)
+    (hf : ∀ z ∈ s, HasFDerivWithinAt f (f' z) s z)
+    (hbound : ∀ z ∈ segment ℝ x y, ‖f' z (y - x)‖ ≤ C)
+    (hx : x ∈ s) (hy : y ∈ s) : ‖f y - f x‖ ≤ C := by
+  let : RCLike 𝕜 := IsRCLikeNormedField.rclike 𝕜
+  have hsub : segment ℝ x y ⊆ s := hs.segment_subset hx hy
+  simpa using (convex_segment x y).norm_image_sub_le_of_norm_hasLineDerivWithinAt_le' (φ := 0)
+    (fun z hz ↦ ((hf z (hsub hz)).mono hsub).hasLineDerivWithinAt (y - x))
+    (by simpa using hbound) (left_mem_segment ℝ x y) (right_mem_segment ℝ x y)
 
 namespace TauCeti
 
