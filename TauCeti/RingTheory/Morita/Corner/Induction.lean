@@ -98,6 +98,13 @@ def toIdeal : he.InductionBimodule φ ≃ₗ[B] (Ideal.span {e} : Ideal B) := Li
 /-- The underlying element of `B`. -/
 def val (x : he.InductionBimodule φ) : B := (toIdeal x : B)
 
+@[simp]
+theorem coe_toIdeal (x : he.InductionBimodule φ) : (toIdeal x : B) = x.val := (rfl)
+
+@[simp]
+theorem val_toIdeal_symm (x : (Ideal.span {e} : Ideal B)) :
+    ((toIdeal (φ := φ)).symm x).val = (x : B) := (rfl)
+
 /-- The element `b * e` of `Be`. -/
 def mk (b : B) : he.InductionBimodule φ :=
   toIdeal.symm ⟨b * e, Ideal.mul_mem_left _ b (Ideal.mem_span_singleton_self e)⟩
@@ -284,6 +291,24 @@ def includeRight : N →ₛₗ[φ] ↥(e • (⊤ : Submodule ℤ (he.Induction 
 theorem coe_includeRight_apply (n : N) : (includeRight he φ N n : he.Induction φ N) =
     tmul he φ 1 n := (rfl)
 
+/-- The unit of induction along a surjection onto a corner is surjective. -/
+theorem includeRight_surjective (hφ : Function.Surjective φ) :
+    Function.Surjective (includeRight he φ N) := by
+  rintro ⟨x, hx⟩
+  suffices ∃ n : N, tmul he φ 1 n = e • x by
+    obtain ⟨n, hn⟩ := this
+    refine ⟨n, Subtype.ext ?_⟩
+    rw [coe_includeRight_apply, hn, he.smul_eq_self_of_mem_smul_top hx]
+  clear hx
+  induction x using induction_on with
+  | tmul b n =>
+    obtain ⟨a, ha⟩ := hφ (he.compress b)
+    exact ⟨a • n, by rw [tmul_smul, ha, one_mul, val_compress, tmul_mul_self, smul_tmul]⟩
+  | add x y hx hy =>
+    obtain ⟨m, hm⟩ := hx
+    obtain ⟨n, hn⟩ := hy
+    exact ⟨m + n, by rw [tmul_add, hm, hn, smul_add]⟩
+
 /-- The balanced biadditive map `(x, n) ↦ x • g n` attached to a `φ`-semilinear map `g`. -/
 private def liftAux (g : N →ₛₗ[φ] ↥(e • (⊤ : Submodule ℤ Q))) :
     he.InductionBimodule φ →ₗ[ℤ] N →ₗ[ℤ] Q :=
@@ -430,6 +455,19 @@ noncomputable def functor : ModuleCat.{v} A ⥤ ModuleCat.{max u₂ v} B where
   map g := ModuleCat.ofHom (map he φ g.hom)
   map_id _ := ModuleCat.hom_ext map_id
   map_comp g g' := ModuleCat.hom_ext (map_comp g.hom g'.hom)
+
+variable {he φ} in
+/-- Induction depends only on the idempotent and the underlying values of its scalar action. -/
+theorem functor_congr {f : B} {hf : IsIdempotentElem f} {ψ : A →+* hf.Corner}
+    (hφ : ∀ x, (φ x).val = (ψ x).val) :
+    functor.{u₁, u₂, v} he φ = functor hf ψ := by
+  have h : e = f := by simpa using hφ 1
+  subst f
+  have hψ : φ = ψ := by
+    ext x
+    exact Subtype.ext (hφ x)
+  subst ψ
+  rfl
 
 @[simp]
 theorem functor_obj (N : ModuleCat.{v} A) :

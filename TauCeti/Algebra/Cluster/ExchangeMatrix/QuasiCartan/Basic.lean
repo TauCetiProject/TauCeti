@@ -10,7 +10,7 @@ public import TauCeti.LinearAlgebra.RootSystem.FiniteType.Basic
 
 import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Algebra.BigOperators.Ring.Finset
-import TauCeti.Data.Fin.Basic
+import TauCeti.Data.Fin.PartialProd
 import TauCeti.Data.Int.Sign
 import Mathlib.Algebra.Order.Star.Rat
 import Mathlib.Data.Fin.VecNotation

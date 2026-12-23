@@ -29,6 +29,17 @@ namespace CochainComplex
 
 variable {R : Type*} [Ring R]
 
+/-- **A cycle of a shift is a cycle.** For `n + a = a'`, a cycle `y` of `L⟦n⟧` in degree `a`, read
+in `L` in degree `a'`, is a cycle of `L`: the differential of `L⟦n⟧` is that of `L` up to the sign
+`(-1)^n`. -/
+theorem d_shiftFunctorObjXIso_hom_apply_eq_zero {L : CochainComplex (ModuleCat R) ℤ} {n a a' : ℤ}
+    (h : n + a = a') {y : (L⟦n⟧).X a} (hy : ((L⟦n⟧).d a (a + 1)).hom y = 0) :
+    (L.d a' (a' + 1)).hom ((L.shiftFunctorObjXIso n a a' (by omega)).hom.hom y) = 0 := by
+  have hy' : (L.d (a + n) (a + 1 + n)).hom y = 0 := by
+    simpa [CochainComplex.shiftFunctor_obj_d', Units.smul_def] using hy
+  rw [CochainComplex.shiftFunctorObjXIso, ← LinearMap.comp_apply, ← ModuleCat.hom_comp,
+    HomologicalComplex.XIsoOfEq_hom_comp_d, (by omega : a' + 1 = a + 1 + n), hy']
+
 /-- **The map in cohomology of a shifted morphism, on classes.** For `f : K ⟶ L⟦n⟧` and
 `n + a = a'`, the induced map `K.homology a ⟶ L.homology a'` sends the class of a cycle `x` to the
 class of `f x`, read in `L` in degree `a'`. -/

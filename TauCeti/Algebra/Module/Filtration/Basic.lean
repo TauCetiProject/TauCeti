@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Module.Submodule.Range
 public import Mathlib.LinearAlgebra.Span.Defs
-public import Mathlib.LinearAlgebra.Quotient.Basic
 public import Mathlib.Algebra.Order.Group.Int
 public import Mathlib.Order.Directed
 public import TauCeti.LinearAlgebra.Quotient.Subquotient
@@ -20,11 +19,10 @@ This file records two basic notions of the theory of filtered modules, in the co
 Deligne and Saito.
 
 * `TauCeti.GradedPiece F p` is the graded piece `gr^F_p M = F_p M / F_{p-1} M`, the subquotient
-  `Submodule.Subquotient (F p) (F (p - 1))`, and
-  `TauCeti.GradedPiece.mapOfLE u h h'` is the map `gr^F_p M → gr^G_q N` induced by a linear map
-  `u` sending `F_p M` into `G_q N` and `F_{p-1} M` into `G_{q-1} N`, with its injectivity and
-  surjectivity criteria; `TauCeti.GradedPiece.map u hu p` is its special case
-  `gr^F_p M → gr^G_p N` for a filtered linear map `u`.
+  `Submodule.Subquotient (F p) (F (p - 1))`. The map `Submodule.Subquotient.map u h h'`
+  sends this graded piece to `gr^G_q N` when `u` sends `F_p M` into `G_q N` and `F_{p-1} M`
+  into `G_{q-1} N`. For a filtered linear map `u`, `TauCeti.GradedPiece.map u hu p` gives
+  the map `gr^F_p M → gr^G_p N` at each index `p`.
 * `LinearMap.IsStrict u F G` says that a linear map `u : M → N` is *strict*:
   `u (F_p M) = u M ∩ G_p N` for every `p`. This is the image condition of Deligne
   (*Théorie de Hodge II*, §1.1.5) and Saito (*Modules de Hodge polarisables*, §1.1), used in
@@ -34,6 +32,10 @@ Deligne and Saito.
   `F_p M = u⁻¹ (G_p N)`; that condition implies this one, but the zero map `M → 0` is strict
   in the present sense for every filtration of `M`, and satisfies the preimage condition only
   when every `F_p M` is all of `M`.
+
+A strict surjection carries the filtration of its source onto that of its target
+(`LinearMap.IsStrict.map_eq_of_surjective`), and a strict injection induces the filtration of its
+source from that of its target (`LinearMap.IsStrict.comap_eq_of_injective`).
 
 The main result, `LinearMap.isStrict_iff_forall_map_add_one_inf_le`, reduces strictness of a
 filtered map, for an exhaustive source filtration, to the one-step condition
@@ -57,79 +59,30 @@ abbrev GradedPiece (F : ℤ → Submodule R M) (p : ℤ) : Type _ :=
 variable {N : Type*} [AddCommGroup N] [Module R N] {F : ℤ → Submodule R M}
   {G : ℤ → Submodule R N}
 
-section mapOfLE
-
-variable (u : M →ₗ[R] N) {p q : ℤ}
-
-/-- The map `gr^F_p M → gr^G_q N` induced by a linear map `u` sending `F_p M` into `G_q N` and
-`F_{p-1} M` into `G_{q-1} N`. -/
-noncomputable def GradedPiece.mapOfLE (h : F p ≤ (G q).comap u)
-    (h' : F (p - 1) ≤ (G (q - 1)).comap u) : GradedPiece F p →ₗ[R] GradedPiece G q :=
-  Submodule.mapQ _ _ (u.restrict fun _ hx ↦ h hx) fun _ hx ↦ h' hx
-
-variable (h : F p ≤ (G q).comap u) (h' : F (p - 1) ≤ (G (q - 1)).comap u)
-
-/-- The induced map sends the class of `x` to the class of `u x`. -/
-@[simp]
-theorem GradedPiece.mapOfLE_mk (x : F p) :
-    GradedPiece.mapOfLE u h h' (Submodule.Quotient.mk x) =
-      Submodule.Quotient.mk ⟨u x, h x.property⟩ :=
-  (rfl)
-
-/-- The induced map on graded pieces is injective exactly when every element of `F_p M` sent by
-`u` into `G_{q-1} N` already lies in `F_{p-1} M`. -/
-theorem GradedPiece.mapOfLE_injective_iff :
-    Function.Injective (GradedPiece.mapOfLE u h h') ↔ F p ⊓ (G (q - 1)).comap u ≤ F (p - 1) := by
-  rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]
-  constructor
-  · rintro hinj x ⟨hx, hux⟩
-    have := hinj (Submodule.Quotient.mk ⟨x, hx⟩) (by
-      rw [LinearMap.mem_ker, mapOfLE_mk, Submodule.Subquotient.mk_eq_zero_iff]
-      exact hux)
-    rwa [Submodule.Quotient.mk_eq_zero, Submodule.mem_comap, Submodule.subtype_apply] at this
-  · intro hle z hz
-    induction z using Submodule.Quotient.induction_on with | _ x
-    rw [LinearMap.mem_ker, mapOfLE_mk, Submodule.Subquotient.mk_eq_zero_iff] at hz
-    exact (Submodule.Subquotient.mk_eq_zero_iff x).2 (hle ⟨x.property, hz⟩)
-
-/-- The induced map on graded pieces is surjective exactly when `G_q N` is contained in the image
-of `F_p M` plus `G_{q-1} N`. -/
-theorem GradedPiece.mapOfLE_surjective_iff :
-    Function.Surjective (GradedPiece.mapOfLE u h h') ↔ G q ≤ (F p).map u ⊔ G (q - 1) := by
-  constructor
-  · intro hsurj y hy
-    obtain ⟨z, hz⟩ := hsurj (Submodule.Quotient.mk ⟨y, hy⟩)
-    induction z using Submodule.Quotient.induction_on with | _ x
-    rw [mapOfLE_mk, Submodule.Subquotient.mk_eq_mk_iff] at hz
-    exact Submodule.mem_sup.2 ⟨u x, Submodule.mem_map_of_mem x.property, y - u x, by
-      simpa using neg_mem hz, add_sub_cancel _ _⟩
-  · intro hle z
-    induction z using Submodule.Quotient.induction_on with | _ y
-    obtain ⟨_, ⟨x, hx, rfl⟩, w, hw, hxw⟩ := Submodule.mem_sup.1 (hle y.property)
-    refine ⟨Submodule.Quotient.mk ⟨x, hx⟩, ?_⟩
-    rw [mapOfLE_mk, Submodule.Subquotient.mk_eq_mk_iff, Subtype.coe_mk, ← hxw, sub_add_cancel_left]
-    exact neg_mem hw
-
-end mapOfLE
-
 /-- The map `gr^F_p M → gr^G_p N` induced on graded pieces by a linear map `u` sending each
 `F_p M` into `G_p N`. -/
 noncomputable def GradedPiece.map (u : M →ₗ[R] N) (hu : ∀ p, F p ≤ (G p).comap u) (p : ℤ) :
     GradedPiece F p →ₗ[R] GradedPiece G p :=
-  GradedPiece.mapOfLE u (hu p) (hu (p - 1))
+  Submodule.Subquotient.map u (hu p) (hu (p - 1))
 
 /-- The induced map on graded pieces sends the class of an element to the class of its image. -/
 @[simp]
 theorem GradedPiece.map_mk (u : M →ₗ[R] N) (hu : ∀ p, F p ≤ (G p).comap u) (p : ℤ) (x : F p) :
     GradedPiece.map u hu p (Submodule.Quotient.mk x) =
       Submodule.Quotient.mk ⟨u x, hu p x.property⟩ :=
-  (rfl)
+  Submodule.Subquotient.map_mk u (hu p) (hu (p - 1)) x
 
 /-- The identity induces the identity on graded pieces. -/
 @[simp]
 theorem GradedPiece.map_id (hu : ∀ p, F p ≤ (F p).comap LinearMap.id := fun _ ↦ le_rfl)
-    (p : ℤ) : GradedPiece.map LinearMap.id hu p = LinearMap.id := by
-  ext; rfl
+    (p : ℤ) : GradedPiece.map LinearMap.id hu p = LinearMap.id :=
+  Submodule.Subquotient.map_id (F p) (F (p - 1))
+
+/-- The zero map induces the zero map on graded pieces. -/
+@[simp]
+theorem GradedPiece.map_zero (hz : ∀ p, F p ≤ (G p).comap (0 : M →ₗ[R] N) := fun _ ↦ by simp)
+    (p : ℤ) : GradedPiece.map (0 : M →ₗ[R] N) hz p = 0 :=
+  Submodule.Subquotient.map_zero (F p) (F (p - 1)) (G p) (G (p - 1))
 
 /-- The map induced on graded pieces by a composite is the composite of the induced maps. -/
 theorem GradedPiece.map_comp {O : Type*} [AddCommGroup O] [Module R O] {H : ℤ → Submodule R O}
@@ -137,19 +90,44 @@ theorem GradedPiece.map_comp {O : Type*} [AddCommGroup O] [Module R O] {H : ℤ 
     (hg : ∀ p, G p ≤ (H p).comap g)
     (hgf : ∀ p, F p ≤ (H p).comap (g ∘ₗ f) := fun p ↦ (hf p).trans (Submodule.comap_mono (hg p)))
     (p : ℤ) :
-    GradedPiece.map (g ∘ₗ f) hgf p = GradedPiece.map g hg p ∘ₗ GradedPiece.map f hf p := by
-  ext; rfl
+    GradedPiece.map (g ∘ₗ f) hgf p = GradedPiece.map g hg p ∘ₗ GradedPiece.map f hf p :=
+  Submodule.Subquotient.map_comp f (hf p) (hf (p - 1)) g (hg p) (hg (p - 1))
+
+/-- Filtered linear maps with composite zero induce maps of the graded pieces with composite
+zero. -/
+theorem GradedPiece.map_comp_eq_zero {O : Type*} [AddCommGroup O] [Module R O]
+    {H : ℤ → Submodule R O} {f : M →ₗ[R] N} {g : N →ₗ[R] O} (hf : ∀ p, F p ≤ (G p).comap f)
+    (hg : ∀ p, G p ≤ (H p).comap g) (h : g ∘ₗ f = 0) (p : ℤ) :
+    GradedPiece.map g hg p ∘ₗ GradedPiece.map f hf p = 0 := by
+  rw [← GradedPiece.map_comp f hf g hg]
+  simp only [h, GradedPiece.map_zero]
+
+/-- The map induced on graded pieces by a power of a filtered endomorphism is the power of the
+induced map. -/
+theorem GradedPiece.map_pow {u : M →ₗ[R] M} (hu : ∀ p, F p ≤ (F p).comap u) (n : ℕ)
+    (hun : ∀ p, F p ≤ (F p).comap (u ^ n) := fun p ↦ (F p).le_comap_pow_of_le_comap (hu p) n)
+    (p : ℤ) : GradedPiece.map (u ^ n) hun p = GradedPiece.map u hu p ^ n := by
+  induction n with
+  | zero => simp only [pow_zero, Module.End.one_eq_id, GradedPiece.map_id]
+  | succ n ih =>
+    simp only [pow_succ, Module.End.mul_eq_comp]
+    rw [GradedPiece.map_comp u hu _ fun p ↦ (F p).le_comap_pow_of_le_comap (hu p) n, ih]
+
+/-- Two filtered linear maps induce the same map on the graded piece `gr^F_p M` when their
+difference sends `F_p M` into `G_{p-1} N`. -/
+theorem GradedPiece.map_eq_of_sub_mem {u v : M →ₗ[R] N} (hu : ∀ p, F p ≤ (G p).comap u)
+    (hv : ∀ p, F p ≤ (G p).comap v) {p : ℤ} (h : ∀ x ∈ F p, u x - v x ∈ G (p - 1)) :
+    GradedPiece.map u hu p = GradedPiece.map v hv p := by
+  refine LinearMap.ext fun z ↦ ?_
+  induction z using Submodule.Quotient.induction_on with | _ x
+  rw [GradedPiece.map_mk, GradedPiece.map_mk, Submodule.Subquotient.mk_eq_mk_iff]
+  exact h x x.property
 
 /-- A filtered endomorphism squaring to zero induces endomorphisms of the graded pieces squaring
 to zero. -/
 theorem GradedPiece.map_comp_self_eq_zero {u : M →ₗ[R] M} (hu : ∀ p, F p ≤ (F p).comap u)
-    (h : u ∘ₗ u = 0) (p : ℤ) : GradedPiece.map u hu p ∘ₗ GradedPiece.map u hu p = 0 := by
-  refine LinearMap.ext fun q => ?_
-  induction q using Submodule.Quotient.induction_on with
-  | _ x =>
-    rw [LinearMap.comp_apply, map_mk, map_mk, LinearMap.zero_apply,
-      Submodule.Subquotient.mk_eq_zero_iff]
-    simp [← LinearMap.comp_apply, h]
+    (h : u ∘ₗ u = 0) (p : ℤ) : GradedPiece.map u hu p ∘ₗ GradedPiece.map u hu p = 0 :=
+  GradedPiece.map_comp_eq_zero hu hu h p
 
 end TauCeti
 
@@ -178,6 +156,18 @@ theorem isStrict_iff_range_inf_le (hu : ∀ p, F p ≤ (G p).comap u) :
     u.IsStrict F G ↔ ∀ p, range u ⊓ G p ≤ (F p).map u := by
   refine ⟨fun h p ↦ (h p).ge, fun h p ↦ le_antisymm ?_ (h p)⟩
   exact le_inf (LinearMap.map_le_range) (Submodule.map_le_iff_le_comap.mpr (hu p))
+
+/-- A strict surjective map sends each step of the source filtration onto the corresponding step of
+the target filtration. -/
+theorem IsStrict.map_eq_of_surjective (h : u.IsStrict F G) (hu : Function.Surjective u) (p : ι) :
+    (F p).map u = G p := by
+  rw [h p, range_eq_top.mpr hu, top_inf_eq]
+
+/-- For a strict injective map, each step of the source filtration is the preimage of the
+corresponding step of the target filtration. -/
+theorem IsStrict.comap_eq_of_injective (h : u.IsStrict F G) (hu : Function.Injective u) (p : ι) :
+    (G p).comap u = F p :=
+  Submodule.map_injective_of_injective hu ((Submodule.map_comap_eq u (G p)).trans (h p).symm)
 
 /-- The identity is strict for a filtration and itself. -/
 @[simp]

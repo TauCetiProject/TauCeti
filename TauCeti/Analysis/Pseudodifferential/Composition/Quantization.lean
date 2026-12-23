@@ -91,8 +91,7 @@ private theorem integrable_composeIntegrand (hb : b.HasCompactSpatialSupport)
         (𝓕 (fun y ↦ b.coefficient (y, (2 * π) • q.2)) (q.1 - q.2) (𝓕 u q.2)))
       (volume.prod volume) := by
   obtain ⟨C, -, hC⟩ := hb.exists_norm_sharpIntegrand_le
-    (a.exists_bound_coefficient {x} isCompact_singleton) ((n : ℝ) + 1) (R := 2 * π)
-    (by linarith [Real.two_le_pi])
+    (a.exists_norm_coefficient_le {x} isCompact_singleton) ((n : ℝ) + 1) (2 * π)
   have hh : Integrable fun ζ : CoordinateSpace n ↦
       (1 + ‖(2 * π) • ζ‖ ^ 2) ^ ((m' + m) / 2) * ‖𝓕 u ζ‖ :=
     (𝓕 u).integrable_one_add_norm_smul_sq_rpow_mul_norm (2 * π) (m' + m)

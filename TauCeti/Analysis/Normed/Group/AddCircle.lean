@@ -30,6 +30,8 @@ times a step of length at most `t`. The norm lifts to a `1`-Lipschitz function o
 * `AddCircle.exists_abs_lt_and_eq_add_of_dist_lt`: a point within distance `ε` of `y` is `y + e`
   for a real `e` with `|e| < ε`.
 * `AddCircle.norm_nsmul_of_mul_norm_le`: `‖n • x‖ = n * ‖x‖` when `n * ‖x‖ ≤ |p| / 2`.
+* `AddCircle.norm_two_pow_nsmul_of_forall_le`: `‖2 ^ k • x‖ = 2 ^ k * ‖x‖` when all `‖2 ^ j • x‖`
+  with `j < k` are at most `|p| / 4`.
 * `AddCircle.exists_le_norm_two_pow_nsmul`: a nonzero point killed by `2 ^ n` has a multiple
   `2 ^ k • x`, `k < n`, of norm at least `|p| / 4`.
 -/
@@ -98,21 +100,24 @@ theorem norm_nsmul_of_mul_norm_le {x : AddCircle p} {n : ℕ} (h : n * ‖x‖ �
   · exact norm_eq_of_zero
   · exact (norm_coe_eq_abs_iff p hp).mpr h
 
+/-- Doubling a point `x` of the circle `k` times multiplies its norm by `2 ^ k`, as long as the
+norms before the last doubling are at most a quarter of the period. -/
+theorem norm_two_pow_nsmul_of_forall_le {x : AddCircle p} {k : ℕ}
+    (h : ∀ j < k, ‖2 ^ j • x‖ ≤ |p| / 4) : ‖2 ^ k • x‖ = 2 ^ k * ‖x‖ := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [pow_succ, mul_nsmul, norm_nsmul_of_mul_norm_le (by push_cast; linarith [h k (by omega)]),
+      ih fun j hj ↦ h j (by omega)]
+    push_cast
+    ring
+
 /-- If `x ≠ 0` and `2 ^ n • x = 0`, then some `2 ^ k • x` with `k < n` has norm at least a
 quarter of the period. -/
 theorem exists_le_norm_two_pow_nsmul {x : AddCircle p} (hx : x ≠ 0) {n : ℕ}
     (hn : 2 ^ n • x = 0) : ∃ k < n, |p| / 4 ≤ ‖2 ^ k • x‖ := by
   by_contra! h
-  have key : ∀ k ≤ n, ‖2 ^ k • x‖ = 2 ^ k * ‖x‖ := by
-    intro k hk
-    induction k with
-    | zero => simp
-    | succ k ih =>
-      rw [pow_succ, mul_nsmul, norm_nsmul_of_mul_norm_le (by push_cast; linarith [h k (by omega)]),
-        ih (by omega)]
-      push_cast
-      ring
-  have := key n le_rfl
+  have := norm_two_pow_nsmul_of_forall_le fun j hj ↦ (h j hj).le
   rw [hn, norm_zero] at this
   exact hx (norm_eq_zero.mp
     ((mul_eq_zero.mp this.symm).resolve_left (pow_ne_zero n two_ne_zero)))

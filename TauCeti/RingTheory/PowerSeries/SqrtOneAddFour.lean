@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.PowerSeries.Catalan
+public import Mathlib.RingTheory.PowerSeries.Expand
 public import Mathlib.RingTheory.PowerSeries.NoZeroDivisors
 import Mathlib.Tactic.LinearCombination
+import TauCeti.RingTheory.PowerSeries.Basic
 
 /-!
 # An integral square root of `1 + 4X`
@@ -16,7 +18,11 @@ The series `TauCeti.sqrtOneAddFour` has constant coefficient `1`, square `1 + 4X
 coefficient `2 * (-1)^n * catalan n` at `X^(n+1)`. In particular, the square root has
 integer coefficients despite the denominators in the binomial expansion of `(1 + 4X)^(1/2)`.
 This is the universal series used to construct integral square roots of polynomials that
-are squares modulo `4`.
+are squares modulo `4`. Over any commutative ring `R` and for `p ≠ 0`, its image with `X` replaced
+by `X ^ p` is a square root of `1 + 4X ^ p` (`TauCeti.expand_map_sqrtOneAddFour_sq`), and without
+zero divisors it is the only one with constant coefficient `1`
+(`TauCeti.eq_expand_map_sqrtOneAddFour`); the case `p = 1` over `ℤ` is
+`TauCeti.existsUnique_sq_eq_one_add_four_X`.
 
 The construction uses Mathlib's `PowerSeries.catalanSeries` and its quadratic identity.
 The integrality argument is that of V. Dimitrov, *A proof of the Schinzel–Zassenhaus
@@ -56,15 +62,45 @@ theorem sqrtOneAddFour_sq : sqrtOneAddFour ^ 2 = 1 + 4 * X := by
   rw [sqrtOneAddFour]
   linear_combination -4 * X * hneg
 
+section Map
+
+variable {R : Type*} [CommRing R] (p : ℕ) (hp : p ≠ 0)
+
+/-- Over any commutative ring, the image of `√(1 + 4X)` with `X` replaced by `X ^ p` squares to
+`1 + 4X ^ p`. -/
+@[simp]
+theorem expand_map_sqrtOneAddFour_sq :
+    expand p hp (sqrtOneAddFour.map (Int.castRingHom R)) ^ 2 = 1 + 4 * X ^ p := by
+  have h := congrArg (fun f ↦ expand p hp (f.map (Int.castRingHom R))) sqrtOneAddFour_sq
+  simpa only [map_pow, map_add, map_one, map_mul, map_ofNat, map_X, expand_X] using h
+
+/-- Over a commutative ring without zero divisors, the image of `√(1 + 4X)` with `X` replaced by
+`X ^ p` is the only power series with constant coefficient `1` and square `1 + 4X ^ p`. -/
+theorem eq_expand_map_sqrtOneAddFour [NoZeroDivisors R] {f : R⟦X⟧} (hf : constantCoeff f = 1)
+    (hsq : f ^ 2 = 1 + 4 * X ^ p) :
+    f = expand p hp (sqrtOneAddFour.map (Int.castRingHom R)) := by
+  set g := expand p hp (sqrtOneAddFour.map (Int.castRingHom R))
+  rcases sq_eq_sq_iff_eq_or_eq_neg.mp (hsq.trans (expand_map_sqrtOneAddFour_sq p hp).symm)
+    with h | h
+  · exact h
+  -- If `f = -g`, the constant coefficients give `1 = -1`, so `2 = 0` and `-g = g`.
+  · have hc : (2 : R) = 0 := by
+      have := congrArg constantCoeff h
+      simp only [hf, map_neg, constantCoeff_expand, constantCoeff_map,
+        constantCoeff_sqrtOneAddFour, map_one] at this
+      linear_combination this
+    have h2 : (2 : R⟦X⟧) = 0 := by
+      rw [← map_ofNat (C (R := R)) 2, hc, map_zero]
+    linear_combination h - g * h2
+
+end Map
+
 /-- The integral square root with constant coefficient `1` is unique. -/
 theorem existsUnique_sq_eq_one_add_four_X :
     ∃! S : ℤ⟦X⟧, constantCoeff S = 1 ∧ S ^ 2 = 1 + 4 * X := by
   refine ⟨sqrtOneAddFour, ⟨constantCoeff_sqrtOneAddFour, sqrtOneAddFour_sq⟩, ?_⟩
   rintro S ⟨hS, hsq⟩
-  rcases (sq_eq_sq_iff_eq_or_eq_neg).mp (hsq.trans sqrtOneAddFour_sq.symm) with h | h
-  · exact h
-  · have hc := congrArg constantCoeff h
-    simp [hS] at hc
+  simpa using eq_expand_map_sqrtOneAddFour 1 one_ne_zero hS (by rwa [pow_one])
 
 -- The first coefficients distinguish this series from the square root of `1 - 4X`.
 example : coeff 1 sqrtOneAddFour = 2 := by

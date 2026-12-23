@@ -11,7 +11,9 @@ public import Mathlib.RingTheory.MvPowerSeries.Rename
 public import Mathlib.RingTheory.MvPowerSeries.Substitution
 public import TauCeti.RingTheory.MvPowerSeries.Equiv
 -- Proof-only: coefficients of a difference of substitutions.
+import TauCeti.RingTheory.MvPowerSeries.Rename
 import TauCeti.RingTheory.MvPowerSeries.Substitution
+import TauCeti.Data.Finsupp.Weight
 
 import Mathlib.Tactic.LinearCombination
 
@@ -47,7 +49,8 @@ polynomial evaluated at the linear parts of the `a i`
 needed, since a constant term contributes nothing (`MvPowerSeries.homogeneousComponent_one_subst`).
 Homogeneous components and total-degree truncations also commute with variable renaming
 (`MvPowerSeries.rename_homogeneousComponent`, `MvPowerSeries.rename_homogeneousComponentPolynomial`,
-`MvPowerSeries.rename_truncTotal`).
+`MvPowerSeries.rename_truncTotal`), and homogeneous components commute with setting variables to
+zero (`MvPowerSeries.killCompl_homogeneousComponent`).
 
 Products and powers of close series are close: the order of `x y - x' y'` is bounded through
 those of `x - x'` and `y - y'` (`MvPowerSeries.le_order_mul_sub_mul`), and if `x` and `y` have
@@ -80,10 +83,17 @@ The degree-zero component of a series is its constant term
 (`MvPowerSeries.homogeneousComponent_zero`), in finitely many variables the degree-one component is
 `∑ⱼ cⱼ Xⱼ` with `cⱼ` the coefficient of `Xⱼ` (`MvPowerSeries.homogeneousComponent_one_eq_sum`),
 a constant series has no component in positive degree
-(`MvPowerSeries.homogeneousComponent_C_of_ne_zero`), over a nontrivial semiring every coordinate
-variable has order one (`MvPowerSeries.order_X`), and over a nontrivial semiring without zero
-divisors `weightedOrder` and `order` multiply by `n` on `n`-th powers
-(`MvPowerSeries.weightedOrder_pow`, `MvPowerSeries.order_pow`).
+(`MvPowerSeries.homogeneousComponent_C_of_ne_zero`), the homogeneous components of a product are the
+convolutions of those of the factors (`MvPowerSeries.homogeneousComponent_mul`, and
+`MvPowerSeries.weightedHomogeneousComponent_mul` for weighted degrees), over a nontrivial semiring
+every coordinate variable has order one (`MvPowerSeries.order_X`), and over a nontrivial semiring
+without zero divisors `weightedOrder` and `order` multiply by `n` on `n`-th powers
+(`MvPowerSeries.weightedOrder_pow`, `MvPowerSeries.order_pow`); over any semiring, the zero
+weight assigns `0` to every nonzero series (`MvPowerSeries.weightedOrder_zero_weight`), scaling
+weights by `m ≠ 0` scales `weightedOrder` by `m` (`MvPowerSeries.weightedOrder_smul_weight`), and
+splitting off zero-weight variables preserves `weightedOrder`
+(`MvPowerSeries.weightedOrder_sumAlgEquiv`), while over a commutative semiring `weightedOrder`
+transforms naturally under variable renaming (`MvPowerSeries.weightedOrder_renameEquiv`).
 
 For two-variable series with linear coefficients one, the degree-one component is `X + Y`.
 Over a ring, vanishing of the constant coefficient then puts the remainder after subtracting
@@ -259,6 +269,77 @@ theorem homogeneousComponent_pow_of_constantCoeff_eq_zero (hf : constantCoeff f 
 
 end Powers
 
+section WeightedOrder
+
+variable {σ τ R : Type*}
+
+open scoped Classical in
+/-- A nonzero power series has weighted order `0` with respect to the zero weight. -/
+theorem weightedOrder_zero_weight [Semiring R] (f : MvPowerSeries σ R) :
+    f.weightedOrder 0 = if f = 0 then (⊤ : ℕ∞) else 0 := by
+  by_cases hf : f = 0; · subst hf; simp
+  obtain ⟨d, hd, _⟩ :=
+    exists_coeff_ne_zero_and_weightedOrder 0 ((ne_zero_iff_weightedOrder_finite 0).mp hf)
+  rw [ite_eq_right hf]
+  exact le_antisymm ((weightedOrder_le 0 hd).trans_eq (by simp [Finsupp.weight_apply])) bot_le
+
+/-- Scaling a weight vector by `m ≠ 0` multiplies `weightedOrder` by `m`. -/
+theorem weightedOrder_smul_weight [Semiring R] (f : MvPowerSeries σ R) {m : ℕ} (hm : m ≠ 0)
+    (w : σ → ℕ) : f.weightedOrder (m • w) = m • f.weightedOrder w := by
+  by_cases hf : f = 0; · subst hf; simp [hm]
+  have hf_fin := (ne_zero_iff_weightedOrder_finite w).mp hf
+  obtain ⟨d, hfd, hd⟩ := exists_coeff_ne_zero_and_weightedOrder w hf_fin
+  have hwt (e : σ →₀ ℕ) : Finsupp.weight (m • w) e = m * Finsupp.weight w e :=
+    (Finsupp.weight_smul_left m w e).trans (nsmul_eq_mul _ _)
+  refine le_antisymm ((weightedOrder_le (m • w) hfd).trans_eq (by
+      rw [hwt, Nat.cast_mul, ← nsmul_eq_mul, hd]))
+    (le_weightedOrder (m • w) fun e he ↦ coeff_eq_zero_of_lt_weightedOrder w ?_)
+  rw [← hf_fin] at he ⊢
+  rw [hwt, nsmul_eq_mul] at he
+  have hlt : m * Finsupp.weight w e < m * (f.weightedOrder w).toNat := by exact_mod_cast he
+  exact_mod_cast Nat.lt_of_mul_lt_mul_left hlt
+
+private theorem weightedOrder_rename_le [CommSemiring R] (e : σ ≃ τ) (w : τ → ℕ)
+    (f : MvPowerSeries σ R) : f.weightedOrder (w ∘ e) ≤ (renameEquiv R e f).weightedOrder w := by
+  refine le_weightedOrder w fun d hd ↦ ?_
+  let x := d.equivMapDomain e.symm
+  have hx : x.equivMapDomain e = d := by
+    simp [x, ← Finsupp.equivMapDomain_trans]
+  have hcoeff : coeff d (renameEquiv R e f) = coeff x f := by
+    simpa [hx, renameEquiv_apply] using coeff_equivMapDomain_rename e f x
+  rw [hcoeff]
+  apply coeff_eq_zero_of_lt_weightedOrder (w ∘ e)
+  rwa [← hx, Finsupp.equivMapDomain_eq_mapDomain, Finsupp.weight_mapDomain] at hd
+
+/-- Variable renaming pulls back `weightedOrder` along precomposition of weights. -/
+@[simp↓] -- Apply before simp unfolds the action of `renameEquiv` to `rename`.
+theorem weightedOrder_renameEquiv [CommSemiring R] (e : σ ≃ τ) (w : τ → ℕ)
+    (f : MvPowerSeries σ R) : (renameEquiv R e f).weightedOrder w = f.weightedOrder (w ∘ e) :=
+  le_antisymm (by simpa [Function.comp_assoc] using
+    weightedOrder_rename_le (R := R) e.symm (w ∘ e) (renameEquiv R e f))
+    (weightedOrder_rename_le e w f)
+
+/-- Variables with weight zero are absorbed into the coefficient ring via `sumAlgEquiv`. -/
+theorem weightedOrder_sumAlgEquiv [Semiring R] {w : σ ⊕ τ → ℕ} (hw : ∀ j, w (.inr j) = 0)
+    (f : MvPowerSeries (σ ⊕ τ) R) :
+    (sumAlgEquiv ℕ R σ τ f).weightedOrder (w ∘ .inl) = f.weightedOrder w := by
+  have hwt (a : σ →₀ ℕ) (b : τ →₀ ℕ) :
+      Finsupp.weight w (a.sumElim b) = Finsupp.weight (w ∘ .inl) a := by
+    simp only [Finsupp.weight_apply, Finsupp.sum_sumElim, smul_eq_mul]
+    dsimp only [Function.comp_def]; simp [hw]
+  refine le_antisymm (le_weightedOrder w fun d hd ↦ ?_) (le_weightedOrder (w ∘ .inl) fun a ha ↦ ?_)
+  · rw [← Finsupp.comapDomain_sumElim_comapDomain d]
+    have hd' : (Finsupp.weight (w ∘ .inl) (d.comapDomain Sum.inl Sum.inl_injective.injOn) : ℕ∞) <
+        (sumAlgEquiv ℕ R σ τ f).weightedOrder (w ∘ .inl) := by
+      rwa [← hwt (d.comapDomain Sum.inl Sum.inl_injective.injOn)
+        (d.comapDomain Sum.inr Sum.inr_injective.injOn), Finsupp.comapDomain_sumElim_comapDomain]
+    rw [← coeff_coeff_sumAlgEquiv (R := ℕ), coeff_eq_zero_of_lt_weightedOrder (w ∘ .inl) hd',
+      coeff_zero]
+  · ext b; rw [coeff_coeff_sumAlgEquiv, coeff_zero]
+    exact coeff_eq_zero_of_lt_weightedOrder w (by simpa [hwt] using ha)
+
+end WeightedOrder
+
 section Components
 
 variable {σ R : Type*} [Semiring R]
@@ -282,6 +363,29 @@ theorem homogeneousComponent_C_of_ne_zero {p : ℕ} (hp : p ≠ 0) (r : R) :
   ext d
   rw [coeff_homogeneousComponent, coeff_C, map_zero]
   split_ifs with hd h0 <;> simp_all
+
+/-- **The weighted homogeneous components of a product** are the convolutions of those of the
+factors. -/
+theorem weightedHomogeneousComponent_mul (w : σ → ℕ) (n : ℕ) (f g : MvPowerSeries σ R) :
+    weightedHomogeneousComponent w n (f * g) =
+      ∑ p ∈ Finset.antidiagonal n,
+        weightedHomogeneousComponent w p.1 f * weightedHomogeneousComponent w p.2 g := by
+  classical
+  ext d
+  simp only [coeff_weightedHomogeneousComponent, map_sum, coeff_mul]
+  rw [Finset.sum_comm, Finset.ite_sum_zero]
+  refine Finset.sum_congr rfl fun q hq => ?_
+  -- The decomposition `d = q.1 + q.2` contributes to the single index `(weight q.1, weight q.2)`.
+  have hpair (p : ℕ × ℕ) : (Finsupp.weight w q.1 = p.1 ∧ Finsupp.weight w q.2 = p.2) ↔
+      (Finsupp.weight w q.1, Finsupp.weight w q.2) = p := by rw [Prod.ext_iff]
+  simp only [ite_zero_mul_ite_zero, hpair, Finset.sum_ite_eq, Finset.mem_antidiagonal,
+    ← Finset.mem_antidiagonal.mp hq, map_add]
+
+/-- **The homogeneous components of a product** are the convolutions of those of the factors. -/
+theorem homogeneousComponent_mul (n : ℕ) (f g : MvPowerSeries σ R) :
+    homogeneousComponent n (f * g) =
+      ∑ p ∈ Finset.antidiagonal n, homogeneousComponent p.1 f * homogeneousComponent p.2 g :=
+  weightedHomogeneousComponent_mul 1 n f g
 
 end Components
 
@@ -451,6 +555,15 @@ theorem rename_homogeneousComponent {σ τ R : Type*} [CommSemiring R] (e : σ �
     have hmap : Finsupp.mapDomain e u = d := by simpa using hu
     have hdeg : u.degree ≠ m := fun h ↦ hd (by rw [← hmap, Finsupp.degree_mapDomain, h])
     rw [coeff_homogeneousComponent, ite_eq_right hdeg]
+
+/-- Setting the variables outside the range of an embedding to zero commutes with taking a
+homogeneous component. -/
+theorem killCompl_homogeneousComponent {σ τ R : Type*} [CommSemiring R] (e : σ ↪ τ) (m : ℕ)
+    (f : MvPowerSeries τ R) :
+    killCompl e (homogeneousComponent m f) = homogeneousComponent m (killCompl e f) := by
+  ext d
+  simp only [coeff_killCompl, coeff_homogeneousComponent, Finsupp.embDomain_eq_mapDomain,
+    Finsupp.degree_mapDomain]
 
 section Polynomial
 

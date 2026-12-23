@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.TensorCoalgebra.Coaugmented.Insertion
+import TauCeti.Algebra.BigOperators.Group.List
 
 /-!
 # Inserting a list of operations into consecutive blocks of a word
@@ -24,16 +25,21 @@ half being twisted by the twist parameters of the operations that pass it.  For 
 this is the co-Leibniz rule, so inserting one operation is its graded Taylor expansion.
 
 The multi-brace built from these insertions is in
-`TauCeti.LinearAlgebra.TensorCoalgebra.MultiBrace`.
+`TauCeti.LinearAlgebra.TensorCoalgebra.MultiBrace.Basic`, and the composition of two insertions,
+which gives the brace relation, is in `TauCeti.LinearAlgebra.TensorCoalgebra.MultiBrace.Relation`.
 
 ## Main definitions
 
+* `TauCeti.TensorWords.cutApply`: cut a word, apply maps to the two halves and prepend the
+  letter obtained from the left half to the word obtained from the right half.
 * `TauCeti.TensorWords.braceInsertion`: insert a list of operations into consecutive blocks.
 
 ## Main results
 
-* `TauCeti.TensorWords.braceInsertion_cons_cons`: the recursion on the first letter.
-* `TauCeti.TensorWords.deconcatenation_comp_braceInsertion`: the coproduct of an insertion.
+* `TauCeti.TensorWords.braceInsertion_cons_cons` and
+  `TauCeti.TensorWords.braceInsertion_cons_comp_cons`: the recursion on the first letter.
+* `TauCeti.TensorWords.deconcatenation_comp_braceInsertion`: the coproduct of an insertion, and
+  `TauCeti.TensorWords.cutApply_comp_braceInsertion`, its form after `cutApply`.
 * `TauCeti.TensorWords.letter_reducedProjection_braceInsertion_singleton`,
   `TauCeti.TensorWords.letter_reducedProjection_braceInsertion_cons_cons` and
   `TauCeti.TensorWords.counit_braceInsertion_cons`: the letter and empty-word components.
@@ -59,6 +65,59 @@ namespace TauCeti
 
 namespace TensorWords
 
+section CutApply
+
+variable {R : Type uR} {M : Type uM} [CommSemiring R] [AddCommMonoid M] [Module R M]
+
+/-- **Cutting a word, applying `α` and `Φ` to the two halves and prepending.**  For every cut
+`u ⊗ v` of a word, the word `α(u) Φ(v)` obtained by prepending the letter `α(u)` to `Φ(v)`; this
+is the shape of the recursion of `braceInsertion` on the first letter
+(`TauCeti.TensorWords.braceInsertion_cons_comp_cons`). -/
+noncomputable def cutApply : (TensorWords R M →ₗ[R] M) →ₗ[R]
+    (TensorWords R M →ₗ[R] TensorWords R M) →ₗ[R] TensorWords R M →ₗ[R] TensorWords R M :=
+  LinearMap.mk₂ R (fun α Φ ↦ TensorProduct.lift ((cons R M).compl₁₂ α Φ) ∘ₗ deconcatenation R M)
+    (fun α₁ α₂ Φ ↦ by
+      rw [← LinearMap.add_comp]; congr 1; exact TensorProduct.ext' fun u v ↦ by simp)
+    (fun c α Φ ↦ by
+      rw [← LinearMap.smul_comp]; congr 1; exact TensorProduct.ext' fun u v ↦ by simp)
+    (fun α Φ₁ Φ₂ ↦ by
+      rw [← LinearMap.add_comp]; congr 1; exact TensorProduct.ext' fun u v ↦ by simp)
+    (fun c α Φ ↦ by
+      rw [← LinearMap.smul_comp]; congr 1; exact TensorProduct.ext' fun u v ↦ by simp)
+
+/-- `cutApply α Φ` cuts a word and assembles `α(u) Φ(v)` from each cut `u ⊗ v`. -/
+theorem cutApply_def (α : TensorWords R M →ₗ[R] M) (Φ : TensorWords R M →ₗ[R] TensorWords R M) :
+    cutApply α Φ = TensorProduct.lift ((cons R M).compl₁₂ α Φ) ∘ₗ deconcatenation R M :=
+  (rfl)
+
+/-- `cutApply α Φ` applies `Φ` to the right halves of the cuts and then assembles them with the
+identity on the right. -/
+theorem cutApply_eq_lTensor (α : TensorWords R M →ₗ[R] M)
+    (Φ : TensorWords R M →ₗ[R] TensorWords R M) :
+    cutApply α Φ = TensorProduct.lift ((cons R M).compl₁₂ α LinearMap.id) ∘ₗ
+      Φ.lTensor (TensorWords R M) ∘ₗ deconcatenation R M := by
+  rw [cutApply_def, ← LinearMap.comp_assoc]
+  congr 1
+  exact TensorProduct.ext' fun u v ↦ by simp
+
+/-- Applying a letterwise map before `cutApply` applies it before `α` and `Φ`. -/
+theorem cutApply_comp_map (α : TensorWords R M →ₗ[R] M)
+    (Φ : TensorWords R M →ₗ[R] TensorWords R M) (f : M →ₗ[R] M) :
+    cutApply α Φ ∘ₗ map f = cutApply (α ∘ₗ map f) (Φ ∘ₗ map f) := by
+  rw [cutApply_def, cutApply_def, LinearMap.comp_assoc, deconcatenation_natural,
+    ← LinearMap.comp_assoc, TensorProduct.lift_comp_map, ← LinearMap.compl₁₂_comp_left,
+    ← LinearMap.compl₁₂_comp_right]
+
+/-- Applying a letterwise map after `cutApply` applies it after `α` and `Φ`. -/
+theorem map_comp_cutApply (α : TensorWords R M →ₗ[R] M)
+    (Φ : TensorWords R M →ₗ[R] TensorWords R M) (f : M →ₗ[R] M) :
+    map f ∘ₗ cutApply α Φ = cutApply (f ∘ₗ α) (map f ∘ₗ Φ) := by
+  rw [cutApply_def, cutApply_def, ← LinearMap.comp_assoc]
+  congr 1
+  exact TensorProduct.ext' fun u v ↦ by simp
+
+end CutApply
+
 variable {R : Type uR} {M : Type uM} [CommRing R] [AddCommGroup M] [Module R M]
   (G : InternalGrading R M ℤ)
 
@@ -69,17 +128,10 @@ inserted by `Φ`, are applied to `v`. -/
 private noncomputable def blockStep (g : ReducedTensorWords R M →ₗ[R] M) (q : ℤ)
     (Φ : TensorWords R M →ₗ[R] TensorWords R M) :
     M →ₗ[R] TensorWords R M →ₗ[R] TensorWords R M where
-  toFun x := TensorProduct.lift ((cons R M).compl₁₂
-      (g ∘ₗ reducedProjection R M ∘ₗ map (G.koszulTwist q) ∘ₗ cons R M x) Φ) ∘ₗ
-    deconcatenation R M
-  map_add' x y := by
-    rw [← LinearMap.add_comp]
-    congr 1
-    exact TensorProduct.ext' fun u v ↦ by simp
+  toFun x := cutApply (g ∘ₗ reducedProjection R M ∘ₗ map (G.koszulTwist q) ∘ₗ cons R M x) Φ
+  map_add' x y := by simp only [map_add, LinearMap.comp_add, LinearMap.add_apply]
   map_smul' c x := by
-    rw [RingHom.id_apply, ← LinearMap.smul_comp]
-    congr 1
-    exact TensorProduct.ext' fun u v ↦ by simp
+    simp only [map_smul, LinearMap.comp_smul, LinearMap.smul_apply, RingHom.id_apply]
 
 private theorem blockStep_apply (g : ReducedTensorWords R M →ₗ[R] M) (q : ℤ)
     (Φ : TensorWords R M →ₗ[R] TensorWords R M) (x : M) (w : TensorWords R M) :
@@ -113,6 +165,13 @@ theorem braceInsertion_cons_one (g : ReducedTensorWords R M →ₗ[R] M) (q : �
     braceInsertion G ((g, q) :: L) 1 = 0 := by
   rw [braceInsertion, consRec_one]
 
+/-- The empty word is sent to a multiple of itself or to zero, so its image has no letters of
+positive length. -/
+@[simp]
+theorem reducedProjection_braceInsertion_one (L : List ((ReducedTensorWords R M →ₗ[R] M) × ℤ)) :
+    reducedProjection R M (braceInsertion G L 1) = 0 := by
+  rcases L with _ | ⟨⟨g, q⟩, L⟩ <;> simp
+
 /-- **The recursion of `braceInsertion` on the first letter.**  In a word `x w`, either `x`
 opens the block of the first operation `g`, whose block is `x u` for a cut `u ⊗ v` of `w`, the
 remaining operations being inserted into `v`; or `x` lies before every block, and is twisted by
@@ -126,6 +185,20 @@ theorem braceInsertion_cons_cons (g : ReducedTensorWords R M →ₗ[R] M) (q : �
         cons R M (G.koszulTwist (q + (L.map Prod.snd).sum) x)
           (braceInsertion G ((g, q) :: L) w) := by
   rw [braceInsertion, consRec_cons, blockStep_apply, LinearMap.comp_apply]
+
+/-- **The recursion of `braceInsertion` on the first letter**, in terms of `cutApply`: on the
+words `x w`, inserting is the cut-and-assemble map of the block opened by `x`, plus prepending the
+twisted letter `x` to the insertion into `w`. -/
+theorem braceInsertion_cons_comp_cons (g : ReducedTensorWords R M →ₗ[R] M) (q : ℤ)
+    (L : List ((ReducedTensorWords R M →ₗ[R] M) × ℤ)) (x : M) :
+    braceInsertion G ((g, q) :: L) ∘ₗ cons R M x =
+      cutApply (g ∘ₗ reducedProjection R M ∘ₗ map (G.koszulTwist (L.map Prod.snd).sum) ∘ₗ
+          cons R M x) (braceInsertion G L) +
+        cons R M (G.koszulTwist (((g, q) :: L).map Prod.snd).sum x) ∘ₗ
+          braceInsertion G ((g, q) :: L) :=
+  LinearMap.ext fun w ↦ by
+    simp only [LinearMap.comp_apply, LinearMap.add_apply, braceInsertion_cons_cons, cutApply_def,
+      List.map_cons, List.sum_cons]
 
 /-- A word assembled from a cut by prepending a letter has zero counit. -/
 private theorem counit_comp_lift_compl₁₂_cons (c : TensorWords R M →ₗ[R] M)
@@ -193,17 +266,6 @@ theorem letter_reducedProjection_braceInsertion_cons_cons
     LinearMap.lTensor_zero, LinearMap.zero_apply, map_zero]
 
 /-! ### The coproduct of an insertion -/
-
-omit [AddCommGroup M] in
-/-- The twist parameters of a list split at any position add up to the total. -/
-private theorem sum_take_add_sum_drop_snd {α : Type*} (L : List (α × ℤ)) (j : ℕ) :
-    ((L.take j).map Prod.snd).sum + ((L.drop j).map Prod.snd).sum = (L.map Prod.snd).sum := by
-  rw [List.map_take, List.map_drop, List.sum_take_add_sum_drop]
-
-/-- Letterwise Koszul twists of words compose by adding their parameters. -/
-private theorem map_koszulTwist_map_koszulTwist (a b : ℤ) (w : TensorWords R M) :
-    map (G.koszulTwist a) (map (G.koszulTwist b) w) = map (G.koszulTwist (a + b)) w := by
-  rw [← LinearMap.comp_apply, ← map_comp, InternalGrading.koszulTwist_comp]
 
 /-- Applying a tensor product of maps to the cuts of `x w`: the cut before `x`, and the cuts of `w`
 with `x` prepended to the left half. -/
@@ -286,7 +348,7 @@ private theorem deconcatenation_blockStep (g : ReducedTensorWords R M →ₗ[R] 
       simp only [blockSplit, LinearMap.comp_apply, TensorProduct.map_tmul, LinearMap.rTensor_tmul,
         LinearEquiv.coe_toLinearMap, TensorProduct.assoc_symm_tmul, TensorProduct.lift.tmul,
         LinearMap.compl₁₂_apply, LinearMap.id_apply, ← map_cons, map_koszulTwist_map_koszulTwist,
-        sum_take_add_sum_drop_snd]
+        List.sum_map_take_add_sum_map_drop]
     | add y y' hy hy' => simp only [map_add, TensorProduct.tmul_add, hy, hy']
   induction deconcatenation R M w using TensorProduct.inductionOn with
   | tmul u v =>
@@ -353,11 +415,29 @@ theorem deconcatenation_comp_braceInsertion (L : List ((ReducedTensorWords R M �
     simp only [map_deconcatenation_cons, LinearMap.comp_assoc,
       braceInsertion_comp_map_koszulTwist_comp_cons, hτ, LinearMap.comp_apply, map_one,
       braceInsertion_cons_one, TensorProduct.zero_tmul, zero_add, TensorProduct.map_add_left,
-      LinearMap.add_apply, add_assoc, sum_take_add_sum_drop_snd]
+      LinearMap.add_apply, add_assoc, List.sum_map_take_add_sum_map_drop]
     rw [braceInsertion_cons_cons_eq_blockStep, map_add, deconcatenation_blockStep G g L ih,
       deconcatenation_cons, hw, map_add, map_sum]
     simp only [hr, TensorProduct.tmul_add, Finset.sum_add_distrib]
     abel
+
+/-- `cutApply` after inserting: by the coproduct identity, the operations inserted into the left
+half of each cut are those of `L.take j`, twisted past by the others, which go into the right
+half. -/
+theorem cutApply_comp_braceInsertion (β : TensorWords R M →ₗ[R] M)
+    (Ξ : TensorWords R M →ₗ[R] TensorWords R M)
+    (L : List ((ReducedTensorWords R M →ₗ[R] M) × ℤ)) :
+    cutApply β Ξ ∘ₗ braceInsertion G L =
+      ∑ j ∈ Finset.range (L.length + 1),
+        cutApply (β ∘ₗ braceInsertion G (L.take j) ∘ₗ
+          map (G.koszulTwist ((L.drop j).map Prod.snd).sum))
+          (Ξ ∘ₗ braceInsertion G (L.drop j)) := by
+  rw [cutApply_def, LinearMap.comp_assoc, deconcatenation_comp_braceInsertion]
+  refine LinearMap.ext fun w ↦ ?_
+  simp only [LinearMap.comp_apply, LinearMap.sum_apply, map_sum, cutApply_def]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [← LinearMap.comp_apply (TensorProduct.lift _), TensorProduct.lift_comp_map,
+    ← LinearMap.compl₁₂_comp_left, ← LinearMap.compl₁₂_comp_right]
 
 /-! ### A single operation -/
 

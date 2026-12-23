@@ -257,6 +257,18 @@ theorem mono (hX : IsSubbundleFrameOn F V X U) (hU : U' ⊆ U) : IsSubbundleFram
   linearIndependent hx := hX.linearIndependent (hU hx)
   span_eq hx := hX.span_eq (hU hx)
 
+/-- A family which agrees on `U` with a local frame of `V` on `U` is a local frame of `V` on
+`U`. -/
+theorem congr {Y : ι → Π x, E x} (hX : IsSubbundleFrameOn F V X U)
+    (h : ∀ i, ∀ x ∈ U, Y i x = X i x) : IsSubbundleFrameOn F V Y U where
+  continuousOn i := (hX.continuousOn i).congr fun x hx ↦ by rw [h i x hx]
+  linearIndependent {x} hx := by
+    rw [show (Y · x) = (X · x) from funext fun i ↦ h i x hx]
+    exact hX.linearIndependent hx
+  span_eq {x} hx := by
+    rw [show (Y · x) = (X · x) from funext fun i ↦ h i x hx]
+    exact hX.span_eq hx
+
 /-- A local frame of `V` on `U` reindexed along an equivalence is a local frame of `V` on `U`. -/
 theorem comp_equiv {ι' : Type*} (hX : IsSubbundleFrameOn F V X U) (e : ι' ≃ ι) :
     IsSubbundleFrameOn F V (X ∘ e) U where
@@ -372,8 +384,9 @@ variable {F} in
 /-- On a family `S` of subspaces of the fibres of a normed bundle `E`, with the subspace topology
 of the total space of `E` (`TauCeti.subbundleTopology`), the fibre norm is continuous whenever it
 is continuous on the total space of `E`, for any model fibre `P`. -/
-theorem continuous_norm_subbundle [∀ b, SeminormedAddCommGroup (E b)] [∀ b, NormedSpace ℝ (E b)]
-    (hE : Continuous fun v : TotalSpace F E ↦ ‖v.snd‖) (P : Type*) (S : ∀ b, Submodule ℝ (E b)) :
+theorem continuous_norm_subbundle [Ring 𝕜] [∀ b, SeminormedAddCommGroup (E b)]
+    [∀ b, Module 𝕜 (E b)] (hE : Continuous fun v : TotalSpace F E ↦ ‖v.snd‖) (P : Type*)
+    (S : ∀ b, Submodule 𝕜 (E b)) :
     letI := subbundleTopology F (F' := P) S
     Continuous fun v : TotalSpace P (fun b ↦ S b) ↦ ‖v.snd‖ :=
   letI := subbundleTopology F (F' := P) S

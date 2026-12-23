@@ -19,10 +19,15 @@ For nonsymmetric matrices, a lower bound on the quadratic form of the inverse is
 from an upper operator bound. This file defines almost-everywhere inverse-coercive
 ellipticity and converts it to the operator-bound convention used by the energy estimates.
 The forward conversion keeps the upper constant; the reverse conversion changes an operator
-bound `M` to `M² / λ`. Neither conversion requires symmetry or coefficient continuity.
+bound `M` to `M² / λ`, so a bound `ratio` for the ellipticity ratio becomes `ratio²`
+(`TauCeti.PDE.UniformlyEllipticOn.sq_div_le_sq_mul_of_le_mul`). Neither conversion requires
+symmetry or coefficient continuity. For symmetric coefficients both predicates are the Loewner
+bounds `λ I ≤ a(x) ≤ Λ I`, and a separate conversion keeps the constants
+(`TauCeti.PDE.UniformlyEllipticOn.isUniformlyEllipticAE_of_ae_isSymm`).
 
-Neither conversion is an identity of constants. In the plane, with `J = !![0, -1; 1, 0]`, the
-constant coefficient `1 + k J` has least operator constant `√(1 + k²)`
+For nonsymmetric coefficients neither general conversion is an identity of constants. In the
+plane, with `J = !![0, -1; 1, 0]`, the constant coefficient `1 + k J` has least operator constant
+`√(1 + k²)`
 (`TauCeti.PDE.isLeast_uniformlyEllipticOn_one_add_smul_skew`) and least inverse-coercive constant
 `1 + k²` (`TauCeti.PDE.isLeast_isUniformlyEllipticAE_one_add_smul_skew`), both with lower
 constant `1`: the conversion from operator to inverse-coercive constants is exact on it, and the
@@ -128,6 +133,43 @@ theorem inverse_quadratic_lower_bound_of_bounds (hlam : 0 < lam)
   have hh := mul_le_mul_of_nonneg_left hl (sq_nonneg M)
   have hh' := mul_le_mul_of_nonneg_left hs hlam.le
   simpa only [v, WithLp.ofLp_toLp] using le_trans hh' (by nlinarith [hh])
+
+/-- For a symmetric matrix, the Loewner bounds `λ I ≤ A ≤ Λ I` give inverse coercivity with the
+same upper constant `Λ`: `ξ · A⁻¹ ξ ≥ Λ⁻¹ ‖ξ‖²`. -/
+theorem inverse_quadratic_lower_bound_of_isSymm (hlam : 0 < lam) (hA : A.IsSymm)
+    (hlower : ∀ ξ : EuclideanSpace ℝ ι, lam * ‖ξ‖ ^ 2 ≤ ξ ⬝ᵥ (A *ᵥ ξ))
+    (hupper : ∀ ξ : EuclideanSpace ℝ ι, ξ ⬝ᵥ (A *ᵥ ξ) ≤ Lam * ‖ξ‖ ^ 2)
+    (ξ : EuclideanSpace ℝ ι) :
+    Lam⁻¹ * ‖ξ‖ ^ 2 ≤ ξ ⬝ᵥ (A⁻¹ *ᵥ ξ) := by
+  by_cases hξ : ξ = 0
+  · simp [hξ]
+  have hn : 0 < ‖ξ‖ ^ 2 := sq_pos_of_pos (norm_pos_iff.mpr hξ)
+  have hLam : 0 < Lam := by
+    have : lam * ‖ξ‖ ^ 2 ≤ Lam * ‖ξ‖ ^ 2 := (hlower ξ).trans (hupper ξ)
+    exact hlam.trans_le ((mul_le_mul_iff_left₀ hn).mp this)
+  have hdet : IsUnit A.det :=
+    (Matrix.isUnit_iff_isUnit_det A).mp (isUnit_of_quadratic_lower_bound hlam hlower)
+  have hself : (ξ : ι → ℝ) ⬝ᵥ ξ = ‖ξ‖ ^ 2 := by
+    simpa only [EuclideanSpace.inner_eq_star_dotProduct, star_trivial] using
+      real_inner_self_eq_norm_sq ξ
+  -- With `v = A⁻¹ ξ` and `c = Λ⁻¹`, the energy of `v - c ξ` is
+  -- `ξ · A⁻¹ ξ - 2 c ‖ξ‖² + c² ξ · A ξ ≤ ξ · A⁻¹ ξ - c ‖ξ‖²`, and it is nonnegative.
+  set v := A⁻¹ *ᵥ (ξ : ι → ℝ)
+  set c := Lam⁻¹
+  have hAv : A *ᵥ v = ξ := by simp [v, mulVec_mulVec, A.mul_nonsing_inv hdet]
+  have hvA : v ᵥ* A = ξ := by rw [← mulVec_transpose, hA.eq, hAv]
+  have henergy := (mul_nonneg hlam.le (sq_nonneg _)).trans
+    (hlower (WithLp.toLp 2 (v - c • (ξ : ι → ℝ))))
+  simp only [mulVec_sub, mulVec_smul, sub_dotProduct, dotProduct_sub, smul_dotProduct,
+    dotProduct_smul, smul_eq_mul, hAv] at henergy
+  rw [dotProduct_mulVec, hvA, dotProduct_comm v, hself] at henergy
+  have hc0 : 0 ≤ c := inv_nonneg.2 hLam.le
+  have hcLam : c * Lam = 1 := inv_mul_cancel₀ hLam.ne'
+  have hc : c * (c * (ξ ⬝ᵥ (A *ᵥ ξ))) ≤ c * ‖ξ‖ ^ 2 :=
+    calc c * (c * (ξ ⬝ᵥ (A *ᵥ ξ))) ≤ c * (c * (Lam * ‖ξ‖ ^ 2)) :=
+        mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left (hupper ξ) hc0) hc0
+      _ = c * ‖ξ‖ ^ 2 := by linear_combination (c * ‖ξ‖ ^ 2) * hcLam
+  linarith
 
 variable {X : Type*} [MeasurableSpace X] {mu : Measure X} {Ω Ω' : Set X}
   {a b : X → Matrix ι ι ℝ}
@@ -259,6 +301,33 @@ theorem UniformlyEllipticOn.isUniformlyEllipticAE (h : UniformlyEllipticOn Ω a 
   have hl : ∀ ξ : EuclideanSpace ℝ ι, lam * ‖ξ‖ ^ 2 ≤ ξ ⬝ᵥ (a x *ᵥ ξ) := by
     simpa only [Matrix.toQuadraticForm'_apply] using h.lower_bound hx
   exact ⟨hl, inverse_quadratic_lower_bound_of_bounds h.pos hl (h.upper_bound hx)⟩
+
+/-- For a coefficient field that is symmetric almost everywhere, pointwise operator-bound
+ellipticity with constants `(λ, Λ)` implies almost-everywhere inverse-coercive ellipticity with
+the same constants `(λ, Λ)`: for symmetric matrices both predicates are the Loewner bounds
+`λ I ≤ a(x) ≤ Λ I`. -/
+theorem UniformlyEllipticOn.isUniformlyEllipticAE_of_ae_isSymm
+    (h : UniformlyEllipticOn Ω a lam Lam) (hsymm : ∀ᵐ x ∂mu.restrict Ω, (a x).IsSymm)
+    (hΩ : NullMeasurableSet Ω mu) :
+    IsUniformlyEllipticAE mu Ω a lam Lam := by
+  refine ⟨h.pos, h.le, ?_⟩
+  filter_upwards [ae_restrict_mem₀ hΩ, hsymm] with x hx hxs
+  have hl : ∀ ξ : EuclideanSpace ℝ ι, lam * ‖ξ‖ ^ 2 ≤ ξ ⬝ᵥ (a x *ᵥ ξ) := by
+    simpa only [Matrix.toQuadraticForm'_apply] using h.lower_bound hx
+  exact ⟨hl, inverse_quadratic_lower_bound_of_isSymm h.pos hxs hl fun ξ => by
+    simpa only [Matrix.toQuadraticForm'_apply] using h.toQuadraticForm'_le hx ξ⟩
+
+omit [MeasurableSpace X] in
+/-- If `λ ≤ M ≤ ratio · λ`, the upper inverse-coercive constant `M² / λ` produced by
+`TauCeti.PDE.UniformlyEllipticOn.isUniformlyEllipticAE` is at most `ratio ^ 2 · λ`: a bound
+`ratio` for the operator-bound ellipticity ratio gives the bound `ratio ^ 2` for the
+inverse-coercive one. -/
+theorem UniformlyEllipticOn.sq_div_le_sq_mul_of_le_mul (h : UniformlyEllipticOn Ω a lam M)
+    {ratio : ℝ} (hratio : M ≤ ratio * lam) : M ^ 2 / lam ≤ ratio ^ 2 * lam := by
+  have hlam := h.pos
+  have hM : 0 ≤ M := hlam.le.trans h.le
+  rw [div_le_iff₀ hlam]
+  nlinarith [mul_le_mul hratio hratio hM (hM.trans hratio)]
 
 /-! ### The planar coefficient `1 + k J`
 

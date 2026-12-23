@@ -1,14 +1,16 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
 public import Mathlib.CategoryTheory.Filtered.Final
 
 /-!
-# Cones along initial functors
+# Final and initial functors
+
+A functor that sends a terminal object to a terminal object is final.
 
 For an initial functor `F : C ⥤ D`, Mathlib's `CategoryTheory.Functor.Initial.conesEquiv`
 identifies the category of cones over `G : D ⥤ E` with the category of cones over `F ⋙ G`, and
@@ -24,6 +26,21 @@ from a directed preorder.
 -/
 
 public section
+
+namespace CategoryTheory.Functor
+
+open Limits
+
+/-- A functor sending a terminal object to a terminal object is final. -/
+theorem final_of_isTerminal_obj {C D : Type*} [Category* C] [Category* D]
+    (p : C ⥤ D) {T : C} (hT : IsTerminal T) (hpT : IsTerminal (p.obj T)) : p.Final := by
+  let := hT.hasTerminal
+  let := hpT.hasTerminal
+  have := preservesTerminal_of_iso p
+    (p.mapIso (terminalIsTerminal.uniqueUpToIso hT) ≪≫ hpT.uniqueUpToIso terminalIsTerminal)
+  infer_instance
+
+end CategoryTheory.Functor
 
 namespace CategoryTheory.Functor.Initial
 

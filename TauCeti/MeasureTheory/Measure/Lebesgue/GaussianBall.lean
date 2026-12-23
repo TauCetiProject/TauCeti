@@ -12,6 +12,7 @@ public import TauCeti.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import Mathlib.Order.UpperLower.Relative
 import TauCeti.Analysis.Normed.MulAction
 import TauCeti.MeasureTheory.Integral.Lebesgue.InitialSegment
+import TauCeti.MeasureTheory.Integral.Pi
 
 /-!
 # The Gauss measure of a star-shaped set and the ball of volume one
@@ -50,6 +51,8 @@ no Gamma function and no closed form for the radius of the ball of volume one is
   the ball.
 * `TauCeti.lintegral_ofReal_exp_neg_pi_mul_sq_norm`: the Gauss density `exp (-π ‖x‖ ^ 2)` has
   total mass one.
+* `TauCeti.lintegral_ofReal_exp_neg_pi_mul_sum_sq_norm`: so does its product
+  `exp (-π ∑ i, ‖x i‖ ^ 2)` on a finite product `∀ i, α i`.
 * `TauCeti.setLIntegral_ofReal_exp_neg_pi_mul_sq_norm_le_volume_inter_closedBall`: the Gauss
   measure of a measurable set star-shaped about the origin is at most its volume inside a closed
   ball of volume at least one.
@@ -228,5 +231,34 @@ theorem setLIntegral_ofReal_exp_neg_pi_mul_sq_norm_le_volume_inter_closedBall {�
     (lintegral_ofReal_exp_neg_pi_mul_sq_norm.le.trans hρ) hA hA₀
 
 end Gauss
+
+/-- **The Gauss measure on a finite product is a probability measure.** For a finite family of
+finite-dimensional real inner product spaces `α i`, the density `exp (-π ∑ i, ‖x i‖ ^ 2)` has total
+mass one for the product of the Lebesgue measures. -/
+theorem lintegral_ofReal_exp_neg_pi_mul_sum_sq_norm {ι : Type*} [Fintype ι] {α : ι → Type*}
+    [∀ i, NormedAddCommGroup (α i)] [∀ i, InnerProductSpace ℝ (α i)]
+    [∀ i, FiniteDimensional ℝ (α i)] [∀ i, MeasurableSpace (α i)] [∀ i, BorelSpace (α i)] :
+    ∫⁻ x : ∀ i, α i, ENNReal.ofReal (Real.exp (-π * ∑ i, ‖x i‖ ^ 2)) = 1 := by
+  -- The density is a product over `ι`, so its integral is the product of the integrals.
+  simp_rw [Finset.mul_sum, Real.exp_sum,
+    ENNReal.ofReal_prod_of_nonneg fun _ _ ↦ (Real.exp_pos _).le]
+  rw [volume_pi]
+  refine (lintegral_fintype_prod_eq_prod (fun i : ι ↦ (volume : Measure (α i)))
+    (f := fun _ v ↦ ENNReal.ofReal (Real.exp (-π * ‖v‖ ^ 2))) fun _ ↦ by fun_prop).trans ?_
+  simp only [lintegral_ofReal_exp_neg_pi_mul_sq_norm, Finset.prod_const_one]
+
+/-- **Product of two normalized Gauss densities.** If `exp (-π * f x)` and `exp (-π * g y)` each
+have total mass one with respect to `μ` and `ν`, then `exp (-π * (f p.1 + g p.2))` has total mass
+one with respect to `μ.prod ν`. -/
+theorem lintegral_ofReal_exp_neg_pi_mul_add {E F : Type*} [MeasurableSpace E] [MeasurableSpace F]
+    {μ : Measure E} {ν : Measure F} [SFinite ν] {f : E → ℝ} {g : F → ℝ}
+    (hf : AEMeasurable f μ) (hg : AEMeasurable g ν)
+    (hμ : ∫⁻ x, ENNReal.ofReal (Real.exp (-π * f x)) ∂μ = 1)
+    (hν : ∫⁻ y, ENNReal.ofReal (Real.exp (-π * g y)) ∂ν = 1) :
+    ∫⁻ p : E × F, ENNReal.ofReal (Real.exp (-π * (f p.1 + g p.2))) ∂(μ.prod ν) = 1 := by
+  simp_rw [mul_add, Real.exp_add, ENNReal.ofReal_mul (Real.exp_pos _).le]
+  rw [lintegral_prod_mul (f := fun x ↦ ENNReal.ofReal (Real.exp (-π * f x)))
+      (g := fun y ↦ ENNReal.ofReal (Real.exp (-π * g y)))
+      (by fun_prop) (by fun_prop), hμ, hν, one_mul]
 
 end TauCeti

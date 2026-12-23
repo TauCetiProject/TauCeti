@@ -10,9 +10,11 @@ public import TauCeti.Analysis.Complex.RiemannSurface.Branch.EulerCharacteristic
 public import TauCeti.Analysis.Complex.RiemannSurface.Divisor.GenusZero
 public import TauCeti.Analysis.Complex.RiemannSurface.Divisor.RiemannRoch
 public import TauCeti.Geometry.Manifold.Complex.FiniteCWType
+import TauCeti.AlgebraicTopology.Sphere.SimplyConnected
 import TauCeti.Analysis.Complex.RiemannSurface.Branch.Sphere
 import TauCeti.Analysis.Complex.RiemannSurface.Differential.Residue.Duality
 import TauCeti.Geometry.Manifold.ChartedSpace
+import TauCeti.Geometry.Manifold.Complex.FundamentalClass
 import TauCeti.Geometry.Manifold.PullbackGroupoid
 import TauCeti.Topology.Instances.Shrink
 
@@ -32,9 +34,10 @@ Every compact connected Hausdorff Riemann surface satisfies `χ(X) = 2 - 2 · ge
 (`TauCeti.RiemannSurface.eulerChar_eq_two_sub_two_mul_genus`). For `X : Type` this is read off a
 canonical divisor `K`: `deg K = -χ(X)` by the topological Riemann–Hurwitz formula over the sphere,
 and `deg K = 2 g_an - 2` with `g_an = genus X` by Serre duality. A surface in any universe is
-homeomorphic to one in `Type`, `Shrink.{0} X` with the pulled-back charts, and the Euler
-characteristic does not depend on the universe. So Riemann–Hurwitz holds in genus form for every
-finite holomorphic map of compact connected Riemann surfaces
+biholomorphic to one in `Type`, `Shrink.{0} X` with the pulled-back charts, and the Euler
+characteristic does not depend on the universe
+(`TauCeti.RiemannSurface.exists_eulerChar_eq_nonempty_diffeomorph`). So Riemann–Hurwitz holds in
+genus form for every finite holomorphic map of compact connected Riemann surfaces
 (`TauCeti.RiemannSurface.riemannHurwitz`). The same identity `χ = 2 - 2 · genus` holds on every
 closed connected oriented surface, by Poincaré duality
 (`TauCeti.HomologicalOrientation.eulerChar_eq_two_sub_two_mul_genus`); the proof here instead goes
@@ -62,8 +65,16 @@ connected Riemann surfaces, since it is the topological genus. So a compact Riem
 is the image of a finite holomorphic map from the Riemann sphere has genus `0` and is the Riemann
 sphere, the Riemann surface form of Lüroth's theorem.
 
+The topological genus is also half the first rational Betti number, `TauCeti.surfaceGenus X`, by
+Poincaré duality (`TauCeti.HomologicalOrientation.genus_eq_surfaceGenus`). So a compact connected
+Riemann surface whose first rational homology has dimension at most one is the Riemann sphere,
+and in particular simply connected. This is how the components of a nodal curve of arithmetic
+genus zero are recognised as Riemann spheres.
+
 ## Main results
 
+* `TauCeti.RiemannSurface.exists_eulerChar_eq_nonempty_diffeomorph`: a compact connected Riemann
+  surface in any universe is biholomorphic to one in `Type` with the same Euler characteristic.
 * `TauCeti.RiemannSurface.eulerChar_eq_two_sub_two_mul_genus`: `χ(X) = 2 - 2 · genus X` for a
   compact connected Riemann surface.
 * `TauCeti.RiemannSurface.riemannHurwitz`: the Riemann–Hurwitz formula
@@ -72,6 +83,15 @@ sphere, the Riemann surface form of Lüroth's theorem.
   `TauCeti.RiemannSurface.genus_eq_zero_of_analyticGenus_eq_zero`: a compact connected Riemann
   surface with analytic genus `0` has `χ(X) = 2` and topological
   genus `0`.
+* `TauCeti.RiemannSurface.analyticGenus_eq_surfaceGenus`: the analytic genus is half the first
+  rational Betti number, `TauCeti.surfaceGenus X`.
+* `TauCeti.RiemannSurface.genus_eq_zero_iff_nonempty_diffeomorph_onePoint`: a compact connected
+  Riemann surface, in any universe, has topological genus `0` exactly when it is the Riemann
+  sphere.
+* `TauCeti.RiemannSurface.surfaceGenus_eq_zero_iff_nonempty_diffeomorph_onePoint` and
+  `TauCeti.RiemannSurface.simplyConnectedSpace_of_surfaceGenus_eq_zero`: a compact connected
+  Riemann surface of genus `TauCeti.surfaceGenus X = 0` is the Riemann sphere, and so is simply
+  connected.
 * `TauCeti.RiemannSurface.FiniteHolomorphicMap.degree_mul_genus_sub_one_le`,
   `TauCeti.RiemannSurface.FiniteHolomorphicMap.degree_mul_genus_sub_one_eq_iff`: the bound
   `deg f · (genus Y - 1) ≤ genus X - 1` and its equality case.
@@ -129,6 +149,34 @@ with analytic genus `0` has topological genus `0`. -/
 theorem genus_eq_zero_of_analyticGenus_eq_zero (h : analyticGenus X = 0) : genus X = 0 :=
   genus_eq_of_eulerChar_eq (by rw [eulerChar_eq_two_of_analyticGenus_eq_zero h]; norm_num)
 
+/-- **The analytic genus is half the first Betti number.** On a compact connected Hausdorff
+Riemann surface, `g_an` is the genus `TauCeti.surfaceGenus X = ⌊dim H₁(X; ℚ) / 2⌋` read off
+rational homology: the analytic genus is the topological genus, which on a closed oriented
+surface is half the first Betti number. -/
+theorem analyticGenus_eq_surfaceGenus : analyticGenus X = surfaceGenus X := by
+  rw [analyticGenus_eq_genus,
+    (complexHomologicalOrientation X).genus_eq_surfaceGenus Complex.finrank_real_complex]
+
+/-- **A Riemann surface with no first homology is the Riemann sphere.** A compact connected
+Hausdorff Riemann surface has genus `TauCeti.surfaceGenus X = 0`, that is `dim H₁(X; ℚ) ≤ 1`,
+exactly when it is biholomorphic to the Riemann sphere. -/
+theorem surfaceGenus_eq_zero_iff_nonempty_diffeomorph_onePoint :
+    surfaceGenus X = 0 ↔ Nonempty (X ≃ₘ⟮𝓘(ℂ), 𝓘(ℂ)⟯ OnePoint ℂ) := by
+  rw [← analyticGenus_eq_surfaceGenus, analyticGenus_eq_zero_iff_nonempty_diffeomorph_onePoint]
+
+/-- **The Riemann sphere has genus zero**: `TauCeti.surfaceGenus (OnePoint ℂ) = 0`. -/
+@[simp]
+theorem surfaceGenus_onePoint_complex : surfaceGenus (OnePoint ℂ) = 0 :=
+  surfaceGenus_eq_zero_iff_nonempty_diffeomorph_onePoint.mpr ⟨Diffeomorph.refl _ _ _⟩
+
+/-- **A Riemann surface of genus zero is simply connected.** A compact connected Hausdorff Riemann
+surface with `TauCeti.surfaceGenus X = 0` is biholomorphic, hence homeomorphic, to the Riemann
+sphere, which is simply connected. -/
+theorem simplyConnectedSpace_of_surfaceGenus_eq_zero (h : surfaceGenus X = 0) :
+    SimplyConnectedSpace X := by
+  obtain ⟨φ⟩ := surfaceGenus_eq_zero_iff_nonempty_diffeomorph_onePoint.1 h
+  exact φ.toHomeomorph.toHomotopyEquiv.simplyConnectedSpace
+
 end AnalyticGenus
 
 section EulerNumber
@@ -144,23 +192,45 @@ private theorem eulerChar_eq_two_sub_two_mul_genus_of_type (X : Type) [Topologic
   rw [hK.degree_eq_neg_eulerChar, analyticGenus_eq_genus] at h
   omega
 
+/-- **Compact Riemann surfaces come from `Type`.** A compact connected Riemann surface in any
+universe is biholomorphic to one in `Type` with the same Euler characteristic: `Shrink.{0} M`
+with the pulled-back charts. This transfers the analytic theory, developed for surfaces in
+`Type`, to every universe. -/
+theorem exists_eulerChar_eq_nonempty_diffeomorph (M : Type*) [TopologicalSpace M]
+    [ChartedSpace ℂ M] [IsManifold 𝓘(ℂ) 1 M] [CompactSpace M] [T2Space M] [ConnectedSpace M] :
+    ∃ (M₀ : Type) (_ : TopologicalSpace M₀) (_ : ChartedSpace ℂ M₀) (_ : IsManifold 𝓘(ℂ) 1 M₀)
+      (_ : CompactSpace M₀) (_ : T2Space M₀) (_ : ConnectedSpace M₀),
+      eulerChar M₀ = eulerChar M ∧ Nonempty (M₀ ≃ₘ⟮𝓘(ℂ), 𝓘(ℂ)⟯ M) := by
+  have := ChartedSpace.small_of_lindelof.{0} ℂ M
+  let e : M ≃ₜ Shrink.{0} M := Shrink.homeomorph M
+  let : ChartedSpace ℂ (Shrink.{0} M) := e.symm.pullbackChartedSpace
+  have : IsManifold 𝓘(ℂ) 1 (Shrink.{0} M) := e.symm.pullback_isManifold 𝓘(ℂ) 1
+  have : ConnectedSpace (Shrink.{0} M) := e.surjective.connectedSpace e.continuous
+  -- `ULift` does not change Euler characteristics.
+  have hχ : eulerChar (Shrink.{0} M) = eulerChar M :=
+    ((e.trans Homeomorph.ulift.symm).eulerChar_eq.trans (eulerChar_ulift _)).symm
+  exact ⟨Shrink.{0} M, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,
+    inferInstance, hχ, ⟨e.symm.pullbackDiffeomorph 𝓘(ℂ) ∞⟩⟩
+
 /-- **The Euler number of a compact Riemann surface.** A compact connected Hausdorff Riemann
 surface `X` has Euler characteristic `χ(X) = 2 - 2 · genus X`; equivalently, `χ(X)` is even and
 at most `2` (Miranda, Chapter II §4; Forster, §17). -/
 theorem eulerChar_eq_two_sub_two_mul_genus (X : Type*) [TopologicalSpace X] [ChartedSpace ℂ X]
     [IsManifold 𝓘(ℂ) 1 X] [T2Space X] [CompactSpace X] [ConnectedSpace X] :
     eulerChar X = 2 - 2 * (genus X : ℤ) := by
-  -- `X` is homeomorphic to `X₀ = Shrink.{0} X`, a Riemann surface in `Type` for the pulled-back
-  -- charts, and `ULift` does not change Euler characteristics.
-  have := ChartedSpace.small_of_lindelof.{0} ℂ X
-  let e : X ≃ₜ Shrink.{0} X := Shrink.homeomorph X
-  let : ChartedSpace ℂ (Shrink.{0} X) := e.symm.pullbackChartedSpace
-  have : IsManifold 𝓘(ℂ) 1 (Shrink.{0} X) := e.symm.pullback_isManifold 𝓘(ℂ) 1
-  have : ConnectedSpace (Shrink.{0} X) := e.surjective.connectedSpace e.continuous
-  have hχ : eulerChar X = eulerChar (Shrink.{0} X) :=
-    (e.trans Homeomorph.ulift.symm).eulerChar_eq.trans (eulerChar_ulift _)
-  rw [eulerChar_eq_two_sub_two_mul_genus_iff, hχ, ← eulerChar_eq_two_sub_two_mul_genus_iff]
-  exact eulerChar_eq_two_sub_two_mul_genus_of_type _
+  obtain ⟨X₀, _, _, _, _, _, _, hχ, _⟩ := exists_eulerChar_eq_nonempty_diffeomorph X
+  rw [eulerChar_eq_two_sub_two_mul_genus_iff, ← hχ, ← eulerChar_eq_two_sub_two_mul_genus_iff]
+  exact eulerChar_eq_two_sub_two_mul_genus_of_type X₀
+
+/-- **Compact Riemann surfaces of genus zero are the Riemann sphere.** A compact connected Riemann
+surface, in any universe, has genus zero exactly when it is biholomorphic to `OnePoint ℂ`. -/
+theorem genus_eq_zero_iff_nonempty_diffeomorph_onePoint {M : Type*} [TopologicalSpace M]
+    [ChartedSpace ℂ M] [IsManifold 𝓘(ℂ) 1 M] [CompactSpace M] [T2Space M] [ConnectedSpace M] :
+    genus M = 0 ↔ Nonempty (M ≃ₘ⟮𝓘(ℂ), 𝓘(ℂ)⟯ OnePoint ℂ) := by
+  obtain ⟨M₀, _, _, _, _, _, _, hχ, ⟨φ⟩⟩ := exists_eulerChar_eq_nonempty_diffeomorph M
+  have hg : genus M = analyticGenus M₀ := by rw [analyticGenus_eq_genus, genus_def, genus_def, hχ]
+  rw [hg, analyticGenus_eq_zero_iff_nonempty_diffeomorph_onePoint]
+  exact ⟨fun ⟨ψ⟩ ↦ ⟨φ.symm.trans ψ⟩, fun ⟨ψ⟩ ↦ ⟨φ.trans ψ⟩⟩
 
 /-- **The Riemann–Hurwitz formula.** For a finite holomorphic map `f : X → Y` of compact connected
 Hausdorff Riemann surfaces, `2 genus X - 2 = deg f · (2 genus Y - 2) + R(f)`, where

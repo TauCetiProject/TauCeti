@@ -31,6 +31,11 @@ standard type-A pinning sign-free.
   `Matrix.SpecialLinearGroup.typeAGraphAutomorphism_mul_self`: the involution equations.
 * `Matrix.SpecialLinearGroup.typeAGraphAutomorphism_comp_map_comp_self`: twisting an entrywise
   ring endomorphism by the graph automorphism and squaring gives the entrywise square.
+* `Matrix.SpecialLinearGroup.typeAGraphAutomorphism_eq_inv_of_mem_center`: the graph automorphism
+  inverts the centre of `SL_{r+1}`.
+* `Matrix.SpecialLinearGroup.typeAGraphAutomorphism_ne_conj`: over a nontrivial ring the graph
+  automorphism of `SL₃` is outer; conjugation preserves traces, while it sends a matrix of
+  trace `1` to one of trace `0`.
 * `Matrix.SpecialLinearGroup.typeAGraphAction`: the action of `C₂ = Multiplicative (ZMod 2)` on
   `SL_{r+1}` whose generator acts by the graph automorphism, for semidirect products
   `SL_{r+1} ⋊ C₂`.
@@ -227,5 +232,54 @@ theorem typeAGraphAutomorphism_comp_map_comp_self (σ : A →+* A) :
   simp only [MonoidHom.comp_apply, MonoidHom.coe_ofClass, map_typeAGraphAutomorphism,
     typeAGraphAutomorphism_typeAGraphAutomorphism]
   rw [← MonoidHom.comp_apply (map σ), map_comp_map]
+
+end Matrix.SpecialLinearGroup
+
+namespace Matrix.SpecialLinearGroup
+
+open TauCeti
+
+variable {R : Type*} [CommRing R]
+
+/-- **The pinned graph automorphism inverts the centre of `SL_{r+1}`**: a central element is a
+scalar matrix, so its inverse transpose is its inverse, and it commutes with `Q`. -/
+theorem typeAGraphAutomorphism_eq_inv_of_mem_center (r : ℕ)
+    {A : SpecialLinearGroup (Fin (r + 1)) R}
+    (hA : A ∈ Subgroup.center (SpecialLinearGroup (Fin (r + 1)) R)) :
+    SpecialLinearGroup.typeAGraphAutomorphism r R A = A⁻¹ := by
+  obtain ⟨s, -, hs⟩ := SpecialLinearGroup.mem_center_iff.mp (inv_mem hA)
+  have hQ : (typeAGraphConjugator r R : Matrix (Fin (r + 1)) (Fin (r + 1)) R) *
+      (typeAGraphConjugator r R : Matrix (Fin (r + 1)) (Fin (r + 1)) R)ᵀ = 1 := by
+    rw [← typeAGraphConjugator_inv_eq_transpose, mul_nonsing_inv _ (isUnits_det_units _)]
+  have hst : (scalar (Fin (r + 1)) s)ᵀ = scalar (Fin (r + 1)) s := by
+    simp [scalar_apply]
+  ext : 1
+  rw [SpecialLinearGroup.coe_typeAGraphAutomorphism, ← SpecialLinearGroup.coe_inv, ← hs, hst,
+    ← (scalar_commute s (Commute.all s) _).eq, Matrix.mul_assoc, hQ, Matrix.mul_one]
+
+/-- **The pinned graph automorphism of `SL₃` is not inner** over a nontrivial commutative ring:
+it is not conjugation by any `A`. The matrix `B = !![0, 0, 1; 1, 0, 0; 0, 1, 1]` has trace `1`,
+while `θ B`, which is conjugate to `(B⁻¹)ᵀ`, has the trace `0` of the adjugate of `B`. -/
+theorem typeAGraphAutomorphism_ne_conj [Nontrivial R]
+    (A : SpecialLinearGroup (Fin 3) R) :
+    SpecialLinearGroup.typeAGraphAutomorphism 2 R ≠ MulAut.conj A := by
+  intro h
+  let B : SpecialLinearGroup (Fin 3) R := ⟨!![0, 0, 1; 1, 0, 0; 0, 1, 1], by simp [det_fin_three]⟩
+  have hQ : (typeAGraphConjugator 2 R : Matrix (Fin 3) (Fin 3) R)ᵀ *
+      (typeAGraphConjugator 2 R : Matrix (Fin 3) (Fin 3) R) = 1 := by
+    rw [← typeAGraphConjugator_inv_eq_transpose, nonsing_inv_mul _ (isUnits_det_units _)]
+  -- `θ B = Q (adj B)ᵀ Qᵀ` has the trace of `adj B`, since `Qᵀ Q = 1`.
+  have hθ : trace (typeAGraphAutomorphism 2 R B : Matrix (Fin 3) (Fin 3) R) =
+      trace (B : Matrix (Fin 3) (Fin 3) R).adjugate := by
+    rw [coe_typeAGraphAutomorphism, trace_mul_cycle, hQ, Matrix.one_mul, trace_transpose]
+  -- Conjugation by `A` preserves the trace.
+  have hconj : trace (MulAut.conj A B : Matrix (Fin 3) (Fin 3) R) =
+      trace (B : Matrix (Fin 3) (Fin 3) R) := by
+    rw [MulAut.conj_apply, coe_mul, coe_mul, trace_mul_cycle, ← coe_mul, inv_mul_cancel, coe_one,
+      Matrix.one_mul]
+  have hB : trace (B : Matrix (Fin 3) (Fin 3) R).adjugate =
+      trace (B : Matrix (Fin 3) (Fin 3) R) := by
+    rw [← hθ, ← hconj, h]
+  simp [B, adjugate_fin_three, trace_fin_three] at hB
 
 end Matrix.SpecialLinearGroup
