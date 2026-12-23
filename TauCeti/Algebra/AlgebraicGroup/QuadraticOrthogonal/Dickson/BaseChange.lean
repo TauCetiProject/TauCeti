@@ -63,6 +63,7 @@ public section
 
 open CategoryTheory Matrix WithConv
 open QuadraticForm (IsFlatLocallySplit IsSplitting coefficientMatrix)
+open TauCeti.QuadraticForm (splitForm coefficientMatrix_splitForm_map)
 open scoped TensorProduct
 
 namespace TauCeti.QuadraticOrthogonal
@@ -107,12 +108,14 @@ theorem baseChangeMap_dicksonMap_comp_baseChangeIso_hom
       (CommHopfAlgCat.Hom.mapPointsFunctor_app_apply_apply _ _ _ _)).symm
   have hsplit : splitPointsMulEquiv R n A (splitConj hP' p₀) =
       splitPointsMulEquiv S n A (splitConj hP p) := by
-    refine Subtype.ext (LinearEquiv.ext fun v ↦ ?_)
-    rw [splitPointsMulEquiv_apply, splitPointsMulEquiv_apply, coe_pointsMulEquiv_splitConj,
-      coe_pointsMulEquiv_splitConj]
-    exact congrArg (fun M : GL (Fin (2 * n)) A ↦ splitFormIsometryEquiv A n
-      (((P * M * P⁻¹ : GL (Fin (2 * n)) A) : Matrix (Fin (2 * n)) (Fin (2 * n)) A).mulVec
-        ((splitFormIsometryEquiv A n).symm v)))
+    refine .trans (congrArg (splitPointsMulEquiv R n A) ?_)
+      (splitPointsMulEquiv_baseChangePointsMulEquiv R S n (CommAlgCat.of S A) (splitConj hP p))
+    refine (pointsMulEquiv R (2 * n) (splitForm R (2 * n)) A).injective (Subtype.ext ?_)
+    rw [coe_pointsMulEquiv_splitConj]
+    refine .trans ?_ ((coe_pointsMulEquiv_baseChangePointsMulEquiv
+      (coefficientMatrix_splitForm_map R (2 * n) S) (CommAlgCat.of S A) (splitConj hP p)).trans
+        (coe_pointsMulEquiv_splitConj hP p)).symm
+    exact congrArg (P * · * P⁻¹)
       (coe_pointsMulEquiv_baseChangePointsMulEquiv h (CommAlgCat.of S A) p)
   have hδ : (ConstantGroup.baseChangeCoordinateBialgEquiv R S (Multiplicative (ZMod 2))).symm
       (ConstantGroup.delta S (Multiplicative (ZMod 2)) τ) =

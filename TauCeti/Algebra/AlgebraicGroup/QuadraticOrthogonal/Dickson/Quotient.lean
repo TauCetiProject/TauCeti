@@ -42,8 +42,9 @@ quotient `O(q) / SO(q)` with the constant group `ℤ/2ℤ`.
 * `TauCeti.QuadraticOrthogonal.dicksonMap_injective` and
   `TauCeti.QuadraticOrthogonal.comap_dicksonMap_surjective`: `D_q` is schematically dominant and
   surjective on the underlying spaces.
-* `TauCeti.QuadraticOrthogonal.fppfQuotientProjection_comp_dicksonFppfQuotientIso_hom`: the
-  isomorphism carries the quotient projection to `D_q`.
+* `TauCeti.QuadraticOrthogonal.dicksonFppfQuotientIso_hom`: the isomorphism is the kernel-quotient
+  comparison of `D_q`, so it carries the quotient projection to `D_q`, by
+  `TauCeti.CommHopfAlgCat.fppfQuotientProjection_comp_kernelFppfQuotientHom`.
 
 ## References
 
@@ -261,15 +262,6 @@ noncomputable def dicksonFppfQuotientIso :
 theorem dicksonFppfQuotientIso_hom :
     (dicksonFppfQuotientIso hq).hom = CommHopfAlgCat.kernelFppfQuotientHom (dicksonMap hq) :=
   (rfl)
-
-/-- Under `O(q) / SO(q) ≅ ℤ/2ℤ`, the quotient projection is the Dickson invariant. -/
-@[reassoc]
-theorem fppfQuotientProjection_comp_dicksonFppfQuotientIso_hom :
-    CommHopfAlgCat.fppfQuotientProjection (coordinateHopfAlgebra R (2 * n) q)
-        (dicksonKernelHopfIdeal hq) (CommHopfAlgCat.isNormal_kernelHopfIdeal (dicksonMap hq)) ≫
-        (dicksonFppfQuotientIso hq).hom =
-      CommHopfAlgCat.pointsFppfGroupObjectMap (dicksonMap hq) := by
-  rw [dicksonFppfQuotientIso_hom, CommHopfAlgCat.fppfQuotientProjection_comp_kernelFppfQuotientHom]
 
 end Surjective
 
