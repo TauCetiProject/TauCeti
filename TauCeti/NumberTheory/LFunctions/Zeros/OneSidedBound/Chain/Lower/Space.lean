@@ -121,6 +121,20 @@ theorem lowerChainDefiniteEquiv_symm_inr (j : ℕ) :
       ⟨D.lowerChainDefiniteRank j - 1, Nat.sub_lt (D.lowerChainDefiniteRank_pos j) one_pos⟩ :=
   Fin.ext (rfl)
 
+/-- `lowerChainDefiniteEquiv` keeps the first coordinates of the definite block. -/
+@[simp]
+theorem lowerChainDefiniteEquiv_castLE (j : ℕ) (i : Fin (D.lowerChainDefiniteRank j - 1)) :
+    D.lowerChainDefiniteEquiv j (Fin.castLE (Nat.sub_le _ _) i) = .inl i := by
+  rw [← lowerChainDefiniteEquiv_symm_inl, Equiv.apply_symm_apply]
+
+/-- `lowerChainDefiniteEquiv` splits off the last coordinate of the definite block. -/
+@[simp]
+theorem lowerChainDefiniteEquiv_last (j : ℕ) :
+    D.lowerChainDefiniteEquiv j
+        ⟨D.lowerChainDefiniteRank j - 1, Nat.sub_lt (D.lowerChainDefiniteRank_pos j) one_pos⟩ =
+      .inr () := by
+  rw [← lowerChainDefiniteEquiv_symm_inr, Equiv.apply_symm_apply]
+
 /-- The index of `Y_j` with the last coordinate of the definite block split off, in the layout
 of `gradedGluedBasis`. -/
 def lowerChainGluedEquiv (j : ℕ) :
@@ -137,6 +151,18 @@ theorem lowerChainGluedEquiv_inl (j : ℕ) (i : Fin (D.lowerChainDefiniteRank j)
 @[simp]
 theorem lowerChainGluedEquiv_inr (j : ℕ) (i : Fin (D.lowerChainStringLength j)) :
     D.lowerChainGluedEquiv j (.inr i) = .inr i := (rfl)
+
+/-- On the definite block, the inverse of `lowerChainGluedEquiv` is the inverse of
+`lowerChainDefiniteEquiv`. -/
+@[simp]
+theorem lowerChainGluedEquiv_symm_inl (j : ℕ) (a : Fin (D.lowerChainDefiniteRank j - 1) ⊕ Unit) :
+    (D.lowerChainGluedEquiv j).symm (.inl a) = .inl ((D.lowerChainDefiniteEquiv j).symm a) :=
+  (rfl)
+
+/-- On the string, the inverse of `lowerChainGluedEquiv` is the identity. -/
+@[simp]
+theorem lowerChainGluedEquiv_symm_inr (j : ℕ) (i : Fin (D.lowerChainStringLength j)) :
+    (D.lowerChainGluedEquiv j).symm (.inr i) = .inr i := (rfl)
 
 /-- The Gram matrix of `Y_j` is the graded Gram matrix in the layout of `gradedGluedBasis`. -/
 theorem lowerChainGram_eq_submatrix (R : Type*) [AddGroupWithOne R] (j : ℕ) :
@@ -205,8 +231,10 @@ private theorem exists_framedHermitianSpace_gram_eq_lowerChainGram
     (D.card_filter_lowerChainSign_eq_neg_one j)
   -- At the finite places, the glued basis corrected by an integral matrix trivial at the
   -- auxiliary places is an orthonormal frame of the graded Gram matrix.
-  obtain ⟨ζ₄, h₄⟩ := P.exists_isPrimitiveRoot_hostField (22 * D.e) (by norm_num : 4 ∣ 1680)
-  obtain ⟨ζ₇, h₇⟩ := P.exists_isPrimitiveRoot_hostField (22 * D.e) (by norm_num : 7 ∣ 1680)
+  obtain ⟨ζ₄, h₄⟩ := P.exists_isPrimitiveRoot_hostField (22 * D.e)
+    ((by norm_num : 4 ∣ 5040).trans (P.five_thousand_forty_dvd_q₁ _))
+  obtain ⟨ζ₇, h₇⟩ := P.exists_isPrimitiveRoot_hostField (22 * D.e)
+    ((by norm_num : 7 ∣ 5040).trans (P.five_thousand_forty_dvd_q₁ _))
   have hπ : (D.levelIdele : 𝔸ᶠ[E]) * star (D.levelIdele : 𝔸ᶠ[E]) =
       ((D.N : integralAdeles (𝓞 E) E) : 𝔸ᶠ[E]) := by
     rw [D.levelIdele_mul_star]
