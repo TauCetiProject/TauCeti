@@ -37,8 +37,9 @@ group for the filtration induced by the cocharacter, and their cardinalities are
 
 ## Main results
 
-* `Multiset.mem_endWeights`, `Multiset.mem_symSqWeights`, `Multiset.mem_extSqWeights`,
-  `Multiset.mem_gspAdjointWeights` and `Multiset.mem_goAdjointWeights`: which weights occur.
+* `Multiset.mem_endWeights`, `Multiset.mem_symmetricSquareWeights`,
+  `Multiset.mem_exteriorSquareWeights`, `Multiset.mem_gspAdjointWeights` and
+  `Multiset.mem_goAdjointWeights`: which weights occur.
 * `Multiset.count_endWeights`: `h^t(GL) = ∑_{a ∈ s} m_{a - t}`, where `m_q` is the
   multiplicity of `q` in `s`; in particular `h^0(GL) = ∑_q m_q²`.
 * `Multiset.two_mul_count_gspAdjointWeights` and `Multiset.two_mul_count_goAdjointWeights_add`:
@@ -81,12 +82,12 @@ def endWeights : Multiset ℤ :=
 
 /-- The weights of the symmetric square `Sym²(V)` when `V` has weights `s`: the sums `a + b` over
 unordered pairs of elements of `s`, repetitions allowed. -/
-def symSqWeights : Multiset ℤ :=
+def symmetricSquareWeights : Multiset ℤ :=
   s.sym2.map Sym2.add
 
 /-- The weights of the exterior square `Λ²(V)` when `V` has weights `s`: the sums of the
 two-element submultisets of `s`. -/
-def extSqWeights : Multiset ℤ :=
+def exteriorSquareWeights : Multiset ℤ :=
   (s.powersetCard 2).map sum
 
 /-- The weights of the Lie algebra of the symplectic similitude group `GSp(V)` of a pairing
@@ -94,26 +95,26 @@ def extSqWeights : Multiset ℤ :=
 `sp(V) ≅ Sym²(V) ⊗ L^∨`, so its weights are those of `Sym²(V)` shifted by `-c`, together with the
 similitude direction in weight `0`. -/
 def gspAdjointWeights (c : ℤ) : Multiset ℤ :=
-  0 ::ₘ s.symSqWeights.map (· - c)
+  0 ::ₘ s.symmetricSquareWeights.map (· - c)
 
 /-- The weights of the Lie algebra of the orthogonal similitude group `GO(V)` of a pairing
 `V ⊗ V → L` into a line of weight `c`, when `V` has weights `s`. It is `so(V) ⊕ 1` with
 `so(V) ≅ Λ²(V) ⊗ L^∨`, so its weights are those of `Λ²(V)` shifted by `-c`, together with the
 similitude direction in weight `0`. -/
 def goAdjointWeights (c : ℤ) : Multiset ℤ :=
-  0 ::ₘ s.extSqWeights.map (· - c)
+  0 ::ₘ s.exteriorSquareWeights.map (· - c)
 
 theorem endWeights_def : s.endWeights = (s ×ˢ s).map fun p => p.1 - p.2 := (rfl)
 
-theorem symSqWeights_def : s.symSqWeights = s.sym2.map Sym2.add := (rfl)
+theorem symmetricSquareWeights_def : s.symmetricSquareWeights = s.sym2.map Sym2.add := (rfl)
 
-theorem extSqWeights_def : s.extSqWeights = (s.powersetCard 2).map sum := (rfl)
+theorem exteriorSquareWeights_def : s.exteriorSquareWeights = (s.powersetCard 2).map sum := (rfl)
 
 theorem gspAdjointWeights_def (c : ℤ) :
-    s.gspAdjointWeights c = 0 ::ₘ s.symSqWeights.map (· - c) := (rfl)
+    s.gspAdjointWeights c = 0 ::ₘ s.symmetricSquareWeights.map (· - c) := (rfl)
 
 theorem goAdjointWeights_def (c : ℤ) :
-    s.goAdjointWeights c = 0 ::ₘ s.extSqWeights.map (· - c) := (rfl)
+    s.goAdjointWeights c = 0 ::ₘ s.exteriorSquareWeights.map (· - c) := (rfl)
 
 /-! ### Membership -/
 
@@ -128,14 +129,16 @@ theorem mem_endWeights : t ∈ s.endWeights ↔ ∃ a ∈ s, ∃ b ∈ s, a - b 
 
 /-- The weights of `Sym²(V)` are the sums of two, not necessarily distinct, weights of `V`. -/
 @[simp]
-theorem mem_symSqWeights : t ∈ s.symSqWeights ↔ ∃ a ∈ s, ∃ b ∈ s, a + b = t := by
-  simp [symSqWeights, mem_sym2_iff, Sym2.exists, and_assoc]
+theorem mem_symmetricSquareWeights :
+    t ∈ s.symmetricSquareWeights ↔ ∃ a ∈ s, ∃ b ∈ s, a + b = t := by
+  simp [symmetricSquareWeights, mem_sym2_iff, Sym2.exists, and_assoc]
 
 /-- The weights of `Λ²(V)` are the sums `a + b` of the two-element submultisets `{a, b}` of the
 weights of `V`. -/
 @[simp]
-theorem mem_extSqWeights : t ∈ s.extSqWeights ↔ ∃ a b, {a, b} ≤ s ∧ a + b = t := by
-  simp only [extSqWeights, mem_map, mem_powersetCard]
+theorem mem_exteriorSquareWeights :
+    t ∈ s.exteriorSquareWeights ↔ ∃ a b, {a, b} ≤ s ∧ a + b = t := by
+  simp only [exteriorSquareWeights, mem_map, mem_powersetCard]
   constructor
   · rintro ⟨u, ⟨hu, hc⟩, rfl⟩
     obtain ⟨a, b, rfl⟩ := card_eq_two.mp hc
@@ -147,14 +150,14 @@ theorem mem_extSqWeights : t ∈ s.extSqWeights ↔ ∃ a b, {a, b} ≤ s ∧ a 
 of `Sym²(V)`. -/
 @[simp]
 theorem mem_gspAdjointWeights {c : ℤ} :
-    t ∈ s.gspAdjointWeights c ↔ t = 0 ∨ t + c ∈ s.symSqWeights := by
+    t ∈ s.gspAdjointWeights c ↔ t = 0 ∨ t + c ∈ s.symmetricSquareWeights := by
   simp [gspAdjointWeights, sub_eq_iff_eq_add]
 
 /-- The weights of the Lie algebra of `GO(V)` are `0` and the weights `t` with `t + c` a weight
 of `Λ²(V)`. -/
 @[simp]
 theorem mem_goAdjointWeights {c : ℤ} :
-    t ∈ s.goAdjointWeights c ↔ t = 0 ∨ t + c ∈ s.extSqWeights := by
+    t ∈ s.goAdjointWeights c ↔ t = 0 ∨ t + c ∈ s.exteriorSquareWeights := by
   simp only [goAdjointWeights, mem_cons, mem_map, sub_eq_iff_eq_add, exists_eq_right]
 
 end Mem
@@ -166,12 +169,12 @@ theorem card_endWeights : card s.endWeights = card s ^ 2 := by
   simp [endWeights, sq]
 
 @[simp]
-theorem card_symSqWeights : card s.symSqWeights = (card s + 1).choose 2 := by
-  simp [symSqWeights, card_sym2]
+theorem card_symmetricSquareWeights : card s.symmetricSquareWeights = (card s + 1).choose 2 := by
+  simp [symmetricSquareWeights, card_sym2]
 
 @[simp]
-theorem card_extSqWeights : card s.extSqWeights = (card s).choose 2 := by
-  simp [extSqWeights]
+theorem card_exteriorSquareWeights : card s.exteriorSquareWeights = (card s).choose 2 := by
+  simp [exteriorSquareWeights]
 
 @[simp]
 theorem card_gspAdjointWeights (c : ℤ) :
@@ -189,10 +192,10 @@ theorem card_goAdjointWeights (c : ℤ) :
 theorem endWeights_zero : (0 : Multiset ℤ).endWeights = 0 := (rfl)
 
 @[simp]
-theorem symSqWeights_zero : (0 : Multiset ℤ).symSqWeights = 0 := (rfl)
+theorem symmetricSquareWeights_zero : (0 : Multiset ℤ).symmetricSquareWeights = 0 := (rfl)
 
 @[simp]
-theorem extSqWeights_zero : (0 : Multiset ℤ).extSqWeights = 0 := (rfl)
+theorem exteriorSquareWeights_zero : (0 : Multiset ℤ).exteriorSquareWeights = 0 := (rfl)
 
 @[simp]
 theorem gspAdjointWeights_zero (c : ℤ) : (0 : Multiset ℤ).gspAdjointWeights c = {0} := (rfl)
@@ -209,15 +212,15 @@ theorem endWeights_cons (a : ℤ) :
   rw [add_comm, add_comm (map _ s)]
 
 /-- Adding a weight `a` to `V` adds the weights `a + b`, for `b` a weight of `V`, to `Λ²(V)`. -/
-theorem extSqWeights_cons (a : ℤ) :
-    (a ::ₘ s).extSqWeights = s.extSqWeights + s.map (a + ·) := by
-  simp [extSqWeights, powersetCard_one]
+theorem exteriorSquareWeights_cons (a : ℤ) :
+    (a ::ₘ s).exteriorSquareWeights = s.exteriorSquareWeights + s.map (a + ·) := by
+  simp [exteriorSquareWeights, powersetCard_one]
 
 /-- Adding a weight `a` to `V` adds the weights `2 a` and `a + b`, for `b` a weight of `V`, to
 `Sym²(V)`. -/
-theorem symSqWeights_cons (a : ℤ) :
-    (a ::ₘ s).symSqWeights = (a + a) ::ₘ (s.symSqWeights + s.map (a + ·)) := by
-  simp only [symSqWeights, sym2_cons, map_add, map_cons, map_map, Function.comp_def,
+theorem symmetricSquareWeights_cons (a : ℤ) :
+    (a ::ₘ s).symmetricSquareWeights = (a + a) ::ₘ (s.symmetricSquareWeights + s.map (a + ·)) := by
+  simp only [symmetricSquareWeights, sym2_cons, map_add, map_cons, map_map, Function.comp_def,
     Sym2.add_mk]
   rw [cons_add, add_comm (s.map _)]
 
@@ -226,7 +229,7 @@ theorem symSqWeights_cons (a : ℤ) :
 theorem gspAdjointWeights_cons (a c : ℤ) :
     (a ::ₘ s).gspAdjointWeights c =
       (a + a - c) ::ₘ (s.gspAdjointWeights c + s.map (a + · - c)) := by
-  simp only [gspAdjointWeights, symSqWeights_cons, map_cons, map_add, map_map,
+  simp only [gspAdjointWeights, symmetricSquareWeights_cons, map_cons, map_add, map_map,
     Function.comp_def, cons_add]
   exact cons_swap _ _ _
 
@@ -234,15 +237,17 @@ theorem gspAdjointWeights_cons (a c : ℤ) :
 algebra of `GO(V)`. -/
 theorem goAdjointWeights_cons (a c : ℤ) :
     (a ::ₘ s).goAdjointWeights c = s.goAdjointWeights c + s.map (a + · - c) := by
-  simp only [goAdjointWeights, extSqWeights_cons, map_add, map_map, Function.comp_def, cons_add]
+  simp only [goAdjointWeights, exteriorSquareWeights_cons, map_add, map_map, Function.comp_def,
+    cons_add]
 
 /-- `Sym²(V) = Λ²(V) ⊕ (squares of basis vectors)`: the weights of `Sym²(V)` are those of
 `Λ²(V)` together with the doubles of the weights of `V`. -/
-theorem symSqWeights_eq_extSqWeights_add : s.symSqWeights = s.extSqWeights + s.map (2 * ·) := by
+theorem symmetricSquareWeights_eq_exteriorSquareWeights_add :
+    s.symmetricSquareWeights = s.exteriorSquareWeights + s.map (2 * ·) := by
   induction s using Multiset.induction_on with
   | empty => rfl
   | cons a s ih =>
-    rw [symSqWeights_cons, extSqWeights_cons, ih, map_cons, two_mul, add_cons,
+    rw [symmetricSquareWeights_cons, exteriorSquareWeights_cons, ih, map_cons, two_mul, add_cons,
       add_right_comm]
 
 /-! ### Weight multiplicities -/
@@ -264,8 +269,8 @@ theorem count_zero_endWeights : count 0 s.endWeights = (s.map fun a => count a s
 /-- Ordered pairs of weights of `V` with sum `t` are twice the unordered pairs of distinct basis
 vectors with weight sum `t`, plus the basis vectors of weight `t / 2`:
 `2 h^t(Λ²(V)) + #{a ∈ s | 2 a = t} = ∑_{a ∈ s} m_{t - a}`. -/
-theorem two_mul_count_extSqWeights_add_count_map (t : ℤ) :
-    2 * count t s.extSqWeights + count t (s.map (2 * ·)) =
+theorem two_mul_count_exteriorSquareWeights_add_count_map (t : ℤ) :
+    2 * count t s.exteriorSquareWeights + count t (s.map (2 * ·)) =
       (s.map fun a => count (t - a) s).sum := by
   induction s using Multiset.induction_on with
   | empty => simp
@@ -276,30 +281,34 @@ theorem two_mul_count_extSqWeights_add_count_map (t : ℤ) :
         (u.map fun x => if t - x = a then 1 else 0).sum = count (t - a) u := by
       rw [sum_map_eq_nsmul_single (t - a) fun x h _ => by simp [show t - x ≠ a by omega]]
       simp
-    simp only [extSqWeights_cons, count_add, map_cons, count_cons, sum_cons, sum_map_add, h1, h2]
+    simp only [exteriorSquareWeights_cons, count_add, map_cons, count_cons, sum_cons, sum_map_add,
+      h1, h2]
     split_ifs <;> omega
 
 /-- The multiplicity of the weight `t` in `Sym²(V)`: twice it is
 `∑_{a ∈ s} m_{t - a} + #{a ∈ s | 2 a = t}`. -/
-theorem two_mul_count_symSqWeights (t : ℤ) :
-    2 * count t s.symSqWeights =
+theorem two_mul_count_symmetricSquareWeights (t : ℤ) :
+    2 * count t s.symmetricSquareWeights =
       (s.map fun a => count (t - a) s).sum + count t (s.map (2 * ·)) := by
-  rw [symSqWeights_eq_extSqWeights_add, count_add, ← two_mul_count_extSqWeights_add_count_map]
+  rw [symmetricSquareWeights_eq_exteriorSquareWeights_add, count_add,
+    ← two_mul_count_exteriorSquareWeights_add_count_map]
   ring
 
 /-- The multiplicity of the weight `t` in the Lie algebra of `GSp(V)` is that of `t + c` in
 `Sym²(V)`, plus `1` for the similitude direction when `t = 0`. -/
 theorem count_gspAdjointWeights (c t : ℤ) :
-    count t (s.gspAdjointWeights c) = count (t + c) s.symSqWeights + if t = 0 then 1 else 0 := by
-  have h := count_map_eq_count' (· - c) s.symSqWeights sub_left_injective (t + c)
+    count t (s.gspAdjointWeights c) =
+      count (t + c) s.symmetricSquareWeights + if t = 0 then 1 else 0 := by
+  have h := count_map_eq_count' (· - c) s.symmetricSquareWeights sub_left_injective (t + c)
   rw [add_sub_cancel_right] at h
   rw [gspAdjointWeights, count_cons, h]
 
 /-- The multiplicity of the weight `t` in the Lie algebra of `GO(V)` is that of `t + c` in
 `Λ²(V)`, plus `1` for the similitude direction when `t = 0`. -/
 theorem count_goAdjointWeights (c t : ℤ) :
-    count t (s.goAdjointWeights c) = count (t + c) s.extSqWeights + if t = 0 then 1 else 0 := by
-  have h := count_map_eq_count' (· - c) s.extSqWeights sub_left_injective (t + c)
+    count t (s.goAdjointWeights c) =
+      count (t + c) s.exteriorSquareWeights + if t = 0 then 1 else 0 := by
+  have h := count_map_eq_count' (· - c) s.exteriorSquareWeights sub_left_injective (t + c)
   rw [add_sub_cancel_right] at h
   rw [goAdjointWeights, count_cons, h]
 
@@ -309,7 +318,7 @@ theorem two_mul_count_gspAdjointWeights (c t : ℤ) :
     2 * count t (s.gspAdjointWeights c) =
       (s.map fun a => count (t + c - a) s).sum + count (t + c) (s.map (2 * ·)) +
         if t = 0 then 2 else 0 := by
-  rw [count_gspAdjointWeights, mul_add, two_mul_count_symSqWeights]
+  rw [count_gspAdjointWeights, mul_add, two_mul_count_symmetricSquareWeights]
   split_ifs <;> rfl
 
 /-- The multiplicity of the weight `t` in the Lie algebra of `GO(V)`:
@@ -317,7 +326,7 @@ theorem two_mul_count_gspAdjointWeights (c t : ℤ) :
 theorem two_mul_count_goAdjointWeights_add (c t : ℤ) :
     2 * count t (s.goAdjointWeights c) + count (t + c) (s.map (2 * ·)) =
       (s.map fun a => count (t + c - a) s).sum + if t = 0 then 2 else 0 := by
-  rw [count_goAdjointWeights, ← two_mul_count_extSqWeights_add_count_map]
+  rw [count_goAdjointWeights, ← two_mul_count_exteriorSquareWeights_add_count_map]
   split_ifs <;> ring
 
 /-- The weight-zero multiplicity of the Lie algebra of `GSp(V)`:
@@ -437,9 +446,9 @@ theorem map_neg_endWeights : s.endWeights.map Neg.neg = s.endWeights := by
   exact map_congr rfl fun p _ => by simp
 
 /-- The weights of `Λ²(V)` for the reflected weights `c - a` are `2 c` minus those of `Λ²(V)`. -/
-theorem extSqWeights_map_sub (c : ℤ) :
-    (s.map (c - ·)).extSqWeights = s.extSqWeights.map (2 * c - ·) := by
-  rw [extSqWeights, powersetCard_map, map_map, extSqWeights, map_map]
+theorem exteriorSquareWeights_map_sub (c : ℤ) :
+    (s.map (c - ·)).exteriorSquareWeights = s.exteriorSquareWeights.map (2 * c - ·) := by
+  rw [exteriorSquareWeights, powersetCard_map, map_map, exteriorSquareWeights, map_map]
   refine map_congr rfl fun u hu => ?_
   obtain ⟨a, b, rfl⟩ := card_eq_two.mp (mem_powersetCard.mp hu).2
   simp only [Function.comp_apply, insert_eq_cons, map_cons, map_singleton, sum_cons,
@@ -448,10 +457,11 @@ theorem extSqWeights_map_sub (c : ℤ) :
 
 /-- The weights of `Sym²(V)` for the reflected weights `c - a` are `2 c` minus those of
 `Sym²(V)`. -/
-theorem symSqWeights_map_sub (c : ℤ) :
-    (s.map (c - ·)).symSqWeights = s.symSqWeights.map (2 * c - ·) := by
-  rw [symSqWeights_eq_extSqWeights_add, symSqWeights_eq_extSqWeights_add, extSqWeights_map_sub,
-    map_add, map_map, map_map]
+theorem symmetricSquareWeights_map_sub (c : ℤ) :
+    (s.map (c - ·)).symmetricSquareWeights = s.symmetricSquareWeights.map (2 * c - ·) := by
+  rw [symmetricSquareWeights_eq_exteriorSquareWeights_add,
+    symmetricSquareWeights_eq_exteriorSquareWeights_add, exteriorSquareWeights_map_sub, map_add,
+    map_map, map_map]
   congr 1
   exact map_congr rfl fun a _ => by simp only [Function.comp_apply]; ring
 
@@ -459,7 +469,7 @@ theorem symSqWeights_map_sub (c : ℤ) :
 `GSp(V)` are symmetric under negation. -/
 theorem map_neg_gspAdjointWeights {c : ℤ} (hs : s.map (c - ·) = s) :
     (s.gspAdjointWeights c).map Neg.neg = s.gspAdjointWeights c := by
-  conv_rhs => rw [gspAdjointWeights, ← hs, symSqWeights_map_sub]
+  conv_rhs => rw [gspAdjointWeights, ← hs, symmetricSquareWeights_map_sub]
   simp only [gspAdjointWeights, map_cons, map_map, Function.comp_def, neg_zero]
   congr 2
   funext a
@@ -469,7 +479,7 @@ theorem map_neg_gspAdjointWeights {c : ℤ} (hs : s.map (c - ·) = s) :
 `GO(V)` are symmetric under negation. -/
 theorem map_neg_goAdjointWeights {c : ℤ} (hs : s.map (c - ·) = s) :
     (s.goAdjointWeights c).map Neg.neg = s.goAdjointWeights c := by
-  conv_rhs => rw [goAdjointWeights, ← hs, extSqWeights_map_sub]
+  conv_rhs => rw [goAdjointWeights, ← hs, exteriorSquareWeights_map_sub]
   simp only [goAdjointWeights, map_cons, map_map, Function.comp_def, neg_zero]
   congr 2
   funext a

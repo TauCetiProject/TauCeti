@@ -60,8 +60,10 @@ positive weights, so each inequality can equally be stated as `h^0 < rank H + 2 
 ## References
 
 * Brian Lawrence and Will Sawin, *The Shafarevich conjecture for hypersurfaces in abelian
-  varieties*, Annals of Mathematics 202 (2025), Appendix A, Lemma A.1, where the parity
-  restriction on the orthogonal case is implicit.
+  varieties*, Annals of Mathematics 202 (2025), Appendix A, Lemma A.1. The lemma states the strict
+  inequality without a parity restriction; it holds for the geometric parity choices (`GO_N` for
+  odd `n`) but fails for the nongeometric `GO_2` at `n = 2`, `d = 1`, see
+  `TauCeti.two_mul_count_zero_goAdjointWeights_eulerianWeights_two_one`.
 -/
 
 public section
@@ -260,8 +262,8 @@ theorem two_mul_count_zero_goAdjointWeights_eulerianWeights_two_one :
     have h1 : eulerianNumber 2 1 = 1 := by
       simpa using eulerianNumber_symm (n := 2) (q := 0) (by omega)
     simp [eulerianWeights, Finset.sum_range_succ, h1]
-  have h2 : extSqWeights {0, 1} = {1} := by
-    simp [← cons_zero, extSqWeights_cons]
+  have h2 : exteriorSquareWeights {0, 1} = {1} := by
+    simp [← cons_zero, exteriorSquareWeights_cons]
   rw [h, goAdjointWeights_def, h2]
   simp [Nat.factorial]
 
