@@ -42,7 +42,9 @@ balls, so the outer radius is finite (`MeasureTheory.outerConcentrationRadius_lt
 additive Haar measure in dimension `n` and an exponent `p`, the dilation `x ↦ a f (c x)` with
 `|a| = c ^ (n / p)` preserves the `Lᵖ` mass of corresponding balls, so it divides both radii by `c`
 (`MeasureTheory.Measure.innerConcentrationRadius_smul_comp_smul`,
-`MeasureTheory.Measure.outerConcentrationRadius_smul_comp_smul`).
+`MeasureTheory.Measure.outerConcentrationRadius_smul_comp_smul`). For a translation-invariant
+measure, translations preserve both radii (`MeasureTheory.innerConcentrationRadius_comp_add_right`,
+`MeasureTheory.outerConcentrationRadius_comp_add_right`).
 
 For the curvature `F` of a connection on `ℝ^d` with the critical exponent `p = d / 2` these are the
 concentration radii of Oh and Tataru, which fix the scale of Uhlenbeck's gauges on balls and of the
@@ -260,6 +262,50 @@ theorem innerConcentrationRadius_pos [NullSingletonClass μ] (hp : p ≠ ∞)
   exact (hball x).le
 
 end Positivity
+
+section Translation
+
+variable {α ε : Type*} [SeminormedAddCommGroup α] [MeasurableSpace α] [MeasurableAdd α]
+  [TopologicalSpace ε] [ContinuousENorm ε] {p : ℝ≥0∞} (μ : Measure α) [μ.IsAddRightInvariant]
+
+/-- For a right-invariant measure, translation preserves the `Lᵖ` seminorm on a set: the seminorm
+of `f (· + b)` on the preimage of `t` is that of `f` on `t`. -/
+private theorem eLpNorm_comp_add_right_restrict_preimage (f : α → ε) (b : α) (t : Set α) :
+    eLpNorm (fun x ↦ f (x + b)) p (μ.restrict ((· + b) ⁻¹' t)) = eLpNorm f p (μ.restrict t) := by
+  have hmap := (measurableEmbedding_addRight b).eLpNorm_map_measure (g := f) (p := p)
+    (μ := μ.restrict ((· + b) ⁻¹' t))
+  rw [((measurePreserving_add_right μ b).restrict_preimage_emb
+    (measurableEmbedding_addRight b) t).map_eq] at hmap
+  exact hmap.symm
+
+/-- **Translation invariance of the inner concentration radius.** For a right-invariant measure,
+the translate `x ↦ f (x + b)` on `s - b` has the inner concentration radius of `f` on `s`. -/
+theorem innerConcentrationRadius_comp_add_right (f : α → ε) (b : α) (η : ℝ≥0∞) (s : Set α) :
+    innerConcentrationRadius (fun x ↦ f (x + b)) p η ((· + b) ⁻¹' s) μ =
+      innerConcentrationRadius f p η s μ := by
+  have hset (x : α) (r : ℝ) : ball x r ∩ (· + b) ⁻¹' s = (· + b) ⁻¹' (ball (x + b) r ∩ s) := by
+    ext y
+    simp
+  simp_rw [innerConcentrationRadius_def, hset, eLpNorm_comp_add_right_restrict_preimage]
+  refine iSup_congr fun r ↦ iSup_congr fun _ ↦ iSup_congr_Prop ⟨fun h y hy ↦ ?_,
+    fun h x hx ↦ h _ hx⟩ fun _ ↦ rfl
+  simpa using h (y - b) (by simpa using hy)
+
+/-- **Translation invariance of the outer concentration radius.** For a right-invariant measure,
+the translate `x ↦ f (x + b)` has the outer concentration radius of `f`. -/
+theorem outerConcentrationRadius_comp_add_right (f : α → ε) (b : α) (η : ℝ≥0∞) :
+    outerConcentrationRadius (fun x ↦ f (x + b)) p η μ = outerConcentrationRadius f p η μ := by
+  have hball (x : α) (r : ℝ) : eLpNorm (fun y ↦ f (y + b)) p (μ.restrict (ball x r)ᶜ) =
+      eLpNorm f p (μ.restrict (ball (x + b) r)ᶜ) := by
+    rw [← eLpNorm_comp_add_right_restrict_preimage μ f b]
+    congr 3
+    ext y
+    simp
+  simp_rw [outerConcentrationRadius_def, hball]
+  refine iInf_congr fun r ↦ iInf_congr fun _ ↦ iInf_congr_Prop ⟨fun ⟨x, hx⟩ ↦ ⟨_, hx⟩,
+    fun ⟨y, hy⟩ ↦ ⟨y - b, by simpa using hy⟩⟩ fun _ ↦ rfl
+
+end Translation
 
 end MeasureTheory
 

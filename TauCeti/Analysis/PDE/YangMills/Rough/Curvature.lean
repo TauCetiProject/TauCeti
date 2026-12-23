@@ -61,6 +61,7 @@ curvature, and the constant gauge transformation `g` acts by `F[Ad(g) A] = Ad(g)
   `TauCeti.CompactMatrixStructureGroup.HasCurvatureOn.Ad`: dilations, translations and constant
   gauge transformations. The potentials without a weak curvature are also preserved
   (`TauCeti.CompactMatrixStructureGroup.exists_hasCurvatureOn_dilate_iff`,
+  `TauCeti.CompactMatrixStructureGroup.exists_hasCurvatureOn_comp_add_right_iff`,
   `TauCeti.CompactMatrixStructureGroup.exists_hasCurvatureOn_Ad_iff`).
 
 ## References
@@ -280,6 +281,16 @@ theorem exists_hasCurvatureOn_Ad_iff [OpensMeasurableSpace E] (g : S.group) :
   ext1 v
   simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
     LinearIsometryEquiv.coe_toContinuousLinearEquiv, hg]
+
+/-- The translate `x ↦ A (x + b)` has a weak curvature on `Ω - b` exactly when `A` has one on
+`Ω`. -/
+theorem exists_hasCurvatureOn_comp_add_right_iff [BorelSpace E] [μ.IsAddHaarMeasure] {b : E}
+    (hΩ : (Ω' : Set E) = (· + b) ⁻¹' Ω) :
+    (∃ F, S.HasCurvatureOn Ω' (fun x => A (x + b)) F μ) ↔ ∃ F, S.HasCurvatureOn Ω A F μ := by
+  refine ⟨fun ⟨F, hF⟩ => ⟨_, (hF.comp_add_right (Ω' := Ω) (b := -b) fun x hx => ?_).congr_ae
+    (.of_forall fun x => ?_)⟩, fun ⟨F, hF⟩ => ⟨_, hF.comp_add_right fun x hx => by rwa [hΩ] at hx⟩⟩
+  · simpa [hΩ] using hx
+  · simp
 
 /-- For `c ≠ 0`, the dilate `A_c(x) = c A(c x)` has a weak curvature on `c⁻¹ Ω` exactly when `A`
 has one on `Ω`. -/
