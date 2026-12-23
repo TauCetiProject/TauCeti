@@ -8,19 +8,22 @@ module
 public import Mathlib.Analysis.Calculus.TangentCone.Defs
 public import Mathlib.Analysis.Normed.Operator.Basic
 public import TauCeti.Analysis.Convex.NormalCone
-import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
-import Mathlib.Topology.MetricSpace.ProperSpace
 import Mathlib.Topology.Sequences
+import TauCeti.Analysis.Calculus.TangentCone.Polar
 
 /-!
 # Regular and limiting normal cones
 
 Let `E` be a real normed space and `C ⊆ E`. A continuous linear functional `v` is a **regular**
 (Fréchet) normal to `C` at `x ∈ C` when `v (y - x) ≤ ε ‖y - x‖` for all `y ∈ C` near `x`, for every
-`ε > 0` (`TauCeti.regularNormalCone`); it is a **limiting** (Mordukhovich) normal to `C` at `x ∈ C`
-when it is the limit of regular normals `w n` to `C` at points `u n ∈ C` tending to `x`
+`ε > 0` (`TauCeti.regularNormalCone`); it is a **limiting** normal to `C` at `x ∈ C`
+when it is the norm limit of regular normals `w n` to `C` at points `u n ∈ C` tending to `x`
 (`TauCeti.limitingNormalCone`). Both cones are empty at points outside `C`.
+
+In finite dimensions this limiting cone agrees with Rockafellar–Wets Definition 6.3 and
+Mordukhovich Definition 1.1. In general we take norm limits of exact regular normals, while
+Mordukhovich takes weak-star sequential limits of ε-normals as ε decreases to zero.
 
 ## Main results
 
@@ -32,8 +35,9 @@ when it is the limit of regular normals `w n` to `C` at points `u n ∈ C` tendi
   `(x, v)` lies in the closure of the graph of the regular normal cone.
 * `TauCeti.isClosed_limitingNormalCone`: the limiting normal cone is closed.
 * `TauCeti.regularNormalCone_subset_limitingNormalCone`: every regular normal is a limiting normal.
-* `TauCeti.regularNormalCone_eq_polar_and_isClosed_limitingNormalCone`: the three statements above
-  together, in a proper space.
+* `TauCeti.regularNormalCone_eq_polar_and_isClosed_limitingNormalCone`: in a proper space,
+  the conjunction of `regularNormalCone_eq_polar`, `isClosed_limitingNormalCone` and
+  `regularNormalCone_subset_limitingNormalCone`.
 * `Convex.regularNormalCone_eq_normalCone`, `Convex.limitingNormalCone_eq_normalCone`: for a convex
   set both cones are the normal cone of convex analysis, `TauCeti.normalCone C x`.
 
@@ -62,8 +66,10 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {C : Set E} {x :
 def regularNormalCone (C : Set E) (x : E) : Set (StrongDual ℝ E) :=
   {v | x ∈ C ∧ ∀ ε > 0, ∀ᶠ y in 𝓝[C] x, v (y - x) ≤ ε * ‖y - x‖}
 
-/-- The limiting (Mordukhovich) normal cone of `C` at `x ∈ C`: the limits of regular normals at
-points of `C` tending to `x`. It is empty when `x ∉ C`. -/
+/-- The limiting normal cone of `C` at `x ∈ C` consists of norm limits of exact regular normals
+at points of `C` tending to `x`. It is empty when `x ∉ C`. In finite dimensions it agrees with
+Rockafellar–Wets Definition 6.3 and Mordukhovich Definition 1.1. In infinite dimensions it can
+differ from the weak-star sequential limit construction using ε-normals. -/
 def limitingNormalCone (C : Set E) (x : E) : Set (StrongDual ℝ E) :=
   {v | x ∈ C ∧ ∃ u : ℕ → E, ∃ w : ℕ → StrongDual ℝ E,
     (∀ n, u n ∈ C ∧ w n ∈ regularNormalCone C (u n)) ∧ Tendsto u atTop (𝓝 x) ∧
@@ -97,6 +103,28 @@ theorem regularNormalCone_of_notMem (hx : x ∉ C) : regularNormalCone C x = ∅
 theorem limitingNormalCone_of_notMem (hx : x ∉ C) : limitingNormalCone C x = ∅ :=
   eq_empty_of_forall_notMem fun _ hv ↦ hx hv.1
 
+/-- The zero functional is a regular normal at every point of the set. -/
+theorem zero_mem_regularNormalCone (hx : x ∈ C) : 0 ∈ regularNormalCone C x :=
+  mem_regularNormalCone_iff.mpr ⟨hx, fun _ hε ↦ Eventually.of_forall fun _ ↦
+    mul_nonneg hε.le (norm_nonneg _)⟩
+
+/-- Nonnegative multiples of regular normals are regular normals. -/
+theorem smul_mem_regularNormalCone {t : ℝ} (ht : 0 ≤ t) (hv : v ∈ regularNormalCone C x) :
+    t • v ∈ regularNormalCone C x := by
+  obtain ⟨hx, h⟩ := mem_regularNormalCone_iff.mp hv
+  obtain rfl | ht := ht.eq_or_lt
+  · simpa using zero_mem_regularNormalCone hx
+  refine mem_regularNormalCone_iff.mpr ⟨hx, fun ε hε ↦ ?_⟩
+  filter_upwards [h _ (div_pos hε ht)] with y hy
+  simpa [← mul_assoc, mul_div_cancel₀ _ ht.ne'] using mul_le_mul_of_nonneg_left hy ht.le
+
+/-- Nonnegative multiples of limiting normals are limiting normals. -/
+theorem smul_mem_limitingNormalCone {t : ℝ} (ht : 0 ≤ t) (hv : v ∈ limitingNormalCone C x) :
+    t • v ∈ limitingNormalCone C x := by
+  obtain ⟨hx, u, w, huw, hu, hw⟩ := mem_limitingNormalCone_iff.mp hv
+  exact mem_limitingNormalCone_iff.mpr ⟨hx, u, fun n ↦ t • w n,
+    fun n ↦ ⟨(huw n).1, smul_mem_regularNormalCone ht (huw n).2⟩, hu, hw.const_smul t⟩
+
 /-! ### Polarity with the tangent cone -/
 
 /-- A regular normal is nonpositive on the one-sided tangent cone. -/
@@ -113,9 +141,8 @@ theorem regularNormalCone_subset_polar :
       ((continuous_norm.tendsto w).comp hcd |>.const_mul ε) ?_
     filter_upwards [hxd.eventually (hv.2 ε hε)] with n hn
     simp only [add_sub_cancel_left] at hn
-    simp only [Function.comp_apply, NNReal.smul_def, map_smul, smul_eq_mul, norm_smul,
-      Real.norm_eq_abs, NNReal.abs_eq]
-    linarith [mul_le_mul_of_nonneg_left hn (c n).coe_nonneg]
+    simpa [NNReal.smul_def, norm_smul, mul_left_comm] using
+      mul_le_mul_of_nonneg_left hn (c n).coe_nonneg
   -- Let `ε → 0⁺`.
   exact ge_of_tendsto (tendsto_nhdsWithin_of_tendsto_nhds
     (by simpa using (continuous_id.mul_const ‖w‖).tendsto 0)) (eventually_nhdsWithin_of_forall hle)
@@ -124,40 +151,8 @@ theorem regularNormalCone_subset_polar :
 tangent cone at a point of `C` is a regular normal there. -/
 theorem polar_subset_regularNormalCone [ProperSpace E] (hx : x ∈ C) :
     {v | ∀ w ∈ posTangentConeAt C x, v w ≤ 0} ⊆ regularNormalCone C x := by
-  intro v hv
-  refine ⟨hx, fun ε hε ↦ ?_⟩
-  by_contra h
-  -- A sequence `y n → x` in `C` with `ε ‖y n - x‖ < v (y n - x)`.
-  have hne : (𝓝[C] x ⊓ 𝓟 {y | ε * ‖y - x‖ < v (y - x)}).NeBot := by
-    rw [← frequently_iff_neBot]
-    simpa only [not_eventually, not_le] using h
-  obtain ⟨y, hy⟩ := exists_seq_tendsto (𝓝[C] x ⊓ 𝓟 {y | ε * ‖y - x‖ < v (y - x)})
-  simp only [tendsto_inf, tendsto_principal, tendsto_nhdsWithin_iff, mem_ofPred_eq] at hy
-  obtain ⟨⟨hyx, hyC⟩, hyv⟩ := hy
-  -- The normalized differences `‖y n - x‖⁻¹ • (y n - x)` have a limit point `w` in the closed
-  -- unit ball.
-  have hcd (n : ℕ) : ‖y n - x‖₊⁻¹ • (y n - x) ∈ Metric.closedBall (0 : E) 1 := by
-    rw [mem_closedBall_zero_iff, NNReal.smul_def, norm_smul, Real.norm_eq_abs, NNReal.abs_eq,
-      NNReal.coe_inv, coe_nnNorm]
-    exact inv_mul_le_one_of_le₀ le_rfl (norm_nonneg _)
-  obtain ⟨w, -, φ, hφ, hw⟩ := (isCompact_closedBall (0 : E) 1).tendsto_subseq hcd
-  have hd₀ : Tendsto (fun n ↦ y n - x) atTop (𝓝 0) := by simpa using hyx.sub_const x
-  have hwT : w ∈ posTangentConeAt C x :=
-    mem_tangentConeAt_of_seq atTop (fun n ↦ ‖y (φ n) - x‖₊⁻¹) (fun n ↦ y (φ n) - x)
-      (hd₀.comp hφ.tendsto_atTop) (by simpa using hφ.tendsto_atTop.eventually hyC) hw
-  -- On the other hand `ε < v (‖y n - x‖⁻¹ • (y n - x))` eventually, so `ε ≤ v w`.
-  have hge : ε ≤ v w := by
-    refine ge_of_tendsto ((v.continuous.tendsto w).comp hw) ?_
-    filter_upwards [hφ.tendsto_atTop.eventually hyv] with n hn
-    have hpos : 0 < ‖y (φ n) - x‖ := by
-      refine (norm_nonneg _).lt_of_ne fun h0 ↦ ?_
-      rw [← h0, mul_zero, norm_eq_zero.mp h0.symm, map_zero] at hn
-      exact lt_irrefl 0 hn
-    simp only [Function.comp_apply, NNReal.smul_def, map_smul, smul_eq_mul, NNReal.coe_inv,
-      coe_nnNorm]
-    rw [le_inv_mul_iff₀ hpos, mul_comm]
-    exact hn.le
-  linarith [hv w hwT]
+  have : FiniteDimensional ℝ E := .of_locallyCompactSpace ℝ
+  exact fun _ hv ↦ ⟨hx, fun _ hε ↦ eventually_apply_sub_le_mul_norm_sub_of_posTangentConeAt hv hε⟩
 
 /-- In a proper (that is, finite dimensional) space, the regular normal cone at a point of `C` is
 the polar of the one-sided tangent cone. -/
@@ -192,6 +187,10 @@ theorem regularNormalCone_subset_limitingNormalCone :
     regularNormalCone C x ⊆ limitingNormalCone C x :=
   fun v hv ↦ ⟨hv.1, fun _ ↦ x, fun _ ↦ v, fun _ ↦ ⟨hv.1, hv⟩, tendsto_const_nhds,
     tendsto_const_nhds⟩
+
+/-- The zero functional is a limiting normal at every point of the set. -/
+theorem zero_mem_limitingNormalCone (hx : x ∈ C) : 0 ∈ limitingNormalCone C x :=
+  regularNormalCone_subset_limitingNormalCone (zero_mem_regularNormalCone hx)
 
 /-- In a proper (that is, finite dimensional) space, the regular normal cone at `x ∈ C` is the
 polar of the one-sided tangent cone, the limiting normal cone is closed, and it contains the
