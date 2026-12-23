@@ -36,6 +36,8 @@ map again, while multiplying by an arbitrary scalar from `L` does not. So the mo
 * `TauCeti.FiniteIsocrystal σ`: the category of finite isocrystals over `(L, σ)`.
 * `TauCeti.FiniteIsocrystal.frobeniusEquiv`: the Frobenius as a `σ`-semilinear equivalence.
 * `TauCeti.FiniteIsocrystal.isoMk`: an isomorphism from an intertwining linear equivalence.
+* `TauCeti.FiniteIsocrystal.isoEquivLinearEquiv`: isomorphisms are the intertwining linear
+  equivalences.
 * `TauCeti.FiniteIsocrystal.pi`: the isocrystal on a finite product, with coordinatewise
   Frobenius, and `TauCeti.FiniteIsocrystal.isBilimitBicone`, which shows that it is a biproduct.
 * `TauCeti.FiniteIsocrystal.biproductIsoPi`: the chosen biproduct of a finite family is isomorphic
@@ -280,6 +282,37 @@ bijective: the inverse linear map automatically intertwines the Frobenii. -/
 theorem isIso_iff_bijective (f : D ⟶ D') : IsIso f ↔ Function.Bijective f.hom := by
   refine ⟨fun _ => ConcreteCategory.bijective_of_isIso f, fun hf => ?_⟩
   exact (isoMk (LinearEquiv.ofBijective f.hom hf) f.hom_frobenius).isIso_hom
+
+/-- Isomorphisms of finite isocrystals are the linear equivalences that intertwine the Frobenii. -/
+def isoEquivLinearEquiv :
+    (D ≅ D') ≃ {g : D ≃ₗ[L] D' // ∀ x, g (D.frobenius x) = D'.frobenius (g x)} where
+  toFun i := ⟨((forget₂ (FiniteIsocrystal σ) (ModuleCat L)).mapIso i).toLinearEquiv,
+    i.hom.hom_frobenius⟩
+  invFun g := isoMk g.val g.property
+  left_inv i := Iso.ext <| hom_ext <| by
+    rw [isoMk_hom_hom]
+    -- The linear map underlying the image of `i` in `ModuleCat L` is `i.hom.hom` by definition.
+    rfl
+  right_inv g := Subtype.ext <| LinearEquiv.toLinearMap_injective <| isoMk_hom_hom g.val g.property
+
+/-- The linear equivalence attached to an isomorphism is its underlying map. -/
+@[simp]
+theorem isoEquivLinearEquiv_apply_coe_apply (i : D ≅ D') (x : D) :
+    (isoEquivLinearEquiv i).val x = i.hom.hom x :=
+  (rfl)
+
+/-- The linear map underlying the linear equivalence attached to an isomorphism `i` is the
+underlying map of `i`. -/
+@[simp]
+theorem toLinearMap_isoEquivLinearEquiv_coe (i : D ≅ D') :
+    (isoEquivLinearEquiv i).val.toLinearMap = i.hom.hom :=
+  (rfl)
+
+@[simp]
+theorem isoEquivLinearEquiv_symm_apply
+    (g : {g : D ≃ₗ[L] D' // ∀ x, g (D.frobenius x) = D'.frobenius (g x)}) :
+    isoEquivLinearEquiv.symm g = isoMk g.val g.property :=
+  (rfl)
 
 instance : (forget₂ (FiniteIsocrystal.{u} σ) (ModuleCat.{u} L)).ReflectsIsomorphisms where
   reflects f _ := by
