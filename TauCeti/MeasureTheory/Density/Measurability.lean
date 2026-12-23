@@ -44,7 +44,7 @@ Backward direction: if `f` is approximately continuous at a point `x` of the pre
 an open set, the complement of `f⁻¹' U` lies in a set where `f` is far from `f x`, so it has
 density zero at `x`. Thus almost every point of `f⁻¹' U` is a point of density zero of its
 complement, and such a set is null-measurable whether or not it is assumed measurable
-(`TauCeti.nullMeasurableSet_iff_ae_mem_essentialExterior_compl`).
+(`TauCeti.nullMeasurableSet_iff_ae_le_essentialExterior_compl`).
 
 ## References
 
@@ -76,10 +76,9 @@ theorem _root_.MeasureTheory.AEStronglyMeasurable.ae_approximatelyContinuousAt
       (measurableSet_spanningSets μ p.1).nullMeasurableSet (measure_spanningSets_lt_top μ p.1).ne
       (ENNReal.inv_ne_zero.2 (ENNReal.natCast_ne_top p.2))
   -- By Lebesgue's density theorem, almost every point of `F p` is a density point of `F p`.
-  have hdens : ∀ᵐ x ∂μ, ∀ p, x ∈ F p → x ∈ essentialExterior μ (F p)ᶜ := by
-    refine ae_all_iff.2 fun p => ?_
-    filter_upwards [(essentialExterior_ae_eq (hF p).isOpen_compl.nullMeasurableSet).superset]
-      with x hx hxF using hx (by rwa [compl_compl])
+  have hdens : ∀ᵐ x ∂μ, ∀ p, x ∈ F p → x ∈ essentialExterior μ (F p)ᶜ :=
+    ae_all_iff.2 fun p =>
+      nullMeasurableSet_iff_ae_le_essentialExterior_compl.1 (hF p).measurableSet.nullMeasurableSet
   -- The sets `F p` cover almost every point.
   have hnull : ∀ n, μ (⋂ k, spanningSets μ n \ F (n, k)) = 0 := fun n => by
     by_contra hne
@@ -97,7 +96,7 @@ measurability assumed. The target is a pseudometric space with its Borel σ-alge
 theorem nullMeasurable_of_ae_approximatelyContinuousAt [MeasurableSpace β] [BorelSpace β]
     (hf : ∀ᵐ x ∂μ, ApproximatelyContinuousAt μ f x) : NullMeasurable f μ := by
   have hU (U : Set β) (hU : IsOpen U) : NullMeasurableSet (f ⁻¹' U) μ := by
-    refine nullMeasurableSet_iff_ae_mem_essentialExterior_compl.2 ?_
+    refine nullMeasurableSet_iff_ae_le_essentialExterior_compl.2 ?_
     filter_upwards [hf] with x hx hxU
     -- If the ball of radius `ε` around `f x` lies in `U`, the complement of `f ⁻¹' U` lies in the
     -- set where `f` is at least `ε` away from `f x`, which has density zero at `x`.
