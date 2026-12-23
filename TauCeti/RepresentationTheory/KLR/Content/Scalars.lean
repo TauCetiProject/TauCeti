@@ -38,92 +38,66 @@ namespace QuiverHeckeAlgebra
 
 open _root_.MvPolynomial
 
-section
-
-variable {I k : Type*} [Fintype I] [DecidableEq I] [CommSemiring k] (ν : I →₀ ℕ)
-
-/-- Extend a fixed-content polynomial family by zero to all sequences of the same length. -/
-def extendContentFamily (f : Seq ν → MvPolynomial (Fin ν.degree) k) :
-    (Fin ν.degree → I) → MvPolynomial (Fin ν.degree) k :=
-  Function.extend (fun i : Seq ν => (i : Fin ν.degree → I)) f 0
-
-omit [Fintype I] [DecidableEq I] in
-/-- The underlying function of extension by zero on a fixed-content polynomial family. -/
-theorem extendContentFamily_def (f : Seq ν → MvPolynomial (Fin ν.degree) k) :
-    extendContentFamily ν f =
-      Function.extend (fun i : Seq ν => (i : Fin ν.degree → I)) f 0 := (rfl)
-
-omit [Fintype I] [DecidableEq I] in
-/-- Extension by zero agrees with the original family on sequences of its content. -/
-@[simp]
-theorem extendContentFamily_coe (f : Seq ν → MvPolynomial (Fin ν.degree) k) (i : Seq ν) :
-    extendContentFamily ν f i = f i := by
-  rw [extendContentFamily_def, Seq.coe_injective.extend_apply]
-
-omit [Fintype I] in
-/-- Extension by zero evaluates to the given family on its content and to zero elsewhere. -/
-theorem extendContentFamily_eq (f : Seq ν → MvPolynomial (Fin ν.degree) k)
-    (i : Fin ν.degree → I) :
-    extendContentFamily ν f i = if h : content i = ν then f (Seq.ofContent i h) else 0 := by
-  by_cases hi : content i = ν
-  · rw [dite_eq_left hi]
-    simpa only [extendContentFamily, Seq.coe_ofContent] using
-      (Function.Injective.extend_apply
-        (f := fun i : Seq ν => (i : Fin ν.degree → I))
-        Seq.coe_injective f 0
-        (Seq.ofContent i hi))
-  · rw [dite_eq_right hi]
-    apply Function.extend_apply'
-    rintro ⟨j, rfl⟩
-    exact hi (Seq.content_coe j)
-
-end
-
 variable {I k : Type*} [Fintype I] [DecidableEq I] [CommRing k]
   {A : SymmetrizableDatum I} (P : Parameters A k) (ν : I →₀ ℕ)
+
+omit [Fintype I] in
+/-- The colour sequences enumerated by a presentation of the content subtype are distinct. -/
+private theorem injective_val_equiv {ν : I →₀ ℕ} {n : ℕ} {S : Type*}
+    (E : S ≃ {i : Fin n → I // content i = ν}) : Function.Injective fun s => (E s).val :=
+  Subtype.val_injective.comp E.injective
+
+/-- Elements of the content corner are determined by their projections along any presentation
+of the content subtype. -/
+private theorem contentCorner_ext_equiv {P : Parameters A k} {ν : I →₀ ℕ} {n : ℕ} {S : Type*}
+    (E : S ≃ {i : Fin n → I // content i = ν})
+    {a b : (isIdempotentElem_contentIdempotent (P := P) (n := n) ν).Corner}
+    (h : ∀ s, a.val * e (E s).val = b.val * e (E s).val) : a = b :=
+  contentCorner_ext fun i hi => by
+    simpa only [Equiv.apply_symm_apply] using h (E.symm ⟨i, hi⟩)
+
+/-- Projecting the compressed evaluation of an extension by zero recovers the polynomial at
+that index. -/
+private theorem val_compress_polynomialFamilyMap_extend_mul_e {n : ℕ} {S : Type*}
+    (E : S ≃ {i : Fin n → I // content i = ν}) (f : S → MvPolynomial (Fin n) k) (s : S) :
+    ((isIdempotentElem_contentIdempotent ν).compressAlgHom k
+      (isMulCentral_contentIdempotent ν)
+        (polynomialFamilyMap P n (Function.extend (fun s => (E s).val) f 0))).val *
+          e (E s).val = orderedProdEval y (f s) * e (E s).val := by
+  rw [val_compress_contentIdempotent_mul_e, ite_eq_left (E s).property,
+    polynomialFamilyMap_mul_e, (injective_val_equiv E).extend_apply]
+
+omit [Fintype I] in
+/-- The extension-by-zero linear map along a presentation, as an equality of families. -/
+private theorem linearMap_extendByZero_apply {n : ℕ} {S : Type*}
+    (E : S ≃ {i : Fin n → I // content i = ν}) (f : S → MvPolynomial (Fin n) k) :
+    Function.ExtendByZero.linearMap k _ (fun s => (E s).val) f =
+      Function.extend (fun s => (E s).val) f 0 :=
+  funext (Function.ExtendByZero.linearMap_apply k _ _ f)
 
 /-- Evaluate polynomial families indexed by any presentation of the sequences of content `ν`,
 with strand count independent of the degree of `ν`. -/
 def contentPolynomialFamilyMapOfEquiv {n : ℕ} {S : Type*}
     (E : S ≃ {i : Fin n → I // content i = ν}) :
     (S → MvPolynomial (Fin n) k) →ₐ[k]
-      (isIdempotentElem_contentIdempotent (P := P) (n := n) ν).Corner where
-  toFun f := (isIdempotentElem_contentIdempotent ν).compressAlgHom k
-    (isMulCentral_contentIdempotent ν)
-      (polynomialFamilyMap P n (Function.extend (fun s => (E s).val) f 0))
-  map_one' := by
-    apply contentCorner_ext
-    intro i hi
-    obtain ⟨s, hs⟩ := E.surjective ⟨i, hi⟩
-    have hi' : (E s).val = i := congrArg Subtype.val hs
-    subst i
-    rw [val_compress_contentIdempotent_mul_e, ite_eq_left (E s).property,
-      polynomialFamilyMap_mul_e, IsIdempotentElem.Corner.val_one, contentIdempotent_mul_e,
-      ite_eq_left (E s).property]
-    rw [(show Function.Injective (fun s => (E s).val) from
-      Subtype.val_injective.comp E.injective).extend_apply]
-    simp
-  map_mul' f g := by
-    rw [← map_mul, ← map_mul]
-    congr 2
-    simpa only [mul_zero] using Function.extend_mul (fun s => (E s).val) f g 0 0
-  map_zero' := by rw [Function.extend_zero, map_zero, map_zero]
-  map_add' f g := by
-    rw [← map_add, ← map_add]
-    congr 2
-    simpa only [add_zero] using Function.extend_add (fun s => (E s).val) f g 0 0
-  commutes' c := by
-    apply contentCorner_ext
-    intro i hi
-    obtain ⟨s, hs⟩ := E.surjective ⟨i, hi⟩
-    have hi' : (E s).val = i := congrArg Subtype.val hs
-    subst i
-    rw [val_compress_contentIdempotent_mul_e, ite_eq_left (E s).property,
-      polynomialFamilyMap_mul_e, IsIdempotentElem.Corner.val_algebraMap,
-      smul_mul_assoc, contentIdempotent_mul_e, ite_eq_left (E s).property]
-    rw [(show Function.Injective (fun s => (E s).val) from
-      Subtype.val_injective.comp E.injective).extend_apply]
-    simp [Algebra.algebraMap_eq_smul_one]
+      (isIdempotentElem_contentIdempotent (P := P) (n := n) ν).Corner :=
+  AlgHom.ofLinearMap
+    ((((isIdempotentElem_contentIdempotent ν).compressAlgHom k
+      (isMulCentral_contentIdempotent ν)).comp (polynomialFamilyMap P n)).toLinearMap ∘ₗ
+        Function.ExtendByZero.linearMap k _ (fun s => (E s).val))
+    (by
+      apply contentCorner_ext_equiv E
+      intro s
+      simp only [LinearMap.comp_apply, linearMap_extendByZero_apply,
+        AlgHom.toLinearMap_apply, AlgHom.comp_apply]
+      rw [val_compress_polynomialFamilyMap_extend_mul_e, Pi.one_apply, orderedProdEval_one,
+        one_mul, IsIdempotentElem.Corner.val_one, contentIdempotent_mul_e,
+        ite_eq_left (E s).property])
+    (fun f g => by
+      simp only [LinearMap.comp_apply, linearMap_extendByZero_apply,
+        AlgHom.toLinearMap_apply, ← map_mul]
+      congr 1
+      simpa only [mul_zero] using Function.extend_mul (fun s => (E s).val) f g 0 0)
 
 /-- Evaluation along a presentation is compression of the extension by zero to all sequences. -/
 theorem contentPolynomialFamilyMapOfEquiv_apply {n : ℕ} {S : Type*}
@@ -132,8 +106,8 @@ theorem contentPolynomialFamilyMapOfEquiv_apply {n : ℕ} {S : Type*}
       (isIdempotentElem_contentIdempotent ν).compressAlgHom k
         (isMulCentral_contentIdempotent ν)
           (polynomialFamilyMap P n (Function.extend (fun s => (E s).val) f 0)) := by
-  simp only [contentPolynomialFamilyMapOfEquiv, AlgHom.coe_mk, RingHom.coe_mk,
-    MonoidHom.coe_mk, OneHom.coe_mk]
+  simp only [contentPolynomialFamilyMapOfEquiv, AlgHom.ofLinearMap_apply, LinearMap.comp_apply,
+    linearMap_extendByZero_apply, AlgHom.toLinearMap_apply, AlgHom.comp_apply]
 
 /-- Projection of evaluation along a presentation of the content subtype recovers the
 polynomial at that index. -/
@@ -142,10 +116,7 @@ theorem contentPolynomialFamilyMapOfEquiv_mul_e {n : ℕ} {S : Type*}
     (E : S ≃ {i : Fin n → I // content i = ν}) (f : S → MvPolynomial (Fin n) k) (s : S) :
     (contentPolynomialFamilyMapOfEquiv P ν E f).val * e (E s).val =
       orderedProdEval y (f s) * e (E s).val := by
-  rw [contentPolynomialFamilyMapOfEquiv_apply, val_compress_contentIdempotent_mul_e,
-    ite_eq_left (E s).property, polynomialFamilyMap_mul_e,
-    (show Function.Injective (fun s => (E s).val) from
-      Subtype.val_injective.comp E.injective).extend_apply]
+  rw [contentPolynomialFamilyMapOfEquiv_apply, val_compress_polynomialFamilyMap_extend_mul_e]
 
 /-- A constant family in any presentation evaluates to its compressed dot polynomial. -/
 @[simp]
@@ -154,11 +125,8 @@ theorem contentPolynomialFamilyMapOfEquiv_const {n : ℕ} {S : Type*}
     contentPolynomialFamilyMapOfEquiv P ν E (fun _ => p) =
       (isIdempotentElem_contentIdempotent ν).compressAlgHom k
         (isMulCentral_contentIdempotent ν) (orderedProdEval y p) := by
-  apply contentCorner_ext
-  intro i hi
-  obtain ⟨s, hs⟩ := E.surjective ⟨i, hi⟩
-  have hi' : (E s).val = i := congrArg Subtype.val hs
-  subst i
+  apply contentCorner_ext_equiv E
+  intro s
   rw [contentPolynomialFamilyMapOfEquiv_mul_e, val_compress_contentIdempotent_mul_e,
     ite_eq_left (E s).property]
 
@@ -171,9 +139,8 @@ theorem contentPolynomialFamilyMapOfEquiv_single {n : ℕ} {S : Type*} [Decidabl
       (isIdempotentElem_contentIdempotent ν).compressAlgHom k
         (isMulCentral_contentIdempotent ν) (orderedProdEval y p * e (E s).val) := by
   classical
-  rw [contentPolynomialFamilyMapOfEquiv_apply,
-    (show Function.Injective (fun s => (E s).val) from
-      Subtype.val_injective.comp E.injective).extend_single, polynomialFamilyMap_single]
+  rw [contentPolynomialFamilyMapOfEquiv_apply, (injective_val_equiv E).extend_single,
+    polynomialFamilyMap_single]
 
 /-- A family equivariant under strand permutations in any presentation of the content
 subtype evaluates to a central element of the content corner. -/
@@ -184,8 +151,6 @@ theorem contentPolynomialFamilyMapOfEquiv_mem_center {n : ℕ} {S : Type*}
     contentPolynomialFamilyMapOfEquiv P ν E f ∈ Subalgebra.center k
       (isIdempotentElem_contentIdempotent (P := P) (n := n) ν).Corner := by
   classical
-  have hinj : Function.Injective (fun s => (E s).val) :=
-    Subtype.val_injective.comp E.injective
   have hfamily : Function.extend (fun s => (E s).val) f 0 ∈
       invariantPolynomialFamilies I (Fin n) k := by
     rw [mem_invariantPolynomialFamilies]
@@ -196,8 +161,8 @@ theorem contentPolynomialFamilyMapOfEquiv_mem_center {n : ℕ} {S : Type*}
       have hs' : (E s).val = j := congrArg Subtype.val hs
       have ht' : (E t).val = j ∘ ⇑w⁻¹ := congrArg Subtype.val ht
       have hjs : Function.extend (fun s => (E s).val) f 0 j = f s := by
-        rw [← hs', hinj.extend_apply]
-      rw [← ht', hinj.extend_apply, hjs]
+        rw [← hs', (injective_val_equiv E).extend_apply]
+      rw [← ht', (injective_val_equiv E).extend_apply, hjs]
       apply hf w s t
       rw [hs', ht']
     · have hout : ∀ j, content j ≠ ν → ¬∃ s, (E s).val = j := by

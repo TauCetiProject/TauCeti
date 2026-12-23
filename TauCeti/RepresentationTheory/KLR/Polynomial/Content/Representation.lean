@@ -74,10 +74,15 @@ private theorem polynomialRepresentation_contentIdempotent :
   intro f
   funext i
   rw [polynomialRepresentation_contentIdempotent_apply]
-  have h := extendContentFamily_eq ν (restrictContentPolynomials ν f) i
-  by_cases hi : content i = ν <;>
-    simpa [extendContentFamily_def, restrictContentPolynomials, includeContentPolynomials,
-      hi, Seq.coe_ofContent] using h.symm
+  simp only [LinearMap.comp_apply, includeContentPolynomials, restrictContentPolynomials,
+    Function.ExtendByZero.linearMap_apply]
+  by_cases hi : content i = ν
+  · obtain ⟨j, rfl⟩ : ∃ j : Seq ν, (j : Fin ν.degree → I) = i :=
+      ⟨Seq.ofContent i hi, Seq.coe_ofContent i hi⟩
+    rw [ite_eq_left hi, Seq.coe_injective.extend_apply, LinearMap.funLeft_apply]
+  · rw [ite_eq_right hi, Function.extend_apply', Pi.zero_apply]
+    rintro ⟨j, rfl⟩
+    exact hi j.content_coe
 
 /-- The polynomial representation of the fixed-content corner `R(ν)` on its polynomial
 summands. The crossing factors are any factorization of the relation polynomials. -/
