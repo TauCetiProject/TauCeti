@@ -126,7 +126,7 @@ theorem lawNorm_two_eq_ofReal_sqrt [MeasurableSpace 𝕜] [BorelSpace 𝕜] {ν 
 end Measure
 
 /-- **Orthogonality with function coefficients.** The spatial `L²` norm of the random
-`L²` norm in a Hilbert space is the scalar law’s `L²` norm (the square root of its second
+`L²` norm in an inner product space is the scalar law’s `L²` norm (the square root of its second
 moment) times the `ℓ²` norm of the individual spatial `L²` norms. The spatial measure is arbitrary,
 and the functions need only be almost everywhere strongly measurable; infinite norms are allowed. -/
 theorem eLpNorm_lawNorm_two_smul {Ω H : Type*} [MeasurableSpace Ω]

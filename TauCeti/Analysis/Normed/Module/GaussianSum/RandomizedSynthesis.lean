@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Normed.Module.GaussianSum.Synthesis
 public import TauCeti.Probability.RandomSums.Norm.Orthogonal
 import TauCeti.Probability.Distributions.Rademacher.Realization
+import TauCeti.Probability.RandomSums.CoefficientLaw
 import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Function.Lp.PiLp
 import TauCeti.MeasureTheory.Function.Lp.Norm
@@ -103,19 +104,19 @@ theorem HasGaussianCotype.eLpNorm_lawNorm_smul_le (hE : HasGaussianCotype E 2 C)
   simpa only [ENNReal.coe_mul,
     ENNReal.coe_toNNReal hν.eLpNorm_ne_top, mul_assoc] using hb
 
-/-- Randomizing arbitrary scalar `L²` columns by independent real signs costs at most
-their largest `L²` norm times the Gaussian cotype-two constant. The vectors may also lie in
-a complex normed space, using its underlying real normed-space structure. -/
+/-- In a space of Gaussian cotype two with constant `C`, if each real scalar column `f i`
+has `L²` norm at most `A`, then the spatial `L²` norm of
+`ω ↦ rademacherSecondMoment (fun i ↦ f i ω • x i)` is at most
+`C * A * gaussianSecondMoment x`. The vectors may also lie in a complex normed space,
+using its underlying real normed-space structure. -/
 theorem HasGaussianCotype.eLpNorm_rademacherSecondMoment_smul_le
     [DecidableEq ι] (hE : HasGaussianCotype E 2 C) {f : ι → Ω → ℝ}
     (hA : ∀ i, eLpNorm (f i) 2 μ ≤ A) (x : ι → E) :
     eLpNorm (fun ω ↦ ENNReal.ofReal (rademacherSecondMoment (fun i ↦ f i ω • x i))) 2 μ ≤
       C * A * ENNReal.ofReal (gaussianSecondMoment x) := by
-  have hm : eLpNorm id 2 Probability.rademacherMeasure = 1 := by
-    rw [(HasLaw.id.memLp_rademacherMeasure 2).eLpNorm_two_eq_ofReal_sqrt_integral]
-    norm_num [Probability.integral_rademacherMeasure]
-  simpa only [Measure.lawNorm_rademacherMeasure_two, hm, mul_one] using
-    hE.eLpNorm_lawNorm_smul_le (HasLaw.id.memLp_rademacherMeasure 2)
+  simpa only [Measure.lawNorm_rademacherMeasure_two,
+    Measure.isUnitLaw_rademacherMeasure.eLpNorm_id two_ne_zero, mul_one] using
+    hE.eLpNorm_lawNorm_smul_le (Measure.isUnitLaw_rademacherMeasure.memLp_id 2)
       Probability.integral_id_rademacherMeasure hA x
 
 end TauCeti
