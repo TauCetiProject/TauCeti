@@ -83,9 +83,13 @@ theorem measurable_fst_progressive (F : Filtration ι m) :
 /-- The section at time `t` of a progressive set is an event known at time `t`. -/
 theorem _root_.MeasurableSet.preimage_prodMk_of_progressive {F : Filtration ι m}
     {s : Set (ι × Ω)} (hs : MeasurableSet[F.progressive] s) (t : ι) :
-    MeasurableSet[F t] (Prod.mk t ⁻¹' s) :=
-  @measurable_prodMk_left _ _ _ (F t) (⟨t, le_rfl⟩ : Iic t) _
-    (F.measurableSet_progressive_iff.1 hs t)
+    MeasurableSet[F t] (Prod.mk t ⁻¹' s) := by
+  -- The section at `t` factors through the inclusion of `Iic t × Ω`.
+  have h : Prod.mk t ⁻¹' s = Prod.mk (⟨t, le_rfl⟩ : Iic t) ⁻¹'
+      ((fun p : Iic t × Ω => ((p.1 : ι), p.2)) ⁻¹' s) := by
+    simp only [preimage_preimage]
+  rw [h]
+  exact (F.measurableSet_progressive_iff.1 hs t).preimage (measurable_prodMk_left (mβ := F t))
 
 /-- The part of a progressive set over a measurable set `J` of times up to `t` is measurable
 for the product of the sigma algebra of `ι` and `F t`. This applies to the intervals `Iic t`,
@@ -94,17 +98,16 @@ theorem _root_.MeasurableSet.inter_prod_univ_of_progressive {F : Filtration ι m
     {s : Set (ι × Ω)} (hs : MeasurableSet[F.progressive] s) {t : ι} {J : Set ι}
     (hJ : MeasurableSet J) (hJt : J ⊆ Iic t) :
     MeasurableSet[(inferInstance : MeasurableSpace ι).prod (F t)] (s ∩ J ×ˢ univ) := by
-  have he : (Subtype.instMeasurableSpace.prod (F t) : MeasurableSpace (Iic t × Ω)) =
-      ((inferInstance : MeasurableSpace ι).prod (F t)).comap
-        (Prod.map (Subtype.val : Iic t → ι) id) := by
-    rw [MeasurableSpace.comap_prodMap, MeasurableSpace.comap_id, Subtype.instMeasurableSpace]
-  obtain ⟨u, hu, hus⟩ := he ▸ F.measurableSet_progressive_iff.1 hs t
-  have hsu : s ∩ J ×ˢ univ = u ∩ J ×ˢ univ := by
-    ext ⟨r, ω⟩
-    simp only [mem_inter_iff, mem_prod, mem_univ, and_true, and_congr_left_iff]
-    exact fun hr ↦ (Set.ext_iff.1 hus (⟨r, hJt hr⟩, ω)).symm
-  rw [hsu]
-  exact hu.inter (@MeasurableSet.prod _ _ _ (F t) _ _ hJ MeasurableSet.univ)
+  have hst := F.measurableSet_progressive_iff.1 hs t
+  -- From here on, the measurable subsets of `Ω` are the events known at time `t`.
+  let _ : MeasurableSpace Ω := F t
+  have he : MeasurableEmbedding (Prod.map (Subtype.val : J → ι) (id : Ω → Ω)) :=
+    (MeasurableEmbedding.subtypeVal hJ).prodMap .id
+  -- The inclusion of `J × Ω` factors through the inclusion of `Iic t × Ω`.
+  have hpre : MeasurableSet (Prod.map (Subtype.val : J → ι) id ⁻¹' s) :=
+    hst.preimage ((measurable_inclusion hJt).prodMap measurable_id)
+  simpa only [image_preimage_eq_inter_range, range_prodMap, Subtype.range_coe, range_id]
+    using he.measurableSet_image.2 hpre
 
 /-- The set of points at which a progressive process takes its value in a measurable set is
 progressive. -/
@@ -143,15 +146,9 @@ theorem progressive_le_prod_of_cover [Preorder ι] (F : Filtration ι m) (a : �
     (ha : ∀ n, MeasurableSet (Iic (a n))) (hcover : ∀ t, ∃ n, t ≤ a n) :
     F.progressive ≤ (inferInstance : MeasurableSpace ι).prod m := by
   intro s hs
-  rw [measurableSet_progressive_iff] at hs
-  have hpiece (n : ℕ) : MeasurableSet (s ∩ (Iic (a n) ×ˢ univ)) := by
-    have he := (MeasurableEmbedding.subtypeVal (ha n)).prodMap
-      (MeasurableEmbedding.id (mα := m))
-    have hm : MeasurableSet[(inferInstance : MeasurableSpace (Iic (a n))).prod m]
-        ((Prod.map (Subtype.val : Iic (a n) → ι) id) ⁻¹' s) :=
-      (MeasurableSpace.prod_mono le_rfl (F.le (a n))) _ (hs (a n))
-    simpa only [image_preimage_eq_inter_range, range_prodMap, Subtype.range_coe, range_id]
-      using he.measurableSet_image.mpr hm
+  have hpiece (n : ℕ) : MeasurableSet (s ∩ (Iic (a n) ×ˢ univ)) :=
+    MeasurableSpace.prod_mono le_rfl (F.le (a n)) _
+      (hs.inter_prod_univ_of_progressive (ha n) subset_rfl)
   have heq : s = ⋃ n, s ∩ (Iic (a n) ×ˢ univ) := by
     ext p
     simp only [mem_iUnion, mem_inter_iff, mem_prod, mem_Iic, mem_univ, and_true]
