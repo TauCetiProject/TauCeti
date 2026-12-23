@@ -44,7 +44,8 @@ theorem IsClassicalTilting.hasFiniteResolutionOfLength_overEnd
     (hT : T.IsClassicalTilting) {n : ℕ} (hd : HasProjectiveDimensionLE T n) :
     (finiteProjectiveModules (End T)).hasFiniteResolutionOfLength n T.overEnd := by
   have h := (hT.hasFiniteCoresolutionOfLength_iff n).2 hd
-  exact ObjectProperty.prop_of_iso _ T.regularHomIsoOverEnd (h.preadditiveYonedaObj.{u} hT.selfExt)
+  exact ObjectProperty.prop_of_iso _ T.regularHomIsoOverEnd
+    (h.map_preadditiveYonedaObj.{u} hT.selfExt)
 
 /-- The right projective dimension of a tilting bimodule over the opposite
 endomorphism ring is at most its left projective dimension. -/

@@ -33,7 +33,9 @@ abbrev overEnd : ModuleCat (End T) :=
   letI := Module.compHom T (endRingEquiv T).toRingHom
   ModuleCat.of (End T) T
 
+-- Simplify these formulas before carrier normalization changes their implicit arguments.
 /-- The endomorphism action on the underlying module is evaluation. -/
+@[simp↓]
 theorem overEnd_smul (g : End T) (x : T.overEnd) :
     g • x = g.asHom.hom.hom x :=
   congrArg (fun f : Module.End A T ↦ f x) (endRingEquiv_apply T g)
@@ -45,11 +47,20 @@ def regularHomIsoOverEnd :
   letI := Module.compHom T (endRingEquiv T).toRingHom
   let e : (of A A ⟶ T) ≃+ T := (InducedCategory.homAddEquiv.trans
     ModuleCat.homAddEquiv).trans (LinearMap.ringLmapEquivSelf A ℤ T).toAddEquiv
-  exact (e.toLinearEquiv (R := End T) (fun g f ↦ (overEnd_smul T g (e f)).symm)).toModuleIso
+  refine (e.toLinearEquiv (R := End T) ?_).toModuleIso
+  intro g f
+  rw [End.smul_right, overEnd_smul]
+  -- Unpack the composite additive equivalence `e` to evaluate both morphisms at one.
+  change (f ≫ g.asHom).hom.hom 1 = g.asHom.hom.hom (f.hom.hom 1)
+  rw [hom_hom_comp, LinearMap.comp_apply]
 
-@[simp]
+@[simp↓]
 theorem regularHomIsoOverEnd_hom_apply (f : of A A ⟶ T) :
     (regularHomIsoOverEnd T).hom f = f.hom.hom 1 := (rfl)
+
+@[simp↓]
+theorem regularHomIsoOverEnd_inv_apply (x : T) (a : A) :
+    ((regularHomIsoOverEnd T).inv x).hom.hom a = a • x := (rfl)
 
 end
 
