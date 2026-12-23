@@ -10,6 +10,7 @@ public import Mathlib.CategoryTheory.Monoidal.Cartesian.FunctorCategory
 public import Mathlib.CategoryTheory.Monoidal.Types.Basic
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.EtaleChart.Basic
 public import TauCeti.Algebra.Category.CommAlgCat.CutsOutLocus
+import TauCeti.Data.Fin.Tuple.Basic
 
 /-!
 # Products of étale charts and charts near the diagonal
@@ -113,9 +114,8 @@ lemma etale_aeval_prodCoord :
     (MvPolynomial.aeval (R := k) (prodCoord a b)).toRingHom.Etale := by
   -- reindex the coordinates `Sum.elim (xᵢ ⊗ 1) (1 ⊗ yⱼ)` along `Fin (d + n) ≃ Fin d ⊕ Fin n`
   have hc : prodCoord a b = Sum.elim (fun i ↦ a.coord i ⊗ₜ[k] (1 : b.R))
-      (fun j ↦ (1 : a.R) ⊗ₜ[k] b.coord j) ∘ finSumFinEquiv.symm := by
-    funext i
-    refine Fin.addCases (fun i ↦ ?_) (fun j ↦ ?_) i <;> simp
+      (fun j ↦ (1 : a.R) ⊗ₜ[k] b.coord j) ∘ finSumFinEquiv.symm :=
+    (Fin.sumElim_comp_finSumFinEquiv_symm _ _).symm
   rw [hc, ← MvPolynomial.aeval_comp_rename]
   exact RingHom.Etale.stableUnderComposition _ _
     (RingHom.Etale.of_bijective (MvPolynomial.renameEquiv k finSumFinEquiv.symm).bijective)
@@ -208,8 +208,8 @@ theorem exists_map_tensorInl_pt_eq_iff (c : EtaleChart F d) :
     ∃ e : c.R ⊗[k] c.R, ∀ {C : CommAlgCat.{u} k} (χ : CommAlgCat.of k (c.R ⊗[k] c.R) ⟶ C),
       F.map (tensorInl c c ≫ χ).op.op c.pt = F.map (tensorInr c c ≫ χ).op.op c.pt ↔
         IsUnit (χ e) ∧ ∀ i, χ (c.coord i ⊗ₜ 1 - 1 ⊗ₜ c.coord i) = 0 := by
-  have := c.finitePresentation_R
   obtain ⟨e, he⟩ := c.etale_aeval.formallyUnramified.exists_comp_includeLeft_eq_iff
+    (RingHom.FiniteType.of_finitePresentation c.etale_aeval.finitePresentation).essFiniteType
   refine ⟨e, fun {C} χ ↦ c.map_injective.eq_iff.trans (Iff.trans ?_ (he χ.hom))⟩
   simp only [CommAlgCat.hom_ext_iff, CommAlgCat.hom_comp, CommAlgCat.binaryCofan_inl,
     CommAlgCat.binaryCofan_inr, CommAlgCat.hom_ofHom]

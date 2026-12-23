@@ -12,6 +12,7 @@ public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Separated
 public import TauCeti.CategoryTheory.ObjectProperty.Extensions
 public import TauCeti.RingTheory.Etale.Coordinates
 import TauCeti.CategoryTheory.Yoneda
+import TauCeti.RingTheory.FinitePresentation.MvPolynomial
 import TauCeti.RingTheory.MvPolynomial.Localization.AwayProdX.Etale
 
 /-!
@@ -183,7 +184,7 @@ lemma map_locusCorepresentableBy_homEquiv_symm {A : CommAlgCat.{u} k}
 
 /-- The algebra of an étale chart is finitely presented over `k`. -/
 lemma finitePresentation_R : Algebra.FinitePresentation k c.R :=
-  c.etale_aeval.finitePresentation_of_aeval
+  RingHom.FinitePresentation.finitePresentation_of_aeval c.etale_aeval.finitePresentation
 
 /-- The images of the coordinates of an étale chart under an étale map `g : R ⟶ R'` make `R'`
 étale over the polynomial ring. -/

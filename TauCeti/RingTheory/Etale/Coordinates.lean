@@ -9,11 +9,11 @@ public import Mathlib.Algebra.TrivSqZeroExt.Basic
 public import Mathlib.RingTheory.RingHom.Etale
 public import Mathlib.RingTheory.TensorProduct.Maps
 import Mathlib.Algebra.TrivSqZeroExt.Ideal
-import Mathlib.LinearAlgebra.TensorProduct.RightExactness
-import Mathlib.RingTheory.TensorProduct.MvPolynomial
 import Mathlib.RingTheory.Unramified.Finite
+import TauCeti.RingTheory.FinitePresentation.MvPolynomial
 import TauCeti.RingTheory.Kaehler.FormallyEtale
 import TauCeti.RingTheory.MvPolynomial.OrderAt
+import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
 # Infinitesimal lifting criterion for étale coordinates
@@ -28,11 +28,11 @@ square-zero extensions `A ⊕ M → A`, the lift with prescribed second componen
 is `RingHom.FormallyEtale.existsUnique_algHom_trivSqZeroExt_aeval`.
 
 Coordinates `x` of `R` and `y` of `S` give coordinates `xᵢ ⊗ 1`, `1 ⊗ yⱼ` of `R ⊗[k] S`, formally
-étale, finitely presented or étale if `x` and `y` are (`RingHom.FormallyEtale.aeval_sumElim_tmul`,
-`RingHom.FinitePresentation.aeval_sumElim_tmul`, `RingHom.Etale.aeval_sumElim_tmul`). Finitely many
-étale coordinates make `R` finitely presented (`RingHom.Etale.finitePresentation_of_aeval`). For
-formally unramified coordinates of a finite type algebra, a map out of `R ⊗[k] R` equalizes the two
-inclusions exactly when it sends a fixed element to a unit and kills every `xᵢ ⊗ 1 - 1 ⊗ xᵢ`
+étale or étale if `x` and `y` are (`RingHom.FormallyEtale.aeval_sumElim_tmul`,
+`RingHom.Etale.aeval_sumElim_tmul`; the finitely presented case is
+`RingHom.FinitePresentation.aeval_sumElim_tmul`). For formally unramified coordinates of an algebra
+essentially of finite type over `k[X_i]`, a map out of `R ⊗[k] R` equalizes the two inclusions
+exactly when it sends a fixed element to a unit and kills every `xᵢ ⊗ 1 - 1 ⊗ xᵢ`
 (`RingHom.FormallyUnramified.exists_comp_includeLeft_eq_iff`).
 
 ## Attribution
@@ -223,14 +223,6 @@ section Products
 variable {k : Type u} [CommRing k] {R : Type v} [CommRing R] [Algebra k R]
   {ι : Type w} {x : ι → R}
 
-/-- A `k`-algebra with finitely many étale coordinates is finitely presented over `k`. -/
-theorem RingHom.Etale.finitePresentation_of_aeval [_root_.Finite ι]
-    (hx : (aeval (R := k) x).toRingHom.Etale) : Algebra.FinitePresentation k R := by
-  algebraize [(aeval (R := k) x).toRingHom]
-  have : Algebra.FinitePresentation (MvPolynomial ι k) R :=
-    (etale_algebraMap.1 hx).finitePresentation
-  exact Algebra.FinitePresentation.trans k (MvPolynomial ι k) R
-
 variable {S : Type v'} [CommRing S] [Algebra k S] {κ : Type w'} {y : κ → S}
 
 /-- If `x` and `y` are formally étale coordinates of `R` and `S`, then the `xᵢ ⊗ 1` followed by the
@@ -249,70 +241,16 @@ theorem RingHom.FormallyEtale.aeval_sumElim_tmul
     (ζ.comp Algebra.TensorProduct.includeRight) (fun j ↦ v (.inr j)) fun j ↦ by
       simpa using hv (.inr j)
   refine ⟨Algebra.TensorProduct.productMap sa sb, ⟨?_, ?_⟩, fun t ⟨ht, ht'⟩ ↦ ?_⟩
-  · refine Algebra.TensorProduct.ext' fun r s ↦ ?_
-    have h1 := AlgHom.congr_fun hsa r
-    have h2 := AlgHom.congr_fun hsb s
-    simp only [AlgHom.comp_apply, Algebra.TensorProduct.includeLeft_apply,
-      Algebra.TensorProduct.includeRight_apply] at h1 h2
-    rw [AlgHom.comp_apply, Algebra.TensorProduct.productMap_apply_tmul, map_mul, h1, h2, ← map_mul,
-      Algebra.TensorProduct.tmul_mul_tmul, mul_one, one_mul]
+  · rw [Algebra.TensorProduct.comp_productMap, hsa, hsb,
+      AlgHom.productMap_comp_includeLeft_includeRight]
   · rintro (i | j)
     · simpa using hsa' i
     · simpa using hsb' j
-  · refine Algebra.TensorProduct.ext ?_ ?_
-    · rw [Algebra.TensorProduct.productMap_left]
-      exact hsa_uniq _ ⟨by rw [← AlgHom.comp_assoc, ht], fun i ↦ by simpa using ht' (.inl i)⟩
-    · have h := hsb_uniq (t.comp Algebra.TensorProduct.includeRight) ⟨?_, fun j ↦ ?_⟩
-      · ext s
-        simpa using AlgHom.congr_fun h s
-      · ext s
-        simpa using AlgHom.congr_fun ht (1 ⊗ₜ s)
-      · simpa using ht' (.inr j)
-
-/-- A presentation of `R` over `k[X_i]`, for `aeval x` finitely presented, as a map of
-`k`-algebras. -/
-private theorem exists_presentation_aeval
-    (hx : (aeval (R := k) x).toRingHom.FinitePresentation) :
-    ∃ (n : ℕ) (f : MvPolynomial (Fin n) (MvPolynomial ι k) →ₐ[k] R),
-      Function.Surjective f ∧ (ker f.toRingHom).FG ∧ ∀ i, f (C (X i)) = x i := by
-  algebraize [(aeval (R := k) x).toRingHom]
-  obtain ⟨n, f, hf, hf'⟩ := Algebra.FinitePresentation.out (R := MvPolynomial ι k) (A := R)
-  exact ⟨n, f.restrictScalars k, hf, hf', fun i ↦ (f.commutes (X i)).trans (aeval_X x i)⟩
-
-/-- If the maps from the polynomial rings given by `x : ι → R` and `y : κ → S` are finitely
-presented, then so is the one given by the `xᵢ ⊗ 1` followed by the `1 ⊗ yⱼ` in `R ⊗[k] S`. -/
-theorem RingHom.FinitePresentation.aeval_sumElim_tmul
-    (hx : (aeval (R := k) x).toRingHom.FinitePresentation)
-    (hy : (aeval (R := k) y).toRingHom.FinitePresentation) :
-    (aeval (R := k) (Sum.elim (fun i ↦ x i ⊗ₜ[k] (1 : S)) fun j ↦ (1 : R) ⊗ₜ[k] y j)).toRingHom
-      |>.FinitePresentation := by
-  -- Tensor a presentation of `R` over `k[X_i]` with a presentation of `S` over `k[Y_j]`.
-  obtain ⟨n, f, hf, hf', hfx⟩ := exists_presentation_aeval hx
-  obtain ⟨m, g, hg, hg', hgy⟩ := exists_presentation_aeval hy
-  let F := Algebra.TensorProduct.map f g
-  have hF : RingHom.FinitePresentation (B := R ⊗[k] S)
-      (A := MvPolynomial (Fin n) (MvPolynomial ι k) ⊗[k] MvPolynomial (Fin m) (MvPolynomial κ k))
-      F.toRingHom := by
-    refine .of_surjective _ (TensorProduct.map_surjective hf hg) ?_
-    exact Algebra.TensorProduct.map_ker f g hf hg ▸
-      Submodule.FG.sup (Ideal.FG.map hf' _) (Ideal.FG.map hg' _)
-  let e : MvPolynomial (Fin n ⊕ Fin m) (MvPolynomial (ι ⊕ κ) k) ≃ₐ[k]
-      MvPolynomial (Fin n) (MvPolynomial ι k) ⊗[k] MvPolynomial (Fin m) (MvPolynomial κ k) :=
-    (sumAlgEquiv k _ _).symm.trans <| (renameEquiv k (Equiv.sumSumSumComm _ _ _ _)).trans <|
-      (tensorEquivSum k _ _ k).symm.trans <|
-        Algebra.TensorProduct.congr (sumAlgEquiv k _ _) (sumAlgEquiv k _ _)
-  have hz : aeval (R := k) (Sum.elim (fun i ↦ x i ⊗ₜ[k] (1 : S)) fun j ↦ (1 : R) ⊗ₜ[k] y j) =
-      (F.comp e.toAlgHom).comp (IsScalarTower.toAlgHom k (MvPolynomial (ι ⊕ κ) k) _) := by
-    refine MvPolynomial.algHom_ext ?_
-    rintro (i | j)
-    · have h : (tensorEquivSum k (Fin n ⊕ ι) (Fin m ⊕ κ) k).symm (X (.inl (.inr i))) =
-          X (.inr i) ⊗ₜ 1 := (AlgEquiv.symm_apply_eq _).2 (by simp)
-      simp [F, e, algebraMap_eq, h, hfx]
-    · have h : (tensorEquivSum k (Fin n ⊕ ι) (Fin m ⊕ κ) k).symm (X (.inr (.inr j))) =
-          1 ⊗ₜ X (.inr j) := (AlgEquiv.symm_apply_eq _).2 (by simp)
-      simp [F, e, algebraMap_eq, h, hgy]
-  rw [hz]
-  exact (hF.comp (.of_bijective e.bijective)).comp (finitePresentation_algebraMap.2 inferInstance)
+  · refine (AlgHom.productMap_comp_includeLeft_includeRight t).symm.trans ?_
+    rw [hsa_uniq (t.comp Algebra.TensorProduct.includeLeft)
+        ⟨by rw [← AlgHom.comp_assoc, ht], fun i ↦ by simpa using ht' (.inl i)⟩,
+      hsb_uniq (t.comp Algebra.TensorProduct.includeRight)
+        ⟨by rw [← AlgHom.comp_assoc, ht], fun j ↦ by simpa using ht' (.inr j)⟩]
 
 /-- If `x` and `y` are étale coordinates of `R` and `S`, then the `xᵢ ⊗ 1` followed by the `1 ⊗ yⱼ`
 are étale coordinates of `R ⊗[k] S`. -/
@@ -334,29 +272,29 @@ section Diagonal
 variable {k : Type u} [CommRing k] {R : Type v} [CommRing R] [Algebra k R]
   {ι : Type w} {x : ι → R}
 
-/-- If `x` are formally unramified coordinates of a finite type `k`-algebra `R`, there is
+/-- If `x` are formally unramified coordinates of a `k`-algebra `R` that is essentially of finite
+type over `k[X_i]`, there is
 `e ∈ R ⊗[k] R` such that a `k`-algebra map `χ` out of `R ⊗[k] R` equalizes the two inclusions
 `R → R ⊗[k] R` exactly when `χ e` is a unit and `χ` kills `xᵢ ⊗ 1 - 1 ⊗ xᵢ` for every `i`. -/
-theorem RingHom.FormallyUnramified.exists_comp_includeLeft_eq_iff [Algebra.FiniteType k R]
-    (hx : (aeval (R := k) x).toRingHom.FormallyUnramified) :
+theorem RingHom.FormallyUnramified.exists_comp_includeLeft_eq_iff
+    (hx : (aeval (R := k) x).toRingHom.FormallyUnramified)
+    (hft : (aeval (R := k) x).toRingHom.EssFiniteType) :
     ∃ e : R ⊗[k] R, ∀ {C : Type w'} [CommRing C] [Algebra k C] (χ : R ⊗[k] R →ₐ[k] C),
       χ.comp Algebra.TensorProduct.includeLeft = χ.comp Algebra.TensorProduct.includeRight ↔
         IsUnit (χ e) ∧ ∀ i, χ (x i ⊗ₜ 1 - 1 ⊗ₜ x i) = 0 := by
   algebraize [(aeval (R := k) x).toRingHom]
   have : Algebra.FormallyUnramified (MvPolynomial ι k) R := formallyUnramified_algebraMap.1 hx
-  have : Algebra.FiniteType (MvPolynomial ι k) R :=
-    .of_restrictScalars_finiteType k (MvPolynomial ι k) R
+  have : Algebra.EssFiniteType (MvPolynomial ι k) R := hft
   -- `R` is unramified over the polynomial ring of its coordinates, and `e` lifts the element
   -- `Algebra.FormallyUnramified.elem` of `R ⊗ R` over that polynomial ring.
   obtain ⟨T, hT⟩ := TensorProduct.exists_finset
     (Algebra.FormallyUnramified.elem (MvPolynomial ι k) R)
   refine ⟨∑ j ∈ T, j.1 ⊗ₜ[k] j.2, fun {C} _ _ χ ↦ ?_⟩
-  set p := χ.comp Algebra.TensorProduct.includeLeft with hp
-  set q := χ.comp (Algebra.TensorProduct.includeRight (R := k) (A := R)) with hq
+  set p := χ.comp Algebra.TensorProduct.includeLeft
+  set q := χ.comp (Algebra.TensorProduct.includeRight (R := k) (A := R))
   have htmul (r s : R) : χ (r ⊗ₜ s) = p r * q s := by
-    rw [hp, hq, AlgHom.comp_apply, AlgHom.comp_apply, Algebra.TensorProduct.includeLeft_apply,
-      Algebra.TensorProduct.includeRight_apply, ← map_mul, Algebra.TensorProduct.tmul_mul_tmul,
-      mul_one, one_mul]
+    conv_lhs => rw [← AlgHom.productMap_comp_includeLeft_includeRight χ]
+    exact Algebra.TensorProduct.productMap_apply_tmul _ _ r s
   have hsum : χ (∑ j ∈ T, j.1 ⊗ₜ[k] j.2) = ∑ j ∈ T, p j.1 * q j.2 := by
     rw [map_sum]
     exact Finset.sum_congr rfl fun j _ ↦ htmul _ _
@@ -376,13 +314,11 @@ theorem RingHom.FormallyUnramified.exists_comp_includeLeft_eq_iff [Algebra.Finit
   · rintro ⟨hu, hc⟩
     -- Equal coordinates make `p` and `q` maps of algebras over the polynomial ring, and the
     -- equalizer idempotent of these maps is the unit `∑ j ∈ T, p j.1 * q j.2`, so it is `1`.
-    let : Algebra (MvPolynomial ι k) C := (aeval (R := k) fun i ↦ p (x i)).toRingHom.toAlgebra
+    algebraize [(aeval (R := k) fun i ↦ p (x i)).toRingHom]
     let p' : R →ₐ[MvPolynomial ι k] C :=
-      { p.toRingHom with commutes' := fun f ↦ MvPolynomial.comp_aeval_apply _ p f }
+      liftToMvPolynomial p fun i ↦ by simp [algebraMap_toAlgebra]
     let q' : R →ₐ[MvPolynomial ι k] C :=
-      { q.toRingHom with
-        commutes' := fun f ↦ (MvPolynomial.comp_aeval_apply _ q f).trans
-          (congrArg (MvPolynomial.aeval · f) (funext fun i ↦ (hc i).symm)) }
+      liftToMvPolynomial q fun i ↦ by simp [algebraMap_toAlgebra, (hc i).symm]
     have he : Algebra.FormallyUnramified.equalizerIdempotent p' q' = ∑ j ∈ T, p j.1 * q j.2 := by
       rw [Algebra.FormallyUnramified.equalizerIdempotent, hT, map_sum]
       exact Finset.sum_congr rfl fun j _ ↦ Algebra.TensorProduct.productMap_apply_tmul _ _ _ _
