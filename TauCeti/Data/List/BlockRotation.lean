@@ -112,6 +112,10 @@ theorem length_rotateBlocks (p : α → Bool) (l : List α) :
 theorem mem_rotateBlocks {p : α → Bool} {l : List α} {x : α} : x ∈ rotateBlocks p l ↔ x ∈ l :=
   (rotateBlocks_perm p l).mem_iff
 
+@[simp]
+theorem rotateBlocks_eq_nil_iff {p : α → Bool} {l : List α} : rotateBlocks p l = [] ↔ l = [] := by
+  rw [← length_eq_zero_iff, length_rotateBlocks, length_eq_zero_iff]
+
 /-- An entry satisfying `p` is a block by itself when it comes first. -/
 @[simp]
 theorem rotateBlocks_cons_of_pos {x : α} (hx : p x = true) (l : List α) :
@@ -145,6 +149,7 @@ theorem forall_mem_head?_rotateBlocks {l : List α} (hl : l ≠ [] → 0 < l.cou
 
 /-- On a list whose last entry satisfies `p`, rotating the blocks is undone by reversing the list,
 rotating its blocks and reversing again. -/
+@[simp]
 theorem reverse_rotateBlocks_reverse_rotateBlocks {l : List α}
     (hl : ∀ z ∈ l.getLast?, p z = true) :
     (rotateBlocks p (rotateBlocks p l).reverse).reverse = l := by

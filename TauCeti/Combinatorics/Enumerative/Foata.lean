@@ -112,6 +112,10 @@ theorem mem_foataStep {γ : List α} {a x : α} : x ∈ γ.foataStep a ↔ x ∈
   simpa using (foataStep_perm γ a).mem_iff
 
 @[simp]
+theorem foataStep_ne_nil (γ : List α) (a : α) : γ.foataStep a ≠ [] :=
+  ne_nil_of_mem (mem_foataStep.2 (Or.inr rfl))
+
+@[simp]
 theorem getLast?_foataStep (γ : List α) (a : α) : (γ.foataStep a).getLast? = some a := by
   rw [foataStep, getLast?_concat]
 
@@ -134,9 +138,7 @@ theorem foataStep_left_injective (a : α) : Function.Injective fun γ : List α 
     rw [← h] at hhead'
     cases hr : rotateBlocks (fun x ↦ decide (a < x ↔ a < γ.getLastD a)) γ with
     | nil =>
-      have hγ : γ = [] := by simpa using congrArg length hr
-      have hγ' : γ' = [] := by simpa [hγ] using (congrArg length h).symm
-      rw [hγ, hγ']
+      rw [rotateBlocks_eq_nil_iff.1 hr, rotateBlocks_eq_nil_iff.1 (h.symm.trans hr)]
     | cons z t =>
       rw [hr, head?_cons] at hhead hhead'
       exact (of_decide_eq_true (hhead z rfl)).symm.trans (of_decide_eq_true (hhead' z rfl))
@@ -200,6 +202,10 @@ theorem length_foata (l : List α) : (foata l).length = l.length :=
 theorem mem_foata {l : List α} {x : α} : x ∈ foata l ↔ x ∈ l :=
   (foata_perm l).mem_iff
 
+@[simp]
+theorem foata_eq_nil_iff {l : List α} : foata l = [] ↔ l = [] := by
+  rw [← length_eq_zero_iff, length_foata, length_eq_zero_iff]
+
 /-- The Foata map keeps the last letter of a word. -/
 @[simp]
 theorem getLast?_foata (l : List α) : (foata l).getLast? = l.getLast? := by
@@ -209,10 +215,10 @@ theorem getLast?_foata (l : List α) : (foata l).getLast? = l.getLast? := by
 theorem foata_injective : Function.Injective (foata : List α → List α) := by
   intro l l' h
   induction l using reverseRecOn generalizing l' with
-  | nil => simpa [eq_comm] using congrArg length h
+  | nil => exact (foata_eq_nil_iff.1 (h.symm.trans foata_nil)).symm
   | append_singleton l a ih =>
     rcases l'.eq_nil_or_concat' with rfl | ⟨l', a', rfl⟩
-    · simpa using congrArg length h
+    · simp at h
     obtain rfl : a = a' := by simpa using congrArg getLast? h
     rw [foata_append_singleton, foata_append_singleton] at h
     rw [ih (foataStep_left_injective a h)]

@@ -17,9 +17,10 @@ import TauCeti.Data.List.Count
 
 A list `l` over an ordered type is read as the word `l.get : Fin l.length → α`. Its
 inversions are `Finset.univ.inversions l.get`, and its major index is
-`TauCeti.maj (TauCeti.descentSet l.get)`. This file records how these two statistics change when a
-letter is added at an end of the list, which is what an induction on the list needs, and how the
-number of inversions changes when the blocks of the list are rotated (`List.rotateBlocks`).
+`TauCeti.maj (TauCeti.descentSet l.get)`. This file records how the number of inversions changes
+when a letter is added at either end of the list, and how the major index changes when one is
+appended, which is what an induction on the list needs. It also records how the number of inversions
+changes when the blocks of the list are rotated (`List.rotateBlocks`).
 
 ## Main results
 
