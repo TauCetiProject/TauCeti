@@ -72,6 +72,8 @@ theorem pullbackMultiplicity_of_isPullback [IsPreimmersion g] (H : IsPullback g'
   have hker : RingHom.ker σ ≤ J :=
     Scheme.Hom.ker_stalkMap_le_map_maximalIdeal_of_isPullback H x'
   have hlen := Ideal.length_quotient_map_of_surjective J hσ
+  -- The length formula is stated for a `RingHomClass`, so it mentions `σ` coerced to a ring
+  -- homomorphism, which is `σ` itself by definition.
   rw [show RingHomClass.toRingHom σ = σ from rfl, sup_eq_left.mpr hker] at hlen
   rw [hmap, hlen]
 
@@ -89,9 +91,10 @@ theorem map_height_pullback_of_isClosedImmersion {R : Type*} [Semiring R]
   rw [pullback_apply]
   by_cases hx : x ∈ Set.range g'
   · obtain ⟨x', rfl⟩ := hx
-    rw [map_height_apply_of_isClosedImmersion, pullback_apply,
-      show f (g' x') = g (f' x') from congr($(H.w) x'), map_height_apply_of_isClosedImmersion,
-      pullbackMultiplicity_of_isPullback H]
+    have hw : f (g' x') = g (f' x') := by
+      rw [← Scheme.Hom.comp_apply, H.w, Scheme.Hom.comp_apply]
+    rw [map_height_apply_of_isClosedImmersion, pullback_apply, hw,
+      map_height_apply_of_isClosedImmersion, pullbackMultiplicity_of_isPullback H]
   · rw [map_apply_eq_zero_of_notMem_range _ _ _ _ hx, map_apply_eq_zero_of_notMem_range, zero_mul]
     rintro ⟨y', hy'⟩
     obtain ⟨x', rfl, -⟩ := Scheme.exists_preimage_of_isPullback H x y' hy'.symm

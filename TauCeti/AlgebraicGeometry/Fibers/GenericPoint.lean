@@ -124,7 +124,8 @@ theorem isFiberGenericPoint_iff_of_isPullback {X' Y' : Scheme.{u}} {g' : X' ⟶ 
     {f : X ⟶ Y} {g : Y' ⟶ Y} [IsPreimmersion g] (H : IsPullback g' f' f g) (x' : X') :
     f'.IsFiberGenericPoint x' ↔ f.IsFiberGenericPoint (g' x') := by
   have : IsPreimmersion g' := MorphismProperty.of_isPullback H.flip ‹_›
-  have hw (z : X') : f (g' z) = g (f' z) := congr($(H.w) z)
+  have hw (z : X') : f (g' z) = g (f' z) := by
+    rw [← Scheme.Hom.comp_apply, H.w, Scheme.Hom.comp_apply]
   rw [isFiberGenericPoint_iff_forall_specializes, isFiberGenericPoint_iff_forall_specializes]
   refine ⟨fun h z hz hzx ↦ ?_, fun h z hz hzx ↦
     g'.isEmbedding.injective (h _ (by rw [hw, hw, hz]) (hzx.map g'.continuous))⟩

@@ -133,8 +133,9 @@ theorem ker_stalkMap_le_map_maximalIdeal_of_isPullback {g' : X' ⟶ X} {f' : X' 
   have hψ : Y.residue (f (g' x')) ≫ ψ = f.stalkMap (g' x') ≫ q := by
     ext a
     rfl
-  obtain ⟨s, hs⟩ := exists_comp_eq_fromSpecResidueField g (x := f' x') (y := f (g' x'))
-    congr($(H.w) x').symm
+  have hx : g (f' x') = f (g' x') := by
+    rw [← Scheme.Hom.comp_apply, ← H.w, Scheme.Hom.comp_apply]
+  obtain ⟨s, hs⟩ := exists_comp_eq_fromSpecResidueField g hx
   have hw : (Spec.map q ≫ X.fromSpecStalk (g' x')) ≫ f = (Spec.map ψ ≫ s) ≫ g := by
     rw [Category.assoc, Category.assoc, hs, ← Scheme.SpecMap_stalkMap_fromSpecStalk,
       ← Spec.map_comp_assoc, ← hψ, Spec.map_comp_assoc, fromSpecResidueField]
@@ -151,8 +152,9 @@ theorem ker_stalkMap_le_map_maximalIdeal_of_isPullback {g' : X' ⟶ X} {f' : X' 
     cancel_mono] at hl
   intro a ha
   refine Ideal.Quotient.eq_zero_iff_mem.mp ?_
+  have ha₀ : g'.stalkMap x' a = 0 := RingHom.mem_ker.mp ha
   have := congr($(Spec.map_injective hl) a)
-  rw [CommRingCat.comp_apply, show g'.stalkMap x' a = 0 from ha, map_zero] at this
+  rw [CommRingCat.comp_apply, ha₀, map_zero] at this
   exact this.symm
 
 end Preimmersion

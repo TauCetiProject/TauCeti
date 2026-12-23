@@ -595,6 +595,8 @@ theorem map_maximalIdeal_stalkMap_comp {U V W : Scheme.{u}} (a : U ⟶ V) (b : V
     (maximalIdeal (W.presheaf.stalk ((a ≫ b) x))).map ((a ≫ b).stalkMap x).hom =
       ((maximalIdeal (W.presheaf.stalk (b (a x)))).map (b.stalkMap (a x)).hom).map
         (a.stalkMap x).hom :=
+  -- The stalks of `W` at `(a ≫ b) x` and at `b (a x)` agree by definition, as in the statement of
+  -- `Scheme.Hom.stalkMap_comp`. The type of `φ` puts the maximal ideal in the second one.
   (congrArg (fun φ : W.presheaf.stalk (b (a x)) ⟶ _ ↦ Ideal.map φ.hom _)
     (Scheme.Hom.stalkMap_comp a b x)).trans (Ideal.map_map _ _).symm
 

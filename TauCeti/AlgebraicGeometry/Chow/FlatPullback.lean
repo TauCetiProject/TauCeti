@@ -394,6 +394,14 @@ lemma flatPullback_cycleClass (f : X ⟶ Y) [Flat f] [f.IsOver (Spec (.of k))] (
     flatPullback k f n (cycleClass α) = cycleClass (cyclesPullback k f n α) :=
   lift_cycleClass _ _ α
 
+/-- Flat pullback commutes with the identification of Chow groups in equal dimensions. -/
+@[simp]
+lemma flatPullback_congr (f : X ⟶ Y) [Flat f] [f.IsOver (Spec (.of k))] (n : ℕ)
+    [PureRelativeDimension n f] {m m' : ℤ} (h : m = m') (a : ChowGroup Y m) :
+    flatPullback k f n (congr h a) = congr (by rw [h]) (flatPullback k f n a) := by
+  subst h
+  simp
+
 /-- Along an open immersion, flat pullback of Chow groups is restriction. -/
 lemma flatPullback_eq_restrict (j : X ⟶ Y) [IsOpenImmersion j] [j.IsOver (Spec (.of k))] {m : ℤ}
     (a : ChowGroup Y m) :
