@@ -43,6 +43,8 @@ the Fourier symbols of the wrapped kernel, this bounds the `ℓ²` norm of a zer
   taps of the kernel.
 * `TauCeti.sum_embedKernel_mul`: a sum against the wrapped kernel over the torus is the sum against
   the kernel over its taps.
+* `TauCeti.convSymbol_embedKernel`: the symbol of the wrapped kernel is the two-dimensional
+  Fourier transform of the kernel window.
 * `TauCeti.torusPad_intCast`: away from the wrap-around, the image placed on the torus reads the
   zero extension of the image; `TauCeti.torusPad_natCast`: when the image fits in the torus, it
   reads the entries of the image.
@@ -158,6 +160,23 @@ theorem sum_embedKernel_mul [NonUnitalNonAssocSemiring R] {n n' : ℕ} [NeZero n
       ∑ a : Fin kh, ∑ b : Fin kw, W o c a b * f (a : ℕ) (b : ℕ) := by
   simpa only [embedKernel_apply] using (sum_sum_mul_apply_eq_sum_sum_sum_ite_mul (W o c)
     (fun a _ => ((a : ℕ) : ZMod n)) (fun _ b => ((b : ℕ) : ZMod n')) f).symm
+
+/-- The symbol of the wrapped kernel is the two-dimensional Fourier transform of the kernel
+window: its entry `(o, c)` at the frequency `(u, v)` is the sum over the taps `(a, b)` of
+`W o c a b e(u a / n) e(v b / n')`. No size condition is needed, since taps with the same residues
+add up in both the wrapped kernel and the sum. -/
+theorem convSymbol_embedKernel {n n' : ℕ} [NeZero n] [NeZero n']
+    (W : Fin O → Fin C → Fin kh → Fin kw → ℝ) (u : ZMod n) (v : ZMod n') (o : Fin O) (c : Fin C) :
+    convSymbol (embedKernel n n' W) u v o c = ∑ a : Fin kh, ∑ b : Fin kw,
+      (W o c a b : ℂ) * ZMod.stdAddChar (u * ((a : ℕ) : ZMod n)) *
+        ZMod.stdAddChar (v * ((b : ℕ) : ZMod n')) := by
+  have h : ∀ p q, ((embedKernel n n' W o c p q : ℝ) : ℂ) =
+      embedKernel n n' (fun o c a b ↦ (W o c a b : ℂ)) o c p q := fun p q ↦ by
+    simp only [embedKernel_apply, Complex.ofReal_sum, apply_ite ((↑) : ℝ → ℂ),
+      Complex.ofReal_zero]
+  simp only [convSymbol_apply, h, mul_assoc]
+  exact sum_embedKernel_mul (fun o c a b ↦ (W o c a b : ℂ)) o c
+    fun p q ↦ ZMod.stdAddChar (u * p) * ZMod.stdAddChar (v * q)
 
 section Pad
 
