@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.Modulus
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
+import TauCeti.Analysis.InnerProductSpace.RelativeNormBound
 import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Sqrt.Basic
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
@@ -501,8 +502,8 @@ theorem norm_inner_le_mul_re_inner_modulus (S : E →L[𝕜] F) (x : E)
     rw [← polarFactor_adjoint]
     exact ((T†).isPartialIsometry_polarFactor.norm_apply_le _).trans (S.le_opNorm _)
   rw [← hbb, ← adjoint_inner_right b, hb, inner_self_eq_norm_sq, eq]
-  rw [sq, mul_left_comm ‖S‖]
-  exact (norm_inner_le_norm _ _).trans (mul_le_mul_of_nonneg_left hnorm (norm_nonneg _))
+  rw [norm_inner_symm]
+  exact TauCeti.norm_inner_le_mul_norm_sq_of_norm_le hnorm
 
 end Coefficient
 

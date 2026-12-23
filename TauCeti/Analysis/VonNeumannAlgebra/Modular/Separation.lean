@@ -86,17 +86,13 @@ private noncomputable def probe (M : VonNeumannAlgebra H) (Ω : H) (μ : ℂ) :
     (H →L[ℂ] H) →ₗ[ℝ] WeakDual ℝ (selfAdjointTests M) :=
   let ev := ContinuousLinearMap.apply ℂ H Ω
   let test := (ev.restrictScalars ℝ).comp (selfAdjointTests M).subtypeL
-  let moment := TauCeti.reInnerCLM.comp ((μ • ev).restrictScalars ℝ)
-  let pullback := test.precomp ℝ
-  let f : (H →L[ℂ] H) →L[ℝ] StrongDual ℝ (selfAdjointTests M) := pullback.comp moment
+  let f := TauCeti.reInnerCLM.flip.bilinearComp ((μ • ev).restrictScalars ℝ) test
   StrongDual.toWeakDual.toLinearMap.comp f.toLinearMap
 
 private theorem probe_apply (M : VonNeumannAlgebra H) (Ω : H) (μ : ℂ)
     (x : H →L[ℂ] H) (a : selfAdjointTests M) :
     probe M Ω μ x a = (μ * ⟪a.val Ω, x Ω⟫_ℂ).re := by
-  have ev : probe M Ω μ x a = (⟪μ • x Ω, a.val Ω⟫_ℂ).re := by
-    simp [probe, TauCeti.reInnerCLM_apply]
-  rw [ev, ← RCLike.re_to_complex, inner_re_symm, inner_smul_right, RCLike.re_to_complex]
+  simp [probe, TauCeti.reInnerCLM_apply, inner_smul_right]
 
 private theorem isCompact_probe_image (M : VonNeumannAlgebra H) (Ω : H) (μ : ℂ) (c : ℝ) :
     IsCompact (probe M Ω μ ''
