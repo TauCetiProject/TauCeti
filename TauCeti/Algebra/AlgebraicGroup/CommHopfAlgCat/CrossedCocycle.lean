@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.InnerConjugation
-public import TauCeti.Algebra.AlgebraicGroup.PointsFunctor
 public import TauCeti.GroupTheory.CrossedCocycle.Functor
 public import TauCeti.GroupTheory.CrossedCocycle.Twist
 
@@ -32,6 +31,8 @@ rings.
 * `cocycleTwist_smul` identifies gauge transformations with conjugation of the twist.
 * `CategoryTheory.Functor.CorepresentableBy.crossedCocycleOrbitHom` is the homomorphism of
   coordinate rings of the orbit map of a crossed cocycle.
+* `CategoryTheory.Functor.CorepresentableBy.homEquiv_ofHom_crossedCocycleOrbitHom` states that the
+  orbit map sends the universal point `x` of `G` to `x • c`.
 * `CategoryTheory.Functor.CorepresentableBy.homEquiv_ofHom_crossedCocycleOrbitHom_comp` computes the
   orbit map on points.
 -/
@@ -164,6 +165,14 @@ classifies the gauge transform of `c` by the universal point of `G`. -/
 noncomputable def crossedCocycleOrbitHom (c : CrossedCocycle (pointsAction ρ R)) : A →ₐ[R] H :=
   ((e.homEquiv (Y := .of R H)).symm (toConv (AlgHom.id R H) • mapCocycle c H)).hom
 
+/-- The orbit map sends the universal point `x` of `G`, the identity of `H`, to the crossed cocycle
+`x • c`. -/
+@[simp]
+theorem homEquiv_ofHom_crossedCocycleOrbitHom (c : CrossedCocycle (pointsAction ρ R)) :
+    e.homEquiv (CommAlgCat.ofHom (e.crossedCocycleOrbitHom c)) =
+      toConv (AlgHom.id R H) • mapCocycle c H :=
+  (e.homEquiv (Y := .of R H)).apply_symm_apply _
+
 /-- The orbit map sends a point `g` of `G(S)` to the crossed cocycle `g • c`. -/
 @[simp]
 theorem homEquiv_ofHom_crossedCocycleOrbitHom_comp (c : CrossedCocycle (pointsAction ρ R))
@@ -177,15 +186,12 @@ theorem homEquiv_ofHom_crossedCocycleOrbitHom_comp (c : CrossedCocycle (pointsAc
       CrossedCocycle.map (AlgHom.mapValue g.hom) (mapValue_pointsAction ρ g.hom)
         (e.homEquiv (CommAlgCat.ofHom (e.crossedCocycleOrbitHom c))) :=
     e.homEquiv_comp g _
-  have hc : e.homEquiv (CommAlgCat.ofHom (e.crossedCocycleOrbitHom c)) =
-      toConv (AlgHom.id R H) • mapCocycle c H :=
-    (e.homEquiv (Y := .of R H)).apply_symm_apply _
   -- The types are written with `pointsAction`, not with the functor, so that `rw` finds the terms.
   have hs : CrossedCocycle.map (α := pointsAction ρ H) (α' := pointsAction ρ S)
       (AlgHom.mapValue g.hom) (mapValue_pointsAction ρ g.hom)
         (toConv (AlgHom.id R H) • mapCocycle c H) = toConv g.hom • mapCocycle c S := by
     rw [CrossedCocycle.map_smul, hg, map_mapCocycle]
   exact hm.trans ((congrArg (CrossedCocycle.map (AlgHom.mapValue g.hom)
-    (mapValue_pointsAction ρ g.hom)) hc).trans hs)
+    (mapValue_pointsAction ρ g.hom)) (e.homEquiv_ofHom_crossedCocycleOrbitHom c)).trans hs)
 
 end CategoryTheory.Functor.CorepresentableBy
