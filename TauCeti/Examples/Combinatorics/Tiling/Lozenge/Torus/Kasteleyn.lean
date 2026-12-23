@@ -51,6 +51,11 @@ theorem typeWeight_nonneg {w₁ w₂ w₃ : ℝ} (h₁ : 0 ≤ w₁) (h₂ : 0 �
   obtain ⟨v, k⟩ := e
   fin_cases k <;> simpa [typeWeight_def]
 
+/-- The type weights `(1, 1, 1)` are the unit weights. -/
+theorem typeWeight_one_one_one : typeWeight 1 1 1 = fun _ => 1 := by
+  ext ⟨v, k⟩
+  fin_cases k <;> simp [typeWeight_def]
+
 /-! ### The `1 × 1` torus -/
 
 /-- On the `1 × 1` torus, `K_{ab}` is the `1 × 1` matrix `w₃ + (−1)^b w₁ + (−1)^a w₂`. -/
@@ -106,29 +111,25 @@ theorem det_twistedKasteleyn_two_two (w₁ w₂ w₃ : ℝ) (a b : Fin 2) :
 /-- On the `2 × 2` torus at unit weights, `det K₀₀ = −3`. -/
 theorem det_twistedKasteleyn_two_two_zero_zero :
     (twistedKasteleyn 2 2 (fun _ => 1) 0 0).det = -3 := by
-  rw [← det_reindex_self (finProdFinEquiv.trans (finCongr (by norm_num : 2 * 2 = 4)))]
-  simp +decide [det_succ_row_zero, Fin.sum_univ_succ, twistedKasteleyn_apply, finProdFinEquiv]
+  rw [← typeWeight_one_one_one, det_twistedKasteleyn_two_two]
   norm_num
 
 /-- On the `2 × 2` torus at unit weights, `det K₁₀ = 5`. -/
 theorem det_twistedKasteleyn_two_two_one_zero :
     (twistedKasteleyn 2 2 (fun _ => 1) 1 0).det = 5 := by
-  rw [← det_reindex_self (finProdFinEquiv.trans (finCongr (by norm_num : 2 * 2 = 4)))]
-  simp +decide [det_succ_row_zero, Fin.sum_univ_succ, twistedKasteleyn_apply, finProdFinEquiv]
+  rw [← typeWeight_one_one_one, det_twistedKasteleyn_two_two]
   norm_num
 
 /-- On the `2 × 2` torus at unit weights, `det K₀₁ = 5`. -/
 theorem det_twistedKasteleyn_two_two_zero_one :
     (twistedKasteleyn 2 2 (fun _ => 1) 0 1).det = 5 := by
-  rw [← det_reindex_self (finProdFinEquiv.trans (finCongr (by norm_num : 2 * 2 = 4)))]
-  simp +decide [det_succ_row_zero, Fin.sum_univ_succ, twistedKasteleyn_apply, finProdFinEquiv]
+  rw [← typeWeight_one_one_one, det_twistedKasteleyn_two_two]
   norm_num
 
 /-- On the `2 × 2` torus at unit weights, `det K₁₁ = 5`. -/
 theorem det_twistedKasteleyn_two_two_one_one :
     (twistedKasteleyn 2 2 (fun _ => 1) 1 1).det = 5 := by
-  rw [← det_reindex_self (finProdFinEquiv.trans (finCongr (by norm_num : 2 * 2 = 4)))]
-  simp +decide [det_succ_row_zero, Fin.sum_univ_succ, twistedKasteleyn_apply, finProdFinEquiv]
+  rw [← typeWeight_one_one_one, det_twistedKasteleyn_two_two]
   norm_num
 
 /-- On the `1 × 2` torus at unit weights, `det K₁₀ = −1` while `det K₀₁ = 5`: the seam carrying
