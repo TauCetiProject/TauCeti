@@ -19,20 +19,18 @@ resolution of length at most `m` by finitely generated projective `A`-modules
 then its graded pieces, its steps `N i` and `M` itself are `m`-fpd. No hypothesis on `M` other than
 the filtration is needed.
 
-The case of interest is `I = (π)` for a nonzerodivisor `π`, where `m = 1`. Then every vector of `M`
-is moreover killed by a power of `π`
-(`Ideal.DemazureFiltration.isFPD_one_and_isTorsion'_of_span_singleton`). By
-`TauCeti.Module.isFPD_one_and_isTorsion'_iff_exists_isogeny`, this says that `M` is the cokernel of
-an isogeny, a map of finitely generated projective `A`-modules that becomes bijective after
-inverting `π`.
+The case of interest is `I = (π)` for a nonzerodivisor `π`, where `m = 1`
+(`Ideal.DemazureFiltration.isFPD_one_of_span_singleton`). Then every vector of `M` is moreover
+killed by a power of `π` (`Ideal.DemazureFiltration.isTorsion'_powers`). By
+`TauCeti.Module.isFPD_one_and_isTorsion'_iff_exists_isogeny`, these two facts say that `M` is the
+cokernel of an isogeny, a map of finitely generated projective `A`-modules that becomes bijective
+after inverting `π`.
 
 ## Main results
 
 * `Ideal.DemazureFiltration.isFPD_gradedPiece`, `Ideal.DemazureFiltration.isFPD_N`,
   `Ideal.DemazureFiltration.isFPD`: the graded pieces, the steps and the module are `m`-fpd.
 * `Ideal.DemazureFiltration.isFPD_one_of_span_singleton`: the case `I = (π)`, `m = 1`.
-* `Ideal.DemazureFiltration.isFPD_one_and_isTorsion'_of_span_singleton`: for `I = (π)`, the module
-  is `1`-fpd and torsion for the powers of `π`.
 
 ## References
 
@@ -93,14 +91,5 @@ ideal `(π)` has a resolution of length at most one by finitely generated projec
 theorem isFPD_one_of_span_singleton {π : A} (hπ : π ∈ nonZeroDivisors A)
     (F : (Ideal.span {π}).DemazureFiltration μ M) : IsFPD A M 1 :=
   F.isFPD (isFPD_quotient_span_singleton ((TauCeti.isSMulRegular_iff_mem_nonZeroDivisors π).mpr hπ))
-
-omit hI in
-/-- If `π` is a nonzerodivisor of `A`, every `A`-module that carries a Demazure filtration for the
-ideal `(π)` has a resolution of length at most one by finitely generated projective modules, and
-each of its vectors is killed by a power of `π`. -/
-theorem isFPD_one_and_isTorsion'_of_span_singleton {π : A} (hπ : π ∈ nonZeroDivisors A)
-    (F : (Ideal.span {π}).DemazureFiltration μ M) :
-    IsFPD A M 1 ∧ IsTorsion' M (Submonoid.powers π) :=
-  ⟨F.isFPD_one_of_span_singleton hπ, F.isTorsion'_powers (mem_span_singleton_self π)⟩
 
 end Ideal.DemazureFiltration

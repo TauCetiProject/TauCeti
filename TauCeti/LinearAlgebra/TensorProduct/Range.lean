@@ -198,11 +198,11 @@ theorem lTensor_injective_of_forall_smul_mem_range {P : Type*} [AddCommMonoid P]
     {f : M →ₗ[R] N} (hf : Function.Injective f) {r : R} (hr : ∀ n, r • n ∈ range f)
     (hreg : IsSMulRegular (P ⊗[R] M) r) : Function.Injective (f.lTensor P) := by
   -- `g` is the unique map with `f (g n) = r • n`.
-  let g : N →ₗ[R] M := (LinearEquiv.ofInjective f hf).symm.toLinearMap ∘ₗ
-    (lsmul R N r).codRestrict (range f) fun n ↦ by simpa using hr n
+  let g : N →ₗ[R] M := (lsmul R N r).codRestrictOfInjective f hf fun n ↦ by simpa using hr n
   have hgf : g ∘ₗ f = r • LinearMap.id := by
     ext x
-    simp [g, LinearEquiv.symm_apply_eq, Subtype.ext_iff]
+    apply hf
+    simp [g]
   refine .of_comp (f := g.lTensor P) ?_
   rw [← coe_comp, ← lTensor_comp, hgf, lTensor_smul, lTensor_id]
   exact fun x y h ↦ hreg (by simpa only [LinearMap.smul_apply, id_apply] using h)

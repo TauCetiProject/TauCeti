@@ -22,11 +22,12 @@ has a resolution of length at most one by finitely generated projective modules.
 This file shows that cokernels of isogenies are stable under base change along `W(R) → W(R')` for
 reduced rings `R'`, although this map need not be flat.
 
-Examples are the `W(R)`-modules with a Demazure filtration for the ideal `(p)`: they are `1`-fpd and
-`p`-power torsion by `Ideal.DemazureFiltration.isFPD_one_and_isTorsion'_of_span_singleton`, which
-applies because `p` is a nonzerodivisor (`WittVector.p_mem_nonZeroDivisors_of_isReduced`). So if a
-quotient `W(R)ⁿ ⧸ N` carries a Demazure filtration, then `N` is a finite projective lattice in
-`W(R)[1/p]ⁿ`, by `TauCeti.ProjectiveLattice.standardOrderIsoSubmodule`.
+Examples are the `W(R)`-modules with a Demazure filtration for the ideal `(p)`: they are `1`-fpd by
+`Ideal.DemazureFiltration.isFPD_one_of_span_singleton`, which applies because `p` is a
+nonzerodivisor (`WittVector.p_mem_nonZeroDivisors_of_isReduced`), and `p`-power torsion by
+`Ideal.DemazureFiltration.isTorsion'_powers`. So if a quotient `W(R)ⁿ ⧸ N` carries a Demazure
+filtration, then `N` is a finite projective lattice in `W(R)[1/p]ⁿ`, by
+`TauCeti.ProjectiveLattice.standardOrderIsoSubmodule`.
 
 ## Main results
 
