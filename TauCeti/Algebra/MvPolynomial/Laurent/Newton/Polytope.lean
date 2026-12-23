@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.MvPolynomial.Laurent.Basic
 public import TauCeti.Analysis.Convex.Gauge.Hull
 public import TauCeti.Analysis.Convex.L1Ball
+public import TauCeti.Geometry.Convex.Cone.LatticePoints
 public import Mathlib.Algebra.MonoidAlgebra.Module
 public import Mathlib.RingTheory.FilteredAlgebra.Basic
 import Mathlib.Algebra.MonoidAlgebra.Support
@@ -46,6 +47,12 @@ graded complex Kouchnirenko's theorem computes, is built from this one: in degre
 differential preserves it rests on `φ ∈ F_1` and `F_a F_b ⊆ F_{a+b}`, proved here, together with
 the fact that the Euler derivations `x_i ∂/∂x_i` act diagonally on monomials.
 
+The lattice points of the cone form a submonoid `C_Δ ∩ ℤ^(K)` of the exponent lattice
+(`TauCeti.LaurentRing.newtonConeMonoid`), whose monoid algebra is the cone algebra. The pairs
+`(m, s)` with `m ∈ C_Δ` and `h(m) ≤ s` form a submonoid of `ℤ^(K) × ℝ`
+(`TauCeti.LaurentRing.newtonReesMonoid`), because the height is subadditive on the cone; its monoid
+algebra is the Rees algebra `⨁_s F_s t^s` of the Newton filtration.
+
 `φ` is **convenient** (`TauCeti.LaurentRing.IsConvenient`) if the origin is an interior point of
 `Δ(φ)`. Then the cone over `Δ(φ)` is the whole space
 (`TauCeti.LaurentRing.IsConvenient.hull_newtonPolytope_eq_top`), so every exponent has a finite
@@ -64,6 +71,9 @@ filtration by the ℓ¹ degree (`TauCeti.LaurentRing.mem_newtonFiltration_sum_X_
 * `TauCeti.LaurentRing.newtonFiltration φ a`: the span of the monomials `x^m` with `m` in the
   cone over the Newton polytope and of Newton height at most `a`.
 * `TauCeti.LaurentRing.newtonFiltrationLT φ a`: the union `F_{<a}` of the `F_b` with `b < a`.
+* `TauCeti.LaurentRing.newtonConeMonoid φ`: the lattice points `C_Δ ∩ ℤ^(K)` of the Newton cone.
+* `TauCeti.LaurentRing.newtonReesMonoid φ`: the pairs `(m, s)` with `m ∈ C_Δ` and `h(m) ≤ s`, the
+  exponents of the Rees algebra of the Newton filtration.
 * `TauCeti.LaurentRing.IsConvenient φ`: the origin is an interior point of `Δ(φ)`.
 
 ## Main results
@@ -386,6 +396,48 @@ theorem iSup_newtonFiltration (φ : LaurentRing R K) :
     (fun _ _ => gauge_nonneg _) hm
 
 end Filtration
+
+/-! ### The cone monoid and the Rees monoid -/
+
+section Monoids
+
+variable [Semiring R] (φ : LaurentRing R K)
+
+/-- The lattice points `C_Δ ∩ ℤ^(K)` of the cone over the Newton polytope `Δ(φ)`: the exponents
+`m` whose lattice point lies in `ConvexCone.hull ℝ (newtonPolytope φ)`. They form a submonoid of
+the exponent lattice, whose monoid algebra is the cone algebra. -/
+noncomputable def newtonConeMonoid : AddSubmonoid (K →₀ ℤ) :=
+  ((ConvexCone.hull ℝ (newtonPolytope φ)).toPointedCone
+    (ConvexCone.subset_hull (zero_mem_newtonPolytope φ))).latticePoints latticePoint
+
+variable {φ} in
+@[simp]
+theorem mem_newtonConeMonoid {m : K →₀ ℤ} :
+    m ∈ newtonConeMonoid φ ↔ latticePoint m ∈ ConvexCone.hull ℝ (newtonPolytope φ) :=
+  PointedCone.mem_latticePoints.trans (ConvexCone.mem_toPointedCone _ _)
+
+/-- The **Newton–Rees monoid**: the pairs `(m, s) ∈ ℤ^(K) × ℝ` with `m` in the Newton cone and
+Newton height `h(m) ≤ s`. Its monoid algebra is the Rees algebra `⨁_s F_s t^s` of the Newton
+filtration, the pair `(m, s)` standing for `x^m t^s`. It is closed under addition because the
+Newton height is subadditive on the cone. -/
+noncomputable def newtonReesMonoid : AddSubmonoid ((K →₀ ℤ) × ℝ) where
+  carrier := {p | p.1 ∈ newtonConeMonoid φ ∧ gauge (newtonPolytope φ) (latticePoint p.1) ≤ p.2}
+  add_mem' {p q} hp hq := by
+    refine ⟨add_mem hp.1 hq.1, ?_⟩
+    rw [Prod.fst_add, Prod.snd_add, map_add]
+    exact (gauge_add_le_of_mem_hull (convex_newtonPolytope φ) (mem_newtonConeMonoid.1 hp.1)
+      (mem_newtonConeMonoid.1 hq.1)).trans
+      (add_le_add hp.2 hq.2)
+  zero_mem' := ⟨zero_mem _, by simp⟩
+
+variable {φ} in
+@[simp]
+theorem mem_newtonReesMonoid {p : (K →₀ ℤ) × ℝ} :
+    p ∈ newtonReesMonoid φ ↔
+      p.1 ∈ newtonConeMonoid φ ∧ gauge (newtonPolytope φ) (latticePoint p.1) ≤ p.2 :=
+  Iff.rfl
+
+end Monoids
 
 /-! ### The cross-polytope: `φ = ∑ᵢ (x_i + x_i⁻¹)` -/
 
