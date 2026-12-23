@@ -171,8 +171,7 @@ theorem two_lt : 2 < (p : ℕ) := by
   refine lt_of_le_of_ne p.prop.two_le fun h₂ ↦ h.kernelCharacter_baseChange_ne_one ?_
   have key {n : ℕ} (hn : 2 = n) (u : (ZMod n)ˣ) : u = 1 := by
     subst hn
-    revert u
-    decide
+    exact Subsingleton.elim _ _
   exact MonoidHom.ext fun σ ↦ key h₂ _
 
 /-- **The codomain also has good reduction at `p`**, since isogenous curves over `ℚ` have good
