@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Auxiliary.Level
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Auxiliary.ReductionOrder
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.SplitPrimes
 import TauCeti.NumberTheory.NumberField.CMField.ConjugateFactor
 import TauCeti.NumberTheory.NumberField.PrimeIdeal
 import TauCeti.NumberTheory.NumberField.SplitsCompletely.Basic
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 
 /-!
 # Residue sizes at the chosen auxiliary places
@@ -19,18 +21,28 @@ The conjugate quadratic level factor selects half the primes above each auxiliar
 Complete splitting makes every residue degree one, so the two blocks have the same number
 of factors and their residue sizes have product `(p₀ * p₁) ^ f`; more generally the product of
 any function of the residue sizes is that of the two primes, raised to the power `f`. This
-counts the possible scalar tuples when bounding the scalar-coset contribution to a second moment,
-and the order of the group `∏_w GL_n(𝔽_w)` over the chosen places.
+counts the possible scalar tuples when bounding the scalar-coset contribution to a second moment.
+
+It also gives the order `#G` of the group `G = ∏_w GL_n(𝔽_w)` over the chosen places
+(`chosenGroupOrder`): `#G = (|GL_n(𝔽_{p₀})| · |GL_n(𝔽_{p₁})|) ^ f`. This group acts on the
+forms of principal level at the chosen places, and its order bounds the orders of stabilisers.
+The residue fields are those of the completions, as in the action; `chosenGroupOrder_eq_natCard`
+gives the same number with the residue fields `𝓞 E ⧸ w`, as in
+`log_natCard_auxiliaryReduction_le`.
 
 The counts are those of `New.Data.card_chosenPlace` and `New.Data.prod_q_chosenPlace` in
-`New/UpperBound/Objects/LiftChains.lean` of [lsernau/grh-lean][short-proof].
+`New/UpperBound/Objects/LiftChains.lean` of [lsernau/grh-lean][short-proof]. The group order is
+adapted from `New.Data.chosenGroupOrder` and `New.Data.card_pi_GL_chosenPlace` in
+`src/New/UpperBound/Objects/LiftChains.lean` of leanprover-community/riemann-hypothesis
+(https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6`, Apache 2.0),
+which descends from [lsernau/grh-lean][short-proof] (Copyright 2026 Anthropic, PBC).
 
 [short-proof]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/UpperBound/Objects/LiftChains.lean
 -/
 
 public noncomputable section
 
-open Ideal IntermediateField IsDedekindDomain Module NumberField NumberField.IsCMField
+open Ideal IntermediateField IsDedekindDomain IsLocalRing Module NumberField NumberField.IsCMField
 open TauCeti.NumberField
 open scoped NNReal NumberField
 
@@ -117,5 +129,55 @@ theorem prod_absNorm_auxiliaryPrimePlaces :
     ∏ w ∈ D.auxiliaryPrimePlaces, w.asIdeal.absNorm =
       (D.p₀ * D.p₁) ^ Fintype.card (InfinitePlace E) :=
   D.prod_comp_absNorm_auxiliaryPrimePlaces id
+
+/-- The order `#G` of the group `G = ∏_w GL_ι(𝔽_w)` over the chosen auxiliary places `w`
+of `D`, with `𝔽_w` the residue field of the completion at `w`. -/
+def chosenGroupOrder (ι : Type*) [Fintype ι] [DecidableEq ι] : ℕ :=
+  Nat.card (∀ w : D.auxiliaryPrimePlaces, GL ι (ResidueField (w.val.adicCompletionIntegers E)))
+
+/-- Unfolding lemma for `chosenGroupOrder`. -/
+theorem chosenGroupOrder_def (ι : Type*) [Fintype ι] [DecidableEq ι] :
+    D.chosenGroupOrder ι =
+      Nat.card (∀ w : D.auxiliaryPrimePlaces,
+        GL ι (ResidueField (w.val.adicCompletionIntegers E))) :=
+  (rfl)
+
+/-- The order of `G` is also the order of `∏_w GL_ι(𝓞 E ⧸ w)`, the group whose order
+`log_natCard_auxiliaryReduction_le` bounds: the residue field of the completion at `w` is
+`𝓞 E ⧸ w`. -/
+theorem chosenGroupOrder_eq_natCard (ι : Type*) [Fintype ι] [DecidableEq ι] :
+    D.chosenGroupOrder ι = Nat.card (∀ w : D.auxiliaryPrimePlaces, GL ι (𝓞 E ⧸ w.val.asIdeal)) :=
+  Nat.card_congr (MulEquiv.piCongrRight fun w : D.auxiliaryPrimePlaces ↦
+    Matrix.GeneralLinearGroup.mapEquiv ι
+      (w.val.residueFieldEquivAdicCompletionIntegers (K := E)).symm).toEquiv
+
+/-- The order of `G` is `(|GL_ι(𝔽_{p₀})| · |GL_ι(𝔽_{p₁})|) ^ f`, where `f` is the number of
+infinite places of the host: there are `f` chosen places above each of `p₀` and `p₁`, with
+residue fields of `p₀` and `p₁` elements respectively. -/
+theorem chosenGroupOrder_eq (ι : Type*) [Fintype ι] [DecidableEq ι] :
+    D.chosenGroupOrder ι = (Nat.card (GL ι (ZMod D.p₀)) * Nat.card (GL ι (ZMod D.p₁))) ^
+      Fintype.card (InfinitePlace E) := by
+  have : Fact D.p₀.Prime := ⟨D.prime_p₀⟩
+  have : Fact D.p₁.Prime := ⟨D.prime_p₁⟩
+  let g : ℕ → ℕ := fun q ↦
+    q ^ (Fintype.card ι).choose 2 * ∏ i ∈ Finset.range (Fintype.card ι), (q ^ (i + 1) - 1)
+  calc D.chosenGroupOrder ι
+      = ∏ w : D.auxiliaryPrimePlaces, g w.val.asIdeal.absNorm := by
+        rw [chosenGroupOrder_def, Nat.card_pi]
+        refine Finset.prod_congr rfl fun w _ ↦ ?_
+        rw [natCard_GL, w.val.natCard_residueField_adicCompletionIntegers_eq_absNorm]
+    _ = ∏ w ∈ D.auxiliaryPrimePlaces, g w.asIdeal.absNorm :=
+        Finset.prod_coe_sort D.auxiliaryPrimePlaces fun w ↦ g w.asIdeal.absNorm
+    _ = (g D.p₀ * g D.p₁) ^ Fintype.card (InfinitePlace E) :=
+        D.prod_comp_absNorm_auxiliaryPrimePlaces g
+    _ = _ := by rw [natCard_GL (ZMod D.p₀), natCard_GL (ZMod D.p₁), Nat.card_zmod, Nat.card_zmod]
+
+/-- The order of `G` is positive. -/
+theorem chosenGroupOrder_pos (ι : Type*) [Fintype ι] [DecidableEq ι] :
+    0 < D.chosenGroupOrder ι := by
+  have : Fact D.p₀.Prime := ⟨D.prime_p₀⟩
+  have : Fact D.p₁.Prime := ⟨D.prime_p₁⟩
+  rw [chosenGroupOrder_eq]
+  exact pow_pos (Nat.mul_pos Nat.card_pos Nat.card_pos) _
 
 end TauCeti.OneSidedBound.AdmissibleData
