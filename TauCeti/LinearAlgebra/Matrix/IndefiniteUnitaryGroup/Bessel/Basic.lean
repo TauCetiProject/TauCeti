@@ -63,6 +63,8 @@ products of the frame with its image under `γ`.
 * `TauCeti.map_middleGram`: `(middleGram N).map f = middleGram (f N)` for a ring map `f`.
 * `TauCeti.isUnit_splitGram`, `TauCeti.isUnit_middleGram`: the split form of an invertible middle
   block is invertible, and `middleGram N` is invertible for a unit `N`.
+* `TauCeti.val_mul_splitGram_inv_mul_conjTranspose`: `g J⁻¹ gᴴ = J⁻¹` for an isometry `g` of the
+  split form `J` of an invertible middle block.
 * `TauCeti.det_middleGram`: the determinant of `middleGram N` is `-N`.
 * `TauCeti.isHermitian_splitGram_middleGram_one`: the split form with middle Gram matrix
   `diag(1_κ, -1)` is hermitian.
@@ -285,6 +287,21 @@ theorem isUnit_splitGram {R : Type*} [Semiring R] {μ : Type*} [Fintype μ] [Dec
   obtain ⟨u, rfl⟩ := hT
   exact ⟨⟨splitGram ϱ u, splitGram ϱ ↑u⁻¹, by simp [splitGram_mul_splitGram, fromBlocks_one],
     by simp [splitGram_mul_splitGram, fromBlocks_one]⟩, rfl⟩
+
+/-- An isometry `g` of the split form `J` of an invertible middle block `T` satisfies
+`g J⁻¹ gᴴ = J⁻¹`, where `J⁻¹` is the split form of `T⁻¹`. -/
+theorem val_mul_splitGram_inv_mul_conjTranspose {R : Type*} [CommRing R] [StarRing R] {μ : Type*}
+    [Fintype μ] [DecidableEq μ] {ϱ : ℕ} {T : Matrix μ μ R} (hT : IsUnit T)
+    (g : unitaryGroupOf (splitGram ϱ T)) :
+    ((g : GL (SplitIndex ϱ μ) R) : Matrix (SplitIndex ϱ μ) (SplitIndex ϱ μ) R) *
+        (splitGram ϱ T⁻¹ *
+          ((g : GL (SplitIndex ϱ μ) R) : Matrix (SplitIndex ϱ μ) (SplitIndex ϱ μ) R)ᴴ) =
+      splitGram ϱ T⁻¹ := by
+  have hJ : (splitGram ϱ T)⁻¹ = splitGram ϱ T⁻¹ := inv_eq_right_inv <| by
+    rw [splitGram_mul_splitGram, mul_nonsing_inv _ ((isUnit_iff_isUnit_det T).1 hT),
+      fromBlocks_one, fromBlocks_one]
+  simpa only [hJ, Matrix.mul_assoc, star_eq_conjTranspose] using
+    (mem_unitaryGroupOf_iff' (isUnit_splitGram ϱ hT)).1 g.property
 
 section MiddleGram
 
