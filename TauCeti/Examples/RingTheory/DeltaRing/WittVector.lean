@@ -14,8 +14,8 @@ public import TauCeti.RingTheory.DeltaRing.WittVector
 /-!
 # Checks for `δ`-rings and Witt vectors
 
-Checks for the cofree `δ`-ring `W(R)` (`TauCeti.instDeltaRingWittVector` and
-`TauCeti.WittVector.deltaLift`), over coefficient rings both with and without `p`-torsion:
+Checks for the `δ`-structure on `W(R)` (`TauCeti.instDeltaRingWittVector`) and its unit
+`TauCeti.DeltaRing.toWittVector`, over coefficient rings both with and without `p`-torsion:
 
 * at `p = 2`, in `W(𝔽₂)`, `δ (V 1)` has zeroth coordinate `1`, although `p = 0` in `𝔽₂`;
 * for the `p`-torsion-free ring `ℤ` with its unique `δ`-structure, every ghost component of

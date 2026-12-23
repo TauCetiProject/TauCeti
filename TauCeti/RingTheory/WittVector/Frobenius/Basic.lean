@@ -195,13 +195,14 @@ variable {p : ℕ} [Fact p.Prime]
 variable (p) in
 open MvPolynomial in
 /-- **The Witt-vector Frobenius lifts the `p`-power map**: `p` divides `φ x - x ^ p` in `W(R)`, for
-every commutative ring `R`. For the universal Witt vector `(X₀, X₁, …)` over `ℤ[X₀, X₁, …]`, the
-ghost quotient `TauCeti.BigWitt.exists_natCast_mul_ghostPolynomial_eq` (Dwork's lemma), read on the
-powers of `p`, gives the ghost components of the quotient by `p`; ghost injectivity over
-`ℤ[X₀, X₁, …]` identifies it, and the universal Witt vector then specialises to every Witt
-vector. -/
+every commutative ring `R`. -/
 theorem isFrobeniusLift_frobenius (R : Type*) [CommRing R] :
     TauCeti.DeltaRing.IsFrobeniusLift p (frobenius : WittVector p R →+* WittVector p R) := by
+  -- For the universal Witt vector `(X₀, X₁, …)` over `ℤ[X₀, X₁, …]`, the ghost quotient
+  -- `TauCeti.BigWitt.exists_natCast_mul_ghostPolynomial_eq` (Dwork's lemma), read on the powers
+  -- of `p`, gives the ghost components of the quotient by `p`; ghost injectivity over
+  -- `ℤ[X₀, X₁, …]` identifies it, and the universal Witt vector then specialises to every Witt
+  -- vector.
   refine ⟨fun x ↦ ?_⟩
   have hp : p.Prime := Fact.out
   -- On the powers of `p`, the big ghost components of `i ↦ X_{log_p i}` are those of `(X₀, X₁, …)`.

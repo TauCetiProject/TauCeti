@@ -286,11 +286,12 @@ theorem frobenius_wittVector : frobenius p (𝕎 R) = _root_.WittVector.frobeniu
   rw [frobenius_apply, WittVector.delta_eq_deltaFun, WittVector.natCast_mul_deltaFun]
   ring
 
-/-- **The zeroth Witt coordinate of `δ x` is `x₁`**, for every commutative ring `R`: on the
-universal Witt vector, the zeroth coordinate of `p δ x = φ x - x ^ p` is
-`p x₁ = (x₀ ^ p + p x₁) - x₀ ^ p`. -/
+/-- **The zeroth Witt coordinate of `δ x` is `x₁`**: `(δ x)₀ = x₁`, for every commutative ring
+`R`. -/
 @[simp]
 theorem _root_.WittVector.coeff_zero_delta (x : 𝕎 R) : (delta p x).coeff 0 = x.coeff 1 := by
+  -- On the universal Witt vector, the zeroth coordinate of `p δ x = φ x - x ^ p` is
+  -- `p x₁ = (x₀ ^ p + p x₁) - x₀ ^ p`.
   have h := congrArg _root_.WittVector.constantCoeff
     (frobenius_sub_pow (p := p) (_root_.WittVector.mk p (X : ℕ → MvPolynomial ℕ ℤ)))
   simp only [frobenius_wittVector, map_sub, map_pow, map_mul, map_natCast,
@@ -300,12 +301,13 @@ theorem _root_.WittVector.coeff_zero_delta (x : 𝕎 R) : (delta p x).coeff 0 = 
     ← mul_left_cancel₀ (Nat.cast_ne_zero.2 hp.out.ne_zero) h, aeval_X]
 
 /-- **Teichmüller representatives have rank one**: `δ [x] = 0` in `W(R)`, for every commutative
-ring `R`. Over `ℤ[X]`, the ghost components of `φ [X]` and `[X] ^ p` are both `X ^ p ^ (n + 1)`,
-so `p δ [X] = φ [X] - [X] ^ p = 0`, and `p` is a nonzerodivisor of `W(ℤ[X])`; then `[x]` is the
-image of `[X]` under the coefficient map `X ↦ x`. -/
+ring `R`. -/
 @[simp]
 theorem delta_teichmuller_wittVector (x : R) :
     delta p (_root_.WittVector.teichmuller p x) = 0 := by
+  -- Over `ℤ[X]`, the ghost components of `φ [X]` and `[X] ^ p` are both `X ^ p ^ (n + 1)`, so
+  -- `p δ [X] = φ [X] - [X] ^ p = 0`, and `p` is a nonzerodivisor of `W(ℤ[X])`; then `[x]` is the
+  -- image of `[X]` under the coefficient map `X ↦ x`.
   have hA : (p : MvPolynomial Unit ℤ) ∈ nonZeroDivisors _ :=
     natCast_mem_nonZeroDivisors hp.out.ne_zero
   have hX : delta p (_root_.WittVector.teichmuller p (X () : MvPolynomial Unit ℤ)) = 0 := by
@@ -328,15 +330,16 @@ namespace WittVector
 open _root_.WittVector
 
 /-- On the universal Witt vector `u = (X₀, X₁, …)`, the polynomial `(δ u)ₙ - Xₙ₊₁` only involves
-the variables `X₀, …, Xₙ`. Writing `Dᵢ = (δ u)ᵢ`, the `n`-th ghost component of
-`p δ u = φ u - u ^ p` reads `∑_{i ≤ n} p ^ (i + 1) Dᵢ ^ p ^ (n - i) = w_{n+1}(u) - wₙ(u) ^ p`, in
-which `p ^ (n + 1) (Dₙ - Xₙ₊₁)` is a polynomial in `X₀, …, Xₙ` by induction; and `p ^ (n + 1)` is
-a nonzerodivisor on polynomials over `ℤ`. Evaluated at the coordinates of a Witt vector `x`
+the variables `X₀, …, Xₙ`. Evaluated at the coordinates of a Witt vector `x`
 (`WittVector.coeff_delta_eq_aeval`), this expresses `(δ x)ₙ - xₙ₊₁` as an integer polynomial in
 `x₀, …, xₙ`. -/
 theorem coeff_delta_mk_X_sub_mem_supported (n : ℕ) :
     (delta p (mk p (X : ℕ → MvPolynomial ℕ ℤ))).coeff n - X (n + 1) ∈
       supported ℤ (Set.Iic n) := by
+  -- Writing `Dᵢ = (δ u)ᵢ`, the `n`-th ghost component of `p δ u = φ u - u ^ p` reads
+  -- `∑_{i ≤ n} p ^ (i + 1) Dᵢ ^ p ^ (n - i) = w_{n+1}(u) - wₙ(u) ^ p`, in which
+  -- `p ^ (n + 1) (Dₙ - Xₙ₊₁)` is a polynomial in `X₀, …, Xₙ` by induction; and `p ^ (n + 1)` is a
+  -- nonzerodivisor on polynomials over `ℤ`.
   induction n using Nat.strong_induction_on with
   | _ n ih =>
   set u := mk p (X : ℕ → MvPolynomial ℕ ℤ)
