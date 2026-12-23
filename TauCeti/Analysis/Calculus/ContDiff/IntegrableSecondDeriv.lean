@@ -57,9 +57,9 @@ theorem contDiffOn_one_Icc_of_intervalIntegrable_deriv_deriv
   have hVeq : ∀ t ∈ Ioo a b, V t = deriv f t := by
     intro t ht
     have hsub : uIcc ((a + b) / 2) t ⊆ Ioo a b := ordConnected_Ioo.uIcc_subset hm ht
-    have hFTC := intervalIntegral.integral_eq_sub_of_hasDerivAt (f := deriv f)
-      (f' := deriv (deriv f)) (a := (a + b) / 2) (b := t)
-      (fun s hs ↦ (hd.differentiableAt (isOpen_Ioo.mem_nhds (hsub hs))).hasDerivAt)
+    have hFTC := intervalIntegral.integral_deriv_eq_sub (f := deriv f)
+      (a := (a + b) / 2) (b := t)
+      (fun s hs ↦ hd.differentiableAt (isOpen_Ioo.mem_nhds (hsub hs)))
       (hi.mono_set (by
         rw [uIcc_of_le hab.le]
         exact hsub.trans Ioo_subset_Icc_self))

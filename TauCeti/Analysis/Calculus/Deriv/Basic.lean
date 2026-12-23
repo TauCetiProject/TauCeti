@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Calculus.Deriv.Basic
 import Mathlib.Tactic.Linarith
 
 /-!
-# Derivatives of functions of one variable
+# Total derivative and derivative of a function of one variable
 
 For a function `f : 𝕜 → F`, the total derivative `fderiv 𝕜 f x` is
 `toSpanSingleton 𝕜 (deriv f x)`, so it vanishes exactly when `deriv f x` does.
@@ -18,17 +18,11 @@ For a map from `ℝ` with a right derivative, the linear-approximation error and
 from the base point admit bounds on a common right interval. These bounds allow comparison of
 nearby secants using the derivative.
 
-A derivative within `[a, b]` at a point with room to its right or left gives the corresponding
-one-sided derivative for any function agreeing on that interval.
-
 ## Main results
 
 * `TauCeti.fderiv_eq_zero_iff_deriv_eq_zero`: `fderiv 𝕜 f x = 0` if and only if `deriv f x = 0`.
 * `HasDerivWithinAt.exists_pos_norm_sub_smul_le_and_norm_sub_le`: a right derivative gives
   simultaneous bounds on the linear-approximation error and the displacement.
-* `HasDerivWithinAt.Ici_of_eqOn_Icc`, `HasDerivWithinAt.Iic_of_eqOn_Icc`: transfer the right
-  derivative at a point of `[a, b)` and the left derivative at a point of `(a, b]` to a function
-  agreeing on `[a, b]`.
 -/
 
 public section
@@ -69,25 +63,3 @@ theorem HasDerivWithinAt.exists_pos_norm_sub_smul_le_and_norm_sub_le {γ : ℝ �
   have hn := norm_le_insert' (γ s - γ x) ((s - x) • v)
   rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg hsx] at hn
   nlinarith
-
-namespace HasDerivWithinAt
-
-open Set
-
-variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {f g : ℝ → F} {a b : ℝ} {v : F}
-
-/-- At a point of `[a, b)`, a derivative within `[a, b]` transfers to the right derivative of
-any function agreeing on the interval. -/
-theorem Ici_of_eqOn_Icc {x : ℝ} (hg : HasDerivWithinAt g v (Icc a b) x) (hx : x ∈ Ico a b)
-    (h : EqOn f g (Icc a b)) : HasDerivWithinAt f v (Ici x) x :=
-  (hg.congr (fun _ hy ↦ h hy) (h (Ico_subset_Icc_self hx))).mono_of_mem_nhdsWithin
-    (Icc_mem_nhdsGE_of_mem hx)
-
-/-- At a point of `(a, b]`, a derivative within `[a, b]` transfers to the left derivative of
-any function agreeing on the interval. -/
-theorem Iic_of_eqOn_Icc {x : ℝ} (hg : HasDerivWithinAt g v (Icc a b) x) (hx : x ∈ Ioc a b)
-    (h : EqOn f g (Icc a b)) : HasDerivWithinAt f v (Iic x) x :=
-  (hg.congr (fun _ hy ↦ h hy) (h (Ioc_subset_Icc_self hx))).mono_of_mem_nhdsWithin
-    (Icc_mem_nhdsLE_of_mem hx)
-
-end HasDerivWithinAt

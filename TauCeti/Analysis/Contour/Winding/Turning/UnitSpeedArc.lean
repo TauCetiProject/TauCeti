@@ -35,8 +35,7 @@ variable {a b t : ℝ} {γ : ℝ → ℂ}
 
 /-- The second derivative of a planar curve of unit speed with interval-integrable signed
 curvature is interval integrable. -/
-theorem DifferentiableOn.intervalIntegrable_deriv_deriv_of_norm_deriv_eq_one
-    (hd : DifferentiableOn ℝ (deriv γ) (Ioo a b)) (hab : a ≤ b)
+theorem TauCeti.intervalIntegrable_deriv_deriv_of_norm_deriv_eq_one (hab : a ≤ b)
     (hunit : ∀ t ∈ Ioo a b, ‖deriv γ t‖ = 1)
     (hk : IntervalIntegrable (fun t ↦ (deriv (deriv γ) t * conj (deriv γ t)).im) volume a b) :
     IntervalIntegrable (deriv (deriv γ)) volume a b := by
@@ -44,7 +43,7 @@ theorem DifferentiableOn.intervalIntegrable_deriv_deriv_of_norm_deriv_eq_one
   refine Integrable.mono' (Integrable.abs hk) (aestronglyMeasurable_deriv (deriv γ) _) ?_
   refine (ae_restrict_iff' measurableSet_Ioo).2 (Filter.Eventually.of_forall fun s hs ↦ ?_)
   have hmem := isOpen_Ioo.mem_nhds hs
-  exact ((hd.differentiableAt hmem).norm_deriv_eq_abs_im_of_eventually_norm_eq_one
+  exact (TauCeti.norm_deriv_eq_abs_im_of_eventually_norm_eq_one
     (Filter.eventually_of_mem hmem hunit)).le
 
 /-- A planar arc, continuous on `[a, b]` with differentiable unit velocity in `(a, b)` and
@@ -70,7 +69,7 @@ theorem ContinuousOn.exists_contDiff_one_eqOn_Icc_of_norm_deriv_eq_one
     (differentiableAt_of_deriv_ne_zero
       (norm_ne_zero_iff.mp ((hunit s hs).trans_ne one_ne_zero))).differentiableWithinAt
   obtain ⟨G, hG, hGγ⟩ := hc.exists_contDiff_one_eqOn_Icc_of_intervalIntegrable_deriv_deriv hf hd
-    (hd.intervalIntegrable_deriv_deriv_of_norm_deriv_eq_one hab.le hunit hk)
+    (TauCeti.intervalIntegrable_deriv_deriv_of_norm_deriv_eq_one hab.le hunit hk)
   refine ⟨G, hG, hGγ, fun t ht ↦ ?_⟩
   have hcont : Continuous fun s ↦ ‖deriv G s‖ := (hG.continuous_deriv le_rfl).norm
   have hIoo : EqOn (fun s ↦ ‖deriv G s‖) (fun _ ↦ (1 : ℝ)) (Ioo a b) := fun s hs ↦ by
