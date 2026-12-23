@@ -34,6 +34,14 @@ trace-zero matrices.
 * `TauCeti.Lie.CartanInvolution.specialLinear`: the Cartan involution datum of `SL(n, ℝ)`.
 * `TauCeti.Lie.specialLinearLieEquiv`: the Lie algebra of `SL(n, ℝ)` is `𝔰𝔩(n, ℝ)`.
 
+## Main results
+
+* `TauCeti.Lie.isRealReductive_specialLinearGroup`: `SL(n, ℝ)` is real reductive.
+* `TauCeti.Lie.range_lieHom_specialLinear`: the differential of the inclusion into `GL(n, ℝ)` has
+  the trace-zero matrices as its range.
+* `TauCeti.Lie.coe_specialLinearLieEquiv`: `TauCeti.Lie.specialLinearLieEquiv` is this differential.
+* `TauCeti.Lie.exp_specialLinearLieEquiv`: the exponential of `SL(n, ℝ)` is the matrix exponential.
+
 ## References
 
 * A. W. Knapp, *Lie Groups Beyond an Introduction*, 2nd ed., Chapter VI.
@@ -120,7 +128,7 @@ variable [FiniteDimensional ℝ E]
 
 /-- The differential of the inclusion of `SL(n, ℝ)` into `GL(n, ℝ)` has the trace-zero matrices as
 its range. -/
-private theorem range_lieHom_specialLinear :
+theorem range_lieHom_specialLinear :
     ((FiniteCartanMatrixModel.specialLinear n).lieHom I).range =
       LieAlgebra.SpecialLinear.sl (Fin n) ℝ := by
   have := I.t2Space_of_lieGroup (G := SpecialLinearGroup (Fin n) ℝ) ∞
@@ -156,7 +164,9 @@ def specialLinearLieEquiv : LeftInvariantDerivation I (SpecialLinearGroup (Fin n
     (FiniteCartanMatrixModel.specialLinear n).lieHom_injective).trans
       (LieEquiv.ofEq _ _ (congrArg _ (range_lieHom_specialLinear I n)))
 
-private theorem coe_specialLinearLieEquiv
+/-- The matrix of an element of the Lie algebra of `SL(n, ℝ)` is its image under the differential
+of the inclusion into `GL(n, ℝ)`. -/
+theorem coe_specialLinearLieEquiv
     (X : LeftInvariantDerivation I (SpecialLinearGroup (Fin n) ℝ)) :
     (specialLinearLieEquiv I n X : Matrix (Fin n) (Fin n) ℝ) =
       (FiniteCartanMatrixModel.specialLinear n).lieHom I X := by

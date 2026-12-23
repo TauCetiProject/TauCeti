@@ -10,10 +10,10 @@ public import TauCeti.Geometry.Lie.RealReductive.Basic
 public import Mathlib.Geometry.Convex.Cone.Pointed
 import Mathlib.Analysis.Convex.Cone.Dual
 import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Center
+import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Regular
 import TauCeti.Geometry.Lie.Adjoint.Exponential.Formula
 import TauCeti.Geometry.Lie.RealReductive.Iwasawa.Model
 import TauCeti.Geometry.Lie.RealReductive.Polar
-import TauCeti.LinearAlgebra.Dual.Chamber
 
 /-!
 # Iwasawa data of a real reductive group
@@ -30,7 +30,7 @@ the positive restricted root spaces. A triple `(K, A, N)` of subgroups is an **I
 (`TauCeti.Lie.IsIwasawaTriple`) when it comes from Iwasawa data, with `A = exp 𝔞`.
 
 The positive system is given by a regular element of `𝔞`. By
-`TauCeti.Lie.CartanInvolution.exists_eq_setOf_restrictedRoots_pos_iff` this is the same as a choice
+`LieEquiv.exists_eq_setOf_restrictedRoots_pos_iff` this is the same as a choice
 of one of `μ`, `-μ` for every restricted root `μ` for which the closed positive chamber spans `𝔞`.
 The remaining expected properties of the data are proved here: `𝔨 ∩ 𝔞 = 0`, the exponential is
 injective on `𝔞`, the restricted roots are stable under negation, exactly one of `μ` and `-μ` is
@@ -51,8 +51,6 @@ valid for every admissible `N`.
 
 * `TauCeti.Lie.IwasawaData.isSolvable_𝔞_sup_𝔫`: the Lie subalgebra `𝔞 + 𝔫` is solvable.
 * `TauCeti.Lie.IwasawaData.isNilpotent_𝔫`: the Lie algebra `𝔫` of `N` is nilpotent.
-* `TauCeti.Lie.CartanInvolution.exists_eq_setOf_restrictedRoots_pos_iff`: the two descriptions of a
-  positive system.
 
 ## References
 
@@ -104,22 +102,6 @@ structure IwasawaData (I : ModelWithCorners ℝ E H) (G : Type*) [TopologicalSpa
 variable {I : ModelWithCorners ℝ E H} {G : Type*} [TopologicalSpace G] [ChartedSpace H G]
   [Group G] [LieGroup I ∞ G] [T2Space G]
 
-/-- **Two descriptions of a positive system.** A set `P` of restricted roots of a maximal abelian
-subspace `𝔞` of `𝔭` is the set of roots positive at a regular element of `𝔞` exactly when it
-contains `μ` or `-μ` for every restricted root `μ` and the closed chamber `{X | ∀ μ ∈ P, 0 ≤ μ X}`
-spans `𝔞`. -/
-theorem CartanInvolution.exists_eq_setOf_restrictedRoots_pos_iff (θ : CartanInvolution I G)
-    {𝔞 : Submodule ℝ (LeftInvariantDerivation I G)} (h𝔞 : 𝔞 ≤ θ.differential.cartanP)
-    {P : Set (Dual ℝ 𝔞)} (hP : P ⊆ 𝔞.restrictedRoots) :
-    (∃ H₀ : 𝔞, (∀ μ ∈ 𝔞.restrictedRoots, μ H₀ ≠ 0) ∧ P = {μ ∈ 𝔞.restrictedRoots | 0 < μ H₀}) ↔
-      (∀ μ ∈ 𝔞.restrictedRoots, μ ∈ P ∨ -μ ∈ P) ∧
-        Submodule.span ℝ {X : 𝔞 | ∀ μ ∈ P, 0 ≤ μ X} = ⊤ :=
-  have := finiteDimensional_leftInvariantDerivation (I := I) (G := G)
-    BoundarylessManifold.isInteriorPoint
-  exists_eq_setOf_pos_iff Submodule.finite_restrictedRoots
-    (fun _ hμ ↦ (Submodule.mem_restrictedRoots.1 hμ).1)
-    (fun _ hμ ↦ (LieEquiv.neg_mem_restrictedRoots_iff h𝔞).2 hμ) hP
-
 namespace IwasawaData
 
 variable (D : IwasawaData I G)
@@ -149,6 +131,7 @@ def A : Subgroup G where
 
 theorem coe_A : (D.A : Set G) = lieExp (I := I) '' D.𝔞 := (rfl)
 
+@[simp]
 theorem mem_A {g : G} : g ∈ D.A ↔ ∃ X ∈ D.𝔞, lieExp X = g := Iff.rfl
 
 theorem lieExp_mem_A {X : LeftInvariantDerivation I G} (hX : X ∈ D.𝔞) : lieExp X ∈ D.A :=
@@ -260,7 +243,9 @@ theorem chamber_subset : (D.chamber : Set (LeftInvariantDerivation I G)) ⊆ D.�
 /-- The closed positive chamber spans `𝔞`. -/
 theorem span_chamber :
     Submodule.span ℝ (D.chamber : Set (LeftInvariantDerivation I G)) = D.𝔞 := by
-  have h := ((D.cartan.exists_eq_setOf_restrictedRoots_pos_iff D.isMaximalAbelianInP.le_cartanP
+  have := finiteDimensional_leftInvariantDerivation (I := I) (G := G)
+    BoundarylessManifold.isInteriorPoint
+  have h := ((LieEquiv.exists_eq_setOf_restrictedRoots_pos_iff D.isMaximalAbelianInP.le_cartanP
     D.positiveRestrictedRoots_subset).1 D.exists_regular).2
   rw [chamber, PointedCone.coe_map, Submodule.span_image]
   exact (congrArg _ h).trans D.𝔞.map_subtype_top
