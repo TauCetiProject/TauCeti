@@ -61,12 +61,22 @@ theorem nahmIntegralModel_le_iff {B : Subring R} :
   simp [nahmIntegralModel_def, Subring.closure_le, Set.insert_subset_iff,
     Set.union_subset_iff, Set.range_subset_iff]
 
+/-- Forming the model commutes with arbitrary coefficient maps, including field embeddings. -/
+theorem map_nahmIntegralModel (f : R →+* S) :
+    (nahmIntegralModel s hΔ).map f =
+      nahmIntegralModel (s.map f) (Δ := Δ) (by simpa using hΔ.map f) := by
+  have hc : (s.map f).coord = _ := funext (coord_map f s)
+  simp only [nahmIntegralModel_def, RingHom.map_closure, Set.image_insert_eq, Set.image_union,
+    ← Set.range_comp, Function.comp_def, hΔ.map_ringInverse, map_natCast,
+    s.isUnit_nahmDiscriminant.map_ringInverse, hc, nahmDiscriminant_map,
+    Units.coe_map, Units.coe_map_inv, MonoidHom.coe_ofClass]
+
 namespace nahmIntegralModel
 
-theorem inverse_mem : Ring.inverse (Δ : R) ∈ nahmIntegralModel s hΔ :=
+theorem ringInverse_natCast_mem : Ring.inverse (Δ : R) ∈ nahmIntegralModel s hΔ :=
   ((nahmIntegralModel_le_iff s hΔ).mp le_rfl).1
 
-theorem inverse_discriminant_mem :
+theorem ringInverse_nahmDiscriminant_mem :
     Ring.inverse (nahmDiscriminant A s.coord) ∈ nahmIntegralModel s hΔ :=
   ((nahmIntegralModel_le_iff s hΔ).mp le_rfl).2.1
 
@@ -78,7 +88,7 @@ theorem inv_coord_mem (i : ι) : (↑(s.coord i)⁻¹ : R) ∈ nahmIntegralModel
 
 /-- The arithmetic denominator is a unit already in the model. -/
 theorem isUnit_natCast : IsUnit (Δ : nahmIntegralModel s hΔ) := by
-  refine IsUnit.of_mul_eq_one ⟨_, inverse_mem s hΔ⟩ ?_
+  refine IsUnit.of_mul_eq_one ⟨_, ringInverse_natCast_mem s hΔ⟩ ?_
   exact Subtype.ext (Ring.mul_inverse_cancel _ hΔ)
 
 /-- The original solution with coefficients restricted to its integral model. -/
@@ -93,7 +103,7 @@ noncomputable def solution : NondegenerateNahmSolution A ε (nahmIntegralModel s
   { coord := z
     signedNahmEq := (signedNahmEq_map_iff B.subtype_injective).mp (hz.symm ▸ s.signedNahmEq)
     isUnit_nahmDiscriminant := by
-      refine IsUnit.of_mul_eq_one ⟨_, inverse_discriminant_mem s hΔ⟩ ?_
+      refine IsUnit.of_mul_eq_one ⟨_, ringInverse_nahmDiscriminant_mem s hΔ⟩ ?_
       apply B.subtype_injective
       rw [map_mul, map_one, ← nahmDiscriminant_map, hz]
       exact Ring.mul_inverse_cancel _ s.isUnit_nahmDiscriminant }
@@ -114,16 +124,6 @@ theorem solution_map_subtype : (solution s hΔ).map (nahmIntegralModel s hΔ).su
   ext i
   simp
 
-/-- Forming the model commutes with arbitrary coefficient maps, including field embeddings. -/
-theorem map_eq (f : R →+* S) :
-    (nahmIntegralModel s hΔ).map f =
-      nahmIntegralModel (s.map f) (Δ := Δ) (by simpa using hΔ.map f) := by
-  have hc : (s.map f).coord = _ := funext (coord_map f s)
-  simp only [nahmIntegralModel_def, RingHom.map_closure, Set.image_insert_eq, Set.image_union,
-    ← Set.range_comp, Function.comp_def, hΔ.map_ringInverse, map_natCast,
-    s.isUnit_nahmDiscriminant.map_ringInverse, hc, nahmDiscriminant_map,
-    Units.coe_map, Units.coe_map_inv, MonoidHom.coe_ofClass]
-
 /-- Containment requires only existence of a descent and invertibility of the denominator. -/
 theorem le_iff_exists_solution {B : Subring R} :
     nahmIntegralModel s hΔ ≤ B ↔ IsUnit (Δ : B) ∧
@@ -136,10 +136,11 @@ theorem le_iff_exists_solution {B : Subring R} :
       (solution s hΔ).map (Subring.inclusion h), ?_⟩
     rw [← map_comp, hj, solution_map_subtype]
   · rintro ⟨hu, t, ht⟩
-    rw [← ht, ← map_eq t hu B.subtype]
+    rw [← ht, ← map_nahmIntegralModel t hu B.subtype]
     exact Subring.map_le_iff_le_comap.mpr fun x _ ↦ x.property
 
-/-- The descended point is unique because the inclusion is injective. -/
+/-- A subring `B` contains the integral model exactly when `Δ` is a unit in `B` and
+`s` descends to a unique nondegenerate solution over `B`. -/
 theorem le_iff_existsUnique_solution {B : Subring R} :
     nahmIntegralModel s hΔ ≤ B ↔ IsUnit (Δ : B) ∧
       ∃! t : NondegenerateNahmSolution A ε B, t.map B.subtype = s := by
@@ -161,14 +162,14 @@ private theorem mem_of_dvd_iff (hd : Δ ∣ Δ') {x : R} :
   have hb : B ≤ C := fun _ hx ↦ Subring.subset_closure (Set.mem_insert_of_mem _ hx)
   have he : nahmIntegralModel s hΔ' = C := by
     apply le_antisymm
-    · refine (nahmIntegralModel_le_iff s hΔ').mpr ⟨?_, hb (inverse_discriminant_mem s hΔ),
+    · refine (nahmIntegralModel_le_iff s hΔ').mpr ⟨?_, hb (ringInverse_nahmDiscriminant_mem s hΔ),
         fun i ↦ hb (coord_mem s hΔ i), fun i ↦ hb (inv_coord_mem s hΔ i)⟩
       rw [Ring.inverse_of_isUnit hΔ']
       exact Subring.subset_closure (Set.mem_insert _ _)
     · apply Subring.closure_le.mpr
       refine Set.insert_subset_iff.mpr ⟨?_, mono s hΔ hΔ' hd⟩
       rw [← Ring.inverse_of_isUnit hΔ']
-      exact inverse_mem s hΔ'
+      exact ringInverse_natCast_mem s hΔ'
   rw [he]
   exact B.mem_closure_insert_inv_iff (z := hΔ'.unit) (natCast_mem B Δ')
     fun a ha ↦ ⟨a, ha, mul_comm _ _⟩
@@ -198,21 +199,25 @@ section Evaluation
 
 open NahmCoordinateRing (eval)
 
+private theorem ringHom_eval (f : R →+* S) (x : NahmCoordinateRing ℤ A ε) :
+    f (eval ℤ s x) = eval ℤ (s.map f) x := by
+  have hf : (f.toIntAlgHom : R →+* S) = f :=
+    RingHom.ext fun y ↦ RingHom.toIntAlgHom_apply f y
+  simpa only [AlgHom.comp_apply, RingHom.toIntAlgHom_apply, hf] using
+    DFunLike.congr_fun (NahmCoordinateRing.comp_eval f.toIntAlgHom s) x
+
 /-- Integral evaluation followed by inclusion agrees with evaluation in the ambient ring. -/
 @[simp]
 theorem coe_eval (x : NahmCoordinateRing ℤ A ε) :
     (eval ℤ (solution s hΔ) x : R) = eval ℤ s x := by
-  have h := NahmCoordinateRing.comp_eval (nahmIntegralModel s hΔ).subtype.toIntAlgHom
-    (solution s hΔ)
-  exact (DFunLike.congr_fun h x).trans
-    (congrArg (fun u ↦ eval ℤ u x) (solution_map_subtype s hΔ))
+  rw [← Subring.subtype_apply, ringHom_eval, solution_map_subtype]
 
 /-- Without extra denominators the model is exactly the image of the universal coordinate
 ring under evaluation. -/
 theorem eq_range_eval :
     nahmIntegralModel s (Δ := 1) (by simp) = (eval ℤ s).toRingHom.range := by
   apply le_antisymm
-  · have h := map_eq (NahmCoordinateRing.solution ℤ A ε) (Δ := 1) (by simp)
+  · have h := map_nahmIntegralModel (NahmCoordinateRing.solution ℤ A ε) (Δ := 1) (by simp)
       (eval ℤ s).toRingHom
     rw [AlgHom.toRingHom_eq_coe, NahmCoordinateRing.solution_map_eval] at h
     rw [← h]
@@ -267,7 +272,7 @@ noncomputable def map : nahmIntegralModel s hΔ →+* nahmIntegralModel t hu :=
   f.restrict _ _ fun x hx ↦ by
     have h : IsUnit (Δ : S) := by simpa using hΔ.map f
     apply mono t h hu hd
-    rw [← ht, ← map_eq s hΔ f]
+    rw [← ht, ← map_nahmIntegralModel s hΔ f]
     exact Subring.mem_map.mpr ⟨x, hx, rfl⟩
 
 @[simp]
@@ -301,9 +306,7 @@ theorem solution_map : (solution s hΔ).map (map s hΔ hu f ht hd) = solution t 
 theorem map_eval (x : NahmCoordinateRing ℤ A ε) :
     map s hΔ hu f ht hd (NahmCoordinateRing.eval ℤ (solution s hΔ) x) =
       NahmCoordinateRing.eval ℤ (solution t hu) x := by
-  have h := NahmCoordinateRing.comp_eval (map s hΔ hu f ht hd).toIntAlgHom (solution s hΔ)
-  exact (DFunLike.congr_fun h x).trans
-    (congrArg (fun u ↦ NahmCoordinateRing.eval ℤ u x) (solution_map s hΔ hu f ht hd))
+  rw [ringHom_eval, solution_map]
 
 /-- Transport of the doubled integral Bloch class under the same map of models. -/
 -- Give the model-specific target priority over the general signed-equation map rule.

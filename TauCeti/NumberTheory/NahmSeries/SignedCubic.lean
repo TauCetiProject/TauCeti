@@ -39,7 +39,8 @@ theorem coe_unit : (unit hz : R) = z :=
 theorem coe_inv_unit : (↑(unit hz)⁻¹ : R) = 1 - z ^ 2 :=
   (rfl)
 
-/-- The cubic gives the formal sign for the one-by-one matrix with entry three. -/
+/-- A root of `z³ - z + 1 = 0` solves the signed Nahm equation `1 - z = -z³` for the
+one-by-one matrix with entry three. -/
 theorem signedNahmEq :
     SignedNahmEq !![(3 : ℤ)] (nahmSign !![(3 : ℤ)]) (fun _ ↦ unit hz) := by
   rw [signedNahmEq_iff]
@@ -49,16 +50,17 @@ theorem signedNahmEq :
   linear_combination hz
 
 /-- Polynomial expression for the Nahm discriminant, valid even in characteristic 23. -/
-theorem discriminant :
+theorem nahmDiscriminant_unit :
     nahmDiscriminant !![(3 : ℤ)] (fun _ ↦ unit hz) = -z ^ 2 - z - 2 := by
   rw [nahmDiscriminant_of_unique]
   norm_num [zpow_neg, zpow_ofNat]
   linear_combination (2 * z ^ 4 - 3 * z ^ 3 - 4 * z ^ 2 + 4 * z + 5) * hz
 
-/-- The numerator of the inverse discriminant clears the denominator 23. -/
-theorem discriminant_mul :
+/-- The Nahm discriminant times `2z² + 3z - 9` equals 23, so the discriminant is a unit
+whenever 23 is a unit. -/
+theorem nahmDiscriminant_unit_mul :
     nahmDiscriminant !![(3 : ℤ)] (fun _ ↦ unit hz) * (2 * z ^ 2 + 3 * z - 9) = 23 := by
-  rw [discriminant]
+  rw [nahmDiscriminant_unit]
   linear_combination (-2 * z - 5) * hz
 
 variable (h : IsUnit (23 : R))
@@ -68,20 +70,20 @@ def solution : NondegenerateNahmSolution !![(3 : ℤ)]
     (nahmSign !![(3 : ℤ)]) R where
   coord _ := unit hz
   signedNahmEq := signedNahmEq hz
-  isUnit_nahmDiscriminant := isUnit_of_dvd_unit ⟨_, (discriminant_mul hz).symm⟩ h
+  isUnit_nahmDiscriminant := isUnit_of_dvd_unit ⟨_, (nahmDiscriminant_unit_mul hz).symm⟩ h
 
 @[simp]
-theorem solution_coord (i : Fin 1) : (solution hz h).coord i = unit hz :=
+theorem coord_solution (i : Fin 1) : (solution hz h).coord i = unit hz :=
   (rfl)
 
 include h in
 /-- Explicit inverse discriminant in the coefficient ring. -/
-theorem inverse_discriminant :
+theorem ringInverse_nahmDiscriminant_unit :
     Ring.inverse (nahmDiscriminant !![(3 : ℤ)] (fun _ ↦ unit hz)) =
       (2 * z ^ 2 + 3 * z - 9) * Ring.inverse (23 : R) := by
-  rw [Ring.inverse_of_isUnit (isUnit_of_dvd_unit ⟨_, (discriminant_mul hz).symm⟩ h)]
+  rw [Ring.inverse_of_isUnit (isUnit_of_dvd_unit ⟨_, (nahmDiscriminant_unit_mul hz).symm⟩ h)]
   apply Units.inv_eq_of_mul_eq_one_right
-  rw [IsUnit.unit_spec, ← mul_assoc, discriminant_mul, Ring.mul_inverse_cancel _ h]
+  rw [IsUnit.unit_spec, ← mul_assoc, nahmDiscriminant_unit_mul, Ring.mul_inverse_cancel _ h]
 
 /-- For every multiple of 23 that is invertible in the ambient ring, the model needs
 only the root and the inverse arithmetic denominator as ring generators. -/
@@ -106,7 +108,7 @@ theorem integralModel_eq {Δ : ℕ} (hΔ : IsUnit (Δ : R)) (hd : 23 ∣ Δ) :
     simp
   · rw [Subring.closure_le, Set.insert_subset_iff, Set.singleton_subset_iff]
     have hc := nahmIntegralModel.coord_mem (solution hz hR) hΔ 0
-    rw [solution_coord, coe_unit] at hc
-    exact ⟨hc, nahmIntegralModel.inverse_mem _ _⟩
+    rw [coord_solution, coe_unit] at hc
+    exact ⟨hc, nahmIntegralModel.ringInverse_natCast_mem _ _⟩
 
 end TauCeti.SignedCubic
