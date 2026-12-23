@@ -230,9 +230,14 @@ private theorem generalizedTangentCauchyRiemannOperator_complex_I_smul
   have h₂' := congrArg ((P).fiberEquiv x) (DFunLike.congr_fun h₂ v)
   simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_restrictScalars',
     fiberEquiv_linearizedCauchyRiemannOperator_apply] at h₁' h₂'
-  rw [smul_apply, map_smul, (P).fiberEquiv_I_smul, h₁', h₂', hsec, hJ,
+  -- Rewrite the left side as `D_u (J ξ) x v` and the right side as `J (D_u ξ x v)`.
+  rw [h₂', hsec, smul_apply, map_smul, (P).fiberEquiv_I_smul, h₁',
     pullbackComplexStructure_apply_apply]
-  exact ContinuousLinearMap.comp_apply (J.toEndomorphism (u x)) _ v
+  -- These agree by `hJ`. The composition in `hJ` is evaluated by `comp_apply` as a term because
+  -- `rw` cannot match it: the fibre of `u*TN` at `x` and `T_(u x) N` are the same space only after
+  -- unfolding the pullback bundle.
+  exact (DFunLike.congr_fun hJ v).trans
+    (ContinuousLinearMap.comp_apply (J.toEndomorphism (u x)) _ v)
 
 variable (G)
 
