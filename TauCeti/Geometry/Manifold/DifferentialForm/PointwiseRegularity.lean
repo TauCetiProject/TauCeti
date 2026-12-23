@@ -23,14 +23,19 @@ linear maps between two trivial bundles; the predicates always use the former.
 ## Main definitions and results
 
 * `TauCeti.RoughForm.IsMDifferentiableAt`, `TauCeti.RoughForm.IsContMDiffAt`: the two predicates.
-* `TauCeti.RoughForm.IsMDifferentiableAt.apply_one`: a differentiable one-form takes differentiable
-  values on differentiable vector fields.
+* `TauCeti.RoughForm.IsContMDiffAt.isMDifferentiableAt`: a `C^n` form with `n ≠ 0` is
+  differentiable.
+* `TauCeti.RoughForm.IsMDifferentiableAt.clm_compContinuousAlternatingMap`: a differentiable
+  family of continuous linear maps on the coefficients takes a differentiable form to one.
+* `TauCeti.RoughForm.IsMDifferentiableAt.apply_vectorField`: a differentiable form takes
+  differentiable values on differentiable vector fields;
+  `TauCeti.RoughForm.IsMDifferentiableAt.apply_one` is the case of a one-form.
 -/
 
 public section
 
 open Bundle
-open scoped ContDiff Manifold
+open scoped ContDiff Manifold Topology
 
 namespace TauCeti
 
@@ -50,12 +55,48 @@ abbrev RoughForm.IsContMDiffAt (n : ℕ∞ω) (φ : RoughForm I M G k) (x : M) :
   ContMDiffAt I (I.prod 𝓘(ℝ, E [⋀^Fin k]→L[ℝ] G)) n
     (fun y ↦ TotalSpace.mk' (E [⋀^Fin k]→L[ℝ] G) y (φ y)) x
 
+/-- A form that is `C^n` at a point, with `n ≠ 0`, is differentiable there. -/
+theorem RoughForm.IsContMDiffAt.isMDifferentiableAt {n : ℕ∞ω} {φ : RoughForm I M G k} {x : M}
+    (hφ : φ.IsContMDiffAt n x) (hn : n ≠ 0) : φ.IsMDifferentiableAt x :=
+  ContMDiffAt.mdifferentiableAt hφ hn
+
+/-- A form agreeing near a point with a differentiable form is differentiable there. -/
+theorem RoughForm.IsMDifferentiableAt.congr_of_eventuallyEq {φ ψ : RoughForm I M G k} {x : M}
+    (hφ : φ.IsMDifferentiableAt x) (h : ∀ᶠ y in 𝓝 x, ψ y = φ y) : ψ.IsMDifferentiableAt x :=
+  MDifferentiableAt.congr_of_eventuallyEq hφ (h.mono fun y hy ↦ congrArg (TotalSpace.mk' _ y) hy)
+
+/-- The difference of two differentiable forms is differentiable. -/
+theorem RoughForm.IsMDifferentiableAt.sub {φ ψ : RoughForm I M G k} {x : M}
+    (hφ : φ.IsMDifferentiableAt x) (hψ : ψ.IsMDifferentiableAt x) :
+    (φ - ψ).IsMDifferentiableAt x :=
+  mdifferentiableAt_sub_section hφ hψ
+
+/-- Composing the values of a differentiable form with a differentiable family of continuous linear
+maps on the coefficients gives a differentiable form. -/
+theorem RoughForm.IsMDifferentiableAt.clm_compContinuousAlternatingMap {G' : Type*}
+    [NormedAddCommGroup G'] [NormedSpace ℝ G'] {φ : RoughForm I M G k} {L : M → G →L[ℝ] G'} {x : M}
+    (hφ : φ.IsMDifferentiableAt x) (hL : MDifferentiableAt I 𝓘(ℝ, G →L[ℝ] G') L x) :
+    RoughForm.IsMDifferentiableAt (I := I)
+      (fun y ↦ (L y).compContinuousAlternatingMap (φ y)) x := by
+  rw [RoughForm.IsMDifferentiableAt, mdifferentiableAt_continuousAlternatingMap_bundle] at hφ ⊢
+  have hL' := hL.compContinuousAlternatingMapCLM (F₁ := E) (ι := Fin k)
+  refine ⟨mdifferentiableAt_id,
+    (hL'.clm_apply hφ.2).congr_of_eventuallyEq (.of_forall fun y ↦ ?_)⟩
+  ext v
+  simp [ContinuousAlternatingMap.inCoordinates]
+
+/-- A differentiable form evaluated on differentiable vector fields is differentiable. -/
+theorem RoughForm.IsMDifferentiableAt.apply_vectorField {φ : RoughForm I M G k} {x : M}
+    (hφ : φ.IsMDifferentiableAt x) {V : Fin k → Π y : M, TangentSpace I y}
+    (hV : ∀ i, MDiffAt (T% (V i)) x) :
+    MDifferentiableAt I 𝓘(ℝ, G) (fun y ↦ φ y (V · y)) x :=
+  (Bundle.Trivial.mdifferentiableAt_mk_iff.1
+    (MDifferentiableAt.continuousAlternatingMap_bundle_apply (b := id) hφ hV)).2
+
 /-- A differentiable one-form evaluated on a differentiable vector field is differentiable. -/
 theorem RoughForm.IsMDifferentiableAt.apply_one {φ : RoughForm I M G 1} {x : M}
     (hφ : φ.IsMDifferentiableAt x) {Y : Π x : M, TangentSpace I x} (hY : MDiffAt (T% Y) x) :
-    MDifferentiableAt I 𝓘(ℝ, G) (fun y ↦ φ y ![Y y]) x := by
-  have h := MDifferentiableAt.continuousAlternatingMap_bundle_apply (b := id) hφ
-    (v := fun (i : Fin 1) y ↦ ![Y y] i) (by intro i; fin_cases i; exact hY)
-  exact (Bundle.Trivial.mdifferentiableAt_mk_iff.1 h).2
+    MDifferentiableAt I 𝓘(ℝ, G) (fun y ↦ φ y ![Y y]) x :=
+  hφ.apply_vectorField (V := fun i y ↦ ![Y y] i) fun i ↦ by fin_cases i; exact hY
 
 end TauCeti

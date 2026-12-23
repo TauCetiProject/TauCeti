@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.Gauge.ConnectionCurvatu
 public import TauCeti.Geometry.Manifold.DifferentialForm.PointwiseRegularity
 import TauCeti.Geometry.Manifold.DifferentialForm.VectorField
 import TauCeti.Geometry.Manifold.MFDeriv.ContinuousLinearMap
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LocalForm.Regularity
 import TauCeti.Geometry.Manifold.VectorField.LieBracket
 import TauCeti.Geometry.Manifold.VectorField.Regularity
 
@@ -138,12 +139,13 @@ theorem HasLocalConnectionForm.snd_curvatureOperator_eq [CompleteSpace E] [IsMan
 
 omit [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)] in
 /-- **Change of trivialization for the curvature form.** If `g` is the coordinate change from `e`
-to `e'`, then the curvature forms in the two trivializations are related by `Ω' = g Ω g⁻¹`. -/
+to `e'`, then the curvature forms in the two trivializations are related by `Ω' = g Ω g⁻¹` at a
+point where the connection form `A` in `e` is differentiable. The form `A'` in `e'` is then
+differentiable there too, by `HasLocalConnectionForm.isMDifferentiableAt_iff`. -/
 theorem HasLocalConnectionForm.connectionCurvature_eq_conj [CompleteSpace E] [IsManifold I 2 M]
     [ContMDiffVectorBundle 2 F V I] (h : e.HasLocalConnectionForm D A u)
     (h' : e'.HasLocalConnectionForm D A' u) (hu : u ∈ 𝓝 x)
     (hA : A.IsMDifferentiableAt x)
-    (hA' : A'.IsMDifferentiableAt x)
     (v w : TangentSpace I x) :
     A'.connectionCurvature x ![v, w] =
       (e.coordChangeL ℝ e' x : F →L[ℝ] F) ∘L A.connectionCurvature x ![v, w] ∘L
@@ -162,7 +164,7 @@ theorem HasLocalConnectionForm.connectionCurvature_eq_conj [CompleteSpace E] [Is
   have hY := mdifferentiableAt_extend I E w
   have hσ := contMDiffAt_extend (k := 2) I F y
   have key := h.snd_curvature_eq hu hA hX hY hσ
-  have key' := h'.snd_curvature_eq hu hA' hX hY hσ
+  have key' := h'.snd_curvature_eq hu ((h.isMDifferentiableAt_iff h' hu).1 hA) hX hY hσ
   rw [hg, key, hg] at key'
   simpa [hy] using key'.symm
 

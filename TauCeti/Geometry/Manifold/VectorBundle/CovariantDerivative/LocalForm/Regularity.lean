@@ -10,12 +10,14 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.PointwiseRegularity
 import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne
 
 /-!
-# Regularity of a covariant derivative from its connection form
+# Regularity of a covariant derivative and of its connection forms
 
 A covariant derivative whose connection form in a trivialization is `C^k` on an open set is itself
 of class `C^k` there
-(`Bundle.Trivialization.HasLocalConnectionForm.contMDiffCovariantDerivativeOn`). The base and the
-fibre may be infinite-dimensional.
+(`Bundle.Trivialization.HasLocalConnectionForm.contMDiffCovariantDerivativeOn`). In a bundle of
+class `C²`, the connection forms in two trivializations are differentiable at the same points
+(`Bundle.Trivialization.HasLocalConnectionForm.isMDifferentiableAt_iff`). The base and the fibre may
+be infinite-dimensional.
 -/
 
 public section
@@ -35,9 +37,10 @@ variable {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
   [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)]
   [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
   [FiberBundle F V] [VectorBundle ℝ F V]
-  {e : Trivialization F (TotalSpace.proj : TotalSpace F V → M)} [MemTrivializationAtlas e]
+  {e e' : Trivialization F (TotalSpace.proj : TotalSpace F V → M)}
+  [MemTrivializationAtlas e] [MemTrivializationAtlas e']
   {D : (Π x : M, V x) → Π x : M, TangentSpace I x →L[ℝ] V x}
-  {A : RoughForm I M (F →L[ℝ] F) 1} {u : Set M}
+  {A A' : RoughForm I M (F →L[ℝ] F) 1} {u : Set M} {x : M}
 
 /-- **Regularity from the connection form.** An operation on sections whose local connection form
 is `C^k` on an open set is a `C^k` covariant derivative there. The fibre may be
@@ -69,5 +72,45 @@ theorem HasLocalConnectionForm.contMDiffCovariantDerivativeOn {k : ℕ∞ω}
     rw [← e.symm_apply_apply_mk hye (D σ y v), hy', ContinuousLinearMap.comp_apply,
       e.symmL_apply (R := ℝ) hye, Pi.add_apply, _root_.add_apply]
     simp [L]
+
+omit [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)] in
+/-- One direction of `HasLocalConnectionForm.isMDifferentiableAt_iff`, from
+`A' = g A g⁻¹ - dg g⁻¹`. -/
+private theorem HasLocalConnectionForm.isMDifferentiableAt_of_isMDifferentiableAt
+    [ContMDiffVectorBundle 2 F V I]
+    (h : e.HasLocalConnectionForm D A u) (h' : e'.HasLocalConnectionForm D A' u) (hu : u ∈ 𝓝 x)
+    (hA : A.IsMDifferentiableAt x) : A'.IsMDifferentiableAt x := by
+  have : ContMDiffVectorBundle 1 F V I := .of_le one_le_two
+  have hxe := h.subset_baseSet (mem_of_mem_nhds hu)
+  have hxe' := h'.subset_baseSet (mem_of_mem_nhds hu)
+  let g (y : M) : F →L[ℝ] F := e.coordChangeL ℝ e' y
+  let g' (y : M) : F →L[ℝ] F := e'.coordChangeL ℝ e y
+  have hg : ContMDiffAt I 𝓘(ℝ, F →L[ℝ] F) (1 + 1) g x := by
+    rw [one_add_one_eq_two]
+    exact contMDiffAt_coordChangeL hxe hxe'
+  have hg' : MDiffAt g' x := mdifferentiableAt_coordChangeL hxe' hxe
+  -- `L y` is left multiplication by `g`, and `R y` is right multiplication by `g⁻¹`.
+  let L (y : M) : (F →L[ℝ] F) →L[ℝ] F →L[ℝ] F := ContinuousLinearMap.postcomp F (g y)
+  let R (y : M) : (F →L[ℝ] F) →L[ℝ] F →L[ℝ] F := ContinuousLinearMap.precomp F (g' y)
+  have hR : MDiffAt R x := hg'.clm_precomp
+  have hL : MDiffAt L x := (hg.mdifferentiableAt (by simp)).clm_postcomp
+  have hdg : (mextDeriv (RoughForm.ofFunction I g)).IsMDifferentiableAt x :=
+    RoughForm.IsContMDiffAt.isMDifferentiableAt hg.contMDiffAt_mextDeriv_ofFunction one_ne_zero
+  refine ((hA.clm_compContinuousAlternatingMap (hR.clm_comp hL)).sub
+    (hdg.clm_compContinuousAlternatingMap hR)).congr_of_eventuallyEq ?_
+  filter_upwards [hu] with y hy
+  ext m w
+  have hm : m = ![m 0] := (FinVec.etaExpand_eq m).symm
+  rw [hm, h.apply_eq_conj_sub h' hy,
+    e.symm_coordChangeL e' ⟨h'.subset_baseSet hy, h.subset_baseSet hy⟩]
+  simp [L, R, g, g', mextDeriv_ofFunction]
+
+omit [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)] in
+/-- The connection forms of `D` in two trivializations are differentiable at the same points. -/
+theorem HasLocalConnectionForm.isMDifferentiableAt_iff [ContMDiffVectorBundle 2 F V I]
+    (h : e.HasLocalConnectionForm D A u) (h' : e'.HasLocalConnectionForm D A' u) (hu : u ∈ 𝓝 x) :
+    A.IsMDifferentiableAt x ↔ A'.IsMDifferentiableAt x :=
+  ⟨h.isMDifferentiableAt_of_isMDifferentiableAt h' hu,
+    h'.isMDifferentiableAt_of_isMDifferentiableAt h hu⟩
 
 end Bundle.Trivialization
