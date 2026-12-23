@@ -102,18 +102,10 @@ polynomial `ΨSqₘ` of `E` vanishes at `t` modulo `s`. -/
 theorem quadraticTwistAtSection_zpow_left_apply_eq_zero_iff (m : ℤ) (s : Spec (.of A)) :
     (E.quadraticTwistAtSection t ^ m).left s = (E.quadraticTwistAt t).toEllipticCurveGeom.zero s ↔
       (E.ΨSq m).eval t ∈ s.asIdeal := by
-  have := s.isPrime
-  let κ := s.asIdeal.ResidueField
-  -- `4 Ψ₂Sq(t)` is a unit of `A`, so its image in the residue field `κ` of `s` is nonzero
-  have h4 : algebraMap A κ (4 * E.Ψ₂Sq.eval t) ≠ 0 :=
-    (((E.isElliptic_quadraticTwistAt_iff t).mp inferInstance).1.map _).ne_zero
-  rw [map_mul, map_ofNat, mul_ne_zero_iff, ← eval_baseChange_Ψ₂Sq] at h4
-  have : NeZero (2 : κ) := ⟨fun h ↦ h4.1 <| by linear_combination (2 : κ) * h⟩
-  have key := eval_ΨSq_quadraticTwistAt_eq_zero_iff h4.2 m
-  rw [eval_baseChange_Ψ₂Sq, ← baseChange_quadraticTwistAt, ← map_ofNat (algebraMap A κ), ← map_mul,
-    ← map_mul, eval_baseChange_ΨSq, eval_baseChange_ΨSq, Ideal.algebraMap_residueField_eq_zero,
-    Ideal.algebraMap_residueField_eq_zero] at key
-  rw [quadraticTwistAtSection_def, affineSection_zpow_left_apply_eq_zero_iff, key]
+  have h4 : IsUnit (4 * E.Ψ₂Sq.eval t) :=
+    ((E.isElliptic_quadraticTwistAt_iff t).mp inferInstance).1
+  rw [quadraticTwistAtSection_def, affineSection_zpow_left_apply_eq_zero_iff,
+    eval_ΨSq_quadraticTwistAt, Ideal.unit_mul_mem_iff_mem _ (h4.pow _)]
 
 /-- **Where the five sections are pairwise distinct**: over a point `s` of `Spec A`, the values of
 the zero section, the marked section `R`, `-R`, `nR` and `-nR` are pairwise distinct exactly when

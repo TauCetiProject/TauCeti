@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.MapAlong
 import TauCeti.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.Discriminant
 import TauCeti.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.ZSMul
-import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
+import TauCeti.AlgebraicGeometry.EllipticCurve.QuadraticTwist.DivisionPolynomial
 
 /-!
 # The quadratic twist on which a given abscissa is rational
@@ -62,10 +62,10 @@ it, torsion of the marked point is torsion of a point of `E` of abscissa `t`.
 * `WeierstrassCurve.quadraticTwistAtPointHom`: the injective homomorphism from the `K`-points of
   the twist to the `F`-points of `E`, with
   `quadraticTwistAtPointHom_quadraticTwistAtPoint`.
+* `WeierstrassCurve.eval_ΨSq_quadraticTwistAt`: over a ring, `ΨSqₘ` of the twist at `4dx` is
+  `(4d) ^ (m² - 1) ΨSqₘ(x)`.
 * `WeierstrassCurve.zsmul_quadraticTwistAtPoint_eq_zero_iff`: `m` kills the marked point exactly
-  when `ΨSqₘ(t) = 0`; `WeierstrassCurve.eval_ΨSq_quadraticTwistAt_eq_zero_iff` is the same
-  statement on division polynomials, `ΨSqₘ` of the twist vanishing at `4dt` exactly when `ΨSqₘ` of
-  `E` vanishes at `t`.
+  when `ΨSqₘ(t) = 0`.
 * `WeierstrassCurve.quadraticTwistAtBaseChangeHom`: the injective homomorphism from the `K`-points
   of the twist at `t` to the `F`-points of the twist of `E⁄F` at `t`, which sends the marked point
   to the marked point (`quadraticTwistAtBaseChangeHom_quadraticTwistAtPoint`).
@@ -156,6 +156,15 @@ theorem equation_quadraticTwistAt :
   rw [Affine.equation_iff, a₁_quadraticTwistAt, a₃_quadraticTwistAt, a₂_quadraticTwistAt,
     a₄_quadraticTwistAt, a₆_quadraticTwistAt]
   linear_combination 16 * E.Ψ₂Sq.eval t ^ 3 * hd
+
+/-- **The division polynomials of the twist at `t`**: `ΨSqₘ` of the twist at `4dx`, with
+`d = Ψ₂Sq(t)`, is `(4d) ^ (m² - 1) ΨSqₘ(x)`. -/
+theorem eval_ΨSq_quadraticTwistAt (m : ℤ) (x : R) :
+    ((E.quadraticTwistAt t).ΨSq m).eval (4 * E.Ψ₂Sq.eval t * x) =
+      (4 * E.Ψ₂Sq.eval t) ^ (m.natAbs ^ 2 - 1) * (E.ΨSq m).eval x := by
+  have h := E.eval_ΨSq_quadraticTwistOf 0 (-E.Ψ₂Sq.eval t) m x
+  rwa [← quadraticTwistAt_def,
+    show (0 : R) ^ 2 - 4 * -E.Ψ₂Sq.eval t = 4 * E.Ψ₂Sq.eval t by ring] at h
 
 variable {E t} in
 /-- **Points of the twist from points of `E`**: for a square root `s` of `d = Ψ₂Sq(t)`, a solution
@@ -406,23 +415,12 @@ the marked point of the twist at `t` exactly when `ΨSqₘ(t) = 0`. -/
 theorem zsmul_quadraticTwistAtPoint_eq_zero_iff [NeZero (2 : K)] [DecidableEq K]
     (ht : E.Ψ₂Sq.eval t ≠ 0) (m : ℤ) :
     m • E.quadraticTwistAtPoint ht = 0 ↔ (E.ΨSq m).eval t = 0 := by
-  classical
-  -- over a square root of `Ψ₂Sq(t)` the marked point becomes a point of `E` of abscissa `t`
-  obtain ⟨s, hs⟩ := IsAlgClosed.exists_pow_nat_eq
-    (algebraMap K (AlgebraicClosure K) (E.Ψ₂Sq.eval t)) two_pos
-  rw [← map_eq_zero_iff _ (quadraticTwistAtPointHom_injective ht hs), map_zsmul,
-    quadraticTwistAtPointHom_quadraticTwistAtPoint ht hs,
-    ← zsmul_fromAffine_eq_zero_iff_zsmul_eq_zero, ← eval_ΨSq_eq_zero_iff_zsmul_eq_zero,
-    eval_baseChange_ΨSq, map_eq_zero]
-
-/-- **The division polynomials of the twist at the marked point**: `ΨSqₘ` of the twist at `t`
-vanishes at the abscissa `4 Ψ₂Sq(t) t` of the marked point exactly when `ΨSqₘ` of `E` vanishes at
-`t`. -/
-theorem eval_ΨSq_quadraticTwistAt_eq_zero_iff [NeZero (2 : K)] (ht : E.Ψ₂Sq.eval t ≠ 0) (m : ℤ) :
-    ((E.quadraticTwistAt t).ΨSq m).eval (4 * E.Ψ₂Sq.eval t * t) = 0 ↔ (E.ΨSq m).eval t = 0 := by
-  classical
-  rw [← zsmul_quadraticTwistAtPoint_eq_zero_iff ht, quadraticTwistAtPoint_def,
-    ← zsmul_fromAffine_eq_zero_iff_zsmul_eq_zero, ← eval_ΨSq_eq_zero_iff_zsmul_eq_zero]
+  have h2 : (2 : K) ≠ 0 := two_ne_zero
+  have h4 : 4 * E.Ψ₂Sq.eval t ≠ 0 :=
+    mul_ne_zero (by rw [show (4 : K) = 2 * 2 by norm_num]; exact mul_ne_zero h2 h2) ht
+  rw [quadraticTwistAtPoint_def, ← zsmul_fromAffine_eq_zero_iff_zsmul_eq_zero,
+    ← eval_ΨSq_eq_zero_iff_zsmul_eq_zero, eval_ΨSq_quadraticTwistAt, mul_eq_zero,
+    or_iff_right (pow_ne_zero _ h4)]
 
 section BaseChange
 

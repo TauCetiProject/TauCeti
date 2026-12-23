@@ -157,11 +157,9 @@ theorem map_markedTwistFamily {B : Type*} [CommRing B] [Algebra R B]
     (φ : E.switchParameterRing n →ₐ[R] B) :
     (E.markedTwistFamily n).map (φ : E.switchParameterRing n →+* B) =
       (E.baseChange B).quadraticTwistAt (φ (E.switchParameterCoord n)) := by
-  rw [markedTwistFamily_def, quadraticTwistAt_def, quadraticTwistAt_def, map_quadraticTwistOf,
-    map_zero, map_neg, map_baseChange]
-  congr 2
-  rw [WeierstrassCurve.baseChange, WeierstrassCurve.baseChange, map_Ψ₂Sq, map_Ψ₂Sq,
-    eval_map_algebraMap, eval_map_algebraMap, RingHom.coe_coe, aeval_algHom_apply]
+  algebraize [(φ : E.switchParameterRing n →+* B)]
+  exact ((E.baseChange _).map_quadraticTwistAt (E.switchParameterCoord n) B).trans
+    (congrArg (quadraticTwistAt · (φ (E.switchParameterCoord n))) (E.map_baseChange φ))
 
 variable [E.IsElliptic] [Invertible (2 : R)]
 
