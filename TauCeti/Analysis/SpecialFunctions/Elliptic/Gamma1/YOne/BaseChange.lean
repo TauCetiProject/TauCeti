@@ -78,16 +78,6 @@ instance smooth_complexYOne_over (N : ℕ) : Smooth (complexYOne N ↘ Spec (.of
 
 variable {N : ℕ}
 
-/-- The constant `c ∈ ℂ`, as a regular function on `Y₁(N)_ℂ`, takes the value `c` at every point of
-`Y₁(N)_ℂ` over `ℂ`. -/
-theorem sectionValue_baseRingToGlobalSections_complexYOne {x : Spec (.of ℂ) ⟶ complexYOne N}
-    (hx : x ≫ prod.fst = 𝟙 _) (c : ℂ) :
-    x.sectionValue (Scheme.Modules.baseRingToGlobalSections ℂ (complexYOne N) c) = c := by
-  rw [Scheme.Modules.baseRingToGlobalSections_apply]
-  refine (Scheme.Hom.sectionValue_comp _ _ _).symm.trans ?_
-  rw [complexYOne_over, hx]
-  simp [Scheme.Hom.sectionValue_top]
-
 /-- The complex point `u₁(z) = (E_z, 1 / N)` of `Y₁(N)_ℂ`, for `z ∈ ℍ`. -/
 noncomputable def complexYOnePoint (hN : 4 ≤ N) (z : ℍ) : Spec (.of ℂ) ⟶ complexYOne N :=
   prod.lift (𝟙 _) (gamma1QuotientEquivYOnePoints N hN ⟦z⟧)

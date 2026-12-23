@@ -190,7 +190,7 @@ theorem exists_smul_tateNormalForm_eq_iff {a a' b b' : F} (hb : b ≠ 0) (hb' : 
 private theorem tateNormalFormCoeffs_eq_zero [DecidableEq F] {X : PointedWeierstrassCurve F}
     (h : 2 • X.point = 0 ∨ 3 • X.point = 0) : X.tateNormalFormCoeffs = (0, 0) := by
   obtain ⟨W, _ | ⟨x, y, hxy⟩⟩ := X
-  · rfl
+  · rw [← WeierstrassCurve.Affine.Point.zero_def, tateNormalFormCoeffs_mk_zero]
   rcases h with h | h
   · simp [(WeierstrassCurve.evalEval_ψ₂_eq_zero_iff_nsmul_eq_zero W hxy).mpr h]
   · simp [(WeierstrassCurve.eval_Ψ₃_eq_zero_iff_nsmul_eq_zero W hxy).mpr h]
@@ -239,11 +239,12 @@ theorem hasWeight_tateNormalFormScale :
     exact h.symm
   rw [hQ]
   obtain _ | ⟨x, y, h⟩ := P
-  · obtain rfl := hP.mp rfl
-    -- `Affine.Point.zero` is `0`
-    exact (mul_zero _).symm
+  · obtain rfl := hP.mp WeierstrassCurve.Affine.Point.zero_def.symm
+    rw [← WeierstrassCurve.Affine.Point.zero_def, tateNormalFormScale_mk_zero,
+      tateNormalFormScale_mk_zero, mul_zero]
   obtain _ | ⟨x', y', h'⟩ := Q
-  · exact absurd (hP.mpr rfl) (by simp)
+  · exact absurd (hP.mpr WeierstrassCurve.Affine.Point.zero_def.symm)
+      (WeierstrassCurve.Affine.Point.some_ne_zero h)
   obtain ⟨-, rfl, rfl⟩ := (smul_mk_some_eq_mk_some_iff C h h').mp hQ
   have hu := C.u.ne_zero
   rw [tateNormalFormScale_mk_some, tateNormalFormScale_mk_some,
@@ -262,7 +263,8 @@ theorem val_u_eq_tateNormalFormScale {C : WeierstrassCurve.VariableChange F}
 theorem tateNormalFormScale_eq_zero_iff [DecidableEq F] {X : PointedWeierstrassCurve F} :
     X.tateNormalFormScale = 0 ↔ 2 • X.point = 0 ∨ 3 • X.point = 0 := by
   obtain ⟨W, _ | ⟨x, y, h⟩⟩ := X
-  · exact iff_of_true rfl (.inl (nsmul_zero 2))
+  · rw [← WeierstrassCurve.Affine.Point.zero_def]
+    simp
   · rw [tateNormalFormScale_mk_some, div_eq_zero_iff, pow_eq_zero_iff three_ne_zero,
       WeierstrassCurve.evalEval_ψ₂_eq_zero_iff_nsmul_eq_zero W h,
       WeierstrassCurve.eval_Ψ₃_eq_zero_iff_nsmul_eq_zero W h]
@@ -277,7 +279,8 @@ theorem exists_smul_eq_tateNormalForm (X : PointedWeierstrassCurve F) (h₂ : 2 
     ∃ (hb : X.tateNormalFormCoeffs.2 ≠ 0) (C : WeierstrassCurve.VariableChange F),
       C • X = tateNormalForm X.tateNormalFormCoeffs.1 hb := by
   obtain ⟨W, _ | ⟨x, y, h⟩⟩ := X
-  · exact absurd (nsmul_zero 2) h₂
+  · rw [← WeierstrassCurve.Affine.Point.zero_def] at h₂
+    exact absurd (nsmul_zero 2) h₂
   have hψ₂ : W.ψ₂.evalEval x y ≠ 0 :=
     (WeierstrassCurve.evalEval_ψ₂_eq_zero_iff_nsmul_eq_zero W h).not.mpr h₂
   have hΨ₃ : W.Ψ₃.eval x ≠ 0 := (WeierstrassCurve.eval_Ψ₃_eq_zero_iff_nsmul_eq_zero W h).not.mpr h₃
@@ -377,14 +380,22 @@ private theorem nsmul_point_ne_zero_of_mem_exactOrder {N : ℕ} (hN : 4 ≤ N)
     (hn : n < 4) : n • X.point ≠ 0 :=
   nsmul_ne_zero_of_lt_addOrderOf hn₀ (((mem_exactOrder_iff X).mp hX).2 ▸ hn.trans_le hN)
 
+/-- For `N ≥ 4`, an elliptic curve with a point of exact order `N` is isomorphic to its Tate normal
+form. -/
+private theorem exists_smul_eq_tateNormalForm_of_mem_exactOrder {N : ℕ} (hN : 4 ≤ N)
+    {X : PointedWeierstrassCurve F} (hX : X ∈ exactOrder F N) :
+    ∃ (hb : X.tateNormalFormCoeffs.2 ≠ 0) (C : WeierstrassCurve.VariableChange F),
+      C • X = tateNormalForm X.tateNormalFormCoeffs.1 hb :=
+  exists_smul_eq_tateNormalForm X
+    (nsmul_point_ne_zero_of_mem_exactOrder hN hX two_ne_zero (by norm_num))
+    (nsmul_point_ne_zero_of_mem_exactOrder hN hX three_ne_zero (by norm_num))
+
 /-- For `N ≥ 4`, the coefficients of the Tate normal form of an elliptic curve with a point of
 exact order `N` lie in `tateNormalFormExactOrder F N`. -/
 theorem tateNormalFormCoeffs_mem_tateNormalFormExactOrder {N : ℕ} (hN : 4 ≤ N)
     {X : PointedWeierstrassCurve F} (hX : X ∈ exactOrder F N) :
     X.tateNormalFormCoeffs ∈ tateNormalFormExactOrder F N := by
-  obtain ⟨hb, C, hC⟩ := exists_smul_eq_tateNormalForm X
-    (nsmul_point_ne_zero_of_mem_exactOrder hN hX two_ne_zero (by norm_num))
-    (nsmul_point_ne_zero_of_mem_exactOrder hN hX three_ne_zero (by norm_num))
+  obtain ⟨hb, C, hC⟩ := exists_smul_eq_tateNormalForm_of_mem_exactOrder hN hX
   exact ⟨hb, hC ▸ (exactOrder F N).smul_mem C hX⟩
 
 variable (F) in
@@ -405,9 +416,7 @@ noncomputable def exactOrderQuotientEquivTateNormalForm {N : ℕ} (hN : 4 ≤ N)
       rw [← hC, SubMulAction.val_smul, tateNormalFormCoeffs_smul]
   invFun p := ⟦exactOrderOfTateNormalForm p⟧
   left_inv q := Quotient.inductionOn q fun X ↦ by
-    obtain ⟨hb, C, hC⟩ := exists_smul_eq_tateNormalForm X.val
-      (nsmul_point_ne_zero_of_mem_exactOrder hN X.property two_ne_zero (by norm_num))
-      (nsmul_point_ne_zero_of_mem_exactOrder hN X.property three_ne_zero (by norm_num))
+    obtain ⟨hb, C, hC⟩ := exists_smul_eq_tateNormalForm_of_mem_exactOrder hN X.property
     exact Quotient.sound (MulAction.orbitRel_apply.mpr
       (MulAction.mem_orbit_iff.mpr ⟨C, Subtype.ext (by rw [SubMulAction.val_smul]; exact hC)⟩))
   right_inv p := Subtype.ext (tateNormalFormCoeffs_tateNormalForm p.val.1 p.property.1)
@@ -428,9 +437,8 @@ theorem exactOrderQuotientEquivTateNormalForm_symm_apply {N : ℕ} (hN : 4 ≤ N
 /-- For `N ≥ 4`, the scale of an elliptic curve with a point of exact order `N` is not zero. -/
 theorem tateNormalFormScale_ne_zero {N : ℕ} (hN : 4 ≤ N) {X : PointedWeierstrassCurve F}
     (hX : X ∈ exactOrder F N) : X.tateNormalFormScale ≠ 0 := by
-  rw [Ne, tateNormalFormScale_eq_zero_iff, not_or]
-  exact ⟨nsmul_point_ne_zero_of_mem_exactOrder hN hX two_ne_zero (by norm_num),
-    nsmul_point_ne_zero_of_mem_exactOrder hN hX three_ne_zero (by norm_num)⟩
+  obtain ⟨_, C, hC⟩ := exists_smul_eq_tateNormalForm_of_mem_exactOrder hN hX
+  exact val_u_eq_tateNormalFormScale hC ▸ C.u.ne_zero
 
 /-- **A rule of weight `k` is determined by its values on Tate normal forms.** For `N ≥ 4`, the
 value of a weight-`k` rule at `X = (E, P)` is the `k`-th power of the scale of `X` times its value
@@ -441,9 +449,7 @@ theorem _root_.TauCeti.WeierstrassCurve.HasWeight.eq_tateNormalFormScale_zpow_mu
     s X = X.val.tateNormalFormScale ^ k * s (exactOrderOfTateNormalForm
       ⟨X.val.tateNormalFormCoeffs, tateNormalFormCoeffs_mem_tateNormalFormExactOrder hN
         X.property⟩) := by
-  obtain ⟨hb, C, hC⟩ := exists_smul_eq_tateNormalForm X.val
-    (nsmul_point_ne_zero_of_mem_exactOrder hN X.property two_ne_zero (by norm_num))
-    (nsmul_point_ne_zero_of_mem_exactOrder hN X.property three_ne_zero (by norm_num))
+  obtain ⟨hb, C, hC⟩ := exists_smul_eq_tateNormalForm_of_mem_exactOrder hN X.property
   rw [← val_u_eq_tateNormalFormScale hC, ← Units.val_zpow_eq_zpow_val]
   exact hs.apply_of_smul_eq (Subtype.ext hC)
 

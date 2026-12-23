@@ -187,7 +187,7 @@ theorem complexYOneToHolomorphic_baseRingToGlobalSections (hN : 4 ≤ N) (c : �
     complexYOneToHolomorphic hN (Scheme.Modules.baseRingToGlobalSections ℂ (complexYOne N) c) =
       algebraMap ℂ _ c := by
   refine Subtype.ext (complexYOneToHolomorphic_eq_of_forall hN fun z ↦ ?_)
-  rw [sectionValue_baseRingToGlobalSections_complexYOne (complexYOnePoint_fst hN z)]
+  rw [Scheme.Hom.sectionValue_baseRingToGlobalSections (complexYOnePoint_fst hN z)]
   simp
 
 /-- The pullback to `Y₁(N)_ℂ` of `r ∈ ℤ[A, B][Δ⁻¹]` is sent to `r(a, b)`, for the Tate

@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.YOne.BaseChange
 public import TauCeti.NumberTheory.ModularForms.WeakForm.PrincipalPart
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.TateNormalForm.WeakForm
@@ -23,15 +22,16 @@ compatible with isomorphisms, for `ω_E = dx / (2y + a₁x + a₃)` the differen
 is **algebraic** when it is given by a regular function on the moduli scheme `Y₁(N)_ℂ`: every pair
 `(E, P)` has a unique Tate normal form `Y² + aXY + bY = X³ + bX²` with `P = (0, 0)`, and
 `s` is algebraic when its value there is a regular function of the point `(a, b)` of `Y₁(N)_ℂ`
-(`TauCeti.algebraicRules`). As the differential of the Tate normal form generates the line of
-invariant differentials over all of `Y₁(N)_ℂ`, these rules are the sections of its `k`-th power; the
-comparison with sections of that line bundle is not formalised here.
+(`TauCeti.complexYOneAlgebraicRules`). As the differential of the Tate normal form generates the
+line of invariant differentials over all of `Y₁(N)_ℂ`, these rules are the sections of its `k`-th
+power; the comparison with sections of that line bundle is not formalised here.
 
 This file proves that evaluation at `(E_z, 1 / N)`, for `E_z = ℂ / (ℤ z + ℤ)` and `z ∈ ℍ`, is an
 isomorphism from the algebraic rules of weight `k` to the weak forms of weight `k` for `Γ₁(N)`,
 the holomorphic functions on `ℍ` of weight `k` which are meromorphic at every cusp
-(`TauCeti.algebraicRulesEquivWeakForm`). In particular every modular form of weight `k` for `Γ₁(N)`
-is given by exactly one algebraic rule (`ModularFormClass.existsUnique_mem_algebraicRules`).
+(`TauCeti.complexYOneAlgebraicRulesEquivWeakForm`). In particular every modular form of weight `k`
+for `Γ₁(N)` is given by exactly one algebraic rule
+(`ModularFormClass.existsUnique_mem_complexYOneAlgebraicRules`).
 
 The proof divides by a form without zeros. The unit `u(z)` of the change of variables from
 `(E_z, 1 / N)` to its Tate normal form is a weak form of weight `1` for `Γ₁(N)` without zeros on `ℍ`
@@ -48,18 +48,19 @@ considered.
 
 ## Main definitions
 
-* `TauCeti.algebraicRules`: the space of algebraic rules of weight `k`.
-* `TauCeti.algebraicRulesEquivWeakForm`: its isomorphism with the weak forms of weight `k` for
-  `Γ₁(N)`.
+* `TauCeti.complexYOneAlgebraicRules`: the space of algebraic rules of weight `k`.
+* `TauCeti.complexYOneAlgebraicRulesEquivWeakForm`: its isomorphism with the weak forms of weight
+  `k` for `Γ₁(N)`.
 
 ## Main results
 
-* `TauCeti.mem_algebraicRules_iff_exists_eq_mul`: the algebraic rules of weight `k` are the products
-  of a regular function on `Y₁(N)_ℂ` with the `k`-th power of the scale of the Tate normal form.
+* `TauCeti.mem_complexYOneAlgebraicRules_iff_exists_eq_mul`: the algebraic rules of weight `k` are
+  the products of a regular function on `Y₁(N)_ℂ` with the `k`-th power of the scale of the Tate
+  normal form.
 * `TauCeti.IsWeakForm.exists_eq_tateNormalFormScale_zpow_mul_sectionValue`: a weak form of weight
   `k` is `u(z) ^ k` times a regular function on `Y₁(N)_ℂ`.
-* `ModularFormClass.existsUnique_mem_algebraicRules`: a modular form is given by exactly one
-  algebraic rule.
+* `ModularFormClass.existsUnique_mem_complexYOneAlgebraicRules`: a modular form is given by exactly
+  one algebraic rule.
 
 ## References
 
@@ -88,7 +89,7 @@ variable {N : ℕ}
 `N`, for `N ≥ 4`: the functions `s(E, P)` with `s(C • (E, P)) = u⁻ᵏ s(E, P)` for every change of
 variables `C = (u, r, s, t)` whose value at the Tate normal form `Y² + aXY + bY = X³ + bX²` with
 the point `(0, 0)` is a regular function of the point `(a, b)` of the scheme `Y₁(N)_ℂ`. -/
-def algebraicRules (hN : 4 ≤ N) (k : ℤ) : Submodule ℂ (exactOrder ℂ N → ℂ) where
+def complexYOneAlgebraicRules (hN : 4 ≤ N) (k : ℤ) : Submodule ℂ (exactOrder ℂ N → ℂ) where
   carrier := {s | WeierstrassCurve.HasWeight k s ∧ ∃ t : Γ(complexYOne N, ⊤),
     ∀ p : tateNormalFormExactOrder ℂ N, s (exactOrderOfTateNormalForm p) =
       (exactOrderToComplexYOne hN (exactOrderOfTateNormalForm p)).sectionValue t}
@@ -101,11 +102,11 @@ def algebraicRules (hN : 4 ≤ N) (k : ℤ) : Submodule ℂ (exactOrder ℂ N �
     rintro c s ⟨hs, t, ht⟩
     exact ⟨hs.smul c, Scheme.Modules.baseRingToGlobalSections ℂ (complexYOne N) c * t, fun p ↦ by
       rw [Pi.smul_apply, ht, Scheme.Hom.sectionValue_mul, smul_eq_mul,
-        sectionValue_baseRingToGlobalSections_complexYOne (exactOrderToComplexYOne_fst hN _)]⟩
+        Scheme.Hom.sectionValue_baseRingToGlobalSections (exactOrderToComplexYOne_fst hN _)]⟩
 
 variable {k l : ℤ} {s s' : exactOrder ℂ N → ℂ}
 
-theorem mem_algebraicRules_iff (hN : 4 ≤ N) : s ∈ algebraicRules hN k ↔
+theorem mem_complexYOneAlgebraicRules_iff (hN : 4 ≤ N) : s ∈ complexYOneAlgebraicRules hN k ↔
     WeierstrassCurve.HasWeight k s ∧ ∃ t : Γ(complexYOne N, ⊤),
       ∀ p : tateNormalFormExactOrder ℂ N, s (exactOrderOfTateNormalForm p) =
         (exactOrderToComplexYOne hN (exactOrderOfTateNormalForm p)).sectionValue t :=
@@ -114,8 +115,8 @@ theorem mem_algebraicRules_iff (hN : 4 ≤ N) : s ∈ algebraicRules hN k ↔
 /-- **Algebraic rules in terms of the scale.** The algebraic rules of weight `k` are the functions
 `u(X) ^ k * t(X)`, for `u(X)` the unit of the change of variables from `X` to its Tate normal form
 and `t` a regular function on `Y₁(N)_ℂ`, evaluated at the point given by `X`. -/
-theorem mem_algebraicRules_iff_exists_eq_mul (hN : 4 ≤ N) : s ∈ algebraicRules hN k ↔
-    ∃ t : Γ(complexYOne N, ⊤), ∀ X, s X =
+theorem mem_complexYOneAlgebraicRules_iff_exists_eq_mul (hN : 4 ≤ N) :
+    s ∈ complexYOneAlgebraicRules hN k ↔ ∃ t : Γ(complexYOne N, ⊤), ∀ X, s X =
       X.val.tateNormalFormScale ^ k * (exactOrderToComplexYOne hN X).sectionValue t := by
   have hp (X : exactOrder ℂ N) : exactOrderToComplexYOne hN (exactOrderOfTateNormalForm
       ⟨X.val.tateNormalFormCoeffs, tateNormalFormCoeffs_mem_tateNormalFormExactOrder hN
@@ -130,13 +131,15 @@ theorem mem_algebraicRules_iff_exists_eq_mul (hN : 4 ≤ N) : s ∈ algebraicRul
     simp
 
 /-- The rule with constant value `1` is algebraic of weight zero. -/
-theorem one_mem_algebraicRules (hN : 4 ≤ N) : 1 ∈ algebraicRules hN 0 :=
-  (mem_algebraicRules_iff_exists_eq_mul hN).mpr ⟨1, fun X ↦ by
-    rw [Scheme.Hom.sectionValue_one _ rfl, Pi.one_apply, zpow_zero, one_mul]⟩
+theorem one_mem_complexYOneAlgebraicRules (hN : 4 ≤ N) : 1 ∈ complexYOneAlgebraicRules hN 0 :=
+  (mem_complexYOneAlgebraicRules_iff_exists_eq_mul hN).mpr ⟨1, fun X ↦ by
+    rw [Scheme.Hom.sectionValue_one _ (Scheme.Hom.preimage_top _), Pi.one_apply, zpow_zero,
+      one_mul]⟩
 
 /-- The product of algebraic rules of weights `k` and `l` is algebraic of weight `k + l`. -/
-theorem mul_mem_algebraicRules (hN : 4 ≤ N) (hs : s ∈ algebraicRules hN k)
-    (hs' : s' ∈ algebraicRules hN l) : s * s' ∈ algebraicRules hN (k + l) := by
+theorem mul_mem_complexYOneAlgebraicRules (hN : 4 ≤ N) (hs : s ∈ complexYOneAlgebraicRules hN k)
+    (hs' : s' ∈ complexYOneAlgebraicRules hN l) :
+    s * s' ∈ complexYOneAlgebraicRules hN (k + l) := by
   obtain ⟨hs, t, ht⟩ := hs
   obtain ⟨hs', t', ht'⟩ := hs'
   exact ⟨hs.mul hs', t * t', fun p ↦ by
@@ -144,10 +147,10 @@ theorem mul_mem_algebraicRules (hN : 4 ≤ N) (hs : s ∈ algebraicRules hN k)
 
 /-- For every integer `k`, the `k`-th power of the scale of the Tate normal form is an algebraic
 rule of weight `k`. It takes the value `1` at every Tate normal form. -/
-theorem tateNormalFormScale_zpow_mem_algebraicRules (hN : 4 ≤ N) (k : ℤ) :
-    (fun X : exactOrder ℂ N ↦ X.val.tateNormalFormScale ^ k) ∈ algebraicRules hN k :=
-  (mem_algebraicRules_iff_exists_eq_mul hN).mpr ⟨1, fun X ↦ by
-    rw [Scheme.Hom.sectionValue_one _ rfl, mul_one]⟩
+theorem tateNormalFormScale_zpow_mem_complexYOneAlgebraicRules (hN : 4 ≤ N) (k : ℤ) :
+    (fun X : exactOrder ℂ N ↦ X.val.tateNormalFormScale ^ k) ∈ complexYOneAlgebraicRules hN k :=
+  (mem_complexYOneAlgebraicRules_iff_exists_eq_mul hN).mpr ⟨1, fun X ↦ by
+    rw [Scheme.Hom.sectionValue_one _ (Scheme.Hom.preimage_top _), mul_one]⟩
 
 /-! ### Comparison with weak forms and modular forms -/
 
@@ -183,37 +186,27 @@ theorem isWeakForm_sectionValue_complexYOnePoint (hN : 4 ≤ N) (t : Γ(complexY
 
 /-- The value `z ↦ s(E_z, 1 / N)` of an algebraic rule `s` of weight `k` is a weak form of weight
 `k` for `Γ₁(N)`. -/
-theorem isWeakForm_of_mem_algebraicRules [NeZero N] (hN : 4 ≤ N) (hs : s ∈ algebraicRules hN k) :
+theorem isWeakForm_of_mem_complexYOneAlgebraicRules [NeZero N] (hN : 4 ≤ N)
+    (hs : s ∈ complexYOneAlgebraicRules hN k) :
     IsWeakForm (Gamma1 N) k fun z ↦
       s ⟨z.pointedWeierstrassCurve N, z.pointedWeierstrassCurve_mem_exactOrder⟩ := by
-  obtain ⟨t, ht⟩ := (mem_algebraicRules_iff_exists_eq_mul hN).mp hs
+  obtain ⟨t, ht⟩ := (mem_complexYOneAlgebraicRules_iff_exists_eq_mul hN).mp hs
   convert (isWeakForm_tateNormalFormScale_pointedWeierstrassCurve_zpow k).mul
     (isWeakForm_sectionValue_complexYOnePoint hN t) using 1
   · ring
   · ext z
     simp [ht]
 
-/-- A weight-`k` rule on complex elliptic curves with a point of exact order `N` vanishes when its
-values at the pairs `(E_z, 1 / N)` do. -/
-theorem _root_.TauCeti.WeierstrassCurve.HasWeight.eq_zero_of_pointedWeierstrassCurve [NeZero N]
-    (hs : WeierstrassCurve.HasWeight k s)
-    (h : ∀ z : ℍ, s ⟨z.pointedWeierstrassCurve N, z.pointedWeierstrassCurve_mem_exactOrder⟩ = 0) :
-    s = 0 := by
-  ext X
-  obtain ⟨z, C, hC⟩ := exists_smul_pointedWeierstrassCurve_eq X.property
-  obtain rfl : C • ⟨z.pointedWeierstrassCurve N, z.pointedWeierstrassCurve_mem_exactOrder⟩ = X :=
-    Subtype.ext hC
-  rw [hs.apply_smul, h, mul_zero, Pi.zero_apply]
-
 /-- **Algebraic rules and weak forms.** For `N ≥ 4` and every integer `k`, evaluation at the pairs
 `(E_z, 1 / N)` is an isomorphism from the algebraic rules of weight `k` on complex elliptic curves
 with a point of exact order `N` to the weak forms of weight `k` for `Γ₁(N)`. -/
-noncomputable def algebraicRulesEquivWeakForm [NeZero N] (hN : 4 ≤ N) (k : ℤ) :
-    algebraicRules hN k ≃ₗ[ℂ] weakFormCarrier (Gamma1 N) k :=
+noncomputable def complexYOneAlgebraicRulesEquivWeakForm [NeZero N] (hN : 4 ≤ N) (k : ℤ) :
+    complexYOneAlgebraicRules hN k ≃ₗ[ℂ] weakFormCarrier (Gamma1 N) k :=
   .ofBijective
     { toFun s := ⟨fun z ↦
         s.val ⟨z.pointedWeierstrassCurve N, z.pointedWeierstrassCurve_mem_exactOrder⟩,
-          (mem_weakFormCarrier_iff _ _ _).2 (isWeakForm_of_mem_algebraicRules hN s.property)⟩
+          (mem_weakFormCarrier_iff _ _ _).2
+            (isWeakForm_of_mem_complexYOneAlgebraicRules hN s.property)⟩
       map_add' _ _ := rfl
       map_smul' _ _ := rfl }
     ⟨(injective_iff_map_eq_zero _).2 fun s h ↦ Subtype.ext <|
@@ -223,39 +216,40 @@ noncomputable def algebraicRulesEquivWeakForm [NeZero N] (hN : 4 ≤ N) (k : ℤ
         f.property).exists_eq_tateNormalFormScale_zpow_mul_sectionValue hN
       refine ⟨⟨fun X ↦ X.val.tateNormalFormScale ^ k *
         (exactOrderToComplexYOne hN X).sectionValue t,
-          (mem_algebraicRules_iff_exists_eq_mul hN).mpr ⟨t, fun _ ↦ rfl⟩⟩, Subtype.ext ?_⟩
+          (mem_complexYOneAlgebraicRules_iff_exists_eq_mul hN).mpr ⟨t, fun _ ↦ rfl⟩⟩,
+        Subtype.ext ?_⟩
       ext z
       simp [ht]⟩
 
 @[simp]
-theorem algebraicRulesEquivWeakForm_apply [NeZero N] (hN : 4 ≤ N) (s : algebraicRules hN k)
-    (z : ℍ) :
-    (algebraicRulesEquivWeakForm hN k s : ℍ → ℂ) z =
+theorem complexYOneAlgebraicRulesEquivWeakForm_apply [NeZero N] (hN : 4 ≤ N)
+    (s : complexYOneAlgebraicRules hN k) (z : ℍ) :
+    (complexYOneAlgebraicRulesEquivWeakForm hN k s : ℍ → ℂ) z =
       s.val ⟨z.pointedWeierstrassCurve N, z.pointedWeierstrassCurve_mem_exactOrder⟩ :=
   (rfl)
 
 /-- The algebraic rule of a weak form `f` takes the value `f z` at `(E_z, 1 / N)`. -/
 @[simp]
-theorem algebraicRulesEquivWeakForm_symm_apply_pointedWeierstrassCurve [NeZero N]
+theorem complexYOneAlgebraicRulesEquivWeakForm_symm_apply_pointedWeierstrassCurve [NeZero N]
     (hN : 4 ≤ N) (f : weakFormCarrier (Gamma1 N) k) (z : ℍ) :
-    ((algebraicRulesEquivWeakForm hN k).symm f).val
+    ((complexYOneAlgebraicRulesEquivWeakForm hN k).symm f).val
       ⟨z.pointedWeierstrassCurve N, z.pointedWeierstrassCurve_mem_exactOrder⟩ = f.val z := by
-  rw [← algebraicRulesEquivWeakForm_apply, LinearEquiv.apply_symm_apply]
+  rw [← complexYOneAlgebraicRulesEquivWeakForm_apply, LinearEquiv.apply_symm_apply]
 
 /-- **Modular forms are algebraic.** For `N ≥ 4` and every integer `k`, a modular form `f` of weight
 `k` for `Γ₁(N)` is given by exactly one algebraic rule `s` of weight `k`, by
 `f(z) = s(E_z, 1 / N)`. -/
-theorem _root_.ModularFormClass.existsUnique_mem_algebraicRules [NeZero N] {F : Type*}
+theorem _root_.ModularFormClass.existsUnique_mem_complexYOneAlgebraicRules [NeZero N] {F : Type*}
     [FunLike F ℍ ℂ] [ModularFormClass F ((Gamma1 N).map (Matrix.SpecialLinearGroup.mapGL ℝ)) k]
-    (hN : 4 ≤ N) (f : F) : ∃! s, s ∈ algebraicRules hN k ∧ ∀ z : ℍ,
+    (hN : 4 ≤ N) (f : F) : ∃! s, s ∈ complexYOneAlgebraicRules hN k ∧ ∀ z : ℍ,
       s ⟨z.pointedWeierstrassCurve N, z.pointedWeierstrassCurve_mem_exactOrder⟩ = f z := by
-  let e := algebraicRulesEquivWeakForm hN k
+  let e := complexYOneAlgebraicRulesEquivWeakForm hN k
   let f' : weakFormCarrier (Gamma1 N) k :=
     ⟨f, (mem_weakFormCarrier_iff _ _ _).2 (ModularFormClass.isWeakForm f)⟩
   refine ⟨e.symm f', ⟨(e.symm f').property, fun z ↦ ?_⟩, fun s ⟨hs, h⟩ ↦ ?_⟩
   · simp [e, f']
   · refine congrArg Subtype.val (e.eq_symm_apply.2 (Subtype.ext (funext fun z ↦ ?_)) :
-      (⟨s, hs⟩ : algebraicRules hN k) = e.symm f')
+      (⟨s, hs⟩ : complexYOneAlgebraicRules hN k) = e.symm f')
     simp [e, f', h]
 
 end TauCeti
