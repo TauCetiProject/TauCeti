@@ -8,7 +8,6 @@ module
 public import Mathlib.RingTheory.TensorProduct.Basic
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm
 
-import TauCeti.QuantumGroups.QuantumInteger.Laurent.FactorialEval
 
 /-!
 # The specialized integral form

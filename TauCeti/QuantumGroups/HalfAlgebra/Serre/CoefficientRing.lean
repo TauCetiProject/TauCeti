@@ -17,7 +17,6 @@ import Mathlib.RingTheory.KrullDimension.Polynomial
 import Mathlib.RingTheory.Localization.Ideal
 import Mathlib.RingTheory.Polynomial.UniqueFactorization
 import Mathlib.RingTheory.PrincipalIdealDomainOfPrime
-import TauCeti.QuantumGroups.QuantumInteger.Laurent.FactorialEval
 import TauCeti.RingTheory.Ideal.Height
 import TauCeti.RingTheory.Jacobson.Int
 

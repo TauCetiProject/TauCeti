@@ -58,6 +58,10 @@ specializes to `n!` at `v = 1`.
   `TauCeti.laurentEval_one_laurentQuantumFactorial`: `[n]_v!` specializes to `[n]_q!` at `v = q`
   when `q - q⁻¹ ≠ 0`, and to `n!` at `v = 1`; in particular `[n]_v! ≠ 0`
   (`TauCeti.laurentQuantumFactorial_ne_zero`).
+* `RingHom.map_laurentEval_laurentQuantumFactorial`: a ring homomorphism `f` to a field with
+  `f u - (f u)⁻¹ ≠ 0` sends the value of `[n]_v!` at a unit `u` of a ring to `[n]_(f u)!`.
+* `TauCeti.algebraMap_laurentEval_laurentQuantumFactorial`: the image of `[n]!` in `v^d` under
+  `ℤ[v, v⁻¹] → K` is `[n]!` in `q^d`, when the latter is nonzero.
 
 ## References
 
@@ -511,6 +515,34 @@ theorem laurentEval_laurentQuantumFactorial {K : Type*} [Field K] {u : Kˣ}
     (hu : (u : K) - (u : K)⁻¹ ≠ 0) (n : ℕ) :
     laurentEval u (laurentQuantumFactorial n) = quantumFactorial (u : K) n := by
   simp [laurentQuantumFactorial_def, quantumFactorial_def, laurentEval_laurentQuantumInteger hu]
+
+/-- Let `u` be a unit of `A` and `f : A →+* K` a homomorphism to a field with `f u - (f u)⁻¹ ≠ 0`.
+Then `f` sends the value of `[n]_v!` at `u` to the quantum factorial `[n]_(f u)!`. -/
+theorem _root_.RingHom.map_laurentEval_laurentQuantumFactorial {A K : Type*} [Ring A]
+    [h : Algebra ℤ A] [Field K] (f : A →+* K) {u : Aˣ} (hu : f u - (f u)⁻¹ ≠ 0) (n : ℕ) :
+    f (laurentEval u (laurentQuantumFactorial n)) = quantumFactorial (f u) n := by
+  -- All `ℤ`-algebra structures on `A` are equal, and `f.toIntAlgHom` is for the canonical one.
+  obtain rfl : h = Ring.toIntAlgebra A := Subsingleton.elim _ _
+  have h := DFunLike.congr_fun (comp_laurentEval f.toIntAlgHom u) (laurentQuantumFactorial n)
+  rw [AlgHom.comp_apply, RingHom.toIntAlgHom_apply] at h
+  rw [h, laurentEval_laurentQuantumFactorial (u := Units.map (f.toIntAlgHom : A →* K) u)
+    (by simpa using hu)]
+  simp
+
+/-- Let `K` be a field with a `ℤ[v, v⁻¹]`-algebra structure `v ↦ q`. The quantum factorial `[n]!` in
+`v^d`, as an element of `ℤ[v, v⁻¹]`, maps to the quantum factorial in `q^d`, if the latter is not
+zero. -/
+theorem algebraMap_laurentEval_laurentQuantumFactorial {K : Type*} [Field K] [Algebra ℤ[T;T⁻¹] K]
+    {d n : ℕ} (hn : quantumFactorial (laurentParameter K ^ d) n ≠ 0) :
+    algebraMap ℤ[T;T⁻¹] K
+        (laurentEval (genericUnit ℤ ^ d) (laurentQuantumFactorial n)) =
+      quantumFactorial (laurentParameter K ^ d) n := by
+  rcases eq_or_ne n 0 with rfl | hn₀
+  · simp
+  have hu : algebraMap ℤ[T;T⁻¹] K (genericUnit ℤ ^ d : ℤ[T;T⁻¹]ˣ) =
+      laurentParameter K ^ d := by simp
+  rw [RingHom.map_laurentEval_laurentQuantumFactorial _
+    (by rw [hu]; exact sub_inv_ne_zero_of_quantumFactorial_ne_zero hn₀ hn), hu]
 
 /-- At `v = 1` the Laurent quantum factorial `[n]_v!` is the factorial `n!`. -/
 @[simp]
