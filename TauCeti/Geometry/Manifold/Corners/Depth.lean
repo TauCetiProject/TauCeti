@@ -59,6 +59,7 @@ along `Sᵏ⁻¹ × Sⁿ⁻ᵏ⁻¹`, and `M × [0, 1]` along `∂M × {0, 1}`.
 
 * `ModelWithCorners.depthAt_eq_iff`: the depth is the codimension of the largest linear subspace
   in the positive tangent cone.
+* `ModelWithCorners.depthAt_of_notMem_range`: outside `range I` the depth is `finrank ℝ E`.
 * `ModelWithCorners.depthAt_eq_zero_iff`, `ModelWithCorners.depth_eq_zero_iff`: depth zero means
   interior point.
 * `ModelWithCorners.depthAt_eq_natCard_of_range_eq`: for a model whose range is cut out by the
@@ -68,7 +69,7 @@ along `Sᵏ⁻¹ × Sⁿ⁻ᵏ⁻¹`, and `M × [0, 1]` along `∂M × {0, 1}`.
   quadrant, the depth of a point counts the vanishing coordinates of its image in any chart.
 * `ModelWithCorners.depth_eq_card_filter_chartAt`: the same count in a preferred chart, as the
   cardinality of a finset.
-* `ModelWithCorners.finrank_sub_depth_le_of_injective_mfderiv`: a map with injective differential
+* `ModelWithCorners.finrank_sub_depth_le_of_mfderiv_injective`: a map with injective differential
   does not decrease the dimension of the largest linear subspace in the cone.
 * `IsLocalDiffeomorphAt.depth_eq`, `Diffeomorph.depth_eq`: (local) diffeomorphisms preserve the
   depth.
@@ -85,7 +86,8 @@ The comparison of charts and the passage to maps follow Mathlib's proofs that in
 not depend on the chart, `ModelWithCorners.mem_interior_range_of_mem_interior_range_of_mem_atlas`
 and `MDifferentiableAt.isInteriorPoint_of_surjective_mfderiv`, with the transport of positive
 tangent cones by the differential in place of their separation argument. At a point outside
-`range I` the definition gives the junk value `finrank ℝ E`.
+`range I` the definition gives the junk value `finrank ℝ E`
+(`ModelWithCorners.depthAt_of_notMem_range`).
 
 ## References
 
@@ -153,7 +155,7 @@ theorem exists_finrank_add_depthAt_eq (hy : y ∈ range I) :
 
 /-- Outside `range I`, a closed set, the positive tangent cone is empty, and the depth is the junk
 value `finrank ℝ E`. -/
-private theorem depthAt_of_notMem_range (hy : y ∉ range I) : I.depthAt y = finrank ℝ E := by
+theorem depthAt_of_notMem_range (hy : y ∉ range I) : I.depthAt y = finrank ℝ E := by
   classical
   have h : Nat.findGreatest (fun d ↦ ∃ V : Submodule ℝ E,
       (V : Set E) ⊆ posTangentConeAt (range I) y ∧ finrank ℝ V = d) (finrank ℝ E) = 0 := by
@@ -446,11 +448,19 @@ theorem depth_prod [FiniteDimensional ℝ E'] (x : M) (x' : N) :
 
 variable {n : WithTop ℕ∞} [IsManifold I n M]
 
+omit [FiniteDimensional ℝ E] in
 /-- On a `C¹` manifold the depth of a point does not depend on the chart: its image in any chart
 of the maximal atlas has the depth of the point. -/
 theorem depthAt_extend_eq_depth (hn : n ≠ 0) {e : OpenPartialHomeomorph M H}
     (he : e ∈ IsManifold.maximalAtlas I n M) {x : M} (hx : x ∈ e.source) :
     I.depthAt (e.extend I x) = I.depth x := by
+  -- In infinite dimension both depths vanish.
+  by_cases hE : FiniteDimensional ℝ E
+  swap
+  · have h₁ := depthAt_le_finrank (I := I) (e.extend I x)
+    have h₂ := depth_le_finrank (I := I) x
+    have h₀ := finrank_of_infinite_dimensional hE
+    omega
   -- Compare the two charts through the transition maps in both directions.
   have key {e e' : OpenPartialHomeomorph M H} (he : e ∈ IsManifold.maximalAtlas I n M)
       (he' : e' ∈ IsManifold.maximalAtlas I n M) (hx : x ∈ e.source) (hx' : x ∈ e'.source) :
@@ -557,7 +567,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 /-- If the differential of a map at `x` is injective, the largest linear subspace in the positive
 tangent cone at `f x` has at least the dimension of the one at `x`. In equal dimensions, the map
 does not increase the depth. -/
-theorem ModelWithCorners.finrank_sub_depth_le_of_injective_mfderiv {f : M → N} {x : M}
+theorem ModelWithCorners.finrank_sub_depth_le_of_mfderiv_injective {f : M → N} {x : M}
     (hf' : Injective (mfderiv I I' f x)) :
     finrank ℝ E - I.depth x ≤ finrank ℝ E' - I'.depth (f x) := by
   have hf : MDifferentiableAt I I' f x := mdifferentiableAt_of_mfderiv_injective hf'
@@ -574,21 +584,29 @@ theorem ModelWithCorners.finrank_sub_depth_le_of_injective_mfderiv {f : M → N}
     (hφ.mono (inter_subset_left.trans (extChartAt_target_subset_range x))) hf'
   rwa [writtenInExtChartAt_apply_extChartAt (mem_extChartAt_source x)] at h
 
-variable [FiniteDimensional ℝ E] {n : WithTop ℕ∞}
+variable {n : WithTop ℕ∞}
 
+omit [FiniteDimensional ℝ E'] in
 /-- A local diffeomorphism preserves the depth. -/
 theorem IsLocalDiffeomorphAt.depth_eq (hn : n ≠ 0) {f : M → N} {x : M}
     (hf : IsLocalDiffeomorphAt I I' n f x) : I'.depth (f x) = I.depth x := by
-  have hg := hf.localInverse_isLocalDiffeomorphAt
-  have h₁ := finrank_sub_depth_le_of_injective_mfderiv (hf.isInvertible_mfderiv hn).injective
-  have h₂ := finrank_sub_depth_le_of_injective_mfderiv (hg.isInvertible_mfderiv hn).injective
-  rw [hf.localInverse_left_inv hf.localInverse_mem_target] at h₂
-  have hE : finrank ℝ E = finrank ℝ E' :=
-    (hf.mfderivToContinuousLinearEquiv hn).toLinearEquiv.finrank_eq
+  let Φ : E ≃L[ℝ] E' := hf.mfderivToContinuousLinearEquiv hn
+  have hE : finrank ℝ E = finrank ℝ E' := Φ.toLinearEquiv.finrank_eq
   have h₃ := depth_le_finrank (I := I) x
   have h₄ := depth_le_finrank (I := I') (f x)
+  -- In infinite dimension both depths vanish.
+  by_cases hfin : FiniteDimensional ℝ E
+  swap
+  · have h₀ := finrank_of_infinite_dimensional hfin
+    omega
+  have : FiniteDimensional ℝ E' := Φ.toLinearEquiv.finiteDimensional
+  have hg := hf.localInverse_isLocalDiffeomorphAt
+  have h₁ := finrank_sub_depth_le_of_mfderiv_injective (hf.isInvertible_mfderiv hn).injective
+  have h₂ := finrank_sub_depth_le_of_mfderiv_injective (hg.isInvertible_mfderiv hn).injective
+  rw [hf.localInverse_left_inv hf.localInverse_mem_target] at h₂
   omega
 
+omit [FiniteDimensional ℝ E'] in
 /-- A diffeomorphism preserves the depth. -/
 @[simp]
 theorem Diffeomorph.depth_eq (hn : n ≠ 0) (Φ : M ≃ₘ^n⟮I, I'⟯ N) (x : M) :
