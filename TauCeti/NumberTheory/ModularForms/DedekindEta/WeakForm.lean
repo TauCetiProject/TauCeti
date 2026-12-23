@@ -89,7 +89,7 @@ theorem isWeakForm_eta_div_zpow_two_mul {m N : ℕ} {k : ℤ} (hkN : 12 ∣ k * 
       simp [hk]
   have : NeZero m := ⟨hm⟩
   have h := (isWeakForm_eta_div_sq m).zpow (fun τ ↦ pow_ne_zero 2 <|
-    _root_.ModularForm.eta_ne_zero (Complex.im_div_natCast_pos (NeZero.pos m) τ.im_pos)) k
+    eta_div_natCast_ne_zero (NeZero.pos m) τ.im_pos) k
   rw [mul_one] at h
   refine IsWeakForm.of_slash_eq (Γ' := Gamma (m * 12)) ?_
     fun γ hγ ↦ eta_div_zpow_two_mul_slash_of_mem_Gamma hkN hγ

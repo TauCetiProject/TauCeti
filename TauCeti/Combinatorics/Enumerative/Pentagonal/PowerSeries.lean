@@ -45,6 +45,7 @@ theorem constantCoeff_pentagonalSeries (R : Type*) [CommRing R] :
     coeff_pentagonalSeries_pentagonal R 0
 
 /-- The pentagonal series over a nontrivial ring is nonzero. -/
+@[simp]
 theorem pentagonalSeries_ne_zero (R : Type*) [CommRing R] [Nontrivial R] :
     pentagonalSeries R ≠ 0 := fun h ↦ by
   simpa [h] using constantCoeff_pentagonalSeries R

@@ -7,9 +7,9 @@ module
 
 public import TauCeti.Combinatorics.Enumerative.Partition.WeightedGenFun
 public import TauCeti.NumberTheory.ModularForms.UnboundedDenominators.BoundedDenominatorSpan
-import TauCeti.Basic.Complex.Basic
-import TauCeti.Combinatorics.Enumerative.Pentagonal.EulerFunction
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
+import TauCeti.NumberTheory.ModularForms.DedekindEta.Basic
+import TauCeti.NumberTheory.ModularForms.DedekindEta.QExpansion
 import TauCeti.NumberTheory.ModularForms.DedekindEta.WeakForm
 import TauCeti.NumberTheory.ModularForms.ModularLambda.WeakForm
 import TauCeti.RingTheory.PowerSeries.Trunc
@@ -84,17 +84,15 @@ theorem weightReductionForm_eq :
   funext τ
   simp only [weightReductionForm_apply, Pi.div_apply, Pi.smul_apply, smul_eq_mul]
 
-/-- The denominator `η(τ / 2)` of `h₀` does not vanish. -/
-private theorem eta_div_two_ne_zero (τ : ℍ) : η ((τ : ℂ) / 2) ≠ 0 :=
-  _root_.ModularForm.eta_ne_zero (mod_cast Complex.im_div_natCast_pos two_pos τ.im_pos)
-
 /-- The denominator `16 η(τ / 2)²` of `h₀` does not vanish. -/
 private theorem smul_eta_div_two_sq_ne_zero (τ : ℍ) :
     ((16 : ℂ) • fun τ : ℍ ↦ η (τ / 2) ^ 2) τ ≠ 0 := by
+  have h : η ((τ : ℂ) / 2) ≠ 0 := mod_cast eta_div_natCast_ne_zero two_pos τ.im_pos
   rw [Pi.smul_apply, smul_eq_mul]
-  exact mul_ne_zero (by norm_num) (pow_ne_zero 2 (eta_div_two_ne_zero τ))
+  exact mul_ne_zero (by norm_num) (pow_ne_zero 2 h)
 
 /-- `h₀` has no zeros on the upper half-plane. -/
+@[simp]
 theorem weightReductionForm_ne_zero (τ : ℍ) : weightReductionForm τ ≠ 0 := by
   rw [weightReductionForm_eq, Pi.div_apply]
   exact div_ne_zero (modularLambda_ne_zero τ.im_pos) (smul_eta_div_two_sq_ne_zero τ)
@@ -161,37 +159,6 @@ theorem coeff_one_weightReductionSeries :
   simp [coe_weightReductionSeries, coeff_one_mul, coeff_one_pow,
     Nat.Partition.coeff_partCountGenFun]
 
-/-- `η(τ / 2)² = q ^ (1 / 12) ∏ (1 - q ^ n)²`, with `q ^ (1 / 12)` the parameter of period `24`. -/
-private theorem eta_div_two_sq_eq (τ : ℍ) :
-    η ((τ : ℂ) / 2) ^ 2 = 𝕢 ((12 : ℕ+) * 2) τ ^ (1 : ℤ) * eulerFunction (𝕢 2 τ) ^ 2 := by
-  have hq : Complex.exp (2 * π * Complex.I * (τ / 2)) = 𝕢 2 τ := by
-    rw [← Periodic.exp_pi_mul_I_mul_eq_qParam_two]
-    ring_nf
-  have hq₁ : ‖𝕢 2 (τ : ℂ)‖ < 1 := Function.Periodic.norm_qParam_lt_one two_pos τ.im_pos
-  rw [eta_eq_exp_mul_tprod, hq, ← eulerFunction_eq_tprod hq₁, mul_pow, ← Complex.exp_natCast_mul,
-    zpow_one, Function.Periodic.qParam]
-  congr 2
-  push_cast
-  ring
-
-/-- The expansion of `η(τ / 2)²` at period `24`. -/
-private theorem laurentQExpansion_eta_div_two_sq :
-    TauCeti.UpperHalfPlane.laurentQExpansion ((12 : ℕ+) * 2) (fun τ : ℍ ↦ η (τ / 2) ^ 2) =
-      HahnSeries.single 1 1 *
-        LaurentSeries.expand ℂ 12 ((pentagonalSeries ℂ ^ 2 : ℂ⟦X⟧) : ℂ⸨X⸩) := by
-  have hE := analyticAt_eulerFunction_zero (𝕜 := ℂ)
-  have hE₂ : AnalyticAt ℂ ((eulerFunction : ℂ → ℂ) ^ 2) 0 := hE.pow 2
-  have hev := TauCeti.UpperHalfPlane.cuspFunction_comp_qParam_eventuallyEq two_pos
-    hE₂.continuousAt
-  have han := hE₂.congr hev.symm
-  rw [funext eta_div_two_sq_eq]
-  refine (TauCeti.UpperHalfPlane.laurentQExpansion_qParam_zpow_mul_pnat_mul two_pos
-    ((TauCeti.UpperHalfPlane.periodic_qParam_comp_ofComplex (h := 2)).comp
-      ((eulerFunction : ℂ → ℂ) ^ 2)) han.meromorphicAt 12 1).trans ?_
-  rw [TauCeti.UpperHalfPlane.laurentQExpansion_of_analyticAt han,
-    TauCeti.UpperHalfPlane.qExpansion_eq_taylorSeries han, taylorSeries_congr hev,
-    taylorSeries_pow hE, taylorSeries_eulerFunction]
-
 /-- A weak form on `Γ(24)` has period `24` and is meromorphic at `i∞`. -/
 private theorem periodic_and_meromorphicAt_of_isWeakForm_Gamma {k : ℤ} {f : ℍ → ℂ}
     (hf : IsWeakForm (Gamma 24) k f) :
@@ -211,9 +178,7 @@ private theorem laurentQExpansion_weightReductionForm_base :
       HahnSeries.single 11 1 * LaurentSeries.expand ℂ 12
         ((weightReductionSeries : ℤ⟦X⟧).map (Int.castRingHom ℂ) : ℂ⸨X⸩) := by
   have hη := isWeakForm_eta_div_two_sq
-  have hηL := laurentQExpansion_eta_div_two_sq
   have hlam := laurentQExpansion_modularLambda 12
-  rw [show (((12 : ℕ+) : ℕ) : ℝ) * 2 = 24 by norm_num] at hηL
   rw [show (2 : ℝ) * (((12 : ℕ+) : ℕ) : ℝ) = 24 by norm_num] at hlam
   have hprod : weightReductionForm * ((16 : ℂ) • fun τ : ℍ ↦ η (τ / 2) ^ 2) =
       fun τ : ℍ ↦ modularLambda τ := by
@@ -225,7 +190,7 @@ private theorem laurentQExpansion_weightReductionForm_base :
       (periodic_and_meromorphicAt_of_isWeakForm_Gamma isWeakForm_weightReductionForm).2
       (periodic_and_meromorphicAt_of_isWeakForm_Gamma (hη.smul 16)).2,
     TauCeti.UpperHalfPlane.laurentQExpansion_smul
-      (periodic_and_meromorphicAt_of_isWeakForm_Gamma hη).2, hηL, hlam,
+      (periodic_and_meromorphicAt_of_isWeakForm_Gamma hη).2, laurentQExpansion_eta_div_two_sq, hlam,
     ← X_mul_weightReductionSeries_mul_pentagonalSeries_sq, ← HahnSeries.C_mul_eq_smul,
     map_ofNat] at h
   have h16 : (16 : ℂ⸨X⸩) ≠ 0 := by
@@ -289,7 +254,7 @@ theorem hasBoundedDenominators_laurentQExpansion_weightReductionForm_zpow (R : T
 private theorem mul_zpow_mul_zpow_neg (f : ℍ → ℂ) (k : ℤ) :
     f * weightReductionForm ^ k * weightReductionForm ^ (-k) = f := by
   funext τ
-  simp [weightReductionForm_ne_zero τ]
+  simp
 
 /-- **Multiplication by `h₀ ^ k` preserves and reflects bounded denominators** at every period
 `24 N`, over any ring of coefficients, for functions meromorphic at `i∞`. -/

@@ -107,8 +107,7 @@ private theorem im_two_mul_pos {τ : ℂ} (hτ : 0 < τ.im) : 0 < (2 * τ).im :=
 
 /-- `λ` does not vanish on the upper half-plane. -/
 theorem modularLambda_ne_zero {τ : ℂ} (hτ : 0 < τ.im) : modularLambda τ ≠ 0 := by
-  have hτ₂ : 0 < (τ / 2).im := mod_cast Complex.im_div_natCast_pos two_pos hτ
-  have h₁ := _root_.ModularForm.eta_ne_zero hτ₂
+  have h₁ : η (τ / 2) ≠ 0 := mod_cast eta_div_natCast_ne_zero two_pos hτ
   have h₂ := _root_.ModularForm.eta_ne_zero (im_two_mul_pos hτ)
   have h₃ := _root_.ModularForm.eta_ne_zero hτ
   rw [modularLambda_def]
