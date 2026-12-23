@@ -6,30 +6,37 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.InfinitelyDivisible.Convergence
+import TauCeti.Probability.InfinitelyDivisible.Existence
 import TauCeti.Probability.InfinitelyDivisible.Poisson
 import TauCeti.Probability.InfinitelyDivisible.Root
+import TauCeti.Probability.InfinitelyDivisible.Uniqueness
 
 /-!
 # The Lévy measure as the limit of scaled roots
 
-Let `μ` be a law on `ℝ` with Lévy–Khintchine triplet `T = (b, σ², Π)`, and for each `n ≥ 1` let
-`ν n` be an `n`-th root of `μ`, so that `μ` is the law of the sum of `n` independent draws from
-`ν n`. Then the scaled roots `n • ν n` converge to the Lévy measure `Π` away from the origin
-(`TauCeti.TendstoAwayFromZero`): `n ∫ f dν n → ∫ f dΠ` for every bounded continuous `f`
-vanishing on a neighbourhood of `0`. The Lévy measure thus describes the small-time jumps of the
-law: `n • ν n` counts the jumps of the roots, at rate `n`.
+Let `T = (b, σ², Π)` be a Lévy–Khintchine triplet with exponent `ψ`, and let `m n` be probability
+laws on `ℝ` and `c n ≥ 0` rates with `c n (φ_{m n}(u) - 1) → ψ(u)` for every `u`. Then the
+scaled laws `c n • m n` converge to the Lévy measure `Π` away from the origin
+(`TauCeti.TendstoAwayFromZero`): `c n ∫ f dm n → ∫ f dΠ` for every bounded continuous `f`
+vanishing on a neighbourhood of `0`. Indeed, the compound Poisson law with rate `c n` and jump
+law `m n` has characteristic function `exp (c n (φ_{m n} - 1))`, so these laws converge weakly to
+a law with triplet `T` (`TauCeti.LevyTriplet.exists_hasLevyTriplet`). Their triplets are
+`TauCeti.LevyTriplet.compoundPoisson (c n • m n)`, whose Lévy measures are `c n • m n` off the
+origin, and weak convergence of laws with triplets makes their Lévy measures converge away from
+the origin (`TauCeti.tendstoAwayFromZero_levyMeasure_of_tendsto`); the mass at the origin is
+invisible to that convergence.
 
-The compound Poisson law with jump measure `n • ν n` has the triplet
-`TauCeti.LevyTriplet.compoundPoisson (n • ν n)`, whose Lévy measure is `n • ν n` off the origin,
-and these laws converge weakly to `μ`
-(`TauCeti.IsInfinitelyDivisible.tendsto_compoundPoissonMeasure_root`), since their characteristic
-functions `exp (n (φ_{ν n} - 1))` tend to `φ_μ`.
-Weak convergence of laws with triplets makes their Lévy measures converge away from the origin
-(`TauCeti.tendstoAwayFromZero_levyMeasure_of_tendsto`), and the mass at the origin is invisible
-to that convergence.
+Two instances matter. If `μ` has triplet `T` and `ν n` is an `n`-th root of `μ`, so that `μ` is
+the law of the sum of `n` independent draws from `ν n`, then `n (φ_{ν n} - 1) → ψ`
+(`TauCeti.IsInfinitelyDivisible.tendsto_mul_charFun_root_sub_one`), and `n • ν n → Π`: the Lévy
+measure describes the jumps of the roots, at rate `n`. For a Lévy process the laws `μ_t` of `X t`
+have characteristic functions `exp (t ψ)`, so `t⁻¹ (φ_{μ_t} - 1) → ψ` as `t ↓ 0` and
+`t⁻¹ μ_t → Π` (`TauCeti.IsLevyProcessInLaw.tendstoAwayFromZero_smul_map`).
 
 ## Main results
 
+* `TauCeti.LevyTriplet.tendstoAwayFromZero_smul_of_tendsto`: if `c n (φ_{m n} - 1) → ψ`
+  pointwise, then `c n • m n → T.levyMeasure` away from the origin.
 * `TauCeti.HasLevyTriplet.tendstoAwayFromZero_root`: if `μ` has triplet `T` and `ν n` is an
   `n`-th root of `μ` for every `n ≥ 1`, then `n • ν n → T.levyMeasure` away from the origin.
 
@@ -50,6 +57,33 @@ open scoped ENNReal NNReal
 
 namespace TauCeti
 
+/-- **The Lévy measure from compound Poisson approximations.** Let `ψ` be the exponent of the
+triplet `T`, and let `m n` be probability laws on `ℝ` and `c n ≥ 0` rates such that
+`c n (φ_{m n}(u) - 1) → ψ(u)` for every `u`. Then the measures `c n • m n` converge to the Lévy
+measure of `T` away from the origin. -/
+theorem LevyTriplet.tendstoAwayFromZero_smul_of_tendsto (T : LevyTriplet) {m : ℕ → Measure ℝ}
+    [∀ n, IsProbabilityMeasure (m n)] {c : ℕ → ℝ≥0}
+    (h : ∀ u, Tendsto (fun n ↦ (c n : ℝ) * (charFun (m n) u - 1)) atTop (𝓝 (T.exponent u))) :
+    TendstoAwayFromZero (fun n ↦ c n • m n) T.levyMeasure := by
+  obtain ⟨μ, -, hμ⟩ := T.exists_hasLevyTriplet
+  have := hμ.isProbabilityMeasure
+  -- The compound Poisson laws with rate `c n` and jump law `m n` converge weakly to `μ`.
+  have hQ : Tendsto (β := ProbabilityMeasure ℝ)
+      (fun n ↦ ⟨Probability.compoundPoissonMeasure (c n) (m n), inferInstance⟩) atTop
+      (𝓝 ⟨μ, inferInstance⟩) :=
+    ProbabilityMeasure.tendsto_iff_tendsto_charFun.2 fun u ↦ by
+      simpa only [ProbabilityMeasure.coe_mk, Probability.charFun_compoundPoissonMeasure,
+        hμ.charFun_eq u] using (h u).cexp
+  -- They have the compound Poisson triplets of the jump measures `c n • m n`.
+  have hlim := tendstoAwayFromZero_levyMeasure_of_tendsto (μ₀ := ⟨μ, inferInstance⟩)
+    (T := fun n ↦ LevyTriplet.compoundPoisson (c n • m n))
+    (fun n ↦ hasLevyTriplet_iff.2 fun u ↦ by
+      rw [ProbabilityMeasure.coe_mk, Probability.charFun_compoundPoissonMeasure,
+        LevyTriplet.exponent_compoundPoisson_smul])
+    hμ hQ
+  simpa only [LevyTriplet.compoundPoisson_levyMeasure,
+    tendstoAwayFromZero_restrict_compl_zero_iff] using hlim
+
 /-- **The Lévy measure from the roots.** If the law `μ` on `ℝ` has triplet `T` and the
 probability law `ν n` is an `n`-th root of `μ` for every `n ≥ 1`, then the scaled roots `n • ν n`
 converge to the Lévy measure of `T` away from the origin. -/
@@ -57,19 +91,9 @@ theorem HasLevyTriplet.tendstoAwayFromZero_root {μ : Measure ℝ} {T : LevyTrip
     (h : HasLevyTriplet μ T) {ν : ℕ → Measure ℝ} [∀ n, IsProbabilityMeasure (ν n)]
     (hν : ∀ n, 0 < n → iidSumLaw (ν n) n = μ) :
     TendstoAwayFromZero (fun n ↦ (n : ℝ≥0∞) • ν n) T.levyMeasure := by
-  have := h.isProbabilityMeasure
-  -- The compound Poisson laws with rate `n` and jump law `ν n` converge weakly to `μ`.
-  have hQ := IsInfinitelyDivisible.tendsto_compoundPoissonMeasure_root (μ := ⟨μ, inferInstance⟩)
-    (ν := fun n ↦ ⟨ν n, inferInstance⟩) hν
-  -- They have the compound Poisson triplets of the jump measures `n • ν n`.
-  have hlim := tendstoAwayFromZero_levyMeasure_of_tendsto (μ₀ := ⟨μ, inferInstance⟩)
-    (T := fun n : ℕ ↦ LevyTriplet.compoundPoisson ((n : ℝ≥0) • ν n))
-    (hT := fun n ↦ hasLevyTriplet_iff.2 fun t ↦ by
-      simp only [ProbabilityMeasure.coe_mk, Probability.charFun_compoundPoissonMeasure,
-        LevyTriplet.exponent_compoundPoisson_smul])
-    (hT₀ := h) (h := hQ)
-  simp only [LevyTriplet.compoundPoisson_levyMeasure,
-    tendstoAwayFromZero_restrict_compl_zero_iff] at hlim
+  have hlim := T.tendstoAwayFromZero_smul_of_tendsto (c := fun n ↦ n) fun u ↦ by
+    simpa only [NNReal.coe_natCast, ofReal_natCast, h.distLog_charFun] using
+      IsInfinitelyDivisible.tendsto_mul_charFun_root_sub_one hν u
   convert hlim using 2 with n
   rw [ENNReal.smul_def, ENNReal.coe_natCast]
 
