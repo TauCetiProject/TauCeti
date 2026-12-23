@@ -29,12 +29,19 @@ divided Frobenius `F₁` on `L` and the Frobenius `F` on `T`), where no `S`-alge
 other than the identity is available without a diamond. For such a `σ` the rank condition holds as
 soon as `σ` fixes every maximal ideal, `𝔪.comap σ = 𝔪`.
 
+In the other direction, a constant rank descends: if every prime of `R` lies under a prime of `S`,
+for instance if `S` is faithfully flat over `R`, then `P` has constant rank `n` as soon as
+`S ⊗[R] P` does.
+
 ## Main results
 
 * `IsBaseChange.iff_span_range_eq_top_and_rankAtStalk_eq`: base change of finite flat modules is
   detected by spanning image and equal stalk ranks at maximal ideals.
 * `LinearMap.existsUnique_comp_eq_of_rankAtStalk_eq`: the semilinear form, as a unique
   factorization of semilinear maps.
+* `TauCeti.Module.rankAtStalk_tensorProduct_eq_iff_of_comap_surjective`: if `Spec S → Spec R` is
+  surjective, a finite flat `R`-module has constant rank `n` if and only if its base change to `S`
+  does.
 -/
 
 public section
@@ -104,3 +111,18 @@ theorem existsUnique_comp_eq_of_rankAtStalk_eq (Ψ : P →ₛₗ[f] P')
   · exact (hbc.eq_liftₛₗ_iff (RingHom.id S) g h).2 fun x ↦ by simpa using LinearMap.congr_fun hh x
 
 end LinearMap
+
+namespace TauCeti.Module
+
+open scoped TensorProduct in
+/-- **Descent of constant rank.** If every prime of `R` lies under a prime of `S`, then a finite
+flat `R`-module `M` has constant rank `n` if and only if its base change `S ⊗[R] M` does. For `S`
+faithfully flat over `R` the hypothesis is
+`PrimeSpectrum.comap_surjective_of_faithfullyFlat`. -/
+theorem rankAtStalk_tensorProduct_eq_iff_of_comap_surjective {R S M : Type*} [CommRing R]
+    [CommRing S] [Algebra R S] [AddCommGroup M] [Module R M] [Module.Finite R M] [Module.Flat R M]
+    (hS : Function.Surjective (PrimeSpectrum.comap (algebraMap R S))) {n : ℕ} :
+    rankAtStalk (R := S) (S ⊗[R] M) = n ↔ rankAtStalk (R := R) M = n := by
+  simp only [funext_iff, hS.forall, rankAtStalk_baseChange, Pi.natCast_apply]
+
+end TauCeti.Module

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumericalAnalysis.FiniteElement.AffineScaling
-public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.ScottZhang
+public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.ScottZhang.Basic
 public import TauCeti.NumericalAnalysis.FiniteElement.TraceEstimate
 import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.Data.ENNReal.Holder

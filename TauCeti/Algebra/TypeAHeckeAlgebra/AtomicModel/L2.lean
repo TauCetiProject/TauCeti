@@ -9,6 +9,7 @@ public import TauCeti.Algebra.TypeAHeckeAlgebra.AtomicModel.Basic
 public import TauCeti.Algebra.TypeAHeckeAlgebra.SignedCheckedR.L2
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Star
 import TauCeti.Algebra.Algebra.Basic
+import TauCeti.Algebra.Star.SelfAdjoint
 
 /-!
 # The atomic tensor representation of the type-A Hecke algebra on `ℓ²`
@@ -114,8 +115,7 @@ theorem l2SignedChecked_star [hq : Fact (IsSelfAdjoint (q : 𝕜))] (x : TypeAHe
   induction hx using Algebra.adjoin_induction with
   | mem y hy =>
     obtain ⟨i, rfl⟩ := hy
-    have hinv : IsSelfAdjoint ((q⁻¹ : 𝕜ˣ) : 𝕜) := by
-      simpa only [Ring.inverse_unit] using hq.out.ringInverse
+    have hinv : IsSelfAdjoint ((q⁻¹ : 𝕜ˣ) : 𝕜) := Units.isSelfAdjoint_coe_inv hq.out
     rw [star_T, l2SignedChecked_T,
       (hinv.smul (isSelfAdjoint_l2SignedCheckedR pos hq.out _ _)).star_eq]
   | algebraMap r => simp [← algebraMap_star_comm]

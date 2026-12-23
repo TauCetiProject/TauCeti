@@ -37,7 +37,7 @@ variable {E ι b : Type*} [Field E] [NumberField E] [IsCMField E]
   [BorelSpace (Matrix b b 𝔸[E] ⧸ principalMatrixSubgroup E b b)]
 
 /-- The Fourier coefficient at a nondegenerate frame is the period of its summand modulo its
-rational stabilizer. Equivariance is needed only on the selected Gram fibre. -/
+rational stabilizer. Equivariance is needed only at the frame `X`. -/
 theorem gramFourierCoeff_eq_integral_rationalFrameStabilizer
     {ν : Measure (Matrix b b 𝔸[E] ⧸ principalMatrixSubgroup E b b)}
     [ν.IsAddLeftInvariant] [IsProbabilityMeasure ν]
@@ -48,8 +48,7 @@ theorem gramFourierCoeff_eq_integral_rationalFrameStabilizer
       Zᴴ * V.gram * Z = Xᴴ * V.gram * X)
     (k : Matrix ι b E → adelicUnitaryGroup E s → ℂ)
     (hk : Measurable (k X))
-    (heq : ∀ (γ : unitaryGroupOf V.gram) Z, Zᴴ * V.gram * Z = Xᴴ * V.gram * X →
-      ∀ h, k (γ • Z) (V.rationalEmbedding γ * h) = k Z h)
+    (heq : ∀ (γ : unitaryGroupOf V.gram) h, k (γ • X) (V.rationalEmbedding γ * h) = k X h)
     (hi : ∀ Z, Integrable (k Z) (V.rationalPoints.cutoffMeasure μ))
     (hs : Summable fun Z ↦ ∫ h, ‖k Z h‖ ∂V.rationalPoints.cutoffMeasure μ) :
     Integrable (k X) ((V.rationalFrameStabilizer X).cutoffMeasure μ) ∧
