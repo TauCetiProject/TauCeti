@@ -55,14 +55,16 @@ If `σ` tames `J`, then:
   Novikov series for the area homomorphism (`TauCeti.NovikovSeries.ofEffectiveClasses`).
 
 **Stable maps of class zero.** The class `0` is effective in every type `(g, n)` by definition,
-but it is the class of a stable map only in the stable range. A constant stable map of type
-`(g, n)` exists exactly when `2g - 2 + n > 0` and `X` is nonempty
+but if `σ` tames `J` it is the class of a stable map only in the stable range. A constant stable
+map of type `(g, n)` exists exactly when `2g - 2 + n > 0` and `X` is nonempty
 (`TauCeti.exists_const_stableMap_iff`): every automorphism of the domain fixes a constant map, so
 the marked curve must itself be stable, and the Riemann sphere with `g` self-nodes and `n` marks is
 one (`TauCeti.NodalGluing.exists_finite_auxiliaryAut_iff`). If `σ` tames `J`, a stable map of
 class `0` is constant on every component, so the same condition decides whether one exists
 (`TauCeti.exists_stableMap_normalizationClass_eq_zero_iff`): for the unstable types `(0, 0)`,
-`(0, 1)`, `(0, 2)` and `(1, 0)`, and for empty `X`, there is none.
+`(0, 1)`, `(0, 2)` and `(1, 0)`, and for empty `X`, there is none. Without a taming form this
+fails: on the Hopf surface `S¹ × S³`, where `H₂ = 0`, an elliptic fibre is a stable map of type
+`(1, 0)` and class `0`.
 
 **Spherical classes in genus zero.** Without any taming form, every class effective in genus
 zero is spherical: read with integer coefficients, it lies in the subgroup
