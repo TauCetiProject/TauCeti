@@ -8,8 +8,10 @@ module
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Combinatorics.SimpleGraph.Copy
 public import Mathlib.Combinatorics.SimpleGraph.DeleteEdges
+import Mathlib.Combinatorics.SimpleGraph.Star
 import TauCeti.Combinatorics.SimpleGraph.Copy
 import TauCeti.Combinatorics.SimpleGraph.Counting
+import TauCeti.Combinatorics.SimpleGraph.Finite
 import TauCeti.Combinatorics.SimpleGraph.Maps
 import TauCeti.Data.Set.Card
 
@@ -32,14 +34,22 @@ isomorphic to `F`, `SimpleGraph.copyCount`) alike. The identity needs no hypothe
 edge-hypomorphic graphs have isomorphic edge-deleted subgraphs, matched by `θ`, so the sums agree
 and they contain equally many copies of every graph with fewer edges.
 
-Isomorphic graphs are edge-hypomorphic, so an edge-reconstructible graph is edge-hypomorphic to
-exactly the graphs isomorphic to it. Edge-hypomorphic graphs have equally many edges. Any two
-graphs on the same vertex type with one edge each are isomorphic
-(`SimpleGraph.nonempty_iso_of_ncard_edgeSet_eq_one`), so graphs with at most one edge
-are edge-reconstructible, and any two graphs with two edges each are edge-hypomorphic. In
-particular the path `0 - 1 - 2` together with the isolated vertex `3`, and the two disjoint edges
+Edge hypomorphism is invariant under isomorphisms of both graphs, even between graphs on different
+vertex types: an isomorphism relabels the edge bijection and the edge-deleted subgraphs
+(`SimpleGraph.Iso.deleteEdges`). Hence isomorphic graphs are edge-hypomorphic, so an
+edge-reconstructible graph is edge-hypomorphic to exactly the graphs isomorphic to it, and
+edge-reconstructibility is a property of the isomorphism class of a graph.
+
+Edge-hypomorphic graphs have equally many edges. Any two graphs on the same vertex type with one
+edge each are isomorphic (`SimpleGraph.nonempty_iso_of_ncard_edgeSet_eq_one`), so graphs with at
+most one edge are edge-reconstructible, and any two graphs with two edges each are edge-hypomorphic.
+In particular the path `0 - 1 - 2` together with the isolated vertex `3`, and the two disjoint edges
 `01` and `23`, are edge-hypomorphic graphs on `Fin 4` that are not isomorphic, so the first is not
-edge-reconstructible.
+edge-reconstructible. With three edges, the star with centre `a` and leaves `b, c, d` and the
+triangle on `b, c, d` are edge-hypomorphic, since deleting any edge from either leaves two edges
+at a common vertex, but not isomorphic, since the star has no triangle. So on every vertex type
+with at least four vertices neither is edge-reconstructible: some lower bound on the number of
+edges is needed for edge reconstruction, and three edges are not enough.
 
 ## Main definitions
 
@@ -49,6 +59,9 @@ edge-reconstructible.
 
 ## Main results
 
+* `SimpleGraph.isEdgeHypomorphic_congr`: edge hypomorphism is invariant under isomorphisms of
+  both graphs, and `SimpleGraph.Iso.isEdgeReconstructible_iff`: edge-reconstructibility is
+  invariant under isomorphism.
 * `SimpleGraph.Iso.isEdgeHypomorphic`: isomorphic graphs are edge-hypomorphic, and
   `SimpleGraph.IsEdgeReconstructible.isEdgeHypomorphic_iff`: a graph `H` is edge-hypomorphic to an
   edge-reconstructible graph `G` exactly when it is isomorphic to `G`.
@@ -63,9 +76,17 @@ edge-reconstructible.
 * `SimpleGraph.isEdgeReconstructible_bot` and
   `SimpleGraph.isEdgeReconstructible_of_ncard_edgeSet_eq_one`: graphs with no edge and with one
   edge are edge-reconstructible.
+* `SimpleGraph.isEdgeHypomorphic_of_forall_nonempty_iso`: graphs with equally many edges, finitely
+  many, are edge-hypomorphic when every edge-deleted subgraph of the one is isomorphic to every
+  edge-deleted subgraph of the other.
 * `SimpleGraph.isEdgeHypomorphic_of_ncard_edgeSet_eq_two`: any two graphs with two edges each are
   edge-hypomorphic, and `SimpleGraph.not_isEdgeReconstructible_fromEdgeSet_fin_four`: the path on
   three vertices together with an isolated vertex is not edge-reconstructible.
+* `SimpleGraph.isEdgeHypomorphic_fromEdgeSet_star_triangle` and
+  `SimpleGraph.isEmpty_iso_fromEdgeSet_star_triangle`: the star with three edges and the triangle
+  are edge-hypomorphic and not isomorphic, so neither is edge-reconstructible
+  (`SimpleGraph.not_isEdgeReconstructible_fromEdgeSet_star`,
+  `SimpleGraph.not_isEdgeReconstructible_fromEdgeSet_triangle`).
 
 ## References
 
@@ -145,14 +166,44 @@ theorem IsEdgeHypomorphic.trans (hGH : G.IsEdgeHypomorphic H) (hHK : H.IsEdgeHyp
   obtain ⟨j⟩ := hHK (θ e) (hθ.mapsTo he)
   exact ⟨i.trans j⟩
 
+/-- Edge hypomorphism transfers along isomorphisms `φ : G ≃g G'` and `ψ : H ≃g H'`: the edge
+bijection `θ` becomes `Sym2.map ψ ∘ θ ∘ Sym2.map φ.symm`. -/
+private theorem IsEdgeHypomorphic.of_iso {G' H' : SimpleGraph W} (h : G.IsEdgeHypomorphic H)
+    (φ : G ≃g G') (ψ : H ≃g H') : G'.IsEdgeHypomorphic H' := by
+  obtain ⟨θ, hθ, hiso⟩ := h
+  refine ⟨Sym2.map ψ ∘ θ ∘ Sym2.map φ.symm,
+    ψ.bijOn_edgeSet.comp (hθ.comp φ.symm.bijOn_edgeSet), fun e he => ?_⟩
+  obtain ⟨i⟩ := hiso _ (φ.symm.bijOn_edgeSet.mapsTo he)
+  -- Deleting `e` from `G'` is deleting its preimage from `G`, relabelled by `φ`; likewise for `ψ`.
+  have j := φ.symm.deleteEdges {e}
+  have k := ψ.deleteEdges {θ (Sym2.map φ.symm e)}
+  rw [Set.image_singleton] at j k
+  exact ⟨j.trans (i.trans k)⟩
+
+/-- Edge hypomorphism is invariant under isomorphisms of both graphs: for `G ≃g G'` and
+`H ≃g H'`, with `G` and `H` on one vertex type and `G'` and `H'` on another, `G` and `H` are
+edge-hypomorphic exactly when `G'` and `H'` are. -/
+theorem isEdgeHypomorphic_congr {G' H' : SimpleGraph W} (φ : G ≃g G') (ψ : H ≃g H') :
+    G.IsEdgeHypomorphic H ↔ G'.IsEdgeHypomorphic H' :=
+  ⟨fun h => h.of_iso φ ψ, fun h => h.of_iso φ.symm ψ.symm⟩
+
 /-- Isomorphic graphs are edge-hypomorphic: an isomorphism `i` carries each edge `e` to the edge
 `Sym2.map i e`, and restricts to an isomorphism between the graphs with these edges deleted. -/
-theorem Iso.isEdgeHypomorphic (i : G ≃g H) : G.IsEdgeHypomorphic H := by
-  refine ⟨Sym2.map i, ⟨fun e he => i.map_mem_edgeSet_iff.2 he,
-    (Sym2.map.injective i.injective).injOn, fun e he => ⟨Sym2.map i.symm e,
-      i.symm.map_mem_edgeSet_iff.2 he, by simp [Sym2.map_map]⟩⟩, fun e _ => ⟨⟨i.toEquiv, ?_⟩⟩⟩
-  intro a b
-  simp [i.map_adj_iff, ← Sym2.map_mk, (Sym2.map.injective i.injective).eq_iff]
+theorem Iso.isEdgeHypomorphic (i : G ≃g H) : G.IsEdgeHypomorphic H :=
+  (isEdgeHypomorphic_congr .refl i).1 .rfl
+
+/-- Edge-reconstructibility transfers along an isomorphism `φ : G ≃g G'`: a graph `H'`
+edge-hypomorphic to `G'` pulls back along `φ` to a graph edge-hypomorphic to `G`. -/
+private theorem IsEdgeReconstructible.of_iso {G' : SimpleGraph W} (hG : G.IsEdgeReconstructible)
+    (φ : G ≃g G') : G'.IsEdgeReconstructible := isEdgeReconstructible_iff.2 fun H' h =>
+  (hG.nonempty_iso ((isEdgeHypomorphic_congr φ (Iso.comap φ.toEquiv H')).2 h)).map fun i =>
+    φ.symm.trans (i.trans (Iso.comap φ.toEquiv H'))
+
+/-- Edge-reconstructibility is invariant under isomorphism, also between graphs on different
+vertex types: it is a property of the isomorphism class of a graph. -/
+theorem Iso.isEdgeReconstructible_iff {G' : SimpleGraph W} (φ : G ≃g G') :
+    G.IsEdgeReconstructible ↔ G'.IsEdgeReconstructible :=
+  ⟨fun hG => hG.of_iso φ, fun hG' => hG'.of_iso φ.symm⟩
 
 /-- A graph is edge-hypomorphic to an edge-reconstructible graph `G` exactly when it is isomorphic
 to `G`. -/
@@ -175,6 +226,19 @@ theorem isEdgeHypomorphic_bot_iff : (⊥ : SimpleGraph V).IsEdgeHypomorphic H �
 /-- The edgeless graph is edge-reconstructible. -/
 theorem isEdgeReconstructible_bot : (⊥ : SimpleGraph V).IsEdgeReconstructible :=
   fun _ h => isEdgeHypomorphic_bot_iff.1 h ▸ ⟨Iso.refl⟩
+
+/-- Two graphs with equally many edges, finitely many, are edge-hypomorphic as soon as every
+edge-deleted subgraph of the one is isomorphic to every edge-deleted subgraph of the other: any
+bijection between the edge sets then matches the edge-deleted subgraphs. -/
+theorem isEdgeHypomorphic_of_forall_nonempty_iso (hG : G.edgeSet.Finite)
+    (hcard : G.edgeSet.encard = H.edgeSet.encard)
+    (h : ∀ e ∈ G.edgeSet, ∀ f ∈ H.edgeSet, Nonempty (G.deleteEdges {e} ≃g H.deleteEdges {f})) :
+    G.IsEdgeHypomorphic H := by
+  -- The empty case only supplies the `Nonempty (Sym2 V)` argument of `exists_bijOn_of_encard_eq`.
+  cases isEmpty_or_nonempty (Sym2 V)
+  · exact ⟨id, by simp [Set.eq_empty_of_isEmpty], fun e => isEmptyElim e⟩
+  obtain ⟨θ, hθ⟩ := hG.exists_bijOn_of_encard_eq hcard
+  exact ⟨θ, hθ, fun e he => h e he _ (hθ.mapsTo he)⟩
 
 end Definitions
 
@@ -199,29 +263,12 @@ private theorem ncard_edgeSet_deleteEdges_singleton_of_ncard_eq_two (hG : G.edge
 edge-deleted subgraph has exactly one edge. -/
 theorem isEdgeHypomorphic_of_ncard_edgeSet_eq_two (hG : G.edgeSet.ncard = 2)
     (hH : H.edgeSet.ncard = 2) : G.IsEdgeHypomorphic H := by
-  classical
-  obtain ⟨e₁, e₂, he, hGe⟩ := Set.ncard_eq_two.1 hG
-  obtain ⟨f₁, f₂, hf, hHf⟩ := Set.ncard_eq_two.1 hH
-  refine ⟨fun e => if e = e₁ then f₁ else f₂, ⟨?_, ?_, ?_⟩, fun e he' => ?_⟩
-  · intro e he'
-    rw [hGe] at he'
-    rw [hHf]
-    rcases he' with rfl | rfl
-    · simp
-    · simp [he.symm]
-  · intro a ha b hb hab
-    rw [hGe] at ha hb
-    rcases ha with rfl | rfl <;> rcases hb with rfl | rfl <;> simp_all [he.symm, hf.symm]
-  · intro f hf'
-    rw [hHf] at hf'
-    rcases hf' with rfl | rfl
-    · exact ⟨e₁, by simp [hGe], by simp⟩
-    · exact ⟨e₂, by simp [hGe], by simp [he.symm]⟩
-  · have hθ : (if e = e₁ then f₁ else f₂) ∈ H.edgeSet := by
-      split_ifs <;> simp [hHf]
-    exact nonempty_iso_of_ncard_edgeSet_eq_one
-      (ncard_edgeSet_deleteEdges_singleton_of_ncard_eq_two hG he')
-      (ncard_edgeSet_deleteEdges_singleton_of_ncard_eq_two hH hθ)
+  have hGfin := Set.finite_of_ncard_ne_zero (hG ▸ two_ne_zero)
+  have hHfin := Set.finite_of_ncard_ne_zero (hH ▸ two_ne_zero)
+  refine isEdgeHypomorphic_of_forall_nonempty_iso hGfin ?_ fun e he f hf =>
+    nonempty_iso_of_ncard_edgeSet_eq_one (ncard_edgeSet_deleteEdges_singleton_of_ncard_eq_two hG he)
+      (ncard_edgeSet_deleteEdges_singleton_of_ncard_eq_two hH hf)
+  rw [← hGfin.cast_ncard_eq, ← hHfin.cast_ncard_eq, hG, hH]
 
 /-- The path `0 - 1 - 2` together with the isolated vertex `3` is not edge-reconstructible: it is
 edge-hypomorphic to the two disjoint edges `01` and `23`, which has no vertex of degree two. -/
@@ -231,8 +278,7 @@ theorem not_isEdgeReconstructible_fromEdgeSet_fin_four :
   -- A graph built from two distinct non-diagonal pairs has exactly two edges.
   have hcard {e f : Sym2 (Fin 4)} (he : ¬e.IsDiag) (hf : ¬f.IsDiag) (hef : e ≠ f) :
       (fromEdgeSet {e, f}).edgeSet.ncard = 2 := by
-    rw [edgeSet_fromEdgeSet, _root_.sdiff_eq_self_iff_disjoint.2
-      (Set.disjoint_right.2 fun x hx hx' => by rcases hx with rfl | rfl; exacts [he hx', hf hx']),
+    rw [edgeSet_fromEdgeSet_of_forall_not_isDiag (by rintro x (rfl | rfl); exacts [he, hf]),
       Set.ncard_pair hef]
   set K : SimpleGraph (Fin 4) := fromEdgeSet {s(0, 1), s(2, 3)} with hK
   obtain ⟨σ⟩ := h K <| isEdgeHypomorphic_of_ncard_edgeSet_eq_two
@@ -246,6 +292,107 @@ theorem not_isEdgeReconstructible_fromEdgeSet_fin_four :
   exact σ.injective.ne (by decide : (0 : Fin 4) ≠ 2) (hnbr _ _ _ h01 h21)
 
 end FewEdges
+
+/-! ### The star with three edges and the triangle -/
+
+section ThreeEdges
+
+variable {a b c d : V}
+
+/-- Deleting any edge from a graph with three distinct edges, any two of which share a vertex,
+leaves two edges `xy` and `xz` with `y ≠ z`. -/
+private theorem exists_edgeSet_deleteEdges_eq_pair {G : SimpleGraph V} {e₁ e₂ e₃ : Sym2 V}
+    (hG : G.edgeSet = {e₁, e₂, e₃}) (h₁₂ : e₁ ≠ e₂) (h₁₃ : e₁ ≠ e₃) (h₂₃ : e₂ ≠ e₃)
+    (s₁₂ : ∃ v, v ∈ e₁ ∧ v ∈ e₂) (s₁₃ : ∃ v, v ∈ e₁ ∧ v ∈ e₃) (s₂₃ : ∃ v, v ∈ e₂ ∧ v ∈ e₃)
+    {e : Sym2 V} (he : e ∈ G.edgeSet) :
+    ∃ x y z, y ≠ z ∧ (G.deleteEdges {e}).edgeSet = {s(x, y), s(x, z)} := by
+  -- Two distinct edges at a common vertex `v` are `vy` and `vz` with `y ≠ z`.
+  have key {f g : Sym2 V} (hfg : f ≠ g) (hs : ∃ v, v ∈ f ∧ v ∈ g)
+      (hdel : (G.deleteEdges {e}).edgeSet = {f, g}) :
+      ∃ x y z, y ≠ z ∧ (G.deleteEdges {e}).edgeSet = {s(x, y), s(x, z)} := by
+    obtain ⟨v, hf, hg⟩ := hs
+    obtain ⟨y, rfl⟩ := Sym2.mem_iff_exists.1 hf
+    obtain ⟨z, rfl⟩ := Sym2.mem_iff_exists.1 hg
+    exact ⟨v, y, z, fun h => hfg (h ▸ rfl), hdel⟩
+  rw [hG] at he
+  rcases he with rfl | rfl | rfl
+  · exact key h₂₃ s₂₃ (by
+      rw [edgeSet_deleteEdges, hG]; ext
+      simp only [Set.mem_sdiff, Set.mem_insert_iff, Set.mem_singleton_iff]; grind)
+  · exact key h₁₃ s₁₃ (by
+      rw [edgeSet_deleteEdges, hG]; ext
+      simp only [Set.mem_sdiff, Set.mem_insert_iff, Set.mem_singleton_iff]; grind)
+  · exact key h₁₂ s₁₂ (by
+      rw [edgeSet_deleteEdges, hG]; ext
+      simp only [Set.mem_sdiff, Set.mem_insert_iff, Set.mem_singleton_iff]; grind)
+
+/-- The star with centre `a` and leaves `b, c, d` and the triangle on `b, c, d`, both on the same
+vertex type, are edge-hypomorphic: deleting any edge from either leaves two edges at a common
+vertex, and any two such graphs are isomorphic. -/
+theorem isEdgeHypomorphic_fromEdgeSet_star_triangle (hab : a ≠ b) (hac : a ≠ c) (had : a ≠ d)
+    (hbc : b ≠ c) (hbd : b ≠ d) (hcd : c ≠ d) :
+    (fromEdgeSet {s(a, b), s(a, c), s(a, d)}).IsEdgeHypomorphic
+      (fromEdgeSet {s(b, c), s(b, d), s(c, d)}) := by
+  -- Neither set of pairs contains a loop, so each is the edge set of its graph.
+  have hS : (fromEdgeSet {s(a, b), s(a, c), s(a, d)} : SimpleGraph V).edgeSet =
+      {s(a, b), s(a, c), s(a, d)} :=
+    edgeSet_fromEdgeSet_of_forall_not_isDiag <| by rintro e (rfl | rfl | rfl) <;> simpa
+  have hT : (fromEdgeSet {s(b, c), s(b, d), s(c, d)} : SimpleGraph V).edgeSet =
+      {s(b, c), s(b, d), s(c, d)} :=
+    edgeSet_fromEdgeSet_of_forall_not_isDiag <| by rintro e (rfl | rfl | rfl) <;> simpa
+  -- The three edges of either graph are distinct, and any two of them share a vertex.
+  have hS₁₂ : s(a, b) ≠ s(a, c) := mt Sym2.congr_right.1 hbc
+  have hS₁₃ : s(a, b) ≠ s(a, d) := mt Sym2.congr_right.1 hbd
+  have hS₂₃ : s(a, c) ≠ s(a, d) := mt Sym2.congr_right.1 hcd
+  have hT₁₂ : s(b, c) ≠ s(b, d) := mt Sym2.congr_right.1 hcd
+  have hT₁₃ : s(b, c) ≠ s(c, d) := by rw [ne_eq, Sym2.eq_iff]; grind
+  have hT₂₃ : s(b, d) ≠ s(c, d) := by rw [ne_eq, Sym2.eq_iff]; grind
+  refine isEdgeHypomorphic_of_forall_nonempty_iso (by rw [hS]; exact Set.toFinite _) ?_
+    fun e he f hf => ?_
+  · -- Both graphs have three edges.
+    rw [hS, hT, Set.encard_eq_three.2 ⟨_, _, _, hS₁₂, hS₁₃, hS₂₃, rfl⟩,
+      Set.encard_eq_three.2 ⟨_, _, _, hT₁₂, hT₁₃, hT₂₃, rfl⟩]
+  · obtain ⟨x, y, z, hyz, hxyz⟩ := exists_edgeSet_deleteEdges_eq_pair hS hS₁₂ hS₁₃ hS₂₃
+      ⟨a, by simp, by simp⟩ ⟨a, by simp, by simp⟩ ⟨a, by simp, by simp⟩ he
+    obtain ⟨x', y', z', hyz', hxyz'⟩ := exists_edgeSet_deleteEdges_eq_pair hT hT₁₂ hT₁₃ hT₂₃
+      ⟨b, by simp, by simp⟩ ⟨c, by simp, by simp⟩ ⟨d, by simp, by simp⟩ hf
+    exact nonempty_iso_of_edgeSet_eq_pair hyz hyz' hxyz hxyz'
+
+/-- The star with centre `a` and leaves `b, c, d` is not isomorphic to the triangle on `b, c, d`:
+every edge of the star contains `a`, so the star has no triangle. -/
+theorem isEmpty_iso_fromEdgeSet_star_triangle (hbc : b ≠ c) (hbd : b ≠ d) (hcd : c ≠ d) :
+    IsEmpty (fromEdgeSet {s(a, b), s(a, c), s(a, d)} ≃g
+      fromEdgeSet {s(b, c), s(b, d), s(c, d)}) := by
+  classical
+  refine ⟨fun σ => ?_⟩
+  -- The star lies inside Mathlib's star graph centred at `a`, which is triangle-free.
+  have hfree : (fromEdgeSet {s(a, b), s(a, c), s(a, d)} : SimpleGraph V).CliqueFree 3 :=
+    (cliqueFree_starGraph_three a).anti fun x y h => by
+      simp only [fromEdgeSet_adj, Set.mem_insert_iff, Set.mem_singleton_iff, Sym2.eq_iff] at h
+      simp only [starGraph_adj]
+      grind
+  refine hfree.anti_isContained σ.symm.isContained {b, c, d} ?_
+  simp [is3Clique_triple_iff, hbc, hbd, hcd]
+
+/-- On a vertex type with at least four vertices, the star with centre `a` and leaves `b, c, d`,
+a graph with three edges, is not edge-reconstructible: it is edge-hypomorphic to the triangle on
+`b, c, d` but not isomorphic to it. -/
+theorem not_isEdgeReconstructible_fromEdgeSet_star (hab : a ≠ b) (hac : a ≠ c) (had : a ≠ d)
+    (hbc : b ≠ c) (hbd : b ≠ d) (hcd : c ≠ d) :
+    ¬(fromEdgeSet {s(a, b), s(a, c), s(a, d)}).IsEdgeReconstructible := fun h =>
+  (isEmpty_iso_fromEdgeSet_star_triangle hbc hbd hcd).false
+    (h _ (isEdgeHypomorphic_fromEdgeSet_star_triangle hab hac had hbc hbd hcd)).some
+
+/-- On a vertex type with a vertex `a` outside the triangle on `b, c, d`, that triangle, a graph
+with three edges, is not edge-reconstructible: it is edge-hypomorphic to the star with centre `a`
+and leaves `b, c, d` but not isomorphic to it. -/
+theorem not_isEdgeReconstructible_fromEdgeSet_triangle (hab : a ≠ b) (hac : a ≠ c) (had : a ≠ d)
+    (hbc : b ≠ c) (hbd : b ≠ d) (hcd : c ≠ d) :
+    ¬(fromEdgeSet {s(b, c), s(b, d), s(c, d)}).IsEdgeReconstructible := fun h =>
+  (isEmpty_iso_fromEdgeSet_star_triangle hbc hbd hcd).false
+    (h _ (isEdgeHypomorphic_fromEdgeSet_star_triangle hab hac had hbc hbd hcd).symm).some.symm
+
+end ThreeEdges
 
 /-! ### Kelly's lemma for edges -/
 

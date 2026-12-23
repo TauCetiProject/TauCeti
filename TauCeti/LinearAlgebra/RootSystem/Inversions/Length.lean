@@ -53,6 +53,8 @@ length-function axioms in their inversion-count spelling.
 * `TauCeti.ncard_inversions_ofIdx_mul_lt_iff` and
   `TauCeti.lt_ncard_inversions_ofIdx_mul_iff`: the same criteria for left multiplication, read off
   the inverse element.
+* `RootPairing.weylGroup_induction_on_mul_ofIdx`: induction on the Weyl group along ascents, the
+  right multiplications by simple reflections that lengthen.
 
 ## References
 
@@ -111,31 +113,47 @@ theorem length_modEq_length_of_wordProd_eq {l l' : List b.support}
   rw [h] at hl
   exact hl.symm.trans (ncard_inversions_wordProd_modEq_length P b l')
 
-/-- The descent induction behind `TauCeti.exists_wordProd_eq_and_length_eq_ncard_inversions`: an
-element with `n` inversions is spelled by a word of `n` letters, built up by peeling off a simple
-reflection whose simple root is an inversion. -/
-private theorem exists_wordProd_eq_of_ncard_inversions_eq :
-    ∀ (n : ℕ) (w : P.weylGroup), (inversions P b w).ncard = n →
-      ∃ l : List b.support, wordProd P b l = w ∧ l.length = n := by
-  intro n
-  induction n with
-  | zero =>
-    intro w hw
-    have hempty : inversions P b w = ∅ := (Set.ncard_eq_zero (Set.toFinite _)).mp hw
-    exact ⟨[], by rw [wordProd_nil, eq_one_of_inversions_eq_empty hempty], rfl⟩
-  | succ n ih =>
-    intro w hw
-    have hne : w ≠ 1 := fun h ↦ by rw [h, ncard_inversions_one] at hw; omega
+/-- **Induction along ascents.** A property of Weyl-group elements that holds at `1`, and passes
+from `v` to `v sᵢ` whenever the simple reflection `sᵢ` lengthens `v`, that is, whenever `v` sends
+the simple root `αᵢ` to a positive root, holds at every element. The induction is on the number of
+inversions: an element `w ≠ 1` inverts some simple root `αᵢ`, and then `v = w sᵢ` has one
+inversion fewer and does not invert `αᵢ`. This is the root-level form of induction along right
+descents in a Coxeter group. -/
+@[elab_as_elim]
+theorem _root_.RootPairing.weylGroup_induction_on_mul_ofIdx {motive : P.weylGroup → Prop}
+    (w : P.weylGroup) (one : motive 1)
+    (mul_ofIdx : ∀ v : P.weylGroup, ∀ i ∈ b.support, b.IsPos (P.weylGroupToPerm v i) →
+      motive v → motive (v * RootPairing.weylGroup.ofIdx P i)) :
+    motive w := by
+  induction h : (inversions P b w).ncard using Nat.strong_induction_on generalizing w with
+  | _ n ih =>
+    rcases eq_or_ne w 1 with rfl | hne
+    · exact one
     obtain ⟨i, hi, hmem⟩ := exists_mem_support_mem_inversions_of_ne_one P b hne
+    have hipos := b.isPos_of_mem_support hi
+    have hw : w * RootPairing.weylGroup.ofIdx P i * RootPairing.weylGroup.ofIdx P i = w := by
+      rw [mul_assoc, RootPairing.weylGroup.ofIdx_mul_self, mul_one]
+    -- `sᵢ` toggles the inversion `αᵢ`, so `w sᵢ` does not invert it and has one inversion fewer
+    have hnotinv : i ∉ inversions P b (w * RootPairing.weylGroup.ofIdx P i) :=
+      (mem_inversions_mul_ofIdx_iff_not_mem P _ b hipos).mp (by rwa [hw])
     have hdrop := ncard_inversions_mul_ofIdx_of_mem P w b hi hmem
-    obtain ⟨l, hl, hlen⟩ := ih (w * RootPairing.weylGroup.ofIdx P i) (by omega)
-    refine ⟨l ++ [⟨i, hi⟩], ?_, by simp [hlen]⟩
-    simp [hl, mul_assoc]
+    exact hw ▸ mul_ofIdx _ i hi
+      (not_not.mp fun hneg ↦ hnotinv ((mem_inversions P b _ i).mpr ⟨hipos, hneg⟩))
+      (ih _ (by omega) _ rfl)
 
-/-- **Some word spells a Weyl-group element with exactly as many letters as it has inversions.** -/
+/-- **Some word spells a Weyl-group element with exactly as many letters as it has inversions.**
+Along an ascent `v ↦ v sᵢ` the inversion count goes up by one, and the word gains the letter
+`sᵢ`. -/
 theorem exists_wordProd_eq_and_length_eq_ncard_inversions (w : P.weylGroup) :
-    ∃ l : List b.support, wordProd P b l = w ∧ l.length = (inversions P b w).ncard :=
-  exists_wordProd_eq_of_ncard_inversions_eq P b _ w rfl
+    ∃ l : List b.support, wordProd P b l = w ∧ l.length = (inversions P b w).ncard := by
+  induction w using P.weylGroup_induction_on_mul_ofIdx b with
+  | one => exact ⟨[], wordProd_nil b, by simp⟩
+  | mul_ofIdx v i hi hvpos ih =>
+    obtain ⟨l, hl, hlen⟩ := ih
+    have hnotinv : i ∉ inversions P b v := fun h ↦ ((mem_inversions P b v i).mp h).2 hvpos
+    refine ⟨l ++ [⟨i, hi⟩], by simp [hl], ?_⟩
+    rw [ncard_inversions_mul_ofIdx_of_notMem P v b hi hnotinv, List.length_append, hlen,
+      List.length_singleton]
 
 /-- **Length equals inversions.** The number of inversions of a Weyl-group element is the least
 number of simple reflections needed to spell it. -/

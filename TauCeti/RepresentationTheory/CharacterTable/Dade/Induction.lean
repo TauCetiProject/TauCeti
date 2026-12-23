@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.CharacterTable.Dade.Isometry
 public import TauCeti.RepresentationTheory.Induction.TrivialIntersection
-public import TauCeti.RepresentationTheory.Induction.VirtualCharacter
+import TauCeti.RepresentationTheory.CharacterTable.Dade.Expansion
 
 /-!
 # The Dade isometry with trivial complements is induction
@@ -15,9 +15,9 @@ public import TauCeti.RepresentationTheory.Induction.VirtualCharacter
 Let `(L, A, H)` be Dade data in a group `G` (`TauCeti.DadeDatum`) whose complements are all
 trivial, `H a = ⊥` for every `a ∈ A`. Such data are the same as a trivial-intersection set `A` for
 `L` avoiding `1` (Peterfalvi (2.3), `TauCeti.DadeDatum.isTISet` and `TauCeti.IsTISet.dadeDatum`).
-This file proves that the Dade map is then ordinary induction `Ind_L^G` on `CF(L, A)`. Induction
-carries characters to characters, so in this case the Dade map carries virtual characters to
-virtual characters and is the Dade isometry, and every Dade isometry is induction. In particular
+This file proves that the Dade map is then ordinary induction `Ind_L^G` on `CF(L, A)`. The Dade
+map is the Dade isometry (`TauCeti.DadeDatum.isDadeExtension_dadeMap`), so in this case induction is
+the Dade isometry, and every Dade isometry is induction. In particular
 induction is an isometry on `CF(L, A)` and `(Ind_L^G f) a = f a` for `a ∈ A`. Nothing is assumed of
 `L` beyond the data: `L` need not be a trivial-intersection subgroup, which is the setting of
 `TauCeti.characterPairing_ind_ind_of_isTISet`.
@@ -83,10 +83,7 @@ theorem DadeDatum.isDadeExtension_indClassFunction (hD : DadeDatum L A H)
     IsDadeExtension L A H (L.indClassFunction ∘ₗ (supportedClassFunctions K L A).subtype) := by
   have hT : L.indClassFunction ∘ₗ (supportedClassFunctions K L A).subtype = dadeMap K L A H :=
     LinearMap.ext fun f => (hD.dadeMap_eq_indClassFunction hH f).symm
-  rw [hT, hD.isDadeExtension_iff]
-  refine ⟨rfl, fun f hf => ?_⟩
-  rw [hD.dadeMap_eq_indClassFunction hH, funext (indClassFunction_apply L f.val)]
-  exact L.indClassFun_mem_virtualCharacters hf
+  exact hT ▸ hD.isDadeExtension_dadeMap
 
 /-- **A Dade isometry with trivial complements is induction** (Peterfalvi (2.3) and (2.6); Isaacs,
 Lemma 7.7): under Dade data with `H a = ⊥` for every `a ∈ A`, a Dade isometry `T` agrees on

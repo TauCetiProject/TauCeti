@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Lie.Derivation.Basic
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.LinearAlgebra.Matrix.Trace
@@ -45,7 +46,9 @@ The matrices `Derivation.iteratedConnectionMatrix`, defined by `Γ_0 = 1` and
 `Γ_{k + 1} = Γ_k.map D + Γ * Γ_k`, record the powers of the connection operator `D + Γ` on the
 standard basis vectors: the `j`-th column of `Γ_k` is the image of the `j`-th standard basis vector
 under `(D + Γ) ^ k` (`Derivation.iterate_apply_single_one_eq_col`). In general `Γ_k` is not the
-matrix of `(D + Γ) ^ k`, since `D + Γ` need not be `A`-linear.
+matrix of `(D + Γ) ^ k`, since `D + Γ` need not be `A`-linear. For a single off-diagonal entry
+`a`, `Γ_{k + 1}` is the single entry `D^[k] a`
+(`Derivation.iteratedConnectionMatrix_single_succ`).
 
 Finally, let `S` be an `A`-algebra with a basis `b`, and let `D'` be a derivation of `S` extending
 `D`, in the sense that `D' (algebraMap A S a) = algebraMap A S (D a)`. Then `D'` acts on
@@ -64,6 +67,8 @@ multiplication by `D' s` plus the commutator of the matrix of `s` with `Γ`.
 * `Derivation.matrixGauge`: the left gauge action `g * M * g⁻¹ - g.map D * g⁻¹` of `GL n A` on
   connection matrices `Matrix n n A`.
 * `Derivation.matrixGaugeStabilizer`: the stabilizer subgroup of `M` under `Derivation.matrixGauge`.
+* `Derivation.matrixLieDerivation`: a derivation applied entrywise, as a derivation of the Lie
+  algebra of square matrices.
 * `Derivation.iteratedConnectionMatrix`: the matrix whose columns are the images of the standard
   basis vectors under the `k`-th power of `D + Γ`.
 
@@ -185,6 +190,25 @@ theorem iteratedConnectionMatrix_succ (Γ : Matrix n n A) (k : ℕ) :
 @[simp]
 theorem iteratedConnectionMatrix_one (Γ : Matrix n n A) : D.iteratedConnectionMatrix Γ 1 = Γ := by
   simp [iteratedConnectionMatrix_succ]
+
+/-- Without connection matrix, the iterates of `D` kill the standard basis vectors. -/
+@[simp]
+theorem iteratedConnectionMatrix_zero_succ (k : ℕ) :
+    D.iteratedConnectionMatrix (0 : Matrix n n A) (k + 1) = 0 := by
+  induction k with
+  | zero => simp
+  | succ k ih => rw [iteratedConnectionMatrix_succ, ih]; simp
+
+/-- For a connection matrix with a single off-diagonal entry `a` at `(i, j)`, the iterate
+`Γ_{k + 1}` has the single entry `D^[k] a` there. For instance, for `D = d/dx` on `𝔽_p[x]` and
+`a = x ^ (p - 1)`, Wilson's theorem `(p - 1)! = -1` gives `Γ_p = Matrix.single i j (-1)`. -/
+theorem iteratedConnectionMatrix_single_succ {i j : n} (hij : i ≠ j) (a : A) (k : ℕ) :
+    D.iteratedConnectionMatrix (Matrix.single i j a) (k + 1) = Matrix.single i j (D^[k] a) := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [iteratedConnectionMatrix_succ, ih]
+    simp [hij.symm, Function.iterate_succ_apply']
 
 /-- If `f` acts on column vectors as the connection operator `D + Γ`, then the `k`-th iterate of
 `f` sends the `j`-th standard basis vector to the `j`-th column of
@@ -353,6 +377,31 @@ theorem mem_matrixGaugeStabilizer_iff {M : Matrix n n A} {g : Matrix.GeneralLine
   Iff.rfl
 
 end Gauge
+
+section LieDerivation
+
+attribute [local instance 100] LieRing.ofAssociativeRing
+
+variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A] (D : Derivation R A A)
+  {n : Type*} [Fintype n] [DecidableEq n]
+
+variable (n) in
+/-- A derivation `D` of a commutative algebra `A`, applied entrywise, as a derivation of the Lie
+algebra of `n × n` matrices over `A`. -/
+def matrixLieDerivation : LieDerivation R (Matrix n n A) (Matrix n n A) where
+  toLinearMap := (D : A →ₗ[R] A).mapMatrix
+  leibniz' M N := by
+    simp only [Ring.lie_def, LinearMap.mapMatrix_apply, Derivation.coeFn_coe]
+    rw [Matrix.map_sub _ (map_sub D), D.map_matrix_mul, D.map_matrix_mul]
+    abel
+
+/-- `D.matrixLieDerivation n` applies `D` to every entry. -/
+@[simp]
+theorem matrixLieDerivation_apply (M : Matrix n n A) :
+    D.matrixLieDerivation n M = M.map D :=
+  (rfl)
+
+end LieDerivation
 
 section Basis
 

@@ -19,7 +19,8 @@ therefore passes to sums and differences.
 Regularity passes too, on an `R₁` space with its Borel σ-algebra, for example a compact Hausdorff
 space. If `|μ|` and `|ν|` are finite and regular, then so is `|μ| + |ν|`. The variation of
 `μ + ν` or `μ - ν` is dominated by it, hence absolutely continuous with respect to it, and is
-therefore regular by `MeasureTheory.Measure.AbsolutelyContinuous.regular`. Regularity of
+therefore regular by `MeasureTheory.Measure.AbsolutelyContinuous.regular`. The same domination
+`|μ.restrict s| ≤ |μ|` shows that restrictions keep finite regular variation. Regularity of
 `|c • μ|` needs no hypothesis on the space. The variation of a vector measure with density
 `μ.withDensity g B` is finite and absolutely continuous with respect to `|μ|`, so it is regular
 whenever `|μ|` is finite and regular. For scalar measures this is the weighted measure `g · μ`.
@@ -37,6 +38,8 @@ positive measures.
 * `MeasureTheory.VectorMeasure.regular_variation_add`,
   `MeasureTheory.VectorMeasure.regular_variation_sub`: finite regular variation is closed under
   sums and differences.
+* `MeasureTheory.VectorMeasure.regular_variation_restrict`: finite regular variation passes to
+  restrictions.
 * `MeasureTheory.VectorMeasure.regular_variation_withDensity`: finite regular variation passes to
   vector measures with density.
 * `MeasureTheory.Measure.regular_variation_toSignedMeasure`: a finite regular measure, viewed as a
@@ -71,6 +74,14 @@ instance regular_variation_add [TopologicalSpace X] [BorelSpace X] [R1Space X]
     [IsFiniteMeasure μ.variation] [IsFiniteMeasure ν.variation] [μ.variation.Regular]
     [ν.variation.Regular] : (μ + ν).variation.Regular :=
   (Measure.absolutelyContinuous_of_le variation_add_le).regular
+
+omit [ContinuousAdd V] in
+/-- On an `R₁` space with its Borel σ-algebra, the restriction of a vector measure of finite
+regular variation to any set has regular variation. -/
+instance regular_variation_restrict [TopologicalSpace X] [BorelSpace X] [R1Space X] {s : Set X}
+    [IsFiniteMeasure μ.variation] [μ.variation.Regular] : (μ.restrict s).variation.Regular :=
+  (Measure.absolutelyContinuous_of_le
+    (variation_restrict_le.trans Measure.restrict_le_self)).regular
 
 end Add
 

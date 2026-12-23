@@ -29,8 +29,10 @@ subfunctors are closed, and open subfunctors of open subfunctors are open.
 * `TauCeti.FunctorOfPoints.IsClosedSubfunctor.image_ι`,
   `TauCeti.FunctorOfPoints.IsOpenSubfunctor.image_ι`: closed in closed is closed, and open in open
   is open.
-* `TauCeti.FunctorOfPoints.IsOpenImmersion.id`, `TauCeti.FunctorOfPoints.IsOpenImmersion.comp`:
-  identities and composites of open immersions are open immersions.
+* `TauCeti.FunctorOfPoints.IsOpenImmersion.id`, `TauCeti.FunctorOfPoints.IsOpenImmersion.of_isIso`,
+  `TauCeti.FunctorOfPoints.IsOpenImmersion.comp`: identities, isomorphisms and composites of open
+  immersions are open immersions; and `TauCeti.FunctorOfPoints.IsOpenImmersion.of_comp`: if
+  `q ≫ p` is an open immersion and `p` is a monomorphism, `q` is an open immersion.
 
 ## References
 
@@ -244,12 +246,17 @@ theorem IsOpenSubfunctor.image_ι {G : Subfunctor F} (hG : IsOpenSubfunctor G)
       (hI B φ).2 (top_le_iff.1 (h.ge.trans (Ideal.map_mono hTI)))
     exact ⟨_, image_ι_mpr hH hkey (fun t ht ↦ ht) φ hyG h, rfl⟩
 
-/-- The identity of a presheaf is an open immersion: its range is all of `F`. -/
-theorem IsOpenImmersion.id : IsOpenImmersion (𝟙 F) where
-  injective _ _ _ h := h
+/-- An isomorphism of presheaves is an open immersion: it is bijective, with range all of `G`. -/
+theorem IsOpenImmersion.of_isIso {G : (CommAlgCat.{u} R)ᵒᵖᵒᵖ ⥤ Type u} (p : F ⟶ G) [IsIso p] :
+    IsOpenImmersion p where
+  injective X := ((forget _).mapIso ((asIso p).app X)).toEquiv.injective
   isOpenSubfunctor_range := by
-    rw [Subfunctor.range_id]
+    rw [Subfunctor.range_eq_top]
     exact isOpenSubfunctor_top
+
+/-- The identity of a presheaf is an open immersion: its range is all of `F`. -/
+theorem IsOpenImmersion.id : IsOpenImmersion (𝟙 F) :=
+  .of_isIso _
 
 /-- A composite of open immersions is an open immersion. The open immersion `p` identifies `F'`
 with the open subfunctor `range p` of `F`, and the range of `q ≫ p` with the open subfunctor of
@@ -275,5 +282,18 @@ theorem IsOpenImmersion.comp {F' F'' : (CommAlgCat.{u} R)ᵒᵖᵒᵖ ⥤ Type u
       · rintro ⟨z, rfl⟩
         exact ⟨e.hom.app X (q.app X z), ⟨z, (e.hom_inv_id_app_apply X _).symm⟩, rfl⟩
     exact h ▸ hp.isOpenSubfunctor_range.image_ι (hq.isOpenSubfunctor_range.preimage e.inv)
+
+/-- If `q ≫ p` is an open immersion and `p` is a monomorphism, `q` is an open immersion: it is
+injective since `q ≫ p` is, and its range is the preimage under `p` of the open range of
+`q ≫ p`, as `p` is injective. -/
+theorem IsOpenImmersion.of_comp {F' F'' : (CommAlgCat.{u} R)ᵒᵖᵒᵖ ⥤ Type u} {q : F'' ⟶ F'}
+    {p : F' ⟶ F} [Mono p] (hqp : IsOpenImmersion (q ≫ p)) : IsOpenImmersion q where
+  injective X _ _ h := hqp.injective X (by simp [h])
+  isOpenSubfunctor_range := by
+    have h : Subfunctor.range q = (Subfunctor.range (q ≫ p)).preimage p := by
+      rw [Subfunctor.range_comp]
+      exact Subfunctor.ext (funext fun X ↦ (Set.preimage_image_eq _
+        ((mono_iff_injective (p.app X)).1 inferInstance)).symm)
+    exact h ▸ hqp.isOpenSubfunctor_range.preimage p
 
 end TauCeti.FunctorOfPoints

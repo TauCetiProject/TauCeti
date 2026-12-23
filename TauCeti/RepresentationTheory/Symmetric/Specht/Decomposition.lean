@@ -157,7 +157,7 @@ theorem finrank_eq_sum_finrank_spechtModule_mul_finrank_range [FiniteDimensional
   simp_rw [← mul_assoc, ← Finset.sum_mul]
   -- column orthogonality leaves only the identity permutation
   have h (σ : Equiv.Perm (Fin d)) := congrArg (Int.cast : ℤ → k)
-    (sum_finrank_spechtModule_mul_spechtChar σ)
+    (sum_finrank_spechtModule_mul_spechtChar (R := ℚ) σ)
   push_cast at h
   simp_rw [h, ite_mul, zero_mul, Finset.sum_ite_eq', Finset.mem_univ, ite_true, char_one]
 

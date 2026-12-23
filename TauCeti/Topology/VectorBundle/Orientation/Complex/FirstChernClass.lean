@@ -51,7 +51,11 @@ determinant line bundle `TauCeti.DetBundle`). It has the following first propert
   section of `det E` (`TauCeti.firstChernClass_eq_zero_of_linearIndependent`); in particular it
   vanishes for a trivial bundle (`TauCeti.firstChernClass_trivial`) and in rank zero
   (`TauCeti.firstChernClass_eq_zero_of_finrank_eq_zero`), where `det E = ⋀⁰ E` is spanned by the
-  empty wedge, and over the empty base (`TauCeti.firstChernClass_eq_zero_of_isEmpty`).
+  empty wedge, and over the empty base (`TauCeti.firstChernClass_eq_zero_of_isEmpty`). For a
+  line, a nowhere-zero continuous section kills `c₁(E)`
+  (`TauCeti.firstChernClass_eq_zero_of_forall_ne_zero`), and a section that vanishes nowhere on
+  the image of a map `h` kills `h^* c₁(E)`
+  (`TauCeti.singularCohomologyMap_firstChernClass_eq_zero_of_forall_ne_zero`).
 
 ## Implementation notes
 
@@ -241,6 +245,32 @@ theorem firstChernClass_trivial (V : Type) [NormedAddCommGroup V] [NormedSpace �
     (fun _ ↦ (Bundle.Trivial.homeomorphProd B V).symm.continuous.comp
       (continuous_id.prodMk continuous_const))
     fun _ ↦ (Module.finBasis ℂ V).linearIndependent
+
+/-- **A nowhere-zero section kills the first Chern class of a line.** If `α` is a continuous
+section of a complex line bundle `E` with `α b ≠ 0` for every `b`, then `c₁(E) = 0`: `α` alone is a
+global frame. -/
+theorem firstChernClass_eq_zero_of_forall_ne_zero (hF : finrank ℂ F = 1) {α : ∀ b, E b}
+    (hα : Continuous fun b ↦ TotalSpace.mk' F b (α b)) (hne : ∀ b, α b ≠ 0) :
+    firstChernClass F E = 0 := by
+  have : Subsingleton (Fin (finrank ℂ F)) := by
+    rw [hF]
+    infer_instance
+  exact firstChernClass_eq_zero_of_linearIndependent (s := fun _ ↦ α) (fun _ ↦ hα) fun b ↦
+    (linearIndependent_subsingleton_index_iff _).2 fun _ ↦ hne b
+
+/-- **The first Chern class of a line vanishes along maps into the nonvanishing locus of a
+section.** If `α` is a continuous section of a complex line bundle `E` over `B` and `h : B' → B` is
+a continuous map with `α (h b') ≠ 0` for every `b'`, then `h^* c₁(E) = 0`: the section
+`b' ↦ α (h b')` of `h^* E` vanishes nowhere. -/
+theorem singularCohomologyMap_firstChernClass_eq_zero_of_forall_ne_zero
+    (hF : finrank ℂ F = 1) {B' : Type} [TopologicalSpace B'] (h : C(B', B)) {α : ∀ b, E b}
+    (hα : Continuous fun b ↦ TotalSpace.mk' F b (α b)) (hne : ∀ b', α (h b') ≠ 0) :
+    TopCat.singularCohomologyMap (TopCat.ofHom h) 2 (firstChernClass F E) = 0 := by
+  rw [← firstChernClass_pullback]
+  exact firstChernClass_eq_zero_of_forall_ne_zero hF
+    (α := fun b' ↦ (α (h b') : ((⇑h) *ᵖ E) b'))
+    ((inducing_pullbackTotalSpaceEmbedding F E h).continuous_iff.2
+      (continuous_id.prodMk (hα.comp h.continuous))) hne
 
 end DeterminantLine
 

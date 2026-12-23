@@ -33,8 +33,11 @@ every `x` and `‖u‖ * s = r`.
 ## Main results
 
 * `TauCeti.norm_smul_le_of_norm_le_one`: `‖r • x‖ ≤ ‖x‖` whenever `‖r‖ ≤ 1`.
+* `TauCeti.norm_smul_le_of_norm_le_mul`: `‖r • x‖ ≤ p * (q * ‖x‖)` whenever `‖r‖ ≤ p * q`.
 * `TauCeti.norm_smul_le_of_norm_le_div`: `‖r • x‖ ≤ Δ` whenever `0 ≤ Δ` and `‖r‖ ≤ Δ / ‖x‖`.
 * `TauCeti.norm_smul_of_mem_sphere`: `‖r • u‖ = r` for `0 ≤ r` and `u` on the unit sphere.
+* `TauCeti.smul_coe_sphere_eq_iff` recovers the unit direction and nonnegative radius of a
+  vector of positive norm.
 * `TauCeti.lt_norm_smul_of_norm_eq`: `s < ‖t • x‖` for `‖x‖ = s > 0` and `1 < t`.
 * `TauCeti.norm_smul_mul_of_norm_mul`: `‖u • e‖ * s = ‖e‖ * r` for left multiplication by `u`
   whenever `‖u * x‖ = ‖u‖ * ‖x‖` for every `x` and `‖u‖ * s = r`.
@@ -53,6 +56,14 @@ theorem norm_smul_le_of_norm_le_one {α β : Type*} [SeminormedRing α] [Seminor
     [SMulZeroClass α β] [IsBoundedSMul α β] {r : α} (hr : ‖r‖ ≤ 1) (x : β) : ‖r • x‖ ≤ ‖x‖ :=
   (norm_smul_le r x).trans (mul_le_of_le_one_left (norm_nonneg x) hr)
 
+/-- A product bound on the norm of a scalar gives a weighted bound on its action.
+Neither factor needs a separate sign hypothesis. -/
+theorem norm_smul_le_of_norm_le_mul {α β : Type*} [SeminormedAddGroup α] [SeminormedAddGroup β]
+    [SMulZeroClass α β] [IsBoundedSMul α β] {r : α} {p q : ℝ} (hr : ‖r‖ ≤ p * q) (x : β) :
+    ‖r • x‖ ≤ p * (q * ‖x‖) := by
+  rw [← mul_assoc]
+  exact (norm_smul_le r x).trans (mul_le_mul_of_nonneg_right hr (norm_nonneg _))
+
 /-- A bounded scalar action by an element of norm at most `Δ / ‖x‖`, for `0 ≤ Δ`, sends `x` to a
 vector of norm at most `Δ`. When `‖x‖ = 0` the conclusion holds for every `r`; with the
 convention `Δ / 0 = 0` the hypothesis then reads `‖r‖ ≤ 0`. -/
@@ -69,6 +80,21 @@ theorem norm_smul_of_mem_sphere {E : Type*} [SeminormedAddGroup E] [SMul ℝ E]
     [NormSMulClass ℝ E] {r : ℝ} (hr : 0 ≤ r) (u : Metric.sphere (0 : E) 1) :
     ‖r • (u : E)‖ = r := by
   rw [norm_smul, norm_eq_of_mem_sphere u, mul_one, Real.norm_of_nonneg hr]
+
+/-- A nonnegative multiple of a unit vector equals a vector of positive norm exactly when
+the unit vector gives its direction and the scalar gives its norm. -/
+theorem smul_coe_sphere_eq_iff {E : Type*} [SeminormedAddGroup E] [MulAction ℝ E]
+    [NormSMulClass ℝ E] {r : ℝ} (hr : 0 ≤ r) (u : Metric.sphere (0 : E) 1) {x : E}
+    (hx : 0 < ‖x‖) :
+    r • (u : E) = x ↔ (u : E) = ‖x‖⁻¹ • x ∧ r = ‖x‖ := by
+  rw [eq_inv_smul_iff₀ hx.ne']
+  constructor
+  · intro h
+    have hnorm := congrArg norm h
+    rw [norm_smul_of_mem_sphere hr] at hnorm
+    exact ⟨by rwa [← hnorm], hnorm⟩
+  · rintro ⟨hu, rfl⟩
+    exact hu
 
 /-- For `‖x‖ = s > 0` and a real `t > 1`, the vector `t • x` has norm greater than `s`. -/
 theorem lt_norm_smul_of_norm_eq {E : Type*} [SeminormedAddGroup E] [SMul ℝ E]

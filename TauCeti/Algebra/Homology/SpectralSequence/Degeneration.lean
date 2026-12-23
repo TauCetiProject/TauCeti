@@ -40,6 +40,10 @@ in two adjacent columns, it degenerates at the page `2` with no condition on the
 (`CategoryTheory.SpectralSequence.degeneratesAt_two_of_twoColumns`): a differential of the page
 `r ≥ 2` changes the column by `r`, so one of its ends lies outside the two columns.
 
+For a homological spectral sequence, whose differentials on the page `r` go from `(p, q)` to
+`(p - r, q + r - 1)`, a first page living in a single row gives degeneration at the page `2`
+(`CategoryTheory.SpectralSequence.degeneratesAt_two_of_oneRow`).
+
 ## Main results
 
 * `CategoryTheory.SpectralSequence.isZero_page_X_of_le`: a zero object stays zero on later pages.
@@ -57,7 +61,9 @@ in two adjacent columns, it degenerates at the page `2` with no condition on the
 * `CategoryTheory.SpectralSequence.pageXIsoOfLEOfIsZeroOfLT`: an object whose neighbours
   vanish up to a given page survives unchanged up to that page, with
   `CategoryTheory.SpectralSequence.pageXIsoOfLEOfIsZeroOfLT_self` and
-  `CategoryTheory.SpectralSequence.pageXIsoOfLEOfIsZeroOfLT_add_one`.
+  `CategoryTheory.SpectralSequence.pageXIsoOfLEOfIsZeroOfLT_add_one`; the presentation of the
+  surviving object is transported along this identification
+  (`CategoryTheory.SpectralSequence.pagePresentation_eq_mapIso_pageXIsoOfLEOfIsZeroOfLT`).
 * `CategoryTheory.SpectralSequence.page_d_eq_zero_of_isZero_or_isZero` and
   `CategoryTheory.SpectralSequence.nonempty_page_X_iso_page_two_X_of_isZero_or_isZero`: lacunary
   degeneration of a cohomological spectral sequence starting on the page `2`.
@@ -67,6 +73,8 @@ in two adjacent columns, it degenerates at the page `2` with no condition on the
   at the page `2` when the differentials of the page `2` between the two rows vanish.
 * `CategoryTheory.SpectralSequence.degeneratesAt_two_of_twoColumns`: degeneration of a
   cohomological spectral sequence whose page `2` lives in two adjacent columns.
+* `CategoryTheory.SpectralSequence.degeneratesAt_two_of_oneRow`: degeneration at the page `2` of
+  a homological spectral sequence whose first page lives in one row.
 
 ## References
 
@@ -195,6 +203,35 @@ lemma pageXIsoOfLEOfIsZeroOfLT_add_one {r : ℤ} (hr : r₀ ≤ r) {pq : κ} (s 
   rw [pageXIsoOfLEOfIsZeroOfLT, Int.leInduction_add_one]
   rfl
 
+/-- **The presentation of a surviving object.** Suppose that on the page `r` every object joined
+to the position `pq` by a differential of a page `s` with `r ≤ s < r'` is zero. Then the
+presentation of the object at `pq` on the page `r'` as a subquotient of the object on the first page
+(`CategoryTheory.SpectralSequence.pagePresentation`) is the presentation on the page `r`,
+transported along the identification `CategoryTheory.SpectralSequence.pageXIsoOfLEOfIsZeroOfLT` of
+the two objects. -/
+lemma pagePresentation_eq_mapIso_pageXIsoOfLEOfIsZeroOfLT {r : ℤ} (hr : r₀ ≤ r) {pq : κ}
+    (r' : ℤ) (hrr' : r ≤ r')
+    (h : ∀ s, r ≤ s → s < r' → ∀ pq', (c s).Rel pq pq' ∨ (c s).Rel pq' pq →
+      IsZero ((E.page r).X pq')) :
+    E.pagePresentation pq r' (hr.trans hrr') = (E.pagePresentation pq r hr).mapIso
+      (E.pageXIsoOfLEOfIsZeroOfLT hr r' hrr' h).symm := by
+  induction r', hrr' using Int.leInduction with
+  | base => rw [pageXIsoOfLEOfIsZeroOfLT_self, Iso.refl_symm,
+      TauCeti.SubquotientPresentation.mapIso_refl]
+  | succ t hrt ih =>
+    rw [pagePresentation_add_one E pq t (hr.trans hrt), ih fun s hs hst ↦ h s hs (by lia),
+      pageXIsoOfLEOfIsZeroOfLT_add_one E hr t hrt,
+      ShortComplex.homologyPresentation_eq_refl_mapIso _
+        (E.page_d_eq_zero_of_forall_isZero_page hr t hrt (h t hrt (by lia)) (Or.inr rfl))
+        (E.page_d_eq_zero_of_forall_isZero_page hr t hrt (h t hrt (by lia)) (Or.inl rfl)),
+      ← HomologicalComplex.XIsoHomologyOfDEqZero_eq_shortComplex,
+      TauCeti.SubquotientPresentation.trans_mapIso]
+    simp only [HomologicalComplex.shortComplexFunctor_obj_X₂,
+      TauCeti.SubquotientPresentation.trans_refl, TauCeti.SubquotientPresentation.mapIso_trans]
+    congr 1
+    ext
+    simp
+
 /-- **Objects with vanishing neighbours stabilise.** Suppose that on the page `r` every object
 joined to the position `pq` by a differential of some page `s ≥ r` is zero. Then `E` stabilises
 at `pq` from page `r` (`CategoryTheory.SpectralSequence.StabilisesAt`), so
@@ -317,5 +354,28 @@ lemma degeneratesAt_two_of_twoColumns (p₀ : ℤ)
     exact E.page_d_eq_zero_of_le le_rfl (Or.inl (hE pq hpq.1 hpq.2)) r hr
 
 end Cohomological
+
+section Homological
+
+variable (E : SpectralSequence C (fun r ↦ ComplexShape.up' ((-r, r - 1) : ℤ × ℤ)) r₀)
+
+/-- **Degeneration with one row.** If the first page `r₀ ≤ 2` of a homological spectral sequence
+vanishes outside the row `q₀`, the spectral sequence degenerates at the page `2`: a differential
+`d_r : E^r_{p,q} ⟶ E^r_{p-r,q+r-1}` of the page `r ≥ 2` changes the row by `r - 1 ≠ 0`, so one of
+its ends lies outside the row. -/
+lemma degeneratesAt_two_of_oneRow (hr₀ : r₀ ≤ 2) (q₀ : ℤ)
+    (h : ∀ pq : ℤ × ℤ, pq.2 ≠ q₀ → IsZero ((E.page r₀).X pq)) : E.DegeneratesAt 2 hr₀ := by
+  refine (E.degeneratesAt_iff 2 hr₀).2 fun r hr pq pq' ↦ ?_
+  by_cases hrel : (ComplexShape.up' ((-r, r - 1) : ℤ × ℤ)).Rel pq pq'
+  · obtain ⟨p, q⟩ := pq
+    simp only [ComplexShape.up', Prod.mk_add_mk] at hrel
+    subst hrel
+    refine E.page_d_eq_zero_of_le le_rfl ?_ r (by lia)
+    by_cases hq : q = q₀
+    · exact Or.inr (h _ (by simp only; lia))
+    · exact Or.inl (h _ hq)
+  · exact HomologicalComplex.shape _ _ _ hrel
+
+end Homological
 
 end CategoryTheory.SpectralSequence
