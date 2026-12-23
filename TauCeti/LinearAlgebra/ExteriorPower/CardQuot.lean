@@ -57,7 +57,8 @@ variable [Module.Finite R F] [Module.Projective R F]
 
 /-- If `e ∉ N` and `𝔭 e ⊆ N`, the top exterior power of `N + R e` is not contained in that
 of `N`. This is the step of the induction on `N` which shows that the top exterior power
-grows when `N` does. -/
+grows when `N` does. The equality of lengths below gives the same for every `e ∉ N`; the maximal
+ideal `𝔭` is only needed for the induction. -/
 private theorem not_range_le_range {p : Ideal R} [p.IsMaximal] {n : ℕ} (hn : finrank R F = n)
     (N : Submodule R F) (htor : Module.IsTorsion R (F ⧸ N)) (e : F) (he : e ∉ N)
     (hp : ∀ a ∈ p, a • e ∈ N) :
@@ -108,7 +109,8 @@ private theorem not_range_le_range {p : Ideal R} [p.IsMaximal] {n : ℕ} (hn : f
 
 /-- One step: if `e ∉ N` and a maximal ideal `𝔭` maps `e` into `N`, then enlarging `N` by `e`
 changes the top exterior power by the same quotient as it changes `N`. This is the step of the
-induction on `N` which compares the two quotients. -/
+induction on `N` which compares the two quotients. The conditions on `e` and `𝔭` make both
+quotients isomorphic to `R ⧸ 𝔭`. -/
 private theorem nonempty_quotient_equiv {p : Ideal R} [p.IsMaximal] {n : ℕ} (hn : finrank R F = n)
     (N : Submodule R F) (htor : Module.IsTorsion R (F ⧸ N)) (e : F) (he : e ∉ N)
     (hp : ∀ a ∈ p, a • e ∈ N) :
