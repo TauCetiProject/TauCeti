@@ -22,6 +22,7 @@ import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Topology.Order.Compact
 import Mathlib.Topology.Order.IntermediateValue
+import TauCeti.Analysis.Calculus.Deriv.Growth
 import TauCeti.Analysis.Calculus.Deriv.MeanValue
 import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Analysis.Normed.Module.Ball
@@ -1118,24 +1119,13 @@ theorem nonpos_of_monotoneOn_of_isBoundedUnder (hax : a ≤ x)
     (hf : ∀ y, a ≤ y → HasDerivAt f (f' y) y) (hmono : MonotoneOn f' (Ici a))
     (hbdd : IsBoundedUnder (· ≤ ·) atTop f) : f' x ≤ 0 := by
   by_contra! hpos
-  -- Beyond `x` the graph of `f` lies above its tangent line at `x`, which tends to `+∞`.
-  have hmon : MonotoneOn (fun y => f y - f' x * y) (Ici x) :=
-    monotoneOn_of_hasDerivWithinAt_nonneg (f' := fun y => f' y - f' x) (convex_Ici x)
-      (fun y hy => ((hf y (hax.trans hy)).continuousAt.sub
-        (continuousAt_id.const_mul _)).continuousWithinAt)
-      (fun y hy => by
-        rw [interior_Ici] at hy
-        exact ((hf y (hax.trans hy.le)).sub ((hasDerivAt_id y).const_mul (f' x))).hasDerivWithinAt
-          |>.congr_deriv (by ring))
-      (fun y hy => by
-        rw [interior_Ici] at hy
-        exact sub_nonneg.mpr (hmono (mem_Ici.mpr hax) (mem_Ici.mpr (hax.trans hy.le)) hy.le))
-  have htop : Tendsto f atTop atTop := by
-    refine tendsto_atTop_mono' _ ((eventually_ge_atTop x).mono fun y hy => ?_)
-      (tendsto_atTop_add_const_right _ (f x - f' x * x) (tendsto_id.const_mul_atTop hpos))
-    have := hmon (mem_Ici.mpr le_rfl) (mem_Ici.mpr hy) hy
-    simp only [id] at this ⊢
-    linarith
+  -- Beyond `x` the derivative of `f` is at least `f' x > 0`, so `f` tends to `+∞`.
+  have htop : Tendsto f atTop atTop :=
+    tendsto_atTop_atTop_of_hasDerivAt_le ((eventually_ge_atTop a).mono hf)
+      (.of_forall fun y ↦ (hasDerivAt_id y).const_mul (f' x))
+      ((eventually_ge_atTop x).mono fun y hy ↦ by
+        simpa using hmono (mem_Ici.mpr hax) (mem_Ici.mpr (hax.trans hy)) hy)
+      (tendsto_id.const_mul_atTop hpos)
   obtain ⟨C, hC⟩ := hbdd
   obtain ⟨y, hyC, hy⟩ := ((eventually_map.mp hC).and (htop.eventually_gt_atTop C)).exists
   exact (lt_irrefl _ (hy.trans_le hyC))

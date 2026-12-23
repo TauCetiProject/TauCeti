@@ -13,6 +13,7 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.Analysis.Calculus.Deriv.Growth
 import TauCeti.Analysis.Calculus.Deriv.MeanValue
+import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
 /-!
@@ -96,52 +97,37 @@ private theorem sq_add_mul_le_sq {F P Q : ℝ → ℝ} {C R a k q t : ℝ} (hC :
   simp only at h
   linarith
 
-/-- If `F' = P ≥ c (R + t)^(-1-e) F^(1+e)` for large `t`, with `c, e > 0`, then `F` grows at most
-linearly. Once `F` is positive it stays positive, and `F^(-e) - c (R + t)^(-e)` is then
-nonincreasing with nonnegative limit inferior. -/
-private theorem eventually_le_rpow_mul {F P : ℝ → ℝ} {R c e : ℝ} (hc : 0 < c) (he : 0 < e)
-    (hF : ∀ᶠ t in atTop, HasDerivAt F (P t) t)
+/-- If `F → ∞` and `F' = P ≥ c (R + t)^(-1-e) F^(1+e)` for large `t`, with `c, e > 0`, then `F`
+grows at most linearly: `F^(-e) - c (R + t)^(-e)` is nonincreasing and tends to `0`. -/
+private theorem isBigO_add_of_mul_rpow_le {F P : ℝ → ℝ} {R c e : ℝ} (hc : 0 < c) (he : 0 < e)
+    (hF : ∀ᶠ t in atTop, HasDerivAt F (P t) t) (hFtop : Tendsto F atTop atTop)
     (h : ∀ᶠ t in atTop, c * (R + t) ^ (-1 - e) * F t ^ (1 + e) ≤ P t) :
-    ∀ᶠ t in atTop, F t ≤ c ^ (-e⁻¹) * (R + t) := by
-  obtain ⟨b, hb⟩ := eventually_atTop.1 (hF.and (h.and (eventually_gt_atTop (-R))))
-  refine (eventually_ge_atTop b).mono fun t hbt ↦ ?_
-  have hR (s : ℝ) (hs : t ≤ s) : 0 < R + s := by linarith [(hb s (hbt.trans hs)).2.2]
-  have hRt := hR t le_rfl
-  rcases le_or_gt (F t) 0 with hFt | hFt
-  · exact hFt.trans (by positivity)
-  have hF' (s : ℝ) (hs : t ≤ s) : HasDerivAt F (P s) s := (hb s (hbt.trans hs)).1
-  have hP (s : ℝ) (hs : t ≤ s) := (hb s (hbt.trans hs)).2.1
-  have hpos (s : ℝ) (hs : t ≤ s) : 0 < F s := by
-    refine hFt.trans_le (neg_le_neg_iff.1 (image_le_of_deriv_right_lt_deriv_boundary'
-      (f := fun x ↦ -F x) (f' := fun x ↦ -P x) (B := fun _ ↦ -F t) (B' := fun _ ↦ 0)
-      (fun x hx ↦ (hF' x hx.1).neg.continuousAt.continuousWithinAt)
-      (fun x hx ↦ (hF' x hx.1).neg.hasDerivWithinAt) le_rfl continuousOn_const
-      (fun x _ ↦ hasDerivWithinAt_const x _ _) (fun x hx hFx ↦ ?_) (right_mem_Icc.2 hs)))
-    have h0 := hR x hx.1
-    have h1 : 0 < F x := by linarith
-    exact neg_neg_of_pos (lt_of_lt_of_le (by positivity) (hP x hx.1))
-  have hanti : AntitoneOn (fun s ↦ F s ^ (-e) - c * (R + s) ^ (-e)) (Ici t) := by
-    refine antitoneOn_of_hasDerivAt_nonpos (convex_Ici t)
-      (f' := fun s ↦ P s * -e * F s ^ (-e - 1) - c * (1 * -e * (R + s) ^ (-e - 1)))
-      (fun s hs ↦ ((hF' s hs).rpow_const (Or.inl (hpos s hs).ne')).sub
-        ((((hasDerivAt_id' s).const_add R).rpow_const (Or.inl (hR s hs).ne')).const_mul c))
-      fun s hs ↦ ?_
-    have hs' := interior_subset hs
-    have hle := mul_le_mul_of_nonneg_right (hP s hs') (Real.rpow_nonneg (hpos s hs').le (-e - 1))
-    rw [mul_assoc, ← Real.rpow_add (hpos s hs'), show 1 + e + (-e - 1) = 0 by ring,
-      Real.rpow_zero, mul_one, show -1 - e = -e - 1 by ring] at hle
-    nlinarith
-  have hlim : Tendsto (fun s : ℝ ↦ -(c * (R + s) ^ (-e))) atTop (𝓝 0) := by
-    simpa using (((tendsto_rpow_neg_atTop he).comp
-      (tendsto_atTop_add_const_left atTop R tendsto_id)).const_mul c).neg
-  have h0 : 0 ≤ F t ^ (-e) - c * (R + t) ^ (-e) := by
-    refine le_of_tendsto hlim ((eventually_ge_atTop t).mono fun s hs ↦ ?_)
-    have hle := hanti (mem_Ici.2 le_rfl) (mem_Ici.2 hs) hs
-    simp only at hle
-    linarith [Real.rpow_nonneg (hpos s hs).le (-e)]
-  rw [← Real.rpow_le_rpow_iff_of_neg (by positivity) hFt (neg_lt_zero.2 he),
-    Real.mul_rpow (by positivity) hRt.le, ← Real.rpow_mul hc.le, neg_mul_neg,
-    inv_mul_cancel₀ he.ne', Real.rpow_one]
+    F =O[atTop] fun t ↦ R + t := by
+  obtain ⟨b, hb⟩ := eventually_atTop.1 (hF.and (h.and ((eventually_gt_atTop (-R)).and
+    (hFtop.eventually_gt_atTop 0))))
+  refine .of_bound (c ^ (-e⁻¹)) ((eventually_ge_atTop b).mono fun t hbt ↦ ?_)
+  have hR (s : ℝ) (hs : b ≤ s) : 0 < R + s := by linarith [(hb s hs).2.2.1]
+  have hpos (s : ℝ) (hs : b ≤ s) : 0 < F s := (hb s hs).2.2.2
+  have hG (s : ℝ) (hs : b ≤ s) : HasDerivAt (fun s ↦ F s ^ (-e) - c * (R + s) ^ (-e))
+      (P s * -e * F s ^ (-e - 1) - c * (1 * -e * (R + s) ^ (-e - 1))) s :=
+    ((hb s hs).1.rpow_const (Or.inl (hpos s hs).ne')).sub
+      ((((hasDerivAt_id' s).const_add R).rpow_const (Or.inl (hR s hs).ne')).const_mul c)
+  have hlim : Tendsto (fun s ↦ F s ^ (-e) - c * (R + s) ^ (-e)) atTop (𝓝 0) := by
+    simpa using ((tendsto_rpow_neg_atTop he).comp hFtop).sub (((tendsto_rpow_neg_atTop he).comp
+      (tendsto_atTop_add_const_left atTop R tendsto_id)).const_mul c)
+  have h0 := le_of_tendsto_atTop_of_hasDerivAt_nonpos
+    (fun s hs ↦ (hG s (hbt.trans hs)).continuousAt.continuousWithinAt)
+    (fun s hs ↦ hG s (hbt.trans hs.le)) hlim fun s hs ↦ by
+      have hs' := hbt.trans hs.le
+      have hle := mul_le_mul_of_nonneg_right (hb s hs').2.1
+        (Real.rpow_nonneg (hpos s hs').le (-e - 1))
+      rw [mul_assoc, ← Real.rpow_add (hpos s hs'), show 1 + e + (-e - 1) = 0 by ring,
+        Real.rpow_zero, mul_one, show -1 - e = -e - 1 by ring] at hle
+      nlinarith
+  rw [Real.norm_of_nonneg (hpos t hbt).le, Real.norm_of_nonneg (hR t hbt).le,
+    ← Real.rpow_le_rpow_iff_of_neg (mul_pos (by positivity) (hR t hbt)) (hpos t hbt)
+      (neg_lt_zero.2 he), Real.mul_rpow (by positivity) (hR t hbt).le, ← Real.rpow_mul hc.le,
+    neg_mul_neg, inv_mul_cancel₀ he.ne', Real.rpow_one]
   linarith
 
 /-- Where `F` grows at least linearly, `P' = Q ≥ C (R + t)^(-(q+1)) F^q` is at least a multiple of
@@ -197,14 +183,10 @@ private theorem not_eventually_mul_rpow_le {F P Q : ℝ → ℝ} {C R q δ : ℝ
     rw [mul_div_assoc] at hE
     nlinarith [mul_nonneg hw (sub_nonneg.2 h2), sq_nonneg (P a)]
   -- So `F` grows at most linearly, whereas `t = o(F)` because `P` tends to `∞`.
-  have ho : F =o[atTop] F := by
-    refine IsBigO.trans_isLittleO (g := fun t ↦ R + t) ?_
+  have ho : F =o[atTop] F :=
+    (isBigO_add_of_mul_rpow_le (by positivity) (by linarith) hF hFtop hv).trans_isLittleO
       ((isLittleO_const_left.2 (.inr (tendsto_abs_atTop_atTop.comp hFtop))).add
         (isLittleO_id_of_tendsto_deriv_atTop hF hPtop))
-    refine .of_bound (√(C / (q + 1)) ^ (-((q - 1) / 2)⁻¹)) ?_
-    filter_upwards [eventually_le_rpow_mul (by positivity) (by linarith) hF hv,
-      hFtop.eventually_ge_atTop 0, hR.eventually_ge_atTop 0] with t h hFt hRt
-    rwa [Real.norm_of_nonneg hFt, Real.norm_of_nonneg hRt]
   exact isLittleO_irrefl (hFtop.eventually_ne_atTop 0).frequently ho
 
 /-- **Kato's ordinary differential inequality.** Let `F' = P` and `P' = Q` on `[a, ∞)`, and let `F`
