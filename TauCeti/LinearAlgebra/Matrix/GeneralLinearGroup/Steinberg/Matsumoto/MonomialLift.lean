@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.Matsumoto.Cocycle
 
 import TauCeti.Logic.Equiv.Basic
+import TauCeti.Logic.Function.Basic
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Module
@@ -410,11 +411,6 @@ def rightCorrection (k l m n : ι) (b : F) (y : MonomialLift ι F) : F :=
   if y.perm m = k ∧ y.perm n = l then y.entry k * b * (y.entry l : F)⁻¹
   else if y.perm m = l ∧ y.perm n = k then y.entry k * b⁻¹ * (y.entry l : F)⁻¹ else 0
 
-omit [Fintype ι] [LinearOrder ι] in
-private theorem symm_eq_iff (p : Equiv.Perm ι) (k l m n : ι) :
-    p.symm k = m ∧ p.symm l = n ↔ p m = k ∧ p n = l := by
-  rw [Equiv.symm_apply_eq, Equiv.symm_apply_eq, eq_comm, @eq_comm _ l]
-
 /-- A left step of parameter zero does not change the right unipotent factor. -/
 @[simp]
 theorem leftCorrection_zero (k l m n : ι) (y : MonomialLift ι F) :
@@ -433,10 +429,9 @@ theorem leftCorrection_of_lt {k l m n : ι} (hmn : m < n) (a : F) {y : MonomialL
       if y.perm.symm k = m ∧ y.perm.symm l = n then ((y.entry k)⁻¹ : Fˣ) * a * y.entry l
       else 0 := by
   have h2 : ¬(y.perm m = l ∧ y.perm n = k) := by
-    rw [← symm_eq_iff]
     rintro ⟨rfl, rfl⟩
-    exact h.not_gt hmn
-  simp [leftCorrection, symm_eq_iff, h2]
+    exact h.not_gt (by simpa using hmn)
+  simp [leftCorrection, Equiv.symm_apply_eq, eq_comm (b := y.perm _), h2]
 
 /-- The correction of a left step that shortens the permutation. -/
 theorem leftCorrection_of_gt {k l m n : ι} (hmn : m < n) (a : F) {y : MonomialLift ι F}
@@ -444,10 +439,9 @@ theorem leftCorrection_of_gt {k l m n : ι} (hmn : m < n) (a : F) {y : MonomialL
       if y.perm.symm l = m ∧ y.perm.symm k = n then ((y.entry l)⁻¹ : Fˣ) * a⁻¹ * y.entry k
       else 0 := by
   have h2 : ¬(y.perm m = k ∧ y.perm n = l) := by
-    rw [← symm_eq_iff]
     rintro ⟨rfl, rfl⟩
-    exact h.not_gt hmn
-  simp [leftCorrection, symm_eq_iff, h2]
+    exact h.not_gt (by simpa using hmn)
+  simp [leftCorrection, Equiv.symm_apply_eq, eq_comm (b := y.perm _), h2]
 
 /-- The correction of a right step that lengthens the permutation. -/
 theorem rightCorrection_of_lt {k l m n : ι} (hkl : k < l) (b : F) {y : MonomialLift ι F}
@@ -533,16 +527,6 @@ private theorem rightCoroot_mk_of_neg (h : m ⋖ n) (hkl : k ⋖ l) (hm : p m = 
       ⟨d * coroot k l r⁻¹, p, z + symbol (d k) r - symbol r (-1)⟩ := by
   rw [rightCoroot_mk h hkl hm hn (symbol_neg_self_left r), symbol_self r]
 
-omit [Fintype ι] in
-private theorem ext_pair (k l : ι) {d d' : ι → Rˣ} (hk : d k = d' k) (hl : d l = d' l)
-    (h : ∀ i, i ≠ k → i ≠ l → d i = d' i) : d = d' := by
-  funext i
-  by_cases hik : i = k
-  · exact hik ▸ hk
-  by_cases hil : i = l
-  · exact hil ▸ hl
-  exact h i hik hil
-
 /-- Rules for bringing symbols with signs to a normal form: `ε` stands for `-1`, but is kept opaque
 so that rewriting `-u` to `ε * u` terminates. -/
 private theorem exists_neg_one : ∃ ε : Fˣ, (∀ u : Fˣ, -u = ε * u) ∧
@@ -560,7 +544,7 @@ private theorem leftReflection_rightReflection_of_pos {d : ι → Rˣ} {z : Symb
     leftReflection_mk_of_neg h (by simp [hn]) (by simp [hm]),
     rightReflection_mk_of_neg hkl (by simp [hn]) (by simp [hm])]
   ext1
-  · refine ext_pair k l ?_ ?_ fun i h1 h2 ↦ ?_
+  · refine Function.funext_of_ne_of_ne k l ?_ ?_ fun i h1 h2 ↦ ?_
     · simp [coroot_apply_left hkl', coroot_apply_right hkl']
     · simp [coroot_apply_left hkl', coroot_apply_right hkl']
     · simp [coroot_apply_of_ne h1 h2, Equiv.swap_apply_of_ne_of_ne h1 h2]
@@ -582,7 +566,7 @@ private theorem leftReflection_rightReflection_of_neg (h : m ⋖ n) (hkl : k ⋖
     leftReflection_mk_of_pos h (by simp [hn]) (by simp [hm]),
     rightReflection_mk_of_pos h hkl (by simp [hn]) (by simp [hm])]
   ext1
-  · refine ext_pair k l ?_ ?_ fun i h1 h2 ↦ ?_
+  · refine Function.funext_of_ne_of_ne k l ?_ ?_ fun i h1 h2 ↦ ?_
     · simp [coroot_apply_left hkl']
     · simp [coroot_apply_right hkl']
     · simp [coroot_apply_of_ne h1 h2, Equiv.swap_apply_of_ne_of_ne h1 h2]
@@ -600,7 +584,7 @@ private theorem leftDiag_rightReflection_eq_rightCoroot_leftReflection (h : m �
   rw [rightReflection_mk_of_pos h hkl hm hn, leftReflection_mk_of_pos h hm hn,
     leftDiag_coroot_mk hkl, rightCoroot_mk_of_neg h hkl (by simp [hn]) (by simp [hm])]
   ext1
-  · refine ext_pair k l ?_ ?_ fun i h1 h2 ↦ ?_
+  · refine Function.funext_of_ne_of_ne k l ?_ ?_ fun i h1 h2 ↦ ?_
     · simp [coroot_apply_left hkl', Units.ext_iff]
       field_simp
     · simp [coroot_apply_right hkl']
@@ -621,7 +605,7 @@ private theorem leftReflection_rightReflection_eq_rightCoroot_leftDiag (h : m �
     leftDiag_coroot_mk hkl,
     rightCoroot_mk_of_neg h hkl hm hn]
   ext1
-  · refine ext_pair k l ?_ ?_ fun i h1 h2 ↦ ?_
+  · refine Function.funext_of_ne_of_ne k l ?_ ?_ fun i h1 h2 ↦ ?_
     · simp [coroot_apply_left hkl', Units.ext_iff]
       field_simp
     · simp [coroot_apply_right hkl', Units.ext_iff]
@@ -637,21 +621,10 @@ private theorem leftDiag_rightCoroot_eq_rightReflection_leftReflection (h : m �
     (hm : p m = l) (hn : p n = k) (r : Fˣ) :
     leftDiag (coroot k l (d k * (r * d l)⁻¹)⁻¹) (rightCoroot m n r ⟨d, p, z⟩) =
       rightReflection m n (leftReflection k l ⟨d, p, z⟩) := by
-  have hkl' := hkl.lt.ne
-  obtain ⟨ε, hε, hs, _, _⟩ := exists_neg_one (F := F)
-  rw [rightCoroot_mk_of_neg h hkl hm hn, leftDiag_coroot_mk hkl, leftReflection_mk_of_neg h hm hn,
-    rightReflection_mk_of_pos h hkl (by simp [hn]) (by simp [hm])]
-  ext1
-  · refine ext_pair k l ?_ ?_ fun i h1 h2 ↦ ?_
-    · simp [coroot_apply_left hkl']
-    · simp [coroot_apply_right hkl', Units.ext_iff]
-      field_simp
-    · simp [coroot_apply_of_ne h1 h2, Equiv.swap_apply_of_ne_of_ne h1 h2]
-  · simp [mul_assoc]
-  · simp only [Pi.mul_apply, Function.comp_apply, Equiv.swap_apply_left,
-      coroot_apply_left hkl', coroot_apply_right hkl', hε, mul_one, symbol_mul_left,
-      symbol_mul_right, symbol_inv_left, symbol_inv_right, hs]
-    linear_combination (norm := module) symbol_swap r (d l)
+  have hr : d k * (d k * (r * d l)⁻¹ * d l)⁻¹ = r := by
+    simp [mul_comm, mul_left_comm]
+  rw [leftDiag_rightCoroot, ← leftReflection_rightReflection_of_neg h hkl hm hn,
+    leftReflection_rightReflection_eq_rightCoroot_leftDiag h hkl hm hn (d k * (r * d l)⁻¹), hr]
 
 private theorem rightReflection_leftDiag_eq_leftReflection_rightCoroot (h : m ⋖ n) (hkl : k ⋖ l)
     (hm : p m = l) (hn : p n = k) (a : Fˣ) :
@@ -662,7 +635,7 @@ private theorem rightReflection_leftDiag_eq_leftReflection_rightCoroot (h : m �
   rw [rightCoroot_mk_of_neg h hkl hm hn, leftDiag_coroot_mk hkl, leftReflection_mk_of_neg h hm hn,
     rightReflection_mk_of_neg hkl hm hn]
   ext1
-  · refine ext_pair k l ?_ ?_ fun i h1 h2 ↦ ?_
+  · refine Function.funext_of_ne_of_ne k l ?_ ?_ fun i h1 h2 ↦ ?_
     · simp [coroot_apply_left hkl', coroot_apply_right hkl', Units.ext_iff]
       field_simp
     · simp [coroot_apply_left hkl', coroot_apply_right hkl']
@@ -687,7 +660,7 @@ private theorem rightCoroot_leftDiag_eq_leftDiag_rightCoroot (h : m ⋖ n) (hkl 
   rw [leftDiag_coroot_mk hkl, rightCoroot_mk_of_neg h hkl hm hn, leftDiag_coroot_mk hkl,
     rightCoroot_mk_of_neg h hkl hm hn]
   ext1
-  · refine ext_pair k l ?_ ?_ fun i h1 h2 ↦ ?_
+  · refine Function.funext_of_ne_of_ne k l ?_ ?_ fun i h1 h2 ↦ ?_
     · simp [coroot_apply_left hkl', Units.ext_iff]
       field_simp
     · simp [coroot_apply_right hkl', Units.ext_iff]
@@ -825,11 +798,8 @@ private theorem leftCorrection_of_neg (hkl : k ⋖ l) (h : m ⋖ n) (a : F) (y :
 private theorem rightCorrection_of_neg (hkl : k ⋖ l) (h : m ⋖ n) (b : F) (y : MonomialLift ι F)
     (hm : y.perm m = l) (hn : y.perm n = k) :
     rightCorrection k l m n b y = -(y.diag k * b⁻¹ * (y.diag l : F)⁻¹) := by
-  have hs : titsSign (R := F) y.perm k = -titsSign y.perm l := by
-    subst hm hn; exact titsSign_apply_eq_neg h y.perm hkl
-  simp only [rightCorrection, hm, hn, entry, hs, and_self, ite_true, Units.val_mul,
-    hkl.lt.ne, hkl.lt.ne', ite_false, Units.val_neg]
-  field_simp
+  rw [← leftCorrection_of_neg hkl h b y hm hn]
+  simp [leftCorrection, rightCorrection, hm, hn, hkl.lt.ne', mul_assoc, mul_comm, mul_left_comm]
 
 /-- The case of `leftStep_rightStep` in which both parameters are nonzero and both steps shorten the
 permutation. If the corrected parameters vanish, both sides are reflections of diagonal multiples;

@@ -137,18 +137,6 @@ theorem rightUnip_mat (w : upperUnitriangularGroup ι F) (x : BruhatPoint ι F) 
 theorem rightUnip_monomial (w : upperUnitriangularGroup ι F) (x : BruhatPoint ι F) :
     (rightUnip w x).monomial = x.monomial := (rfl)
 
-private theorem diagonal_mul_mul_inv_mem (e : ι → Fˣ) {u : GL ι F}
-    (hu : u ∈ upperUnitriangularGroup ι F) :
-    GeneralLinearGroup.diagonal e * u * (GeneralLinearGroup.diagonal e)⁻¹ ∈
-      upperUnitriangularGroup ι F :=
-  (Subgroup.mem_normalizer_iff.1 (UpperUnitriangularGroup.diagGL_mem_normalizer e) u).1 hu
-
-private theorem diagonal_inv_mul_mul_mem (e : ι → Fˣ) {u : GL ι F}
-    (hu : u ∈ upperUnitriangularGroup ι F) :
-    (GeneralLinearGroup.diagonal e)⁻¹ * u * GeneralLinearGroup.diagonal e ∈
-      upperUnitriangularGroup ι F := by
-  simpa only [map_inv, inv_inv] using diagonal_mul_mul_inv_mem e⁻¹ hu
-
 private theorem diagonal_mul_eq (e : ι → Fˣ) (y : MonomialLift ι F) (u u' : GL ι F) :
     GeneralLinearGroup.diagonal e * (u * y.toGL * u') =
       GeneralLinearGroup.diagonal e * u * (GeneralLinearGroup.diagonal e)⁻¹ *
@@ -168,7 +156,9 @@ def leftTorus (e : ι → Fˣ) (x : BruhatPoint ι F) : BruhatPoint ι F where
   monomial := x.monomial.leftDiag e
   exists_eq := by
     obtain ⟨u, hu, u', hu', h⟩ := x.exists_eq
-    exact ⟨_, diagonal_mul_mul_inv_mem e hu, u', hu', by rw [h, diagonal_mul_eq]⟩
+    exact ⟨_,
+      (Subgroup.mem_normalizer_iff.1 (UpperUnitriangularGroup.diagGL_mem_normalizer e) _).1 hu,
+      u', hu', by rw [h, diagonal_mul_eq]⟩
 
 /-- Right multiplication by a diagonal matrix. -/
 def rightTorus (e : ι → Fˣ) (x : BruhatPoint ι F) : BruhatPoint ι F where
@@ -176,7 +166,9 @@ def rightTorus (e : ι → Fˣ) (x : BruhatPoint ι F) : BruhatPoint ι F where
   monomial := x.monomial.rightDiag e
   exists_eq := by
     obtain ⟨u, hu, u', hu', h⟩ := x.exists_eq
-    exact ⟨u, hu, _, diagonal_inv_mul_mul_mem e hu', by rw [h, mul_diagonal_eq]⟩
+    exact ⟨u, hu, _,
+      (Subgroup.mem_normalizer_iff''.1 (UpperUnitriangularGroup.diagGL_mem_normalizer e) _).1 hu',
+      by rw [h, mul_diagonal_eq]⟩
 
 /-- The matrix of a point after left multiplication by a diagonal matrix. -/
 @[simp]
@@ -339,8 +331,9 @@ theorem isRightEquivariant_leftTorus (t : ι → Fˣ) :
   map_weyl h x := by
     obtain ⟨u, hu, u', hu', hx⟩ := x.exists_eq
     refine BruhatPoint.ext (mul_assoc _ _ _).symm ?_
-    rw [rightWeyl_monomial h (leftTorus t x) (diagonal_mul_mul_inv_mem t hu) hu' (by
-      rw [leftTorus_mat, leftTorus_monomial, hx, diagonal_mul_eq]),
+    rw [rightWeyl_monomial h (leftTorus t x)
+      ((Subgroup.mem_normalizer_iff.1 (UpperUnitriangularGroup.diagGL_mem_normalizer t) _).1 hu)
+      hu' (by rw [leftTorus_mat, leftTorus_monomial, hx, diagonal_mul_eq]),
       leftTorus_monomial, leftTorus_monomial, rightWeyl_monomial h x hu hu' hx, leftDiag_rightStep]
 
 /-- Left multiplication by a simple Weyl element is right equivariant. -/
@@ -355,8 +348,9 @@ theorem isRightEquivariant_leftWeyl (h : k ⋖ l) : IsRightEquivariant ι F (lef
   map_torus t x := by
     obtain ⟨u, hu, u', hu', hx⟩ := x.exists_eq
     refine BruhatPoint.ext (mul_assoc _ _ _).symm ?_
-    rw [leftWeyl_monomial h (rightTorus t x) hu (diagonal_inv_mul_mul_mem t hu') (by
-      rw [rightTorus_mat, rightTorus_monomial, hx, mul_diagonal_eq]),
+    rw [leftWeyl_monomial h (rightTorus t x) hu
+      ((Subgroup.mem_normalizer_iff''.1 (UpperUnitriangularGroup.diagGL_mem_normalizer t) _).1 hu')
+      (by rw [rightTorus_mat, rightTorus_monomial, hx, mul_diagonal_eq]),
       rightTorus_monomial, rightTorus_monomial, leftWeyl_monomial h x hu hu' hx,
       leftStep_rightDiag h]
   map_weyl h' := leftWeyl_rightWeyl h h'
@@ -385,16 +379,15 @@ theorem shift_left_injective (x : BruhatPoint ι F) :
     Function.Injective fun c ↦ shift c x := fun _ _ h ↦
   MonomialLift.shift_left_injective x.monomial (congrArg monomial h)
 
-private theorem exists_mul_inv_diagonal_mem {b : GL ι F} (hb : b ∈ upperTriangularGroup ι F) :
-    ∃ d : ι → Fˣ, b * (GeneralLinearGroup.diagonal d)⁻¹ ∈ upperUnitriangularGroup ι F :=
-  ⟨_, (UpperTriangularGroup.mul_inv_diagGL_mem_upperUnitriangularGroup_iff ⟨b, hb⟩ _).2 rfl⟩
-
 /-- There is a point over every invertible matrix, by the Bruhat decomposition. -/
 theorem exists_mat_eq {n : ℕ} (g : GL (Fin n) F) : ∃ x : BruhatPoint (Fin n) F, x.mat = g := by
   obtain ⟨p, hp⟩ := exists_mem_doubleCoset_permutationGL g
   obtain ⟨b, hb, b', hb', rfl⟩ := DoubleCoset.mem_doubleCoset.1 hp
-  obtain ⟨d, hd⟩ := exists_mul_inv_diagonal_mem hb
-  obtain ⟨d', hd'⟩ := exists_mul_inv_diagonal_mem (inv_mem hb')
+  have hd := (UpperTriangularGroup.mul_inv_diagGL_mem_upperUnitriangularGroup_iff ⟨b, hb⟩ _).2 rfl
+  have hd' := (UpperTriangularGroup.mul_inv_diagGL_mem_upperUnitriangularGroup_iff
+    ⟨b'⁻¹, inv_mem hb'⟩ _).2 rfl
+  set d := UpperTriangularGroup.diag ⟨b, hb⟩
+  set d' := UpperTriangularGroup.diag ⟨b'⁻¹, inv_mem hb'⟩
   obtain ⟨y, hy, hy'⟩ := exists_entry_eq_and_perm_eq (R := F) 1 p
   have h : b * (GeneralLinearGroup.diagonal d)⁻¹ * ((y.leftDiag d).rightDiag d'⁻¹).toGL *
       (b'⁻¹ * (GeneralLinearGroup.diagonal d')⁻¹)⁻¹ = b * permutationGL p * b' := by
@@ -465,6 +458,12 @@ def toGL (n : ℕ) (F : Type*) [Field F] : symbolCover n F →* GL (Fin n) F :=
 /-- The action of the symbol cover on the set of points. -/
 def toPerm (n : ℕ) (F : Type*) [Field F] : symbolCover n F →* Equiv.Perm (BruhatPoint (Fin n) F) :=
   (MonoidHom.snd _ _).comp (symbolCover n F).subtype
+
+/-- The projection to the general linear group is the first component. -/
+theorem toGL_apply (γ : symbolCover n F) : toGL n F γ = γ.val.1 := (rfl)
+
+/-- The action on the set of points is the second component. -/
+theorem toPerm_apply (γ : symbolCover n F) : toPerm n F γ = γ.val.2 := (rfl)
 
 /-- The action of the symbol cover lifts left multiplication. -/
 theorem mat_toPerm (γ : symbolCover n F) (x : BruhatPoint (Fin n) F) :

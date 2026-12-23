@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Bruhat
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.DiagonalConjugation
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Transvection
+import TauCeti.Order.WellFounded.Injective
 
 /-!
 # Lifts of monomial matrices and the Bruhat decomposition
@@ -163,15 +164,9 @@ theorem entry_eq_and_perm_eq [Nontrivial R] {y y' : MonomialLift ι R} {u u' v v
     have h0 := (UpperUnitriangularGroup.mem_iff.1 hw).isUpperTriangular (not_le.1 hlt)
     simpa [h0] using hdiag i
   have hperm : y.perm = y'.perm := by
-    ext j
-    obtain ⟨j, rfl⟩ := y.perm.symm.surjective j
-    induction j using WellFoundedGT.induction with
-    | ind j ih =>
-      refine le_antisymm (hle _) (not_lt.1 fun hlt ↦ ?_)
-      rw [Equiv.apply_symm_apply] at hlt
-      have := ih _ hlt
-      rw [Equiv.apply_symm_apply] at this
-      exact hlt.ne (by simpa using y'.perm.injective this)
+    have hid := (y.perm.injective.comp y'.perm.symm.injective).eq_id_of_le_id fun j ↦ by
+      simpa using hle (y'.perm.symm j)
+    exact Equiv.ext fun i ↦ by simpa using congrFun hid (y'.perm i)
   refine ⟨funext fun j ↦ ?_, hperm⟩
   have h1 := hdiag (y.perm.symm j)
   rw [← hperm, Equiv.apply_symm_apply,
