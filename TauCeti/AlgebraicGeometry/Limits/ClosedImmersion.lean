@@ -22,9 +22,9 @@ A finite type morphism of quasi-compact quasi-separated schemes that becomes a c
 immersion over an affine-transition inverse limit is a closed immersion at a finite stage.
 The proof combines `IsLimit.exists_isFinite_baseChange` and
 `IsLimit.exists_mono_pullbackMap`. This is the closed-immersion clause of the Stacks Project,
-Tag 01ZP. For a single quasi-compact quasi-separated morphism `q : Y ⟶ Dᵢ` to a quasi-compact
-member, it says that if `Y ×_{Dᵢ} S ⟶ S` is a closed immersion, then so is `Y ×_{Dᵢ} Dⱼ ⟶ Dⱼ` for
-some `j ⟶ i` (`IsLimit.exists_isClosedImmersion_pullback_snd`).
+Tag 01ZP. For a single quasi-compact, quasi-separated, locally finite type morphism `q : Y ⟶ Dᵢ`
+to a quasi-compact member, it says that if `Y ×_{Dᵢ} S ⟶ S` is a closed immersion, then so is
+`Y ×_{Dᵢ} Dⱼ ⟶ Dⱼ` for some `j ⟶ i` (`IsLimit.exists_isClosedImmersion_pullback_snd`).
 
 Inclusions and equalities of closed subschemes spread out in the same way. Let `X` be locally of
 finite type over a member `Dᵢ`, and `K`, `L` ideal sheaves on `X`. Inclusion `V(L) ⊆ V(K)` of the

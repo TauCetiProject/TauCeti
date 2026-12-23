@@ -29,10 +29,10 @@ a finite stage. The proof descends affineness, then finitely many integral
 generators on an affine cover of the target. This formalizes the finite-morphism
 inheritance clause of the Stacks Project, Tag 01ZO. Cofinal restriction gives the
 corresponding theorem for arbitrary small cofiltered diagrams
-(`CategoryTheory.Limits.IsLimit.exists_isFinite_baseChange`). For a single
-quasi-compact quasi-separated morphism `q : Y ⟶ Dᵢ` to a quasi-compact member, the same says that
-if the base change `Y ×_{Dᵢ} S ⟶ S` is finite, then so is `Y ×_{Dᵢ} Dⱼ ⟶ Dⱼ` for some `j ⟶ i`
-(`CategoryTheory.Limits.IsLimit.exists_isFinite_pullback_snd`).
+(`CategoryTheory.Limits.IsLimit.exists_isFinite_baseChange`). For a single quasi-compact,
+quasi-separated, locally finite type morphism `q : Y ⟶ Dᵢ` to a quasi-compact member, the same
+says that if the base change `Y ×_{Dᵢ} S ⟶ S` is finite, then so is `Y ×_{Dᵢ} Dⱼ ⟶ Dⱼ` for some
+`j ⟶ i` (`CategoryTheory.Limits.IsLimit.exists_isFinite_pullback_snd`).
 -/
 
 

@@ -33,9 +33,9 @@ cofilteredness or limit assumption.
 For a property local on the target, inheritance by a finite stage reduces to diagrams of affine
 schemes (`CategoryTheory.Limits.IsLimit.exists_pullback_snd_of_forall_isAffine`): cover a
 quasi-compact member by finitely many affine opens and base change the diagram to each of them.
-For a property inherited by morphisms of quasi-compact quasi-separated schemes over a member, this
-gives inheritance for a single quasi-compact quasi-separated morphism `q : Y ⟶ Dᵢ`, without
-assuming `Dᵢ` quasi-separated
+For a property inherited by locally finite type morphisms of quasi-compact quasi-separated schemes
+over a member, this gives inheritance for a single quasi-compact, quasi-separated, locally finite
+type morphism `q : Y ⟶ Dᵢ` to a quasi-compact member, without assuming `Dᵢ` quasi-separated
 (`CategoryTheory.Limits.IsLimit.exists_pullback_snd_of_overPullbackMap`).
 -/
 
