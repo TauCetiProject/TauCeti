@@ -93,6 +93,7 @@ theorem outerDistortion_contMDiff_comp_le (hg : ContMDiff J L 1 g) :
     exact le_top
   obtain ⟨Df, hDf⟩ := hf.exists_hasWeakMFDerivMap
   have := FiniteDimensional.completeSpace ℝ F'
+  rw [Function.comp_def]
   refine (outerDistortion_le_iff (hf.isSobolevMap.contMDiff_comp hg le_rfl)
     (hDf.contMDiff_comp hf.continuous hg le_rfl)).mpr
       ⟨one_le_mul one_le_outerDistortion one_le_outerDistortion, ?_⟩
@@ -100,6 +101,7 @@ theorem outerDistortion_contMDiff_comp_le (hg : ContMDiff J L 1 g) :
   let := oM.fact_finrank_tangentSpace x
   let := oN.fact_finrank_tangentSpace (f x)
   let := oP.fact_finrank_tangentSpace (g (f x))
+  rw [ContinuousLinearMap.toLinearMap_comp]
   exact (_root_.Orientation.outerDistortion_comp_le _ (oN.orientationAt (f x)) _ (NeZero.pos n)
     (Df x).toLinearMap (mfderiv J L g (f x)).toLinearMap).trans
       (mul_le_mul' ((hg.outerDistortion_le_iff.mp le_rfl).2 (f x)) hx)
@@ -146,7 +148,9 @@ theorem innerDistortion_contMDiff_comp_le (hg : ContMDiff J L 1 g) :
   obtain ⟨Df, hDf⟩ := hf.exists_hasWeakMFDerivMap
   obtain ⟨K, hK⟩ := isQuasiregularMap_iff.mp hf
   have := FiniteDimensional.completeSpace ℝ F'
-  refine ((hf.contMDiff_comp hgK hg).innerDistortion_le_iff
+  have hgf := hf.contMDiff_comp hgK hg
+  rw [Function.comp_def] at hgf ⊢
+  refine (hgf.innerDistortion_le_iff
     (hDf.contMDiff_comp hf.continuous hg le_rfl)).mpr
       ⟨one_le_mul one_le_innerDistortion one_le_innerDistortion, ?_⟩
   filter_upwards [((hf.innerDistortion_le_iff hDf).mp le_rfl).2,
@@ -154,6 +158,7 @@ theorem innerDistortion_contMDiff_comp_le (hg : ContMDiff J L 1 g) :
   let := oM.fact_finrank_tangentSpace x
   let := oN.fact_finrank_tangentSpace (f x)
   let := oP.fact_finrank_tangentSpace (g (f x))
+  rw [ContinuousLinearMap.toLinearMap_comp]
   refine (ENNReal.ofReal_le_ofReal (_root_.Orientation.innerDistortion_comp_le _
     (oN.orientationAt (f x)) _ (B := (mfderiv J L g (f x)).toLinearMap) hJ)).trans ?_
   rw [ENNReal.ofReal_mul (_root_.Orientation.innerDistortion_nonneg _ _ _)]
@@ -191,6 +196,31 @@ private theorem exists_mfderiv_eq_smul_linearIsometry (hg : IsLocalDiffeomorph J
     ((_root_.Orientation.orientedJacobian_ne_zero_iff _ _).mpr
       (hg.isInvertible_mfderiv (zero_lt_one.trans_le hm).ne' y).bijective)
 
+omit [I.Boundaryless] [J.Boundaryless] [L.Boundaryless] [MeasureSpace E] [BorelSpace E]
+  [(volume : Measure E).IsAddHaarMeasure] in
+/-- Postcomposing a linear map with a differential of a `C¹` local diffeomorphism of outer
+distortion one changes neither its outer nor its inner distortion. -/
+private theorem distortion_mfderiv_comp_eq (hg : IsLocalDiffeomorph J L m g) (hm : 1 ≤ m)
+    (hg₁ : oN.outerDistortion oP g = 1) (x : M) (y : N)
+    (A : TangentSpace I x →ₗ[ℝ] TangentSpace J y) :
+    letI := oM.fact_finrank_tangentSpace x
+    letI := oN.fact_finrank_tangentSpace y
+    letI := oP.fact_finrank_tangentSpace (g y)
+    (oM.orientationAt x).outerDistortion (oP.orientationAt (g y))
+        ((mfderiv J L g y).toLinearMap ∘ₗ A) =
+      (oM.orientationAt x).outerDistortion (oN.orientationAt y) A ∧
+    (oM.orientationAt x).innerDistortion (oP.orientationAt (g y))
+        ((mfderiv J L g y).toLinearMap ∘ₗ A) =
+      (oM.orientationAt x).innerDistortion (oN.orientationAt y) A := by
+  let := oM.fact_finrank_tangentSpace x
+  let := oN.fact_finrank_tangentSpace y
+  let := oP.fact_finrank_tangentSpace (g y)
+  obtain ⟨c, hc, U, hU, hgU⟩ := exists_mfderiv_eq_smul_linearIsometry hg hm hg₁ y
+  rw [hgU, LinearMap.smul_comp, _root_.Orientation.outerDistortion_smul _ _ (pow_pos hc n),
+    _root_.Orientation.innerDistortion_smul _ _ (pow_pos hc n)]
+  exact ⟨_root_.Orientation.outerDistortion_linearIsometry_comp _ _ _ U hU _,
+    _root_.Orientation.innerDistortion_linearIsometry_comp _ _ _ U hU _⟩
+
 /-- Postcomposing a continuous Sobolev map `f` that has a weak differential with a `C¹` local
 diffeomorphism `g` of outer distortion one, such as an orientation-preserving isometry, does not
 change the outer distortion. -/
@@ -199,20 +229,14 @@ theorem outerDistortion_isLocalDiffeomorph_comp_eq (hf : IsSobolevMap I J n f)
     (hg : IsLocalDiffeomorph J L m g) (hm : 1 ≤ m) (hg₁ : oN.outerDistortion oP g = 1) :
     oM.outerDistortion oP (g ∘ f) = oM.outerDistortion oN f := by
   have := FiniteDimensional.completeSpace ℝ F'
+  have hgf := hf.contMDiff_comp hg.contMDiff hm
+  have hDgf := hDf.contMDiff_comp hf.continuous hg.contMDiff hm
+  rw [Function.comp_def] at hgf hDgf ⊢
   refine eq_of_forall_ge_iff fun C ↦ ?_
-  rw [outerDistortion_le_iff (hf.contMDiff_comp hg.contMDiff hm)
-      (hDf.contMDiff_comp hf.continuous hg.contMDiff hm), outerDistortion_le_iff hf hDf]
+  rw [outerDistortion_le_iff hgf hDgf, outerDistortion_le_iff hf hDf]
   refine and_congr_right fun _ ↦ eventually_congr (Eventually.of_forall fun x ↦ ?_)
-  let := oM.fact_finrank_tangentSpace x
-  let := oN.fact_finrank_tangentSpace (f x)
-  let := oP.fact_finrank_tangentSpace (g (f x))
-  obtain ⟨c, hc, U, hU, hgU⟩ := exists_mfderiv_eq_smul_linearIsometry hg hm hg₁ (f x)
-  refine iff_of_eq (congrArg (· ≤ C) ?_)
-  -- `(g ∘ f) x` is `g (f x)`, and the linear map underlying a composition is the composition.
-  change (oM.orientationAt x).outerDistortion (oP.orientationAt (g (f x)))
-    ((mfderiv J L g (f x)).toLinearMap ∘ₗ (Df x).toLinearMap) = _
-  rw [hgU, LinearMap.smul_comp, _root_.Orientation.outerDistortion_smul _ _ (pow_pos hc n)]
-  exact _root_.Orientation.outerDistortion_linearIsometry_comp _ _ _ U hU _
+  rw [ContinuousLinearMap.toLinearMap_comp,
+    (distortion_mfderiv_comp_eq hg hm hg₁ x (f x) (Df x).toLinearMap).1]
 
 end Manifold.Orientation
 
@@ -227,19 +251,13 @@ theorem IsQuasiregularMap.innerDistortion_isLocalDiffeomorph_comp_eq
   have hgK : IsQuasiregularMap oN oP g :=
     isQuasiregularMap_iff_outerDistortion_lt_top.mpr (hg₁ ▸ ENNReal.one_lt_top)
   refine eq_of_forall_ge_iff fun C ↦ ?_
-  rw [(hf.contMDiff_comp hgK (hg.contMDiff.of_le hm)).innerDistortion_le_iff
+  have hgf := hf.contMDiff_comp hgK (hg.contMDiff.of_le hm)
+  rw [Function.comp_def] at hgf ⊢
+  rw [hgf.innerDistortion_le_iff
       (hDf.contMDiff_comp hf.continuous hg.contMDiff hm), hf.innerDistortion_le_iff hDf]
   refine and_congr_right fun _ ↦ eventually_congr (Eventually.of_forall fun x ↦ ?_)
-  let := oM.fact_finrank_tangentSpace x
-  let := oN.fact_finrank_tangentSpace (f x)
-  let := oP.fact_finrank_tangentSpace (g (f x))
-  obtain ⟨c, hc, U, hU, hgU⟩ := exists_mfderiv_eq_smul_linearIsometry hg hm hg₁ (f x)
-  refine iff_of_eq (congrArg (ENNReal.ofReal · ≤ C) ?_)
-  -- `(g ∘ f) x` is `g (f x)`, and the linear map underlying a composition is the composition.
-  change (oM.orientationAt x).innerDistortion (oP.orientationAt (g (f x)))
-    ((mfderiv J L g (f x)).toLinearMap ∘ₗ (Df x).toLinearMap) = _
-  rw [hgU, LinearMap.smul_comp, _root_.Orientation.innerDistortion_smul _ _ (pow_pos hc n)]
-  exact _root_.Orientation.innerDistortion_linearIsometry_comp _ _ _ U hU _
+  rw [ContinuousLinearMap.toLinearMap_comp,
+    (distortion_mfderiv_comp_eq hg hm hg₁ x (f x) (Df x).toLinearMap).2]
 
 /-- Postcomposing a quasiregular map with a `C¹` local diffeomorphism of outer distortion one, such
 as an orientation-preserving isometry, does not change the maximal distortion. -/

@@ -47,6 +47,9 @@ copies of `M` are related by the identity diffeomorphism
   without a differentiability hypothesis.
 * `TauCeti.WithMetric.inner_def`: the inner product of the copy is `g` evaluated on the
   transported tangent vectors.
+* `TauCeti.WithMetric.norm_sq_eq_inner`,
+  `TauCeti.WithMetric.norm_sq_mfderiv_diffeomorphWithMetric`: the squared norms of a tangent vector
+  for the metrics of two copies.
 * `TauCeti.WithMetric.mfderiv_ofWithMetric_chartLocalFrame`: the chart frames of the copy are
   those of `M`.
 -/
@@ -533,6 +536,25 @@ theorem inner_def (x : WithMetric g) (v w : TangentSpace I x) :
     inner ℝ v w =
       g.inner x.ofWithMetric (mfderiv I I ofWithMetric x v) (mfderiv I I ofWithMetric x w) :=
   ContMDiffRiemannianMetric.pullback_inner _ _ _ _ x v w
+
+/-- The squared norm of a tangent vector of the copy of `M` carrying `g` is `g` evaluated on the
+corresponding tangent vector of `M`. -/
+theorem norm_sq_eq_inner (x : WithMetric g) (v : TangentSpace I x) :
+    ‖v‖ ^ 2 =
+      g.inner x.ofWithMetric (mfderiv I I ofWithMetric x v) (mfderiv I I ofWithMetric x v) := by
+  rw [← real_inner_self_eq_norm_sq, inner_def]
+
+/-- The squared norm of the image of a tangent vector under the identity diffeomorphism from the
+copy of `M` carrying `g` to the copy carrying `g'` is `g'` evaluated on the corresponding tangent
+vector of `M`. The two metrics may have different regularities. -/
+theorem norm_sq_mfderiv_diffeomorphWithMetric {n' : ℕ∞ω}
+    (g' : ContMDiffRiemannianMetric I n' E (fun x : M ↦ TangentSpace I x)) {k : ℕ∞ω} (hk : k ≠ 0)
+    (x : WithMetric g) (v : TangentSpace I x) :
+    ‖mfderiv I I (diffeomorphWithMetric g g' k) x v‖ ^ 2 =
+      g'.inner x.ofWithMetric (mfderiv I I ofWithMetric x v) (mfderiv I I ofWithMetric x v) := by
+  rw [norm_sq_eq_inner]
+  simpa only [← ContinuousLinearEquiv.coe_coe, Diffeomorph.mfderivToContinuousLinearEquiv_coe] using
+    congr_mfderiv_ofWithMetric_diffeomorphWithMetric g' k hk (fun y w ↦ g'.inner y w w) x v
 
 variable (g) in
 /-- The tangent inner product at the copy of `x` in `WithMetric g` is `g.inner x`. -/

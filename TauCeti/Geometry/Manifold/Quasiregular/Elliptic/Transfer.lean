@@ -134,28 +134,16 @@ theorem IsKQuasiregularlyElliptic.withMetric (h : IsKQuasiregularlyElliptic (o.w
   let : MeasureSpace F := ⟨Measure.addHaar⟩
   have : (volume : Measure F).IsAddHaarMeasure := inferInstanceAs (Measure.addHaar).IsAddHaarMeasure
   have hq := (WithMetric.diffeomorphWithMetric g g' 1).isLocalDiffeomorph
-  -- The squared norms of a tangent vector for the two metrics.
-  have hg (x : WithMetric g) (v : TangentSpace J x) : ‖v‖ ^ 2 =
-      g.inner x.ofWithMetric (mfderiv J J WithMetric.ofWithMetric x v)
-        (mfderiv J J WithMetric.ofWithMetric x v) := by
-    rw [← real_inner_self_eq_norm_sq, WithMetric.inner_def]
-  have hg' (x : WithMetric g) (v : TangentSpace J x) :
-      ‖mfderiv J J (WithMetric.diffeomorphWithMetric g g' 1) x v‖ ^ 2 =
-        g'.inner x.ofWithMetric (mfderiv J J WithMetric.ofWithMetric x v)
-          (mfderiv J J WithMetric.ofWithMetric x v) := by
-    rw [← real_inner_self_eq_norm_sq, WithMetric.inner_def]
-    simpa only [← ContinuousLinearEquiv.coe_coe,
-      Diffeomorph.mfderivToContinuousLinearEquiv_coe] using
-      WithMetric.congr_mfderiv_ofWithMetric_diffeomorphWithMetric g' 1 one_ne_zero
-        (fun y w ↦ g'.inner y w w) x v
   refine h.of_isLocalDiffeomorph hq (hq.contMDiff.isKQuasiregularMap_of_isOrientationPreservingAt
     (o.isOrientationPreservingAt_diffeomorphWithMetric g g' 1) hα hαβ (fun x v ↦ ?_)
     fun x v ↦ ?_)
   · refine le_of_sq_le_sq ?_ (norm_nonneg _)
-    rw [mul_pow, hg, hg']
+    rw [mul_pow, WithMetric.norm_sq_mfderiv_diffeomorphWithMetric g' one_ne_zero,
+      WithMetric.norm_sq_eq_inner]
     exact hlower _ _
   · refine le_of_sq_le_sq ?_ (mul_nonneg (hα.le.trans hαβ) (norm_nonneg _))
-    rw [mul_pow, hg, hg']
+    rw [mul_pow, WithMetric.norm_sq_mfderiv_diffeomorphWithMetric g' one_ne_zero,
+      WithMetric.norm_sq_eq_inner]
     exact hupper _ _
 
 variable [CompactSpace N]

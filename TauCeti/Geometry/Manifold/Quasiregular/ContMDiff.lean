@@ -37,7 +37,8 @@ it need not be.
 * `ContMDiff.isKQuasiregularMap_iff`, `ContMDiff.outerDistortion_le_iff`,
   `ContMDiff.outerDistortion_eq_max_one_iSup`: quasiregularity and the outer distortion of a `C¹`
   map are determined by its differentials at all points.
-* `ContMDiff.innerDistortion_le_iff`: the same for the inner distortion of a quasiregular `C¹` map.
+* `ContMDiff.innerDistortion_le_iff`, `ContMDiff.innerDistortion_eq_max_one_iSup`: the same for
+  the inner distortion of a quasiregular `C¹` map.
 * `ContMDiff.isKQuasiregularMap_one_iff`: a `C¹` map is `1`-quasiregular exactly when each
   differential is zero or a positive multiple of an orientation-preserving linear isometry.
 * `ContMDiff.isKQuasiregularMap_of_isOrientationPreservingAt`: if `f` preserves orientations and
@@ -109,8 +110,10 @@ theorem ContMDiff.isKQuasiregularMap_iff (hf : ContMDiff I J 1 f) :
   have hbij : Function.Bijective (mfderiv I J f x).toLinearMap := by
     rwa [← _root_.Orientation.orientedJacobian_ne_zero_iff (oM.orientationAt x)
       (oN.orientationAt (f x)), ← abs_ne_zero, _root_.Orientation.abs_orientedJacobian]
+  have hdim : Module.finrank ℝ (TangentSpace I x) = Module.finrank ℝ (TangentSpace J (f x)) :=
+    (Fact.out : _ = n).trans (Fact.out : _ = n).symm
   have hinv : (mfderiv I J f x).IsInvertible :=
-    ⟨(LinearEquiv.ofBijective _ hbij).toContinuousLinearEquiv, by ext; rfl⟩
+    (ContinuousLinearMap.isInvertible_iff_injective_of_finrank_eq hdim).mpr hbij.injective
   have hopen : IsOpen {y | ‖mfderiv I J f y‖ ≠ 0} := isOpen_ne_fun hnorm continuous_const
   have hpres : IsOrientationPreservingAt oM oN f x := by
     refine isOrientationPreservingAt_of_mem_closure
@@ -198,24 +201,27 @@ theorem ContMDiff.innerDistortion_le_iff (hf : ContMDiff I J 1 f)
           (⟨x, v⟩ : TangentBundle I M))
       let := oM.fact_finrank_tangentSpace p.proj
       let := oN.fact_finrank_tangentSpace (f p.proj)
-      have hp' := (_root_.Orientation.innerDistortion_le_iff _ _ C.coe_nonneg).mp
-        ((ENNReal.ofReal_le_iff_le_toReal ENNReal.coe_ne_top).mp (show _ ≤ _ from hp))
+      have hp' := (_root_.Orientation.innerDistortion_le_iff_forall_mul_norm_pow_le _ _
+        C.coe_nonneg).mp (ENNReal.ofReal_le_coe.mp (show _ ≤ _ from hp)) p.snd
       rw [hf.orientedJacobian_eq_normDet hfK p.proj] at hp'
-      refine (mul_le_mul_of_nonneg_right hp' (pow_nonneg (norm_nonneg _) n)).trans ?_
-      rw [mul_assoc, ← mul_pow]
-      exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀
-        (mul_nonneg (LinearMap.minimalStretch_nonneg _) (norm_nonneg _))
-        (LinearMap.minimalStretch_mul_norm_le_norm_apply _ _) n) C.coe_nonneg
+      exact hp'
     let := oM.fact_finrank_tangentSpace x
     let := oN.fact_finrank_tangentSpace (f x)
-    have : Nontrivial (TangentSpace I x) := Module.nontrivial_of_finrank_pos (R := ℝ)
-      ((Fact.out : Module.finrank ℝ (TangentSpace I x) = n).symm ▸ NeZero.pos n)
-    obtain ⟨v, hv, hv'⟩ :=
-      (mfderiv I J f x).toLinearMap.exists_mem_sphere_norm_apply_eq_minimalStretch
-    rw [ENNReal.ofReal_le_iff_le_toReal ENNReal.coe_ne_top, ENNReal.coe_toReal,
-      _root_.Orientation.innerDistortion_le_iff _ _ C.coe_nonneg,
-      hf.orientedJacobian_eq_normDet hfK x, ← hv']
-    simpa [mem_sphere_zero_iff_norm.mp hv] using hall v
+    rw [ENNReal.ofReal_le_coe,
+      _root_.Orientation.innerDistortion_le_iff_forall_mul_norm_pow_le _ _ C.coe_nonneg,
+      hf.orientedJacobian_eq_normDet hfK x]
+    exact hall
+
+/-- The inner distortion of a quasiregular `C¹` map is the maximum of one and the supremum of the
+pointwise inner distortions of its differentials. -/
+theorem ContMDiff.innerDistortion_eq_max_one_iSup (hf : ContMDiff I J 1 f)
+    (hfK : IsQuasiregularMap oM oN f) :
+    oM.innerDistortion oN f = max 1 (⨆ x,
+      letI := oM.fact_finrank_tangentSpace x
+      letI := oN.fact_finrank_tangentSpace (f x)
+      ENNReal.ofReal ((oM.orientationAt x).innerDistortion (oN.orientationAt (f x))
+        (mfderiv I J f x).toLinearMap)) :=
+  eq_of_forall_ge_iff fun C ↦ by rw [hf.innerDistortion_le_iff hfK, max_le_iff, iSup_le_iff]
 
 /-- A `C¹` map is `1`-quasiregular exactly when each of its differentials is zero or a positive
 multiple of a linear isometry of oriented Jacobian one. -/
@@ -246,15 +252,10 @@ theorem ContMDiff.isKQuasiregularMap_of_isOrientationPreservingAt (hf : ContMDif
   let := oM.fact_finrank_tangentSpace x
   let := oN.fact_finrank_tangentSpace (f x)
   have hfin : Module.finrank ℝ (TangentSpace I x) = n := Fact.out
-  have : Nontrivial (TangentSpace I x) :=
-    Module.nontrivial_of_finrank_pos (R := ℝ) (hfin.symm ▸ NeZero.pos n)
   rw [_root_.Orientation.orientedJacobian_eq_normDet_of_nonneg _ _
     (isOrientationPreservingAt_iff_orientedJacobian_pos.mp (hpres x)).le]
-  have hdet : α ^ n ≤ (mfderiv I J f x).toLinearMap.normDet := by
-    have h := (mfderiv I J f x).toLinearMap.minimalStretch_pow_le_normDet
-    rw [hfin] at h
-    exact (pow_le_pow_left₀ hα.le
-      ((LinearMap.le_minimalStretch_iff _).mpr (hlower x)) n).trans h
+  have hdet := (mfderiv I J f x).toLinearMap.pow_finrank_le_normDet_of_mul_norm_le hα.le (hlower x)
+  rw [hfin] at hdet
   calc ‖mfderiv I J f x‖ ^ n ≤ β ^ n :=
         pow_le_pow_left₀ (mfderiv I J f x).opNorm_nonneg
           ((mfderiv I J f x).opNorm_le_bound hβ (hupper x)) n
