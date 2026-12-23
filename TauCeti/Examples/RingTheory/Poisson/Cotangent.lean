@@ -71,13 +71,9 @@ example : anchor R (MvPolynomial (Fin 2) R) _ ((affinePlane R).d (X 1)) (X 0) = 
 /-- The bracket of differentials of the zero Poisson bracket is zero, and so is the anchor. -/
 example {A : Type*} [CommRing A] [Algebra R A] (x y : (0 : PoissonBracket R A).Cotangent) :
     ⁅x, y⁆ = 0 ∧ anchor R A _ x = 0 := by
-  have h (x : (0 : PoissonBracket R A).Cotangent) (a : A) : ⁅x, a⁆ = 0 := by
-    induction x using Cotangent.inductionOn with
-    | d b => simp
-    | smul b x ih => simp [ih]
-    | add x y hx hy => simp [hx, hy]
-  exact ⟨(eq_lie_of_leibniz (0 : PoissonBracket R A) (β := fun _ _ ↦ 0) (by simp) (by simp)
-    (by simp [h]) (by simp) x y).symm, by ext a; simp [h]⟩
+  obtain ⟨α, rfl⟩ := (0 : PoissonBracket R A).ofKaehler.surjective x
+  obtain ⟨β, rfl⟩ := (0 : PoissonBracket R A).ofKaehler.surjective y
+  simp
 
 /-! ### An algebra without the bracket `{x, y} = 1` -/
 

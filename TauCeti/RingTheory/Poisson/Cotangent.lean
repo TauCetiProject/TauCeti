@@ -82,6 +82,12 @@ noncomputable def sharp : Ω[A⁄R] →ₗ[A] Derivation R A A :=
 theorem sharp_D (a : A) : π.sharp (D R A a) = π a :=
   π.toDerivation.liftKaehlerDifferential_comp_D a
 
+/-- The Hamiltonian map of the zero Poisson bracket is zero. -/
+@[simp]
+theorem sharp_zero : (0 : PoissonBracket R A).sharp = 0 := by
+  ext a b
+  simp
+
 /-- The `A`-bilinear form on `Ω[A⁄R]` with `⟨da, db⟩ = {a, b}`: the value of `β` on the Hamiltonian
 derivation of `α`. -/
 noncomputable def pairing : Ω[A⁄R] →ₗ[A] Ω[A⁄R] →ₗ[A] A :=
@@ -90,6 +96,10 @@ noncomputable def pairing : Ω[A⁄R] →ₗ[A] Ω[A⁄R] →ₗ[A] A :=
 /-- The defining formula of the pairing. -/
 theorem pairing_apply (α β : Ω[A⁄R]) :
     π.pairing α β = (π.sharp α).liftKaehlerDifferential β := (rfl)
+
+/-- The form on `Ω[A⁄R]` induced by the zero Poisson bracket is zero. -/
+@[simp]
+theorem pairing_zero : (0 : PoissonBracket R A).pairing = 0 := by simp [pairing]
 
 /-- Pairing with `da` on the right evaluates the Hamiltonian derivation at `a`. -/
 @[simp]
@@ -142,6 +152,11 @@ theorem koszulBracket_def (α β : Ω[A⁄R]) :
       (π.sharp α).kaehlerLieDeriv (π.sharp α).D_apply_algebraMap_eq_zero β -
         (π.sharp β).kaehlerLieDeriv (π.sharp β).D_apply_algebraMap_eq_zero α -
         D R A (π.pairing α β) := (rfl)
+
+/-- The Koszul bracket of the zero Poisson bracket is zero. -/
+@[simp]
+theorem koszulBracket_zero : (0 : PoissonBracket R A).koszulBracket = 0 :=
+  LinearMap.ext₂ fun α β ↦ by simp [koszulBracket_def]
 
 /-- The Koszul bracket is skew-symmetric. -/
 theorem koszulBracket_skew (α β : Ω[A⁄R]) : -π.koszulBracket β α = π.koszulBracket α β := by
@@ -328,33 +343,33 @@ noncomputable instance : LieRingModule π.Cotangent A where
     rw [ofKaehler_symm_lie, sharp_koszulBracket, Derivation.commutator_apply, sub_add_cancel]
 
 /-- The action of the cotangent Lie–Rinehart algebra on `A` is given by the Hamiltonian map. -/
-theorem lie_apply (x : π.Cotangent) (a : A) : ⁅x, a⁆ = π.sharp (π.ofKaehler.symm x) a := (rfl)
+theorem lie_def (x : π.Cotangent) (a : A) : ⁅x, a⁆ = π.sharp (π.ofKaehler.symm x) a := (rfl)
 
 /-- A differential `α` acts on `A` by the derivation `π♯α`. -/
 @[simp]
 theorem ofKaehler_lie (α : Ω[A⁄R]) (a : A) : ⁅π.ofKaehler α, a⁆ = π.sharp α a := by
-  rw [lie_apply, LinearEquiv.symm_apply_apply]
+  rw [lie_def, LinearEquiv.symm_apply_apply]
 
 /-- The differential `da` acts on `A` by the Hamiltonian derivation `{a, ·}`. -/
 @[simp]
-theorem d_lie (a b : A) : ⁅π.d a, b⁆ = π a b := by rw [lie_apply, ofKaehler_symm_d, sharp_D]
+theorem d_lie (a b : A) : ⁅π.d a, b⁆ = π a b := by rw [lie_def, ofKaehler_symm_d, sharp_D]
 
 instance : LieRinehartRing A π.Cotangent where
-  lie_smul_eq_mul' a b x := by simp [lie_apply]
-  leibniz_mul_right' x a b := by simp [lie_apply, mul_comm b]
+  lie_smul_eq_mul' a b x := by simp [lie_def]
+  leibniz_mul_right' x a b := by simp [lie_def, mul_comm b]
   leibniz_smul_right' x y a := π.ofKaehler.symm.injective <| by
     rw [ofKaehler_symm_lie, LinearEquiv.map_smul, koszulBracket_smul_right, map_add,
-      LinearEquiv.map_smul, LinearEquiv.map_smul, ofKaehler_symm_lie, lie_apply]
+      LinearEquiv.map_smul, LinearEquiv.map_smul, ofKaehler_symm_lie, lie_def]
 
 noncomputable instance : LieAlgebra R π.Cotangent where
   lie_smul r x y := by
-    rw [← algebraMap_smul A r y, LieRinehartRing.leibniz_smul_right, lie_apply,
+    rw [← algebraMap_smul A r y, LieRinehartRing.leibniz_smul_right, lie_def,
       Derivation.map_algebraMap, zero_smul, add_zero, algebraMap_smul]
 
 instance : LieRinehartAlgebra R A π.Cotangent where
   smul_lie r x a := by
     rw [← algebraMap_smul A r x, LieRinehartRing.lie_smul_eq_mul, Algebra.smul_def]
-  lie_smul r x a := by rw [lie_apply, lie_apply, Derivation.map_smul]
+  lie_smul r x a := by rw [lie_def, lie_def, Derivation.map_smul]
 
 /-- The anchor of the cotangent Lie–Rinehart algebra is the Hamiltonian map. -/
 @[simp]
@@ -431,7 +446,7 @@ noncomputable def cotangentMap (hf : IsPoissonHom π ρ f) :
   map_lie' {x y} := by rw [ofKaehler_symm_lie, hf.map_koszulBracket, ofKaehler_lie_ofKaehler]
   map_smul_apply' a x := by
     simp only [LieHom.coe_mk, LinearEquiv.map_smul, mapSemilinear_smul]
-  apply_lie' a x := by rw [LieHom.coe_mk, lie_apply, hf.map_sharp, ofKaehler_lie]
+  apply_lie' a x := by rw [LieHom.coe_mk, lie_def, hf.map_sharp, ofKaehler_lie]
 
 /-- The induced morphism is the map of differentials along `f`. -/
 @[simp]
