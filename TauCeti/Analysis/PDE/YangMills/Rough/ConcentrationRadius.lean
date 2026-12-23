@@ -1,0 +1,353 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.PDE.YangMills.Rough.Energy
+public import TauCeti.MeasureTheory.Function.LpSeminorm.ConcentrationRadius
+
+/-!
+# Concentration radii of rough connection potentials
+
+Let `S` be a compact matrix structure group with Lie algebra `𝔤`, let `E` be a real inner product
+space of finite dimension `d`, and let `A` be a `𝔤`-valued potential on an open set `Ω ⊆ E` with
+weak curvature `F`, whose pointwise size is
+
+`|F| = (½ ∑_{j,k} |F_{jk}|²)^{1/2} = (∑_{j<k} |F_{jk}|²)^{1/2}`,
+
+as in `TauCeti.CompactMatrixStructureGroup.energy`. The critical norm `‖F‖_{L^{d/2}}` is invariant
+under the dilations `A ↦ c A(c ·)`, and its concentration in space is measured by two radii.
+
+* The **inner concentration radius** `r_c^η[A]`
+  (`TauCeti.CompactMatrixStructureGroup.innerConcentrationRadius`) is the supremum of the `r > 0`
+  with `‖F‖_{L^{d/2}(B(x, r) ∩ Ω)} ≤ η` for all `x ∈ Ω`. The supremum is attained
+  (`TauCeti.CompactMatrixStructureGroup.HasCurvatureOn.ofReal_le_innerConcentrationRadius_iff`).
+* The **outer concentration radius** `R_c^η[A]`
+  (`TauCeti.CompactMatrixStructureGroup.outerConcentrationRadius`) of a potential on the whole
+  space is the infimum of the `r > 0` with `‖F‖_{L^{d/2}(E ∖ B(x, r))} ≤ η` for some `x`.
+
+Both are computed from any version of the curvature. If `F ∈ L^{d/2}`, then for every `η > 0` the
+inner radius is positive, for an additive Haar measure, and the outer radius is finite. Both radii
+only depend on `|F|`, so they are invariant under every transformation `F ↦ Ad(O) F` of the
+curvature by a pointwise gauge transformation `O`, in particular under constant gauge
+transformations. For `c > 0` the dilation `A ↦ c A(c ·)` divides both by `c`. The inner radius
+increases and the outer radius decreases with the threshold `η`. For the zero potential the inner
+radius is `∞` and the outer radius is `0`.
+
+Uhlenbeck's lemma gives a good gauge on every ball on which the curvature is small in `L^{d/2}`;
+below the inner radius every ball centred in `Ω` is of this kind. This is how the radii set the
+scale of the good gauges on balls and, with the outer radius, of the good global gauge.
+
+## References
+
+* S.-J. Oh and D. Tataru, *The hyperbolic Yang–Mills equation for connections in an arbitrary
+  topological class*, Comm. Math. Phys. 365 (2019), arXiv:1709.08604, Section 1.
+-/
+
+public section
+
+noncomputable section
+
+open MeasureTheory Metric Module Set TopologicalSpace
+open scoped ENNReal
+
+namespace TauCeti.CompactMatrixStructureGroup
+
+variable {n E : Type*} [Fintype n] [DecidableEq n] (S : CompactMatrixStructureGroup n)
+  [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
+
+/-- The **inner concentration radius** `r_c^η[A]` on `Ω` of a potential `A` with weak curvature `F`:
+the supremum of the radii `r > 0` such that `‖F‖_{L^{d/2}(B(x, r) ∩ Ω)} ≤ η` for every `x ∈ Ω`,
+where `d` is the dimension of `E` and `|F|² = ½ ∑_{j,k} |F_{jk}|²`. It does not depend on the
+version of `F` (`TauCeti.CompactMatrixStructureGroup.HasCurvatureOn.innerConcentrationRadius_eq`),
+and it is `0` if `A` has no weak curvature on `Ω`. -/
+def innerConcentrationRadius (Ω : Opens E) (A : E → E →L[ℝ] S.NormedLieAlgebra) (η : ℝ≥0∞)
+    (μ : Measure E := by volume_tac) : ℝ≥0∞ :=
+  ⨆ (F : E → E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra) (_ : S.HasCurvatureOn Ω A F μ),
+    MeasureTheory.innerConcentrationRadius
+      (fun x ↦ √(2⁻¹ * (F x).bilinearHilbertSchmidtEnergy)) (finrank ℝ E / 2) η Ω μ
+
+/-- The **outer concentration radius** `R_c^η[A]` of a potential `A` on the whole space with weak
+curvature `F`: the infimum of the radii `r > 0` such that `‖F‖_{L^{d/2}(E ∖ B(x, r))} ≤ η` for some
+centre `x`, where `d` is the dimension of `E` and `|F|² = ½ ∑_{j,k} |F_{jk}|²`. It does not depend
+on the version of `F`
+(`TauCeti.CompactMatrixStructureGroup.HasCurvatureOn.outerConcentrationRadius_eq`), and it is `∞`
+if `A` has no weak curvature. -/
+def outerConcentrationRadius (A : E → E →L[ℝ] S.NormedLieAlgebra) (η : ℝ≥0∞)
+    (μ : Measure E := by volume_tac) : ℝ≥0∞ :=
+  ⨅ (F : E → E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra) (_ : S.HasCurvatureOn ⊤ A F μ),
+    MeasureTheory.outerConcentrationRadius
+      (fun x ↦ √(2⁻¹ * (F x).bilinearHilbertSchmidtEnergy)) (finrank ℝ E / 2) η μ
+
+variable {S} {μ : Measure E} {Ω : Opens E} {A A' : E → E →L[ℝ] S.NormedLieAlgebra}
+  {F F' : E → E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra} {η : ℝ≥0∞}
+
+/-- A potential without a weak curvature has inner concentration radius `0`. -/
+theorem innerConcentrationRadius_eq_zero (h : ¬∃ F, S.HasCurvatureOn Ω A F μ) :
+    S.innerConcentrationRadius Ω A η μ = 0 :=
+  iSup₂_eq_bot.2 fun F hF ↦ (h ⟨F, hF⟩).elim
+
+/-- A potential without a weak curvature has outer concentration radius `∞`. -/
+theorem outerConcentrationRadius_eq_top (h : ¬∃ F, S.HasCurvatureOn ⊤ A F μ) :
+    S.outerConcentrationRadius A η μ = ⊤ :=
+  iInf₂_eq_top.2 fun F hF ↦ (h ⟨F, hF⟩).elim
+
+omit [MeasurableSpace E] in
+/-- The size `|F|` of the curvature only depends on the norms of its components. -/
+private theorem sqrt_bilinearHilbertSchmidtEnergy_eq_of_norm_eq
+    {Φ Φ' : E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra}
+    (h : ∀ v w, ‖Φ' v w‖ = ‖Φ v w‖) :
+    √(2⁻¹ * Φ'.bilinearHilbertSchmidtEnergy) = √(2⁻¹ * Φ.bilinearHilbertSchmidtEnergy) := by
+  rw [ContinuousLinearMap.bilinearHilbertSchmidtEnergy_eq_of_norm_eq Φ' Φ h]
+
+/-- A curvature in `Lᵖ` for the operator norm has its size `|F|` in `Lᵖ`. -/
+private theorem MemLp.sqrt_bilinearHilbertSchmidtEnergy {p : ℝ≥0∞} {ν : Measure E}
+    (hF : MemLp F p ν) :
+    MemLp (fun x ↦ √(2⁻¹ * (F x).bilinearHilbertSchmidtEnergy)) p ν := by
+  -- `hF` is stated for the topology of the space of continuous linear maps, which agrees with the
+  -- norm topology only up to unfolding; `by exact` lets the two instances unify.
+  refine MemLp.of_le_mul (F := E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra) (by exact hF)
+    (c := √(2⁻¹ * (finrank ℝ E * finrank ℝ E)))
+    ((Real.continuous_sqrt.comp (continuous_const.mul
+      ContinuousLinearMap.continuous_bilinearHilbertSchmidtEnergy)).comp_aestronglyMeasurable
+      hF.aestronglyMeasurable) (.of_forall fun x ↦ ?_)
+  rw [Real.norm_eq_abs, abs_of_nonneg (Real.sqrt_nonneg _), ← Real.sqrt_sq (norm_nonneg (F x)),
+    ← Real.sqrt_mul (by positivity)]
+  refine Real.sqrt_le_sqrt ?_
+  have := (F x).bilinearHilbertSchmidtEnergy_le_finrank_mul_finrank_mul_sq_norm
+  nlinarith
+
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] in
+/-- The critical exponent `d / 2` is finite. -/
+private theorem finrank_div_two_ne_top : (finrank ℝ E / 2 : ℝ≥0∞) ≠ ⊤ :=
+  ENNReal.div_ne_top (ENNReal.natCast_ne_top _) two_ne_zero
+
+omit [MeasurableSpace E] in
+/-- In dimension zero every curvature value vanishes. -/
+private theorem eq_zero_of_finrank_eq_zero (hd : finrank ℝ E = 0)
+    (Φ : E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra) : Φ = 0 := by
+  have : Subsingleton E := finrank_zero_iff.1 hd
+  ext v w
+  simp [Subsingleton.elim v 0]
+
+/-- In dimension zero every curvature has inner concentration radius `∞`. -/
+private theorem innerConcentrationRadius_eq_top_of_finrank_eq_zero (hd : finrank ℝ E = 0)
+    {G : E → E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra} {s : Set E} :
+    MeasureTheory.innerConcentrationRadius (fun x ↦ √(2⁻¹ * (G x).bilinearHilbertSchmidtEnergy))
+      (finrank ℝ E / 2) η s μ = ⊤ :=
+  MeasureTheory.innerConcentrationRadius_eq_top (by simp [eq_zero_of_finrank_eq_zero hd])
+
+/-- In dimension zero every curvature has outer concentration radius `0`. -/
+private theorem outerConcentrationRadius_eq_zero_of_finrank_eq_zero (hd : finrank ℝ E = 0)
+    {G : E → E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra} :
+    MeasureTheory.outerConcentrationRadius (fun x ↦ √(2⁻¹ * (G x).bilinearHilbertSchmidtEnergy))
+      (finrank ℝ E / 2) η μ = 0 :=
+  MeasureTheory.outerConcentrationRadius_eq_zero (by simp [eq_zero_of_finrank_eq_zero hd])
+
+namespace HasCurvatureOn
+
+variable [BorelSpace E]
+
+/-- **The inner concentration radius is computed from any version of the curvature.** -/
+theorem innerConcentrationRadius_eq (h : S.HasCurvatureOn Ω A F μ) :
+    S.innerConcentrationRadius Ω A η μ = MeasureTheory.innerConcentrationRadius
+      (fun x ↦ √(2⁻¹ * (F x).bilinearHilbertSchmidtEnergy)) (finrank ℝ E / 2) η Ω μ := by
+  refine le_antisymm (iSup₂_le fun F' h' ↦ (innerConcentrationRadius_congr_ae ?_).le)
+    (le_iSup₂_of_le F h le_rfl)
+  filter_upwards [h'.ae_eq h] with x hx
+  rw [hx]
+
+/-- **The outer concentration radius is computed from any version of the curvature.** -/
+theorem outerConcentrationRadius_eq (h : S.HasCurvatureOn ⊤ A F μ) :
+    S.outerConcentrationRadius A η μ = MeasureTheory.outerConcentrationRadius
+      (fun x ↦ √(2⁻¹ * (F x).bilinearHilbertSchmidtEnergy)) (finrank ℝ E / 2) η μ := by
+  refine le_antisymm (iInf₂_le_of_le F h le_rfl)
+    (le_iInf₂ fun F' h' ↦ (outerConcentrationRadius_congr_ae ?_).le)
+  have hae := h'.ae_eq h
+  rw [Opens.coe_top, Measure.restrict_univ] at hae
+  filter_upwards [hae] with x hx
+  rw [hx]
+
+/-- **The inner concentration radius is attained.** A radius `r` is at most the inner
+concentration radius exactly when `‖F‖_{L^{d/2}(B(x, r) ∩ Ω)} ≤ η` for every `x ∈ Ω`. -/
+theorem ofReal_le_innerConcentrationRadius_iff (h : S.HasCurvatureOn Ω A F μ) {r : ℝ} :
+    ENNReal.ofReal r ≤ S.innerConcentrationRadius Ω A η μ ↔
+      ∀ x ∈ Ω, eLpNorm (fun y ↦ √(2⁻¹ * (F y).bilinearHilbertSchmidtEnergy)) (finrank ℝ E / 2)
+        (μ.restrict (ball x r ∩ Ω)) ≤ η := by
+  rw [h.innerConcentrationRadius_eq, MeasureTheory.ofReal_le_innerConcentrationRadius_iff]
+  rfl
+
+/-- If the whole critical norm `‖F‖_{L^{d/2}(Ω)}` is at most `η`, the inner concentration radius is
+`∞`. -/
+theorem innerConcentrationRadius_eq_top (h : S.HasCurvatureOn Ω A F μ)
+    (hF : eLpNorm (fun x ↦ √(2⁻¹ * (F x).bilinearHilbertSchmidtEnergy)) (finrank ℝ E / 2)
+      (μ.restrict Ω) ≤ η) :
+    S.innerConcentrationRadius Ω A η μ = ⊤ := by
+  rw [h.innerConcentrationRadius_eq]
+  exact MeasureTheory.innerConcentrationRadius_eq_top hF
+
+/-- If the whole critical norm `‖F‖_{L^{d/2}}` is at most `η`, the outer concentration radius is
+`0`. -/
+theorem outerConcentrationRadius_eq_zero (h : S.HasCurvatureOn ⊤ A F μ)
+    (hF : eLpNorm (fun x ↦ √(2⁻¹ * (F x).bilinearHilbertSchmidtEnergy)) (finrank ℝ E / 2) μ ≤ η) :
+    S.outerConcentrationRadius A η μ = 0 := by
+  rw [h.outerConcentrationRadius_eq]
+  exact MeasureTheory.outerConcentrationRadius_eq_zero hF
+
+/-- **Positivity of the inner concentration radius.** If the curvature lies in `L^{d/2}(Ω)`, the
+inner concentration radius is positive at every threshold `η > 0`. -/
+theorem innerConcentrationRadius_pos [μ.IsAddHaarMeasure] (h : S.HasCurvatureOn Ω A F μ)
+    (hF : MemLp F (finrank ℝ E / 2) (μ.restrict Ω)) (hη : 0 < η) :
+    0 < S.innerConcentrationRadius Ω A η μ := by
+  rw [h.innerConcentrationRadius_eq]
+  rcases (finrank ℝ E).eq_zero_or_pos with hd | hd
+  · rw [innerConcentrationRadius_eq_top_of_finrank_eq_zero hd]
+    exact ENNReal.zero_lt_top
+  have : Nontrivial E := finrank_pos_iff.1 hd
+  exact MeasureTheory.innerConcentrationRadius_pos finrank_div_two_ne_top
+    (MemLp.sqrt_bilinearHilbertSchmidtEnergy hF) hη
+
+/-- **Finiteness of the outer concentration radius.** If the curvature lies in `L^{d/2}`, the
+outer concentration radius is finite at every threshold `η > 0`. -/
+theorem outerConcentrationRadius_lt_top (h : S.HasCurvatureOn ⊤ A F μ)
+    (hF : MemLp F (finrank ℝ E / 2) μ) (hη : 0 < η) : S.outerConcentrationRadius A η μ < ⊤ := by
+  rw [h.outerConcentrationRadius_eq]
+  exact MeasureTheory.outerConcentrationRadius_lt_top finrank_div_two_ne_top
+    (MemLp.sqrt_bilinearHilbertSchmidtEnergy hF) hη
+
+/-- **The inner concentration radius only depends on `|F|`.** Two potentials whose curvatures have
+components of the same norm almost everywhere on `Ω` have the same inner concentration radius. -/
+theorem innerConcentrationRadius_eq_of_ae_norm_eq (h : S.HasCurvatureOn Ω A F μ)
+    (h' : S.HasCurvatureOn Ω A' F' μ) (hFF' : ∀ᵐ x ∂μ.restrict Ω, ∀ v w, ‖F' x v w‖ = ‖F x v w‖) :
+    S.innerConcentrationRadius Ω A' η μ = S.innerConcentrationRadius Ω A η μ := by
+  rw [h.innerConcentrationRadius_eq, h'.innerConcentrationRadius_eq]
+  exact innerConcentrationRadius_congr_ae
+    (hFF'.mono fun x hx ↦ sqrt_bilinearHilbertSchmidtEnergy_eq_of_norm_eq hx)
+
+/-- **The outer concentration radius only depends on `|F|`.** Two potentials whose curvatures have
+components of the same norm almost everywhere have the same outer concentration radius. -/
+theorem outerConcentrationRadius_eq_of_ae_norm_eq (h : S.HasCurvatureOn ⊤ A F μ)
+    (h' : S.HasCurvatureOn ⊤ A' F' μ) (hFF' : ∀ᵐ x ∂μ, ∀ v w, ‖F' x v w‖ = ‖F x v w‖) :
+    S.outerConcentrationRadius A' η μ = S.outerConcentrationRadius A η μ := by
+  rw [h.outerConcentrationRadius_eq, h'.outerConcentrationRadius_eq]
+  exact outerConcentrationRadius_congr_ae
+    (hFF'.mono fun x hx ↦ sqrt_bilinearHilbertSchmidtEnergy_eq_of_norm_eq hx)
+
+/-- **Gauge invariance of the inner concentration radius.** If the curvature of `A'` is
+`F' = Ad(O) F` almost everywhere on `Ω`, for a curvature `F` of `A` and a map `O : E → G`, then
+`A` and `A'` have the same inner concentration radius. -/
+theorem innerConcentrationRadius_eq_of_ae_eq_Ad (h : S.HasCurvatureOn Ω A F μ)
+    (h' : S.HasCurvatureOn Ω A' F' μ) (O : E → S.group)
+    (hO : ∀ᵐ x ∂μ.restrict Ω, F' x = (ContinuousLinearMap.compL ℝ E _ _
+      (S.Ad (O x)).toContinuousLinearEquiv.toContinuousLinearMap) ∘L F x) :
+    S.innerConcentrationRadius Ω A' η μ = S.innerConcentrationRadius Ω A η μ :=
+  h.innerConcentrationRadius_eq_of_ae_norm_eq h' (hO.mono fun x hx v w ↦ by simp [hx])
+
+/-- **Gauge invariance of the outer concentration radius.** If the curvature of `A'` is
+`F' = Ad(O) F` almost everywhere, for a curvature `F` of `A` and a map `O : E → G`, then `A` and
+`A'` have the same outer concentration radius. -/
+theorem outerConcentrationRadius_eq_of_ae_eq_Ad (h : S.HasCurvatureOn ⊤ A F μ)
+    (h' : S.HasCurvatureOn ⊤ A' F' μ) (O : E → S.group)
+    (hO : ∀ᵐ x ∂μ, F' x = (ContinuousLinearMap.compL ℝ E _ _
+      (S.Ad (O x)).toContinuousLinearEquiv.toContinuousLinearMap) ∘L F x) :
+    S.outerConcentrationRadius A' η μ = S.outerConcentrationRadius A η μ :=
+  h.outerConcentrationRadius_eq_of_ae_norm_eq h' (hO.mono fun x hx v w ↦ by simp [hx])
+
+/-- **Constant gauge transformations** preserve the inner concentration radius. -/
+theorem innerConcentrationRadius_Ad (h : S.HasCurvatureOn Ω A F μ) (g : S.group) :
+    S.innerConcentrationRadius Ω
+        (fun x ↦ (S.Ad g).toContinuousLinearEquiv.toContinuousLinearMap ∘L A x) η μ =
+      S.innerConcentrationRadius Ω A η μ :=
+  h.innerConcentrationRadius_eq_of_ae_eq_Ad (h.Ad g) (fun _ ↦ g) (.of_forall fun _ ↦ rfl)
+
+/-- **Constant gauge transformations** preserve the outer concentration radius. -/
+theorem outerConcentrationRadius_Ad (h : S.HasCurvatureOn ⊤ A F μ) (g : S.group) :
+    S.outerConcentrationRadius
+        (fun x ↦ (S.Ad g).toContinuousLinearEquiv.toContinuousLinearMap ∘L A x) η μ =
+      S.outerConcentrationRadius A η μ :=
+  h.outerConcentrationRadius_eq_of_ae_eq_Ad (h.Ad g) (fun _ ↦ g) (.of_forall fun _ ↦ rfl)
+
+end HasCurvatureOn
+
+/-- The inner concentration radius increases with the threshold. -/
+theorem monotone_innerConcentrationRadius :
+    Monotone fun η ↦ S.innerConcentrationRadius Ω A η μ :=
+  fun _ _ hη ↦ iSup₂_mono fun _ _ ↦ MeasureTheory.monotone_innerConcentrationRadius hη
+
+/-- The outer concentration radius decreases as the threshold increases. -/
+theorem antitone_outerConcentrationRadius :
+    Antitone fun η ↦ S.outerConcentrationRadius A η μ :=
+  fun _ _ hη ↦ iInf₂_mono fun _ _ ↦ MeasureTheory.antitone_outerConcentrationRadius hη
+
+variable [BorelSpace E]
+
+/-- The zero potential has inner concentration radius `∞`. -/
+@[simp]
+theorem innerConcentrationRadius_zero : S.innerConcentrationRadius Ω 0 η μ = ⊤ :=
+  hasCurvatureOn_zero.innerConcentrationRadius_eq_top (by simp)
+
+/-- The zero potential has outer concentration radius `0`. -/
+@[simp]
+theorem outerConcentrationRadius_zero : S.outerConcentrationRadius 0 η μ = 0 :=
+  hasCurvatureOn_zero.outerConcentrationRadius_eq_zero (by simp)
+
+omit [MeasurableSpace E] [BorelSpace E] in
+/-- The size `|c² Φ|` of a scaled curvature value is `c² |Φ|`. -/
+private theorem sqrt_bilinearHilbertSchmidtEnergy_sq_smul (c : ℝ)
+    (Φ : E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra) :
+    √(2⁻¹ * (c ^ 2 • Φ).bilinearHilbertSchmidtEnergy) =
+      c ^ 2 • √(2⁻¹ * Φ.bilinearHilbertSchmidtEnergy) := by
+  rw [ContinuousLinearMap.bilinearHilbertSchmidtEnergy_smul, smul_eq_mul, norm_pow,
+    Real.norm_eq_abs, sq_abs, mul_left_comm, Real.sqrt_mul (by positivity),
+    Real.sqrt_sq (by positivity)]
+
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- In dimension `d ≥ 1`, the factor `c²` of the dilated curvature is `c ^ (d / (d / 2))`. -/
+private theorem abs_sq_eq_rpow_finrank_div (hd : 0 < finrank ℝ E) (c : ℝ) :
+    |c ^ 2| = c ^ ((finrank ℝ E : ℝ) / (finrank ℝ E / 2 : ℝ≥0∞).toReal) := by
+  have hd' : (finrank ℝ E : ℝ) ≠ 0 := by exact_mod_cast hd.ne'
+  have h2 : (finrank ℝ E : ℝ) / (finrank ℝ E / 2 : ℝ≥0∞).toReal = 2 := by
+    rw [ENNReal.toReal_div, ENNReal.toReal_natCast, ENNReal.toReal_ofNat]
+    field_simp
+  rw [h2, Real.rpow_two, abs_of_nonneg (sq_nonneg c)]
+
+namespace HasCurvatureOn
+
+variable [μ.IsAddHaarMeasure]
+
+/-- **Dilation of the inner concentration radius.** For `c > 0` the dilate `A_c(x) = c A(c x)` on
+`c⁻¹ Ω` has inner concentration radius `c⁻¹ r_c^η[A]`. -/
+theorem innerConcentrationRadius_dilate (h : S.HasCurvatureOn Ω A F μ) {Ω' : Opens E} {c : ℝ}
+    (hc : 0 < c) (hΩ : (Ω' : Set E) = (c • ·) ⁻¹' Ω) :
+    S.innerConcentrationRadius Ω' (fun x ↦ c • A (c • x)) η μ =
+      ENNReal.ofReal c⁻¹ * S.innerConcentrationRadius Ω A η μ := by
+  have h' := h.dilate (Ω' := Ω') fun x hx ↦ by rwa [hΩ] at hx
+  rw [h'.innerConcentrationRadius_eq, h.innerConcentrationRadius_eq, hΩ]
+  rcases (finrank ℝ E).eq_zero_or_pos with hd | hd
+  · rw [innerConcentrationRadius_eq_top_of_finrank_eq_zero hd,
+      innerConcentrationRadius_eq_top_of_finrank_eq_zero hd, ENNReal.mul_top (by simpa using hc)]
+  · simp_rw [sqrt_bilinearHilbertSchmidtEnergy_sq_smul]
+    exact innerConcentrationRadius_smul_comp_smul μ
+      (fun y ↦ √(2⁻¹ * (F y).bilinearHilbertSchmidtEnergy)) hc
+      (abs_sq_eq_rpow_finrank_div hd c) η Ω
+
+/-- **Dilation of the outer concentration radius.** For `c > 0` the dilate `A_c(x) = c A(c x)` has
+outer concentration radius `c⁻¹ R_c^η[A]`. -/
+theorem outerConcentrationRadius_dilate (h : S.HasCurvatureOn ⊤ A F μ) {c : ℝ} (hc : 0 < c) :
+    S.outerConcentrationRadius (fun x ↦ c • A (c • x)) η μ =
+      ENNReal.ofReal c⁻¹ * S.outerConcentrationRadius A η μ := by
+  have h' := h.dilate (Ω' := ⊤) (c := c) fun x _ ↦ by simp
+  rw [h'.outerConcentrationRadius_eq, h.outerConcentrationRadius_eq]
+  rcases (finrank ℝ E).eq_zero_or_pos with hd | hd
+  · rw [outerConcentrationRadius_eq_zero_of_finrank_eq_zero hd,
+      outerConcentrationRadius_eq_zero_of_finrank_eq_zero hd, mul_zero]
+  · simp_rw [sqrt_bilinearHilbertSchmidtEnergy_sq_smul]
+    exact outerConcentrationRadius_smul_comp_smul μ
+      (fun y ↦ √(2⁻¹ * (F y).bilinearHilbertSchmidtEnergy)) hc
+      (abs_sq_eq_rpow_finrank_div hd c) η
+
+end HasCurvatureOn
+
+end TauCeti.CompactMatrixStructureGroup
