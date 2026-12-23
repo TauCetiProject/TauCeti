@@ -41,9 +41,9 @@ inverse to `MonoidAlgebra.mapDomainBialgHom` on the corresponding hom-sets.
   bialgebra morphism between monoid algebras over a connected base.
 * `TauCeti.MonoidAlgebra.mapDomainBialgHom_surjective`: every bialgebra morphism between monoid
   algebras over a connected base is induced by a monoid homomorphism.
-* `TauCeti.MonoidAlgebra.mapDomainBialgHomMulEquiv`: over a connected base, monoid homomorphisms
-  into a commutative monoid are the bialgebra morphisms of monoid algebras, compatibly with the
-  convolution product.
+* `TauCeti.MonoidAlgebra.mapDomainBialgHomMulEquivOfConnectedSpace`: over a connected base, monoid
+  homomorphisms into a commutative monoid are the bialgebra morphisms of monoid algebras,
+  compatibly with the convolution product.
 -/
 
 public section
@@ -325,7 +325,7 @@ theorem mapDomainBialgHom_surjective [CommRing R]
 connected prime spectrum. For homomorphisms into a commutative monoid, pointwise multiplication
 corresponds to convolution of bialgebra morphisms. Mathlib's
 `MonoidAlgebra.mapDomainBialgHomMulEquiv` is the case of commutative groups over a domain. -/
-noncomputable def mapDomainBialgHomMulEquiv [CommRing R]
+noncomputable def mapDomainBialgHomMulEquivOfConnectedSpace [CommRing R]
     [ConnectedSpace (PrimeSpectrum R)] (G : Type v) (H : Type w)
     [Monoid G] [CommMonoid H] :
     (G →* H) ≃* WithConv (MonoidAlgebra R G →ₐc[R] MonoidAlgebra R H) where
@@ -340,23 +340,24 @@ noncomputable def mapDomainBialgHomMulEquiv [CommRing R]
     simp only [AlgHom.convMul_apply] at h
     simpa using h.symm) (Subsingleton.elim _ _)
 
-/-- The equivalence `mapDomainBialgHomMulEquiv` sends `φ` to the bialgebra morphism induced by
-`φ`. -/
+/-- The equivalence `mapDomainBialgHomMulEquivOfConnectedSpace` sends `φ` to the bialgebra morphism
+induced by `φ`. -/
 @[simp]
-theorem mapDomainBialgHomMulEquiv_apply [CommRing R]
+theorem mapDomainBialgHomMulEquivOfConnectedSpace_apply [CommRing R]
     [ConnectedSpace (PrimeSpectrum R)] {G : Type v} {H : Type w}
     [Monoid G] [CommMonoid H] (φ : G →* H) :
-    mapDomainBialgHomMulEquiv R G H φ = .toConv (mapDomainBialgHom R φ) :=
+    mapDomainBialgHomMulEquivOfConnectedSpace R G H φ = .toConv (mapDomainBialgHom R φ) :=
   (rfl)
 
-/-- The inverse of `mapDomainBialgHomMulEquiv` recovers the monoid homomorphism inducing a
-bialgebra morphism. -/
+/-- The inverse of `mapDomainBialgHomMulEquivOfConnectedSpace` recovers the monoid homomorphism
+inducing a bialgebra morphism. -/
 @[simp]
-theorem mapDomainBialgHomMulEquiv_symm_apply [CommRing R]
+theorem mapDomainBialgHomMulEquivOfConnectedSpace_symm_apply [CommRing R]
     [ConnectedSpace (PrimeSpectrum R)] {G : Type v} {H : Type w}
     [Monoid G] [CommMonoid H]
     (F : WithConv (MonoidAlgebra R G →ₐc[R] MonoidAlgebra R H)) :
-    (mapDomainBialgHomMulEquiv R G H).symm F = mapDomainBialgHomPreimage R F.ofConv :=
+    (mapDomainBialgHomMulEquivOfConnectedSpace R G H).symm F =
+      mapDomainBialgHomPreimage R F.ofConv :=
   (rfl)
 
 end MonoidAlgebra

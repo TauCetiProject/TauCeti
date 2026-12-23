@@ -122,6 +122,8 @@ noncomputable def bialgHomEquivGaloisEquivariant
     (hA : Submodule.span L (Set.range (GroupLike.val (R := L) (A := L ⊗[k] A))) = ⊤) :
     (A →ₐc[k] B) ≃ {φ : GroupLike L (L ⊗[k] A) →* GroupLike L (L ⊗[k] B) //
       ∀ (σ : L ≃ₐ[k] L) χ, φ (σ • χ) = σ • φ χ} :=
+  -- This group structure serves only to find `Module.Flat k B`, which the injectivity needs:
+  -- the instance for vector spaces asks for an additive group, and `B` is only a semiring.
   letI := Module.addCommMonoidToAddCommGroup k (M := B)
   .ofBijective
     (fun F ↦ ⟨(Bialgebra.TensorProduct.map (BialgHom.id L L) F).mapGroupLike,

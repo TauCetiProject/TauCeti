@@ -90,7 +90,8 @@ connected spectrum. -/
 noncomputable def toDiagonalizableAddEquiv [AddCommMonoid M] :
     (M →+ ℚ) ≃+
       Additive (WithConv (MonoidAlgebra R (Multiplicative M) →ₐc[R] CoordinateRing R)) :=
-  let e := TauCeti.MonoidAlgebra.mapDomainBialgHomMulEquiv R (Multiplicative M) (Multiplicative ℚ)
+  let e := MonoidAlgebra.mapDomainBialgHomMulEquivOfConnectedSpace R
+    (Multiplicative M) (Multiplicative ℚ)
   .mk' (AddMonoidHom.toMultiplicative.trans (e.toEquiv.trans Additive.ofMul)) fun ν ν' ↦ by
     simp only [Equiv.trans_apply, AddMonoidHom.toMultiplicative_add, MulEquiv.toEquiv_eq_coe,
       MulEquiv.coe_toEquiv, map_mul, ofMul_mul]
@@ -101,7 +102,7 @@ variable {M}
 @[simp]
 theorem toDiagonalizableAddEquiv_apply [AddCommMonoid M] (ν : M →+ ℚ) :
     toDiagonalizableAddEquiv R M ν = Additive.ofMul (toConv (toDiagonalizable R ν)) := by
-  rw [toDiagonalizable_def, ← TauCeti.MonoidAlgebra.mapDomainBialgHomMulEquiv_apply]
+  rw [toDiagonalizable_def, ← MonoidAlgebra.mapDomainBialgHomMulEquivOfConnectedSpace_apply]
   -- By construction the equivalence is this composite.
   rfl
 
