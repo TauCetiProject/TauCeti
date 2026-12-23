@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Renewal.Restart.Basic
 public import TauCeti.Probability.Distributions.Exponential.Independence
+import TauCeti.Probability.Process.Tail.Basic
 import TauCeti.Probability.Independence.CondExp
 import TauCeti.Probability.Independence.DisjointBlocks
 
@@ -63,20 +64,15 @@ private theorem map_gap_sub_elapsed_restrict (hT : ∀ k, Measurable (T k))
     simp only [A, θ, mem_inter_iff, mem_preimage, mem_ofPred_eq, hsum, sub_lt_iff_lt_add,
       D, arrival_succ, and_assoc]
     rw [add_comm (T n ω : ℝ), ← NNReal.coe_add, NNReal.coe_lt_coe]
-  ext C hC
-  have h := hlaw.setLIntegral_comp_sub_expMeasure_of_indepFun hV.aemeasurable hθ hA
-    (measurable_one.indicator hC)
-    ((hindep.indepFun_prefix hT n).comp measurable_id measurable_coe_nnreal_real) hpos
-  rw [hD, lintegral_indicator_one hC] at h
   let Y := fun ω ↦ (T n ω : ℝ) - (t - (arrival T n ω : ℝ))
   have hY : Measurable Y :=
     (hT n).coe_nnreal_real.sub (measurable_const.sub (measurable_arrival hT n).coe_nnreal_real)
-  rw [Measure.map_apply hY hC, smul_apply, smul_eq_mul, ← h,
-    ← lintegral_indicator_one (hY hC)]
-  apply lintegral_congr
-  intro ω
-  simp only [θ, hsum]
-  exact indicator_comp_right (g := 1) Y
+  refine Measure.ext_of_lintegral _ fun g hg ↦ ?_
+  rw [lintegral_map hg hY, lintegral_smul_measure]
+  have h := hlaw.setLIntegral_comp_sub_expMeasure_of_indepFun hV.aemeasurable hθ hA hg
+    ((hindep.indepFun_prefix hT n).comp measurable_id measurable_coe_nnreal_real) hpos
+  rw [hD] at h
+  simpa only [θ, hsum, Y, smul_eq_mul] using h
 
 -- All variables except the unused tail are read from the first n + 1 gaps.
 private theorem map_gap_sub_elapsed_tail_restrict (hT : ∀ k, Measurable (T k))
@@ -138,12 +134,9 @@ theorem map_renewalRestart_restrict_prefix_count_of_expMeasure
     simp [H, D, renewalCountNat_eq_iff hω]
   have hH : MeasurableSet H := ((Measurable.of_eval fun i : Fin n ↦ hT i) hB).inter
     ((measurable_renewalCountNat hT t) (measurableSet_singleton n))
-  let join (p : ℝ × (ℕ → ℝ≥0)) : ℕ → ℝ≥0
-    | 0 => p.1.toNNReal
-    | k + 1 => p.2 k
-  have hj : Measurable join := by
-    refine Measurable.of_eval fun k ↦ ?_
-    cases k <;> dsimp only [join] <;> fun_prop
+  let join := processCons (fun p : ℝ × (ℕ → ℝ≥0) ↦ p.1.toNNReal) Prod.snd
+  have hj : Measurable join := measurable_processCons (by fun_prop)
+    (fun k ↦ (measurable_pi_apply k).comp measurable_snd)
   let U := fun ω k ↦ T (n + k + 1) ω
   let Y := fun ω ↦ (T n ω : ℝ) - (t - (arrival T n ω : ℝ))
   have hU : Measurable U := Measurable.of_eval fun _ ↦ hT _
@@ -157,14 +150,17 @@ theorem map_renewalRestart_restrict_prefix_count_of_expMeasure
     cases k with
     | zero =>
       simp only [renewalRestart_zero, renewalExcess_def, hn, arrival_succ, Function.comp_apply,
-        join, Y, sub_sub_eq_add_sub, ← NNReal.coe_add,
+        join, processCons_zero, Y, sub_sub_eq_add_sub, ← NNReal.coe_add,
         NNReal.sub_def, add_comm (T n ω)]
     | succ k => simp [join, U, hn]
   have hjX : join ∘ (fun ω ↦ ((T n ω : ℝ), U ω)) = (fun ω k ↦ T (n + k) ω) := by
     funext ω k
     cases k <;> simp [join, U, Nat.add_assoc]
-  rw [Measure.map_congr hjY, Measure.restrict_congr_set he, measure_congr he,
-    ← Measure.map_map hj (hY.prodMk hU), map_gap_sub_elapsed_tail_restrict hT hindep hlaw hB t,
-    Measure.map_smul _ hj.aemeasurable, Measure.map_map hj ((hT n).coe_nnreal_real.prodMk hU), hjX]
+  have h := congrArg (fun μ ↦ Measure.map join μ)
+    (map_gap_sub_elapsed_tail_restrict hT hindep hlaw hB t)
+  rw [Measure.map_map hj (hY.prodMk hU), Measure.map_smul _ hj.aemeasurable,
+    Measure.map_map hj ((hT n).coe_nnreal_real.prodMk hU), hjX] at h
+  rw [Measure.map_congr hjY, Measure.restrict_congr_set he, measure_congr he]
+  exact h
 
 end TauCeti.Probability

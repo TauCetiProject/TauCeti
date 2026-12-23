@@ -75,6 +75,21 @@ theorem ae_tendsto_arrival_atTop_of_expMeasure (hindep : iIndepFun T P)
   exact ae_tendsto_arrival_atTop hindep (fun n ↦ (hlaw n).identDistrib_nnreal (hlaw 0))
     (measure_eq_zero_lt_one_of_hasLaw_expMeasure (hlaw 0))
 
+open scoped Fin.NatCast in
+/-- For alternating exponential rates, the arrivals almost surely tend to infinity. -/
+theorem _root_.ProbabilityTheory.iIndepFun.ae_tendsto_arrival_atTop_of_alternating_expMeasure
+    {ρ : Fin 2 → ℝ≥0} (hindep : iIndepFun T P)
+    (hlaw : ∀ n, HasLaw (fun ω ↦ (T n ω : ℝ)) (expMeasure (ρ n)) P) :
+    ∀ᵐ ω ∂P, Tendsto (fun n ↦ arrival T n ω) atTop atTop := by
+  -- A summable sequence of gaps would have a summable even subsequence.
+  have hi := mul_right_injective₀ (two_ne_zero : (2 : ℕ) ≠ 0)
+  have he (n : ℕ) : HasLaw (fun ω ↦ (T (2 * n) ω : ℝ)) (expMeasure (ρ 0)) P := by
+    have h : ((2 * n : ℕ) : Fin 2) = 0 := Fin.natCast_eq_zero.mpr (dvd_mul_right _ _)
+    simpa only [h] using hlaw (2 * n)
+  filter_upwards [ae_tendsto_arrival_atTop_of_expMeasure (hindep.precomp hi) he] with ω hω
+  simp only [arrival_def, ← NNReal.not_summable_iff_tendsto_nat_atTop] at hω ⊢
+  exact fun hs ↦ hω (NNReal.summable_comp_injective hs hi)
+
 /-- **Erlang arrival times.** For independent exponential increments of rate `r`, the `n`-th
 arrival time has the gamma law of shape `n` and rate `r` whenever `n ≠ 0`. -/
 theorem hasLaw_arrival_gammaMeasure (hindep : iIndepFun T P)
