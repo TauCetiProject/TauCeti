@@ -17,6 +17,7 @@ import TauCeti.Analysis.SpecialFunctions.Gamma.MellinBarnes.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Contiguous.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.SolutionSpace
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
+import TauCeti.Analysis.SpecialFunctions.Pow.HalfLineExpKernel
 
 /-!
 # The Laplace integral of Tricomi's function
@@ -316,37 +317,6 @@ private theorem tendsto_laplaceU_nhdsGT_zero {a c : ℂ} (ha : 0 < a.re) (hac : 
       fun x : ℝ => cexp (-((x : ℂ) * t)) * (t : ℂ) ^ (a - 1) * (1 + (t : ℂ)) ^ c).tendsto 0)
     simpa using h
 
-/-- The substitution `t = s / x` in `L(a + 1, c, x)`:
-`x^{a+c+1} L(a + 1, c, x) = ∫₀^∞ e^{−s} s^a (x + s)^c ds` for `x > 0`. -/
-theorem cpow_mul_laplaceU_eq_integral (a c : ℂ) {x : ℝ} (hx : 0 < x) :
-    (x : ℂ) ^ (a + c + 1) *
-        (∫ t : ℝ in Ioi 0, cexp (-(x * (t : ℂ))) * (t : ℂ) ^ a * (1 + (t : ℂ)) ^ c) =
-      ∫ s : ℝ in Ioi 0, cexp (-(s : ℂ)) * (s : ℂ) ^ a * ((x + s : ℝ) : ℂ) ^ c := by
-  have hx0 : (x : ℂ) ≠ 0 := ofReal_ne_zero.mpr hx.ne'
-  have hxa : (x : ℂ) ^ a ≠ 0 := cpow_ne_zero_iff.mpr (Or.inl hx0)
-  have hxc : (x : ℂ) ^ c ≠ 0 := cpow_ne_zero_iff.mpr (Or.inl hx0)
-  have hdiv : ∀ {u : ℝ}, 0 ≤ u → ∀ e : ℂ, ((u / x : ℝ) : ℂ) ^ e = (u : ℂ) ^ e / (x : ℂ) ^ e := by
-    intro u hu e
-    rw [div_eq_mul_inv, ofReal_mul, ofReal_mul_cpow hu, ofReal_inv,
-      inv_cpow _ _ (by rw [arg_ofReal_of_nonneg hx.le]; exact Real.pi_ne_zero.symm),
-      div_eq_mul_inv]
-  set G : ℝ → ℂ := fun s => cexp (-(s : ℂ)) * ((s / x : ℝ) : ℂ) ^ a * (((x + s) / x : ℝ) : ℂ) ^ c
-  have hL : (∫ t : ℝ in Ioi 0, cexp (-(x * (t : ℂ))) * (t : ℂ) ^ a * (1 + (t : ℂ)) ^ c) =
-      (x : ℂ)⁻¹ * ∫ s : ℝ in Ioi 0, G s := by
-    have h := integral_comp_mul_left_Ioi G 0 hx
-    rw [mul_zero] at h
-    rw [← ofReal_inv, ← real_smul, ← h]
-    refine setIntegral_congr_fun measurableSet_Ioi fun t (ht : 0 < t) => ?_
-    simp only [G]
-    rw [show x * t / x = t by field_simp, show (x + x * t) / x = 1 + t by field_simp]
-    push_cast
-    ring
-  rw [hL, ← mul_assoc, ← integral_const_mul]
-  refine setIntegral_congr_fun measurableSet_Ioi fun s (hs : 0 < s) => ?_
-  simp only [G]
-  rw [hdiv hs.le, hdiv (by linarith), cpow_add _ _ hx0, cpow_add _ _ hx0, cpow_one]
-  field_simp
-
 /-- For `0 < Re a` and `0 < Re (a + c + 1)`, `∫₀^∞ e^{−s} s^a (x + s)^c ds → Γ(a + c + 1)` as
 `x ↓ 0`, by dominated convergence. -/
 private theorem tendsto_integral_exp_neg_mul_cpow_mul_add_cpow {a c : ℂ} (ha : 0 < a.re)
@@ -401,7 +371,8 @@ private theorem tendsto_cpow_mul_laplaceU_nhdsGT_zero {a c : ℂ} (ha : 0 < a.re
       (𝓝 (Gamma (a + c + 1))) :=
   (tendsto_integral_exp_neg_mul_cpow_mul_add_cpow ha hb).congr'
     (eventually_nhdsWithin_of_forall fun _ hx => by
-      simpa only [laplaceU, add_sub_cancel_right] using (cpow_mul_laplaceU_eq_integral a c hx).symm)
+      simpa only [laplaceU, add_sub_cancel_right] using
+        (TauCeti.cpow_mul_integral_exp_neg_mul_mul_cpow_mul_one_add_cpow_Ioi a c hx).symm)
 
 /-- An entire function of `z`, evaluated along the positive reals, tends to its value at `0`. -/
 private theorem tendsto_ofReal_nhdsGT_zero_of_analyticAt {f : ℂ → ℂ} (hf : AnalyticAt ℂ f 0) :

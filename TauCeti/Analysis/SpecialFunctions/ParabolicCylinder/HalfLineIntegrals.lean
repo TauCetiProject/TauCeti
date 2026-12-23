@@ -14,6 +14,7 @@ import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.LaplaceIntegral
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.ParabolicCylinder
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
+import TauCeti.Analysis.SpecialFunctions.Pow.HalfLineExpKernel
 import TauCeti.Analysis.SpecialFunctions.Pow.ParametricIntegral
 
 /-!
@@ -74,49 +75,23 @@ private theorem cpow_mul_cexp_neg_mul_add_two_mul_cpow (s p w : ℂ) (t : ℝ) :
     ofReal_mul_cpow zero_le_two, ofReal_ofNat]
   ring
 
-/-- Integrability of the rescaled kernel at any point of the slit plane. -/
-private theorem integrableOn_cpow_mul_cexp_neg_mul_add_cpow {s w : ℂ} (p : ℂ)
-    (hs : -1 < s.re) (hw : w ∈ slitPlane) :
-    IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ s * cexp (-t) * ((t : ℂ) + w) ^ p) (Ioi 0) := by
-  refine (integrableOn_mul_ofReal_add_cpow_iff_norm_mul_one_add_rpow
-    (g := fun t ↦ (t : ℂ) ^ s * cexp (-t)) hw p).2 ⟨by fun_prop, ?_⟩
-  refine (integrableOn_rpow_mul_one_add_rpow_mul_exp (σ := s.re + 1) p.re
-    (by linarith) one_pos).congr_fun (fun t (ht : 0 < t) ↦ ?_) measurableSet_Ioi
-  dsimp only
-  rw [norm_mul, norm_cpow_eq_rpow_re_of_pos ht, ← ofReal_neg, norm_exp_ofReal,
-    add_sub_cancel_right, one_mul, mul_right_comm]
-
 /-- For `w` in the slit plane and every `p`, the integrand `t^s e^{−t} (w + 2t)^p` of DLMF 12.5.2
 and 12.5.3 is integrable on `(0, ∞)` exactly when `Re s > −1`. -/
 theorem integrableOn_cpow_mul_cexp_neg_mul_add_two_mul_cpow_iff {s w : ℂ} (p : ℂ)
     (hw : w ∈ slitPlane) :
     IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ s * cexp (-t) * (w + 2 * t) ^ p) (Ioi 0) ↔ -1 < s.re := by
-  refine ⟨fun h ↦ ?_, fun hs ↦ ?_⟩
-  · -- near `0` the factor `e^{−t} (w + 2t)^p` is continuous and has no zero
-    have hne {t : ℝ} (ht : t ∈ Icc 0 1) : w + 2 * t ∈ slitPlane := by
-      simpa using add_ofReal_mem_slitPlane hw (mul_nonneg zero_le_two ht.1)
-    have hcont : ContinuousOn (fun t : ℝ ↦ cexp t * (w + 2 * t) ^ (-p)) (Icc 0 1) := by
-      refine .mul (by fun_prop) (.cpow_const (f := fun t : ℝ ↦ w + 2 * (t : ℂ)) (by fun_prop) ?_)
-      exact fun t ↦ hne
-    rw [← intervalIntegral.integrableOn_Ioo_cpow_iff one_pos,
-      ← integrableOn_Icc_iff_integrableOn_Ioo]
-    have hF := (integrableOn_Icc_iff_integrableOn_Ioc (b := 1)).2
-      (h.mono_set Ioc_subset_Ioi_self)
-    refine (hF.mul_continuousOn hcont isCompact_Icc).congr_fun (fun t ht ↦ ?_) measurableSet_Icc
-    have h1 : cexp (-t) * cexp t = 1 := by rw [← Complex.exp_add, neg_add_cancel, Complex.exp_zero]
-    have h2 : (w + 2 * t) ^ p * (w + 2 * t) ^ (-p) = 1 := by
-      rw [← cpow_add _ _ (slitPlane_ne_zero (hne ht)), add_neg_cancel, cpow_zero]
-    linear_combination (t : ℂ) ^ s * (w + 2 * t) ^ p * (w + 2 * t) ^ (-p) * h1 + (t : ℂ) ^ s * h2
-  · have hw' : w / 2 ∈ slitPlane := by simpa using div_ofReal_mem_slitPlane hw zero_lt_two
-    simp_rw [cpow_mul_cexp_neg_mul_add_two_mul_cpow]
-    exact (integrableOn_cpow_mul_cexp_neg_mul_add_cpow p hs hw').const_mul _
+  simp_rw [cpow_mul_cexp_neg_mul_add_two_mul_cpow]
+  rw [IntegrableOn, integrable_const_mul_iff
+    (isUnit_iff_ne_zero.2 (cpow_ne_zero_iff.mpr (Or.inl two_ne_zero))), ← IntegrableOn]
+  exact integrableOn_cpow_mul_cexp_neg_mul_add_cpow_iff p
+    (by simpa using div_ofReal_mem_slitPlane hw zero_lt_two)
 
 /-- Tricomi's function at `x²/2`, for `x > 0`, as an integral against `(x² + 2t)^{b−a−1}`. -/
 private theorem two_cpow_neg_mul_kummerU_sq_div_two {x : ℝ} (hx : 0 < x) {a : ℂ} (b : ℂ)
     (ha : 0 < a.re) :
     2 ^ (-a) * kummerU a b ((x : ℂ) ^ 2 / 2) = (x : ℂ) ^ (2 - 2 * b) / Gamma a *
       ∫ t : ℝ in Ioi 0, (t : ℂ) ^ (a - 1) * cexp (-t) * ((x : ℂ) ^ 2 + 2 * t) ^ (b - a - 1) := by
-  have h := cpow_mul_laplaceU_eq_integral (a - 1) (b - a - 1)
+  have h := cpow_mul_integral_exp_neg_mul_mul_cpow_mul_one_add_cpow_Ioi (a - 1) (b - a - 1)
     (show 0 < x ^ 2 / 2 by positivity)
   have he : ((x ^ 2 / 2 : ℝ) : ℂ) ^ (b - 1) = (x : ℂ) ^ (2 * (b - 1)) * 2 ^ (-(b - 1)) := by
     rw [div_eq_mul_inv, ofReal_mul, ofReal_mul_cpow (by positivity), ofReal_inv,
@@ -157,7 +132,7 @@ private theorem eq_mul_integral_cpow_of_ofReal {f g : ℂ → ℂ} (hf : Differe
       have h₁ : (1 : ℂ) ∈ slitPlane := by simp
       have hd := differentiableOn_integral_mul_ofReal_add_cpow
         (g := fun t ↦ (t : ℂ) ^ s * cexp (-t)) h₁
-        (integrableOn_cpow_mul_cexp_neg_mul_add_cpow p hs h₁)
+        ((integrableOn_cpow_mul_cexp_neg_mul_add_cpow_iff p h₁).2 hs)
       exact (hd.comp (f := fun w ↦ w / 2) (by fun_prop)
         (fun w hw ↦ by simpa using div_ofReal_mem_slitPlane hw zero_lt_two)).const_mul _
     · exact (differentiableOn_const 0).congr fun w hw ↦ integral_undef
