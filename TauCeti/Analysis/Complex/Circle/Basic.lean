@@ -86,7 +86,6 @@ that the circle is two closed intervals glued at their endpoints `±1`.
   dense in the circle.
 * `Circle.exp_neg_arg_mul_self`: rotating `x : ℂ` by `exp (-i arg x)` gives `‖x‖`, and
   `Circle.continuousAt_exp_neg_arg`: the phase `x ↦ exp (-i arg x)` is continuous away from `0`.
-* `Circle.coe_exp_pi_div_four`: `exp (i π / 4) = √2 / 2 + (√2 / 2) i`.
 * `Circle.inv_eq_self_iff`: the points of the circle equal to their inverses are `1` and `-1`,
   and `Circle.sq_eq_one_iff`: so are its square roots of unity.
 * `Circle.instInfinite`: the circle is infinite.
@@ -330,11 +329,6 @@ theorem continuousAt_exp_neg_arg {x : ℂ} (hx : x ≠ 0) :
 /-- The phase `x ↦ exp (-i arg x)` is continuous on the punctured plane. -/
 theorem continuousOn_exp_neg_arg : ContinuousOn (fun c : ℂ => exp (-Complex.arg c)) {0}ᶜ :=
   fun _ hx => (continuousAt_exp_neg_arg hx).continuousWithinAt
-
-/-- The diagonal direction `exp (i π / 4)` in Cartesian form: `√2 / 2 + (√2 / 2) i`. -/
-theorem coe_exp_pi_div_four :
-    (exp (Real.pi / 4) : ℂ) = ((√2 / 2 : ℝ) : ℂ) + ((√2 / 2 : ℝ) : ℂ) * Complex.I := by
-  rw [coe_exp, Complex.exp_ofReal_mul_I, Real.cos_pi_div_four, Real.sin_pi_div_four]
 
 /-- Every complex number in the closed unit disc is the midpoint of two points of the unit
 circle. -/

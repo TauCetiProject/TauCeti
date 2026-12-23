@@ -9,6 +9,7 @@ public import TauCeti.Dynamics.Billiard.PolygonalTable.SingularSet
 public import TauCeti.Examples.Dynamics.Billiard.UnitSquare.Basic
 import TauCeti.Analysis.Complex.Circle.Basic
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Values
 
 /-!
 # The singular set of the unit square
@@ -188,12 +189,11 @@ vertex `1 + i`. -/
 theorem mk_centerPoint_mem_singularSet :
     PhaseSpace.mk (centerPoint, Circle.exp (Real.pi / 4)) ∈ unitSquareTable.singularSet := by
   refine (mk_mem_singularSet_iff center_mem_interior).2 ⟨√2 / 2, 1, 1, ?_⟩
-  have hdiag : ((√2 / 2 : ℝ) : ℂ) * ((√2 / 2 : ℝ) : ℂ) = 1 / 2 := by
-    rw [← ofReal_mul, div_mul_div_comm, Real.mul_self_sqrt (by norm_num)]
-    norm_num
-  rw [coe_centerPoint, center, Circle.coe_exp_pi_div_four, mul_add, ← mul_assoc, hdiag]
+  have hdiag : (√2 : ℂ) * √2 = 2 := by exact_mod_cast Real.mul_self_sqrt zero_le_two
+  have harg : ((Real.pi / 4 : ℝ) : ℂ) * I = Real.pi * I / 4 := by push_cast; ring
+  rw [coe_centerPoint, center, Circle.coe_exp, harg, exp_pi_mul_I_div_four]
   push_cast
-  ring
+  linear_combination (1 + I) / 4 * hdiag
 
 /-- **From `1/2 + i/4`, the direction `exp(iπ/4)` is regular**: the points `x + iy` of its line
 satisfy `x − y = 1/4`, so none is a lattice point. -/
@@ -201,12 +201,13 @@ theorem mk_quarterPoint_notMem_singularSet :
     PhaseSpace.mk (quarterPoint, Circle.exp (Real.pi / 4)) ∉ unitSquareTable.singularSet := by
   rw [mk_mem_singularSet_iff (mem_interior_of_mem_Ioo (by norm_num) (by norm_num))]
   rintro ⟨t, a, b, h⟩
-  rw [coe_quarterPoint, Circle.coe_exp_pi_div_four] at h
+  have harg : ((Real.pi / 4 : ℝ) : ℂ) * I = Real.pi * I / 4 := by push_cast; ring
+  rw [coe_quarterPoint, Circle.coe_exp, harg, exp_pi_mul_I_div_four] at h
   have hre := congrArg re h
   have him := congrArg im h
   have hab : (4 * (a - b) : ℝ) = 1 := by
-    simp only [add_re, add_im, mul_re, mul_im, ofReal_re, ofReal_im, I_re, I_im, intCast_re,
-      intCast_im] at hre him
+    simp only [add_re, add_im, mul_re, mul_im, div_ofNat_re, div_ofNat_im, ofReal_re, ofReal_im,
+      I_re, I_im, intCast_re, intCast_im] at hre him
     linarith
   norm_cast at hab
   omega
