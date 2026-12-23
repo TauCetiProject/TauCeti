@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Similitude
 public import Mathlib.GroupTheory.DoubleCoset
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.StarMap
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Star
 import TauCeti.Analysis.Matrix.Hermitian.Congruence
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Minkowski.Components
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
@@ -142,35 +142,6 @@ private theorem map_star_mul_mul_eq {R : Type*} [CommRing R] [StarRing R] [Algeb
   rw [map_mul, map_mul, ← GeneralLinearGroup.star_map fun _ ↦ algebraMap_star_comm _, hY]
   simp only [star_mul, hδ, mul_assoc]
 
-variable (E n) in
-omit [IsCMField E] in
-/-- **Minkowski bases, by components.** There are compact sets `M₁ ⊆ GL_n(E_∞)` and
-`M₂ ⊆ GL_n(𝔸_f)` such that every `(a, x)` has a rational basis `Y` with `Y ∈ a M₁ δ_e` for a dyadic
-diagonal `δ_e` and `Y ∈ x M₂`. -/
-private theorem exists_isCompact_forall_exists_map_eq :
-    ∃ (M₁ : Set (GL n (InfiniteAdeleRing E))) (M₂ : Set (GL n 𝔸ᶠ[E])), IsCompact M₁ ∧
-      IsCompact M₂ ∧ ∀ (a : GL n (InfiniteAdeleRing E)) (x : GL n 𝔸ᶠ[E]),
-        ∃ (e : n → ℤ) (Y : GL n E), ∃ A₁ ∈ M₁, ∃ A₂ ∈ M₂,
-          GeneralLinearGroup.map (algebraMap E (InfiniteAdeleRing E)) Y =
-            a * A₁ * (dyadicDiagonal E e).1 ∧
-          GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) Y = x * A₂ := by
-  obtain ⟨M, _, hM, h_basis⟩ :=
-    GeneralLinearGroup.exists_isCompact_forall_exists_inv_mul_map_mul_inv_diagGL_mem (K := E)
-      (ι := n)
-  let π := GeneralLinearGroup.prodEquiv n (InfiniteAdeleRing E) 𝔸ᶠ[E]
-  have hπM : IsCompact (π '' M) := hM.image GeneralLinearGroup.continuous_prodEquiv
-  refine ⟨Prod.fst '' (π '' M), Prod.snd '' (π '' M), hπM.image continuous_fst,
-    hπM.image continuous_snd, fun a x ↦ ?_⟩
-  -- a basis of some profile at the adele `(a, x)`, by components
-  obtain ⟨e, Y, hY, -⟩ := h_basis (π.symm (a, x))
-  obtain ⟨A, hA, h₁, h₂⟩ :=
-    GeneralLinearGroup.exists_mem_image_map_eq_of_mem_profileBases
-      (GeneralLinearGroup.mem_profileBases.2 hY)
-  have hπ : GeneralLinearGroup.prodEquiv n (InfiniteAdeleRing E) 𝔸ᶠ[E] (π.symm (a, x)) = (a, x) :=
-    π.apply_symm_apply _
-  rw [hπ] at h₁ h₂
-  exact ⟨e, Y, A.1, ⟨A, hA, rfl⟩, A.2, ⟨A, hA, rfl⟩, h₁, h₂⟩
-
 omit [IsCMField E] in
 /-- If `G = δ_e g₁ δ_e` over `E_∞` and `G = g₂` over `𝔸_f`, then `2_∞ ^ (-2 e i) G i i` is the adele
 with components `g₁ i i` and `g₂ i i`. -/
@@ -283,7 +254,7 @@ theorem exists_finite_isCompact_forall_exists_isFrameFor (E n : Type*) [Field E]
         (∃ φ : E →+* ℂ, (β.map φ).PosDef) →
           ∃ (z : GL n E), ∃ γ ∈ F, ∃ y ∈ C, IsFrameFor E γ y ∧
             x = GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) z * y := by
-  obtain ⟨M₁, M₂, hM₁, hM₂, h_basis⟩ := exists_isCompact_forall_exists_map_eq E n
+  obtain ⟨M₁, M₂, hM₁, hM₂, h_basis⟩ := GeneralLinearGroup.exists_isCompact_forall_exists_map_eq E n
   obtain ⟨T, hT, hεT⟩ := exists_isCompact_forall_scalar_zhatUnitsMap_mem E n
   -- the Gram matrices, scaled by the profile
   have hG₁ := (hM₁.prod (isCompact_unitarySubgroup_GL_infiniteAdeleRing (ι := n) E)).image

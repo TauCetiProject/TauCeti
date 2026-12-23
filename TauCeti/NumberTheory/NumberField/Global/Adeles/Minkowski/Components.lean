@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.NumberField.Global.Adeles.Minkowski.DyadicDia
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Minkowski.ProfileBases
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.NumberTheory.NumberField.Completion.InfinitePlace
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 
 /-!
 # Bases of a given profile by archimedean and finite components
@@ -25,6 +26,8 @@ entries of its inverse are bounded when the profile is bounded below.
 
 * `Matrix.GeneralLinearGroup.exists_mem_image_map_eq_of_mem_profileBases`: a basis of profile `x`
   by components.
+* `Matrix.GeneralLinearGroup.exists_isCompact_forall_exists_map_eq`: Minkowski bases by
+  components, with compact sets `M₁ ⊆ GL_n(E_∞)` and `M₂ ⊆ GL_n(𝔸_f)` for all pairs `(a, x)`.
 * `TauCeti.star_dyadicDiagonal_fst`: `δ_x` is self-adjoint at the infinite places.
 * `TauCeti.isCompact_matrix_univ_pi_closedBall`: the matrices over `E_∞` with entries in closed
   balls form a compact set.
@@ -103,5 +106,30 @@ theorem exists_mem_image_map_eq_of_mem_profileBases {M : Set (GL ι 𝔸[K])} {x
     simp only [π, mul_assoc, inv_mul_cancel, mul_one, mul_inv_cancel_left]
   exact ⟨_, ⟨_, mem_profileBases.1 hY, rfl⟩, congrArg Prod.fst h,
     (congrArg Prod.snd h).trans (by rw [Prod.snd_mul, Prod.snd_mul, dyadicDiagonal_snd, mul_one])⟩
+
+variable (K ι) in
+/-- **Minkowski bases by components.** There are compact sets `M₁ ⊆ GL_n(K_∞)` and
+`M₂ ⊆ GL_n(𝔸_f)` such that every pair `(a, x) ∈ GL_n(K_∞) × GL_n(𝔸_f)` has a rational basis `Y`
+with `Y = a A₁ δ_e` over `K_∞` and `Y = x A₂` over `𝔸_f`, for some `A₁ ∈ M₁`, `A₂ ∈ M₂` and a
+dyadic diagonal `δ_e`. -/
+theorem exists_isCompact_forall_exists_map_eq :
+    ∃ (M₁ : Set (GL ι (InfiniteAdeleRing K))) (M₂ : Set (GL ι 𝔸ᶠ[K])), IsCompact M₁ ∧
+      IsCompact M₂ ∧ ∀ (a : GL ι (InfiniteAdeleRing K)) (x : GL ι 𝔸ᶠ[K]),
+        ∃ (e : ι → ℤ) (Y : GL ι K), ∃ A₁ ∈ M₁, ∃ A₂ ∈ M₂,
+          map (algebraMap K (InfiniteAdeleRing K)) Y = a * A₁ * (dyadicDiagonal K e).1 ∧
+          map (algebraMap K 𝔸ᶠ[K]) Y = x * A₂ := by
+  obtain ⟨M, _, hM, h_basis⟩ :=
+    exists_isCompact_forall_exists_inv_mul_map_mul_inv_diagGL_mem (K := K) (ι := ι)
+  let π := prodEquiv ι (InfiniteAdeleRing K) 𝔸ᶠ[K]
+  have hπM : IsCompact (π '' M) := hM.image continuous_prodEquiv
+  refine ⟨Prod.fst '' (π '' M), Prod.snd '' (π '' M), hπM.image continuous_fst,
+    hπM.image continuous_snd, fun a x ↦ ?_⟩
+  -- a basis of some profile at the adele `(a, x)`, by components
+  obtain ⟨e, Y, hY, -⟩ := h_basis (π.symm (a, x))
+  obtain ⟨A, hA, h₁, h₂⟩ := exists_mem_image_map_eq_of_mem_profileBases (mem_profileBases.2 hY)
+  have hπ : prodEquiv ι (InfiniteAdeleRing K) 𝔸ᶠ[K] (π.symm (a, x)) = (a, x) :=
+    π.apply_symm_apply _
+  rw [hπ] at h₁ h₂
+  exact ⟨e, Y, A.1, ⟨A, hA, rfl⟩, A.2, ⟨A, hA, rfl⟩, h₁, h₂⟩
 
 end Matrix.GeneralLinearGroup

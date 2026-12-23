@@ -22,8 +22,6 @@ the signed frames lie in finitely many double cosets `GL_n(E) x (GU ∩ V)`, for
 
 ## Main results
 
-* `TauCeti.isSignedFrame_one_map_mul_mul_iff`: definite frames are stable under `GL_n(E)` on the
-  left and `GU` on the right.
 * `TauCeti.finite_doubleCosetMk_image_setOf_isSignedFrame`: signed frames have finitely many
   classes, if the CM type has at least two embeddings.
 * `TauCeti.finite_doubleCosetMk_image_setOf_isSignedFrame_one`: definite frames have finitely many
@@ -46,17 +44,6 @@ namespace TauCeti
 
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} {φ₀ : Φ}
   {n : Type*} [Fintype n] [DecidableEq n]
-
-/-- Being a definite frame is unchanged by `GL_n(E)` on the left and `GU` on the right. -/
-theorem isSignedFrame_one_map_mul_mul_iff (z : GL n E) {x g : GL n 𝔸ᶠ[E]}
-    (hg : g ∈ unitarySimilitudes E n) :
-    IsSignedFrame Φ φ₀ (GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) z * x * g) 1 ↔
-      IsSignedFrame Φ φ₀ x 1 := by
-  rw [mul_assoc]
-  have h₁ := isSignedFrame_mul_iff (Φ := Φ) (φ₀ := φ₀) (x := x * g) (J := 1) z (one_mem _)
-  have h₂ := isSignedFrame_mul_iff (Φ := Φ) (φ₀ := φ₀) (x := x) (J := 1) 1 hg
-  simp only [mul_one, map_one, one_mul, smul_one] at h₁ h₂
-  rw [← h₁, h₂]
 
 /-- **Finitely many classes of signed frames**: if the CM type `Φ` has an embedding other than the
 base embedding `φ₀`, the signed frames lie in finitely many double cosets `GL_n(E) x (GU ∩ V)`, for
