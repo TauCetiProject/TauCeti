@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Link
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Link.Basic
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.SplitWeyl
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.FramePerp
 
@@ -159,9 +159,10 @@ theorem frameGram_splitWeylElement_mul (hσ : σ ∈ floorFixingSubgroup ϱ T ϱ
         ((σ : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) := by
     simp
   ext i j
-  rw [frameGram_apply, hcoe]
+  rw [frameGram_apply]
   cases i using Fin.lastCases with
   | last =>
+    rw [hcoe]
     cases j using Fin.lastCases with
     | last =>
       simp only [besselFrame_last, Fin.snoc_last, diagonal_apply_eq, frameGram_apply,
@@ -172,18 +173,16 @@ theorem frameGram_splitWeylElement_mul (hσ : σ ∈ floorFixingSubgroup ϱ T ϱ
         splitWeylMatrix_mul_apply_middle]
       exact Finset.sum_eq_zero fun m _ ↦ by rw [hS _ _ (.inr ⟨b, .inl rfl⟩)]; simp
   | cast a =>
-    rw [besselFrame_castSucc, splitGram_mul_apply_inl, splitWeylMatrix_mul_apply_eStar,
-      ite_eq_left_of_eq_true _ _ (eq_true a.isLt), hS _ _ (.inl ⟨a, .inl rfl⟩)]
     cases j using Fin.lastCases with
     | last =>
-      rw [diagonal_apply_ne _ (Fin.castSucc_lt_last a).ne, besselFrame_last]
+      rw [hcoe, besselFrame_castSucc, splitGram_mul_apply_inl, splitWeylMatrix_mul_apply_eStar,
+        ite_eq_left_of_eq_true _ _ (eq_true a.isLt), hS _ _ (.inl ⟨a, .inl rfl⟩),
+        diagonal_apply_ne _ (Fin.castSucc_lt_last a).ne, besselFrame_last]
       simp
     | cast b =>
-      rw [besselFrame_castSucc, diagonal_apply]
-      by_cases hab : a = b
-      · subst hab
-        simp
-      · simp [hab]
+      rw [besselFrame_castSucc, besselFrame_castSucc,
+        splitGram_mul_splitWeylElement_mul_apply_inl_inl p hσ a.isLt.le b.isLt.le]
+      simp [diagonal_apply]
 
 /-- **The frame discriminant of `w_p σ`.** For `σ ∈ H_ϱ`, with `t = Z(σ)_{zz}` and
 `d = p_0 ⋯ p_{ϱ-1}`, the frame discriminant of `w_p σ` is `d (star d) (t (star t) - N²)`. -/
