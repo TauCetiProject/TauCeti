@@ -15,9 +15,7 @@ import TauCeti.Analysis.Pseudodifferential.Composition.Quantization
 import TauCeti.Analysis.Pseudodifferential.LatticeDecomposition
 import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
 import TauCeti.Analysis.Pseudodifferential.OutputSupport.Basic
-import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Basic
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Bounds
-import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Peetre
 
 /-!
 # Composition of symbols with uniform estimates
@@ -123,56 +121,17 @@ of order `m'` with estimates uniform in the position and `c` is a ball family of
 `‖∫ sharpIntegrand p cᵢ s (x, ξ) η dη‖ ≤ C ⟨ξ⟩ ^ (m' + m)` with `C` independent of `i`, of `x` and
 of the frequency scaling `|s| ≤ R`. -/
 private theorem IsBallFamily.exists_norm_integral_sharpIntegrand_le {p : Symbol n W U m'}
-    (hp : p.IsUniform) {c : ι → Symbol n V W m} (hc : IsBallFamily z r c) {R : ℝ} (hR : 1 ≤ R) :
+    (hp : p.IsUniform) {c : ι → Symbol n V W m} (hc : IsBallFamily z r c) (R : ℝ) :
     ∃ C, 0 ≤ C ∧ ∀ i, ∀ s : ℝ, |s| ≤ R → ∀ x ξ,
       ‖∫ η, sharpIntegrand p (c i) s (x, ξ) η‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ ((m' + m) / 2) := by
   obtain ⟨Cp, hCp0, hCp⟩ := hp.exists_bound_coefficient
-  obtain ⟨D, hD⟩ := hc.exists_norm_fourier_le_rpow (|m'| + n + 1)
+  obtain ⟨D, hD⟩ := hc.exists_norm_fourier_le_rpow ((n : ℝ) + 1 + |m'|)
   set I := ∫ η : CoordinateSpace n, (1 + ‖η‖ ^ 2) ^ (-((n : ℝ) + 1) / 2)
-  have hI : 0 ≤ I := integral_nonneg fun η ↦ by positivity
-  set K := Cp * 2 ^ (|m'| / 2) * R ^ |m'| * max D 0
-  have hK : 0 ≤ K := by have := zero_le_one.trans hR; positivity
-  refine ⟨K * I, mul_nonneg hK hI, fun i s hs x ξ ↦ ?_⟩
-  have hbound (η : CoordinateSpace n) : ‖sharpIntegrand p (c i) s (x, ξ) η‖ ≤
-      K * (1 + ‖ξ‖ ^ 2) ^ ((m' + m) / 2) * (1 + ‖η‖ ^ 2) ^ (-((n : ℝ) + 1) / 2) := by
-    rw [sharpIntegrand_apply, norm_smul, Circle.norm_coe, one_mul]
-    refine (ContinuousLinearMap.opNorm_comp_le _ _).trans ?_
-    have hshift : (1 + ‖ξ + s • η‖ ^ 2) ^ (m' / 2) ≤
-        2 ^ (|m'| / 2) * R ^ |m'| * (1 + ‖ξ‖ ^ 2) ^ (m' / 2) * (1 + ‖η‖ ^ 2) ^ (|m'| / 2) := by
-      refine (one_add_norm_add_sq_rpow_le_mul m' ξ (s • η)).trans ?_
-      have hsη : (1 + ‖s • η‖ ^ 2) ^ (|m'| / 2) ≤ R ^ |m'| * (1 + ‖η‖ ^ 2) ^ (|m'| / 2) := by
-        have hle : ‖s • η‖ ≤ ‖R • η‖ := by
-          rw [norm_smul, norm_smul, Real.norm_eq_abs, Real.norm_of_nonneg (zero_le_one.trans hR)]
-          gcongr
-        refine (Real.rpow_le_rpow (by positivity)
-          (show 1 + ‖s • η‖ ^ 2 ≤ 1 + ‖R • η‖ ^ 2 by gcongr) (by positivity)).trans ?_
-        simpa only [abs_abs] using one_add_norm_smul_sq_rpow_le hR |m'| η
-      calc 2 ^ (|m'| / 2) * (1 + ‖ξ‖ ^ 2) ^ (m' / 2) * (1 + ‖s • η‖ ^ 2) ^ (|m'| / 2)
-          ≤ 2 ^ (|m'| / 2) * (1 + ‖ξ‖ ^ 2) ^ (m' / 2) *
-              (R ^ |m'| * (1 + ‖η‖ ^ 2) ^ (|m'| / 2)) := by gcongr
-        _ = _ := by ring
-    have hξ : (1 + ‖ξ‖ ^ 2) ^ (m' / 2) * (1 + ‖ξ‖ ^ 2) ^ (m / 2) =
-        (1 + ‖ξ‖ ^ 2) ^ ((m' + m) / 2) := by
-      rw [← Real.rpow_add (by positivity)]
-      ring_nf
-    have hη : (1 + ‖η‖ ^ 2) ^ (|m'| / 2) * (1 + ‖η‖ ^ 2) ^ (-(|m'| + n + 1) / 2) =
-        (1 + ‖η‖ ^ 2) ^ (-((n : ℝ) + 1) / 2) := by
-      rw [← Real.rpow_add (by positivity)]
-      ring_nf
-    calc ‖p.coefficient (x, ξ + s • η)‖ * ‖𝓕 (fun y ↦ (c i).coefficient (y, ξ)) η‖
-        ≤ (Cp * (2 ^ (|m'| / 2) * R ^ |m'| * (1 + ‖ξ‖ ^ 2) ^ (m' / 2) *
-            (1 + ‖η‖ ^ 2) ^ (|m'| / 2))) *
-          (max D 0 * (1 + ‖ξ‖ ^ 2) ^ (m / 2) * (1 + ‖η‖ ^ 2) ^ (-(|m'| + n + 1) / 2)) := by
-          gcongr
-          · exact (hCp x _).trans (mul_le_mul_of_nonneg_left hshift hCp0)
-          · exact (hD i η ξ).trans (by gcongr; exact le_max_left _ _)
-      _ = K * ((1 + ‖ξ‖ ^ 2) ^ (m' / 2) * (1 + ‖ξ‖ ^ 2) ^ (m / 2)) *
-          ((1 + ‖η‖ ^ 2) ^ (|m'| / 2) * (1 + ‖η‖ ^ 2) ^ (-(|m'| + n + 1) / 2)) := by ring
-      _ = _ := by rw [hξ, hη]
-  refine (norm_integral_le_of_norm_le (integrable_one_add_norm_sq_rpow_neg_succ_div_two.const_mul
-    (K * (1 + ‖ξ‖ ^ 2) ^ ((m' + m) / 2))) (.of_forall hbound)).trans_eq ?_
-  rw [integral_const_mul]
-  ring
+  have : 0 ≤ I := integral_nonneg fun η ↦ by positivity
+  refine ⟨Cp * 2 ^ (|m'| / 2) * (1 + R ^ 2) ^ (|m'| / 2) * max D 0 * I, by positivity,
+    fun i s hs x ξ ↦ ?_⟩
+  exact norm_integral_sharpIntegrand_le_of_le hs (hCp x)
+    fun η ↦ (hD i η ξ).trans (by gcongr; exact le_max_left _ _)
 
 /-- **The composition symbol is bounded uniformly in the family.** If `p` is a symbol of order `m'`
 with estimates uniform in the position and `c` is a ball family of order `m`, then
@@ -181,8 +140,7 @@ private theorem IsBallFamily.exists_norm_sharp_le {p : Symbol n W U m'} (hp : p.
     {c : ι → Symbol n V W m} (hc : IsBallFamily z r c) :
     ∃ C, ∀ i x ξ, ‖(p.sharp (c i) (hc.hasCompactSpatialSupport i)).coefficient (x, ξ)‖ ≤
       C * (1 + ‖ξ‖ ^ 2) ^ ((m' + m) / 2) := by
-  obtain ⟨C, -, hC⟩ := hc.exists_norm_integral_sharpIntegrand_le hp (R := 2 * π)
-    (by linarith [Real.two_le_pi])
+  obtain ⟨C, -, hC⟩ := hc.exists_norm_integral_sharpIntegrand_le hp (2 * π)
   refine ⟨C, fun i x ξ ↦ ?_⟩
   simpa only [coefficient_sharp, sharpIntegrand_apply] using
     hC i (2 * π) (abs_of_pos Real.two_pi_pos).le x ξ
@@ -378,7 +336,7 @@ private theorem IsBallFamily.exists_norm_mixedDeriv_sharpRemainder_le_rpow {p : 
   hp.exists_norm_mixedDeriv_sharpRemainder_le (fun c ↦ IsBallFamily z r c)
     (fun hc i ↦ hc.hasCompactSpatialSupport i) (fun hc j ↦ hc.map_spatialDeriv j)
     (fun hc j ↦ hc.map_frequencyDeriv j)
-    (fun ha hc ↦ hc.exists_norm_integral_sharpIntegrand_le ha (by linarith [Real.two_le_pi]))
+    (fun ha hc ↦ hc.exists_norm_integral_sharpIntegrand_le ha (4 * π))
     hc N α β
 
 /-- **Decay of the composition away from the centres, at every order.** Outside the closed ball

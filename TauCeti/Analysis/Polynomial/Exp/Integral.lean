@@ -22,6 +22,8 @@ its integral is the value at `0` of `p + p' + p'' + ⋯`, that is `∑ᵢ i! p�
 
 * `Polynomial.integrableOn_eval_mul_exp_neg_Ioi`: the integrability.
 * `Polynomial.integral_eval_mul_exp_neg_Ioi`: the integral, as `(sumIDeriv p)(0)`.
+* `Polynomial.integral_eval_add_mul_exp_neg_Ioi`: its translate,
+  `∫₀^∞ p(t + a) e⁻ᵗ dt = (sumIDeriv p)(a)`.
 -/
 
 public section
@@ -63,5 +65,11 @@ theorem integral_eval_mul_exp_neg_Ioi (p : 𝕜[X]) :
   simp only [one_mul, one_pow, div_one] at h
   rw [integral_const_mul, integral_ofReal, h, RCLike.ofReal_natCast, nsmul_eq_mul]
   ring
+
+/-- The integral of `p(t + a) e⁻ᵗ` over `(0, ∞)` is the value of `p + p' + p'' + ⋯` at `a`. -/
+theorem integral_eval_add_mul_exp_neg_Ioi (p : 𝕜[X]) (a : 𝕜) :
+    ∫ t in Ioi (0 : ℝ), p.eval ((t : 𝕜) + a) * (Real.exp (-t) : 𝕜) = (sumIDeriv p).eval a := by
+  simp only [← taylor_eval]
+  rw [integral_eval_mul_exp_neg_Ioi, ← taylor_sumIDeriv, taylor_eval, zero_add]
 
 end Polynomial
