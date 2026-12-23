@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Module.Torsion.TateModule.Snake
+import TauCeti.GroupTheory.Index.Exact
 import TauCeti.RingTheory.AdicCompletion.FiniteGroup
 
 /-!
@@ -93,7 +94,7 @@ theorem exact_levelMap_tateModuleLevelδ (n : ℕ) :
 /-- The map from the Tate module of `M₃` to the completion of `M₁` vanishes on the image of the
 Tate module of `M₂`. -/
 @[simp]
-theorem tateModuleδ_map (x : TateModule p M₂) :
+theorem tateModuleδ_map_eq_zero (x : TateModule p M₂) :
     tateModuleδ p hfg hf hg (TateModule.map g.toAddMonoidHom x) = 0 :=
   AdicCompletion.ext fun n ↦ by
     rw [tateModuleδ_apply_val, TateModule.proj_map, AdicCompletion.val_zero_apply]
@@ -117,7 +118,7 @@ theorem exact_map_tateModuleδ [∀ n, Finite (TateModuleLevel p M₂ n)] :
         simpa using congrArg (fun c : AdicCompletion _ M₁ ↦ c.val n) hy
     exact ⟨x, TateModule.ext fun n ↦ by rw [TateModule.proj_map]; exact hx n⟩
   · rintro ⟨x, rfl⟩
-    exact tateModuleδ_map p hfg hf hg x
+    exact tateModuleδ_map_eq_zero p hfg hf hg x
 
 /-- **Surjectivity onto the completion.** If multiplication by `p` is surjective on `M₂` and the
 levels `M₃[pⁿ]` are finite, every element of the `p`-adic completion of `M₁` comes from the Tate
@@ -171,13 +172,9 @@ theorem natCard_tateModule_quotient_range_map [Finite M₁] [∀ n, Finite (Tate
     Nat.card (TateModule p M₃ ⧸ (TateModule.map (p := p) g.toAddMonoidHom).range) =
       p ^ (Nat.card M₁).factorization p := by
   have (n : ℕ) : Finite (TateModuleLevel p M₃ n) := by
-    let := Fintype.ofFinite (TateModuleLevel p M₂ n)
     have : Finite (M₁ ⧸ (Ideal.span {(p : ℤ)} ^ n • ⊤ : Submodule ℤ M₁)) :=
       Finite.of_surjective _ (Submodule.mkQ_surjective _)
-    let := Fintype.ofFinite (M₁ ⧸ (Ideal.span {(p : ℤ)} ^ n • ⊤ : Submodule ℤ M₁))
-    exact (AddGroup.fintypeOfKerLeRange (TateModule.levelMap (p := p) g.toAddMonoidHom n)
-      (tateModuleLevelδ p hfg hf hg n)
-      fun x hx ↦ (exact_levelMap_tateModuleLevelδ p hfg hf hg n x).1 hx).finite
+    exact (exact_levelMap_tateModuleLevelδ p hfg hf hg n).finite
   rw [Nat.card_congr (tateModuleCokernelEquiv p hfg hf hg hp).toEquiv,
     natCard_adicCompletion_span_singleton M₁ hp']
 
