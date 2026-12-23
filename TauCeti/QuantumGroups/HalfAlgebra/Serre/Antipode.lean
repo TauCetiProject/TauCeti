@@ -9,8 +9,6 @@ public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Symmetrizable
 public import TauCeti.LinearAlgebra.Matrix.Cartan.RootForm
 public import TauCeti.QuantumGroups.HalfAlgebra.Serre.Grading
 
-import TauCeti.Algebra.Star.Free
-
 /-!
 # The braided reversal on the Serre half algebra
 

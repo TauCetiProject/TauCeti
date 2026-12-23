@@ -215,14 +215,13 @@ variable [DecidableEq I]
 variable (hfac : ∀ i j, i ≠ j → quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0)
 
 /-- The strings `sᵣ`, `r ≤ 1 - aᵢⱼ`, lie in the kernel of `Rᵢ` when `[1 - aᵢⱼ]_(qᵢ)! ≠ 0` for all
-`i ≠ j`: `ad θᵢ` raises them and preserves `ker Rᵢ`. -/
+`i ≠ j`. -/
 theorem halfSerreRemoveRight_halfSerreString {i j : I} (hij : i ≠ j) {r : ℕ}
     (hr : r ≤ D.serreLength i j) :
     halfSerreRemoveRight D q hfac i (halfSerreString D q i j r) = 0 := by
   have h0 := halfSerreRemoveRight_generator_of_ne hfac hij
   rw [halfSerreRemoveRight_def] at h0 ⊢
-  exact HalfQuotient.removeRight_qCommString_eq_zero _
-    (fun c _ hx => diagScale_mem_halfSerreIdeal c hx) _ (cartanBraiding_self D q i)
+  exact HalfQuotient.removeRight_qCommString_eq_zero _ _ (cartanBraiding_self D q i)
     (cartanBraiding_apply D q i j) h0 (quantumFactorial_ne_zero_of_le hr (hfac i j hij))
 
 /-- `Cᵢ` lies in the kernel of `Rᵢ` when `[1 - aᵢⱼ]_(qᵢ)! ≠ 0` for all `i ≠ j`. -/

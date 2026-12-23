@@ -9,7 +9,6 @@ public import Mathlib.RingTheory.LinearDisjoint
 public import TauCeti.QuantumGroups.HalfAlgebra.Reversal
 
 import Mathlib.Algebra.Polynomial.Basis
-import Mathlib.RingTheory.Adjoin.Polynomial.Basic
 import Mathlib.RingTheory.Adjoin.Polynomial.Transcendental
 import TauCeti.Algebra.Algebra.Subalgebra.MulAdjoin
 import TauCeti.QuantumGroups.HalfAlgebra.RankOne

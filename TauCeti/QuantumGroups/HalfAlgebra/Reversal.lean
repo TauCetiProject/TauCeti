@@ -9,7 +9,6 @@ public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import TauCeti.QuantumGroups.HalfAlgebra.Basic
 
 import Mathlib.RingTheory.Adjoin.Polynomial.Basic
-import TauCeti.Algebra.Star.Free
 
 /-!
 # The reversal of Lusztig's half algebra
