@@ -10,6 +10,7 @@ public import TauCeti.Analysis.SpecialFunctions.Gaussian.RepeatedIntegral
 import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
 import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
+import TauCeti.Basic.Complex.Basic
 import TauCeti.Basic.Complex.OfRealSub
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Erfc
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Integrals
@@ -27,8 +28,8 @@ function `erfc` and of the Faddeeva function `w(z) = e^{−z²} erfc(−iz)`:
 
 For 7.7.2, `1/(t − z) = i ∫₀^∞ e^{i(z−t)s} ds` for `Im z > 0`; exchanging the order of
 integration and using the Fourier transform of the Gaussian leaves the half-line integral
-`∫₀^∞ e^{−s²/4 + izs} ds = √π w(z)`, which is the repeated Gaussian integral
-`Hh₀(z) = ∫₀^∞ e^{−(z+t)²/2} dt` (`TauCeti.repeatedGaussianIntegral`) at `−i√2 z`, through
+`∫₀^∞ e^{−s²/4 + izs} ds = √π w(z)`. Substituting `s = √2 t` gives `√2 e^{−z²} Hh₀(−i√2 z)`,
+where `Hh₀` is `TauCeti.repeatedGaussianIntegral` of order zero. We use
 `Hh₀(z) = √(π/2) erfc(z/√2)` on the whole plane. For 7.7.1, the Laplace form DLMF 8.6.4 of
 `Γ(½, z²) = √π erfc z` and the substitution `t = s²` give the identity in the open sector
 `Re z > 0`, `Re z² > 0`; dominated convergence extends it to the boundary rays `ph z = ±π/4`.
@@ -191,10 +192,6 @@ theorem faddeeva_eq_integral_Ioi {z : ℂ} (hz : 0 < z.im) :
   field_simp
   linear_combination faddeeva z * I_sq
 
-/-- The denominator `t² + 1` of DLMF 7.7.1 does not vanish on the real line. -/
-private theorem ofReal_sq_add_one_ne_zero (t : ℝ) : (t : ℂ) ^ 2 + 1 ≠ 0 := by
-  exact_mod_cast (by positivity : (0 : ℝ) < t ^ 2 + 1).ne'
-
 /-- The substitution `t = s²` turns the Laplace integral of DLMF 8.6.4 at `a = ½` into the integral
 of DLMF 7.7.1. -/
 private theorem integral_cpow_neg_half_mul_cexp_div_one_add (w : ℂ) :
@@ -204,8 +201,8 @@ private theorem integral_cpow_neg_half_mul_cexp_div_one_add (w : ℂ) :
     (t : ℂ) ^ (-(1 / 2 : ℂ)) * cexp (-(w * t)) / (1 + t)) two_pos, ← integral_const_mul]
   refine setIntegral_congr_fun measurableSet_Ioi fun s (hs : 0 < s) ↦ ?_
   have hs0 : (s : ℂ) ≠ 0 := ofReal_ne_zero.2 hs.ne'
-  have h1 := ofReal_sq_add_one_ne_zero s
-  have h1' : 1 + (s : ℂ) ^ 2 ≠ 0 := by rwa [add_comm]
+  have h1' := _root_.Complex.one_add_ofReal_sq_ne_zero s
+  have h1 : (s : ℂ) ^ 2 + 1 ≠ 0 := by rwa [add_comm]
   -- `(s²)^(-1/2) = s⁻¹` for `s > 0`, and the Jacobian `2 s^(2-1) = 2 s`
   rw [Real.rpow_two, ← neg_div, ofReal_cpow_neg_one_half (sq_nonneg s), Real.sqrt_sq hs.le]
   norm_num only [Real.rpow_one, Complex.real_smul, ofReal_mul, ofReal_ofNat, ofReal_pow]
@@ -243,8 +240,8 @@ private theorem norm_cexp_neg_mul_sq_div_sq_add_one_le {w : ℂ} (hw : 0 ≤ (w 
   exact mul_le_of_le_one_left (by positivity) (Real.exp_le_one_iff.2 this)
 
 /-- **DLMF 7.7.1**: for `|ph z| ≤ π/4`, written as `|Im z| ≤ Re z` (which includes `z = 0`),
-`erfc z = (2/π) e^{−z²} ∫₀^∞ e^{−z²t²}/(t² + 1) dt`. On the boundary rays the integral converges
-only because of the factor `(t² + 1)⁻¹`. -/
+`erfc z = (2/π) e^{−z²} ∫₀^∞ e^{−z²t²}/(t² + 1) dt`. On the boundary rays `|e^{−z²t²}| = 1`,
+so absolute convergence follows from the factor `(t² + 1)⁻¹`. -/
 theorem Complex.erfc_eq_mul_integral {z : ℂ} (hz : |z.im| ≤ z.re) :
     Complex.erfc z =
       2 / π * cexp (-z ^ 2) * ∫ t in Ioi (0 : ℝ), cexp (-z ^ 2 * t ^ 2) / (t ^ 2 + 1) := by
@@ -266,7 +263,9 @@ theorem Complex.erfc_eq_mul_integral {z : ℂ} (hz : |z.im| ≤ z.re) :
     simp only [ofReal_zero, add_zero] at h
     exact h.mono_left nhdsWithin_le_nhds
   -- dominated convergence for the integral, with the majorant `(1 + t²)⁻¹`
-  have hden := ofReal_sq_add_one_ne_zero
+  have hden (t : ℝ) : (t : ℂ) ^ 2 + 1 ≠ 0 := by
+    rw [add_comm]
+    exact _root_.Complex.one_add_ofReal_sq_ne_zero t
   have hmeas (w : ℂ) : AEStronglyMeasurable (fun t : ℝ ↦ cexp (-w ^ 2 * t ^ 2) / (t ^ 2 + 1))
       (volume.restrict (Ioi 0)) :=
     (Continuous.div (by fun_prop) (by fun_prop) hden).aestronglyMeasurable

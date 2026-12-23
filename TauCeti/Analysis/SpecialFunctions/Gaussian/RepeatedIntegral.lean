@@ -14,8 +14,6 @@ import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
 import TauCeti.Analysis.SpecialFunctions.Gaussian.LaplaceIntegral
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Moments
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
-import TauCeti.Probability.Distributions.Gaussian.Cdf
-import TauCeti.Probability.Distributions.Gaussian.PDF
 
 /-!
 # Repeated integrals of the Gaussian
@@ -85,9 +83,9 @@ In the Laplace form, the derivative comes from the half-line Gaussian–Laplace 
 integrating the derivative of `t ↦ w(t) e^{-(z+t)²/2}` over `(0, ∞)` for the weight
 `w(t) = tᵏ/k!`, which gives minus its value at `t = 0`. Differentiating the Gaussian factor
 contributes `-(z Hh_k(z) + (k + 1) Hh_{k+1}(z))` in either case; the weight contributes `0` for
-`k = 0` and `Hh_n(z)` for `k = n + 1`. The `erfc` form of `Hh₀` comes from the Gaussian law of
-mean `-x` and variance `1`: `Hh₀(x)` is `√(2π)` times the probability that it exceeds `0`. The
-real-line derivative ladders are the real parts of the complex ones
+`k = 0` and `Hh_n(z)` for `k = n + 1`. Both sides of the complex `erfc` formula have the same
+derivative `-e^{-z²/2}` and the same value at zero. Restricting to real arguments gives the
+real formula. The real-line derivative ladders are the real parts of the complex ones
 (`Differentiable.iteratedDeriv_re_comp_ofReal`).
 
 ## References
@@ -523,37 +521,13 @@ theorem repeatedGaussianIntegral_ofReal_pos (n : ℕ) (x : ℝ) :
   refine lt_of_lt_of_le ?_ (measure_mono (s := Ioi 0) fun t ht => ⟨(hpos t ht).ne', ht⟩)
   simp
 
-/-- On the real line, `Hh₀(x) = √(π/2) erfc(x/√2)`: `Hh₀(x)` is `√(2π)` times the probability
-of exceeding `0` under the Gaussian law of mean `-x` and variance `1`. -/
-theorem repeatedGaussianIntegral_zero_ofReal_eq_erfc (x : ℝ) :
-    repeatedGaussianIntegral 0 x = ((√(π / 2) * TauCeti.Real.erfc (x / √2) : ℝ) : ℂ) := by
-  -- The integrand of `Hh₀(x)` is `√(2π)` times the Gaussian density of mean `-x`, variance `1`.
-  have hpdf (t : ℝ) : t ^ 0 / (0 ! : ℕ) * Real.exp (-((x + t) ^ 2) / 2) =
-      √(2 * π) * ProbabilityTheory.gaussianPDFReal (-x) 1 t := by
-    rw [← zero_sub x, ← ProbabilityTheory.gaussianPDFReal_add,
-      TauCeti.Probability.gaussianPDFReal_zero_one, mul_inv_cancel_left₀ (by positivity),
-      add_comm t x]
-    ring_nf
-  -- The square-root scaling `√(2π) / 2 = √(π/2)`.
-  have hscale (y : ℝ) : √(2 * π) * (y / 2) = √(π / 2) * y := by
-    rw [Real.sqrt_div' π zero_le_two, Real.sqrt_mul zero_le_two]
-    have hs2 : (√2 : ℝ) ≠ 0 := by positivity
-    field_simp
-    rw [Real.sq_sqrt zero_le_two]
-    ring
-  rw [repeatedGaussianIntegral_ofReal]
-  congr 1
-  simp_rw [hpdf]
-  rw [integral_const_mul,
-    ← TauCeti.Probability.measureReal_gaussianReal_eq_setIntegral _ one_ne_zero,
-    TauCeti.Probability.measureReal_Ioi_gaussianReal _ one_ne_zero, hscale]
-  simp
-
 /-- `Hh₀(0) = √(π/2)`. -/
 @[simp]
 theorem repeatedGaussianIntegral_zero_zero : repeatedGaussianIntegral 0 0 = (√(π / 2) : ℝ) := by
-  rw [← Complex.ofReal_zero, repeatedGaussianIntegral_zero_ofReal_eq_erfc, zero_div,
-    TauCeti.Real.erfc_zero, mul_one]
+  rw [repeatedGaussianIntegral_zero_right, Nat.cast_zero, zero_sub, zero_add,
+    Nat.factorial_zero, Nat.cast_one, div_one, Real.Gamma_one_half_eq, neg_div,
+    Real.rpow_neg zero_le_two, ← Real.sqrt_eq_rpow, Real.sqrt_div' π zero_le_two,
+    div_eq_inv_mul]
 
 /-- **`Hh₀` through `erfc`** on the whole plane: `Hh₀(z) = √(π/2) erfc(z/√2)` for every complex
 `z`, the entire extension of `TauCeti.repeatedGaussianIntegral_zero_ofReal_eq_erfc`. -/
@@ -578,5 +552,11 @@ theorem repeatedGaussianIntegral_zero_eq_erfc (z : ℂ) :
   · rw [((hasDerivAt_repeatedGaussianIntegral_zero w).sub (hd w)).deriv, sub_self]
   · rw [Pi.sub_apply, repeatedGaussianIntegral_zero_zero, zero_div, Complex.erfc_zero, mul_one,
       sub_self]
+
+/-- On the real line, `Hh₀(x) = √(π/2) erfc(x/√2)`: `Hh₀(x)` is `√(2π)` times the probability
+of exceeding `0` under the Gaussian law of mean `-x` and variance `1`. -/
+theorem repeatedGaussianIntegral_zero_ofReal_eq_erfc (x : ℝ) :
+    repeatedGaussianIntegral 0 x = ((√(π / 2) * TauCeti.Real.erfc (x / √2) : ℝ) : ℂ) := by
+  rw [repeatedGaussianIntegral_zero_eq_erfc, ← ofReal_div, Complex.erfc_ofReal, ofReal_mul]
 
 end TauCeti
