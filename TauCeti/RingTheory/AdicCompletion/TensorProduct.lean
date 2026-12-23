@@ -112,6 +112,14 @@ theorem equivTensorProduct_apply (x : AdicCompletion 𝔪 A) :
         Ideal.le_comap_map x :=
   mapEquivOfBijective_apply _ _ _ x
 
+/-- As an algebra homomorphism, `equivTensorProduct` is `mapₐ (Algebra.ofId A (A ⊗[R] R'))`. -/
+@[simp]
+theorem toAlgHom_equivTensorProduct :
+    (equivTensorProduct hJ 𝔪 h𝔪 :
+      AdicCompletion 𝔪 A →ₐ[A] AdicCompletion (𝔪.map (algebraMap A (A ⊗[R] R'))) (A ⊗[R] R')) =
+      mapₐ (Algebra.ofId A (A ⊗[R] R')) Ideal.le_comap_map :=
+  AlgHom.ext (equivTensorProduct_apply hJ 𝔪 h𝔪)
+
 /-- `equivTensorProduct` extends `a ↦ a ⊗ₜ 1` along `AdicCompletion.of`. -/
 theorem equivTensorProduct_of (a : A) :
     equivTensorProduct hJ 𝔪 h𝔪 (of 𝔪 A a) =
@@ -159,17 +167,24 @@ noncomputable def equivTensorProductOfAtPrime :
     (equivTensorProduct hJ 𝔪 h𝔪).toRingEquiv.trans
       (equivMaximalIdealOfAtPrime (𝔪.map (algebraMap A (A ⊗[R] R'))) Bₘ).toRingEquiv
 
+/-- The defining property of `equivTensorProductOfAtPrime`: under the identifications
+`equivMaximalIdealOfAtPrime` of the completions of `A` and `A ⊗[R] R'` with those of their local
+rings, it is `equivTensorProduct`. It is not `@[simp]`: `equivMaximalIdealOfAtPrime_apply`
+rewrites its left-hand side. -/
+theorem equivTensorProductOfAtPrime_equivMaximalIdealOfAtPrime (x : AdicCompletion 𝔪 A) :
+    equivTensorProductOfAtPrime hJ 𝔪 h𝔪 Aₘ Bₘ (equivMaximalIdealOfAtPrime 𝔪 Aₘ x) =
+      equivMaximalIdealOfAtPrime _ Bₘ (equivTensorProduct hJ 𝔪 h𝔪 x) := by
+  rw [equivTensorProductOfAtPrime, RingEquiv.trans_apply, RingEquiv.trans_apply,
+    AlgEquiv.coe_toRingEquiv, AlgEquiv.coe_toRingEquiv, AlgEquiv.coe_toRingEquiv,
+    AlgEquiv.symm_apply_apply]
+
 /-- `equivTensorProductOfAtPrime` sends the image of `a ∈ A` to the image of `a ⊗ₜ 1`. -/
 @[simp]
 theorem equivTensorProductOfAtPrime_of_algebraMap (a : A) :
     equivTensorProductOfAtPrime hJ 𝔪 h𝔪 Aₘ Bₘ
         (of (IsLocalRing.maximalIdeal Aₘ) Aₘ (algebraMap A Aₘ a)) =
       of (IsLocalRing.maximalIdeal Bₘ) Bₘ (algebraMap (A ⊗[R] R') Bₘ (a ⊗ₜ 1)) := by
-  have h : (equivMaximalIdealOfAtPrime 𝔪 Aₘ).symm
-      (of (IsLocalRing.maximalIdeal Aₘ) Aₘ (algebraMap A Aₘ a)) = of 𝔪 A a := by
-    rw [AlgEquiv.symm_apply_eq, equivMaximalIdealOfAtPrime_of]
-  rw [equivTensorProductOfAtPrime, RingEquiv.trans_apply, RingEquiv.trans_apply,
-    AlgEquiv.coe_toRingEquiv, AlgEquiv.coe_toRingEquiv, AlgEquiv.coe_toRingEquiv, h,
+  rw [← equivMaximalIdealOfAtPrime_of 𝔪 Aₘ, equivTensorProductOfAtPrime_equivMaximalIdealOfAtPrime,
     equivTensorProduct_of, equivMaximalIdealOfAtPrime_of]
 
 end AdicCompletion
