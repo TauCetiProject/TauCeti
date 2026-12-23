@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.Regular.RegularSequence
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Zariski.LocalizationVanishing
+import TauCeti.Algebra.Module.LocalizedModule.Away.Basic
 import TauCeti.RingTheory.Regular.Localization.Quotient
 
 /-!
@@ -75,9 +76,7 @@ theorem subsingleton_ext_tensorCoeff_of_isWeaklyRegular [HasExt.{t} (C ⥤ AddCo
   have hr := ((isWeaklyRegular_cons_iff M r rs).1 hM).1
   -- `M → M[1/r] → M[1/r] / M → 0`, where `rs` is weakly regular on `M[1/r] / M`.
   let g := LocalizedModule.mkLinearMap (.powers r) M
-  have hg : Function.Injective g := fun x y hxy ↦ by
-    obtain ⟨k, hk⟩ := IsLocalizedModule.Away.exists_of_eq r hxy
-    exact (hr.pow k) hk
+  have hg : Function.Injective g := IsLocalizedModule.injective_of_isSMulRegular_powers g hr
   -- `r` acts invertibly on `M[1/r]`, so its cohomology vanishes.
   have := subsingleton_ext_tensorCoeff_of_mem_span.{t} Φ P hN h (hrs r List.mem_cons_self) _
     (IsLocalizedModule.Away.isUnit_algebraMap g r) n

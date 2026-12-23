@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Linear
 public import Mathlib.CategoryTheory.Abelian.FunctorCategory
 public import Mathlib.LinearAlgebra.TensorProduct.Map
 public import TauCeti.Algebra.Category.ModuleCat.Basic
+import Mathlib.Algebra.Category.Grp.Zero
 import Mathlib.Algebra.Homology.DerivedCategory.Ext.ExactSequences
 import Mathlib.CategoryTheory.Limits.FunctorCategory.EpiMono
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
@@ -39,20 +40,18 @@ by `f ⊗ id`, and hence a push-forward homomorphism
 * `CategoryTheory.Functor.moduleCoeffIsoTensorCoeffSelf`: the underlying additive groups of `Φ`
   are the coefficients `S ⊗[S] Φ`, by `x ↦ 1 ⊗ x`.
 * `CategoryTheory.Functor.isIso_tensorCoeffMap_of_bijective`,
+  `CategoryTheory.Functor.exact_tensorCoeffMap`,
   `CategoryTheory.Functor.shortExact_tensorCoeffMap`: objectwise bijectivity yields an
-  isomorphism; exactness of `M → M' → M'' → 0` with objectwise injectivity of `f ⊗ Φ(c)` yields
-  a short exact sequence of coefficient functors.
-* `CategoryTheory.Functor.epi_kernel_lift_tensorCoeffMap`: for `M → M' → M'' → 0` exact,
-  `M ⊗ Φ` maps onto the kernel of `M' ⊗ Φ → M'' ⊗ Φ`.
+  isomorphism; exactness of `M → M' → M'' → 0` yields exactness of `M ⊗ Φ → M' ⊗ Φ → M'' ⊗ Φ`,
+  and with objectwise injectivity of `f ⊗ Φ(c)` a short exact sequence of coefficient functors.
 * `CategoryTheory.Functor.tensorPush`, `CategoryTheory.Functor.tensorPush_apply`,
   `CategoryTheory.Functor.tensorPush_id`, `CategoryTheory.Functor.tensorPush_comp`,
-  `CategoryTheory.Functor.tensorPush_bijective_of_bijective`,
-  `CategoryTheory.Functor.tensorPush_injective_of_exact`: the biadditive push-forward on `Ext`,
-  bijectivity from objectwise bijectivity of `f ⊗ Φ(c)`, and injectivity from exactness of
-  `M → M' → M'' → 0`, objectwise injectivity of `f ⊗ Φ(c)`, and vanishing of
-  `Extᵐ(K, M'' ⊗ Φ)` for `m + 1 = n`.
-* `CategoryTheory.Functor.tensorPush_injective_of_exact_of_forall`: the same injectivity when
-  `f ⊗ Φ(c)` is injective only on the objects `c` that the source `N` sees.
+  `CategoryTheory.Functor.tensorPush_bijective_of_bijective`: the biadditive push-forward on
+  `Ext`, and bijectivity from objectwise bijectivity of `f ⊗ Φ(c)`.
+* `CategoryTheory.Functor.tensorPush_injective_of_exact_of_forall`,
+  `CategoryTheory.Functor.tensorPush_injective_of_exact`: injectivity from exactness of
+  `M → M' → M'' → 0`, injectivity of `f ⊗ Φ(c)` on the objects `c` that the source `N` sees
+  (every object, in the second), and vanishing of `Extᵐ(N, M'' ⊗ Φ)` for `m + 1 = n`.
 
 * `CategoryTheory.Functor.coe_tensorCoeff_map`, `CategoryTheory.Functor.isIso_tensorCoeff_map_iff`:
   the coefficient functor sends `u` to `M ⊗ Φ(u)`, so a map of tensor coefficients is an
@@ -185,6 +184,17 @@ lemma isIso_tensorCoeffMap_of_bijective (Φ : C ⥤ ModuleCat.{w} S) (f : M →�
     exact hf c
   exact NatIso.isIso_of_isIso_app (tensorCoeffMap Φ f)
 
+/-- If `M → M' → M'' → 0` is exact via `f` and `g`, then `M ⊗ Φ → M' ⊗ Φ → M'' ⊗ Φ` is exact. -/
+lemma exact_tensorCoeffMap (Φ : C ⥤ ModuleCat.{w} S) {f : M →ₗ[S] M'} {g : M' →ₗ[S] M''}
+    (h_exact : Function.Exact f g) (h_surj : Function.Surjective g) :
+    (ShortComplex.mk (tensorCoeffMap Φ f) (tensorCoeffMap Φ g) (by
+      rw [← tensorCoeffMap_comp, h_exact.linearMap_comp_eq_zero,
+        tensorCoeffMap_zero])).Exact := by
+  refine (ShortComplex.exact_iff_forall_function_exact _).2 fun c ↦ ?_
+  dsimp only
+  rw [coe_tensorCoeffMap_app, coe_tensorCoeffMap_app]
+  exact rTensor_exact (Φ.obj c) h_exact h_surj
+
 /-- If `M → M' → M'' → 0` is exact via `f` and `g`, and `f ⊗ id` is injective on `M ⊗[S] Φ(c)` for
 every object `c`, then `0 → M ⊗ Φ → M' ⊗ Φ → M'' ⊗ Φ → 0` is short exact. -/
 lemma shortExact_tensorCoeffMap (Φ : C ⥤ ModuleCat.{w} S) {f : M →ₗ[S] M'} {g : M' →ₗ[S] M''}
@@ -198,34 +208,11 @@ lemma shortExact_tensorCoeffMap (Φ : C ⥤ ModuleCat.{w} S) {f : M →ₗ[S] M'
   · dsimp only
     rw [coe_tensorCoeffMap_app]
     exact h_inj c
-  · dsimp only
-    rw [coe_tensorCoeffMap_app, coe_tensorCoeffMap_app]
-    exact rTensor_exact (Φ.obj c) h_exact h_surj
+  · exact (ShortComplex.exact_iff_forall_function_exact _).1
+      (exact_tensorCoeffMap Φ h_exact h_surj) c
   · dsimp only
     rw [coe_tensorCoeffMap_app]
     exact LinearMap.rTensor_surjective (Φ.obj c) h_surj
-
-/-- If `M → M' → M'' → 0` is exact via `f` and `g`, then `M ⊗ Φ` maps onto the kernel of
-`M' ⊗ Φ → M'' ⊗ Φ`. -/
-lemma epi_kernel_lift_tensorCoeffMap (Φ : C ⥤ ModuleCat.{w} S) {f : M →ₗ[S] M'}
-    {g : M' →ₗ[S] M''} (h_exact : Function.Exact f g) (h_surj : Function.Surjective g)
-    (w : tensorCoeffMap Φ f ≫ tensorCoeffMap Φ g = 0) :
-    Epi (Limits.kernel.lift (tensorCoeffMap Φ g) (tensorCoeffMap Φ f) w) := by
-  let β := tensorCoeffMap Φ g
-  let α' : tensorCoeff Φ M ⟶ Limits.kernel β := Limits.kernel.lift β (tensorCoeffMap Φ f) w
-  have hι (c : C) : Function.Injective ((Limits.kernel.ι β).app c) :=
-    (AddCommGrpCat.mono_iff_injective _).1 inferInstance
-  have hα' (c : C) (x) : (Limits.kernel.ι β).app c (α'.app c x) = (tensorCoeffMap Φ f).app c x := by
-    rw [← NatTrans.comp_app_apply, Limits.kernel.lift_ι]
-  -- By right exactness of `⊗ Φ(c)` the kernel of `β` is the image of `f ⊗ Φ(c)`.
-  have (c : C) : Epi (α'.app c) := (AddCommGrpCat.epi_iff_surjective _).2 fun y ↦ by
-    have hy : β.app c ((Limits.kernel.ι β).app c y) = 0 := by
-      rw [← NatTrans.comp_app_apply, Limits.kernel.condition, NatTrans.app_zero,
-        AddCommGrpCat.zero_apply]
-    rw [coe_tensorCoeffMap_app] at hy
-    obtain ⟨x, hx⟩ := (rTensor_exact (Φ.obj c) h_exact h_surj _).1 hy
-    exact ⟨x, hι c ((hα' c x).trans (by rw [coe_tensorCoeffMap_app]; exact hx))⟩
-  exact NatTrans.epi_of_epi_app α'
 
 section Ext
 
@@ -285,25 +272,6 @@ lemma subsingleton_ext_tensorCoeff_pi
   rw [tensorPush_comp, Subsingleton.elim (tensorPush K Φ n (LinearMap.proj i) x) 0,
     _root_.map_zero]
 
-/-- If `M → M' → M'' → 0` is exact via `f` and `g`, `f ⊗ id` is injective on `M ⊗[S] Φ(c)` for
-every object `c`, and `Extᵐ(K, M'' ⊗ Φ)` is subsingleton whenever `m + 1 = n`, then
-`tensorPush K Φ n f` is injective (unconditionally for `n = 0`). -/
-lemma tensorPush_injective_of_exact (K : C ⥤ AddCommGrpCat.{w}) (Φ : C ⥤ ModuleCat.{w} S)
-    {n : ℕ} {f : M →ₗ[S] M'} {g : M' →ₗ[S] M''} (h_exact : Function.Exact f g)
-    (h_surj : Function.Surjective g) (h_inj : ∀ c : C, Function.Injective (f.rTensor (Φ.obj c)))
-    (h_vanish : ∀ m, m + 1 = n → Subsingleton (Ext.{t} K (tensorCoeff Φ M'') m)) :
-    Function.Injective (tensorPush K Φ n f) := by
-  have hS := shortExact_tensorCoeffMap Φ h_exact h_surj h_inj
-  cases n with
-  | zero =>
-    have := hS.mono_f
-    exact Ext.postcomp_mk₀_injective_of_mono K (tensorCoeffMap Φ f)
-  | succ m =>
-    refine (injective_iff_map_eq_zero _).mpr fun x hx ↦ ?_
-    obtain ⟨z, rfl⟩ := Ext.covariant_sequence_exact₁ K hS x hx rfl
-    have := h_vanish m rfl
-    rw [Subsingleton.elim z 0, Ext.zero_comp]
-
 /-- Let `N` be such that `Extⁿ(N, H) = 0` for all `n` whenever `H` vanishes on the objects
 satisfying `Q`. If `M → M' → M'' → 0` is exact via `f` and `g`, `f ⊗ id` is injective on
 `M ⊗[S] Φ(c)` for every `c` satisfying `Q`, and `Extᵐ(N, M'' ⊗ Φ) = 0` whenever `m + 1 = n`, then
@@ -329,7 +297,7 @@ lemma tensorPush_injective_of_exact_of_forall (N : C ⥤ AddCommGrpCat.{w}) (Φ 
   let α' : tensorCoeff Φ M ⟶ Limits.kernel β := Limits.kernel.lift β α hαβ
   have hα' (c : C) (x) : (Limits.kernel.ι β).app c (α'.app c x) = α.app c x := by
     rw [← NatTrans.comp_app_apply, Limits.kernel.lift_ι]
-  have : Epi α' := epi_kernel_lift_tensorCoeffMap Φ h_exact h_surj hαβ
+  have : Epi α' := (exact_tensorCoeffMap Φ h_exact h_surj).epi_kernelLift
   -- The kernel of `α'` vanishes on `Q`, where `α` is injective.
   have hK := hNQ (Limits.kernel α') (fun c hc ↦ ⟨fun y y' ↦ (AddCommGrpCat.mono_iff_injective _).1
     (inferInstance : Mono ((Limits.kernel.ι α').app c)) <| by
@@ -367,6 +335,19 @@ lemma tensorPush_injective_of_exact_of_forall (N : C ⥤ AddCommGrpCat.{w}) (Φ 
   have : Subsingleton (Ext.{t} N (ShortComplex.kernelSequence α').X₁ n) := hK n
   rw [← hz, Subsingleton.elim z 0]
   exact Ext.zero_comp _ _ _ _ _
+
+/-- If `M → M' → M'' → 0` is exact via `f` and `g`, `f ⊗ id` is injective on `M ⊗[S] Φ(c)` for
+every object `c`, and `Extᵐ(K, M'' ⊗ Φ)` is subsingleton whenever `m + 1 = n`, then
+`tensorPush K Φ n f` is injective (unconditionally for `n = 0`). -/
+lemma tensorPush_injective_of_exact (K : C ⥤ AddCommGrpCat.{w}) (Φ : C ⥤ ModuleCat.{w} S)
+    {n : ℕ} {f : M →ₗ[S] M'} {g : M' →ₗ[S] M''} (h_exact : Function.Exact f g)
+    (h_surj : Function.Surjective g) (h_inj : ∀ c : C, Function.Injective (f.rTensor (Φ.obj c)))
+    (h_vanish : ∀ m, m + 1 = n → Subsingleton (Ext.{t} K (tensorCoeff Φ M'') m)) :
+    Function.Injective (tensorPush K Φ n f) :=
+  tensorPush_injective_of_exact_of_forall K Φ ⊤
+    (fun H hH ↦ TauCeti.subsingleton_ext_of_isZero_right K
+      (Functor.isZero H fun c ↦ AddCommGrpCat.isZero_iff_subsingleton.2 (hH c trivial)))
+    h_exact h_surj (fun c _ ↦ h_inj c) h_vanish
 
 end Ext
 
