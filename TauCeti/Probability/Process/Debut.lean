@@ -31,7 +31,9 @@ projection alone and does not select a point of the set or use an
 optional/predictable section theorem.
 
 When the debut is attained wherever it is finite, its graph consists of the points of the set
-which are not strictly after the debut. For a predictable set this graph is then predictable.
+which are not strictly after the debut. If moreover the set is predictable, time is standard Borel
+with measurable open sets and a second-countable order topology, and the filtration is
+right-continuous with complete trims of an s-finite measure, this graph is predictable.
 
 ## References
 
@@ -105,8 +107,8 @@ theorem debut_eq_of_isLeast {s : Set (ι × Ω)} {ω : Ω} {t : ι}
   le_antisymm (debut_le_of_mem h.1) (le_debut_iff.mpr fun _ hu ↦ WithTop.coe_le_coe.mpr (h.2 hu))
 
 /-- A finite debut of a well-founded time fiber is attained: it is the least element of the
-fiber. This applies in particular to fibers having finitely many points before each time, by
-`Set.IsPWO.of_finite_inter_Iic`. -/
+fiber. This applies in particular to fibers having finitely many points before each of their points,
+by `Set.IsPWO.of_finite_inter_Iic`. -/
 theorem isLeast_of_debut_eq {s : Set (ι × Ω)} {ω : Ω} {t : ι}
     (hs : {u | (u, ω) ∈ s}.IsWF) (h : debut s ω = t) : IsLeast {u | (u, ω) ∈ s} t := by
   have hne : {u | (u, ω) ∈ s}.Nonempty := by

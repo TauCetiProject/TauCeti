@@ -14,15 +14,16 @@ import TauCeti.Order.WellFounded.Set
 
 The successive debuts of a set `E ⊆ ι × Ω` are the random times obtained by taking the debut of
 `E`, then the debut of the part of `E` lying strictly after it, and so on. When the section
-`{t | (t, ω) ∈ E}` has finitely many points before each time, `TauCeti.nthDebut E n ω` is the
-`n`-th point of the section, counted from `0`, or `⊤` when there are at most `n` points. The graphs
-of the successive debuts are then pairwise disjoint and their union is `E`.
+`{t | (t, ω) ∈ E}` has finitely many points before each of its points, `TauCeti.nthDebut E n ω` is
+the `n`-th point of the section, counted from `0`, or `⊤` when there are at most `n` points. The
+graphs of the successive debuts are then pairwise disjoint and their union is `E`. The points of the
+section may accumulate at a time outside the section, as the times `1 - 1 / (n + 1)` do at `1`.
 
 If `E` is progressive and the filtration satisfies the usual conditions, the successive debuts are
 stopping times by the debut theorem. Hence a *thin* set, that is a countable union of progressive
-sets with finitely many points before each time over every outcome, is the disjoint union of the
-graphs of countably many stopping times. If the sets are predictable, so are the graphs. The set of
-jump times of an adapted càdlàg real-valued process indexed by `ℝ≥0` is the typical thin set: the
+sets whose sections have finitely many points before each of their points, is the disjoint union of
+the graphs of countably many stopping times. If the sets are predictable, so are the graphs. The set
+of jump times of an adapted càdlàg real-valued process indexed by `ℝ≥0` is the typical thin set: the
 jumps whose size lies in a given compact subset of `(0, ∞)` do not accumulate at a finite time. A
 consequence is that a thin set is evanescent as soon as it meets the graph of every stopping time in
 an evanescent set.
@@ -38,8 +39,8 @@ the order is assumed.
 * `TauCeti.nthDebut_eq_top_iff`: the `n`-th debut is `⊤` if and only if the section has at most `n`
   points.
 * `TauCeti.iUnion_stochGraph_nthDebut`, `TauCeti.pairwise_disjoint_stochGraph_nthDebut`: the graphs
-  of the successive debuts partition a set with finitely many points before each time over every
-  outcome.
+  of the successive debuts partition a set whose sections have finitely many points before each of
+  their points.
 * `MeasurableSet.isStoppingTime_nthDebut`: the successive debuts of a progressive set are stopping
   times.
 * `MeasurableSet.measurableSet_predictable_stochGraph_nthDebut`: for a predictable set with
@@ -80,8 +81,9 @@ variable {ι Ω : Type*} [ConditionallyCompleteLinearOrderBot ι]
 /-- The `n`-th debut of a set `E ⊆ ι × Ω`: `nthDebut E 0` is the debut of `E`, and
 `nthDebut E (n + 1)` is the debut of the part of `E` lying strictly after `nthDebut E n`.
 
-If the section of `E` over `ω` has finitely many points before each time, `nthDebut E n ω` is the
-`n`-th point of this section, counted from `0`, or `⊤` if the section has at most `n` points. -/
+If the section of `E` over `ω` has finitely many points before each of its points, `nthDebut E n ω`
+is the `n`-th point of this section, counted from `0`, or `⊤` if the section has at most `n`
+points. -/
 noncomputable def nthDebut (E : Set (ι × Ω)) : ℕ → Ω → WithTop ι
   | 0 => debut E
   | n + 1 => debut (E ∩ stochIoo (nthDebut E n) fun _ ↦ ⊤)
@@ -186,31 +188,30 @@ theorem nthDebut_eq_top_iff : nthDebut E n ω = ⊤ ↔ {s | (s, ω) ∈ E}.enca
     rw [← Finset.coe_Iic, encard_coe_eq_coe_finsetCard, Nat.card_Iic] at this
     exact n.not_succ_le_self (by exact_mod_cast this)
 
-/-- If the section of `E` over `ω` has finitely many points before each time, only finitely many
-successive debuts occur before each time. -/
-theorem finite_setOf_nthDebut_le (hE : ∀ b, ({s | (s, ω) ∈ E} ∩ Iic b).Finite) (t : ι) :
-    {n | nthDebut E n ω ≤ t}.Finite := by
-  have hwf : {s | (s, ω) ∈ E}.IsWF := (IsPWO.of_finite_inter_Iic fun b _ ↦ hE b).isWF
+/-- If the section of `E` over `ω` is well-founded and has finitely many points at or before the
+time `t`, only finitely many successive debuts occur at or before `t`. -/
+theorem finite_setOf_nthDebut_le (hE : {s | (s, ω) ∈ E}.IsWF)
+    (ht : ({s | (s, ω) ∈ E} ∩ Iic t).Finite) : {n | nthDebut E n ω ≤ t}.Finite := by
   have hne {n : ℕ} (hn : nthDebut E n ω ≤ t) : nthDebut E n ω ≠ ⊤ :=
     ne_top_of_le_ne_top WithTop.coe_ne_top hn
   refine Finite.of_injOn (f := fun n ↦ nthDebut E n ω) (fun n hn ↦ ?_)
-    ((injOn_nthDebut hwf).mono fun _ ↦ hne) ((hE t).image ((↑) : ι → WithTop ι))
+    ((injOn_nthDebut hE).mono fun _ ↦ hne) (ht.image ((↑) : ι → WithTop ι))
   obtain ⟨s, hs⟩ := WithTop.ne_top_iff_exists.1 (hne hn)
-  exact ⟨s, ⟨mem_of_nthDebut_eq hwf hs.symm, WithTop.coe_le_coe.1 (hs.trans_le hn)⟩, hs⟩
+  exact ⟨s, ⟨mem_of_nthDebut_eq hE hs.symm, WithTop.coe_le_coe.1 (hs.trans_le hn)⟩, hs⟩
 
-/-- If the section of `E` over `ω` has finitely many points before each time, its points are exactly
-the finite successive debuts. -/
-theorem exists_nthDebut_eq_iff (hE : ∀ b, ({s | (s, ω) ∈ E} ∩ Iic b).Finite) :
+/-- If the section of `E` over `ω` has finitely many points before each of its points, these points
+are exactly the finite successive debuts. -/
+theorem exists_nthDebut_eq_iff (hE : ∀ b, (b, ω) ∈ E → ({s | (s, ω) ∈ E} ∩ Iic b).Finite) :
     (∃ n, nthDebut E n ω = t) ↔ (t, ω) ∈ E := by
-  refine ⟨fun ⟨n, hn⟩ ↦ mem_of_nthDebut_eq (IsPWO.of_finite_inter_Iic fun b _ ↦ hE b).isWF hn,
-    fun ht ↦ ?_⟩
+  have hwf : {s | (s, ω) ∈ E}.IsWF := (IsPWO.of_finite_inter_Iic hE).isWF
+  refine ⟨fun ⟨n, hn⟩ ↦ mem_of_nthDebut_eq hwf hn, fun ht ↦ ?_⟩
   by_contra! h
   -- Otherwise all the debuts are strictly before `t`, so infinitely many occur before `t`.
   have hlt (n : ℕ) : nthDebut E n ω < t := by
     induction n with
     | zero => exact (debut_le_of_mem ht).lt_of_ne (h 0)
     | succ n ih => exact (nthDebut_succ_le_of_mem ht ih).lt_of_ne (h _)
-  exact infinite_univ ((finite_setOf_nthDebut_le hE t).subset fun n _ ↦ (hlt n).le)
+  exact infinite_univ ((finite_setOf_nthDebut_le hwf (hE t ht)).subset fun n _ ↦ (hlt n).le)
 
 /-! ### Graphs of the successive debuts -/
 
@@ -227,9 +228,10 @@ theorem pairwise_disjoint_stochGraph_nthDebut (hE : ∀ ω, {s | (s, ω) ∈ E}.
   rw [mem_stochGraph] at hn hm
   exact (nthDebut_lt_of_lt (hE p.2) hnm (hn ▸ WithTop.coe_ne_top)).ne (hn.symm.trans hm)
 
-/-- If the sections of `E` have finitely many points before each time, `E` is the union of the
-graphs of its successive debuts. -/
-theorem iUnion_stochGraph_nthDebut (hE : ∀ ω b, ({s | (s, ω) ∈ E} ∩ Iic b).Finite) :
+/-- If the sections of `E` have finitely many points before each of their points, `E` is the union
+of the graphs of its successive debuts. -/
+theorem iUnion_stochGraph_nthDebut
+    (hE : ∀ ω b, (b, ω) ∈ E → ({s | (s, ω) ∈ E} ∩ Iic b).Finite) :
     ⋃ n, stochGraph (nthDebut E n) = E := by
   ext p
   simp only [mem_iUnion, mem_stochGraph, eq_comm (a := (p.1 : WithTop ι)),
@@ -251,36 +253,40 @@ theorem pairwise_disjoint_stochGraph_nthDebut_prod (hF_disj : Pairwise (Disjoint
   · exact (hF_disj hkl).mono (stochGraph_nthDebut_subset (hF k) n)
       (stochGraph_nthDebut_subset (hF l) m)
 
-/-- For sets whose sections have finitely many points before each time, the graphs of all their
-successive debuts exhaust their union. -/
-theorem iUnion_stochGraph_nthDebut_prod (hF : ∀ k ω b, ({s | (s, ω) ∈ F k} ∩ Iic b).Finite) :
+/-- For sets whose sections have finitely many points before each of their points, the graphs of all
+their successive debuts exhaust their union. -/
+theorem iUnion_stochGraph_nthDebut_prod
+    (hF : ∀ k ω b, (b, ω) ∈ F k → ({s | (s, ω) ∈ F k} ∩ Iic b).Finite) :
     ⋃ p : κ × ℕ, stochGraph (nthDebut (F p.1) p.2) = ⋃ k, F k := by
   rw [iUnion_prod']
   exact iUnion_congr fun k ↦ iUnion_stochGraph_nthDebut (hF k)
 
 /-- A countable union of measurable sets, for some σ-algebra on time × sample space, whose sections
-have finitely many points before each time is the disjoint union of the graphs of a sequence of
-random times, each of them a successive debut of a set of the same kind. -/
+have finitely many points before each of their points is the disjoint union of the graphs of a
+sequence of random times, each of them a successive debut of a set of the same kind. -/
 private theorem exists_seq_iUnion_stochGraph_eq [Countable κ] {m' : MeasurableSpace (ι × Ω)}
     {p : (Ω → WithTop ι) → Prop}
-    (hp : ∀ G : Set (ι × Ω), MeasurableSet[m'] G → (∀ ω b, ({s | (s, ω) ∈ G} ∩ Iic b).Finite) →
-      ∀ n, p (nthDebut G n))
-    (hF : ∀ k, MeasurableSet[m'] (F k)) (hF_fin : ∀ k ω b, ({s | (s, ω) ∈ F k} ∩ Iic b).Finite) :
+    (hp : ∀ G : Set (ι × Ω), MeasurableSet[m'] G →
+      (∀ ω b, (b, ω) ∈ G → ({s | (s, ω) ∈ G} ∩ Iic b).Finite) → ∀ n, p (nthDebut G n))
+    (hF : ∀ k, MeasurableSet[m'] (F k))
+    (hF_fin : ∀ k ω b, (b, ω) ∈ F k → ({s | (s, ω) ∈ F k} ∩ Iic b).Finite) :
     ∃ T : ℕ → Ω → WithTop ι, (∀ n, p (T n)) ∧ Pairwise (Disjoint on fun n ↦ stochGraph (T n)) ∧
       ⋃ n, stochGraph (T n) = ⋃ k, F k := by
   -- Enumerate the family by `ℕ`, then make it disjoint.
   obtain ⟨G, hG, hG_fin, hGF⟩ : ∃ G : ℕ → Set (ι × Ω), (∀ k, MeasurableSet[m'] (G k)) ∧
-      (∀ k ω b, ({s | (s, ω) ∈ G k} ∩ Iic b).Finite) ∧ ⋃ k, G k = ⋃ k, F k := by
+      (∀ k ω b, (b, ω) ∈ G k → ({s | (s, ω) ∈ G k} ∩ Iic b).Finite) ∧ ⋃ k, G k = ⋃ k, F k := by
     rcases isEmpty_or_nonempty κ with hκ | hκ
     · exact ⟨fun _ ↦ ∅, fun _ ↦ MeasurableSet.empty, by simp, by simp⟩
     · obtain ⟨f, hf⟩ := exists_surjective_nat κ
       exact ⟨fun n ↦ F (f n), fun n ↦ hF _, fun n ↦ hF_fin _, hf.iUnion_comp F⟩
-  have hD_fin (k : ℕ) (ω : Ω) (b : ι) : ({s | (s, ω) ∈ disjointed G k} ∩ Iic b).Finite :=
-    (hG_fin k ω b).subset (inter_subset_inter_left _ fun _ hs ↦ disjointed_subset G k hs)
+  have hD_fin (k : ℕ) (ω : Ω) (b : ι) (hb : (b, ω) ∈ disjointed G k) :
+      ({s | (s, ω) ∈ disjointed G k} ∩ Iic b).Finite :=
+    (hG_fin k ω b (disjointed_subset G k hb)).subset
+      (inter_subset_inter_left _ fun _ hs ↦ disjointed_subset G k hs)
   refine ⟨fun n ↦ nthDebut (disjointed G (Nat.pairEquiv.symm n).1) (Nat.pairEquiv.symm n).2,
     fun n ↦ hp _ (MeasurableSet.disjointed hG _) (hD_fin _) _,
     (pairwise_disjoint_stochGraph_nthDebut_prod (disjoint_disjointed G) fun k ω ↦
-      (IsPWO.of_finite_inter_Iic fun b _ ↦ hD_fin k ω b).isWF).comp_of_injective
+      (IsPWO.of_finite_inter_Iic (hD_fin k ω)).isWF).comp_of_injective
         Nat.pairEquiv.symm.injective, ?_⟩
   rw [← hGF, ← iUnion_disjointed (f := G), ← iUnion_stochGraph_nthDebut_prod hD_fin]
   exact Nat.pairEquiv.symm.surjective.iUnion_comp
@@ -343,26 +349,26 @@ variable {ι Ω κ : Type*} [ConditionallyCompleteLinearOrderBot ι] [Topologica
   [StandardBorelSpace ι] {mΩ : MeasurableSpace Ω} {ℱ : Filtration ι mΩ} [Countable κ]
   {F : κ → Set (ι × Ω)}
 
-/-- **Exhaustion of a thin set by stopping times.** A countable union of progressive sets, each with
-finitely many points before each time over every outcome, is the disjoint union of the graphs of
-countably many stopping times, for a right-continuous filtration with complete trims of an s-finite
-measure `P`, in particular under `ℱ.IsComplete P`. -/
+/-- **Exhaustion of a thin set by stopping times.** A countable union of progressive sets whose
+sections have finitely many points before each of their points is the disjoint union of the graphs
+of countably many stopping times, for a right-continuous filtration with complete trims of an
+s-finite measure `P`, in particular under `ℱ.IsComplete P`. -/
 theorem exists_isStoppingTime_iUnion_stochGraph_eq (P : Measure Ω) [SFinite P]
     [ℱ.IsRightContinuous] [∀ t, (P.trim (ℱ.le t)).IsComplete]
     (hF : ∀ k, MeasurableSet[ℱ.progressive] (F k))
-    (hF_fin : ∀ k ω b, ({s | (s, ω) ∈ F k} ∩ Iic b).Finite) :
+    (hF_fin : ∀ k ω b, (b, ω) ∈ F k → ({s | (s, ω) ∈ F k} ∩ Iic b).Finite) :
     ∃ T : ℕ → Ω → WithTop ι, (∀ n, IsStoppingTime ℱ (T n)) ∧
       Pairwise (Disjoint on fun n ↦ stochGraph (T n)) ∧ ⋃ n, stochGraph (T n) = ⋃ k, F k :=
   exists_seq_iUnion_stochGraph_eq (fun _ hG _ ↦ hG.isStoppingTime_nthDebut P) hF hF_fin
 
-/-- **Exhaustion of a predictable thin set.** A countable union of predictable sets, each with
-finitely many points before each time over every outcome, is the disjoint union of the graphs of
-countably many stopping times whose graphs are predictable, for a right-continuous filtration with
-complete trims of an s-finite measure `P`, in particular under `ℱ.IsComplete P`. -/
+/-- **Exhaustion of a predictable thin set.** A countable union of predictable sets whose
+sections have finitely many points before each of their points is the disjoint union of the graphs
+of countably many stopping times whose graphs are predictable, for a right-continuous filtration
+with complete trims of an s-finite measure `P`, in particular under `ℱ.IsComplete P`. -/
 theorem exists_isStoppingTime_predictable_iUnion_stochGraph_eq (P : Measure Ω) [SFinite P]
     [ℱ.IsRightContinuous] [∀ t, (P.trim (ℱ.le t)).IsComplete]
     (hF : ∀ k, MeasurableSet[ℱ.predictable] (F k))
-    (hF_fin : ∀ k ω b, ({s | (s, ω) ∈ F k} ∩ Iic b).Finite) :
+    (hF_fin : ∀ k ω b, (b, ω) ∈ F k → ({s | (s, ω) ∈ F k} ∩ Iic b).Finite) :
     ∃ T : ℕ → Ω → WithTop ι,
       (∀ n, IsStoppingTime ℱ (T n) ∧ MeasurableSet[ℱ.predictable] (stochGraph (T n))) ∧
       Pairwise (Disjoint on fun n ↦ stochGraph (T n)) ∧ ⋃ n, stochGraph (T n) = ⋃ k, F k :=
@@ -370,17 +376,17 @@ theorem exists_isStoppingTime_predictable_iUnion_stochGraph_eq (P : Measure Ω) 
     (p := fun τ ↦ IsStoppingTime ℱ τ ∧ MeasurableSet[ℱ.predictable] (stochGraph τ))
     (fun _ hG hG_fin n ↦ ⟨(ℱ.predictable_le_progressive _ hG).isStoppingTime_nthDebut P n,
       hG.measurableSet_predictable_stochGraph_nthDebut
-        (fun ω ↦ (IsPWO.of_finite_inter_Iic fun b _ ↦ hG_fin ω b).isWF) P n⟩) hF hF_fin
+        (fun ω ↦ (IsPWO.of_finite_inter_Iic (hG_fin ω)).isWF) P n⟩) hF hF_fin
 
-/-- **Thin sets are determined by stopping times.** A countable union of progressive sets, each with
-finitely many points before each time over every outcome, is evanescent (its projection on the
+/-- **Thin sets are determined by stopping times.** A countable union of progressive sets whose
+sections have finitely many points before each of their points is evanescent (its projection on the
 sample space is null) if and only if its intersection with the graph of every stopping time is. The
 filtration is right-continuous with complete trims of the s-finite measure `P`, in particular
 under `ℱ.IsComplete P`. -/
 theorem measure_snd_image_iUnion_eq_zero_iff (P : Measure Ω) [SFinite P]
     [ℱ.IsRightContinuous] [∀ t, (P.trim (ℱ.le t)).IsComplete]
     (hF : ∀ k, MeasurableSet[ℱ.progressive] (F k))
-    (hF_fin : ∀ k ω b, ({s | (s, ω) ∈ F k} ∩ Iic b).Finite) :
+    (hF_fin : ∀ k ω b, (b, ω) ∈ F k → ({s | (s, ω) ∈ F k} ∩ Iic b).Finite) :
     P (Prod.snd '' ⋃ k, F k) = 0 ↔
       ∀ τ : Ω → WithTop ι, IsStoppingTime ℱ τ →
         P (Prod.snd '' (stochGraph τ ∩ ⋃ k, F k)) = 0 := by
