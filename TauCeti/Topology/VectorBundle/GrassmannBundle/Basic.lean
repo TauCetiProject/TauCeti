@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import TauCeti.Topology.Grassmannian.StarProjection.Basic
 public import TauCeti.Topology.VectorBundle.OrthonormalFrame.Hom
 import TauCeti.Topology.FiberBundle.Proper
+import TauCeti.Topology.Maps.Proper.LocallyCompact
 
 /-!
 # The Grassmann bundle of a Riemannian vector bundle in projection form
@@ -327,14 +328,10 @@ instance compactSpace [CompactSpace B] (k : ℕ) : CompactSpace (grassmannBundle
   ⟨by simpa using (isProperMap_proj F E k).isCompact_preimage isCompact_univ⟩
 
 /-- Over a weakly locally compact base, the Grassmann bundle of a finite-rank real vector bundle
-with continuous fibre norm is weakly locally compact: the preimage of a compact neighbourhood of
-the base point is a compact neighbourhood. -/
+with continuous fibre norm is weakly locally compact, since its projection is proper. -/
 instance weaklyLocallyCompactSpace [WeaklyLocallyCompactSpace B] (k : ℕ) :
-    WeaklyLocallyCompactSpace (grassmannBundle F E k) where
-  exists_compact_mem_nhds p := by
-    obtain ⟨K, hK, hKp⟩ := exists_compact_mem_nhds (proj p)
-    exact ⟨proj ⁻¹' K, (isProperMap_proj F E k).isCompact_preimage hK,
-      continuous_proj.continuousAt.preimage_mem_nhds hKp⟩
+    WeaklyLocallyCompactSpace (grassmannBundle F E k) :=
+  (isProperMap_proj F E k).weaklyLocallyCompactSpace
 
 end grassmannBundle
 
