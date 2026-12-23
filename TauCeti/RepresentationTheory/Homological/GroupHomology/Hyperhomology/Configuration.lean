@@ -54,6 +54,9 @@ vanishes.
 * `groupHomologyToCoinvariants_zero_comp_homologyZeroCoinvariantsAugmentation` and
   `isIso_groupHomologyToCoinvariants_zero`, in the namespace `TauCeti.configurationComplex`: the
   map in degree `0`.
+* `TauCeti.configurationComplex.homologyZeroCoinvariantsAugmentation_apply`: for nonempty `X`, the
+  augmentation `H_0(C_*(X)_G) ⟶ k_G` is the isomorphism
+  `TauCeti.configurationComplex.coinvariantsHomologyZeroEquiv` with `k` followed by `k → k_G`.
 
 ## References
 
@@ -138,6 +141,39 @@ lemma pOpcycles_comp_homologyZeroCoinvariantsAugmentation :
   simp only [Functor.comp_obj, isoHomologyι_inv_hom_id_assoc,
     pOpcycles_singleObjOpcyclesSelfIso_inv]
   simp
+
+/-- The augmentation `H_0(C_*(X)_G) ⟶ k_G` is the isomorphism `H_0(C_*(X)_G) ≃ k` of
+`configurationComplex.coinvariantsHomologyZeroEquiv` followed by the projection `k → k_G`. -/
+lemma homologyZeroCoinvariantsAugmentation_apply [Nonempty X]
+    (x : (coinvariants k G X).homology 0) :
+    (homologyZeroCoinvariantsAugmentation k G X).hom x =
+      Representation.Coinvariants.mk (Rep.trivial k G k).ρ
+        (coinvariantsHomologyZeroEquiv k G X x) := by
+  obtain ⟨z, rfl⟩ := (coinvariants k G X).moduleCatKerHomologyClass_surjective
+    ChainComplex.next_nat_zero x
+  have h : (coinvariants k G X).homologyπ 0 ≫ homologyZeroCoinvariantsAugmentation k G X =
+      (coinvariants k G X).iCycles 0 ≫ (Rep.coinvariantsFunctor k G).map
+        (eqToHom (configurationComplex_X k G X 0) ≫ permutationAugmentation k G (Fin 1 ↪ X)) := by
+    have hπ (K : ChainComplex (ModuleCat k) ℕ) {M : ModuleCat k} (f : K.homology 0 ⟶ M) :
+        K.homologyπ 0 ≫ f = K.iCycles 0 ≫ K.pOpcycles 0 ≫ K.isoHomologyι₀.inv ≫ f := by
+      rw [← homology_π_ι_assoc]
+      simp
+    exact (hπ _ _).trans
+      (congrArg _ (pOpcycles_comp_homologyZeroCoinvariantsAugmentation k G X))
+  have hw : ((Rep.coinvariantsFunctor k G).map (eqToHom (configurationComplex_X k G X 0) ≫
+      permutationAugmentation k G (Fin 1 ↪ X))).hom =
+      Representation.Coinvariants.mk (Rep.trivial k G k).ρ ∘ₗ
+        coinvariantsDesc G (fun _ ↦ (1 : k)) (fun _ _ ↦ rfl) := by
+    refine coinvariants_X_hom_ext fun w ↦ ?_
+    rw [LinearMap.comp_apply, coinvariantsDesc_coinvariantsWord, coinvariantsWord_def,
+      ← LinearMap.comp_apply, ← ModuleCat.hom_comp, ← Functor.map_comp, eqToHom_trans_assoc,
+      eqToHom_refl, Category.id_comp, Rep.coinvariantsFunctor_map_hom,
+      Representation.Coinvariants.map_mk]
+    exact congrArg _ ((permutationAugmentation_apply k G _ _).trans
+      (by rw [← MonoidAlgebra.basis_apply, Module.Basis.sumCoords_self_apply]))
+  rw [coinvariantsHomologyZeroEquiv_moduleCatKerHomologyClass, moduleCatKerHomologyClass_apply,
+    ← LinearMap.comp_apply, ← ModuleCat.hom_comp, h, ModuleCat.hom_comp, hw, LinearMap.comp_apply,
+    LinearMap.comp_apply, iCycles_moduleCatCyclesMk]
 
 /-- The map to coinvariants in degree `0`, followed by the augmentation of `H_0(C_*(X)_G)`, is the
 augmentation `H_0(G; C_*(X)) ⟶ H_0(G, k)`, up to the canonical isomorphism `H_0(G, k) ≅ k_G`. -/

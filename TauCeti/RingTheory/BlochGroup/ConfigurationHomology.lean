@@ -40,18 +40,20 @@ configurations.
 
 * `TauCeti.configurationCrossRatio k F`: the linear map from the coinvariants of the quadruples to
   `k ⊗[ℤ] P(F)` sending the class of a quadruple to the symbol of its cross-ratio.
-* `TauCeti.configurationHomologyEquivTensorPreBloch k F`: the isomorphism from the homology in
-  degree three to `k ⊗[ℤ] P(F)`.
-* `TauCeti.configurationHomologyEquivPreBloch F`: its integral form, with values in `P(F)`.
+* `TauCeti.configurationComplex.coinvariantsHomologyThreeEquivTensorPreBloch k F`: the isomorphism
+  from the homology of the coinvariants in degree three to `k ⊗[ℤ] P(F)`.
+* `TauCeti.configurationComplex.coinvariantsHomologyThreeEquivPreBloch F`: its integral form, with
+  values in `P(F)`.
 
 ## Main results
 
 * `TauCeti.configurationComplex.coinvariants_projectivization_exactAt`: the coinvariants are exact
   in degrees one and two. In degree zero, the homology is computed by
   `TauCeti.configurationComplex.coinvariantsHomologyZeroEquiv`.
-* `TauCeti.configurationHomologyEquivPreBloch_moduleCatKerHomologyClass`,
-  `TauCeti.configurationHomologyEquivPreBloch_symm_preBlochSymbol`: the isomorphism on the class of
-  a cycle, and its inverse on a symbol.
+* `coinvariantsHomologyThreeEquivPreBloch_moduleCatKerHomologyClass` and
+  `coinvariantsHomologyThreeEquivPreBloch_symm_preBlochSymbol`, in the namespace
+  `TauCeti.configurationComplex`: the isomorphism on the class of a cycle, and its inverse on a
+  symbol.
 
 ## References
 
@@ -204,42 +206,44 @@ private def quotientEquivTensorPreBloch :
     (Submodule.linearMap_qext _ (coinvariants_X_hom_ext fun s ↦ by
       simp [preBlochToQuotient_tmul_preBlochSymbol, symbolClass_crossRatio]))
 
+namespace configurationComplex
+
 /-- **The homology of the configurations of the projective line in degree three** (Weibel, K-book,
 Lemma VI.5.6), with coefficients in a commutative ring `k`: the homology in degree three of the
 coinvariants under `GL₂(F)` of the complex of ordered configurations is `k ⊗[ℤ] P(F)`, by the
 isomorphism sending the class of a quadruple of points to the symbol of its cross-ratio. -/
-def configurationHomologyEquivTensorPreBloch :
+def coinvariantsHomologyThreeEquivTensorPreBloch :
     (coinvariants k (GL (Fin 2) F) (ℙ F (Fin 2 → F))).homology 3 ≃ₗ[k] k ⊗[ℤ] preBloch F :=
   (coinvariants k (GL (Fin 2) F) (ℙ F (Fin 2 → F))).homologyLinearEquivQuotOfOutgoingDEqZero
       (i := 4) (k := 2) (by simp) (by simp) (coinvariants_d_eq_zero k _ _ (by decide) 2) ≪≫ₗ
     quotientEquivTensorPreBloch k F
 
-/-- The isomorphism `configurationHomologyEquivTensorPreBloch` sends the homology class of a cycle
-`z` to `configurationCrossRatio k F z`. -/
+/-- The isomorphism `configurationComplex.coinvariantsHomologyThreeEquivTensorPreBloch` sends the
+homology class of a cycle `z` to `configurationCrossRatio k F z`. -/
 @[simp]
-theorem configurationHomologyEquivTensorPreBloch_moduleCatKerHomologyClass {m : ℕ}
+theorem coinvariantsHomologyThreeEquivTensorPreBloch_moduleCatKerHomologyClass {m : ℕ}
     (hm : (ComplexShape.down ℕ).next 3 = m)
     (z : LinearMap.ker ((coinvariants k (GL (Fin 2) F) (ℙ F (Fin 2 → F))).d 3 m).hom) :
-    configurationHomologyEquivTensorPreBloch k F
+    coinvariantsHomologyThreeEquivTensorPreBloch k F
         ((coinvariants k (GL (Fin 2) F) (ℙ F (Fin 2 → F))).moduleCatKerHomologyClass hm z) =
       configurationCrossRatio k F z := by
   obtain rfl : 2 = m := by simpa using hm
-  rw [configurationHomologyEquivTensorPreBloch, LinearEquiv.trans_apply,
+  rw [coinvariantsHomologyThreeEquivTensorPreBloch, LinearEquiv.trans_apply,
     HomologicalComplex.homologyLinearEquivQuotOfOutgoingDEqZero_moduleCatKerHomologyClass]
   exact Submodule.liftQ_apply _ _ _
 
-/-- The inverse of `configurationHomologyEquivTensorPreBloch` sends `r ⊗ₜ [x]` to `r` times the
-homology class of the quadruple `(0, ∞, 1, x)`. -/
+/-- The inverse of `configurationComplex.coinvariantsHomologyThreeEquivTensorPreBloch` sends
+`r ⊗ₜ [x]` to `r` times the homology class of the quadruple `(0, ∞, 1, x)`. -/
 @[simp]
-theorem configurationHomologyEquivTensorPreBloch_symm_tmul_preBlochSymbol
+theorem coinvariantsHomologyThreeEquivTensorPreBloch_symm_tmul_preBlochSymbol
     (r : k) (x : ({0, 1}ᶜ : Set F)) :
-    (configurationHomologyEquivTensorPreBloch k F).symm (r ⊗ₜ preBlochSymbol (x : F)) =
+    (coinvariantsHomologyThreeEquivTensorPreBloch k F).symm (r ⊗ₜ preBlochSymbol (x : F)) =
       r • (coinvariants k (GL (Fin 2) F) (ℙ F (Fin 2 → F))).moduleCatKerHomologyClass
         (ChainComplex.next_nat_succ 2)
         ⟨coinvariantsWord k (GL (Fin 2) F) (zeroInftyOneEmbedding x),
           coinvariantsWord_mem_ker_d k (n := 3) (by decide) _ 2⟩ := by
   rw [LinearEquiv.symm_apply_eq, map_smul,
-    configurationHomologyEquivTensorPreBloch_moduleCatKerHomologyClass]
+    coinvariantsHomologyThreeEquivTensorPreBloch_moduleCatKerHomologyClass]
   simp [TensorProduct.smul_tmul']
 
 /-- **The pre-Bloch group is the third homology of the configurations of the projective line**
@@ -247,32 +251,34 @@ theorem configurationHomologyEquivTensorPreBloch_symm_tmul_preBlochSymbol
 coinvariants under `GL₂(F)` of the complex of ordered configurations of points of the projective
 line is `P(F)`, by the isomorphism sending the class of a quadruple of points to the symbol of its
 cross-ratio. -/
-def configurationHomologyEquivPreBloch :
+def coinvariantsHomologyThreeEquivPreBloch :
     (coinvariants ℤ (GL (Fin 2) F) (ℙ F (Fin 2 → F))).homology 3 ≃ₗ[ℤ] preBloch F :=
-  configurationHomologyEquivTensorPreBloch ℤ F ≪≫ₗ TensorProduct.lid ℤ (preBloch F)
+  coinvariantsHomologyThreeEquivTensorPreBloch ℤ F ≪≫ₗ TensorProduct.lid ℤ (preBloch F)
 
-/-- The isomorphism `configurationHomologyEquivPreBloch` sends the homology class of a cycle `z` to
-the image of `configurationCrossRatio ℤ F z` in `P(F)`. -/
+/-- The isomorphism `configurationComplex.coinvariantsHomologyThreeEquivPreBloch` sends the homology
+class of a cycle `z` to the image of `configurationCrossRatio ℤ F z` in `P(F)`. -/
 @[simp]
-theorem configurationHomologyEquivPreBloch_moduleCatKerHomologyClass {m : ℕ}
+theorem coinvariantsHomologyThreeEquivPreBloch_moduleCatKerHomologyClass {m : ℕ}
     (hm : (ComplexShape.down ℕ).next 3 = m)
     (z : LinearMap.ker ((coinvariants ℤ (GL (Fin 2) F) (ℙ F (Fin 2 → F))).d 3 m).hom) :
-    configurationHomologyEquivPreBloch F
+    coinvariantsHomologyThreeEquivPreBloch F
         ((coinvariants ℤ (GL (Fin 2) F) (ℙ F (Fin 2 → F))).moduleCatKerHomologyClass hm z) =
       TensorProduct.lid ℤ (preBloch F) (configurationCrossRatio ℤ F z) := by
-  rw [configurationHomologyEquivPreBloch, LinearEquiv.trans_apply,
-    configurationHomologyEquivTensorPreBloch_moduleCatKerHomologyClass]
+  rw [coinvariantsHomologyThreeEquivPreBloch, LinearEquiv.trans_apply,
+    coinvariantsHomologyThreeEquivTensorPreBloch_moduleCatKerHomologyClass]
 
-/-- The inverse of `configurationHomologyEquivPreBloch` sends the symbol `[x]` to the homology class
-of the quadruple `(0, ∞, 1, x)`. -/
+/-- The inverse of `configurationComplex.coinvariantsHomologyThreeEquivPreBloch` sends the symbol
+`[x]` to the homology class of the quadruple `(0, ∞, 1, x)`. -/
 @[simp]
-theorem configurationHomologyEquivPreBloch_symm_preBlochSymbol (x : ({0, 1}ᶜ : Set F)) :
-    (configurationHomologyEquivPreBloch F).symm (preBlochSymbol (x : F)) =
+theorem coinvariantsHomologyThreeEquivPreBloch_symm_preBlochSymbol (x : ({0, 1}ᶜ : Set F)) :
+    (coinvariantsHomologyThreeEquivPreBloch F).symm (preBlochSymbol (x : F)) =
       (coinvariants ℤ (GL (Fin 2) F) (ℙ F (Fin 2 → F))).moduleCatKerHomologyClass
         (ChainComplex.next_nat_succ 2)
         ⟨coinvariantsWord ℤ (GL (Fin 2) F) (zeroInftyOneEmbedding x),
           coinvariantsWord_mem_ker_d ℤ (n := 3) (by decide) _ 2⟩ := by
   rw [LinearEquiv.symm_apply_eq]
   simp
+
+end configurationComplex
 
 end TauCeti
