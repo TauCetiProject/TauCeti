@@ -111,8 +111,8 @@ theorem isNilpotent_toEnd_of_disjoint_restrictedRootSpace_zero
   set 𝔰 := supOfLieMem 𝔞 𝔫 hab h
   have : IsSolvable 𝔰 :=
     isSolvable_supOfLieMem_of_disjoint_restrictedRootSpace_zero hspan h h0 hab
-  let H' : 𝔰 := ⟨H, (mem_supOfLieMem hab h).2 (Submodule.mem_sup_left hH)⟩
-  let y' : 𝔰 := ⟨y, (mem_supOfLieMem hab h).2 (Submodule.mem_sup_right hy)⟩
+  let H' : 𝔰 := ⟨H, le_supOfLieMem_left hab h hH⟩
+  let y' : 𝔰 := ⟨y, le_supOfLieMem_right hab h hy⟩
   have hmem : ⁅H', y'⁆ ∈ ⁅(⊤ : LieIdeal K 𝔰), (⊤ : LieIdeal K 𝔰)⁆ :=
     LieSubmodule.lie_mem_lie (LieSubmodule.mem_top _) (LieSubmodule.mem_top _)
   have hnil := LieIdeal.isNilpotent_toEnd_of_mem_lie_solvable ⊤ V hmem

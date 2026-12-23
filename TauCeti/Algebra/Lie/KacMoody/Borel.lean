@@ -79,11 +79,11 @@ theorem mem_borelSubalgebra_iff {z : PresentedLieAlgebra R} :
 
 /-- The Cartan subalgebra lies in the positive Borel subalgebra. -/
 theorem cartanSubalgebra_le_borelSubalgebra : cartanSubalgebra R ≤ borelSubalgebra R :=
-  fun _ hx => (LieSubalgebra.mem_supOfLieMem _ _).2 (Submodule.mem_sup_left hx)
+  LieSubalgebra.le_supOfLieMem_left _ _
 
 /-- The positive subalgebra lies in the positive Borel subalgebra. -/
 theorem positiveSubalgebra_le_borelSubalgebra : positiveSubalgebra R ≤ borelSubalgebra R :=
-  fun _ hx => (LieSubalgebra.mem_supOfLieMem _ _).2 (Submodule.mem_sup_right hx)
+  LieSubalgebra.le_supOfLieMem_right _ _
 
 /-- The Borel subalgebra is also the join in the lattice of Lie subalgebras. -/
 theorem borelSubalgebra_eq_sup :

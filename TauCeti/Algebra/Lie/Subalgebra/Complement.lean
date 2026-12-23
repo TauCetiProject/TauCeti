@@ -66,6 +66,14 @@ theorem toSubmodule_supOfLieMem : (supOfLieMem 𝔞 𝔫 hab h).toSubmodule = �
 theorem mem_supOfLieMem {x : L} : x ∈ supOfLieMem 𝔞 𝔫 hab h ↔ x ∈ 𝔞 ⊔ 𝔫.toSubmodule := by
   rw [← mem_toSubmodule, toSubmodule_supOfLieMem]
 
+/-- `𝔞` is contained in `𝔞 + 𝔫`. -/
+theorem le_supOfLieMem_left : 𝔞 ≤ (supOfLieMem 𝔞 𝔫 hab h).toSubmodule :=
+  le_sup_left.trans_eq (toSubmodule_supOfLieMem hab h).symm
+
+/-- `𝔫` is contained in `𝔞 + 𝔫`. -/
+theorem le_supOfLieMem_right : 𝔫 ≤ supOfLieMem 𝔞 𝔫 hab h :=
+  fun _ hx ↦ (mem_supOfLieMem hab h).2 (Submodule.mem_sup_right hx)
+
 /-- `𝔞 + 𝔫` is the smallest Lie subalgebra containing `𝔞` and `𝔫`. -/
 @[simp]
 theorem supOfLieMem_le_iff {C : LieSubalgebra R L} :
