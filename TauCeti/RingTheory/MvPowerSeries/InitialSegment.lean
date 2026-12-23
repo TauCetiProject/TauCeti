@@ -9,6 +9,7 @@ public import Mathlib.Data.Fin.Embedding
 public import Mathlib.RingTheory.MvPowerSeries.Rename
 import TauCeti.Algebra.Algebra.Hom.Pi
 import TauCeti.Data.Finsupp.Fin
+import TauCeti.Data.Finsupp.Sum
 
 /-!
 # Power series in the variables `ℕ` as a limit over the initial segments
@@ -35,6 +36,8 @@ alphabets `Fin d`.
 
 * `MvPowerSeries.ext_killCompl_finValEmbedding`: a series in the variables `ℕ` is determined by
   its restrictions to the initial segments `Fin d`.
+* `MvPowerSeries.ext_killCompl_sumMap_finValEmbedding`: a series in the variables `ℕ ⊕ ℕ` is
+  determined by its restrictions to the pairs of initial segments `Fin d ⊕ Fin e`.
 * `MvPowerSeries.exists_forall_killCompl_finValEmbedding_eq`: every compatible family of series in
   the variables `Fin d` consists of the restrictions of a series in the variables `ℕ`.
 * `MvPowerSeries.killCompl_liftFin`: setting the variables `x_d, x_(d+1), …` to zero in the lift
@@ -59,6 +62,21 @@ theorem ext_killCompl_finValEmbedding {p q : MvPowerSeries ℕ R}
   ext s
   obtain ⟨d, t, rfl⟩ := Finsupp.exists_embDomain_finValEmbedding_eq s
   rw [← coeff_killCompl, ← coeff_killCompl, h]
+
+/-- **A power series in two alphabets indexed by `ℕ` is determined by its restrictions to finitely
+many variables**: two series in the variables `ℕ ⊕ ℕ` are equal if, for all `d` and `e`, they agree
+once all but the first `d` variables of the first alphabet and the first `e` variables of the second
+are set to zero. -/
+theorem ext_killCompl_sumMap_finValEmbedding {p q : MvPowerSeries (ℕ ⊕ ℕ) R}
+    (h : ∀ d e, killCompl ((Fin.valEmbedding (n := d)).sumMap (Fin.valEmbedding (n := e))) p =
+      killCompl (Fin.valEmbedding.sumMap Fin.valEmbedding) q) :
+    p = q := by
+  ext v
+  obtain ⟨⟨s, t⟩, rfl⟩ := sumFinsuppEquivProdFinsupp.symm.surjective v
+  obtain ⟨d, s, rfl⟩ := exists_embDomain_finValEmbedding_eq s
+  obtain ⟨e, t, rfl⟩ := exists_embDomain_finValEmbedding_eq t
+  simpa only [coeff_killCompl, embDomain_sumMap_sumElim, sumFinsuppEquivProdFinsupp_symm_apply]
+    using congrArg (coeff (s.sumElim t)) (h d e)
 
 /-- **Every compatible family of power series in the variables `Fin d` comes from a power series in
 the variables `ℕ`.** If setting the variables `x_d, …, x_(e-1)` to zero turns `p e` into `p d` for
