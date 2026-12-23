@@ -10,7 +10,7 @@ public import TauCeti.Analysis.Optimization.GradientDescent.Basic
 public import TauCeti.Analysis.Optimization.LipschitzSmooth
 public import TauCeti.Analysis.Optimization.ProximalMap.Basic
 import TauCeti.Analysis.Convex.Strong
-import TauCeti.Analysis.Optimization.ConvexSmooth
+import TauCeti.Analysis.InnerProductSpace.CompleteSquare
 
 /-!
 # The fundamental inequality of the proximal gradient step
@@ -24,9 +24,10 @@ inequality** of proximal gradient descent (Beck 2017, Theorem 10.16, there with 
 
 for every `y` and every `x` in the effective domain of `g`, with `F` evaluated through the real
 values of `g` there. It is the sum of the quadratic upper bound of `f` at `y`, the strong
-convexity of `f` at `y`, and the subgradient inequality of `g` at `p` for the subgradient
-`η⁻¹ • (y - η • ∇f y - p)` that characterizes the proximal point. It is the descent inequality
-used by the convergence proofs of proximal gradient methods, for instance FISTA.
+convexity of `f` at `y`, and the quadratic growth `TauCeti.apply_prox_add_le` of the penalized
+function `u ↦ g u + ‖u - gradientStep f η y‖ ^ 2 / (2 * η)` at its minimizer `p`. It is the
+descent inequality used by the convergence proofs of proximal gradient methods, for instance
+FISTA.
 
 ## Main statements
 
@@ -63,27 +64,27 @@ theorem _root_.StrongConvexOn.mul_add_toReal_prox_gradientStep_sub_le {s : Set E
   set z := gradientStep f η y with hz
   set p := prox g η z
   set w := ∇ f y
-  have hgp := toReal_add_le_toReal_of_mem_subdifferential (innerₗ E)
-    (inv_smul_sub_prox_mem_subdifferential hg hη z) hgx
-  rw [innerₗ_apply_apply, real_inner_smul_right] at hgp
+  have hprox : 2 * η * ((g p).toReal - (g x).toReal) ≤
+      ‖x - z‖ ^ 2 - ‖p - z‖ ^ 2 - ‖x - p‖ ^ 2 := by
+    have h := apply_prox_add_le hg hη z x
+    rw [← EReal.coe_toReal (apply_prox_ne_top hg hη z) (hg.ne_bot _),
+      ← EReal.coe_toReal hgx (hg.ne_bot _)] at h
+    norm_cast at h
+    field_simp at h
+    linarith
   have htan := hs.add_add_le_of_hasFDerivWithinAt hy hx
     (hf.differentiable y).hasFDerivAt.hasFDerivWithinAt
   rw [← inner_gradient_left, norm_sub_rev x y] at htan
   have hup := hf.le_add_inner_gradient_add y p
-  have hinv : η * (η⁻¹ * ⟪x - p, z - p⟫) = ⟪x - p, y - p⟫ - η * ⟪x - p, w⟫ := by
-    rw [← mul_assoc, mul_inv_cancel₀ hη.ne', one_mul, hz, gradientStep_def, sub_right_comm,
-      inner_sub_right, real_inner_smul_right]
-  have hw : ⟪w, p - y⟫ - ⟪w, x - y⟫ + ⟪x - p, w⟫ = 0 := by
-    rw [real_inner_comm w (x - p), ← inner_sub_right, ← inner_add_right,
-      show p - y - (x - y) + (x - p) = 0 by abel, inner_zero_right]
-  have hpol : 2 * ⟪x - p, y - p⟫ = ‖x - p‖ ^ 2 + ‖y - p‖ ^ 2 - ‖x - y‖ ^ 2 := by
-    have h := norm_sub_sq_real (x - p) (y - p)
-    rw [sub_sub_sub_cancel_right] at h
-    linarith
-  rw [norm_sub_rev x p, norm_sub_rev y p, norm_sub_rev x y] at hpol
-  have hslack : 0 ≤ (1 - η * K) * ‖p - y‖ ^ 2 := mul_nonneg (by linarith) (sq_nonneg _)
-  linear_combination 2 * η * hup + 2 * η * htan + 2 * η * hgp - 2 * hinv + 2 * η * hw - hpol +
-    hslack
+  have hsqx := norm_add_smul_sub_sq y w x (-η)
+  have hsqp := norm_add_smul_sub_sq y w p (-η)
+  rw [neg_smul, ← sub_eq_add_neg, ← gradientStep_def, ← hz, norm_sub_rev z,
+    inner_sub_right] at hsqx hsqp
+  rw [norm_sub_rev x p] at hprox
+  rw [inner_sub_right] at hup htan
+  rw [norm_sub_rev p y] at hup
+  have hslack : 0 ≤ (1 - η * K) * ‖y - p‖ ^ 2 := mul_nonneg (by linarith) (sq_nonneg _)
+  linear_combination 2 * η * hup + 2 * η * htan + hprox + hsqx - hsqp + hslack
 
 end TauCeti
 
