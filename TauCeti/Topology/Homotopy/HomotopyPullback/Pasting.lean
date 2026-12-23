@@ -113,8 +113,7 @@ theorem isWeakHomotopyEquivalence_lift_pasteHoriz_homotopy {E B B' B'' : Type*}
     (lift ((fst p h).comp (fst (snd p h) h')) (snd (snd p h) h')
       ((homotopy (snd p h) h').pasteHoriz (homotopy p h))).IsWeakHomotopyEquivalence :=
   (ContinuousMap.Homotopy.isHomotopyCartesian_iff _).1 <|
-    (ContinuousMap.Homotopy.isHomotopyCartesian_homotopy _ _).paste_horiz
-      (ContinuousMap.Homotopy.isHomotopyCartesian_homotopy _ _)
+    (isHomotopyCartesian_homotopy _ _).paste_horiz (isHomotopyCartesian_homotopy _ _)
 
 end TauCeti.HomotopyPullback
 

@@ -31,7 +31,7 @@ equivalences and strict-vs.-homotopy pullback comparisons along Hurewicz and Ser
   `CategoryTheory.CommSq.IsHomotopyCartesian`: homotopy-cartesian squares.
 * `ContinuousMap.Homotopy.Homotopic.isHomotopyCartesian_iff`: independence of the choice of
   homotopy within its homotopy class relative to the ends.
-* `ContinuousMap.Homotopy.isHomotopyCartesian_homotopy`: the universal square of a homotopy
+* `TauCeti.HomotopyPullback.isHomotopyCartesian_homotopy`: the universal square of a homotopy
   pullback is homotopy-cartesian.
 * `ContinuousMap.Homotopy.isHomotopyCartesian_iff_forall_mappingPathFiber`,
   `TauCeti.isHomotopyCartesian_iff_forall_mappingPathFiber`,
@@ -156,12 +156,6 @@ theorem Homotopic.isHomotopyCartesian_iff {H H' : (p.comp α).Homotopy (h.comp p
     (hH : H.Homotopic H') : H.IsHomotopyCartesian ↔ H'.IsHomotopyCartesian :=
   ⟨fun hc ↦ hc.of_homotopic (HomotopyPullback.lift_homotopic_lift hH),
     fun hc ↦ hc.of_homotopic (HomotopyPullback.lift_homotopic_lift hH.symm)⟩
-
-/-- The universal square of a homotopy pullback is homotopy-cartesian. -/
-theorem isHomotopyCartesian_homotopy (p : C(E, B)) (h : C(B', B)) :
-    (HomotopyPullback.homotopy p h).IsHomotopyCartesian := by
-  rw [isHomotopyCartesian_iff, HomotopyPullback.lift_fst_snd_homotopy]
-  exact .id
 
 /-! ### Mapping-path fibre characterization -/
 
@@ -288,6 +282,19 @@ theorem isHomotopyCartesian_of_vert (H : (p.comp α).Homotopy (h.comp p'))
     H.IsHomotopyCartesian := (H.isHomotopyCartesian_iff_left_of_right hp).mpr hp'
 
 end ContinuousMap.Homotopy
+
+/-! ### The universal square of a homotopy pullback -/
+
+namespace TauCeti.HomotopyPullback
+
+/-- The universal square of a homotopy pullback is homotopy-cartesian. -/
+theorem isHomotopyCartesian_homotopy {A : Type u} {B : Type v} {C : Type u'}
+    [TopologicalSpace A] [TopologicalSpace B] [TopologicalSpace C] (f : C(A, B)) (g : C(C, B)) :
+    (homotopy f g).IsHomotopyCartesian := by
+  rw [ContinuousMap.Homotopy.isHomotopyCartesian_iff, lift_fst_snd_homotopy]
+  exact .id
+
+end TauCeti.HomotopyPullback
 
 /-! ### Strict homotopy-cartesian squares -/
 
