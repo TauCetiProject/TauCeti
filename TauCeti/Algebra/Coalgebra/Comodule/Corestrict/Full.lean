@@ -12,10 +12,11 @@ import TauCeti.Algebra.Coalgebra.Comodule.Descent
 /-!
 # Corestriction along a split coalgebra map is fully faithful
 
-Let `f : C → D` be a map of coalgebras over a commutative ring. Corestriction from `C`-comodules to
-`D`-comodules is additive and faithful. If `f` has a linear retraction, it is also full, and every
+Let `f : C → D` be a map of coalgebras over a commutative semiring. Corestriction from `C`-comodules
+to `D`-comodules is always faithful. If `f` has a linear retraction, it is also full, and every
 `D`-comodule `V` whose coaction takes values in `V ⊗ f(C)` lies in its essential image. No flatness
-of the coalgebras or of the comodules is needed.
+of the coalgebras or of the comodules is needed. Over a commutative ring, corestriction along any
+coalgebra map is additive.
 
 ## Main results
 
@@ -51,15 +52,8 @@ instance : (corestrict.{u, v, w, x} f).Additive where
 end CommRing
 
 variable {R : Type u} [CommSemiring R] {C : Type v} [AddCommMonoid C] [Module R C] [Coalgebra R C]
-  {D : Type w} [AddCommMonoid D] [Module R D] [Coalgebra R D] (f : C →ₗc[R] D)
-
-/-- Corestriction does not change the underlying map of a morphism, so it is faithful. -/
-instance : (corestrict.{u, v, w, x} f).Faithful where
-  map_injective {_ _ g g'} h := hom_ext _ _ fun m ↦
-    (corestrict_map_apply f g m).symm.trans
-      ((DFunLike.congr_fun h m).trans (corestrict_map_apply f g' m))
-
-variable {f} {r : D →ₗ[R] C}
+  {D : Type w} [AddCommMonoid D] [Module R D] [Coalgebra R D] {f : C →ₗc[R] D}
+  {r : D →ₗ[R] C}
 
 /-- Corestriction along a coalgebra map with a linear retraction is full. -/
 theorem full_corestrict_of_leftInverse (hr : Function.LeftInverse r f) :

@@ -40,6 +40,7 @@ term of the resolution with `Λ.F.obj X`. -/
 theorem augmentation_def :
     Λ.augmentation X = ι.map (Λ.chainComplexXZeroIso X).hom ≫ Λ.π.app X := (rfl)
 
+/-- The augmentation of the resolution is an epimorphism. -/
 instance : Epi (Λ.augmentation X) := by
   rw [augmentation_def]
   infer_instance

@@ -11,10 +11,10 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight
 # Comodules with bounded matrix coefficients have finitely many weights
 
 Let `f : C → R[G]` be a coalgebra map to a monoid algebra, for instance the restriction of
-functions from an affine group scheme to a split torus with character lattice `G`. If the matrix
-coefficients of a projective `C`-comodule lie in a finitely generated submodule `E ≤ C`, then its
-weights along `f` lie in a finite subset of `G` which depends on `E` and `f` only, and not on the
-comodule.
+functions from an affine group scheme to a split torus with character lattice `G`. If a `C`-comodule
+is projective over `R` and its matrix coefficients lie in a finitely generated submodule `E ≤ C`,
+then its weights along `f` lie in a finite subset of `G` which depends on `E` and `f` only, and not
+on the comodule.
 
 ## Main results
 
@@ -30,8 +30,8 @@ open Comodule
 variable {R C G : Type*} [CommSemiring R] [AddCommMonoid C] [Module R C] [Coalgebra R C]
 
 /-- Let `f : C → R[G]` be a coalgebra map and `E ≤ C` a finitely generated submodule. There is a
-finite set `S` of weights such that every projective `C`-comodule with matrix coefficients in `E`
-has, along `f`, no nonzero vector of weight outside `S`. -/
+finite set `S` of weights such that every `C`-comodule which is projective over `R` and has its
+matrix coefficients in `E` has, along `f`, no nonzero vector of weight outside `S`. -/
 theorem exists_finset_forall_weightSpace_eq_bot (f : C →ₗc[R] MonoidAlgebra R G)
     {E : Submodule R C} (hE : E.FG) :
     ∃ S : Finset G, ∀ (M : Type*) [AddCommMonoid M] [Module R M] [Comodule R C M]

@@ -28,8 +28,10 @@ domain `k`, and `R` any commutative `k`-algebra. Let `V` be a comodule over `B�
 finite and projective over `R`. This file constructs a resolution of `V`, in general unbounded to
 the left, by external tensor products `M ⊠ N` of finite projective comodules over `B₁` and `B₂`,
 such that the matrix coefficients of all of the `M`, and of all of the `N`, lie in one finite
-subcoalgebra of `B₁`, and of `B₂` respectively. A morphism `V → W` lifts to a morphism of such
-resolutions with common subcoalgebras.
+subcoalgebra of `B₁`, and of `B₂` respectively. If `W` is another comodule over `B₁ ⊗ B₂` which is
+finite and projective over `R`, then a morphism `V → W` lifts to a morphism of such resolutions with
+common subcoalgebras. Throughout, a comodule or coalgebra is called finite or projective if its
+underlying `R`-module is.
 
 For coordinate rings of affine group schemes `G₁` and `G₂` this resolves representations of
 `G₁ × G₂` by exterior products. If `T` is a split torus in `G₁ × G₂`, only finitely many weights of
@@ -48,10 +50,13 @@ tensor products of free comodules over `D₁` and `D₂`.
 * `TauCeti.ComoduleCat.IsExternalTensorWithCoefficientsIn`: external tensor products of finite
   projective comodules with matrix coefficients in given subcoalgebras.
 * `TauCeti.ComoduleCat.IsExternalTensorResolution`: resolutions with terms of this form.
-* `TauCeti.ComoduleCat.exists_isExternalTensorResolution`: existence.
-* `TauCeti.ComoduleCat.exists_isExternalTensorResolution_map`: existence for a morphism.
+* `TauCeti.ComoduleCat.exists_isExternalTensorResolution`: existence for a finite projective
+  comodule, if `B₁` and `B₂` have split finite subcoalgebras.
+* `TauCeti.ComoduleCat.exists_isExternalTensorResolution_map`: existence for a morphism of finite
+  projective comodules, under the same condition.
 * `TauCeti.ComoduleCat.IsExternalTensorResolution.exists_finset_forall_weightSpace_eq_bot`:
-  only finitely many weights occur in a resolution.
+  only finitely many weights occur in a resolution with matrix coefficients in finitely generated
+  subcoalgebras.
 
 ## References
 
@@ -113,6 +118,14 @@ theorem IsExternalTensorWithCoefficientsIn.of_externalTensor_iso {E₁ : Subcoal
     IsExternalTensorWithCoefficientsIn.{u, v₁, v₂, w} E₁ E₂ X :=
   ⟨M, N, inferInstance, inferInstance, inferInstance, inferInstance, hM, hN, ⟨e⟩⟩
 
+/-- The property `IsExternalTensorWithCoefficientsIn E₁ E₂` is invariant under isomorphism. -/
+theorem IsExternalTensorWithCoefficientsIn.of_iso {E₁ : Subcoalgebra R B₁} {E₂ : Subcoalgebra R B₂}
+    {X Y : ComoduleCat.{u, max v₁ v₂, max u v₁ v₂ w} R (B₁ ⊗[R] B₂)}
+    (h : IsExternalTensorWithCoefficientsIn.{u, v₁, v₂, w} E₁ E₂ X) (e : X ≅ Y) :
+    IsExternalTensorWithCoefficientsIn.{u, v₁, v₂, w} E₁ E₂ Y := by
+  obtain ⟨M, N, hM, hM', hN, hN', hE₁, hE₂, ⟨i⟩⟩ := h
+  exact ⟨M, N, hM, hM', hN, hN', hE₁, hE₂, ⟨e.symm ≪≫ i⟩⟩
+
 /-- An external tensor product of finite projective comodules is finite. -/
 theorem IsExternalTensorWithCoefficientsIn.finite {E₁ : Subcoalgebra R B₁} {E₂ : Subcoalgebra R B₂}
     {X : ComoduleCat.{u, max v₁ v₂, max u v₁ v₂ w} R (B₁ ⊗[R] B₂)}
@@ -127,8 +140,8 @@ theorem IsExternalTensorWithCoefficientsIn.projective {E₁ : Subcoalgebra R B�
   obtain ⟨M, N, _, _, _, _, _, _, ⟨e⟩⟩ := h
   exact .of_equiv (isoToLinearEquiv R _ e).symm
 
-/-- The matrix coefficients of an external tensor product with coefficients in `E₁` and `E₂` lie in
-the image of `E₁ ⊗ E₂`. -/
+/-- The matrix coefficients of an external tensor product of finite projective comodules with
+coefficients in `E₁` and `E₂` lie in the image of `E₁ ⊗ E₂`. -/
 theorem IsExternalTensorWithCoefficientsIn.matrixCoefficient_mem {E₁ : Subcoalgebra R B₁}
     {E₂ : Subcoalgebra R B₂} {X : ComoduleCat.{u, max v₁ v₂, max u v₁ v₂ w} R (B₁ ⊗[R] B₂)}
     (h : IsExternalTensorWithCoefficientsIn.{u, v₁, v₂, w} E₁ E₂ X) (φ : Module.Dual R X) (x : X) :
@@ -155,6 +168,23 @@ structure IsExternalTensorResolution (E₁ : Subcoalgebra R B₁) (E₂ : Subcoa
   exact_zero : Function.Exact (K.d 1 0) ε
   /-- The complex is exact in positive degrees. -/
   exact_succ (n : ℕ) : Function.Exact (K.d (n + 2) (n + 1)) (K.d (n + 1) n)
+
+/-- Composing the augmentation of a resolution of `V` with an isomorphism `V ≅ W` gives a resolution
+of `W`. -/
+theorem IsExternalTensorResolution.comp_iso {E₁ : Subcoalgebra R B₁} {E₂ : Subcoalgebra R B₂}
+    {K : ChainComplex (ComoduleCat.{u, max v₁ v₂, max u v₁ v₂ w} R (B₁ ⊗[R] B₂)) ℕ}
+    {V W : ComoduleCat.{u, max v₁ v₂, max u v₁ v₂ w} R (B₁ ⊗[R] B₂)} {ε : K.X 0 ⟶ V}
+    (h : IsExternalTensorResolution.{u, v₁, v₂, w} E₁ E₂ K ε) (e : V ≅ W) :
+    IsExternalTensorResolution.{u, v₁, v₂, w} E₁ E₂ K (ε ≫ e.hom) where
+  isExternalTensor_X := h.isExternalTensor_X
+  surjective := by
+    rw [ConcreteCategory.coe_comp]
+    exact (ConcreteCategory.bijective_of_isIso e.hom).surjective.comp h.surjective
+  exact_zero := by
+    rw [ConcreteCategory.coe_comp]
+    exact h.exact_zero.comp_injective _ (ConcreteCategory.bijective_of_isIso e.hom).injective
+      (map_zero _)
+  exact_succ := h.exact_succ
 
 section FiniteProjective
 
@@ -191,16 +221,10 @@ theorem isExternalTensorWithCoefficientsIn_corestrict_free (i₁ : D₁ →ₗc[
     -- and `externalTensor_corestrict` identifies their coactions.
     rw [corestrict_obj, corestrict_obj, corestrict_obj, ← Comodule.externalTensor_corestrict]
 
-/-- The property of being an external tensor product is invariant under isomorphism. -/
-theorem IsExternalTensorWithCoefficientsIn.of_iso {E₁ : Subcoalgebra R B₁} {E₂ : Subcoalgebra R B₂}
-    {X Y : ComoduleCat.{u, max v₁ v₂, max u v₁ v₂ w} R (B₁ ⊗[R] B₂)}
-    (h : IsExternalTensorWithCoefficientsIn.{u, v₁, v₂, w} E₁ E₂ X) (e : X ≅ Y) :
-    IsExternalTensorWithCoefficientsIn.{u, v₁, v₂, w} E₁ E₂ Y := by
-  obtain ⟨M, N, hM, hM', hN, hN', hE₁, hE₂, ⟨i⟩⟩ := h
-  exact ⟨M, N, hM, hM', hN, hN', hE₁, hE₂, ⟨e.symm ≪≫ i⟩⟩
-
-/-- The free resolution of a comodule over `D₁ ⊗ D₂`, corestricted to `B₁ ⊗ B₂`, is a resolution by
-external tensor products. -/
+/-- Let `D₁` and `D₂` be finite projective coalgebras mapping to `B₁` and `B₂`. The free resolution
+of a comodule over `D₁ ⊗ D₂` which is finite and projective over `R`, corestricted to `B₁ ⊗ B₂`, is
+a resolution by external tensor products of finite projective comodules, with matrix coefficients in
+the images of `D₁` and `D₂`. -/
 theorem isExternalTensorResolution_corestrict_freeResolution (i₁ : D₁ →ₗc[R] B₁)
     (i₂ : D₂ →ₗc[R] B₂)
     (V : ComoduleCat.{u, max v₁ v₂, max u v₁ v₂ w} R (D₁ ⊗[R] D₂)) [Module.Finite R V]
@@ -226,28 +250,14 @@ theorem isExternalTensorResolution_corestrict_freeResolution (i₁ : D₁ →ₗ
     rw [Functor.mapHomologicalComplex_obj_d, Functor.mapHomologicalComplex_obj_d]
     exact freeResolution_exact_succ.{u, max v₁ v₂, w} V n
 
-/-- A resolution of `V` is a resolution of every comodule isomorphic to `V`. -/
-theorem IsExternalTensorResolution.comp_iso {E₁ : Subcoalgebra R B₁} {E₂ : Subcoalgebra R B₂}
-    {K : ChainComplex (ComoduleCat.{u, max v₁ v₂, max u v₁ v₂ w} R (B₁ ⊗[R] B₂)) ℕ}
-    {V W : ComoduleCat.{u, max v₁ v₂, max u v₁ v₂ w} R (B₁ ⊗[R] B₂)} {ε : K.X 0 ⟶ V}
-    (h : IsExternalTensorResolution.{u, v₁, v₂, w} E₁ E₂ K ε) (e : V ≅ W) :
-    IsExternalTensorResolution.{u, v₁, v₂, w} E₁ E₂ K (ε ≫ e.hom) where
-  isExternalTensor_X := h.isExternalTensor_X
-  surjective := by
-    rw [ConcreteCategory.coe_comp]
-    exact (ConcreteCategory.bijective_of_isIso e.hom).surjective.comp h.surjective
-  exact_zero := by
-    rw [ConcreteCategory.coe_comp]
-    exact h.exact_zero.comp_injective _ (ConcreteCategory.bijective_of_isIso e.hom).injective
-      (map_zero _)
-  exact_succ := h.exact_succ
-
 end FiniteProjective
 
-/-- **Only finitely many weights occur in a resolution by external tensor products.** For a
-coalgebra map `f : B₁ ⊗ B₂ → R[G]`, for instance the restriction of functions to a split torus with
-character lattice `G`, there is a finite set `S` of weights which contains the weights of every
-term. -/
+/-- **Only finitely many weights occur in a resolution by external tensor products with matrix
+coefficients in finitely generated subcoalgebras.** Let `E₁` and `E₂` be finitely generated as
+`R`-modules, and let `K` be a resolution by external tensor products with matrix coefficients in
+`E₁` and `E₂`. For a coalgebra map `f : B₁ ⊗ B₂ → R[G]`, for instance the restriction of functions
+to a split torus with character lattice `G`, there is a finite set `S` of weights which contains the
+weights along `f` of every term of `K`. -/
 theorem IsExternalTensorResolution.exists_finset_forall_weightSpace_eq_bot {G : Type*}
     {E₁ : Subcoalgebra R B₁} {E₂ : Subcoalgebra R B₂} (hE₁ : E₁.toSubmodule.FG)
     (hE₂ : E₂.toSubmodule.FG)
@@ -266,10 +276,10 @@ theorem IsExternalTensorResolution.exists_finset_forall_weightSpace_eq_bot {G : 
   have : Module.Projective R (K.X n) := (h.isExternalTensor_X n).projective
   exact hS (K.X n) (h.isExternalTensor_X n).matrixCoefficient_mem g hg
 
-/-- **Resolutions by external tensor products lift morphisms.** A morphism between comodules over
-`B₁ ⊗ B₂` which are finite and projective over `R` lifts to a morphism between resolutions by
-external tensor products, with matrix coefficients in common finite subcoalgebras of `B₁` and
-`B₂`. -/
+/-- **Morphisms lift to resolutions by external tensor products.** Let `B₁` and `B₂` have split
+finite subcoalgebras. A morphism between comodules over `B₁ ⊗ B₂` which are finite and projective
+over `R` lifts to a morphism between some resolutions of them by external tensor products of finite
+projective comodules, with matrix coefficients in common finite subcoalgebras of `B₁` and `B₂`. -/
 theorem exists_isExternalTensorResolution_map [HasSplitFiniteSubcoalgebras R B₁]
     [HasSplitFiniteSubcoalgebras R B₂]
     {V W : ComoduleCat.{u, max v₁ v₂, max u v₁ v₂ w} R (B₁ ⊗[R] B₂)} [Module.Finite R V]

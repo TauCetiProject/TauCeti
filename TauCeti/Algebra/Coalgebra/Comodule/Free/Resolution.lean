@@ -18,7 +18,8 @@ Let `C` be a coalgebra over a commutative ring `R` whose underlying module is fi
 projective. Every `C`-comodule `V` is a quotient of the free comodule on its underlying module,
 naturally in `V`. Iterating this on the kernels gives a resolution of `V` by free comodules, which
 is functorial in `V` and in general unbounded to the left. If `V` is finite and projective over
-`R`, then every term of the resolution is the free comodule on a finite projective module.
+`R`, then every term of the resolution is isomorphic to the free comodule on a finite projective
+module. Throughout, a comodule is called finite or projective if its underlying `R`-module is.
 
 The complex is Mathlib's `CategoryTheory.Abelian.LeftResolution.chainComplexFunctor`.
 
@@ -118,6 +119,7 @@ theorem freeCounit_one_tmul (V : ComoduleCat.{u, v, max u v w} R C) (v : V) :
     hom R C (freeCounit.{u, v, w} V) (1 ⊗ₜ v) = v :=
   Comodule.Hom.freeCounit_one_tmul v
 
+/-- The cover of a comodule by a free comodule is an epimorphism. -/
 instance (V : ComoduleCat.{u, v, max u v w} R C) : Epi (freeCounit.{u, v, w} V) :=
   ConcreteCategory.epi_of_surjective _ Comodule.Hom.freeCounit_surjective
 
@@ -228,10 +230,12 @@ section FiniteProjective
 
 variable (V : ComoduleCat.{u, v, max u v w} R C) [Module.Finite R V] [Module.Projective R V]
 
+/-- The free comodule on the underlying module of a finite comodule is finite. -/
 instance : Module.Finite R ((freeOnUnderlying.{u, v, w} R C).obj V) := by
   rw [freeOnUnderlying_obj]
   infer_instance
 
+/-- The free comodule on the underlying module of a projective comodule is projective. -/
 instance : Module.Projective R ((freeOnUnderlying.{u, v, w} R C).obj V) := by
   rw [freeOnUnderlying_obj]
   infer_instance
@@ -283,8 +287,8 @@ private theorem finite_projective_kernel_d (n : ℕ) :
       (kernel ((𝟭 _).map ((Λ.chainComplex V).d (n + 1) n)))
       ((𝟭 _).mapIso (Λ.chainComplexXIso V n)) (kernel.ι _) _ (Λ.map_chainComplex_d V n)
 
-/-- Every term of the free resolution of a finite projective comodule is the free comodule on a
-finite projective module. -/
+/-- Every term of the free resolution of a finite projective comodule is isomorphic to the free
+comodule on the underlying module of a finite projective comodule. -/
 theorem exists_freeResolution_X_iso (n : ℕ) :
     ∃ K : ComoduleCat.{u, v, max u v w} R C, Module.Finite R K ∧ Module.Projective R K ∧
       Nonempty (((freeResolution.{u, v, w} R C).obj V).X n ≅

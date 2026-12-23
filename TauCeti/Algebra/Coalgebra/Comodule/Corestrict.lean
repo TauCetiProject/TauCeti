@@ -26,7 +26,7 @@ comodule to its regular target comodule.
 * `TauCeti.Comodule.Corestrict`: the induced right `D`-comodule structure.
 * `TauCeti.Comodule.corestrictHom`: a comodule morphism after corestricting both sides.
 * `TauCeti.ComoduleCat.corestrict`: the corresponding functor between bundled comodule
-  categories.
+  categories, which is faithful.
 * `CoalgHom.toComoduleHom`: a coalgebra morphism as a morphism of regular comodules.
 
 ## References
@@ -236,6 +236,12 @@ theorem corestrict_map_toLinearMap (f : C →ₗc[R] D) {M N : ComoduleCat.{u, v
 theorem corestrict_map_apply (f : C →ₗc[R] D) {M N : ComoduleCat.{u, v, x} R C}
     (g : M ⟶ N) (m : M) : (corestrict (R := R) (C := C) (D := D) f).map g m = g m :=
   rfl
+
+/-- Corestriction does not change the underlying function of a morphism, so it is faithful. -/
+instance (f : C →ₗc[R] D) : (corestrict.{u, v, w, x} f).Faithful where
+  map_injective {_ _ g g'} h := hom_ext _ _ fun m ↦
+    (corestrict_map_apply f g m).symm.trans
+      ((DFunLike.congr_fun h m).trans (corestrict_map_apply f g' m))
 
 end ComoduleCat
 

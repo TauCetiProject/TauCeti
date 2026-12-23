@@ -170,7 +170,7 @@ theorem freeMap_comp (g : N →ₗ[R] P) (f : M →ₗ[R] N) :
     freeMap (C := C) (g ∘ₗ f) = comp (freeMap g) (freeMap f) :=
   free_hom_ext fun m ↦ by simp
 
-/-- Precomposing a free lift with the morphism induced by a linear map. -/
+/-- Precomposing the free lift of `g` with `freeMap f` gives the free lift of `g ∘ₗ f`. -/
 theorem freeLift_comp_freeMap (g : N →ₗ[R] V) (f : M →ₗ[R] N) :
     comp (freeLift (C := C) g) (freeMap f) = freeLift (g ∘ₗ f) :=
   free_hom_ext fun m ↦ by
