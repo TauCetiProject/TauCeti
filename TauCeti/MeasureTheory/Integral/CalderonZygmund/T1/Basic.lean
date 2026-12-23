@@ -20,8 +20,9 @@ Core definitions and basic API for normalized smooth bumps (`TauCeti.IsNormalize
 weak boundedness property (`TauCeti.HasWeakBoundedness`) of a complex bilinear form on Schwartz
 space, used in the David–Journé `T(1)` theorem (Ann. of Math. 120 (1984), 371–397).
 `HasOffDiagKernel` is `B f g = ∫ x, ∫ y, K x y * f y * g x` for compactly supported Schwartz
-`f`, `g` with disjoint supports. Multiplication by a function has kernel `0`; `flip`, `add`, `sub`
-keep the property if `K` is continuous off the diagonal.
+`f`, `g` with disjoint supports. Multiplication by a function has kernel `0`. If `μ` is s-finite and
+finite on compact sets, transposes, sums and differences of forms with kernels continuous off the
+diagonal have the transposed kernel, the sum and the difference of the kernels.
 
 ## References
 
@@ -235,7 +236,8 @@ variable [MeasurableSpace V] {B B₁ B₂ : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ
   {K K₁ K₂ : V → V → ℂ} {μ : Measure V}
 
 /-- The zero bilinear form has the zero off-diagonal kernel. -/
-theorem zero (μ : Measure V) : HasOffDiagKernel (0 : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[ℂ] ℂ) 0 μ :=
+@[simp]
+theorem zero : HasOffDiagKernel (0 : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[ℂ] ℂ) 0 μ :=
   ⟨fun f g _ _ _ ↦ by simp⟩
 
 /-- Multiplication by `b`, i.e. `B f g = ∫ x, b x * f x * g x ∂μ`, has off-diagonal kernel `0`. -/
@@ -264,28 +266,31 @@ theorem neg (h : HasOffDiagKernel B K μ) : HasOffDiagKernel (-B) (-K) μ := by
 theorem neg_iff : HasOffDiagKernel (-B) (-K) μ ↔ HasOffDiagKernel B K μ :=
   ⟨fun h ↦ by simpa using h.neg, neg⟩
 
-variable [OpensMeasurableSpace V] [SecondCountableTopology V]
-  [IsFiniteMeasureOnCompacts μ] [SFinite μ]
+variable [OpensMeasurableSpace (V × V)] [IsFiniteMeasureOnCompacts μ] [SFinite μ]
 
-/-- If `K` is continuous off the diagonal, the transpose `B.flip` has kernel `(x, y) ↦ K y x`. -/
+/-- If `B` has off-diagonal kernel `K` and `K` is continuous off the diagonal, the transpose
+`B.flip` has off-diagonal kernel `(x, y) ↦ K y x`. -/
 theorem flip (h : HasOffDiagKernel B K μ)
     (hK : ContinuousOn (Function.uncurry K) {p : V × V | p.1 ≠ p.2}) :
     HasOffDiagKernel B.flip (fun x y ↦ K y x) μ := by
   refine ⟨fun f g hf hg hdisj ↦ ?_⟩
   rw [LinearMap.flip_apply, h.eq_integral g f hg hf hdisj.symm]
-  have hint := integrable_kernel_mul_mul_of_continuousOn_of_disjoint μ hK g.continuous
-    f.continuous hg hf hdisj.symm
-  rw [integral_integral_swap hint]
-  exact integral_congr_ae (ae_of_all _ fun x ↦ integral_congr_ae (ae_of_all _ fun y ↦ by ring))
+  rw [integral_integral_swap ((μ.prod μ).integrable_kernel_mul_mul_of_continuousOn_of_disjoint hK
+    g.continuous f.continuous hg hf hdisj.symm)]
+  exact integral_congr_ae₂ (ae_of_all _ fun x ↦ ae_of_all _ fun y ↦ mul_right_comm _ _ _)
 
-/-- If `K` is continuous off the diagonal, `flip` and swapping `K` preserve `HasOffDiagKernel`. -/
-theorem flip_iff (hK : ContinuousOn (Function.uncurry K) {p : V × V | p.1 ≠ p.2}) :
+/-- If `K` is continuous off the diagonal, the transpose `B.flip` has off-diagonal kernel
+`(x, y) ↦ K y x` if and only if `B` has off-diagonal kernel `K`. -/
+@[simp]
+theorem _root_.ContinuousOn.hasOffDiagKernel_flip_iff
+    (hK : ContinuousOn (Function.uncurry K) {p : V × V | p.1 ≠ p.2}) :
     HasOffDiagKernel B.flip (fun x y ↦ K y x) μ ↔ HasOffDiagKernel B K μ :=
   have hK' : ContinuousOn (Function.uncurry fun x y ↦ K y x) {p : V × V | p.1 ≠ p.2} :=
     hK.comp continuous_swap.continuousOn fun _ hp ↦ Ne.symm hp
   ⟨fun h ↦ by simpa only [LinearMap.flip_flip] using h.flip hK', fun h ↦ h.flip hK⟩
 
-/-- If `K₁`, `K₂` are continuous off the diagonal, `B₁ + B₂` has off-diagonal kernel `K₁ + K₂`. -/
+/-- If `B₁`, `B₂` have off-diagonal kernels `K₁`, `K₂` that are continuous off the diagonal, then
+`B₁ + B₂` has off-diagonal kernel `K₁ + K₂`. -/
 theorem add (h₁ : HasOffDiagKernel B₁ K₁ μ) (h₂ : HasOffDiagKernel B₂ K₂ μ)
     (hK₁ : ContinuousOn (Function.uncurry K₁) {p : V × V | p.1 ≠ p.2})
     (hK₂ : ContinuousOn (Function.uncurry K₂) {p : V × V | p.1 ≠ p.2}) :
@@ -294,10 +299,12 @@ theorem add (h₁ : HasOffDiagKernel B₁ K₁ μ) (h₂ : HasOffDiagKernel B₂
   rw [LinearMap.add_apply, LinearMap.add_apply, h₁.eq_integral f g hf hg hdisj,
     h₂.eq_integral f g hf hg hdisj]
   have hint {K : V → V → ℂ} (hK : ContinuousOn (Function.uncurry K) {p | p.1 ≠ p.2}) :=
-    integrable_kernel_mul_mul_of_continuousOn_of_disjoint μ hK f.continuous g.continuous hf hg hdisj
+    (μ.prod μ).integrable_kernel_mul_mul_of_continuousOn_of_disjoint hK f.continuous g.continuous
+      hf hg hdisj
   simpa only [Pi.add_apply, add_mul] using (integral_integral_add (hint hK₁) (hint hK₂)).symm
 
-/-- If `K₁`, `K₂` are continuous off the diagonal, `B₁ - B₂` has off-diagonal kernel `K₁ - K₂`. -/
+/-- If `B₁`, `B₂` have off-diagonal kernels `K₁`, `K₂` that are continuous off the diagonal, then
+`B₁ - B₂` has off-diagonal kernel `K₁ - K₂`. -/
 theorem sub (h₁ : HasOffDiagKernel B₁ K₁ μ) (h₂ : HasOffDiagKernel B₂ K₂ μ)
     (hK₁ : ContinuousOn (Function.uncurry K₁) {p : V × V | p.1 ≠ p.2})
     (hK₂ : ContinuousOn (Function.uncurry K₂) {p : V × V | p.1 ≠ p.2}) :
