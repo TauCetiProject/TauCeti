@@ -141,13 +141,9 @@ theorem isPos_componentHighestRoot : b.IsPos (b.componentHighestRoot C) := by
 theorem isPos_componentHighestShortRoot [IsDomain R] [P.IsCrystallographic] [P.IsReduced] :
     b.IsPos (b.componentHighestShortRoot C) := by
   have := P.flip_isReduced
-  let := P.flip.indexNeg
-  have h := b.height_flip_le_height_flip_componentHighestShortRoot (C := C)
-    (j := -b.componentHighestShortRoot C)
-    (by rw [indexNeg_neg, flip_reflectionPerm, componentOf_reflectionPerm,
-      componentOf_componentHighestShortRoot])
-  rw [height_reflectionPerm_self] at h
-  exact (b.isPos_flip_iff P _).mp (b.flip.isPos_iff'.mpr (by omega))
+  induction C using SimpleGraph.ConnectedComponent.ind with | _ i
+  rw [componentHighestShortRoot_componentOf]
+  exact (b.isPos_flip_iff P _).mp (b.flip.isPos_componentHighestRoot _)
 
 end Definitions
 
@@ -225,9 +221,10 @@ theorem root_componentHighestRoot_sub_mem_posRootCone {j : ι} (hj : P.component
 /-- **Every coroot of `C` lies below the coroot of the highest short root of `C`.** -/
 theorem coroot_componentHighestShortRoot_sub_mem_posRootCone {j : ι} (hj : P.componentOf j = C) :
     P.coroot (b.componentHighestShortRoot C) - P.coroot j ∈ posRootCone P.flip b.flip := by
-  rw [posRootCone_def, flip_root, flip_support]
-  exact AddSubmonoid.closure_mono (Set.image_mono Set.inter_subset_left)
-    (b.coroot_componentHighestShortRoot_sub_mem_closure hj)
+  have := P.flip_isReduced
+  induction C using SimpleGraph.ConnectedComponent.ind with | _ i
+  rw [componentHighestShortRoot_componentOf]
+  exact b.flip.root_componentHighestRoot_sub_mem_posRootCone (componentOf_flip_eq_iff.mpr hj)
 
 /-- **The highest root of `C` is the only root of `C` lying above every root of `C`.** -/
 theorem eq_componentHighestRoot_iff {i : ι} (hi : P.componentOf i = C) :
@@ -243,13 +240,11 @@ theorem eq_componentHighestRoot_iff {i : ι} (hi : P.componentOf i = C) :
 of `C`.** -/
 theorem eq_componentHighestShortRoot_iff {i : ι} (hi : P.componentOf i = C) :
     i = b.componentHighestShortRoot C ↔
-      ∀ j, P.componentOf j = C → P.coroot i - P.coroot j ∈ posRootCone P.flip b.flip :=
-  ⟨fun h _ hj ↦ h ▸ b.coroot_componentHighestShortRoot_sub_mem_posRootCone hj, fun h ↦
-    P.coroot.injective (P.flip.rootLE_antisymm b.flip
-      ((P.flip.rootLE_iff_sub_mem_posRootCone b.flip).mpr
-        (b.coroot_componentHighestShortRoot_sub_mem_posRootCone hi))
-      ((P.flip.rootLE_iff_sub_mem_posRootCone b.flip).mpr
-        (h _ (b.componentOf_componentHighestShortRoot C))))⟩
+      ∀ j, P.componentOf j = C → P.coroot i - P.coroot j ∈ posRootCone P.flip b.flip := by
+  have := P.flip_isReduced
+  subst hi
+  rw [componentHighestShortRoot_componentOf, b.flip.eq_componentHighestRoot_iff rfl]
+  simp only [componentOf_flip_eq_iff, flip_root]
 
 /-- **The highest root of `C` is the only root of `C` of maximal height.** -/
 theorem eq_componentHighestRoot_iff_forall_height_le {i : ι} (hi : P.componentOf i = C) :
@@ -288,10 +283,12 @@ a weight where every simple coroot of `C` is nonnegative. -/
 theorem coroot'_le_coroot'_componentHighestShortRoot [Preorder K] [IsOrderedAddMonoid K] {y : M}
     (hy : ∀ i ∈ b.support, P.componentOf i = C → 0 ≤ P.coroot' i y) {j : ι}
     (hj : P.componentOf j = C) :
-    P.coroot' j y ≤ P.coroot' (b.componentHighestShortRoot C) y :=
-  AddSubmonoid.map_le_map_of_sub_mem_closure (g := (P.toLinearMap y).toAddMonoidHom)
-    (by rintro _ ⟨i, ⟨hi, hiC⟩, rfl⟩; exact hy i hi hiC)
-    (b.coroot_componentHighestShortRoot_sub_mem_closure hj)
+    P.coroot' j y ≤ P.coroot' (b.componentHighestShortRoot C) y := by
+  have := P.flip_isReduced
+  induction C using SimpleGraph.ConnectedComponent.ind with | _ i
+  rw [componentHighestShortRoot_componentOf]
+  exact b.flip.root'_le_root'_componentHighestRoot
+    (fun k hk hkC ↦ hy k hk (componentOf_flip_eq_iff.mp hkC)) (componentOf_flip_eq_iff.mpr hj)
 
 /-- **The symmetrized highest-root bound on a component**: for a symmetrizer `d` and a weight `y`
 where every simple coroot of `C` is nonnegative, `d_β ⟨y, β^∨⟩ ≤ d_θ ⟨y, θ^∨⟩` for every root `β` of
@@ -361,10 +358,9 @@ short root.** -/
 theorem componentHighestShortRoot_eq_highestShortRoot :
     b.componentHighestShortRoot C = b.highestShortRoot := by
   have := P.flip_isReduced
-  rw [highestShortRoot_def]
-  by_contra h
-  exact (b.height_flip_le_height_flip_componentHighestShortRoot
-    (P.componentOf_eq_of_isIrreducible C _)).not_gt (b.flip.height_lt_height_highestRoot h)
+  induction C using SimpleGraph.ConnectedComponent.ind with | _ i
+  rw [componentHighestShortRoot_componentOf, highestShortRoot_def]
+  exact b.flip.componentHighestRoot_eq_highestRoot _
 
 end Irreducible
 
