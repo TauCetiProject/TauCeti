@@ -29,8 +29,10 @@ equivalence `lp.strongDualEquiv`, evaluated by `lp.strongDualEquiv_apply` and
 coordinate `i`, with entry `g`, corresponds to the functional `g ∘ evalᵢ`
 (`lp.strongDualEquiv_lp_single` and `lp.strongDualEquiv_symm_comp_evalCLM`). The norm identity
 `ContinuousLinearMap.norm_rpow_eq_tsum_norm_comp_lp_single_rpow` computes the norm of a
-functional from these restrictions. For a finite family of functionals, a bound on its
-pairings with all vectors bounds its conjugate `PiLp` norm, without norm attainment
+functional from these restrictions. A finite family of functionals pairs with a family of
+vectors with at most the product of their conjugate `PiLp` norms (`PiLp.norm_sum_apply_le`).
+Conversely, for a finite family of functionals, a bound on its pairings with all vectors bounds
+its conjugate `PiLp` norm, without norm attainment
 (`PiLp.ofReal_norm_toLp_le_of_enorm_sum_apply_le` and
 `PiLp.norm_toLp_le_of_norm_sum_apply_le`). The coordinate estimates build on the scalar duality
 estimates in `TauCeti.Analysis.Normed.Lp.Dual`.
@@ -248,6 +250,20 @@ end ContinuousLinearMap
 namespace PiLp
 
 variable [Fintype ι] {p q : ℝ≥0∞} [p.HolderConjugate q]
+
+/-- **Hölder's inequality** for the pairing of a finite family of functionals with a family of
+vectors: it is bounded by the product of their norms in conjugate `PiLp` spaces, including
+the exponents `1` and `∞`. -/
+theorem norm_sum_apply_le (f : ∀ i, StrongDual 𝕜 (E i)) (x : ∀ i, E i) :
+    ‖∑ i, f i (x i)‖ ≤ ‖WithLp.toLp q f‖ * ‖WithLp.toLp p x‖ := by
+  have : Fact (1 ≤ p) := ⟨ENNReal.HolderConjugate.one_le p q⟩
+  have : Fact (1 ≤ q) := ⟨ENNReal.HolderConjugate.one_le q p⟩
+  have h := lp.sum_norm_mul_norm_le
+    ((lpPiLpₗᵢ (fun i ↦ StrongDual 𝕜 (E i)) 𝕜).symm (WithLp.toLp q f))
+    ((lpPiLpₗᵢ E 𝕜).symm (WithLp.toLp p x)) Finset.univ
+  rw [LinearIsometryEquiv.norm_map, LinearIsometryEquiv.norm_map] at h
+  refine (norm_sum_le _ _).trans ((Finset.sum_le_sum fun i _ ↦ (f i).le_opNorm (x i)).trans ?_)
+  simpa only [coe_lpPiLpₗᵢ_symm, PiLp.toLp_apply] using h
 
 /-- A bound on the pairings of a finite family of functionals with every vector bounds the
 family's norm in the conjugate `PiLp` space. The bound may be infinite. -/
