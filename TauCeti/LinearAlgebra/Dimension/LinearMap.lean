@@ -8,10 +8,14 @@ module
 public import Mathlib.LinearAlgebra.Dimension.LinearMap
 public import Mathlib.LinearAlgebra.BilinearMap
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
+public import Mathlib.LinearAlgebra.Quotient.Basic
+import Mathlib.LinearAlgebra.Dimension.Constructions
+import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 import Mathlib.LinearAlgebra.Dimension.Localization
 import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 import TauCeti.LinearAlgebra.Basis.Basic
+import TauCeti.LinearAlgebra.Quotient.SpanSingleton
 import TauCeti.LinearAlgebra.Span.Basic
 
 /-!
@@ -30,6 +34,8 @@ import TauCeti.LinearAlgebra.Span.Basic
 * `LinearMap.finrank_range_le_card_sub_of_map_basis_eq_zero`: a linear map killing the vectors
   `b i`, `i ∈ S`, of a finite basis `b` indexed by `ι` has range of dimension at most
   `Fintype.card ι - #S`.
+* `TauCeti.finrank_linearMap_le_sum_finrank_quotSpanSingleton` bounds the dimension of maps
+  out of a module by the sum of the corresponding principal cyclic Hom dimensions.
 -/
 
 public section
@@ -115,3 +121,27 @@ theorem finrank_range_le_card_sub_of_map_basis_eq_zero {R M N ι : Type*} [Semir
   rw [Fintype.card_subtype_compl, Fintype.card_coe]
 
 end LinearMap
+
+namespace TauCeti
+
+open _root_.Submodule LinearMap Module
+
+variable {A M : Type*} [Ring A] [AddCommGroup M] [Module A M]
+
+/-- If the generators `x i` of `M` satisfy `δ i • x i = 0`, the dimension of `M →ₗ[A] V`
+over `K` is at most the sum of the dimensions of `(A ⧸ span A {δ i}) →ₗ[A] V`. -/
+theorem finrank_linearMap_le_sum_finrank_quotSpanSingleton
+    (K V : Type*) [DivisionRing K] [AddCommGroup V] [Module A V] [Module K V]
+    [SMulCommClass A K V] [Module.Finite K V] {ι : Type*} [Fintype ι] {x : ι → M}
+    (hx : span A (Set.range x) = ⊤) (δ : ι → A) (hδ : ∀ i, δ i • x i = 0) :
+    finrank K (M →ₗ[A] V) ≤ ∑ i, finrank K ((A ⧸ span A {δ i}) →ₗ[A] V) := by
+  let P (i) := ker (DistribSMul.toLinearMap K V (δ i))
+  let ev : (M →ₗ[A] V) →ₗ[K] ∀ i, P i := LinearMap.pi fun i ↦
+    (applyₗ' K (x i)).codRestrict (P i) fun f ↦ by
+      simp [P, ← map_smul, hδ]
+  have hinj : Function.Injective ev := fun f g hfg ↦
+    LinearMap.ext_on_range hx fun i ↦ congrArg Subtype.val (congrFun hfg i)
+  simp_rw [(quotSpanSingletonLinearMapEquivKer K V _).finrank_eq]
+  exact (LinearMap.finrank_le_finrank_of_injective hinj).trans_eq (finrank_pi_fintype K)
+
+end TauCeti

@@ -7,23 +7,17 @@ module
 
 public import Mathlib.Algebra.Module.SpanRank
 public import Mathlib.Algebra.Module.Torsion.Basic
-public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import TauCeti.LinearAlgebra.Quotient.Subquotient
-import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
-import TauCeti.LinearAlgebra.Quotient.SpanSingleton
 
 /-!
 # Cyclic control of finitely generated torsion modules
 
 Over a possibly noncommutative ring, choose one regular scalar killing each generator.
 The corresponding principal left ideal quotients surject onto the successive factors
-of the filtration by partial spans. The same scalars bound the dimension of maps into
-any finite-dimensional target, by evaluation on the generators.
+of the filtration by partial spans.
 
-* `Module.IsTorsion.exists_cyclic_filtration` gives a strict filtration of minimal
-  generator length, together with the generators and their annihilators.
-* `Module.finrank_linearMap_le_sum_finrank_quotSpanSingleton` applies to any generating
-  family with specified relations, even when the scalars are zero divisors.
+`Module.IsTorsion.exists_cyclic_filtration` gives a strict filtration of minimal
+generator length, together with the generators and their annihilators.
 
 This is the cyclic reduction in Weibo Fu, *Sharp bounds for multiplicities of
 Bianchi modular forms*, arXiv:2201.11190v2, §6, p. 23.
@@ -31,31 +25,10 @@ Bianchi modular forms*, arXiv:2201.11190v2, §6, p. 23.
 
 public section
 
-open Submodule LinearMap
+open Submodule
 open scoped nonZeroDivisors
 
 variable {A M : Type*} [Ring A] [AddCommGroup M] [Module A M]
-
-/-- If the class of `x` generates `Q / (Q ⊓ P)` and `δ • x ∈ P`, there is a
-surjection from the principal cyclic quotient by `δ` sending one to the class of `x`. -/
-theorem Submodule.exists_surjective_quotSpanSingleton_subquotient
-    {P Q : Submodule A M} (x : Q) (δ : A) (hQ : Q ≤ A ∙ (x : M) ⊔ P) (hδ : δ • (x : M) ∈ P) :
-    ∃ f : (A ⧸ span A {δ}) →ₗ[A] Q.Subquotient P, Function.Surjective f ∧
-      f (Quotient.mk 1) = Quotient.mk x := by
-  let g := toSpanSingleton A (Q.Subquotient P) (Quotient.mk x)
-  have hg : span A {δ} ≤ ker g := by
-    simp only [span_singleton_le_iff_mem, mem_ker, g, toSpanSingleton_apply, ← Quotient.mk_smul]
-    exact (Subquotient.mk_eq_zero_iff _).mpr hδ
-  refine ⟨liftQ _ g hg, fun z ↦ ?_, by simp [g]⟩
-  obtain ⟨v, rfl⟩ := Quotient.mk_surjective _ z
-  obtain ⟨u, hu, w, hw, huv⟩ := mem_sup.mp (hQ v.property)
-  obtain ⟨a, rfl⟩ := mem_span_singleton.mp hu
-  refine ⟨Quotient.mk a, ?_⟩
-  rw [liftQ_apply]
-  unfold g
-  rw [toSpanSingleton_apply, ← Quotient.mk_smul, eq_comm,
-    Subquotient.mk_eq_mk_iff, ← huv]
-  simpa only [Submodule.coe_smul, add_sub_cancel_left] using hw
 
 namespace Module
 
@@ -110,25 +83,9 @@ theorem IsTorsion.exists_cyclic_filtration [Module.Finite A M] (h : IsTorsion A 
     simp only [F, ht, hx, hs]
   · intro i
     have hi : x i ∈ F i.succ := by rw [step]; exact mem_sup_left (mem_span_singleton_self _)
-    obtain ⟨f, hf, _⟩ := exists_surjective_quotSpanSingleton_subquotient
-      (Q := F i.succ) ⟨x i, hi⟩ (δ i : A) (step i).le (by simpa only [hδ] using
+    obtain ⟨f, hf, _⟩ := (F i.succ).exists_surjective_quotSpanSingleton_subquotient
+      ⟨x i, hi⟩ (δ i : A) (step i).le (by simpa only [hδ] using
         (zero_mem (F i.castSucc)))
     exact ⟨step i, f, hf⟩
-
-/-- Evaluation on generators embeds the Hom space into the product of the kernels
-of their annihilators. Each kernel has the dimension of the corresponding cyclic Hom. -/
-theorem finrank_linearMap_le_sum_finrank_quotSpanSingleton
-    (K V : Type*) [DivisionRing K] [AddCommGroup V] [Module A V] [Module K V]
-    [SMulCommClass A K V] [Module.Finite K V] {ι : Type*} [Fintype ι] {x : ι → M}
-    (hx : span A (Set.range x) = ⊤) (δ : ι → A) (hδ : ∀ i, δ i • x i = 0) :
-    finrank K (M →ₗ[A] V) ≤ ∑ i, finrank K ((A ⧸ span A {δ i}) →ₗ[A] V) := by
-  let P (i) := ker (DistribSMul.toLinearMap K V (δ i))
-  let ev : (M →ₗ[A] V) →ₗ[K] ∀ i, P i := LinearMap.pi fun i ↦
-    (applyₗ' K (x i)).codRestrict (P i) fun f ↦ by
-      simp [P, ← map_smul, hδ]
-  have hinj : Function.Injective ev := fun f g hfg ↦
-    LinearMap.ext_on_range hx fun i ↦ congrArg Subtype.val (congrFun hfg i)
-  simp_rw [(quotSpanSingletonLinearMapEquivKer K V _).finrank_eq]
-  exact (LinearMap.finrank_le_finrank_of_injective hinj).trans_eq (finrank_pi_fintype K)
 
 end Module
