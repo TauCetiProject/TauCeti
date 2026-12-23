@@ -14,8 +14,9 @@ public import TauCeti.Combinatorics.SimpleGraph.Core
 # Cores, colourings and cliques
 
 This file relates cores and core retracts to colourings and cliques. Homomorphically equivalent
-graphs have the same chromatic number and clique number; a core retract of `G` is homomorphically
-equivalent to `G`, so it has the chromatic number and clique number of `G`. A clique `s` of a graph
+graphs have the same chromatic number, and the same clique number
+(`SimpleGraph.cliqueNum_eq_of_hom_of_hom`); a core retract of `G` is homomorphically equivalent to
+`G`, so it has the chromatic number and clique number of `G`. A clique `s` of a graph
 that is colourable with `#s` colours is a core retract; in particular a bipartite graph with an
 edge retracts onto that edge, and a graph without edges onto any single vertex. A core with such a
 clique has no vertex outside it. A finite graph that is not `n`-colourable, while each
@@ -25,8 +26,8 @@ at least `4` folds onto an edge.
 
 ## Main results
 
-* `SimpleGraph.chromaticNumber_eq_of_hom_of_hom`, `SimpleGraph.cliqueNum_eq_of_hom_of_hom`:
-  homomorphically equivalent graphs have the same chromatic number and the same clique number;
+* `SimpleGraph.chromaticNumber_eq_of_hom_of_hom`: homomorphically equivalent graphs have the same
+  chromatic number;
 * `SimpleGraph.IsCoreRetract.chromaticNumber_induce`, `SimpleGraph.IsCoreRetract.cliqueNum_induce`:
   a core retract has the chromatic number and the clique number of the graph;
 * `SimpleGraph.IsClique.isCoreRetract`: a clique `s` of a graph colourable with `#s` colours is a
@@ -65,20 +66,6 @@ variable {V W : Type*} {G : SimpleGraph V}
 theorem chromaticNumber_eq_of_hom_of_hom {H : SimpleGraph W} (f : G →g H) (g : H →g G) :
     G.chromaticNumber = H.chromaticNumber :=
   le_antisymm (chromaticNumber_mono_of_hom f) (chromaticNumber_mono_of_hom g)
-
-/-- Homomorphically equivalent graphs have the same clique number. When their clique sizes are
-unbounded, both clique numbers are `0`. -/
-theorem cliqueNum_eq_of_hom_of_hom {H : SimpleGraph W} (f : G →g H) (g : H →g G) :
-    G.cliqueNum = H.cliqueNum := by
-  by_cases h : ∃ n, H.CliqueFree n
-  · obtain ⟨n, hn⟩ := h
-    exact le_antisymm (f.cliqueNum_le ⟨n, hn⟩) (g.cliqueNum_le ⟨n, hn.of_hom f⟩)
-  -- otherwise neither graph has bounded clique sizes, as `g` pulls back a bound from `G` to `H`
-  have hG : ¬BddAbove {n | ∃ s, G.IsNClique n s} := fun ⟨b, hb⟩ =>
-    h ⟨b + 1, CliqueFree.of_hom g fun t ht => absurd (hb ⟨t, ht⟩) (by omega)⟩
-  have hH : ¬BddAbove {n | ∃ s, H.IsNClique n s} := fun ⟨b, hb⟩ =>
-    h ⟨b + 1, fun t ht => absurd (hb ⟨t, ht⟩) (by omega)⟩
-  rw [cliqueNum, cliqueNum, Nat.sSup_of_not_bddAbove hG, Nat.sSup_of_not_bddAbove hH]
 
 /-- A core retract of `G` has the chromatic number of `G`. -/
 theorem IsCoreRetract.chromaticNumber_induce {s : Finset V} (hs : G.IsCoreRetract s) :
@@ -129,10 +116,8 @@ theorem IsCore.coe_eq_univ_of_isClique (hG : G.IsCore) {s : Finset V}
 theorem IsCore.eq_or_eq_of_colorable_two (hG : G.IsCore) (h : G.Colorable 2) {u v : V}
     (huv : G.Adj u v) (w : V) : w = u ∨ w = v := by
   classical
-  have hs : G.IsClique (({u, v} : Finset V) : Set V) := by
-    rw [coe_pair]
-    exact isClique_pair.mpr fun _ => huv
-  have hw := hG.coe_eq_univ_of_isClique hs (by rwa [card_pair huv.ne]) ▸ Set.mem_univ w
+  obtain ⟨r⟩ := (huv.isCoreRetract_pair h).nonempty_hom
+  have hw := hG.eq_univ_of_hom r ▸ Set.mem_univ w
   simpa using hw
 
 /-! ### Critical graphs and cycles -/
@@ -154,9 +139,9 @@ theorem isCore_cycleGraph_of_odd {n : ℕ} (hn : Odd n) : (cycleGraph n).IsCore 
     exact isCore_top
   refine isCore_of_not_colorable_of_colorable_induce (n := 2) (fun h => ?_)
     colorable_induce_compl_singleton_cycleGraph
-  have h₂ := h.chromaticNumber_le
-  rw [chromaticNumber_cycleGraph_of_odd n (by omega) hn] at h₂
-  exact absurd h₂ (by decide)
+  rcases isBipartite_cycleGraph_iff.mp h with he | rfl
+  · exact Nat.not_even_iff_odd.mpr hn he
+  · omega
 
 /-- The cycle graph on an even number `n ≥ 4` of vertices is not a core: it is bipartite, so it
 folds onto an edge. -/

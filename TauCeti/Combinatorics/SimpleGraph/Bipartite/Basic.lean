@@ -46,10 +46,9 @@ independent of the colouring up to exchanging the two classes.
 Likewise an endomorphism of a preconnected graph either keeps the colour of every vertex or changes
 the colour of every vertex; a permutation doing the latter matches the two colour classes, so the
 graph has an even number of vertices (`TauCeti.two_mul_card_filter_eq_true`). A cycle graph has a
-two-colouring exactly when it has an even number of vertices or a single vertex, and deleting any
-vertex leaves a graph with a two-colouring; on a cycle, which
+two-colouring exactly when it has an even number of vertices or a single vertex; on a cycle, which
 of the two happens is read off the parity of the number of steps the endomorphism moves a single
-vertex.
+vertex. Deleting any vertex of a cycle graph leaves a graph with a two-colouring.
 
 Deleting one part of a bipartite graph isolates every vertex of the other part, so it leaves at
 least as many connected components as the other part has vertices; this is how an unbalanced
