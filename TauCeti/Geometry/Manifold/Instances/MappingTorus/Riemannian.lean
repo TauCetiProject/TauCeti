@@ -13,7 +13,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Group
 public import TauCeti.Geometry.Manifold.Riemannian.Prod.Gradient
 public import TauCeti.Geometry.Manifold.Riemannian.Pullback.Descent
 import TauCeti.Geometry.Manifold.IntegralCurve.Basic
-import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
+import TauCeti.Geometry.Manifold.IntegralCurve.Interval
 
 /-!
 # The metric `dt² + g` on the mapping torus of an isometry
