@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Lie.SpecialLinear.RestrictedRoot.Parabolic
 public import TauCeti.Geometry.Lie.Adjoint.Normalizer
 public import TauCeti.Geometry.Lie.SpecialLinear.Basic
 import TauCeti.Data.Matrix.Basis
+import TauCeti.LinearAlgebra.Matrix.Block
 
 /-!
 # The normalizers of the standard parabolic subalgebras of `𝔰𝔩ₙ(ℝ)`
