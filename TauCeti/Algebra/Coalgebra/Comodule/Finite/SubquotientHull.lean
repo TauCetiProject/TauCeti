@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Monoidal.Subcategory
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.MatrixCoefficient
 public import TauCeti.Algebra.HopfAlgebra.Subalgebra
 public import TauCeti.CategoryTheory.Monoidal.SumOfUnits
+import TauCeti.Algebra.Coalgebra.Comodule.Finite.SumOfUnits
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Regular
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Subcoalgebra
 import TauCeti.Algebra.Coalgebra.Subcoalgebra.GroupLike
@@ -135,50 +136,12 @@ section SumOfUnits
 variable {K : Type u} [Field K] {H : Type u} [Ring H] [Bialgebra K H]
   {X : FGComoduleCat.{u, u, u} K H}
 
-attribute [local instance] Comodule.trivial
-
-/-- A finite comodule with trivial coaction `x ↦ x ⊗ 1` is a sum of units: a basis `(bᵢ)` gives
-maps `𝟙_ ⟶ X`, `r ↦ r • bᵢ`, and the coordinate maps `X ⟶ 𝟙_` of the basis, which form a
-biproduct bicone. -/
-private theorem isSumOfUnits_of_coact_eq_tmul_one
-    (h : ∀ x : X, Comodule.coact (R := K) (C := H) (M := X) x = x ⊗ₜ[K] (1 : H)) :
-    IsSumOfUnits X := by
-  classical
-  let b := Module.finBasis K X
-  let ι (i : Fin (Module.finrank K X)) : 𝟙_ (FGComoduleCat.{u, u, u} K H) ⟶ X :=
-    ObjectProperty.homMk (ComoduleCat.ofHom (R := K) (C := H)
-      { toLinearMap := LinearMap.toSpanSingleton K X (b i)
-        map_coact := LinearMap.ext_ring (by simp [h]) })
-  let π (i : Fin (Module.finrank K X)) : X ⟶ 𝟙_ (FGComoduleCat.{u, u, u} K H) :=
-    ObjectProperty.homMk (ComoduleCat.ofHom (R := K) (C := H)
-      { toLinearMap := b.coord i
-        map_coact := by ext x; simp [h] })
-  -- The local maps use `ObjectProperty.homMk (ComoduleCat.ofHom ...)`;
-  -- both wrappers preserve the underlying function definitionally.
-  have hι (i) (r : K) : ι i r = r • b i := rfl
-  have hπ (i) (x : X) : π i x = b.coord i x := rfl
-  let c : Bicone fun _ : Fin (Module.finrank K X) ↦ 𝟙_ (FGComoduleCat.{u, u, u} K H) :=
-    { pt := X
-      π := π
-      ι := ι
-      ι_π := fun j j' ↦ by
-        refine ConcreteCategory.hom_ext _ _ fun r ↦ ?_
-        rw [ConcreteCategory.comp_apply, hπ, hι, map_smul, Module.Basis.coord_apply,
-          b.repr_self]
-        split_ifs with hjj
-        · subst hjj
-          simp
-        · simp [hjj] }
-  have htotal : ∑ j, c.π j ≫ c.ι j = 𝟙 c.pt := by
-    refine ConcreteCategory.hom_ext _ _ fun x ↦ ?_
-    simp [c, hπ, hι]
-  exact .mk (biproduct.uniqueUpToIso _ (isBilimitOfTotal c htotal))
-
 /-- **Sums of units are the comodules with scalar coefficients.** A finite comodule is a sum of
 units exactly when all its matrix coefficients are scalar multiples of `1`. -/
 theorem isSumOfUnits_iff_matrixCoefficientSubmodule_le :
     IsSumOfUnits X ↔ Comodule.matrixCoefficientSubmodule (R := K) (C := H) (M := X) ≤ K ∙ 1 := by
-  refine ⟨fun h ↦ ?_, fun h ↦ isSumOfUnits_of_coact_eq_tmul_one ?_⟩
+  refine ⟨fun h ↦ ?_, fun h ↦ isSumOfUnits_of_fixedSubcomodule_eq_top
+    (Comodule.fixedSubcomodule_eq_top_iff.mpr ?_)⟩
   · obtain ⟨ι, _, ⟨e⟩⟩ := isSumOfUnits_iff.1 h
     rw [matrixCoefficientSubmodule_eq_of_iso e, matrixCoefficientSubmodule_biproduct]
     exact iSup_le fun _ ↦ matrixCoefficientSubmodule_tensorUnit.le
