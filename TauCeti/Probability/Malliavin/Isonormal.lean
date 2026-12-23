@@ -11,6 +11,7 @@ public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import Mathlib.Probability.HasLaw
 public import TauCeti.Probability.Distributions.Gaussian.Coordinate
 public import TauCeti.Probability.Independence.DisjointBlocks
+public import TauCeti.Probability.RandomField.TestFunction
 public import Mathlib.Analysis.InnerProductSpace.GramMatrix
 import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.Probability.Distributions.Gaussian.Fernique
@@ -47,7 +48,9 @@ of measurable random variables on a probability space `(Ω, P)` that is jointly 
   ambient σ-algebra.
 * `TauCeti.IsIsonormal.hasLaw`: `W h` has law `N(0, ‖h‖²)`.
 * `TauCeti.IsIsonormal.covariance_eq`: the covariance of `W h` and `W g` is `⟪h, g⟫`.
-* `TauCeti.IsIsonormal.ae_eq_add`: `W (a • h + b • g) = a * W h + b * W g` almost surely.
+* `TauCeti.IsIsonormal.isLinearRandomField`: `W` is a linear random field indexed by `H`
+  (`TauCeti.IsLinearRandomField`), that is, `W (a • h + b • g) = a * W h + b * W g` almost surely.
+  So `W 0 = 0` and `W (∑ᵢ cᵢ • kᵢ) = ∑ᵢ cᵢ * W kᵢ` almost surely.
 * `TauCeti.IsIsonormal.indepFun_iff`: `W h` and `W g` are independent exactly when `⟪h, g⟫ = 0`.
 * `TauCeti.IsIsonormal.iIndepFun_iff`: the coordinates `W (e i)` along a family `e` are mutually
   independent exactly when `e` is pairwise orthogonal.
@@ -217,35 +220,23 @@ theorem eLpNorm_two (hW : IsIsonormal W P) (h : H) :
   rw [← ENNReal.ofReal_toReal (hW.memLp_two h).eLpNorm_ne_top, ← Lp.norm_toLp _ (hW.memLp_two h),
     norm_eq_sqrt_real_inner, hW.inner_toLp, ← norm_eq_sqrt_real_inner]
 
-/-- **Linearity.** `W (a • h + b • g) = a * W h + b * W g` almost surely. -/
-theorem ae_eq_add (hW : IsIsonormal W P) (a b : ℝ) (h g : H) :
-    W (a • h + b • g) =ᵐ[P] fun ω ↦ a * W h ω + b * W g ω := by
-  have hlin := map_smul_add_smul_of_inner_map_map
-    (g := fun k ↦ (hW.memLp_two k).toLp (W k)) hW.inner_toLp a b h g
-  have hae := congrArg (fun f : Lp ℝ 2 P ↦ (f : Ω → ℝ)) hlin
-  filter_upwards [(hW.memLp_two (a • h + b • g)).coeFn_toLp, (hW.memLp_two h).coeFn_toLp,
-    (hW.memLp_two g).coeFn_toLp, Lp.coeFn_add (a • (hW.memLp_two h).toLp (W h))
-      (b • (hW.memLp_two g).toLp (W g)), Lp.coeFn_smul a ((hW.memLp_two h).toLp (W h)),
-    Lp.coeFn_smul b ((hW.memLp_two g).toLp (W g)), hae.eventuallyEq] with
-    ω h₁ h₂ h₃ h₄ h₅ h₆ h₇
-  rw [← h₁, h₇, h₄, Pi.add_apply, h₅, h₆]
-  simp [h₂, h₃]
-
-/-- `W 0 = 0` almost surely. -/
-theorem ae_eq_zero (hW : IsIsonormal W P) : W 0 =ᵐ[P] 0 := by
-  filter_upwards [hW.ae_eq_add 0 0 0 0] with ω hω
-  simpa using hω
-
-/-- **Linearity on finite sums.** `W (∑ᵢ cᵢ • kᵢ) = ∑ᵢ cᵢ W kᵢ` almost surely. -/
-theorem ae_eq_sum (hW : IsIsonormal W P) {ι : Type*} (s : Finset ι) (c : ι → ℝ) (k : ι → H) :
-    W (∑ i ∈ s, c i • k i) =ᵐ[P] fun ω ↦ ∑ i ∈ s, c i * W (k i) ω := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simpa [Pi.zero_def] using hW.ae_eq_zero
-  | insert a s ha ih =>
-    filter_upwards [hW.ae_eq_add (c a) 1 (k a) (∑ i ∈ s, c i • k i), ih] with ω h₁ h₂
-    rw [Finset.sum_insert ha, Finset.sum_insert ha, ← one_smul ℝ (∑ i ∈ s, c i • k i), h₁, h₂,
-      one_mul]
+/-- **An isonormal process is a linear random field** indexed by `H`: each of its coordinates is
+measurable and each linear relation in `H` holds between the coordinates almost surely. The values
+at `0` and at finite linear combinations are given by `TauCeti.IsLinearRandomField.apply_zero` and
+`TauCeti.IsLinearRandomField.apply_sum_smul`. -/
+theorem isLinearRandomField (hW : IsIsonormal W P) : IsLinearRandomField W P where
+  measurable := hW.measurable
+  apply_smul_add_smul h g a b := by
+    have hlin := map_smul_add_smul_of_inner_map_map
+      (g := fun k ↦ (hW.memLp_two k).toLp (W k)) hW.inner_toLp a b h g
+    have hae := congrArg (fun f : Lp ℝ 2 P ↦ (f : Ω → ℝ)) hlin
+    filter_upwards [(hW.memLp_two (a • h + b • g)).coeFn_toLp, (hW.memLp_two h).coeFn_toLp,
+      (hW.memLp_two g).coeFn_toLp, Lp.coeFn_add (a • (hW.memLp_two h).toLp (W h))
+        (b • (hW.memLp_two g).toLp (W g)), Lp.coeFn_smul a ((hW.memLp_two h).toLp (W h)),
+      Lp.coeFn_smul b ((hW.memLp_two g).toLp (W g)), hae.eventuallyEq] with
+      ω h₁ h₂ h₃ h₄ h₅ h₆ h₇
+    rw [← h₁, h₇, h₄, Pi.add_apply, h₅, h₆]
+    simp [h₂, h₃]
 
 /-- **Independence.** `W h` and `W g` are independent exactly when `h` and `g` are orthogonal. -/
 theorem indepFun_iff (hW : IsIsonormal W P) (h g : H) :
