@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.IntegralClosure.Algebra.Basic
 public import TauCeti.NumberTheory.Transcendental.AlgebraicLogs
 
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
+import TauCeti.Algebra.BigOperators.Finset.Filter
 import TauCeti.LinearAlgebra.LinearIndependent.MonoidHom
 import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.ParameterFamily
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Trace
@@ -103,8 +104,9 @@ private theorem eq_zero_of_forall_sum_mul_mem_algebraicLogs {K ι : Type*} [Fiel
   have hexp {m : ℕ} (e : Fin m ≃ S) (i : ι) (μ : K) : IsAlgebraic ℚ
       (Complex.exp (∑ v, (e v : K →+* ℂ) (b i) * (y (e v) * (e v : K →+* ℂ) μ))) := by
     rw [e.sum_comp fun t : S ↦ (t : K →+* ℂ) (b i) * (y t * (t : K →+* ℂ) μ),
-      ← Finset.sum_subtype {τ | y τ ≠ 0} (fun τ ↦ by simp) fun τ ↦ τ (b i) * (y τ * τ μ),
-      Finset.sum_filter_of_ne fun τ _ h ↦ left_ne_zero_of_mul (right_ne_zero_of_mul h),
+      Finset.sum_subtype_eq_sum_of_mem (p := fun τ ↦ y τ ≠ 0) Finset.univ
+        (fun _ _ ↦ Finset.mem_univ _) (fun τ ↦ τ (b i) * (y τ * τ μ))
+        (fun τ _ hτ ↦ by simp [not_not.mp hτ]),
       ← mem_algebraicLogs]
     simpa only [map_mul, mul_comm, mul_left_comm, mul_assoc] using hφ (b i * μ)
   by_cases hσ : y σ = 0
@@ -134,7 +136,7 @@ theorem eq_zero_of_isAlgebraic_sum_mul {K ι : Type*} [Field K] [CharZero K] [Fi
   have : NumberField K := ⟨⟩
   -- `y_τ = ∑ᵢ τ(bᵢ) ℓᵢ` vanishes, since `∑_τ τ(η) y_τ = ∑ᵢ Tr(η bᵢ) ℓᵢ ∈ 𝓛` for every `η`.
   have hy := eq_zero_of_forall_sum_mul_mem_algebraicLogs b
-    (fun η ↦ NumberField.sum_trace_mul_mul_eq_sum_embeddings Finset.univ b l η ▸
+    (fun η ↦ Finset.univ.sum_trace_mul_mul_eq_sum_embeddings b l η ▸
       sum_ratCast_mul_mem_algebraicLogs _ fun i _ ↦ hl i) h
   -- The conjugate vectors of `b` are linearly independent over `ℂ`, so `ℓ = 0`.
   ext j
