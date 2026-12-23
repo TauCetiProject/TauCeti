@@ -49,14 +49,6 @@ open TauCeti.Manifold
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {n : ℕ}
   [Fact (finrank ℝ E = n + 1)]
 
-/-- The height gradient defines a smooth tangent field along every smooth sphere curve. -/
-theorem contMDiff_mgradient_inner_coe_sphere_comp (a : E) {γ : ℝ → sphere (0 : E) 1}
-    (hγ : ContMDiff 𝓘(ℝ) (𝓡 n) ∞ γ) :
-    ContMDiff 𝓘(ℝ) (𝓡 n).tangent ∞
-      (fun s ↦ (⟨γ s, mgradient (𝓡 n) (fun x : sphere (0 : E) 1 ↦ ⟪a, x⟫_ℝ) (γ s)⟩ :
-        TangentBundle (𝓡 n) (sphere (0 : E) 1))) :=
-  (Manifold.contMDiff_mgradient_infty ((contMDiff_inner_coe_sphere a).of_le le_top)).comp hγ
-
 /-- Along a differentiable sphere curve, the covariant derivative of the height gradient is
 its velocity multiplied by the negative height. -/
 theorem alongCurve_mgradient_inner_coe_sphere (a : E) {γ : ℝ → sphere (0 : E) 1} {t : ℝ}
@@ -69,12 +61,6 @@ theorem alongCurve_mgradient_inner_coe_sphere (a : E) {γ : ℝ → sphere (0 : 
   rw [alongCurve_pullback _ _ _ (hasMFDerivAt_curveVelocity hγ) hX]
   exact Manifold.leviCivitaConnection_mgradient_of_hessian_eq_mul_inner
     (hessian_inner_coe_sphere a _) _
-
-private theorem inner_coe_sphereGreatCircle_eq_zero
-    (p q : sphere (0 : E) 1) (hpq : ⟪(p : E), q⟫_ℝ = 0)
-    (a : E) (hap : ⟪a, p⟫_ℝ = 0) (haq : ⟪a, q⟫_ℝ = 0) (t : ℝ) :
-    ⟪a, sphereGreatCircle p q hpq t⟫_ℝ = 0 := by
-  simp [coe_sphereGreatCircle, inner_add_right, real_inner_smul_right, hap, haq]
 
 /-- The included height gradient of a vector perpendicular to a great circle has the constant
 ambient value of that vector. -/
@@ -130,12 +116,12 @@ theorem exists_parallel_sphereGreatCircle_of_orthonormal
   refine ⟨fun t ↦ mgradient (𝓡 n) (fun x : sphere (0 : E) 1 ↦ ⟪(r : E), x⟫_ℝ) (γ₁ t),
     curveVelocity (𝓡 n) γ₂,
     fun t ↦ mgradient (𝓡 n) (fun x : sphere (0 : E) 1 ↦ ⟪-(q : E), x⟫_ℝ) (γ₃ t),
-    fun t ↦ ⟨contMDiff_mgradient_inner_coe_sphere_comp (r : E)
-      ((contMDiff_sphereGreatCircle p q hpq).of_le le_top) t,
+    fun t ↦ ⟨((contMDiff_mgradient_inner_coe_sphere (r : E)).comp
+      ((contMDiff_sphereGreatCircle p q hpq).of_le le_top)) t,
       alongCurve_mgradient_inner_coe_sphereGreatCircle_eq_zero p q hpq (r : E) hrp hrq t⟩,
     (isGeodesicCurve_sphereGreatCircle q r hqr).contMDiffAt_curveVelocity_and_alongCurve_eq_zero,
-    fun t ↦ ⟨contMDiff_mgradient_inner_coe_sphere_comp (-(q : E))
-      ((contMDiff_sphereGreatCircle r p hrp).of_le le_top) t,
+    fun t ↦ ⟨((contMDiff_mgradient_inner_coe_sphere (-(q : E))).comp
+      ((contMDiff_sphereGreatCircle r p hrp).of_le le_top)) t,
       alongCurve_mgradient_inner_coe_sphereGreatCircle_eq_zero r p hrp (-(q : E)) hnegqr hnegqp t⟩,
     mvfderiv_coe_mgradient_inner_coe_sphereGreatCircle p q hpq r hrp hrq 0,
     mvfderiv_coe_mgradient_inner_coe_sphereGreatCircle p q hpq r hrp hrq _, ?_, ?_,

@@ -71,15 +71,10 @@ variable (n) in
 private def field (a : E) (p : sphere (0 : E) 1) : TangentSpace (𝓡 n) p :=
   Manifold.mgradient (𝓡 n) (fun q : sphere (0 : E) 1 ↦ inner ℝ a (q : E)) p
 
-private theorem contMDiff_field (a : E) :
-    ContMDiff (𝓡 n) (𝓡 n).tangent ∞
-      (fun p ↦ (⟨p, field n a p⟩ : TangentBundle (𝓡 n) (sphere (0 : E) 1))) :=
-  Manifold.contMDiff_mgradient ((contMDiff_inner_coe_sphere (n := n) a).of_le le_top)
-
 private theorem mdifferentiableAt_field (a : E) (p : sphere (0 : E) 1) :
     MDifferentiableAt (𝓡 n) (𝓡 n).tangent
       (fun p ↦ (⟨p, field n a p⟩ : TangentBundle (𝓡 n) (sphere (0 : E) 1))) p :=
-  (contMDiff_field a p).mdifferentiableAt (by simp)
+  (contMDiff_mgradient_inner_coe_sphere (n := n) a p).mdifferentiableAt (by simp)
 
 /-- The height function differentiates along `v` as the inner product with its gradient. -/
 private theorem inner_mvfderiv_coe (a : E) (p : sphere (0 : E) 1) (v : TangentSpace (𝓡 n) p) :
@@ -170,7 +165,10 @@ private theorem curvatureOperator_field (a b c : E) (p : sphere (0 : E) 1) :
 @[simp] theorem curvatureTensor_sphere (p : sphere (0 : E) 1) (u v w : TangentSpace (𝓡 n) p) :
     ∇.curvatureTensor p u v w = inner ℝ v w • u - inner ℝ u w • v := by
   rw [← field_mvfderiv_coe p u, ← field_mvfderiv_coe p v, ← field_mvfderiv_coe p w,
-    ∇.curvatureTensor_apply p (contMDiff_field _) (contMDiff_field _) (contMDiff_field _),
+    ∇.curvatureTensor_apply p (X := field n (mvfderiv (𝓡 n) ι p u))
+      (Y := field n (mvfderiv (𝓡 n) ι p v)) (σ := field n (mvfderiv (𝓡 n) ι p w))
+      (contMDiff_mgradient_inner_coe_sphere _) (contMDiff_mgradient_inner_coe_sphere _)
+      (contMDiff_mgradient_inner_coe_sphere _),
     curvatureOperator_field]
 
 /-- The round sphere has constant sectional curvature `1`. -/
