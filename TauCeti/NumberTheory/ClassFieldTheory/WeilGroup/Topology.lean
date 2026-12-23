@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Basic
+public import TauCeti.Topology.Algebra.Group.Neighborhood
 
 /-!
 # The Weil topology on the local Weil group
@@ -142,15 +143,9 @@ topology. -/
 theorem weilTopology_unique (t : TopologicalSpace (WeilGroup K))
     (ht : @IsTopologicalGroup (WeilGroup K) t _)
     (hopen : @IsOpenEmbedding _ _ _ t (inertiaToWeil K)) :
-    t = instTopologicalSpaceWeilGroup K := by
-  refine ht.ext (instIsTopologicalGroupWeilGroup K) ?_
-  -- In both topologies, the neighbourhoods of `1` are the images of those of `1` in `I_K`. The
-  -- instance arguments are explicit because `t` is a local instance here.
-  have h := @IsOpenEmbedding.map_nhds_eq _ _ _ _ t hopen 1
-  have h' := @IsOpenEmbedding.map_nhds_eq _ _ _ _ (instTopologicalSpaceWeilGroup K)
-    (isOpenEmbedding_inertiaToWeil K) 1
-  rw [map_one] at h h'
-  exact h.symm.trans h'
+    t = instTopologicalSpaceWeilGroup K :=
+  MonoidHom.topology_unique_of_isOpenEmbedding (have := ht; inferInstance) inferInstance hopen
+    (isOpenEmbedding_inertiaToWeil K)
 
 /-! ### Local compactness and noncompactness -/
 
