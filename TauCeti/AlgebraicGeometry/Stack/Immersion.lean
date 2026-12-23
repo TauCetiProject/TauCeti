@@ -305,6 +305,12 @@ theorem isOpenImmersion_ofSheafMap_yoneda_map_iff {T S : Scheme.{u}} (t : T ⟶ 
       _root_.AlgebraicGeometry.IsOpenImmersion t :=
   representableProperty_presheaf_ofSheafMap_yoneda_map_iff t
 
+/-- An open immersion of schemes induces an open immersion of the represented stacks. -/
+lemma isOpenImmersion_ofSheafMap_yoneda_map {T S : Scheme.{u}} (t : T ⟶ S)
+    [_root_.AlgebraicGeometry.IsOpenImmersion t] :
+    Hom.IsOpenImmersion (ofSheafMap (Scheme.fppfTopology.yoneda.map t)) :=
+  (isOpenImmersion_ofSheafMap_yoneda_map_iff t).2 inferInstance
+
 /-- A morphism `g` of fppf sheaves, in particular of algebraic spaces, induces a closed immersion
 of stacks in setoids exactly when `g` is representable by schemes and its base changes to schemes
 are closed immersions. -/
