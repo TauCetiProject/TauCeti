@@ -9,8 +9,7 @@ public import Mathlib.RepresentationTheory.Rep.Iso
 public import Mathlib.CategoryTheory.Preadditive.Projective.Preserves
 public import Mathlib.RingTheory.Flat.CategoryTheory
 public import TauCeti.RepresentationTheory.Regular
-import Mathlib.LinearAlgebra.TensorProduct.Projective
-import TauCeti.RepresentationTheory.Rep.Free
+import TauCeti.RepresentationTheory.Rep.Ihom
 
 /-!
 # Tensor products with the regular representation
@@ -18,14 +17,15 @@ import TauCeti.RepresentationTheory.Rep.Free
 Let `G` be a group and `k` a commutative ring. For a representation `A` of `G` the map
 `g ⊗ a ↦ g ⊗ g⁻¹ a` is an isomorphism of representations
 `k[G] ⊗ A ≅ k[G] ⊗ A₀` (`Rep.leftRegularTensorIso`), where `A₀` is the underlying module of `A` with
-the trivial action. The representation `k[G] ⊗ A₀` is free over `k[G]` when `A` is free over `k`.
+the trivial action. Linearizing the corresponding isomorphism of `G`-sets gives the isomorphism
+`k[G^{n+1}] ≅ k[G] ⊗ k[Gⁿ]` of representations with the diagonal actions
+(`Rep.diagonalSuccIsoLeftRegularTensor`).
 
-Consequently, if the underlying module of `A` is projective over `k`, then `k[G] ⊗ A` is a
-projective object of `Rep k G`, and so is `A ⊗ P` for every projective representation `P`, which is
-a retract of a free representation `k[G] ⊗ k[α]₀`. Tensoring on the left with `A` therefore sends
-projective representations to projective representations, and it is exact when the underlying
-module of `A` is flat, since exactness in `Rep k G` is tested on underlying modules. These are the
-inputs needed to tensor a projective resolution of the trivial representation with `A`.
+If the underlying module of `A` is projective over `k`, then `A ⊗ P` is projective for every
+projective representation `P` (`Rep.projective_tensorObj`), so tensoring on the left with `A` sends
+projective representations to projective representations. It is exact when the underlying module
+of `A` is flat, since exactness in `Rep k G` is tested on underlying modules. These are the inputs
+needed to tensor a projective resolution of the trivial representation with `A`.
 
 ## Main definitions
 
@@ -35,9 +35,6 @@ inputs needed to tensor a projective resolution of the trivial representation wi
 
 ## Main results
 
-* `Rep.projective_leftRegular_tensor`: `k[G] ⊗ A` is projective if `A` is projective over `k`.
-* `Rep.projective_tensor`: `A ⊗ P` is projective if `A` is projective over `k` and `P` is a
-  projective representation.
 * `Rep.preservesProjectiveObjects_tensorLeft`: tensoring on the left with a representation which is
   projective over `k` preserves projective objects.
 * `Rep.preservesFiniteLimits_tensorLeft`: tensoring on the left with a representation which is flat
@@ -81,50 +78,11 @@ noncomputable abbrev diagonalSuccIsoLeftRegularTensor (n : ℕ) :
 
 /-! ### Projectivity -/
 
-/-- `k[G] ⊗ V₀` is projective for a projective `k`-module `V` with the trivial action: it is a
-retract of the free representation `k[G] ⊗ k[V]₀`. -/
-private theorem projective_leftRegular_tensor_trivial (V : Type u) [AddCommGroup V] [Module k V]
-    [Module.Projective k V] : Projective (leftRegular k G ⊗ trivial k G V) := by
-  classical
-  obtain ⟨s, hs⟩ := Module.projective_def'.mp ‹Module.Projective k V›
-  let r : Retract (ModuleCat.of k V) (ModuleCat.of k k[V]) :=
-    { i := ModuleCat.ofHom ((MonoidAlgebra.coeffLinearEquiv k).symm.toLinearMap ∘ₗ s)
-      r := ModuleCat.ofHom
-        (Finsupp.linearCombination k id ∘ₗ (MonoidAlgebra.coeffLinearEquiv k).toLinearMap)
-      retract := by
-        ext v
-        simpa using LinearMap.congr_fun hs v }
-  have : Projective (leftRegular k G ⊗ trivial k G k[V]) :=
-    Projective.of_iso (leftRegularTensorTrivialIsoFree k G V).symm inferInstance
-  let r' : Retract (leftRegular k G ⊗ trivial k G V) (leftRegular k G ⊗ trivial k G k[V]) :=
-    (r.map (trivialFunctor k G)).map (tensorLeft (leftRegular k G))
-  exact r'.projective
-
-/-- If the underlying module of `A` is projective over `k`, then `k[G] ⊗ A` is projective. -/
-instance projective_leftRegular_tensor [Module.Projective k A.V] :
-    Projective (leftRegular k G ⊗ A) :=
-  Projective.of_iso (leftRegularTensorIso A).symm (projective_leftRegular_tensor_trivial A.V)
-
-/-- If the underlying module of `A` is projective over `k`, then `A ⊗ P` is projective for every
-projective representation `P`. -/
-instance projective_tensor (P : Rep k G) [Module.Projective k A.V] [Projective P] :
-    Projective (A ⊗ P) := by
-  classical
-  -- `A ⊗ k[G] ⊗ k[α]₀ ≅ k[G] ⊗ (A ⊗ k[α]₀)`, and `A ⊗ k[α]₀` is projective over `k`.
-  have : Module.Projective k (A ⊗ trivial k G k[P.V]).V :=
-    inferInstanceAs (Module.Projective k (A.V ⊗[k] k[P.V]))
-  have : Projective (A ⊗ free k G P.V) :=
-    Projective.of_iso ((α_ _ _ _).symm ≪≫ whiskerRightIso (β_ _ _) _ ≪≫ α_ _ _ _ ≪≫
-      whiskerLeftIso A (leftRegularTensorTrivialIsoFree k G P.V))
-      (projective_leftRegular_tensor (A ⊗ trivial k G k[P.V]))
-  let r : Retract (A ⊗ P) (A ⊗ free k G P.V) := (retractFree P).map (tensorLeft A)
-  exact r.projective
-
 /-- Tensoring on the left with a representation which is projective over `k` preserves projective
-objects. -/
+objects (`Rep.projective_tensorObj`). -/
 instance preservesProjectiveObjects_tensorLeft [Module.Projective k A.V] :
     (tensorLeft A).PreservesProjectiveObjects where
-  projective_obj _ := projective_tensor A _
+  projective_obj _ := projective_tensorObj A _
 
 /-! ### Exactness -/
 
