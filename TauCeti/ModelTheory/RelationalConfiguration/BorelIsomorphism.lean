@@ -7,7 +7,6 @@ module
 
 public import TauCeti.ModelTheory.RelationalConfiguration.ScottHeight
 public import TauCeti.ModelTheory.RelationalConfiguration.Separation
-import TauCeti.GroupTheory.Perm.Basic
 
 /-!
 # Borel isomorphism on classes of relational configurations
@@ -48,10 +47,10 @@ is Borel.
   language of uncountably many unary predicates, where isomorphism on a countable carrier is
   back-and-forth equivalence at level `ω`, because every Scott height is at most `ω`, and yet it is
   not Borel: the characterisation by one countable level fails without countability. The strata
-  need the countability too: with uncountably many binary relation symbols, on a carrier with two
-  distinct elements, the configurations whose decoded structure stabilizes internally at `0` do not
-  form a Borel set. Adding one edge of an unmentioned symbol to the empty configuration destroys
-  stabilization at `0`.
+  need the countability too: with uncountably many relation symbols of arity at least two, on a
+  carrier with two distinct elements, the configurations whose decoded structure stabilizes
+  internally at `0` do not form a Borel set. Making a single non-constant atom of an unmentioned
+  symbol true on the empty configuration destroys stabilization at `0`.
 
 ## Main results
 
@@ -78,8 +77,8 @@ is Borel.
   nonempty carrier, an isomorphism class is Borel exactly when every `L.Relations n` is countable.
 * `TauCeti.RelationalConfiguration.not_measurableSet_setOf_selfStabilizesCompletely_zero` and
   `TauCeti.RelationalConfiguration.not_measurableSet_setOf_selfStabilizationOrdinal_le_zero`: with
-  uncountably many binary relation symbols, on a carrier with two distinct elements, the stratum at
-  `0` is not Borel.
+  uncountably many relation symbols of arity at least two, on a carrier with two distinct elements,
+  the stratum at `0` is not Borel.
 
 ## References
 
@@ -315,68 +314,64 @@ theorem not_measurableSet_setOf_isoSetoid [Nonempty V] [Uncountable (Σ n, L.Rel
   fun h => not_measurableSet_setOf_isoSetoid_left (mk fun _ => false)
     (h.preimage measurable_prodMk_left)
 
-/-- In the configuration with no true atom every permutation is an automorphism, so tuples of the
-same atomic type are equivalent at every level. -/
-private theorem selfStabilizesCompletely_zero_mk_false :
-    @SelfStabilizesCompletely L _ V (mk fun _ => false).toStructure (0 : Ordinal.{o}) := by
-  let := (mk fun _ : Atom L V => false).toStructure
-  refine (selfStabilizesCompletely_def V 0).2 fun n a b =>
-    ⟨fun hab => ?_, fun hab => hab.mono le_self_add⟩
-  obtain ⟨σ, -, hσ⟩ := exists_perm_apply_eq_of_eq_iff (fun _ : V => ())
-    (BFEquiv.zero.1 hab).eq_iff fun _ => rfl
-  let e : V ≃[L] V :=
-    { toEquiv := σ, map_fun' := fun f => isEmptyElim f, map_rel' := fun R x => by simp }
-  have hb : ⇑e ∘ a = b := funext hσ
-  exact hb ▸ e.bfEquiv _ a
-
-/-- A configuration whose only true atom is an edge `R(v, w)` with `v ≠ w` does not stabilize
-internally at `0`: the vertices `v` and `w` have the same atomic type, but only `v` has an
-outgoing edge. -/
+/-- A configuration whose only true atom is `R(v, w, …, w)` with `v ≠ w` does not stabilize
+internally at `0`: the elements `v` and `w` have the same atomic type, but only `v` starts such a
+tuple. -/
 private theorem not_selfStabilizesCompletely_zero {c : RelationalConfiguration L V}
-    {R : L.Relations 2} {v w : V} (hvw : v ≠ w)
-    (hc : ∀ a, c.eval a = true ↔ a = atom R ![v, w]) :
+    {n : ℕ} {R : L.Relations (n + 2)} {v w : V} (hvw : v ≠ w)
+    (hc : ∀ a, c.eval a = true ↔
+      a = atom R (Fin.snoc ![v] w ∘ fun i => if i = 0 then 0 else 1)) :
     ¬ @SelfStabilizesCompletely L _ V c.toStructure (0 : Ordinal.{o}) := by
   let := c.toStructure
+  let f : Fin (n + 2) → Fin 2 := fun i => if i = 0 then 0 else 1
   intro h
   have h0 : BFEquiv (L := L) (0 : Ordinal.{o}) 1 ![v] ![w] := by
     refine BFEquiv.zero.2 ((sameAtomicType_iff _ _).2
-      ⟨fun i j => by simp [Subsingleton.elim i j], fun r f => ?_⟩)
+      ⟨fun i j => by simp [Subsingleton.elim i j], fun r g => ?_⟩)
     simp only [toStructure_relMap, hc, atom_eq_atom_iff, Sigma.mk.injEq]
-    -- neither `![v] ∘ f` nor `![w] ∘ f` is the non-constant pair `![v, w]`
-    refine iff_of_false ?_ ?_ <;> rintro ⟨⟨rfl, -⟩, hf⟩
-    · exact hvw (by simpa using congrFun (eq_of_heq hf) 1)
-    · exact hvw (by simpa using (congrFun (eq_of_heq hf) 0).symm)
+    -- neither `![v] ∘ g` nor `![w] ∘ g` equals the non-constant tuple `Fin.snoc ![v] w ∘ f`
+    refine iff_of_false ?_ ?_ <;> rintro ⟨⟨rfl, -⟩, hg⟩
+    · exact hvw (by simpa [f] using congrFun (eq_of_heq hg) 1)
+    · exact hvw (by simpa [f] using (congrFun (eq_of_heq hg) 0).symm)
   have h1 : BFEquiv (L := L) (1 : Ordinal.{o}) 1 ![v] ![w] := by
     simpa using ((selfStabilizesCompletely_def V 0).1 h 1 ![v] ![w]).1 h0
-  -- the edge `R(v, w)` has no counterpart `R(w, y)`
+  -- the true atom starting with `v` has no counterpart starting with `w`
   obtain ⟨y, hy⟩ := ((BFEquiv.one _ _).1 h1).2.1 w
-  have h2 : w = v ∧ y = w := by simpa [hc] using hy.rel_iff R id
-  exact hvw h2.1.symm
+  have hrel := hy.rel_iff R f
+  simp only [toStructure_relMap, hc] at hrel
+  have heq := atom_injective R (hrel.1 rfl)
+  exact hvw (by simpa [f] using (congrFun heq 0).symm)
 
-/-- **The strata need countably many relation symbols.** With uncountably many binary relation
-symbols, on a carrier with two distinct elements, the configurations whose decoded structure
-stabilizes internally at `0` do not form a Borel set. -/
+/-- **The strata need countably many relation symbols.** With uncountably many relation symbols of
+arity at least two, on a carrier with two distinct elements, the configurations whose decoded
+structure stabilizes internally at `0` do not form a Borel set. -/
 theorem not_measurableSet_setOf_selfStabilizesCompletely_zero [Nontrivial V]
-    [Uncountable (L.Relations 2)] :
+    [Uncountable (Σ n, L.Relations (n + 2))] :
     ¬ MeasurableSet
       {c : RelationalConfiguration L V | @SelfStabilizesCompletely L _ V c.toStructure
         (0 : Ordinal.{o})} := by
   classical
   intro hS
   obtain ⟨I, hI, hS⟩ := exists_countable_mem_iff_of_measurableSet hS
-  obtain ⟨R, hR⟩ := exists_forall_symbol_ne (sigma_mk_injective (i := 2)) hI
+  obtain ⟨⟨n, R⟩, hR⟩ := exists_forall_symbol_ne
+    (f := fun p : Σ n, L.Relations (n + 2) => ⟨p.1 + 2, p.2⟩)
+    (fun ⟨_, _⟩ ⟨_, _⟩ h => by cases h; rfl) hI
   obtain ⟨v, w, hvw⟩ := exists_pair_ne V
-  -- adding the edge `R(v, w)`, which lies outside `I`, destroys stabilization at `0`
-  refine not_selfStabilizesCompletely_zero (c := mk fun a => decide (a = atom R ![v, w]))
-    (R := R) hvw (fun a => by simp) ((hS fun a ha => ?_).1 selfStabilizesCompletely_zero_mk_false)
-  have : a ≠ atom R ![v, w] := fun h => hR a ha (by rw [h, Atom.symbol_atom])
+  let t : Fin (n + 2) → V := Fin.snoc ![v] w ∘ fun i => if i = 0 then 0 else 1
+  -- adding the single atom `R(v, w, …, w)`, which lies outside `I`, destroys stabilization at `0`
+  refine not_selfStabilizesCompletely_zero (c := mk fun a => decide (a = atom R t))
+    (R := R) hvw (fun a => by simp [t])
+    ((hS fun a ha => ?_).1
+      (@selfStabilizesCompletely_zero_of_forall_perm L _ V (mk fun _ => false).toStructure
+        fun _ _ _ _ => by simp))
+  have : a ≠ atom R t := fun h => hR a ha (by rw [h, Atom.symbol_atom])
   simp [this]
 
-/-- With uncountably many binary relation symbols, on a carrier with two distinct elements, the
-configurations whose decoded structure has internal stabilization ordinal `0` do not form a Borel
-set. -/
+/-- With uncountably many relation symbols of arity at least two, on a carrier with two distinct
+elements, the configurations whose decoded structure has internal stabilization ordinal `0` do not
+form a Borel set. -/
 theorem not_measurableSet_setOf_selfStabilizationOrdinal_le_zero [Nontrivial V]
-    [Uncountable (L.Relations 2)] :
+    [Uncountable (Σ n, L.Relations (n + 2))] :
     ¬ MeasurableSet
       {c : RelationalConfiguration L V | @selfStabilizationOrdinal L _ V c.toStructure ≤ 0} := by
   simp only [selfStabilizationOrdinal_le_iff]

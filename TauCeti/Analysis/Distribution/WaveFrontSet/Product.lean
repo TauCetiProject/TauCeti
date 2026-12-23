@@ -192,15 +192,12 @@ private theorem NoOppositeCovectorsOn.exists_norm_integral_le_seminorm {φ : �
   -- The derivatives of `f` of order at most `r` are bounded by `M`, so those of `f φ` are
   -- bounded by `2 ^ r M A`.
   have hM : ∀ i ≤ r, ∀ y ∈ tsupport φ,
-      ‖iteratedFDeriv ℝ i (fun z ↦ ((ofSupportedIn hK f z : ℝ) : ℂ)) y‖ ≤ M := fun i hi y _ ↦ by
-    rw [show (fun z ↦ ((ofSupportedIn hK f z : ℝ) : ℂ)) = ofRealLI ∘ f from
-        funext fun z ↦ by simp [coe_ofSupportedIn],
-      ofRealLI.norm_iteratedFDeriv_comp_left f.contDiff.contDiffAt (mod_cast le_top)]
-    exact (ContDiffMapSupportedIn.norm_iteratedFDeriv_apply_le_seminorm_top ℝ).trans
+      ‖iteratedFDeriv ℝ i (ofSupportedIn hK f : E → ℝ) y‖ ≤ M := fun i hi y _ ↦
+    (ContDiffMapSupportedIn.norm_iteratedFDeriv_apply_le_seminorm_top ℝ).trans
       (Seminorm.le_finset_sup_apply (Finset.mem_Iic.2 hi))
   have hbound := (hC _ (tsupport_smulLeftCLM_subset_right _ φ) _
-    (TestFunction.norm_iteratedFDeriv_smulLeftCLM_le (ofSupportedIn hK f).contDiff φ subset_rfl
-      (apply_nonneg _ _) hM hA)).2
+    (TestFunction.norm_iteratedFDeriv_smulLeftCLM_le (ofSupportedIn hK f) φ subset_rfl
+      (mod_cast le_top) (apply_nonneg _ _) hM hA)).2
   rw [Real.coe_toNNReal _ (by positivity)]
   exact hbound.trans_eq (by ring)
 
@@ -223,7 +220,7 @@ def cutoffProduct (S T : 𝓓'(Ω, ℂ)) (φ : 𝓓(Ω, ℂ)) (h : NoOppositeCov
         exact integral_add (h.integrable_localFourier_mul_localFourier_smulLeftCLM ψ₁)
           (h.integrable_localFourier_mul_localFourier_smulLeftCLM ψ₂)
       map_smul' c ψ := by
-        rw [FunLike.coe_smul, TestFunction.smulLeftCLM_smul ψ.contDiff c]
+        rw [FunLike.coe_smul, TestFunction.smulLeftCLM_smul _ c]
         simp only [_root_.smul_apply, ← Complex.coe_smul, localFourier_smul_cutoff,
           RingHom.id_apply, mul_left_comm _ (c : ℂ)]
         exact integral_const_mul _ _ }

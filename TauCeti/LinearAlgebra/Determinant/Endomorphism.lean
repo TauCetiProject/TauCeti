@@ -33,7 +33,7 @@ kernel and cokernel to `1`. The two trivializations differ by the determinant
 `detLineEndEquiv T x = (det T)⁻¹ * detLineEquivOfBijective T x`.
 
 The inverse is the convention in which the two-term complex `T : V → V`, from degree `1` to
-degree `0`, has torsion `(det T)⁻¹` (`HomologicalComplex.reidemeisterTorsion_eq_det_zpow`).
+degree `0`, has torsion `(det T)⁻¹` (`HomologicalComplex.reidemeisterTorsion_eq_inv_det`).
 Consequently, when an operator `L` has kernel and cokernel identified with those of a finite
 endomorphism `T`, the orientation that `det T`'s canonical trivialization induces on `det L`
 differs from the one given by invertibility of `L` by the sign of `det T`. This is how the sign of

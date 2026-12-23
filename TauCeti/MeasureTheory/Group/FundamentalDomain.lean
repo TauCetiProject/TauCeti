@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.Commensurable
 public import Mathlib.GroupTheory.GroupAction.ConjAct
 public import Mathlib.MeasureTheory.Group.FundamentalDomain
+import TauCeti.GroupTheory.Commensurable
 
 /-!
 # Fundamental domains for subgroups by coset tiling
@@ -543,8 +544,8 @@ theorem relIndex_mul_covolume_eq {G α : Type*} [Group G] [MulAction G α] [Meas
     [SMulInvariantMeasure Δ α μ] [Countable Δ] [HasFundamentalDomain Δ α μ]
     (h : Commensurable Γ Δ) :
     (Δ.relIndex Γ : ℝ≥0∞) * covolume Γ α μ = Γ.relIndex Δ * covolume Δ α μ := by
-  have : (Γ ⊓ Δ).IsFiniteRelIndex Γ := ⟨by rw [inf_relIndex_left]; exact h.right.relIndex_ne_zero⟩
-  have : (Γ ⊓ Δ).IsFiniteRelIndex Δ := ⟨by rw [inf_relIndex_right]; exact h.left.relIndex_ne_zero⟩
+  have := h.isFiniteRelIndex_inf_left
+  have := h.isFiniteRelIndex_inf_right
   calc (Δ.relIndex Γ : ℝ≥0∞) * covolume Γ α μ = covolume (Γ ⊓ Δ : Subgroup G) α μ := by
         rw [covolume_eq_index_mul_covolume inf_le_left, ← relIndex, inf_relIndex_left]
     _ = Γ.relIndex Δ * covolume Δ α μ := by

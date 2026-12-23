@@ -42,11 +42,14 @@ finite basis it is identified with its dual (`Module.Basis.toDualEquiv`), and ot
 
 * `Module.Basis.oppositeDualEquiv`: a basis indexed by `ι` identifies the dual, as a module over
   the opposite semiring, with `ι → Rᵐᵒᵖ`.
+* `Module.Basis.dualBasisInt`: a finite integral basis of `N` induces a dual basis of `N →+ ℤ`.
 
 ## Main results
 
 * `Module.Basis.sum_repr_mul_apply`: a functional is the sum of the coordinates times its values
   at the basis vectors.
+* `Module.Basis.sum_apply_mul_apply_coord`: expanding a functional `ν` in the dual basis,
+  `Σ i, ν (b i) * D (K (b.coord i)) = D (K ν)` for a linear map `K` from the dual to the module.
 * `Module.Basis.dualBasis_dualBasis`: the double dual basis is the evaluation image of the basis.
 * `Module.Basis.equiv_dualBasis_apply_apply`: identifying a module with the dual by sending a basis
   to a dual basis pairs vectors by the dot product of their coordinates.
@@ -114,6 +117,20 @@ theorem equiv_dualBasis_apply_apply {κ N : Type*} [Fintype κ] [AddCommMonoid N
 
 end DualBasis
 
+section Comm
+
+variable {R M ι : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
+
+/-- Expanding `ν` in the dual basis of a finite basis `b`, for a linear map `K` from the dual
+back to the module: `Σ i, ν (b i) * D (K (b.coord i)) = D (K ν)`. -/
+theorem sum_apply_mul_apply_coord [Fintype ι] (b : Basis ι R M) (K : Module.Dual R M →ₗ[R] M)
+    (ν D : Module.Dual R M) :
+    ∑ i, ν (b i) * D (K (b.coord i)) = D (K ν) := by
+  conv_rhs => rw [← b.sum_dual_apply_smul_coord ν]
+  simp only [map_sum, map_smul, smul_eq_mul]
+
+end Comm
+
 end Module.Basis
 
 namespace LinearMap
@@ -165,3 +182,34 @@ theorem natCard_dual (R M : Type*) [CommSemiring R] [AddCommMonoid M] [Module R 
   Nat.card_congr (Module.Free.chooseBasis R M).toDualEquiv.toEquiv.symm
 
 end TauCeti.Module
+
+namespace Module.Basis
+
+variable {N : Type*} [AddCommGroup N]
+
+/-- The basis of integer-valued additive characters dual to a lattice basis. -/
+noncomputable def dualBasisInt {ι : Type*} [Finite ι] [DecidableEq ι]
+    (b : Module.Basis ι ℤ N) : Module.Basis ι ℤ (N →+ ℤ) :=
+  b.dualBasis.map (addMonoidHomLequivInt ℤ).symm
+
+@[simp]
+theorem dualBasisInt_apply {ι : Type*} [Finite ι] [DecidableEq ι]
+    (b : Module.Basis ι ℤ N) (k : ι) :
+    dualBasisInt b k = (b.coord k).toAddMonoidHom := by
+  ext m
+  simp only [dualBasisInt, Module.Basis.map_apply, addMonoidHomLequivInt_symm_apply,
+    LinearMap.toAddMonoidHom_coe, Module.Basis.dualBasis_apply, Module.Basis.coord_apply]
+
+/-- The coordinate of an integral character in the dual basis is its value on the primal basis. -/
+@[simp] theorem dualBasisInt_repr_apply {ι : Type*} [Finite ι] [DecidableEq ι]
+    (b : Module.Basis ι ℤ N) (m : N →+ ℤ) (i : ι) :
+    b.dualBasisInt.repr m i = m (b i) := by
+  simp [dualBasisInt]
+
+theorem dualBasisInt_reindex_coord {ι κ : Type*} [Finite κ] [DecidableEq κ]
+    (b : Module.Basis ι ℤ N) (e : ι ≃ κ) (k : κ) :
+    dualBasisInt (b.reindex e) k = (b.coord (e.symm k)).toAddMonoidHom := by classical
+  ext m; simp only [dualBasisInt_apply, LinearMap.toAddMonoidHom_coe]
+  rw [Module.Basis.coord_apply, Module.Basis.coord_apply, Module.Basis.repr_reindex_apply]
+
+end Module.Basis

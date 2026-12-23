@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 public import Mathlib.RingTheory.Polynomial.ScaleRoots
+import TauCeti.RingTheory.Polynomial.ScaleRoots
 import TauCeti.RingTheory.PolynomialLaw.Determinant
 
 /-!
@@ -27,6 +28,11 @@ integral identity also yields `χ(c M) = cⁿ χ(M)(c⁻¹ X)`.
   free module, with `n` its rank.
 * `LinearMap.charpoly_smul_eq_scaleRoots`: `χ(c • f) = χ(f).scaleRoots c` for every `c : R`.
 * `LinearMap.charpoly_units_smul`: for a unit `c`, `χ(c • f) = cⁿ χ(f)(c⁻¹ X)`.
+* `LinearMap.aroots_charpoly_smul`: if `c` becomes a unit in a domain `S`, the characteristic
+  roots of `c • f` in `S` are the `c * α`.
+* `LinearMap.charpoly_smul_one`, `LinearMap.aroots_charpoly_smul_one`: multiplication by `c` on a
+  free module of rank `n` has characteristic polynomial `(X - c) ^ n`, so its only characteristic
+  root is `c`, with multiplicity `n`.
 -/
 
 public section
@@ -37,17 +43,22 @@ namespace Matrix
 
 variable {R n : Type*} [CommRing R] [Fintype n] [DecidableEq n]
 
+/-- Substituting `c X` in the characteristic matrix of `c • M` scales the characteristic
+matrix of `M` by `C c`. -/
+theorem charmatrix_smul_map_comp_C_mul_X (M : Matrix n n R) (c : R) :
+    (compRingHom (C c * X)).mapMatrix (c • M).charmatrix = C c • M.charmatrix := by
+  ext i j
+  by_cases hij : i = j
+  · subst hij
+    simp [charmatrix_apply_eq, mul_sub]
+  · simp [charmatrix_apply_ne _ _ _ hij]
+
 /-- **Characteristic polynomial of a scalar multiple**, integrally: substituting `c X` for `X` in
 `χ(c • M)` gives `c ^ n * χ(M)`. -/
 theorem charpoly_smul_comp_C_mul_X (M : Matrix n n R) (c : R) :
     (c • M).charpoly.comp (C c * X) = C (c ^ Fintype.card n) * M.charpoly := by
-  have h : (compRingHom (C c * X)).mapMatrix (c • M).charmatrix = C c • M.charmatrix := by
-    ext i j
-    by_cases hij : i = j
-    · subst hij
-      simp [charmatrix_apply_eq, mul_sub]
-    · simp [charmatrix_apply_ne _ _ _ hij]
-  rw [charpoly, charpoly, ← coe_compRingHom_apply, RingHom.map_det, h, det_smul, ← C_pow]
+  rw [charpoly, charpoly, ← coe_compRingHom_apply, RingHom.map_det,
+    charmatrix_smul_map_comp_C_mul_X, det_smul, ← C_pow]
 
 /-- **Characteristic polynomial of a scalar multiple** in terms of `Polynomial.scaleRoots`:
 `(c • M).charpoly = M.charpoly.scaleRoots c` for every scalar `c : R`. -/
@@ -59,6 +70,18 @@ theorem charpoly_smul_eq_scaleRoots (M : Matrix n n R) (c : R) :
     (TauCeti.Determinant.algHomDet (AlgHom.id R (Matrix n n R))) c M j
   simp only [TauCeti.Determinant.charpoly_algHomDet, AlgHom.id_apply] at h
   rw [h, coeff_scaleRoots, charpoly_natDegree_eq_dim, mul_comm]
+
+/-- Scaling matrices with the same characteristic polynomial by a common scalar preserves
+the equality of their characteristic polynomials. -/
+theorem charpoly_smul_congr {A B : Matrix n n R} (h : A.charpoly = B.charpoly) (c : R) :
+    (c • A).charpoly = (c • B).charpoly := by
+  rw [charpoly_smul_eq_scaleRoots, charpoly_smul_eq_scaleRoots, h]
+
+/-- Scaling by a unit preserves and reflects equality of characteristic polynomials. -/
+@[simp] theorem _root_.Units.charpoly_smul_inj (q : Rˣ) (A B : Matrix n n R) :
+    ((q : R) • A).charpoly = ((q : R) • B).charpoly ↔ A.charpoly = B.charpoly := by
+  refine ⟨fun h ↦ ?_, fun h ↦ charpoly_smul_congr h q⟩
+  simpa only [smul_smul, Units.inv_mul, one_smul] using charpoly_smul_congr h ((q⁻¹ : Rˣ) : R)
 
 end Matrix
 
@@ -96,5 +119,29 @@ theorem charpoly_units_smul (f : Module.End R M) (c : Rˣ) :
     ← mul_assoc, ← Polynomial.C_mul, Units.mul_inv, Polynomial.C_1, one_mul,
     Polynomial.comp_X] at h
   exact h
+
+/-- **Characteristic roots of a scalar multiple.** If `c` becomes a unit in a domain `S` over
+`R`, then the characteristic roots of `c • f` in `S` are the products `c * α` with the
+characteristic roots `α` of `f` in `S`, counted with algebraic multiplicity. No splitting is
+needed. -/
+theorem aroots_charpoly_smul {S : Type*} [CommRing S] [IsDomain S] [Algebra R S]
+    (f : Module.End R M) {c : R} (hc : IsUnit (algebraMap R S c)) :
+    (c • f).charpoly.aroots S = (f.charpoly.aroots S).map (algebraMap R S c * ·) := by
+  rw [charpoly_smul_eq_scaleRoots, aroots_scaleRoots _ hc]
+
+/-- **Characteristic polynomial of a scalar endomorphism.** Multiplication by `c` on a free module
+of rank `n` has characteristic polynomial `(X - c) ^ n`. -/
+theorem charpoly_smul_one (c : R) :
+    (c • (1 : Module.End R M)).charpoly = (X - C c) ^ Module.finrank R M := by
+  nontriviality R
+  have h := (0 : Module.End R M).charpoly_sub_smul (-c)
+  rwa [zero_sub, neg_smul, neg_neg, charpoly_zero, X_pow_comp, C_neg, ← sub_eq_add_neg] at h
+
+/-- **Characteristic roots of a scalar endomorphism.** In a domain `S` over `R`, the only
+characteristic root of multiplication by `c` on a free module of rank `n` is `c`, with
+multiplicity `n`. -/
+theorem aroots_charpoly_smul_one {S : Type*} [CommRing S] [IsDomain S] [Algebra R S] (c : R) :
+    (c • (1 : Module.End R M)).charpoly.aroots S = Module.finrank R M • {algebraMap R S c} := by
+  rw [charpoly_smul_one, aroots_pow, aroots_X_sub_C]
 
 end LinearMap

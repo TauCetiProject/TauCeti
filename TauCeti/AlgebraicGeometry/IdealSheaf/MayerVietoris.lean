@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Sequence
+public import TauCeti.AlgebraicGeometry.Scheme.Opens
 public import Mathlib.CategoryTheory.Abelian.Refinements
+import TauCeti.AlgebraicGeometry.AffineScheme.Basic
+import Mathlib.CategoryTheory.Limits.Types.Pullbacks
 
 /-!
 # The Mayer–Vietoris sequence of two closed subschemes
@@ -36,6 +39,12 @@ This is the sequence through which Euler characteristics, and so degrees of line
 union of closed subschemes are computed from those on the pieces and on their intersection. No
 hypothesis on `X`, `I` or `J` is needed.
 
+On sections, the functions on the union over each open are the pairs of functions on `V(I)` and
+`V(J)` that agree on `V(I ⊔ J)` (`Scheme.IdealSheafData.isPullback_app_inclusion`). In particular,
+if all functions on `V(I)` and `V(J)` are constants from a field of functions on `X`, and `V(I)`
+meets `V(J)`, then so are all functions on the union
+(`Scheme.IdealSheafData.inf_subschemeι_appTop_surjective`).
+
 ## References
 
 * [The Stacks Project, Lemma 33.4.6, Tag 0C4J](https://stacks.math.columbia.edu/tag/0C4J): the
@@ -45,7 +54,7 @@ hypothesis on `X`, `I` or `J` is needed.
 
 public section
 
-open CategoryTheory Limits
+open CategoryTheory Limits TopologicalSpace
 
 universe u
 
@@ -120,7 +129,7 @@ private lemma toPushforwardSubscheme_inf_eq_zero {T : X.Modules} (x : T ⟶ Sche
   -- Evaluate the composites and the zero morphisms on `t`.
   simp only [Scheme.Modules.Hom.comp_app, Scheme.Modules.Hom.zero_app, AddCommGrpCat.hom_comp,
     AddCommGrpCat.hom_zero, AddMonoidHom.coe_comp, Function.comp_apply,
-    AddMonoidHom.zero_apply] at hI' hJ' ⊢
+    zero_apply] at hI' hJ' ⊢
   refine (I ⊓ J).subschemeι_app_eq_zero_iff.mpr ?_
   rw [sections_inf]
   exact ⟨I.subschemeι_app_eq_zero_iff.mp hI', J.subschemeι_app_eq_zero_iff.mp hJ'⟩
@@ -264,5 +273,104 @@ theorem shortExact_mayerVietoris : (mayerVietoris I J).ShortExact where
   exact := exact_mayerVietoris I J
 
 end
+
+/-! ### Functions on the union -/
+
+section Functions
+
+variable {X : Scheme.{u}} (I J : X.IdealSheafData)
+
+/-- The square of inclusions of `V(I ⊔ J)`, `V(I)`, `V(J)` and `V(I ⊓ J)` commutes. -/
+theorem commSq_inclusion : CommSq (inclusion (le_sup_left : I ≤ I ⊔ J))
+    (inclusion (le_sup_right : J ≤ I ⊔ J)) (inclusion (inf_le_left : I ⊓ J ≤ I))
+    (inclusion (inf_le_right : I ⊓ J ≤ J)) :=
+  ⟨by simp⟩
+
+/-- **Functions glue on a union of two closed subschemes.** Over every open of `V(I ⊓ J)`, a
+function is the same as a function on `V(I)` and a function on `V(J)` with the same restriction to
+`V(I ⊔ J)`. This is the section-wise form of `shortExact_mayerVietoris`. -/
+theorem isPullback_app_inclusion (U : (I ⊓ J).subscheme.Opens) :
+    IsPullback ((inclusion (inf_le_left : I ⊓ J ≤ I)).app U)
+      ((inclusion (inf_le_right : I ⊓ J ≤ J)).app U)
+      ((inclusion (le_sup_left : I ≤ I ⊔ J)).app ((inclusion inf_le_left) ⁻¹ᵁ U))
+      ((inclusion (le_sup_right : J ≤ I ⊔ J)).appLE ((inclusion inf_le_right) ⁻¹ᵁ U)
+        ((inclusion le_sup_left) ⁻¹ᵁ (inclusion inf_le_left) ⁻¹ᵁ U)
+        ((commSq_inclusion I J).preimage_preimage_eq U).le) := by
+  refine (commSq_inclusion I J).isPullback_app_of_isBasis
+    ((I ⊓ J).subschemeι.isBasis_range_preimage_affineOpens_of_isInducing
+      (I ⊓ J).subschemeι.isClosedEmbedding.isInducing) (fun V ↦ ?_) U
+  have key {K L : X.IdealSheafData} (h : K ≤ L) :
+      L.subschemeι ⁻¹ᵁ V.val = inclusion h ⁻¹ᵁ K.subschemeι ⁻¹ᵁ V.val := by
+    rw [← Scheme.Hom.comp_preimage, inclusion_subschemeι]
+  refine ((commSq_inclusion I J).isPullback_appLE_iff rfl (key inf_le_left) (key inf_le_right)
+    ((key le_sup_left).trans congr(inclusion le_sup_left ⁻¹ᵁ $(key inf_le_left)))).1 ?_
+  -- Every function over `V` on one of these subschemes lifts to `Γ(X, V)`.
+  have hres {K L : X.IdealSheafData} (h : K ≤ L) (a : Γ(X, V)) :
+      (inclusion h).appLE (K.subschemeι ⁻¹ᵁ V.val) (L.subschemeι ⁻¹ᵁ V.val) (key h).le
+        (K.subschemeι.app V.val a) = L.subschemeι.app V.val a := by
+    rw [← ConcreteCategory.comp_apply, Scheme.Hom.app_eq_appLE, Scheme.Hom.appLE_comp_appLE,
+      Scheme.Hom.app_eq_appLE]
+    simp only [inclusion_subschemeι]
+  have hker (K : X.IdealSheafData) (a : Γ(X, V)) :
+      K.subschemeι.app V.val a = 0 ↔ a ∈ K.ideal V := by
+    rw [← K.ker_subschemeι_app V, RingHom.mem_ker]
+  have hsurj (K : X.IdealSheafData) := K.subschemeι_app_surjective V
+  refine .of_map (CategoryTheory.forget CommRingCat) ?_
+    ((Types.isPullback_iff _ _ _ _).2 ⟨?_, ?_, ?_⟩)
+  · simp [Scheme.Hom.appLE_comp_appLE]
+  · ext x
+    simp [← ConcreteCategory.comp_apply, Scheme.Hom.appLE_comp_appLE]
+  · rintro x y ⟨h₁, h₂⟩
+    obtain ⟨a, rfl⟩ := hsurj _ x
+    obtain ⟨b, rfl⟩ := hsurj _ y
+    simp only [TypeCat.ofHom_apply, hres] at h₁ h₂
+    rw [← sub_eq_zero, ← map_sub, hker] at h₁ h₂ ⊢
+    exact ⟨h₁, h₂⟩
+  · intro x y h
+    obtain ⟨a, rfl⟩ := hsurj _ x
+    obtain ⟨b, rfl⟩ := hsurj _ y
+    simp only [TypeCat.ofHom_apply, hres] at h
+    rw [← sub_eq_zero, ← map_sub, hker] at h
+    obtain ⟨p, hp, q, hq, hpq⟩ := Submodule.mem_sup.1 h
+    refine ⟨(I ⊓ J).subschemeι.app V.val (a - p), ?_, ?_⟩
+    · simp only [TypeCat.ofHom_apply, hres]
+      rw [map_sub, (hker I p).2 hp, sub_zero]
+    · simp only [TypeCat.ofHom_apply, hres]
+      rw [show a - p = b + q by rw [sub_eq_iff_eq_add, add_assoc, add_comm q, hpq]; ring,
+        map_add, (hker J q).2 hq, add_zero]
+
+/-- If the global functions on `X` form a field and restrict surjectively to those of `V(I)` and of
+`V(J)`, and `V(I)` meets `V(J)`, then they restrict surjectively to the global functions on the
+union `V(I ⊓ J)`: every function on the union is a constant. -/
+theorem inf_subschemeι_appTop_surjective (hX : IsField Γ(X, ⊤))
+    (hI : Function.Surjective I.subschemeι.appTop) (hJ : Function.Surjective J.subschemeι.appTop)
+    [Nonempty (I ⊔ J).subscheme] : Function.Surjective (I ⊓ J).subschemeι.appTop := by
+  intro z
+  let i₁ := inclusion (inf_le_left : I ⊓ J ≤ I)
+  let i₂ := inclusion (inf_le_right : I ⊓ J ≤ J)
+  let j₁ := inclusion (le_sup_left : I ≤ I ⊔ J)
+  let j₂ := inclusion (le_sup_right : J ≤ I ⊔ J)
+  have hj : j₁ ≫ i₁ = j₂ ≫ i₂ := (commSq_inclusion I J).w
+  have h₁ (a) : i₁.appTop ((I ⊓ J).subschemeι.appTop a) = I.subschemeι.appTop a := by
+    rw [← ConcreteCategory.comp_apply, ← Scheme.Hom.comp_appTop, inclusion_subschemeι]
+  have h₂ (a) : i₂.appTop ((I ⊓ J).subschemeι.appTop a) = J.subschemeι.appTop a := by
+    rw [← ConcreteCategory.comp_apply, ← Scheme.Hom.comp_appTop, inclusion_subschemeι]
+  obtain ⟨a, ha⟩ := hI (i₁.appTop z)
+  obtain ⟨b, hb⟩ := hJ (i₂.appTop z)
+  -- `a` and `b` are constants with the same value on the nonempty scheme `V(I ⊔ J)`.
+  let := hX.toField
+  have hab : a = b := by
+    refine RingHom.injective (I ⊔ J).subschemeι.appTop.hom ?_
+    have h₁' := congr(j₁.appTop $ha)
+    have h₂' := congr(j₂.appTop $hb)
+    simp only [← ConcreteCategory.comp_apply, ← Scheme.Hom.comp_appTop,
+      inclusion_subschemeι, j₁, j₂] at h₁' h₂'
+    exact h₁'.trans (congr((Scheme.Hom.appTop $hj) z).trans h₂'.symm)
+  subst hab
+  refine ⟨a, ?_⟩
+  exact ((Types.isPullback_iff _ _ _ _).1 ((isPullback_app_inclusion I J ⊤).map
+    (CategoryTheory.forget CommRingCat))).2.1 _ _ ⟨(h₁ a).trans ha, (h₂ a).trans hb⟩
+
+end Functions
 
 end AlgebraicGeometry.Scheme.IdealSheafData

@@ -30,7 +30,9 @@ interval `(a, b)` with `0 ≤ a` and `a * ‖u⁻¹‖ < b`.
 
 Likewise, under a multiplicative norm an equality `‖x‖ = ‖y‖` may assume `NormOneClass`
 (`TauCeti.norm_eq_norm_of_normOneClass`), and when moreover `‖1‖ = 1`, a root of unity has norm one
-(`TauCeti.norm_eq_one_of_pow_eq_one`).
+(`TauCeti.norm_eq_one_of_pow_eq_one`), and so does a root of `-1`
+(`TauCeti.norm_eq_one_of_pow_eq_neg_one`). An element `c` with `0 < ‖c‖` and `‖c‖ ≠ 1`
+satisfies `c ^ n = c` only for `n = 1` (`TauCeti.pow_eq_self_iff_of_norm_ne_one`).
 
 The affine estimate `TauCeti.sub_mul_mem_closedBall_of_norm_le` bounds the distance of
 `w₀ - w₁ * u` from `w₀` using a bound on the norm of `u`. For `‖w‖ ≤ 1` and `‖c‖ ≤ 1`,
@@ -58,6 +60,9 @@ increase the norm (`TauCeti.norm_mul_le_of_norm_le_one_left`,
 Powers of two elements of norm at most `M` differ by at most `n * M ^ (n - 1)` times their
 distance: `‖xⁿ - yⁿ‖ ≤ n * M ^ (n - 1) * ‖x - y‖` (`TauCeti.norm_pow_sub_pow_le`), which bounds the
 error of evaluating a polynomial at an approximation of its argument.
+
+Under a multiplicative norm, if `1 < ‖a‖` and `0 < B ≤ ‖b‖`, then `B < ‖a * b‖`
+(`TauCeti.lt_norm_mul_of_one_lt_norm_of_le_norm`).
 -/
 
 public section
@@ -310,8 +315,8 @@ theorem _root_.Units.exists_lt_norm_zpow_lt {R : Type*} [NormedRing R] [Nontrivi
 
 /-- Without the normalisation `‖1‖ = 1`, a product with a finite product of powers still
 satisfies `‖b * ∏_{s ∈ S} (a s) ^ (e s)‖ ≤ ‖b‖ * ∏_{s ∈ S} ‖a s‖ ^ (e s)`, including empty `S`
-and zero exponents. The product bounds `Finset.norm_prod_le`, `TauCeti.norm_prod_le_prod_norm`
-and `Finsupp.norm_prod_pow_le` assume `NormOneClass`. -/
+and zero exponents. The product bounds `Finset.norm_prod_le` and `Finsupp.norm_prod_pow_le` assume
+`NormOneClass`. -/
 theorem _root_.Finset.norm_mul_prod_pow_le {ι R : Type*} [SeminormedCommRing R] (S : Finset ι)
     (a : ι → R) (e : ι → ℕ) (b : R) : ‖b * ∏ s ∈ S, a s ^ e s‖ ≤ ‖b‖ * ∏ s ∈ S, ‖a s‖ ^ e s := by
   classical
@@ -357,6 +362,18 @@ theorem norm_eq_one_of_pow_eq_one {R : Type*} [SeminormedRing R] [NormOneClass R
     [NormMulClass R] {x : R} {n : ℕ} (h : x ^ n = 1) (hn : n ≠ 0) : ‖x‖ = 1 :=
   (pow_eq_one_iff_of_nonneg (norm_nonneg x) hn).mp (by rw [← norm_pow, h, norm_one])
 
+/-- If the norm is multiplicative, `1 < ‖a‖` and `0 < B ≤ ‖b‖`, then `B < ‖a * b‖`. -/
+theorem lt_norm_mul_of_one_lt_norm_of_le_norm {M : Type*} [Norm M] [Mul M] [NormMulClass M]
+    {a b : M} {B : ℝ} (hB : 0 < B) (ha : 1 < ‖a‖) (hb : B ≤ ‖b‖) : B < ‖a * b‖ := by
+  rw [norm_mul]
+  exact hb.trans_lt (lt_mul_of_one_lt_left (hB.trans_le hb) ha)
+
+/-- In a seminormed ring with multiplicative norm and `‖1‖ = 1`, a root of `-1` has norm one:
+if `x ^ n = -1` with `n ≠ 0`, then `‖x‖ = 1`. -/
+theorem norm_eq_one_of_pow_eq_neg_one {R : Type*} [SeminormedRing R] [NormOneClass R]
+    [NormMulClass R] {x : R} {n : ℕ} (h : x ^ n = -1) (hn : n ≠ 0) : ‖x‖ = 1 :=
+  (pow_eq_one_iff_of_nonneg (norm_nonneg x) hn).mp (by rw [← norm_pow, h, norm_neg, norm_one])
+
 /-- Without the normalisation `‖1‖ = 1`, positive powers under a multiplicative norm satisfy
 `‖x ^ (n + 1)‖ = ‖x‖ ^ (n + 1)`. -/
 theorem norm_pow_succ {M : Type*} [Norm M] [Monoid M] [NormMulClass M] (x : M) (n : ℕ) :
@@ -364,6 +381,23 @@ theorem norm_pow_succ {M : Type*} [Norm M] [Monoid M] [NormMulClass M] (x : M) (
   induction n with
   | zero => simp
   | succ n ih => rw [pow_succ x (n + 1), norm_mul, ih, pow_succ ‖x‖ (n + 1)]
+
+/-- Under a multiplicative norm, the powers of an element `c` with `0 < ‖c‖` and `‖c‖ ≠ 1` are
+distinct: `c ^ m = c ^ n` if and only if `m = n`. -/
+theorem pow_right_inj_of_norm_ne_one {M : Type*} [Norm M] [Monoid M] [NormMulClass M] {c : M}
+    (h0 : 0 < ‖c‖) (h1 : ‖c‖ ≠ 1) {m n : ℕ} : c ^ m = c ^ n ↔ m = n := by
+  have hone : ‖(1 : M)‖ = 1 := (mul_eq_left₀ h0.ne').1 (by rw [← norm_mul, mul_one])
+  have hpow : ∀ k : ℕ, ‖c ^ k‖ = ‖c‖ ^ k
+    | 0 => by rw [pow_zero, pow_zero, hone]
+    | k + 1 => norm_pow_succ c k
+  refine ⟨fun h ↦ ?_, fun h ↦ by rw [h]⟩
+  exact (pow_right_inj₀ h0 h1).1 (by rw [← hpow, ← hpow, h])
+
+/-- Under a multiplicative norm, an element `c` with `0 < ‖c‖` and `‖c‖ ≠ 1` satisfies `c ^ n = c`
+if and only if `n = 1`. -/
+theorem pow_eq_self_iff_of_norm_ne_one {M : Type*} [Norm M] [Monoid M] [NormMulClass M] {c : M}
+    (h0 : 0 < ‖c‖) (h1 : ‖c‖ ≠ 1) {n : ℕ} : c ^ n = c ↔ n = 1 := by
+  simpa using pow_right_inj_of_norm_ne_one h0 h1 (m := n) (n := 1)
 
 /-- For a multiplicative norm and `n ≠ 0`, `‖qⁿ‖ < 1` exactly when `‖q‖ < 1`. -/
 theorem norm_pow_lt_one_iff {R : Type*} [SeminormedRing R] [NormMulClass R] {q : R} {n : ℕ}
@@ -390,49 +424,27 @@ theorem norm_sub_one_le_norm_sub_one_mul_add {R : Type*} [SeminormedRing R] [Nor
       _ ≤ _ := by gcongr
   nlinarith [mul_nonneg (sub_nonneg.2 hw₂) (sub_nonneg.2 hr), norm_nonneg (w - 1)]
 
-/-- A nonempty finite product is bounded by the product of the norms, in any seminormed
-commutative ring. This is Mathlib's `Finset.norm_prod_le'`, which assumes `NormedCommRing`,
-proved by induction on the finite set; it is the nonempty counterpart of
-`TauCeti.norm_prod_le_prod_norm`. -/
-theorem norm_prod_le_prod_norm_of_nonempty {ι R : Type*} [SeminormedCommRing R]
-    {s : Finset ι} (hs : s.Nonempty) (f : ι → R) : ‖∏ i ∈ s, f i‖ ≤ ∏ i ∈ s, ‖f i‖ := by
-  induction hs using Finset.Nonempty.cons_induction with
-  | singleton a => simp
-  | cons a s ha _ ih =>
-    rw [Finset.prod_cons, Finset.prod_cons]
-    exact (norm_mul_le _ _).trans (mul_le_mul_of_nonneg_left ih (norm_nonneg _))
-
-/-- The norm of a finite product is bounded by the product of the norms, over a seminormed
-commutative ring with `‖1‖ = 1`; that normalisation is used only for the empty product. Mathlib's
-`Finset.norm_prod_le` states this only for a `NormedCommRing`. -/
-theorem norm_prod_le_prod_norm {ι R : Type*} [SeminormedCommRing R] [NormOneClass R]
-    (s : Finset ι) (f : ι → R) : ‖∏ i ∈ s, f i‖ ≤ ∏ i ∈ s, ‖f i‖ := by
-  rcases s.eq_empty_or_nonempty with rfl | hs
-  · simp
-  · exact norm_prod_le_prod_norm_of_nonempty hs f
-
 /-- Multiplying each factor on the right by a unit-ball element does not increase the
 product of the factorwise norm bounds `B i`. -/
 theorem _root_.Finset.norm_prod_mul_le_prod_of_norm_le_one {ι R : Type*} [SeminormedCommRing R]
     [NormOneClass R] (s : Finset ι) {a u : ι → R} {B : ι → ℝ}
     (ha : ∀ i ∈ s, ‖a i‖ ≤ B i) (hu : ∀ i ∈ s, ‖u i‖ ≤ 1) :
     ‖∏ i ∈ s, a i * u i‖ ≤ ∏ i ∈ s, B i :=
-  (norm_prod_le_prod_norm s _).trans (Finset.prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun i hi ↦
+  (Finset.norm_prod_le s _).trans (Finset.prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun i hi ↦
     (norm_mul_le_of_norm_le_one_right (hu i hi) (a i)).trans (ha i hi))
 
 /-- **A finite product of unit-ball elements lies in the unit ball**, over a seminormed
 commutative ring with `‖1‖ = 1`. -/
 theorem norm_prod_le_one {ι R : Type*} [SeminormedCommRing R] [NormOneClass R] {s : Finset ι}
     {b : ι → R} (hb : ∀ i ∈ s, ‖b i‖ ≤ 1) : ‖∏ i ∈ s, b i‖ ≤ 1 :=
-  (norm_prod_le_prod_norm s b).trans (Finset.prod_le_one₀ (fun _ _ ↦ norm_nonneg _) hb)
+  (Finset.norm_prod_le s b).trans (Finset.prod_le_one₀ (fun _ _ ↦ norm_nonneg _) hb)
 
 /-- **A finite product over a nonempty set of unit-ball elements lies in the unit ball**, over a
 seminormed commutative ring, without assuming `‖1‖ = 1`. For the empty product, which is `1`, see
 `TauCeti.norm_prod_le_one`. -/
 theorem norm_prod_le_one_of_nonempty {ι R : Type*} [SeminormedCommRing R] {s : Finset ι}
     (hs : s.Nonempty) {b : ι → R} (hb : ∀ i ∈ s, ‖b i‖ ≤ 1) : ‖∏ i ∈ s, b i‖ ≤ 1 :=
-  (norm_prod_le_prod_norm_of_nonempty hs b).trans
-    (Finset.prod_le_one₀ (fun _ _ ↦ norm_nonneg _) hb)
+  (Finset.norm_prod_le' s hs b).trans (Finset.prod_le_one₀ (fun _ _ ↦ norm_nonneg _) hb)
 
 /-- A point within distance `1` of `1` is not `0`. -/
 theorem ne_zero_of_norm_sub_one_lt {R : Type*} [SeminormedRing R] [NormOneClass R] {z : R}
@@ -496,7 +508,7 @@ theorem tendsto_finsetProd_cofinite_zero {ι R : Type*} [SeminormedCommRing R] {
       (Finset.prod_le_prod_of_subset_of_one_le₀ Finset.inter_subset_right
         (fun _ _ ↦ by positivity) fun _ _ _ ↦ le_max_left 1 _)
   have hprod : ‖∏ i ∈ s, f i‖ < ε := by
-    calc ‖∏ i ∈ s, f i‖ ≤ ∏ i ∈ s, ‖f i‖ := norm_prod_le_prod_norm_of_nonempty ⟨j, hj⟩ f
+    calc ‖∏ i ∈ s, f i‖ ≤ ∏ i ∈ s, ‖f i‖ := Finset.norm_prod_le' s ⟨j, hj⟩ f
       _ = ‖f j‖ * ∏ i ∈ s.erase j, ‖f i‖ := (Finset.mul_prod_erase s _ hj).symm
       _ ≤ ‖f j‖ * M := mul_le_mul_of_nonneg_left herase (norm_nonneg _)
       _ < ε / M * M := mul_lt_mul_of_pos_right hjlt (zero_lt_one.trans_le hM1)
