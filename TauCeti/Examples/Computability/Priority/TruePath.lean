@@ -31,7 +31,7 @@ has the liminf outcome `⊥`, so the true path is `⊥, ⊥, …`.
 
 public section
 
-open Set TauCeti.Priority.TruePath
+open Descriptive.Tree Set TauCeti.Priority.TruePath
 
 namespace TauCeti.Examples.TruePath
 
@@ -122,24 +122,21 @@ theorem hasLiminfs_alternating [Preorder O] [OrderBot O] (o : O) : HasLiminfs (a
   hasLiminfs_iff.2 fun _ hβ => ⟨⊥, isLiminfOutcome_alternating hβ⟩
 
 /-- The true path of the alternating guesses is `⊥, ⊥, …`. -/
-theorem node_alternating [Preorder O] [OrderBot O] (ho : ⊥ < o) (n : ℕ) :
-    node (hasLiminfs_alternating o) n = List.replicate n ⊥ := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    obtain ⟨hv, hl⟩ := isLiminfOutcome_iff.1 (isLiminfOutcome_truePath (hasLiminfs_alternating o) n)
-    -- the outcome is an entry of a guess, so it is `⊥` or `o`
-    obtain ⟨s, hs⟩ := hv.nonempty
-    have hmem : truePath (hasLiminfs_alternating o) n = ⊥ ∨
-        truePath (hasLiminfs_alternating o) n = o := by
-      have := (mem_visits.1 hs).subset (List.mem_append_right _ (List.mem_singleton_self _))
-      rw [alternating_def, List.mem_cons, List.mem_replicate] at this
-      split_ifs at this <;> tauto
-    rcases hmem with h | h
-    · rw [node_succ, ih, List.replicate_succ', h]
-    · -- the infinitely many visits to `⊥` lie to the left of `o`
-      refine absurd (hl.subset fun s hs => mem_leftVisits.2 ⟨⊥, by rwa [h], mem_visits.1 hs⟩)
-        (isLiminfOutcome_iff.1 (isLiminfOutcome_alternating (infinite_visits_node _ n))).1
+theorem truePath_alternating [Preorder O] [OrderBot O] (ho : ⊥ < o) (n : ℕ) :
+    truePath (hasLiminfs_alternating o) n = ⊥ := by
+  obtain ⟨hv, hl⟩ := isLiminfOutcome_iff.1 (isLiminfOutcome_truePath (hasLiminfs_alternating o) n)
+  -- the outcome is an entry of a guess, so it is `⊥` or `o`
+  obtain ⟨s, hs⟩ := hv.nonempty
+  have hmem : truePath (hasLiminfs_alternating o) n = ⊥ ∨
+      truePath (hasLiminfs_alternating o) n = o := by
+    have := (mem_visits.1 hs).subset (List.mem_append_right _ (List.mem_singleton_self _))
+    rw [alternating_def, List.mem_cons, List.mem_replicate] at this
+    split_ifs at this <;> tauto
+  refine hmem.resolve_right fun h => ?_
+  -- the infinitely many visits to `⊥` lie to the left of `o`
+  exact (isLiminfOutcome_iff.1
+    (isLiminfOutcome_alternating (infinite_visits_initialSegment _ n))).1
+    (hl.subset fun s hs => mem_leftVisits.2 ⟨⊥, by rwa [h], mem_visits.1 hs⟩)
 
 /-- The node `[o]` is initialized exactly at the even stages. -/
 theorem initializedAt_alternating_iff [Preorder O] [OrderBot O] (ho : ⊥ < o) {s : ℕ} :
@@ -149,9 +146,10 @@ theorem initializedAt_alternating_iff [Preorder O] [OrderBot O] (ho : ⊥ < o) {
 -- The node `[o]` lies to the right of the true path, and is visited and initialized infinitely
 -- often.
 example [Preorder O] [OrderBot O] (ho : ⊥ < o) :
-    LeftOf (node (hasLiminfs_alternating o) 1) [o] ∧ (visits (alternating o) [o]).Infinite ∧
+    LeftOf (initialSegment (truePath (hasLiminfs_alternating o)) 1) [o] ∧
+      (visits (alternating o) [o]).Infinite ∧
       {s | InitializedAt (alternating o) [o] s}.Infinite := by
-  refine ⟨by simp [node_alternating ho, ho], ?_, ?_⟩
+  refine ⟨by simp [initialSegment_succ, truePath_alternating ho, ho], ?_, ?_⟩
   · exact infinite_of_not_even fun s hs => by simp [alternating_def, hs]
   · exact infinite_of_even fun s hs => (initializedAt_alternating_iff ho).2 hs
 

@@ -5,11 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Set.Finite.Basic
-public import Mathlib.Order.Defs.LinearOrder
-import Mathlib.Data.Set.Finite.Lattice
-import Mathlib.Order.Lattice.Nat
-import Mathlib.Order.Monotone.Basic
+public import TauCeti.SetTheory.Descriptive.WellFoundedTree
+import Mathlib.Data.List.Lex
 
 /-!
 # Trees of strategies and the true path
@@ -40,25 +37,27 @@ priority in a linear list of requirements.
 * `TauCeti.Priority.TruePath.decisionStages`, `TauCeti.Priority.TruePath.terminalVisits`: the
   visits that record an outcome of `β`, and those whose guess is `β` itself.
 * `TauCeti.Priority.TruePath.IsLiminfOutcome`, `TauCeti.Priority.TruePath.HasLiminfs`.
-* `TauCeti.Priority.TruePath.truePath`, `TauCeti.Priority.TruePath.node`: the true path, and its
-  node of each length.
+* `TauCeti.Priority.TruePath.truePath`: the true path, as a sequence of outcomes. Its node of
+  length `n` is `Descriptive.Tree.initialSegment (truePath h) n`.
 * `TauCeti.Priority.TruePath.LeftOf`, `TauCeti.Priority.TruePath.InitializedAt`.
 
 ## Main results
 
 * `TauCeti.Priority.TruePath.IsLiminfOutcome.unique`: a node has at most one liminf outcome.
 * `TauCeti.Priority.TruePath.isLiminfOutcome_truePath`,
-  `TauCeti.Priority.TruePath.infinite_visits_node`: the true path follows the liminf outcomes and
-  is visited infinitely often.
-* `TauCeti.Priority.TruePath.finite_visits_of_leftOf_node`: nodes strictly left of the true path
-  are visited finitely often.
-* `TauCeti.Priority.TruePath.eq_node_or_leftOf_of_infinite_visits`: a node visited infinitely often
-  lies on the true path or to its right.
+  `TauCeti.Priority.TruePath.infinite_visits_initialSegment`: the true path follows the liminf
+  outcomes and is visited infinitely often.
+* `TauCeti.Priority.TruePath.finite_visits_of_leftOf_initialSegment`: nodes strictly left of the
+  true path are visited finitely often.
+* `TauCeti.Priority.TruePath.eq_initialSegment_or_leftOf_of_infinite_visits`: a node visited
+  infinitely often lies on the true path or to its right.
+* `TauCeti.Priority.TruePath.leftOf_iff_lt_and_not_prefix`: the left-of relation is the
+  lexicographic order on nodes that do not extend one another.
 * `TauCeti.Priority.TruePath.LeftOf.irrefl`, `TauCeti.Priority.TruePath.LeftOf.trans`,
   `TauCeti.Priority.TruePath.prefix_or_prefix_or_leftOf_or_leftOf`: the left-of relation is a strict
   order, and two nodes that it does not compare are comparable under extension.
-* `TauCeti.Priority.TruePath.finite_initializedAt_node`: a node on the true path is initialized
-  finitely often.
+* `TauCeti.Priority.TruePath.finite_initializedAt_initialSegment`: a node on the true path is
+  initialized finitely often.
 
 ## References
 
@@ -68,7 +67,7 @@ priority in a linear list of requirements.
 
 public section
 
-open Set
+open Descriptive.Tree Set
 
 namespace TauCeti.Priority.TruePath
 
@@ -184,44 +183,36 @@ private noncomputable def nodeAux (h : HasLiminfs δ) : ℕ → {β : List O // 
     let o := liminfOutcome (h _ (nodeAux h n).property)
     ⟨(nodeAux h n).val ++ [o.val], o.property.1⟩
 
-/-- The node of length `n` on the true path. -/
-noncomputable def node (h : HasLiminfs δ) (n : ℕ) : List O := (nodeAux h n).val
-
-/-- The **true path**: the liminf outcome of each of its nodes. -/
+/-- The **true path**: the liminf outcome of each of its nodes. Its node of length `n` is
+`Descriptive.Tree.initialSegment (truePath h) n`. -/
 noncomputable def truePath (h : HasLiminfs δ) (n : ℕ) : O :=
   (liminfOutcome (h _ (nodeAux h n).property)).val
 
 variable (h : HasLiminfs δ)
 
-/-- The true path starts at the root. -/
-@[simp] theorem node_zero : node h 0 = [] := (rfl)
-
-/-- The next node on the true path adds the liminf outcome. -/
-theorem node_succ (n : ℕ) : node h (n + 1) = node h n ++ [truePath h n] := (rfl)
-
-/-- The `n`th node has length `n`. -/
-@[simp] theorem length_node (n : ℕ) : (node h n).length = n := by
+/-- The recursion computes the initial segments of the true path. -/
+private theorem nodeAux_val (n : ℕ) : (nodeAux h n).val = initialSegment (truePath h) n := by
   induction n with
-  | zero => simp
-  | succ n ih => simp [node_succ, ih]
+  | zero => simp [nodeAux]
+  | succ n ih => rw [initialSegment_succ, ← ih]; rfl
 
 /-- **Each node on the true path is visited infinitely often.** -/
-theorem infinite_visits_node (n : ℕ) : (visits δ (node h n)).Infinite := (nodeAux h n).property
+theorem infinite_visits_initialSegment (n : ℕ) :
+    (visits δ (initialSegment (truePath h) n)).Infinite :=
+  nodeAux_val h n ▸ (nodeAux h n).property
 
 /-- **The true path consists of liminf outcomes.** -/
-theorem isLiminfOutcome_truePath (n : ℕ) : IsLiminfOutcome δ (node h n) (truePath h n) :=
-  (liminfOutcome (h _ (nodeAux h n).property)).property
-
-/-- The nodes of the true path form a chain. -/
-theorem node_prefix_node {m n : ℕ} (hmn : m ≤ n) : node h m <+: node h n :=
-  Nat.rel_of_forall_rel_succ_of_le (· <+: ·)
-    (fun n => node_succ h n ▸ List.prefix_append _ _) hmn
+theorem isLiminfOutcome_truePath (n : ℕ) :
+    IsLiminfOutcome δ (initialSegment (truePath h) n) (truePath h n) :=
+  nodeAux_val h n ▸ (liminfOutcome (h _ (nodeAux h n).property)).property
 
 /-- **The true path is a single branch**: a node below one of its nodes is its node of that
 length. -/
-theorem eq_node_of_prefix {n : ℕ} (hβ : β <+: node h n) : β = node h β.length :=
+theorem eq_initialSegment_of_prefix {n : ℕ} (hβ : β <+: initialSegment (truePath h) n) :
+    β = initialSegment (truePath h) β.length :=
   (List.prefix_of_prefix_length_le hβ
-    (node_prefix_node h (by simpa using hβ.length_le)) (by simp)).eq_of_length (by simp)
+    (initialSegment_prefix_initialSegment _ (by simpa using hβ.length_le)) (by simp)).eq_of_length
+    (by simp)
 
 /-! ### Left of the true path -/
 
@@ -271,19 +262,22 @@ def InitializedAt (δ : ℕ → List O) (β : List O) (s : ℕ) : Prop := LeftOf
 theorem initializedAt_iff : InitializedAt δ β s ↔ LeftOf (δ s) β := Iff.rfl
 
 /-- **A node on the true path is initialized only finitely often.** -/
-theorem finite_initializedAt_node (n : ℕ) : {s | InitializedAt δ (node h n) s}.Finite := by
+theorem finite_initializedAt_initialSegment (n : ℕ) :
+    {s | InitializedAt δ (initialSegment (truePath h) n) s}.Finite := by
   refine ((finite_Iio n).biUnion fun k _ => (isLiminfOutcome_truePath h k).2).subset ?_
   rintro s ⟨η, o, o', hlt, h₁, h₂⟩
   -- the branching node `η` and the outcome `o` lie on the true path
-  have hη : η = node h η.length := eq_node_of_prefix h ((List.prefix_append _ _).trans h₂)
-  have ho : η ++ [o] = node h η.length ++ [truePath h η.length] := by
-    simpa [node_succ] using eq_node_of_prefix h h₂
+  have hη : η = initialSegment (truePath h) η.length :=
+    eq_initialSegment_of_prefix h ((List.prefix_append _ _).trans h₂)
+  have ho : η ++ [o] = initialSegment (truePath h) η.length ++ [truePath h η.length] := by
+    simpa [initialSegment_succ] using eq_initialSegment_of_prefix h h₂
   obtain rfl : o = truePath h η.length := by simpa using (List.append_inj ho (by simp)).2
   exact mem_biUnion (by simpa [Nat.succ_le_iff] using h₂.length_le) ⟨o', hlt, hη ▸ h₁⟩
 
 /-- **Nodes strictly left of the true path are visited only finitely often.** -/
-theorem finite_visits_of_leftOf_node {n : ℕ} (hγ : LeftOf γ (node h n)) : (visits δ γ).Finite :=
-  (finite_initializedAt_node h n).subset fun _ hs => hγ.mono hs (List.prefix_refl _)
+theorem finite_visits_of_leftOf_initialSegment {n : ℕ}
+    (hγ : LeftOf γ (initialSegment (truePath h) n)) : (visits δ γ).Finite :=
+  (finite_initializedAt_initialSegment h n).subset fun _ hs => hγ.mono hs (List.prefix_refl _)
 
 end Order
 
@@ -293,38 +287,40 @@ section Preorder
 
 variable [Preorder O]
 
-/-- No node lies to the left of itself. -/
-@[simp] theorem LeftOf.irrefl (β : List O) : ¬ LeftOf β β := by
-  induction β with
+/-- **The left-of relation is the lexicographic order without extension**: `γ` lies to the left of
+`β` when it is lexicographically smaller and `β` does not extend it. -/
+theorem leftOf_iff_lt_and_not_prefix : LeftOf γ β ↔ γ < β ∧ ¬ γ <+: β := by
+  induction γ generalizing β with
   | nil => simp
-  | cons a β ih => simp [ih]
+  | cons a γ ih =>
+    obtain _ | ⟨b, β⟩ := β
+    · simp
+    rw [cons_leftOf_cons_iff, List.cons_lt_cons_iff, List.cons_prefix_cons, ih]
+    have : a < b → a ≠ b := ne_of_lt
+    tauto
 
-/-- Being to the left is transitive. -/
-theorem LeftOf.trans {α : List O} (h : LeftOf α β) (h' : LeftOf β γ) : LeftOf α γ := by
-  induction β generalizing α γ with
-  | nil => simp at h
-  | cons b β ih =>
-    obtain _ | ⟨a, α⟩ := α
-    · simp at h
-    obtain _ | ⟨c, γ⟩ := γ
-    · simp at h'
-    rw [cons_leftOf_cons_iff] at h h' ⊢
-    rcases h with h | ⟨rfl, h⟩ <;> rcases h' with h' | ⟨rfl, h'⟩
-    · exact .inl (h.trans h')
-    · exact .inl h
-    · exact .inl h'
-    · exact .inr ⟨rfl, ih h h'⟩
+/-- No node lies to the left of itself. -/
+@[simp] theorem LeftOf.irrefl (β : List O) : ¬ LeftOf β β := fun h =>
+  (leftOf_iff_lt_and_not_prefix.1 h).2 (List.prefix_refl _)
+
+/-- A node does not extend a node to its left. -/
+theorem LeftOf.not_left_prefix (h : LeftOf γ β) : ¬ γ <+: β :=
+  (leftOf_iff_lt_and_not_prefix.1 h).2
 
 /-- Two nodes do not each lie to the left of the other. -/
-theorem LeftOf.asymm (h : LeftOf γ β) : ¬ LeftOf β γ := fun h' => LeftOf.irrefl _ (h.trans h')
+theorem LeftOf.asymm (h : LeftOf γ β) : ¬ LeftOf β γ := fun h' =>
+  List.lt_asymm (leftOf_iff_lt_and_not_prefix.1 h).1 (leftOf_iff_lt_and_not_prefix.1 h').1
+
+/-- Being to the left is transitive. -/
+theorem LeftOf.trans {α : List O} (h : LeftOf α β) (h' : LeftOf β γ) : LeftOf α γ :=
+  leftOf_iff_lt_and_not_prefix.2
+    ⟨List.lt_trans (leftOf_iff_lt_and_not_prefix.1 h).1 (leftOf_iff_lt_and_not_prefix.1 h').1,
+      -- if `γ` extended `α`, it would lie to the left of `β`
+      fun hp => h'.asymm (h.mono hp (List.prefix_refl _))⟩
 
 /-- A node does not extend a node to its right. -/
 theorem LeftOf.not_right_prefix (h : LeftOf γ β) : ¬ β <+: γ := fun hp =>
   LeftOf.irrefl _ (h.mono (List.prefix_refl _) hp)
-
-/-- A node does not extend a node to its left. -/
-theorem LeftOf.not_left_prefix (h : LeftOf γ β) : ¬ γ <+: β := fun hp =>
-  LeftOf.irrefl _ (h.mono hp (List.prefix_refl _))
 
 /-- **A stage that initializes a node does not visit it.** -/
 theorem InitializedAt.notMem_visits (h : InitializedAt δ β s) : s ∉ visits δ β :=
@@ -348,24 +344,23 @@ theorem IsLiminfOutcome.unique {o' : O} (h : IsLiminfOutcome δ β o)
 other. -/
 theorem prefix_or_prefix_or_leftOf_or_leftOf (β γ : List O) :
     β <+: γ ∨ γ <+: β ∨ LeftOf β γ ∨ LeftOf γ β := by
-  induction β generalizing γ with
-  | nil => exact .inl List.nil_prefix
-  | cons a β ih =>
-    obtain _ | ⟨b, γ⟩ := γ
-    · exact .inr (.inl List.nil_prefix)
-    rcases lt_trichotomy a b with hab | rfl | hab
-    · simp [hab]
-    · simpa using ih γ
-    · simp [hab]
+  simp only [leftOf_iff_lt_and_not_prefix]
+  rcases lt_trichotomy β γ with h | rfl | h
+  · tauto
+  · exact .inl (List.prefix_refl _)
+  · tauto
 
 /-- **The true path is the leftmost path visited infinitely often**: a node visited infinitely often
 lies on the true path or strictly to its right. -/
-theorem eq_node_or_leftOf_of_infinite_visits (h : HasLiminfs δ) (hγ : (visits δ γ).Infinite) :
-    γ = node h γ.length ∨ LeftOf (node h γ.length) γ := by
-  rcases prefix_or_prefix_or_leftOf_or_leftOf γ (node h γ.length) with hp | hp | hl | hl
+theorem eq_initialSegment_or_leftOf_of_infinite_visits (h : HasLiminfs δ)
+    (hγ : (visits δ γ).Infinite) :
+    γ = initialSegment (truePath h) γ.length ∨
+      LeftOf (initialSegment (truePath h) γ.length) γ := by
+  rcases prefix_or_prefix_or_leftOf_or_leftOf γ (initialSegment (truePath h) γ.length) with
+    hp | hp | hl | hl
   · exact .inl (hp.eq_of_length (by simp))
   · exact .inl (hp.eq_of_length (by simp)).symm
-  · exact absurd (finite_visits_of_leftOf_node h hl) hγ
+  · exact absurd (finite_visits_of_leftOf_initialSegment h hl) hγ
   · exact .inr hl
 
 end LinearOrder
