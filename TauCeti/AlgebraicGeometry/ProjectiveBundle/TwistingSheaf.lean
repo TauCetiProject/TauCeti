@@ -1,13 +1,12 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Richard Eager
 -/
 module
 
 public import TauCeti.AlgebraicGeometry.ProjectiveBundle.Basic
-public import TauCeti.AlgebraicGeometry.RelativeProj.TwistingSheaf.TensorProduct
-public import TauCeti.AlgebraicGeometry.RelativeProj.TwistingSheaf.Unit
+public import TauCeti.AlgebraicGeometry.RelativeProj.TwistingSheaf.Power
 public import TauCeti.AlgebraicGeometry.RelativeProj.TwistingSheaf.Ample
 
 /-!
@@ -21,7 +20,8 @@ the integer powers of `𝒪(1)`:
 
 * `𝒪(0) ≅ 𝒪`, from the identification of `𝒪(0)` with the structure sheaf on every relative `Proj`;
 * `𝒪(m) ⊗ 𝒪(n) ≅ 𝒪(m + n)`, by multiplication of sections, which is an isomorphism because the
-  standard opens of the sections of `E` cover every chart of `P(E)`.
+  standard opens of the sections of `E` cover every chart of `P(E)`;
+* `𝒪(1)^{⊗ n} ≅ 𝒪(n)` for every `n ∈ ℤ`, built from the first two.
 
 No finiteness or flatness hypothesis on `E` is needed. In particular `𝒪(1) ⊗ 𝒪(-1) ≅ 𝒪`, and in the
 group of line-bundle classes of `P(E)` the class of `𝒪(m)` is the `m`-th power of the class of
@@ -35,12 +35,20 @@ In the namespace `TauCeti.AlgebraicGeometry.ProjectiveBundles.projectiveBundle`:
   `Proj` of `Sym E` (`unitIsoTwistingSheafZero_def`).
 * `twistingSheafTensorProductIso S E m n`: the isomorphism `𝒪(m) ⊗ 𝒪(n) ≅ 𝒪(m + n)` on `P(E)`,
   given by multiplication of sections (`twistingSheafTensorProductIso_hom_tmul`).
+* `twistingSheafTensorObjIso S E m n`: the same isomorphism in the monoidal category of line
+  bundles on `P(E)`.
+* `tensorUnitIsoTwistingSheafZero S E`: the isomorphism `𝒪 ≅ 𝒪(0)` in the monoidal category of line
+  bundles on `P(E)`.
+* `tensorZPowTwistingSheafIso S E n`: the isomorphism `𝒪(1)^{⊗ n} ≅ 𝒪(n)` for every `n ∈ ℤ`,
+  compatible with multiplication by `𝒪(1)`.
 
 When `E` is of finite type, the projection `P(E) ⟶ S` is proper, in particular quasi-compact, so
 the positive twists `𝒪(n)` are relatively ample for it.
 
 ## Main results
 
+* `twistingSheafTensorObjIso_right_unitality`: tensoring `𝒪 ≅ 𝒪(0)` with `𝒪(m)` on the left and
+  then multiplying, `𝒪(m) ⊗ 𝒪 ≅ 𝒪(m) ⊗ 𝒪(0) ≅ 𝒪(m)`, is the right unitor.
 * `lineBundleClass_twistingSheaf_eq_zpow`: the class of `𝒪(m)` is the `m`-th power of the class of
   `𝒪(1)`.
 * `isRelativelyAmple_twistingSheaf`: for `E` of finite type and `n > 0`, the twist `𝒪(n)` is
@@ -87,9 +95,7 @@ theorem unitIsoTwistingSheafZero_def :
 def twistingSheafTensorProductIso (m n : ℤ) :
     TauCeti.SheafOfModules.tensorProduct (projectiveBundle S E).sheaf (twistingSheaf S E m).obj
       (twistingSheaf S E n).obj ≅ (twistingSheaf S E (m + n)).obj :=
-  CommMon.relativeProjTwistingSheafTensorProductIso _ m n fun U hU ↦
-    Proj.iSup_basicOpen_eq_top_of_adjoin_eq_top _ (CommMon.isGeneratedInDegreeOne_iff.mp
-      (isGeneratedInDegreeOne_gradedSymmetricAlgebra ⟨E, inferInstance⟩) U hU)
+  CommMon.relativeProjTwistingSheafTensorProductIso _ m n (iSup_basicOpen_symAlg_eq_top S E)
 
 /-- On a pure tensor `s ⊗ t` of sections over `W`, sent into `𝒪(m) ⊗ 𝒪(n)` by the unit of
 sheafification, the isomorphism `𝒪(m) ⊗ 𝒪(n) ≅ 𝒪(m + n)` is multiplication of sections. -/
@@ -107,6 +113,89 @@ theorem twistingSheafTensorProductIso_hom_tmul (m n : ℤ) (W : (projectiveBundl
       ((gradedSymmetricAlgebra S).obj ⟨E, inferInstance⟩).obj.relativeProjTwistingSheafMul W m n
         s t :=
   CommMon.relativeProjTwistingSheafTensorProductIso_hom_tmul _ m n _ W s t
+
+open MonoidalCategory in
+/-- **`𝒪(m) ⊗ 𝒪(n) ≅ 𝒪(m + n)` in the monoidal category of line bundles on `P(E)`**: the
+isomorphism `twistingSheafTensorProductIso`, read through the identification of the monoidal tensor
+product with the sheafified one. -/
+def twistingSheafTensorObjIso (m n : ℤ) :
+    twistingSheaf S E m ⊗ twistingSheaf S E n ≅ twistingSheaf S E (m + n) :=
+  (symAlg S E).relativeProjTwistingSheafTensorObjIso (iSup_basicOpen_symAlg_eq_top S E) m n
+
+/-- On underlying sheaves, `twistingSheafTensorObjIso` is `twistingSheafTensorProductIso`, composed
+with the comparison of the monoidal and the sheafified tensor products. -/
+theorem twistingSheafTensorObjIso_hom_hom (m n : ℤ) :
+    (twistingSheafTensorObjIso S E m n).hom.hom =
+      ((twistingSheaf S E m).obj.tensorUnderlyingIso (twistingSheaf S E n).obj).hom ≫
+        (TauCeti.SheafOfModules.tensorProductIso (projectiveBundle S E).sheaf _ _).inv ≫
+          (twistingSheafTensorProductIso S E m n).hom :=
+  (symAlg S E).relativeProjTwistingSheafTensorObjIso_hom_hom _ m n
+
+-- not a simp lemma: `ObjectProperty.tensorObj_obj` rewrites the source sheaf in its left-hand side
+/-- On the tensor `s ⊗ t` of sections over `W`, the isomorphism `𝒪(m) ⊗ 𝒪(n) ≅ 𝒪(m + n)` is
+multiplication of sections. -/
+theorem twistingSheafTensorObjIso_hom_hom_app_tmulRight (m n : ℤ)
+    (W : (projectiveBundle S E).Opens) (s : Γ((twistingSheaf S E m).obj, W))
+    (t : Γ((twistingSheaf S E n).obj, W)) :
+    (twistingSheafTensorObjIso S E m n).hom.hom.app W
+        (Scheme.Modules.tmulRight (twistingSheaf S E m).obj t s) =
+      ((gradedSymmetricAlgebra S).obj ⟨E, inferInstance⟩).obj.relativeProjTwistingSheafMul W m n
+        s t :=
+  (symAlg S E).relativeProjTwistingSheafTensorObjIso_hom_hom_app_tmulRight _ m n W s t
+
+open MonoidalCategory in
+/-- The isomorphism `𝒪 ≅ 𝒪(0)` on `P(E)`, from the monoidal unit of the category of line
+bundles. -/
+def tensorUnitIsoTwistingSheafZero :
+    𝟙_ (InvertibleSheaf (projectiveBundle S E)) ≅ twistingSheaf S E 0 :=
+  (symAlg S E).relativeProjTensorUnitIsoTwistingSheafZero
+
+/-- On underlying sheaves, `tensorUnitIsoTwistingSheafZero` is `unitIsoTwistingSheafZero`. -/
+@[simp]
+theorem tensorUnitIsoTwistingSheafZero_hom_hom :
+    (tensorUnitIsoTwistingSheafZero S E).hom.hom = (unitIsoTwistingSheafZero S E).hom :=
+  (symAlg S E).relativeProjTensorUnitIsoTwistingSheafZero_hom_hom
+
+open MonoidalCategory in
+/-- The section `1` of `𝒪(0)` is a unit for multiplication on the right: multiplying `𝒪(m)` by it
+is the right unitor. -/
+theorem twistingSheafTensorObjIso_right_unitality (m : ℤ) :
+    twistingSheaf S E m ◁ (tensorUnitIsoTwistingSheafZero S E).hom ≫
+        (twistingSheafTensorObjIso S E m 0).hom ≫
+          eqToHom (congrArg (twistingSheaf S E) (add_zero m)) =
+      (ρ_ (twistingSheaf S E m)).hom :=
+  CommMon.relativeProjTwistingSheafTensorObjIso_right_unitality (symAlg S E) _ m
+
+open MonoidalCategory in
+/-- **`𝒪(1)^{⊗ n} ≅ 𝒪(n)` on a projective bundle, for every `n ∈ ℤ`.** The isomorphism at `n = 0` is
+`𝒪 ≅ 𝒪(0)`, and multiplication `𝒪(1) ⊗ 𝒪(n) ≅ 𝒪(n + 1)` relates the isomorphisms at `n` and
+`n + 1`. For negative `n`, the source is a tensor power of the dual of `𝒪(1)`. -/
+def tensorZPowTwistingSheafIso (n : ℤ) :
+    (twistingSheaf S E 1).tensorZPow n ≅ twistingSheaf S E n :=
+  (symAlg S E).relativeProjTensorZPowTwistingSheafIso (iSup_basicOpen_symAlg_eq_top S E) n
+
+/-- `𝒪(1)^{⊗ 0} ≅ 𝒪(0)` is the identification of the monoidal unit with `𝒪(0)`. -/
+@[simp]
+theorem tensorZPowTwistingSheafIso_zero :
+    tensorZPowTwistingSheafIso S E 0 = tensorUnitIsoTwistingSheafZero S E :=
+  (symAlg S E).relativeProjTensorZPowTwistingSheafIso_zero _
+
+open MonoidalCategory in
+/-- The isomorphisms `𝒪(1)^{⊗ n} ≅ 𝒪(n)` turn the multiplication by `𝒪(1)` of tensor powers into
+the multiplication `𝒪(1) ⊗ 𝒪(n) ≅ 𝒪(1 + n)`, for every `n ∈ ℤ`. -/
+theorem tensorZPowSuccIso_trans_tensorZPowTwistingSheafIso (n : ℤ) :
+    (twistingSheaf S E 1).tensorZPowSuccIso n ≪≫ tensorZPowTwistingSheafIso S E (n + 1) =
+      whiskerLeftIso (twistingSheaf S E 1) (tensorZPowTwistingSheafIso S E n) ≪≫
+        twistingSheafTensorObjIso S E 1 n ≪≫
+          eqToIso (congrArg (twistingSheaf S E) (add_comm 1 n)) :=
+  (symAlg S E).tensorZPowSuccIso_trans_relativeProjTensorZPowTwistingSheafIso _ n
+
+open MonoidalCategory in
+/-- `𝒪(1)^{⊗ 1} ≅ 𝒪(1)` is the right unitor of `𝒪(1)`. -/
+@[simp]
+theorem tensorZPowTwistingSheafIso_one :
+    tensorZPowTwistingSheafIso S E 1 = ρ_ (twistingSheaf S E 1) :=
+  (symAlg S E).relativeProjTensorZPowTwistingSheafIso_one _
 
 /-- **`𝒪(m) ≅ 𝒪(1)^{⊗ m}` on a projective bundle**: in the group of line-bundle classes of `P(E)`,
 the class of `𝒪(m)` is the `m`-th power of the class of `𝒪(1)`, for every `m ∈ ℤ`. -/

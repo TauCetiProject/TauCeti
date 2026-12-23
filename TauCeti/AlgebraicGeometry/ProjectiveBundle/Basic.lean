@@ -45,6 +45,8 @@ invertible, and the tautological quotient is an epimorphism: on the chart `D₊(
 
 In the namespace `TauCeti.AlgebraicGeometry.ProjectiveBundles.projectiveBundle`:
 
+* `iSup_basicOpen_symAlg_eq_top`: the standard opens of the elements of degree one cover every
+  chart of `P(E)`.
 * `universalQuotient_app_pullbackSections`: the tautological quotient sends the pullback of a
   section `e` of `E` over an affine open `U` to the section of `𝒪(1)` that is `e / 1` on the chart
   over `U`.
@@ -189,6 +191,14 @@ theorem adjoin_range_chartDegreeOne_eq_top (U : S.AffineZariskiSite) :
   exact (congrArg (Algebra.adjoin Γ(S, U.toOpens)) hrange).trans
     (adjoin_gradedSectionsGrading_one_gradedSymmetricAlgebra_eq_top ⟨E, inferInstance⟩ U.property)
 
+/-- The standard opens of the degree-one elements cover every chart of `P(E)`, since `Sym E` is
+generated in degree one. -/
+theorem iSup_basicOpen_symAlg_eq_top (U : S.Opens) (hU : IsAffineOpen U) :
+    ⨆ f : (symAlg S E).gradedSectionsGrading U 1,
+      Proj.basicOpen ((symAlg S E).gradedSectionsGrading U) f = ⊤ :=
+  Proj.iSup_basicOpen_eq_top_of_adjoin_eq_top _ (CommMon.isGeneratedInDegreeOne_iff.mp
+    (isGeneratedInDegreeOne_gradedSymmetricAlgebra ⟨E, inferInstance⟩) U hU)
+
 /-- On the chart over an affine open `U`, the tautological quotient sends the pullback of a section
 `e` of `E` over `U` to the section `b / 1` of `𝒪(1)`, where `b` is the image of `e` in `Sym¹ E`. -/
 theorem π_app_universalQuotient_app_pullbackSectionsLE (U : S.AffineZariskiSite)
@@ -271,8 +281,7 @@ instance epi_universalQuotient : Epi (universalQuotient S E) := by
     (symAlg S E).relativeProjCover.exists_eq x
   -- `y` lies in the standard open `D₊(b)` of a section `b` of degree one
   obtain ⟨⟨_, hb⟩, hyb⟩ := TopologicalSpace.Opens.mem_iSup.mp
-    ((Proj.iSup_basicOpen_eq_top_of_adjoin_eq_top _ (CommMon.isGeneratedInDegreeOne_iff.mp
-      (isGeneratedInDegreeOne_gradedSymmetricAlgebra _) U.toOpens U.property)).ge (Set.mem_univ y))
+    ((iSup_basicOpen_symAlg_eq_top S E U.toOpens U.property).ge (Set.mem_univ y))
   obtain ⟨b, rfl⟩ := DirectSum.mem_summand.mp hb
   -- `b` is the image of a section `e` of `E`
   let φ := (gradedSymmetricAlgebraXOneIso ⟨E, inferInstance⟩).inv
