@@ -159,8 +159,7 @@ theorem Commensurable.lengthIndex_eq_sub {A B D : Submodule R M} (hA : D.Commens
 theorem Commensurable.lengthIndex_add_lengthIndex {A B C : Submodule R M}
     (hAB : A.Commensurable B) (hBC : B.Commensurable C) :
     lengthIndex A B + lengthIndex B C = lengthIndex A C := by
-  have hB : (A ⊓ B ⊓ C).Commensurable B :=
-    (hAB.inf_right.trans hBC).inf_left.trans hAB.inf_right
+  have hB : (A ⊓ B ⊓ C).Commensurable B := (hAB.inf_left (.refl B)).inf_left hBC.symm
   have hA := hB.trans hAB.symm
   have hC := hB.trans hBC
   have hDA : A ⊓ B ⊓ C ≤ A := inf_le_left.trans inf_le_left

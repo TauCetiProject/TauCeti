@@ -11,7 +11,9 @@ public import TauCeti.RingTheory.LaurentSeries.Differential.Basic
 public import TauCeti.RingTheory.LaurentSeries.Lattice
 import TauCeti.Algebra.Module.Lattice.ComapIndex
 import TauCeti.RingTheory.Derivation.Horizontal
+import TauCeti.RingTheory.LaurentSeries.Differential.Continuity
 import TauCeti.RingTheory.LaurentSeries.Differential.Operator
+import TauCeti.RingTheory.LaurentSeries.HahnModuleDerivative
 import TauCeti.RingTheory.LaurentSeries.Module.BasisLattice
 import TauCeti.RingTheory.LaurentSeries.Primitive
 import TauCeti.RingTheory.Length.Free
@@ -97,15 +99,10 @@ namespace IsDifferentialModuleMap
 
 variable {V : Type*} [AddCommGroup V] [Module k⸨X⸩ V]
 
-section CyclicBasis
-
-variable [Module k⟦X⟧ V] [IsScalarTower k⟦X⟧ k⸨X⸩ V] {D : V →+ V}
-
-omit [Module k⟦X⟧ V] [IsScalarTower k⟦X⟧ k⸨X⸩ V] in
 /-- Solving `D x = y` along the iterates of a vector `v` satisfying a scalar equation
 `∑ᵢ cᵢ Dⁱ v = 0` of order `n`, for `y` whose coordinates have large order. -/
-private theorem exists_map_sum_smul_iterate_eq [CharZero k] (hD : IsDifferentialModuleMap k⸨X⸩ D)
-    {n : ℕ} {c : ℕ → k⸨X⸩} (hcn : c n ≠ 0) {v : V}
+private theorem exists_map_sum_smul_iterate_eq [CharZero k] {D : V →+ V}
+    (hD : IsDifferentialModuleMap k⸨X⸩ D) {n : ℕ} {c : ℕ → k⸨X⸩} (hcn : c n ≠ 0) {v : V}
     (hc : ∑ i ∈ Finset.range (n + 1), c i • D^[i] v = 0) :
     ∃ r : ℤ, ∀ y : ℕ → k⸨X⸩, y n = 0 → (∀ i : ℕ, y i ∈ lattice k k (r + i)) →
       ∃ x : ℕ → k⸨X⸩, (∀ i < n, x i ∈ lattice k k (r + 1 + i)) ∧
@@ -149,14 +146,18 @@ private theorem exists_map_sum_smul_iterate_eq [CharZero k] (hD : IsDifferential
   exact Finset.sum_congr rfl fun i _ ↦ by
     rw [hD.leibniz, deriv_eq_derivative, Function.iterate_succ_apply']
 
+variable [Module k⟦X⟧ V] [IsScalarTower k⟦X⟧ k⸨X⸩ V] [Module k V] [IsScalarTower k k⟦X⟧ V]
+  {D : V →ₗ[k] V}
+
 /-- Some `k⟦X⟧`-lattice `M`, described by a basis and bounds on the orders of the coordinates,
 satisfies `X⁻¹ M ⊆ D(M)`. -/
-private theorem exists_laurentLattice_subset_image [CharZero k] [Module.Finite k⸨X⸩ V]
-    (hD : IsDifferentialModuleMap k⸨X⸩ D) :
+private theorem exists_laurentLattice_le_map [CharZero k] [Module.Finite k⸨X⸩ V]
+    (hD : IsDifferentialModuleMap k⸨X⸩ D.toAddMonoidHom) :
     ∃ (e : Basis (Fin (finrank k⸨X⸩ V)) k⸨X⸩ V) (a : Fin (finrank k⸨X⸩ V) → ℤ),
-      ∀ y ∈ e.laurentLattice (fun i ↦ -1 + a i), ∃ x ∈ e.laurentLattice a, D x = y := by
+      (e.laurentLattice fun i ↦ -1 + a i).restrictScalars k ≤
+        ((e.laurentLattice a).restrictScalars k).map D := by
   have : CharZero k⸨X⸩ := charZero_of_injective_algebraMap (algebraMap k k⸨X⸩).injective
-  obtain ⟨v, hv⟩ := exists_cyclicVector k⸨X⸩ deriv_ne_zero D hD
+  obtain ⟨v, hv⟩ := exists_cyclicVector k⸨X⸩ deriv_ne_zero _ hD
   set n := finrank k⸨X⸩ V
   let e : Basis (Fin n) k⸨X⸩ V :=
     .mk hv (hv.span_eq_top_of_card_eq_finrank' (Fintype.card_fin n)).ge
@@ -169,45 +170,19 @@ private theorem exists_laurentLattice_subset_image [CharZero k] [Module.Finite k
       Finset.sum_neg_distrib, e.sum_repr, neg_add_cancel]
   obtain ⟨r, hr⟩ := hD.exists_map_sum_smul_iterate_eq (by simp [c]) hc
   refine ⟨e, fun i ↦ r + 1 + (i : ℕ), fun y hy ↦ ?_⟩
+  rw [restrictScalars_mem, Module.Basis.mem_laurentLattice] at hy
   obtain ⟨x, hx, hxy⟩ := hr (fun i ↦ if h : i < n then e.repr y ⟨i, h⟩ else 0) (by simp) fun i ↦ by
     split_ifs with h
-    · have := Module.Basis.mem_laurentLattice.1 hy ⟨i, h⟩
+    · have := hy ⟨i, h⟩
       rwa [show -1 + (r + 1 + (i : ℤ)) = r + i by ring] at this
     · exact Submodule.zero_mem _
-  refine ⟨∑ i : Fin n, x i • e i, Module.Basis.mem_laurentLattice.2 fun i ↦ ?_, ?_⟩
-  · rw [e.repr_sum_self]
+  refine mem_map.2 ⟨∑ i : Fin n, x i • e i, ?_, ?_⟩
+  · rw [restrictScalars_mem, Module.Basis.mem_laurentLattice]
+    intro i
+    rw [e.repr_sum_self]
     exact hx i i.is_lt
-  · simpa only [Finset.sum_range, Fin.is_lt, dite_true, Fin.eta, ← he, e.sum_repr] using hxy
-
-/-- A connection is continuous: it maps some lattice into a given one. -/
-private theorem exists_laurentLattice_mapsTo {ι : Type*} [Finite ι]
-    (hD : IsDifferentialModuleMap k⸨X⸩ D) (e : Basis ι k⸨X⸩ V) (a : ι → ℤ) :
-    ∃ p : ℤ, ∀ x ∈ e.laurentLattice fun _ ↦ p, D x ∈ e.laurentLattice a := by
-  have := Fintype.ofFinite ι
-  obtain ⟨q, hq⟩ := exists_forall_mem_lattice k fun ij : ι × ι ↦ e.repr (D (e ij.1)) ij.2
-  obtain ⟨A, hA⟩ := (Set.finite_range a).bddAbove
-  have hA (i) : a i ≤ A := hA (Set.mem_range_self i)
-  refine ⟨max (A + 1) (A - q), fun x hx ↦ Module.Basis.mem_laurentLattice.2 fun j ↦ ?_⟩
-  rw [Module.Basis.mem_laurentLattice] at hx
-  rw [← e.sum_repr x, map_sum, map_sum, sum_apply]
-  refine Submodule.sum_mem _ fun i _ ↦ ?_
-  rw [hD.leibniz, map_add, add_apply, map_smul, map_smul, smul_apply,
-    smul_apply, smul_eq_mul, smul_eq_mul]
-  refine Submodule.add_mem _ ?_ ?_
-  · classical
-    rw [e.repr_self, Finsupp.single_apply, mul_ite, mul_one, mul_zero]
-    split_ifs
-    · rw [deriv_eq_derivative]
-      exact lattice_antitone (by have := hA j; have := le_max_left (A + 1) (A - q); push_cast; lia)
-        (iterate_derivative_mem_lattice (hx i) 1)
-    · exact Submodule.zero_mem _
-  · exact lattice_antitone (by have := hA j; have := le_max_right (A + 1) (A - q); lia)
-      (mul_mem_lattice (hx i) (hq (i, j)))
-
-end CyclicBasis
-
-variable [Module k⟦X⟧ V] [IsScalarTower k⟦X⟧ k⸨X⸩ V] [Module k V] [IsScalarTower k k⟦X⟧ V]
-  {D : V →ₗ[k] V}
+  · simpa only [LinearMap.toAddMonoidHom_coe, Finset.sum_range, Fin.is_lt, dite_true, Fin.eta,
+      ← he, e.sum_repr] using hxy
 
 /-- The kernel of a connection has dimension at most that of `V`. -/
 private theorem finite_ker_and_finrank_ker_le [CharZero k] [Module.Finite k⸨X⸩ V]
@@ -229,7 +204,7 @@ private theorem exists_lattice_le_comap_le_range [CharZero k] [Module.Finite k�
   have : IsScalarTower k k⸨X⸩ V := .to₁₃₄ k k⟦X⟧ k⸨X⸩ V
   have := (finite_ker_and_finrank_ker_le hD).1
   let b₀ := finBasisOfFinrankEq k (LinearMap.ker D) h
-  have hb₀ (i) : D (b₀ i) = 0 := (b₀ i).property
+  have hb₀ (i) : D (b₀ i) = 0 := LinearMap.mem_ker.1 (b₀ i).property
   have hli := hD.linearIndependent_of_map_eq_zero k hb₀
     (b₀.linearIndependent.map' _ (LinearMap.ker D).ker_subtype)
   let b : Basis (Fin (finrank k⸨X⸩ V)) k⸨X⸩ V :=
@@ -261,21 +236,18 @@ private theorem exists_lattice_le_range [CharZero k] [Module.Finite k⸨X⸩ V]
       ((N.restrictScalars k).comap D).Commensurable (N.restrictScalars k) ∧
       lengthIndex ((N.restrictScalars k).comap D) (N.restrictScalars k) ≤
         finrank k (LinearMap.ker D) - finrank k⸨X⸩ V := by
-  obtain ⟨e, a, h⟩ := exists_laurentLattice_subset_image hD
-  obtain ⟨p, hp⟩ := exists_laurentLattice_mapsTo hD e fun i ↦ -1 + a i
+  obtain ⟨e, a, hNM⟩ := exists_laurentLattice_le_map hD
+  obtain ⟨P, _, hP⟩ := hD.exists_isFullLattice_le_comap (e.laurentLattice fun i ↦ -1 + a i)
   have := (finite_ker_and_finrank_ker_le hD).1
   have hker : IsFiniteLength k (LinearMap.ker D) := length_ne_top_iff.1 length_ne_top
   set M := e.laurentLattice a
   set N := e.laurentLattice fun i ↦ -1 + a i with hN
-  set P := e.laurentLattice fun _ ↦ p
-  have hNM : N.restrictScalars k ≤ (M.restrictScalars k).map D := h
-  have hMN := commensurable_restrictScalars M N
-  have hPM := (commensurable_restrictScalars P M).trans
+  have hMN := IsFullLattice.commensurable_restrictScalars M N
+  have hPM := (IsFullLattice.commensurable_restrictScalars P M).trans
     (commensurable_sup_of_isFiniteLength (M.restrictScalars k) hker)
-  have hP : P.restrictScalars k ≤ (N.restrictScalars k).comap D := hp
   have hcomap : ((N.restrictScalars k).comap D).Commensurable (N.restrictScalars k) :=
     (hPM.of_le_of_le hP (comap_map_eq D (M.restrictScalars k) ▸ comap_mono hNM)).symm.trans
-      (commensurable_restrictScalars P N)
+      (IsFullLattice.commensurable_restrictScalars P N)
   refine ⟨N, inferInstance, hNM.trans LinearMap.map_le_range, hcomap, ?_⟩
   have h₁ := lengthIndex_comap_self_le_add_of_le_map hcomap hMN hNM hker
   have h₂ := lengthIndex_unitX_zpow_smul (k := k) M (-1)
@@ -291,7 +263,7 @@ include hD hL
 theorem commensurable_comap : (L.comap D).Commensurable L := by
   have : Module.Finite k⸨X⸩ V := .of_isFullLattice M
   obtain ⟨N, _, -, hN, -⟩ := exists_lattice_le_range hD
-  exact hN.comap_self ((commensurable_restrictScalars N M).trans hL.symm)
+  exact hN.comap_self ((IsFullLattice.commensurable_restrictScalars N M).trans hL.symm)
 
 /-- **The lattice estimate.** The relative dimension of `∇⁻¹(L)` and `L` is at most
 `dim_k (ker ∇) - dim V`. -/
@@ -299,10 +271,12 @@ theorem lengthIndex_comap_le :
     lengthIndex (L.comap D) L ≤ finrank k (LinearMap.ker D) - finrank k⸨X⸩ V := by
   have : Module.Finite k⸨X⸩ V := .of_isFullLattice M
   obtain ⟨N, _, hNr, hN, hle⟩ := exists_lattice_le_range hD
-  have hNL := (commensurable_restrictScalars N M).trans hL.symm
+  have hNL := (IsFullLattice.commensurable_restrictScalars N M).trans hL.symm
+  have hinf := hNL.inf_left (.refl L)
+  have hNinf := (Commensurable.refl _).inf_right hNL
   refine le_trans ?_ hle
-  rw [← lengthIndex_comap_self_eq_of_le_range hN hNL.inf_left.symm hNr (inf_le_left.trans hNr)]
-  exact lengthIndex_comap_self_le_of_le (hN.comap_self hNL.inf_left.symm) inf_le_right hNL.inf_right
+  rw [← lengthIndex_comap_self_eq_of_le_range hN hNinf hNr (inf_le_left.trans hNr)]
+  exact lengthIndex_comap_self_le_of_le (hN.comap_self hNinf) inf_le_right hinf
 
 /-- The relative dimension of `∇⁻¹(L)` and `L` is at most `0`. -/
 theorem lengthIndex_comap_nonpos : lengthIndex (L.comap D) L ≤ 0 := by
@@ -324,8 +298,8 @@ theorem lengthIndex_comap_eq_zero_iff :
     have h₀ := hD.lengthIndex_comap_le M hL
     refine ⟨by lia, ?_⟩
     obtain ⟨N, _, hNr, -, -⟩ := exists_lattice_le_range hD
-    have hNL := (commensurable_restrictScalars N M).trans hL.symm
-    have hinf := hNL.inf_right
+    have hNL := (IsFullLattice.commensurable_restrictScalars N M).trans hL.symm
+    have hinf := hNL.inf_left (.refl L)
     have hinf' := (hD.commensurable_comap M hL).comap_self hinf.symm
     have h₁ := lengthIndex_comap_self_le_of_le hinf' inf_le_right hinf
     have h₂ := hD.lengthIndex_comap_nonpos M (hinf.trans hL)
@@ -334,9 +308,8 @@ theorem lengthIndex_comap_eq_zero_iff :
   · rintro ⟨h, hLr⟩
     obtain ⟨N, _, hNr, hN⟩ := exists_lattice_le_comap_le_range hD h
     refine (hD.lengthIndex_comap_nonpos M hL).antisymm ?_
-    rw [lengthIndex_comap_self_eq_of_le_range
-      (hD.commensurable_comap N (.refl _)) ((commensurable_restrictScalars N M).trans hL.symm)
-      hNr hLr]
+    rw [lengthIndex_comap_self_eq_of_le_range (hD.commensurable_comap N (.refl _))
+      ((IsFullLattice.commensurable_restrictScalars N M).trans hL.symm) hNr hLr]
     exact lengthIndex_nonneg hN
 
 /-- A connection which stabilizes a lattice `L` is trivial: its horizontal vectors span a
@@ -362,8 +335,7 @@ theorem comap_derivative_add_mulLeft_single_lattice (hr : 2 ≤ r) (a : ℤ) :
         (n + 1) • f.coeff (n + 1) + f.coeff (n + r) := by
     rw [coeff_add, coeff_derivative, HahnSeries.coeff_single_mul, one_mul, sub_neg_eq_add]
   ext f
-  rw [mem_comap]
-  change derivative R f + single (-r) 1 * f ∈ lattice R R a ↔ f ∈ lattice R R (a + r)
+  rw [mem_comap, LinearMap.add_apply, LinearMap.mulLeft_apply]
   simp only [mem_lattice_iff (a := a), hcoeff]
   refine ⟨fun h ↦ of_not_not fun hf ↦ ?_, fun h n hn ↦ ?_⟩
   · have hf₀ : f ≠ 0 := fun h₀ ↦ hf (h₀ ▸ Submodule.zero_mem _)

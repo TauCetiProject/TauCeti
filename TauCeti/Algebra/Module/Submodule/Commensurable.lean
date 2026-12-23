@@ -67,13 +67,13 @@ theorem commensurable_iff_finite {K V : Type*} [DivisionRing K] [AddCommGroup V]
     not_le, rank_lt_aleph0_iff]
 
 /-- Commensurability is symmetric. -/
-theorem commensurable_comm : A.Commensurable B ↔ B.Commensurable A :=
+theorem Commensurable.comm : A.Commensurable B ↔ B.Commensurable A :=
   and_comm
 
 /-- Commensurability is symmetric. -/
 @[symm]
 theorem Commensurable.symm (h : A.Commensurable B) : B.Commensurable A :=
-  commensurable_comm.1 h
+  Commensurable.comm.1 h
 
 /-- For `A ≤ B`, commensurability is finiteness of the length of `B ⧸ A`. -/
 theorem commensurable_iff_of_le (h : A ≤ B) :
@@ -114,7 +114,7 @@ theorem Commensurable.trans (hAB : A.Commensurable B) (hBC : B.Commensurable C) 
     length_quotient_comap_subtype_ne_top_trans hBC.2 hAB.2⟩
 
 /-- Commensurability is an equivalence relation. -/
-theorem commensurable_equivalence : Equivalence (Commensurable (R := R) (M := M)) :=
+theorem Commensurable.equivalence : Equivalence (Commensurable (R := R) (M := M)) :=
   ⟨.refl, .symm, .trans⟩
 
 /-- A submodule between two commensurable submodules is commensurable with the smaller one, and
@@ -125,34 +125,23 @@ theorem Commensurable.of_le_of_le (h : A.Commensurable C) (hAB : A ≤ B) (hBC :
   exact ne_top_of_le_ne_top (commensurable_iff_length_ne_top.1 h).2
     (length_quotient_comap_subtype_mono hBC A)
 
-/-- The intersection of two commensurable submodules is commensurable with the first. -/
-theorem Commensurable.inf_left (h : A.Commensurable B) : (A ⊓ B).Commensurable A := by
+/-- The intersection of two submodules commensurable with `C` is commensurable with `C`. -/
+theorem Commensurable.inf_left (hAC : A.Commensurable C) (hBC : B.Commensurable C) :
+    (A ⊓ B).Commensurable C := by
+  refine Commensurable.trans ?_ hAC
   rw [commensurable_iff_of_le inf_le_left, comap_inf, comap_subtype_self, top_inf_eq]
-  exact h.1
+  exact (hAC.trans hBC.symm).1
 
-/-- The intersection of two commensurable submodules is commensurable with the second. -/
-theorem Commensurable.inf_right (h : A.Commensurable B) : (A ⊓ B).Commensurable B :=
-  inf_comm B A ▸ h.symm.inf_left
-
-/-- The length of `(A + C) ⧸ A` is at most that of `C`. -/
-theorem length_quotient_sup_comap_subtype_le (A C : Submodule R M) :
-    length R (↥(A ⊔ C) ⧸ A.comap (A ⊔ C).subtype) ≤ length R C := by
-  rw [sup_comm, ← (LinearMap.quotientInfEquivSupQuotient C A).length_eq]
-  exact length_le_of_surjective _ (mkQ_surjective _)
+/-- A submodule commensurable with `B` and with `C` is commensurable with their intersection. -/
+theorem Commensurable.inf_right (hAB : A.Commensurable B) (hAC : A.Commensurable C) :
+    A.Commensurable (B ⊓ C) :=
+  (hAB.symm.inf_left hAC.symm).symm
 
 /-- Adding a submodule of finite length does not change the commensurability class. -/
 theorem commensurable_sup_of_isFiniteLength (A : Submodule R M) (hC : IsFiniteLength R C) :
     A.Commensurable (A ⊔ C) := by
   rw [commensurable_iff_of_le le_sup_left, ← length_ne_top_iff]
   exact ne_top_of_le_ne_top (length_ne_top_iff.2 hC) (length_quotient_sup_comap_subtype_le A C)
-
-/-- A linear map embeds `f⁻¹(B) ⧸ (f⁻¹(B) ⊓ f⁻¹(A))` in `B ⧸ (B ⊓ A)`. -/
-theorem length_quotient_comap_comap_le (f : N →ₗ[R] M) (A B : Submodule R M) :
-    length R (B.comap f ⧸ (A.comap f).comap (B.comap f).subtype) ≤
-      length R (B ⧸ A.comap B.subtype) :=
-  length_le_of_injective
-    (mapQ _ (A.comap B.subtype) (f.submoduleComap B) fun _ hx ↦ hx)
-    (LinearMap.ker_eq_bot.1 (ker_liftQ_eq_bot _ _ _ fun x hx ↦ by simpa using hx))
 
 /-- The preimages of commensurable submodules under a linear map are commensurable. -/
 theorem Commensurable.comap (h : A.Commensurable B) (f : N →ₗ[R] M) :

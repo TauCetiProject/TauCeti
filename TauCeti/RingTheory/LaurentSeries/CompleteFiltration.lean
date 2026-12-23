@@ -58,7 +58,8 @@ theorem isCompleteFiltration_lattice (a : ℤ) :
       rw [Function.notMem_support, hstep (n := 0) (by lia) _ (Nat.zero_le _)]
       exact coeff_eq_zero_of_lt_order (by lia)
     refine ⟨L, fun n ↦ mem_lattice_iff.2 fun m hm ↦ ?_⟩
-    have hL : L.coeff m = (x (m + 1 - a).toNat).coeff m := rfl
+    have hL : L.coeff m = (x (m + 1 - a).toNat).coeff m := 
+      congr_fun coeff_ofSuppBddBelow m
     rw [coeff_sub, hL, sub_eq_zero]
     exact (hstep (by lia) n (by lia)).symm
 

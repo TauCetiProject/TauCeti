@@ -49,6 +49,8 @@ For biadditive maps `Φ : V → W → M`, extended coefficientwise by
 * `HahnModule.derivative_single`: `D (v t ^ n) = n v t ^ (n - 1)`.
 * `HahnModule.derivative_smul`: the Leibniz rule `D (f • x) = D f • x + f • D x`.
 * `HahnModule.derivative_mem_lattice`: `D` maps `U_a(V)` into `U_(a - 1)(V)`.
+* `TauCeti.LaurentSeries.iterate_derivative_mem_lattice`: on `LaurentSeries V`, the `i`-th
+  derivative maps `U_a(V)` into `U_(a - i)(V)`.
 * `HahnModule.continuous_derivative`: `D` is continuous for the lattice topology.
 * `HahnModule.derivative_map`: `D` commutes with coefficientwise linear maps.
 * `HahnModule.derivative_convolutionAddMonoidHom`: the Leibniz rule
@@ -69,6 +71,15 @@ noncomputable section
 
 open Finset HahnSeries Topology
 open scoped LaurentSeries
+
+/-- The `i`-th derivative maps the lattice `U_a(V)` of `V`-valued Laurent series into
+`U_(a - i)(V)`. -/
+theorem TauCeti.LaurentSeries.iterate_derivative_mem_lattice {R V : Type*} [Semiring R]
+    [AddCommGroup V] [Module R V] {a : ℤ} {f : HahnSeries ℤ V} (hf : f ∈ lattice R V a) (i : ℕ) :
+    (_root_.LaurentSeries.derivative R)^[i] f ∈ lattice R V (a - i) := by
+  refine mem_lattice_iff.2 fun n hn ↦ ?_
+  rw [_root_.LaurentSeries.derivative_iterate_coeff,
+    coeff_eq_zero_of_mem_lattice hf (by lia), smul_zero]
 
 namespace HahnModule
 

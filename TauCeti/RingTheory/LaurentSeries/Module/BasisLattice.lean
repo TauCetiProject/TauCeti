@@ -9,7 +9,7 @@ public import TauCeti.Algebra.Module.Lattice.LengthIndex
 public import TauCeti.RingTheory.LaurentSeries.Basic
 public import TauCeti.RingTheory.LaurentSeries.Lattice
 import TauCeti.Algebra.Module.Submodule.Pointwise
-import Mathlib.RingTheory.OrderOfVanishing.Noetherian
+import TauCeti.RingTheory.RegularLocalRing.PowerSeries
 
 /-!
 # Lattices in vector spaces over the field of Laurent series
@@ -29,8 +29,10 @@ the order of each coordinate.
 
 * `Module.Basis.mem_laurentLattice`: `v` lies in it when its `i`-th coordinate has order at least
   `aᵢ`.
-* `TauCeti.LaurentSeries.commensurable_restrictScalars`: two lattices are commensurable over `k`.
-* `TauCeti.LaurentSeries.lengthIndex_unitX_zpow_smul`: `idx(L, Xⁿ L) = n · dim V` over `k`.
+* `Submodule.IsFullLattice.exists_laurentLattice_zero_eq`: every lattice is `⨁ᵢ k⟦X⟧ bᵢ` for some
+  basis `b`.
+* `Submodule.IsFullLattice.commensurable_restrictScalars`: two lattices are commensurable over `k`.
+* `Submodule.lengthIndex_unitX_zpow_smul`: `idx(L, Xⁿ L) = n · dim V` over `k`.
 -/
 
 public section
@@ -80,43 +82,37 @@ theorem unitX_zpow_smul_laurentLattice (b : Basis ι k⸨X⸩ V) (a : ι → ℤ
 
 end Module.Basis
 
-namespace TauCeti.LaurentSeries
+namespace Submodule
 
-open IsLocalRing Submodule
-
-/-- The residue field of `k⟦X⟧` is `k`. -/
-private theorem bijective_algebraMap_residueField :
-    Function.Bijective (algebraMap (ResidueField k) (ResidueField k⟦X⟧)) := by
-  refine ⟨RingHom.injective _, fun y ↦ ?_⟩
-  obtain ⟨p, rfl⟩ := residue_surjective y
-  refine ⟨residue k (PowerSeries.constantCoeff p), ?_⟩
-  rw [ResidueField.algebraMap_residue, PowerSeries.algebraMap_eq, ← sub_eq_zero, ← map_sub,
-    residue_eq_zero_iff, mem_maximalIdeal, mem_nonunits_iff, PowerSeries.isUnit_iff_constantCoeff]
-  simp
+/-- Every lattice is `⨁ᵢ k⟦X⟧ bᵢ` for some basis `b`. -/
+theorem IsFullLattice.exists_laurentLattice_zero_eq (L : Submodule k⟦X⟧ V)
+    [L.IsFullLattice k⸨X⸩] :
+    ∃ b : Basis (Fin (finrank k⸨X⸩ V)) k⸨X⸩ V, b.laurentLattice 0 = L := by
+  have := IsLattice.free k⸨X⸩ L
+  have := IsLattice.finite k⸨X⸩ L
+  let b := finBasisOfFinrankEq k⟦X⟧ L (IsFullLattice.finrank_eq k⸨X⸩ L)
+  refine ⟨b.extendOfIsFullLattice k⸨X⸩,
+    .trans ?_ (Basis.span_range_extendOfIsFullLattice (K := k⸨X⸩) b)⟩
+  rw [Basis.laurentLattice]
+  congr 2
+  ext i
+  simp [Basis.unitsSMul_apply]
 
 variable [Module k V] [IsScalarTower k k⟦X⟧ V]
 
 /-- Two `k⟦X⟧`-lattices of a vector space over `k⸨X⸩` are commensurable as `k`-subspaces. -/
-theorem commensurable_restrictScalars (L M : Submodule k⟦X⟧ V) [L.IsFullLattice k⸨X⸩]
-    [M.IsFullLattice k⸨X⸩] :
-    (L.restrictScalars k).Commensurable (M.restrictScalars k) := by
-  have : Module.Finite (ResidueField k) (ResidueField k⟦X⟧) :=
-    .of_surjective (Algebra.linearMap _ _) bijective_algebraMap_residueField.2
-  exact (IsFullLattice.commensurable k⸨X⸩ L M).restrictScalars k
+theorem IsFullLattice.commensurable_restrictScalars (L M : Submodule k⟦X⟧ V)
+    [L.IsFullLattice k⸨X⸩] [M.IsFullLattice k⸨X⸩] :
+    (L.restrictScalars k).Commensurable (M.restrictScalars k) :=
+  (IsFullLattice.commensurable k⸨X⸩ L M).restrictScalars k
 
 /-- The relative dimension over `k` of a lattice and its multiple by `Xⁿ` is `n · dim V`. -/
 theorem lengthIndex_unitX_zpow_smul (L : Submodule k⟦X⟧ V) [L.IsFullLattice k⸨X⸩] (n : ℤ) :
     lengthIndex (L.restrictScalars k) (((unitX ^ n : k⸨X⸩ˣ) • L).restrictScalars k) =
       n * finrank k⸨X⸩ V := by
-  have h₁ : finrank (ResidueField k) (ResidueField k⟦X⟧) = 1 := by
-    rw [← finrank_self (ResidueField k)]
-    exact (AlgEquiv.ofBijective (Algebra.ofId _ (ResidueField k⟦X⟧))
-      bijective_algebraMap_residueField).toLinearEquiv.finrank_eq.symm
-  have h₂ : WithZero.log (Ring.ordFrac k⟦X⟧ ((unitX : k⸨X⸩ˣ) : k⸨X⸩)) = 1 := by
-    rw [val_unitX, ← PowerSeries.coe_X, ← LaurentSeries.coe_algebraMap,
-      Ring.ordFrac_irreducible PowerSeries.irreducible_X, WithZero.log_exp]
-  rw [lengthIndex_restrictScalars, lengthIndex_smul_right_self, h₁, Units.val_zpow_eq_zpow_val,
-    map_zpow₀, WithZero.log_zpow, h₂]
+  rw [lengthIndex_restrictScalars, lengthIndex_smul_right_self,
+    TauCeti.PowerSeries.finrank_residueField, ordFrac_eq_exp_order (Units.ne_zero _),
+    val_unitX_zpow, HahnSeries.order_single one_ne_zero, WithZero.log_exp]
   simp
 
-end TauCeti.LaurentSeries
+end Submodule

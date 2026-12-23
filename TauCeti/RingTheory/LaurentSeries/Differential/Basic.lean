@@ -24,17 +24,22 @@ public section
 open HahnSeries LaurentSeries
 open scoped Differential
 
-namespace TauCeti.LaurentSeries
-
 variable {R : Type*} [CommRing R]
 
-/-- Laurent series form a differential ring with the derivation `d/dX`. The algebra structure over
-`ℤ` is given explicitly: instance search finds the one which `R⸨X⸩` inherits from its coefficients,
-which is not reducibly the canonical one that `Differential` uses. -/
+namespace TauCeti.LaurentSeries
+
+/-- Laurent series form a differential ring with the derivation `d/dX`. -/
 noncomputable instance instDifferential : Differential R⸨X⸩ where
+  -- The `ℤ`-algebra structure is given explicitly: instance search finds the one which `R⸨X⸩`
+  -- inherits from its coefficients, which is not reducibly the one that `Differential` uses.
   deriv := @Derivation.mk' ℤ _ R⸨X⸩ _ (Ring.toIntAlgebra _) R⸨X⸩ _ _ _
-    (derivative R).toAddMonoidHom.toIntLinearMap fun f g ↦
-      (derivative_mul f g).trans (by rw [add_comm, mul_comm (derivative R f)]; rfl)
+    (derivative R).toAddMonoidHom.toIntLinearMap fun f g ↦ by
+      simpa only [laurentSeriesDerivation_apply, smul_eq_mul, AddMonoidHom.coe_toIntLinearMap,
+        LinearMap.toAddMonoidHom_coe] using (laurentSeriesDerivation R).leibniz f g
+
+end TauCeti.LaurentSeries
+
+namespace LaurentSeries
 
 /-- The derivation of the differential ring `R⸨X⸩` is the coefficientwise derivative. -/
 theorem deriv_eq_derivative (f : R⸨X⸩) : f′ = derivative R f :=
@@ -45,11 +50,16 @@ theorem deriv_eq_derivative (f : R⸨X⸩) : f′ = derivative R f :=
 theorem coeff_deriv (f : R⸨X⸩) (n : ℤ) : (f′).coeff n = (n + 1) • f.coeff (n + 1) := by
   rw [deriv_eq_derivative, coeff_derivative]
 
+end LaurentSeries
+
+namespace TauCeti.LaurentSeries
+
 /-- The coefficients are constants of the differential ring `R⸨X⸩`. -/
 @[simp]
 theorem deriv_algebraMap (r : R) : (algebraMap R R⸨X⸩ r)′ = 0 := by
-  rw [← mul_one (algebraMap R R⸨X⸩ r), laurentSeries_algebraMap_mul_eq_smul, deriv_eq_derivative,
-    map_smul, ← laurentSeriesDerivation_apply, Derivation.map_one_eq_zero, smul_zero]
+  rw [deriv_eq_derivative, ← laurentSeriesAlgebraDerivation_apply]
+  exact @Derivation.map_algebraMap R R⸨X⸩ R⸨X⸩ _ _ _ _ _ Algebra.toModule
+    (laurentSeriesAlgebraDerivation R) r
 
 /-- The derivation of `R⸨X⸩` is not zero, since `X′ = 1`. -/
 theorem deriv_ne_zero [Nontrivial R] : Differential.deriv (R := R⸨X⸩) ≠ 0 := by
@@ -60,9 +70,7 @@ theorem deriv_ne_zero [Nontrivial R] : Differential.deriv (R := R⸨X⸩) ≠ 0 
 /-- Over a ring without additive torsion, every constant of `R⸨X⸩` is a coefficient. -/
 instance instContainConstants [IsAddTorsionFree R] : Differential.ContainConstants R R⸨X⸩ where
   mem_range_of_deriv_eq_zero {f} hf := by
-    rw [deriv_eq_derivative, derivative_eq_zero_iff_eq_single] at hf
-    refine ⟨f.coeff 0, ?_⟩
-    rw [← mul_one (algebraMap R R⸨X⸩ _), laurentSeries_algebraMap_mul_eq_smul,
-      ← single_zero_mul_eq_smul, mul_one, ← hf]
+    rw [deriv_eq_derivative, derivative_eq_zero_iff_exists_C] at hf
+    simpa only [RingHom.mem_range, algebraMap_eq_C] using hf
 
 end TauCeti.LaurentSeries

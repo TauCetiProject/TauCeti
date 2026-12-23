@@ -73,6 +73,9 @@ applies to the quotients appearing here without any further appeal to defeq.
 * `TauCeti.length_quotient_eq_length_map_add_length_quotient_sup`: additivity along a filtration.
 * `TauCeti.length_map_mkQ`: the length of the image of `N` in `M ⧸ P`.
 * `TauCeti.length_quotient_comap_subtype_mono`: `N ⧸ (N ⊓ P)` grows with `N`.
+* `Submodule.length_quotient_sup_comap_subtype_le`: `(B + C) ⧸ B` is no longer than `C`.
+* `Submodule.length_quotient_comap_comap_le`: `f⁻¹(Q) ⧸ (f⁻¹(Q) ⊓ f⁻¹(P))` is no longer than
+  `Q ⧸ (Q ⊓ P)`.
 * `TauCeti.length_quotient_comap_subtype_top`: `⊤ ⧸ P` has the length of `M ⧸ P`.
 * `TauCeti.length_range_le_length_quotient`: the range of `f` is no longer than `M ⧸ K` when
   `K ≤ ker f`.
@@ -299,6 +302,24 @@ theorem length_quotient_comap_subtype_mono {W N : Submodule A M} (h : W ≤ N) (
     Module.length A (↥W ⧸ P.comap W.subtype) ≤ Module.length A (↥N ⧸ P.comap N.subtype) := by
   rw [← length_map_mkQ, ← length_map_mkQ]
   exact Module.length_le_of_injective _ (Submodule.inclusion_injective (Submodule.map_mono h))
+
+/-- The length of `(B + C) ⧸ B` is at most that of `C`. -/
+theorem _root_.Submodule.length_quotient_sup_comap_subtype_le (B C : Submodule A M) :
+    Module.length A (↥(B ⊔ C) ⧸ B.comap (B ⊔ C).subtype) ≤ Module.length A C := by
+  rw [sup_comm, ← (LinearMap.quotientInfEquivSupQuotient C B).length_eq]
+  exact Module.length_le_of_surjective _ (Submodule.mkQ_surjective _)
+
+/-- A linear map embeds `f⁻¹(Q) ⧸ (f⁻¹(Q) ⊓ f⁻¹(P))` in `Q ⧸ (Q ⊓ P)`. -/
+theorem _root_.Submodule.length_quotient_comap_comap_le {N : Type*} [AddCommGroup N] [Module A N]
+    (f : N →ₗ[A] M) (P Q : Submodule A M) :
+    Module.length A (Q.comap f ⧸ (P.comap f).comap (Q.comap f).subtype) ≤
+      Module.length A (Q ⧸ P.comap Q.subtype) := by
+  have h : (P.comap f).comap (Q.comap f).subtype =
+      (P.comap Q.subtype).comap (f.submoduleComap Q) := by
+    ext x
+    simp
+  exact Module.length_le_of_injective (Submodule.mapQ _ _ (f.submoduleComap Q) h.le)
+    (LinearMap.ker_eq_bot.1 (by rw [Submodule.ker_mapQ, ← h, Submodule.mkQ_map_self]))
 
 /-- For `P` as a submodule of `⊤`, the quotient `⊤ ⧸ P` has the length of `M ⧸ P`. -/
 theorem length_quotient_comap_subtype_top (P : Submodule A M) :

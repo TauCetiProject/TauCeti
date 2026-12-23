@@ -111,10 +111,12 @@ range of `f`. -/
 theorem lengthIndex_comap_self_eq_of_le_range (hA : (A.comap f).Commensurable A)
     (h : A.Commensurable B) (hAf : A ≤ LinearMap.range f) (hBf : B ≤ LinearMap.range f) :
     lengthIndex (B.comap f) B = lengthIndex (A.comap f) A := by
-  have hD := hA.comap_self h.inf_left.symm
-  rw [(lengthIndex_comap_self_eq_iff_of_le hD inf_le_right h.inf_right).2
+  have hDA := (Commensurable.refl A).inf_left h.symm
+  have hDB := h.inf_left (.refl B)
+  have hD := hA.comap_self hDA.symm
+  rw [(lengthIndex_comap_self_eq_iff_of_le hD inf_le_right hDB).2
       (hBf.trans le_sup_right),
-    (lengthIndex_comap_self_eq_iff_of_le hD inf_le_left h.inf_left).2 (hAf.trans le_sup_right)]
+    (lengthIndex_comap_self_eq_iff_of_le hD inf_le_left hDA).2 (hAf.trans le_sup_right)]
 
 /-- If the kernel of `f` has finite length and `f` maps `A` onto a submodule containing `B`, then
 `idx(f⁻¹(B), B)` is at most `length (ker f) + idx(A, B)`. -/

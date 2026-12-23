@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.LaurentSeries.CompleteFiltration
+import TauCeti.RingTheory.LaurentSeries.HahnModuleDerivative
 import Mathlib.Algebra.Polynomial.Sequence
 
 /-!
@@ -15,7 +16,7 @@ Let `k` be a field of characteristic zero and `P = ∑ᵢ ∂ⁱ ∘ bᵢ` a lin
 coefficients `bᵢ ∈ k⸨X⸩`, not all zero, where `∂ = d/dX`. Let `ρ` be the maximum of `i - ord bᵢ`.
 Then `P` lowers the order of a series by at most `ρ`, and on a monomial
 
-`P (Xᵃ) = p(a) Xᵃ⁻ᵖ + (higher order)`
+`P (X^a) = p(a) X^(a - ρ) + (higher order)`
 
 for the *indicial polynomial* `p`, which is not zero. In characteristic zero `p` has no integer
 roots beyond some bound `m₀`, so for `m ≥ m₀` the operator maps `U_m = Xᵐ k⟦X⟧` onto `U_(m - ρ)`:
@@ -33,22 +34,10 @@ open scoped Polynomial
 
 namespace TauCeti.LaurentSeries
 
-section Lattice
-
-variable {R V : Type*} [Semiring R] [AddCommGroup V] [Module R V]
-
-/-- The `i`-th derivative lowers the order of a Laurent series by at most `i`. -/
-theorem iterate_derivative_mem_lattice {a : ℤ} {f : HahnSeries ℤ V} (hf : f ∈ lattice R V a)
-    (i : ℕ) : (derivative R)^[i] f ∈ lattice R V (a - i) := by
-  refine mem_lattice_iff.2 fun n hn ↦ ?_
-  rw [derivative_iterate_coeff, coeff_eq_zero_of_mem_lattice hf (by lia), smul_zero]
-
-end Lattice
-
 variable {k : Type*} [Field k]
 
-/-- The coefficient of `Xᵃ⁻ᵖ` in `∂ⁱ (b v Xᵃ)` is `(a - ρ + 1) ⋯ (a - ρ + i)` times the coefficient
-of `Xⁱ⁻ᵖ` in `b`, times `v`. -/
+/-- The coefficient of `X^(a - ρ)` in `∂ⁱ (b v X^a)` is `(a - ρ + 1) ⋯ (a - ρ + i)` times the
+coefficient of `X^(i - ρ)` in `b`, times `v`. -/
 private theorem coeff_iterate_derivative_mul_single (b : k⸨X⸩) (i : ℕ) (a ρ : ℤ) (v : k) :
     ((derivative k)^[i] (b * single a v)).coeff (a - ρ) =
       b.coeff (i - ρ) * (ascPochhammer k i).eval ((a - ρ + 1 : ℤ) : k) * v := by
@@ -98,8 +87,8 @@ private theorem exists_forall_sum_ascPochhammer_ne_zero [CharZero k] {N : ℕ} (
 
 /-- **Solving a scalar differential equation at large order.** Let `P = ∑_{i < N} ∂ⁱ ∘ bᵢ` be a
 nonzero linear differential operator over `k⸨X⸩`, with `k` a field of characteristic zero. There
-is an integer `ρ`, with `ord bᵢ ≥ i - ρ` for all `i`, such that `P` maps `Xᵐ k⟦X⟧` onto
-`Xᵐ⁻ᵖ k⟦X⟧` for all large `m`. -/
+is an integer `ρ`, with `ord bᵢ ≥ i - ρ` for all `i`, such that `P` maps `X^m k⟦X⟧` onto
+`X^(m - ρ) k⟦X⟧` for all large `m`. -/
 theorem exists_forall_surjOn_sum_iterate_derivative [CharZero k] {N : ℕ} (b : ℕ → k⸨X⸩)
     (hb : ∃ i < N, b i ≠ 0) :
     ∃ ρ : ℤ, (∀ i < N, b i ∈ lattice k k (i - ρ)) ∧ ∃ m₀ : ℤ, ∀ m ≥ m₀,
