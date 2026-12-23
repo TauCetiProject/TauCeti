@@ -422,10 +422,9 @@ theorem ker_integralGLResiduePi {σ : Type*} (w : σ → HeightOneSpectrum R)
   have h (i : σ) : integralGLResiduePi K ι w g i = 1 ↔ ∀ a b, IsLocalRing.residue _
       (integralProj K (w i) ((g : Matrix ι ι _) a b - (1 : Matrix ι ι (integralAdeles R K)) a b)) =
         0 := by
-    -- The entries of `(map residue ∘ map integralProj) g - 1` are these residues by definition.
     rw [integralGLResiduePi_apply, ← MonoidHom.comp_apply, ← Matrix.GeneralLinearGroup.map_comp,
       ← MonoidHom.mem_ker, Matrix.GeneralLinearGroup.mem_ker_map_iff]
-    rfl
+    simp only [RingHom.mem_ker, RingHom.comp_apply, Matrix.sub_apply]
   rw [Matrix.GeneralLinearGroup.mem_ker_map_quotientMk_iff, MonoidHom.mem_ker, funext_iff]
   simp only [Pi.one_apply, h, mem_completedIdeal_prod_asIdeal_iff, hw.mem_toFinset,
     Set.forall_mem_range]
