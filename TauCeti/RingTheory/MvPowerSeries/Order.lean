@@ -743,24 +743,24 @@ theorem le_order_subst_sub_subst {S : Type*} [CommRing S] [Algebra R S]
   · rw [coeff_of_lt_order ((le_order_prod_pow_sub_prod_pow ha₀ hb₀ hab d).trans_lt'
       (by exact_mod_cast (by omega : e.degree < n + d.degree - 1))), smul_zero]
 
-/-- **Multiplying a substitution by a series without constant term gains one order.** If the series
-`s`, `a i` and `b i` have zero constant coefficient and `a i - b i` has order at least `n` for every
-`i`, then `s H(a) - s H(b)` has order at least `n + 1`. No condition on `H` is needed. -/
+/-- **Multiplying a substitution by a series without constant term gains one order.** If `s` has
+zero constant coefficient, and `a` and `b` are families that can be substituted such that every
+`a i - b i` has order at least `n`, then `s H(a) - s H(b)` has order at least `n + 1`. The constant
+coefficients of `a i` and `b i` need not be zero, and no condition on `H` is needed. -/
 theorem le_order_mul_subst_sub_mul_subst {S : Type*} [CommRing S] [Algebra R S]
     (H : MvPowerSeries σ R) {s : MvPowerSeries τ S} (hs : constantCoeff s = 0)
     {a b : σ → MvPowerSeries τ S} (ha : HasSubst a) (hb : HasSubst b)
-    (ha₀ : ∀ i, constantCoeff (a i) = 0) (hb₀ : ∀ i, constantCoeff (b i) = 0)
     (hab : ∀ i, (n : ℕ∞) ≤ (a i - b i).order) :
     ((n + 1 : ℕ) : ℕ∞) ≤ (s * H.subst a - s * H.subst b).order := by
-  -- removing the constant term of `H` does not change the difference
-  have h := le_order_subst_sub_subst (H := H - C (constantCoeff H)) (k := 1)
-    (by simp [one_le_order_iff_constCoeff_eq_zero]) ha hb ha₀ hb₀ hab
-  have hC {c : σ → MvPowerSeries τ S} (hc : HasSubst c) :
-      (C (constantCoeff H) : MvPowerSeries σ R).subst c = C (algebraMap R S (constantCoeff H)) := by
-    simpa [algebraMap_apply] using (substAlgHom hc).commutes (constantCoeff H)
-  rw [subst_sub ha, subst_sub hb, hC ha, hC hb, sub_sub_sub_cancel_right, Nat.add_sub_cancel] at h
-  rw [← mul_sub, add_comm, Nat.cast_add, Nat.cast_one]
-  exact (add_le_add (one_le_order_iff_constCoeff_eq_zero.mpr hs) h).trans le_order_mul
+  -- order at least `m` means that the coefficient at `e` lies in the ideal `0 ^ (m - |e|)`
+  have key (m : ℕ) (f : MvPowerSeries τ S) :
+      (m : ℕ∞) ≤ f.order ↔ ∀ e, coeff e f ∈ (⊥ : Ideal S) ^ (m - e.degree) := by
+    refine le_order_iff.trans (forall_congr' fun e ↦ ?_)
+    rcases lt_or_ge e.degree m with h | h
+    · simp [h, Ideal.bot_pow (Nat.sub_ne_zero_of_lt h)]
+    · simp [h.not_gt, Nat.sub_eq_zero_of_le h]
+  exact (key _ _).2 (coeff_mul_subst_sub_mul_subst_mem_pow H (Ideal.mem_bot.2 hs) ha hb
+    fun i ↦ (key _ _).1 (hab i))
 
 /-- **The linear part of a difference of substitutions.** If the series `a i` and `b i` have zero
 constant coefficient and `a i - b i` has order at least `n`, then in degrees at most `n` the

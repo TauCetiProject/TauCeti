@@ -7,8 +7,8 @@ module
 
 public import Mathlib.RingTheory.MvPowerSeries.Rename
 public import Mathlib.RingTheory.MvPowerSeries.Substitution
-public import TauCeti.NumberTheory.Nahm.Datum
 public import TauCeti.NumberTheory.NahmSeries.Equations
+import TauCeti.RingTheory.MvPowerSeries.Inverse
 import TauCeti.RingTheory.MvPowerSeries.Lagrange.Solution
 
 /-!
@@ -27,11 +27,12 @@ are power series with constant coefficient `1`. Negative exponents make sense si
 units. The *deformed Nahm discriminant* is the Nahm discriminant of this solution, again a power
 series with constant coefficient `1`.
 
-For symmetric `A` the products over the rows and the columns of `A` agree. The deformed solution
-describes the values at roots of unity of the `q`-shift ratios of the formal Nahm series, where the
-variables `t i` are replaced by `t i ^ m`. The characterization
-`TauCeti.eq_subst_deformedNahmSolution_iff` is therefore stated for arbitrary power series `s i`
-without constant term in place of the variables.
+For symmetric `A` the products over the rows and the columns of `A` agree. In that case the deformed
+solution describes shift ratios of the formal Nahm series `F` at roots of unity: the `m`-step shift
+ratio in the `j`-th variable, `F(t 1, …, q ^ m * t j, …) / F(t)`, which is the product of `m`
+consecutive one-step shift ratios, takes at a primitive `m`-th root of unity `q` the value `z j` at
+the variables `t i ^ m`. The characterization `TauCeti.eq_subst_deformedNahmSolution_iff` is
+therefore stated for any power series `s i` that can be substituted for the variables.
 
 ## Main definitions
 
@@ -69,10 +70,6 @@ variable {ι κ σ R S : Type*} [Fintype ι] [Fintype κ] [CommRing R] [CommRing
 
 /-! ### Existence and uniqueness -/
 
-/-- The unit `1 + X i` of the power series ring. -/
-private noncomputable def oneAddX (R : Type*) [CommRing R] (i : ι) : (MvPowerSeries ι R)ˣ :=
-  (isUnit_iff_constantCoeff.2 (by simp) : IsUnit (1 + X i : MvPowerSeries ι R)).unit
-
 /-- The family `φ` for which `z = 1 + f` solves the deformed Nahm equations exactly when
 `f i = X i * φ i (f)` for every `i`. -/
 private noncomputable def deformedNahmKernel (R : Type*) [CommRing R] (A : Matrix ι ι ℤ) (i : ι) :
@@ -108,8 +105,8 @@ private theorem subst_deformedNahmKernel [Algebra R S] (A : Matrix ι ι ℤ)
   have hunit (j : ι) : Units.map (substAlgHom (R := R) hz : MvPowerSeries ι R →* MvPowerSeries σ S)
       (oneAddX R j) = z j := by
     ext1
-    rw [Units.coe_map, oneAddX, IsUnit.unit_spec, MonoidHom.coe_ofClass, map_add, map_one,
-      substAlgHom_X, add_sub_cancel]
+    rw [Units.coe_map, val_oneAddX, MonoidHom.coe_ofClass, map_add, map_one, substAlgHom_X,
+      add_sub_cancel]
   have hprod : substAlgHom (R := R) hz
       ((∏ j, oneAddX R j ^ A i j : (MvPowerSeries ι R)ˣ) : MvPowerSeries ι R) =
         ((∏ j, z j ^ A i j : (MvPowerSeries σ S)ˣ) : MvPowerSeries σ S) := by
@@ -117,45 +114,48 @@ private theorem subst_deformedNahmKernel [Algebra R S] (A : Matrix ι ι ℤ)
     simp only [map_zpow, hunit]
   rw [← substAlgHom_apply hz, deformedNahmKernel, map_neg, map_mul, map_intCast, hprod]
 
-/-- **The deformed Nahm equations with general parameters.** Let `s i` be power series with zero
-constant coefficient, in any variables and over any `R`-algebra. The equations
+/-- **The deformed Nahm equations with general parameters.** Let `s i` be power series, in any
+variables and over any `R`-algebra, that can be substituted into power series: since there are
+finitely many, this means that their constant coefficients are nilpotent. The equations
 `1 - z i = (-1) ^ A i i * s i * ∏ j, z j ^ A i j` have exactly one solution in units, obtained by
 substituting `s` into the deformed Nahm solution. -/
 theorem eq_subst_deformedNahmSolution_iff [Algebra R S] (A : Matrix ι ι ℤ)
-    {s : ι → MvPowerSeries σ S} (hs : ∀ i, constantCoeff (s i) = 0)
-    {z : ι → (MvPowerSeries σ S)ˣ} :
+    {s : ι → MvPowerSeries σ S} (hs : HasSubst s) {z : ι → (MvPowerSeries σ S)ˣ} :
     (∀ i, (z i : MvPowerSeries σ S) =
         (deformedNahmSolution R A i : MvPowerSeries ι R).subst s) ↔
       ∀ i, 1 - (z i : MvPowerSeries σ S) = ((nahmSign A i : ℤ) : MvPowerSeries σ S) * s i *
         ((∏ j, z j ^ A i j : (MvPowerSeries σ S)ˣ) : MvPowerSeries σ S) := by
-  have hsubst : HasSubst s := hasSubst_of_constantCoeff_zero hs
   have hval (i : ι) : (deformedNahmSolution R A i : MvPowerSeries ι R).subst s =
       1 + (lagrangeSolution (deformedNahmKernel R A) i).subst s := by
-    rw [val_deformedNahmSolution, ← substAlgHom_apply hsubst, map_add, map_one,
-      substAlgHom_apply]
+    rw [val_deformedNahmSolution, ← substAlgHom_apply hs, map_add, map_one, substAlgHom_apply]
   have key := eq_subst_lagrangeSolution_iff (φ := deformedNahmKernel R A)
-    (f := fun i ↦ (z i : MvPowerSeries σ S) - 1) hsubst hs
-  -- In both directions `z - 1` has zero constant coefficients.
-  have hz : (∀ i, constantCoeff ((z i : MvPowerSeries σ S) - 1) = 0) →
+    (f := fun i ↦ (z i : MvPowerSeries σ S) - 1) hs
+  -- In both directions `z - 1` can be substituted, because of the factors `s i`.
+  have hz : (HasSubst fun i ↦ (z i : MvPowerSeries σ S) - 1) →
       ((∀ i, (z i : MvPowerSeries σ S) - 1 =
           s i * (deformedNahmKernel R A i).subst fun i ↦ (z i : MvPowerSeries σ S) - 1) ↔
         ∀ i, 1 - (z i : MvPowerSeries σ S) = ((nahmSign A i : ℤ) : MvPowerSeries σ S) * s i *
           ((∏ j, z j ^ A i j : (MvPowerSeries σ S)ˣ) : MvPowerSeries σ S)) := by
     refine fun h0 ↦ forall_congr' fun i ↦ ?_
-    rw [subst_deformedNahmKernel A (hasSubst_of_constantCoeff_zero h0), ← neg_inj, neg_sub, mul_neg,
-      neg_neg, mul_left_comm, ← mul_assoc]
+    rw [subst_deformedNahmKernel A h0, ← neg_inj, neg_sub, mul_neg, neg_neg, mul_left_comm,
+      ← mul_assoc]
   simp only [hval, ← sub_eq_iff_eq_add', ← funext_iff (f := fun i ↦ (z i : MvPowerSeries σ S) - 1)]
   rw [key]
-  refine ⟨fun h ↦ (hz fun i ↦ ?_).1 h, fun h ↦ (hz fun i ↦ ?_).2 h⟩
-  · rw [h i, map_mul, hs i, zero_mul]
-  · rw [← neg_sub, h i, map_neg, map_mul, map_mul, hs i, mul_zero, zero_mul, neg_zero]
+  refine ⟨fun h ↦ (hz ?_).1 h, fun h ↦ (hz ?_).2 h⟩
+  · rw [funext h]
+    exact hs.mul_right _
+  · have h' (i : ι) : (z i : MvPowerSeries σ S) - 1 = s i * -(((nahmSign A i : ℤ) :
+        MvPowerSeries σ S) * ((∏ j, z j ^ A i j : (MvPowerSeries σ S)ˣ) : MvPowerSeries σ S)) := by
+      linear_combination -h i
+    rw [funext h']
+    exact hs.mul_right _
 
 /-- **Characterization of the deformed Nahm solution** by the deformed Nahm equations. -/
 theorem eq_deformedNahmSolution_iff {A : Matrix ι ι ℤ} {z : ι → (MvPowerSeries ι R)ˣ} :
     z = deformedNahmSolution R A ↔
       ∀ i, 1 - (z i : MvPowerSeries ι R) = ((nahmSign A i : ℤ) : MvPowerSeries ι R) * X i *
         ((∏ j, z j ^ A i j : (MvPowerSeries ι R)ˣ) : MvPowerSeries ι R) := by
-  rw [← eq_subst_deformedNahmSolution_iff (R := R) A constantCoeff_X, funext_iff]
+  rw [← eq_subst_deformedNahmSolution_iff (R := R) A HasSubst.X, funext_iff]
   simp only [subst_self, id_eq, Units.ext_iff]
 
 /-- The deformed Nahm solution satisfies the deformed Nahm equations. -/
@@ -262,29 +262,6 @@ theorem deformedNahmSolution_fromBlocks_inr (A : Matrix ι ι ℤ) (B : Matrix �
       rename Function.Embedding.inr (deformedNahmSolution R B k : MvPowerSeries κ R) := by
   simp [deformedNahmSolution_fromBlocks]
 
-/-- Reindexing a formal Nahm datum permutes the coordinates of its deformed Nahm solution and
-renames the variables. -/
-theorem FormalNahmDatum.deformedNahmSolution_reindex (e : ι ≃ κ) (F : FormalNahmDatum ι) (k : κ) :
-    (deformedNahmSolution R (F.reindex e).A k : MvPowerSeries κ R) =
-      rename e (deformedNahmSolution R F.A (e.symm k) : MvPowerSeries ι R) :=
-  deformedNahmSolution_submatrix F.A e k
-
-/-- The coordinates of the deformed Nahm solution of a block sum of formal Nahm data in the first
-block. -/
-theorem FormalNahmDatum.deformedNahmSolution_blockSum_inl (F : FormalNahmDatum ι)
-    (F' : FormalNahmDatum κ) (i : ι) :
-    (deformedNahmSolution R (F.blockSum F').A (.inl i) : MvPowerSeries (ι ⊕ κ) R) =
-      rename Function.Embedding.inl (deformedNahmSolution R F.A i : MvPowerSeries ι R) :=
-  deformedNahmSolution_fromBlocks_inl F.A F'.A i
-
-/-- The coordinates of the deformed Nahm solution of a block sum of formal Nahm data in the second
-block. -/
-theorem FormalNahmDatum.deformedNahmSolution_blockSum_inr (F : FormalNahmDatum ι)
-    (F' : FormalNahmDatum κ) (k : κ) :
-    (deformedNahmSolution R (F.blockSum F').A (.inr k) : MvPowerSeries (ι ⊕ κ) R) =
-      rename Function.Embedding.inr (deformedNahmSolution R F'.A k : MvPowerSeries κ R) :=
-  deformedNahmSolution_fromBlocks_inr F.A F'.A k
-
 /-! ### The matrices `0` and `1` -/
 
 /-- For `A = 0` the deformed Nahm solution is `z i = 1 - X i`. -/
@@ -372,20 +349,6 @@ theorem deformedNahmDiscriminant_fromBlocks (A : Matrix ι ι ℤ) (B : Matrix �
     deformedNahmSolution_fromBlocks, Sum.elim_comp_inl, Sum.elim_comp_inr, nahmDiscriminant_map,
     nahmDiscriminant_map, deformedNahmDiscriminant_def, deformedNahmDiscriminant_def]
   simp
-
-/-- Reindexing a formal Nahm datum renames the variables of its deformed Nahm discriminant. -/
-theorem FormalNahmDatum.deformedNahmDiscriminant_reindex (e : ι ≃ κ) (F : FormalNahmDatum ι) :
-    deformedNahmDiscriminant R (F.reindex e).A = rename e (deformedNahmDiscriminant R F.A) :=
-  deformedNahmDiscriminant_submatrix F.A e
-
-/-- The deformed Nahm discriminant of a block sum of formal Nahm data is the product of the two
-deformed Nahm discriminants, in disjoint sets of variables. -/
-theorem FormalNahmDatum.deformedNahmDiscriminant_blockSum (F : FormalNahmDatum ι)
-    (F' : FormalNahmDatum κ) :
-    deformedNahmDiscriminant R (F.blockSum F').A =
-      rename Function.Embedding.inl (deformedNahmDiscriminant R F.A) *
-        rename Function.Embedding.inr (deformedNahmDiscriminant R F'.A) :=
-  deformedNahmDiscriminant_fromBlocks F.A F'.A
 
 /-- For `A = 0` the deformed Nahm discriminant is `∏ j, (1 - X j)`. -/
 @[simp]
