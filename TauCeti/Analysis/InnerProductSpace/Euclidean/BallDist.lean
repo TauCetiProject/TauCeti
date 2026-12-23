@@ -302,17 +302,29 @@ theorem ballDist_smul_smul_lt {r : 𝕜} (hr : ‖r‖ < 1) (hw : ‖w‖ < 1) (
   have key := mul_lt_mul_of_scaling (norm_nonneg w) hw (norm_nonneg w') hw' (norm_nonneg _)
     (norm_inner_le_norm (𝕜 := 𝕜) w w') (RCLike.re_le_norm _) hd (sq_nonneg ‖r‖)
     (by nlinarith [norm_nonneg r])
+  -- The square of the argument of `arcosh`, at `w`, `w'` and at `r • w`, `r • w'`.
+  have hsq {v v' : EuclideanSpace 𝕜 q} (hv : ‖v‖ < 1) (hv' : ‖v'‖ < 1) :
+      (‖1 - inner 𝕜 v v'‖ / √((1 - ‖v‖ ^ 2) * (1 - ‖v'‖ ^ 2))) ^ 2 =
+        (1 - 2 * RCLike.re (inner 𝕜 v v') + ‖inner 𝕜 v v'‖ ^ 2) /
+          ((1 - ‖v‖ ^ 2) * (1 - ‖v'‖ ^ 2)) := by
+    rw [div_pow, sq_sqrt (hpos hv hv').le, hn]
+  have hsqr : (‖1 - inner 𝕜 (r • w) (r • w')‖ /
+      √((1 - ‖r • w‖ ^ 2) * (1 - ‖r • w'‖ ^ 2))) ^ 2 =
+        (1 - 2 * ‖r‖ ^ 2 * RCLike.re (inner 𝕜 w w') + (‖r‖ ^ 2) ^ 2 * ‖inner 𝕜 w w'‖ ^ 2) /
+          ((1 - ‖r‖ ^ 2 * ‖w‖ ^ 2) * (1 - ‖r‖ ^ 2 * ‖w'‖ ^ 2)) := by
+    rw [hsq (hsmul hw) (hsmul hw')]
+    simp only [hi, RCLike.re_ofReal_mul, norm_mul, RCLike.norm_ofReal, abs_pow, abs_norm,
+      norm_smul, mul_pow, mul_assoc]
+  have hposr : 0 < (1 - ‖r‖ ^ 2 * ‖w‖ ^ 2) * (1 - ‖r‖ ^ 2 * ‖w'‖ ^ 2) := by
+    simpa only [norm_smul, mul_pow] using hpos (hsmul hw) (hsmul hw')
   have h1 := one_le_norm_one_sub_inner_div_sqrt hw hw'
   have h1' := one_le_norm_one_sub_inner_div_sqrt (hsmul hw) (hsmul hw')
   rw [ballDist_def, ballDist_def]
   refine mul_lt_mul_of_pos_left ?_ (by positivity)
   rw [arcosh_lt_arcosh (by linarith) (by linarith)]
   refine lt_of_pow_lt_pow_left₀ 2 (by positivity) ?_
-  rw [div_pow, div_pow, sq_sqrt (hpos hw hw').le, sq_sqrt (hpos (hsmul hw) (hsmul hw')).le,
-    div_lt_div_iff₀ (hpos (hsmul hw) (hsmul hw')) (hpos hw hw'), hn, hn, hi,
-    RCLike.re_ofReal_mul, norm_mul, RCLike.norm_ofReal, abs_of_nonneg (sq_nonneg _), norm_smul,
-    norm_smul]
-  convert key using 1 <;> ring
+  rw [hsqr, hsq hw hw', div_lt_div_iff₀ hposr (hpos hw hw')]
+  exact key
 
 /-- The distance is jointly continuous on the open unit ball. -/
 theorem continuousOn_ballDist :

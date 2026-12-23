@@ -154,6 +154,18 @@ theorem sumElim_one_ballMap (hw : ballMapDenom g w ≠ 0) :
     simp [← ballMapDenom_def, inv_mul_cancel₀ hw]
   · simp [div_eq_inv_mul]
 
+/-- **The fractional linear map from its lift**: if `g (1, w) = c • (1, w')` with `c ≠ 0`, then
+`ballMap g w = w'`, and `c` is the denominator of `g` at `w`. For `w' = w` this turns an eigenvector
+`(1, w)` into a fixed point. -/
+theorem ballMap_eq_of_mulVec_eq {c : 𝕜} (hc : c ≠ 0)
+    (h : (g : Matrix (Fin 1 ⊕ q) (Fin 1 ⊕ q) 𝕜) *ᵥ Sum.elim 1 w.ofLp =
+      c • (Sum.elim 1 w'.ofLp : Fin 1 ⊕ q → 𝕜)) : ballMap g w = w' ∧ ballMapDenom g w = c := by
+  have hd : ballMapDenom g w = c := by simp [ballMapDenom_def, h]
+  refine ⟨?_, hd⟩
+  ext i
+  rw [ballMap_apply, h, hd]
+  simp [hc]
+
 /-- Where the denominator of `h` does not vanish, `g (1, ballMap h w)` is the multiple
 `(ballMapDenom h w)⁻¹ • (g * h) (1, w)` of `(g * h) (1, w)`. -/
 theorem mulVec_sumElim_one_ballMap (hw : ballMapDenom h w ≠ 0) :

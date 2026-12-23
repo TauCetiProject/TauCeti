@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.BoundaryStabilizer
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Classification.TranslationLength
 import Mathlib.Analysis.Normed.Module.Ball.Action
-import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Classification.FixedPoints
 
 /-!
 # The type of an element of the stabilizer of a boundary point
@@ -34,8 +33,8 @@ and its antipode, which the Cayley transform sends to infinity and to the origin
 * `TauCeti.SiegelParabolic.isLoxodromic_toProjective_iff` and
   `TauCeti.SiegelParabolic.isParabolic_toProjective_iff`: the type.
 * `TauCeti.SiegelHeisenberg.isParabolic_toProjective_iff`: Heisenberg translations.
-* `TauCeti.SiegelParabolic.isParabolic_toProjective_inl_mul_inr`: screw parabolic elements.
-* `TauCeti.SiegelParabolic.conj_toProjective_ne_toProjective_inl`: an element with nontrivial
+* `TauCeti.SiegelParabolic.isParabolic_toProjective_mul_toProjective_inr`: screw parabolic elements.
+* `TauCeti.SiegelParabolic.conj_toProjective_ne_heisenberg_toProjective`: an element with nontrivial
   image in `M × A` is not conjugate to a Heisenberg translation.
 * `TauCeti.SiegelParabolic.fixedBy_sphere_toProjective_inr`: the boundary fixed points of a
   dilation composed with a rotation.
@@ -84,7 +83,7 @@ theorem norm_ballMapDenom_siegelPole {g : indefiniteUnitaryGroup (Fin 1) q ℂ}
 factor `s` is `√2 * |log s|`. In particular this is the translation length of the dilation `a_s`. -/
 @[simp]
 theorem translationLength_toProjective (p : SiegelParabolic E) :
-    translationLength (toProjective e p) = √2 * |Real.log p.scale| := by
+    translationLength (HyperbolicBall ℂ q) (toProjective e p) = √2 * |Real.log p.scale| := by
   obtain ⟨g, hg⟩ := QuotientGroup.mk_surjective (toProjective e p)
   rw [← norm_ballMapDenom_siegelPole e hg, ← hg]
   exact translationLength_mk_of_ballMap_eq_self (by simp) (ballMap_siegelPole e hg)
@@ -130,15 +129,14 @@ factor is `1` and it has no fixed point in the Siegel domain. -/
 theorem isParabolic_toProjective_iff {p : SiegelParabolic E} :
     IsParabolic (toProjective e p) ↔ p.scale = 1 ∧ ∀ x ∈ siegelDomain E, p • x ≠ x := by
   rw [← fixedBy_ball_toProjective_eq_empty_iff e, ← not_ne_iff, ← isLoxodromic_toProjective_iff e]
-  refine ⟨fun h ↦ ⟨h.not_isLoxodromic, h.fixedBy_ball_eq_empty⟩, fun ⟨h, h'⟩ ↦ ?_⟩
-  exact ((isElliptic_or_isParabolic_or_isLoxodromic
-    (ne_one_of_fixedBy_ball_eq_empty h')).resolve_left
-      fun hell ↦ hell.nonempty_fixedBy_ball.ne_empty h').resolve_right h
+  exact ⟨fun h ↦ ⟨h.not_isLoxodromic, h.fixedBy_ball_eq_empty⟩, fun ⟨h, h'⟩ ↦
+    (isParabolic_or_isLoxodromic_of_fixedBy_ball_eq_empty h').resolve_right h⟩
 
 /-- **Screw parabolic elements**: a rotation of the horizontal coordinate followed by a nontrivial
 vertical translation is parabolic. -/
-theorem isParabolic_toProjective_inl_mul_inr (U : E ≃ₗᵢ[ℂ] E) {t : ℝ} (ht : t ≠ 0) :
-    IsParabolic (toProjective e (.inl (.of 0 t) * .inr (U, 1))) := by
+theorem isParabolic_toProjective_mul_toProjective_inr (U : E ≃ₗᵢ[ℂ] E) {t : ℝ} (ht : t ≠ 0) :
+    IsParabolic (SiegelHeisenberg.toProjective e (.of 0 t) * toProjective e (.inr (U, 1))) := by
+  rw [← toProjective_inl, ← map_mul]
   refine (isParabolic_toProjective_iff e).2 ⟨by simp, fun x _ hx ↦ ht ?_⟩
   -- The translation adds `t` to the last coordinate, which the rotation fixes.
   simpa [mul_smul] using congrArg Prod.snd hx
@@ -198,10 +196,11 @@ end SiegelHeisenberg
 /-- **A parabolic element need not be conjugate to a Heisenberg translation**: if the image in
 `M × A` of an element of the stabilizer of a boundary point is nontrivial, as for a screw parabolic
 element with nontrivial rotation, no conjugate of it in `PU(1, q)` is a Heisenberg translation. -/
-theorem SiegelParabolic.conj_toProjective_ne_toProjective_inl {p : SiegelParabolic E}
+theorem SiegelParabolic.conj_toProjective_ne_heisenberg_toProjective {p : SiegelParabolic E}
     (hr : p.right ≠ 1)
     (σ : ProjectiveIndefiniteUnitaryGroup (Fin 1) q ℂ) (n : SiegelHeisenberg E) :
-    σ * toProjective e p * σ⁻¹ ≠ toProjective e (.inl n) := by
+    σ * toProjective e p * σ⁻¹ ≠ SiegelHeisenberg.toProjective e n := by
+  rw [← toProjective_inl]
   intro h
   have hpole (p : SiegelParabolic E) :
       siegelPole e ∈ fixedBy (sphere (0 : EuclideanSpace ℂ q) 1) (toProjective e p) :=
@@ -215,14 +214,11 @@ theorem SiegelParabolic.conj_toProjective_ne_toProjective_inl {p : SiegelParabol
       exact hr (by rw [h, SemidirectProduct.one_right])
     have hn := (SiegelHeisenberg.isParabolic_toProjective_iff e).2 hn1
     rw [← toProjective_inl] at hn
-    obtain ⟨b, hb⟩ := Set.ncard_eq_one.1 hn.ncard_fixedBy_sphere
     have h1 : σ • siegelPole e ∈ fixedBy (sphere (0 : EuclideanSpace ℂ q) 1)
         (toProjective e (.inl n)) := by
       rw [← h, ← smul_fixedBy]
       exact Set.smul_mem_smul_set (hpole p)
-    have h2 := hpole (.inl n)
-    rw [hb, Set.mem_singleton_iff] at h1 h2
-    rw [h1, h2]
+    exact hn.eq_of_mem_fixedBy_sphere h1 (hpole (.inl n))
   obtain ⟨s, rfl⟩ := (range_toProjective e).ge hσ
   rw [← map_mul, ← map_inv, ← map_mul] at h
   have h3 := congrArg SemidirectProduct.right (toProjective_injective e h)

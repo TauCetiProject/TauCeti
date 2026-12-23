@@ -7,9 +7,9 @@ module
 
 public import Mathlib.GroupTheory.OrderOfElement
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.HomogeneousSpace
-import Mathlib.Algebra.Group.Pointwise.Set.Card
 import Mathlib.Data.ZMod.QuotientGroup
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Classification.FixedPoints
+import TauCeti.GroupTheory.GroupAction.Burnside
 
 /-!
 # Elliptic, parabolic and loxodromic elements of `PU(1, q)`
@@ -39,6 +39,8 @@ sphere: the element is loxodromic exactly when some such eigenvalue has modulus 
 * `TauCeti.Matrix.ProjectiveIndefiniteUnitaryGroup.isElliptic_or_isParabolic_or_isLoxodromic`:
   every nontrivial element has one of the three types. The types exclude each other
   (`IsElliptic.not_isParabolic`, `IsElliptic.not_isLoxodromic`, `IsParabolic.not_isLoxodromic`).
+  An element without fixed points in the ball is parabolic or loxodromic
+  (`isParabolic_or_isLoxodromic_of_fixedBy_ball_eq_empty`).
 * `TauCeti.Matrix.ProjectiveIndefiniteUnitaryGroup.isElliptic_mk_iff`,
   `TauCeti.Matrix.ProjectiveIndefiniteUnitaryGroup.isParabolic_mk_iff` and
   `TauCeti.Matrix.ProjectiveIndefiniteUnitaryGroup.isLoxodromic_mk_iff`: the types on lifts.
@@ -112,6 +114,15 @@ theorem IsParabolic.fixedBy_ball_eq_empty (h : IsParabolic γ) :
 /-- A parabolic element fixes exactly one point of the unit sphere. -/
 theorem IsParabolic.ncard_fixedBy_sphere (h : IsParabolic γ) :
     (fixedBy (sphere (0 : EuclideanSpace 𝕜 q) 1) γ).ncard = 1 := h.2
+
+/-- Two fixed points of a parabolic element on the unit sphere are equal. -/
+theorem IsParabolic.eq_of_mem_fixedBy_sphere (h : IsParabolic γ)
+    {b b' : sphere (0 : EuclideanSpace 𝕜 q) 1}
+    (hb : b ∈ fixedBy (sphere (0 : EuclideanSpace 𝕜 q) 1) γ)
+    (hb' : b' ∈ fixedBy (sphere (0 : EuclideanSpace 𝕜 q) 1) γ) : b = b' := by
+  obtain ⟨a, ha⟩ := Set.ncard_eq_one.1 h.ncard_fixedBy_sphere
+  rw [ha, Set.mem_singleton_iff] at hb hb'
+  rw [hb, hb']
 
 /-- A loxodromic element fixes no point of the open unit ball. -/
 theorem IsLoxodromic.fixedBy_ball_eq_empty (h : IsLoxodromic γ) :
@@ -240,31 +251,28 @@ theorem encard_fixedBy_sphere_le_two (h : fixedBy (ball (0 : EuclideanSpace 𝕜
     h₁ h₂ h₃
   exact fixedBy_ball_mk_eq_empty_iff.1 h x (mem_ball_zero_iff.2 hx) hgx
 
-/-- **Every nontrivial element of `PU(1, q)` is elliptic, parabolic or loxodromic.** The three types
-exclude each other: see `IsElliptic.not_isParabolic`, `IsElliptic.not_isLoxodromic` and
-`IsParabolic.not_isLoxodromic`. -/
-theorem isElliptic_or_isParabolic_or_isLoxodromic (hγ : γ ≠ 1) :
-    IsElliptic γ ∨ IsParabolic γ ∨ IsLoxodromic γ := by
-  rcases Set.eq_empty_or_nonempty (fixedBy (ball (0 : EuclideanSpace 𝕜 q) 1) γ) with h | h
-  swap
-  · exact .inl ⟨hγ, h⟩
+/-- **An element of `PU(1, q)` with no fixed point in the open ball is parabolic or loxodromic.** -/
+theorem isParabolic_or_isLoxodromic_of_fixedBy_ball_eq_empty
+    (h : fixedBy (ball (0 : EuclideanSpace 𝕜 q) 1) γ = ∅) : IsParabolic γ ∨ IsLoxodromic γ := by
   have hle := encard_fixedBy_sphere_le_two h
   have hfin := Set.finite_of_encard_le_coe (k := 2) hle
   have h0 := (Set.ncard_pos hfin).2 (nonempty_fixedBy_sphere h)
   have h2 : (fixedBy (sphere (0 : EuclideanSpace 𝕜 q) 1) γ).ncard ≤ 2 := by
     rw [← hfin.cast_ncard_eq] at hle
     exact_mod_cast hle
-  right
   rw [isParabolic_iff, isLoxodromic_iff]
   simp only [h, true_and]
   lia
 
-/-! ### Conjugation and inversion -/
+/-- **Every nontrivial element of `PU(1, q)` is elliptic, parabolic or loxodromic.** The three types
+exclude each other: see `IsElliptic.not_isParabolic`, `IsElliptic.not_isLoxodromic` and
+`IsParabolic.not_isLoxodromic`. -/
+theorem isElliptic_or_isParabolic_or_isLoxodromic (hγ : γ ≠ 1) :
+    IsElliptic γ ∨ IsParabolic γ ∨ IsLoxodromic γ :=
+  (Set.eq_empty_or_nonempty (fixedBy (ball (0 : EuclideanSpace 𝕜 q) 1) γ)).symm.imp
+    (fun h ↦ ⟨hγ, h⟩) isParabolic_or_isLoxodromic_of_fixedBy_ball_eq_empty
 
-private theorem ncard_fixedBy_conj {X : Type*}
-    [MulAction (ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜) X] :
-    (fixedBy X (σ * γ * σ⁻¹)).ncard = (fixedBy X γ).ncard := by
-  rw [← smul_fixedBy, Set.ncard_smul_set]
+/-! ### Conjugation and inversion -/
 
 /-- **The type is invariant under conjugation**: elliptic elements. -/
 @[simp]
@@ -337,13 +345,11 @@ theorem isLoxodromic_mk_iff_norm_ballMapDenom_ne_one {b : EuclideanSpace 𝕜 q}
     have hempty := fixedBy_ball_mk_eq_empty_of_norm_ne_one hb h hd
     obtain ⟨b', hb', hne, hgb'⟩ :=
       exists_ne_ballMap_eq_self_of_norm_ballMapDenom_ne_one g.property hb.le h hd
-    refine ((isElliptic_or_isParabolic_or_isLoxodromic
-      (ne_one_of_fixedBy_ball_eq_empty hempty)).resolve_left
-        fun hell ↦ hell.2.ne_empty hempty).resolve_left fun hpar ↦ hne ?_
-    exact congrArg Subtype.val ((Set.ncard_le_one_iff
-      (Set.finite_of_ncard_ne_zero (by rw [hpar.2]; exact one_ne_zero))).1 hpar.2.le
-      (mem_fixedBy_sphere_mk.2 hgb' : (⟨b', mem_sphere_zero_iff_norm.2 hb'⟩ :
-        sphere (0 : EuclideanSpace 𝕜 q) 1) ∈ _) hb₀)
+    let b₁ : sphere (0 : EuclideanSpace 𝕜 q) 1 := ⟨b', mem_sphere_zero_iff_norm.2 hb'⟩
+    have hb₁ : b₁ ∈ fixedBy (sphere (0 : EuclideanSpace 𝕜 q) 1)
+        (g : ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜) := mem_fixedBy_sphere_mk.2 hgb'
+    exact (isParabolic_or_isLoxodromic_of_fixedBy_ball_eq_empty hempty).resolve_left
+      fun hpar ↦ hne (congrArg Subtype.val (hpar.eq_of_mem_fixedBy_sphere hb₁ hb₀))
 
 /-! ### Elliptic elements of discrete subgroups -/
 
