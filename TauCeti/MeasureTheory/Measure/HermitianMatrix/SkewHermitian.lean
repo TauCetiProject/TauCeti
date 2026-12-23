@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.Complex.Module
 public import TauCeti.Analysis.Matrix.SkewAdjoint
 public import TauCeti.MeasureTheory.Measure.Haar.Matrix.SkewAdjoint
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Metrizable
+import Mathlib.MeasureTheory.Measure.Haar.MulEquivHaarChar
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Algebra.Star.SelfAdjoint.BaseChange
 import TauCeti.Logic.Equiv.StrictUpper
@@ -38,6 +39,8 @@ compact-dual normalisation of the Cayley measure (`Matrix.unitaryGroupOf.cayleyM
   `S = TauCeti.skewAdjointOfStrictUpper (S_ab) + diag(i Im S_aa)`.
 * `Matrix.map_reindexSkewAdjoint_refl`, `Matrix.map_reindexSkewAdjoint_map_reindexSkewAdjoint`:
   reindexing measures on skew-Hermitian matrices along the identity, and along a composite.
+* `Matrix.measurePreserving_reindexSkewAdjoint_skewHermitianLebesgue`: permutations of the indices
+  preserve `TauCeti.skewHermitianLebesgue p`.
 -/
 
 public section
@@ -180,5 +183,49 @@ theorem map_reindexSkewAdjoint_map_reindexSkewAdjoint [Finite n] [Finite m] [Fin
   rw [Measure.map_map (continuous_reindexSkewAdjoint (R := ℝ) (α := ℂ) e').measurable
     (continuous_reindexSkewAdjoint (R := ℝ) (α := ℂ) e).measurable, ← reindexSkewAdjoint_trans]
   rfl
+
+/-- **Lebesgue measure on the skew-Hermitian matrices is invariant under permutations of the
+indices**: `S ↦ (S_{σ⁻¹ i, σ⁻¹ j})` preserves `TauCeti.skewHermitianLebesgue p`. -/
+theorem measurePreserving_reindexSkewAdjoint_skewHermitianLebesgue {p : ℕ}
+    (σ : Equiv.Perm (Fin p)) :
+    MeasurePreserving (reindexSkewAdjoint ℝ (α := ℂ) σ) (TauCeti.skewHermitianLebesgue p)
+      (TauCeti.skewHermitianLebesgue p) := by
+  let φ (τ : Equiv.Perm (Fin p)) : skewAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℂ) ≃ₜ+
+      skewAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℂ) :=
+    { (reindexSkewAdjoint ℝ τ).toAddEquiv with
+      continuous_toFun := continuous_reindexSkewAdjoint τ
+      continuous_invFun := by
+        have h := continuous_reindexSkewAdjoint (R := ℝ) (α := ℂ) τ.symm
+        rwa [← symm_reindexSkewAdjoint] at h }
+  have hφ (τ : Equiv.Perm (Fin p)) (S : skewAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℂ)) :
+      (φ τ S : Matrix (Fin p) (Fin p) ℂ) =
+        (S : Matrix (Fin p) (Fin p) ℂ).submatrix τ.symm τ.symm :=
+    coe_reindexSkewAdjoint_apply ℝ τ S
+  -- the scaling factor is multiplicative in the permutation, so it is a root of unity
+  have h_pow (k : ℕ) : addEquivAddHaarChar (φ (σ ^ k)) = addEquivAddHaarChar (φ σ) ^ k := by
+    induction k with
+    | zero =>
+      have h : φ (σ ^ 0) = ContinuousAddEquiv.refl _ :=
+        ContinuousAddEquiv.ext fun S ↦ Subtype.ext (by simp [hφ, Equiv.Perm.one_def])
+      rw [h, addEquivAddHaarChar_refl, pow_zero]
+    | succ k ih =>
+      rw [pow_succ', pow_succ, ← ih, ← addEquivAddHaarChar_trans]
+      refine congrArg _ (ContinuousAddEquiv.ext fun S ↦ Subtype.ext ?_)
+      rw [ContinuousAddEquiv.trans_apply, hφ, hφ, hφ]
+      ext i j
+      simp only [submatrix_apply, Equiv.Perm.mul_def, Equiv.symm_trans_apply]
+  have h_one : addEquivAddHaarChar (φ σ) = 1 := by
+    refine (pow_eq_one_iff_of_nonneg zero_le (orderOf_pos σ).ne').1 ?_
+    rw [← h_pow, pow_orderOf_eq_one, ← pow_zero σ, h_pow, pow_zero]
+  have h_reg : (TauCeti.skewHermitianLebesgue p).Regular := by
+    rw [TauCeti.skewHermitianLebesgue_def, TauCeti.hermitianLebesgue_def]
+    have := Measure.Regular.map (μ := (volume : Measure (Fin p × Fin p → ℝ)))
+      (TauCeti.hermitianCoordinates p).symm.toHomeomorph
+    exact Measure.Regular.map
+      (TauCeti.skewAdjointEquivSelfAdjoint _ _).symm.toContinuousLinearEquiv.toHomeomorph
+  refine ⟨(continuous_reindexSkewAdjoint (R := ℝ) (α := ℂ) σ).measurable, ?_⟩
+  have h := addEquivAddHaarChar_smul_map (TauCeti.skewHermitianLebesgue p) (φ σ)
+  rw [h_one, one_smul] at h
+  exact h
 
 end Matrix
