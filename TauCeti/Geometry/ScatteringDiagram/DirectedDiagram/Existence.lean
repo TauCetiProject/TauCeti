@@ -10,8 +10,10 @@ public import Mathlib.LinearAlgebra.FreeModule.Basic
 
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Basic.Countable.Basic
+import Mathlib.Data.Fin.Embedding
 import Mathlib.Data.Fin.Tuple.Basic
 import Mathlib.Data.Fintype.EquivFin
+import Mathlib.Logic.Equiv.Sum
 import TauCeti.Geometry.ScatteringDiagram.DirectedDiagram.Correction.Step
 import TauCeti.Geometry.ScatteringDiagram.DirectedDiagram.Refinement
 
@@ -20,13 +22,16 @@ import TauCeti.Geometry.ScatteringDiagram.DirectedDiagram.Refinement
 
 Suppose `Γ` is free over `ℤ` and each initial wall has support equal to a full affine
 hyperplane. Then the directed diagram has an outgoing completion. The completion is built
-order by order. Order zero is consistent because the truncated group is trivial. At a stage
-consistent through order `k`, whose initial walls are full hyperplanes and whose other walls
-have pure birth logarithms of order at most `k`, the central step adjoins a finite batch of
-outgoing walls with pure birth logarithms of order `k + 1`. `DirectedDiagram.ofStages`
-assembles these batches. Walls in batch `b` are invisible through order `b`, so the union is
-order-finite, and consistency of each finite stage passes to the stage of the union through
-that order. `DirectedDiagram.CorrectionStep` is one successor step on correction stages, and
+order by order. A correction stage of index `k + 1` retains the initial walls, is consistent
+at order `k`, and adds only outgoing walls with pure birth logarithms of order at most `k`.
+The stage of index `1` is the initial diagram with an empty family of added walls: order zero
+is consistent because the truncated group is trivial. The central step
+`DirectedDiagram.exists_isLevelConsistent_succ_sum_of_hasPureBirthLog` consumes that stage
+and adjoins a finite batch of outgoing walls with pure birth logarithms of order `k + 1`.
+`DirectedDiagram.ofStages` assembles these batches. Walls in batch `b` are invisible through
+order `b`, so the union is order-finite, and consistency of each finite stage passes to the
+stage of the union through that order. `DirectedDiagram.CorrectionStep` is one successor
+step on correction stages, and
 `DirectedDiagram.exists_outgoingCompletion_of_correctionStep` assembles it. The
 full-hyperplane hypothesis supplies that step.
 
@@ -58,43 +63,98 @@ variable {Γ Λ R V L : Type*}
   {i : Λ →+ V} {h : Toric.IsIntegralLattice i} {H : DirectedWallSpaces ρ ℒ}
   {ι : Type*} {D : DirectedDiagram (d := d) h H ι}
 
-/-- A correction stage of order `k` over `D` retains every wall of `D`, is consistent at
-order `k`, and adds only outgoing walls with pure birth logarithms of order at most `k`.
-This is the input of the central step at cutoff `k`: the order-zero stage is `D` itself,
-and a successor step adjoins walls of birth order `k + 1`. -/
+/-- A correction stage of index `k`, for `k ≥ 1`, over `D`. The diagram retains every wall
+of `D`, is consistent through order `k - 1`, and adds only outgoing walls with pure birth
+logarithms of order strictly below `k`. The stage of index `1` is `D` with an empty family
+of added walls. `DirectedDiagram.exists_isLevelConsistent_succ_sum_of_hasPureBirthLog`
+consumes a stage of index `k + 1` and adjoins outgoing walls of birth order `k + 1`. -/
 structure IsCorrectionStage (k : ℕ) {κ : Type*} (F : DirectedDiagram (d := d) h H (ι ⊕ κ)) :
     Prop where
   /-- The initial diagram is retained. -/
   wall_inl (j : ι) : F.wall (Sum.inl j) = D.wall j
-  /-- The extension is consistent at order `k`. -/
-  consistent : F.IsLevelConsistent k
+  /-- The extension is consistent through order `k - 1`. -/
+  consistent : F.IsLevelConsistent (k - 1)
   /-- Every added wall is outgoing. -/
   outgoing (j : κ) : (F.wall (Sum.inr j)).Outgoing
-  /-- Every added wall has a pure birth logarithm of order at most `k`. -/
-  hasBirth (j : κ) : ∃ b ≤ k, (F.wall (Sum.inr j)).HasPureBirthLog b
+  /-- Every added wall has a pure birth logarithm of order strictly below `k`. -/
+  hasBirth (j : κ) : ∃ b < k, (F.wall (Sum.inr j)).HasPureBirthLog b
+
+/-- The initial diagram with an empty family of added walls is a correction stage of index `1`. -/
+theorem isCorrectionStage_one {κ : Type*} [IsEmpty κ] (E : DirectedDiagram (d := d) h H κ) :
+    D.IsCorrectionStage 1 (D.sum E) where
+  wall_inl j := by simp
+  consistent := isLevelConsistent_zero _
+  outgoing j := isEmptyElim j
+  hasBirth j := isEmptyElim j
+
+/-- Adjoin outgoing walls of birth order `k` to a correction stage of index `k`.
+Reindexing the summed diagram along an equivalence `σ` that fixes the initial summand
+yields a correction stage of index `k + 1`. -/
+theorem IsCorrectionStage.sum {k : ℕ} {κ μ ν : Type*}
+    {F : DirectedDiagram (d := d) h H (ι ⊕ κ)} (hF : D.IsCorrectionStage k F)
+    (E : DirectedDiagram (d := d) h H μ) (hout : ∀ j, (E.wall j).Outgoing)
+    (hbirth : ∀ j, (E.wall j).HasPureBirthLog k)
+    (hcons : (F.sum E).IsLevelConsistent k)
+    {G : DirectedDiagram (d := d) h H (ι ⊕ ν)} (σ : (ι ⊕ κ) ⊕ μ ≃ ι ⊕ ν)
+    (hσ : ∀ j, G.wall (σ j) = (F.sum E).wall j)
+    (hfix : ∀ j : ι, σ (Sum.inl (Sum.inl j)) = Sum.inl j) :
+    D.IsCorrectionStage (k + 1) G := by
+  have hGwall (j : ι ⊕ ν) : G.wall j = (F.sum E).wall (σ.symm j) := by
+    rw [← hσ, Equiv.apply_symm_apply]
+  have hpre (j : ν) :
+      (∃ i, G.wall (Sum.inr j) = F.wall (Sum.inr i)) ∨
+        (∃ i, G.wall (Sum.inr j) = E.wall i) := by
+    have hwall : (F.sum E).wall (σ.symm (Sum.inr j)) = G.wall (Sum.inr j) := by
+      rw [← hσ, Equiv.apply_symm_apply]
+    cases hidx : σ.symm (Sum.inr j) with
+    | inl s =>
+      cases s with
+      | inl i =>
+        have hcontr : Sum.inr j = Sum.inl i := by
+          rw [← Equiv.apply_symm_apply σ (Sum.inr j), hidx]
+          exact hfix i
+        cases hcontr
+      | inr i =>
+        exact Or.inl ⟨i, by rw [← hwall, hidx, sum_wall_inl]⟩
+    | inr i =>
+      exact Or.inr ⟨i, by rw [← hwall, hidx, sum_wall_inr]⟩
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · intro j
+    have hpreL : σ.symm (Sum.inl j) = Sum.inl (Sum.inl j) :=
+      σ.symm_apply_eq.mpr (hfix j).symm
+    rw [hGwall, hpreL, sum_wall_inl]
+    exact hF.wall_inl j
+  · have hG : G.IsLevelConsistent k :=
+      ((Refinement.ofEquiv σ.symm hGwall).isLevelConsistent_iff k).mp hcons
+    simpa [Nat.add_sub_cancel] using hG
+  · intro j
+    obtain (⟨i, hwall⟩ | ⟨i, hwall⟩) := hpre j
+    · simpa [hwall] using hF.outgoing i
+    · simpa [hwall] using hout i
+  · intro j
+    obtain (⟨i, hwall⟩ | ⟨i, hwall⟩) := hpre j
+    · obtain ⟨b, hb, hlog⟩ := hF.hasBirth i
+      exact ⟨b, Nat.lt_succ_of_lt hb, by simpa [hwall] using hlog⟩
+    · exact ⟨k, Nat.lt_succ_self k, by simpa [hwall] using hbirth i⟩
 
 /-- One finite stage of the outgoing completion: the initial diagram plus finitely many walls,
-packaged as a correction stage of order `k`. -/
+packaged as a correction stage of index `k + 1`. -/
 private structure Stage (k : ℕ) where
   /-- Number of walls adjoined to the initial diagram. -/
   n : ℕ
   /-- The adjoined walls, indexed by an initial segment. -/
   wall : Fin n → DirectedWall (d := d) h H
-  /-- The initial diagram plus these walls is a correction stage of order `k`. -/
-  isStage : D.IsCorrectionStage k (D.sum (ofFinite wall))
+  /-- The initial diagram plus these walls is a correction stage of index `k + 1`. -/
+  isStage : D.IsCorrectionStage (k + 1) (D.sum (ofFinite wall))
 
-/-- The order-zero stage adjoins no walls. -/
+/-- The stage of index `1` adjoins no walls. -/
 private def stageZero : D.Stage 0 where
   n := 0
   wall := Fin.elim0
-  isStage := {
-    wall_inl := fun j => by simp
-    consistent := isLevelConsistent_zero _
-    outgoing j := j.elim0
-    hasBirth j := j.elim0
-  }
+  isStage := by
+    simpa [Nat.zero_add] using D.isCorrectionStage_one (ofFinite Fin.elim0)
 
-/-- A finite outgoing correction taking a stage from order `k` to order `k + 1`. -/
+/-- A finite outgoing correction taking a stage of index `k + 1` to index `k + 2`. -/
 private structure SuccData {k : ℕ} (S : D.Stage k) where
   /-- Number of new walls. -/
   m : ℕ
@@ -111,31 +171,57 @@ private structure SuccData {k : ℕ} (S : D.Stage k) where
 private def Stage.succ {k : ℕ} (S : D.Stage k) (c : SuccData S) : D.Stage (k + 1) where
   n := S.n + c.m
   wall := Fin.append S.wall c.wall
-  isStage := {
-    wall_inl := fun j => by simp
-    consistent :=
-      (D.isLevelConsistent_sum_ofFinite_append_iff (f := S.wall) (g := c.wall)).mp c.consistent
-    outgoing := fun j => by
-      refine Fin.addCases (fun i => ?_) (fun i => ?_) j
-      · simpa [Fin.append_left] using S.isStage.outgoing i
-      · simpa [Fin.append_right] using c.outgoing i
-    hasBirth := fun j => by
-      refine Fin.addCases (fun i => ?_) (fun i => ?_) j
-      · obtain ⟨b, hb, hlog⟩ := S.isStage.hasBirth i
-        exact ⟨b, Nat.le_succ_of_le hb, by simpa [Fin.append_left] using hlog⟩
-      · exact ⟨k + 1, le_rfl, by simpa [Fin.append_right] using c.hasBirth i⟩
-  }
+  isStage := by
+    let E := ofFinite c.wall
+    let G := D.sum (ofFinite (Fin.append S.wall c.wall))
+    let σ : (ι ⊕ Fin S.n) ⊕ Fin c.m ≃ ι ⊕ Fin (S.n + c.m) :=
+      (Equiv.sumAssoc ι (Fin S.n) (Fin c.m)).trans
+        (Equiv.sumCongr (Equiv.refl ι) finSumFinEquiv)
+    exact S.isStage.sum E (fun j => by simpa [E, ofFinite_wall] using c.outgoing j)
+      (fun j => by simpa [E, ofFinite_wall] using c.hasBirth j) c.consistent (G := G) (σ := σ)
+      (fun j => by
+        cases j with
+        | inl j =>
+          cases j with
+          | inl j =>
+            simp [σ, E, G, Equiv.sumAssoc_apply_inl_inl, Equiv.sumCongr_apply, sum_wall_inl]
+          | inr j =>
+            simp [σ, E, G, Equiv.sumAssoc_apply_inl_inr, Equiv.sumCongr_apply,
+              finSumFinEquiv_apply_left, Fin.append_left, ofFinite_wall, sum_wall_inr]
+        | inr j =>
+          simp [σ, E, G, Equiv.sumAssoc_apply_inr, Equiv.sumCongr_apply,
+            finSumFinEquiv_apply_right, Fin.append_right, ofFinite_wall, sum_wall_inr])
+      (fun j => by simp [σ, Equiv.sumAssoc_apply_inl_inl, Equiv.sumCongr_apply])
 
-/-- A successor step on correction stages: from a finite stage of order `k` indexed in `Type`,
-adjoin finitely many outgoing walls of birth order `k + 1` and restore consistency at order
-`k + 1`. Finite indices of any universe reduce to this one by `Fintype.equivFin`. -/
+/-- A successor step on correction stages. From a stage of index `k + 1`, adjoin finitely
+many outgoing walls of birth order `k + 1` and restore consistency at order `k + 1`.
+Finite indices of any universe reduce to `Fin` by `Fintype.equivFin`. -/
 abbrev CorrectionStep.{w} :=
   ∀ (k : ℕ) {κ : Type} [Finite κ]
     (F : DirectedDiagram (d := d) h H (ι ⊕ κ)),
-    D.IsCorrectionStage k F →
+    D.IsCorrectionStage (k + 1) F →
       ∃ (μ : Type w) (_ : Finite μ) (E : DirectedDiagram (d := d) h H μ),
         (∀ j, (E.wall j).Outgoing) ∧ (∀ j, (E.wall j).HasPureBirthLog (k + 1)) ∧
           (F.sum E).IsLevelConsistent (k + 1)
+
+/-- Transport consistency across `Fintype.equivFin` on the right summand. The target is the
+`ofFinite` diagram on the reindexed walls. -/
+private theorem isLevelConsistent_sum_equiv_iff {κ κ' ιL : Type*} [Finite κ'] {k : ℕ}
+    (e : κ ≃ κ') (L : DirectedDiagram (d := d) h H ιL)
+    (E : DirectedDiagram (d := d) h H κ) :
+    (L.sum E).IsLevelConsistent k ↔
+      (L.sum (ofFinite fun j : κ' => E.wall (e.symm j))).IsLevelConsistent k := by
+  let σ := Equiv.sumCongr (Equiv.refl ιL) e
+  have hwall (j : ιL ⊕ κ) :
+      (L.sum (ofFinite fun i => E.wall (e.symm i))).wall (σ j) = (L.sum E).wall j := by
+    cases j with
+    | inl j => simp [σ, sum_wall_inl]
+    | inr j =>
+      have hσ : σ (Sum.inr j) = Sum.inr (e j) := by simp [σ, Equiv.sumCongr_apply]
+      rw [hσ]
+      simp only [sum_wall_inr, ofFinite_wall]
+      exact congrArg E.wall (e.symm_apply_apply j)
+  exact ((Refinement.ofEquiv σ (fun j => (hwall j).symm)).isLevelConsistent_iff k).symm
 
 /-- A successor step on a finite stage supplies the next finite outgoing correction. -/
 private theorem exists_succData (hstep : CorrectionStep (D := D)) {k : ℕ} (S : D.Stage k) :
@@ -280,16 +366,14 @@ private theorem batch_invisible (hstep : CorrectionStep (D := D)) (b : ℕ)
     projection b ((batch hstep b).wall j).label = 1 :=
   (batch_hasBirth hstep b j).projection_eq_one_iff.mpr (Nat.lt_succ_self b)
 
-/-- At order `k`, the stage of the assembled union agrees with the cumulative finite stage. -/
+/-- The assembled union, restricted to walls born before order `k`, is consistent at
+order `k`. -/
 private theorem restrict_stage_isLevelConsistent (hstep : CorrectionStep (D := D)) (k : ℕ) :
     ((D.ofStages (batch hstep) (batch_invisible hstep)).restrict
       (stageIndices (ι := ι) (η := fun b => Fin ((corr hstep b).m)) k)).IsLevelConsistent k := by
   let F := D.ofStages (batch hstep) (batch_invisible hstep)
-  -- `Fin.valEmbedding.sigmaMap (fun _ => .refl _)` is this map. Writing `Sigma.map` lets
-  -- `Sigma.map_mk` compute it; `Fin.valEmbedding` does not rewrite in the dependent codomain.
   let φ : (Σ b : Fin k, Fin ((corr hstep b.val).m)) ↪ Σ b, Fin ((corr hstep b).m) :=
-    ⟨Sigma.map (fun b : Fin k => (b : ℕ)) (fun _ => id),
-      Fin.val_injective.sigma_map fun _ => injective_id⟩
+    Fin.valEmbedding.sigmaMap (fun b => Function.Embedding.refl (Fin ((corr hstep b.val).m)))
   -- Initial indices stay on the left. A cumulative position is its birth batch.
   let e : ι ⊕ Fin (stages hstep k).n ↪ ι ⊕ Σ b, Fin ((corr hstep b).m) :=
     (Embedding.refl ι).sumMap ((addedEquiv hstep k).toEmbedding.trans φ)
@@ -298,11 +382,7 @@ private theorem restrict_stage_isLevelConsistent (hstep : CorrectionStep (D := D
   have hbatch (j : Fin (stages hstep k).n) :
       e (Sum.inr j) =
         Sum.inr ⟨(addedEquiv hstep k j).fst.val, (addedEquiv hstep k j).snd⟩ := by
-    simp only [e, φ, Embedding.coe_sumMap, Sum.map_inr, Embedding.coe_trans, Function.comp_apply,
-      Embedding.coeFn_mk]
-    apply congrArg Sum.inr
-    obtain ⟨b, i⟩ := addedEquiv hstep k j
-    rw [Sigma.map_mk]
+    simp only [e, Embedding.coe_sumMap, Sum.map_inr, Embedding.coe_trans, Function.comp_apply]
     rfl
   refine (F.isLevelConsistent_restrict_iff hstage).mpr ?_
   refine (stages hstep k).isStage.consistent.of_embedding e ?_ ?_
@@ -324,11 +404,8 @@ private theorem restrict_stage_isLevelConsistent (hstep : CorrectionStep (D := D
       refine ⟨Sum.inr ((addedEquiv hstep k).symm ⟨⟨a.fst, ha⟩, a.snd⟩), ?_⟩
       rw [hbatch, Equiv.apply_symm_apply]
 
-/-- Assemble an outgoing completion from a successor step on correction stages.
-From any correction stage of order `k`, `hstep` adjoins finitely many outgoing walls
-with pure birth logarithms of order `k + 1` and restores consistency at order `k + 1`.
-The resulting batches are invisible through their birth order, so `DirectedDiagram.ofStages`
-is an outgoing completion, and each added wall is active exactly from its birth order on. -/
+/-- A successor step on correction stages yields a countable outgoing completion.
+Every added wall has a pure birth logarithm and is active exactly from that order on. -/
 theorem exists_outgoingCompletion_of_correctionStep
     (hstep : CorrectionStep (D := D)) :
     ∃ (κ : Type) (_ : Countable κ) (F : DirectedDiagram (d := d) h H (ι ⊕ κ)),
@@ -358,7 +435,8 @@ theorem exists_outgoingCompletion [Module.Free ℤ Γ]
           ∀ k, Sum.inr j ∈ F.active k ↔ b ≤ k :=
   exists_outgoingCompletion_of_correctionStep fun k {κ : Type} [Finite κ]
       (F : DirectedDiagram (d := d) h H (ι ⊕ κ)) hF =>
-    F.exists_isLevelConsistent_succ_sum_of_hasPureBirthLog hF.consistent (Set.range Sum.inl)
+    F.exists_isLevelConsistent_succ_sum_of_hasPureBirthLog
+      (by simpa [Nat.add_sub_cancel] using hF.consistent) (Set.range Sum.inl)
       (by
         rintro _ ⟨j, rfl⟩
         rw [hF.wall_inl]
@@ -367,6 +445,8 @@ theorem exists_outgoingCompletion [Module.Free ℤ Γ]
         intro j hj
         cases j with
         | inl j => exact (hj ⟨j, rfl⟩).elim
-        | inr j => exact hF.hasBirth j)
+        | inr j =>
+          obtain ⟨b, hb, hlog⟩ := hF.hasBirth j
+          exact ⟨b, Nat.lt_succ_iff.mp hb, hlog⟩)
 
 end TauCeti.DirectedDiagram
