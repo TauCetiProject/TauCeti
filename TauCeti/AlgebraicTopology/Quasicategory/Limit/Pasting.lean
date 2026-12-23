@@ -438,9 +438,12 @@ theorem exists_of_squares_of_compStruct [Quasicategory C] (σ τ : Δ[1] ⊗ Δ[
       (hρ : (square.edgeFst ρ 0).edge = e.edge) (he : C.δ j s.simplex = e.edge) :
       i ▷ Δ[0] ≫ Λ[2, 1].toSSet ◁ stdSimplex.δ 1 ≫ d =
         i ▷ Δ[0] ≫ Λ[2, 1].ι ▷ Δ[0] ≫ fst _ _ ≫ yonedaEquiv.symm s.simplex := by
-    rw [← whisker_exchange_assoc, hd, hι, whiskerRight_fst_assoc,
-      whiskerRight_fst_assoc, reassoc_of% hi, stdSimplex.δ_comp_yonedaEquiv_symm, he, ← hρ,
-      square.edgeFst_edge, Equiv.symm_apply_apply, Category.assoc]
+    have hρ' : lift (𝟙 Δ[1]) (const (stdSimplex.const 1 0 _)) ≫ ρ =
+        stdSimplex.δ j ≫ yonedaEquiv.symm s.simplex := by
+      rw [stdSimplex.δ_comp_yonedaEquiv_symm, he, ← hρ, square.edgeFst_edge,
+        Equiv.symm_apply_apply]
+    rw [← whisker_exchange_assoc, hd, hι]
+    simp only [Category.assoc, hρ', whiskerRight_fst_assoc, reassoc_of% hi]
   have hw : Λ[2, 1].toSSet ◁ stdSimplex.δ 1 ≫ d =
       Λ[2, 1].ι ▷ Δ[0] ≫ fst _ _ ≫ yonedaEquiv.symm s.simplex := by
     apply (horn₂₁.isPushout.{u}.map (tensorRight (Δ[0] : SSet.{u}))).hom_ext

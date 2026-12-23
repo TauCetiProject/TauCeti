@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.AlgebraicTopology.SimplicialSet.HomotopyCat
 public import TauCeti.AlgebraicTopology.SimplicialSet.Vertex
 
 /-!
@@ -39,8 +38,6 @@ formed componentwise.
 * `SSet.Edge.tensor`, `SSet.Edge.CompStruct.tensor`: the external products of edges and of
   composition triangles, valued in `X ⊗ Y`. They mirror Mathlib's `SSet.Truncated.Edge.tensor`
   and `SSet.Truncated.Edge.CompStruct.tensor` for `2`-truncated simplicial sets.
-* `SSet.HomotopyCategory.exists_iso_of_edge_eq`: two edges with the same `1`-simplex, but with
-  separately given targets, have the same class in the homotopy category up to an isomorphism.
 -/
 
 public section
@@ -217,12 +214,3 @@ lemma CompStruct.tensor_simplex
   rfl
 
 end SSet.Edge
-
-/-- Two edges out of `x` with the same `1`-simplex agree in the homotopy category up to an
-isomorphism of their targets. It serves to compare edges whose targets are equal, but not by
-definition. -/
-lemma SSet.HomotopyCategory.exists_iso_of_edge_eq {X : SSet.{u}} {x y z : X _⦋0⦌} {e : X.Edge x y}
-    {e' : X.Edge x z} (h : e.edge = e'.edge) : ∃ i : mk y ≅ mk z, homMk e ≫ i.hom = homMk e' := by
-  obtain rfl : y = z := by rw [← e.tgt_eq, h, e'.tgt_eq]
-  obtain rfl : e = e' := Edge.ext h
-  exact ⟨Iso.refl _, Category.comp_id _⟩

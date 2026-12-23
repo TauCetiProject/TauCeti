@@ -14,7 +14,7 @@ import TauCeti.AlgebraicTopology.Quasicategory.Limit.EquivalenceSquare
 
 Let `f : x ⟶ y` and `g : y ⟶ z` be edges of a stable quasicategory with a composite `h : x ⟶ z`.
 The cofibres of `f`, of `h` and of `g` form a cofibre square: this is the pushout part of the
-octahedral axiom for the homotopy category (`SSet.Edge.exists_isCofiberSquare_of_compStruct`).
+octahedral axiom for the homotopy category (`SSet.Edge.CompStruct.exists_isCofiberSquare`).
 In the diagram
 ```
 x --f--> y --g--> z
@@ -34,7 +34,8 @@ every rectangle with the given squares as faces.
 
 The top row of the upper rectangle is a composite of `f` and `g`, which is homotopic but in general
 not equal to `h`. So we show that the edge of a cofibre square can be replaced by a homotopic edge,
-without a change of the edge to the cofibre (`SSet.IsCofiberSquare.exists_of_homMk_eq`).
+without a change of the edge to the cofibre (`SSet.IsCofiberSquare.exists_of_homMk_eq`). This is a
+case of `SSet.IsPushoutSquare.exists_of_homMk_eq`, for arbitrary pushout squares.
 
 ## Main results
 
@@ -49,8 +50,8 @@ without a change of the edge to the cofibre (`SSet.IsCofiberSquare.exists_of_hom
 * `SSet.IsCofiberSquare.exists_iso_of_rectangle`,
   `SSet.IsCofiberSquare.exists_iso_of_flip_rectangle`: the cofibres of `h` and of `g` in the two
   rectangles.
-* `SSet.Edge.exists_isCofiberSquare_of_compStruct`: the cofibres of two composable edges and of
-  their composite form a cofibre square.
+* `SSet.Edge.CompStruct.exists_isCofiberSquare`: the cofibres of two composable edges and
+  of their composite form a cofibre square.
 
 ## References
 
@@ -139,26 +140,10 @@ theorem exists_of_homMk_eq {f' : C.Edge x y} (hτ : IsCofiberSquare f τ)
     (hf : homMk f = homMk f') : ∃ τ' : Δ[1] ⊗ Δ[1] ⟶ C, IsCofiberSquare f' τ' ∧
       square.vertex τ' 0 1 = square.vertex τ 0 1 ∧
         (square.edgeSnd τ' 1).edge = (square.edgeSnd τ 1).edge := by
-  obtain ⟨s⟩ := (homMk_eq_homMk_iff f f').1 hf
-  -- Paste a degenerate square to the left of `τ`, with the homotopy as the row `0`.
-  let σ : Δ[1] ⊗ Δ[1] ⟶ C := snd _ _ ≫ yonedaEquiv.symm (square.edgeSnd τ 0).edge
-  have hσ (a : Fin 2) : (square.edgeSnd σ a).edge = (square.edgeSnd τ 0).edge := by
-    rw [square.edgeSnd_edge, lift_snd_assoc, Category.id_comp, Equiv.apply_symm_apply]
-  have hid : (square.edgeFst σ 0).edge = (Edge.id x).edge := by
-    have hx : C.δ 1 (square.edgeSnd τ 0).edge = x :=
-      (square.edgeSnd τ 0).src_eq.trans hτ.vertex_zero_zero
-    exact (square.edgeFst_snd_comp_edge _ 0).trans
-      (by rw [Equiv.apply_symm_apply, Fin.rev_zero]; exact congrArg (fun v ↦ (Edge.id v).edge) hx)
-  obtain ⟨p, h₂, h₀, hs⟩ :=
-    rectangle.exists_of_squares_of_compStruct σ τ (hσ 1) hid hτ.edgeFst_zero_edge s
-  have hp : (square.edgeFst (rectangle.face 1 ≫ p) 0).edge = f'.edge := by
-    rw [rectangle.edgeFst_face_edge, hs, s.d₁]
-  have hv : square.vertex (rectangle.face 1 ≫ p) 0 1 = square.vertex τ 0 1 := by
-    rw [rectangle.vertex_face_one_zero, h₂, ← (square.edgeSnd σ 0).tgt_eq, hσ, Edge.tgt_eq]
-  refine ⟨rectangle.face 1 ≫ p, ⟨hp, hv ▸ hτ.isZeroVertex, ?_⟩, hv, ?_⟩
-  · exact (rectangle.isPushoutSquare_paste_horiz_iff p
-      (h₂ ▸ square.isPushoutSquare_snd_comp _)).1 (h₀ ▸ hτ.isPushoutSquare)
-  · rw [rectangle.edgeSnd_face_one_one_edge, h₀]
+  obtain ⟨τ', hp, hf', hv⟩ := hτ.isPushoutSquare.exists_of_homMk_eq hτ.edgeFst_zero_edge hf
+  have ho : square.vertex τ' 0 1 = square.vertex τ 0 1 := by
+    rw [← (square.edgeSnd τ' 0).tgt_eq, hv, Edge.tgt_eq]
+  exact ⟨τ', ⟨hf', ho ▸ hτ.isZeroVertex, hp⟩, ho, hv 1⟩
 
 /-- **Replacement of the zero vertex of a cofibre square**: a cofibre square of `f` can be replaced
 by one through any given zero vertex `o`, with an isomorphic cofibre. -/
@@ -171,7 +156,7 @@ theorem exists_of_isZeroVertex (hτ : IsCofiberSquare f τ) (ho : C.IsZeroVertex
   obtain ⟨e⟩ := hτ.isZeroVertex.isInitialVertex.nonempty_edge o
   obtain ⟨k⟩ := ho.isInitialVertex.nonempty_edge (square.vertex τ 1 1)
   obtain ⟨s⟩ := hτ.isZeroVertex.isInitialVertex.nonempty_compStruct e k (square.edgeFst τ 1)
-  obtain ⟨κ, -, -, h₁, -, h₃, h₄⟩ := square.exists_of_compStruct s (.compId _)
+  obtain ⟨κ, -, -, h₁, -, h₃, h₄⟩ := s.exists_square (.compId _)
   have he : (square.edgeFst κ 0).IsEquivalence := (Edge.isEquivalence_iff_of_edge_eq h₁).2
     (hτ.isZeroVertex.isInitialVertex.nonempty_invStruct ho.isInitialVertex e).some.isEquivalence
   have hκ : IsPushoutSquare κ := (square.isPushoutSquare_iff_isEquivalence_edgeFst he).2
@@ -265,7 +250,7 @@ through the given zero vertex `o`, of an edge `u` out of the cofibre of `f`, tog
 isomorphisms in the homotopy category from its vertex `(1, 0)` to the cofibre of `h` and from its
 vertex `(1, 1)` to the cofibre of `g`. Under these isomorphisms `u` is compatible with `g`, and the
 edge `hρ.toCofiber` of `ρ` is compatible with the edges from `z` to the cofibres of `h` and `g`. -/
-theorem exists_isCofiberSquare_of_compStruct (s : CompStruct f g h) (ho : C.IsZeroVertex o) :
+theorem CompStruct.exists_isCofiberSquare (s : CompStruct f g h) (ho : C.IsZeroVertex o) :
     ∃ (w : C _⦋0⦌) (u : C.Edge (f.cofiber ho) w) (ρ : Δ[1] ⊗ Δ[1] ⟶ C) (hρ : IsCofiberSquare u ρ)
       (i : HomotopyCategory.mk w ≅ HomotopyCategory.mk (h.cofiber ho))
       (i' : HomotopyCategory.mk (square.vertex ρ 1 1) ≅ HomotopyCategory.mk (g.cofiber ho)),
@@ -275,7 +260,7 @@ theorem exists_isCofiberSquare_of_compStruct (s : CompStruct f g h) (ho : C.IsZe
   have hf := f.isCofiberSquare_cofiberSquare ho
   have hh := h.isCofiberSquare_cofiberSquare ho
   -- The pushout square `α` of `g` along the edge to the cofibre of `f`, with its new edges.
-  obtain ⟨α, hαg, hαf, hα⟩ := g.exists_isPushoutSquare (f.toCofiber ho)
+  obtain ⟨α, hαg, hαf, hα⟩ := g.exists_isPushoutSquare (f.toCofiber ho) IsStable.exists_isColimit
   let u : C.Edge (f.cofiber ho) (square.vertex α 1 1) := (square.edgeFst α 1).ofEq
     (by rw [← (square.edgeSnd α 0).tgt_eq, hαf, (f.toCofiber ho).tgt_eq]) rfl
   let j : C.Edge z (square.vertex α 1 1) := (square.edgeSnd α 1).ofEq
@@ -315,7 +300,7 @@ example (x : (Δ[0] : SSet.{u}) _⦋0⦌) (ho : Δ[0].IsZeroVertex x) :
     ∃ (w : Δ[0] _⦋0⦌) (u : Δ[0].Edge ((Edge.id x).cofiber ho) w) (ρ : Δ[1] ⊗ Δ[1] ⟶ Δ[0])
       (hρ : IsCofiberSquare u ρ), u.edge = (Edge.id x).edge ∧
         hρ.toCofiber.edge = (Edge.id x).edge ∧ square.vertex ρ 0 1 = x := by
-  obtain ⟨w, u, ρ, hρ, -, -, h, -⟩ := Edge.exists_isCofiberSquare_of_compStruct (.idCompId x) ho
+  obtain ⟨w, u, ρ, hρ, -, -, h, -⟩ := (Edge.CompStruct.idCompId x).exists_isCofiberSquare ho
   exact ⟨w, u, ρ, hρ, stdSimplex.ext _ _ fun _ ↦ Subsingleton.elim (α := Fin 1) _ _,
     stdSimplex.ext _ _ fun _ ↦ Subsingleton.elim (α := Fin 1) _ _, h⟩
 

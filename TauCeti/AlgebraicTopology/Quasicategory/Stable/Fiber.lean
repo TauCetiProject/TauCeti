@@ -30,9 +30,6 @@ vertex. We choose such squares, and write `SSet.Edge.fiber g ho` and
 
 ## Main results
 
-* `SSet.Edge.exists_isPushoutSquare`, `SSet.Edge.exists_isPullbackSquare`: in a stable
-  quasicategory, two edges with a common source, respectively a common target, are two edges of a
-  pushout, respectively a pullback square.
 * `SSet.IsCofiberSquare.exists_iso`, `SSet.IsFiberSquare.exists_iso`: the cofibre of `f`, together
   with the edge from `y`, and the fibre of `g`, together with the edge to `y`, are unique up to
   isomorphism in the homotopy category.
@@ -224,27 +221,11 @@ variable [Quasicategory C] [IsStable C]
 
 /-! ### Cofibres -/
 
-/-- In a stable quasicategory, two edges with the same source are the edges out of `(0, 0)` of a
-pushout square. -/
-lemma exists_isPushoutSquare (f : C.Edge x y) (g : C.Edge x z) :
-    ∃ τ : Δ[1] ⊗ Δ[1] ⟶ C, (square.edgeFst τ 0).edge = f.edge ∧
-      (square.edgeSnd τ 0).edge = g.edge ∧ IsPushoutSquare τ := by
-  have w : stdSimplex.δ 1 ≫ yonedaEquiv.symm f.edge = stdSimplex.δ 1 ≫ yonedaEquiv.symm g.edge := by
-    refine yonedaEquiv.injective ?_
-    rw [stdSimplex.yonedaEquiv_δ_comp, stdSimplex.yonedaEquiv_δ_comp, Equiv.apply_symm_apply,
-      Equiv.apply_symm_apply, f.src_eq, g.src_eq]
-  obtain ⟨τ, hτ, -, hp⟩ := IsStable.exists_isPushoutSquare (horn₂₀.isPushout.desc _ _ w)
-  refine ⟨τ, ?_, ?_, hp⟩
-  · rw [square.edgeFst_edge, ← square.ι_two_comp_span, hτ, horn₂₀.isPushout.inl_desc,
-      Equiv.apply_symm_apply]
-  · rw [square.edgeSnd_edge, ← square.ι_one_comp_span, hτ, horn₂₀.isPushout.inr_desc,
-      Equiv.apply_symm_apply]
-
 /-- In a stable quasicategory every edge has a cofibre square with a given zero vertex. -/
 lemma exists_isCofiberSquare (f : C.Edge x y) (ho : C.IsZeroVertex o) :
     ∃ τ : Δ[1] ⊗ Δ[1] ⟶ C, IsCofiberSquare f τ ∧ square.vertex τ 0 1 = o := by
   obtain ⟨g⟩ := ho.isTerminalVertex.nonempty_edge x
-  obtain ⟨τ, h₁, h₂, hp⟩ := f.exists_isPushoutSquare g
+  obtain ⟨τ, h₁, h₂, hp⟩ := f.exists_isPushoutSquare g IsStable.exists_isColimit
   have h₃ : square.vertex τ 0 1 = o := by
     rw [← (square.edgeSnd τ 0).tgt_eq, h₂, g.tgt_eq]
   exact ⟨τ, ⟨h₁, h₃ ▸ ho, hp⟩, h₃⟩
@@ -285,27 +266,11 @@ lemma toCofiber_edge (f : C.Edge x y) (ho : C.IsZeroVertex o) :
 
 /-! ### Fibres -/
 
-/-- In a stable quasicategory, two edges with the same target are the edges into `(1, 1)` of a
-pullback square. -/
-lemma exists_isPullbackSquare (g : C.Edge y z) (f : C.Edge x z) :
-    ∃ τ : Δ[1] ⊗ Δ[1] ⟶ C, (square.edgeSnd τ 1).edge = g.edge ∧
-      (square.edgeFst τ 1).edge = f.edge ∧ IsPullbackSquare τ := by
-  have w : stdSimplex.δ 0 ≫ yonedaEquiv.symm g.edge = stdSimplex.δ 0 ≫ yonedaEquiv.symm f.edge := by
-    refine yonedaEquiv.injective ?_
-    rw [stdSimplex.yonedaEquiv_δ_comp, stdSimplex.yonedaEquiv_δ_comp, Equiv.apply_symm_apply,
-      Equiv.apply_symm_apply, f.tgt_eq, g.tgt_eq]
-  obtain ⟨τ, hτ, hp, -⟩ := IsStable.exists_isPullbackSquare (horn₂₂.isPushout.desc _ _ w)
-  refine ⟨τ, ?_, ?_, hp⟩
-  · rw [square.edgeSnd_edge, ← square.ι_one_comp_cospan, hτ, horn₂₂.isPushout.inl_desc,
-      Equiv.apply_symm_apply]
-  · rw [square.edgeFst_edge, ← square.ι_zero_comp_cospan, hτ, horn₂₂.isPushout.inr_desc,
-      Equiv.apply_symm_apply]
-
 /-- In a stable quasicategory every edge has a fibre square with a given zero vertex. -/
 lemma exists_isFiberSquare (g : C.Edge y z) (ho : C.IsZeroVertex o) :
     ∃ τ : Δ[1] ⊗ Δ[1] ⟶ C, IsFiberSquare g τ ∧ square.vertex τ 0 1 = o := by
   obtain ⟨f⟩ := ho.isInitialVertex.nonempty_edge z
-  obtain ⟨τ, h₁, h₂, hp⟩ := g.exists_isPullbackSquare f
+  obtain ⟨τ, h₁, h₂, hp⟩ := g.exists_isPullbackSquare f IsStable.exists_isLimit
   have h₃ : square.vertex τ 0 1 = o := by
     rw [← (square.edgeFst τ 1).src_eq, h₂, f.src_eq]
   exact ⟨τ, ⟨h₁, h₃ ▸ ho, hp⟩, h₃⟩
