@@ -115,11 +115,8 @@ theorem diagDiff_zero : diagDiff R (0 : A) = (0 : Module.End A (A ⊗[R] M)) := 
 
 theorem diagDiff_add (a₁ a₂ : A) :
     diagDiff R (a₁ + a₂) = (diagDiff R a₁ + diagDiff R a₂ : Module.End A (A ⊗[R] M)) := by
-  ext x
-  simp only [TensorProduct.AlgebraTensorModule.curry_apply, TensorProduct.curry_apply,
-    LinearMap.coe_restrictScalars, diagDiff_tmul, add_smul, TensorProduct.tmul_add, add_mul,
-    TensorProduct.add_tmul, LinearMap.add_apply]
-  abel
+  simp only [diagDiff, map_add, LinearMap.baseChange_add,
+    add_sub_add_comm (α := Module.End A (A ⊗[R] M))]
 
 @[simp]
 theorem diagDiff_algebraMap (r : R) :
@@ -134,11 +131,14 @@ theorem diagDiff_one : diagDiff R (1 : A) = (0 : Module.End A (A ⊗[R] M)) := b
 /-- Diagonal difference endomorphisms for two elements of `A` commute. -/
 theorem commute_diagDiff (a₁ a₂ : A) :
     Commute (diagDiff R a₁ : Module.End A (A ⊗[R] M)) (diagDiff R a₂) := by
-  ext x
-  simp only [TensorProduct.AlgebraTensorModule.curry_apply, TensorProduct.curry_apply,
-    LinearMap.coe_restrictScalars, mul_apply_eq_comp, diagDiff_tmul, map_sub, smul_smul, mul_one,
-    mul_comm a₁ a₂]
-  abel
+  have h : Commute ((Algebra.lsmul R R M a₁).baseChange A)
+      ((Algebra.lsmul R R M a₂).baseChange A) :=
+    ((Commute.all a₁ a₂).map (Algebra.lsmul R R M)).map (Module.End.baseChangeHom R A M)
+  -- The subtracted term `LinearMap.lsmul A _ a` is the central element `algebraMap A _ a`.
+  unfold diagDiff
+  exact Commute.sub_left (R := Module.End A (A ⊗[R] M))
+    (Commute.sub_right (R := Module.End A (A ⊗[R] M)) h (Algebra.commute_algebraMap_right a₂ _))
+    (Algebra.commute_algebraMap_left a₁ _)
 
 /-- Pre-composing `D.liftBaseChange A` with `diagDiff R a` corresponds to taking the commutator
 `smulCommutator R a D`. -/
