@@ -322,20 +322,9 @@ regarded as an automorphism of `(f ≫ q)^* x ≅ f^* (q^* x)`. -/
 def baseChange :
     automorphismGroupSpace ((X.toSchPseudofunctor.map q.op.toLoc).toFunctor.obj x) ⟶
       automorphismGroupSpace x where
-  hom :=
-    { app U := ↾fun r ↦ ⟨r.1 ≫ q,
-        (X.toSchPseudofunctor.overMapCompAutomorphismPresheafIso x q).inv.app
-          (op (Over.mk r.1)) r.2⟩
-      naturality U V g := by
-        ext ⟨f, a⟩
-        let e := X.toSchPseudofunctor.overMapCompAutomorphismPresheafIso x q
-        let φ : Over.mk (g.unop ≫ f) ⟶ Over.mk f := Over.homMk g.unop rfl
-        -- Restricting along `φ` commutes with `e⁻¹`, and pairs restrict along morphisms over `T`.
-        have h := ConcreteCategory.congr_hom (e.inv.naturality φ.op) a
-        exact (congrArg (Sigma.mk (β := fun k : V.unop ⟶ T ↦
-            (automorphismPresheafOfSets x).obj (op (Over.mk k))) ((g.unop ≫ f) ≫ q)) h).trans
-          (Over.sigmaPresheaf_map_left_mk (P := automorphismPresheafOfSets x) ((Over.map q).map φ)
-            (e.inv.app (op (Over.mk f)) a)).symm }
+  hom := Over.sigmaPresheafMap (Functor.whiskerRight
+      (X.toSchPseudofunctor.overMapCompAutomorphismPresheafIso x q).inv (forget GrpCat)) ≫
+    Over.sigmaPresheafRestrict q (automorphismPresheafOfSets x)
 
 @[simp]
 lemma baseChange_hom_app_apply (U : Scheme.{u}ᵒᵖ) (r : (automorphismGroupSpace
@@ -343,27 +332,25 @@ lemma baseChange_hom_app_apply (U : Scheme.{u}ᵒᵖ) (r : (automorphismGroupSpa
     (baseChange x q).hom.app U r = ⟨r.1 ≫ q,
       (X.toSchPseudofunctor.overMapCompAutomorphismPresheafIso x q).inv.app
         (op (Over.mk r.1)) r.2⟩ :=
-  (rfl)
+  -- `simp` cannot evaluate the composite, since the presheaf of `automorphismGroupSpace` is
+  -- `Over.sigmaPresheaf` only after unfolding.
+  (congrArg ((Over.sigmaPresheafRestrict q (automorphismPresheafOfSets x)).app U)
+    (Over.sigmaPresheafMap_app_apply _ U r)).trans (Over.sigmaPresheafRestrict_app_apply q _ U _)
 
 /-- **Base change of the automorphism group space.** For `q : T' ⟶ T`, the space `G_{q^* x}` is the
 fibre product `G_x ×_T T'`. -/
 theorem isPullback_baseChange :
     IsPullback (baseChange x q) (toBase _) (toBase x) (Scheme.fppfTopology.yoneda.map q) := by
-  refine .of_map_of_faithful (sheafToPresheaf _ _) (.of_forall_isPullback_app fun U ↦ ?_)
-  let e := X.toSchPseudofunctor.overMapCompAutomorphismPresheafIso x q
-  have he (f : U.unop ⟶ T') : Function.Bijective (e.inv.app (op (Over.mk f))) :=
-    (ConcreteCategory.isIso_iff_bijective _).1 inferInstance
-  refine (Types.isPullback_iff _ _ _ _).2 ⟨?_, ?_, ?_⟩
-  · ext r
-    rfl
-  · rintro ⟨f, a⟩ ⟨f', a'⟩ ⟨h₁, h₂⟩
-    obtain rfl : f = f' := h₂
-    exact congrArg (Sigma.mk f) ((he f).1 (sigma_mk_injective (β := fun k : U.unop ⟶ T ↦
-      (automorphismPresheafOfSets x).obj (op (Over.mk k))) h₁))
-  · rintro ⟨g, b⟩ f h
-    obtain rfl : g = f ≫ q := h
-    obtain ⟨a, rfl⟩ := (he f).2 b
-    exact ⟨⟨f, a⟩, rfl, rfl⟩
+  let e := Functor.isoWhiskerRight (X.toSchPseudofunctor.overMapCompAutomorphismPresheafIso x q)
+    (forget GrpCat)
+  have : IsIso (Over.sigmaPresheafMap e.inv) := by
+    rw [← Over.sigmaPresheafMapIso_inv]
+    infer_instance
+  have h : IsPullback (Over.sigmaPresheafMap e.inv) (Over.sigmaPresheafFst _)
+      (Over.sigmaPresheafFst _) (𝟙 (yoneda.obj T')) := .of_horiz_isIso ⟨by simp⟩
+  have h' := h.paste_horiz (Over.isPullback_sigmaPresheafRestrict q (automorphismPresheafOfSets x))
+  rw [Category.id_comp] at h'
+  exact .of_map_of_faithful (sheafToPresheaf _ _) h'
 
 end baseChange
 
