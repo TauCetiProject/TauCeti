@@ -136,6 +136,20 @@ theorem hurwitzMul_add_right {R : Type*} [Semiring R] (a b₁ b₂ : ℕ → R) 
   ext n
   simp [hurwitzMul_def, mul_add, smul_add, Finset.sum_add_distrib]
 
+/-- `hurwitzMul` maps a finite sum in its left argument to the sum of the products. -/
+theorem hurwitzMul_sum_left {R ι : Type*} [Semiring R] (s : Finset ι) (a : ι → ℕ → R)
+    (b : ℕ → R) : hurwitzMul (∑ i ∈ s, a i) b = ∑ i ∈ s, hurwitzMul (a i) b := by
+  induction s using Finset.cons_induction with
+  | empty => simp
+  | cons i s hi ih => simp only [Finset.sum_cons, hurwitzMul_add_left, ih]
+
+/-- `hurwitzMul` maps a finite sum in its right argument to the sum of the products. -/
+theorem hurwitzMul_sum_right {R ι : Type*} [Semiring R] (s : Finset ι) (a : ℕ → R)
+    (b : ι → ℕ → R) : hurwitzMul a (∑ i ∈ s, b i) = ∑ i ∈ s, hurwitzMul a (b i) := by
+  induction s using Finset.cons_induction with
+  | empty => simp
+  | cons i s hi ih => simp only [Finset.sum_cons, hurwitzMul_add_right, ih]
+
 /-- `hurwitzMul` commutes with negation on the left. -/
 @[simp]
 theorem hurwitzMul_neg_left {R : Type*} [Ring R] (a b : ℕ → R) :
@@ -181,6 +195,14 @@ theorem hurwitzMul_smul_right {S R : Type*} [Semiring S] [Semiring R] [Module S 
   rw [hurwitzMul_def, Pi.smul_apply, hurwitzMul_def, Finset.smul_sum]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   rw [Pi.smul_apply, mul_smul_comm, smul_comm (n.choose k) c]
+
+/-- `hurwitzMul` maps a finite linear combination in its right argument to the same linear
+combination of the products. -/
+theorem hurwitzMul_sum_smul_right {S R ι : Type*} [Semiring S] [Semiring R] [Module S R]
+    [SMulCommClass S R R] (s : Finset ι) (c : ι → S) (a : ℕ → R) (b : ι → ℕ → R) :
+    hurwitzMul a (∑ i ∈ s, c i • b i) = ∑ i ∈ s, c i • hurwitzMul a (b i) := by
+  rw [hurwitzMul_sum_right]
+  exact Finset.sum_congr rfl fun i _ => hurwitzMul_smul_right (c i) a (b i)
 
 /-- Over a commutative semiring, `hurwitzMul` is commutative. -/
 theorem hurwitzMul_comm {R : Type*} [CommSemiring R] (a b : ℕ → R) :

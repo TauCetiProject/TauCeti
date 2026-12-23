@@ -13,7 +13,9 @@ public import TauCeti.RingTheory.PowerSeries.Borel
 
 Given two Serre jet sequences with holomorphic zeroth jets, their binomial convolution is the
 Serre jet sequence of their pointwise product. Holomorphy of every supplied jet follows from
-holomorphy at order zero.
+holomorphy at order zero. The additive weight convention follows the product rule and
+the iterates following equation (15) in T. Gannon, *The theory of vector-valued modular forms
+for the modular group* (arXiv:1310.4458v1, §2.4).
 -/
 
 public section
@@ -79,26 +81,28 @@ theorem serreDerivative_hurwitzMul (a b : ℂ) (F G : ℕ → ℍ → ℂ)
   simpa only [smul_add, Finset.sum_add_distrib, hurwitzMul_def] using
     (hurwitzMul_succ F G n).symm
 
-/-- The order-`n` Hurwitz product of holomorphic Serre jets is holomorphic; recurrence
-identities only below order `n` are required. -/
-theorem mdifferentiable_hurwitzMul (a b : ℂ) (F G : ℕ → ℍ → ℂ)
+/-- If the zeroth jets of two Serre jet sequences are holomorphic, so is their order-`n`
+Hurwitz product. Only recurrence identities below order `n` are needed, with arbitrary
+weight sequences. -/
+theorem mdifferentiable_hurwitzMul (wF wG : ℕ → ℂ) (F G : ℕ → ℍ → ℂ)
     (hF0 : MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) (F 0))
     (hG0 : MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) (G 0)) (n : ℕ)
-    (hF : ∀ j < n, F (j + 1) = serreDerivative (a + 2 * (j : ℂ)) (F j))
-    (hG : ∀ j < n, G (j + 1) = serreDerivative (b + 2 * (j : ℂ)) (G j)) :
+    (hF : ∀ j < n, F (j + 1) = serreDerivative (wF j) (F j))
+    (hG : ∀ j < n, G (j + 1) = serreDerivative (wG j) (G j)) :
     MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) (hurwitzMul F G n) := by
   classical
   rw [hurwitzMul_def]
   refine MDifferentiable.sum fun i hi => ?_
   have hin : i ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hi)
   simpa only [Nat.cast_smul_eq_nsmul] using
-    ((mdifferentiable_of_eq_serreDerivative (fun j => a + 2 * (j : ℂ)) F hF0 i
+    ((mdifferentiable_of_eq_serreDerivative wF F hF0 i
     (fun j hj => hF j (by omega))).mul
-    (mdifferentiable_of_eq_serreDerivative (fun j => b + 2 * (j : ℂ)) G hG0 (n - i)
+    (mdifferentiable_of_eq_serreDerivative wG G hG0 (n - i)
       (fun j hj => hG j (by omega)))).const_smul (n.choose i : ℂ)
 
-/-- The binomial product is the unique sequence with the product initial value and this
-recurrence. -/
+/-- If `F` and `G` are Serre jet sequences of weights `a` and `b` with holomorphic zeroth
+jets, then `hurwitzMul F G` is the unique sequence `H` with `H 0 = F 0 * G 0` and
+`H (n + 1) = serreDerivative (a + b + 2 * (n : ℂ)) (H n)` at every order `n`. -/
 theorem hurwitzMul_unique (a b : ℂ) (F G H : ℕ → ℍ → ℂ)
     (hF0 : MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) (F 0))
     (hG0 : MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) (G 0))
@@ -113,19 +117,5 @@ theorem hurwitzMul_unique (a b : ℂ) (F G H : ℕ → ℍ → ℂ)
   | succ n ih =>
       rw [hH, ih, serreDerivative_hurwitzMul a b F G hF0 hG0 n (fun j _ => hF j)
         (fun j _ => hG j)]
-
-/-- Arbitrary finite coordinate combinations commute with scalar Hurwitz product jets. -/
-theorem hurwitzMul_sum_right {ι : Type*} (t : Finset ι) (c : ι → ℂ)
-    (F : ℕ → ℍ → ℂ) (G : ι → ℕ → ℍ → ℂ) (n : ℕ) :
-    hurwitzMul F (∑ r ∈ t, c r • G r) n =
-      ∑ r ∈ t, c r • hurwitzMul F (G r) n := by
-  classical
-  let L : (ℕ → ℍ → ℂ) →ₗ[ℂ] (ℕ → ℍ → ℂ) :=
-    { toFun := hurwitzMul F
-      map_add' := hurwitzMul_add_right F
-      map_smul' := fun c G => hurwitzMul_smul_right c F G }
-  simpa only [L, LinearMap.coe_mk, AddHom.coe_mk, Finset.sum_apply, Pi.smul_apply] using
-    congrFun (map_sum L (fun r => c r • G r) t |>.trans
-    (Finset.sum_congr rfl fun r _ => L.map_smul (c r) (G r))) n
 
 end TauCeti.ModularCovariantDifferentialEquations
