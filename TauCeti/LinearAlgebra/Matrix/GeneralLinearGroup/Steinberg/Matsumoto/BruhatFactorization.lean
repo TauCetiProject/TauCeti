@@ -194,7 +194,7 @@ theorem exists_transvectionWeylElement_mul_eq (hkl : k ⋖ l) (y : MonomialLift 
           v * (leftStep k l ((u : Matrix ι ι F) k l) y).toGL * v' ∧
         ∀ m n, m ⋖ n → (v' : Matrix ι ι F) m n =
           (u' : Matrix ι ι F) m n + leftCorrection k l m n ((u : Matrix ι ι F) k l) y := by
-  obtain ⟨u₀, hu₀, h0, hu₁⟩ := exists_eq_mul_transvectionUnit hkl hu
+  obtain ⟨u₀, hu₀, h0, hu₁⟩ := exists_eq_mul_transvectionUnit hkl.lt hu
   set a := (u : Matrix ι ι F) k l
   have hS := transvectionWeylElement_mul_mul_mem hkl hu₀ h0
   have hSS := transvectionWeylElement_mul_symm (A := F) hkl.lt.ne
@@ -253,7 +253,7 @@ theorem exists_mul_transvectionWeylElement_eq (hmn : m ⋖ n) (y : MonomialLift 
           v * (rightStep m n ((u' : Matrix ι ι F) m n) y).toGL * v' ∧
         ∀ k l, k ⋖ l → (v : Matrix ι ι F) k l =
           (u : Matrix ι ι F) k l + rightCorrection k l m n ((u' : Matrix ι ι F) m n) y := by
-  obtain ⟨u₀, hu₀, h0, hu₁⟩ := exists_eq_transvectionUnit_mul hmn hu'
+  obtain ⟨u₀, hu₀, h0, hu₁⟩ := exists_eq_transvectionUnit_mul hmn.lt hu'
   set b := (u' : Matrix ι ι F) m n
   have hS := transvectionWeylElement_mul_mul_mem hmn hu₀ h0
   have hSS : u₀ * transvectionWeylElement (A := F) hmn.lt.ne = transvectionWeylElement hmn.lt.ne *

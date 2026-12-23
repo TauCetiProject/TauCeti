@@ -78,8 +78,6 @@ composition (`Finset.neg_one_pow_card_inversions_comp`).
   multiplies its inversion sign by `(-1) ^ n.choose 2`.
 * `Equiv.Perm.inversions_swap_mul_of_lt`: swapping adjacent target values in increasing
   source order inserts exactly the inversion between their preimages.
-* `Equiv.Perm.mul_swap_symm_apply_lt_iff`: multiplying a permutation on the right by an adjacent
-  transposition changes the order of the preimages of only one pair.
 * `Equiv.Perm.sum_inversions_inv`: inversion reindexes a weighted inversion sum by exchanging
   the images in each source pair.
 * `Equiv.Perm.eq_one_of_monotone`: a monotone permutation of a finite linear order is the identity.
@@ -511,15 +509,6 @@ end Finset
 namespace Equiv.Perm
 
 open _root_.Finset
-
-/-- Multiplying a permutation `p` on the right by an adjacent transposition `(a b)` (`a ⋖ b`)
-preserves and reflects the order of the preimages of every pair other than `(p a, p b)` and
-`(p b, p a)`. -/
-theorem mul_swap_symm_apply_lt_iff {α : Type*} [LinearOrder α] {a b i j : α} (hab : a ⋖ b)
-    (p : Perm α) (hne : ¬(p a = i ∧ p b = j)) (hne' : ¬(p a = j ∧ p b = i)) :
-    (p * swap a b).symm i < (p * swap a b).symm j ↔ p.symm i < p.symm j := by
-  rw [mul_def, symm_trans_apply, symm_trans_apply, symm_swap]
-  refine swap_apply_lt_swap_apply_iff hab ?_ ?_ <;> simp only [symm_apply_eq] <;> tauto
 
 variable {α : Type*} [LinearOrder α] [Fintype α]
 

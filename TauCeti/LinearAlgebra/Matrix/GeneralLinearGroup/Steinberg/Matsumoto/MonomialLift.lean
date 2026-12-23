@@ -703,7 +703,8 @@ omit [Fintype ι] in
 private theorem leftReflection_rightSwap (h : m ⋖ n) (y : MonomialLift ι R)
     (h₁ : ¬(y.perm m = k ∧ y.perm n = l)) (h₂ : ¬(y.perm m = l ∧ y.perm n = k)) :
     leftReflection k l (rightSwap m n y) = rightSwap m n (leftReflection k l y) := by
-  have hlt := Equiv.Perm.mul_swap_symm_apply_lt_iff h y.perm h₁ h₂
+  have hlt := Equiv.swap_trans_symm_apply_lt_iff h y.perm h₁ h₂
+  rw [← Equiv.Perm.mul_def] at hlt
   by_cases hy : y.perm.symm k < y.perm.symm l
   · simp [leftReflection, rightSwap, hlt, hy, mul_assoc]
   · simp [leftReflection, rightSwap, hlt, hy, mul_assoc]
@@ -732,7 +733,7 @@ private theorem leftStep_rightStep_of_ne (hkl : k ⋖ l) (h : m ⋖ n) (a b : F)
       (x.perm.symm k < x.perm.symm l ↔ y.perm.symm k < y.perm.symm l) := by
     rintro x (hx | hx)
     · rw [hx]
-    · rw [hx, Equiv.Perm.mul_swap_symm_apply_lt_iff h y.perm h₁ h₂]
+    · rw [hx, Equiv.Perm.mul_def, Equiv.swap_trans_symm_apply_lt_iff h y.perm h₁ h₂]
   have hR : ∀ x : MonomialLift ι F, (x.perm = y.perm ∨ x.perm = Equiv.swap k l * y.perm) →
       (x.perm m < x.perm n ↔ y.perm m < y.perm n) := by
     rintro x (hx | hx)
