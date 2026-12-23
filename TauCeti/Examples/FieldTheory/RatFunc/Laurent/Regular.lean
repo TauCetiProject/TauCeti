@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.FieldTheory.RatFunc.LaurentRegular
+public import TauCeti.FieldTheory.RatFunc.Laurent.Regular
 import TauCeti.FieldTheory.RatFunc.NumDenom
 
 /-!
