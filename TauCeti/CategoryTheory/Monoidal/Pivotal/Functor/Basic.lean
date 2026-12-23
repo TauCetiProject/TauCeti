@@ -150,7 +150,7 @@ private theorem map_pivotalIsoApp_hom_comp_mapRightDualIso {E : Type*} [Category
   rw [← mapDoubleRightDualIso_inv, ← mapDoubleRightDualIso_inv, Functor.map_comp,
     IsPivotal.map_pivotalIsoApp_hom, ← mapDoubleRightDualIso_inv, mapDoubleRightDualIso_comp,
     Iso.trans_inv, Functor.mapIso_inv, Category.assoc]
-  rfl
+  simp only [Functor.comp_obj]
 
 /-- A composite of pivotal functors is pivotal. -/
 instance isPivotal_comp {E : Type*} [Category* E] [MonoidalCategory E] [RigidCategory E]
