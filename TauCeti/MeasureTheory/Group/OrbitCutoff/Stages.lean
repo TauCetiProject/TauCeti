@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Group.OrbitCutoff.CosetMeasure
 public import TauCeti.MeasureTheory.Measure.Count.Basic
+import TauCeti.Topology.Maps.IsClosedEmbedding
 
 /-!
 # Quotient integrals in stages, and two vanishing criteria
@@ -258,24 +259,6 @@ theorem integral_cutoffMeasure_map_eq_integral_withDensity [SecondCountableTopol
 
 /-! ### Unfolding along a product `L × H` -/
 
-/-- If `L × H` embeds as a closed subset of a locally compact, second countable Hausdorff space,
-then `L` and `H` are locally compact and second countable, and `H` is Hausdorff. -/
-private theorem factors_of_isClosedEmbedding {G L H : Type*} [TopologicalSpace G]
-    [LocallyCompactSpace G] [SecondCountableTopology G] [T2Space G] [TopologicalSpace L]
-    [TopologicalSpace H] (l₀ : L) (h₀ : H) {i : L × H → G} (hi : IsClosedEmbedding i) :
-    (LocallyCompactSpace L ∧ SecondCountableTopology L) ∧
-      LocallyCompactSpace H ∧ SecondCountableTopology H ∧ T2Space H := by
-  have : T2Space L := (hi.isEmbedding.comp (isEmbedding_prodMkLeft h₀)).t2Space
-  have : T2Space H := (hi.isEmbedding.comp (isEmbedding_prodMkRight l₀)).t2Space
-  have hL : IsClosedEmbedding fun l : L ↦ (l, h₀) := ⟨isEmbedding_prodMkLeft h₀, by
-    convert isClosed_univ.prod (isClosed_singleton (x := h₀)); ext ⟨l, h⟩; simp [eq_comm]⟩
-  have hH : IsClosedEmbedding fun h : H ↦ (l₀, h) := ⟨isEmbedding_prodMkRight l₀, by
-    convert (isClosed_singleton (x := l₀)).prod isClosed_univ; ext ⟨l, h⟩; simp [eq_comm]⟩
-  exact ⟨⟨(hi.comp hL).locallyCompactSpace,
-      (hi.isEmbedding.comp hL.isEmbedding).secondCountableTopology⟩,
-    (hi.comp hH).locallyCompactSpace, (hi.isEmbedding.comp hH.isEmbedding).secondCountableTopology,
-    this⟩
-
 section Product
 
 variable {G H L V : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
@@ -332,9 +315,18 @@ theorem integral_cutoffMeasure_eq_integral_cosetMeasure_prod {i : L × H →* G}
       ∫ g, F g ∂(Λ.map (i.comp (MonoidHom.inr L H))).cutoffMeasure μ =
         ∫ g, ∫ l, ∫ a, F (i (l, a) * g) ∂Λ.cutoffMeasure ν ∂κ ∂μ.cosetMeasure (κ.prod ν) i := by
   -- Unfold `Γ \ G` over `(i(L × H) \ G) × L` with fibre `Λ \ H`, then integrate over `L` first.
-  have hi_inr : IsEmbedding (i ∘ Prod.mk 1) := hi.isEmbedding.comp (isEmbedding_prodMkRight 1)
-  obtain ⟨⟨_, _⟩, _, _, _⟩ := factors_of_isClosedEmbedding 1 1 hi
-  have : DiscreteTopology (Λ.map (i.comp (.inr L H))) := (hi_inr.homeomorphImage Λ).discreteTopology
+  -- `L` and `H` are closed slices of `L × H`, so they are Hausdorff, locally compact and second
+  -- countable because `G` is.
+  have : T2Space L := (hi.isEmbedding.comp (isEmbedding_prodMkLeft (1 : H))).t2Space
+  have : T2Space H := (hi.isEmbedding.comp (isEmbedding_prodMkRight (1 : L))).t2Space
+  have hL := hi.comp (TauCeti.isClosedEmbedding_prodMkLeft (1 : H))
+  have hH := hi.comp (TauCeti.isClosedEmbedding_prodMkRight (1 : L))
+  have := hL.locallyCompactSpace
+  have := hL.isEmbedding.secondCountableTopology
+  have := hH.locallyCompactSpace
+  have := hH.isEmbedding.secondCountableTopology
+  have : DiscreteTopology (Λ.map (i.comp (.inr L H))) :=
+    (hH.isEmbedding.homeomorphImage Λ).discreteTopology
   let m : Measure G := μ.cosetMeasure (κ.prod ν) i
   have h_orbit := μ.measurePreserving_cosetMeasure (κ.prod ν) hi
   have h_unfold : MeasurePreserving
@@ -342,7 +334,7 @@ theorem integral_cutoffMeasure_eq_integral_cosetMeasure_prod {i : L × H →* G}
     simpa [Function.comp_def, MeasurableEquiv.prodAssoc, ← mul_assoc, ← map_mul] using
       h_orbit.comp (measurePreserving_prodAssoc m κ ν)
   obtain ⟨h_int, h_eq⟩ := integral_cutoffMeasure_stages Λ μ ν
-    (fun p : G × L ↦ i (p.2, 1) * p.1) (i := i.comp (.inr L H)) hi_inr.injective h_unfold rfl
+    (fun p : G × L ↦ i (p.2, 1) * p.1) (i := i.comp (.inr L H)) hH.injective h_unfold rfl
     hF hF_inv hF_int
   rw [h_eq, integral_prod _ h_int]
   constructor
@@ -370,7 +362,16 @@ theorem exists_ne_zero_integral_cutoffMeasure_eq_mul (i : L × H →* G) (hi : I
   obtain ⟨R, hR_ne, hR_eq⟩ : ∃ R : ℂ, R ≠ 0 ∧ (I ≠ 0 → R = I) :=
     ⟨if I = 0 then 1 else I, by grind⟩
   refine ⟨R, hR_ne, fun F hF hF_inv hF_int c h_inner ↦ ?_⟩
-  obtain ⟨⟨_, _⟩, _, _, _⟩ := factors_of_isClosedEmbedding 1 1 hi
+  -- `L` and `H` are closed slices of `L × H`, so they are Hausdorff, locally compact and second
+  -- countable because `G` is.
+  have : T2Space L := (hi.isEmbedding.comp (isEmbedding_prodMkLeft (1 : H))).t2Space
+  have : T2Space H := (hi.isEmbedding.comp (isEmbedding_prodMkRight (1 : L))).t2Space
+  have hL := hi.comp (TauCeti.isClosedEmbedding_prodMkLeft (1 : H))
+  have hH := hi.comp (TauCeti.isClosedEmbedding_prodMkRight (1 : L))
+  have := hL.locallyCompactSpace
+  have := hL.isEmbedding.secondCountableTopology
+  have := hH.locallyCompactSpace
+  have := hH.isEmbedding.secondCountableTopology
   have h_translate :=
     integral_integral_cutoffMeasure_mul_left Λ ν κ hi.continuous.measurable hF hF_inv
   have h_period (g : G) : ∫ l, ∫ a, F (i (l, a) * g) ∂Λ.cutoffMeasure ν ∂κ = ρ g * c :=
