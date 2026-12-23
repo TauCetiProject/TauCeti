@@ -12,6 +12,7 @@ import TauCeti.GroupTheory.CoprimeAction.FixedPoints
 import TauCeti.GroupTheory.Index.Basic
 import TauCeti.GroupTheory.Solvable.Composition.Series
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Quotient.Inf
+import TauCeti.Logic.Function.Extend
 import TauCeti.RepresentationTheory.CharacterTable.Glauberman.Cyclic.Transport
 import TauCeti.RepresentationTheory.CharacterTable.Glauberman.PGroup
 import TauCeti.RepresentationTheory.CharacterTable.Glauberman.Step
@@ -375,8 +376,8 @@ private theorem exists_glaubermanChain_of_smul_eq [Finite S] [Group.IsSolvable S
       have hc := hch.comp_mulEquiv hcop (e := MulAut.conj t)
         (f := MulDistribMulAction.toMulEquiv Γ t) (fun s g ↦ by simp [← mul_smul]) hμ
       have hcomap : (s i.castSucc).comap (MulAut.conj t).toMonoidHom = s i.castSucc := by
-        ext x
-        exact (mem_normalizer_iff.1 htn x).symm
+        rw [comap_equiv_eq_map_symm', ← MulAut.inv_def, ← map_inv]
+        exact mem_normalizer_iff_map_conj_eq.1 (inv_mem htn)
       rw [hcomap, show ν ∘ MulDistribMulAction.toMulEquiv Γ t = ν from
         funext fun x ↦ hinv t ht x] at hc
       exact hc.eqOn hcop (comp_smul_mem_irreducibleCharacters htn hμ) hμ hch hx
@@ -499,15 +500,19 @@ theorem glaubermanLift_comp_mulEquiv [Group.IsSolvable S] (s : GroupCompositionS
   rw [comap_top] at hc
   have hext : Function.extend (fun x : FixedPoints.subgroup S Γ ↦ (x : Γ)) θ 0 ∘ f =
       Function.extend (fun x : FixedPoints.subgroup S Γ ↦ (x : Γ)) θ' 0 := by
-    funext x
-    by_cases hx : x ∈ FixedPoints.subgroup S Γ
-    · rw [Function.comp_apply, Subtype.val_injective.extend_apply θ 0 ⟨f x, (hmem x).2 hx⟩,
-        Subtype.val_injective.extend_apply θ' 0 ⟨x, hx⟩]
-      exact (h ⟨x, hx⟩ ⟨f x, (hmem x).2 hx⟩ rfl).symm
-    · rw [Function.comp_apply,
-        Function.extend_apply' _ _ _ fun ⟨y, hy⟩ ↦ hx ((hmem x).1 (hy ▸ y.property)),
-        Function.extend_apply' _ _ _ fun ⟨y, hy⟩ ↦ hx (hy ▸ y.property), Pi.zero_apply,
-        Pi.zero_apply]
+    symm
+    have hrestrict : θ' = (Function.extend
+        (fun x : FixedPoints.subgroup S Γ ↦ (x : Γ)) θ 0 ∘ f) ∘ Subtype.val := by
+      funext x
+      rw [Function.comp_apply, Function.comp_apply,
+        Subtype.val_injective.extend_apply θ 0 ⟨f x, (hmem x).2 x.property⟩]
+      exact h x _ rfl
+    rw [hrestrict]
+    apply Function.extend_comp_eq_of_forall_notMem_range
+    intro x hx
+    rw [Function.comp_apply, Function.extend_apply' _ _ _
+      (fun ⟨y, hy⟩ ↦ hx ⟨⟨x, (hmem x).1 (hy ▸ y.property)⟩, rfl⟩)]
+    rfl
   rw [hext] at hc
   exact (s.glaubermanChain_top θ').eq hcop (extend_mem_irreducibleCharacters hθ') hc
 
@@ -556,10 +561,9 @@ theorem glaubermanLift_surjOn [Group.IsSolvable S] (s : GroupCompositionSeries S
   -- The extension by zero of `μ` restricted to `C_Γ(S)` is `μ`.
   have hext : Function.extend (fun x : FixedPoints.subgroup S Γ ↦ (x : Γ))
       (fun x : FixedPoints.subgroup S Γ ↦ μ x) 0 = μ := by
-    funext x
-    by_cases hx : x ∈ FixedPoints.subgroup S Γ
-    · exact Subtype.val_injective.extend_apply _ _ ⟨x, hx⟩
-    · rw [Function.extend_apply' _ _ _ fun ⟨y, hy⟩ ↦ hx (hy ▸ y.property), hμ0 x hx, Pi.zero_apply]
+    apply Function.extend_comp_eq_of_forall_notMem_range
+    intro x hx
+    exact hμ0 x fun hmem ↦ hx ⟨⟨x, hmem⟩, rfl⟩
   have h := s.glaubermanChain_top fun x : FixedPoints.subgroup S Γ ↦ μ x
   rw [hext] at h
   exact h.eq hcop hμ hch

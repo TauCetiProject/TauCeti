@@ -597,7 +597,7 @@ theorem _root_.FixedPoints.map_subgroup_comap (he : Function.Surjective e)
     (FixedPoints.subgroup (T.comap e) Γ).map (f : Γ →* Γ') = FixedPoints.subgroup T Γ' :=
   FixedPoints.map_subgroup (e.subgroupComap_surjective T he) fun s g ↦ by
     rw [Subgroup.smul_def, hf]
-    rfl
+    exact congrArg (fun t : S' ↦ t • f g) (e.subgroupComap_apply_coe T s).symm
 
 end Comap
 

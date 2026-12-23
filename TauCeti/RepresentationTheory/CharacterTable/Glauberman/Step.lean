@@ -118,7 +118,10 @@ theorem glaubermanStep_comp_mulEquiv (hUT : U ≤ T) (hcop : (Nat.card Γ).Copri
   let cT : T' ≃* T := MulEquiv.ofBijective (e.toMonoidHom.subgroupComap T)
     ⟨e.toMonoidHom.subgroupComap_injective T e.injective,
       e.toMonoidHom.subgroupComap_surjective T e.surjective⟩
-  have hcT (t : T) : e (cT.symm t : S) = t := congrArg Subtype.val (cT.apply_symm_apply t)
+  have hcT (t : T) : e (cT.symm t : S) = t := by
+    -- The coercion lemma is stated on the underlying submonoid comap.
+    exact (e.toMonoidHom.subgroupComap_apply_coe T (cT.symm t)).symm.trans
+      (congrArg Subtype.val (cT.apply_symm_apply t))
   have hle : U.subgroupOf T ≤ (U'.subgroupOf T').comap cT.symm.toMonoidHom := fun t ht ↦ by
     simpa [U', mem_subgroupOf, hcT] using ht
   let φ := QuotientGroup.map (U.subgroupOf T) (U'.subgroupOf T') cT.symm.toMonoidHom hle
@@ -160,8 +163,8 @@ theorem glaubermanStep_comp_smul (hUT : U ≤ T) (hcop : (Nat.card Γ).Coprime (
   -- Conjugation by `b` preserves `U` and `T`.
   have hcomap {V : Subgroup S} (hb : b ∈ normalizer V) :
       V.comap (MulAut.conj b).toMonoidHom = V := by
-    ext x
-    exact (mem_normalizer_iff.1 hb x).symm
+    rw [comap_equiv_eq_map_symm', ← MulAut.inv_def, ← map_inv]
+    exact mem_normalizer_iff_map_conj_eq.1 (inv_mem hb)
   have : ((U.comap (MulAut.conj b).toMonoidHom).subgroupOf
       (T.comap (MulAut.conj b).toMonoidHom)).Normal := by
     rw [hcomap hbU, hcomap hbT]
