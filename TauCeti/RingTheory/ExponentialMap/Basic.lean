@@ -7,15 +7,15 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.DividedPower
 public import TauCeti.RingTheory.Derivation.HasseSchmidt
-import TauCeti.Algebra.Polynomial.Taylor
+import TauCeti.Algebra.Polynomial.Bivariate.Basic
 
 /-!
 # Exponential maps
 
 An *exponential map* on a commutative `R`-algebra `A` is an `R`-algebra homomorphism
-`φ : A → A[t]` such that `φ a` has constant term `a` and `φ_s ∘ φ_t = φ_{s+t}`. In `A[X][X]`,
-with `s = C X` the inner variable and `t = X` the outer one, the second condition reads
-`(φ a).map φ = (φ a).eval₂ (C ∘ C) (C X + X)`. Exponential maps are the algebraic form of an
+`φ : A → A[t]` such that `φ a` has constant term `a` and `φ_s ∘ φ_t = φ_{s+t}`. In `A[X][Y]`,
+with `s = X` the inner variable and `t = Y` the outer one, the second condition reads
+`(φ a).map φ = aeval (C X + Y) (φ a)`. Exponential maps are the algebraic form of an
 action of the additive group `𝔾ₐ` on `Spec A`, in every characteristic; over `ℚ` they are the
 exponentials `exp (t D)` of the locally nilpotent derivations `D` of `A`.
 
@@ -25,7 +25,7 @@ Writing `φ a = ∑ₙ Dₙ a • tⁿ`, the components `Dₙ = φ.coeff n : A �
 * the higher Leibniz rule `Dₙ (a b) = ∑_{i + j = n} Dᵢ a * Dⱼ b`, and `Dₙ` vanishes on the image
   of `R` for `n ≥ 1`;
 * the iterative rule `Dᵢ ∘ Dⱼ = (i + j choose i) • D_{i+j}`, which is equivalent to the second
-  axiom (`TauCeti.ExponentialMap.map_eq_eval₂_iff`).
+  axiom (`TauCeti.ExponentialMap.map_eq_aeval_iff`).
 
 So the components of an exponential map form a Hasse–Schmidt derivation of infinite order which
 is a locally finite divided-power family, and conversely every such Hasse–Schmidt derivation is
@@ -45,13 +45,11 @@ prime, `φ` is determined by the components `D_{pʲ}`.
   `TauCeti.ExponentialMap.equivHasseSchmidtDerivation`: exponential maps are the Hasse–Schmidt
   derivations of `A` to itself which are locally finite divided-power families.
 * `TauCeti.ExponentialMap.derivation`: the derivation `D₁`.
-* `TauCeti.ExponentialMap.hasseDeriv`: the exponential map `f(x) ↦ f(x + t)` on `R[X]`, whose
-  components are the Hasse derivatives.
 
 ## Main results
 
 * `TauCeti.ExponentialMap.coeff_mul`: the higher Leibniz rule.
-* `TauCeti.ExponentialMap.map_eq_eval₂_iff`: for an algebra map `f : A → A[t]` and `a : A`,
+* `TauCeti.ExponentialMap.map_eq_aeval_iff`: for an algebra map `f : A → A[t]` and `a : A`,
   the identity `φ_s (φ_t a) = φ_{s+t} a` is equivalent to the iterative rule at `a`.
 * `TauCeti.ExponentialMap.apply_coeff`: `φ ∘ Dₙ = hasseDeriv n ∘ φ`.
 * `TauCeti.ExponentialMap.coeff_coeff`, `TauCeti.ExponentialMap.isDividedPowerFamily_coeff`: the
@@ -75,19 +73,19 @@ prime, `φ` is determined by the components `D_{pʲ}`.
 public section
 
 open Polynomial
-
+open scoped Polynomial.Bivariate
 
 namespace TauCeti
 
 /-- An **exponential map** on the `R`-algebra `A`: an `R`-algebra homomorphism `φ : A → A[t]` such
-that `φ a` has constant term `a`, and `φ_s (φ_t a) = φ_{s+t} a` for all `a`. In `A[X][X]` the
-inner variable `C X` is `s` and the outer variable `X` is `t`. -/
+that `φ a` has constant term `a`, and `φ_s (φ_t a) = φ_{s+t} a` for all `a`. In `A[X][Y]` the
+inner variable `X` is `s` and the outer variable `Y` is `t`. -/
 structure ExponentialMap (R A : Type*) [CommSemiring R] [CommRing A] [Algebra R A] where
   /-- The underlying algebra homomorphism `A → A[t]`. -/
   toAlgHom : A →ₐ[R] A[X]
   coeff_toAlgHom_zero' : ∀ a, (toAlgHom a).coeff 0 = a
   map_toAlgHom' : ∀ a, (toAlgHom a).map (toAlgHom : A →+* A[X]) =
-    (toAlgHom a).eval₂ ((C : A[X] →+* A[X][X]).comp C) (C X + X)
+    aeval (C X + Y : A[X][Y]) (toAlgHom a)
 
 namespace ExponentialMap
 
@@ -121,8 +119,8 @@ theorem ext {φ ψ : ExponentialMap R A} (h : ∀ a, φ a = ψ a) : φ = ψ :=
   DFunLike.ext _ _ h
 
 /-- The second axiom of an exponential map: `φ_s (φ_t a) = φ_{s+t} a`. -/
-theorem map_apply_eq_eval₂ (a : A) :
-    (φ a).map (φ : A →+* A[X]) = (φ a).eval₂ ((C : A[X] →+* A[X][X]).comp C) (C X + X) :=
+theorem map_apply_eq_aeval (a : A) :
+    (φ a).map (φ : A →+* A[X]) = aeval (C X + Y : A[X][Y]) (φ a) :=
   φ.map_toAlgHom' a
 
 /-- The value of `φ a` at `t = 0` is `a`. -/
@@ -203,12 +201,12 @@ theorem apply_eq_C_iff (a : A) : φ a = C a ↔ ∀ n ≠ 0, φ.coeff n a = 0 :=
 /-- **The second axiom of an exponential map is the iterative rule.** For an algebra map
 `f : A → A[t]` with components `Dₙ a = (f a).coeff n`, the identity `f_s (f_t a) = f_{s+t} a` holds
 exactly when `Dᵢ (Dⱼ a) = (i + j choose i) • D_{i+j} a` for all `i`, `j`. -/
-theorem map_eq_eval₂_iff {f : A →ₐ[R] A[X]} {a : A} :
-    (f a).map (f : A →+* A[X]) = (f a).eval₂ ((C : A[X] →+* A[X][X]).comp C) (C X + X) ↔
+theorem map_eq_aeval_iff {f : A →ₐ[R] A[X]} {a : A} :
+    (f a).map (f : A →+* A[X]) = aeval (C X + Y : A[X][Y]) (f a) ↔
       ∀ i j, (f ((f a).coeff j)).coeff i = (i + j).choose i • (f a).coeff (i + j) := by
   rw [forall_comm, AddMonoidAlgebra.ext_iff, Finsupp.ext_iff]
   refine forall_congr' fun j ↦ ?_
-  rw [Polynomial.coeff_map, coeff_eval₂_C_comp_C_C_X_add_X, AddMonoidAlgebra.ext_iff,
+  rw [Polynomial.coeff_map, coeff_aeval_C_X_add_Y, AddMonoidAlgebra.ext_iff,
     Finsupp.ext_iff]
   refine forall_congr' fun i ↦ ?_
   rw [hasseDeriv_coeff, ← Nat.choose_symm_add, nsmul_eq_mul, RingHom.coe_coe]
@@ -216,14 +214,14 @@ theorem map_eq_eval₂_iff {f : A →ₐ[R] A[X]} {a : A} :
 /-- **An exponential map intertwines its components with the Hasse derivatives**:
 `φ (Dₙ a) = hasseDeriv n (φ a)`. -/
 theorem apply_coeff (n : ℕ) (a : A) : φ (φ.coeff n a) = hasseDeriv n (φ a) := by
-  have h := congrArg (fun p : A[X][X] ↦ p.coeff n) (φ.map_apply_eq_eval₂ a)
+  have h := congrArg (fun p : A[X][Y] ↦ p.coeff n) (φ.map_apply_eq_aeval a)
   rw [coeff_apply]
-  simpa only [Polynomial.coeff_map, coeff_eval₂_C_comp_C_C_X_add_X, RingHom.coe_coe] using h
+  simpa only [Polynomial.coeff_map, coeff_aeval_C_X_add_Y, RingHom.coe_coe] using h
 
 /-- **The iterative rule** `Dᵢ (Dⱼ a) = (i + j choose i) • D_{i+j} a`. -/
 theorem coeff_coeff (i j : ℕ) (a : A) :
     φ.coeff i (φ.coeff j a) = (i + j).choose i • φ.coeff (i + j) a :=
-  map_eq_eval₂_iff.1 (φ.map_apply_eq_eval₂ a) i j
+  map_eq_aeval_iff.1 (φ.map_apply_eq_aeval a) i j
 
 /-- **The components of an exponential map form a locally finite divided-power family**:
 `D₀ = 1`, `Dᵢ Dⱼ = (i + j choose i) D_{i+j}`, and each `a` is killed by all but finitely many
@@ -272,50 +270,30 @@ theorem toHasseSchmidtDerivation_apply (n : ℕ) : φ.toHasseSchmidtDerivation n
   (rfl)
 
 /-- The Hasse–Schmidt derivation of an exponential map is a locally finite divided-power
-family. -/
+family. This restates `TauCeti.ExponentialMap.isDividedPowerFamily_coeff`: the two families agree
+by definition, but the definitions are not exposed to public statements. -/
 theorem isDividedPowerFamily_toHasseSchmidtDerivation :
-    AdditiveGroup.IsDividedPowerFamily ⇑φ.toHasseSchmidtDerivation := by
-  convert φ.isDividedPowerFamily_coeff using 1
-  exact funext φ.toHasseSchmidtDerivation_apply
-
-/-- The underlying algebra map `a ↦ ∑ₙ Dₙ a • tⁿ` of a Hasse–Schmidt derivation which is locally
-finite. -/
-private noncomputable def ofHasseSchmidtDerivationAux (D : HasseSchmidtDerivation R A A ⊤)
-    (hD : ∀ a, (Function.support fun n ↦ D n a).Finite) : A →ₐ[R] A[X] :=
-  AlgHom.ofLinearMap
-    { toFun a := AddMonoidAlgebra.ofCoeff (Finsupp.ofSupportFinite (fun n ↦ D n a) (hD a))
-      map_add' a b := AddMonoidAlgebra.ext <| Finsupp.ext fun n ↦ by
-        simp [Finsupp.ofSupportFinite_coe]
-      map_smul' r a := AddMonoidAlgebra.ext <| Finsupp.ext fun n ↦ by
-        simp [Finsupp.ofSupportFinite_coe] }
-    (AddMonoidAlgebra.ext <| Finsupp.ext fun n ↦ by
-      simp [Finsupp.ofSupportFinite_coe, Polynomial.coeff_one])
-    (fun a b ↦ AddMonoidAlgebra.ext <| Finsupp.ext fun n ↦ by
-      simp [Finsupp.ofSupportFinite_coe, Polynomial.coeff_mul, D.leibniz le_top])
-
-private theorem coeff_ofHasseSchmidtDerivationAux (D : HasseSchmidtDerivation R A A ⊤)
-    (hD : ∀ a, (Function.support fun n ↦ D n a).Finite) (a : A) (n : ℕ) :
-    (ofHasseSchmidtDerivationAux D hD a).coeff n = D n a := by
-  simp [ofHasseSchmidtDerivationAux, Finsupp.ofSupportFinite_coe]
+    AdditiveGroup.IsDividedPowerFamily ⇑φ.toHasseSchmidtDerivation :=
+  φ.isDividedPowerFamily_coeff
 
 /-- **The exponential map of a locally finite iterative Hasse–Schmidt derivation.** A
 Hasse–Schmidt derivation `D` of infinite order from `A` to itself whose components form a locally
 finite divided-power family (`D₀ = 1`, `Dᵢ Dⱼ = (i + j choose i) D_{i+j}`, and each `a` is killed
 by all but finitely many `Dₙ`) is the family of components of the exponential map
-`a ↦ ∑ₙ Dₙ a • tⁿ`. -/
+`a ↦ ∑ₙ Dₙ a • tⁿ` (`TauCeti.HasseSchmidtDerivation.toAlgHomPolynomial`). -/
 noncomputable def ofHasseSchmidtDerivation (D : HasseSchmidtDerivation R A A ⊤)
     (hD : AdditiveGroup.IsDividedPowerFamily ⇑D) : ExponentialMap R A where
-  toAlgHom := ofHasseSchmidtDerivationAux D hD.finite_support
+  toAlgHom := D.toAlgHomPolynomial hD.finite_support
   coeff_toAlgHom_zero' a := by
-    rw [coeff_ofHasseSchmidtDerivationAux, hD.zero, one_apply_eq_self]
-  map_toAlgHom' a := map_eq_eval₂_iff.2 fun i j ↦ by
-    simp only [coeff_ofHasseSchmidtDerivationAux, hD.apply_apply]
+    rw [HasseSchmidtDerivation.coeff_toAlgHomPolynomial_apply, hD.zero, one_apply_eq_self]
+  map_toAlgHom' a := map_eq_aeval_iff.2 fun i j ↦ by
+    simp only [HasseSchmidtDerivation.coeff_toAlgHomPolynomial_apply, hD.apply_apply]
 
 @[simp]
 theorem coeff_ofHasseSchmidtDerivation (D : HasseSchmidtDerivation R A A ⊤)
     (hD : AdditiveGroup.IsDividedPowerFamily ⇑D) (n : ℕ) :
     (ofHasseSchmidtDerivation D hD).coeff n = D n :=
-  LinearMap.ext fun a ↦ coeff_ofHasseSchmidtDerivationAux D hD.finite_support a n
+  LinearMap.ext fun a ↦ D.coeff_toAlgHomPolynomial_apply hD.finite_support a n
 
 @[simp]
 theorem ofHasseSchmidtDerivation_toHasseSchmidtDerivation :
@@ -337,7 +315,7 @@ whose components form a locally finite divided-power family, through `φ ↦ (φ
 noncomputable def equivHasseSchmidtDerivation :
     ExponentialMap R A ≃
       {D : HasseSchmidtDerivation R A A ⊤ // AdditiveGroup.IsDividedPowerFamily ⇑D} where
-  toFun φ := ⟨φ.toHasseSchmidtDerivation, φ.isDividedPowerFamily_toHasseSchmidtDerivation⟩
+  toFun φ := ⟨φ.toHasseSchmidtDerivation, φ.isDividedPowerFamily_coeff⟩
   invFun D := ofHasseSchmidtDerivation D.val D.property
   left_inv φ := φ.ofHasseSchmidtDerivation_toHasseSchmidtDerivation
   right_inv D :=
@@ -364,37 +342,6 @@ noncomputable def derivation : Derivation R A A :=
 @[simp]
 theorem derivation_apply (a : A) : φ.derivation a = φ.coeff 1 a := by
   rw [derivation, HasseSchmidtDerivation.toDerivation_apply, toHasseSchmidtDerivation_apply]
-
-end ExponentialMap
-
-/-! ### Translation on the polynomial ring -/
-
-namespace ExponentialMap
-
-variable {R : Type*} [CommRing R]
-
-variable (R) in
-/-- **Translation on `R[X]`**: the exponential map `f(x) ↦ f(x + t)`, whose components are the
-Hasse derivatives (`TauCeti.ExponentialMap.coeff_hasseDeriv`). -/
-noncomputable def hasseDeriv : ExponentialMap R R[X] :=
-  ofHasseSchmidtDerivation (HasseSchmidtDerivation.hasseDeriv R) <| by
-    convert AdditiveGroup.isDividedPowerFamily_hasseDeriv (R := R) using 1
-    exact funext fun n ↦ LinearMap.ext fun f ↦ HasseSchmidtDerivation.hasseDeriv_apply n f
-
-@[simp]
-theorem coeff_hasseDeriv (n : ℕ) : (hasseDeriv R).coeff n = Polynomial.hasseDeriv n :=
-  LinearMap.ext fun f ↦ by simp [hasseDeriv]
-
-/-- Translation on `R[X]` sends `f(x)` to `f(x + t)`, where in `R[X][X]` the variable `x` is
-`C X` and `t` is `X`. -/
-theorem hasseDeriv_apply (f : R[X]) :
-    hasseDeriv R f = f.eval₂ ((C : R[X] →+* R[X][X]).comp C) (C X + X) :=
-  AddMonoidAlgebra.ext <| Finsupp.ext fun n ↦ by
-    rw [← coeff_apply, coeff_hasseDeriv, coeff_eval₂_C_comp_C_C_X_add_X]
-
-@[simp]
-theorem hasseDeriv_X : hasseDeriv R (X : R[X]) = C X + X := by
-  rw [hasseDeriv_apply, eval₂_X]
 
 end ExponentialMap
 

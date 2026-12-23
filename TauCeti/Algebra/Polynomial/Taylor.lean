@@ -89,8 +89,6 @@ idempotent, while that of `(X - C r) ^ 2` has coordinate `0` in order `1`.
 * `Polynomial.coeff_taylor_map_algebraMap`, `Polynomial.aeval_hasseDeriv_eq_zero_of_pow_dvd`: the
   Taylor coefficients at a point `ζ` of an `R`-algebra are the values at `ζ` of Hasse derivatives,
   and those of order less than `m` vanish on multiples of `g ^ m` when `g(ζ) = 0`.
-* `Polynomial.coeff_eval₂_C_comp_C_C_X_add_X`: in `R[s][t]`, the coefficient of `tⁿ` in
-  `f(s + t)` is the `n`-th Hasse derivative of `f`.
 * `Polynomial.pow_dvd_iff_forall_aeval_hasseDeriv_eq_zero`: conversely, if moreover `g` divides
   every polynomial vanishing at `ζ` and `g′(ζ)` is a non-zero-divisor, then the multiples of
   `g ^ m` are the polynomials whose Hasse derivatives of order less than `m` vanish at `ζ`.
@@ -335,16 +333,6 @@ theorem coeff_taylor_map_algebraMap {R B : Type*} [CommSemiring R] [CommSemiring
     (ζ : B) (p : R[X]) (k : ℕ) :
     (taylor ζ (p.map (algebraMap R B))).coeff k = aeval ζ (hasseDeriv k p) := by
   rw [taylor_coeff, hasseDeriv_map, eval_map_algebraMap]
-
-/-- **The coefficients of `f(s + t)` are the Hasse derivatives of `f`.** In `R[X][X]`, write
-`s = C X` for the inner variable and `t = X` for the outer one. Then the coefficient of `tⁿ` in
-`f(s + t)` is the `n`-th Hasse derivative of `f`, as a polynomial in `s`. -/
-theorem coeff_eval₂_C_comp_C_C_X_add_X {R : Type*} [CommSemiring R] (f : R[X]) (n : ℕ) :
-    (f.eval₂ ((C : R[X] →+* R[X][X]).comp C) (C X + X)).coeff n = hasseDeriv n f := by
-  have h : f.eval₂ ((C : R[X] →+* R[X][X]).comp C) (C X + X) =
-      taylor (X : R[X]) (f.map (algebraMap R R[X])) := by
-    rw [taylor_apply, comp, eval₂_map, add_comm, algebraMap_eq]
-  rw [h, coeff_taylor_map_algebraMap, aeval_X_left_apply]
 
 /-- If `ζ` is a root of `g` in an `R`-algebra and `g ^ m ∣ p`, then the Hasse derivatives of `p` of
 order less than `m` vanish at `ζ`. -/

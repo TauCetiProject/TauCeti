@@ -14,6 +14,7 @@ import Mathlib.Data.Int.GCD
 import Mathlib.Data.Nat.Factorial.BigOperators
 import Mathlib.Data.Nat.Choose.Lucas
 import Mathlib.Data.Nat.Prime.Factorial
+import TauCeti.Data.Nat.Choose.Dvd
 
 /-!
 # Representations of the additive group are locally finite divided-power families
@@ -152,14 +153,6 @@ theorem isDividedPowerFamily_hasseDeriv :
   finite_support f := (Set.finite_Iic f.natDegree).subset fun n hn ↦
     not_lt.mp fun hlt ↦ hn (Polynomial.hasseDeriv_eq_zero_of_lt_natDegree f n hlt)
 
-/-- In a module killed by `p`, natural numbers congruent modulo `p` act in the same way. -/
-private theorem nsmul_eq_of_modEq {p a b : ℕ} (hV : ∀ v : V, p • v = 0) (hab : a ≡ b [MOD p])
-    (v : V) : a • v = b • v := by
-  have key (c : ℕ) : c • v = (c % p) • v := by
-    conv_lhs => rw [← Nat.mod_add_div c p]
-    rw [add_smul, mul_smul, hV, add_zero]
-  rw [key a, key b, hab]
-
 namespace IsDividedPowerFamily
 
 variable {N : ℕ → Module.End R V} (h : IsDividedPowerFamily N)
@@ -168,15 +161,6 @@ include h
 /-- The binomial rule of a divided-power family, evaluated at a vector. -/
 theorem apply_apply (i j : ℕ) (v : V) : N i (N j v) = (i + j).choose i • N (i + j) v := by
   rw [← mul_apply_eq_comp, h.mul, LinearMap.smul_apply]
-
-/-- **The first operator determines a divided-power family up to factorials**: `N₁ ^ n = n! Nₙ`.
-Over a `ℚ`-algebra this says `Nₙ = N₁ ^ n / n!`. -/
-theorem apply_one_pow (n : ℕ) : N 1 ^ n = n ! • N n := by
-  induction n with
-  | zero => rw [pow_zero, Nat.factorial_zero, one_smul, h.zero]
-  | succ n ih =>
-    rw [pow_succ', ih, mul_smul_comm, h.mul, Nat.choose_one_right, smul_smul, Nat.add_comm 1 n,
-      Nat.factorial_succ, mul_comm]
 
 /-- The operators of a divided-power family commute with each other. -/
 theorem commute (i j : ℕ) : Commute (N i) (N j) := by
@@ -193,24 +177,23 @@ theorem apply_pow (m k : ℕ) :
     rw [pow_succ', ih, mul_smul_comm, h.mul, smul_smul, Finset.prod_range_succ,
       show m + k * m = (k + 1) * m by ring, mul_comm]
 
+/-- **The first operator determines a divided-power family up to factorials**: `N₁ ^ n = n! Nₙ`.
+Over a `ℚ`-algebra this says `Nₙ = N₁ ^ n / n!`. -/
+theorem apply_one_pow (n : ℕ) : N 1 ^ n = n ! • N n := by
+  simpa only [Nat.mul_one, Nat.choose_one_right, Finset.prod_range_add_one_eq_factorial] using
+    h.apply_pow 1 n
+
 /-- **The operators of positive index are nilpotent in characteristic `p`.** If a natural number
 `p ≠ 0` kills `V`, then `Nₘ ^ p = 0` for every `m ≠ 0`. In particular `N₁ ^ p = 0`. -/
 theorem apply_pow_eq_zero {p m : ℕ} (hp : p ≠ 0) (hm : m ≠ 0) (hV : ∀ v : V, p • v = 0) :
     N m ^ p = 0 := by
-  -- The coefficient of `N (p * m)` in `N m ^ p` has the factor `(p m choose m)`, which is
-  -- `p * (p m - 1 choose m - 1)`.
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hm
-  obtain ⟨n, hn⟩ : ∃ n, n + 1 = p * (k + 1) :=
-    Nat.exists_eq_add_one_of_ne_zero (Nat.mul_ne_zero hp k.succ_ne_zero) |>.imp fun _ h ↦ h.symm
-  have hchoose : (p * (k + 1)).choose (k + 1) = p * n.choose k := by
-    refine Nat.eq_of_mul_eq_mul_right (Nat.add_one_pos k) ?_
-    rw [← hn, ← Nat.add_one_mul_choose_eq, hn]
-    ring
-  have hdvd : p ∣ ∏ i ∈ Finset.range p, ((i + 1) * (k + 1)).choose (k + 1) := by
-    refine dvd_trans ?_ (Finset.dvd_prod_of_mem _ (Finset.mem_range.2 (Nat.sub_lt
-      (Nat.pos_of_ne_zero hp) one_pos)))
-    rw [Nat.sub_add_cancel (Nat.one_le_iff_ne_zero.2 hp), hchoose]
-    exact dvd_mul_right p _
+  -- The coefficient of `N (p * m)` in `N m ^ p` has the factor `(p m choose m)`, which `p`
+  -- divides.
+  have hdvd : p ∣ ∏ i ∈ Finset.range p, ((i + 1) * m).choose m := by
+    have hmem : p - 1 ∈ Finset.range p := Finset.mem_range.2 (by omega)
+    refine dvd_trans ?_ (Finset.dvd_prod_of_mem _ hmem)
+    rw [Nat.sub_add_cancel (by omega)]
+    exact Nat.dvd_choose_mul_self p hm
   obtain ⟨c, hc⟩ := hdvd
   refine LinearMap.ext fun v ↦ ?_
   rw [h.apply_pow, hc, LinearMap.smul_apply, mul_comm, mul_smul, hV, smul_zero,
@@ -228,7 +211,7 @@ theorem comp_prime_mul {p : ℕ} (hp : p.Prime) (hV : ∀ v : V, p • v = 0) :
       simpa [Nat.mul_div_cancel_left _ hp.pos] using
         Choose.choose_modEq_choose_mod_mul_choose_div_nat (p := p) (n := p * (i + j)) (k := p * i)
     rw [mul_apply_eq_comp, h.apply_apply, LinearMap.smul_apply, ← mul_add,
-      nsmul_eq_of_modEq hV hmod]
+      nsmul_eq_mod_nsmul _ (hV _), hmod, ← nsmul_eq_mod_nsmul _ (hV _)]
   finite_support v := (h.finite_support v).preimage fun a _ b _ hab ↦
     Nat.eq_of_mul_eq_mul_left hp.pos hab
 
@@ -253,7 +236,8 @@ theorem factorial_mod_smul_apply {p : ℕ} (hV : ∀ v : V, p • v = 0) (n : �
     exact Nat.add_mul_mod_self_left _ _ _
   rw [h.apply_one_pow, smul_mul_assoc, h.mul, Nat.mod_add_div, smul_smul]
   refine LinearMap.ext fun v ↦ ?_
-  rw [LinearMap.smul_apply, LinearMap.smul_apply, nsmul_eq_of_modEq hV hmod]
+  rw [LinearMap.smul_apply, LinearMap.smul_apply, nsmul_eq_mod_nsmul _ (hV _), ← hmod,
+    ← nsmul_eq_mod_nsmul _ (hV _)]
 
 /-- **In characteristic `p`, a divided-power family is determined by its operators of prime-power
 index.** If a prime `p` kills `V`, two locally finite divided-power families `N` and `M` with
@@ -276,12 +260,12 @@ theorem eq_of_apply_prime_pow_eq {M : ℕ → Module.End R V} (hM : IsDividedPow
       rw [h.factorial_mod_smul_apply hV, hM.factorial_mod_smul_apply hV, h1, hq]
     obtain ⟨u, -, hu⟩ := Nat.exists_mul_mod_eq_one_of_coprime
       (hp.coprime_factorial_of_lt (Nat.mod_lt n hp.pos)).symm hp.one_lt
-    have hu' : u * (n % p).factorial ≡ 1 [MOD p] := by
-      rw [Nat.ModEq, mul_comm, hu, Nat.mod_eq_of_lt hp.one_lt]
+    have hu' : u * (n % p).factorial % p = 1 := by rw [mul_comm, hu]
     refine LinearMap.ext fun v ↦ ?_
     have hv := congrArg (fun f : Module.End R V ↦ u • f v) key
     simp only [LinearMap.smul_apply, smul_smul] at hv
-    rwa [nsmul_eq_of_modEq hV hu', nsmul_eq_of_modEq hV hu', one_smul, one_smul] at hv
+    rwa [nsmul_eq_mod_nsmul _ (hV (N n v)), nsmul_eq_mod_nsmul _ (hV (M n v)), hu', one_smul,
+      one_smul] at hv
 
 /-- The finitely supported family `n ↦ Nₙ v` of a vector `v`. -/
 private noncomputable def decomposition : V →ₗ[R] ℕ →₀ V where
