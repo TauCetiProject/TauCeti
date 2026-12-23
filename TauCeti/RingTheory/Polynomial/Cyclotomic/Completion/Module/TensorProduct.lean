@@ -77,8 +77,8 @@ theorem restrict_ofTensorProduct {T : Set ℕ} (hTS : T ⊆ S) (t : CycloComplet
       ofTensorProduct _ M ((CycloCompletion.restrict R hTS).toLinearMap.rTensor M t) := by
   induction t using TensorProduct.inductionOn with
   | tmul a m =>
-    rw [ofTensorProduct_tmul, map_smulₛₗ, restrict_of, LinearMap.rTensor_tmul,
-      ofTensorProduct_tmul, AlgHom.toLinearMap_apply, AlgHom.coe_toRingHom]
+    simp only [ofTensorProduct_tmul, map_smulₛₗ, restrict_of, LinearMap.rTensor_tmul,
+      AlgHom.toLinearMap_apply, AlgHom.coe_toRingHom]
   | add x y hx hy => simp only [map_add, hx, hy]
 
 /-- For `M = R`, the tensor comparison is the isomorphism `R[q]^S ⊗[R] R ≃ R[q]^S`, under the

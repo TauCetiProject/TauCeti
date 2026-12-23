@@ -102,11 +102,9 @@ theorem polyFamilyLimitModuleEquiv_symm_ofTensorProduct (t : PolyFamilyLimit g �
       TensorProduct.AlgebraTensorModule.rid R (PolyFamilyLimit g) (PolyFamilyLimit g) t := by
   induction t using TensorProduct.inductionOn with
   | tmul a r =>
-    have hr : equivPolynomialSelf (single R 0 r) = algebraMap R R[X] r := by
-      simp [equivPolynomialSelf_apply_eq]
-    rw [ofTensorProduct_tmul, _root_.map_smul, LinearEquiv.polyFamilyLimitModuleEquiv_symm_of,
-      LinearEquiv.symm_symm, hr, AlgHom.commutes, smul_eq_mul, mul_comm, ← Algebra.smul_def,
-      TensorProduct.AlgebraTensorModule.rid_tmul]
+    have hr : PolyFamilyLimit.fromPoly g (C r) = algebraMap R (PolyFamilyLimit g) r := by
+      rw [← algebraMap_eq, AlgHom.commutes]
+    simp [hr, Algebra.smul_def, mul_comm]
   | add x y hx hy => simp only [map_add, hx, hy]
 
 /-! ### Surjectivity and the image -/
@@ -133,8 +131,7 @@ theorem ofTensorProduct_surjective [Module.Finite R M] :
     have h : map g (LinearMap.proj j) y = a j • of g _ 1 := by
       rw [← LinearEquiv.refl_apply (R := R[X]) (1 : R[X]),
         ← LinearEquiv.polyFamilyLimitModuleEquiv_apply, LinearEquiv.apply_symm_apply]
-    rw [map_comp, LinearMap.comp_apply, h, _root_.map_smul, map_of, LinearMap.toSpanSingleton_apply,
-      one_smul]
+    simp [map_comp, h]
   refine ⟨∑ j, a j ⊗ₜ m j, ?_⟩
   simp only [map_sum, ofTensorProduct_tmul, ha]
   refine ext fun i ↦ ?_
@@ -192,11 +189,7 @@ private theorem digitsSigmaEquiv_ofTensorProduct (t : PolyFamilyLimit g ⊗[R] M
       rw [← LinearEquiv.eq_symm_apply, polyFamilyLimitModuleEquiv_symm_ofTensorProduct,
         TensorProduct.AlgebraTensorModule.rid_tmul, one_smul]
     ext i
-    rw [digitsSigmaEquiv_apply, digitsEquiv_ofTensorProduct_tmul, tensorDigitsEquiv,
-      LinearEquiv.trans_apply, LinearEquiv.rTensor_tmul, TensorProduct.comm_tmul,
-      TensorProduct.piScalarRightHom_tmul]
-    dsimp only
-    rw [LinearEquiv.trans_apply, digitsSigmaEquiv_apply, LinearEquiv.restrictScalars_apply, ha]
+    simp [tensorDigitsEquiv, digitsEquiv_ofTensorProduct_tmul hp a m, ha, -ofTensorProduct_tmul]
   | add x y hx hy => simp only [map_add, hx, hy]
 
 private theorem digitsSigmaEquiv_comp_ofTensorProduct :
