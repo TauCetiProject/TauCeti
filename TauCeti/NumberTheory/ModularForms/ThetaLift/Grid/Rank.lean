@@ -30,6 +30,13 @@ theorem card_gridIndex (enlarged : Bool) (r t i j : ℕ) :
       (r + enlarged.toNat) + (i * (t + enlarged.toNat) + j * (t - enlarged.toNat)) := by
   simp [GridIndex, Nat.card_eq_fintype_card]
 
+/-- Along a row of either grid, the ranks form an arithmetic progression. -/
+theorem card_gridIndex_add_card_gridIndex (enlarged : Bool) (r t i j : ℕ) :
+    Nat.card (GridIndex enlarged r t i j) + Nat.card (GridIndex enlarged r t i (j + 1 + 1)) =
+      2 * Nat.card (GridIndex enlarged r t i (j + 1)) := by
+  simp only [card_gridIndex]
+  ring
+
 /-- In either grid, the rank of a node with both indices at most `m` is bounded by the rank
 of the enlarged node at `(m, m)`. This includes the case of zero block length. -/
 theorem card_gridIndex_le {enlarged : Bool} {r t i j m : ℕ} (hi : i ≤ m) (hj : j ≤ m) :
