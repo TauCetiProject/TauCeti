@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Submersion.EhresmannConnection.Fibration
+public import TauCeti.Geometry.Manifold.Submersion.RegularFiber
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 import TauCeti.Geometry.Manifold.RegularValue.Section
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Diffeomorph
@@ -198,10 +199,10 @@ variable (I P) in
 /-- **One-point base.** The inclusion of the fibre of the constant map from `P` to a point, with
 its regular-fibre manifold structure, is a diffeomorphism onto `P`. -/
 theorem exists_diffeomorph_regularFiber_const :
-    letI := (isSubmersion_const_punit I P).fiberChartedSpace PUnit.unit
+    letI := (isSubmersion_const_punit I P).fiberChartedSpace (by simp) PUnit.unit
     ∃ e : MapFiber (fun _ : P ↦ PUnit.unit.{1}) PUnit.unit
       ≃ₘ⟮𝓘(ℝ, Fin (finrank ℝ E - finrank ℝ PUnit.{1}) → ℝ), I⟯ P, ∀ p, e p = p.val := by
-  let := (isSubmersion_const_punit I P).fiberChartedSpace PUnit.unit
+  let := (isSubmersion_const_punit I P).fiberChartedSpace (by simp) PUnit.unit
   exact (isSmoothEmbedding_coe_regularFiber (by simp) (isSubmersion_const_punit I P).contMDiff _
     _).exists_diffeomorph_of_range_eq .id
       (by simp [Subtype.range_coe_subtype])
