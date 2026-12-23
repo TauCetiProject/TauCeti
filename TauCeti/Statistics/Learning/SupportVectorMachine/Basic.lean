@@ -440,8 +440,8 @@ theorem svmObjective_svm_add_mul_norm_sub_sq_le (hlam : 0 < lam) (S : ι → X �
   rw [svm_eq_kernelExpansion hlam S hα hmax, svmObjective_kernelExpansion hlam S hα hmax]
   linarith
 
-/-- The machine satisfies `λ ‖svm H λ S‖² ≤ 1`: for `λ > 0` its objective is at most the
-objective of `0`, which is at most `1`. -/
+/-- For every `λ`, the machine satisfies `λ ‖svm H λ S‖² ≤ 1`. This is trivial for `λ ≤ 0`; for
+`λ > 0` it bounds the norm of the machine by `λ^(-1/2)`. -/
 theorem mul_norm_svm_sq_le_one (S : ι → X × Bool) : lam * ‖svm H lam S‖ ^ 2 ≤ 1 := by
   rcases le_or_gt lam 0 with hlam | hlam
   · nlinarith [sq_nonneg ‖svm H lam S‖]

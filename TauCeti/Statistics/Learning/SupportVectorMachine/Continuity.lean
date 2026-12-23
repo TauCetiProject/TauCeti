@@ -59,21 +59,30 @@ private theorem abs_svmObjective_sub_svmObjective_le (lam : ℝ) {S S' : ι → 
     |svmObjective H lam S g - svmObjective H lam S' g| ≤
       ‖g‖ * ((∑ i, ‖RKHS.kerFun H (S i).1 1 - RKHS.kerFun H (S' i).1 1‖) /
         Fintype.card ι) := by
-  rw [svmObjective_def, svmObjective_def, add_sub_add_right_eq_sub, ← sub_div,
-    ← Finset.sum_sub_distrib, mul_div_assoc', Finset.mul_sum, abs_div, Nat.abs_cast]
+  -- The regularization terms cancel, leaving an average of differences of hinge terms.
+  have e : svmObjective H lam S g - svmObjective H lam S' g =
+      (∑ i, (max 0 (1 - labelSign (S i).2 * g (S i).1) -
+        max 0 (1 - labelSign (S' i).2 * g (S' i).1))) / Fintype.card ι := by
+    simp only [svmObjective_def, Finset.sum_sub_distrib]
+    ring
+  -- Each hinge difference is bounded by `‖g‖ ‖K(·, xᵢ) - K(·, x'ᵢ)‖`.
+  have hterm (i : ι) : |max 0 (1 - labelSign (S i).2 * g (S i).1) -
+      max 0 (1 - labelSign (S' i).2 * g (S' i).1)| ≤
+        ‖g‖ * ‖RKHS.kerFun H (S i).1 1 - RKHS.kerFun H (S' i).1 1‖ := by
+    rw [hlab i, max_comm 0, max_comm 0]
+    refine (abs_max_sub_max_le_abs _ _ _).trans ?_
+    have hg : g (S i).1 - g (S' i).1 =
+        inner ℝ g (RKHS.kerFun H (S i).1 1 - RKHS.kerFun H (S' i).1 1) := by
+      simp [inner_sub_right, RKHS.inner_kerFun]
+    calc |1 - labelSign (S' i).2 * g (S i).1 - (1 - labelSign (S' i).2 * g (S' i).1)|
+        = |g (S i).1 - g (S' i).1| := by
+          rw [show 1 - labelSign (S' i).2 * g (S i).1 - (1 - labelSign (S' i).2 * g (S' i).1) =
+            -(labelSign (S' i).2 * (g (S i).1 - g (S' i).1)) by ring]
+          simp [abs_mul, abs_labelSign]
+      _ ≤ _ := hg ▸ abs_real_inner_le_norm _ _
+  rw [e, abs_div, Nat.abs_cast, mul_div_assoc', Finset.mul_sum]
   gcongr
-  refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ ↦ ?_)
-  rw [hlab i, max_comm 0, max_comm 0]
-  refine (abs_max_sub_max_le_abs _ _ _).trans ?_
-  have hg : g (S i).1 - g (S' i).1 =
-      inner ℝ g (RKHS.kerFun H (S i).1 1 - RKHS.kerFun H (S' i).1 1) := by
-    simp [inner_sub_right, RKHS.inner_kerFun]
-  calc |1 - labelSign (S' i).2 * g (S i).1 - (1 - labelSign (S' i).2 * g (S' i).1)|
-      = |g (S i).1 - g (S' i).1| := by
-        rw [show 1 - labelSign (S' i).2 * g (S i).1 - (1 - labelSign (S' i).2 * g (S' i).1) =
-          -(labelSign (S' i).2 * (g (S i).1 - g (S' i).1)) by ring, abs_neg, abs_mul,
-          abs_labelSign, one_mul]
-    _ ≤ _ := hg ▸ abs_real_inner_le_norm _ _
+  exact (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ ↦ hterm i)
 
 /-- For `λ > 0`, the machine satisfies `‖svm H λ S‖ √λ ≤ 1`. -/
 private theorem norm_svm_mul_sqrt_le_one (hlam : 0 < lam) (S : ι → X × Bool) :
