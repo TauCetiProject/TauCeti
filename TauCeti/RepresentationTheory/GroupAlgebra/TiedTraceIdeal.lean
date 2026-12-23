@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.MvPolynomial.PiEval
 public import TauCeti.LinearAlgebra.Matrix.Trace.Subalgebra
 public import TauCeti.RepresentationTheory.GroupAlgebra.TraceIdeal
 
@@ -32,8 +33,8 @@ trace ideals and Ribet elements available for `𝕋[X_j]`.
 ## Main definitions
 
 * `TauCeti.tiedTraceIdeal hρ m γ φ H`: the ideal of tied traces in `MvPolynomial J 𝕋`.
-* `TauCeti.mvPolynomialEval J 𝕋`: polynomials over `𝕋` as families of polynomials over `K`.
-* `TauCeti.tiedTraceModule hρ m γ φ H`: the image of the tied trace ideal under it.
+* `TauCeti.tiedTraceModule hρ m γ φ H`: the image of the tied trace ideal under
+  `TauCeti.mvPolynomialEval`.
 
 ## Main results
 
@@ -60,40 +61,6 @@ noncomputable section
 open Polynomial
 
 namespace TauCeti
-
-section Eval
-
-variable {R K S : Type*} [CommSemiring R] [CommSemiring K] [Algebra R K] (J : Type*)
-  (𝕋 : Subalgebra R (S → K))
-
-/-- A polynomial with coefficients in an algebra `𝕋` of functions `S → K`, read as a family of
-polynomials over `K` indexed by `S`: evaluate the coefficients at each `x : S`. -/
-def mvPolynomialEval : MvPolynomial J 𝕋 →ₐ[R] S → MvPolynomial J K :=
-  AlgHom.pi fun x ↦ MvPolynomial.mapAlgHom ((Pi.evalAlgHom R (fun _ : S ↦ K) x).comp 𝕋.val)
-
-variable {J 𝕋}
-
-/-- `mvPolynomialEval J 𝕋 F` at `x` is `F` with its coefficients evaluated at `x`. -/
-theorem mvPolynomialEval_apply (F : MvPolynomial J 𝕋) (x : S) :
-    mvPolynomialEval J 𝕋 F x =
-      MvPolynomial.map ((Pi.evalRingHom (fun _ : S ↦ K) x).comp 𝕋.val.toRingHom) F := by
-  rfl
-
-/-- `mvPolynomialEval` sends the constant polynomial `a ∈ 𝕋` to the constants `a x`. -/
-@[simp]
-theorem mvPolynomialEval_C (a : 𝕋) :
-    mvPolynomialEval J 𝕋 (MvPolynomial.C a) = fun x ↦ MvPolynomial.C (a.val x) := by
-  funext x
-  simp [mvPolynomialEval_apply]
-
-/-- `mvPolynomialEval` sends the variable `X j` to the constant family `X j`. -/
-@[simp]
-theorem mvPolynomialEval_X (j : J) :
-    mvPolynomialEval J 𝕋 (MvPolynomial.X j) = fun _ ↦ MvPolynomial.X j := by
-  funext x
-  simp [mvPolynomialEval_apply]
-
-end Eval
 
 variable {R K S n G J : Type*} [CommRing R] [CommRing K] [Algebra R K] [Fintype n] [DecidableEq n]
   [Monoid G] {𝕋 : Subalgebra R (S → K)} {ρ : S → G →* Matrix n n K}
