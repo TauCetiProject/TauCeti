@@ -24,7 +24,8 @@ the sum over the set partitions `P` of `Fin n`, and `κ₀ = 0`. Everything is f
 sequence in a commutative ring, with `μ 0 = 1` where the inversion needs it.
 
 Over a `ℚ`-algebra the relation between the exponential generating functions is
-`egf μ = exp (egf κ)`, and the inversion is `egf κ = log (egf μ)`, the compositional formula
+`egf μ = exp (egf κ)`, and the inversion is `egf κ = logOf (egf μ)`, where `PowerSeries.logOf F` is
+the series `log (1 + X)` evaluated at `F - 1`. It is the compositional formula
 `TauCeti.egf_sum_finpartition_eq_subst` for the outer series `log (1 + X)`. The two sides of each
 identity of sequences are polynomials with integer coefficients in the entries of the sequences, so
 the identity holds over `ℤ[x₀, x₁, …]`, which embeds in `ℚ[x₀, x₁, …]`, and therefore over every
@@ -39,7 +40,7 @@ set partitions, so the formula is also a Möbius inversion.
 * `TauCeti.cumulantSeq_eq_sum_Icc`: the formula for `cumulantSeq μ n` grouped by the number of
   blocks.
 * `TauCeti.cumulantSeq_eq_sum_mu`: the formula with the Möbius function of the partition lattice.
-* `TauCeti.egf_cumulantSeq`: `egf (cumulantSeq μ) = log (egf μ)` for `μ 0 = 1`.
+* `TauCeti.egf_cumulantSeq`: `egf (cumulantSeq μ) = logOf (egf μ)` for `μ 0 = 1`.
 * `TauCeti.egf_eq_subst_exp_iff_eq_cumulantSeq`: `egf μ = exp (egf κ)` if and only if
   `κ = cumulantSeq μ`, for `μ 0 = 1` and `κ 0 = 0`.
 * `TauCeti.blockProductSum_cumulantSeq`, `TauCeti.cumulantSeq_blockProductSum`,
@@ -84,12 +85,6 @@ theorem cumulantSeq_of_ne_zero (μ : ℕ → R) {n : ℕ} (hn : n ≠ 0) :
       (-1) ^ (#P.parts - 1) * ((#P.parts - 1)! : R) * ∏ B ∈ P.parts, μ #B :=
   ite_eq_right hn
 
-/-- A partition of `Fin n` with `n ≠ 0` has a block. -/
-private theorem card_parts_ne_zero {n : ℕ} (hn : n ≠ 0)
-    (P : Finpartition (univ : Finset (Fin n))) : #P.parts ≠ 0 := by
-  have : NeZero n := ⟨hn⟩
-  exact (card_pos.2 (P.parts_nonempty univ_nonempty.ne_empty)).ne'
-
 /-- **The cumulants by number of blocks**: for `n ≠ 0`,
 `κₙ = ∑_{k=1}^n (-1) ^ (k - 1) (k - 1)! ∑_P ∏_{B ∈ P} μ_{|B|}`, where `P` runs over the partitions
 of `Fin n` into `k` blocks. The inner sum is the partial Bell polynomial `B_{n,k}(μ₁, μ₂, …)`. -/
@@ -104,7 +99,9 @@ theorem cumulantSeq_eq_sum_Icc (μ : ℕ → R) {n : ℕ} (hn : n ≠ 0) :
   · exact mem_range.2 (Nat.lt_succ_of_le (mem_Icc.1 hk).2)
   · -- Only `k = 0` is left, and a partition of a nonempty set has a block.
     obtain rfl : k = 0 := by simp_all
-    rw [filter_eq_empty_iff.2 fun P _ => card_parts_ne_zero hn P, sum_empty, mul_zero]
+    have : NeZero n := ⟨hn⟩
+    rw [filter_eq_empty_iff.2 fun P _ => (P.parts_nonempty univ_nonempty.ne_empty).card_pos.ne',
+      sum_empty, mul_zero]
 
 /-- **The Möbius form of the cumulants**: for `n ≠ 0`, `κₙ` is the sum, over the set partitions
 `P` of `Fin n`, of `μ(P, ⊤) ∏_{B ∈ P} μ_{|B|}`, with the Möbius function of the lattice of set
@@ -147,9 +144,10 @@ theorem egf_cumulantSeq (μ : ℕ → R) (hμ : μ 0 = 1) :
   ext n
   rcases eq_or_ne n 0 with rfl | hn
   · simp
-  · rw [cumulantSeq_of_ne_zero μ hn]
+  · have : NeZero n := ⟨hn⟩
+    rw [cumulantSeq_of_ne_zero μ hn]
     refine sum_congr rfl fun P _ => ?_
-    rw [ite_eq_right (card_parts_ne_zero hn P)]
+    rw [ite_eq_right (P.parts_nonempty univ_nonempty.ne_empty).card_pos.ne']
     congr 1
     exact prod_congr rfl fun B hB => by
       rw [Function.update_of_ne (card_pos.2 (P.nonempty_of_mem_parts hB)).ne']

@@ -381,10 +381,19 @@ theorem _root_.Finset.sum_finpartition_mul_prod_eq_factorial_mul_coeff_subst [Co
       (#s)! * coeff #s ((egf f).subst (egf g)) := by
   rw [sum_finpartition_eq_sum_range_card_parts, coeff_subst_eq_sum_range _ (by simp [hg]), mul_sum]
   refine sum_congr rfl fun k _ => ?_
-  rw [smul_eq_mul, mul_left_comm, factorial_card_mul_coeff_egf_pow s g hg, coeff_egf,
-    mul_right_comm, ← mul_assoc, Nat.algebraMap_one_div_mul_natCast_factorial, one_mul, mul_comm,
-    mul_sum]
-  exact sum_congr rfl fun P hP => by rw [(mem_filter.1 hP).2]
+  calc ∑ P : Finpartition s with #P.parts = k, f #P.parts * ∏ B ∈ P.parts, g #B
+      = f k * ∑ P : Finpartition s with #P.parts = k, ∏ B ∈ P.parts, g #B := by
+        rw [mul_sum]
+        exact sum_congr rfl fun P hP => by rw [(mem_filter.1 hP).2]
+    _ = algebraMap ℚ R (1 / k !) * k ! *
+          (f k * ∑ P : Finpartition s with #P.parts = k, ∏ B ∈ P.parts, g #B) := by
+        rw [Nat.algebraMap_one_div_mul_natCast_factorial, one_mul]
+    _ = algebraMap ℚ R (1 / k !) * f k * ((#s)! * coeff #s (egf g ^ k)) := by
+        rw [factorial_card_mul_coeff_egf_pow s g hg]
+        ring
+    _ = (#s)! * (coeff k (egf f) • coeff #s (egf g ^ k)) := by
+        rw [coeff_egf, smul_eq_mul]
+        ring
 
 /-- **The compositional formula** (Stanley, *Enumerative Combinatorics*, vol. 2, Theorem 5.1.4). If
 `g 0 = 0`, the exponential generating function of the sums, over the set partitions `P` of `Fin n`,
