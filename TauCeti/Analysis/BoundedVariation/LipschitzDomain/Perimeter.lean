@@ -19,18 +19,18 @@ import TauCeti.MeasureTheory.Function.LocallyIntegrable
 /-!
 # The perimeter of a Lipschitz domain
 
-Let `Ω` be a Lipschitz domain in a finite-dimensional real inner product space `F` of dimension
-`n ≥ 2`, and write `Hⁿ⁻¹ = μHE[n - 1]` for the normalized `(n - 1)`-dimensional Euclidean
-Hausdorff measure. The perimeter of `Ω`, the total variation of its indicator, is the Hausdorff
-measure of its topological frontier:
+Let `Ω` be a Lipschitz domain in a finite-dimensional real inner product space `F` of dimension `n`,
+and write `Hⁿ⁻¹ = μHE[n - 1]` for the normalized `(n - 1)`-dimensional Euclidean Hausdorff measure.
+For `n ≥ 2` the perimeter of `Ω`, the total variation of its indicator, is the Hausdorff measure of
+its topological frontier:
 
 `P(Ω; U) = Hⁿ⁻¹(frontier Ω ∩ U)` for every open `U`, and `P(Ω) = Hⁿ⁻¹(frontier Ω)`
 
 (`Set.IsLipschitzDomain.perimeter_eq_euclideanHausdorffMeasure_frontier_inter`,
-`Set.IsLipschitzDomain.perimeter_eq_euclideanHausdorffMeasure_frontier`). Neither boundedness nor
-a uniform Lipschitz constant is assumed, and for unbounded `Ω` both sides may be infinite. So the
-surface area of a Lipschitz domain, defined measure-theoretically as its perimeter, is the
-Hausdorff area of its boundary, and `Hⁿ⁻¹`-almost every frontier point lies in the reduced
+`Set.IsLipschitzDomain.perimeter_eq_euclideanHausdorffMeasure_frontier`). Neither boundedness nor a
+uniform Lipschitz constant is assumed, and for unbounded `Ω` both sides may be infinite. So the
+surface area of a Lipschitz domain, defined measure-theoretically as its perimeter, is the Hausdorff
+area of its boundary. In every dimension `Hⁿ⁻¹`-almost every frontier point lies in the reduced
 boundary (`Set.IsLipschitzDomain.frontier_inter_ae_eq_reducedBoundary`). The frontier has locally
 finite `Hⁿ⁻¹`-measure (`Set.IsLipschitzDomain.euclideanHausdorffMeasure_frontier_inter_lt_top` in
 `TauCeti.Analysis.Sobolev.LipschitzDomain.SurfaceMeasure.Basic`), so a bounded Lipschitz domain has
@@ -61,7 +61,7 @@ The proof combines three facts, as for convex sets in
 * `Set.IsLipschitzDomain.perimeter_eq_euclideanHausdorffMeasure_frontier`:
   `P(Ω) = Hⁿ⁻¹(frontier Ω)`.
 * `Set.IsLipschitzDomain.frontier_inter_ae_eq_reducedBoundary`: up to an `Hⁿ⁻¹`-null set, the
-  frontier is the reduced boundary.
+  frontier is the reduced boundary, in every dimension.
 * `Set.IsLipschitzDomain.perimeter_lt_top`: a bounded Lipschitz domain has finite perimeter.
 
 ## References
@@ -99,14 +99,14 @@ theorem exists_opens_totalVariationOn_indicator_ne_top (hΩ : Ω.IsLipschitzDoma
       (fun L hL _ ↦ (hΩ.euclideanHausdorffMeasure_frontier_inter_lt_top hL).ne) hK
       (subset_univ K)
 
-/-- **Almost every frontier point of a Lipschitz domain is a reduced-boundary point.** In dimension
-`n ≥ 2`, for every open `U` the part in `U` of the frontier of a Lipschitz domain `Ω` and the
-reduced boundary of `Ω` in `U` agree up to an `Hⁿ⁻¹`-null set. -/
-theorem frontier_inter_ae_eq_reducedBoundary (hn : 2 ≤ finrank ℝ F) (hΩ : Ω.IsLipschitzDomain E)
+/-- **Almost every frontier point of a Lipschitz domain is a reduced-boundary point.** For every
+open `U` the part in `U` of the frontier of a Lipschitz domain `Ω` and the reduced boundary of `Ω`
+in `U` agree up to an `Hⁿ⁻¹`-null set. -/
+theorem frontier_inter_ae_eq_reducedBoundary (hΩ : Ω.IsLipschitzDomain E)
     (U : Opens F) :
     (frontier Ω ∩ U : Set F) =ᵐ[μHE[finrank ℝ F - 1]] reducedBoundary μ U Ω := by
   simpa only [hΩ.essentialBoundary_eq_frontier] using
-    essentialBoundary_inter_ae_eq_reducedBoundary hn
+    essentialBoundary_inter_ae_eq_reducedBoundary
       (locallyIntegrableOn_indicator_const (μ := μ)
         hΩ.isOpen.measurableSet.nullMeasurableSet 1)
       fun _ hK _ ↦ hΩ.exists_opens_totalVariationOn_indicator_ne_top hK
@@ -120,7 +120,7 @@ theorem perimeter_eq_euclideanHausdorffMeasure_frontier_inter (hn : 2 ≤ finran
   rw [perimeter_eq_euclideanHausdorffMeasure_reducedBoundary hn
       (locallyIntegrableOn_indicator_const hΩ.isOpen.measurableSet.nullMeasurableSet 1)
       fun _ hK _ ↦ hΩ.exists_opens_totalVariationOn_indicator_ne_top hK,
-    ← measure_congr (hΩ.frontier_inter_ae_eq_reducedBoundary hn U)]
+    ← measure_congr (hΩ.frontier_inter_ae_eq_reducedBoundary U)]
 
 /-- **The perimeter of a Lipschitz domain is the Hausdorff measure of its frontier.** In dimension
 `n ≥ 2`, a Lipschitz domain `Ω` has `P(Ω) = Hⁿ⁻¹(frontier Ω)`: its surface area, defined as its

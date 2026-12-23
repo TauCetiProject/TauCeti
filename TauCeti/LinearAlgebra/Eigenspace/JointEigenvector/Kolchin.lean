@@ -11,7 +11,9 @@ import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Exists
 import TauCeti.LinearAlgebra.Trace.Nondegenerate
 import TauCeti.RepresentationTheory.BaseChange
+import TauCeti.RepresentationTheory.Intertwining.Unipotent
 import TauCeti.RepresentationTheory.Irreducible
+import TauCeti.RepresentationTheory.Subrepresentation
 
 /-!
 # Kolchin's common fixed vector theorem
@@ -65,21 +67,8 @@ private theorem _root_.Representation.exists_common_fixed_vector_of_isUnipotent_
   have : Nontrivial S.toSubmodule := Submodule.nontrivial_iff_ne_bot.mpr hSne
   have hsurjective :=
     _root_.Representation.asAlgebraHom_surjective_of_isIrreducible S.toRepresentation hSirr
-  have hSUnipotent (g : G) : IsNilpotent (S.toRepresentation g - 1) := by
-    have hρ : Set.MapsTo (ρ g) S.toSubmodule S.toSubmodule :=
-      S.apply_mem_toSubmodule g
-    have h1 : Set.MapsTo (1 : Module.End K V) S.toSubmodule S.toSubmodule :=
-      fun _ hx ↦ hx
-    have hsub : Set.MapsTo ((ρ g : Module.End K V) - (1 : Module.End K V))
-        S.toSubmodule S.toSubmodule :=
-      fun _ hx ↦ S.toSubmodule.sub_mem (hρ hx) (h1 hx)
-    have hrestrict := Module.End.isNilpotent.restrict hsub (hunipotent g)
-    rw [Subrepresentation.toRepresentation_apply]
-    have hone : (1 : Module.End K S.toSubmodule) =
-        (1 : Module.End K V).restrict h1 := by
-      simpa using (LinearMap.restrict_smul_one (p := S.toSubmodule) (1 : K)).symm
-    rw [hone, LinearMap.restrict_sub hρ h1 hsub]
-    exact hrestrict
+  have hSUnipotent (g : G) : IsNilpotent (S.toRepresentation g - 1) :=
+    S.subtype.isNilpotent_sub_one_of_injective S.subtype_injective (hunipotent g)
   have htrace (g : G) :
       LinearMap.trace K S.toSubmodule (S.toRepresentation g) =
         (Module.finrank K S.toSubmodule : K) := by
