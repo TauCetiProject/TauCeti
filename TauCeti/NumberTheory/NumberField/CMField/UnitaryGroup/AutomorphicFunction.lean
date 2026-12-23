@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Algebra.Group.Subgroup
 public import Mathlib.Topology.Algebra.Group.Units
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
 public import TauCeti.RepresentationTheory.BoundedContinuousFunction
@@ -24,12 +23,28 @@ has a level contained in the standard compact open subgroup.
 This is the underlying space in which one imposes a convolution eigencondition
 to define automorphic forms of a prescribed archimedean type.
 
+More loosely, a function on the adelic unitary group is automorphic
+(`TauCeti.FramedHermitianSpace.IsAutomorphicFunction`) if it is continuous and
+invariant under the rational points, with no level, smoothness or growth condition;
+bounded automorphic functions are automorphic
+(`TauCeti.FramedHermitianSpace.BoundedAutomorphicFunction.isAutomorphicFunction`).
+Constants are automorphic, and so are continuous functions of one or two automorphic functions
+(`TauCeti.FramedHermitianSpace.IsAutomorphicFunction.map`,
+`TauCeti.FramedHermitianSpace.IsAutomorphicFunction.map₂`), such as sums and products.
+
 The definition follows [ShortProof], grh-lean (https://github.com/lsernau/grh-lean),
 commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
 `grh/src/Lib/Adelic/AutomorphicForms/Basic.lean`
 (`New.Space.IsAutomorphic`, the boundedness clause of `New.Space.IsForm`, and
 `New.Space.formRep`). The construction here uses bounded continuous functions and
 the subrepresentation of smooth vectors. No source code is copied.
+`TauCeti.FramedHermitianSpace.IsAutomorphicFunction` follows `New.Exchange.IsAutFunction` in
+`grh/src/Lib/SiegelWeil/SingularForms/CentreCoefficients.lean` of the same revision.
+Its closure under continuous operations (`IsAutomorphicFunction.map₂`) follows
+`New.Space.IsAutomorphic.map₂` and `New.Space.isAutomorphic_const` in
+`src/Lib/Adelic/AutomorphicForms/Basic.lean` of leanprover-community/riemann-hypothesis
+(https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0, which
+descends from grh-lean, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -101,6 +116,49 @@ theorem BoundedAutomorphicFunction.rationalPoint_mul (f : V.BoundedAutomorphicFu
     {γ : adelicUnitaryGroup E s} (hγ : γ ∈ V.rationalPoints) (g : adelicUnitaryGroup E s) :
     f (γ * g) = f g :=
   ((V.mem_boundedAutomorphicFunctions_iff f.val).1 f.property).1 γ hγ g
+
+/-- A function `f` on the adelic unitary group `G(s)` is **automorphic** for `V` if it is
+continuous and left invariant under the rational points `Γ_V`, that is a continuous function on
+`Γ_V \ G(s)`. No level, smoothness or growth condition is asked. -/
+structure IsAutomorphicFunction (V : FramedHermitianSpace E s) {X : Type*} [TopologicalSpace X]
+    (f : adelicUnitaryGroup E s → X) : Prop where
+  /-- An automorphic function is continuous. -/
+  continuous : Continuous f
+  /-- An automorphic function is left invariant under the rational points. -/
+  rationalPoint_mul ⦃γ : adelicUnitaryGroup E s⦄ : γ ∈ V.rationalPoints → ∀ g, f (γ * g) = f g
+
+/-- A bounded automorphic function is automorphic. -/
+theorem BoundedAutomorphicFunction.isAutomorphicFunction (f : V.BoundedAutomorphicFunction) :
+    V.IsAutomorphicFunction f :=
+  ⟨f.continuous, fun _ hγ ↦ f.rationalPoint_mul hγ⟩
+
+section Closure
+
+variable {X Y Z : Type*} [TopologicalSpace X] [TopologicalSpace Y] [TopologicalSpace Z]
+
+variable (V) in
+/-- Constant functions are automorphic. -/
+@[simp]
+theorem isAutomorphicFunction_const (x : X) :
+    V.IsAutomorphicFunction fun _ : adelicUnitaryGroup E s ↦ x :=
+  ⟨continuous_const, fun _ _ _ ↦ rfl⟩
+
+/-- A continuous function of the values of an automorphic function is automorphic. -/
+theorem IsAutomorphicFunction.map {f : adelicUnitaryGroup E s → X}
+    (hf : V.IsAutomorphicFunction f) {φ : X → Y} (hφ : Continuous φ) :
+    V.IsAutomorphicFunction fun g ↦ φ (f g) :=
+  ⟨hφ.comp hf.continuous, fun _ hγ g ↦ congrArg φ (hf.rationalPoint_mul hγ g)⟩
+
+/-- A continuous function of the values of two automorphic functions, such as their sum or their
+product, is automorphic. -/
+theorem IsAutomorphicFunction.map₂ {f : adelicUnitaryGroup E s → X}
+    {f' : adelicUnitaryGroup E s → Y} (hf : V.IsAutomorphicFunction f)
+    (hf' : V.IsAutomorphicFunction f') {φ : X → Y → Z} (hφ : Continuous (Function.uncurry φ)) :
+    V.IsAutomorphicFunction fun g ↦ φ (f g) (f' g) :=
+  ⟨hφ.comp (hf.continuous.prodMk hf'.continuous), fun _ hγ g ↦
+    congrArg₂ φ (hf.rationalPoint_mul hγ g) (hf'.rationalPoint_mul hγ g)⟩
+
+end Closure
 
 /-- Every bounded automorphic function is fixed by an open finite subgroup. -/
 theorem BoundedAutomorphicFunction.exists_openSubgroup (f : V.BoundedAutomorphicFunction) :
@@ -182,10 +240,37 @@ theorem BoundedAutomorphicFunction.coe_ofFunction (f : adelicUnitaryGroup E s �
     (BoundedAutomorphicFunction.ofFunction V f hf C hC hΓ K hK :
       adelicUnitaryGroup E s →ᵇ ℂ) = ofNormedAddCommGroup f hf C hC := (rfl)
 
+variable {V} in
+/-- The right translate `F(· x)` of a bounded automorphic function `F` by `x ∈ G_∞(s)`. -/
+def BoundedAutomorphicFunction.translateInfinite (F : V.BoundedAutomorphicFunction)
+    (x : infiniteAdelicUnitaryGroup E s) : V.BoundedAutomorphicFunction :=
+  .ofFunction V (fun g ↦ F (g * adelicUnitaryGroup.ofInfinite E s x))
+    (F.continuous.comp (continuous_mul_const _)) ‖F.val‖ (fun _ ↦ F.val.norm_coe_le_norm _)
+    (fun γ hγ g ↦ by simpa only [mul_assoc] using F.rationalPoint_mul hγ _)
+    F.exists_openSubgroup.choose fun k hk g ↦ by
+      simpa only [mul_assoc, adelicUnitaryGroup.ofInfinite_mul_ofFinite] using
+        F.exists_openSubgroup.choose_spec k hk (g * adelicUnitaryGroup.ofInfinite E s x)
+
+variable {V} in
+/-- The right translate of `F` by `x ∈ G_∞(s)` is the function `g ↦ F(g x)`. -/
+@[simp]
+theorem BoundedAutomorphicFunction.coe_translateInfinite (F : V.BoundedAutomorphicFunction)
+    (x : infiniteAdelicUnitaryGroup E s) :
+    ⇑(F.translateInfinite x) = fun g ↦ F (g * adelicUnitaryGroup.ofInfinite E s x) := by
+  rw [translateInfinite, coe_ofFunction, coe_ofNormedAddCommGroup]
+
 /-- Bounded automorphic functions of level `K` are the `K`-fixed vectors. -/
 def boundedAutomorphicFunctionsOfLevel (K : Subgroup (finiteAdelicUnitaryGroup E ι)) :
     Submodule ℂ V.BoundedAutomorphicFunction :=
   Representation.invariants (V.boundedAutomorphicRepresentation.comp K.subtype)
+
+/-- The bounded automorphic functions of level `K` are the invariants of `K` acting by right
+translation. -/
+theorem boundedAutomorphicFunctionsOfLevel_eq_invariants
+    (K : Subgroup (finiteAdelicUnitaryGroup E ι)) :
+    V.boundedAutomorphicFunctionsOfLevel K =
+      Representation.invariants (V.boundedAutomorphicRepresentation.comp K.subtype) :=
+  (rfl)
 
 /-- The level condition is pointwise right invariance. -/
 @[simp]

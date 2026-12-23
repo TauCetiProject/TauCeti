@@ -12,6 +12,8 @@ public import TauCeti.Analysis.Calculus.ContDiff.Integrable
 public import TauCeti.Analysis.Convolution.Basic
 
 import Mathlib.Analysis.Calculus.LineDeriv.Basic
+import Mathlib.Topology.MetricSpace.Thickening
+import TauCeti.MeasureTheory.Function.Holder
 
 /-!
 # Smoothness of convolutions with dominated kernels
@@ -37,6 +39,10 @@ The iterated derivative of `f ⋆[L, μ] g` is a convolution against the iterate
 for the bilinear map `L_n` sending `(a, B)` to the multilinear map `m ↦ L a (B m)`
 (`ContinuousLinearMap.compContinuousMultilinearMapL` composed with `L`).
 
+For an integrable left kernel `f` with compact support, the right factor `g` can be differentiated
+under the integral whenever open sets are measurable. At each point, continuity bounds the
+derivatives of `g` on a neighbourhood of the translated support of `f`.
+
 For a compactly supported `C^N` factor,
 `HasCompactSupport.iteratedFDeriv_convolution_right` computes the `n`-th derivative for `n ≤ N`
 on that factor, without a domination assumption, and
@@ -57,7 +63,9 @@ records two bounds that need no regularity of the mollified function `u`. One-si
 forward differences of `u` in a direction pass to the directional derivative of `ρ ⋆ u`: this is
 how a nonsmooth subsolution of a Hamilton–Jacobi inequality, such as a Hopf–Lax function, becomes
 a smooth one. And a bounded `u` has a mollification with bounded derivatives of every order the
-kernel allows, hence Lipschitz.
+kernel allows, hence Lipschitz. A `C^n` compactly supported kernel also smooths a function that is
+only locally integrable on an open set, at the points whose reflected translates of the support of
+the kernel lie in that set.
 
 ## Main declarations
 
@@ -68,6 +76,9 @@ kernel allows, hence Lipschitz.
   `MeasureTheory.contDiff_convolution_left_of_dominated`: `f ⋆ g` is `C^N` when the smooth factor
   is.
 * `MeasureTheory.iteratedFDeriv_convolution_left_of_dominated`: `D^n (f ⋆ g) = D^n f ⋆ g`.
+* `HasCompactSupport.hasFDerivAt_convolution_right_of_integrable`,
+  `HasCompactSupport.iteratedFDeriv_convolution_right_of_integrable`: derivatives on the right
+  for an integrable, compactly supported left kernel.
 * `HasCompactSupport.iteratedFDeriv_convolution_right`,
   `HasCompactSupport.iteratedFDeriv_convolution_left`: `D^n (f ⋆ g) = f ⋆ D^n g` for compactly
   supported `C^N` `g`, respectively `D^n (f ⋆ g) = D^n f ⋆ g` for compactly supported `C^N` `f`,
@@ -96,6 +107,11 @@ kernel allows, hence Lipschitz.
   `M * ∫ ‖Dⁿρ‖`.
 * `HasCompactSupport.lipschitzWith_convolution_left`: so it is Lipschitz with constant
   `M * ∫ ‖Dρ‖`.
+* `HasCompactSupport.contDiffAt_convolution_left_of_locallyIntegrableOn`: a `C^n` compactly
+  supported `f` smooths a function `g` locally integrable on an open `U` containing
+  `x - tsupport f`: `f ⋆ g` is `C^n` at `x`.
+* `ContDiff.contDiffAt_convolution_left_of_locallyIntegrableOn`: its case of a real `C^n` kernel
+  supported in `closedBall 0 r`, at every `x` with `closedBall x r ⊆ U`.
 -/
 
 public section
@@ -201,6 +217,63 @@ private theorem iteratedFDeriv_convolution_right_of_hasFDerivAt
       compContinuousMultilinearMapL_apply, ContinuousLinearMap.precompR_apply,
       ContinuousLinearMap.compL_apply, ContinuousLinearMap.compContinuousMultilinearMap_coe]
 
+section
+
+variable [NormedAddCommGroup G] [NormedSpace 𝕜 G] [OpensMeasurableSpace G]
+
+/-- Differentiate the right factor of a convolution against an integrable, compactly supported
+left kernel. Only values of the derivative near the translated support enter the bound, so the
+measure need not be translation invariant. -/
+theorem _root_.HasCompactSupport.hasFDerivAt_convolution_right_of_integrable
+    (hcf : HasCompactSupport f) (hf : Integrable f μ) (hg : ContDiff 𝕜 1 g) (x₀ : G) :
+    HasFDerivAt (f ⋆[L, μ] g) ((f ⋆[L.precompR G, μ] fderiv 𝕜 g) x₀) x₀ := by
+  have hc := hg.continuous_fderiv one_ne_zero
+  have hK := hcf.isCompact.image ((continuous_const (y := x₀)).sub continuous_id)
+  obtain ⟨C, hC⟩ := hK.exists_bound_of_continuousOn hc.continuousOn
+  obtain ⟨δ, hδ, hsub⟩ := hK.exists_thickening_subset_open
+    (isOpen_lt hc.norm (continuous_const (y := C + 1))) fun y hy ↦ (hC y hy).trans_lt
+      (lt_add_one C)
+  have hz : ∀ᵐ t ∂μ, t ∉ tsupport f → f t = 0 :=
+    .of_forall fun _ ↦ image_eq_zero_of_notMem_tsupport
+  have hi (x : G) := L.integrable_of_bilin_of_continuousOn hf.integrableOn hcf.isCompact hz
+    (hg.continuous.comp ((continuous_const (y := x)).sub continuous_id)).continuousOn
+  have hi' := (L.precompR G).integrable_of_bilin_of_continuousOn hf.integrableOn hcf.isCompact hz
+    (hc.comp ((continuous_const (y := x₀)).sub continuous_id)).continuousOn
+  refine hasFDerivAt_integral_of_dominated_of_fderiv_le (𝕜 := 𝕜)
+    (F := fun x t ↦ L (f t) (g (x - t)))
+    (F' := fun x t ↦ L.precompR G (f t) (fderiv 𝕜 g (x - t))) (ball_mem_nhds x₀ hδ)
+    (.of_forall fun x ↦ (hi x).aestronglyMeasurable) (hi x₀)
+    hi'.aestronglyMeasurable ?_
+    ((hf.norm.const_mul ‖L‖).mul_const (C + 1)) ?_
+  · filter_upwards with t x hx
+    by_cases ht : f t = 0
+    · simp [ht]
+    refine (opNorm_comp_le (L (f t)) (fderiv 𝕜 g (x - t))).trans ?_
+    refine (mul_le_mul_of_nonneg_right (L.le_opNorm _) (norm_nonneg _)).trans ?_
+    refine mul_le_mul_of_nonneg_left ?_ (by positivity)
+    exact le_of_lt (hsub (mem_thickening_iff.2
+      ⟨x₀ - t, mem_image_of_mem _ (subset_closure ht), by simpa using hx⟩))
+  · filter_upwards with t x _
+    apply (L (f t)).hasFDerivAt.comp x
+    simpa using! (hg.differentiable one_ne_zero (x - t)).hasFDerivAt.comp x
+      ((hasFDerivAt_id x).sub_const t)
+
+/-- For an integrable, compactly supported left kernel, all available derivatives of the
+right factor pass through convolution whenever open sets are measurable. -/
+theorem _root_.HasCompactSupport.iteratedFDeriv_convolution_right_of_integrable
+    (hcf : HasCompactSupport f) (hf : Integrable f μ) (hg : ContDiff 𝕜 N g)
+    {n : ℕ} (hn : n ≤ N) :
+    iteratedFDeriv 𝕜 n (f ⋆[L, μ] g) =
+      f ⋆[(compContinuousMultilinearMapL 𝕜 (fun _ : Fin n => G) E' F).comp L, μ]
+        iteratedFDeriv 𝕜 n g := by
+  apply iteratedFDeriv_convolution_right_of_hasFDerivAt L _ hn
+  intro k hk x
+  have hD : ContDiff 𝕜 1 (iteratedFDeriv 𝕜 k g) :=
+    hg.iteratedFDeriv_right (by rw [add_comm]; exact_mod_cast hk)
+  exact hcf.hasFDerivAt_convolution_right_of_integrable _ hf hD x
+
+end
+
 variable [NormedAddCommGroup G] [NormedSpace 𝕜 G] [BorelSpace G] [SFinite μ]
   [μ.IsAddLeftInvariant]
 
@@ -279,6 +352,19 @@ theorem _root_.HasCompactSupport.lipschitzWith_convolution_left_of_integrable [�
   rw [← convolution_flip]
   simpa only [opNorm_flip, mul_right_comm] using
     hcf.lipschitzWith_convolution_right_of_integrable L.flip hg hf
+
+omit [SFinite μ] in
+/-- **Smoothing a function locally integrable on an open set.** Let `f` be `C^n` with compact
+support and `g` locally integrable on the open set `U`. Then `f ⋆ g` is `C^n` at every point `x`
+such that `x - t ∈ U` for every `t` in the support of `f`: near `x` it only reads `g` on a compact
+subset of `U`. -/
+theorem _root_.HasCompactSupport.contDiffAt_convolution_left_of_locallyIntegrableOn
+    [μ.IsNegInvariant] [ProperSpace G] (hfc : HasCompactSupport f) {n : ℕ∞} (hf : ContDiff 𝕜 n f)
+    {U : Set G} (hU : IsOpen U) (hg : LocallyIntegrableOn g U μ) {x : G}
+    (hx : ∀ t ∈ tsupport f, x - t ∈ U) :
+    ContDiffAt 𝕜 n (f ⋆[L, μ] g) x := by
+  obtain ⟨δ, hw, heq⟩ := hfc.exists_convolution_eventuallyEq_indicator_cthickening L hU hg hx
+  exact (hfc.contDiff_convolution_left L hf hw).contDiffAt.congr_of_eventuallyEq heq
 
 end RCLike
 
@@ -545,6 +631,19 @@ theorem _root_.HasCompactSupport.lipschitzWith_convolution_left [IsFiniteMeasure
     ((hρc.contDiff_convolution_left (lsmul ℝ ℝ) hρ hu).differentiable one_ne_zero) fun x ↦ ?_
   rw [← NNReal.coe_le_coe, coe_nnNorm]
   exact (hρc.norm_fderiv_convolution_left_le hρ hu huM x).trans (Real.le_coe_toNNReal _)
+
+omit [SFinite μ] in
+/-- **Mollifying a function locally integrable on an open set.** Let `ρ` be `C^n` with support in
+`closedBall 0 r`, and `u` locally integrable on an open set `U`. At every `x` with
+`closedBall x r ⊆ U`, the convolution `ρ ⋆ u` is `C^n`: near `x` it only reads `u` on a compact
+subset of `U`. -/
+theorem _root_.ContDiff.contDiffAt_convolution_left_of_locallyIntegrableOn [ProperSpace G]
+    {n : ℕ∞} (hρ : ContDiff ℝ n ρ) {r : ℝ} (hρr : Function.support ρ ⊆ closedBall 0 r)
+    {U : Set G} (hU : IsOpen U) {u : G → E'} (hu : LocallyIntegrableOn u U μ) {x : G}
+    (hx : closedBall x r ⊆ U) : ContDiffAt ℝ n (ρ ⋆[lsmul ℝ ℝ, μ] u) x :=
+  (HasCompactSupport.intro (isCompact_closedBall 0 r) fun y hy ↦ by_contra fun h ↦ hy (hρr h)
+    ).contDiffAt_convolution_left_of_locallyIntegrableOn (lsmul ℝ ℝ) hρ hU hu fun t ht ↦
+    hx (by simpa [mem_closedBall_iff_norm] using closure_minimal hρr isClosed_closedBall ht)
 
 end Mollifier
 

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RepresentationTheory.Invariants
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ResidueLevel.Basic
 import TauCeti.RepresentationTheory.Intertwining.Transport
 import TauCeti.RepresentationTheory.Invariants

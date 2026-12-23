@@ -12,6 +12,7 @@ public import Mathlib.Probability.UniformOn
 import TauCeti.InformationTheory.CondExpPartitionEntropy.Kernel
 import TauCeti.InformationTheory.PartitionEntropy.Finite
 import TauCeti.InformationTheory.PartitionEntropy.Kernel
+import TauCeti.MeasureTheory.MeasurableSpace.FiniteLabels
 
 /-!
 # Entropy given the predecessor σ-algebra
@@ -88,9 +89,8 @@ theorem ofReal_log_le_measureEntropy_of_ae_condDistrib [StandardBorelSpace X] [N
     ENNReal.ofReal (log d) ≤ measureEntropy μ T := by
   -- The labels `P n` read the first `n` bits of the measurable injection `mapNatBool` into Cantor
   -- space, so they eventually separate the points of each fibre.
-  let P (n : ℕ) (x : X) : Fin n → Bool := fun k ↦ MeasurableSpace.mapNatBool X x k
-  have hP (n : ℕ) : Measurable (P n) := measurable_pi_iff.2 fun k ↦
-    (measurable_pi_apply (k : ℕ)).comp (MeasurableSpace.measurable_mapNatBool X)
+  let P := MeasurableSpace.mapNatBoolPrefix X
+  have hP := MeasurableSpace.measurable_mapNatBoolPrefix X
   have hlim : ∀ᵐ y ∂μ, Filter.liminf (fun n ↦ countablePartitionEntropy
       (condDistrib id T μ y) (P n)) Filter.atTop = ENNReal.ofReal (log d) := by
     filter_upwards [hK] with y ⟨s, hs, hy⟩
@@ -102,7 +102,9 @@ theorem ofReal_log_le_measureEntropy_of_ae_condDistrib [StandardBorelSpace X] [N
         by_contra! h
         exact hxx (MeasurableSpace.injective_mapNatBool X (funext h))
       filter_upwards [Filter.eventually_gt_atTop k] with n hn h
-      exact (hk (congrFun h ⟨k, hn⟩)).elim
+      have he := congrFun h ⟨k, hn⟩
+      simp only [P, MeasurableSpace.mapNatBoolPrefix_apply] at he
+      exact (hk he).elim
     have hev : ∀ᶠ n in Filter.atTop, Set.InjOn (P n) s :=
       ((Filter.eventually_all_finset s).2 fun x _ ↦ (Filter.eventually_all_finset s).2
         fun x' _ ↦ hpair x x').mono fun n hn x hx x' hx' h ↦ hn x hx x' hx' h

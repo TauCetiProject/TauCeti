@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.ContDiff.Basic
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Topology.MetricSpace.Holder
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
+import TauCeti.Analysis.Normed.Module.Ball.Rescale
 import TauCeti.Topology.MetricSpace.Holder
 
 /-!
@@ -35,6 +36,16 @@ its norm is `‖a‖ ^ i` times that of the `i`-th derivative of `f` at `x + a �
 (`TauCeti.iteratedFDeriv_comp_const_sub`). A Hölder bound on a set `t` for the `i`-th
 derivative of `f` transfers to the rescaled map on any set that rescaling maps into `t`
 (`HolderOnWith.iteratedFDeriv_comp_const_smul`).
+
+For a dilation `e z = δ z` with `δ ≥ 0`, if `g` is `r`-Hölder on `t` with constant `C`, then
+`y ↦ δ^k g (e y)` is `r`-Hölder with constant `C δ^{k+r}` on any set that `e` maps into `t`
+(`HolderOnWith.pow_smul_comp_dilation`). A bound `N` for `‖Dⁱf‖` on `t` gives the bound `δ^i N`
+for `‖Dⁱ(f ∘ e)‖` (`TauCeti.norm_iteratedFDeriv_comp_dilation_le`), and a Hölder bound with
+constant `C` for `Dⁱf` on `t` gives one with constant `δ^i C δ^r` for `Dⁱ(f ∘ e)`
+(`HolderOnWith.iteratedFDeriv_comp_dilation`), on any set that `e` maps into `t`. Conversely, a
+Hölder bound for an iterated derivative of `f ∘ e` on `e ⁻¹' s` gives one for that of `f` on `s`,
+at the cost of `δ⁻ⁱ δ⁻ʳ`
+(`HolderOnWith.iteratedFDeriv_of_comp_dilation`).
 -/
 
 public section
@@ -226,6 +237,74 @@ theorem iteratedFDeriv_comp_const_smul {f : E → F} {i : ℕ} {C r : ℝ≥0}
 end HolderOnWith
 
 end Rescaling
+
+section Dilation
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+
+open scoped NNReal
+
+/-- **Bounds under a dilation.** Let `e z = δ z` with `δ ≥ 0` map `s` into `t`. If the `i`-th
+derivative of `f` has norm at most `N` on `t`, then the `i`-th derivative of `f ∘ e` has norm at
+most `δ^i N` on `s`. No differentiability of `f` is needed. -/
+theorem TauCeti.norm_iteratedFDeriv_comp_dilation_le {f : E → F} {e : E → E} {δ : ℝ≥0}
+    (he : ∀ z, e z = (δ : ℝ) • z) {s t : Set E} (hst : Set.MapsTo e s t) {i : ℕ} {N : ℝ}
+    (hN : ∀ x ∈ t, ‖iteratedFDeriv ℝ i f x‖ ≤ N) (z : E) (hz : z ∈ s) :
+    ‖iteratedFDeriv ℝ i (f ∘ e) z‖ ≤ δ ^ i * N := by
+  have hfe : f ∘ e = fun z ↦ f ((δ : ℝ) • z) := funext fun z ↦ by simp [he]
+  rw [hfe, TauCeti.norm_iteratedFDeriv_comp_const_smul, Real.norm_of_nonneg δ.coe_nonneg]
+  gcongr
+  simpa [he] using hN _ (hst hz)
+
+namespace HolderOnWith
+
+/-- **Rescaled coefficients under a dilation.** Let `e z = δ z` with `δ ≥ 0` map `s` into `t`. If
+`g` is `r`-Hölder on `t` with constant `C` and `C δ^{k+r} ≤ M`, then `y ↦ δ^k g (e y)` is
+`r`-Hölder on `s` with constant `M`. -/
+theorem pow_smul_comp_dilation {g : E → F} {e : E → E} {δ : ℝ≥0} (he : ∀ z, e z = (δ : ℝ) • z)
+    {s t : Set E} (hst : Set.MapsTo e s t) {C r M : ℝ≥0} {k : ℕ} (hg : HolderOnWith C r g t)
+    (hM : C * δ ^ ((k : ℝ) + r) ≤ M) :
+    HolderOnWith M r (fun y ↦ (δ : ℝ) ^ k • g (e y)) s := by
+  have h := (hg.comp ((TauCeti.lipschitzWith_dilation he).holderWith.holderOnWith s) hst).smul
+    ((δ : ℝ) ^ k)
+  rw [mul_one] at h
+  refine h.mono_const (le_of_eq_of_le ?_ hM)
+  rw [nnNorm_pow, NNReal.nnNorm_eq, NNReal.rpow_add_of_nonneg _ (Nat.cast_nonneg k) r.coe_nonneg,
+    NNReal.rpow_natCast]
+  ring
+
+/-- **Hölder derivatives under a dilation.** Let `e z = δ z` with `δ ≥ 0` map `s` into `t`. If the
+`i`-th derivative of `f` is `r`-Hölder on `t` with constant `C`, then the `i`-th derivative of
+`f ∘ e` is `r`-Hölder on `s` with constant `δ^i C δ^r`. No differentiability of `f` is needed. -/
+theorem iteratedFDeriv_comp_dilation {f : E → F} {e : E → E} {δ : ℝ≥0}
+    (he : ∀ z, e z = (δ : ℝ) • z) {s t : Set E} (hst : Set.MapsTo e s t) {C r : ℝ≥0} {i : ℕ}
+    (hf : HolderOnWith C r (iteratedFDeriv ℝ i f) t) :
+    HolderOnWith (δ ^ i * (C * δ ^ (r : ℝ))) r (iteratedFDeriv ℝ i (f ∘ e)) s := by
+  have hfe : f ∘ e = fun z ↦ f ((δ : ℝ) • z) := funext fun z ↦ by simp [he]
+  have hst' : Set.MapsTo ((δ : ℝ) • ·) s t := fun z hz ↦ by simpa [he] using hst hz
+  rw [hfe]
+  simpa only [NNReal.nnNorm_eq] using hf.iteratedFDeriv_comp_const_smul (δ : ℝ) hst'
+
+/-- **Undoing a dilation.** Let `e z = δ z` with `δ > 0`. If the `i`-th derivative of `f ∘ e` is
+`r`-Hölder with constant `C` on `e ⁻¹' s`, then the `i`-th derivative of `f` is `r`-Hölder on `s`
+with constant `C δ⁻ⁱ δ⁻ʳ`. No differentiability of `f` is needed. -/
+theorem iteratedFDeriv_of_comp_dilation {f : E → F} {e : E → E} {δ : ℝ≥0} (hδ : 0 < δ)
+    (he : ∀ z, e z = (δ : ℝ) • z) {s : Set E} {C r : ℝ≥0} {i : ℕ}
+    (h : HolderOnWith C r (iteratedFDeriv ℝ i (f ∘ e)) (e ⁻¹' s)) :
+    HolderOnWith (C * δ⁻¹ ^ i * δ⁻¹ ^ (r : ℝ)) r (iteratedFDeriv ℝ i f) s := by
+  have hδ' : (δ : ℝ) ≠ 0 := by exact_mod_cast hδ.ne'
+  have hfe : (fun z ↦ (f ∘ e) ((δ : ℝ)⁻¹ • z)) = f :=
+    funext fun z ↦ by simp [he, smul_inv_smul₀ hδ']
+  have hmaps : Set.MapsTo ((δ : ℝ)⁻¹ • ·) s (e ⁻¹' s) := fun z hz ↦ by
+    simpa [he, smul_inv_smul₀ hδ'] using hz
+  have h' := h.iteratedFDeriv_comp_const_smul ((δ : ℝ)⁻¹) hmaps
+  rw [hfe, ← NNReal.coe_inv, NNReal.nnNorm_eq] at h'
+  exact h'.mono_const (le_of_eq (by ring))
+
+end HolderOnWith
+
+end Dilation
 
 namespace LinearIsometryEquiv
 

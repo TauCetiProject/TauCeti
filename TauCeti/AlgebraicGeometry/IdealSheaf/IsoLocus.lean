@@ -12,6 +12,8 @@ import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.IsoLocus
 
+public import TauCeti.AlgebraicGeometry.IdealSheaf.ResidueField
+
 /-!
 # Closed subschemes over the iso locus of a morphism
 
@@ -152,3 +154,17 @@ theorem preimage_centre_comp_of_disjoint_centre (I : X.IdealSheafData) (f : X �
     ← support_comap, I.comap_map_of_disjoint_centre f hd]
 
 end AlgebraicGeometry.Scheme.IdealSheafData
+
+open CategoryTheory TopologicalSpace
+
+namespace AlgebraicGeometry.Scheme.Hom
+
+/-- The complement of the point ideal of a singleton centre is the isomorphism locus. -/
+theorem support_compl_ker_fromSpecResidueField_eq_isoLocus {X Y : Scheme.{u}}
+    (c : X ⟶ Y) {q : Y} (hc : c.centre = {q}) :
+    (Y.fromSpecResidueField q).ker.support.compl = c.isoLocus := by
+  have hq : IsClosed ({q} : Set Y) := c.isClosed_singleton_of_centre_eq_singleton hc
+  rw [← SetLike.coe_set_eq, Closeds.coe_compl, ← c.compl_centre, hc,
+    Scheme.support_ker_fromSpecResidueField_of_isClosed hq]
+
+end AlgebraicGeometry.Scheme.Hom

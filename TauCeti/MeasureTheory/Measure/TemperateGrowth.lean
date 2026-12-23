@@ -24,6 +24,10 @@ the use of Fourier transforms of tempered distributions in their rigidity theory
 Only bounds on the integer intervals are needed; bounds on all translated unit
 intervals imply this hypothesis directly.
 
+Restricting a measure of temperate growth to a set keeps temperate growth
+(`MeasureTheory.Measure.HasTemperateGrowth.restrict`), so for instance Lebesgue measure on a
+half-line defines a tempered distribution, the Heaviside function.
+
 ## References
 
 * William Feller, *An Introduction to Probability Theory and Its Applications*, vol. II,
@@ -38,6 +42,11 @@ open scoped NNReal
 
 namespace MeasureTheory.Measure
 
+/-- The restriction of a measure of temperate growth to a set has temperate growth. -/
+instance HasTemperateGrowth.restrict {E : Type*} [NormedAddCommGroup E] [MeasurableSpace E]
+    (μ : Measure E) [μ.HasTemperateGrowth] (s : Set E) : (μ.restrict s).HasTemperateGrowth :=
+  ⟨⟨μ.integrablePower, (integrable_pow_neg_integrablePower μ).restrict⟩⟩
+
 /-- Uniformly bounded masses on the integer unit intervals imply integrability of every
 inverse power of `1 + ‖x‖` of order greater than one. The measure may have atoms. -/
 theorem integrable_one_add_norm_rpow_of_measure_Icc_int_le (μ : Measure ℝ)
@@ -50,10 +59,11 @@ theorem integrable_one_add_norm_rpow_of_measure_Icc_int_le (μ : Measure ℝ)
     exact Continuous.rpow_const (by fun_prop) (fun x => Or.inl (by positivity))
   -- On each unit interval, the weight is bounded by a constant times its value at the left end.
   have hb (n : ℤ) {x : ℝ} (hx : x ∈ Icc (n : ℝ) (n + 1)) : ‖f x‖ ≤ b n := by
+    have hxn : ‖x - n‖ ≤ 1 := by
+      simpa [Real.norm_eq_abs] using abs_sub_left_of_mem_uIcc (Icc_subset_uIcc hx)
+    have h := TauCeti.one_add_norm_rpow_le_two_rpow_abs_mul_of_norm_sub_le_one p hxn
     rw [Real.norm_of_nonneg (by positivity)]
-    refine TauCeti.one_add_norm_rpow_le_two_rpow_mul_of_norm_sub_le_one (by linarith) ?_
-    rw [Real.norm_eq_abs, abs_le]
-    constructor <;> linarith [hx.1, hx.2]
+    rwa [abs_of_nonpos (by linarith : p ≤ 0)] at h
   have hi (n : ℤ) : IntegrableOn f (Icc (n : ℝ) (n + 1)) μ := by
     have hm : μ (Icc (n : ℝ) (n + 1)) < ⊤ :=
       (hμ n).trans_lt (by simp)

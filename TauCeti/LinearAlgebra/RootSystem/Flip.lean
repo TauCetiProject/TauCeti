@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.FixedSubmodule
 public import Mathlib.LinearAlgebra.RootSystem.CartanMatrix
 public import Mathlib.LinearAlgebra.RootSystem.WeylGroup
+public import TauCeti.LinearAlgebra.RootSystem.EquivComp
 
 /-!
 # Flipping root pairings, their Cartan matrices and their morphisms
@@ -54,11 +56,14 @@ construction of the Langlands dual group with its Galois action.
   its maps of weights and coweights are the inverses of the maps of coweights and weights of `f`.
 * `RootPairing.Equiv.toLinearMap_weightEquiv_autFlip`: `f` and `autFlip P f` preserve the
   pairing of weights with coweights.
+* `RootPairing.Equiv.fixedSubmodule_weightMap_autFlip`: `autFlip P f` fixes exactly the coweights
+  fixed by the coweight-space map of `f`.
 * `RootPairing.Equiv.autFlip_reflection` and `RootPairing.Equiv.autFlip_mem_weylGroup_iff`:
   `autFlip` sends reflections to reflections of the flipped pairing and identifies the Weyl groups
   of `P` and `P.flip`.
 * `RootPairing.Equiv.autFlip_mem_stabilizer_iff`: `autFlip P f` stabilizes a set of root indices,
   such as the support of a base and hence of its flip, exactly when `f` does.
+* `RootPairing.Equiv.autFlip_autCongr`: `autFlip` is natural for equivalences of root pairings.
 
 ## References
 
@@ -335,6 +340,15 @@ theorem toLinearMap_weightEquiv_autFlip (f : P.Aut) (x : M) (y : N) :
     P.toLinearMap (f.weightEquiv x) ((autFlip P f).weightEquiv y) = P.toLinearMap x y := by
   rw [toLinearMap_weightEquiv, weightEquiv_autFlip, LinearEquiv.apply_symm_apply]
 
+/-- `autFlip P f` fixes exactly the coweights fixed by the coweight-space map of `f`, since it acts
+on coweights by the inverse of that map (`RootPairing.Equiv.weightEquiv_autFlip`). -/
+@[simp]
+theorem fixedSubmodule_weightMap_autFlip (f : P.Aut) :
+    LinearMap.fixedSubmodule (autFlip P f).weightMap = LinearMap.fixedSubmodule f.coweightMap := by
+  ext y
+  rw [LinearMap.mem_fixedSubmodule_iff, LinearMap.mem_fixedSubmodule_iff, ← weightEquiv_apply,
+    weightEquiv_autFlip, LinearEquiv.symm_apply_eq, coweightEquiv_apply, eq_comm]
+
 /-- `autFlip` sends the reflection in the root `αᵢ` to the reflection of the flipped pairing in
 its root `αᵢ^∨`. -/
 @[simp]
@@ -360,6 +374,13 @@ theorem autFlip_mem_weylGroup_iff {f : P.Aut} :
   have h : (autFlip P).symm (autFlip P f) ∈ P.weylGroup :=
     autFlip_mem_weylGroup (P := P.flip) hf
   simpa only [MulEquiv.symm_apply_apply] using h
+
+/-- **`RootPairing.Equiv.autFlip` is natural in the root pairing**: for an equivalence `e : P ≃ Q`,
+it carries conjugation by `e` to conjugation by the inverse `P.flip ≃ Q.flip` of `e.flip`. -/
+theorem autFlip_autCongr (e : P.Equiv Q) (f : P.Aut) :
+    autFlip Q (e.autCongr f) = (Equiv.symm Q.flip P.flip e.flip).autCongr (autFlip P f) := by
+  rw [autFlip_apply, autFlip_apply, ← map_inv, autCongr_apply, autCongr_apply, flip_comp,
+    flip_comp, flip_symm, comp_assoc, symm_symm]
 
 end Equiv
 

@@ -226,6 +226,19 @@ theorem jointDensity_succ (x : ℕ → S) (y : ℕ → Y) (n : ℕ) :
       M.jointDensity x y n * M.trans (x n) (x (n + 1)) * M.dens (x (n + 1)) (y (n + 1)) := by
   simp only [jointDensity, prod_range_succ, mul_assoc]
 
+/-- The joint density is the probability `init (x 0) * ∏ t < n, trans (x t) (x (t + 1))` of the
+state path up to time `n` times the product of the emission densities `dens (x t) (y t)` for
+`t ≤ n`. -/
+theorem jointDensity_eq_prod (x : ℕ → S) (y : ℕ → Y) (n : ℕ) :
+    M.jointDensity x y n = M.init (x 0) * (∏ t ∈ range n, M.trans (x t) (x (t + 1))) *
+      ∏ t ∈ range (n + 1), (M.dens (x t) (y t) : ℝ≥0∞) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [jointDensity_succ, ih, prod_range_succ (fun t ↦ M.trans (x t) (x (t + 1))),
+      prod_range_succ (fun t ↦ (M.dens (x t) (y t) : ℝ≥0∞)) (n + 1)]
+    ring
+
 /-- The joint density up to time `n` only depends on the states and observations at times
 `≤ n`. -/
 theorem jointDensity_congr {x x' : ℕ → S} {y y' : ℕ → Y} {n : ℕ} (hx : ∀ t ≤ n, x t = x' t)

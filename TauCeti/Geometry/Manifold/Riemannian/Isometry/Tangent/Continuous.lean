@@ -118,7 +118,7 @@ private theorem continuousAt_totalSpaceMk_riemannianLog_apply_riemannianExp {X :
       (⟨y.1, riemannianLog J N y.1 (Metric.ball 0 r) y.2⟩ : TangentBundle J N))
     (f := fun q : X × TangentBundle I M ↦
       (Φ q.1 q.2.proj, Φ q.1 (riemannianExp I M q.2.proj (t • q.2.snd))))
-    ((contMDiffOn_totalSpaceMk_riemannianLog hWo hW).continuousOn.continuousAt
+    ((contMDiffOn_totalSpaceMk_riemannianLog hW).continuousOn.continuousAt
       (hP.mem_nhds hmem)) hB
 
 /-- **The differentials of a continuous family of local isometries vary continuously.** Let `Φ x`

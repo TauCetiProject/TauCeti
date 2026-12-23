@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Module.LinearMap.DivisionRing
 public import TauCeti.LinearAlgebra.QuadraticForm.Transfer.Basic
-public import TauCeti.LinearAlgebra.QuadraticForm.RegularFormClass.Basic
+public import TauCeti.LinearAlgebra.QuadraticForm.RegularFormClass.TensorProduct
 
 /-!
 # Scharlau transfer of isometry classes
@@ -35,6 +35,8 @@ about a transferred form be stated without choosing a diagonalization.
   field extension.
 * `TauCeti.RegularFormClass.scharlauTransfer_id`: transfer along the identity is the identity.
 * `TauCeti.RegularFormClass.scharlauTransfer_comp`: transfers compose in a tower.
+* `TauCeti.RegularFormClass.scharlauTransfer_comp_mul`: changing the functional by a unit `u`
+  multiplies the input class by `⟨u⟩`.
 * `TauCeti.RegularFormClass.traceTransfer_formClass`: trace transfer agrees with the form-level
   trace transfer.
 
@@ -168,6 +170,25 @@ theorem RegularFormClass.scharlauTransfer_id :
     rw [RegularFormClass.scharlauTransfer_mk]
     apply formClass_mk _ _ p
     rw [QuadraticMap.scharlauTransfer_id]
+    exact QuadraticMap.Equivalent.refl _
+
+/-- **Change of functional on isometry classes.** Transfer along the functional `x ↦ s (u * x)`
+is transfer along `s` after multiplying the class by the rank-one class `⟨u⟩`. -/
+theorem RegularFormClass.scharlauTransfer_comp_mul (s : L →ₗ[K] K) (hs : s ≠ 0) (u : Lˣ)
+    (hsu : s.comp (LinearMap.mul K L (u : L)) ≠ 0) (x : RegularFormClass L) :
+    letI : Invertible (2 : L) :=
+      (Invertible.map (algebraMap K L) 2).copy 2 (map_ofNat _ _).symm
+    RegularFormClass.scharlauTransfer (s.comp (LinearMap.mul K L (u : L))) hsu x =
+      RegularFormClass.scharlauTransfer s hs
+        (Quotient.mk (regularFormSetoid L) ⟨1, fun _ ↦ u⟩ * x) := by
+  let _ : Invertible (2 : L) :=
+    (Invertible.map (algebraMap K L) 2).copy 2 (map_ofNat _ _).symm
+  induction x using Quotient.inductionOn with
+  | h p =>
+    rw [← formClass_presentedForm p, ← formClass_smul, RegularFormClass.scharlauTransfer_formClass,
+      RegularFormClass.scharlauTransfer_formClass]
+    apply (formClass_eq_iff _ _ _ _).mpr
+    rw [QuadraticMap.scharlauTransfer_comp_mul]
     exact QuadraticMap.Equivalent.refl _
 
 variable {E : Type w} [Field E] [Algebra L E] [Algebra K E] [IsScalarTower K L E]

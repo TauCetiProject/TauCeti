@@ -44,6 +44,8 @@ its degree alone.
 
 ## Main results
 
+* `TauCeti.IsNonUnitalDGAlgebra.comp_self_eq_zero` expresses square zero as an equality of
+  linear maps.
 * `TauCeti.IsNonUnitalDGAlgebra.map_decompose` computes the differential on homogeneous
   components.
 * `TauCeti.IsNonUnitalDGAlgebra.leibniz_of_map_eq_zero` and
@@ -51,6 +53,8 @@ its degree alone.
   when the right factor is a cycle.
 * `TauCeti.IsNonUnitalDGAlgebra.leibniz_of_mem_zero` specializes the Leibniz rule when the left
   factor has degree zero.
+* `TauCeti.IsNonUnitalDGAlgebra.toIsDGAlgebra` and `TauCeti.IsDGAlgebra.toIsNonUnitalDGAlgebra`
+  relate the two sets of axioms on a unital graded algebra.
 * `TauCeti.IsDGAlgebra.map_one_eq_zero` and `TauCeti.IsDGAlgebra.map_algebraMap`: the differential
   annihilates the unit and, more generally, the image of the ground ring;
   `TauCeti.IsDGAlgebra.map_val_unitsMap_algebraMap` is the case of a unit of the ground ring.
@@ -107,6 +111,10 @@ attribute [grind =>] IsNonUnitalDGAlgebra.map_mem
 
 namespace IsNonUnitalDGAlgebra
 
+/-- The differential composed with itself is the zero linear map. -/
+theorem comp_self_eq_zero (h : IsNonUnitalDGAlgebra 𝒜 d) : d ∘ₗ d = 0 :=
+  LinearMap.ext h.sq_zero
+
 /-- The differential commutes with homogeneous projections, up to the degree shift by one. -/
 @[simp]
 theorem map_decompose (h : IsNonUnitalDGAlgebra 𝒜 d) (p : ℤ) (a : A) :
@@ -162,6 +170,13 @@ structure IsDGAlgebra (𝒜 : ℤ → Submodule R A) [GradedAlgebra 𝒜] (d : A
     d (a * b) = d a * b + p.negOnePow • (a * d b)
 
 attribute [grind =>] IsDGAlgebra.map_mem
+
+/-- On a unital graded algebra the nonunital DG axioms suffice. -/
+theorem IsNonUnitalDGAlgebra.toIsDGAlgebra (h : IsNonUnitalDGAlgebra 𝒜 d) :
+    IsDGAlgebra 𝒜 d where
+  map_mem := h.map_mem
+  sq_zero := h.sq_zero
+  leibniz := h.leibniz
 
 namespace IsDGAlgebra
 

@@ -31,7 +31,8 @@ running maximum, so Doob's maximal inequality bounds its `Lᵖ` norm by `p / (p 
 the terminal value of a martingale with values in a complete inner product space on a finite
 measure space, for `1 < p < ∞`. If two paths are within `δ` of each other in `Lᵖ` up to time `N`,
 then the `Lᵖ` norm of the Rademacher maximal function of the first exceeds that of the second by
-at most `(N + 1) δ`.
+at most `(N + 1) δ`. Hence a bound `‖R_N g‖_p ≤ C ‖g N‖_p` with `C < ∞` passes to `Lᵖ` limits of
+paths up to the horizon `N`.
 
 The predicate `TauCeti.RMFBound 𝕜 X p C` records the RMF property of `X` with exponent `p` and
 constant `C`, tested on martingales on finite probability spaces. For a positive exponent its
@@ -58,6 +59,8 @@ horizons and to two-sided paths is in
 * `TauCeti.eLpNorm_rademacherMaximalFunction_le_add`: perturbing the path by at most `δ` in `Lᵖ`
   up to the horizon `N` raises the `Lᵖ` norm of its Rademacher maximal function by at most
   `(N + 1) δ`.
+* `TauCeti.eLpNorm_rademacherMaximalFunction_le_of_forall_approx`: a bound
+  `‖R_N g‖_p ≤ C ‖g N‖_p` passes to `Lᵖ` limits of paths up to the horizon `N`.
 * `MeasureTheory.Martingale.eLpNorm_rademacherMaximalFunction_le`: Doob's inequality for the
   Rademacher maximal function of a martingale with values in a complete inner product space on a
   finite measure space.
@@ -123,7 +126,7 @@ theorem norm_le_rademacherMaximalFunction (f : ℕ → Ω → E) {j N : ℕ} (hj
 /-- The Rademacher maximal function increases with the horizon. -/
 theorem rademacherMaximalFunction_monotone (f : ℕ → Ω → E) (ω : Ω) :
     Monotone fun N ↦ rademacherMaximalFunction 𝕜 f N ω := fun _ _ hMN ↦
-  rademacherMaximalNorm_comp_le (Fin.castLE_injective (Nat.succ_le_succ hMN))
+  (Fin.castLE_injective (Nat.succ_le_succ hMN)).rademacherMaximalNorm_comp_le
     (fun j : Fin (_ + 1) ↦ f j ω)
 
 /-- The running maximum `max_(j ≤ N) ‖fⱼ‖` is at most the Rademacher maximal function. -/
@@ -231,6 +234,40 @@ theorem eLpNorm_rademacherMaximalFunction_le_add {𝕜 E : Type*} [NormedField �
         rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
         push_cast
         ring
+
+/-- **Approximation preserves a Rademacher maximal bound.** Let `1 ≤ p` and `C < ∞`. If a path
+`f` can be approximated in `Lᵖ` up to time `N`, within every `δ > 0`, by paths `g` with
+`‖R_N g‖_p ≤ C ‖g N‖_p`, then `‖R_N f‖_p ≤ C ‖f N‖_p`. -/
+theorem eLpNorm_rademacherMaximalFunction_le_of_forall_approx {𝕜 E : Type*} [NormedField 𝕜]
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] {f : ℕ → Ω → E} {N : ℕ} {p C : ℝ≥0∞}
+    (hp : 1 ≤ p) (hC : C ≠ ∞) (hf : ∀ j ≤ N, AEStronglyMeasurable (f j) μ)
+    (h : ∀ δ : NNReal, 0 < δ → ∃ g : ℕ → Ω → E, (∀ j ≤ N, AEStronglyMeasurable (g j) μ) ∧
+      (∀ j ≤ N, eLpNorm (f j - g j) p μ ≤ δ) ∧
+      eLpNorm (rademacherMaximalFunction 𝕜 g N) p μ ≤ C * eLpNorm (g N) p μ) :
+    eLpNorm (rademacherMaximalFunction 𝕜 f N) p μ ≤ C * eLpNorm (f N) p μ := by
+  refine ENNReal.le_of_forall_pos_le_add fun ε hε _ ↦ ?_
+  -- Approximate within `δ`, where `(C + N + 1) δ < ε`.
+  have hK : C + (N + 1) ≠ ∞ := by finiteness
+  obtain ⟨δ, hδ, hδε⟩ := ENNReal.exists_nnreal_pos_mul_lt hK (ENNReal.coe_ne_zero.2 hε.ne')
+  obtain ⟨g, hg, hfg, hR⟩ := h δ hδ
+  calc eLpNorm (rademacherMaximalFunction 𝕜 f N) p μ
+      ≤ eLpNorm (rademacherMaximalFunction 𝕜 g N) p μ + (N + 1) * δ :=
+        eLpNorm_rademacherMaximalFunction_le_add hp hf hg hfg
+    _ ≤ C * (eLpNorm (f N) p μ + δ) + (N + 1) * δ := by
+        gcongr
+        refine hR.trans (mul_le_mul_right ?_ C)
+        calc eLpNorm (g N) p μ
+            ≤ eLpNorm (f N) p μ + eLpNorm (g N - f N) p μ := by
+              simpa using eLpNorm_add_le (f := f N) (g := g N - f N) hp
+          _ ≤ eLpNorm (f N) p μ + δ := by
+              rw [eLpNorm_congr_eNorm_ae ((hg N le_rfl).sub (hf N le_rfl))
+                ((hf N le_rfl).sub (hg N le_rfl)) (.of_forall fun _ ↦ eNorm_sub_rev _ _)]
+              exact add_le_add le_rfl (hfg N le_rfl)
+    _ = C * eLpNorm (f N) p μ + (C + (N + 1)) * δ := by ring
+    _ ≤ C * eLpNorm (f N) p μ + ε := by
+        gcongr
+        rw [mul_comm]
+        exact hδε.le
 
 end Measurability
 

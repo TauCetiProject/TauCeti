@@ -145,7 +145,7 @@ private theorem laurent_period_rescale (hτ : 0 < τ) :
   refine ⟨τ * minChernNumber ω c,
     mul_pos hτ (Nat.cast_pos.2 (minChernNumber_pos.2 hc)),
     fun k => ?_⟩
-  rw [AddMonoidHom.neg_apply, area_laurentExponent_symm h hc]
+  rw [neg_apply, area_laurentExponent_symm h hc]
   simp
 
 /-- Positive monotone Floer coefficients are formal Laurent series in the negative

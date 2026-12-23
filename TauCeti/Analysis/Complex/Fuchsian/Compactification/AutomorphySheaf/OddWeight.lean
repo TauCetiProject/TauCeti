@@ -315,7 +315,7 @@ theorem isZeroAt_iff_le_order_ofCusp (hk : Odd k)
     ⟨F * F, mem_automorphySections_iff.mpr (isAutomorphySection_coe F).mul_self⟩ D).trans ?_
   rw [hr.automorphySectionsToMeromorphic_mul_self ω hΓ hω hω₀ F, sq, AddValuation.map_mul,
     AddValuation.map_mul, ← hr.coe_referenceFunctionDivisor_apply ω hΓ hω hω₀,
-    Finsupp.sub_apply, hr.referenceDivisor_apply]
+    sub_apply, hr.referenceDivisor_apply]
   generalize MeromorphicFunction.order (ofCusp D.cuspOrbit)
     (hr.automorphySectionsToMeromorphic ω hΓ hω hω₀ F) = m
   induction m with
@@ -348,6 +348,50 @@ theorem forall_isZeroAt_iff (hk : Odd k)
 
 /-! ### Weight one -/
 
+/-- **The correction to squaring the weight-one descent** is the reduced irregular cusp
+divisor. The principal term expresses the square in the weight-two reference frame. -/
+theorem referenceFunctionDivisor_add_automorphyDivisor_one
+    (hr : IsMeromorphicReference Γ' 1 V r) :
+    hr.referenceFunctionDivisor ω hΓ hω hω₀ + automorphyDivisor ω 1 =
+      2 • hr.referenceDivisor ω hΓ hω hω₀ + (cuspDivisor Γ - regularCuspDivisor Γ') := by
+  refine Finsupp.ext fun x ↦ ?_
+  rw [add_apply, add_apply, smul_apply, nsmul_eq_mul,
+    sub_apply, hr.referenceDivisor_apply]
+  cases x with
+  | ofCusp C =>
+    rw [cuspDivisor_ofCusp]
+    have h := hr.referenceFunctionDivisor_add_automorphyDivisor_ofCusp_emod_two ω hΓ hω hω₀
+      odd_one C
+    omega
+  | ofQuotient q =>
+    obtain ⟨τ, rfl⟩ := Quotient.exists_rep q
+    rw [cuspDivisor_ofQuotient, regularCuspDivisor_ofQuotient]
+    have h := hr.referenceFunctionDivisor_add_automorphyDivisor_ofQuotient_emod_two ω hΓ hω hω₀ τ
+    have he := cardStabilizerOnOrbit_pos (Quotient.mk (orbitRel Γ ℍ) τ)
+    rw [floor_mul_orbifoldDefect_ofQuotient, Int.ediv_eq_zero_of_lt (by positivity)
+      (by push_cast; omega)] at h
+    omega
+
+/-- The square has exactly the weight-two divisor in the square reference frame if and
+only if every cusp is regular. -/
+theorem referenceFunctionDivisor_add_automorphyDivisor_one_eq_iff
+    (hr : IsMeromorphicReference Γ' 1 V r) :
+    hr.referenceFunctionDivisor ω hΓ hω hω₀ + automorphyDivisor ω 1 =
+      2 • hr.referenceDivisor ω hΓ hω hω₀ ↔ ∀ C : Γ.CuspOrbit, C.IsRegular Γ' := by
+  rw [hr.referenceFunctionDivisor_add_automorphyDivisor_one ω hΓ hω hω₀,
+    add_eq_left, sub_eq_zero]
+  constructor
+  · intro h C
+    by_contra hC
+    have he := DFunLike.congr_fun h (ofCusp C)
+    rw [cuspDivisor_ofCusp, regularCuspDivisor_ofCusp_of_not_isRegular hC] at he
+    exact one_ne_zero he
+  · intro h
+    refine Finsupp.ext fun x ↦ ?_
+    cases x with
+    | ofCusp C => rw [cuspDivisor_ofCusp, regularCuspDivisor_ofCusp_of_isRegular (h C)]
+    | ofQuotient q => rw [cuspDivisor_ofQuotient, regularCuspDivisor_ofQuotient]
+
 include hω hω₀ in
 /-- **In weight one, `2 D_1 - C_reg` is a canonical divisor**: it is
 `div ψ + div ω`, the divisor of the `1`-form `ψ ω`, since the floor corrections `⌊δ(x)⌋` are at
@@ -367,8 +411,8 @@ theorem isCanonicalDivisor_two_nsmul_sub (hr : IsMeromorphicReference Γ' 1 V r)
         rw [floor_mul_orbifoldDefect_ofQuotient, h1, Int.zero_ediv]
       | ofCusp C => rw [floor_mul_orbifoldDefect_ofCusp]; rfl
     rw [h0] at h
-    rw [WeilDivisor.coeff_eq_apply, WeilDivisor.coeff_eq_apply, Finsupp.sub_apply,
-      Finsupp.add_apply, Finsupp.smul_apply, nsmul_eq_mul]
+    rw [WeilDivisor.coeff_eq_apply, WeilDivisor.coeff_eq_apply, sub_apply,
+      add_apply, smul_apply, nsmul_eq_mul]
     push_cast at h ⊢
     omega
   rw [h]

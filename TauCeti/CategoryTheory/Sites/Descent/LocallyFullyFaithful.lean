@@ -38,6 +38,10 @@ is a prestack as well, this is a bijection (`StrongTrans.liftHomEquiv`).
   `StrongTrans.liftHom_eq`, and compatible with composition and pullback.
 * `CategoryTheory.Pseudofunctor.StrongTrans.liftHomEquiv`: the bijection between the morphisms
   `η M ⟶ η N` and `ψ M ⟶ ψ N` for locally fully faithful `η` and `ψ` into prestacks.
+* `CategoryTheory.Pseudofunctor.StrongTrans.faithful_of_isLocallyFaithful`,
+  `CategoryTheory.Pseudofunctor.StrongTrans.full_of_isLocallyFull`: a locally fully faithful
+  strong transformation of prestacks is fully faithful on fibres, since the local lifts of a
+  morphism `η M ⟶ η N` glue.
 
 ## References
 
@@ -165,7 +169,7 @@ instance isLocallyInjective_presheafHomMap [η.IsLocallyFaithful J] :
   equalizerSieve_mem {T} y y' h := by
     rw [presheafHomMap_app_apply, presheafHomMap_app_apply] at h
     obtain ⟨R, hR, h⟩ := IsLocallyFaithful.exists_covering_map_eq (η := η) (J := J) y y'
-      (((η.mapPullHom_eq_map_iff y _).1 h).trans ((η.mapPullHom_eq_map_iff y' _).1 rfl).symm)
+      (η.mapPullHom_eq_mapPullHom_iff.1 h)
     refine (J.over U).superset_covering (fun T' g hg ↦ ?_) (J.overEquiv_symm_mem_over _ R hR)
     rw [Presheaf.equalizerSieve_apply]
     simp only [presheafHom_map, TypeCat.ofHom_apply]
@@ -192,9 +196,9 @@ lemma exists_covering_isIso_map [η.IsLocallyFull J] [η.IsLocallyFaithful J] (y
       rw [mapPullHom_comp, hx, mapPullHom_map, ← Functor.map_comp, IsIso.inv_hom_id,
         Functor.map_id, mapPullHom_id]
     obtain ⟨S₁, hS₁, e₁⟩ := IsLocallyFaithful.exists_covering_map_eq (η := η) (J := J) _ _
-      (((η.mapPullHom_eq_map_iff _ _).1 h₁).trans ((η.mapPullHom_eq_map_iff _ _).1 rfl).symm)
+      (η.mapPullHom_eq_mapPullHom_iff.1 h₁)
     obtain ⟨S₂, hS₂, e₂⟩ := IsLocallyFaithful.exists_covering_map_eq (η := η) (J := J) _ _
-      (((η.mapPullHom_eq_map_iff _ _).1 h₂).trans ((η.mapPullHom_eq_map_iff _ _).1 rfl).symm)
+      (η.mapPullHom_eq_mapPullHom_iff.1 h₂)
     refine ⟨S₁ ⊓ S₂, J.intersection_covering hS₁ hS₂, fun W g ⟨hg₁, hg₂⟩ ↦
       ⟨(F.map g.op.toLoc).toFunctor.map (x f hf), ?_, ?_⟩⟩
     · rw [← Functor.map_comp, e₁ g hg₁, Functor.map_id]
@@ -218,12 +222,10 @@ lemma mapPullHom_eq_of_mapPullHom_eq [η.IsLocallyFaithful J] [G.IsPrestack J]
     ⦃f₂ : Y ⟶ X₂⦄
     {y y' : (F.map f₁.op.toLoc).toFunctor.obj M₁ ⟶ (F.map f₂.op.toLoc).toFunctor.obj M₂}
     (h : η.mapPullHom y = η.mapPullHom y') : ψ.mapPullHom y = ψ.mapPullHom y' := by
-  have h₀ : (η.app _).toFunctor.map y = (η.app _).toFunctor.map y' :=
-    ((η.mapPullHom_eq_map_iff y _).1 h).trans ((η.mapPullHom_eq_map_iff y' _).1 rfl).symm
-  obtain ⟨R, hR, h₁⟩ := IsLocallyFaithful.exists_covering_map_eq (η := η) (J := J) y y' h₀
-  have h₂ : (ψ.app _).toFunctor.map y = (ψ.app _).toFunctor.map y' :=
+  obtain ⟨R, hR, h₁⟩ := IsLocallyFaithful.exists_covering_map_eq (η := η) (J := J) y y'
+    (η.mapPullHom_eq_mapPullHom_iff.1 h)
+  exact ψ.mapPullHom_eq_mapPullHom_iff.2 <|
     IsPrestack.hom_ext hR fun T g hg ↦ by rw [← mapPullHom_map, ← mapPullHom_map, h₁ g hg]
-  rw [mapPullHom_def, mapPullHom_def, h₂]
 
 variable [η.IsLocallyFull J] [η.IsLocallyFaithful J] [G.IsPrestack J] {U : C}
   {M N Q : F.obj (.mk (op U))}
@@ -379,5 +381,31 @@ lemma liftHomEquiv_symm_apply
     (η.liftHomEquiv J ψ M N).symm t = ψ.liftHom J η t := (rfl)
 
 end LiftHom
+
+section FullyFaithful
+
+variable (η : StrongTrans F G) (J : GrothendieckTopology C)
+
+/-- A locally faithful strong transformation out of a prestack is faithful on fibres. -/
+theorem faithful_of_isLocallyFaithful [η.IsLocallyFaithful J] [F.IsPrestack J] (U : C) :
+    (η.app (.mk (op U))).toFunctor.Faithful where
+  map_injective {_ _ y y'} h := by
+    obtain ⟨R, hR, hR'⟩ := IsLocallyFaithful.exists_covering_map_eq (η := η) (J := J) y y' h
+    exact IsPrestack.hom_ext hR hR'
+
+/-- A locally fully faithful strong transformation of prestacks is full on fibres: the local lifts
+of a morphism `η M ⟶ η N` glue. -/
+theorem full_of_isLocallyFull [η.IsLocallyFull J] [η.IsLocallyFaithful J] [F.IsPrestack J]
+    [G.IsPrestack J] (U : C) : (η.app (.mk (op U))).toFunctor.Full where
+  map_surjective {M N} z := by
+    have (a : LocallyDiscrete Cᵒᵖ) : ((StrongTrans.id F).app a).toFunctor.IsEquivalence :=
+      Functor.isEquivalence_refl
+    -- The lift is the extension of the identity of `F` along `η`, and extending `η` along the
+    -- identity of `F` is applying `η`.
+    exact ⟨η.liftHom J (StrongTrans.id F) z,
+      ((StrongTrans.id F).liftHom_map J η _).symm.trans
+        (liftHom_liftHom η J (StrongTrans.id F) z)⟩
+
+end FullyFaithful
 
 end CategoryTheory.Pseudofunctor.StrongTrans

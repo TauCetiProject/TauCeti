@@ -160,6 +160,20 @@ lemma Hom.disjoint_fiber (f : m ⟶ n) {j j' : Fin n.len} (h : j ≠ j') :
     (f.fiber j).Disjoint (f.fiber j') := fun _ hi hi' ↦
   h (Fin.succ_injective _ ((mem_fiber.1 hi).symm.trans (mem_fiber.1 hi')))
 
+/-- A list without repetitions that enumerates the elements sent by `f` to `j.succ` is a
+singleton when `j.succ` has exactly one preimage. It applies to the fiber `Hom.fiber f j` and to
+any other enumeration of it. -/
+lemma Hom.exists_eq_singleton_of_existsUnique {f : m ⟶ n} {j : Fin n.len}
+    {l : List (Fin m.len)} (hl : l.Nodup) (hmem : ∀ i, i ∈ l ↔ f.toFun i.succ = j.succ)
+    (hf : ∃! i, f.toFun i = j.succ) : ∃ i, l = [i] := by
+  obtain ⟨i', hi', huniq⟩ := hf
+  obtain ⟨i, rfl⟩ :=
+    exists_eq_succ_of_toFun_ne_zero fun h ↦ Fin.succ_ne_zero j (hi'.symm.trans h)
+  refine ⟨i, List.perm_singleton.1 ((List.perm_ext_iff_of_nodup hl
+    (List.nodup_singleton i)).2 fun k ↦ ?_)⟩
+  rw [hmem, List.mem_singleton]
+  exact ⟨fun h ↦ Fin.succ_injective _ (huniq _ h), fun h ↦ h ▸ hi'⟩
+
 /-- The fibers of the identity are the singletons. -/
 @[simp]
 lemma fiber_id (j : Fin n.len) : Hom.fiber (𝟙 n) j = [j] :=
@@ -211,6 +225,12 @@ the elements of the source other than the basepoint are indexed by `Fin.succ`. -
 lemma Hom.IsInert.eq_of_toFun_succ_eq {f : m ⟶ n} (hf : f.IsInert) {i i' : Fin m.len}
     {j : Fin n.len} (hi : f.toFun i.succ = j.succ) (hi' : f.toFun i'.succ = j.succ) : i = i' :=
   Fin.succ_injective _ ((hf.existsUnique (Fin.succ_ne_zero j)).unique hi hi')
+
+/-- Every fibre of an inert map over an element other than the basepoint is a singleton. -/
+lemma Hom.IsInert.exists_fiber_eq_singleton {f : m ⟶ n} (hf : f.IsInert) (j : Fin n.len) :
+    ∃ i, f.fiber j = [i] :=
+  Hom.exists_eq_singleton_of_existsUnique (Hom.nodup_fiber f j) (fun _ ↦ Hom.mem_fiber)
+    (hf.existsUnique (Fin.succ_ne_zero j))
 
 /-- The inert maps of `FinPointed`. -/
 def inert : MorphismProperty FinPointed.{u} := fun _ _ f ↦ f.IsInert
@@ -281,6 +301,13 @@ lemma isActive_fold (n : FinPointed.{u}) : (fold n).IsActive := by
   by_contra h
   simp [fold_toFun, h] at hj
 
+/-- The fibre of the fold map `⟨n⟩ ⟶ ⟨1⟩` over `1` is the list of all elements other than the
+basepoint, in increasing order. -/
+@[simp]
+lemma fiber_fold (n : FinPointed.{u}) (j : Fin 1) : (fold n).fiber j = List.finRange n.len := by
+  refine List.filter_eq_self.2 fun i _ ↦ ?_
+  simp [Subsingleton.elim j 0, fold_toFun]
+
 /-- The fold map is the only active map `⟨n⟩ ⟶ ⟨1⟩`. -/
 lemma eq_fold_of_isActive (f : n ⟶ mk 1) (hf : f.IsActive) : f = fold n := by
   ext j
@@ -292,6 +319,43 @@ lemma eq_fold_of_isActive (f : n ⟶ mk 1) (hf : f.IsActive) : f = fold n := by
     · obtain ⟨k, hk⟩ := h'
       rw [hk, Fin.fin_one_eq_zero k]
       rfl
+
+/-- The fold map `⟨1⟩ ⟶ ⟨1⟩` is the identity. -/
+@[simp]
+lemma fold_one : fold (mk 1) = 𝟙 (mk 1) :=
+  (eq_fold_of_isActive (𝟙 (mk 1)) (active.id_mem _)).symm
+
+/-- The only inert map `⟨1⟩ ⟶ ⟨1⟩` is the identity. -/
+lemma Hom.IsInert.eq_id {f : FinPointed.mk 1 ⟶ FinPointed.mk 1} (hf : f.IsInert) :
+    f = 𝟙 (FinPointed.mk 1) := by
+  obtain ⟨i, hi, -⟩ := hf 1 one_ne_zero
+  -- The preimage of `1` is not the basepoint, so it is `1`.
+  obtain rfl : i = 1 := by
+    obtain rfl | rfl := Fin.exists_fin_two.mp ⟨i, rfl⟩
+    · simp at hi
+    · rfl
+  refine hom_ext fun j ↦ ?_
+  obtain rfl | rfl := Fin.exists_fin_two.mp ⟨j, rfl⟩
+  · simp
+  · exact hi
+
+/-- An inert map `⟨m⟩ ⟶ ⟨n⟩` sending an element other than the basepoint to the basepoint has
+`n < m`: the preimages of the elements of `⟨n⟩` other than the basepoint are distinct, and they
+avoid that element. -/
+lemma Hom.IsInert.len_lt {f : m ⟶ n} (hf : f.IsInert) {i : Fin m.len} (hi : f.toFun i.succ = 0) :
+    n.len < m.len := by
+  -- The preimage of `j.succ` is not the basepoint.
+  have h (j : Fin n.len) : ∃ k : Fin m.len, f.toFun k.succ = j.succ := by
+    obtain ⟨k, hk, -⟩ := hf j.succ (Fin.succ_ne_zero j)
+    obtain ⟨k, rfl⟩ := exists_eq_succ_of_toFun_ne_zero (g := f) (hk ▸ Fin.succ_ne_zero j)
+    exact ⟨k, hk⟩
+  choose g hg using h
+  have hinj : Function.Injective g := fun j j' hjj' ↦
+    Fin.succ_injective _ ((hg j).symm.trans (hjj' ▸ hg j'))
+  have hi' : i ∉ Set.range g := by
+    rintro ⟨j, rfl⟩
+    exact Fin.succ_ne_zero j ((hg j).symm.trans hi)
+  simpa using Fintype.card_lt_of_injective_of_notMem g hinj hi'
 
 /-! ### The inert-active factorization -/
 

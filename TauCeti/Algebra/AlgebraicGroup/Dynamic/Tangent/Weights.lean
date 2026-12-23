@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Codex
+Authors: Codex, The Tau Ceti contributors
 -/
 module
 
@@ -11,7 +11,9 @@ public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Differential
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Differential
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace
 import Mathlib.Algebra.DirectSum.Decomposition
+import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Points
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Equiv
+import TauCeti.Order.SupIndep
 
 /-!
 # Adjoint weights of dynamic tangent spaces
@@ -28,13 +30,15 @@ the dynamic Levi subgroup has the full Lie algebra exactly when the cocharacter 
 adjoint weights (`BialgHom.lieSubalgebra_leviDefiningHopfIdeal_eq_top_iff`). Dually, the dynamic
 unipotent subgroup has zero Lie algebra exactly when the cocharacter has no positive adjoint weights
 (`BialgHom.lieSubalgebra_unipotentDefiningHopfIdeal_eq_bot_iff`). The opposite
-cocharacter has the opposite adjoint weights (`BialgHom.adjointWeightSpace_oppositeCocharacter`).
+cocharacter has the opposite adjoint weights (`BialgHom.adjointWeightSpace_oppositeCocharacter`),
+so the Lie algebras of the dynamic unipotent subgroup and the opposite dynamic parabolic are
+complementary (`BialgHom.isCompl_lieSubalgebra_unipotent_parabolic_oppositeCocharacter`).
 
 These statements use the existing adjoint comodule and its internal weight decomposition.
 They assume finite projectivity of the augmentation cotangent module, but impose no field,
 characteristic, reducedness or smoothness assumption. Over a characteristic-zero domain `R`,
 characters of `𝔾ₘ` are separated by the unit tangent vector
-(`BialgHom.weightSpace_cocharacter_eq_eigenspace` in `MultiplicativeGroup.Differential`),
+(`BialgHom.cocharacterWeightSpace_eq_eigenspace` in `MultiplicativeGroup.Differential`),
 identifying each `m`-adjoint weight space on `Lie(G)` with the `(m : R)`-eigenspace of the
 cocharacter's unit tangent differential (`BialgHom.adjointWeightSpace_cocharacter_eq_eigenspace`,
 `BialgHom.lieSubalgebra_parabolicDefiningHopfIdeal_eq_iSup_eigenspace`,
@@ -75,22 +79,10 @@ private theorem adDerivation_genericPoint_of_mem_adjointWeightSpace
       (LaurentPolynomial.T m : LaurentPolynomial R) •
         Derivation.mapValue (Algebra.ofId R (LaurentPolynomial R))
           (Derivation.cotangentLinearEquiv (B := R) x) := by
-  let e := AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ
-  let π := e.toBialgHom.comp l
-  let f := e.symm.toAlgEquiv.toAlgHom
-  have hp : f.comp π.toAlgHom = (genericPoint R l).ofConv := by
-    ext a : 1
-    simp only [f, π, BialgHom.comp_toAlgHom, AlgHom.comp_apply,
-      AlgEquiv.coe_toAlgHom, genericPoint_ofConv]
-    ext n
-    simp
-  have ht : f (MonoidAlgebra.single (Multiplicative.ofAdd m) (1 : R)) =
-      LaurentPolynomial.T m := by
-    apply e.injective
-    rw [← AddMonoidAlgebra.toMultiplicativeBialgEquiv_single (R := R) (A := R) (M := ℤ) m 1]
-    exact e.apply_symm_apply _
-  have ha := Derivation.endOfPoint_tmul_of_mem_adjointWeightSpace π f 1 hx
-  rw [hp, one_mul, ht] at ha
+  rw [l.adjointWeightSpace_eq_cocharacterWeightSpace] at hx
+  have ha := l.endOfPoint_genericPoint_tmul_of_mem_cocharacterWeightSpace
+    (1 : LaurentPolynomial R) hx
+  rw [one_mul] at ha
   have hd := congrArg (Derivation.tangentScalarExtensionEquiv
     (R := R) (A := H) (B := LaurentPolynomial R)) ha
   rw [Derivation.tangentScalarExtensionEquiv_adjointComodule_endOfPoint
@@ -340,6 +332,26 @@ theorem adjointWeightSpace_oppositeCocharacter (l : H →ₐc[R] LaurentPolynomi
       (Multiplicative.ofAdd (-n))]
   simp only [AddEquiv.toMultiplicative_apply_apply, toAdd_ofAdd, AddEquiv.neg_apply, neg_neg]
 
+/-- The Lie algebras of the dynamic unipotent subgroup and the opposite dynamic parabolic
+are complementary submodules of the ambient Lie algebra. -/
+theorem isCompl_lieSubalgebra_unipotent_parabolic_oppositeCocharacter
+    (l : H →ₐc[R] LaurentPolynomial R) :
+    IsCompl (l.unipotentDefiningHopfIdeal.lieSubalgebra (B := R)).toSubmodule
+      ((parabolicDefiningHopfIdeal l.oppositeCocharacter).lieSubalgebra (B := R)).toSubmodule := by
+  rw [lieSubalgebra_unipotentDefiningHopfIdeal_toSubmodule,
+    lieSubalgebra_parabolicDefiningHopfIdeal_toSubmodule]
+  apply Submodule.isCompl_map
+  simp only [adjointWeightSpace_oppositeCocharacter]
+  -- `isInternal_adjointWeightSpace` is stated with classical decidable equality of characters.
+  let : DecidableEq (Multiplicative ℤ) := Classical.decEq _
+  have hW := Derivation.isInternal_adjointWeightSpace
+    ((AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).toBialgHom.comp l)
+  -- Index the positive weights by `ℤ` and the nonpositive ones by their negatives.
+  convert hW.submodule_iSupIndep.isCompl_biSup_biSup_compl hW.submodule_iSup_eq_top
+    {α : Multiplicative ℤ | 0 < α.toAdd} using 1
+  · exact Multiplicative.ofAdd.iSup_congr fun n ↦ rfl
+  · exact ((Equiv.neg ℤ).trans Multiplicative.ofAdd).iSup_congr fun n ↦ by simp
+
 /-- Over a characteristic-zero domain `R`, the `m`-adjoint weight space of a cocharacter
 `l : H →ₐc[R] R[T;T⁻¹]` coincides with the `(m : R)`-eigenspace of `ad` of its unit tangent
 differential in the cotangent-dual Lie algebra. -/
@@ -351,8 +363,8 @@ theorem adjointWeightSpace_cocharacter_eq_eigenspace [IsDomain R] [CharZero R]
       Module.End.eigenspace (ad R (Module.Dual R (Bialgebra.CotangentSpace R H))
         ((Derivation.cotangentDualLieEquiv (R := R) (H := H)).symm (derivationComp (B := R) l
           ((MultiplicativeGroup.tangentLinearEquiv (R := R) (B := R)).symm 1)))) (m : R) := by
-  rw [Derivation.adjointWeightSpace_eq_weightSpace,
-    l.weightSpace_cocharacter_eq_eigenspace (Module.Dual R (Bialgebra.CotangentSpace R H)) m]
+  rw [l.adjointWeightSpace_eq_cocharacterWeightSpace,
+    l.cocharacterWeightSpace_eq_eigenspace (Module.Dual R (Bialgebra.CotangentSpace R H)) m]
   exact congrArg (Module.End.eigenspace · (m : R))
     (LinearMap.ext fun x ↦ Derivation.differential_adjointComodule _ x)
 

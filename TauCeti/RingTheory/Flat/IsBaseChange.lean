@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.LinearAlgebra.Prod
 public import Mathlib.RingTheory.TensorProduct.Maps
+public import Mathlib.RingTheory.TensorProduct.IsBaseChangePi
 import Mathlib.Algebra.FiveLemma
 import Mathlib.Algebra.Module.FinitePresentation
 import Mathlib.RingTheory.Flat.Equalizer
@@ -41,6 +42,12 @@ Flatness of `S` can also be traded for flatness of `M₃`: if the top row is a s
 is a base change for every `R`-algebra `S`. This is the form in which the kernel of a surjective
 Čech differential onto flat modules commutes with arbitrary base change.
 
+The same holds over a base-changed algebra. If `φ : A → B` exhibits `B` as `S ⊗[R] A` and the
+`B`-module `N` is `S ⊗[R] M` compatibly with `φ`, every map `f : Aᵏ → M` has a `B`-linear base
+change `f' : Bᵏ → N` (`IsBaseChange.exists_restrictScalars_eq_baseChange`); if `f` is surjective
+and `M` is flat over `R`, then `f'` is surjective and its kernel is the base change of `ker f`.
+This is how resolutions of `R`-flat modules over `A` are transported to `B`.
+
 For compatible pairs `ker (f.coprod (-g))`, projection to the second factor also has an
 injective scalar-extension comparison if the comparisons for `f` and for multiplication on
 `ker g` are injective. Dually, that comparison is surjective if the comparison for `f` is
@@ -57,6 +64,12 @@ presented; injectivity needs only finite generation
 it shows that an algebra acting faithfully on a finitely generated module still acts faithfully
 after flat base change.
 
+Mathlib's `Module.Flat.eqLocus_lTensor_eq` says that equalizers commute with flat base change.
+In the language of base change maps: if `i : M → M'` and `j : N → N'` are base changes along a flat
+`R → S` and the `S`-linear maps `f' g' : M' → N'` restrict along `i` to `j ∘ f` and `j ∘ g`, then
+the equalizer of `f'` and `g'` is the `S`-span of the image under `i` of the equalizer of `f` and
+`g`. This is the form in which faithfully flat descent produces invariant elements.
+
 ## Main results
 
 * `LinearMap.liftBaseChange_injective_of_isBaseChange`: injectivity of `S ⊗[R] M₁ → N₁`.
@@ -71,8 +84,12 @@ after flat base change.
   injective right base-change map.
 * `IsBaseChange.of_left_exact_of_surjective`: the variant for an arbitrary `R`-algebra `S`, when
   the top row is short exact with flat right term.
+* `IsBaseChange.exists_surjective_ker_equiv`: the base change of a surjection `Aᵏ → M` onto an
+  `R`-flat module is a surjection `Bᵏ → N` whose kernel is the base change of the original kernel.
 * `IsBaseChange.span_image_inf_of_flat`: along a flat ring map, spans of images under a base change
   map commute with intersections.
+* `IsBaseChange.eqLocus_eq_span_image_of_flat`: along a flat ring map, the equalizer of two maps
+  between base changes is spanned by the image of the equalizer of the maps they extend.
 -/
 
 public section
@@ -320,3 +337,89 @@ theorem IsBaseChange.span_image_inf_of_flat (hρ : IsBaseChange S ρ) (P₁ P₂
   exact Submodule.map_inf _ hρ.equiv.injective
 
 end Inf
+
+section Equalizer
+
+variable {S} {M N M' N' : Type*} [Module.Flat R S] [AddCommGroup M] [Module R M] [AddCommGroup N]
+  [Module R N] [AddCommGroup M'] [Module R M'] [Module S M'] [IsScalarTower R S M']
+  [AddCommGroup N'] [Module R N'] [Module S N'] [IsScalarTower R S N']
+  {i : M →ₗ[R] M'} {j : N →ₗ[R] N'}
+
+/-- **Equalizers commute with flat base change.** Let `S` be a flat `R`-algebra, `i : M → M'` and
+`j : N → N'` base changes along `R → S`, and `f g : M → N` and `f' g' : M' → N'` linear maps with
+`f' ∘ i = j ∘ f` and `g' ∘ i = j ∘ g`. Then the equalizer of `f'` and `g'` is the `S`-span of the
+image under `i` of the equalizer of `f` and `g`. This is the form of Mathlib's
+`Module.Flat.eqLocus_lTensor_eq` for maps that are only known to be base changes. -/
+theorem IsBaseChange.eqLocus_eq_span_image_of_flat (hi : IsBaseChange S i)
+    (hj : IsBaseChange S j) {f g : M →ₗ[R] N} {f' g' : M' →ₗ[S] N'}
+    (hf : ∀ m, f' (i m) = j (f m)) (hg : ∀ m, g' (i m) = j (g m)) :
+    LinearMap.eqLocus f' g' = Submodule.span S (i '' LinearMap.eqLocus f g) := by
+  -- Under the identifications `S ⊗[R] M ≃ M'` and `S ⊗[R] N ≃ N'`, `f' - g'` is the base change
+  -- of `f - g`.
+  have h : hj.equiv.toLinearMap ∘ₗ (f - g).baseChange S = (f' - g') ∘ₗ hi.equiv.toLinearMap := by
+    rw [hi.equiv_toLinearMap, hj.equiv_toLinearMap]
+    exact LinearMap.liftBaseChange_comp_baseChange S (LinearMap.ext fun m ↦ by simp [hf, hg])
+  -- So the kernel of `f' - g'` is the image under `S ⊗[R] M ≃ M'` of that of the base change.
+  have hker : (LinearMap.ker ((f - g).baseChange S)).map hi.equiv.toLinearMap =
+      LinearMap.ker (f' - g') := by
+    rw [← LinearEquiv.ker_comp hj.equiv, h, LinearMap.ker_comp]
+    exact Submodule.map_comap_eq_of_surjective hi.equiv.surjective _
+  rw [LinearMap.eqLocus_eq_ker_sub, LinearMap.eqLocus_eq_ker_sub, hi.span_image_eq_map_baseChange,
+    ← LinearMap.ker_baseChange, hker]
+
+end Equalizer
+
+section FinitePow
+
+variable {S} {A B M N : Type*} [Ring A] [Algebra R A] [Ring B] [Algebra R B] [Algebra S B]
+  [IsScalarTower R S B] [AddCommGroup M] [Module A M] [Module R M] [IsScalarTower R A M]
+  [AddCommGroup N] [Module B N] [Module S N] [IsScalarTower S B N] {φ : A →ₐ[R] B}
+
+namespace IsBaseChange
+
+open LinearMap
+
+/-- **Kernels of free presentations under base change.** In the setting of
+`IsBaseChange.exists_restrictScalars_eq_baseChange`, let `f : Aᵏ → M` be surjective and `M` flat
+over `R`. Then the base change `f' : Bᵏ → N` of `f` is surjective, and its kernel is the base
+change of `ker f`, compatibly with `φ`. This is `IsBaseChange.of_left_exact_of_surjective` for the
+short exact sequence `0 → ker f → Aᵏ → M → 0`; no flatness of `S` over `R` is needed. -/
+theorem exists_surjective_ker_equiv [Module.Flat R M] (hφ : IsBaseChange S φ.toLinearMap)
+    {e : S ⊗[R] M ≃ₗ[S] N} (he : ∀ (a : A) (x : M), e (1 ⊗ₜ (a • x)) = φ a • e (1 ⊗ₜ x))
+    {k : ℕ} {f : (Fin k → A) →ₗ[A] M} (hf : Function.Surjective f) :
+    ∃ (f' : (Fin k → B) →ₗ[B] N) (eK : S ⊗[R] ker f ≃ₗ[S] ker f'),
+      f'.restrictScalars S = (e.toLinearMap ∘ₗ (f.restrictScalars R).baseChange S) ∘ₗ
+        (hφ.finitePow (Fin k)).equiv.symm.toLinearMap ∧ Function.Surjective f' ∧
+      ∀ (a : A) (x : ker f), eK (1 ⊗ₜ (a • x)) = φ a • eK (1 ⊗ₜ x) := by
+  obtain ⟨f', hf'⟩ := hφ.exists_restrictScalars_eq_baseChange he f
+  have hfR : Function.Surjective (f.restrictScalars R) := by rwa [coe_restrictScalars]
+  -- On `Aᵏ ⊆ Bᵏ`, `f'` is `f` followed by `M → S ⊗[R] M ≃ N`.
+  have hff' (y : Fin k → A) : f' (φ.toLinearMap.compLeft (Fin k) y) = e (1 ⊗ₜ f y) := by
+    have hc : (hφ.finitePow (Fin k)).equiv (1 ⊗ₜ y) = φ.toLinearMap.compLeft (Fin k) y := by
+      simp [IsBaseChange.equiv_tmul]
+    rw [← hc, ← coe_restrictScalars S f', hf']
+    simp
+  -- The restriction `ker f → ker f'` of `Aᵏ → Bᵏ` is a base change, as `M` is flat over `R`.
+  let h₁ : ker f →ₗ[R] ker f' :=
+    (φ.toLinearMap.compLeft (Fin k) ∘ₗ (ker f).subtype.restrictScalars R).codRestrict
+      ((ker f').restrictScalars R) fun x ↦ by simp [hff', mem_ker.mp x.property]
+  have hb : IsBaseChange S h₁ := IsBaseChange.of_left_exact_of_surjective S
+    (f := (ker f).subtype.restrictScalars R) (g := f.restrictScalars R)
+    (f' := (ker f').subtype.restrictScalars S) (g' := e.symm.toLinearMap ∘ₗ f'.restrictScalars S)
+    (h₃ := TensorProduct.mk R S M 1) rfl
+    (LinearMap.ext fun y ↦ by simp [hff']) (hφ.finitePow (Fin k))
+    (TensorProduct.isBaseChange R M S).liftBaseChange_injective
+    (by simpa only [coe_restrictScalars] using exact_subtype_ker_map f) (ker f).injective_subtype
+    hfR (by simpa using (exact_subtype_ker_map f').comp_injective _ e.symm.injective (map_zero _))
+    (ker f').injective_subtype
+  refine ⟨f', hb.equiv, hf', ?_, fun a x ↦ ?_⟩
+  · rw [← coe_restrictScalars S f', hf']
+    simpa [baseChange_eq_lTensor] using e.surjective.comp
+      ((lTensor_surjective S hfR).comp (hφ.finitePow (Fin k)).equiv.symm.surjective)
+  · have hh₁ (y : ker f) : (h₁ y : Fin k → B) = φ.toLinearMap.compLeft (Fin k) y := rfl
+    ext i
+    simp [hb.equiv_tmul, hh₁]
+
+end IsBaseChange
+
+end FinitePow

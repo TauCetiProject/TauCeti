@@ -10,6 +10,9 @@ public import TauCeti.Analysis.Complex.Runge.Hull
 import Mathlib.Analysis.LocallyConvex.SeparatingDual
 import Mathlib.Analysis.Normed.Module.HahnBanach
 import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
+import Mathlib.Topology.Algebra.Module.FiniteDimension
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Topology.ContinuousMap.Separation
 
 /-!
@@ -33,7 +36,8 @@ and bound compact hulls, and the identity is a global coordinate. A complex mani
 dimension zero is Stein, since there every function is holomorphic and the hull of a set is the
 set itself. Conversely, holomorphic functions on a compact complex manifold without boundary are
 locally constant, so a compact Stein manifold without boundary is finite; for instance the Riemann
-sphere is not Stein.
+sphere is not Stein. For the same reason no nonempty compact complex manifold without boundary and
+of positive dimension admits a map with everywhere injective differential into a Stein manifold.
 The separation axiom also forces every Stein manifold to be Hausdorff.
 
 ## Main declarations
@@ -55,15 +59,23 @@ The separation axiom also forces every Stein manifold to be Hausdorff.
 * `TauCeti.IsSteinManifold`: the class of Stein manifolds.
 * `TauCeti.IsSteinManifold.self`: a complex normed space with compact closed balls is Stein.
 * `TauCeti.IsSteinManifold.of_subsingleton`: a complex manifold of dimension zero is Stein.
+* `TauCeti.IsSteinManifold.exists_fin_mdifferentiable_injective_mfderiv` and
+  `TauCeti.isSteinManifold_iff_exists_fin_mdifferentiable_injective_mfderiv`: on a
+  finite-dimensional model, injective differentials into the model space are equivalent to finite
+  families of global holomorphic functions with jointly injective differential.
 * `TauCeti.IsSteinManifold.t2Space`: a Stein manifold is Hausdorff.
 * `TauCeti.IsSteinManifold.finite_of_compactSpace`: a compact Stein manifold without boundary is
   finite.
+* `TauCeti.not_forall_injective_mfderiv_of_compactSpace`: a nonempty compact complex manifold
+  without boundary and of positive dimension has no holomorphic immersion into a Stein manifold.
 
 ## References
 
 * L. Hörmander, *An Introduction to Complex Analysis in Several Variables*, 3rd ed.,
   Definition 5.1.3.
 * J.-P. Demailly, *Complex Analytic and Differential Geometry*, Chapter I, §6.
+* H. Grauert and R. Remmert, *Theory of Stein Spaces*, Grundlehren der mathematischen
+  Wissenschaften 236, Springer, 1979, Chapter IV, §1.
 -/
 
 public section
@@ -331,6 +343,64 @@ instance (priority := 100) of_subsingleton [Subsingleton E] : IsSteinManifold I 
     let : Subsingleton (TangentSpace I x) := inferInstanceAs (Subsingleton E)
     ⟨fun _ ↦ 0, mdifferentiable_const, injective_of_subsingleton _⟩
 
+/-- On a Stein manifold modelled on a finite-dimensional complex normed space, at every point
+finitely many global holomorphic functions have jointly injective differential. -/
+theorem exists_fin_mdifferentiable_injective_mfderiv [FiniteDimensional ℂ E] [IsSteinManifold I M]
+    (x : M) :
+    ∃ (r : ℕ) (f : Fin r → M → ℂ), (∀ i, MDifferentiable I 𝓘(ℂ) (f i)) ∧
+      Injective fun v i ↦ mfderiv I 𝓘(ℂ) (f i) x v := by
+  obtain ⟨F, hF, hFinj⟩ := exists_mdifferentiable_injective_mfderiv (I := I) x
+  let b := Module.finBasis ℂ E
+  let ℓ : Fin (Module.finrank ℂ E) → E →L[ℂ] ℂ := fun i ↦ (b.coord i).toContinuousLinearMap
+  refine ⟨Module.finrank ℂ E, fun i ↦ ℓ i ∘ F, fun i ↦ (ℓ i).mdifferentiable.comp hF,
+    fun v w hvw ↦ ?_⟩
+  rw [← injective_mvfderiv_iff] at hFinj
+  apply hFinj (b.repr.injective (Finsupp.ext fun i ↦ ?_))
+  have hv := (ℓ i).mvfderiv_comp_apply (hF x) v
+  have hw := (ℓ i).mvfderiv_comp_apply (hF x) w
+  have hi : mfderiv I 𝓘(ℂ) (ℓ i ∘ F) x v = mfderiv I 𝓘(ℂ) (ℓ i ∘ F) x w := congrFun hvw i
+  have hi' : mvfderiv I (ℓ i ∘ F) x v = mvfderiv I (ℓ i ∘ F) x w := by
+    rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+      mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, hi]
+  simpa only [ℓ, LinearMap.coe_toContinuousLinearMap', Module.Basis.coord_apply] using
+    hv.symm.trans (hi'.trans hw)
+
+/-- Constructor for `TauCeti.IsSteinManifold` from holomorphic convexity, holomorphic point
+separation, and the existence at each point of finitely many global holomorphic functions with
+jointly injective differential. -/
+theorem of_exists_fin_mdifferentiable_injective_mfderiv
+    (hconv : ∀ K : Set M, IsCompact K → IsCompact (mholomorphicHull I K))
+    (hsep : ∀ x y : M, x ≠ y → ∃ f : M → ℂ, MDifferentiable I 𝓘(ℂ) f ∧ f x ≠ f y)
+    (hdiff : ∀ x : M, ∃ (r : ℕ) (f : Fin r → M → ℂ), (∀ i, MDifferentiable I 𝓘(ℂ) (f i)) ∧
+      Injective fun v i ↦ mfderiv I 𝓘(ℂ) (f i) x v) :
+    IsSteinManifold I M where
+  isCompact_mholomorphicHull {K} hK := hconv K hK
+  exists_mdifferentiable_apply_ne {x y} hxy := hsep x y hxy
+  exists_mdifferentiable_injective_mfderiv x := by
+    obtain ⟨r, f, hf, hinj⟩ := hdiff x
+    let Φ : M → Fin r → ℂ := fun y i ↦ f i y
+    have hΦ : MDifferentiable I 𝓘(ℂ, Fin r → ℂ) Φ := mdifferentiable_pi_space_iff.2 hf
+    have hΦ_inj : Injective (mvfderiv I Φ x) := fun v w hvw ↦ hinj <| funext fun i ↦ by
+      have hfi : f i = fun y ↦ Φ y i := rfl
+      dsimp only
+      rw [hfi, mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply,
+        mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply,
+        ← mvfderiv_apply_apply (hΦ x), ← mvfderiv_apply_apply (hΦ x), hvw]
+    let D : E →ₗ[ℂ] Fin r → ℂ :=
+      (mvfderiv I Φ x).toLinearMap.comp (tangentSpaceCastModel I x).symm.toLinearMap
+    have hD_inj : LinearMap.ker D = ⊥ :=
+      LinearMap.ker_eq_bot.2 (hΦ_inj.comp (tangentSpaceCastModel I x).symm.injective)
+    obtain ⟨L, hL⟩ := D.exists_leftInverse_of_injective hD_inj
+    refine ⟨L.toContinuousLinearMap ∘ Φ, L.toContinuousLinearMap.mdifferentiable.comp hΦ, ?_⟩
+    rw [← injective_mvfderiv_iff]
+    intro v w hvw
+    have hv := L.toContinuousLinearMap.mvfderiv_comp_apply (hΦ x) v
+    have hw := L.toContinuousLinearMap.mvfderiv_comp_apply (hΦ x) w
+    have hLu (u : TangentSpace I x) : L (mvfderiv I Φ x u) = tangentSpaceCastModel I x u := by
+      simpa [D] using LinearMap.congr_fun hL (tangentSpaceCastModel I x u)
+    exact (tangentSpaceCastModel I x).injective
+      ((hLu v).symm.trans ((hv.symm.trans (hvw.trans hw)).trans (hLu w)))
+
 variable (I)
 
 /-- A Stein manifold is Hausdorff. -/
@@ -358,5 +428,42 @@ theorem finite_of_compactSpace [IsSteinManifold I M] [I.Boundaryless] [IsManifol
   exact finite_of_compact_of_discrete
 
 end IsSteinManifold
+
+/-- On a complex manifold modelled on a finite-dimensional complex normed space, Steinness is
+equivalent to holomorphic convexity, holomorphic point separation, and the existence at each point
+of finitely many global holomorphic functions with jointly injective differential. -/
+theorem isSteinManifold_iff_exists_fin_mdifferentiable_injective_mfderiv [FiniteDimensional ℂ E] :
+    IsSteinManifold I M ↔
+      (∀ K : Set M, IsCompact K → IsCompact (mholomorphicHull I K)) ∧
+        (∀ x y : M, x ≠ y → ∃ f : M → ℂ, MDifferentiable I 𝓘(ℂ) f ∧ f x ≠ f y) ∧
+        ∀ x : M, ∃ (r : ℕ) (f : Fin r → M → ℂ), (∀ i, MDifferentiable I 𝓘(ℂ) (f i)) ∧
+          Injective fun v i ↦ mfderiv I 𝓘(ℂ) (f i) x v :=
+  ⟨fun _ ↦ ⟨fun _ ↦ IsSteinManifold.isCompact_mholomorphicHull,
+    fun _ _ ↦ IsSteinManifold.exists_mdifferentiable_apply_ne,
+    IsSteinManifold.exists_fin_mdifferentiable_injective_mfderiv⟩,
+    fun ⟨hconv, hsep, hdiff⟩ ↦
+      IsSteinManifold.of_exists_fin_mdifferentiable_injective_mfderiv hconv hsep hdiff⟩
+
+/-- **No compact positive-dimensional complex manifold immerses holomorphically into a Stein
+manifold.** Let `M` be a nonempty compact boundaryless `C¹` complex manifold modelled on a
+nontrivial complex normed space `E`, and let `Y` be a Stein manifold. Then no map `f : M → Y` has
+everywhere injective complex differential, even without assuming properness or injectivity of `f`.
+In particular, `M` admits no proper holomorphic embedding into any Stein manifold such as
+`Fin N → ℂ`. -/
+theorem not_forall_injective_mfderiv_of_compactSpace [Nontrivial E] [I.Boundaryless]
+    [IsManifold I 1 M] [CompactSpace M] [Nonempty M]
+    {F H' Y : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [TopologicalSpace H']
+    {J : ModelWithCorners ℂ F H'} [TopologicalSpace Y] [ChartedSpace H' Y] [IsSteinManifold J Y]
+    (f : M → Y) : ¬ ∀ x, Injective (mfderiv I J f x) := by
+  intro hdf
+  obtain ⟨x₀⟩ := ‹Nonempty M›
+  have hf : MDifferentiable I J f := fun x ↦ mdifferentiableAt_of_mfderiv_injective (hdf x)
+  obtain ⟨G, hG, hG_inj⟩ :=
+    IsSteinManifold.exists_mdifferentiable_injective_mfderiv (I := J) (f x₀)
+  have hconst : G ∘ f =ᶠ[𝓝 x₀] fun _ ↦ G (f x₀) :=
+    (IsLocallyConstant.iff_eventually_eq _).1 (hG.comp hf).isLocallyConstant x₀
+  have hzero : mfderiv I 𝓘(ℂ, F) (G ∘ f) x₀ = 0 :=
+    hconst.mfderiv_eq.trans mfderiv_const
+  exact mfderiv_ne_zero_of_injective (injective_mfderiv_comp hG_inj (hdf x₀)) hzero
 
 end TauCeti

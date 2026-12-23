@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.NumberField.FiniteAdeleRing
 public import Mathlib.RingTheory.FractionalIdeal.Norm
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.One
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.FiniteIndexIdeal
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.LocalUnits
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
 import TauCeti.Algebra.Algebra.Subalgebra.Matrix
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Subalgebra
@@ -34,6 +35,8 @@ invertible over `Ô` has index `1`.
 
 * `NumberField.FiniteAdeleRing.genIndex`: the generalised index `𝔸_f →*₀ ℚ`.
 * `NumberField.FiniteAdeleRing.genIndex_units_eq_inv_norm`: `[t] = ‖t‖⁻¹` for a finite idele `t`.
+* `NumberField.FiniteAdeleRing.genIndex_unitsOfAdicCompletion`: the generalised index of a finite
+  idele that is `1` away from one place.
 * `TauCeti.GlobalNumberFields.coe_ideleClassNorm_ofFiniteIdele`: the idele class with finite part
   `t` and infinite part `1` has norm `[t]⁻¹`.
 * `NumberField.FiniteAdeleRing.genIndex_algebraMap`: `[x] = |N_{K/ℚ} x|` for `x ∈ K`.
@@ -82,7 +85,7 @@ def genIndex : 𝔸ᶠ[K] →*₀ ℚ where
   map_zero' := dite_eq_right not_isUnit_zero
   map_one' := by
     rw [dite_eq_left isUnit_one, IsUnit.unit_one, map_one, Units.val_one,
-      FractionalIdeal.absNorm_one]
+      map_one]
   map_mul' a b := by
     by_cases ha : IsUnit a
     · by_cases hb : IsUnit b
@@ -97,6 +100,14 @@ theorem genIndex_units (t : 𝔸ᶠ[K]ˣ) :
     genIndex K t = FractionalIdeal.absNorm (toFractionalIdeal t : FractionalIdeal (𝓞 K)⁰ K) := by
   simp only [genIndex, MonoidWithZeroHom.coe_mk, ZeroHom.coe_mk, dite_eq_left t.isUnit,
     IsUnit.unit_of_val_units]
+
+/-- The generalised index of the finite idele with component `u` at `v` and `1` elsewhere is the
+power of the norm of `v` given by the order of `u`. -/
+theorem genIndex_unitsOfAdicCompletion (v : HeightOneSpectrum (𝓞 K)) (u : (v.adicCompletion K)ˣ) :
+    genIndex K (unitsOfAdicCompletion K v u) =
+      (v.asIdeal.absNorm : ℚ) ^ (-WithZero.log (Valued.v (u : v.adicCompletion K))) := by
+  rw [genIndex_units, toFractionalIdeal_unitsOfAdicCompletion, Units.val_zpow_eq_zpow_val,
+    map_zpow₀, HeightOneSpectrum.coe_unitOfPrime, FractionalIdeal.coeIdeal_absNorm]
 
 /-- The generalised index of a finite idele `t` is the inverse of its norm,
 `[t] = ‖t‖⁻¹ = (∏ᶠ v, ‖t_v‖)⁻¹`. -/

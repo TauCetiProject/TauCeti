@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.Coxeter.Reye.RadicalFixing
-public import TauCeti.LinearAlgebra.BilinearForm.Isometry.Transvection
+public import TauCeti.LinearAlgebra.BilinearForm.Isometry.Transvection.Basic
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.GroupTheory.GroupAction.SubMulAction.Combination
-import TauCeti.LinearAlgebra.BilinearForm.Isometry.SymplecticGeneration
+import TauCeti.LinearAlgebra.BilinearForm.Isometry.Symplectic.Generation
 
 /-!
 # The T246 reflection group maps onto the symplectic group `Sp₈(F₂)`

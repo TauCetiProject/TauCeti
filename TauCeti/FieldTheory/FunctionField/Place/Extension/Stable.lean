@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.FieldTheory.FunctionField.Place.Extension.Galois
+public import TauCeti.FieldTheory.FunctionField.Place.Extension.Equivariance
 public import TauCeti.FieldTheory.IntermediateField.Restrict
 
 /-!
@@ -19,8 +19,10 @@ compatibilities needed to let `Aut(L / k)` act on the places of `E` that ramify 
 
 These results generalize `TauCeti.Place.restrict_smul` and `TauCeti.Place.ramificationIdx_smul`
 of `TauCeti/FieldTheory/FunctionField/Place/Extension/Galois.lean`, which treat automorphisms
-fixing `E` pointwise, so that `σ|_E` is the identity there; the proofs follow the same order
-computation.
+fixing `E` pointwise, so that `σ|_E` is the identity there. The equivariance statement is the
+case of equal constant fields of `TauCeti.Place.restrict_smul_of_algebraMap_eq` of
+`TauCeti/FieldTheory/FunctionField/Place/Extension/Equivariance.lean`; the invariance of the
+ramification index follows the same order computation as `TauCeti.Place.ramificationIdx_smul`.
 
 ## Main results
 
@@ -50,8 +52,7 @@ theorem ord_smul_algebraMap_of_map_eq (f : E) :
 @[simp]
 theorem restrict_smul_of_map_eq :
     (σ • Q).restrict k E = (IntermediateField.restrictAlgEquivHom E hE σ) • Q.restrict k E :=
-  (restrict_eq_iff_exists_ord_eq k E (σ • Q) _).mpr
-    ⟨ramificationIdx E Q, ramificationIdx_pos E Q, ord_smul_algebraMap_of_map_eq E hE σ Q⟩
+  restrict_smul_of_algebraMap_eq Q (IntermediateField.restrictAlgEquivHom E hE σ) σ (by simp)
 
 include hE in
 /-- **The ramification index over a stable intermediate field is invariant** under the

@@ -29,11 +29,12 @@ coordinates given as a function on `Fin k`, reindexed along `k = n`.  Finally,
 `ContinuousLinearMap.exists_pos_eq_mul_apply_zero_of_eventually_pos` recognises a linear functional
 that is positive off the hyperplane near a boundary point within the half-space as a positive
 multiple of the boundary coordinate. Multiplication by a positive scalar is a diffeomorphism of the
-half-space model, `TauCeti.EuclideanHalfSpace.smulDiffeomorph`. The model is not boundaryless
-(`TauCeti.not_boundaryless_modelWithCornersEuclideanHalfSpace`), so results stated for boundaryless
-models, such as the transport `TauCeti.BoundarylessModel` to the model vector space, do not apply
-to it. The half-space is Hausdorff (`EuclideanHalfSpace.instT2Space`), and in positive dimension it
-has no isolated points (`EuclideanHalfSpace.instPerfectSpace`).
+half-space model, `TauCeti.EuclideanHalfSpace.smulDiffeomorph`, and reindexing along an equality
+of dimensions is a diffeomorphism `EuclideanHalfSpace.congrDiffeomorph`. The model is not
+boundaryless (`TauCeti.not_boundaryless_modelWithCornersEuclideanHalfSpace`), so results stated
+for boundaryless models, such as the transport `TauCeti.BoundarylessModel` to the model vector
+space, do not apply to it. The half-space is Hausdorff (`EuclideanHalfSpace.instT2Space`), and in
+positive dimension it has no isolated points (`EuclideanHalfSpace.instPerfectSpace`).
 -/
 
 public section
@@ -207,6 +208,23 @@ theorem euclideanHalfSpaceBoundaryNormalEquiv_symm_apply_snd (n : ℕ)
     _ = ((euclideanHalfSpaceBoundaryNormalEquiv n).symm y).2 :=
       euclideanHalfSpaceBoundaryNormalEquiv_apply_zero ..
 
+/-- The boundary coordinates of `euclideanHalfSpaceBoundaryNormalEquiv n (x, t)` are `x`. -/
+@[simp]
+theorem euclideanHalfSpaceBoundaryProj_euclideanHalfSpaceBoundaryNormalEquiv (n : ℕ)
+    (x : EuclideanSpace ℝ (Fin n)) (t : ℝ) :
+    euclideanHalfSpaceBoundaryProj n (euclideanHalfSpaceBoundaryNormalEquiv n (x, t)) = x := by
+  rw [← euclideanHalfSpaceBoundaryNormalEquiv_symm_apply_fst,
+    ContinuousLinearEquiv.symm_apply_apply]
+
+/-- A point is recovered from its boundary coordinates and its normal coordinate. -/
+@[simp]
+theorem euclideanHalfSpaceBoundaryNormalEquiv_euclideanHalfSpaceBoundaryProj (n : ℕ)
+    (y : EuclideanSpace ℝ (Fin (n + 1))) :
+    euclideanHalfSpaceBoundaryNormalEquiv n (euclideanHalfSpaceBoundaryProj n y, y 0) = y := by
+  rw [← euclideanHalfSpaceBoundaryNormalEquiv_symm_apply_fst,
+    ← euclideanHalfSpaceBoundaryNormalEquiv_symm_apply_snd, Prod.mk.eta,
+    ContinuousLinearEquiv.apply_symm_apply]
+
 @[simp]
 theorem euclideanHalfSpaceBoundaryProj_param {n : ℕ}
     (x : EuclideanSpace ℝ (Fin n)) :
@@ -281,6 +299,15 @@ theorem modelWithCornersEuclideanHalfSpace_mem_frontier_range_iff {n : ℕ}
     (𝓡∂ (n + 1)) z ∈ frontier (range (𝓡∂ (n + 1))) ↔ z.val 0 = 0 := by
   rw [frontier_range_modelWithCornersEuclideanHalfSpace, modelWithCornersEuclideanHalfSpace_toFun]
   exact eq_comm
+
+/-- The product of two half-space models sends a pair of half-space points to the pair of their
+coordinates. -/
+theorem modelWithCornersEuclideanHalfSpace_prod_apply {m n : ℕ} [NeZero m] [NeZero n]
+    (z : ModelProd (EuclideanHalfSpace m) (EuclideanHalfSpace n)) :
+    ((𝓡∂ m).prod (𝓡∂ n)) z = (z.1.val, z.2.val) := by
+  rw [modelWithCorners_prod_coe]
+  exact Prod.ext (by rw [Prod.map_fst, modelWithCornersEuclideanHalfSpace_apply])
+    (by rw [Prod.map_snd, modelWithCornersEuclideanHalfSpace_apply])
 
 /-- **The half-space model is not boundaryless.** The range of `𝓡∂ n`, `n ≠ 0`, is the closed
 half-space `{y | 0 ≤ y 0}`, which misses the points with negative zeroth coordinate; for `n = 1` it
@@ -463,6 +490,81 @@ theorem boundaryParam_mem_boundary (n : ℕ) (y : EuclideanSpace ℝ (Fin n)) :
 end EuclideanHalfSpace
 
 end TauCeti
+
+namespace EuclideanHalfSpace
+
+section Reindexing
+
+variable {m n : ℕ} [NeZero m] [NeZero n]
+
+/-- Reindexing a Euclidean half-space along an equality of dimensions, as a homeomorphism. -/
+noncomputable def congrHomeomorph (h : m = n) : EuclideanHalfSpace m ≃ₜ EuclideanHalfSpace n :=
+  h ▸ Homeomorph.refl _
+
+/-- Reindexing along an equality of dimensions moves the coordinates along `Fin.cast`. -/
+@[simp]
+theorem congrHomeomorph_apply_val (h : m = n) (x : EuclideanHalfSpace m) (i : Fin n) :
+    (congrHomeomorph h x).val i = x.val (Fin.cast h.symm i) := by
+  subst h
+  rfl
+
+/-- Reindexing along `rfl` is the identity. -/
+@[simp]
+theorem congrHomeomorph_rfl : congrHomeomorph (rfl : m = m) = Homeomorph.refl _ := by
+  ext x i
+  simp
+
+/-- The inverse of reindexing along `h` is reindexing along `h.symm`. -/
+@[simp]
+theorem congrHomeomorph_symm (h : m = n) : (congrHomeomorph h).symm = congrHomeomorph h.symm := by
+  subst h
+  simp
+
+variable (k : WithTop ℕ∞)
+
+/-- Reindexing a Euclidean half-space along an equality of dimensions, as a `C^k`
+diffeomorphism.
+
+The body is exposed so that its underlying homeomorphism is `congrHomeomorph h` by definition:
+charted spaces transported along `congrHomeomorph h` and their `IsManifold` instances, transported
+along `congrDiffeomorph k h`, then agree as instances. -/
+@[expose] noncomputable def congrDiffeomorph (h : m = n) :
+    EuclideanHalfSpace m ≃ₘ^k⟮𝓡∂ m, 𝓡∂ n⟯ EuclideanHalfSpace n where
+  toEquiv := (congrHomeomorph h).toEquiv
+  -- Along `rfl`, reindexing is the identity (`congrHomeomorph_rfl`).
+  contMDiff_toFun := by
+    subst h
+    simpa using contMDiff_id
+  contMDiff_invFun := by
+    subst h
+    simpa using contMDiff_id
+
+/-- The reindexing diffeomorphism is the reindexing homeomorphism. -/
+@[simp]
+theorem toHomeomorph_congrDiffeomorph (h : m = n) :
+    (congrDiffeomorph k h).toHomeomorph = congrHomeomorph h :=
+  Homeomorph.ext fun _ ↦ rfl
+
+/-- The reindexing diffeomorphism is the reindexing homeomorphism, as a function. -/
+@[simp]
+theorem coe_congrDiffeomorph (h : m = n) : ⇑(congrDiffeomorph k h) = congrHomeomorph h :=
+  (rfl)
+
+/-- Reindexing along `rfl` is the identity diffeomorphism. -/
+@[simp]
+theorem congrDiffeomorph_rfl : congrDiffeomorph k (rfl : m = m) = Diffeomorph.refl (𝓡∂ m) _ k :=
+  Diffeomorph.ext fun x ↦ by simp
+
+/-- The inverse of reindexing along `h` is reindexing along `h.symm`. -/
+@[simp]
+theorem congrDiffeomorph_symm (h : m = n) :
+    (congrDiffeomorph k h).symm = congrDiffeomorph k h.symm := by
+  subst h
+  exact Diffeomorph.ext fun x ↦ by simp [← Diffeomorph.coe_toHomeomorph]
+
+end Reindexing
+
+end EuclideanHalfSpace
 
 namespace ContinuousLinearMap
 

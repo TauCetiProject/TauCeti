@@ -31,6 +31,18 @@ solid torus:
 * the curve `β` is the meridian of the filling solid torus, the boundary of its meridian disc
   (`TauCeti.DehnFilling.unknotDiagramTorusMap_straightCircleHom`).
 
+**The drawing on the Heegaard surface.** The drawing is a homeomorphism of `T²` onto the
+Heegaard surface `Σ = H₁ ∩ H₂` (`TauCeti.DehnFilling.unknotDiagramSurfaceHomeomorph`,
+`TauCeti.DehnFilling.coe_unknotDiagramSurfaceHomeomorph_apply`). Writing `[n] ∈ H₁(Σ; ℤ)` for the
+class of the straight loop of direction `n ∈ ℤ²` drawn on `Σ`
+(`TauCeti.DehnFilling.unknotDiagramSurfaceClass`), the map `n ↦ [n]` is injective, the drawn
+`[(1, 0)]` and `[(q, p)]` are the meridian classes `[α]` and `[β]` of the exterior and of the
+filling solid torus (`TauCeti.DehnFilling.unknotDiagramSurfaceClass_one_zero_eq_leftMeridian`,
+`TauCeti.DehnFilling.unknotDiagramSurfaceClass_eq_rightMeridian`), and the classes of `Σ`
+vanishing in both solid tori are the drawn classes `[n]` with `n ∈ ⟨(1, 0)⟩ ⊓ ⟨(q, p)⟩`
+(`TauCeti.DehnFilling.ker_inf_ker_eq_map_unknotDiagramSurfaceClass`). The second homology of `Y`
+is read from these classes in `TauCeti.LowDimTopology.Heegaard.DehnFilling.SecondHomology`.
+
 **First homology.** Write `[n] ∈ H₁(T²; ℤ)` for the class of `n ∈ ℤ²` under
 `TauCeti.torusFirstHomologyEquiv`, the class of the straight loop of direction `n`. Its image in
 `Y` is the class of the `(n₁, n₀)` curve of the boundary torus of the unknot
@@ -60,6 +72,10 @@ spaces, with the comparison of their region systems, are in
 
 * `TauCeti.DehnFilling.unknotDiagramTorusMap`: the drawing torus `ℝ² / ℤ²` mapped onto the
   Heegaard torus of a filling of the unknot exterior.
+* `TauCeti.DehnFilling.unknotDiagramSurfaceHomeomorph`: the drawing torus `ℝ² / ℤ²` identified with
+  the Heegaard surface of a filling of the unknot.
+* `TauCeti.DehnFilling.unknotDiagramSurfaceClass`: the class in `H₁(Σ; ℤ)` of the drawn straight
+  loop of direction `n ∈ ℤ²`.
 * `TauCeti.DehnFilling.unknotDiagramQuotientEquiv`: the isomorphism
   `ℤ² / ⟨(1, 0), (q, p)⟩ ≃ H₁(Y; ℤ)` induced by the drawing.
 
@@ -68,6 +84,11 @@ spaces, with the comparison of their region systems, are in
 * `TauCeti.DehnFilling.unknotDiagramTorusMap_straightCircleHom_one_zero`,
   `TauCeti.DehnFilling.unknotDiagramTorusMap_straightCircleHom`: the drawn curves `α` and `β` are
   the boundaries of the meridian discs of the two solid tori.
+* `TauCeti.DehnFilling.unknotDiagramSurfaceClass_one_zero_eq_leftMeridian`,
+  `TauCeti.DehnFilling.unknotDiagramSurfaceClass_eq_rightMeridian`: the drawn `α` and `β` are the
+  meridian classes of the Heegaard surface.
+* `TauCeti.DehnFilling.ker_inf_ker_eq_map_unknotDiagramSurfaceClass`: the classes of `Σ` vanishing
+  in both solid tori are the drawn classes of `⟨(1, 0)⟩ ⊓ ⟨(q, p)⟩`.
 * `TauCeti.DehnFilling.singularHomologyMap_unknotDiagramTorusMap`: the drawing on first homology.
 * `TauCeti.DehnFilling.unknotDiagramQuotientEquiv_mk`: the isomorphism is induced by the drawing.
 * `TauCeti.DehnFilling.unknotDiagramQuotientEquiv_straightDiagramEpsilon`: the classes `ε(x, y)`
@@ -128,6 +149,148 @@ theorem unknotDiagramTorusMap_straightCircleHom_one_zero (t : unitInterval) :
   refine congrArg F.exteriorEmbedding ((Homeomorph.eq_symm_apply _).2 ?_)
   rw [unknotExteriorHomeomorph_exteriorBoundaryInclusion]
   simp [torusCurve_apply, AddCircle.toCircle_apply_mk]
+
+/-! ### The drawing on the Heegaard surface -/
+
+section Surface
+
+open Set
+
+variable (hE : finrank ℝ E = 3)
+
+/-- **The drawing torus as the Heegaard surface of a filling of the unknot.** The point `x` of
+`ℝ² / ℤ²` goes to the point of the Heegaard surface `H₁ ∩ H₂` of the splitting of the filling into
+the exterior and the filling solid torus which the drawing
+`TauCeti.DehnFilling.unknotDiagramTorusMap` assigns to it
+(`TauCeti.DehnFilling.coe_unknotDiagramSurfaceHomeomorph_apply`). It is the parametrization of
+the Heegaard surface by the boundary torus of the exterior, read through
+`TauCeti.unknotExteriorHomeomorph`. -/
+def unknotDiagramSurfaceHomeomorph :
+    UnitAddTorus (Fin 2) ≃ₜ
+      ↥((F.heegaardSplitting unknotExteriorHomeomorph
+          unknotExteriorHomeomorph_exteriorBoundaryInclusion_mem_range).left ∩
+        (F.heegaardSplitting unknotExteriorHomeomorph
+          unknotExteriorHomeomorph_exteriorBoundaryInclusion_mem_range).right) :=
+  circleProdHomeomorphUnitAddTorus.symm.trans
+    ((F.heegaardSplitting _ _).leftTorusHomeomorph hE (F.leftHandlebodyHomeomorph _ _))
+
+/-- The drawing on the Heegaard surface is the drawing `TauCeti.DehnFilling.unknotDiagramTorusMap`
+of the diagram in the filled space. -/
+@[simp]
+theorem coe_unknotDiagramSurfaceHomeomorph_apply (x : UnitAddTorus (Fin 2)) :
+    (F.unknotDiagramSurfaceHomeomorph hE x : Y) = F.unknotDiagramTorusMap x := by
+  simp only [unknotDiagramSurfaceHomeomorph, Homeomorph.trans_apply,
+    HeegaardSplitting.coe_leftTorusHomeomorph_apply, coe_leftHandlebodyHomeomorph_symm_apply,
+    circleProdHomeomorphUnitAddTorus_symm_apply, unknotDiagramTorusMap_apply,
+    unknotBoundaryTorusMap_apply]
+  -- On the boundary torus `TauCeti.unknotExteriorHomeomorph` exchanges the circle factors.
+  refine congrArg F.exteriorEmbedding ?_
+  rw [Homeomorph.symm_apply_eq, unknotExteriorHomeomorph_exteriorBoundaryInclusion,
+    Prod.swap_prod_mk]
+
+/-- **The drawn classes.** The class in `H₁(H₁ ∩ H₂; ℤ)` of the straight loop of direction
+`n ∈ ℤ²`, drawn on the Heegaard surface of a filling of the unknot by
+`TauCeti.DehnFilling.unknotDiagramSurfaceHomeomorph`
+(`TauCeti.DehnFilling.unknotDiagramSurfaceClass_eq_singularHomologyMap`). It is the inverse of the
+identification `TauCeti.circleProdFirstHomologyEquiv` of `H₁(H₁ ∩ H₂; ℤ)` with `ℤ²` by the
+boundary torus of the exterior. -/
+def unknotDiagramSurfaceClass :
+    (Fin 2 → ℤ) →ₗ[ℤ]
+      ((singularChains ℤ).obj (TopCat.of ↥((F.heegaardSplitting unknotExteriorHomeomorph
+          unknotExteriorHomeomorph_exteriorBoundaryInclusion_mem_range).left ∩
+        (F.heegaardSplitting unknotExteriorHomeomorph
+          unknotExteriorHomeomorph_exteriorBoundaryInclusion_mem_range).right))).homology 1 :=
+  (circleProdFirstHomologyEquiv
+    ((F.heegaardSplitting _ _).leftTorusHomeomorph hE (F.leftHandlebodyHomeomorph _ _))).symm
+    |>.toLinearMap
+
+/-- The drawn class of `n ∈ ℤ²` is the class with coordinates `n` in the parametrization of the
+Heegaard surface by the boundary torus of the exterior. -/
+theorem unknotDiagramSurfaceClass_def (n : Fin 2 → ℤ) :
+    F.unknotDiagramSurfaceClass hE n =
+      (circleProdFirstHomologyEquiv
+        ((F.heegaardSplitting _ _).leftTorusHomeomorph hE (F.leftHandlebodyHomeomorph _ _))).symm
+        n :=
+  (rfl)
+
+/-- The drawn class of `n ∈ ℤ²` has coordinates `n` in the parametrization of the Heegaard surface
+by the boundary torus of the exterior. -/
+@[simp]
+theorem circleProdFirstHomologyEquiv_unknotDiagramSurfaceClass (n : Fin 2 → ℤ) :
+    circleProdFirstHomologyEquiv
+        ((F.heegaardSplitting _ _).leftTorusHomeomorph hE (F.leftHandlebodyHomeomorph _ _))
+        (F.unknotDiagramSurfaceClass hE n) = n :=
+  LinearEquiv.apply_symm_apply _ n
+
+/-- The drawn class of `n ∈ ℤ²` is the class of the `(n₀, n₁)` curve of the Heegaard surface,
+parametrized by the boundary torus of the exterior. -/
+theorem unknotDiagramSurfaceClass_apply (n : Fin 2 → ℤ) :
+    F.unknotDiagramSurfaceClass hE n =
+      FramedBoundaryTorus.torusCurveClass
+        ((F.heegaardSplitting _ _).leftTorusHomeomorph hE (F.leftHandlebodyHomeomorph _ _))
+        (n 0) (n 1) := by
+  refine (LinearEquiv.symm_apply_eq _).2 ?_
+  rw [FramedBoundaryTorus.circleProdFirstHomologyEquiv_torusCurveClass]
+  ext i
+  fin_cases i <;> rfl
+
+/-- **The drawn class is the image of a class of the drawing torus.** The drawn class of
+`n ∈ ℤ²` is the image under `TauCeti.DehnFilling.unknotDiagramSurfaceHomeomorph` of the class in
+`H₁(ℝ² / ℤ²; ℤ)` of the straight loop of direction `n`. -/
+theorem unknotDiagramSurfaceClass_eq_singularHomologyMap (n : Fin 2 → ℤ) :
+    F.unknotDiagramSurfaceClass hE n =
+      singularHomologyMap ℤ 1 (F.unknotDiagramSurfaceHomeomorph hE).toContinuousMap
+        ((torusFirstHomologyEquiv (fun _ : Fin 2 ↦ (1 : ℝ)) fun _ ↦ one_ne_zero).symm n) :=
+  circleProdFirstHomologyEquiv_symm_apply _ n
+
+/-- **Distinct directions are drawn as distinct classes.** The map `n ↦ [n]` from `ℤ²` to the
+first homology of the Heegaard surface is injective. -/
+theorem unknotDiagramSurfaceClass_injective : Function.Injective (F.unknotDiagramSurfaceClass hE) :=
+  LinearEquiv.injective _
+
+/-- **The drawn `α` is the meridian of the exterior.** The drawn class of `(1, 0)` is the meridian
+class `[α]` of the exterior, the first solid torus of the splitting. -/
+theorem unknotDiagramSurfaceClass_one_zero_eq_leftMeridian :
+    F.unknotDiagramSurfaceClass hE ![1, 0] =
+      (F.heegaardSplitting _ _).leftMeridian hE (F.leftHandlebodyHomeomorph _ _) := by
+  rw [unknotDiagramSurfaceClass_apply, HeegaardSplitting.leftMeridian_def, Matrix.cons_val_zero,
+    Matrix.cons_val_one, Matrix.cons_val_zero]
+
+variable {p q : ℤ} (hpq : ∀ t, F.gluing (torusCurve 1 0 t) = torusCurve p q t)
+
+include hpq in
+/-- **The drawn `β` is the meridian of the filling solid torus.** If the gluing carries the meridian
+of the filling solid torus to the `(p, q)` curve, the drawn class of `(q, p)` is the meridian class
+`[β]` of the filling solid torus, the second solid torus of the splitting. -/
+theorem unknotDiagramSurfaceClass_eq_rightMeridian :
+    F.unknotDiagramSurfaceClass hE ![q, p] =
+      (F.heegaardSplitting _ _).rightMeridian hE (F.rightHandlebodyHomeomorph _ _) := by
+  rw [unknotDiagramSurfaceClass_apply,
+    F.rightMeridian_eq_torusCurveClass _ hE (F.unknotExteriorHomeomorph_gluing_torusCurve hpq),
+    Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_zero]
+
+include hpq in
+/-- **The classes vanishing in both solid tori are drawn.** If the gluing carries the meridian of
+the filling solid torus to the `(p, q)` curve, the classes of the Heegaard surface vanishing in both
+solid tori are the drawn classes `[n]` with `n ∈ ⟨(1, 0)⟩ ⊓ ⟨(q, p)⟩`. -/
+theorem ker_inf_ker_eq_map_unknotDiagramSurfaceClass :
+    LinearMap.ker (singularHomologyMap ℤ 1 (inclusion (inter_subset_left
+        (s := (F.heegaardSplitting unknotExteriorHomeomorph
+          unknotExteriorHomeomorph_exteriorBoundaryInclusion_mem_range).left)))) ⊓
+      LinearMap.ker (singularHomologyMap ℤ 1 (inclusion (inter_subset_right
+        (s := (F.heegaardSplitting unknotExteriorHomeomorph
+          unknotExteriorHomeomorph_exteriorBoundaryInclusion_mem_range).left)))) =
+      ((ℤ ∙ ![1, 0]) ⊓ (ℤ ∙ ![q, p])).map (F.unknotDiagramSurfaceClass hE) := by
+  rw [Submodule.map_inf _ (F.unknotDiagramSurfaceClass_injective hE), Submodule.map_span,
+    Submodule.map_span, image_singleton, image_singleton,
+    F.unknotDiagramSurfaceClass_one_zero_eq_leftMeridian,
+    F.unknotDiagramSurfaceClass_eq_rightMeridian hE hpq,
+    HeegaardSplitting.ker_singularHomologyMap_inclusion_inter_left _ hE
+      (F.leftHandlebodyHomeomorph _ _),
+    HeegaardSplitting.ker_singularHomologyMap_inclusion_inter_right _ hE
+      (F.rightHandlebodyHomeomorph _ _)]
+
+end Surface
 
 variable {p : ℕ} {q : ℤ} (hpq : ∀ t, F.gluing (torusCurve 1 0 t) = torusCurve p q t)
 

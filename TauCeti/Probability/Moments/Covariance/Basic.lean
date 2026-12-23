@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.Probability.Moments.CovarianceBilin
 import Mathlib.Analysis.Matrix.Hermitian
 import Mathlib.Analysis.InnerProductSpace.Projection.Reflection
+import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.MeasureTheory.Integral.OddSymmetric
 
@@ -64,6 +65,14 @@ noncomputable section
 open MeasureTheory ProbabilityTheory
 
 open scoped RealInnerProductSpace
+
+/-- The real L² inner product of two mean-zero functions is their covariance. -/
+theorem MeasureTheory.MemLp.inner_toLp_eq_covariance_of_integral_eq_zero
+    {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {f g : Ω → ℝ}
+    (hf : MemLp f 2 μ) (hg : MemLp g 2 μ) (hf0 : μ[f] = 0) (hg0 : μ[g] = 0) :
+    ⟪hf.toLp f, hg.toLp g⟫ = cov[f, g; μ] := by
+  simp only [L2.toLp_inner_of_ae_eq hf hg.coeFn_toLp, Real.inner_apply, covariance, hf0, hg0,
+    sub_zero]
 
 namespace TauCeti
 
@@ -143,6 +152,21 @@ theorem covariance_eq_integral_mul_add {Ω : Type*} [MeasurableSpace Ω] {ν : M
   rw [integral_sub hl hr, integral_sub hXY' hXc, integral_sub hcY hc]
   simp_rw [integral_mul_const, integral_const_mul, integral_const, smul_eq_mul]
   simp only [Pi.mul_apply]
+  ring
+
+/-- The covariance of two event indicators is the joint probability minus the product
+of the probabilities. -/
+theorem covariance_indicator_one {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    [IsProbabilityMeasure P] {s t : Set Ω}
+    (hs : NullMeasurableSet s P) (ht : NullMeasurableSet t P) :
+    cov[s.indicator 1, t.indicator 1; P] = P.real (s ∩ t) - P.real s * P.real t := by
+  have h : Integrable (1 : Ω → ℝ) P := integrable_const 1
+  have hst := h.indicator₀ (hs.inter ht)
+  rw [Set.inter_indicator_one] at hst
+  rw [covariance_eq_integral_mul_add (h.indicator₀ hs) (h.indicator₀ ht) hst,
+    ← Set.inter_indicator_one]
+  simp only [integral_indicator₀ hs, integral_indicator₀ ht, integral_indicator₀ (hs.inter ht),
+    setIntegral_const, Pi.one_def, smul_eq_mul, mul_one, probReal_univ]
   ring
 
 /-- The variance of a scalar projection is the covariance form evaluated twice in that

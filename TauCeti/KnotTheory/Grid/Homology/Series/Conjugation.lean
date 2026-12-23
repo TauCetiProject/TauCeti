@@ -73,22 +73,10 @@ diagram is the conjugate of that of `G`: `G-hat_m(G.swapMarkings, a) ≅ G-hat_(
 theorem bigradedSimplyBlockedHomologyPoincareSeries_swapMarkings (i : Fin n) :
     (hGₛ).bigradedSimplyBlockedHomologyPoincareSeries F i =
       Bigraded.conjugate (hG.bigradedSimplyBlockedHomologyPoincareSeries F i) := by
-  have hn : (((n - 1 : ℕ) : ℤ)) = (n : ℤ) - 1 := by
-    have := i.pos
-    omega
-  have hshift : (AddMonoidAlgebra.single (1 - (n : ℤ), 1 - (n : ℤ)) 1 : Bigraded.Series) *
-      AddMonoidAlgebra.single (((n - 1 : ℕ) : ℤ), ((n - 1 : ℕ) : ℤ)) 1 = 1 := by
-    rw [AddMonoidAlgebra.single_mul_single, mul_one, hn, AddMonoidAlgebra.one_def]
-    congr 1
-    ext <;> simp
-  refine mul_left_injective₀ (pow_ne_zero (n - 1) Bigraded.W_ne_zero) ?_
-  simp only
-  rw [← (hGₛ).bigradedFullyBlockedHomologyPoincareSeries_eq_mul_W_pow i,
-    ← hG.swapMarkings_toOddComponentGridDiagram,
-    OddComponentGridDiagram.bigradedFullyBlockedHomologyPoincareSeries_swapMarkings,
-    hG.bigradedFullyBlockedHomologyPoincareSeries_eq_mul_W_pow i, map_mul,
-    Bigraded.conjugate_W_pow, mul_left_comm,
-    ← mul_assoc (AddMonoidAlgebra.single (1 - (n : ℤ), 1 - (n : ℤ)) 1), hshift, one_mul]
+  refine hG.bigradedSimplyBlockedHomologyPoincareSeries_eq_of_fullyBlocked hGₛ Bigraded.conjugate
+    (Bigraded.conjugate_W_pow (n - 1)) ?_ i
+  rw [← hG.swapMarkings_toOddComponentGridDiagram]
+  exact OddComponentGridDiagram.bigradedFullyBlockedHomologyPoincareSeries_swapMarkings _
 
 /-- **Conjugation symmetry of `G-hat`, within one knot.** For a knot grid `G` and any blocked
 column `i`, the Poincaré series of `G-hat` of the reflected and marking-swapped diagram, blocked

@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.Cellular.RealProjective.Orientation
 public import TauCeti.AlgebraicTopology.DGLocalSystem.ViterboTwist.Basic
 public import TauCeti.AlgebraicTopology.Singular.Sphere
-public import TauCeti.Geometry.Manifold.Orientation.Sphere
+public import TauCeti.Geometry.Manifold.Orientation.Sphere.Basic
 
 /-!
 # Checks of the degree-zero Viterbo twist on `ℝℙ²` and on the circle

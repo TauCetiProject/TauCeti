@@ -13,7 +13,9 @@ import TauCeti.RingTheory.Ideal.Quotient.ChineseRemainder
 # Chinese remainder decompositions for polynomial quotients
 
 When a polynomial is associated to a product of pairwise coprime factors, its root algebra
-decomposes as the product of the root algebras of the factors.
+decomposes as the product of the root algebras of the factors. For linear factors
+`X - C (r i)` with pairwise unit differences `r i - r j`, this is evaluation at the roots,
+`AdjoinRoot.equivPiOfPairwiseIsUnitSub`.
 -/
 
 public section
@@ -41,5 +43,32 @@ noncomputable def equivPiOfPairwiseCoprime {R ι : Type*} [CommRing R] [Fintype 
   rw [mk_eq_quotient_mk g q, mk_eq_quotient_mk (p i) q]
   exact (congrFun (AlgEquiv.ofCommutes_apply _ _ _) i).trans
     (Ideal.quotientSpanEquivPiOfAssociatedProd_mk h hg q i)
+
+/-- Evaluation at a finite family of roots `r` with pairwise unit differences: the root algebra
+of a polynomial associated to `∏ i, (X - C (r i))` is the product of copies of `R`. -/
+noncomputable def equivPiOfPairwiseIsUnitSub {R ι : Type*} [CommRing R] [Fintype ι]
+    {r : ι → R} {g : R[X]} (h : Pairwise fun i j ↦ IsUnit (r i - r j))
+    (hg : Associated g (∏ i, (X - C (r i)))) :
+    AdjoinRoot g ≃ₐ[R] (ι → R) :=
+  (equivPiOfPairwiseCoprime (fun _ _ hij ↦ isCoprime_X_sub_C_of_isUnit_sub (h hij)) hg).trans
+    (AlgEquiv.piCongrRight fun i ↦ quotientSpanXSubCAlgEquiv (r i))
+
+/-- Evaluation at roots with pairwise unit differences sends the class of `q` to the values
+of `q` at the roots. -/
+@[simp] theorem equivPiOfPairwiseIsUnitSub_mk {R ι : Type*} [CommRing R] [Fintype ι]
+    {r : ι → R} {g : R[X]} (h : Pairwise fun i j ↦ IsUnit (r i - r j))
+    (hg : Associated g (∏ i, (X - C (r i)))) (q : R[X]) (i : ι) :
+    equivPiOfPairwiseIsUnitSub h hg (mk g q) i = q.eval (r i) := by
+  simp only [equivPiOfPairwiseIsUnitSub, AlgEquiv.trans_apply]
+  exact (congrArg (quotientSpanXSubCAlgEquiv (r i)) (equivPiOfPairwiseCoprime_mk _ hg q i)).trans
+    (quotientSpanXSubCAlgEquiv_adjoinRoot_mk (r i) q)
+
+/-- Evaluation at roots with pairwise unit differences sends the root to the family of roots. -/
+@[simp] theorem equivPiOfPairwiseIsUnitSub_root {R ι : Type*} [CommRing R] [Fintype ι]
+    {r : ι → R} {g : R[X]} (h : Pairwise fun i j ↦ IsUnit (r i - r j))
+    (hg : Associated g (∏ i, (X - C (r i)))) :
+    equivPiOfPairwiseIsUnitSub h hg (root g) = r := by
+  funext i
+  rw [← mk_X, equivPiOfPairwiseIsUnitSub_mk, eval_X]
 
 end AdjoinRoot

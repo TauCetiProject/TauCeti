@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Distance
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Ricci
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Regularity
 import TauCeti.Analysis.ODE.Gronwall.TwoSided
+import TauCeti.Analysis.ODE.ScalarComparison
 import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Distance
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 
@@ -22,9 +23,13 @@ distance comparison theorem to the identity diffeomorphism between the native me
 gives distortion factor `exp (K * |t - s|)`. The same bounds imply joint continuity of extended
 distance and propagate completeness from one time slice.
 
-The hypotheses are stated directly for the native Levi-Civita Ricci tensor and allow arbitrary
-convex time sets, including their endpoints. The distance conclusions use a global spatial
-Ricci bound; local curvature bounds and compact localization are separate results.
+The pointwise comparison allows arbitrary convex time sets, including their endpoints.
+It is available for the native Levi-Civita Ricci tensor and in a reciprocal form for the
+Ricci tensor of the bundled metrics. The distance conclusions use a global spatial Ricci bound.
+
+A one-sided comparison needs only the diagonal Ricci equation and an upper Ricci bound in
+the interior of `[a, b]`, and continuity of the pairing on the closed interval. It bounds the
+pairing at `a` by `exp (2 * K * (b - a))` times the pairing at `b`.
 
 ## References
 
@@ -64,6 +69,31 @@ theorem antitoneOn_inner_self_of_ricci_flow {S : Set ℝ} (hS : Convex ℝ S)
   antitoneOn_of_hasDerivWithinAt_nonpos hS hcont
     (fun t ht ↦ (hflow t ht).mono interior_subset)
     (fun t ht ↦ mul_nonpos_of_nonpos_of_nonneg (by norm_num) (hRic t ht))
+
+/-- An upper Ricci bound and the diagonal Ricci equation give a lower bound for the
+metric pairing at the later time. The Ricci hypotheses are needed only in the interior;
+the pairing is continuous on the closed interval. -/
+theorem inner_self_le_exp_mul_of_ricci_upper_bound {a b K : ℝ} (hab : a ≤ b)
+    (x : M) (v : TangentSpace I x)
+    (hcont : ContinuousOn (fun t ↦ (g t).inner x v v) (Icc a b))
+    (heq : ∀ t ∈ interior (Icc a b), HasDerivWithinAt (fun s ↦ (g s).inner x v v)
+      (-2 * (g t).ricciTensor x v v) (Icc a b) t)
+    (hRic : ∀ t ∈ interior (Icc a b), (g t).ricciTensor x v v ≤ K * (g t).inner x v v) :
+    (g a).inner x v v ≤ Real.exp ((2 * K) * (b - a)) * (g b).inner x v v := by
+  have h := mul_exp_neg_integral_le_of_deriv_add_mul_nonneg hab (q := fun _ ↦ 2 * K)
+    hcont continuousOn_const (continuous_const.intervalIntegrable a b)
+    (fun t ht ↦ (heq t (by simpa only [interior_Icc] using ht)).hasDerivAt
+      (Icc_mem_nhds ht.1 ht.2))
+    (fun t ht ↦ by
+      have hle := hRic t (by simpa only [interior_Icc] using ht)
+      linarith only [hle])
+  simp only [intervalIntegral.integral_const, smul_eq_mul] at h
+  have hdiv : (g a).inner x v v / Real.exp ((2 * K) * (b - a)) ≤ (g b).inner x v v := by
+    simpa only [mul_comm (b - a) (2 * K), Real.exp_neg, div_eq_mul_inv] using h
+  calc
+    (g a).inner x v v ≤ (g b).inner x v v * Real.exp ((2 * K) * (b - a)) :=
+      (div_le_iff₀ (Real.exp_pos _)).mp hdiv
+    _ = Real.exp ((2 * K) * (b - a)) * (g b).inner x v v := mul_comm _ _
 
 /-- A Ricci quadratic bound at a fixed point and vector gives exponential comparison of the
 metric pairing between any two included times in a convex time set. Only the diagonal Ricci
@@ -117,6 +147,24 @@ theorem inner_self_exp_bounds_of_ricci_bound {S : Set ℝ} (hS : Convex ℝ S)
     rw [← mul_assoc, he, one_mul] at h
     simpa only [c, q, neg_mul] using h
   · simpa only [c, q, mul_comm] using hu
+
+/-- If the metric pairing satisfies the diagonal Ricci equation `∂ₜ g(v,v) = -2 Ric(v,v)`
+and a quadratic Ricci bound on a convex time set, then the same exponential factor bounds the
+pairing in both time directions. -/
+theorem inner_self_le_exp_mul_and_le_exp_mul_of_ricci_bound {S : Set ℝ} (hS : Convex ℝ S)
+    (x : M) (v : TangentSpace I x)
+    (heq : ∀ t ∈ S, HasDerivWithinAt (fun τ ↦ (g τ).inner x v v)
+      (-2 * (g t).ricciTensor x v v) S t)
+    (K : ℝ)
+    (hRic : ∀ t ∈ S, |(g t).ricciTensor x v v| ≤ K * (g t).inner x v v)
+    {s t : ℝ} (hs : s ∈ S) (ht : t ∈ S) :
+    (g t).inner x v v ≤ Real.exp ((2 * K) * |t - s|) * (g s).inner x v v ∧
+      (g s).inner x v v ≤ Real.exp ((2 * K) * |t - s|) * (g t).inner x v v := by
+  have upper {a b : ℝ} (ha : a ∈ S) (hb : b ∈ S) :=
+    (inner_self_exp_bounds_of_ricci_bound g hS x v
+      (fun τ hτ ↦ by simpa only [(g τ).ricciTensor_def] using heq τ hτ) K
+      (fun τ hτ ↦ by simpa only [(g τ).ricciTensor_def] using hRic τ hτ) ha hb).2
+  exact ⟨upper hs ht, by simpa only [abs_sub_comm s t] using upper ht hs⟩
 
 /-- A Ricci quadratic bound at one point and vector bounds the metric pairing by the square of
 the exponential factor that compares lengths. -/

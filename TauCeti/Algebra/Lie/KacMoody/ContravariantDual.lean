@@ -9,7 +9,7 @@ public import TauCeti.Algebra.Lie.KacMoody.ISupWeightSpace
 public import TauCeti.LinearAlgebra.Projection
 import TauCeti.Algebra.Lie.Dual.Transpose
 import TauCeti.Algebra.Lie.Faithful
-import TauCeti.LinearAlgebra.LinearMap.EqOn
+import TauCeti.LinearAlgebra.Submodule.EqOn
 
 /-!
 # Contravariant duals of Kac–Moody modules
@@ -120,7 +120,7 @@ theorem mem_weightSpace_iff_forall_apply_eq_zero
   refine ⟨fun hf ν hν m hm => apply_eq_zero_of_ne hf hm (Ne.symm hν), fun hf => ?_⟩
   rw [mem_weightSpace_iff]
   intro h
-  refine LinearMap.congr_fun (LinearMap.ext_of_iSup_eq_top hM
+  refine LinearMap.congr_fun (Submodule.hom_ext_of_iSup_eq_top hM
     (f := (toDual R M f).comp (LieModule.toEnd K (PresentedLieAlgebra R) M (cartanElement R h)))
     (g := μ h • toDual R M f) fun ν m hm => ?_)
   simp only [LinearMap.comp_apply, LieModule.toEnd_apply_apply, LinearMap.smul_apply,
@@ -148,7 +148,7 @@ theorem weightSpaceToDual_injective (hM : ⨆ ν, weightSpace R M ν = ⊤) (μ 
   intro f hf
   apply Subtype.ext
   ext m
-  refine LinearMap.congr_fun (LinearMap.ext_of_iSup_eq_top hM (f := toDual R M f) (g := 0)
+  refine LinearMap.congr_fun (Submodule.hom_ext_of_iSup_eq_top hM (f := toDual R M f) (g := 0)
     fun ν m hm => ?_) m
   by_cases hν : ν = μ
   · subst ν

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Pro.ConstHom
+public import TauCeti.CategoryTheory.Pro.Under
 public import TauCeti.AlgebraicTopology.SimplicialSet.Pointed.Basic
 
 /-!
@@ -19,6 +19,13 @@ These supply the basepoints used for levelwise homotopy groups.
 
 The equivalence is natural in level maps and in reindexing. In particular initial
 reindexing preserves points, including the obstruction to having any point.
+
+Under the equivalence `TauCeti.Pro.underEquivalence Δ[0]` between pro-objects of pointed
+simplicial sets and pointed pro-simplicial sets, the pointed pro-simplicial set presented by
+compatible vertices corresponds to the pro-object presented by the diagram of pointed simplicial
+sets they determine (`TauCeti.ProSSet.underEquivalenceInverseObjMkPointedIso`). Levelwise
+invariants of pointed simplicial sets therefore prolong to pointed pro-simplicial sets, with the
+expected values on such presentations.
 
 ## References
 
@@ -247,6 +254,56 @@ theorem mkPointed_verticesOfPoint (F : I ⥤ SSet.{u})
     (p : Pro.const.obj (Δ[0] : SSet.{u}) ⟶ Pro.mk F) :
     mkPointed F (verticesOfPoint F p) = Under.mk p := by
   simp [mkPointed]
+
+/-- The point given by the structure maps of the pointed diagram is the point specified by the
+compatible vertices. -/
+@[simp]
+theorem pointOfUnder_pointedDiagram (F : I ⥤ SSet.{u}) (x : Vertices F) :
+    Pro.pointOfUnder (pointedDiagram F x) = pointOfVertices F x :=
+  -- `pointedDiagram F x ⋙ Under.forget Δ[0]` is `F`, and its structure maps are the vertices.
+  Pro.hom_ext fun i ↦ (Pro.pointOfUnder_π _ i).trans (pointOfVertices_π F x i).symm
+
+/-- The pointed pro-simplicial set presented by compatible vertices corresponds, under the
+equivalence of pointed pro-simplicial sets with pro-objects of pointed simplicial sets, to the
+pro-object presented by the pointed diagram. -/
+def underEquivalenceInverseObjMkPointedIso (F : I ⥤ SSet.{u}) (x : Vertices F) :
+    (Pro.underEquivalence Δ[0]).inverse.obj (mkPointed F x) ≅ Pro.mk (pointedDiagram F x) :=
+  -- `Iso.refl (Pro.mk F)` is an isomorphism onto `Pro.mk (pointedDiagram F x ⋙ Under.forget Δ[0])`
+  -- because `pointedDiagram_comp_forget` holds by unfolding (`Functor.toUnder_comp_forget`).
+  (Pro.underEquivalence Δ[0]).inverse.mapIso
+      (Under.isoMk (f := mkPointed F x) (g := Under.mk (Pro.pointOfUnder (pointedDiagram F x)))
+        (Iso.refl (Pro.mk F))
+        ((Category.comp_id _).trans (pointOfUnder_pointedDiagram F x).symm)) ≪≫
+    Pro.underEquivalenceInverseObjMkIso (pointedDiagram F x)
+
+/-- Read in pro-simplicial sets through the levelwise comparison, the image of
+`underEquivalenceInverseObjMkPointedIso F x` is the underlying map of the counit of
+`Pro.underEquivalence Δ[0]`: the identification of the underlying pro-simplicial sets is the
+identity of `Pro.mk F`. -/
+@[reassoc (attr := simp)]
+theorem mapPro_map_underEquivalenceInverseObjMkPointedIso_hom_comp
+    (F : I ⥤ SSet.{u}) (x : Vertices F) :
+    (Under.forget Δ[0]).mapPro.map (underEquivalenceInverseObjMkPointedIso F x).hom ≫
+        ((Under.forget Δ[0]).limCompMapProIso.hom.app (pointedDiagram F x) : _ ⟶ Pro.mk F) =
+      ((Pro.underEquivalence Δ[0]).counit.app (mkPointed F x) :
+        (Pro.toUnder Δ[0]).obj ((Pro.underEquivalence Δ[0]).inverse.obj _) ⟶ _).right := by
+  -- Naturality of the counit, with its functor written as `Pro.toUnder Δ[0]`.
+  have h {P Q R : PointedProSSet.{u}} (f : P ⟶ Q) (g : Q ⟶ R) :
+      (Pro.toUnder Δ[0]).map ((Pro.underEquivalence Δ[0]).inverse.map f) ≫
+        ((Pro.underEquivalence Δ[0]).counit.app Q :
+          (Pro.toUnder Δ[0]).obj ((Pro.underEquivalence Δ[0]).inverse.obj Q) ⟶ Q) ≫ g =
+        ((Pro.underEquivalence Δ[0]).counit.app P :
+          (Pro.toUnder Δ[0]).obj ((Pro.underEquivalence Δ[0]).inverse.obj P) ⟶ P) ≫ f ≫ g :=
+    (Pro.underEquivalence Δ[0]).counit_naturality_assoc f g
+  rw [← Pro.toUnder_map_right, underEquivalenceInverseObjMkPointedIso, Iso.trans_hom,
+    Functor.map_comp, Pro.toUnder_map_underEquivalenceInverseObjMkIso_hom, Functor.mapIso_hom]
+  refine (congrArg (fun φ ↦ Under.Hom.right φ ≫ _) (h _ _)).trans ?_
+  simp only [Under.comp_right, Pro.toUnderObjMkIso_inv_right]
+  -- The underlying map of `Under.isoMk (Iso.refl (Pro.mk F)) _` is the identity, and the
+  -- levelwise comparisons cancel. Its type is `Pro.mk F ⟶ Pro.mk (pointedDiagram F x ⋙ _)`
+  -- only up to unfolding `pointedDiagram_comp_forget`, so `simp` and `rw` cannot match the
+  -- composite and `erw` is needed.
+  erw [Category.assoc, Category.assoc, Iso.inv_hom_id_app, Category.comp_id, Category.comp_id]
 
 /-- Restricting compatible vertices along an initial index functor gives an isomorphic
 pointed pro-simplicial set. -/
