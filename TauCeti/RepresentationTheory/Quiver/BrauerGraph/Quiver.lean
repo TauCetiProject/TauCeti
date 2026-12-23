@@ -69,6 +69,11 @@ variable {G}
 instance (G : BrauerGraph D) : Quiver G.Node where
   Hom := Arrow
 
+/-- Two successor arrows with the same endpoints agree if their darts agree. -/
+@[ext]
+theorem Arrow.hom_ext {i j : G.Node} {a b : i ⟶ j} (h : a.dart = b.dart) : a = b :=
+  Arrow.ext h
+
 /-- The successor arrow at an active half-edge. -/
 def arrow {d : D} (h : G.Active d) : G.node d ⟶ G.node (G.map.σ d) :=
   ⟨d, h, rfl, rfl⟩

@@ -47,6 +47,13 @@ theorem walk_succ (h : G.Active d) (n : ℕ) :
     walk h (n + 1) = Path.cast rfl (congrArg G.node (Function.iterate_succ_apply' G.map.σ n d).symm)
       ((walk h n).cons (arrow (active_iterate h n))) := (rfl)
 
+/-- A one-step walk is the path of the initial successor arrow. -/
+theorem walk_one (h : G.Active d) :
+    (⟨_, _, walk h 1⟩ : TauCeti.Quiver.TotalPath G.Node) = ⟨_, _, (arrow h).toPath⟩ := by
+  rw [walk_succ, Quiver.TotalPath.mk_cast_target, walk_zero]
+  -- At iterate zero the starting dart is d, and toPath is nil.cons.
+  rfl
+
 @[simp]
 theorem length_walk (h : G.Active d) (n : ℕ) : (walk h n).length = n := by
   induction n with
@@ -85,8 +92,8 @@ theorem poweredCycle_exceptional (h : G.Active d) (he : G.Exceptional d) :
     (⟨_, _, poweredCycle h⟩ : TauCeti.Quiver.TotalPath G.Node) = ⟨_, _, (arrow h).toPath⟩ := by
   obtain ⟨hd, hm⟩ := (G.truncated_iff_degree_mult d).mp ((G.truncated_iff_of_active h).mpr he)
   rw [poweredCycle, hm, Path.loopPow_one, cycle, Quiver.TotalPath.mk_cast_target,
-    ← G.map.vertexDegree_def, hd, walk, Quiver.TotalPath.mk_cast_target]
-  rfl
+    ← G.map.vertexDegree_def, hd]
+  exact walk_one h
 
 variable [Finite D]
 
