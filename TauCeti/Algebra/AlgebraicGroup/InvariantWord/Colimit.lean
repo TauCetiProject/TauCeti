@@ -51,6 +51,8 @@ components in `Q`.
 ## Main results
 
 * `TauCeti.InvariantWordAlgebra.toCocycleInvariants_surjective`: extension by zero.
+* `TauCeti.InvariantWordAlgebra.ιCocycle_surjective`: the structure map at a surjection from a free
+  group is surjective.
 * `TauCeti.InvariantWordAlgebra.descCocycle_comp_ιCocycle` and
   `TauCeti.InvariantWordAlgebra.algHom_ext_ιCocycle`: the universal property, for algebras in every
   universe.
@@ -431,6 +433,18 @@ theorem ιCocycle_cocycleInvariantsMap {μ : FreeGroup (Fin m) →* Γ} {ν : Fr
   have e : FreeGroup.lift (ν ∘ FreeGroup.of) = ν :=
     FreeGroup.lift_hom_comp_of _
   simp [e, ← h]
+
+/-- The structure map at a surjection from a free group is surjective: each element of the invariant
+word algebra comes from an invariant function on the crossed cocycles of this free group. -/
+theorem ιCocycle_surjective {μ : FreeGroup (Fin n) →* Γ} (hμ : Function.Surjective μ) :
+    Function.Surjective (ιCocycle N φ hφ q μ) := fun x ↦ by
+  obtain ⟨m, γ, f, rfl⟩ := exists_ι_eq x
+  choose w hw using fun i ↦ hμ (γ i)
+  have hν : μ.comp (FreeGroup.lift w) = FreeGroup.lift γ :=
+    FreeGroup.ext_hom _ _ fun i ↦ by simp [hw]
+  refine ⟨_, (ιCocycle_cocycleInvariantsMap N φ hφ q _ hν
+    (toCocycleInvariants N φ hφ _ f)).trans ?_⟩
+  rw [ιCocycle_toCocycleInvariants, FreeGroup.lift_comp_of]
 
 /-- The algebra homomorphism that `g : Γ →* Γ'` over `Q` induces sends the structure map at `μ` to
 the structure map at `g ∘ μ`. The two homomorphisms `q ∘ μ` and `q' ∘ g ∘ μ` to `Q` are equal by

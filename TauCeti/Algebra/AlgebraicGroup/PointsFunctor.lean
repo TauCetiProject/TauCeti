@@ -280,10 +280,17 @@ noncomputable def universalPoint :
     (pointsFunctor (R := R) (H := H)).obj (.of R (A ⊗[R] H)) :=
   toConv Algebra.TensorProduct.includeRight
 
+/-- The universal point is the inclusion of `H` into `A ⊗[R] H`. -/
+theorem universalPoint_eq_toConv_includeRight :
+    universalPoint H A = toConv (Algebra.TensorProduct.includeRight : H →ₐ[R] A ⊗[R] H) :=
+  (rfl)
+
 /-- The value of the universal point at a function `h`. -/
-@[simp]
+-- Not `@[simp]`: `simp` never matches its left-hand side (the carrier of the points is reduced
+-- first); use it by name.
 theorem ofConv_universalPoint_apply (h : H) : (universalPoint H A).ofConv h = 1 ⊗ₜ[R] h := by
-  rw [universalPoint, ofConv_toConv, Algebra.TensorProduct.includeRight_apply]
+  rw [universalPoint_eq_toConv_includeRight, ofConv_toConv,
+    Algebra.TensorProduct.includeRight_apply]
 
 variable {H A}
 
@@ -296,8 +303,8 @@ theorem pointsFunctor_map_lift_universalPoint {B : CommAlgCat.{max v w} R} (f : 
         (Algebra.TensorProduct.lift f g.ofConv fun _ _ ↦ .all _ _)) (universalPoint H A) = g := by
   refine ofConv_injective (AlgHom.ext fun h ↦ ?_)
   refine (pointsFunctor_map_apply_apply _ _ h).trans ?_
-  rw [ofConv_universalPoint_apply, CommAlgCat.hom_ofHom, Algebra.TensorProduct.lift_tmul, map_one,
-    one_mul]
+  rw [ofConv_universalPoint_apply]
+  simp only [CommAlgCat.hom_ofHom, Algebra.TensorProduct.lift_tmul, map_one, one_mul]
 
 /-- The universal point is natural in the coefficient algebra. -/
 @[simp]
@@ -307,8 +314,8 @@ theorem pointsFunctor_map_universalPoint {B : CommAlgCat.{w} R} (f : A ⟶ B) :
       universalPoint H B := by
   refine ofConv_injective (AlgHom.ext fun h ↦ ?_)
   refine (pointsFunctor_map_apply_apply _ _ h).trans ?_
-  rw [ofConv_universalPoint_apply, ofConv_universalPoint_apply, CommAlgCat.hom_ofHom,
-    Algebra.TensorProduct.map_tmul, map_one, AlgHom.id_apply]
+  rw [ofConv_universalPoint_apply, ofConv_universalPoint_apply]
+  simp only [CommAlgCat.hom_ofHom, Algebra.TensorProduct.map_tmul, map_one, AlgHom.id_apply]
 
 end UniversalPoint
 
