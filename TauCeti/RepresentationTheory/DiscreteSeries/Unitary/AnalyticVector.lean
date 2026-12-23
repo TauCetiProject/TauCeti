@@ -10,8 +10,6 @@ public import TauCeti.RepresentationTheory.DiscreteSeries.Unitary.Exp
 public import Mathlib.Algebra.Lie.OfAssociative
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
-import Mathlib.Analysis.SpecialFunctions.Exponential
-import Mathlib.Analysis.SpecificLimits.Basic
 
 /-!
 # Coefficient maps vanishing on a filtration of analytic vectors
@@ -28,10 +26,10 @@ The proof follows `t ↦ c (g * expU (t • Y)) v`, which vanishes at `0` and ha
 
 ## Main results
 
-* `TauCeti.DiscreteSeries.IsCoeffMap.eq_zero_mul_expU`: if `c g` vanishes on every `F s`, then so
-  does `c (g * expU Y)`.
-* `TauCeti.DiscreteSeries.IsCoeffMap.eq_zero_of_forall_mem`: on `U(ε)`, if `c 1` vanishes on every
-  `F s`, then `c g` vanishes on every `F s` for every `g`.
+* `TauCeti.DiscreteSeries.IsCoeffMap.apply_mul_expU_eq_zero`: if `c g` vanishes on every
+  `F s`, then so does `c (g * expU Y)`.
+* `TauCeti.DiscreteSeries.IsCoeffMap.apply_eq_zero_of_apply_one_eq_zero`: on `U(ε)`, if
+  `c 1` vanishes on every `F s`, then `c g` vanishes on every `F s` for every `g`.
 
 ## Provenance
 
@@ -63,7 +61,7 @@ with `δ(t) = exp (-e (G + 1) t)`. -/
 private noncomputable abbrev barrier (G D : ℝ) (m s : ℕ) (v : M) (t : ℝ) : ℝ :=
   exp (m * -exp (-exp 1 * (G + 1) * t)) * (exp (s + 1) * (|D| * ‖v‖ + 1))
 
-/-- The barrier bound: if `c g` vanishes on every `F s`, every `Y` maps `F s` to `F (s + 1)` with
+/-- The barrier bound: if `c g` vanishes on every `F s`, `Y` maps each `F s` to `F (s + 1)` with
 `‖ρ Y v‖ ≤ G (s + 1) ‖v‖` and `‖c h v‖ ≤ D ‖v‖`, then `‖c (g * expU (t • Y)) v‖` stays below the
 barrier on `[0, 1]` for every `m`. The proof is by strong induction on `m - s`. -/
 private theorem norm_apply_expU_le_barrier (hc : IsCoeffMap ρ c) {F : ℕ → Submodule ℂ M}
@@ -112,7 +110,7 @@ private theorem norm_apply_expU_le_barrier (hc : IsCoeffMap ρ c) {F : ℕ → S
 /-- **Coefficient maps vanish along a filtration of analytic vectors.** Let `c` be a coefficient
 map for `ρ` with `‖c h v‖ ≤ D ‖v‖`, and let `Y ∈ 𝔲(J)` map each `F s` to `F (s + 1)` with
 `‖ρ Y v‖ ≤ C (s + 1) ‖v‖`. If `c g` vanishes on every `F s`, then so does `c (g * expU Y)`. -/
-theorem eq_zero_mul_expU (hc : IsCoeffMap ρ c) {F : ℕ → Submodule ℂ M}
+theorem apply_mul_expU_eq_zero (hc : IsCoeffMap ρ c) {F : ℕ → Submodule ℂ M}
     {Y : Matrix.unitaryLieAlgebraOf J} {C D : ℝ}
     (h_growth : ∀ s, ∀ v ∈ F s, ρ Y v ∈ F (s + 1) ∧ ‖ρ Y v‖ ≤ C * (s + 1) * ‖v‖)
     (h_bdd : ∀ g v, ‖c g v‖ ≤ D * ‖v‖) {g : Matrix.unitaryGroupOf J}
@@ -133,7 +131,7 @@ theorem eq_zero_mul_expU (hc : IsCoeffMap ρ c) {F : ℕ → Submodule ℂ M}
 coefficient map for `ρ` on `U(ε)` with `‖c h v‖ ≤ D ‖v‖`, and let every `Y ∈ 𝔲(ε)` map each `F s`
 to `F (s + 1)` with `‖ρ Y v‖ ≤ C_Y (s + 1) ‖v‖`. If `c 1` vanishes on every `F s`, then so does
 every `c g`. -/
-theorem eq_zero_of_forall_mem {ε : n → ℤˣ}
+theorem apply_eq_zero_of_apply_one_eq_zero {ε : n → ℤˣ}
     {ρ : Matrix n n ℂ →ₗ⁅ℂ⁆ Module.End ℂ M}
     {c : Matrix.unitaryGroupOf (TauCeti.Fock.signMatrix ε) → M →ₗ[ℂ] X}
     (hc : IsCoeffMap ρ c) {F : ℕ → Submodule ℂ M}
@@ -145,8 +143,8 @@ theorem eq_zero_of_forall_mem {ε : n → ℤˣ}
   obtain ⟨Y₁, Y₂, rfl⟩ := exists_eq_expU_mul_expU g
   obtain ⟨C₁, h₁⟩ := h_growth Y₁
   obtain ⟨C₂, h₂⟩ := h_growth Y₂
-  have h_mid := hc.eq_zero_mul_expU h₁ h_bdd h_one
-  simpa using hc.eq_zero_mul_expU h₂ h_bdd (g := 1 * expU Y₁) h_mid s v hv
+  have h_mid := hc.apply_mul_expU_eq_zero h₁ h_bdd h_one
+  simpa using hc.apply_mul_expU_eq_zero h₂ h_bdd (g := 1 * expU Y₁) h_mid s v hv
 
 end IsCoeffMap
 
