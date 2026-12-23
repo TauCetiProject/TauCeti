@@ -43,6 +43,10 @@ reflections permute the roots of each length.
   system `P.restrictScalars' K` on the spans of the roots and of the coroots over a subfield `K`.
 * `RootPairing.IsSymmetrizer.exists_linearMap`: for a finite reduced pairing over a field with a
   base, some linear map `ψ : M → N` sends every root `β` to `d_β β^∨`.
+* `RootPairing.IsSymmetrizer.root'_weightEquivCoweight`: the isomorphism `ψ = weightEquivCoweight`
+  satisfies `⟨β, ψ x⟩ = d_β ⟨x, β^∨⟩` for every weight `x`.
+* `RootPairing.IsSymmetrizer.eq_weightEquivCoweight`: `weightEquivCoweight` is the only linear map
+  with `β ↦ d_β β^∨`.
 * `RootPairing.IsSymmetrizer.exists_linearEquiv`: for a finite reduced pairing over a field, whose
   roots need not span, some isomorphism `ψ : M ≃ N` sends every root `β` to `d_β β^∨` and satisfies
   `⟨β, ψ x⟩ = d_β ⟨x, β^∨⟩` for every weight `x`.
@@ -94,6 +98,19 @@ theorem gcd_dvd_gcd_mul_pairingIn (ℓ : ℕ) (i j : ι) :
   rw [Int.natAbs_mul, Int.natAbs_mul, Int.natAbs_natCast, Int.natAbs_natCast] at h
   rw [h]
   exact dvd_mul_of_dvd_left (Nat.gcd_dvd_right _ _) _
+
+/-- **The symmetry of a linear map `ψ` with `ψ β = d_β β^∨` for every root `β`**: on the span of the
+roots, `⟨β, ψ x⟩ = d_β ⟨x, β^∨⟩`. -/
+theorem root'_apply_of_mem_rootSpan {ψ : M →ₗ[R] N}
+    (hψ : ∀ i, ψ (P.root i) = (d i : R) • P.coroot i) (i : ι) {x : M} (hx : x ∈ P.rootSpan R) :
+    P.root' i (ψ x) = d i * P.coroot' i x := by
+  let g : M →ₗ[R] R := (d i : R) • P.coroot' i
+  suffices H : Set.EqOn (P.root' i ∘ₗ ψ) g (Set.range P.root) from
+    LinearMap.eqOn_span (f := P.root' i ∘ₗ ψ) H hx
+  rintro _ ⟨j, rfl⟩
+  have h := congrArg (algebraMap ℤ R) (hd.mul_pairingIn i j)
+  simp only [map_mul, map_natCast, algebraMap_pairingIn] at h
+  simpa [g, hψ] using h.symm
 
 end IsSymmetrizer
 
@@ -173,11 +190,26 @@ theorem IsSymmetrizer.weightEquivCoweight_symm_coroot [P.IsRootSystem] (i : ι) 
   have hi : (d i : K) ≠ 0 := by exact_mod_cast (hd.pos i).ne'
   rw [LinearEquiv.symm_apply_eq, map_smul, weightEquivCoweight_root, inv_smul_smul₀ hi]
 
+/-- **The isomorphism of weights and coweights is symmetric**: `⟨β, ψ x⟩ = d_β ⟨x, β^∨⟩` for every
+root `β` and every weight `x`. -/
+@[simp]
+theorem IsSymmetrizer.root'_weightEquivCoweight [P.IsRootSystem] (i : ι) (x : M) :
+    P.root' i (hd.weightEquivCoweight x) = d i * P.coroot' i x :=
+  hd.root'_apply_of_mem_rootSpan (ψ := hd.weightEquivCoweight.toLinearMap)
+    hd.weightEquivCoweight_root i ((IsRootSystem.span_root_eq_top (P := P)).ge Submodule.mem_top)
+
+/-- The isomorphism of weights and coweights is the only linear map with `β ↦ d_β β^∨` for every
+root `β`. -/
+theorem IsSymmetrizer.eq_weightEquivCoweight [P.IsRootSystem] {ψ : M →ₗ[K] N}
+    (hψ : ∀ i, ψ (P.root i) = (d i : K) • P.coroot i) : ψ = hd.weightEquivCoweight :=
+  LinearMap.ext_on_range IsRootSystem.span_root_eq_top fun i ↦
+    (hψ i).trans (hd.weightEquivCoweight_root i).symm
+
 include hd in
 /-- **A symmetrizer is the scaling of a linear isomorphism of weights with coweights**: for a finite
 reduced pairing over a field, some linear isomorphism `ψ : M ≃ N` satisfies `ψ β = d_β β^∨` for
 every root `β` and `⟨β, ψ x⟩ = d_β ⟨x, β^∨⟩` for every root `β` and every weight `x`. The roots need
-not span `M`; if they do, `ψ` is unique (`RootPairing.IsSymmetrizer.weightEquivCoweight`). -/
+not span `M`; if they do, `ψ` is unique (`RootPairing.IsSymmetrizer.eq_weightEquivCoweight`). -/
 theorem IsSymmetrizer.exists_linearEquiv :
     ∃ ψ : M ≃ₗ[K] N, (∀ i, ψ (P.root i) = (d i : K) • P.coroot i) ∧
       ∀ i x, P.root' i (ψ x) = d i * P.coroot' i x := by
@@ -211,15 +243,7 @@ theorem IsSymmetrizer.exists_linearEquiv :
     rw [hψ₂ ⟨z, hz⟩]
     exact P.flip.mem_corootKer.mp (e₂ ⟨z, hz⟩).property i
   rw [map_add, map_add, map_add, hz₁, hz₂, add_zero, add_zero]
-  induction hy using Submodule.span_induction with
-  | mem y hy =>
-    obtain ⟨j, rfl⟩ := hy
-    have h := congrArg (algebraMap ℤ K) (hd.mul_pairingIn i j)
-    simp only [map_mul, map_natCast, algebraMap_pairingIn] at h
-    simpa [hroot] using h.symm
-  | zero => simp
-  | add y₁ y₂ _ _ h₁ h₂ => rw [map_add, map_add, map_add, h₁, h₂, mul_add]
-  | smul a y _ h => rw [map_smul, map_smul, map_smul, h, smul_eq_mul, smul_eq_mul]; ring
+  exact hd.root'_apply_of_mem_rootSpan (ψ := ψ.toLinearMap) hroot i hy
 
 end WeightEquivCoweight
 

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.RootOfUnity.LevelPairing
-import TauCeti.LinearAlgebra.RootSystem.EquivComp
 
 /-!
 # Equivalences of the level-`ℓ` pairing in two extreme cases
@@ -19,10 +18,13 @@ pairing `P_ℓ` (`RootPairing.levelPairing`) has the roots `β^∨/ℓ_β` and t
 * If every `d_β` is prime to `ℓ`, then `P_ℓ` is the dual `P.flip` scaled by `1/ℓ`, and
   multiplication by `ℓ` is an equivalence from `P_ℓ` to `P.flip`
   (`RootPairing.levelPairingEquivFlip`).
-* If every `d_β` divides `ℓ` and `P` is a root system, then `P_ℓ` is equivalent to `P`
-  (`RootPairing.levelPairingEquivSelf`). The equivalence is `ℓ` times the isomorphism `N ≃ M`
-  inverse to `β ↦ d_β β^∨` (`RootPairing.IsSymmetrizer.weightEquivCoweight`). This is the
-  isomorphism of `M` with `N` given by the invariant form for which `d_β = (β, β)/2`.
+* If every `d_β` divides `ℓ`, then `P_ℓ` is equivalent to `P`
+  (`RootPairing.nonempty_levelPairing_equiv_self_of_dvd`), by `ℓ ψ⁻¹` for every isomorphism
+  `ψ : M ≃ N` with `ψ β = d_β β^∨` and `⟨β, ψ x⟩ = d_β ⟨x, β^∨⟩`
+  (`RootPairing.levelPairingEquivOfLinearEquiv`). If `P` is a root system, there is exactly one such
+  `ψ` (`RootPairing.IsSymmetrizer.weightEquivCoweight`), and it gives the equivalence
+  `RootPairing.levelPairingEquivSelf`. This `ψ` is the isomorphism of `M` with `N` given by the
+  invariant form for which `d_β = (β, β)/2`.
 
 Let `m` be `1` or a prime number, and let all `d_β` be `1` or `m`. This is the case for the
 symmetrizer of an irreducible root system which is `1` on the short roots, where `m ∈ {1, 2, 3}` is
@@ -87,6 +89,67 @@ theorem levelPairingEquivFlip_indexEquiv (h : ∀ i, ℓ.Coprime (d i)) :
 
 /-! ### The case of a level divisible by the symmetrizer -/
 
+/-- **If every `d_β` divides `ℓ`, the level-`ℓ` pairing is equivalent to `P`** by `ℓ ψ⁻¹`, for every
+linear isomorphism `ψ : M ≃ N` with `ψ β = d_β β^∨` for every root `β` and
+`⟨β, ψ x⟩ = d_β ⟨x, β^∨⟩` for every root `β` and every weight `x`. Such a `ψ` exists by
+`RootPairing.IsSymmetrizer.exists_linearEquiv`. -/
+noncomputable def levelPairingEquivOfLinearEquiv (h : ∀ i, d i ∣ ℓ) (ψ : M ≃ₗ[K] N)
+    (hψ : ∀ i, ψ (P.root i) = (d i : K) • P.coroot i)
+    (hψ' : ∀ i x, P.root' i (ψ x) = d i * P.coroot' i x) : (P.levelPairing hd ℓ).Equiv P :=
+  let f : N ≃ₗ[K] M := ψ.symm.trans (.smulOfNeZero K M (ℓ : K) (NeZero.ne _))
+  let g : N ≃ₗ[K] M :=
+    P.flip.toPerfPair.trans (f.dualMap.trans (P.levelPairing hd ℓ).flip.toPerfPair.symm)
+  have hf (y : N) : f y = (ℓ : K) • ψ.symm y := LinearEquiv.smulOfNeZero_apply ..
+  { weightMap := f
+    coweightMap := g
+    indexEquiv := .refl ι
+    weight_coweight_transpose := by ext; simp [g]
+    root_weightMap := by
+      ext i
+      have hi : (d i : K) ≠ 0 := by exact_mod_cast (hd.pos i).ne'
+      have hℓ : (ℓ : K) ≠ 0 := NeZero.ne _
+      have hr : ψ.symm (P.coroot i) = (d i : K)⁻¹ • P.root i := by
+        rw [LinearEquiv.symm_apply_eq, map_smul, hψ, inv_smul_smul₀ hi]
+      have hs : (ℓ : K) * ((d i : K) / ℓ * (d i : K)⁻¹) = 1 := by field_simp
+      simp [levelPairing_root_of_dvd P hd ℓ (h i), hf, hr, smul_smul, hs]
+    coroot_coweightMap := by
+      ext i
+      have hs : (rootLevel d ℓ i : K) * d i = ℓ := by exact_mod_cast rootLevel_mul_of_dvd (h i)
+      have hg : g (P.coroot i) = (P.levelPairing hd ℓ).coroot i := by
+        rw [LinearEquiv.trans_apply, LinearEquiv.trans_apply, LinearEquiv.symm_apply_eq]
+        ext y
+        have h' : P.root' i y = d i * P.coroot' i (ψ.symm y) := by
+          simpa only [LinearEquiv.apply_symm_apply] using hψ' i (ψ.symm y)
+        calc P.coroot' i (f y) = ℓ * P.coroot' i (ψ.symm y) := by rw [hf, map_smul, smul_eq_mul]
+          _ = rootLevel d ℓ i * P.root' i y := by rw [h', ← hs, mul_assoc]
+          _ = (P.levelPairing hd ℓ).flip.toPerfPair ((P.levelPairing hd ℓ).coroot i) y := by simp
+      simpa using hg
+    bijective_weightMap := f.bijective
+    bijective_coweightMap := g.bijective }
+
+@[simp]
+theorem levelPairingEquivOfLinearEquiv_weightMap_apply (h : ∀ i, d i ∣ ℓ) (ψ : M ≃ₗ[K] N)
+    (hψ : ∀ i, ψ (P.root i) = (d i : K) • P.coroot i)
+    (hψ' : ∀ i x, P.root' i (ψ x) = d i * P.coroot' i x) (y : N) :
+    (P.levelPairingEquivOfLinearEquiv hd ℓ h ψ hψ hψ').weightMap y = (ℓ : K) • ψ.symm y :=
+  LinearEquiv.smulOfNeZero_apply ..
+
+@[simp]
+theorem levelPairingEquivOfLinearEquiv_indexEquiv (h : ∀ i, d i ∣ ℓ) (ψ : M ≃ₗ[K] N)
+    (hψ : ∀ i, ψ (P.root i) = (d i : K) • P.coroot i)
+    (hψ' : ∀ i x, P.root' i (ψ x) = d i * P.coroot' i x) :
+    (P.levelPairingEquivOfLinearEquiv hd ℓ h ψ hψ hψ').indexEquiv = .refl ι := (rfl)
+
+variable {ℓ} in
+/-- **If every `d_β` divides `ℓ`, the level-`ℓ` pairing is equivalent to `P`.** The roots need not
+span: for a root system the equivalence is `RootPairing.levelPairingEquivSelf`, and in general it
+depends on the choice of an isomorphism between complements of the spans of the coroots and of the
+roots. -/
+theorem nonempty_levelPairing_equiv_self_of_dvd (h : ∀ i, d i ∣ ℓ) :
+    Nonempty ((P.levelPairing hd ℓ).Equiv P) :=
+  let ⟨ψ, hψ, hψ'⟩ := hd.exists_linearEquiv
+  ⟨P.levelPairingEquivOfLinearEquiv hd ℓ h ψ hψ hψ'⟩
+
 section Dvd
 
 variable [P.IsRootSystem]
@@ -94,13 +157,8 @@ variable [P.IsRootSystem]
 /-- **If every `d_β` divides `ℓ`, the level-`ℓ` pairing of a root system `P` is equivalent to `P`**,
 by `ℓ` times the isomorphism of coweights and weights given by the symmetrizer. -/
 noncomputable def levelPairingEquivSelf (h : ∀ i, d i ∣ ℓ) : (P.levelPairing hd ℓ).Equiv P :=
-  .mk' _ _ (hd.weightEquivCoweight.symm.trans (.smulOfNeZero K M (ℓ : K) (NeZero.ne _))) (.refl ι)
-    fun i ↦ by
-      have hi : (d i : K) ≠ 0 := by exact_mod_cast (hd.pos i).ne'
-      have hℓ : (ℓ : K) ≠ 0 := NeZero.ne _
-      have hs : (d i : K) / ℓ * ((d i : K)⁻¹ * ℓ) = 1 := by field_simp
-      rw [levelPairing_root_of_dvd P hd ℓ (h i)]
-      simp [smul_smul, hs]
+  P.levelPairingEquivOfLinearEquiv hd ℓ h hd.weightEquivCoweight hd.weightEquivCoweight_root
+    hd.root'_weightEquivCoweight
 
 @[simp]
 theorem levelPairingEquivSelf_weightMap_apply (h : ∀ i, d i ∣ ℓ) (y : N) :
@@ -141,47 +199,10 @@ theorem nonempty_levelPairing_equiv_flip (hm : m = 1 ∨ m.Prime) (hdm : ∀ i, 
   · exact ℓ.coprime_one_right
   · exact (hm.coprime_iff_not_dvd.mpr h).symm
 
-/-- **If the `d_β` are `1` or `m` and `m ∣ ℓ`, the level-`ℓ` pairing is equivalent to `P`.** The
-roots need not span: for a root system the equivalence is `RootPairing.levelPairingEquivSelf`, and
-in general it depends on the choice of an isomorphism between complements of the spans of the
-coroots and of the roots. -/
+/-- **If the `d_β` are `1` or `m` and `m ∣ ℓ`, the level-`ℓ` pairing is equivalent to `P`.** -/
 theorem nonempty_levelPairing_equiv_self (hdm : ∀ i, d i = 1 ∨ d i = m) (h : m ∣ ℓ) :
-    Nonempty ((P.levelPairing hd ℓ).Equiv P) := by
-  have hdvd (i : ι) : d i ∣ ℓ := (hdm i).elim (fun hi ↦ hi ▸ one_dvd ℓ) fun hi ↦ hi ▸ h
-  have hℓ : (ℓ : K) ≠ 0 := NeZero.ne _
-  have hd0 (i : ι) : (d i : K) ≠ 0 := by exact_mod_cast (hd.pos i).ne'
-  obtain ⟨ψ, hψ, hψ'⟩ := hd.exists_linearEquiv
-  let f : N ≃ₗ[K] M := ψ.symm.trans (.smulOfNeZero K M (ℓ : K) hℓ)
-  have hf (y : N) : f y = (ℓ : K) • ψ.symm y := LinearEquiv.smulOfNeZero_apply ..
-  let g : N ≃ₗ[K] M :=
-    P.flip.toPerfPair.trans (f.dualMap.trans (P.levelPairing hd ℓ).flip.toPerfPair.symm)
-  exact ⟨{
-    weightMap := f
-    coweightMap := g
-    indexEquiv := .refl ι
-    weight_coweight_transpose := by ext; simp [g]
-    root_weightMap := by
-      ext i
-      have hi : ψ.symm (P.coroot i) = (d i : K)⁻¹ • P.root i := by
-        rw [LinearEquiv.symm_apply_eq, map_smul, hψ, inv_smul_smul₀ (hd0 i)]
-      have hs : (ℓ : K) * ((d i : K) / ℓ * (d i : K)⁻¹) = 1 := by
-        have := hd0 i
-        field_simp
-      simp [levelPairing_root_of_dvd P hd ℓ (hdvd i), hf, hi, smul_smul, hs]
-    coroot_coweightMap := by
-      ext i
-      have hs : (rootLevel d ℓ i : K) * d i = ℓ := by
-        exact_mod_cast rootLevel_mul_of_dvd (hdvd i)
-      have hg : g (P.coroot i) = (P.levelPairing hd ℓ).coroot i := by
-        rw [LinearEquiv.trans_apply, LinearEquiv.trans_apply, LinearEquiv.symm_apply_eq]
-        ext y
-        have h' : P.root' i y = d i * P.coroot' i (ψ.symm y) := by
-          simpa only [LinearEquiv.apply_symm_apply] using hψ' i (ψ.symm y)
-        calc P.coroot' i (f y) = ℓ * P.coroot' i (ψ.symm y) := by rw [hf, map_smul, smul_eq_mul]
-          _ = rootLevel d ℓ i * P.root' i y := by rw [h', ← hs, mul_assoc]
-          _ = (P.levelPairing hd ℓ).flip.toPerfPair ((P.levelPairing hd ℓ).coroot i) y := by simp
-      simpa using hg
-    bijective_weightMap := f.bijective
-    bijective_coweightMap := g.bijective }⟩
+    Nonempty ((P.levelPairing hd ℓ).Equiv P) :=
+  P.nonempty_levelPairing_equiv_self_of_dvd hd fun i ↦
+    (hdm i).elim (fun hi ↦ hi ▸ one_dvd ℓ) fun hi ↦ hi ▸ h
 
 end RootPairing
