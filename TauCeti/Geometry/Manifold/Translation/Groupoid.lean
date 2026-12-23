@@ -50,7 +50,7 @@ is `1`.
 * `TauCeti.hasGroupoid_translationGroupoid_quotient`: the quotient of `E` by a discrete group of
   translations has a translation atlas. This is an instance for subgroups and lattices of `E`.
 * `TauCeti.localInverseAt_mem_maximalAtlas_translationGroupoid`: every local inverse of the
-  projection `E → E / L` is a chart of the maximal translation atlas.
+  projection of `E` to such a quotient is a chart of the maximal translation atlas.
 
 ## References
 
@@ -257,6 +257,27 @@ end Manifold
 
 /-! ### Quotients by translations -/
 
+section DeckTransformation
+
+variable {E : Type*} [AddGroup E] [TopologicalSpace E] {Γ : Type*} [AddGroup Γ] [AddAction Γ E]
+
+/-- If `Γ` acts on `E` by translations, then two points with the same image in the orbit space
+differ by a translation that preserves every orbit. This is the condition on deck transformations
+in `IsLocalHomeomorph.hasGroupoid_smulGroupoid_chartedSpaceOfRightInverse`. -/
+private theorem exists_smul_eq_of_quotientMk_eq (h : ∀ γ : Γ, ∃ c : E, ∀ x : E, γ +ᵥ x = c + x)
+    (z w : E) (hzw : Quotient.mk (AddAction.orbitRel Γ E) z = Quotient.mk _ w) :
+    ∃ g : Multiplicative E, g • z = w ∧
+      Quotient.mk (AddAction.orbitRel Γ E) ∘ (g • ·) =ᶠ[𝓝 z] Quotient.mk _ := by
+  obtain ⟨γ, hγ⟩ := AddAction.mem_orbit_iff.1 (AddAction.orbitRel_apply.1 (Quotient.exact hzw.symm))
+  obtain ⟨c, hc⟩ := h γ
+  have hsmul (x : E) : Multiplicative.ofAdd c • x = γ +ᵥ x := by
+    rw [ofAdd_smul, vadd_eq_add, hc]
+  refine ⟨.ofAdd c, (hsmul z).trans hγ, .of_forall fun y ↦ ?_⟩
+  rw [Function.comp_apply, hsmul]
+  exact Quotient.sound (AddAction.orbitRel_apply.2 (AddAction.mem_orbit y γ))
+
+end DeckTransformation
+
 section Quotient
 
 variable {E : Type*} [AddGroup E] [TopologicalSpace E] [ContinuousConstVAdd E E] [T2Space E]
@@ -267,15 +288,21 @@ variable {E : Type*} [AddGroup E] [TopologicalSpace E] [ContinuousConstVAdd E E]
 lattice, has a translation atlas. -/
 theorem hasGroupoid_translationGroupoid_quotient (h : ∀ γ : Γ, ∃ c : E, ∀ x : E, γ +ᵥ x = c + x) :
     HasGroupoid (AddAction.orbitRel.Quotient Γ E) (translationGroupoid E) :=
-  hasGroupoid_smulGroupoid_quotient_of_forall_rel (s := AddAction.orbitRel Γ E)
-    isLocalHomeomorph_quotientMk_of_properlyDiscontinuousVAdd fun z _ hz ↦ by
-      obtain ⟨γ, hγ⟩ := AddAction.mem_orbit_iff.1 (AddAction.orbitRel_apply.1 hz)
-      obtain ⟨c, hc⟩ := h γ
-      have hsmul (x : E) : Multiplicative.ofAdd c • x = γ +ᵥ x := by
-        rw [ofAdd_smul, vadd_eq_add, hc]
-      refine ⟨.ofAdd c, (hsmul z).trans hγ, fun y ↦ ?_⟩
-      rw [hsmul]
-      exact AddAction.orbitRel_apply.2 (AddAction.mem_orbit y γ)
+  isLocalHomeomorph_quotientMk_of_properlyDiscontinuousVAdd
+    |>.hasGroupoid_smulGroupoid_chartedSpaceOfRightInverse Quotient.out_eq
+      (exists_smul_eq_of_quotientMk_eq h)
+
+variable {Γ} in
+/-- For a free, properly discontinuous action by translations, such as that of a lattice, every
+local inverse of the projection of `E` to the orbit space is a chart of the maximal translation
+atlas of the orbit space. -/
+theorem localInverseAt_mem_maximalAtlas_translationGroupoid
+    (h : ∀ γ : Γ, ∃ c : E, ∀ x : E, γ +ᵥ x = c + x)
+    (hf : IsLocalHomeomorph (Quotient.mk (AddAction.orbitRel Γ E))) (z : E) :
+    hf.localInverseAt z ∈
+      (translationGroupoid E).maximalAtlas (AddAction.orbitRel.Quotient Γ E) :=
+  hf.localInverseAt_mem_maximalAtlas_smulGroupoid Quotient.out_eq
+    (exists_smul_eq_of_quotientMk_eq h) z
 
 end Quotient
 
@@ -298,22 +325,6 @@ instance hasGroupoid_translationGroupoid_quotient_submodule [AddCommGroup E]
     HasGroupoid (AddAction.orbitRel.Quotient L E) (translationGroupoid E) :=
   hasGroupoid_translationGroupoid_quotient L fun l ↦ ⟨l, fun x ↦ by
     rw [Submodule.vadd_def, vadd_eq_add]⟩
-
-/-- Every local inverse of the projection `E → E / L` is a chart of the maximal translation atlas
-of `E / L`. -/
-theorem localInverseAt_mem_maximalAtlas_translationGroupoid [AddCommGroup E]
-    [ContinuousAdd E] (L : Submodule ℤ E) [ProperlyDiscontinuousVAdd L E]
-    (hf : IsLocalHomeomorph (Quotient.mk (AddAction.orbitRel L E))) (z : E) :
-    hf.localInverseAt z ∈
-      (translationGroupoid E).maximalAtlas (AddAction.orbitRel.Quotient L E) := by
-  refine hf.localInverseAt_mem_maximalAtlas_smulGroupoid Quotient.out_eq (fun z w hzw ↦ ?_) z
-  obtain ⟨l, hl⟩ := AddAction.mem_orbit_iff.1 (AddAction.orbitRel_apply.1 (Quotient.exact hzw.symm))
-  have hsmul (x : E) : Multiplicative.ofAdd (l : E) • x = l +ᵥ x := by
-    rw [ofAdd_smul, Submodule.vadd_def]
-  refine ⟨.ofAdd (l : E), (hsmul z).trans hl, .of_forall fun y ↦ Quotient.sound ?_⟩
-  beta_reduce
-  rw [hsmul]
-  exact AddAction.orbitRel_apply.2 (AddAction.mem_orbit y l)
 
 end Subgroup
 

@@ -60,7 +60,8 @@ theorem smulGroupoidMeasure_quotient_univ :
       Submodule.coe_neg]
   rw [← himage, smulGroupoidMeasure_image_eq _ hF
     (hloc.continuous.continuousOn.measurableEmbedding hF hinj) fun x _ ↦
-      ⟨_, localInverseAt_mem_maximalAtlas_translationGroupoid L hloc x,
+      ⟨_, localInverseAt_mem_maximalAtlas_translationGroupoid (Γ := L) (E := E)
+          (fun l ↦ ⟨l, fun x ↦ by rw [Submodule.vadd_def, vadd_eq_add]⟩) hloc x,
         hloc.self_mem_localInverseAt_target, by rw [hloc.localInverseAt_symm]⟩,
     ZLattice.covolume_eq_measure_fundamentalDomain L μ
       (ZLattice.isAddFundamentalDomain (Module.Free.chooseBasis ℤ L) μ),
