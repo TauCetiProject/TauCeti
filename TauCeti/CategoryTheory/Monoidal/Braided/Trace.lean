@@ -326,6 +326,22 @@ theorem braidedDim_tensor (X₁ Y₁ X₂ Y₂ : C) [ExactPairing X₁ Y₁] [Ex
   braidedDim_tensor_of_braidedCentralizer X₁ Y₁ X₂ Y₂
     (braidedCentralizer_iff.2 (SymmetricCategory.symmetry Y₂ Y₁))
 
+/-- In a symmetric monoidal category the trace of `f₁ ▷ X₂` is the trace of `f₁` times the
+dimension of `X₂`. -/
+@[simp]
+theorem braidedTrace_whiskerRight {X₁ : C} (Y₁ X₂ Y₂ : C) [ExactPairing X₁ Y₁]
+    [ExactPairing X₂ Y₂] (f₁ : X₁ ⟶ X₁) :
+    braidedTrace (Y₂ ⊗ Y₁) (f₁ ▷ X₂) = braidedTrace Y₁ f₁ ≫ braidedDim X₂ Y₂ := by
+  rw [← tensorHom_id, braidedTrace_tensorHom, braidedTrace_id]
+
+/-- In a symmetric monoidal category the trace of `X₁ ◁ f₂` is the dimension of `X₁` times the
+trace of `f₂`. -/
+@[simp]
+theorem braidedTrace_whiskerLeft (X₁ Y₁ : C) {X₂ : C} (Y₂ : C) [ExactPairing X₁ Y₁]
+    [ExactPairing X₂ Y₂] (f₂ : X₂ ⟶ X₂) :
+    braidedTrace (Y₂ ⊗ Y₁) (X₁ ◁ f₂) = braidedDim X₁ Y₁ ≫ braidedTrace Y₂ f₂ := by
+  rw [← id_tensorHom, braidedTrace_tensorHom, braidedTrace_id]
+
 end Symmetric
 
 end TauCeti
