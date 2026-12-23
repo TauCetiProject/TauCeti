@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.Communication
 public import TauCeti.LinearAlgebra.Matrix.DetailedBalance
 
+import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.LinearAlgebra.Matrix.StationaryLaw
 import TauCeti.Logic.Relation
 
@@ -21,8 +22,8 @@ generator (every state leads to every state through positive off-diagonal entrie
 `π` with every `π i > 0` and `π i * B i j = π j * B j i` for all `i, j`: exactly when, along every
 closed walk, the product of the entries equals the product of the entries along the reversed walk
 (`Matrix.IsMetzler.exists_hasDetailedBalance_iff_cycle`). The index type is arbitrary, possibly
-infinite or empty, and the entries lie in any linearly ordered commutative group with zero in which
-multiplication by a positive element is strictly monotone, such as a linearly ordered semifield.
+infinite or empty, and the entries lie in any partially ordered commutative group with zero in
+which `a * b < a * c` with `0 ≤ a` implies `b < c`, such as a linearly ordered semifield.
 
 Multiplying the detailed balance equations along a closed walk gives the condition
 (`Matrix.HasDetailedBalance.prod_range_eq_of_closed`). Conversely, fix a state `j₀` and, for each
@@ -31,10 +32,10 @@ the entries along that walk divided by the product along the reversed walk. Clos
 by a walk of positive entries back to `j₀` shows that the reversed product is positive, and the
 cycle condition makes the quotient independent of the walk chosen and gives detailed balance.
 
-For an irreducible Q-matrix on finitely many states, the nonzero stationary vectors are the
-multiples of the positive weights, so a nonzero stationary vector, such as the stationary law on a
-finite nonempty state space, satisfies detailed balance exactly when the cycle condition holds
-(`Matrix.IsQMatrix.hasDetailedBalance_iff_cycle`).
+For an irreducible Q-matrix on finitely many states, positive weights in detailed balance, when
+they exist, are stationary, and every nonzero stationary vector is a multiple of them. So a nonzero
+stationary vector, such as the stationary law on a finite nonempty state space, satisfies detailed
+balance exactly when the cycle condition holds (`Matrix.IsQMatrix.hasDetailedBalance_iff_cycle`).
 
 ## Main results
 
@@ -83,24 +84,16 @@ private theorem walkAppend_apply_add {c d : ℕ → n} {m : ℕ} (h : c m = d 0)
 private theorem prod_range_walkAppend {M : Type*} [CommMonoid M] (f : n → n → M) {c d : ℕ → n}
     {m : ℕ} (h : c m = d 0) (l : ℕ) :
     ∏ k ∈ range (m + l), f (walkAppend c d m k) (walkAppend c d m (k + 1)) =
-      (∏ k ∈ range m, f (c k) (c (k + 1))) * ∏ k ∈ range l, f (d k) (d (k + 1)) := by
-  rw [prod_range_add]
-  congr 1
-  · refine prod_congr rfl fun k hk ↦ ?_
-    have hk := mem_range.mp hk
-    rw [walkAppend_apply_of_le hk.le, walkAppend_apply_of_le hk]
-  · refine prod_congr rfl fun k _ ↦ ?_
-    rw [walkAppend_apply_add h, add_assoc, walkAppend_apply_add h]
+      (∏ k ∈ range m, f (c k) (c (k + 1))) * ∏ k ∈ range l, f (d k) (d (k + 1)) :=
+  prod_range_add_steps_eq f (fun _ ↦ walkAppend_apply_of_le) (walkAppend_apply_add h) l
 
 /-- The product of `f` along the steps of the reversed walk `k ↦ d (l - k)` is the product of
 `f` with swapped arguments along the steps of `d`. -/
 private theorem prod_range_reverse {M : Type*} [CommMonoid M] (f : n → n → M) (d : ℕ → n)
     (l : ℕ) :
     ∏ k ∈ range l, f (d (l - k)) (d (l - (k + 1))) = ∏ k ∈ range l, f (d (k + 1)) (d k) := by
-  rw [← prod_range_reflect (fun k ↦ f (d (k + 1)) (d k))]
-  refine prod_congr rfl fun k hk ↦ ?_
-  have hk := mem_range.mp hk
-  rw [show l - 1 - k + 1 = l - k by omega, show l - 1 - k = l - (k + 1) by omega]
+  simpa only [zero_add, Nat.sub_sub, Nat.add_sub_cancel] using
+    prod_range_add_sub_eq (fun i ↦ f (d i) (d (i - 1))) 0 l
 
 end Walk
 
@@ -205,8 +198,10 @@ end PosWalkProd
 
 section Criterion
 
-variable [CommGroupWithZero R] [LinearOrder R] [ZeroLEOneClass R] [PosMulStrictMono R]
+variable [CommGroupWithZero R] [PartialOrder R] [ZeroLEOneClass R] [PosMulReflectLT R]
   {B : Matrix n n R}
+
+attribute [local instance] PosMulReflectLT.toPosMulStrictMono
 
 /-- Under the cycle condition, two walks of positive entries of an irreducible Metzler matrix with
 common start and common end have the same ratio of forward and reversed products. -/
@@ -313,22 +308,18 @@ theorem IsQMatrix.hasDetailedBalance_iff_cycle (hQ : Q.IsQMatrix)
   rw [← hQ.isMetzler.exists_hasDetailedBalance_iff_cycle hirr]
   obtain ⟨i₀, -⟩ := Function.ne_iff.mp hπ
   have : Nonempty n := ⟨i₀⟩
-  -- Detailed balance is preserved by scaling the weights.
-  have hsmul {ρ : n → R} (h : Q.HasDetailedBalance ρ) (a : R) : Q.HasDetailedBalance (a • ρ) :=
-    hasDetailedBalance_iff.mpr fun i j ↦ by
-      simp only [Pi.smul_apply, smul_eq_mul, mul_assoc, hasDetailedBalance_iff.mp h i j]
   constructor
   · -- The stationary law is a multiple of `π`.
     intro h
     obtain ⟨ν, hν, -, hνQ⟩ := hQ.exists_stationary hirr
     obtain ⟨a, rfl⟩ := hQ.exists_eq_smul_of_vecMul_eq_zero hirr hπ hπQ hνQ
-    exact ⟨_, hν, hsmul h a⟩
+    exact ⟨_, hν, h.smul_weights a⟩
   · -- Positive weights in detailed balance are stationary, and `π` is a multiple of them.
     rintro ⟨ρ, hρ, hρQ⟩
     obtain ⟨a, rfl⟩ := hQ.exists_eq_smul_of_vecMul_eq_zero hirr
       (fun h ↦ (hρ i₀).ne' (congrFun h i₀))
       (hρQ.vecMul_eq_zero_of_mulVec_one_eq_zero hQ.mulVec_one_eq_zero) hπQ
-    exact hsmul hρQ a
+    exact hρQ.smul_weights a
 
 end QMatrix
 

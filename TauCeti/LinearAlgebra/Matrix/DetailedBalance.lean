@@ -19,9 +19,10 @@ indices and their weights. The corresponding diagonal matrix intertwines the mat
 and its transpose, and the matrix is self-adjoint for the pairing weighted by them. When the rows
 sum to zero, the weights form a stationary row vector. Detailed balance for given weights is
 preserved by sums, differences, scalar multiples, powers and the matrix inverse, and every diagonal
-matrix has it. Along a walk of states, detailed balance relates the product of the entries to the
-product along the reversed walk, so along a closed walk whose starting weight is nonzero and can
-be cancelled the two products agree: this is the easy direction of Kolmogorov's criterion.
+matrix has it; scaling the weights preserves it too. Along a walk of states, detailed balance
+relates the product of the entries to the product along the reversed walk, so along a closed walk
+whose starting weight is nonzero and can be cancelled the two products agree: this is the easy
+direction of Kolmogorov's criterion.
 -/
 
 public section
@@ -51,6 +52,14 @@ theorem HasDetailedBalance.smul {S : Type*} [Mul R] [SMul S R] [SMulCommClass S 
   intro i j
   simp only [Matrix.smul_apply]
   rw [mul_smul_comm, mul_smul_comm, hasDetailedBalance_iff.mp h i j]
+
+/-- Scaling the weights preserves detailed balance. -/
+theorem HasDetailedBalance.smul_weights {S : Type*} [Mul R] [SMul S R] [IsScalarTower S R R]
+    {Q : Matrix n n R} {π : n → R} (h : Q.HasDetailedBalance π) (t : S) :
+    Q.HasDetailedBalance (t • π) := by
+  rw [hasDetailedBalance_iff]
+  intro i j
+  rw [Pi.smul_apply, Pi.smul_apply, smul_mul_assoc, smul_mul_assoc, hasDetailedBalance_iff.mp h i j]
 
 /-- Every diagonal matrix satisfies detailed balance for every weight: the off-diagonal entries
 vanish and the diagonal entries do not enter the detailed-balance equations. -/
