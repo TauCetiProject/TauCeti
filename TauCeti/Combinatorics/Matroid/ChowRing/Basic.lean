@@ -309,8 +309,7 @@ theorem beta_eq_finsum [Finite M.Flat] {i : α} (hi : M.IsNonloop i) :
     (beta : M.ChowRing R) = ∑ᶠ F ∈ {F : M.Flat | i ∉ F}, x F := by
   rw [beta_eq_finsum_sub_alpha, alpha_eq_finsum hi, sub_eq_iff_eq_add', ← finsum_mem_univ,
     ← union_compl_self {F : M.Flat | i ∈ F},
-    finsum_mem_union disjoint_compl_right (toFinite _) (toFinite _)]
-  rfl
+    finsum_mem_union disjoint_compl_right (toFinite _) (toFinite _), compl_ofPred]
 
 /-- In a matroid without nonloops, `α` vanishes. -/
 theorem alpha_eq_zero (h : ∀ i, ¬M.IsNonloop i) : (alpha : M.ChowRing R) = 0 := by
