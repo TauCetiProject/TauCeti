@@ -38,6 +38,7 @@ the bicharacter `β(y, z) = t^B(y, z)` (`AddChar.zpowBichar`). It is symmetric, 
 
 ## Main results
 
+* `TauCeti.CartanDatum.ToralForm.symmetrizer_mul_form_coroot`: `dᵢ B(hᵢ, y) = N⟨αᵢ, y⟩`.
 * `TauCeti.CartanDatum.bichar_degreeTorus_left`, `TauCeti.CartanDatum.bichar_degreeTorus_right`:
   the values `u^⟨αᵢ, y⟩` of any bicharacter at the `dᵢhᵢ` determine its values at
   `κ(ν) = Σ νᵢ dᵢhᵢ`.
@@ -153,6 +154,24 @@ variable {D} (T : D.ToralForm)
 theorem form_simpleTorus_right (i : ι) (y : Y) :
     T.form y (D.simpleTorus i) = T.scale * D.pairing (D.root i) y := by
   rw [← T.isSymm.eq, T.form_simpleTorus]
+
+/-- Division-free form of the defining identity at a simple coroot: `dᵢ B(hᵢ, y) = N⟨αᵢ, y⟩`. -/
+theorem symmetrizer_mul_form_coroot (i : ι) (y : Y) :
+    (D.symmetrizer i : ℤ) * T.form (D.coroot i) y = T.scale * D.pairing (D.root i) y := by
+  simpa [simpleTorus_def] using T.form_simpleTorus i y
+
+/-- The norm of a simple coroot: `dᵢ B(hᵢ, hᵢ) = 2N`. -/
+theorem symmetrizer_mul_form_coroot_self (i : ι) :
+    (D.symmetrizer i : ℤ) * T.form (D.coroot i) (D.coroot i) = 2 * T.scale := by
+  rw [T.symmetrizer_mul_form_coroot, D.pairing_root_coroot_self, mul_comm]
+
+/-- Every simple coroot is non-isotropic for a toral form. -/
+theorem form_coroot_self_ne_zero (i : ι) : T.form (D.coroot i) (D.coroot i) ≠ 0 := by
+  have h := T.symmetrizer_mul_form_coroot_self i
+  have hN := T.scale_pos
+  rintro h0
+  rw [h0, mul_zero] at h
+  omega
 
 /-- The form at `κ(ν) = Σ νᵢ dᵢhᵢ` is `N` times the pairing with `Σ νᵢ αᵢ`. -/
 theorem form_degreeTorus (ν : ι →₀ ℕ) (y : Y) :
