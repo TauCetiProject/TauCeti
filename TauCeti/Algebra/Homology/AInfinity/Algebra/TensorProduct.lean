@@ -751,9 +751,8 @@ theorem tensorDGAlgebra_trivial_m_apply (𝒜 : AInfinityAlgebra R A) {n : ℕ} 
       (t (List.ofFn b).prod).compMultilinearMap (𝒜.m n) from
     MultilinearMap.congr_fun h a
   refine MultilinearMap.ext_of_decomposition (𝒜 := fun _ ↦ 𝒜.grading.piece) fun x hx ↦ ?_
-  -- Evaluate the two multilinear maps on homogeneous inputs.
-  change (𝒜.tensorDGAlgebra (isDGAlgebra_zero (trivialGrading R B))).m n (fun i ↦ x i ⊗ₜ[R] b i) =
-    𝒜.m n x ⊗ₜ[R] (List.ofFn b).prod
+  simp only [t, MultilinearMap.compLinearMap_apply, LinearMap.compMultilinearMap_apply,
+    LinearMap.flip_apply, TensorProduct.mk_apply]
   choose p hp using hx
   by_cases hn : n = 1
   · subst n

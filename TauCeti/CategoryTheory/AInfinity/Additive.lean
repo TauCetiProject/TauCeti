@@ -147,7 +147,7 @@ private theorem extract_embed (X Y : AdditiveEnlargement.{u, w, z} R C) (i j : C
   | zero => simp
   | add x y hx hy => simp only [map_add, hx, hy]
   | homInclusion U W a =>
-    induction a using hom_induction U W with
+    induction a using hom_induction_on U W with
     | zero => simp
     | add x y hx hy => simp only [map_add, hx, hy]
     | tmul k l f a =>
@@ -199,7 +199,7 @@ private theorem embed_degree (n : ℤ) (x : TotalHom R (AdditiveEnlargement.{u, 
     rw [grading_eq, InternalGrading.directSum_piece] at hb
     refine InternalGrading.toModule_mem_of_mem_directSumPiece (componentGrading X Y)
       _ _ (p := p) (fun q c hc ↦ ?_) hb
-    rw [componentGrading_eq] at hc
+    rw [componentGrading_def] at hc
     refine InternalGrading.tensorProduct_piece_le_of_add_eq _ _
       (C := (Submodule.comap (embedComponent X Y q) _)) ?_ hc
     intro r s hrs f hf a ha
@@ -249,6 +249,15 @@ private theorem extend_mul_extend_same {p q r : Slot.{u, w, z} R C}
   ext
   simp [pr_inj]
 
+private theorem extend_mul_extend_of_ne {p q q' r : Slot.{u, w, z} R C}
+    (h : q ≠ q') (g : space q' →ₗ[R] space r) (f : space p →ₗ[R] space q) :
+    extend q' r g * extend p q f = 0 := by
+  rw [extend_mul_extend]
+  have hz : g ∘ₗ pr q' ∘ₗ inj q ∘ₗ f = 0 := by
+    ext
+    simp [pr_inj_ne h]
+  rw [hz, map_zero]
+
 private theorem prod_extend {n : ℕ} (s t : Fin (n + 1) → Slot.{u, w, z} R C)
     (f : ∀ i, space (s i) →ₗ[R] space (t i)) {p q : Slot.{u, w, z} R C}
     (hs : s (Fin.last n) = p) (ht : t 0 = q) :
@@ -268,13 +277,8 @@ private theorem prod_extend_zero {n : ℕ} (s t : Fin n → Slot.{u, w, z} R C)
     (f : ∀ i, space (s i) →ₗ[R] space (t i))
     (i j : Fin n) (hij : j.val = i.val + 1) (hne : t j ≠ s i) :
     (List.ofFn fun k ↦ extend (s k) (t k) (f k)).prod = 0 := by
-  have h : extend (s i) (t i) (f i) * extend (s j) (t j) (f j) = 0 := by
-    rw [extend_mul_extend]
-    have hz : f i ∘ₗ pr (s i) ∘ₗ inj (t j) ∘ₗ f j = 0 := by
-      ext
-      simp [pr_inj_ne hne]
-    rw [hz, map_zero]
-  rw [List.prod_ofFn_eq_take_mul_mul_drop _ hij.symm, h, mul_zero, zero_mul]
+  rw [List.prod_ofFn_eq_take_mul_mul_drop _ hij.symm, extend_mul_extend_of_ne hne,
+    mul_zero, zero_mul]
 
 end
 
@@ -368,6 +372,8 @@ private theorem prod_extend_compose {n : ℕ} (X : Fin (n + 2) → Slot.{u, w, z
   | zero =>
     rw [List.ofFn_succ, List.ofFn_zero, List.prod_cons, List.prod_nil, mul_one]
     rw [LinearMap.composeFin_succ, LinearMap.composeFin_zero, LinearMap.comp_id]
+    -- The sole map has source slot X (Fin.last 1) and target X 0 by reduction of
+    -- succ and castSucc on Fin 1, with space coerced to its underlying module.
     rfl
   | succ n ih =>
     rw [List.ofFn_succ, List.prod_cons]
@@ -467,12 +473,8 @@ theorem comp_inclusion_of_ne {i j j' k : C} (hne : j ≠ j') (g : Y.obj j' →�
       (inclusion Y Z j' k (g ⊗ₜ[R] b)) (inclusion X Y i j (f ⊗ₜ[R] a)) = 0 := by
   apply homInclusion_injective X Z
   apply embed_injective
-  rw [embed_comp, extend_mul_extend, map_zero, map_zero]
   have hn : (Y, j) ≠ (Y, j') := fun h ↦ hne (Prod.mk.inj h).2
-  have hz : g ∘ₗ pr (Y, j') ∘ₗ inj (Y, j) ∘ₗ f = 0 := by
-    ext
-    simp [pr_inj_ne hn]
-  rw [hz, map_zero, TensorProduct.tmul_zero]
+  rw [embed_comp, extend_mul_extend_of_ne hn, TensorProduct.tmul_zero, map_zero, map_zero]
 
 end
 

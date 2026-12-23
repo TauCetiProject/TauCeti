@@ -106,7 +106,7 @@ theorem hom_ext {x y : homModule (R := R) X Y}
   DirectSum.ext_component R fun p ↦ h p.1 p.2
 
 /-- A component carries the tensor grading with the multiplicity maps in degree zero. -/
-theorem componentGrading_eq (p : C × C) :
+theorem componentGrading_def (p : C × C) :
     componentGrading X Y p =
       (InternalGrading.ofDecomposition
         (trivialGrading R (X.obj p.1 →ₗ[R] Y.obj p.2))).tensorProduct
@@ -136,7 +136,7 @@ theorem inclusion_mem_piece_iff (i j : C) (b : Component X Y (i, j)) (n : ℤ) :
 theorem inclusion_tmul_mem_piece {i j : C} (f : X.obj i →ₗ[R] Y.obj j)
     {a : homModule (R := R) i j} {n : ℤ} (ha : a ∈ (grading (R := R) i j).piece n) :
     inclusion X Y i j (f ⊗ₜ[R] a) ∈ (grading (R := R) X Y).piece n := by
-  rw [inclusion_mem_piece_iff, componentGrading_eq]
+  rw [inclusion_mem_piece_iff, componentGrading_def]
   simpa using InternalGrading.tmul_mem_tensorProduct
     (InternalGrading.ofDecomposition (trivialGrading R (X.obj i →ₗ[R] Y.obj j)))
     (grading (R := R) i j) (show f ∈
@@ -144,18 +144,20 @@ theorem inclusion_tmul_mem_piece {i j : C} (f : X.obj i →ₗ[R] Y.obj j)
         simp [InternalGrading.ofDecomposition_piece]) ha
 
 /-- Induct on a morphism by adding elementary tensors in individual components. -/
-theorem hom_induction {P : homModule (R := R) X Y → Prop} (x : homModule (R := R) X Y)
+theorem hom_induction_on {P : homModule (R := R) X Y → Prop} (x : homModule (R := R) X Y)
     (zero : P 0) (add : ∀ x y, P x → P y → P (x + y))
     (tmul : ∀ i j (f : X.obj i →ₗ[R] Y.obj j) (a : homModule (R := R) i j),
       P (inclusion X Y i j (f ⊗ₜ[R] a))) : P x := by
   classical
+  -- Expose the direct sum underlying the bundled hom module for DirectSum.induction_on.
   change ⨁ p, Component X Y p at x
   induction x using DirectSum.induction_on with
   | zero => exact zero
   | add x y h k => exact add x y h k
   | of p b =>
     obtain ⟨i, j⟩ := p
-    change P (inclusion X Y i j b)
+    suffices h : P (inclusion X Y i j b) by
+      rwa [inclusion_eq_lof, DirectSum.lof_eq_of] at h
     induction b using TensorProduct.inductionOn with
     | add x y h k => rw [map_add]; exact add _ _ h k
     | tmul f a => exact tmul i j f a
@@ -165,7 +167,7 @@ theorem mem_span_inclusion_tmul (X Y : AdditiveEnlargement.{u, w, z} R C)
     (x : homModule (R := R) X Y) :
     x ∈ Submodule.span R {y | ∃ (i j : C) (f : X.obj i →ₗ[R] Y.obj j)
       (a : homModule (R := R) i j), inclusion X Y i j (f ⊗ₜ[R] a) = y} := by
-  refine hom_induction X Y x (Submodule.zero_mem _) (fun _ _ ↦ Submodule.add_mem _) ?_
+  refine hom_induction_on X Y x (Submodule.zero_mem _) (fun _ _ ↦ Submodule.add_mem _) ?_
   exact fun i j f a ↦ Submodule.subset_span ⟨i, j, f, a, rfl⟩
 
 end
