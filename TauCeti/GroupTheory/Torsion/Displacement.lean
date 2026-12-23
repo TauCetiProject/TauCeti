@@ -10,20 +10,21 @@ public import Mathlib.GroupTheory.OrderOfElement
 import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 import Mathlib.Algebra.Module.Submodule.LinearMap
 import Mathlib.Data.Nat.Choose.Dvd
-import Mathlib.Data.Nat.Choose.Sum
+import TauCeti.Algebra.Ring.TruncatedBinomial
 
 /-!
 # Displacement of `p`-power torsion by maps that fix the `p`-torsion
 
 Let `p` be an odd prime and let `σ` be an additive endomorphism of an abelian group `A` that fixes
-every `x` with `p • x = 0`. If `P` has `p`-power order and `σ P ≠ P`, then some iterate
-`σ ^ p ^ k` moves `P` by an element of order exactly `p`. For a monoid acting on `A` by additive
-maps that fix the `p`-torsion, a point of `p`-power order that some element moves is moved by
-some element onto a nonzero point of `p`-torsion.
+every `x` with `p • x = 0`. If `σ P - P` is nonzero and has `p`-power order, then some iterate
+`σ ^ p ^ k` moves `P` by an element of order exactly `p`. The same holds for an element `g` of a
+monoid that acts on `A` by additive maps, when `g` fixes the `p`-torsion: some power of `g` moves
+`P` by a nonzero point of `p`-torsion.
 
 This is the group-theoretic part of Boxall's lemma (Roessler, *Note*, Proposition 3). There `G`
 is a Galois group that acts on the `p`-primary torsion points of an abelian variety and fixes the
-`p`-torsion points. A torsion point that `G` moves is then moved onto a nonzero `p`-torsion point.
+`p`-torsion points. If `G` moves a `p`-primary torsion point `P`, then some `τ` in `G` has
+`τ • P - P` a nonzero `p`-torsion point.
 The proof follows the proof in the *Note*: at the last level, expand `σ ^ p = (1 + (σ - 1)) ^ p`.
 
 The statement is false for `p = 2`: on `ZMod 8` with `σ = -1` and `P = 1`, every `σ ^ k P - P` is
@@ -37,7 +38,7 @@ The statement is false for `p = 2`: on `ZMod 8` with `σ = -1` and `P = 1`, ever
   `p ^ m • (σ ^ p P - P) = p ^ (m + 1) • (σ P - P)`.
 * `Module.End.exists_addOrderOf_pow_pow_apply_sub_eq`: Boxall's lemma for one endomorphism, some
   `σ ^ p ^ k P - P` has order `p`.
-* `TauCeti.exists_smul_sub_ne_zero_and_nsmul_eq_zero`: Boxall's lemma for a monoid acting on `A`.
+* `TauCeti.exists_addOrderOf_pow_pow_smul_sub_eq`: Boxall's lemma for a monoid acting on `A`.
 
 ## References
 
@@ -85,76 +86,68 @@ private theorem pow_nsmul_choose_nsmul_pow_apply_eq_zero [Semiring R] [AddCommMo
 
 /-- If `σ` fixes every `x` with `p • x = 0` for an odd prime `p`, and `p ^ (m + 2)` kills
 `σ P - P`, then `p ^ m • ((σ ^ p) P - P) = p ^ (m + 1) • (σ P - P)`. -/
-theorem pow_nsmul_pow_apply_sub_eq [Ring R] [AddCommGroup A] [Module R A] {p : ℕ}
+theorem pow_nsmul_pow_apply_sub_eq [Semiring R] [AddCommGroup A] [Module R A] {p : ℕ}
     [hp : Fact p.Prime] (hp2 : p ≠ 2) (σ : Module.End R A) (hσ : ∀ x : A, p • x = 0 → σ x = x)
     {m : ℕ} {P : A} (hP : p ^ (m + 2) • (σ P - P) = 0) :
     p ^ m • ((σ ^ p) P - P) = p ^ (m + 1) • (σ P - P) := by
   have hR : (σ - 1) P = σ P - P := by simp
   have hN : ∀ x : A, p • x = 0 → (σ - 1) x = 0 := fun x hx ↦ by simp [hσ x hx]
-  have hS : p ^ m • ∑ i ∈ Finset.Ico 2 (p + 1),
-      ((σ - 1) ^ i * 1 ^ (p - i) * (p.choose i : Module.End R A)) P = 0 := by
-    rw [Finset.smul_sum]
+  have hS : p ^ m • ((σ - 1) ^ 2 *
+      ∑ i ∈ Finset.Ico 2 (p + 1), (p.choose i : Module.End R A) * (σ - 1) ^ (i - 2) :
+        Module.End R A) P = 0 := by
+    rw [Finset.mul_sum, LinearMap.sum_apply, Finset.smul_sum]
     refine Finset.sum_eq_zero fun i hi ↦ ?_
     rw [Finset.mem_Ico] at hi
-    simp only [one_pow, mul_one, mul_apply_eq_comp, natCast_apply_eq_smul, map_nsmul]
+    rw [← mul_assoc, ← Nat.cast_comm, mul_assoc, ← pow_add, Nat.add_sub_of_le hi.1,
+      mul_apply_eq_comp, natCast_apply_eq_smul]
     exact pow_nsmul_choose_nsmul_pow_apply_eq_zero hp2 hN hi.1 (by omega) (by rwa [hR])
-  have hsplit (g : ℕ → A) : p ^ m • (∑ i ∈ Finset.range (p + 1), g i - P) =
-      p ^ m • (g 0 + g 1 - P) + p ^ m • ∑ i ∈ Finset.Ico 2 (p + 1), g i := by
-    rw [← Finset.sum_range_add_sum_Ico _ (by have := hp.out.two_le; omega : 2 ≤ p + 1),
-      add_sub_right_comm, smul_add]
-    simp [Finset.sum_range_succ]
-  have h := congrArg (· P) ((Commute.one_right (σ - 1)).add_pow p)
-  rw [sub_add_cancel] at h
-  rw [h, LinearMap.sum_apply, hsplit, hS, add_zero]
+  have h := congrArg (· P) (TauCeti.one_add_pow_eq_one_add_mul_add_sq_mul (σ - 1) p)
+  rw [add_sub_cancel] at h
+  rw [h, LinearMap.add_apply, add_sub_right_comm, smul_add, hS, add_zero]
   simp [smul_sub, smul_smul, ← pow_succ]
 
 /-- **Boxall's lemma** for one endomorphism (Roessler, *Note*, Proposition 3). Let `p` be an odd
 prime and let `σ` be an `R`-linear endomorphism of `A` that fixes every `x` with `p • x = 0`. If
-`p ^ n • P = 0` and `σ P ≠ P`, then for some `k` the element `(σ ^ p ^ k) P - P` has additive
-order `p`. -/
-theorem exists_addOrderOf_pow_pow_apply_sub_eq [Ring R] [AddCommGroup A] [Module R A] {p : ℕ}
+`p ^ n • (σ P - P) = 0` and `σ P ≠ P`, then for some `k` the element `(σ ^ p ^ k) P - P` has
+additive order `p`. -/
+theorem exists_addOrderOf_pow_pow_apply_sub_eq [Semiring R] [AddCommGroup A] [Module R A] {p : ℕ}
     [Fact p.Prime] (hp2 : p ≠ 2) (σ : Module.End R A) (hσ : ∀ x : A, p • x = 0 → σ x = x)
-    {n : ℕ} {P : A} (hP : p ^ n • P = 0) (hσP : σ P ≠ P) :
+    {n : ℕ} {P : A} (hP : p ^ n • (σ P - P) = 0) (hσP : σ P ≠ P) :
     ∃ k, addOrderOf ((σ ^ p ^ k) P - P) = p := by
-  have hR : p ^ n • (σ P - P) = 0 := by rw [smul_sub, ← map_nsmul, hP, map_zero, sub_zero]
-  clear hP
   rcases n with _ | n
-  · exact absurd (sub_eq_zero.mp (by simpa using hR)) hσP
+  · exact absurd (sub_eq_zero.mp (by simpa using hP)) hσP
   induction n generalizing σ with
   | zero =>
     refine ⟨0, ?_⟩
     rw [pow_zero, pow_one]
-    exact addOrderOf_eq_prime (by simpa using hR) (sub_ne_zero.mpr hσP)
+    exact addOrderOf_eq_prime (by simpa using hP) (sub_ne_zero.mpr hσP)
   | succ m ih =>
     by_cases h : p ^ (m + 1) • (σ P - P) = 0
     · exact ih σ hσ hσP h
-    have key := pow_nsmul_pow_apply_sub_eq hp2 σ hσ hR
+    have key := pow_nsmul_pow_apply_sub_eq hp2 σ hσ hP
     have hτ : ∀ x : A, p • x = 0 → (σ ^ p) x = x := fun x hx ↦ by
       rw [pow_apply_eq_iterate]
       exact Function.iterate_fixed (hσ x hx) p
     obtain ⟨k, hk⟩ := ih (σ ^ p) hτ (fun he ↦ h (by rw [← key, he, sub_self, smul_zero]))
-      (by rw [pow_succ', mul_smul, key, smul_smul, ← pow_succ']; exact hR)
+      (by rw [pow_succ', mul_smul, key, smul_smul, ← pow_succ']; exact hP)
     exact ⟨k + 1, by rwa [pow_succ', pow_mul]⟩
 
 end Module.End
 
 namespace TauCeti
 
-/-- **Boxall's lemma** (Roessler, *Note*, Proposition 3). Let `p` be an odd prime and let a monoid
-`G` act on `A` by additive maps that fix every `x` with `p • x = 0`. If `p ^ n • P = 0` and
-`g • P ≠ P`, then some `τ : G` gives a nonzero `τ • P - P` with `p • (τ • P - P) = 0`. -/
-theorem exists_smul_sub_ne_zero_and_nsmul_eq_zero {G A : Type*} [Monoid G] [AddCommGroup A]
-    [DistribMulAction G A] {p : ℕ} [hp : Fact p.Prime] (hp2 : p ≠ 2)
-    (hG : ∀ g : G, ∀ x : A, p • x = 0 → g • x = x) {n : ℕ} {P : A} (hP : p ^ n • P = 0) {g : G}
-    (hg : g • P ≠ P) : ∃ τ : G, τ • P - P ≠ 0 ∧ p • (τ • P - P) = 0 := by
+/-- **Boxall's lemma** (Roessler, *Note*, Proposition 3). Let `p` be an odd prime, let a monoid
+`G` act on `A` by additive maps, and let `g : G` fix every `x` with `p • x = 0`. If
+`p ^ n • (g • P - P) = 0` and `g • P ≠ P`, then for some `k` the element `g ^ p ^ k • P - P` has
+additive order `p`. -/
+theorem exists_addOrderOf_pow_pow_smul_sub_eq {G A : Type*} [Monoid G] [AddCommGroup A]
+    [DistribMulAction G A] {p : ℕ} [Fact p.Prime] (hp2 : p ≠ 2) {g : G}
+    (hg' : ∀ x : A, p • x = 0 → g • x = x) {n : ℕ} {P : A} (hP : p ^ n • (g • P - P) = 0)
+    (hg : g • P ≠ P) : ∃ k, addOrderOf (g ^ p ^ k • P - P) = p := by
   obtain ⟨k, hk⟩ := Module.End.exists_addOrderOf_pow_pow_apply_sub_eq hp2
-    (DistribMulAction.toModuleEnd ℤ A g) (by simpa using hG g) hP (by simpa using hg)
+    (DistribMulAction.toModuleEnd ℤ A g) (by simpa using hg') (by simpa using hP)
+    (by simpa using hg)
   rw [← map_pow] at hk
-  simp only [DistribMulAction.toModuleEnd_apply, DistribSMul.toLinearMap_apply] at hk
-  refine ⟨g ^ p ^ k, fun h ↦ ?_, ?_⟩
-  · rw [h, addOrderOf_zero] at hk
-    exact hp.out.one_lt.ne hk
-  · have := addOrderOf_nsmul_eq_zero (g ^ p ^ k • P - P)
-    rwa [hk] at this
+  exact ⟨k, by simpa using hk⟩
 
 end TauCeti
