@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Friedrichs.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Laplacian.Initial.Basic
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.Friedrichs.Transport
-import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjoint
 import TauCeti.MeasureTheory.Function.Lp.Star
 
 /-!

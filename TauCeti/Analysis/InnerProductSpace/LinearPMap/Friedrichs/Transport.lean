@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Friedrichs.Basic
 import TauCeti.Analysis.InnerProductSpace.Isometry
-import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjoint
 import TauCeti.Analysis.RCLike.Basic
 
 /-!
