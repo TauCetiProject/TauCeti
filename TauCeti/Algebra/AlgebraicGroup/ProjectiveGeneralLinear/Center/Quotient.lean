@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Center.RepresentableQuotient
-public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Reductive.Category
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Reductive.Basic
 public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Conjugation
 import TauCeti.Algebra.AlgebraicGroup.GeometricallyReduced.FaithfullyFlat
 import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Reduced

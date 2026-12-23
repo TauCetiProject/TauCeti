@@ -36,7 +36,7 @@ conjugacy class of `h` onto `ℍ^±`, the union of both half-planes.
 
 * `TauCeti.DeligneTorus.coe_standardMatrix_real`: `h(a + b i) = [[a, b], [-b, a]]`.
 * `TauCeti.DeligneTorus.mul_standardMatrix`: the diagonalization over a complex algebra.
-* `TauCeti.DeligneTorus.mem_stabilizer_standardHom_iff`: the stabilizer of `h` is that of `i`.
+* `TauCeti.DeligneTorus.smul_standardHom_eq_self_iff`: the stabilizer of `h` is that of `i`.
 * `TauCeti.DeligneTorus.orbitStandardHomEquiv_smul`: the bijection is equivariant.
 
 ## References
@@ -96,10 +96,9 @@ private theorem sum_basis_tmul_standardMatrix (s : WithConv (S →ₐ[ℝ] R)) (
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   have hM := AlgHom.pointsMulEquiv_comp_coordinateBialgHom s.ofConv basisIOne
   have hij := congrFun (congrFun hM i) j
-  rw [Algebra.TensorProduct.comm_tmul, standardMatrix_apply]
-  refine congrArg _ (Eq.trans ?_ (hij.trans (by simp [Comodule.coefficientMatrix_apply])))
-  rw [BialgHom.mapDomain_apply]
-  rfl
+  rw [Algebra.TensorProduct.comm_tmul, standardMatrix_apply, standardHom, CommHopfAlgCat.hom_ofHom,
+    BialgHom.mapDomain_apply]
+  exact congrArg _ (hij.trans (by simp [Comodule.coefficientMatrix_apply]))
 
 /-- The matrix `h(s)` has the form `[[x, y], [-y, x]]`. -/
 theorem standardMatrix_apply_eq (s : WithConv (S →ₐ[ℝ] R)) :
@@ -175,7 +174,7 @@ local notation "GL₂ℝ" => HopfAlgebra.points (R := ℝ) (H := GeneralLinear.c
 
 /-- **The stabilizer of the standard homomorphism** under conjugation by `GL₂(ℝ)` is the stabilizer
 `ℝ^× SO(2)` of `i` for the Möbius action on `ℍ^±`. -/
-theorem mem_stabilizer_standardHom_iff (g : GL₂ℝ) :
+theorem smul_standardHom_eq_self_iff (g : GL₂ℝ) :
     g • standardHom = standardHom ↔
       GeneralLinear.pointsMulEquiv 2 g • UpperLowerHalfPlane.I = UpperLowerHalfPlane.I := by
   rw [← MulAction.mem_stabilizer_iff, _root_.CommHopfAlgCat.Hom.mem_stabilizer_iff,
@@ -214,7 +213,7 @@ theorem smul_standardHom_eq_smul_standardHom_iff (g g' : GL₂ℝ) :
     g • standardHom = g' • standardHom ↔
       GeneralLinear.pointsMulEquiv 2 g • UpperLowerHalfPlane.I =
         GeneralLinear.pointsMulEquiv 2 g' • UpperLowerHalfPlane.I := by
-  rw [← inv_smul_eq_iff, ← mul_smul, mem_stabilizer_standardHom_iff, map_mul, map_inv, mul_smul,
+  rw [← inv_smul_eq_iff, ← mul_smul, smul_standardHom_eq_self_iff, map_mul, map_inv, mul_smul,
     inv_smul_eq_iff]
 
 /-- **The conjugacy class of the standard homomorphism is `ℍ^± = ℂ ∖ ℝ`**, the union of both
@@ -242,8 +241,17 @@ theorem orbitStandardHomEquiv_mk (g : GL₂ℝ)
   refine Subtype.ext ((smul_standardHom_eq_smul_standardHom_iff _ _).2 ?_)
   rw [MulEquiv.apply_symm_apply, UpperLowerHalfPlane.sectionGL_smul_I]
 
+/-- The inverse of `orbitStandardHomEquiv` sends `z = x + i y` to the conjugate of the standard
+homomorphism by `[[y, x], [0, 1]]`, which carries `i` to `z`. -/
+@[simp]
+theorem coe_orbitStandardHomEquiv_symm_apply (z : UpperLowerHalfPlane) :
+    (orbitStandardHomEquiv.symm z).val =
+      ((GeneralLinear.pointsMulEquiv (R := ℝ) (A := ℝ) 2).symm z.sectionGL : GL₂ℝ) • standardHom :=
+  (rfl)
+
 /-- **The bijection from the conjugacy class of the standard homomorphism to `ℍ^±` is
 `GL₂(ℝ)`-equivariant**, for conjugation and the Möbius action `z ↦ (a z + b) / (c z + d)`. -/
+@[simp]
 theorem orbitStandardHomEquiv_smul (g : GL₂ℝ) (x : MulAction.orbit GL₂ℝ standardHom) :
     orbitStandardHomEquiv (g • x) =
       GeneralLinear.pointsMulEquiv 2 g • orbitStandardHomEquiv x := by

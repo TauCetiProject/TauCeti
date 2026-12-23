@@ -232,6 +232,14 @@ theorem commutatorElement_diagGL_mulSingle_transvectionUnit (hij : i ≠ j) (a :
     Pi.mulSingle_eq_of_ne hij.symm, inv_one, Units.val_one, mul_one, transvectionUnit_inv,
     ← transvectionUnit_add, sub_one_mul, sub_eq_add_neg]
 
+/-- If `a - 1` is a unit `u` for a unit `a` of `A`, then `eᵢⱼ(c)` is the commutator of the diagonal
+matrix with `i`-th entry `a` and all others `1` with `eᵢⱼ(u⁻¹ c)`. -/
+theorem transvectionUnit_eq_commutatorElement_diagGL_mulSingle (hij : i ≠ j) {a u : Aˣ}
+    (hu : (u : A) = a - 1) (c : A) :
+    transvectionUnit hij c =
+      ⁅GeneralLinearGroup.diagonal (Pi.mulSingle i a), transvectionUnit hij (↑u⁻¹ * c)⁆ := by
+  rw [commutatorElement_diagGL_mulSingle_transvectionUnit, ← hu, Units.mul_inv_cancel_left]
+
 /-- If some unit `a` of `A` has `a - 1` invertible, the elementary subgroup lies in the
 commutator subgroup of `GL n A`, in every size: `eᵢⱼ((a - 1) b)` is the commutator of the
 diagonal matrix with `i`-th entry `a` and all others `1` with `eᵢⱼ(b)`. -/
@@ -239,10 +247,7 @@ theorem elementarySubgroup_le_commutator_of_isUnit_sub_one (a : Aˣ) (ha : IsUni
     elementarySubgroup n A ≤ commutator (GL n A) := by
   obtain ⟨u, hu⟩ := ha
   refine elementarySubgroup_le_iff.2 fun i j hij c ↦ ?_
-  have hc : transvectionUnit hij c =
-      ⁅GeneralLinearGroup.diagonal (Pi.mulSingle i a), transvectionUnit hij (↑u⁻¹ * c)⁆ := by
-    rw [commutatorElement_diagGL_mulSingle_transvectionUnit, ← hu, Units.mul_inv_cancel_left]
-  rw [hc, commutator_def]
+  rw [transvectionUnit_eq_commutatorElement_diagGL_mulSingle hij hu, commutator_def]
   exact Subgroup.commutator_mem_commutator (Subgroup.mem_top _) (Subgroup.mem_top _)
 
 /-! ## The centralizer of the elementary subgroup -/
