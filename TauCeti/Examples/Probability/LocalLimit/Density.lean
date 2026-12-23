@@ -25,10 +25,11 @@ import TauCeti.Probability.HasLaw
 # Exact densities for the local limit theorem for densities
 
 `TauCeti.Probability.localLimit_density` says that, for independent identically distributed real
-summands with mean `m` satisfying the smoothing condition, the inversion densities of the normalized
-sums `Zₙ = (Sₙ - n m) / √n` converge uniformly to a normal density. For
-three families of summands the density of `Zₙ` is known exactly, and the theorem becomes a statement
-about explicit functions.
+summands with mean `m` and variance `σ²` satisfying the smoothing condition, the inversion densities
+of the normalized sums `Zₙ = (Sₙ - n m) / √n` converge uniformly to the normal density with mean `0`
+and variance `σ²`. If the summands are not square integrable, then `σ² = 0` by Mathlib's convention
+and the limit is the zero function. For three families of summands, all with finite variance, the
+density of `Zₙ` is known exactly, and the theorem becomes a statement about explicit functions.
 
 * Gaussian summands of variance `v ≠ 0`: the density of `Zₙ` is the limiting normal density for
   every `n ≥ 1` (`charFunDensity_gaussian`). For `v = 0` the law of `Zₙ` is a point mass, and the
