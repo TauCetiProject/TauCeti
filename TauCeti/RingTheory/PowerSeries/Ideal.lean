@@ -71,7 +71,8 @@ truncated rings `R⟦X⟧ ⧸ (X ^ n)`.
 * `PowerSeries.quotSMulTopXPiEquiv`: the constant coefficients identify the reduction
   `R⟦X⟧ ^ ι ⧸ X R⟦X⟧ ^ ι` with `R ^ ι`.
 * `PowerSeries.height_span_X`: over a nontrivial noetherian ring, `(X)` has height one.
-* `PowerSeries.isLocalHom_constantCoeff`: the constant coefficient is a local homomorphism.
+* `PowerSeries.isLocalHom_constantCoeff` and `PowerSeries.isLocalHom_algebraMap`: the constant
+  coefficient and the inclusion of the constant series are local homomorphisms.
 * `PowerSeries.ker_map_of_fg`: `ker (map f) = (ker f).map C` when `ker f` is finitely generated.
 * `PowerSeries.ker_map_of_ker_eq_span_singleton`: `ker (map f) = (C u)` when `ker f = (u)`.
 * `PowerSeries.mem_map_C_iff_of_fg`, `PowerSeries.isPrime_map_C_of_fg`: for a finitely generated
@@ -290,6 +291,11 @@ end CharP
 constant coefficient is. -/
 instance isLocalHom_constantCoeff [Ring R] : IsLocalHom (constantCoeff (R := R)) :=
   ⟨fun _ ↦ isUnit_iff_constantCoeff.mpr⟩
+
+/-- The inclusion of the constant series is a local homomorphism, since the constant coefficient is
+a left inverse of it. -/
+instance isLocalHom_algebraMap [CommSemiring R] : IsLocalHom (algebraMap R R⟦X⟧) :=
+  isLocalHom_of_leftInverse (constantCoeff (R := R)) fun r ↦ by simp [algebraMap_eq]
 
 end ConstantCoeff
 
