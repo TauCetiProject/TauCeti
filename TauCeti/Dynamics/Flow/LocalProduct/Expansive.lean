@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Dynamics.Expansive.Flow
+public import TauCeti.Dynamics.Expansive.Flow.Basic
 public import TauCeti.Dynamics.Flow.LocalProduct
 import Mathlib.Topology.LocallyConstant.Basic
 import TauCeti.Dynamics.Flow.Basic
