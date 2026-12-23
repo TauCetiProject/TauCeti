@@ -18,7 +18,8 @@ are finite. So the endpoints of the finite domain are vertices, collinear pieces
 an index inside a straight segment is not a vertex.
 
 For a convex sequence the vertices are exactly its exposed points: the indices `n` at which some
-line meets the sequence only at `n`, that is, with a finite face `[n, n]`
+supporting line (one lying below every height) meets the sequence only at `n`, that is, with a
+finite face `[n, n]`
 (`IsConvexSeq.isVertex_iff_exists_isFiniteFace`). Equivalently, they are the endpoints of the
 finite domain, the endpoints of the finite faces of positive width and the start of a terminal
 ray (`IsConvexSeq.isVertex_iff`). Between two finite indices with no vertex strictly between them
@@ -122,40 +123,31 @@ variable {σ : ℝ} {l u : ℕ}
 
 /-- The left endpoint of a finite face is a vertex. No convexity is needed. -/
 theorem isVertex_left (hf : IsFiniteFace h σ l u) : IsVertex h l := by
-  obtain ⟨c, hc, hface⟩ := hf.exists_intercept
-  rw [isSupportingLine_iff_forall] at hc
   refine ⟨hf.left_ne_top, fun m hm hmf hlf => ?_⟩
   subst hm
-  have hl := mem_supportingFace.mp (hface.symm.subset ⟨le_rfl, hf.left_le_right⟩)
-  -- The point before the face lies strictly above the supporting line, the next one on or above.
-  have hmlt : ((c + σ * m : ℝ) : WithTop ℝ) < h m := (hc m).lt_of_ne fun heq => by
-    have := (hface.subset (mem_supportingFace.mpr heq.symm)).1
-    omega
-  have hl₁ := hc (m + 1 + 1)
-  rw [← WithTop.coe_untop₀_of_ne_top hmf, WithTop.coe_lt_coe] at hmlt
+  -- The point before the face lies strictly above the line of the face, the next one on or above.
+  have hmlt := hf.lt_untop₀_of_notMem hmf fun hm => by have := hm.1; omega
+  have hl₁ := isSupportingLine_iff_forall.mp
+    (hf.isSupportingLine_untop₀_sub ⟨le_rfl, hf.left_le_right⟩) (m + 1 + 1)
   rw [← WithTop.coe_untop₀_of_ne_top hlf, WithTop.coe_le_coe] at hl₁
-  rw [unitSlope_def, unitSlope_def, hl, WithTop.untop₀_coe]
-  push_cast at hl₁ ⊢
+  rw [unitSlope_def, unitSlope_def]
+  push_cast at hmlt hl₁ ⊢
   linarith
 
 /-- The right endpoint of a finite face is a vertex. No convexity is needed. -/
 theorem isVertex_right (hf : IsFiniteFace h σ l u) : IsVertex h u := by
-  obtain ⟨c, hc, hface⟩ := hf.exists_intercept
-  rw [isSupportingLine_iff_forall] at hc
   refine ⟨hf.right_ne_top, fun m hm hmf huf => ?_⟩
   subst hm
-  have hu := mem_supportingFace.mp (hface.symm.subset ⟨hf.left_le_right, le_rfl⟩)
-  -- The point after the face lies strictly above the supporting line, the previous one on or
+  -- The point after the face lies strictly above the line of the face, the previous one on or
   -- above.
-  have hu₁ : ((c + σ * (m + 1 + 1 : ℕ) : ℝ) : WithTop ℝ) < h (m + 1 + 1) :=
-    (hc _).lt_of_ne fun heq => by
-      have := (hface.subset (mem_supportingFace.mpr heq.symm)).2
-      omega
-  have hm' := hc m
-  rw [← WithTop.coe_untop₀_of_ne_top huf, WithTop.coe_lt_coe] at hu₁
+  have hu₁ := hf.lt_untop₀_of_notMem huf fun hu => by have := hu.2; omega
+  have hm' := isSupportingLine_iff_forall.mp
+    (hf.isSupportingLine_untop₀_sub ⟨hf.left_le_right, le_rfl⟩) m
+  have hw := hf.mul_width_eq_sub
   rw [← WithTop.coe_untop₀_of_ne_top hmf, WithTop.coe_le_coe] at hm'
-  rw [unitSlope_def, unitSlope_def, hu, WithTop.untop₀_coe]
-  push_cast at hu₁ ⊢
+  rw [Nat.cast_sub hf.left_le_right] at hw
+  rw [unitSlope_def, unitSlope_def]
+  push_cast at hu₁ hm' hw ⊢
   linarith
 
 end IsFiniteFace
@@ -200,7 +192,7 @@ theorem isFiniteFace_self_iff (hh : IsConvexSeq h) {n : ℕ} (hn : h n ≠ ⊤) 
       rwa [le_antisymm hkn hnk]
 
 /-- The vertices of a convex sequence are exactly its exposed points: the indices `n` at which
-some line meets the sequence only at `n`. -/
+some supporting line (one lying below every height) meets the sequence only at `n`. -/
 theorem isVertex_iff_exists_isFiniteFace (hh : IsConvexSeq h) {n : ℕ} :
     IsVertex h n ↔ ∃ σ, IsFiniteFace h σ n n := by
   constructor
