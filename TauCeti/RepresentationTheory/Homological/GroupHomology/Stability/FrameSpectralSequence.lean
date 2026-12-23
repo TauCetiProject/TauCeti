@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.Spectrum.Maximal.Defs
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.FrameComplex
-public import TauCeti.RepresentationTheory.Homological.GroupHomology.Hyperhomology
+public import TauCeti.RepresentationTheory.Homological.GroupHomology.Hyperhomology.Basic
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.Permutation
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.FrameComplex.Semilocal
 
