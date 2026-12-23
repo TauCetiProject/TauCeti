@@ -37,13 +37,14 @@ transposition in `M₂(𝔽₃)` has reduced norm `-1`, and left multiplication 
 
 * `TauCeti.Algebra.reducedNormLaw`: the reduced norm as a polynomial law `A →ₚₗ[K] K`.
 * `TauCeti.Algebra.reducedNorm`: the reduced norm `A →* K`.
-* `TauCeti.Algebra.algebraMap_reducedNorm`: the reduced norm is the determinant in every splitting.
-* `TauCeti.Algebra.reducedNorm_matrix`, `TauCeti.Algebra.reducedNorm_quaternionAlgebra`: on a matrix
-  algebra it is the determinant, and on a quaternion algebra it is the norm form `x * star x`.
+* `AlgEquiv.algebraMap_reducedNorm`: the reduced norm is the determinant in every splitting.
+* `TauCeti.Algebra.reducedNorm_matrix`, `QuaternionAlgebra.reducedNorm_quaternionAlgebra`: on a
+  matrix algebra it is the determinant, and on a quaternion algebra it is the norm form
+  `x * star x`.
 * `TauCeti.Algebra.reducedNorm_algebraMap`: `Nrd(c) = c ^ deg K A` for a scalar `c`.
 * `TauCeti.Algebra.reducedNorm_zero`, `TauCeti.Algebra.reducedNorm_self`: `Nrd(0) = 0`, and on `K`
   itself the reduced norm is the identity.
-* `TauCeti.Algebra.reducedNorm_algEquiv`, `TauCeti.Algebra.reducedNorm_op`,
+* `AlgEquiv.reducedNorm_algEquiv`, `TauCeti.Algebra.reducedNorm_op`,
   `TauCeti.Algebra.reducedNorm_tmul`: invariance under isomorphisms and passage to the opposite
   algebra, and compatibility with extension of scalars.
 * `TauCeti.Algebra.isUnit_iff_reducedNorm_ne_zero`: an element is a unit exactly when its reduced
@@ -117,23 +118,17 @@ theorem ground_reducedNormLaw (a : A) : (reducedNormLaw K A).ground a = reducedN
 /-- **The reduced norm is the determinant in any splitting.** For every commutative `K`-algebra `L`
 and every `L`-algebra isomorphism `e : L ⊗[K] A ≃ₐ[L] Matrix m m L`, the determinant of
 `e (1 ⊗ a)` is the reduced norm of `a`, viewed in `L`. -/
-theorem algebraMap_reducedNorm {L : Type*} [CommRing L] [Algebra K L] {m : Type*} [Fintype m]
-    [DecidableEq m] (e : L ⊗[K] A ≃ₐ[L] Matrix m m L) (a : A) :
+theorem _root_.AlgEquiv.algebraMap_reducedNorm {L : Type*} [CommRing L] [Algebra K L] {m : Type*}
+    [Fintype m] [DecidableEq m] (e : L ⊗[K] A ≃ₐ[L] Matrix m m L) (a : A) :
     algebraMap K L (reducedNorm K A a) = (e (1 ⊗ₜ a)).det := by
-  cases subsingleton_or_nontrivial L
-  · exact Subsingleton.elim _ _
-  have hm := deg_eq_of_finrank_eq_sq (finrank_eq_sq_of_algEquiv_matrix K A L
-    (e.trans (Matrix.reindexAlgEquiv L L (Fintype.equivFin m))))
-  let r : m ≃ Fin (deg K A) := (Fintype.equivFin m).trans (finCongr hm.symm)
   rw [← ground_reducedNormLaw, (isReducedNormLaw_reducedNormLaw K A).algebraMap_ground
-    (IsSimpleRing.nonempty_algEquiv_matrix_baseChange_of_isSepClosed K (SeparableClosure K) A)
-    (e.trans (Matrix.reindexAlgEquiv L L r)), AlgEquiv.trans_apply, Matrix.det_reindexAlgEquiv]
+    (IsSimpleRing.nonempty_algEquiv_matrix_baseChange_of_isSepClosed K (SeparableClosure K) A) e]
 
 /-- Over the base field itself: if `f : A ≃ₐ[K] Matrix m m K` presents `A` as a matrix algebra, the
 reduced norm is the determinant. -/
-theorem reducedNorm_eq_det {m : Type*} [Fintype m] [DecidableEq m] (f : A ≃ₐ[K] Matrix m m K)
-    (a : A) : reducedNorm K A a = (f a).det := by
-  simpa using algebraMap_reducedNorm ((Algebra.TensorProduct.lid K A).trans f) a
+theorem _root_.AlgEquiv.reducedNorm_eq_det {m : Type*} [Fintype m] [DecidableEq m]
+    (f : A ≃ₐ[K] Matrix m m K) (a : A) : reducedNorm K A a = (f a).det := by
+  simpa using ((Algebra.TensorProduct.lid K A).trans f).algebraMap_reducedNorm a
 
 /-- Scaling by `c` multiplies the reduced norm by `c ^ deg K A`. -/
 @[simp]
@@ -158,8 +153,8 @@ theorem reducedNorm_self (c : K) : reducedNorm K K c = c := by
 
 /-- The reduced norm is invariant under `K`-algebra isomorphisms. -/
 @[simp]
-theorem reducedNorm_algEquiv {B : Type*} [Ring B] [Algebra K B] [Algebra.IsCentral K B]
-    [IsSimpleRing B] [FiniteDimensional K B] (f : A ≃ₐ[K] B) (a : A) :
+theorem _root_.AlgEquiv.reducedNorm_algEquiv {B : Type*} [Ring B] [Algebra K B]
+    [Algebra.IsCentral K B] [IsSimpleRing B] [FiniteDimensional K B] (f : A ≃ₐ[K] B) (a : A) :
     reducedNorm K B (f a) = reducedNorm K A a := by
   have h := (isReducedNormLaw_reducedNormLaw K B).comp_algEquiv f
   rw [← deg_eq_of_algEquiv f] at h
@@ -187,8 +182,8 @@ theorem reducedNorm_tmul (L : Type*) [Field L] [Algebra K L] (l : L) (a : A) :
   obtain ⟨e⟩ :=
     IsSimpleRing.nonempty_algEquiv_matrix_baseChange_of_isSepClosed L Ω (L ⊗[K] A)
   apply (algebraMap L Ω).injective
-  rw [algebraMap_reducedNorm e, ← IsScalarTower.algebraMap_apply,
-    algebraMap_reducedNorm ((TensorProduct.baseChangeTowerAlgEquiv K L A Ω).symm.trans e)]
+  rw [e.algebraMap_reducedNorm, ← IsScalarTower.algebraMap_apply,
+    ((TensorProduct.baseChangeTowerAlgEquiv K L A Ω).symm.trans e).algebraMap_reducedNorm]
   simp
 
 /-- **The regular norm is a power of the reduced norm**: the determinant of left multiplication by
@@ -204,7 +199,7 @@ theorem norm_eq_reducedNorm_pow_deg (a : A) :
     exact (by simpa using Matrix.det_mulLeft_comp_mulRight M 1 :
       LinearMap.det (LinearMap.mulLeft (SeparableClosure K) M) = M.det ^ deg K A)
   rw [← norm_baseChange_tmul, ← _root_.Algebra.norm_eq_of_algEquiv e, hdet, map_pow,
-    algebraMap_reducedNorm e]
+    e.algebraMap_reducedNorm]
 
 /-- An element of a central simple algebra is a unit exactly when its reduced norm is nonzero. -/
 theorem isUnit_iff_reducedNorm_ne_zero {a : A} : IsUnit a ↔ reducedNorm K A a ≠ 0 := by
@@ -223,7 +218,7 @@ variable (K : Type*) [Field K] {n : Type*} [Fintype n] [DecidableEq n]
 @[simp]
 theorem reducedNorm_matrix [Nonempty n] (M : Matrix n n K) :
     reducedNorm K (Matrix n n K) M = M.det :=
-  reducedNorm_eq_det AlgEquiv.refl M
+  AlgEquiv.refl.reducedNorm_eq_det M
 
 end Matrix
 
@@ -238,7 +233,7 @@ variable {K : Type*} [Field K] {c₁ c₂ c₃ : K}
 
 /-- On a central simple quaternion algebra the reduced norm is the norm form `x * star x`. -/
 @[simp]
-theorem reducedNorm_quaternionAlgebra (x : ℍ[K,c₁,c₂,c₃]) :
+theorem _root_.QuaternionAlgebra.reducedNorm_quaternionAlgebra (x : ℍ[K,c₁,c₂,c₃]) :
     reducedNorm K ℍ[K,c₁,c₂,c₃] x = QuaternionAlgebra.normForm c₁ c₂ c₃ x := by
   have hdeg : deg K ℍ[K,c₁,c₂,c₃] = 2 :=
     deg_eq_of_finrank_eq_sq (by rw [QuaternionAlgebra.finrank_eq_four]; norm_num)
@@ -246,7 +241,7 @@ theorem reducedNorm_quaternionAlgebra (x : ℍ[K,c₁,c₂,c₃]) :
     (SeparableClosure K) ℍ[K,c₁,c₂,c₃]
   let e₂ := (e.trans (Matrix.reindexAlgEquiv _ (SeparableClosure K) (finCongr hdeg)))
   apply (algebraMap K (SeparableClosure K)).injective
-  rw [algebraMap_reducedNorm e₂]
+  rw [e₂.algebraMap_reducedNorm]
   have h := QuaternionAlgebra.det_apply_eq_normForm_of_algEquiv_matrix
     ((QuaternionAlgebra.baseChange K (SeparableClosure K) c₁ c₂ c₃).symm.trans e₂)
     (QuaternionAlgebra.baseChange K (SeparableClosure K) c₁ c₂ c₃ (1 ⊗ₜ x))
@@ -282,7 +277,7 @@ example : reducedNorm (ZMod 3) (Matrix (Fin 2) (Fin 2) (ZMod 3)) !![0, 1; 1, 0] 
 
 /-- The Hamilton quaternion `1 + i` has reduced norm `2`. -/
 example : reducedNorm ℝ ℍ[ℝ] ⟨1, 1, 0, 0⟩ = 2 := by
-  rw [reducedNorm_quaternionAlgebra, QuaternionAlgebra.normForm_apply_coordinates]
+  rw [QuaternionAlgebra.reducedNorm_quaternionAlgebra, QuaternionAlgebra.normForm_apply_coordinates]
   norm_num
 
 end Examples
