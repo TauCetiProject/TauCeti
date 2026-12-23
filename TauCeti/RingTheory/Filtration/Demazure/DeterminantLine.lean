@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Filtration.Demazure.BaseChange
-public import TauCeti.RingTheory.Filtration.DeterminantLine
+public import TauCeti.RingTheory.Filtration.DeterminantLine.BaseChange
 public import TauCeti.RingTheory.Ideal.TensorProduct
 
 /-!
@@ -62,6 +62,10 @@ graded pieces of the quotient `W(R)ⁿ ⧸ Λ`; the opposite convention, which m
   `Ideal.DemazureFiltration.detLineMapEquiv_detLineBaseChangeEquiv`: functoriality of base change of
   the determinant line, over `Ideal.DemazureFiltration.map_id`,
   `Ideal.DemazureFiltration.map_comp` and `Ideal.DemazureFiltration.map_baseChange`.
+* `Ideal.DemazureFiltration.detLineEquivOfForallLe_baseChange`,
+  `Ideal.DemazureFiltration.detLineEquivOfSmulTopEqBot_baseChange`,
+  `Ideal.DemazureFiltration.detLineEquivOfSmulTopEqBot_detLineMapEquiv`: the isomorphisms
+  `detLineEquivOfForallLe` and `detLineEquivOfSmulTopEqBot` commute with base change.
 
 ## References
 
@@ -213,6 +217,29 @@ theorem detLineBaseChangeEquiv_apply (x : (A' ⧸ I.map (algebraMap A A')) ⊗[A
         (fun i _ ↦ F.lTensor_subtype_N_injective hI i) x :=
   (rfl)
 
+/-- Computing the determinant line with a bound on the parts of `μ` commutes with base change. -/
+theorem detLineEquivOfForallLe_baseChange {h : ℕ} (hμ : ∀ j, μ j ≤ h) (x : F.detLine) :
+    (F.baseChange A' hI).detLineEquivOfForallLe hμ (F.detLineBaseChangeEquiv A' hI (1 ⊗ₜ x)) =
+      Filtration.detLineBaseChangeEquiv (.refl A' (A' ⊗[A] M)) (fun i _ ↦ by simp)
+        (fun i _ ↦ F.lTensor_subtype_N_injective hI i) (1 ⊗ₜ F.detLineEquivOfForallLe hμ x) := by
+  rw [detLineEquivOfForallLe_apply, detLineEquivOfForallLe_apply, detLineBaseChangeEquiv_apply]
+  exact Filtration.detLineEquivOfLe_baseChange _ _ _ _
+    (fun i _ ↦ F.lTensor_subtype_N_injective hI i) (fun i _ ↦ by simp) x
+
+/-- If `I • M = 0`, the comparison of the determinant lines of two Demazure filtrations of `M`
+commutes with base change. -/
+theorem detLineEquivOfSmulTopEqBot_baseChange (h : I • (⊤ : Submodule A M) = ⊥) (x : F.detLine) :
+    (F.baseChange A' hI).detLineEquivOfSmulTopEqBot (G.baseChange A' hI)
+        (by rw [← Submodule.baseChange_top, ← Submodule.baseChange_smul, h,
+          Submodule.baseChange_bot]) (F.detLineBaseChangeEquiv A' hI (1 ⊗ₜ x)) =
+      G.detLineBaseChangeEquiv A' hI (1 ⊗ₜ F.detLineEquivOfSmulTopEqBot G h x) := by
+  rw [detLineEquivOfSmulTopEqBot_apply, detLineEquivOfSmulTopEqBot_apply,
+    detLineBaseChangeEquiv_apply, detLineBaseChangeEquiv_apply]
+  exact Filtration.detLineEquivOfSmulLe_baseChange _ _ _ _ _ _ _
+    (F.lTensor_subtype_N_injective hI 0) (fun i _ ↦ F.lTensor_subtype_N_injective hI i)
+    (fun i _ ↦ by simp)
+    (fun i _ ↦ G.lTensor_subtype_N_injective hI i) (fun i _ ↦ by simp) x
+
 end BaseChange
 
 section Map
@@ -294,6 +321,25 @@ theorem detLineMapEquiv_detLineBaseChangeEquiv (hA' : Injective (I.subtype.lTens
       F.detLineBaseChangeEquiv B hB (r ⊗ₜ x) := by
   rw [detLineMapEquiv_apply, detLineBaseChangeEquiv_apply, detLineBaseChangeEquiv_apply]
   exact Filtration.detLineBaseChangeEquiv_trans _ _ _ (fun x ↦ by simp) _ _ _ _ r x
+
+/-- If `I A'` kills `A' ⊗[A] M`, the comparison of the determinant lines of two Demazure filtrations
+of `A' ⊗[A] M` commutes with base change to `B`. -/
+theorem detLineEquivOfSmulTopEqBot_detLineMapEquiv
+    {G₁ : (I.map (algebraMap A A')).DemazureFiltration ν (A' ⊗[A] M)}
+    {H₁ : (I.map (algebraMap A B)).DemazureFiltration ν (B ⊗[A] M)}
+    (hH₁ : G₁.map (IsScalarTower.toAlgHom A A' B) hB = H₁)
+    (hG : I.map (algebraMap A A') • (⊤ : Submodule A' (A' ⊗[A] M)) = ⊥)
+    (h : I.map (algebraMap A B) • (⊤ : Submodule B (B ⊗[A] M)) = ⊥) (x : G.detLine) :
+    H.detLineEquivOfSmulTopEqBot H₁ h (detLineMapEquiv hB hH (1 ⊗ₜ x)) =
+      detLineMapEquiv hB hH₁ (1 ⊗ₜ G.detLineEquivOfSmulTopEqBot G₁ hG x) := by
+  have hinj := Ideal.map_subtype_lTensor_injective_of_subtype_lTensor_injective (S := A') hB
+  rw [detLineEquivOfSmulTopEqBot_apply, detLineEquivOfSmulTopEqBot_apply, detLineMapEquiv_apply,
+    detLineMapEquiv_apply]
+  exact Filtration.detLineEquivOfSmulLe_baseChange _ _ _ _ _ _ _
+    (G.lTensor_subtype_N_injective hinj 0) (fun i _ ↦ G.lTensor_subtype_N_injective hinj i)
+    (fun i _ ↦ by rw [map_cancelBaseChange_baseChange_N hB G i, hH])
+    (fun i _ ↦ G₁.lTensor_subtype_N_injective hinj i)
+    (fun i _ ↦ by rw [map_cancelBaseChange_baseChange_N hB G₁ i, hH₁]) x
 
 end Map
 

@@ -120,8 +120,9 @@ theorem ker_baseChangeSubquotientMap (h : q ≤ p ∨ p ≤ q) :
 
 /-- **The base change of a subquotient.** If `A' ⊗[A] p → A' ⊗[A] M` is injective and one of `p` and
 `q` contains the other, the base change `A' ⊗[A] (p / q)` is the subquotient of the `A'`-span of `p`
-by the `A'`-span of `q`. For general `p` and `q` the spans of `p ⊓ q` and of `p` and `q` need not
-correspond, which is why the two submodules are assumed to be nested.
+by the `A'`-span of `q`. It is not enough to assume injectivity: for `A = ℤ`, `A' = ℤ/2` and the
+submodules `p` and `q` of `ℤ²` spanned by `(1, 0)` and `(1, 2)`, the module `A' ⊗[A] (p / q)` is
+`ℤ/2`, but the spans of `p` and `q` are equal.
 The inverse is induced by `Submodule.baseChangeSubquotientMap`. -/
 noncomputable def baseChangeSubquotientEquiv (h : q ≤ p ∨ p ≤ q) :
     -- Fix the additive structure of the tensor product before synthesizing the nested quotient.

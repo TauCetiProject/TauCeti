@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.ExteriorPower.ProjectiveDeterminant.ShortExact
-public import TauCeti.LinearAlgebra.PiTensorProduct.BaseChange
 public import TauCeti.LinearAlgebra.PiTensorProduct.Fin
 public import TauCeti.RingTheory.Filtration.ReducedSubquotient
 public import TauCeti.RingTheory.PicardGroup.TensorPower
@@ -41,6 +40,9 @@ is finite projective, and by multiplicativity of determinants in short exact seq
 If `I` does not kill `N 0 / N h`, this quotient has no determinant over `A ⧸ I`, and the line has to
 be computed from the filtration.
 
+Base change of the determinant line and of these isomorphisms is in
+`TauCeti.RingTheory.Filtration.DeterminantLine.BaseChange`.
+
 ## Implementation notes
 
 The subquotients `N a / N b` are taken over `A ⧸ I` through `Ideal.Filtration.ReducedSubquotient`.
@@ -68,7 +70,6 @@ a sign.
 * `Ideal.Filtration.detLineRefine`, `Ideal.Filtration.detLineRefineOfEqZero`: invariance under
   refinement.
 * `Ideal.Filtration.detLineEquivOfSmulLe`: independence of the filtration when `I • N 0 ≤ N h`.
-* `Ideal.Filtration.detLineBaseChangeEquiv`: base change of the determinant line.
 
 ## Main results
 
@@ -84,8 +85,6 @@ a sign.
 * `Ideal.Filtration.detLineEquivOfSmulLe_refl`, `Ideal.Filtration.detLineEquivOfSmulLe_symm`,
   `Ideal.Filtration.detLineEquivOfSmulLe_trans`: the comparisons of the lines of filtrations with
   the same ends satisfy the cocycle condition.
-* `Ideal.Filtration.detLineBaseChangeEquiv_self`, `Ideal.Filtration.detLineBaseChangeEquiv_trans`:
-  base change of the determinant line along the identity and along a tower of algebras.
 
 ## References
 
@@ -125,6 +124,20 @@ noncomputable def detSubquotientEquiv (hab : a ≤ b) (hbc : b ≤ c) (h : I •
   projectiveDeterminantShortExactEquiv (reducedSubquotientInclusion_injective hab h)
     (exact_reducedSubquotientInclusion_projection hab hbc)
     (reducedSubquotientProjection_surjective a hbc)
+
+/-- `Ideal.Filtration.detSubquotientEquiv` is `TauCeti.projectiveDeterminantShortExactEquiv` for the
+short exact sequence `0 → N b / N c → N a / N c → N a / N b → 0`. -/
+theorem detSubquotientEquiv_apply (hab : a ≤ b) (hbc : b ≤ c) (h : I • F.N a ≤ F.N c)
+    (x : F.detSubquotient ((smul_mono_right I (F.antitone hab)).trans h) ⊗[A ⧸ I]
+      F.detSubquotient (h.trans (F.antitone hbc))) :
+    haveI := projective_reducedSubquotient ((smul_mono_right I (F.antitone hab)).trans h)
+    haveI := projective_reducedSubquotient (h.trans (F.antitone hbc))
+    haveI := projective_reducedSubquotient h
+    detSubquotientEquiv hab hbc h x =
+      projectiveDeterminantShortExactEquiv (reducedSubquotientInclusion_injective hab h)
+        (exact_reducedSubquotientInclusion_projection hab hbc)
+        (reducedSubquotientProjection_surjective a hbc) x :=
+  (rfl)
 
 /-- The determinant isomorphism of `0 → N b / N c → N a / N c → N a / N b → 0` sends `u ⊗ v` to
 `u ∧ y`, for every lift `y` of `v` to the exterior algebra of `N a / N c`. -/
@@ -498,99 +511,5 @@ theorem detLineEquivOfSmulLe_trans {H : I.Filtration M} [H.HasFiniteProjectiveGr
   simp [detLineEquivOfSmulLe, hx]
 
 end Refinement
-
-/-! ### Base change -/
-
-section BaseChange
-
-variable {A' : Type*} [CommRing A'] [Algebra A A'] {J : Ideal A'} [Algebra (A ⧸ I) (A' ⧸ J)]
-  [IsScalarTower A (A ⧸ I) (A' ⧸ J)] {M' : Type*} [AddCommGroup M'] [Module A' M']
-  {G : J.Filtration M'} [G.HasFiniteProjectiveGradedPieces] (e : A' ⊗[A] M ≃ₗ[A'] M') {h : ℕ}
-
-/-- **The determinant line commutes with base change.** Let `J` be an ideal of an `A`-algebra `A'`
-such that `A' ⧸ J` is an algebra over `A ⧸ I`, for instance `J = I A'`. Let `G` be a filtration of
-`M' ≃ A' ⊗[A] M` whose steps up to step `h` are the `A'`-spans of the steps of `F`, and let
-`A' ⊗[A] N i → A' ⊗[A] M` be injective for `i < h`. Then the determinant line of `h` steps of `G` is
-the base change along `A ⧸ I → A' ⧸ J` of that of `F`. -/
-noncomputable def detLineBaseChangeEquiv
-    (hG : ∀ i ≤ h, ((F.N i).baseChange A').map e.toLinearMap = G.N i)
-    (hinj : ∀ i < h, Function.Injective ((F.N i).subtype.lTensor A')) :
-    (A' ⧸ J) ⊗[A ⧸ I] F.detLine h ≃ₗ[A' ⧸ J] G.detLine h :=
-  PiTensorProduct.baseChangeEquiv (A ⧸ I) (A' ⧸ J) _ ≪≫ₗ
-    PiTensorProduct.congr fun i : Fin h ↦
-      projectiveDeterminantBaseChangeEquiv (A ⧸ I) (F.ReducedSubquotient i (i + 1)) (A' ⧸ J) ≪≫ₗ
-        (reducedSubquotientBaseChangeEquiv e (hinj i i.isLt) (hG i i.isLt.le)
-          (hG (i + 1) i.isLt)).projectiveDeterminantCongr
-
-/-- The base change isomorphism of determinant lines on pure tensors: factorwise, it is the base
-change of determinants followed by the comparison of graded pieces. -/
-@[simp]
-theorem detLineBaseChangeEquiv_tmul_tprod
-    (hG : ∀ i ≤ h, ((F.N i).baseChange A').map e.toLinearMap = G.N i)
-    (hinj : ∀ i < h, Function.Injective ((F.N i).subtype.lTensor A')) (a : A' ⧸ J)
-    (x : ∀ i : Fin h, projectiveDeterminant (A ⧸ I) (F.ReducedSubquotient i (i + 1))) :
-    detLineBaseChangeEquiv e hG hinj (a ⊗ₜ PiTensorProduct.tprod (A ⧸ I) x) =
-      a • PiTensorProduct.tprod (A' ⧸ J) fun i : Fin h ↦
-        (reducedSubquotientBaseChangeEquiv e (hinj i i.isLt) (hG i i.isLt.le)
-          (hG (i + 1) i.isLt)).projectiveDeterminantCongr
-            (projectiveDeterminantBaseChangeEquiv (A ⧸ I) (F.ReducedSubquotient i (i + 1)) (A' ⧸ J)
-              (1 ⊗ₜ x i)) := by
-  simp [detLineBaseChangeEquiv]
-
-/-- **Base change of the determinant line along a tower** `A → A' → B`: if the isomorphisms
-`e : A' ⊗[A] M ≃ M'`, `e' : B ⊗[A'] M' ≃ M''` and `e'' : B ⊗[A] M ≃ M''` satisfy
-`e' (1 ⊗ e (1 ⊗ x)) = e'' (1 ⊗ x)`, the iterated base change is the base change to `B`. -/
-theorem detLineBaseChangeEquiv_trans {B : Type*} [CommRing B] [Algebra A B] [Algebra A' B]
-    [IsScalarTower A A' B] {K : Ideal B} [Algebra (A ⧸ I) (B ⧸ K)]
-    [IsScalarTower A (A ⧸ I) (B ⧸ K)] [Algebra (A' ⧸ J) (B ⧸ K)]
-    [IsScalarTower A' (A' ⧸ J) (B ⧸ K)] {M'' : Type*} [AddCommGroup M''] [Module B M'']
-    {H : K.Filtration M''} [H.HasFiniteProjectiveGradedPieces] (e' : B ⊗[A'] M' ≃ₗ[B] M'')
-    (e'' : B ⊗[A] M ≃ₗ[B] M'') (he : ∀ x, e' (1 ⊗ₜ e (1 ⊗ₜ x)) = e'' (1 ⊗ₜ x))
-    (hG : ∀ i ≤ h, ((F.N i).baseChange A').map e.toLinearMap = G.N i)
-    (hinj : ∀ i < h, Function.Injective ((F.N i).subtype.lTensor A'))
-    (hH : ∀ i ≤ h, ((G.N i).baseChange B).map e'.toLinearMap = H.N i)
-    (hinj' : ∀ i < h, Function.Injective ((G.N i).subtype.lTensor B)) (r : B ⧸ K)
-    (x : F.detLine h) :
-    detLineBaseChangeEquiv e' hH hinj' (r ⊗ₜ detLineBaseChangeEquiv e hG hinj (1 ⊗ₜ x)) =
-      detLineBaseChangeEquiv e''
-        (fun i hi ↦ by
-          rw [← hH i hi, ← hG i hi]
-          exact (Submodule.map_baseChange_baseChange _ _ _ he _).symm)
-        (fun i hi ↦ Submodule.lTensor_subtype_injective_of_baseChange e (hinj i hi)
-          (by rw [hG i hi.le]; exact hinj' i hi))
-        (r ⊗ₜ x) := by
-  have : IsScalarTower (A ⧸ I) (A' ⧸ J) (B ⧸ K) := by
-    refine .of_algebraMap_eq fun a ↦ ?_
-    obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective a
-    simp only [← Ideal.Quotient.algebraMap_eq, ← IsScalarTower.algebraMap_apply]
-    rw [IsScalarTower.algebraMap_apply A A' (A' ⧸ J), ← IsScalarTower.algebraMap_apply A' (A' ⧸ J),
-      ← IsScalarTower.algebraMap_apply]
-  induction x using PiTensorProduct.induction_on with
-  | add x y hx hy => simp only [tmul_add, map_add, hx, hy]
-  | smul_tprod c x =>
-    simp only [← smul_tmul, detLineBaseChangeEquiv_tmul_tprod, smul_assoc, one_smul]
-    exact congrArg (c • r • PiTensorProduct.tprod (B ⧸ K) ·) <| funext fun i ↦
-      projectiveDeterminantCongr_baseChangeEquiv_trans _ _ _ (fun m ↦
-        reducedSubquotientBaseChangeEquiv_trans e e' e'' he _ _ _ _ _ _ 1 m) (x i)
-
-/-- **Base change of the determinant line along the identity** of `A` is transport along
-`f : M ≃ M'`, if `e : A ⊗[A] M ≃ M'` sends `1 ⊗ x` to `f x`. -/
-theorem detLineBaseChangeEquiv_self {M' : Type*} [AddCommGroup M'] [Module A M']
-    {G : I.Filtration M'} [G.HasFiniteProjectiveGradedPieces] (e : A ⊗[A] M ≃ₗ[A] M')
-    (f : M ≃ₗ[A] M') (he : ∀ x, e (1 ⊗ₜ x) = f x)
-    (hG : ∀ i ≤ h, (F.N i).map f.toLinearMap = G.N i) (r : A ⧸ I) (x : F.detLine h) :
-    detLineBaseChangeEquiv e (fun i hi ↦ (Submodule.map_baseChange_self _ _ he _).trans (hG i hi))
-        (fun i _ ↦ Module.Flat.lTensor_preserves_injective_linearMap _ (F.N i).injective_subtype)
-        (r ⊗ₜ x) = r • detLineCongr f hG x := by
-  induction x using PiTensorProduct.induction_on with
-  | add x y hx hy => simp only [tmul_add, map_add, smul_add, hx, hy]
-  | smul_tprod c x =>
-    rw [← smul_tmul, detLineBaseChangeEquiv_tmul_tprod, map_smul, detLineCongr_tprod, smul_comm r,
-      smul_assoc]
-    exact congrArg (c • r • PiTensorProduct.tprod (A ⧸ I) ·) <| funext fun i ↦
-      projectiveDeterminantCongr_baseChangeEquiv_self _ _
-        (reducedSubquotientBaseChangeEquiv_self e f he _ _) (x i)
-
-end BaseChange
 
 end Ideal.Filtration

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.ExteriorPower.ProjectiveDeterminant
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # Scalar extension and endomorphisms of determinant lines
@@ -17,7 +18,8 @@ In particular one can test the action on the line after localization. The scalar
 agrees with `LinearMap.projectiveDet`, defined via a free complement, even when the rank varies.
 The comparison is compatible with base change along towers of algebras
 (`TauCeti.projectiveDeterminantCongr_baseChangeEquiv_trans`) and along the identity
-(`TauCeti.projectiveDeterminantCongr_baseChangeEquiv_self`).
+(`TauCeti.projectiveDeterminantCongr_baseChangeEquiv_self`), and it is natural for isomorphisms of
+modules (`TauCeti.projectiveDeterminantCongr_baseChangeEquiv_congr`).
 
 The construction uses `ExteriorAlgebra.baseChangeEquiv` and the rank decomposition of
 `TauCeti.projectiveDeterminant`. See also the Stacks Project, Tag 0FJ9.
@@ -113,6 +115,41 @@ theorem projectiveDeterminantCongr_baseChangeEquiv_trans (f : A ⊗[R] M ≃ₗ[
     h x
 
 end Tower
+
+/-- **Base change of determinant lines is natural for isomorphisms**: if `e : A ⊗[R] M ≃ N` and
+`e₁ : A ⊗[R] M₁ ≃ N₁` carry `f : M ≃ M₁` to `g : N ≃ N₁`, that is, `g (e (1 ⊗ m)) = e₁ (1 ⊗ f m)`,
+the same holds for the isomorphisms of determinants they induce. -/
+theorem projectiveDeterminantCongr_baseChangeEquiv_congr {A M₁ N N₁ : Type*} [CommRing A]
+    [Algebra R A] [AddCommGroup M₁] [Module R M₁] [Module.Finite R M₁] [Module.Projective R M₁]
+    [AddCommGroup N] [Module A N] [Module.Finite A N] [Module.Projective A N] [AddCommGroup N₁]
+    [Module A N₁] [Module.Finite A N₁] [Module.Projective A N₁] (e : A ⊗[R] M ≃ₗ[A] N)
+    (e₁ : A ⊗[R] M₁ ≃ₗ[A] N₁) (f : M ≃ₗ[R] M₁) (g : N ≃ₗ[A] N₁)
+    (h : ∀ m, g (e (1 ⊗ₜ m)) = e₁ (1 ⊗ₜ f m)) (x : projectiveDeterminant R M) :
+    g.projectiveDeterminantCongr
+        (e.projectiveDeterminantCongr (projectiveDeterminantBaseChangeEquiv R M A (1 ⊗ₜ x))) =
+      e₁.projectiveDeterminantCongr
+        (projectiveDeterminantBaseChangeEquiv R M₁ A (1 ⊗ₜ f.projectiveDeterminantCongr x)) := by
+  have hl : g.toLinearMap ∘ₗ e.toLinearMap = e₁.toLinearMap ∘ₗ f.toLinearMap.baseChange A :=
+    LinearMap.ext_one_tmul fun m ↦ by simpa using h m
+  refine Subtype.ext ?_
+  have hx := ExteriorAlgebra.map_baseChange_baseChangeEquiv A f.toLinearMap
+    (1 ⊗ₜ (x : ExteriorAlgebra R M))
+  rw [Algebra.TensorProduct.map_tmul, map_one] at hx
+  simp only [LinearEquiv.coe_projectiveDeterminantCongr_apply,
+    coe_projectiveDeterminantBaseChangeEquiv_tmul, ← hx, ← AlgHom.comp_apply,
+    ExteriorAlgebra.map_comp_map, hl]
+
+/-- Base change of the determinant of a zero module carries the constant `r` to the constant `r`,
+under the trivialisations `TauCeti.projectiveDeterminantEquivOfSubsingleton`. -/
+@[simp]
+theorem projectiveDeterminantCongr_baseChangeEquiv_equivOfSubsingleton_symm {A N : Type*}
+    [CommRing A] [Algebra R A] [AddCommGroup N] [Module A N] [Subsingleton M] [Subsingleton N]
+    (e : A ⊗[R] M ≃ₗ[A] N) (r : R) :
+    e.projectiveDeterminantCongr (projectiveDeterminantBaseChangeEquiv R M A
+        (1 ⊗ₜ (projectiveDeterminantEquivOfSubsingleton R M).symm r)) =
+      (projectiveDeterminantEquivOfSubsingleton A N).symm (algebraMap R A r) := by
+  refine Subtype.ext ?_
+  simp [ExteriorAlgebra.baseChangeEquiv_one_tmul_algebraMap]
 
 /-- **Base change of determinant lines along the identity**: if `f : R ⊗[R] M ≃ N` sends `1 ⊗ m` to
 `g m`, the same holds for the isomorphisms of determinants they induce. -/

@@ -51,6 +51,10 @@ the module `ℤ/8 × ℤ/2` is an extension of `ℤ/4` by `ℤ/4`, and its reduc
 * `Ideal.Filtration.reducedSubquotientBaseChangeEquiv_self`,
   `Ideal.Filtration.reducedSubquotientBaseChangeEquiv_trans`: base change along the identity and
   along a tower of algebras.
+* `Ideal.Filtration.reducedSubquotientInclusion_baseChange`,
+  `Ideal.Filtration.reducedSubquotientProjection_baseChange`,
+  `Ideal.Filtration.reducedSubquotientCongr_baseChange`: base change commutes with the inclusions,
+  the projections and `reducedSubquotientCongr`.
 * `Ideal.Filtration.reducedSubquotientCongr_refl`, `Ideal.Filtration.reducedSubquotientCongr_symm`,
   `Ideal.Filtration.reducedSubquotientCongr_trans`: `reducedSubquotientCongr` is functorial.
 * `Ideal.Filtration.exact_reducedSubquotientInclusion_projection`,
@@ -378,6 +382,60 @@ theorem reducedSubquotientBaseChangeEquiv_self {M' : Type*} [AddCommGroup M'] [M
   obtain ⟨x, rfl⟩ := TensorProduct.exists_one_tmul_eq I x
   obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ x
   simp [he]
+
+/-- The inclusion `N b / N c → N a / N c` of reduced subquotients commutes with base change. -/
+theorem reducedSubquotientInclusion_baseChange (hab : a ≤ b)
+    (hinj : Function.Injective ((F.N a).subtype.lTensor A'))
+    (hinj' : Function.Injective ((F.N b).subtype.lTensor A'))
+    (ha : ((F.N a).baseChange A').map e.toLinearMap = G.N a)
+    (hb : ((F.N b).baseChange A').map e.toLinearMap = G.N b)
+    (hc : ((F.N c).baseChange A').map e.toLinearMap = G.N c) (r : A' ⧸ J)
+    (x : F.ReducedSubquotient b c) :
+    G.reducedSubquotientInclusion hab c (reducedSubquotientBaseChangeEquiv e hinj' hb hc (r ⊗ₜ x)) =
+      reducedSubquotientBaseChangeEquiv e hinj ha hc
+        (r ⊗ₜ F.reducedSubquotientInclusion hab c x) := by
+  obtain ⟨x, rfl⟩ := TensorProduct.exists_one_tmul_eq I x
+  obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ x
+  simp
+
+/-- The projection `N a / N c → N a / N b` of reduced subquotients commutes with base change. -/
+theorem reducedSubquotientProjection_baseChange (hbc : b ≤ c)
+    (hinj : Function.Injective ((F.N a).subtype.lTensor A'))
+    (ha : ((F.N a).baseChange A').map e.toLinearMap = G.N a)
+    (hb : ((F.N b).baseChange A').map e.toLinearMap = G.N b)
+    (hc : ((F.N c).baseChange A').map e.toLinearMap = G.N c) (r : A' ⧸ J)
+    (x : F.ReducedSubquotient a c) :
+    G.reducedSubquotientProjection a hbc
+        (reducedSubquotientBaseChangeEquiv e hinj ha hc (r ⊗ₜ x)) =
+      reducedSubquotientBaseChangeEquiv e hinj ha hb
+        (r ⊗ₜ F.reducedSubquotientProjection a hbc x) := by
+  obtain ⟨x, rfl⟩ := TensorProduct.exists_one_tmul_eq I x
+  obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ x
+  simp
+
+/-- **Base change of reduced subquotients is natural** for isomorphisms: if `f : M ≃ M₁` carries two
+steps of `F` onto two steps of `F₁`, and `e`, `e₁` carry `f` to `f' : M' ≃ M₁'`, the base change of
+the isomorphism of reduced subquotients induced by `f` is the one induced by `f'`. -/
+theorem reducedSubquotientCongr_baseChange {M₁ M₁' : Type*} [AddCommGroup M₁] [Module A M₁]
+    [AddCommGroup M₁'] [Module A' M₁'] {F₁ : I.Filtration M₁} {G₁ : J.Filtration M₁'}
+    (e₁ : A' ⊗[A] M₁ ≃ₗ[A'] M₁') (f : M ≃ₗ[A] M₁) (f' : M' ≃ₗ[A'] M₁')
+    (hf : ∀ x, f' (e (1 ⊗ₜ x)) = e₁ (1 ⊗ₜ f x))
+    (hinj : Function.Injective ((F.N i).subtype.lTensor A'))
+    (hi : ((F.N i).baseChange A').map e.toLinearMap = G.N i)
+    (hj : ((F.N j).baseChange A').map e.toLinearMap = G.N j)
+    (hinj₁ : Function.Injective ((F₁.N k).subtype.lTensor A'))
+    (hk : ((F₁.N k).baseChange A').map e₁.toLinearMap = G₁.N k)
+    (hl : ((F₁.N l).baseChange A').map e₁.toLinearMap = G₁.N l)
+    (hik : (F.N i).map f.toLinearMap = F₁.N k) (hjl : (F.N j).map f.toLinearMap = F₁.N l)
+    (hik' : (G.N i).map f'.toLinearMap = G₁.N k) (hjl' : (G.N j).map f'.toLinearMap = G₁.N l)
+    (r : A' ⧸ J) (x : F.ReducedSubquotient i j) :
+    reducedSubquotientCongr G G₁ f' hik' hjl'
+        (reducedSubquotientBaseChangeEquiv e hinj hi hj (r ⊗ₜ x)) =
+      reducedSubquotientBaseChangeEquiv e₁ hinj₁ hk hl
+        (r ⊗ₜ reducedSubquotientCongr F F₁ f hik hjl x) := by
+  obtain ⟨x, rfl⟩ := TensorProduct.exists_one_tmul_eq I x
+  obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ x
+  simp [hf]
 
 /-- If the graded pieces of `F` are finite projective and `A' ⊗[A] N i → A' ⊗[A] M` is injective for
 all `i`, a filtration of `M' ≃ A' ⊗[A] M` by the `A'`-spans of the steps of `F` has finite

@@ -20,7 +20,8 @@ Mathlib's `ExteriorAlgebra.baseChangeEquiv` identifies `A ⊗[R] ⋀ M` with `�
 arbitrary commutative rings, including in characteristic two, and records its values on
 `a ⊗ ι m` and on `ι (a ⊗ m)`. This file extends that API: on the inverse comparison, its value on
 an arbitrary generator, on wedges of pure tensors, and its naturality in the module; on the
-forward comparison, its naturality in the module (`ExteriorAlgebra.map_baseChange_baseChangeEquiv`),
+forward comparison, its value on scalars (`ExteriorAlgebra.baseChangeEquiv_one_tmul_algebraMap`),
+its naturality in the module (`ExteriorAlgebra.map_baseChange_baseChangeEquiv`),
 its intertwining of scalar-extended interior contraction with contraction by
 the scalar-extended functional (`ExteriorAlgebra.baseChangeEquiv_baseChange_contractLeft`) and its
 action on exterior basis vectors (`ExteriorAlgebra.baseChangeEquiv_tmul_basis`). It is also
@@ -76,7 +77,7 @@ theorem map_baseChange_baseChangeEquiv {N : Type*} [AddCommGroup N] [Module R N]
   rw [← AlgEquiv.symm_apply_eq, baseChangeEquiv_symm_map, AlgEquiv.symm_apply_apply]
 
 /-- The base-change comparison sends `1 ⊗ r`, for a scalar `r`, to the scalar `r`. -/
-private theorem baseChangeEquiv_one_tmul_algebraMap (r : R) :
+theorem baseChangeEquiv_one_tmul_algebraMap (r : R) :
     baseChangeEquiv R M A (1 ⊗ₜ algebraMap R _ r) = algebraMap A _ (algebraMap R A r) := by
   rw [← Algebra.TensorProduct.algebraMap_apply', IsScalarTower.algebraMap_apply R A,
     AlgEquiv.commutes]
