@@ -27,15 +27,17 @@ This file records:
   requires two explicit bridge hypotheses on the interiors: preconnectedness of the interior and
   simple connectivity of the interior from simple connectivity of the closed stage.
 
-A retraction of a space onto a proper open subset with nonempty frontier is impossible: by
-continuity such a retraction would fix every frontier point, which lies outside the open set. For
-this reason retractions are stated for the closed compact filled hulls `L n`, while the open
-analytic stages are their interiors `interior (L n)`.
+In a Hausdorff space, a retraction of the space onto a proper open subset with nonempty frontier is
+impossible: by continuity such a retraction would fix every frontier point, which lies outside the
+open set. For this reason retractions are stated for the closed compact filled hulls `L n`, while
+the open analytic stages are their interiors `interior (L n)`.
 
 ## Main declarations
 
 * `TauCeti.A3Exhaustion`: a compactly bounded exhaustion by open, preconnected, simply connected
   stages, with a base point in the first stage.
+* `TauCeti.A3Exhaustion.exists_stage_subset_of_isCompact`: every compact subset of the ambient
+  space is contained in some stage (a consumer of the exhaustion contract).
 * `TauCeti.A3RetractionExhaustion`: a compact exhaustion by closed preconnected stages together
   with retractions of the ambient space onto the stages.
 * `TauCeti.A3RetractionExhaustion.toA3Exhaustion` and `nonempty_a3Exhaustion`: a retraction
@@ -77,6 +79,27 @@ structure A3Exhaustion (X : Type*) [TopologicalSpace X] where
   basepoint : X
   /-- The base point lies in the first stage. -/
   basepoint_mem : basepoint ∈ stage 0
+
+namespace A3Exhaustion
+
+variable {X : Type*} [TopologicalSpace X] (E : A3Exhaustion X)
+
+/-- The stages of an exhaustion are monotone. -/
+theorem stage_mono {m n : ℕ} (hmn : m ≤ n) : E.stage m ⊆ E.stage n := by
+  induction hmn with
+  | refl => exact subset_rfl
+  | step _ ih => exact ih.trans (subset_closure.trans (E.nested _))
+
+/-- Every compact subset of the ambient space is contained in some stage of an exhaustion. -/
+theorem exists_stage_subset_of_isCompact (K : Set X) (hK : IsCompact K) :
+    ∃ n : ℕ, K ⊆ E.stage n := by
+  have hcover : K ⊆ ⋃ n : ℕ, E.stage n := fun x _ => Set.mem_iUnion.mpr (E.covering x)
+  obtain ⟨s, hKs⟩ := hK.elim_finite_subcover E.stage (fun n => E.isOpen n) hcover
+  refine ⟨s.sup id, fun x hx => ?_⟩
+  obtain ⟨n, hns, hxn⟩ := Set.mem_iUnion₂.mp (hKs hx)
+  exact E.stage_mono (Finset.le_sup (f := id) hns) hxn
+
+end A3Exhaustion
 
 /-- The Anghel–Stan retraction exhaustion: a sequence of compact **closed** domains `stage n`
 with a continuous retraction of the ambient space onto each stage fixing the stage pointwise.
