@@ -11,7 +11,8 @@ public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Relabel.Ba
 # Realizing precomplexes inside the full simplex
 
 The set `TauCeti.facePoints L` is the union of the closed simplices of the faces of `L`.
-It is closed and determines `L`. For a complex `K`,
+It is closed and determines `L` (`TauCeti.facePoints_injective`), and it turns the lattice
+operations `⊥`, `⊤`, `⊔`, `⊓` on precomplexes into `∅`, `Set.univ`, `∪`, `∩`. For a complex `K`,
 `AbstractSimplicialComplex.realizationHomeomorphFacePoints` identifies this set with
 the realization of `K` by preserving barycentric coordinates.
 -/
@@ -66,9 +67,35 @@ theorem facePoints_subset_facePoints_iff : facePoints L ⊆ facePoints L' ↔ L 
 theorem facePoints_mono : Monotone (facePoints (ι := ι)) :=
   fun _ _ ↦ facePoints_subset_facePoints_iff.2
 
+/-- A precomplex is determined by its set of points. -/
+theorem facePoints_injective : Function.Injective (facePoints (ι := ι)) := fun _ _ h ↦
+  le_antisymm (facePoints_subset_facePoints_iff.1 h.le) (facePoints_subset_facePoints_iff.1 h.ge)
+
+/-- Two precomplexes have the same points exactly when they are equal. -/
+@[simp]
+theorem facePoints_inj : facePoints L = facePoints L' ↔ L = L' :=
+  facePoints_injective.eq_iff
+
 @[simp]
 theorem facePoints_bot : facePoints (⊥ : PreAbstractSimplicialComplex ι) = ∅ :=
   Set.eq_empty_of_forall_notMem fun _ hx ↦ hx
+
+/-- Every point of the realization of the full simplex lies in a face of `⊤`. -/
+@[simp]
+theorem facePoints_top : facePoints (⊤ : PreAbstractSimplicialComplex ι) = Set.univ :=
+  Set.eq_univ_of_forall fun x ↦
+    le_top (a := (⊤ : AbstractSimplicialComplex ι).toPreAbstractSimplicialComplex)
+      (support_mem _ x)
+
+/-- The points of `L ⊔ L'` are those of `L` together with those of `L'`. -/
+@[simp]
+theorem facePoints_sup : facePoints (L ⊔ L') = facePoints L ∪ facePoints L' :=
+  Set.ext fun _ ↦ Iff.rfl
+
+/-- The points of `L ⊓ L'` are the points common to `L` and `L'`. -/
+@[simp]
+theorem facePoints_inf : facePoints (L ⊓ L') = facePoints L ∩ facePoints L' :=
+  Set.ext fun _ ↦ Iff.rfl
 
 theorem isClosed_facePoints (L : PreAbstractSimplicialComplex ι) : IsClosed (facePoints L) :=
   isClosed_setOf_support_mem L

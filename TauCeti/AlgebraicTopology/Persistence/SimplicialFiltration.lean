@@ -49,7 +49,8 @@ invariants on the original scale. In a real inner product space `2` improves to 
 * `TauCeti.isInterleaved_simplicialModule`, `TauCeti.isInterleaved_ripsModule`,
   `TauCeti.isInterleaved_cechModule`: stability under a change of the function or of the points by
   at most `δ`.
-* `TauCeti.isInterleaved_ripsComplex_cechComplex_two_rpow`,
+* `TauCeti.isInterleaved_ripsComplex_cechComplex_two_rpow_of_le`,
+  `TauCeti.isInterleaved_ripsComplex_cechComplex_two_rpow`,
   `TauCeti.isInterleaved_ripsComplex_cechComplex_two_rpow_of_innerProductSpace`,
   `TauCeti.rankInv_ripsModule_le_rankInv_cechModule`,
   `TauCeti.rankInv_cechModule_le_rankInv_ripsModule`: comparison of the Rips and Čech modules.
@@ -133,6 +134,11 @@ theorem mem_sublevelComplex {ι : Type*} {K : PreAbstractSimplicialComplex ι} {
     {hf : IsMonotoneOn K f} {t : ℝ} {σ : Finset ι} :
     σ ∈ sublevelComplex K f hf t ↔ σ ∈ K ∧ f σ ≤ t :=
   Iff.rfl
+
+/-- A sublevel complex of `K` is a subcomplex of `K`. -/
+theorem sublevelComplex_le {ι : Type*} (K : PreAbstractSimplicialComplex ι) (f : Finset ι → ℝ)
+    (hf : IsMonotoneOn K f) (t : ℝ) : sublevelComplex K f hf t ≤ K :=
+  fun _ h ↦ h.1
 
 theorem sublevelComplex_mono {ι : Type*} {K : PreAbstractSimplicialComplex ι} {f : Finset ι → ℝ}
     (hf : IsMonotoneOn K f) : Monotone (sublevelComplex K f hf) :=
@@ -223,6 +229,21 @@ theorem isInterleaved_cechModule {x y : ι → E} {δ : ℝ≥0} (h : ∀ i, dis
   isInterleaved_complexFiltrationModule R _ _ (cechComplex_le_cechComplex_add h)
     (cechComplex_le_cechComplex_add fun i ↦ (dist_comm _ _).trans_le (h i)) p
 
+/-- If `Rips(r) ⊆ Čech(2 ^ δ r)` for every `r`, the Rips and Čech modules of a family of points are
+`δ`-interleaved on the scale `t ↦ 2 ^ t`; the other inclusion `Čech(r) ⊆ Rips(r)` always holds. -/
+theorem isInterleaved_ripsComplex_cechComplex_two_rpow_of_le (x : ι → E) (p : ℕ) {δ : ℝ≥0}
+    (h : ∀ r, ripsComplex x r ≤ cechComplex x ((2 : ℝ) ^ (δ : ℝ) * r)) :
+    IsInterleaved
+      (complexFiltrationModule R (fun t : ℝ ↦ ripsComplex x ((2 : ℝ) ^ t))
+        ((ripsComplex_mono x).comp (Real.monotone_rpow_of_base_ge_one one_le_two)) p)
+      (complexFiltrationModule R (fun t : ℝ ↦ cechComplex x ((2 : ℝ) ^ t))
+        ((cechComplex_mono x).comp (Real.monotone_rpow_of_base_ge_one one_le_two)) p) δ := by
+  refine isInterleaved_complexFiltrationModule R _ _ (fun t ↦ ?_) (fun t ↦ ?_) p
+  · rw [Real.rpow_add two_pos, mul_comm]
+    exact h _
+  · exact (cechComplex_le_ripsComplex_le x _).1.trans (ripsComplex_mono x
+      (Real.rpow_le_rpow_of_exponent_le one_le_two (le_add_of_nonneg_right δ.coe_nonneg)))
+
 /-- On the scale `t ↦ 2 ^ t` the Rips and Čech modules of a family of points in a pseudometric space
 are `1`-interleaved, by the inclusions `Čech(r) ⊆ Rips(r) ⊆ Čech(2 r)`. -/
 theorem isInterleaved_ripsComplex_cechComplex_two_rpow (x : ι → E) (p : ℕ) :
@@ -230,12 +251,10 @@ theorem isInterleaved_ripsComplex_cechComplex_two_rpow (x : ι → E) (p : ℕ) 
       (complexFiltrationModule R (fun t : ℝ ↦ ripsComplex x ((2 : ℝ) ^ t))
         ((ripsComplex_mono x).comp (Real.monotone_rpow_of_base_ge_one one_le_two)) p)
       (complexFiltrationModule R (fun t : ℝ ↦ cechComplex x ((2 : ℝ) ^ t))
-        ((cechComplex_mono x).comp (Real.monotone_rpow_of_base_ge_one one_le_two)) p) 1 := by
-  refine isInterleaved_complexFiltrationModule R _ _ (fun t ↦ ?_) (fun t ↦ ?_) p
-  · rw [NNReal.coe_one, Real.rpow_add_one two_ne_zero, mul_comm]
-    exact (cechComplex_le_ripsComplex_le x _).2
-  · exact (cechComplex_le_ripsComplex_le x _).1.trans
-      (ripsComplex_mono x (Real.rpow_le_rpow_of_exponent_le one_le_two (by simp)))
+        ((cechComplex_mono x).comp (Real.monotone_rpow_of_base_ge_one one_le_two)) p) 1 :=
+  isInterleaved_ripsComplex_cechComplex_two_rpow_of_le R x p fun r ↦ by
+    rw [NNReal.coe_one, Real.rpow_one]
+    exact (cechComplex_le_ripsComplex_le x r).2
 
 /-- In a real inner product space the Rips and Čech modules are `1/2`-interleaved on the scale
 `t ↦ 2 ^ t`, by the inclusion `Rips(r) ⊆ Čech(√2 r)`. -/
@@ -246,14 +265,12 @@ theorem isInterleaved_ripsComplex_cechComplex_two_rpow_of_innerProductSpace {E :
         ((ripsComplex_mono x).comp (Real.monotone_rpow_of_base_ge_one one_le_two)) p)
       (complexFiltrationModule R (fun t : ℝ ↦ cechComplex x ((2 : ℝ) ^ t))
         ((cechComplex_mono x).comp (Real.monotone_rpow_of_base_ge_one one_le_two)) p) (1 / 2) := by
-  refine isInterleaved_complexFiltrationModule R _ _ (fun t ↦ ?_) (fun t ↦ ?_) p
-  · have h : (2 : ℝ) ^ (t + ((1 / 2 : ℝ≥0) : ℝ)) = √2 * 2 ^ t := by
-      rw [Real.rpow_add two_pos, Real.sqrt_eq_rpow, mul_comm]
-      norm_num
-    rw [h]
-    exact ripsComplex_le_cechComplex_sqrt_two x _
-  · exact (cechComplex_le_ripsComplex_le x _).1.trans
-      (ripsComplex_mono x (Real.rpow_le_rpow_of_exponent_le one_le_two (by simp)))
+  have h : (2 : ℝ) ^ ((1 / 2 : ℝ≥0) : ℝ) = √2 := by
+    rw [Real.sqrt_eq_rpow]
+    norm_num
+  refine isInterleaved_ripsComplex_cechComplex_two_rpow_of_le R x p fun r ↦ ?_
+  rw [h]
+  exact ripsComplex_le_cechComplex_sqrt_two x r
 
 /-- A class of the Rips module that persists from `r` to `t ≥ 2 r` is seen by the Čech module from
 `2 r` to `t`: the rank invariants satisfy `rank Rips (r, t) ≤ rank Čech (2 r, t)`. -/
