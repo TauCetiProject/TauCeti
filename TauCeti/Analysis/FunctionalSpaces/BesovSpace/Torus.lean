@@ -1036,7 +1036,7 @@ private theorem norm_le_of_coeff_eq_of_lt (hs : s' < s) {u : BesovSpace φ s p q
     {v : BesovSpace φ s' p q'} (h : u.coeff = v.coeff) :
     ‖v‖ ≤ (1 - 2 ^ (s' - s))⁻¹ * ‖u‖ := by
   rw [← norm_weightedBlocks, mul_comm]
-  refine lp.norm_le_of_norm_le_geometric (by positivity)
+  refine lp.norm_le_of_norm_le_geometric
     (Real.rpow_lt_one_of_one_lt_of_neg one_lt_two (sub_neg.2 hs)) fun j ↦ ?_
   rw [norm_weightedBlocks_apply, ← h, ← Real.rpow_sub_pow_mul_rpow_mul_natCast two_pos s' s j,
     mul_assoc, mul_comm ‖u‖]
