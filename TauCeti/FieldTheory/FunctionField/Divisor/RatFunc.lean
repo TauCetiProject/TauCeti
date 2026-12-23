@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.RatFunc.IntermediateField
+public import TauCeti.FieldTheory.RatFunc.Basic
 public import TauCeti.FieldTheory.FunctionField.Divisor.ProductFormula
 public import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Order
 
@@ -27,6 +28,9 @@ poles.
 
 ## Main results
 
+* `Divisor.principal_prod_polyUnit_X_sub_C_zpow` gives
+  `div (∏ i ∈ s, (X - t i) ^ x i) = ∑ i ∈ s, x i · P_(X - t i) - (∑ i ∈ s, x i) · P_∞`.
+  The centres may be zero or repeated.
 * `TauCeti.Divisor.principal_irreducible`: `div p = P_(p) - (deg p) · P_∞` for `p` irreducible,
   and its special case `TauCeti.Divisor.principal_X`: `div x = P_(X) - P_∞`.
 * `TauCeti.AlgebraicGeometry.WeilDivisor.degree_principal_irreducible`: the unweighted
@@ -81,6 +85,25 @@ theorem Divisor.principal_irreducible {p : k[X]} (hp : Irreducible p) :
     · simp [WeilDivisor.coeff_ofPoint_of_ne (Place.adicOfIrreducible_ne_infty hq),
         WeilDivisor.coeff_ofPoint_of_ne fun h ↦
           hqp ((Place.adicOfIrreducible_eq_adicOfIrreducible_iff hq hp).mp h), hqp]
+
+/-- The principal divisor of `∏ i ∈ s, (X - t i) ^ x i` is
+`∑ i ∈ s, x i · P_(X - t i) - (∑ i ∈ s, x i) · P_∞` for integer multiplicities.
+The centres may be zero or repeated. -/
+theorem Divisor.principal_prod_polyUnit_X_sub_C_zpow {ι : Type*}
+    (s : Finset ι) (t : ι → k) (x : ι → ℤ) :
+    Divisor.principal (IsFunctionField.ratFunc k)
+      (∏ i ∈ s, RatFunc.polyUnit (X - C (t i)) (X_sub_C_ne_zero _) ^ x i) =
+      (∑ i ∈ s, x i • WeilDivisor.ofPoint
+        (Place.adicOfIrreducible (irreducible_X_sub_C (t i)))) -
+      (∑ i ∈ s, x i) • WeilDivisor.ofPoint (Place.infty k) := by
+  rw [← Divisor.principalHom_ofMul, ofMul_prod, map_sum, Finset.sum_smul,
+    ← Finset.sum_sub_distrib]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [Divisor.principalHom_ofMul, Divisor.principal_zpow,
+    show RatFunc.polyUnit (X - C (t i)) (X_sub_C_ne_zero _) =
+      Units.mk0 _ (RatFunc.algebraMap_ne_zero (irreducible_X_sub_C (t i)).ne_zero) from
+      Units.ext (RatFunc.coe_polyUnit _ _),
+    Divisor.principal_irreducible (irreducible_X_sub_C _), natDegree_X_sub_C, one_nsmul, smul_sub]
 
 /-- **The divisor of `x`**: `div x = P_(X) - P_∞`.  The function `x` has a simple zero at the
 place of the polynomial `X`, a simple pole at infinity, and no other zeros or poles. -/
