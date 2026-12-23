@@ -591,7 +591,9 @@ private theorem two_mul_tsum_ringConvolution_mul_le (hμ : Summable μ) (hs : �
 
 /-- **A symmetric convolution operator is bounded by its quadratic form.** Let `μ` be summable
 and symmetric (`μ g⁻¹ = μ g`) on a group. If `|⟨μ ⋆ᵣ φ, φ⟩| ≤ c ‖φ‖₂²` for every
-finitely supported `φ`, then `‖μ ⋆ᵣ f‖₂ ≤ c ‖f‖₂` for every square-summable `f`. -/
+finitely supported `φ`, then `‖μ ⋆ᵣ f‖₂ ≤ c ‖f‖₂` for every square-summable `f`. This is the
+counterpart, for convolution on real functions and a test only on finitely supported functions, of
+`ContinuousLinearMap.norm_eq_iSup_rayleighQuotient` for symmetric operators. -/
 theorem l2Norm_ringConvolution_le_of_forall_abs_tsum_mul_le (hμ : Summable μ)
     (hs : ∀ g, μ g⁻¹ = μ g) {c : ℝ}
     (hc : ∀ φ : G →₀ ℝ, |∑' x, (μ ⋆ᵣ ⇑φ) x * φ x| ≤ c * l2Norm ⇑φ ^ 2)
