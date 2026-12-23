@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.ObjectProperty.Retract
 public import Mathlib.CategoryTheory.Preadditive.Mat
 public import Mathlib.CategoryTheory.Preadditive.Opposite
 public import TauCeti.CategoryTheory.Preadditive.AdditiveFunctor.Restriction
@@ -38,9 +39,9 @@ corresponding equivalence for contravariant additive functors.
 ## Main declarations
 
 * The instance `HasBinaryBiproducts (Mat_ C)`, from finite biproducts.
-* `CategoryTheory.Mat_.singleObjHomEquiv`: a morphism of `Mat_ (SingleObj R)` is a matrix over
-  `R`; composition is matrix multiplication when `R` is commutative
-  (`CategoryTheory.Mat_.singleObjHomEquiv_comp`).
+* `CategoryTheory.Mat_.singleObjHomEquiv`: a morphism of `Mat_ (SingleObj R)` corresponds to a
+  matrix over `R` in the column-vector convention, with composition corresponding to matrix
+  multiplication in function-composition order (`CategoryTheory.Mat_.singleObjHomEquiv_comp`).
 * `CategoryTheory.Mat_.single i j f`: the matrix unit whose only nonzero entry is
   `f : M.X i ⟶ N.X j`, in position `(i, j)`; a matrix is a matrix unit exactly when its entries
   outside row `i` and column `j` vanish (`CategoryTheory.Mat_.eq_single_iff`). Matrix units
@@ -62,6 +63,9 @@ corresponding equivalence for contravariant additive functors.
   additive functor is fully faithful.
 * `CategoryTheory.Functor.liftToBiproductsUnique`: comparison with any additive extension
   equipped with a restriction isomorphism.
+* `CategoryTheory.Functor.retractClosure_essImage_liftToBiproducts_eq_top`: if every object of
+  `C` is a retract of a finite sum of objects `F.obj (Y i)`, then every object of `Mat_ C` is a
+  retract of an object in the essential image of the extension of `F ⋙ Mat_.embedding C`.
 * `CategoryTheory.Mat_.objIsoBiproductEmbedding`: the biproduct decomposition of the image
   of a matrix object under an additive functor.
 * `CategoryTheory.Mat_.opFunctor`: transposition gives an equivalence from the opposite
@@ -694,6 +698,44 @@ theorem eq_liftToBiproductsUnique (F : C ⥤ E) [F.Additive] (L : Mat_ C ⥤ E) 
   simpa only [Iso.trans_hom, NatTrans.comp_app, isoWhiskerLeft_hom, whiskerLeft_app] using
     congrArg (fun e ↦ e.hom.app X) (h.trans (F.liftToBiproductsUnique_restrict L α).symm)
 
+section Retract
+
+variable {D : Type*} [Category* D] [Preadditive D] {F : D ⥤ C} [F.Additive]
+
+/-- If every object `X` of `C` is a retract of a finite sum of objects `F.obj (Y i)`, then every
+object of `Mat_ C` is a retract of an object in the essential image of the extension of
+`F ⋙ Mat_.embedding C` to matrix categories. -/
+theorem retractClosure_essImage_liftToBiproducts_eq_top
+    (h : ∀ X : C, ∃ (ι : Type) (_ : Fintype ι) (Y : ι → D) (p : ∀ i, X ⟶ F.obj (Y i))
+      (q : ∀ i, F.obj (Y i) ⟶ X), ∑ i, p i ≫ q i = 𝟙 X) :
+    (F ⋙ Mat_.embedding C).liftToBiproducts.essImage.retractClosure = ⊤ := by
+  choose ι _ Y p q hpq using h
+  refine top_le_iff.1 fun X _ ↦ ?_
+  let G := F ⋙ Mat_.embedding C
+  let A (a : X.ι) := (Mat_.embedding C).obj (X.X a)
+  let e : X ≅ ⨁ A := Mat_.isoBiproductEmbedding X
+  -- Write `X` as the biproduct of its summands `X.X a`, and each summand as a retract of the
+  -- finite sum of the `F.obj (Y (X.X a) i)`; together `X` is a retract of the image of `Z`.
+  let Z : Mat_ D := ⟨Σ a, ι (X.X a), fun s ↦ Y (X.X s.1) s.2⟩
+  let P (s : Z.ι) : X ⟶ G.obj (Z.X s) :=
+    e.hom ≫ biproduct.π A s.1 ≫ (Mat_.embedding C).map (p (X.X s.1) s.2)
+  let Q (s : Z.ι) : G.obj (Z.X s) ⟶ X :=
+    (Mat_.embedding C).map (q (X.X s.1) s.2) ≫ biproduct.ι A s.1 ≫ e.inv
+  have hsum (a : X.ι) : ∑ i, (Mat_.embedding C).map (p (X.X a) i) ≫
+      (Mat_.embedding C).map (q (X.X a) i) = 𝟙 (A a) := by
+    simp_rw [← Functor.map_comp, ← Functor.map_sum, hpq, Functor.map_id]
+    rfl
+  refine ⟨_, ⟨Z, ⟨G.liftToBiproductsObjIso Z⟩⟩,
+    ⟨Retract.mk (biproduct.lift P) (biproduct.desc Q) ?_⟩⟩
+  rw [biproduct.lift_desc, Fintype.sum_sigma]
+  calc ∑ a, ∑ i, P ⟨a, i⟩ ≫ Q ⟨a, i⟩
+      = e.hom ≫ (∑ a, biproduct.π A a ≫ (∑ i, (Mat_.embedding C).map (p (X.X a) i) ≫
+          (Mat_.embedding C).map (q (X.X a) i)) ≫ biproduct.ι A a) ≫ e.inv := by
+        simp only [P, Q, Preadditive.comp_sum, Preadditive.sum_comp, Category.assoc]
+    _ = 𝟙 X := by simp only [hsum, Category.id_comp, biproduct.total, Iso.hom_inv_id]
+
+end Retract
+
 end CategoryTheory.Functor
 
 namespace CategoryTheory.Mat_
@@ -955,59 +997,61 @@ namespace CategoryTheory.Mat_
 
 section SingleObj
 
-variable {R : Type*}
+variable {R : Type*} [Ring R]
 
-section Ring
-
-variable [Ring R]
-
-/-- A morphism of `Mat_ (SingleObj R)` is a matrix over `R`: the morphisms of `SingleObj R` are
-the elements of `R`. -/
-def singleObjHomEquiv {X Y : Mat_ (SingleObj R)} : (X ⟶ Y) ≃ Matrix X.ι Y.ι R :=
-  Equiv.refl _
+/-- A morphism `f : X ⟶ Y` of `Mat_ (SingleObj R)` corresponds to the matrix over `R` with
+`(j, i)`-entry `f i j`. With this column-vector convention, composition in `Mat_ (SingleObj R)`
+corresponds to matrix multiplication in function-composition order
+(`CategoryTheory.Mat_.singleObjHomEquiv_comp`). -/
+def singleObjHomEquiv {X Y : Mat_ (SingleObj R)} : (X ⟶ Y) ≃+ Matrix Y.ι X.ι R where
+  toFun f j i := f i j
+  invFun x i j := x j i
+  left_inv _ := rfl
+  right_inv _ := rfl
+  map_add' _ _ := rfl
 
 @[simp]
-theorem singleObjHomEquiv_apply {X Y : Mat_ (SingleObj R)} (f : X ⟶ Y) (i : X.ι) (j : Y.ι) :
-    singleObjHomEquiv f i j = f i j :=
+theorem singleObjHomEquiv_apply {X Y : Mat_ (SingleObj R)} (f : X ⟶ Y) (j : Y.ι) (i : X.ι) :
+    singleObjHomEquiv f j i = f i j :=
   (rfl)
 
 @[simp]
-theorem singleObjHomEquiv_symm_apply {X Y : Mat_ (SingleObj R)} (x : Matrix X.ι Y.ι R)
-    (i : X.ι) (j : Y.ι) : singleObjHomEquiv.symm x i j = x i j :=
-  (rfl)
-
-@[simp]
-theorem singleObjHomEquiv_add {X Y : Mat_ (SingleObj R)} (f g : X ⟶ Y) :
-    singleObjHomEquiv (f + g) = singleObjHomEquiv f + singleObjHomEquiv g :=
-  (rfl)
-
-@[simp]
-theorem singleObjHomEquiv_zero {X Y : Mat_ (SingleObj R)} :
-    singleObjHomEquiv (0 : X ⟶ Y) = 0 :=
+theorem singleObjHomEquiv_symm_apply {X Y : Mat_ (SingleObj R)} (x : Matrix Y.ι X.ι R)
+    (i : X.ι) (j : Y.ι) : singleObjHomEquiv.symm x i j = x j i :=
   (rfl)
 
 /-- The identity of `Mat_ (SingleObj R)` is the identity matrix. -/
 @[simp]
 theorem singleObjHomEquiv_id (X : Mat_ (SingleObj R)) [DecidableEq X.ι] :
     singleObjHomEquiv (𝟙 X) = 1 := by
-  ext i j
+  ext j i
   rw [singleObjHomEquiv_apply, Matrix.one_apply]
-  by_cases h : i = j
+  by_cases h : j = i
   · subst h
     rw [id_apply_self, ite_eq_left rfl]
-    rfl
-  · rw [id_apply_of_ne _ _ _ h, ite_eq_right h]
+    exact SingleObj.id_as_one R _
+  · rw [id_apply_of_ne _ _ _ (Ne.symm h), ite_eq_right h]
 
-end Ring
-
-/-- Composition in `Mat_ (SingleObj R)` is matrix multiplication, since `R` is commutative. -/
+/-- The inverse of `singleObjHomEquiv` sends the identity matrix to the identity morphism. -/
 @[simp]
-theorem singleObjHomEquiv_comp [CommRing R] {X Y Z : Mat_ (SingleObj R)} (f : X ⟶ Y)
-    (g : Y ⟶ Z) : singleObjHomEquiv (f ≫ g) = singleObjHomEquiv f * singleObjHomEquiv g := by
-  ext i k
-  -- In `SingleObj R`, `a ≫ b = b * a`.
-  change ∑ j, g j k * f i j = ∑ j, f i j * g j k
-  exact Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _
+theorem singleObjHomEquiv_symm_one {X : Mat_ (SingleObj R)} [DecidableEq X.ι] :
+    singleObjHomEquiv.symm (1 : Matrix X.ι X.ι R) = 𝟙 X :=
+  singleObjHomEquiv.injective (by simp)
+
+/-- Composition in `Mat_ (SingleObj R)` is matrix multiplication in function-composition order. -/
+@[simp]
+theorem singleObjHomEquiv_comp {X Y Z : Mat_ (SingleObj R)} (f : X ⟶ Y) (g : Y ⟶ Z) :
+    singleObjHomEquiv (f ≫ g) = singleObjHomEquiv g * singleObjHomEquiv f := by
+  ext k i
+  simp [Matrix.mul_apply, SingleObj.comp_as_mul]
+
+/-- The inverse of `singleObjHomEquiv` sends a matrix product to the composite in
+function-composition order. -/
+@[simp]
+theorem singleObjHomEquiv_symm_mul {X Y Z : Mat_ (SingleObj R)} (x : Matrix Z.ι Y.ι R)
+    (y : Matrix Y.ι X.ι R) :
+    singleObjHomEquiv.symm (x * y) = singleObjHomEquiv.symm y ≫ singleObjHomEquiv.symm x :=
+  singleObjHomEquiv.injective (by simp)
 
 end SingleObj
 

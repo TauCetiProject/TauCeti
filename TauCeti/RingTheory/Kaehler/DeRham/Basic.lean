@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.Kaehler.Basic
 public import TauCeti.RingTheory.Kaehler.MapSemilinear
 public import TauCeti.RingTheory.Derivation.ExtDeriv
 import TauCeti.Algebra.Algebra.Subalgebra.Centralizer
+import TauCeti.Algebra.Homology.DG.Algebra.Cohomology
 import TauCeti.LinearAlgebra.ExteriorAlgebra.Derivation.Basic
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
 
@@ -340,6 +341,15 @@ theorem isDGAlgebra :
     TauCeti.IsDGAlgebra (restrictScalarsIntegerGrading R S Ω[S⁄R]) (extDeriv R S) :=
   ExteriorAlgebra.isDGAlgebra_restrictScalarsIntegerGrading extDeriv_mem_exteriorPower
     extDeriv_extDeriv extDeriv_mul
+
+/-- The exterior product of closed one-forms is closed. -/
+theorem extDeriv_ιMulti_eq_zero {n : ℕ} (v : Fin n → Ω[S⁄R])
+    (hv : ∀ i, extDeriv R S (ExteriorAlgebra.ι S (v i)) = 0) :
+    extDeriv R S (ExteriorAlgebra.ιMulti S n v) = 0 := by
+  rw [ExteriorAlgebra.ιMulti_apply]
+  refine (isDGAlgebra R S).mem_cycles.mp (Subalgebra.list_prod_mem _ fun w hw ↦ ?_)
+  obtain ⟨i, rfl⟩ := List.mem_ofFn.mp hw
+  exact (isDGAlgebra R S).mem_cycles.mpr (hv i)
 
 /-- The graded Leibniz rule for a homogeneous left factor of integer degree `p`. -/
 theorem extDeriv_mul_of_mem_grading {p : ℤ} {x : ExteriorAlgebra S Ω[S⁄R]}

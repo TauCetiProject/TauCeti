@@ -78,6 +78,24 @@ theorem MomentBound.mono {E : Type*} [SeminormedAddCommGroup E] [NormedSpace �
 
 variable [BorelSpace 𝕜]
 
+/-- A moment multiplier on the separation quotient is admissible on the original seminormed
+space, since the quotient map preserves the seminorm of every finite random sum. -/
+theorem MomentBound.of_separationQuotient {E : Type*} [SeminormedAddCommGroup E]
+    [NormedSpace 𝕜 E] {q p : ℝ≥0∞} {K : ℝ≥0}
+    (h : MomentBound ν (SeparationQuotient E) q p K) : MomentBound ν E q p K := by
+  refine momentBound_iff.2 fun n x ↦ ?_
+  have heq (r : ℝ≥0∞) : eLpNorm (fun z : Fin n → 𝕜 ↦ ∑ i, z i • x i) r (Measure.pi fun _ ↦ ν) =
+      eLpNorm (fun z : Fin n → 𝕜 ↦ ∑ i, z i • SeparationQuotient.mk (x i)) r
+        (Measure.pi fun _ ↦ ν) := by
+    refine eLpNorm_congr_eNorm_ae ?_ ?_ (ae_of_all _ fun z ↦ ?_)
+    · exact Continuous.aestronglyMeasurable (by fun_prop)
+    · exact Continuous.aestronglyMeasurable (by fun_prop)
+    have hz : SeparationQuotient.mk (∑ i, z i • x i) = ∑ i, z i • SeparationQuotient.mk (x i) :=
+      (map_sum (SeparationQuotient.mkCLM 𝕜 E) (fun i ↦ z i • x i) Finset.univ).trans (by simp)
+    rw [← hz, ← ofReal_norm, ← ofReal_norm, SeparationQuotient.norm_mk]
+  rw [heq, heq]
+  exact momentBound_iff.1 h n _
+
 /-- A moment multiplier applies to families indexed by any finite type. -/
 theorem MomentBound.eLpNorm_sum_smul_le [SigmaFinite ν] {E : Type*} [SeminormedAddCommGroup E]
     [NormedSpace 𝕜 E] {q p : ℝ≥0∞} {K : ℝ≥0} (h : MomentBound ν E q p K) {ι : Type*}

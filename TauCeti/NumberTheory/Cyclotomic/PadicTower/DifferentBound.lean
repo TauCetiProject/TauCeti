@@ -6,7 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.NumberTheory.LocalField.Different.CompositumBound
-public import TauCeti.NumberTheory.LocalField.Different.FractionalTrace
+public import TauCeti.RingTheory.Valuation.Discrete.Trace
 public import TauCeti.NumberTheory.Cyclotomic.Tower
 public import TauCeti.NumberTheory.Padics.PrincipalUnits
 
@@ -101,8 +101,12 @@ theorem exists_trace_eq_one_and_neg_le_div_absoluteRamificationIndex_of_le_cyclo
     IsGalois.of_fieldRange_sup_fieldRange_eq_top (IsScalarTower.toAlgHom ℚ_[p] L M)
       (IsScalarTower.toAlgHom ℚ_[p] N M) hsup
   have := IsGalois.tower_top_of_isGalois ℚ_[p] L M
+  -- The valuation subrings and integer subrings have the same underlying subtypes.
+  let : Module.Finite (valuation L).valuationSubring (valuation M).valuationSubring :=
+    inferInstanceAs (Module.Finite 𝒪[L] 𝒪[M])
   obtain ⟨x, r, htrace, hr, hrd⟩ :=
-    exists_trace_eq_one_le_normalizedRealAddVal (K := L) (L := M)
+    (valuation L).exists_trace_eq_one_le_normalizedRealAddVal (valuation M)
+  rw [← differentExponent_eq_multiplicity_valuationSubring L M] at hrd
   have hrdReal : -(differentExponent L M : ℝ) ≤ (r : ℝ) := by exact_mod_cast hrd
   have hd := differentExponent_div_absoluteRamificationIndex_le_of_le_cyclotomicTower
     p L M N hL hsup n hN

@@ -177,7 +177,8 @@ private theorem lengthIdeal_eq_iff [Ring.HasFiniteQuotients R]
     Ideal.prod_asIdeal_pow_eq_iff (mem_nonZeroDivisors_iff_ne_zero.mp J.property) hS]
   exact forall_congr' fun P ↦ by
     rw [cardQuot_eq_pow_length (hN P), ← P.val.absNorm_eq_natCard_residueField]
-    exact (Nat.pow_right_injective P.val.one_lt_absNorm).eq_iff.symm
+    have hP := Ideal.one_lt_absNorm P.val.ne_bot P.val.isPrime.ne_top
+    exact (Nat.pow_right_injective hP).eq_iff.symm
 
 /-- Group local tuples by the ideal whose prime multiplicities are their quotient lengths. -/
 private noncomputable def localFiberEquiv
@@ -200,7 +201,7 @@ private noncomputable def localFiberEquiv
       (hN : ∀ P, (N P).cardQuot = q P ^ multiplicityAt (J.val : Ideal R) P.val) :
       ∀ P, (N P).cardQuot ≠ 0 := fun P ↦ by
     rw [hN]
-    exact pow_ne_zero _ (zero_lt_one.trans P.val.one_lt_absNorm).ne'
+    exact pow_ne_zero _ (Ideal.one_lt_absNorm P.val.ne_bot P.val.isPrime.ne_top).ne_zero
   have hlocal (N : ∀ P : S, Submodule (PrimeLocalRing P.val) (Stalk P.val M))
       (h : ∏ P, (N P).cardQuot = i) :
       ∀ P, (N P).cardQuot ≠ 0 :=
@@ -306,6 +307,6 @@ theorem _root_.Ideal.finprod_gaussianBinomial_le_absNorm_pow
   rw [finprod_gaussian_eq_prod _ _ S hS, hnorm, ← Finset.prod_pow]
   refine Finset.prod_le_prod fun P _ ↦ ?_
   rw [← pow_mul]
-  exact gaussianBinomial_add_le_pow P.val.one_lt_absNorm _ _
+  exact gaussianBinomial_add_le_pow (Ideal.one_lt_absNorm P.val.ne_bot P.val.isPrime.ne_top) _ _
 
 end TauCeti

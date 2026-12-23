@@ -10,6 +10,7 @@ public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
 public import Mathlib.Combinatorics.SimpleGraph.Hamiltonian
 public import Mathlib.Combinatorics.SimpleGraph.Hasse
 public import Mathlib.Combinatorics.SimpleGraph.Maps
+import TauCeti.Combinatorics.SimpleGraph.Paths
 
 /-!
 # A finite tree of maximum degree two is a path graph
@@ -173,16 +174,6 @@ theorem Iso.adj_iff_of_pathGraph {n : ℕ} (f : G ≃g pathGraph n) (i j : V) :
 
 /-! ## A finite tree of maximum degree two -/
 
-/-- **A neighbour of the first vertex of a longest path lies on that path**: otherwise it could be
-prepended, and the path was not longest. -/
-private lemma mem_support_of_adj_start {u v x : V} {p : G.Walk u v} (hp : p.IsPath)
-    (hmax : ∀ (a b : V) (q : G.Walk a b), q.IsPath → q.length ≤ p.length) (hadj : G.Adj x u) :
-    x ∈ p.support := by
-  by_contra hx
-  have hle := hmax x v _ ((Walk.cons_isPath_iff hadj p).mpr ⟨hp, hx⟩)
-  rw [Walk.length_cons] at hle
-  omega
-
 /-- **Every vertex of a connected graph of maximum degree two lies on a longest path.** An interior
 vertex of the path already has two neighbours on it, an endpoint has all of its neighbours on it by
 maximality, so the vertices of the path admit no boundary edge and connectedness forces them to be
@@ -201,12 +192,12 @@ private lemma forall_mem_support_of_degree_le_two [G.LocallyFinite] (hconn : G.C
   obtain ⟨i, hi, hile⟩ := Walk.mem_support_iff_exists_getVert.mp ha
   rcases Nat.eq_zero_or_pos i with rfl | hipos
   · rw [Walk.getVert_zero] at hi
-    exact hb (mem_support_of_adj_start hp hmax (hi ▸ hab.symm))
+    exact hb (hp.mem_support_of_forall_length_le_of_adj (hmax _ _) (hi ▸ hab.symm))
   rcases eq_or_lt_of_le hile with hlast | hlt
   · -- `a` is the last vertex of `p`, so `b` could be appended to the reversed path.
     rw [hlast, Walk.getVert_length] at hi
-    have hbmem := mem_support_of_adj_start hp.reverse
-      (by simpa only [Walk.length_reverse] using hmax) (hi ▸ hab.symm)
+    have hbmem := hp.reverse.mem_support_of_forall_length_le_of_adj
+      (by simpa only [Walk.length_reverse] using hmax _ _) (hi ▸ hab.symm)
     exact hb (by simpa using hbmem)
   -- `a` is an interior vertex: its two neighbours along `p`, together with `b`, are three.
   obtain ⟨k, rfl⟩ : ∃ k, i = k + 1 := ⟨i - 1, by omega⟩

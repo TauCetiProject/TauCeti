@@ -37,6 +37,8 @@ steps form a path of length `n`.
   between the vertex indices.
 * `SimpleGraph.exists_adj_dist_add_one_eq`, `SimpleGraph.exists_adj_dist_eq`: a vertex at
   positive distance from another has a neighbour one step closer to it.
+* `SimpleGraph.Preconnected.exists_adj_adj_not_adj_ne` finds two distinct nonadjacent neighbours
+  of a vertex in a preconnected graph that is not complete.
 * `SimpleGraph.Adj.dist_le_two`: two vertices joined by a walk of two edges are at distance at
   most `2`.
 * `SimpleGraph.card_adj_dist_add_card_add_card_eq_degree`: the degree of `y` is the number of its
@@ -75,6 +77,8 @@ steps form a path of length `n`.
   more than the extended distance between their centres are disjoint.
 * `SimpleGraph.not_adj_of_add_le_edist_of_mem_ball`: no edge joins open balls whose radii sum
   to at most the extended distance between their centres.
+* `SimpleGraph.edist_le_half_length_of_mem_support`: every vertex visited by a closed walk `p` at
+  `v` lies at extended distance at most `p.length / 2` from `v`.
 
 The leaf-distance lemmas are adapted from the file
 `ASGT/SpanningTreesAndResistance/TreeDistance.lean`, and the distance-`0` and distance-`1`
@@ -231,6 +235,20 @@ theorem not_adj_of_add_le_edist_of_mem_ball {a b x y : V} {r s : ℕ∞}
     (by rw [← add_assoc]; gcongr)
   exact Set.disjoint_left.mp hdisj hx hy'
 
+/-- Every vertex visited by a closed walk `p` at `v` lies at extended distance at most
+`p.length / 2` from `v`. -/
+theorem edist_le_half_length_of_mem_support {v w : V} {p : G.Walk v v} (hw : w ∈ p.support) :
+    G.edist v w ≤ ((p.length / 2 : ℕ) : ℕ∞) := by
+  classical
+  have hsum : (p.takeUntil w hw).length + (p.dropUntil w hw).length = p.length := by
+    simpa only [← Walk.length_append] using congrArg Walk.length (p.take_spec hw)
+  by_cases hle : (p.takeUntil w hw).length ≤ p.length / 2
+  · exact (G.edist_le (p.takeUntil w hw)).trans (Nat.cast_le.2 hle)
+  · have hle' : (p.dropUntil w hw).reverse.length ≤ p.length / 2 := by
+      rw [Walk.length_reverse]
+      omega
+    exact (G.edist_le (p.dropUntil w hw).reverse).trans (Nat.cast_le.2 hle')
+
 section Count
 
 open Finset
@@ -362,6 +380,16 @@ theorem card_adj_eq_of_mul_card_le {x : V} {i m : ℕ}
       (by simpa using hw)).symm
 
 end Count
+
+/-- In a preconnected graph that is not complete, some vertex has two distinct nonadjacent
+neighbours. -/
+theorem Preconnected.exists_adj_adj_not_adj_ne (hG : G.Preconnected) (htop : G ≠ ⊤) :
+    ∃ u v w, G.Adj v u ∧ G.Adj v w ∧ ¬G.Adj u w ∧ u ≠ w := by
+  obtain ⟨a, b, hab, h⟩ := ne_top_iff_exists_not_adj.mp htop
+  obtain ⟨p, hp⟩ := (hG a b).exists_walk_length_eq_dist
+  obtain ⟨u, v, w, huv, hvw, huw, hne⟩ :=
+    Walk.exists_adj_adj_not_adj_ne hp ((hG a b).one_lt_dist_of_ne_of_not_adj hab h)
+  exact ⟨u, v, w, huv.symm, hvw, huw, hne⟩
 
 /-- Two vertices at distance `2` have a common neighbour. -/
 theorem exists_adj_of_dist_eq_two {p q : V} (h : G.dist p q = 2) : ∃ L, G.Adj p L ∧ G.Adj q L := by

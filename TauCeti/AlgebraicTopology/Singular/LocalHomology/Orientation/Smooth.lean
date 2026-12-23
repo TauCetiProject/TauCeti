@@ -13,6 +13,7 @@ public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.OpenE
 public import TauCeti.Geometry.Manifold.Orientation.Basic
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Data.SignType.Basic
+import TauCeti.Topology.ContinuousMap.Basic
 
 /-!
 # Smooth orientations are homological orientations
@@ -456,8 +457,8 @@ theorem _root_.OpenPartialHomeomorph.localHomologyMap_restrict_localOrientationO
     _ hSχ hχw
   have hfW : (f.restrict U).comp (ContinuousMap.inclusion hWU) =
       (ContinuousMap.subtypeVal χ.source).comp fχ := rfl
-  have hiU : ContinuousMap.inclusion hWU ⁻¹' {⟨a, haU⟩} ⊆ {⟨a, haW⟩} := fun x hx ↦
-    Subtype.ext (congrArg (fun y : U ↦ y.val) (mem_singleton_iff.1 hx))
+  have hiU : ContinuousMap.inclusion hWU ⁻¹' {⟨a, haU⟩} ⊆ {⟨a, haW⟩} :=
+    (ContinuousMap.preimage_inclusion_singleton hWU ⟨a, haW⟩).subset
   have hcomp := (localHomologyMap_comp Z (ContinuousMap.inclusion hWU) (f.restrict U) hiU
     (fun z hz ↦ Subtype.ext (hU z z.property (by simpa using hz))) (n + 1)).trans
     ((localHomologyMap_congr Z hfW _ (n + 1)).trans

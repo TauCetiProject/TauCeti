@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Measure.Support
 
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.BumpFunction.DerivativeApproximation
+import TauCeti.MeasureTheory.Measure.FiniteMeasure.Basic
 import TauCeti.MeasureTheory.Measure.SmallPartition
 
 /-!
@@ -343,11 +344,9 @@ theorem eventually_measure_pos_of_tendsto_of_mem_support (h : Tendsto μs L (�
 then the limit measure is also carried by `K`. -/
 theorem measure_compl_eq_zero_of_tendsto [L.NeBot] {K : Set Ω} (hK : IsClosed K)
     (hμs : ∀ᶠ i in L, (μs i : Measure Ω) Kᶜ = 0) (hlim : Tendsto μs L (𝓝 μ)) :
-    (μ : Measure Ω) Kᶜ = 0 := by
-  have hli : liminf (fun i ↦ (μs i : Measure Ω) Kᶜ) L = 0 :=
-    ((tendsto_const_nhds (x := (0 : ℝ≥0∞))).congr' (hμs.mono fun _ hi ↦ hi.symm)).liminf_eq
-  exact nonpos_iff_eq_zero.mp
-    ((le_liminf_measure_open_of_tendsto hlim hK.isOpen_compl).trans_eq hli)
+    (μ : Measure Ω) Kᶜ = 0 :=
+  FiniteMeasure.measure_compl_eq_zero_of_tendsto (μs := fun i ↦ (μs i).toFiniteMeasure)
+    (μ := μ.toFiniteMeasure) hK hμs ((tendsto_nhds_iff_toFiniteMeasure_tendsto_nhds L).1 hlim)
 
 /-- Weak convergence of probability measures eventually carried by `K` yields convergence within
 the closed set of probability measures carried by `closure K`. -/

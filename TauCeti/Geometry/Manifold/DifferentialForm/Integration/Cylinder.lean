@@ -439,8 +439,7 @@ omit [TopologicalSpace M] in
 @[simp]
 theorem rectangleTrans_apply_one (u₁ u₂ : ℝ × ℝ → M) (t : ℝ) :
     rectangleTrans u₁ u₂ (1, t) = u₂ (1, t) := by
-  rw [rectangleTrans, curveConcat_of_lt (by norm_num)]
-  norm_num
+  simp [rectangleTrans]
 
 omit [TopologicalSpace M] in
 /-- The concatenation of two maps that are periodic in the second coordinate is periodic. -/
@@ -719,7 +718,7 @@ theorem loopwiseTrans_eq_right {u₁ u₂ : ℝ × ℝ → M} (h₁ : ∀ s, u�
     congr 3
     ring
   · -- At `t = 1` it is back at the start of the first map, where the second map ends.
-    rw [loopwiseTrans, hz₂, Int.fract_one, curveConcat_of_le (by norm_num),
+    rw [loopwiseTrans, hz₂, Int.fract_one, curveConcat_zero,
       Real.smoothTransition.zero_of_nonpos (by norm_num),
       Real.smoothTransition.one_of_one_le (by norm_num), h₂]
 
@@ -834,7 +833,7 @@ theorem continuous_loopwiseTrans {X Y : Type*} [TopologicalSpace X] [Topological
     hG.continuousOn (by fun_prop) fun q ↦ ?_
   -- At `t = 0` the concatenation starts where `u₁` starts, and at `t = 1` it ends where `u₂`
   -- ends.
-  rw [curveConcat_of_le (by norm_num), curveConcat_of_lt (by norm_num)]
+  rw [curveConcat_zero, curveConcat_one]
   norm_num [Real.smoothTransition.one_of_one_le, Real.smoothTransition.zero_of_nonpos, h₂]
 
 /-- **The integral over a loopwise concatenation.** For a continuous form and two `C¹` maps,

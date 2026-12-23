@@ -259,7 +259,8 @@ private theorem quasiIso_sectionsAb_map_cechSheafComplexAugmentation (M : X.Modu
       IsIso (piComparison G fun i ↦ U (a i)) := inferInstance
   let hTop : IsTerminal (G.obj (⊤ : X.Opens)) := isTerminalTop
   have hlocal : QuasiIso (cechAugmentation U isTerminalTop (G.op ⋙ Q)) := by
-    apply (quasiIso_cechAugmentation_op_comp_iff G U Q hprod isTerminalTop hTop).2
+    apply (CategoryTheory.Functor.quasiIso_cechAugmentation_op_comp_iff G U Q hprod
+      isTerminalTop hTop).2
     refine quasiIso_cechAugmentation_of_hom _ _ _ (i₀ := j) (homOfLE ?_)
     -- The chosen member pulls back to the whole test open because `W ≤ U j`.
     change W.ι ⁻¹ᵁ (⊤ : X.Opens) ≤ W.ι ⁻¹ᵁ U j

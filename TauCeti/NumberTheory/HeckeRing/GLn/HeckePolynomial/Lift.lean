@@ -23,7 +23,8 @@ with `α x q ^ i = 1` for some `i < r`, a zero of the factor `1 - α x q ^ i` of
 the evaluated operator kills the entire range of the lift, not just images of eigenvectors
 (`LinearMap.range_le_ker_glnHeckePolynomialOperator_of_qPochhammer_dvd`). Over a ring with zero
 divisors the common factor can vanish at other points, which this does not cover. No injectivity
-of the lift is needed.
+of the lift is needed. Evaluated Hecke polynomials of two families `T` and `S` commute if every
+`T i` commutes with every `S j` (`TauCeti.commute_glnHeckePolynomialOperator`).
 
 The extra factor and the application to range annihilation are those of
 `New.DescentPair.hasHeckePolynomial_thetaLift` and
@@ -66,6 +67,18 @@ theorem glnHeckePolynomialOperator_apply {n : ℕ} (q : R) (T : Fin (n + 1) → 
     Module.algebraMap_end_apply, map_smul, smul_smul]
   congr 1
   ring
+
+/-- Evaluated Hecke polynomials of two families `T` and `S` of operators commute if every `T i`
+commutes with every `S j`. -/
+theorem commute_glnHeckePolynomialOperator {n m : ℕ} (q q' : R) {T : Fin (n + 1) → Module.End R V}
+    {S : Fin (m + 1) → Module.End R V} (h : ∀ i j, Commute (T i) (S j)) (x y : R) :
+    Commute (glnHeckePolynomialOperator q T x) (glnHeckePolynomialOperator q' S y) := by
+  refine LinearMap.ext fun v ↦ ?_
+  simp only [mul_apply_eq_comp, glnHeckePolynomialOperator_apply, map_sum, map_smul,
+    Finset.smul_sum, smul_smul]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [mul_comm, ← mul_apply_eq_comp (T i), (h i j).eq, mul_apply_eq_comp]
 
 /-- On a simultaneous eigenvector the evaluated operator acts by the scalar reciprocal
 polynomial of its eigenvalues. The formula also holds on the zero vector. -/

@@ -425,18 +425,29 @@ theorem _root_.Ideal.stableFiltration_top_N (n : ℕ) :
     (I.stableFiltration (⊤ : Ideal R)).N n = I ^ n := by
   rw [stableFiltration_N, smul_eq_mul, Ideal.mul_top]
 
-private noncomputable def gradedPieceTopEquiv (n : ℕ) :
+/-- The regular module and the ring have the same degree pieces in their adic filtrations. -/
+noncomputable def gradedPieceTopEquiv (n : ℕ) :
     (I.stableFiltration (⊤ : Ideal R)).GradedPiece n ≃ₗ[R] I.GradedPiece n :=
   Submodule.Quotient.equiv _ _ (LinearEquiv.ofEq _ _ (stableFiltration_top_N I n)) <| by
     ext x
     simp
 
-private theorem gradedPieceTopEquiv_mk (n : ℕ) (x : ↥((I.stableFiltration (⊤ : Ideal R)).N n)) :
+/-- The piece comparison preserves representatives. -/
+@[simp]
+theorem gradedPieceTopEquiv_mk (n : ℕ) (x : ↥((I.stableFiltration (⊤ : Ideal R)).N n)) :
     gradedPieceTopEquiv I n (Submodule.Quotient.mk x) =
       Submodule.Quotient.mk ⟨(x : R), stableFiltration_top_N I n ▸ x.property⟩ :=
-  rfl
+  (rfl)
 
-private theorem gradedPieceTopEquiv_gradedSMul (i j : ℕ) (a : I.GradedPiece i)
+/-- The inverse piece comparison preserves representatives. -/
+@[simp]
+theorem gradedPieceTopEquiv_symm_mk (n : ℕ) (x : ↥(I ^ n)) :
+    (gradedPieceTopEquiv I n).symm (Submodule.Quotient.mk x) =
+      Submodule.Quotient.mk ⟨(x : R), (stableFiltration_top_N I n).symm ▸ x.property⟩ := by
+  rw [LinearEquiv.symm_apply_eq, gradedPieceTopEquiv_mk]
+
+/-- The graded action on the regular module is graded multiplication. -/
+theorem gradedPieceTopEquiv_gradedSMul (i j : ℕ) (a : I.GradedPiece i)
     (x : (I.stableFiltration (⊤ : Ideal R)).GradedPiece j) :
     gradedPieceTopEquiv I (i + j) (gradedSMul _ i j a x) =
       gradedMul I i j a (gradedPieceTopEquiv I j x) := by
@@ -479,6 +490,12 @@ noncomputable def stableFiltrationTopEquiv :
       I.AssociatedGraded :=
   { gradedTopLinearEquiv I with
     map_smul' := gradedTopLinearEquiv_smul I }
+
+/-- The regular module comparison acts on each coordinate by the piece comparison. -/
+theorem stableFiltrationTopEquiv_apply
+    (x : (I.stableFiltration (⊤ : Ideal R)).AssociatedGraded) (n : ℕ) :
+    stableFiltrationTopEquiv I x n = gradedPieceTopEquiv I n (x n) :=
+  (rfl)
 
 /-- The comparison `stableFiltrationTopEquiv` sends the class of `x ∈ Iⁿ` in degree `n` of the
 associated graded module to its class in degree `n` of `gr_I R`. -/

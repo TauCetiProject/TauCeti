@@ -8,9 +8,12 @@ module
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import TauCeti.LinearAlgebra.GeneralLinearGroup.TensorProduct
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Diagonal
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
 
 import Mathlib.LinearAlgebra.TensorProduct.Matrix
 import TauCeti.LinearAlgebra.GeneralLinearGroup.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 
 /-!
@@ -24,6 +27,9 @@ expresses the action on a tensor product in product-basis coordinates: under
 (`Matrix.GeneralLinearGroup.toLin_kroneckerHom`).
 Entrywise ring homomorphisms commute with it (`RingHom.map_kroneckerHom`), and its determinant is
 `(det g₁)^|n| (det g₂)^|m|` (`Matrix.GeneralLinearGroup.det_kroneckerHom`).
+If one factor is block diagonal, so is the product, along the induced splitting of the pairs
+(`Matrix.GeneralLinearGroup.kroneckerHom_reindexGL_fromBlocksGL_left`,
+`Matrix.GeneralLinearGroup.kroneckerHom_reindexGL_fromBlocksGL_right`).
 -/
 
 public section
@@ -67,6 +73,44 @@ def kroneckerHom : GL m R × GL n R →* GL (m × n) R :=
 theorem coe_kroneckerHom (g : GL m R × GL n R) :
     (kroneckerHom g : Matrix (m × n) (m × n) R) =
       (g.1 : Matrix m m R) ⊗ₖ (g.2 : Matrix n n R) := (rfl)
+
+section Block
+
+open TauCeti
+
+variable {m₁ m₂ : Type*} [Fintype m₁] [DecidableEq m₁] [Fintype m₂] [DecidableEq m₂]
+
+/-- **Kronecker products are block diagonal in the first factor**: along a splitting
+`e : m₁ ⊕ m₂ ≃ m`, `diag(a₁, a₂) ⊗ b` is `diag(a₁ ⊗ b, a₂ ⊗ b)`, reindexed along the splitting
+`(m₁ × n) ⊕ (m₂ × n) ≃ m × n`. -/
+theorem kroneckerHom_reindexGL_fromBlocksGL_left (e : m₁ ⊕ m₂ ≃ m) (a₁ : GL m₁ R) (a₂ : GL m₂ R)
+    (b : GL n R) :
+    kroneckerHom (e.reindexGL R (fromBlocksGL (a₁, a₂)), b) =
+      ((Equiv.sumProdDistrib m₁ m₂ n).symm.trans (e.prodCongr (.refl n))).reindexGL R
+        (fromBlocksGL (kroneckerHom (a₁, b), kroneckerHom (a₂, b))) := by
+  refine Units.ext (Matrix.ext fun i j ↦ ?_)
+  obtain ⟨i | i, rfl⟩ :=
+    ((Equiv.sumProdDistrib m₁ m₂ n).symm.trans (e.prodCongr (.refl n))).surjective i <;>
+  obtain ⟨j | j, rfl⟩ :=
+    ((Equiv.sumProdDistrib m₁ m₂ n).symm.trans (e.prodCongr (.refl n))).surjective j <;>
+  simp
+
+/-- **Kronecker products are block diagonal in the second factor**: along a splitting
+`e : m₁ ⊕ m₂ ≃ m`, `b ⊗ diag(a₁, a₂)` is `diag(b ⊗ a₁, b ⊗ a₂)`, reindexed along the splitting
+`(n × m₁) ⊕ (n × m₂) ≃ n × m`. -/
+theorem kroneckerHom_reindexGL_fromBlocksGL_right (e : m₁ ⊕ m₂ ≃ m) (a₁ : GL m₁ R) (a₂ : GL m₂ R)
+    (b : GL n R) :
+    kroneckerHom (b, e.reindexGL R (fromBlocksGL (a₁, a₂))) =
+      ((Equiv.prodSumDistrib n m₁ m₂).symm.trans ((Equiv.refl n).prodCongr e)).reindexGL R
+        (fromBlocksGL (kroneckerHom (b, a₁), kroneckerHom (b, a₂))) := by
+  refine Units.ext (Matrix.ext fun i j ↦ ?_)
+  obtain ⟨i | i, rfl⟩ :=
+    ((Equiv.prodSumDistrib n m₁ m₂).symm.trans ((Equiv.refl n).prodCongr e)).surjective i <;>
+  obtain ⟨j | j, rfl⟩ :=
+    ((Equiv.prodSumDistrib n m₁ m₂).symm.trans ((Equiv.refl n).prodCongr e)).surjective j <;>
+  simp
+
+end Block
 
 /-- The distributive action of a monoid `G` on `m × n → R` induced by a pair of matrix
 representations `σ : G →* GL m R` and `ρ : G →* GL n R` via `kroneckerHom`. -/
@@ -147,3 +191,16 @@ theorem map_kroneckerHom {A B : Type*} [CommSemiring A] [CommSemiring B] (f : A 
   Units.ext <| by simp [map_kronecker]
 
 end RingHom
+
+namespace Matrix.GeneralLinearGroup
+
+variable {R S m n : Type*} [CommRing R] [CommRing S] [Fintype m] [Fintype n]
+  [DecidableEq m] [DecidableEq n]
+
+/-- The general linear group map takes a Kronecker product to the Kronecker product of the
+mapped factors. -/
+@[simp] theorem map_kroneckerHom (f : R →+* S) (P : GL m R × GL n R) :
+    map f (kroneckerHom P) = kroneckerHom (map f P.1, map f P.2) := by
+  simp only [map_eq_unitsMap, RingHom.map_kroneckerHom]
+
+end Matrix.GeneralLinearGroup

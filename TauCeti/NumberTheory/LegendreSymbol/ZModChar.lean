@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Ring.NegOnePow
 public import Mathlib.NumberTheory.LegendreSymbol.ZModChar
-import TauCeti.Data.ZMod.Divisibility
+import TauCeti.Algebra.CharP.Basic
 
 /-!
 # Parity and vanishing of the characters `χ₄` and `χ₈`
@@ -64,11 +64,11 @@ theorem exists_sum_eq_add_four_of_χ₈_ne_zero : ∀ a b c : ZMod 8, χ₈ a �
 
 /-- If `4 ∣ b + b'`, then `χ₄ b' = -χ₄ b`, since `χ₄` is odd. -/
 theorem χ₄_natCast_eq_neg_of_dvd_add {b b' : ℕ} (h : 4 ∣ b + b') : χ₄ b' = -χ₄ b := by
-  rw [natCast_eq_neg_iff_dvd_add.mpr (add_comm b b' ▸ h), χ₄_neg]
+  rw [(CharP.natCast_eq_neg_iff_dvd_add 4).mpr (add_comm b b' ▸ h), χ₄_neg]
 
 /-- If `8 ∣ b + b'`, then `χ₈ b' = χ₈ b`, since `χ₈` is even. -/
 theorem χ₈_natCast_eq_of_dvd_add {b b' : ℕ} (h : 8 ∣ b + b') : χ₈ b' = χ₈ b := by
-  rw [natCast_eq_neg_iff_dvd_add.mpr (add_comm b b' ▸ h), χ₈_neg]
+  rw [(CharP.natCast_eq_neg_iff_dvd_add 8).mpr (add_comm b b' ▸ h), χ₈_neg]
 
 /-- The first supplement at `2 v + 1`: `χ₄ (2 v + 1) = (-1) ^ v`. -/
 theorem χ₄_two_mul_add_one (v : ℕ) : χ₄ ((2 * v + 1 : ℕ) : ZMod 4) = (-1) ^ v := by

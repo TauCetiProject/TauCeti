@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.GradedCochainComplex
+public import TauCeti.Algebra.Homology.ModuleCat.Basic
 public import TauCeti.Algebra.Polynomial.Laurent.Tower
 public import TauCeti.LowDimTopology.Plumbing.Signed.Genus.Basic
 
@@ -57,6 +58,10 @@ when `m` is attained
 `TauCeti.PlumbingCube.latticeCochainAugmentation_injective`): this is Némethi's Lemma 3.1.7, for his
 `m_w = min w`. It raises degrees by `2 m`, matching Némethi's source `T⁺_{2 m}`.
 
+**Degree zero.** No cochains of negative dimension exist, so no coboundary enters degree zero and
+`H⁰` is the module of `0`-cocycles, the cochains of dimension zero killed by `δ_w`
+(`TauCeti.PlumbingCube.latticeZeroCocycles`, `TauCeti.PlumbingCube.latticeCohomologyZeroEquiv`).
+
 **Plumbing graphs.** For a plumbing graph with a characteristic covector `k` and genus decorations
 `g`, Némethi's weights are the genus-corrected cube weights
 `TauCeti.PlumbingGraph.genusCubeWeight` of the integral chain model (§3.2.1): the lattice point `l`
@@ -78,6 +83,10 @@ sublevel set is a finite cube complex: Némethi's finiteness condition (3.1.4)(a
 * `TauCeti.PlumbingCube.latticeCohomology`: its cohomology.
 * `TauCeti.PlumbingCube.latticeCochainGrading`: the homogeneous cochains of degree `n`.
 * `TauCeti.PlumbingCube.latticeCochainAugmentation`: the augmentation `T⁺ → F⁰`.
+* `TauCeti.PlumbingCube.latticeZeroCocycles`: the `0`-cocycles.
+* `TauCeti.PlumbingCube.latticeCohomologyZeroEquiv`: `H⁰` is the module of `0`-cocycles.
+* `TauCeti.PlumbingGraph.genusLatticeCohomologyZeroEquiv`: the same for a plumbing graph, with
+  its class lemma `TauCeti.PlumbingGraph.genusLatticeCohomologyZeroEquiv_moduleCatKerHomologyClass`.
 * `TauCeti.PlumbingGraph.genusLatticeCochainComplex` and
   `TauCeti.PlumbingGraph.genusLatticeCohomology`: the complex and cohomology of a plumbing graph
   with genus decorations.
@@ -85,6 +94,8 @@ sublevel set is a finite cube complex: Némethi's finiteness condition (3.1.4)(a
 ## Main results
 
 * `TauCeti.PlumbingCube.latticeCoboundary_apply_eq_sum`: the face-evaluation formula for `δ_w`.
+* `TauCeti.PlumbingCube.latticeCoboundary_apply_mk_empty`,
+  `TauCeti.PlumbingCube.latticeCoboundary_apply_mk_singleton`: `δ_w` on lattice points and edges.
 * `TauCeti.PlumbingCube.linearCombination_latticeCoboundary`: `δ_w` is dual to the weighted
   boundary.
 * `TauCeti.PlumbingCube.latticeCoboundary_comp_self`: `δ_w ∘ δ_w = 0`.
@@ -241,6 +252,28 @@ theorem latticeCoboundary_apply_eq_sum (w : PlumbingCube V → ℤ) (φ : Plumbi
   simp only [latticeCoboundary_apply, signedWeightedBoundaryOnGenerator_def, map_sum, map_smul,
     map_sub, Finsupp.linearCombination_single]
 
+/-- The coboundary vanishes on lattice points, which have no faces. -/
+@[simp]
+theorem latticeCoboundary_apply_mk_empty (w : PlumbingCube V → ℤ)
+    (φ : PlumbingCube V → TowerPlus R) (x : V → ℤ) : latticeCoboundary R w φ ⟨x, ∅⟩ = 0 := by
+  rw [latticeCoboundary_apply_eq_sum]
+  simp
+
+/-- The value of `δ_w φ` on the edge `[x, x + E_v]`: the value of `φ` on its upper end minus the
+value on its lower end, each multiplied by the power of `U` given by the drop in weight. The sign
+`(-1) ^ 1` of the only direction turns the oriented boundary `[x] - [x + E_v]` around. -/
+theorem latticeCoboundary_apply_mk_singleton (w : PlumbingCube V → ℤ)
+    (φ : PlumbingCube V → TowerPlus R) (x : V → ℤ) (v : V) :
+    latticeCoboundary R w φ ⟨x, {v}⟩ =
+      (X : R[X]) ^ (w ⟨x, {v}⟩ - w ⟨x + Pi.single v 1, ∅⟩).toNat • φ ⟨x + Pi.single v 1, ∅⟩ -
+        (X : R[X]) ^ (w ⟨x, {v}⟩ - w ⟨x, ∅⟩).toNat • φ ⟨x, ∅⟩ := by
+  rw [latticeCoboundary_apply_eq_sum, Finset.sum_eq_single_of_mem ⟨v, Finset.mem_singleton_self v⟩
+    (Finset.mem_attach _ _) fun b _ hb =>
+      absurd (Subtype.ext (Finset.mem_singleton.1 b.property)) hb]
+  simp only [directionIndex_mk, lowerFace_mk, upperFace_mk, Finset.erase_singleton,
+    Finset.filter_true_of_mem fun _ hy => (Finset.mem_singleton.1 hy).le, Finset.card_singleton,
+    pow_one, neg_one_smul, neg_sub]
+
 /-- **The coboundary is dual to the weighted boundary**: evaluating `δ_w φ` on chains is evaluating
 `φ` on their weighted boundary. -/
 theorem linearCombination_latticeCoboundary (w : PlumbingCube V → ℤ)
@@ -314,6 +347,14 @@ theorem latticeCochainComplexXEquiv_d {w : PlumbingCube V → ℤ} (hw : IsFaceM
       latticeCoboundary R w (latticeCochainComplexXEquiv hw q φ) :=
   gradedCochainComplexXEquiv_d q φ
 
+/-- The term of degree `q` of the lattice cochain complex vanishes when no cube has dimension
+`q`. -/
+theorem subsingleton_latticeCochainComplex_X {w : PlumbingCube V → ℤ} (hw : IsFaceMonotone w)
+    {q : ℤ} (hq : ∀ C : PlumbingCube V, (C.dimension : ℤ) ≠ q) :
+    Subsingleton ((latticeCochainComplex R hw).X q) :=
+  subsingleton_gradedCochainComplex_X (eq_bot_iff.2 fun _ hφ =>
+    (Submodule.mem_bot _).2 (funext fun C => mem_latticeCochains_iff.1 hφ C (hq C)))
+
 variable (R) in
 /-- **Némethi's lattice cohomology** `H^q` of a face-monotone weight, an `R[U]`-module. -/
 noncomputable def latticeCohomology {w : PlumbingCube V → ℤ} (hw : IsFaceMonotone w) (q : ℤ) :
@@ -377,6 +418,78 @@ theorem latticeCoboundary_comp_latticeCochainAugmentation {w : PlumbingCube V �
       latticeCochainAugmentation_apply_of_dimension_ne_zero w m t (by omega), smul_zero, smul_zero,
       sub_zero, smul_zero]
 
+/-! ### Cohomology in degree zero -/
+
+variable (R) in
+/-- The **`0`-cocycles** of a weight: the cochains of dimension zero killed by the coboundary. -/
+noncomputable def latticeZeroCocycles (w : PlumbingCube V → ℤ) :
+    Submodule R[X] (PlumbingCube V → TowerPlus R) :=
+  latticeCochains R 0 ⊓ LinearMap.ker (latticeCoboundary R w)
+
+theorem mem_latticeZeroCocycles_iff {w : PlumbingCube V → ℤ} {φ : PlumbingCube V → TowerPlus R} :
+    φ ∈ latticeZeroCocycles R w ↔ φ ∈ latticeCochains R 0 ∧ latticeCoboundary R w φ = 0 :=
+  Iff.rfl
+
+/-- The cochains of dimension zero killed by the differential of the cochain complex, read as
+`0`-cocycles. -/
+private noncomputable def latticeKerToZeroCocycles {w : PlumbingCube V → ℤ}
+    (hw : IsFaceMonotone w) :
+    LinearMap.ker ((latticeCochainComplex R hw).d 0 1).hom →ₗ[R[X]] latticeZeroCocycles R w where
+  toFun z := ⟨(latticeCochainComplexXEquiv hw 0 z.val : PlumbingCube V → TowerPlus R),
+    (latticeCochainComplexXEquiv hw 0 z.val).property, by
+    exact (gradedCochainComplex_d_eq_zero_iff (zero_add 1) z.val).1 z.property⟩
+  map_add' _ _ := Subtype.ext (by simp)
+  map_smul' _ _ := Subtype.ext (by simp)
+
+private theorem coe_latticeKerToZeroCocycles {w : PlumbingCube V → ℤ} (hw : IsFaceMonotone w)
+    (z : LinearMap.ker ((latticeCochainComplex R hw).d 0 1).hom) :
+    (latticeKerToZeroCocycles hw z : PlumbingCube V → TowerPlus R) =
+      (latticeCochainComplexXEquiv hw 0 z.val : PlumbingCube V → TowerPlus R) :=
+  rfl
+
+/-- **The cohomology in degree zero is the module of `0`-cocycles**: no cochains of negative
+dimension enter, so no `0`-cocycle is a coboundary but zero. The class of a cocycle `z` of the
+cochain complex goes to `z` itself
+(`TauCeti.PlumbingCube.latticeCohomologyZeroEquiv_moduleCatKerHomologyClass`). -/
+noncomputable def latticeCohomologyZeroEquiv {w : PlumbingCube V → ℤ} (hw : IsFaceMonotone w) :
+    latticeCohomology R hw 0 ≃ₗ[R[X]] latticeZeroCocycles R w :=
+  (latticeCochainComplex R hw).homologyLinearEquivOfSurjective (by simp) (p := -1) (by simp)
+    (latticeKerToZeroCocycles hw)
+    (fun φ => by
+      let x : latticeCochains R 0 := ⟨(φ : PlumbingCube V → TowerPlus R), φ.property.left⟩
+      refine ⟨⟨(latticeCochainComplexXEquiv hw 0).symm x, ?_⟩, Subtype.ext ?_⟩
+      · refine LinearMap.mem_ker.2 ((gradedCochainComplex_d_eq_zero_iff (zero_add 1) _).2 ?_)
+        exact (congrArg (latticeCoboundary R w) (congrArg Subtype.val
+          ((latticeCochainComplexXEquiv hw 0).apply_symm_apply x))).trans
+          (LinearMap.mem_ker.1 φ.property.2)
+      · rw [coe_latticeKerToZeroCocycles, LinearEquiv.apply_symm_apply])
+    (fun z => by
+      have := subsingleton_latticeCochainComplex_X (R := R) hw (q := -1) fun C => by omega
+      rw [(latticeCochainComplex R hw).range_d_eq_bot_of_forall_eq_zero (n := 0) (p := -1)
+          fun y => Subsingleton.elim y 0, Submodule.mem_bot]
+      constructor
+      · intro h
+        have h' := congrArg Subtype.val h
+        rw [coe_latticeKerToZeroCocycles, ZeroMemClass.coe_zero] at h'
+        exact (latticeCochainComplexXEquiv hw 0).map_eq_zero_iff.1 (Subtype.ext h')
+      · intro h
+        have hz : z = 0 := Subtype.ext h
+        rw [hz, map_zero])
+
+/-- The identification of the cohomology in degree zero with the `0`-cocycles sends the class of a
+cocycle of the cochain complex to that cocycle. -/
+theorem latticeCohomologyZeroEquiv_moduleCatKerHomologyClass {w : PlumbingCube V → ℤ}
+    (hw : IsFaceMonotone w) (z : LinearMap.ker ((latticeCochainComplex R hw).d 0 1).hom) :
+    (latticeCohomologyZeroEquiv hw (eqToHom (latticeCohomology_def hw 0).symm
+        ((latticeCochainComplex R hw).moduleCatKerHomologyClass (by simp) z)) :
+          PlumbingCube V → TowerPlus R) =
+      (latticeCochainComplexXEquiv hw 0 z.val : PlumbingCube V → TowerPlus R) := by
+  rw [latticeCohomologyZeroEquiv]
+  -- The cohomology is the homology of the complex by definition, so `eqToHom` is the identity.
+  exact congrArg Subtype.val
+    ((latticeCochainComplex R hw).homologyLinearEquivOfSurjective_moduleCatKerHomologyClass
+      _ _ _ _ _ z)
+
 end PlumbingCube
 
 /-! ### Plumbing graphs with genus decorations -/
@@ -407,6 +520,33 @@ theorem genusLatticeCochainComplex_def :
 theorem genusLatticeCohomology_def (q : ℤ) :
     P.genusLatticeCohomology k g R q = (P.genusLatticeCochainComplex k g R).homology q :=
   (rfl)
+
+/-- **Némethi's `H⁰(Γ, k)` is the module of `0`-cocycles** of the genus-corrected weights. -/
+noncomputable def genusLatticeCohomologyZeroEquiv :
+    P.genusLatticeCohomology k g R 0 ≃ₗ[R[X]]
+      PlumbingCube.latticeZeroCocycles R (P.genusCubeWeight k g) :=
+  PlumbingCube.latticeCohomologyZeroEquiv (P.isFaceMonotone_genusCubeWeight k g)
+
+/-- The identification of Némethi's `H⁰(Γ, k)` with the `0`-cocycles sends the class of a cocycle
+of the cochain complex (`TauCeti.PlumbingGraph.genusLatticeCochainComplex_def`) to that cocycle. -/
+theorem genusLatticeCohomologyZeroEquiv_moduleCatKerHomologyClass
+    (z : LinearMap.ker
+      ((PlumbingCube.latticeCochainComplex R (P.isFaceMonotone_genusCubeWeight k g)).d 0 1).hom) :
+    (P.genusLatticeCohomologyZeroEquiv k g R
+        (eqToHom (X := (PlumbingCube.latticeCochainComplex R
+            (P.isFaceMonotone_genusCubeWeight k g)).homology 0)
+          (Y := P.genusLatticeCohomology k g R 0)
+          (by rw [genusLatticeCohomology_def, genusLatticeCochainComplex_def])
+          ((PlumbingCube.latticeCochainComplex R
+            (P.isFaceMonotone_genusCubeWeight k g)).moduleCatKerHomologyClass (by simp) z)) :
+          PlumbingCube V → TowerPlus R) =
+      (PlumbingCube.latticeCochainComplexXEquiv (P.isFaceMonotone_genusCubeWeight k g) 0 z.val :
+        PlumbingCube V → TowerPlus R) := by
+  rw [genusLatticeCohomologyZeroEquiv]
+  -- `genusLatticeCohomology` is the cohomology of the genus-corrected weights by definition
+  -- (`genusLatticeCohomology_def`, `genusLatticeCochainComplex_def`), so this `eqToHom` is the one
+  -- of the `PlumbingCube` lemma; its target type cannot be rewritten, as `eqToHom` depends on it.
+  exact PlumbingCube.latticeCohomologyZeroEquiv_moduleCatKerHomologyClass _ z
 
 end PlumbingGraph
 

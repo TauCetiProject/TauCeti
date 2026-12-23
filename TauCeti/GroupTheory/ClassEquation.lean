@@ -7,6 +7,7 @@ module
 
 public import Mathlib.GroupTheory.ClassEquation
 public import TauCeti.Algebra.Group.Conj
+import TauCeti.GroupTheory.Index.Basic
 
 /-!
 # The class equation for a list of nonconjugate elements
@@ -50,6 +51,9 @@ listing elements. Two reductions replace such a listing.
   `List.index_centralizer_eq_of_card_le_sum`: lower bounds on the class sizes of a pairwise
   nonconjugate list that sum to at least the order of the group give the mass criterion, and are
   then the exact class sizes.
+* `TauCeti.sum_inv_natCard_centralizer_out_eq_one`: the reciprocals of the centralizer orders
+  of chosen conjugacy-class representatives sum to one in a division semiring when the group order
+  is invertible; `TauCeti.sum_inv_natCard_centralizer_out_eq_one_rat` is the rational case.
 -/
 
 public section
@@ -134,3 +138,41 @@ theorem index_centralizer_eq_of_card_le_sum [Finite G] (l : List G)
   exact (hlt.trans_le (l.sum_index_centralizer_le_card hl)).not_ge hsum
 
 end List
+
+namespace TauCeti
+
+/-- **The reciprocal-centralizer class equation.** If the group order is invertible in a
+ division semiring, the reciprocals of the centralizer orders of the chosen conjugacy-class
+ representatives of a finite group sum to one. -/
+theorem sum_inv_natCard_centralizer_out_eq_one {k : Type*} [DivisionSemiring k]
+    (G : Type*) [Group G] [Finite G] (hG : IsUnit (Nat.card G : k)) :
+    ∑ᶠ C : ConjClasses G, (Nat.card (Subgroup.centralizer {C.out}) : k)⁻¹ = 1 := by
+  classical
+  let _ := Fintype.ofFinite G
+  let _ := Fintype.ofFinite (ConjClasses G)
+  rw [finsum_eq_sum_of_fintype]
+  calc
+    ∑ C : ConjClasses G, (Nat.card (Subgroup.centralizer {C.out}) : k)⁻¹ =
+        ∑ C : ConjClasses G, (Nat.card G : k)⁻¹ * (C.carrier.ncard : k) := by
+      apply Finset.sum_congr rfl
+      intro C _
+      have hindex : C.carrier.ncard = (Subgroup.centralizer {C.out}).index :=
+        calc
+          C.carrier.ncard = (ConjClasses.mk C.out).carrier.ncard :=
+            congrArg (fun D : ConjClasses G ↦ D.carrier.ncard) (ConjClasses.mk_out C).symm
+          _ = (Subgroup.centralizer {C.out}).index := ConjClasses.ncard_carrier_mk C.out
+      rw [← Subgroup.inv_natCard_mul_index (Subgroup.centralizer {C.out}) hG, ← hindex]
+    _ = (Nat.card G : k)⁻¹ * (∑ C : ConjClasses G, (C.carrier.ncard : k)) := by
+      rw [Finset.mul_sum]
+    _ = 1 := by
+      rw [← Nat.cast_sum, show ∑ C : ConjClasses G, C.carrier.ncard = Nat.card G by
+        simpa [finsum_eq_sum_of_fintype] using Group.sum_card_conj_classes_eq_card G,
+        inv_mul_cancel₀ hG.ne_zero]
+
+/-- The rational reciprocal-centralizer identity, with no separate unit hypothesis. -/
+theorem sum_inv_natCard_centralizer_out_eq_one_rat (G : Type*) [Group G] [Finite G] :
+    ∑ᶠ C : ConjClasses G, (Nat.card (Subgroup.centralizer {C.out}) : ℚ)⁻¹ = 1 := by
+  apply sum_inv_natCard_centralizer_out_eq_one
+  exact isUnit_iff_ne_zero.mpr (by exact_mod_cast Nat.card_pos.ne')
+
+end TauCeti
