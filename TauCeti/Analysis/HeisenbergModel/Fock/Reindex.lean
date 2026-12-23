@@ -9,6 +9,7 @@ public import TauCeti.Analysis.HeisenbergModel.Fock.Basic
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Haar.Basic
 public import TauCeti.Analysis.Matrix.SkewAdjoint
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Haar.Reindex
+import TauCeti.Topology.Algebra.ContinuousMulEquiv
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Reindex
 
 /-!
@@ -59,8 +60,9 @@ noncomputable def reindexUnitaryGroup (ε : ι → ℤˣ) (e : m ≃ ι) :
     unitaryGroup ε ≃ₜ* unitaryGroup (ε ∘ e) :=
   (unitaryGroupOf.reindexContinuousMulEquiv e.symm (signMatrix ε)).trans <|
     (ContinuousMulEquiv.refl (GL m ℂ)).ofSubgroups _ _ <| by
-      rw [unitaryGroup, signMatrix_comp_equiv, Equiv.symm_symm]
-      exact Subgroup.map_id _
+      have hid : (ContinuousMulEquiv.refl (GL m ℂ)).toMulEquiv.toMonoidHom = MonoidHom.id _ :=
+        ContinuousMulEquiv.toMonoidHom_refl
+      rw [hid, Subgroup.map_id, unitaryGroup, signMatrix_comp_equiv, Equiv.symm_symm]
 
 /-- The matrix of the renumbered element of `U(ε)`. -/
 @[simp]
