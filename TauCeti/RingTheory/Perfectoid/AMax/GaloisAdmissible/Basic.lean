@@ -5,42 +5,45 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Perfectoid.AMax.Galois
-public import TauCeti.RingTheory.Perfectoid.AMax.AwayPeriod.Action
 public import TauCeti.RepresentationTheory.PeriodRing.Filter.Basic
-public import TauCeti.RingTheory.WittVector.PadicInt
+public import TauCeti.RingTheory.Perfectoid.AMax.AwayPeriod.Action
+public import TauCeti.RingTheory.Perfectoid.AMax.Galois
 public import TauCeti.RingTheory.Perfectoid.Cyclotomic.RootSystem
+public import TauCeti.RingTheory.WittVector.PadicInt
 
 /-!
-# Crystalline representations through `B_max`
+# `B_max`-admissible representations of groups over `Gal(ℚ_ℓᵃˡᵍ/ℚ_ℓ)`
 
 Let `ℓ` be a prime, `B_max = B⁺_max[1/t]` Colmez's period ring of `𝓞_ℂ_ℓ` for a chosen compatible
 system of primitive `ℓ`-power roots of unity (`TauCeti.Perfectoid.BMaxAwayPeriod`), with its action
 of `Gal(ℚ_ℓᵃˡᵍ/ℚ_ℓ)` and its Frobenius `φ`. Let `ρ` be a representation of a group `Γ` on a
 `ℤ_ℓ`-module `V`, read in `Gal(ℚ_ℓᵃˡᵍ/ℚ_ℓ)` through `j : Γ →* Gal(ℚ_ℓᵃˡᵍ/ℚ_ℓ)`. This file defines
-the crystalline conditions on `ρ` that the local conditions on Galois representations of number
-fields use.
+the admissibility conditions on `ρ` over `B_max` that the local conditions on Galois
+representations of number fields use.
+
+These conditions are auxiliary: crystalline representations are defined with `B_cris`, and are not
+defined here. For the restriction of a finite-dimensional representation to the Galois group of a
+finite extension of `ℚ_ℓ`, `B_max`-admissibility characterises them, because
+`φ (B_max) ⊆ B_cris ⊆ B_max`; this comparison is not proved here.
 
 ## Main definitions
 
-* `TauCeti.GaloisRep.IsCrystalline j ρ`: the periods of `ρ`, the elements of `B_max ⊗ V` fixed by
-  every `j g ⊗ ρ g`, span `B_max ⊗ V` over `B_max`; stated as surjectivity of
+* `TauCeti.GaloisRep.IsMaxAdmissible j ρ`: the periods of `ρ`, the elements of `B_max ⊗ V` fixed
+  by every `j g ⊗ ρ g`, span `B_max ⊗ V` over `B_max`; stated as surjectivity of
   `Representation.periodComparison`.
 * `TauCeti.GaloisRep.potentialPeriods j ρ`: the elements of `B_max ⊗ V` fixed by `j g ⊗ ρ g` for
   all `g` with `j g` near `1`, that is, `Representation.periodInvariantsFilter` along the preimage
   of the neighbourhoods of `1`.
-* `TauCeti.GaloisRep.IsPotentiallyCrystalline j ρ`: the potential periods span `B_max ⊗ V`.
+* `TauCeti.GaloisRep.IsPotentiallyMaxAdmissible j ρ`: the potential periods span `B_max ⊗ V`.
 * `TauCeti.GaloisRep.IsWeilPair ℓ s m`: `s⁻¹` is a Frobenius element for `ℓ ^ m`.
-* `TauCeti.GaloisRep.linearFrob j ρ s m`: a chosen `B_max`-linear endomorphism of `B_max ⊗ V`
-  that agrees with `φ ^ m (j s) ⊗ ρ s` on the potential periods.
-* `TauCeti.GaloisRep.IsKilledBy j ρ s m P`: `ρ` is potentially crystalline and `P` vanishes at
-  `linearFrob j ρ s m`.
+
+The single finite extension of `ℚ_ℓ` over which a potentially `B_max`-admissible representation is
+`B_max`-admissible is in `TauCeti.RingTheory.Perfectoid.AMax.GaloisAdmissible.FiniteExtension`.
 
 ## References
 
-Adapted from `New.Period.IsCrystalline`, `New.Period.IsPotentiallyCrystalline`, `New.Period.Dpcris`,
-`New.Period.IsWeilPair`, `New.Period.linearFrob`, `New.Period.coeffEnd` and
-`New.Period.IsKilledBy` in `src/Lib/PadicHodge/Crystalline/Basic.lean` of
+Adapted from `New.Period.IsCrystalline`, `New.Period.IsPotentiallyCrystalline`, `New.Period.Dpcris`
+and `New.Period.IsWeilPair` in `src/Lib/PadicHodge/Crystalline/Basic.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
 descended from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC). There `Γ`
 carries a class `OverGp` with the map `j`; here `j` is an argument, and `B_max` is main's
@@ -97,11 +100,11 @@ theorem smulCommClass_bMaxAction (j : Γ →* (PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] 
     change bMaxGaloisAction ℓ (j g) (c • x) = c • bMaxGaloisAction ℓ (j g) x
     rw [h, h, map_mul, bMaxGaloisAction, BMaxAwayPeriod.mapMonoidHom_algebraMap_padicInt]⟩
 
-/-- `ρ`, read in `Gal(ℚ_ℓᵃˡᵍ/ℚ_ℓ)` through `j`, is **crystalline**: the `B_max`-periods of `ρ`, the
-elements of `B_max ⊗ V` fixed by every `j g ⊗ ρ g`, span `B_max ⊗ V` over `B_max`, that is, the
-comparison map of `ρ` for `B_max` is surjective. -/
-def IsCrystalline (j : Γ →* (PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ)) (ρ : Representation ℤ_[ℓ] Γ V) :
-    Prop :=
+/-- `ρ`, read in `Gal(ℚ_ℓᵃˡᵍ/ℚ_ℓ)` through `j`, is **`B_max`-admissible**: the
+`B_max`-periods of `ρ`, the elements of `B_max ⊗ V` fixed by every `j g ⊗ ρ g`, span `B_max ⊗ V`
+over `B_max`, that is, the comparison map of `ρ` for `B_max` is surjective. -/
+def IsMaxAdmissible (j : Γ →* (PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ))
+    (ρ : Representation ℤ_[ℓ] Γ V) : Prop :=
   letI := bMaxAction j
   haveI := smulCommClass_bMaxAction j
   Function.Surjective (ρ.periodComparison (BMax ℓ) ℤ_[ℓ])
@@ -166,37 +169,38 @@ theorem mem_potentialPeriods_iff {j : Γ →* (PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] 
   have := smulCommClass_bMaxAction j
   exact ρ.mem_periodInvariantsFilter_iff _
 
-/-- `ρ` is **potentially crystalline**: its potential periods span `B_max ⊗ V` over `B_max`, that
-is, the comparison map of `ρ` for `B_max` along the `g` with `j g` near `1` is surjective. -/
-def IsPotentiallyCrystalline (j : Γ →* (PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ))
+/-- `ρ` is **potentially `B_max`-admissible**: its potential periods span `B_max ⊗ V` over
+`B_max`, that is, the comparison map of `ρ` for `B_max` along the `g` with `j g` near `1` is
+surjective. -/
+def IsPotentiallyMaxAdmissible (j : Γ →* (PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ))
     (ρ : Representation ℤ_[ℓ] Γ V) : Prop :=
   letI := bMaxAction j
   haveI := smulCommClass_bMaxAction j
   Function.Surjective (ρ.periodComparisonFilter (BMax ℓ) ℤ_[ℓ] ((𝓝 1).comap j))
 
-/-- `ρ` is potentially crystalline if and only if its potential periods span `B_max ⊗ V`. -/
-theorem isPotentiallyCrystalline_iff_span_eq_top
+/-- `ρ` is potentially `B_max`-admissible if and only if its potential periods span `B_max ⊗ V`. -/
+theorem isPotentiallyMaxAdmissible_iff_span_eq_top
     {j : Γ →* (PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ)} {ρ : Representation ℤ_[ℓ] Γ V} :
-    IsPotentiallyCrystalline j ρ ↔
+    IsPotentiallyMaxAdmissible j ρ ↔
       Submodule.span (BMax ℓ) (potentialPeriods j ρ : Set (BMax ℓ ⊗[ℤ_[ℓ]] V)) = ⊤ :=
   letI := bMaxAction j
   haveI := smulCommClass_bMaxAction j
   ρ.periodComparisonFilter_surjective_iff_span_eq_top _
 
-/-- A crystalline representation is potentially crystalline. -/
-theorem IsCrystalline.isPotentiallyCrystalline
+/-- A `B_max`-admissible representation is potentially `B_max`-admissible. -/
+theorem IsMaxAdmissible.isPotentiallyMaxAdmissible
     {j : Γ →* (PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ)} {ρ : Representation ℤ_[ℓ] Γ V}
-    (h : IsCrystalline j ρ) : IsPotentiallyCrystalline j ρ :=
+    (h : IsMaxAdmissible j ρ) : IsPotentiallyMaxAdmissible j ρ :=
   letI := bMaxAction j
   haveI := smulCommClass_bMaxAction j
   ρ.periodComparisonFilter_surjective_of_periodComparison_surjective _ h
 
-/-- The trivial representation is crystalline: the `1 ⊗ v` are periods, and they span. -/
-theorem isCrystalline_trivial (j : Γ →* (PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ)) :
-    IsCrystalline j (Representation.trivial ℤ_[ℓ] Γ V) := by
+/-- The trivial representation is `B_max`-admissible: the `1 ⊗ v` are periods, and they span. -/
+theorem isMaxAdmissible_trivial (j : Γ →* (PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ)) :
+    IsMaxAdmissible j (Representation.trivial ℤ_[ℓ] Γ V) := by
   let := bMaxAction j
   have := smulCommClass_bMaxAction j
-  unfold IsCrystalline
+  unfold IsMaxAdmissible
   rw [← LinearMap.range_eq_top, Representation.range_periodComparison, eq_top_iff]
   rintro x -
   induction x using TensorProduct.inductionOn with
@@ -211,27 +215,22 @@ theorem isCrystalline_trivial (j : Γ →* (PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] Pad
     rwa [TensorProduct.smul_tmul', smul_eq_mul, mul_one] at this
   | add x y hx hy => exact add_mem hx hy
 
-/-- The **linear Frobenius** of `(s, m)`: a chosen `B_max`-linear endomorphism of `B_max ⊗ V` that
-agrees with `φ ^ m (j s) ⊗ ρ s` on the potential periods, if there is one. There is at most one when
-`ρ` is potentially crystalline. -/
-def linearFrob (j : Γ →* (PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ)) (ρ : Representation ℤ_[ℓ] Γ V)
-    (s : Γ) (m : ℕ) : Module.End (BMax ℓ) (BMax ℓ ⊗[ℤ_[ℓ]] V) :=
-  Classical.epsilon fun β : Module.End (BMax ℓ) (BMax ℓ ⊗[ℤ_[ℓ]] V) ↦
-    ∀ d ∈ potentialPeriods j ρ, β d =
-      TensorProduct.map (frobGal ℓ m (j s)).toLinearMap (ρ s) d
-
-variable {R : Type*} [CommRing R] [Algebra ℤ_[ℓ] R] [Module R V] [IsScalarTower ℤ_[ℓ] R V]
-
-variable (ℓ V) in
-/-- The coefficient action of `R` on `B_max ⊗ V`, through `V`. -/
-def coeffEnd : R →+* Module.End (BMax ℓ) (BMax ℓ ⊗[ℤ_[ℓ]] V) :=
-  (Module.End.baseChangeHom ℤ_[ℓ] (BMax ℓ) V).toRingHom.comp
-    (Algebra.lsmul ℤ_[ℓ] ℤ_[ℓ] V).toRingHom
-
-/-- The polynomial `P` over `R` **kills** `(s, m)`: `ρ` is potentially crystalline and `P`,
-evaluated at the linear Frobenius with coefficients acting through `V`, vanishes on `B_max ⊗ V`. -/
-def IsKilledBy (j : Γ →* (PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ)) (ρ : Representation ℤ_[ℓ] Γ V)
-    (s : Γ) (m : ℕ) (P : Polynomial R) : Prop :=
-  IsPotentiallyCrystalline j ρ ∧ P.eval₂ (coeffEnd ℓ V) (linearFrob j ρ s m) = 0
+/-- `ρ` is `B_max`-admissible if and only if the elements of `B_max ⊗ V` fixed by every
+`j g ⊗ ρ g` span it. -/
+theorem isMaxAdmissible_iff_span_eq_top
+    {j : Γ →* (PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ)} {ρ : Representation ℤ_[ℓ] Γ V} :
+    IsMaxAdmissible j ρ ↔
+      Submodule.span (BMax ℓ) {x : BMax ℓ ⊗[ℤ_[ℓ]] V |
+        ∀ g, TensorProduct.map (frobGal ℓ 0 (j g)).toLinearMap (ρ g) x = x} = ⊤ := by
+  let := bMaxAction j
+  have := smulCommClass_bMaxAction j
+  have h : {x : BMax ℓ ⊗[ℤ_[ℓ]] V |
+      ∀ g, TensorProduct.map (frobGal ℓ 0 (j g)).toLinearMap (ρ g) x = x} =
+        (ρ.periodInvariants (BMax ℓ) ℤ_[ℓ] : Set (BMax ℓ ⊗[ℤ_[ℓ]] V)) := by
+    ext x
+    simp only [← periodAction_bMaxAction_apply, SetLike.mem_coe, Set.mem_ofPred_eq,
+      Representation.mem_periodInvariants_iff]
+  unfold IsMaxAdmissible
+  rw [← LinearMap.range_eq_top, Representation.range_periodComparison, h]
 
 end TauCeti.GaloisRep
