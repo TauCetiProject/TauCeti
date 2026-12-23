@@ -104,9 +104,11 @@ two-cochain trivializing `c`. -/
 instance : One (TwistingCocycle I R) where
   one := { ω _ _ _ := 1, cocycle _ _ _ _ := by simp, ω_zero _ _ := rfl }
 
-/-- The trivial twisting cocycle has constant value `1`. -/
+/-- The trivial twisting cocycle has constant value `1`. It is stated unapplied, so that `simp`
+also rewrites `(1 : TwistingCocycle I R).ω` where it occurs unapplied, for instance in
+`CategoryTheory.GradedObject.Monoidal.twistedAssociator_one`. -/
 @[simp]
-lemma one_ω (i₁ i₂ i₃ : I) : (1 : TwistingCocycle I R).ω i₁ i₂ i₃ = 1 :=
+lemma one_ω : (1 : TwistingCocycle I R).ω = fun _ _ _ ↦ 1 :=
   (rfl)
 
 end TwistingCocycle

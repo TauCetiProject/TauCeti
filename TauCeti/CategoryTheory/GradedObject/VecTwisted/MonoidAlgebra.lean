@@ -41,7 +41,7 @@ trivial cocycle to the pulled back one, that is a monoidal structure on the iden
   homogeneous multiplications `e_a ⊗ e_b ↦ ψ(a, b) e_{a + b}` and its unit `1 ↦ e_0`.
 * `TauCeti.VecTwisted.monObjMonoidAlgebraObj ψ`: the monoid object structure on
   `monoidAlgebraObj f` in `c`-twisted graded modules.
-* `TauCeti.VecTwisted.monoidAlgebra c f` and `TauCeti.VecTwisted.twistedMonoidAlgebra ψ`: for `K`
+* `TauCeti.VecTwisted.monoidAlgebra c f` and `TauCeti.VecTwisted.monMonoidAlgebra ψ`: for `K`
   finite, `monoidAlgebraObj f` as an object of `Vec^ω_G`, and the resulting monoid object of
   `Vec^ω_G`.
 
@@ -49,9 +49,9 @@ trivial cocycle to the pulled back one, that is a monoidal structure on the iden
 
 * `TauCeti.VecTwisted.monoidAlgebraMul_assoc`: the twisted associativity law, which is the
   trivialization equation for `ψ`.
-* `TauCeti.VecTwisted.ιTensorObj_mul_twistedMonoidAlgebra` and
-  `TauCeti.VecTwisted.one_twistedMonoidAlgebra_zero`: the multiplication and unit of
-  `twistedMonoidAlgebra ψ` on homogeneous components.
+* `TauCeti.VecTwisted.ιTensorObj_mul_monMonoidAlgebra` and
+  `TauCeti.VecTwisted.one_monMonoidAlgebra_zero`: the multiplication and unit of
+  `monMonoidAlgebra ψ` on homogeneous components.
 
 ## Implementation notes
 
@@ -95,7 +95,7 @@ abbrev monoidAlgebraObj : GradedObject (Additive G) (ModuleCat.{u} R) :=
 /-- Transport between components of `monoidAlgebraObj f` along an equality of degrees keeps the
 basis vectors. -/
 @[simp]
-lemma eqToHom_single {n m : Additive G} (h : n = m) (k : {k : K // f k = n})
+lemma eqToHom_monoidAlgebraObj_single {n m : Additive G} (h : n = m) (k : {k : K // f k = n})
     (r : R) :
     (eqToHom (congrArg (monoidAlgebraObj (R := R) f) h)).hom (Finsupp.single k r) =
       Finsupp.single ⟨k.val, k.property.trans h⟩ r := by
@@ -141,10 +141,9 @@ lemma monoidAlgebraMul_single_tmul_single {i j : Additive G}
     (monoidAlgebraMul ψ i j).hom (Finsupp.single a r ⊗ₜ Finsupp.single b s) =
       Finsupp.single ⟨a.val + b.val, by rw [map_add, a.property, b.property]⟩
         ((ψ.u a b : R) * (r * s)) := by
-  -- The underlying linear map of `ModuleCat.ofHom φ` is `φ`.
-  change (Finsupp.linearCombination R _ ∘ₗ (finsuppTensorFinsupp' R _ _).toLinearMap)
-    (Finsupp.single a r ⊗ₜ Finsupp.single b s) = _
-  simp [finsuppTensorFinsupp'_single_tmul_single, mul_comm]
+  rw [monoidAlgebraMul, ModuleCat.hom_ofHom, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    finsuppTensorFinsupp'_single_tmul_single]
+  simp [mul_comm]
 
 /-- The left unit law of the twisted monoid algebra: `e_0 e_b = e_b`. -/
 lemma monoidAlgebraOne_whiskerRight_monoidAlgebraMul (n : Additive G) :
@@ -160,7 +159,7 @@ lemma monoidAlgebraOne_whiskerRight_monoidAlgebraMul (n : Additive G) :
     rw [ModuleCat.MonoidalCategory.whiskerRight_apply,
       ModuleCat.MonoidalCategory.leftUnitor_hom_apply, monoidAlgebraOne_apply,
       monoidAlgebraMul_single_tmul_single, Finsupp.smul_single,
-      eqToHom_single _ (zero_add n).symm]
+      eqToHom_monoidAlgebraObj_single _ (zero_add n).symm]
     simp
 
 /-- The right unit law of the twisted monoid algebra: `e_a e_0 = e_a`. -/
@@ -177,7 +176,7 @@ lemma monoidAlgebraObj_whiskerLeft_monoidAlgebraMul (n : Additive G) :
     rw [ModuleCat.MonoidalCategory.whiskerLeft_apply,
       ModuleCat.MonoidalCategory.rightUnitor_hom_apply, monoidAlgebraOne_apply,
       monoidAlgebraMul_single_tmul_single, Finsupp.smul_single,
-      eqToHom_single _ (add_zero n).symm]
+      eqToHom_monoidAlgebraObj_single _ (add_zero n).symm]
     simp [mul_comm]
 
 /-- The associativity law of the twisted monoid algebra, twisted by `ω`:
@@ -212,7 +211,7 @@ lemma monoidAlgebraMul_assoc (i j k : Additive G) :
     rw [ModuleCat.MonoidalCategory.whiskerRight_apply, monoidAlgebraMul_single_tmul_single,
       monoidAlgebraMul_single_tmul_single, ModuleCat.MonoidalCategory.associator_hom_apply,
       ModuleCat.MonoidalCategory.whiskerLeft_apply, monoidAlgebraMul_single_tmul_single,
-      monoidAlgebraMul_single_tmul_single, eqToHom_single _ (add_assoc _ _ _).symm]
+      monoidAlgebraMul_single_tmul_single, eqToHom_monoidAlgebraObj_single _ (add_assoc _ _ _).symm]
     simp only [Finsupp.smul_single, smul_eq_mul]
     congr 1
     · exact Subtype.ext (add_assoc a b d)
@@ -266,49 +265,52 @@ monoid object of `Vec^ω_G`: the object `⊕_k δ_{f k}` with multiplication
 `K = Additive H` and `f = H.subtype.toAdditive`, it is the algebra `A(H, ψ)`. -/
 -- Expose the underlying object `monoidAlgebra c f`, as for `monoidAlgebra`.
 @[expose]
-def twistedMonoidAlgebra : Mon (VecTwisted R G c) :=
+def monMonoidAlgebra : Mon (VecTwisted R G c) :=
   letI : MonObj ((forget c).obj (monoidAlgebra c f)) := monObjMonoidAlgebraObj ψ
   { X := monoidAlgebra c f
     mon := (objects R G c).fullyFaithfulι.monObj (monoidAlgebra c f) }
 
-/-- The underlying object of `twistedMonoidAlgebra ψ` is `monoidAlgebra c f`. -/
+/-- The underlying object of `monMonoidAlgebra ψ` is `monoidAlgebra c f`. -/
 @[simp]
-lemma twistedMonoidAlgebra_X : (twistedMonoidAlgebra ψ).X = monoidAlgebra c f :=
+lemma monMonoidAlgebra_X : (monMonoidAlgebra ψ).X = monoidAlgebra c f :=
   (rfl)
 
-/-- The multiplication of `twistedMonoidAlgebra ψ` is assembled from the homogeneous
+/-- The multiplication of `monMonoidAlgebra ψ` is assembled from the homogeneous
 multiplications `monoidAlgebraMul ψ`. -/
-lemma mul_twistedMonoidAlgebra_hom :
-    μ[(twistedMonoidAlgebra ψ).X].hom =
-      Monoidal.mulOfHomogeneous (monoidAlgebraObj f) (monoidAlgebraMul ψ) :=
-  -- The multiplication is the preimage under the inclusion of `Vec^ω_G` of its comultiplicator,
-  -- which is the identity (`ObjectProperty.ι_δ`), followed by the multiplication of graded modules.
-  Category.id_comp _
+lemma mul_monMonoidAlgebra_hom :
+    μ[(monMonoidAlgebra ψ).X].hom =
+      Monoidal.mulOfHomogeneous (monoidAlgebraObj f) (monoidAlgebraMul ψ) := by
+  rw [← ObjectProperty.ι_map]
+  refine ((objects R G c).fullyFaithfulι.map_preimage _).trans ?_
+  rw [ObjectProperty.ι_δ, Category.id_comp]
+  exact TwistedGradedObject.mul_monObjOfHomogeneous ..
 
-/-- The unit of `twistedMonoidAlgebra ψ` is `monoidAlgebraOne f` in degree zero. -/
-lemma one_twistedMonoidAlgebra_hom :
-    η[(twistedMonoidAlgebra ψ).X].hom = Monoidal.oneOfDegreeZero (monoidAlgebraObj f)
-      (monoidAlgebraOne f) :=
-  -- As for `mul_twistedMonoidAlgebra_hom`, with `ObjectProperty.ι_η`.
-  Category.id_comp _
+/-- The unit of `monMonoidAlgebra ψ` is `monoidAlgebraOne f` in degree zero. -/
+lemma one_monMonoidAlgebra_hom :
+    η[(monMonoidAlgebra ψ).X].hom = Monoidal.oneOfDegreeZero (monoidAlgebraObj f)
+      (monoidAlgebraOne f) := by
+  rw [← ObjectProperty.ι_map]
+  refine ((objects R G c).fullyFaithfulι.map_preimage _).trans ?_
+  rw [ObjectProperty.ι_η, Category.id_comp]
+  exact TwistedGradedObject.one_monObjOfHomogeneous ..
 
 /-- On the summand of bidegree `(i, j)` of the degree `n` component of the tensor square, the
-multiplication of `twistedMonoidAlgebra ψ` is `monoidAlgebraMul ψ i j`, transported along
+multiplication of `monMonoidAlgebra ψ` is `monoidAlgebraMul ψ i j`, transported along
 `i + j = n`. -/
 @[simp, reassoc]
-lemma ιTensorObj_mul_twistedMonoidAlgebra (i j n : Additive G) (h : i + j = n) :
+lemma ιTensorObj_mul_monMonoidAlgebra (i j n : Additive G) (h : i + j = n) :
     Monoidal.ιTensorObj (monoidAlgebraObj f) (monoidAlgebraObj f) i j n h ≫
-        μ[(twistedMonoidAlgebra ψ).X].hom n =
+        μ[(monMonoidAlgebra ψ).X].hom n =
       monoidAlgebraMul ψ i j ≫ eqToHom (congrArg (monoidAlgebraObj (R := R) f) h) := by
-  rw [mul_twistedMonoidAlgebra_hom]
+  rw [mul_monMonoidAlgebra_hom]
   exact Monoidal.ιTensorObj_mulOfHomogeneous _ _ i j n h
 
-/-- In degree zero, the unit of `twistedMonoidAlgebra ψ` is `monoidAlgebraOne f`, up to the
+/-- In degree zero, the unit of `monMonoidAlgebra ψ` is `monoidAlgebraOne f`, up to the
 identification of the degree zero component of the tensor unit with `R`. -/
 @[simp]
-lemma one_twistedMonoidAlgebra_zero :
-    η[(twistedMonoidAlgebra ψ).X].hom 0 = Monoidal.tensorUnit₀.hom ≫ monoidAlgebraOne f := by
-  rw [one_twistedMonoidAlgebra_hom]
+lemma one_monMonoidAlgebra_zero :
+    η[(monMonoidAlgebra ψ).X].hom 0 = Monoidal.tensorUnit₀.hom ≫ monoidAlgebraOne f := by
+  rw [one_monMonoidAlgebra_hom]
   exact Monoidal.oneOfDegreeZero_zero _ _
 
 end Algebra
