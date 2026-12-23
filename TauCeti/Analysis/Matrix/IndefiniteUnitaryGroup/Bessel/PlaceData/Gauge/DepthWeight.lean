@@ -225,8 +225,7 @@ private theorem inv_depth_le {φ : (FreeIndex ι m → A) → ℝ≥0∞}
   have h_dual : star (GramSize.splitFrameVec A ϱ κ a) ⬝ᵥ splitGram ϱ T *ᵥ ζ =
       ζ (.inr (.inr a)) := GramSize.star_splitFrameVec_dotProduct_splitGram_mulVec a.is_lt ζ
   rw [h_dual, h_prod, ← h₃, ← h₁, ← h₂]
-  -- both sides are now the same expression up to unfolding `n`, `ω` and `o`
-  rfl
+  simp only [Subgroup.coe_inv, Subgroup.coe_mul]
 
 variable [ContinuousStar A] [PolishSpace A] [BorelSpace A]
 

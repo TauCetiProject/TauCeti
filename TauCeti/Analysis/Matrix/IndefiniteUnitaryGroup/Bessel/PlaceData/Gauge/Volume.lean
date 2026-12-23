@@ -147,7 +147,8 @@ theorem isSolvedOnFloor_floorVolume (hb : b ≤ ϱ) :
   refine isSolvedIn_volume (core_injective.comp h_inj) ?_
   grw [Γ.volume_ofSize_le, ← pow_mul, Fintype.card_fin, mul_comm]
 
-/-- The measure of the quadric `h(v, v) = β` on floor `b` is solved on floor `b`. -/
+/-- The measure of the quadric `h(v, v) = δ⁻¹β` on floor `b`, for skew `β`, is solved on
+floor `b`. -/
 theorem isSolvedOnFloor_floorQuadricMeasure (b : ℕ) (β : skewAdjoint A) :
     Γ.IsSolvedOnFloor b (F.floorQuadricMeasure P ϱ b β) := by
   -- one block of orthonormal coordinates absorbs the equation, by the kernel of the gauge

@@ -91,14 +91,9 @@ theorem floorMassLe_of_frameOrbitPoint {f : unitaryGroupOf (splitGram ϱ T) → 
   obtain ⟨γ, hγ, ν, hν, rfl⟩ := exists_mem_floorFixingSubgroup_mul_mem_unipotentBelow hT hξ
   obtain ⟨Ψ, hΨ_meas, hΨ_int, hΨ_le⟩ := h_chart _ h_box
   have hΦ_inv : ∀ ξ ∈ partialUnitriangularSubgroup ϱ T (b + 1), ∀ z, Φ (ξ * z) = Φ z := by
+    classical
     intro ξ hξ z
-    have h_iff : ξ * z ∈ {z | IsFloorNear F.box (b + 1) z} ↔
-        z ∈ {z | IsFloorNear F.box (b + 1) z} :=
-      isFloorNear_mul_iff hξ
-    dsimp only [Φ]
-    by_cases hz : z ∈ {z | IsFloorNear F.box (b + 1) z}
-    · rw [Set.indicator_of_mem (h_iff.2 hz), Set.indicator_of_mem hz, hf_inv ξ hξ]
-    · rw [Set.indicator_of_notMem (mt h_iff.1 hz), Set.indicator_of_notMem hz]
+    simp only [Φ, Set.indicator_apply, Set.mem_ofPred_eq, isFloorNear_mul_iff hξ, hf_inv ξ hξ]
   calc ∫⁻ σ, Φ (σ * g) ∂F.floorMeasure b
     _ = ∫⁻ σ, Φ (σ * (ν * g)) ∂F.floorMeasure b := by
       -- `H_b` normalises `𝒩_{<b}`, which lies in `Q_{b+1}`
@@ -123,8 +118,9 @@ theorem floorMassLe_of_frameOrbitPoint {f : unitaryGroupOf (splitGram ϱ T) → 
         (hΨ_meas.indicator (Γ.measurableSet_vecsOfSize 7)) (measurable_frameOrbitPoint b)]
     _ ≤ C := (lintegral_indicator_le Ψ _).trans hΨ_int
 
-/-- If the measures of the quadrics of the standard form on the coordinates of floor `b` give mass
-at most `M` to the vectors of size `11`, then the mass of `1` on floor `b` is at most `M`. -/
+/-- Let `h` be the form of floor `b` in the coordinates of `F.floorBasis ϱ b`: hyperbolic pairs plus
+the standard form on `A^ι`. If for every skew `β` the measure of the quadric `h(v, v) = δ⁻¹β` gives
+mass at most `M` to the vectors of size `11`, then the mass of `1` on floor `b` is at most `M`. -/
 theorem floorMassLe_one_of_le {M : ℝ≥0∞}
     (h_mass : ∀ β : skewAdjoint A,
       P.quadricMeasure (hyperbolicGram (FloorPairs ϱ b m) (1 : Matrix ι ι A)) β

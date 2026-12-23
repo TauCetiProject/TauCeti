@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.HyperbolicBasis
 import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 
 /-!
 # The free orthonormal vectors of a hyperbolic basis
@@ -176,10 +177,7 @@ theorem conjTranspose_freeVectors_mulVec_floorBasis_mulVec {b : ℕ}
   have h := congrArg (· *ᵥ x) (F.gram_floorBasis (ϱ := ϱ) (b := b))
   simp only [← mulVec_mulVec] at h
   funext k
-  rw [h_cols, conjTranspose_submatrix,
-    show (F.floorBasis ϱ b)ᴴ.submatrix c id = (F.floorBasis ϱ b)ᴴ.submatrix c (Equiv.refl _) from
-      rfl, submatrix_mulVec_equiv, Equiv.refl_symm, Equiv.coe_refl, Function.comp_id,
-    Function.comp_apply, congrFun h (c k)]
+  rw [h_cols, conjTranspose_submatrix, submatrix_id_mulVec, Function.comp_apply, congrFun h (c k)]
   simp [c, mulVec, dotProduct, Fintype.sum_sum_type, Matrix.one_apply]
 
 end HyperbolicBasis

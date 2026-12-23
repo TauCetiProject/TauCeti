@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.PlaceData.De
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.PlaceData.Gauge.Heisenberg
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Unipotent
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Heisenberg
+import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 import TauCeti.MeasureTheory.Constructions.Polish.Units
 import TauCeti.MeasureTheory.Group.Convolution.LIntegral
 import TauCeti.MeasureTheory.Measure.Haar.DistribChar
@@ -28,6 +29,8 @@ of the isotropic cone, on which a common bound controls the depth of `e_a`.
 
 ## Main results
 
+* `TauCeti.PlaceData.Gauge.lintegral_floorHeisenbergMeasure_depth_pow_le`: **deep vectors are rare**
+  on a section, the integral of a power of the depth over one Heisenberg group.
 * `TauCeti.PlaceData.Gauge.lintegral_invDepthWeight_le`: the integral of the inverse depth weight.
 * `TauCeti.PlaceData.Gauge.lintegral_mul_invDepthWeight_le`: the integral of the inverse depth
   weight against a function that is invariant under `𝒩_{<j}`.
@@ -64,11 +67,12 @@ variable [ContinuousStar A] [PolishSpace A] [BorelSpace A]
 
 namespace Gauge
 
-/-- The depth of `e_a` over a Heisenberg group: for `y` in the box and `ν ∈ 𝒩_{<a}`, the integral
-over `n` of `depth_a^s` at `w_p n ν y`, where this point is near at `a + 1`, is at most the modulus
-of `p_a⁻¹` times a power of the loss. -/
-private theorem lintegral_depth_pow_le (hp : Γ.IsHead (a + 1) p) (hx : x ∈ F.positions)
-    (hy : y ∈ F.box) (hν : ν ∈ unipotentBelow ϱ T a) :
+/-- **Deep vectors are rare on a section.** Let `p` be a head of length `a + 1`, `x` a position, `y`
+in the box and `ν ∈ 𝒩_{<a}`. The integral over the Heisenberg group of floor `a` of `depth_a^s` at
+`z = w_p n ν y` and `z x`, over the `n` for which `z` is near the box at `a + 1`, is at most the
+modulus of `p_a⁻¹` on floor `a` times `Λ^{10⁶ (ϱ + 1)²}`, for `s = volumeExponent ϱ ι m`. -/
+theorem lintegral_floorHeisenbergMeasure_depth_pow_le (hp : Γ.IsHead (a + 1) p)
+    (hx : x ∈ F.positions) (hy : y ∈ F.box) (hν : ν ∈ unipotentBelow ϱ T a) :
     ∫⁻ n, {z | IsFloorNear F.box (a + 1) z}.indicator
         (fun z ↦ F.depth a z x ^ volumeExponent ϱ ι m)
           (splitWeylElement (a + 1) (fun b : Fin ϱ ↦ p b) T * (n * ν) * y)
@@ -77,7 +81,6 @@ private theorem lintegral_depth_pow_le (hp : Γ.IsHead (a + 1) p) (hx : x ∈ F.
   -- the rows of the forms are those of `ν X` at the `e_c`
   let v : Matrix (Fin ϱ) (FreeIndex ι m) A := (⟪ν⟫ * F.freeVectors ϱ).submatrix .inl id
   obtain ⟨φ, hφ⟩ := Γ.exists_isCommonBound y hy x hx v
-  have hφ_meas := hφ.measurable
   have h_depth (n : unitaryGroupOf (splitGram ϱ T)) (hn : n ∈ floorUnipotent ϱ T a) :
       F.depth a (splitWeylElement (a + 1) (fun b : Fin ϱ ↦ p b) T * (n * ν) * y) x ≤
         φ ((F.freeVectors ϱ)ᴴ *ᵥ splitGram ϱ T *ᵥ
@@ -86,17 +89,12 @@ private theorem lintegral_depth_pow_le (hp : Γ.IsHead (a + 1) p) (hx : x ∈ F.
     refine (hφ.depth_le (fun _ hw ↦ (F.mem_commonVectors.1 hw).2) fun w hw b hb ↦ ?_).trans_eq
       (congrArg φ ?_)
     · -- the rows of `v` are the rows `.inl b` of `ν X`
-      have h_row : (((⟪ν⟫ * F.freeVectors ϱ).submatrix Sum.inl (Equiv.refl _)) *ᵥ w) b = 0 :=
-        congrFun (F.mem_commonVectors.1 hw).1 b
-      rw [submatrix_mulVec_equiv, Equiv.refl_symm, Equiv.coe_refl, Function.comp_id,
-        Function.comp_apply] at h_row
-      have h_split : (⟪ν⟫ *ᵥ F.freeVectors ϱ *ᵥ w) (.inl b) = 0 := by
-        rw [mulVec_mulVec]
-        exact h_row
+      have h_row := congrFun (F.mem_commonVectors.1 hw).1 b
+      rw [submatrix_id_mulVec, Function.comp_apply, ← mulVec_mulVec] at h_row
       rw [Subgroup.coe_mul, Units.val_mul, ← mulVec_mulVec,
         splitWeylElement_mulVec_apply_eStar (l := a + 1) _ (Nat.lt_succ_of_lt hb), Subgroup.coe_mul,
-        Units.val_mul, ← mulVec_mulVec, mulVec_apply_inl_of_mem_floorFixingSubgroup hn' hb, h_split,
-        mul_zero]
+        Units.val_mul, ← mulVec_mulVec, mulVec_apply_inl_of_mem_floorFixingSubgroup hn' hb, h_row,
+        Pi.zero_apply, mul_zero]
     · have h_point := frameOrbitPoint_splitWeylElement_mul (T := T) (fun b : Fin ϱ ↦ p b)
         (Nat.lt_succ_self a) (n * ν)
       rw [frameOrbitPoint_def, besselFrame_castSucc] at h_point
@@ -118,7 +116,7 @@ private theorem lintegral_depth_pow_le (hp : Γ.IsHead (a + 1) p) (hx : x ∈ F.
         rw [Set.indicator_of_mem (by simpa using h_size)]
         gcongr
         exact h_depth n hn
-    _ ≤ _ := Γ.lintegral_indicator_floorSectionPoint_le a (hφ_meas.pow_const _) _
+    _ ≤ _ := Γ.lintegral_indicator_floorSectionPoint_le a (hφ.measurable.pow_const _) _
     _ ≤ floorModulus ϱ κ a (p a)⁻¹ * ((Γ.loss : ℝ≥0∞) ^ (20 * (ϱ + 1) + 3) *
           ((Γ.loss : ℝ≥0∞) ^ (99 * (ϱ + 1) * (20 * (ϱ + 1) + 7)) *
             (Γ.loss : ℝ≥0∞) ^ (99 * (ϱ + 1) * (20 * (ϱ + 1) + 5 + 1)))) := by
@@ -146,7 +144,8 @@ private theorem lintegral_invDepthWeight_succ_le (hp : Γ.IsHead (a + 1) p) (hx 
       (fun z ↦ F.depth a z x ^ volumeExponent ϱ ι m)
         (splitWeylElement (a + 1) (fun b : Fin ϱ ↦ p b) T * (n * ν) * y) :=
     (Measurable.indicator (by fun_prop) h_near_meas).comp (by fun_prop)
-  grw [← Γ.lintegral_depth_pow_le a hp hx hy hν, ← lintegral_const_mul _ h_meas]
+  grw [← Γ.lintegral_floorHeisenbergMeasure_depth_pow_le a hp hx hy hν,
+    ← lintegral_const_mul _ h_meas]
   refine lintegral_mono_ae ((P.ae_floorHeisenbergMeasure_mem_floorUnipotent hT a).mono
     fun n hn ↦ ?_)
   set r := (splitWeylElement a (fun b : Fin ϱ ↦ p b) T)⁻¹ *
