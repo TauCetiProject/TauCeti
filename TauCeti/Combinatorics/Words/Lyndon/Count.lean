@@ -115,18 +115,34 @@ theorem lyndonRotationEquiv_apply {n : ℕ} (hn : n ≠ 0)
     lyndonRotationEquiv hn p = lyndonRotation n p :=
   (rfl)
 
+/-- Words of length `n` correspond to their tuples of letters `Fin n → β`, with inverse
+`List.ofFn`. -/
+private def lengthEqEquivFun {β : Type*} (n : ℕ) : {w : List β // w.length = n} ≃ (Fin n → β) where
+  toFun w i := w.val[i.val]'(i.isLt.trans_eq w.property.symm)
+  invFun w := ⟨ofFn w, length_ofFn⟩
+  left_inv w := Subtype.ext <| ext_getElem (by simp [w.property]) (by simp)
+  right_inv w := by
+    ext i
+    simp
+
+/-- The word of a tuple of letters `w : Fin n → β` is `List.ofFn w`. -/
+@[simp]
+private theorem coe_lengthEqEquivFun_symm_apply {β : Type*} {n : ℕ} (w : Fin n → β) :
+    ((lengthEqEquivFun n).symm w : List β) = ofFn w :=
+  (rfl)
+
+/-- A word of length `n` is the word of its tuple of letters. -/
+private theorem ofFn_lengthEqEquivFun {β : Type*} {n : ℕ} (w : {w : List β // w.length = n}) :
+    ofFn (lengthEqEquivFun n w) = w.val := by
+  rw [← coe_lengthEqEquivFun_symm_apply, Equiv.symm_apply_apply]
+
 /-- Words of length `d` given as functions `Fin d → α` that are Lyndon words correspond to
 Lyndon words of length `d`. -/
 def lyndonOfLengthEquivFun (d : ℕ) :
-    {w : Fin d → α // (ofFn w).IsLyndon} ≃ LyndonOfLength α d where
-  toFun w := ⟨ofFn w.val, length_ofFn, w.property⟩
-  invFun l := ⟨fun i ↦ l.val[i.val]'(i.isLt.trans_eq l.property.1.symm), by
-    convert l.property.2
-    exact ext_getElem (by simp [l.property.1]) (by simp)⟩
-  left_inv w := by
-    ext i
-    simp
-  right_inv l := Subtype.ext <| ext_getElem (by simp [l.property.1]) (by simp)
+    {w : Fin d → α // (ofFn w).IsLyndon} ≃ LyndonOfLength α d :=
+  ((lengthEqEquivFun d).symm.subtypeEquiv (q := fun w ↦ w.val.IsLyndon) fun w ↦ by
+    rw [coe_lengthEqEquivFun_symm_apply]).trans
+    (Equiv.subtypeSubtypeEquivSubtypeInter (fun w : List α ↦ w.length = d) IsLyndon)
 
 /-- The Lyndon word corresponding to `w : Fin d → α` is `List.ofFn w`. -/
 @[simp]
@@ -205,15 +221,7 @@ theorem sum_divisors_mul_card_isLyndon_and [Finite α] (P : List α → Prop)
         hpow _ _ (Nat.div_pos (Nat.divisor_le hd) (Nat.pos_of_mem_divisors hd)).ne']
   -- a word of length `n` with `P` is the word of its tuple of letters
   let e₃ : {w : {w : List α // w.length = n} // P w.val} ≃ {w : Fin n → α // P (ofFn w)} :=
-    { toFun w := ⟨fun i ↦ w.val.val[i.val]'(i.isLt.trans_eq w.val.property.symm), by
-        convert w.property
-        exact ext_getElem (by simp [w.val.property]) (by simp)⟩
-      invFun w := ⟨⟨ofFn w.val, length_ofFn⟩, w.property⟩
-      left_inv w := Subtype.ext <| Subtype.ext <|
-        ext_getElem (by simp [w.val.property]) (by simp)
-      right_inv w := by
-        ext i
-        simp }
+    (lengthEqEquivFun n).subtypeEquiv fun w ↦ by rw [ofFn_lengthEqEquivFun]
   rw [← Finset.sum_coe_sort n.divisors, ← Nat.card_congr (e₁.trans (e₂.trans e₃)),
     Nat.card_sigma]
   refine Finset.sum_congr rfl fun d _ ↦ ?_
