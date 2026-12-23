@@ -158,6 +158,11 @@ theorem cotangentEquivOfEqKer_toCotangent (x : I) :
     E.cotangentEquivOfEqKer hI (I.toCotangent x) = Cotangent.mk ⟨x, hI.le x.property⟩ :=
   congrArg E.cotangentEquivCotangentKer.symm (Ideal.Cotangent.equivOfEq_toCotangent I E.ker hI x)
 
+@[simp]
+theorem cotangentEquivOfEqKer_symm_mk (x : E.ker) :
+    (E.cotangentEquivOfEqKer hI).symm (Cotangent.mk x) = I.toCotangent ⟨x, hI.ge x.property⟩ :=
+  (LinearEquiv.symm_apply_eq _).2 (E.cotangentEquivOfEqKer_toCotangent hI ⟨x, _⟩).symm
+
 end Algebra.Extension
 
 namespace AlgHom

@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.AlgebraicTopology.ExtraDegeneracy
 public import Mathlib.RingTheory.Smooth.Basic
 import Mathlib.Algebra.Category.ModuleCat.Kernels
 import Mathlib.RingTheory.Extension.ExtendScalars
 public import TauCeti.RingTheory.CotangentComplex.Basic
+import TauCeti.RingTheory.Extension.Cotangent.Smooth
 
 /-!
 # The cotangent complex in degree `-1`
@@ -20,8 +20,11 @@ complex `J/J² → B ⊗_P Ω_(P/A)` of a presentation `0 → J → P → B → 
 `A → B` is surjective with kernel `I`, this is the conormal module `I/I²`. The cotangent complex
 therefore retains more than the module of Kähler differentials, which vanishes in this case.
 
-The computation is made for any simplicial `A`-algebra `P•` augmented to `B` whose underlying
-augmented simplicial set has an extra degeneracy. Its presentation is `P_0 → B`, with kernel `J`.
+The computation is made for any simplicial `A`-algebra `P•` augmented to `B` which is exact in the
+following sense: `P_0 → B` is surjective, every element of its kernel `J` is `d₀ q` for some `q`
+with `d₁ q = 0`, and every `q` in `P_1` with both faces zero is `d₀ t` for some `t` with
+`d₁ t = d₂ t = 0`. This holds if the underlying augmented simplicial set of `P•` has an extra
+degeneracy, as for the standard resolution.
 The map `q ↦ d₀ q - d₁ q` from `P_1` to `J/J²` is a derivation
 (`CategoryTheory.SimplicialObject.Augmented.toConormal`). It identifies `J/J²` with the cokernel of
 the differential into degree `-1`, and the differential out of degree `-1` with the differential of
@@ -94,17 +97,25 @@ lemma cotangentSpaceIso_hom_D {n : ℕ} (h : Function.Surjective (P.augmentation
   rw [differentials.objIso_hom_D]
   exact tensorDifferentials.isoTensorProduct_hom_D ..
 
-variable (hε : Function.Surjective (P.augmentation (op ⦋0⦌)))
+/-- The inverse of `cotangentSpaceIso` sends `b ⊗ dt` to `b • (1 ⊗ dt)`. -/
+@[simp]
+lemma cotangentSpaceIso_inv_tmul_D {n : ℕ} (h : Function.Surjective (P.augmentation (op ⦋n⦌)))
+    (b : P.right) (t : P.left _⦋n⦌) :
+    (cotangentSpaceIso h).inv.hom
+        (b ⊗ₜ[(P.extension h).Ring] KaehlerDifferential.D A (P.extension h).Ring t) =
+      b • differentialsComplex.D P n t := by
+  have h₁ : (cotangentSpaceIso h).inv.hom
+      ((1 : P.right) ⊗ₜ[(P.extension h).Ring] KaehlerDifferential.D A (P.extension h).Ring t) =
+        differentialsComplex.D P n t := by
+    rw [← cotangentSpaceIso_hom_D h]
+    exact ConcreteCategory.congr_hom (cotangentSpaceIso h).hom_inv_id _
+  rw [← h₁, ← map_smul, TensorProduct.smul_tmul', smul_eq_mul, mul_one]
 
-include hε in
-private lemma augmentation_one_surjective : Function.Surjective (P.augmentation (op ⦋1⦌)) :=
-  fun b ↦ by
-    obtain ⟨p, rfl⟩ := hε b
-    exact ⟨(P.left.σ (n := 0) 0).hom p, P.augmentation_map (SimplexCategory.σ 0).op p⟩
+variable (hε : Function.Surjective (P.augmentation (op ⦋0⦌)))
 
 /-- The face `dᵢ : P_1 → P_0`, as a homomorphism of presentations of `B`. -/
 private def faceHom (i : Fin 2) :
-    (P.extension (augmentation_one_surjective hε)).Hom (P.extension hε) :=
+    (P.extension (augmentation_surjective hε (op ⦋1⦌))).Hom (P.extension hε) :=
   .ofAlgHom (P.left.δ (n := 0) i).hom
     (AlgHom.ext fun q ↦ P.augmentation_map (SimplexCategory.δ i).op q)
 
@@ -126,7 +137,7 @@ lemma δ_sub_δ_mem_ker (q : P.left _⦋1⦌) :
 the two faces, as homomorphisms of presentations of `B`. -/
 def toConormal :
     P.differentialsComplex.X (-1) ⟶ ModuleCat.of P.right (P.extension hε).Cotangent :=
-  (cotangentSpaceIso (augmentation_one_surjective hε)).hom ≫
+  (cotangentSpaceIso (augmentation_surjective hε _)).hom ≫
     ModuleCat.ofHom ((faceHom hε 0).sub (faceHom hε 1))
 
 /-- The map `toConormal` sends `1 ⊗ dq` to the class of `d₀ q - d₁ q`. -/
@@ -189,10 +200,14 @@ lemma d_comp_toConormal : P.differentialsComplex.d (-2) (-1) ≫ toConormal hε 
 
 end Conormal
 
-section ExtraDegeneracy
+section Exact
 
 variable {P} (hε : Function.Surjective (P.augmentation (op ⦋0⦌)))
-  (ed : ExtraDegeneracy (((whiskering _ _).obj (forget (CommAlgCat.{u} A))).obj P))
+  (hP : ∀ t, P.augmentation (op ⦋0⦌) t = 0 →
+    ∃ q, (P.left.δ (n := 0) 0).hom q = t ∧ (P.left.δ (n := 0) 1).hom q = 0)
+  (hP₁ : ∀ q, (P.left.δ (n := 0) 0).hom q = 0 → (P.left.δ (n := 0) 1).hom q = 0 →
+    ∃ t, (P.left.δ (n := 1) 0).hom t = q ∧ (P.left.δ (n := 1) 1).hom t = 0 ∧
+      (P.left.δ (n := 1) 2).hom t = 0)
   {M : ModuleCat.{u} P.right} {k : P.differentialsComplex.X (-1) ⟶ M}
   (hk : P.differentialsComplex.d (-2) (-1) ≫ k = 0)
 
@@ -205,23 +220,17 @@ private lemma apply_faces (t : P.left _⦋2⦌) :
   exact (congrArg k.hom (differentialsComplex.d_neg_two_neg_one t)).symm.trans
     (ConcreteCategory.congr_hom hk (differentialsComplex.D P 2 t))
 
-include ed hk in
+include hP₁ hk in
 /-- A linear map killing the image of the differential takes the same value on `1 ⊗ dq` and
 `1 ⊗ dr` if `q` and `r` have the same faces. -/
 private lemma apply_D_eq_of_δ_eq {q r : P.left _⦋1⦌}
     (h : ∀ i : Fin 2, (P.left.δ (n := 0) i).hom q = (P.left.δ (n := 0) i).hom r) :
     k.hom (differentialsComplex.D P 1 q) = k.hom (differentialsComplex.D P 1 r) := by
-  have h' (i : Fin 2) : (P.left.δ (n := 1) i.succ).hom (extraDegeneracyMap ed 1 q) =
-      (P.left.δ (n := 1) i.succ).hom (extraDegeneracyMap ed 1 r) := by
-    rw [δ_succ_extraDegeneracyMap, δ_succ_extraDegeneracyMap, h]
-  have hq := apply_faces hk (extraDegeneracyMap ed 1 q)
-  have hr := apply_faces hk (extraDegeneracyMap ed 1 r)
-  rw [δ_zero_extraDegeneracyMap] at hq hr
-  have h₁ := h' 0
-  have h₂ := h' 1
-  simp only [Fin.succ_zero_eq_one, Fin.succ_one_eq_two] at h₁ h₂
-  rw [h₁, h₂] at hq
-  exact sub_left_injective (add_right_cancel (hq.trans hr.symm))
+  obtain ⟨t, h₀, h₁, h₂⟩ := hP₁ (q - r) (by rw [map_sub, h, sub_self])
+    (by rw [map_sub, h, sub_self])
+  have ht := apply_faces hk t
+  rw [h₀, h₁, h₂, sub_add_cancel, differentialsComplex.D_sub, map_sub] at ht
+  exact sub_eq_zero.1 ht
 
 include hk in
 /-- A linear map killing the image of the differential vanishes on the differentials of degenerate
@@ -239,21 +248,21 @@ private lemma apply_D_σ (p : P.left _⦋0⦌) :
       (by decide))
   rwa [h₀, h₁, h₂, δ_σ, sub_self, zero_add] at h
 
-include ed hk in
+include hP hP₁ hk in
 /-- The module `J/J²` is the cokernel of the differential into degree `-1`: a linear map `k` killing
 the image of the differential sends the class of `x` in `J` to `k(1 ⊗ dq)`, for any `q` with
 `d₀ q = x` and `d₁ q = 0`. -/
 private lemma exists_toConormal_comp :
     ∃ l : ModuleCat.of P.right (P.extension hε).Cotangent ⟶ M, toConormal hε ≫ l = k := by
   let E := P.extension hε
-  choose s hs₀ hs₁ using fun x : E.ker ↦ exists_δ_zero_eq_of_extraDegeneracy ed x.val
+  choose s hs₀ hs₁ using fun x : E.ker ↦ hP x.val
     ((mem_ker_extension hε).1 x.property)
   let g₀ (x : E.ker) : M := k.hom (differentialsComplex.D P 1 (s x))
   -- The value of `k` on `1 ⊗ dq` depends only on the faces of `q`.
   have hg₀ (x : E.ker) (q : P.left _⦋1⦌) (h₀ : (P.left.δ (n := 0) 0).hom q = x.val)
       (h₁ : (P.left.δ (n := 0) 1).hom q = 0) :
       g₀ x = k.hom (differentialsComplex.D P 1 q) :=
-    apply_D_eq_of_δ_eq ed hk (Fin.forall_fin_two.2
+    apply_D_eq_of_δ_eq hP₁ hk (Fin.forall_fin_two.2
       ⟨(hs₀ x).trans h₀.symm, (hs₁ x).trans h₁.symm⟩)
   let : Module E.Ring M := Module.compHom M (algebraMap E.Ring P.right)
   have : IsScalarTower E.Ring P.right M := .of_compHom E.Ring P.right M
@@ -291,43 +300,45 @@ private lemma exists_toConormal_comp :
     (by rw [map_sub, δ_σ]) (by rw [map_sub, δ_σ, sub_self])).trans ?_
   rw [differentialsComplex.D_sub, map_sub, apply_D_σ hk, sub_zero]
 
-include ed in
-/-- If the underlying augmented simplicial set of `P` has an extra degeneracy, then `toConormal` is
-an epimorphism. -/
+include hP in
+/-- If every element of the kernel of `P_0 → B` is `d₀ q` for some `q` with `d₁ q = 0`, then
+`toConormal` is an epimorphism. -/
 lemma epi_toConormal : Epi (toConormal hε) := by
   rw [ModuleCat.epi_iff_surjective]
   intro x
   obtain ⟨⟨x, hx⟩, rfl⟩ := Extension.Cotangent.mk_surjective x
-  obtain ⟨q, hq₀, hq₁⟩ := exists_δ_zero_eq_of_extraDegeneracy ed x ((mem_ker_extension hε).1 hx)
+  obtain ⟨q, hq₀, hq₁⟩ := hP x ((mem_ker_extension hε).1 hx)
   refine ⟨differentialsComplex.D P 1 q, (toConormal_D hε q).trans
     (congrArg _ (Subtype.ext ?_))⟩
   exact (congrArg₂ (· - ·) hq₀ hq₁).trans (sub_zero x)
 
-/-- **The conormal module as a cokernel.** If the underlying augmented simplicial set of `P` has an
-extra degeneracy, then `toConormal` exhibits `J/J²` as the cokernel of the differential into degree
-`-1`. -/
+/-- **The conormal module as a cokernel.** Suppose that `P_0 → B` is surjective with kernel `J`,
+that every element of `J` is `d₀ q` for some `q` in `P_1` with `d₁ q = 0`, and that every `q` in
+`P_1` with both faces zero is `d₀ t` for some `t` in `P_2` with `d₁ t = d₂ t = 0`. Then `toConormal`
+exhibits `J/J²` as the cokernel of the differential into degree `-1`. -/
 def isColimitToConormal :
     IsColimit (CokernelCofork.ofπ (f := P.differentialsComplex.d (-2) (-1)) (toConormal hε)
       (d_comp_toConormal hε)) :=
-  haveI := epi_toConormal hε ed
+  haveI := epi_toConormal hε hP
   CokernelCofork.IsColimit.ofπ' _ _ fun _ hk ↦
-    ⟨(exists_toConormal_comp hε ed hk).choose, (exists_toConormal_comp hε ed hk).choose_spec⟩
+    ⟨(exists_toConormal_comp hε hP hP₁ hk).choose,
+      (exists_toConormal_comp hε hP hP₁ hk).choose_spec⟩
 
 /-- The conormal module `J/J²` and the first homology of the naive cotangent complex compute the
 cohomology in degree `-1`. -/
 private def rightHomologyData : (P.differentialsComplex.sc' (-2) (-1) 0).RightHomologyData :=
-  let hp := isColimitToConormal hε ed
+  let hp := isColimitToConormal hε hP hP₁
   let g' := hp.desc (CokernelCofork.ofπ _ (P.differentialsComplex.sc' (-2) (-1) 0).zero)
   have hg' : g' ≫ (cotangentSpaceIso hε).hom =
       ModuleCat.ofHom (P.extension hε).cotangentComplex := by
-    have := epi_toConormal hε ed
+    have := epi_toConormal hε hP
     rw [← cancel_epi (toConormal hε), ← d_comp_cotangentSpaceIso_hom, ← Category.assoc]
     exact congrArg (· ≫ _) (hp.fac _ WalkingParallelPair.one)
   have wι : ModuleCat.ofHom Extension.h1Cotangentι ≫ g' = 0 := by
     rw [← cancel_mono (cotangentSpaceIso hε).hom, Category.assoc, zero_comp]
     refine (congrArg (_ ≫ ·) hg').trans ?_
-    ext x
-    exact x.property
+    exact ModuleCat.hom_ext
+      (P.extension hε).exact_hCotangentι_cotangentComplex.linearMap_comp_eq_zero
   { Q := ModuleCat.of P.right (P.extension hε).Cotangent
     H := ModuleCat.of P.right (P.extension hε).H1Cotangent
     p := toConormal hε
@@ -340,29 +351,34 @@ private def rightHomologyData : (P.differentialsComplex.sc' (-2) (-1) 0).RightHo
       (ModuleCat.kernelIsLimit (ModuleCat.ofHom (P.extension hε).cotangentComplex)) wι hg' }
 
 /-- **Degree `-1` of the complex of differentials.** Let `P` be a simplicial `A`-algebra augmented
-to `B` whose underlying augmented simplicial set has an extra degeneracy. Then the cohomology of the
-complex of differentials of `P` in degree `-1` is the first homology of the naive cotangent complex
-`J/J² → B ⊗_(P_0) Ω_(P_0/A)` of the presentation `P_0 → B` with kernel `J`. -/
+to `B`. Suppose that `P_0 → B` is surjective with kernel `J`, that every element of `J` is `d₀ q`
+for some `q` in `P_1` with `d₁ q = 0`, and that every `q` in `P_1` with both faces zero is `d₀ t`
+for some `t` in `P_2` with `d₁ t = d₂ t = 0`. Then the cohomology of the complex of differentials of
+`P` in degree `-1` is the first homology of the naive cotangent complex
+`J/J² → B ⊗_(P_0) Ω_(P_0/A)` of the presentation `P_0 → B`. -/
 def homologyNegOneIso : P.differentialsComplex.homology (-1) ≅
     ModuleCat.of P.right (P.extension hε).H1Cotangent :=
   P.differentialsComplex.homologyIsoSc' (-2) (-1) 0 (by simp) (by simp) ≪≫
-    (rightHomologyData hε ed).homologyIso
+    (rightHomologyData hε hP hP₁).homologyIso
 
 /-- The isomorphism `homologyNegOneIso` sends the class of a cocycle to its image in `J/J²`, so the
 class of `∑ bᵢ ⊗ dqᵢ` goes to the class of `∑ bᵢ (d₀ qᵢ - d₁ qᵢ)`. -/
 lemma homologyπ_comp_homologyNegOneIso_hom :
-    P.differentialsComplex.homologyπ (-1) ≫ (homologyNegOneIso hε ed).hom ≫
+    P.differentialsComplex.homologyπ (-1) ≫ (homologyNegOneIso hε hP hP₁).hom ≫
         ModuleCat.ofHom Extension.h1Cotangentι =
       P.differentialsComplex.iCycles (-1) ≫ toConormal hε := by
-  have h := (rightHomologyData hε ed).homologyIso_hom_comp_ι
-  have h' := (rightHomologyData hε ed).pOpcycles_comp_opcyclesIso_hom
-  refine (congrArg (P.differentialsComplex.homologyπ (-1) ≫ ·) ((Category.assoc ..).trans
-    (congrArg ((P.differentialsComplex.homologyIsoSc' (-2) (-1) 0 _ _).hom ≫ ·) h))).trans ?_
-  rw [HomologicalComplex.π_homologyIsoSc'_hom_assoc, ShortComplex.homology_π_ι_assoc,
-    HomologicalComplex.cyclesIsoSc'_hom_iCycles_assoc]
-  exact congrArg _ h'
+  let d := rightHomologyData hε hP hP₁
+  let e := P.differentialsComplex.homologyIsoSc' (-2) (-1) 0 (by simp) (by simp)
+  have h : P.differentialsComplex.homologyπ (-1) ≫ e.hom ≫ d.homologyIso.hom ≫ d.ι =
+      P.differentialsComplex.iCycles (-1) ≫ d.p := by
+    rw [d.homologyIso_hom_comp_ι, HomologicalComplex.π_homologyIsoSc'_hom_assoc,
+      ShortComplex.homology_π_ι_assoc, HomologicalComplex.cyclesIsoSc'_hom_iCycles_assoc,
+      d.pOpcycles_comp_opcyclesIso_hom]
+  -- By definition, `homologyNegOneIso` is `e ≪≫ d.homologyIso`, and the maps `ι` and `p` of
+  -- `rightHomologyData` are `h1Cotangentι` and `toConormal`.
+  exact (congrArg (P.differentialsComplex.homologyπ (-1) ≫ ·) (Category.assoc ..)).trans h
 
-end ExtraDegeneracy
+end Exact
 
 end CategoryTheory.SimplicialObject.Augmented
 
@@ -390,13 +406,15 @@ def homologyNegOneIso :
       ModuleCat.of B (H1Cotangent A B) :=
   (DerivedCategory.homologyFunctorFactors (ModuleCat.{u} B) (-1)).app (model A B) ≪≫
     SimplicialObject.Augmented.homologyNegOneIso (resolutionAugmentation_zero_surjective A B)
-      (CommAlgCat.polynomialResolutionExtraDegeneracy.{u, u} A (.of A B)) ≪≫
+      exists_resolution_δ_zero_eq_of_augmentation_eq_zero
+      exists_resolution_δ_zero_eq_of_δ_eq_zero ≪≫
     (resolutionExtension A B).equivH1CotangentOfFormallySmooth.toModuleIso
 
 lemma homologyNegOneIso_hom : (homologyNegOneIso A B).hom =
     (DerivedCategory.homologyFunctorFactors (ModuleCat.{u} B) (-1)).hom.app (model A B) ≫
       (SimplicialObject.Augmented.homologyNegOneIso (resolutionAugmentation_zero_surjective A B)
-        (CommAlgCat.polynomialResolutionExtraDegeneracy.{u, u} A (.of A B))).hom ≫
+        exists_resolution_δ_zero_eq_of_augmentation_eq_zero
+        exists_resolution_δ_zero_eq_of_δ_eq_zero).hom ≫
       (resolutionExtension A B).equivH1CotangentOfFormallySmooth.toModuleIso.hom :=
   (rfl)
 
@@ -411,18 +429,19 @@ lemma homologyπ_comp_homologyNegOneIso_hom :
             ModuleCat.ofHom (Extension.h1Cotangentι ∘ₗ
               (resolutionExtension A B).equivH1CotangentOfFormallySmooth.symm.toLinearMap) =
       (model A B).iCycles (-1) ≫ toConormal (resolutionAugmentation_zero_surjective A B) := by
-  refine ModuleCat.hom_ext (LinearMap.ext fun z ↦ ?_)
-  let hε := resolutionAugmentation_zero_surjective A B
-  let e := SimplicialObject.Augmented.homologyNegOneIso hε
-    (CommAlgCat.polynomialResolutionExtraDegeneracy.{u, u} A (.of A B))
-  let E := resolutionExtension A B
-  refine (congrArg Extension.h1Cotangentι
-    (E.equivH1CotangentOfFormallySmooth.symm_apply_apply _)).trans ?_
-  exact (congrArg (fun y ↦ Extension.h1Cotangentι (e.hom.hom y)) (ConcreteCategory.congr_hom
-    ((DerivedCategory.homologyFunctorFactors (ModuleCat.{u} B) (-1)).inv_hom_id_app (model A B))
-      ((model A B).homologyπ (-1) z))).trans
-    (ConcreteCategory.congr_hom (SimplicialObject.Augmented.homologyπ_comp_homologyNegOneIso_hom hε
-      (CommAlgCat.polynomialResolutionExtraDegeneracy.{u, u} A (.of A B))) z)
+  have h : (resolutionExtension A B).equivH1CotangentOfFormallySmooth.toModuleIso.hom ≫
+      ModuleCat.ofHom (Extension.h1Cotangentι ∘ₗ
+        (resolutionExtension A B).equivH1CotangentOfFormallySmooth.symm.toLinearMap) =
+        ModuleCat.ofHom Extension.h1Cotangentι :=
+    ModuleCat.hom_ext (LinearMap.ext fun y ↦ congrArg Extension.h1Cotangentι
+      ((resolutionExtension A B).equivH1CotangentOfFormallySmooth.symm_apply_apply y))
+  rw [homologyNegOneIso_hom, Category.assoc]
+  refine (congrArg (fun f ↦ (model A B).homologyπ (-1) ≫
+    (DerivedCategory.homologyFunctorFactors (ModuleCat.{u} B) (-1)).inv.app (model A B) ≫
+      (DerivedCategory.homologyFunctorFactors (ModuleCat.{u} B) (-1)).hom.app (model A B) ≫ f)
+        ((Category.assoc ..).trans (congrArg (_ ≫ ·) h))).trans ?_
+  refine (congrArg ((model A B).homologyπ (-1) ≫ ·) (Iso.inv_hom_id_app_assoc ..)).trans ?_
+  exact SimplicialObject.Augmented.homologyπ_comp_homologyNegOneIso_hom ..
 
 variable {A B} in
 /-- **The conormal module.** If `A → B` is surjective with kernel `I`, then the cohomology of the
@@ -441,27 +460,16 @@ section Conormal
 
 variable {A B}
 
-omit [HasDerivedCategory.{w} (ModuleCat.{u} B)] in
-/-- The identifications of `H1Cotangent A B` with the first homology of the naive cotangent
-complexes of formally smooth presentations are compatible with homomorphisms of presentations. -/
-private lemma map_equivH1CotangentOfFormallySmooth_symm {E E' : Extension.{u} A B}
-    [FormallySmooth A E.Ring] [FormallySmooth A E'.Ring] (f : E.Hom E') (x : H1Cotangent A B) :
-    Extension.H1Cotangent.map f (E.equivH1CotangentOfFormallySmooth.symm x) =
-      E'.equivH1CotangentOfFormallySmooth.symm x := by
-  have : FormallySmooth A (Generators.self A B).toExtension.Ring :=
-    inferInstanceAs (FormallySmooth A (MvPolynomial B A))
-  refine (congrArg _ (Extension.H1Cotangent.equivOfFormallySmooth_apply E.defaultHom x)).trans
-    (Eq.trans ?_ (Extension.H1Cotangent.equivOfFormallySmooth_apply E'.defaultHom x).symm)
-  rw [← Extension.H1Cotangent.map_comp_apply, Extension.H1Cotangent.map_eq]
-
 variable (h : Function.Surjective (Algebra.ofId A B))
 
 lemma homologyNegOneIsoConormal_hom : (homologyNegOneIsoConormal h).hom =
     haveI : FormallySmooth A (Extension.ofSurjective _ h).Ring :=
       inferInstanceAs (FormallySmooth A A)
     (homologyNegOneIso A B).hom ≫ ModuleCat.ofHom (Extension.h1Cotangentι ∘ₗ
-      (Extension.ofSurjective _ h).equivH1CotangentOfFormallySmooth.symm.toLinearMap) :=
-  (rfl)
+      (Extension.ofSurjective _ h).equivH1CotangentOfFormallySmooth.symm.toLinearMap) := by
+  rw [homologyNegOneIsoConormal, Iso.trans_hom, LinearEquiv.toModuleIso_hom, LinearEquiv.coe_trans]
+  exact congrArg (fun f ↦ (homologyNegOneIso A B).hom ≫ ModuleCat.ofHom (f ∘ₗ _))
+    (Extension.h1CotangentEquivOfSurjective_toLinearMap (Extension.ofSurjective _ h) _)
 
 /-- **The conormal module on cocycles.** Let `A → B` be surjective with kernel `I`, and let
 `J` be the kernel of `A[B] → B`. For any homomorphism `f : A[B] → A` over `B`, the isomorphism
@@ -481,7 +489,7 @@ lemma homologyπ_comp_homologyNegOneIsoConormal_hom
   refine ModuleCat.hom_ext (LinearMap.ext fun z ↦ ?_)
   refine (ConcreteCategory.congr_hom (homologyNegOneIsoConormal_hom h) _).trans ?_
   exact (congrArg Extension.h1Cotangentι
-    (map_equivH1CotangentOfFormallySmooth_symm f _).symm).trans
+    (Extension.map_equivH1CotangentOfFormallySmooth_symm f _).symm).trans
       (congrArg (Extension.Cotangent.map f)
         (ConcreteCategory.congr_hom (homologyπ_comp_homologyNegOneIso_hom A B) z))
 

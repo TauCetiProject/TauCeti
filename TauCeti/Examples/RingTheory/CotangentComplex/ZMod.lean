@@ -14,8 +14,9 @@ import TauCeti.RingTheory.Regular.Cotangent
 
 For `n ≠ 0`, the homomorphism `ℤ → ℤ/n` has no Kähler differentials, so the cohomology of
 `L_((ℤ/n)/ℤ)` in degree zero vanishes. In degree `-1` it is the conormal module `(n)/(n²)`, which is
-free of rank one over `ℤ/n` on the class of `n`. So the cotangent complex of `ℤ → ℤ/2` is nonzero,
-and it is not determined by the module of Kähler differentials.
+free of rank one over `ℤ/n` on the class of `n`. So for `n ≠ 1`, and in particular for `n = 2`, the
+cotangent complex of `ℤ → ℤ/n` is nonzero, and it is not determined by the module of Kähler
+differentials.
 
 ## References
 
@@ -70,14 +71,24 @@ lemma homologyNegOneIsoConormal_homologyNegOneZModIso_inv_one [NeZero n] :
   have h : (conormalBasis n).equivFun.symm
       ((LinearEquiv.funUnique (Fin 1) (ZMod n) (ZMod n)).symm 1) = conormalBasis n 0 := by
     simp [Module.Basis.equivFun_symm_apply]
-  exact (ConcreteCategory.congr_hom (homologyNegOneIsoConormal _).inv_hom_id _).trans
+  have h' : (homologyNegOneZModIso n).inv ≫ (homologyNegOneIsoConormal _).hom =
+      ((conormalBasis n).equivFun ≪≫ₗ
+        LinearEquiv.funUnique (Fin 1) (ZMod n) (ZMod n)).toModuleIso.inv := by
+    rw [homologyNegOneZModIso, Iso.trans_inv, Category.assoc, Iso.inv_hom_id, Category.comp_id]
+  exact (ConcreteCategory.congr_hom h' (1 : ZMod n)).trans
     (h.trans (RingTheory.Sequence.IsWeaklyRegular.extensionCotangentBasis_apply ..))
 
-/-- **The cotangent complex of `ℤ → ℤ/2` is nonzero**, although its Kähler differentials vanish. -/
-theorem not_isZero_zmod_two [HasDerivedCategory.{w} (ModuleCat.{0} (ZMod 2))] :
-    ¬ IsZero (CotangentComplex ℤ (ZMod 2)) := fun h ↦
-  not_subsingleton (ZMod 2) <| ModuleCat.subsingleton_of_isZero <|
-    ((DerivedCategory.homologyFunctor (ModuleCat.{0} (ZMod 2)) (-1)).map_isZero h).of_iso
-      (homologyNegOneZModIso 2).symm
+/-- **The cotangent complex of `ℤ → ℤ/n` is nonzero** if `n ≠ 0` and `ℤ/n` is not the zero ring,
+although its Kähler differentials vanish. -/
+theorem not_isZero_zmod [NeZero n] [Nontrivial (ZMod n)] :
+    ¬ IsZero (CotangentComplex ℤ (ZMod n)) := fun h ↦
+  not_subsingleton (ZMod n) <| ModuleCat.subsingleton_of_isZero <|
+    ((DerivedCategory.homologyFunctor (ModuleCat.{0} (ZMod n)) (-1)).map_isZero h).of_iso
+      (homologyNegOneZModIso n).symm
+
+/-- The cotangent complex of `ℤ → ℤ/2` is nonzero. -/
+example [HasDerivedCategory.{w} (ModuleCat.{0} (ZMod 2))] :
+    ¬ IsZero (CotangentComplex ℤ (ZMod 2)) :=
+  not_isZero_zmod 2
 
 end Algebra.CotangentComplex

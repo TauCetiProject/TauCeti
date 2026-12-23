@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.CommAlgCat.Basic
-public import Mathlib.AlgebraicTopology.ExtraDegeneracy
 public import Mathlib.AlgebraicTopology.SimplicialObject.Basic
 
 /-!
@@ -20,13 +19,6 @@ augmented to `B` over `A` and `P'` augmented to `B'` over `A'`, such a morphism 
 homomorphisms `a : A →+* A'` and `b : B →+* B'` if it is `b` on the augmentation objects and is
 compatible with the scalars through `a`
 (`CategoryTheory.SimplicialObject.Augmented.IsOver`).
-
-If the underlying augmented simplicial set of `P` has an extra degeneracy, then `P_1 ⇉ P_0 → B` is
-exact: `P_0 → B` is surjective
-(`CategoryTheory.SimplicialObject.Augmented.augmentation_surjective_of_extraDegeneracy`), and every
-element of its kernel is `d₀ q` for some `q` with `d₁ q = 0`
-(`CategoryTheory.SimplicialObject.Augmented.exists_δ_zero_eq_of_extraDegeneracy`). The extra
-degeneracy is only a map of sets, so it is not part of a contraction of simplicial algebras.
 -/
 
 public section
@@ -68,53 +60,13 @@ lemma augmentation_map {n m : SimplexCategoryᵒᵖ} (θ : n ⟶ m) (t : P.left.
     P.augmentation m ((P.left.map θ).hom t) = P.augmentation n t :=
   congrArg (fun φ ↦ φ.hom t) ((P.hom.naturality θ).trans (Category.comp_id _))
 
-section ExtraDegeneracy
-
-variable {P} (ed : ExtraDegeneracy (((whiskering _ _).obj (forget (CommAlgCat.{u} A))).obj P))
-
-/-- An extra degeneracy of the underlying augmented simplicial set of `P`, as a map between the
-underlying sets of the terms of `P`. -/
-def extraDegeneracyMap (n : ℕ) : P.left _⦋n⦌ → P.left _⦋n + 1⦌ := ed.s n
-
-lemma extraDegeneracyMap_def (n : ℕ) (x : P.left _⦋n⦌) : extraDegeneracyMap ed n x = ed.s n x :=
-  (rfl)
-
-@[simp]
-lemma δ_zero_extraDegeneracyMap (n : ℕ) (x : P.left _⦋n⦌) :
-    (P.left.δ 0).hom (extraDegeneracyMap ed n x) = x :=
-  congr($(ed.s_comp_δ₀ n) x)
-
-@[simp]
-lemma δ_succ_extraDegeneracyMap (n : ℕ) (i : Fin (n + 2)) (x : P.left _⦋n + 1⦌) :
-    (P.left.δ i.succ).hom (extraDegeneracyMap ed (n + 1) x) =
-      extraDegeneracyMap ed n ((P.left.δ i).hom x) :=
-  congr($(ed.s_comp_δ n i) x)
-
-/-- The face `d₁` of the extra degeneracy of `x` in `P_0` depends only on the image of `x` in
-`B`. -/
-lemma δ_one_extraDegeneracyMap_zero_eq {x y : P.left _⦋0⦌}
-    (h : P.augmentation _ x = P.augmentation _ y) :
-    (P.left.δ (n := 0) 1).hom (extraDegeneracyMap ed 0 x) =
-      (P.left.δ (n := 0) 1).hom (extraDegeneracyMap ed 0 y) :=
-  (congr($(ed.s₀_comp_δ₁) x)).trans ((congrArg ed.s' h).trans (congr($(ed.s₀_comp_δ₁) y)).symm)
-
-include ed in
-/-- If the underlying augmented simplicial set of `P` has an extra degeneracy, then `P_0 → B` is
-surjective. -/
-lemma augmentation_surjective_of_extraDegeneracy :
-    Function.Surjective (P.augmentation (op ⦋0⦌)) :=
-  fun b ↦ ⟨ed.s' b, congr($(ed.s'_comp_ε) b)⟩
-
-include ed in
-/-- If the underlying augmented simplicial set of `P` has an extra degeneracy, then every element of
-the kernel of `P_0 → B` is `d₀ q` for some `q` with `d₁ q = 0`. -/
-lemma exists_δ_zero_eq_of_extraDegeneracy (x : P.left _⦋0⦌) (hx : P.augmentation _ x = 0) :
-    ∃ q : P.left _⦋1⦌, (P.left.δ (n := 0) 0).hom q = x ∧ (P.left.δ (n := 0) 1).hom q = 0 := by
-  refine ⟨extraDegeneracyMap ed 0 x - extraDegeneracyMap ed 0 0, ?_, ?_⟩
-  · rw [map_sub, δ_zero_extraDegeneracyMap, δ_zero_extraDegeneracyMap, sub_zero]
-  · rw [map_sub, δ_one_extraDegeneracyMap_zero_eq ed (hx.trans (map_zero _).symm), sub_self]
-
-end ExtraDegeneracy
+variable {P} in
+/-- If the augmentation `P_0 → B` is surjective, then so is `P_n → B` for every `n`. -/
+lemma augmentation_surjective (h : Function.Surjective (P.augmentation (op ⦋0⦌)))
+    (n : SimplexCategoryᵒᵖ) : Function.Surjective (P.augmentation n) := fun b ↦
+  have ⟨p, hp⟩ := h b
+  let θ : op ⦋0⦌ ⟶ n := (SimplexCategory.isTerminalZero.from n.unop).op
+  ⟨(P.left.map θ).hom p, (P.augmentation_map θ p).trans hp⟩
 
 section IsOver
 
