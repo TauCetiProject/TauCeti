@@ -57,8 +57,8 @@ gives the power-sum expansions `hₙ = ∑_μ z_μ⁻¹ p_μ` and `eₙ = ∑_μ
 * `TauCeti.SymmetricFunction.skew_of_stablePsum_comp_mulLeft_sub_mulLeft_comp_skew`: the commutator
   `p_m^⊥ ∘ p_n - p_n ∘ p_m^⊥` of the skewing operator `p_m^⊥` with multiplication by `p_n` is
   multiplication by `n δ_(mn)`.
-* `TauCeti.SymmetricFunction.skew_of_stablePsum_of_stablePsum`: `p_m^⊥ p_n = n δ_(mn)`.
-* `TauCeti.SymmetricFunction.skew_psumOrZero_of_stablePsum`: `p_r^⊥ p_n = n δ_(rn)`.
+* `TauCeti.SymmetricFunction.skew_of_stablePsum_apply_of_stablePsum`: `p_m^⊥ p_n = n δ_(mn)`.
+* `TauCeti.SymmetricFunction.skew_psumOrZero_apply_of_stablePsum`: `p_r^⊥ p_n = n δ_(rn)`.
 * `TauCeti.SymmetricFunction.skew_of_stablePsum_apply_of_stableEsymm`:
   `p_r^⊥ e_n = (-1)^(r - 1) e_(n - r)`.
 * `TauCeti.SymmetricFunction.skew_of_stablePsum_apply_psumAlgHom`,
@@ -224,7 +224,7 @@ theorem skew_of_stablePsum_comp_mulLeft_sub_mulLeft_comp_skew {m : ℕ} (hm : m 
 /-- **Skewing a power sum by a power sum**: `p_m^⊥ p_n = n δ_(mn)` for positive `m` and `n`, over
 every commutative ring. -/
 @[simp]
-theorem skew_of_stablePsum_of_stablePsum {m : ℕ} (hm : m ≠ 0) (hn : n ≠ 0) :
+theorem skew_of_stablePsum_apply_of_stablePsum {m : ℕ} (hm : m ≠ 0) (hn : n ≠ 0) :
     skew R (of _ m (stablePsum R hm)) (of _ n (stablePsum R hn)) =
       if m = n then (n : SymmetricFunction R) else 0 := by
   rw [skew_apply_of_isPrimitiveElem _ (isPrimitiveElem_of_stablePsum R hn),
@@ -233,12 +233,12 @@ theorem skew_of_stablePsum_of_stablePsum {m : ℕ} (hm : m ≠ 0) (hn : n ≠ 0)
 
 /-- **Skewing a power sum by a power sum**: `p_r^⊥ p_n = n δ_(rn)`, over every commutative ring. -/
 @[simp]
-theorem skew_psumOrZero_of_stablePsum (r : ℕ) (hn : n ≠ 0) :
+theorem skew_psumOrZero_apply_of_stablePsum (r : ℕ) (hn : n ≠ 0) :
     skew R (psumOrZero R r) (of _ n (stablePsum R hn)) =
       if r = n then (n : SymmetricFunction R) else 0 := by
   obtain rfl | hr := eq_or_ne r 0
   · simp [hn.symm]
-  rw [psumOrZero_of_ne_zero R hr, skew_of_stablePsum_of_stablePsum]
+  rw [psumOrZero_of_ne_zero R hr, skew_of_stablePsum_apply_of_stablePsum]
 
 /-- **Skewing an elementary symmetric function by a power sum**:
 `p_r^⊥ e_n = (-1)^(r - 1) e_(n - r)` for `r ≥ 1`, over every commutative ring, with
@@ -270,9 +270,8 @@ theorem skew_of_stablePsum_apply_psumAlgHom (hn : n ≠ 0) (q : MvPolynomial ℕ
     simp [Algebra.algebraMap_eq_smul_one, h1]
   | add p q hp hq => simp [hp, hq]
   | mul_X p r hp =>
-    rw [map_mul, skew_of_stablePsum_apply_mul, hp, psumAlgHom_X, skew_of_stablePsum_of_stablePsum,
-      Derivation.leibniz, pderiv_X,
-      Pi.single_apply]
+    rw [map_mul, skew_of_stablePsum_apply_mul, hp, psumAlgHom_X,
+      skew_of_stablePsum_apply_of_stablePsum, Derivation.leibniz, pderiv_X, Pi.single_apply]
     by_cases h : n = r + 1
     · subst h
       simp [psumAlgHom_X, nsmul_eq_mul]

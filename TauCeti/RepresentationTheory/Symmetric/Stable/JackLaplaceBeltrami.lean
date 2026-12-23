@@ -49,7 +49,7 @@ self-adjointness is what makes them orthogonal when their eigenvalues differ.
 * `TauCeti.Jack.stableLaplaceBeltrami_apply`: the formula for `□(α)` in the power sums.
 * `TauCeti.Jack.stableLaplaceBeltrami_one`, `TauCeti.Jack.stableLaplaceBeltrami_of_stablePsum`,
   `TauCeti.Jack.stableLaplaceBeltrami_mul`: the values on `1` and on `p_n`, and the value on a
-  product, which together determine `□(α)`.
+  product. Over a `ℚ`-algebra, where the `p_n` generate `Λ_R`, these together determine `□(α)`.
 * `TauCeti.Jack.isSelfAdjoint_stableLaplaceBeltrami`: **`□(α)` is self-adjoint** for the
   `α`-scalar product.
 * `TauCeti.Jack.specialization_stableLaplaceBeltrami`,
@@ -253,7 +253,7 @@ theorem stableLaplaceBeltrami_of_stablePsum (α : R) {n : ℕ} (hn : n ≠ 0) :
         skew_psumOrZero_of_eq_zero_of_lt _ (Nat.pos_of_ne_zero hr), smul_zero]
   have hsecond (r s : ℕ) : skew R (psumOrZero R r)
       (skew R (psumOrZero R s) (DirectSum.of _ n (stablePsum R hn))) = 0 := by
-    rw [skew_psumOrZero_of_stablePsum]
+    rw [skew_psumOrZero_apply_of_stablePsum]
     split_ifs
     · exact hconst r
     · exact map_zero _
