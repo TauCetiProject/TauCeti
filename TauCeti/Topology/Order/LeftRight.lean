@@ -40,9 +40,9 @@ generated when `s` is countable, even if the space is not first countable.
   countable set are countably generated.
 * `TauCeti.exists_seq_strictAnti_tendsto_of_le_nhdsGT`: a strictly decreasing sequence tending to
   `a` along a countably generated filter finer than `𝓝[>] a`.
-* `Filter.Tendsto.nhdsWithin_Iio_of_forall_isClosed` and
-  `Filter.Tendsto.nhdsWithin_Ioi_of_forall_isClosed`: transfer of a one-sided limit from `f` to a
-  function `g` whose values lie in every closed set containing the nearby values of `f`.
+* `Filter.Tendsto.nhdsWithin_inter_Iio_of_forall_isClosed` and
+  `Filter.Tendsto.nhdsWithin_inter_Ioi_of_forall_isClosed`: transfer of a one-sided limit from `f`
+  to a function `g` whose values lie in every closed set containing the nearby values of `f`.
 * `Dense.exists_mem_insert_inter_Iic_lt`: a value of `g` above `a` at a time `t ≤ T` is matched
   by a value above `a` at `T` or at a point of `(D ∪ C) ∩ (-∞, T]`.
 * `TopologicalSpace.exists_countable_subset_Iic_exists_mem_lt`: in a second countable space,
@@ -135,7 +135,7 @@ Let `g` be a function such that, for each point `c > a` with the property `P` an
 value `g c` lies in every closed set which contains the values of `f` at the points of `s` in
 `(a, u)`. If `P` holds on the right of `a` along `t`, close to `a`, then `g` tends to `y` on the
 right of `a` along `t`. -/]
-theorem Filter.Tendsto.nhdsWithin_Iio_of_forall_isClosed {X Y : Type*} [LinearOrder X]
+theorem Filter.Tendsto.nhdsWithin_inter_Iio_of_forall_isClosed {X Y : Type*} [LinearOrder X]
     [TopologicalSpace X] [OrderTopology X] [TopologicalSpace Y] [RegularSpace Y] {f g : X → Y}
     {s t : Set X} {a : X} {y : Y} {P : X → Prop} (h : Tendsto f (𝓝[s ∩ Iio a] a) (𝓝 y))
     (hg : ∀ ⦃V : Set Y⦄, IsClosed V → ∀ ⦃u c⦄, u < c → c < a →
@@ -233,7 +233,7 @@ theorem Dense.tendsto_nhdsGT_iff {E : Type*} [TopologicalSpace E] [RegularSpace 
       Tendsto g (𝓝[(D ∪ {x | ∃ y, x ⋖ y}) ∩ Ioi a] a) (𝓝 c) := by
   refine ⟨fun h ↦ h.mono_left (nhdsWithin_mono a inter_subset_right), fun h ↦ ?_⟩
   rw [← univ_inter (Ioi a)] at hg ⊢
-  refine h.nhdsWithin_Ioi_of_forall_isClosed (fun V hV u r hru har hgV hr ↦ ?_) hg
+  refine h.nhdsWithin_inter_Ioi_of_forall_isClosed (fun V hV u r hru har hgV hr ↦ ?_) hg
   by_cases hcov : ∃ y, r ⋖ y
   · exact hgV r (.inr hcov) hru har
   -- Otherwise `D` accumulates at `r` from the right, and `g r` is a limit of values of `g` on `D`.

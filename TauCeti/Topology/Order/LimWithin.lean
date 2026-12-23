@@ -196,10 +196,10 @@ private theorem leftLimWithin_mem {V : Set Y} (hV : IsClosed V) {u v c : X} (huc
 `leftLimWithin f s`. -/
 @[to_dual /-- If `f`, with values in a regular space, tends to `y` on the right of `a` along `s`,
 then so does `rightLimWithin f s`. -/]
-theorem Filter.Tendsto.leftLimWithin_nhdsWithin_Iio [RegularSpace Y]
+theorem Filter.Tendsto.leftLimWithin_nhdsWithin_inter_Iio [RegularSpace Y]
     (h : Tendsto f (𝓝[s ∩ Iio a] a) (𝓝 y)) :
     Tendsto (leftLimWithin f s) (𝓝[s ∩ Iio a] a) (𝓝 y) :=
-  h.nhdsWithin_Iio_of_forall_isClosed (P := (· ∈ s))
+  h.nhdsWithin_inter_Iio_of_forall_isClosed (P := (· ∈ s))
     (fun _ hV _ _ huc hca hf hc ↦ leftLimWithin_mem hV huc hca hf (absurd hc))
     (eventually_nhdsWithin_of_forall fun _ hc ↦ hc.1)
 
@@ -207,10 +207,10 @@ theorem Filter.Tendsto.leftLimWithin_nhdsWithin_Iio [RegularSpace Y]
 `rightLimWithin f s`. -/
 @[to_dual /-- If `f`, with values in a regular space, tends to `y` on the right of `a` along `s`,
 then so does `leftLimWithin f s`. -/]
-theorem Filter.Tendsto.rightLimWithin_nhdsWithin_Iio [RegularSpace Y]
+theorem Filter.Tendsto.rightLimWithin_nhdsWithin_inter_Iio [RegularSpace Y]
     (h : Tendsto f (𝓝[s ∩ Iio a] a) (𝓝 y)) :
     Tendsto (rightLimWithin f s) (𝓝[s ∩ Iio a] a) (𝓝 y) :=
-  h.nhdsWithin_Iio_of_forall_isClosed (P := (· ∈ s))
+  h.nhdsWithin_inter_Iio_of_forall_isClosed (P := (· ∈ s))
     (fun _ hV _ _ huc hca hf hc ↦
       rightLimWithin_mem hV hca huc (fun x hx hxa hux ↦ hf x hx hux hxa) (absurd hc))
     (eventually_nhdsWithin_of_forall fun _ hc ↦ hc.1)
@@ -230,7 +230,7 @@ theorem Filter.Tendsto.leftLimWithin_nhdsLT_of_dense [RegularSpace Y]
     (hlim : ∀ᶠ c in 𝓝[<] a, ∃ z, Tendsto f (𝓝[s ∩ Iio c] c) (𝓝 z)) :
     Tendsto (leftLimWithin f s) (𝓝[<] a) (𝓝 y) := by
   rw [← univ_inter (Iio a)] at hs' hlim ⊢
-  refine h.nhdsWithin_Iio_of_forall_isClosed
+  refine h.nhdsWithin_inter_Iio_of_forall_isClosed
     (P := fun c ↦ (𝓝[<] c = ⊥ → c ∈ s) ∧ ∃ z, Tendsto f (𝓝[s ∩ Iio c] c) (𝓝 z))
     (fun _ hV _ c huc hca hf hc ↦ leftLimWithin_mem hV huc hca hf fun hcs ↦ ⟨?_, hc.2⟩)
     (hs'.and hlim)
@@ -252,7 +252,7 @@ theorem Filter.Tendsto.rightLimWithin_nhdsLT_of_dense [RegularSpace Y]
     (hlim : ∀ᶠ c in 𝓝[<] a, ∃ z, Tendsto f (𝓝[s ∩ Ioi c] c) (𝓝 z)) :
     Tendsto (rightLimWithin f s) (𝓝[<] a) (𝓝 y) := by
   rw [← univ_inter (Iio a)] at hs' hlim ⊢
-  refine h.nhdsWithin_Iio_of_forall_isClosed
+  refine h.nhdsWithin_inter_Iio_of_forall_isClosed
     (P := fun c ↦ (𝓝[>] c = ⊥ → c ∈ s) ∧ ∃ z, Tendsto f (𝓝[s ∩ Ioi c] c) (𝓝 z))
     (fun _ hV _ c huc hca hf hc ↦ rightLimWithin_mem hV hca huc
       (fun x hx hxa hux ↦ hf x hx hux hxa) fun hcs ↦ ⟨?_, hc.2⟩) (hs'.and hlim)
@@ -263,11 +263,11 @@ theorem Filter.Tendsto.rightLimWithin_nhdsLT_of_dense [RegularSpace Y]
 `leftLimWithin f s` is continuous from the left at `a` along `s`. No density is needed. -/
 @[to_dual /-- If `f`, with values in a regular space, has a right limit at `a` along `s`, then
 `rightLimWithin f s` is continuous from the right at `a` along `s`. No density is needed. -/]
-theorem TauCeti.continuousWithinAt_leftLimWithin_Iic [RegularSpace Y]
+theorem TauCeti.continuousWithinAt_leftLimWithin_inter_Iic [RegularSpace Y]
     (h : ∃ y, Tendsto f (𝓝[s ∩ Iio a] a) (𝓝 y)) :
     ContinuousWithinAt (leftLimWithin f s) (s ∩ Iic a) a := by
   have hcont : ContinuousWithinAt (leftLimWithin f s) (s ∩ Iio a) a :=
-    (tendsto_leftLimWithin_of_tendsto h).leftLimWithin_nhdsWithin_Iio
+    (tendsto_leftLimWithin_of_tendsto h).leftLimWithin_nhdsWithin_inter_Iio
   refine (continuousWithinAt_insert_self.2 hcont).mono fun x hx ↦ ?_
   exact (eq_or_lt_of_le hx.2).imp id fun hxa ↦ ⟨hx.1, hxa⟩
 
@@ -293,7 +293,7 @@ same set changes nothing, at the points where the right limit along the set exis
 theorem TauCeti.leftLimWithin_leftLimWithin [T3Space Y]
     (h : ∃ y, Tendsto f (𝓝[s ∩ Iio a] a) (𝓝 y)) :
     leftLimWithin (leftLimWithin f s) s a = leftLimWithin f s a :=
-  ((continuousWithinAt_leftLimWithin_Iic h).mono
+  ((continuousWithinAt_leftLimWithin_inter_Iic h).mono
     (inter_subset_inter_right s Iio_subset_Iic_self)).leftLimWithin_eq
 
 /-- Let `f` take its values in a T3 space. At a point `a` which `s` accumulates at from the left,
@@ -305,7 +305,7 @@ same right limit along `s` as `f`. -/]
 theorem TauCeti.leftLimWithin_rightLimWithin [T3Space Y] [(𝓝[s ∩ Iio a] a).NeBot]
     (h : ∃ y, Tendsto f (𝓝[s ∩ Iio a] a) (𝓝 y)) :
     leftLimWithin (rightLimWithin f s) s a = leftLimWithin f s a :=
-  (tendsto_leftLimWithin_of_tendsto h).rightLimWithin_nhdsWithin_Iio.leftLimWithin_eq
+  (tendsto_leftLimWithin_of_tendsto h).rightLimWithin_nhdsWithin_inter_Iio.leftLimWithin_eq
 
 /-- **Càdlàg regularization along a dense set.** Let `s` be a dense set which contains the points
 isolated on the right. If `f`, with values in a regular space, has one-sided limits along `s` at

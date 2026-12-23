@@ -153,7 +153,7 @@ theorem Filter.Tendsto.leftLim_nhdsGT {X Y : Type*} [LinearOrder X] [Topological
     (h : Tendsto f (𝓝[>] x) (𝓝 y)) :
     Tendsto f.leftLim (𝓝[>] x) (𝓝 y) := by
   rw [← univ_inter (Ioi x)] at h ⊢
-  simpa only [TauCeti.leftLimWithin_univ] using h.leftLimWithin_nhdsWithin_Ioi
+  simpa only [TauCeti.leftLimWithin_univ] using h.leftLimWithin_nhdsWithin_inter_Ioi
 
 namespace TauCeti
 
