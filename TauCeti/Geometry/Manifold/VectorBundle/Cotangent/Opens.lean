@@ -82,22 +82,19 @@ theorem openInclusion_snd_apply_mfderiv (U : Opens M) (z : CotangentBundle I U)
 
 variable [IsManifold I 1 M]
 
-private theorem inCoordinates_open_eventuallyEq (U : Opens M) (x : U) :
-    ∀ᶠ y in 𝓝 x, ∀ p : TangentSpace I y →L[𝕜] 𝕜,
-      ContinuousLinearMap.inCoordinates E (TangentSpace I : U → Type _) 𝕜
-          (Bundle.Trivial U 𝕜) x y x y p =
-        ContinuousLinearMap.inCoordinates E (TangentSpace I : M → Type _) 𝕜
-          (Bundle.Trivial M 𝕜) (x : M) (y : M) (x : M) (y : M)
-          (p ∘L (Manifold.tangentSpaceOpenEquiv (I := I) y).symm.toContinuousLinearMap) := by
-  filter_upwards [Manifold.eventually_tangentSpaceOpenEquiv_symmL_trivializationAt_eq
-    (I := I) x] with y hy
-  intro p
+private theorem inCoordinates_open_eq (U : Opens M) (x y : U) (p : TangentSpace I y →L[𝕜] 𝕜) :
+    ContinuousLinearMap.inCoordinates E (TangentSpace I : U → Type _) 𝕜
+        (Bundle.Trivial U 𝕜) x y x y p =
+      ContinuousLinearMap.inCoordinates E (TangentSpace I : M → Type _) 𝕜
+        (Bundle.Trivial M 𝕜) (x : M) (y : M) (x : M) (y : M)
+        (p ∘L (Manifold.tangentSpaceOpenEquiv (I := I) y).symm.toContinuousLinearMap) := by
   ext v
   simp only [ContinuousLinearMap.inCoordinates, ContinuousLinearMap.comp_apply,
     Trivial.fiberBundle_trivializationAt', Trivial.continuousLinearMapAt_trivialization,
     ContinuousLinearMap.id_apply,
     ContinuousLinearEquiv.coe_coe]
-  rw [← hy v, ContinuousLinearEquiv.symm_apply_apply]
+  rw [← Manifold.tangentSpaceOpenEquiv_symmL_trivializationAt x y v,
+    ContinuousLinearEquiv.symm_apply_apply]
 
 variable {EX HX X : Type*} [NormedAddCommGroup EX] [NormedSpace 𝕜 EX]
   [TopologicalSpace HX] {IX : ModelWithCorners 𝕜 EX HX}
@@ -114,14 +111,10 @@ theorem contMDiffAt_openInclusion_iff (U : Opens M) (f : X → CotangentBundle I
     ContMDiffAt.subtypeVal_comp_iff U _ x
   constructor <;> rintro ⟨hbase, hcoord⟩
   · have hfbase := hb.mp hbase
-    refine ⟨hfbase, hcoord.congr_of_eventuallyEq ?_⟩
-    filter_upwards [hfbase.continuousAt.eventually
-      (inCoordinates_open_eventuallyEq (I := I) U (f x).proj)] with z hz
-    exact hz (f z).snd
-  · refine ⟨hb.mpr hbase, hcoord.congr_of_eventuallyEq ?_⟩
-    filter_upwards [hbase.continuousAt.eventually
-      (inCoordinates_open_eventuallyEq (I := I) U (f x).proj)] with z hz
-    exact (hz (f z).snd).symm
+    refine ⟨hfbase, hcoord.congr_of_eventuallyEq (.of_forall fun z ↦ ?_)⟩
+    exact inCoordinates_open_eq (I := I) U (f x).proj (f z).proj (f z).snd
+  · refine ⟨hb.mpr hbase, hcoord.congr_of_eventuallyEq (.of_forall fun z ↦ ?_)⟩
+    exact (inCoordinates_open_eq (I := I) U (f x).proj (f z).proj (f z).snd).symm
 
 /-- The canonical inclusion of the cotangent bundle of an open submanifold is smooth. -/
 theorem contMDiff_openInclusion (U : Opens M) :

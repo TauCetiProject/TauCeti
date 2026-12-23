@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Copyright (c) 2023 Rémy Degenne, 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: Rémy Degenne, The Tau Ceti contributors
 -/
 module
 
@@ -45,7 +45,13 @@ are known at `min τ σ` once restricted to `{τ < σ}`
 (`MeasureTheory.IsStoppingTime.measurableSet_inter_lt_of_countable_range`), and also once restricted
 to `{τ ≤ σ}` if `τ` is finite and each event `{σ < i}` is known at time `i`
 (`MeasureTheory.IsStoppingTime.measurableSet_inter_le_of_countable_range`), again with no topology
-on time. Stopping commutes with inner products of processes (`MeasureTheory.stoppedValue_inner`,
+on time. For such `τ` and `σ`, an integrable variable known at `τ` is unchanged on `{τ ≤ σ}` by
+conditioning on the past of `σ`
+(`MeasureTheory.condExp_stopping_time_ae_eq_restrict_le_of_countable_range`). If moreover `σ` has
+countable range, conditioning a variable known at `τ` on the past of `σ` or of `min σ τ` gives the
+same result (`MeasureTheory.condExp_min_stopping_time_ae_eq_of_countable_range`).
+
+Stopping commutes with inner products of processes (`MeasureTheory.stoppedValue_inner`,
 `MeasureTheory.stoppedProcess_inner`).
 
 For restarted increments `u (τ + t) - u τ`,
@@ -60,6 +66,12 @@ second-countable metrizable ordered Borel time domain, evaluating `stoppedValue`
 random time yields a strongly measurable map
 (`MeasureTheory.stronglyMeasurable_stoppedValue_of_continuous`), with no filtration, stopping-time,
 or Borel state-space assumption.
+
+For a strongly progressive process on a second-countable linear order, the stopped value at any
+stopping time is strongly measurable for the σ-algebra of that stopping time
+(`MeasureTheory.IsStronglyProgressive.stronglyMeasurable_stoppedValue`). Two processes which are
+almost everywhere equal at each time have almost everywhere equal values at a random time with
+countable range (`MeasureTheory.stoppedValue_ae_eq_of_countable_range`).
 
 For a random time with countable time set and measurable level sets, the integral of a stopped
 value over the part of a measurable set `A` where the time is finite is the sum of the integrals
@@ -77,6 +89,12 @@ indexed by these pieces (`MeasureTheory.setLIntegral_stoppedValue_eq_tsum_add`).
 For an `ℕ∞`-valued random time `τ`, a sequence `g` stopped at `min τ n` is `g 0` plus the sum of
 the increments `g (m + 1) - g m` over the times `m < n` with `m < τ`
 (`MeasureTheory.apply_toNat_min_eq_add_sum_indicator`).
+
+## Provenance
+
+The proofs of the two conditional-expectation identities adapt those of Rémy Degenne in Mathlib's
+`Mathlib.Probability.Martingale.OptionalSampling`, where the random variable is the value at `τ` of
+a martingale indexed by a locally finite order.
 -/
 
 public section
@@ -210,6 +228,14 @@ theorem stoppedProcess_inner [LinearOrder ι] (M N : ι → Ω → E) (τ : Ω �
       fun t ω ↦ ⟪stoppedProcess M τ t ω, stoppedProcess N τ t ω⟫ := rfl
 
 end Inner
+
+/-- If two processes are almost everywhere equal at each time, then so are their values at a random
+time with countable range. No measurability is needed. -/
+theorem stoppedValue_ae_eq_of_countable_range {μ : Measure Ω} {v : ι → Ω → β}
+    (h : ∀ i, u i =ᵐ[μ] v i) (hc : (Set.range τ).Countable) :
+    stoppedValue u τ =ᵐ[μ] stoppedValue v τ := by
+  filter_upwards [(ae_ball_iff hc).2 fun i _ ↦ h i.untopA] with ω hω using
+    hω (τ ω) (Set.mem_range_self ω)
 
 variable [MeasurableSpace β]
 
@@ -357,6 +383,72 @@ theorem IsStoppingTime.measurableSet_inter_le_of_countable_range [LinearOrder ι
   exact ((hτ.measurableSet_inter_eq_iff s i).1
     (hs.inter (hτ.measurableSet_stopping_eq_of_countable_range hc i))).inter (hlt i).compl
 
+omit [Nonempty ι] in
+/-- An integrable random variable known at a finite stopping time `τ` with countable range is also
+known at the stopping time `σ` on the event `{τ ≤ σ}`: there it agrees with its conditional
+expectation given the past of `σ`. No topology on time is needed. The range of `σ` need not be
+countable, but each event `{σ < i}` must be known at time `i`. This holds if `σ` has countable range
+(`IsStoppingTime.measurableSet_lt_of_countable_range`), and for every stopping time if time has a
+first-countable order topology (`IsStoppingTime.measurableSet_lt`). -/
+theorem condExp_stopping_time_ae_eq_restrict_le_of_countable_range [LinearOrder ι]
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] {μ : Measure Ω}
+    {ℱ : Filtration ι m} {σ : Ω → WithTop ι} {f : Ω → E} (hτ : IsStoppingTime ℱ τ)
+    (hσ : IsStoppingTime ℱ σ) [SigmaFinite (μ.trim hσ.measurableSpace_le)]
+    (hc : (Set.range τ).Countable) (htop : ∀ ω, τ ω ≠ ⊤)
+    (hlt : ∀ i : ι, MeasurableSet[ℱ i] {ω | σ ω < i})
+    (hf : StronglyMeasurable[hτ.measurableSpace] f) (hint : Integrable f μ) :
+    μ[f | hσ.measurableSpace] =ᵐ[μ.restrict {ω | τ ω ≤ σ ω}] f := by
+  have hmin {t : Set Ω} (ht : MeasurableSet[hτ.measurableSpace] t) :=
+    (hτ.measurableSet_min_iff hσ _).1
+      (hτ.measurableSet_inter_le_of_countable_range hσ hc htop hlt ht)
+  obtain ⟨hA, hB⟩ := hmin .univ
+  rw [Set.univ_inter] at hA hB
+  rw [ae_eq_restrict_iff_indicator_ae_eq (hτ.measurableSpace_le _ hA)]
+  refine (condExp_indicator hint hB).symm.trans ?_
+  refine (condExp_of_stronglyMeasurable hσ.measurableSpace_le ?_
+    (hint.indicator (hτ.measurableSpace_le _ hA))).eventuallyEq
+  refine StronglyMeasurable.stronglyMeasurable_of_measurableSpace_le_on hA
+    (fun t ht ↦ ?_) (hf.indicator hA) (fun ω hω ↦ Set.indicator_of_notMem hω _)
+  have h := (hmin ht).2
+  rwa [Set.inter_right_comm, Set.inter_self] at h
+
+/-- For a random variable known at a finite stopping time `τ`, conditioning on the past of a
+stopping time `σ` is the same as conditioning on the past of `min σ τ`, if both times have countable
+range. Unlike `MeasureTheory.condExp_min_stopping_time_ae_eq_of_stronglyMeasurable`, this needs no
+topology on time. -/
+theorem condExp_min_stopping_time_ae_eq_of_countable_range [LinearOrder ι]
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] {μ : Measure Ω}
+    {ℱ : Filtration ι m} [SigmaFiniteFiltration μ ℱ] {σ : Ω → WithTop ι} {f : Ω → E}
+    (hσ : IsStoppingTime ℱ σ) (hτ : IsStoppingTime ℱ τ) (hcσ : (Set.range σ).Countable)
+    (hcτ : (Set.range τ).Countable) (htop : ∀ ω, τ ω ≠ ⊤)
+    (hf : StronglyMeasurable[hτ.measurableSpace] f) :
+    μ[f | (hσ.min hτ).measurableSpace] =ᵐ[μ] μ[f | hσ.measurableSpace] := by
+  by_cases hint : Integrable f μ
+  swap
+  · rw [condExp_of_not_integrable hint, condExp_of_not_integrable hint]
+  have hcmin := hcσ.range_comp₂ hcτ min
+  have := hσ.sigmaFinite_stopping_time_of_countable_range (μ := μ) hcσ
+  have := (hσ.min hτ).sigmaFinite_stopping_time_of_countable_range (μ := μ) hcmin
+  have hlt {t : Set Ω} (ht : MeasurableSet[hσ.measurableSpace] t) :=
+    hσ.measurableSet_inter_lt_of_countable_range hτ hcσ ht
+  have hA : MeasurableSet[hσ.measurableSpace] {ω | σ ω < τ ω} := by
+    simpa only [Set.univ_inter] using ((hσ.measurableSet_min_iff hτ _).1 (hlt .univ)).1
+  refine ae_of_ae_restrict_of_ae_restrict_compl {ω | σ ω < τ ω} ?_ ?_
+  · -- on `{σ < τ}`, the σ-algebras at `σ` and at `min σ τ` agree
+    refine (condExp_ae_eq_restrict_of_measurableSpace_eq_on hσ.measurableSpace_le
+      (hσ.min hτ).measurableSpace_le hA fun t ↦
+        ⟨fun ht ↦ ?_, fun ht ↦ ((hσ.measurableSet_min_iff hτ _).1 ht).1⟩).symm
+    have h := hlt ht
+    rwa [Set.inter_right_comm, Set.inter_self] at h
+  · -- on `{τ ≤ σ}`, the variable is known both at `σ` and at `min σ τ`
+    have hle := condExp_stopping_time_ae_eq_restrict_le_of_countable_range hτ hσ hcτ htop
+      (hσ.measurableSet_lt_of_countable_range hcσ) hf hint
+    have hle' := condExp_stopping_time_ae_eq_restrict_le_of_countable_range hτ (hσ.min hτ) hcτ htop
+      ((hσ.min hτ).measurableSet_lt_of_countable_range hcmin) hf hint
+    simp only [le_min_iff, le_refl, and_true] at hle'
+    simp only [Set.compl_ofPred, not_lt]
+    exact hle'.trans hle.symm
+
 section CountableTime
 
 variable [PartialOrder ι] [Countable ι] {f : Filtration ι m}
@@ -473,6 +565,29 @@ theorem stronglyMeasurable_stoppedValue_of_continuous {ι Ω E : Type*}
     StronglyMeasurable (stoppedValue X τ) :=
   (stronglyMeasurable_uncurry_of_continuous_of_stronglyMeasurable hc hX).comp_measurable
     (hτ.untopA.prodMk measurable_id)
+
+/-- The value of a strongly progressive process at a stopping time, possibly infinite, is strongly
+measurable for the σ-algebra of the stopping time. This is Mathlib's
+`MeasureTheory.measurable_stoppedValue` together with separability of the range. -/
+theorem IsStronglyProgressive.stronglyMeasurable_stoppedValue {ι Ω E : Type*}
+    [LinearOrder ι] [Nonempty ι] [TopologicalSpace ι] [OrderTopology ι]
+    [SecondCountableTopology ι] [MeasurableSpace ι] [BorelSpace ι] [TopologicalSpace E]
+    [TopologicalSpace.PseudoMetrizableSpace E] {m : MeasurableSpace Ω} {ℱ : Filtration ι m}
+    {X : ι → Ω → E} {τ : Ω → WithTop ι} (hX : IsStronglyProgressive ℱ X)
+    (hτ : IsStoppingTime ℱ τ) : StronglyMeasurable[hτ.measurableSpace] (stoppedValue X τ) := by
+  borelize E
+  refine stronglyMeasurable_iff_measurable_separable.2 ⟨measurable_stoppedValue hX hτ, ?_⟩
+  obtain ⟨s, hs⟩ := (atTop : Filter ι).exists_seq_tendsto
+  refine ((TopologicalSpace.IsSeparable.iUnion fun n ↦ (stronglyMeasurable_stoppedValue_of_le hX
+    (hτ.min_const (s n)) fun _ ↦ min_le_right _ _).isSeparable_range).union
+      (hX.stronglyAdapted (⊤ : WithTop ι).untopA).isSeparable_range).mono ?_
+  rintro _ ⟨ω, rfl⟩
+  cases h : τ ω with
+  | top => exact .inr ⟨ω, by rw [stoppedValue, h]⟩
+  | coe i =>
+    obtain ⟨n, hn⟩ := (hs.eventually_ge_atTop i).exists
+    exact .inl (Set.mem_iUnion.2
+      ⟨n, ω, by simp only [stoppedValue, h, min_eq_left (WithTop.coe_le_coe.2 hn)]⟩)
 
 section CountableTimeLIntegral
 

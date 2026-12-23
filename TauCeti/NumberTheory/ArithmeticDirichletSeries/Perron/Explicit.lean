@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.ArithmeticDirichletSeries.Perron.Formula
 public import TauCeti.Analysis.Asymptotics.BigOStar
 import TauCeti.Analysis.SpecialFunctions.ImproperIntegrals
+import TauCeti.Analysis.SpecialFunctions.Integrability.Rpow
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 
 /-!
@@ -308,7 +309,7 @@ theorem bigOStar_sum_truncatedPerron_LSeries_integral_Ioi {f : ℕ → ℂ} {x c
         ‖LSeries.term f c n‖ * (2 * x ^ c / (T * u ^ 2)) else 0) := by
   have hT' : 0 < T⁻¹ := inv_pos.2 hT
   have hxc := Real.rpow_nonneg hx c
-  have hint : IntegrableOn (fun u : ℝ ↦ (u ^ 2)⁻¹) (Ioi T⁻¹) := integrableOn_Ioi_inv_sq hT'
+  have hint : IntegrableOn (fun u : ℝ ↦ (u ^ 2)⁻¹) (Ioi T⁻¹) := integrableOn_Ioi_inv_sq_iff.2 hT'
   -- The integral of `u⁻²` over the part `u ≥ b` of `(T⁻¹, ∞)` is `(max T⁻¹ b)⁻¹`.
   have hwin (b : ℝ) :
       ∫ u in Ioi T⁻¹, (Ici b).indicator (fun u : ℝ ↦ (u ^ 2)⁻¹) u = (max T⁻¹ b)⁻¹ := by
@@ -395,10 +396,10 @@ private theorem mul_sub_le_integral_Ioc_ite_norm_mul_exp_div_sq {f : ℕ → ℂ
   have hval : ∫ u in Ioc a L, (Ioc p L).indicator (fun u : ℝ ↦ ‖f n‖ * (x / n) ^ c * (u ^ 2)⁻¹) u =
       ‖f n‖ * (x / n) ^ c * (p⁻¹ - L⁻¹) := by
     rw [setIntegral_indicator measurableSet_Ioc, inter_eq_right.2 (Ioc_subset_Ioc_left hap),
-      integral_const_mul, integral_Ioc_inv_sq hp hpL]
+      integral_const_mul, integral_Ioc_inv_sq hpL fun h ↦ hp.not_ge h.1]
   rw [← hval]
   refine setIntegral_mono_on
-    ((((integrableOn_Ioi_inv_sq ha).mono_set Ioc_subset_Ioi_self).const_mul _).indicator
+    ((((integrableOn_Ioi_inv_sq_iff.2 ha).mono_set Ioc_subset_Ioi_self).const_mul _).indicator
       measurableSet_Ioc)
     (integrableOn_Ioc_ite_norm_mul_exp_div_sq ha n) measurableSet_Ioc fun u _ ↦ ?_
   simp only [indicator_apply, mem_Ioc]
