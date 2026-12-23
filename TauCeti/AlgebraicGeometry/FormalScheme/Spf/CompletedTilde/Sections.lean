@@ -51,7 +51,8 @@ The proof has three steps.
   `A_{f} ⊗_A M → Γ(D(f), i^* M~)`. It is natural in `M` (`basicOpenComparison_naturality`) and
   compatible with restriction (`basicOpenRes_basicOpenComparison`).
 * `TauCeti.FormalScheme.Spf.pullbackTilde.basicOpenSectionsEquiv M f`: it is an isomorphism for `A`
-  noetherian.
+  noetherian. Equivalently, `M → Γ(D(f), i^* M~)` is a base change along `A → A_{f}`
+  (`isBaseChange_toBasicOpenSections`).
 * `TauCeti.FormalScheme.Spf.pullbackTilde.globalSectionsEquiv M`: the isomorphism
   `M ≃ Γ(Spf A, i^* M~)`, for `A` noetherian.
 * `TauCeti.FormalScheme.Spf.pullbackTilde.isZero_obj_iff`,
@@ -125,17 +126,15 @@ variable (f : A)
 /-- The canonical `A`-linear map `M → Γ(D(f), i^* M~)`: the map `M → Γ(Spf A, i^* M~)` followed by
 restriction to `D(f)`. -/
 noncomputable def toBasicOpenSections :
-    M ⟶ (ModuleCat.restrictScalars (algebraMap A (CompletedAway A f))).obj
-      ((basicOpenSectionsFunctor A f).obj ((pullbackTilde A).obj M)) :=
-  ModuleCat.ofHom (Y := (ModuleCat.restrictScalars (algebraMap A (CompletedAway A f))).obj
-      ((basicOpenSectionsFunctor A f).obj ((pullbackTilde A).obj M)))
-    { toFun := fun m ↦ SheafOfModules.res ((pullbackTilde A).obj M) (U := basicOpen f) (V := ⊤)
-        le_top (toGlobalSections M m)
-      map_add' := fun a b ↦ (congrArg _ (map_add _ a b)).trans (map_add _ _ _)
-      map_smul' := fun a m ↦ by
-        refine (congrArg _ (map_smul (toGlobalSections M).hom a m)).trans
-          ((map_smulₛₗ (SheafOfModules.res _ _) _ _).trans ?_)
-        exact (basicOpenSectionsFunctor_algebraMap_smul _ f a _).symm }
+    M →ₗ[A] (basicOpenSectionsFunctor A f).obj ((pullbackTilde A).obj M) where
+  -- restriction of scalars does not change the underlying group of sections over `D(f)`
+  toFun m := SheafOfModules.res ((pullbackTilde A).obj M) (U := basicOpen f) (V := ⊤) le_top
+    (toGlobalSections M m)
+  map_add' a b := (congrArg _ (map_add _ a b)).trans (map_add _ _ _)
+  map_smul' a m := by
+    refine (congrArg _ (map_smul (toGlobalSections M).hom a m)).trans
+      ((map_smulₛₗ (SheafOfModules.res _ _) _ _).trans ?_)
+    exact (basicOpenSectionsFunctor_algebraMap_smul _ f a _).symm.trans (algebraMap_smul _ a _)
 
 /-- The canonical map `M → Γ(D(f), i^* M~)` is `toGlobalSections` followed by restriction. As a
 `simp` lemma it is used from right to left, since the other lemmas are stated for
@@ -154,45 +153,43 @@ theorem res_toBasicOpenSections {f g : A} (h : basicOpen g ≤ basicOpen f) (m :
         (toBasicOpenSections M f m) = toBasicOpenSections M g m :=
   SheafOfModules.res_res _ _ _ _
 
+/-- The restriction maps `basicOpenRes` are compatible with the canonical maps
+`M → Γ(D(f), i^* M~)`. -/
+@[simp]
+theorem basicOpenRes_toBasicOpenSections {f g : A} (h : basicOpen g ≤ basicOpen f) (m : M) :
+    basicOpenRes ((pullbackTilde A).obj M) h (toBasicOpenSections M f m) =
+      toBasicOpenSections M g m :=
+  (basicOpenRes_apply _ h _).trans (res_toBasicOpenSections M h m)
+
+/-- The germ of the section over `D(f)` given by `m` is that of the global section given by `m`. -/
+@[simp]
+theorem germ_toBasicOpenSections {p : carrier A} (hp : p ∈ basicOpen f) (m : M) :
+    SheafOfModules.germ ((pullbackTilde A).obj M) hp (toBasicOpenSections M f m) =
+      SheafOfModules.germ ((pullbackTilde A).obj M) (U := ⊤) trivial (toGlobalSections M m) :=
+  (congrArg (SheafOfModules.germ _ hp) (toBasicOpenSections_apply M f m)).trans
+    (SheafOfModules.germ_res _ le_top hp _)
+
 /-- The canonical maps `M → Γ(D(f), i^* M~)` are natural in `M`. -/
 @[simp]
 theorem basicOpenSectionsFunctor_map_toBasicOpenSections {M N : ModuleCat.{u} A} (g : M ⟶ N)
     (m : M) : (basicOpenSectionsFunctor A f).map ((pullbackTilde A).map g)
       (toBasicOpenSections M f m) = toBasicOpenSections N f (g m) :=
-  (SheafOfModules.openSectionsFunctor_map_res _ _ _).trans
-    (congrArg (SheafOfModules.res _ _) (sectionsFunctor_map_toGlobalSections g m))
-
-/-- `A` acts on the sections over `D(f)` through `A → A_{f}`. -/
-private noncomputable instance moduleBasicOpenSections (F : (ofSpf A).Modules) :
-    Module A ((basicOpenSectionsFunctor A f).obj F) :=
-  Module.compHom _ (algebraMap A (CompletedAway A f))
-
-private instance isScalarTower_basicOpenSections (F : (ofSpf A).Modules) :
-    IsScalarTower A (CompletedAway A f) ((basicOpenSectionsFunctor A f).obj F) :=
-  .of_algebraMap_smul fun _ _ ↦ rfl
-
-/-- The canonical map `M → Γ(D(f), i^* M~)`, with `Γ(D(f), i^* M~)` regarded as a module over `A`
-and over `A_{f}` at once. Its `A`-module structure is by definition the one obtained by restriction
-of scalars. -/
-private noncomputable def toBasicOpenSectionsₗ :
-    M →ₗ[A] (basicOpenSectionsFunctor A f).obj ((pullbackTilde A).obj M) :=
-  (toBasicOpenSections M f).hom
-
-private theorem toBasicOpenSectionsₗ_apply (m : M) :
-    toBasicOpenSectionsₗ M f m = toBasicOpenSections M f m := rfl
+  (basicOpenSectionsFunctor_map_apply _ f _).trans
+    ((SheafOfModules.openSectionsFunctor_map_res _ _ _).trans
+      (congrArg (SheafOfModules.res _ _) (sectionsFunctor_map_toGlobalSections g m)))
 
 /-- The canonical `A_{f}`-linear map `A_{f} ⊗_A M → Γ(D(f), i^* M~)`, for any `A`-module `M`. -/
 noncomputable def basicOpenComparison :
     CompletedAway A f ⊗[A] M →ₗ[CompletedAway A f]
       (basicOpenSectionsFunctor A f).obj ((pullbackTilde A).obj M) :=
-  (toBasicOpenSectionsₗ M f).liftBaseChange (CompletedAway A f)
+  (toBasicOpenSections M f).liftBaseChange (CompletedAway A f)
 
 /-- The canonical map sends `r ⊗ m` to `r` times the section over `D(f)` given by `m`. -/
 @[simp]
 theorem basicOpenComparison_tmul (r : CompletedAway A f) (m : M) :
     basicOpenComparison M f (r ⊗ₜ m) =
       r • (toBasicOpenSections M f m : (basicOpenSectionsFunctor A f).obj _) :=
-  LinearMap.liftBaseChange_tmul (CompletedAway A f) (toBasicOpenSectionsₗ M f) r m
+  LinearMap.liftBaseChange_tmul (CompletedAway A f) (toBasicOpenSections M f) r m
 
 /-- The canonical map `A_{f} ⊗_A M → Γ(D(f), i^* M~)` is natural in `M`. -/
 @[simp]
@@ -200,9 +197,9 @@ theorem basicOpenComparison_naturality {M N : ModuleCat.{u} A} (g : M ⟶ N)
     (t : CompletedAway A f ⊗[A] M) :
     (basicOpenSectionsFunctor A f).map ((pullbackTilde A).map g) (basicOpenComparison M f t) =
       basicOpenComparison N f (g.hom.lTensor _ t) := by
-  have h : toBasicOpenSectionsₗ N f ∘ₗ g.hom =
+  have h : toBasicOpenSections N f ∘ₗ g.hom =
       ((basicOpenSectionsFunctor A f).map ((pullbackTilde A).map g)).hom.restrictScalars A ∘ₗ
-        toBasicOpenSectionsₗ M f :=
+        toBasicOpenSections M f :=
     LinearMap.ext fun m ↦ (basicOpenSectionsFunctor_map_toBasicOpenSections f g m).symm
   rw [← LinearMap.baseChange_eq_lTensor]
   exact (LinearMap.congr_fun (LinearMap.liftBaseChange_comp_baseChange (CompletedAway A f) h)
@@ -220,19 +217,17 @@ theorem basicOpenRes_basicOpenComparison {f g : A} (h : basicOpen g ≤ basicOpe
   induction t using TensorProduct.inductionOn with
   | tmul r m =>
     rw [basicOpenComparison_tmul, LinearMap.rTensor_tmul, basicOpenComparison_tmul,
-      ← res_toBasicOpenSections M h]
-    exact (map_smulₛₗ (basicOpenRes ((pullbackTilde A).obj M) h) r _).trans
-      (congrArg (_ • ·) (basicOpenRes_apply _ h _))
+      ← basicOpenRes_toBasicOpenSections M h]
+    exact map_smulₛₗ (basicOpenRes ((pullbackTilde A).obj M) h) r _
   | add x y hx hy => simp only [map_add, hx, hy]
 
 /-- If a power of `I` annihilates `M`, then `Γ(D(f), M^Δ)` is the localisation `M_f`: it is
 `Γ(D(f), M~)`, since `M~ ⟶ i_* i^* M~` is an isomorphism. -/
 theorem isLocalizedModule_toBasicOpenSections_of_pow_le_annihilator {n : ℕ}
     (hM : IsAdicRing.ideal A ^ n ≤ Module.annihilator A M) :
-    IsLocalizedModule.Away f (toBasicOpenSections M f).hom := by
+    IsLocalizedModule.Away f (toBasicOpenSections M f) := by
   let D := PrimeSpectrum.basicOpen f
-  let N := (ModuleCat.restrictScalars (algebraMap A (CompletedAway A f))).obj
-    ((basicOpenSectionsFunctor A f).obj ((pullbackTilde A).obj M))
+  let N := (basicOpenSectionsFunctor A f).obj ((pullbackTilde A).obj M)
   let L := (modulesSpecToSheaf.obj (tilde (R := .of A) M)).presheaf.obj (op D)
   have hD : basicOpen f = (Opens.map (ofSpfToSpec A).hom.base).obj D :=
     (opensMap_ofSpfToSpec_basicOpen f).symm
@@ -245,18 +240,23 @@ theorem isLocalizedModule_toBasicOpenSections_of_pow_le_annihilator {n : ℕ}
           ((map_smulₛₗ (SheafOfModules.res _ _) _ _).trans ?_)
         exact (basicOpenSectionsFunctor_smul ((pullbackTilde A).obj M)
           ((ConcreteCategory.congr_hom (algebraMap_comp_basicOpenSectionsIso_inv f) a).trans
-            (ConcreteCategory.congr_hom ((ofSpf A).presheaf.map_comp _ _) _)) _).symm }
+            (ConcreteCategory.congr_hom ((ofSpf A).presheaf.map_comp _ _) _)) _).symm.trans
+              (algebraMap_smul _ a _) }
   have hψ : Function.Bijective ψ := by
     let η := (SheafOfModules.pullbackPushforwardAdjunction
       (toRingCatSheafHom (ofSpfToSpec A))).unit.app
         ((Spec (.of A)).toFormalSchemeModulesEquiv.inverse.obj (tilde (R := .of A) M))
     have : IsIso η := isIso_unit_app_of_pow_le_annihilator M hM
     have h1 : Function.Bijective (unitApp M D) := by
-      rw [show ⇑(unitApp M D) = _ from funext (unitApp_apply M D)]
-      exact (ConcreteCategory.isIso_iff_bijective _).mp
+      have h := (ConcreteCategory.isIso_iff_bijective _).mp
         (Functor.map_isIso (Modules.sectionsFunctor (Spec (.of A)).toFormalScheme D) η)
+      rw [show ⇑((Modules.sectionsFunctor (Spec (.of A)).toFormalScheme D).map η) = _ from
+        funext (SheafOfModules.openSectionsFunctor_map_apply η)] at h
+      rw [show ⇑(unitApp M D) = _ from funext (unitApp_apply M D)]
+      -- sections of `i_* i^* M~` over `D` are by definition sections of `i^* M~` over `i⁻¹ D`
+      exact h
     exact (SheafOfModules.bijective_res _ hD.le hD.ge).comp h1
-  have hl : (toBasicOpenSections M f).hom = ψ ∘ₗ (tilde.toOpen (R := .of A) M D).hom := by
+  have hl : toBasicOpenSections M f = ψ ∘ₗ (tilde.toOpen (R := .of A) M D).hom := by
     refine LinearMap.ext fun m ↦ ?_
     -- the section of `M~` over `D(f)` given by `m` is the restriction of the global one
     have hm : unitApp M D _ = unitApp M D (tilde.toOpen (R := .of A) M D m) := congrArg _
@@ -265,26 +265,35 @@ theorem isLocalizedModule_toBasicOpenSections_of_pow_le_annihilator {n : ℕ}
       ((res_unitApp M (le_top : D ≤ ⊤) (tilde.toOpen (R := .of A) M ⊤ m)).trans hm))
     exact (toBasicOpenSections_apply M f m).trans
       ((congrArg _ (toGlobalSections_apply M m)).trans (SheafOfModules.res_res _ _ _ _).symm)
+  -- instance search finds this over a variable ring `B : CommRingCat`, but not over `.of A`, where
+  -- the type of `f` is `A` and not the carrier of a `CommRingCat`
   have h (B : CommRingCat.{u}) (P : ModuleCat.{u} B) (b : B) :
       IsLocalizedModule.Away b (tilde.toOpen P (PrimeSpectrum.basicOpen b)).hom := inferInstance
   have := h (.of A) M f
   rw [hl]
   exact .of_linearEquiv (.powers f) (tilde.toOpen (R := .of A) M D).hom (.ofBijective ψ hψ)
 
-/-- The canonical map `A_{f} ⊗_A M → Γ(D(f), M^Δ)` is bijective if a power of `I` annihilates
-`M`. -/
-theorem bijective_basicOpenComparison_of_pow_le_annihilator {n : ℕ}
+/-- The canonical map `A_{f} ⊗_A M → Γ(D(f), i^* M~)` is bijective exactly when
+`M → Γ(D(f), i^* M~)` is a base change along `A → A_{f}`. -/
+theorem bijective_basicOpenComparison_iff : Function.Bijective (basicOpenComparison M f) ↔
+    IsBaseChange (CompletedAway A f) (toBasicOpenSections M f) :=
+  (TensorProduct.isBaseChange A M (CompletedAway A f)).bijective_iff_of_comp_eq _ fun m ↦
+    (basicOpenComparison_tmul M f 1 m).trans (one_smul _ _)
+
+/-- If a power of `I` annihilates `M`, then `M → Γ(D(f), M^Δ)` is a base change along
+`A → A_{f}`. -/
+theorem isBaseChange_toBasicOpenSections_of_pow_le_annihilator {n : ℕ}
     (hM : IsAdicRing.ideal A ^ n ≤ Module.annihilator A M) :
-    Function.Bijective (basicOpenComparison M f) := by
+    IsBaseChange (CompletedAway A f) (toBasicOpenSections M f) := by
   let R := Localization.Away f
   let S := CompletedAway A f
   let J := (IsAdicRing.ideal A).map (algebraMap A R)
   let N := (basicOpenSectionsFunctor A f).obj ((pullbackTilde A).obj M)
-  have : IsScalarTower A S N := isScalarTower_basicOpenSections f _
+  have : IsScalarTower A S N := isScalarTower_basicOpenSections _ f
   let : Module R N := Module.compHom N (algebraMap R S)
   have : IsScalarTower R S N := .of_algebraMap_smul fun _ _ ↦ rfl
   have : IsScalarTower A R N := .to₁₂₄ A R S N
-  let l : M →ₗ[A] N := toBasicOpenSectionsₗ M f
+  let l : M →ₗ[A] N := toBasicOpenSections M f
   have hl : IsLocalizedModule.Away f l :=
     isLocalizedModule_toBasicOpenSections_of_pow_le_annihilator M f hM
   have h1 : IsBaseChange R l := (isLocalizedModule_iff_isBaseChange (.powers f) R l).mp hl
@@ -297,12 +306,24 @@ theorem bijective_basicOpenComparison_of_pow_le_annihilator {n : ℕ}
       tensorProduct_mk_surjective_of_primaryComponent_eq_top
         (CompletedAway.quotientMap_algebraMap_bijective_of_pow_le (n := 1) (pow_one J).le).2
         (J.primaryComponent_eq_top_of_le_annihilator hN)
-  have h3 : IsBaseChange S l := by
-    have := h1.comp h2
-    rwa [LinearMap.restrictScalars_id, LinearMap.restrictScalars_id, LinearMap.id_comp] at this
-  have h (m : M) : basicOpenComparison M f (1 ⊗ₜ m) = l m :=
-    (basicOpenComparison_tmul M f 1 m).trans (one_smul _ _)
-  exact ((TensorProduct.isBaseChange A M S).bijective_iff_of_comp_eq _ h).mpr h3
+  have h3 := h1.comp h2
+  rwa [LinearMap.restrictScalars_id, LinearMap.restrictScalars_id, LinearMap.id_comp] at h3
+
+/-- The canonical map `A_{f} ⊗_A M → Γ(D(f), M^Δ)` is bijective if a power of `I` annihilates
+`M`. -/
+theorem bijective_basicOpenComparison_of_pow_le_annihilator {n : ℕ}
+    (hM : IsAdicRing.ideal A ^ n ≤ Module.annihilator A M) :
+    Function.Bijective (basicOpenComparison M f) :=
+  (bijective_basicOpenComparison_iff M f).mpr
+    (isBaseChange_toBasicOpenSections_of_pow_le_annihilator M f hM)
+
+/-- Morphisms of `𝒪`-modules commute with taking germs of sections over `D(f)`. -/
+private theorem germ_basicOpenSectionsFunctor_map {F G : (ofSpf A).Modules} (φ : F ⟶ G)
+    {p : carrier A} (hp : p ∈ basicOpen f) (s : (basicOpenSectionsFunctor A f).obj F) :
+    G.germ hp ((basicOpenSectionsFunctor A f).map φ s) =
+      (Modules.stalkFunctor (ofSpf A) p).map φ (F.germ hp s) :=
+  (congrArg (G.germ hp) (basicOpenSectionsFunctor_map_apply φ f s)).trans
+    (SheafOfModules.stalkFunctor_map_germ φ hp s).symm
 
 /-- A section of `M^Δ` over `D(f)` is zero if its images in the sections of `(M ⧸ Iⁿ M)^Δ` are. -/
 private theorem eq_zero_of_forall_map [IsNoetherianRing A] [Module.Finite A M]
@@ -311,7 +332,7 @@ private theorem eq_zero_of_forall_map [IsNoetherianRing A] [Module.Finite A M]
       (ModuleCat.ofHom (IsAdicRing.ideal A ^ n • ⊤ : Submodule A M).mkQ)) s = 0) : s = 0 := by
   refine SheafOfModules.eq_zero_of_forall_germ_eq_zero s fun p hp ↦
     eq_zero_of_forall_stalkFunctor_map_eq_zero p M _ fun n ↦ ?_
-  exact (SheafOfModules.stalkFunctor_map_germ _ hp s).trans
+  exact (germ_basicOpenSectionsFunctor_map f _ hp s).symm.trans
     ((congrArg (SheafOfModules.germ _ hp) (hs n)).trans (map_zero _))
 
 /-- The comparison map for `M ⧸ Iⁿ M` is bijective: this module is killed by `Iⁿ`. -/
@@ -414,7 +435,7 @@ private theorem exists_finite_submodule_map_mkQ_eq_zero
       (hN : SheafOfModules.germ ((pullbackTilde A).obj (.of A (M ⧸ N))) hq (σ N) = 0) :
       SheafOfModules.germ ((pullbackTilde A).obj (.of A (M ⧸ N'))) hq (σ N') = 0 := by
     rw [show σ N' = _ from map_mkQ_of_le M f h s]
-    exact (SheafOfModules.stalkFunctor_map_germ _ hq (σ N)).symm.trans
+    exact (germ_basicOpenSectionsFunctor_map f _ hq (σ N)).trans
       ((congrArg _ hN).trans (map_zero ((Modules.stalkFunctor (ofSpf A) q).map _).hom))
   suffices P (basicOpen f) by
     obtain ⟨N, hN, h⟩ := this
@@ -434,7 +455,7 @@ private theorem exists_finite_submodule_map_mkQ_eq_zero
     have h0 : N.mkQ.lTensor _ (N.subtype.lTensor ((ofSpf A).presheaf.stalk p) t') = 0 :=
       LinearMap.mem_ker.mp ((lTensor_mkQ _ N).ge ⟨t', rfl⟩)
     have hz : SheafOfModules.germ ((pullbackTilde A).obj (.of A (M ⧸ N))) hp (σ N) = 0 :=
-      (SheafOfModules.stalkFunctor_map_germ _ hp s).symm.trans ((congrArg _ ht.symm).trans
+      (germ_basicOpenSectionsFunctor_map f _ hp s).trans ((congrArg _ ht.symm).trans
         ((stalkEquiv_naturality p (ModuleCat.ofHom N.mkQ) _).trans
           ((congrArg (stalkEquiv p _) h0).trans (map_zero _))))
     obtain ⟨(W : Opens (ofSpf A).toTopCat), hW, hpW, hres⟩ :=
@@ -469,6 +490,12 @@ theorem bijective_basicOpenComparison [IsNoetherianRing A] :
     obtain ⟨t', rfl⟩ := (bijective_basicOpenComparison_of_finite (.of A N) f).2 s'
     exact ⟨N.subtype.lTensor _ t',
       (basicOpenComparison_naturality f N.quotientShortComplex.f t').symm⟩
+
+/-- For a module `M` over a noetherian adic ring `A`, the canonical map `M → Γ(D(f), i^* M~)`
+exhibits the sections over `D(f)` as the base change of `M` along `A → A_{f}`. -/
+theorem isBaseChange_toBasicOpenSections [IsNoetherianRing A] :
+    IsBaseChange (CompletedAway A f) (toBasicOpenSections M f) :=
+  (bijective_basicOpenComparison_iff M f).mp (bijective_basicOpenComparison M f)
 
 /-- **The sections of `M^Δ` over a basic open.** For a module `M` over a noetherian adic ring `A`
 and `f ∈ A`, the sections of `i^* M~` over `D(f)` are `A_{f} ⊗_A M` (EGA I, Ch. I, 10.10.2, for `M`

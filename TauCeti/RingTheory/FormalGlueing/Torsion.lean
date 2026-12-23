@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.TensorProduct.Torsion
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 import Mathlib.RingTheory.TensorProduct.Quotient
 import TauCeti.Algebra.Module.Torsion.PrimaryComponent
+import TauCeti.RingTheory.AdicCompletion.Surjective
 import TauCeti.RingTheory.Ideal.Quotient.Operations
 import TauCeti.RingTheory.IsTensorProduct.Basic
 
@@ -73,35 +74,17 @@ theorem tensorProduct_mk_surjective_of_primaryComponent_eq_top
     (hI : Surjective (Ideal.quotientMap (I.map (algebraMap R S)) (algebraMap R S)
       Ideal.le_comap_map))
     (hM : I.primaryComponent M = ⊤) : Surjective (TensorProduct.mk R S M 1) := by
-  let P : Submodule R (S ⊗[R] M) := LinearMap.range (TensorProduct.mk R S M 1)
-  have key (n : ℕ) : ∀ m ∈ torsionBySet R M ↑(I ^ n), ∀ s : S, s ⊗ₜ m ∈ P := by
-    induction n with
-    | zero =>
-      intro m hm s
-      have : m = 0 := by simpa using (mem_torsionBySet_iff _ _).mp hm ⟨1, by simp⟩
-      simp [this]
-    | succ n ih =>
-      intro m hm s
-      -- `I m` is killed by `I ^ n`, so `s' t ⊗ m` lies in the image for `t ∈ IS`
-      have ht : ∀ t ∈ I.map (algebraMap R S), ∀ s' : S, (s' * t) ⊗ₜ m ∈ P := fun t ht ↦ by
-        refine Submodule.span_induction ?_ (by simp)
-          (fun _ _ _ _ h h' s' ↦ by rw [mul_add, add_tmul]; exact add_mem (h s') (h' s'))
-          (fun a _ _ h s' ↦ by rw [smul_eq_mul, ← mul_assoc]; exact h _) ht
-        rintro _ ⟨a, ha, rfl⟩ s'
-        rw [mul_comm, ← Algebra.smul_def, smul_tmul]
-        refine ih _ ((mem_torsionBySet_iff _ _).mpr fun b ↦ ?_) s'
-        rw [smul_smul]
-        exact (mem_torsionBySet_iff _ _).mp hm ⟨_, pow_succ I n ▸ Ideal.mul_mem_mul b.property ha⟩
-      obtain ⟨r, hr⟩ :=
-        Ideal.exists_sub_mem_of_surjective_quotient_mk_comp (hI.comp Ideal.Quotient.mk_surjective) s
-      rw [← sub_add_cancel s (algebraMap R S r), add_tmul, Algebra.algebraMap_eq_smul_one r,
-        smul_tmul, ← Algebra.algebraMap_eq_smul_one]
-      exact add_mem (by simpa using ht _ hr 1) ⟨r • m, rfl⟩
   refine LinearMap.range_eq_top.mp (eq_top_iff.mpr fun y _ ↦ ?_)
   induction y using TensorProduct.inductionOn with
   | tmul s m =>
     obtain ⟨n, hn⟩ := (Ideal.primaryComponent_mem _ _ _).mp (hM ▸ mem_top : m ∈ _)
-    exact key n m hn s
+    -- `s` is congruent to some `r ∈ R` modulo `(IS) ^ n`, which kills `1 ⊗ m`
+    obtain ⟨r, hr⟩ := Ideal.exists_sub_mem_of_surjective_quotient_mk_comp
+      (Ideal.mk_map_pow_comp_surjective (hI.comp Ideal.Quotient.mk_surjective) n) s
+    rw [← Ideal.map_pow] at hr
+    have h := (Ideal.mem_torsionOf_iff _ _).mp (map_le_torsionOf_one_tmul (S := S) hn hr)
+    rw [smul_tmul', smul_eq_mul, mul_one, sub_tmul, sub_eq_zero] at h
+    exact ⟨r • m, by rw [mk_apply, ← smul_tmul, Algebra.smul_def, mul_one, h]⟩
   | add x y hx hy => exact add_mem (hx mem_top) (hy mem_top)
 
 /-- An `S`-module that is `IS`-power torsion is the base change of its underlying `R`-module:

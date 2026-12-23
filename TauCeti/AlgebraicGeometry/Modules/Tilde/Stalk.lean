@@ -20,6 +20,7 @@ the primes not containing the annihilator of `M`.
 
 ## Main results
 
+* `AlgebraicGeometry.tilde.toStalk_apply`: `M → (M~)_x` sends `m` to the germ of the section `m`.
 * `AlgebraicGeometry.tilde.isBaseChange_toStalk`: `M → (M~)_x` is a base change along
   `R → 𝒪_{Spec R, x}`.
 * `AlgebraicGeometry.tilde.subsingleton_stalk_of_mem_annihilator`: `(M~)_x = 0` if some `a ∉ x`
@@ -35,6 +36,14 @@ open CategoryTheory AlgebraicGeometry
 namespace AlgebraicGeometry.tilde
 
 variable {R : CommRingCat.{u}} (M : ModuleCat.{u} R) (x : PrimeSpectrum.Top R)
+
+/-- The canonical map `M → (M~)_x` sends `m` to the germ at `x` of the global section of `M~` that
+it defines. -/
+theorem toStalk_apply (m : M) :
+    tilde.toStalk M x m = (tilde M).presheaf.germ ⊤ x trivial (tilde.toOpen M ⊤ m) :=
+  -- Mathlib defines `toStalk` through the germs of the structure sheaf of `M`, which are by
+  -- definition those of `tilde M`
+  rfl
 
 /-- The actions of `R` and of the local ring `𝒪_{Spec R, x}` on the stalk `(M~)_x` are compatible.
 The algebra and module structures are spelled out, since instance search does not find them for a

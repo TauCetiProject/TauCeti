@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.Affine
-public import TauCeti.AlgebraicGeometry.FormalScheme.Modules
+public import TauCeti.AlgebraicGeometry.FormalScheme.Spf.Modules
 public import TauCeti.AlgebraicGeometry.FormalScheme.Spf.ToSpec
 public import TauCeti.AlgebraicGeometry.Modules.Tilde.Basic
 public import Mathlib.Algebra.Category.FGModuleCat.Abelian
@@ -125,6 +125,9 @@ variable (M : ModuleCat.{u} A)
 
 /-- The canonical map `Γ(U, M~) → Γ(i⁻¹ U, i^* M~)` for an open `U` of `Spec A`: the unit of the
 adjunction between inverse and direct image along `i : Spf A ⟶ Spec A`, on sections over `U`. -/
+-- `modulesSpecToSheaf` keeps the sections and the restriction maps of a module on `Spec A` and only
+-- restricts scalars to `A`. So `x` is by definition a section of `M~`, which is what
+-- `pullbackUnitApp` expects.
 noncomputable def unitApp (U : (Spec (.of A)).Opens) :
     (modulesSpecToSheaf.obj (tilde (R := .of A) M)).presheaf.obj (op U) →+
       (Modules.sectionsFunctor (ofSpf A) ((Opens.map (ofSpfToSpec A).hom.base).obj U)).obj
@@ -173,6 +176,7 @@ theorem res_unitApp {U V : (Spec (.of A)).Opens} (h : U ≤ V)
       unitApp M U ((modulesSpecToSheaf.obj (tilde (R := .of A) M)).presheaf.map
         (homOfLE h).op x) := by
   rw [SheafOfModules.res_apply, unitApp_apply, unitApp_apply]
+  -- the restriction maps of `modulesSpecToSheaf.obj M~` are by definition those of `M~`
   exact SheafOfModules.map_pullbackUnitApp (toRingCatSheafHom (ofSpfToSpec A)) _
     (homOfLE h) x
 

@@ -90,14 +90,6 @@ private noncomputable abbrev tildeFormal : (Spec (.of A)).toFormalScheme.Modules
 private noncomputable def toTildeStalk : M →ₗ[A] tildeStalk p M :=
   (tilde.toStalk (R := .of A) M ((ofSpfToSpec A).hom.base p)).hom
 
-/-- The canonical map `M → (M~)_{i(𝔭)}` sends `m` to the germ of the global section of `M~` that it
-defines. Mathlib constructs `tilde.toStalk` on the structure sheaf of `M` and not from
-`tilde.toOpen`; the two maps `M → (M~)_{i(𝔭)}` agree by definition. -/
-private theorem toTildeStalk_apply (m : M) :
-    toTildeStalk p M m = TopCat.Presheaf.germ (tildeFormal M).val.presheaf ⊤
-      ((ofSpfToSpec A).hom.base p) trivial (tilde.toOpen (R := .of A) M ⊤ m) :=
-  rfl
-
 private theorem isBaseChange_toTildeStalk : IsBaseChange (specStalk p) (toTildeStalk p M) :=
   tilde.isBaseChange_toStalk (R := .of A) M ((ofSpfToSpec A).hom.base p)
 
@@ -118,8 +110,9 @@ private theorem exists_stalkEquiv :
   let : Module (specStalk p) T := TauCeti.SheafOfModules.pullbackStalkModule φ G p
   have : IsScalarTower (specStalk p) O T := TauCeti.SheafOfModules.pullbackStalk_isScalarTower φ G p
   have : IsScalarTower A (specStalk p) O := .of_algebraMap_eq fun a ↦
-    ((stalkMap_ofSpfToSpec_toStalk p a).symm.trans
-      (ConcreteCategory.congr_hom (ringStalkMap_toRingCatSheafHom (ofSpfToSpec A) p) _).symm)
+    (RingHom.congr_fun (algebraMap_stalk_ofSpf p) a).trans
+      ((stalkMap_ofSpfToSpec_toStalk p a).symm.trans
+        (ConcreteCategory.congr_hom (ringStalkMap_toRingCatSheafHom (ofSpfToSpec A) p) _).symm)
   let : Module A T := Module.compHom _ (algebraMap A O)
   have : IsScalarTower A O T := .of_algebraMap_smul fun _ _ ↦ rfl
   have : IsScalarTower A (specStalk p) T := .to₁₂₄ A (specStalk p) O T
@@ -127,7 +120,7 @@ private theorem exists_stalkEquiv :
   have hg : IsBaseChange O g := TauCeti.SheafOfModules.pullbackStalk_isBaseChange φ G p
   have h := (isBaseChange_toTildeStalk p M).comp hg
   refine ⟨h.equiv, fun m ↦ (h.equiv_tmul _ _).trans ((one_smul _ _).trans ?_)⟩
-  refine (congrArg g (toTildeStalk_apply p M m)).trans
+  refine (congrArg g (tilde.toStalk_apply (R := .of A) M _ m)).trans
     ((TauCeti.SheafOfModules.toPullbackStalk_germ φ G p ⊤ trivial _).trans ?_)
   rw [toGlobalSections_apply, unitApp_apply]
   exact (SheafOfModules.germ_apply _ _ _).symm
@@ -215,6 +208,7 @@ theorem eq_zero_of_forall_stalkFunctor_map_eq_zero [IsNoetherianRing A] [Module.
   have hJ : J ≤ Ring.jacobson O := by
     have : IsLocalRing O := isLocalRing_stalk p
     rw [IsLocalRing.ringJacobson_eq_maximalIdeal]
+    refine (congrArg (Ideal.map · _) (algebraMap_stalk_ofSpf p)).trans_le ?_
     exact ((Ideal.map_map _ _).symm.trans_le (Ideal.map_mono (map_ideal_le_maximalIdeal p))).trans
       (map_maximalIdeal_localizationToStalk p).le
   have : IsNoetherianRing O := isNoetherianRing_stalk p

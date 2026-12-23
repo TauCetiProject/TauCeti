@@ -75,6 +75,8 @@ theorem ofSpfToSpec_base_apply (p : Spf.carrier A) :
     (PrimeSpectrum.ext (Ideal.ext fun a ↦ not_iff_not.mp ?_))
   -- `a` avoids the image of `p` exactly when `p` lies in the basic open of the global function `a`
   have h := Set.ext_iff.mp ((Spf A).toΓSpec_preimage_basicOpen_eq (i a)) p
+  -- `basicOpen_topSectionsIso_inv` is stated for the underlying ringed space of `Spf A`, which is
+  -- `(Spf A).toRingedSpace` only after unfolding, so its left-hand side is restated here
   rw [show (Spf A).toRingedSpace.basicOpen (i a) = _ from Spf.basicOpen_topSectionsIso_inv a] at h
   exact h.trans Spf.mem_basicOpen
 
@@ -120,6 +122,13 @@ variable (p : Spf.carrier A)
 `Spf A` as a formal scheme. Instance search does not unfold `ofSpf A` to `Spf A`. -/
 noncomputable instance stalkAlgebraOfSpf : Algebra A ((ofSpf A).presheaf.stalk p) :=
   Spf.stalkAlgebra p
+
+/-- The structure map `A → 𝒪_{Spf A, 𝔭}` factors through the canonical map
+`A_𝔭 → 𝒪_{Spf A, 𝔭}`. This is `TauCeti.FormalScheme.Spf.algebraMap_stalk` for `Spf A` as a formal
+scheme. -/
+theorem algebraMap_stalk_ofSpf : algebraMap A ((ofSpf A).presheaf.stalk p) =
+    (Spf.localizationToStalk p).comp (algebraMap A _) :=
+  RingHom.ext (Spf.algebraMap_stalk p)
 
 /-- The stalk map of `Spf A ⟶ Spec A` at an open prime `𝔭` sends the germ of `a ∈ A` to the image
 of `a` under the canonical map `A_𝔭 → 𝒪_{Spf A, 𝔭}`. Since the stalk of `Spec A` is a localisation
