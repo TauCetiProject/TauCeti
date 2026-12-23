@@ -158,9 +158,11 @@ private theorem exp_two_pi_mul_I_div_pow_pow (q k m : ℕ) :
   ring_nf
 
 /-- The conjugate powers of `ω = e^{2πi/q}`: `(ωᵏ)^{q-p} = e^{-2πikp/q}` for `p ≤ q`. -/
-private theorem exp_two_pi_mul_I_div_pow_pow_sub {p q : ℕ} (hq : 0 < q) (hpq : p ≤ q)
-    (k : ℕ) :
+private theorem exp_two_pi_mul_I_div_pow_pow_sub {p q : ℕ} (hpq : p ≤ q) (k : ℕ) :
     (exp (2 * π * I / q) ^ k) ^ (q - p) = exp (-(2 * π * I * k * p / q)) := by
+  rcases Nat.eq_zero_or_pos q with rfl | hq
+  · obtain rfl : p = 0 := by omega
+    simp
   have hq0 : (q : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hq.ne'
   rw [exp_two_pi_mul_I_div_pow_pow, exp_eq_exp_iff_exists_int]
   refine ⟨k, ?_⟩
@@ -178,7 +180,7 @@ theorem digamma_natCast_div_natCast {p q : ℕ} (hp : 0 < p) (hpq : p ≤ q) :
   rw [digamma_div_eq_sum_pow hζ hp hpq]
   congr 1
   refine sum_congr rfl fun k _ ↦ ?_
-  rw [exp_two_pi_mul_I_div_pow_pow_sub hq hpq, ← pow_one (exp _ ^ k),
+  rw [exp_two_pi_mul_I_div_pow_pow_sub hpq, ← pow_one (exp _ ^ k),
     exp_two_pi_mul_I_div_pow_pow, Nat.cast_one, mul_one]
 
 /-- The sum of the identities at `p / q` and at `1 - p / q = (q - p) / q`, combined with the
@@ -208,7 +210,7 @@ private theorem digamma_mul_two_add_pi_mul_cot {p q : ℕ} (hp : 0 < p) (hpq : p
   have hcos (k : ℕ) : (1 - (exp (2 * π * I / q) ^ k) ^ (q - p)) +
       (1 - (exp (2 * π * I / q) ^ k) ^ p) =
         ((2 - 2 * Real.cos (2 * π * k * p / q) : ℝ) : ℂ) := by
-    rw [exp_two_pi_mul_I_div_pow_pow_sub hq hpq.le, exp_two_pi_mul_I_div_pow_pow,
+    rw [exp_two_pi_mul_I_div_pow_pow_sub hpq.le, exp_two_pi_mul_I_div_pow_pow,
       show (2 : ℂ) * π * I * k * p / q = (2 * π * k * p / q : ℝ) * I by push_cast; ring,
       ofReal_sub, ofReal_mul, ofReal_cos, ofReal_ofNat, ← neg_mul]
     linear_combination two_cos ((2 * π * k * p / q : ℝ) : ℂ)
