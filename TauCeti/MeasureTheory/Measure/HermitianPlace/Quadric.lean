@@ -254,11 +254,11 @@ theorem IsDisintegration.integrable_of_hasCompactSupport [SecondCountableTopolog
     (hf : Continuous f) (hs : HasCompactSupport f) (β : skewAdjoint A) : Integrable f (l β) :=
   integrable_of_forall_lintegral_lt_top (hl.lintegral_lt_top · β) hf hs
 
-/-- For a continuous complex function `f` of compact support, the integral of `f` against the fibre
-at `β` of a disintegration is continuous in `β`. -/
+/-- For a continuous function `f` of compact support with values in `ℝ` or `ℂ` (or any `RCLike`
+field), the integral of `f` against the fibre at `β` of a disintegration is continuous in `β`. -/
 theorem IsDisintegration.continuous_integral [SecondCountableTopology A] [BorelSpace A]
     {J : Matrix ι ι A} {μ : Measure (ι → A)} {l : skewAdjoint A → Measure (ι → A)}
-    (hl : P.IsDisintegration J μ l) {f : (ι → A) → ℂ} (hf : Continuous f)
+    (hl : P.IsDisintegration J μ l) {𝕜 : Type*} [RCLike 𝕜] {f : (ι → A) → 𝕜} (hf : Continuous f)
     (hs : HasCompactSupport f) : Continuous fun β ↦ ∫ x, f x ∂l β :=
   continuous_integral_of_continuous_lintegral hl.lintegral_lt_top hl.continuous_lintegral hf hs
 
