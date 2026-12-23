@@ -18,8 +18,10 @@ An `(E,D)`-bimodule `M` sends a finite-dimensional left `D`-space `X` to the lef
 `E`-space `M ⊗[D] X`. A basis of `X` identifies the result with a finite product
 of copies of `M`. Thus left finiteness of `M` suffices to define the functor on
 finite-dimensional spaces. The balanced tensor product uses the underlying
-abelian groups, so the endpoints need no common ground field. Evaluation identifies
-this functor with tensoring along the mixed double dual of the arrow.
+abelian groups, so the endpoints need no common ground field. A bimodule
+isomorphism fixing the endpoints induces a natural isomorphism of tensor functors.
+In particular, evaluation identifies this functor with tensoring along the mixed
+double dual of the arrow.
 
 ## Reference
 
@@ -119,53 +121,80 @@ theorem finrank_tensorFunctor_obj (X : FGModuleCat.{u} M.right) :
   refine (M.tensorEquivPi X).finrank_eq.trans ?_
   simp [Module.finrank_pi_fintype, Nat.mul_comm]
 
+section Congr
+
+open MulOpposite
+
+variable {E D V W : Type u} [DivisionRing E] [DivisionRing D]
+  [AddCommGroup V] [Module E V] [Module Dᵐᵒᵖ V] [SMulCommClass E Dᵐᵒᵖ V]
+  [AddCommGroup W] [Module E W] [Module Dᵐᵒᵖ W] [SMulCommClass E Dᵐᵒᵖ W]
+  (hV : (Arrow.mk E D V).FiniteLeft) (hW : (Arrow.mk E D W).FiniteLeft)
+  (e : V ≃ₗ[E] W) (he : ∀ (b : D) m, e (op b • m) = op b • e m)
+
+private noncomputable def tensorCongrEquiv (X : FGModuleCat.{u} D) :
+    ((Arrow.mk E D V).tensorFunctor hV).obj X ≃ₗ[E]
+      ((Arrow.mk E D W).tensorFunctor hW).obj X :=
+  (BalancedTensorProduct.congr (A := D) (e.restrictScalars ℤ)
+    (LinearEquiv.refl ℤ X) he (fun _ _ ↦ rfl)).toAddEquiv.toLinearEquiv
+      (congr_smul_left E _ _ _ _ e.map_smul)
+
+private theorem tensorCongrEquiv_tmul (X : FGModuleCat.{u} D) (m : V) (x : X) :
+    tensorCongrEquiv hV hW e he X (tmul ℤ D m x) = tmul ℤ D (e m) x :=
+  congr_tmul (e.restrictScalars ℤ) (LinearEquiv.refl ℤ X) he (fun _ _ ↦ rfl) m x
+
+/-- A bimodule isomorphism fixing the two division rings induces a natural
+isomorphism between the associated tensor functors. -/
+noncomputable def tensorFunctorCongr :
+    (Arrow.mk E D V).tensorFunctor hV ≅ (Arrow.mk E D W).tensorFunctor hW :=
+  NatIso.ofComponents (fun X ↦ (tensorCongrEquiv hV hW e he X).toFGModuleCatIso) (by
+    intro X Y f
+    refine FGModuleCat.hom_ext (LinearMap.restrictScalars_injective ℤ ?_)
+    refine BalancedTensorProduct.hom_ext fun m x ↦ ?_
+    -- On abelian groups, the components apply the linear equivalence and
+    -- tensorFunctor.map applies lTensor to the other factor.
+    change tensorCongrEquiv hV hW e he Y (lTensor ℤ V f.hom.hom (tmul ℤ D m x)) =
+      lTensor ℤ W f.hom.hom (tensorCongrEquiv hV hW e he X (tmul ℤ D m x))
+    rw [lTensor_tmul, tensorCongrEquiv_tmul hV hW e he Y m _,
+      tensorCongrEquiv_tmul hV hW e he X m x, lTensor_tmul])
+
+/-- Transport along a bimodule isomorphism acts on the arrow factor. -/
+@[simp↓]
+theorem tensorFunctorCongr_hom_tmul (X : FGModuleCat.{u} D) (m : V) (x : X) :
+    ((tensorFunctorCongr hV hW e he).hom.app X).hom.hom (tmul ℤ D m x) =
+      tmul ℤ D (e m) x :=
+  tensorCongrEquiv_tmul hV hW e he X m x
+
+/-- Inverse transport applies the inverse isomorphism to the arrow factor. -/
+@[simp↓]
+theorem tensorFunctorCongr_inv_tmul (X : FGModuleCat.{u} D) (m : W) (x : X) :
+    ((tensorFunctorCongr hV hW e he).inv.app X).hom.hom (tmul ℤ D m x) =
+      tmul ℤ D (e.symm m) x := by
+  -- The inverse component acts by the inverse linear equivalence.
+  change (tensorCongrEquiv hV hW e he X).symm (tmul ℤ D m x) = _
+  rw [LinearEquiv.symm_apply_eq, tensorCongrEquiv_tmul, LinearEquiv.apply_symm_apply]
+
+end Congr
+
 variable {M}
 
 local notation "N" => M.leftDual.rightDual
 local notation "hd" => M.leftDual.finiteLeft_rightDual_iff.mpr (M.finiteRight_leftDual_iff.mpr h)
 
-private noncomputable def leftRightTensorEquiv (X : FGModuleCat.{u} M.right) :
-    (M.tensorFunctor h).obj X ≃ₗ[M.left] ((N).tensorFunctor hd).obj X := by
-  let e := M.leftRightIso h
-  letI : Module M.rightᵐᵒᵖ (N).carrier := (N).rightModule
-  letI : SMulCommClass M.left M.rightᵐᵒᵖ (N).carrier := (N).commute
-  let t := BalancedTensorProduct.congr (A := M.right) e.map.toIntLinearEquiv
-    (LinearEquiv.refl ℤ X) (fun b m ↦ by simpa [e] using e.map_right b m) (fun _ _ ↦ rfl)
-  exact t.toAddEquiv.toLinearEquiv
-    (congr_smul_left M.left _ _ _ _ (fun a m ↦ by simpa [e] using e.map_left a m))
+private noncomputable def leftRightLinearEquiv : M.carrier ≃ₗ[M.left] (N).carrier :=
+  (M.leftRightIso h).map.toLinearEquiv (fun a m ↦ by simpa using (M.leftRightIso h).map_left a m)
 
-private theorem leftRightTensorEquiv_apply (X : FGModuleCat.{u} M.right)
-    (z : (M.tensorFunctor h).obj X) :
+private theorem leftRightLinearEquiv_op_smul (b : M.right) (m : M.carrier) :
     letI : Module M.rightᵐᵒᵖ (N).carrier := (N).rightModule
-    leftRightTensorEquiv h X z =
-      BalancedTensorProduct.congr (A := M.right) (M.leftRightIso h).map.toIntLinearEquiv
-        (LinearEquiv.refl ℤ X) (fun b m ↦ by simpa using (M.leftRightIso h).map_right b m)
-        (fun _ _ ↦ rfl) z := by
-  rfl
+    leftRightLinearEquiv h (MulOpposite.op b • m) =
+      MulOpposite.op b • leftRightLinearEquiv h m := by
+  simpa [leftRightLinearEquiv] using (M.leftRightIso h).map_right b m
 
 /-- Evaluation induces a natural isomorphism on tensor functors. -/
 noncomputable def leftRightTensorIso :
-    M.tensorFunctor h ≅ (N).tensorFunctor hd :=
-  NatIso.ofComponents (fun X ↦ (leftRightTensorEquiv h X).toFGModuleCatIso) (by
-    intro X Y f
-    let : Module M.rightᵐᵒᵖ (N).carrier := (N).rightModule
-    let ev : M.carrier →ₗ[M.rightᵐᵒᵖ] (N).carrier :=
-      { (M.leftRightIso h).map.toAddMonoidHom with
-        map_smul' := fun b m ↦ by simpa using (M.leftRightIso h).map_right b.unop m }
-    refine FGModuleCat.hom_ext (LinearMap.restrictScalars_injective ℤ ?_)
-    -- On abelian groups the evaluation component is right tensoring by the source space.
-    have ht (Z : FGModuleCat.{u} M.right) (z : (M.tensorFunctor h).obj Z) :
-        leftRightTensorEquiv h Z z = rTensor ℤ Z ev z := by
-      rw [leftRightTensorEquiv_apply, rTensor_eq_map]
-      exact BalancedTensorProduct.congr_apply _ _ _ _ z
-    apply LinearMap.ext
-    intro z
-    -- After restricting scalars, composition in FGModuleCat acts pointwise:
-    -- toFGModuleCatIso applies the linear equivalence and tensorFunctor.map applies lTensor.
-    change leftRightTensorEquiv h Y (lTensor ℤ M.carrier f.hom.hom z) =
-      lTensor ℤ (N).carrier f.hom.hom (leftRightTensorEquiv h X z)
-    rw [ht, ht]
-    exact LinearMap.congr_fun (rTensor_comp_lTensor_comm (k := ℤ) ev f.hom.hom) z)
+    M.tensorFunctor h ≅ (N).tensorFunctor hd := by
+  letI : Module M.rightᵐᵒᵖ (N).carrier := (N).rightModule
+  letI : SMulCommClass M.left M.rightᵐᵒᵖ (N).carrier := (N).commute
+  exact tensorFunctorCongr h hd (leftRightLinearEquiv h) (leftRightLinearEquiv_op_smul h)
 
 /-- On a pure tensor the isomorphism evaluates the arrow component. -/
 @[simp↓]
@@ -174,10 +203,9 @@ theorem leftRightTensorIso_hom_tmul (X : FGModuleCat.{u} M.right) (m : M.carrier
     ((leftRightTensorIso h).hom.app X).hom.hom (tmul ℤ M.right m x) =
       tmul ℤ M.right ((M.leftRightIso h).map m) x := by
   let : Module M.rightᵐᵒᵖ (N).carrier := (N).rightModule
-  -- The component of NatIso.ofComponents acts by the underlying linear equivalence.
-  change leftRightTensorEquiv h X (tmul ℤ M.right m x) = _
-  rw [leftRightTensorEquiv_apply]
-  exact congr_tmul _ _ _ _ m x
+  let : SMulCommClass M.left M.rightᵐᵒᵖ (N).carrier := (N).commute
+  exact tensorFunctorCongr_hom_tmul h hd (leftRightLinearEquiv h)
+    (leftRightLinearEquiv_op_smul h) X m x
 
 /-- Inverting the tensor isomorphism applies inverse evaluation to the arrow. -/
 @[simp↓]
@@ -186,12 +214,8 @@ theorem leftRightTensorIso_inv_tmul (X : FGModuleCat.{u} M.right) (m : (N).carri
     ((leftRightTensorIso h).inv.app X).hom.hom (tmul ℤ M.right m x) =
       tmul ℤ M.right ((M.leftRightIso h).map.symm m) x := by
   let : Module M.rightᵐᵒᵖ (N).carrier := (N).rightModule
-  -- The inverse component acts by the inverse linear equivalence.
-  change (leftRightTensorEquiv h X).symm (tmul ℤ M.right m x) = _
-  apply (leftRightTensorEquiv h X).injective
-  rw [LinearEquiv.apply_symm_apply]
-  have he := leftRightTensorIso_hom_tmul h X ((M.leftRightIso h).map.symm m) x
-  rw [AddEquiv.apply_symm_apply] at he
-  exact he.symm
+  let : SMulCommClass M.left M.rightᵐᵒᵖ (N).carrier := (N).commute
+  exact tensorFunctorCongr_inv_tmul h hd (leftRightLinearEquiv h)
+    (leftRightLinearEquiv_op_smul h) X m x
 
 end TauCeti.Species.Arrow
