@@ -145,10 +145,10 @@ theorem MeasureTheory.integral_le_measureReal {α : Type*} [MeasurableSpace α]
   apply (ENNReal.ofReal_le_iff_le_toReal hs).1
   apply integral_le_measure
   · intro x hx
-    simpa only [indicator_of_mem hx, Pi.one_apply] using
+    simpa only [g, indicator_of_mem hx, Pi.one_apply] using
       (min_le_right (f x) (s.indicator (1 : α → ℝ) x))
   · intro x hx
-    simpa only [indicator_of_notMem hx] using
+    simpa only [g, indicator_of_notMem hx] using
       (min_le_right (f x) (s.indicator (1 : α → ℝ) x))
 
 namespace TauCeti
