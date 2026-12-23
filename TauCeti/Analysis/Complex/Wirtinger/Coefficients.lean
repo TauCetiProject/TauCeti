@@ -29,11 +29,13 @@ Every real-linear map of the plane is `z ↦ a z + b conj z`
 * `LinearMap.complexCoeff_wirtingerPartsCLM`, `LinearMap.conjCoeff_wirtingerPartsCLM`: the
   coefficients of `z ↦ a z + b conj z` are `a` and `b`, by `TauCeti.wirtingerPartsCLM_inj`.
 * `LinearMap.complexCoeff_id`, `LinearMap.conjCoeff_id`: the identity has coefficients `1`, `0`.
+* `LinearMap.mul_eq_wirtingerPartsCLM`, `LinearMap.complexCoeff_mul`, `LinearMap.conjCoeff_mul`:
+  multiplication by `a` has coefficients `a` and `0`.
 * `LinearMap.complexCoeff_comp`, `LinearMap.conjCoeff_comp`: the two coefficients of a
   composition of arbitrary real-linear maps of the plane.
 * `LinearMap.conjCoeff_mul_comp_comp_mul`: the Beltrami equation under complex multiplication
   on the source and target, including at the zero derivative.
-* `LinearMap.norm_conjCoeff_div_complexCoeff_comp_mul`: nonzero complex multipliers on the
+* `LinearMap.norm_conjCoeff_div_complexCoeff_mul_comp_comp_mul`: nonzero complex multipliers on the
   source and target preserve the norm of the coefficient ratio.
 * `LinearMap.mul_mul_wirtingerPartsCLM_one`, `LinearMap.complexCoeff_mul_mul_wirtingerPartsCLM_one`,
   `LinearMap.conjCoeff_mul_mul_wirtingerPartsCLM_one`: `z ↦ a (z + μ conj z)` is
@@ -114,6 +116,22 @@ theorem conjCoeff_wirtingerPartsCLM (a b : ℂ) :
     (wirtingerPartsCLM a b : ℂ →ₗ[ℝ] ℂ).conjCoeff = b :=
   (wirtingerPartsCLM_inj.1 (ContinuousLinearMap.coe_injective (eq_wirtingerPartsCLM _))).2.symm
 
+/-- Complex multiplication by `a` is the real-linear map with Wirtinger parts `a` and `0`. -/
+theorem mul_eq_wirtingerPartsCLM (a : ℂ) :
+    mul ℝ ℂ a = (wirtingerPartsCLM a 0 : ℂ →ₗ[ℝ] ℂ) := by
+  ext z
+  simp [wirtingerPartsCLM_apply, mul_comm]
+
+/-- The complex coefficient of multiplication by `a` is `a`. -/
+@[simp]
+theorem complexCoeff_mul (a : ℂ) : (mul ℝ ℂ a).complexCoeff = a := by
+  rw [mul_eq_wirtingerPartsCLM, complexCoeff_wirtingerPartsCLM]
+
+/-- The conjugate coefficient of complex multiplication is zero. -/
+@[simp]
+theorem conjCoeff_mul (a : ℂ) : (mul ℝ ℂ a).conjCoeff = 0 := by
+  rw [mul_eq_wirtingerPartsCLM, conjCoeff_wirtingerPartsCLM]
+
 /-- The composition of two real-linear planar maps in terms of their two coefficients. -/
 theorem comp_eq_wirtingerPartsCLM (L M : ℂ →ₗ[ℝ] ℂ) :
     L.comp M = wirtingerPartsCLM
@@ -164,11 +182,6 @@ theorem conjCoeff_mul_mul_wirtingerPartsCLM_one (a μ : ℂ) :
     (mul ℝ ℂ a * wirtingerPartsCLM 1 μ).conjCoeff = a * μ := by
   rw [mul_mul_wirtingerPartsCLM_one, conjCoeff_wirtingerPartsCLM]
 
-private theorem mul_eq_wirtingerPartsCLM (a : ℂ) :
-    mul ℝ ℂ a = (wirtingerPartsCLM a 0 : ℂ →ₗ[ℝ] ℂ) := by
-  rw [← smulRight_id_eq_wirtingerPartsCLM]
-  exact LinearMap.ext fun z ↦ mul_comm a z
-
 /-- A Beltrami equation for a real-linear planar map transforms under complex
 multiplication of its source and target by the source phase `conj a / a`. This
 form of the equation also applies to the zero map. -/
@@ -176,26 +189,22 @@ theorem conjCoeff_mul_comp_comp_mul {F : ℂ →ₗ[ℝ] ℂ} {μ : ℂ}
     (hF : F.conjCoeff = μ * F.complexCoeff) (a b : ℂ) :
     ((mul ℝ ℂ b).comp (F.comp (mul ℝ ℂ a))).conjCoeff =
       (conj a / a * μ) * ((mul ℝ ℂ b).comp (F.comp (mul ℝ ℂ a))).complexCoeff := by
-  have hphase : conj a / a * a = conj a := by
-    by_cases ha : a = 0
-    · simp [ha]
-    · exact div_mul_cancel₀ _ ha
-  simp only [mul_eq_wirtingerPartsCLM, conjCoeff_comp, complexCoeff_comp,
-    conjCoeff_wirtingerPartsCLM, complexCoeff_wirtingerPartsCLM, map_zero, zero_mul, mul_zero,
-    add_zero, zero_add, hF]
+  have hphase : conj a / a * a = conj a :=
+    div_mul_cancel_of_imp fun ha ↦ by rw [ha, map_zero]
+  simp only [conjCoeff_comp, complexCoeff_comp, conjCoeff_mul, complexCoeff_mul,
+    map_zero, zero_mul, mul_zero, add_zero, zero_add, hF]
   linear_combination -b * μ * F.complexCoeff * hphase
 
 /-- Pre- and postcomposing a real-linear planar map with nonzero complex multiplications
 preserves the norm of its coefficient ratio, including when the complex-linear coefficient is
 zero. -/
-theorem norm_conjCoeff_div_complexCoeff_comp_mul (A : ℂ →ₗ[ℝ] ℂ) {a b : ℂ}
+theorem norm_conjCoeff_div_complexCoeff_mul_comp_comp_mul (A : ℂ →ₗ[ℝ] ℂ) {a b : ℂ}
     (ha : a ≠ 0) (hb : b ≠ 0) :
     ‖((mul ℝ ℂ b).comp (A.comp (mul ℝ ℂ a))).conjCoeff /
       ((mul ℝ ℂ b).comp (A.comp (mul ℝ ℂ a))).complexCoeff‖ =
       ‖A.conjCoeff / A.complexCoeff‖ := by
-  simp only [mul_eq_wirtingerPartsCLM, conjCoeff_comp, complexCoeff_comp,
-    conjCoeff_wirtingerPartsCLM, complexCoeff_wirtingerPartsCLM, map_zero, zero_mul, mul_zero,
-    zero_add, add_zero, norm_div, norm_mul, Complex.norm_conj]
+  simp only [conjCoeff_comp, complexCoeff_comp, conjCoeff_mul, complexCoeff_mul,
+    map_zero, zero_mul, mul_zero, zero_add, add_zero, norm_div, norm_mul, Complex.norm_conj]
   simpa only [mul_assoc, mul_comm ‖a‖] using
     mul_div_mul_left ‖A.conjCoeff‖ ‖A.complexCoeff‖
       (mul_ne_zero (norm_ne_zero_iff.2 hb) (norm_ne_zero_iff.2 ha))
