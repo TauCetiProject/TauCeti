@@ -219,6 +219,9 @@ theorem polarSeminormFamily_of_not_bddAbove {S : 𝔖}
   have hS' : ¬BddAbove (Set.range fun y : (S : Set F) ↦ B.toSeminormFamily y) := by
     rw [Seminorm.bddAbove_range_iff]
     simpa [image_eq_range, toSeminormFamily_apply] using hS
+  -- Mathlib states no value for an unbounded supremum of seminorms (`ciSup_of_not_bddAbove`
+  -- needs a linear order), so use the `else ⊥` branch of `Seminorm.instSupSet` directly.
+  rw [polarSeminormFamily_def, ← Seminorm.bot_eq_zero]
   exact dite_eq_right (mt Seminorm.bddAbove_iff.2 hS')
 
 /-- For `y` in a weakly bounded `S ∈ 𝔖`, the seminorm `x ↦ ‖B x y‖` is at most
