@@ -73,9 +73,9 @@ def IsConjKernelPair (ρ : Measure (infiniteAdelicUnitaryGroup E s))
 
 /-- A family of pairs of characters `a i`, `b i` of the norm-one ideles over one real edge, with
 types `k d` on `S` and `k' d` on `T` and polynomial `P`: (a) `k` and `k'` are conjugate pairs of
-cusp kernels; (b) all `a i` have one weight `γ`, all `b i` one weight `γ'`, and `a i`, `b i` have
-the same tame part `ψ i`; (c) the lifts of the pair kernels of `a i`, `b i` form an edge between
-`k d` and `k' d` (`TauCeti.WeilData.IsPairEdge`). -/
+cusp kernels; (b) all `a i` have one weight `γ`, all `b i` one weight `γ'`, and for each `i`,
+`a i` and `b i` have the same tame part; (c) the lifts of the pair kernels of `a i`, `b i` form an
+edge between `k d` and `k' d` (`TauCeti.WeilData.IsPairEdge`). -/
 structure IsEdgeFamily {I : Type*}
     (a b : I → normOneIdeles (maximalRealSubfield E) E →ₜ* Circle)
     (ha : ∀ i x, x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → a i x = 1)
@@ -90,11 +90,12 @@ structure IsEdgeFamily {I : Type*}
   conjPair : IsConjKernelPair ρ k
   /-- The types on `T` are a conjugate pair of cusp kernels. -/
   conjPair' : IsConjKernelPair ρ' k'
-  /-- The characters `a i` have one weight `γ`, the `b i` one weight `γ'`, and `a i`, `b i` share
-  the tame part `ψ i`. -/
-  weights : ∃ (γ γ' : InfinitePlace E → ℤ) (Q : Finset (HeightOneSpectrum (𝓞 E)))
-    (ψ : I → (v : Q) → (IsLocalRing.ResidueField (v.val.adicCompletionIntegers E))ˣ →* Circle),
-    ∀ i, Φ.HasWeightTamePart γ (ψ i) (a i) ∧ Φ.HasWeightTamePart γ' (ψ i) (b i)
+  /-- The characters `a i` have one weight `γ`, the `b i` one weight `γ'`, and for each `i` the
+  characters `a i`, `b i` share a tame part `ψ` on a finite set `Q` of places, which may depend
+  on `i`. -/
+  weights : ∃ γ γ' : InfinitePlace E → ℤ, ∀ i, ∃ (Q : Finset (HeightOneSpectrum (𝓞 E)))
+    (ψ : (v : Q) → (IsLocalRing.ResidueField (v.val.adicCompletionIntegers E))ˣ →* Circle),
+    Φ.HasWeightTamePart γ ψ (a i) ∧ Φ.HasWeightTamePart γ' ψ (b i)
   /-- The lifts form an edge between `k d` and `k' d`. -/
   isPairEdge : W.IsPairEdge h₄ h₇ (fun i ↦ circleNormOneAutomorphicCharacter (a i) (ha i))
     (fun i ↦ circleNormOneAutomorphicCharacter (b i) (hb i)) hθ μ μ' ρ ρ' (k d) (k' d) P
