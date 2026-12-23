@@ -7,7 +7,7 @@ module
 
 public import Mathlib.NumberTheory.LSeries.Deriv
 public import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Basic
-import TauCeti.NumberTheory.LSeries.Landau.Basic
+import TauCeti.NumberTheory.LSeries.Deriv
 
 /-!
 # Taylor coefficients of Dirichlet logarithmic derivatives
@@ -76,8 +76,8 @@ theorem hasSum_negLogDerivTaylorCoeff (χ : DirichletCharacter ℂ N) (k : ℕ) 
     exact (χ.abscissaOfAbsConv_twist_vonMangoldt_le_one).trans_lt (by exact_mod_cast hs)
   refine ((LSeriesSummable_of_abscissaOfAbsConv_lt_re habs).hasSum.div_const _).congr_fun
     (fun n ↦ ?_)
-  simp only [TauCeti.LSeries.term_logPowMul, Complex.ofReal_div, Complex.ofReal_natCast,
-    Complex.ofReal_pow]
+  simp only [term_logMul_iterate, Complex.ofReal_div, Complex.ofReal_natCast,
+    Complex.ofReal_pow, Complex.natCast_log]
   rw [div_mul_eq_mul_div]
 
 /-- **Four-character Taylor coefficient bound.** For a real-valued character `ψ`, the

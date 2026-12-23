@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.IsManifold.Basic
 public import Mathlib.Topology.MetricSpace.ProperSpace
+public import TauCeti.Topology.MetricSpace.Lipschitz.Chart
 public import TauCeti.Topology.MetricSpace.TendstoDistZero
 
 /-!
@@ -32,7 +33,6 @@ parameter balls supplies the ultrafilter limits used to compare charts on their 
 
 ## Main definitions
 
-* `TauCeti.IsBiLipschitzChartOnBall`: bi-Lipschitz charts of a metric space.
 * `TauCeti.UltralimitAtlas`: admissible families of points with uniform bi-Lipschitz charts.
 * `TauCeti.UltralimitAtlas.ofParam`: the atlas given by charts defined on the whole normed group.
 * `TauCeti.UltralimitAtlas.Limit`: the classes of admissible families, with a Hausdorff charted
@@ -56,20 +56,6 @@ open scoped ContDiff Manifold Topology
 namespace TauCeti
 
 variable {V : Type*} [NormedAddCommGroup V]
-
-/-- A map `σ` from a normed group to a metric space is a bi-Lipschitz chart of radius `ρ` and
-constant `C` if it is bi-Lipschitz with constant `C` on `B_ρ(0)` and the image of `B_ρ(0)` under
-`σ` contains the ball of radius `δ` about `σ y` whenever `‖y‖ + C δ ≤ ρ`. -/
-structure IsBiLipschitzChartOnBall {M : Type*} [PseudoMetricSpace M] (σ : V → M)
-    (ρ C : ℝ) : Prop where
-  /-- The parameters are controlled by the distance of the image points. -/
-  norm_sub_le : ∀ ⦃y⦄, y ∈ ball (0 : V) ρ → ∀ ⦃y'⦄, y' ∈ ball (0 : V) ρ →
-    ‖y - y'‖ ≤ C * dist (σ y) (σ y')
-  /-- The parametrization is Lipschitz on the ball. -/
-  dist_le : ∀ ⦃y⦄, y ∈ ball (0 : V) ρ → ∀ ⦃y'⦄, y' ∈ ball (0 : V) ρ →
-    dist (σ y) (σ y') ≤ C * ‖y - y'‖
-  /-- The image contains a ball of definite size about each of its points. -/
-  ball_subset : ∀ ⦃y : V⦄ ⦃δ : ℝ⦄, ‖y‖ + C * δ ≤ ρ → ball (σ y) δ ⊆ σ '' ball 0 ρ
 
 /-- A set of admissible families of points in a family of metric spaces, each of which is, for
 almost every index of an ultrafilter, the centre of a bi-Lipschitz chart whose radius and

@@ -744,20 +744,14 @@ private theorem matrixAct_update_fromBlocks_zero_idMorphism (hMm : Mm.IsStrictly
     {n : ℕ} (hn : 2 ≤ n) (l : Fin n) :
     Mm.matrixAct (X ⊕ X) n (Function.update (fun _ => Matrix.fromBlocks N.coeff 0 0 N.coeff) l
       (Matrix.fromBlocks 0 N.idMorphism 0 0)) = 0 := by
-  refine LinearMap.ext fun ψ => funext fun z => ?_
-  rw [UngradedAInfinityRightModule.matrixAct_apply, LinearMap.zero_apply, Pi.zero_apply]
-  refine Finset.sum_eq_zero fun x _ => ?_
+  rw [← UngradedAInfinityRightModule.matrix_act]
+  refine hMm.matrix_act_eq_zero (X ⊕ X) hn (i := l) fun a b => ?_
+  rw [Function.update_self]
+  rcases a with a | a <;> rcases b with b | b <;> simp only [Matrix.fromBlocks_apply₁₁,
+    Matrix.fromBlocks_apply₁₂, Matrix.fromBlocks_apply₂₁, Matrix.fromBlocks_apply₂₂,
+    Matrix.zero_apply, TypeDStructure.idMorphism_apply, true_or]
   split_ifs
-  · rcases ha : x l.castSucc with a | a <;> rcases hb : x l.succ with b | b
-    · rw [(Mm.act n).map_coord_zero l (by simp [ha, hb]), LinearMap.zero_apply]
-    · by_cases hab : a = b
-      · subst hab
-        rw [hMm.act_eq_zero hn (i := l) (s := N.idem a) (by simp [ha, hb]),
-          LinearMap.zero_apply]
-      · rw [(Mm.act n).map_coord_zero l (by simp [ha, hb, hab]), LinearMap.zero_apply]
-    · rw [(Mm.act n).map_coord_zero l (by simp [ha, hb]), LinearMap.zero_apply]
-    · rw [(Mm.act n).map_coord_zero l (by simp [ha, hb]), LinearMap.zero_apply]
-  · rfl
+  exacts [Or.inr ⟨_, rfl⟩, Or.inl rfl]
 
 /-- The operations of arity at least three of the matrix module of `X ⊕ X` along
 `fromBlocks δ I 0 δ` vanish when those of the matrix module of `X` along `δ` do, for a strictly

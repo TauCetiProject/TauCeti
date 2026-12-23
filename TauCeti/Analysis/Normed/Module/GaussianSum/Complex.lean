@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Product
 import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import TauCeti.MeasureTheory.Function.LpSeminorm.Reflection
+import TauCeti.MeasureTheory.Function.LpSeminorm.SMul
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
 
 /-!
@@ -19,8 +20,10 @@ factor `√2`, for every exponent at least one. No completeness assumption is ne
 
 The circular coefficients have second absolute moment one: they are `(g + i h) / √2`
 for independent real standard Gaussians `g` and `h`. The product representation is supplied by
-`TauCeti.Probability.properComplexGaussianMeasure_zero_one_eq_map_pi_gaussianReal`.
-The two bounds allow moment estimates
+`TauCeti.Probability.properComplexGaussianMeasure_zero_one_eq_map_pi_gaussianReal`, and
+`TauCeti.eLpNorm_complexGaussianSum_eq_inv_sqrt_two_mul` (equivalently
+`TauCeti.sqrt_two_mul_eLpNorm_complexGaussianSum_eq`) expresses circular moment norms in these
+real coordinates. The two bounds allow moment estimates
 for one Gaussian randomization to be transported to the other.
 
 ## References
@@ -36,9 +39,13 @@ open scoped ENNReal
 
 namespace TauCeti
 
-variable {ι E : Type*} [Fintype ι] [NormedAddCommGroup E] [NormedSpace ℂ E]
+variable {ι E : Type*} [Fintype ι] [SeminormedAddCommGroup E] [NormedSpace ℂ E]
 
-private theorem complexGaussian_eLpNorm_eq (x : ι → E) (p : ℝ≥0∞) :
+/-- **Real coordinates of circular Gaussian sums.** The moment norm of a sum with independent
+standard circular Gaussian coefficients is `1 / √2` times the moment norm of
+`∑ gᵢ xᵢ + i ∑ hᵢ xᵢ`, where `g` and `h` are independent vectors of independent real standard
+Gaussian coordinates. -/
+theorem eLpNorm_complexGaussianSum_eq_inv_sqrt_two_mul (x : ι → E) (p : ℝ≥0∞) :
     eLpNorm (fun z : ι → ℂ ↦ ∑ i, z i • x i) p
         (Measure.pi fun _ ↦ Probability.properComplexGaussianScalar) =
       ENNReal.ofReal ((Real.sqrt 2)⁻¹) *
@@ -76,8 +83,23 @@ private theorem complexGaussian_eLpNorm_eq (x : ι → E) (p : ℝ≥0∞) :
     intro i _
     congr 1
     simp [mul_comm, mul_left_comm]
-  rw [hsum, eLpNorm_const_smul, ← ofReal_norm]
+  rw [hsum, eLpNorm_const_smul', ← ofReal_norm]
   simp [Real.norm_eq_abs, abs_of_nonneg (Real.sqrt_nonneg 2)]
+
+/-- **Real coordinates of circular Gaussian sums, normalized.** `√2` times the moment norm of a
+sum with independent standard circular Gaussian coefficients is the moment norm of
+`∑ gᵢ xᵢ + i ∑ hᵢ xᵢ`, where `g` and `h` are independent vectors of independent real standard
+Gaussian coordinates. -/
+theorem sqrt_two_mul_eLpNorm_complexGaussianSum_eq (x : ι → E) (p : ℝ≥0∞) :
+    ENNReal.ofReal (Real.sqrt 2) *
+        eLpNorm (fun z : ι → ℂ ↦ ∑ i, z i • x i) p
+          (Measure.pi fun _ ↦ Probability.properComplexGaussianScalar) =
+      eLpNorm (fun z : (ι → ℝ) × (ι → ℝ) ↦
+          (∑ i, z.1 i • x i) + Complex.I • ∑ i, z.2 i • x i) p
+        ((Measure.pi fun _ ↦ gaussianReal 0 1).prod (Measure.pi fun _ ↦ gaussianReal 0 1)) := by
+  rw [eLpNorm_complexGaussianSum_eq_inv_sqrt_two_mul, ← mul_assoc,
+    ← ENNReal.ofReal_mul (by positivity), mul_inv_cancel₀ (by positivity : Real.sqrt 2 ≠ 0),
+    ENNReal.ofReal_one, one_mul]
 
 /-- Circular Gaussian sums are dominated by real Gaussian sums with factor `√2`,
 for every exponent at least one, in an arbitrary complex normed space. -/
@@ -96,14 +118,14 @@ theorem eLpNorm_complexGaussianSum_le_sqrt_two_mul (x : ι → E) {p : ℝ≥0�
   have hf := eLpNorm_comp_measurePreserving hS (measurePreserving_fst (ν := γ)) (p := p)
   have hs := eLpNorm_comp_measurePreserving hS (measurePreserving_snd (μ := γ)) (p := p)
   have hI : eLpNorm (Complex.I • (S ∘ Prod.snd)) p (γ.prod γ) = eLpNorm S p γ := by
-    rw [eLpNorm_const_smul, ← ofReal_norm, Complex.norm_I, ENNReal.ofReal_one, one_mul, hs]
+    rw [eLpNorm_const_smul', ← ofReal_norm, Complex.norm_I, ENNReal.ofReal_one, one_mul, hs]
   have hconstant : ENNReal.ofReal ((Real.sqrt 2)⁻¹) * 2 = ENNReal.ofReal (Real.sqrt 2) := by
     rw [← ENNReal.ofReal_ofNat, ← ENNReal.ofReal_mul (by positivity)]
     congr 1
     have h := Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)
     field_simp
     nlinarith [Real.sqrt_nonneg 2]
-  rw [complexGaussian_eLpNorm_eq]
+  rw [eLpNorm_complexGaussianSum_eq_inv_sqrt_two_mul]
   calc
     _ ≤ ENNReal.ofReal ((Real.sqrt 2)⁻¹) *
         (eLpNorm (S ∘ Prod.fst) p (γ.prod γ) +
@@ -134,8 +156,7 @@ theorem eLpNorm_realGaussianSum_le_sqrt_two_mul (x : ι → E) {p : ℝ≥0∞}
     exact eLpNorm_le_eLpNorm_add_of_measurePreserving hp
       ((MeasurePreserving.id γ).prod hneg) (.of_forall fun _ ↦ rfl)
       (.of_forall fun z ↦ by simp [S, Finset.sum_neg_distrib])
-  rw [complexGaussian_eLpNorm_eq, ← mul_assoc, ← ENNReal.ofReal_mul (by positivity),
-    mul_inv_cancel₀ (by positivity : Real.sqrt 2 ≠ 0), ENNReal.ofReal_one, one_mul]
+  rw [sqrt_two_mul_eLpNorm_complexGaussianSum_eq]
   exact hle
 
 end TauCeti

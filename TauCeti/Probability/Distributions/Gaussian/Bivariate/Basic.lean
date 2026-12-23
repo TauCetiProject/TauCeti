@@ -16,9 +16,10 @@ import TauCeti.Data.Fin.VecNotation
 import TauCeti.Probability.Concentration.WeightedEventCount
 import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Gaussian.PDF
+import TauCeti.Probability.Distributions.Gaussian.Symmetry
 
 /-!
-# Standard bivariate normal laws: Sheppard's quadrant and Owen's formulas
+# Standard bivariate normal laws and their distribution functions
 
 A centred normal pair with unit variances and correlation `ρ` has the law
 `multivariateGaussian 0 (corrMatrix2 ρ)` on `EuclideanSpace ℝ (Fin 2)`, where
@@ -43,6 +44,10 @@ multiple of the standard skew-normal density with shape `-ρ / s`, whose distrib
 given by Owen's `T` function
 (`TauCeti.Probability.integral_Iic_two_mul_gaussianPDFReal_mul_cdf_gaussianReal`).
 This gives Owen's formula `Φ₂(h, 0; ρ) = Φ(h) / 2 - T(h, -ρ / s)`.
+
+At correlations `1` and `-1`, the second coordinate is `X` and `-X`, respectively.
+The lower rectangle then reduces to `X ≤ min h k` or `-k ≤ X ≤ h`. These probabilities
+attain the upper and lower Fréchet bounds, including when the interval is empty.
 
 ## Main definitions
 
@@ -71,11 +76,16 @@ This gives Owen's formula `Φ₂(h, 0; ρ) = Φ(h) / 2 - T(h, -ρ / s)`.
   `P(X₀ > 0, X₁ > 0) = 1/4 + arcsin ρ / (2π)`.
 * `TauCeti.Probability.measureReal_neg_pos_quadrant_multivariateGaussian`: the mixed quadrant
   `P(X₀ < 0 < X₁) = 1/4 - arcsin ρ / (2π)`.
+* `TauCeti.Probability.bivariateNormalCdf_zero_zero` gives Sheppard's formula for the closed
+  lower quadrant at `|ρ| ≤ 1` by negation symmetry and the nullity of both axes.
 * `TauCeti.Probability.bivariateNormalCdf_eq_integral`: for `|ρ| < 1`,
   `Φ₂(h, k; ρ) = ∫_(-∞)^h φ(x) Φ((k - ρ x) / √(1 - ρ ^ 2)) dx`.
 * `TauCeti.Probability.bivariateNormalCdf_zero_right_eq_owensT`: Owen's formula
   `Φ₂(h, 0; ρ) = Φ(h) / 2 - T(h, -ρ / √(1 - ρ ^ 2))` for `|ρ| < 1`.
 * `TauCeti.Probability.bivariateNormalCdf_zero`: at correlation `0`, `Φ₂(h, k; 0) = Φ(h) Φ(k)`.
+* `TauCeti.Probability.bivariateNormalCdf_one` gives `Φ₂(h, k; 1) = Φ(min h k)`.
+* `TauCeti.Probability.bivariateNormalCdf_neg_one` gives
+  `Φ₂(h, k; -1) = max(Φ(h) + Φ(k) - 1, 0)`.
 
 ## References
 
@@ -83,8 +93,8 @@ This gives Owen's formula `Φ₂(h, 0; ρ) = Φ(h) / 2 - T(h, -ρ / s)`.
   Trans. Cambridge Philos. Soc. **19** (1900), 23–66.
 * T. Koch and A. Lapidoth, *Increased capacity per unit-cost by oversampling*,
   arXiv:1008.5393v2, 2010, Proposition 2, eq. (11).
-* C. Meyer, *The bivariate normal copula*, arXiv:0912.2816v1, 2009, eq. (2.10), and eq. (3.14)
-  for Owen's formula.
+* C. Meyer, *The bivariate normal copula*, arXiv:0912.2816v1, 2009, eqs. (2.2)–(2.3) for the
+  endpoint limits, (2.10) for the quadrant formula and (3.14) for Owen's formula.
 * D. B. Owen, *Tables for computing bivariate normal probabilities*, Ann. Math. Statist. **27**
   (1956), 1075–1090.
 -/
@@ -281,6 +291,19 @@ theorem bivariateNormalCdf_def (ρ h k : ℝ) :
     bivariateNormalCdf ρ h k =
       (multivariateGaussian 0 (corrMatrix2 ρ)).real {x | x 0 ≤ h ∧ x 1 ≤ k} := (rfl)
 
+/-- For `|ρ| ≤ 1`, the lower closed quadrant has Sheppard's upper open quadrant probability. -/
+theorem bivariateNormalCdf_zero_zero {ρ : ℝ} (hρ : |ρ| ≤ 1) :
+    bivariateNormalCdf ρ 0 0 = 1 / 4 + arcsin ρ / (2 * π) := by
+  rw [bivariateNormalCdf_def, ← measureReal_quadrant_multivariateGaussian hρ]
+  conv_rhs =>
+    rw [← IsGaussian.map_neg_eq_self _ integral_id_multivariateGaussian,
+      map_measureReal_apply measurable_neg (by measurability)]
+  have hC := posSemidef_corrMatrix2_iff.mpr hρ
+  refine measureReal_congr (Filter.eventuallyEqSet_iff.mpr ?_)
+  filter_upwards [ae_eval_ne_multivariateGaussian hC 0 (i := 0) (by simp) 0,
+    ae_eval_ne_multivariateGaussian hC 0 (i := 1) (by simp) 0] with x hx hy
+  simp [hx.le_iff_lt, hy.le_iff_lt]
+
 /-- **The standard bivariate normal law from two independent standard normals.** For `|ρ| ≤ 1`,
 if `X` and `Z` are independent standard normal variables, then `(X, ρ X + √(1 - ρ ^ 2) Z)` has the
 law `multivariateGaussian 0 (corrMatrix2 ρ)`. -/
@@ -365,5 +388,40 @@ theorem bivariateNormalCdf_zero (h k : ℝ) :
   rw [bivariateNormalCdf_eq_integral (by simp), cdf_eq_real (gaussianReal 0 1) h,
     measureReal_gaussianReal_eq_setIntegral 0 one_ne_zero, ← integral_mul_const]
   simp
+
+/-- At `|ρ| = 1`, the lower rectangle has probability `P(X ≤ h ∧ ρ X ≤ k)` for a
+standard normal variable `X`. -/
+private theorem bivariateNormalCdf_of_abs_eq_one {ρ : ℝ} (hρ : |ρ| = 1) (h k : ℝ) :
+    bivariateNormalCdf ρ h k = (gaussianReal 0 1).real {x | x ≤ h ∧ ρ * x ≤ k} := by
+  have hs : ρ ^ 2 = 1 := by rw [← sq_abs, hρ, one_pow]
+  -- The coefficient of the independent second normal vanishes.
+  rw [bivariateNormalCdf_def, ← map_prod_gaussianReal_eq_multivariateGaussian_corrMatrix2 hρ.le,
+    map_measureReal_apply (by fun_prop) (by measurability),
+    ← (measurePreserving_fst (μ := gaussianReal 0 1) (ν := gaussianReal 0 1)).measureReal_preimage
+      (MeasurableSet.nullMeasurableSet (by measurability))]
+  refine congrArg (Measure.real _) (Set.ext fun p ↦ ?_)
+  simp [hs]
+
+/-- Perfect positive correlation gives the upper Fréchet bound. -/
+@[simp]
+theorem bivariateNormalCdf_one (h k : ℝ) :
+    bivariateNormalCdf 1 h k = cdf (gaussianReal 0 1) (min h k) := by
+  rw [bivariateNormalCdf_of_abs_eq_one abs_one, cdf_eq_real]
+  exact congrArg (Measure.real _) (Set.ext fun x ↦ by simp [le_min_iff])
+
+/-- Perfect negative correlation gives the lower Fréchet bound. -/
+@[simp]
+theorem bivariateNormalCdf_neg_one (h k : ℝ) :
+    bivariateNormalCdf (-1) h k =
+      max (cdf (gaussianReal 0 1) h + cdf (gaussianReal 0 1) k - 1) 0 := by
+  have he : {x : ℝ | x ≤ h ∧ -1 * x ≤ k} = Icc (-k) h := by
+    ext x
+    simp [neg_le, and_comm]
+  have := nullSingletonClass_gaussianReal (μ := 0) (v := 1) one_ne_zero
+  rw [bivariateNormalCdf_of_abs_eq_one (by simp), he, measureReal_congr Ioc_ae_eq_Icc.symm,
+    measureReal_def]
+  -- The Stieltjes formula also handles an empty interval by taking the positive part.
+  conv_lhs => rw [← measure_cdf (gaussianReal 0 1), StieltjesFunction.measure_Ioc]
+  rw [ENNReal.toReal_ofReal', cdf_gaussianReal_zero_one_neg, sub_sub_eq_add_sub]
 
 end TauCeti.Probability

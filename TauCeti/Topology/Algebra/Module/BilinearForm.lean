@@ -58,10 +58,11 @@ use.
   with kernel `𝕜 ∙ v` is nondegenerate on the kernel of a functional `ℓ` with `ℓ v = 1`.
 * `ContinuousLinearMap.exists_apply_self_eq_sum_mul_sq`: a weighted sum of squares of finitely
   many continuous linear functionals is the diagonal `x ↦ Q x x` of a continuous bilinear form.
-* `ContinuousLinearMap.isInvertible_of_injective` and
-  `ContinuousLinearMap.isInvertible_of_surjective`: in finite dimensions an injective, equivalently
-  a surjective, map into the dual is already invertible, the dual having the same dimension as the
-  space (`ContinuousLinearMap.dual_finrank_eq`).
+* `ContinuousLinearMap.isInvertible_of_injective`: in finite dimensions, over any normed field, an
+  injective map into the dual is already invertible, the inverse being built from a dual basis.
+* `ContinuousLinearMap.isInvertible_of_surjective`: on a finite-dimensional Hausdorff space over a
+  complete nontrivially normed field the same holds for a surjective map, the dual having the same
+  dimension as the space (`ContinuousLinearMap.dual_finrank_eq`).
 * `ContinuousLinearMap.isInvertible_of_separatingLeft`: in finite dimensions, a map into the dual
   with left-separating bilinear form is invertible.
 * `TauCeti.isOpen_setOf_nondegenerate`: nondegeneracy is open for a family of bilinear forms
@@ -130,6 +131,8 @@ use.
 * `ContinuousLinearEquiv.mem_setOfPred_symm_pos_isVonNBounded_of_inner`: a form reading as an inner
   product through a continuous linear equivalence satisfies these conditions; this supplies the
   local metrics that are glued.
+* `ContinuousLinearEquiv.mem_setOfPred_symm_pos_isVonNBounded_of_apply`: pulling a form back
+  along a continuous linear equivalence keeps these conditions.
 * `LinearMap.continuous_apply_self`: the diagonal `v ↦ B v v` of a bilinear map on a
   finite-dimensional Hausdorff topological vector space over a complete field is continuous.
 * `ContinuousLinearMap.map_nsmul_nsmul`: scaling both arguments of a continuous bilinear map by
@@ -195,6 +198,14 @@ theorem _root_.ContinuousLinearMap.separatingLeft_toBilinForm_iff_injective
   rw [LinearMap.separatingLeft_iff_ker_eq_bot, L.ker_toBilinForm]
   exact LinearMap.ker_eq_bot
 
+/-- In finite dimensions, the bilinear form of a continuous linear map into the dual is
+nondegenerate exactly when the map is injective. -/
+theorem _root_.ContinuousLinearMap.nondegenerate_toBilinForm_iff_injective
+    [FiniteDimensional 𝕜 E]
+    (L : E →L[𝕜] E →L[𝕜] 𝕜) : L.toBilinForm.Nondegenerate ↔ Function.Injective L :=
+  ⟨fun h ↦ L.separatingLeft_toBilinForm_iff_injective.1 h.1, fun h ↦
+    .ofSeparatingLeft (L.separatingLeft_toBilinForm_iff_injective.2 h)⟩
+
 /-- The bilinear form of a continuous linear map into the dual space is symmetric exactly when
 the map takes symmetric values. -/
 theorem _root_.ContinuousLinearMap.isSymm_toBilinForm_iff {L : E →L[𝕜] E →L[𝕜] 𝕜} :
@@ -236,24 +247,32 @@ end
 
 section FiniteDimensional
 
-variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
-  [AddCommGroup E] [TopologicalSpace E] [IsTopologicalAddGroup E] [Module 𝕜 E]
-  [ContinuousSMul 𝕜 E] [T2Space E] [FiniteDimensional 𝕜 E] {L : E →L[𝕜] E →L[𝕜] 𝕜}
+variable {𝕜 E : Type*} [NormedField 𝕜] [AddCommGroup E] [TopologicalSpace E]
+  [ContinuousAdd E] [Module 𝕜 E] [ContinuousSMul 𝕜 E] [FiniteDimensional 𝕜 E]
+  {L : E →L[𝕜] E →L[𝕜] 𝕜}
 
-/-- In finite dimensions an injective continuous linear map into the dual is invertible: injectivity
-makes it a linear equivalence onto its range, and the dual has the same finite dimension as the
-space, so that range is everything. -/
+/-- In finite dimensions an injective continuous linear map into the dual is invertible, over any
+normed field: if `d` is the dual basis of a basis `b` for the bilinear form of `L`, the
+inverse is `f ↦ ∑ i, f (b i) • d i`, a finite sum of evaluations and hence continuous. -/
 theorem _root_.ContinuousLinearMap.isInvertible_of_injective
-    (hinj : Function.Injective L) : L.IsInvertible :=
-  (L.isInvertible_iff_injective_of_finrank_eq ContinuousLinearMap.dual_finrank_eq.symm).2 hinj
-
-/-- In finite dimensions a surjective continuous linear map into the dual is invertible: the dual
-has the same finite dimension as the space, so surjectivity forces injectivity. -/
-theorem _root_.ContinuousLinearMap.isInvertible_of_surjective
-    (hsurj : Function.Surjective L) : L.IsInvertible :=
-  ContinuousLinearMap.isInvertible_of_injective
-    ((LinearMap.injective_iff_surjective_of_finrank_eq_finrank (V₂ := E →L[𝕜] 𝕜)
-      ContinuousLinearMap.dual_finrank_eq.symm (f := (L : E →ₗ[𝕜] E →L[𝕜] 𝕜))).2 hsurj)
+    (hinj : Function.Injective L) : L.IsInvertible := by
+  classical
+  have hnd := L.nondegenerate_toBilinForm_iff_injective.2 hinj
+  let b := Module.finBasis 𝕜 E
+  let d := L.toBilinForm.dualBasis hnd b
+  let g : (E →L[𝕜] 𝕜) →L[𝕜] E :=
+    ∑ i, (ContinuousLinearMap.applyₗ 𝕜 (RingHom.id 𝕜) (b i)).smulRight (d i)
+  have hLg (f : E →L[𝕜] 𝕜) : L (g f) = f := by
+    refine ContinuousLinearMap.coe_injective (b.ext fun j ↦ ?_)
+    have hd (i) : L (d i) (b j) = if j = i then 1 else 0 := by
+      simpa only [ContinuousLinearMap.toBilinForm_apply] using
+        LinearMap.BilinForm.apply_dualBasis_left hnd b i j
+    simp [g, hd]
+  refine .of_inverse (g := g) ?_ ?_
+  · ext f v
+    simp [hLg]
+  · ext v
+    exact hinj (by simp [hLg])
 
 /-- In finite dimensions, a continuous linear map into the dual whose bilinear form is
 left-separating is invertible. This is the musical isomorphism of a nondegenerate metric. -/
@@ -275,13 +294,22 @@ theorem _root_.ContinuousLinearMap.isInvertible_iff_nondegenerate_toBilinForm :
     L.IsInvertible ↔ L.toBilinForm.Nondegenerate :=
   L.isInvertible_iff_separatingLeft.trans ⟨.ofSeparatingLeft, And.left⟩
 
-omit [CompleteSpace 𝕜] [IsTopologicalAddGroup E] [ContinuousSMul 𝕜 E] [T2Space E] in
-/-- In finite dimensions, the bilinear form of a continuous linear map into the dual is
-nondegenerate exactly when the map is injective. -/
-theorem _root_.ContinuousLinearMap.nondegenerate_toBilinForm_iff_injective
-    (L : E →L[𝕜] E →L[𝕜] 𝕜) : L.toBilinForm.Nondegenerate ↔ Function.Injective L :=
-  ⟨fun h ↦ L.separatingLeft_toBilinForm_iff_injective.1 h.1, fun h ↦
-    .ofSeparatingLeft (L.separatingLeft_toBilinForm_iff_injective.2 h)⟩
+end FiniteDimensional
+
+section Complete
+
+variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
+  [AddCommGroup E] [TopologicalSpace E] [IsTopologicalAddGroup E] [Module 𝕜 E]
+  [ContinuousSMul 𝕜 E] [T2Space E] [FiniteDimensional 𝕜 E] {L : E →L[𝕜] E →L[𝕜] 𝕜}
+
+/-- On a finite-dimensional Hausdorff space over a complete nontrivially normed field, a surjective
+continuous linear map into the dual is invertible: the dual has the same finite dimension as the
+space, so surjectivity forces injectivity. -/
+theorem _root_.ContinuousLinearMap.isInvertible_of_surjective
+    (hsurj : Function.Surjective L) : L.IsInvertible :=
+  ContinuousLinearMap.isInvertible_of_injective
+    ((LinearMap.injective_iff_surjective_of_finrank_eq_finrank (V₂ := E →L[𝕜] 𝕜)
+      ContinuousLinearMap.dual_finrank_eq.symm (f := (L : E →ₗ[𝕜] E →L[𝕜] 𝕜))).2 hsurj)
 
 /-- Contraction with a bilinear form on a finite-dimensional space is an invertible
 continuous linear map to the continuous dual exactly when the form is left-separating. -/
@@ -304,7 +332,7 @@ theorem _root_.LinearMap.SeparatingLeft.isClosedEmbedding [TopologicalSpace (Mod
   have := ModuleTopology.t2Space (Module.finBasis 𝕜 (Module.Dual 𝕜 E))
   LinearMap.isClosedEmbedding_of_injective (LinearMap.separatingLeft_iff_ker_eq_bot.mp hsep)
 
-end FiniteDimensional
+end Complete
 
 /-- Nondegeneracy is open for a family of bilinear forms on a finite free module over a `T₁`
 topological domain. Only continuity of each scalar evaluation is required. -/
@@ -329,18 +357,19 @@ theorem isOpen_setOf_nondegenerate
 /-- In finite dimensions, the continuous bilinear forms whose bilinear form is nondegenerate form
 an open set. -/
 theorem _root_.ContinuousLinearMap.isOpen_setOf_nondegenerate_toBilinForm
-    {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-    [FiniteDimensional 𝕜 E] :
+    {𝕜 E : Type*} [NormedField 𝕜] [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E]
+    [ContinuousSMul 𝕜 E] [FiniteDimensional 𝕜 E] :
     IsOpen {B : E →L[𝕜] E →L[𝕜] 𝕜 | B.toBilinForm.Nondegenerate} :=
   isOpen_setOf_nondegenerate fun v w ↦ by
-    simpa only [ContinuousLinearMap.toBilinForm_apply] using
-      (continuous_id.clm_apply continuous_const).clm_apply continuous_const
+    simpa only [ContinuousLinearMap.toBilinForm_apply, Function.comp_def] using
+      (continuous_eval_const (F := E →L[𝕜] 𝕜) w).comp (continuous_eval_const v)
 
 /-- In finite dimensions, nondegeneracy of the bilinear form of a continuous family of continuous
 bilinear forms at a point persists on a neighbourhood of the point. -/
 theorem _root_.ContinuousAt.eventually_toBilinForm_nondegenerate
-    {X 𝕜 E : Type*} [TopologicalSpace X] [NontriviallyNormedField 𝕜] [NormedAddCommGroup E]
-    [NormedSpace 𝕜 E] [FiniteDimensional 𝕜 E] {g : X → E →L[𝕜] E →L[𝕜] 𝕜} {x : X}
+    {X 𝕜 E : Type*} [TopologicalSpace X] [NormedField 𝕜] [AddCommGroup E] [Module 𝕜 E]
+    [TopologicalSpace E] [ContinuousSMul 𝕜 E] [FiniteDimensional 𝕜 E]
+    {g : X → E →L[𝕜] E →L[𝕜] 𝕜} {x : X}
     (hg : ContinuousAt g x) (hnd : (g x).toBilinForm.Nondegenerate) :
     ∀ᶠ y in nhds x, (g y).toBilinForm.Nondegenerate :=
   hg.eventually (ContinuousLinearMap.isOpen_setOf_nondegenerate_toBilinForm.mem_nhds hnd)
@@ -348,9 +377,9 @@ theorem _root_.ContinuousAt.eventually_toBilinForm_nondegenerate
 /-- In finite dimensions, a continuous linear map into the dual that is positive on nonzero
 diagonal vectors is invertible. This is the musical isomorphism of a Riemannian metric. -/
 theorem _root_.ContinuousLinearMap.isInvertible_of_pos
-    {E : Type*} [AddCommGroup E] [TopologicalSpace E] [IsTopologicalAddGroup E] [Module ℝ E]
-    [ContinuousSMul ℝ E] [T2Space E] [FiniteDimensional ℝ E]
-    {L : E →L[ℝ] E →L[ℝ] ℝ} (hpos : ∀ v, v ≠ 0 → 0 < L v v) : L.IsInvertible :=
+    {𝕜 E : Type*} [NormedField 𝕜] [Preorder 𝕜] [AddCommGroup E] [TopologicalSpace E]
+    [ContinuousAdd E] [Module 𝕜 E] [ContinuousSMul 𝕜 E] [FiniteDimensional 𝕜 E]
+    {L : E →L[𝕜] E →L[𝕜] 𝕜} (hpos : ∀ v, v ≠ 0 → 0 < L v v) : L.IsInvertible :=
   ContinuousLinearMap.isInvertible_of_separatingLeft fun v hv ↦ by
     by_contra hv0
     exact (hpos v hv0).ne' (hv v)
@@ -460,6 +489,29 @@ theorem convex_setOfPred_symm_pos_isVonNBounded :
     rw [hab']; exact le_add_of_nonneg_right (mul_nonneg hb.le (nonneg hgp' v))) hgb⟩
 
 omit [ContinuousConstSMul ℝ V] in
+/-- A continuous bilinear form that reads as a form `q` pulled back along a continuous linear
+equivalence `L`, `g v w = q (L v) (L w)`, inherits from `q` the fibrewise conditions on a
+Riemannian metric: symmetry, positive definiteness and a von Neumann bounded unit set. -/
+theorem _root_.ContinuousLinearEquiv.mem_setOfPred_symm_pos_isVonNBounded_of_apply
+    {W : Type*} [AddCommGroup W] [Module ℝ W] [TopologicalSpace W] (L : V ≃L[ℝ] W)
+    {q : W →L[ℝ] W →L[ℝ] ℝ}
+    (hq : q ∈ {q : W →L[ℝ] W →L[ℝ] ℝ | (∀ v w, q v w = q w v) ∧ (∀ v, v ≠ 0 → 0 < q v v) ∧
+      IsVonNBounded ℝ {v | q v v < 1}})
+    {g : V →L[ℝ] V →L[ℝ] ℝ} (hg : ∀ v w, g v w = q (L v) (L w)) :
+    g ∈ {g : V →L[ℝ] V →L[ℝ] ℝ | (∀ v w, g v w = g w v) ∧ (∀ v, v ≠ 0 → 0 < g v v) ∧
+      IsVonNBounded ℝ {v | g v v < 1}} := by
+  obtain ⟨hqs, hqp, hqb⟩ := hq
+  refine ⟨fun v w ↦ by rw [hg, hg, hqs], fun v hv ↦ ?_, ?_⟩
+  · rw [hg]
+    exact hqp _ (by simpa using hv)
+  -- The unit set is the image of the unit set of `q` under `L⁻¹`.
+  refine (hqb.image (L.symm : W →L[ℝ] V)).subset ?_
+  intro v hv
+  refine ⟨L v, ?_, by simp⟩
+  rw [mem_ofPred_eq, hg] at hv
+  exact hv
+
+omit [ContinuousConstSMul ℝ V] in
 /-- A continuous bilinear form that reads as the inner product of a real inner product space
 through a continuous linear equivalence `L` is symmetric and positive definite, with von Neumann
 bounded unit set: these are the fibrewise conditions on a Riemannian metric. -/
@@ -469,16 +521,13 @@ theorem _root_.ContinuousLinearEquiv.mem_setOfPred_symm_pos_isVonNBounded_of_inn
     (hg : ∀ v w, g v w = inner ℝ (L v) (L w)) :
     g ∈ {g : V →L[ℝ] V →L[ℝ] ℝ | (∀ v w, g v w = g w v) ∧ (∀ v, v ≠ 0 → 0 < g v v) ∧
       IsVonNBounded ℝ {v | g v v < 1}} := by
-  refine ⟨fun v w ↦ by rw [hg, hg, real_inner_comm], fun v hv ↦ ?_, ?_⟩
-  · rw [hg, real_inner_self_eq_norm_sq]
-    have : L v ≠ 0 := by simpa using hv
-    positivity
-  · -- The unit set is the image of the unit ball of `G` under `L⁻¹`.
-    refine ((NormedSpace.isVonNBounded_ball ℝ G 1).image (L.symm : G →L[ℝ] V)).subset ?_
-    intro v hv
-    refine ⟨L v, ?_, by simp⟩
-    rw [mem_ofPred_eq, hg, real_inner_self_eq_norm_sq] at hv
-    simpa using (sq_lt_one_iff₀ (norm_nonneg _)).mp hv
+  -- The inner product of `G` is itself symmetric, positive definite and bounded on its unit set.
+  refine L.mem_setOfPred_symm_pos_isVonNBounded_of_apply (q := innerSL ℝ)
+    ⟨fun v w ↦ real_inner_comm .., fun v hv ↦ real_inner_self_pos.2 hv,
+      (NormedSpace.isVonNBounded_ball ℝ G 1).subset fun v hv ↦ ?_⟩
+    fun v w ↦ by rw [hg, innerSL_apply_apply]
+  rw [mem_ofPred_eq, innerSL_apply_apply, real_inner_self_eq_norm_sq] at hv
+  simpa using (sq_lt_one_iff₀ (norm_nonneg _)).mp hv
 
 end Convex
 
