@@ -35,7 +35,7 @@ the local degrees (`natCard_range_map_idelesToIdeleClass_dvd_iff`), this gives t
   of `H²(G, C_K)` by the image of `H²(G, I_K)`.
 * `TauCeti.ClassFieldTheory.isAddCyclic_groupCohomology_three_ofAlgebraAutOnUnits`: `H³(G, Kˣ)` is
   cyclic.
-* `TauCeti.ClassFieldTheory.natCard_range_map_idelesToIdeleClass_mul_natCard_groupCohomology_three`:
+* `natCard_range_map_idelesToIdeleClass_mul_natCard_groupCohomology_three_ofAlgebraAutOnUnits`:
   the order of the image of `H²(G, I_K)` in `H²(G, C_K)` times the order of `H³(G, Kˣ)` is
   `[K : F]`.
 * `TauCeti.ClassFieldTheory.subsingleton_groupCohomology_three_ofAlgebraAutOnUnits_iff_surjective`:
@@ -127,7 +127,7 @@ theorem quotientRangeMapIdelesToIdeleClassEquiv_mk
 `G`, the order of the image of `H²(G, I_K) → H²(G, C_K)` times the order of `H³(G, Kˣ)` is
 `[K : F]`. With `natCard_range_map_idelesToIdeleClass_dvd_iff`, the order of `H³(G, Kˣ)` is
 `[K : F]` divided by the least common multiple of the local degrees. -/
-theorem natCard_range_map_idelesToIdeleClass_mul_natCard_groupCohomology_three :
+theorem natCard_range_map_idelesToIdeleClass_mul_natCard_groupCohomology_three_ofAlgebraAutOnUnits :
     Nat.card (LinearMap.range
         (map (A := idelesRep F K) (MonoidHom.id _) (idelesToIdeleClass F K) 2).hom) *
       Nat.card (groupCohomology (Rep.ofAlgebraAutOnUnits F K) 3) = Module.finrank F K := by

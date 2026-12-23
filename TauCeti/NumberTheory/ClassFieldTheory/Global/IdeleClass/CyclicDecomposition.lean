@@ -24,7 +24,7 @@ is not surjective when `[K : F]` does not divide this exponent. An example is `�
 * `TauCeti.ClassFieldTheory.not_surjective_map_idelesToIdeleClass_of_isCyclic_stabilizer`: if the
   decomposition group of every ramified finite place is cyclic and `[K : F]` does not divide the
   exponent of `G`, then `H²(G, I_K) → H²(G, C_K)` is not surjective.
-* `TauCeti.ClassFieldTheory.nontrivial_groupCohomology_three_of_isCyclic_stabilizer`: under the same
+* `nontrivial_groupCohomology_three_ofAlgebraAutOnUnits_of_isCyclic_stabilizer`: under the same
   assumptions, `H³(G, Kˣ)` is nonzero.
 
 ## References
@@ -71,7 +71,7 @@ theorem not_surjective_map_idelesToIdeleClass_of_isCyclic_stabilizer
 /-- **A nonzero `H³(G, Kˣ)`.** Let `K/F` be a finite Galois extension of number fields with group
 `G`. Assume that the decomposition group of every finite place of `K` that is ramified over `F` is
 cyclic, and that `[K : F]` does not divide the exponent of `G`. Then `H³(G, Kˣ)` is nonzero. -/
-theorem nontrivial_groupCohomology_three_of_isCyclic_stabilizer
+theorem nontrivial_groupCohomology_three_ofAlgebraAutOnUnits_of_isCyclic_stabilizer
     (h : ∀ w : HeightOneSpectrum (𝓞 K), ¬ Algebra.IsUnramifiedAt (𝓞 F) w.asIdeal →
       IsCyclic (MulAction.stabilizer (K ≃ₐ[F] K) w.asIdeal))
     (hG : ¬ Module.finrank F K ∣ Monoid.exponent (K ≃ₐ[F] K)) :
