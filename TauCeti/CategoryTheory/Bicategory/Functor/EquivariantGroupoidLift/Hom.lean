@@ -640,12 +640,14 @@ lemma ofComparisonIso_joint : (ofComparisonIso J hc hc' i).joint = 𝟙 J :=
 lemma ofComparisonIso_fiberIso_hom_as_app (p : Γ) (a : LocallyDiscrete (SingleObj H)) :
     ((ofComparisonIso J hc hc' i).fiberIso p).hom.as.app a =
       (λ_ ((c' p).app a)).hom ≫ (i p).hom.as.app a :=
+  -- The components of a composite of modifications are composites of components by definition.
   congrArg (· ≫ (i p).hom.as.app a) (id_fiberIso_hom_as_app ⟨J, c', hc'⟩ p a)
 
 @[simp]
 lemma ofComparisonIso_fiberIso_inv_as_app (p : Γ) (a : LocallyDiscrete (SingleObj H)) :
     ((ofComparisonIso J hc hc' i).fiberIso p).inv.as.app a =
       (i p).inv.as.app a ≫ (λ_ ((c' p).app a)).inv :=
+  -- As for `ofComparisonIso_fiberIso_hom_as_app`.
   congrArg ((i p).inv.as.app a ≫ ·) (id_fiberIso_inv_as_app ⟨J, c', hc'⟩ p a)
 
 lemma ofComparisonIso_fiberFunctorIso_hom_app (p : Γ)

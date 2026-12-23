@@ -127,6 +127,9 @@ lemma pullbackInverseFunctorHom_fiberFunctorIso_inv_app (p : Γ)
     ((L.pullbackInverseFunctorHom e).fiberFunctorIso p).inv.app Y =
       (L.fiberEquivalence p).functor.map ((L.jointMap (e.unitInv.app p)).map
         ((L.fiberEquivalence (e.inverse.obj (e.functor.obj p))).unitInv.app Y)) :=
+  -- By definition, the inverses of the two isomorphisms below are the two sides of this lemma, and
+  -- their morphisms are those of the lemma for `hom`; the endpoints agree up to unfolding the
+  -- pullbacks.
   (Iso.inv_eq_inv (((L.pullbackInverseFunctorHom e).fiberFunctorIso p).app Y)
     ((L.fiberEquivalence p).functor.mapIso ((L.jointMap (e.unitInv.app p)).mapIso
       ((L.fiberEquivalence (e.inverse.obj (e.functor.obj p))).unitIso.app Y)))).mpr
@@ -185,6 +188,7 @@ lemma pullbackFunctorInverseHom_fiberFunctorIso_inv_app (l : Λ) (Y : M.jointFib
     ((M.pullbackFunctorInverseHom e).fiberFunctorIso l).inv.app Y =
       (M.fiberEquivalence (e.functor.obj (e.inverse.obj l))).functor.map
         ((M.jointMap (e.counitInv.app l)).map ((M.fiberEquivalence l).unitInv.app Y)) :=
+  -- As for `pullbackInverseFunctorHom_fiberFunctorIso_inv_app`.
   (Iso.inv_eq_inv (((M.pullbackFunctorInverseHom e).fiberFunctorIso l).app Y)
     ((M.fiberEquivalence (e.functor.obj (e.inverse.obj l))).functor.mapIso
       ((M.jointMap (e.counitInv.app l)).mapIso ((M.fiberEquivalence l).unitIso.app Y)))).mpr
@@ -249,6 +253,7 @@ lemma pullbackInverseHomOfHom_fiberFunctorIso_inv_app (l : Λ) (Y : M.jointFiber
             ((M.jointMap (e.counitInv.app l)).map ((M.fiberEquivalence l).unitInv.app Y))) ≫
         (f.fiberFunctorIso (e.inverse.obj l)).inv.app
           ((M.jointMap (e.counitInv.app l)).obj Y) :=
+  -- As for `pullbackInverseFunctorHom_fiberFunctorIso_inv_app`.
   (Iso.inv_eq_inv (((L.pullbackInverseHomOfHom e M χ hχ f).fiberFunctorIso l).app Y)
     ((f.fiberFunctorIso (e.inverse.obj l)).app ((M.jointMap (e.counitInv.app l)).obj Y) ≪≫
       ((χ (e.inverse.obj l)).app ⟨SingleObj.star H⟩).toFunctor.mapIso

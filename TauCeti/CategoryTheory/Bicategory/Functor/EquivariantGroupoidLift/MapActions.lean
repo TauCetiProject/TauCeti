@@ -333,19 +333,21 @@ lemma mapActionsCompHom_fiberFunctorIso_hom_app (p : Γ) (Y : L.jointFiber p) :
     ((L.mapActionsCompHom φ hφ χ hχ ω hω θ).fiberFunctorIso p).hom.app Y =
       ((θ p).hom.as.app ⟨SingleObj.star H⟩).toNatTrans.app
         ((L.fiberEquivalence p).functor.obj Y) := by
-  refine ((L.mapActionsCompHom φ hφ χ hχ ω hω θ).fiberFunctorIso_hom_app p Y).trans ?_
-  rw [mapActionsCompHom_fiberIso_hom_as_app]
-  -- The unitors and associators of `Cat` have identity components.
-  exact (Category.id_comp _).trans (Category.comp_id _)
+  refine (Hom.ofComparisonIso_fiberFunctorIso_hom_app L.joint
+    ((L.mapActions φ hφ).mapActions χ hχ).isEquivalence_comparison
+    (L.mapActions ω hω).isEquivalence_comparison _ p Y).trans ?_
+  -- The associator of `Cat` has identity components.
+  exact Category.comp_id _
 
 lemma mapActionsCompHom_fiberFunctorIso_inv_app (p : Γ) (Y : L.jointFiber p) :
     ((L.mapActionsCompHom φ hφ χ hχ ω hω θ).fiberFunctorIso p).inv.app Y =
       ((θ p).inv.as.app ⟨SingleObj.star H⟩).toNatTrans.app
         ((L.fiberEquivalence p).functor.obj Y) := by
-  refine ((L.mapActionsCompHom φ hφ χ hχ ω hω θ).fiberFunctorIso_inv_app p Y).trans ?_
-  rw [mapActionsCompHom_fiberIso_inv_as_app]
+  refine (Hom.ofComparisonIso_fiberFunctorIso_inv_app L.joint
+    ((L.mapActions φ hφ).mapActions χ hχ).isEquivalence_comparison
+    (L.mapActions ω hω).isEquivalence_comparison _ p Y).trans ?_
   -- As for `mapActionsCompHom_fiberFunctorIso_hom_app`.
-  exact (Category.comp_id _).trans (Category.id_comp _)
+  exact Category.id_comp _
 
 end Comp
 

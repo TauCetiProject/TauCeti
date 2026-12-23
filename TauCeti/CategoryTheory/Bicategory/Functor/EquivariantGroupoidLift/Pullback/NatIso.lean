@@ -279,6 +279,7 @@ lemma pullbackMapActionsHom_fiberFunctorIso_hom_app (l : Λ) (Y : L.jointFiber (
     ((L.pullbackMapActionsHom α).fiberFunctorIso l).hom.app Y =
       (L.fiberEquivalence (ψ'.obj l)).functor.map
         ((L.jointMap (α.hom.app l)).map ((L.fiberEquivalence (ψ.obj l)).unit.app Y)) :=
+  -- The fiber of `L.pullbackMapActions α` at `l` is that of `L` at `ψ l` by definition.
   ((L.pullbackMapActionsHom α).fiberFunctorIso_hom_app l Y).trans
     (L.pullbackMapActionsHom_fiberIso_hom_as_app_toNatTrans_app α l _ Y)
 
@@ -286,6 +287,7 @@ lemma pullbackMapActionsHom_fiberFunctorIso_inv_app (l : Λ) (Y : L.jointFiber (
     ((L.pullbackMapActionsHom α).fiberFunctorIso l).inv.app Y =
       (L.fiberEquivalence (ψ'.obj l)).functor.map
         ((L.jointMap (α.hom.app l)).map ((L.fiberEquivalence (ψ.obj l)).unitInv.app Y)) :=
+  -- As for `pullbackMapActionsHom_fiberFunctorIso_hom_app`.
   ((L.pullbackMapActionsHom α).fiberFunctorIso_inv_app l Y).trans
     (L.pullbackMapActionsHom_fiberIso_inv_as_app_toNatTrans_app α l _ Y)
 
@@ -322,6 +324,8 @@ lemma pullbackMapActionsTransHom_fiberIso_hom_as_app (l : Λ) (a : LocallyDiscre
         (α_ (((L.pullback ψ).comparison l).app a)
           ((L.normalizedTransport.transportStrongTrans (α.hom.app l)).app a)
           ((L.normalizedTransport.transportStrongTrans (β.hom.app l)).app a)).inv :=
+  -- This is an instance of the lemma for `mapActionsCompHom`, since `L.pullbackMapActions` is
+  -- defined by `mapActions`.
   (L.pullback ψ).mapActionsCompHom_fiberIso_hom_as_app _ _ _ _ _ _ _ l a
 
 @[simp]
@@ -333,6 +337,7 @@ lemma pullbackMapActionsTransHom_fiberIso_inv_as_app (l : Λ) (a : LocallyDiscre
         ((L.pullback ψ).comparison l).app a ◁
           (L.normalizedTransport.transportStrongTransComp (α.hom.app l) (β.hom.app l)
             ((α ≪≫ β).hom.app l) rfl).inv.as.app a) ≫ (λ_ _).inv :=
+  -- As for `pullbackMapActionsTransHom_fiberIso_hom_as_app`.
   (L.pullback ψ).mapActionsCompHom_fiberIso_inv_as_app _ _ _ _ _ _ _ l a
 
 lemma pullbackMapActionsTransHom_fiberFunctorIso_hom_app (l : Λ) (Y : L.jointFiber (ψ.obj l)) :

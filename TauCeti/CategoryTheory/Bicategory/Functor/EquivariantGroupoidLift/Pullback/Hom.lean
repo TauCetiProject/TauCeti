@@ -104,6 +104,7 @@ lemma pullback_fiberIso_inv_as_app (φ : L.Hom L') (ψ : Λ ⥤ Γ) (l : Λ)
 lemma pullback_fiberFunctorIso_hom_app (φ : L.Hom L') (ψ : Λ ⥤ Γ) (l : Λ)
     (Y : L.jointFiber (ψ.obj l)) :
     ((φ.pullback ψ).fiberFunctorIso l).hom.app Y = (φ.fiberFunctorIso (ψ.obj l)).hom.app Y :=
+  -- The fibers of the pullbacks along `ψ` at `l` are those of `L` and `L'` at `ψ l` by definition.
   ((φ.pullback ψ).fiberFunctorIso_hom_app l Y).trans
     ((congrArg (fun m ↦ m.toNatTrans.app Y)
       (φ.pullback_fiberIso_hom_as_app ψ l ⟨SingleObj.star H⟩)).trans
@@ -113,6 +114,7 @@ lemma pullback_fiberFunctorIso_hom_app (φ : L.Hom L') (ψ : Λ ⥤ Γ) (l : Λ)
 lemma pullback_fiberFunctorIso_inv_app (φ : L.Hom L') (ψ : Λ ⥤ Γ) (l : Λ)
     (Y : L.jointFiber (ψ.obj l)) :
     ((φ.pullback ψ).fiberFunctorIso l).inv.app Y = (φ.fiberFunctorIso (ψ.obj l)).inv.app Y :=
+  -- As for `pullback_fiberFunctorIso_hom_app`.
   ((φ.pullback ψ).fiberFunctorIso_inv_app l Y).trans
     ((congrArg (fun m ↦ m.toNatTrans.app Y)
       (φ.pullback_fiberIso_inv_as_app ψ l ⟨SingleObj.star H⟩)).trans
