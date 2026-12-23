@@ -219,7 +219,8 @@ theorem freeClass_cubeSymmAt (j : N) (g : C(I × (I^N), Y)) :
       hg (cubeSymmAt_cubeSymmAt j g ▸ mapsTo_cubeSymmAt (j := j) h)
     rw [freeClass_eq_one_of_not_mapsTo hg, freeClass_eq_one_of_not_mapsTo hg', inv_one]
   obtain ⟨y, -, p, hgp⟩ := exists_homotopicWith_relGenLoop g hg
-  have hsymm := RelGenLoop.homotopicWith_symmAt j hgp
+  have hsymm := homotopicWith_cubeSymmAt j hgp
+  rw [← RelGenLoop.coe_symmAt] at hsymm
   by_cases hyb : Joined y b
   · let γ := hyb.somePath
     rw [freeClass_eq_coe_transport_mk hsymm γ, freeClass_eq_coe_transport_mk hgp γ, ← inv_spec,

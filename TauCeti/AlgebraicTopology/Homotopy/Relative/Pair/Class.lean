@@ -45,7 +45,7 @@ class is the product of their classes (`TauCeti.RelHomotopyGroup.mul_spec`), and
 is a homomorphism (`TauCeti.RelHomotopyGroup.transport_mul`).
 
 The deformations themselves need no assumption on `B`, and are stated separately
-(`TauCeti.RelGenLoop.exists_homotopicWith_transAt`, `TauCeti.RelGenLoop.homotopicWith_symmAt`,
+(`TauCeti.RelGenLoop.exists_homotopicWith_transAt`, `TauCeti.homotopicWith_cubeSymmAt`,
 `TauCeti.RelGenLoop.exists_homotopicWith_const`).
 
 ## Main definitions and results
@@ -74,7 +74,7 @@ namespace TauCeti
 
 variable {N : Type v}
 
-/-! ### Deforming concatenations and reversals into relative cubes -/
+/-! ### Deforming concatenations into relative cubes -/
 
 namespace RelGenLoop
 
@@ -134,29 +134,6 @@ theorem exists_homotopicWith_transAt [Finite N] (j : N) {f g : C(I × (I^N), Y)}
   exact ⟨y, p, q, ⟨F⟩, ⟨G⟩, (congrArg (fun k ↦ (cubeTransAt j f g h).HomotopicWith k
     fun f ↦ MapsTo f (Cube.prodBoundary N) B) (coe_transAt j p q)).mpr
       (homotopicWith_cubeTransAt F G hFG)⟩
-
-/-- Reversing a homotopy through maps of pairs to a relative cube `p`, along a direction `j`, gives
-one to the reversal of `p`. -/
-theorem homotopicWith_symmAt (j : N) {g : C(I × (I^N), Y)} {y : B}
-    {p : RelGenLoop N ⟨TopPair.ofSubset B, y⟩}
-    (h : g.HomotopicWith p.val fun f ↦ MapsTo f (Cube.prodBoundary N) B) :
-    (cubeSymmAt j g).HomotopicWith (symmAt j p).val
-      fun f ↦ MapsTo f (Cube.prodBoundary N) B := by
-  obtain ⟨G⟩ := h
-  -- Reversing a homotopy from `g` to `p` gives a homotopy from the reversal of `g` to that of `p`.
-  let H := G.toContinuousMap.comp ((ContinuousMap.id I).prodMap (cubeSymmAt j (.id _)))
-  have hH (t : I) (w : I × I^N) :
-      H (t, w) = G.toContinuousMap (t, (w.1, fun i ↦ if i = j then σ (w.2 j) else w.2 i)) :=
-    congrArg (fun x ↦ G.toContinuousMap (t, x)) (cubeSymmAt_apply j (.id _) w)
-  exact
-    ⟨{ toContinuousMap := H
-       map_zero_left := fun w ↦
-         (hH 0 w).trans ((G.map_zero_left _).trans (cubeSymmAt_apply j g w).symm)
-       map_one_left := fun w ↦ (hH 1 w).trans ((G.map_one_left _).trans <| by
-         rw [coe_symmAt]
-         exact (cubeSymmAt_apply j _ w).symm)
-       prop' := fun t ↦ (mapsTo_cubeSymmAt (j := j) (G.prop t)).congr fun w _ ↦
-         (cubeSymmAt_apply j _ w).trans (hH t w).symm }⟩
 
 end RelGenLoop
 
@@ -277,8 +254,9 @@ theorem pairClass_cubeSymmAt (j : N) {g : C(I × (I^N), Y)}
   have := Fintype.ofFinite N
   obtain ⟨y, -, p, hgp⟩ := exists_homotopicWith_relGenLoop g hg
   let γ := PathConnectedSpace.somePath y b
-  rw [pairClass_eq_transport_mk _ (RelGenLoop.homotopicWith_symmAt j hgp) γ, ← inv_spec,
-    pairClass_eq_transport_mk _ hgp γ]
+  have hsymm := homotopicWith_cubeSymmAt j hgp
+  rw [← RelGenLoop.coe_symmAt] at hsymm
+  rw [pairClass_eq_transport_mk _ hsymm γ, ← inv_spec, pairClass_eq_transport_mk _ hgp γ]
   exact (mulEquivOfPath_apply (X := ⟨TopPair.ofSubset B, y⟩) γ _).symm.trans
     ((map_inv _ _).trans
       (congrArg (·⁻¹) (mulEquivOfPath_apply (X := ⟨TopPair.ofSubset B, y⟩) γ _)))

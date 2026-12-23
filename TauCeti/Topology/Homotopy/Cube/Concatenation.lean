@@ -21,7 +21,8 @@ does the same for arbitrary continuous maps `Z × I^N → Y`, with an extra para
 Both operations preserve maps of pairs `(I × I^N, ∂(I × I^N)) → (Y, B)`
 (`TauCeti.mapsTo_cubeTransAt`, `TauCeti.mapsTo_cubeSymmAt`), and concatenating two homotopies
 through maps of pairs that agree on the common face gives a homotopy through maps of pairs
-between the concatenations (`TauCeti.homotopicWith_cubeTransAt`). For relative cubes they are
+between the concatenations (`TauCeti.homotopicWith_cubeTransAt`). Reversal also preserves homotopy
+through maps of pairs (`TauCeti.homotopicWith_cubeSymmAt`). For relative cubes they are
 `TauCeti.RelGenLoop.transAt` and `TauCeti.RelGenLoop.symmAt`, which is how the group laws of
 relative homotopy groups extend to maps of pairs that are not relative cubes.
 
@@ -32,7 +33,8 @@ relative homotopy groups extend to maps of pairs that are not relative cubes.
   `TauCeti.cubeSymmAt_update_zero`, `TauCeti.cubeSymmAt_update_one`, and the involution
   `TauCeti.cubeSymmAt_cubeSymmAt`.
 * `TauCeti.mapsTo_cubeTransAt`, `TauCeti.mapsTo_cubeSymmAt`: both preserve maps of pairs.
-* `TauCeti.homotopicWith_cubeTransAt`: concatenation of homotopies through maps of pairs.
+* `TauCeti.homotopicWith_cubeTransAt`, `TauCeti.homotopicWith_cubeSymmAt`: concatenation and
+  reversal of homotopies through maps of pairs.
 -/
 
 public section
@@ -159,6 +161,24 @@ theorem mapsTo_cubeSymmAt {B : Set Y} {j : N} {f : C(I × (I^N), Y)}
   · subst hij
     rcases hi with hi | hi <;> simp [hi]
   · simpa [hij] using hi
+
+/-- Reversing along `j` two maps that are homotopic through maps of pairs gives two maps that are
+homotopic through maps of pairs. -/
+theorem homotopicWith_cubeSymmAt {B : Set Y} (j : N) {f g : C(I × (I^N), Y)}
+    (h : f.HomotopicWith g fun k ↦ MapsTo k (Cube.prodBoundary N) B) :
+    (cubeSymmAt j f).HomotopicWith (cubeSymmAt j g)
+      fun k ↦ MapsTo k (Cube.prodBoundary N) B := by
+  obtain ⟨F⟩ := h
+  refine ⟨{
+    toFun := fun q ↦ F (q.1, (q.2.1, fun i ↦ if i = j then σ (q.2.2 j) else q.2.2 i))
+    continuous_toFun := by
+      refine F.continuous.comp (continuous_fst.prodMk (continuous_snd.fst.prodMk
+        (continuous_pi fun i ↦ ?_)))
+      split_ifs <;> fun_prop
+    map_zero_left := fun w ↦ by simp [cubeSymmAt_apply]
+    map_one_left := fun w ↦ by simp [cubeSymmAt_apply]
+    prop' := fun t ↦ (mapsTo_cubeSymmAt (j := j) (F.prop t)).congr fun w _ ↦
+      cubeSymmAt_apply j _ w }⟩
 
 /-- Concatenating along `j` two homotopies through maps of pairs that agree on the common face at
 all times gives a homotopy through maps of pairs between the concatenations. -/

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Homotopy.Relative.Compression
 public import TauCeti.Topology.Homotopy.Cube.Basic
+import TauCeti.Topology.Homotopy.HomotopyGroup.LoopSpace
 
 /-!
 # The exact homotopy sequence of a based pair
@@ -397,20 +398,12 @@ theorem mem_range_boundary_iff {b : HomotopyGroup N X.pair.snd X.basepoint} :
 theorem joined_of_joined_map_of_subsingleton [IsEmpty N] (h : Subsingleton (RelHomotopyGroup N X))
     {a : X.pair.snd} (ha : Joined (X.pair.map a) (X.pair.map X.basepoint)) :
     Joined a X.basepoint := by
-  let γ := ha.somePath
-  let p : RelGenLoop N X :=
-    RelGenLoop.mk ⟨fun w ↦ γ w.1, by fun_prop⟩ (fun _ ↦ ⟨a, γ.source.symm⟩) fun s t hs ↦ by
-      obtain rfl | ⟨i, -⟩ := hs
-      exacts [γ.target, isEmptyElim i]
-  obtain ⟨q, ⟨F⟩, hq⟩ := subsingleton_iff.1 h p
-  have hF (s : I) (hs : s = 0 ∨ s = 1) : q (s, 0) = γ s := by
-    have := F.eq_fst 1 (Cube.mem_prodBoundary_iff.2 (.inl hs) : (s, (0 : I^N)) ∈ _)
-    rw [F.apply_one] at this
-    exact this.trans (RelGenLoop.mk_apply _ _ _ _)
-  let g : C(I, X.pair.fst) := q.comp ⟨fun s ↦ (s, 0), by fun_prop⟩
-  refine ⟨⟨X.pair.liftSnd g fun s ↦ hq _, ?_, ?_⟩⟩
-  · exact (TopPair.liftSnd_apply_eq_iff _ _ _ _).2 ((hF 0 (.inl rfl)).trans γ.source)
-  · exact (TopPair.liftSnd_apply_eq_iff _ _ _ _).2 ((hF 1 (.inr rfl)).trans γ.target)
+  let p := (genLoopHomeoOfIsEmpty N X.basepoint).symm a
+  obtain ⟨c, hc⟩ := mem_range_boundary_iff.2 <|
+    (HomotopyGroup.map_mk X.pair.map.hom rfl p).trans <|
+      HomotopyGroup.mk_eq_mk_iff_joined.2 (by simpa [p] using ha)
+  rw [Subsingleton.elim c default, boundary_default] at hc
+  simpa [p] using HomotopyGroup.mk_eq_mk_iff_joined.1 hc.symm
 
 /-- If the inclusion `A ↪ X` induces an injection `π_n(A, a₀) → π_n(X, a₀)` and a surjection
 `π_{n+1}(A, a₀) → π_{n+1}(X, a₀)`, then the relative homotopy set `π_{n+1}(X, A, a₀)` is
