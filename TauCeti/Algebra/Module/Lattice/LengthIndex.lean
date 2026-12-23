@@ -150,7 +150,7 @@ theorem exists_covBy_covBy_iff {A B : Submodule R M} :
         have : A = B := le_antisymm (hmax (b := ⟨A, hBA, le_rfl⟩) hBA) hBA
         subst this
         simp [comap_subtype_self] at h
-    have hBN' : B ⋖ N := Set.ordConnected_Icc.coe_covBy_coe.2 hN
+    have hBN' : B ⋖ N := Set.OrdConnected.coe_covBy_coe.2 hN
     rw [key hBN' hNA] at h
     refine ⟨N, hBN', (covBy_iff_quot_is_simple hNA).2 (length_eq_one_iff.1 ?_)⟩
     exact ENat.add_right_injective_of_ne_top ENat.one_ne_top (h.trans one_add_one_eq_two.symm)

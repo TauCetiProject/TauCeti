@@ -53,8 +53,9 @@ public section
 
 /-- In an order-connected set, one element covers another exactly when it does so in the ambient
 order. -/
+@[simp, norm_cast]
 theorem Set.OrdConnected.coe_covBy_coe {α : Type*} [Preorder α] {s : Set α}
-    (hs : s.OrdConnected) {a b : s} : (a : α) ⋖ b ↔ a ⋖ b :=
+    [hs : s.OrdConnected] {a b : s} : (a : α) ⋖ b ↔ a ⋖ b :=
   Set.OrdConnected.apply_covBy_apply_iff (OrderEmbedding.subtype (· ∈ s)) (by simpa using hs)
 
 namespace Set

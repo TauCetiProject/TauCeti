@@ -7,10 +7,8 @@ module
 
 public import Mathlib.LinearAlgebra.Projectivization.Cardinality
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
-public import TauCeti.Algebra.Module.Submodule.Quotient.Ioo
 public import TauCeti.GroupTheory.BruhatTits.LatticeClass
 public import TauCeti.LinearAlgebra.Dimension.ProperSubspace
-public import TauCeti.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.Algebra.Module.Lattice.ValuationRing
 import TauCeti.RingTheory.LocalRing.CovBy
 import TauCeti.RingTheory.LocalRing.Module
@@ -71,12 +69,20 @@ noncomputable def neighborSubspaceEquiv (L : fullLattices O K V) :
     (graph O K V).neighborSet (mk L) ≃
       {W : Submodule (ResidueField O) (ResidueField O ⊗[O] L) // W ≠ ⊥ ∧ W ≠ ⊤} :=
   (neighborEquiv L).trans <|
-    (Submodule.iooOrderIsoQuotientOfMapEq _ (by simp)).toEquiv.trans <|
-    (submoduleQuotSMulOrderIso L (maximalIdeal O)).toEquiv.subtypeEquiv fun W ↦
-      -- `ResidueField O` is by definition `O ⧸ maximalIdeal O`, so `⊥` and `⊤` agree up to
-      -- unfolding, which `exact` sees and `simp` does not.
-      ((map_eq_bot_iff (submoduleQuotSMulOrderIso L (maximalIdeal O))).not.and
-        (map_eq_top_iff (submoduleQuotSMulOrderIso L (maximalIdeal O))).not).symm
+    (Equiv.subtypeSubtypeEquivSubtype fun h ↦ Set.Ioo_subset_Icc_self h).symm.trans <|
+    (Submodule.iccOrderIsoResidueSubmodule (L : Submodule O V)).toEquiv.subtypeEquiv fun N ↦
+      (Submodule.iccOrderIsoResidueSubmodule_ne_bot_and_ne_top_iff N).symm
+
+/-- The subspace of a neighbour `y` corresponds to the representative `neighborEquiv L y` under
+`Submodule.iccOrderIsoResidueSubmodule`. -/
+private theorem coe_neighborSubspaceEquiv_apply (L : fullLattices O K V)
+    (y : (graph O K V).neighborSet (mk L)) :
+    (neighborSubspaceEquiv L y).val = Submodule.iccOrderIsoResidueSubmodule (L : Submodule O V)
+      ⟨neighborEquiv L y, Set.Ioo_subset_Icc_self (neighborEquiv L y).property⟩ := by
+  have h : ((Equiv.subtypeSubtypeEquivSubtype fun h ↦ Set.Ioo_subset_Icc_self h).symm
+      (neighborEquiv L y)).val = ⟨neighborEquiv L y,
+        Set.Ioo_subset_Icc_self (neighborEquiv L y).property⟩ := Subtype.ext (by simp)
+  simp [neighborSubspaceEquiv, h]
 
 /-- **Membership in the subspace of a neighbour.** For `x ∈ L`, the vector `1 ⊗ x` of the
 reduction `κ ⊗[O] L` lies in the subspace attached to a neighbour `y` exactly when `x` lies in
@@ -86,10 +92,7 @@ theorem one_tmul_mem_neighborSubspaceEquiv_iff (L : fullLattices O K V)
     (y : (graph O K V).neighborSet (mk L)) (x : (L : Submodule O V)) :
     (1 : ResidueField O) ⊗ₜ[O] x ∈ (neighborSubspaceEquiv L y).val ↔
       (x : V) ∈ (neighborEquiv L y : Submodule O V) := by
-  simp only [neighborSubspaceEquiv, Equiv.trans_apply]
-  -- `(1 : ResidueField O)` is by definition `(1 : O ⧸ maximalIdeal O)`.
-  exact (one_tmul_mem_submoduleQuotSMulOrderIso_iff L (maximalIdeal O) _ x).trans
-    (Submodule.mk_mem_iooOrderIsoQuotientOfMapEq_iff _ _ _ x)
+  rw [coe_neighborSubspaceEquiv_apply, Submodule.one_tmul_mem_iccOrderIsoResidueSubmodule_iff]
 
 /-- **A neighbour is determined by one vector.** In dimension at most two, two neighbours of the
 class of `L` are equal as soon as their representatives between `𝔪 L` and `L` share a vector
@@ -130,11 +133,8 @@ noncomputable def neighborProjectivizationEquiv (hV : finrank K V = 2) (L : full
 theorem submodule_neighborProjectivizationEquiv (hV : finrank K V = 2) (L : fullLattices O K V)
     (y : (graph O K V).neighborSet (mk L)) :
     (neighborProjectivizationEquiv hV L y).submodule = (neighborSubspaceEquiv L y).val := by
-  ext w
-  -- `ResidueField O` is by definition `O ⧸ maximalIdeal O`.
-  obtain ⟨x, rfl⟩ : ∃ x : (L : Submodule O V), (1 : ResidueField O) ⊗ₜ[O] x = w :=
-    TensorProduct.exists_one_tmul_eq (maximalIdeal O) w
-  simp [neighborProjectivizationEquiv]
+  simp [neighborProjectivizationEquiv, coe_neighborSubspaceEquiv_apply,
+    Submodule.submodule_covByCovByEquivProjectivization]
 
 /-- **The tree of `SL₂` is `(q + 1)`-regular.** When `V` is a plane and the residue field of `O`
 has `q` elements, every lattice class has exactly `q + 1` neighbours. -/

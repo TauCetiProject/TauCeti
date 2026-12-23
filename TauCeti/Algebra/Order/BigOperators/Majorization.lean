@@ -394,24 +394,18 @@ theorem weaklyMajorizes_iff_forall_sum_max_sub_le {M : Type*} [AddCommGroup M] [
 /-- Majorization is preserved by negating both vectors. -/
 theorem Majorizes.neg {M : Type*} [AddCommGroup M] [LinearOrder M] [IsOrderedAddMonoid M]
     {a b : ι → M} (h : Majorizes a b) : Majorizes (-a) (-b) := by
-  classical
-  -- A sum of `i` coordinates of `-c` is a sum of the other coordinates of `c`, minus the total.
-  have hcompl (c : ι → M) (s : Finset ι) : ∑ j ∈ s, (-c) j = ∑ j ∈ sᶜ, c j - ∑ j, c j := by
-    simp [← sum_add_sum_compl s c]
-  refine ⟨by simpa using h.sum, fun i ↦ ?_⟩
-  rcases Nat.eq_zero_or_pos i with hi | hi
-  · simp [maxSubsetSum_of_val_eq_zero hi]
-  refine maxSubsetSum_le_iff.2 fun s hs ↦ ?_
-  let i' : Fin (Fintype.card ι) := ⟨Fintype.card ι - i, by omega⟩
-  obtain ⟨t, ht, hsum⟩ := exists_sum_eq_maxSubsetSum i' b
-  calc ∑ j ∈ s, (-a) j = ∑ j ∈ sᶜ, a j - ∑ j, a j := hcompl a s
-    _ ≤ maxSubsetSum i' a - ∑ j, a j :=
-      sub_le_sub_right (sum_le_maxSubsetSum (by rw [card_compl, hs])) _
-    _ ≤ ∑ j ∈ t, b j - ∑ j, b j := by
-      rw [hsum, h.sum]
-      exact sub_le_sub_right (h.sums i') _
-    _ = ∑ j ∈ tᶜ, (-b) j := by rw [hcompl, compl_compl]
-    _ ≤ maxSubsetSum i (-b) := sum_le_maxSubsetSum (by rw [card_compl, ht]; simp only [i']; omega)
+  -- On `Fin n`, reversing and negating the decreasing rearrangement of `x` gives that of `-x`.
+  let e := (Fintype.equivFin ι).symm
+  have anti (x : ι → M) :
+      Antitone fun i : Fin _ ↦ -((x ∘ e) ∘ Tuple.sortDesc (x ∘ e)) i.rev :=
+    fun _ _ hij ↦ neg_le_neg (Tuple.antitone_sortDesc (x ∘ e) (Fin.rev_le_rev.2 hij))
+  rw [← majorizes_comp_equiv_iff e, majorizes_iff_dominates] at h
+  obtain ⟨hsum, hle⟩ := dominates_iff_forall_prefixSum_le.1 h.neg_comp_rev
+  have key := (majorizes_iff_prefixSum_of_antitone (anti a) (anti b)).2 ⟨hle, hsum.symm⟩
+  rw [← majorizes_comp_equiv_iff e,
+    ← majorizes_comp_perm_left_iff (Fin.revPerm.trans (Tuple.sortDesc (a ∘ e))),
+    ← majorizes_comp_perm_right_iff (Fin.revPerm.trans (Tuple.sortDesc (b ∘ e)))]
+  simpa [Function.comp_def] using key
 
 /-- Negating both vectors does not change majorization. -/
 @[simp]
