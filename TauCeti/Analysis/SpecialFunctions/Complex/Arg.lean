@@ -19,6 +19,7 @@ import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.ExpForm
 import TauCeti.Basic.Complex.Basic
 import TauCeti.Analysis.Complex.Circle.Basic
+import TauCeti.Geometry.Euclidean.Angle.Unoriented.Basic
 
 /-!
 # The argument of a quotient, and rotations onto the nonpositive real axis
@@ -1158,10 +1159,7 @@ open Complex Metric Set
 /-- The absolute value of the argument, the unoriented angle with `1`, is continuous away from
 `0`, across the negative real axis too, where the argument itself jumps. -/
 theorem continuousAt_abs_arg {w : ℂ} (hw : w ≠ 0) : ContinuousAt (fun z : ℂ => |z.arg|) w := by
-  have hangle : ContinuousAt (fun z : ℂ => InnerProductGeometry.angle z 1) w :=
-    (InnerProductGeometry.continuousAt_angle (x := (w, (1 : ℂ))) hw one_ne_zero).comp
-      (f := fun z : ℂ => (z, (1 : ℂ))) (by fun_prop)
-  refine hangle.congr ?_
+  refine (InnerProductGeometry.continuousAt_angle_left 1 hw).congr ?_
   filter_upwards [isOpen_ne.mem_nhds hw] with z hz
   exact angle_one_right hz
 
