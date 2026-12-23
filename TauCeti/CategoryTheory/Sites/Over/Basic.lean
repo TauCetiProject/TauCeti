@@ -5,8 +5,6 @@ Authors: The Tau Ceti contributors, Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
-public import Mathlib.CategoryTheory.Sites.CoversTop.Basic
-public import Mathlib.CategoryTheory.Sites.Over
 public import Mathlib.CategoryTheory.RepresentedBy
 public import TauCeti.Algebra.Category.Grp.Limits
 public import TauCeti.CategoryTheory.Comma.Over.Pullback
@@ -74,8 +72,9 @@ presheaves on the category of all schemes.
   `CategoryTheory.Sheaf.over_hom_app_map_apply_of_left_eq_id` morphisms of sheaves to `F.over U` do
   not change under restriction along such morphisms.
 * `CategoryTheory.Sheaf.eq_of_forall_map_eq`, `CategoryTheory.Sheaf.hom_ext_of_restrict`: sections
-  of a sheaf of types on `J.over S`, and morphisms to it, are determined by their restrictions to
-  the images of `Over (Y i)`, for a family `Y i ⟶ S` generating a covering sieve.
+  of a sheaf of types on `J.over S`, and morphisms to a sheaf with values in any category, are
+  determined by their restrictions to the images of `Over (Y i)`, for a family `Y i ⟶ S`
+  generating a covering sieve.
 * `CategoryTheory.Sheaf.overIsoRestrict`: an isomorphism between the restrictions of two
   sheaves to `Over Y` restricts along `V ⟶ Y` to an isomorphism between their restrictions to
   `Over V`.
@@ -658,16 +657,20 @@ lemma eq_of_forall_map_eq {ι : Type*} {S : C} {Y : ι → C} {f : ∀ i, Y i �
   have hg : g = e ≫ r := by ext; simp [e, r]
   rw [hg, op_comp, Functor.map_comp_apply, Functor.map_comp_apply, h i _ r]
 
-/-- When a family `f i : Y i ⟶ S` generates a covering sieve, two morphisms to a sheaf `M` of types
-on `J.over S` agree if they agree on the sections over the objects `(Over.map (f i)).obj Z`. -/
+/-- When a family `f i : Y i ⟶ S` generates a covering sieve, two morphisms to a sheaf `M` on
+`J.over S` agree if their components at the objects `(Over.map (f i)).obj Z` agree. -/
 lemma hom_ext_of_restrict {ι : Type*} {S : C} {Y : ι → C} {f : ∀ i, Y i ⟶ S}
-    (M : Sheaf (J.over S) (Type w)) (hf : Sieve.ofArrows Y f ∈ J S)
-    {P : Sheaf (J.over S) (Type w)} {a b : P ⟶ M}
-    (h : ∀ (i : ι) (Z : Over (Y i)) (p : P.obj.obj (op ((Over.map (f i)).obj Z))),
-      a.hom.app _ p = b.hom.app _ p) : a = b := by
-  ext ⟨T⟩ p
-  exact M.eq_of_forall_map_eq hf fun i Z r ↦ (NatTrans.naturality_apply a.hom r.op p).symm.trans
-    ((h i Z _).trans (NatTrans.naturality_apply b.hom r.op p))
+    (M : Sheaf (J.over S) A) (hf : Sieve.ofArrows Y f ∈ J S) {P : Sheaf (J.over S) A} {a b : P ⟶ M}
+    (h : ∀ (i : ι) (Z : Over (Y i)), a.hom.app (op ((Over.map (f i)).obj Z)) =
+      b.hom.app (op ((Over.map (f i)).obj Z))) : a = b := by
+  ext ⟨T⟩
+  -- Morphisms from `P(T)` to the sections of `M` form a sheaf of types.
+  let N : Sheaf (J.over S) (Type _) :=
+    ⟨M.obj ⋙ coyoneda.obj (op (P.obj.obj (op T))),
+      (isSheaf_iff_isSheaf_of_type _ _).2 (M.property (P.obj.obj (op T)))⟩
+  refine N.eq_of_forall_map_eq (T := T) hf fun i Z r ↦ ?_
+  exact (a.hom.naturality r.op).symm.trans
+    ((congrArg (P.obj.map r.op ≫ ·) (h i Z)).trans (b.hom.naturality r.op))
 
 /-- An isomorphism between the restrictions of two sheaves to `Over Y` restricts, along
 `f : V ⟶ Y`, to an isomorphism between their restrictions to `Over V`. -/

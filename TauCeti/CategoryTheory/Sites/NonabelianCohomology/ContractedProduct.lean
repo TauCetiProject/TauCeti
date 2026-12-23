@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.MulActionSheaf
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.PreTorsor
 
 /-!

@@ -11,9 +11,10 @@ public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.WithMap.B
 /-!
 # The stack of torsors with an equivariant map
 
-Let `G` be a sheaf of groups on a site `(C, J)` and `X` a sheaf of sets with an action of `G`. This
-file proves that the pseudofunctor `MulActionSheaf.torsorWithMapPseudofunctor X` of torsors with an
-equivariant map to `X` (`TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.WithMap.Basic`) is
+Let `G` be a sheaf of groups on a site `(C, J)` and `X` a sheaf of sets with an action of `G`, both
+with values in `Type (max u v w)`, for `C : Type u` with morphisms in `Type v`. This file proves
+that the pseudofunctor `MulActionSheaf.torsorWithMapPseudofunctor X` of torsors with an equivariant
+map to `X` (`TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.WithMap.Basic`) is
 a stack for `J` (`CategoryTheory.Sheaf.MulActionSheaf.isStack_torsorWithMapPseudofunctor`).
 
 For sheaves on the big fppf site of a scheme represented by algebraic spaces, this is Lemma 95.15.2
@@ -32,11 +33,16 @@ because it is so after restriction along the covering family. Morphisms glue in 
 morphism of descent data glues to a morphism of torsors, which commutes with the maps to `X` because
 it does so after restriction.
 
+The comparison of the gluing morphisms with those of the underlying descent data, the proofs that
+the functor to descent data is faithful and full, and the final assembly of the stack property adapt
+the proofs for torsors in `TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Stack`, with
+torsors and their maps to `X` in place of sheaves and their actions.
+
 ## Main declarations
 
 * `CategoryTheory.Sheaf.MulActionSheaf.isStack_torsorWithMapPseudofunctor`: torsors with an
-  equivariant map to `X` form a stack, with an instance for sheaves of groups with values in
-  `Type (max u v)`.
+  equivariant map to `X` form a stack, for sheaves with values in `Type (max u v w)`, with an
+  instance for sheaves of groups with values in `Type (max u v)`.
 
 ## References
 
@@ -84,26 +90,12 @@ private lemma toDescentData_obj_hom_left (A : TorsorWithMap X S) ⦃Z : C⦄ (q 
     (f₁ : Z ⟶ Y i₁) (f₂ : Z ⟶ Y i₂) (hf₁ : f₁ ≫ f i₁ = q) (hf₂ : f₂ ≫ f i₂ = q) :
     ((((torsorWithMapPseudofunctor X).toDescentData f).obj A).hom q f₁ f₂ hf₁ hf₂).left =
       (((torsorPseudofunctor G).toDescentData f).obj A.left).hom q f₁ f₂ hf₁ hf₂ := by
-  refine (torsorWithMapPseudofunctor_comp_left X _ _).trans ?_
+  refine (CostructuredArrow.comp_left _ _).trans ?_
   exact congrArg₂ (· ≫ ·)
     (torsorWithMapPseudofunctor_mapComp'_inv_app_left X (f i₁).op.toLoc f₁.op.toLoc q.op.toLoc
-      (by rw [← hf₁]; rfl) A)
+      (by rw [← hf₁, op_comp, Quiver.Hom.comp_toLoc]) A)
     (torsorWithMapPseudofunctor_mapComp'_hom_app_left X (f i₂).op.toLoc f₂.op.toLoc q.op.toLoc
-      (by rw [← hf₂]; rfl) A)
-
-/-- For a covering family `f`, a morphism of sheaves from a torsor to `X.over S` is equivariant if
-it is so over the objects `(Over.map (f i)).obj Z`. -/
-private lemma map_smul_of_restrict (hf : Sieve.ofArrows Y f ∈ J S) {P : Torsor (G.over S)}
-    (ψ : P.sheaf ⟶ (X.over S).sheaf)
-    (hψ : ∀ (i : ι) (Z : Over (Y i)) (g : (G.over S).obj.obj (op ((Over.map (f i)).obj Z)))
-      (p : P.sheaf.obj.obj (op ((Over.map (f i)).obj Z))),
-      ψ.hom.app _ (g • p) = g • ψ.hom.app _ p)
-    (T : (Over S)ᵒᵖ) (g : (G.over S).obj.obj T) (p : P.sheaf.obj.obj T) :
-    ψ.hom.app T (g • p) = g • ψ.hom.app T p := by
-  obtain ⟨T⟩ := T
-  refine (X.over S).sheaf.eq_of_forall_map_eq hf fun i Z r ↦ ?_
-  rw [(X.over S).map_smul, ← NatTrans.naturality_apply, ← NatTrans.naturality_apply, P.map_smul,
-    hψ]
+      (by rw [← hf₂, op_comp, Quiver.Hom.comp_toLoc]) A)
 
 /-- A morphism of sheaves `φ` from a torsor `P` over `S` to `X.over S` is equivariant over the
 objects `(Over.map a).obj Z` if its restriction along `a : V ⟶ S` is the composite of a morphism of
@@ -165,18 +157,16 @@ private lemma full_toDescentData (hf : Sieve.ofArrows Y f ∈ J S) :
         (torsorWithMapForget_naturality_hom_toNatTrans_app X (f i).op.toLoc B)).trans
           ((Category.id_comp _).trans (Category.comp_id _)))
     refine ⟨CostructuredArrow.homMk α (hom_ext
-      ((X.over S).sheaf.hom_ext_of_restrict hf fun i Z p ↦ ?_)),
+      ((X.over S).sheaf.hom_ext_of_restrict hf fun i Z ↦ ConcreteCategory.hom_ext _ _ fun p ↦ ?_)),
         DescentData.hom_ext fun i ↦ CostructuredArrow.hom_ext _ _ (hα' i)⟩
     -- After restriction, `α` is the morphism `Φ.hom i`, which commutes with the maps to `X`.
     have key :
         α.hom.hom.app (op ((Over.map (f i)).obj Z)) p = (Φ.hom i).left.hom.hom.app (op Z) p :=
-      (congrArg (fun χ : (J.overMapPullback _ (f i)).obj A'.left.sheaf ⟶
-        (J.overMapPullback _ (f i)).obj B'.left.sheaf ↦ χ.hom.app (op Z) p)
-          (Torsor.overMapPullback_map_hom (f i) α)).symm.trans
+      (Torsor.overMapPullback_map_hom_hom_app (f i) α (op Z) p).symm.trans
         (congrArg (fun χ : (Torsor.overMapPullback (f i)).obj A'.left ⟶
           (Torsor.overMapPullback (f i)).obj B'.left ↦ χ.hom.hom.app (op Z) p) (hα' i))
     exact (congrArg (B'.hom.hom.hom.app (op ((Over.map (f i)).obj Z))) key).trans
-      (congrArg (fun χ : ((overMapPullback (f i)).obj A').left.sheaf ⟶
+      (congrArg (fun χ : ((TorsorWithMap.overMapPullback (f i)).obj A').left.sheaf ⟶
         (X.over (Y i)).sheaf ↦ χ.hom.app (op Z) p) (left_hom_comp_hom_hom (Φ.hom i)))
 
 /-- The maps to `X` of the objects of a descent datum `D` of torsors with a map to `X`, as a
@@ -227,14 +217,15 @@ private lemma essSurj_toDescentData (hf : Sieve.ofArrows Y f ∈ J S) :
       congrArg (fun χ : (J.overMapPullback _ (f i)).obj P.sheaf ⟶
         (J.overMapPullback _ (f i)).obj (X.over S).sheaf ↦ χ.hom.app (op Z) x) (hφ' i)
     let A : TorsorWithMap X S :=
-      CostructuredArrow.mk (Y := P) ⟨φ, map_smul_of_restrict hf φ fun i ↦
-        map_smul_of_comp_eq (f i) (eP.hom.hom i) φ (key i)⟩
+      CostructuredArrow.mk (Y := P) ⟨φ, map_smul_of_restrict hf
+        (Y := (Torsor.toMulActionSheaf _).obj P) φ fun i ↦
+          map_smul_of_comp_eq (f i) (eP.hom.hom i) φ (key i)⟩
     refine ⟨A, ⟨DescentData.isoMk (fun i ↦ CostructuredArrow.isoMk (DescentData.isoApp eP i)
       (hom_ext ((congrArg (fun k ↦ Torsor.Hom.hom k ≫ (D.obj i).hom.hom)
         (DescentData.isoApp_hom eP i)).trans (hφ' i).symm)))
       (fun Z q i₁ i₂ f₁ f₂ hf₁ hf₂ ↦ CostructuredArrow.hom_ext _ _ ?_)⟩⟩
-    refine (torsorWithMapPseudofunctor_comp_left X _ _).trans
-      (Eq.trans ?_ (torsorWithMapPseudofunctor_comp_left X _ _).symm)
+    refine (CostructuredArrow.comp_left _ _).trans
+      (Eq.trans ?_ (CostructuredArrow.comp_left _ _).symm)
     rw [toDescentData_obj_hom_left]
     have h := DescentData.isoApp_hom_comm eP q f₁ f₂ hf₁ hf₂
     rw [toTorsorDescentData_obj_hom] at h
@@ -254,7 +245,8 @@ end torsorWithMapPseudofunctor
 
 variable {G : Sheaf J GrpCat.{max u v w}} (X : MulActionSheaf G)
 
-/-- **Torsors with an equivariant map to `X` form a stack**: the pseudofunctor
+/-- **Torsors with an equivariant map to `X` form a stack**: if `G` and `X` have values in
+`Type (max u v w)`, for `C : Type u` with morphisms in `Type v`, the pseudofunctor
 `U ↦ TorsorWithMap X U` is a stack for `J`. The underlying torsors descend because torsors form a
 stack (`CategoryTheory.Sheaf.isStack_torsorPseudofunctor`), and the maps to `X` descend because
 sheaves on slices form a stack (`GrothendieckTopology.isStack_pseudofunctorOver`). -/

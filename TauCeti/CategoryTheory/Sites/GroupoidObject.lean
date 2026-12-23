@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Sites.CartesianMonoidal
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.MulActionSheaf
 
 /-!

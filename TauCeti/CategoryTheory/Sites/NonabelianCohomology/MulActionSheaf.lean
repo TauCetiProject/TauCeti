@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.Grp.ForgetCorepresentable
-public import Mathlib.CategoryTheory.Limits.ConcreteCategory.Basic
-public import Mathlib.CategoryTheory.Sites.CartesianMonoidal
+public import Mathlib.Algebra.Group.Action.Hom
 public import Mathlib.CategoryTheory.Sites.Over
+
+import TauCeti.CategoryTheory.Sites.Over.Basic
 
 /-!
 # Sheaves of sets with an action of a sheaf of groups
@@ -28,7 +29,11 @@ action is locally nonempty and simply transitive.
   `φ : G ⟶ G'` by right multiplication with the inverse.
 * `CategoryTheory.Sheaf.MulActionSheaf.point G`: the terminal sheaf with the trivial action of `G`.
 * `CategoryTheory.Sheaf.MulActionSheaf.over X U`: the restriction of `X` to the slice site
-  `J.over U`, with the action of `G.over U`.
+  `J.over U`, with the action of `G.over U`, functorial in `X` by `MulActionSheaf.overFunctor U`.
+* `CategoryTheory.Sheaf.MulActionSheaf.overMapPullback a`: the restriction along `a : V ⟶ U` of
+  sheaves on `J.over U` with an action of `G.over U`; it sends `X.over U` to `X.over V`.
+* `CategoryTheory.Sheaf.MulActionSheaf.map_smul_of_restrict`: a morphism of sheaves on a slice is
+  equivariant if it is so after restriction along a covering family.
 -/
 
 public section
@@ -147,6 +152,91 @@ lemma over_smul {U : C} {T : (Over U)ᵒᵖ} (g : (G.over U).obj.obj T)
     g • x = (show G.obj.obj (op T.unop.left) from g) •
       (show X.sheaf.obj.obj (op T.unop.left) from x) :=
   (rfl)
+
+/-- The restriction to the slice site `J.over U`, as a functor: an equivariant morphism restricts to
+an equivariant morphism.
+
+The body is exposed so that the sections of the restriction are, by definition, those of `X`, as the
+statement of `overFunctor_map_hom_hom_app` needs. -/
+@[expose] def overFunctor (U : C) : MulActionSheaf G ⥤ MulActionSheaf (G.over U) where
+  obj X := X.over U
+  map f :=
+    { hom := (J.overPullback (Type w) U).map f.hom
+      map_smul T g x := f.map_smul (op T.unop.left) g x }
+
+@[simp]
+lemma overFunctor_obj (U : C) : (overFunctor U).obj X = X.over U :=
+  (rfl)
+
+/-- On sections over `T`, the restriction of an equivariant morphism `f` to the slice at `U` is `f`
+over `T.left`. -/
+@[simp]
+lemma overFunctor_map_hom_hom_app {U : C} (f : X ⟶ Y) (T : (Over U)ᵒᵖ)
+    (x : X.sheaf.obj.obj (op T.unop.left)) :
+    ((overFunctor U).map f).hom.hom.app T x = f.hom.hom.app (op T.unop.left) x :=
+  (rfl)
+
+/-- Every sheaf with an action of the restriction of `G` to the slice at `U` has a unique
+equivariant morphism to the restriction of the point. -/
+instance {U : C} (Y : MulActionSheaf (G.over U)) : Unique (Y ⟶ (point G).over U) where
+  default :=
+    { hom := ObjectProperty.homMk
+        { app T := ↾fun _ ↦ (default : (point G).sheaf.obj.obj (op T.unop.left))
+          naturality _ _ _ := rfl }
+      map_smul _ _ _ := rfl }
+  uniq f := by
+    ext T p
+    exact Subsingleton.elim (α := (point G).sheaf.obj.obj (op T.unop.left)) _ _
+
+/-- The restriction along `a : V ⟶ U` of sheaves on `J.over U` with an action of `G.over U`: the
+sections over `T` are those over `(Over.map a).obj T`, with the action of `G.over U` on them.
+
+The body is exposed because the restriction of `X.over U` is, by definition, `X.over V`
+(`overMapPullback_obj_over`). -/
+@[expose] def overMapPullback {U V : C} (a : V ⟶ U) :
+    MulActionSheaf (G.over U) ⥤ MulActionSheaf (G.over V) where
+  obj Y :=
+    { sheaf := (J.overMapPullback (Type w) a).obj Y.sheaf
+      mulAction T := Y.mulAction (op ((Over.map a).obj T.unop))
+      map_smul _ _ f g x := Y.map_smul ((Over.map a).map f.unop).op g x }
+  map f :=
+    { hom := (J.overMapPullback (Type w) a).map f.hom
+      map_smul T g x := f.map_smul (op ((Over.map a).obj T.unop)) g x }
+
+/-- The underlying sheaf of the restriction along `a` is the restriction of the sheaf. -/
+@[simp]
+lemma overMapPullback_obj_sheaf {U V : C} (a : V ⟶ U) (Y : MulActionSheaf (G.over U)) :
+    ((overMapPullback a).obj Y).sheaf = (J.overMapPullback (Type w) a).obj Y.sheaf :=
+  (rfl)
+
+/-- The restriction of `X.over U` along `a : V ⟶ U` is `X.over V`. -/
+@[simp]
+lemma overMapPullback_obj_over {U V : C} (a : V ⟶ U) :
+    (overMapPullback a).obj (X.over U) = X.over V :=
+  (rfl)
+
+/-- On sections over `T`, the restriction of an equivariant morphism `f` along `a` is `f` over
+`(Over.map a).obj T`. -/
+@[simp]
+lemma overMapPullback_map_hom_hom_app {U V : C} (a : V ⟶ U) {Y Z : MulActionSheaf (G.over U)}
+    (f : Y ⟶ Z) (T : (Over V)ᵒᵖ) (x : Y.sheaf.obj.obj (op ((Over.map a).obj T.unop))) :
+    ((overMapPullback a).map f).hom.hom.app T x =
+      f.hom.hom.app (op ((Over.map a).obj T.unop)) x :=
+  (rfl)
+
+/-- **Equivariance is local**: for a family `f i : V i ⟶ S` generating a covering sieve, a morphism
+between the sheaves underlying two sheaves with an action of `G.over S` is equivariant if it is so
+over the objects `(Over.map (f i)).obj Z`, that is after restriction along the `f i`. -/
+lemma map_smul_of_restrict {ι : Type*} {S : C} {V : ι → C} {f : ∀ i, V i ⟶ S}
+    (hf : Sieve.ofArrows V f ∈ J S) {Y Z : MulActionSheaf (G.over S)} (ψ : Y.sheaf ⟶ Z.sheaf)
+    (hψ : ∀ (i : ι) (W : Over (V i)) (g : (G.over S).obj.obj (op ((Over.map (f i)).obj W)))
+      (y : Y.sheaf.obj.obj (op ((Over.map (f i)).obj W))),
+      ψ.hom.app _ (g • y) = g • ψ.hom.app _ y)
+    (T : (Over S)ᵒᵖ) (g : (G.over S).obj.obj T) (y : Y.sheaf.obj.obj T) :
+    ψ.hom.app T (g • y) = g • ψ.hom.app T y := by
+  obtain ⟨T⟩ := T
+  refine Z.sheaf.eq_of_forall_map_eq hf fun i W r ↦ ?_
+  rw [Z.map_smul, ← NatTrans.naturality_apply, ← NatTrans.naturality_apply, Y.map_smul, hψ]
 
 end MulActionSheaf
 

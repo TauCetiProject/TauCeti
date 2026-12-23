@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Comma.Groupoid
-public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.MulActionSheaf
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Over
 
 /-!
@@ -27,10 +26,17 @@ torsors `CategoryTheory.Sheaf.torsorPseudofunctor G` by the strong transformatio
 composition isomorphisms are those of the pseudofunctor of torsors on the underlying torsors.
 
 This is the construction of the stack `[[X/G]]` of the Stacks Project, Section 95.15 (04UV), there
-for a group algebraic space acting on an algebraic space, for the fppf topology. If the sheaves have
-values in `Type (max u v w)`, for `C : Type u` with morphisms in `Type v`, it is equivalent to the
-quotient stack `TauCeti.Stack.quotient` of the action groupoid of `X` (Proposition 95.15.3 (04WM));
+for a group algebraic space acting on an algebraic space, for the fppf topology. If `C : Type u` has
+pullbacks and morphisms in `Type v`, and the sheaves have values in `Type (max u v w)`, it is
+equivalent to the quotient stack `TauCeti.Stack.quotient` of the action groupoid of `X`
+(Proposition 95.15.3 (04WM));
 this is proved in `TauCeti.CategoryTheory.Sites.Descent.GroupoidObject.Quotient.Torsor`.
+
+The comparison of restricting with forgetting the map (`TorsorWithMap.overMapPullbackCompProj`), the
+pseudofunctor `MulActionSheaf.torsorWithMapPseudofunctor` with the lemmas on its unit and
+composition isomorphisms, and `MulActionSheaf.torsorWithMapForget` follow the constructions
+`Torsor.overMapPullbackCompToSheaf`, `torsorPseudofunctor` and `torsorPseudofunctorForget` for
+torsors, in `TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Over`.
 
 ## Main declarations
 
@@ -65,8 +71,10 @@ variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C} {G : Sheaf J
 
 /-- The category of *torsors with a map to `X`* over `U`: torsors under the restriction `G.over U`
 of `G` to the slice site, with a `G`-equivariant morphism of sheaves to the restriction `X.over U`
-of `X`. Its morphisms are the morphisms of torsors that commute with the maps to `X`. These are the
-objects over `U` of the stack `[[X/G]]` of the Stacks Project, Section 95.15 (04UV). -/
+of `X`. Its morphisms are the morphisms of torsors that commute with the maps to `X`. This is the
+site-theoretic analogue of the fibres of the stack `[[X/G]]` of the Stacks Project, Section 95.15
+(04UV): there, for a group algebraic space over `B`, an object over `U` also includes a morphism
+`b : U ⟶ B`, and the analogue is the part of the fibre over a fixed `b`. -/
 abbrev TorsorWithMap (U : C) :=
   CostructuredArrow (Torsor.toMulActionSheaf (G.over U)) (X.over U)
 
@@ -93,18 +101,6 @@ abbrev toTorsor : TorsorWithMap X U ⥤ Torsor (G.over U) :=
 
 section Point
 
-/-- Every sheaf with an action of the restriction of `G` to the slice at `U` has a unique
-equivariant morphism to the restriction of the point. -/
-instance (Y : MulActionSheaf (G.over U)) : Unique (Y ⟶ (point G).over U) where
-  default :=
-    { hom := ObjectProperty.homMk
-        { app T := ↾fun _ ↦ (default : (point G).sheaf.obj.obj (op T.unop.left))
-          naturality _ _ _ := rfl }
-      map_smul _ _ _ := rfl }
-  uniq f := by
-    ext T p
-    exact Subsingleton.elim (α := (point G).sheaf.obj.obj (op T.unop.left)) _ _
-
 /-- **Torsors with a map to the point are torsors**: for the trivial action of `G` on the terminal
 sheaf, forgetting the map is an equivalence. -/
 instance (G : Sheaf J GrpCat.{w}) (U : C) : (toTorsor (point G) U).IsEquivalence where
@@ -124,16 +120,14 @@ target is `X.over V` by definition.
 The body is exposed because the torsor of the restriction is, by definition, the restriction of
 the torsor; the pseudofunctor of torsors with a map to `X` lies over that of torsors through it. -/
 @[expose]
-def overMapPullback (a : V ⟶ U) : TorsorWithMap X U ⥤ TorsorWithMap X V where
-  obj A := CostructuredArrow.mk (Y := (Torsor.overMapPullback a).obj A.left)
-    { hom := (J.overMapPullback (Type w) a).map A.hom.hom
-      map_smul T g p := A.hom.map_smul (op ((Over.map a).obj T.unop)) g p }
-  map {A B} f := CostructuredArrow.homMk ((Torsor.overMapPullback a).map f.left) (hom_ext (by
-    refine (congrArg (· ≫ _) (Torsor.overMapPullback_map_hom a f.left)).trans ?_
-    exact ((J.overMapPullback (Type w) a).map_comp f.left.hom B.hom.hom).symm.trans
-      (congrArg (fun k ↦ (J.overMapPullback (Type w) a).map k) (left_hom_comp_hom_hom f))))
-  map_id A := CostructuredArrow.hom_ext _ _ ((Torsor.overMapPullback a).map_id A.left)
-  map_comp f g := CostructuredArrow.hom_ext _ _ ((Torsor.overMapPullback a).map_comp f.left g.left)
+def overMapPullback (a : V ⟶ U) : TorsorWithMap X U ⥤ TorsorWithMap X V :=
+  (toTorsor X U ⋙ Torsor.overMapPullback a).toCostructuredArrow _ _
+    (fun A ↦ (MulActionSheaf.overMapPullback a).map A.hom) (fun {B A} f ↦ by
+      ext T (p : A.left.sheaf.obj.obj (op ((Over.map a).obj T.unop)))
+      exact (congrArg (B.hom.hom.hom.app (op ((Over.map a).obj T.unop)))
+        (Torsor.overMapPullback_map_hom_hom_app a f.left T p)).trans
+          (congrArg (fun k : A.left.sheaf ⟶ (X.over U).sheaf ↦
+            k.hom.app (op ((Over.map a).obj T.unop)) p) (left_hom_comp_hom_hom f)))
 
 /-- The torsor of the restriction is the restriction of the torsor. -/
 @[simp]
@@ -163,9 +157,7 @@ lemma overMapPullback_map_left_hom_hom_app (a : V ⟶ U) {A B : TorsorWithMap X 
     (T : (Over V)ᵒᵖ) (p : A.left.sheaf.obj.obj (op ((Over.map a).obj T.unop))) :
     ((overMapPullback a).map f).left.hom.hom.app T p =
       f.left.hom.hom.app (op ((Over.map a).obj T.unop)) p :=
-  congrArg (fun k : (J.overMapPullback (Type w) a).obj A.left.sheaf ⟶
-    (J.overMapPullback (Type w) a).obj B.left.sheaf ↦ k.hom.app T p)
-      (Torsor.overMapPullback_map_hom a f.left)
+  Torsor.overMapPullback_map_hom_hom_app a f.left T p
 
 variable (X) in
 /-- The restriction along an identity is the identity, through `Torsor.overMapPullbackId`. -/
@@ -229,8 +221,7 @@ lemma overMapPullbackCompSymm_inv_app_left (a : V ⟶ U) (b : W ⟶ V) (ab : W �
 identities. -/
 def overMapPullbackCompProj (a : V ⟶ U) :
     overMapPullback a ⋙ toTorsor X V ≅ toTorsor X U ⋙ Torsor.overMapPullback a :=
-  NatIso.ofComponents (fun A ↦ Iso.refl ((Torsor.overMapPullback a).obj A.left)) (fun f ↦
-    (Category.comp_id _).trans ((overMapPullback_map_left a f).trans (Category.id_comp _).symm))
+  Functor.toCostructuredArrowCompProj _ _ _ _ _
 
 @[simp]
 lemma overMapPullbackCompProj_hom_app (a : V ⟶ U) (A : TorsorWithMap X U) :
@@ -308,39 +299,17 @@ lemma trivial_hom_hom_hom_app (x : X.sheaf.obj.obj (op U)) (T : (Over U)ᵒᵖ)
     (trivial X x).hom.hom.hom.app T g = g • X.sheaf.obj.map T.unop.hom.op x :=
   (rfl)
 
-variable (G U) in
-/-- The endomorphisms of the trivial torsor under `G.over U` are the sections `g` of `G` over `U`,
-acting by right multiplication with `g⁻¹`. -/
-private def trivialTorsorEndEquiv :
-    (Torsor.trivial (G.over U) ⟶ Torsor.trivial (G.over U)) ≃ G.obj.obj (op U) :=
-  (Torsor.trivialHomEquiv _).trans ((overSectionsMulEquiv G U).toEquiv.trans (Equiv.inv _))
-
-private lemma trivialTorsorEndEquiv_apply
-    (f : Torsor.trivial (G.over U) ⟶ Torsor.trivial (G.over U)) :
-    trivialTorsorEndEquiv G U f =
-      (show G.obj.obj (op U) from
-        f.hom.hom.app (op (Over.mk (𝟙 U))) (1 : G.obj.obj (op U)))⁻¹ :=
-  congrArg (·⁻¹) ((overSectionsMulEquiv_apply G U (Torsor.trivialHomEquiv _ f)).trans
-    (Torsor.trivialHomEquiv_apply_coe _ f _))
-
-private lemma trivialTorsorEndEquiv_symm_hom_hom_app (g : G.obj.obj (op U)) (T : (Over U)ᵒᵖ)
-    (p : G.obj.obj (op T.unop.left)) :
-    ((trivialTorsorEndEquiv G U).symm g).hom.hom.app T p = p * G.obj.map T.unop.hom.op g⁻¹ :=
-  (Torsor.trivialHomEquiv_symm_apply_hom_app (Torsor.trivial (G.over U))
-    ((overSectionsMulEquiv G U).symm g⁻¹) T p).trans
-    (congrArg (p * ·) (overSectionsMulEquiv_symm_apply_val G U g⁻¹ T))
-
 /-- An endomorphism of the trivial torsor commutes with the orbit maps of `x` and `y` if and only
 if the section `g` attached to it satisfies `g • x = y`. -/
-private lemma trivialTorsorEndEquiv_symm_comp_eq_iff {x y : X.sheaf.obj.obj (op U)}
+private lemma trivialOverEndEquiv_symm_comp_eq_iff {x y : X.sheaf.obj.obj (op U)}
     (g : G.obj.obj (op U)) :
-    (Torsor.toMulActionSheaf _).map ((trivialTorsorEndEquiv G U).symm g) ≫ (trivial X y).hom =
+    (Torsor.toMulActionSheaf _).map ((Torsor.trivialOverEndEquiv G U).symm g) ≫ (trivial X y).hom =
       (trivial X x).hom ↔ g • x = y := by
   have h (T : (Over U)ᵒᵖ) (p : G.obj.obj (op T.unop.left)) :
       (trivial X y).hom.hom.hom.app T
-        (((trivialTorsorEndEquiv G U).symm g).hom.hom.app T p) =
+        (((Torsor.trivialOverEndEquiv G U).symm g).hom.hom.app T p) =
           p • X.sheaf.obj.map T.unop.hom.op (g⁻¹ • y) := by
-    rw [trivialTorsorEndEquiv_symm_hom_hom_app]
+    rw [Torsor.trivialOverEndEquiv_symm_hom_hom_app]
     refine (trivial_hom_hom_hom_app y T _).trans ?_
     rw [mul_smul, X.map_smul]
   refine ⟨fun hf ↦ ?_, fun hg ↦ ?_⟩
@@ -364,15 +333,15 @@ private lemma trivialTorsorEndEquiv_symm_comp_eq_iff {x y : X.sheaf.obj.obj (op 
 (`trivialHom_left_hom_hom_app`). -/
 def trivialHom {x y : X.sheaf.obj.obj (op U)} (g : G.obj.obj (op U)) (h : g • x = y) :
     trivial X x ⟶ trivial X y :=
-  CostructuredArrow.homMk ((trivialTorsorEndEquiv G U).symm g)
-    ((trivialTorsorEndEquiv_symm_comp_eq_iff g).2 h)
+  CostructuredArrow.homMk ((Torsor.trivialOverEndEquiv G U).symm g)
+    ((trivialOverEndEquiv_symm_comp_eq_iff g).2 h)
 
 /-- The morphism `trivialHom g h` is the right multiplication by the restrictions of `g⁻¹`. -/
 @[simp]
 lemma trivialHom_left_hom_hom_app {x y : X.sheaf.obj.obj (op U)} (g : G.obj.obj (op U))
     (h : g • x = y) (T : (Over U)ᵒᵖ) (p : G.obj.obj (op T.unop.left)) :
     (trivialHom g h).left.hom.hom.app T p = p * G.obj.map T.unop.hom.op g⁻¹ :=
-  trivialTorsorEndEquiv_symm_hom_hom_app g T p
+  Torsor.trivialOverEndEquiv_symm_hom_hom_app g T p
 
 /-- Morphisms from `trivial X x` agree if they agree on the sections of `G`. -/
 private lemma trivial_hom_ext {x : X.sheaf.obj.obj (op U)} {A : TorsorWithMap X U}
@@ -405,13 +374,14 @@ variable (X) in
 `g • x = y`, by `trivialHom`. -/
 def trivialHomEquiv (x y : X.sheaf.obj.obj (op U)) :
     (trivial X x ⟶ trivial X y) ≃ {g : G.obj.obj (op U) // g • x = y} where
-  toFun f := ⟨trivialTorsorEndEquiv G U f.left,
-    (trivialTorsorEndEquiv_symm_comp_eq_iff _).1
+  toFun f := ⟨Torsor.trivialOverEndEquiv G U f.left,
+    (trivialOverEndEquiv_symm_comp_eq_iff _).1
       ((congrArg (fun k ↦ (Torsor.toMulActionSheaf _).map k ≫ (trivial X y).hom)
-        ((trivialTorsorEndEquiv G U).symm_apply_apply f.left)).trans (CostructuredArrow.w f))⟩
+        ((Torsor.trivialOverEndEquiv G U).symm_apply_apply f.left)).trans (CostructuredArrow.w f))⟩
   invFun g := trivialHom g.val g.property
-  left_inv f := CostructuredArrow.hom_ext _ _ ((trivialTorsorEndEquiv G U).symm_apply_apply f.left)
-  right_inv g := Subtype.ext ((trivialTorsorEndEquiv G U).apply_symm_apply g.val)
+  left_inv f := CostructuredArrow.hom_ext _ _
+    ((Torsor.trivialOverEndEquiv G U).symm_apply_apply f.left)
+  right_inv g := Subtype.ext ((Torsor.trivialOverEndEquiv G U).apply_symm_apply g.val)
 
 /-- The section given by a morphism `f` is the inverse of the image under `f` of the unit section
 over the terminal object `Over.mk (𝟙 U)`. -/
@@ -419,7 +389,7 @@ lemma trivialHomEquiv_apply_coe (x y : X.sheaf.obj.obj (op U)) (f : trivial X x 
     (trivialHomEquiv X x y f : G.obj.obj (op U)) =
       (show G.obj.obj (op U) from
         f.left.hom.hom.app (op (Over.mk (𝟙 U))) (1 : G.obj.obj (op U)))⁻¹ :=
-  trivialTorsorEndEquiv_apply f.left
+  Torsor.trivialOverEndEquiv_apply f.left
 
 /-- The morphism given by a section `g` with `g • x = y` is `trivialHom`. -/
 @[simp]
@@ -455,8 +425,7 @@ def trivialOverMapPullbackIso (a : V ⟶ U) (x : X.sheaf.obj.obj (op U))
           g)).trans ?_
       refine (trivial_hom_hom_hom_app x (op ((Over.map a).obj T.unop)) g).trans
         (Eq.trans ?_ (trivial_hom_hom_hom_app y T g).symm)
-      rw [← h, ← Functor.map_comp_apply, ← op_comp]
-      rfl))
+      rw [← h, ← Functor.map_comp_apply, ← op_comp, Over.map_obj_hom]))
 
 /-- The isomorphism `trivialOverMapPullbackIso` is the identity on sections. -/
 @[simp]
@@ -490,8 +459,7 @@ lemma trivialHom_comp_trivialOverMapPullbackIso_hom (a : V ⟶ U) {x y : X.sheaf
           (trivialOverMapPullbackIso_hom_left_hom_hom_app a x x' hx T p)).trans
             ((overMapPullback_map_left_hom_hom_app a (trivialHom g h) T p).trans
               (trivialHom_left_hom_hom_app g h (op ((Over.map a).obj T.unop)) p))).symm)
-    rw [← map_inv, ← GrpCat.comp_apply, ← Functor.map_comp, ← op_comp]
-    rfl
+    rw [← map_inv, ← GrpCat.comp_apply, ← Functor.map_comp, ← op_comp, Over.map_obj_hom]
 
 /-- The unit coherence of `trivialOverMapPullbackIso`: restricting `trivial X x` along the
 identity and then applying `overMapPullbackId` is `trivialHom 1`. -/
@@ -542,9 +510,12 @@ lemma nonempty_trivial_iso_of_section (A : TorsorWithMap X U)
   refine ⟨CostructuredArrow.isoMk (@asIso _ _ _ _ f (IsGroupoid.all_isIso f)) (hom_ext ?_)⟩
   ext T (g : G.obj.obj (op T.unop.left))
   have hT : (hU.to T).unop.left = T.unop.hom := by simpa using Over.w (hU.to T).unop
+  -- The value of `σ` over `T` is the restriction of `s`.
+  have hσ : σ.val T = A.left.sheaf.obj.map (hU.to T) s := rfl
   refine (congrArg (A.hom.hom.hom.app T)
     (Torsor.trivialHomEquiv_symm_apply_hom_app A.left σ T g)).trans
       ((A.hom.map_smul T g _).trans ?_)
+  rw [hσ]
   refine Eq.trans ?_ (trivial_hom_hom_hom_app _ T g).symm
   refine congrArg (fun y : X.sheaf.obj.obj (op T.unop.left) ↦ g • y)
     ((NatTrans.naturality_apply A.hom.hom.hom (hU.to T) s).trans
@@ -583,15 +554,6 @@ lemma torsorWithMapPseudofunctor_obj (U : LocallyDiscrete Cᵒᵖ) :
 
 instance (U : LocallyDiscrete Cᵒᵖ) : IsGroupoid ((torsorWithMapPseudofunctor X).obj U) :=
   inferInstanceAs (IsGroupoid (TorsorWithMap X U.as.unop))
-
-/-- Composition in the fibres of the pseudofunctor of torsors with a map to `X` is the composition
-of their morphisms of torsors. -/
-@[simp]
-lemma torsorWithMapPseudofunctor_comp_left {U : LocallyDiscrete Cᵒᵖ}
-    {A B D : (torsorWithMapPseudofunctor X).obj U} (f : A ⟶ B) (g : B ⟶ D) :
-    CostructuredArrow.Hom.left (f ≫ g) =
-      CostructuredArrow.Hom.left f ≫ CostructuredArrow.Hom.left g :=
-  (rfl)
 
 /-- The pullback functors are the restrictions of torsors with a map to `X`. -/
 @[simp]

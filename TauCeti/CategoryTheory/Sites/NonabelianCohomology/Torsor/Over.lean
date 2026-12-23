@@ -52,6 +52,8 @@ isomorphisms are identities on these restrictions (`Torsor.overMapPullbackId_hom
 * `CategoryTheory.Sheaf.Torsor.overMapPullbackId` and
   `CategoryTheory.Sheaf.Torsor.overMapPullbackCompSymm`: its unit and composition isomorphisms, with
   their coherence conditions.
+* `CategoryTheory.Sheaf.Torsor.trivialOverEndEquiv`: the endomorphisms of the trivial torsor under
+  `G.over U` are the sections of `G` over `U`.
 * `CategoryTheory.Sheaf.torsorPseudofunctor`: the pseudofunctor `U ↦ Torsor (G.over U)`.
 * `CategoryTheory.Sheaf.torsorPseudofunctorForget`: the strong transformation to the pseudofunctor
   of sheaves on slices that forgets the action.
@@ -111,6 +113,15 @@ restriction of the underlying morphism of sheaves. -/
 lemma overMapPullback_map_hom (a : V ⟶ U) {P Q : Torsor (G.over U)} (φ : P ⟶ Q) :
     ((overMapPullback a).map φ).hom = (J.overMapPullback (Type w) a).map φ.hom :=
   restrictMap_hom (J.over V) (Over.map a) φ
+
+/-- On sections over `T`, the restriction along `a` of a morphism of torsors `φ` is `φ` over
+`(Over.map a).obj T`. -/
+lemma overMapPullback_map_hom_hom_app (a : V ⟶ U) {P Q : Torsor (G.over U)} (φ : P ⟶ Q)
+    (T : (Over V)ᵒᵖ) (p : P.sheaf.obj.obj (op ((Over.map a).obj T.unop))) :
+    ((overMapPullback a).map φ).hom.hom.app T p =
+      φ.hom.hom.app (op ((Over.map a).obj T.unop)) p :=
+  congrArg (fun k : (J.overMapPullback (Type w) a).obj P.sheaf ⟶
+    (J.overMapPullback (Type w) a).obj Q.sheaf ↦ k.hom.app T p) (overMapPullback_map_hom a φ)
 
 /-- When `G` is commutative, the restriction along `a : V ⟶ U` of the translation of a torsor by a
 compatible family `s` of sections of `G.over U` is the translation of the restricted torsor by the
@@ -308,6 +319,32 @@ lemma overMapPullbackCompSymm_hom_app_trivial_hom_hom_app (a : V ⟶ U) (b : W �
   -- As in `overMapPullbackId_hom_app_trivial_hom_hom_app`.
   congrArg (fun k ↦ k.hom.hom.app T g) (overMapPullbackCompSymm_hom_app_restrict (trivial G) a b
     ab h)
+
+variable (G U) in
+/-- The endomorphisms of the trivial torsor under `G.over U` are the sections `g` of `G` over `U`,
+acting by right multiplication with `g⁻¹`. -/
+noncomputable def trivialOverEndEquiv :
+    (trivial (G.over U) ⟶ trivial (G.over U)) ≃ G.obj.obj (op U) :=
+  (trivialHomEquiv _).trans ((overSectionsMulEquiv G U).toEquiv.trans (Equiv.inv _))
+
+/-- The section given by an endomorphism `f` of the trivial torsor is the inverse of the image
+under `f` of the unit section over the terminal object `Over.mk (𝟙 U)`. -/
+lemma trivialOverEndEquiv_apply (f : trivial (G.over U) ⟶ trivial (G.over U)) :
+    trivialOverEndEquiv G U f =
+      (show G.obj.obj (op U) from
+        f.hom.hom.app (op (Over.mk (𝟙 U))) (1 : G.obj.obj (op U)))⁻¹ :=
+  congrArg (·⁻¹) ((overSectionsMulEquiv_apply G U (trivialHomEquiv _ f)).trans
+    (trivialHomEquiv_apply_coe _ f _))
+
+/-- The endomorphism of the trivial torsor given by a section `g` is the right multiplication by the
+restrictions of `g⁻¹`. -/
+@[simp]
+lemma trivialOverEndEquiv_symm_hom_hom_app (g : G.obj.obj (op U)) (T : (Over U)ᵒᵖ)
+    (p : G.obj.obj (op T.unop.left)) :
+    ((trivialOverEndEquiv G U).symm g).hom.hom.app T p = p * G.obj.map T.unop.hom.op g⁻¹ :=
+  (trivialHomEquiv_symm_apply_hom_app (trivial (G.over U))
+    ((overSectionsMulEquiv G U).symm g⁻¹) T p).trans
+    (congrArg (p * ·) (overSectionsMulEquiv_symm_apply_val G U g⁻¹ T))
 
 end Torsor
 

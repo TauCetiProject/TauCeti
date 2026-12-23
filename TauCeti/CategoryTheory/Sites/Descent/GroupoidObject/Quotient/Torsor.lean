@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Cat
-public import TauCeti.CategoryTheory.Sites.Descent.GroupoidObject.Quotient.Classifying
+public import TauCeti.CategoryTheory.Sites.Descent.GroupoidObject.Quotient
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.WithMap.Stack
 
 /-!
@@ -18,8 +17,9 @@ quotient stack `[X/G]` of the action groupoid (`TauCeti.Stack.quotient J X.actio
 to the stack whose fibre over `T` is the groupoid of `G`-torsors on the slice site at `T` with an
 equivariant map to `X`
 (`CategoryTheory.Sheaf.MulActionSheaf.torsorWithMapPseudofunctor`).
-For the trivial action on the terminal sheaf, the classifying stack `BG = [pt/G]` is equivalent to
-the stack of `G`-torsors `CategoryTheory.Sheaf.torsorPseudofunctor G`.
+For the trivial action on the terminal sheaf, this says that the classifying stack `BG` is the
+stack of `G`-torsors (`TauCeti.Stack.classifying.torsorEquivalence`, in
+`TauCeti.CategoryTheory.Sites.Descent.GroupoidObject.Quotient.Classifying.Torsor`).
 
 The comparison is first defined on the prestack of the action groupoid: a section `x` of `X` over
 `T` goes to the trivial torsor with the orbit map `g ↦ g • x`, and an arrow `(g, x)` from `x` to
@@ -37,7 +37,8 @@ data `(u_i, r_ij)` along a covering family `T_i ⟶ T` indexed by a type in `Typ
 of `X` over the `T_i` and compatible sections `r_ij` of `R` over the `T_i ×_T T_j`. An arrow between
 two such objects, along families `T_i ⟶ T` and `T'_j ⟶ T`, is a compatible family of sections of
 `R` over the fibre products `T_i ×_T T'_j` (Stacks, Lemma 78.24.1 (044X), for algebraic spaces).
-This file treats the action groupoid, whose objects are torsors.
+This file treats the action groupoid, whose objects are the sections of `X` and whose quotient stack
+classifies torsors with an equivariant map to `X`.
 
 `TauCeti.Stack.quotient.isEquivalence_desc_app` needs `[X/G]` to be a stack for `J`. This holds here
 for every topology `J`, by `TauCeti.Stack.isStack_stackification_of_hasCofinalSmallCovers`: for
@@ -56,13 +57,11 @@ groupoid (`toTorsorWithMapFunctor`, `fullyFaithfulToTorsorWithMapFunctor`) holds
   `TauCeti.Stack.quotient.unitCompToTorsorWithMapIso`.
 * `TauCeti.Stack.quotient.torsorWithMapEquivalence J X`: the equivalence of `[X/G]` with torsors
   with a map to `X`.
-* `TauCeti.Stack.classifying.torsorEquivalence J G`: the equivalence of `BG` with `G`-torsors.
 
 ## References
 
 * [Stacks Project, Proposition 95.15.3](https://stacks.math.columbia.edu/tag/04WM), for the quotient
-  by a group action, and [Lemma 95.15.4](https://stacks.math.columbia.edu/tag/0CQJ), for the
-  classifying stack
+  by a group action
 * [Stacks Project, Lemma 78.24.1](https://stacks.math.columbia.edu/tag/044X), for the descent data
   of a general groupoid
 -/
@@ -170,11 +169,9 @@ def fullyFaithfulToTorsorWithMapFunctor (a : LocallyDiscrete Cᵒᵖ) :
   preimage_map {x y} φ := (congrArg (toTorsorWithMapHomEquiv X x y).symm
     (toTorsorWithMapFunctor_map_eq X φ)).trans ((toTorsorWithMapHomEquiv X x y).symm_apply_apply φ)
 
-variable {G : Sheaf J GrpCat.{max u v w}} (X : MulActionSheaf G)
-
 /-- An arrow of the action groupoid given by the unit of the group goes to `trivialHom 1`. -/
 private lemma toTorsorWithMapFunctor_map_of_eq_one {a : LocallyDiscrete Cᵒᵖ}
-    {x y : (toPseudofunctor.{max (max u v w + 1) u v} X.actionGroupoid).obj a} (φ : x ⟶ y)
+    {x y : (toPseudofunctor.{w'} X.actionGroupoid).obj a} (φ : x ⟶ y)
     (h : (actionGroupoid.homEquiv (U := a.as) x y φ : G.obj.obj a.as) = 1)
     (h' : (1 : G.obj.obj a.as) • x.as = y.as) :
     (toTorsorWithMapFunctor X a).map φ = trivialHom 1 h' :=
@@ -182,24 +179,26 @@ private lemma toTorsorWithMapFunctor_map_of_eq_one {a : LocallyDiscrete Cᵒᵖ}
 
 /-- The unit comparisons of the pseudofunctor of the action groupoid go to `trivialHom 1`. -/
 private lemma toTorsorWithMapFunctor_map_mapId_hom_app (a : LocallyDiscrete Cᵒᵖ)
-    (x : (toPseudofunctor.{max (max u v w + 1) u v} X.actionGroupoid).obj a) (h') :
+    (x : (toPseudofunctor.{w'} X.actionGroupoid).obj a) (h') :
     (toTorsorWithMapFunctor X a).map
-      (((toPseudofunctor.{max (max u v w + 1) u v} X.actionGroupoid).mapId a).hom.toNatTrans.app
+      (((toPseudofunctor.{w'} X.actionGroupoid).mapId a).hom.toNatTrans.app
         x) = trivialHom 1 h' := by
   refine toTorsorWithMapFunctor_map_of_eq_one X _ ?_ _
-  rw [homEquiv_toPseudofunctor_apply_coe, toPseudofunctor_mapId_hom_app_arr]
-  rfl
+  rw [homEquiv_toPseudofunctor_apply_coe, toPseudofunctor_mapId_hom_app_arr,
+    actionGroupoid.e_app_apply]
 
 /-- The composition comparisons of the pseudofunctor of the action groupoid go to
 `trivialHom 1`. -/
 private lemma toTorsorWithMapFunctor_map_mapComp_hom_app {a b c : LocallyDiscrete Cᵒᵖ} (f : a ⟶ b)
-    (g : b ⟶ c) (x : (toPseudofunctor.{max (max u v w + 1) u v} X.actionGroupoid).obj a) (h') :
+    (g : b ⟶ c) (x : (toPseudofunctor.{w'} X.actionGroupoid).obj a) (h') :
     (toTorsorWithMapFunctor X c).map
-      (((toPseudofunctor.{max (max u v w + 1) u v} X.actionGroupoid).mapComp f
+      (((toPseudofunctor.{w'} X.actionGroupoid).mapComp f
         g).hom.toNatTrans.app x) = trivialHom 1 h' := by
   refine toTorsorWithMapFunctor_map_of_eq_one X _ ?_ _
-  rw [homEquiv_toPseudofunctor_apply_coe, toPseudofunctor_mapComp_hom_app_arr]
-  rfl
+  rw [homEquiv_toPseudofunctor_apply_coe, toPseudofunctor_mapComp_hom_app_arr,
+    actionGroupoid.e_app_apply]
+
+variable {G : Sheaf J GrpCat.{max u v w}} (X : MulActionSheaf G)
 
 /-- **The comparison of the action groupoid with torsors**: the strong transformation from the
 prestack of the action groupoid of `X` to the torsors with a map to `X` that sends a section `x` of
@@ -275,7 +274,7 @@ instance isLocallyEssSurj_toTorsorWithMap : (toTorsorWithMap X).IsLocallyEssSurj
     refine ⟨R, hR, fun V a ha ↦ ?_⟩
     obtain ⟨⟨Z, ⟨p⟩⟩, ⟨b⟩⟩ := h a ha
     let c : (Over.map a).obj (Over.mk (𝟙 V)) ⟶ Over.mk a := Over.homMk (𝟙 V) (by simp)
-    obtain ⟨e⟩ := nonempty_trivial_iso_of_section ((overMapPullback a).obj A')
+    obtain ⟨e⟩ := nonempty_trivial_iso_of_section ((TorsorWithMap.overMapPullback a).obj A')
       (A'.left.sheaf.obj.map (c ≫ b).op p)
     exact ⟨⟨_⟩, ⟨e⟩⟩
 
@@ -328,38 +327,3 @@ lemma torsorWithMapEquivalence_hom : (torsorWithMapEquivalence J X).hom = toTors
   (rfl)
 
 end TauCeti.Stack.quotient
-
-namespace TauCeti.Stack.classifying
-
-open CategoryTheory.Sheaf CategoryTheory.Sheaf.MulActionSheaf
-
-variable {C : Type u} [Category.{v} C] (J : GrothendieckTopology C) [HasPullbacks C]
-  (G : Sheaf J GrpCat.{max u v w})
-
-/-- The comparison of the classifying stack `BG = [pt/G]` with the stack of `G`-torsors: the
-comparison of the quotient stack with torsors with a map to the point, followed by forgetting
-the map. -/
-def toTorsor : classifying J G ⟶ torsorPseudofunctor G :=
-  quotient.toTorsorWithMap J (point G) ≫ torsorWithMapForget (point G)
-
-/-- The comparison of `BG` with torsors is an equivalence on fibres, for sheaves with values in
-`Type (max u v w)`. -/
-instance isEquivalence_toTorsor_app (a : LocallyDiscrete Cᵒᵖ) :
-    ((toTorsor J G).app a).toFunctor.IsEquivalence :=
-  have : ((torsorWithMapForget (point G)).app a).toFunctor.IsEquivalence :=
-    inferInstanceAs (TorsorWithMap.toTorsor (point G) a.as.unop).IsEquivalence
-  StrongTrans.isEquivalence_comp_app _ _ a
-
-/-- **The classifying stack is the stack of torsors** (Stacks, Lemma 95.15.4 (0CQJ)): for a sheaf of
-groups `G` with values in `Type (max u v w)`, the classifying stack `BG = [pt/G]` is
-equivalent to the stack of `G`-torsors
-`CategoryTheory.Sheaf.torsorPseudofunctor G`. -/
-def torsorEquivalence : Bicategory.Equivalence (classifying J G) (torsorPseudofunctor G) :=
-  (toTorsor J G).equivalenceOfIsEquivalence
-
-/-- The equivalence `torsorEquivalence` is given by `toTorsor`. -/
-@[simp]
-lemma torsorEquivalence_hom : (torsorEquivalence J G).hom = toTorsor J G :=
-  (rfl)
-
-end TauCeti.Stack.classifying

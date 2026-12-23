@@ -46,7 +46,8 @@ relative to a fixed family of objects; here no covering is chosen.
   forgetful functor to sheaves of sets, and isomorphisms of torsors from equivariant isomorphisms
   of sheaves.
 * `CategoryTheory.Sheaf.Torsor.toMulActionSheaf`: the functor from torsors to sheaves of sets with
-  an action of `G`.
+  an action of `G`, which is fully faithful
+  (`CategoryTheory.Sheaf.Torsor.fullyFaithfulToMulActionSheaf`).
 * `CategoryTheory.Sheaf.Torsor.trivialHomEquiv`: morphisms from the trivial torsor to `P` are
   the global sections of `P`.
 * `CategoryTheory.Sheaf.Torsor.sdiv`: the difference of two sections of a torsor, the unique
@@ -295,6 +296,20 @@ variable (G) in
 def toMulActionSheaf : Torsor G ⥤ MulActionSheaf G where
   obj P := { sheaf := P.sheaf, mulAction := P.mulAction, map_smul := P.map_smul }
   map φ := ⟨φ.hom, φ.map_smul⟩
+
+variable (G) in
+/-- The functor `toMulActionSheaf` is fully faithful: a morphism of torsors is an equivariant
+morphism of the underlying sheaves. -/
+def fullyFaithfulToMulActionSheaf : (toMulActionSheaf G).FullyFaithful where
+  preimage f := ⟨f.hom, f.map_smul⟩
+
+/-- The morphism of torsors given by an equivariant morphism has the same underlying morphism of
+sheaves. -/
+@[simp]
+lemma fullyFaithfulToMulActionSheaf_preimage_hom {P Q : Torsor G}
+    (f : (toMulActionSheaf G).obj P ⟶ (toMulActionSheaf G).obj Q) :
+    ((fullyFaithfulToMulActionSheaf G).preimage f).hom = f.hom :=
+  (rfl)
 
 /-- An isomorphism of `G`-torsors from an isomorphism of the underlying sheaves whose forward
 morphism is `G`-equivariant. -/

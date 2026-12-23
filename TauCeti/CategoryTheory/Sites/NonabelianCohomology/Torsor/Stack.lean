@@ -369,21 +369,6 @@ private lemma faithful_toDescentData (hf : Sieve.ofArrows X f ∈ J S) :
   exact Functor.Faithful.of_comp_iso
     ((torsorPseudofunctorForget G).toDescentDataCompMapDescentDataIso f)
 
-/-- A morphism of sheaves between torsors under `G.over S` is equivariant if it is so over the
-objects `(Over.map (f i)).obj Z`, that is after restriction along a covering family `f`. -/
-private lemma hom_map_smul_of_restrict (hf : Sieve.ofArrows X f ∈ J S) {P Q : Torsor (G.over S)}
-    (ψ : P.sheaf ⟶ Q.sheaf)
-    (hψ : ∀ (i : ι) (Z : Over (X i)) (g : (G.over S).obj.obj (op ((Over.map (f i)).obj Z)))
-      (p : P.sheaf.obj.obj (op ((Over.map (f i)).obj Z))),
-      ψ.hom.app _ (g • p) = g • ψ.hom.app _ p)
-    (T : (Over S)ᵒᵖ) (g : (G.over S).obj.obj T) (p : P.sheaf.obj.obj T) :
-    ψ.hom.app T (g • p) = g • ψ.hom.app T p := by
-  apply (bijective_toGlue_app (M := Q.sheaf) hf T).1
-  refine GlueSection.ext ?_
-  funext i Z h hh
-  rw [toGlue_app_apply, toGlue_app_apply, toGlueSection_val, toGlueSection_val, Q.map_smul,
-    ← NatTrans.naturality_apply, ← NatTrans.naturality_apply, P.map_smul, hψ]
-
 /-- For a covering family, the functor from torsors under `G.over S` to descent data of torsors is
 full: a morphism of descent data of torsors glues to a morphism of the underlying sheaves, which
 is equivariant because it is so after restriction to the `X i`. -/
@@ -410,7 +395,8 @@ private lemma full_toDescentData (hf : Sieve.ofArrows X f ∈ J S) :
       congrArg (fun χ : (J.overMapPullback _ (f i)).obj P'.sheaf ⟶
         (J.overMapPullback _ (f i)).obj Q'.sheaf ↦ χ.hom.app (op Z) x) (hψ' i)
     -- The restrictions are equivariant, so the glued morphism is.
-    refine ⟨⟨ψ, hom_map_smul_of_restrict (P := P') (Q := Q') hf ψ fun i Z g p ↦ ?_⟩,
+    refine ⟨⟨ψ, MulActionSheaf.map_smul_of_restrict hf (Y := (Torsor.toMulActionSheaf _).obj P')
+      (Z := (Torsor.toMulActionSheaf _).obj Q') ψ fun i Z g p ↦ ?_⟩,
       DescentData.hom_ext fun i ↦ Torsor.hom_ext
         ((torsorPseudofunctor_map_toFunctor_map_hom G (f i).op.toLoc _).trans (hψ' i))⟩
     exact (key i Z _).trans (((Φ.hom i).map_smul (op Z) g p).trans
