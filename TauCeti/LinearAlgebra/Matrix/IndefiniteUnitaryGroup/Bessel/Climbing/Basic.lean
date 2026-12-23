@@ -9,7 +9,6 @@ public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.CellRan
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Frame.Discriminant
 public import TauCeti.LinearAlgebra.Span.LeadingPairs
 import Mathlib.LinearAlgebra.Matrix.Dual
-import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.RowPad
 
 /-!
@@ -36,9 +35,7 @@ Under this hypothesis:
   (`TauCeti.exists_le_and_ne_zero_of_besselFrameMatrix_mulVec_eq`);
 * over a field, when `diag(1_κ, N)` is anisotropic and `j ≤ ϱ` is the least index from which
   norm-one pairs occur, the leading minor `δ_j(γ)` of the frame Gram matrix is nonzero
-  (`TauCeti.frameMinor_ne_zero_of_isLeast`). One step needs no climbing: a vector `y` without
-  `z`-coefficient whose first `j` rows of `Z y` vanish has `Z y = 0`
-  (`TauCeti.frameGram_mulVec_eq_zero_of_besselNormOnePairOccursFrom`);
+  (`TauCeti.frameMinor_ne_zero_of_isLeast`);
 * if moreover `N` is self-adjoint and the frame discriminant vanishes, `γ` has a cell rank
   (`TauCeti.exists_besselHasCellRank_of_besselFrameDiscriminant_eq_zero`).
 
@@ -69,15 +66,6 @@ section CommRing
 variable {K : Type*} [CommRing K] {N : K} {γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K}
 
 section Pairs
-
-/-- A relation between the frame and its image under `γ`, read as families of vectors, is the
-equation `f x = γ f y` of matrices. -/
-theorem sum_smul_besselFrame_eq_iff (x y : Fin (ϱ + 1) → K) :
-    (∑ i, x i • ((1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K).submatrix id besselFrame)ᵀ i) =
-        ∑ i, y i • (γ.submatrix id besselFrame)ᵀ i ↔
-      besselFrameMatrix *ᵥ x = γ *ᵥ (besselFrameMatrix *ᵥ y) := by
-  rw [mulVec_mulVec, besselFrameMatrix_eq_submatrix, mul_submatrix_one]
-  simp only [mulVec_eq_sum, op_smul_eq_smul, Equiv.coe_refl, Equiv.refl_symm, Function.id_comp]
 
 variable (γ) in
 /-- The flags of the frame `f` and of its image `γ f` *climb* if every pair `(a, b)` of leading
@@ -117,34 +105,11 @@ theorem BesselPairsClimb.pairOccursInColumnsAt_of_le (hclimb : BesselPairsClimb 
       ((1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K).submatrix id besselFrame)ᵀ
       (γ.submatrix id besselFrame)ᵀ i a b)).2 (hclimb a b) hjl h
 
-/-- A pair occurs at `j` exactly when `f x = γ f y` for coefficients `x`, `y` vanishing above
-`j` with `x j = a` and `y j = b`. -/
-theorem pairOccursInColumnsAt_besselFrame_iff {j : Fin (ϱ + 1)} {a b : K} :
-    PairOccursInColumnsAt
-        ((1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K).submatrix id besselFrame)ᵀ
-        (γ.submatrix id besselFrame)ᵀ j a b ↔
-      ∃ x y : Fin (ϱ + 1) → K,
-      besselFrameMatrix *ᵥ x = γ *ᵥ (besselFrameMatrix *ᵥ y) ∧ x j = a ∧ y j = b ∧
-        ∀ i, j < i → x i = 0 ∧ y i = 0 :=
-  pairOccursInColumnsAt_iff_exists_sum_eq.trans <| exists₂_congr fun x y ↦
-    and_congr (sum_smul_besselFrame_eq_iff x y) (by simp only [not_le])
-
 end Pairs
 
 section Star
 
 variable [StarRing K]
-
-/-- Let `γ` preserve `J` and let `N` be left-regular. If `f x = γ f y`, the `z`-coefficients of
-the two sides have equal norms. -/
-theorem mul_star_last_eq_of_besselFrameMatrix_mulVec_eq (hN : IsLeftRegular N)
-    (hγ : γᴴ * splitGram ϱ (middleGram N) * γ = splitGram ϱ (middleGram N))
-    {x y : Fin (ϱ + 1) → K} (hxy : besselFrameMatrix *ᵥ x = γ *ᵥ (besselFrameMatrix *ᵥ y)) :
-    x (Fin.last ϱ) * star (x (Fin.last ϱ)) = y (Fin.last ϱ) * star (y (Fin.last ϱ)) := by
-  have h := star_mul_mul_last_eq_of_besselFrame_mulVec_eq hγ
-    (by simpa only [besselFrameMatrix_eq_submatrix] using hxy)
-  exact hN (show N * (x (Fin.last ϱ) * star (x (Fin.last ϱ))) =
-    N * (y (Fin.last ϱ) * star (y (Fin.last ϱ))) by linear_combination h)
 
 /-- Let `γ` preserve `J`, let `N` be left-regular and let the flags of `f` and `γ f` climb. A pair
 `(a, b)` occurring at some index has `a * star a = b * star b`. -/
@@ -160,43 +125,6 @@ theorem mul_star_eq_of_pairOccursInColumnsAt_besselFrame (hN : IsLeftRegular N)
   obtain ⟨x, y, hxy, rfl, rfl, -⟩ := pairOccursInColumnsAt_besselFrame_iff.1
     (hclimb.pairOccursInColumnsAt_of_le (Fin.le_last j) h)
   exact mul_star_last_eq_of_besselFrameMatrix_mulVec_eq hN hγ hxy
-
-/-- Let `γ` preserve `J` and let norm-one pairs occur for `γ` from `j`. If `y` has no
-`z`-coefficient and the rows of `Z y` below `j` vanish, `Z` the frame Gram matrix of `γ`, then
-`Z y = 0`. -/
-theorem frameGram_mulVec_eq_zero_of_besselNormOnePairOccursFrom
-    (hγ : γᴴ * splitGram ϱ (middleGram N) * γ = splitGram ϱ (middleGram N)) {j : ℕ}
-    (hpairs : BesselNormOnePairOccursFrom j γ) {y : Fin (ϱ + 1) → K}
-    (hlast : y (Fin.last ϱ) = 0)
-    (hlow : ∀ a : Fin (ϱ + 1), (a : ℕ) < j → (frameGram (middleGram N) γ *ᵥ y) a = 0) :
-    frameGram (middleGram N) γ *ᵥ y = 0 := by
-  set Z := frameGram (middleGram N) γ with hZ
-  obtain ⟨c, hc, hpair⟩ := besselNormOnePairOccursFrom_iff.1 hpairs
-  suffices h : ∀ n : ℕ, ∀ b : Fin (ϱ + 1), (b : ℕ) < n → (Z *ᵥ y) b = 0 from
-    funext fun b ↦ h _ b (Nat.lt_succ_self _)
-  intro n
-  induction n with
-  | zero => exact fun b hb ↦ absurd hb (Nat.not_lt_zero _)
-  | succ n ih =>
-    intro b hb
-    by_cases hbj : (b : ℕ) < j
-    · exact hlow b hbj
-    -- A shared vector `f x = γ f x'` with `x b = c` and `x' b = 1`, both vanishing above `b`.
-    obtain ⟨x, x', hxx', rfl, -, habove⟩ :=
-      pairOccursInColumnsAt_besselFrame_iff.1 (hpair b (not_lt.1 hbj))
-    -- Its pairing with `γ f y` is `-(star x_z * N * y_z) = 0`. Since the rows of `Z y` before
-    -- `b` vanish, the pairing is also `star (x b)` times the row `b`.
-    have hpairing : star x ⬝ᵥ Z *ᵥ y = 0 := by
-      rw [hZ, ← frameColumns_gram, ← besselFrameMatrix_eq_submatrix,
-        star_dotProduct_conjTranspose_mul_mul_mulVec, ← mulVec_mulVec, hxx',
-        ← star_dotProduct_conjTranspose_mul_mul_mulVec, hγ,
-        ← star_dotProduct_conjTranspose_mul_mul_mulVec, besselFrameMatrix_selfGram]
-      simp [dotProduct, mulVec, Matrix.single_apply, ite_and, hlast]
-    rw [dotProduct, Fintype.sum_eq_single b fun a hab ↦ ?_, Pi.star_apply] at hpairing
-    · linear_combination x b * hpairing - (Z *ᵥ y) b * hc
-    · obtain hlt | hgt := hab.lt_or_gt
-      · rw [ih a (by omega), mul_zero]
-      · rw [Pi.star_apply, (habove a hgt).1, star_zero, zero_mul]
 
 end Star
 

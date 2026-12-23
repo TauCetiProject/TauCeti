@@ -35,7 +35,10 @@ matrix (`TauCeti.besselFrameMatrix_mulVec_apply_besselFrame`,
 `New.Filling.form_frameImage_one` and `New.Filling.frameProducts_mulVec`
 (`src/New/Spanning/Unfolding/BesselLevelStructure.lean`, `src/New/Spanning/Unfolding/Terms.lean`)
 in https://github.com/leanprover-community/riemann-hypothesis at `bc0e48a9c6` (Apache 2.0,
-Copyright 2026 Anthropic, PBC), which descends from lsernau/grh-lean.
+Copyright 2026 Anthropic, PBC), which descends from lsernau/grh-lean. The equality of the norms of
+the `z`-coefficients of a common vector (`TauCeti.mul_star_last_eq_of_besselFrameMatrix_mulVec_eq`)
+is adapted from `New.Filling.CharsAgree.mul_star_eq_of_isTopIndex`
+(`src/New/Spanning/Unfolding/Climbing.lean`) there.
 -/
 
 public section
@@ -169,6 +172,19 @@ theorem star_dotProduct_splitGram_middleGram_mulVec_of_apply_eStar_eq_zero {K : 
         N * (star (y (BesselIndex.z ϱ κ)) * y (BesselIndex.z ϱ κ)) := by
   simp [dotProduct, mulVec, Fintype.sum_sum_type, hy, Matrix.one_apply, BesselIndex.z]
   ring
+
+/-- Let `γ` preserve the split form of `diag(1_κ, -N)` and let `N` be left-regular. If
+`f x = γ f y` for the frame matrix `f`, the `z`-coefficients of the two sides have equal norms. -/
+theorem mul_star_last_eq_of_besselFrameMatrix_mulVec_eq {K : Type*} [CommRing K]
+    [StarRing K] [Fintype κ] {N : K} {γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K}
+    (hN : IsLeftRegular N)
+    (hγ : γᴴ * splitGram ϱ (middleGram N) * γ = splitGram ϱ (middleGram N))
+    {x y : Fin (ϱ + 1) → K} (hxy : besselFrameMatrix *ᵥ x = γ *ᵥ (besselFrameMatrix *ᵥ y)) :
+    x (Fin.last ϱ) * star (x (Fin.last ϱ)) = y (Fin.last ϱ) * star (y (Fin.last ϱ)) := by
+  have h := star_mul_mul_last_eq_of_besselFrame_mulVec_eq hγ
+    (by simpa only [besselFrameMatrix_eq_submatrix] using hxy)
+  exact hN (show N * (x (Fin.last ϱ) * star (x (Fin.last ϱ))) =
+    N * (y (Fin.last ϱ) * star (y (Fin.last ϱ))) by linear_combination h)
 
 /-- The joint matrix with the standard Bessel frame followed by its image under `γ`. -/
 def besselFramePairMatrix {K : Type*} [NonAssocSemiring K] [Fintype κ]
