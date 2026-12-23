@@ -14,12 +14,13 @@ import TauCeti.Algebra.Polynomial.Derivative
 /-!
 # Further properties of the Wronskian of two polynomials
 
-This file adds five facts about Mathlib's Wronskian `W(a, b) = a b' - a' b` of two polynomials:
+This file adds six facts about Mathlib's Wronskian `W(a, b) = a b' - a' b` of two polynomials:
 it commutes with coefficient ring maps, it is unchanged when a constant multiple of `a` is
 subtracted from `b`, a root of multiplicity `n` of `b` is a root of multiplicity at least
 `n - 1` of `W(a, b)`, its coefficient in degree `deg a + deg b - 1` is
-`(deg b - deg a) · leadingCoeff a · leadingCoeff b`, and over a domain, away from the roots of
-`W(a, b)` every combination of `a` and `b` has at most simple roots.
+`(deg b - deg a) · leadingCoeff a · leadingCoeff b`, over a domain, away from the roots of
+`W(a, b)` every combination of `a` and `b` has at most simple roots, and `W(a, b)` has degree
+at most `2 d - 2` when `a` and `b` have degree at most `d`.
 
 The first three are the steps of Thue's argument that transport vanishing of a polynomial pair
 at a point to its Wronskian.
@@ -33,6 +34,8 @@ at a point to its Wronskian.
   degree `deg a + deg b - 1` is `(deg b - deg a) · leadingCoeff a · leadingCoeff b`.
 * `Polynomial.rootMultiplicity_smul_add_smul_le_one`: at a point `x` with `W(a, b)(x) ≠ 0`, every
   combination `c • a + d • b` has root multiplicity at most one.
+* `Polynomial.natDegree_wronskian_le`: if `deg a ≤ d` and `deg b ≤ d`, then
+  `deg W(a, b) ≤ 2 d - 2`.
 -/
 
 public section
@@ -95,5 +98,24 @@ theorem rootMultiplicity_smul_add_smul_le_one [IsDomain R] {a b : R[X]} {x : R}
   obtain rfl := (mul_eq_zero.1 hc).resolve_right hW
   obtain rfl := (mul_eq_zero.1 hd).resolve_right hW
   exact hne (by simp)
+
+/-- If `a` and `b` have degree at most `d`, then the Wronskian `W(a, b)` has degree at most
+`2 d - 2`, one less than the bound `deg a + deg b - 1` of `Polynomial.natDegree_wronskian_lt_add`
+when `deg a = deg b = d`: in degree `2 d - 1` the coefficients of `a b'` and `a' b` cancel. For
+example, the derivative `W(Q, P) / Q²` of a rational function `P / Q` of degree `d` has a
+numerator of degree at most `2 d - 2`. -/
+theorem natDegree_wronskian_le {a b : R[X]} {d : ℕ} (ha : a.natDegree ≤ d)
+    (hb : b.natDegree ≤ d) : (wronskian a b).natDegree ≤ 2 * d - 2 := by
+  by_cases hw : wronskian a b = 0
+  · simp [hw]
+  have hlt := natDegree_wronskian_lt_add hw
+  by_cases hab : a.natDegree = d ∧ b.natDegree = d
+  · -- The coefficient in degree `2 d - 1` vanishes, so the degree is not `2 d - 1`.
+    have hc : (wronskian a b).coeff (a.natDegree + b.natDegree - 1) = 0 := by
+      rw [coeff_wronskian_natDegree_add_natDegree_sub_one, hab.1, hab.2, sub_self, zero_mul]
+    have hne : (wronskian a b).natDegree ≠ a.natDegree + b.natDegree - 1 := fun h ↦
+      hw (leadingCoeff_eq_zero.1 (by rw [leadingCoeff, h, hc]))
+    omega
+  · omega
 
 end Polynomial
