@@ -64,7 +64,8 @@ with the same total is majorized by every vector.
 * `TauCeti.weaklyMajorizes_iff_forall_sum_max_sub_le`: in an ordered additive group, the
   stop-loss form of weak majorization, `∑ᵢ max (aᵢ - c) 0 ≤ ∑ᵢ max (bᵢ - c) 0` for every level `c`.
 * `TauCeti.Majorizes.apply_le`, `TauCeti.Majorizes.le_apply`: bounds for the coordinates of `b`
-  are bounds for the coordinates of `a` when `a ≺ b`.
+  are bounds for the coordinates of `a` when `a ≺ b`; for upper bounds weak majorization is enough
+  (`TauCeti.WeaklyMajorizes.apply_le`).
 * `TauCeti.majorizes_const_iff`, `TauCeti.majorizes_single_iff`: the vectors majorized by a
   constant vector, and by a vector with a single nonzero coordinate `c ≥ 0`.
 * `TauCeti.Majorizes.neg`, `TauCeti.majorizes_neg_iff`: in an ordered additive group, negating both
@@ -213,24 +214,10 @@ theorem weaklyMajorizes_comp_perm_right_iff (σ : Equiv.Perm ι) :
     WeaklyMajorizes a (b ∘ σ) ↔ WeaklyMajorizes a b := by
   simp only [weaklyMajorizes_iff, maxSubsetSum_comp_perm, Function.comp_apply, Equiv.sum_comp σ]
 
-/-- The largest coordinate of a weakly majorized vector is at most that of the larger vector. -/
-theorem WeaklyMajorizes.sup_le_sup [OrderBot M] (h : WeaklyMajorizes a b) :
-    univ.sup a ≤ univ.sup b := by
-  refine Finset.sup_le fun i _ ↦ ?_
-  rcases Nat.lt_or_ge 1 (Fintype.card ι) with hc | hc
-  · -- With two or more coordinates, compare the largest sums of one coordinate.
-    have h1 := h.sums ⟨1, hc⟩
-    rw [maxSubsetSum_of_val_eq_one rfl, maxSubsetSum_of_val_eq_one rfl] at h1
-    exact (le_sup' a (mem_univ i)).trans (h1.trans (sup'_le _ _ fun j _ ↦ le_sup (mem_univ j)))
-  · -- With one coordinate, compare the totals.
-    have : Subsingleton ι := Fintype.card_le_one_iff_subsingleton.1 hc
-    have hs := h.sum_le
-    rw [Fintype.sum_subsingleton _ i, Fintype.sum_subsingleton _ i] at hs
-    exact hs.trans (le_sup (mem_univ i))
-
-/-- An upper bound for all coordinates of `b` bounds all coordinates of a vector majorized
+/-- An upper bound for all coordinates of `b` bounds all coordinates of a vector weakly majorized
 by `b`. -/
-theorem Majorizes.apply_le {c : M} (h : Majorizes a b) (hb : ∀ j, b j ≤ c) (i : ι) : a i ≤ c := by
+theorem WeaklyMajorizes.apply_le {c : M} (h : WeaklyMajorizes a b) (hb : ∀ j, b j ≤ c) (i : ι) :
+    a i ≤ c := by
   rcases Nat.lt_or_ge 1 (Fintype.card ι) with hc | hc
   · -- With two or more coordinates, compare the largest sums of one coordinate.
     have h₁ := h.sums ⟨1, hc⟩
@@ -238,9 +225,19 @@ theorem Majorizes.apply_le {c : M} (h : Majorizes a b) (hb : ∀ j, b j ≤ c) (
     exact (le_sup' a (mem_univ i)).trans (h₁.trans (sup'_le _ _ fun j _ ↦ hb j))
   · -- With one coordinate, compare the totals.
     have : Subsingleton ι := Fintype.card_le_one_iff_subsingleton.1 hc
-    have hs := h.sum
+    have hs := h.sum_le
     rw [Fintype.sum_subsingleton _ i, Fintype.sum_subsingleton _ i] at hs
-    exact hs.trans_le (hb i)
+    exact hs.trans (hb i)
+
+/-- The largest coordinate of a weakly majorized vector is at most that of the larger vector. -/
+theorem WeaklyMajorizes.sup_le_sup [OrderBot M] (h : WeaklyMajorizes a b) :
+    univ.sup a ≤ univ.sup b :=
+  Finset.sup_le fun i _ ↦ h.apply_le (fun j ↦ le_sup (mem_univ j)) i
+
+/-- An upper bound for all coordinates of `b` bounds all coordinates of a vector majorized
+by `b`. -/
+theorem Majorizes.apply_le {c : M} (h : Majorizes a b) (hb : ∀ j, b j ≤ c) (i : ι) : a i ≤ c :=
+  h.weaklyMajorizes.apply_le hb i
 
 /-- A lower bound for all coordinates of `b` is a lower bound for all coordinates of a vector
 majorized by `b`. -/

@@ -14,6 +14,7 @@ import TauCeti.Algebra.Module.Submodule.Map
 import TauCeti.Algebra.Module.Submodule.Pointwise
 import TauCeti.Algebra.Module.Submodule.Quotient.Basic
 import TauCeti.Order.Interval.Set.OrdConnected
+import TauCeti.RingTheory.LocalRing.Socle
 
 /-!
 # The length index of two lattices
@@ -45,6 +46,8 @@ cardinality. Length also works over a discrete valuation ring with infinite resi
 * `Submodule.covBy_iff_le_and_lengthIndex_eq_one`: `B ⋖ A` means `B ≤ A` and `idx(A, B) = 1`.
 * `Submodule.exists_covBy_covBy_iff`: there is an `N` with `B ⋖ N ⋖ A` exactly when `B ≤ A` and
   `idx(A, B) = 2`.
+* `Submodule.existsUnique_covBy_covBy`: over a local ring with maximal ideal `𝔪`, this `N` is unique
+  if `B` does not contain `𝔪 A`.
 * `Submodule.lengthIndex_add_lengthIndex`: `idx(A, B) + idx(B, C) = idx(A, C)`.
 * `Submodule.lengthIndex_pos_of_lt`: the index of a proper full sublattice is positive.
 * `Submodule.lengthIndex_mono_left`, `Submodule.lengthIndex_anti_right`: the index increases in its
@@ -118,8 +121,7 @@ theorem covBy_iff_le_and_lengthIndex_eq_one {A B : Submodule R M} :
     B ⋖ A ↔ B ≤ A ∧ lengthIndex A B = 1 := by
   refine ⟨fun h ↦ ⟨h.le, ?_⟩, fun ⟨h, h₁⟩ ↦ ?_⟩
   · have := (covBy_iff_quot_is_simple h.le).1 h
-    rw [lengthIndex_of_le h.le, length_eq_one]
-    rfl
+    simp [lengthIndex_of_le h.le, length_eq_one]
   · rw [lengthIndex_of_le h, Nat.cast_eq_one, ENat.toNat_eq_iff one_ne_zero, Nat.cast_one] at h₁
     exact (covBy_iff_quot_is_simple h).2 (length_eq_one_iff.1 h₁)
 
@@ -133,8 +135,8 @@ theorem exists_covBy_covBy_iff {A B : Submodule R M} :
       length_eq_one_iff.2 ((covBy_iff_quot_is_simple hBN.le).1 hBN)]
   refine ⟨fun ⟨N, hBN, hNA⟩ ↦ ⟨hBN.le.trans hNA.le, ?_⟩, fun ⟨hBA, h⟩ ↦ ?_⟩
   · rw [lengthIndex_of_le (hBN.le.trans hNA.le), key hBN hNA.le,
-      length_eq_one_iff.2 ((covBy_iff_quot_is_simple hNA.le).1 hNA)]
-    rfl
+      length_eq_one_iff.2 ((covBy_iff_quot_is_simple hNA.le).1 hNA), one_add_one_eq_two]
+    simp
   · rw [lengthIndex_of_le hBA] at h
     replace h := (ENat.toNat_eq_iff two_ne_zero).1 (by exact_mod_cast h)
     -- The interval from `B` to `A` satisfies the descending chain condition and is not a point.
@@ -148,10 +150,23 @@ theorem exists_covBy_covBy_iff {A B : Submodule R M} :
         have : A = B := le_antisymm (hmax (b := ⟨A, hBA, le_rfl⟩) hBA) hBA
         subst this
         simp [comap_subtype_self] at h
-    have hBN' : B ⋖ N := Set.ordConnected_Icc.coe_covBy_coe_iff.2 hN
+    have hBN' : B ⋖ N := Set.ordConnected_Icc.coe_covBy_coe.2 hN
     rw [key hBN' hNA] at h
     refine ⟨N, hBN', (covBy_iff_quot_is_simple hNA).2 (length_eq_one_iff.1 ?_)⟩
     exact ENat.add_right_injective_of_ne_top ENat.one_ne_top (h.trans one_add_one_eq_two.symm)
+
+/-- **The cyclic fibre.** Over a local ring with maximal ideal `𝔪`, let `B` be a submodule of `A` of
+index `2` that does not contain `𝔪 A`, so that `A / B` is cyclic. Then there is exactly one
+submodule `N` with `B ⋖ N ⋖ A`, namely `B + 𝔪 A`. -/
+theorem existsUnique_covBy_covBy {R M : Type*} [CommRing R] [IsLocalRing R] [AddCommGroup M]
+    [Module R M] {A B : Submodule R M} (hBA : B ≤ A) (h : lengthIndex A B = 2)
+    (h𝔪 : ¬ IsLocalRing.maximalIdeal R • A ≤ B) : ∃! N : Submodule R M, B ⋖ N ∧ N ⋖ A := by
+  refine existsUnique_of_exists_of_unique (exists_covBy_covBy_iff.2 ⟨hBA, h⟩) ?_
+  suffices H : ∀ N : Submodule R M, B ⋖ N ∧ N ⋖ A → B ⊔ IsLocalRing.maximalIdeal R • A = N from
+    fun N₁ N₂ h₁ h₂ ↦ (H N₁ h₁).symm.trans (H N₂ h₂)
+  rintro N ⟨hBN, hNA⟩
+  refine (hBN.eq_or_eq le_sup_left (sup_le hBN.le ?_)).resolve_left fun h₀ ↦ h𝔪 (h₀ ▸ le_sup_right)
+  exact TauCeti.IsLocalRing.maximalIdeal_smul_le_of_covBy hNA
 
 /-- The index of `B` in `A` is at most the length of `A ⧸ (A ⊓ B)`. -/
 theorem lengthIndex_le (A B : Submodule R M) :

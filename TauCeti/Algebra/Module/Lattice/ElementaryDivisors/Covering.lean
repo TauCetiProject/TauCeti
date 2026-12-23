@@ -5,19 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Projectivization.Basic
 public import TauCeti.Algebra.Module.Lattice.ElementaryDivisors.Chain
 public import TauCeti.Algebra.Module.Lattice.LengthIndex
 import Mathlib.RingTheory.OrderOfVanishing.Noetherian
-import Mathlib.RingTheory.SimpleModule.Rank
 import TauCeti.Algebra.BigOperators.ZPow
-import TauCeti.Algebra.Module.Lattice.ValuationRing
 import TauCeti.Algebra.Module.Submodule.Pointwise
-import TauCeti.Algebra.Module.Submodule.Quotient.Basic
 import TauCeti.Data.Fintype.Fiber
-import TauCeti.LinearAlgebra.Basis.ExtendedIdeal
-import TauCeti.Order.Interval.Set.OrdConnected
-import TauCeti.RingTheory.LocalRing.Socle
 
 /-!
 # Steps of length one between lattices
@@ -37,19 +30,16 @@ than `M` and `L`:
 * if `𝔪 L` is not contained in `M`, so that `L / M` is cyclic, then `N = M + 𝔪 L` is the only
   possibility;
 * if `V` is a plane and `M = 𝔪 L`, then the possible `N` are the lines of the residue plane
-  `L / 𝔪 L`, so they form a projective line over the residue field.
+  `L / 𝔪 L`, so they form a projective line over the residue field `κ`. This is
+  `Submodule.covByCovByEquivProjectivization` in `TauCeti.RingTheory.LocalRing.CovBy`. It applies
+  because the residue plane, in the form `κ ⊗[R] L`, has dimension `2` by
+  `Submodule.IsFullLattice.finrank_residueField_tensorProduct`.
 
 For a plane these are the two cases: the elementary divisors are `0, 2` in the first and `1, 1` in
 the second. So the map sending a chain of two steps of length one to its end points is onto the
-pairs of index `2`, but it is not injective. The statements that do not involve elementary divisors
-are proved for submodules of an arbitrary module over a local ring.
-
-## Main definitions
-
-* `Submodule.covByEquivProjectivization`: the submodules of `L` covering `𝔪 L` correspond to the
-  lines of `L / 𝔪 L`.
-* `Submodule.covByCovByEquivProjectivization`: if `L / 𝔪 L` is a plane, the submodules `N` with
-  `𝔪 L ⋖ N ⋖ L` correspond to its lines.
+pairs of index `2`, but it is not injective. The first case is
+`Submodule.existsUnique_covBy_covBy`, for submodules of an arbitrary module over a local ring; this
+file states it in terms of elementary divisors.
 
 ## Main results
 
@@ -62,9 +52,8 @@ are proved for submodules of an arbitrary module over a local ring.
   divisors.
 * `Submodule.isTypeLE_single_iff`, `Submodule.isTypeLE_single_one_iff_covBy`: the bounds
   `(n, 0, …, 0)` and `(1, 0, …, 0)`.
-* `Submodule.existsUnique_covBy_covBy`,
-  `Submodule.existsUnique_covBy_covBy_of_latticeElementaryDivisors_eq`: uniqueness of the
-  intermediate submodule in the cyclic case.
+* `Submodule.existsUnique_covBy_covBy_of_latticeElementaryDivisors_eq`: existence and uniqueness of
+  the intermediate lattice in the cyclic case.
 
 ## References
 
@@ -76,11 +65,9 @@ are proved for submodules of an arbitrary module over a local ring.
 public section
 
 open IsLocalRing Module TauCeti
-open scoped LinearAlgebra.Projectivization Pointwise
+open scoped Pointwise
 
 namespace Submodule
-
-section DiscreteValuationRing
 
 variable {R : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
   {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K]
@@ -108,8 +95,8 @@ private theorem zpow_smul_basis_mem_iff {ι : Type*} {t : R} (ht : Irreducible t
       (map_ne_zero_iff _ (IsFractionRing.injective R K)).2 ht.ne_zero
     refine ht.not_isUnit ((isUnit_pow_iff (n := m) (by omega)).1 (.of_mul_eq_one
       (b.repr ⟨_, h⟩ i) (IsFractionRing.injective R K ?_)))
-    rw [map_mul, map_pow, map_one, ← hr, _root_.zpow_neg, zpow_natCast,
-      mul_inv_cancel₀ (pow_ne_zero m ht₀)]
+    rw [map_mul, ← hr]
+    simp [ht₀]
   · lift k to ℕ using hk
     rw [zpow_natCast, ← map_pow, algebraMap_smul]
     exact L.smul_mem _ (b i).property
@@ -121,10 +108,11 @@ theorem forall_le_latticeElementaryDivisors_iff {t : R} (ht : Irreducible t) {π
     (∀ a ∈ L.latticeElementaryDivisors K M, n ≤ a) ↔ M ≤ π ^ n • L := by
   obtain ⟨a, b, c, -, hD, hbc⟩ := L.exists_basis_latticeElementaryDivisors M ht (K := K)
   have hc (i) : (c i : V) ∈ π ^ n • L ↔ n ≤ a i := by
+    have h : (π ^ n)⁻¹ • (c i : V) = algebraMap R K t ^ (a i - n) • (b i : V) := by
+      rw [hbc, ← hπ, sub_eq_neg_add, zpow_add₀ π.ne_zero, mul_smul]
+      simp [Units.smul_def]
     refine mem_pointwise_smul_iff_inv_smul_mem.trans ?_
-    rw [hbc, Units.smul_def, smul_smul, Units.val_inv_eq_inv_val, Units.val_zpow_eq_zpow_val, hπ,
-      ← _root_.zpow_neg, ← zpow_add₀ (hπ ▸ π.ne_zero),
-      zpow_smul_basis_mem_iff ht, neg_add_eq_sub, sub_nonneg]
+    rw [h, zpow_smul_basis_mem_iff ht, sub_nonneg]
   rw [hD]
   simp only [Multiset.mem_map, Finset.mem_univ_val, true_and, forall_exists_index,
     forall_apply_eq_imp_iff, ← hc]
@@ -215,152 +203,14 @@ theorem isTypeLE_single_one_iff_covBy {ι : Type*} [Fintype ι] [DecidableEq ι]
   rw [covBy_iff_le_and_lengthIndex_eq_one]
   exact_mod_cast isTypeLE_single_iff hι i 1
 
-end DiscreteValuationRing
-
-section LocalRing
-
-/-! ### Two steps of length one over a local ring -/
-
-variable {R V : Type*} [CommRing R] [IsLocalRing R] [AddCommGroup V] [Module R V]
-
-/-- **The cyclic fibre.** Let `M` be a submodule of `L` of index `2` that does not contain `𝔪 L`,
-so that `L / M` is cyclic. Then there is exactly one submodule `N` between `M` and `L` with both
-steps of length one, namely `M + 𝔪 L`. -/
-theorem existsUnique_covBy_covBy {L M : Submodule R V} (hML : M ≤ L) (h : lengthIndex L M = 2)
-    (h𝔪 : ¬ maximalIdeal R • L ≤ M) : ∃! N : Submodule R V, M ⋖ N ∧ N ⋖ L := by
-  refine existsUnique_of_exists_of_unique (exists_covBy_covBy_iff.2 ⟨hML, h⟩) ?_
-  suffices H : ∀ N : Submodule R V, M ⋖ N ∧ N ⋖ L → M ⊔ maximalIdeal R • L = N from
-    fun N₁ N₂ h₁ h₂ ↦ (H N₁ h₁).symm.trans (H N₂ h₂)
-  rintro N ⟨hMN, hNL⟩
-  refine (hMN.eq_or_eq le_sup_left (sup_le hMN.le ?_)).resolve_left fun h₀ ↦ h𝔪 (h₀ ▸ le_sup_right)
-  exact IsLocalRing.maximalIdeal_smul_le_of_covBy hNL
-
-attribute [local instance] Ideal.Quotient.field
-
-/-- The submodules between `𝔪 L` and `L` are the subspaces of the residue space `L / 𝔪 L`. -/
-private noncomputable def iccOrderIsoResidueSubmodule (L : Submodule R V) :
-    Set.Icc (maximalIdeal R • L) L ≃o
-      Submodule (R ⧸ maximalIdeal R) (L ⧸ maximalIdeal R • (⊤ : Submodule R L)) :=
-  (iccOrderIsoQuotientOfMapEq (maximalIdeal R • (⊤ : Submodule R L)) (by simp)).trans
-    (orderIsoOfAlgebraMapSurjective (S := R ⧸ maximalIdeal R) Ideal.Quotient.mk_surjective).symm
-
-private theorem mk_mem_iccOrderIsoResidueSubmodule_iff {L : Submodule R V}
-    (N : Set.Icc (maximalIdeal R • L) L) (x : L) :
-    Submodule.Quotient.mk x ∈ iccOrderIsoResidueSubmodule L N ↔ (x : V) ∈ N.val :=
-  mk_mem_iccOrderIsoQuotientOfMapEq_iff _ (by simp) N x
-
-private theorem covBy_iff_finrank_iccOrderIsoResidueSubmodule {L : Submodule R V}
-    (N : Set.Icc (maximalIdeal R • L) L) :
-    maximalIdeal R • L ⋖ N.val ↔
-      finrank (R ⧸ maximalIdeal R) (iccOrderIsoResidueSubmodule L N) = 1 := by
-  let N₀ : Set.Icc (maximalIdeal R • L) L :=
-    ⟨maximalIdeal R • L, le_rfl, N.property.1.trans N.property.2⟩
-  have hbot : iccOrderIsoResidueSubmodule L N₀ = ⊥ := by
-    rw [eq_bot_iff, ← OrderIso.le_symm_apply]
-    exact ((iccOrderIsoResidueSubmodule L).symm ⊥).property.1
-  rw [← isAtom_iff_finrank_eq_one, ← bot_covBy_iff, ← hbot, apply_covBy_apply_iff]
-  exact Set.ordConnected_Icc.coe_covBy_coe_iff (a := N₀)
-
-/-- For a submodule `L` of a module over a local ring with maximal ideal `𝔪`, the submodules of
-`L` covering `𝔪 L` correspond to the lines of the residue space `L / 𝔪 L`. -/
-noncomputable def covByEquivProjectivization (L : Submodule R V) :
-    {N : Submodule R V // maximalIdeal R • L ⋖ N ∧ N ≤ L} ≃
-      ℙ (R ⧸ maximalIdeal R) (L ⧸ maximalIdeal R • (⊤ : Submodule R L)) :=
-  let e := iccOrderIsoResidueSubmodule L
-  let e' : {N : Submodule R V // maximalIdeal R • L ⋖ N ∧ N ≤ L} ≃
-      {H : Submodule (R ⧸ maximalIdeal R) (L ⧸ maximalIdeal R • (⊤ : Submodule R L)) //
-        finrank (R ⧸ maximalIdeal R) H = 1} :=
-    { toFun N := ⟨e ⟨N.val, N.property.1.le, N.property.2⟩,
-        (covBy_iff_finrank_iccOrderIsoResidueSubmodule
-          ⟨N.val, N.property.1.le, N.property.2⟩).1 N.property.1⟩
-      invFun H := ⟨e.symm H.val, (covBy_iff_finrank_iccOrderIsoResidueSubmodule _).2
-        ((e.apply_symm_apply H.val).symm ▸ H.property), (e.symm H.val).property.2⟩
-      left_inv N := by simp
-      right_inv H := by simp }
-  e'.trans (Projectivization.equivSubmodule _ _).symm
-
-/-- A vector of `L` lies in `N` exactly when its class lies in the line corresponding to `N`. -/
-@[simp]
-theorem mk_mem_submodule_covByEquivProjectivization_iff {L : Submodule R V}
-    (N : {N : Submodule R V // maximalIdeal R • L ⋖ N ∧ N ≤ L}) (x : L) :
-    Submodule.Quotient.mk x ∈ (covByEquivProjectivization L N).submodule ↔ (x : V) ∈ N.val := by
-  simp only [covByEquivProjectivization, Equiv.trans_apply, Equiv.coe_fn_mk]
-  rw [← Projectivization.mk''.eq_def, Projectivization.submodule_mk'',
-    mk_mem_iccOrderIsoResidueSubmodule_iff]
-
-/-- If the residue space `L / 𝔪 L` is a plane, then a submodule `N` of `L` covering `𝔪 L` is
-covered by `L`. -/
-theorem covBy_of_maximalIdeal_smul_covBy {L N : Submodule R V}
-    (hL : finrank (R ⧸ maximalIdeal R) (L ⧸ maximalIdeal R • (⊤ : Submodule R L)) = 2)
-    (h : maximalIdeal R • L ⋖ N) (hNL : N ≤ L) : N ⋖ L := by
-  let e := iccOrderIsoResidueSubmodule L
-  let N' : Set.Icc (maximalIdeal R • L) L := ⟨N, h.le, hNL⟩
-  let L' : Set.Icc (maximalIdeal R • L) L := ⟨L, h.le.trans hNL, le_rfl⟩
-  have htop : e L' = ⊤ := by
-    rw [eq_top_iff, ← OrderIso.symm_apply_le]
-    exact (e.symm ⊤).property.2
-  have h₁ : finrank (R ⧸ maximalIdeal R) (e N') = 1 :=
-    (covBy_iff_finrank_iccOrderIsoResidueSubmodule N').1 h
-  have : FiniteDimensional (R ⧸ maximalIdeal R) (L ⧸ maximalIdeal R • (⊤ : Submodule R L)) :=
-    .of_finrank_pos (by omega)
-  refine (Set.ordConnected_Icc.coe_covBy_coe_iff (a := N') (b := L')).2
-    ((apply_covBy_apply_iff e).1 ?_)
-  rw [htop, covBy_top_iff, ← isSimpleModule_iff_isCoatom, isSimpleModule_iff_finrank_eq_one]
-  have := (e N').finrank_quotient_add_finrank
-  omega
-
-/-- **The fibre over `𝔪 L`.** If the residue space `L / 𝔪 L` is a plane, then the submodules `N`
-with `𝔪 L ⋖ N ⋖ L` correspond to the points of its projective line. -/
-noncomputable def covByCovByEquivProjectivization (L : Submodule R V)
-    (hL : finrank (R ⧸ maximalIdeal R) (L ⧸ maximalIdeal R • (⊤ : Submodule R L)) = 2) :
-    {N : Submodule R V // maximalIdeal R • L ⋖ N ∧ N ⋖ L} ≃
-      ℙ (R ⧸ maximalIdeal R) (L ⧸ maximalIdeal R • (⊤ : Submodule R L)) :=
-  (Equiv.subtypeEquivRight fun _ ↦ and_congr_right fun h ↦
-    ⟨CovBy.le, covBy_of_maximalIdeal_smul_covBy hL h⟩).trans (covByEquivProjectivization L)
-
-/-- A vector of `L` lies in `N` exactly when its class lies in the line corresponding to `N`. -/
-@[simp]
-theorem mk_mem_submodule_covByCovByEquivProjectivization_iff {L : Submodule R V}
-    (hL : finrank (R ⧸ maximalIdeal R) (L ⧸ maximalIdeal R • (⊤ : Submodule R L)) = 2)
-    (N : {N : Submodule R V // maximalIdeal R • L ⋖ N ∧ N ⋖ L}) (x : L) :
-    Submodule.Quotient.mk x ∈ (covByCovByEquivProjectivization L hL N).submodule ↔
-      (x : V) ∈ N.val :=
-  mk_mem_submodule_covByEquivProjectivization_iff ⟨N.val, N.property.1, N.property.2.le⟩ x
-
-end LocalRing
-
-section Plane
-
-/-! ### Two steps of length one between full lattices -/
-
-variable {R : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
-  {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K]
-  {V : Type*} [AddCommGroup V] [Module R V] [Module K V] [IsScalarTower R K V]
-
 /-- If the elementary divisors of `(L, M)` are `0` and `2`, so that `V` is a plane, then there is
 exactly one submodule `N` with `M ⋖ N ⋖ L`. -/
-theorem existsUnique_covBy_covBy_of_latticeElementaryDivisors_eq {L M : Submodule R V}
-    [L.IsFullLattice K] [M.IsFullLattice K] (h : L.latticeElementaryDivisors K M = {0, 2}) :
+theorem existsUnique_covBy_covBy_of_latticeElementaryDivisors_eq
+    (h : L.latticeElementaryDivisors K M = {0, 2}) :
     ∃! N : Submodule R V, M ⋖ N ∧ N ⋖ L := by
   refine existsUnique_covBy_covBy ((forall_latticeElementaryDivisors_nonneg_iff K).1 ?_) ?_ ?_
   · simp [h]
   · simp [lengthIndex_eq_sum_latticeElementaryDivisors K, h]
   · simp [← forall_latticeElementaryDivisors_le_one_iff K, h]
-
-end Plane
-
-/-- The residue space `L / 𝔪 L` of a full lattice in `V` over a valuation ring has the dimension
-of `V`. In particular `Submodule.covByCovByEquivProjectivization` applies to the full lattices of
-a plane. -/
-theorem finrank_quotient_maximalIdeal_smul_top {R : Type*} [CommRing R] [IsDomain R]
-    [ValuationRing R] (K : Type*) [Field K] [Algebra R K] [IsFractionRing R K] {V : Type*}
-    [AddCommGroup V] [Module R V] [Module K V] [IsScalarTower R K V] (L : Submodule R V)
-    [L.IsFullLattice K] :
-    finrank (R ⧸ maximalIdeal R) (L ⧸ maximalIdeal R • (⊤ : Submodule R L)) = finrank K V := by
-  have := IsLattice.free_of_valuationRing K L
-  have := IsLattice.finite K L
-  let b := Module.finBasis R L
-  rw [finrank_eq_card_basis (Basis.mk (b.linearIndependent_mk_smul_top (maximalIdeal R))
-    (b.span_mk_smul_top (maximalIdeal R)).ge), Fintype.card_fin, IsFullLattice.finrank_eq K L]
 
 end Submodule

@@ -204,13 +204,7 @@ theorem _root_.Convex.robinHood_mem {K : Set (ι → ℝ)} (hK : Convex ℝ K) {
   · simpa using hx
   rcases (sub_nonneg.1 (hδ.trans hδ')).eq_or_lt with heq | hlt
   · obtain rfl : δ = 0 := le_antisymm (by linarith) hδ
-    convert hx using 1
-    ext k
-    rcases eq_or_ne k i with rfl | hki
-    · simp [hij]
-    rcases eq_or_ne k j with rfl | hkj
-    · simp [hij]
-    · simp [hki, hkj]
+    simpa using hx
   -- `robinHood x i j δ` is a convex combination of `x` and of `x` with `x i` and `x j` swapped.
   have hpos : 0 < x i - x j := sub_pos.2 hlt
   have hmem := hK hx hswap

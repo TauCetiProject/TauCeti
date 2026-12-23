@@ -42,7 +42,7 @@ a persistence module counts the bars crossing a rectangle.
 * `Set.OrdConnected.forall_lt_or_forall_gt_of_disjoint`: of two disjoint order-connected sets, one
   lies entirely below the other.
 * `OrderEmbedding.ordConnected_image`: images under an order embedding with order-connected range.
-* `Set.OrdConnected.coe_covBy_coe_iff`: elements of an order-connected set cover each other in the
+* `Set.OrdConnected.coe_covBy_coe`: elements of an order-connected set cover each other in the
   set exactly when they do in the ambient order.
 * `Set.OrdConnected.Ioo_sInf_sSup_subset`: `Ioo (sInf s) (sSup s) ⊆ s`.
 * `Set.encard_mem_mem_notMem_notMem_add`: inclusion–exclusion for the members of a family of
@@ -53,7 +53,7 @@ public section
 
 /-- In an order-connected set, one element covers another exactly when it does so in the ambient
 order. -/
-theorem Set.OrdConnected.coe_covBy_coe_iff {α : Type*} [Preorder α] {s : Set α}
+theorem Set.OrdConnected.coe_covBy_coe {α : Type*} [Preorder α] {s : Set α}
     (hs : s.OrdConnected) {a b : s} : (a : α) ⋖ b ↔ a ⋖ b :=
   Set.OrdConnected.apply_covBy_apply_iff (OrderEmbedding.subtype (· ∈ s)) (by simpa using hs)
 

@@ -19,9 +19,10 @@ It applies to sets that are not known to be convex, and to integer vectors.
 
 As an application, a vector `c` majorized by a sum `a + b` is itself a sum `x + y` with `x`
 majorized by `a` and `y` majorized by `b`. For integer vectors this says that every integer point
-of a sum of two permutohedra is a sum of integer points of the two. The vectors `x` and `y` cannot
-be taken to be rearrangements of `a` and `b` in general: take `a = (2, 0)`, `b = (0, 0)` and
-`c = (1, 1)`.
+of the permutohedron of `a + b` is a sum of integer points of the permutohedra of `a` and `b`. The
+permutohedron of `a + b` is the sum of these two permutohedra when `a` and `b` are ordered in the
+same way, and in general it is smaller. The vectors `x` and `y` cannot be taken to be rearrangements
+of `a` and `b` in general: take `a = (2, 0)`, `b = (0, 0)` and `c = (1, 1)`.
 
 ## Main definitions
 
@@ -71,6 +72,11 @@ def robinHood (x : ι → M) (i j : ι) (δ : M) : ι → M :=
 
 @[simp]
 theorem robinHood_self (x : ι → M) (i : ι) (δ : M) : robinHood x i i δ = x := by
+  simp [robinHood]
+
+/-- Transferring nothing does not change the tuple. -/
+@[simp]
+theorem robinHood_zero (x : ι → M) (i j : ι) : robinHood x i j 0 = x := by
   simp [robinHood]
 
 @[simp]
@@ -264,11 +270,10 @@ theorem mem_of_prefixSum_le_of_sum_eq {K : Set (Fin n → M)}
 private theorem exists_robinHood_add_eq {ι : Type*} [Fintype ι] [DecidableEq ι] {x y : ι → M}
     {i j : ι} {δ : M} (hδ : 0 ≤ δ) (hδ' : δ ≤ (x + y) i - (x + y) j) :
     ∃ x' y', robinHood (x + y) i j δ = x' + y' ∧ Majorizes x' x ∧ Majorizes y' y := by
-  have hzero (z : ι → M) : robinHood z i j 0 = z := by simp [robinHood]
   have hsplit : δ ≤ (x i - x j) + (y i - y j) := by simpa [add_sub_add_comm] using hδ'
   rcases le_total δ (x i - x j) with hδx | hδx
   · -- The whole transfer fits into `x`.
-    exact ⟨_, y, by simpa [hzero] using robinHood_add_add x y i j δ 0,
+    exact ⟨_, y, by simpa using robinHood_add_add x y i j δ 0,
       majorizes_robinHood hδ hδx, .refl y⟩
   rcases le_total 0 (x i - x j) with hx0 | hx0
   · -- Swap the two coordinates of `x` and transfer the rest in `y`.
@@ -276,7 +281,7 @@ private theorem exists_robinHood_add_eq {ι : Type*} [Fintype ι] [DecidableEq �
       majorizes_robinHood (sub_nonneg.2 hδx) (sub_le_iff_le_add'.2 hsplit)⟩
     simpa using robinHood_add_add x y i j (x i - x j) (δ - (x i - x j))
   · -- The transfer goes the wrong way for `x`, so it fits into `y`.
-    exact ⟨x, _, by simpa [hzero] using robinHood_add_add x y i j 0 δ, .refl x,
+    exact ⟨x, _, by simpa using robinHood_add_add x y i j 0 δ, .refl x,
       majorizes_robinHood hδ (hsplit.trans (add_le_of_nonpos_left hx0))⟩
 
 /-- **Decomposition of a vector majorized by a sum.** If `c` is majorized by `a + b`, then
@@ -297,8 +302,8 @@ theorem Majorizes.exists_eq_add {ι : Type*} [Fintype ι] {a b c : ι → M}
       rintro _ ⟨x, y, rfl, hx, hy⟩ i j δ hδ hδ'
       obtain ⟨x', y', he, hx', hy'⟩ := exists_robinHood_add_eq hδ hδ'
       exact ⟨x', y', he, hx'.trans hx, hy'.trans hy⟩)
-    ⟨(a ∘ e) ∘ τ, (b ∘ e) ∘ τ, rfl, (majorizes_comp_perm_left_iff τ).2 (.refl _),
-      (majorizes_comp_perm_left_iff τ).2 (.refl _)⟩
+    ⟨(a ∘ e) ∘ τ, (b ∘ e) ∘ τ, by simp only [Pi.add_comp],
+      (majorizes_comp_perm_left_iff τ).2 (.refl _), (majorizes_comp_perm_left_iff τ).2 (.refl _)⟩
     (Tuple.antitone_sortDesc _) hle
     ((Equiv.sum_comp σ (c ∘ e)).trans (hsum.trans (Equiv.sum_comp τ ((a + b) ∘ e)).symm))
   have hback {z : Fin (Fintype.card ι) → M} {w : ι → M} (hz : Majorizes z (w ∘ e)) :

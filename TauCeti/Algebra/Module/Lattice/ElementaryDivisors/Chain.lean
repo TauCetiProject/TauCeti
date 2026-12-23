@@ -9,6 +9,7 @@ public import Mathlib.Algebra.BigOperators.Fin
 public import TauCeti.Algebra.Module.Lattice.ElementaryDivisors
 public import TauCeti.Algebra.Order.BigOperators.Majorization
 import TauCeti.Algebra.Order.BigOperators.Majorization.RobinHood
+import TauCeti.Data.Fin.PartialProd
 import TauCeti.Data.Fintype.Fiber
 
 /-!
@@ -118,6 +119,7 @@ theorem IsTypeLE.swap (h : L.IsTypeLE K M μ) : M.IsTypeLE K L (-μ) := by
   exact ⟨-a, by simp [latticeElementaryDivisors_swap L M, ha], haμ.neg⟩
 
 /-- The pair `(M, L)` is bounded by `-μ` exactly when `(L, M)` is bounded by `μ`. -/
+@[simp]
 theorem isTypeLE_neg_iff : M.IsTypeLE K L (-μ) ↔ L.IsTypeLE K M μ :=
   ⟨fun h ↦ by simpa using h.swap, .swap⟩
 
@@ -152,7 +154,7 @@ theorem exists_chain_latticeElementaryDivisors_eq {m : ℕ} (x : Fin m → ι �
     simp [hv]
   · rw [← c.span_range_extendOfIsFullLattice (K := K)]
     refine congrArg (fun w ↦ span R (Set.range w)) (funext fun i ↦ ?_)
-    simp [hv, hbc, Fin.partialSum, List.take_of_length_le, List.sum_ofFn]
+    simp [hv, hbc, Fin.partialSum_last]
   · have hs : v (Fin.partialSum x j.succ) =
         fun i ↦ algebraMap R K t ^ x j i • v (Fin.partialSum x j.castSucc) i := by
       ext i
