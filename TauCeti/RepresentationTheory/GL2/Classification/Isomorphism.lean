@@ -46,6 +46,9 @@ signs of the reflection `A` are compared on `v_0`, where `A` acts by `(-1) ^ δ`
   principal series is isomorphic to some `D_m(μ')` only for `ε = 1`, `k = 1`, `m = 1`, `μ' = μ`.
 * `TauCeti.GKModule.exists_bijective_gl2FiniteGKModuleHom_iff`: the modules
   `TauCeti.gl2FiniteGKModule n δ μ` are pairwise non-isomorphic.
+* `TauCeti.GKModule.Hom.not_injective_principalSeriesGKModule`,
+  `TauCeti.GKModule.Hom.not_injective_discreteSeriesGKModule`: a finite-dimensional module, such as
+  `TauCeti.gl2FiniteGKModule n δ μ`, is isomorphic to no principal series and to no `D_k(μ)`.
 * `TauCeti.GKModule.IsIrreducible.exists_bijective_gl2FiniteGKModuleHom`: every irreducible
   finite-dimensional `(𝔤𝔩₂(ℂ), O(2))`-module with compact weights is one of them.
 
@@ -192,8 +195,8 @@ theorem Hom.eq_or_eq_two_sub_of_injective_principalSeriesGKModule
     by_cases hk1 : k' = 1
     · subst hk1
       obtain rfl : k = 1 := by rcases hk with rfl | hk <;> [rfl; linear_combination hk]
-      norm_num
-      exact (eq_or_ne δ' δ).imp_right fun h ↦ (ZMod.add_one_eq_iff_ne.2 h.symm).symm
+      exact (eq_or_ne δ' δ).imp (⟨rfl, ·⟩) fun h ↦
+        ⟨by norm_num, (ZMod.add_one_eq_iff_ne.2 h.symm).symm⟩
     have hne : k' - 1 ≠ -(k' - 1) := fun h0 ↦ hk1 (by linear_combination h0 / 2)
     rcases hk with rfl | rfl
     · exact .inl ⟨rfl, eq_of_neg_one_pow_val_mul_eq hne h⟩
@@ -323,6 +326,22 @@ section FiniteDimensional
 variable {V : Type*} [AddCommGroup V] [Module ℂ V] [LieRingModule (Matrix (Fin 2) (Fin 2) ℂ) V]
   [LieModule ℂ (Matrix (Fin 2) (Fin 2) ℂ) V] {M : GKModule (orthogonalAd (Fin 2)) V}
 
+/-- **No principal series is isomorphic to a finite-dimensional `(𝔤𝔩₂(ℂ), O(2))`-module**, such as
+`TauCeti.gl2FiniteGKModule n δ μ`: a morphism from a principal series to a finite-dimensional module
+is not injective. -/
+theorem Hom.not_injective_principalSeriesGKModule [FiniteDimensional ℂ V] {ε δ : ZMod 2} {k μ : ℂ}
+    (φ : Hom (principalSeriesGKModule ε δ k μ) M) : ¬Function.Injective φ := fun hφ ↦
+  not_finiteDimensional_principalSeries ε k μ
+    (Module.Finite.of_injective φ.toLieModuleHom.toLinearMap hφ)
+
+/-- **No `D_k(μ)` is isomorphic to a finite-dimensional `(𝔤𝔩₂(ℂ), O(2))`-module**, such as
+`TauCeti.gl2FiniteGKModule n δ μ`: a morphism from `D_k(μ)` to a finite-dimensional module is not
+injective. -/
+theorem Hom.not_injective_discreteSeriesGKModule [FiniteDimensional ℂ V] {k : ℕ} {μ : ℂ}
+    (φ : Hom (discreteSeriesGKModule k μ) M) : ¬Function.Injective φ := fun hφ ↦
+  not_finiteDimensional_discreteSeries k μ
+    (Module.Finite.of_injective φ.toLieModuleHom.toLinearMap hφ)
+
 /-- **The irreducible finite-dimensional `(𝔤𝔩₂(ℂ), O(2))`-modules** with compact weights are the
 modules `TauCeti.gl2FiniteGKModule n δ μ`. By
 `TauCeti.GKModule.exists_bijective_gl2FiniteGKModuleHom_iff` the parameters are unique. -/
@@ -334,10 +353,8 @@ theorem IsIrreducible.exists_bijective_gl2FiniteGKModuleHom [FiniteDimensional �
     (Representation.hasFiniteMultiplicities_of_finiteDimensional _) h with
     h | ⟨ε, δ, k, μ, -, φ, hφ⟩ | ⟨k, μ, -, φ, hφ⟩
   · exact h
-  · exact absurd (Module.Finite.of_injective φ.toLieModuleHom.toLinearMap hφ.injective)
-      (not_finiteDimensional_principalSeries ε k μ)
-  · exact absurd (Module.Finite.of_injective φ.toLieModuleHom.toLinearMap hφ.injective)
-      (not_finiteDimensional_discreteSeries k μ)
+  · exact absurd hφ.injective φ.not_injective_principalSeriesGKModule
+  · exact absurd hφ.injective φ.not_injective_discreteSeriesGKModule
 
 open scoped Matrix.Norms.Operator in
 attribute [local instance] NormedAddCommGroup.toSeminormedAddCommGroup

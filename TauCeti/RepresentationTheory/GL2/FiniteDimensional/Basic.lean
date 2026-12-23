@@ -34,6 +34,8 @@ finite-dimensional `(𝔤𝔩₂(ℂ), O(2))`-modules with compact weights
 
 * `TauCeti.finrank_gl2FiniteModule`: its dimension is `n + 1`.
 * `TauCeti.isIrreducible_gl2FiniteGKModule`: it is irreducible.
+* `TauCeti.hasFiniteMultiplicities_gl2FiniteGKModule`,
+  `TauCeti.isHarishChandraModule_gl2FiniteGKModule`: it is admissible, and a Harish-Chandra module.
 
 ## References
 
@@ -240,5 +242,19 @@ theorem isIrreducible_gl2FiniteGKModule : (gl2FiniteGKModule n δ μ).IsIrreduci
   refine isIrreducible_submodule_of_reflection fun _ hN _ ↦ ?_
   rw [toLieSubmodule_gl2FiniteGKSubmodule] at hN ⊢
   exact eq_bot_or_eq_gl2FiniteModule hN
+
+variable (n δ μ) in
+/-- **`TauCeti.gl2FiniteGKModule n δ μ` is admissible**: its `O(2)`-action has finite
+multiplicities, since it is finite-dimensional. -/
+theorem hasFiniteMultiplicities_gl2FiniteGKModule :
+    (gl2FiniteGKModule n δ μ).ρ.HasFiniteMultiplicities :=
+  Representation.hasFiniteMultiplicities_of_finiteDimensional _
+
+variable (n δ μ) in
+/-- **`TauCeti.gl2FiniteGKModule n δ μ` is a Harish-Chandra module**: it is admissible and finitely
+generated over `𝔤𝔩₂(ℂ)`, since it is finite-dimensional. -/
+theorem isHarishChandraModule_gl2FiniteGKModule :
+    (gl2FiniteGKModule n δ μ).IsHarishChandraModule :=
+  GKModule.isHarishChandraModule_of_finiteDimensional _
 
 end TauCeti
