@@ -24,13 +24,13 @@ In Métivier's construction of the stochastic integral, `A` is a control process
 by continuity to the processes which are integrable with respect to `A`. The class defined here
 does not involve `X`.
 
-The class is a vector space, and it contains with a process the predictable processes dominated by
-it. When the intervals of the time index are compact, it contains the simple processes and the
-predictable processes which are bounded on each interval `[⊥, t]`. If moreover the time index has a
-countable cofinal sequence, every property of processes which holds for the simple processes and is
-stable under sums and dominated pointwise limits holds for the whole class. This is the monotone
-class principle `TauCeti.IsControlIntegrable.induction`, which extends identities from the
-elementary integral to the stochastic integral.
+The class is stable under sums, and it contains with a process the predictable processes dominated
+by it. If the processes take values in a normed space over a field `𝕜`, it is a vector space over
+`𝕜`. It contains the simple processes and the predictable processes which are bounded on each
+interval `[⊥, t]`. Every property of processes which holds for the simple processes and is stable
+under sums and dominated pointwise limits holds for the whole class. This is the monotone class
+principle `TauCeti.IsControlIntegrable.induction`, which extends identities from the elementary
+integral to the stochastic integral.
 
 ## Main definitions
 
@@ -43,8 +43,8 @@ elementary integral to the stochastic integral.
   `V` are in `L²((⊥, t], dA)` for all `t`.
 * `TauCeti.IsControlIntegrable.mono`, `TauCeti.IsControlIntegrable.of_tendsto`: stability under
   domination and under dominated pointwise limits.
-* `TauCeti.IsControlIntegrable.of_bddAbove`: a predictable process with paths bounded on each
-  `[⊥, t]` is integrable with respect to every process.
+* `MeasureTheory.IsStronglyPredictable.isControlIntegrable_of_bddAbove`: a predictable process with
+  paths bounded on each `[⊥, t]` is integrable with respect to every process.
 * `TauCeti.IsControlIntegrable.induction`: the monotone class principle.
 
 ## References
@@ -113,30 +113,36 @@ theorem mono {Φ : ι → Ω → F} (hΦ : IsControlIntegrable 𝓕 A Φ) (hV : 
     (h : ∀ ⦃t⦄, ⊥ < t → ∀ ω, ‖V t ω‖ ≤ ‖Φ t ω‖) : IsControlIntegrable 𝓕 A V :=
   isControlIntegrable_iff_memLp.2 ⟨hV, fun ω t ↦
     (hΦ.memLp ω t).of_le hV.stronglyMeasurable_path.aestronglyMeasurable <|
-      (ae_restrict_iff' measurableSet_Ioc).2 <| .of_forall fun _ hs ↦ h hs.1 ω⟩
+      ae_restrict_of_forall_mem measurableSet_Ioc fun _ hs ↦ h hs.1 ω⟩
 
-/-- A predictable process whose norm is at most a real process integrable with respect to `A` is
-integrable with respect to `A`. -/
+/-- A predictable process whose norm is at most a real process integrable with respect to `A`,
+except possibly at `⊥`, is integrable with respect to `A`. -/
 theorem of_norm_le {Φ : ι → Ω → ℝ} (hΦ : IsControlIntegrable 𝓕 A Φ)
-    (hV : IsStronglyPredictable 𝓕 V) (h : ∀ t ω, ‖V t ω‖ ≤ Φ t ω) : IsControlIntegrable 𝓕 A V :=
-  hΦ.mono hV fun t _ ω ↦ (h t ω).trans (Real.le_norm_self _)
+    (hV : IsStronglyPredictable 𝓕 V) (h : ∀ ⦃t⦄, ⊥ < t → ∀ ω, ‖V t ω‖ ≤ Φ t ω) :
+    IsControlIntegrable 𝓕 A V :=
+  hΦ.mono hV fun _ ht ω ↦ (h ht ω).trans (Real.le_norm_self _)
 
 /-- A pointwise limit of predictable processes whose norms are at most a real process integrable
-with respect to `A` is integrable with respect to `A`. -/
+with respect to `A`, except possibly at `⊥`, is integrable with respect to `A`. -/
 theorem of_tendsto {κ : Type*} {l : Filter κ} [l.NeBot] [l.IsCountablyGenerated]
     {W : κ → ι → Ω → E} {Φ : ι → Ω → ℝ} (hΦ : IsControlIntegrable 𝓕 A Φ)
-    (hW : ∀ n, IsStronglyPredictable 𝓕 (W n)) (h : ∀ n t ω, ‖W n t ω‖ ≤ Φ t ω)
+    (hW : ∀ n, IsStronglyPredictable 𝓕 (W n)) (h : ∀ n ⦃t⦄, ⊥ < t → ∀ ω, ‖W n t ω‖ ≤ Φ t ω)
     (h_lim : ∀ t ω, Tendsto (W · t ω) l (𝓝 (V t ω))) : IsControlIntegrable 𝓕 A V :=
   hΦ.of_norm_le
     (.of_stronglyMeasurable_uncurry <| stronglyMeasurable_of_tendsto l
       (fun n ↦ (hW n).stronglyMeasurable_uncurry) <| tendsto_pi_nhds.2 fun p ↦ h_lim p.1 p.2)
-    fun t ω ↦ le_of_tendsto' (h_lim t ω).norm fun n ↦ h n t ω
+    fun t ht ω ↦ le_of_tendsto' (h_lim t ω).norm fun n ↦ h n ht ω
 
 /-- The norm of a process integrable with respect to `A` is integrable with respect to `A`. -/
 theorem norm (hV : IsControlIntegrable 𝓕 A V) : IsControlIntegrable 𝓕 A fun t ω ↦ ‖V t ω‖ :=
   hV.mono hV.isStronglyPredictable.norm fun _ _ _ ↦ (norm_norm _).le
 
 /-! ### Linearity in the integrand -/
+
+/-- The zero process is integrable with respect to every process. -/
+@[simp]
+theorem zero : IsControlIntegrable 𝓕 A (0 : ι → Ω → E) :=
+  isControlIntegrable_iff_memLp.2 ⟨isStronglyPredictable_const 𝓕 0, fun _ _ ↦ .zero⟩
 
 /-- The sum of two processes integrable with respect to `A` is integrable with respect to `A`. -/
 theorem add (hV : IsControlIntegrable 𝓕 A V) (hW : IsControlIntegrable 𝓕 A W) :
@@ -146,8 +152,8 @@ theorem add (hV : IsControlIntegrable 𝓕 A V) (hW : IsControlIntegrable 𝓕 A
 
 /-- A scalar multiple of a process integrable with respect to `A` is integrable with respect to
 `A`. -/
-theorem smul {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 E] (hV : IsControlIntegrable 𝓕 A V)
-    (c : 𝕜) : IsControlIntegrable 𝓕 A (c • V) :=
+theorem smul {𝕜 : Type*} [NormedRing 𝕜] [MulActionWithZero 𝕜 E] [IsBoundedSMul 𝕜 E]
+    (hV : IsControlIntegrable 𝓕 A V) (c : 𝕜) : IsControlIntegrable 𝓕 A (c • V) :=
   isControlIntegrable_iff_memLp.2 ⟨hV.isStronglyPredictable.const_smul c,
     fun ω t ↦ (hV.memLp ω t).const_smul c⟩
 
@@ -171,13 +177,10 @@ theorem const_mul_control (hV : IsControlIntegrable 𝓕 A V) {c : ℝ} (hc : 0 
     rw [stieltjesMeasureOfMono_const_mul hc, Measure.restrict_smul, lintegral_smul_measure]
     exact ENNReal.mul_ne_top ENNReal.ofReal_ne_top (hV.lintegral_ne_top ω t)
 
-section CompactIccSpace
-
-variable [CompactIccSpace ι]
-
 /-- A process integrable with respect to `A₁` and to `A₂`, two processes with monotone
 right-continuous paths, is integrable with respect to `A₁ + A₂`. -/
-theorem add_control (hV₁ : IsControlIntegrable 𝓕 A₁ V) (hV₂ : IsControlIntegrable 𝓕 A₂ V)
+theorem add_control [CompactIccSpace ι]
+    (hV₁ : IsControlIntegrable 𝓕 A₁ V) (hV₂ : IsControlIntegrable 𝓕 A₂ V)
     (hA₁ : ∀ ω, Monotone (A₁ · ω)) (hA₁_rc : ∀ ω, IsRightContinuous (A₁ · ω))
     (hA₂ : ∀ ω, Monotone (A₂ · ω)) (hA₂_rc : ∀ ω, IsRightContinuous (A₂ · ω)) :
     IsControlIntegrable 𝓕 (A₁ + A₂) V where
@@ -189,46 +192,48 @@ theorem add_control (hV₁ : IsControlIntegrable 𝓕 A₁ V) (hV₂ : IsControl
     rw [h, Measure.restrict_add, lintegral_add_measure]
     exact ENNReal.add_ne_top.2 ⟨hV₁.lintegral_ne_top ω t, hV₂.lintegral_ne_top ω t⟩
 
+end IsControlIntegrable
+
 /-! ### Bounded processes -/
 
 /-- A predictable process whose paths are bounded on each interval `[⊥, t]` is integrable with
 respect to every process. -/
-theorem of_bddAbove (hV : IsStronglyPredictable 𝓕 V)
-    (h : ∀ ω t, BddAbove ((fun s ↦ ‖V s ω‖) '' Iic t)) : IsControlIntegrable 𝓕 A V := by
+theorem _root_.MeasureTheory.IsStronglyPredictable.isControlIntegrable_of_bddAbove
+    (hV : IsStronglyPredictable 𝓕 V) (h : ∀ ω t, BddAbove ((fun s ↦ ‖V s ω‖) '' Iic t)) :
+    IsControlIntegrable 𝓕 A V := by
   refine isControlIntegrable_iff_memLp.2 ⟨hV, fun ω t ↦ ?_⟩
   obtain ⟨C, hC⟩ := h ω t
-  have : IsFiniteMeasure ((stieltjesMeasureOfMono (A · ω)).restrict (Ioc ⊥ t)) :=
-    isFiniteMeasure_restrict.2 measure_Ioc_lt_top.ne
+  have : IsFiniteMeasure ((stieltjesMeasureOfMono (A · ω)).restrict (Ioc ⊥ t)) := by
+    rw [isFiniteMeasure_restrict]
+    by_cases hA : Monotone (A · ω) ∧ IsRightContinuous (A · ω)
+    · rw [hA.1.stieltjesMeasureOfMono_eq_toMeasure hA.2]
+      exact ((StieltjesFunction.toMeasure_Ioc_le _ _ _).trans_lt ENNReal.ofReal_lt_top).ne
+    · simp [stieltjesMeasureOfMono_of_not hA]
   exact .of_bound hV.stronglyMeasurable_path.aestronglyMeasurable C <|
-    (ae_restrict_iff' measurableSet_Ioc).2 <| .of_forall fun s hs ↦ hC (mem_image_of_mem _ hs.2)
+    ae_restrict_of_forall_mem measurableSet_Ioc fun s hs ↦ hC (mem_image_of_mem _ hs.2)
 
 /-- A bounded predictable process is integrable with respect to every process. -/
-theorem of_bound (hV : IsStronglyPredictable 𝓕 V) {C : ℝ} (hC : ∀ t ω, ‖V t ω‖ ≤ C) :
+theorem _root_.MeasureTheory.IsStronglyPredictable.isControlIntegrable_of_bound
+    (hV : IsStronglyPredictable 𝓕 V) {C : ℝ} (hC : ∀ t ω, ‖V t ω‖ ≤ C) :
     IsControlIntegrable 𝓕 A V :=
-  of_bddAbove hV fun ω _ ↦ ⟨C, forall_mem_image.2 fun s _ ↦ hC s ω⟩
-
-/-- A constant process is integrable with respect to every process. -/
-theorem const (c : E) : IsControlIntegrable 𝓕 A fun _ _ ↦ c :=
-  of_bound (isStronglyPredictable_const 𝓕 c) fun _ _ ↦ le_rfl
-
-end CompactIccSpace
+  hV.isControlIntegrable_of_bddAbove fun ω _ ↦ ⟨C, forall_mem_image.2 fun s _ ↦ hC s ω⟩
 
 /-- If the intervals `[⊥, t]` are finite, for instance on `ℕ`, then every predictable process is
 integrable with respect to every process. -/
-theorem of_locallyFiniteOrderBot [LocallyFiniteOrderBot ι] (hV : IsStronglyPredictable 𝓕 V) :
-    IsControlIntegrable 𝓕 A V :=
-  have : CompactIccSpace ι :=
-    ⟨fun {_ b} ↦ ((finite_Iic b).subset Icc_subset_Iic_self).isCompact⟩
-  of_bddAbove hV fun _ t ↦ ((finite_Iic t).image _).bddAbove
+theorem _root_.MeasureTheory.IsStronglyPredictable.isControlIntegrable_of_locallyFiniteOrderBot
+    [LocallyFiniteOrderBot ι] (hV : IsStronglyPredictable 𝓕 V) : IsControlIntegrable 𝓕 A V :=
+  hV.isControlIntegrable_of_bddAbove fun _ t ↦ ((finite_Iic t).image _).bddAbove
 
-end IsControlIntegrable
+/-- A constant process is integrable with respect to every process. -/
+theorem IsControlIntegrable.const (c : E) : IsControlIntegrable 𝓕 A fun _ _ ↦ c :=
+  (isStronglyPredictable_const 𝓕 c).isControlIntegrable_of_bound fun _ _ ↦ le_rfl
 
-variable [CompactIccSpace ι] [NormedSpace ℝ E]
+variable [NormedSpace ℝ E]
 
 /-- A simple process is integrable with respect to every process. -/
 theorem SimpleProcess.isControlIntegrable (W : SimpleProcess E 𝓕) : IsControlIntegrable 𝓕 A W :=
   let ⟨_, hC⟩ := W.exists_norm_coe_le
-  .of_bound W.isStronglyPredictable hC
+  W.isStronglyPredictable.isControlIntegrable_of_bound hC
 
 /-- **Monotone class principle for the processes integrable with respect to `A`**: a property of
 processes which holds for simple processes, is stable under sums of processes integrable with
@@ -238,8 +243,8 @@ by a real process integrable with respect to `A`, holds for every process integr
 
 See `MeasureTheory.IsStronglyPredictable.induction_of_norm_le` for the principle for bounded
 predictable processes. -/
-theorem IsControlIntegrable.induction [(atTop : Filter ι).IsCountablyGenerated]
-    {motive : (ι → Ω → E) → Prop} (simple : ∀ W : SimpleProcess E 𝓕, motive W)
+theorem IsControlIntegrable.induction {motive : (ι → Ω → E) → Prop}
+    (simple : ∀ W : SimpleProcess E 𝓕, motive W)
     (add : ∀ ⦃V W : ι → Ω → E⦄, IsControlIntegrable 𝓕 A V → IsControlIntegrable 𝓕 A W →
       motive V → motive W → motive (V + W))
     (lim : ∀ ⦃W : ℕ → ι → Ω → E⦄ ⦃V : ι → Ω → E⦄ ⦃Φ : ι → Ω → ℝ⦄,
@@ -249,7 +254,8 @@ theorem IsControlIntegrable.induction [(atTop : Filter ι).IsCountablyGenerated]
     (hV : IsControlIntegrable 𝓕 A V) : motive V := by
   obtain ⟨W, hW, -, hW_le, hWV, h_lim⟩ := hV.isStronglyPredictable.exists_seq_tendsto_norm_le
   exact lim hW hV.norm hWV h_lim fun n ↦ (hW n).induction_of_norm_le simple
-    (fun _ _ h₁ h₂ ⟨_, hC₁⟩ ⟨_, hC₂⟩ ↦ add (.of_bound h₁ hC₁) (.of_bound h₂ hC₂))
+    (fun _ _ h₁ h₂ ⟨_, hC₁⟩ ⟨_, hC₂⟩ ↦ add (h₁.isControlIntegrable_of_bound hC₁)
+      (h₂.isControlIntegrable_of_bound hC₂))
     (fun _ _ C h hC ↦ lim h (.const C) hC) (hW_le n)
 
 end TauCeti

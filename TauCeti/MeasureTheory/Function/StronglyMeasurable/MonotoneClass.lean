@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.StronglyMeasurable.Basic
-public import Mathlib.MeasureTheory.PiSystem
 import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
-import Mathlib.Order.Filter.IndicatorFunction
 
 /-!
 # A monotone class theorem for bounded strongly measurable functions
@@ -21,9 +19,9 @@ bounded strongly measurable function
 (`MeasureTheory.StronglyMeasurable.induction_of_norm_le_of_isPiSystem`).
 
 Compared with `MeasureTheory.StronglyMeasurable.induction`, the property only has to be checked on
-the indicators of the sets of a generating π-system, and the limits are bounded. The second point
-is what makes the principle apply to properties which pass to the limit by a dominated convergence
-theorem, for instance the equality of two integrals.
+the constants and on the indicators `1_s c` of the sets `s` of a generating π-system, and the
+limits are bounded. The second point is what makes the principle apply to properties which pass to
+the limit by a dominated convergence theorem, for instance the equality of two integrals.
 
 ## Provenance
 
@@ -62,10 +60,7 @@ private theorem induction_indicator_of_isPiSystem {𝒞 : Set (Set α)}
   | empty => simpa only [indicator_empty] using const 0
   | basic s hs => exact indicator s hs c
   | compl s hs ih =>
-    have h_eq : sᶜ.indicator (fun _ ↦ c) = (fun _ ↦ c) + s.indicator fun _ ↦ -c := by
-      ext x
-      by_cases h : x ∈ s <;> simp [h]
-    rw [h_eq]
+    rw [indicator_compl', ← indicator_neg']
     exact add stronglyMeasurable_const (hmeas hs _) ⟨‖c‖, fun _ ↦ le_rfl⟩ (hbdd s _) (const c)
       (ih _)
   | iUnion f hf_disj hf ih =>
@@ -99,19 +94,17 @@ theorem induction_of_norm_le_of_isPiSystem {𝒞 : Set (Set α)}
       (∀ n x, ‖f n x‖ ≤ C) → (∀ x, Tendsto (f · x) atTop (𝓝 (g x))) →
       (∀ n, motive (f n)) → motive g)
     {f : α → E} (hf : StronglyMeasurable f) {C : ℝ} (hC : ∀ x, ‖f x‖ ≤ C) : motive f := by
-  -- truncate a sequence of simple functions converging to `f`
-  let s (n : ℕ) : SimpleFunc α E := (hf.approx n).map fun y ↦ if ‖y‖ < |C| + 1 then y else 0
-  have hs_le (n : ℕ) (x : α) : ‖s n x‖ ≤ |C| + 1 := by
-    simp only [s, SimpleFunc.map_apply]
-    split_ifs with h
-    · exact h.le
-    · rw [norm_zero]
-      positivity
-  have hs_lim (x : α) : Tendsto (s · x) atTop (𝓝 (f x)) := by
-    have hx : ‖f x‖ < |C| + 1 := ((hC x).trans (le_abs_self C)).trans_lt (lt_add_one _)
-    refine (hf.tendsto_approx x).congr' ?_
-    filter_upwards [(hf.tendsto_approx x).norm.eventually_lt_const hx] with n hn
-    simp only [s, SimpleFunc.map_apply, ite_eq_left hn]
+  -- approximate `f` by simple functions with values in the range of `f` and `0`
+  obtain ⟨s, hs_le, hs_lim⟩ : ∃ s : ℕ → SimpleFunc α E,
+      (∀ n x, ‖s n x‖ ≤ C + C) ∧ ∀ x, Tendsto (s · x) atTop (𝓝 (f x)) := by
+    borelize E
+    have := hf.separableSpace_range_union_singleton (b := 0)
+    have h0 : (0 : E) ∈ range f ∪ {0} := by simp
+    exact ⟨SimpleFunc.approxOn f hf.measurable _ 0 h0,
+      fun n x ↦ (SimpleFunc.norm_approxOn_zero_le hf.measurable h0 x n).trans
+        (add_le_add (hC x) (hC x)),
+      fun x ↦ SimpleFunc.tendsto_approxOn hf.measurable h0
+        (subset_closure (.inl (mem_range_self x)))⟩
   refine lim (fun n ↦ (s n).stronglyMeasurable) hs_le hs_lim fun n ↦ ?_
   induction s n using SimpleFunc.induction with
   | const c ht =>
@@ -119,6 +112,7 @@ theorem induction_of_norm_le_of_isPiSystem {𝒞 : Set (Set α)}
       FunLike.coe_zero, piecewise_eq_indicator] using!
       induction_indicator_of_isPiSystem hgen hpi const indicator add lim ht c
   | add _ hf hg =>
+    rw [FunLike.coe_add]
     exact add (SimpleFunc.stronglyMeasurable _) (SimpleFunc.stronglyMeasurable _)
       (SimpleFunc.exists_forall_norm_le _) (SimpleFunc.exists_forall_norm_le _) hf hg
 

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Process.SimpleProcess.Basic
-import Mathlib.Order.Filter.IndicatorFunction
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.MonotoneClass
 import TauCeti.Probability.Process.SimpleProcess.Density
 
@@ -70,12 +69,17 @@ theorem induction_of_norm_le {motive : (ι → Ω → E) → Prop}
     obtain ⟨W, hW⟩ := h
     rw [← hW, curry_uncurry]
     exact simple W
+  have h_curry {f : ι × Ω → E} (hf : StronglyMeasurable[𝓕.predictable] f) :
+      IsStronglyPredictable 𝓕 (curry f) :=
+    .of_stronglyMeasurable_uncurry (by rwa [uncurry_curry])
   refine hV.stronglyMeasurable_uncurry.induction_of_norm_le_of_isPiSystem
     (motive := fun f ↦ motive (curry f)) 𝓕.predictable_eq_generateFrom_elementarySets
     𝓕.isPiSystem_elementarySets (fun c ↦ ?_)
     (fun S hS c ↦ h_simple (SimpleProcess.exists_eq_indicator_of_mem_elementarySets hS c))
-    (fun f g hf hg ⟨C, hC⟩ ⟨D, hD⟩ ↦ add hf hg ⟨C, fun t ω ↦ hC (t, ω)⟩ ⟨D, fun t ω ↦ hD (t, ω)⟩)
-    (fun f g C hf hC h_lim ↦ lim hf (fun n t ω ↦ hC n (t, ω)) fun t ω ↦ h_lim (t, ω))
+    (fun f g hf hg ⟨C, hC⟩ ⟨D, hD⟩ ↦ add (h_curry hf) (h_curry hg) ⟨C, fun t ω ↦ hC (t, ω)⟩
+      ⟨D, fun t ω ↦ hD (t, ω)⟩)
+    (fun f g C hf hC h_lim ↦ lim (fun n ↦ h_curry (hf n)) (fun n t ω ↦ hC n (t, ω))
+      fun t ω ↦ h_lim (t, ω))
     fun p ↦ hC p.1 p.2
   -- a constant process is the limit of its products by the indicators of finite unions of
   -- elementary predictable sets
