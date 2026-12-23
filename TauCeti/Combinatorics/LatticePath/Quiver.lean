@@ -15,7 +15,6 @@ import Mathlib.Data.Set.Finite.Basic
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Data.List.ChainOfFn
 import TauCeti.Combinatorics.LatticePath.Crossing
-import TauCeti.Combinatorics.Network.Walk
 import TauCeti.Combinatorics.Quiver.BoundedPaths
 import TauCeti.Combinatorics.Quiver.CyclicLabeling
 import TauCeti.Combinatorics.Quiver.Vertices
@@ -401,7 +400,7 @@ theorem _root_.Quiver.Path.toLatticePath_injective :
   have hpv := p.vertices_length
   have hqv := q.vertices_length
   have hpq : p.vertices = q.vertices := List.ext_getElem (by omega) fun k hkp hkq ↦ ?_
-  · exact ArrowWalk.vertices_injective (Q := fun a b : LatticeQuiver ↦ a ⟶ b) hpq
+  · exact Path.vertices_injective hpq
   refine equivProd.injective ?_
   have ht : u.x + u.y + k ∈ Set.Icc (u.x + u.y) (v.x + v.y) := ⟨by omega, by omega⟩
   rw [← p.toLatticePath_vertex k hkp ⟨_, ht⟩ rfl, h, q.toLatticePath_vertex k hkq ⟨_, ht⟩ rfl]
@@ -431,16 +430,18 @@ theorem LatticePath.exists_toLatticePath_eq (p : LatticePath (u.x + u.y) (v.x + 
     rw [Equiv.symm_apply_eq, ← hf, ← p.vertex_right ⟨hle, le_rfl⟩]
     congr 2
     simp [hle]
-  obtain ⟨q, hq⟩ := ArrowWalk.exists_vertices_eq_of_isChain (Q := fun a b : LatticeQuiver ↦ a ⟶ b)
-    hchain (s := u) (t := v) (by simp [List.ofFn_succ, hf0])
-    (by rw [List.getLast?_eq_some_getLast (by simp), List.getLast_ofFn_succ, hfl])
-  have hq' : q.vertices = List.ofFn f := hq
+  have hcons : List.ofFn f = u :: List.ofFn fun i ↦ f i.succ := by rw [List.ofFn_succ, hf0]
+  obtain ⟨w, q, hq⟩ := Path.exists_vertices_eq_of_isChain (hcons ▸ hchain)
+  rw [← hcons] at hq
+  obtain rfl : w = v := by
+    rw [← q.vertices_getLast, ← hfl]
+    simp only [hq, List.getLast_ofFn_succ]
   refine ⟨q, LatticePath.ext (funext fun t ↦ ?_)⟩
   have ht₁ := t.property.1
   have ht₂ := t.property.2
-  rw [q.toLatticePath_vertex (t - (u.x + u.y)).toNat (by simp only [hq', List.length_ofFn]; omega) t
+  rw [q.toLatticePath_vertex (t - (u.x + u.y)).toNat (by simp only [hq, List.length_ofFn]; omega) t
     (by omega)]
-  simp only [hq', List.getElem_ofFn, f, Equiv.apply_symm_apply]
+  simp only [hq, List.getElem_ofFn, f, Equiv.apply_symm_apply]
   congr 1
   exact Subtype.ext (by dsimp only; omega)
 
@@ -471,6 +472,7 @@ theorem mem_vertices_iff_exists_latticePathEquiv_vertex (u v : LatticeQuiver) {a
     (ha : u.x + u.y = a) (hb : v.x + v.y = b) (p : Path u v) {w : LatticeQuiver} :
     w ∈ p.vertices ↔ ∃ t, (latticePathEquiv u v ha hb p).val.vertex t = equivProd w := by
   subst ha hb
+  rw [coe_latticePathEquiv_apply]
   exact p.mem_vertices_iff_exists_toLatticePath_vertex
 
 /-- **Crossing lattice paths meet.** A path `p` of the lattice quiver that starts weakly

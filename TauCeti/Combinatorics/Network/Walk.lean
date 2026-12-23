@@ -302,11 +302,8 @@ theorem exists_vertices_eq_of_isChain {l : List V} (hl : l.IsChain fun v w ↦ N
 /-- When at most one arrow runs from any vertex to any other, a walk is determined by its
 vertices. -/
 theorem vertices_injective [∀ v w, Subsingleton (Q v w)] {s t : V} :
-    Function.Injective (vertices : ArrowWalk Q s t → List V) := by
-  intro p q h
-  have h' := congrArg List.reverse h
-  rw [reverse_vertices, reverse_vertices] at h'
-  exact @Quiver.Path.toList_injective V ⟨Q⟩ _ s t p q (List.cons_injective h')
+    Function.Injective (vertices : ArrowWalk Q s t → List V) :=
+  @Quiver.Path.vertices_injective V ⟨Q⟩ _ s t
 
 /-- Let `T` be a set of arrows such that no arrow of `T` ends at `s` and at most one arrow of `T`
 ends at each vertex. Then two walks from `s` to `v` whose arrows all lie in `T` are equal. -/

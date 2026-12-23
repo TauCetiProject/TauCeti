@@ -7,9 +7,10 @@ module
 
 public import TauCeti.Combinatorics.LatticePath.Quiver
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Complete.Interval
-import TauCeti.Combinatorics.Network.Walk
+import TauCeti.Combinatorics.Quiver.CyclicLabeling
 import TauCeti.Combinatorics.Quiver.Path.Weight
 import TauCeti.Combinatorics.Quiver.Prefunctor
+import TauCeti.Combinatorics.Quiver.Vertices
 
 /-!
 # Lattice paths with right and down steps
@@ -26,7 +27,9 @@ between the reflected endpoints, with the reflected vertices
 (`TauCeti.RightDownGrid.latticePathEquiv`,
 `TauCeti.RightDownGrid.mem_vertices_iff_exists_latticePathEquiv_vertex`). In particular there are
 finitely many paths from `u` to `v`, and their number is a binomial coefficient
-(`TauCeti.RightDownGrid.card_path`).
+(`TauCeti.RightDownGrid.card_path`). A path from `u` to `v` exists exactly when `v` is weakly to the
+right of and below `u` (`TauCeti.RightDownGrid.nonempty_path_iff`), and its length is the difference
+of the levels `x - y` of its endpoints (`TauCeti.RightDownGrid.level_eq_add_length`).
 
 Give a right step at height `j` the weight `x_j` and a down step the weight `1`
 (`TauCeti.RightDownGrid.stepWeight`). The weight of a path is then the product of the `x_k` over the
@@ -99,7 +102,7 @@ theorem reflect_injective : Function.Injective reflect := fun u v h ↦ by
   exact RightDownGrid.ext (by omega) (by omega)
 
 /-- The level `x - y` of a point, the sum of the coordinates of its reflection. Every step raises
-it by one. -/
+it by one (see `TauCeti.RightDownGrid.level_eq_add_length`). -/
 def level (u : RightDownGrid) : ℤ := u.x - u.y
 
 /-- The level of `(x, y)` is `x - y`. -/
@@ -132,14 +135,20 @@ instance (u v : RightDownGrid) : Subsingleton (u ⟶ v) :=
 
 variable {u v : RightDownGrid}
 
+/-- The length of a path is the difference of the levels of its endpoints. -/
+theorem level_eq_add_length (p : Path u v) : v.level = u.level + p.length :=
+  p.eq_add_length_of_forall_arrow (c := level) fun _ _ e ↦ by
+    have := (nonempty_hom_iff _ _).1 ⟨e⟩
+    simp only [level_def]
+    omega
+
 /-- The reflection is injective on the paths between two points. -/
 private theorem mapPath_toLatticeQuiver_injective :
     Function.Injective (toLatticeQuiver.mapPath : Path u v → _) := by
   intro p q h
   have hv := congrArg Path.vertices h
   rw [Prefunctor.vertices_mapPath, Prefunctor.vertices_mapPath] at hv
-  exact ArrowWalk.vertices_injective (Q := fun a b : RightDownGrid ↦ a ⟶ b)
-    (toLatticeQuiver_obj_injective.list_map hv)
+  exact Path.vertices_injective (toLatticeQuiver_obj_injective.list_map hv)
 
 /-- Every path of the lattice quiver between two reflected points is the reflection of a path of the
 grid: since `x` increases and `y` increases along it, its vertices stay in the quadrant `0 ≤ x`,
@@ -199,6 +208,19 @@ theorem mem_vertices_iff_exists_latticePathEquiv_vertex (u v : RightDownGrid) (p
 
 /-- There are only finitely many paths between two points. -/
 instance (u v : RightDownGrid) : Finite (Path u v) := .of_equiv _ (pathEquiv u v).symm
+
+/-- At most one path joins a point to itself: the trivial one. -/
+instance (u : RightDownGrid) : Subsingleton (Path u u) := (pathEquiv u u).subsingleton
+
+/-- There is a path from `u` to `v` exactly when `v` is weakly to the right of and below `u`. -/
+@[simp]
+theorem nonempty_path_iff : Nonempty (Path u v) ↔ u.x ≤ v.x ∧ v.y ≤ u.y := by
+  rw [(pathEquiv u v).nonempty_congr, LatticeQuiver.nonempty_path_iff]
+  simp only [toLatticeQuiver_obj, neg_le_neg_iff, Nat.cast_le]
+
+/-- Along a path the horizontal coordinate increases weakly and the height decreases weakly. -/
+theorem le_of_path (p : Path u v) : u.x ≤ v.x ∧ v.y ≤ u.y :=
+  nonempty_path_iff.1 ⟨p⟩
 
 /-- **The number of paths with right and down steps** from `u` to `v` is the number of lattice paths
 with `v.x - u.x` east and `u.y - v.y` north steps, which is `0` unless both are nonnegative. -/

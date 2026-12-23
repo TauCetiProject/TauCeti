@@ -74,17 +74,23 @@ theorem intervalHsymm_of_lt (m : ℤ) {c d : ℕ} (h : c < d) : intervalHsymm R 
   rw [intervalHsymm, ite_eq_right h.not_ge]
 
 /-- `h(0; c, d)` is `1` if `d ≤ c` and `0` otherwise. -/
+@[simp]
 theorem intervalHsymm_zero (c d : ℕ) :
     intervalHsymm R 0 c d = if d ≤ c then 1 else 0 := by
   simp [intervalHsymm]
 
-/-- Splitting off the lowest variable: `h(n + 1; c, d) = x_d h(n; c, d) + h(n + 1; c, d + 1)` for
-`d ≤ c`, by whether a monomial contains `x_d`. -/
-theorem intervalHsymm_natCast_add_one (n : ℕ) {c d : ℕ} (h : d ≤ c) :
+/-- Splitting off the lowest variable: `h(n + 1; c, d) = x_d h(n; c, d) + h(n + 1; c, d + 1)`,
+by whether a monomial contains `x_d`. -/
+theorem intervalHsymm_natCast_add_one (n c d : ℕ) :
     intervalHsymm R (n + 1) c d =
       X d * intervalHsymm R n c d + intervalHsymm R (n + 1) c (d + 1) := by
+  rcases lt_or_ge c d with h | h
+  · simp [h, h.trans d.lt_succ_self]
   -- Adjoin the variable `x_d` to those of `Icc (d + 1) c`.
   let e := Finset.subtypeInsertEquivOption (t := Finset.Icc (d + 1) c) (x := d) (by simp)
+  -- Under `e`, `none` is the new variable `x_d` and `some` includes the others.
+  have hnone : (e.symm none : ℕ) = d := rfl
+  have hsome : (Subtype.val ∘ e.symm) ∘ some = Subtype.val := rfl
   have he (k : ℕ) : rename Subtype.val (hsymm (Finset.Icc d c) R k) =
       rename (Subtype.val ∘ e.symm) (hsymm (Option (Finset.Icc (d + 1) c)) R k) := by
     rw [← rename_rename, rename_hsymm, Finset.insert_Icc_add_one_left_eq_Icc h]
@@ -98,8 +104,8 @@ theorem intervalHsymm_natCast_add_one (n : ℕ) {c d : ℕ} (h : d ≤ c) :
       rw [intervalHsymm_of_lt _ d.lt_succ_self, hsymm, Finset.univ_eq_empty, Finset.sum_empty,
         map_zero]
   rw [hlast, intervalHsymm_natCast n h, he, ← Nat.cast_add_one, intervalHsymm_natCast _ h, he,
-    hsymm_option_succ, map_add, map_mul, rename_X, rename_rename]
-  rfl
+    hsymm_option_succ, map_add, map_mul, rename_X, rename_rename,
+    Function.comp_apply, hnone, hsome]
 
 /-- **The recursion in the lowest variable**: for every integer `m`,
 `h(m; c, d) = [m = 0 and d = c] + x_d h(m - 1; c, d) + h(m; c, d + 1)`. -/
@@ -111,9 +117,9 @@ theorem intervalHsymm_eq_ite_add (m : ℤ) (c d : ℕ) :
   rcases lt_trichotomy m 0 with hm | rfl | hm
   · simp [hm, hm.ne, show m - 1 < 0 by omega]
   · rcases h.lt_or_eq with h | rfl
-    · simp [intervalHsymm_zero, h.le, h.ne, Nat.succ_le_of_lt h]
-    · simp [intervalHsymm_zero]
+    · simp [h.le, h.ne, Nat.succ_le_of_lt h]
+    · simp
   · obtain ⟨n, rfl⟩ : ∃ n : ℕ, m = n + 1 := ⟨(m - 1).toNat, by omega⟩
-    rw [intervalHsymm_natCast_add_one n h, ite_eq_right (by omega), zero_add, add_sub_cancel_right]
+    rw [intervalHsymm_natCast_add_one, ite_eq_right (by omega), zero_add, add_sub_cancel_right]
 
 end TauCeti

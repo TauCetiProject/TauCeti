@@ -18,7 +18,9 @@ list of `p` or of `q`, since the common meeting vertex ends `p` and starts `q`; 
 vertex lies on `p.comp q` (`Quiver.Path.junction_mem_vertices_comp`). Concatenating
 the arrows between consecutive entries of a list of vertices builds a path with that vertex list
 (`Quiver.Path.exists_vertices_eq_of_isChain`), and conversely consecutive vertices of a path are
-joined by an arrow (`Quiver.Path.isChain_vertices`). Reversing a path reverses its vertex list.
+joined by an arrow (`Quiver.Path.isChain_vertices`). When there is at most one arrow between any two
+vertices, a path is determined by its vertex list (`Quiver.Path.vertices_injective`). Reversing a
+path reverses its vertex list.
 
 A path without repeated vertices splits in at most one way through a given vertex
 (`Quiver.Path.comp_inj_of_nodup`), and its two pieces share only that vertex
@@ -88,6 +90,23 @@ theorem isChain_vertices {a b : V} (p : Path a b) :
       Option.mem_some_iff] at hx
     rw [List.head?_singleton, Option.mem_some_iff] at hy
     exact hx ▸ hy ▸ ⟨e⟩
+
+/-- When there is at most one arrow from any vertex to any other, a path is determined by its
+vertices. -/
+theorem vertices_injective [∀ x y : V, Subsingleton (x ⟶ y)] {a b : V} :
+    Function.Injective (vertices : Path a b → List V) := by
+  intro p q h
+  induction p with
+  | nil => exact (length_eq_zero_iff q).1 (by simpa using (congrArg List.length h).symm) |>.symm
+  | @cons c d p e ih =>
+    cases q with
+    | nil => simpa using congrArg List.length h
+    | @cons c' _ q f =>
+      rw [vertices_cons, vertices_cons, List.concat_inj_left] at h
+      obtain rfl : c = c' := by
+        rw [← p.vertices_getLast, ← q.vertices_getLast]
+        simp only [h]
+      rw [ih h, Subsingleton.elim e f]
 
 /-- A relation holds on consecutive vertices of a concatenation exactly when
 it holds on consecutive vertices of each constituent path.
