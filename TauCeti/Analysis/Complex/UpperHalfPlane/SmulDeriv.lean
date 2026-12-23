@@ -108,6 +108,13 @@ theorem normSq_denom_eq_one_of_smul_eq_self {g : SL(2, ℝ)} {z : ℍ} (hz : g �
   rw [Units.val_one, abs_one, one_mul, eq_div_iff hne] at him
   exact mul_left_cancel₀ z.im_ne_zero (by rw [him, mul_one])
 
+/-- The automorphy denominator has norm one at a fixed point. -/
+theorem norm_denom_eq_one_of_smul_eq_self {g : SL(2, ℝ)} {z : ℍ} (hz : g • z = z) :
+    ‖denom (mapGL ℝ g) (z : ℂ)‖ = 1 := by
+  have h := normSq_denom_eq_one_of_smul_eq_self hz
+  rw [Complex.normSq_eq_norm_sq] at h
+  exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).mp h
+
 open scoped ComplexConjugate in
 /-- At a fixed point the automorphy factor is unimodular
 (`Matrix.SpecialLinearGroup.normSq_denom_eq_one_of_smul_eq_self`), so its conjugate is its

@@ -108,15 +108,17 @@ lemma σ_eq_refl_of_det_pos {g : GL (Fin 2) ℝ}
     (hg : 0 < (g : Matrix (Fin 2) (Fin 2) ℝ).det) : σ g = ContinuousAlgEquiv.refl ℝ ℂ :=
   ite_eq_left (by rwa [Matrix.GeneralLinearGroup.val_det_apply])
 
+/-- The real scalar extension of a real special linear matrix is its general linear image. -/
+theorem _root_.Matrix.SpecialLinearGroup.mapGL_real_eq_toGL (g : SL(2, ℝ)) :
+    Matrix.SpecialLinearGroup.mapGL ℝ g = Matrix.SpecialLinearGroup.toGL g := by
+  ext i j
+  simp [Matrix.SpecialLinearGroup.mapGL_coe_matrix]
+
 /-- The `SL(2, ℝ)`-action on `ℍ` is the `GL(2, ℝ)`-action of the underlying matrix. -/
 @[simp]
 theorem _root_.Matrix.SpecialLinearGroup.toGL_smul (g : SL(2, ℝ)) (τ : ℍ) :
     Matrix.SpecialLinearGroup.toGL g • τ = g • τ := by
-  -- the action is `MulAction.compHom` along `mapGL ℝ`, and `algebraMap ℝ ℝ` is the identity
-  have h : Matrix.SpecialLinearGroup.mapGL ℝ g = Matrix.SpecialLinearGroup.toGL g := by
-    ext i j
-    simp [Matrix.SpecialLinearGroup.mapGL_coe_matrix]
-  rw [MulAction.compHom_smul_def, h]
+  rw [MulAction.compHom_smul_def, Matrix.SpecialLinearGroup.mapGL_real_eq_toGL]
 
 /-- The `SL(2, R)`-action on `ℍ` is the `GL(2, ℝ)`-action of its image under
 `Matrix.SpecialLinearGroup.mapGL`. -/
