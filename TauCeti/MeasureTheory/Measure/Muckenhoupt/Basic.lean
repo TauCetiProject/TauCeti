@@ -243,6 +243,15 @@ theorem IsMuckenhouptA1.ae_uncenteredMaximalFunction_le (hw : μ.IsMuckenhouptA1
     ∀ᵐ x ∂μ, uncenteredMaximalFunction μ w x ≤ μ.muckenhouptA1Const w * w x :=
   (muckenhouptA1Const_le_iff hw.ae_pos hw.ae_lt_top).1 le_rfl
 
+/-- The classical ball form of the `A₁` condition: if `w ∈ A₁`, then on every open ball `B` the
+average of `w` satisfies `⨍⁻_B w dμ ≤ [w]_{A₁} * w z` for a.e. `z ∈ B`. -/
+theorem IsMuckenhouptA1.ae_restrict_setLAverage_le (hw : μ.IsMuckenhouptA1 w) (x : X) (r : ℝ) :
+    ∀ᵐ z ∂μ.restrict (ball x r), ⨍⁻ y in ball x r, w y ∂μ ≤ μ.muckenhouptA1Const w * w z :=
+  (ae_restrict_iff₀ (nullMeasurableSet_le aemeasurable_const
+    (hw.aemeasurable.restrict.const_mul _))).2 <|
+      hw.ae_uncenteredMaximalFunction_le.mono fun _ hz hzb ↦
+        (setLAverage_le_uncenteredMaximalFunction μ w hzb).trans hz
+
 /-- Every `A₁` weight has finite integral on every open ball. -/
 theorem IsMuckenhouptA1.setLIntegral_ball_lt_top (hw : μ.IsMuckenhouptA1 w) (x : X) (r : ℝ) :
     ∫⁻ z in ball x r, w z ∂μ < ∞ := by
@@ -264,19 +273,13 @@ theorem IsMuckenhouptA1.measure_mul_setLAverage_le
     (μ.withDensity w) (ball x r) * ⨍⁻ z in ball x r, g z ∂μ ≤
       μ.muckenhouptA1Const w * ∫⁻ z in ball x r, g z * w z ∂μ := by
   have hfin := (hw.measure_ball_lt_top x r).ne
-  have hae : ∀ᵐ z ∂μ.restrict (ball x r),
-      ⨍⁻ y in ball x r, w y ∂μ ≤ μ.muckenhouptA1Const w * w z :=
-    (ae_restrict_iff₀ (nullMeasurableSet_le aemeasurable_const
-      (hw.aemeasurable.restrict.const_mul _))).2 <|
-      hw.ae_uncenteredMaximalFunction_le.mono fun z hz hzb ↦
-        (setLAverage_le_uncenteredMaximalFunction μ w hzb).trans hz
   calc (μ.withDensity w) (ball x r) * ⨍⁻ z in ball x r, g z ∂μ
       = (⨍⁻ z in ball x r, w z ∂μ) * ∫⁻ z in ball x r, g z ∂μ := by
         rw [withDensity_apply_of_ne_top w hfin, ← measure_mul_setLAverage w hfin,
           mul_assoc, mul_left_comm, measure_mul_setLAverage g hfin]
     _ ≤ ∫⁻ z in ball x r, (⨍⁻ y in ball x r, w y ∂μ) * g z ∂μ := lintegral_const_mul_le _ _
     _ ≤ ∫⁻ z in ball x r, μ.muckenhouptA1Const w * (g z * w z) ∂μ := by
-        refine lintegral_mono_ae (hae.mono fun z hz ↦ ?_)
+        refine lintegral_mono_ae ((hw.ae_restrict_setLAverage_le x r).mono fun z hz ↦ ?_)
         calc (⨍⁻ y in ball x r, w y ∂μ) * g z
             ≤ (μ.muckenhouptA1Const w * w z) * g z := by gcongr
           _ = μ.muckenhouptA1Const w * (g z * w z) := by ring
@@ -334,11 +337,7 @@ theorem IsMuckenhouptA1.setLAverage_mul_rpow_le_ball (hv : μ.IsMuckenhouptA1 v)
   rcases eq_or_ne (μ (ball x r)) 0 with h0 | h0
   · simp [restrict_eq_zero.2 h0]
   set a := ⨍⁻ z in ball x r, v z ∂μ; set C := μ.muckenhouptA1Const v
-  have hB : ∀ᵐ z ∂(μ.restrict (ball x r)), a ≤ C * v z := by
-    refine (ae_restrict_iff₀ (nullMeasurableSet_le aemeasurable_const
-      (aemeasurable_const.mul hv.aemeasurable.restrict))).2 ?_
-    filter_upwards [hv.ae_uncenteredMaximalFunction_le] with z hMz hz
-    exact (setLAverage_le_uncenteredMaximalFunction μ v hz).trans hMz
+  have hB : ∀ᵐ z ∂(μ.restrict (ball x r)), a ≤ C * v z := hv.ae_restrict_setLAverage_le x r
   have hC0 : C ≠ 0 := by
     have : (ae (μ.restrict (ball x r))).NeBot := ae_neBot.2 (by simp [h0])
     obtain ⟨z, hz⟩ := hB.exists; intro hCz; rw [hCz, zero_mul] at hz
