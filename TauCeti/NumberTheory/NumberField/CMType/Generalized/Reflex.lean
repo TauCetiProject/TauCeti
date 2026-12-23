@@ -68,9 +68,6 @@ derived from the ones here.
 * `TauCeti.GeneralizedCMType.reflexField_eq_fieldRange_of_forall_eq_or_eq_star`: the reflex
   fields of the generalized CM types of an imaginary quadratic field.
 
-The definitions and the Dedekind-independence argument adapt those first written for CM types in
-`TauCeti.NumberTheory.NumberField.CMType.Reflex.Basic`, with coefficients in place of membership.
-
 ## References
 
 * Y. Liu, Y. Tian, L. Xiao, W. Zhang, X. Zhu, *On the Beilinson–Bloch–Kato conjecture for
@@ -143,8 +140,7 @@ theorem mem_fixingSubgroup_reflexField_iff (Ψ : GeneralizedCMType E N) (σ : �
   -- Composition with `σ` permutes the embeddings.
   let e := RingAut.toPermRingHom E ℂ σ.toRingEquiv
   have he (φ : E →+* ℂ) : e φ = (σ : ℂ →+* ℂ).comp φ := by
-    rw [RingAut.toPermRingHom_apply]
-    rfl
+    rw [RingAut.toPermRingHom_apply, RingEquiv.toRingHom_eq_coe, AlgEquiv.toRingEquiv_toRingHom]
   -- Applying `σ` to a type trace moves the coefficient of `τ` to `σ ∘ τ`.
   have key (a : E) : σ (Ψ.typeTrace a) = ∑ ψ : E →+* ℂ, (Ψ (e.symm ψ) : ℂ) * ψ a := by
     rw [← RingHom.coe_coe σ, apply_typeTrace]
@@ -292,7 +288,7 @@ theorem finiteDimensional_reflexField (Ψ : GeneralizedCMType E N) :
   rw [typeTrace_eq_sum]
   refine IsIntegral.sum _ fun τ _ ↦ IsIntegral.mul ?_
     ((Algebra.IsIntegral.isIntegral (R := ℚ) a).map τ.toRatAlgHom)
-  simpa using isIntegral_algebraMap (R := ℚ) (A := ℂ) (x := (Ψ τ : ℚ))
+  exact isIntegral_natCast _
 
 /-- The reflex field of a generalized CM type on a finite-dimensional `ℚ`-algebra is a number
 field. -/

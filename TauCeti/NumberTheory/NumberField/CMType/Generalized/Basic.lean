@@ -17,13 +17,15 @@ A **generalized CM type of rank `N`** on a commutative ring `E` is a formal sum
 `Ψ = ∑_τ r_τ τ` of complex embeddings `τ : E →+* ℂ` with natural coefficients, such that the
 coefficients of every conjugate pair add up to `N`: `r_τ + r_{conj ∘ τ} = N`. It is the unitary
 signature of a hermitian space over a CM field `E`: in rank `N`, the hermitian space has
-signature `(r_τ, r_{conj ∘ τ})` at the place below `τ`. A CM type is a generalized CM type of
-rank one, its coefficients being the indicator function of the type
-(`TauCeti.GeneralizedCMType.equivCMType`).
+signature `(r_τ, r_{conj ∘ τ})` at the place below `τ`. When `E` has finitely many complex
+embeddings, a CM type is a generalized CM type of rank one, its coefficients being the indicator
+function of the type (`TauCeti.GeneralizedCMType.equivCMType`).
 
-As for `TauCeti.CMType`, the definition makes sense on any commutative ring, and the group
-`Aut(ℂ)` acts by `(σΨ)(σ ∘ τ) = Ψ(τ)` when it commutes with complex conjugation on the
-embeddings of `E` (`TauCeti.CMType.StarCompCommute`), as on a CM field.
+The definition is stated for any commutative ring `E`, but the coefficients are finitely
+supported, so for `N ≥ 1` a generalized CM type of rank `N` exists only when `E` has finitely
+many complex embeddings. The group `Aut(ℂ)` acts by `(σΨ)(σ ∘ τ) = Ψ(τ)` when it commutes with
+complex conjugation on the embeddings of `E` (`TauCeti.CMType.StarCompCommute`), as on a CM
+field.
 
 For a CM type `Φ` containing an embedding `τ` and `N ≥ 1`, the formal sum `NΦ - τ + conj ∘ τ`,
 with coefficient `N - 1` at `τ`, `1` at `conj ∘ τ`, and `N` or `0` at the other embeddings
