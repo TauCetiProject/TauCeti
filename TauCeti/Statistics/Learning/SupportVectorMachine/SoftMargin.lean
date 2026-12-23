@@ -1,0 +1,349 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.Order.Filter.Extr
+
+-- Proof-only: the orthogonal projection onto the finite-dimensional span of the sample, and
+-- minimizers of continuous functions on compact sets.
+import Mathlib.Analysis.InnerProductSpace.Projection.Basic
+import Mathlib.Analysis.Normed.Module.FiniteDimension
+import Mathlib.Topology.Order.Compact
+
+/-!
+# The soft-margin support vector machine
+
+Let `x : ι → E` be a finite family of points of a real inner product space, with real labels
+`y : ι → ℝ`, and let `m` be the size of the sample. A pair `p = (w, b) : E × ℝ` is the affine
+classifier `z ↦ ⟪w, z⟫ + b`. The soft-margin problem with regularization parameter `λ` minimizes
+the regularized average hinge loss
+`TauCeti.softObjective x y λ (w, b) = λ ‖w‖² + m⁻¹ ∑ i, max(0, 1 - y i * (⟪w, x i⟫ + b))`
+over all pairs (the average is `0` for the empty sample). Equivalently, it minimizes
+`TauCeti.slackObjective λ ((w, b), ξ) = λ ‖w‖² + m⁻¹ ∑ i, ξ i` over the pairs `((w, b), ξ)` with
+slack variables `ξ i ≥ 0` and `1 - ξ i ≤ y i * (⟪w, x i⟫ + b)` (`TauCeti.slackFeasible x y`); at a
+minimizer the slacks are the hinge values.
+
+For `λ > 0` the soft-margin objective has a minimizer, and all its minimizers have the same weight
+vector `w`. The offset `b` need not be unique: in `ℝ`, with `1` labelled `1`, `-1` labelled `-1`
+and `λ = 1`, the minimizers are the pairs `(1 / 2, b)` with `|b| ≤ 1 / 2`.
+
+The existence proof works for an inner product space of any dimension, complete or not. Replacing
+`w` by its orthogonal projection onto the span of the points, a finite-dimensional subspace, keeps
+every value `⟪w, x i⟫` and does not increase `‖w‖`. Comparison with the value at `(0, 0)` bounds
+the norm of `w`, and for a bounded `w` clamping `b` to a bounded interval does not increase any
+hinge value. So the objective attains its infimum on a compact set. Uniqueness of `w` follows
+from the parallelogram law: the hinge loss is convex, and the midpoint of two distinct weight
+vectors of the same norm is shorter.
+
+The kernel machine without offset, `TauCeti.svmObjective`, is treated through its dual in
+`TauCeti.Statistics.Learning.SupportVectorMachine.Basic`; here the offset is present, the labels
+are arbitrary reals and `E` need not be complete.
+
+## Main definitions
+
+* `TauCeti.softObjective x y λ`: the regularized average hinge loss.
+* `TauCeti.slackFeasible x y`: the feasible set of the slack-variable form.
+* `TauCeti.slackObjective λ`: the objective of the slack-variable form.
+
+## Main results
+
+* `TauCeti.isMinOn_slackObjective_iff`: for every real `λ`, a feasible `((w, b), ξ)` minimizes the
+  slack form exactly when `(w, b)` minimizes the soft-margin objective and each `ξ i` is the hinge
+  value `max(0, 1 - y i * (⟪w, x i⟫ + b))`.
+* `TauCeti.exists_isMinOn_softObjective`: for `λ > 0` the soft-margin objective has a minimizer.
+* `TauCeti.fst_eq_of_isMinOn_softObjective`: for `λ > 0` all minimizers share their weight vector.
+* `TauCeti.softObjective_minimizers`: the three statements together.
+
+## References
+
+* S. Shalev-Shwartz and S. Ben-David, *Understanding Machine Learning*, Cambridge University
+  Press, 2014, (15.4)–(15.5) and Claim 15.5, p. 207.
+* M. Mohri, A. Rostamizadeh and A. Talwalkar, *Foundations of Machine Learning*, 2nd ed., MIT
+  Press, 2018, (5.24), p. 88, and the uniqueness remark on p. 90.
+-/
+
+public section
+
+noncomputable section
+
+open Finset Set
+open scoped RealInnerProductSpace
+
+namespace TauCeti
+
+section Seminormed
+
+variable {ι : Type*} {E : Type*} [SeminormedAddCommGroup E]
+
+section Objective
+
+variable [Fintype ι]
+
+/-- The objective `λ ‖w‖² + m⁻¹ ∑ i, ξ i` of the slack-variable form of the soft-margin problem,
+for a sample of size `m`. -/
+def slackObjective (lam : ℝ) (q : (E × ℝ) × (ι → ℝ)) : ℝ :=
+  lam * ‖q.1.1‖ ^ 2 + (Fintype.card ι : ℝ)⁻¹ * ∑ i, q.2 i
+
+/-- Unfolding the objective of the slack-variable form. -/
+theorem slackObjective_def (lam : ℝ) (q : (E × ℝ) × (ι → ℝ)) :
+    slackObjective lam q = lam * ‖q.1.1‖ ^ 2 + (Fintype.card ι : ℝ)⁻¹ * ∑ i, q.2 i :=
+  (rfl)
+
+end Objective
+
+variable [InnerProductSpace ℝ E]
+
+/-- The feasible set of the slack-variable form of the soft-margin problem: the pairs
+`((w, b), ξ)` with `0 ≤ ξ i` and `1 - ξ i ≤ y i * (⟪w, x i⟫ + b)` for every `i`. -/
+def slackFeasible (x : ι → E) (y : ι → ℝ) : Set ((E × ℝ) × (ι → ℝ)) :=
+  {q | ∀ i, 0 ≤ q.2 i ∧ 1 - q.2 i ≤ y i * (⟪q.1.1, x i⟫ + q.1.2)}
+
+/-- Membership in the feasible set of the slack-variable form. -/
+@[simp]
+theorem mem_slackFeasible {x : ι → E} {y : ι → ℝ} {q : (E × ℝ) × (ι → ℝ)} :
+    q ∈ slackFeasible x y ↔ ∀ i, 0 ≤ q.2 i ∧ 1 - q.2 i ≤ y i * (⟪q.1.1, x i⟫ + q.1.2) :=
+  Iff.rfl
+
+/-- The pair `p` together with its hinge values `max(0, 1 - y i * (⟪w, x i⟫ + b))` as slacks is
+feasible for the slack-variable form. -/
+theorem mk_hinge_mem_slackFeasible (x : ι → E) (y : ι → ℝ) (p : E × ℝ) :
+    (p, fun i ↦ max 0 (1 - y i * (⟪p.1, x i⟫ + p.2))) ∈ slackFeasible x y :=
+  fun i ↦ ⟨le_max_left _ _, by linarith [le_max_right 0 (1 - y i * (⟪p.1, x i⟫ + p.2))]⟩
+
+variable [Fintype ι]
+
+/-- The soft-margin objective `λ ‖w‖² + m⁻¹ ∑ i, max(0, 1 - y i * (⟪w, x i⟫ + b))` of the pair
+`p = (w, b)`, for a sample of size `m`: the regularized average hinge loss. For the empty sample
+the average is `0`. -/
+def softObjective (x : ι → E) (y : ι → ℝ) (lam : ℝ) (p : E × ℝ) : ℝ :=
+  lam * ‖p.1‖ ^ 2 + (Fintype.card ι : ℝ)⁻¹ * ∑ i, max 0 (1 - y i * (⟪p.1, x i⟫ + p.2))
+
+/-- Unfolding the soft-margin objective. -/
+theorem softObjective_def (x : ι → E) (y : ι → ℝ) (lam : ℝ) (p : E × ℝ) :
+    softObjective x y lam p =
+      lam * ‖p.1‖ ^ 2 + (Fintype.card ι : ℝ)⁻¹ * ∑ i, max 0 (1 - y i * (⟪p.1, x i⟫ + p.2)) :=
+  (rfl)
+
+/-- The soft-margin objective is continuous. -/
+theorem continuous_softObjective (x : ι → E) (y : ι → ℝ) (lam : ℝ) :
+    Continuous (softObjective x y lam) := by
+  rw [funext (softObjective_def x y lam)]
+  fun_prop
+
+/-- With the hinge values as slacks, the slack form takes the value of the soft-margin
+objective. -/
+@[simp]
+theorem slackObjective_mk_hinge (x : ι → E) (y : ι → ℝ) (lam : ℝ) (p : E × ℝ) :
+    slackObjective lam (p, fun i ↦ max 0 (1 - y i * (⟪p.1, x i⟫ + p.2))) =
+      softObjective x y lam p :=
+  (rfl)
+
+/-- The soft-margin objective is nonnegative for `λ ≥ 0`. -/
+theorem softObjective_nonneg (x : ι → E) (y : ι → ℝ) {lam : ℝ} (hlam : 0 ≤ lam) (p : E × ℝ) :
+    0 ≤ softObjective x y lam p :=
+  add_nonneg (mul_nonneg hlam (sq_nonneg _))
+    (mul_nonneg (inv_nonneg.2 (Nat.cast_nonneg _)) (sum_nonneg fun _ _ ↦ le_max_left _ _))
+
+/-- On the feasible set of the slack form, the slack objective is at least the soft-margin
+objective of the underlying pair: each slack is at least the hinge value. -/
+theorem softObjective_le_slackObjective {x : ι → E} {y : ι → ℝ} (lam : ℝ)
+    {q : (E × ℝ) × (ι → ℝ)} (hq : q ∈ slackFeasible x y) :
+    softObjective x y lam q.1 ≤ slackObjective lam q := by
+  rw [softObjective_def, slackObjective_def, add_le_add_iff_left]
+  refine mul_le_mul_of_nonneg_left (sum_le_sum fun i _ ↦ max_le (hq i).1 ?_)
+    (inv_nonneg.2 (Nat.cast_nonneg _))
+  linarith [(hq i).2]
+
+/-- On the feasible set of the slack form, the slack objective equals the soft-margin objective
+of the underlying pair exactly when every slack is the hinge value. -/
+theorem slackObjective_eq_softObjective_iff {x : ι → E} {y : ι → ℝ} (lam : ℝ)
+    {q : (E × ℝ) × (ι → ℝ)} (hq : q ∈ slackFeasible x y) :
+    slackObjective lam q = softObjective x y lam q.1 ↔
+      ∀ i, q.2 i = max 0 (1 - y i * (⟪q.1.1, x i⟫ + q.1.2)) := by
+  rcases isEmpty_or_nonempty ι with hι | hι
+  · simp [slackObjective_def, softObjective_def]
+  have hle : ∀ i ∈ Finset.univ, 0 ≤ q.2 i - max 0 (1 - y i * (⟪q.1.1, x i⟫ + q.1.2)) := fun i _ ↦
+    sub_nonneg.2 (max_le (hq i).1 (by linarith [(hq i).2]))
+  have hm : (Fintype.card ι : ℝ)⁻¹ ≠ 0 := inv_ne_zero (Nat.cast_ne_zero.2 Fintype.card_ne_zero)
+  rw [slackObjective_def, softObjective_def, add_right_inj, ← sub_eq_zero, ← mul_sub,
+    mul_eq_zero, or_iff_right hm, ← sum_sub_distrib, Finset.sum_eq_zero_iff_of_nonneg hle]
+  simp [sub_eq_zero]
+
+/-- **The slack-variable form of the soft margin.** For every real `λ`, a feasible `((w, b), ξ)`
+minimizes the slack objective over the feasible set exactly when `(w, b)` minimizes the
+soft-margin objective and each slack `ξ i` is the hinge value `max(0, 1 - y i * (⟪w, x i⟫ + b))`.
+-/
+theorem isMinOn_slackObjective_iff {x : ι → E} {y : ι → ℝ} (lam : ℝ)
+    {q : (E × ℝ) × (ι → ℝ)} (hq : q ∈ slackFeasible x y) :
+    IsMinOn (slackObjective lam) (slackFeasible x y) q ↔
+      IsMinOn (softObjective x y lam) univ q.1 ∧
+        ∀ i, q.2 i = max 0 (1 - y i * (⟪q.1.1, x i⟫ + q.1.2)) := by
+  refine ⟨fun h ↦ ?_, fun ⟨h, hξ⟩ ↦ isMinOn_iff.2 fun q' hq' ↦ ?_⟩
+  · have hmk (p : E × ℝ) : slackObjective lam q ≤ softObjective x y lam p := by
+      rw [← slackObjective_mk_hinge x y lam p]
+      exact h (mk_hinge_mem_slackFeasible x y p)
+    have hle := softObjective_le_slackObjective lam hq
+    exact ⟨fun p _ ↦ hle.trans (hmk p),
+      (slackObjective_eq_softObjective_iff lam hq).1 (le_antisymm (hmk q.1) hle)⟩
+  · rw [(slackObjective_eq_softObjective_iff lam hq).2 hξ]
+    exact (h (mem_univ q'.1)).trans (softObjective_le_slackObjective lam hq')
+
+end Seminormed
+
+variable {ι : Type*} [Fintype ι] {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+
+/-- Replacing the weight vector by its orthogonal projection onto a subspace containing the
+points does not increase the soft-margin objective, for `λ ≥ 0`. -/
+private theorem softObjective_starProjection_le (x : ι → E) (y : ι → ℝ) {lam : ℝ}
+    (hlam : 0 ≤ lam) (K : Submodule ℝ E) [K.HasOrthogonalProjection] (hx : ∀ i, x i ∈ K)
+    (p : E × ℝ) : softObjective x y lam (K.starProjection p.1, p.2) ≤ softObjective x y lam p := by
+  have hinner (i : ι) : ⟪K.starProjection p.1, x i⟫ = ⟪p.1, x i⟫ := by
+    rw [Submodule.inner_starProjection_left_eq_right,
+      Submodule.starProjection_eq_self_iff.2 (hx i)]
+  simp only [softObjective_def, hinner, add_le_add_iff_right]
+  gcongr
+  exact K.norm_starProjection_apply_le p.1
+
+/-- Clamping the offset to `[-B, B]`, for `B ≥ |c|⁻¹ + T` and `|t| ≤ T`, does not increase the
+hinge value `max(0, 1 - c * (t + b))`. -/
+private theorem hinge_clamp_le {c t b T B : ℝ} (ht : |t| ≤ T) (hB : |c|⁻¹ + T ≤ B) :
+    max 0 (1 - c * (t + max (-B) (min B b))) ≤ max 0 (1 - c * (t + b)) := by
+  obtain ⟨htl, htu⟩ := abs_le.1 ht
+  have hc₀ := inv_nonneg.2 (abs_nonneg c)
+  rcases le_total b B with hbB | hbB
+  · rw [min_eq_right hbB]
+    rcases le_total (-B) b with hBb | hBb
+    · rw [max_eq_right hBb]
+    rw [max_eq_left hBb]
+    rcases lt_or_ge c 0 with hc | hc
+    · -- for `c < 0` the hinge value at `-B` is `0`
+      have hci : |c|⁻¹ = -c⁻¹ := by rw [abs_of_neg hc, inv_neg]
+      have h1 : c * c⁻¹ = 1 := mul_inv_cancel₀ hc.ne
+      have h2 : 0 ≤ c * (t + -B - c⁻¹) :=
+        mul_nonneg_of_nonpos_of_nonpos hc.le (by linarith)
+      exact (max_eq_left (by nlinarith)).trans_le (le_max_left _ _)
+    · exact max_le_max le_rfl (by nlinarith)
+  · rw [min_eq_left hbB, max_eq_right (a := -B) (b := B) (by linarith)]
+    rcases le_or_gt c 0 with hc | hc
+    · exact max_le_max le_rfl (by nlinarith)
+    · -- for `c > 0` the hinge value at `B` is `0`
+      have hci : |c|⁻¹ = c⁻¹ := by rw [abs_of_pos hc]
+      have h1 : c * c⁻¹ = 1 := mul_inv_cancel₀ hc.ne'
+      have h2 : 0 ≤ c * (t + B - c⁻¹) := mul_nonneg hc.le (by linarith)
+      exact (max_eq_left (by nlinarith)).trans_le (le_max_left _ _)
+
+/-- For `‖w‖ ≤ R`, clamping the offset to `[-B, B]`, for `B ≥ |y i|⁻¹ + R * ‖x i‖` for every `i`,
+does not increase the soft-margin objective. -/
+private theorem softObjective_clamp_le (x : ι → E) (y : ι → ℝ) (lam : ℝ) {w : E} {b R B : ℝ}
+    (hw : ‖w‖ ≤ R) (hB : ∀ i, |y i|⁻¹ + R * ‖x i‖ ≤ B) :
+    softObjective x y lam (w, max (-B) (min B b)) ≤ softObjective x y lam (w, b) := by
+  simp only [softObjective_def]
+  refine add_le_add le_rfl (mul_le_mul_of_nonneg_left (sum_le_sum fun i _ ↦
+    hinge_clamp_le ((abs_real_inner_le_norm _ _).trans
+      (mul_le_mul_of_nonneg_right hw (norm_nonneg _))) (hB i)) (inv_nonneg.2 (Nat.cast_nonneg _)))
+
+/-- **Existence of a soft-margin minimizer.** For `λ > 0` the soft-margin objective attains its
+infimum over all pairs `(w, b)`. -/
+theorem exists_isMinOn_softObjective (x : ι → E) (y : ι → ℝ) {lam : ℝ} (hlam : 0 < lam) :
+    ∃ p, IsMinOn (softObjective x y lam) univ p := by
+  set K : Submodule ℝ E := Submodule.span ℝ (range x)
+  have : FiniteDimensional ℝ K := FiniteDimensional.span_of_finite ℝ (finite_range x)
+  have hx (i : ι) : x i ∈ K := Submodule.subset_span (mem_range_self i)
+  -- a minimizer is sought among the pairs `(w, b)` with `w ∈ K`, `‖w‖ ≤ R` and `|b| ≤ B`
+  set c₀ := softObjective x y lam 0
+  have hc₀ : 0 ≤ c₀ := softObjective_nonneg x y hlam.le 0
+  set R : ℝ := 1 + c₀ / lam
+  have hR : 1 ≤ R := le_add_of_nonneg_right (div_nonneg hc₀ hlam.le)
+  set B : ℝ := ∑ i, (|y i|⁻¹ + R * ‖x i‖)
+  have hB₀' (i : ι) : 0 ≤ |y i|⁻¹ + R * ‖x i‖ :=
+    add_nonneg (inv_nonneg.2 (abs_nonneg _)) (mul_nonneg (by linarith) (norm_nonneg _))
+  have hB (i : ι) : |y i|⁻¹ + R * ‖x i‖ ≤ B :=
+    single_le_sum (f := fun i ↦ |y i|⁻¹ + R * ‖x i‖) (fun j _ ↦ hB₀' j) (Finset.mem_univ i)
+  have hB₀ : 0 ≤ B := sum_nonneg fun i _ ↦ hB₀' i
+  set s : Set (K × ℝ) := Metric.closedBall 0 R ×ˢ Icc (-B) B
+  have h0s : (0 : K × ℝ) ∈ s := ⟨Metric.mem_closedBall_self (by linarith), by simp [hB₀]⟩
+  set G : K × ℝ → ℝ := fun q ↦ softObjective x y lam ((q.1 : E), q.2)
+  have hG : Continuous G :=
+    (continuous_softObjective x y lam).comp (continuous_subtypeVal.prodMap continuous_id)
+  obtain ⟨q₀, -, hmin⟩ := ((isCompact_closedBall (0 : K) R).prod isCompact_Icc).exists_isMinOn
+    ⟨0, h0s⟩ hG.continuousOn
+  refine ⟨((q₀.1 : E), q₀.2), isMinOn_univ_iff.2 fun p ↦ ?_⟩
+  let v : K := ⟨K.starProjection p.1, K.starProjection_apply_mem p.1⟩
+  have hv : G (v, p.2) ≤ softObjective x y lam p :=
+    softObjective_starProjection_le x y hlam.le K hx p
+  by_cases hvR : ‖v‖ ≤ R
+  · -- a projected pair of bounded weight: clamp the offset into `[-B, B]`
+    have hmem : (v, max (-B) (min B p.2)) ∈ s :=
+      ⟨mem_closedBall_zero_iff.2 hvR, le_max_left _ _, max_le (by linarith) (min_le_left _ _)⟩
+    exact (hmin hmem).trans
+      ((softObjective_clamp_le x y lam (by rwa [Submodule.norm_coe]) hB).trans hv)
+  · -- a projected pair of large weight is worse than `(0, 0)`
+    rw [not_le] at hvR
+    have hG0 : G 0 = c₀ := by simp [G, c₀, Prod.mk_zero_zero]
+    have h0 : G q₀ ≤ c₀ := hG0 ▸ hmin h0s
+    have h2 : R ≤ ‖(v : E)‖ ^ 2 := by
+      rw [Submodule.norm_coe]
+      nlinarith
+    have hc : c₀ < lam * ‖(v : E)‖ ^ 2 :=
+      calc c₀ = lam * (c₀ / lam) := by field_simp
+        _ < lam * R := mul_lt_mul_of_pos_left (by linarith) hlam
+        _ ≤ lam * ‖(v : E)‖ ^ 2 := mul_le_mul_of_nonneg_left h2 hlam.le
+    have h3 : lam * ‖(v : E)‖ ^ 2 ≤ G (v, p.2) :=
+      le_add_of_nonneg_right (mul_nonneg (inv_nonneg.2 (Nat.cast_nonneg _))
+        (sum_nonneg fun _ _ ↦ le_max_left _ _))
+    linarith
+
+/-- At the midpoint of two pairs the soft-margin objective is at most the mean of its two values,
+with a gain of `λ ‖w - w'‖² / 4`: the parallelogram law for the regularizer and the convexity of
+the hinge loss. -/
+private theorem softObjective_midpoint_add_le (x : ι → E) (y : ι → ℝ) (lam : ℝ) (p q : E × ℝ) :
+    softObjective x y lam ((2 : ℝ)⁻¹ • (p + q)) + lam * ‖p.1 - q.1‖ ^ 2 / 4 ≤
+      (softObjective x y lam p + softObjective x y lam q) / 2 := by
+  have hnorm : ‖(2 : ℝ)⁻¹ • (p.1 + q.1)‖ ^ 2 + ‖p.1 - q.1‖ ^ 2 / 4 =
+      (‖p.1‖ ^ 2 + ‖q.1‖ ^ 2) / 2 := by
+    rw [norm_smul, mul_pow, Real.norm_of_nonneg (by norm_num)]
+    linarith [parallelogram_law_with_norm ℝ p.1 q.1]
+  have hhinge (i : ι) : max 0 (1 - y i * (⟪(2 : ℝ)⁻¹ • (p.1 + q.1), x i⟫ + (2 : ℝ)⁻¹ * (p.2 + q.2)))
+      ≤ (max 0 (1 - y i * (⟪p.1, x i⟫ + p.2)) + max 0 (1 - y i * (⟪q.1, x i⟫ + q.2))) / 2 := by
+    rw [real_inner_smul_left, inner_add_left]
+    refine max_le (by positivity) ?_
+    linarith [le_max_right 0 (1 - y i * (⟪p.1, x i⟫ + p.2)),
+      le_max_right 0 (1 - y i * (⟪q.1, x i⟫ + q.2))]
+  have hsum := mul_le_mul_of_nonneg_left (sum_le_sum fun i (_ : i ∈ Finset.univ) ↦ hhinge i)
+    (inv_nonneg.2 (Nat.cast_nonneg (Fintype.card ι)))
+  rw [← sum_div, sum_add_distrib] at hsum
+  simp only [softObjective_def, Prod.smul_fst, Prod.smul_snd, Prod.fst_add, Prod.snd_add,
+    smul_eq_mul]
+  linear_combination lam * hnorm + hsum
+
+/-- **Uniqueness of the soft-margin weight vector.** For `λ > 0` all minimizers of the soft-margin
+objective have the same weight vector. Their offsets need not agree. -/
+theorem fst_eq_of_isMinOn_softObjective {x : ι → E} {y : ι → ℝ} {lam : ℝ} (hlam : 0 < lam)
+    {p q : E × ℝ} (hp : IsMinOn (softObjective x y lam) univ p)
+    (hq : IsMinOn (softObjective x y lam) univ q) : p.1 = q.1 := by
+  have h := softObjective_midpoint_add_le x y lam p q
+  have h1 := isMinOn_univ_iff.1 hp ((2 : ℝ)⁻¹ • (p + q))
+  have h2 := isMinOn_univ_iff.1 hq p
+  have h4 : ‖p.1 - q.1‖ ^ 2 = 0 :=
+    le_antisymm (by nlinarith [sq_nonneg ‖p.1 - q.1‖]) (sq_nonneg _)
+  exact sub_eq_zero.1 (norm_eq_zero.1 ((pow_eq_zero_iff two_ne_zero).1 h4))
+
+/-- **The soft-margin problem.** For every real `λ`, a feasible `((w, b), ξ)` minimizes the
+slack-variable form exactly when `(w, b)` minimizes the soft-margin objective and each slack is
+the hinge value; and for `λ > 0` there is a weight vector `w` such that the soft-margin objective
+has a minimizer `(w, b)` and every minimizer has weight vector `w`. -/
+theorem softObjective_minimizers (x : ι → E) (y : ι → ℝ) (lam : ℝ) :
+    (∀ q ∈ slackFeasible x y, IsMinOn (slackObjective lam) (slackFeasible x y) q ↔
+      IsMinOn (softObjective x y lam) univ q.1 ∧
+        ∀ i, q.2 i = max 0 (1 - y i * (⟪q.1.1, x i⟫ + q.1.2))) ∧
+    (0 < lam → ∃ w : E, (∃ b, IsMinOn (softObjective x y lam) univ (w, b)) ∧
+      ∀ p, IsMinOn (softObjective x y lam) univ p → p.1 = w) := by
+  refine ⟨fun q hq ↦ isMinOn_slackObjective_iff lam hq, fun hlam ↦ ?_⟩
+  obtain ⟨p, hp⟩ := exists_isMinOn_softObjective x y hlam
+  exact ⟨p.1, ⟨p.2, hp⟩, fun q hq ↦ fst_eq_of_isMinOn_softObjective hlam hq hp⟩
+
+end TauCeti
