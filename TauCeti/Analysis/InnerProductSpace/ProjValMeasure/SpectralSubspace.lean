@@ -58,8 +58,6 @@ they are values of `P` on a measurable partition of `X`.
 * `TauCeti.ProjValMeasure.range_proj_positiveSingletons`,
   `TauCeti.ProjValMeasure.exists_range_proj_eq_of_absolutelyContinuous`: with an s-finite
   control measure the three subspaces are ranges of spectral projections.
-* `TauCeti.ProjValMeasure.mem_of_range_proj_eq_ppSubspace`: if `H_pp` is the range of `P(B)`, then
-  `B` contains every atom of `P`.
 
 ## References
 
@@ -439,24 +437,6 @@ theorem ppSubspace_eq_topologicalClosure_iSup :
   refine mem_closure_of_tendsto hsum (.of_forall fun s ↦ Submodule.sum_mem _ fun n _ ↦ ?_)
   exact Submodule.mem_iSup_of_mem (d n)
     (P.range_proj_mono (disjointed_subset _ n) (hf n) (measurableSet_singleton _) ⟨x, rfl⟩)
-
-/-- If the pure point subspace is the range of `P(B)`, then `B` contains every atom of `P`. If every
-point is an atom, this forces `B` to be the whole space, so the projection onto the pure point
-subspace is not a value of `P` unless every vector is of pure point type. -/
-theorem mem_of_range_proj_eq_ppSubspace {B : Set X} {hB : MeasurableSet B}
-    (h : (P.proj B hB).range = P.ppSubspace) {t : X}
-    (ht : P.proj {t} (measurableSet_singleton t) ≠ 0) : t ∈ B := by
-  by_contra htB
-  refine ht (ContinuousLinearMap.ext fun x ↦ ?_)
-  have hmem : P.proj {t} (measurableSet_singleton t) x ∈ (P.proj B hB).range :=
-    h ▸ P.range_proj_singleton_le_ppSubspace t ⟨x, rfl⟩
-  have hself : P.diag (P.proj {t} (measurableSet_singleton t) x) {t}ᶜ = 0 :=
-    (P.mem_range_proj_iff (measurableSet_singleton t) _).1 ⟨x, rfl⟩
-  have hdiag : P.diag (P.proj {t} (measurableSet_singleton t) x) univ = 0 := by
-    rw [← union_compl_self B]
-    exact measure_union_null (measure_mono_null (by simpa using htB) hself)
-      ((P.mem_range_proj_iff hB _).1 hmem)
-  exact (P.diag_apply_eq_zero_iff (measurableSet_singleton t) x).1 (by simpa using hdiag)
 
 /-- **The pure point projection from a control measure.** If every diagonal measure of
 `P` is absolutely continuous with respect to an s-finite measure `μ`, the pure point subspace is the

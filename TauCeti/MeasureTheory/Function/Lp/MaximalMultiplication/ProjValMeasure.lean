@@ -51,18 +51,13 @@ public section
 
 noncomputable section
 
-open Complex InnerProductSpace MeasureTheory Set TauCeti
+open InnerProductSpace MeasureTheory Set TauCeti
 open scoped ENNReal
 
 namespace MeasureTheory.Lp
 
 variable {α : Type*} [MeasurableSpace α] (μ : Measure α) (F : Type*) [NormedAddCommGroup F]
   [InnerProductSpace ℂ F] [CompleteSpace F]
-
-variable {μ F} in
-omit [InnerProductSpace ℂ F] [CompleteSpace F] in
-private theorem lintegral_enorm_sq_ne_top (u : Lp F 2 μ) : ∫⁻ x, ‖u x‖ₑ ^ 2 ∂μ ≠ ⊤ :=
-  ((Lp.aestronglyMeasurable u).memLp_two_iff_lintegral_enorm_sq_lt_top.1 (Lp.memLp u)).ne
 
 variable {μ F} in
 omit [CompleteSpace F] in
@@ -87,7 +82,8 @@ multiplication by its indicator. Its diagonal measure at `u` is `‖u‖² μ`. 
 def indicatorPVM : ProjValMeasure α (Lp F 2 μ) where
   proj _ hB := indicatorMultiplication ℂ 2 hB
   diag u := μ.withDensity fun x ↦ ‖u x‖ₑ ^ 2
-  diag_finite u := isFiniteMeasure_withDensity (lintegral_enorm_sq_ne_top u)
+  diag_finite u := isFiniteMeasure_withDensity
+    ((Lp.aestronglyMeasurable u).memLp_two_iff_lintegral_enorm_sq_lt_top.1 (Lp.memLp u)).ne
   inner_proj _ hB u := inner_indicatorMultiplication_self hB u
   proj_univ := indicatorMultiplication_univ
   proj_inter _ _ hB hC := indicatorMultiplication_comp_indicatorMultiplication hB hC
@@ -103,12 +99,6 @@ theorem indicatorPVM_proj {B : Set α} (hB : MeasurableSet B) :
 @[simp]
 theorem indicatorPVM_diag (u : Lp F 2 μ) :
     (indicatorPVM μ F).diag u = μ.withDensity fun x ↦ ‖u x‖ₑ ^ 2 := (rfl)
-
-/-- The maximal operator of multiplication by a real function is self-adjoint. -/
-theorem isSelfAdjoint_maximalMultiplication_ofReal {h : α → ℝ} (hh : AEStronglyMeasurable h μ) :
-    IsSelfAdjoint (maximalMultiplication (E := F) 2 μ fun x ↦ (h x : ℂ)) :=
-  isSelfAdjoint_maximalMultiplication (continuous_ofReal.comp_aestronglyMeasurable hh)
-    (ae_of_all _ fun _ ↦ conj_ofReal _)
 
 variable {h : α → ℝ} (hh : Measurable h)
 

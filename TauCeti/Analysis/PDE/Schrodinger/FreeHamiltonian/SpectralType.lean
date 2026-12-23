@@ -63,8 +63,9 @@ private theorem spectralPVM_freeHamiltonian (m : ℝ) :
     (freeHamiltonian (E := E) F m).spectralPVM (isSelfAdjoint_freeHamiltonian m) =
       ((Lp.indicatorPVM (volume : Measure E) F).map _ (measurable_symbol m)).conj
         (Lp.fourierTransformₗᵢ E F).symm := by
-  have hA := Lp.isSelfAdjoint_maximalMultiplication_ofReal (F := F) (μ := (volume : Measure E))
-    (measurable_symbol m).aestronglyMeasurable
+  have hA : IsSelfAdjoint (Lp.maximalMultiplication (E := F) 2 (volume : Measure E)
+      fun ξ ↦ ((4 * Real.pi ^ 2 * ‖ξ‖ ^ 2 / (2 * m) : ℝ) : ℂ)) :=
+    Lp.isSelfAdjoint_maximalMultiplication (by fun_prop) (ae_of_all _ fun _ ↦ Complex.conj_ofReal _)
   have hcongr {A B : Lp F 2 (volume : Measure E) →ₗ.[ℂ] Lp F 2 (volume : Measure E)}
       (hA : IsSelfAdjoint A) (hB : IsSelfAdjoint B) (h : A = B) :
       A.spectralPVM hA = B.spectralPVM hB := by
