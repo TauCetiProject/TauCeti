@@ -235,13 +235,13 @@ theorem IsGeodesicCurveOn.maximalGeodesic_sub_eq {γ : ℝ → M} {a b τ t : �
     (hγ.isGeodesicCurveOnFrom_comp_add_const hτ).eqOn_maximalGeodesic
       ⟨sub_lt_sub_right ht.1 τ, sub_lt_sub_right ht.2 τ⟩
 
-end Comparison
-
 /-- The maximal geodesic with zero initial velocity is the constant curve. -/
 @[simp] theorem maximalGeodesic_zero_velocity (p : M) :
     maximalGeodesic I M p (0 : TangentSpace I p) = fun _ ↦ p := by
   rw [maximalGeodesic_eq_maximalGeodesic_leviCivitaConnection]
   exact (leviCivitaConnection I M).maximalGeodesic_zero_velocity p
+
+end Comparison
 
 /-- Rescaling the initial velocity rescales time along the maximal geodesic:
 `γ_{a v}(t) = γ_v (a t)` for all real `a` and `t`. Where one side is outside its maximal interval
