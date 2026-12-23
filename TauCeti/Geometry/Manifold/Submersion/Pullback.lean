@@ -8,13 +8,15 @@ module
 public import TauCeti.Geometry.Manifold.Submersion.Basic
 public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Analysis.Calculus.FDeriv.ConstantDirection
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
 /-!
 # Vertical derivatives of pullbacks through submersions
 
-The range of the source model with corners in a submersion chart is convex. This
-allows a proof by comparison of segments without requiring a boundaryless manifold or a
-differentiable function on the base.
+The differential of an arbitrary vector-valued pullback through a submersion `π` vanishes
+on the kernel of `dπ`, including at boundary points. No differentiability of the base function
+is required. In symplectic geometry this gives verticality of the Hamiltonian vector field of
+a pullback wherever that kernel is coisotropic.
 -/
 
 public section
@@ -33,14 +35,14 @@ variable {M H B H' : Type*}
   [TopologicalSpace B] [ChartedSpace H' B]
 
 /-- For a submersion, the differential of an arbitrary pullback annihilates vertical
-vectors, including over points on the boundary. When the pullback is differentiable we
-work in a submersion chart. Otherwise its totalized derivative vanishes. -/
+vectors, including at boundary points. -/
 theorem Manifold.IsSubmersionAt.mvfderiv_comp_eq_zero {π : M → B} {x : M}
     (h : IsSubmersionAt I J 1 π x) (g : B → G) {v : TangentSpace I x}
     (hv : mfderiv I J π x v = 0) :
     mvfderiv I (g ∘ π) x v = 0 := by
   by_cases hg : MDifferentiableAt I 𝓘(ℝ, G) (g ∘ π) x
-  · let a := h.isSubmersionAtOfComplement_complement
+  · -- Compare segments in the convex model range of a submersion chart.
+    let a := h.isSubmersionAtOfComplement_complement
     let e := a.domChart.extend I
     have hx : x ∈ e.source := by
       rw [show e.source = a.domChart.source from a.domChart.extend_source]
@@ -68,6 +70,7 @@ theorem Manifold.IsSubmersionAt.mvfderiv_comp_eq_zero {π : M → B} {x : M}
     have hid := DFunLike.congr_fun
       (mfderivWithin_extend_symm_comp_mfderiv_extend' a.domChart_mem_maximalAtlas
         a.mem_domChart_source) v
+    rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
     exact (congrArg (mfderiv I 𝓘(ℝ, G) (g ∘ π) x) hid.symm).trans (by
       rw [show mfderiv I 𝓘(ℝ, G) (g ∘ π) x = mfderiv I 𝓘(ℝ, G) (g ∘ π) (e.symm (e x)) by
         rw [e.left_inv hx]]

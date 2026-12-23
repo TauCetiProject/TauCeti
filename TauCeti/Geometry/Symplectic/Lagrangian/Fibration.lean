@@ -12,7 +12,6 @@ public import TauCeti.Geometry.Symplectic.Lagrangian.Basic
 public import TauCeti.Geometry.Symplectic.Lagrangian.Manifold
 import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
 import TauCeti.Geometry.Manifold.MFDeriv.Basic
-import TauCeti.Geometry.Manifold.Submersion.Pullback
 import TauCeti.Geometry.Manifold.Submersion.Split
 import TauCeti.Geometry.Symplectic.Hamiltonian.Involutive
 
@@ -170,24 +169,17 @@ theorem isLagrangianMap_iff_mpullback_eq_zero [FiniteDimensional ℝ E] [IsManif
 fibre meeting the boundary, the differential of the pullback kills all vertical vectors. -/
 theorem hamiltonianVectorField_comp_mem_ker_mfderiv (g : B → ℝ) (x : M) :
     σ.hamiltonianVectorField (g ∘ π) x ∈ (mfderiv I J π x).ker :=
-  hσ.hamiltonianVectorField_mem_of_forall_mvfderiv_eq_zero
-    (h.isLagrangian_ker_mfderiv x).isCoisotropic fun v hv ↦
-      ((h.isSubmersion.isSubmersionAt x).of_le (show (1 : ℕ∞ω) ≤ ∞ by simp)).mvfderiv_comp_eq_zero
-        g (LinearMap.mem_ker.mp hv)
-
-/-- The projection kills the Hamiltonian vector of any pullback from the base. -/
-theorem mfderiv_hamiltonianVectorField_comp_eq_zero (g : B → ℝ) (x : M) :
-    mfderiv I J π x (σ.hamiltonianVectorField (g ∘ π) x) = 0 :=
-  LinearMap.mem_ker.1 (h.hamiltonianVectorField_comp_mem_ker_mfderiv g x)
+  hσ.hamiltonianVectorField_comp_mem_ker_mfderiv_of_isCoisotropic
+    ((h.isSubmersion.isSubmersionAt x).of_le (by simp))
+    (h.isLagrangian_ker_mfderiv x).isCoisotropic g
 
 /-- **Pulled-back functions Poisson-commute**, with no regularity hypothesis on either
 function. -/
 theorem poissonBracket_comp_eq_zero (g k : B → ℝ) (x : M) :
-    σ.poissonBracket (g ∘ π) (k ∘ π) x = 0 := by
-  rw [σ.poissonBracket_def, ← hσ.symplecticFormAt_apply]
-  exact SymplecticForm.isIsotropic_iff.mp (h.isLagrangian_ker_mfderiv x).isIsotropic
-    _ (h.hamiltonianVectorField_comp_mem_ker_mfderiv g x)
-    _ (h.hamiltonianVectorField_comp_mem_ker_mfderiv k x)
+    σ.poissonBracket (g ∘ π) (k ∘ π) x = 0 :=
+  hσ.poissonBracket_comp_eq_zero_of_isCoisotropic
+    ((h.isSubmersion.isSubmersionAt x).of_le (by simp))
+    (h.isLagrangian_ker_mfderiv x).isCoisotropic g k
 
 /-- The components of a family pulled back from the base Poisson-commute everywhere. -/
 theorem poissonBracket_comp_apply_eq_zero {ι : Type*}
@@ -216,7 +208,7 @@ theorem apply_maximalIntegralCurve_hamiltonianVectorField_comp [FiniteDimensiona
   exact (isMIntegralCurveOn_maximalIntegralCurve hv).apply_eq_of_mfderiv_apply_eq_zero
     isOpen_maximalIntegralCurveInterval isPreconnected_maximalIntegralCurveInterval
     (fun _ _ ↦ h.mdifferentiableAt _)
-    (fun _ _ ↦ h.mfderiv_hamiltonianVectorField_comp_eq_zero g _)
+    (fun _ _ ↦ LinearMap.mem_ker.mp (h.hamiltonianVectorField_comp_mem_ker_mfderiv g _))
     h0 ht
 
 /-- **Vertical Hamiltonian flows of a proper Lagrangian fibration are complete.** If the projection

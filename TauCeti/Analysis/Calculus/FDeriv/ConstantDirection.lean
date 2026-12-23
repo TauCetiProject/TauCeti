@@ -24,8 +24,9 @@ then it moves along every line `t ↦ p + t • v` by the affine amount `t • w
 function whose `deriv` is constant is affine. Dually, a map which is even along a real line has
 zero derivative in that direction.
 
-For a star-convex domain with nonempty interior, invariance under translations along
-a direction forces the derivative within the domain to vanish on it, even at the boundary.
+If a set with nonempty interior is star-convex about the differentiation point `x`, then
+invariance under translations along a direction forces the derivative within the set at `x`
+to vanish on it, even at the boundary.
 -/
 
 public section
@@ -89,15 +90,15 @@ variable {E G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 open Function Filter Set
 open scoped Topology
 
-/-- If `f` is locally invariant under translations along `v` within a star-convex set with
-nonempty interior, its derivative within that set vanishes on `v`. Even at a boundary point
-where `v` does not point into the set, we can compare the segments to two nearby interior
-points differing by a nonzero multiple of `v`. -/
+/-- Suppose `s` is star-convex about `x` and has nonempty interior. If `f` is locally
+invariant near `x` under translations along `v` within `s`, its derivative within `s` at
+`x` vanishes on `v`. This includes boundary points where `v` points out of `s`. -/
 theorem HasFDerivWithinAt.apply_eq_zero_of_add_smul_eq {s U : Set E} {f : E → G}
     {L : E →L[ℝ] G} {x v : E} (hf : HasFDerivWithinAt f L s x)
     (hs : StarConvex ℝ x s) (hi : (interior s).Nonempty)
     (hU : U ∈ 𝓝[s] x)
     (he : ∀ y ∈ U, ∀ r : ℝ, y + r • v ∈ U → f (y + r • v) = f y) : L v = 0 := by
+  -- Compare the segments from x to two points differing by a nonzero multiple of v.
   obtain ⟨a, ha⟩ := hi
   have hc : Continuous (fun r : ℝ ↦ a + r • v) := by fun_prop
   obtain ⟨r, hr, hr₀⟩ := ((hc.continuousWithinAt (x := 0) (s := Ioi 0)).eventually
@@ -125,8 +126,7 @@ theorem HasFDerivWithinAt.apply_eq_zero_of_add_smul_eq {s U : Set E} {f : E → 
     rw [comp_apply, heq]
     exact he _ hu _ (heq ▸ hv')
   have huniq := uniqueDiffOn_Icc_zero_one (0 : ℝ) (left_mem_Icc.mpr zero_le_one)
-  have hder := (hd _ hr).derivWithin huniq
-  have heq := ((hd a ha').congr_of_eventuallyEq hEq (by simp)).derivWithin huniq
   have hzero : r • L v = 0 := by
-    simpa only [map_sub, map_add, map_smul, sub_left_inj, add_eq_left] using hder.symm.trans heq
+    simpa only [map_sub, map_add, map_smul, sub_left_inj, add_eq_left] using
+      huniq.eq_deriv _ (hd _ hr) ((hd a ha').congr_of_eventuallyEq hEq (by simp))
   exact (smul_eq_zero.mp hzero).resolve_left (ne_of_gt hr₀)

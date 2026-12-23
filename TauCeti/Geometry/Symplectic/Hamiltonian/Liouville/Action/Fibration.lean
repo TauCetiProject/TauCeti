@@ -143,7 +143,7 @@ theorem exists_periodLattice_eq_closure_mvfderiv (b₀ : B) :
           (range fun i ↦ ((2 * Real.pi) • mvfderiv J (fun c ↦ a c i) b : F →L[ℝ] ℝ)) := by
   obtain ⟨x₀, hx₀⟩ := (h.isConnected_preimage_singleton b₀).nonempty
   have : Nonempty M := ⟨x₀⟩
-  change π x₀ = b₀ at hx₀
+  have hπx₀ : π x₀ = b₀ := by simpa only [mem_preimage, mem_singleton_iff] using hx₀
   -- Coordinates `κ` around the fibre over `b₀`, and the integrable system `G = κ ∘ π`.
   obtain ⟨κ, e, hκ, hdκ, hreg, hcomp⟩ := h.exists_coordinates b₀
   have hG := hκ.comp h.contMDiff
@@ -158,7 +158,7 @@ theorem exists_periodLattice_eq_closure_mvfderiv (b₀ : B) :
       (h.isCompleteVectorField_hamiltonianVectorField_comp_apply (hκ.of_le (by simp)))
       h.two_mul_card_fin_finrank (x := x₀) (fun y hy ↦ hreg y (hL ▸ hy))
       (hL ▸ h.isCompact_preimage_singleton b₀) ht hxt hsx hs hGs
-  simp only [comp_apply, hx₀] at hA hev hxt hsx
+  simp only [comp_apply, hπx₀] at hA hev hxt hsx
   -- `κ` and the action coordinates `a = A ∘ κ` are local diffeomorphisms at `b₀`.
   have hκloc := isLocalDiffeomorphAt_of_mfderiv_eq hκ.contMDiffOn isOpen_univ (mem_univ _)
       BoundarylessManifold.isInteriorPoint (by simp) (e := e) hdκ.symm
@@ -177,7 +177,7 @@ theorem exists_periodLattice_eq_closure_mvfderiv (b₀ : B) :
       (hUsub hc).2).comp hκ.continuous.continuousOn fun _ hb ↦ hb.2
   set V := W ∩ (fun b ↦ π (s (κ b))) ⁻¹' O
   have hVo : IsOpen V := hsκ.isOpen_inter_preimage hWo hOo
-  have hb₀V : b₀ ∈ V := ⟨⟨hb₀O, hκU⟩, by simpa [hsx, hx₀] using hb₀O⟩
+  have hb₀V : b₀ ∈ V := ⟨⟨hb₀O, hκU⟩, by simpa [hsx, hπx₀] using hb₀O⟩
   have hπs (b : B) (hb : b ∈ V) : π (s (κ b)) = b :=
     hκinj (hOsub hb.2).1.1 (hOsub hb.1.1).1.1 (hGs (κ b) (hUsub hb.1.2).2)
   refine ⟨fun b ↦ A (κ b), V, hVo, hb₀V,

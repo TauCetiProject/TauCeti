@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.RegularValue.Rank
+public import TauCeti.Geometry.Manifold.Submersion.Pullback
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.PoissonBracket
 public import TauCeti.Geometry.Symplectic.Lagrangian.Manifold
 
@@ -26,6 +27,9 @@ parametrization satisfying the hypotheses described below:
   (`TauCeti.SmoothTwoForm.IsNondegenerate.hamiltonianVectorField_mem_of_forall_mvfderiv_eq_zero`).
   This implication also holds in infinite dimension, where the field vanishes at points with
   noninvertible flat map;
+* at a point where a submersion has coisotropic kernel, pullbacks of arbitrary functions
+  have vertical Hamiltonian vector fields and Poisson-commute there, also in infinite
+  dimension (`TauCeti.SmoothTwoForm.IsNondegenerate.poissonBracket_comp_eq_zero_of_isCoisotropic`);
 * the symplectic complement of `ker dF_x` is the span of the vectors `X_{F_i}(x)`
   (`TauCeti.SmoothTwoForm.IsNondegenerate.orthogonal_ker_mfderiv`), at every point where `F` is
   differentiable;
@@ -197,6 +201,33 @@ theorem hamiltonianVectorField_mem_of_forall_mvfderiv_eq_zero {f : M → ℝ}
       (eval₂_hamiltonianVectorField_of_isInvertible h f w).trans (hf w hw)
   rw [hamiltonianVectorField_eq_zero_of_not_isInvertible_flat h]
   exact W.zero_mem
+
+section Submersion
+
+variable {E' H' B : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
+  [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'}
+  [TopologicalSpace B] [ChartedSpace H' B] {π : M → B}
+
+/-- Where `π` is a submersion with coisotropic kernel, the Hamiltonian vector of any
+pullback through `π` is vertical. -/
+theorem hamiltonianVectorField_comp_mem_ker_mfderiv_of_isCoisotropic
+    (hπ : Manifold.IsSubmersionAt I J 1 π x)
+    (hW : (hσ.symplecticFormAt x).IsCoisotropic (mfderiv I J π x).ker) (g : B → ℝ) :
+    σ.hamiltonianVectorField (g ∘ π) x ∈ (mfderiv I J π x).ker :=
+  hσ.hamiltonianVectorField_mem_of_forall_mvfderiv_eq_zero hW fun _ hv ↦
+    hπ.mvfderiv_comp_eq_zero g (LinearMap.mem_ker.mp hv)
+
+/-- Where `π` is a submersion with coisotropic kernel, any two pullbacks through `π`
+Poisson-commute at the point, even for singular base functions. -/
+theorem poissonBracket_comp_eq_zero_of_isCoisotropic
+    (hπ : Manifold.IsSubmersionAt I J 1 π x)
+    (hW : (hσ.symplecticFormAt x).IsCoisotropic (mfderiv I J π x).ker) (g k : B → ℝ) :
+    σ.poissonBracket (g ∘ π) (k ∘ π) x = 0 := by
+  rw [σ.poissonBracket_eq_mvfderiv]
+  exact hπ.mvfderiv_comp_eq_zero g (LinearMap.mem_ker.mp
+    (hσ.hamiltonianVectorField_comp_mem_ker_mfderiv_of_isCoisotropic hπ hW k))
+
+end Submersion
 
 variable [FiniteDimensional ℝ E]
 
