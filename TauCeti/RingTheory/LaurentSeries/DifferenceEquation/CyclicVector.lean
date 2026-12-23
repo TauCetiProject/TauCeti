@@ -37,8 +37,8 @@ namespace TauCeti.LaurentSeries
 variable {k : Type*} [Field k] (r : ℕ+)
 local notation "B" => Level.basis k r
 
-/-- A permutation of coordinates increasing each weighted order by the same amount
-coprime to the dimension makes every nonzero vector cyclic. -/
+/-- An additive operator whose output at coordinate `e i` has weighted order `a` more than
+the input at coordinate `i`, with `a` coprime to `r`, makes every nonzero vector cyclic. -/
 theorem isCyclicVector_of_orderTop_shift (a : ℤ) (hcop : Nat.Coprime a.natAbs r.val)
     (D : AddMonoid.End (Fin r → k⸨X⸩)) (e : Equiv.Perm (Fin r))
     (hD : ∀ x i, r.val • (D x (e i)).orderTop + ↑((e i).val : ℤ) =

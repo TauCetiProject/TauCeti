@@ -20,9 +20,10 @@ On a stable submodule the Frobenius restricts to a semilinear equivalence over t
 ring. Horizontal maps restrict to these submodules, and the inclusion induces a comparison
 from the scalar extension of the restricted module to the original module.
 
-For a nonzero finite-dimensional difference module, simplicity is equivalent to
-having only zero and the whole space as forward-invariant subspaces. The implication
-from this subspace criterion to simplicity holds in any dimension.
+For a nonzero finite-dimensional difference module over a field automorphism, simplicity
+is equivalent to having only zero and the whole space as forward-invariant subspaces.
+The implication from this subspace criterion to simplicity holds in any dimension
+and for any field endomorphism.
 -/
 
 public noncomputable section
