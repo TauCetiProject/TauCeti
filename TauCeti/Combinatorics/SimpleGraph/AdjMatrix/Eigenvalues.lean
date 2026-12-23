@@ -576,6 +576,17 @@ theorem isRamanujan_def (q : ℕ) : G.IsRamanujan q ↔ ∀ v,
     |(G.isHermitian_adjMatrix ℝ).eigenvalues v| ≠ q + 1 →
       |(G.isHermitian_adjMatrix ℝ).eigenvalues v| ≤ 2 * √q := (Iff.rfl)
 
+/-- The Ramanujan property read on the sorted adjacency spectrum: every entry `θᵢ` with
+`|θᵢ| ≠ q + 1` satisfies `|θᵢ| ≤ 2 √q`. -/
+theorem isRamanujan_iff_adjEigenvalues (q : ℕ) : G.IsRamanujan q ↔ ∀ i,
+    |G.adjEigenvalues i| ≠ q + 1 → |G.adjEigenvalues i| ≤ 2 * √q := by
+  rw [isRamanujan_def, adjEigenvalues_def]
+  refine ⟨fun h i ↦ ?_, fun h v ↦ ?_⟩
+  · rw [← (G.isHermitian_adjMatrix ℝ).eigenvalues_apply_equivOfCardEq]
+    exact h _
+  · rw [← (G.isHermitian_adjMatrix ℝ).eigenvalues₀_equivOfCardEq_symm]
+    exact h _
+
 variable {G} in
 /-- A `1`-regular graph is Ramanujan for the parameter `0`. -/
 theorem isRamanujan_zero_of_isRegularOfDegree_one (hG : G.IsRegularOfDegree 1) :
@@ -785,6 +796,26 @@ theorem le_largestEigenvalue_of_smul_le_mulVec [Nonempty V] {g : V → ℝ} {μ 
     calc μ * (g x * g x) = g x * (μ * g x) := by ring
       _ ≤ g x * (G.adjMatrix ℝ *ᵥ g) x := mul_le_mul_of_nonneg_left (hAg x) (hg x)
   exact le_of_mul_le_mul_right (hlow.trans (G.dotProduct_mulVec_adjMatrix_le g)) hgg
+
+/-- A nonnegative test vector bounds the largest eigenvalue strictly from below once one of its
+inequalities is strict. If `0 ≤ g` and `μ g ≤ A g` entrywise, with strict inequality at some
+vertex, then `μ` is less than the largest eigenvalue. -/
+theorem lt_largestEigenvalue_of_smul_le_mulVec [Nonempty V] {g : V → ℝ} {μ : ℝ}
+    (hg : 0 ≤ g) (hAg : ∀ v, μ * g v ≤ (G.adjMatrix ℝ *ᵥ g) v)
+    (hlt : ∃ v, μ * g v < (G.adjMatrix ℝ *ᵥ g) v) : μ < G.largestEigenvalue := by
+  obtain ⟨x, hx⟩ := hlt
+  have hg0 : g ≠ 0 := by
+    rintro rfl
+    simp at hx
+  refine (G.le_largestEigenvalue_of_smul_le_mulVec hg hg0 hAg).lt_of_ne fun hμ ↦ ?_
+  subst hμ
+  -- For `μ = θ₁` the test vector attains the upper Rayleigh bound, so `A g = θ₁ g`.
+  have hlow : G.largestEigenvalue * (g ⬝ᵥ g) ≤ g ⬝ᵥ (G.adjMatrix ℝ *ᵥ g) := by
+    simpa [dotProduct_smul] using dotProduct_le_dotProduct_of_nonneg_left
+      (u := G.largestEigenvalue • g) hAg hg
+  have heig := (G.dotProduct_mulVec_adjMatrix_eq_largestEigenvalue_mul_iff g).1
+    ((G.dotProduct_mulVec_adjMatrix_le g).antisymm hlow)
+  exact hx.ne (by simpa using (congrFun heig x).symm)
 
 /-- A nonnegative test vector bounds the largest eigenvalue of an induced subgraph from below.
 If `f ≥ 0` on `s`, `f` vanishes outside `s`, is positive at some vertex of `s` and satisfies

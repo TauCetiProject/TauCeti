@@ -145,6 +145,15 @@ theorem convolutionMatrix_mulVec (h : n = s * (m - 1) + k)
   funext i
   simp
 
+/-- With a nonempty output, a valid convolution determines its filter: filter coordinate `j` is the
+coefficient of input coordinate `j` in output coordinate `0`. -/
+theorem convolution_injective {K : Type*} [NonAssocSemiring K] (h : n = s * (m - 1) + k)
+    (hm : 0 < m) : Function.Injective (convolution (K := K) h) := by
+  intro v w hvw
+  funext j
+  simpa [Pi.single_apply, (convolutionIndex_injective h _).eq_iff] using
+    congrFun (congrFun hvw (Pi.single (convolutionIndex h ⟨0, hm⟩ j) 1)) ⟨0, hm⟩
+
 /-- Valid convolution with a scalar bias shared across all output positions. -/
 def affineConvolution (h : n = s * (m - 1) + k) :
     ((Fin k → K) × K) → (Fin n → K) → Fin m → K :=

@@ -83,7 +83,7 @@ theorem primeCount_sub_mul_logIntegral_eq (S : Set (HeightOneSpectrum (𝓞 K)))
   have hsplit := Real.integral_div_mul_log_sq_eq_sub_add δ one_lt_two (by linarith)
     (primeTheta_mono S).intervalIntegrable
   rw [primeCount_eq_primeTheta_div_log_add_integral, ← intervalIntegral.integral_of_le hx, hsplit,
-    Real.logIntegral_eq_div_log_sub_add hx, sub_div]
+    Real.logIntegral_eq_div_log_sub_add (one_lt_two.trans_le hx), sub_div]
   ring
 
 /-- **The transfer from `ϑ` to `π`.**  If the logarithmically weighted count of the primes of `S`

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Contact.ConformalSymplecticNormal.Lift
 public import TauCeti.Geometry.Contact.Isotropic.Distribution
+public import TauCeti.Geometry.Manifold.Distribution.Quotient.Pullback
 public import TauCeti.Topology.VectorBundle.Pullback
 import TauCeti.Geometry.Manifold.PartitionOfUnity.TangentCoordinates
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Existence
@@ -17,12 +18,14 @@ import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Regularity
 
 Let `D` and `D'` be contact structures on manifolds `M` and `N` of the same dimension, and let
 `i : Q → M` and `j : Q → N` be smooth embeddings, isotropic for `D` and `D'`, with `i(Q)` closed.
-Their normal data are the contact lines `TM ⧸ D` and `TN ⧸ D'` along `Q` and the conformal
-symplectic normal bundles `CSN(i)` and `CSN(j)`, with fibres `(T_q Q)^⊥ ⧸ T_q Q`, where
-`(T_q Q)^⊥` is the Levi orthogonal of the tangent image (`TauCeti.ConformalSymplecticNormal`,
+Their normal data are the contact lines `TM ⧸ D` and `TN ⧸ D'` along `Q`, the pullbacks
+`i^* (TM ⧸ D)` and `j^* (TN ⧸ D')` of the smooth line bundles
+`TauCeti.IsContMDiffDistribution.quotientPrebundle`, and the conformal symplectic normal bundles
+`CSN(i)` and `CSN(j)`, with fibres `(T_q Q)^⊥ ⧸ T_q Q`, where `(T_q Q)^⊥` is the Levi orthogonal
+of the tangent image (`TauCeti.ConformalSymplecticNormal`,
 `TauCeti.conformalSymplecticNormalPrebundle`). This file proves the isotropic neighbourhood
-theorem with these normal data prescribed. Let `c q` be injective maps of contact lines, induced by
-a smooth bundle map along `i` and `j`, and let `Ψ : CSN(i) → CSN(j)` be a smooth bundle map which
+theorem with these normal data prescribed. Let `c : i^* (TM ⧸ D) → j^* (TN ⧸ D')` be a smooth
+injective bundle map of contact lines, and let `Ψ : CSN(i) → CSN(j)` be a smooth bundle map which
 is conformally symplectic for the line-valued forms through `c`. Then there is a contactomorphism
 `φ` between neighbourhoods of `i(Q)` and `j(Q)` with `φ ∘ i = j` which induces `c` on contact
 lines and exactly `Ψ` on conformal symplectic normal spaces. The contact lines may be nontrivial
@@ -31,7 +34,13 @@ and `Q` need not be compact.
 The isotropic neighbourhood theorem for first-order data, in
 `TauCeti.Geometry.Contact.Isotropic.Distribution`, realizes the normal map of a smooth field `C` of
 linear maps `T_(i q) M → T_(j q) N` which induces `c` on contact lines and is conformal on the Levi
-orthogonals. The work here is to lift `Ψ` to such a field.
+orthogonals. The work here is to lift `c` and `Ψ` to such a field.
+
+* **Lifting `c`.** A smooth bundle map of contact lines is induced by a smooth field `C₀` of
+  linear maps `T_(i q) M → T_(j q) N`
+  (`TauCeti.IsContMDiffDistribution.exists_contMDiff_mkQ_apply_eq`, in
+  `TauCeti.Geometry.Manifold.Distribution.Quotient.Pullback`); `C₀` may be arbitrary on the Levi
+  orthogonals.
 
 * **Normal representatives.** For a smooth metric `gN` on `N`, the `gN`-normal parts of the
   representatives of the classes of `CSN(j)` are smooth representatives of these classes
@@ -90,6 +99,15 @@ variable {E E' F H H' G M N Q : Type*}
   [TopologicalSpace Q] [ChartedSpace H' Q] [IsManifold J ∞ Q]
   {D : Π x : M, Submodule ℝ (TangentSpace I x)} {D' : Π y : N, Submodule ℝ (TangentSpace K y)}
 
+/-- `C^(∞ + 1)` charts on `M`, needed to apply the isotropy of horizontal maps at smoothness `∞`
+and by the contact line `TM ⧸ D`. -/
+local instance instIsManifoldNormalBundleSource : IsManifold I ((∞ : WithTop ℕ∞) + 1) M :=
+  IsManifold.of_le (n := ∞) (by simp)
+
+/-- `C^(∞ + 1)` charts on `N`, needed by the contact line `TN ⧸ D'`. -/
+local instance instIsManifoldContactLineTarget : IsManifold K ((∞ : WithTop ℕ∞) + 1) N :=
+  IsManifold.of_le (n := ∞) (by simp)
+
 /-! ### First-order data inducing a conformal symplectic normal map -/
 
 section Data
@@ -129,10 +147,6 @@ private theorem convex_normalDataSet (q : Q) :
         hab • conformalSymplecticNormalLift D' j gN q (Ψ q (Submodule.Quotient.mk u))
     rw [h]
     exact add_mem (Submodule.smul_mem _ _ (hAΨ u)) (Submodule.smul_mem _ _ (hBΨ u))
-
-/-- `C^(∞ + 1)` charts on `M`, needed to apply the isotropy of horizontal maps at smoothness `∞`. -/
-local instance instIsManifoldNormalBundleSource : IsManifold I ((∞ : WithTop ℕ∞) + 1) M :=
-  IsManifold.of_le (n := ∞) (by simp)
 
 variable {i j gN c Ψ} {q : Q} {A : TangentSpace I (i q) →L[ℝ] TangentSpace K (j q)}
 
@@ -427,28 +441,38 @@ private theorem exists_contMDiff_mem_normalDataSet (hD : IsContactDistribution I
 and `N` of the same dimension, and let `i : Q → M` and `j : Q → N` be smooth embeddings of a
 nonempty boundaryless manifold, isotropic for `D` and `D'`, with `i(Q)` closed. Let
 `c q : T_(i q) M ⧸ D (i q) → T_(j q) N ⧸ D' (j q)` be injective linear maps of contact lines,
-induced by a field `C₀` of linear maps along `i` and `j` that is smooth on the pulled-back tangent
-bundle, and let `Ψ q` be linear maps between the conformal symplectic normal spaces of `i` and
-`j` (`TauCeti.ConformalSymplecticNormal`), smooth as a map of the conformal symplectic normal
-bundles (`TauCeti.conformalSymplecticNormalPrebundle`) and conformally symplectic for the
-line-valued forms (`TauCeti.conformalSymplecticNormalForm`) through `c`. Then there is a partial
-diffeomorphism `φ` from `M` to `N` whose source contains `i(Q)`, with `φ ∘ i = j`, whose
-differential carries `D` onto `D'` at every point of its source, which induces `c` on contact
-lines along `i(Q)` and which induces exactly `Ψ` on conformal symplectic normal spaces: it sends
-every vector `u` of the Levi orthogonal of the tangent image of `i` to a vector of the Levi
-orthogonal of the tangent image of `j` whose class is `Ψ q [u]`. The contact lines may be
-nontrivial and `Q` need not be compact. -/
+smooth as a bundle map `i^* (TM ⧸ D) → j^* (TN ⧸ D')` of the pullbacks along `i` and `j` of the
+contact lines (`TauCeti.IsContMDiffDistribution.quotientPrebundle`). Let `Ψ q` be linear maps
+between the conformal symplectic normal spaces of `i` and `j` (`TauCeti.ConformalSymplecticNormal`),
+smooth as a map of the conformal symplectic normal bundles
+(`TauCeti.conformalSymplecticNormalPrebundle`) and conformally symplectic for the line-valued forms
+(`TauCeti.conformalSymplecticNormalForm`) through `c`. Then there is a partial diffeomorphism `φ`
+from `M` to `N` whose source contains `i(Q)`, with `φ ∘ i = j`, whose differential carries `D` onto
+`D'` at every point of its source, which induces `c` on contact lines along `i(Q)` and which
+induces exactly `Ψ` on conformal symplectic normal spaces: it sends every vector `u` of the Levi
+orthogonal of the tangent image of `i` to a vector of the Levi orthogonal of the tangent image of
+`j` whose class is `Ψ q [u]`. The contact lines may be nontrivial and `Q` need not be compact. -/
 theorem exists_partialDiffeomorph_comp_eq_map_mfderiv_eq_mk_eq_of_isHorizontalMap
     [I.Boundaryless] [J.Boundaryless] [K.Boundaryless] (hD : IsContactDistribution I ∞ D)
     (hD' : IsContactDistribution K ∞ D') (i : SmoothEmbedding J I ∞ Q M)
     (j : SmoothEmbedding J K ∞ Q N) (hic : IsClosed (range i)) (hi : IsHorizontalMap J D i)
     (hj : IsHorizontalMap J D' j) (hdim : finrank ℝ E = finrank ℝ F)
     (c : ∀ q, (TangentSpace I (i q) ⧸ D (i q)) →ₗ[ℝ] TangentSpace K (j q) ⧸ D' (j q))
-    (hc : ∀ q, Injective (c q)) {C₀ : ∀ q, TangentSpace I (i q) →L[ℝ] TangentSpace K (j q)}
-    (hC₀ : ContMDiff (J.prod 𝓘(ℝ, E)) (K.prod 𝓘(ℝ, F)) ∞
-      (fun p : TotalSpace E ((i : Q → M) *ᵖ (TangentSpace I)) ↦
-        (⟨j p.proj, C₀ p.proj p.snd⟩ : TangentBundle K N)))
-    (hC₀c : ∀ q v, (D' (j q)).mkQ (C₀ q v) = c q ((D (i q)).mkQ v))
+    (hc : ∀ q, Injective (c q))
+    (hcs : haveI : Nonempty M := ⟨i (Classical.arbitrary Q)⟩
+      haveI : Nonempty N := ⟨j (Classical.arbitrary Q)⟩
+      letI := (hD.isContMDiffDistribution.quotientPrebundle
+        hD.finrank_sub_one_add_one).totalSpaceTopology
+      letI := (hD.isContMDiffDistribution.quotientPrebundle
+        hD.finrank_sub_one_add_one).toFiberBundle
+      letI := (hD'.isContMDiffDistribution.quotientPrebundle
+        hD'.finrank_sub_one_add_one).totalSpaceTopology
+      letI := (hD'.isContMDiffDistribution.quotientPrebundle
+        hD'.finrank_sub_one_add_one).toFiberBundle
+      ContMDiff (J.prod 𝓘(ℝ, Fin 1 → ℝ)) (J.prod 𝓘(ℝ, Fin 1 → ℝ)) ∞
+        (fun p : TotalSpace (Fin 1 → ℝ) ((i : Q → M) *ᵖ fun x ↦ TangentSpace I x ⧸ D x) ↦
+          TotalSpace.mk' (Fin 1 → ℝ) (E := (j : Q → N) *ᵖ fun y ↦ TangentSpace K y ⧸ D' y)
+            p.proj (c p.proj p.snd)))
     (Ψ : ∀ q, ConformalSymplecticNormal J D i q →ₗ[ℝ] ConformalSymplecticNormal J D' j q)
     (hΨ : letI := (conformalSymplecticNormalPrebundle hD i.contMDiff hi
         fun q ↦ i.isImmersion.mfderiv_injective (by simp) q).totalSpaceTopology
@@ -480,6 +504,15 @@ theorem exists_partialDiffeomorph_comp_eq_map_mfderiv_eq_mk_eq_of_isHorizontalMa
   have : LocallyCompactSpace N := ChartedSpace.locallyCompactSpace G N
   obtain ⟨gN⟩ := nonempty_contMDiffRiemannianMetric (IB := K) (n := ⊤) (F := F)
     (E := fun y : N ↦ TangentSpace K y)
+  have : T2Space Q := i.isEmbedding.t2Space
+  have : SecondCountableTopology Q := i.isEmbedding.isInducing.secondCountableTopology
+  have : LocallyCompactSpace Q := Manifold.locallyCompact_of_finiteDimensional J
+  have : Nonempty M := ⟨i (Classical.arbitrary Q)⟩
+  have : Nonempty N := ⟨j (Classical.arbitrary Q)⟩
+  -- A smooth field of linear maps inducing the map `c` of contact lines.
+  obtain ⟨C₀, hC₀, hC₀c⟩ := hD.isContMDiffDistribution.exists_contMDiff_mkQ_apply_eq
+    hD'.isContMDiffDistribution i.contMDiff j.contMDiff hD.finrank_sub_one_add_one
+    hD'.finrank_sub_one_add_one c hcs
   obtain ⟨C, hC, hCm⟩ :=
     exists_contMDiff_mem_normalDataSet hD hD' i j hi hj gN c hC₀ hC₀c Ψ hΨ
   obtain ⟨φ, hsrc, hφi, hφD, hφc, hφΨ⟩ :=

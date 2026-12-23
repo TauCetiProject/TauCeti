@@ -53,6 +53,7 @@ Grassmannians formalization.
 ## Main definitions
 
 * `TauCeti.AlgebraicGeometry.flagGrassmannianProduct`: the product of the Grassmannians.
+  `TauCeti.AlgebraicGeometry.flagGrassmannianProductIsLimit` is its universal property.
 * `TauCeti.AlgebraicGeometry.transitionIncidence`, `TauCeti.AlgebraicGeometry.transitionScheme`:
   the ideal sheaf cut out by the transition conditions and its closed subscheme.
 * `TauCeti.AlgebraicGeometry.flagIncidence`, `TauCeti.AlgebraicGeometry.flagScheme`: the flag
@@ -153,6 +154,14 @@ theorem flagGrassmannianProduct_hom_ext {X : Over (Spec (.of R))}
   apply Pi.hom_ext (f := flagFactors R M q)
   intro i
   exact Over.OverMorphism.ext (h i)
+
+/-- The projections exhibit the ambient product as the product of the Grassmannians in
+`Over (Spec R)`. -/
+noncomputable def flagGrassmannianProductIsLimit :
+    IsLimit (Fan.mk (flagGrassmannianProduct R M q) fun i ↦
+      (Over.homMk (flagGrassmannianProductπ R M q i) (flagGrassmannianProductπ_toSpec R M q i) :
+        flagGrassmannianProduct R M q ⟶ Over.mk (Module.Grassmannian.toSpec R M (q i)))) :=
+  productIsProduct (flagFactors R M q)
 
 variable {R M q}
 variable {A B : Type u} [CommRing A] [Algebra R A] [CommRing B] [Algebra R B]

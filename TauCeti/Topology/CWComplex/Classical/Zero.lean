@@ -15,7 +15,9 @@ The points of the zero-skeleton correspond to zero-cells (`TauCeti.zeroCellEquiv
 is discrete (`TauCeti.zeroSkeletonDiscreteTopology`). A point of the
 zero-skeleton is a subcomplex by itself (`TauCeti.singletonSubcomplex`), whose only cell is the
 zero-cell at that point; this is how a CW complex based at a zero-cell is regarded as a CW complex
-relative to its basepoint.
+relative to its basepoint. A nonempty CW complex has a zero-cell (`TauCeti.nonempty_cell_zero`),
+in any topological space: the boundary sphere of a cell of positive dimension is nonempty and lies
+in cells of lower dimension.
 
 For a CW complex relative to a base `D`, the zero-skeleton is `D` together with the points of the
 zero-cells, which lie outside `D` (`TauCeti.coe_zeroCellCenter_notMem_base`). The base and each of
@@ -81,6 +83,26 @@ theorem forall_mem_base_or_exists_forall_eq_zeroCellCenter {Z : Type*} [Topologi
     (by rw [hc]; exact isClosedBase C) g (by exact_mod_cast hg) hi z⟩
 
 end Relative
+
+/-- **A nonempty CW complex has a `0`-cell.** No separation axiom is needed: the boundary of a
+cell of positive dimension lies in finitely many cells of lower dimension. -/
+theorem nonempty_cell_zero {Y : Type*} [TopologicalSpace Y] {K : Set Y}
+    [CWComplex K] (hK : K.Nonempty) : Nonempty (cell K 0) := by
+  -- The boundary sphere of a cell of positive dimension is nonempty and lies in the closed cells
+  -- of lower dimension, so descending from any cell reaches a `0`-cell.
+  have key (n : ℕ) (i : cell K n) : Nonempty (cell K 0) := by
+    induction n using Nat.strong_induction_on with
+    | _ n ih =>
+      rcases n with _ | n
+      · exact ⟨i⟩
+      obtain ⟨s, hs⟩ := CWComplex.mapsTo (C := K) (n + 1) i
+      obtain ⟨x, hx⟩ := (NormedSpace.sphere_nonempty (E := Fin (n + 1) → ℝ)).2 zero_le_one
+      obtain ⟨m, hm, j, -⟩ := by simpa only [Set.mem_iUnion] using hs hx
+      exact ih m hm j
+  obtain ⟨x, hx⟩ := hK
+  rw [← CWComplex.union (C := K)] at hx
+  obtain ⟨n, i, -⟩ := by simpa only [Set.mem_iUnion] using hx
+  exact key n i
 
 variable {X : Type w} [TopologicalSpace X] [T2Space X] (C : Set X) [CWComplex C]
 

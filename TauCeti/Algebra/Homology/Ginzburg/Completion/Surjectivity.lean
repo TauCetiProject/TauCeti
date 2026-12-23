@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.Ginzburg.Completion.Basic
-import TauCeti.Combinatorics.Quiver.LoopPower
+import TauCeti.Combinatorics.Quiver.Path.Power
 
 /-!
 # When the Ginzburg completion adds elements
