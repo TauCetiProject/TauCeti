@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Comma.StructuredArrow.Functor
 public import Mathlib.CategoryTheory.MorphismProperty.Composition
 public import Mathlib.CategoryTheory.MorphismProperty.IsInvertedBy
 public import TauCeti.CategoryTheory.FiberedCategory.Cocleavage
@@ -23,11 +22,11 @@ adjoint, sending `(x, f : p.obj x ⟶ S)` to the chosen pushforward of `x` along
 
 It then determines what the left adjoint `G` does to a class of *marked* morphisms. Let `W` be a
 class of morphisms of `𝒳` lying over identities of `𝒮` and stable under pushforward along the
-morphisms of `𝒮`. A morphism of `CostructuredArrow p S` is marked when its underlying morphism in
-`𝒳` belongs to `W` or is strongly cocartesian. The left adjoint sends a strongly cocartesian
-morphism to an isomorphism, and a morphism in `W` to a morphism of the fibre isomorphic to one in
-`W`. So a functor out of the fibre that inverts the morphisms in `W` inverts, after composition
-with `G`, all marked morphisms. This is the input needed to compare localizations of
+morphisms of `𝒮` to `S`. A morphism of `CostructuredArrow p S` is marked when its underlying
+morphism in `𝒳` belongs to `W` or is strongly cocartesian. The left adjoint sends a strongly
+cocartesian morphism to an isomorphism, and a morphism in `W` to a morphism of the fibre isomorphic
+to one in `W`. So a functor out of the fibre that inverts the morphisms in `W` inverts, after
+composition with `G`, all marked morphisms. This is the input needed to compare localizations of
 `CostructuredArrow p S` at the marked morphisms with localizations of the fibre at `W`.
 
 ## Main definitions
@@ -71,6 +70,13 @@ namespace CategoryTheory.Functor
 open Category Limits
 
 variable {𝒮 : Type u₁} {𝒳 : Type u₂} [Category.{v₁} 𝒮] [Category.{v₂} 𝒳] {p : 𝒳 ⥤ 𝒮}
+
+/-- Being cocartesian over `f` is unchanged by composing `f` with an equality of objects of `𝒮`. -/
+@[simp]
+lemma isCocartesian_eqToHom_comp_iff {R' R S : 𝒮} {x y : 𝒳} (h : R' = R) (f : R ⟶ S) (φ : x ⟶ y) :
+    IsCocartesian p (eqToHom h ≫ f) φ ↔ IsCocartesian p f φ := by
+  subst h
+  simp
 
 namespace Fiber
 
@@ -128,6 +134,14 @@ def fullyFaithfulToCostructuredArrow : (toCostructuredArrow p S).FullyFaithful w
       rwa [IsHomLift.lift_eqToHom_comp_iff] at h
     homOfLift u.left
 
+/-- The morphism of the fibre corresponding to `u : (a, 𝟙 S) ⟶ (b, 𝟙 S)` has the same underlying
+morphism in `𝒳` as `u`. -/
+@[simp]
+lemma fiberInclusion_map_fullyFaithfulToCostructuredArrow_preimage {a b : Fiber p S}
+    (u : (toCostructuredArrow p S).obj a ⟶ (toCostructuredArrow p S).obj b) :
+    fiberInclusion.map ((fullyFaithfulToCostructuredArrow p S).preimage u) = u.left := by
+  simp [fullyFaithfulToCostructuredArrow]
+
 instance : (toCostructuredArrow p S).Full :=
   (fullyFaithfulToCostructuredArrow p S).full
 
@@ -139,7 +153,8 @@ arrow `p.obj x ⟶ S` is an identity, so the inclusion of the fibre is an equiva
 instance isEquivalence_toCostructuredArrow [IsDiscrete 𝒮] :
     (toCostructuredArrow p S).IsEquivalence where
   essSurj := ⟨fun X ↦ ⟨mk (IsDiscrete.eq_of_hom X.hom),
-    ⟨CostructuredArrow.isoMk (Iso.refl _) (Subsingleton.elim _ _)⟩⟩⟩
+    ⟨CostructuredArrow.isoMk
+      (eqToIso (fiberInclusion_mk (IsDiscrete.eq_of_hom X.hom))) (Subsingleton.elim _ _)⟩⟩⟩
 
 /-! ### Universal arrows to the fibre inclusion -/
 
@@ -206,7 +221,7 @@ theorem isStronglyCocartesian_unit_app_left [p.op.IsFibered] (X : CostructuredAr
   inferInstance
 
 /-- The naturality of the unit of an adjunction `G ⊣ toCostructuredArrow p S`, in `𝒳`. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 lemma unit_app_left_comp_fiberInclusion_map {X Y : CostructuredArrow p S} (w : X ⟶ Y) :
     (adj.unit.app X).left ≫ fiberInclusion.map (G.map w) = w.left ≫ (adj.unit.app Y).left := by
   have h := congr_arg CostructuredArrow.Hom.left (adj.unit.naturality w)
@@ -228,7 +243,7 @@ theorem map_eq_of_isCocartesian {X Y : CostructuredArrow p S} (w : X ⟶ Y) {a b
       (isoOfIsCocartesian Y.hom (adj.unit.app Y).left φ').inv := by
   have := isCocartesian_unit_app_left adj
   apply hom_ext_of_isCocartesian X.hom (adj.unit.app X).left
-  simp [unit_app_left_comp_fiberInclusion_map, reassoc_of% h]
+  simp [reassoc_of% h]
 
 /-- A left adjoint of `toCostructuredArrow p S` sends the morphisms whose underlying morphism in
 `𝒳` is strongly cocartesian to isomorphisms. -/
@@ -239,22 +254,24 @@ theorem isIso_map_of_isStronglyCocartesian_left {X Y : CostructuredArrow p S} (w
   refine isIso_of_coyoneda_map_bijective _ fun b ↦ ⟨fun x y hxy ↦ ?_, fun z ↦ ?_⟩
   · apply hom_ext_of_isCocartesian Y.hom (adj.unit.app Y).left
     apply IsStronglyCocartesian.ext p (p.map w.left) w.left Y.hom
-    simpa [unit_app_left_comp_fiberInclusion_map_assoc] using
+    simpa using
       congr_arg (fun x ↦ (adj.unit.app X).left ≫ fiberInclusion.map x) hxy
   · let χ : Y.left ⟶ fiberInclusion.obj b := IsStronglyCocartesian.map p (p.map w.left) w.left
       (CostructuredArrow.w w).symm ((adj.unit.app X).left ≫ fiberInclusion.map z)
     refine ⟨homOfLift (IsCocartesian.map p Y.hom (adj.unit.app Y).left χ), ?_⟩
     apply hom_ext_of_isCocartesian X.hom (adj.unit.app X).left
-    simp [unit_app_left_comp_fiberInclusion_map_assoc, χ]
+    simp [χ]
 
-/-- Let `W` be a class of morphisms of `𝒳` whose members over identities of `𝒮` can be pushed
-forward along every morphism of `𝒮`. A left adjoint of `toCostructuredArrow p S` sends a morphism
-whose underlying morphism in `𝒳` is in `W` and lies over an identity to the composite of an
-isomorphism, a morphism of the fibre whose underlying morphism is in `W`, and an isomorphism. -/
+/-- Let `W` be a class of morphisms of `𝒳` such that, for every member `w : x ⟶ x'` over the
+identity of an object `R` and every `f : R ⟶ S`, there are cocartesian lifts of `f` out of `x` and
+`x'` along which the pushforward of `w` is again in `W`. A left adjoint of `toCostructuredArrow p S`
+sends a morphism whose underlying morphism in `𝒳` is in `W` and lies over an identity to the
+composite of an isomorphism, a morphism of the fibre whose underlying morphism is in `W`, and an
+isomorphism. -/
 theorem isoClosure_map_of_left {W : MorphismProperty 𝒳}
-    (hW : ∀ ⦃R S : 𝒮⦄ ⦃x x' : 𝒳⦄ (w : x ⟶ x'), W w → p.IsHomLift (𝟙 R) w → ∀ f : R ⟶ S,
-      ∃ (y y' : 𝒳) (φ : x ⟶ y) (φ' : x' ⟶ y') (ψ : y ⟶ y'), p.IsStronglyCocartesian f φ ∧
-        p.IsStronglyCocartesian f φ' ∧ p.IsHomLift (𝟙 S) ψ ∧ φ ≫ ψ = w ≫ φ' ∧ W ψ)
+    (hW : ∀ ⦃R : 𝒮⦄ ⦃x x' : 𝒳⦄ (w : x ⟶ x'), W w → p.IsHomLift (𝟙 R) w → ∀ f : R ⟶ S,
+      ∃ (y y' : 𝒳) (φ : x ⟶ y) (φ' : x' ⟶ y') (ψ : y ⟶ y'), p.IsCocartesian f φ ∧
+        p.IsCocartesian f φ' ∧ p.IsHomLift (𝟙 S) ψ ∧ φ ≫ ψ = w ≫ φ' ∧ W ψ)
     {X Y : CostructuredArrow p S} (w : X ⟶ Y) (hw : W w.left) (R : 𝒮)
     [hR : p.IsHomLift (𝟙 R) w.left] :
     (W.inverseImage (fiberInclusion (p := p) (S := S))).isoClosure (G.map w) := by
@@ -270,13 +287,7 @@ theorem isoClosure_map_of_left {W : MorphismProperty 𝒳}
     have hXY : X.hom = eqToHom hR' ≫ Y.hom := by
       rw [← CostructuredArrow.w w, IsHomLift.fac' p (𝟙 (p.obj X.left)) w.left]
       simp
-    have key {R R' : 𝒮} (h : R = R') (g : R' ⟶ S)
-        (_ : IsCocartesian p (eqToHom h ≫ g) φ') : IsCocartesian p g φ' := by
-      subst h
-      simpa using ‹IsCocartesian p (eqToHom rfl ≫ g) φ'›
-    refine key hR' Y.hom ?_
-    rw [← hXY]
-    infer_instance
+    rwa [hXY, isCocartesian_eqToHom_comp_iff] at hφ'
   rw [map_eq_of_isCocartesian adj w φ φ' (homOfLift ψ) (by simpa using h)]
   refine MorphismProperty.RespectsIso.precomp _ _ _
     (MorphismProperty.RespectsIso.postcomp _ _ _ (MorphismProperty.le_isoClosure _ _ ?_))
@@ -309,6 +320,15 @@ lemma costructuredArrowHomEquiv_apply_left {X : CostructuredArrow p S} {a : Fibe
   -- The two subtypes agree since `fiberInclusion.obj (Fiber.mk rfl)` is `X.left` by `rfl`, which
   -- `rw` does not see through, so the two lemmas are chained here.
   (Fiber.toCostructuredArrowHomEquiv_symm_apply_left _).trans (K.homEquiv_apply_coe X.hom ψ)
+
+/-- The chosen cocartesian morphism followed by the morphism of the fibre corresponding to
+`u : X ⟶ (a, 𝟙 S)` is the underlying morphism of `u`. -/
+@[reassoc (attr := simp)]
+lemma costructuredArrowHomEquiv_symm_fac {X : CostructuredArrow p S} {a : Fiber p S}
+    (u : X ⟶ (Fiber.toCostructuredArrow p S).obj a) :
+    K.hom X.hom (Fiber.mk rfl) ≫
+      Fiber.fiberInclusion.map ((K.costructuredArrowHomEquiv X a).symm u) = u.left := by
+  rw [← costructuredArrowHomEquiv_apply_left, Equiv.apply_symm_apply]
 
 /-- `K.costructuredArrowHomEquiv` is natural in the fibre variable. -/
 lemma costructuredArrowHomEquiv_naturality {X : CostructuredArrow p S} {a a' : Fiber p S}
@@ -349,6 +369,19 @@ lemma costructuredArrowAdjunction_unit_app_left (X : CostructuredArrow p S) :
     costructuredArrowHomEquiv_apply_left, Functor.map_id]
   -- `simp` does not apply `comp_id` for the reason given in `costructuredArrowHomEquiv_naturality`.
   exact comp_id _
+
+/-- The value of `K.costructuredArrowPushforward S` on `w : X ⟶ Y` is the morphism between the
+chosen pushforwards induced by `w.left`. -/
+@[reassoc (attr := simp)]
+lemma costructuredArrowPushforward_map_fac {X Y : CostructuredArrow p S} (w : X ⟶ Y) :
+    K.hom X.hom (Fiber.mk rfl) ≫
+        Fiber.fiberInclusion.map ((K.costructuredArrowPushforward S).map w) =
+      w.left ≫ K.hom Y.hom (Fiber.mk rfl) := by
+  have h := Fiber.unit_app_left_comp_fiberInclusion_map (K.costructuredArrowAdjunction S) w
+  simp only [costructuredArrowAdjunction_unit_app_left] at h
+  -- The two sides are morphisms out of `X.left`, which is `fiberInclusion.obj (Fiber.mk rfl)` by
+  -- `rfl`.
+  exact h
 
 end Cocleavage
 
@@ -392,8 +425,7 @@ instance : MorphismProperty.ContainsIdentities (p.costructuredArrowMarking W S) 
   id_mem _ := isomorphisms_le_costructuredArrowMarking _ (.infer_property _)
 
 variable (p W) in
-/-- The functors `CostructuredArrow.map g`, which are the values of `CostructuredArrow.functor p`
-on morphisms, preserve and reflect marked morphisms. -/
+/-- The functors `CostructuredArrow.map g` preserve and reflect marked morphisms. -/
 @[simp]
 lemma costructuredArrowMarking_inverseImage_map {S' : 𝒮} (g : S ⟶ S') :
     (p.costructuredArrowMarking W S').inverseImage (CostructuredArrow.map g) =
@@ -406,7 +438,7 @@ morphisms. -/
 lemma inverseImage_fiberInclusion_le_costructuredArrowMarking :
     W.inverseImage (Fiber.fiberInclusion (p := p) (S := S)) ≤
       (p.costructuredArrowMarking W S).inverseImage (Fiber.toCostructuredArrow p S) :=
-  fun _ _ _ hψ ↦ Or.inl hψ
+  fun _ _ _ hψ ↦ costructuredArrowMarking_of_left _ (by simpa using hψ)
 
 variable {G : CostructuredArrow p S ⥤ Fiber p S} (adj : G ⊣ Fiber.toCostructuredArrow p S)
 
@@ -419,15 +451,17 @@ theorem costructuredArrowMarking_unit_app [p.op.IsFibered] (X : CostructuredArro
   have := Fiber.isStronglyCocartesian_unit_app_left adj X
   costructuredArrowMarking_of_isStronglyCocartesian_left _ X.hom
 
-/-- Let `W` be a class of morphisms of `𝒳` that lie over identities of `𝒮` and can be pushed
-forward along every morphism of `𝒮`, and let `G` be a left adjoint of the inclusion of the fibre
-over `S`. If a functor `F` out of the fibre inverts the morphisms whose underlying morphism is in
-`W`, then `G ⋙ F` inverts all marked morphisms of `CostructuredArrow p S`. -/
+/-- Let `W` be a class of morphisms of `𝒳` that lies over identities of `𝒮` and is stable under
+pushforward to the fibre over `S`: for every member `w : x ⟶ x'` over the identity of `R` and every
+`f : R ⟶ S`, there are cocartesian lifts of `f` out of `x` and `x'` along which the pushforward of
+`w` is again in `W`. Let `G` be a left adjoint of the inclusion of the fibre over `S`. If a
+functor `F` out of the fibre inverts the morphisms whose underlying morphism is in `W`, then
+`G ⋙ F` inverts all marked morphisms of `CostructuredArrow p S`. -/
 theorem costructuredArrowMarking_isInvertedBy_comp
     (hWp : ∀ ⦃x x' : 𝒳⦄ (w : x ⟶ x'), W w → p.IsHomLift (𝟙 (p.obj x)) w)
-    (hW : ∀ ⦃R S : 𝒮⦄ ⦃x x' : 𝒳⦄ (w : x ⟶ x'), W w → p.IsHomLift (𝟙 R) w → ∀ f : R ⟶ S,
-      ∃ (y y' : 𝒳) (φ : x ⟶ y) (φ' : x' ⟶ y') (ψ : y ⟶ y'), p.IsStronglyCocartesian f φ ∧
-        p.IsStronglyCocartesian f φ' ∧ p.IsHomLift (𝟙 S) ψ ∧ φ ≫ ψ = w ≫ φ' ∧ W ψ)
+    (hW : ∀ ⦃R : 𝒮⦄ ⦃x x' : 𝒳⦄ (w : x ⟶ x'), W w → p.IsHomLift (𝟙 R) w → ∀ f : R ⟶ S,
+      ∃ (y y' : 𝒳) (φ : x ⟶ y) (φ' : x' ⟶ y') (ψ : y ⟶ y'), p.IsCocartesian f φ ∧
+        p.IsCocartesian f φ' ∧ p.IsHomLift (𝟙 S) ψ ∧ φ ≫ ψ = w ≫ φ' ∧ W ψ)
     {D : Type u₃} [Category.{v₃} D] {F : Fiber p S ⥤ D}
     (hF : (W.inverseImage Fiber.fiberInclusion).IsInvertedBy F) :
     (p.costructuredArrowMarking W S).IsInvertedBy (G ⋙ F) := by
