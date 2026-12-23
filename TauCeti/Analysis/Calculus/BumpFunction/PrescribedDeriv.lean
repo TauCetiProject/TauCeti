@@ -13,8 +13,8 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 
 On a real normed space with smooth bump functions, a function bounded by one and supported in a
 given ball can have any continuous linear functional as its derivative at the centre
-(`TauCeti.exists_contDiff_hasFDerivAt_eq`). So no bound on the derivative of a smooth function at a
-point follows from a bound on the function and on its support.
+(`TauCeti.exists_contDiff_tsupport_subset_hasFDerivAt`). So no bound on the derivative of a
+smooth function at a point follows from a bound on the function and on its support.
 -/
 
 public section
@@ -27,8 +27,8 @@ namespace TauCeti
 /-- For every continuous linear functional `L` and every `r > 0` there is a smooth function
 supported in the closed ball of radius `r` about `p` and bounded by one, with derivative `L` at `p`.
 It is `x ↦ χ(x) sin (L (x - p))` for a bump `χ` centred at `p`. -/
-theorem exists_contDiff_hasFDerivAt_eq {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [HasContDiffBump E] (p : E) {r : ℝ} (hr : 0 < r) (L : E →L[ℝ] ℝ) :
+theorem exists_contDiff_tsupport_subset_hasFDerivAt {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [HasContDiffBump E] (p : E) {r : ℝ} (hr : 0 < r) (L : E →L[ℝ] ℝ) :
     ∃ f : E → ℝ, ContDiff ℝ ∞ f ∧ tsupport f ⊆ closedBall p r ∧ (∀ x, ‖f x‖ ≤ 1) ∧
       HasFDerivAt f L p := by
   let χ : ContDiffBump p := ⟨r / 2, r, half_pos hr, half_lt_self hr⟩

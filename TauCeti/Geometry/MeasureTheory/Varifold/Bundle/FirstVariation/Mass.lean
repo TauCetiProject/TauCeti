@@ -21,6 +21,10 @@ with first variation `δV` (`TauCeti.grassmannBundle.firstVariation`).
   `‖δV‖(U) = sup {δV(X) | X ∈ C¹_c(U), |X| ≤ 1} ∈ [0, ∞]`
   (`TauCeti.grassmannBundle.firstVariationMass`). It is defined for every varifold.
 
+Here `‖δV‖(U)` is this supremum for every set `U`, open or not. When `V` has locally bounded first
+variation it agrees on open sets with the total variation measure of `δV`, but on other sets it can
+be smaller.
+
 ## Main results
 
 * `TauCeti.grassmannBundle.abs_firstVariation_le_mul_firstVariationMass`:
@@ -38,8 +42,9 @@ with first variation `δV` (`TauCeti.grassmannBundle.firstVariation`).
   bounded first variation if `δV(X) = ∫ ⟪η, X⟫ dμ` for every such `X`, with `|η| ≤ 1` and `μ` finite
   on compact sets.
 * `TauCeti.grassmannBundle.firstVariationMass_eq_zero_of_weight_eq_zero` and
-  `TauCeti.grassmannBundle.firstVariationMass_compl_support_weight`: `‖δV‖` vanishes on the sets of
-  zero weight, and off `spt ‖V‖`.
+  `TauCeti.grassmannBundle.firstVariationMass_compl_support_weight`: the supremum `‖δV‖(U)` is `0`
+  when `U` has zero weight, and when `U` is the complement of `spt ‖V‖`. The first is not absolute
+  continuity of the total variation measure of `δV` with respect to `‖V‖`, which fails in general.
 * `TauCeti.grassmannBundle.firstVariationMass_add_le`,
   `TauCeti.grassmannBundle.firstVariationMass_smul`: `‖δ(V + V')‖ ≤ ‖δV‖ + ‖δV'‖` and
   `‖δ(cV)‖ = c ‖δV‖`.
@@ -94,8 +99,10 @@ theorem hasLocallyBoundedFirstVariation_def (V : Measure (G k)) :
   (Iff.rfl)
 
 /-- The **total first variation** `‖δV‖(U) = sup {δV(X) | X ∈ C¹_c(U), |X| ≤ 1}` of a set `U`, in
-`[0, ∞]`. It is defined for every varifold (Simon, *Lectures on Geometric Measure Theory*,
-39.3). -/
+`[0, ∞]`. It is defined for every varifold. By Simon, *Lectures on Geometric Measure Theory*, 39.3,
+it agrees on open sets with the total variation measure of `δV` when `V` has locally bounded first
+variation. It need not agree on other sets: in positive dimension no nonzero continuous field is
+supported in a single point, so it is `0` there, while the measure can have an atom. -/
 def firstVariationMass (V : Measure (G k)) (U : Set M) : ℝ≥0∞ :=
   ⨆ (X : (x : M) → TangentSpace I x)
     (_ : ContMDiff I I.tangent 1 (fun x ↦ (⟨x, X x⟩ : TangentBundle I M)))
@@ -351,8 +358,10 @@ section Weight
 
 variable [MeasurableSpace M] [BorelSpace M]
 
-/-- **Locality of the total first variation.** The total first variation vanishes on the sets of
-zero weight. -/
+/-- **Locality of the total first variation.** If `U` has zero weight, then the supremum `‖δV‖(U)`
+over the fields supported in `U` is `0`. For `U` not open this says nothing about the total
+variation measure of `δV`, which need not be absolutely continuous with respect to `‖V‖`: for a line
+segment in the plane it has atoms at the two endpoints, which have zero weight. -/
 theorem firstVariationMass_eq_zero_of_weight_eq_zero (h : weight V U = 0) :
     firstVariationMass I V U = 0 :=
   nonpos_iff_eq_zero.1 (firstVariationMass_le_iff.2 fun X _ _ hXU _ ↦ by

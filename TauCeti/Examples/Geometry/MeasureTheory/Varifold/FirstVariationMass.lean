@@ -81,7 +81,7 @@ theorem not_hasLocallyBoundedFirstVariation_dirac_real
   rw [hasLocallyBoundedFirstVariation_def]
   intro h
   obtain ⟨C, hC⟩ := h (Metric.closedBall (proj p) 1) (isCompact_closedBall _ _)
-  obtain ⟨f, hf, hfK, hf1, hfd⟩ := exists_contDiff_hasFDerivAt_eq (proj p) one_pos
+  obtain ⟨f, hf, hfK, hf1, hfd⟩ := exists_contDiff_tsupport_subset_hasFDerivAt (proj p) one_pos
     (ContinuousLinearMap.toSpanSingleton ℝ (|C| + 1))
   let X : (x : ℝ) → TangentSpace 𝓘(ℝ, ℝ) x := f
   have := hC X (contMDiff_vectorSpace_iff_contDiff.2 (hf.of_le (mod_cast le_top))) hfK fun x ↦
