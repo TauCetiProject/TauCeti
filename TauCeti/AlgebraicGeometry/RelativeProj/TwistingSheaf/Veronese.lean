@@ -112,7 +112,11 @@ private theorem hom_app_eq_of_eq_mapIso_trans {P P' V : Scheme.{u}} {c : P' ≅ 
     Scheme.Modules.Hom.comp_app, Scheme.Modules.pushforward_map_app,
     Scheme.Modules.pushforwardComp_hom_app_app, Scheme.Modules.pushforwardCongr_hom_app_app,
     Scheme.Modules.pushforwardId_hom_app_app]
-  -- the two restrictions are along equalities of opens
+  -- The remaining `𝟙 _` factors and the composites applied to `s` are removed by definitional
+  -- unfolding: `Category.id_comp` and `ConcreteCategory.comp_apply` do not rewrite here, as the
+  -- composites are typed through the pushforward functors. What is left is that the restrictions
+  -- along the equalities of opens `v ≫ m = c⁻¹` and `c⁻¹ ≫ c = 𝟙` compose to the restriction
+  -- along `i`.
   exact (N.presheaf.map_comp_apply _ _ _).symm
 
 /-- **The twisting sheaves of the Veronese chart comparison**: for the isomorphism
@@ -275,29 +279,13 @@ theorem relativeProjVeroneseTwistingSheafChartIso_hom_transition (n : ℤ)
     ((A.veronese d).relativeProjTwistingSheafGlueData_transition_app i _ n t)).trans ?_
   exact A.relativeProjVeroneseTwistingSheafChartIso_hom_app d n U W _
 
-/-- The projections of `𝒪(n)` on `Proj_X(A^{(d)})` followed by the chart components are compatible
-with the transition maps of the charts of `Proj_X(A)`, so that they glue. -/
-theorem π_relativeProjVeroneseTwistingSheafChartIso_transition (n : ℤ)
-    {U V : X.AffineZariskiSite} (i : U ⟶ V) :
-    ((Scheme.Modules.pushforward
-      (HasColimit.isoOfNatIso (A.relativeProjVeroneseFunctorIso d)).hom).map
-      (((A.veronese d).relativeProjTwistingSheafGlueData n).π V) ≫
-      (A.relativeProjVeroneseTwistingSheafChartIso d n V).hom) ≫
-        (A.relativeProjTwistingSheafGlueData (d * n)).transition i =
-    (Scheme.Modules.pushforward
-      (HasColimit.isoOfNatIso (A.relativeProjVeroneseFunctorIso d)).hom).map
-      (((A.veronese d).relativeProjTwistingSheafGlueData n).π U) ≫
-      (A.relativeProjVeroneseTwistingSheafChartIso d n U).hom := by
-  rw [Category.assoc, relativeProjVeroneseTwistingSheafChartIso_hom_transition, ← Category.assoc,
-    ← Functor.map_comp, ModulesGlueData.π_transition]
-
-/-- The chart comparisons are compatible isomorphisms between the modules of the gluing data of
+/-- The chart comparisons are compatible morphisms between the modules of the gluing data of
 `𝒪(n)` on `Proj_X(A^{(d)})` and of `𝒪(d n)` on `Proj_X(A)`. -/
 private theorem pushforwardCompatible_relativeProjVeroneseTwistingSheafChartIso (n : ℤ) :
     ModulesGlueData.PushforwardCompatible ((A.veronese d).relativeProjTwistingSheafGlueData n)
       (A.relativeProjTwistingSheafGlueData (d * n))
       (HasColimit.isoOfNatIso (A.relativeProjVeroneseFunctorIso d)).hom
-      (A.relativeProjVeroneseTwistingSheafChartIso d n) :=
+      (fun U ↦ (A.relativeProjVeroneseTwistingSheafChartIso d n U).hom) :=
   ⟨A.relativeProjVeroneseTwistingSheafChartIso_hom_transition d n⟩
 
 /-- **The Veronese comparison of twisting sheaves of relative `Proj`**: the morphism
