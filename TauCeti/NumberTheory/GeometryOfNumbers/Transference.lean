@@ -61,7 +61,7 @@ the hyperplane has dimension one less. The tolerance `ε` of the dual tests is u
 theorem Submodule.exists_mem_norm_sub_sq_mul_le_of_short_vector
     (L : Submodule ℤ E) {w : E} (hw : w ∈ L) (x : E) {n : ℕ} {h ε : ℝ} (hh : 0 ≤ h)
     (hshort : ‖w‖ * h ≤ 2 * (n + 1 : ℝ))
-    (htest : ∀ y ∈ ZLattice.dual L, ‖y‖ ^ 2 ≤ (n + 1 : ℝ) * h ^ 2 →
+    (htest : ∀ y ∈ ZLattice.dual L, ‖y‖ ^ 2 ≤ n * h ^ 2 →
       ∃ k : ℤ, |⟪y, x⟫ - k| ≤ ε)
     (ih : let K := (ℝ ∙ w)ᗮ
           let M := L.map ((K.orthogonalProjectionOnto : E →ₗ[ℝ] K).restrictScalars ℤ)
@@ -75,7 +75,7 @@ theorem Submodule.exists_mem_norm_sub_sq_mul_le_of_short_vector
     simp only [inner_orthogonalProjectionOnto_eq_of_mem_left]
     apply htest y hy
     rw [Submodule.norm_coe]
-    exact hnorm.trans (mul_le_mul_of_nonneg_right (by simp) (sq_nonneg h))
+    exact hnorm
   obtain ⟨z, hz, _, hlift⟩ :=
     L.exists_mem_norm_sub_sq_le_of_mem_map_orthogonalProjectionOnto hw x hu
   refine ⟨z, hz, (mul_le_mul_of_nonneg_right hlift (sq_nonneg h)).trans ?_⟩
