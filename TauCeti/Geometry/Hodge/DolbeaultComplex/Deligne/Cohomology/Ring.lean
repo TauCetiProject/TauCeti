@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.DirectSum.Ring
 public import TauCeti.Geometry.Hodge.DolbeaultComplex.Deligne.Associativity
 public import TauCeti.Geometry.Hodge.DolbeaultComplex.Deligne.Cohomology.Basic
-import Mathlib.LinearAlgebra.Quotient.Bilinear
+import TauCeti.LinearAlgebra.Quotient.Lift
 
 /-!
 # The Deligne cohomology ring of a real Dolbeault algebra
@@ -154,12 +154,10 @@ cocycles is the class of their product
 noncomputable def deligneCohomologyMul (p q n m : ℤ) :
     X.deligneCohomology p n →ₗ[ℝ] X.deligneCohomology q m →ₗ[ℝ]
       X.deligneCohomology (p + q) (n + m) :=
-  ((X.deligneCocyclesMul p q n m).liftQ₂ _ _ (X.ker_deligneCohomologyClass_le_ker p q n m)
-    (X.ker_deligneCohomologyClass_le_ker_flip p q n m)).compl₁₂
-      ((X.deligneCohomologyClass p n).quotKerEquivOfSurjective
-        (DolbeaultComplex.deligneCohomologyClass_surjective p n)).symm.toLinearMap
-      ((X.deligneCohomologyClass q m).quotKerEquivOfSurjective
-        (DolbeaultComplex.deligneCohomologyClass_surjective q m)).symm.toLinearMap
+  LinearMap.liftOfSurjective₂ (X.deligneCohomologyClass p n)
+    (DolbeaultComplex.deligneCohomologyClass_surjective p n) (X.deligneCohomologyClass q m)
+    (DolbeaultComplex.deligneCohomologyClass_surjective q m) (X.deligneCocyclesMul p q n m)
+    (X.ker_deligneCohomologyClass_le_ker p q n m) (X.ker_deligneCohomologyClass_le_ker_flip p q n m)
 
 /-- The product of the classes of two cocycles is the class of their product. -/
 @[simp]
@@ -169,8 +167,7 @@ theorem deligneCohomologyMul_deligneCohomologyClass (p q n m : ℤ) (x : X.delig
         (X.deligneCohomologyClass q m y) =
       X.deligneCohomologyClass (p + q) (n + m)
         ⟨X.deligneMul p q n m x y, deligneMul_mem_deligneCocycles x.property y.property⟩ := by
-  simp only [deligneCohomologyMul, LinearMap.compl₁₂_apply, LinearEquiv.coe_toLinearMap,
-    LinearMap.quotKerEquivOfSurjective_symm_apply, LinearMap.liftQ₂_mk, deligneCocyclesMul,
+  rw [deligneCohomologyMul, LinearMap.liftOfSurjective₂_apply, deligneCocyclesMul,
     LinearMap.mk₂_apply]
 
 /-- **Associativity on Deligne cohomology**: `(a b) c = a (b c)`, as elements of the graded monoid

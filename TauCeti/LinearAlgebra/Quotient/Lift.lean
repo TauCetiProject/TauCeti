@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.BilinearMap
 public import Mathlib.LinearAlgebra.Quotient.Basic
 import Mathlib.Algebra.Module.Projective
 import Mathlib.LinearAlgebra.Basis.VectorSpace
+import Mathlib.LinearAlgebra.Isomorphisms
+import Mathlib.LinearAlgebra.Quotient.Bilinear
 
 /-!
 # Lifting maps of subspaces and quotients
@@ -17,6 +20,10 @@ the quotients is induced by a single linear map `W → V` taking `B` into `A`
 (`Submodule.exists_restrict_eq_and_mapQ_eq`): extend the first map to `W`, lift the second
 through `V → V ⧸ A`, and add.
 
+Over a commutative ring, a bilinear map which vanishes on the kernels of two surjections, one in
+each variable, descends along them (`LinearMap.liftOfSurjective₂`). This is the bilinear form of
+Mathlib's `LinearMap.liftOfSurjective`, and the way products of cocycles pass to cohomology.
+
 ## References
 
 * Adapted from `New.Hall.exists_restrict_eq_and_mapQ_eq` of `src/Lib/LocalGL/Green/HallAlgebra.lean`
@@ -24,6 +31,32 @@ through `V → V ⧸ A`, and add.
 -/
 
 public section
+
+namespace LinearMap
+
+variable {R M N M' N' P : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N]
+  [Module R N] [AddCommGroup M'] [Module R M'] [AddCommGroup N'] [Module R N'] [AddCommGroup P]
+  [Module R P]
+
+/-- **Descent of a bilinear map along two surjections.** If `B : M → N → P` vanishes on the kernels
+of the surjections `f : M → M'` and `g : N → N'`, this is the bilinear map `M' → N' → P` with value
+`B m n` at `(f m, g n)` (`LinearMap.liftOfSurjective₂_apply`). -/
+noncomputable def liftOfSurjective₂ (f : M →ₗ[R] M') (hf : Function.Surjective f) (g : N →ₗ[R] N')
+    (hg : Function.Surjective g) (B : M →ₗ[R] N →ₗ[R] P) (hfB : ker f ≤ ker B)
+    (hgB : ker g ≤ ker B.flip) : M' →ₗ[R] N' →ₗ[R] P :=
+  (B.liftQ₂ _ _ hfB hgB).compl₁₂ (f.quotKerEquivOfSurjective hf).symm.toLinearMap
+    (g.quotKerEquivOfSurjective hg).symm.toLinearMap
+
+/-- The descended bilinear map has value `B m n` at the images of `m` and `n`. -/
+@[simp]
+theorem liftOfSurjective₂_apply (f : M →ₗ[R] M') (hf : Function.Surjective f) (g : N →ₗ[R] N')
+    (hg : Function.Surjective g) (B : M →ₗ[R] N →ₗ[R] P) (hfB : ker f ≤ ker B)
+    (hgB : ker g ≤ ker B.flip) (m : M) (n : N) :
+    liftOfSurjective₂ f hf g hg B hfB hgB (f m) (g n) = B m n := by
+  simp only [liftOfSurjective₂, compl₁₂_apply, LinearEquiv.coe_toLinearMap,
+    quotKerEquivOfSurjective_symm_apply, liftQ₂_mk]
+
+end LinearMap
 
 variable {K V W : Type*} [DivisionRing K] [AddCommGroup V] [Module K V] [AddCommGroup W]
   [Module K W]
