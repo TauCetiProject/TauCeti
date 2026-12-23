@@ -64,8 +64,7 @@ theorem adjEigenvalues_petersenGraph
       (heq ▸ (top_adj _ _).mpr (by decide))
   -- The discriminant is `(0 - 1)² + 4 (3 - 1) = 9 = 3²`, so the roots are `1` and `-2`.
   have hΔ : √(srgDiscriminant 3 0 1) = 3 := by
-    rw [srgDiscriminant_def, show ((0 : ℕ) - (1 : ℕ) : ℝ) ^ 2 + 4 * ((3 : ℕ) - (1 : ℕ)) = 3 ^ 2 by
-      norm_num]
+    rw [show srgDiscriminant 3 0 1 = 3 ^ 2 by norm_num [srgDiscriminant_def]]
     exact Real.sqrt_sq (by norm_num)
   have hr : srgEigenvalueR 3 0 1 = 1 := by
     rw [srgEigenvalueR_def, hΔ]
@@ -115,9 +114,10 @@ theorem card_neighborFinset_inter_petersenGraph {S : Finset {s : Finset (Fin 5) 
     (hS : petersenGraph.IsIndepSet (S : Set {s : Finset (Fin 5) | s.card = 2})) (hcard : #S = 4)
     {v : {s : Finset (Fin 5) | s.card = 2}} (hv : v ∉ S) :
     #(petersenGraph.neighborFinset v ∩ S) = 2 := by
+  have h4 := indepNum_mul_sub_smallestEigenvalue_petersenGraph
+  rw [indepNum_petersenGraph] at h4
   have h := card_neighbor_inter_eq_of_eq petersenGraph_card.2.1 hS
-    (by exact_mod_cast hcard ▸ indepNum_petersenGraph ▸
-      indepNum_mul_sub_smallestEigenvalue_petersenGraph) hv
+    (by rw [hcard]; exact_mod_cast h4) hv
   rw [smallestEigenvalue_petersenGraph, neg_neg] at h
   exact_mod_cast h
 
