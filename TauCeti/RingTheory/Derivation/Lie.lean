@@ -18,6 +18,11 @@ inclusion `Derivation R A A → Module.End R A` as an injective morphism of Lie 
 Mathlib's `LieDerivation.toLinearMapLieHom`, and it moves identities between brackets of
 derivations and powers in the associative algebra `Module.End R A`.
 
+The file also treats compatible pairs of derivations, the elements of `Derivation.couple k R S`:
+a derivation of `S` together with a derivation of `R` that it lifts. Such pairs can be scaled by
+elements of `R`, and two lifts of the same derivation of `R` differ by a relative derivation, that
+is, an `R`-derivation of `S`.
+
 ## Main declarations
 
 * `Derivation.toLinearMapLieHom`: the inclusion of derivations into linear endomorphisms, as a
@@ -26,8 +31,6 @@ derivations and powers in the associative algebra `Module.End R A`.
 * `Derivation.lie_smul_smul`: the bracket `⁅a • D, b • D⁆ = (a * D b - b * D a) • D`.
 * `Derivation.Compatible.smul`: scaling a compatible derivation pair `P : Derivation.couple k R S`
   by `r : R` to `(algebraMap R S r • P.val.1, r • P.val.2)`.
-* `Derivation.subRelative`: the difference of two derivations agreeing on `algebraMap R S`,
-  viewed as a relative `R`-derivation of `S`.
 * `Derivation.Compatible.apply_algebraMap_eq`: two compatible lifts of the same base derivation
   agree on `algebraMap R S`.
 * `Derivation.Compatible.subRelative`: the difference of two compatible lifts of the same base
@@ -73,27 +76,6 @@ theorem lie_smul_smul (D : Derivation R A A) (a b : A) :
   ext c
   simp only [commutator_apply, smul_apply, smul_eq_mul, leibniz]
   ring
-
-section SubRelative
-
-variable {k R S M : Type*} [CommRing k] [CommSemiring R] [CommRing S] [Algebra k S] [Algebra R S]
-  [AddCommGroup M] [Module S M] [Module k M] [Module R M] [IsScalarTower R S M]
-
-/-- The difference of two `k`-derivations `S → M` that agree on `algebraMap R S`, viewed as a
-relative `R`-derivation `S → M`. -/
-def subRelative (δ₁ δ₂ : Derivation k S M)
-    (h : ∀ r : R, δ₁ (algebraMap R S r) = δ₂ (algebraMap R S r)) :
-    Derivation R S M :=
-  (δ₁ - δ₂).ofMapAlgebraMap (R := R) fun r ↦ by simp [h r]
-
-/-- Evaluation of `subRelative` on `s : S` is `δ₁ s - δ₂ s`. -/
-@[simp]
-theorem subRelative_apply (δ₁ δ₂ : Derivation k S M)
-    (h : ∀ r : R, δ₁ (algebraMap R S r) = δ₂ (algebraMap R S r)) (s : S) :
-    subRelative δ₁ δ₂ h s = δ₁ s - δ₂ s := by
-  simp [subRelative]
-
-end SubRelative
 
 section Compatible
 

@@ -46,9 +46,10 @@ An element whose derivative is a unit is squarefree, since a square factor `x * 
 unit, without factoring it.
 
 A derivation over any scalars `S` which vanishes on the image of `R` is `R`-linear
-(`Derivation.ofMapAlgebraMap`). An `R`-algebra isomorphism `e : A ≃ₐ[R] B` transports a derivation
-`D` of `A` to the derivation `e ∘ D ∘ e⁻¹` of `B` (`Derivation.conjAlgEquiv`); this conjugation
-is semilinear over `e` (`Derivation.conjAlgEquivₛₗ`).
+(`Derivation.ofMapAlgebraMap`). In particular, the difference of two derivations which agree on the
+image of `R` is `R`-linear (`Derivation.subRelative`). An `R`-algebra isomorphism
+`e : A ≃ₐ[R] B` transports a derivation `D` of `A` to the derivation `e ∘ D ∘ e⁻¹` of `B`
+(`Derivation.conjAlgEquiv`); this conjugation is semilinear over `e` (`Derivation.conjAlgEquivₛₗ`).
 
 ## Main results
 
@@ -86,6 +87,8 @@ is semilinear over `e` (`Derivation.conjAlgEquivₛₗ`).
   `x ^ (j + 1) / (j + 1)!` when `D x = 1`.
 * `Derivation.squarefree_of_isUnit`: an element whose derivative is a unit is squarefree.
 * `Derivation.ofMapAlgebraMap`: a derivation killing the image of `R` as an `R`-derivation.
+* `Derivation.subRelative`: the difference of two `k`-derivations `S → M` agreeing on
+  `algebraMap R S`, viewed as an `R`-derivation `S → M`.
 * `Derivation.conjAlgEquiv`: a derivation transported along an algebra isomorphism.
 * `Derivation.conjAlgEquivₛₗ`: this transport as a map semilinear over the isomorphism.
 -/
@@ -441,6 +444,27 @@ theorem coe_ofMapAlgebraMap (D : Derivation S A M) (hD : ∀ r : R, D (algebraMa
   (rfl)
 
 end OfMapAlgebraMap
+
+section SubRelative
+
+variable {k R S M : Type*} [CommRing k] [CommSemiring R] [CommRing S] [Algebra k S] [Algebra R S]
+  [AddCommGroup M] [Module S M] [Module k M] [Module R M] [IsScalarTower R S M]
+
+/-- The difference of two `k`-derivations `S → M` that agree on `algebraMap R S`, viewed as a
+relative `R`-derivation `S → M`. -/
+def subRelative (δ₁ δ₂ : Derivation k S M)
+    (h : ∀ r : R, δ₁ (algebraMap R S r) = δ₂ (algebraMap R S r)) :
+    Derivation R S M :=
+  (δ₁ - δ₂).ofMapAlgebraMap (R := R) fun r ↦ by simp [h r]
+
+/-- Evaluation of `subRelative` on `s : S` is `δ₁ s - δ₂ s`. -/
+@[simp]
+theorem subRelative_apply (δ₁ δ₂ : Derivation k S M)
+    (h : ∀ r : R, δ₁ (algebraMap R S r) = δ₂ (algebraMap R S r)) (s : S) :
+    subRelative δ₁ δ₂ h s = δ₁ s - δ₂ s := by
+  simp [subRelative]
+
+end SubRelative
 
 section ConjAlgEquiv
 
