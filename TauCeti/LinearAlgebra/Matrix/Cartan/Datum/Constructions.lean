@@ -22,6 +22,7 @@ lattice, paired with `Y` by evaluation:
 * `TauCeti.CartanDatum.rankOne α h`: the rank-one datum with a single root `α ∈ Hom(Y, ℤ)` and
   coroot `h ∈ Y` with `α h = 2`, on an arbitrary reflexive lattice `Y`. It records the simply
   connected and adjoint forms of `A₁`, and `GL₂` with its central direction.
+* `TauCeti.CartanDatum.slTwo`: the rank-one datum of `SL₂`, on `Y = ℤ`.
 
 The last section checks the conventions on small examples: the full lattice keeps central and
 isogeny directions, the coreflection is `y ↦ y − ⟨α, y⟩ h` and not `y ↦ y + ⟨α, y⟩ h`, the
@@ -146,6 +147,23 @@ lemma rankOne_symmetrizer (i : Unit) : (rankOne α h hα).symmetrizer i = 1 := (
 lemma coreflection_rankOne_apply (i : Unit) (y : Y) :
     (rankOne α h hα).coreflection i y = y - α y • h := by
   simp [coreflection_apply]
+
+/-- The **Cartan datum of `SL₂`**: the coweight lattice is `ℤ` with coroot `1`, the weight lattice
+is its dual, and the simple root is twice the generator of the weight lattice. -/
+def slTwo : CartanDatum Unit (Dual ℤ ℤ) ℤ :=
+  rankOne ((2 : ℤ) • LinearMap.id) 1 (by simp)
+
+@[simp]
+lemma slTwo_pairing_apply (x : Dual ℤ ℤ) (y : ℤ) : slTwo.pairing x y = x y := (rfl)
+
+@[simp]
+lemma slTwo_root (i : Unit) : slTwo.root i = (2 : ℤ) • LinearMap.id := (rfl)
+
+@[simp]
+lemma slTwo_coroot (i : Unit) : slTwo.coroot i = 1 := (rfl)
+
+@[simp]
+lemma slTwo_symmetrizer (i : Unit) : slTwo.symmetrizer i = 1 := (rfl)
 
 end RankOne
 
