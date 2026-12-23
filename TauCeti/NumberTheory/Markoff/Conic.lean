@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.Markoff.Rotation
 public import Mathlib.Data.Set.Card
 import TauCeti.Algebra.Field.Basic
 import TauCeti.Data.Fin.Basic
+import TauCeti.FieldTheory.IsAlgClosed.Basic
 import TauCeti.FieldTheory.Finite.FrobeniusFixed
 import Mathlib.Algebra.QuadraticDiscriminant
 import Mathlib.NumberTheory.LegendreSymbol.QuadraticChar.Basic
@@ -256,10 +257,8 @@ theorem ncard_markoffHurwitzConic_of_not_exists_root [Finite K]
     (hno : ¬ ∃ μ : K, μ ^ 2 - c * a * μ + 1 = 0) (hk : a ^ 2 ≠ k) (i : Fin 3) :
     (markoffHurwitzConic c k i a).ncard = Nat.card K + 1 := by
   let := Fintype.ofFinite K
-  obtain ⟨μ, hμ⟩ := IsAlgClosed.exists_aeval_eq_zero (AlgebraicClosure K)
-    (C 1 * X ^ 2 + C (-(c * a)) * X + C 1) (by rw [degree_quadratic one_ne_zero]; decide)
-  have hr : μ ^ 2 - algebraMap K (AlgebraicClosure K) (c * a) * μ + 1 = 0 := by
-    simpa [sub_eq_add_neg] using hμ
+  obtain ⟨μ, hr⟩ := IsAlgClosed.exists_sq_sub_mul_add_eq_zero
+    (algebraMap K (AlgebraicClosure K) (c * a)) 1
   have hns : μ ∉ Set.range (algebraMap K (AlgebraicClosure K)) := by
     rintro ⟨t, rfl⟩
     refine hno ⟨t, (algebraMap K (AlgebraicClosure K)).injective ?_⟩

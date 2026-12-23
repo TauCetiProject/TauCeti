@@ -5,11 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.Markoff.GammaStep
+public import TauCeti.NumberTheory.Markoff.Rotation
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import TauCeti.Data.Fin.Basic
 import TauCeti.Dynamics.PeriodicPts.Finite
+import TauCeti.FieldTheory.IsAlgClosed.Basic
 import TauCeti.NumberTheory.Markoff.TraceOrder
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Discriminant
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Roots
@@ -81,7 +82,7 @@ private theorem complex_tracePolys {ζ : ℂ} (hn : 0 < n) (hζ : ζ ^ n = 1)
       (by norm_num : (0 : ℝ) ≤ 2)
   · funext i
     simp only [comp_apply, aeval_tracePolys hn hζ, Complex.inv_eq_conj (hnorm i)]
-    apply Complex.ext <;> simp [-map_pow, two_mul]
+    exact Complex.add_conj _
 
 private theorem norm_markoffHurwitzForm_le_twenty {y : Fin 3 → ℝ} (hy : ∀ i, |y i| ≤ 2) :
     ‖markoffHurwitzForm 1 (Complex.ofRealHom ∘ y)‖ ≤ 20 := by
@@ -105,20 +106,6 @@ private theorem aeval_traceForm (ζ : K) (k : Fin 3 → ℕ) :
   simpa only [traceForm, map_one, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom] using
     (markoffHurwitzForm_comp_ringHom 1 (tracePolys n k) (aeval ζ).toRingHom).symm
 
-private theorem tracePolys_ne_zero {ζ : K} {μ : ℂ} (hn : 0 < n)
-    (hζ : IsPrimitiveRoot ζ n) (hμ : IsPrimitiveRoot μ n) (k : Fin 3 → ℕ)
-    (hx : aeval ζ ∘ tracePolys n k ≠ 0) :
-    aeval μ ∘ tracePolys n k ≠ 0 := by
-  intro h
-  apply hx
-  funext i
-  have hd : cyclotomic n ℤ ∣ tracePolys n k i := by
-    rw [cyclotomic_eq_minpoly hμ hn]
-    exact minpoly.isIntegrallyClosed_dvd (hμ.isIntegral hn) (congrFun h i)
-  obtain ⟨q, hq⟩ := hd
-  have : NeZero n := ⟨hn.ne'⟩
-  rw [comp_apply, hq, map_mul, hζ.aeval_cyclotomic, zero_mul, Pi.zero_apply]
-
 private theorem trace_resultant_ne_zero {ζ : K} (hn : 0 < n)
     (hζ : IsPrimitiveRoot ζ n) (k : Fin 3 → ℕ) (hx : aeval ζ ∘ tracePolys n k ≠ 0) :
     resultant (cyclotomic n ℤ) (traceForm n k) ≠ 0 := by
@@ -136,8 +123,12 @@ private theorem trace_resultant_ne_zero {ζ : K} (hn : 0 < n)
     apply Complex.ofReal_injective
     rw [← Complex.ofRealHom_eq_coe, ← markoffHurwitzForm_comp_ringHom, map_one, Complex.ofReal_zero]
     exact h
-  have := eq_zero_of_mem_markoffHurwitzSet_of_abs_le_two hy0 (hy 0)
-  exact tracePolys_ne_zero hn hζ hm k hx (by rw [he, this]; funext _; simp)
+  have hyz := eq_zero_of_mem_markoffHurwitzSet_of_abs_le_two hy0 (hy 0)
+  have : NeZero n := ⟨hn.ne'⟩
+  apply hx
+  funext i
+  apply hζ.aeval_eq_zero_of_aeval_eq_zero hm
+  simpa [hyz] using congrFun he i
 
 private theorem natAbs_trace_resultant_le (hn : 0 < n) (k : Fin 3 → ℕ) :
     (resultant (cyclotomic n ℤ) (traceForm n k)).natAbs ≤
@@ -184,9 +175,7 @@ private theorem exists_eigenvalue_of_mapsTo_rotation {s : Set (Fin 3 → K)}
     ∃ μ : AlgebraicClosure K, algebraMap K _ (x i) = μ + μ⁻¹ ∧
       0 < orderOf μ ∧ orderOf μ ≤ 2 * s.ncard := by
   let f := algebraMap K (AlgebraicClosure K)
-  obtain ⟨μ, h⟩ := IsAlgClosed.exists_aeval_eq_zero (AlgebraicClosure K)
-    (C (1 : K) * X ^ 2 + C (-(x i)) * X + C 1) (by rw [degree_quadratic one_ne_zero]; decide)
-  have hμ : μ ^ 2 - f (x i) * μ + 1 = 0 := by simpa [sub_eq_add_neg, f] using h
+  obtain ⟨μ, hμ⟩ := IsAlgClosed.exists_sq_sub_mul_add_eq_zero (f (x i)) 1
   have hne : μ ≠ 0 := by rintro rfl; simp at hμ
   refine ⟨μ, ?_, ?_⟩
   · apply mul_right_cancel₀ hne
@@ -261,7 +250,7 @@ theorem infinite_of_mapsTo_markoffHurwitzRotation [CharZero K] {s : Set (Fin 3 �
 
 /-- The logarithmic lower bound on the cardinality of a finite rotation-stable set
 containing a nonzero Markoff point, with an explicit constant independent of the field. -/
-theorem log_ringChar_le_ncard_of_mapsTo_markoffHurwitzRotation {s : Set (Fin 3 → K)}
+theorem mul_log_ringChar_rpow_le_ncard_of_mapsTo_markoffHurwitzRotation {s : Set (Fin 3 → K)}
     (hs : s.Finite) {x : Fin 3 → K} (hx : x ∈ s) (hm : x ∈ markoffHurwitzSet 3 1 0)
     (hx0 : x ≠ 0) (hr : ∀ i, Set.MapsTo (markoffHurwitzRotation 1 i) s s) :
     (2 * Real.log 20 ^ (1 / 3 : ℝ))⁻¹ * (Real.log (ringChar K)) ^ (1 / 3 : ℝ) ≤ s.ncard := by
@@ -270,38 +259,41 @@ theorem log_ringChar_le_ncard_of_mapsTo_markoffHurwitzRotation {s : Set (Fin 3 �
   rw [Nat.cast_pow, Real.log_pow] at hlog
   push_cast at hlog
   have h20 : 0 < Real.log 20 := Real.log_pos (by norm_num)
-  rw [inv_mul_le_iff₀ (by positivity), one_div, Real.rpow_inv_le_iff_of_pos
-    (Real.log_nonneg (by exact_mod_cast hpos)) (by positivity) (by norm_num),
-    mul_right_comm, Real.mul_rpow (by positivity) (by positivity),
-    Real.rpow_inv_rpow h20.le (by norm_num), Real.rpow_ofNat]
-  exact hlog
+  have hroot : ((2 * s.ncard : ℝ) ^ 3) ^ (1 / 3 : ℝ) = 2 * s.ncard := by
+    simpa using Real.pow_rpow_inv_natCast (show 0 ≤ (2 * s.ncard : ℝ) by positivity)
+      (by decide : (3 : ℕ) ≠ 0)
+  rw [inv_mul_le_iff₀ (by positivity)]
+  calc
+    _ ≤ ((2 * s.ncard : ℝ) ^ 3 * Real.log 20) ^ (1 / 3 : ℝ) :=
+      Real.rpow_le_rpow (Real.log_nonneg (by exact_mod_cast hpos)) hlog (by norm_num)
+    _ = 2 * s.ncard * Real.log 20 ^ (1 / 3 : ℝ) := by
+      rw [Real.mul_rpow (by positivity) h20.le, hroot]
+    _ = _ := mul_right_comm _ _ _
 
 /-! ### The opening bounds for Γ -/
 
 /-- **No finite nonzero Markoff orbit in characteristic zero** (Bourgain–Gamburd–Sarnak).
-In fact every finite Γ-stable subset of the punctured surface is empty. -/
-theorem eq_empty_of_markoffGammaStep [CharZero K] (s : Finset (Fin 3 → K))
-    (hs : ∀ x ∈ s, x ∈ markoffHurwitzSet 3 1 0 ∧ x ≠ 0)
-    (hst : ∀ x ∈ s, ∀ y, MarkoffGammaStep 1 x y → y ∈ s) : s = ∅ := by
-  apply Finset.eq_empty_iff_forall_notMem.mpr
-  intro x hx
-  obtain ⟨hm, hx0⟩ := hs x hx
-  exact infinite_of_mapsTo_markoffHurwitzRotation (s := ↑s) hx hm hx0
-    (mapsTo_markoffHurwitzRotation_of_markoffGammaStep hst) s.finite_toSet
+The orbit is taken on the coefficient-one surface without adjoining sign changes. -/
+theorem infinite_orbit_markoffHurwitzUnsignedGroup [CharZero K] {x : Fin 3 → K}
+    (hm : x ∈ markoffHurwitzSet 3 1 0) (hx0 : x ≠ 0) :
+    (MulAction.orbit (markoffHurwitzUnsignedGroup 3 (1 : K)) x).Infinite :=
+  infinite_of_mapsTo_markoffHurwitzRotation (MulAction.mem_orbit_self x) hm hx0
+    (mapsTo_markoffHurwitzRotation_orbit_markoffHurwitzUnsignedGroup 1 x)
 
 /-- **Opening bound for Markoff orbits** (Bourgain–Gamburd–Sarnak). A single positive
 constant works for every prime and every nonzero point of the coefficient-one surface.
-The cardinality counts ordered triples reachable by Vieta moves and transpositions. -/
-theorem exists_log_le_natCard_markoffGammaStep :
+The cardinality counts ordered triples reachable by Vieta moves and permutations. -/
+theorem exists_mul_log_rpow_le_natCard_orbit_markoffHurwitzUnsignedGroup :
     ∃ c : ℝ, 0 < c ∧ ∀ (p : ℕ) [Fact p.Prime] (x : Fin 3 → ZMod p),
       x ∈ markoffHurwitzSet 3 1 0 → x ≠ 0 →
       c * Real.log p ^ (1 / 3 : ℝ) ≤
-        Nat.card {y | Relation.ReflTransGen (MarkoffGammaStep 1) x y} := by
+        Nat.card (MulAction.orbit (markoffHurwitzUnsignedGroup 3 (1 : ZMod p)) x) := by
   refine ⟨(2 * Real.log 20 ^ (1 / 3 : ℝ))⁻¹, ?_, ?_⟩
   · exact inv_pos.mpr (mul_pos (by norm_num) (Real.rpow_pos_of_pos (Real.log_pos (by norm_num)) _))
   intro p _ x hm hx0
-  have h := log_ringChar_le_ncard_of_mapsTo_markoffHurwitzRotation (Set.toFinite _)
-    (x := x) Relation.ReflTransGen.refl hm hx0 (mapsTo_markoffHurwitzRotation_reflTransGen 1 x)
+  have h := mul_log_ringChar_rpow_le_ncard_of_mapsTo_markoffHurwitzRotation (Set.toFinite _)
+    (MulAction.mem_orbit_self x) hm hx0
+    (mapsTo_markoffHurwitzRotation_orbit_markoffHurwitzUnsignedGroup 1 x)
   rwa [ringChar.eq (ZMod p) p, ← Nat.card_coe_set_eq] at h
 
 end TauCeti

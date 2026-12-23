@@ -115,12 +115,26 @@ and the new next coordinate, minus the original next coordinate. -/
   simpa only [markoffHurwitzRotation_zero] using
     (markoffHurwitzRotation c i).apply_eq_iff_eq (x := x) (y := 0)
 
+/-- A rotation is a product of two generators of the unsigned group. -/
+theorem markoffHurwitzRotation_mem_markoffHurwitzUnsignedGroup (c : R) (i : Fin 3) :
+    markoffHurwitzRotation c i ∈ markoffHurwitzUnsignedGroup 3 c :=
+  mul_mem (markoffHurwitzMovePerm_mem_markoffHurwitzUnsignedGroup c _)
+    (piCongrLeft'_mem_markoffHurwitzUnsignedGroup c _)
+
+/-- Each conic rotation preserves every unsigned orbit. -/
+theorem mapsTo_markoffHurwitzRotation_orbit_markoffHurwitzUnsignedGroup
+    (c : R) (x : Fin 3 → R) (i : Fin 3) :
+    Set.MapsTo (markoffHurwitzRotation c i) (MulAction.orbit (markoffHurwitzUnsignedGroup 3 c) x)
+      (MulAction.orbit (markoffHurwitzUnsignedGroup 3 c) x) :=
+  fun _ hy ↦ MulAction.mem_orbit_of_mem_orbit
+    (⟨_, markoffHurwitzRotation_mem_markoffHurwitzUnsignedGroup c i⟩ :
+      markoffHurwitzUnsignedGroup 3 c) hy
+
 /-- A rotation with coefficient `c` belongs to the corresponding Markoff–Hurwitz group. -/
 theorem markoffHurwitzRotation_mem_markoffHurwitzGroup (c : R) (i : Fin 3) :
-    markoffHurwitzRotation c i ∈ markoffHurwitzGroup 3 c := by
-  exact mul_mem (markoffHurwitzMovePerm_mem_markoffHurwitzGroup c _)
-    (markoffHurwitzNarrowGroup_le_markoffHurwitzGroup 3 c
-      (piCongrLeft'_mem_markoffHurwitzNarrowGroup R _))
+    markoffHurwitzRotation c i ∈ markoffHurwitzGroup 3 c :=
+  markoffHurwitzUnsignedGroup_le_markoffHurwitzGroup 3 c
+    (markoffHurwitzRotation_mem_markoffHurwitzUnsignedGroup c i)
 
 /-- The section of the nonzero Markoff–Hurwitz surface of coefficient `c` and level `k`
 with `x i = a`. -/
