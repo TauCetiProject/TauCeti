@@ -53,8 +53,9 @@ two real places, and `1 + 2 / 2 = 2` is the number of infinite places.
   of `σ π` at `σ v` is the invariant of `π` at `v`.
 * `TauCeti.tateInvariant_eq_mul_div`: if `p ≠ 0` in `S`, then for an ideal `v` over `p` the
   invariant is `e(v) f(v) ord_v(π) / ord_v(p ^ a)`.
-* `TauCeti.tateInvariant_pow`: in the same ring `S` and at the same ideal `v`, replacing `π` and `a`
-  by `π ^ n` and `a * n`, for `n ≠ 0`, does not change the number.
+* `TauCeti.tateInvariant_pow`: the invariant of `π ^ n` is `n` times the invariant of `π`.
+* `TauCeti.tateInvariant_pow_pow`: in the same ring `S` and at the same ideal `v`, replacing `π` and
+  `a` by `π ^ n` and `a * n`, for `n ≠ 0`, does not change the number.
 * `TauCeti.tateInvariant_add_tateInvariant_map`: if `π * σ π = p ^ a` for an automorphism `σ`
   of `S`, `a ≠ 0` and `p ≠ 0` in `S`, then for an ideal `v` over `p` the invariants at `v` and `σ v`
   add up to `e(v) f(v)`.
@@ -142,11 +143,21 @@ theorem tateInvariant_mul {ρ : S} (hπ : π ≠ 0) (hρ : ρ ≠ 0) (a : ℕ) (
   push_cast
   ring
 
+/-- Tate's invariant of `π ^ n` is `n` times that of `π`, for the same `a`. -/
+@[simp]
+theorem tateInvariant_pow (a : ℕ) (π : S) (v : Ideal S) (n : ℕ) :
+    tateInvariant a (π ^ n) v = n * tateInvariant a π v := by
+  classical
+  rw [tateInvariant_def, tateInvariant_def, ← span_singleton_pow, normalizedFactors_pow,
+    Multiset.count_nsmul]
+  push_cast
+  ring
+
 /-- In a fixed ring `S` and at a fixed ideal `v`, replacing `π` by `π ^ n` and `a` by `a * n`, for
 `n ≠ 0`, does not change the number `f(v) ord_v(π) / a`. This does not compare endomorphism
 algebras over the extension of degree `n` of the finite field: the center `ℚ(π ^ n)` of the new
 algebra can be smaller than `ℚ(π)`, and then its places are different. -/
-theorem tateInvariant_pow {n : ℕ} (hn : n ≠ 0) (a : ℕ) (π : S) (v : Ideal S) :
+theorem tateInvariant_pow_pow {n : ℕ} (hn : n ≠ 0) (a : ℕ) (π : S) (v : Ideal S) :
     tateInvariant (a * n) (π ^ n) v = tateInvariant a π v := by
   classical
   rw [tateInvariant_def, tateInvariant_def, ← span_singleton_pow, normalizedFactors_pow,
@@ -222,7 +233,7 @@ theorem tateInvariant_add_tateInvariant_map (hp : (p : S) ≠ 0) (ha : a ≠ 0) 
   have hmap : tateInvariant a π (v.map σ) = tateInvariant a (σ π) v := by
     simpa only [hσσ] using tateInvariant_map_ringEquiv σ a (σ π) v
   have hpow : tateInvariant a ((p : S) ^ a) v = tateInvariant 1 (p : S) v := by
-    simpa only [one_mul] using tateInvariant_pow ha 1 (p : S) v
+    simpa only [one_mul] using tateInvariant_pow_pow ha 1 (p : S) v
   rw [hmap, ← tateInvariant_mul hπ hσπ, h, hpow, tateInvariant_def,
     ← ramificationIdx_int_eq_count hp]
   push_cast
