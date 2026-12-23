@@ -98,6 +98,15 @@ theorem formallySupported_of_pow_le_annihilator {n : ℕ}
   formallySupported_iff.mpr fun _ ↦
     ⟨⊤, trivial, n, (mul_le_right (R := X.sheaf) _ _).trans h⟩
 
+/-- Formal support transfers along an inclusion of annihilators: if every section killing `F` kills
+`G` and `F` is formally supported on `V(𝒥)`, then so is `G`. -/
+theorem formallySupported_of_annihilator_le
+    (h : SheafOfModules.annihilator (R := X.sheaf) F ≤ SheafOfModules.annihilator (R := X.sheaf) G)
+    (hF : 𝒥.formallySupported F) : 𝒥.formallySupported G :=
+  formallySupported_iff.mpr fun x ↦
+    let ⟨U, hx, n, hn⟩ := formallySupported_iff.mp hF x
+    ⟨U, hx, n, hn.trans h⟩
+
 /-- **A uniform exponent.** On a quasi-compact formal scheme, in particular on a noetherian one, a
 module is formally supported on `V(𝒥)` exactly when one power of `𝒥` kills it. -/
 theorem formallySupported_iff_exists_pow_le_annihilator [CompactSpace X] :
@@ -122,12 +131,10 @@ instance isSerreClass_formallySupported (𝒥 : X.IdealSheafData) :
   exists_zero := ⟨_, isZero_zero X.Modules, formallySupported_of_pow_le_annihilator (n := 0)
     (le_top.trans_eq
       ((SheafOfModules.annihilator_eq_top_iff (R := X.sheaf)).mpr (isZero_zero _)).symm)⟩
-  prop_of_mono φ _ h := formallySupported_iff.mpr fun x ↦
-    let ⟨U, hx, n, hn⟩ := formallySupported_iff.mp h x
-    ⟨U, hx, n, hn.trans (SheafOfModules.annihilator_le_of_mono (R := X.sheaf) φ)⟩
-  prop_of_epi φ _ h := formallySupported_iff.mpr fun x ↦
-    let ⟨U, hx, n, hn⟩ := formallySupported_iff.mp h x
-    ⟨U, hx, n, hn.trans (SheafOfModules.annihilator_le_of_epi (R := X.sheaf) φ)⟩
+  prop_of_mono φ _ := formallySupported_of_annihilator_le
+    (SheafOfModules.annihilator_le_of_mono (R := X.sheaf) φ)
+  prop_of_epi φ _ := formallySupported_of_annihilator_le
+    (SheafOfModules.annihilator_le_of_epi (R := X.sheaf) φ)
   prop_X₂_of_shortExact {S} hS h₁ h₃ := formallySupported_iff.mpr fun x ↦ by
     obtain ⟨U, hxU, a, ha⟩ := formallySupported_iff.mp h₁ x
     obtain ⟨V, hxV, b, hb⟩ := formallySupported_iff.mp h₃ x
@@ -212,10 +219,8 @@ theorem formallySupported_cokernel_pow_ι (𝒥 : X.IdealSheafData) (n : ℕ) :
 supported on `V(𝒥)`. -/
 theorem formallySupported_tensorObj_left (hF : 𝒥.formallySupported F) (G : X.Modules) :
     𝒥.formallySupported (F ⊗ G) :=
-  formallySupported_iff.mpr fun x ↦
-    let ⟨U, hx, n, hn⟩ := formallySupported_iff.mp hF x
-    ⟨U, hx, n, hn.trans
-      (SheafOfModules.annihilator_le_annihilator_tensorObj_left (R := X.sheaf) F G)⟩
+  formallySupported_of_annihilator_le
+    (SheafOfModules.annihilator_le_annihilator_tensorObj_left (R := X.sheaf) F G) hF
 
 /-- Tensoring any module with a module formally supported on `V(𝒥)` gives a module formally
 supported on `V(𝒥)`. -/
@@ -254,8 +259,11 @@ theorem ker_le_annihilator_pushforward (f : X ⟶ Y) (G : X.Modules) :
   (le_iff_sections (R := Y.sheaf)).mpr fun U s hs ↦
     SheafOfModules.mem_annihilator_sections_pushforward (R := Y.sheaf) (S := X.sheaf)
       (toRingCatSheafHom f) <| by
-        have h : f.hom.c.app (op U.unop) s = 0 := (mem_ker_sections_iff f).mp hs
-        exact h ▸ zero_mem _
+        have h : (toRingCatSheafHom f).hom.app U s = 0 := by
+          rw [toRingCatSheafHom_hom_app]
+          exact (mem_ker_sections_iff f).mp hs
+        rw [h]
+        exact zero_mem _
 
 /-- The inverse image along `f : X ⟶ Y` of a module formally supported on the closed formal
 subscheme `V(𝒥)` of `Y` is formally supported on its inverse image `V(𝒥 · 𝒪_X)`. No flatness of

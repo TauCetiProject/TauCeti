@@ -20,9 +20,11 @@ of `M` is the ideal sheaf of the sections `s` of `R` over `U` whose restrictions
 of `M` over every object above `U`. The annihilator of the module `M(U)` alone would not do: a
 section killing `M(U)` need not kill the sections of `M` over smaller objects.
 
-No finiteness or quasi-coherence is assumed, and the site is arbitrary. For a quasi-coherent module
-on a scheme, whose annihilator ideals over the affine opens glue, there is also the ideal sheaf
-datum `AlgebraicGeometry.Scheme.Modules.annihilator`; the ideal sheaf here lives in
+No finiteness or quasi-coherence is assumed. The annihilator is defined on an arbitrary site; the
+results on quotients, extensions and tensor products need sheafification of abelian groups, and
+those on tensor products also need a small site. For a quasi-coherent module on a scheme, whose
+annihilator ideals over the affine opens glue, there is also the ideal sheaf datum
+`AlgebraicGeometry.Scheme.Modules.annihilator`; the ideal sheaf here lives in
 `SheafOfModules.Submodule`, whose products and powers make sense over ringed spaces that are not
 schemes, such as formal schemes.
 
@@ -57,19 +59,6 @@ namespace SheafOfModules
 variable {C : Type u₁} [Category.{v₁} C] {J : GrothendieckTopology C}
   [J.HasSheafCompose (forget₂ CommRingCat RingCat.{u})] {R : Sheaf J CommRingCat.{u}}
 
-/-- The restriction maps of a sheaf of modules over a sheaf of commutative rings are semilinear for
-the actions of the commutative rings of sections. -/
-lemma restrictₛₗ_smul (M : SheafOfModules.{v} (ringCatSheaf R)) {U V : Cᵒᵖ} (f : U ⟶ V)
-    (s : R.obj.obj U) (m : M.val.obj U) :
-    M.val.restrictₛₗ f (s • m) = R.obj.map f s • M.val.restrictₛₗ f m :=
-  (M.val.restrictₛₗ f).map_smulₛₗ s m
-
-/-- A morphism of sheaves of modules over a sheaf of commutative rings is linear on sections for
-the actions of the commutative rings of sections. -/
-lemma val_app_smul {M N : SheafOfModules.{v} (ringCatSheaf R)} (φ : M ⟶ N) {U : Cᵒᵖ}
-    (s : R.obj.obj U) (m : M.val.obj U) : φ.val.app U (s • m) = s • φ.val.app U m :=
-  (φ.val.app U).hom.map_smul s m
-
 /-- A section of a sheaf of modules killed by the restrictions of a section `s` of `R` along a
 covering sieve is killed by `s`. -/
 private lemma smul_eq_zero_of_mem {M : SheafOfModules.{v} (ringCatSheaf R)} {U : Cᵒᵖ}
@@ -77,18 +66,7 @@ private lemma smul_eq_zero_of_mem {M : SheafOfModules.{v} (ringCatSheaf R)} {U :
     (h : ∀ ⦃V : C⦄ (f : V ⟶ U.unop), S f → R.obj.map f.op s • M.val.restrictₛₗ f.op m = 0) :
     s • m = 0 :=
   M.isSheaf.isSeparated _ _ hS _ _ fun _ f hf ↦
-    (restrictₛₗ_smul M f.op s m).trans ((h f hf).trans (map_zero (M.val.restrictₛₗ f.op)).symm)
-
-/-- Restricting along `𝟙` does nothing. -/
-private lemma restrictₛₗ_id (M : SheafOfModules.{v} (ringCatSheaf R)) {U : Cᵒᵖ} (m : M.val.obj U) :
-    M.val.restrictₛₗ (𝟙 U) m = m :=
-  congr($(M.val.map_id U) m)
-
-/-- Restricting along a composite is restricting twice. -/
-private lemma restrictₛₗ_comp (M : SheafOfModules.{v} (ringCatSheaf R)) {U V W : Cᵒᵖ} (f : U ⟶ V)
-    (g : V ⟶ W) (m : M.val.obj U) :
-    M.val.restrictₛₗ (f ≫ g) m = M.val.restrictₛₗ g (M.val.restrictₛₗ f m) :=
-  M.val.map_comp_apply f g m
+    (M.val.map_smul f.op s m).trans ((h f hf).trans (map_zero (M.val.restrictₛₗ f.op)).symm)
 
 /-- If the restrictions of a section of `R` and of a section of `M` multiply to zero, so do their
 further restrictions. -/
@@ -96,8 +74,9 @@ private lemma smul_restrictₛₗ_comp_eq_zero {M : SheafOfModules.{v} (ringCatS
     {U V W X : Cᵒᵖ} {s : R.obj.obj U} {m : M.val.obj V} (f : U ⟶ W) (g : V ⟶ W) (k : W ⟶ X)
     (h : R.obj.map f s • M.val.restrictₛₗ g m = 0) :
     R.obj.map (f ≫ k) s • M.val.restrictₛₗ (g ≫ k) m = 0 := by
-  rw [restrictₛₗ_comp, CategoryTheory.Functor.map_comp, CommRingCat.comp_apply, ← restrictₛₗ_smul,
-    h, map_zero]
+  rw [PresheafOfModules.restrictₛₗ_apply, M.val.map_comp_apply, CategoryTheory.Functor.map_comp,
+    CommRingCat.comp_apply]
+  exact (M.val.map_smul k _ _).symm.trans ((congrArg (M.val.map k) h).trans (map_zero _))
 
 /-- The submodule of a sheaf of modules `M` of the sections killed by a section `s` of `R` over
 `U`, wherever both are defined: the sheaf analogue of `Submodule.torsionBy`. -/
@@ -110,14 +89,15 @@ noncomputable def torsionBy (M : SheafOfModules.{v} (ringCatSheaf R)) {U : Cᵒ�
       zero_mem' W f g := by rw [map_zero, smul_zero]
       smul_mem' r m hm W f g := by
         have h : M.val.restrictₛₗ f (r • m) = R.obj.map f r • M.val.restrictₛₗ f m :=
-          restrictₛₗ_smul M f r m
+          M.val.map_smul f r m
         rw [h, smul_comm, hm f g, smul_zero] }
-  map {V V'} i m hm W f g := (congrArg _ (restrictₛₗ_comp M i f m)).symm.trans (hm (i ≫ f) g)
+  map {V V'} i m hm W f g := (congrArg _ (M.val.map_comp_apply i f m)).symm.trans (hm (i ≫ f) g)
   isSheaf V m hm W f g := by
     refine smul_eq_zero_of_mem (J.pullback_stable f.unop hm) _ _ fun X i hi ↦ ?_
     have h : R.obj.map (g ≫ i.op) s •
         M.val.restrictₛₗ (𝟙 (op X)) (M.val.restrictₛₗ (f ≫ i.op) m) = 0 := hi (𝟙 _) (g ≫ i.op)
-    rwa [restrictₛₗ_id, restrictₛₗ_comp, CategoryTheory.Functor.map_comp,
+    rwa [PresheafOfModules.restrictₛₗ_apply, M.val.map_id_apply,
+      PresheafOfModules.restrictₛₗ_apply, M.val.map_comp_apply, CategoryTheory.Functor.map_comp,
       CommRingCat.comp_apply] at h
 
 /-- A section `m` of `M` lies in `M.torsionBy s` exactly when the restrictions of `s` and `m` to
@@ -203,7 +183,7 @@ lemma mem_annihilator_sections_iff_torsionBy_eq_top {M : SheafOfModules.{v} (rin
       rw [h, Submodule.toSubmodule_top]
       exact _root_.Submodule.mem_top
     have := mem_torsionBy_iff.mp hm (𝟙 V) f
-    rwa [restrictₛₗ_id] at this
+    rwa [PresheafOfModules.restrictₛₗ_apply, M.val.map_id_apply] at this
 
 /-! ### Functoriality -/
 
@@ -226,6 +206,8 @@ lemma mem_annihilator_sections_of_isLocallySurjective {M : SheafOfModules.{v} (r
   mem_annihilator_sections_iff.mpr fun V f m ↦
     smul_eq_zero_of_mem (Presheaf.imageSieve_mem J ((PresheafOfModules.toPresheaf _).map φ) m)
       _ _ fun W i hi ↦ by
+        -- `toPresheaf` keeps the sections and the maps on them, but `Presheaf.imageSieve_apply`
+        -- only rewrites up to unfolding it, so the membership is restated by definition
         obtain ⟨p, hp⟩ : ∃ p : P.obj (op W), φ.app (op W) p = M.val.restrictₛₗ i.op m := hi
         have h := hs (f ≫ i.op) p
         rw [hp, CategoryTheory.Functor.map_comp] at h
@@ -235,16 +217,10 @@ section Epi
 
 variable [HasSheafify J AddCommGrpCat.{v}] [J.WEqualsLocallyBijective AddCommGrpCat.{v}]
 
-/-- An epimorphism of sheaves of modules is locally surjective on sections. -/
-private lemma isLocallySurjective_val_of_epi {M N : SheafOfModules.{v} (ringCatSheaf R)}
-    (φ : M ⟶ N) [Epi φ] : PresheafOfModules.IsLocallySurjective J φ.val :=
-  (Sheaf.isLocallySurjective_iff_epi' (φ := (toSheaf _).map φ)).mpr inferInstance
-
 /-- The annihilator of a sheaf of modules kills its quotients. -/
 lemma annihilator_le_of_epi {M N : SheafOfModules.{v} (ringCatSheaf R)} (φ : M ⟶ N) [Epi φ] :
-    M.annihilator ≤ N.annihilator := by
-  have := isLocallySurjective_val_of_epi φ
-  exact Submodule.le_iff_sections.mpr fun U s hs ↦
+    M.annihilator ≤ N.annihilator :=
+  Submodule.le_iff_sections.mpr fun _ _ hs ↦
     mem_annihilator_sections_of_isLocallySurjective φ.val fun V f m ↦
       (val_app_smul φ _ m).symm.trans <|
         (congrArg (φ.val.app V) (mem_annihilator_sections_iff.mp hs f m)).trans (map_zero _)
@@ -281,15 +257,6 @@ variable [HasSheafify J AddCommGrpCat.{v}]
   [J.HasSheafCompose (CategoryTheory.forget AddCommGrpCat.{v})]
   [J.WEqualsLocallyBijective AddCommGrpCat.{v}]
 
-/-- In an exact sequence `M₁ ⟶ M₂ ⟶ M₃` of sheaves of modules, a section of `M₂` with image zero
-in `M₃` lifts to `M₁` locally. -/
-private lemma exists_sieve_forall_exists_app_eq
-    {S : ShortComplex (SheafOfModules.{v} (ringCatSheaf R))} (hS : S.Exact) {U : Cᵒᵖ}
-    (m : S.X₂.val.obj U) (hm : S.g.val.app U m = 0) :
-    ∃ T ∈ J U.unop, ∀ ⦃V : C⦄ (f : V ⟶ U.unop), T f →
-      ∃ y : S.X₁.val.obj (op V), S.f.val.app (op V) y = S.X₂.val.restrictₛₗ f.op m :=
-  ⟨_, (hS.map (toSheaf _)).imageSieve_mem m hm, fun _ _ h ↦ h⟩
-
 /-- **Annihilators in exact sequences.** In an exact sequence `M₁ ⟶ M₂ ⟶ M₃` of sheaves of
 modules, the product of the annihilators of `M₁` and `M₃` kills `M₂`. -/
 theorem annihilator_mul_annihilator_le_of_exact
@@ -300,10 +267,11 @@ theorem annihilator_mul_annihilator_le_of_exact
   have hbm : S.g.val.app V (R.obj.map f b • m) = 0 := by
     rw [val_app_smul]
     exact mem_annihilator_sections_iff.mp hb f _
-  obtain ⟨T, hT, h⟩ := exists_sieve_forall_exists_app_eq hS _ hbm
   rw [map_mul, mul_smul]
-  refine smul_eq_zero_of_mem hT _ _ fun W i hi ↦ ?_
-  obtain ⟨y, hy⟩ := h i hi
+  refine smul_eq_zero_of_mem ((hS.map (toSheaf _)).imageSieve_mem _ hbm) _ _ fun W i hi ↦ ?_
+  -- by definition of the image sieve: `toSheaf` keeps the sections and the maps on them
+  obtain ⟨y, hy⟩ : ∃ y : S.X₁.val.obj (op W), S.f.val.app (op W) y =
+      S.X₂.val.restrictₛₗ i.op (R.obj.map f b • m) := hi
   have ha' := mem_annihilator_sections_iff.mp ha (f ≫ i.op) y
   rw [CategoryTheory.Functor.map_comp, CommRingCat.comp_apply] at ha'
   rw [← hy, ← val_app_smul, ha', map_zero]
@@ -324,17 +292,18 @@ theorem annihilator_cokernel_ι [HasSheafify J AddCommGrpCat.{u}]
     val_app_smul (cokernel.π N.ι) s (m := t)
   refine le_antisymm (Submodule.le_iff_sections.mpr fun U s hs ↦ ?_)
     (Submodule.le_iff_sections.mpr fun U s hs ↦ ?_)
-  · obtain ⟨T, hT, h⟩ := exists_sieve_forall_exists_app_eq hS (U := U) s <| by
+  · have hs₀ : (cokernel.π N.ι).val.app U s = 0 := by
       rw [← mul_one s, hπ]
       exact smul_eq_zero_of_mem_annihilator hs _
-    refine Submodule.mem_sections.mpr (N.isSheaf s (J.superset_covering (fun V f hf ↦ ?_) hT))
-    obtain ⟨y, hy⟩ := h f hf
-    have hy' : (N.ι.val.app (op V) y : R.obj.obj (op V)) = R.obj.map f.op s := hy
+    refine Submodule.mem_sections.mpr (N.isSheaf s (J.superset_covering (fun V f hf ↦ ?_)
+      ((hS.map (toSheaf _)).imageSieve_mem s hs₀)))
+    -- by definition of the image sieve: `toSheaf` keeps the sections and the maps on them
+    obtain ⟨y, hy⟩ : ∃ y : N.toSheafOfModules.val.obj (op V), N.ι.val.app (op V) y =
+      (unit (ringCatSheaf R)).val.map f.op s := hf
     refine (N.toSubmodule.toSubfunctor_sieveOfSection_apply s f).mpr ?_
-    exact Eq.subst (motive := fun x ↦ x ∈ N.toSubmodule.obj (op V)) hy'
-      (N.toSubmodule.ι_app_mem (op V) y)
-  · have := isLocallySurjective_val_of_epi (cokernel.π N.ι)
-    refine mem_annihilator_sections_of_isLocallySurjective (cokernel.π N.ι).val
+    rw [← hy]
+    exact N.toSubmodule.ι_app_mem (op V) y
+  · refine mem_annihilator_sections_of_isLocallySurjective (cokernel.π N.ι).val
       fun V f (t : R.obj.obj V) ↦ (hπ V (R.obj.map f s) t).symm.trans ?_
     have hs' : R.obj.map f s * t ∈ N.toSubmodule.obj V := Submodule.mem_sections.mp <|
       (N.sections V).mul_mem_right t (N.map_sections_le f (Ideal.mem_map_of_mem _ hs))
@@ -353,6 +322,9 @@ theorem annihilator_le_annihilator_tensorObj_left (M N : SheafOfModules.{u} (rin
   let P := M.val ⊗ N.val
   let φ : P ⟶ ((PresheafOfModules.sheafification (𝟙 (ringCatSheaf R).obj)).obj P).val :=
     (PresheafOfModules.sheafificationAdjunction (𝟙 (ringCatSheaf R).obj)).unit.app P
+  -- The map of abelian presheaves underlying `φ` is `toSheafify`, by definition: this is
+  -- `PresheafOfModules.toPresheaf_map_sheafificationAdjunction_unit_app`. It cannot be used to
+  -- rewrite, because the target of the unit is the sheafification restricted along `𝟙`.
   have : PresheafOfModules.IsLocallySurjective J φ :=
     inferInstanceAs (Presheaf.IsLocallySurjective J (CategoryTheory.toSheafify J P.presheaf))
   refine Submodule.le_iff_sections.mpr fun U s hs ↦
@@ -396,8 +368,7 @@ theorem mem_annihilator_sections_pushforward {M : SheafOfModules.{v} (ringCatShe
 variable [(pushforward.{v} φ).IsRightAdjoint] [RepresentablyFlat F]
 
 /-- If a section `s` of the base ring kills `M`, then its image kills the inverse image of `M`. The
-functor of sites is assumed representably flat, as it is for a morphism of sites, so that the
-sections of `M` generating its inverse image can be compared with `s` over a common object. -/
+functor of sites is assumed representably flat, as it is for a morphism of sites. -/
 theorem app_mem_annihilator_sections_pullback {M : SheafOfModules.{v} (ringCatSheaf R)} {U : Cᵒᵖ}
     {s : R.obj.obj U} (hs : s ∈ M.annihilator.sections U) :
     (φ.hom.app U s : S.obj.obj (op (F.obj U.unop))) ∈
