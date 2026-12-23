@@ -93,8 +93,7 @@ theorem mem_minimalPrimes_iff_disjoint_nonZeroDivisors {A : Type*} [CommRing A] 
   have hsub : (p : Set A) ⊆ ⋃ q ∈ minimalPrimes A, (q : Set A) := fun x hx ↦ by
     have hxn := Set.disjoint_left.mp h hx
     simp only [SetLike.mem_coe] at hxn
-    rw [← TauCeti.sInfPrimeCompl_minimalPrimes_eq_nonZeroDivisors A,
-      Ideal.mem_sInfPrimeCompl_iff] at hxn
+    rw [TauCeti.mem_nonZeroDivisors_iff_forall_notMem_minimalPrimes A] at hxn
     push Not at hxn
     obtain ⟨q, hq, hxq⟩ := hxn
     exact Set.mem_iUnion₂.mpr ⟨q, hq, hxq⟩
