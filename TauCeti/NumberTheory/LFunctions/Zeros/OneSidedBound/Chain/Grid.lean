@@ -29,7 +29,7 @@ is centred at the up centre `κ_{l+1}`, and the `l`-th block of the second kind 
 
 ## Main definitions
 
-* `TauCeti.OneSidedBound.AdmissibleData.GridIndex`, `gridSigns`, `gridParam`: the index type,
+* `TauCeti.OneSidedBound.AdmissibleData.GridIndex`, `gridSign`, `gridParam`: the index type,
   signs and doubled parameter of the node `(i, j)` with offset `o` of the grid `z`.
 * `TauCeti.OneSidedBound.AdmissibleData.gridWeight`, `gridHarmonic`: the weights and the joint
   harmonic (`TauCeti.jointHarmonic`) of a step between two nodes.
@@ -78,7 +78,7 @@ abbrev GridIndex (z : Bool) (i j : ℕ) : Type :=
 
 /-- The signs of the node `(i, j)` with offset `o` of a grid of `D`
 (`TauCeti.ThetaLift.gridSign` for `k = 3 ^ D.e' + 1 - 2 ^ D.e`). -/
-abbrev gridSigns (z : Bool) (o i j : ℕ) : D.GridIndex z i j → ℤˣ :=
+abbrev gridSign (z : Bool) (o i j : ℕ) : D.GridIndex z i j → ℤˣ :=
   ThetaLift.gridSign (3 ^ D.e' + 1 - 2 ^ D.e) o
 
 /-- The doubled parameter at the node `(i, j)` with offset `o` of the grid `z` of `D`, at the
@@ -119,7 +119,7 @@ def gridHarmonic (o : ℕ) (d c : Bool) (l : ℕ) (z : Bool) (a b i j : ℕ) :
     (D.gridWeight c l (Fintype.card (D.GridIndex z i j)))
     (fun τ ↦ bif d then -D.gridParam z o a b τ else D.gridParam z o a b τ)
     (fun τ ↦ bif d then -D.gridParam z o i j τ else D.gridParam z o i j τ)
-    (D.gridSigns z o a b) (D.gridSigns z o i j)
+    (D.gridSign z o a b) (D.gridSign z o i j)
 
 /-- Unfolding lemma for `gridHarmonic`. -/
 theorem gridHarmonic_def (o : ℕ) (d c : Bool) (l : ℕ) (z : Bool) (a b i j : ℕ) :
@@ -128,7 +128,7 @@ theorem gridHarmonic_def (o : ℕ) (d c : Bool) (l : ℕ) (z : Bool) (a b i j : 
         (D.gridWeight c l (Fintype.card (D.GridIndex z i j)))
         (fun τ ↦ bif d then -D.gridParam z o a b τ else D.gridParam z o a b τ)
         (fun τ ↦ bif d then -D.gridParam z o i j τ else D.gridParam z o i j τ)
-        (D.gridSigns z o a b) (D.gridSigns z o i j) :=
+        (D.gridSign z o a b) (D.gridSign z o i j) :=
   (rfl)
 
 variable [IsCMField (P.hostField (22 * D.e))]

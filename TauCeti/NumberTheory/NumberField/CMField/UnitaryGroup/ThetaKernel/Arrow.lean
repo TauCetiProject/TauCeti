@@ -351,7 +351,7 @@ def arrowLift (φ : X) :
   simp [arrowLift, hφ]
 
 /-- For an arrow, the function of the lift `arrowLift` of a form is the theta lift `L_φ y`. -/
-theorem coe_arrowLift_apply (hφ : Θ.IsArrow ν μs μt e e' φ)
+theorem coe_arrowLift_of_isArrow (hφ : Θ.IsArrow ν μs μt e e' φ)
     (y : (S.formsOfType μs e).toSubmodule) :
     ((Θ.arrowLift ν μs μt e e' φ y).val : adelicUnitaryGroup E t → ℂ) = Θ.lift ν φ y.val := by
   rw [arrowLift_of_isArrow hφ, IsArrow.coe_formLift]
