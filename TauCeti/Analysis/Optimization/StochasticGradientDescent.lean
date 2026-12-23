@@ -67,6 +67,9 @@ because the oracles are (`TauCeti.IsSGD.memLp_iterate_of_strongConvexOn`).
 
 * `TauCeti.IsSGD.of_indep_noise`: gradients perturbed by independent centred noise of variance at
   most `σ ^ 2` form such an oracle.
+* `TauCeti.IsSGD.of_deterministic`, `TauCeti.IsSGD.oracle_ae_eq_gradient`: gradient descent is
+  stochastic gradient descent with `σ = 0`, and conversely with `σ = 0` the oracle is almost surely
+  the gradient.
 * `TauCeti.IsSGD.memLp_iterate`, `TauCeti.IsSGD.memLp_gradient`,
   `TauCeti.IsSGD.integrable_norm_iterate_sub_sq`, `TauCeti.IsSGD.integrable_apply_iterate`:
   integrability along the iterates.
@@ -215,6 +218,34 @@ theorem integrable_apply_iterate [IsFiniteMeasure P] (h : IsSGD ℱ P f η σ x 
     (hf : LipschitzSmoothWith ℝ K f) (hx : MemLp (x 0) 2 P) (n : ℕ) :
     Integrable (fun ω ↦ f (x n ω)) P :=
   hf.integrable_comp (h.memLp_iterate hx n)
+
+/-- **Deterministic iterations.** A deterministic sequence with
+`y (n + 1) = y n - η n • ∇ f (y n)`, that is gradient descent with step sizes `η n`, is stochastic
+gradient descent driven by the exact oracle `∇ f (y n)` with variance bound `σ = 0`, on any finite
+measure space and for any filtration. -/
+theorem of_deterministic [IsFiniteMeasure P] {y : ℕ → E}
+    (hy : ∀ n, y (n + 1) = y n - η n • ∇ f (y n)) :
+    IsSGD ℱ P f η 0 (fun n _ ↦ y n) fun n _ ↦ ∇ f (y n) where
+  step n _ := hy n
+  adapted _ := stronglyMeasurable_const
+  measurable_oracle _ := stronglyMeasurable_const
+  integrable_sq _ := integrable_const _
+  unbiased n := .of_eq (condExp_const (ℱ.le n) _)
+  variance n := by
+    simp only [sub_self, norm_zero]
+    rw [condExp_const (ℱ.le n)]
+
+/-- **Variance zero.** If the conditional variance of the oracle is at most `0`, the oracle is
+almost surely the exact gradient `∇ f (x n)`, so that each step is almost surely a gradient step. -/
+theorem oracle_ae_eq_gradient [SigmaFiniteFiltration P ℱ] (h : IsSGD ℱ P f η 0 x g) (n : ℕ) :
+    g n =ᵐ[P] fun ω ↦ ∇ f (x n ω) := by
+  have hint : ∫ ω, ‖g n ω - ∇ f (x n ω)‖ ^ 2 ∂P = 0 := by
+    refine le_antisymm ?_ (integral_nonneg fun _ ↦ sq_nonneg _)
+    rw [← integral_condExp (ℱ.le n)]
+    exact integral_nonpos_of_ae <| (h.variance n).trans_eq <| .of_eq <| funext fun _ ↦ by simp
+  filter_upwards [(integral_eq_zero_iff_of_nonneg (fun _ ↦ sq_nonneg _)
+    (h.integrable_noise_sq n)).1 hint] with ω hω
+  simpa [sub_eq_zero] using hω
 
 /-! ### One-step bounds -/
 
