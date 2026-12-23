@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GramSize.Near
 public import TauCeti.LinearAlgebra.Matrix.GramSize.StableProducts
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
+import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
 
 /-!
 # Stable products at near points: shallow units and integrality
@@ -129,7 +130,7 @@ theorem stableProducts_subset_of_isFloorNear {O : Subring A} (hK : ∀ k ∈ K, 
   obtain ⟨-, ω', -, hω⟩ := isStableBelow_iff.1 hω_st
   rw [star_splitFrameVec_dotProduct_splitGram_mulVec a.isLt,
     ← Matrix.GeneralLinearGroup.mulVec_inv_mulVec ((ξ * x : unitaryGroupOf (splitGram ϱ T)) :
-      GL (BesselIndex ϱ κ) A) ω, mulVec, dotProduct]
-  exact Subring.sum_mem _ fun l _ ↦ Subring.mul_mem _ (hK _ hξx _ l) (hC _ hω l)
+      GL (BesselIndex ϱ κ) A) ω]
+  exact mulVec_apply_mem (hK _ hξx) (hC _ hω) _
 
 end TauCeti.GramSize
