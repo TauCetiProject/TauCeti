@@ -208,7 +208,7 @@ private theorem encard_setOf_eq_sdiff_image (hcard : ∀ n : ℕ, {a | φ a = n}
     have hsub : {a | φ a = n} ⊆ {a | φ a ≠ ⊥} := fun a ha =>
       Eq.trans_ne ha (WithBot.natCast_ne_bot _)
     rw [himage, (hinj.mono hsub).encard_image, hcard, hcard, hsplit, Nat.cast_add] at hadd
-    exact WithTop.add_right_cancel (ENat.natCast_ne_top _) hadd
+    exact ENat.add_left_injective_of_ne_top (ENat.natCast_ne_top _) hadd
 
 /-- Under the hypotheses of `encard_setOf_eq_sdiff_image`, the integers which are not successors can
 be labelled by `Fin h` so that the one labelled `i` has height `μ i`. -/
@@ -249,14 +249,11 @@ and `b` labels the elements of `D` which are not successors. -/
 
 variable {s : ℤ → ℤ} {b : Fin h → ℤ}
 
-/-- Iterated successors of an integer of finite height have finite height. -/
-private theorem φ_iterate_ne_bot (hs : ∀ a, φ a ≠ ⊥ → φ (s a) = φ a + 1) {a : ℤ} (ha : φ a ≠ ⊥)
-    (j : ℕ) : φ (s^[j] a) ≠ ⊥ := by
-  induction j with
-  | zero => exact ha
-  | succ j ih =>
-    rw [iterate_succ_apply', hs _ ih]
-    exact WithBot.add_ne_bot.mpr ⟨ih, WithBot.one_ne_bot⟩
+/-- The successor of an integer of finite height has finite height. -/
+private theorem mapsTo_successor (hs : ∀ a, φ a ≠ ⊥ → φ (s a) = φ a + 1) :
+    Set.MapsTo s {a | φ a ≠ ⊥} {a | φ a ≠ ⊥} := fun a ha => by
+  rw [Set.mem_ofPred_eq, hs a ha]
+  exact WithBot.add_ne_bot.mpr ⟨ha, WithBot.one_ne_bot⟩
 
 /-- Iterated successors of non-successors are pairwise distinct. -/
 private theorem iterate_start_injective (hinj : Set.InjOn s {a | φ a ≠ ⊥})
@@ -264,7 +261,7 @@ private theorem iterate_start_injective (hinj : Set.InjOn s {a | φ a ≠ ⊥})
     (hrange : Set.range b = {a | φ a ≠ ⊥} \ s '' {a | φ a ≠ ⊥}) :
     Injective fun p : Fin h × ℕ => s^[p.2] (b p.1) := by
   have hne (l : Fin h) (j : ℕ) : φ (s^[j] (b l)) ≠ ⊥ :=
-    φ_iterate_ne_bot hs (hrange.subset ⟨l, rfl⟩).1 j
+    (mapsTo_successor hs).iterate j (hrange.subset ⟨l, rfl⟩).1
   -- Two equal terms at steps `j ≤ j'` have equal predecessors at steps `0` and `j' - j`, and a
   -- term at step `0` is not a successor.
   have key (l l' : Fin h) (j k : ℕ) (hk : s^[j] (b l) = s^[j + k] (b l')) : l = l' ∧ k = 0 := by
@@ -291,7 +288,7 @@ private theorem range_iterate_start (hs : ∀ a, φ a ≠ ⊥ → φ (s a) = φ 
     (hrange : Set.range b = {a | φ a ≠ ⊥} \ s '' {a | φ a ≠ ⊥}) :
     Set.range (fun p : Fin h × ℕ => s^[p.2] (b p.1)) = {a | φ a ≠ ⊥} := by
   refine subset_antisymm (Set.range_subset_iff.mpr fun p =>
-    φ_iterate_ne_bot hs (hrange.subset ⟨p.1, rfl⟩).1 p.2) fun a ha => ?_
+    (mapsTo_successor hs).iterate p.2 (hrange.subset ⟨p.1, rfl⟩).1) fun a ha => ?_
   obtain ⟨n, hn⟩ := WithBot.ne_bot_iff_exists_natCast.mp ha
   induction n using Nat.strong_induction_on generalizing a with
   | _ n ih =>
@@ -321,7 +318,7 @@ theorem exists_isSequenceDecomposition (hbot : ∀ a, φ a = ⊥ ↔ a ∉ A)
     (fun n => Set.encard_ne_top_iff.mp (by rw [hcard]; exact ENat.natCast_ne_top _)) hle
   obtain ⟨b, hb, hφb, hrange⟩ := exists_start hcard hinj fun a ha => (hs a ha).1
   have hne (l : Fin h) (j : ℕ) : φ (s^[j] (b l)) ≠ ⊥ :=
-    φ_iterate_ne_bot (fun a ha => (hs a ha).1) (hrange.subset ⟨l, rfl⟩).1 j
+    (mapsTo_successor fun a ha => (hs a ha).1).iterate j (hrange.subset ⟨l, rfl⟩).1
   refine ⟨fun l j => s^[j] (b l), ?_⟩
   exact
     { injective := iterate_start_injective hinj (fun a ha => (hs a ha).1) hb hrange

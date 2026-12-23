@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 -- `Matrix.GeneralLinearGroup.innerAut` describes the stabilizer of a coefficient lattice.
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InnerAut
+import TauCeti.Algebra.Module.ProjectiveLattice
 import TauCeti.LinearAlgebra.Matrix.Range
 
 /-!
@@ -24,7 +25,9 @@ on the composite of the algebra maps through `RatFunc k`. The completion is defi
 for the place at infinity underlying this completion.
 
 The `adjointCoefficientLattice` uses `Matrix.GeneralLinearGroup.inverseTranspose`. Both lattice
-formulas are invariant under right multiplication by an invertible coefficient matrix, and
+formulas are invariant under right multiplication by an invertible coefficient matrix; for `R → K`
+injective, two matrices have the same `coefficientLattice` only if they differ by such a factor
+(`Matrix.GeneralLinearGroup.coefficientLattice_eq_coefficientLattice_iff`). Moreover,
 applying the adjoint formula twice recovers the original lattice.
 
 The matrices preserving `coefficientLattice g` are the conjugate `g M_n(R) g⁻¹` of the matrices
@@ -108,6 +111,28 @@ theorem coefficientLattice_mul (M : GL n K) (γ : GL n R) :
     ← Matrix.mulVec_mulVec, commute]
   simpa only [Matrix.mulVecLin_apply] using
     (hsurj.exists (p := fun y ↦ (M : Matrix n n K) *ᵥ (algebraMap R K ∘ y) = v)).symm
+
+/-- If `R → K` is injective, two invertible matrices over `K` have the same coefficient lattice
+exactly when they lie in the same left coset of the image of `GL n R`. -/
+theorem coefficientLattice_eq_coefficientLattice_iff {R K : Type*} [CommRing R]
+    [CommRing K] [Algebra R K] [FaithfulSMul R K] {M N : GL n K} :
+    (coefficientLattice M : Submodule R (n → K)) = coefficientLattice N ↔
+      M⁻¹ * N ∈ (GeneralLinearGroup.map (algebraMap R K)).range := by
+  have hsmul (g : GL n K) : (g • TauCeti.ProjectiveLattice.standard R K n).toSubmodule =
+      coefficientLattice g := by
+    ext v
+    rw [TauCeti.ProjectiveLattice.mem_toSubmodule, TauCeti.ProjectiveLattice.mem_GL_smul,
+      TauCeti.ProjectiveLattice.mem_standard, mem_coefficientLattice_iff]
+    constructor
+    · intro hv
+      choose x hx using hv
+      refine ⟨x, ?_⟩
+      rw [show algebraMap R K ∘ x = (↑g⁻¹ : Matrix n n K) *ᵥ v from funext hx, mulVec_mulVec,
+        Units.mul_inv, one_mulVec]
+    · rintro ⟨x, rfl⟩ i
+      exact ⟨x i, by rw [mulVec_mulVec, Units.inv_mul, one_mulVec, Function.comp_apply]⟩
+  rw [← TauCeti.ProjectiveLattice.smul_standard_eq_smul_standard_iff,
+    ← TauCeti.ProjectiveLattice.toSubmodule_injective.eq_iff, hsmul, hsmul]
 
 /-- **The stabilizer of a coefficient lattice.** The conjugate `g M_n(R) g⁻¹` of the matrices with
 entries in `R` consists of the matrices preserving the column lattice `g Rⁿ`. -/

@@ -48,6 +48,7 @@ combinatorial criterion `TauCeti.exists_isSequenceDecomposition`.
 
 ## Main results
 
+* `TauCeti.ADLV.HasHodgeType.comp_perm`: the entries of a Hodge type may be permuted.
 * `TauCeti.ADLV.HasHodgeType.encard_setOf_frobeniusDivisibility_lt` and
   `TauCeti.ADLV.HasHodgeType.encard_setOf_frobeniusDivisibility_eq`: there are
   `∑ i, max (n - μ i) 0` leading indices with `φ_M a < n`, and as many integers with `φ_M a = n` as
@@ -91,6 +92,15 @@ theorem hasHodgeType_iff : HasHodgeType v m σ ϖ μ M ↔
       span (AddValuation.toValuation v).integer (Set.range e) = M ∧
       ∀ i, superbasicFrobenius m σ ϖ (u i) = ϖ ^ μ i • e i :=
   Iff.rfl
+
+/-- The order of the entries of a Hodge type is immaterial. -/
+theorem HasHodgeType.comp_perm (hM : HasHodgeType v m σ ϖ μ M) (s : Equiv.Perm (Fin h)) :
+    HasHodgeType v m σ ϖ (μ ∘ s) M := by
+  obtain ⟨u, e, hu, he, hue⟩ := hM
+  refine ⟨u.reindex s.symm, e.reindex s.symm, ?_, ?_, fun i => ?_⟩
+  · rwa [Basis.range_reindex]
+  · rwa [Basis.range_reindex]
+  · simpa only [Basis.reindex_apply, Equiv.symm_symm, Function.comp_apply] using hue (s i)
 
 /-- If `Φ (u i) = ϖ ^ μ i • e i`, the coordinates of `Φ x` in the basis `e` are the
 `ϖ ^ μ i σ(xᵢ)`, for `xᵢ` the coordinates of `x` in the basis `u`. -/
@@ -342,7 +352,7 @@ theorem encard_setOf_frobeniusDivisibility_eq (hM : HasHodgeType v m σ ϖ μ M)
       frobeniusDivisibility v m σ ϖ M a < (n + 1 : ℕ)})
     fun a ha => ⟨ha.1, ha.2.trans (by norm_cast; omega)⟩
   rw [← hdiff, hlt, hlt, ← Nat.cast_sum, ← Nat.cast_sum, hsum, Nat.cast_add] at hadd
-  exact WithTop.add_right_cancel (ENat.natCast_ne_top _) hadd
+  exact ENat.add_left_injective_of_ne_top (ENat.natCast_ne_top _) hadd
 
 /-- **The decomposition into sequences** ([Vie06, §4]). For a lattice `M` of Hodge type `μ`, the set
 `A(M)` of leading indices decomposes into `h` sequences for `φ_M` with initial values `μ`, up to
@@ -359,8 +369,8 @@ theorem exists_isSequenceDecomposition (hM : HasHodgeType v m σ ϖ μ M)
 /-- **The extended semi-module of a lattice** ([Vie06, §4]). Let `σ` be surjective and preserve `v`.
 For a lattice `M` of Hodge type `μ` whose semi-module `A(M)` is normalized, that is, which lies in
 the determinant-zero component (`TauCeti.ADLV.isNormalizedSemiModule_leadingIndices_span_iff`), the
-pair `(A(M), φ_M)` is an extended semi-module for `μ`. Viehmann's stratum of `M` is the set of lattices with the same
-extended semi-module. -/
+pair `(A(M), φ_M)` is an extended semi-module for `μ`. Viehmann's stratum of `M` is the set of
+lattices with the same extended semi-module. -/
 noncomputable def extendedSemiModule (hM : HasHodgeType v m σ ϖ μ M)
     (hσ : ∀ c, v (σ c) = v c) (hσs : Function.Surjective σ) (hϖ : v ϖ = 1)
     (hA : IsNormalizedSemiModule m h (leadingIndices v (M : Set (Fin h → K)))) :

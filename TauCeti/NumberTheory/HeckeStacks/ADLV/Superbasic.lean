@@ -19,11 +19,11 @@ Let `K` be a field with an additive valuation `v : K → ℤ ∪ {∞}`, valuati
 `b = TauCeti.ADLV.superbasicElement m ϖ` of `GL_h(K)` sends `e_i` to `e_{i+m}`, where
 `e_{i+h} = ϖ e_i`, so that `x ↦ b σ(x)` is `TauCeti.ADLV.superbasicFrobenius m σ ϖ`.
 
-A coset `g GL_h(O)` is the lattice `M = g O^h`. When `g⁻¹ b σ(g)` lies in the double coset
-`GL_h(O) ϖ^μ GL_h(O)`, that is, when the coset lies in the affine Deligne–Lusztig locus
-`TauCeti.ADLV.affineDeligneLusztigPoints` of `b` and `ϖ^μ`, the lattice `M` has Hodge type `μ`
-(`TauCeti.ADLV.hasHodgeType_coefficientLattice`). So a point of the locus with `v(det g) = 0` has an
-extended semi-module `(A(M), φ_M)` for `μ`
+A coset `g GL_h(O)` is the lattice `M = g O^h`. The lattice `M` has Hodge type `μ` exactly when
+`g⁻¹ b σ(g)` lies in the double coset `GL_h(O) ϖ^μ GL_h(O)`, that is, when the coset lies in the
+affine Deligne–Lusztig locus `TauCeti.ADLV.affineDeligneLusztigPoints` of `b` and `ϖ^μ`
+(`TauCeti.ADLV.hasHodgeType_coefficientLattice_iff`). So a point of the locus with `v(det g) = 0`
+has an extended semi-module `(A(M), φ_M)` for `μ`
 (`TauCeti.ADLV.existsUnique_extendedSemiModule_of_mem`), and by
 `TauCeti.finite_extendedSemiModule` only finitely many occur for `m` coprime to `h`.
 
@@ -34,8 +34,9 @@ extended semi-module `(A(M), φ_M)` for `μ`
 ## Main results
 
 * `TauCeti.ADLV.superbasicElement_mulVec`: `b σ(x)` is the superbasic Frobenius of `x`.
-* `TauCeti.ADLV.hasHodgeType_coefficientLattice`: lattices in the locus of `ϖ^μ` have Hodge type
-  `μ`.
+* `TauCeti.ADLV.HasHodgeType.mk_mem_affineDeligneLusztigPoints` and
+  `TauCeti.ADLV.hasHodgeType_coefficientLattice_iff`: the lattices of Hodge type `μ` are
+  those in the locus of `ϖ^μ`.
 * `TauCeti.ADLV.existsUnique_extendedSemiModule_of_mem`: the extended semi-module of a point of
   the determinant-zero component.
 
@@ -81,16 +82,52 @@ theorem superbasicElement_mulVec [NeZero h] (m : ℕ) (σ : K →+* K) (ϖ : Kˣ
 variable [NeZero h] {v : AddValuation K (WithTop ℤ)} {m : ℕ} {σ : K →+* K} {ϖ : Kˣ}
   {μ : Fin h → ℕ}
 
-/-- **Hodge types and relative positions.** Let `σ` be surjective and preserve `v`. If the coset of
-`g` lies in the affine Deligne–Lusztig locus of the superbasic element `b` and `ϖ^μ`, that is, if
-`g⁻¹ b σ(g)` lies in `GL_h(O) ϖ^μ GL_h(O)`, then the lattice `g O^h` has Hodge type `μ`. -/
-theorem hasHodgeType_coefficientLattice (hσ : ∀ c, v (σ c) = v c) (hσs : Function.Surjective σ)
-    {g : GL (Fin h) K}
-    (hg : (g : GL (Fin h) K ⧸ (GeneralLinearGroup.map (n := Fin h)
+/-- The columns of `b σ(P) = Q ϖ^μ`: the superbasic Frobenius takes the `i`-th column of `P` to
+`ϖ ^ μ i` times the `i`-th column of `Q`. -/
+private theorem superbasicElement_mul_map_eq_iff {P Q : GL (Fin h) K} :
+    superbasicElement m ϖ * GeneralLinearGroup.map σ P =
+        Q * GeneralLinearGroup.diagonal (fun i => ϖ ^ μ i) ↔
+      ∀ i, superbasicFrobenius m σ (ϖ : K) ((P • Pi.basisFun K (Fin h)) i) =
+        (ϖ : K) ^ μ i • (Q • Pi.basisFun K (Fin h)) i := by
+  rw [← Units.val_inj, ← col_inj, funext_iff]
+  refine forall_congr' fun i => ?_
+  rw [Units.val_mul, col_mul_eq_mulVec_col, GeneralLinearGroup.val_map_apply, col_map,
+    superbasicElement_mulVec, Units.val_mul _ (GeneralLinearGroup.diagonal _),
+    col_mul_eq_mulVec_col, GeneralLinearGroup.coe_diagonal_apply, col_diagonal, mulVec_single,
+    op_smul_eq_smul, GeneralLinearGroup.coe_smul_basisFun, GeneralLinearGroup.coe_smul_basisFun,
+    Units.val_pow_eq_pow_val]
+
+/-- If the lattice `g O^h` has Hodge type `μ`, then the coset of `g` lies in the affine
+Deligne–Lusztig locus of the superbasic element `b` and `ϖ^μ`. Nothing is assumed on `σ` or `ϖ`. -/
+theorem HasHodgeType.mk_mem_affineDeligneLusztigPoints {g : GL (Fin h) K}
+    (hM : HasHodgeType v m σ (ϖ : K) μ (GeneralLinearGroup.coefficientLattice g)) :
+    (g : GL (Fin h) K ⧸ (GeneralLinearGroup.map (n := Fin h)
         (algebraMap (AddValuation.toValuation v).integer K)).range) ∈
       affineDeligneLusztigPoints (GeneralLinearGroup.map σ) _ (superbasicElement m ϖ)
-        (GeneralLinearGroup.diagonal fun i => ϖ ^ μ i)) :
-    HasHodgeType v m σ (ϖ : K) μ (GeneralLinearGroup.coefficientLattice g) := by
+        (GeneralLinearGroup.diagonal fun i => ϖ ^ μ i) := by
+  obtain ⟨u, e, hu, he, hue⟩ := hasHodgeType_iff.mp hM
+  obtain ⟨P, rfl⟩ := GeneralLinearGroup.smul_basisFun_surjective u
+  obtain ⟨Q, rfl⟩ := GeneralLinearGroup.smul_basisFun_surjective e
+  rw [GeneralLinearGroup.span_range_smul_basisFun_eq_coefficientLattice] at hu he
+  -- `P` represents the coset of `g`, and `P⁻¹ b σ(P) = (P⁻¹ Q) ϖ^μ`.
+  refine mem_affineDeligneLusztigPoints_iff.mpr ⟨P, DoubleCoset.mem_doubleCoset.mpr
+    ⟨P⁻¹ * Q, GeneralLinearGroup.coefficientLattice_eq_coefficientLattice_iff.mp
+      (hu.trans he.symm), 1, one_mem _, ?_⟩,
+    QuotientGroup.eq.mpr (GeneralLinearGroup.coefficientLattice_eq_coefficientLattice_iff.mp hu)⟩
+  rw [MonoidHom.twistedConjugate_apply, mul_assoc, superbasicElement_mul_map_eq_iff.mpr hue,
+    mul_one, mul_assoc]
+
+/-- **Hodge types and relative positions.** Let `σ` be surjective and preserve `v`. The lattice
+`g O^h` has Hodge type `μ` exactly when the coset of `g` lies in the affine Deligne–Lusztig locus of
+the superbasic element `b` and `ϖ^μ`, that is, when `g⁻¹ b σ(g)` lies in `GL_h(O) ϖ^μ GL_h(O)`. -/
+theorem hasHodgeType_coefficientLattice_iff (hσ : ∀ c, v (σ c) = v c) (hσs : Function.Surjective σ)
+    {g : GL (Fin h) K} :
+    HasHodgeType v m σ (ϖ : K) μ (GeneralLinearGroup.coefficientLattice g) ↔
+      (g : GL (Fin h) K ⧸ (GeneralLinearGroup.map (n := Fin h)
+        (algebraMap (AddValuation.toValuation v).integer K)).range) ∈
+      affineDeligneLusztigPoints (GeneralLinearGroup.map σ) _ (superbasicElement m ϖ)
+        (GeneralLinearGroup.diagonal fun i => ϖ ^ μ i) := by
+  refine ⟨HasHodgeType.mk_mem_affineDeligneLusztigPoints, fun hg => ?_⟩
   -- `σ` restricts to an automorphism of the valuation ring.
   have hbij : Function.Bijective σ := ⟨σ.injective, hσs⟩
   let τ : (AddValuation.toValuation v).integer ≃+* (AddValuation.toValuation v).integer :=
@@ -119,18 +156,12 @@ theorem hasHodgeType_coefficientLattice (hσ : ∀ c, v (σ c) = v c) (hσs : Fu
     group
   refine hasHodgeType_iff.mpr
     ⟨(g * GeneralLinearGroup.map (algebraMap _ K) k₃) • Pi.basisFun K (Fin h),
-      (g * GeneralLinearGroup.map (algebraMap _ K) k₁) • Pi.basisFun K (Fin h), ?_, ?_, fun i => ?_⟩
+      (g * GeneralLinearGroup.map (algebraMap _ K) k₁) • Pi.basisFun K (Fin h), ?_, ?_,
+      superbasicElement_mul_map_eq_iff.mp hmul⟩
   · rw [GeneralLinearGroup.span_range_smul_basisFun_eq_coefficientLattice]
     exact GeneralLinearGroup.coefficientLattice_mul g k₃
   · rw [GeneralLinearGroup.span_range_smul_basisFun_eq_coefficientLattice]
     exact GeneralLinearGroup.coefficientLattice_mul g k₁
-  · -- Compare the `i`-th columns of the two sides of `hmul`.
-    have hcol := congrArg (fun A : GL (Fin h) K => A.val.col i) hmul
-    rw [Units.val_mul, col_mul_eq_mulVec_col, GeneralLinearGroup.val_map_apply, col_map,
-      superbasicElement_mulVec, Units.val_mul _ (GeneralLinearGroup.diagonal _),
-      col_mul_eq_mulVec_col, GeneralLinearGroup.coe_diagonal_apply, col_diagonal, mulVec_single,
-      op_smul_eq_smul] at hcol
-    simpa only [GeneralLinearGroup.coe_smul_basisFun, Units.val_pow_eq_pow_val] using hcol
 
 /-- **The extended semi-module of a point of the superbasic locus** ([Vie06, §4]). Let `σ` be
 surjective and preserve `v`, and let `v(ϖ) = 1`. Let the coset of `g` lie in the affine
@@ -148,7 +179,7 @@ theorem existsUnique_extendedSemiModule_of_mem (hσ : ∀ c, v (σ c) = v c)
       GeneralLinearGroup.coefficientLattice g
     ∃! E : ExtendedSemiModule m h μ, E.A = leadingIndices v (M : Set (Fin h → K)) ∧
       E.φ = frobeniusDivisibility v m σ (ϖ : K) M := by
-  have hM := hasHodgeType_coefficientLattice hσ hσs hg
+  have hM := (hasHodgeType_coefficientLattice_iff hσ hσs).mpr hg
   have hA : IsNormalizedSemiModule m h (leadingIndices v ((GeneralLinearGroup.coefficientLattice g :
       Submodule (AddValuation.toValuation v).integer (Fin h → K)) : Set (Fin h → K))) := by
     have hof := GeneralLinearGroup.det_of_smul_basisFun g

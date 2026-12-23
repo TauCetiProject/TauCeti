@@ -16,7 +16,7 @@ public import TauCeti.RingTheory.Isocrystal.StandardBlock
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Algebra.BigOperators.WithTop
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
-import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.Span.Basic
 import Mathlib.Order.Filter.AtTopBot.Basic
 import Mathlib.Order.WithBot
@@ -981,21 +981,19 @@ theorem mem_span_single_iff {x : Fin h → K} :
     x ∈ Submodule.span (AddValuation.toValuation v).integer
         (Set.range fun i : Fin h => Pi.single i (1 : K)) ↔
       0 ≤ leadingIndex v x := by
-  constructor
-  · intro hx
-    obtain ⟨c, rfl⟩ := (Submodule.mem_span_range_iff_exists_fun _).mp hx
-    refine le_leadingIndex_sum _ _ fun i _ => ?_
-    rw [Subring.smul_def]
-    refine le_trans ?_ (leadingIndex_le_leadingIndex_smul
-      ((AddValuation.mem_integer_toValuation_iff v).mp (c i).property) _)
-    rw [leadingIndex_single, v.map_one, ← WithTop.coe_zero, WithTop.map_coe, WithTop.coe_le_coe]
+  have hb : (fun i : Fin h => Pi.single i (1 : K)) = Pi.basisFun K (Fin h) :=
+    funext fun i => (Pi.basisFun_apply K (Fin h) i).symm
+  rw [hb, Module.Basis.mem_span_integer_iff]
+  simp only [Pi.basisFun_repr]
+  refine ⟨fun hx => le_leadingIndex_iff.mpr fun j => ?_, fun hx i =>
+    le_valuation_of_mul_le_leadingIndex (T := 0) (by simpa using hx) i⟩
+  have hj := hx j
+  induction hv : v (x j) using WithTop.recTopCoe with
+  | top => exact le_top
+  | coe n =>
+    rw [hv, WithTop.coe_nonneg] at hj
+    rw [WithTop.map_coe, WithTop.coe_nonneg]
     positivity
-  · intro hx
-    refine (Submodule.mem_span_range_iff_exists_fun _).mpr
-      ⟨fun i => ⟨x i, (AddValuation.mem_integer_toValuation_iff v).mpr
-        (le_valuation_of_mul_le_leadingIndex (T := 0) (by simpa using hx) i)⟩, ?_⟩
-    ext j
-    simp [Subring.smul_def, Finset.sum_apply, Pi.single_apply]
 
 end
 
@@ -1105,21 +1103,15 @@ theorem exists_forall_le_leadingIndex_mem_span {u : Fin h → Fin h → K}
     (hu : (Matrix.of u).det ≠ 0) :
     ∃ N : ℤ, ∀ y : Fin h → K, (N : WithTop ℤ) ≤ leadingIndex v y →
       y ∈ Submodule.span (AddValuation.toValuation v).integer (Set.range u) := by
-  -- Write `y = c U` with `c = y U⁻¹`, whose entries are linear functionals of `y`.
-  set U := Matrix.of u
+  classical
+  -- `u` is a basis of `K^h`, and its coordinate functions are continuous for the leading index.
+  let e := basisOfPiSpaceOfLinearIndependent (Matrix.linearIndependent_rows_of_det_ne_zero hu)
+  have he : ⇑e = u := coe_basisOfPiSpaceOfLinearIndependent _
   obtain ⟨N, hN⟩ := (Filter.eventually_all.mpr fun i =>
-    eventually_forall_le_valuation_apply (v := v) (LinearMap.proj i ∘ₗ U⁻¹.vecMulLinear) 0).exists
-  have hc (y : Fin h → K) (hy : (N : WithTop ℤ) ≤ leadingIndex v y) (i : Fin h) :
-      Matrix.vecMul y U⁻¹ i ∈ (AddValuation.toValuation v).integer :=
-    (AddValuation.mem_integer_toValuation_iff v).mpr (by simpa using hN i y hy)
-  refine ⟨N, fun y hy =>
-    (Submodule.mem_span_range_iff_exists_fun _).mpr ⟨fun i => ⟨_, hc y hy i⟩, ?_⟩⟩
-  have hyU : Matrix.vecMul (Matrix.vecMul y U⁻¹) U = y := by
-    rw [Matrix.vecMul_vecMul, Matrix.nonsing_inv_mul _ (isUnit_iff_ne_zero.mpr hu),
-      Matrix.vecMul_one]
-  conv_rhs => rw [← hyU]
-  ext j
-  simp [Subring.smul_def, Matrix.vecMul, dotProduct, U]
+    eventually_forall_le_valuation_apply (v := v) (e.coord i) 0).exists
+  refine ⟨N, fun y hy => ?_⟩
+  rw [← he, Module.Basis.mem_span_integer_iff]
+  exact fun i => hN i y hy
 
 /-- The superbasic Frobenius `b σ` maps the standard lattice `O^h` into itself. -/
 theorem superbasicFrobenius_mem_span_single [NeZero h] {m : ℕ} {σ : K →+* K} {ϖ : K}

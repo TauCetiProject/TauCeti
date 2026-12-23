@@ -93,13 +93,9 @@ theorem Finset.exists_injOn_forall_le_of_forall_card_le {s t : Finset α}
       congr 1
       ext
       simp [and_comm]
-    have hst := card_sdiff_add_card_inter {x ∈ s | a ≤ x} {x ∈ t | a ≤ x}
-    have hts := card_sdiff_add_card_inter {x ∈ t | a ≤ x} {x ∈ s | a ≤ x}
-    have := h a
-    rw [inter_comm] at hts
     have hf (u w : Finset α) : {x ∈ u \ w | a ≤ x} = {x ∈ u | a ≤ x} \ {x ∈ w | a ≤ x} := by grind
     rw [hsub, hsub, hf, hf]
-    omega
+    exact card_sdiff_le_card_sdiff_iff.mpr (h a)
   obtain ⟨σ, hσ, hle⟩ := (Fintype.exists_injective_forall_le_iff_forall_card_le _ _).mpr hcard
   have hσt (x) : (σ x : α) ∈ t ∧ (σ x : α) ∉ s := mem_sdiff.mp (σ x).property
   refine ⟨fun x => if hx : x ∈ s \ t then σ ⟨x, hx⟩ else x, fun x hx => ?_, fun x hx y hy hxy => ?_,
