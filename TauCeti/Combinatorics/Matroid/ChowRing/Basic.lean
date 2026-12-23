@@ -43,8 +43,8 @@ The powers of `α` are controlled by flags. If `i ∈ M.E \ F`, the product `x_F
 flats `G > F` containing `i`. Hence `x_F α ^ n = 0` when there is no chain `F < G₁ < ⋯ < G_n` of
 flats other than the ground set, and `α ^ (r + 1) = 0` when `M` has rank at most `r + 1`. In that
 case, if `F₁ < ⋯ < F_k` is a flag of proper flats, then `x_{F₁} ⋯ x_{F_k} α ^ (r - k)` is `α ^ r`
-when `F_m` has rank `m` for every `m`, and `0` otherwise. In particular every monomial of a maximal
-flag of flats equals `α ^ r`.
+when `F_m` has rank `m` for every `m`, and `0` otherwise. In particular, when `M` has rank exactly
+`r + 1`, the monomial of every maximal flag of flats other than `⊥` and `⊤` equals `α ^ r`.
 
 ## Main definitions
 
@@ -65,7 +65,9 @@ flag of flats equals `α ^ r`.
   vanishing of `x_F α ^ n` and `α ^ n` in high degree.
 * `Matroid.ChowRing.prod_x_mul_alpha_pow_eq_alpha_pow` and
   `Matroid.ChowRing.prod_x_mul_alpha_pow_eq_zero`: flag monomials times powers of `α`.
-* `Matroid.ChowRing.prod_x_eq_alpha_pow`: every maximal flag monomial equals `α ^ r`.
+* `Matroid.ChowRing.prod_x_eq_alpha_pow`: in a matroid of rank at most `r + 1`, the monomial of a
+  flag `F₀ ≤ ⋯ ≤ F_{r-1}` with `rk F_m = m + 1` equals `α ^ r`; when `M` has rank `r + 1` these
+  are exactly the maximal flags of flats other than `⊥` and `⊤`.
 
 ## Implementation notes
 
