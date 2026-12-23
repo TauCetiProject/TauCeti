@@ -62,7 +62,7 @@ extraction with the norm-convergent singular value expansion of compact operator
 * `TauCeti.compactOperatorIdeal_le_of_isClosed_of_ne_bot`: every nonzero closed two-sided ideal of
   `H →L[𝕜] H` contains `TauCeti.compactOperatorIdeal 𝕜 H`.
 * `TauCeti.mem_of_isCompactOperator_of_forall_rankOne_mem` and
-  `TauCeti.mem_of_isCompactOperator_of_forall_rankOne_basis_mem`: a closed additive submonoid of
+  `HilbertBasis.mem_of_isCompactOperator_of_forall_rankOne_mem`: a closed additive submonoid of
   `H →L[𝕜] H` containing every rank-one operator, or a closed subspace containing the rank-one
   operators `bᵢ ⊗ bⱼ*` of a Hilbert basis `b`, contains every compact operator.
 * `TauCeti.compactOperatorIdeal_lt_separableRangeIdeal`: on a nonseparable Hilbert space,
@@ -283,8 +283,9 @@ theorem mem_of_isCompactOperator_of_forall_rankOne_mem [CompleteSpace H] {S : Ty
 
 /-- A closed subspace of operators containing the rank-one operators `bᵢ ⊗ bⱼ*` of a Hilbert basis
 contains every compact operator. -/
-theorem mem_of_isCompactOperator_of_forall_rankOne_basis_mem [CompleteSpace H] {κ : Type*}
-    (b : HilbertBasis κ 𝕜 H) {L : Submodule 𝕜 (H →L[𝕜] H)} (hL : IsClosed (L : Set (H →L[𝕜] H)))
+theorem _root_.HilbertBasis.mem_of_isCompactOperator_of_forall_rankOne_mem [CompleteSpace H]
+    {κ : Type*} (b : HilbertBasis κ 𝕜 H) {L : Submodule 𝕜 (H →L[𝕜] H)}
+    (hL : IsClosed (L : Set (H →L[𝕜] H)))
     (h : ∀ i j, rankOne 𝕜 (b i) (b j) ∈ L) {T : H →L[𝕜] H} (hT : IsCompactOperator T) :
     T ∈ L := by
   have hb := Submodule.dense_iff_topologicalClosure_eq_top.2 b.dense_span
@@ -293,7 +294,7 @@ theorem mem_of_isCompactOperator_of_forall_rankOne_basis_mem [CompleteSpace H] {
   have h₃ (u v : H) : rankOne 𝕜 u v ∈ L := by
     simpa using ((rankOne 𝕜 (E := H) (F := H)).flip v).continuous.apply_mem_of_dense_span hb hL
       (Set.forall_mem_range.2 fun i ↦ by simpa using h₂ i v) u
-  exact mem_of_isCompactOperator_of_forall_rankOne_mem (s := L) hL h₃ hT
+  exact TauCeti.mem_of_isCompactOperator_of_forall_rankOne_mem (s := L) hL h₃ hT
 
 section Complete
 

@@ -25,7 +25,7 @@ The rank-one operators `bᵢ ⊗ bⱼ*` of an orthonormal family are a family of
 (`Orthonormal.isStarMatrixUnits_compactRankOne`), and for a Hilbert basis their linear span is
 dense in `K(H)` (`HilbertBasis.dense_span_compactRankOne`): a closed subspace of operators
 containing them contains every compact operator
-(`TauCeti.mem_of_isCompactOperator_of_forall_rankOne_basis_mem`). The projections of rank one in
+(`HilbertBasis.mem_of_isCompactOperator_of_forall_rankOne_mem`). The projections of rank one in
 `K(H)` are the operators `x ⊗ x*` for the unit vectors `x` (`TauCeti.exists_eq_compactRankOne`,
 `TauCeti.isStarProjection_compactRankOne_self`, `TauCeti.finrank_range_compactRankOne_self`), and
 `x ⊗ x*` depends continuously on `x` (`TauCeti.continuous_compactRankOne_self`).
@@ -82,7 +82,7 @@ theorem _root_.HilbertBasis.dense_span_compactRankOne {κ : Type*} (b : HilbertB
   have hc : ⇑c = Subtype.val := funext fun T ↦ by
     rw [LinearMap.coe_ofClass, TwoSidedIdeal.starAlgHom_apply]
   refine Topology.IsInducing.subtypeVal.dense_iff.2 fun T ↦ ?_
-  have hT := mem_of_isCompactOperator_of_forall_rankOne_basis_mem b
+  have hT := b.mem_of_isCompactOperator_of_forall_rankOne_mem
     (Submodule.isClosed_topologicalClosure ((Submodule.span ℂ (Set.range (Function.uncurry fun i j ↦
       compactRankOne (b i) (b j)))).map c))
     (fun i j ↦ Submodule.le_topologicalClosure _ <| by
