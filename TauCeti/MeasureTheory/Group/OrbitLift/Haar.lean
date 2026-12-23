@@ -18,8 +18,8 @@ import TauCeti.Topology.MetricSpace.Polish.LocallyCompact
 # Haar measure from an orbit lift
 
 For a discrete stabilizer, a nonzero invariant measure finite on compact sets lifts to
-a Haar measure. For any stabilizer, two nonzero invariant measures carried by the
-same orbit are proportional if both are finite on compact sets. Thus two invariant
+a Haar measure. For any stabilizer, two sigma-finite invariant measures on the same
+orbit are proportional if the second measure is nonzero. Thus two invariant
 probabilities carried by that orbit coincide.
 
 ## References
@@ -98,20 +98,12 @@ theorem ergodicSMul_of_measure_compl_orbit_eq_zero [SFinite μ] (hμ : μ (orbit
   exact hb.mp (by rw [← mul_smul]; exact hb'.mpr hx)
 
 /-- Two invariant measures carried by the same orbit are proportional if both are
-finite on compact sets and the second measure is nonzero. -/
-theorem invariant_measure_eq_smul_of_orbit [IsFiniteMeasureOnCompacts μ]
-    [IsFiniteMeasureOnCompacts ν] [NeZero ν] [SMulInvariantMeasure G X ν]
+sigma-finite and the second measure is nonzero. -/
+theorem invariant_measure_eq_smul_of_orbit [SigmaFinite μ]
+    [SigmaFinite ν] [NeZero ν] [SMulInvariantMeasure G X ν]
     (hμ : μ (orbit G y)ᶜ = 0) (hν : ν (orbit G y)ᶜ = 0) :
     ∃ c : ℝ≥0, μ = c • ν := by
   borelize G
-  have hs : IsSigmaCompact (orbit G y) :=
-    isSigmaCompact_range (continuous_id.smul (continuous_const (y := y)))
-  have hσ (m : Measure X) [IsFiniteMeasureOnCompacts m] (hm : m (orbit G y)ᶜ = 0) :
-      SigmaFinite m := by
-    have hr : m.restrict (orbit G y) = m := Measure.restrict_eq_self_of_ae_mem (ae_iff.mpr hm)
-    exact hr ▸ (hs.sigmaFinite_restrict (μ := m))
-  have := hσ μ hμ
-  have := hσ ν hν
   have : ErgodicSMul G X (μ + ν) :=
     ergodicSMul_of_measure_compl_orbit_eq_zero (y := y) (by simp [hμ, hν])
   obtain ⟨a, ha⟩ := ErgodicSMul.eq_smul_of_absolutelyContinuous_of_sigmaFinite G
