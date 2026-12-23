@@ -29,6 +29,8 @@ In particular, the density hypothesis holds when `Z` is reduced and `g⁻¹(U)` 
 * `AlgebraicGeometry.Scheme.Modules.nashModificationLift`: the lift defined by a quotient.
 * `AlgebraicGeometry.Scheme.Modules.nashModificationQuotientPullbackIso`: the compatibility
   of the given quotient with the pullback of the universal quotient along the lift.
+* `AlgebraicGeometry.Scheme.Modules.existsUnique_comp_nashModificationToBase_eq`: the universal
+  property for scheme-theoretically dense inverse images of the locally free open.
 * `existsUnique_iso_comp_eq_of_isSchemeTheoreticallyDominant_preimage`: uniqueness of the locally
   free quotient.
 * `AlgebraicGeometry.Scheme.Modules.existsUnique_iso_comp_eq_of_dense`: quotient uniqueness for
@@ -200,15 +202,22 @@ theorem comp_nashModificationQuotientPullbackIso_hom
   exact Scheme.Hom.grassmannianClassifiedQuotientπ_grassmannianClassifiedQuotientPullbackIso_hom
     _ _ _ _ _ _
 
-include q hq in
-/-- The universal property of the Nash modification: there is a unique morphism over the base
-from a scheme on which the pullback has a locally free rank-`r` quotient and the inverse image
-of the locally free open is scheme-theoretically dense. -/
+include hq in
+/-- The universal property of the Nash modification: if the inverse image of the locally free
+open is scheme-theoretically dense, a locally free rank-`r` quotient of the pullback determines
+a unique morphism over the base compatible with the universal quotient. -/
 theorem existsUnique_comp_nashModificationToBase_eq :
-    ∃! l : Z ⟶ nashModification F r U hF hr, l ≫ nashModificationToBase F r U hF hr = g :=
-  ⟨nashModificationLift F r U hF hr g q hq, nashModificationLift_toBase F r U hF hr g q hq,
-    fun _ hl ↦ nashModification_hom_ext F r U hF hr g hl
-      (nashModificationLift_toBase F r U hF hr g q hq)⟩
+    ∃! l : Z ⟶ nashModification F r U hF hr,
+      ∃ hl : l ≫ nashModificationToBase F r U hF hr = g,
+        ∃ e : Q.obj ≅ (pullback l).obj (nashModificationQuotient F r U hF hr).obj,
+          q ≫ e.hom = (pullbackCongr hl.symm).hom.app F ≫
+            (pullbackComp l (nashModificationToBase F r U hF hr)).inv.app F ≫
+            (pullback l).map (nashModificationQuotientπ F r U hF hr) := by
+  let l := nashModificationLift F r U hF hr g q hq
+  have hl := nashModificationLift_toBase F r U hF hr g q hq
+  exact ⟨l, ⟨hl, nashModificationQuotientPullbackIso F r U hF hr g q hq l hl,
+    comp_nashModificationQuotientPullbackIso_hom F r U hF hr g q hq l hl⟩,
+    fun l' ⟨hl', _⟩ ↦ nashModification_hom_ext F r U hF hr g hl' hl⟩
 
 include hF hr hq in
 /-- If the inverse image of the locally free open is scheme-theoretically dense, any two
@@ -293,10 +302,7 @@ theorem existsUnique_comp_nashModificationToBase_eq_of_dense {Z : Scheme.{u}} [I
             (pullback l).map (nashModificationQuotientπ F r U hF hr) := by
   have := Opens.isDominant_ι hD
   have := IsSchemeTheoreticallyDominant.of_isDominant (g ⁻¹ᵁ U).ι
-  obtain ⟨l, hl, hu⟩ := existsUnique_comp_nashModificationToBase_eq F r U hF hr g q hq
-  exact ⟨l, ⟨hl, nashModificationQuotientPullbackIso F r U hF hr g q hq l hl,
-    comp_nashModificationQuotientPullbackIso_hom F r U hF hr g q hq l hl⟩,
-    fun l' ⟨hl', _⟩ ↦ hu l' hl'⟩
+  exact existsUnique_comp_nashModificationToBase_eq F r U hF hr g q hq
 
 end
 
