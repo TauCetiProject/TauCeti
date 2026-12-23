@@ -22,6 +22,11 @@ carry the factor `e₀`. The limit is not a sum of `r` products, but adding `t e
 `t ≠ 0` makes its first summand the sum of two products
 `t⁻¹ (e₀ + t e₁) ⊗ (e₀ + t e₁) ⊗ e₁ + e₀ ⊗ e₀ ⊗ (e₀ - t⁻¹ e₁)`.
 
+Both steps generalize the case of `wTensor`. The two products are those of
+`TauCeti.CoordTensor.hasBorderDecomposition_wTensor`, taken from Bläser, with `X = t` and divided
+by `t`. The proof that the limit is not a sum of `r` products extends the nilpotence argument of
+`TauCeti.CoordTensor.tensorRank_wTensor`.
+
 ## Main results
 
 * `TauCeti.not_isClosed_setOf_isRankLE_of_ne`: three distinct parties have dimension at least `r`
@@ -30,6 +35,8 @@ carry the factor `e₀`. The limit is not a sum of `r` products, but adding `t e
 
 ## References
 
+* M. Bläser, *Fast matrix multiplication*, Theory of Computing Library, Graduate Surveys 5
+  (2013), pp. 25–26, for the two approximate products.
 * W. Hackbusch, *Tensor Spaces and Numerical Tensor Calculus*, 2012: Lemma 9.11, p. 255 (`r = 2`).
 * V. de Silva and L.-H. Lim, *Tensor rank and the ill-posedness of the best low-rank approximation
   problem*, SIAM J. Matrix Anal. Appl. 30 (2008), 1084–1127, for general `r`.
@@ -112,20 +119,20 @@ theorem not_isClosed_setOf_isRankLE_of_ne [∀ p, NeZero (n p)] {p₀ p₁ p₂ 
     if ∀ p ∈ O, (x p : ℕ) = 0 then limitCoeff t r (x p₀) (x p₁) (x p₂) else 0
   have hS (t : F) (ht : t ≠ 0) : IsRankLE r (S t) := by
     obtain ⟨u, v, huv⟩ := exists_sum_range_eq_limitCoeff ht hr
-    refine isRankLE_iff.2 ⟨fun p y i ↦ if p ∈ O then if (y : ℕ) = 0 then 1 else 0
+    refine isRankLE_iff.2 ⟨fun p ↦ .of fun y i ↦ if p ∈ O then if (y : ℕ) = 0 then 1 else 0
       else if p = p₂ then v y i else u y i, funext fun x ↦ ?_⟩
     have hO : p₀ ∉ O ∧ p₁ ∉ O ∧ p₂ ∉ O := by simp [O]
-    simp only [hprod, prod_ite_of_true (s := O) (p := (· ∈ O)) fun _ hp ↦ hp, prod_boole,
-      ← mul_assoc, ← sum_mul]
+    simp only [of_apply, hprod, prod_ite_of_true (s := O) (p := (· ∈ O)) fun _ hp ↦ hp,
+      prod_boole, ← mul_assoc, ← sum_mul]
     simp [S, hO, h₀₂, h₁₂, ← huv, ← Fin.sum_univ_eq_sum_range]
   have hlim : Tendsto S (𝓝[≠] 0) (𝓝 (S 0)) := tendsto_pi_nhds.2 fun x ↦ by
     dsimp only [S, limitCoeff]
     split_ifs <;> first | exact tendsto_const_nhds | exact tendsto_id'.2 nhdsWithin_le_nhds
   obtain ⟨A, hA⟩ := isRankLE_iff.1 (hcl.mem_of_tendsto hlim (eventually_mem_nhdsWithin.mono hS))
   -- Fix the coordinate `0` at the other parties and absorb their factors into that of `p₂`.
-  refine not_forall_sum_eq_limitCoeff hr (fun a i ↦ A p₀ (a.castLE h₀) i)
-    (fun b i ↦ A p₁ (b.castLE h₁) i) (fun c i ↦ A p₂ (c.castLE h₂) i * ∏ p ∈ O, A p 0 i)
-    fun a b c ↦ ?_
+  refine not_forall_sum_eq_limitCoeff hr (.of fun a i ↦ A p₀ (a.castLE h₀) i)
+    (.of fun b i ↦ A p₁ (b.castLE h₁) i)
+    (.of fun c i ↦ A p₂ (c.castLE h₂) i * ∏ p ∈ O, A p 0 i) fun a b c ↦ ?_
   let x : ∀ p, Fin (n p) := Function.update (Function.update (Function.update 0 p₂ (c.castLE h₂))
     p₁ (b.castLE h₁)) p₀ (a.castLE h₀)
   have hxO (p : ι) (hp : p ∈ O) : x p = 0 := by
