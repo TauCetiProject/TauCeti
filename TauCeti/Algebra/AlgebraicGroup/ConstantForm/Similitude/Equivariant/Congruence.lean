@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Yoneda
 public import TauCeti.Algebra.AlgebraicGroup.ConstantForm.Similitude.Equivariant
 import TauCeti.Algebra.Group.Subgroup.Map
+import TauCeti.Algebra.Ring.Action.ConjAct
 
 /-!
 # Change of basis for equivariant similitude group schemes
@@ -65,11 +66,8 @@ private theorem conjEquiv_symm_mem_iff
           ((Q * g * Q⁻¹ : GL (Fin n) A) : Matrix (Fin n) (Fin n) A) ↔
         Commute (s.map (algebraMap R A)) (g : Matrix (Fin n) (Fin n) A) := by
     rw [Matrix.map_mul, Matrix.map_mul, ← hQP, ← hQP', Units.val_mul, Units.val_mul]
-    have key (x y : Matrix (Fin n) (Fin n) A) :
-        (Q * x * (Q⁻¹ : GL (Fin n) A)) * (Q * y * (Q⁻¹ : GL (Fin n) A)) =
-          Q * (x * y) * (Q⁻¹ : GL (Fin n) A) := by
-      simp only [mul_assoc, Units.inv_mul_cancel_left]
-    rw [commute_iff_eq, commute_iff_eq, key, key, Units.mul_left_inj, Units.mul_right_inj]
+    simpa only [Units.conjRingEquiv_apply] using
+      commute_map_iff (Units.conjRingEquiv Q).injective
   rw [hp, mem_pointsSubgroup_iff, mem_pointsSubgroup_iff, ← mem_similitudeGroupOf_id_iff,
     ← mem_similitudeGroupOf_transpose_mul_mul_iff, mem_similitudeGroupOf_id_iff, hQP,
     ← Matrix.transpose_map, ← Matrix.map_mul, ← Matrix.map_mul, hC]
