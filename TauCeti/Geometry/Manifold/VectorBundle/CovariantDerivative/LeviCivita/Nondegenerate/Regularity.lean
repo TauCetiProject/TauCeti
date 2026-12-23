@@ -30,10 +30,11 @@ family.
 The Koszul formula gives regularity of the contractions of the connection with the metric,
 jointly in the parameter by `TauCeti.Manifold.contMDiffOn_koszulBilinear_family`.
 Testing those covectors on a chart-local frame proves their regularity as bundle sections over
-`P × M`; the fibrewise inverses of the metrics, which are jointly smooth, then recover the vectors
-themselves. This supplies the native `ContMDiffCovariantDerivative` interface without imposing
-positivity or choosing an auxiliary Riemannian metric. The result applies to any Levi-Civita
-connection and does not constrain its junk values on vector fields that are not differentiable.
+`P × M`; the fibrewise inverses of the metrics, which are jointly `C^(n+1)`, then recover the
+vectors themselves. This supplies the native `ContMDiffCovariantDerivative` interface without
+imposing positivity or choosing an auxiliary Riemannian metric. The result applies to any
+Levi-Civita connection and does not constrain its junk values on vector fields that are not
+differentiable.
 
 ## Main results
 

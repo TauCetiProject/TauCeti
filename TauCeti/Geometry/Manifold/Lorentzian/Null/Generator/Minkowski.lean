@@ -8,9 +8,9 @@ module
 public import TauCeti.Geometry.Manifold.Lorentzian.Null.Generator.Basic
 public import TauCeti.Geometry.Manifold.Lorentzian.Null.Minkowski
 import TauCeti.Geometry.Manifold.IntegralCurve.Basic
+import TauCeti.Geometry.Manifold.Lorentzian.Model.Minkowski.LeviCivita
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.IntegralCurve
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.ModelSpace
 import TauCeti.Geometry.Manifold.VectorField.Regularity
 import Mathlib.Analysis.Calculus.LineDeriv.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
@@ -20,24 +20,23 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
 
 The null hypersurfaces of Minkowski space `ℝ × E`, with metric `-dt² + ⟪dx, dx⟫`, given by the
 levels of `t - ⟪e, x⟫`, for a unit vector `e`, and of `t - ‖x‖`. The Levi-Civita connection is the
-Fréchet derivative.
+Fréchet derivative (`TauCeti.Manifold.leviCivita_minkowskiMetric_eq_fderiv`), and affine lines are
+geodesics (`TauCeti.Manifold.isGeodesicOn_add_smul_minkowskiMetric`).
 
-* Affine lines are geodesics. The integral curves of the null normal `(1, e)` of the null
-  planes are the lines `s ↦ p + s (1, e)`.
-* The integral curves of the null normal `L = (1, x / ‖x‖)` of the light cone with vertex `(c, 0)`
-  are the rays `s ↦ (c, 0) + s (1, e)` for `s > 0` and `‖e‖ = 1`, and `∇_L L = 0`.
+* The lines `s ↦ p + s (1, e)` are integral curves of the null normal `(1, e)` of the null planes.
+* The rays `s ↦ (c, 0) + s (1, e)`, for `s > 0` and `‖e‖ = 1`, are integral curves of the null
+  normal `L = (1, x / ‖x‖)` of the light cone with vertex `(c, 0)`, and `∇_L L = 0`.
 * The geodesic property depends on the choice of the null normal. The null normal
-  `L = (1 + t²) (1, e)` of the null planes has `∇_L L = 2t L`. Its integral curve
-  `s ↦ tan s (1, e)`, `|s| < π / 2`, is a pregeodesic and not a geodesic.
+  `L = (1 + t²) (1, e)` of the null planes has `∇_L L = 2t L`. The curve `s ↦ tan s (1, e)`,
+  `|s| < π / 2`, is an integral curve of `L`. It is a pregeodesic and not a geodesic.
 
 ## Main results
 
-* `TauCeti.Manifold.leviCivita_minkowskiMetric_eq_fderiv`: Minkowski space is flat.
-* `TauCeti.Manifold.isGeodesicOn_add_smul_minkowskiMetric`: affine lines are geodesics.
 * `TauCeti.Manifold.isMIntegralCurveOn_neg_gradient_fst_sub_inner`: generators of null planes.
 * `TauCeti.Manifold.isMIntegralCurveOn_neg_gradient_fst_sub_norm` and
-  `TauCeti.Manifold.leviCivita_minkowskiMetric_one_normalize`: generators of light cones.
-* `TauCeti.Manifold.leviCivita_minkowskiMetric_one_add_sq_smul`,
+  `TauCeti.Manifold.leviCivita_minkowskiMetric_one_inv_norm_smul_eq_zero`: generators of light
+  cones.
+* `TauCeti.Manifold.leviCivita_minkowskiMetric_one_add_sq_smul_eq_smul`,
   `TauCeti.Manifold.isPregeodesicOn_tan_smul_minkowskiMetric` and
   `TauCeti.Manifold.not_isGeodesicOn_tan_smul_minkowskiMetric`: a null normal which is not geodesic.
 -/
@@ -56,30 +55,6 @@ open ContMDiffNondegenerateMetric LorentzianMetric
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   {k : ℕ∞ω}
   {cov : CovariantDerivative 𝓘(ℝ, ℝ × E) (ℝ × E) (fun x : ℝ × E ↦ TangentSpace 𝓘(ℝ, ℝ × E) x)}
-
-/-- **Minkowski space is flat**: its Levi-Civita connection is the Fréchet derivative on vector
-fields differentiable at the point. -/
-theorem leviCivita_minkowskiMetric_eq_fderiv
-    (hcov : (minkowskiMetric E k).val.IsLeviCivitaConnection cov)
-    {V : Π p : ℝ × E, TangentSpace 𝓘(ℝ, ℝ × E) p} {p : ℝ × E} (hV : DifferentiableAt ℝ V p)
-    (v : TangentSpace 𝓘(ℝ, ℝ × E) p) : cov V p v = fderiv ℝ V p v :=
-  hcov.eq_fderiv_of_forall_apply_eq (B := lorentzForm) (fun q v w ↦ by
-    rw [val_apply, minkowskiMetric_apply, ← toBilinForm_lorentzForm]
-    exact ContinuousLinearMap.toBilinForm_apply lorentzForm v w) hV v
-
-/-- **Affine lines are geodesics** of Minkowski space. -/
-theorem isGeodesicOn_add_smul_minkowskiMetric
-    (hcov : (minkowskiMetric E k).val.IsLeviCivitaConnection cov) (p v : ℝ × E) :
-    cov.IsGeodesicOn (fun s : ℝ ↦ p + s • v) univ := by
-  let X : Π q : ℝ × E, TangentSpace 𝓘(ℝ, ℝ × E) q := fun _ ↦ v
-  have hX : IsMIntegralCurveOn (fun s : ℝ ↦ p + s • v) X univ :=
-    isMIntegralCurveOn_iff_isIntegralCurveOn.2 fun t _ ↦
-      (((hasDerivAt_id' t).smul_const v).const_add p).congr_deriv (one_smul ℝ v) |>.hasDerivWithinAt
-  refine isGeodesicOn_of_isMIntegralCurveOn hX uniqueDiffOn_univ
-    (fun _ _ ↦ contMDiffAt_vectorSpace_iff_contDiffAt.2 contDiffAt_const)
-    fun t _ ↦ ?_
-  rw [leviCivita_minkowskiMetric_eq_fderiv hcov (differentiableAt_const v)]
-  exact congrArg (· v) (fderiv_const_apply (𝕜 := ℝ) (x := p + t • v) v)
 
 /-! ### Null planes -/
 
@@ -137,7 +112,7 @@ example (hcov : (minkowskiMetric E k).val.IsLeviCivitaConnection cov) (hk : 1 �
       simpa [(show (0 : ℝ) < s from hs).ne'] using this
 
 /-- The null normal `L = (1, x / ‖x‖)` of the light cones satisfies `∇_L L = 0`. -/
-theorem leviCivita_minkowskiMetric_one_normalize
+theorem leviCivita_minkowskiMetric_one_inv_norm_smul_eq_zero
     (hcov : (minkowskiMetric E k).val.IsLeviCivitaConnection cov) {p : ℝ × E} (hp : p.2 ≠ 0) :
     cov (fun q ↦ ((1, ‖q.2‖⁻¹ • q.2) : ℝ × E)) p ((1, ‖p.2‖⁻¹ • p.2) : ℝ × E) = 0 := by
   let W : ℝ × E → ℝ × E := fun q ↦ (1, ‖q.2‖⁻¹ • q.2)
@@ -167,7 +142,7 @@ theorem leviCivita_minkowskiMetric_one_normalize
 
 /-- **A null normal which is not geodesic.** The null normal `L = (1 + t²) (1, e)` of the null
 planes satisfies `∇_L L = κ L` with `κ = 2t`. -/
-theorem leviCivita_minkowskiMetric_one_add_sq_smul
+theorem leviCivita_minkowskiMetric_one_add_sq_smul_eq_smul
     (hcov : (minkowskiMetric E k).val.IsLeviCivitaConnection cov) (e : E) (p : ℝ × E) :
     cov (fun q ↦ (1 + q.1 ^ 2) • ((1, e) : ℝ × E)) p ((1 + p.1 ^ 2) • ((1, e) : ℝ × E)) =
       (2 * p.1) • ((1 + p.1 ^ 2) • ((1, e) : ℝ × E)) := by
@@ -220,9 +195,12 @@ theorem isPregeodesicOn_tan_smul_minkowskiMetric
     (isMIntegralCurveOn_tan_smul e) isOpen_Ioo.uniqueDiffOn
     (fun t _ ↦ contMDiffAt_vectorSpace_iff_contDiffAt.2
       ((contDiff_const.add (contDiff_fst.pow 2)).smul contDiff_const).contDiffAt) (fun t _ h ↦ ?_)
-    (fun t ht ↦ ?_) fun t _ ↦ leviCivita_minkowskiMetric_one_add_sq_smul hcov e _
-  · have h1 : (1 + (Real.tan t • ((1, e) : ℝ × E)).1 ^ 2) * 1 = 0 := congrArg Prod.fst h
-    nlinarith [sq_nonneg (Real.tan t • ((1, e) : ℝ × E)).1]
+    (fun t ht ↦ ?_) fun t _ ↦ leviCivita_minkowskiMetric_one_add_sq_smul_eq_smul hcov e _
+  · -- The tangent space of `ℝ × E` at a point is `ℝ × E` by definition.
+    have h' : (1 + (Real.tan t • ((1, e) : ℝ × E)).1 ^ 2) • ((1, e) : ℝ × E) = 0 := h
+    have h1 := congrArg Prod.fst h'
+    simp only [Prod.smul_fst, smul_eq_mul, mul_one, Prod.fst_zero] at h1
+    exact (by positivity : 0 < 1 + Real.tan t ^ 2).ne' h1
   · have := (Real.continuousAt_tan.mpr (Real.cos_pos_of_mem_Ioo ht).ne').continuousWithinAt
       (s := Ioo (-(Real.pi / 2)) (Real.pi / 2))
     simpa [Function.comp_def] using this.const_mul 2
@@ -240,9 +218,12 @@ theorem not_isGeodesicOn_tan_smul_minkowskiMetric
       isOpen_Ioo.uniqueDiffOn hmem
       (mdifferentiableAt_vectorSpace_iff_differentiableAt.2
         (((differentiableAt_const _).add (differentiableAt_fst.pow 2)).smul_const _)),
-    leviCivita_minkowskiMetric_one_add_sq_smul hcov] at h0
-  have h1 : 2 * (Real.tan (Real.pi / 4) * 1) * ((1 + (Real.tan (Real.pi / 4) * 1) ^ 2) * 1) = 0 :=
-    congrArg Prod.fst h0
+    leviCivita_minkowskiMetric_one_add_sq_smul_eq_smul hcov] at h0
+  -- The tangent space of `ℝ × E` at a point is `ℝ × E` by definition.
+  have h' : (2 * (Real.tan (Real.pi / 4) • ((1, e) : ℝ × E)).1) •
+      (1 + (Real.tan (Real.pi / 4) • ((1, e) : ℝ × E)).1 ^ 2) • ((1, e) : ℝ × E) = 0 := h0
+  have h1 := congrArg Prod.fst h'
+  simp only [Prod.smul_fst, smul_eq_mul, Prod.fst_zero] at h1
   norm_num [Real.tan_pi_div_four] at h1
 
 end TauCeti.Manifold

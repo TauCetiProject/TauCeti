@@ -24,8 +24,8 @@ The curves may meet the boundary of `N` or of `M`, and `V` need only be `C¹`, `
 
 ## Main results
 
-* `CovariantDerivative.contMDiffOn_comp_of_isMIntegralCurveOn`: the image curve is `C²`.
-* `CovariantDerivative.curveVelocityWithin_comp_of_isMIntegralCurveOn` and
+* `TauCeti.Manifold.contMDiffOn_comp_of_isMIntegralCurveOn`: the image curve is `C²`.
+* `TauCeti.Manifold.curveVelocityWithin_comp_of_isMIntegralCurveOn` and
   `CovariantDerivative.accelerationWithin_comp_of_isMIntegralCurveOn`: its velocity and
   acceleration.
 * `CovariantDerivative.isGeodesicOn_comp_of_isMIntegralCurveOn` and
@@ -41,8 +41,6 @@ public section
 open Bundle Set TauCeti.Manifold
 open scoped ContDiff Manifold Topology
 
-namespace CovariantDerivative
-
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
@@ -52,6 +50,8 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {f : N → M} {X : Π y : N, TangentSpace J y} {V : ∀ y, TangentSpace I (f y)}
   {σ : ℝ → N} {s : Set ℝ}
 
+namespace TauCeti.Manifold
+
 /-- The image of an integral curve of `X` under `f` has velocity `df X`. -/
 theorem curveVelocityWithin_comp_of_isMIntegralCurveOn (hσ : IsMIntegralCurveOn σ X s)
     (hs : UniqueDiffOn ℝ s) {t : ℝ} (ht : t ∈ s) (hf : MDifferentiableAt J I f (σ t)) :
@@ -59,12 +59,11 @@ theorem curveVelocityWithin_comp_of_isMIntegralCurveOn (hσ : IsMIntegralCurveOn
   rw [curveVelocityWithin_map hf (hs t ht) (hσ t ht).mdifferentiableWithinAt,
     curveVelocityWithin_eq_of_hasMFDerivWithinAt (hσ t ht) (hs t ht)]
 
-variable [IsManifold I 2 M] [IsManifold J 1 N]
-
 /-- Let `σ` be an integral curve of a continuous vector field `X`, and let `df X = V` along `σ` for
 a tangent field `V` along `f` which is `C¹` at the points of `σ`. Then `f ∘ σ` is `C²`. -/
-theorem contMDiffOn_comp_of_isMIntegralCurveOn (hσ : IsMIntegralCurveOn σ X s)
-    (hs : UniqueDiffOn ℝ s) (hX : ∀ t ∈ s, ContinuousAt (T% X) (σ t))
+theorem contMDiffOn_comp_of_isMIntegralCurveOn [IsManifold I 2 M] [IsManifold J 1 N]
+    (hσ : IsMIntegralCurveOn σ X s) (hs : UniqueDiffOn ℝ s)
+    (hX : ∀ t ∈ s, ContinuousAt (T% X) (σ t))
     (hV : ∀ t ∈ s, ContMDiffAt J I.tangent 1
       (fun y ↦ TotalSpace.mk' E (E := TangentSpace I) (f y) (V y)) (σ t))
     (hfX : ∀ t ∈ s, mfderiv J I f (σ t) (X (σ t)) = V (σ t)) :
@@ -94,14 +93,19 @@ theorem contMDiffOn_comp_of_isMIntegralCurveOn (hσ : IsMIntegralCurveOn σ X s)
       rfl
   simpa [one_add_one_eq_two] using h
 
-variable [FiniteDimensional ℝ E]
-  {cov : _root_.CovariantDerivative I E (fun x : M ↦ TangentSpace I x)}
+end TauCeti.Manifold
 
-omit [IsManifold J 1 N] in
+namespace CovariantDerivative
+
+variable [FiniteDimensional ℝ E]
+
 /-- The image under `f` of an integral curve `σ` of `X` with `df X = V` along `σ` has covariant
 acceleration `∇_X V`, the covariant derivative of `V` along `f`. -/
-theorem accelerationWithin_comp_of_isMIntegralCurveOn (hσ : IsMIntegralCurveOn σ X s)
-    (hs : UniqueDiffOn ℝ s) (hf : ∀ t ∈ s, MDifferentiableAt J I f (σ t))
+theorem accelerationWithin_comp_of_isMIntegralCurveOn [IsManifold I 1 M]
+    [ContMDiffVectorBundle 1 E (TangentSpace I : M → Type _) I]
+    {cov : _root_.CovariantDerivative I E (fun x : M ↦ TangentSpace I x)}
+    (hσ : IsMIntegralCurveOn σ X s) (hs : UniqueDiffOn ℝ s)
+    (hf : ∀ t ∈ s, MDifferentiableAt J I f (σ t))
     (hfX : ∀ t ∈ s, mfderiv J I f (σ t) (X (σ t)) = V (σ t)) {t : ℝ} (ht : t ∈ s)
     (hV : MDifferentiableAt J I.tangent
       (fun y ↦ TotalSpace.mk' E (E := TangentSpace I) (f y) (V y)) (σ t)) :
@@ -112,6 +116,11 @@ theorem accelerationWithin_comp_of_isMIntegralCurveOn (hσ : IsMIntegralCurveOn 
       (Filter.eventually_of_mem self_mem_nhdsWithin hvel) (hvel t ht),
     ← alongMap_curveVelocityWithin f cov V (hσ t ht).mdifferentiableWithinAt hV,
     curveVelocityWithin_eq_of_hasMFDerivWithinAt (hσ t ht) (hs t ht)]
+
+section Image
+
+variable [IsManifold I 2 M] [IsManifold J 1 N]
+  {cov : _root_.CovariantDerivative I E (fun x : M ↦ TangentSpace I x)}
 
 /-- **Images of integral curves as pregeodesics.** Let `σ` be an integral curve of a continuous
 vector field `X`, and let `V` be a tangent field along `f`, `C¹` at the points of `σ`, with
@@ -155,6 +164,8 @@ theorem isGeodesicOn_comp_of_isMIntegralCurveOn (hσ : IsMIntegralCurveOn σ X s
       hfX ht ((hV t ht).mdifferentiableAt one_ne_zero)]
     exact hacc t ht
 
+end Image
+
 /-! ### Integral curves of a vector field on `M` -/
 
 section Ambient
@@ -162,13 +173,18 @@ section Ambient
 variable {X : Π x : M, TangentSpace I x} {γ : ℝ → M}
 
 /-- An integral curve `γ` of a vector field `X` on `M` has covariant acceleration `∇_X X`. -/
-theorem accelerationWithin_of_isMIntegralCurveOn (hγ : IsMIntegralCurveOn γ X s)
-    (hs : UniqueDiffOn ℝ s) {t : ℝ} (ht : t ∈ s) (hX : MDiffAt (T% X) (γ t)) :
+theorem accelerationWithin_of_isMIntegralCurveOn [IsManifold I 1 M]
+    [ContMDiffVectorBundle 1 E (TangentSpace I : M → Type _) I]
+    {cov : _root_.CovariantDerivative I E (fun x : M ↦ TangentSpace I x)}
+    (hγ : IsMIntegralCurveOn γ X s) (hs : UniqueDiffOn ℝ s) {t : ℝ} (ht : t ∈ s)
+    (hX : MDiffAt (T% X) (γ t)) :
     cov.accelerationWithin γ s t = cov X (γ t) (X (γ t)) := by
-  have : IsManifold I 1 M := .of_le (n := 2) one_le_two
   rw [← alongMap_id cov hX]
   exact accelerationWithin_comp_of_isMIntegralCurveOn (f := id) (V := X) hγ hs
     (fun _ _ ↦ mdifferentiableAt_id) (fun t _ ↦ by rw [mfderiv_id]; rfl) ht hX
+
+variable [IsManifold I 2 M]
+  {cov : _root_.CovariantDerivative I E (fun x : M ↦ TangentSpace I x)}
 
 /-- If `X` is a vector field on `M`, `C¹` and nonzero at the points of an integral curve `γ` of `X`,
 and `∇_X X = κ X` along `γ` with `κ ∘ γ` continuous, then `γ` is a pregeodesic. -/
