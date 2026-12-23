@@ -176,10 +176,8 @@ theorem IsSymm.abs_dotProduct_mulVec_le {A : Matrix d d ℝ} {Λ : ℝ} (hA : A.
     nonneg_of_mul_nonneg_left ((abs_nonneg _).trans (h ξ)) (by positivity)
   have hn : ‖A‖ ≤ Λ := (isHermitian_iff_isSymm.mpr hA).l2_opNorm_le_of_forall_abs_re_inner_le hΛ
     fun x ↦ by
-      rw [RCLike.re_to_real, real_inner_comm x (A.toEuclideanLin x),
-        ← coe_toEuclideanCLM_eq_toEuclideanLin (𝕜 := ℝ), ContinuousLinearMap.coe_coe,
-        inner_toEuclideanCLM]
-      simpa only [toQuadraticForm'_apply] using h x
+      rw [re_inner_toEuclideanLin_self_eq_re_star_dotProduct_mulVec]
+      simpa only [RCLike.re_to_real, star_trivial, toQuadraticForm'_apply] using h x
   have hbil : |η ⬝ᵥ (A *ᵥ ξ)| ≤ ‖η‖ * ‖A‖ * ‖ξ‖ := by
     simpa [Real.norm_eq_abs] using norm_star_dotProduct_mulVec_le_l2_opNorm A η.ofLp ξ.ofLp
   exact hbil.trans (by rw [mul_comm Λ]; gcongr)
