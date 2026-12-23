@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.Quotient.Subquotient
 public import TauCeti.RingTheory.TensorProduct.CentralBaseChange
 import Mathlib.RingTheory.Flat.Equalizer
 import TauCeti.Algebra.DirectSum.BaseChange
+import TauCeti.Algebra.Module.Submodule.Quotient.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Range
 
 /-!
@@ -17,10 +18,13 @@ import TauCeti.LinearAlgebra.TensorProduct.Range
 Let `S` be a commutative `A`-algebra, `Λ` an `A`-algebra and `M` a `Λ`-module. For a `Λ`-submodule
 `P` of `M`, let `P_S` be the image of `S ⊗[A] P` in `S ⊗[A] M`, a submodule over `S ⊗[A] Λ`. If
 `S ⊗[A] P → S ⊗[A] M` is injective, then `S ⊗[A] P ≃ P_S`, and `P_S / N_S ≃ S ⊗[A] (P / N)` for
-every submodule `N ≤ P`. The map is injective for every `P` if `S` is flat over `A`, and for every
-`S` if `M ⧸ P` is flat over `A` or `P` is a direct summand of `M` over `A`. In the last case `P_S`
-is a direct summand of `S ⊗[A] M` over `S`. So a filtration of `M` by `A`-direct summands gives one
-of `S ⊗[A] M` with the base-changed subquotients.
+every submodule `N ≤ P`. The second equivalence needs only that the kernel of
+`S ⊗[A] P → S ⊗[A] M` is contained in the kernel of `S ⊗[A] P → S ⊗[A] (P / N)`.
+
+The map `S ⊗[A] P → S ⊗[A] M` is injective for every `P` if `S` is flat over `A`, and for every `S`
+if `M ⧸ P` is flat over `A` or `P` is a direct summand of `M` over `A`. In the last case `P_S` is a
+direct summand of `S ⊗[A] M` over `S`. So a filtration of `M` by `A`-direct summands gives one of
+`S ⊗[A] M` with the base-changed subquotients.
 
 ## Main definitions
 
@@ -162,52 +166,26 @@ section Subquotient
 variable {P N : Submodule Λ M}
   {Q : Type*} [AddCommGroup Q] [Module A Q] [Module Λ Q] [IsScalarTower A Λ Q]
 
-/-- The map `S ⊗[A] P → P_S / N_S`. -/
-private noncomputable def toSubquotient (P N : Submodule Λ M) :
-    S ⊗[A] P →ₗ[S ⊗[A] Λ] (submodule (A := A) S P).Subquotient (submodule S N) :=
-  Submodule.mkQ _ ∘ₗ (map S P.subtype).codRestrict _ map_subtype_mem_submodule
-
-private theorem toSubquotient_apply (x : S ⊗[A] P) :
-    toSubquotient P N x = Submodule.Quotient.mk ⟨map S P.subtype x, map_subtype_mem_submodule x⟩ :=
-  rfl
-
-private theorem toSubquotient_surjective :
-    Function.Surjective (toSubquotient (A := A) (S := S) P N) := by
-  refine (Submodule.mkQ_surjective _).comp ?_
-  rintro ⟨_, x, rfl⟩
-  exact ⟨x, rfl⟩
-
 variable (hNP : N ≤ P) {g : P →ₗ[Λ] Q} (hg : Function.Surjective g)
   (hgN : ∀ x : P, g x = 0 ↔ (x : M) ∈ N)
   (hker : LinearMap.ker (map S P.subtype : S ⊗[A] P →ₗ[S ⊗[A] Λ] S ⊗[A] M) ≤
     LinearMap.ker (map S g : S ⊗[A] P →ₗ[S ⊗[A] Λ] S ⊗[A] Q))
 
-include hNP hg hgN hker in
-private theorem ker_toSubquotient :
-    LinearMap.ker (toSubquotient (A := A) (S := S) P N) = LinearMap.ker (map S g) := by
+include hNP hg hgN in
+/-- The kernel of `S ⊗[A] P → S ⊗[A] Q` is the image of `S ⊗[A] N`, so its image in `P_S` is the
+part of `N_S` in `P_S`. -/
+private theorem map_ofEq_comap_submodule :
+    ((submodule (A := A) S N).comap (submodule S P).subtype).map
+        (LinearEquiv.ofEq _ _ (submodule_def S P)).toLinearMap =
+      (LinearMap.ker (map S g)).map (map S P.subtype).rangeRestrict := by
   have hex : Function.Exact (Submodule.inclusion hNP) g := fun y ↦ (hgN y).trans
     ⟨fun hy ↦ ⟨⟨y, hy⟩, rfl⟩, by rintro ⟨z, rfl⟩; exact z.property⟩
-  have hexS := map_exact (A := A) S hex hg
-  ext x
-  rw [LinearMap.mem_ker, LinearMap.mem_ker, toSubquotient_apply, Submodule.Quotient.mk_eq_zero,
-    Submodule.mem_comap, Submodule.subtype_apply, submodule_def,
-    ← Submodule.subtype_comp_inclusion N P hNP, map_comp]
-  refine ⟨fun ⟨y, hy⟩ ↦ ?_, fun hx ↦ ?_⟩
-  · have h := hker (LinearMap.sub_mem_ker_iff.2 hy)
-    rwa [LinearMap.sub_mem_ker_iff, hexS.apply_apply_eq_zero, eq_comm] at h
-  · obtain ⟨y, rfl⟩ := (hexS x).1 hx
-    exact ⟨y, rfl⟩
-
-/-- `P_S / N_S` as the quotient of `S ⊗[A] P` by the kernel of `toSubquotient`. -/
-private noncomputable def quotKerToSubquotientEquiv (P N : Submodule Λ M) :
-    ((S ⊗[A] P) ⧸ LinearMap.ker (toSubquotient (A := A) (S := S) P N)) ≃ₗ[S ⊗[A] Λ]
-      (submodule (A := A) S P).Subquotient (submodule S N) :=
-  (toSubquotient (A := A) (S := S) P N).quotKerEquivOfSurjective toSubquotient_surjective
-
-private theorem quotKerToSubquotientEquiv_symm_apply (x : S ⊗[A] P) :
-    (quotKerToSubquotientEquiv P N).symm (toSubquotient P N x) = Submodule.Quotient.mk x := by
-  rw [LinearEquiv.symm_apply_eq]
-  exact (LinearMap.quotKerEquivOfSurjective_apply_mk _ _ x).symm
+  have hN : submodule (A := A) S N = (LinearMap.ker (map S g)).map (map S P.subtype) := by
+    rw [(map_exact (A := A) S hex hg).linearMap_ker_eq, ← LinearMap.range_comp, ← map_comp,
+      Submodule.subtype_comp_inclusion, submodule_def]
+  rw [LinearMap.rangeRestrict, LinearMap.map_codRestrict, ← hN]
+  ext ⟨x, hx⟩
+  simp [submodule_def]
 
 /-- **Subquotients under base change.** Let `N ≤ P` be submodules of `M`, and let `Q` be the
 quotient `P / N`, given by a surjective map `g : P → Q` with kernel `N`. Suppose that the kernel of
@@ -218,16 +196,23 @@ If `hP` says that the first map is injective, for example because `P` is a direc
 over `A`, then `hker` is `(LinearMap.ker_eq_bot.2 hP).trans_le bot_le`. -/
 noncomputable def subquotientEquiv :
     (submodule (A := A) S P).Subquotient (submodule S N) ≃ₗ[S ⊗[A] Λ] S ⊗[A] Q :=
-  (quotKerToSubquotientEquiv (A := A) (S := S) P N).symm.trans <|
-    (Submodule.quotEquivOfEq _ _ (ker_toSubquotient hNP hg hgN hker)).trans <|
+  (Submodule.Quotient.equiv _ _ (.ofEq _ _ (submodule_def S P))
+    (map_ofEq_comap_submodule hNP hg hgN)).trans <|
+    ((map S P.subtype).quotientEquivRangeQuotientMap (LinearMap.ker (map S g)) hker).symm.trans <|
       (map S g : S ⊗[A] P →ₗ[S ⊗[A] Λ] S ⊗[A] Q).quotKerEquivOfSurjective (map_surjective S hg)
 
 /-- `subquotientEquiv` sends the class of the image of `x ∈ S ⊗[A] P` to `map S g x`. -/
+@[simp]
 theorem subquotientEquiv_mk (x : S ⊗[A] P) :
     subquotientEquiv hNP hg hgN hker
       (Submodule.Quotient.mk ⟨map S P.subtype x, map_subtype_mem_submodule x⟩) = map S g x := by
-  rw [subquotientEquiv, LinearEquiv.trans_apply, LinearEquiv.trans_apply, ← toSubquotient_apply,
-    quotKerToSubquotientEquiv_symm_apply, Submodule.quotEquivOfEq_mk,
+  have h : LinearEquiv.ofEq _ _ (submodule_def S P)
+      ⟨map S P.subtype x, map_subtype_mem_submodule x⟩ = (map S P.subtype).rangeRestrict x :=
+    Subtype.ext <| by
+      rw [LinearEquiv.coe_ofEq_apply, LinearMap.rangeRestrict, LinearMap.codRestrict_apply]
+  rw [subquotientEquiv, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
+    Submodule.Quotient.equiv_apply, Submodule.mapQ_apply, LinearEquiv.coe_toLinearMap, h,
+    LinearMap.quotientEquivRangeQuotientMap_symm_apply_mk,
     LinearMap.quotKerEquivOfSurjective_apply_mk]
 
 /-- `subquotientEquiv` sends the class of `s ⊗ x`, for `x ∈ P`, to `s ⊗ g x`. -/
