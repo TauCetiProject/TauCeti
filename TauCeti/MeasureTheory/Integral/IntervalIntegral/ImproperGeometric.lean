@@ -39,7 +39,7 @@ namespace TauCeti.intervalIntegral
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {μ : Measure ℝ} {f : ℝ → E} {q : ℝ}
 
-private theorem tendsto_integral_intFloor_logb_error (hq : 1 < q) {l : Filter ℝ}
+private theorem tendsto_integral_floor_logb_error (hq : 1 < q) {l : Filter ℝ}
     (hpos : ∀ᶠ a in l, 0 < a)
     (hscale : Tendsto (fun a ↦ q ^ ⌊Real.logb q a⌋) l l)
     (hshort : TendstoUniformlyOn (fun a c ↦ ∫ t in a..c * a, f t ∂μ)
@@ -48,7 +48,7 @@ private theorem tendsto_integral_intFloor_logb_error (hq : 1 < q) {l : Filter �
   have hr : Tendsto (fun a ↦ a / q ^ ⌊Real.logb q a⌋) l (𝓟 (Icc 1 q)) := by
     apply tendsto_principal.mpr
     filter_upwards [hpos] with a ha
-    have hcell := Real.mem_Ico_zpow_intFloor_logb hq ha
+    have hcell := Real.mem_Ico_zpow_floor_logb hq ha
     have hs : 0 < q ^ ⌊Real.logb q a⌋ := zpow_pos (zero_lt_one.trans hq) _
     refine ⟨(one_le_div hs).mpr hcell.1, (div_le_iff₀ hs).mpr ?_⟩
     simpa only [zpow_add_one₀ (zero_lt_one.trans hq).ne', mul_comm] using hcell.2.le
@@ -80,8 +80,8 @@ theorem tendsto_integral_of_geometric_cutoffs (hq : 1 < q)
       ⟨(tendsto_zpow_atBot_nhds_zero_of_one_lt hq).comp hi0,
         .of_forall fun _ ↦ zpow_pos hq0 _⟩
   have hsTop := (tendsto_zpow_atTop_atTop_of_one_lt hq).comp hiTop
-  have he0 := tendsto_integral_intFloor_logb_error hq self_mem_nhdsWithin hs0 hzero
-  have heTop := tendsto_integral_intFloor_logb_error hq (eventually_gt_atTop 0) hsTop htop
+  have he0 := tendsto_integral_floor_logb_error hq self_mem_nhdsWithin hs0 hzero
+  have heTop := tendsto_integral_floor_logb_error hq (eventually_gt_atTop 0) hsTop htop
   have h := ((hgrid.comp (hi0.prodMap hiTop)).add (heTop.comp tendsto_snd)).sub
     (he0.comp tendsto_fst)
   simp only [add_zero, sub_zero] at h

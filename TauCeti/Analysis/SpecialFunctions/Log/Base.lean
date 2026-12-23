@@ -28,7 +28,7 @@ at least one. These intervals support dyadic decompositions and convergence esti
 * `Real.pow_le_pow_iff_div_le_logb_of_base_lt_one`: `x ^ n ≤ b ^ m ↔ m / n ≤ logb b x`.
 * `Real.pow_le_pow_iff_logb_le_div_of_base_lt_one`: `b ^ m ≤ x ^ n ↔ logb b x ≤ m / n`.
 * `Real.le_floor_logb_iff_zpow_le_of_base_lt_one`: `n ≤ ⌊logb b x⌋ ↔ x ≤ b ^ n` for `n : ℤ`.
-* `Real.mem_Ico_zpow_intFloor_logb`: `x ∈ [b ^ ⌊logb b x⌋, b ^ (⌊logb b x⌋ + 1))` for
+* `Real.mem_Ico_zpow_floor_logb`: `x ∈ [b ^ ⌊logb b x⌋, b ^ (⌊logb b x⌋ + 1))` for
   `1 < b` and `0 < x`.
 * `Real.logb_zpow_self`: `logb b (b ^ n) = n` for `n : ℤ` and a base `b > 0`, `b ≠ 1`.
 * `Real.rpow_sum_add_logb`: `b ^ (∑ t ∈ s, a t + logb b A) = A * ∏ t ∈ s, b ^ a t`.
@@ -84,7 +84,7 @@ theorem le_floor_logb_iff_zpow_le_of_base_lt_one (b_pos : 0 < b) (b_lt_one : b <
 
 /-- For `b > 1` and `x > 0`, the integer floor of the logarithm locates `x` between
 consecutive integer powers of `b`, including when `x < 1`. -/
-theorem mem_Ico_zpow_intFloor_logb (hb : 1 < b) (hx : 0 < x) :
+theorem mem_Ico_zpow_floor_logb (hb : 1 < b) (hx : 0 < x) :
     x ∈ Set.Ico (b ^ ⌊logb b x⌋) (b ^ (⌊logb b x⌋ + 1)) := by
   constructor
   · simpa only [rpow_intCast] using
