@@ -80,6 +80,7 @@ elements supported at a set of places.
 * `TauCeti.WeilData.finMultiplier_inv_of_mem`, `TauCeti.WeilData.finMultiplier_coe_inv`,
   `TauCeti.WeilData.finMultiplier_eq_one_of_mem`,
   `TauCeti.WeilData.norm_finMultiplier_sq_eq_relIndexLattice`,
+  `TauCeti.WeilData.inv_finMultiplier_coe_inv`,
   `TauCeti.WeilData.finitePart_upsilon_det_mul_finMultiplier`,
   `TauCeti.WeilData.finMultiplier_mul_of_mem_supportedOn_compl`,
   `TauCeti.WeilData.finMultiplier_eq_of_mem_supportedOn`: the laws on `G_f`.
@@ -308,6 +309,15 @@ theorem norm_finMultiplier_sq_eq_relIndexLattice (g : finiteAdelicUnitaryGroup E
     ‖W.finMultiplier (g : GL n 𝔸ᶠ[E])‖ ^ 2 = finiteAdelicUnitaryGroup.relIndexLattice g := by
   rw [norm_finMultiplier_sq, finiteAdelicUnitaryGroup.relIndexLattice_def]
 
+/-- `Δ_f(g⁻¹)⁻¹ = Δ_f(g) / L(g)` for `g ∈ G_f`, where `L(g) = |Δ_f(g)|²` is the lattice index
+`[Ôⁿ : Ôⁿ ∩ g⁻¹Ôⁿ]`. -/
+theorem inv_finMultiplier_coe_inv (g : finiteAdelicUnitaryGroup E n) :
+    (W.finMultiplier (g : GL n 𝔸ᶠ[E])⁻¹)⁻¹ =
+      W.finMultiplier (g : GL n 𝔸ᶠ[E]) / finiteAdelicUnitaryGroup.relIndexLattice g := by
+  rw [W.finMultiplier_coe_inv, ← Complex.ofReal_natCast,
+    ← W.norm_finMultiplier_sq_eq_relIndexLattice, Complex.ofReal_pow, ← Complex.mul_conj',
+    div_mul_cancel_left₀ (W.finMultiplier_ne_zero _)]
+
 /-- `υ(det g) Δ_f(g) = conj Δ_f(g)` for `g ∈ G_f`, where `det g` is read as the idele with
 infinite part `1`. -/
 theorem finitePart_upsilon_det_mul_finMultiplier {g : GL n 𝔸ᶠ[E]}
@@ -373,11 +383,9 @@ theorem finMultiplier_eq_of_mem_supportedOn {S : Set (HeightOneSpectrum (𝓞 E)
   have h_ee : e * star e = 0 := by
     rw [star_indicatorOne, indicatorOne_mul_indicatorOne_of_disjoint hS]
   -- The cut `b` of `g` along `1 - e` is `(a⁻¹)*`: both are the cut of `g` along `conj e`.
-  have h_star : star ((g : GL n 𝔸ᶠ[E])⁻¹) = g := by
-    rw [inv_eq_of_mul_eq_one_right (Unitary.mul_star_self_of_mem g.property), star_star]
   have hb : he.one_sub.cutGL (g : GL n 𝔸ᶠ[E]) = star (he.cutGL (g : GL n 𝔸ᶠ[E]))⁻¹ := by
-    rw [← map_inv, IsIdempotentElem.star_cutGL, h_star, ← hg', IsIdempotentElem.cutGL_cutGL,
-      IsIdempotentElem.cutGL_cutGL]
+    rw [← finiteAdelicUnitaryGroup.star_cutGL_preimage_conjPlace, star_star, ← hg',
+      IsIdempotentElem.cutGL_cutGL, IsIdempotentElem.cutGL_cutGL]
     refine h_cut _ _ ?_
     rw [indicatorOne_union_of_disjoint hS, ← star_indicatorOne]
     linear_combination -he.eq - he.star.eq - 2 * h_ee

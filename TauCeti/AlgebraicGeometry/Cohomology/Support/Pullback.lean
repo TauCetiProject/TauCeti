@@ -44,6 +44,8 @@ cohomology of the opens `W` and `W ∖ Z`. No hypothesis on `g` or `M` is needed
   `AlgebraicGeometry.Scheme.Hom.cohomologyWithSupportPullbackSemilinear`;
 * `AlgebraicGeometry.Scheme.Hom.cohomologyWithSupportPullback_cohomologyWithSupportMap`:
   naturality in `M`;
+* `AlgebraicGeometry.Scheme.Hom.cohomologyWithSupportPullback_cohomologyWithSupportRestrict`:
+  compatibility with restriction to smaller opens;
 * `AlgebraicGeometry.Scheme.Hom.cohomologyWithSupportPullback_smul`: semilinearity over global
   functions;
 * `AlgebraicGeometry.Scheme.Hom.cohomologyWithSupportToCohomologyOn_cohomologyWithSupportPullback`
@@ -115,6 +117,20 @@ theorem cohomologyWithSupportPullback_cohomologyWithSupportMap {M N : X.Modules}
     Abelian.Ext.comp_assoc_of_third_deg_zero, Abelian.Ext.mk₀_comp_mk₀, Abelian.Ext.mk₀_comp_mk₀]
   congr 2
   exact (toSheafPullbackComparison g).naturality α
+
+variable {W} in
+/-- The pullback on cohomology with supports commutes with restriction to smaller opens. -/
+lemma cohomologyWithSupportPullback_cohomologyWithSupportRestrict {W' : X.Opens} (h : W' ≤ W)
+    (q : ℕ) (x : M.cohomologyWithSupport Z W q) :
+    g.cohomologyWithSupportPullback M Z W' q (M.cohomologyWithSupportRestrict Z h q x) =
+      ((Scheme.Modules.pullback g).obj M).cohomologyWithSupportRestrict (Z.preimage g.continuous)
+        (g.preimage_mono h) q (g.cohomologyWithSupportPullback M Z W q x) := by
+  rw [cohomologyWithSupportPullback_apply, cohomologyWithSupportPullback_apply,
+    cohomologyWithSupportRestrict_apply, cohomologyWithSupportRestrict_apply,
+    Sheaf.supportedHRestrict_comp, Sheaf.supportedHRestrict_apply, Sheaf.supportedHRestrict_apply,
+    Sheaf.relativeH'.pullback_map, Sheaf.relativeH'.map_pullback]
+  -- both sides pull back along a square of inclusions of opens, which agree in a thin category
+  rfl
 
 /-- The pullback on cohomology with supports is semilinear for the action of global functions
 along `g^♯ : Γ(X, 𝒪_X) ⟶ Γ(Y, 𝒪_Y)`. -/

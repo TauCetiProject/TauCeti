@@ -17,6 +17,7 @@ A subspace stable under every state mode gives a weak module on its canonical li
 quotient. Finite support, proved from field truncation, transports the full Jacobi identity
 along the quotient projection. The projection is a module morphism, and every morphism
 vanishing on the subspace factors uniquely through it. Morphism kernels are stable.
+A subspace of a stable quotient is stable exactly when its preimage is.
 A morphism vanishes on any initial subspace exactly when it factors uniquely through the
 quotient by that subspace's generated all-mode stable closure. Stable quotients commute
 with pullback along vertex-algebra morphisms.
@@ -75,6 +76,12 @@ theorem quotient_field_apply (B : A.WeakModule M) (p : Submodule R M)
     (B.quotient p hB).field a =
       (B.field a).quotient (p := p) ((B.isStable_iff p).1 hB a) :=
   (rfl)
+
+/-- A subspace of a quotient weak module is stable exactly when its preimage in the ambient
+module is stable. -/
+theorem isStable_quotient_iff (B : A.WeakModule M) (p : Submodule R M) (hp : B.IsStable p)
+    (q : Submodule R (M ⧸ p)) : (B.quotient p hp).IsStable q ↔ B.IsStable (q.comap p.mkQ) := by
+  simp [isStable_iff, p.mkQ_surjective.forall]
 
 /-- The canonical quotient projection is a weak-module morphism. -/
 def quotientProjection (B : A.WeakModule M) (p : Submodule R M) (hB : B.IsStable p) :

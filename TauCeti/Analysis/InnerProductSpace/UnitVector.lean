@@ -28,6 +28,7 @@ equality, by Pythagoras, when `e` is a unit vector.
 ## Main results
 
 * `TauCeti.norm_inner_sub_one_le`: `‖⟪ξ, x⟫ - 1‖ ≤ ‖x - ξ‖` for a unit vector `ξ`.
+* `TauCeti.one_sub_inner_ne_zero`: `1 - ⟪b, w⟫ ≠ 0` for `‖b‖ ≤ 1` and `‖w‖ < 1`.
 * `TauCeti.norm_sub_le_sqrt_two_mul_norm_sub_inner_smul`: for real unit vectors with
   `⟪ξ, x⟫ ≥ 0`, the chord `‖x - ξ‖` is at most `√2` times the sine `‖x - ⟪ξ, x⟫ ξ‖`.
 * `TauCeti.real_inner_inv_norm_smul_self`: `⟪‖x‖⁻¹ • x, x⟫ = ‖x‖`.
@@ -50,6 +51,15 @@ variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpac
 theorem norm_inner_sub_one_le {ξ : E} (hξ : ‖ξ‖ = 1) (x : E) : ‖⟪ξ, x⟫_𝕜 - 1‖ ≤ ‖x - ξ‖ := by
   rw [← inner_self_eq_one_of_norm_eq_one hξ, ← inner_sub_right]
   simpa [hξ] using norm_inner_le_norm (𝕜 := 𝕜) ξ (x - ξ)
+
+variable (𝕜) in
+/-- The coefficient of a point of the open unit ball against a vector of the closed unit ball is
+not `1`: `1 - ⟪b, w⟫ ≠ 0` for `‖b‖ ≤ 1` and `‖w‖ < 1`. -/
+theorem one_sub_inner_ne_zero {b w : E} (hb : ‖b‖ ≤ 1) (hw : ‖w‖ < 1) : 1 - ⟪b, w⟫_𝕜 ≠ 0 := by
+  intro h
+  have h1 : ‖⟪b, w⟫_𝕜‖ = 1 := by rw [← sub_eq_zero.1 h, norm_one]
+  have := norm_inner_le_norm (𝕜 := 𝕜) b w
+  nlinarith [norm_nonneg b, norm_nonneg w]
 
 /-- For real unit vectors `ξ` and `x` with `⟪ξ, x⟫ ≥ 0`, the chord `‖x - ξ‖` is at most `√2`
 times the sine `‖x - ⟪ξ, x⟫ ξ‖` of their angle: with `ρ = ⟪ξ, x⟫ ∈ [0, 1]`,

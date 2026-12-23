@@ -87,6 +87,7 @@ variable {E E' H H' M N : Type*}
 
 open Manifold.Orientation
 
+omit [FiniteDimensional ℝ E'] in
 /-- **The stack of records.** Over a regular value `y` of a proper `C¹` map `f` from a Hausdorff
 boundaryless manifold to a manifold of the same dimension, the points `x` of the fibre label
 pairwise disjoint open sheets, the sources of open partial homeomorphisms `e x` agreeing with `f`,
@@ -248,6 +249,7 @@ private theorem integrableTopForm_mpullback_of_stack [T2Space M]
   exact IntegrableTopForm.sum b _ Finset.univ fun x _ ↦
     integrableTopForm_sheet hdim hf (e x) (hfe x) hφ (hφV.trans (hVt x))
 
+omit [FiniteDimensional ℝ E'] in
 /-- Pullbacks near a regular value are integrable: `y` has a neighbourhood `V` such that for every
 integrable top form `φ` supported in `V`, the pullback `f^*φ` is integrable. -/
 private theorem exists_mem_nhds_integrableTopForm [T2Space M] [BoundarylessManifold I M]
