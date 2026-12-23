@@ -10,6 +10,8 @@ public import TauCeti.QuantumGroups.QuantumInteger.Factorial
 public import TauCeti.QuantumGroups.QuantumInteger.Lucas.EvenOrder
 
 import Mathlib.Tactic
+import TauCeti.RingTheory.RootsOfUnity.Basic
+import TauCeti.RingTheory.RootsOfUnity.FourthAndSixth
 
 /-!
 # Quantum integers and binomials at roots of unity: checks
@@ -48,12 +50,8 @@ theorem not_isGenericQuantumParameter_I : ¬ IsGenericQuantumParameter Complex.I
 
 /-- The non-symmetric integer `1 + q²` is `q [2]_q` when `q² ≠ 1` and `q ≠ 0`, that is, when
 `q - q⁻¹ ≠ 0`. -/
-theorem one_add_sq_eq_mul_quantumInteger_two {K : Type*} [Field K] {q : K} (hq : q - q⁻¹ ≠ 0) :
-    1 + q ^ 2 = q * quantumInteger q 2 := by
-  have := ne_zero_of_sub_inv_ne_zero hq
-  rw [quantumInteger_two hq]
-  field_simp
-  ring
+example {K : Type*} [Field K] {q : K} (hq : q - q⁻¹ ≠ 0) : 1 + q ^ 2 = q * quantumInteger q 2 := by
+  simpa [Finset.sum_range_succ] using sum_range_pow_two_mul_eq_pow_mul_quantumInteger hq 1
 
 /-- `1 + q²` vanishes at `q = i`. At `q = 2` it is `5`, while `[2]_2 = 5/2`. -/
 example : 1 + Complex.I ^ 2 = 0 ∧ (1 + 2 ^ 2 : ℚ) = 5 ∧ quantumInteger (2 : ℚ) 2 = 5 / 2 := by
@@ -76,19 +74,6 @@ example {K : Type*} [Field K] {ζ : K} (hζ : IsPrimitiveRoot ζ 5) :
 
 variable {K : Type*} [Field K] {ζ : K}
 
-private theorem inv_eq_neg (hζ : IsPrimitiveRoot ζ 4) : ζ⁻¹ = -ζ ∧ ζ ^ 2 = -1 := by
-  have h2 : ζ ^ 2 = -1 := (hζ.pow (b := 2) (by norm_num) (by norm_num)).eq_neg_one_of_two_right
-  exact ⟨inv_eq_of_mul_eq_one_right (by linear_combination -h2), h2⟩
-
-private theorem inv_eq_one_sub (hζ : IsPrimitiveRoot ζ 6) : ζ⁻¹ = 1 - ζ ∧ ζ ^ 2 = ζ - 1 := by
-  have h3 : ζ ^ 3 = -1 := (hζ.pow (b := 2) (by norm_num) (by norm_num)).eq_neg_one_of_two_right
-  have h1 : ζ + 1 ≠ 0 := fun h ↦ hζ.pow_ne_one_of_pos_of_lt (l := 2) (by norm_num) (by norm_num) (by
-    linear_combination (ζ - 1) * h)
-  have h2 : ζ ^ 2 = ζ - 1 := by
-    have := (mul_eq_zero.1 (show (ζ + 1) * (ζ ^ 2 - ζ + 1) = 0 by linear_combination h3))
-    linear_combination this.resolve_left h1
-  exact ⟨inv_eq_of_mul_eq_one_right (by linear_combination -h2), h2⟩
-
 /-- The values `[n choose r]_ζ`, `n, r ≤ 4`, at a primitive fourth root of unity `ζ`, computed from
 the Pascal recurrence. The row index is `n` and the column index is `r`. -/
 theorem quantumBinomial_table_four (hζ : IsPrimitiveRoot ζ 4) :
@@ -98,7 +83,8 @@ theorem quantumBinomial_table_four (hζ : IsPrimitiveRoot ζ 4) :
          1, 0, 1, 0, 0;
          1, -1, -1, 1, 0;
          1, 0, 2, 0, 1] := by
-  obtain ⟨hinv, h2⟩ := inv_eq_neg hζ
+  have hinv := hζ.inv_eq_neg
+  have h2 := hζ.sq_eq_neg_one
   ext n r
   fin_cases n <;> fin_cases r <;>
     simp [quantumBinomial_succ_succ, hinv] <;> grind
@@ -114,7 +100,8 @@ theorem quantumBinomial_table_six (hζ : IsPrimitiveRoot ζ 6) :
          1, -1, 0, -1, 1, 0, 0;
          1, -1, 1, 1, -1, 1, 0;
          1, 0, 0, -2, 0, 0, 1] := by
-  obtain ⟨hinv, h2⟩ := inv_eq_one_sub hζ
+  have hinv := hζ.inv_eq_one_sub
+  have h2 := hζ.sq_eq_sub_one
   ext n r
   fin_cases n <;> fin_cases r <;>
     simp [quantumBinomial_succ_succ, hinv] <;> grind
