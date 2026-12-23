@@ -228,13 +228,7 @@ theorem normalizedCauchyRiemannLinearization_writtenInExtChartAt_eq_tangentCoord
     simp only [Function.comp_apply, Ψ, Φ, w, η, writtenInExtChartAt,
       (extChartAt 𝓘(ℝ, ℂ) b).left_inv hzb, fderiv_extChartAt_comp_extChartAt_symm (I := I)]
     exact hz
-  rw [heη.normalizedCauchyRiemannLinearization_eq .rfl, ← ContinuousLinearMap.comp_assoc, ← hs]
-  -- The base-map germ: the coordinate linearization reads the map only through its value and
-  -- derivative at `a`.
-  ext v
-  simp only [normalizedCauchyRiemannLinearization_apply, cauchyRiemannLinearization_apply,
-    hew.self_of_nhds, hew.fderiv_eq]
-  rfl
+  rw [heη.normalizedCauchyRiemannLinearization_eq hew, ← ContinuousLinearMap.comp_assoc, ← hs]
 
 end Covariance
 

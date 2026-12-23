@@ -99,6 +99,9 @@ private theorem normalizedCauchyRiemannLinearization_writtenInExtChartAt_comp
   rw [normalizedCauchyRiemannLinearization_apply, normalizedCauchyRiemannLinearization_apply,
     hlin, ContinuousLinearMap.comp_apply, hdg, Function.comp_apply, hΦa, hwa,
     inChart_extChartAt_self, inChart_extChartAt_self]
+  -- `J'` acts on `T_(g (f x)) N'`, which is the model space `E'` by definition, while `T` is the
+  -- differential of `g` as a map `E → E'`; `rw` does not identify the two types, so `hcomm` is
+  -- applied as a term.
   exact (congrArg (fun e : E' ↦ (2⁻¹ : ℝ) • e) (hcomm _)).trans (map_smul T _ _).symm
 
 /-- **Naturality of the linearized Cauchy–Riemann operator in the target.** Let `f` be a smooth

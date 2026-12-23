@@ -50,6 +50,11 @@ The complex model fibre of `N_u` is a choice, so smoothness of a section `ν` is
 bundle `N_u` through `TauCeti.Bundle.ContinuousComplexStructure.fiberEquiv`; by
 `TauCeti.Bundle.ContinuousComplexStructure.contMDiff_section_fiberEquiv` this agrees with
 smoothness in any complex model.
+
+The fibre at `x` of the pullback `u*TN` is the tangent space `T_(u x) N`, and the fibre at `x` of
+`(g ∘ u)*TN'` is `T_(g (u x)) N'`, by definition. Rewriting does not unfold the pullback bundle or
+the bundled composite, so lemmas about the quotient `T_(u x) N ⧸ T_u(x)` and about `dg` are applied
+to vectors of these fibres with `exact`.
 -/
 
 public section
@@ -114,6 +119,7 @@ private theorem smooth_and_eq_zero_iff_exists_lift
     rw [← ((generalizedNormalComplexStructure hJu hne).fiberEquiv x).map_eq_zero_iff,
       fiberEquiv_generalizedNormalCauchyRiemannOperator_apply hJu hne
         (hξ.mono fun y hy ↦ hy.of_le (by simp)) hξν v]
+    -- `V x` is `T_(u x) N` by definition; see the implementation notes.
     exact Submodule.Quotient.mk_eq_zero _
   refine ⟨fun ⟨hν, hD⟩ x ↦ ?_, fun h ↦ ⟨fun x ↦ ?_, ?_⟩⟩
   · obtain ⟨U, hU, hxU, -, ξ, hξ, hξν⟩ :=
@@ -157,6 +163,7 @@ def generalizedNormalKernel :
       · filter_upwards [hξ, hξ'] with y hy hy' using hy.add_section hy'
       · filter_upwards [hξν, hξν'] with y hy hy'
         rw [Pi.add_apply, Pi.add_apply, map_add, ← hy, ← hy']
+        -- `V y` is `T_(u y) N` by definition; see the implementation notes.
         exact Submodule.Quotient.mk_add _
       · rw [normalizedManifoldCauchyRiemannLinearization_add u J
           (hξ.self_of_nhds.mdifferentiableAt (by simp))
@@ -169,6 +176,7 @@ def generalizedNormalKernel :
       · filter_upwards [hξ] with y hy using contMDiffAt_const.smul_section hy
       · filter_upwards [hξν] with y hy
         rw [Pi.smul_apply, Pi.smul_apply, map_smul, ← hy]
+        -- `V y` is `T_(u y) N` by definition; see the implementation notes.
         exact Submodule.Quotient.mk_smul (M := TangentSpace I (u y)) _ c _
       · rw [normalizedManifoldCauchyRiemannLinearization_smul]
         exact Submodule.smul_mem _ c (hD v) }
@@ -238,6 +246,14 @@ private def targetMap (hinj : ∀ x, Function.Injective (mfderiv I I' g (u x))) 
       (generalizedTangentSpace_contMDiffMap_comp hJu hne (hinj x)).ge)
 
 omit [FiniteDimensional ℝ E'] [I'.Boundaryless] [IsManifold I' ∞ N'] in
+/-- The induced map `N_u(x) → N_(g ∘ u)(x)` sends the class of `w` to the class of `dg w`. -/
+private theorem targetMap_mk (hinj : ∀ x, Function.Injective (mfderiv I I' g (u x))) (x : S)
+    (w : TangentSpace I (u x)) :
+    targetMap hJu hne hinj x (Submodule.Quotient.mk w) =
+      Submodule.Quotient.mk (mfderiv I I' g (u x) w) :=
+  Submodule.mapQ_apply _ _ _ w
+
+omit [FiniteDimensional ℝ E'] [I'.Boundaryless] [IsManifold I' ∞ N'] in
 /-- The induced map `N_u(x) → N_(g ∘ u)(x)` is injective, as `dg` is injective at `u x` and
 `T_(g ∘ u)(x)` is the image of `T_u(x)`. -/
 private theorem targetMap_injective (hinj : ∀ x, Function.Injective (mfderiv I I' g (u x)))
@@ -245,18 +261,10 @@ private theorem targetMap_injective (hinj : ∀ x, Function.Injective (mfderiv I
   refine (injective_iff_map_eq_zero _).2 fun q hq ↦ ?_
   obtain ⟨w, rfl⟩ := Submodule.Quotient.mk_surjective _ q
   have hw : mfderiv I I' g (u x) w ∈ generalizedTangentSpace I' (g.comp u) x :=
-    (Submodule.Quotient.mk_eq_zero _).1 hq
+    (Submodule.Quotient.mk_eq_zero _).1 ((targetMap_mk hJu hne hinj x w).symm.trans hq)
   rw [generalizedTangentSpace_contMDiffMap_comp hJu hne (hinj x)] at hw
   obtain ⟨w', hw', hww'⟩ := hw
   exact (Submodule.Quotient.mk_eq_zero _).2 (hinj x hww' ▸ hw')
-
-omit [FiniteDimensional ℝ E'] [I'.Boundaryless] [IsManifold I' ∞ N'] in
-/-- The induced map `N_u(x) → N_(g ∘ u)(x)` sends the class of `w` to the class of `dg w`. -/
-private theorem targetMap_mk (hinj : ∀ x, Function.Injective (mfderiv I I' g (u x))) (x : S)
-    (w : TangentSpace I (u x)) :
-    targetMap hJu hne hinj x (Submodule.Quotient.mk w) =
-      Submodule.Quotient.mk (mfderiv I I' g (u x) w) :=
-  Submodule.mapQ_apply _ _ _ w
 
 /-- **The kernel of the normal operator and target maps.** Let `g` be a pseudoholomorphic map of
 the target whose derivative is injective along `u`. If the normal operator of `g ∘ u` has trivial
@@ -295,13 +303,14 @@ theorem generalizedNormalKernel_eq_bot_of_comp (hg : IsPseudoholomorphic J J' g)
       have hT := generalizedTangentSpace_contMDiffMap_comp hJu hne (hinj x)
       have hmem : mfderiv I I' g (u x) (normalizedManifoldCauchyRiemannLinearization u J ξ x v) ∈
           generalizedTangentSpace I' (g.comp u) x := hT ▸ Submodule.mem_map_of_mem (hD v)
+      -- `hlin` is an equation in `T_(g (u x)) N'`, which is the fibre at `x` of the pullback along
+      -- `g.comp u` by definition; see the implementation notes.
       exact hlin ▸ hmem
   have h0 : ν' = 0 := (Submodule.eq_bot_iff _).1 h ν' hν'
   funext x
   refine ((generalizedNormalComplexStructure hJu hne).fiberEquiv x).map_eq_zero_iff.1
     (targetMap_injective hJu hne hinj x ?_)
-  rw [← hν'x, h0, map_zero]
-  exact map_zero _
+  rw [← hν'x, h0, Pi.zero_apply, map_zero, map_zero]
 
 /-- Whether the kernel of the normal operator is trivial depends only on the curve. -/
 theorem generalizedNormalKernel_eq_bot_congr {u' : C^∞⟮𝓘(ℝ, ℂ), S; I, N⟯} (h : u = u')

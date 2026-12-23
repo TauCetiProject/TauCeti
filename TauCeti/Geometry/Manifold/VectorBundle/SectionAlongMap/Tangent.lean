@@ -183,6 +183,7 @@ theorem _root_.ContMDiffAt.sectionCoord_mfderiv_comp_eventuallyEq [I.Boundaryles
       (by rwa [← extChartAt_source J]) hd (V p)
   refine (sectionCoord_apply (𝕜 := 𝕜) (F := F) (f ∘ γ) _ (f (γ t)) p).trans ?_
   rw [sectionCoord_apply, Trivialization.continuousLinearMapAt_apply_of_mem _ _ hp₁, h]
+  -- The fibre over `p` of the pullback along `f ∘ γ` is `T_(f (γ p)) N` by definition.
   exact Trivialization.continuousLinearMapAt_apply_of_mem _ _ hfp₁ _
 
 end TauCeti.Manifold

@@ -133,6 +133,8 @@ theorem _root_.ContMDiffAt.contMDiffAt_pullback_mfderiv {g : K} {ℓ : L} {Φ : 
       (p := TotalSpace.mk' E (E := (g : B → M) *ᵖ (TangentSpace I)) y (ξ y)) hg).comp y hξ)
   refine (Pullback.contMDiffAt_iff ℓ hℓ).2 ⟨contMDiffAt_id, ht.congr_of_eventuallyEq
     (.of_forall fun x ↦ ?_)⟩
+  -- The base points `ℓ x` and `Φ (g x)` agree only by `h x`, but the tangent spaces of `M'` at both
+  -- are the model space `E'` by definition, so the two vectors are heterogeneously equal by `rfl`.
   exact TotalSpace.ext (h x) HEq.rfl
 
 end Diffeomorph
