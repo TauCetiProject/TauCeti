@@ -49,7 +49,7 @@ theorem leftLim_runningSup_reverseAt (ht : leftLim x t ≤ x t) (hst : s < t) :
     filter_upwards [self_mem_nhdsWithin] with u hu
     refine (runningSup_le_iff _).2 fun v hv ↦ ?_
     have hvs : v < t - s := hv.trans_lt hu
-    have hsv := lt_tsub_iff_left.2 (lt_tsub_iff_right.1 hvs)
+    have hsv := lt_tsub_comm.mp hvs
     rw [reverseAt_apply_of_lt _ (hvs.trans_le tsub_le_self)]
     have : (𝓝[<] (t - v)).NeBot := nhdsLT_neBot_of_exists_lt ⟨s, hsv⟩
     refine sub_le_sub_left (ge_of_tendsto (x.isCadlag.tendsto_nhdsLT_leftLim (t - v)) ?_) _

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.LevyProcesses.HeightProcess.Approximation
 public import TauCeti.Probability.Process.SkorokhodSpace.ReversedSupremum
+import Mathlib.Algebra.Order.Interval.Set.Group
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 
 /-!
@@ -47,21 +48,16 @@ theorem heightApprox_eq_volume_reverseAt {x : Cadlag ℝ} {t : ℝ≥0}
   have hnull := (x.countable_setOf_not_continuousAt.image (fun r : ℝ≥0 ↦ (r : ℝ))).ae_notMem
     (μ := volume)
   filter_upwards [volume.ae_ne (0 : ℝ), volume.ae_ne (t : ℝ), hnull] with s hs ht' hx
-  simp only [mem_preimage, mem_ofPred_eq, mem_Icc]
-  have hi : (0 ≤ (t : ℝ) - s ∧ (t : ℝ) - s ≤ t) ↔ 0 ≤ s ∧ s ≤ t := by
-    rw [sub_nonneg, sub_le_self_iff, and_comm]
-  rw [hi, and_congr_right_iff]
+  simp only [mem_preimage, mem_ofPred_eq]
+  rw [Set.sub_mem_Icc_zero_iff_right, and_congr_right_iff]
   rintro ⟨hs₀, hst⟩
   have hc : ContinuousAt x s.toNNReal := by
     by_contra hn
     exact hx ⟨s.toNNReal, hn, Real.coe_toNNReal _ hs₀⟩
   have hp : 0 < s.toNNReal := Real.toNNReal_pos.2 (hs₀.lt_of_ne hs.symm)
-  have hlt : s.toNNReal < t := by
-    rw [← NNReal.coe_lt_coe, Real.coe_toNNReal _ hs₀]
-    exact hst.lt_of_ne ht'
+  have hlt : s.toNNReal < t := (Real.toNNReal_lt_iff_lt_coe hs₀).2 (hst.lt_of_ne ht')
   have he : ((t : ℝ) - s).toNNReal = t - s.toNNReal := by
-    rw [← NNReal.coe_inj, Real.coe_toNNReal _ (sub_nonneg.2 hst), NNReal.coe_sub hlt.le,
-      Real.coe_toNNReal _ hs₀]
+    rw [NNReal.sub_def, Real.coe_toNNReal _ hs₀]
   rw [he, runningSup_reverseAt_sub_reverseAt ht hp hlt,
     hc.continuousWithinAt.leftLim_eq,
     max_eq_left (sub_nonneg.2 (x.pathInf_le le_rfl hlt.le)), sub_lt_iff_lt_add']
