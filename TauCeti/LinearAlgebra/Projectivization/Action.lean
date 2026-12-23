@@ -30,6 +30,13 @@ Moving a line by a group element and then by a semilinear equivalence `f` is mov
 composite of the linear action of that element with `f` (`LinearEquiv.mapProjectivization_smul`),
 and likewise for the map induced by an injective semilinear map
 (`Projectivization.map_smul_eq_map_comp`).
+
+A matrix of determinant one moves a point of `ℙ K (ι → K)` in the same way whether it is regarded
+as an element of `SL(ι, K)` or of `GL(ι, K)`
+(`Matrix.SpecialLinearGroup.toGL_smul_projectivization`). Conversely, an element of `GL(ι, K)`
+whose determinant is an `n`-th power, `n` the dimension, moves the points of `ℙ K (ι → K)` as an
+element of `SL(ι, K)` does: rescale it by the inverse of an `n`-th root of its determinant
+(`Matrix.GeneralLinearGroup.exists_specialLinearGroup_smul_eq_smul`).
 -/
 
 public section
@@ -109,3 +116,45 @@ theorem forall_smul_eq_iff_exists_smul (g : G) :
     exact ⟨c, (hc v).symm⟩
 
 end TauCeti.Projectivization
+
+namespace Matrix.SpecialLinearGroup
+
+variable {ι K : Type*} [Fintype ι] [DecidableEq ι] [Field K]
+
+/-- An element of `SL(ι, K)` moves the points of `ℙ K (ι → K)` as its image in `GL(ι, K)` does. -/
+@[simp]
+theorem toGL_smul_projectivization (g : SpecialLinearGroup ι K) (x : ℙ K (ι → K)) :
+    toGL g • x = g • x := by
+  induction x using Projectivization.ind with
+  | h v hv =>
+    rw [smul_mk, smul_mk]
+    exact mk_eq_mk_of_eq (by rw [Units.smul_def, SpecialLinearGroup.smul_def, coe_GL_coe_matrix])
+
+end Matrix.SpecialLinearGroup
+
+namespace Matrix.GeneralLinearGroup
+
+variable {ι K : Type*} [Fintype ι] [DecidableEq ι] [Field K]
+
+/-- An element of `GL(ι, K)` whose determinant is an `n`-th power, `n` the dimension, moves the
+points of `ℙ K (ι → K)` as some element of `SL(ι, K)` does. -/
+theorem exists_specialLinearGroup_smul_eq_smul {g : GL ι K} {r : K}
+    (hr : (g : Matrix ι ι K).det = r ^ Fintype.card ι) :
+    ∃ s : SpecialLinearGroup ι K, ∀ x : ℙ K (ι → K), s • x = g • x := by
+  have hrn : r ^ Fintype.card ι ≠ 0 := hr ▸ g.det_ne_zero
+  let s : SpecialLinearGroup ι K :=
+    ⟨r⁻¹ • (g : Matrix ι ι K), by rw [det_smul, hr, inv_pow, inv_mul_cancel₀ hrn]⟩
+  refine ⟨s, fun x ↦ ?_⟩
+  induction x using Projectivization.ind with | h v hv =>
+  -- A nonzero vector exists, so `ι` is nonempty and the `n`-th root `r` is nonzero.
+  have hr0 : r ≠ 0 := by
+    obtain ⟨i, -⟩ := Function.ne_iff.1 hv
+    have : Nonempty ι := ⟨i⟩
+    rintro rfl
+    exact hrn (zero_pow Fintype.card_ne_zero)
+  rw [smul_mk, eq_comm]
+  refine TauCeti.Projectivization.smul_mk_eq_mk_of_smul_eq_smul hv _ (c := r) ?_
+  rw [Units.smul_def, SpecialLinearGroup.smul_def, smul_assoc, smul_smul, mul_inv_cancel₀ hr0,
+    one_smul]
+
+end Matrix.GeneralLinearGroup

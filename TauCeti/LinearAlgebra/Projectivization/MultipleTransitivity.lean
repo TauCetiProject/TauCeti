@@ -7,9 +7,10 @@ module
 
 public import TauCeti.Topology.Compactification.OnePoint.MultipleTransitivity
 import TauCeti.LinearAlgebra.Projectivization.Basic
+import TauCeti.LinearAlgebra.Projectivization.Independence
 
 /-!
-# Triple transitivity of `GL(2, K)` on the projective line in column coordinates
+# Triple transitivity on projective spaces
 
 Let `K` be a field. Write the points of the projective line `ℙ K (Fin 2 → K)` in column
 coordinates: `x = [1 : x]` for `x : K`, `0 = [1 : 0]` and `∞ = [0 : 1]`, with `GL(2, K)` acting by
@@ -18,6 +19,13 @@ transformations on `OnePoint K` along Mathlib's identification `OnePoint.equivPr
 this file shows that `GL(2, K)` carries any three pairwise distinct points of the projective line
 to `0`, `∞`, `1`, that it acts `3`-transitively, and that the stabilizer of an ordered triple of
 pairwise distinct points is the centre of `GL(2, K)`.
+
+In dimension at least three the picture changes: a linear map carries three points of a line to
+three points of a line, and a projective space of dimension at least two has three distinct
+collinear points as well as three non-collinear ones. So no group acting linearly on a module of
+rank at least three, such as its general or special linear group, is `3`-transitive on its
+projective space. Collinearity of three points is read here as linear dependence of their
+representatives, which such a group preserves (`Projectivization.independent_smul_iff`).
 
 ## Main results
 
@@ -28,6 +36,8 @@ pairwise distinct points is the centre of `GL(2, K)`.
   projective line.
 * `Projectivization.stabilizer_eq_center`: the stabilizer of an ordered triple of pairwise
   distinct points is the centre of `GL(2, K)`.
+* `Projectivization.not_isMultiplyPretransitive_three`: if `V` has rank at least three, no group
+  acting linearly on `V` is `3`-transitive on `ℙ K V`.
 -/
 
 public section
@@ -108,5 +118,52 @@ theorem stabilizer_eq_center (p : Fin 3 ↪ ℙ K (Fin 2 → K)) :
     refine Embedding.ext fun i ↦ ?_
     rw [smul_apply, ← e.apply_symm_apply (p i), ← OnePoint.equivProjectivization_smul,
       TauCeti.scalar_smul_onePoint_eq_self]
+
+section Rank
+
+variable (G K V : Type*) [DivisionRing K] [AddCommGroup V] [Module K V] [Group G]
+  [DistribMulAction G V] [SMulCommClass G K V]
+
+/-- **Linear groups are not `3`-transitive in rank at least three.** If `V` has rank at least
+three, no group acting linearly on `V` is `3`-transitive on `ℙ K V`: for linearly independent
+`u`, `v`, `w`, the triple `[u], [v], [u + v]` of distinct points is dependent, while
+`[u], [v], [w]` is independent, and a linear action preserves dependence. -/
+theorem not_isMultiplyPretransitive_three (h : 3 ≤ Module.rank K V) :
+    ¬ MulAction.IsMultiplyPretransitive G (ℙ K V) 3 := by
+  intro hG
+  obtain ⟨f, hf⟩ := exists_linearIndependent_of_le_rank (n := 3) (by exact_mod_cast h)
+  have h01 : LinearIndependent K ![f 0, f 1] := by
+    convert hf.comp ![0, 1] (by decide) using 1
+    ext i
+    fin_cases i <;> rfl
+  have h02 := LinearIndependent.pair_add_right_iff.2 h01
+  have h12 := LinearIndependent.pair_symm_iff.1 (LinearIndependent.pair_add_left_iff.2 h01)
+  have hne {u v : V} (huv : LinearIndependent K ![u, v]) :
+      mk K u (huv.ne_zero 0) ≠ mk K v (huv.ne_zero 1) :=
+    (independent_pair_iff_ne _ _).1 ((independent_mk_iff_LinearIndependent _ _).2 huv)
+  -- The points of `f 0`, `f 1`, `f 2` are independent, while those of `f 0`, `f 1`, `f 0 + f 1`
+  -- are pairwise distinct but dependent.
+  have hx : Independent fun i ↦ mk K (f i) (hf.ne_zero i) := (independent_mk_iff _).2 hf
+  have h2 : f 0 + f 1 ≠ 0 := by simpa using h02.ne_zero 1
+  set w : Fin 3 → V := ![f 0, f 1, f 0 + f 1]
+  have hw (i : Fin 3) : w i ≠ 0 := by fin_cases i <;> simp [w, hf.ne_zero, h2]
+  have hy : ¬ Independent fun i ↦ mk K (w i) (hw i) := by
+    rw [independent_mk_iff, Fintype.linearIndependent_iff]
+    push Not
+    exact ⟨![1, 1, -1], by simp [w, Fin.sum_univ_three]; abel, 0, by simp⟩
+  have hyinj : Injective fun i ↦ mk K (w i) (hw i) := by
+    have e01 := hne h01
+    have e02 := hne h02
+    have e12 := hne h12
+    clear hne
+    intro i j hij
+    fin_cases i <;> fin_cases j <;> simp_all [w, eq_comm]
+  obtain ⟨g, hg⟩ := MulAction.exists_smul_eq G (⟨_, hyinj⟩ : Fin 3 ↪ ℙ K V) ⟨_, hx.injective⟩
+  apply hy
+  rw [← independent_smul_iff g]
+  convert hx using 1
+  exact congrArg DFunLike.coe hg
+
+end Rank
 
 end Projectivization
