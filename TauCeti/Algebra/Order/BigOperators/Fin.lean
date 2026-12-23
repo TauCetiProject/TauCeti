@@ -11,12 +11,10 @@ public import Mathlib.Logic.Equiv.Fin.Basic
 public import Mathlib.Algebra.Order.Monoid.Defs
 public import Mathlib.Algebra.Order.ZeroLEOne
 public import Mathlib.Order.Monotone.Monovary
-public import Mathlib.Algebra.Order.Ring.Defs
 public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.Data.Fin.Tuple.Sort
 public import TauCeti.Algebra.BigOperators.Finset.PartialSum
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
-import Mathlib.Order.Interval.Finset.Fin
 import Mathlib.Algebra.Order.GroupWithZero.Basic
 import TauCeti.Algebra.Order.BigOperators.GroupWithZero.Finset
 

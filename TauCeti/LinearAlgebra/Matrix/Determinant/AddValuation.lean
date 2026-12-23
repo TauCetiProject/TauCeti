@@ -35,10 +35,11 @@ open Finset
 /-- Row and column weights give an additive lower bound on each minor, even for
 repeated rows or columns. -/
 theorem Matrix.le_addValuation_det_submatrix_of_le_entry
-    {K : Type*} [AddCommGroup K] [LinearOrder K] [IsOrderedAddMonoid K] {n m : ℕ}
-    (A : Matrix (Fin n) (Fin n) R) (v : AddValuation R (WithTop K))
-    (b s : Fin n → K) (h : ∀ i j, ↑(b i - b j + s i) ≤ v (A i j))
-    (row col : Fin m → Fin n) :
+    {K : Type*} [AddCommGroup K] [LinearOrder K] [IsOrderedAddMonoid K]
+    {κ : Type*} [Fintype κ] [DecidableEq κ]
+    (A : Matrix ι ι R) (v : AddValuation R (WithTop K))
+    (b s : ι → K) (h : ∀ i j, ↑(b i - b j + s i) ≤ v (A i j))
+    (row col : κ → ι) :
     ↑((∑ i, b (row i)) - (∑ i, b (col i)) + ∑ i, s (row i)) ≤
       v (A.submatrix row col).det := by
   apply Matrix.le_addValuation_det_of_forall_perm

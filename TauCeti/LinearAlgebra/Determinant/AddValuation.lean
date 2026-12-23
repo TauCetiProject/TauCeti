@@ -58,9 +58,10 @@ private theorem iter_bound (B : Basis (Fin n) R V) (v : AddValuation R (WithTop 
     have ht : ((B.toMatrix fun j ↦ D^[j.val] (x j)).submatrix row id).submatrix
         i.succAbove Fin.succ = (Matrix.of fun k (j : Fin m) ↦
           B.repr (D^[j.val + 1] (x j.succ)) k).submatrix r id := rfl
-    rw [AddValuation.map_mul, AddValuation.map_mul, AddValuation.map_pow, AddValuation.map_neg,
-      AddValuation.map_one, smul_zero, zero_add, ht,
-      matrix_iterate B σ D (fun j : Fin m ↦ x j.succ), Matrix.det_submatrix_mul_eq_sum]
+    simp only [AddValuation.map_mul, AddValuation.map_pow, AddValuation.map_neg,
+      AddValuation.map_one, smul_zero, zero_add, Matrix.submatrix_apply, Basis.toMatrix_apply,
+      id_eq, Fin.val_zero, Function.iterate_zero_apply]
+    rw [ht, matrix_iterate B σ D (fun j : Fin m ↦ x j.succ), Matrix.det_submatrix_mul_eq_sum]
     rw [Fin.sum_univ_succAbove _ i, Fin.sum_univ_succ d, sum_range_succ]
     refine le_trans (b := ↑(b (row i) + d 0) +
       ↑((∑ j, b (r j)) + c m + (∑ k ∈ range m, c k) + ∑ j : Fin m, d j.succ)) ?_
