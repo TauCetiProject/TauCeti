@@ -10,7 +10,6 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Analysis.Optimization.LineSearch
 public import TauCeti.Analysis.Optimization.UnitStep
 public import TauCeti.LinearAlgebra.Matrix.QuasiNewton.PosDef
-import TauCeti.Analysis.Calculus.Gradient
 
 /-!
 # Runs of the BFGS method with a Wolfe line search
@@ -29,8 +28,9 @@ Near a minimizer `x⋆` with positive definite Hessian `H`, the matrices `B k` o
 approximate `H` along the steps for the method to become fast: if
 `‖(B k - H) (x (k + 1) - x k)‖ / ‖x (k + 1) - x k‖ → 0` (the Dennis–Moré condition), then the
 quasi-Newton directions satisfy the hypothesis of the unit step theorem
-`TauCeti.eventually_isWolfeStep_one_and_superlinear`, because `B k p = -∇ f (x k)` for the direction
-`p`. So the unit step is eventually a Wolfe step, and taking it gives superlinear convergence.
+`TauCeti.eventually_isWolfeStep_one_and_superlinear_of_limit_hessian`, because
+`B k p = -∇ f (x k)` for the direction `p`. So the unit step is eventually a Wolfe step, and
+taking it gives superlinear convergence.
 
 ## Main definitions
 
@@ -204,8 +204,11 @@ private theorem norm_toEuclideanCLM_sub_div_eq (hrun : IsBFGSRun f c₁ c₂ x B
   have hα := (isWolfeStep_iff.mp (hrun.wolfe k)).1
   rw [hrun.step k, add_sub_cancel_left, map_smul, map_smul, ← smul_sub, norm_smul, norm_smul,
     mul_div_mul_left _ _ (norm_ne_zero_iff.2 hα.ne'),
-    toEuclideanCLM_bfgsDirection (isUnit_of_bfgsDirection_ne_zero hp), ← norm_neg, neg_sub,
-    sub_neg_eq_add, add_comm]
+    toEuclideanCLM_bfgsDirection (isUnit_of_bfgsDirection_ne_zero hp)]
+  congr 1
+  rw [← norm_neg]
+  congr 1
+  abel
 
 /-- **The unit step along a BFGS run under the Dennis–Moré condition** (Nocedal–Wright,
 Theorem 6.6, its last part, with `c₁ < 1/2`). Let `f` be `C²`, let the points of a BFGS run
@@ -224,22 +227,9 @@ theorem eventually_isWolfeStep_one_and_superlinear {xs : EuclideanSpace ℝ ι}
         Tendsto (fun k => ‖x (k + 1) - xs‖ / ‖x k - xs‖) atTop (𝓝 0)) := by
   set H := fderiv ℝ (∇ f) xs
   by_cases hp : ∀ k, bfgsDirection (B k) (∇ f (x k)) ≠ 0
-  · -- The directions satisfy the hypothesis of the unit step theorem: the Hessians at `x k`
-    -- converge to `H`, and the quotient with `H` is the Dennis–Moré quotient.
-    have hHc : Tendsto (fun k ↦ ‖fderiv ℝ (∇ f) (x k) - H‖) atTop (𝓝 0) :=
-      tendsto_iff_norm_sub_tendsto_zero.1
-        (((hf.continuous_fderiv_gradient le_rfl).tendsto xs).comp hlim)
-    refine TauCeti.eventually_isWolfeStep_one_and_superlinear hc₁ hc₂ hf hp hrun.step hlim hg
-      hpd (squeeze_zero (fun _ ↦ by positivity) (fun k ↦ ?_)
-        (by simpa only [add_zero] using hdm.add hHc))
-    have hpk := norm_pos_iff.2 (hp k)
-    rw [hrun.norm_toEuclideanCLM_sub_div_eq (hp k), div_le_iff₀ hpk, add_mul,
-      div_mul_cancel₀ _ hpk.ne']
-    set p := bfgsDirection (B k) (∇ f (x k))
-    calc ‖∇ f (x k) + fderiv ℝ (∇ f) (x k) p‖
-        = ‖(∇ f (x k) + H p) + (fderiv ℝ (∇ f) (x k) - H) p‖ := by
-          rw [sub_apply, add_add_sub_cancel]
-      _ ≤ _ := (norm_add_le _ _).trans (add_le_add_right (ContinuousLinearMap.le_opNorm _ _) _)
+  · -- The Dennis–Moré quotient is the quotient of the unit step theorem with the Hessian at `x⋆`.
+    exact eventually_isWolfeStep_one_and_superlinear_of_limit_hessian hc₁ hc₂ hf hp hrun.step
+      hlim hg hpd (hdm.congr fun k ↦ hrun.norm_toEuclideanCLM_sub_div_eq (hp k) H)
   · -- A vanishing direction stops the run, necessarily at `x⋆`, and both claims are immediate.
     push Not at hp
     obtain ⟨N, hN⟩ := hp
