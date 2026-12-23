@@ -15,6 +15,12 @@ A monoidal automorphism `u` of the identity functor twists a pivotal structure `
 right trace of `f` for `u • P` is the right trace of `u ≫ f` for `P`, and the left trace of `f` is
 the left trace of `u⁻¹ ≫ f`. In particular the dimensions for `u • P` are the traces of `u` and of
 `u⁻¹` for `P`.
+
+The two trace formulas are the comparisons `TauCeti.rightTrace_eq_rightTrace_comp` and
+`TauCeti.leftTrace_eq_leftTrace_comp` of the traces for two pivotal structures, applied to `u • P`
+and `P`. The pivotal isomorphisms of `u • P` are given by
+`TauCeti.PivotalCategory.smul_pivotalIsoApp`. The dimension formulas follow by taking the trace of
+the identity.
 -/
 
 public section
@@ -30,23 +36,28 @@ variable {C : Type u} [Category.{v} C] [MonoidalCategory C] [RigidCategory C]
 
 /-- The right trace of `f` for the twisted pivotal structure `u • P` is the right trace of `u_X ≫ f`
 for `P`. -/
+@[simp low]
 theorem rightTrace_smul {X : C} (f : X ⟶ X) :
     @rightTrace C _ _ _ (u • P) X f =
       rightTrace (X := X) ((LaxMonoidalFunctor.forgetAut (𝟭 C) u).asIso.hom.app X ≫ f) := by
-  rw [rightTrace_eq_rightTrace_comp (u • P) P f, smul_pivotalIsoApp, Iso.trans_hom, Category.assoc,
-    Iso.hom_inv_id, Category.comp_id, Iso.app_hom]
-  exact congrArg rightTrace ((LaxMonoidalFunctor.forgetAut (𝟭 C) u).asIso.hom.naturality f)
+  have h := (LaxMonoidalFunctor.forgetAut (𝟭 C) u).asIso.hom.naturality f
+  simp only [Functor.id_map] at h
+  refine Eq.trans ?_ (congrArg rightTrace h)
+  rw [rightTrace_eq_rightTrace_comp (u • P) P f]
+  simp [smul_pivotalIsoApp]
 
 /-- The left trace of `f` for the twisted pivotal structure `u • P` is the left trace of
 `u_X⁻¹ ≫ f` for `P`. -/
+@[simp low]
 theorem leftTrace_smul {X : C} (f : X ⟶ X) :
     @leftTrace C _ _ _ (u • P) X f =
       leftTrace (X := X) ((LaxMonoidalFunctor.forgetAut (𝟭 C) u).asIso.inv.app X ≫ f) := by
-  rw [leftTrace_eq_leftTrace_comp (u • P) P f, smul_pivotalIsoApp, Iso.trans_inv, Category.assoc,
-    Iso.hom_inv_id_assoc, Iso.app_inv]
+  rw [leftTrace_eq_leftTrace_comp (u • P) P f]
+  simp [smul_pivotalIsoApp]
 
 /-- The right dimension for the twisted pivotal structure `u • P` is the right trace of `u` for
 `P`. -/
+@[simp low]
 theorem rightDim_smul (X : C) :
     @rightDim C _ _ _ (u • P) X =
       rightTrace (X := X) ((LaxMonoidalFunctor.forgetAut (𝟭 C) u).asIso.hom.app X) :=
@@ -55,6 +66,7 @@ theorem rightDim_smul (X : C) :
 
 /-- The left dimension for the twisted pivotal structure `u • P` is the left trace of `u⁻¹` for
 `P`. -/
+@[simp low]
 theorem leftDim_smul (X : C) :
     @leftDim C _ _ _ (u • P) X =
       leftTrace (X := X) ((LaxMonoidalFunctor.forgetAut (𝟭 C) u).asIso.inv.app X) :=
