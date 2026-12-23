@@ -82,7 +82,7 @@ namespace TauCeti
 
 section General
 
-variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [CompleteSpace F]
+variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
   [MeasureSpace F] [FiniteDimensional ℝ F] [BorelSpace F] [(volume : Measure F).IsAddHaarMeasure]
 
 /-- **Blachman's pointwise bound.** At each point `z`, the convolution `r = p ⋆ q` satisfies
