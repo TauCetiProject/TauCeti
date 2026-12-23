@@ -146,16 +146,6 @@ theorem projModelHom_comp {φ : R →+* R'} {C : VariableChange R'} (h : C • W
       (fun W' : WeierstrassCurve R'' ↦ W'.projModelVariableChangeIso C')
       (map_variableChange (W.map φ) C ψ).symm]
 
-/-- The morphism given by `φ` and a product `C' * C` factors through the projective model of
-`C • W.map φ`, by the morphism over the identity given by `C'`. -/
-@[reassoc]
-theorem projModelHom_id_comp {V' : WeierstrassCurve R'} {φ : R →+* R'} {C C' : VariableChange R'}
-    (h : C • W.map φ = V) (h' : C' • V = V') :
-    projModelHom (.id R') C' (by rwa [map_id]) ≫ projModelHom φ C h =
-      projModelHom (V := V') φ (C' * C) (by rw [mul_smul, h, h']) := by
-  rw [projModelHom_comp]
-  exact projModelHom_congr (RingHom.id_comp φ) (by rw [VariableChange.map_id]) _
-
 /-- Base change along `χ = ψ ∘ φ` is base change along `ψ` followed by base change along `φ`. -/
 @[reassoc]
 theorem projModelHom_projModelBaseChange {φ : R →+* R'} {ψ : R' →+* R''} {χ : R →+* R''}

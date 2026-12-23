@@ -10,9 +10,6 @@ public import TauCeti.LinearAlgebra.TensorProduct.Basic
 
 public import Mathlib.RingTheory.TensorProduct.IncludeLeftSubRight
 
-import TauCeti.RingTheory.TensorProduct.Basic
-import TauCeti.RingTheory.TensorProduct.Maps
-
 /-!
 # Degree-one exactness of the Amitsur complex
 
@@ -28,9 +25,7 @@ descent cocycle is a coboundary. This is the module-theoretic input for triviali
 vector-group torsors over affine schemes. The ambiguity of a primitive is exactly an
 element `1 ⊗ m`, by `TauCeti.Amitsur.d₀_eq_d₀_iff` and degree-zero exactness.
 The scalar version `TauCeti.Amitsur.exists_includeLeftSubRight_eq` removes the trailing
-tensor unit and writes the cocycle equation directly in the tensor cube. For a commutative
-algebra, `TauCeti.Amitsur.exists_tmul_one_sub_one_tmul_eq` states it at the three coordinate
-points `x₁`, `x₂`, `x₃` of `S` in the tensor cube, as `c(x₁, x₂) + c(x₂, x₃) = c(x₁, x₃)`.
+tensor unit and writes the cocycle equation directly in the tensor cube.
 
 The contracting homotopy after tensoring with `S` multiplies the first two factors,
 as in the degree-zero proof originally in `TauCeti.RingTheory.Flat.EffectiveDescent`.
@@ -199,23 +194,5 @@ theorem exists_includeLeftSubRight_eq [Module.FaithfullyFlat R S] (c : S ⊗[R] 
     | add x y hx hy => simp only [map_add, hx, hy]
   obtain ⟨x, hx⟩ := (exact_d₀_d₁ S R (e c)).mp hcycle
   exact ⟨TensorProduct.rid R S x, e.injective ((key₀ x).trans hx)⟩
-
-open _root_.Algebra.TensorProduct in
-/-- **Additive cocycles are coboundaries.** Let `S` be a commutative faithfully flat `R`-algebra
-and `c` an element of `S ⊗[R] S`, with value `c(x, y)` at a pair of points of `S` given by
-`a ⊗ b ↦ x a * y b`. If `c(x₁, x₂) + c(x₂, x₃) = c(x₁, x₃)` at the three coordinate points of `S`
-in `S ⊗[R] (S ⊗[R] S)`, then `c = b ⊗ 1 - 1 ⊗ b` for some `b` in `S`. -/
-theorem exists_tmul_one_sub_one_tmul_eq {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
-    [Module.FaithfullyFlat R S] {c : S ⊗[R] S}
-    (h : productMap (includeLeft : S →ₐ[R] S ⊗[R] (S ⊗[R] S)) (includeRight.comp includeLeft) c +
-        productMap (includeRight.comp includeLeft) (includeRight.comp includeRight) c =
-      productMap (includeLeft : S →ₐ[R] S ⊗[R] (S ⊗[R] S)) (includeRight.comp includeRight) c) :
-    ∃ b : S, b ⊗ₜ 1 - 1 ⊗ₜ b = c := by
-  rw [productMap_includeLeft_includeRight_comp, productMap_includeLeft_includeRight_comp,
-    AlgHom.productMap_comp_includeLeft_includeRight] at h
-  refine exists_includeLeftSubRight_eq c ?_
-  rw [AlgHom.lTensor_toLinearMap_apply, AlgHom.lTensor_toLinearMap_apply, ← h,
-    includeRight_apply]
-  ring
 
 end TauCeti.Amitsur

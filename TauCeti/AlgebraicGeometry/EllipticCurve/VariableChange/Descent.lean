@@ -10,7 +10,6 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.VariableChange.Basic
 
 import TauCeti.RingTheory.Flat.Amitsur.Basic
 import TauCeti.RingTheory.Flat.Amitsur.Unit
-import TauCeti.RingTheory.TensorProduct.Basic
 import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
@@ -31,7 +30,7 @@ a coboundary Zariski-locally on `R` (`TauCeti.Amitsur.exists_notMem_and_mul_eq_a
 is the only step which needs a localization, and the obstruction is the invertible module of
 invariant differentials. Once `u = 1`, the coefficients `r` and `s` are additive cocycles, hence
 coboundaries by exactness of the Amitsur complex
-(`TauCeti.Amitsur.exists_tmul_one_sub_one_tmul_eq`), and once they vanish so is `t`. When `C = 1`,
+(`TauCeti.Amitsur.exists_includeLeftSubRight_eq`), and once they vanish so is `t`. When `C = 1`,
 the two pullbacks of `W` agree, and its coefficients lie in `R`.
 
 This splitting is the faithfully flat analogue of the dévissage for Galois cocycles in
@@ -113,13 +112,20 @@ theorem evalPair_t (C : VariableChange (S ⊗[R] S)) (x y : S →ₐ[R] T) :
     (C.evalPair x y).t = productMap x y C.t :=
   (rfl)
 
+/-- The image of `C` under an `R`-algebra homomorphism `ψ` out of `S ⊗[R] S` is its value at the
+images under `ψ` of the two coordinate points of `S` in `S ⊗[R] S`. -/
+@[simp]
+theorem evalPair_comp_includeLeft_comp_includeRight (C : VariableChange (S ⊗[R] S))
+    (ψ : S ⊗[R] S →ₐ[R] T) :
+    C.evalPair (ψ.comp includeLeft) (ψ.comp includeRight) = C.map (ψ : S ⊗[R] S →+* T) := by
+  rw [evalPair_def, AlgHom.productMap_comp_includeLeft_includeRight]
+
 /-- The value of `C` at the two coordinate points of `S` in `S ⊗[R] S` is `C`. -/
 @[simp]
 theorem evalPair_includeLeft_includeRight (C : VariableChange (S ⊗[R] S)) :
     C.evalPair (includeLeft : S →ₐ[R] S ⊗[R] S) includeRight = C := by
-  have h := AlgHom.productMap_comp_includeLeft_includeRight (.id R (S ⊗[R] S))
-  rw [AlgHom.id_comp, AlgHom.id_comp] at h
-  rw [evalPair_def, h, AlgHom.id_toRingHom, map_id]
+  simpa only [AlgHom.id_comp, AlgHom.id_toRingHom, map_id] using
+    C.evalPair_comp_includeLeft_comp_includeRight (.id R (S ⊗[R] S))
 
 /-- Values at pairs of points are compatible with `R`-algebra homomorphisms. -/
 @[simp]
@@ -187,6 +193,17 @@ theorem isDescentCocycle_iff {C : VariableChange (S ⊗[R] S)} : C.IsDescentCocy
       C.evalPair includeLeft (includeRight.comp includeRight) :=
   Iff.rfl
 
+/-- The cocycle condition in the form `C₁₂ * C₂₃ = C₁₃`, for the three images of `C` in
+`S ⊗[R] (S ⊗[R] S)`. -/
+theorem isDescentCocycle_iff_map {C : VariableChange (S ⊗[R] S)} : C.IsDescentCocycle ↔
+    C.map (Algebra.TensorProduct.map (.id R S) (includeLeft : S →ₐ[R] S ⊗[R] S) :
+          S ⊗[R] S →+* S ⊗[R] (S ⊗[R] S)) *
+        C.map ((includeRight : S ⊗[R] S →ₐ[R] S ⊗[R] (S ⊗[R] S)) : S ⊗[R] S →+* _) =
+      C.map (Algebra.TensorProduct.map (.id R S) (includeRight : S →ₐ[R] S ⊗[R] S) :
+        S ⊗[R] S →+* S ⊗[R] (S ⊗[R] S)) := by
+  simp only [isDescentCocycle_iff, ← evalPair_comp_includeLeft_comp_includeRight,
+    map_comp_includeLeft, map_comp_includeRight, AlgHom.comp_id]
+
 namespace IsDescentCocycle
 
 variable {C : VariableChange (S ⊗[R] S)}
@@ -240,13 +257,21 @@ private theorem exists_of_conj (D : VariableChange S)
 
 variable [Module.FaithfullyFlat R S]
 
+-- `TauCeti.Amitsur.exists_includeLeftSubRight_eq` for the coefficients of a cocycle.
+private theorem exists_tmul_sub_tmul_eq {c : S ⊗[R] S}
+    (h : Algebra.TensorProduct.map (.id R S) (includeLeft : S →ₐ[R] S ⊗[R] S) c + 1 ⊗ₜ c =
+      Algebra.TensorProduct.map (.id R S) (includeRight : S →ₐ[R] S ⊗[R] S) c) :
+    ∃ b : S, b ⊗ₜ 1 - 1 ⊗ₜ b = c :=
+  TauCeti.Amitsur.exists_includeLeftSubRight_eq c (by
+    rw [AlgHom.lTensor_toLinearMap_apply, AlgHom.lTensor_toLinearMap_apply, ← h, sub_add_cancel_left,
+      neg_add_cancel])
+
 private theorem exists_map_mul_eq_map_of_u_r_s (hC : C.IsDescentCocycle) (hu : C.u = 1)
     (hr : C.r = 0) (hs : C.s = 0) : ∃ D : VariableChange S,
       D.map ((includeLeft : S →ₐ[R] S ⊗[R] S) : S →+* S ⊗[R] S) * C =
         D.map ((includeRight : S →ₐ[R] S ⊗[R] S) : S →+* S ⊗[R] S) := by
-  have h := congrArg VariableChange.t (isDescentCocycle_iff.mp hC)
-  obtain ⟨b, hb⟩ := TauCeti.Amitsur.exists_tmul_one_sub_one_tmul_eq (R := R) (c := C.t)
-    (by simpa [mul_def, hu, hr, ← Algebra.TensorProduct.one_def] using h)
+  obtain ⟨b, hb⟩ := exists_tmul_sub_tmul_eq (c := C.t) (by
+    simpa [mul_def, hu, hr] using congrArg VariableChange.t (isDescentCocycle_iff_map.mp hC))
   refine ⟨⟨1, 0, 0, -b⟩, ?_⟩
   ext
   · simp [mul_def, VariableChange.map, hu]
@@ -261,12 +286,10 @@ private theorem exists_map_mul_eq_map_of_u_r_s (hC : C.IsDescentCocycle) (hu : C
 private theorem exists_map_mul_eq_map_of_u (hC : C.IsDescentCocycle) (hu : C.u = 1) :
     ∃ D : VariableChange S, D.map ((includeLeft : S →ₐ[R] S ⊗[R] S) : S →+* S ⊗[R] S) * C =
       D.map ((includeRight : S →ₐ[R] S ⊗[R] S) : S →+* S ⊗[R] S) := by
-  have h := congrArg VariableChange.r (isDescentCocycle_iff.mp hC)
-  have h' := congrArg VariableChange.s (isDescentCocycle_iff.mp hC)
-  obtain ⟨b, hb⟩ := TauCeti.Amitsur.exists_tmul_one_sub_one_tmul_eq (R := R) (c := C.r)
-    (by simpa [mul_def, hu, ← Algebra.TensorProduct.one_def] using h)
-  obtain ⟨b', hb'⟩ := TauCeti.Amitsur.exists_tmul_one_sub_one_tmul_eq (R := R) (c := C.s)
-    (by simpa [mul_def, hu, add_comm, ← Algebra.TensorProduct.one_def] using h')
+  obtain ⟨b, hb⟩ := exists_tmul_sub_tmul_eq (c := C.r) (by
+    simpa [mul_def, hu] using congrArg VariableChange.r (isDescentCocycle_iff_map.mp hC))
+  obtain ⟨b', hb'⟩ := exists_tmul_sub_tmul_eq (c := C.s) (by
+    simpa [mul_def, hu, add_comm] using congrArg VariableChange.s (isDescentCocycle_iff_map.mp hC))
   refine exists_of_conj ⟨1, -b, -b', 0⟩ (exists_map_mul_eq_map_of_u_r_s (hC.conj _) ?_ ?_ ?_)
   · rw [mul_inv_u]
     simp [mul_def, VariableChange.map, hu]
@@ -392,9 +415,8 @@ theorem VariableChange.IsDescentCocycle.exists_notMem_and_smul_map_eq_map
               ((y.restrictScalars R).comp includeRight) = D.map (y : R' ⊗[R] S →+* T) := by
   obtain ⟨f, hf, m, n, hmn, hm⟩ := TauCeti.Amitsur.exists_notMem_and_mul_eq_algebraMap C.u.isUnit
     (by
-      have h := congrArg (fun C ↦ (C.u : S ⊗[R] (S ⊗[R] S))) (isDescentCocycle_iff.mp hC)
-      simpa only [mul_def, Units.val_mul, coe_evalPair_u, productMap_includeLeft_includeRight_comp,
-        AlgHom.productMap_comp_includeLeft_includeRight] using h) hI
+      simpa [mul_def, VariableChange.map] using
+        congrArg (fun C ↦ (C.u : S ⊗[R] (S ⊗[R] S))) (isDescentCocycle_iff_map.mp hC)) hI
   refine ⟨f, hf, fun R' _ _ _ ↦ ?_⟩
   refine exists_smul_map_eq_map hC hW _ (isUnit_of_mul_isUnit_left (y := includeRight n) ?_) hm
   rw [← _root_.map_mul, hmn, AlgHom.commutes, IsScalarTower.algebraMap_apply R R']
