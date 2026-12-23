@@ -17,8 +17,9 @@ import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 /-!
 # Two-grid convergence in the energy norm with Richardson smoothing
 
-In the Galerkin setting of a multigrid hierarchy, with Richardson's smoother `N = ‖A‖⁻¹ I` and
-`‖A‖ ‖A⁻¹ − p A_c⁻¹ r‖ ≤ C_A`, the two-grid matrix satisfies (Hackbusch, Theorem 11.47)
+In the Galerkin setting of a multigrid hierarchy, with Richardson's smoother `N = Λ⁻¹ I` for a
+bound `Λ ≥ ‖A‖` and `Λ ‖A⁻¹ − p A_c⁻¹ r‖ ≤ C_A`, the two-grid matrix satisfies (Hackbusch,
+Theorem 11.47, for `Λ = ‖A‖`)
 
 `‖M^TG(ν₁, ν₂)‖_A ≤ C_A √(η₀(2ν₁) η₀(2ν₂))` and `‖M^TG(ν₁, 0)‖_A ≤ √(C_A η₀(2ν₁))`
 
@@ -77,13 +78,14 @@ private theorem norm_sqrt_inv_sub_coarse_mul_sqrt_le_one {ℓ : ℕ} (hG : H.IsG
   exact (pow_le_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1 this
 
 /-- **Two-grid convergence in the energy norm with Richardson smoothing** (Hackbusch, Theorem
-11.47). In the Galerkin setting, if the smoother at the fine level `ℓ + 1` is Richardson's
-iteration `N = ‖A‖⁻¹ I` and `‖A‖ ‖A⁻¹ − p A_c⁻¹ r‖ ≤ C_A`, then the two-grid matrix with `ν₁`
-pre- and `ν₂` post-smoothing steps has energy norm at most `C_A √(η₀(2ν₁) η₀(2ν₂))`, and without
-post-smoothing at most `√(C_A η₀(2ν₁))`, where `η₀` is `richardsonEta`. -/
-theorem energyOpNorm_twoGridMatrix_le_richardson {ℓ : ℕ} {C_A : ℝ} (hG : H.IsGalerkinLevel ℓ)
-    (hN : H.N (ℓ + 1) = (‖H.A (ℓ + 1)‖⁻¹ : ℝ) • 1)
-    (hA : ‖H.A (ℓ + 1)‖ * ‖(H.A (ℓ + 1))⁻¹ - H.prol ℓ * (H.A ℓ)⁻¹ * H.restr ℓ‖ ≤ C_A)
+11.47, where `Λ = ‖A‖`). In the Galerkin setting, if the smoother at the fine level `ℓ + 1` is
+Richardson's iteration `N = Λ⁻¹ I` with `‖A‖ ≤ Λ`, and `Λ ‖A⁻¹ − p A_c⁻¹ r‖ ≤ C_A`, then the
+two-grid matrix with `ν₁` pre- and `ν₂` post-smoothing steps has energy norm at most
+`C_A √(η₀(2ν₁) η₀(2ν₂))`, and without post-smoothing at most `√(C_A η₀(2ν₁))`, where `η₀` is
+`richardsonEta`. -/
+theorem energyOpNorm_twoGridMatrix_le_richardson {ℓ : ℕ} {C_A Λ : ℝ} (hG : H.IsGalerkinLevel ℓ)
+    (hΛ : ‖H.A (ℓ + 1)‖ ≤ Λ) (hN : H.N (ℓ + 1) = (Λ⁻¹ : ℝ) • 1)
+    (hA : Λ * ‖(H.A (ℓ + 1))⁻¹ - H.prol ℓ * (H.A ℓ)⁻¹ * H.restr ℓ‖ ≤ C_A)
     (ν₁ ν₂ : ℕ) :
     energyOpNorm (H.A (ℓ + 1)) (H.twoGridMatrix ν₁ ν₂ ℓ) ≤
         C_A * √(richardsonEta (2 * ν₁) * richardsonEta (2 * ν₂)) ∧
@@ -93,35 +95,35 @@ theorem energyOpNorm_twoGridMatrix_le_richardson {ℓ : ℕ} {C_A : ℝ} (hG : H
   have hQ := posSemidef_inv_sub_coarse hG
   set A := H.A (ℓ + 1)
   set Q := A⁻¹ - H.prol ℓ * (H.A ℓ)⁻¹ * H.restr ℓ
-  have hS : H.smoother (ℓ + 1) = 1 - (‖A‖⁻¹ : ℝ) • A := by
+  have hS : H.smoother (ℓ + 1) = 1 - (Λ⁻¹ : ℝ) • A := by
     rw [smoother_def, hN, Matrix.smul_mul, Matrix.one_mul]
   have hLL : CFC.sqrt A * CFC.sqrt A = A := CFC.sqrt_mul_sqrt_self A hpd.posSemidef.nonneg
   have hRR : (CFC.sqrt Q)ᴴ * CFC.sqrt Q = Q := by
     rw [← star_eq_conjTranspose, (CFC.sqrt_nonneg Q).star_eq]
     exact CFC.sqrt_mul_sqrt_self Q hQ.nonneg
-  -- Richardson's iteration matrix `S = I − ‖A‖⁻¹ A` is Hermitian and commutes with `A^{1/2}`.
-  have hLS : Commute (CFC.sqrt A) (1 - (‖A‖⁻¹ : ℝ) • A) :=
+  -- Richardson's iteration matrix `S = I − Λ⁻¹ A` is Hermitian and commutes with `A^{1/2}`.
+  have hLS : Commute (CFC.sqrt A) (1 - (Λ⁻¹ : ℝ) • A) :=
     ((Commute.refl A).one_sub_smul_right _).cfcSqrt
-  have hSh : (1 - (‖A‖⁻¹ : ℝ) • A).IsHermitian :=
+  have hSh : (1 - (Λ⁻¹ : ℝ) • A).IsHermitian :=
     isHermitian_one.sub (hpd.isHermitian.smul (IsSelfAdjoint.all _))
   have hM (ν₁ ν₂ : ℕ) : energyOpNorm A (H.twoGridMatrix ν₁ ν₂ ℓ) ≤
-      ‖(CFC.sqrt Q * CFC.sqrt A * (1 - (‖A‖⁻¹ : ℝ) • A) ^ ν₂)ᴴ *
-        (CFC.sqrt Q * CFC.sqrt A * (1 - (‖A‖⁻¹ : ℝ) • A) ^ ν₁)‖ := by
+      ‖(CFC.sqrt Q * CFC.sqrt A * (1 - (Λ⁻¹ : ℝ) • A) ^ ν₂)ᴴ *
+        (CFC.sqrt Q * CFC.sqrt A * (1 - (Λ⁻¹ : ℝ) • A) ^ ν₁)‖ := by
     have hconj := conjugate_mul_mul_eq_conjTranspose_mul hLL hpd.isUnit_det_sqrt hRR
       (by simpa only [← star_eq_conjTranspose] using (CFC.sqrt_nonneg A).star_eq)
       (hSh.pow ν₂).eq (hLS.pow_right ν₁) (hLS.pow_right ν₂)
     rw [← hconj, ← hS, ← H.twoGridMatrix_eq ν₁ ν₂ ℓ hpd.isUnit]
     exact (hpd.energyOpNorm_eq_l2_opNorm _).le
-  have hX' (ν : ℕ) : ‖CFC.sqrt Q * CFC.sqrt A * (1 - (‖A‖⁻¹ : ℝ) • A) ^ ν‖ ≤
+  have hX' (ν : ℕ) : ‖CFC.sqrt Q * CFC.sqrt A * (1 - (Λ⁻¹ : ℝ) • A) ^ ν‖ ≤
       √(C_A * richardsonEta (2 * ν)) := by
     refine (le_abs_self _).trans (Real.abs_le_sqrt ?_)
     refine (l2_opNorm_sqrt_mul_sqrt_mul_sq_le Q A _).trans ?_
     rw [(hSh.pow ν).eq, ← pow_add, ← two_mul]
     have := (richardsonEta_pos (2 * ν)).le
     have hS := mul_le_mul_of_nonneg_left
-      (hpd.posSemidef.norm_mul_one_sub_inv_norm_smul_pow_le (2 * ν)) (norm_nonneg Q)
+      (hpd.posSemidef.norm_mul_one_sub_inv_smul_pow_le hΛ (2 * ν)) (norm_nonneg Q)
     nlinarith
-  have hC : 0 ≤ C_A := (mul_nonneg (norm_nonneg _) (norm_nonneg _)).trans hA
+  have hC : 0 ≤ C_A := (mul_nonneg ((norm_nonneg _).trans hΛ) (norm_nonneg _)).trans hA
   refine ⟨(hM ν₁ ν₂).trans ((norm_mul_le _ _).trans ?_),
     (hM ν₁ 0).trans ((norm_mul_le _ _).trans ?_)⟩
   · rw [l2_opNorm_conjTranspose]

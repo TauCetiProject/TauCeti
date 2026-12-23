@@ -130,6 +130,18 @@ theorem mem_lagrangeSubmoduleW1p0_iff {u : W1p0 volume Ω p} :
       (u : W1p volume Ω p) ∈ M.lagrangeSubmoduleW1p k Ω p :=
   Iff.rfl
 
+/-- The Lagrange finite element functions of a mesh in `W^{1,p}(Ω)` are among those of every
+refinement. -/
+theorem IsRefinement.lagrangeSubmoduleW1p_le {M M' : SimplicialMesh d} (h : M'.IsRefinement M) :
+    M.lagrangeSubmoduleW1p k Ω p ≤ M'.lagrangeSubmoduleW1p k Ω p := fun _ ⟨v, hv, huv⟩ ↦
+  ⟨v, h.lagrangeSpace_le k hv, huv⟩
+
+/-- The Lagrange finite element functions of a mesh in `W^{1,p}_0(Ω)` are among those of every
+refinement. -/
+theorem IsRefinement.lagrangeSubmoduleW1p0_le {M M' : SimplicialMesh d} (h : M'.IsRefinement M) :
+    M.lagrangeSubmoduleW1p0 k Ω p ≤ M'.lagrangeSubmoduleW1p0 k Ω p :=
+  Submodule.comap_mono h.lagrangeSubmoduleW1p_le
+
 /-- The Lagrange finite element functions in `W^{1,p}(Ω)` form a finite-dimensional space, for
 every open set `Ω`. -/
 instance finiteDimensional_lagrangeSubmoduleW1p :

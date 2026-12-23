@@ -57,6 +57,8 @@ unique (`Matrix.PosDef.existsUnique_forall_energyNorm_sub_le`).
 * `Matrix.energyNorm_conjTranspose_mul_self`, `Matrix.PosSemidef.energyNorm_eq_norm_sqrt_mulVec`:
   the energy norm of `v` for `Lᴴ L` is `‖L v‖`, and for a positive semidefinite `A` it is
   `‖A^{1/2} v‖`.
+* `Matrix.PosSemidef.l2_opNorm_le_sq_iff`: for a positive semidefinite `A` and `c ≥ 0`,
+  `‖A‖ ≤ c²` if and only if `‖v‖_A ≤ c ‖v‖` for every `v`.
 * `Matrix.PosDef.energyNorm_mulVec_le`, `Matrix.PosDef.energyOpNorm_eq_l2_opNorm`: for positive
   definite `A`, `‖M v‖_A ≤ ‖M‖_A ‖v‖_A` and `‖M‖_A = ‖A^{1/2} M A^{-1/2}‖`.
 * `Matrix.PosDef.energyOpNorm_mul_le`, `Matrix.PosDef.energyOpNorm_add_le`: for positive definite
@@ -272,6 +274,23 @@ theorem PosSemidef.energyNorm_eq_norm_sqrt_mulVec {A : Matrix ι ι 𝕜} (hA : 
   have h := energyNorm_conjTranspose_mul_self (CFC.sqrt A) v
   simpa only [← star_eq_conjTranspose, (CFC.sqrt_nonneg A).star_eq,
     CFC.sqrt_mul_sqrt_self A hA.nonneg] using h
+
+/-- The `ℓ²` operator norm of a positive semidefinite matrix `A` is at most `c²` if and only if
+the energy norm of `A` is at most `c` times the Euclidean norm. -/
+theorem PosSemidef.l2_opNorm_le_sq_iff [DecidableEq ι] {A : Matrix ι ι 𝕜} (hA : A.PosSemidef)
+    {c : ℝ} (hc : 0 ≤ c) :
+    ‖A‖ ≤ c ^ 2 ↔ ∀ v, energyNorm A v ≤ c * ‖WithLp.toLp 2 v‖ := by
+  -- `‖A‖ = ‖A^{1/2}‖²`, and the energy norm of `v` is `‖A^{1/2} v‖`.
+  have hnorm : ‖A‖ = ‖CFC.sqrt A‖ ^ 2 := by
+    rw [sq, ← l2_opNorm_conjTranspose_mul_self, ← star_eq_conjTranspose,
+      (CFC.sqrt_nonneg A).star_eq, CFC.sqrt_mul_sqrt_self A hA.nonneg]
+  rw [hnorm, sq_le_sq₀ (norm_nonneg _) hc]
+  refine ⟨fun h v ↦ ?_, fun h ↦ l2_opNorm_le_of_forall_norm_mulVec_le _ hc fun x ↦ ?_⟩
+  · rw [hA.energyNorm_eq_norm_sqrt_mulVec]
+    refine le_trans ?_ (mul_le_mul_of_nonneg_right h (norm_nonneg _))
+    convert l2_opNorm_mulVec (CFC.sqrt A) (WithLp.toLp 2 v)
+  · convert h (WithLp.ofLp x)
+    rw [hA.energyNorm_eq_norm_sqrt_mulVec]
 
 /-- The operator norm `‖M‖_A` of a matrix `M` in the energy norm of `A`: the least `c ≥ 0` with
 `‖M v‖_A ≤ c ‖v‖_A` for every `v`, and the junk value `0` when there is no such `c` (which does

@@ -6,7 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Element
-public import TauCeti.NumericalAnalysis.FiniteElement.Mesh
+public import TauCeti.NumericalAnalysis.FiniteElement.Refinement
 import TauCeti.Analysis.Convex.Topology
 
 /-!
@@ -17,7 +17,9 @@ the mesh region and are polynomial of degree at most `k` on each closed cell. Co
 the mesh region follows from continuity on the finitely many closed cells. Each cell polynomial
 is uniquely determined, even at degree zero, since the cells have nonempty topological interior.
 For the same reason a Lagrange function is determined by its values almost everywhere on the open
-mesh domain (`TauCeti.SimplicialMesh.eq_of_ae_eq_of_mem_lagrangeSpace`).
+mesh domain (`TauCeti.SimplicialMesh.eq_of_ae_eq_of_mem_lagrangeSpace`). The Lagrange spaces
+increase with the degree and under refinement of the mesh
+(`TauCeti.SimplicialMesh.IsRefinement.lagrangeSpace_le`).
 
 For positive degree the global degrees of freedom are evaluations at the union of all local
 Lagrange nodes. The local interpolants of common nodal data agree on cell intersections by
@@ -79,6 +81,15 @@ theorem mem_lagrangeSpace_iff {f : EuclideanSpace ℝ (Fin d) → ℝ} :
 theorem lagrangeSpace_mono : Monotone M.lagrangeSpace := fun _ _ h _ hf ↦
   (M.mem_lagrangeSpace_iff).2 ⟨((M.mem_lagrangeSpace_iff).1 hf).1, fun i ↦
     (((M.mem_lagrangeSpace_iff).1 hf).2 i).imp fun _ hq ↦ ⟨polynomialsDegLE_mono _ h hq.1, hq.2⟩⟩
+
+/-- The Lagrange space of a mesh is contained in the Lagrange space of the same degree of every
+refinement. -/
+theorem IsRefinement.lagrangeSpace_le {M M' : SimplicialMesh d} (h : M'.IsRefinement M) :
+    M.lagrangeSpace k ≤ M'.lagrangeSpace k := fun _ hf ↦
+  M'.mem_lagrangeSpace_iff.2 ⟨h.domain_eq ▸ (M.mem_lagrangeSpace_iff.1 hf).1, fun i ↦ by
+    obtain ⟨j, hj⟩ := h.exists_closedInterior_subset i
+    obtain ⟨q, hq, hfq⟩ := (M.mem_lagrangeSpace_iff.1 hf).2 j
+    exact ⟨q, hq, hfq.mono hj⟩⟩
 
 /-- Every piecewise polynomial function is continuous on the mesh region, including its
 boundary. -/
