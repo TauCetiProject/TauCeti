@@ -467,7 +467,8 @@ theorem exists_eq_adelicUnipotent_mul_adelicLevi_of_mul_k {g : adelicUnitaryGrou
     (Units.star_coe_map_eq_neg algebraMap_star_comm hj) (adelicUnitaryGroup.infinitePart E s g) h₁
   obtain ⟨c₂, b₂, x₂, hx₂, hx₂a, -⟩ := D.finiteSplitting.exists_eq_unipotent_mul_levi
     (Units.star_coe_map_eq_neg algebraMap_star_comm hj)
-    (MulEquiv.subgroupCongr unitaryGroupOf_one.symm (adelicUnitaryGroup.finitePart E s g)) h₂
+    (MulEquiv.subgroupCongr unitaryGroupOf_one.symm (adelicUnitaryGroup.finitePart E s g))
+    (by rwa [MulEquiv.subgroupCongr_apply])
   obtain ⟨⟨a₁, x₁₀⟩, rfl⟩ : ∃ y, y = x₁ := ⟨_, rfl⟩
   obtain ⟨⟨a₂, x₂₀⟩, rfl⟩ : ∃ y, y = x₂ := ⟨_, rfl⟩
   obtain rfl : a₁ = a.1 := Units.ext hx₁a

@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSpl
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.SiegelBracket
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.ParabolicAction
 import TauCeti.LinearAlgebra.Matrix.Diagonal
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Scalar
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Landherr
 
 /-!
@@ -37,10 +38,11 @@ point
   `t = j α (conj α)` and `J'` the Gram matrix of a hermitian space with an adelic frame of signs
   `t'`, if `f_{D, j J'}` vanishes at the points `n(c, b) m(q, g₀)` at which the
   lattice of `q_f κ`, `κ ∈ GL_p(Ô)`, is self-dual for `j J'`, then `f_{D, j β}` vanishes at every
-  point that agrees on a set `S` of finite places stable under conjugation with a point acting on
-  `k` by some `γ`, when `(j β)[γ]` is unimodular at `S`, `(j β)[1]` is unimodular off `S`, and `β`
-  has a frame of signs `t'` at the infinite places: the lattice glued from `γ` at `S` and `1` off
-  `S` is self-dual.
+  point that fixes `k` at the places outside a set `S` of finite places stable under conjugation,
+  archimedean or finite, and has the same components at `S` as a point acting on `k` by some `γ`
+  (`TauCeti.IsotropicSplitting.AgreesOnCut`), when `(j β)[γ]` is unimodular at `S`, `(j β)[1]` is
+  unimodular off `S`, and `β` has a frame of signs `t'` at the infinite places: the lattice glued
+  from `γ` at `S` and `1` off `S` is self-dual.
 
 ## References
 
@@ -116,8 +118,10 @@ unity, `W` Weil data with `t = j α (conj α)`, and `J'` the Gram matrix of a he
 adelic frame of signs `t'`. Suppose that `f_{D, j J'}` vanishes at `n(c, b) m(q, g₀)` whenever the
 lattice of `q_f κ` is self-dual for `j J'`, `(j J')[q_f κ] = 1`, for some `κ ∈ GL_p(Ô)`. Let `β`
 have a frame of signs `t'` at the infinite places, with `(j β)[1] = t⁻¹ j β` unimodular off a set
-`S` of finite places stable under conjugation. Let `X` agree on `S` with a point acting on the
-finite adelic frame `k` by `γ`, with `(j β)[γ]` unimodular at `S`. Then `f_{D, j β}(X) = 0`. -/
+`S` of finite places stable under conjugation. Let `X` agree on `S` with a point `g` acting on
+the finite adelic frame `k` by `γ` (`TauCeti.IsotropicSplitting.AgreesOnCut`): `X` has the same
+components as `g` at `S` and fixes `k` at all other places, archimedean or finite. If `(j β)[γ]`
+is unimodular at `S`, then `f_{D, j β}(X) = 0`. -/
 theorem centerCoeff_j_smul_eq_zero_of_agreesOnCut {Φ : CMType E} (W : WeilData Φ) {ζ₄ ζ₇ : E}
     (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7) {S : Set (HeightOneSpectrum (𝓞 E))}
     (hS : conjPlace ⁻¹' S = S)
@@ -165,16 +169,13 @@ theorem centerCoeff_j_smul_eq_zero_of_agreesOnCut {Φ : CMType E} (W : WeilData 
   obtain ⟨c, b, g₀, rfl⟩ := D.exists_eq_adelicUnipotent_mul_adelicLevi_of_mul_k hj (a := (1, Q)) h₁
     (by rw [hQ]; exact hXk)
   -- the columns of `Q κ α⁻¹` are orthonormal for `β`
-  set a : GL p 𝔸ᶠ[E] := GeneralLinearGroup.scalar p W.α⁻¹
-  have ha (M : Matrix p p 𝔸ᶠ[E]) : M * (a : Matrix p p 𝔸ᶠ[E]) = (↑W.α⁻¹ : 𝔸ᶠ[E]) • M := by
-    refine Matrix.ext fun i j ↦ ?_
-    simp only [a, GeneralLinearGroup.coe_scalar, Matrix.scalar_apply, mul_diagonal,
-      Matrix.smul_apply, smul_eq_mul, mul_comm]
-  refine D.centerCoeff_smul_eq_zero_of_orthonormal hj hΓ hf h₄ h₇ V' W.j (κ * a)
+  refine D.centerCoeff_smul_eq_zero_of_orthonormal hj hΓ hf h₄ h₇ V' W.j
+    (κ * GeneralLinearGroup.scalar p W.α⁻¹)
     (fun c b q g₀ hq ↦ h_van c b q g₀ κ hκ hκ' ?_) x hx c b g₀ ?_
-  · rw [W.siegelBracket_j_smul, ← ha]
+  · rw [W.siegelBracket_j_smul, ← Units.val_mul, ← GeneralLinearGroup.coe_mul_scalar, mul_assoc]
     simpa [Units.val_mul, Matrix.mul_assoc, star_eq_conjTranspose] using hq
-  · rw [W.siegelBracket_j_smul, ← ha, ← hQ] at hκT
+  · rw [W.siegelBracket_j_smul, ← hQ, ← Units.val_mul, ← GeneralLinearGroup.coe_mul_scalar,
+      mul_assoc] at hκT
     simpa [Units.val_mul, Matrix.mul_assoc, star_eq_conjTranspose] using hκT
 
 end General

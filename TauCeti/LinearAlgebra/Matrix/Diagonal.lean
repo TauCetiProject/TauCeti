@@ -13,6 +13,7 @@ public import Mathlib.LinearAlgebra.Matrix.ToLin
 import Mathlib.Algebra.Ring.Int.Units
 import TauCeti.Algebra.BigOperators.Finset.Pairs
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 
 /-!
 # Diagonal matrices: products with matrix units, and commutation
@@ -215,10 +216,9 @@ theorem isUnit_of_star_mul_map_mul_eq_diagonal {K R : Type*} [Field K] [CommRing
     [Nontrivial R] (f : K →+* R) {J : Matrix m m K} {X : Matrix m m R} (s : m → ℤˣ)
     (h : star X * J.map f * X = diagonal fun i ↦ ((s i : ℤ) : R)) : IsUnit J := by
   have hu := isUnit_diagonal_intCast_units (R := R) s
-  rw [← h, isUnit_iff_isUnit_det, det_mul, det_mul, ← RingHom.mapMatrix_apply,
-    ← RingHom.map_det] at hu
-  rw [isUnit_iff_isUnit_det]
-  exact (isUnit_map_iff f _).1 (IsUnit.mul_iff.1 (IsUnit.mul_iff.1 hu).1).2
+  rw [← h, isUnit_iff_isUnit_det, det_mul, det_mul] at hu
+  exact (Matrix.isUnit_map_iff f J).1
+    ((isUnit_iff_isUnit_det _).2 (IsUnit.mul_iff.1 (IsUnit.mul_iff.1 hu).1).2)
 
 /-- **A matrix pulled back to a sign matrix is hermitian.** If `X* J X = diag(s)` over `R` for a
 square matrix `J` over a star field `K`, a ring homomorphism `f : K → R` to a nontrivial
