@@ -49,12 +49,8 @@ theorem AdicCompletion.eval_bijective_of_pow_smul_eq {n : ℕ}
   rw [AdicCompletion.val_zero_apply]
   rcases le_total m n with hm | hm
   · rw [← c.property hm, hc, map_zero]
-  · obtain ⟨z, hz⟩ := Submodule.Quotient.mk_surjective _ (c.val m)
-    have h : Submodule.mkQ (I ^ n • ⊤ : Submodule R M) z = 0 := by
-      rw [← Submodule.factor_mk (Submodule.smul_mono_left (Ideal.pow_le_pow_right hm)) z,
-        Submodule.mkQ_apply, hz, c.property hm, hc]
-    rw [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero, ← hn m hm] at h
-    rw [← hz, Submodule.Quotient.mk_eq_zero]
-    exact h
+  · refine (Submodule.quotEquivOfEq _ _ (hn m hm)).injective ?_
+    rw [map_zero]
+    exact (c.property hm).trans hc
 
 end TauCeti

@@ -109,15 +109,10 @@ theorem exact_map_tateModuleδ [∀ n, Finite (TateModuleLevel p M₂ n)] :
   intro y
   refine ⟨fun hy ↦ ?_, ?_⟩
   · -- Finite-level preimages exist by exactness at each level, and König's lemma for the finite
-    -- discrete levels of `M₂` makes them compatible.
-    let _ : ∀ n, TopologicalSpace (TateModuleLevel p M₂ n) := fun _ ↦ ⊥
-    let _ : ∀ n, TopologicalSpace (TateModuleLevel p M₃ n) := fun _ ↦ ⊥
-    have : ∀ n, DiscreteTopology (TateModuleLevel p M₂ n) := fun _ ↦ ⟨rfl⟩
-    have : ∀ n, DiscreteTopology (TateModuleLevel p M₃ n) := fun _ ↦ ⟨rfl⟩
-    obtain ⟨x, hx, hxy⟩ := exists_forall_map_succ_eq_and_forall_eq_of_forall_mem_range
+    -- levels of `M₂` makes them compatible.
+    obtain ⟨x, hx, hxy⟩ := exists_forall_map_succ_eq_and_forall_eq_of_forall_mem_range_of_finite
       (fun n ↦ tateModuleTransition p M₂ n) (fun n ↦ tateModuleTransition p M₃ n)
-      (fun n ↦ TateModule.levelMap g.toAddMonoidHom n) (fun _ ↦ continuous_of_discreteTopology)
-      (fun _ ↦ continuous_of_discreteTopology)
+      (fun n ↦ TateModule.levelMap g.toAddMonoidHom n)
       (fun n ↦ TateModule.levelMap_tateModuleTransition _ n) (fun n ↦ TateModule.proj n y)
       (fun n ↦ TateModule.proj_succ y n) fun n ↦
         (exact_levelMap_tateModuleLevelδ p hfg hf hg n _).1 <| by
@@ -133,18 +128,11 @@ module of `M₃`. -/
 theorem surjective_tateModuleδ [∀ n, Finite (TateModuleLevel p M₃ n)]
     (hp : Surjective fun x : M₂ ↦ (p : ℤ) • x) : Surjective (tateModuleδ p hfg hf hg) := by
   intro c
-  -- the finite discrete levels of `M₃` map levelwise onto those of the completion
-  let _ : ∀ n, TopologicalSpace (TateModuleLevel p M₃ n) := fun _ ↦ ⊥
-  let _ : ∀ n : ℕ, TopologicalSpace (M₁ ⧸ (Ideal.span {(p : ℤ)} ^ n • ⊤ : Submodule ℤ M₁)) :=
-    fun _ ↦ ⊥
-  have : ∀ n, DiscreteTopology (TateModuleLevel p M₃ n) := fun _ ↦ ⟨rfl⟩
-  have : ∀ n : ℕ, DiscreteTopology (M₁ ⧸ (Ideal.span {(p : ℤ)} ^ n • ⊤ : Submodule ℤ M₁)) :=
-    fun _ ↦ ⟨rfl⟩
-  obtain ⟨x, hx, hxc⟩ := exists_forall_map_succ_eq_and_forall_eq_of_forall_mem_range
+  -- the finite levels of `M₃` map levelwise onto those of the completion
+  obtain ⟨x, hx, hxc⟩ := exists_forall_map_succ_eq_and_forall_eq_of_forall_mem_range_of_finite
     (fun n ↦ tateModuleTransition p M₃ n)
     (fun n ↦ factorPow (Ideal.span {(p : ℤ)}) M₁ n.le_succ)
-    (fun n ↦ tateModuleLevelδ p hfg hf hg n) (fun _ ↦ continuous_of_discreteTopology)
-    (fun _ ↦ continuous_of_discreteTopology) (fun n ↦ tateModuleLevelδ_transition p hfg hf hg n)
+    (fun n ↦ tateModuleLevelδ p hfg hf hg n) (fun n ↦ tateModuleLevelδ_transition p hfg hf hg n)
     c.val (fun n ↦ c.property n.le_succ) (surjective_tateModuleLevelδ p hfg hf hg hp · _)
   exact ⟨TateModule.mk x hx, AdicCompletion.ext fun n ↦ by
     rw [tateModuleδ_apply_val, TateModule.proj_mk]; exact hxc n⟩

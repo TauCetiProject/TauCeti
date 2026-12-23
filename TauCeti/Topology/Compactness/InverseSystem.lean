@@ -216,4 +216,21 @@ theorem exists_forall_map_succ_eq_and_forall_eq_of_forall_mem_range (α : ∀ k,
 
 end Sequence
 
+/-- **Compatible families lift along a map of towers of finite types.** Let `α k : A (k + 1) → A k`
+be a tower of finite types, `β k : B (k + 1) → B k` any tower, and `g k : A k → B k` maps commuting
+with the towers. Then a compatible family `b` in the tower `B` with each `b k` in the range of
+`g k` is the image of a compatible family `a` in the tower `A`. -/
+theorem exists_forall_map_succ_eq_and_forall_eq_of_forall_mem_range_of_finite
+    {A B : ℕ → Type*} [∀ k, Finite (A k)] (α : ∀ k, A (k + 1) → A k)
+    (β : ∀ k, B (k + 1) → B k) (g : ∀ k, A k → B k)
+    (hsq : ∀ k (a : A (k + 1)), g k (α k a) = β k (g (k + 1) a))
+    (b : ∀ k, B k) (hb : ∀ k, β k (b (k + 1)) = b k) (hgb : ∀ k, b k ∈ Set.range (g k)) :
+    ∃ a : ∀ k, A k, (∀ k, α k (a (k + 1)) = a k) ∧ ∀ k, g k (a k) = b k := by
+  let _ : ∀ k, TopologicalSpace (A k) := fun _ ↦ ⊥
+  let _ : ∀ k, TopologicalSpace (B k) := fun _ ↦ ⊥
+  have : ∀ k, DiscreteTopology (A k) := fun _ ↦ ⟨rfl⟩
+  have : ∀ k, DiscreteTopology (B k) := fun _ ↦ ⟨rfl⟩
+  exact exists_forall_map_succ_eq_and_forall_eq_of_forall_mem_range α β g
+    (fun _ ↦ continuous_of_discreteTopology) (fun _ ↦ continuous_of_discreteTopology) hsq b hb hgb
+
 end TauCeti

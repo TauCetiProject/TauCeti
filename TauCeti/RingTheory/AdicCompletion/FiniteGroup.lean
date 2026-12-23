@@ -62,16 +62,9 @@ theorem natCard_adicCompletion_span_singleton (M : Type*) [AddCommGroup M] [Fini
     rw [hJ, AddSubgroup.index_range, hker hn]
   -- the subgroups `(p)ⁿ M` are constant from `#M` on, since they all have the same index
   have hstab (m : ℕ) (hm : N ≤ m) : (Ideal.span {(p : ℤ)} ^ m • ⊤ : Submodule ℤ M) =
-      Ideal.span {(p : ℤ)} ^ N • ⊤ := by
-    refine Submodule.toAddSubgroup_injective <| AddSubgroup.eq_of_le_of_card_ge
-      (pow_smul_top_le _ M hm) (le_of_eq ?_)
-    have h₁ := AddSubgroup.card_mul_index
-      (Ideal.span {(p : ℤ)} ^ N • ⊤ : Submodule ℤ M).toAddSubgroup
-    have h₂ := AddSubgroup.card_mul_index
-      (Ideal.span {(p : ℤ)} ^ m • ⊤ : Submodule ℤ M).toAddSubgroup
-    rw [hindex le_rfl] at h₁
-    rw [hindex hm] at h₂
-    exact Nat.eq_of_mul_eq_mul_right (pow_pos hp.pos _) (h₁.trans h₂.symm)
+      Ideal.span {(p : ℤ)} ^ N • ⊤ :=
+    Submodule.toAddSubgroup_injective <| AddSubgroup.eq_of_index_dvd_index
+      (pow_smul_top_le _ M hm) (by rw [hindex hm, hindex le_rfl])
   -- so the completion is the quotient at level `#M`; the quotient module and the quotient group
   -- by `(p)ᴺ M` have the same underlying type, which is what the closing `rfl` uses
   rw [Nat.card_congr (LinearEquiv.ofBijective _
