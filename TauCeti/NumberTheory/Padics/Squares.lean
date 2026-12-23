@@ -26,12 +26,20 @@ a square (`PadicInt.isSquare_of_isUnit_of_mul_pow_eq_sq`): a square has even val
 `n = 2k` and the square root is `p^k` times a unit. This is how the unit part of a determinant,
 known only up to a power of `p`, is compared with a square.
 
+In `ℚ_p` itself, at an odd prime every principal unit `1 + z`, `‖z‖ < 1`, is a square
+(`Padic.isSquare_one_add_of_norm_lt_one`), and an element with the norm of an element of odd
+valuation is not a square (`Padic.not_isSquare_of_norm_eq`).
+
 ## Main results
 
 * `PadicInt.isSquare_iff_isSquare_toZMod`: at an odd prime, a unit of `ℤ_p` is a square exactly when
   its reduction modulo `p` is.
 * `PadicInt.isSquare_of_isUnit_of_mul_pow_eq_sq`: a unit whose product with a power of `p` is a
   square is a square.
+* `Padic.norm_two_eq_one`: at an odd prime, `2` has norm one in `ℚ_p`.
+* `Padic.isSquare_one_add_of_norm_lt_one`: at an odd prime, `1 + z` with `‖z‖ < 1` is a square.
+* `Padic.not_isSquare_of_norm_eq`: an element of `ℚ_p` with the norm of an element of odd valuation
+  is not a square.
 
 ## References
 
@@ -105,3 +113,53 @@ theorem isSquare_of_isUnit_of_mul_pow_eq_sq {a s : ℤ_[p]} (ha : IsUnit a) {n :
   ring
 
 end PadicInt
+
+namespace Padic
+
+variable {p : ℕ} [Fact p.Prime]
+
+/-- At an odd prime `p`, the element `2` of `ℚ_p` has norm one. -/
+theorem norm_two_eq_one (hp : p ≠ 2) : ‖(2 : ℚ_[p])‖ = 1 := by
+  have h := PadicInt.isUnit_iff.mp (PadicInt.isUnit_two hp)
+  rw [PadicInt.norm_def] at h
+  exact_mod_cast h
+
+/-- **Principal units are squares at an odd prime.** For an odd prime `p` and `z : ℚ_p` with
+`‖z‖ < 1`, the element `1 + z` is a square in `ℚ_p`. -/
+theorem isSquare_one_add_of_norm_lt_one (hp : p ≠ 2) {z : ℚ_[p]} (hz : ‖z‖ < 1) :
+    IsSquare (1 + z) := by
+  set y : ℤ_[p] := ⟨z, hz.le⟩
+  have hy : PadicInt.toZMod y = 0 := by
+    rw [← RingHom.mem_ker, PadicInt.ker_toZMod, IsLocalRing.mem_maximalIdeal,
+      PadicInt.mem_nonunits]
+    exact hz
+  have hu : IsUnit (1 + y) := by
+    rw [PadicInt.isUnit_iff, PadicInt.norm_def, PadicInt.coe_add, PadicInt.coe_one,
+      Padic.add_eq_max_of_ne (by rw [norm_one]; exact hz.ne'), norm_one]
+    exact max_eq_left hz.le
+  obtain ⟨r, hr⟩ := (PadicInt.isSquare_iff_isSquare_toZMod hp hu).mpr (by
+    rw [map_add, map_one, hy, add_zero]
+    exact IsSquare.one)
+  refine ⟨r, ?_⟩
+  have h := congrArg ((↑) : ℤ_[p] → ℚ_[p]) hr
+  rwa [PadicInt.coe_add, PadicInt.coe_one, PadicInt.coe_mul] at h
+
+/-- **Odd valuation obstructs squares.** If `y : ℚ_p` has odd valuation, then no `x : ℚ_p` with
+`‖x‖ = ‖y‖` is a square. -/
+theorem not_isSquare_of_norm_eq {x y : ℚ_[p]} (hy : Odd y.valuation) (h : ‖x‖ = ‖y‖) :
+    ¬IsSquare x := by
+  rintro ⟨r, rfl⟩
+  have hy0 : y ≠ 0 := by
+    rintro rfl
+    simp at hy
+  have hr0 : r ≠ 0 := by
+    rintro rfl
+    exact hy0 (norm_eq_zero.mp (by simpa using h.symm))
+  rw [norm_eq_zpow_neg_valuation (mul_ne_zero hr0 hr0), norm_eq_zpow_neg_valuation hy0,
+    valuation_mul hr0 hr0] at h
+  have hp1 : (1 : ℝ) < p := Nat.one_lt_cast.mpr (Fact.out : p.Prime).one_lt
+  have := zpow_right_injective₀ (by positivity) hp1.ne' h
+  obtain ⟨k, hk⟩ := hy
+  omega
+
+end Padic
