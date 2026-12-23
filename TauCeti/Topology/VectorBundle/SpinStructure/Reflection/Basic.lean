@@ -127,7 +127,7 @@ theorem toSpecialOrthogonal_realCliffordIsometryEquivEuclidean_apply
       (realCliffordIsometryEquivEuclidean f (WithLp.toLp 2
         ((spinCGroup.toSpecialOrthogonal _ hQ (precompIsometryHom f g) :
           (Fin n → ℝ) ≃ₗ[ℝ] (Fin n → ℝ)) v))).ofLp := by
-  simpa using toSpecialOrthogonal_precompIsometryHom_apply f g v
+  simp
 
 /-- The automorphism of `Spinᶜ(n)` induced by the identity of `ℝⁿ` is the identity. -/
 @[simp]

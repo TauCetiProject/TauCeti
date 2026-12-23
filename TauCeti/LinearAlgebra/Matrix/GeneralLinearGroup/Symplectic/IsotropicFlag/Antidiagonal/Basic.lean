@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.IsotropicFlag.Basic
 public import TauCeti.LinearAlgebra.PerfectPairing.Basis
+import TauCeti.LinearAlgebra.Matrix.Alternating.Basic
 
 /-!
 # The antidiagonal symplectic form
@@ -72,6 +73,8 @@ Everything holds over an arbitrary commutative ring, including characteristic `2
 * `TauCeti.isPerfPair_toBilin'_JAntidiag`: the antidiagonal form is a perfect pairing.
 * `TauCeti.diagonal_mul_JAntidiag_mul_transpose_eq_smul_iff`: a diagonal matrix scales `Q` by `c`
   exactly when its entries at `u_i` and `f_i` multiply to `c` for every `i`.
+* `TauCeti.mul_JAntidiag_mul_transpose_eq_smul_iff`: a block diagonal matrix `diag(A, D)` scales
+  `Q` by `r` exactly when `A H Dᵀ = r H`, entrywise.
 * `TauCeti.neg_J_submatrix_isotropicBlockEquiv` and
   `TauCeti.toMatrix_mul_JAntidiag_mul_transpose_isotropicBlockEquiv`: the Gram matrix of the
   reordered basis is `J_(r,s)`, in sum coordinates and as `Cᵀ Q C` in `Fin (m + m)` coordinates.
@@ -315,6 +318,49 @@ theorem diagonal_mul_JAntidiag_mul_transpose_eq_smul_iff {x : Fin (m + m) → R}
         ring
       · simp
     | right j => simp [Fin.natAdd_eq_addNat]
+
+/-! ### Block diagonal matrices scaling the form -/
+
+/-- The upper-right block of `h Q hᵀ` is `A H Dᵀ`, entrywise, when the upper-right block of `h`
+vanishes; here `A` and `D` are the diagonal blocks of `h` and `H` is the antidiagonal ones
+matrix. -/
+theorem mul_JAntidiag_mul_transpose_castAdd_addNat {h : Matrix (Fin (m + m)) (Fin (m + m)) R}
+    (hu : ∀ i j : Fin m, h (i.castAdd m) (j.addNat m) = 0) (a b : Fin m) :
+    (h * JAntidiag m R * hᵀ) (a.castAdd m) (b.addNat m) =
+      ∑ k : Fin m, h (a.castAdd m) (k.rev.castAdd m) * h (b.addNat m) (k.addNat m) := by
+  simp only [Matrix.mul_apply, transpose_apply]
+  rw [Fin.sum_univ_add (a := m) (b := m)]
+  simp [hu, Fin.sum_univ_add (a := m) (b := m), JAntidiag_castAdd_addNat]
+
+/-- **A block diagonal matrix scales the antidiagonal form by `r`** exactly when its diagonal
+blocks `A` and `D` satisfy `∑ₖ A_{a, m-1-k} D_{b, k} = r δ_{a, m-1-b}`, that is
+`A H Dᵀ = r H` with `H` the antidiagonal ones matrix. For a diagonal matrix this is
+`TauCeti.diagonal_mul_JAntidiag_mul_transpose_eq_smul_iff`. -/
+theorem mul_JAntidiag_mul_transpose_eq_smul_iff {h : Matrix (Fin (m + m)) (Fin (m + m)) R}
+    (hl : ∀ i j : Fin m, h (i.addNat m) (j.castAdd m) = 0)
+    (hu : ∀ i j : Fin m, h (i.castAdd m) (j.addNat m) = 0) (r : R) :
+    h * JAntidiag m R * hᵀ = r • JAntidiag m R ↔
+      ∀ a b : Fin m, ∑ k : Fin m, h (a.castAdd m) (k.rev.castAdd m) * h (b.addNat m) (k.addNat m) =
+        r * if a = b.rev then 1 else 0 := by
+  refine ⟨fun H a b ↦ ?_, fun H ↦ ?_⟩
+  · rw [← mul_JAntidiag_mul_transpose_castAdd_addNat hu, H, Matrix.smul_apply, smul_eq_mul,
+      JAntidiag_castAdd_addNat]
+  have halt := transpose_mul_mul_transpose_eq_neg h (JAntidiag_transpose (m := m) (R := R))
+  ext i j
+  refine Fin.addCases (m := m) (n := m) (fun a ↦ ?_) (fun a ↦ ?_) i <;>
+    refine Fin.addCases (m := m) (n := m) (fun b ↦ ?_) (fun b ↦ ?_) j
+  · simp only [Matrix.mul_apply, transpose_apply]
+    rw [Fin.sum_univ_add (a := m) (b := m)]
+    simp [hu, Fin.sum_univ_add (a := m) (b := m)]
+  · simp [Fin.natAdd_eq_addNat, mul_JAntidiag_mul_transpose_castAdd_addNat hu, H]
+  · have := congr_fun (congr_fun halt (b.castAdd m)) (a.addNat m)
+    rw [transpose_apply, Matrix.neg_apply, mul_JAntidiag_mul_transpose_castAdd_addNat hu,
+      H] at this
+    rw [Fin.natAdd_eq_addNat, this, Matrix.smul_apply, JAntidiag_addNat_castAdd]
+    simp [eq_comm (a := b), Fin.rev_eq_iff]
+  · simp only [Matrix.mul_apply, transpose_apply]
+    rw [Fin.sum_univ_add (a := m) (b := m)]
+    simp [hl, Fin.sum_univ_add (a := m) (b := m)]
 
 /-! ### The basis adapted to an isotropic subspace -/
 

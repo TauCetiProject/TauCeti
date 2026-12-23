@@ -37,6 +37,10 @@ positive powers of any `n > 1` are strictly increasing.
 * `Nat.totient_pow_succ`: `φ(ℓ ^ (m + 1)) = ℓ ^ m φ(ℓ)` for every `ℓ`.
 * `Nat.sum_map_totient_sort_divisors`: the totients of the sorted positive divisors of `n` sum
   to `n`.
+* `Nat.sum_range_totient_prime_pow`: `∑_{i ≤ k} φ(p ^ i) = p ^ k` for a prime `p`.
+* `Nat.sum_range_totient_gcd_prime_pow`, `Nat.sum_range_totient_gcd_prime_pow_add`: the lower and
+  the upper `k + 1` terms `φ(gcd(d, p ^ e / d))` of the divisor sum over `d ∣ p ^ e` each sum to
+  `p ^ k`, when `2 k ≤ e`.
 * `Nat.strictMono_totient_pow_succ`: `φ(n ^ (k + 1))` strictly increases with `k` for `n > 1`.
 * `Nat.totient_two_mul_le`: `φ(2n) ≤ n`.
 * `Nat.Coprime.mul_div_totient_mul`: for coprime `m` and `n`,
@@ -203,5 +207,32 @@ theorem card_filter_range_coprime_of_dvd {g d : ℕ} (h : g ∣ d) :
 theorem sum_map_totient_sort_divisors (n : ℕ) : (n.divisors.sort.map Nat.totient).sum = n := by
   rw [← Multiset.sum_coe, ← Multiset.map_coe, Finset.sort_eq, ← Finset.sum_eq_multiset_sum,
     Nat.sum_totient]
+
+/-- The totients of the powers `p ^ i`, `i ≤ k`, of a prime `p` sum to `p ^ k`: these powers are
+the divisors of `p ^ k`. -/
+theorem sum_range_totient_prime_pow {p : ℕ} (hp : p.Prime) (k : ℕ) :
+    ∑ i ∈ Finset.range (k + 1), (p ^ i).totient = p ^ k := by
+  rw [← Nat.sum_divisors_prime_pow hp, Nat.sum_totient]
+
+/-- The lower `k + 1` terms `φ(gcd(p ^ i, p ^ e / p ^ i))`, `i ≤ k`, sum to `p ^ k` when
+`2 k ≤ e`: the term at `p ^ i` is `φ(p ^ i)`. -/
+theorem sum_range_totient_gcd_prime_pow {p e k : ℕ} (hp : p.Prime) (hk : 2 * k ≤ e) :
+    ∑ i ∈ Finset.range (k + 1), ((p ^ i).gcd (p ^ e / p ^ i)).totient = p ^ k := by
+  rw [← sum_range_totient_prime_pow hp k]
+  refine Finset.sum_congr rfl fun i hi ↦ ?_
+  have hi := Finset.mem_range_succ_iff.1 hi
+  rw [Nat.pow_div (by omega) hp.pos, Nat.gcd_eq_left (Nat.pow_dvd_pow p (by omega))]
+
+/-- The upper `k + 1` terms `φ(gcd(p ^ (j + i), p ^ (j + k) / p ^ (j + i)))`, `i ≤ k`, sum to
+`p ^ k` when `k ≤ j`: the term at `p ^ (j + i)` is `φ(p ^ (k - i))`. -/
+theorem sum_range_totient_gcd_prime_pow_add {p j k : ℕ} (hp : p.Prime) (hkj : k ≤ j) :
+    ∑ i ∈ Finset.range (k + 1), ((p ^ (j + i)).gcd (p ^ (j + k) / p ^ (j + i))).totient =
+      p ^ k := by
+  rw [← Finset.sum_range_reflect, ← sum_range_totient_prime_pow hp k]
+  refine Finset.sum_congr rfl fun i hi ↦ ?_
+  have hi := Finset.mem_range_succ_iff.1 hi
+  rw [Nat.pow_div (by omega) hp.pos, Nat.gcd_eq_right (Nat.pow_dvd_pow p (by omega))]
+  congr 2
+  omega
 
 end Nat

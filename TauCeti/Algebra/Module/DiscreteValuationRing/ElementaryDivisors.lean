@@ -13,15 +13,18 @@ import Mathlib.Algebra.Module.SpanRankOperations
 import Mathlib.Data.Fin.Tuple.Sort
 import Mathlib.RingTheory.Length
 import TauCeti.Algebra.Module.DiscreteValuationRing.Basic
+import TauCeti.Algebra.Module.SpanRank
 import TauCeti.Algebra.Order.BigOperators.Sum.Min
 import TauCeti.Combinatorics.Hall.Threshold
 import TauCeti.Data.Sym.Basic
 import TauCeti.LinearAlgebra.Pi
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.RingTheory.DiscreteValuationRing.Length
+import TauCeti.RingTheory.Ideal.Quotient.Colon
 import TauCeti.RingTheory.Length
 import TauCeti.RingTheory.Length.Kernel
 import TauCeti.RingTheory.Length.SMulTop
+import TauCeti.RingTheory.LocalRing.MaximalIdeal.Generator
 
 /-!
 # Elementary divisors of torsion modules over a discrete valuation ring
@@ -61,6 +64,15 @@ order, `d₁(N) ≥ ⋯ ≥ d_s(N)` and `d₁(M) ≥ ⋯ ≥ d_t(M)`, this is `s
 `i ≤ s`. This monotonicity is the starting point of the module-theoretic induction in the
 self-dual Kolyvagin-system bounds of Castella, Grossi, Lee and Skinner.
 
+The counts `#{i | k < e i}` are the numbers of generators of the submodules `𝔪 ^ k M`, and they
+decide embeddability: a module `N` of finite length embeds in a module `M` of finite length exactly
+when `𝔪 ^ k N` needs at most as many generators as `𝔪 ^ k M` for every `k`, because Hall's theorem
+then matches the summands of `N` with summands of `M` of no smaller exponent, and
+`R ⧸ 𝔪 ^ a` embeds in `R ⧸ 𝔪 ^ b` for `a ≤ b`. The numbers of generators of `𝔪 ^ k` cannot
+grow along a surjection, so every quotient of a module of finite length embeds in it. This
+replaces Pontryagin self-duality of finite modules in arguments that turn a surjection into an
+injection.
+
 ## Main definitions
 
 * `TauCeti.IsDiscreteValuationRing.elementaryDivisors`: the multiset of exponents `e i` of a
@@ -93,6 +105,9 @@ self-dual Kolyvagin-system bounds of Castella, Grossi, Lee and Skinner.
   `M ≃ ∏ i, R ⧸ 𝔪 ^ e i` computes the elementary divisors, as its positive exponents.
 * `TauCeti.IsDiscreteValuationRing.exists_linearEquiv_pi_elementaryDivisors`: a module of finite
   length decomposes with its elementary divisors as exponents.
+* `nonempty_linearEquiv_pi_quotient_pow_iff_forall_length_eq` (same namespace): a module of finite
+  length is `∏ i, R ⧸ 𝔪 ^ e i` exactly when `M ⧸ 𝔪 ^ k M` has length `∑ i, min k (e i)` for
+  every `k`.
 * `TauCeti.IsDiscreteValuationRing.exists_monotone_linearEquiv_pi_quotient_pow`: the same with `n`
   nondecreasing exponents, padded with zeros, for any `n` at least the number of generators.
 * `TauCeti.IsDiscreteValuationRing.elementaryDivisors_add_replicate_eq_of_linearEquiv`: the
@@ -105,6 +120,17 @@ self-dual Kolyvagin-system bounds of Castella, Grossi, Lee and Skinner.
   of generators and cardinality.
 * `TauCeti.IsDiscreteValuationRing.forall_mem_elementaryDivisors_le_one_iff`: the elementary
   divisors are all `1` exactly when `𝔪` kills the module.
+* `TauCeti.IsDiscreteValuationRing.spanFinrank_pow_maximalIdeal_smul_top`: for
+  `M ≃ ∏ i, R ⧸ 𝔪 ^ e i`, the submodule `𝔪 ^ k M` needs exactly `#{i | k < e i}` generators.
+* `TauCeti.IsDiscreteValuationRing.spanFinrank_pow_maximalIdeal_smul_top_le_add_spanFinrank_ker`:
+  along a linear map `f : M → N`, `𝔪 ^ k M` needs at most as many generators as `𝔪 ^ k N` and
+  `ker f` together.
+* `TauCeti.IsDiscreteValuationRing.exists_injective_pi_quotient_pow`: a dominating injection of
+  exponents gives an embedding `∏ i, R ⧸ 𝔪 ^ e i → ∏ j, R ⧸ 𝔪 ^ e' j`.
+* `TauCeti.IsDiscreteValuationRing.exists_injective_iff_forall_spanFinrank_le`: `N` embeds in `M`
+  exactly when every `𝔪 ^ k N` needs at most as many generators as `𝔪 ^ k M`.
+* `TauCeti.IsDiscreteValuationRing.exists_injective_of_surjective`: a quotient of a module of finite
+  length embeds in it.
 
 ## References
 
@@ -119,7 +145,7 @@ public section
 
 namespace TauCeti.IsDiscreteValuationRing
 
-open Finset IsLocalRing _root_.Module _root_.Submodule
+open Finset _root_.IsLocalRing _root_.Module _root_.Submodule
 
 variable {R : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
 
@@ -254,20 +280,6 @@ theorem card_filter_lt_le_of_injective {N : Type*} [AddCommGroup N] [Module R N]
     length_pow_maximalIdeal_smul_top_quotient_smul_top fM] at h
   exact_mod_cast h
 
-/-- With positive exponents for `N`, the column counts of `card_filter_lt_le_of_injective` compare
-at every threshold `a`, in the form `#{i | a ≤ e i} ≤ #{j | a ≤ e' j}`. -/
-private theorem card_filter_le_le_of_injective {N : Type*} [AddCommGroup N] [Module R N]
-    {κ : Type*} [Fintype κ] {e' : κ → ℕ} (he : ∀ i, 0 < e i)
-    (fN : N ≃ₗ[R] ∀ i, R ⧸ maximalIdeal R ^ e i) (fM : M ≃ₗ[R] ∀ j, R ⧸ maximalIdeal R ^ e' j)
-    {g : N →ₗ[R] M} (hg : Function.Injective g) (a : ℕ) :
-    #{i | a ≤ e i} ≤ #{j | a ≤ e' j} := by
-  have h := card_filter_lt_le_of_injective fN fM hg
-  rcases a with _ | k
-  · calc #{i | 0 ≤ e i} = #{i | 0 < e i} := by simp [he]
-      _ ≤ #{j | 0 < e' j} := h 0
-      _ ≤ #{j | 0 ≤ e' j} := card_le_card (monotone_filter_right _ fun _ _ ↦ le_of_lt)
-  · simpa only [Nat.add_one_le_iff] using h k
-
 /-- **Elementary divisors grow along injections.** Let `N ≃ ∏ i, R ⧸ 𝔪 ^ e i` and
 `M ≃ ∏ j, R ⧸ 𝔪 ^ e' j` be finitely generated torsion modules over a discrete valuation ring, the
 exponents of `N` being positive. If `N` embeds in `M`, then the summands of `N` inject into those of
@@ -280,7 +292,8 @@ theorem exists_injective_forall_le_of_injective {N : Type*} [AddCommGroup N] [Mo
   let := Fintype.ofFinite ι
   let := Fintype.ofFinite κ
   exact (Fintype.exists_injective_forall_le_iff_forall_card_le e e').mpr
-    (card_filter_le_le_of_injective he fN fM hg)
+    (Fintype.card_filter_le_le_add_of_forall_card_filter_lt_le_add (c := 0) he
+      (card_filter_lt_le_of_injective fN fM hg))
 
 /-- **Sorted elementary divisors grow along injections.** Let `N ≃ ∏ i < s, R ⧸ 𝔪 ^ d i` and
 `M ≃ ∏ j < t, R ⧸ 𝔪 ^ d' j` be finitely generated torsion modules over a discrete valuation ring,
@@ -291,7 +304,9 @@ theorem exists_lt_and_le_of_injective {N : Type*} [AddCommGroup N] [Module R N] 
     (fN : N ≃ₗ[R] ∀ i, R ⧸ maximalIdeal R ^ d i) (fM : M ≃ₗ[R] ∀ j, R ⧸ maximalIdeal R ^ d' j)
     {g : N →ₗ[R] M} (hg : Function.Injective g) (i : Fin s) :
     ∃ hi : (i : ℕ) < t, d i ≤ d' ⟨i, hi⟩ :=
-  Fin.exists_lt_and_le_of_forall_card_le hd hd' (card_filter_le_le_of_injective hpos fN fM hg) i
+  Fin.exists_lt_and_le_of_forall_card_le hd hd'
+    (Fintype.card_filter_le_le_add_of_forall_card_filter_lt_le_add (c := 0) hpos
+      (card_filter_lt_le_of_injective fN fM hg)) i
 
 /-- **Uniqueness of elementary divisors over a discrete valuation ring.** If the products
 `∏ i, R ⧸ 𝔪 ^ e i` and `∏ j, R ⧸ 𝔪 ^ e' j` are isomorphic, all exponents being positive and the
@@ -326,7 +341,7 @@ end TauCeti.IsDiscreteValuationRing
 
 namespace TauCeti.IsDiscreteValuationRing
 
-open Finset IsLocalRing _root_.Module _root_.Submodule
+open Finset _root_.IsLocalRing _root_.Module _root_.Submodule
 
 section Def
 
@@ -455,6 +470,29 @@ theorem exists_linearEquiv_pi_elementaryDivisors (hM : IsFiniteLength R M) :
   rw [elementaryDivisors_eq_of_linearEquiv g, eq_comm, Multiset.filter_eq_self]
   simp [he]
 
+/-- **The lengths of the truncations determine the type.** A module `M` of finite length is
+isomorphic to `∏ i, R ⧸ 𝔪 ^ e i` exactly when `M ⧸ 𝔪 ^ k M` has length `∑ i, min k (e i)` for every
+`k`. Zero exponents are allowed. -/
+theorem nonempty_linearEquiv_pi_quotient_pow_iff_forall_length_eq (hM : IsFiniteLength R M)
+    {ι : Type*} [Fintype ι] {e : ι → ℕ} :
+    Nonempty (M ≃ₗ[R] ∀ i, R ⧸ maximalIdeal R ^ e i) ↔
+      ∀ k, length R (M ⧸ (maximalIdeal R ^ k • ⊤ : Submodule R M)) = (∑ i, min k (e i) : ℕ) := by
+  refine ⟨fun ⟨f⟩ ↦ length_quotient_pow_maximalIdeal_smul_top f, fun h ↦ ?_⟩
+  -- Write both sides as products with positive exponents.
+  have : Subsingleton (R ⧸ maximalIdeal R ^ 0) := by simp
+  obtain ⟨n, d, -, ⟨f⟩⟩ := exists_linearEquiv_pi_elementaryDivisors hM
+  obtain ⟨m, d', hd', -, ⟨g⟩⟩ := LinearEquiv.exists_pi_pos R (fun k ↦ R ⧸ maximalIdeal R ^ k) d
+  obtain ⟨m', e', he', -, ⟨g'⟩⟩ := LinearEquiv.exists_pi_pos R (fun k ↦ R ⧸ maximalIdeal R ^ k) e
+  obtain ⟨σ, hσ⟩ := Fintype.exists_equiv_of_forall_sum_min_eq hd' he' fun k ↦ by
+    have h₁ := length_quotient_pow_maximalIdeal_smul_top (f.trans g) k
+    have h₂ := length_quotient_pow_maximalIdeal_smul_top g' k
+    rw [length_quotient_pow_maximalIdeal_smul_top (LinearEquiv.refl R _)] at h₂
+    rw [h] at h₁
+    exact_mod_cast h₁.symm.trans h₂
+  obtain rfl : d' = e' ∘ σ := funext hσ
+  exact ⟨f.trans <| g.trans <|
+    (LinearEquiv.piCongrLeft R (fun j ↦ R ⧸ maximalIdeal R ^ e' j) σ).trans g'.symm⟩
+
 /-- **The length of a module of finite length** is the sum of its elementary divisors. -/
 theorem length_eq_sum_elementaryDivisors (hM : IsFiniteLength R M) :
     length R M = (elementaryDivisors R M).sum := by
@@ -559,5 +597,159 @@ theorem forall_mem_elementaryDivisors_le_one_iff (hM : IsFiniteLength R M) :
       (a := 1) (b := e i)
   rw [pow_one] at h
   exact h.symm
+
+/-! ### Embeddings and quotients
+
+The graded counts `#{i | k < e i}` are the numbers of generators of the submodules `𝔪 ^ k M`, and
+they decide embeddability: a module `N` of finite length embeds in `M` exactly when, for every `k`,
+`𝔪 ^ k N` needs at most as many generators as `𝔪 ^ k M`. Since these counts can only drop along a
+surjection, every quotient of a module of finite length embeds in it. -/
+
+variable {N : Type*} [AddCommGroup N] [Module R N]
+
+/-- **The number of generators of `𝔪 ^ k M` for a module of type `e`.** If
+`M ≃ ∏ i, R ⧸ 𝔪 ^ e i`, then `𝔪 ^ k M` needs exactly `#{i | k < e i}` generators. -/
+theorem spanFinrank_pow_maximalIdeal_smul_top {ι : Type*} [Fintype ι] {e : ι → ℕ}
+    (f : M ≃ₗ[R] ∀ i, R ⧸ maximalIdeal R ^ e i) (k : ℕ) :
+    (maximalIdeal R ^ k • ⊤ : Submodule R M).spanFinrank = #{i | k < e i} := by
+  have : Module.Finite R M := Module.Finite.equiv f.symm
+  rw [IsLocalRing.spanFinrank_eq_finrank_quotient _ (IsNoetherian.noetherian _),
+    finrank_pow_maximalIdeal_smul_top_quotient_smul_top f k]
+
+/-- The submodule `𝔪 ^ k (R ⧸ 𝔪 ^ a)` is cyclic, and it is nonzero exactly when `k < a`. -/
+theorem spanFinrank_pow_maximalIdeal_smul_top_quotient (a k : ℕ) :
+    (maximalIdeal R ^ k • ⊤ : Submodule R (R ⧸ maximalIdeal R ^ a)).spanFinrank =
+      if k < a then 1 else 0 := by
+  rw [spanFinrank_pow_maximalIdeal_smul_top (e := fun _ : Unit ↦ a)
+    (LinearEquiv.funUnique Unit R _).symm k]
+  split_ifs <;> simp [*]
+
+/-- **The number of generators of `𝔪 ^ k` of a product** of modules of finite length is the sum
+of the numbers for the factors. -/
+theorem spanFinrank_pow_maximalIdeal_smul_top_prod (hM : IsFiniteLength R M)
+    (hN : IsFiniteLength R N) (k : ℕ) :
+    (maximalIdeal R ^ k • ⊤ : Submodule R (M × N)).spanFinrank =
+      (maximalIdeal R ^ k • ⊤ : Submodule R M).spanFinrank +
+        (maximalIdeal R ^ k • ⊤ : Submodule R N).spanFinrank := by
+  obtain ⟨n, e, -, ⟨fM⟩⟩ := exists_linearEquiv_pi_elementaryDivisors hM
+  obtain ⟨m, e', -, ⟨fN⟩⟩ := exists_linearEquiv_pi_elementaryDivisors hN
+  rw [spanFinrank_pow_maximalIdeal_smul_top (e := Sum.elim e e') ((fM.prodCongr fN).trans
+      (LinearEquiv.sumPiEquivProdPi R _ _ fun s ↦ R ⧸ maximalIdeal R ^ Sum.elim e e' s).symm),
+    spanFinrank_pow_maximalIdeal_smul_top fM, spanFinrank_pow_maximalIdeal_smul_top fN]
+  simp only [Finset.card_filter, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr]
+  -- the two sides differ only in the decidability instances of `k < Sum.elim e e' s`
+  rfl
+
+/-- **The number of generators of `𝔪 ^ k` grows along injections.** If `N` embeds in a module
+`M` of finite length, then for every `k`, `𝔪 ^ k N` needs at most as many generators as
+`𝔪 ^ k M`. -/
+theorem spanFinrank_pow_maximalIdeal_smul_top_le_of_injective {g : N →ₗ[R] M}
+    (hg : Function.Injective g) (hM : IsFiniteLength R M) (k : ℕ) :
+    (maximalIdeal R ^ k • ⊤ : Submodule R N).spanFinrank ≤
+      (maximalIdeal R ^ k • ⊤ : Submodule R M).spanFinrank := by
+  obtain ⟨n, e, -, ⟨fN⟩⟩ := exists_linearEquiv_pi_elementaryDivisors (hM.of_injective hg)
+  obtain ⟨m, e', -, ⟨fM⟩⟩ := exists_linearEquiv_pi_elementaryDivisors hM
+  rw [spanFinrank_pow_maximalIdeal_smul_top fN, spanFinrank_pow_maximalIdeal_smul_top fM]
+  exact card_filter_lt_le_of_injective fN fM hg k
+
+/-- **The number of generators grows along injections.** Over a discrete valuation ring, a module
+embedding in a module `M` of finite length needs at most as many generators as `M`. -/
+theorem spanFinrank_top_le_of_injective {g : N →ₗ[R] M} (hg : Function.Injective g)
+    (hM : IsFiniteLength R M) :
+    (⊤ : Submodule R N).spanFinrank ≤ (⊤ : Submodule R M).spanFinrank := by
+  simpa only [pow_zero, Ideal.one_eq_top, top_smul] using
+    spanFinrank_pow_maximalIdeal_smul_top_le_of_injective hg hM 0
+
+/-- **Generators of `𝔪 ^ k` along a linear map.** For a linear map `f : M → N` between modules
+of finite length, `𝔪 ^ k M` needs at most as many generators as `𝔪 ^ k N` and the kernel of `f`
+together. -/
+theorem spanFinrank_pow_maximalIdeal_smul_top_le_add_spanFinrank_ker (f : M →ₗ[R] N)
+    (hM : IsFiniteLength R M) (hN : IsFiniteLength R N) (k : ℕ) :
+    (maximalIdeal R ^ k • ⊤ : Submodule R M).spanFinrank ≤
+      (maximalIdeal R ^ k • ⊤ : Submodule R N).spanFinrank + (LinearMap.ker f).spanFinrank := by
+  have : IsNoetherian R M := ((isFiniteLength_iff_isNoetherian_isArtinian).1 hM).1
+  set q := (maximalIdeal R ^ k • ⊤ : Submodule R M)
+  refine (spanFinrank_le_spanFinrank_map_add_spanFinrank_inf_ker f
+    (IsNoetherian.noetherian _)).trans (add_le_add ?_ ?_)
+  · -- the image of `𝔪 ^ k M` is `𝔪 ^ k` of the range of `f`, which embeds in `N`
+    have h : q.map f = (maximalIdeal R ^ k • ⊤ : Submodule R (LinearMap.range f)).map
+        (LinearMap.range f).subtype := by
+      rw [map_smul'', map_smul'', Submodule.map_top, map_subtype_top]
+    rw [h, spanFinrank_map_eq_of_injective _ (LinearMap.range f).injective_subtype]
+    exact spanFinrank_pow_maximalIdeal_smul_top_le_of_injective
+      (LinearMap.range f).injective_subtype hN k
+  · -- `q ⊓ ker f` is a submodule of `ker f`, which has finite length
+    have h := spanFinrank_top_le_of_injective
+      (Submodule.inclusion_injective (inf_le_right : q ⊓ LinearMap.ker f ≤ LinearMap.ker f))
+      (hM.of_injective (LinearMap.ker f).injective_subtype)
+    rwa [spanFinrank_top, spanFinrank_top] at h
+
+/-- **Cyclic modules embed along their exponents.** For `a ≤ b`, the module `R ⧸ 𝔪 ^ a` embeds in
+`R ⧸ 𝔪 ^ b`, by multiplication by `ϖ ^ (b - a)` for a uniformizer `ϖ`. -/
+theorem exists_injective_quotient_pow_of_le {a b : ℕ} (hab : a ≤ b) :
+    ∃ g : (R ⧸ maximalIdeal R ^ a) →ₗ[R] R ⧸ maximalIdeal R ^ b, Function.Injective g := by
+  obtain ⟨ϖ, hϖ⟩ := _root_.IsDiscreteValuationRing.exists_irreducible R
+  -- `𝔪 ^ a` is the colon ideal `(𝔪 ^ b : ϖ ^ (b - a))`, the domain of multiplication by
+  -- `ϖ ^ (b - a)` into `R ⧸ 𝔪 ^ b`
+  rw [← TauCeti.IsLocalRing.maximalIdeal_pow_colon_pow hϖ.maximalIdeal_eq hab
+    (pow_ne_zero _ hϖ.ne_zero)]
+  exact ⟨TauCeti.ColonQuotient.mulColon R _ _, TauCeti.ColonQuotient.mulColon_injective R _ _⟩
+
+/-- **Dominated products embed.** If an injection `σ` of index types satisfies `e i ≤ e' (σ i)`,
+then `∏ i, R ⧸ 𝔪 ^ e i` embeds in `∏ j, R ⧸ 𝔪 ^ e' j`, each factor going into the factor of index
+`σ i`. This is the converse of `exists_injective_forall_le_of_injective`. -/
+theorem exists_injective_pi_quotient_pow {ι κ : Type*} [Finite ι] {e : ι → ℕ} {e' : κ → ℕ}
+    {σ : ι → κ} (hσ : Function.Injective σ) (he : ∀ i, e i ≤ e' (σ i)) :
+    ∃ g : (∀ i, R ⧸ maximalIdeal R ^ e i) →ₗ[R] ∀ j, R ⧸ maximalIdeal R ^ e' j,
+      Function.Injective g := by
+  classical
+  let := Fintype.ofFinite ι
+  choose g hg using fun i ↦ exists_injective_quotient_pow_of_le (R := R) (he i)
+  refine ⟨∑ i, (LinearMap.single R (fun j ↦ R ⧸ maximalIdeal R ^ e' j) (σ i)).comp
+    ((g i).comp (LinearMap.proj i)), ?_⟩
+  rw [← LinearMap.ker_eq_bot, eq_bot_iff]
+  intro x hx
+  rw [LinearMap.mem_ker] at hx
+  rw [mem_bot]
+  funext i
+  -- the component of index `σ i` of the image is `g i (x i)`
+  have hi := congr_fun hx (σ i)
+  rw [LinearMap.sum_apply, Finset.sum_apply, Finset.sum_eq_single i] at hi
+  · simpa using hg i (by simpa using hi)
+  · intro i' _ hi'
+    simp [Pi.single_eq_of_ne (hσ.ne hi').symm]
+  · simp
+
+/-- **Embeddings of modules of finite length.** Over a discrete valuation ring, a module `N` of
+finite length embeds in a module `M` of finite length exactly when, for every `k`, the submodule
+`𝔪 ^ k N` needs at most as many generators as `𝔪 ^ k M`. -/
+theorem exists_injective_iff_forall_spanFinrank_le (hN : IsFiniteLength R N)
+    (hM : IsFiniteLength R M) :
+    (∃ g : N →ₗ[R] M, Function.Injective g) ↔
+      ∀ k, (maximalIdeal R ^ k • ⊤ : Submodule R N).spanFinrank ≤
+        (maximalIdeal R ^ k • ⊤ : Submodule R M).spanFinrank := by
+  refine ⟨fun ⟨g, hg⟩ k ↦ spanFinrank_pow_maximalIdeal_smul_top_le_of_injective hg hM k,
+    fun h ↦ ?_⟩
+  obtain ⟨n, e, he, ⟨fN⟩⟩ := exists_linearEquiv_pi_elementaryDivisors hN
+  obtain ⟨m, e', -, ⟨fM⟩⟩ := exists_linearEquiv_pi_elementaryDivisors hM
+  have hpos (i : Fin n) : 0 < e i :=
+    pos_of_mem_elementaryDivisors (he ▸ Multiset.mem_map_of_mem e (Finset.mem_univ_val i))
+  simp only [spanFinrank_pow_maximalIdeal_smul_top fN, spanFinrank_pow_maximalIdeal_smul_top fM]
+    at h
+  obtain ⟨σ, hσ, hle⟩ := (Fintype.exists_injective_forall_le_iff_forall_card_le e e').2
+    (Fintype.card_filter_le_le_add_of_forall_card_filter_lt_le_add (e' := e') (c := 0) hpos h)
+  obtain ⟨g, hg⟩ := exists_injective_pi_quotient_pow (R := R) hσ hle
+  exact ⟨fM.symm.toLinearMap ∘ₗ g ∘ₗ fN.toLinearMap, fM.symm.injective.comp (hg.comp fN.injective)⟩
+
+/-- **Quotients embed.** Over a discrete valuation ring, every quotient `N` of a module `M` of
+finite length embeds in `M`. -/
+theorem exists_injective_of_surjective {f : M →ₗ[R] N} (hf : Function.Surjective f)
+    (hM : IsFiniteLength R M) : ∃ g : N →ₗ[R] M, Function.Injective g := by
+  have : IsNoetherian R M := ((isFiniteLength_iff_isNoetherian_isArtinian).1 hM).1
+  refine (exists_injective_iff_forall_spanFinrank_le (R := R) (hM.of_surjective hf) hM).2
+    fun k ↦ ?_
+  -- `𝔪 ^ k N` is the image of `𝔪 ^ k M`
+  rw [← LinearMap.range_eq_top.2 hf, LinearMap.range_eq_map, ← map_smul'']
+  exact spanFinrank_map_le_of_fg f (IsNoetherian.noetherian _)
 
 end TauCeti.IsDiscreteValuationRing

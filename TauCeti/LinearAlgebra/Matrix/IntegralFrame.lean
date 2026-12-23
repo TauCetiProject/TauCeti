@@ -9,6 +9,7 @@ public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Mathlib.Algebra.Ring.Subring.Basic
 public import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import TauCeti.LinearAlgebra.Matrix.Determinant.Block.FixedColumns
 import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
@@ -24,6 +25,8 @@ and `K^∨, I^∨, L^∨` such that `P = (K | I | L)` and `Q = (K^∨; I^∨; L^
 
 * `TauCeti.IntegralFrame O m n p`: integral frames over `O`.
 * `TauCeti.IntegralFrame.stdDatum`: the standard datum `x ↦ G(x (K | I))` on integral `x`.
+* `TauCeti.IntegralFrame.toGL`: the matrix `P = (K | I | L)` as an element of `GL_κ(O)`, its rows
+  and columns read through identifications of `κ` with `m` and with `p ⊕ (n ⊕ p)`.
 
 ## Main results
 
@@ -35,6 +38,10 @@ and `K^∨, I^∨, L^∨` such that `P = (K | I | L)` and `Q = (K^∨; I^∨; L^
 * `TauCeti.IntegralFrame.det_fromRows_dualL_mul_det`, `TauCeti.IntegralFrame.exists_unit_eq_det`:
   over a commutative ring, `det (L^∨; x) det (L | K | I) = det (x (K | I))`, and `det (L | K | I)`
   is a unit of `O`.
+* `TauCeti.IntegralFrame.toGL_map_mulVec`: `toGL` acts on a vector `u` as `P` on `u` read in the
+  coordinates `p ⊕ (n ⊕ p)`.
+* `TauCeti.IntegralFrame.inv_coe_toGL_apply`: over a commutative ring, the entries of the matrix
+  inverse of `toGL` are those of `Q`.
 
 ## Attribution
 
@@ -43,6 +50,13 @@ and `K^∨, I^∨, L^∨` such that `P = (K | I | L)` and `Q = (K^∨; I^∨; L^
 `src/Lib/Weil/TameGaussSum.lean` and `src/Lib/Weil/MixedModel/Slices.lean` of `grh-lean`
 (https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026 Anthropic,
 PBC). Here `O` is any subring of any ring, and `G` takes values in any type with a zero.
+
+`TauCeti.IntegralFrame.toGL` takes the role of `New.Exchange.frameMatrix` and
+`New.Exchange.isPrimitiveMatrix_frameMatrix` in `src/Lib/SiegelWeil/Tower/LineGaussSums.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+descended from `grh-lean`), where the frame of one splitting along a line is turned into an
+integral matrix with an integral inverse; here the frame becomes an invertible matrix over `O`
+once its columns are identified with its rows.
 -/
 
 public section
@@ -170,6 +184,54 @@ theorem stdDatum_blocks {V : Type*} [Zero V] (G : Matrix a (p ⊕ n) F → V) (k
   simp only [A.mem_iff_blocks]
   simp [Matrix.add_mul, Matrix.mul_assoc]
 
+section GeneralLinearGroup
+
+variable {κ : Type*} [Fintype κ] [DecidableEq κ]
+
+/-- The matrix `P = (K | I | L)` of an integral frame as an invertible matrix over `O`, with its
+rows read through `f : κ ≃ m` and its columns through `e : κ ≃ p ⊕ (n ⊕ p)`. Its inverse is
+`Q = (K^∨; I^∨; L^∨)`, read in the same way. -/
+def toGL (f : κ ≃ m) (e : κ ≃ p ⊕ (n ⊕ p)) : GL κ O where
+  val := of fun i j ↦ ⟨fromCols A.K (fromCols A.I A.L) (f i) (e j), A.mem_P _ _⟩
+  inv := of fun i j ↦ ⟨fromRows A.dualK (fromRows A.dualI A.dualL) (e i) (f j), A.mem_Q _ _⟩
+  val_inv := by
+    ext i j
+    have h := congrFun (congrFun A.P_mul_Q (f i)) (f j)
+    rw [Matrix.mul_apply, ← e.sum_comp] at h
+    simpa [Matrix.mul_apply, Matrix.one_apply, f.apply_eq_iff_eq, apply_ite,
+      -Fintype.sum_sum_type] using h
+  inv_val := by
+    ext i j
+    have h := congrFun (congrFun A.Q_mul_P (e i)) (e j)
+    rw [Matrix.mul_apply, ← f.sum_comp] at h
+    simpa [Matrix.mul_apply, Matrix.one_apply, e.apply_eq_iff_eq, apply_ite,
+      -Fintype.sum_sum_type] using h
+
+/-- The entries of `toGL` are those of `P = (K | I | L)`, with rows read through `f` and columns
+through `e`. -/
+@[simp]
+theorem coe_toGL_apply (f : κ ≃ m) (e : κ ≃ p ⊕ (n ⊕ p)) (i j : κ) :
+    ((A.toGL f e : Matrix κ κ O) i j : F) = fromCols A.K (fromCols A.I A.L) (f i) (e j) :=
+  (rfl)
+
+/-- The entries of the inverse of `toGL` are those of `Q = (K^∨; I^∨; L^∨)`, with rows read
+through `e` and columns through `f`. -/
+@[simp]
+theorem coe_inv_toGL_apply (f : κ ≃ m) (e : κ ≃ p ⊕ (n ⊕ p)) (i j : κ) :
+    ((↑(A.toGL f e)⁻¹ : Matrix κ κ O) i j : F) =
+      fromRows A.dualK (fromRows A.dualI A.dualL) (e i) (f j) :=
+  (rfl)
+
+/-- `toGL` acts on a vector `u` as `P = (K | I | L)` on `u` read in the coordinates `e`:
+`(V u)_i = (P (u ∘ e⁻¹))_{f i}`. -/
+theorem toGL_map_mulVec (f : κ ≃ m) (e : κ ≃ p ⊕ (n ⊕ p)) (u : κ → F) (i : κ) :
+    ((A.toGL f e : Matrix κ κ O).map O.subtype *ᵥ u) i =
+      (fromCols A.K (fromCols A.I A.L) *ᵥ (u ∘ e.symm)) (f i) := by
+  simp only [mulVec, dotProduct, map_apply, Subring.coe_subtype, coe_toGL_apply]
+  exact (e.symm.sum_comp _).symm.trans (by simp)
+
+end GeneralLinearGroup
+
 section Det
 
 variable {R : Type*} [CommRing R] {O : Subring R} {n p a : Type*} [Fintype n] [DecidableEq n]
@@ -211,6 +273,17 @@ theorem exists_unit_eq_det (A : IntegralFrame O (p ⊕ a) n p) (e : a ≃ p ⊕ 
   refine ⟨(isUnit_det_of_right_inverse hPQ).unit, ?_⟩
   rw [IsUnit.unit_spec, ← hP]
   exact RingHom.map_det O.subtype P
+
+/-- Over a commutative ring, the entries of the inverse of the matrix of `toGL` are those of
+`Q = (K^∨; I^∨; L^∨)`, with rows read through `e` and columns through `f`. This is the form that
+`simp` reaches, `Matrix.coe_units_inv` turning the inverse in `GL_κ(O)` into the matrix inverse. -/
+@[simp]
+theorem inv_coe_toGL_apply {m κ : Type*} [Fintype m] [DecidableEq m] [Fintype κ] [DecidableEq κ]
+    (A : IntegralFrame O m n p) (f : κ ≃ m) (e : κ ≃ p ⊕ (n ⊕ p)) (i j : κ) :
+    (((A.toGL f e : Matrix κ κ O)⁻¹ i j : O) : R) =
+      fromRows A.dualK (fromRows A.dualI A.dualL) (e i) (f j) := by
+  rw [← Matrix.coe_units_inv]
+  exact A.coe_inv_toGL_apply f e i j
 
 end Det
 
