@@ -9,14 +9,15 @@ public import Mathlib.RingTheory.AdicCompletion.Algebra
 public import TauCeti.AlgebraicGeometry.FormalScheme.Spf.CompletedAtPrime.Stalk
 public import TauCeti.AlgebraicGeometry.FormalScheme.Spf.Stalk
 
+import TauCeti.AlgebraicGeometry.FormalScheme.Spf.Morphism.Stalk
 import TauCeti.RingTheory.AdicCompletion.Algebra
-import TauCeti.RingTheory.Flat.FaithfullyFlat.Quotient
+import TauCeti.RingTheory.Ideal.Quotient.Operations
 import TauCeti.RingTheory.Ideal.Quotient.QuotientMap
 
 /-!
 # The localisation, the stalk and the completed localisation share their completion
 
-Let `A` be a noetherian adic ring with ideal of definition `I`, and `p` a point of `Spf A`, an open
+Let `A` be an adic ring with ideal of definition `I`, and `p` a point of `Spf A`, an open
 prime `𝔭 ⊇ I`. The canonical local homomorphisms
 `A_𝔭 → 𝒪_{Spf A, p} → Â_𝔭 = lim_n (A ⧸ Iⁿ)_𝔭`
 (`TauCeti.FormalScheme.Spf.localizationToStalk`, `TauCeti.FormalScheme.Spf.stalkToCompletedAtPrime`)
@@ -28,10 +29,9 @@ the localisation `(A ⧸ Iⁿ)_𝔭`; that identification is not formalised here
 
 * For the composite `A_𝔭 → Â_𝔭` this is a property of adic completions along a finitely generated
   ideal (`AdicCompletion.quotientMap_algebraMap_bijective_of_pow_le`).
-* The map `𝒪_{Spf A, p} → Â_𝔭` is faithfully flat
-  (`TauCeti.FormalScheme.Spf.faithfullyFlat_stalkToCompletedAtPrime`), so it is injective modulo
-  every extended ideal; as the composite is surjective modulo `Iⁿ`, so is it. Then both factors are
-  bijective (`RingHom.FaithfullyFlat.quotientMap_bijective_of_comp`). Every ideal of the stalk
+* The map `A_𝔭 → 𝒪_{Spf A, p}` is surjective modulo `Iⁿ`: an element of the stalk is the germ of an
+  element of some `A_{f}`, which is congruent modulo `Iⁿ` to an element of `A_f`. So both factors
+  are bijective (`Ideal.quotientMap_bijective_of_comp_of_surjective`). Every ideal of the stalk
   containing a power of `I` is extended from `A_𝔭`, because the stalk is `A_𝔭` modulo `Iⁿ`.
 
 Since `I ⊆ 𝔭` and the maximal ideal of each ring generates the maximal ideal of the next, the
@@ -67,7 +67,7 @@ public section
 
 universe u
 
-open IsLocalRing
+open CategoryTheory IsLocalRing Opposite
 
 namespace TauCeti.FormalScheme.Spf
 
@@ -99,7 +99,37 @@ theorem stalkToCompletedAtPrime_localizationToStalk
     stalkToCompletedAtPrime p (localizationToStalk p x) = algebraMap _ (CompletedAtPrime p) x :=
   RingHom.congr_fun (stalkToCompletedAtPrime_comp_localizationToStalk p) x
 
-variable [IsNoetherianRing A]
+/-- Every element of the stalk `𝒪_{Spf A, p}` is congruent modulo `Iⁿ` to the image of an element
+of `A_𝔭`: it is the germ of an element of some `A_{f}`, and `A_f` is dense in `A_{f}`. -/
+private theorem exists_sub_localizationToStalk_mem (n : ℕ) (s : (Spf A).presheaf.stalk p) :
+    ∃ z, s - localizationToStalk p z ∈ ((IsAdicRing.ideal A).map
+      (algebraMap A (Localization.AtPrime (p : PrimeSpectrum A).asIdeal)) ^ n).map
+        (localizationToStalk p) := by
+  obtain ⟨f, hf, x, rfl⟩ := exists_germ_eq p s
+  let γ : CompletedAway A f →+* (Spf A).presheaf.stalk p := germAway p ⟨f, hf⟩
+  have hγ := germAway_comp_algebraMap p ⟨f, hf⟩
+  have hγ' (a : A) : γ (algebraMap A _ a) = localizationToStalk p (algebraMap A _ a) :=
+    RingHom.congr_fun hγ a
+  -- approximate `x` by `y = a / f ^ k` in `A_f`
+  obtain ⟨y, hy⟩ := Ideal.exists_sub_mem_of_surjective_quotient_mk_comp
+    ((CompletedAway.quotientMap_algebraMap_bijective_of_pow_le
+      (le_refl ((IsAdicRing.ideal A).map (algebraMap A (Localization.Away f)) ^ n))).2.comp
+        Ideal.Quotient.mk_surjective) x
+  obtain ⟨⟨a, ⟨_, k, rfl⟩⟩, ha⟩ := IsLocalization.surj (Submonoid.powers f) y
+  obtain ⟨u, hu⟩ := (IsLocalization.map_units (Localization.AtPrime (p : PrimeSpectrum A).asIdeal)
+    (⟨f ^ k, (p : PrimeSpectrum A).asIdeal.primeCompl.pow_mem hf k⟩ :
+      (p : PrimeSpectrum A).asIdeal.primeCompl)).exists_right_inv
+  have hy' : γ (algebraMap _ _ y) = localizationToStalk p (algebraMap A _ a * u) := by
+    have h1 := congrArg (γ.comp (algebraMap (Localization.Away f) (CompletedAway A f))) ha
+    have h2 := congrArg (localizationToStalk p) hu
+    simp only [RingHom.comp_apply, map_mul, map_one, ← IsScalarTower.algebraMap_apply, hγ']
+      at h1 h2 ⊢
+    linear_combination (localizationToStalk p u) * h1 - γ (algebraMap _ _ y) * h2
+  refine ⟨algebraMap A _ a * u, ?_⟩
+  have h := Ideal.mem_map_of_mem γ hy
+  rw [map_sub, hy', ← Ideal.map_pow, Ideal.map_map, Ideal.map_map, RingHom.comp_assoc,
+    ← IsScalarTower.algebraMap_eq, hγ, ← Ideal.map_map, Ideal.map_pow] at h
+  exact h
 
 /-- Both `A_𝔭 → 𝒪_{Spf A, p}` and `𝒪_{Spf A, p} → Â_𝔭` are bijective modulo an ideal `𝔞` of `A_𝔭`
 containing a power of `I`, and its extensions. -/
@@ -111,19 +141,18 @@ private theorem bijective_quotientMap_localizationToStalk_and_stalkToCompletedAt
         Ideal.le_comap_map) ∧
       Function.Bijective (Ideal.quotientMap ((𝔞.map (localizationToStalk p)).map
         (stalkToCompletedAtPrime p)) (stalkToCompletedAtPrime p) Ideal.le_comap_map) := by
-  refine (faithfullyFlat_stalkToCompletedAtPrime p).quotientMap_bijective_of_comp ?_
-  -- the composite is the canonical map of `A_𝔭` into its completion along `I A_𝔭`
-  have := AdicCompletion.quotientMap_algebraMap_bijective_of_pow_le
-    (IsNoetherian.noetherian _) h
-  have key (φ : Localization.AtPrime (p : PrimeSpectrum A).asIdeal →+* CompletedAtPrime p)
-      (hφ : φ = algebraMap _ _) :
-      Function.Bijective (Ideal.quotientMap (𝔞.map φ) φ Ideal.le_comap_map) := by
-    subst hφ
-    exact this
-  exact key _ (stalkToCompletedAtPrime_comp_localizationToStalk p)
+  refine Ideal.quotientMap_bijective_of_comp_of_surjective ?_ fun x ↦ ?_
+  · -- the composite is the canonical map of `A_𝔭` into its completion along `I A_𝔭`
+    exact Ideal.quotientMap_bijective_congr
+      (stalkToCompletedAtPrime_comp_localizationToStalk p).symm
+      (AdicCompletion.quotientMap_algebraMap_bijective_of_pow_le
+        ((IsAdicRing.ideal_spec A).1.map _) h)
+  · obtain ⟨s, rfl⟩ := Ideal.Quotient.mk_surjective x
+    obtain ⟨z, hz⟩ := exists_sub_localizationToStalk_mem p n s
+    exact ⟨Ideal.Quotient.mk _ z, (Ideal.Quotient.eq.mpr (Ideal.map_mono h hz)).symm⟩
 
-/-- **The localisation and the stalk agree modulo `Iⁿ`.** For a noetherian adic ring `A` and an
-ideal `𝔞` of `A_𝔭` containing a power of `I A_𝔭`, for instance `Iⁿ A_𝔭` or a power of the maximal
+/-- **The localisation and the stalk agree modulo `Iⁿ`.** For an adic ring `A` and an ideal
+`𝔞` of `A_𝔭` containing a power of `I A_𝔭`, for instance `Iⁿ A_𝔭` or a power of the maximal
 ideal, the map `A_𝔭 ⧸ 𝔞 → 𝒪_{Spf A, p} ⧸ 𝔞 𝒪_{Spf A, p}` induced by `A_𝔭 → 𝒪_{Spf A, p}` is
 bijective. -/
 theorem quotientMap_localizationToStalk_bijective
@@ -134,8 +163,8 @@ theorem quotientMap_localizationToStalk_bijective
       Ideal.le_comap_map) :=
   (bijective_quotientMap_localizationToStalk_and_stalkToCompletedAtPrime p h).1
 
-/-- **The stalk and the completed localisation agree modulo `Iⁿ`.** For a noetherian adic ring `A`
-and an ideal `𝔟` of the stalk `𝒪_{Spf A, p}` containing a power of `I 𝒪_{Spf A, p}`, for instance
+/-- **The stalk and the completed localisation agree modulo `Iⁿ`.** For an adic ring `A` and
+an ideal `𝔟` of the stalk `𝒪_{Spf A, p}` containing a power of `I 𝒪_{Spf A, p}`, for instance
 `Iⁿ 𝒪_{Spf A, p}` or a power of the maximal ideal, the map `𝒪_{Spf A, p} ⧸ 𝔟 → Â_𝔭 ⧸ 𝔟 Â_𝔭`
 induced by `𝒪_{Spf A, p} → Â_𝔭` is bijective. -/
 theorem quotientMap_stalkToCompletedAtPrime_bijective {𝔟 : Ideal ((Spf A).presheaf.stalk p)}

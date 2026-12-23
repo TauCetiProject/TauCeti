@@ -75,6 +75,8 @@ topology, not on the chosen ideal of definition.
 * `TauCeti.AdicRing.CompletedAway.existsUnique_lift`: the universal property of `A_{f}`.
 * `TauCeti.AdicRing.CompletedAway.isNoetherianRing`, `TauCeti.AdicRing.CompletedAway.flat`: for
   noetherian `A`, the ring `A_{f}` is noetherian and flat over `A`.
+* `TauCeti.AdicRing.CompletedAway.quotientMap_algebraMap_bijective_of_pow_le`: the map
+  `A_f → A_{f}` is bijective modulo every ideal of `A_f` containing a power of `I`.
 * `TauCeti.AdicRing.CompletedAway.quotientPowEquiv_algebraMap`: the isomorphism
   `quotientPowEquiv` is induced by the reduction `A_f → (A ⧸ I ^ n)_f`.
 * `TauCeti.AdicRing.CompletedAway.quotient_algHom_subsingleton`: there is at most one
@@ -86,6 +88,8 @@ topology, not on the chosen ideal of definition.
   `A`-algebra `B` along an ideal containing `I B`; no continuity is required.
 * `TauCeti.AdicRing.CompletedAway.isUnit_algebraMap_iff`: `f` is a unit in `A_{g}` if and only if
   `g` lies in the radical of `f A + I`.
+* `TauCeti.AdicRing.CompletedAway.bijective_algebraMap_of_isUnit`: `A → A_{f}` is bijective if `f`
+  is a unit.
 * `TauCeti.AdicRing.CompletedAway.subsingleton_iff`: `A_{f}` is the zero ring if and only if `f`
   is nilpotent modulo `I`.
 * `TauCeti.AdicRing.CompletedAway.restrict_unique`, `TauCeti.AdicRing.CompletedAway.restrict_self`,
@@ -334,6 +338,15 @@ instance flat [IsNoetherianRing A] : Module.Flat A (CompletedAway A f) :=
 
 section Quotient
 
+variable {A f} in
+/-- The localisation `A_f` and its completion `A_{f}` agree modulo every ideal `K` of `A_f`
+containing a power of the ideal of definition: the map `A_f ⧸ K → A_{f} ⧸ K A_{f}` is bijective. -/
+theorem quotientMap_algebraMap_bijective_of_pow_le {K : Ideal (Localization.Away f)} {n : ℕ}
+    (hK : (IsAdicRing.ideal A).map (algebraMap A (Localization.Away f)) ^ n ≤ K) :
+    Function.Bijective (Ideal.quotientMap (K.map (algebraMap _ (CompletedAway A f)))
+      (algebraMap (Localization.Away f) (CompletedAway A f)) Ideal.le_comap_map) :=
+  AdicCompletion.quotientMap_algebraMap_bijective_of_pow_le (fg_map A f) hK
+
 /-- Modulo `I ^ n`, the completed localisation is the ordinary localisation:
 `A_{f} ⧸ I ^ n A_{f}` is isomorphic as an `A`-algebra to the localisation of `A ⧸ I ^ n` away from
 the image of `f` (EGA I, Ch. 0, 7.6.2 and 7.6.15). -/
@@ -488,6 +501,20 @@ theorem subsingleton_iff :
     Subsingleton (CompletedAway A f) ↔ f ∈ (IsAdicRing.ideal A).radical := by
   rw [← subsingleton_iff_zero_eq_one, ← isUnit_zero_iff, ← map_zero (algebraMap A _),
     isUnit_algebraMap_iff, Ideal.span_singleton_eq_bot.mpr rfl, bot_sup_eq]
+
+/-- If `f` is a unit of `A`, then the completed localisation `A_{f}` is `A`: the canonical map
+`A → A_{f}` is bijective. In particular this holds for `f = 1`. -/
+theorem bijective_algebraMap_of_isUnit (hf : IsUnit f) :
+    Function.Bijective (algebraMap A (CompletedAway A f)) := by
+  let : UniformSpace A := IsTopologicalAddGroup.rightUniformSpace A
+  have : IsUniformAddGroup A := isUniformAddGroup_of_addCommGroup
+  -- the inverse is the extension of the identity of `A` to `A_{f}`
+  let l : CompletedAway A f →+* A := lift (RingHom.id A) continuous_id hf
+  have hl (a : A) : l (algebraMap A _ a) = a := lift_algebraMap _ continuous_id hf a
+  have hr : (algebraMap A (CompletedAway A f)).comp l = RingHom.id _ :=
+    ringHom_ext A f ((continuous_algebraMap A f).comp (continuous_lift _ continuous_id hf))
+      continuous_id (RingHom.ext fun a ↦ congrArg (algebraMap A _) (hl a))
+  exact Function.bijective_iff_has_inverse.mpr ⟨l, hl, RingHom.congr_fun hr⟩
 
 /-- Two continuous `A`-algebra homomorphisms out of the completed localisation `A_{f}` into a
 Hausdorff topological `A`-algebra are equal. -/

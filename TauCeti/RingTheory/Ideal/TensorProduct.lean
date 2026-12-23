@@ -31,7 +31,8 @@ Contraction of a two-sided ideal to the coefficients commutes with flat scalar e
 (`Ideal.map_comap_algebraMap_eq_of_flat`). The base change of a nilpotent ideal to a commutative
 algebra consists of nilpotent elements (`Ideal.isNilpotent_of_mem_baseChange`).
 The extension of a module annihilator is contained in its annihilator after arbitrary
-scalar extension, without a flatness hypothesis. The coefficient algebra `S` need not be
+scalar extension, without a flatness hypothesis (`TauCeti.annihilator_map_le_baseChange`,
+`IsBaseChange.annihilator_map_le`). The coefficient algebra `S` need not be
 commutative; extended ideals are left ideals.
 
 For an ideal `I` and a module `M` over a commutative ring `R`, injectivity of `I ⊗ M → R ⊗ M` is
@@ -69,7 +70,9 @@ it suffices that the original inclusion `I → R` kills the tensor after tensori
 
 For an ideal `J` of `S` with `R → S ⧸ J` surjective, every element of `S ⊗[R] M` is `1 ⊗ m` modulo
 `J (S ⊗[R] M)` (`TensorProduct.exists_sub_one_tmul_mem_smul_top`). For an ideal `J` of `R`,
-`m ∈ J M` gives `1 ⊗ m ∈ (J S) (S ⊗[R] M)` (`TensorProduct.one_tmul_mem_map_smul_top`).
+`m ∈ J M` gives `1 ⊗ m ∈ (J S) (S ⊗[R] M)` (`TensorProduct.one_tmul_mem_map_smul_top`). The kernel
+of `S ⊗[R] M → S ⊗[R] (M ⧸ Jⁿ M)` is `(J S)ⁿ (S ⊗[R] M)`
+(`Submodule.lTensor_mkQ_pow_smul_top_eq_zero_iff`).
 
 For a flat ideal `I` of a commutative ring `R`, a reduced commutative `R`-algebra `S`, and `t : R`,
 if every element of `I` factors as `s * k` with `k ∈ I` and `s ∈ √(t)`, then `t` is regular on
@@ -278,7 +281,25 @@ theorem annihilator_map_le_baseChange :
 
 end Semiring
 
+/-- If `N` is the base change of an `R`-module `M` to `S`, then the extension of the annihilator of
+`M` to `S` annihilates `N`. -/
+theorem _root_.IsBaseChange.annihilator_map_le {R S M N : Type*} [CommSemiring R] [CommSemiring S]
+    [Algebra R S] [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N] [Module S N]
+    [IsScalarTower R S N] {l : M →ₗ[R] N} (hl : IsBaseChange S l) :
+    (Module.annihilator R M).map (algebraMap R S) ≤ Module.annihilator S N :=
+  annihilator_map_le_baseChange.trans hl.equiv.annihilator_eq.le
+
 end TauCeti
+
+/-- For an ideal `I` of `R`, a tensor in `S ⊗[R] M` vanishes in `S ⊗[R] (M ⧸ Iⁿ M)` if and only if
+it lies in `(I S)ⁿ (S ⊗[R] M)`. -/
+theorem Submodule.lTensor_mkQ_pow_smul_top_eq_zero_iff {R S M : Type*} [CommRing R] [CommRing S]
+    [Algebra R S] [AddCommGroup M] [Module R M] (I : Ideal R) (n : ℕ) (t : S ⊗[R] M) :
+    (I ^ n • ⊤ : Submodule R M).mkQ.lTensor S t = 0 ↔
+      t ∈ I.map (algebraMap R S) ^ n • (⊤ : Submodule S (S ⊗[R] M)) := by
+  rw [← Submodule.baseChange_pow_smul_top, ← LinearMap.baseChange_eq_lTensor (A := S),
+    ← LinearMap.mem_ker, LinearMap.ker_baseChange_of_surjective S _ (Submodule.mkQ_surjective _),
+    Submodule.ker_mkQ]
 
 namespace Ideal
 

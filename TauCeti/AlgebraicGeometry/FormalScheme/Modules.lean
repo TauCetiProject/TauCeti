@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Modules.Sheaf
+public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Germ
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.Basic
+public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.Flat
 public import TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.Basic
 public import TauCeti.AlgebraicGeometry.FormalScheme.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Quasicoherent.Biprod
@@ -59,6 +61,21 @@ images along morphisms of schemes are the same functors (`Modules.pushforward_of
   `TauCeti.SheafOfModules.pullbackObjUnitIso` applied to `toRingCatSheafHom f`.
 * `AlgebraicGeometry.Scheme.toFormalSchemeModulesEquiv`,
   `AlgebraicGeometry.Scheme.toFormalSchemeCohEquiv`: the comparison with modules on schemes.
+* `TauCeti.FormalScheme.Modules.sectionsFunctor X U`,
+  `TauCeti.FormalScheme.Modules.stalkFunctor X x`: the sections over an open `U` and the stalk at a
+  point `x`, as functors to modules over the commutative rings `Γ(U, 𝒪_X)` and `𝒪_{X,x}`. The germ
+  and restriction maps between them are `SheafOfModules.germ` and `SheafOfModules.res`.
+
+* `TauCeti.FormalScheme.Spf.basicOpenSectionsFunctor A f`: the sections over the basic open `D(f)`
+  of `Spf A`, as a functor to modules over the completed localisation `A_{f}`. The restriction maps
+  are semilinear (`TauCeti.FormalScheme.Spf.basicOpenRes`).
+
+## Main results
+
+* `TauCeti.FormalScheme.Modules.preservesFiniteLimits_pullback_of_flat`: inverse image along a
+  morphism with flat stalk maps preserves finite limits.
+* `TauCeti.FormalScheme.Modules.isFinitePresentation_pullback_obj_of_presentation`: the inverse
+  image of a module with a finite global presentation is coherent.
 
 ## References
 
@@ -135,6 +152,16 @@ theorem toRingCatSheafHom_hom_app (f : X ⟶ Y) (U : (Opens Y)ᵒᵖ) :
     (toRingCatSheafHom f).hom.app U = (forget₂ CommRingCat RingCat).map (f.hom.c.app U) :=
   (rfl)
 
+/-- The stalk maps of a morphism of formal schemes, viewed as a morphism of ringed spaces through
+`toRingCatSheafHom`, are the stalk maps of the underlying morphism of locally ringed spaces. -/
+@[simp]
+theorem ringStalkMap_toRingCatSheafHom (f : X ⟶ Y) (x : X.carrier) :
+    TauCeti.SheafOfModules.ringStalkMap (toRingCatSheafHom f) x = f.hom.stalkMap x := by
+  refine TopCat.Presheaf.stalk_hom_ext _ fun U hx ↦ ?_
+  ext r
+  rw [CommRingCat.comp_apply, CommRingCat.comp_apply, TauCeti.SheafOfModules.ringStalkMap_germ]
+  exact (LocallyRingedSpace.stalkMap_germ_apply f.hom U x hx r).symm
+
 /-- The pushforward of presheaves of modules along `𝒪_Y → f_* 𝒪_X` has a left adjoint. This is
 Mathlib's instance for pushforwards along a morphism `S ⟶ F.op ⋙ R` of presheaves of rings, which
 instance search does not find here because the target of `toRingCatSheafHom f` only unfolds to
@@ -146,7 +173,33 @@ instance isRightAdjoint_presheafPushforward (f : X ⟶ Y) :
 
 namespace Modules
 
-variable {M N : X.Modules}
+variable (X) in
+/-- The sections over an open `U` of a formal scheme `X`, as a functor from `𝒪_X`-modules to
+`Γ(U, 𝒪_X)`-modules. This is `SheafOfModules.openSectionsFunctor` for the structure sheaf. -/
+noncomputable abbrev sectionsFunctor (U : Opens X.toTopCat) :
+    X.Modules ⥤ ModuleCat.{u} (X.presheaf.obj (op U)) :=
+  SheafOfModules.openSectionsFunctor X.sheaf U
+
+variable (X) in
+/-- The stalk at a point `x` of a formal scheme `X`, as a functor from `𝒪_X`-modules to
+`𝒪_{X,x}`-modules. This is `SheafOfModules.stalkFunctor` for the structure sheaf. -/
+noncomputable abbrev stalkFunctor (x : X.toTopCat) :
+    X.Modules ⥤ ModuleCat.{u} (X.presheaf.stalk x) :=
+  SheafOfModules.stalkFunctor X.sheaf x
+
+/-- Taking sections over an open is additive. Instance search does not find this from the general
+statement, as it does not unfold `X.sheaf` to `X.presheaf`. -/
+instance additive_sectionsFunctor (U : Opens X.toTopCat) : (sectionsFunctor X U).Additive :=
+  SheafOfModules.additive_openSectionsFunctor X.sheaf U
+
+/-- Taking sections over an open is left exact. -/
+instance preservesFiniteLimits_sectionsFunctor (U : Opens X.toTopCat) :
+    PreservesFiniteLimits (sectionsFunctor X U) :=
+  SheafOfModules.preservesFiniteLimits_openSectionsFunctor X.sheaf U
+
+/-- Taking stalks at a point is additive. -/
+instance additive_stalkFunctor (x : X.toTopCat) : (stalkFunctor X x).Additive :=
+  SheafOfModules.additive_stalkFunctor X.sheaf x
 
 section Functorial
 
@@ -281,9 +334,105 @@ theorem pullbackObjUnitIso_hom :
     (pullbackObjUnitIso f).hom = SheafOfModules.pullbackObjUnitToUnit (toRingCatSheafHom f) :=
   (rfl)
 
+/-- **Flat inverse image is exact.** If the stalk maps `𝒪_{Y,f(x)} → 𝒪_{X,x}` of a morphism of
+formal schemes `f : X ⟶ Y` are flat, then the inverse image of `𝒪_Y`-modules along `f` preserves
+finite limits. It always preserves colimits, being a left adjoint. -/
+theorem preservesFiniteLimits_pullback_of_flat (hf : ∀ x, (f.hom.stalkMap x).hom.Flat) :
+    PreservesFiniteLimits (pullback f) :=
+  TauCeti.SheafOfModules.preservesFiniteLimits_pullback_of_flat _ fun x ↦ by
+    simpa using hf x
+
+/-- The inverse image of an `𝒪_Y`-module with a finite global presentation is coherent: the
+inverse image of the presentation is a finite global presentation. -/
+theorem isFinitePresentation_pullback_obj_of_presentation {M : Y.Modules} (P : M.Presentation)
+    [P.IsFinite] : ((pullback f).obj M).IsFinitePresentation :=
+  (P.map (pullback f) (pullbackObjUnitIso f).symm).isFinitePresentation
+
 end Functorial
 
 end Modules
+
+namespace Spf
+
+open AdicRing
+
+variable (A : Type u) [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsAdicRing A]
+
+/-- The sections over the basic open `D(f)` of `Spf A`, as a functor from `𝒪`-modules to modules
+over the completed localisation `A_{f}`, which is the ring of functions on `D(f)`
+(`TauCeti.FormalScheme.Spf.basicOpenSectionsIso`). -/
+@[expose] noncomputable def basicOpenSectionsFunctor (f : A) :
+    (ofSpf A).Modules ⥤ ModuleCat.{u} (CompletedAway A f) :=
+  Modules.sectionsFunctor (ofSpf A) (basicOpen f) ⋙ ModuleCat.restrictScalars
+    (basicOpenSectionsIso (IsAdicRing.ideal_spec A).2.1 (IsAdicRing.ideal_spec A).1 f).inv.hom
+
+variable {A}
+
+/-- An element `r` of `A_{f}` acts on the sections over `D(f)` as the function `r'` on `D(f)` which
+corresponds to it. -/
+theorem basicOpenSectionsFunctor_smul (F : (ofSpf A).Modules) {f : A} {r : CompletedAway A f}
+    {r' : (ofSpf A).presheaf.obj (op (basicOpen f))}
+    (h : (basicOpenSectionsIso (IsAdicRing.ideal_spec A).2.1 (IsAdicRing.ideal_spec A).1 f).inv r =
+      r') (s : (Modules.sectionsFunctor (ofSpf A) (basicOpen f)).obj F) :
+    r • (show (basicOpenSectionsFunctor A f).obj F from s) = r' • s := by
+  subst h
+  rfl
+
+/-- An element `a` of `A` acts on the sections over `D(f)` as the restriction to `D(f)` of the
+global function `a`. -/
+theorem basicOpenSectionsFunctor_algebraMap_smul (F : (ofSpf A).Modules) (f a : A)
+    (s : (Modules.sectionsFunctor (ofSpf A) (basicOpen f)).obj F) :
+    algebraMap A (CompletedAway A f) a • (show (basicOpenSectionsFunctor A f).obj F from s) =
+      ((ofSpf A).presheaf.map (homOfLE le_top).op ((topSectionsIso A).inv a) :
+        (ofSpf A).presheaf.obj (op (basicOpen f))) • s :=
+  basicOpenSectionsFunctor_smul F
+    (ConcreteCategory.congr_hom (algebraMap_comp_basicOpenSectionsIso_inv f) a) s
+
+/-- On sections over `D(f)`, `basicOpenSectionsFunctor` is given by the same maps as
+`TauCeti.FormalScheme.Modules.sectionsFunctor`. -/
+theorem basicOpenSectionsFunctor_map_apply {F G : (ofSpf A).Modules} (φ : F ⟶ G) (f : A)
+    (s : (basicOpenSectionsFunctor A f).obj F) :
+    (basicOpenSectionsFunctor A f).map φ s =
+      (Modules.sectionsFunctor (ofSpf A) (basicOpen f)).map φ s :=
+  (rfl)
+
+/-- Taking sections over a basic open is left exact. -/
+instance preservesFiniteLimits_basicOpenSectionsFunctor (f : A) :
+    PreservesFiniteLimits (basicOpenSectionsFunctor A f) :=
+  have : PreservesFiniteLimits (Modules.sectionsFunctor (ofSpf A) (basicOpen f)) :=
+    Modules.preservesFiniteLimits_sectionsFunctor _
+  have h {R S : Type u} [CommRing R] [CommRing S] (g : R →+* S)
+      (F : (ofSpf A).Modules ⥤ ModuleCat.{u} S) [PreservesFiniteLimits F] :
+      PreservesFiniteLimits (F ⋙ ModuleCat.restrictScalars.{u} g) := comp_preservesFiniteLimits _ _
+  h _ (Modules.sectionsFunctor (ofSpf A) (basicOpen f))
+
+/-- The restriction of the sections of an `𝒪`-module on `Spf A` from `D(f)` to `D(g) ⊆ D(f)`, as a
+semilinear map along the restriction map `A_{f} → A_{g}` of completed localisations. -/
+noncomputable def basicOpenRes (F : (ofSpf A).Modules) {f g : A} (h : basicOpen g ≤ basicOpen f) :
+    (basicOpenSectionsFunctor A f).obj F →ₛₗ[(CompletedAway.restrict
+      ((basicOpen_le_basicOpen_iff (IsAdicRing.ideal_spec A).2.1).mp h) :
+        CompletedAway A f →+* CompletedAway A g)] (basicOpenSectionsFunctor A g).obj F where
+  toFun s := SheafOfModules.res F (U := basicOpen g) (V := basicOpen f) h s
+  map_add' := map_add _
+  map_smul' r s := by
+    let e (f : A) :=
+      basicOpenSectionsIso (IsAdicRing.ideal_spec A).2.1 (IsAdicRing.ideal_spec A).1 f
+    have he : (e f).inv ≫ (Spf A).presheaf.map (homOfLE h).op =
+        CommRingCat.ofHom (CompletedAway.restrict ((basicOpen_le_basicOpen_iff
+          (IsAdicRing.ideal_spec A).2.1).mp h) : CompletedAway A f →+* CompletedAway A g) ≫
+            (e g).inv :=
+      (Iso.inv_comp_eq _).mpr <| ((Iso.eq_comp_inv _).mpr <| map_comp_basicOpenSectionsIso_hom
+        (IsAdicRing.ideal_spec A).2.1 (IsAdicRing.ideal_spec A).1 h).trans (Category.assoc _ _ _)
+    exact (congrArg (SheafOfModules.res F h) (basicOpenSectionsFunctor_smul F rfl s)).trans
+      ((map_smulₛₗ (SheafOfModules.res F h) ((e f).inv r) s).trans (basicOpenSectionsFunctor_smul F
+        (ConcreteCategory.congr_hom he r).symm (SheafOfModules.res F h s)).symm)
+
+/-- The semilinear map `basicOpenRes` is the restriction of sections. -/
+theorem basicOpenRes_apply (F : (ofSpf A).Modules) {f g : A} (h : basicOpen g ≤ basicOpen f)
+    (s : (basicOpenSectionsFunctor A f).obj F) :
+    basicOpenRes F h s = SheafOfModules.res F (U := basicOpen g) (V := basicOpen f) h s := (rfl)
+
+end Spf
 
 /-! ### Ordinary schemes -/
 

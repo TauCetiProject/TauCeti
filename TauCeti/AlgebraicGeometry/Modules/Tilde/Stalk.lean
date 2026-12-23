@@ -1,0 +1,76 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.AlgebraicGeometry.Modules.Tilde
+public import TauCeti.AlgebraicGeometry.Modules.Stalk
+public import Mathlib.RingTheory.Localization.BaseChange
+
+/-!
+# Stalks of the sheaf associated with a module
+
+For a module `M` over a commutative ring `R` and a prime `x` of `R`, Mathlib shows that the
+canonical map `M → (M~)_x` into the stalk of the associated sheaf on `Spec R` is the localisation
+of `M` at `x`. This file expresses the same fact over the local ring `𝒪_{Spec R, x}`: the stalk
+`(M~)_x` is the base change of `M` along `R → 𝒪_{Spec R, x}`. It follows that the stalk vanishes at
+the primes not containing the annihilator of `M`.
+
+## Main results
+
+* `AlgebraicGeometry.tilde.isBaseChange_toStalk`: `M → (M~)_x` is a base change along
+  `R → 𝒪_{Spec R, x}`.
+* `AlgebraicGeometry.tilde.subsingleton_stalk_of_mem_annihilator`: `(M~)_x = 0` if some `a ∉ x`
+  annihilates `M`.
+-/
+
+public section
+
+universe u
+
+open CategoryTheory AlgebraicGeometry
+
+namespace AlgebraicGeometry.tilde
+
+variable {R : CommRingCat.{u}} (M : ModuleCat.{u} R) (x : PrimeSpectrum.Top R)
+
+/-- The actions of `R` and of the local ring `𝒪_{Spec R, x}` on the stalk `(M~)_x` are compatible.
+The algebra and module structures are spelled out, since instance search does not find them for a
+point of `PrimeSpectrum.Top R`. -/
+theorem isScalarTower_stalk :
+    letI : Algebra R ((Spec R).presheaf.stalk x) := StructureSheaf.stalkAlgebra R x
+    letI : Module ((Spec R).presheaf.stalk x) ((tilde M).presheaf.stalk x) :=
+      Scheme.Modules.stalkModule (X := Spec R) (tilde M) x
+    IsScalarTower R ((Spec R).presheaf.stalk x) ((tilde M).presheaf.stalk x) :=
+  letI : Algebra R ((Spec R).presheaf.stalk x) := StructureSheaf.stalkAlgebra R x
+  letI : Module ((Spec R).presheaf.stalk x) ((tilde M).presheaf.stalk x) :=
+    Scheme.Modules.stalkModule (X := Spec R) (tilde M) x
+  -- both actions of `r : R` are multiplication by the germ at `x` of the constant section `r`
+  .of_algebraMap_smul fun _ _ ↦ rfl
+
+/-- The canonical map `M → (M~)_x` exhibits the stalk of `M~` at `x` as the base change of `M` along
+`R → 𝒪_{Spec R, x}`. -/
+theorem isBaseChange_toStalk :
+    letI : Algebra R ((Spec R).presheaf.stalk x) := StructureSheaf.stalkAlgebra R x
+    letI : Module ((Spec R).presheaf.stalk x) ((tilde M).presheaf.stalk x) :=
+      Scheme.Modules.stalkModule (X := Spec R) (tilde M) x
+    haveI := isScalarTower_stalk M x
+    IsBaseChange ((Spec R).presheaf.stalk x) (tilde.toStalk M x).hom :=
+  letI : Algebra R ((Spec R).presheaf.stalk x) := StructureSheaf.stalkAlgebra R x
+  letI : Module ((Spec R).presheaf.stalk x) ((tilde M).presheaf.stalk x) :=
+    Scheme.Modules.stalkModule (X := Spec R) (tilde M) x
+  haveI := isScalarTower_stalk M x
+  haveI : IsLocalization.AtPrime ((Spec R).presheaf.stalk x) x.asIdeal :=
+    StructureSheaf.IsLocalization.to_stalk R x
+  (isLocalizedModule_iff_isBaseChange x.asIdeal.primeCompl _ (tilde.toStalk M x).hom).mp
+    inferInstance
+
+/-- The stalk of `M~` at a prime `x` vanishes if some `a ∉ x` annihilates `M`. -/
+theorem subsingleton_stalk_of_mem_annihilator {a : R} (ha : a ∈ Module.annihilator R M)
+    (hx : a ∉ x.asIdeal) : Subsingleton ((tilde M).presheaf.stalk x) :=
+  (IsLocalizedModule.subsingleton_iff x.asIdeal.primeCompl (tilde.toStalk M x).hom).mpr
+    fun m ↦ ⟨a, hx, Module.mem_annihilator.mp ha m⟩
+
+end AlgebraicGeometry.tilde

@@ -1,0 +1,211 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicGeometry.FormalScheme.Spf.CompletedTilde.Basic
+public import TauCeti.AlgebraicGeometry.Modules.Tilde.Stalk
+
+import Mathlib.RingTheory.AdicCompletion.Noetherian
+import TauCeti.RingTheory.FormalGlueing.Torsion
+import TauCeti.RingTheory.Ideal.Quotient.QuotientMap
+import TauCeti.RingTheory.Ideal.TensorProduct
+
+/-!
+# The stalks of the module `M^Δ` on a formal spectrum
+
+Let `A` be an adic ring with ideal of definition `I`, let `i : Spf A ⟶ Spec A` be the canonical
+morphism, and let `M` be an `A`-module. The stalk of `i^* M~`
+(`TauCeti.FormalScheme.Spf.pullbackTilde`) at an open prime `𝔭` is `𝒪_{Spf A, 𝔭} ⊗_A M`, naturally
+in `M`. This file deduces:
+
+* if `A` is noetherian and `M` is finite, an element of the stalk is zero as soon as its images in
+  the stalks of `i^* (M ⧸ Iⁿ M)~` are zero for all `n`, by Krull's intersection theorem;
+* if a power of `I` annihilates `M`, then `(M~)_𝔭 → (i^* M~)_𝔭` is bijective, because
+  `A_𝔭 → 𝒪_{Spf A, 𝔭}` is bijective modulo every power of `I`.
+
+## Main definitions and results
+
+* `TauCeti.FormalScheme.Spf.pullbackTilde.stalkEquiv p M`: the isomorphism
+  `𝒪_{Spf A, 𝔭} ⊗_A M ≃ (i^* M~)_𝔭`.
+* `TauCeti.FormalScheme.Spf.pullbackTilde.eq_zero_of_forall_stalkFunctor_map_eq_zero`: the
+  stalks of `M^Δ` are separated by the reductions modulo `Iⁿ`.
+* `TauCeti.FormalScheme.Spf.pullbackTilde.bijective_toPullbackStalk_of_pow_le_annihilator`: the
+  comparison of the stalks of `M~` and `i^* M~` for a module killed by a power of `I`.
+
+## References
+
+* A. Grothendieck and J. Dieudonné, *Éléments de géométrie algébrique I*, Ch. I, 10.8.8–10.8.9 and
+  10.10.1–10.10.2.
+-/
+
+public section
+
+universe u
+
+open CategoryTheory Limits Opposite TopologicalSpace AlgebraicGeometry TensorProduct
+
+namespace TauCeti.FormalScheme.Spf.pullbackTilde
+
+variable {A : Type u} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsAdicRing A]
+  (p : carrier A)
+
+variable (M : ModuleCat.{u} A)
+
+/-! ### The stalk of `M~` at the image of `𝔭`
+
+The local ring `A_𝔭` and its module `M_𝔭` appear as the stalks of `𝒪_{Spec A}` and `M~` at the point
+`i(𝔭)`. Instance search does not find their module structures at a point written in this form, so
+they are recorded here. -/
+
+/-- The stalk of `𝒪_{Spec A}` at the image of `𝔭`. -/
+private abbrev specStalk : Type u := (Spec (.of A)).presheaf.stalk ((ofSpfToSpec A).hom.base p)
+
+/-- The stalk of `M~` at the image of `𝔭`. -/
+private abbrev tildeStalk : Type u :=
+  (tilde (R := .of A) M).presheaf.stalk ((ofSpfToSpec A).hom.base p)
+
+private noncomputable instance algebraSpecStalk : Algebra A (specStalk p) :=
+  StructureSheaf.stalkAlgebra (CommRingCat.of A) ((ofSpfToSpec A).hom.base p)
+
+private noncomputable instance moduleTildeStalk : Module A (tildeStalk p M) :=
+  let h (B : CommRingCat.{u}) (N : ModuleCat.{u} B) (x : PrimeSpectrum.Top B) :
+    Module B ((tilde N).presheaf.stalk x) := inferInstance
+  h (.of A) M ((ofSpfToSpec A).hom.base p)
+
+private noncomputable instance moduleSpecStalkTildeStalk : Module (specStalk p) (tildeStalk p M) :=
+  Scheme.Modules.stalkModule (X := Spec (.of A)) (tilde (R := .of A) M)
+    ((ofSpfToSpec A).hom.base p)
+
+private instance isScalarTower_tildeStalk : IsScalarTower A (specStalk p) (tildeStalk p M) :=
+  tilde.isScalarTower_stalk (R := .of A) M ((ofSpfToSpec A).hom.base p)
+
+/-- The canonical map `M → (M~)_{i(𝔭)}`. -/
+private noncomputable def toTildeStalk : M →ₗ[A] tildeStalk p M :=
+  (tilde.toStalk (R := .of A) M ((ofSpfToSpec A).hom.base p)).hom
+
+private theorem isBaseChange_toTildeStalk : IsBaseChange (specStalk p) (toTildeStalk p M) :=
+  tilde.isBaseChange_toStalk (R := .of A) M ((ofSpfToSpec A).hom.base p)
+
+/-- The sheaf `M~`, as a module on the formal scheme `Spec A`. -/
+private noncomputable abbrev tildeFormal : (Spec (.of A)).toFormalScheme.Modules :=
+  (Spec (.of A)).toFormalSchemeModulesEquiv.inverse.obj (tilde (R := .of A) M)
+
+/-! ### The stalks of `i^* M~` -/
+
+/-- The stalk of `i^* M~` is the base change of the stalk `M_𝔭` of `M~` along the stalk map of `i`,
+and `M_𝔭` is the base change of `M` along `A → A_𝔭`. -/
+private theorem exists_stalkEquiv :
+    ∃ e : (ofSpf A).presheaf.stalk p ⊗[A] M ≃ₗ[(ofSpf A).presheaf.stalk p]
+      (Modules.stalkFunctor (ofSpf A) p).obj ((pullbackTilde A).obj M),
+      ∀ m : M, e (1 ⊗ₜ m) =
+        SheafOfModules.germ ((pullbackTilde A).obj M) (U := ⊤) trivial (toGlobalSections M m) := by
+  let φ := toRingCatSheafHom (ofSpfToSpec A)
+  let G := tildeFormal M
+  let O := (ofSpf A).presheaf.stalk p
+  let T := (Modules.stalkFunctor (ofSpf A) p).obj ((pullbackTilde A).obj M)
+  let : Algebra (specStalk p) O := TauCeti.SheafOfModules.stalkAlgebra φ p
+  let : Module (specStalk p) T := TauCeti.SheafOfModules.pullbackStalkModule φ G p
+  have : IsScalarTower (specStalk p) O T := TauCeti.SheafOfModules.pullbackStalk_isScalarTower φ G p
+  have : IsScalarTower A (specStalk p) O := .of_algebraMap_eq fun a ↦
+    ((stalkMap_ofSpfToSpec_toStalk p a).symm.trans
+      (ConcreteCategory.congr_hom (ringStalkMap_toRingCatSheafHom (ofSpfToSpec A) p) _).symm)
+  let : Module A T := Module.compHom _ (algebraMap A O)
+  have : IsScalarTower A O T := .of_algebraMap_smul fun _ _ ↦ rfl
+  have : IsScalarTower A (specStalk p) T := .to₁₂₄ A (specStalk p) O T
+  let g : tildeStalk p M →ₗ[specStalk p] T := TauCeti.SheafOfModules.toPullbackStalk φ G p
+  have hg : IsBaseChange O g := TauCeti.SheafOfModules.pullbackStalk_isBaseChange φ G p
+  have h := (isBaseChange_toTildeStalk p M).comp hg
+  refine ⟨h.equiv, fun m ↦ (h.equiv_tmul _ _).trans ((one_smul _ _).trans ?_)⟩
+  refine (TauCeti.SheafOfModules.toPullbackStalk_germ φ G p ⊤ trivial _).trans ?_
+  rw [toGlobalSections_apply, unitApp_apply]
+  exact (SheafOfModules.germ_apply _ _ _).symm
+
+/-- **The stalks of `M^Δ`.** The stalk of `i^* M~` at an open prime `𝔭` is `𝒪_{Spf A, 𝔭} ⊗_A M`; the
+isomorphism sends `r ⊗ m` to `r` times the germ of the global section given by `m`. -/
+noncomputable def stalkEquiv :
+    (ofSpf A).presheaf.stalk p ⊗[A] M ≃ₗ[(ofSpf A).presheaf.stalk p]
+      (Modules.stalkFunctor (ofSpf A) p).obj ((pullbackTilde A).obj M) :=
+  (exists_stalkEquiv p M).choose
+
+/-- The isomorphism `𝒪_{Spf A, 𝔭} ⊗_A M ≃ (i^* M~)_𝔭` sends `r ⊗ m` to `r` times the germ of the
+global section given by `m`. -/
+@[simp]
+theorem stalkEquiv_tmul (r : (ofSpf A).presheaf.stalk p) (m : M) :
+    stalkEquiv p M (r ⊗ₜ m) =
+      r • SheafOfModules.germ ((pullbackTilde A).obj M) (U := ⊤) trivial
+        (toGlobalSections M m) := by
+  rw [← (exists_stalkEquiv p M).choose_spec m, ← stalkEquiv, ← map_smul, smul_tmul', smul_eq_mul,
+    mul_one]
+
+/-- The isomorphism `𝒪_{Spf A, 𝔭} ⊗_A M ≃ (i^* M~)_𝔭` is natural in `M`. -/
+@[simp]
+theorem stalkEquiv_naturality {M N : ModuleCat.{u} A} (g : M ⟶ N)
+    (t : (ofSpf A).presheaf.stalk p ⊗[A] M) :
+    (Modules.stalkFunctor (ofSpf A) p).map ((pullbackTilde A).map g) (stalkEquiv p M t) =
+      stalkEquiv p N (g.hom.lTensor _ t) := by
+  induction t using TensorProduct.inductionOn with
+  | tmul r m =>
+    rw [LinearMap.lTensor_tmul, stalkEquiv_tmul, stalkEquiv_tmul, map_smul]
+    exact congrArg (r • ·) ((SheafOfModules.stalkFunctor_map_germ _ _ _).trans
+      (congrArg (SheafOfModules.germ _ _) (sectionsFunctor_map_toGlobalSections g m)))
+  | add x y hx hy => simp only [map_add, hx, hy]
+
+/-- The stalks of `i^* M~` are finite over the local rings of `Spf A` when `M` is finite. -/
+instance finite_stalk [Module.Finite A M] : Module.Finite ((ofSpf A).presheaf.stalk p)
+    ((Modules.stalkFunctor (ofSpf A) p).obj ((pullbackTilde A).obj M)) :=
+  .equiv (stalkEquiv p M)
+
+/-- If a power of the ideal of definition annihilates `M`, then the canonical map
+`(M~)_𝔭 → (i^* M~)_𝔭` of stalks at an open prime `𝔭` is bijective. -/
+theorem bijective_toPullbackStalk_of_pow_le_annihilator {n : ℕ}
+    (hM : IsAdicRing.ideal A ^ n ≤ Module.annihilator A M) :
+    Function.Bijective (TauCeti.SheafOfModules.toPullbackStalk
+      (toRingCatSheafHom (ofSpfToSpec A))
+      ((Spec (.of A)).toFormalSchemeModulesEquiv.inverse.obj (tilde (R := .of A) M)) p) := by
+  let φ := toRingCatSheafHom (ofSpfToSpec A)
+  let O := (Spf A).presheaf.stalk p
+  let : Algebra (specStalk p) O := TauCeti.SheafOfModules.stalkAlgebra φ p
+  let J : Ideal (specStalk p) := (IsAdicRing.ideal A).map (algebraMap A (specStalk p)) ^ n
+  let ψ : specStalk p →+* O := ((ofSpfToSpec A).hom.stalkMap p).hom
+  have hψ : ψ = algebraMap (specStalk p) O :=
+    congrArg (·.hom) (ringStalkMap_toRingCatSheafHom (ofSpfToSpec A) p).symm
+  have hJ : Function.Bijective (Ideal.quotientMap (J.map ψ) ψ Ideal.le_comap_map) :=
+    quotientMap_stalkMap_ofSpfToSpec_bijective p le_rfl
+  have hP : J ≤ Module.annihilator (specStalk p) (tildeStalk p M) :=
+    (Ideal.map_pow _ _ n).ge.trans
+      ((Ideal.map_mono hM).trans (isBaseChange_toTildeStalk p M).annihilator_map_le)
+  have hb := tensorProduct_mk_bijective_of_isTorsionBySet (Ideal.quotientMap_bijective_congr hψ hJ)
+    ((Module.isTorsionBySet_iff_subset_annihilator _ _).mpr hP)
+  have h : ⇑(TauCeti.SheafOfModules.toPullbackStalk φ (tildeFormal M) p) =
+      TauCeti.SheafOfModules.pullbackStalkEquiv φ (tildeFormal M) p ∘
+        TensorProduct.mk (specStalk p) O (tildeStalk p M) 1 :=
+    funext fun x ↦ TauCeti.SheafOfModules.toPullbackStalk_apply φ (tildeFormal M) p x
+  exact (congrArg Function.Bijective h).mpr
+    ((TauCeti.SheafOfModules.pullbackStalkEquiv φ (tildeFormal M) p).bijective.comp hb)
+
+/-- For a finite module `M` over a noetherian adic ring with ideal of definition `I`, an element of
+the stalk `(M^Δ)_𝔭` is zero if its image in the stalk of `(M ⧸ Iⁿ M)^Δ` is zero for every `n`. -/
+theorem eq_zero_of_forall_stalkFunctor_map_eq_zero [IsNoetherianRing A] [Module.Finite A M]
+    (t : (Modules.stalkFunctor (ofSpf A) p).obj ((pullbackTilde A).obj M))
+    (ht : ∀ n : ℕ, (Modules.stalkFunctor (ofSpf A) p).map ((pullbackTilde A).map
+      (ModuleCat.ofHom (IsAdicRing.ideal A ^ n • ⊤ : Submodule A M).mkQ)) t = 0) : t = 0 := by
+  let O := (ofSpf A).presheaf.stalk p
+  let J := (IsAdicRing.ideal A).map (algebraMap A O)
+  -- `I` lies in the open prime `𝔭`, so it generates an ideal inside the maximal ideal of `𝒪_𝔭`
+  have hJ : J ≤ Ring.jacobson O := by
+    have : IsLocalRing O := isLocalRing_stalk p
+    rw [IsLocalRing.ringJacobson_eq_maximalIdeal]
+    exact ((Ideal.map_map _ _).symm.trans_le (Ideal.map_mono (map_ideal_le_maximalIdeal p))).trans
+      (map_maximalIdeal_localizationToStalk p).le
+  have : IsNoetherianRing O := isNoetherianRing_stalk p
+  have : IsHausdorff J (O ⊗[A] M) := .of_le_jacobson J _ hJ
+  obtain ⟨t, rfl⟩ := (stalkEquiv p M).surjective t
+  suffices t = 0 by rw [this, map_zero]
+  refine IsHausdorff.haus this t fun n ↦ SModEq.zero.mpr ?_
+  exact (Submodule.lTensor_mkQ_pow_smul_top_eq_zero_iff _ n t).mp
+    ((LinearEquiv.map_eq_zero_iff _).mp ((stalkEquiv_naturality p _ t).symm.trans (ht n)))
+
+end TauCeti.FormalScheme.Spf.pullbackTilde

@@ -35,6 +35,9 @@ from `𝔞`.
   `A_{f} → B_{φ f}` induced by `φ`.
 * `TauCeti.FormalScheme.Spf.exists_germ_eq`: every element of a stalk of `Spf A` is the germ of a
   section over a basic open set.
+* `TauCeti.FormalScheme.Spf.germAway`: the germ map `A_{f} → 𝒪_{Spf A, 𝔭}` for `𝔭 ∈ D(f)`, which on
+  the image of `A` is `A → A_𝔭 → 𝒪_{Spf A, 𝔭}`
+  (`TauCeti.FormalScheme.Spf.germAway_comp_algebraMap`).
 * `TauCeti.FormalScheme.Spf.map_stalkMap_germ`: the map of local rings of `Spf φ` on such germs.
 * `TauCeti.FormalScheme.Spf.stalkMap_map_quotientMk_surjective`: the maps of local rings of
   `Spf (A ⧸ 𝔞) → Spf A` are surjective.
@@ -184,7 +187,7 @@ variable [IsNoetherianRing A] (𝔞 : Ideal A)
 
 /-- The germ at `𝔭` of the section of `Spf A` over `D(f)` given by an element of `A_{f}`, as a ring
 homomorphism. -/
-private noncomputable abbrev germAway (p : carrier A) (f : BasicNeighbourhood p) :
+noncomputable abbrev germAway (p : carrier A) (f : BasicNeighbourhood p) :
     AdicRing.CompletedAway A f.elem →+* (Spf A).presheaf.stalk p :=
   ((basicOpenSectionsIso (IsAdicRing.ideal_spec A).2.1 (IsAdicRing.ideal_spec A).1 f.elem).inv ≫
     (Spf A).presheaf.germ (basicOpen f.elem) p (mem_basicOpen.mpr f.notMem)).hom
@@ -200,7 +203,7 @@ private theorem germAway_eq (p : carrier A) (f : BasicNeighbourhood p)
 
 omit [IsNoetherianRing A] in
 /-- On the image of `A`, the germ map out of `A_{f}` is the map `A → A_𝔭 → 𝒪_{Spf A, 𝔭}`. -/
-private theorem germAway_comp_algebraMap (p : carrier A) (f : BasicNeighbourhood p) :
+theorem germAway_comp_algebraMap (p : carrier A) (f : BasicNeighbourhood p) :
     (germAway p f).comp (algebraMap A (AdicRing.CompletedAway A f.elem)) =
       (localizationToStalk p).comp (algebraMap A _) :=
   RingHom.ext fun a ↦ (localizationToStalk_algebraMap p f a).symm

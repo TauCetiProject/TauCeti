@@ -11,6 +11,7 @@ import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 import Mathlib.RingTheory.TensorProduct.Quotient
 import TauCeti.Algebra.Module.Torsion.PrimaryComponent
 import TauCeti.RingTheory.Ideal.Quotient.Operations
+import TauCeti.RingTheory.IsTensorProduct.Basic
 
 /-!
 # Ideal-power torsion modules under formal glueing base change
@@ -30,6 +31,10 @@ elements killed by a power of `I`, and `IS` for the extended ideal `I.map (algeb
 
 * `TauCeti.tensorProduct_mk_bijective_of_primaryComponent_eq_top`: if `M` is `I`-power torsion,
   then `M → S ⊗[R] M`, `m ↦ 1 ⊗ m`, is bijective.
+* `TauCeti.tensorProduct_mk_bijective_of_isTorsionBySet`,
+  `TauCeti.isBaseChange_of_isTorsionBySet`: for modules killed by `I` itself, the bijection
+  `M → S ⊗[R] M` and its consequence that `S`-modules killed by `I` are base changes of their
+  underlying `R`-modules do not need `S` to be flat over `R`.
 * `TauCeti.primaryComponentEquivTensorProduct`: for finitely generated `I`, the map `m ↦ 1 ⊗ m`
   identifies `Γ_I(M)` with `Γ_{IS}(S ⊗[R] M)` for every `R`-module `M`.
 * `TauCeti.baseChangeHom_bijective_of_primaryComponent_eq_top_right` and
@@ -67,9 +72,10 @@ variable [Module.Flat R S]
 include hI
 
 omit [Module.Flat R S] in
-/-- An `R`-module killed by `I` is identified with its base change to `S`: the inverse sends
-`s ⊗ m` to `r • m` for any `r` congruent to `s` modulo `IS`. -/
-private theorem tensorProduct_mk_bijective_of_isTorsionBySet
+/-- If `R ⧸ I → S ⧸ IS` is bijective, then an `R`-module `M` killed by `I` is identified with its
+base change to `S` by `m ↦ 1 ⊗ m`: the inverse sends `s ⊗ m` to `r • m` for any `r` congruent to `s`
+modulo `IS`. -/
+theorem tensorProduct_mk_bijective_of_isTorsionBySet
     (hM : Module.IsTorsionBySet R M I) : Bijective (TensorProduct.mk R S M 1) := by
   let := hM.module
   let e := RingEquiv.ofBijective _ hI
@@ -97,6 +103,16 @@ private theorem tensorProduct_mk_bijective_of_isTorsionBySet
     obtain ⟨a, rfl⟩ := hx
     obtain ⟨b, rfl⟩ := hy
     exact ⟨a + b, map_add _ _ _⟩
+
+omit [Module.Flat R S] in
+/-- If `R ⧸ I → S ⧸ IS` is bijective, then an `S`-module `N` killed by `I` is the base change of its
+underlying `R`-module: the multiplication map `S ⊗[R] N → N` is bijective. No flatness is needed, in
+contrast to `TauCeti.isBaseChange_of_primaryComponent_eq_top`. -/
+theorem isBaseChange_of_isTorsionBySet {N : Type*} [AddCommGroup N] [Module R N] [Module S N]
+    [IsScalarTower R S N] (hN : Module.IsTorsionBySet R N I) :
+    IsBaseChange S ((LinearMap.id : N →ₗ[S] N).restrictScalars R) :=
+  isBaseChange_restrictScalars_id_of_bijective_mk
+    (tensorProduct_mk_bijective_of_isTorsionBySet hI hN)
 
 /-- If `R → S` is flat and `R ⧸ I → S ⧸ IS` is bijective, then for every `R`-module `M` killed
 by `I ^ n` the map `M → S ⊗[R] M`, `m ↦ 1 ⊗ m`, is bijective. -/
@@ -288,16 +304,8 @@ theorem isBaseChange_of_primaryComponent_eq_top {N : Type*} [AddCommGroup N] [Mo
     rw [← algebraMap_smul S]
     exact (mem_torsionBySet_iff _ _).mp hn
       ⟨_, Ideal.map_pow (algebraMap R S) I n ▸ Ideal.mem_map_of_mem _ a.property⟩
-  have hb := tensorProduct_mk_bijective_of_primaryComponent_eq_top hI (S := S) hN'
-  let l := ((LinearMap.id : N →ₗ[S] N).restrictScalars R).liftBaseChange S
-  have hl (n : N) : l (1 ⊗ₜ n) = n := by simp [l]
-  have hlb : Bijective l := by
-    refine ⟨fun x y hxy ↦ ?_, fun n ↦ ⟨_, hl n⟩⟩
-    obtain ⟨a, rfl⟩ := hb.2 x
-    obtain ⟨b, rfl⟩ := hb.2 y
-    simp only [mk_apply, hl] at hxy
-    rw [hxy]
-  exact IsBaseChange.of_equiv (.ofBijective l hlb) fun n ↦ hl n
+  exact isBaseChange_restrictScalars_id_of_bijective_mk
+    (tensorProduct_mk_bijective_of_primaryComponent_eq_top hI hN')
 
 end TauCeti
 
