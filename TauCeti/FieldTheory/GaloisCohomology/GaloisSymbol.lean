@@ -10,7 +10,6 @@ public import TauCeti.FieldTheory.GaloisCohomology.Steinberg
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Coefficients.TensorPower
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Unit
 public import TauCeti.RingTheory.MilnorK.Grading
-public import TauCeti.RingTheory.MilnorK.Homogeneous
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Functoriality
 
 /-!
@@ -71,8 +70,6 @@ All cohomology here is Mathlib's continuous cohomology of `G_K`, on which the cu
 * `TauCeti.galoisSymbol_degreeTwoEquiv_symm_symbol`,
   `TauCeti.galoisSymbol_degreeTwoEquiv_symm_symbol_eq_explicitCup11`: on the Matsumoto presentation
   of `K₂(K)`, `h_K {a, b} = (a) ⌣ (b)`, in canonical and in explicit continuous cohomology.
-* `TauCeti.map_tmulLiftHom_galoisSymbol_degreeTwoEquiv_symm_symbol`: contracting `μₙ^{⊗2}` along a
-  pairing `μₙ × μₙ → N` turns the Galois symbol into the cup product along that pairing.
 
 ## References
 
@@ -334,20 +331,5 @@ theorem galoisSymbol_degreeTwoEquiv_symm_symbol_eq_explicitCup11 (a b : Kˣ) :
           smul_tmulPairing (kummerMap K n hn a).toAdd (kummerMap K n hn b).toAdd) := by
   rw [galoisSymbol_degreeTwoEquiv_symm_symbol, explicitIso_kummerMap, explicitIso_kummerMap,
     tmulTopPairing_def, explicitAddEquiv_cup11]
-
-/-- **Contracting the Galois symbol on `K₂`**: for an equivariant pairing `f : μₙ × μₙ → N` into a
-discrete `G_K`-module, the coefficient map `μₙ^{⊗2} → N` of `f` sends the Galois symbol of `{a, b}`
-to the cup product of the Kummer classes of `a` and `b` along `f`. -/
-theorem map_tmulLiftHom_galoisSymbol_degreeTwoEquiv_symm_symbol {N : Type u} [AddCommGroup N]
-    [TopologicalSpace N] [DiscreteTopology N] [DistribMulAction (AbsoluteGaloisGroup K) N]
-    (f : KummerCoeff K n →+ KummerCoeff K n →+ N)
-    (hf : ∀ (g : AbsoluteGaloisGroup K) (x y : KummerCoeff K n), f (g • x) (g • y) = g • f x y)
-    (a b : Kˣ) :
-    (continuousCohomologyFunctor _ _ 2).map (tmulLiftHom f hf)
-        (galoisSymbol hn 2 ((MilnorK.degreeTwoEquiv K).symm (SymbolGroup.symbol a b))) =
-      (ofDiscreteModulePairing f hf).cup 1 1
-        (kummerMapCanonical K n hn a).toAdd (kummerMapCanonical K n hn b).toAdd := by
-  rw [galoisSymbol_degreeTwoEquiv_symm_symbol]
-  exact map_tmulLiftHom_cup_tmulTopPairing f hf 1 1 _ _
 
 end TauCeti

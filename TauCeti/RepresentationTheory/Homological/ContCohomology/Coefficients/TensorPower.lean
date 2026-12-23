@@ -179,7 +179,7 @@ end Cup
 
 section Lift
 
-variable {G : Type u} [Monoid G] {M : Type u} [AddCommGroup M] [DistribMulAction G M]
+variable {G : Type*} [Monoid G] {M : Type u} [AddCommGroup M] [DistribMulAction G M]
   {N : Type u} [AddCommGroup N] [TopologicalSpace N] [DiscreteTopology N] [DistribMulAction G N]
 
 /-- **The coefficient map of a pairing**: the morphism of discrete `G`-modules `M^{⊗2} → N`,
