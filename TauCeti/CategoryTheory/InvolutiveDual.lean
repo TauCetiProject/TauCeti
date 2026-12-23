@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Equivalence
-public import Mathlib.CategoryTheory.ObjectProperty.Opposite
-public import Mathlib.CategoryTheory.Opposites
+public import TauCeti.CategoryTheory.NatTrans.IsoLocus
 
 /-!
 # Involutive contravariant endofunctors
@@ -137,7 +135,7 @@ theorem IsInvolutiveDual.hom_app_comp_map_hom_app (h : IsInvolutiveDual F ev) (X
 anti-equivalence. The isomorphism need not satisfy a triangle identity. -/
 theorem isEquivalence_of_doubleDualIso (F : Cᵒᵖ ⥤ C) (ev : 𝟭 C ≅ F.rightOp ⋙ F) :
     F.IsEquivalence :=
-  (Equivalence.mk F F.rightOp (NatIso.op ev.symm) ev.symm).isEquivalence_functor
+  .mk' F.rightOp (NatIso.op ev.symm) ev.symm
 
 end Functor
 
@@ -148,14 +146,15 @@ variable (P : ObjectProperty C) (hF : P.op ≤ P.inverseImage F)
 /-- The restriction of a contravariant endofunctor to a full subcategory that it preserves. -/
 abbrev restrictDual (P : ObjectProperty C) (F : Cᵒᵖ ⥤ C) (hF : P.op ≤ P.inverseImage F) :
     P.FullSubcategoryᵒᵖ ⥤ P.FullSubcategory :=
-  P.lift (P.ι.op ⋙ F) fun X ↦ hF _ X.unop.property
+  -- The stated type of the proof lets instance search find the instances of `P.lift` here.
+  P.lift (P.ι.op ⋙ F)
+    (show ∀ X, P ((P.ι.op ⋙ F).obj X) from fun X ↦ hF _ X.unop.property)
 
 variable {F} in
 /-- The restriction of a double-dual map `η` to a full subcategory that the dual preserves. -/
 def restrictDoubleDual (η : 𝟭 C ⟶ F.rightOp ⋙ F) :
-    𝟭 P.FullSubcategory ⟶ (P.restrictDual F hF).rightOp ⋙ P.restrictDual F hF where
-  app X := homMk (η.app X.obj)
-  naturality _ _ f := P.hom_ext (η.naturality f.hom)
+    𝟭 P.FullSubcategory ⟶ (P.restrictDual F hF).rightOp ⋙ P.restrictDual F hF :=
+  (P.fullyFaithfulι.whiskeringRight _).preimage (Functor.whiskerLeft P.ι η)
 
 variable {F} (η : 𝟭 C ⟶ F.rightOp ⋙ F)
 
@@ -168,13 +167,14 @@ theorem restrictDoubleDual_app_hom (X : P.FullSubcategory) :
 /-- The restricted double-dual map is an isomorphism if and only if the double-dual map is an
 isomorphism at each object of the subcategory. -/
 theorem isIso_restrictDoubleDual_iff :
-    IsIso (P.restrictDoubleDual hF η) ↔ ∀ X, P X → IsIso (η.app X) := by
+    IsIso (P.restrictDoubleDual hF η) ↔ P ≤ NatTrans.isoLocus η := by
   simp only [NatTrans.isIso_iff_isIso_app, ← isIso_hom_iff, restrictDoubleDual_app_hom]
-  exact ⟨fun h X hX ↦ h ⟨X, hX⟩, fun h X ↦ h X.obj X.property⟩
+  exact ⟨fun h X hX ↦ (NatTrans.isoLocus_iff η X).2 (h ⟨X, hX⟩),
+    fun h X ↦ (NatTrans.isoLocus_iff η X.obj).1 (h X.obj X.property)⟩
 
 /-- If a contravariant endofunctor preserves a full subcategory, and a double-dual map is an
 isomorphism at each object of it, then the restriction is an anti-equivalence. -/
-theorem isEquivalence_restrictDual (hη : ∀ X, P X → IsIso (η.app X)) :
+theorem isEquivalence_restrictDual (hη : P ≤ NatTrans.isoLocus η) :
     (P.restrictDual F hF).IsEquivalence :=
   have := (P.isIso_restrictDoubleDual_iff hF η).2 hη
   Functor.isEquivalence_of_doubleDualIso _ (asIso (P.restrictDoubleDual hF η))
