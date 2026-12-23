@@ -11,10 +11,9 @@ public import Mathlib.RingTheory.AdicCompletion.Basic
 public import TauCeti.RingTheory.Nagata
 import Mathlib.LinearAlgebra.Dimension.Free
 import Mathlib.LinearAlgebra.Dimension.Localization
-import Mathlib.RingTheory.Flat.TorsionFree
 import Mathlib.RingTheory.Localization.Module
+import TauCeti.RingTheory.AdicCompletion.TopologicalBasis
 import TauCeti.RingTheory.DedekindDomain.IntegralClosure
-import TauCeti.RingTheory.Flat.ResidueBasis
 
 /-!
 # Integral closures of henselian and complete discrete valuation rings
@@ -117,13 +116,9 @@ section Complete
 Over a complete DVR `A` the integral closure `B` of `A` in a finite extension `L` of its fraction
 field `K` is a finite free `A`-module, again without a separability assumption.
 
-The residue field `k` of `A` controls the size of `B`. Since `B` is torsion-free over the
-Dedekind domain `A`, it is flat, so a family in `B` whose image in `k ⊗[A] B` is `k`-linearly
-independent is `A`-linearly independent, hence `K`-linearly independent in `L`. So `k ⊗[A] B` has
-dimension at most `[L : K]` over `k`. A spanning family of `k ⊗[A] B` lifts to a family in `B`
-spanning `B` modulo `𝔪_A B`. As `B` is a DVR it is `𝔪_A`-adically separated, and `A` is complete,
-so by the complete Nakayama lemma the lifted family spans `B`. This argument is
-`Module.Flat.finite_of_rank_lt_aleph0`. -/
+As `B` is contained in `L`, it is torsion-free over `A`, of rank at most `[L : K]`. As `B` is a DVR,
+it is `𝔪_A`-adically separated. A separated torsion-free module of finite rank over a complete DVR
+is finite and free (`TauCeti.free_and_finite_of_isDiscreteValuationRing_of_rank_lt_aleph0`). -/
 
 open _root_.IsLocalRing
 
@@ -146,13 +141,14 @@ theorem IsIntegralClosure.finite_of_isAdicComplete [IsAdicComplete (maximalIdeal
   have : IsHausdorff (maximalIdeal A) B :=
     .of_map (J := maximalIdeal B) (map_maximalIdeal_le (algebraMap A B))
   have : Module.IsTorsionFree A L := .trans_faithfulSMul A K L
-  -- `B` is flat, being torsion-free over a DVR, and `B ⊆ L` gives `rank_A B ≤ rank_A L = [L : K]`.
+  -- `B` is torsion-free over `A`, and `B ⊆ L` gives `rank_A B ≤ rank_A L = [L : K]`.
   have : Module.IsTorsionFree A B := _root_.IsIntegralClosure.isTorsionFree A L
   have hBL := LinearMap.lift_rank_le_of_injective (IsScalarTower.toAlgHom A B L).toLinearMap
     (_root_.IsIntegralClosure.algebraMap_injective B A L)
   rw [← IsFractionRing.rank_right_eq A K L] at hBL
-  exact Module.Flat.finite_of_rank_lt_aleph0 <| Cardinal.lift_lt_aleph0.mp <|
-    hBL.trans_lt (Cardinal.lift_lt_aleph0.mpr (Module.rank_lt_aleph0 K L))
+  exact (free_and_finite_of_isDiscreteValuationRing_of_rank_lt_aleph0 <|
+    Cardinal.lift_lt_aleph0.mp <|
+      hBL.trans_lt (Cardinal.lift_lt_aleph0.mpr (Module.rank_lt_aleph0 K L))).2
 
 /-- **The integral closure of a complete DVR is free.** Let `A` be a complete DVR with fraction
 field `K` and `L` a finite extension of `K`. The integral closure of `A` in `L`, in any model `B`,

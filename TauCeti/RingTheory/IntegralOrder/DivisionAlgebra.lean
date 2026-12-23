@@ -14,10 +14,9 @@ public import TauCeti.RingTheory.IntegralOrder.Maximal
 import Mathlib.Algebra.Ring.Action.ConjAct
 import Mathlib.RingTheory.Algebraic.Integral
 import Mathlib.RingTheory.Filtration
-import Mathlib.RingTheory.Flat.TorsionFree
 import TauCeti.LinearAlgebra.Matrix.Charpoly.IsIntegral
+import TauCeti.RingTheory.AdicCompletion.TopologicalBasis
 import TauCeti.RingTheory.DiscreteValuationRing.IntegralClosure.Basic
-import TauCeti.RingTheory.Flat.ResidueBasis
 import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 import TauCeti.RingTheory.IntegralClosure.TensorProduct
@@ -37,8 +36,8 @@ under conjugation by `Dˣ`. If `R` is complete, `O` is a finitely generated `R`-
 the elements whose reduced norm lies in `R`.
 
 The residue field is arbitrary and no separability is assumed, so the trace form of `D` may vanish.
-The proof uses in its place that `O` is a separated flat `R`-module of finite rank. Completeness is
-used only for the finiteness.
+The proof uses in its place that `O` is a separated torsion-free `R`-module of finite rank.
+Completeness is used only for the finiteness.
 
 ## Main definitions
 
@@ -253,10 +252,11 @@ variable {R : Type*} (K : Type*) {D : Type*} [CommRing R] [IsDomain R] [IsDiscre
 assumed. -/
 instance finite_integralElements : Module.Finite R (integralElements R K D) := by
   have : IsTorsionFree R D := .trans_faithfulSMul R K D
-  refine Flat.finite_of_rank_lt_aleph0 <|
-    (Submodule.rank_le (Subalgebra.toSubmodule (integralElements R K D))).trans_lt ?_
-  rw [← IsFractionRing.rank_right_eq R K D]
-  exact rank_lt_aleph0 K D
+  have h : Module.rank R (integralElements R K D) < Cardinal.aleph0 := by
+    refine (Submodule.rank_le (Subalgebra.toSubmodule (integralElements R K D))).trans_lt ?_
+    rw [← IsFractionRing.rank_right_eq R K D]
+    exact rank_lt_aleph0 K D
+  exact (free_and_finite_of_isDiscreteValuationRing_of_rank_lt_aleph0 h).2
 
 /-- The valuation ring of a finite-dimensional division algebra over the fraction field of a
 complete discrete valuation ring is an order. -/
