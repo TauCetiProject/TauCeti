@@ -450,6 +450,39 @@ theorem complexifyL2_comp (T : Y →L[ℝ] Z) (S : X →L[ℝ] Y) :
   apply ofLp_injective 2
   simp
 
+/-- Complexifying a real operator preserves and reflects injectivity. -/
+@[simp]
+theorem injective_complexifyL2_iff {T : X →L[ℝ] Y} :
+    Function.Injective T.complexifyL2 ↔ Function.Injective T := by
+  rw [← T.injective_complexify_iff]
+  constructor
+  · intro h z w hzw
+    have h' : toLp 2 z = toLp 2 w := h <| ofLp_injective 2 <| by
+      simpa only [ofLp_complexifyL2_apply, ofLp_toLp] using hzw
+    simpa only [ofLp_toLp] using congrArg ofLp h'
+  · intro h z w hzw
+    exact ofLp_injective 2 <| h <| by
+      simpa only [ofLp_complexifyL2_apply] using congrArg ofLp hzw
+
+/-- The range of `T.complexifyL2` is the `L²`-complexification of the range of `T`. -/
+@[simp]
+theorem range_complexifyL2 (T : X →L[ℝ] Y) :
+    T.complexifyL2.range = T.range.complexifyL2 := by
+  ext z
+  simp only [LinearMap.mem_range, Submodule.mem_complexifyL2, ContinuousLinearMap.coe_coe]
+  constructor
+  · rintro ⟨w, rfl⟩
+    exact ⟨⟨w.ofLp.re, by simp⟩, ⟨w.ofLp.im, by simp⟩⟩
+  · rintro ⟨⟨x₁, hx₁⟩, ⟨x₂, hx₂⟩⟩
+    exact ⟨toLp 2 ⟨x₁, x₂⟩, ofLp_injective 2 (Complexification.ext (by simpa) (by simpa))⟩
+
+/-- Complexifying a real operator preserves and reflects having dense range. -/
+@[simp]
+theorem denseRange_complexifyL2_iff {T : X →L[ℝ] Y} :
+    DenseRange T.complexifyL2 ↔ DenseRange T := by
+  rw [DenseRange, ← ContinuousLinearMap.coe_coe, ← LinearMap.coe_range, range_complexifyL2,
+    Submodule.dense_complexifyL2_iff, LinearMap.coe_range, ContinuousLinearMap.coe_coe, DenseRange]
+
 end NormedSpace
 
 section InnerProductSpace
@@ -524,7 +557,7 @@ theorem isClosedEmbedding_complexifyL2StarAlgHom [CompleteSpace X] :
   have : ⇑(complexifyL2StarAlgHom X) = complexifyL2ₗᵢ X X := funext fun _ ↦ by simp
   -- Naming the codomain lets its metric instance be synthesized before unification.
   exact this ▸ (complexifyL2ₗᵢ X X).isometry.isClosedEmbedding
-    (γ := WithLp 2 (Complexification X) →L[ℂ] WithLp 2 (Complexification X))
+    (Z := WithLp 2 (Complexification X) →L[ℂ] WithLp 2 (Complexification X))
 
 /-- A bounded operator on a real Hilbert space is self-adjoint exactly when its complexification
 is. -/

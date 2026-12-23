@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Trim
 public import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
 public import TauCeti.MeasureTheory.Function.SimpleFunc.Basic
+import Mathlib.MeasureTheory.Function.LpSeminorm.Indicator
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 
 /-!
@@ -21,12 +22,15 @@ value is the class of `x ↦ a (f x) • f x` (`MeasureTheory.Lp.coeFn_sum_smul_
 is how an analytic family built from the fibres of a simple function, as in the complex
 interpolation of the Lebesgue couple, is evaluated pointwise.
 
-For `0 < p < ∞`, every function in `Lᵖ` is the limit in `Lᵖ` of a sequence of simple functions
+For `p < ∞`, every function in `Lᵖ` is the limit in `Lᵖ` of a sequence of simple functions
 lying in every `Lʳ` (`MeasureTheory.MemLp.exists_seq_simpleFunc_memLp_tendsto_eLpNorm_sub`): a
 simple function in `Lᵖ` has level sets of finite measure. So data in `Lᵖ` can be approximated by
 data in `L² ∩ Lᵖ`, to which Hilbert space methods apply, on a measure space of infinite measure.
 For the same reason an integrable simple function lies in every `Lᵖ`
-(`MeasureTheory.SimpleFunc.memLp_of_integrable`). A function in `Lᵖ`, `p < ∞`, that is strongly
+(`MeasureTheory.SimpleFunc.memLp_of_integrable`), and a simple function cut off to a
+null-measurable set of finite measure lies in every `Lᵖ`
+(`MeasureTheory.SimpleFunc.memLp_indicator`) and is integrable
+(`MeasureTheory.SimpleFunc.integrable_indicator`). A function in `Lᵖ`, `p < ∞`, that is strongly
 measurable for a sub-σ-algebra is approximated in `Lᵖ` by simple functions of that sub-σ-algebra
 (`MeasureTheory.MemLp.exists_simpleFunc_eLpNorm_sub_lt_of_stronglyMeasurable`). A multiplier
 `v` that is strongly measurable for a sub-σ-algebra and bounded by `c ≥ 0` almost everywhere is
@@ -71,6 +75,24 @@ theorem memLp_of_integrable {f : SimpleFunc α E} (hf : Integrable f μ) (p : �
     MemLp f p μ :=
   memLp_of_finite_measure_preimage p (integrable_iff.1 hf)
 
+/-- A simple function cut off to a null-measurable set of finite measure lies in every `Lᵖ`
+space. -/
+theorem memLp_indicator {α E : Type*} [MeasurableSpace α] [SeminormedAddCommGroup E]
+    {μ : Measure α} {p : ℝ≥0∞} {s : Set α} (g : SimpleFunc α E)
+    (hs : NullMeasurableSet s μ) (hμs : μ s ≠ ∞) : MemLp (s.indicator g) p μ := by
+  have : IsFiniteMeasure (μ.restrict s) := isFiniteMeasure_restrict.2 hμs
+  obtain ⟨C, hgC⟩ := SimpleFunc.exists_forall_le (g.map fun x ↦ ‖x‖)
+  simp only [SimpleFunc.map_apply] at hgC
+  rw [memLp_indicator_iff_restrict hs]
+  exact MemLp.of_eNorm_bound g.aestronglyMeasurable ENNReal.ofReal_ne_top
+    (.of_forall fun x ↦ ofReal_norm (g x) ▸ ENNReal.ofReal_le_ofReal (hgC x))
+
+/-- A simple function cut off to a null-measurable set of finite measure is integrable. -/
+theorem integrable_indicator {α E : Type*} [MeasurableSpace α] [SeminormedAddCommGroup E]
+    {μ : Measure α} {s : Set α} (g : SimpleFunc α E)
+    (hs : NullMeasurableSet s μ) (hμs : μ s ≠ ∞) : Integrable (s.indicator g) μ :=
+  memLp_one_iff_integrable.1 (g.memLp_indicator hs hμs)
+
 end MeasureTheory.SimpleFunc
 
 namespace MeasureTheory.MemLp
@@ -79,16 +101,16 @@ variable {α E : Type*} {mα : MeasurableSpace α} {μ : Measure α} {p : ℝ≥
   [NormedAddCommGroup E]
 
 open scoped Topology in
-/-- **Approximation by simple functions in every exponent.** For `0 < p < ∞`, a function `f ∈ Lᵖ`
+/-- **Approximation by simple functions in every exponent.** For `p < ∞`, a function `f ∈ Lᵖ`
 is the limit in `Lᵖ` of simple functions `sₖ` that lie in `Lʳ` for every exponent `r`. -/
 theorem exists_seq_simpleFunc_memLp_tendsto_eLpNorm_sub {f : α → E} (hf : MemLp f p μ)
-    (hp0 : p ≠ 0) (hp_top : p ≠ ∞) :
+    (hp_top : p ≠ ∞) :
     ∃ s : ℕ → SimpleFunc α E, (∀ k r, MemLp (s k) r μ) ∧
       Tendsto (fun k => eLpNorm (⇑(s k) - f) p μ) atTop (𝓝 0) := by
   choose s hs hsp using fun k : ℕ => hf.exists_simpleFunc_eLpNorm_sub_lt hp_top
     (ENNReal.inv_ne_zero.2 (ENNReal.natCast_ne_top (k + 1)))
   refine ⟨s, fun k r => SimpleFunc.memLp_of_finite_measure_preimage r
-    ((SimpleFunc.memLp_iff hp0 hp_top).1 (hsp k)), ?_⟩
+    ((SimpleFunc.memLp_iff hp_top).1 (hsp k)), ?_⟩
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
     (ENNReal.tendsto_inv_nat_nhds_zero.comp (tendsto_add_atTop_nat 1)) (fun _ => zero_le)
     fun k => ?_
@@ -103,7 +125,7 @@ theorem exists_simpleFunc_eLpNorm_sub_lt_of_stronglyMeasurable {m : MeasurableSp
     (hp_top : p ≠ ∞) {ε : ℝ≥0∞} (hε : ε ≠ 0) :
     ∃ g : @SimpleFunc α m E, eLpNorm (f - ⇑g) p μ < ε := by
   have hmem : MemLp f p (μ.trim hm) := by
-    rw [memLp_iff, eLpNorm_trim hm hfm]
+    rw [memLp_iff, inhmgELpNorm_trim hm hfm]
     exact hf
   -- The simple functions of `Lᵖ(μ.trim hm)` are those of the measurable space `m`.
   obtain ⟨g, hg⟩ : ∃ g : @SimpleFunc α m E, eLpNorm (f - ⇑g) p (μ.trim hm) < ε := by

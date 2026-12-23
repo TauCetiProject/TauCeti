@@ -16,13 +16,15 @@ map between their normal spaces. The ambient differential carries tangent vector
 vectors, so it descends to the quotient. The induced map is an equivalence when the base
 differential is surjective and the ambient differential is invertible. In particular, these
 equivalences identify intrinsic normal fibres in different submanifold coordinates, without
-choosing a metric or a complement.
+choosing a metric or a complement. For a reparametrization `f = e ∘ φ` of embeddings whose sources
+have the same finite-dimensional model, `dφ` is surjective, so the normal maps from `f` to `e`
+induced by the identity are injective (`TauCeti.SmoothEmbedding.normalMap_injective_of_comp`).
 
 `normalMap` and `normalBundleMap` assume differentiability of neither the base map nor the
 ambient map. Where the ambient map is differentiable, so is the base map
-(`TauCeti.SmoothEmbedding.mdifferentiableAt_of_eventuallyEq`), because the target embedding is an
-immersion and differentiability lifts through it
-(`IsDiffImmersionAt.mdifferentiableAt_iff_comp`). Where the ambient map is not differentiable, its
+(`TauCeti.SmoothEmbedding.mdifferentiableAt_of_eventuallyEq`) by the pointwise differentiability
+criterion for the target embedding (`Manifold.IsSmoothEmbedding.mdifferentiableAt_iff_comp`).
+Where the ambient map is not differentiable, its
 differential vanishes, so the induced normal map is zero. The composition results
 (`normalMap_comp`, `normalBundleMap_comp`) and `map_tangentRange_mfderiv` assume the ambient maps
 differentiable.
@@ -77,8 +79,7 @@ theorem mdifferentiableAt_of_eventuallyEq (hn : n ≠ 0) (hm : m ≠ 0)
     (hv : MDifferentiableAt J J' v (f x)) (h : v ∘ f =ᶠ[𝓝 x] g ∘ u) :
     MDifferentiableAt I I' u x := by
   have hgu := (hv.comp x (f.contMDiff.mdifferentiableAt hn)).congr_of_eventuallyEq h.symm
-  exact (g.isImmersion.isDiffImmersionAt hm (u x)).mdifferentiableAt_iff_comp.2
-    ⟨g.isEmbedding.isInducing.continuousAt_iff.2 hgu.continuousAt, hgu⟩
+  exact (g.isSmoothEmbedding.mdifferentiableAt_iff_comp hm).2 hgu
 
 /-- The differentials in a square commuting near `x` commute at `x`. -/
 private theorem mfderiv_comp_eq_of_eventuallyEq (hn : n ≠ 0) (hm : m ≠ 0)
@@ -147,6 +148,16 @@ theorem normalMap_normalClass (hn : n ≠ 0) (hm : m ≠ 0) (h : v ∘ f =ᶠ[�
   simpa only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
     Manifold.IsImmersion.normalClassL_apply] using
     congrArg (fun L => L w) (f.normalMap_comp_normalClassL g hn hm h)
+
+/-- The normal map of a square `v ∘ f = g` over the identity sends the normal class of `w` to the
+normal class of `dv w`, read in the tangent space at `g x = v (f x)`. -/
+theorem normalMap_normalClass_of_comp (g : SmoothEmbedding I J' m M N') (hn : n ≠ 0)
+    (hm : m ≠ 0) (h : v ∘ f = g) (w : TangentSpace J (f x)) :
+    f.normalMap g (u := fun y ↦ y) hn hm (.of_eq h) (f.isImmersion.normalClass x hn w) =
+      g.isImmersion.normalClass x hm (mfderiv J J' v (f x) w) := by
+  rw [normalMap_normalClass]
+  -- `tangentSpaceCast` is the identity of the model space `F'` of every tangent space of `N'`.
+  rfl
 
 /-- The identity square induces the identity on the normal space. -/
 @[simp]
@@ -304,5 +315,41 @@ theorem normalSpaceEquiv_symm_normalClass (hn : n ≠ 0) (hm : m ≠ 0)
   apply (f.normalSpaceEquiv g hn hm hv hsurj h).injective
   rw [ContinuousLinearEquiv.apply_symm_apply, normalSpaceEquiv_normalClass,
     hv.self_apply_inverse, ContinuousLinearEquiv.apply_symm_apply]
+
+section SameModel
+
+variable {H₀ M₀ : Type*} [TopologicalSpace H₀] {I₀ : ModelWithCorners 𝕜 E H₀}
+  [TopologicalSpace M₀] [ChartedSpace H₀ M₀] [FiniteDimensional 𝕜 E]
+
+/-- **The normal maps of a reparametrization are injective.** Let `e : M₀ → N` be an embedding
+and `f = e ∘ φ`, the sources `M` and `M₀` having the same finite-dimensional model space. Then the
+normal map at `x` from `f` to `e`, induced by the identity of `N`, is injective. -/
+theorem normalMap_injective_of_comp (e : SmoothEmbedding I₀ J m M₀ N) (hn : n ≠ 0) (hm : m ≠ 0)
+    {φ : M → M₀} (h : e ∘ φ = f) :
+    Injective (f.normalMap e (u := φ) (v := _root_.id) (x := x) hn hm (.of_eq h.symm)) := by
+  -- `dφ_x` is injective because `df_x = de_{φ x} ∘ dφ_x` is, hence surjective, and the normal
+  -- maps of a square with surjective base differential and invertible ambient differential are
+  -- the equivalences `normalSpaceEquiv`.
+  have hφ : MDifferentiableAt I I₀ φ x :=
+    f.mdifferentiableAt_of_eventuallyEq e (v := _root_.id) hn hm mdifferentiableAt_id
+      (.of_eq h.symm)
+  have hinj : Injective (mfderiv I I₀ φ x) := by
+    have hf := f.isImmersion.mfderiv_injective hn x
+    rw [← h, mfderiv_comp x (e.contMDiff.mdifferentiableAt hm (x := φ x)) hφ,
+      ContinuousLinearMap.coe_comp] at hf
+    exact hf.of_comp
+  -- Both tangent spaces are the model space `E`, so injectivity gives surjectivity.
+  have : FiniteDimensional 𝕜 (TangentSpace I x) := inferInstanceAs (FiniteDimensional 𝕜 E)
+  have : FiniteDimensional 𝕜 (TangentSpace I₀ (φ x)) := inferInstanceAs (FiniteDimensional 𝕜 E)
+  have hsurj : Surjective (mfderiv I I₀ φ x) :=
+    (LinearMap.injective_iff_surjective_of_finrank_eq_finrank (K := 𝕜) (f :=
+      (mfderiv I I₀ φ x).toLinearMap) rfl).1 hinj
+  have hid : (mfderiv J J (_root_.id : N → N) (f x)).IsInvertible := by
+    rw [mfderiv_id]
+    exact ⟨ContinuousLinearEquiv.refl 𝕜 _, rfl⟩
+  rw [← normalSpaceEquiv_toContinuousLinearMap f e hn hm hid hsurj]
+  exact (f.normalSpaceEquiv e hn hm hid hsurj _).injective
+
+end SameModel
 
 end TauCeti.SmoothEmbedding

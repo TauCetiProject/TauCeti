@@ -184,7 +184,7 @@ def twistedThomCapChainMap (L : LocalCoefficientSystem.{w, w, w} R (TopCat.of B)
     (thomPair F E).twistedChainComplex
         ((LocalCoefficientSystem.pullback
           (TopCat.ofHom ⟨π F E, FiberBundle.continuous_proj F E⟩).hom).obj L) ⟶
-      (signLocalSystem F E R hι ⊗ L).twistedChainComplex.extend (embeddingDownNatAdd n) :=
+      (signLocalSystem F E R hι ⊗ L).twistedChainComplex.extend (embeddingDownAdd n) :=
   (thomPair F E).twistedPushforwardCapChainMap
     (TopCat.ofHom ⟨π F E, FiberBundle.continuous_proj F E⟩) (signLocalSystem F E R hι)
     ((constantTensorIso L).inv ≫
@@ -229,7 +229,7 @@ theorem homologyMap_twistedThomCapChainMap_comp_extendHomologyIso_hom
             (ModuleCat.of R R)).iCycles n ψ)
           (TauCeti.ChainComplex.d_comp_linearYonedaObj_iCycles n (n + 1) ψ)) m ≫
         ((signLocalSystem F E R hι ⊗ L).twistedChainComplex.extendHomologyIso
-          (embeddingDownNatAdd n) ((embeddingDownNatAdd_f n p).trans (by omega))).hom =
+          (embeddingDownAdd n) ((embeddingDownAdd_f n p).trans (by omega))).hom =
       ((-1 : ℤ) ^ (n * p)) • twistedHomologyThomMap F E R hι L n p m h
         (((thomPair F E).twistedCochainComplex (thomPairSignLocalSystem F E R hι) R
           (ModuleCat.of R R)).homologyπ n ψ) := by
@@ -449,17 +449,9 @@ private theorem twistedCohomologyCoefficientMap_thomPairSignLocalSystemIsoOfFibe
     ((LocalCoefficientSystem.pullback
       (TopCat.ofHom ⟨π F E, FiberBundle.continuous_proj F E⟩).hom).obj (signLocalSystem F E R hι))
     (eqToHom (thomPairSignLocalSystem_def hι).symm) n) u
-  -- The inner composite passes through `thomPairSignLocalSystem F E' R hι`, a coefficient system
-  -- on `TopCat.of (TotalSpace F E')`, which `simp` does not split as a system on
-  -- `(thomPair F E').fst`; it is split by `hsplit` instead.
-  have hsplit := ConcreteCategory.congr_hom (TopPair.twistedCohomologyCoefficientMap_comp
-    (thomPair F E') R (ModuleCat.of R R) (eqToHom (thomPairSignLocalSystem_def (E := E') hι).symm)
-    (thomPairSignLocalSystemIsoOfFiberwise R hι hφ).inv n)
-    (TopPair.twistedCohomologyMap R (ModuleCat.of R R)
-      (thomPairMapOfFiberwise (g := ContinuousMap.id B) hφ) (thomPairSignLocalSystem F E R hι) n u)
   simp only [TopPair.twistedCohomologyCoefficientMap_comp, ConcreteCategory.comp_apply]
-    at hnat hcl hsplit
-  rw [← hsplit, hnat]
+    at hnat hcl
+  rw [hnat]
   exact hcl
 
 /-- **Naturality of the homology Thom map with orientation-twisted coefficients.** Let

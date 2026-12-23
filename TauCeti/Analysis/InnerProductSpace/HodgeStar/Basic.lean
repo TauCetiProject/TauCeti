@@ -15,8 +15,8 @@ public import TauCeti.Analysis.InnerProductSpace.ExteriorPower.Basic
 public import TauCeti.Analysis.InnerProductSpace.Nondegenerate
 public import TauCeti.LinearAlgebra.Trace.Idempotent
 -- Private: `stdOrthonormalBasis`, `InnerProductSpace.ext_inner_right_basis`,
--- `Module.Basis.topVector_eq_ιMulti`, `exteriorPower.wedgePairing_exteriorPower_apply` and the
--- exterior-algebra contraction lemmas in `TauCeti.ExteriorAlgebra` are used only inside proofs.
+-- `Module.Basis.topVector_eq_ιMulti` and the exterior-algebra contraction lemmas in
+-- `TauCeti.ExteriorAlgebra` are used only inside proofs.
 import Mathlib.Analysis.InnerProductSpace.Dual
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import TauCeti.LinearAlgebra.ExteriorAlgebra.Contraction
@@ -62,7 +62,8 @@ of a curvature form, its self-dual part and its Chern–Weil density.
 * `Orientation.volumeEquiv_neg_orientation`: reversing the orientation negates the volume.
 * `Orientation.inner_hodgeStar_apply`: the characterization `⟪⋆x, y⟫ = vol (x ∧ y)`.
 * `Orientation.hodgeStar_basis`: the formula `⋆ e_I = ε(I) e_{Iᶜ}` on an orthonormal basis.
-* `Orientation.hodgeStar_hodgeStar`: `⋆⋆x = (-1) ^ (k * l) x`, and
+* `Orientation.hodgeStar_hodgeStar`: `⋆⋆x = (-1) ^ (k * l) x`, so
+  `Orientation.hodgeStar_symm_apply`: `⋆⁻¹x = (-1) ^ (k * l) ⋆x`, and
   `Orientation.hodgeStar_hodgeStar_of_even`: `⋆⋆x = x` in an even middle degree.
 * `Orientation.hodgeStar_smul_add_hodgeStar`, `Orientation.hodgeStar_smul_sub_hodgeStar`: in an
   even middle degree, `(x + ⋆x) / 2` is self-dual and `(x - ⋆x) / 2` is anti-self-dual.
@@ -188,7 +189,7 @@ theorem hodgeStar_orthonormalBasis (b : OrthonormalBasis (Fin n) ℝ V) {k l : �
         (powersetCard.compl (by rw [Fintype.card_fin, ← _i.out]; omega) s) := by
   -- Pair both sides with the orthonormal basis of `⋀ˡ V`.
   refine InnerProductSpace.ext_inner_right_basis (b.toBasis.exteriorPower l) fun t ↦ ?_
-  rw [inner_hodgeStar_apply, wedgePairing_exteriorPower_apply, volumeEquiv,
+  rw [inner_hodgeStar_apply, wedgePairing_basis_exteriorPower, volumeEquiv,
     LinearEquiv.ofBijective_apply, volumeLinearMap_topVector]
   simp only [Units.smul_def, ← Int.cast_smul_eq_zsmul ℝ, real_inner_smul_left,
     OrthonormalBasis.inner_toBasis_exteriorPower, smul_eq_mul]
@@ -234,6 +235,15 @@ theorem hodgeStar_hodgeStar {k l : ℕ} (hkl : k + l = finrank ℝ V) (hlk : l +
   set ε := powersetCard.sign s
   set ε' := powersetCard.sign (powersetCard.compl hcard s)
   linear_combination ((ε : ℤ) * (ε' : ℤ) : ℝ) * hvol + hsign
+
+/-- The inverse of the Hodge star is `(-1) ^ (k * l)` times the Hodge star in the complementary
+degree: `⋆⁻¹x = (-1) ^ (k * l) ⋆x` for `x ∈ ⋀ˡ V` and `k + l = finrank ℝ V`. -/
+theorem hodgeStar_symm_apply {k l : ℕ} (hkl : k + l = finrank ℝ V) (hlk : l + k = finrank ℝ V)
+    (x : ⋀[ℝ]^l V) : (o.hodgeStar hkl).symm x = (-1 : ℝ) ^ (k * l) • o.hodgeStar hlk x := by
+  apply (o.hodgeStar hkl).injective
+  rw [LinearEquiv.apply_symm_apply, map_smul, mul_comm k l, o.hodgeStar_hodgeStar hlk hkl,
+    smul_smul, ← mul_pow]
+  simp
 
 /-- In an even middle degree, `k + k = finrank ℝ V` with `k` even, the Hodge star is an
 involution, `⋆⋆x = x`. This covers two-forms in dimension four, where the self-dual and

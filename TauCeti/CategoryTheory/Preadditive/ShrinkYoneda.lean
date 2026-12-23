@@ -79,7 +79,7 @@ instance (X : 𝒜ᵒᵖ) : (shrinkPreadditiveCoyoneda.{w}.obj X).Additive where
   map_add {_ _ f g} := by
     ext x
     apply shrinkPreadditiveCoyonedaObjObjEquiv.injective
-    simp only [AddCommGrpCat.hom_add, AddMonoidHom.add_apply, map_add,
+    simp only [AddCommGrpCat.hom_add, add_apply, map_add,
       shrinkPreadditiveCoyonedaObjObjEquiv_obj_map, Preadditive.comp_add]
 
 instance (Y : 𝒜) : ((shrinkPreadditiveCoyoneda.{w} (𝒜 := 𝒜)).flip.obj Y).Additive where

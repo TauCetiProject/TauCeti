@@ -152,7 +152,7 @@ private theorem flip_perfect_one_one (hij : 1 + 1 = 2) :
     (neg_involutive.bijective.comp
       ((AddEquiv.bijective (AddEquiv.addMonoidHomCongrRight (explicitTr (F := F) tr))).comp
         (dualityMap1_kummerCoeff_bijective hn A.V (ZModModule.char_nsmul_eq_zero n)))) fun x y => ?_
-  simp only [AddMonoidHom.neg_apply, AddMonoidHom.comp_apply, AddMonoidHom.compHom_apply_apply,
+  simp only [neg_apply, AddMonoidHom.comp_apply, AddMonoidHom.compHom_apply_apply,
     AddEquiv.coe_toAddMonoidHom]
   rw [dualityMap1_eq_neg_explicitDualityPairing11, map_neg, neg_neg, explicitTr_apply]
   -- As in degrees `(0, 2)`, `convert` matches the equivalences with their underlying maps.

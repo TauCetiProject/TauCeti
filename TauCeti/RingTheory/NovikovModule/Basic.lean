@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.NovikovSeries.Multiplication
 public import Mathlib.Algebra.Torsor.Basic
 public import Mathlib.Basic.Finite.Sigma
+public import Mathlib.LinearAlgebra.Basis.SMul
 public import Mathlib.LinearAlgebra.StdBasis
 public import Mathlib.Algebra.Module.TransferInstance
 public import Mathlib.Tactic.Linarith
@@ -25,10 +26,11 @@ approach of the unmerged TauCeti PR https://github.com/TauCetiProject/TauCeti/pu
 Suppose `S` is a finite disjoint union of torsors `P i` under an additive group `H`, and
 `F (h +ᵥ p) = F p - N h`. Choosing one lift in each torsor identifies this completion with
 one Novikov series per orbit. Changing the lifts multiplies each coordinate on the right by
-the monomial of the old lift minus the new lift. In particular the completion retains the actual
-lifted generators, while the coordinate description depends on the chosen lifts. The transported
-Novikov scalar action is independent of those lifts. Its module laws and basis use Mathlib's
-`AddEquiv.module` and `Pi.basisFun`.
+the monomial of the old lift minus the new lift, and rescales each basis vector by the monomial
+unit of the new lift minus the old lift (`NovikovModule.basis_eq_unitsSMul`). In particular the
+completion retains the actual lifted generators, while the coordinate description depends on the
+chosen lifts. The transported Novikov scalar action is independent of those lifts. Its module laws
+and basis use Mathlib's `AddEquiv.module` and `Pi.basisFun`.
 
 If `H` is trivial, each torsor is a single generator and no completion is needed
 (`NovikovModule.eq_top_of_subsingleton`).
@@ -144,7 +146,7 @@ theorem ofFinsupp_apply_val (a : S →₀ R) (s : S) : (ofFinsupp F a).val s = a
 @[simp]
 theorem ofFinsupp_single [DecidableEq S] (s : S) (r : R) :
     ofFinsupp F (Finsupp.single s r) = single s r :=
-  Subtype.ext (Finsupp.single_eq_pi_single s r)
+  Subtype.ext (Finsupp.coe_single s r)
 
 theorem ofFinsupp_injective : Function.Injective (ofFinsupp (R := R) F) :=
   fun _ _ h => DFunLike.coe_injective (congrArg Subtype.val h)
@@ -427,6 +429,18 @@ theorem basis_eq_single_smul (r r' : ∀ i, P i) (i : ι) :
   · subst j
     simp
   · simp [Ne.symm hij]
+
+/-- **Change of reference lifts.** The basis of the reference lifts `r'` is the basis of the
+reference lifts `r` with the vector of the orbit `i` rescaled by the monomial unit
+`e^(r' i -ᵥ r i)`. -/
+theorem basis_eq_unitsSMul (r r' : ∀ i, P i) :
+    letI := module (R := R) hF
+    basis (R := R) hF r' =
+      (basis hF r).unitsSMul fun i ↦ NovikovSeries.unitsSingle (r' i -ᵥ r i) 1 := by
+  let := module (R := R) hF
+  refine Module.Basis.eq_of_apply_eq fun i ↦ ?_
+  rw [Module.Basis.unitsSMul_apply, Units.smul_def, NovikovSeries.val_unitsSingle, Units.val_one]
+  exact basis_eq_single_smul hF r r' i
 
 end Coordinates
 

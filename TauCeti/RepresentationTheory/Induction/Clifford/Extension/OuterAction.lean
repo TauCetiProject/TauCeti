@@ -41,9 +41,8 @@ variable {k : Type u} {G : Type v} [CommRing k] [Group G]
 
 /-- The commutant action of a kernel unit is an inner algebra automorphism. -/
 theorem commutantAction_inl_mem_innerAlgAut (d : (End A)ˣ) :
-    commutantAction (inl A d) ∈ innerAlgAut k (End A) := by
-  refine (mem_innerAlgAut_iff k (End A) _).mpr ⟨d, fun f ↦ ?_⟩
-  simp
+    commutantAction (inl A d) ∈ innerAlgAut k (End A) :=
+  mem_innerAlgAut_iff.mpr ⟨d, fun f ↦ by simp⟩
 
 section Field
 

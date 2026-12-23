@@ -86,7 +86,8 @@ given by its `i`-th coordinate: the character through which the diagonal matrix 
 position `i` and `1` elsewhere acts on a weight space. -/
 private noncomputable def coordinateCharacter (i : Fin n) (s : Bˣ) :
     Multiplicative (ULift.{u} (Fin n) →₀ ℤ) →* Bˣ :=
-  (zpowersHom Bˣ s).comp (AddMonoidHom.toMultiplicative (Finsupp.applyAddHom (ULift.up i)))
+  (zpowersHom Bˣ s).comp
+    (FunLike.evalAddMonoidHom (ULift.{u} (Fin n) →₀ ℤ) (ULift.up i)).toMultiplicative
 
 private theorem coordinateCharacter_apply (i : Fin n) (s : Bˣ)
     (χ : Multiplicative (ULift.{u} (Fin n) →₀ ℤ)) :
@@ -112,7 +113,7 @@ private theorem diagonalPoint_update_one (i : Fin n) (s : Bˣ) :
       Finsupp.single_apply]
     rcases eq_or_ne a i with rfl | hai
     · simp
-    · simp [hai]
+    · simp [hai, Ne.symm hai]
   · rw [map_zero]
 
 variable {M : Type*} [AddCommGroup M] [Module R M] [Comodule R (coordinateHopfAlgebra R n) M]
@@ -170,7 +171,7 @@ private theorem diagonalPoint_update_one_coordinateRingMap_mem (i : Fin n) {s : 
   rw [diagonalPoint_def, pointsMulEquiv_symm_apply, generalLinearToPoint_coordinateRingMap,
     MvPolynomial.aeval_def]
   refine MvPolynomial.eval₂_mem (fun _ _ ↦ S.algebraMap_mem _) fun ij ↦ ?_
-  rw [diagGL_coe, Matrix.diagonal_apply]
+  rw [Matrix.GeneralLinearGroup.coe_diagonal_apply, Matrix.diagonal_apply]
   split_ifs
   · rcases eq_or_ne ij.1 i with h | h
     · rw [h, Function.update_self]
@@ -195,11 +196,12 @@ private theorem generalLinearToPoint_mul_diagGL_mul_coefficientMatrix_mem [Finit
     (hdet₂ : (↑(Matrix.GeneralLinearGroup.det g₂)⁻¹ : B) ∈ S) {s : Bˣ} (hs : (s : B) ∈ S)
     (r c : ι) :
     (generalLinearToPoint (R := R) n
-        (g₁ * diagGL (Function.update (1 : Fin n → Bˣ) i s) * g₂)).ofConv
+        (g₁ * Matrix.GeneralLinearGroup.diagonal (Function.update (1 : Fin n → Bˣ) i s) *
+            g₂)).ofConv
       (Comodule.coefficientMatrix (C := coordinateHopfAlgebra R n) b r c) ∈ S := by
   cases nonempty_fintype ι
   have hpoint : generalLinearToPoint (R := R) n
-      (g₁ * diagGL (Function.update (1 : Fin n → Bˣ) i s) * g₂) =
+      (g₁ * Matrix.GeneralLinearGroup.diagonal (Function.update (1 : Fin n → Bˣ) i s) * g₂) =
         generalLinearToPoint (R := R) n g₁ *
           diagonalPoint (R := R) (Function.update (1 : Fin n → Bˣ) i s) *
             generalLinearToPoint (R := R) n g₂ := by
@@ -256,9 +258,11 @@ private theorem genericPoint_coefficientMatrix_mem [Finite ι] (b : Module.Basis
     rwa [← AlgHom.mapMatrix_apply, ← AlgHom.map_det, Matrix.det_one_updateCol]
   have hd' : ev X.det ≠ 0 := by rwa [AlgHom.map_det, AlgHom.mapMatrix_apply]
   -- The factorisation of the generic matrix, read in the group of invertible matrices over `K`.
-  have hdiag : (diagGL (Function.update (1 : Fin n → Kˣ) i (Units.mk0 _ hd'))).val =
+  have hdiag : (Matrix.GeneralLinearGroup.diagonal (Function.update (1 : Fin n →
+      Kˣ) i (Units.mk0 _ hd'))).val =
       ev.mapMatrix (Matrix.diagonal (Function.update 1 i X.det)) := by
-    rw [diagGL_coe, AlgHom.mapMatrix_apply, Matrix.diagonal_map (map_zero ev)]
+    rw [Matrix.GeneralLinearGroup.coe_diagonal_apply, AlgHom.mapMatrix_apply,
+        Matrix.diagonal_map (map_zero ev)]
     congr 1
     funext j
     rcases eq_or_ne j i with rfl | hj
@@ -266,7 +270,7 @@ private theorem genericPoint_coefficientMatrix_mem [Finite ι] (b : Module.Basis
     · simp [Function.update_of_ne hj]
   have hfac : Matrix.GeneralLinearGroup.mkOfDetNeZero _ hd =
       Matrix.GeneralLinearGroup.mkOfDetNeZero _ hG *
-        diagGL (Function.update (1 : Fin n → Kˣ) i (Units.mk0 _ hd')) *
+        Matrix.GeneralLinearGroup.diagonal (Function.update (1 : Fin n → Kˣ) i (Units.mk0 _ hd')) *
           (Matrix.GeneralLinearGroup.mkOfDetNeZero _ hW)⁻¹ := by
     rw [eq_mul_inv_iff_mul_eq]
     apply Units.ext

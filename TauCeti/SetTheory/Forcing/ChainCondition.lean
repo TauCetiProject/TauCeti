@@ -9,6 +9,7 @@ public import Mathlib.Basic.Countable.Small
 public import Mathlib.Data.Finset.Order
 public import Mathlib.Order.PFilter
 public import Mathlib.Order.UpperLower.Closure
+public import Mathlib.SetTheory.Cardinal.Basic
 public import TauCeti.Data.Set.Countable
 public import TauCeti.Order.Cofinal
 
@@ -390,6 +391,13 @@ theorem IsCCC.forall_isAntichain_small (h : IsCCC P) :
     ∀ A : Set P, IsAntichain (fun p q ↦ ∃ r, r ≤ p ∧ r ≤ q) A → Small.{w} A :=
   fun A hA ↦ have := (h A hA).to_subtype; Countable.toSmall A
 
+open Cardinal in
+/-- Under the countable chain condition, every antichain of conditions has cardinality at most
+`ℵ₀`, lifted to any universe. -/
+theorem IsCCC.lift_mk_le_aleph0 (h : IsCCC P) {A : Set P}
+    (hA : IsAntichain (fun p q ↦ ∃ r, r ≤ p ∧ r ≤ q) A) : lift.{w} #A ≤ ℵ₀ :=
+  lift_le_aleph0.2 (le_aleph0_iff_set_countable.2 (h A hA))
+
 /-- When the type of conditions is `w`-small, so is every antichain of conditions. -/
 theorem forall_isAntichain_small [Small.{w} P] :
     ∀ A : Set P, IsAntichain (fun p q ↦ ∃ r, r ≤ p ∧ r ≤ q) A → Small.{w} A :=
@@ -415,28 +423,16 @@ private theorem exists_mem_le_of_isCoinitial_range {A : ℕ → Set P}
   let ⟨n, hn⟩ := hcov p
   ⟨n, p, hn, hp⟩
 
-/-- The countable chain condition passes along a monotone map with dense range. -/
-theorem IsCCC.of_isCoinitial_range (h : IsCCC P) (hf : Monotone f)
-    (hd : IsCoinitial (range f)) : IsCCC Q := by
-  intro A hA
-  choose g hg using fun q ↦ exists_range_iff.1 (hd q)
-  exact h.countable_of_pairwise g fun a ha b hb hab ⟨r, hra, hrb⟩ ↦
-    hA ha hb hab ⟨f r, (hf hra).trans (hg a), (hf hrb).trans (hg b)⟩
-
 /-- The countable chain condition passes back along a map reflecting compatibility. -/
 theorem IsCCC.of_reflect_compatible (h : IsCCC Q)
     (hc : ∀ p q, (∃ r, r ≤ f p ∧ r ≤ f q) → ∃ r, r ≤ p ∧ r ≤ q) : IsCCC P :=
   fun _ hA ↦ h.countable_of_pairwise f fun a ha b hb hab hr ↦ hA ha hb hab (hc a b hr)
 
-/-- The Knaster property passes along a monotone map with dense range. -/
-theorem IsKnaster.of_isCoinitial_range (h : IsKnaster P) (hf : Monotone f)
-    (hd : IsCoinitial (range f)) : IsKnaster Q := by
-  intro A hA
+/-- The countable chain condition passes along a monotone map with dense range. -/
+theorem IsCCC.of_isCoinitial_range (h : IsCCC P) (hf : Monotone f)
+    (hd : IsCoinitial (range f)) : IsCCC Q := by
   choose g hg using fun q ↦ exists_range_iff.1 (hd q)
-  obtain ⟨B, hBA, hB, hBl⟩ := h.exists_not_countable_subset hA g
-  refine ⟨B, hBA, hB, fun a ha b hb ↦ ?_⟩
-  obtain ⟨r, hra, hrb⟩ := hBl a ha b hb
-  exact ⟨f r, (hf hra).trans (hg a), (hf hrb).trans (hg b)⟩
+  exact h.of_reflect_compatible (reflect_compatible_of_map_le hf hg)
 
 /-- The Knaster property passes back along a map reflecting compatibility. -/
 theorem IsKnaster.of_reflect_compatible (h : IsKnaster Q)
@@ -444,6 +440,12 @@ theorem IsKnaster.of_reflect_compatible (h : IsKnaster Q)
   intro A hA
   obtain ⟨B, hBA, hB, hBl⟩ := h.exists_not_countable_subset hA f
   exact ⟨B, hBA, hB, fun a ha b hb ↦ hc a b (hBl a ha b hb)⟩
+
+/-- The Knaster property passes along a monotone map with dense range. -/
+theorem IsKnaster.of_isCoinitial_range (h : IsKnaster P) (hf : Monotone f)
+    (hd : IsCoinitial (range f)) : IsKnaster Q := by
+  choose g hg using fun q ↦ exists_range_iff.1 (hd q)
+  exact h.of_reflect_compatible (reflect_compatible_of_map_le hf hg)
 
 /-- σ-linkedness passes along a monotone map with dense range: the conditions above the image
 of a linked set form a linked set. -/
@@ -561,8 +563,7 @@ variable [Preorder P] [Preorder Q]
 
 private theorem reflect_compatible (e : P ≃o Q) (p q : P) (h : ∃ r, r ≤ e p ∧ r ≤ e q) :
     ∃ r, r ≤ p ∧ r ≤ q :=
-  let ⟨r, hrp, hrq⟩ := h
-  ⟨e.symm r, e.symm_apply_le.2 hrp, e.symm_apply_le.2 hrq⟩
+  reflect_compatible_of_map_le e.symm.monotone (fun p ↦ (e.symm_apply_apply p).le) p q h
 
 @[simp]
 theorem isLinked_image (e : P ≃o Q) {A : Set P} : (e '' A).IsLinked ↔ A.IsLinked :=

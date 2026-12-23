@@ -191,9 +191,9 @@ theorem
     (((hHouts.comp (contDiff_fst.neg.prodMk contDiff_snd)).neg).of_le (by norm_num)) hx
   -- Beyond the height `2`, the output end avoids the centers, so `u` is `C²` there.
   have hu₂ (ζ : ℝ × ℝ) (hζ : 2 < ζ.1) : ContDiffAt ℝ 2 u (positiveEndChart inf ζ) :=
-    (hu.contDiffAt (hU.mem_nhds (equivRealProdCLM_symm_positiveEndChart_inf_ne
-      (fun i ↦ (le_add_of_nonneg_right (by positivity)).trans (hout i))
-      (by linarith)))).of_le (by norm_num)
+    (hu.contDiffAt (hU.mem_nhds
+      (equivRealProdCLM_symm_positiveEndChart_inf_ne_associativityCenter (by linarith) τ
+        (by linarith)))).of_le (by norm_num)
   -- The uniform injectivity estimate of the formal adjoint along `w_R`.
   have hunif :=
     eventually_adjointEnergy_le_floerLinearizationAdjoint_associativityPerturbation_preglueEnd ω hL
@@ -203,11 +203,7 @@ theorem
       hF (hv.of_le (by norm_num)) hvp hvF hκ hux hdux hvx hdvx hT hC₀ hCv hest hestv
   filter_upwards [hunif, eventually_ge_atTop 1] with R hR hR1 hM
   -- The pre-glued map is `C³` on the sphere minus the centers.
-  have hw : ContDiffOn ℝ 3 (preglueEnd inf x u v R) {z : ℝ × ℝ | ∀ i,
-      Complex.equivRealProdCLM.symm z ≠
-        associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i} := by
-    rw [← preglueAffineEnd_zero_one]
-    exact contDiffOn_preglueAffineEnd_inf (n := 3) one_ne_zero hx₃ hxp hv hvp hR1 hU hu
+  have hw := contDiffOn_preglueEnd_inf hx₃ hxp hv hvp hR1 hU hu
   exact ω.orthogonal_range_floerConformalSobolevOperator_movingEnds_eq_bot ha hsep hout
     (fun z hz ↦ hJ z hz _)
     (fun z hz ↦ contDiffAt_uncurry_associativityPerturbation hH hHs hHout hHouts hG hGs hG' hG's

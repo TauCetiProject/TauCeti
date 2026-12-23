@@ -113,16 +113,16 @@ theorem algebraMap_ratFuncAlgebra_apply (X : AlgebraicBelyiPair k) (K : Type v) 
   rw [ratFuncAlgebra, RingHom.algebraMap_toAlgebra, RingHom.comp_apply]
 
 /-- The `RatFunc K`-algebra structure `X.ratFuncAlgebra K` forms a scalar tower with
-`(ratFuncMapRingHom K k).toAlgebra`. -/
+`TauCeti.ratFuncMapAlgebra K k`. -/
 theorem isScalarTower_ratFuncAlgebra (X : AlgebraicBelyiPair k) (K : Type v) [Field K]
     [Algebra K k] :
-    letI : Algebra (RatFunc K) (RatFunc k) := (ratFuncMapRingHom K k).toAlgebra
+    letI := ratFuncMapAlgebra K k
     letI := X.ratFuncAlgebra K
     IsScalarTower (RatFunc K) (RatFunc k) X :=
-  letI : Algebra (RatFunc K) (RatFunc k) := (ratFuncMapRingHom K k).toAlgebra
+  letI := ratFuncMapAlgebra K k
   letI := X.ratFuncAlgebra K
   IsScalarTower.of_algebraMap_eq fun r ↦ by
-    rw [algebraMap_ratFuncAlgebra_apply, RingHom.algebraMap_toAlgebra]
+    rw [algebraMap_ratFuncAlgebra_apply, algebraMap_ratFuncMapAlgebra]
 
 variable {K : Type v} [Field K] [CharZero K] [Algebra K k]
 
@@ -184,35 +184,18 @@ noncomputable def congrConstants {K₀ K₁ : Type v} [Field K₀] [CharZero K�
   pair := M.pair.conj e
   embedding := M.embedding.comp (conjRingEquiv e M.pair).symm.toRingHom
   embedding_algebraMap c := by
-    rw [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
+    rw [RingHom.comp_apply, RingEquiv.coe_toRingHom,
       ← e.apply_symm_apply c, ← conjRingEquiv_algebraMap e M.pair (e.symm c),
       RingEquiv.symm_apply_apply, embedding_algebraMap, ← he (e.symm c)]
   embedding_algebraMap_X := by
-    rw [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
+    rw [RingHom.comp_apply, RingEquiv.coe_toRingHom,
       ← RatFunc.mapRingEquiv_X e, ← conjRingEquiv_algebraMap_ratFunc e M.pair,
       RingEquiv.symm_apply_apply, embedding_algebraMap_X]
   adjoin_range_embedding := by
-    rw [RingHom.coe_comp, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom, Set.range_comp,
+    rw [RingHom.coe_comp, RingEquiv.coe_toRingHom, Set.range_comp,
       (conjRingEquiv e M.pair).symm.surjective.range_eq, Set.image_univ, M.adjoin_range_embedding]
 
 variable (M : Model K X)
-
-/-- The embedding of a model acts on `K(t)` by applying `K → k` to the coefficients. -/
-@[simp]
-theorem embedding_algebraMap_ratFunc (r : RatFunc K) :
-    M.embedding (algebraMap (RatFunc K) M.pair r) =
-      algebraMap (RatFunc k) X (ratFuncMapRingHom K k r) := by
-  have h : (M.embedding.comp (algebraMap (RatFunc K) M.pair)).comp
-      (algebraMap (Polynomial K) (RatFunc K)) =
-      ((algebraMap (RatFunc k) X).comp (ratFuncMapRingHom K k)).comp
-      (algebraMap (Polynomial K) (RatFunc K)) := by
-    refine Polynomial.ringHom_ext (fun c ↦ ?_) ?_
-    · simp only [RingHom.comp_apply, RatFunc.algebraMap_C, ratFuncMapRingHom_C]
-      rw [← RatFunc.algebraMap_eq_C, ← RatFunc.algebraMap_eq_C,
-        ← IsScalarTower.algebraMap_apply, ← IsScalarTower.algebraMap_apply, M.embedding_algebraMap]
-    · simp only [RingHom.comp_apply, RatFunc.algebraMap_X, M.embedding_algebraMap_X,
-        ratFuncMapRingHom_X]
-  exact RingHom.congr_fun (IsFractionRing.injective_comp_algebraMap h) r
 
 /-- The `M.pair`-algebra structure on `X` induced by `M.embedding`. -/
 @[instance_reducible]
@@ -342,20 +325,26 @@ theorem fractionRingEquiv_symm_algebraMap (c : k) :
       algebraMap (M.pair ⊗[K] k) (FractionRing (M.pair ⊗[K] k)) (1 ⊗ₜ c) := by
   rw [RingEquiv.symm_apply_eq, fractionRingEquiv_algebraMap_tmul, map_one, one_mul]
 
+section RatFuncBaseChange
+
+attribute [local instance] ratFuncMapAlgebra isScalarTower_ratFuncMapAlgebra
+
+-- Prefer the given actions on a Belyi pair when its constant field is already the base.
+attribute [local instance low] pairAlgebra constAlgebra isScalarTower_pair isScalarTower_const
+
+/-- The embedding of a model acts on `K(t)` by applying `K → k` to the coefficients. -/
+@[simp]
+theorem embedding_algebraMap_ratFunc (r : RatFunc K) :
+    M.embedding (algebraMap (RatFunc K) M.pair r) =
+      algebraMap (RatFunc k) X (ratFuncMapRingHom K k r) :=
+  (algebraMap_ratFuncMapRingHom (F := M.pair) (Q := X) M.embedding_algebraMap_X r).symm
+
 /-- **Parameter base change of a model**: for an arbitrary extension `k / K` (possibly
 transcendental), multiplication identifies `RatFunc k ⊗[RatFunc K] M.pair` with `X` as
 `RatFunc k`-algebras, using the canonical coefficient-extension map `TauCeti.ratFuncMapRingHom K k`
 fixing `t` (with its compatible `K`-scalar tower). -/
 noncomputable def ratFuncBaseChangeEquiv :
-    letI : Algebra (RatFunc K) (RatFunc k) := (ratFuncMapRingHom K k).toAlgebra
     RatFunc k ⊗[RatFunc K] M.pair ≃ₐ[RatFunc k] X :=
-  letI : Algebra (RatFunc K) (RatFunc k) := (ratFuncMapRingHom K k).toAlgebra
-  haveI : IsScalarTower K (RatFunc K) (RatFunc k) :=
-    TauCeti.RatFunc.isScalarTower_of_algebraMap_C (ratFuncMapRingHom_C K k)
-  letI := M.pairAlgebra
-  letI := constAlgebra K X
-  haveI := M.isScalarTower_pair
-  haveI := isScalarTower_const K X
   constantExtensionRatFuncTensorEquiv M.linearDisjoint M.constantCompositum_eq_top
     (ratFuncMapRingHom_X K k) M.embedding_algebraMap_X
 
@@ -363,16 +352,8 @@ noncomputable def ratFuncBaseChangeEquiv :
 embedding. -/
 @[simp]
 theorem ratFuncBaseChangeEquiv_tmul (r : RatFunc k) (y : M.pair) :
-    letI : Algebra (RatFunc K) (RatFunc k) := (ratFuncMapRingHom K k).toAlgebra
     M.ratFuncBaseChangeEquiv (r ⊗ₜ[RatFunc K] y) =
       algebraMap (RatFunc k) X r * M.embedding y :=
-  letI : Algebra (RatFunc K) (RatFunc k) := (ratFuncMapRingHom K k).toAlgebra
-  haveI : IsScalarTower K (RatFunc K) (RatFunc k) :=
-    TauCeti.RatFunc.isScalarTower_of_algebraMap_C (ratFuncMapRingHom_C K k)
-  letI := M.pairAlgebra
-  letI := constAlgebra K X
-  haveI := M.isScalarTower_pair
-  haveI := isScalarTower_const K X
   constantExtensionRatFuncTensorEquiv_tmul M.linearDisjoint M.constantCompositum_eq_top
     (ratFuncMapRingHom_X K k) M.embedding_algebraMap_X r y
 
@@ -380,10 +361,10 @@ theorem ratFuncBaseChangeEquiv_tmul (r : RatFunc k) (y : M.pair) :
 `1 ⊗ₜ y`. -/
 @[simp]
 theorem ratFuncBaseChangeEquiv_symm_embedding (y : M.pair) :
-    letI : Algebra (RatFunc K) (RatFunc k) := (ratFuncMapRingHom K k).toAlgebra
     M.ratFuncBaseChangeEquiv.symm (M.embedding y) = 1 ⊗ₜ[RatFunc K] y := by
-  let _ : Algebra (RatFunc K) (RatFunc k) := (ratFuncMapRingHom K k).toAlgebra
   rw [AlgEquiv.symm_apply_eq, ratFuncBaseChangeEquiv_tmul, map_one, one_mul]
+
+end RatFuncBaseChange
 
 /-- Every model of `X` has the same Belyi degree as `X`, with no algebraicity assumption on
 `k / K`. -/
@@ -481,10 +462,10 @@ theorem baseChangeAut_mul : M.baseChangeAut (σ * τ) = M.baseChangeAut σ * M.b
 theorem baseChangeAut_symm : (M.baseChangeAut σ).symm = M.baseChangeAut σ.symm :=
   RingEquiv.toRingHom_injective <| M.ringHom_ext
     (fun y ↦ by
-      simp only [RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom, RingEquiv.symm_apply_eq,
+      simp only [RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, RingEquiv.symm_apply_eq,
         baseChangeAut_embedding])
     fun c ↦ by
-      simp only [RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom, RingEquiv.symm_apply_eq,
+      simp only [RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, RingEquiv.symm_apply_eq,
         baseChangeAut_algebraMap, AlgEquiv.apply_symm_apply]
 
 /-- The group homomorphism `(k ≃ₐ[K] k) →* RingAut X` induced by a model over `K`. -/

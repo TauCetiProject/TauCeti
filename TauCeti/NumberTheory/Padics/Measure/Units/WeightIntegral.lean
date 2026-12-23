@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.Padics.Basic
 public import TauCeti.NumberTheory.Padics.Measure.ExtendCoefficients.Algebra
 public import TauCeti.NumberTheory.Padics.Measure.Units.Moments
 public import TauCeti.NumberTheory.Padics.WeightSpace.Basic
+public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Units
 import Mathlib.NumberTheory.Padics.Complex
 
 /-!
@@ -86,20 +87,20 @@ variable (K : Type*) [CommRing K] [TopologicalSpace K] [IsTopologicalRing K]
 `μ ∈ D(ℤ_pˣ, K)` goes to the function `κ ↦ ∫ κ dμ` on weights. It is a `K`-algebra homomorphism
 for the convolution product of measures. -/
 noncomputable def measurePairing : D(ℤ_[p]ˣ, K) →ₐ[K] (WeightSpace p K → K) :=
-  AlgHom.pi fun κ ↦ κ.weightTest.characterIntegralAlgHom
+  AlgHom.pi fun κ ↦ κ.unitsVal.characterIntegralAlgHom
 
 variable {K}
 
 /-- The measure pairing integrates the weight against the measure. -/
 @[simp]
 theorem measurePairing_apply (μ : D(ℤ_[p]ˣ, K)) (κ : WeightSpace p K) :
-    measurePairing K μ κ = μ κ.weightTest.toContinuousMap :=
+    measurePairing K μ κ = μ κ.unitsVal.toContinuousMap :=
   (AlgHom.pi_apply _ μ κ).trans (characterIntegralAlgHom_apply _ μ)
 
 /-- The measure pairing of a Dirac measure is evaluation of the weight. -/
 theorem measurePairing_dirac (x : ℤ_[p]ˣ) (κ : WeightSpace p K) :
     measurePairing K (dirac K x) κ = κ x := by
-  simp [WeightSpace.weightTest_apply]
+  simp
 
 end MeasurePairing
 
@@ -123,7 +124,7 @@ theorem measurePairing_injective : Function.Injective (measurePairing (p := p) K
   rw [measurePairing_apply, Pi.zero_apply] at h
   convert h using 2
   ext u
-  simp [WeightSpace.weightTest_apply, Algebra.compHom_smul_def, Algebra.smul_def]
+  simp [Algebra.compHom_smul_def, Algebra.smul_def]
 
 end Separation
 
@@ -138,7 +139,7 @@ variable (K : Type*) [NormedField K] [NormedAlgebra ℚ_[p] K] [IsUltrametricDis
 homomorphism for the convolution product of measures. -/
 noncomputable def measureFun : D(ℤ_[p]ˣ, ℤ_[p]) →+* (WeightSpace p K → K) :=
   RingHom.pi fun κ ↦
-    κ.weightTest.extendedCharacterRingHom (padicIntAlgebraMap p K)
+    κ.unitsVal.extendedCharacterRingHom (padicIntAlgebraMap p K)
       (norm_padicIntAlgebraMap_le_one norm_one.le)
 
 variable {K}
@@ -148,7 +149,7 @@ measure. -/
 theorem measureFun_apply (ν : D(ℤ_[p]ˣ, ℤ_[p])) (κ : WeightSpace p K) :
     measureFun K ν κ =
       extendCoefficients (padicIntAlgebraMap p K) (norm_padicIntAlgebraMap_le_one norm_one.le) ν
-        κ.weightTest.toContinuousMap :=
+        κ.unitsVal.toContinuousMap :=
   extendedCharacterRingHom_apply _ _ _ ν
 
 /-- The measure function of an integral measure is the measure pairing of its coefficient
@@ -162,7 +163,7 @@ theorem measurePairing_extendCoefficients (ν : D(ℤ_[p]ˣ, ℤ_[p])) :
 @[simp]
 theorem measureFun_dirac (x : ℤ_[p]ˣ) (κ : WeightSpace p K) :
     measureFun K (dirac ℤ_[p] x) κ = κ x :=
-  (extendedCharacterRingHom_dirac _ _ _ x).trans (κ.weightTest_apply x)
+  (extendedCharacterRingHom_dirac _ _ _ x).trans (κ.unitsVal_apply x)
 
 /-- The integral of the power weight `x ↦ x ^ k` is the image in `K` of the moment
 `ν(x ↦ x ^ k)`. -/
@@ -172,7 +173,7 @@ theorem measureFun_inclusion_pow (ν : D(ℤ_[p]ˣ, ℤ_[p])) (k : ℕ) :
   rw [← characterIntegralAlgHom_apply]
   exact extendedCharacterRingHom_apply_eq_characterIntegralAlgHom _ _ _
     (continuous_padicIntAlgebraMap (continuous_algebraMap ℚ_[p] K)) _
-    (fun x ↦ by simp [ContinuousMonoidHom.pow_apply]) ν
+    (fun x ↦ by simp [pow_apply]) ν
 
 /-- Dirac measures attain the bound `norm_measureFun_le_one` at every weight. -/
 theorem norm_measureFun_dirac (x : ℤ_[p]ˣ) (κ : WeightSpace p K) :
@@ -200,7 +201,7 @@ theorem norm_measureFun_le (ν : D(ℤ_[p]ˣ, ℤ_[p])) (κ : WeightSpace p K) :
       (extendCoefficients (padicIntAlgebraMap p K) (norm_padicIntAlgebraMap_le_one norm_one.le)
         ν)‖ := by
   -- The weight takes values of norm one, so its test function has norm at most one.
-  have hκ : ‖κ.weightTest.toContinuousMap‖ ≤ 1 :=
+  have hκ : ‖κ.unitsVal.toContinuousMap‖ ≤ 1 :=
     (ContinuousMap.norm_le _ zero_le_one).2 fun x ↦ by
       simpa using (norm_apply_eq_one_of_compactSpace κ x).le
   rw [measureFun_apply, ← coe_toCLMEquiv]

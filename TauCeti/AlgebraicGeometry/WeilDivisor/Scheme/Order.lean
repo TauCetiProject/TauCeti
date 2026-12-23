@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Basic
 public import Mathlib.AlgebraicGeometry.OrderOfVanishing.DVR
-public import TauCeti.AlgebraicGeometry.Morphisms.Dominant
+public import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
 import Mathlib.RingTheory.SimpleModule.Basic
 import TauCeti.AlgebraicGeometry.Scheme.Stalk.Specializes
 import TauCeti.RingTheory.Length
@@ -27,12 +27,17 @@ that map also requires the separate global theorem that a nonzero rational funct
 order at only finitely many codimension-one points; no finiteness assumption is hidden here.
 
 Elementary facts about `Scheme.ord` itself are recorded first, alongside Mathlib's
-`Scheme.ord_one` and `Scheme.ord_inv`: orders are invariant under dominant open immersions, in
-particular isomorphisms, of schemes (`Scheme.ord_functionFieldMap`), and a function regular on
-`U` has nonnegative order at every point of `U` (`Scheme.ord_germToFunctionField_nonneg`), that
-is, it has no poles where it is defined. On an
-element of the local ring at a codimension-one point, the order is the length `Ring.ord` of its
-quotient (`Scheme.ord_algebraMap_stalk`). More generally, at a codimension-one generization `η`
+`Scheme.ord_one` and `Scheme.ord_inv`: orders are invariant under compatible stalk isomorphisms
+(`AlgebraicGeometry.Scheme.ord_eq_of_stalkRingEquiv`), in particular under dominant morphisms
+inducing an isomorphism of local rings at the point
+(`AlgebraicGeometry.Scheme.Hom.ord_functionFieldMap_of_isIso_stalkMap`), such as dominant open
+immersions and isomorphisms.
+A rational function that restricts to a unit on an affine open has order zero there
+(`AlgebraicGeometry.Scheme.Hom.ord_eq_zero_of_functionFieldMap_eq_algebraMap`).
+A function regular on `U` has no poles there, so its order at every point of `U` is nonnegative
+(`Scheme.ord_germToFunctionField_nonneg`). On an element of the local ring at a codimension-one
+point, the order is the length `Ring.ord` of its quotient (`Scheme.ord_algebraMap_stalk`).
+More generally, at a codimension-one generization `η`
 of a point `x`, the order of a germ at `x` is the `Ring.ord` of its image in `𝒪_{X,η}`
 (`Scheme.ord_algebraMap_stalk_of_specializes`), and in particular it is nonnegative
 (`Scheme.ord_algebraMap_stalk_nonneg`). It vanishes exactly when the germ lies outside the prime
@@ -63,29 +68,61 @@ noncomputable section
 
 namespace Scheme
 
-open CategoryTheory in
-/-- **Orders of vanishing are local.** For a dominant open immersion `f : W ⟶ X` of locally
-Noetherian integral schemes (for instance an isomorphism), the order of the pullback `f^* g` of a
-rational function `g` at a point `w` is the order of `g` at `f w`: the map of local rings
-`𝒪_{X,f w} ⟶ 𝒪_{W,w}` is an isomorphism compatible with `f^*`, and lengths are invariant under
-ring isomorphisms (`TauCeti.Ring.ordFrac_map_of_ringEquiv`). -/
-@[simp]
-lemma ord_functionFieldMap {W : Scheme.{u}} [IsIntegral W] [IsLocallyNoetherian W] (f : W ⟶ X)
-    [IsOpenImmersion f] [IsDominant f] (g : X.functionField) (w : W) :
-    W.ord (f.functionFieldMap g) w = X.ord g (f w) := by
-  by_cases hw : Order.coheight w = 1
-  · have hfw : Order.coheight (f w) = 1 := (coheight_eq_of_isOpenImmersion f).trans hw
-    rw [AlgebraicGeometry.Scheme.ord_eq_ordHom_of_coheight_eq_one hw,
-      AlgebraicGeometry.Scheme.ord_eq_ordHom_of_coheight_eq_one hfw]
+/-- **Orders of vanishing are invariant under compatible stalk isomorphisms.** For points
+`x : X` and `y : Y` of locally Noetherian integral schemes, a ring isomorphism
+`σ : 𝒪_{X,x} ≃+* 𝒪_{Y,y}` compatible with a ring homomorphism `τ : K(X) →+* K(Y)` preserves
+orders of vanishing (`TauCeti.Ring.ordFrac_map_of_ringEquiv`). -/
+theorem _root_.AlgebraicGeometry.Scheme.ord_eq_of_stalkRingEquiv {Y : Scheme.{u}}
+    [IsIntegral Y] [IsLocallyNoetherian Y] {x : X} {y : Y}
+    (σ : X.presheaf.stalk x ≃+* Y.presheaf.stalk y) (τ : X.functionField →+* Y.functionField)
+    (hcompat : ∀ a : X.presheaf.stalk x,
+      τ (algebraMap (X.presheaf.stalk x) X.functionField a) =
+        algebraMap (Y.presheaf.stalk y) Y.functionField (σ a))
+    (g : X.functionField) :
+    Y.ord (τ g) y = X.ord g x := by
+  have hco : Order.coheight x = Order.coheight y := WithBot.coe_injective <| by
+    rw [← ringKrullDim_stalk_eq_coheight, ← ringKrullDim_stalk_eq_coheight,
+      ringKrullDim_eq_of_ringEquiv σ]
+  by_cases hx : Order.coheight x = 1
+  · have hy : Order.coheight y = 1 := hco.symm.trans hx
+    rw [AlgebraicGeometry.Scheme.ord_eq_ordHom_of_coheight_eq_one hy,
+      AlgebraicGeometry.Scheme.ord_eq_ordHom_of_coheight_eq_one hx]
     congr 2
-    have := krullDimLE_of_coheight_le hw.le
-    have := krullDimLE_of_coheight_le hfw.le
-    exact TauCeti.Ring.ordFrac_map_of_ringEquiv
-      (asIso (f.stalkMap w)).commRingCatIsoToRingEquiv f.functionFieldMap.hom
-      (f.functionFieldMap_algebraMap_stalk w) g
-  · rw [AlgebraicGeometry.Scheme.ord_eq_zero_of_coheight_neq_one hw,
-      AlgebraicGeometry.Scheme.ord_eq_zero_of_coheight_neq_one
-        (by rwa [coheight_eq_of_isOpenImmersion f])]
+    have := krullDimLE_of_coheight_le hx.le
+    have := krullDimLE_of_coheight_le hy.le
+    exact TauCeti.Ring.ordFrac_map_of_ringEquiv σ τ hcompat g
+  · rw [AlgebraicGeometry.Scheme.ord_eq_zero_of_coheight_neq_one (hco ▸ hx),
+      AlgebraicGeometry.Scheme.ord_eq_zero_of_coheight_neq_one hx]
+
+open CategoryTheory in
+/-- **Orders of vanishing are local.** Let `f : W ⟶ X` be a dominant morphism of locally
+Noetherian integral schemes inducing an isomorphism of local rings `𝒪_{X,f w} ⟶ 𝒪_{W,w}` at a
+point `w`. Then the order at `w` of the pullback `f^* g` of a rational function `g` is the order of
+`g` at `f w`: the isomorphism of local rings is compatible with `f^*`, and lengths are invariant
+under ring isomorphisms (`TauCeti.Ring.ordFrac_map_of_ringEquiv`). -/
+@[simp]
+lemma _root_.AlgebraicGeometry.Scheme.Hom.ord_functionFieldMap_of_isIso_stalkMap
+    {W : Scheme.{u}} [IsIntegral W] [IsLocallyNoetherian W] (f : W ⟶ X) [IsDominant f]
+    {w : W} [IsIso (f.stalkMap w)]
+    (g : X.functionField) :
+    W.ord (f.functionFieldMap g) w = X.ord g (f w) :=
+  _root_.AlgebraicGeometry.Scheme.ord_eq_of_stalkRingEquiv
+    (asIso (f.stalkMap w)).commRingCatIsoToRingEquiv
+    f.functionFieldMap.hom (f.functionFieldMap_algebraMap_stalk w) g
+
+open CategoryTheory in
+/-- A rational function whose pullback to an affine open is a unit of its coordinate ring has
+order zero at every point of the open. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.ord_eq_zero_of_functionFieldMap_eq_algebraMap
+    {A : Type u} [CommRing A] [IsDomain A] (j : Spec (.of A) ⟶ X)
+    [IsOpenImmersion j] [IsDominant j] {f : X.functionField} {a : A} (ha : IsUnit a)
+    (hf : j.functionFieldMap f = algebraMap A (Spec (.of A)).functionField a)
+    {x : X} (hx : x ∈ Set.range j) : X.ord f x = 0 := by
+  have := isLocallyNoetherian_of_isOpenImmersion j
+  obtain ⟨y, rfl⟩ := hx
+  rw [← j.ord_functionFieldMap_of_isIso_stalkMap, hf, ← germToFunctionField_ΓSpecIso_inv]
+  exact _root_.AlgebraicGeometry.Scheme.ord_of_isUnit
+    (ha.map (_root_.AlgebraicGeometry.Scheme.ΓSpecIso (.of A)).inv.hom) (x := y) trivial
 
 /-- A regular function on `U` has nonnegative order at every point of `U`: it has no poles where
 it is defined. -/

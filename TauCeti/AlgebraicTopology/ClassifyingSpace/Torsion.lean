@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.Schreier
-public import TauCeti.AlgebraicTopology.ClassifyingSpace.Homology
+public import TauCeti.AlgebraicTopology.ClassifyingSpace.Homology.Basic
 public import TauCeti.AlgebraicTopology.SerreClass.Torsion
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.LocallyFinite
 

@@ -11,7 +11,7 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
 public import Mathlib.Basic.Real.Sign
 public import Mathlib.Probability.Distributions.Cauchy
 public import TauCeti.Analysis.Complex.Pick.Herglotz.Basic
-public import TauCeti.Analysis.PDE.GreenFunction.HalfSpace
+public import TauCeti.Analysis.PDE.GreenFunction.HalfSpace.Basic
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.InnerProductSpace.Harmonic.Constructions
 import TauCeti.Analysis.Complex.ParametricIntegralHolomorphy
@@ -71,6 +71,7 @@ kernel, `S[ν]` is holomorphic on `ℂ₊`, and `P[ν] = Re S[ν]` is therefore 
   compact sets, hence σ-finite.
 * `TauCeti.integrable_upperHalfPlanePoissonMeasure_iff_integrable_smul`: `h` is integrable for the
   Poisson measure exactly when `h(x) / (1 + x ^ 2)` is Lebesgue integrable.
+* `TauCeti.integrable_upperHalfPlanePoissonMeasure_of_memLp`: `L^p(ℝ) ⊆ L¹(Π)` for `1 ≤ p`.
 * `TauCeti.upperHalfPlanePoissonIntegral`, `TauCeti.upperHalfPlaneSchwarzIntegral`: the Poisson and
   Schwarz integrals of a measure on `ℝ`, which vanish off the real axis for a measure that is not
   Poisson-finite (`TauCeti.upperHalfPlanePoissonIntegral_of_not_isPoissonFinite`,
@@ -421,6 +422,12 @@ theorem integrable_upperHalfPlanePoissonMeasure_of_integrable {E : Type*}
     Integrable h upperHalfPlanePoissonMeasure :=
   hh.mono_measure upperHalfPlanePoissonMeasure_le_volume
 
+/-- A function in `L^p(ℝ)`, `1 ≤ p`, is integrable for the Poisson measure. -/
+theorem integrable_upperHalfPlanePoissonMeasure_of_memLp {E : Type*} [NormedAddCommGroup E]
+    {h : ℝ → E} {p : ℝ≥0∞} (hh : MemLp h p) (hp : 1 ≤ p) :
+    Integrable h upperHalfPlanePoissonMeasure :=
+  (hh.mono_measure upperHalfPlanePoissonMeasure_le_volume).integrable hp
+
 /-- A function integrable for the Poisson measure is Lebesgue a.e. strongly measurable, since the
 Poisson measure has an everywhere positive density. -/
 theorem aestronglyMeasurable_of_integrable_upperHalfPlanePoissonMeasure {E : Type*}
@@ -681,7 +688,7 @@ theorem eLpNorm_inv_ofReal_sub {w : ℂ} (hw : w.im ≠ 0) :
 /-- Off the real axis, the Cauchy kernel `x ↦ 1 / (x - w)` lies in `L²(ℝ)`. -/
 theorem memLp_inv_ofReal_sub {w : ℂ} (hw : w.im ≠ 0) :
     MemLp (fun x : ℝ ↦ ((x : ℂ) - w)⁻¹) 2 volume := by
-  rw [memLp_iff, eLpNorm_inv_ofReal_sub hw]
+  rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero, eLpNorm_inv_ofReal_sub hw]
   exact ENNReal.ofReal_lt_top
 
 /-! ### The Poisson integral -/

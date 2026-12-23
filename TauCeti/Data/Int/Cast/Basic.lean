@@ -18,6 +18,8 @@ Basic identities for casts of natural numbers and integers into an additive grou
   integer counterpart of Mathlib's `Nat.cast_add_one`.
 * `Int.natCast_natAbs_eq_of_mul_nonneg`: integers with nonnegative product and equal casts also
   have equal casts of their absolute values.
+* `Int.toNat_natCast_mul`: multiplying an integer by a natural number multiplies its positive part
+  by that number.
 -/
 
 public section
@@ -45,9 +47,17 @@ theorem cast_add_one {R : Type*} [AddGroupWithOne R] (m : ℤ) : ((m + 1 : ℤ) 
 their absolute values also have equal casts. -/
 theorem natCast_natAbs_eq_of_mul_nonneg {R : Type*} [AddGroupWithOne R] {z w : ℤ}
     (hzw : 0 ≤ z * w) (h : (z : R) = w) : (z.natAbs : R) = w.natAbs := by
-  rw [← Int.cast_natCast (R := R), ← Int.cast_natCast (R := R)]
+  simp only [← Int.cast_natCast (R := R)]
   rcases mul_nonneg_iff.mp hzw with ⟨hz, hw⟩ | ⟨hz, hw⟩
-  · rw [Int.natAbs_of_nonneg hz, Int.natAbs_of_nonneg hw, h]
-  · rw [Int.ofNat_natAbs_of_nonpos hz, Int.ofNat_natAbs_of_nonpos hw, Int.cast_neg, Int.cast_neg, h]
+  · simp only [Int.natAbs_of_nonneg hz, Int.natAbs_of_nonneg hw, h]
+  · simp only [Int.ofNat_natAbs_of_nonpos hz, Int.ofNat_natAbs_of_nonpos hw, Int.cast_neg, h]
+
+/-- Multiplying an integer by a natural number `c` multiplies its positive part by `c`. -/
+@[simp]
+theorem toNat_natCast_mul (c : ℕ) (a : ℤ) : ((c : ℤ) * a).toNat = c * a.toNat := by
+  rcases le_total 0 a with h | h
+  · rw [Int.toNat_mul (Int.natCast_nonneg c) h, Int.toNat_natCast]
+  · rw [Int.toNat_eq_zero.2 h, Int.toNat_eq_zero.2 (Int.mul_nonpos_of_nonneg_of_nonpos
+      (Int.natCast_nonneg c) h), mul_zero]
 
 end Int

@@ -152,11 +152,10 @@ private noncomputable def toFinsupp :
     simpa only [Function.support] using f.isHeckeFunction.finite_support)
   map_add' f f' := by
     ext q
-    simp only [Finsupp.ofSupportFinite_coe, Finsupp.add_apply, coe_add, Pi.add_apply]
+    simp only [Finsupp.ofSupportFinite_coe, add_apply]
   map_smul' c f := by
     ext q
-    simp only [Finsupp.ofSupportFinite_coe, Finsupp.smul_apply, coe_smul, Pi.smul_apply,
-      RingHom.id_apply]
+    simp only [Finsupp.ofSupportFinite_coe, smul_apply, RingHom.id_apply]
 
 /-- The test function of a Hecke function at a compact open level `U`, as an `A`-linear map:
 a Hecke function is invariant under right translation by `U` and supported on finitely many
@@ -299,7 +298,7 @@ theorem convolution_toCompactlySupported (μ : TauCeti.HaarMeasureWithValues A G
   have hRHS : ∀ x : G, ((μ (U.toCompactOpens hU) • toCompactlySupported U hU (f * f') :
         LocallyConstant.compactlySupported A G A) : LocallyConstant G A) x =
       μ (U.toCompactOpens hU) * ((f * f') x) := fun x ↦ by
-      rw [SetLike.val_smul, LocallyConstant.coe_smul, Pi.smul_apply, smul_eq_mul,
+      rw [SetLike.val_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
         toCompactlySupported_apply]
   ext x
   rw [hRHS, μ.convolution_apply_eq_mul_heckeConv U hU _ _

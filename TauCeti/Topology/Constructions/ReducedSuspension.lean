@@ -31,7 +31,8 @@ image of the collapsed locus. Write `[x, s]` for the image of `(x, s)`
 * A continuous map out of the cylinder that is constant on the collapsed locus descends to the
   reduced suspension (`TauCeti.ReducedSuspension.lift`), uniquely
   (`TauCeti.ReducedSuspension.continuousMap_ext`). In particular a based map `f : X → Y` induces
-  the based map `Σf : [x, s] ↦ [f x, s]` (`TauCeti.ReducedSuspension.map`), functorially.
+  the based map `Σf : [x, s] ↦ [f x, s]` (`TauCeti.ReducedSuspension.map`), functorially, and a
+  based homeomorphism induces a homeomorphism (`TauCeti.ReducedSuspension.congr`).
 * A homotopy `F` of based maps relative to the basepoint suspends to the homotopy
   `(t, [x, s]) ↦ [F (t, x), s]` relative to the basepoint
   (`ContinuousMap.HomotopyRel.reducedSuspensionMap`), so pointed-homotopic maps have
@@ -159,7 +160,7 @@ theorem homeomorphOrdinaryPairQuotient_basepoint :
 theorem mk_eq_basepoint_iff {p : X × I} :
     (mk p : ReducedSuspension X x₀) = basepoint ↔ p ∈ reducedSuspensionLocus X x₀ :=
   ((reducedSuspensionPair X x₀).ordinaryPairQuotientπ_eq_basepoint_iff p).trans
-    (by rw [TopPair.range_ofSubset_map]; exact Iff.rfl)
+    (by rw [TopPair.range_ofSubset_map])
 
 theorem mk_eq_basepoint {p : X × I} (hp : p ∈ reducedSuspensionLocus X x₀) :
     (mk p : ReducedSuspension X x₀) = basepoint :=
@@ -184,7 +185,6 @@ theorem mk_eq_mk_iff {p q : X × I} :
       p = q ∨ p ∈ reducedSuspensionLocus X x₀ ∧ q ∈ reducedSuspensionLocus X x₀ := by
   refine ((reducedSuspensionPair X x₀).ordinaryPairQuotientπ_eq_iff p q).trans ?_
   rw [TopPair.range_ofSubset_map]
-  rfl
 
 theorem mk_surjective : Function.Surjective (mk : X × I → ReducedSuspension X x₀) := by
   intro z
@@ -315,6 +315,36 @@ theorem map_id : map (.id X) rfl = .id (ReducedSuspension X x₀) :=
 theorem map_comp (g : C(Y, Z)) (hg : g y₀ = z₀) (f : C(X, Y)) (hf : f x₀ = y₀) :
     map (g.comp f) ((congrArg g hf).trans hg) = (map g hg).comp (map f hf) :=
   continuousMap_ext fun p ↦ by simp
+
+/-- The homeomorphism `ΣX ≃ₜ ΣY`, `[x, s] ↦ [e x, s]`, induced by a based homeomorphism
+`e : X ≃ₜ Y`. -/
+def congr (e : X ≃ₜ Y) (he : e x₀ = y₀) :
+    ReducedSuspension X x₀ ≃ₜ ReducedSuspension Y y₀ where
+  toFun := map ⟨e, e.continuous⟩ he
+  invFun := map ⟨e.symm, e.symm.continuous⟩ (e.symm_apply_eq.2 he.symm)
+  left_inv z := by
+    obtain ⟨p, rfl⟩ := mk_surjective z
+    simp
+  right_inv z := by
+    obtain ⟨p, rfl⟩ := mk_surjective z
+    simp
+  continuous_toFun := (map _ _).continuous
+  continuous_invFun := (map _ _).continuous
+
+@[simp]
+theorem congr_mk (e : X ≃ₜ Y) (he : e x₀ = y₀) (p : X × I) :
+    congr e he (mk p) = mk (e p.1, p.2) :=
+  map_mk ⟨e, e.continuous⟩ he p
+
+@[simp]
+theorem congr_symm (e : X ≃ₜ Y) (he : e x₀ = y₀) :
+    (congr e he).symm = congr e.symm (e.symm_apply_eq.2 he.symm) :=
+  (rfl)
+
+@[simp]
+theorem congr_basepoint (e : X ≃ₜ Y) (he : e x₀ = y₀) :
+    congr e he (basepoint : ReducedSuspension X x₀) = basepoint :=
+  map_basepoint ⟨e, e.continuous⟩ he
 
 end Map
 

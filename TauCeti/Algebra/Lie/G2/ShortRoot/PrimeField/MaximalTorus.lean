@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Lie.G2.ShortRoot.PrimeField.ClosedGenerators
 public import TauCeti.Algebra.Lie.G2.ShortRoot.PrimeField.TorusCentralizer
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal
-public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal
+public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Basic
 public import Mathlib.Algebra.Field.ZMod
 import TauCeti.Algebra.AlgebraicGroup.Hopf.KernelPoints
 
@@ -79,7 +79,8 @@ def weightTorusDefiningIdeal : HopfIdeal (ZMod 3) carrierAlgebra :=
 /-- The weight torus is cut out by the kernel of coordinate restriction. -/
 @[simp]
 theorem weightTorusDefiningIdeal_toIdeal :
-    weightTorusDefiningIdeal.toIdeal = RingHom.ker weightTorusCoordinateMap.hom :=
+    weightTorusDefiningIdeal.toIdeal =
+      RingHom.ker (RingHomClass.toRingHom weightTorusCoordinateMap.hom) :=
   HopfIdeal.kerOfSurjective_toIdeal _ _
 
 /-- The weight-torus quotient is a split torus over 𝔽₃. -/

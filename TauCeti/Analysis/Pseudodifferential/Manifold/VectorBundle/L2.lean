@@ -11,7 +11,7 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Fredholm
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.L2
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Pairing
 public import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Compact
-import TauCeti.Analysis.InnerProductSpace.Complex
+import TauCeti.Analysis.InnerProductSpace.Complex.Basic
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.CommonDomain
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.Resolvent
 import TauCeti.Analysis.Normed.Operator.LinearPMap.CommonDomain
@@ -44,6 +44,9 @@ extension of `P` applied to `f`. On smooth sections it is `P`
   `∫ ⟪P u, v⟫ dμ = ∫ ⟪u, Q v⟫ dμ`, then the realizations of `P` and `Q` are formal adjoints of each
   other in `L²` (`TauCeti.isFormalAdjoint_sectionChartSobolevRealization`), so the realization of
   `Q` lies in the adjoint of that of `P` (`TauCeti.sectionChartSobolevRealization_le_adjoint`).
+  Conversely, formally adjoint realizations make `Q` a formal adjoint of `P`, as they agree with
+  `P` and `Q` on smooth sections
+  (`TauCeti.integral_inner_eq_of_isFormalAdjoint_sectionChartSobolevRealization`).
 * **Closedness.** If `P` is elliptic, its realization is a **closed** operator
   (`TauCeti.IsSectionClassicalElliptic.isClosed_sectionChartSobolevRealization`), by the elliptic
   estimate `‖x‖_{H^m} ≤ C (‖P x‖_{H⁰} + ‖x‖_{H⁰})`
@@ -70,12 +73,14 @@ extension of `P` applied to `f`. On smooth sections it is `P`
   domain of its realization `A` and `s ≥ 0`, `A y ∈ H^s(M; F)` exactly when `y ∈ H^{s + m}(M; E)`
   (`TauCeti.IsSectionClassicalElliptic.sectionChartSobolevRealization_apply_mem_range_iff`); in
   particular the kernel of `A` lies in every `H^s(M; E)`.
-* **Sums and compositions.** The realization of the identity is the identity of `L²(E, μ)`
-  (`TauCeti.sectionChartSobolevRealization_one`); with domain `H^r(M; E)` it still maps `f` to `f`
-  (`TauCeti.sectionChartSobolevRealization_id_apply`). The realization of a sum `P + R` is the sum
-  of the realizations on their common domain (`TauCeti.sectionChartSobolevRealization_add_apply`,
-  `TauCeti.sectionChartSobolevRealization_id_add_apply`). For `Q : Γ(F) → Γ(G)` of order
-  `m' ≥ 0`, the realization of `Q ∘ P` is the composite of the realizations on its domain
+* **Sums, multiples and compositions.** The realization of the identity is the identity of
+  `L²(E, μ)` (`TauCeti.sectionChartSobolevRealization_one`); with domain `H^r(M; E)` it still maps
+  `f` to `f` (`TauCeti.sectionChartSobolevRealization_id_apply`). The realization of a sum `P + R`
+  is the sum of the realizations on their common domain
+  (`TauCeti.sectionChartSobolevRealization_add_apply`,
+  `TauCeti.sectionChartSobolevRealization_id_add_apply`), and the realization of a multiple `a P`
+  is `a` times that of `P` (`TauCeti.sectionChartSobolevRealization_smul`). For `Q : Γ(F) → Γ(G)`
+  of order `m' ≥ 0`, the realization of `Q ∘ P` is the composite of the realizations on its domain
   `H^{m' + m}(M; E)` (`TauCeti.sectionChartSobolevRealization_comp_apply`). If `P` is elliptic,
   this domain is exactly the set of `f ∈ H^m(M; E)` with `P f ∈ H^{m'}(M; F)`
   (`TauCeti.IsSectionClassicalElliptic.mem_domain_sectionChartSobolevRealization_comp_iff`).
@@ -84,7 +89,7 @@ extension of `P` applied to `f`. On smooth sections it is `P`
   `P : Γ(E) → Γ(E)` has compact resolvent as soon as it has a resolvent point
   (`TauCeti.hasCompactResolvent_sectionChartSobolevRealization_iff`), and then a discrete spectrum
   (`TauCeti.finite_inter_spectrum_sectionChartSobolevRealization`). This is the case for a
-  formally self-adjoint elliptic `P`
+  formally self-adjoint elliptic `P` when the Hermitian metric is smooth
   (`TauCeti.IsSectionClassicalElliptic.hasCompactResolvent_sectionChartSobolevRealization`), whose
   realization therefore has a Hilbert basis of eigenvectors with real eigenvalues.
 
@@ -105,6 +110,8 @@ the Laplacians of elliptic complexes, are developed.
 * `TauCeti.isFormalAdjoint_sectionChartSobolevRealization`,
   `TauCeti.sectionChartSobolevRealization_le_adjoint`: formal adjoints give formally adjoint
   realizations.
+* `TauCeti.integral_inner_eq_of_isFormalAdjoint_sectionChartSobolevRealization`: conversely,
+  formally adjoint realizations come from formal adjoints.
 * `TauCeti.IsSectionClassicalElliptic.isClosed_sectionChartSobolevRealization`: the realization of
   an elliptic operator is closed.
 * `TauCeti.sectionChartSobolevPairing_comp_sectionChartSobolevExtension`: pairing the extension
@@ -117,21 +124,23 @@ the Laplacians of elliptic complexes, are developed.
   `ker_sectionChartSobolevRealization_subset_range_sectionChartSobolevToLpSection` in the same
   namespace, the regularity of the kernel.
 * `TauCeti.sectionChartSobolevRealization_one`, `TauCeti.sectionChartSobolevRealization_id_apply`,
-  `TauCeti.sectionChartSobolevRealization_add_apply`,
+  `TauCeti.sectionChartSobolevRealization_add_apply`, `TauCeti.sectionChartSobolevRealization_smul`,
   `TauCeti.sectionChartSobolevRealization_comp_apply`,
   `TauCeti.IsSectionClassicalElliptic.mem_domain_sectionChartSobolevRealization_comp_iff`: the
-  realizations of the identity, of sums and of compositions.
+  realizations of the identity, of sums, of scalar multiples and of compositions.
 * `TauCeti.IsSectionClassicalElliptic.adjoint_sectionChartSobolevRealization`: the adjoint of the
   realization is the realization of the elliptic formal adjoint.
 * `TauCeti.IsSectionClassicalElliptic.isSelfAdjoint_sectionChartSobolevRealization`: a formally
   self-adjoint elliptic operator has a self-adjoint realization.
-* `TauCeti.sectionChartSobolevRealization_toLp_of_eq_smul`: smooth eigensections are eigenvectors
-  of the realization.
+* `TauCeti.sectionChartSobolevRealization_toLp_of_eq_smul` and
+  `TauCeti.exists_mem_domain_sectionChartSobolevRealization_eq_smul` give the eigenvector
+  equations for the realization from one smooth eigensection or an indexed family.
 * `TauCeti.hasCompactResolvent_sectionChartSobolevRealization_iff`,
   `TauCeti.finite_inter_spectrum_sectionChartSobolevRealization`: for `m > 0`, compact resolvent
   and discrete spectrum as soon as there is a resolvent point.
 * `TauCeti.IsSectionClassicalElliptic.hasCompactResolvent_sectionChartSobolevRealization`: a
-  formally self-adjoint elliptic operator of positive order has compact resolvent.
+  formally self-adjoint elliptic operator of positive order has compact resolvent when the
+  Hermitian metric is smooth.
 
 ## References
 
@@ -378,6 +387,29 @@ theorem sectionChartSobolevRealization_le_adjoint
     (dense_domain_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ P
       hm)
 
+/-- **Formally adjoint realizations come from formal adjoints.** If `P : Γ(E) → Γ(F)` and
+`Q : Γ(F) → Γ(E)` are classical pseudodifferential operators of order `m ≥ 0` whose realizations in
+`L²` are formal adjoints of each other, `⟪P f, g⟫ = ⟪f, Q g⟫` for `f` in the domain `H^m(M; E)` and
+`g` in the domain `H^m(M; F)`, then `Q` is a formal adjoint of `P` for `μ` and the Hermitian
+metrics: `∫ ⟪P u, v⟫ dμ = ∫ ⟪u, Q v⟫ dμ` for all smooth sections `u` and `v`. This is the converse
+of `TauCeti.isFormalAdjoint_sectionChartSobolevRealization`; for `Q = P` it says that an operator
+with a symmetric realization is formally self-adjoint. -/
+theorem integral_inner_eq_of_isFormalAdjoint_sectionChartSobolevRealization
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    {Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
+    (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m)
+    (hPQ : (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ P
+      hm).IsFormalAdjoint
+      (sectionChartSobolevRealization hμ he' φ t' χ hχ b' hφ hχφ he ψ t ρ hρ b hψ hρψ Q hm))
+    (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) (v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯) :
+    ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, Q v x⟫_ℂ ∂μ := by
+  have h := hPQ ⟨_, toLp_mem_domain_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t'
+    χ hχ b' hφ hχφ P hm u⟩ ⟨_, toLp_mem_domain_sectionChartSobolevRealization hμ he' φ t' χ hχ b'
+    hφ hχφ he ψ t ρ hρ b hψ hρψ Q hm v⟩
+  rwa [sectionChartSobolevRealization_toLp hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ P hm hP,
+    sectionChartSobolevRealization_toLp hμ he' φ t' χ hχ b' hφ hχφ he ψ t ρ hρ b hψ hρψ Q hm hQ,
+    ContMDiffSection.inner_toLp, ContMDiffSection.inner_toLp] at h
+
 /-- **The realization of an elliptic operator is closed.** If `P : Γ(E) → Γ(F)` is an elliptic
 classical pseudodifferential operator of order `m ≥ 0`, its realization from `L²(E, μ)` to
 `L²(F, μ)` with domain `H^m(M; E)` is a closed operator: by the elliptic estimate, the norm of the
@@ -576,6 +608,29 @@ theorem sectionChartSobolevRealization_id_add_apply
     hρ b hψ hρψ hr id_mem_sectionClassicalPseudodifferentialOperators hS hr le_rfl f
   refine ⟨hf, ?_⟩
   rw [h, sectionChartSobolevRealization_id_apply hμ he ψ t ρ hρ b hψ hρψ hr ⟨f, hfid⟩]
+
+/-- **The realization of a scalar multiple.** For a classical pseudodifferential operator
+`P : Γ(E) → Γ(F)` of order `m ≥ 0` and `a ∈ ℂ`, the realization in `L²` of `a P`, with domain
+`H^m(M; E)`, is `a` times the realization of `P`. This moves the `L²` theory between two
+normalizations of a principal symbol, such as `c |ξ|² Id` and `|ξ|² Id` for a Laplace-type
+operator: for `a ≠ 0` the two realizations have the same kernel (`LinearPMap.ker_smul`), their
+resolvents are related by `LinearPMap.resolvent_smul`, and when both are self-adjoint with compact
+resolvent the Green operator of `a P` is `a⁻¹` times that of `P` (`LinearPMap.greenOperator_smul`).
+-/
+theorem sectionChartSobolevRealization_smul (a : ℂ)
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) :
+    sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ (a • P) hm =
+      a • sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ P hm := by
+  refine LinearPMap.ext (domain_sectionChartSobolevRealization_eq hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ
+    hχ b' hφ hχφ _ hm P) fun f hf hg ↦ ?_
+  obtain ⟨x, hx⟩ := (mem_domain_sectionChartSobolevRealization_iff hμ he ψ t ρ hρ b hψ hρψ he' φ t'
+    χ hχ b' hφ hχφ P hm).1 hg
+  rw [LinearPMap.smul_apply,
+    sectionChartSobolevRealization_apply hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ _ hm
+      (y := ⟨f, hf⟩) hx,
+    sectionChartSobolevRealization_apply hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ P hm
+      (y := ⟨f, hg⟩) hx,
+    sectionChartSobolevExtension_smul_of_mem a hP hψ hρψ (sub_self m).ge, smul_apply, map_smul]
 
 section Comp
 
@@ -852,6 +907,24 @@ theorem sectionChartSobolevRealization_toLp_of_eq_smul
   rw [sectionChartSobolevRealization_toLp hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P hm hP,
     hPu, map_smul]
 
+variable {hμ he ψ t ρ hρ b hψ hρψ hm} in
+/-- A family represented by smooth eigensections of a classical operator of order `m ≥ 0`
+lies in the domain of its realization and satisfies the same eigenvector equations there.
+Neither orthonormality nor completeness of the family is required. -/
+theorem exists_mem_domain_sectionChartSobolevRealization_eq_smul
+    {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
+    {ν : Type*} {B : ν → LpSection ℂ V E 2 μ}
+    {u : ν → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯} {lam : ν → ℂ}
+    (hB : ∀ k, B k = ContMDiffSection.toLp 2 μ (u k) ∧ P (u k) = lam k • u k)
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (k : ν) :
+    ∃ hk : B k ∈
+        (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P hm).domain,
+      sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P hm
+        ⟨B k, hk⟩ = lam k • B k := by
+  obtain ⟨hBk, hPu⟩ := hB k
+  rw [hBk]
+  exact ⟨_, sectionChartSobolevRealization_toLp_of_eq_smul hμ he ψ t ρ hρ b hψ hρψ hm hP hPu⟩
+
 /-- **Compact resolvent of a realization of positive order.** For `m > 0`, the realization in
 `L²(E, μ)` of an operator `P : Γ(E) → Γ(E)` with domain `H^m(M; E)` has compact resolvent exactly
 when its resolvent set is nonempty: the domain embeds compactly in `L²(E, μ)`. -/
@@ -861,12 +934,12 @@ theorem hasCompactResolvent_sectionChartSobolevRealization_iff
     (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P
       hm.le).HasCompactResolvent ↔
       (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P
-        hm.le).resolventSet.Nonempty := by
-  refine ⟨LinearPMap.HasCompactResolvent.nonempty_resolventSet, fun ⟨z, hz⟩ ↦ ?_⟩
+        hm.le).continuousResolventSet.Nonempty := by
+  refine ⟨LinearPMap.HasCompactResolvent.nonempty_continuousResolventSet, fun ⟨z, hz⟩ ↦ ?_⟩
   rw [sectionChartSobolevRealization_def] at hz ⊢
   exact ContinuousLinearMap.hasCompactResolvent_domainOperator
     (isCompactOperator_sectionChartSobolevToLpSection he ψ t ρ hρ b hμ hψ hρψ hm)
-    (ContinuousLinearMap.mem_resolventSet_domainOperator_iff.1 hz)
+    (ContinuousLinearMap.mem_continuousResolventSet_domainOperator_iff.1 hz)
 
 /-- **The spectrum of a realization of positive order is discrete.** For `m > 0`, if the
 realization in `L²(E, μ)` of an operator `P : Γ(E) → Γ(E)` with domain `H^m(M; E)` has a resolvent
@@ -875,7 +948,7 @@ theorem finite_inter_spectrum_sectionChartSobolevRealization
     (P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)
     (hm : 0 < m)
     (h₀ : (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P
-      hm.le).resolventSet.Nonempty) {s : Set ℂ} (hs : Bornology.IsBounded s) :
+      hm.le).continuousResolventSet.Nonempty) {s : Set ℂ} (hs : Bornology.IsBounded s) :
     (s ∩ (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P
       hm.le).spectrum).Finite := by
   rw [sectionChartSobolevRealization_def] at h₀ ⊢
@@ -898,7 +971,7 @@ theorem IsSectionClassicalElliptic.hasCompactResolvent_sectionChartSobolevRealiz
       hm.le).HasCompactResolvent :=
   (hasCompactResolvent_sectionChartSobolevRealization_iff hμ he ψ t ρ hρ b hψ hρψ P hm).2
     ⟨_, (hPe.isSelfAdjoint_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ hm.le hE hP
-      hPP).I_mem_resolventSet⟩
+      hPP).I_mem_continuousResolventSet⟩
 
 end CompactResolvent
 

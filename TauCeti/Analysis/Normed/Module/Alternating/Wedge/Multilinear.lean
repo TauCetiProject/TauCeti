@@ -150,7 +150,7 @@ of the arguments of `f (φ₁ (block₁), …, φ_k (block_k))`, divided by `n�
 def multilinearWedge (f : ContinuousMultilinearMap ℝ V W) :
     ContinuousMultilinearMap ℝ (fun i ↦ E [⋀^Fin (n i)]→L[ℝ] V i)
       (E [⋀^Fin (∑ i, n i)]→L[ℝ] W) :=
-  ((∏ i, ((n i).factorial : ℝ))⁻¹ • alternatizationCLM).compContinuousMultilinearMap
+  ((∏ i, ((n i).factorial : ℝ))⁻¹ • alternatizationL).compContinuousMultilinearMap
     (wedgeTermL f n)
 
 /-- The wedge along `f` is the signed sum over permutations of the arguments of `f` applied to the
@@ -162,8 +162,8 @@ theorem multilinearWedge_apply (f : ContinuousMultilinearMap ℝ V W)
       ∑ σ : Equiv.Perm (Fin (∑ i, n i)), Equiv.Perm.sign σ •
         f fun i ↦ φ i fun j ↦ v (σ (finSigmaFinEquiv ⟨i, j⟩)) := by
   simp only [multilinearWedge, ContinuousLinearMap.compContinuousMultilinearMap_coe,
-    Function.comp_apply, _root_.smul_apply, alternatizationCLM_apply,
-    alternatization_apply_apply, wedgeTermL_apply_apply]
+    Function.comp_apply, _root_.smul_apply, alternatizationL_apply,
+    wedgeTermL_apply_apply]
 
 /-- For two forms, the wedge along `f` is `ContinuousAlternatingMap.pairedWedge` along a bilinear
 map `μ` with `f(x₀, x₁) = μ x₀ x₁`, after identifying the degree `n₀ + n₁` with `∑ i, n i`. -/
@@ -196,17 +196,17 @@ theorem norm_multilinearWedge_le (f : ContinuousMultilinearMap ℝ V W) :
     rw [Fintype.card_fin]
     exact_mod_cast Nat.multinomial_spec univ n
   calc
-    _ ≤ ‖(∏ i, ((n i).factorial : ℝ))⁻¹ • (alternatizationCLM :
-          ContinuousMultilinearMap ℝ (fun _ : Fin (∑ i, n i) ↦ E) W →L[ℝ] _)‖ *
+    _ ≤ ‖(∏ i, ((n i).factorial : ℝ))⁻¹ • (alternatizationL :
+          ContinuousMultilinearMap ℝ (fun _ : Fin (∑ i, n i) ↦ E) W →L[ℝ]
+            E [⋀^Fin (∑ i, n i)]→L[ℝ] W)‖ *
         ‖(wedgeTermL f n : ContinuousMultilinearMap ℝ (fun i ↦ E [⋀^Fin (n i)]→L[ℝ] V i) _)‖ :=
       ContinuousLinearMap.norm_compContinuousMultilinearMap_le _ _
     _ ≤ ((∏ i, ((n i).factorial : ℝ))⁻¹ * (Fintype.card (Fin (∑ i, n i))).factorial) * ‖f‖ := by
       gcongr
-      · rw [norm_smul, norm_inv, Real.norm_of_nonneg hfac.le]
-        gcongr
-        exact ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun x ↦ by
-          rw [alternatizationCLM_apply]
-          exact norm_alternatization_le x
+      · refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun x ↦ ?_
+        rw [_root_.smul_apply, norm_smul, norm_inv, Real.norm_of_nonneg hfac.le,
+          mul_assoc, alternatizationL_eq_alternatization]
+        exact mul_le_mul_of_nonneg_left (norm_alternatization_le x) (by positivity)
       · exact norm_wedgeTermL_le f
     _ = _ := by
       rw [← hmul, inv_mul_cancel_left₀ hfac.ne']

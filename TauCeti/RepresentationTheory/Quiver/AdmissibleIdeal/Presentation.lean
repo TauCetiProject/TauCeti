@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Algebra.Subalgebra.Nilpotent
 public import TauCeti.RepresentationTheory.Quiver.AdmissibleIdeal.Kernel
 public import TauCeti.RepresentationTheory.Quiver.PathAlgebra.OfArrows
 public import TauCeti.RingTheory.Idempotents.Corner.RadicalLayer
 public import TauCeti.RingTheory.Morita.BasicAlgebra
+import TauCeti.Algebra.Algebra.Subalgebra.Nilpotent
 import TauCeti.RingTheory.Idempotents.LinearIndependent
 
 /-!
@@ -105,7 +105,7 @@ theorem liftAlgHomOfArrows_surjective (hJ : IsNilpotent J)
       exact Submodule.mem_top
     obtain ⟨c, hc⟩ := (Submodule.mem_span_range_iff_exists_fun k).mp hy
     refine ⟨∑ i, c i • vertexIdempotent k i, ?_⟩
-    simp [F, ← hc, Ideal.Quotient.mkₐ_eq_mk]
+    simp [F, ← hc]
   · intro x hx
     have hxcut : x = ∑ j, ∑ i, e j * x * e i := by
       simp only [← Finset.mul_sum, ← Finset.sum_mul, he.complete, one_mul, mul_one]
@@ -116,7 +116,7 @@ theorem liftAlgHomOfArrows_surjective (hJ : IsNilpotent J)
     have hrange : (Set.range fun a : i ⟶ j => Ideal.Quotient.mk (J ^ 2) (f a)) =
         (Ideal.Quotient.mkₐ k (J ^ 2)).toLinearMap '' Set.range (fun a : i ⟶ j => f a) := by
       ext
-      simp [Ideal.Quotient.mkₐ_eq_mk]
+      simp
     rw [hrange, ← Submodule.map_span] at hmem
     obtain ⟨z, hz, hzx⟩ := Submodule.mem_map.mp hmem
     have hzF : z ∈ F.range.toSubmodule := by
@@ -213,7 +213,6 @@ theorem _root_.CompleteOrthogonalIdempotents.exists_surjective_pathAlgebra_isAdm
       (∀ {i j : Q} (a : i ⟶ j), F (ofArrow a) ∈ Ring.jacobson A) ∧
       (∀ i j, Fintype.card (i ⟶ j) =
         Module.finrank k (radicalLayerCorner k (Ring.jacobson A) (e j) (e i))) := by
-  classical
   have : IsArtinianRing A := IsArtinianRing.of_finite k A
   have hJ : IsNilpotent (Ring.jacobson A) := IsSemiprimaryRing.isNilpotent
   -- The arrows `i ⟶ j` index a basis of the `(j, i)`-corner of `J ⧸ J ^ 2`.

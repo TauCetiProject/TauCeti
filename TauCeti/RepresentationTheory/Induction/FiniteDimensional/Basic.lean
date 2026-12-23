@@ -40,10 +40,11 @@ underlying module (`Representation.finite_indV`) and finiteness of the underlyin
 (`Rep.finite_ind`), and gives the cardinality formula
 `#Ind_S^G A = #A ^ [G : S]` (`Rep.natCard_ind`); with coefficients `ZMod n` this replaces the
 dimension formula when `n` is not prime. An induced intertwining map acts coordinatewise in the
-coset model (`Representation.IntertwiningMap.indVEquivPi_ind`), so induction from a finite-index
-subgroup preserves injectivity and exactness of intertwining maps
-(`Representation.IntertwiningMap.ind_injective`, `Representation.IntertwiningMap.ind_exact`);
-surjectivity is preserved along any homomorphism (`Representation.IntertwiningMap.ind_surjective`).
+coset model (`Representation.IntertwiningMap.indVEquivPi_ind`). Surjectivity of intertwining maps
+is preserved along any homomorphism (`Representation.IntertwiningMap.ind_surjective`), and
+injectivity and exactness along any injective one (`Representation.IntertwiningMap.ind_injective`,
+`Representation.IntertwiningMap.ind_exact`), with no assumption on the index; all three are in
+`TauCeti.RepresentationTheory.Induction.Basic`.
 
 The objectwise construction, dimension theorem, and functor on `FDRep` allow the scalar field and
 group to live in separate universes. It uses a small model of Mathlib's induced carrier, compared by
@@ -257,6 +258,19 @@ theorem _root_.Representation.indVEquivPi_symm_apply [S.FiniteIndex]
     Subsingleton.elim _ _
   rfl
 
+/-- **Induction from a finite-index subgroup preserves torsion-freeness** of the
+underlying module, for a representation on a module in any universe: in the coset
+model (`Representation.indVEquivPi`) the induced carrier is a product of copies of
+the original carrier. Stated as a lemma rather than an instance: torsion-freeness
+of an induced carrier is consumed explicitly, and a global instance would add a
+search rule for every `Module.IsTorsionFree` goal on an `IndV` carrier. -/
+theorem _root_.Representation.isTorsionFree_indV [S.FiniteIndex] {W : Type*}
+    [AddCommGroup W] [Module k W] [Module.IsTorsionFree k W]
+    (σ : Representation k S W) :
+    Module.IsTorsionFree k (Representation.IndV S.subtype σ) :=
+  (Representation.indVEquivPi σ).injective.moduleIsTorsionFree _
+    (fun c x ↦ by simp)
+
 /-- **Induction from a finite-index subgroup preserves finiteness** of the underlying module, for
 a representation on a module in any universe. -/
 instance _root_.Representation.finite_indV [S.FiniteIndex] {W : Type*} [AddCommGroup W]
@@ -333,39 +347,6 @@ theorem _root_.Rep.indVEquivPi_indMap [S.FiniteIndex]
       f.hom (Representation.indVEquivPi V.ρ x q) := by
   rw [Rep.indMap_hom]
   exact f.hom.indVEquivPi_ind x q
-
-section Exact
-
-variable [S.FiniteIndex] {V W X : Type*} [AddCommGroup V] [Module k V] [AddCommGroup W]
-  [Module k W] [AddCommGroup X] [Module k X] {σ : Representation k S V}
-  {τ : Representation k S W} {υ : Representation k S X}
-
-/-- **Induction from a finite-index subgroup preserves injectivity** of intertwining maps. -/
-theorem _root_.Representation.IntertwiningMap.ind_injective
-    (f : Representation.IntertwiningMap σ τ) (hf : Function.Injective f) :
-    Function.Injective (f.ind S.subtype) := fun x y hxy ↦
-  (Representation.indVEquivPi σ).injective <| funext fun q ↦ hf <| by
-    rw [← f.indVEquivPi_ind, ← f.indVEquivPi_ind, hxy]
-
-/-- **Induction from a finite-index subgroup is exact**: it sends an exact pair of intertwining
-maps `σ → τ → υ` to an exact pair. -/
-theorem _root_.Representation.IntertwiningMap.ind_exact (f : Representation.IntertwiningMap σ τ)
-    (g : Representation.IntertwiningMap τ υ) (hfg : Function.Exact f g) :
-    Function.Exact (f.ind S.subtype) (g.ind S.subtype) := by
-  refine fun y ↦ ⟨fun hy ↦ ?_, ?_⟩
-  · -- Lift each coordinate of `y` in the coset model along `f`.
-    have (q : Quotient (QuotientGroup.rightRel S)) : ∃ a, f a = Representation.indVEquivPi τ y q :=
-      (hfg _).mp <| by rw [← g.indVEquivPi_ind, hy, map_zero, Pi.zero_apply]
-    choose a ha using this
-    refine ⟨(Representation.indVEquivPi σ).symm a,
-      (Representation.indVEquivPi τ).injective (funext fun q ↦ ?_)⟩
-    rw [f.indVEquivPi_ind, LinearEquiv.apply_symm_apply, ha]
-  · rintro ⟨x, rfl⟩
-    refine (Representation.indVEquivPi υ).injective (funext fun q ↦ ?_)
-    rw [g.indVEquivPi_ind, f.indVEquivPi_ind, hfg.apply_apply_eq_zero]
-    simp
-
-end Exact
 
 /-- **Induction from a finite-index subgroup preserves finiteness** of the underlying module. -/
 instance finite_ind [S.FiniteIndex] (A : Rep.{max w u} k S) [Finite A] :

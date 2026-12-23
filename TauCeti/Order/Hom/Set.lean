@@ -7,9 +7,10 @@ module
 
 public import Mathlib.Data.Set.Subsingleton
 public import Mathlib.Order.Hom.Set
+import TauCeti.Data.Set.Function
 
 /-!
-# Evaluating order isomorphisms built as structure instances, and subsingleton sets
+# Evaluating order isomorphisms built as structure instances, subsingleton sets, and fixed points
 
 `OrderIso.Iic` restricts an order isomorphism `e : α ≃o β` to the interval below a point,
 `Set.Iic x ≃o Set.Iic (e x)`. It is built as a structure instance, so an application of it does
@@ -28,6 +29,10 @@ the forward direction only.
 
 Two subsingleton sets, both empty or both nonempty, are order isomorphic
 (`Set.Subsingleton.nonempty_orderIso`).
+
+An order automorphism fixing every point outside a set `s` fixes the least and the greatest
+element of `s` (`OrderIso.apply_eq_self_of_isLeast`, `OrderIso.apply_eq_self_of_isGreatest`);
+for instance, an order automorphism that is the identity outside `[a, b]` fixes `a` and `b`.
 -/
 
 public section
@@ -73,5 +78,23 @@ theorem Set.Subsingleton.nonempty_orderIso {α β : Type*} [Preorder α] [Preord
     have : Unique s := ⟨⟨⟨a, ha⟩⟩, fun x => Subtype.ext (hs x.property ha)⟩
     have : Unique t := ⟨⟨⟨b, hb⟩⟩, fun x => Subtype.ext (ht x.property hb)⟩
     exact ⟨OrderIso.ofUnique _ _⟩
+
+namespace OrderIso
+
+variable {α : Type*} [PartialOrder α] {f : α ≃o α} {s : Set α} {a : α}
+
+/-- An order automorphism fixing every point outside `s` fixes the least element of `s`. -/
+theorem apply_eq_self_of_isLeast (h : ∀ x ∉ s, f x = x) (ha : IsLeast s a) : f a = a := by
+  have h' : ∀ x ∉ s, f.symm x = x := fun x hx ↦ f.symm_apply_eq.2 (h x hx).symm
+  refine le_antisymm ?_ (ha.2 (f.injective.mapsTo_of_eq_self h ha.1))
+  simpa using f.monotone (ha.2 (f.symm.injective.mapsTo_of_eq_self h' ha.1))
+
+/-- An order automorphism fixing every point outside `s` fixes the greatest element of `s`. -/
+theorem apply_eq_self_of_isGreatest (h : ∀ x ∉ s, f x = x) (ha : IsGreatest s a) : f a = a := by
+  have h' : ∀ x ∉ s, f.symm x = x := fun x hx ↦ f.symm_apply_eq.2 (h x hx).symm
+  refine le_antisymm (ha.2 (f.injective.mapsTo_of_eq_self h ha.1)) ?_
+  simpa using f.monotone (ha.2 (f.symm.injective.mapsTo_of_eq_self h' ha.1))
+
+end OrderIso
 
 end

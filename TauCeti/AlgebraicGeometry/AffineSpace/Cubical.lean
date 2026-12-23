@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.AffineSpace
-import TauCeti.Data.Fin.Basic
+import TauCeti.Data.Fin.SuccAbove
 
 /-!
 # Faces and coordinate projections of algebraic cubes
@@ -160,6 +160,13 @@ lemma map_cubeFace (i : Fin (n + 1)) (a : Γ(T, ⊤)) (f : S ⟶ T) :
       cubeFace_appTop_coord_self]
   · simp only [Scheme.Hom.comp_appTop, CommRingCat.comp_apply, map_appTop_coord,
       cubeFace_appTop_coord_succAbove]
+
+/-- Insertion of a base section into a cubical coordinate is cartesian under change of base. -/
+lemma isPullback_map_cubeFace (i : Fin (n + 1)) (a : Γ(T, ⊤)) (f : S ⟶ T) :
+    IsPullback (map (ULift.{u} (Fin n)) f) (cubeFace S i (f.appTop a))
+      (cubeFace T i a) (map (ULift.{u} (Fin (n + 1))) f) :=
+  .of_bot (by simpa only [comp_over] using isPullback_map (n := ULift.{u} (Fin n)) f)
+    (map_cubeFace i a f) (isPullback_map f)
 
 /-- Keeping all but coordinate `i` and keeping just `i` exhibits the cube as a product over `S`
 with an affine line. -/

@@ -41,6 +41,9 @@ Mathlib's `AlgebraicGeometry.SheafedSpace.epi_of_base_surjective_of_stalk_mono`,
   underlying map and on sections over every open are equal.
 * `AlgebraicGeometry.PresheafedSpace.epi_of_base_surjective_of_c_app_mono`: a morphism which is
   surjective on points and a monomorphism on sections over every open is an epimorphism.
+* `AlgebraicGeometry.PresheafedSpace.id_c_comp_pushforwardEq_hom`,
+  `AlgebraicGeometry.PresheafedSpace.comp_c_eq_comp_pushforwardComp_inv`: the coefficient
+  morphisms of `𝟙 X` and of `α ≫ β` through Mathlib's identifications of direct images.
 -/
 
 public section
@@ -61,7 +64,7 @@ preimages. -/
 theorem ext_of_app {α β : X ⟶ Y} (w : α.base = β.base)
     (h : ∀ U, α.c.app (op U) ≫ X.presheaf.map (eqToHom congr((Opens.map $w.symm).obj U)).op =
       β.c.app (op U)) : α = β :=
-  PresheafedSpace.ext α β w <| TopCat.Presheaf.ext fun U ↦ by simpa using h U
+  PresheafedSpace.ext α β w <| by ext U; simpa using h U.unop
 
 /-- **A morphism of presheafed spaces which is surjective on points and a monomorphism on
 sections is an epimorphism.** -/
@@ -75,7 +78,27 @@ theorem epi_of_base_surjective_of_c_app_mono (f : X ⟶ Y) (h₁ : Function.Surj
   congr
   ext U
   rw [← cancel_mono (f.c.app _)]
-  exact congr(NatTrans.app (Hom.c $e) (op U))
+  exact congr(NatTrans.app (Hom.c $e) U)
+
+/-- The coefficient morphism of the identity of `X`, transported along `(𝟙 X).base = 𝟙 X`, is the
+identification of `X.presheaf` with its direct image along the identity. -/
+theorem id_c_comp_pushforwardEq_hom (X : PresheafedSpace.{_, _, w} C) :
+    (𝟙 X : X ⟶ X).c ≫ (TopCat.Presheaf.pushforwardEq (id_base X) X.presheaf).hom =
+      (TopCat.Presheaf.Pushforward.id X.presheaf).inv := by
+  ext U
+  rw [NatTrans.comp_app, id_c_app, TopCat.Presheaf.pushforwardEq_hom_app,
+    TopCat.Presheaf.Pushforward.id_inv_app]
+  -- morphisms of opens are unique, so the two restrictions compose to the identity
+  exact (Functor.map_comp_map_eq _ _ _ (𝟙 U)).trans (CategoryTheory.Functor.map_id _ _)
+
+/-- The coefficient morphism of a composite `α ≫ β` is that of `β`, followed by the direct image
+along `β` of that of `α` and the identification `β_* α_* = (α ≫ β)_*`. -/
+theorem comp_c_eq_comp_pushforwardComp_inv {Z : PresheafedSpace.{_, _, w} C} (α : X ⟶ Y)
+    (β : Y ⟶ Z) :
+    (α ≫ β).c = β.c ≫ (TopCat.Presheaf.pushforward C β.base).map α.c ≫
+      (TopCat.Presheaf.Pushforward.comp α.base β.base X.presheaf).inv := by
+  ext U
+  simp
 
 end
 

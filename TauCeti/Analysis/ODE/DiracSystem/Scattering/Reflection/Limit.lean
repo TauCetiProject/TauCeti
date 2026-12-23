@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.ODE.DiracSystem.Scattering.Reflection.Tail
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.MeasureTheory.Function.Lp.Restriction
+import TauCeti.MeasureTheory.Measure.Restrict.Basic
 import TauCeti.MeasureTheory.Integral.Exp.Decay
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 import Mathlib.Analysis.Complex.LocallyUniformLimit
@@ -64,8 +65,8 @@ theorem integrableOn_mul_cexp_div_diracScatteringA_sq (hq : MemLp q 2 (volume.re
       (diracScatteringA_ne_zero_of_im_nonneg (hqI s)
         (ht.trans hs.le) hz.le)
   have hqt := hq.restrict_of_subset (Ioi_subset_Ici_self.trans (Ici_subset_Ici.mpr ht))
-  have hdom := (memLp_exp_neg_mul_Ioi (show 0 < 2 * z.im by positivity) t 2).integrable_mul
-    hqt.norm
+  have hdom := (memLp_exp_neg_mul_Ioi (show 0 < 2 * z.im by positivity) t 2
+    two_ne_zero).integrable_mul hqt.norm
   refine hdom.mono' ?_ ?_
   · exact (hqt.aestronglyMeasurable.mul (hw.aestronglyMeasurable measurableSet_Ioi)).congr
       (Eventually.of_forall fun s ↦ by
@@ -92,6 +93,15 @@ theorem diracScatteringRhoLimit_def (q : ℝ → ℂ) (z : ℂ) :
 theorem diracScatteringRhoLimit_zero_potential (z : ℂ) :
     diracScatteringRhoLimit 0 z = 0 := by
   simp [diracScatteringRhoLimit_def]
+
+/-- The infinite-time reflection ratio depends only on the almost-everywhere class of the potential
+on the positive half-line. -/
+theorem diracScatteringRhoLimit_congr_ae {p : ℝ → ℂ} (he : q =ᵐ[volume.restrict (Ici 0)] p)
+    (z : ℂ) : diracScatteringRhoLimit q z = diracScatteringRhoLimit p z := by
+  rw [diracScatteringRhoLimit_def, diracScatteringRhoLimit_def]
+  refine setIntegral_congr_ae measurableSet_Ioi ?_
+  filter_upwards [(ae_restrict_iff' measurableSet_Ici).1 he] with t ht ht0
+  rw [ht ht0.le, diracScatteringA_congr_ae (ae_uIoc_of_ae_restrict_Ici he ht0.le) z]
 
 /-- If the potential vanishes almost everywhere after time `t ≥ 0`, then in the closed upper
 half-plane the infinite-time reflection ratio is the reflection ratio at time `t`. -/
@@ -196,8 +206,6 @@ theorem norm_diracScatteringRhoLimit_le_one (hq : MemLp q 2 (volume.restrict (Ic
   filter_upwards [eventually_ge_atTop (0 : ℝ)] with t ht
   have hqt : IntegrableOn q (Icc 0 t) :=
     hq.integrableOn_Icc_of_Ici one_le_two
-  have hA := zero_lt_one.trans_le (one_le_norm_diracScatteringA hqt ht hz.le)
-  rw [Function.comp_apply, diracScatteringRho_def, norm_div]
-  exact (div_le_one hA).2 (norm_diracScatteringB_lt_norm_diracScatteringA hqt ht hz.le).le
+  exact (norm_diracScatteringRho_lt_one hqt ht hz.le).le
 
 end TauCeti

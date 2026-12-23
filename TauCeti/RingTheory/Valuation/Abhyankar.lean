@@ -6,12 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.AlgebraicIndependent.Basic
+public import Mathlib.RingTheory.KrullDimension.Basic
 public import Mathlib.RingTheory.Valuation.Extension
 import TauCeti.Algebra.BigOperators.Finsupp.ZPow
 import TauCeti.Algebra.GroupWithZero.Range
+import TauCeti.Order.KrullDimension
+import TauCeti.RingTheory.Valuation.Height
+import TauCeti.RingTheory.Valuation.LinearIndependent
+import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
-# The Abhyankar inequality
+# The Abhyankar inequality and the height bound
 
 Let `vL` be a valuation on a field `L` extending a valuation `vK` on a subfield `K`. If the values
 of `x : ι → L` are independent modulo the value group of `K`, in the sense that no monomial
@@ -23,8 +28,19 @@ Consequently the number of elements of `x` plus the number of elements of `y` is
 transcendence degree of `L / K`, and passing to suprema gives the Abhyankar inequality
 `rr(Γ_L / Γ_K) + trdeg(κ_L / κ_K) ≤ trdeg(L / K)`. Here `Γ_L` is the value group of `vL`, `Γ_K`
 the subgroup of values of elements of `K`, `κ_K` and `κ_L` the residue fields, and the rational
-rank `rr` of an abelian group is its rank as a `ℤ`-module. This is the input for bounding the
-height of a valuation on a field of finite transcendence degree.
+rank `rr` of an abelian group is its rank as a `ℤ`-module.
+
+It also bounds heights: the height `ringKrullDim W` of a valuation subring `W` of `L` is at most
+the height of its pullback `W ∩ K` plus `trdeg(L / K)`. The coarsenings of `W` form a chain, and
+pulling them back to `K` gives a monotone map onto coarsenings of `W ∩ K`. Along a strict chain of
+coarsenings of `W`, the steps at which the pullback grows are at most the height of `W ∩ K` in
+number. At each of the other steps choose an element of the larger coarsening outside the smaller
+one. If a monomial in these elements had the value of an element `a` of `K`, then at the last step
+it involves, `a` would be a unit of the larger coarsening and so, since the pullbacks agree, of the
+smaller one, which forces the chosen element to be a unit of the smaller coarsening. So their
+values are independent modulo the value group of `K`, and Abhyankar's lemma bounds their number
+by `trdeg(L / K)`. Hence a valuation on a field of finite transcendence degree over `K` has finite
+height when its restriction to `K` does.
 
 ## Main results
 
@@ -35,6 +51,8 @@ height of a valuation on a field of finite transcendence degree.
   such elements.
 * `Valuation.HasExtension.lift_rank_add_lift_trdeg_le`: the Abhyankar inequality
   `rr(Γ_L / Γ_K) + trdeg(κ_L / κ_K) ≤ trdeg(L / K)`.
+* `ValuationSubring.ringKrullDim_le_ringKrullDim_comap_add`: the height bound
+  `ht W ≤ ht (W ∩ K) + trdeg(L / K)`.
 
 ## Implementation notes
 
@@ -51,6 +69,8 @@ remaining monomials have strictly smaller value. Hence the relation cannot vanis
   inequality (12).
 * S. Abhyankar, *On the valuations centered in a local domain*, Amer. J. Math. 78 (1956),
   321–348.
+* M. Temkin, *Tame distillation and desingularization by p-alterations*, Ann. of Math. 186
+  (2017), 97–126, proof of Theorem 2.6.6, for the height bound.
 -/
 
 public section
@@ -113,31 +133,19 @@ private lemma map_sum_algebraMap_mul_prod_eq_one {κ σ : Type*} {y : κ → L�
     {β : σ → κ →₀ ℕ} (hβ : Set.InjOn β s) {c : σ → K} (hc : ∀ i ∈ s, vK (c i) ≤ 1)
     {i₀ : σ} (hi₀ : i₀ ∈ s) (hc₀ : c i₀ = 1) :
     vL (∑ i ∈ s, algebraMap K L (c i) * (((β i).prod fun j k ↦ y j ^ k : L₀) : L)) = 1 := by
-  classical
-  -- Move the coefficients into the valuation ring of `K`.
-  let c' : σ → K₀ := fun i ↦
-    if h : vK (c i) ≤ 1 then ⟨c i, (vK.mem_valuationSubring_iff _).2 h⟩ else 0
-  have hc' (i) (hi : i ∈ s) : (c' i : K) = c i := by simp only [c', hc i hi, ↓reduceDIte]
-  let r : L₀ := ∑ i ∈ s, algebraMap K₀ L₀ (c' i) * (β i).prod fun j k ↦ y j ^ k
-  have hr : (r : L) = ∑ i ∈ s, algebraMap K L (c i) * (((β i).prod fun j k ↦ y j ^ k : L₀) : L) :=
-    by simp +contextual [r, hc']
-  -- The residue of `r` is a nonzero polynomial in the residues of the `y_j`.
-  let q : MvPolynomial κ (ResidueField K₀) := ∑ i ∈ s, monomial (β i) (residue K₀ (c' i))
-  have hq : q ≠ 0 := by
-    have hcoeff : q.coeff (β i₀) = 1 := by
-      rw [coeff_sum, Finset.sum_eq_single_of_mem i₀ hi₀ fun i hi hne ↦
-        by simp [coeff_monomial, hβ.ne hi hi₀ hne]]
-      simp [show c' i₀ = 1 from Subtype.ext ((hc' i₀ hi₀).trans hc₀)]
-    rintro h
-    simp [h] at hcoeff
-  have hres : residue L₀ r = aeval (fun j ↦ residue L₀ (y j)) q := by
-    simp only [r, q, map_sum, map_mul, aeval_monomial, map_finsuppProd, map_pow,
-      ResidueField.algebraMap_residue]
-  rw [← hr]
-  refine le_antisymm ((vL.mem_valuationSubring_iff _).1 r.property)
-    (not_lt.1 fun hlt ↦ hq (hy.eq_zero_of_aeval_eq_zero q ?_))
-  rw [← hres, residue_eq_zero_iff]
-  exact vL.mem_maximalIdeal_iff.2 hlt
+  -- The residues of the monomials `y ^ β i` with `i ∈ s` are linearly independent.
+  have hli : LinearIndepOn (ResidueField K₀)
+      (fun i ↦ residue L₀ ((β i).prod fun j k ↦ y j ^ k)) (s : Set σ) := by
+    have hmon := (basisMonomials κ (ResidueField K₀)).linearIndependent.map'
+      (aeval fun j ↦ residue L₀ (y j)).toLinearMap
+      (LinearMap.ker_eq_bot.2 (algebraicIndependent_iff_injective_aeval.1 hy))
+    convert (hmon.linearIndepOn _).comp_of_image hβ using 1
+    ext i
+    simp [aeval_monomial, map_finsuppProd]
+  simp_rw [← Algebra.smul_def]
+  rw [map_sum_smul_eq_sup vK vL hli]
+  refine le_antisymm (Finset.sup_le fun i hi ↦ (val_map_le_one_iff vK vL _).2 (hc i hi)) ?_
+  simpa [hc₀] using Finset.le_sup (f := fun i ↦ vL (algebraMap K L (c i))) hi₀
 
 /-- The key estimate: under the hypotheses of `algebraicIndependent_sumElim`, a nonempty sum
 `∑ c_i · x^{α_i} · y^{β_i}` with nonzero coefficients `c_i ∈ K` and pairwise distinct exponent
@@ -289,3 +297,101 @@ theorem lift_rank_add_lift_trdeg_le :
   rwa [Cardinal.lift_umax.{v, u}] at this
 
 end Valuation.HasExtension
+
+namespace ValuationSubring
+
+variable {K L : Type*} [Field K] [Field L] [Algebra K L] (W : ValuationSubring L)
+
+/-- The pullback to `K` of a coarsening of `W` is a coarsening of `W.comap (algebraMap K L)`. -/
+private def comapIci (S : Set.Ici W) : Set.Ici (W.comap (algebraMap K L)) :=
+  ⟨S.val.comap (algebraMap K L), fun _ hx ↦ S.property hx⟩
+
+private theorem comapIci_mono : Monotone (comapIci (K := K) W) :=
+  fun _ _ h _ hx ↦ h hx
+
+/-- **Values along a chain of coarsenings.** Let `S` be a chain of coarsenings of `W` and `s` a
+set of steps of the chain at which the pullback to `K` does not grow. Elements `x i` of `S i.succ`
+outside `S i.castSucc`, for `i ∈ s`, have values independent modulo the value group of `K`: no
+monomial `∏ x_i ^ n_i` with `n ≠ 0` has the value of an element of `K`. -/
+private theorem valuation_prod_ne_of_comap_eq {m : ℕ} {S : Fin (m + 1) → ValuationSubring L}
+    (hS : Monotone S) (hWS : ∀ k, W ≤ S k) {s : Set (Fin m)}
+    (hcomap : ∀ i ∈ s, (S i.castSucc).comap (algebraMap K L) = (S i.succ).comap (algebraMap K L))
+    {x : s → L} (hxS : ∀ i, x i ∈ S i.val.succ) (hxS' : ∀ i, x i ∉ S i.val.castSucc)
+    (n : s →₀ ℤ) (hn : n ≠ 0) (a : K) :
+    W.valuation (n.prod fun i k ↦ x i ^ k) ≠ W.valuation (algebraMap K L a) := by
+  intro h
+  have hx1 (i : s) : (S i.val.succ).valuation (x i) = 1 :=
+    valuation_eq_one_of_mem_of_notMem (hS (Fin.castSucc_le_succ i.val)) (hxS i) (hxS' i)
+  -- Let `j` be the last step in the support of `n`; all `x i` with `i` in the support are units
+  -- of `S j.succ`, and those with `i ≠ j` are units of `S j.castSucc`.
+  let j := n.support.max' (Finsupp.support_nonempty_iff.mpr hn)
+  have hj : j ∈ n.support := n.support.max'_mem _
+  have hle (i) (hi : i ∈ n.support) : i ≤ j := n.support.le_max' i hi
+  have hsucc (i) (hi : i ∈ n.support) : (S j.val.succ).valuation (x i) = 1 :=
+    valuation_eq_one_of_le (hS (Fin.succ_le_succ_iff.mpr (hle i hi))) (hx1 i)
+  have hcast (i) (hi : i ∈ n.support) (hij : i ≠ j) : (S j.val.castSucc).valuation (x i) = 1 :=
+    valuation_eq_one_of_le (hS (Fin.succ_le_castSucc_iff.mpr
+      (lt_of_le_of_ne (hle i hi) (Subtype.coe_ne_coe.mpr hij)))) (hx1 i)
+  -- The quotient of the monomial `m` by `a` is a unit of `W`, hence of every `S k`.
+  set m := n.prod fun i k ↦ x i ^ k
+  have hm0 : m ≠ 0 := Finsupp.prod_ne_zero_iff.mpr fun i _ ↦
+    zpow_ne_zero _ fun h0 ↦ hxS' i (h0 ▸ zero_mem _)
+  have ha0 : algebraMap K L a ≠ 0 := by
+    rw [← W.valuation.ne_zero_iff, ← h]
+    exact W.valuation.ne_zero_iff.mpr hm0
+  have hu (k) : (S k).valuation (m / algebraMap K L a) = 1 :=
+    valuation_eq_one_of_le (hWS k) (by rw [map_div₀, h, div_self (by simpa using ha0)])
+  -- So `a` is a unit of `S j.succ`, hence of `S j.castSucc`, which has the same pullback to `K`.
+  have hasucc : (S j.val.succ).valuation (algebraMap K L a) = 1 := by
+    have hmsucc : (S j.val.succ).valuation m = 1 := by
+      simp only [m, Finsupp.prod, map_prod, map_zpow₀]
+      exact Finset.prod_eq_one fun i hi ↦ by rw [hsucc i hi, one_zpow]
+    have := hu j.val.succ
+    rwa [map_div₀, hmsucc, one_div, inv_eq_one] at this
+  have hacast : (S j.val.castSucc).valuation (algebraMap K L a) = 1 := by
+    rw [valuation_eq_one_iff_mem_and_inv_mem _ ha0, ← map_inv₀] at hasucc ⊢
+    have h' (b : K) (hb : algebraMap K L b ∈ S j.val.succ) : algebraMap K L b ∈ S j.val.castSucc :=
+      mem_comap.mp ((hcomap j j.property).ge (mem_comap.mpr hb))
+    exact ⟨h' a hasucc.1, h' a⁻¹ hasucc.2⟩
+  -- Hence `x j ^ n j` is a unit of `S j.castSucc`, and so is `x j`, a contradiction.
+  have hrest : (S j.val.castSucc).valuation (∏ i ∈ n.support.erase j, x i ^ n i) = 1 := by
+    rw [map_prod]
+    exact Finset.prod_eq_one fun i hi ↦ by
+      rw [map_zpow₀, hcast i (Finset.mem_of_mem_erase hi) (Finset.ne_of_mem_erase hi), one_zpow]
+  have hxj : (S j.val.castSucc).valuation (x j) ^ n j = 1 := by
+    have hmcast := hu j.val.castSucc
+    rw [map_div₀, hacast, div_one] at hmcast
+    simp only [m, Finsupp.prod] at hmcast
+    rwa [← Finset.mul_prod_erase _ _ hj, map_mul, hrest, mul_one, map_zpow₀] at hmcast
+  refine Finsupp.mem_support_iff.mp hj ((zpow_eq_one_iff_right₀ zero_le fun h1 ↦ ?_).mp hxj)
+  exact hxS' j ((valuation_le_one_iff _ _).mp h1.le)
+
+/-- Along a strict chain `p` of coarsenings of `W`, the steps at which the pullback to `K` does
+not grow are at most `trdeg(L / K)` in number: choosing at each such step an element of the
+larger coarsening outside the smaller one gives elements whose values are independent modulo the
+value group of `K` (`valuation_prod_ne_of_comap_eq`), and these are algebraically independent
+over `K` by Abhyankar's lemma. -/
+private theorem natCard_le_toENat_trdeg (p : LTSeries (Set.Ici W)) :
+    (Nat.card {i : Fin p.length // ¬comapIci (K := K) W (p i.castSucc) < comapIci W (p i.succ)} :
+      ℕ∞) ≤ (Algebra.trdeg K L).toENat := by
+  let s := {i : Fin p.length | ¬comapIci (K := K) W (p i.castSucc) < comapIci W (p i.succ)}
+  have hstep (k : Fin p.length) : (p k.castSucc).val < (p k.succ).val := p.step k
+  choose x hxS hxS' using fun i : s ↦ exists_mem_notMem_of_lt (hstep i.val)
+  have hx := valuation_prod_ne_of_comap_eq (K := K) W (S := fun k ↦ (p k).val)
+    (fun _ _ h ↦ p.monotone h) (fun k ↦ (p k).property) (s := s)
+    (fun i hi ↦ congrArg Subtype.val ((comapIci_mono W
+      (p.monotone (Fin.castSucc_le_succ i))).eq_of_not_lt (Set.mem_ofPred_eq.mp hi))) hxS hxS'
+  have : (W.valuation.comap (algebraMap K L)).HasExtension W.valuation := ⟨Valuation.IsEquiv.refl⟩
+  have hle := Valuation.HasExtension.lift_cardinalMk_add_le_trdeg (W.valuation.comap
+    (algebraMap K L)) W.valuation hx (y := (Empty.elim : Empty → _)) algebraicIndependent_empty_type
+  simpa [Cardinal.mk_eq_zero, Fintype.card_subtype, s] using OrderHomClass.mono Cardinal.toENat hle
+
+/-- **The height bound.** The height of a valuation subring `W` of `L` is at most the height of
+its pullback to `K` plus the transcendence degree of `L / K`. In particular a valuation on a field
+of finite transcendence degree over `K` has finite height when its restriction to `K` does. -/
+theorem ringKrullDim_le_ringKrullDim_comap_add :
+    ringKrullDim W ≤ ringKrullDim (W.comap (algebraMap K L)) + (Algebra.trdeg K L).toENat := by
+  rw [ringKrullDim_eq_krullDim_overring, ringKrullDim_eq_krullDim_overring]
+  exact Order.krullDim_le_krullDim_add_of_monotone _ (comapIci_mono W) (natCard_le_toENat_trdeg W)
+
+end ValuationSubring

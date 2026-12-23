@@ -34,6 +34,8 @@ Let `S` be a perfect ring of characteristic `p` and `ε : S`, with `ξ = xi p ε
   `W(S) + μ A_max`.
 * `TauCeti.Perfectoid.BMaxPlus.exists_natCast_pow_mul_eq_algebraMap_add_mu_mul`: every
   `y ∈ B⁺_max` has a multiple `p ^ n y` in `W(S) + μ B⁺_max`.
+* `TauCeti.Perfectoid.BMaxPlus.exists_natCast_pow_mul_eq_algebraMap_add_mu_pow_mul`: more
+  generally, every `y ∈ B⁺_max` has a multiple `p ^ n y` in `W(S) + μ ^ m B⁺_max`, for every `m`.
 * `TauCeti.Perfectoid.BMaxPlus.theta_surjective`: `θ : B⁺_max → A[1/p]` is surjective when
   Fontaine's map `W(A♭) → A` is.
 * `TauCeti.Perfectoid.BMaxPlus.ker_theta`: the kernel of `θ` on `B⁺_max` is `ξ B⁺_max` when the
@@ -179,6 +181,22 @@ theorem exists_natCast_pow_mul_eq_algebraMap_add_mu_mul (ε : S) (y : BMaxPlus p
   rw [← h, ← hb]
   ring
 
+/-- Every `y ∈ B⁺_max` has, for every `m`, a multiple `p ^ n y` of the form `a + μ ^ m z` with
+`a ∈ W(S)` and `z ∈ B⁺_max`. -/
+theorem exists_natCast_pow_mul_eq_algebraMap_add_mu_pow_mul (ε : S) (m : ℕ) (y : BMaxPlus p ε) :
+    ∃ (n : ℕ) (a : WittVector p S) (z : BMaxPlus p ε), (p : BMaxPlus p ε) ^ n * y =
+      algebraMap (WittVector p S) (BMaxPlus p ε) a +
+        algebraMap (WittVector p S) (BMaxPlus p ε) (mu p ε) ^ m * z := by
+  induction m generalizing y with
+  | zero => exact ⟨0, 0, y, by simp⟩
+  | succ m ih =>
+    obtain ⟨n, a, z, hz⟩ := ih y
+    obtain ⟨k, b, w, hw⟩ := exists_natCast_pow_mul_eq_algebraMap_add_mu_mul p ε z
+    refine ⟨n + k, p ^ k * a + mu p ε ^ m * b, w, ?_⟩
+    simp only [map_add, map_mul, map_pow, map_natCast]
+    linear_combination (p : BMaxPlus p ε) ^ k * hz +
+      algebraMap (WittVector p S) (BMaxPlus p ε) (mu p ε) ^ m * hw
+
 end BMaxPlus
 
 namespace BMaxPlus
@@ -264,11 +282,11 @@ theorem dvd_of_forall_theta_iterate_frobenius_eq_zero (hA : (p : A) ∈ nonZeroD
     (by simpa only [map_natCast] using exists_natCast_pow_mul_eq_algebraMap_add_mu_mul p ε y)
     (fun a ha ↦ hν a fun j ↦ hinj (by simpa using ha j)) hy
   · rw [IsScalarTower.algebraMap_apply _ (AMax p ε), frobenius_algebraMap,
-      AMax.frobenius_algebraMap, ← IsScalarTower.algebraMap_apply, RingEquiv.coe_toRingHom]
+      AMax.frobenius_algebraMap, ← IsScalarTower.algebraMap_apply, RingHom.coe_coe]
   · simpa only [map_natCast] using isUnit_natCast p ε
   · -- `φ ^ r μ = xiTilde_r μ` and `θ μ = θ ξ θ (φ⁻¹ μ) = 0`
     have h := iterate_frobeniusEquiv_mu_eq_xiTildeLevel_mul p ε (s j)
-    simp only [RingHom.comp_apply, RingEquiv.coe_toRingHom] at h ⊢
+    simp only [RingHom.comp_apply, RingHom.coe_coe] at h ⊢
     rw [h, mu_eq_xi_mul_frobeniusEquiv_symm p ε]
     simp only [map_mul, hθ, zero_mul, mul_zero, map_zero]
 

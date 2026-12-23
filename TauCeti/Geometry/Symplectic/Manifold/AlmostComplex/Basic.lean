@@ -10,6 +10,8 @@ public import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
 public import Mathlib.Geometry.Manifold.VectorBundle.Hom
 public import Mathlib.Geometry.Manifold.VectorBundle.Tangent
 public import TauCeti.Geometry.Symplectic.AlmostComplex
+import Mathlib.Topology.VectorBundle.FiniteDimensional
+import TauCeti.Geometry.Symplectic.Finrank
 import TauCeti.Topology.Algebra.Module.Equiv.Basic
 
 /-!
@@ -35,6 +37,8 @@ structures produced by `almostComplexStructureAt`. Manifold-valued `J`-holomorph
 * `TauCeti.SmoothAlmostComplexStructure.almostComplexStructureAt`: the pointwise almost complex
   structure on a tangent space, with model-space complex-linearity bridge
   `TauCeti.SmoothAlmostComplexStructure.isComplexLinearMap_almostComplexStructureAt_model_iff`.
+* `TauCeti.SmoothAlmostComplexStructure.exists_linearEquiv_I_smul`: on a manifold of real
+  dimension `2m`, every tangent space with `J` is isomorphic to `ℂᵐ` with multiplication by `i`.
 * `TauCeti.SmoothAlmostComplexStructure.tangentEquiv`: the structure as a fibrewise continuous
   linear automorphism of the tangent spaces, a `C^n` section of the endomorphism bundle by
   `TauCeti.SmoothAlmostComplexStructure.contMDiff_tangentEquiv`, with inverse the automorphism of
@@ -59,6 +63,8 @@ structures produced by `almostComplexStructureAt`. Manifold-valued `J`-holomorph
   model manifold.
 * `TauCeti.SmoothAlmostComplexStructure.product`: the standard smooth almost complex structure on
   `V × V`, sending `(v, w)` to `(-w, v)`.
+* `TauCeti.SmoothAlmostComplexStructure.product_eq_constSmooth`: for finite-dimensional `V` it is
+  the constant structure of `TauCeti.AlmostComplexStructure.product V`.
 * `TauCeti.SmoothAlmostComplexStructure.ofTangentCoordChangeISMul`: multiplication by `i` on the
   tangent spaces of a manifold modelled on a complex normed space, as a smooth almost complex
   structure, when the tangent coordinate changes commute with multiplication by `i`. The almost
@@ -187,6 +193,17 @@ lemma toContinuousLinearMap_almostComplexStructureAt [FiniteDimensional ℝ E]
     rw [LinearMap.coe_toContinuousLinearMap']
     exact J.almostComplexStructureAt_apply x v
 
+/-- **Every tangent space is a copy of `ℂᵐ`.** On a manifold of real dimension `2m` with a smooth
+almost complex structure `J`, a real linear isomorphism `ℂᵐ ≃ T_x M` carries multiplication by `i`
+to `J x`. -/
+theorem exists_linearEquiv_I_smul [FiniteDimensional ℝ E] (J : SmoothAlmostComplexStructure I M)
+    (x : M) :
+    ∃ φ : (Fin (Module.finrank ℝ E / 2) → ℂ) ≃ₗ[ℝ] TangentSpace I x,
+      ∀ w, φ (Complex.I • w) = J x (φ w) :=
+  (J.almostComplexStructureAt x).exists_linearEquiv_I_smul <| by
+    simpa only [Module.finrank_fin_fun, VectorBundle.finrank_eq ℝ E (TangentSpace I) x] using
+      (Nat.two_mul_div_two_of_even (J.almostComplexStructureAt x).even_finrank_real).symm
+
 /-- On self-modelled normed spaces, `IsComplexLinearMap` between `almostComplexStructureAt` values
 is pointwise intertwining of `toEndomorphism` on the model spaces (bridging `TangentSpace 𝓘(ℝ, V) x`
 and `V`, where `rw` cannot match `.toLinearMap` at `implicit` transparency). -/
@@ -313,7 +330,7 @@ lemma mdifferentiableAt_apply (J : SmoothAlmostComplexStructure I M) {b : N → 
     (hV : MDifferentiableAt I' I.tangent (fun y ↦ TotalSpace.mk' E (b y) (V y)) y₀) :
     MDifferentiableAt I' I.tangent (fun y ↦ TotalSpace.mk' E (b y) (J (b y) (V y))) y₀ :=
   ((J.toEndomorphism.contMDiff.mdifferentiableAt (by simp)).comp y₀
-    ((mdifferentiableAt_totalSpace _ _).1 hV).1).clm_bundle_apply hV
+    ((mdifferentiableAt_totalSpace_iff _ _).1 hV).1).clm_bundle_apply hV
 
 /-- A family of smooth almost complex structures which equals a fixed `J` near `y₀`, read along a
 map `b` which is `C^n` at `y₀`, is `C^n` at `y₀` as a section of the tangent endomorphism bundle
@@ -441,6 +458,13 @@ lemma constSmooth_apply (J : AlmostComplexStructure V) (x v : V) :
   congrArg (fun A : V →L[ℝ] V ↦ A v)
     (SmoothAlmostComplexStructure.const_toEndomorphism_apply _ _ x)
 
+/-- The constant smooth almost complex structure of `J` is the constant structure of the
+continuous linear map underlying `J`. -/
+lemma constSmooth_eq_const (J : AlmostComplexStructure V) :
+    J.constSmooth = SmoothAlmostComplexStructure.const
+      (LinearMap.toContinuousLinearMap J.toLinearMap) J.apply_apply :=
+  (rfl)
+
 /-- Under the canonical identification of a self-model tangent fiber with the model space,
 evaluating a constant smooth almost complex structure is evaluating its defining linear map. -/
 @[simp]
@@ -490,6 +514,13 @@ lemma product_almostComplexStructureAt {V : Type*} [NormedAddCommGroup V] [Norme
     (product V).almostComplexStructureAt x = AlmostComplexStructure.product V := by
   ext v
   exact product_apply x v
+
+/-- On a finite-dimensional space `V`, the standard smooth almost complex structure on `V × V` is
+the constant structure made from the pointwise structure `AlmostComplexStructure.product V`. -/
+lemma product_eq_constSmooth {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    [FiniteDimensional ℝ V] : product V = (AlmostComplexStructure.product V).constSmooth :=
+  ext fun x v ↦ (product_apply x v).trans
+    (AlmostComplexStructure.constSmooth_apply (AlmostComplexStructure.product V) x v).symm
 
 end SmoothAlmostComplexStructure
 

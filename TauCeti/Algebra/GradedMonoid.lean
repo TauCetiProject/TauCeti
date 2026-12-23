@@ -58,6 +58,9 @@ homogeneous of the product of the degrees (`SetLike.mul_list_prod_ofFn_mem_of_mu
 * `SetLike.mul_list_prod_ofFn_mem_of_mul_mem`: for a family of subobjects indexed by a
   multiplicative monoid and closed under multiplication, `b₀ * b₁ ⋯ bₙ` is homogeneous of the
   product of the degrees.
+* `SetLike.pow_mul_mem_graded` raises degree `p` to `q ≥ p` by a power without assuming `1 ∈ A 0`.
+* `SetLike.GradedMonoid.comp`: a graded monoid pulled back along a homomorphism of the index monoids
+  is a graded monoid.
 -/
 
 public section
@@ -170,3 +173,33 @@ theorem SetLike.mul_list_prod_ofFn_mem_of_mul_mem {S M : Type*} [Monoid ι] [Mon
   | succ n ih =>
     simp only [List.ofFn_succ, List.prod_cons, ← mul_assoc]
     exact ih (fun i ↦ hb i.succ) (hmul hb₀ (hb 0))
+
+/-- For `a` of degree one and `p ≤ q`, left multiplication by `a ^ (q - p)` takes degree `p`
+to degree `q`. -/
+theorem SetLike.pow_mul_mem_graded {R S : Type*} [Monoid R] [SetLike S R] {A : ℕ → S}
+    [SetLike.GradedMul A] {p q : ℕ} {a x : R} (ha : a ∈ A 1) (h : p ≤ q) (hx : x ∈ A p) :
+    a ^ (q - p) * x ∈ A q := by
+  induction q, h using Nat.le_induction with
+  | base => simpa using hx
+  | succ q h ih =>
+    rw [Nat.succ_sub h, pow_succ', mul_assoc]
+    have hm := SetLike.mul_mem_graded ha ih
+    rwa [add_comm 1 q] at hm
+
+/-- An integer-indexed multiplicative family containing one in degree one is increasing. -/
+theorem SetLike.GradedMonoid.monotone_of_one_mem_one {S M : Type*} [Monoid M]
+    [SetLike S M] [Preorder S] [IsMemLE S M] (F : ℤ → S) [SetLike.GradedMonoid F]
+    (h1 : (1 : M) ∈ F 1) :
+    Monotone F :=
+  monotone_int_of_le_succ fun p ↦ le_iff_mem_imp_mem.mpr fun b hb ↦ by
+    simpa only [mul_one] using SetLike.mul_mem_graded hb h1
+
+/-- **A graded monoid pulled back along a homomorphism of the index monoids is a graded monoid**:
+for an additive homomorphism `e` from `ι'` to `ι`, the family `𝒜 ∘ e` has `1` in degree `0` and
+multiplies degrees `i` and `j` into degree `i + j`. -/
+theorem SetLike.GradedMonoid.comp {ι' S M F : Type*} [AddMonoid ι] [AddMonoid ι'] [Monoid M]
+    [SetLike S M] (𝒜 : ι → S) [SetLike.GradedMonoid 𝒜] [FunLike F ι' ι] [AddMonoidHomClass F ι' ι]
+    (e : F) : SetLike.GradedMonoid (𝒜 ∘ e) where
+  one_mem := by simpa only [Function.comp_apply, map_zero] using SetLike.one_mem_graded 𝒜
+  mul_mem _ _ _ _ ha hb := by
+    simpa only [Function.comp_apply, map_add] using SetLike.mul_mem_graded (A := 𝒜) ha hb

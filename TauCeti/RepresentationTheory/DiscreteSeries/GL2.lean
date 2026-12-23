@@ -37,6 +37,7 @@ definitions accept every `k : ℕ`, but only `k ≥ 1` gives a discrete series o
 
 * `TauCeti.one_lie_discreteSeries`: the central scalar of `D_k(μ)` is `μ`.
 * `TauCeti.gl2Casimir_discreteSeries`: the Casimir operator of `D_k(μ)` is `k (k - 2) / 4`.
+* `TauCeti.exists_eq_of_mem_discreteSeriesWeights`: every weight of `D_k(μ)` is some `±(k + 2n)`.
 * `TauCeti.discreteSeries_eq_sup`: `D_k(μ)` is the sum of its two rays.
 * `TauCeti.CompactWeightModule.reflection_mem_negativeDiscreteSeries_iff`: the reflection
   interchanges the two rays.
@@ -119,6 +120,15 @@ theorem neg_mem_discreteSeriesWeights_iff {k : ℕ} {ℓ : ℤ} :
   simp only [mem_discreteSeriesWeights, abs_neg]
   omega
 
+/-- Every weight of `D_k` is `k + 2n` or `-(k + 2n)` for some `n : ℕ`. -/
+theorem exists_eq_of_mem_discreteSeriesWeights {k : ℕ} {ℓ : ℤ}
+    (hℓ : ℓ ∈ discreteSeriesWeights k) :
+    ∃ n : ℕ, ℓ = (k + 2 * n : ℕ) ∨ ℓ = -(k + 2 * n : ℕ) := by
+  rw [mem_discreteSeriesWeights] at hℓ
+  rcases abs_cases ℓ with h' | h'
+  · exact ⟨((ℓ - k) / 2).toNat, .inl (by omega)⟩
+  · exact ⟨((-ℓ - k) / 2).toNat, .inr (by omega)⟩
+
 /-- The weights of `D_k` are those of its two rays. -/
 theorem discreteSeriesWeights_eq_union (k : ℕ) :
     discreteSeriesWeights k =
@@ -156,13 +166,17 @@ private theorem negativeDiscreteSeriesWeights_lower {k : ℕ} :
       (k : ℂ) - ℓ = 0 := fun ℓ hℓ h ↦
   natCast_sub_intCast_eq_zero (by rw [mem_negativeDiscreteSeriesWeights] at hℓ h; omega)
 
-private theorem discreteSeriesWeights_raise {k : ℕ} :
+/-- If raising leaves the weights of `D_k` at `ℓ`, then the coefficient `(k + ℓ) / 2` of `X_c`
+vanishes there. -/
+theorem discreteSeriesWeights_raise {k : ℕ} :
     ∀ ℓ ∈ discreteSeriesWeights k, ℓ + 2 ∉ discreteSeriesWeights k → (k : ℂ) + ℓ = 0 := by
   simp only [discreteSeriesWeights_eq_union, Set.mem_union, not_or]
   rintro ℓ (hℓ | hℓ) ⟨hP, hN⟩
   exacts [positiveDiscreteSeriesWeights_raise ℓ hℓ hP, negativeDiscreteSeriesWeights_raise ℓ hℓ hN]
 
-private theorem discreteSeriesWeights_lower {k : ℕ} :
+/-- If lowering leaves the weights of `D_k` at `ℓ`, then the coefficient `(k - ℓ) / 2` of `Y_c`
+vanishes there. -/
+theorem discreteSeriesWeights_lower {k : ℕ} :
     ∀ ℓ ∈ discreteSeriesWeights k, ℓ - 2 ∉ discreteSeriesWeights k → (k : ℂ) - ℓ = 0 := by
   simp only [discreteSeriesWeights_eq_union, Set.mem_union, not_or]
   rintro ℓ (hℓ | hℓ) ⟨hP, hN⟩
@@ -237,10 +251,8 @@ instance nontrivial_discreteSeries (k : ℕ) (μ : ℂ) :
     Nontrivial (discreteSeries k μ) := by
   have hmem : CompactWeightModule.weightVector (k : ℂ) μ k ∈ discreteSeries k μ :=
     weightVector_mem_discreteSeries (by simp [mem_discreteSeriesWeights])
-  refine ⟨⟨⟨_, hmem⟩, 0, fun h ↦ ?_⟩⟩
-  have h' : CompactWeightModule.weightVector (k : ℂ) μ k = 0 := congrArg Subtype.val h
-  rw [← CompactWeightModule.weightBasis_apply] at h'
-  exact (CompactWeightModule.weightBasis (k : ℂ) μ).ne_zero _ h'
+  exact ⟨⟨⟨_, hmem⟩, 0, fun h ↦
+    CompactWeightModule.weightVector_ne_zero _ (congrArg Subtype.val h)⟩⟩
 
 /-- `v_ℓ ∈ D_k^+(μ)` for every weight of the positive ray. -/
 theorem weightVector_mem_positiveDiscreteSeries {k : ℕ} {ℓ : ℤ}

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.ContinuousMap.Algebra
-public import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.CentralDefect
+public import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.Central.Defect
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.ExactSequence
 public import TauCeti.Topology.Algebra.ConstMulAction.Discrete
 public import TauCeti.Topology.Algebra.Group.CrossedModule
@@ -86,6 +86,8 @@ subgroup is the nonabelian cohomology of the quotient, as in degree zero
   second is, pointwise, a twist followed by a gauge of the first;
   `TauCeti.CrossedModule.H1.mk_twist` and `TauCeti.CrossedModule.H1.mk_gauge` state that the
   bundled moves preserve the class.
+* `TauCeti.CrossedModule.OneCocycle.twist_boundary`: twisting by a boundary `∂ s` is the gauge by
+  `TauCeti.CrossedModule.OneCocycle.boundaryGauge`.
 * `TauCeti.CrossedModule.H1.mk_eq_one_iff`: the class of a `1`-cocycle is the base point exactly
   when a twist followed by a gauge makes it trivial.
 * `TauCeti.CrossedModule.H1.ofH1_eq_one_iff`: exactness at `H¹(G, H)`.
@@ -378,7 +380,7 @@ theorem gauge_gauge (z : OneCocycle G M) (v w : C(G, T)) :
     (z.gauge hM w).gauge hM v = z.gauge hM (v * w) :=
   OneCocycle.ext (funext fun g ↦ by simp [mul_assoc]) (funext₂ fun g k ↦ by
     simp only [gauge_defect, gauge_cochain, act_boundary_mul]
-    simp only [ContinuousMap.mul_apply, smul_mul', map_mul, mul_inv_rev]
+    simp only [mul_apply, smul_mul', map_mul, mul_inv_rev]
     group)
 
 variable [ContinuousSMul G H]
@@ -387,12 +389,43 @@ variable [ContinuousSMul G H]
 theorem twist_gauge (z : OneCocycle G M) (v : C(G, T)) (a : H) :
     (z.gauge hM v).twist a = (z.twist a).gauge hM (M.act a⁻¹ • v) :=
   OneCocycle.ext (funext fun g ↦ by
-    simp only [twist_cochain, gauge_cochain, ContinuousMap.smul_apply, MulAut.smul_def,
+    simp only [twist_cochain, gauge_cochain, smul_apply, MulAut.smul_def,
       boundary_act, inv_inv]
     group) (funext₂ fun g k ↦ by
-    simp only [twist_defect, gauge_defect, twist_cochain, ContinuousMap.smul_apply,
+    simp only [twist_defect, gauge_defect, twist_cochain, smul_apply,
       MulAut.smul_def, act_twist_smul_act]
     simp only [map_mul, map_inv])
+
+omit [M.IsEquivariant G] [ContinuousMul H] [ContinuousMul G] [ContinuousSMul G H] in
+/-- The continuous map `g ↦ s⁻¹ * p g • (g • s)` attached to a `1`-cocycle `(p, u)` and `s : T`,
+by which gauging is twisting by the boundary of `s` (`OneCocycle.twist_boundary`). -/
+def boundaryGauge (z : OneCocycle G M) (s : T) : C(G, T) where
+  toFun g := s⁻¹ * M.act (z.cochain g) (g • s)
+  continuous_toFun := continuous_const.mul
+    (hM.comp (z.continuous_cochain.prodMk (continuous_id.smul continuous_const)))
+
+omit [M.IsEquivariant G] [ContinuousMul H] [ContinuousMul G] [ContinuousSMul G H] in
+@[simp]
+theorem boundaryGauge_apply (z : OneCocycle G M) (s : T) (g : G) :
+    z.boundaryGauge hM s g = s⁻¹ * M.act (z.cochain g) (g • s) :=
+  (rfl)
+
+/-- **Twisting by a boundary is a gauge**: the twist of a `1`-cocycle `(p, u)` by `∂ s` is its
+gauge by `g ↦ s⁻¹ * p g • (g • s)`. -/
+theorem twist_boundary (z : OneCocycle G M) (s : T) :
+    z.twist (M.boundary s) = z.gauge hM (z.boundaryGauge hM s) := by
+  refine OneCocycle.ext (funext fun g ↦ ?_) (funext₂ fun g k ↦ ?_)
+  · simp only [twist_cochain, gauge_cochain, boundaryGauge_apply, map_mul, map_inv, boundary_act,
+      IsEquivariant.boundary_smul]
+    group
+  · -- The action of `p g * g • p k` is the action of `p (g * k)` conjugated by `u g k`.
+    have hc (t : T) : M.act (z.cochain g) (M.act (g • z.cochain k) t) =
+        z.defect g k * M.act (z.cochain (g * k)) t * (z.defect g k)⁻¹ := by
+      rw [← MulAut.mul_apply, ← map_mul, ← z.boundary_defect_mul, act_boundary_mul]
+    rw [twist_defect, ← map_inv, act_boundary, gauge_defect, boundaryGauge_apply,
+      boundaryGauge_apply, boundaryGauge_apply]
+    simp only [smul_mul', smul_inv', map_mul, map_inv, IsEquivariant.smul_act, smul_smul, hc]
+    group
 
 end Gauge
 
@@ -414,9 +447,9 @@ instance setoid : Setoid (OneCocycle G M) where
         simp
     · rintro z z' z'' ⟨a, v, hp, hu⟩ ⟨b, w, hp', hu'⟩
       refine ⟨a * b, w * M.act b⁻¹ • v, fun g ↦ ?_, fun g k ↦ ?_⟩
-      · simp only [ContinuousMap.mul_apply, ContinuousMap.smul_apply, MulAut.smul_def]
+      · simp only [mul_apply, smul_apply, MulAut.smul_def]
         rw [hp', hp, boundary_mul_twist_twist]
-      · simp only [ContinuousMap.mul_apply, ContinuousMap.smul_apply, MulAut.smul_def]
+      · simp only [mul_apply, smul_apply, MulAut.smul_def]
         rw [hu', hp, hu, defect_twist_twist]
 
 theorem equiv_iff {z z' : OneCocycle G M} :

@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.Basic
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.ExceptionalCurve.Numerical.Basic
 import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.Restriction
+import TauCeti.AlgebraicGeometry.Cohomology.ClosedImmersion.Linear
 
 /-!
 # Numerical recognition of exceptional curves on a projective scheme
@@ -27,6 +28,11 @@ In the namespace `AlgebraicGeometry.Scheme.IdealSheafData.IsEffectiveCartier`:
   numerical recognition of exceptional curves with the self-intersection computed by the
   surface intersection pairing.
 
+For curves over any field `k` isomorphic to `ℙ¹_k`, the namespace
+`Scheme.IdealSheafData.IsExceptionalCurveOfFirstKind` provides
+`isExceptionalCurveOfFirstKind_iff_selfIntersection_eq_neg_one` and
+`not_isExceptionalCurveOfFirstKind_of_iso_projectiveLine_of_selfIntersection_eq_neg_two`.
+
 ## References
 
 * R. Hartshorne, *Algebraic Geometry*, GTM 52, Springer, 1977, Theorem V.5.7 (Castelnuovo).
@@ -36,7 +42,7 @@ In the namespace `AlgebraicGeometry.Scheme.IdealSheafData.IsEffectiveCartier`:
 
 public section
 
-open CategoryTheory TauCeti.AlgebraicGeometry
+open CategoryTheory TopologicalSpace TauCeti.AlgebraicGeometry
 open TauCeti.AlgebraicGeometry.Scheme.Modules (Cohomology)
 open Module (finrank)
 
@@ -64,3 +70,43 @@ theorem isExceptionalCurveOfFirstKind_iff_finrank_cohomology_one_and_classInters
   exact hI.isExceptionalCurveOfFirstKind_iff_finrank_cohomology_one_and_intersectionNumber
 
 end AlgebraicGeometry.Scheme.IdealSheafData.IsEffectiveCartier
+
+namespace AlgebraicGeometry.Scheme.IdealSheafData.IsExceptionalCurveOfFirstKind
+
+variable {k : Type u} [Field k] {Y : Scheme.{u}} [Y.Over (Spec (.of k))] [Y.IsProjectiveOver k]
+  {I : Y.IdealSheafData} (hI : I.IsEffectiveCartier)
+  (e : projectiveLine k ≅ I.subscheme) [e.hom.IsOver (Spec (.of k))]
+
+include e in
+/-- A curve `C ≅ ℙ¹_k` on a projective scheme over `k` is an exceptional curve of the first kind
+if and only if `C · C = -1`. -/
+theorem isExceptionalCurveOfFirstKind_iff_selfIntersection_eq_neg_one :
+    I.IsExceptionalCurveOfFirstKind ↔
+      Chow.classIntersectionNumber k Y (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹
+        (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹ = -1 := by
+  have : IsIntegral I.subscheme := .of_isIso e.hom
+  have hdim : topologicalKrullDim I.subscheme = 1 :=
+    e.hom.homeomorph.isHomeomorph.topologicalKrullDim_eq.symm.trans
+      (projectiveLine.isCurveOver k).topologicalKrullDim_eq_one
+  constructor
+  · intro hE
+    rw [Chow.classIntersectionNumber_inv_mk_toInvertibleSheaf k I hI hdim.le,
+      hE.intersectionNumber_self k, ← Scheme.Hom.finrank_cohomology_trivial_of_isIso e.hom k 0,
+      projectiveLine.finrank_cohomology_zero_trivial]
+    norm_num
+  · intro hself
+    rw [Chow.classIntersectionNumber_inv_mk_toInvertibleSheaf k I hI hdim.le] at hself
+    refine isExceptionalCurveOfFirstKind_iff_intersectionNumber.mpr ⟨hI, k, inferInstance, e, ?_⟩
+    rwa [LineBundleClass.intersectionNumber_comp_of_isIso e.hom HomIsOver.comp_over]
+
+include e in
+/-- A smooth rational curve `C ≅ ℙ¹_k` on a projective scheme over `k` with `C · C = -2` is not an
+exceptional curve of the first kind. -/
+theorem not_isExceptionalCurveOfFirstKind_of_iso_projectiveLine_of_selfIntersection_eq_neg_two
+    (hself : Chow.classIntersectionNumber k Y (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹
+      (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹ = -2) :
+    ¬ I.IsExceptionalCurveOfFirstKind := by
+  rw [isExceptionalCurveOfFirstKind_iff_selfIntersection_eq_neg_one hI e, hself]
+  decide
+
+end AlgebraicGeometry.Scheme.IdealSheafData.IsExceptionalCurveOfFirstKind

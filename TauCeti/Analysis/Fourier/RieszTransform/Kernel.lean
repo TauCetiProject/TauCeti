@@ -528,7 +528,7 @@ private theorem integral_fourier_rieszGaussian_mul_eq (v : E) {t : ℝ} (ht : 0 
       inner ℂ g (Lp.fourierMultiplierCLM F (σ.toLp ∞) f) := by
     rw [Lp.inner_fourierMultiplierCLM_apply]
     refine integral_congr_ae ?_
-    filter_upwards [SchwartzMap.coeFn_toLp σ ∞ volume] with ξ hξ
+    filter_upwards [SchwartzMap.coeFn_toLp σ ENNReal.top_ne_zero volume] with ξ hξ
     rw [hξ]
   have h₂ : inner ℂ g (Lp.fourierMultiplierCLM F (σ.toLp ∞) f) =
       ∫ x, inner ℂ (g' x) (∫ y, rieszGaussian v ht (x - y) • f' y) := by
@@ -751,7 +751,8 @@ theorem hasStandardKernel_rieszTransform (v : E) :
   exponent_pos := one_pos
   norm_le x y _ := by
     have hc := rieszConst_nonneg E
-    rw [Complex.norm_real, Real.norm_eq_abs, Real.coe_toNNReal _ (by positivity), dist_eq_norm]
+    rw [Complex.norm_real, Real.norm_eq_abs, Real.coe_toNNReal _ (by positivity), dist_eq_norm,
+      Real.rpow_natCast]
     refine (abs_rieszKernel_le v _).trans ?_
     gcongr
     exact le_mul_of_one_le_left hc (by exact_mod_cast Nat.one_le_iff_ne_zero.2 (by positivity))

@@ -46,6 +46,9 @@ that affinoid algebras are Jacobson rings.
 
 * `TauCeti.IsAffinoidAlgebra.pointNorm_le_norm`: `|f(x)| ≤ ‖f‖` for every complete ultrametric
   algebra norm on an affinoid algebra.
+* `TauCeti.IsAffinoidAlgebra.pointNorm_le_one_iff_of_pointNorm_sub_lt_one` and
+  `TauCeti.IsAffinoidAlgebra.one_le_pointNorm_iff_of_pointNorm_sub_lt_one`: if
+  `|(a - b)(x)| < 1`, then `|a(x)| ≤ 1 ↔ |b(x)| ≤ 1` and `1 ≤ |a(x)| ↔ 1 ≤ |b(x)|`.
 * `TauCeti.IsAffinoidAlgebra.isUnit_iff_forall_pointNorm_ne_zero`: `f` is a unit if and only if
   `|f(x)| ≠ 0` at every classical point `x`.
 * `MaximalSpectrum.pointNorm_inverse`: `|u⁻¹(x)| = |u(x)|⁻¹` for a unit `u`.
@@ -127,7 +130,7 @@ theorem pointNorm_one {x : MaximalSpectrum A} : pointNorm K x 1 = 1 := by
 receives the residue field: if a `K`-algebra map `ψ : A → L` vanishes on `x`, then `|f(x)|` is
 the spectral norm of `ψ f`. -/
 theorem pointNorm_eq_spectralNorm {L : Type*} [Field L] [Algebra K L] {x : MaximalSpectrum A}
-    {ψ : A →ₐ[K] L} (hψ : x.asIdeal ≤ RingHom.ker ψ) (f : A) :
+    {ψ : A →ₐ[K] L} (hψ : x.asIdeal ≤ RingHom.ker (ψ : A →+* L)) (f : A) :
     pointNorm K x f = spectralNorm K L (ψ f) := by
   -- `ψ` factors through the residue field.
   let := Ideal.Quotient.field x.asIdeal
@@ -147,8 +150,9 @@ theorem pointNorm_comap (φ : A →ₐ[K] B) (x : MaximalSpectrum B)
     pointNorm K ⟨_, hx⟩ a = pointNorm K x (φ a) := by
   let := Ideal.Quotient.field x.asIdeal
   let q := Ideal.Quotient.mkₐ K x.asIdeal
-  have hq : x.asIdeal ≤ RingHom.ker q := (Ideal.Quotient.mkₐ_ker K _).ge
-  rw [pointNorm_eq_spectralNorm (ψ := q.comp φ) ((Ideal.comap_mono hq).trans_eq (q.comap_ker φ)),
+  have hq : x.asIdeal ≤ RingHom.ker (q : B →+* B ⧸ x.asIdeal) := (Ideal.Quotient.mkₐ_ker K _).ge
+  rw [pointNorm_eq_spectralNorm (ψ := q.comp φ) ((Ideal.comap_mono hq).trans_eq
+      (RingHom.comap_ker (q : B →+* B ⧸ x.asIdeal) (φ : A →+* B))),
     pointNorm_eq_spectralNorm (x := x) (ψ := q) hq, AlgHom.comp_apply]
 
 /-- The absolute value at a classical point is unchanged by pulling the point back along an
@@ -311,6 +315,32 @@ theorem pointNorm_add_le (hA : IsAffinoidAlgebra K A) (x : MaximalSpectrum A) (f
   simp only [pointNorm, map_add]
   exact isNonarchimedean_spectralNorm _ _
 
+/-- The ultrametric inequality in both directions: each of `|a(x)|` and `|b(x)|` is at most the
+maximum of the other and `|(a - b)(x)|`. -/
+private theorem pointNorm_le_max_pointNorm_sub (hA : IsAffinoidAlgebra K A) (x : MaximalSpectrum A)
+    (a b : A) :
+    pointNorm K x a ≤ max (pointNorm K x b) (pointNorm K x (a - b)) ∧
+      pointNorm K x b ≤ max (pointNorm K x a) (pointNorm K x (a - b)) := by
+  refine ⟨by simpa using hA.pointNorm_add_le x b (a - b), ?_⟩
+  have h := hA.pointNorm_add_le x a (b - a)
+  rwa [add_sub_cancel, ← neg_sub, MaximalSpectrum.pointNorm_neg] at h
+
+/-- Changing a function by less than one at a classical point `x` does not change whether
+`|f(x)| ≤ 1`. -/
+theorem pointNorm_le_one_iff_of_pointNorm_sub_lt_one (hA : IsAffinoidAlgebra K A)
+    {x : MaximalSpectrum A} {a b : A} (h : pointNorm K x (a - b) < 1) :
+    pointNorm K x a ≤ 1 ↔ pointNorm K x b ≤ 1 := by
+  have := hA.pointNorm_le_max_pointNorm_sub x a b
+  constructor <;> intro hx <;> grind
+
+/-- Changing a function by less than one at a classical point `x` does not change whether
+`1 ≤ |f(x)|`. -/
+theorem one_le_pointNorm_iff_of_pointNorm_sub_lt_one (hA : IsAffinoidAlgebra K A)
+    {x : MaximalSpectrum A} {a b : A} (h : pointNorm K x (a - b) < 1) :
+    1 ≤ pointNorm K x a ↔ 1 ≤ pointNorm K x b := by
+  have := hA.pointNorm_le_max_pointNorm_sub x a b
+  constructor <;> intro hx <;> grind
+
 /-- **The units of an affinoid algebra are the functions without zeros**: `f` is a unit if and
 only if `|f(x)| ≠ 0` at every classical point `x`. -/
 theorem isUnit_iff_forall_pointNorm_ne_zero (hA : IsAffinoidAlgebra K A) {f : A} :
@@ -441,28 +471,31 @@ theorem isPowMul_supSeminorm [IsUltrametricDist K] : IsPowMul (supSeminorm K : A
 seminorms, since every classical point of the source contains the kernel and so comes from a
 classical point of the target. -/
 theorem supSeminorm_map_of_ker_le_nilradical {φ : A →ₐ[K] B} (hφ : Function.Surjective φ)
-    (hker : RingHom.ker φ ≤ nilradical A) (a : A) : supSeminorm K (φ a) = supSeminorm K a := by
+    (hker : RingHom.ker (φ : A →+* B) ≤ nilradical A) (a : A) :
+    supSeminorm K (φ a) = supSeminorm K a := by
   let g : MaximalSpectrum B → MaximalSpectrum A := fun y ↦
-    ⟨y.asIdeal.comap φ, Ideal.comap_isMaximal_of_surjective φ hφ⟩
+    ⟨y.asIdeal.comap φ, Ideal.comap_isMaximal_of_surjective (φ : A →+* B) hφ⟩
   have hg : Function.Surjective g := fun x ↦ by
-    have hmap : (x.asIdeal.map φ).comap φ = x.asIdeal := by
-      rw [Ideal.comap_map_of_surjective' φ hφ,
+    have hmap : (x.asIdeal.map (φ : A →+* B)).comap (φ : A →+* B) = x.asIdeal := by
+      rw [Ideal.comap_map_of_surjective' (φ : A →+* B) hφ,
         sup_eq_left.mpr (hker.trans (nilradical_le_prime x.asIdeal))]
-    have hy : (x.asIdeal.map φ).IsMaximal := by
-      refine (Ideal.map_eq_top_or_isMaximal_of_surjective φ hφ x.isMaximal).resolve_left
+    have hy : (x.asIdeal.map (φ : A →+* B)).IsMaximal := by
+      refine (Ideal.map_eq_top_or_isMaximal_of_surjective (f := (φ : A →+* B)) hφ
+        x.isMaximal).resolve_left
         fun h ↦ x.isMaximal.ne_top ?_
       rw [← hmap, h, Ideal.comap_top]
     exact ⟨⟨_, hy⟩, MaximalSpectrum.ext hmap⟩
   simp only [supSeminorm]
   rw [← hg.iSup_comp]
-  exact iSup_congr fun y ↦ (pointNorm_comap φ y (Ideal.comap_isMaximal_of_surjective φ hφ) a).symm
+  exact iSup_congr fun y ↦ (pointNorm_comap φ y
+    (Ideal.comap_isMaximal_of_surjective (φ : A →+* B) hφ) a).symm
 
 /-- A `K`-algebra isomorphism preserves the supremum seminorm. -/
 @[simp]
 theorem _root_.AlgEquiv.supSeminorm_eq (e : A ≃ₐ[K] B) (a : A) :
     supSeminorm K (e a) = supSeminorm K a :=
   supSeminorm_map_of_ker_le_nilradical (φ := e.toAlgHom) e.surjective
-    ((RingHom.injective_iff_ker_eq_bot _).mp e.injective ▸ bot_le) a
+    ((RingHom.injective_iff_ker_eq_bot (e : A →+* B)).mp e.injective ▸ bot_le) a
 
 /-- **The supremum seminorm is unchanged by reduction**: `|f|sup` is the same in `A` and in its
 reduction `A ⧸ nilradical A`. -/
@@ -610,12 +643,14 @@ theorem supSeminorm_map_of_isIntegral (hB : IsAffinoidAlgebra K B) (φ : A →�
 `φ : A → B` onto an affinoid algebra, `|a(x)| ≤ |φ a|sup`: the point `x` comes from a classical
 point of `B`. -/
 theorem pointNorm_le_supSeminorm_map (hB : IsAffinoidAlgebra K B) {φ : A →ₐ[K] B}
-    (hφ : Function.Surjective φ) {x : MaximalSpectrum A} (hx : RingHom.ker φ ≤ x.asIdeal)
+    (hφ : Function.Surjective φ) {x : MaximalSpectrum A}
+    (hx : RingHom.ker (φ : A →+* B) ≤ x.asIdeal)
     (a : A) : pointNorm K x a ≤ supSeminorm K (φ a) := by
-  have hmap : (x.asIdeal.map φ).comap φ = x.asIdeal := by
-    rw [Ideal.comap_map_of_surjective' φ hφ, sup_eq_left.mpr hx]
-  have hy : (x.asIdeal.map φ).IsMaximal := by
-    refine (Ideal.map_eq_top_or_isMaximal_of_surjective φ hφ x.isMaximal).resolve_left
+  have hmap : (x.asIdeal.map (φ : A →+* B)).comap (φ : A →+* B) = x.asIdeal := by
+    rw [Ideal.comap_map_of_surjective' (φ : A →+* B) hφ, sup_eq_left.mpr hx]
+  have hy : (x.asIdeal.map (φ : A →+* B)).IsMaximal := by
+    refine (Ideal.map_eq_top_or_isMaximal_of_surjective (f := (φ : A →+* B)) hφ
+      x.isMaximal).resolve_left
       fun h ↦ x.isMaximal.ne_top ?_
     rw [← hmap, h, Ideal.comap_top]
   have hxy : hB.maximalSpectrumComap φ ⟨_, hy⟩ = x := by

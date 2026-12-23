@@ -17,8 +17,9 @@ Every closed interval `[a, b]` together with the open lower ray `(-∞, a)` cove
 ray `(-∞, b]`, and the two pieces are disjoint whenever `a ≤ b`. Also records the two-element
 successor interval `Icc a (Order.succ a) = {a, Order.succ a}` and cardinality decrease for nested
 closed intervals `Icc a₁ b₁ ⊂ Icc a₂ b₂`, and that an order embedding with order-connected
-range maps open intervals onto open intervals. It also counts elements below a point
-and shows that this count separates points in different gaps of a finset.
+range maps open intervals and intervals `Ico x y` onto intervals of the same kind. It also counts
+elements below a point and shows that this count separates points in different gaps of a finset,
+and records that a locally finite order with a top and a bottom element is finite.
 
 ## Main results
 
@@ -32,8 +33,11 @@ and shows that this count separates points in different gaps of a finset.
 * `Finset.Icc_self_add_one`: `Finset.Icc a (a + 1) = {a, a + 1}` in a `SuccAddOrder`.
 * `Finset.card_Icc_lt_card_Icc_left`, `Finset.card_Icc_lt_card_Icc_right`: moving either endpoint
   strictly inwards on a nonempty closed interval strictly decreases its cardinality.
-* `OrderEmbedding.map_Ioo`: an order embedding with order-connected range maps `Finset.Ioo x y`
-  onto `Finset.Ioo (e x) (e y)`, the finite set form of `OrderEmbedding.image_Ioo`.
+* `OrderEmbedding.map_Ioo`, `OrderEmbedding.map_Ico`: an order embedding with order-connected
+  range maps `Finset.Ioo x y` onto `Finset.Ioo (e x) (e y)`, and likewise for `Finset.Ico`, the
+  finite set forms of `OrderEmbedding.image_Ioo` and `OrderEmbedding.image_Ico`.
+* `Finite.of_locallyFiniteOrder_of_boundedOrder`: a locally finite order with a top and a bottom
+  element is finite.
 -/
 
 public section
@@ -109,6 +113,19 @@ theorem _root_.OrderEmbedding.map_Ioo {β : Type*} [Preorder β] [LocallyFiniteO
     (Ioo x y).map e.toEmbedding = Ioo (e x) (e y) := by
   rw [← coe_inj, coe_map, coe_Ioo, coe_Ioo]
   exact e.image_Ioo he x y
+
+/-- An order embedding whose range is order-connected maps the half-open interval `Ico x y` onto
+the half-open interval `Ico (e x) (e y)` between the images. This is the finite set form of
+`OrderEmbedding.image_Ico`. -/
+theorem _root_.OrderEmbedding.map_Ico {β : Type*} [Preorder β] [LocallyFiniteOrder β]
+    (e : α ↪o β) (he : (Set.range e).OrdConnected) (x y : α) :
+    (Ico x y).map e.toEmbedding = Ico (e x) (e y) := by
+  rw [← coe_inj, coe_map, coe_Ico, coe_Ico]
+  exact e.image_Ico he x y
+
+/-- A locally finite order with a top and a bottom element is finite. -/
+theorem _root_.Finite.of_locallyFiniteOrder_of_boundedOrder [BoundedOrder α] : Finite α :=
+  Set.finite_univ_iff.1 (Set.Icc_bot_top (α := α) ▸ Set.finite_Icc ⊥ ⊤)
 
 end Preorder
 

@@ -67,7 +67,7 @@ private theorem reflect_sq_from_finite_domain [Algebra.FiniteType k H]
   have hb' : b = g.hom a := hi (hb.trans (hcomp a).symm)
   rw [← pow_two, hb'] at hbmem
   have haug : (AugmentationIdeal k K).comap i.hom.toAlgHom.toRingHom = AugmentationIdeal k L :=
-    (Ideal.comap_coe i.hom _).trans i.hom.comap_augmentationIdeal
+    i.hom.comap_augmentationIdeal
   rw [haug] at hbmem
   have hd := derivationComp_surjective_of_formallySmooth (B := k) g.hom
     (g.smooth_of_injective_of_charZero hg).formallySmooth
@@ -95,6 +95,13 @@ theorem cotangentSpaceMap_injective_of_injective (f : H ⟶ K) (hf : Function.In
   rw [← hx']
   exact Ideal.map_mem_pow_of_le_comap j.hom.toAlgHom.toRingHom
     j.hom.comap_augmentationIdeal.ge hbase
+
+/-- Over a field of characteristic zero, a schematically dominant homomorphism of affine groups
+induces a surjection on Lie algebras written as duals of cotangent spaces. -/
+theorem dualCotangentMap_surjective_of_injective (f : H ⟶ K) (hf : Function.Injective f.hom) :
+    Function.Surjective (Derivation.dualCotangentMap f.hom) := by
+  rw [Derivation.dualCotangentMap_eq_dualMap]
+  exact LinearMap.dualMap_surjective_of_injective (cotangentSpaceMap_injective_of_injective f hf)
 
 /-- Over a field of characteristic zero, the cotangent map at the identity is injective exactly
 when the coordinate kernel lies in the square of the augmentation ideal. -/

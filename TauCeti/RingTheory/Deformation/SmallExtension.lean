@@ -44,6 +44,9 @@ to small extensions, for instance Schlessinger's condition `(H1)` (Stacks, Lemma
   `C_Λ` with nonzero kernel is a composite of small extensions.
 * `TauCeti.Deformation.ArtinLocalAlg.multiplicativeClosure_smallExtension_iff`: a morphism with
   nonzero kernel is a composite of small extensions exactly when it is surjective.
+* `TauCeti.Deformation.ArtinLocalAlg.mem_of_surjective_of_smallExtension_le`: a class of
+  morphisms stable under composition and containing the isomorphisms and the small extensions
+  contains every surjection.
 
 ## Implementation notes
 
@@ -73,7 +76,8 @@ variable {Λ : Type u} [CommRing Λ] {k : Type v} [Field k] [Algebra Λ k]
 minimal nonzero ideal, that is, a simple module. -/
 theorem isSmallExtension_iff_isAtom_ker {A' A : ArtinLocalAlg Λ k} (f : A' ⟶ A) :
     IsSmallExtension f ↔
-      Function.Surjective f.hom.left.hom ∧ IsAtom (RingHom.ker f.hom.left.hom) := by
+      Function.Surjective f.hom.left.hom ∧
+        IsAtom (RingHom.ker (f.hom.left.hom : A'.obj.left →+* A.obj.left)) := by
   rw [isSmallExtension_iff]
   refine and_congr_right fun _ ↦ ⟨fun ⟨t, ht0, hker, hmul⟩ ↦ ?_, fun hatom ↦ ?_⟩
   · rw [hker, isAtom_iff_le_of_ge]
@@ -91,13 +95,16 @@ theorem isSmallExtension_iff_isAtom_ker {A' A : ArtinLocalAlg Λ k} (f : A' ⟶ 
 
 /-- The kernel of a small extension is a minimal nonzero ideal. -/
 theorem IsSmallExtension.isAtom_ker {A' A : ArtinLocalAlg Λ k} {f : A' ⟶ A}
-    (hf : IsSmallExtension f) : IsAtom (RingHom.ker f.hom.left.hom) :=
+    (hf : IsSmallExtension f) :
+    IsAtom (RingHom.ker (f.hom.left.hom : A'.obj.left →+* A.obj.left)) :=
   ((isSmallExtension_iff_isAtom_ker f).mp hf).2
 
 /-- The kernel of a small extension has square zero. -/
 theorem IsSmallExtension.ker_sq_eq_bot {A' A : ArtinLocalAlg Λ k} {f : A' ⟶ A}
-    (hf : IsSmallExtension f) : RingHom.ker f.hom.left.hom ^ 2 = ⊥ := by
-  have hle : RingHom.ker f.hom.left.hom ≤ maximalIdeal A'.obj.left :=
+    (hf : IsSmallExtension f) :
+    RingHom.ker (f.hom.left.hom : A'.obj.left →+* A.obj.left) ^ 2 = ⊥ := by
+  have hle : RingHom.ker (f.hom.left.hom : A'.obj.left →+* A.obj.left) ≤
+      maximalIdeal A'.obj.left :=
     le_maximalIdeal (RingHom.ker_ne_top _)
   rw [eq_bot_iff, ← hf.maximalIdeal_mul_ker, sq]
   exact Ideal.mul_mono_left hle
@@ -106,7 +113,7 @@ theorem IsSmallExtension.ker_sq_eq_bot {A' A : ArtinLocalAlg Λ k} {f : A' ⟶ A
 morphism `B ⧸ J ⟶ A` is a small extension: its kernel `ker f ⧸ J` is a minimal nonzero ideal. -/
 theorem isSmallExtension_quotientLift {A B : ArtinLocalAlg Λ k} {f : B ⟶ A}
     (hf : Function.Surjective f.hom.left.hom) {J : Ideal B.obj.left}
-    (hJ : J ⋖ RingHom.ker f.hom.left.hom) :
+    (hJ : J ⋖ RingHom.ker (f.hom.left.hom : B.obj.left →+* A.obj.left)) :
     IsSmallExtension (quotientLift hJ.lt.ne_top f hJ.le) := by
   rw [isSmallExtension_iff_isAtom_ker, ker_quotientLift, toQuotient_hom_left_hom]
   exact ⟨quotientLift_surjective _ _ hf, (Ideal.isAtom_map_mk_iff_covBy hJ.le).mpr hJ⟩
@@ -125,10 +132,12 @@ theorem smallExtension_iff {A' A : ArtinLocalAlg Λ k} (f : A' ⟶ A) :
 /-- **Factorisation into small extensions.** Every surjection `f : B ⟶ A` of `C_Λ` with nonzero
 kernel is a finite composite of small extensions. Stacks, Lemma 90.3.3 (06GE). -/
 theorem multiplicativeClosure_smallExtension {A B : ArtinLocalAlg Λ k} (f : B ⟶ A)
-    (hf : Function.Surjective f.hom.left.hom) (hker : RingHom.ker f.hom.left.hom ≠ ⊥) :
+    (hf : Function.Surjective f.hom.left.hom)
+    (hker : RingHom.ker (f.hom.left.hom : B.obj.left →+* A.obj.left) ≠ ⊥) :
     (smallExtension Λ k).multiplicativeClosure f := by
   -- Well-founded induction on the kernel, among the ideals of the Artinian ring `B`.
-  induction hI : RingHom.ker f.hom.left.hom using WellFoundedLT.induction generalizing A with
+  induction hI : RingHom.ker (f.hom.left.hom : B.obj.left →+* A.obj.left)
+    using WellFoundedLT.induction generalizing A with
   | ind I ih =>
   subst hI
   -- Choose `J` covered by `ker f`, which exists as `B` is Noetherian.
@@ -151,9 +160,23 @@ theorem surjective_of_multiplicativeClosure_smallExtension {A B : ArtinLocalAlg 
 /-- A morphism of `C_Λ` with nonzero kernel is a composite of small extensions exactly when it is
 surjective. -/
 theorem multiplicativeClosure_smallExtension_iff {A B : ArtinLocalAlg Λ k} (f : B ⟶ A)
-    (hker : RingHom.ker f.hom.left.hom ≠ ⊥) :
+    (hker : RingHom.ker (f.hom.left.hom : B.obj.left →+* A.obj.left) ≠ ⊥) :
     (smallExtension Λ k).multiplicativeClosure f ↔ Function.Surjective f.hom.left.hom :=
   ⟨surjective_of_multiplicativeClosure_smallExtension,
     fun hf ↦ multiplicativeClosure_smallExtension f hf hker⟩
+
+/-- **Induction on surjections.** A class of morphisms of `C_Λ` that is stable under composition
+and contains the isomorphisms and the small extensions contains every surjection, since a
+surjection is either an isomorphism or a finite composite of small extensions. -/
+theorem mem_of_surjective_of_smallExtension_le (W : MorphismProperty (ArtinLocalAlg Λ k))
+    [W.IsStableUnderComposition] (hiso : MorphismProperty.isomorphisms _ ≤ W)
+    (hsmall : smallExtension Λ k ≤ W) {A B : ArtinLocalAlg Λ k} {f : B ⟶ A}
+    (hf : Function.Surjective f.hom.left.hom) : W f := by
+  by_cases hker : RingHom.ker (f.hom.left.hom : B.obj.left →+* A.obj.left) = ⊥
+  · exact hiso _ (isIso_of_bijective f ⟨(RingHom.injective_iff_ker_eq_bot _).mpr hker, hf⟩)
+  · have : W.IsMultiplicative :=
+      { id_mem X := hiso _ (MorphismProperty.isomorphisms.infer_property (𝟙 X)) }
+    exact (MorphismProperty.multiplicativeClosure_le_iff _ W).mpr hsmall _
+      (multiplicativeClosure_smallExtension f hf hker)
 
 end TauCeti.Deformation.ArtinLocalAlg

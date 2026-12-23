@@ -11,8 +11,10 @@ import TauCeti.Analysis.SpecialFunctions.MacdonaldIntegral
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Analysis.Complex.Sector.Bounds
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
+import Mathlib.Analysis.Analytic.IsolatedZeros
 
 /-!
 # The Laplace integral for `Ai`
@@ -38,6 +40,8 @@ formula from the positive axis.
 ## Main results
 
 * `TauCeti.airyAi_laplace_integral`: DLMF 9.5.8 for `z ≠ 0`, `|arg z| < 2π/3`.
+* `TauCeti.airyAi_eq_integral_one_add_mul`: the same integral written with the kernel
+  `(1 + t/(2ζ))^{-1/6}`, as `e^{-ζ}/(2√π z^{1/4} Γ(5/6))` times its Laplace integral.
 
 ## References
 
@@ -166,5 +170,67 @@ theorem airyAi_laplace_integral {z : ℂ} (hz : z ≠ 0) (harg : |arg z| < 2 * �
     (hlim.frequently (Eventually.frequently ?_)) ⟨harg, norm_pos_iff.2 hz⟩
   filter_upwards [self_mem_nhdsWithin] with x (hx : 1 < x)
   exact airyAi_ofReal_eq_airyAiLaplace (zero_lt_one.trans hx)
+
+/-! ### The Laplace integral as a binomial kernel -/
+
+/-- The constant `(2/3)^{-1/6} 2^{-1/6} / 48^{1/6} = 1/2`. -/
+private theorem two_thirds_cpow_mul_two_cpow_div_cpow :
+    (((2 / 3 : ℝ) : ℂ) ^ (-(1 / 6) : ℂ) * (2 : ℂ) ^ (-(1 / 6) : ℂ)) / (48 : ℂ) ^ (1 / 6 : ℂ) =
+      1 / 2 := by
+  have hr : (2 / 3 : ℝ) ^ (-(1 / 6) : ℝ) * (2 : ℝ) ^ (-(1 / 6) : ℝ) / (48 : ℝ) ^ (1 / 6 : ℝ) =
+      1 / 2 := by
+    rw [div_eq_iff (by positivity), ← Real.mul_rpow (by norm_num) (by norm_num),
+      show (2 / 3 * 2 : ℝ) = 48⁻¹ * 2 ^ (6 : ℝ) by norm_num,
+      Real.mul_rpow (by norm_num) (by positivity), Real.inv_rpow (by norm_num),
+      ← Real.rpow_mul (by norm_num), Real.rpow_neg (by norm_num)]
+    norm_num
+    field_simp
+  have hc (x y : ℝ) (hx : 0 ≤ x) : (x : ℂ) ^ (y : ℂ) = ((x ^ y : ℝ) : ℂ) :=
+    (ofReal_cpow hx y).symm
+  have e1 := hc (2 / 3) (-(1 / 6)) (by norm_num)
+  have e2 := hc 2 (-(1 / 6)) (by norm_num)
+  have e48 := hc 48 (1 / 6) (by norm_num)
+  push_cast at e1 e2 e48
+  rw [show ((2 / 3 : ℝ) : ℂ) = 2 / 3 by push_cast; ring, e1, e2, e48, ← ofReal_mul,
+    ← ofReal_div, hr]
+  norm_num
+
+/-- In the sector `|arg z| < 2π/3`, the Laplace integral of `Ai` (DLMF 9.5.8) is
+`e^{-ζ}/(2√π z^{1/4} Γ(5/6))` times the Laplace integral of the kernel
+`t ↦ (1 + t/(2ζ))^{-1/6}`. -/
+theorem airyAi_eq_integral_one_add_mul {z : ℂ} (hz : z ≠ 0)
+    (harg : |arg z| < 2 * π / 3) :
+    airyAi z = cexp (-((2 / 3 : ℂ) * z ^ (3 / 2 : ℂ))) / (2 * √π * z ^ (1 / 4 : ℂ)) /
+        Complex.Gamma (5 / 6) *
+      ∫ t in Ioi (0 : ℝ), (Real.exp (-t) : ℂ) * (t : ℂ) ^ ((5 / 6 : ℂ) - 1) *
+        (1 + (2 * ((2 / 3 : ℂ) * z ^ (3 / 2 : ℂ)))⁻¹ * t) ^ (-(1 / 6) : ℂ) := by
+  set ζ := (2 / 3 : ℂ) * z ^ (3 / 2 : ℂ) with hζ
+  have hmem : arg z * (3 / 2 : ℝ) ∈ Ioc (-π) π := by
+    constructor <;> linarith [abs_lt.1 harg]
+  -- `ζ^{-1/6} = (2/3)^{-1/6} z^{-1/4}` in the sector
+  have hζpow : ζ ^ (-(1 / 6) : ℂ) = ((2 / 3 : ℝ) : ℂ) ^ (-(1 / 6) : ℂ) * (z ^ (1 / 4 : ℂ))⁻¹ := by
+    have h := ofReal_mul_cpow_cpow_of_arg_mul_mem_Ioc (a := 2 / 3) (by norm_num) hmem
+      (-(1 / 6) : ℂ)
+    rw [← cpow_neg]
+    push_cast at h ⊢
+    rw [hζ, h]
+    norm_num
+  -- the kernel of `integral_two_add_div_cpow`, with `t/(2ζ)` written `(2ζ)⁻¹ t`
+  have hker : (fun t : ℝ ↦ (Real.exp (-t) : ℂ) * (t : ℂ) ^ (-(1 / 6) : ℂ) *
+      (1 + (t : ℂ) / (2 * ζ)) ^ (-(1 / 6) : ℂ)) = fun t : ℝ ↦ (Real.exp (-t) : ℂ) *
+      (t : ℂ) ^ (-(1 / 6) : ℂ) * (1 + (2 * ζ)⁻¹ * t) ^ (-(1 / 6) : ℂ) := by
+    simp_rw [div_eq_inv_mul]
+  rw [airyAi_laplace_integral hz harg, ← hζ, show (5 / 6 : ℂ) - 1 = -(1 / 6) by norm_num,
+    integral_two_add_div_cpow, hker, hζpow]
+  have hc := two_thirds_cpow_mul_two_cpow_div_cpow
+  have h48 : (48 : ℂ) ^ (1 / 6 : ℂ) ≠ 0 := by simp
+  have hΓ : Complex.Gamma (5 / 6) ≠ 0 := Complex.Gamma_ne_zero_of_re_pos (by norm_num)
+  have hz4 : z ^ (1 / 4 : ℂ) ≠ 0 := (cpow_ne_zero_iff_of_exponent_ne_zero (by norm_num)).2 hz
+  have hπ : (√π : ℂ) ≠ 0 := by exact_mod_cast (Real.sqrt_pos.2 Real.pi_pos).ne'
+  rw [div_eq_iff h48] at hc
+  generalize (∫ t in Ioi (0 : ℝ), (Real.exp (-t) : ℂ) * (t : ℂ) ^ (-(1 / 6) : ℂ) *
+    (1 + (2 * ζ)⁻¹ * t) ^ (-(1 / 6) : ℂ)) = I
+  field_simp
+  linear_combination I * 2 * hc
 
 end TauCeti

@@ -137,9 +137,9 @@ private theorem sum_setIntegral_sobolevDensity_comp_positiveEndChart_le_smul {β
         (measurableSet_Ioi.prod measurableSet_Icc) fun ζ hζ ↦
           sobolevDensity_congr_of_eventuallyEq ?_
       have hq0 : q ≠ zero := by rcases Finset.mem_insert.1 hq with rfl | hq <;> simp_all
-      filter_upwards [(isOpen_lt continuous_const continuous_fst).mem_nhds
+      filter_upwards [eventually_half_le_norm_positiveEndChart hq0
         (show (0 : ℝ) < ζ.1 by linarith [mem_Ioi.1 hζ.1])] with ζ' hζ'
-      simp [hβ _ (half_le_norm_positiveEndChart hq0 hζ')]
+      simp [hβ _ hζ']
     _ ≤ _ := Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _) fun q _ _ ↦
       setIntegral_nonneg (measurableSet_Ioi.prod measurableSet_Icc) fun ζ _ ↦
         sobolevDensity_nonneg _ ζ

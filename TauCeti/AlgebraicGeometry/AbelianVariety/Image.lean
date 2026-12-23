@@ -214,7 +214,7 @@ private def imageBaseChangeComparison (f : A ⟶ B) :
   let F := Over.pullback b
   let fL := Hom.baseChange f L
   let i := Hom.baseChange (imageι f) L
-  let hf := Over.Hom.imageOverCongr (baseChange_toOver A L) (baseChange_toOver B L)
+  let hf := Over.Hom.imageOver_congr (baseChange_toOver A L) (baseChange_toOver B L)
     (Hom.toOverHom_baseChange f L)
   let e : (image fL).toOver ≅ ((image f).baseChange L).toOver :=
     eqToIso ((image_toOver fL).trans hf.1) ≪≫

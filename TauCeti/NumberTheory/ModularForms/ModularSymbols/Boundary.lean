@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.ModularSymbols.Basic
+import TauCeti.Algebra.MonoidAlgebra.Basis
 import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 import TauCeti.RingTheory.MvPolynomial.LinearSubst
 
@@ -30,12 +31,18 @@ Eisenstein period polynomial
 
 ## Main definitions
 
+* `TauCeti.ModularSymbols.cuspVector α`: the primitive integral vector `v_α` representing a cusp,
+  `(1, 0)` for `∞` and `(num q, den q)` for `q ∈ ℚ`.
 * `TauCeti.ModularSymbols.evalCusp R w α`: the value `P ↦ P(v_α)` of binary forms at a cusp.
 * `TauCeti.ModularSymbols.boundaryEval Γ hw`: the functional `{α, β} ⊗ P ↦ P(v_α) - P(v_β)` on
   `𝕄_w(Γ; R)`, for even `w`.
 
 ## Main results
 
+* `TauCeti.ModularSymbols.cuspVector_mapGL_smul_infty`: for `g ∈ SL(2, ℤ)`, `v_{g∞}` is the first
+  column of `g` up to sign.
+* `TauCeti.ModularSymbols.evalCusp_eq_binaryFormEval`: the value at `α` is the evaluation
+  `TauCeti.binaryFormEval` at `v_α`.
 * `TauCeti.ModularSymbols.evalCusp_infty`, `TauCeti.ModularSymbols.evalCusp_coe`: the values at
   `∞` and at `q ∈ ℚ` are the values at `(1, 0)` and at `(num q, den q)`.
 * `TauCeti.ModularSymbols.evalCusp_mapGL_smul_infty`: for even `w`, the value at `g∞` is the value
@@ -64,20 +71,20 @@ variable {R : Type*} [CommRing R] {w : ℕ}
 
 /-- The primitive integral vector representing a cusp: `(1, 0)` for `∞`, and `(num q, den q)` for
 `q ∈ ℚ`. Every primitive vector representing the cusp is `±` this one. -/
-private def cuspVector (α : OnePoint ℚ) : Fin 2 → ℤ :=
+def cuspVector (α : OnePoint ℚ) : Fin 2 → ℤ :=
   α.elim ![1, 0] fun q ↦ ![q.num, q.den]
 
 @[simp]
-private theorem cuspVector_infty : cuspVector ∞ = ![1, 0] :=
+theorem cuspVector_infty : cuspVector ∞ = ![1, 0] :=
   (rfl)
 
 @[simp]
-private theorem cuspVector_coe (q : ℚ) : cuspVector q = ![q.num, q.den] :=
+theorem cuspVector_coe (q : ℚ) : cuspVector q = ![q.num, q.den] :=
   (rfl)
 
 /-- **The cusp `g∞` is represented by the first column of `g`**, up to sign: for `g ∈ SL(2, ℤ)`
 with first column `(a, c)`, the vector `cuspVector (g∞)` is `(a, c)` or `(-a, -c)`. -/
-private theorem cuspVector_mapGL_smul_infty (g : SL(2, ℤ)) :
+theorem cuspVector_mapGL_smul_infty (g : SL(2, ℤ)) :
     cuspVector (mapGL ℚ g • ∞) = (fun i ↦ (g : Matrix (Fin 2) (Fin 2) ℤ) i 0) ∨
       cuspVector (mapGL ℚ g • ∞) = -fun i ↦ (g : Matrix (Fin 2) (Fin 2) ℤ) i 0 := by
   have hdet : g 0 0 * g 1 1 - g 0 1 * g 1 0 = 1 := by
@@ -131,13 +138,16 @@ primitive integral vector representing `α`: `(1, 0)` for `∞` and `(num q, den
 (`TauCeti.ModularSymbols.evalCusp_infty`, `TauCeti.ModularSymbols.evalCusp_coe`). For even `w` it
 equals the value at any primitive
 vector representing `α`, in particular at the first column of any `g ∈ SL(2, ℤ)` with `g∞ = α`
-(`TauCeti.ModularSymbols.evalCusp_mapGL_smul_infty`). -/
+(`TauCeti.ModularSymbols.evalCusp_mapGL_smul_infty`). It is the evaluation `TauCeti.binaryFormEval`
+at `v_α` (`TauCeti.ModularSymbols.evalCusp_eq_binaryFormEval`). -/
 noncomputable def evalCusp (α : OnePoint ℚ) : homogeneousSubmodule (Fin 2) R w →ₗ[R] R :=
-  (aeval fun i ↦ (cuspVector α i : R)).toLinearMap.domRestrict _
+  binaryFormEval R w fun i ↦ (cuspVector α i : R)
 
-private theorem evalCusp_apply (α : OnePoint ℚ) (P : homogeneousSubmodule (Fin 2) R w) :
-    evalCusp R w α P = eval (fun i ↦ (cuspVector α i : R)) (P : MvPolynomial (Fin 2) R) := by
-  simp [evalCusp]
+/-- The value at a cusp is the evaluation at its primitive vector `v_α`, so the lemmas on
+`TauCeti.binaryFormEval` (its pairing, its binary form under `TauCeti.binaryFormDual`) apply. -/
+theorem evalCusp_eq_binaryFormEval (α : OnePoint ℚ) :
+    evalCusp R w α = binaryFormEval R w fun i ↦ (cuspVector α i : R) :=
+  (rfl)
 
 /-- The value at `∞` is the value at `(1, 0)`, the coefficient of `Xʷ`. -/
 @[simp]
@@ -146,7 +156,7 @@ theorem evalCusp_infty (P : homogeneousSubmodule (Fin 2) R w) :
   have hv : (fun i ↦ (cuspVector ∞ i : R)) = ![1, 0] := by
     ext i
     fin_cases i <;> simp
-  rw [evalCusp_apply, hv]
+  rw [evalCusp_eq_binaryFormEval, binaryFormEval_apply, hv]
 
 /-- The value at `q ∈ ℚ` is the value at `(num q, den q)`. -/
 @[simp]
@@ -155,14 +165,14 @@ theorem evalCusp_coe (q : ℚ) (P : homogeneousSubmodule (Fin 2) R w) :
   have hv : (fun i ↦ (cuspVector q i : R)) = ![(q.num : R), (q.den : R)] := by
     ext i
     fin_cases i <;> simp
-  rw [evalCusp_apply, hv]
+  rw [evalCusp_eq_binaryFormEval, binaryFormEval_apply, hv]
 
 /-- **The value at `g∞` is the value at the first column of `g`**, for even `w`. -/
 theorem evalCusp_mapGL_smul_infty (hw : Even w) (g : SL(2, ℤ))
     (P : homogeneousSubmodule (Fin 2) R w) :
     evalCusp R w (mapGL ℚ g • ∞) P =
       eval (fun i ↦ ((g : Matrix (Fin 2) (Fin 2) ℤ) i 0 : R)) (P : MvPolynomial (Fin 2) R) := by
-  rw [evalCusp_apply]
+  rw [evalCusp_eq_binaryFormEval, binaryFormEval_apply]
   rcases cuspVector_mapGL_smul_infty g with h | h
   · rw [h]
   · have hv : (fun i ↦ (cuspVector (mapGL ℚ g • ∞) i : R)) =
@@ -200,12 +210,12 @@ variable (R w) in
 `R`-divisors on the cusps. -/
 private noncomputable def divisorEval :
     R[OnePoint ℚ] →ₗ[R] homogeneousSubmodule (Fin 2) R w →ₗ[R] R :=
-  Finsupp.linearCombination R (evalCusp R w) ∘ₗ (MonoidAlgebra.coeffLinearEquiv R).toLinearMap
+  (MonoidAlgebra.basis _ R).constr R (evalCusp R w)
 
 @[simp]
 private theorem divisorEval_single (α : OnePoint ℚ) (r : R) :
     divisorEval R w (single α r) = r • evalCusp R w α := by
-  simp [divisorEval]
+  rw [divisorEval, basis_constr_single]
 
 private theorem divisorEval_divisorRep (hw : Even w) (g : SL(2, ℤ)) (D : R[OnePoint ℚ])
     (P : homogeneousSubmodule (Fin 2) R w) :
@@ -228,14 +238,6 @@ private theorem lift_divisorEval_comp_symbolRep (hw : Even w) (g : SL(2, ℤ)) :
 
 variable (Γ : Subgroup SL(2, ℤ))
 
-/-- The invariance of `lift_divisorEval_comp_symbolRep`, stated for the representation of `Γ`
-whose coinvariants are `𝕄_w(Γ; R)`. -/
-private theorem lift_divisorEval_comp_symbolRep_subtype (hw : Even w) (γ : Γ) :
-    TensorProduct.lift (divisorEval R w ∘ₗ (degreeZero R).subtype) ∘ₗ
-        ((symbolRep R w).comp Γ.subtype) γ =
-      TensorProduct.lift (divisorEval R w ∘ₗ (degreeZero R).subtype) :=
-  lift_divisorEval_comp_symbolRep hw γ
-
 /-- **Evaluation of modular symbols at the cusps.** For even `w`, the functional on `𝕄_w(Γ; R)`
 sending `{α, β} ⊗ P` to `P(v_α) - P(v_β)`, where `v_α` is the primitive integral vector
 representing `α` (`TauCeti.ModularSymbols.boundaryEval_symbol`). It is well defined on the
@@ -243,15 +245,16 @@ representing `α` (`TauCeti.ModularSymbols.boundaryEval_symbol`). It is well def
 (`TauCeti.ModularSymbols.evalCusp_mapGL_smul`). -/
 noncomputable def boundaryEval (hw : Even w) : ModularSymbols R Γ w →ₗ[R] R :=
   Coinvariants.lift _ (TensorProduct.lift (divisorEval R w ∘ₗ (degreeZero R).subtype)) 
-    (lift_divisorEval_comp_symbolRep_subtype Γ hw)
+    -- `((symbolRep R w).comp Γ.subtype) γ` unfolds to `symbolRep R w γ` (`MonoidHom.comp_apply`)
+    (fun γ ↦ lift_divisorEval_comp_symbolRep hw γ)
 
 /-- On the class of `D ⊗ P`, the functional `boundaryEval` is `∑_α D(α) P(v_α)`. -/
 @[simp]
 theorem boundaryEval_mk (hw : Even w) (D : degreeZero R) (P : homogeneousSubmodule (Fin 2) R w) :
     boundaryEval Γ hw (Coinvariants.mk _ (D ⊗ₜ[R] P)) =
       Finsupp.linearCombination R (fun α ↦ evalCusp R w α P) (MonoidAlgebra.coeff D.val) := by
-  simp [boundaryEval, divisorEval, Finsupp.linearCombination_apply, Finsupp.sum,
-    LinearMap.sum_apply]
+  simp [boundaryEval, divisorEval, Module.Basis.constr_apply, Finsupp.linearCombination_apply,
+    Finsupp.sum, LinearMap.sum_apply]
 
 /-- The functional `boundaryEval` sends `{α, β} ⊗ P` to `P(v_α) - P(v_β)`. -/
 theorem boundaryEval_symbol (hw : Even w) (α β : OnePoint ℚ)

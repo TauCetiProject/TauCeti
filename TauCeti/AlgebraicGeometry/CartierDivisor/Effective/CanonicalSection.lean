@@ -201,6 +201,65 @@ theorem IsEffective.inf_nonvanishingLocus_canonicalSection (hD : D.IsEffective) 
   rw [← Scheme.Modules.nonvanishingLocus_map,
     Scheme.Modules.nonvanishingLocus_eq_basicOpen τ (𝟙 U), hs]
 
+/-- A Cartier divisor with a regular equation on `U` and trivial on `W`, where `U ⊔ W = ⊤`, is
+effective, and its canonical section vanishes exactly where the equation does. -/
+theorem exists_isEffective_nonvanishingLocus_eq {X : Scheme.{u}} [IsIntegral X]
+    {U W : X.Opens} [Nonempty U] [Nonempty W] (hUW : U ⊔ W = ⊤) {D : CartierDivisor X}
+    {f : X.functionFieldˣ} {a : Γ(X, U)} (ha : X.germToFunctionField U a = f)
+    (hDU : D |_ U = rationalUnitClass X U (Additive.ofMul f)) (hDW : D |_ W = 0) :
+    ∃ hD : D.IsEffective, D.sheaf.nonvanishingLocus hD.canonicalSection = X.basicOpen a ⊔ W := by
+  have hDW' : rationalUnitClass X W (Additive.ofMul 1) = D |_ W := by
+    rw [hDW, ofMul_one, map_zero]
+  have hD := isEffective_of_restrict_eq_zero hUW ha hDU hDW
+  refine ⟨hD, ?_⟩
+  have hU := hD.inf_nonvanishingLocus_canonicalSection hDU.symm ha
+  have hW := hD.inf_nonvanishingLocus_canonicalSection hDW' (a := 1) (by simp)
+  rw [X.basicOpen_one] at hW
+  calc D.sheaf.nonvanishingLocus hD.canonicalSection
+      = (U ⊔ W) ⊓ D.sheaf.nonvanishingLocus hD.canonicalSection := by rw [hUW, top_inf_eq]
+    _ = X.basicOpen a ⊔ W := by rw [inf_sup_right, hU, hW]
+
+/-- **The divisors of zeros and of poles.** Let `U` and `W` be open subsets covering an integral
+scheme, and `f` a rational function regular on `U` whose inverse is regular on `W`. Then
+`div f = P - N` for effective Cartier divisors `P` and `N`, whose canonical sections vanish exactly
+at the zeros of `f` on `U` and at the zeros of `f⁻¹` on `W` respectively. -/
+theorem exists_isEffective_eq_add_principalCartierDivisor {X : Scheme.{u}} [IsIntegral X]
+    {U W : X.Opens} [Nonempty U] [Nonempty W] (hUW : U ⊔ W = ⊤) {f : X.functionFieldˣ}
+    {a : Γ(X, U)} (ha : X.germToFunctionField U a = f) {b : Γ(X, W)}
+    (hb : X.germToFunctionField W b = ((f⁻¹ : X.functionFieldˣ) : X.functionField)) :
+    ∃ (P N : CartierDivisor X) (hP : P.IsEffective) (hN : N.IsEffective),
+      P = N + principalCartierDivisor X f ∧
+      P.sheaf.nonvanishingLocus hP.canonicalSection = X.basicOpen a ⊔ W ∧
+      N.sheaf.nonvanishingLocus hN.canonicalSection = X.basicOpen b ⊔ U := by
+  have : Nonempty (U ⊓ W : X.Opens) := ⟨⟨_, genericPoint_mem U, genericPoint_mem W⟩⟩
+  -- On `U ⊓ W` the function `f` is a unit, with inverse `b`.
+  have hfUW : rationalUnitClass X (U ⊓ W) (Additive.ofMul f) = 0 := by
+    let iU : U ⊓ W ⟶ U := homOfLE inf_le_left
+    let iW : U ⊓ W ⟶ W := homOfLE inf_le_right
+    have ha' : X.germToFunctionField (U ⊓ W) (X.presheaf.map iU.op a) = f :=
+      (X.presheaf.germ_res_apply _ _ _ a).trans ha
+    have hb' : X.germToFunctionField (U ⊓ W) (X.presheaf.map iW.op b) =
+        ((f⁻¹ : X.functionFieldˣ) : X.functionField) :=
+      (X.presheaf.germ_res_apply _ _ _ b).trans hb
+    have hab : X.presheaf.map iU.op a * X.presheaf.map iW.op b = 1 :=
+      X.germToFunctionField_injective (U ⊓ W) (by rw [map_mul, ha', hb', map_one, Units.mul_inv])
+    convert rationalUnitClass_germToFunctionField_eq_zero X (U ⊓ W)
+      ⟨_, _, hab, by rw [mul_comm, hab]⟩ using 2
+    exact congrArg Additive.ofMul (Units.ext ha'.symm)
+  obtain ⟨P, hPU, hPW⟩ := CartierDivisor.exists_restrict_eq_and_restrict_eq_zero hUW f hfUW
+  have hNU : (P - principalCartierDivisor X f) |_ U = 0 := by
+    have h := principalCartierDivisor_restrict X f U
+    simp only [TopCat.Presheaf.restrictOpen, TopCat.Presheaf.restrict, map_sub] at hPU h ⊢
+    rw [hPU, h, sub_self]
+  have hNW : (P - principalCartierDivisor X f) |_ W =
+      rationalUnitClass X W (Additive.ofMul f⁻¹) := by
+    have h := principalCartierDivisor_restrict X f W
+    simp only [TopCat.Presheaf.restrictOpen, TopCat.Presheaf.restrict, map_sub] at hPW h ⊢
+    rw [hPW, h, zero_sub, ofMul_inv, map_neg]
+  obtain ⟨hP, hXP⟩ := exists_isEffective_nonvanishingLocus_eq hUW ha hPU hPW
+  obtain ⟨hN, hXN⟩ := exists_isEffective_nonvanishingLocus_eq ((sup_comm W U).trans hUW) hb hNW hNU
+  exact ⟨P, _, hP, hN, (sub_add_cancel _ _).symm, hXP, hXN⟩
+
 /-- **The canonical section vanishes exactly on the divisor.** For an effective Cartier divisor `D`
 on an integral scheme, the nonvanishing locus of the canonical section `s_D` of `𝒪_X(D)` is the
 complement of the support of the closed subscheme cut out by `D`. -/

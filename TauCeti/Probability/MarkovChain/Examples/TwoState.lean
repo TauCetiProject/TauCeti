@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Distributions.Bernoulli
+public import TauCeti.MeasureTheory.Measure.Bool
 public import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
 public import TauCeti.MeasureTheory.Measure.TotalVariation.Countable
 public import TauCeti.Probability.Kernel.Invariance
@@ -24,10 +25,11 @@ invariance, detailed balance, Kac's formula and convergence in total variation.
   (`twoStateChain_false_real_true`, `twoStateChain_false_real_false`,
   `twoStateChain_true_real_false`, `twoStateChain_true_real_true`).
 * After one step the mass at `true` is `a` times the mass at `false` plus `1 - b` times the mass
-  at `true` (`twoStateChain_comp_real_true`). Hence, for two initial measures of the same total
-  mass, the difference of the masses at `true` is multiplied by `1 - a - b` at every step
-  (`twoStateChain_pow_comp_real_true_sub`), and the total variation distance is multiplied by
-  exactly `|1 - a - b|` (`tvDist_twoStateChain_pow_comp`).
+  at `true` (`twoStateChain_comp_real_true`); the mass at `false` is `1 - a` times the mass at
+  `false` plus `b` times the mass at `true` (`twoStateChain_comp_real_false`). Hence, for two
+  initial measures of the same total mass, the difference of the masses at `true` is multiplied by
+  `1 - a - b` at every step (`twoStateChain_pow_comp_real_true_sub`), and the total variation
+  distance is multiplied by exactly `|1 - a - b|` (`tvDist_twoStateChain_pow_comp`).
 * A finite measure `π` satisfies detailed balance exactly when `π {false} * a = π {true} * b`
   (`twoStateChain_isReversible_iff`). The law `twoStateEquilibrium a b`, with mass `a / (a + b)` at
   `true`, satisfies it and is invariant; when `a + b ≠ 0` it is the only invariant probability
@@ -128,6 +130,15 @@ theorem twoStateChain_comp_real_true (ν : Measure Bool) [IsFiniteMeasure ν] :
   simp only [← measureReal_def, twoStateChain_false_real_true, twoStateChain_true_real_true]
   ring
 
+/-- **One step of the two-state chain.** The new mass at `false` is the mass `1 - a` that stays at
+`false` plus the flow `b` out of `true`. -/
+theorem twoStateChain_comp_real_false (ν : Measure Bool) [IsFiniteMeasure ν] :
+    (twoStateChain a b ∘ₘ ν).real {false} = (1 - a) * ν.real {false} + b * ν.real {true} := by
+  -- One step preserves the total mass, so the mass at `false` is what `true` does not receive.
+  rw [measureReal_singleton_false, twoStateChain_comp_real_true, measureReal_def,
+    Measure.comp_apply_univ, ← measureReal_def, measureReal_singleton_false (μ := ν)]
+  ring
+
 /-- **Geometric contraction.** For two finite initial measures of the same total mass, the
 difference of the masses at `true` after `n` steps is `(1 - a - b) ^ n` times the initial
 difference. -/
@@ -181,12 +192,12 @@ instance : IsProbabilityMeasure (twoStateEquilibrium a b) := by
 /-- The equilibrium mass of `true` is `a / (a + b)`. -/
 @[simp] theorem twoStateEquilibrium_real_true :
     (twoStateEquilibrium a b).real {true} = a / (a + b) := by
-  simp [twoStateEquilibrium, equilibriumWeight, bernoulliMeasure_real_apply_of_mem_of_notMem]
+  simp [twoStateEquilibrium, equilibriumWeight]
 
 /-- The equilibrium mass of `false` is `1 - a / (a + b)`. -/
 @[simp] theorem twoStateEquilibrium_real_false :
     (twoStateEquilibrium a b).real {false} = 1 - a / (a + b) := by
-  simp [twoStateEquilibrium, equilibriumWeight, bernoulliMeasure_real_apply_of_notMem_of_mem]
+  simp [twoStateEquilibrium, equilibriumWeight]
 
 /-- When `a + b ≠ 0`, the equilibrium mass of `false` is `b / (a + b)`. -/
 theorem twoStateEquilibrium_real_false_of_add_ne_zero (hab : (a : ℝ) + b ≠ 0) :

@@ -8,7 +8,7 @@ module
 public import Mathlib.NumberTheory.ModularForms.CongruenceSubgroups
 public import TauCeti.Analysis.Complex.RiemannSurface.Branch.Values
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.Compactified
-import TauCeti.Algebra.BigOperators.Finprod
+import TauCeti.Analysis.Complex.Fuchsian.Compactification.FreeFiber
 import TauCeti.Analysis.Complex.ModularForms.CongruenceSubgroups.Degree
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Elliptic.Gamma.One
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Index
@@ -102,40 +102,22 @@ theorem localMultiplicity_eq_two_of_mem_fiber_I
       ofQuotient (Quotient.mk'' UpperHalfPlane.I)) :
     localMultiplicity (Subgroup.compactifiedQuotientMap
       (Gamma1 13).map_sl2zToPSL2R_le_range_psl2zToPSL2R) x = 2 := by
-  cases x with
-  | ofCusp C => simp at hx
-  | ofQuotient p =>
-    induction p using Quotient.inductionOn with | h w => ?_
-    rw [Subgroup.compactifiedQuotientMap_ofQuotient] at hx
-    have hw : orbitRel psl2zToPSL2R.range ℍ w UpperHalfPlane.I :=
-      Quotient.exact (ofQuotient_injective hx)
-    have hsource : stabilizer ((Gamma1 13).map sl2zToPSL2R) w = ⊥ :=
-      stabilizer_Gamma1_map_eq_bot (by norm_num) w
-    have htarget : Nat.card (stabilizer psl2zToPSL2R.range w) = 2 :=
-      (card_stabilizer_of_orbitRel hw).trans ModularGroup.card_stabilizer_psl2zToPSL2RRange_I
-    have hmul := Subgroup.card_stabilizer_mul_ellipticRamificationIndex
-      (Gamma1 13).map_sl2zToPSL2R_le_range_psl2zToPSL2R w
-    rw [localMultiplicity_compactifiedQuotientMap_ofQuotient_eq_ellipticRamificationIndex]
-    simpa only [hsource, htarget, Subgroup.card_bot, one_mul] using hmul
+  exact
+    (Subgroup.localMultiplicity_compactifiedQuotientMap_eq_card_stabilizer_of_stabilizer_eq_bot
+      (Gamma1 13).map_sl2zToPSL2R_le_range_psl2zToPSL2R UpperHalfPlane.I
+      (fun w _ ↦ stabilizer_Gamma1_map_eq_bot (by norm_num) w) hx).trans
+      ModularGroup.card_stabilizer_psl2zToPSL2RRange_I
 
 /-- **Over `j = 1728`, `X₁(13)` has `42` points**: their multiplicities `2` add up to the degree
 `84` of `X₁(13) → X(1)`. -/
 theorem ncard_fiber_I :
     (Subgroup.compactifiedQuotientMap (Gamma1 13).map_sl2zToPSL2R_le_range_psl2zToPSL2R ⁻¹'
       {ofQuotient (Quotient.mk'' UpperHalfPlane.I)}).ncard = 42 := by
-  let π := Fuchsian.compactifiedQuotientFiniteHolomorphicMap
-    (Gamma1 13).map_sl2zToPSL2R_le_range_psl2zToPSL2R
-  have hdegree := fiberMultiplicitySum_eq_degree π.holomorphic π.not_eventuallyConst
-    (ofQuotient (Quotient.mk'' UpperHalfPlane.I))
-  rw [Fuchsian.coe_compactifiedQuotientFiniteHolomorphicMap, fiberMultiplicitySum_def,
-    degree_compactifiedQuotientMap_Gamma1_thirteen] at hdegree
-  set f := Subgroup.compactifiedQuotientMap (Gamma1 13).map_sl2zToPSL2R_le_range_psl2zToPSL2R
-  set y := ofQuotient (Quotient.mk'' UpperHalfPlane.I)
-  have hsum : ∑ᶠ x ∈ f ⁻¹' {y}, localMultiplicity f x = (f ⁻¹' {y}).ncard • 2 := by
-    rw [← Set.finsum_mem_const]
-    exact finsum_mem_congr rfl fun x hx ↦
-      localMultiplicity_eq_two_of_mem_fiber_I (Set.mem_singleton_iff.mp (Set.mem_preimage.mp hx))
-  rw [hsum, smul_eq_mul] at hdegree
+  have h := Subgroup.ncard_fiber_compactifiedQuotientMap_mul_card_stabilizer_eq_degree
+      (Gamma1 13).map_sl2zToPSL2R_le_range_psl2zToPSL2R UpperHalfPlane.I
+      (fun w _ ↦ stabilizer_Gamma1_map_eq_bot (by norm_num) w)
+  rw [ModularGroup.card_stabilizer_psl2zToPSL2RRange_I,
+    degree_compactifiedQuotientMap_Gamma1_thirteen] at h
   omega
 
 /-- **`1728` is a branch value of `X₁(13) → X(1)`**: the points over it have multiplicity `2`. -/

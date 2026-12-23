@@ -25,8 +25,8 @@ scheme over `S` through its inclusion `V(I) ⟶ X ⟶ S`, and the inclusion is t
 
 * `AlgebraicGeometry.Scheme.IdealSheafData.over_eq_subschemeι_comp`: the structure morphism of
   `V(I)` is the inclusion followed by the structure morphism of `X`.
-* `AlgebraicGeometry.Scheme.Hom.isOver_toImage`: the factorization of an `S`-morphism through its
-  scheme-theoretic image is an `S`-morphism.
+* `AlgebraicGeometry.Scheme.Hom.isOver_toImage`: the factorization of a morphism over `S` through
+  its scheme-theoretic image is a morphism over `S`.
 * `AlgebraicGeometry.Scheme.IdealSheafData.isFinite_subschemeι_comp_of_finite_support`: a closed
   subscheme with finitely many points of a scheme locally of finite type over a field is finite
   over the field.
@@ -80,11 +80,12 @@ end AlgebraicGeometry.Scheme.IdealSheafData
 
 namespace AlgebraicGeometry.Scheme.Hom
 
-/-- The factorization `Y ⟶ f.image` of a morphism over `S` through its scheme-theoretic image is a
-morphism over `S`, for the structure of scheme over `S` on the closed subscheme `f.image`. -/
-instance isOver_toImage {X Y S : Scheme.{u}} [X.Over S] [Y.Over S] (f : Y ⟶ X) [f.IsOver S] :
+/-- The factorization of a morphism over `S` through its scheme-theoretic image is a morphism
+over `S`. -/
+instance isOver_toImage {X Y S : Scheme.{u}} [X.Over S] [Y.Over S] (f : X ⟶ Y) [f.IsOver S] :
     f.toImage.IsOver S :=
-  ⟨by rw [IdealSheafData.over_eq_subschemeι_comp, ← Category.assoc, f.toImage_imageι, comp_over]⟩
+  ⟨by rw [IdealSheafData.over_eq_subschemeι_comp, ← Category.assoc, f.toImage_imageι,
+    comp_over]⟩
 
 end AlgebraicGeometry.Scheme.Hom
 

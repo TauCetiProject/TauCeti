@@ -21,6 +21,10 @@ behave under the operations that move them between spaces, as in the proof of Ki
 theorem, where charts of the torus moment map of a symplectic cross-section become charts of the
 moment map of the whole group.
 
+* **Local model of the image.** On a convexity chart `U` where `f` is continuous, `f` maps the
+  neighbourhood filter of each point `x` onto the neighbourhood filter of `f x` within `f '' U`
+  (`TauCeti.IsConvexChart.map_nhds_eq_nhdsWithin_image`), so the local shape of the image near
+  `f x` is that of the image of the chart.
 * **Congruence and shrinking.** A convexity chart of `f` is one of every map agreeing with `f` on
   it (`TauCeti.IsConvexChart.congr`), and when `f` is continuous on it, its trace `U ∩ f ⁻¹' O` on
   the preimage of an open convex set `O` is again a convexity chart
@@ -32,6 +36,8 @@ moment map of the whole group.
   (`TauCeti.IsConvexChart.isPreconnected`), being the preimage of its convex image.
 * **Embeddings.** A convexity chart contained in the image of an embedding `e` pulls back to a
   convexity chart of `f ∘ e` (`TauCeti.IsConvexChart.comp_isEmbedding`).
+* **Open maps.** A convexity chart `U` of `f ∘ π` pushes forward to the convexity chart `π '' U`
+  of `f` along a continuous open map `π` (`TauCeti.IsConvexChart.image_of_isOpenMap`).
 * **Saturation.** Let a preconnected group `G` act continuously on `X`, let `f` be invariant, and
   let `ι : S → X` be continuous. If `V` is a convexity chart of `f ∘ ι` whose saturation
   `G • ι(V)` is open, then that saturation is a convexity chart of `f`
@@ -75,6 +81,21 @@ theorem congr (hU : IsConvexChart f U) (hfg : EqOn f g U) : IsConvexChart g U wh
     ext x
     simp only [mem_inter_iff, mem_preimage, mem_singleton_iff]
     exact ⟨fun ⟨hx, h⟩ ↦ ⟨hx, (hfg hx).trans h⟩, fun ⟨hx, h⟩ ↦ ⟨hx, (hfg hx).symm.trans h⟩⟩
+
+/-- **A convexity chart is a local model of the image.** If `f` is continuous on a convexity chart
+`U`, then at every point `x ∈ U` it maps the neighbourhood filter of `x` onto the neighbourhood
+filter of `f x` within the image `f '' U`. -/
+theorem map_nhds_eq_nhdsWithin_image (hU : IsConvexChart f U) (hf : ContinuousOn f U) {x : X}
+    (hx : x ∈ U) :
+    map f (𝓝 x) = 𝓝[f '' U] (f x) := by
+  refine le_antisymm (le_inf ((hf.continuousAt (hU.isOpen.mem_nhds hx)).tendsto)
+    (le_principal_iff.mpr (image_mem_map (hU.isOpen.mem_nhds hx)))) fun S hS ↦ ?_
+  -- `f` maps an open neighbourhood of `x` inside `U ∩ f⁻¹(S)` onto a neighbourhood within `f '' U`.
+  obtain ⟨W, hWS, hWo, hxW⟩ :=
+    mem_nhds_iff.mp (inter_mem (hU.isOpen.mem_nhds hx) (mem_map.mp hS))
+  exact mem_of_superset
+    (hU.image_mem_nhdsWithin W (hWS.trans inter_subset_left) hWo x hxW)
+    ((image_mono (hWS.trans inter_subset_right)).trans (image_preimage_subset f S))
 
 /-- **Shrinking a convexity chart.** If `f` is continuous on a convexity chart `U`, the trace
 `U ∩ f ⁻¹' O` of `U` on the preimage of an open convex set `O` is a convexity chart. -/
@@ -150,6 +171,33 @@ theorem comp_isEmbedding {Y : Type*} [TopologicalSpace Y] {e : Y → X} (he : Is
     rw [preimage_comp, ← preimage_inter, ← he.isInducing.isPreconnected_image,
       image_preimage_eq_of_subset (inter_subset_left.trans hUe)]
     exact hU.isPreconnected_inter_preimage_singleton v
+
+/-- **Pushing forward along an open map.** If `π : Y → X` is continuous and open and `U` is a
+convexity chart of `f ∘ π`, then `π '' U` is a convexity chart of `f`: it has the same image, and
+its fibres are the images of those of `f ∘ π` in `U`. This carries convexity charts from a space of
+representatives to a quotient, such as a balanced product. -/
+theorem image_of_isOpenMap {Y : Type*} [TopologicalSpace Y] {π : Y → X} (hπc : Continuous π)
+    (hπ : IsOpenMap π) {U : Set Y} (hU : IsConvexChart (f ∘ π) U) : IsConvexChart f (π '' U) where
+  isOpen := hπ U hU.isOpen
+  convex_image := by
+    rw [← image_comp]
+    exact hU.convex_image
+  image_mem_nhdsWithin W hW hWo x hx := by
+    -- `f` maps `W` onto the image under `f ∘ π` of the open set `U ∩ π⁻¹(W)`.
+    have himage : f '' W = (f ∘ π) '' (U ∩ π ⁻¹' W) := by
+      refine subset_antisymm ?_ ?_
+      · rintro _ ⟨y, hy, rfl⟩
+        obtain ⟨u, hu, rfl⟩ := hW hy
+        exact ⟨u, ⟨hu, hy⟩, rfl⟩
+      · rintro _ ⟨u, ⟨-, hu⟩, rfl⟩
+        exact ⟨π u, hu, rfl⟩
+    obtain ⟨u, hu, rfl⟩ := hW hx
+    rw [himage, ← image_comp]
+    exact hU.image_mem_nhdsWithin _ inter_subset_left (hU.isOpen.inter (hWo.preimage hπc)) u
+      ⟨hu, hx⟩
+  isPreconnected_inter_preimage_singleton v := by
+    rw [← image_inter_preimage, ← preimage_comp]
+    exact (hU.isPreconnected_inter_preimage_singleton v).image _ hπc.continuousOn
 
 section Saturation
 

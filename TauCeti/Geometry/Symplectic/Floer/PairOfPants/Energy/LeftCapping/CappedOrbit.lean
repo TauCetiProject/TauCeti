@@ -165,7 +165,7 @@ open Floer
 
 variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace G]
   {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M]
-  [IsManifold I ⊤ M] [FiniteDimensional ℝ E] {ω : SmoothTwoForm I M}
+  [IsManifold I (⊤ : ℕ∞) M] [FiniteDimensional ℝ E] {ω : SmoothTwoForm I M}
   {H : Puncture → ℝ → M → ℝ} {L c : ℝ}
 
 /-- **The energy identity of the input-exchange family capped at `0`, at its capped asymptotic

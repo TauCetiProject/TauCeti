@@ -169,7 +169,7 @@ theorem comap_algebraMap_eq_span_idealHermiteMatrix [NeZero n] (hω : ω 0 = 1) 
   have hcoord (a : ℤ) : ω.equivFun (algebraMap ℤ R a) = Pi.single 0 a := by
     rw [algebraMap_int_eq, eq_intCast, ← zsmul_one, ← hω, map_zsmul]
     ext i
-    simp [Pi.single_apply, Finsupp.single_apply, eq_comm]
+    simp [Pi.single_apply, Finsupp.single_apply]
   ext a
   rw [Ideal.mem_comap, mem_iff_idealHermiteMatrix, hcoord, Ideal.mem_span_singleton]
   rcases eq_or_ne I ⊥ with rfl | hI

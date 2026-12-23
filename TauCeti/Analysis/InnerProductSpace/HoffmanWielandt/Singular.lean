@@ -51,7 +51,6 @@ private theorem sum_sq_singularValues_sub_le_sq_frobenius_apply_sub_of_finrank_l
   obtain ⟨w, hw⟩ := A.exists_orthonormalBasis_apply_eq_leftSingularVector
   let u : Fin (finrank 𝕜 E) → F := fun i ↦ w (Fin.castLE hEF i)
   let v := A.rightSingularBasis
-  have hu : Orthonormal 𝕜 u := w.orthonormal.comp _ (Fin.castLE_injective hEF)
   have hAv (i : Fin (finrank 𝕜 E)) :
       A (v i) = ((A.singularValues i : ℝ) : 𝕜) • u i := by
     rw [A.apply_rightSingularBasis]
@@ -60,10 +59,14 @@ private theorem sum_sq_singularValues_sub_le_sq_frobenius_apply_sub_of_finrank_l
     · have hwi := hw i (Fin.castLE hEF i) (by simp) hσ
       simpa [u] using congrArg (fun z : F ↦
         ((A.singularValues i : ℝ) : 𝕜) • z) hwi.symm
-  have hv : Orthonormal 𝕜 v := v.orthonormal
-  have hcross := B.sum_antitone_mul_re_inner_le_sum_mul_singularValues
-    u v hu hv (fun i _ ↦ A.singularValues_antitone (Nat.le_succ i))
-    (A.singularValues_nonneg _)
+  -- The cross term is `re tr (B⋆ A)`, bounded by von Neumann's trace inequality.
+  have hcross : ∑ i : Fin (finrank 𝕜 E), A.singularValues i * RCLike.re ⟪u i, B (v i)⟫_𝕜 ≤
+      ∑ i : Fin (finrank 𝕜 E), A.singularValues i * B.singularValues i := by
+    have h := (adjoint B).re_trace_comp_le_sum_singularValues_mul_singularValues A
+    rw [singularValues_adjoint, trace_eq_sum_inner _ v, map_sum] at h
+    simp only [comp_apply, hAv, map_smul, inner_smul_right, adjoint_inner_right,
+      RCLike.re_ofReal_mul, ← inner_re_symm (u _)] at h
+    simpa only [mul_comm (B.singularValues _)] using h
   have hBbasis :
       ∑ i : Fin (finrank 𝕜 E), ‖B (v i)‖ ^ 2 =
         ∑ i : Fin (finrank 𝕜 E), B.singularValues i ^ 2 := by

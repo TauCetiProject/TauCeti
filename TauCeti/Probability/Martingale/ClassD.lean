@@ -62,7 +62,7 @@ open scoped NNReal ENNReal
 
 namespace TauCeti
 
-open MeasureTheory
+open _root_.MeasureTheory
 
 variable {Ω ι E : Type*} {mΩ : MeasurableSpace Ω} [Preorder ι] [Nonempty ι]
   [NormedAddCommGroup E] {X : ι → Ω → E} {ℱ : Filtration ι mΩ} {μ : Measure Ω}
@@ -174,7 +174,7 @@ theorem IsClassDL.uniformIntegrable (h : IsClassDL X ℱ μ) (T : ι) :
 integrable. -/
 theorem IsClassDL.integrable_stoppedValue (h : IsClassDL X ℱ μ) {τ : Ω → WithTop ι} {T : ι}
     (hτ : IsStoppingTime ℱ τ) (hτT : ∀ ω, τ ω ≤ T) : Integrable (stoppedValue X τ) μ :=
-  memLp_one_iff_integrable.1 ((h.uniformIntegrable T).memLp ⟨τ, hτ, hτT⟩)
+  memLp_one_iff_integrable.1 ((h.uniformIntegrable T).memLp one_ne_zero ⟨τ, hτ, hτT⟩)
 
 /-- A process of class D is of class DL. -/
 theorem IsClassD.isClassDL (h : IsClassD X ℱ μ) : IsClassDL X ℱ μ := fun _ ↦
@@ -205,7 +205,7 @@ end MeasureTheory.Martingale
 
 namespace TauCeti
 
-open MeasureTheory
+open _root_.MeasureTheory
 
 variable {Ω E : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [IsFiniteMeasure μ]
   [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
@@ -217,7 +217,7 @@ theorem isClassD_of_ae_eq_condExp (hprog : IsStronglyProgressive ℱ M)
     (hcont : ∀ᵐ ω ∂μ, IsRightContinuous (fun t ↦ M t ω)) {ξ : Ω → E}
     (hξ : Integrable ξ μ) (hMξ : ∀ t, M t =ᵐ[μ] μ[ξ | ℱ t]) : IsClassD M ℱ μ := by
   have hM : Martingale M ℱ μ := by
-    refine ⟨hprog.stronglyAdapted, fun s t hst ↦ ?_⟩
+    refine ⟨hprog.stronglyAdapted, fun {s t} hst ↦ ?_⟩
     exact (condExp_congr_ae (hMξ t)).trans
       ((condExp_condExp_of_le (ℱ.mono hst) (ℱ.le t)).trans (hMξ s).symm)
   refine ((memLp_one_iff_integrable.2 hξ).uniformIntegrable_condExp le_rfl ENNReal.one_ne_top

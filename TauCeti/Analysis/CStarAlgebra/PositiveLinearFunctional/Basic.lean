@@ -98,7 +98,7 @@ variable {E : Type*} [AddCommGroup E] [PartialOrder E] [IsOrderedAddMonoid E] [T
 noncomputable instance instSMulNNReal : SMul ℝ≥0 (E →P[ℂ] ℂ) where
   smul c τ := mk₀ (c • (τ : E →L[ℂ] ℂ)) fun x hx ↦ by
     simpa [NNReal.smul_def] using
-      mul_nonneg (Complex.zero_le_real.mpr c.property) (τ.map_nonneg hx)
+      mul_nonneg (Complex.zero_le_real.mpr c.val_nonneg) (τ.map_nonneg hx)
 
 instance : IsSMulApply ℝ≥0 (E →P[ℂ] ℂ) where
 

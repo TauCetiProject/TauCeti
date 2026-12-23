@@ -9,7 +9,8 @@ public import Mathlib.MeasureTheory.Measure.Hausdorff
 import Mathlib.Topology.MetricSpace.Thickening
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
-import TauCeti.Topology.MetricSpace.Antilipschitz
+import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
+import TauCeti.Topology.MetricSpace.Antilipschitz.Basic
 
 /-!
 # Hausdorff measure
@@ -55,9 +56,20 @@ semicontinuous functions of `y`.
 
 In a metric space, `μH[d] A ≤ M` as soon as `A` has countable covers by closed balls of arbitrarily
 small radii `rᵢ` with `∑ (2 rᵢ) ^ d` arbitrarily close to `M`, since a closed ball of radius `r` has
-diameter at most `2 r`.
+diameter at most `2 r`. Conversely, if `μH[d] A ≠ 0` with `d ≥ 0`, the sums `∑ ediam (tᵢ) ^ d`
+over all countable covers of `A`, of any size, are bounded below by a positive constant: this is
+the lower bound that Frostman's lemma needs, since its covers by dyadic cubes are not small.
+
+## Volume in real coordinates
+
+For the maximum norm on a finite product of real lines, a Lipschitz map with constant
+`K` expands volume by at most `K` to the power of the dimension. An antilipschitz bound
+gives the corresponding estimate on preimages within the domain.
 
 ## Main declarations
+
+* `LipschitzOnWith.volume_image_le` bounds the volume of an image.
+* `AntilipschitzWith.volume_inter_preimage_le` bounds the volume of a preimage.
 
 * `AntilipschitzWith.le_hausdorffMeasure_image_of_domRestrict`: localized lower image-measure bound.
 * `AntilipschitzWith.ae_hausdorffMeasure_of_image` and
@@ -71,7 +83,7 @@ diameter at most `2 r`.
   the push-forward of `μH[d]` on `s`, with factor `K ^ d` for a `K`-Lipschitz map and `L ^ d` in
   the other direction for an `L`-inverse-Lipschitz one.
 * `LipschitzOnWith.eLpNorm_restrict_image_smul_hausdorffMeasure_le` and
-  `AntilipschitzWith.eLpNorm_comp_restrict_hausdorffMeasure_le`: the resulting two-sided
+  `AntilipschitzWith.eLpNorm_comp_restrict_smul_hausdorffMeasure_le`: the resulting two-sided
   comparison of `Lᵖ(μH[d])` norms of `g` on `f '' s` and of `g ∘ f` on `s`.
 * `TauCeti.hausdorffMeasure_image_of_edist_eq`: a map scaling all distances by `K ≠ 0` scales
   `μH[d]` by `K ^ d` for `d ≥ 0`.
@@ -85,11 +97,15 @@ diameter at most `2 r`.
   continuous and `A \ S` has almost-everywhere null fibers.
 * `TauCeti.hausdorffMeasure_le_of_forall_exists_closedBall_cover`: an upper bound for `μH[d]` from
   countable covers by small closed balls.
+* `TauCeti.exists_pos_forall_le_tsum_ediam_rpow`: a set of nonzero `μH[d]`, `d ≥ 0`, has
+  `d`-dimensional cover sums bounded below by a positive constant, for covers of any size.
 
 ## References
 
 * L. C. Evans, R. F. Gariepy, *Measure Theory and Fine Properties of Functions*, revised edition,
   §3.4.1 (measurability of the fiber measures in the coarea formula).
+* C. J. Bishop and Y. Peres, *Fractals in Probability and Analysis*, draft of 1 December 2015,
+  Proposition 1.2.6 (covers of any size).
 -/
 
 public section
@@ -137,18 +153,21 @@ theorem map_restrict_hausdorffMeasure_le (hi : AntilipschitzWith L (s.domRestric
     Measure.restrict_apply ht, ← Set.image_preimage_inter]
   exact (hi.domRestrict_mono Set.inter_subset_right).le_hausdorffMeasure_image_of_domRestrict hd
 
-/-- **`Lᵖ` norms on the source of an inverse-Lipschitz map.** If `f` is `L`-inverse-Lipschitz on
-`s` and `d ≥ 0`, then for every `p` the `Lᵖ(μH[d])` norm of `g ∘ f` on `s` is at most
-`(L ^ d) ^ (1 / p)` times the `Lᵖ(μH[d])` norm of `g` on `f '' s`. -/
-theorem eLpNorm_comp_restrict_hausdorffMeasure_le {ε : Type*} [TopologicalSpace ε]
-    [ContinuousENorm ε] (hi : AntilipschitzWith L (s.domRestrict f)) {d : ℝ}
+/-- For a finite nonnegative multiple of Hausdorff measure of dimension `d ≥ 0`,
+the `Lᵖ` seminorm of a pullback along an `L`-inverse-Lipschitz map is at most
+`(L ^ d) ^ (1 / p).toReal` times the seminorm on the image. The exponent is zero for
+`p = 0` and `p = ∞`. The map must be a.e. measurable
+for the raw Hausdorff measure restricted to its source set. -/
+theorem eLpNorm_comp_restrict_smul_hausdorffMeasure_le {ε : Type*} [TopologicalSpace ε]
+    [ContinuousENorm ε] (hi : AntilipschitzWith L (s.domRestrict f)) {d : ℝ} {c : ℝ≥0}
     (hfm : AEMeasurable f (μH[d].restrict s)) (hd : 0 ≤ d) {g : Y → ε}
-    (hg : AEStronglyMeasurable g ((μH[d].restrict s).map f)) (p : ℝ≥0∞) :
-    eLpNorm (g ∘ f) p (μH[d].restrict s) ≤
-      ((L : ℝ≥0∞) ^ d) ^ (1 / p).toReal * eLpNorm g p (μH[d].restrict (f '' s)) := by
-  rw [← eLpNorm_map_measure hg hfm]
-  exact (eLpNorm_mono_measure g (hi.map_restrict_hausdorffMeasure_le hfm hd)).trans
-    (eLpNorm_smul_measure_le _ _ _ _)
+    (p : ℝ≥0∞) :
+    eLpNorm (g ∘ f) p ((c • μH[d]).restrict s) ≤
+      ((L : ℝ≥0∞) ^ d) ^ (1 / p).toReal * eLpNorm g p ((c • μH[d]).restrict (f '' s)) := by
+  refine eLpNorm_comp_le_of_map_le_smul
+    (Measure.restrict_smul c _ _ ▸ hfm.smul_measure c) ?_ p
+  simpa only [Measure.restrict_smul, Measure.map_smul _ hfm, smul_comm c] using
+    smul_le_smul_left c (hi.map_restrict_hausdorffMeasure_le hfm hd)
 
 end AntilipschitzWith
 
@@ -459,4 +478,69 @@ theorem hausdorffMeasure_le_of_forall_exists_closedBall_cover {X : Type u} [Metr
           ENNReal.rpow_le_rpow (hball n i) hd).trans (hsum n))
     _ = M := hlim.liminf_eq
 
+/-- **Covers of any size.** If `μH[d] A ≠ 0` for some `d ≥ 0`, the sums `∑ i, ediam (t i) ^ d`
+over the countable covers `t` of `A`, with no restriction on the diameters of the sets, are
+bounded below by a positive constant (Bishop and Peres, Proposition 1.2.6: `μH[d] A` vanishes
+if and only if the `d`-dimensional Hausdorff content of `A` does). -/
+theorem exists_pos_forall_le_tsum_ediam_rpow {X : Type*} [EMetricSpace X] [MeasurableSpace X]
+    [BorelSpace X] {d : ℝ} (hd : 0 ≤ d) {A : Set X} (h : μH[d] A ≠ 0) :
+    ∃ c : ℝ≥0, 0 < c ∧ ∀ (ι : Type*) [Countable ι] (t : ι → Set X), A ⊆ ⋃ i, t i →
+      (c : ℝ≥0∞) ≤ ∑' i, ediam (t i) ^ d := by
+  -- For `d = 0`, every set of a cover of the nonempty set `A` contributes `1`. For `d > 0`, a
+  -- cover with a small sum consists of sets of small diameter, so small sums would make
+  -- `μH[d] A` vanish.
+  rcases hd.eq_or_lt with rfl | hd
+  · obtain ⟨a, ha⟩ := nonempty_of_measure_ne_zero h
+    refine ⟨1, one_pos, fun ι _ t hA => ?_⟩
+    obtain ⟨i, -⟩ := mem_iUnion.1 (hA ha)
+    simpa using le_tsum (fun i => ediam (t i) ^ (0 : ℝ)) i
+  by_contra! hc
+  choose ι hι t hA hsum using fun n : ℕ => hc ((n : ℝ≥0) + 1)⁻¹ (by positivity)
+  -- Instance argument of `hausdorffMeasure_le_liminf_tsum`.
+  have : ∀ n, Countable (ι n) := hι
+  have hsum' (n : ℕ) : ∑' i, ediam (t n i) ^ d ≤ ((n : ℝ≥0∞) + 1)⁻¹ := by
+    simpa [ENNReal.coe_inv (by positivity : (n : ℝ≥0) + 1 ≠ 0)] using (hsum n).le
+  have hlim : Tendsto (fun n : ℕ => ((n : ℝ≥0∞) + 1)⁻¹) atTop (𝓝 0) := by
+    have := ENNReal.tendsto_inv_nat_nhds_zero.comp (tendsto_add_atTop_nat 1)
+    simpa [Function.comp_def] using this
+  -- Every set of the `n`-th cover has diameter at most `((n + 1)⁻¹) ^ d⁻¹`.
+  have hdiam (n : ℕ) (i : ι n) : ediam (t n i) ≤ ((n : ℝ≥0∞) + 1)⁻¹ ^ d⁻¹ := by
+    rw [← ENNReal.rpow_rpow_inv hd.ne' (ediam (t n i))]
+    exact ENNReal.rpow_le_rpow ((le_tsum (fun i => ediam (t n i) ^ d) i).trans (hsum' n))
+      (inv_nonneg.2 hd.le)
+  refine h (le_antisymm ?_ zero_le)
+  calc μH[d] A ≤ liminf (fun n => ∑' i, ediam (t n i) ^ d) atTop :=
+        hausdorffMeasure_le_liminf_tsum d A _
+          (by simpa [ENNReal.zero_rpow_of_pos (inv_pos.2 hd)] using hlim.ennrpow_const d⁻¹) t
+          (Eventually.of_forall hdiam) (Eventually.of_forall hA)
+    _ ≤ liminf (fun n : ℕ => ((n : ℝ≥0∞) + 1)⁻¹) atTop :=
+        liminf_le_liminf (Eventually.of_forall hsum')
+    _ = 0 := hlim.liminf_eq
+
 end TauCeti
+
+section Volume
+
+variable {ι : Type*} [Fintype ι]
+
+/-- A Lipschitz map in max-norm coordinates expands volume by at most
+the dimension power of its Lipschitz constant. -/
+theorem LipschitzOnWith.volume_image_le {L : ℝ≥0} {f : (ι → ℝ) → ι → ℝ}
+    {S : Set (ι → ℝ)} (h : LipschitzOnWith L f S) :
+    volume (f '' S) ≤ (L : ℝ≥0∞) ^ Fintype.card ι * volume S := by
+  have h' := h.hausdorffMeasure_image_le (Nat.cast_nonneg (Fintype.card ι))
+  rwa [hausdorffMeasure_pi_real, ENNReal.rpow_natCast] at h'
+
+/-- An inverse Lipschitz estimate bounds the volume of a preimage within
+its domain. The sets need not be measurable. -/
+theorem AntilipschitzWith.volume_inter_preimage_le {D : Set (ι → ℝ)}
+    {θ : (ι → ℝ) → ι → ℝ} {L : ℝ≥0}
+    (h : AntilipschitzWith L (D.domRestrict θ)) (A : Set (ι → ℝ)) :
+    volume (D ∩ θ ⁻¹' A) ≤ (L : ℝ≥0∞) ^ Fintype.card ι * volume A := by
+  have hi : AntilipschitzWith L ((D ∩ θ ⁻¹' A).domRestrict θ) :=
+    h.domRestrict_mono inter_subset_left
+  have he := hi.le_hausdorffMeasure_image_of_domRestrict (Nat.cast_nonneg (Fintype.card ι))
+  rw [hausdorffMeasure_pi_real, ENNReal.rpow_natCast] at he
+  exact he.trans (mul_le_mul_right (measure_mono (image_subset_iff.mpr inter_subset_right)) _)
+
+end Volume

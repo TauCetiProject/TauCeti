@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.QuadraticForm.MaxIsotropic.Basic
-public import TauCeti.LinearAlgebra.QuadraticForm.Orthogonal.Quotient
+public import TauCeti.LinearAlgebra.QuadraticForm.Orthogonal.IteratedQuotient
 import TauCeti.LinearAlgebra.QuadraticForm.Basic
 import TauCeti.LinearAlgebra.SesquilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.Submodule.Compl
@@ -20,7 +20,8 @@ member containing `X`, obtained by pulling the quotient subspace back to the amb
 Over a commutative ring, reduction and lift give a bijection on maximal isotropics containing
 `X`. The full fibre over a field consists of the subspaces `W` for which `(W ∩ Xᗮ) + X`
 equals this lift. Each member `Z` of the fibre meets the lift in `Z ∩ Xᗮ`; when `X` is a line,
-every member other than the lift meets it in a complement of `X`.
+every member other than the lift meets it in a complement of `X`. For `X` inside a maximal
+isotropic `W`, reduction lowers the dimension of `Z ∩ W` by `dim (Z ∩ X)`.
 
 ## References
 
@@ -141,7 +142,7 @@ theorem coe_isotropicReductionEquiv_symm_apply (hX : Q.IsTotallyIsotropic X)
 section Field
 
 variable {K M : Type*} [Field K] [AddCommGroup M] [Module K M]
-  {Q : QuadraticForm K M} {X W : Submodule K M}
+  {Q : QuadraticForm K M} {X Y W : Submodule K M}
 
 section
 
@@ -293,6 +294,19 @@ theorem orthogonalQuotientBotIsometry_maxIsotropicSubspacesEquiv_isotropicReduct
     Submodule.map_comap_subtype]
   simp only [D, Submodule.orthogonalBilin_bot, top_inf_eq]
 
+/-- Isotropic reduction by nested subspaces composes, after identifying the orthogonal
+quotients. The ambient space need not be nondegenerate or finite-dimensional. -/
+@[simp]
+theorem isotropicReduction_isotropicReduction [FiniteDimensional K X] [FiniteDimensional K Y]
+    (hY : Q.IsTotallyIsotropic Y) (hXY : X ≤ Y) (W : Q.maxIsotropicSubspaces) :
+    (Q.orthogonalQuotientForm X (hY.mono hXY)).isotropicReduction
+      (hY.symplecticNormalSubmodule (hY.mono hXY)) (Q.isotropicReduction (hY.mono hXY) W) =
+      (hY.orthogonalQuotientTowerIsometry hXY).maxIsotropicSubspacesEquiv
+        (Q.isotropicReduction hY W) := by
+  apply Subtype.ext
+  simp only [coe_isotropicReduction, IsometryEquiv.coe_maxIsotropicSubspacesEquiv_apply,
+    hY.map_orthogonalQuotientTowerIsometry_symplecticNormalSubmodule hXY]
+
 variable [FiniteDimensional K M]
 
 /-- In a finite-dimensional weakly metabolic space, reduction by a totally isotropic `X` lowers the
@@ -319,6 +333,28 @@ theorem finrank_isotropicReduction (hX : Q.IsTotallyIsotropic X)
   have h₂ := (mem_maxIsotropicSubspaces.mp W.property).two_mul_finrank_eq_finrank_add_finrank_ker
   rw [hlift] at h₁
   exact Nat.eq_sub_of_add_eq (Nat.eq_of_mul_eq_mul_left (by decide : 0 < 2) (h₁.trans h₂.symm))
+
+/-- Passing from reduction by `X` to reduction by `Y` costs `dim Y - dim X` dimensions. -/
+theorem finrank_isotropicReduction_of_le (hY : Q.IsTotallyIsotropic Y) (hXY : X ≤ Y)
+    (W : Q.maxIsotropicSubspaces) :
+    finrank K (Q.isotropicReduction hY W).val =
+      finrank K (Q.isotropicReduction (hY.mono hXY) W).val - (finrank K Y - finrank K X) := by
+  rw [finrank_isotropicReduction, finrank_isotropicReduction]
+  have := Submodule.finrank_mono hXY
+  omega
+
+/-- Reducing by a totally isotropic `X ≤ W`, with `W` maximal isotropic, lowers the dimension of
+the intersection of a maximal isotropic `Z` with `W` by `dim (Z ∩ X)`. -/
+theorem finrank_isotropicReduction_inf_add_finrank_inf
+    (hX : Q.IsTotallyIsotropic X) {W : Q.maxIsotropicSubspaces} (hXW : X ≤ (W : Submodule K M))
+    (Z : Q.maxIsotropicSubspaces) :
+    finrank K ↥((Q.isotropicReduction hX Z : Submodule K (Q.polarBilin.SymplecticNormal X)) ⊓
+        Q.isotropicReduction hX W) + finrank K ↥((Z : Submodule K M) ⊓ X) =
+      finrank K ↥((Z : Submodule K M) ⊓ W) := by
+  rw [coe_isotropicReduction, coe_isotropicReduction]
+  exact LinearMap.finrank_symplecticNormalSubmodule_inf_add_finrank_inf hXW
+    ((mem_maxIsotropicSubspaces.mp W.property).isTotallyIsotropic.le_orthogonal_polarBilin.trans
+      (Submodule.orthogonalBilin_le hXW)) Z
 
 /-- In ambient dimension `2n` with trivial quadratic radical, a reduced maximal
 isotropic subspace has dimension `n - dim X`. -/

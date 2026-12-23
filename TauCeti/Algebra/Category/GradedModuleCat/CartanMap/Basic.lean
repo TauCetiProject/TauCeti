@@ -11,6 +11,7 @@ public import Mathlib.CategoryTheory.Abelian.SerreClass.Basic
 public import TauCeti.Algebra.Category.GradedModuleCat.Projective
 public import TauCeti.Algebra.Category.GradedModuleCat.Shift
 public import TauCeti.CategoryTheory.Exact.Projective
+public import TauCeti.Algebra.Category.ModuleCat.Projective.Basic
 public import TauCeti.CategoryTheory.GrothendieckGroup.Laurent.FullSubcategory
 import Mathlib.LinearAlgebra.DirectSum.Finite
 import TauCeti.Algebra.Category.GradedModuleCat.Coproducts.Basic
@@ -34,6 +35,9 @@ the textbook `G₀^gr(mod A)` when `A` is moreover noetherian.
 
 Both subcategories are extension closed for any grading data: finite generation passes to
 extensions, and a short exact sequence with projective quotient splits on underlying modules.
+Finite graded modules with projective underlying module are also extension closed inside finite
+graded modules and closed under kernels of epimorphisms onto modules with projective underlying
+module, without a decomposition hypothesis.
 When `𝒜` is a decomposition of `A`, the exact structure on the graded projectives is moreover
 split: a conflation with projective quotient splits in the graded module category. The inclusion
 into the finite graded modules is compatible with the grading shift, so its map on Grothendieck
@@ -72,6 +76,12 @@ induced graded exact structure, whose Laurent Grothendieck group is `G₀^gr(fdm
 * `TauCeti.isExtensionClosed_gradedFiniteModules` and
   `TauCeti.isExtensionClosed_gradedFiniteProjectiveModules`: both properties are extension closed
   in the abelian category of graded modules.
+* `TauCeti.isExtensionClosed_gradedFiniteProjectiveModules_in_finiteModules`: extension closure
+  inside the exact category of finite graded modules.
+* `TauCeti.gradedFiniteProjectiveModules_in_finiteModules_prop_X₁`: kernel closure inside the
+  exact category of finite graded modules.
+* `TauCeti.gradedFiniteProjectiveModules_prop_X₁`: kernel closure when the middle term has finite
+  projective underlying module and the quotient has projective underlying module.
 * `TauCeti.gradedFiniteModules_shift` and `TauCeti.gradedFiniteProjectiveModules_shift`: both
   properties are stable under the grading shift.
 * `TauCeti.gradedFiniteModulesExactStructure_conflation_iff` and
@@ -101,6 +111,9 @@ induced graded exact structure, whose Laurent Grothendieck group is `G₀^gr(fdm
 * `TauCeti.laurentK0_baseFinite_of_shiftObj` and `TauCeti.laurentK0_baseFinite_of_directSumObj`:
   `[M{d}] = qᵈ [M]` and additivity on finite direct sums in the graded Grothendieck group of
   graded modules finite over the base ring.
+* `TauCeti.gradedFiniteModulesLaurentK0EquivBaseFinite`: when `A` is finite over `k`, the
+  graded Grothendieck groups of finite graded modules and of graded modules finite over `k` are
+  identified, sending `[M]` to `[M]`.
 
 ## References
 
@@ -356,6 +369,28 @@ theorem isExtensionClosed_gradedFiniteProjectiveModules :
       ((GradedModuleCat.epi_iff_surjective S.g).1 hS.epi_g)
     exact Module.Projective.of_equiv (hex.splitSurjectiveEquiv hf ⟨l, hl⟩).val.symm
 
+/-- In a short exact sequence of graded modules whose middle term has a finitely generated
+projective underlying `A`-module and whose quotient has a projective underlying `A`-module,
+the kernel has a finitely generated projective underlying `A`-module. No decomposition of `𝒜`
+is needed. See also `TauCeti.isExtensionClosed_gradedFiniteProjectiveModules` for extension
+closure. -/
+theorem gradedFiniteProjectiveModules_prop_X₁ {S : ShortComplex (GradedModuleCat.{uA} 𝒜)}
+    (hS : S.ShortExact) (h₂ : gradedFiniteProjectiveModules 𝒜 S.X₂)
+    (h₃ : Module.Projective A S.X₃) : gradedFiniteProjectiveModules 𝒜 S.X₁ := by
+  obtain ⟨h₂fin, h₂proj⟩ := gradedFiniteProjectiveModules_iff.1 h₂
+  let : Module.Finite A S.X₂ := h₂fin
+  let : Module.Projective A S.X₂ := h₂proj
+  let : Module.Projective A S.X₃ := h₃
+  -- `GradedModuleCat.toModuleCat` is defined by `obj M := ModuleCat.of A M`, so each forgotten
+  -- term `(S.map GradedModuleCat.toModuleCat).Xᵢ` is definitionally `ModuleCat.of A S.Xᵢ`.
+  have : Projective (S.map GradedModuleCat.toModuleCat).X₃ :=
+    inferInstanceAs (Projective (ModuleCat.of A S.X₃))
+  let s := (hS.map_of_exact GradedModuleCat.toModuleCat).splittingOfProjective
+  -- By the same definitional equality, the splitting is a retract between underlying modules.
+  let r : Retract (ModuleCat.of A S.X₁) (ModuleCat.of A S.X₂) :=
+    ⟨(S.map GradedModuleCat.toModuleCat).f, s.r, s.f_r⟩
+  exact gradedFiniteProjectiveModules_iff.2 ⟨r.moduleFinite, r.moduleProjective⟩
+
 instance : (gradedFiniteModules 𝒜).IsClosedUnderBinaryProducts :=
   (isExtensionClosed_gradedFiniteModules (𝒜 := 𝒜)).isClosedUnderBinaryProducts
 
@@ -472,6 +507,14 @@ noncomputable def gradedFiniteProjectiveModulesExactStructureShiftFunctorCompιI
   fullSubcategoryShiftFunctorCompιIsoAux (gradedFiniteProjectiveModules 𝒜) _
     gradedFiniteProjectiveModules_gradedAbelian_shift
 
+/-- The underlying exact structure of finite graded modules is the full-subcategory exact
+structure induced from all graded modules. -/
+theorem gradedFiniteModulesExactStructure_toExactStructure :
+    (gradedFiniteModulesExactStructure 𝒜).toExactStructure =
+      (gradedModuleCanonicalExactStructure 𝒜).toExactStructure.fullSubcategory
+        (gradedFiniteModules 𝒜) isExtensionClosed_gradedFiniteModules_gradedAbelian := by
+  rw [gradedFiniteModulesExactStructure, GradedExactStructure.fullSubcategory_toExactStructure]
+
 /-- The conflations of finite graded modules are the short exact sequences of graded modules
 whose three terms are finitely generated. -/
 @[simp]
@@ -481,6 +524,40 @@ theorem gradedFiniteModulesExactStructure_conflation_iff
       (S.map (gradedFiniteModules 𝒜).ι).ShortExact := by
   rw [gradedFiniteModulesExactStructure, GradedExactStructure.fullSubcategory_conflation_iff,
     GradedExactStructure.abelian_toExactStructure, ExactStructure.abelian_conflation]
+
+/-- The objects with finite projective underlying module are extension closed inside the exact
+category of finite graded modules, for arbitrary algebra grading data. -/
+theorem isExtensionClosed_gradedFiniteProjectiveModules_in_finiteModules :
+    (gradedFiniteModulesExactStructure 𝒜).toExactStructure.IsExtensionClosed
+      ((gradedFiniteProjectiveModules 𝒜).inverseImage (gradedFiniteModules 𝒜).ι) :=
+  isExtensionClosed_gradedFiniteProjectiveModules_gradedAbelian.inverseImage
+    (GradedConflationExact.ι (gradedModuleCanonicalExactStructure 𝒜) (gradedFiniteModules 𝒜)
+      isExtensionClosed_gradedFiniteModules_gradedAbelian
+      gradedFiniteModules_gradedAbelian_shift).isConflationExact
+
+/-- In the exact category of finite graded modules, the kernel of a conflation whose middle and
+quotient terms have finite projective underlying module again has this property. -/
+theorem gradedFiniteProjectiveModules_in_finiteModules_prop_X₁
+    {S : ShortComplex (gradedFiniteModules 𝒜).FullSubcategory}
+    (hS : (gradedFiniteModulesExactStructure 𝒜).Conflation S)
+    (h₂ : (gradedFiniteProjectiveModules 𝒜).inverseImage (gradedFiniteModules 𝒜).ι S.X₂)
+    (h₃ : (gradedFiniteProjectiveModules 𝒜).inverseImage (gradedFiniteModules 𝒜).ι S.X₃) :
+    (gradedFiniteProjectiveModules 𝒜).inverseImage (gradedFiniteModules 𝒜).ι S.X₁ := by
+  rw [ObjectProperty.prop_inverseImage_iff] at h₂ h₃ ⊢
+  exact gradedFiniteProjectiveModules_prop_X₁ (S := S.map (gradedFiniteModules 𝒜).ι)
+    ((gradedFiniteModulesExactStructure_conflation_iff _).1 hS) h₂
+    (gradedFiniteProjectiveModules_iff.1 h₃).2
+
+/-- The objects with finite projective underlying module are stable under the shift of the exact
+category of finite graded modules. -/
+theorem gradedFiniteProjectiveModules_in_finiteModules_shift (𝒜 : ℤ → Submodule k A) :
+    ((gradedFiniteProjectiveModules 𝒜).inverseImage (gradedFiniteModules 𝒜).ι).inverseImage
+        (gradedFiniteModulesExactStructure 𝒜).shift.functor =
+      (gradedFiniteProjectiveModules 𝒜).inverseImage (gradedFiniteModules 𝒜).ι := by
+  exact ((gradedFiniteProjectiveModules 𝒜).inverseImage_eq_of_iso
+    gradedFiniteModulesExactStructureShiftFunctorCompιIso).trans
+      (congrArg (fun P => P.inverseImage (gradedFiniteModules 𝒜).ι)
+        (gradedFiniteProjectiveModules_shift (𝒜 := 𝒜)))
 
 /-- The conflations of finite graded modules with projective underlying module are the short
 exact sequences of graded modules whose three terms are of this kind. -/
@@ -885,6 +962,59 @@ theorem laurentK0_baseFinite_of_shiftObj (M : (gradedBaseFiniteModules 𝒜).Ful
     (gradedBaseFiniteModulesExactStructure 𝒜)
     (fun hM d => gradedBaseFiniteModules_shiftObj hM d)
     gradedBaseFiniteModulesExactStructureShiftFunctorCompιIso M d
+
+section BaseFiniteEquiv
+
+variable [Module.Finite k A]
+
+/-- The identity equivalence of graded modules restricts to an identification of the
+finitely generated graded modules with those finite over the base ring. -/
+private theorem gradedBaseFiniteModules_inverseImage_refl :
+    (gradedBaseFiniteModules 𝒜).inverseImage
+        (GradedExactEquiv.refl
+          (GradedExactStructure.abelian _ (GradedModuleCat.shift 𝒜))).equiv.functor =
+      gradedFiniteModules 𝒜 := by
+  rw [GradedExactEquiv.refl_equiv]
+  exact gradedBaseFiniteModules_eq_finiteModules
+
+/-- **`G₀^gr(mod A) ≃ G₀^gr(fdmod A)` over an algebra finite over the base ring.** When `A` is
+finite over `k`, the finitely generated graded modules are exactly those finite over `k`
+(`TauCeti.gradedBaseFiniteModules_eq_finiteModules`), so the two graded Grothendieck groups are
+identified, sending `[M]` to `[M]`. -/
+noncomputable def gradedFiniteModulesLaurentK0EquivBaseFinite :
+    LaurentK0.{uA} (gradedFiniteModulesExactStructure 𝒜) ≃ₗ[LaurentPolynomial ℤ]
+      LaurentK0.{uA} (gradedBaseFiniteModulesExactStructure 𝒜) :=
+  LaurentK0.mapEquiv <| (GradedExactEquiv.refl _).congrFullSubcategory
+    isExtensionClosed_gradedFiniteModules_gradedAbelian
+    isExtensionClosed_gradedBaseFiniteModules_gradedAbelian
+    gradedFiniteModules_gradedAbelian_shift gradedBaseFiniteModules_gradedAbelian_shift
+    gradedBaseFiniteModules_inverseImage_refl
+
+/-- The identification `G₀^gr(mod A) ≃ G₀^gr(fdmod A)` sends `[M]` to `[M]`. -/
+@[simp]
+theorem gradedFiniteModulesLaurentK0EquivBaseFinite_of
+    (M : (gradedFiniteModules 𝒜).FullSubcategory) :
+    gradedFiniteModulesLaurentK0EquivBaseFinite
+        (LaurentK0.of.{uA} (gradedFiniteModulesExactStructure 𝒜) M) =
+      LaurentK0.of.{uA} (gradedBaseFiniteModulesExactStructure 𝒜)
+        ⟨M.obj, gradedBaseFiniteModules_eq_finiteModules.ge M.obj M.property⟩ := by
+  exact (LaurentK0.mapEquiv_congrFullSubcategory_of.{uA, uA} _ _ _ _ _
+    gradedBaseFiniteModules_inverseImage_refl M).trans
+      (congrArg _ (ObjectProperty.FullSubcategory.ext (by simp)))
+
+/-- The inverse identification `G₀^gr(fdmod A) ≃ G₀^gr(mod A)` sends `[M]` to `[M]`. -/
+@[simp]
+theorem gradedFiniteModulesLaurentK0EquivBaseFinite_symm_of
+    (M : (gradedBaseFiniteModules 𝒜).FullSubcategory) :
+    gradedFiniteModulesLaurentK0EquivBaseFinite.symm
+        (LaurentK0.of.{uA} (gradedBaseFiniteModulesExactStructure 𝒜) M) =
+      LaurentK0.of.{uA} (gradedFiniteModulesExactStructure 𝒜)
+        ⟨M.obj, gradedBaseFiniteModules_le_finiteModules M.obj M.property⟩ := by
+  exact (LaurentK0.mapEquiv_congrFullSubcategory_symm_of.{uA, uA} _ _ _ _ _
+    gradedBaseFiniteModules_inverseImage_refl M).trans
+      (congrArg _ (ObjectProperty.FullSubcategory.ext (by simp)))
+
+end BaseFiniteEquiv
 
 section DirectSum
 

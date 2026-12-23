@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.Fuchsian.Compactification.Comap
-public import TauCeti.Analysis.Complex.Fuchsian.Compactification.Meromorphic
+public import TauCeti.Analysis.Complex.Fuchsian.Compactification.FunctionField
 public import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.Order
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Laurent
 public import TauCeti.RingTheory.HahnSeries.Map
+public import TauCeti.RingTheory.LaurentSeries.CoeffSubfield
 
 /-!
 # Laurent `q`-expansions on the function field of a compactified Fuchsian quotient
@@ -98,25 +99,6 @@ theorem cuspFunction_eventuallyEq_of_eventuallyEq {H₁ H₂ : Γ.CompactifiedQu
   (cuspFunction_eventuallyEq_comp_cuspChart_symm D H₁).trans <|
     .trans (h.comp_tendsto (tendsto_cuspChart_symm_nhdsNE D le_rfl))
       (cuspFunction_eventuallyEq_comp_cuspChart_symm D H₂).symm
-
-/-- The cusp function of the pullback of a meromorphic function on the compactified quotient,
-read in the scaling of `D`, is meromorphic at `0`. -/
-theorem meromorphicAt_cuspFunction_finitePart (F : MeromorphicFunction Γ.CompactifiedQuotient) :
-    _root_.MeromorphicAt (cuspFunction D.width
-      (fun z ↦ F.finitePart (ofQuotient (Quotient.mk _ (D.scaling⁻¹ • z))))) 0 := by
-  have h := (meromorphicAt_ofCusp_iff (F := F.finitePart) D fun _ ↦ rfl).mp
-    (F.meromorphicAt_finitePart _)
-  rwa [TauCeti.Subgroup.CuspDatum.cuspExtension_def] at h
-
-/-- The pullback of a meromorphic function on the compactified quotient, read in the scaling of
-`D`, is periodic with the width of `D` as a period. -/
-theorem periodic_finitePart (F : MeromorphicFunction Γ.CompactifiedQuotient) :
-    Periodic ((fun z ↦ F.finitePart (ofQuotient (Quotient.mk _ (D.scaling⁻¹ • z)))) ∘ ofComplex)
-      D.width :=
-  TauCeti.Subgroup.CuspDatum.periodic_comp_ofComplex_inv_smul D
-    (fun z ↦ F.finitePart (ofQuotient (Quotient.mk _ z))) fun g z ↦
-      congrArg (fun p ↦ F.finitePart (ofQuotient p))
-        (Quotient.sound (MulAction.orbitRel_apply.mpr (MulAction.mem_orbit z (g : Γ))))
 
 /-- **The Laurent `q`-expansion at a cusp datum.** A meromorphic function `F` on the compactified
 quotient is sent to the Laurent expansion in `q = exp (2 π i z / w)` of its pullback
@@ -224,18 +206,16 @@ theorem laurentQExpansion_ofMeromorphic {H : Γ.CompactifiedQuotient → ℂ}
 /-- The meromorphic functions on the compactified quotient whose Laurent `q`-expansion at `D` has
 all its coefficients in a subfield `K` of `ℂ`. They form a subfield of the function field, the
 preimage under the expansion of the Laurent series with coefficients in `K`
-(`Subgroup.CompactifiedQuotient.mem_coeffSubfield`). -/
+(`TauCeti.LaurentSeries.coeffSubfield`, and `Subgroup.CompactifiedQuotient.mem_coeffSubfield`). -/
 def coeffSubfield (K : Subfield ℂ) : Subfield (MeromorphicFunction Γ.CompactifiedQuotient) :=
-  (HahnSeries.mapRingHom K.subtype : LaurentSeries K →+* LaurentSeries ℂ).fieldRange.comap
+  (TauCeti.LaurentSeries.coeffSubfield K).comap
     (laurentQExpansion D : MeromorphicFunction Γ.CompactifiedQuotient →+* LaurentSeries ℂ)
 
 /-- A meromorphic function lies in `coeffSubfield D K` exactly when all the coefficients of its
 Laurent `q`-expansion at `D` lie in `K`. -/
 theorem mem_coeffSubfield {K : Subfield ℂ} :
     F ∈ coeffSubfield D K ↔ ∀ n, (laurentQExpansion D F).coeff n ∈ K := by
-  rw [coeffSubfield, Subfield.mem_comap, RingHom.mem_fieldRange, ← RingHom.mem_rangeS,
-    HahnSeries.mem_map_rangeS]
-  simp
+  rw [coeffSubfield, Subfield.mem_comap, RingHom.coe_coe, TauCeti.LaurentSeries.mem_coeffSubfield]
 
 /-- A meromorphic function lies in `coeffSubfield D K` exactly when its Laurent `q`-expansion at
 `D` is the image of a Laurent series over `K`. -/
@@ -249,12 +229,8 @@ theorem mem_coeffSubfield_iff_exists_mapRingHom_eq {K : Subfield ℂ} :
 @[simp]
 theorem algebraMap_mem_coeffSubfield {K : Subfield ℂ} {c : ℂ} :
     algebraMap ℂ (MeromorphicFunction Γ.CompactifiedQuotient) c ∈ coeffSubfield D K ↔ c ∈ K := by
-  rw [mem_coeffSubfield, AlgHom.commutes, LaurentSeries.algebraMap_apply]
-  refine ⟨fun h ↦ by simpa using h 0, fun hc n ↦ ?_⟩
-  rw [HahnSeries.C_apply, HahnSeries.coeff_single]
-  split_ifs
-  · exact hc
-  · exact K.zero_mem
+  rw [coeffSubfield, Subfield.mem_comap, RingHom.coe_coe, AlgHom.commutes,
+    LaurentSeries.algebraMap_apply, TauCeti.LaurentSeries.C_mem_coeffSubfield]
 
 /-- Enlarging the coefficient field enlarges the subfield. -/
 theorem coeffSubfield_mono {K L : Subfield ℂ} (h : K ≤ L) : coeffSubfield D K ≤ coeffSubfield D L :=

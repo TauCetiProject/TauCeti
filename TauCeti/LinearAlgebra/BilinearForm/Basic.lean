@@ -10,6 +10,8 @@ public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
 public import TauCeti.LinearAlgebra.QuadraticForm.Basic
 public import Mathlib.Tactic.LinearCombination
+import Mathlib.Algebra.Module.LinearMap.DivisionRing
+import Mathlib.LinearAlgebra.Center
 import Mathlib.Tactic.Ring
 import TauCeti.LinearAlgebra.Determinant.Prod
 
@@ -36,6 +38,9 @@ on that basis has trivial scalar annihilator. This holds over any commutative se
 maps valued in an arbitrary module.
 
 ## Main results
+
+* `LinearMap.BilinForm.exists_eq_smul_one_of_commute_smulRight_flip`: commuting with all
+  rank-one operators `z ↦ B z v • v` of a nonzero form forces an endomorphism to be scalar.
 
 * `LinearMap.BilinForm.IsAlt.add_flip_eq_zero`: an alternating form and its flip sum to zero.
 * `TauCeti.BilinForm.eq_zero_of_isSymm_of_isAlt`: a symmetric alternating form over a commutative
@@ -65,9 +70,13 @@ maps valued in an arbitrary module.
   by a regular element `a` is `a` times a form.
 * `LinearMap.BilinForm.eq_of_smul_eq`: rescaling by a left-regular element determines a bilinear
   form uniquely.
+* `LinearMap.BilinForm.flip_eq_smul_iff_restrict_of_exists_eq_smul`: a nonzero restriction
+  determines the scalar when the flip of a bilinear form over a field is proportional to it.
 * `LinearMap.BilinForm.IsRefl.compl₁₂`: pullback preserves reflexivity.
 * `LinearMap.BilinForm.IsSymm.compl₁₂`: pullback preserves symmetry.
 * `LinearMap.BilinForm.IsSymm.apply_add_self`: polarization of a symmetric bilinear form.
+* `LinearMap.BilinForm.IsSymm.polar_toQuadraticMap`: the polar form of the quadratic form of a
+  symmetric bilinear form `B` is `2 B`.
 * `LinearMap.BilinForm.IsSymm.apply_toDual_symm_comm`: the inverse `V* → V` of a symmetric
   nondegenerate form is symmetric.
 * `LinearMap.BilinForm.IsAlt.exists_sub_flip_eq`: on a projective module every alternating form
@@ -88,7 +97,8 @@ maps valued in an arbitrary module.
 * `LinearMap.IsAlt.apply_smul_add_smul`: an alternating bilinear map on two combinations of a
   pair of vectors is the determinant of the coefficient matrix times its value on the pair, and
   `LinearMap.IsAlt.apply_smul_add_smul_det` its form with coefficients the columns of an
-  endomorphism of `R × R`.
+  endomorphism of `R × R`, and `LinearMap.IsAlt.apply_eq_det_smul_basis` its coordinate
+  expansion in a two-element basis.
 -/
 
 public section
@@ -126,9 +136,27 @@ theorem apply_smul_add_smul_det {R M N : Type*} [CommRing R] [AddCommMonoid M] [
       LinearMap.det B • ω v w := by
   rw [halt.apply_smul_add_smul, LinearMap.det_finTwoProd]
 
+/-- Evaluating an alternating bilinear map on two vectors expanded in a two-element basis
+gives the determinant of their coordinate matrix times the value on the basis pair. -/
+theorem apply_eq_det_smul_basis {R M N : Type*} [CommRing R] [AddCommMonoid M] [Module R M]
+    [AddCommGroup N] [Module R N] {ω : M →ₗ[R] M →ₗ[R] N} (hω : ω.IsAlt)
+    (e : Module.Basis (Fin 2) R M) (v₁ v₂ : M) :
+    ω v₁ v₂ = (e.repr v₁ 0 * e.repr v₂ 1 - e.repr v₁ 1 * e.repr v₂ 0) • ω (e 0) (e 1) := by
+  conv_lhs => rw [← e.sum_repr v₁, ← e.sum_repr v₂, Fin.sum_univ_two, Fin.sum_univ_two]
+  exact hω.apply_smul_add_smul (e 0) (e 1) _ _ _ _
+
 end LinearMap.IsAlt
 
 namespace LinearMap.BilinForm
+
+/-- A vector is orthogonal to its image under the square of a skew-adjoint operator. -/
+theorem IsAlt.apply_apply_apply_eq_zero_of_mem_skewAdjoint {R M : Type*} [CommRing R]
+    [AddCommGroup M] [Module R M] {B : LinearMap.BilinForm R M} (hB : B.IsAlt) {X : Module.End R M}
+    (hX : X ∈ B.skewAdjointSubmodule) (v : M) : B v (X (X v)) = 0 := by
+  have h : B (X v) (X v) = -B v (X (X v)) := by
+    simpa using (mem_skewAdjointSubmodule (B := B) X).mp hX v (X v)
+  rw [hB.self_eq_zero] at h
+  exact neg_eq_zero.mp h.symm
 
 /-- An alternating bilinear form is skew-symmetric, `B + B.flip = 0`, over any commutative
 semiring (Mathlib's `LinearMap.IsAlt.neg` needs additive inverses). -/
@@ -288,6 +316,12 @@ theorem apply_add_self {R M : Type*} [CommSemiring R] [AddCommMonoid M]
     B (x + y) (x + y) = B x x + B y y + 2 * B x y := by
   simp only [map_add, LinearMap.add_apply, hB.eq y x]
   ring
+
+/-- The polar form of the quadratic form `x ↦ B x x` of a symmetric bilinear form `B` is `2 B`. -/
+theorem polar_toQuadraticMap {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+    {B : LinearMap.BilinForm R M} (hB : B.IsSymm) (x y : M) :
+    QuadraticMap.polar B.toQuadraticMap x y = 2 * B x y := by
+  rw [LinearMap.BilinMap.polar_toQuadraticMap, hB.eq y x, two_mul]
 
 /-- **The inverse of a symmetric form is symmetric.** For a symmetric nondegenerate form `B` on a
 finite-dimensional space, the inverse of `x ↦ B x` satisfies `ν (B⁻¹ ν') = ν' (B⁻¹ ν)` for all
@@ -482,6 +516,30 @@ end BilinForm
 
 end TauCeti
 
+namespace LinearMap.BilinForm
+
+/-- If the flip of a bilinear form over a field is proportional to the form, its scalar is
+detected on any subspace where the restriction is nonzero. No Lie action, finite-dimensionality
+or nondegeneracy is required. -/
+theorem flip_eq_smul_iff_restrict_of_exists_eq_smul {K M : Type*} [Field K]
+    [AddCommGroup M] [Module K M] {B : LinearMap.BilinForm K M}
+    (hflip : ∃ c : K, B.flip = c • B) (W : Submodule K M) (hW : B.restrict W ≠ 0)
+    (s : K) : B.flip = s • B ↔ (B.restrict W).flip = s • B.restrict W := by
+  have restrict (c : K) (h : B.flip = c • B) :
+      (B.restrict W).flip = c • B.restrict W := by
+    ext x y
+    simpa only [LinearMap.BilinForm.restrict_apply, LinearMap.BilinForm.flip_apply,
+      LinearMap.domRestrict_apply, LinearMap.smul_apply] using
+      congrArg (fun F : LinearMap.BilinForm K M ↦ F x y) h
+  refine ⟨restrict s, fun h ↦ ?_⟩
+  obtain ⟨c, hc⟩ := hflip
+  have cancel : Function.Injective (fun c : K ↦ c • B.restrict W) :=
+    smul_left_injective K (m := B.restrict W) hW
+  have hcs : c = s := cancel ((restrict c hc).symm.trans h)
+  exact hcs ▸ hc
+
+end LinearMap.BilinForm
+
 namespace Module.Basis
 
 /-- The basis dual to `b` for a nonzero scalar multiple `c • B` of a nondegenerate bilinear form
@@ -499,3 +557,45 @@ theorem dualBasis_smul_apply {K V ι : Type*} [Field K] [AddCommGroup V]
   simp [LinearMap.BilinForm.apply_dualBasis_left, hc]
 
 end Module.Basis
+
+namespace LinearMap.BilinForm
+
+open LinearMap (BilinForm)
+
+/-- A nonzero bilinear form over a semifield attains the value one. -/
+theorem exists_apply_eq_one_of_ne_zero {K V : Type*} [Semifield K] [AddCommMonoid V]
+    [Module K V]
+    {B : BilinForm K V} (hB : B ≠ 0) : ∃ p q, B p q = 1 := by
+  obtain ⟨p, hp⟩ : ∃ p, B p ≠ 0 := DFunLike.ne_iff.mp hB
+  obtain ⟨q, hq⟩ := (LinearMap.surjective_iff_ne_zero.mpr hp) 1
+  exact ⟨p, q, hq⟩
+
+/-- An endomorphism commuting with all `z ↦ B z v • v` for a nonzero bilinear form is scalar.
+The form may be degenerate and the vector space may be infinite-dimensional. -/
+theorem exists_eq_smul_one_of_commute_smulRight_flip {K V : Type*} [Field K] [AddCommGroup V]
+    [Module K V] {B : BilinForm K V} (hB : B ≠ 0) (G : Module.End K V)
+    (hG : ∀ v, Commute G ((B.flip v).smulRight v)) : ∃ c : K, G = c • 1 := by
+  obtain ⟨p, q, hpq⟩ := exists_apply_eq_one_of_ne_zero hB
+  have h (z v : V) : B z v • G v = B (G z) v • v := by
+    simpa only [mul_apply_eq_comp, smulRight_apply, flip_apply, map_smul] using
+      LinearMap.congr_fun (hG v).eq z
+  apply LinearMap.exists_eq_smul_id_of_forall_notLinearIndependent
+  intro v
+  suffices ∃ a : K, G v = a • v by
+    obtain ⟨a, ha⟩ := this
+    rw [LinearIndependent.pair_iff]
+    push Not
+    exact ⟨a, -1, by rw [ha, neg_one_smul, add_neg_cancel], by simp⟩
+  by_cases hv : ∃ z, B z v ≠ 0
+  · obtain ⟨z, hz⟩ := hv
+    refine ⟨B (G ((B z v)⁻¹ • z)) v, ?_⟩
+    have he := h ((B z v)⁻¹ • z) v
+    simpa only [map_smul, LinearMap.smul_apply, smul_eq_mul, inv_mul_cancel₀ hz, one_smul]
+      using he
+  · push Not at hv
+    refine ⟨B (G p) q, ?_⟩
+    have hq : G q = B (G p) q • q := by simpa only [hpq, one_smul] using h p q
+    simpa only [map_add, hv, zero_add, hpq, one_smul, smul_add, hq, add_left_inj]
+      using h p (v + q)
+
+end LinearMap.BilinForm

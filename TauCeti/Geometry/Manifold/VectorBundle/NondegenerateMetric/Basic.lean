@@ -38,6 +38,8 @@ construction of the Levi-Civita connection for an indefinite metric.
 
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric`: a symmetric nondegenerate tangent bilinear
   form of class `C^k`.
+* `TauCeti.Manifold.ContMDiffNondegenerateMetric.toContMDiffSection_apply`: evaluation of the
+  underlying smooth section agrees with evaluation of the metric.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.ofLE`: the same metric read at a lower
   regularity, with `ofLE_refl` and `ofLE_ofLE`.
 * `TauCeti.Manifold.tangentBilinFormInCoordinates`: a tangent bilinear form read in a
@@ -104,6 +106,12 @@ instance : CoeFun (ContMDiffNondegenerateMetric (I := I) (M := M) k) fun _ ↦
     (x : M) → TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ where
   coe g := g.toContMDiffSection
 
+/-- Evaluating the underlying smooth section gives the metric's bilinear field. -/
+@[simp]
+theorem toContMDiffSection_apply (g : ContMDiffNondegenerateMetric (I := I) (M := M) k)
+    (x : M) : g.toContMDiffSection x = g x := by
+  rfl
+
 /-- The underlying field of bilinear forms is of class `C^k`. -/
 theorem contMDiff (g : ContMDiffNondegenerateMetric (I := I) (M := M) k) :
     ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) k
@@ -117,7 +125,24 @@ theorem mdifferentiableAt_apply (g : ContMDiffNondegenerateMetric (I := I) (M :=
     (hY : MDiffAt (T% Y) x) (hZ : MDiffAt (T% Z) x) :
     MDiffAt (fun y ↦ g y (Y y) (Z y)) x := by
   have h := (g.contMDiff.mdifferentiable hk).mdifferentiableAt.clm_bundle_apply₂ hY hZ
-  simpa [mdifferentiableAt_section] using h
+  simpa [mdifferentiableAt_section_iff] using h
+
+/-- Pairing two sections of the tangent bundle along a map `F`, continuous at a point within a set,
+with a nondegenerate metric of any class `C^k`, continuous metrics included, gives a function
+continuous there. -/
+theorem continuousWithinAt_apply_along (g : ContMDiffNondegenerateMetric (I := I) (M := M) k)
+    {X : Type*} [TopologicalSpace X] {F : X → M} {Y Z : (y : X) → TangentSpace I (F y)}
+    {s : Set X} {y : X}
+    (hY : ContinuousWithinAt (fun y ↦ TotalSpace.mk' E (E := TangentSpace I) (F y) (Y y)) s y)
+    (hZ : ContinuousWithinAt (fun y ↦ TotalSpace.mk' E (E := TangentSpace I) (F y) (Z y)) s y) :
+    ContinuousWithinAt (fun y ↦ g (F y) (Y y) (Z y)) s y := by
+  have hF : ContinuousWithinAt F s y :=
+    (FiberBundle.continuous_proj E (TangentSpace I)).continuousAt.comp_continuousWithinAt hY
+  have h := (Trivial.homeomorphProd M ℝ).continuous.continuousAt.comp_continuousWithinAt <|
+    ContinuousWithinAt.clm_bundle_apply₂ (F₁ := E) (F₂ := E) (E₃ := Trivial M ℝ)
+      (g.contMDiff.continuous.continuousAt.comp_continuousWithinAt hF) hY hZ
+  simpa only [Function.comp_def, Trivial.homeomorphProd_apply] using
+    continuous_snd.continuousAt.comp_continuousWithinAt h
 
 /-- Pairing two vector fields continuous at a point with a nondegenerate metric of any class
 `C^k`, continuous metrics included, gives a function continuous at that point. -/
@@ -125,12 +150,9 @@ protected theorem continuousAt_apply (g : ContMDiffNondegenerateMetric (I := I) 
     {Y Z : Π x : M, TangentSpace I x} {x : M}
     (hY : ContinuousAt (fun x ↦ TotalSpace.mk' E (E := TangentSpace I) x (Y x)) x)
     (hZ : ContinuousAt (fun x ↦ TotalSpace.mk' E (E := TangentSpace I) x (Z x)) x) :
-    ContinuousAt (fun x ↦ g x (Y x) (Z x)) x := by
-  have h := (Trivial.homeomorphProd M ℝ).continuous.continuousAt.comp <|
-    ContinuousAt.clm_bundle_apply₂ (F₁ := E) (F₂ := E) (E₃ := Trivial M ℝ)
-      g.contMDiff.continuous.continuousAt hY hZ
-  simpa only [Function.comp_def, Trivial.homeomorphProd_apply] using
-    continuous_snd.continuousAt.comp h
+    ContinuousAt (fun x ↦ g x (Y x) (Z x)) x :=
+  continuousWithinAt_univ _ _ |>.mp <| g.continuousWithinAt_apply_along (F := id)
+    (continuousWithinAt_univ _ _ |>.mpr hY) (continuousWithinAt_univ _ _ |>.mpr hZ)
 
 /-- Pairing two continuous vector fields with a nondegenerate metric of any class `C^k`,
 continuous metrics included, gives a continuous function. -/
@@ -322,6 +344,16 @@ theorem nondegenerate_inCoordinates
     (g.inCoordinates a x).toBilinForm.Nondegenerate :=
   nondegenerate_tangentBilinFormInCoordinates a hx (g.nondegenerate x)
 
+/-- The metric, as a section of the bundle of bilinear forms read in the preferred trivialization of
+that bundle at `a`, is `inCoordinates`. -/
+theorem snd_trivializationAt_apply (g : ContMDiffNondegenerateMetric (I := I) (M := M) k)
+    (a y : M) :
+    (trivializationAt (E →L[ℝ] E →L[ℝ] ℝ)
+      (fun y : M ↦ TangentSpace I y →L[ℝ] TangentSpace I y →L[ℝ] ℝ) a ⟨y, g y⟩).2 =
+      g.inCoordinates a y := by
+  rw [hom_trivializationAt_apply, inCoordinates_eq_tangentBilinFormInCoordinates,
+    tangentBilinFormInCoordinates_def]
+
 /-- The metric read in the trivialization at `a` is of class `C^k` at every point of its base
 set, for `k ≤ ∞`: the tangent-bundle trivializations of a smooth manifold are only smoothly
 compatible. -/
@@ -334,6 +366,13 @@ theorem contMDiffAt_inCoordinates [ENat.LEInfty k]
       (IB := I) (n := k) (s := fun y ↦ g y) (by simpa using hx)).1 (g.contMDiff x)
   simp only [hom_trivializationAt_apply] at hsec
   exact hsec
+
+/-- Lowering the regularity of a metric does not change it as read in the trivialization at `a`. -/
+@[simp]
+theorem inCoordinates_ofLE (g : ContMDiffNondegenerateMetric (I := I) (M := M) k) {l : ℕ∞ω}
+    (hlk : l ≤ k) (a : M) : (g.ofLE hlk).inCoordinates a = g.inCoordinates a := by
+  funext y
+  simp only [inCoordinates_eq_tangentBilinFormInCoordinates, ofLE_apply]
 
 /-! ### The metric read in a chart -/
 
@@ -392,7 +431,7 @@ theorem chartMetric_extChartAt_apply_basis {ι : Type*} (b : Module.Basis ι ℝ
       g y ((trivializationAt E (TangentSpace I) x₀).localFrame b i y)
         ((trivializationAt E (TangentSpace I) x₀).localFrame b j y) := by
   have hbase : y ∈ (trivializationAt E (TangentSpace I) x₀).baseSet := by simpa using hy
-  simp only [g.chartMetric_extChartAt_apply hy, ← symmL_basis_eq_localFrame b hbase,
+  simp only [g.chartMetric_extChartAt_apply hy, ← symmL_basis_eq_localFrame b,
     Trivialization.symmL_apply _ hbase]
 
 /-- At the centre of its chart, the chart metric is the metric itself. -/
@@ -415,7 +454,7 @@ theorem chartMetric_extChartAt_self (x₀ : M) :
 theorem chartMetric_ofLE {l : ℕ∞ω} (hlk : l ≤ k) (x₀ : M) :
     (g.ofLE hlk).chartMetric x₀ = g.chartMetric x₀ := by
   funext z
-  simp only [chartMetric_def, inCoordinates_eq_tangentBilinFormInCoordinates, ofLE_apply]
+  simp only [chartMetric_def, inCoordinates_ofLE]
 
 /-- At the centre of its chart, the Gram matrix of the chart metric in a basis `b` of the model
 space is the Gram matrix of the metric. -/
@@ -440,10 +479,25 @@ theorem eventually_isSymm_chartMetric (hy : y ∈ (extChartAt I x₀).source) :
   Filter.eventually_of_mem (extChartAt_target_mem_nhdsWithin' hy) fun _ hz ↦
     LinearMap.BilinForm.isSymm_iff.mpr (g.isSymm_chartMetric hz)
 
+/-- At the chart image of an interior point, the chart metric is symmetric in an ambient
+neighborhood. -/
+theorem eventually_isSymm_chartMetric_nhds (hy : y ∈ (extChartAt I x₀).source)
+    (hi : extChartAt I x₀ y ∈ interior (Set.range I)) :
+    ∀ᶠ z in 𝓝 (extChartAt I x₀ y), (g.chartMetric x₀ z).toBilinForm.IsSymm := by
+  rw [← nhdsWithin_eq_nhds.2 (mem_interior_iff_mem_nhds.1 hi)]
+  exact g.eventually_isSymm_chartMetric hy
+
 /-- The chart metric is nondegenerate at every point of the chart target. -/
 theorem nondegenerate_chartMetric {z : E} (hz : z ∈ (extChartAt I x₀).target) :
     (g.chartMetric x₀ z).toBilinForm.Nondegenerate :=
   g.nondegenerate_inCoordinates x₀ (by simpa using (extChartAt I x₀).map_target hz)
+
+/-- At a point of the chart target, the matrix of the chart metric has nonzero determinant
+in every finite basis of the model space. -/
+theorem det_toMatrix₂_chartMetric_ne_zero {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (b : Module.Basis ι ℝ E) {z : E} (hz : z ∈ (extChartAt I x₀).target) :
+    (LinearMap.toMatrix₂ b b (g.chartMetric x₀ z).toBilinForm).det ≠ 0 :=
+  (LinearMap.nondegenerate_iff_det_ne_zero b).1 (g.nondegenerate_chartMetric hz)
 
 /-- The chart metric is of class `C^k` on the chart target, for `k ≤ ∞`. -/
 theorem contDiffOn_chartMetric [ENat.LEInfty k] (x₀ : M) :
@@ -453,23 +507,34 @@ theorem contDiffOn_chartMetric [ENat.LEInfty k] (x₀ : M) :
   exact (g.contMDiffAt_inCoordinates x₀ (by simpa using (extChartAt I x₀).map_target hz))
     |>.comp_contMDiffWithinAt z (contMDiffOn_extChartAt_symm x₀ z hz)
 
+/-- The chart metric is of class `C^n` on the chart target for `n ≤ k` and `n ≤ ∞`. -/
+theorem contDiffOn_chartMetric_of_le {n : ℕ∞ω} [ENat.LEInfty n] (hnk : n ≤ k) (x₀ : M) :
+    ContDiffOn ℝ n (g.chartMetric x₀) (extChartAt I x₀).target :=
+  g.chartMetric_ofLE hnk x₀ ▸ (g.ofLE hnk).contDiffOn_chartMetric x₀
+
 /-- The chart metric at `x₀` is of class `C^n`, for `n ≤ k` and `n ≤ ∞`, within `range I` at the
 chart image of any point of the chart domain. -/
 theorem contDiffWithinAt_chartMetric {n : ℕ∞ω} [ENat.LEInfty n] (hnk : n ≤ k)
     (hy : y ∈ (extChartAt I x₀).source) :
     ContDiffWithinAt ℝ n (g.chartMetric x₀) (Set.range I) (extChartAt I x₀ y) :=
-  g.chartMetric_ofLE hnk x₀ ▸ ((g.ofLE hnk).contDiffOn_chartMetric x₀ _
+  (g.contDiffOn_chartMetric_of_le hnk x₀ _
     ((extChartAt I x₀).map_source hy)).mono_of_mem_nhdsWithin
       (extChartAt_target_mem_nhdsWithin' hy)
+
+/-- The chart metric is of class `C^n`, for `n ≤ k` and `n ≤ ∞`, at interior points of the
+chart target. -/
+theorem contDiffAt_chartMetric_of_le {n : ℕ∞ω} [ENat.LEInfty n] (hnk : n ≤ k)
+    (hy : y ∈ (extChartAt I x₀).source) (hint : extChartAt I x₀ y ∈ interior (Set.range I)) :
+    ContDiffAt ℝ n (g.chartMetric x₀) (extChartAt I x₀ y) :=
+  (g.contDiffOn_chartMetric_of_le hnk x₀).contDiffAt
+    (TauCeti.extChartAt_target_mem_nhds_of_mem_interior ((extChartAt I x₀).map_source hy) hint)
 
 /-- The chart metric is of class `C^k`, for `k ≤ ∞`, at the chart image of every point of the
 chart domain lying in the interior of the model. -/
 theorem contDiffAt_chartMetric [ENat.LEInfty k] (hy : y ∈ (extChartAt I x₀).source)
     (hint : extChartAt I x₀ y ∈ interior (Set.range I)) :
-    ContDiffAt ℝ k (g.chartMetric x₀) (extChartAt I x₀ y) := by
-  refine (g.contDiffOn_chartMetric x₀).contDiffAt ?_
-  rw [← nhdsWithin_eq_nhds.2 (mem_interior_iff_mem_nhds.1 hint)]
-  exact extChartAt_target_mem_nhdsWithin' hy
+    ContDiffAt ℝ k (g.chartMetric x₀) (extChartAt I x₀ y) :=
+  g.contDiffAt_chartMetric_of_le le_rfl hy hint
 
 end Chart
 

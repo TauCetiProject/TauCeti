@@ -207,7 +207,8 @@ theorem mixedDeriv_nil_differentialSymbol_eq_zero {ι : Type*} {k : ι → ℕ} 
   rw [mixedDeriv_def, coordinateDeriv_nil, hslice,
     coordinateDeriv_sum β fun i _ ↦ (L i).contDiff.comp (hprod i), Finset.sum_apply]
   refine Finset.sum_eq_zero fun i hi ↦ ?_
-  rw [(L i).coordinateDeriv_comp_left β (hprod i), coordinateDeriv_eq_iteratedFDeriv β (hprod i),
+  rw [(L i).coordinateDeriv_comp_left β (hprod i),
+    coordinateDeriv_eq_iteratedFDeriv β (hprod i).contDiffAt,
     iteratedFDeriv_prod_eq_zero (ℓ i) (hβ i hi)]
   simp
 
@@ -534,7 +535,7 @@ theorem toDistr_quantizeSobolev_ofDifferentialSymbol {h : ι → CoordinateSpace
     SchwartzMap.toTemperedDistributionCLM_apply_apply]
   have hint (i : ι) (_ : i ∈ s) :
       Integrable fun x ↦ φ x • SchwartzMap.smulLeftCLM F (h i) (∂^{v i} u) x :=
-    (SchwartzMap.integrable _).smul_of_top_right (φ.memLp ⊤)
+    (SchwartzMap.integrable _).smul_of_top_right (φ.memLp ⊤ ENNReal.top_ne_zero)
   rw [← integral_finsetSum s hint]
   refine integral_congr_ae (.of_forall fun x ↦ ?_)
   simp only [Finset.smul_sum]

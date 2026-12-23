@@ -8,7 +8,7 @@ module
 public import Mathlib.Data.Fin.Rev
 public import TauCeti.KnotTheory.Grid.Diagram.Basic
 
-import TauCeti.Data.Fin.Basic
+import TauCeti.Logic.Equiv.Fin.Rotate
 
 /-!
 # Coordinate reversal of grid states and diagrams

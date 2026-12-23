@@ -28,7 +28,7 @@ functions serve as the compactly supported smooth test functions of `Γ \ ℍ`.
 
 Two identities connect periodizations with analysis on `ℍ`.
 
-* **Unfolding.** For `f` continuous on `Γ \ ℍ` and `h` continuous with compact support,
+* **Unfolding.** For `f` locally integrable on `Γ \ ℍ` and `h` continuous with compact support,
   `∫_{Γ \ ℍ} f · periodize h dμ_Γ = ∫_ℍ f(Γ z) h(z) dμ`, where `μ_Γ` is the hyperbolic measure
   `Subgroup.quotientVolume` of `Γ \ ℍ`. The integral over a fundamental domain of the orbit sum is
   the sum over `G` of the integrals over the translated domains, which tile `ℍ`.
@@ -51,7 +51,11 @@ closed form defines the Laplacian of `Γ \ ℍ`.
   `Subgroup.periodize_const_smul`).
 * `Subgroup.continuous_periodize`, `Subgroup.contDiffOn_periodize`: regularity of
   periodizations.
+* `Subgroup.memLp_periodize`: the periodization of a continuous function with compact support lies
+  in every `Lᵖ(Γ \ ℍ, μ_Γ)`; in particular it is integrable (`Subgroup.integrable_periodize`).
 * `Subgroup.hyperbolicLaplacian_periodize`: `Δ (periodize h) = periodize (Δ h)`.
+* `Subgroup.locallyIntegrable_comp_quotientMk`: the lift to `ℍ` of a locally integrable function on
+  `Γ \ ℍ` is locally integrable.
 * `Subgroup.integral_mul_periodize`: the unfolding identity.
 * `Subgroup.integral_periodize_hyperbolicLaplacian_mul_conj_eq_integral_mul_conj_periodize`: the
   symmetry of `Δ` on periodizations, `∫ periodize (Δ h₁) · conj (periodize h₂) dμ_Γ =
@@ -75,7 +79,7 @@ noncomputable section
 open MeasureTheory MulAction Set Filter Topology TauCeti.UpperHalfPlane
 open UpperHalfPlane hiding I
 open Complex (I)
-open scoped MatrixGroups ComplexConjugate
+open scoped MatrixGroups ComplexConjugate ENNReal
 
 namespace Subgroup
 
@@ -158,7 +162,44 @@ theorem continuous_periodize [ContinuousAdd E] {h : ℍ → E} (hh : HasCompactS
   refine ContinuousAt.congr ?_ (hs.mono fun z hz ↦ hz.2.symm)
   exact (continuous_finsetSum s fun g _ ↦ hc.comp (continuous_const_smul g)).continuousAt
 
+/-- The periodization of `h` vanishes off the image in `Γ \ ℍ` of the support of `h`: at a point
+of `Γ \ ℍ` outside that image, every translate of `h` vanishes. -/
+theorem support_periodize_subset (h : ℍ → E) :
+    Function.support (Γ.periodize h) ⊆ Quotient.mk (orbitRel Γ ℍ) '' Function.support h := by
+  intro x hx
+  induction x using Quotient.inductionOn with | _ z =>
+  by_contra hz
+  refine hx ?_
+  rw [periodize_mk, tsum_congr fun g ↦ Function.notMem_support.mp fun hg ↦
+    hz ⟨g • z, hg, Γ.quotientMk_smul g z⟩, tsum_zero]
+
 variable {h : ℍ → ℂ}
+
+/-- The periodization of a continuous function with compact support on `ℍ` lies in every
+`Lᵖ(Γ \ ℍ, μ_Γ)`: it is bounded, and it vanishes off the image of a compact set, whose measure is
+at most the finite area of that set. -/
+theorem memLp_periodize (hh : HasCompactSupport h) (hc : Continuous h) (p : ℝ≥0∞) :
+    MemLp (Γ.periodize h) p Γ.quotientVolume := by
+  set A := Quotient.mk (orbitRel Γ ℍ) '' tsupport h
+  have hA : MeasurableSet A := Γ.measurableSet_image_quotientMk (isClosed_tsupport h).measurableSet
+  have hAfin : Γ.quotientVolume A < ∞ :=
+    (Γ.quotientVolume_image_quotientMk_le _).trans_lt hh.isCompact.measure_lt_top
+  have hcont : Continuous fun z ↦ Γ.periodize h (Quotient.mk (orbitRel Γ ℍ) z) :=
+    (continuous_periodize hh hc).comp continuous_quotient_mk'
+  obtain ⟨C, hC⟩ := hh.isCompact.exists_bound_of_continuousOn hcont.continuousOn
+  have hsupp : Function.support (Γ.periodize h) ⊆ A :=
+    (Γ.support_periodize_subset h).trans (image_mono (subset_tsupport h))
+  -- off `A` the periodization vanishes, and on `A` it takes the values of its lift on `tsupport h`
+  have hbound (x : orbitRel.Quotient Γ ℍ) : ‖Γ.periodize h x‖ ≤ max C 0 := by
+    by_cases hx : x ∈ A
+    · obtain ⟨z, hz, rfl⟩ := hx
+      exact (hC z hz).trans (le_max_left _ _)
+    · rw [Function.notMem_support.mp fun h' ↦ hx (hsupp h'), norm_zero]
+      exact le_max_right _ _
+  have : IsFiniteMeasure (Γ.quotientVolume.restrict A) := isFiniteMeasure_restrict.mpr hAfin.ne
+  rw [← indicator_eq_self.mpr hsupp, memLp_indicator_iff_restrict hA.nullMeasurableSet]
+  exact MemLp.of_bound (measurable_from_quotient.mpr hcont.measurable).aestronglyMeasurable
+    (max C 0) (ae_of_all _ hbound)
 
 /-- Read through `ofComplex`, the periodization of a compactly supported function is a finite sum
 of translates near each point of `ℍ`, over a finite set of group elements outside of which no
@@ -210,24 +251,77 @@ theorem hyperbolicLaplacian_periodize (hh : HasCompactSupport h)
 
 variable (Γ)
 
-/-- **The unfolding identity.** For a continuous function `f` on `Γ \ ℍ` and a continuous function
-`h` on `ℍ` with compact support, the integral of `f` against the periodization of `h` over
-`Γ \ ℍ` is the integral of the lift of `f` against `h` over `ℍ`. -/
-theorem integral_mul_periodize {f : orbitRel.Quotient Γ ℍ → ℂ} (hf : Continuous f)
-    (hh : HasCompactSupport h) (hc : Continuous h) :
+/-- The periodization of a continuous function with compact support is integrable on `Γ \ ℍ`. -/
+theorem integrable_periodize (hh : HasCompactSupport h) (hc : Continuous h) :
+    Integrable (Γ.periodize h) Γ.quotientVolume :=
+  memLp_one_iff_integrable.mp (Γ.memLp_periodize hh hc 1)
+
+/-- For `f` locally integrable on `Γ \ ℍ` and `h` continuous with compact support on `ℍ`, the
+product of `h` with the lift of `f` is integrable on `ℍ`. -/
+theorem integrable_comp_quotientMk_mul {f : orbitRel.Quotient Γ ℍ → ℂ}
+    (hf : LocallyIntegrable f Γ.quotientVolume) (hh : HasCompactSupport h) (hc : Continuous h) :
+    Integrable fun z ↦ f (Quotient.mk (orbitRel Γ ℍ) z) * h z := by
+  obtain ⟨s, -, -, hs⟩ := exists_isFundamentalDomain (Γ.map sl2zToPSL2R)
+  have hfm : AEStronglyMeasurable (fun z ↦ f (Quotient.mk (orbitRel Γ ℍ) z)) volume :=
+    hf.aestronglyMeasurable.comp_quasiMeasurePreserving Γ.quasiMeasurePreserving_quotientMk
+  refine ⟨hfm.mul hc.aestronglyMeasurable, ?_⟩
+  -- The periodization of `|h|` is bounded and vanishes off a compact set, on which `f` is
+  -- integrable.
+  set k : ℍ → ℂ := fun z ↦ (‖h z‖ : ℂ)
+  have hk : HasCompactSupport k := hh.comp_left (g := fun w ↦ (‖w‖ : ℂ)) (by simp)
+  have hkc : Continuous k := Complex.continuous_ofReal.comp hc.norm
+  set A := Quotient.mk (orbitRel Γ ℍ) '' tsupport k
+  have hsupp : Function.support (fun x ↦ f x * Γ.periodize k x) ⊆ A :=
+    (Function.support_mul_subset_right _ _).trans <|
+      (Γ.support_periodize_subset k).trans (image_mono (subset_tsupport k))
+  have hfA : IntegrableOn f A Γ.quotientVolume :=
+    hf.integrableOn_isCompact (hk.isCompact.image continuous_quotient_mk')
+  have hfk : Integrable (fun x ↦ f x * Γ.periodize k x) Γ.quotientVolume :=
+    (integrableOn_iff_integrable_of_support_subset hsupp).mp <|
+      hfA.mul_of_top_left ((Γ.memLp_periodize hk hkc ∞).restrict A)
+  -- Unfolding identifies the integral of `|f| · periodize |h|` with the one of `|f| |h|` on `ℍ`.
+  have henorm (z : ℍ) : ‖Γ.periodize k (Quotient.mk (orbitRel Γ ℍ) z)‖ₑ =
+      ∑' g : Γ.map sl2zToPSL2R, ‖h (g • z)‖ₑ := by
+    have hsum := summable_periodize_apply_smul (Γ := Γ) hh.norm z
+    rw [periodize_mk, ← Complex.ofReal_tsum, ← ofReal_norm, Complex.norm_real,
+      Real.norm_of_nonneg (tsum_nonneg fun _ ↦ norm_nonneg _),
+      ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ norm_nonneg _) hsum]
+    simp only [ofReal_norm]
+  have hfin := hfk.2
+  rw [hasFiniteIntegral_def, Γ.lintegral_quotientVolume hs hfk.1.eNorm] at hfin
+  rw [hasFiniteIntegral_def, hs.lintegral_eq_tsum'', ← lintegral_tsum]
+  · refine lt_of_eq_of_lt (lintegral_congr fun z ↦ ?_) hfin
+    simp only [eNorm_mul, quotientMk_smul, henorm, ENNReal.tsum_mul_left]
+  · exact fun g ↦ ((hfm.mul hc.aestronglyMeasurable).comp_quasiMeasurePreserving
+      (measurePreserving_smul g volume).quasiMeasurePreserving).eNorm.restrict
+
+/-- The lift to `ℍ` of a locally integrable function on `Γ \ ℍ` is locally integrable. -/
+theorem locallyIntegrable_comp_quotientMk {f : orbitRel.Quotient Γ ℍ → ℂ}
+    (hf : LocallyIntegrable f Γ.quotientVolume) :
+    LocallyIntegrable fun z ↦ f (Quotient.mk (orbitRel Γ ℍ) z) := by
+  refine locallyIntegrable_iff.mpr fun K hK ↦ ?_
+  obtain ⟨h, hh1, -, hh, -⟩ := exists_continuous_one_zero_of_isCompact hK
+    isClosed_empty (disjoint_empty K)
+  refine ((Γ.integrable_comp_quotientMk_mul hf (h := fun z ↦ (h z : ℂ))
+    (hh.comp_left Complex.ofReal_zero) (by fun_prop)).integrableOn (s := K)).congr_fun
+      (fun z hz ↦ ?_) hK.measurableSet
+  simp [hh1 hz]
+
+/-- **The unfolding identity.** For a locally integrable function `f` on `Γ \ ℍ`, for instance a
+continuous function or one in `L²`, and a continuous function `h` on `ℍ` with compact support, the
+integral of `f` against the periodization of `h` over `Γ \ ℍ` is the integral of the lift of `f`
+against `h` over `ℍ`. -/
+theorem integral_mul_periodize {f : orbitRel.Quotient Γ ℍ → ℂ}
+    (hf : LocallyIntegrable f Γ.quotientVolume) (hh : HasCompactSupport h) (hc : Continuous h) :
     ∫ x, f x * Γ.periodize h x ∂Γ.quotientVolume =
       ∫ z, f (Quotient.mk (orbitRel Γ ℍ) z) * h z := by
   obtain ⟨s, -, -, hs⟩ := exists_isFundamentalDomain (Γ.map sl2zToPSL2R)
-  set F : ℍ → ℂ := fun z ↦ f (Quotient.mk (orbitRel Γ ℍ) z) * h z
-  have hF : Integrable F :=
-    ((hf.comp continuous_quotient_mk').mul hc).integrable_of_hasCompactSupport hh.mul_left
   have hmeas : AEStronglyMeasurable (fun x ↦ f x * Γ.periodize h x) Γ.quotientVolume :=
-    (measurable_from_quotient.mpr
-      ((hf.mul (continuous_periodize hh hc)).comp continuous_quotient_mk').measurable)
-      |>.aestronglyMeasurable
-  rw [Γ.integral_quotientVolume hs hmeas, hs.integral_eq_setIntegral_tsum hF]
+    hf.aestronglyMeasurable.mul (Γ.memLp_periodize hh hc 2).aestronglyMeasurable
+  rw [Γ.integral_quotientVolume hs hmeas,
+    hs.integral_eq_setIntegral_tsum (Γ.integrable_comp_quotientMk_mul hf hh hc)]
   refine setIntegral_congr_fun₀ hs.nullMeasurableSet fun z _ ↦ ?_
-  simp only [periodize_mk, F, quotientMk_smul, tsum_mul_left]
+  simp only [periodize_mk, quotientMk_smul, tsum_mul_left]
 
 variable {Γ}
 
@@ -240,7 +334,8 @@ private theorem integral_periodize_hyperbolicLaplacian_mul_conj_eq {h₁ h₂ : 
         conj (h₂ z) := by
   simp_rw [← periodize_conj]
   rw [integral_mul_periodize Γ (h := fun z ↦ conj (h₂ z))
-    (continuous_periodize hh₁.hyperbolicLaplacian (continuous_hyperbolicLaplacian hC₁))
+    (Γ.integrable_periodize hh₁.hyperbolicLaplacian
+      (continuous_hyperbolicLaplacian hC₁)).locallyIntegrable
     (hh₂.comp_left (map_zero _)) (Complex.continuous_conj.comp hc₂),
     hyperbolicLaplacian_periodize hh₁ hC₁]
 
@@ -263,7 +358,8 @@ theorem integral_periodize_hyperbolicLaplacian_mul_conj_eq_integral_mul_conj_per
       (fun z _ ↦ (contDiffOn_periodize hh₁ hC₁).contDiffAt_coe_upperHalfPlane z) hC₂ hh₂]
   simp_rw [← periodize_conj]
   exact (integral_mul_periodize Γ (h := fun z ↦ conj (hyperbolicLaplacian h₂ z))
-    (continuous_periodize hh₁ (continuous_of_contDiffOn_comp_ofComplex hC₁))
+    (Γ.integrable_periodize hh₁
+      (continuous_of_contDiffOn_comp_ofComplex hC₁)).locallyIntegrable
     (hh₂.hyperbolicLaplacian.comp_left (map_zero _))
     (Complex.continuous_conj.comp (continuous_hyperbolicLaplacian hC₂))).symm
 

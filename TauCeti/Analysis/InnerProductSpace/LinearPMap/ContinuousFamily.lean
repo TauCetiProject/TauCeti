@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Power
 public import TauCeti.LinearAlgebra.LinearPMap.CommonDomain
-import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Isometric
 import TauCeti.Analysis.Normed.Module.ContinuousInverse
 
 /-!
@@ -91,14 +90,8 @@ theorem continuous_negPow_domainOperator (hT : Continuous T)
       0 ≤ RCLike.re ⟪ι.toLinearMap.domainOperator (T y).toLinearMap hι u, (u : H)⟫_ℂ)
     (s : ℝ≥0) :
     Continuous fun y ↦ (ι.toLinearMap.domainOperator (T y).toLinearMap hι).negPow (hA y) (h y)
-      s := by
-  rcases eq_zero_or_pos s with rfl | hs
-  · simp_rw [LinearPMap.negPow_zero (hpos _)]
-    exact continuous_const
-  simp_rw [LinearPMap.negPow_def, ← CFC.nnrpow_eq_rpow hs]
-  exact (CFC.continuousOn_nnrpow s).comp_continuous
-    (continuous_greenOperator_domainOperator hA h hker hT)
-    fun y ↦ LinearPMap.greenOperator_nonneg (hA y) (h y) (hpos y)
+      s :=
+  LinearPMap.continuous_negPow hpos (continuous_greenOperator_domainOperator hA h hker hT) s
 
 end Family
 

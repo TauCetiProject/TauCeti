@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.LaurentSeries.Derivative
 public import TauCeti.RingTheory.LaurentSeries.Rescale
+public import TauCeti.RingTheory.LaurentSeries.Substitution.OfIsUnit
 public import TauCeti.RingTheory.PowerSeries.Coordinate.Basic
 
 /-!
@@ -16,8 +17,9 @@ Let `R` be a commutative ring and `φ = u X + ⋯` a formal coordinate over `R`,
 unit (`TauCeti.FormalCoordinate R`). Then `φ = X v` for a unit power series `v`, so `φ` is a unit
 of `R⸨X⸩`. Since `R⸨X⸩` is the localization of `R⟦X⟧` at the powers of `X`, the substitution
 automorphism `f ↦ f (φ)` of `R⟦X⟧` extends uniquely to an `R`-algebra automorphism
-`TauCeti.LaurentSeries.substAlgEquiv φ` of `R⸨X⸩`. No hypothesis on `R` is needed: it may have
-zero divisors, nilpotents or positive characteristic.
+`TauCeti.LaurentSeries.substAlgEquiv φ` of `R⸨X⸩`, the ring endomorphism
+`TauCeti.LaurentSeries.substOfIsUnitRingHom` substituting the unit `φ`. No hypothesis on `R` is
+needed: it may have zero divisors, nilpotents or positive characteristic.
 
 Substitution is contravariant, `σ_(φ ∘ ψ) = σ_ψ ∘ σ_φ`, where `φ * ψ = φ ∘ ψ` in
 `FormalCoordinate R`; so pulling back Laurent series is a right action of the coordinate group,
@@ -51,10 +53,18 @@ The final examples check the composition order for `φ = 2 X` and `ψ = X + X²`
 
 ## Main results
 
+* `TauCeti.LaurentSeries.isUnit_coe_of_isUnit_coeff_one`: a power series without constant
+  coefficient whose linear coefficient is a unit is a unit of `R⸨X⸩`.
+* `PowerSeries.isUnit_coe_substInvOfIsUnit`: the compositional inverse of a formal coordinate
+  is a Laurent unit.
 * `TauCeti.LaurentSeries.substAlgEquiv_coe`: on power series it is
   `TauCeti.FormalCoordinate.substAlgEquiv`.
 * `TauCeti.LaurentSeries.algHom_eq_substAlgEquiv`: it is the only `R`-algebra endomorphism of
   `R⸨X⸩` extending substitution of power series.
+* `TauCeti.LaurentSeries.substOfIsUnit_eq_substAlgEquiv`: `σ_φ` is the substitution
+  `TauCeti.LaurentSeries.substOfIsUnit` of the unit `φ` of `R⸨X⸩`.
+* `PowerSeries.substAlgEquiv_substOfIsUnit_substInvOfIsUnit` shows that `σ_φ` undoes
+  substitution of the compositional inverse of `φ`.
 * `TauCeti.LaurentSeries.substAlgEquiv_single`: `σ_φ (a X ^ n) = a φ ^ n` for every integer `n`.
 * `TauCeti.LaurentSeries.substAlgEquiv_mul`: `σ_(φ ∘ ψ) = σ_ψ ∘ σ_φ`.
 * `TauCeti.LaurentSeries.mapRingHom_substAlgEquiv`: naturality in the coefficient ring.
@@ -85,56 +95,79 @@ theorem isUnit_coe_toPowerSeries (φ : FormalCoordinate R) : IsUnit (φ.toPowerS
   simpa using IsLocalization.map_units R⸨X⸩ (⟨X, Submonoid.mem_powers X⟩ :
     Submonoid.powers (X : R⟦X⟧))
 
+/-- A power series without constant coefficient whose linear coefficient is a unit is a unit of
+`R⸨X⸩`: it is `X` times a unit power series. -/
+theorem isUnit_coe_of_isUnit_coeff_one {f : R⟦X⟧} (h₀ : constantCoeff f = 0)
+    (h₁ : IsUnit (coeff 1 f)) : IsUnit (f : R⸨X⸩) :=
+  isUnit_coe_toPowerSeries ⟨f, h₀, h₁⟩
+
+/-- For any series with unit linear coefficient, `substInvOfIsUnit` produces a Laurent unit.
+Only the interpretation as a compositional inverse requires the constant term to vanish. -/
+@[simp]
+theorem _root_.PowerSeries.isUnit_coe_substInvOfIsUnit (g : R⟦X⟧)
+    (hg₁ : IsUnit (coeff 1 g)) :
+    IsUnit ((substInvOfIsUnit g hg₁ : R⟦X⟧) : R⸨X⸩) :=
+  isUnit_coe_of_isUnit_coeff_one (constantCoeff_substInvOfIsUnit g hg₁) (by simp)
+
 /-- Substituting a formal coordinate into `X ^ n` gives a unit of `R⸨X⸩`. -/
 private theorem isUnit_coe_substAlgEquiv_X_pow (φ : FormalCoordinate R) (n : ℕ) :
     IsUnit ((φ.substAlgEquiv (X ^ n) : R⟦X⟧) : R⸨X⸩) := by
   rw [map_pow, FormalCoordinate.substAlgEquiv_X, PowerSeries.coe_pow]
   exact (isUnit_coe_toPowerSeries φ).pow n
 
-/-- Substitution of a formal coordinate into power series, followed by the inclusion into Laurent
-series, extended to the localization `R⸨X⸩` of `R⟦X⟧` at the powers of `X`. -/
-private noncomputable def substAlgHomAux (φ : FormalCoordinate R) : R⸨X⸩ →ₐ[R] R⸨X⸩ :=
-  IsLocalization.liftAlgHom (M := Submonoid.powers (X : R⟦X⟧))
-    (f := (IsScalarTower.toAlgHom R R⟦X⟧ R⸨X⸩).comp φ.substAlgEquiv.toAlgHom) (by
-      rintro ⟨_, n, rfl⟩
-      rw [AlgHom.comp_apply, IsScalarTower.coe_toAlgHom', _root_.LaurentSeries.coe_algebraMap,
-        AlgEquiv.toAlgHom_apply]
-      exact isUnit_coe_substAlgEquiv_X_pow φ n)
+private theorem substOfIsUnitRingHom_coe_toPowerSeries (φ : FormalCoordinate R) (f : R⟦X⟧) :
+    substOfIsUnitRingHom (isUnit_coe_toPowerSeries φ) φ.hasSubst (f : R⸨X⸩) =
+      ((φ.substAlgEquiv f : R⟦X⟧) : R⸨X⸩) := by
+  rw [substOfIsUnitRingHom_apply, substOfIsUnit_coe _ φ.hasSubst,
+    FormalCoordinate.substAlgEquiv_apply]
 
-private theorem substAlgHomAux_coe (φ : FormalCoordinate R) (f : R⟦X⟧) :
-    substAlgHomAux φ (f : R⸨X⸩) = ((φ.substAlgEquiv f : R⟦X⟧) : R⸨X⸩) := by
-  rw [substAlgHomAux, IsLocalization.liftAlgHom_apply, ← _root_.LaurentSeries.coe_algebraMap,
-    IsLocalization.lift_eq]
-  simp
+private theorem substOfIsUnitRingHom_comp (φ ψ : FormalCoordinate R) :
+    (substOfIsUnitRingHom (isUnit_coe_toPowerSeries ψ) ψ.hasSubst).comp
+        (substOfIsUnitRingHom (isUnit_coe_toPowerSeries φ) φ.hasSubst) =
+      substOfIsUnitRingHom (isUnit_coe_toPowerSeries (φ * ψ)) (φ * ψ).hasSubst :=
+  ringHom_ext fun p ↦ by
+    simp only [RingHom.comp_apply, substOfIsUnitRingHom_coe_toPowerSeries,
+      FormalCoordinate.substAlgEquiv_mul, AlgEquiv.mul_apply]
 
-private theorem substAlgHomAux_comp (φ ψ : FormalCoordinate R) :
-    (substAlgHomAux ψ).comp (substAlgHomAux φ) = substAlgHomAux (φ * ψ) :=
-  algHom_ext fun p ↦ by
-    simp [substAlgHomAux_coe, FormalCoordinate.substAlgEquiv_mul, AlgEquiv.mul_apply]
-
-private theorem substAlgHomAux_one : substAlgHomAux (1 : FormalCoordinate R) = AlgHom.id R R⸨X⸩ :=
-  algHom_ext fun p ↦ by simp [substAlgHomAux_coe]
+private theorem substOfIsUnitRingHom_one :
+    substOfIsUnitRingHom (isUnit_coe_toPowerSeries (1 : FormalCoordinate R))
+      (1 : FormalCoordinate R).hasSubst = RingHom.id R⸨X⸩ :=
+  ringHom_ext fun p ↦ by
+    rw [substOfIsUnitRingHom_coe_toPowerSeries, FormalCoordinate.substAlgEquiv_one,
+      AlgEquiv.one_apply, RingHom.id_apply]
 
 /-- The substitution automorphism `σ_φ : f ↦ f (φ)` of `R⸨X⸩` attached to a formal coordinate `φ`
 over a commutative ring, with inverse the substitution of the compositional inverse `φ⁻¹`. It
-extends the substitution automorphism `TauCeti.FormalCoordinate.substAlgEquiv` of `R⟦X⟧`. -/
+extends the substitution automorphism `TauCeti.FormalCoordinate.substAlgEquiv` of `R⟦X⟧`, and is
+the substitution `TauCeti.LaurentSeries.substOfIsUnitRingHom` of the unit `φ` of `R⸨X⸩`. -/
 noncomputable def substAlgEquiv (φ : FormalCoordinate R) : R⸨X⸩ ≃ₐ[R] R⸨X⸩ where
-  -- The `R`-action on `R⸨X⸩` in the statement is the coefficientwise one, while
-  -- `substAlgHomAux φ` is a map of algebras for the structure inherited from `R⟦X⟧`.
-  __ := AlgEquiv.ofAlgHom (substAlgHomAux φ) (substAlgHomAux φ⁻¹)
-    (by rw [substAlgHomAux_comp, inv_mul_cancel, substAlgHomAux_one])
-    (by rw [substAlgHomAux_comp, mul_inv_cancel, substAlgHomAux_one])
+  __ := RingEquiv.ofRingHom (substOfIsUnitRingHom (isUnit_coe_toPowerSeries φ) φ.hasSubst)
+    (substOfIsUnitRingHom (isUnit_coe_toPowerSeries φ⁻¹) φ⁻¹.hasSubst)
+    (by rw [substOfIsUnitRingHom_comp, inv_mul_cancel, substOfIsUnitRingHom_one])
+    (by rw [substOfIsUnitRingHom_comp, mul_inv_cancel, substOfIsUnitRingHom_one])
   map_smul' r x := by
-    change substAlgHomAux φ (r • x) = r • substAlgHomAux φ x
+    -- The forward map of `RingEquiv.ofRingHom` is by definition the ring homomorphism
+    -- `substOfIsUnitRingHom`, which carries no `R`-linearity of its own, so the goal is restated
+    -- for it and linearity is checked by writing `r • x` as `C r * x`.
+    change substOfIsUnitRingHom _ φ.hasSubst (r • x) = r • substOfIsUnitRingHom _ φ.hasSubst x
     rw [← HahnSeries.C_mul_eq_smul, ← HahnSeries.C_mul_eq_smul, map_mul]
     congr 1
-    rw [← ofPowerSeries_C, substAlgHomAux_coe, ← PowerSeries.algebraMap_eq, AlgEquiv.commutes]
+    rw [← ofPowerSeries_C, substOfIsUnitRingHom_coe_toPowerSeries, ← PowerSeries.algebraMap_eq,
+      AlgEquiv.commutes]
+
+/-- For a formal coordinate `φ = u X + ⋯`, `u` a unit, the substitution
+`TauCeti.LaurentSeries.substOfIsUnit` of the unit `φ` of `R⸨X⸩` is the substitution automorphism
+`TauCeti.LaurentSeries.substAlgEquiv φ`. -/
+theorem substOfIsUnit_eq_substAlgEquiv (φ : FormalCoordinate R)
+    (hf : IsUnit (φ.toPowerSeries : R⸨X⸩)) (H : R⸨X⸩) :
+    substOfIsUnit hf H = substAlgEquiv φ H :=
+  (substOfIsUnitRingHom_apply hf φ.hasSubst H).symm
 
 /-- On power series, the substitution automorphism of `R⸨X⸩` is that of `R⟦X⟧`. -/
 @[simp]
 theorem substAlgEquiv_coe (φ : FormalCoordinate R) (f : R⟦X⟧) :
     substAlgEquiv φ (f : R⸨X⸩) = ((φ.substAlgEquiv f : R⟦X⟧) : R⸨X⸩) :=
-  substAlgHomAux_coe φ f
+  substOfIsUnitRingHom_coe_toPowerSeries φ f
 
 /-- Substitution sends the variable `X = single 1 1` to `φ`. -/
 @[simp]
@@ -147,7 +180,8 @@ into power series is the substitution automorphism `σ_φ`. -/
 theorem algHom_eq_substAlgEquiv (φ : FormalCoordinate R) (σ : R⸨X⸩ →ₐ[R] R⸨X⸩)
     (h : ∀ f : R⟦X⟧, σ f = ((φ.substAlgEquiv f : R⟦X⟧) : R⸨X⸩)) :
     ⇑σ = substAlgEquiv φ :=
-  congr(⇑$(algHom_ext (g := substAlgHomAux φ) fun f ↦ by simp [h, substAlgHomAux_coe]))
+  congr(⇑$(ringHom_eq_substOfIsUnitRingHom (isUnit_coe_toPowerSeries φ) φ.hasSubst σ fun f ↦ by
+    rw [RingHom.coe_coe, h, FormalCoordinate.substAlgEquiv_apply]))
 
 /-- Substitution fixes the constants, in the simp-normal form `single 0 a` of `C a`. -/
 @[simp]
@@ -161,23 +195,12 @@ every integer `n`, to `a φ ^ n = a X ^ n v ^ n`. -/
 theorem substAlgEquiv_single_of_eq_X_mul (φ : FormalCoordinate R) {v : R⟦X⟧ˣ}
     (hv : φ.toPowerSeries = X * (v : R⟦X⟧)) (n : ℤ) (a : R) :
     substAlgEquiv φ (single n a) = single n a * ((↑(v ^ n) : R⟦X⟧) : R⸨X⸩) := by
-  have hnat (m : ℕ) :
-      substAlgEquiv φ (single (m : ℤ) 1) = single (m : ℤ) 1 * ((↑(v ^ m) : R⟦X⟧) : R⸨X⸩) := by
-    have hX (m : ℕ) : (single (m : ℤ) 1 : R⸨X⸩) = single 1 1 ^ m := by simp [single_pow]
-    rw [hX, map_pow, substAlgEquiv_single_one, hv]
-    simp [mul_pow]
+  let w := Units.map (ofPowerSeries ℤ R).toMonoidHom v
+  have hx : substAlgEquiv φ (single 1 1) = single 1 1 * (w : R⸨X⸩) := by
+    simp [w, substAlgEquiv_single_one, hv]
   have hone : substAlgEquiv φ (single n 1) = single n 1 * ((↑(v ^ n) : R⟦X⟧) : R⸨X⸩) := by
-    obtain ⟨m, rfl | rfl⟩ := Int.eq_nat_or_neg n
-    · simpa using hnat m
-    -- `σ_φ (X ^ (-m))` and `X ^ (-m) v ^ (-m)` are both inverse to `σ_φ (X ^ m)`
-    have h₁ : substAlgEquiv φ (single (-(m : ℤ)) 1) * substAlgEquiv φ (single (m : ℤ) 1) = 1 := by
-      rw [← map_mul, single_mul_single, neg_add_cancel, one_mul, single_zero_one, map_one]
-    have h₂ : single (-(m : ℤ)) 1 * ((↑(v ^ (-(m : ℤ))) : R⟦X⟧) : R⸨X⸩) *
-        substAlgEquiv φ (single (m : ℤ) 1) = 1 := by
-      have hv : v ^ (-(m : ℤ)) * v ^ m = 1 := by group
-      rw [hnat, mul_mul_mul_comm, single_mul_single, ← PowerSeries.coe_mul, ← Units.val_mul, hv]
-      simp
-    exact (IsUnit.of_mul_eq_one_right _ h₁).mul_left_injective (h₁.trans h₂.symm)
+    simpa [w, ← map_zpow] using
+      map_single_of_subst_X_pow_mul (substAlgEquiv φ : R⸨X⸩ →* R⸨X⸩) 1 w hx n
   have hC : (single n a : R⸨X⸩) = single 0 a * single n 1 := by
     rw [single_mul_single, zero_add, mul_one]
   rw [hC, map_mul, substAlgEquiv_single_zero, hone, mul_assoc]
@@ -187,14 +210,8 @@ unit `φ` of `R⸨X⸩`. -/
 theorem substAlgEquiv_single (φ : FormalCoordinate R) (n : ℤ) (a : R) :
     substAlgEquiv φ (single n a) =
       (HahnSeries.C a : R⸨X⸩) * (((isUnit_coe_toPowerSeries φ).unit ^ n : R⸨X⸩ˣ) : R⸨X⸩) := by
-  have hx : Units.map (substAlgEquiv φ : R⸨X⸩ →* R⸨X⸩) unitX = (isUnit_coe_toPowerSeries φ).unit :=
-    Units.ext <| by
-      rw [Units.coe_map, MonoidHom.coe_ofClass, val_unitX, substAlgEquiv_single_one,
-        IsUnit.unit_spec]
-  have hC : (single n a : R⸨X⸩) = single 0 a * single n 1 := by
-    rw [single_mul_single, zero_add, mul_one]
-  rw [hC, map_mul, substAlgEquiv_single_zero, ← val_unitX_zpow, ← hx, ← map_zpow, Units.coe_map,
-    MonoidHom.coe_ofClass, HahnSeries.C_apply]
+  rw [← substOfIsUnit_eq_substAlgEquiv φ (isUnit_coe_toPowerSeries φ),
+    substOfIsUnit_single _ φ.hasSubst, C_mul_eq_smul]
 
 /-- Substitution automorphisms reverse composition: `σ_(φ ∘ ψ) = σ_ψ ∘ σ_φ`. -/
 @[simp]
@@ -202,18 +219,30 @@ theorem substAlgEquiv_mul (φ ψ : FormalCoordinate R) :
     substAlgEquiv (φ * ψ) = substAlgEquiv ψ * substAlgEquiv φ :=
   AlgEquiv.ext fun f ↦ by
     rw [AlgEquiv.mul_apply]
-    exact (congr($(substAlgHomAux_comp φ ψ) f)).symm
+    exact (congr($(substOfIsUnitRingHom_comp φ ψ) f)).symm
 
 /-- Substituting the identity coordinate `X` is the identity. -/
 @[simp]
 theorem substAlgEquiv_one : substAlgEquiv (1 : FormalCoordinate R) = 1 :=
-  AlgEquiv.ext fun f ↦ congr($(substAlgHomAux_one) f)
+  AlgEquiv.ext fun f ↦ congr($(substOfIsUnitRingHom_one) f)
 
 /-- The inverse of `σ_φ` is the substitution of the compositional inverse `φ⁻¹`. -/
 @[simp]
 theorem substAlgEquiv_symm (φ : FormalCoordinate R) :
     (substAlgEquiv φ).symm = substAlgEquiv φ⁻¹ :=
   AlgEquiv.ext fun _ ↦ rfl
+
+/-- Substituting the compositional inverse of `g` and then `g` into a Laurent series
+recovers the original series. -/
+@[simp]
+theorem _root_.PowerSeries.substAlgEquiv_substOfIsUnit_substInvOfIsUnit (g : R⟦X⟧)
+    (hg : constantCoeff g = 0) (hg₁ : IsUnit (coeff 1 g)) (H : R⸨X⸩) :
+    substAlgEquiv ⟨g, hg, hg₁⟩ (substOfIsUnit (isUnit_coe_substInvOfIsUnit g hg₁) H) = H := by
+  let φ : FormalCoordinate R := ⟨g, hg, hg₁⟩
+  have h := substOfIsUnit_eq_substAlgEquiv φ⁻¹ (isUnit_coe_toPowerSeries φ⁻¹) H
+  rw [← substAlgEquiv_symm] at h
+  simp only [FormalCoordinate.toPowerSeries_inv] at h
+  rw [h, AlgEquiv.apply_symm_apply]
 
 /-- The map `φ ↦ σ_φ` from formal coordinates to the opposite of the automorphism group of
 `R⸨X⸩`. It is a homomorphism because `σ_(φ ∘ ψ) = σ_ψ ∘ σ_φ`. -/
@@ -257,12 +286,11 @@ theorem mapRingHom_substAlgEquiv {S : Type*} [CommRing S] (σ : R →+* S) (φ :
     (f : R⸨X⸩) :
     mapRingHom σ (substAlgEquiv φ f) =
       substAlgEquiv (FormalCoordinate.map σ φ) (mapRingHom σ f) := by
-  have h : (mapRingHom σ).comp (substAlgEquiv φ : R⸨X⸩ →+* R⸨X⸩) =
-      (substAlgEquiv (FormalCoordinate.map σ φ) : S⸨X⸩ →+* S⸨X⸩).comp (mapRingHom σ) :=
-    ringHom_ext fun p ↦ by
-      simp only [RingHom.comp_apply, RingHom.coe_coe, substAlgEquiv_coe, mapRingHom_apply,
-        map_ofPowerSeries, FormalCoordinate.map_substAlgEquiv]
-  exact congr($h f)
+  rw [← substOfIsUnit_eq_substAlgEquiv φ (isUnit_coe_toPowerSeries φ),
+    ← substOfIsUnit_eq_substAlgEquiv _ (isUnit_coe_toPowerSeries _), mapRingHom_apply,
+    mapRingHom_apply]
+  simp only [FormalCoordinate.toPowerSeries_map]
+  exact map_substOfIsUnit σ _ φ.hasSubst _ f
 
 /-- The substitution automorphism of the homothety `X ↦ a X` by a unit `a` is the rescaling by
 `a`. -/

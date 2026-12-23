@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Fredholm.ClosedRange
 public import TauCeti.Analysis.Fredholm.CompactPerturbation
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Cokernel
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Perturbation.SobolevCoeff
+import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
 
 /-!
 # Real Cauchy–Riemann operators on closed surfaces are Fredholm
@@ -55,6 +56,11 @@ chart by chart (`TauCeti.IsRealCauchyRiemannOperator.chartValueL_sobolevL_sub_ae
   operator is Fredholm on `W^{1,p}`.
 * `TauCeti.IsRealCauchyRiemannOperator.index_sobolevL_eq`: its index does not depend on the
   operator.
+* `TauCeti.IsRealCauchyRiemannOperator.exists_forall_norm_sobolevL_sub_le`: the realization depends
+  Lipschitz continuously on the zeroth-order terms of the operator in the charts.
+* `TauCeti.IsRealCauchyRiemannOperator.continuousOn_sobolevL`: so a family of operators whose
+  zeroth-order terms in the charts depend continuously on the parameter, uniformly over the chart
+  images, has continuous realizations.
 * `TauCeti.IsRealCauchyRiemannOperator.isFredholm_perturbedSobolevL`,
   `TauCeti.IsRealCauchyRiemannOperator.index_perturbedSobolevL`: `D₀ + α` with `α ∈ Lᵖ` is
   Fredholm on `W^{1,q}` with the index of `D₀`.
@@ -74,7 +80,7 @@ noncomputable section
 
 open Bundle MeasureTheory Set
 open ContinuousLinearMap (complexAntilinearPartL_eq_self_iff)
-open scoped Manifold ENNReal NNReal ContDiff TauCeti.ComplexManifold
+open scoped Manifold ENNReal NNReal ContDiff Topology TauCeti.ComplexManifold
 
 namespace TauCeti
 
@@ -237,6 +243,78 @@ private theorem sobolevL_apply_eq_add_perturbationL {q r : ℝ≥0} [Fact (1 ≤
   rw [complexAntilinearPartL_eq_self_iff.2 fun v ↦ ?_]
   simp only [sub_apply, A.chartZeroOrder_apply_I_smul hD hy, A.chartZeroOrder_apply_I_smul hD' hy,
     smul_sub, neg_sub_neg, neg_sub]
+
+include hD hDs hD' hD's in
+/-- The realizations of `D'` and `D` on `W^{1,q}` differ by the zeroth-order term of the difference
+section, read as an `L^r` coefficient. -/
+private theorem sobolevL_sub_sobolevL_eq_perturbationL {q r : ℝ≥0} [Fact (1 ≤ (q : ℝ≥0∞))]
+    [Fact (1 ≤ (r : ℝ≥0∞))] (hr : 2 < r) (hqr : q ≤ r) :
+    hD'.sobolevL A hD's μ q - hD.sobolevL A hDs μ q =
+      perturbationL A μ hr hqr
+        (SobolevSection.ofContMDiffSection _ μ r 0 (differenceSection hD hDs hD' hD's)) :=
+  ContinuousLinearMap.ext fun ξ ↦ by
+    rw [sub_apply,
+      sobolevL_apply_eq_add_perturbationL A hD hDs hD' hD's μ hr hqr ξ]
+    -- The `AddCommGroup` structure of the `(0,1)`-forms is only found once the type is given.
+    exact add_sub_cancel_left (G := zeroOneSobolevSections A μ q 0) _ _
+
+/-- **The realization depends Lipschitz continuously on the zeroth-order term.** For every finite
+exponent `p ≥ 1` there is a constant `C`, depending only on the atlas, the measure and `p`, such
+that the realizations on `W^{1,p}` of two smooth real Cauchy–Riemann operators `D₁` and `D₂` on `V`
+differ in norm by at most `C δ` whenever their zeroth-order terms in the charts of the atlas
+(`TauCeti.FiniteBundleAtlas.chartZeroOrder`) differ by at most `δ` on the chart images. -/
+theorem exists_forall_norm_sobolevL_sub_le {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp_top : p ≠ ⊤) :
+    ∃ C : ℝ, 0 ≤ C ∧
+      ∀ {D₁ D₂ : (Π x : M, V x) → Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x}
+        (hD₁ : IsRealCauchyRiemannOperator F (ofComplexManifold ℂ M) D₁)
+        (hD₁s : ContMDiffCovariantDerivativeOn F ∞ D₁ univ)
+        (hD₂ : IsRealCauchyRiemannOperator F (ofComplexManifold ℂ M) D₂)
+        (hD₂s : ContMDiffCovariantDerivativeOn F ∞ D₂ univ) {δ : ℝ}, 0 ≤ δ →
+        (∀ i, ∀ y ∈ A.image i, ‖A.chartZeroOrder D₂ i y - A.chartZeroOrder D₁ i y‖ ≤ δ) →
+          ‖hD₂.sobolevL A hD₂s μ p - hD₁.sobolevL A hD₁s μ p‖ ≤ C * δ := by
+  lift p to ℝ≥0 using hp_top
+  have : Fact (1 ≤ ((p + 2 : ℝ≥0) : ℝ≥0∞)) :=
+    ⟨(Fact.out : (1 : ℝ≥0∞) ≤ p).trans (ENNReal.coe_le_coe.2 le_self_add)⟩
+  have hr : 2 < p + 2 := lt_add_of_pos_left 2
+    (ENNReal.coe_pos.1 (zero_lt_one.trans_le (Fact.out : (1 : ℝ≥0∞) ≤ p)))
+  -- The perturbation is bounded by its `L^{p+2}` coefficient, which is bounded by its chart
+  -- readings, the differences of the zeroth-order terms.
+  obtain ⟨C₁, hC₁, h₁⟩ := exists_forall_norm_perturbationL_le A μ hr le_self_add
+  obtain ⟨C₂, hC₂, h₂⟩ := SobolevSection.exists_forall_norm_ofContMDiffSection_zero_le
+    (A.hom (𝕜 := ℝ) A.tangentHom.closure_dom_subset_baseSet) μ ((p + 2 : ℝ≥0) : ℝ≥0∞)
+  refine ⟨C₁ * C₂, by positivity, fun {D₁ D₂} hD₁ hD₁s hD₂ hD₂s {δ} hδ₀ hδ ↦ ?_⟩
+  rw [sobolevL_sub_sobolevL_eq_perturbationL A hD₁ hD₁s hD₂ hD₂s μ hr le_self_add, mul_assoc]
+  refine (h₁ _).trans (mul_le_mul_of_nonneg_left (h₂ _ hδ₀ fun i y hy ↦ ?_) hC₁)
+  rw [FiniteBundleAtlas.image_hom (A := A) (h := A.tangentHom.closure_dom_subset_baseSet)
+    (𝕜 := ℝ) i] at hy
+  exact (congrArg (‖·‖) (coord_differenceSection A hD₁ hD₁s hD₂ hD₂s hy)).trans_le (hδ i y hy)
+
+/-- **Families whose zeroth-order terms vary continuously, uniformly over the chart images, have
+continuous realizations.** Let
+`L a` be smooth real Cauchy–Riemann operators on `V`, indexed by a topological space, and suppose
+that at every point `a` of `s` their zeroth-order terms in the charts of the atlas
+(`TauCeti.FiniteBundleAtlas.chartZeroOrder`) converge to those of `L a` uniformly on the chart
+images as the parameter tends to `a` within `s`. Then for every finite exponent `p ≥ 1` the
+realizations `W^{1,p} → Lᵖ` of the `L a` depend continuously on `a ∈ s`. -/
+theorem continuousOn_sobolevL {α : Type*} [TopologicalSpace α] {s : Set α}
+    {L : α → (Π x : M, V x) → Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x}
+    (hL : ∀ a, IsRealCauchyRiemannOperator F (ofComplexManifold ℂ M) (L a))
+    (hLs : ∀ a, ContMDiffCovariantDerivativeOn F ∞ (L a) univ) {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    (hp_top : p ≠ ⊤)
+    (h : ∀ a ∈ s, ∀ ε > 0, ∀ᶠ b in 𝓝[s] a, ∀ i, ∀ y ∈ A.image i,
+      ‖A.chartZeroOrder (L b) i y - A.chartZeroOrder (L a) i y‖ ≤ ε) :
+    ContinuousOn (fun a ↦ (hL a).sobolevL A (hLs a) μ p) s := by
+  obtain ⟨C, hC, hCD⟩ := exists_forall_norm_sobolevL_sub_le A μ hp_top
+  -- The operator spaces carry the topology of their operator norm; the types are given so that
+  -- `Metric.continuousWithinAt_iff'` is read with that metric.
+  refine fun a ha ↦ (Metric.continuousWithinAt_iff'
+    (X := SobolevSection A μ p 1 →L[ℝ] zeroOneSobolevSections A μ p 0)).2 fun ε hε ↦ ?_
+  filter_upwards [h a ha (ε / (C + 1)) (by positivity)] with b hb
+  refine (dist_eq_norm
+    (E := SobolevSection A μ p 1 →L[ℝ] zeroOneSobolevSections A μ p 0) _ _).trans_lt
+    ((hCD (hL a) (hLs a) (hL b) (hLs b) (by positivity) hb).trans_lt ?_)
+  rw [mul_div_assoc', div_lt_iff₀ (by positivity)]
+  nlinarith
 
 include hD hDs hD' hD's in
 /-- For every finite exponent `p ≥ 1`, the realization of `D'` on `W^{1,p}` is that of `D` plus a

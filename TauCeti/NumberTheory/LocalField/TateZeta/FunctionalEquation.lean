@@ -160,7 +160,7 @@ private theorem localZetaIntegral_mul_fourier_eq (hψ : Continuous ψ) (h1 : ψ 
   have hu' : ((normalizedAbsoluteValue K (u : K) : ℝ) : ℂ) ≠ 0 := by exact_mod_cast hu.ne'
   have hω : (ω u : ℂ) ≠ 0 := (ω u).ne_zero
   simp only [Units.val_mul, map_mul, NNRat.cast_mul, Complex.ofReal_mul,
-    ContinuousMonoidHom.inv_apply, Units.val_inv_eq_inv_val]
+    _root_.inv_apply, Units.val_inv_eq_inv_val]
   rw [Complex.ofReal_mul_cpow hu.le]
   have hpow : ((normalizedAbsoluteValue K (u : K) : ℝ) : ℂ) ^ s *
       ((normalizedAbsoluteValue K (u : K) : ℝ) : ℂ) ^ (1 - s) =
@@ -242,11 +242,7 @@ omit [MeasurableSpace K] [BorelSpace K] in
 theorem gammaTestFunction_apply_val (u : Kˣ) :
     gammaTestFunction ω u =
       (unitFiltration K (ClassFieldTheory.characterConductorExp K ω) : Set Kˣ).indicator 1 u := by
-  rw [gammaTestFunction_def]
-  by_cases hu : u ∈ unitFiltration K (ClassFieldTheory.characterConductorExp K ω)
-  · rw [indicator_of_mem (mem_image_of_mem _ hu), indicator_of_mem hu, Pi.one_apply,
-      Pi.one_apply]
-  · rw [indicator_of_notMem (mt Units.val_injective.mem_set_image.1 hu), indicator_of_notMem hu]
+  rw [gammaTestFunction_def, indicator_image Units.val_injective, Pi.one_comp]
 
 omit [MeasurableSpace K] [BorelSpace K] in
 theorem isLocallyConstant_gammaTestFunction : IsLocallyConstant (gammaTestFunction ω) := by
@@ -408,7 +404,7 @@ theorem gammaFactor_of_unramified (hψ : Continuous ψ) (h1 : ψ ≠ 1)
       localZetaIntegral_unitsHaar_indicator_integer_of_unramified hω' hϖ
         (one_sub_re_add_characterExponent_inv_pos hs₁),
       localZetaIntegral_unitsHaar_indicator_integer_of_unramified hω hϖ hs₀,
-      ContinuousMonoidHom.inv_apply, Units.val_inv_eq_inv_val] at hFE
+      _root_.inv_apply, Units.val_inv_eq_inv_val] at hFE
     rw [hFE, mul_left_comm, mul_inv_cancel₀ hX, mul_one]
   -- Both sides are holomorphic on `re s + r < 1` and agree on the strip `0 < re s + r < 1`, so
   -- they agree on the half-plane by the identity theorem.

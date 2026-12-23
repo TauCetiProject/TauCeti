@@ -181,7 +181,7 @@ theorem IsVertexBoxRegularPair.isRegularPair_self (h : S.IsVertexBoxRegularPair 
   -- Each `u ∈ s'` is paired with at least `#t' - 1 ≥ #t' / 2` elements of `t'`.
   have hlow : #s' * (#t' - 1) ≤ #{p ∈ s' ×ˢ t' | p.1 ≠ p.2} := by
     rw [card_filter_ne_product, ← smul_eq_mul, ← sum_const]
-    exact sum_le_sum fun u _ ↦ pred_card_le_card_erase
+    exact sum_le_sum fun u _ ↦ card_sub_one_le_card_erase
   have hlow' : (#s' : ℝ) * (#t' - 1) ≤ #{p ∈ s' ×ˢ t' | p.1 ≠ p.2} := by
     have ht'₁ : 1 ≤ #t' := by exact_mod_cast (show (1 : ℝ) ≤ #t' by linarith)
     have := (Nat.cast_le (α := ℝ)).2 hlow

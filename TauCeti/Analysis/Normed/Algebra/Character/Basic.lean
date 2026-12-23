@@ -80,9 +80,10 @@ variable {A : Type*} [NormedCommRing A] [NormedAlgebra ℂ A] [CompleteSpace A]
 /-- The kernel of the Gelfand transform of a commutative unital complex Banach algebra is its
 Jacobson radical. -/
 theorem ker_gelfandTransform :
-    RingHom.ker (WeakDual.gelfandTransform ℂ A) = Ring.jacobson A := by
+    RingHom.ker (WeakDual.gelfandTransform ℂ A : A →+* C(WeakDual.characterSpace ℂ A, ℂ)) =
+      Ring.jacobson A := by
   ext a
-  rw [RingHom.mem_ker, Ring.mem_jacobson_iff_forall_algHom_apply_eq_zero,
+  rw [RingHom.mem_ker, RingHom.coe_coe, Ring.mem_jacobson_iff_forall_algHom_apply_eq_zero,
     WeakDual.CharacterSpace.equivAlgHom.forall_congr_right.symm]
   simp [ContinuousMap.ext_iff]
 
@@ -118,10 +119,8 @@ theorem isCompact_union_zero :
     (union_zero_isClosed 𝕜 A) ?_
   rintro φ (hφ | rfl)
   · rw [Set.mem_preimage, mem_closedBall_zero_iff]
-    refine ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun a ↦ ?_
-    have hbound : ‖(WeakDual.toStrongDual φ) a‖ ≤ ‖a‖ :=
-      NonUnitalAlgHom.norm_apply_le_self (⟨φ, hφ⟩ : characterSpace 𝕜 A) a
-    simpa only [one_mul] using hbound
+    -- The character's nonunital homomorphism has the same strong-dual map.
+    exact (toNonUnitalAlgHom (⟨φ, hφ⟩ : characterSpace 𝕜 A)).norm_toStrongDual_le
   · simp
 
 /-- The character space of any nonunital Banach algebra over a proper nontrivially normed field is

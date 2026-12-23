@@ -73,11 +73,12 @@ theorem isSplittingOfRank_iff_of_sq {υ : HeckeCharacter E}
   let res : HeckeCharacter E →* ({x : IdeleGroup (𝓞 E) E // complexConj E • x = x} → ℂˣ) :=
     { toFun := fun ψ x ↦ ψ (QuotientGroup.mk x.val)
       map_one' := rfl
-      map_mul' := fun _ _ ↦ funext fun _ ↦ ContinuousMonoidHom.mul_apply _ _ _ }
+      map_mul' := fun _ _ ↦ funext fun _ ↦ mul_apply _ _ _ }
   have hres {a b : {x : IdeleGroup (𝓞 E) E // complexConj E • x = x} → ℂˣ} :
       a = b ↔ ∀ x hx, a ⟨x, hx⟩ = b ⟨x, hx⟩ :=
     funext_iff.trans Subtype.forall
-  rw [MonoidHom.existsUnique_mul_inv_pow_eq_iff_map_eq_map_pow _ ofNormOneHom_injective res
+  rw [MonoidHom.existsUnique_mul_inv_pow_eq_iff_map_eq_map_pow _
+    (ofNormOneHom_injective (E := E)) res
     (fun ψ ↦ mem_range_ofNormOneHom_iff.trans (hres (a := res ψ) (b := 1)).symm)
     (funext fun x ↦ hυ x.val x.property)]
   exact (hres (a := res χ) (b := res υ ^ k)).symm

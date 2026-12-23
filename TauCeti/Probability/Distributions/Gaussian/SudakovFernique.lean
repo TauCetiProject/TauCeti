@@ -45,7 +45,7 @@ theorem Matrix.PosSemidef.sudakov_fernique [Nonempty ι] {S T : Matrix ι ι ℝ
       Integrable (fun x : EuclideanSpace ℝ ι ↦ x i) (multivariateGaussian 0 A) :=
     IsGaussian.integrable_id.eval_piLp i
   have hm (A : Matrix ι ι ℝ) : Integrable m (multivariateGaussian 0 A) :=
-    integrable_finset_sup' Finset.univ_nonempty fun i _ ↦ hL A i
+    IsGaussian.integrable_id.sup'_eval_piLp
   by_cases hS : S.PosSemidef
   swap
   · rw [multivariateGaussian_of_not_posSemidef 0 hS, integral_dirac]

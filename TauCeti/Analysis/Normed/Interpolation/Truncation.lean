@@ -157,8 +157,8 @@ private theorem ofReal_kFunctional_lpToLebesgueSum_le [Fact (1 ≤ p)] (h₀ : p
     _ = eLpNorm ({x | h < ‖f x‖ₑ}.indicator f) p₀ μ +
           ENNReal.ofReal t * eLpNorm ({x | ‖f x‖ₑ ≤ h}.indicator f) p₁ μ := by
         rw [ENNReal.ofReal_add (norm_nonneg _) (mul_nonneg ht (norm_nonneg _)),
-          ENNReal.ofReal_mul ht, Lp.norm_toLp, Lp.norm_toLp, ENNReal.ofReal_toReal m₀.ne,
-          ENNReal.ofReal_toReal m₁.ne]
+          ENNReal.ofReal_mul ht, Lp.norm_toLp, Lp.norm_toLp,
+          ENNReal.ofReal_toReal m₀.eLpNorm_ne_top, ENNReal.ofReal_toReal m₁.eLpNorm_ne_top]
     _ = _ := by rw [e₀, e₁]
 
 end Split
@@ -463,8 +463,8 @@ theorem kMethodENorm_lpToLebesgueSum_le_two_mul_kMethodConst [Fact (1 ≤ p)] (h
     rw [kMethodConst_top (Ioo_subset_Icc_self hθ), mul_one]
     refine (kMethodENorm_le_eLpNorm_of_le fun t ht =>
       rpow_neg_mul_kFunctional_le hθ h₀ h₁ hp₁ hp f hN ht).trans_eq ?_
-    have hμ : multHaar ≠ 0 := fun h0 => by simpa [h0] using multHaar_Icc_one_exp_one
-    rw [eLpNorm_exponent_top aestronglyMeasurable_const, eLpNormEssSup_const _ hμ,
+    rw [eLpNorm_exponent_top aestronglyMeasurable_const,
+      eLpNormEssSup_const _ (NeZero.ne multHaar),
       Real.eNorm_eq_ofReal (by positivity), ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_ofNat,
       ENNReal.ofReal_toReal (Lp.eLpNorm_ne_top f)]
   -- For finite `q`, take the `q`-th root of the bound on the `K`-method integral.

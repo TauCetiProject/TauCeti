@@ -11,7 +11,7 @@ import Mathlib.RingTheory.DedekindDomain.FiniteAdeleRing
 import TauCeti.Data.DFinsupp.Basic
 import TauCeti.NumberTheory.ClassFieldTheory.Brauer.Unramified
 import TauCeti.NumberTheory.NumberField.LocalGlobal.DecompositionGroup
-import TauCeti.RingTheory.DedekindDomain.AdicValuation.RamificationIndex
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.Ramification.Index
 import TauCeti.RingTheory.DedekindDomain.PrimesAbove
 import TauCeti.RingTheory.DedekindDomain.SelmerGroup
 
@@ -187,7 +187,7 @@ theorem sumLocalInv_eq_sum (y : (Π₀ v : HeightOneSpectrum (𝓞 K), Br (v.adi
   rw [sumLocalInv, AddMonoidHom.coprod_apply, DFinsupp.sumAddHom_apply,
     DFinsupp.sum_of_support_subset (s := S)
       (fun v hv ↦ not_not.1 fun h ↦ DFinsupp.mem_support_iff.1 hv (hS v h)) fun _ _ ↦ map_zero _,
-    AddMonoidHom.finsetSum_apply]
+    sum_apply]
   simp
 
 /-- The sum of the local invariants of a family supported at one finite place is its local

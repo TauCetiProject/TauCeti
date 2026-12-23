@@ -257,6 +257,16 @@ theorem unit_comp_val_exteriorPowerOneIso_hom_app (M : SheafOfModules.{u} (ringC
         ((PresheafOfModules.sheafificationAdjunction
           (𝟙 (ringCatSheaf R).obj)).right_triangle_components M)).trans (Category.comp_id _))
 
+/-- The comparison with the unit sheaf recovers the sectionwise degree-zero isomorphism
+after precomposition with the sheafification unit. -/
+theorem unit_comp_val_exteriorPowerZeroIso_hom_app (M : SheafOfModules.{u} (ringCatSheaf R)) :
+    (PresheafOfModules.sheafificationAdjunction (𝟙 (ringCatSheaf R).obj)).unit.app
+        ((PresheafOfModulesOfCommRing.exteriorPower (R := R.obj) 0).obj M.val) ≫
+      ((exteriorPowerIso 0 M).inv ≫ (exteriorPowerZeroIso R).hom.app M).val =
+    (PresheafOfModulesOfCommRing.exteriorPowerZeroIso R.obj).hom.app M.val := by
+  rw [exteriorPowerZeroIso_hom_app, Iso.inv_hom_id_assoc]
+  exact TauCeti.SheafOfModules.unit_comp_val_sheafification_map_comp_sheafificationIso_hom _
+
 section Pushforward
 
 open TauCeti.SheafOfModules (pushforwardCommRing pushforwardModule pushforwardRingIso

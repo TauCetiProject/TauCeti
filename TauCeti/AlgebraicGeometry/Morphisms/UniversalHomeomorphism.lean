@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Integral
-public import TauCeti.AlgebraicGeometry.Morphisms.UniversallyInjective
+public import TauCeti.AlgebraicGeometry.Morphisms.UniversallyInjective.Basic
+public import TauCeti.Topology.Sheaves.Homeomorph
 
 /-!
 # Universal homeomorphisms of schemes
@@ -262,6 +263,14 @@ theorem IsUniversalHomeomorphism.homeomorph_apply
     (f : X ⟶ Y) [IsUniversalHomeomorphism f] (x : X) :
     (IsUniversalHomeomorphism.homeomorph f) x = f x :=
   (rfl)
+
+/-- Pullback of opens along a universal homeomorphism is cocontinuous. -/
+instance IsUniversalHomeomorphism.opensMap_isCocontinuous
+    (f : X ⟶ Y) [IsUniversalHomeomorphism f] :
+    (TopologicalSpace.Opens.map f.base).IsCocontinuous
+      (Opens.grothendieckTopology Y)
+      (Opens.grothendieckTopology X) :=
+  (IsUniversalHomeomorphism.isHomeomorph f).opensMap_isCocontinuous
 
 /-- The inverse underlying homeomorphism sends the image of a point back to that point. -/
 @[simp]

@@ -53,7 +53,7 @@ def radialHomeomorph (n : ℕ) :
 
 /-- The radial homeomorphism applies the disk boundary identification after the inverse
 boundary map of the disk-to-cube isomorphism. -/
-@[simp] theorem radialHomeomorph_apply (n : ℕ) (x : (cubeBoundaryPair.{u} n).snd) :
+theorem radialHomeomorph_apply (n : ℕ) (x : (cubeBoundaryPair.{u} n).snd) :
     radialHomeomorph n x = diskBoundaryHomeomorph.{u} n
       (TopPair.Hom.snd (diskBoundaryPairIsoCube.{u} n).inv x) := by
   rw [radialHomeomorph]
@@ -68,7 +68,7 @@ theorem radialHomeomorph_symm_apply (n : ℕ)
   rfl
 
 /-- The inverse radial homeomorphism in cube coordinates. -/
-@[simp] theorem radialHomeomorph_symm_apply_down
+theorem radialHomeomorph_symm_apply_down
     (x : sphere (0 : EuclideanSpace ℝ (ULift.{u} (Fin n))) 1) :
     ((radialHomeomorph n).symm x).val.down = diskHomeomorphCube n
       (TopCat.diskBoundaryInclusion n ((diskBoundaryHomeomorph.{u} n).symm x)) := by
@@ -85,12 +85,9 @@ theorem exists_pos_radialHomeomorph_symm_coordinates
   let y := (EuclideanSpace.equiv (Fin n) ℝ)
     ((z : ULift.{u} (Metric.closedBall (0 : EuclideanSpace ℝ (Fin n)) 1)).down :
       EuclideanSpace ℝ (Fin n))
-  let r : ℝ := gauge ((EuclideanSpace.equiv (Fin n) ℝ) '' Metric.closedBall 0 1) y /
-    gauge (Metric.closedBall (0 : Fin n → ℝ) 1) y
-  have hr : 0 ≤ r := div_nonneg (gauge_nonneg _) (gauge_nonneg _)
-  have hF : (diskHomeomorphClosedBall n z : Fin n → ℝ) = r • y := by
-    rw [coe_diskHomeomorphClosedBall_apply, ContinuousLinearEquiv.unitBallHomeomorph_apply,
-      gaugeRescale_def]
+  obtain ⟨r, hr, hF⟩ : ∃ r : ℝ, 0 ≤ r ∧ (diskHomeomorphClosedBall n z : Fin n → ℝ) = r • y := by
+    rw [coe_diskHomeomorphClosedBall_apply]
+    exact ContinuousLinearEquiv.exists_nonneg_unitBallHomeomorph_eq_smul _ _
   have hnorm : ‖(diskHomeomorphClosedBall n z : Fin n → ℝ)‖ = 1 :=
     (norm_diskHomeomorphClosedBall_eq_one_iff z).2 ⟨_, rfl⟩
   have hrne : r ≠ 0 := by
@@ -138,14 +135,14 @@ def upperInclusion (n : ℕ) : C((cubeBoundaryPair.{u} n).snd, (cubeBoundaryPair
       simpa only [Fin.snoc_castSucc] using h
 
 /-- The upper inclusion preserves every lower coordinate. -/
-@[simp] theorem upperInclusion_apply_castSucc (n : ℕ) (x : (cubeBoundaryPair.{u} n).snd) (i :
+theorem upperInclusion_apply_castSucc (n : ℕ) (x : (cubeBoundaryPair.{u} n).snd) (i :
   Fin n) :
     (upperInclusion n x).val.down i.castSucc = x.val.down i := by
   rw [upperInclusion]
   exact @Fin.snoc_castSucc n (fun _ : Fin (n + 1) ↦ unitInterval) 1 x.val.down i
 
 /-- The appended coordinate of the upper inclusion is one. -/
-@[simp] theorem upperInclusion_apply_last (n : ℕ) (x : (cubeBoundaryPair.{u} n).snd) :
+theorem upperInclusion_apply_last (n : ℕ) (x : (cubeBoundaryPair.{u} n).snd) :
     (upperInclusion n x).val.down (Fin.last n) = 1 := by
   rw [upperInclusion]
   exact @Fin.snoc_last n (fun _ : Fin (n + 1) ↦ unitInterval) 1 x.val.down
@@ -256,7 +253,7 @@ lemma orthogonalLast_repr_equatorIsometry (n : ℕ) (y : (EuclideanSpace ℝ (UL
   rfl
 
 /-- The upper overlap map is the radial image of the upper inclusion. -/
-@[simp] lemma coe_upperOverlap_apply (n : ℕ) (x : (cubeBoundaryPair.{u} n).snd) :
+lemma coe_upperOverlap_apply (n : ℕ) (x : (cubeBoundaryPair.{u} n).snd) :
     (upperOverlap n x : (sphere (0 : (EuclideanSpace ℝ (ULift.{u} (Fin (n + 1))))) 1)) =
       radialHomeomorph (n + 1) (upperInclusion n x) := by
   rw [upperOverlap]

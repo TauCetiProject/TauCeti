@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Gluing.Boundary.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.IsInvertible
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Diffeomorph
 
 /-!
@@ -48,6 +49,9 @@ the negative half, which is not smooth at `0`.
 * `TauCeti.BoundaryPushout.isSmoothEmbedding_inr`: for `1 ≤ k`, the inclusion of `N` into
   `M ∪_e N` is a smooth embedding, since exchanging the pieces carries it to the inclusion of `N`
   into `N ∪_{e⁻¹} M`.
+* `TauCeti.BoundaryPushout.isInvertible_mfderiv_inl`,
+  `TauCeti.BoundaryPushout.isInvertible_mfderiv_inr`: for `1 ≤ k`, the derivatives of
+  both inclusions into `M ∪_e N` are invertible at every point.
 
 ## References
 
@@ -192,6 +196,28 @@ theorem isSmoothEmbedding_inr (hk : 1 ≤ k) :
   exact isSmoothEmbedding_diffeomorph_comp (isSmoothEmbedding_inl d c e.symm hk)
     (swapDiffeomorph c d e).symm
 
+/-- For `1 ≤ k`, the derivative of the inclusion of `M` into `M ∪_e N` is invertible at every
+point. -/
+theorem isInvertible_mfderiv_inl (hk : 1 ≤ k) (x : M) :
+    letI := chartedSpace c d e
+    (mfderiv (𝓡∂ (n + 1)) (𝓡 (n + 1))
+      (pushout.inl (seamInl M) (seamInr e.toHomeomorph)) x).IsInvertible := by
+  let := chartedSpace c d e
+  exact (isInvertible_mfderiv_iff_injective rfl).2 <|
+    (isSmoothEmbedding_inl c d e hk).isImmersion.mfderiv_injective
+      (ENat.one_le_iff_ne_zero_withTop.mp hk) x
+
+/-- For `1 ≤ k`, the derivative of the inclusion of `N` into `M ∪_e N` is invertible at every
+point. -/
+theorem isInvertible_mfderiv_inr (hk : 1 ≤ k) (y : N) :
+    letI := chartedSpace c d e
+    (mfderiv (𝓡∂ (n + 1)) (𝓡 (n + 1))
+      (pushout.inr (seamInl M) (seamInr e.toHomeomorph)) y).IsInvertible := by
+  let := chartedSpace c d e
+  exact (isInvertible_mfderiv_iff_injective rfl).2 <|
+    (isSmoothEmbedding_inr c d e hk).isImmersion.mfderiv_injective
+      (ENat.one_le_iff_ne_zero_withTop.mp hk) y
+
 /-! ### Diffeomorphisms of the pieces -/
 
 section Congr
@@ -202,6 +228,11 @@ variable {c d e} {M' N' : Type u} [TopologicalSpace M'] [TopologicalSpace N']
   {c' : SmoothCollar n k M'} {d' : SmoothCollar n k N'}
   {e' : ↥((𝓡∂ (n + 1)).boundary M') ≃ₘ^k⟮𝓡 n, 𝓡 n⟯ ↥((𝓡∂ (n + 1)).boundary N')}
   (φ : M ≃ₘ^k⟮𝓡∂ (n + 1), 𝓡∂ (n + 1)⟯ M') (ψ : N ≃ₘ^k⟮𝓡∂ (n + 1), 𝓡∂ (n + 1)⟯ N')
+
+section
+
+omit [IsManifold (𝓡∂ (n + 1)) k M] [IsManifold (𝓡∂ (n + 1)) k N]
+  [IsManifold (𝓡∂ (n + 1)) k M'] [IsManifold (𝓡∂ (n + 1)) k N']
 
 /-- Diffeomorphisms intertwining the boundary identifications, read as homeomorphisms. -/
 private theorem toHomeomorph_intertwine
@@ -244,6 +275,8 @@ private theorem congrHomeomorph_seamCollar
   · rw [seamCollar_of_nonpos c d e p hp, congrHomeomorph_inr, hd, he,
       seamCollar_of_nonpos c' d' e' _ hp]
 
+end
+
 private theorem contMDiff_congrHomeomorph
     (hc : ∀ p, φ (c p) = c' (φ.restrictBoundary p.1, p.2))
     (hd : ∀ p, ψ (d p) = d' (ψ.restrictBoundary p.1, p.2))
@@ -263,6 +296,11 @@ private theorem contMDiff_congrHomeomorph
   · exact ((isLocalDiffeomorph_seamCollar c' d' e').contMDiff.comp
       (φ.restrictBoundary.contMDiff.prodMap contMDiff_id)).congr fun p ↦
         congrHomeomorph_seamCollar φ ψ hc hd he p
+
+section
+
+omit [IsManifold (𝓡∂ (n + 1)) k M] [IsManifold (𝓡∂ (n + 1)) k N]
+  [IsManifold (𝓡∂ (n + 1)) k M'] [IsManifold (𝓡∂ (n + 1)) k N']
 
 variable {φ ψ} in
 /-- The inverses of diffeomorphisms intertwining the boundary identifications intertwine them. -/
@@ -284,6 +322,8 @@ private theorem congrHomeomorph_symm
   -- `exact` rather than `rw`: the goal's compatibility proofs agree with those of `congr_symm`
   -- only up to unfolding `Diffeomorph.toHomeomorph`.
   exact congr_symm ..
+
+end
 
 /-- **Naturality of gluing along the boundary.** Diffeomorphisms `φ : M ≃ M'` and `ψ : N ≃ N'`
 that carry the collars `c`, `d` to the collars `c'`, `d'` and intertwine the boundary

@@ -49,6 +49,8 @@ scheme is its local ring.
   `κ(𝔪_R) → κ(𝔮)` surjective is the kernel of an `R`-algebra map `S →ₐ[R] ResidueField R`.
 * `Ideal.bijective_algebraMap_residueField_of_mem_minimalPrimes`: at a minimal prime `p` with
   `R_p` reduced, for instance a minimal prime of a reduced ring, `R_p → κ(p)` is bijective.
+* `Ideal.map_algebraMap_residueField_eq_top_iff`: an ideal `I` extends to the unit ideal of `κ(p)`
+  iff `I ⊄ p`.
 -/
 
 public section
@@ -73,7 +75,7 @@ theorem Ideal.ResidueField.map_bijective_of_comap {P : Ideal R} [P.IsPrime] [Alg
       rw [← hτ, Ideal.comap_comap]
       simpa [RingHom.ext_iff] using congrArg P.comap τ.comp_algebraMap) :
     Function.Bijective (Ideal.ResidueField.map P 𝔮 (algebraMap R S) h𝔮.symm) := by
-  have hker : RingHom.ker ((Algebra.ofId R P.ResidueField).comp τ) = 𝔮 := by
+  have hker : RingHom.ker ((Algebra.ofId R P.ResidueField).comp τ : S →+* P.ResidueField) = 𝔮 := by
     ext s
     simp [← hτ, RingHom.mem_ker]
   subst hker
@@ -173,7 +175,7 @@ theorem exists_algHom_residueField_ker_eq [_root_.IsLocalRing R] [Algebra R S] {
     [𝔮.IsPrime] (h𝔮 : 𝔮.comap (algebraMap R S) = maximalIdeal R)
     (hκ : Function.Surjective
       (Ideal.ResidueField.map (maximalIdeal R) 𝔮 (algebraMap R S) h𝔮.symm)) :
-    ∃ ψ : S →ₐ[R] ResidueField R, RingHom.ker ψ = 𝔮 := by
+    ∃ ψ : S →ₐ[R] ResidueField R, RingHom.ker (ψ : S →+* ResidueField R) = 𝔮 := by
   let f := Ideal.ResidueField.mapₐ (maximalIdeal R) 𝔮 (Algebra.ofId R S) h𝔮.symm
   let e : (maximalIdeal R).ResidueField ≃ₐ[R] 𝔮.ResidueField :=
     AlgEquiv.ofBijective f ⟨f.toRingHom.injective, hκ⟩
@@ -188,14 +190,14 @@ end TauCeti.IsLocalRing
 `κ(𝔪_R) → κ(𝔮)` on residue fields is bijective. -/
 theorem AlgHom.residueFieldMap_bijective_of_ker_eq [IsLocalRing R] [Algebra R S]
     (ψ : S →ₐ[R] IsLocalRing.ResidueField R) {𝔮 : Ideal S} [𝔮.IsPrime]
-    (hker : RingHom.ker ψ = 𝔮)
+    (hker : RingHom.ker (ψ : S →+* IsLocalRing.ResidueField R) = 𝔮)
     (h𝔮 : 𝔮.comap (algebraMap R S) = IsLocalRing.maximalIdeal R :=
       hker ▸ ψ.comap_ker_residueField) :
     Function.Bijective
       (Ideal.ResidueField.map (IsLocalRing.maximalIdeal R) 𝔮 (algebraMap R S) h𝔮.symm) := by
   let ψ' : S →ₐ[R] (IsLocalRing.maximalIdeal R).ResidueField :=
     (TauCeti.IsLocalRing.maximalIdealResidueFieldAlgEquiv R).symm.toAlgHom.comp ψ
-  have hker' : RingHom.ker ψ' = 𝔮 := by
+  have hker' : RingHom.ker (ψ' : S →+* (IsLocalRing.maximalIdeal R).ResidueField) = 𝔮 := by
     rw [← hker]
     ext s
     simp [ψ', RingHom.mem_ker]
@@ -214,3 +216,12 @@ theorem Ideal.bijective_algebraMap_residueField_of_mem_minimalPrimes (p : Ideal 
   refine ⟨(injective_iff_map_eq_zero _).mpr fun x hx ↦ ?_, IsLocalRing.residue_surjective⟩
   rw [IsLocalRing.residue_eq_zero_iff, hm] at hx
   exact Ideal.mem_bot.mp hx
+
+/-- The extension of an ideal `I` to the residue field `κ(p)` of a prime `p` is the unit ideal iff
+`I` is not contained in `p`. -/
+theorem Ideal.map_algebraMap_residueField_eq_top_iff (I p : Ideal R) [p.IsPrime] :
+    I.map (algebraMap R p.ResidueField) = ⊤ ↔ ¬ I ≤ p := by
+  have h := Ideal.map_eq_bot_iff_le_ker (I := I) (algebraMap R p.ResidueField)
+  rw [Ideal.ker_algebraMap_residueField] at h
+  rw [← h]
+  rcases Ideal.eq_bot_or_top (I.map (algebraMap R p.ResidueField)) with h' | h' <;> simp [h']

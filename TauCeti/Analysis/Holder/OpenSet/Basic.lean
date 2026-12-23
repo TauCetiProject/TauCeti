@@ -472,7 +472,7 @@ theorem norm_le_of_forall_norm_iteratedFDeriv_le {f : CkHolderSpaceOn k α Ω F}
   have h := hH.holderWith
   rw [he] at h
   refine (norm_le_sum_add_of_norm_iteratedFDeriv_le_of_holderWith (M := fun _ ↦ (N : ℝ))
-    (fun _ ↦ N.property) (fun i x ↦ ?_) h).trans_eq ?_
+    (fun _ ↦ N.val_nonneg) (fun i x ↦ ?_) h).trans_eq ?_
   · rw [← f.iteratedFDeriv_eq hg i x]
     exact hN i (Nat.lt_succ_iff.1 i.isLt) x
   · simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]

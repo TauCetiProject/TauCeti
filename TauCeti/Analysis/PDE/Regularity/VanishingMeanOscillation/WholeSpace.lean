@@ -11,7 +11,7 @@ import TauCeti.Analysis.Matrix.EuclideanLin.BoundedMeanOscillation
 import TauCeti.Analysis.PDE.Regularity.VanishingMeanOscillation.Regularity
 import TauCeti.Analysis.Sobolev.D1p0.Restriction
 import TauCeti.Data.ENNReal.Holder
-import TauCeti.MeasureTheory.Function.Lp.Duality
+import TauCeti.MeasureTheory.Function.Lp.Duality.Norming
 import TauCeti.MeasureTheory.Function.LpSeminorm.Ball
 
 /-!
@@ -32,7 +32,12 @@ by its gradient field, with `∫ ⟨a ∇u, ∇φ⟩ = ∫ ⟨G, ∇φ⟩` for e
 
 where `C` and `δ > 0` depend only on `n`, `p`, `λ` and `Λ`
 (`exists_memLp_and_eLpNorm_le_of_forall_integral_matrixBilinearForm_eq_of_bmoSeminorm_le`, in the
-namespace `TauCeti.PDE`).
+namespace `TauCeti.PDE`). Dividing `a` and `G` by `λ` does not change the solutions, and turns the
+constants `λ ≤ Λ ≤ ratio · λ` into `1 ≤ Λ / λ ≤ ratio` and a BMO bound `δ λ` into `δ`
+(`Matrix.bmoSeminorm_toEuclideanCLM_inv_smul_le`). So `C` and `δ` may be chosen depending on `λ`
+and `Λ` only through a bound `ratio` for `Λ / λ`, once the threshold reads `δ λ` and the estimate
+`‖∇u‖_{Lᵖ} ≤ C ‖G‖_{Lᵖ} / λ`; this is
+`exists_memLp_and_eLpNorm_le_of_forall_integral_matrixBilinearForm_eq_of_bmoSeminorm_le_of_le_mul`.
 Nothing is assumed about the integrability of `∇u` beyond `L²`: membership in `Lᵖ` is part of the
 conclusion. This is the small-BMO whole-space form of Di Fazio's and Auscher–Qafsaoui's `W^{1,p}`
 estimate, on both sides of `p = 2`; coefficients of vanishing mean oscillation, whose oscillation
@@ -151,8 +156,9 @@ private theorem exists_memLp_and_eLpNorm_le_of_two_lt {p : ℝ≥0∞} (hp : 2 <
       simpa using (ENNReal.toReal_lt_toReal (by simp) hp_top).2 hp
     linarith [inv_strictAnti₀ two_pos hp2]
   -- The interior estimate on every ball `B(0, R)`, with the norms on the right taken globally.
-  refine (fun hle => ⟨hle.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hG.eLpNorm_lt_top),
-    hle⟩) (eLpNorm_le_of_forall_eLpNorm_restrict_ball_le hgm hexp hg2 ENNReal.coe_ne_top
+  refine (fun hle => ⟨(memLp_iff_eLpNorm_of_ne_zero (zero_lt_two.trans hp).ne').2
+    (hle.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hG.eLpNorm_lt_top)), hle⟩)
+    (eLpNorm_le_of_forall_eLpNorm_restrict_ball_le hgm hexp hg2 ENNReal.coe_ne_top
       fun R hR => ?_)
   set B : Opens (EuclideanSpace ℝ (Fin (n + 1))) := ⟨ball 0 R, isOpen_ball⟩
   obtain ⟨v, hv⟩ := D1p0.exists_w1p_gradient_ae_eq (le_top : B ≤ ⊤) (convex_ball 0 R)
@@ -307,12 +313,65 @@ theorem exists_memLp_and_eLpNorm_le_of_forall_integral_matrixBilinearForm_eq_of_
   · obtain ⟨C, δ, hδ, h⟩ := exists_memLp_and_eLpNorm_le_of_lt_two (n := n) hp hp2 lam Lam
     refine ⟨C, δ, hδ, fun ha hell hbmo u G hu hG2 hG => ?_⟩
     have hle := h ha hell hbmo u G hu hG2
-    exact ⟨hle.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hG.eLpNorm_lt_top), hle⟩
+    exact ⟨(memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans hp).ne').2
+      (hle.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hG.eLpNorm_lt_top)), hle⟩
   · refine ⟨Real.toNNReal lam⁻¹, 1, one_pos, fun ha hell _ u G hu hG2 _ => ?_⟩
     have hle := eLpNorm_coe_d1p0_le_of_uniformlyEllipticOn ha hell hu hG2
-    exact ⟨hle.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hG2.eLpNorm_lt_top), hle⟩
+    exact ⟨(memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2
+      (hle.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hG2.eLpNorm_lt_top)), hle⟩
   · obtain ⟨C, δ, hδ, h⟩ := exists_memLp_and_eLpNorm_le_of_two_lt (n := n) hp2 hp_top lam Lam
     exact ⟨C, δ, hδ, fun ha hell hbmo u G hu _ hG => h ha hell hbmo u G hu hG⟩
+
+/-- **The whole-space `W^{1,p}` estimate for coefficients of small BMO seminorm, normalized by the
+ellipticity constant.** Let `1 < p < ∞` and fix `ratio`. There are constants `C` and `δ > 0`,
+depending only on `n`, `p` and `ratio`, with the following property. Let `a` be a measurable
+coefficient matrix on `ℝ^{n+1}`, uniformly elliptic with constants `λ ≤ Λ ≤ ratio · λ`, whose field
+of operators has BMO seminorm at most `δ λ`. Then every finite-energy weak solution
+`u ∈ D^{1,2}(ℝ^{n+1})` of `-∂ᵢ(aⁱʲ ∂ⱼu) = -div G` with `G ∈ L² ∩ Lᵖ` has `∇u ∈ Lᵖ` and
+
+`‖∇u‖_{Lᵖ} ≤ C ‖G‖_{Lᵖ} / λ`.
+
+Compare
+`exists_memLp_and_eLpNorm_le_of_forall_integral_matrixBilinearForm_eq_of_bmoSeminorm_le`, whose
+constant and threshold depend on `λ` and `Λ` separately. -/
+theorem
+    exists_memLp_and_eLpNorm_le_of_forall_integral_matrixBilinearForm_eq_of_bmoSeminorm_le_of_le_mul
+    {p : ℝ≥0∞} (hp : 1 < p) (hp_top : p ≠ ∞) (ratio : ℝ) :
+    ∃ C : ℝ≥0, ∃ δ : ℝ, 0 < δ ∧
+      ∀ {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
+        {lam Lam : ℝ},
+        AEStronglyMeasurable a volume → UniformlyEllipticOn univ a lam Lam →
+        Lam ≤ ratio * lam →
+        bmoSeminorm (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume ≤
+          ENNReal.ofReal (lam * δ) →
+        ∀ (u : D1p0 volume (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1)))) 2)
+          (G : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))),
+          (∀ φ : 𝓓((⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1)))), ℝ),
+            ∫ x, matrixBilinearForm (a x) (∇ (φ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) x)
+                ((u : Lp (EuclideanSpace ℝ (Fin (n + 1))) 2
+                (volume.restrict ((⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1)))) :
+                  Set (EuclideanSpace ℝ (Fin (n + 1)))))) x) =
+              ∫ x, ⟪G x, ∇ (φ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) x⟫_ℝ) →
+          MemLp G 2 volume → MemLp G p volume →
+          MemLp (u : Lp (EuclideanSpace ℝ (Fin (n + 1))) 2
+                (volume.restrict ((⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1)))) :
+                  Set (EuclideanSpace ℝ (Fin (n + 1)))))) p volume ∧
+            eLpNorm (u : Lp (EuclideanSpace ℝ (Fin (n + 1))) 2
+                (volume.restrict ((⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1)))) :
+                  Set (EuclideanSpace ℝ (Fin (n + 1)))))) p volume ≤
+              C * (ENNReal.ofReal lam⁻¹ * eLpNorm G p volume) := by
+  obtain ⟨C, δ, hδ, h⟩ :=
+    exists_memLp_and_eLpNorm_le_of_forall_integral_matrixBilinearForm_eq_of_bmoSeminorm_le
+      (n := n) hp hp_top 1 ratio
+  refine ⟨C, δ, hδ, fun {a lam Lam} ha hell hratio hbmo u G hu hG2 hG => ?_⟩
+  have hlam := hell.pos
+  have := h (ha.const_smul lam⁻¹) (hell.inv_smul_of_le_mul hratio)
+    (bmoSeminorm_toEuclideanCLM_inv_smul_le hlam hbmo) u (lam⁻¹ • G)
+    (fun φ => by
+      simp only [Pi.smul_apply, matrixBilinearForm_smul_apply, real_inner_smul_left,
+        integral_const_mul, hu φ])
+    (hG2.const_smul lam⁻¹) (hG.const_smul lam⁻¹)
+  rwa [eLpNorm_const_smul, Real.eNorm_of_nonneg (inv_nonneg.2 hlam.le)] at this
 
 end PDE
 
