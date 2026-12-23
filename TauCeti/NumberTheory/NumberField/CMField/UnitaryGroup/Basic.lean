@@ -88,7 +88,9 @@ operators; `G(s)` acts on the hermitian spaces with an adelic frame
   with `G(-s)` keeping the matrices, and `x ↦ x⁻` (`TauCeti.infiniteAdelicUnitaryGroup.negEquiv`)
   identifies `G_∞(s)` with `G_∞(-s)`, both as topological groups, and `g⁻` has the components
   `(g_∞)⁻` and `g_f` (`TauCeti.adelicUnitaryGroup.infinitePart_negEquiv`,
-  `TauCeti.adelicUnitaryGroup.finitePart_negEquiv`).
+  `TauCeti.adelicUnitaryGroup.finitePart_negEquiv`). The same isomorphisms onto signs `s'` only
+  equal to `-s` are `TauCeti.adelicUnitaryGroup.negEquivOfEq` and
+  `TauCeti.infiniteAdelicUnitaryGroup.negEquivOfEq`.
 * `TauCeti.finiteAdelicUnitaryGroup.proj_conjPlace`: the components of `g ∈ G_f` at a finite
   place and at its conjugate; `TauCeti.finiteAdelicUnitaryGroup.proj_conjPlace_eq_one_iff`:
   triviality at `conj w` is equivalent to triviality at `w`;
@@ -769,6 +771,29 @@ theorem infiniteAdelicUnitaryGroup.coe_negEquiv_symm {s : ι → ℤˣ}
     ((infiniteAdelicUnitaryGroup.negEquiv E s).symm x : GL ι (InfiniteAdeleRing E)) = x :=
   (rfl)
 
+/-- The isomorphism `G_∞(s) ≃ₜ* G_∞(s')`, `x ↦ x⁻`, keeping the matrices, for signs `s'` equal
+to `-s`: `infiniteAdelicUnitaryGroup.negEquiv` read along `hs`. It serves where `s'` is not
+syntactically `-s`. -/
+@[expose] def infiniteAdelicUnitaryGroup.negEquivOfEq {s s' : ι → ℤˣ} (hs : s' = -s) :
+    infiniteAdelicUnitaryGroup E s ≃ₜ* infiniteAdelicUnitaryGroup E s' := by
+  subst hs
+  exact infiniteAdelicUnitaryGroup.negEquiv E s
+
+/-- Along `rfl`, `negEquivOfEq` is `negEquiv`. -/
+@[simp]
+theorem infiniteAdelicUnitaryGroup.negEquivOfEq_rfl {s : ι → ℤˣ} :
+    infiniteAdelicUnitaryGroup.negEquivOfEq (rfl : -s = -s) =
+      infiniteAdelicUnitaryGroup.negEquiv E s :=
+  (rfl)
+
+/-- `x⁻` has the matrix of `x`. -/
+@[simp]
+theorem infiniteAdelicUnitaryGroup.coe_negEquivOfEq {s s' : ι → ℤˣ} (hs : s' = -s)
+    (x : infiniteAdelicUnitaryGroup E s) :
+    (infiniteAdelicUnitaryGroup.negEquivOfEq hs x : GL ι (InfiniteAdeleRing E)) = x := by
+  subst hs
+  rfl
+
 end InfiniteAdelicUnitaryGroup
 
 section AdelicUnitaryGroup
@@ -840,6 +865,27 @@ theorem adelicUnitaryGroup.coe_negEquiv {s : ι → ℤˣ} (g : adelicUnitaryGro
 theorem adelicUnitaryGroup.coe_negEquiv_symm {s : ι → ℤˣ} (g : adelicUnitaryGroup E (-s)) :
     ((adelicUnitaryGroup.negEquiv E s).symm g : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]) = g :=
   (rfl)
+
+/-- The isomorphism `G(s) ≃ₜ* G(s')`, `g ↦ g⁻`, keeping the matrices, for signs `s'` equal to
+`-s`: `adelicUnitaryGroup.negEquiv` read along `hs`. -/
+@[expose] def adelicUnitaryGroup.negEquivOfEq {s s' : ι → ℤˣ} (hs : s' = -s) :
+    adelicUnitaryGroup E s ≃ₜ* adelicUnitaryGroup E s' := by
+  subst hs
+  exact adelicUnitaryGroup.negEquiv E s
+
+/-- Along `rfl`, `negEquivOfEq` is `negEquiv`. -/
+@[simp]
+theorem adelicUnitaryGroup.negEquivOfEq_rfl {s : ι → ℤˣ} :
+    adelicUnitaryGroup.negEquivOfEq (rfl : -s = -s) = adelicUnitaryGroup.negEquiv E s :=
+  (rfl)
+
+/-- `g⁻` has the matrices of `g`. -/
+@[simp]
+theorem adelicUnitaryGroup.coe_negEquivOfEq {s s' : ι → ℤˣ} (hs : s' = -s)
+    (g : adelicUnitaryGroup E s) :
+    (adelicUnitaryGroup.negEquivOfEq hs g : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]) = g := by
+  subst hs
+  rfl
 
 /-- The finite component of `g ∈ G(s)` is `g_f`. -/
 @[simp]

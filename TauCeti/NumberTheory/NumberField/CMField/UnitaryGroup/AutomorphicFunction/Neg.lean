@@ -32,7 +32,9 @@ measures carried over along `g ↦ g⁻`.
 
 * `TauCeti.FramedHermitianSpace.BoundedAutomorphicFunction.negEquiv`: the linear isometry `F ↦ F⁻`
   from the bounded automorphic functions on `V` to those on `W`.
-* `TauCeti.FramedHermitianSpace.formsOfTypeNegEquiv`: its restriction to the forms of type `e`.
+* `TauCeti.FramedHermitianSpace.formsOfTypeNegEquiv`: its restriction to the forms of type `e`,
+  and `TauCeti.FramedHermitianSpace.formsOfTypeNegEquivOfEq`: the same onto a space whose signs
+  are only equal to `-s`, with the measure and type given up to equality.
 
 ## Main results
 
@@ -313,6 +315,47 @@ theorem formsOfTypeNegEquiv_toRepresentation (k : finiteAdelicUnitaryGroup E ι)
       BoundedAutomorphicFunction.negEquiv_boundedAutomorphicRepresentation]
 
 end FormsOfType
+
+/-! ### Forms of a type onto signs equal to `-s` -/
+
+section FormsOfTypeOfEq
+
+variable {s' : ι → ℤˣ} {W' : FramedHermitianSpace E s'}
+  [MeasurableSpace (infiniteAdelicUnitaryGroup E s)] [BorelSpace (infiniteAdelicUnitaryGroup E s)]
+  [MeasurableSpace (infiniteAdelicUnitaryGroup E s')]
+  [BorelSpace (infiniteAdelicUnitaryGroup E s')]
+
+/-- **Forms of a type under `G(s) ≃ G(s')` for `s' = -s`**: `formsOfTypeNegEquiv`, for a space
+`W'` whose signs are only equal to `-s`, and a measure and a type on `G_∞(s')` equal to the
+images of those on `G_∞(s)`. -/
+def formsOfTypeNegEquivOfEq (hs : s' = -s)
+    (hW : ∀ g, adelicUnitaryGroup.negEquivOfEq hs g ∈ W'.rationalPoints ↔ g ∈ V.rationalPoints)
+    (μ : Measure (infiniteAdelicUnitaryGroup E s)) (e : infiniteAdelicUnitaryGroup E s → ℂ)
+    {μ' : Measure (infiniteAdelicUnitaryGroup E s')} {e' : infiniteAdelicUnitaryGroup E s' → ℂ}
+    (hμ : μ' = μ.map (infiniteAdelicUnitaryGroup.negEquivOfEq hs))
+    (he : e' = e ∘ (infiniteAdelicUnitaryGroup.negEquivOfEq hs).symm) :
+    (V.formsOfType μ e).toSubmodule ≃ₗ[ℂ] (W'.formsOfType μ' e').toSubmodule := by
+  subst hs hμ he
+  exact formsOfTypeNegEquiv
+    (fun g ↦ adelicUnitaryGroup.negEquivOfEq_rfl (E := E) (s := s) ▸ hW g) μ e
+
+/-- The form `F⁻` takes at `g⁻` the value of `F` at `g`. -/
+@[simp]
+theorem formsOfTypeNegEquivOfEq_apply (hs : s' = -s)
+    (hW : ∀ g, adelicUnitaryGroup.negEquivOfEq hs g ∈ W'.rationalPoints ↔ g ∈ V.rationalPoints)
+    (μ : Measure (infiniteAdelicUnitaryGroup E s)) (e : infiniteAdelicUnitaryGroup E s → ℂ)
+    {μ' : Measure (infiniteAdelicUnitaryGroup E s')} {e' : infiniteAdelicUnitaryGroup E s' → ℂ}
+    (hμ : μ' = μ.map (infiniteAdelicUnitaryGroup.negEquivOfEq hs))
+    (he : e' = e ∘ (infiniteAdelicUnitaryGroup.negEquivOfEq hs).symm)
+    (F : (V.formsOfType μ e).toSubmodule) (g : adelicUnitaryGroup E s) :
+    (formsOfTypeNegEquivOfEq hs hW μ e hμ he F).val (adelicUnitaryGroup.negEquivOfEq hs g) =
+      F.val g := by
+  subst hs hμ he
+  change (formsOfTypeNegEquiv _ μ e F).val (adelicUnitaryGroup.negEquiv E s g) = F.val g
+  rw [coe_formsOfTypeNegEquiv, BoundedAutomorphicFunction.coe_negEquiv, Function.comp_apply,
+    ContinuousMulEquiv.symm_apply_apply]
+
+end FormsOfTypeOfEq
 
 end FramedHermitianSpace
 
