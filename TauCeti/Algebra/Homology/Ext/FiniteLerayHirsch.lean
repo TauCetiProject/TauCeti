@@ -24,17 +24,17 @@ if `lerayHirsch Φ θ N` is bijective and `TotalExt N L` is finite.
 
 Using the exact triangle on `TotalExt` (`TotalExt.exact_triangle`), we establish, for the
 bijectivity of `lerayHirsch` and for `IsFiniteLerayHirsch`, two-out-of-three closure on short exact
-sequences (hence `ObjectProperty.IsClosedClass`), invariance under
-`TotalExt`-equivalences, and stability under retracts compatible with `lerayHirsch`.
+sequences (hence `ObjectProperty.IsClosedClass`) and invariance under `TotalExt`-equivalences. For
+`IsFiniteLerayHirsch` we also prove stability under retracts compatible with `lerayHirsch`.
 
 ## Main results
 
 * `CategoryTheory.Abelian.TotalExt.lerayHirsch`, `lerayHirsch_of`, `lerayHirsch_comp`,
   `lerayHirsch_comp_mk₀`, `lerayHirsch_comp_extClass`: the Leray–Hirsch map and its naturality
   under `TotalExt.comp`, degree-`0` morphisms, and connecting extension classes.
-* `CategoryTheory.Abelian.TotalExt.bijective_lerayHirsch_of_shortExact_left`,
-  `bijective_lerayHirsch_of_shortExact_mid`, `bijective_lerayHirsch_of_shortExact_right`,
-  `isClosedClass_bijective_lerayHirsch` and `bijective_lerayHirsch_iff_of_bijective`:
+* `CategoryTheory.Abelian.TotalExt.lerayHirsch_bijective_of_shortExact_left`,
+  `lerayHirsch_bijective_of_shortExact_mid`, `lerayHirsch_bijective_of_shortExact_right`,
+  `isClosedClass_lerayHirsch_bijective` and `lerayHirsch_bijective_iff_of_bijective`:
   two-out-of-three, closed-class stability and invariance for the bijectivity of `lerayHirsch`
   alone, without finiteness, as needed when `θ` is indexed by an infinite basis.
 * `CategoryTheory.Abelian.TotalExt.IsFiniteLerayHirsch`, `isFiniteLerayHirsch_iff`: bijectivity of
@@ -59,7 +59,7 @@ Adapted and generalized from `grh-lean` (https://github.com/lsernau/grh-lean at 
 `New.Variety.ComparedTheory.isFiniteLerayHirsch_of_shortExact`,
 `New.Variety.ComparedTheory.isFiniteLerayHirsch_iff_of_isCohomEquiv`,
 `New.Variety.ComparedTheory.isFiniteLerayHirsch_of_retract`). The closure of bijectivity alone
-(`isClosedClass_bijective_lerayHirsch`) corresponds to
+(`isClosedClass_lerayHirsch_bijective`) corresponds to
 `New.Variety.isClosedClass_isLerayHirschBasis` in `src/Lib/Cohomology/LerayHirsch.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0, descended from `grh-lean`).
 -/
@@ -120,9 +120,23 @@ theorem lerayHirsch_comp_extClass {S : ShortComplex C} (hS : S.ShortExact) :
         (lerayHirsch Φ θ S.X₁) :=
   AddMonoidHom.ext fun w ↦ by rw [← map_of_extClass Φ hS]; exact lerayHirsch_comp Φ θ _ w
 
+/-- Two-out-of-three for a map of exact triangles of additive groups: if the vertical maps are
+bijective at two vertices, they are bijective at the third. This is the five lemma applied to
+`A₁ → A₂ → A₃ → A₁ → A₂`. -/
+private lemma bijective_of_exact_triangle {A₁ A₂ A₃ B₁ B₂ B₃ : Type*} [AddCommGroup A₁]
+    [AddCommGroup A₂] [AddCommGroup A₃] [AddCommGroup B₁] [AddCommGroup B₂] [AddCommGroup B₃]
+    {f : A₁ →+ A₂} {g : A₂ →+ A₃} {h : A₃ →+ A₁} {f' : B₁ →+ B₂} {g' : B₂ →+ B₃}
+    {h' : B₃ →+ B₁} (hfg : Function.Exact f g) (hgh : Function.Exact g h)
+    (hhf : Function.Exact h f) (hfg' : Function.Exact f' g') (hgh' : Function.Exact g' h')
+    (hhf' : Function.Exact h' f') {i₁ : A₁ →+ B₁} {i₂ : A₂ →+ B₂} {i₃ : A₃ →+ B₃}
+    (hf : f'.comp i₁ = i₂.comp f) (hg : g'.comp i₂ = i₃.comp g) (hh : h'.comp i₃ = i₁.comp h)
+    (h₁ : Function.Bijective i₁) (h₂ : Function.Bijective i₂) : Function.Bijective i₃ :=
+  AddMonoidHom.bijective_of_surjective_of_bijective_of_bijective_of_injective f g h f f' g' h' f'
+    i₁ i₂ i₃ i₁ i₂ hf hg hh hf hfg hgh hhf hfg' hgh' hhf' h₁.2 h₂ h₁ h₂.1
+
 /-- Two-out-of-three on a short exact sequence: if `lerayHirsch Φ θ` is bijective at `X₂` and `X₃`,
 it is bijective at `X₁`. -/
-theorem bijective_lerayHirsch_of_shortExact_left {S : ShortComplex C} (hS : S.ShortExact)
+theorem lerayHirsch_bijective_of_shortExact_left {S : ShortComplex C} (hS : S.ShortExact)
     (h₂ : Function.Bijective (lerayHirsch Φ θ S.X₂))
     (h₃ : Function.Bijective (lerayHirsch Φ θ S.X₃)) :
     Function.Bijective (lerayHirsch Φ θ S.X₁) := by
@@ -130,29 +144,14 @@ theorem bijective_lerayHirsch_of_shortExact_left {S : ShortComplex C} (hS : S.Sh
   obtain ⟨e₁', e₂', e₃'⟩ := TotalExt.exact_triangle (hS.map_of_exact Φ) F
   dsimp only [ShortComplex.map_X₁, ShortComplex.map_X₂, ShortComplex.map_X₃,
     ShortComplex.map_f, ShortComplex.map_g] at e₁' e₂' e₃'
-  exact AddMonoidHom.bijective_of_surjective_of_bijective_of_bijective_of_injective
-    (f₁ := DirectSum.map fun _ : I ↦ TotalExt.comp (TotalExt.mk₀ S.g))
-    (f₂ := DirectSum.map fun _ : I ↦ TotalExt.comp (TotalExt.mk₀ S.f))
-    (f₃ := DirectSum.map fun _ : I ↦ TotalExt.comp (DirectSum.of _ 1 hS.extClass))
-    (f₄ := DirectSum.map fun _ : I ↦ TotalExt.comp (TotalExt.mk₀ S.g))
-    (g₁ := TotalExt.comp (TotalExt.mk₀ (Φ.map S.g)))
-    (g₂ := TotalExt.comp (TotalExt.mk₀ (Φ.map S.f)))
-    (g₃ := TotalExt.comp (DirectSum.of (Ext (S.map Φ).X₃ (S.map Φ).X₁) 1
-      (hS.map_of_exact Φ).extClass))
-    (g₄ := TotalExt.comp (TotalExt.mk₀ (Φ.map S.g)))
-    (i₁ := lerayHirsch Φ θ S.X₃) (i₂ := lerayHirsch Φ θ S.X₂) (i₃ := lerayHirsch Φ θ S.X₁)
-    (i₄ := lerayHirsch Φ θ S.X₃) (i₅ := lerayHirsch Φ θ S.X₂)
-    (hc₁ := (lerayHirsch_comp_mk₀ Φ θ S.g).symm) (hc₂ := (lerayHirsch_comp_mk₀ Φ θ S.f).symm)
-    (hc₃ := (lerayHirsch_comp_extClass Φ θ hS).symm)
-    (hc₄ := (lerayHirsch_comp_mk₀ Φ θ S.g).symm)
-    (hf₁ := DirectSum.exact_map_iff.mpr fun _ ↦ e₁)
-    (hf₂ := DirectSum.exact_map_iff.mpr fun _ ↦ e₂)
-    (hf₃ := DirectSum.exact_map_iff.mpr fun _ ↦ e₃) (hg₁ := e₁') (hg₂ := e₂') (hg₃ := e₃')
-    h₃.2 h₂ h₃ h₂.1
+  exact bijective_of_exact_triangle (DirectSum.exact_map_iff.mpr fun _ ↦ e₁)
+    (DirectSum.exact_map_iff.mpr fun _ ↦ e₂) (DirectSum.exact_map_iff.mpr fun _ ↦ e₃) e₁' e₂' e₃'
+    (lerayHirsch_comp_mk₀ Φ θ S.g).symm (lerayHirsch_comp_mk₀ Φ θ S.f).symm
+    (lerayHirsch_comp_extClass Φ θ hS).symm h₃ h₂
 
 /-- Two-out-of-three on a short exact sequence: if `lerayHirsch Φ θ` is bijective at `X₁` and `X₃`,
 it is bijective at `X₂`. -/
-theorem bijective_lerayHirsch_of_shortExact_mid {S : ShortComplex C} (hS : S.ShortExact)
+theorem lerayHirsch_bijective_of_shortExact_mid {S : ShortComplex C} (hS : S.ShortExact)
     (h₁ : Function.Bijective (lerayHirsch Φ θ S.X₁))
     (h₃ : Function.Bijective (lerayHirsch Φ θ S.X₃)) :
     Function.Bijective (lerayHirsch Φ θ S.X₂) := by
@@ -160,31 +159,14 @@ theorem bijective_lerayHirsch_of_shortExact_mid {S : ShortComplex C} (hS : S.Sho
   obtain ⟨e₁', e₂', e₃'⟩ := TotalExt.exact_triangle (hS.map_of_exact Φ) F
   dsimp only [ShortComplex.map_X₁, ShortComplex.map_X₂, ShortComplex.map_X₃,
     ShortComplex.map_f, ShortComplex.map_g] at e₁' e₂' e₃'
-  exact AddMonoidHom.bijective_of_surjective_of_bijective_of_bijective_of_injective
-    (f₁ := DirectSum.map fun _ : I ↦ TotalExt.comp (DirectSum.of _ 1 hS.extClass))
-    (f₂ := DirectSum.map fun _ : I ↦ TotalExt.comp (TotalExt.mk₀ S.g))
-    (f₃ := DirectSum.map fun _ : I ↦ TotalExt.comp (TotalExt.mk₀ S.f))
-    (f₄ := DirectSum.map fun _ : I ↦ TotalExt.comp (DirectSum.of _ 1 hS.extClass))
-    (g₁ := TotalExt.comp (DirectSum.of (Ext (S.map Φ).X₃ (S.map Φ).X₁) 1
-      (hS.map_of_exact Φ).extClass))
-    (g₂ := TotalExt.comp (TotalExt.mk₀ (Φ.map S.g)))
-    (g₃ := TotalExt.comp (TotalExt.mk₀ (Φ.map S.f)))
-    (g₄ := TotalExt.comp (DirectSum.of (Ext (S.map Φ).X₃ (S.map Φ).X₁) 1
-      (hS.map_of_exact Φ).extClass))
-    (i₁ := lerayHirsch Φ θ S.X₁) (i₂ := lerayHirsch Φ θ S.X₃) (i₃ := lerayHirsch Φ θ S.X₂)
-    (i₄ := lerayHirsch Φ θ S.X₁) (i₅ := lerayHirsch Φ θ S.X₃)
-    (hc₁ := (lerayHirsch_comp_extClass Φ θ hS).symm)
-    (hc₂ := (lerayHirsch_comp_mk₀ Φ θ S.g).symm)
-    (hc₃ := (lerayHirsch_comp_mk₀ Φ θ S.f).symm)
-    (hc₄ := (lerayHirsch_comp_extClass Φ θ hS).symm)
-    (hf₁ := DirectSum.exact_map_iff.mpr fun _ ↦ e₃)
-    (hf₂ := DirectSum.exact_map_iff.mpr fun _ ↦ e₁)
-    (hf₃ := DirectSum.exact_map_iff.mpr fun _ ↦ e₂) (hg₁ := e₃') (hg₂ := e₁') (hg₃ := e₂')
-    h₁.2 h₃ h₁ h₃.1
+  exact bijective_of_exact_triangle (DirectSum.exact_map_iff.mpr fun _ ↦ e₃)
+    (DirectSum.exact_map_iff.mpr fun _ ↦ e₁) (DirectSum.exact_map_iff.mpr fun _ ↦ e₂) e₃' e₁' e₂'
+    (lerayHirsch_comp_extClass Φ θ hS).symm (lerayHirsch_comp_mk₀ Φ θ S.g).symm
+    (lerayHirsch_comp_mk₀ Φ θ S.f).symm h₁ h₃
 
 /-- Two-out-of-three on a short exact sequence: if `lerayHirsch Φ θ` is bijective at `X₁` and `X₂`,
 it is bijective at `X₃`. -/
-theorem bijective_lerayHirsch_of_shortExact_right {S : ShortComplex C} (hS : S.ShortExact)
+theorem lerayHirsch_bijective_of_shortExact_right {S : ShortComplex C} (hS : S.ShortExact)
     (h₁ : Function.Bijective (lerayHirsch Φ θ S.X₁))
     (h₂ : Function.Bijective (lerayHirsch Φ θ S.X₂)) :
     Function.Bijective (lerayHirsch Φ θ S.X₃) := by
@@ -192,42 +174,27 @@ theorem bijective_lerayHirsch_of_shortExact_right {S : ShortComplex C} (hS : S.S
   obtain ⟨e₁', e₂', e₃'⟩ := TotalExt.exact_triangle (hS.map_of_exact Φ) F
   dsimp only [ShortComplex.map_X₁, ShortComplex.map_X₂, ShortComplex.map_X₃,
     ShortComplex.map_f, ShortComplex.map_g] at e₁' e₂' e₃'
-  exact AddMonoidHom.bijective_of_surjective_of_bijective_of_bijective_of_injective
-    (f₁ := DirectSum.map fun _ : I ↦ TotalExt.comp (TotalExt.mk₀ S.f))
-    (f₂ := DirectSum.map fun _ : I ↦ TotalExt.comp (DirectSum.of _ 1 hS.extClass))
-    (f₃ := DirectSum.map fun _ : I ↦ TotalExt.comp (TotalExt.mk₀ S.g))
-    (f₄ := DirectSum.map fun _ : I ↦ TotalExt.comp (TotalExt.mk₀ S.f))
-    (g₁ := TotalExt.comp (TotalExt.mk₀ (Φ.map S.f)))
-    (g₂ := TotalExt.comp (DirectSum.of (Ext (S.map Φ).X₃ (S.map Φ).X₁) 1
-      (hS.map_of_exact Φ).extClass))
-    (g₃ := TotalExt.comp (TotalExt.mk₀ (Φ.map S.g)))
-    (g₄ := TotalExt.comp (TotalExt.mk₀ (Φ.map S.f)))
-    (i₁ := lerayHirsch Φ θ S.X₂) (i₂ := lerayHirsch Φ θ S.X₁) (i₃ := lerayHirsch Φ θ S.X₃)
-    (i₄ := lerayHirsch Φ θ S.X₂) (i₅ := lerayHirsch Φ θ S.X₁)
-    (hc₁ := (lerayHirsch_comp_mk₀ Φ θ S.f).symm)
-    (hc₂ := (lerayHirsch_comp_extClass Φ θ hS).symm)
-    (hc₃ := (lerayHirsch_comp_mk₀ Φ θ S.g).symm) (hc₄ := (lerayHirsch_comp_mk₀ Φ θ S.f).symm)
-    (hf₁ := DirectSum.exact_map_iff.mpr fun _ ↦ e₂)
-    (hf₂ := DirectSum.exact_map_iff.mpr fun _ ↦ e₃)
-    (hf₃ := DirectSum.exact_map_iff.mpr fun _ ↦ e₁) (hg₁ := e₂') (hg₂ := e₃') (hg₃ := e₁')
-    h₂.2 h₁ h₂ h₁.1
+  exact bijective_of_exact_triangle (DirectSum.exact_map_iff.mpr fun _ ↦ e₂)
+    (DirectSum.exact_map_iff.mpr fun _ ↦ e₃) (DirectSum.exact_map_iff.mpr fun _ ↦ e₁) e₂' e₃' e₁'
+    (lerayHirsch_comp_mk₀ Φ θ S.f).symm (lerayHirsch_comp_extClass Φ θ hS).symm
+    (lerayHirsch_comp_mk₀ Φ θ S.g).symm h₂ h₁
 
 /-- The objects at which `lerayHirsch Φ θ` is bijective form a closed class. Unlike
 `isClosedClass_isFiniteLerayHirsch`, this asks for no finiteness, so it applies to classes `θ`
 indexed by an infinite basis. -/
-instance isClosedClass_bijective_lerayHirsch :
+instance isClosedClass_lerayHirsch_bijective :
     ObjectProperty.IsClosedClass fun N ↦ Function.Bijective (lerayHirsch Φ θ N) where
   prop_of_isZero {X} hX := by
     have := TotalExt.subsingleton_of_isZero_left (Y := L) hX
     have := TotalExt.subsingleton_of_isZero_left (Y := F) (Φ.map_isZero hX)
     exact ⟨Function.injective_of_subsingleton _, fun _ ↦ ⟨0, Subsingleton.elim _ _⟩⟩
   prop_X₂_iff_prop_X₃ hS h₁ :=
-    ⟨bijective_lerayHirsch_of_shortExact_right Φ θ hS h₁,
-      bijective_lerayHirsch_of_shortExact_mid Φ θ hS h₁⟩
+    ⟨lerayHirsch_bijective_of_shortExact_right Φ θ hS h₁,
+      lerayHirsch_bijective_of_shortExact_mid Φ θ hS h₁⟩
 
 /-- Invariance of the bijectivity of `lerayHirsch Φ θ` under a class `u : TotalExt N' N` inducing
 bijections on `TotalExt (-, L)` and `TotalExt (Φ -, F)`. -/
-theorem bijective_lerayHirsch_iff_of_bijective {N N' : C} (u : TotalExt.{w} N' N)
+theorem lerayHirsch_bijective_iff_of_bijective {N N' : C} (u : TotalExt.{w} N' N)
     (huL : Function.Bijective (TotalExt.comp (Z := L) u))
     (huF : Function.Bijective (TotalExt.comp (Z := F) (TotalExt.map Φ u))) :
     Function.Bijective (lerayHirsch Φ θ N) ↔ Function.Bijective (lerayHirsch Φ θ N') := by
@@ -257,7 +224,7 @@ theorem isFiniteLerayHirsch_of_shortExact_left {S : ShortComplex C} (hS : S.Shor
     IsFiniteLerayHirsch Φ θ S.X₁ :=
   have := h₂.2
   have := h₃.2
-  ⟨bijective_lerayHirsch_of_shortExact_left Φ θ hS h₂.1 h₃.1,
+  ⟨lerayHirsch_bijective_of_shortExact_left Φ θ hS h₂.1 h₃.1,
     (TotalExt.exact_triangle hS L).2.1.finite⟩
 
 /-- Two-out-of-three on a short exact sequence: if `IsFiniteLerayHirsch` holds for `X₁` and `X₃`,
@@ -267,7 +234,7 @@ theorem isFiniteLerayHirsch_of_shortExact_mid {S : ShortComplex C} (hS : S.Short
     IsFiniteLerayHirsch Φ θ S.X₂ :=
   have := h₁.2
   have := h₃.2
-  ⟨bijective_lerayHirsch_of_shortExact_mid Φ θ hS h₁.1 h₃.1,
+  ⟨lerayHirsch_bijective_of_shortExact_mid Φ θ hS h₁.1 h₃.1,
     (TotalExt.exact_triangle hS L).1.finite⟩
 
 /-- Two-out-of-three on a short exact sequence: if `IsFiniteLerayHirsch` holds for `X₁` and `X₂`,
@@ -277,7 +244,7 @@ theorem isFiniteLerayHirsch_of_shortExact_right {S : ShortComplex C} (hS : S.Sho
     IsFiniteLerayHirsch Φ θ S.X₃ :=
   have := h₁.2
   have := h₂.2
-  ⟨bijective_lerayHirsch_of_shortExact_right Φ θ hS h₁.1 h₂.1,
+  ⟨lerayHirsch_bijective_of_shortExact_right Φ θ hS h₁.1 h₂.1,
     (TotalExt.exact_triangle hS L).2.2.finite⟩
 
 /-- The objects satisfying `IsFiniteLerayHirsch Φ θ` form a closed class. -/
@@ -298,7 +265,7 @@ theorem isFiniteLerayHirsch_iff_of_bijective {N N' : C} (u : TotalExt.{w} N' N)
     (huF : Function.Bijective (TotalExt.comp (Z := F) (TotalExt.map Φ u))) :
     IsFiniteLerayHirsch Φ θ N ↔ IsFiniteLerayHirsch Φ θ N' := by
   rw [isFiniteLerayHirsch_iff, isFiniteLerayHirsch_iff,
-    bijective_lerayHirsch_iff_of_bijective Φ θ u huL huF]
+    lerayHirsch_bijective_iff_of_bijective Φ θ u huL huF]
   exact and_congr_right fun _ ↦ (Equiv.ofBijective _ huL).finite_iff
 
 /-- Stability of `IsFiniteLerayHirsch` under finite-sum retractions on `TotalExt`: if the identity
