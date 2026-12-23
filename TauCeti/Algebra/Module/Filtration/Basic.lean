@@ -8,8 +8,13 @@ module
 public import Mathlib.Algebra.Module.Submodule.Range
 public import Mathlib.LinearAlgebra.Span.Defs
 public import Mathlib.Algebra.Order.Group.Int
+public import Mathlib.Data.Int.Interval
 public import Mathlib.Order.Directed
+public import Mathlib.RingTheory.Artinian.Defs
+public import Mathlib.RingTheory.Noetherian.Defs
 public import TauCeti.LinearAlgebra.Quotient.Subquotient
+
+import Mathlib.Order.OrderIsoNat
 
 /-!
 # Graded pieces and strict maps of filtered modules
@@ -22,7 +27,10 @@ Deligne and Saito.
   `Submodule.Subquotient (F p) (F (p - 1))`. The map `Submodule.Subquotient.map u h h'`
   sends this graded piece to `gr^G_q N` when `u` sends `F_p M` into `G_q N` and `F_{p-1} M`
   into `G_{q-1} N`. For a filtered linear map `u`, `TauCeti.GradedPiece.map u hu p` gives
-  the map `gr^F_p M → gr^G_p N` at each index `p`.
+  the map `gr^F_p M → gr^G_p N` at each index `p`. In a module of finite length only finitely many
+  graded pieces are nonzero (`TauCeti.finite_setOf_nontrivial_gradedPiece`), and if `F a = 0` and
+  `F b = M`, those outside the degrees `a < p ≤ b` vanish
+  (`TauCeti.subsingleton_gradedPiece_of_notMem_Ioc`).
 * `LinearMap.IsStrict u F G` says that a linear map `u : M → N` is *strict*:
   `u (F_p M) = u M ∩ G_p N` for every `p`. This is the image condition of Deligne
   (*Théorie de Hodge II*, §1.1.5) and Saito (*Modules de Hodge polarisables*, §1.1), used in
@@ -113,6 +121,14 @@ theorem GradedPiece.map_pow {u : M →ₗ[R] M} (hu : ∀ p, F p ≤ (F p).comap
     simp only [pow_succ, Module.End.mul_eq_comp]
     rw [GradedPiece.map_comp u hu _ fun p ↦ (F p).le_comap_pow_of_le_comap (hu p) n, ih]
 
+/-- A nilpotent filtered endomorphism induces nilpotent endomorphisms of the graded pieces. -/
+theorem GradedPiece.isNilpotent_map {u : M →ₗ[R] M} (h : IsNilpotent u)
+    (hu : ∀ p, F p ≤ (F p).comap u) (p : ℤ) : IsNilpotent (GradedPiece.map u hu p) := by
+  obtain ⟨n, hn⟩ := h
+  refine ⟨n, ?_⟩
+  rw [← GradedPiece.map_pow hu n]
+  simp only [hn, GradedPiece.map_zero]
+
 /-- Two filtered linear maps induce the same map on the graded piece `gr^F_p M` when their
 difference sends `F_p M` into `G_{p-1} N`. -/
 theorem GradedPiece.map_eq_of_sub_mem {u v : M →ₗ[R] N} (hu : ∀ p, F p ≤ (G p).comap u)
@@ -128,6 +144,30 @@ to zero. -/
 theorem GradedPiece.map_comp_self_eq_zero {u : M →ₗ[R] M} (hu : ∀ p, F p ≤ (F p).comap u)
     (h : u ∘ₗ u = 0) (p : ℤ) : GradedPiece.map u hu p ∘ₗ GradedPiece.map u hu p = 0 :=
   GradedPiece.map_comp_eq_zero hu hu h p
+
+/-- An increasing `ℤ`-indexed filtration of a module of finite length has only finitely many nonzero
+graded pieces. -/
+theorem finite_setOf_nontrivial_gradedPiece [IsNoetherian R M] [IsArtinian R M] (hF : Monotone F) :
+    {p | Nontrivial (GradedPiece F p)}.Finite := by
+  -- `F` is strictly increasing on this set, whose order is therefore well-founded both ways.
+  have hmono : StrictMonoOn F {p | Nontrivial (GradedPiece F p)} := fun p _ r hr hpr ↦ by
+    refine (hF (Int.le_sub_one_of_lt hpr)).trans_lt (lt_of_le_not_ge (hF (by omega)) fun h ↦ ?_)
+    rw [Set.mem_ofPred_eq, Submodule.Quotient.nontrivial_iff, Ne,
+      Submodule.comap_subtype_eq_top] at hr
+    exact hr h
+  have := hmono.strictMono.wellFoundedLT
+  have := hmono.strictMono.wellFoundedGT
+  exact Finite.of_wellFoundedLT_of_wellFoundedGT _
+
+/-- For an increasing `ℤ`-indexed filtration running from `F a = 0` to `F b = M`, the graded pieces
+outside the degrees `a < p ≤ b` are zero. -/
+theorem subsingleton_gradedPiece_of_notMem_Ioc (hF : Monotone F) {a b p : ℤ} (ha : F a = ⊥)
+    (hb : F b = ⊤) (hp : p ∉ Finset.Ioc a b) : Subsingleton (GradedPiece F p) := by
+  rw [Submodule.Quotient.subsingleton_iff, Submodule.comap_subtype_eq_top]
+  rw [Finset.mem_Ioc, not_and_or, not_lt, not_le] at hp
+  rcases hp with hp | hp
+  · exact (hF hp).trans (ha.trans_le bot_le)
+  · exact le_top.trans (hb.ge.trans (hF (by omega)))
 
 end TauCeti
 

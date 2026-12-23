@@ -8,7 +8,6 @@ module
 public import Mathlib.Data.Finsupp.Multiset
 public import TauCeti.NumberTheory.WeilNumber.GradedPure
 
-import TauCeti.Algebra.Module.Filtration.Finrank
 import TauCeti.Data.Finsupp.Multiset
 import TauCeti.Data.Finsupp.RowSymmetric
 
@@ -40,9 +39,9 @@ differ the column margin is larger.
 
 ## Main results
 
-* `TauCeti.mapDomain_fst_weightArray`, `TauCeti.mapDomain_snd_weightArray`,
+* `TauCeti.mapDomain_fst_weightArray_apply`, `TauCeti.mapDomain_snd_weightArray_apply`,
   `TauCeti.degree_weightArray`: the margins and the total sum. For a filtration that need not start
-  at `0` or end at `V`, `TauCeti.mapDomain_snd_weightArray_le` bounds the column margin by the
+  at `0` or end at `V`, `TauCeti.mapDomain_snd_weightArray_apply_le` bounds the column margin by the
   weight multiplicities of `φ`.
 * `TauCeti.weightArray_add_eq_sub`: under purity, the rows are symmetric about the diagonal.
 * `TauCeti.support_weightArray_subset_diagonal_iff`: under purity, the array is supported on the
@@ -99,14 +98,14 @@ theorem weightArray_apply (i k : ℤ) :
 
 /-- The row margin of the weight array at `i` is the dimension of the graded piece of degree `i`. -/
 @[simp]
-theorem mapDomain_fst_weightArray (i : ℤ) :
+theorem mapDomain_fst_weightArray_apply (i : ℤ) :
     (weightArray q hFil hφ).mapDomain Prod.fst i = finrank K (GradedPiece Fil i) := by
-  rw [weightArray, Finsupp.mapDomain_fst_uncurry, Finsupp.ofSupportFinite_coe,
+  rw [weightArray, Finsupp.mapDomain_fst_uncurry_apply, Finsupp.ofSupportFinite_coe,
     ← Finsupp.card_toMultiset_eq_degree, Multiset.toFinsupp_toMultiset, card_weightMultiset]
 
 /-- The column margin of the weight array at `k` is the multiplicity of the weight `k` in `φ`, for a
 filtration that runs from `0` to `V`. -/
-theorem mapDomain_snd_weightArray {a b : ℤ} (ha : Fil a = ⊥) (hb : Fil b = ⊤) (k : ℤ) :
+theorem mapDomain_snd_weightArray_apply {a b : ℤ} (ha : Fil a = ⊥) (hb : Fil b = ⊤) (k : ℤ) :
     (weightArray q hFil hφ).mapDomain Prod.snd k = (weightMultiset q φ).count k := by
   rw [weightArray, Finsupp.mapDomain_snd_uncurry,
     weightMultiset_eq_sum_weightMultiset_gradedPiece_map hFil hφ ha hb, ← Multiset.toFinsupp_apply,
@@ -119,7 +118,7 @@ theorem mapDomain_snd_weightArray {a b : ℤ} (ha : Fil a = ⊥) (hb : Fil b = �
 /-- The column margin of the weight array at `k` is at most the multiplicity of the weight `k` in
 `φ`, for any increasing filtration: it leaves out the weights on the subspaces below the filtration
 and on the quotients above it. -/
-theorem mapDomain_snd_weightArray_le (k : ℤ) :
+theorem mapDomain_snd_weightArray_apply_le (k : ℤ) :
     (weightArray q hFil hφ).mapDomain Prod.snd k ≤ (weightMultiset q φ).count k := by
   rw [weightArray, Finsupp.mapDomain_snd_uncurry, Finsupp.sum]
   have h (s : Finset ℤ) :=
@@ -132,7 +131,7 @@ theorem mapDomain_snd_weightArray_le (k : ℤ) :
 theorem degree_weightArray {a b : ℤ} (ha : Fil a = ⊥) (hb : Fil b = ⊤) :
     (weightArray q hFil hφ).degree = finrank K V := by
   have h : (weightArray q hFil hφ).mapDomain Prod.snd = Multiset.toFinsupp (weightMultiset q φ) :=
-    Finsupp.ext (mapDomain_snd_weightArray hFil hφ ha hb)
+    Finsupp.ext (mapDomain_snd_weightArray_apply hFil hφ ha hb)
   rw [← Finsupp.degree_mapDomain Prod.snd, h, ← Finsupp.card_toMultiset_eq_degree,
     Multiset.toFinsupp_toMultiset, card_weightMultiset]
 
@@ -184,7 +183,7 @@ theorem forall_gradedPiece_map_eq_zero_iff_forall_finrank_eq (hFil : Monotone Fi
   rw [← support_weightArray_subset_diagonal_iff hFil hnil h,
     ← Finsupp.mapDomain_fst_eq_mapDomain_snd_iff (weightArray_add_eq_sub hFil hnil h),
     Finsupp.ext_iff]
-  simp only [mapDomain_fst_weightArray, mapDomain_snd_weightArray hFil hφ ha hb]
+  simp only [mapDomain_fst_weightArray_apply, mapDomain_snd_weightArray_apply hFil hφ ha hb]
 
 /-- **Property A for the weights of a filtered endomorphism.** Let `φ` and `N` preserve an
 increasing filtration, with `φ` pure of weight `i` on the graded pieces of the monodromy filtration
@@ -202,8 +201,8 @@ theorem forall_gradedPiece_map_eq_zero_or_exists_finrank_lt (hFil : Monotone Fil
   rw [← support_weightArray_subset_diagonal_iff hFil hnil h]
   refine (Finsupp.support_subset_diagonal_or_exists_mapDomain_fst_lt_mapDomain_snd
     (weightArray_add_eq_sub hFil hnil h)).imp_right fun ⟨j, hj, hlt⟩ ↦ ?_
-  simp only [mapDomain_fst_weightArray] at hj hlt
-  have hle := mapDomain_snd_weightArray_le (q := q) hFil hφ
+  simp only [mapDomain_fst_weightArray_apply] at hj hlt
+  have hle := mapDomain_snd_weightArray_apply_le (q := q) hFil hφ
   -- The multiplicities in `φ` can exceed the column margin, so take the last index where they
   -- exceed the dimension of the graded piece.
   let S := (weightMultiset q φ).toFinset.filter fun i ↦

@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.WeilNumber.WeightArray
 public import TauCeti.RepresentationTheory.WeilDeligne.Pure
 public import TauCeti.RepresentationTheory.WeilDeligne.Subquotient
-import TauCeti.Algebra.Module.Filtration.Finrank
 import TauCeti.RepresentationTheory.WeilDeligne.Special
 
 /-!
@@ -30,6 +29,8 @@ is smaller than the multiplicity of the Frobenius weight `i₀`.
 
 ## Main results
 
+* `TauCeti.WeilDeligneParameter.IsPure.isGradedPure_gradedPiece_map`: purity of a graded piece, in
+  terms of the maps induced by `r(Φ)` and `N`.
 * `TauCeti.WeilDeligneParameter.weightArray_r_add_eq_sub`: the rows of the weight array of a
   geometric Frobenius lift are symmetric about the diagonal.
 * `TauCeti.WeilDeligneParameter.forall_gradedPiece_N_eq_zero_iff_forall_finrank_eq`: the monodromy
@@ -62,14 +63,24 @@ variable {E W V : Type*} [Field E] [Algebra ℚ E] [Group W] [TopologicalSpace W
   {Fil : ℤ → Submodule E V} {hr : ∀ w i, Fil i ≤ (Fil i).comap (D.r w)}
   {hN : ∀ i, Fil i ≤ (Fil i).comap D.N}
 
+/-- If a graded piece of a filtered parameter is pure of weight `w`, the map induced on it by a
+geometric Frobenius lift is pure of weight `w` on the graded pieces of the monodromy filtration of
+the map induced by `N`. -/
+theorem IsPure.isGradedPure_gradedPiece_map {i w : ℤ} (h : (D.gradedPiece Fil hr hN i).IsPure w)
+    {Φ : W} (hΦ : deg Φ = Multiplicative.ofAdd (-1)) :
+    IsGradedPure q w (End.monodromyFiltration (GradedPiece.map D.N hN i))
+      (GradedPiece.map (D.r Φ) (hr Φ) i) := by
+  rw [← gradedPiece_N D Fil hr hN i, ← gradedPiece_r_apply D Fil hr hN i Φ]
+  exact h.isGradedPure hΦ
+
 /-- If the graded pieces of a filtered parameter are pure of weight equal to their degree, the rows
 of the weight array of a geometric Frobenius lift are symmetric about the diagonal. -/
 theorem weightArray_r_add_eq_sub (hFil : Monotone Fil)
     (h : ∀ i, (D.gradedPiece Fil hr hN i).IsPure i) {Φ : W}
     (hΦ : deg Φ = Multiplicative.ofAdd (-1)) (i j : ℤ) :
     weightArray q hFil (hr Φ) (i, i + j) = weightArray q hFil (hr Φ) (i, i - j) :=
-  weightArray_add_eq_sub hFil (fun i ↦ by simpa using (D.gradedPiece Fil hr hN i).isNilpotent_N)
-    (fun i ↦ by simpa using (h i).isGradedPure hΦ) i j
+  weightArray_add_eq_sub hFil (GradedPiece.isNilpotent_map D.isNilpotent_N hN)
+    (fun i ↦ (h i).isGradedPure_gradedPiece_map hΦ) i j
 
 /-- **Equal weight patterns force the local monodromy to vanish.** Let the graded pieces of a
 filtration of `D` running from `0` to `V` be pure of weight equal to their degree, and let `Φ` be a
@@ -82,8 +93,8 @@ theorem forall_gradedPiece_N_eq_zero_iff_forall_finrank_eq (hFil : Monotone Fil)
       ∀ i, finrank E (GradedPiece Fil i) = (weightMultiset q (D.r Φ)).count i := by
   simp only [gradedPiece_N]
   exact forall_gradedPiece_map_eq_zero_iff_forall_finrank_eq hFil ha hb
-    (fun i ↦ by simpa using (D.gradedPiece Fil hr hN i).isNilpotent_N)
-    (fun i ↦ by simpa using (h i).isGradedPure hΦ)
+    (GradedPiece.isNilpotent_map D.isNilpotent_N hN)
+    (fun i ↦ (h i).isGradedPure_gradedPiece_map hΦ)
 
 /-- **Property A for a filtered parameter.** Let the graded pieces of an increasing filtration of
 `D` be pure of weight equal to their degree, and let `Φ` be a geometric Frobenius lift. Then either
@@ -98,8 +109,8 @@ theorem forall_gradedPiece_N_eq_zero_or_exists_finrank_lt (hFil : Monotone Fil)
         ∀ i, i₀ < i → finrank E (GradedPiece Fil i) = (weightMultiset q (D.r Φ)).count i := by
   simp only [gradedPiece_N]
   exact forall_gradedPiece_map_eq_zero_or_exists_finrank_lt hFil
-    (fun i ↦ by simpa using (D.gradedPiece Fil hr hN i).isNilpotent_N)
-    (fun i ↦ by simpa using (h i).isGradedPure hΦ)
+    (GradedPiece.isNilpotent_map D.isNilpotent_N hN)
+    (fun i ↦ (h i).isGradedPure_gradedPiece_map hΦ)
 
 /-- The special parameter `Sp(2)`, with the filtration that jumps from `0` to everything in degree
 `-1`, satisfies the hypotheses above: its graded pieces are pure of weight equal to their degree.

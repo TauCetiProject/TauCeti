@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Module.Filtration.Basic
 public import TauCeti.NumberTheory.WeilNumber.Mixed
 public import TauCeti.LinearAlgebra.End.MonodromyFiltration.Grading
-import TauCeti.Algebra.Module.Filtration.Finrank
 import TauCeti.LinearAlgebra.End.MonodromyFiltration.Primitive
 import TauCeti.LinearAlgebra.Prod
 
