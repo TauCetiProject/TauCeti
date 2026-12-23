@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Jumps
-import TauCeti.NumberTheory.Padics.AlgebraicClosure.Basic
+import TauCeti.NumberTheory.Padics.Cardinality
 
 /-!
 # The index of the decomposition group of a local datum
@@ -16,9 +16,11 @@ Let `K` be a field, `Ω` an algebraically closed normal extension of `K`, `A` a 
 `e : Ω →+* ℚ_ℓᵃˡᵍ` inducing `A`. Its map `j : D_A →* Gal(ℚ_ℓᵃˡᵍ/ℚ_ℓ)` has image the automorphisms
 fixing `e(K)` pointwise. For a fixed `ι : ℂ ≃+* ℚ_ℓᵃˡᵍ`, the cosets of this image correspond to
 the complex embeddings `ι⁻¹ ∘ g⁻¹ ∘ e|_K` of the local datum, so its index is their number and
-is at most `[K : ℚ]` for a number field `K`. Local data at places above distinct primes of `K`
-have disjoint sets of complex embeddings, since each such embedding `σ` induces, through
-`ι ∘ σ`, the prime below its place; so their indices add up to at most `[K : ℚ]`.
+is at most `[K : ℚ]` for a number field `K`; such an `ι` exists
+(`TauCeti.Padic.nonempty_ringEquiv_complex`), so the bound does not depend on it. Local data at
+places above distinct primes of `K` have disjoint sets of complex embeddings, since each such
+embedding `σ` induces, through `ι ∘ σ`, the prime below its place; so their indices add up to at
+most `[K : ℚ]`.
 
 ## Main results
 
@@ -29,7 +31,8 @@ have disjoint sets of complex embeddings, since each such embedding `σ` induces
 * `TauCeti.GaloisRep.PadicPlaceEmbedding.padicPrime_complexEmbedding`: every complex embedding of
   a local datum at a place above `v` induces `v`.
 * `TauCeti.GaloisRep.PadicPlaceEmbedding.quotientRangeToGalEquiv`: the cosets of the image of `j`
-  correspond to the complex embeddings of the local datum.
+  correspond to the complex embeddings of the local datum
+  (`TauCeti.GaloisRep.PadicPlaceEmbedding.coe_quotientRangeToGalEquiv_mk`).
 * `TauCeti.GaloisRep.PadicPlaceEmbedding.index_range_toGal`: the index of the image of `j` is the
   number of these complex embeddings.
 * `TauCeti.GaloisRep.PadicPlaceEmbedding.index_range_toGal_le_finrank`: it is at most `[K : ℚ]`.
@@ -116,9 +119,17 @@ noncomputable def quotientRangeToGalEquiv (L : PadicPlaceEmbedding ℓ A) (ι : 
   have h (g g' : PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ) :
       QuotientGroup.leftRel (L.toGal K).range g g' ↔
         Setoid.ker (L.complexEmbedding K ι) g⁻¹ g'⁻¹ := by
-    change _ ↔ L.complexEmbedding K ι g⁻¹ = L.complexEmbedding K ι g'⁻¹
-    rw [complexEmbedding_eq_iff_mul_inv_mem, QuotientGroup.leftRel_apply, inv_inv]
+    rw [Setoid.ker_def, complexEmbedding_eq_iff_mul_inv_mem, QuotientGroup.leftRel_apply, inv_inv]
   exact (Quotient.congr (Equiv.inv _) h).trans (Setoid.quotientKerEquivRange _)
+
+/-- The coset of `g` goes to the complex embedding at `g⁻¹`. -/
+@[simp]
+theorem coe_quotientRangeToGalEquiv_mk (L : PadicPlaceEmbedding ℓ A) (ι : ℂ ≃+* PadicAlgCl ℓ)
+    (g : PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ) :
+    (L.quotientRangeToGalEquiv K ι (QuotientGroup.mk g) : K →+* ℂ) =
+      L.complexEmbedding K ι g⁻¹ := by
+  unfold quotientRangeToGalEquiv
+  rfl
 
 /-- The index of the image of `j` is the number of distinct complex embeddings
 `ι⁻¹ ∘ g⁻¹ ∘ e|_K` of the local datum. -/
@@ -127,10 +138,10 @@ theorem index_range_toGal (L : PadicPlaceEmbedding ℓ A) (ι : ℂ ≃+* PadicA
   Nat.card_congr (L.quotientRangeToGalEquiv K ι)
 
 /-- For a number field `K`, the index of the image of `j` is at most `[K : ℚ]`. -/
-theorem index_range_toGal_le_finrank [NumberField K] (L : PadicPlaceEmbedding ℓ A)
-    (ι : ℂ ≃+* PadicAlgCl ℓ) :
+theorem index_range_toGal_le_finrank [NumberField K] (L : PadicPlaceEmbedding ℓ A) :
     (L.toGal K).range.index ≤ Module.finrank ℚ K := by
-  rw [L.index_range_toGal K ι, ← Embeddings.card K ℂ, ← Nat.card_eq_fintype_card]
+  obtain ⟨ι⟩ := TauCeti.Padic.nonempty_ringEquiv_complex ℓ (PadicAlgCl ℓ)
+  rw [L.index_range_toGal K ι.symm, ← Embeddings.card K ℂ, ← Nat.card_eq_fintype_card]
   exact Finite.card_subtype_le _
 
 /-- Let `K` be a number field and `L i` local data at places `A i` of `Ω` above distinct primes
@@ -138,10 +149,12 @@ theorem index_range_toGal_le_finrank [NumberField K] (L : PadicPlaceEmbedding �
 complex embeddings of distinct local data induce distinct primes, so they are distinct. -/
 theorem sum_index_range_toGal_le_finrank [NumberField K] {P : Type*} [Fintype P]
     {A : P → ValuationSubring Ω} (L : ∀ i, PadicPlaceEmbedding ℓ (A i))
-    {v : P → HeightOneSpectrum (𝓞 K)} (hv : Function.Injective v) (hA : ∀ i, (A i).LiesOver (v i))
-    (ι : ℂ ≃+* PadicAlgCl ℓ) :
+    {v : P → HeightOneSpectrum (𝓞 K)} (hv : Function.Injective v)
+    (hA : ∀ i, (A i).LiesOver (v i)) :
     ∑ i, ((L i).toGal K).range.index ≤ Module.finrank ℚ K := by
   classical
+  obtain ⟨ι'⟩ := TauCeti.Padic.nonempty_ringEquiv_complex ℓ (PadicAlgCl ℓ)
+  set ι := ι'.symm
   let R (i : P) : Finset (K →+* ℂ) :=
     Finset.univ.filter (· ∈ Set.range ((L i).complexEmbedding K ι))
   have hR (i : P) : ((L i).toGal K).range.index = (R i).card := by
