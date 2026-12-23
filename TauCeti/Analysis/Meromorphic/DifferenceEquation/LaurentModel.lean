@@ -542,19 +542,10 @@ theorem isIso_laurentModelComparison_of_span
   let L : Submodule 𝕜[T;T⁻¹] M.carrier := laurentModelSubmodule M r a
   have he : L = Submodule.span 𝕜[T;T⁻¹] (Set.range ⇑b) := h
   have hb : IsBaseChange K L.subtype := by rw [he]; exact b.isBaseChange_span
-  -- The underlying map of the comparison is the adjoint of the inclusion of L.
-  let f : K ⊗[𝕜[T;T⁻¹]] L →ₗ[K] M.carrier := (laurentModelComparison M r a).hom.f.hom
-  have hf : f = hb.equiv.toLinearMap := by
-    ext x
-    exact (laurentModelComparison_tmul M r a 1 x).trans (hb.equiv_tmul 1 x).symm
-  have : IsIso ((FrobeniusModuleCat.forget _).map (laurentModelComparison M r a)) := by
-    rw [FrobeniusModuleCat.forget_map]
-    apply (ConcreteCategory.isIso_iff_bijective _).mpr
-    -- A ModuleCat morphism acts by its underlying linear map, here the map f above.
-    change Function.Bijective f
-    rw [hf]
-    exact hb.equiv.bijective
-  exact isIso_of_reflects_iso _ (FrobeniusModuleCat.forget _)
+  unfold laurentModelComparison
+  exact (M.isIso_restrictToSubmoduleComparison_iff (ofLaurentPolynomial_comp_rescale q)
+    L (fun _ hv ↦ frobenius_mem_laurentModelSubmodule M r a hv)
+    (fun _ hv ↦ frobeniusEquiv_symm_mem_laurentModelSubmodule M r a hv)).mpr hb
 
 end Restricted
 
