@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.QuotientGroup.Defs
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.LinearAlgebra.Quotient.Basic
+public import Mathlib.LinearAlgebra.Isomorphisms
 public import Mathlib.RingTheory.Regular.IsSMulRegular
 
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
@@ -265,6 +266,26 @@ theorem quotientComapEquivOfSupEqTop_mk (f : M →ₗ[R] N) (W : Submodule R N)
     quotientComapEquivOfSupEqTop f W h (Submodule.Quotient.mk x) =
       Submodule.Quotient.mk (f x) :=
   (rfl)
+
+section QuotientRange
+
+variable {A M₁ M₂ : Type*} [Ring A] [AddCommGroup M₁] [Module A M₁]
+  [AddCommGroup M₂] [Module A M₂]
+
+/-- A specified submodule equal to the kernel can serve as the denominator of the first
+isomorphism equivalence. -/
+noncomputable def quotEquivRangeOfKerEq (f : M₁ →ₗ[A] M₂) (p : Submodule A M₁) (h : p = f.ker) :
+    (M₁ ⧸ p) ≃ₗ[A] f.range :=
+  (Submodule.quotEquivOfEq p f.ker h).trans f.quotKerEquivRange
+
+/-- The first isomorphism equivalence evaluates a quotient class through its representative. -/
+@[simp]
+theorem quotEquivRangeOfKerEq_apply_mk (f : M₁ →ₗ[A] M₂) (p : Submodule A M₁) (h : p = f.ker)
+    (x : M₁) : (f.quotEquivRangeOfKerEq p h (Submodule.Quotient.mk x) : M₂) = f x := by
+  rw [quotEquivRangeOfKerEq, LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk,
+    LinearMap.quotKerEquivRange_apply_mk]
+
+end QuotientRange
 
 end LinearMap
 

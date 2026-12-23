@@ -8,6 +8,9 @@ module
 public import Mathlib.Algebra.Group.Subgroup.Actions
 public import Mathlib.Topology.Algebra.ConstMulAction
 public import Mathlib.Topology.Covering.Basic
+public import Mathlib.Topology.Covering.Quotient
+public import Mathlib.Topology.Homotopy.Lifting
+public import TauCeti.Topology.IsLocalHomeomorph.Basic
 
 /-!
 # Lifts between subgroup orbit coverings
@@ -51,3 +54,44 @@ theorem mem_iff_quotient_smul_eq (Γ : Subgroup G)
     exact (eq_of_smul_eq_smul (congrFun he) : a = b.val).symm ▸ b.property
 
 end Subgroup
+
+
+namespace IsQuotientCoveringMap
+
+open Filter Function Topology unitInterval
+
+variable {E B G : Type*} [TopologicalSpace E] [TopologicalSpace B] [Group G] [MulAction G E]
+  {p : E → B} (hp : IsQuotientCoveringMap p G)
+
+local notation "liftPath(" hp ", " γ ", " τ ")" =>
+  (IsCoveringMap.liftPath (IsQuotientCoveringMap.isCoveringMap _ _ hp)
+    (Path.toContinuousMap γ) (Subtype.val τ)
+    (Eq.trans (Path.source γ) (Eq.symm (Subtype.property τ))))
+
+/-- The inverse chart composed with the projection is locally the identity on its target. -/
+theorem localInverseAt_comp_projection_eventuallyEq {e z : E}
+    (hz : z ∈ (hp.isLocalHomeomorph.localInverseAt e).target) :
+    hp.isLocalHomeomorph.localInverseAt e ∘ p =ᶠ[𝓝 z] id := by
+  filter_upwards [(hp.isLocalHomeomorph.localInverseAt e).eventually_right_inverse hz]
+    with y hy
+  simpa only [Function.comp_apply, id_eq, hp.isLocalHomeomorph.localInverseAt_symm] using hy
+
+/-- Near a path parameter, the inverse chart through the lifted point recovers the lifted path. -/
+theorem localInverseAt_comp_path_eventuallyEq_liftPath
+    {x y : B} (γ : Path x y)
+    (τ : p ⁻¹' {x}) (t : I) :
+    (hp.isLocalHomeomorph.localInverseAt
+        (liftPath(hp, γ, τ) t)) ∘ γ =ᶠ[𝓝 t]
+      liftPath(hp, γ, τ) := by
+  have hinv := hp.localInverseAt_comp_projection_eventuallyEq
+    (e := liftPath(hp, γ, τ) t) hp.isLocalHomeomorph.self_mem_localInverseAt_target
+  have hpath := hinv.comp_tendsto
+    (liftPath(hp, γ, τ)).continuous.continuousAt
+  filter_upwards [hpath] with u hu
+  simp only [Function.comp_apply, id_eq] at hu ⊢
+  have hpoint : p (liftPath(hp, γ, τ) u) = γ u :=
+    congrFun (hp.isCoveringMap.liftPath_lifts
+      γ.toContinuousMap τ (γ.source.trans τ.property.symm)) u
+  rwa [← hpoint]
+
+end IsQuotientCoveringMap

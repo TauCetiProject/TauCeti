@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Elliptic.Gamma.Zero
+public import TauCeti.Analysis.Complex.Fuchsian.ProperAction
+public import Mathlib.Topology.Covering.Quotient
 
 /-!
 # The elliptic points of `Γ(N)`
@@ -29,7 +31,7 @@ the counts `ε₂` and `ε₃` of the dimension formulas for `Γ(N)`.
 
 public section
 
-open Matrix.SpecialLinearGroup MulAction UpperHalfPlane CongruenceSubgroup ModularGroup
+open MulAction UpperHalfPlane CongruenceSubgroup
 open scoped MatrixGroups
 
 namespace TauCeti
@@ -45,9 +47,7 @@ theorem card_orderTwoElliptic_Gamma :
   · subst hN
     rw [Gamma_one_top, ← Gamma0_one_top, card_orderTwoElliptic_Gamma0, Nat.card_eq_fintype_card]
     decide
-  · -- the lower-left entry of `S = !![0, -1; 1, 0]` is `1`
-    refine (Gamma N).card_orderTwoElliptic_map_eq_zero fun _ h ↦ hN (Nat.dvd_one.mp ?_)
-    exact_mod_cast (by simpa [coe_S] using dvd_apply_one_zero_of_conj_mem_Gamma h : (N : ℤ) ∣ 1)
+  · exact (Gamma N).card_orderTwoElliptic_map_eq_zero (conj_S_notMem_Gamma hN)
 
 /-- **The count `ε₃(Γ(N))`**: `Γ(N)` has one elliptic point of order three at level `1`, and none
 at any other level. -/
@@ -58,9 +58,36 @@ theorem card_orderThreeElliptic_Gamma :
   · subst hN
     rw [Gamma_one_top, ← Gamma0_one_top, card_orderThreeElliptic_Gamma0, Nat.card_eq_fintype_card]
     decide
-  · -- the lower-left entry of `T⁻¹ S = !![-1, -1; 1, 0]` is `1`
-    refine (Gamma N).card_orderThreeElliptic_map_eq_zero fun _ h ↦ hN (Nat.dvd_one.mp ?_)
-    exact_mod_cast (by simpa [coe_mul, coe_T_inv, coe_S, Matrix.mul_fin_two] using
-      dvd_apply_one_zero_of_conj_mem_Gamma h : (N : ℤ) ∣ 1)
+  · exact (Gamma N).card_orderThreeElliptic_map_eq_zero (conj_T_inv_mul_S_notMem_Gamma hN)
 
 end TauCeti
+
+namespace CongruenceSubgroup
+
+variable {N : ℕ}
+
+/-- The effective image of `Γ(N)` acts freely on the upper half-plane away from level one. -/
+theorem stabilizer_Gamma_map_eq_bot (hN : N ≠ 1) (z : ℍ) :
+    stabilizer ((Gamma N).map sl2zToPSL2R) z = ⊥ := by
+  rw [← Subgroup.card_eq_one]
+  by_contra hcard
+  rcases (Gamma N).exists_smul_eq_of_card_stabilizer_ne_one hcard with
+    ⟨γ, rfl, htwo⟩ | ⟨γ, rfl, hthree⟩
+  · rw [(Gamma N).card_stabilizer_map_smul_I, ite_eq_right (conj_S_notMem_Gamma hN γ)] at htwo
+    omega
+  · rw [(Gamma N).card_stabilizer_map_smul_ρ,
+      ite_eq_right (conj_T_inv_mul_S_notMem_Gamma hN γ)] at hthree
+    omega
+
+/-- The effective principal level action is free away from level one. -/
+theorem isCancelSMul_Gamma_map (hN : N ≠ 1) : IsCancelSMul ((Gamma N).map sl2zToPSL2R) ℍ :=
+  isCancelSMul_iff_stabilizer_eq_bot.mpr (stabilizer_Gamma_map_eq_bot hN)
+
+/-- Away from level one the effective principal level orbit projection is a quotient covering. -/
+theorem isQuotientCoveringMap_quotientMk_Gamma_map (hN : N ≠ 1) :
+    IsQuotientCoveringMap (Quotient.mk (orbitRel ((Gamma N).map sl2zToPSL2R) ℍ))
+      ((Gamma N).map sl2zToPSL2R) := by
+  let := isCancelSMul_Gamma_map hN
+  exact isQuotientCoveringMap_quotientMk_of_properlyDiscontinuousSMul
+
+end CongruenceSubgroup
