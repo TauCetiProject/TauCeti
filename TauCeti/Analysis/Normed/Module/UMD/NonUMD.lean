@@ -58,12 +58,8 @@ coordinates is at least `n / 2`, at every nonzero exponent. -/
 theorem CubeBound.div_two_le_of_pow_le_card {ι : Type*} [Fintype ι]
     {p : ℝ≥0∞} {C : ℝ≥0} (h : CubeBound ℝ (ι → ℝ) p C) (hp : p ≠ 0)
     {n : ℕ} (hn : 2 ^ n ≤ Fintype.card ι) : (n : ℝ) / 2 ≤ C := by
-  obtain ⟨e⟩ := Function.Embedding.nonempty_of_card_le
-    (α := Fin n → Bool) (β := ι) (by simpa using hn)
-  let T : ((Fin n → Bool) → ℝ) →ₗᵢ[ℝ] (ι → ℝ) :=
-    (PiLp.equivₗᵢ (𝕜 := ℝ) _).toLinearIsometry.comp
-      ((LinearIsometry.piLpExtendByZero ∞ ℝ ℝ e).comp
-        (PiLp.equivₗᵢ (𝕜 := ℝ) _).symm.toLinearIsometry)
+  obtain ⟨T⟩ := nonempty_linearIsometry_pi_of_card_le (𝕜 := ℝ) (E := ℝ)
+    (ι := Fin n → Bool) (ι' := ι) (by simpa using hn)
   apply div_two_le_of_paleyWalsh_sup_bound n (uniformOn Set.univ) hp
   intro v c hc
   simpa only [paleyWalshProcess_finiteWordBits] using

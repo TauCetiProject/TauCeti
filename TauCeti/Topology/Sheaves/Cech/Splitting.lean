@@ -91,7 +91,8 @@ structure CechPullbackSplitting (α : P ⟶ (TopCat.Presheaf.pushforward A f).ob
   toFamily : FormalCoproduct.mk _ W ⟶ FormalCoproduct.mk _ T
   /-- The refinement refines the inverse image of the cover of `Y`. -/
   split : FormalCoproduct.mk _ W ⟶ FormalCoproduct.mk _ fun i ↦ (Opens.map f).obj (U i)
-  isIso_comparison : IsIso (cechComplexPullback f U α ≫ cechComplexMap Q split)
+  isIso_comparison : IsIso (Functor.cechComplexPullbackAlong (Opens.map f) U Q
+    (fun _ _ ↦ inferInstance) α ≫ cechComplexMap Q split)
 
 namespace CechPullbackSplitting
 
@@ -113,7 +114,8 @@ private theorem comp_toFamily (D : CechPullbackSplitting α T)
 refinement to `W`. -/
 private abbrev comparison (D : CechPullbackSplitting α T) :
     (cechComplexFunctor D.U).obj P ⟶ (cechComplexFunctor D.W).obj Q :=
-  cechComplexPullback f D.U α ≫ cechComplexMap Q D.split
+  Functor.cechComplexPullbackAlong (Opens.map f) D.U Q
+    (fun _ _ ↦ inferInstance) α ≫ cechComplexMap Q D.split
 
 /-- If splittings exist for all covers, then any two splittings refining `T` have a common
 refinement refining `T`: a splitting refining the pairwise intersections of their families, with
@@ -181,7 +183,7 @@ private theorem leg_eq_of_hom (D D' : CechPullbackSplitting α T)
         HomologicalComplex.homologyMap D'.comparison n := by
     simp only [comparison, ← HomologicalComplex.homologyMap_comp, Category.assoc,
       ← cechComplexMap_comp]
-    exact homologyMap_cechComplexPullback_comp_cechComplexMap f n α r (t ≫ D.split) D'.split
+    exact homologyMap_cechComplexPullbackAlong_comp_cechComplexMap f n α r (t ≫ D.split) D'.split
   have key' : inv (HomologicalComplex.homologyMap D.comparison n) ≫
       HomologicalComplex.homologyMap (cechComplexMap P r) n =
       HomologicalComplex.homologyMap (cechComplexMap Q t) n ≫
@@ -204,21 +206,23 @@ private theorem leg_comp_cechCohomologyPullback [HasColimitsOfShape (PointOpenCo
 
 /-- `leg` after pulling back a class of a cover `U'` of `Y` refined by the splitting, through a
 refinement of `f⁻¹ U'` by `T`, recovers the structure map of `U'`. -/
-private theorem homologyMap_cechComplexPullback_comp_leg (D : CechPullbackSplitting α T)
+private theorem homologyMap_cechComplexPullbackAlong_comp_leg (D : CechPullbackSplitting α T)
     {ν : Type u} {U' : ν → Opens Y} (hU' : IsOpenCover U')
     (r : FormalCoproduct.mk _ D.U ⟶ FormalCoproduct.mk _ U')
     (ψ : FormalCoproduct.mk _ T ⟶ FormalCoproduct.mk _ fun i ↦ (Opens.map f).obj (U' i)) :
-    HomologicalComplex.homologyMap (cechComplexPullback f U' α) n ≫
+    HomologicalComplex.homologyMap (Functor.cechComplexPullbackAlong (Opens.map f) U' Q
+      (fun _ _ ↦ inferInstance) α) n ≫
         HomologicalComplex.homologyMap (cechComplexMap Q ψ) n ≫ D.leg n =
       (TauCeti.Topology.toCechCohomology A n U' hU').app P := by
   have := D.isIso_comparison
-  have key : HomologicalComplex.homologyMap (cechComplexPullback f U' α) n ≫
+  have key : HomologicalComplex.homologyMap (Functor.cechComplexPullbackAlong (Opens.map f) U' Q
+    (fun _ _ ↦ inferInstance) α) n ≫
       HomologicalComplex.homologyMap (cechComplexMap Q ψ) n ≫
         HomologicalComplex.homologyMap (cechComplexMap Q D.toFamily) n =
       HomologicalComplex.homologyMap (cechComplexMap P r) n ≫
         HomologicalComplex.homologyMap D.comparison n := by
     simp only [comparison, ← HomologicalComplex.homologyMap_comp, ← cechComplexMap_comp]
-    exact homologyMap_cechComplexPullback_comp_cechComplexMap f n α r (D.toFamily ≫ ψ) D.split
+    exact homologyMap_cechComplexPullbackAlong_comp_cechComplexMap f n α r (D.toFamily ≫ ψ) D.split
   rw [leg, ← homologyMap_cechComplexMap_comp_toCechCohomology_app A n r hU' D.isOpenCover P,
     reassoc_of% key, IsIso.hom_inv_id_assoc]
 
@@ -293,7 +297,7 @@ private theorem cechCohomologyPullback_comp_splittingInv :
     rw [toCechCohomology_app_comp_cechCohomologyPullback_assoc,
       ← homologyMap_cechComplexMap_comp_toCechCohomology_app A n ψ hU V.isOpenCover Q,
       Category.assoc, toCechCohomology_app_comp_splittingInv, splittingLeg_eq n h V D,
-      CechPullbackSplitting.homologyMap_cechComplexPullback_comp_leg n D U.isOpenCover r ψ]
+      CechPullbackSplitting.homologyMap_cechComplexPullbackAlong_comp_leg n D U.isOpenCover r ψ]
   rw [← toCechCohomology_opens]
   exact e.trans (Category.comp_id _).symm
 

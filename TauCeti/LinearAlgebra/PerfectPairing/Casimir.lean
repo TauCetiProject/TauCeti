@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Coevaluation
+public import TauCeti.LinearAlgebra.BilinearForm.BasisToDual
 public import TauCeti.LinearAlgebra.PerfectPairing.TrilinearProduct
+import TauCeti.LinearAlgebra.TensorProduct.Basic
 
 /-!
 # The Casimir of a perfect pairing
@@ -25,6 +27,15 @@ identities characterises it (`LinearMap.eq_casimir_iff`). For the evaluation pai
 finite-dimensional vector space with its dual, the Casimir is Mathlib's canonical tensor
 `coevaluation K V 1` (`LinearMap.casimir_id_eq_coevaluation`); a general perfect pairing
 transports it along the identification of `M` with the dual of `N`.
+
+The Casimir detects dual families and adjoint maps. Families `v` of `N` and `u` of `M`, indexed by
+the same finite type as a basis of `N`, have `∑ᵢ vᵢ ⊗ uᵢ` equal to the Casimir exactly when
+`p (uᵢ) (vⱼ) = δ_ij` (`LinearMap.sum_tmul_eq_casimir_iff`). For a second perfect pairing `p'` of
+`M'` and `N'`, maps `f : M' → M` and `g : N → N'` are adjoint, `p (f x) y = p' x (g y)`, exactly
+when `g ⊗ id` applied to the Casimir of `p` agrees with `id ⊗ f` applied to that of `p'`
+(`LinearMap.rTensor_casimir_eq_lTensor_casimir_iff`). For the form of a module `M` in which the
+vectors of a finite basis `b` are orthogonal with `⟨b i, b i⟩ = w i` invertible, the Casimir is
+`∑ᵢ (w i)⁻¹ b i ⊗ b i` (`Module.Basis.casimir_weightedToDual`).
 
 **The Gram-matrix form.** For a pairing `g : M × M → R` of a module with itself and a finite
 basis `Δ` of `M`, write `g_ab = g (Δ_a) (Δ_b)` for its Gram matrix and `g^ab` for the inverse
@@ -69,6 +80,14 @@ three-point correlator with its third insertion joined to the output by the diag
   the Casimir is the copairing of `p`, and is characterised by this.
 * `LinearMap.equivFinsuppOfBasisLeft_apply_eq_lid_rTensor`: the coordinates of a tensor along a
   basis of `N` are its contractions against the left dual basis.
+* `LinearMap.eq_of_forall_lid_rTensor_eq`: a tensor in `N ⊗ P` is determined by its contractions
+  against the functionals `p x`.
+* `LinearMap.sum_tmul_eq_casimir_iff`: `∑ᵢ vᵢ ⊗ uᵢ` is the Casimir exactly when `u` and `v` are dual
+  families for `p`.
+* `LinearMap.rTensor_casimir_eq_lTensor_casimir_iff`: maps `f` and `g` are adjoint for two perfect
+  pairings exactly when `g ⊗ id` and `id ⊗ f` agree on their Casimirs.
+* `Module.Basis.casimir_weightedToDual`: the Casimir of the weighted form of a finite basis with
+  invertible weights.
 * `LinearMap.casimir_flip`: the Casimir of the flipped pairing is the swapped Casimir.
 * `LinearMap.casimir_id_eq_coevaluation`: for the evaluation pairing it is `coevaluation K V 1`.
 * `LinearMap.casimir_eq_sum_sum_inv_toMatrix₂_smul_tmul`: the Gram-matrix form, in bases of `M`
@@ -107,14 +126,14 @@ private theorem sum_tmul_leftDualBasis_eq [Fintype ι] [DecidableEq ι] [Fintype
         simp only [sum_apply_smul_leftDualBasis]
 
 /-- **The coordinates of a tensor along a basis are its contractions with the left dual basis.**
-The `i`-th coordinate in `M` of `u ∈ N ⊗ M` along the basis `e` of `N` is the contraction of its
+The `i`-th coordinate in `P` of `u ∈ N ⊗ P` along the basis `e` of `N` is the contraction of its
 `N` factor against `p (eⁱ)`. -/
-theorem equivFinsuppOfBasisLeft_apply_eq_lid_rTensor [DecidableEq ι] [Finite ι] (e : Basis ι R N)
-    (u : N ⊗[R] M) (i : ι) :
+theorem equivFinsuppOfBasisLeft_apply_eq_lid_rTensor {P : Type*} [AddCommMonoid P] [Module R P]
+    [DecidableEq ι] [Finite ι] (e : Basis ι R N) (u : N ⊗[R] P) (i : ι) :
     equivFinsuppOfBasisLeft e u i =
-      TensorProduct.lid R M ((p (p.leftDualBasis e i)).rTensor M u) := by
+      TensorProduct.lid R P ((p (p.leftDualBasis e i)).rTensor P u) := by
   have : FunLike.evalLinearMap _ _ i ∘ₗ (equivFinsuppOfBasisLeft e).toLinearMap =
-      (TensorProduct.lid R M).toLinearMap ∘ₗ (p (p.leftDualBasis e i)).rTensor M :=
+      (TensorProduct.lid R P).toLinearMap ∘ₗ (p (p.leftDualBasis e i)).rTensor P :=
     TensorProduct.ext' fun y m ↦ by simp [apply_leftDualBasis_eq_repr]
   exact LinearMap.congr_fun this u
 
@@ -145,15 +164,65 @@ theorem rid_lTensor_casimir (y : N) :
   simp [casimir_eq_sum_tmul_leftDualBasis p (Free.chooseBasis R N), apply_leftDualBasis_eq_repr,
     Basis.sum_repr]
 
-/-- **The Casimir is the only copairing of `p`**: a tensor `t ∈ N ⊗ M` is the Casimir exactly when
-contracting its `N` factor against `p x` gives back `x` for every `x`. -/
-theorem eq_casimir_iff {t : N ⊗[R] M} :
-    t = p.casimir ↔ ∀ x, TensorProduct.lid R M ((p x).rTensor M t) = x := by
-  refine ⟨fun h x ↦ h ▸ p.lid_rTensor_casimir x, fun h ↦ ?_⟩
+/-- **Contractions against a perfect pairing separate tensors**: two tensors in `N ⊗ P`, for any
+module `P`, are equal when all contractions of their `N` factors against the functionals `p x`
+agree. -/
+theorem eq_of_forall_lid_rTensor_eq {P : Type*} [AddCommMonoid P] [Module R P] {s t : N ⊗[R] P}
+    (h : ∀ x, TensorProduct.lid R P ((p x).rTensor P s) =
+      TensorProduct.lid R P ((p x).rTensor P t)) : s = t := by
   let e := Free.chooseBasis R N
   refine (equivFinsuppOfBasisLeft e).injective (Finsupp.ext fun i ↦ ?_)
   rw [p.equivFinsuppOfBasisLeft_apply_eq_lid_rTensor,
-    p.equivFinsuppOfBasisLeft_apply_eq_lid_rTensor, h, lid_rTensor_casimir]
+    p.equivFinsuppOfBasisLeft_apply_eq_lid_rTensor, h]
+
+/-- **The Casimir is the only copairing of `p`**: a tensor `t ∈ N ⊗ M` is the Casimir exactly when
+contracting its `N` factor against `p x` gives back `x` for every `x`. -/
+theorem eq_casimir_iff {t : N ⊗[R] M} :
+    t = p.casimir ↔ ∀ x, TensorProduct.lid R M ((p x).rTensor M t) = x :=
+  ⟨fun h x ↦ h ▸ p.lid_rTensor_casimir x, fun h ↦
+    p.eq_of_forall_lid_rTensor_eq fun x ↦ by rw [h, lid_rTensor_casimir]⟩
+
+/-- **The dual-basis criterion for the Casimir**: for families `v` of `N` and `u` of `M` indexed by
+the same finite type as a basis of `N`, the tensor `∑ᵢ vᵢ ⊗ uᵢ` is the Casimir of `p` exactly when
+`p (uᵢ) (vⱼ) = δ_ij`. Neither family is assumed to be a basis. -/
+theorem sum_tmul_eq_casimir_iff [Fintype ι] [DecidableEq ι] (e : Basis ι R N) (v : ι → N)
+    (u : ι → M) :
+    ∑ i, v i ⊗ₜ[R] u i = p.casimir ↔ ∀ i j, p (u i) (v j) = if i = j then 1 else 0 := by
+  -- the identification `φ : M ≃ N` with `φ (eⁱ) = eᵢ` turns `p` into the form `e.toDual`
+  let φ : M ≃ₗ[R] N := (p.leftDualBasis e).equiv e (.refl ι)
+  have hφ (x : M) (y : N) : e.toDual (φ x) y = p x y := by
+    have h : e.toDual ∘ₗ φ.toLinearMap = p :=
+      (p.leftDualBasis e).ext fun i ↦ e.ext fun j ↦ by
+        simp [φ, Basis.toDual_apply, eq_comm (a := i)]
+    exact LinearMap.congr_fun₂ h x y
+  have hcas : φ.toLinearMap.lTensor N p.casimir = ∑ i, e i ⊗ₜ[R] e i := by
+    simp [p.casimir_eq_sum_tmul_leftDualBasis e, φ]
+  rw [← (φ.lTensor N).injective.eq_iff, ← LinearEquiv.coe_toLinearMap, LinearEquiv.coe_lTensor,
+    hcas, map_sum]
+  simp only [lTensor_tmul, LinearEquiv.coe_toLinearMap, e.sum_tmul_eq_sum_tmul_self_iff,
+    e.toDual_comm (v _), hφ]
+  rw [forall_comm]
+  simp only [eq_comm]
+
+/-- **The Casimir detects adjoint maps**: for perfect pairings `p` of `M` and `N` and `p'` of `M'`
+and `N'`, linear maps `f : M' → M` and `g : N → N'` satisfy `p (f x) y = p' x (g y)` for all `x`
+and `y` exactly when `g ⊗ id` sends the Casimir of `p` to the image of the Casimir of `p'` under
+`id ⊗ f`. For `p = p'` this characterises the adjoint endomorphisms. -/
+theorem rTensor_casimir_eq_lTensor_casimir_iff {M' N' : Type*} [AddCommMonoid M'] [Module R M']
+    [AddCommMonoid N'] [Module R N'] [Module.Free R N'] [Module.Finite R N']
+    (p' : M' →ₗ[R] N' →ₗ[R] R) [p'.IsPerfPair] (g : N →ₗ[R] N') (f : M' →ₗ[R] M) :
+    g.rTensor M p.casimir = f.lTensor N' p'.casimir ↔ ∀ x y, p (f x) y = p' x (g y) := by
+  -- contracted against `p' x`, the right side is `f x` and the left side is the `z` which
+  -- represents the functional `p' x ∘ g`
+  have hr (x : M') : TensorProduct.lid R M ((p' x).rTensor M (f.lTensor N' p'.casimir)) = f x := by
+    rw [← lTensor_rTensor_comm, lid_lTensor_apply, lid_rTensor_casimir]
+  have hl (x : M') (z : M) (hz : p z = p' x ∘ₗ g) :
+      TensorProduct.lid R M ((p' x).rTensor M (g.rTensor M p.casimir)) = z := by
+    rw [← rTensor_comp_apply, ← hz, lid_rTensor_casimir]
+  refine ⟨fun h x y ↦ ?_, fun h ↦ p'.eq_of_forall_lid_rTensor_eq fun x ↦ ?_⟩
+  · obtain ⟨z, hz⟩ := (IsPerfPair.bijective_left p).surjective (p' x ∘ₗ g)
+    rw [← hr x, ← h, hl x z hz, hz, comp_apply]
+  · rw [hr, hl x (f x) (LinearMap.ext (h x))]
 
 /-- **The Casimir of the flipped pairing is the swapped Casimir.** -/
 theorem casimir_flip [Module.Free R M] [Module.Finite R M] :
@@ -257,3 +326,23 @@ theorem lift_casimir_eq_sum_neg_one_pow [Module.Free R M] [Module.Finite R M]
 end CommRing
 
 end LinearMap
+
+/-! ### The weighted form of a basis -/
+
+namespace Module.Basis
+
+variable {ι R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
+  [DecidableEq ι] (b : Basis ι R M) {w w' : ι → R}
+
+/-- **The Casimir of the weighted form of a finite basis**: if the weights `w` and `w'` are inverse
+to each other, the Casimir of `b.weightedToDual w` is `∑ᵢ w' i • b i ⊗ b i`. -/
+theorem casimir_weightedToDual [Fintype ι] [Module.Free R M] [Module.Finite R M]
+    [(b.weightedToDual w).IsPerfPair] (hw : ∀ i, w i * w' i = 1) :
+    (b.weightedToDual w).casimir = ∑ i, w' i • (b i ⊗ₜ[R] b i) := by
+  have h : (fun i ↦ w' i • b i) = (b.weightedToDual w).leftDualBasis b :=
+    ((b.weightedToDual w).eq_leftDualBasis_iff b).2 fun i j ↦ by
+      rw [b.weightedToDual_smul_apply hw]
+      exact if_congr eq_comm rfl rfl
+  simp [(b.weightedToDual w).casimir_eq_sum_tmul_leftDualBasis b, ← h]
+
+end Module.Basis

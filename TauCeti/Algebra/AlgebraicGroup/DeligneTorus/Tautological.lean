@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.Hodge
-public import TauCeti.Algebra.Coalgebra.Comodule.RestrictScalars
+public import TauCeti.Algebra.AlgebraicGroup.Representation.WeilRestriction
 public import TauCeti.Algebra.Coalgebra.Comodule.Trivial
 import TauCeti.RingTheory.TensorProduct.Basic
 
@@ -19,11 +19,11 @@ points over a commutative `ℝ`-algebra `R` are the units of `ℂ ⊗[ℝ] R`
 multiplication. On real points `z ∈ S(ℝ) = ℂˣ` this is `v ↦ z * v`. This is the representation
 `H₁(E, ℝ)` of an elliptic curve `E = ℂ / Λ`, with `Λ ⊗ ℝ = ℂ`.
 
-As a comodule, the representation is built from the universal point `u` of `S`, a unit of
+As a comodule, the representation is the Weil restriction
+(`TauCeti.Algebra.WeilRestriction.comodule`) of the character of `𝔾ₘ` over `ℂ` on `ℂ`, with
+coaction `v ↦ v ⊗ T`. Its coaction is `v ↦ v ⊗ u` for the universal point `u` of `S`, a unit of
 `ℂ ⊗[ℝ] S` that is group-like over `ℂ`
-(`TauCeti.Algebra.WeilRestriction.isGroupLikeElem_multiplicativeGroupPoints_toConv`). The
-one-dimensional `ℂ ⊗[ℝ] S`-comodule `ℂ` with coaction `v ↦ v ⊗ u` restricts to an `S`-comodule over
-`ℝ` (`TauCeti.Comodule.restrictScalars`).
+(`TauCeti.Algebra.WeilRestriction.isGroupLikeElem_multiplicativeGroupPoints_toConv`).
 
 Its complexification `ℂ ⊗[ℝ] ℂ ≃ ℂ × ℂ`, `a ⊗ v ↦ (a * v, a * conj v)`
 (`TauCeti.DeligneTorus.tautologicalSplitting`), is the sum of two lines: a point with coordinates
@@ -69,7 +69,7 @@ components with exponents `1` and `0`.
 public section
 
 open WithConv TauCeti.Algebra
-open scoped TensorProduct
+open scoped LaurentPolynomial TensorProduct
 
 namespace TauCeti.DeligneTorus
 
@@ -106,13 +106,14 @@ theorem lTensor_universalGroupLike {R : Type*} [CommRing R] [Algebra ℝ R]
   rw [h, Units.coe_map, MonoidHom.coe_ofClass, val_universalGroupLike]
 
 /-- **The tautological representation of the Deligne torus** on `ℂ`, as an `S`-comodule: the
-restriction to `ℝ` of the `ℂ ⊗[ℝ] S`-comodule `ℂ` with coaction `v ↦ v ⊗ u`, for the universal
-point `u` of `S`. A point of `S` acts by multiplication by its unit
+Weil restriction (`WeilRestriction.comodule`) of the character `v ↦ v ⊗ T` of `𝔾ₘ` over `ℂ`. Its
+coaction is `v ↦ v ⊗ u` for the universal point `u` of `S`
+(`tautologicalComodule_coact_apply`), and a point of `S` acts by multiplication by its unit
 (`comm_endOfPoint_tautologicalComodule`). -/
 @[instance_reducible]
 noncomputable def tautologicalComodule : Comodule ℝ S ℂ :=
-  letI := Comodule.groupLike (R := ℂ) (C := ℂ ⊗[ℝ] S) (M := ℂ) universalGroupLike
-  Comodule.restrictScalars (R := ℝ) (A := ℂ) (C := S) (M := ℂ)
+  letI := Comodule.groupLike (R := ℂ) (C := ℂ[T;T⁻¹]) (M := ℂ) (MultiplicativeGroup.groupLikeT ℂ)
+  WeilRestriction.comodule ℝ ℂ ℂ[T;T⁻¹] ℂ
 
 /-- The coaction of the tautological comodule is `v ↦ v ⊗ u`, read in `ℂ ⊗[ℝ] S` through
 `ℂ ⊗[ℂ] (ℂ ⊗[ℝ] S) ≃ ℂ ⊗[ℝ] S`. -/
@@ -120,9 +121,9 @@ theorem tautologicalComodule_coact_apply (v : ℂ) :
     tautologicalComodule.coact v =
       TensorProduct.AlgebraTensorModule.cancelBaseChange ℝ ℂ ℂ ℂ S
         (v ⊗ₜ[ℂ] (universalGroupLike : ℂ ⊗[ℝ] S)) := by
-  let _ := Comodule.groupLike (R := ℂ) (C := ℂ ⊗[ℝ] S) (M := ℂ) universalGroupLike
-  rw [tautologicalComodule, Comodule.restrictScalars_coact, Comodule.restrictScalarsCoact_apply,
-    Comodule.groupLike_coact_apply]
+  let _ := Comodule.groupLike (R := ℂ) (C := ℂ[T;T⁻¹]) (M := ℂ) (MultiplicativeGroup.groupLikeT ℂ)
+  rw [tautologicalComodule, WeilRestriction.comodule_coact_apply, Comodule.groupLike_coact_apply]
+  simp [MultiplicativeGroup.groupLikeT_val, val_universalGroupLike, WeilRestriction.homEquiv_apply]
 
 /-- **Multiplication by a complex number is an endomorphism of the tautological representation**:
 `v ↦ z * v` commutes with the coaction of `tautologicalComodule`. -/
@@ -190,6 +191,14 @@ noncomputable def tautologicalSplitting : ℂ ⊗[ℝ] ℂ ≃ₐ[ℝ] ℂ × �
 theorem tautologicalSplitting_tmul (a v : ℂ) :
     tautologicalSplitting (a ⊗ₜ[ℝ] v) = (a * v, a * starRingEnd ℂ v) := by
   simp [tautologicalSplitting, mul_comm]
+
+/-- The splitting `ℂ ⊗ ℂ ≃ ℂ × ℂ` is complex linear for the first factor. -/
+@[simp]
+theorem tautologicalSplitting_smul (c : ℂ) (v : ℂ ⊗[ℝ] ℂ) :
+    tautologicalSplitting (c • v) = c • tautologicalSplitting v := by
+  induction v using TensorProduct.inductionOn with
+  | add v v' hv hv' => simp only [smul_add, map_add, hv, hv']
+  | tmul a v => simp [TensorProduct.smul_tmul', mul_assoc]
 
 section Complex
 

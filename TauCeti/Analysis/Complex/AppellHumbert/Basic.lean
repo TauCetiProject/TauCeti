@@ -84,7 +84,8 @@ lattice `ℤ + τℤ` with `Im τ ≠ 0` and an integer `k`, the level-`k` facto
 * `TauCeti.AppellHumbertData`: Appell–Humbert data for a subgroup `L`.
 * `ContinuousLinearMap.riemannForm`: the Riemann form `E` of a continuous `(ℝ, ℂ)`-bilinear form,
   as a real linear map in the form and bounded by `‖B‖ ‖u‖ ‖v‖ / π`
-  (`ContinuousLinearMap.abs_riemannForm_le`).
+  (`ContinuousLinearMap.abs_riemannForm_le`); if the real part of `B` is symmetric, then
+  `E (i u, v) = E (i v, u)` (`ContinuousLinearMap.riemannForm_I_smul_comm`).
 * `ContinuousLinearMap.circleExp_riemannForm_eq_of_sub_mem`: for `w` in the dual of a subgroup
   `L`, `exp (2πi E (a, w))` only depends on `a` modulo `L`; with
   `ContinuousLinearMap.circleExp_riemannForm_eq_one_of_mem_dualSubmodule` and
@@ -200,6 +201,16 @@ theorem riemannForm_self (B : V →L[ℝ] V →L[ℂ] ℂ) (u : V) : B.riemannFo
 theorem riemannForm_swap (B : V →L[ℝ] V →L[ℂ] ℂ) (u v : V) :
     B.riemannForm v u = -B.riemannForm u v := by
   simp only [riemannForm_apply, ← neg_div, ← Complex.neg_im, neg_sub]
+
+/-- If the real part of `B` is symmetric, then so is the real bilinear form `(u, v) ↦ E (i u, v)`
+of the Riemann form `E` of `B`: `E (i u, v) = E (i v, u)`. -/
+theorem riemannForm_I_smul_comm (B : V →L[ℝ] V →L[ℂ] ℂ) (hB : ∀ u v, (B u v).re = (B v u).re)
+    (u v : V) : B.riemannForm (I • u) v = B.riemannForm (I • v) u := by
+  -- `Im B (i u, v) = Im B (i v, u)`, from `Re B (i u, i v) = Re B (i v, i u)`
+  have h := hB (I • u) (I • v)
+  simp only [ContinuousLinearMap.map_smul, smul_eq_mul, I_mul_re, neg_inj] at h
+  simp only [riemannForm_apply, ContinuousLinearMap.map_smul, smul_eq_mul, sub_im, I_mul_im,
+    hB u v, h]
 
 /-- The Riemann form is bounded by the operator norm: `|E (u, v)| ≤ ‖B‖ ‖u‖ ‖v‖ / π`. -/
 theorem abs_riemannForm_le (B : V →L[ℝ] V →L[ℂ] ℂ) (u v : V) :

@@ -235,7 +235,7 @@ theorem FiberHomotopyEquiv.livesOverFundamentalClassRel_localHomologyMap_iff [To
     obtain ⟨H⟩ := Φ.left_inv
     rw [← ConcreteCategory.comp_apply, localHomologyMap_comp,
       localHomologyMap_eq_of_homotopy R H.toHomotopy (S := p ⁻¹' U) (T := p ⁻¹' U)
-        (fun τ y hy hH ↦ hy (by rwa [mem_preimage, ← apply_homotopyWith H τ y]))
+        (fun τ _ hy ↦ mapsTo_preimage_homotopyWith H Uᶜ τ hy)
         _ fun _ hy ↦ hy]
     exact ConcreteCategory.congr_hom (localHomologyMap_eq_id R rfl _ k) α
   exact LivesOverFundamentalClassRel.of_localHomologyMap R Φ.invFun

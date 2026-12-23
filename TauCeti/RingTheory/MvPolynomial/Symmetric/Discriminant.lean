@@ -42,6 +42,7 @@ variables `X (τ, i)`: it divides every polynomial divisible by each within-labe
 * `MvPolynomial.isRegular_vandermonde`: `δ` is regular over any commutative ring.
 * `MvPolynomial.vandermonde_dvd_of_forall_dvd`: `δ` divides every polynomial divisible by each
   difference `X j - X i`.
+* `TauCeti.alternant_fin_val_dvd_alternant`: the Vandermonde alternant divides every alternant.
 * `MvPolynomial.vandermonde_dvd_of_rename_swap`: `δ` divides every antisymmetric polynomial.
 * `MvPolynomial.exists_isSymmetric_eq_vandermonde_mul`: if `2` is regular, a polynomial that
   every permutation multiplies by its sign is `δ` times a symmetric polynomial.
@@ -92,6 +93,17 @@ theorem vandermonde_dvd_of_forall_dvd {p : MvPolynomial (Fin n) R}
   rw [← prod_finset_product' {q : Fin n × Fin n | q.1 < q.2} univ Ioi (by simp)]
   refine p.prod_X_sub_X_dvd_of_forall_dvd ?_ fun q hq ↦ h _ _ (mem_filter.1 hq).2
   exact fun q hq hswap ↦ (mem_filter.1 hq).2.not_gt (mem_filter.1 hswap).2
+
+/-- **The Vandermonde alternant divides every alternant**: `a_δ`, with `δ = (0, 1, …, n - 1)`,
+divides `a_α` for every exponent vector `α`, over every commutative ring. -/
+theorem _root_.TauCeti.alternant_fin_val_dvd_alternant (α : Fin n → ℕ) :
+    TauCeti.alternant (Fin n) R (fun i ↦ i) ∣ TauCeti.alternant (Fin n) R α := by
+  rw [TauCeti.alternant_fin_val_eq_vandermonde]
+  refine vandermonde_dvd_of_forall_dvd fun i j hij ↦ X_sub_X_dvd_iff.2 ?_
+  rw [TauCeti.alternant_def, AlgHom.map_det]
+  apply Matrix.det_zero_of_row_eq hij.ne'
+  funext k
+  simp [Function.update_of_ne hij.ne]
 
 open TauCeti in
 /-- A polynomial divisible by each difference `X (τ, j) - X (τ, i)` of two

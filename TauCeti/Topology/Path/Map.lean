@@ -23,9 +23,10 @@ other one (`Path.comp_symm_eq_symm_iff`).
 Continuous multiplicative maps preserve pointwise path products, with endpoint transports, both
 for arbitrary paths and for loops at `1`.
 
-Finally, concatenation, reversal and constant paths commute with taking pointwise images under any
-map `f`, between paths whose end points need not be the images of each other's
-(`Path.trans_apply_of_apply`, `Path.symm_apply_of_apply`, `Path.refl_apply_of_apply`). Unlike
+Finally, concatenation, reversal, constant paths and extension to the real line commute with
+taking pointwise images under any map `f`, between paths whose end points need not be the images
+of each other's (`Path.trans_apply_of_apply`, `Path.symm_apply_of_apply`,
+`Path.refl_apply_of_apply`, `Path.extend_apply_of_apply`). Unlike
 `Path.map_trans` and `Path.map_symm`, these compare paths pointwise rather than as mapped paths.
 
 ## Main declarations
@@ -36,8 +37,9 @@ map `f`, between paths whose end points need not be the images of each other's
 * `Path.comp_symm_eq_symm_iff` -- `f ∘ Γ.symm = γ.symm` if and only if `f ∘ Γ = γ`.
 * `Path.map_mul` -- mapping a pointwise product gives the pointwise product of the image paths.
 * `Path.cast_map_cast_mul` -- the based-loop form for a map preserving the unit.
-* `Path.trans_apply_of_apply`, `Path.symm_apply_of_apply`, `Path.refl_apply_of_apply` --
-  concatenation, reversal and constant paths of pointwise images are pointwise images.
+* `Path.trans_apply_of_apply`, `Path.symm_apply_of_apply`, `Path.refl_apply_of_apply`,
+  `Path.extend_apply_of_apply` -- concatenation, reversal, constant paths and extensions of
+  pointwise images are pointwise images.
 -/
 
 public section
@@ -137,6 +139,13 @@ theorem refl_apply_of_apply {a : X} {a' : Z} (h : a = f a') (t : unitInterval) :
     refl a t = f (refl a' t) := by
   rw [refl_apply, refl_apply]
   exact h
+
+/-- If a path is pointwise the image under `f` of a path, its extension to the real line is
+pointwise the image of the extension. -/
+theorem extend_apply_of_apply {a b : X} {a' b' : Z} {γ : Path a b} {δ : Path a' b'}
+    (h : ∀ t, γ t = f (δ t)) (u : ℝ) : γ.extend u = f (δ.extend u) :=
+  -- `Path.extend` evaluates the path at the projection of `u` to `[0, 1]`.
+  h _
 
 end Apply
 

@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus
 public import TauCeti.AlgebraicGeometry.Fibers.Finite
 public import Mathlib.AlgebraicGeometry.Morphisms.Finite
-import TauCeti.AlgebraicGeometry.LineBundle.FiberTriviality
+import TauCeti.AlgebraicGeometry.LineBundle.Fiber.Triviality
 
 /-!
 # Local triviality of line bundles over finite morphisms

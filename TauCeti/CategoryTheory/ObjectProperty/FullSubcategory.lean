@@ -11,6 +11,9 @@ public import Mathlib.CategoryTheory.Groupoid
 public import Mathlib.CategoryTheory.ObjectProperty.FiniteProducts
 public import Mathlib.CategoryTheory.Preadditive.Biproducts
 
+import Mathlib.CategoryTheory.Adjunction.Limits
+import Mathlib.CategoryTheory.Limits.FullSubcategory
+
 /-!
 # Full subcategories: lifts, successive restrictions, and basic API
 
@@ -39,8 +42,10 @@ The objects in the range of the inclusion are exactly those satisfying the prope
   ambient inverses.
 * `CategoryTheory.ObjectProperty.ιOfLE_additive`: the inclusion of a smaller property into a
   larger one is additive.
-* `CategoryTheory.ObjectProperty.hasFiniteBiproducts_fullSubcategory`: a full subcategory closed
-  under finite products of a preadditive category with finite biproducts has finite biproducts.
+* `CategoryTheory.ObjectProperty.hasBinaryBiproducts_fullSubcategory`,
+  `CategoryTheory.ObjectProperty.hasFiniteBiproducts_fullSubcategory`: a full subcategory closed
+  under binary (resp. finite) products of a preadditive category with binary (resp. finite)
+  biproducts has binary (resp. finite) biproducts.
 
 ## Successive restrictions
 
@@ -50,6 +55,12 @@ objects satisfy `Q`, is canonically equivalent to restricting to `P ⊓ Q`
 leaves underlying objects and morphisms unchanged, commutes with the inclusions, and is
 linear whenever the ambient category is linear. No closure under isomorphisms is needed.
 The construction uses Mathlib's `ObjectProperty.lift` and `ObjectProperty.ιOfLE`.
+
+For `h : P ≤ Q`, the inclusion `ιOfLE h` is, after such a comparison, the inclusion of
+`P.inverseImage Q.ι` in `Q.FullSubcategory`
+(`CategoryTheory.ObjectProperty.ιOfLE_eq_comp_inverseImage_ι`). So it preserves finite limits
+(colimits) when that inclusion does (`CategoryTheory.ObjectProperty.preservesFiniteLimits_ιOfLE`,
+`CategoryTheory.ObjectProperty.preservesFiniteColimits_ιOfLE`).
 -/
 
 public section
@@ -211,6 +222,36 @@ lemma iteratedFullSubcategoryEquivalence_counitIso_inv_app_hom
     ((P.iteratedFullSubcategoryEquivalence Q).counitIso.inv.app X).hom = 𝟙 X.obj :=
   rfl
 
+section Exactness
+
+open Limits
+
+variable {P Q}
+
+/-- For `h : P ≤ Q`, the inclusion `ιOfLE h` of `P.FullSubcategory` in `Q.FullSubcategory` is the
+inclusion of `P.inverseImage Q.ι`, after the equivalence of `P.FullSubcategory` with the full
+subcategory of `Q.FullSubcategory` on the objects in `P`. -/
+lemma ιOfLE_eq_comp_inverseImage_ι (h : P ≤ Q) :
+    ιOfLE h = (fullSubcategoryCongr (inf_eq_right.2 h)).inverse ⋙
+      (Q.iteratedFullSubcategoryEquivalence P).inverse ⋙ (P.inverseImage Q.ι).ι :=
+  (rfl)
+
+/-- For `h : P ≤ Q`, the inclusion `ιOfLE h` preserves finite limits when the inclusion of
+`P.inverseImage Q.ι` in `Q.FullSubcategory` does. -/
+instance preservesFiniteLimits_ιOfLE (h : P ≤ Q) [PreservesFiniteLimits (P.inverseImage Q.ι).ι] :
+    PreservesFiniteLimits (ιOfLE h) := by
+  rw [ιOfLE_eq_comp_inverseImage_ι h]
+  infer_instance
+
+/-- For `h : P ≤ Q`, the inclusion `ιOfLE h` preserves finite colimits when the inclusion of
+`P.inverseImage Q.ι` in `Q.FullSubcategory` does. -/
+instance preservesFiniteColimits_ιOfLE (h : P ≤ Q)
+    [PreservesFiniteColimits (P.inverseImage Q.ι).ι] : PreservesFiniteColimits (ιOfLE h) := by
+  rw [ιOfLE_eq_comp_inverseImage_ι h]
+  infer_instance
+
+end Exactness
+
 section Linear
 
 variable [Preadditive C]
@@ -239,11 +280,24 @@ section Biproducts
 
 open Limits
 
-variable [Preadditive C] [HasFiniteBiproducts C]
+variable [Preadditive C]
+
+-- Assume `HasBinaryBiproducts C` / `HasFiniteBiproducts C` rather than `HasBinaryProducts C` /
+-- `HasFiniteProducts C`: in a preadditive category the two are equivalent, and querying
+-- `Has*Products` on `ModuleCat.{?v, u} R` before `?v` is known collapses `?v := u` through
+-- Mathlib's universe-monomorphic `ModuleCat.hasLimits'`.
+
+/-- A full subcategory of a preadditive category with binary biproducts, closed under binary
+products, has binary biproducts. -/
+instance hasBinaryBiproducts_fullSubcategory [HasBinaryBiproducts C]
+    [P.IsClosedUnderBinaryProducts] :
+    HasBinaryBiproducts P.FullSubcategory :=
+  .of_hasBinaryProducts
 
 /-- A full subcategory of a preadditive category with finite biproducts, closed under finite
 products, has finite biproducts. -/
-instance hasFiniteBiproducts_fullSubcategory [P.IsClosedUnderFiniteProducts] :
+instance hasFiniteBiproducts_fullSubcategory [HasFiniteBiproducts C]
+    [P.IsClosedUnderFiniteProducts] :
     HasFiniteBiproducts P.FullSubcategory :=
   .of_hasFiniteProducts
 

@@ -40,7 +40,7 @@ def mulEquivToCircleValuedHom (h : IsMulTorsion Rˣ) : MulChar R ℂ ≃* (Rˣ �
       right_inv := fun f ↦ MonoidHom.ext fun u ↦ Circle.ext (by
         simp only [hval, MonoidHom.comp_apply, Circle.toUnits_apply, Units.val_mk0])
       map_mul' := fun f g ↦ MonoidHom.ext fun u ↦ Circle.ext (by
-        simp only [hval, MonoidHom.mul_apply, Units.val_mul, Circle.coe_mul]) }
+        simp only [hval, _root_.mul_apply, Units.val_mul, Circle.coe_mul]) }
 
 /-- On a unit, the circle-valued character has the original complex value. -/
 @[simp] theorem coe_mulEquivToCircleValuedHom_apply (h : IsMulTorsion Rˣ)

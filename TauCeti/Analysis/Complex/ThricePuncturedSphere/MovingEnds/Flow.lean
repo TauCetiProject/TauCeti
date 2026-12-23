@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Flow.TimeDependent.Complete
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.Analysis.Calculus.Deriv.Const
+import TauCeti.Geometry.Manifold.Flow.TimeDependent.Orientation
 import TauCeti.Geometry.Manifold.VectorField.Regularity
 
 /-!
@@ -72,6 +73,10 @@ sphere uses.
 * `TauCeti.ThricePuncturedSphere.configurationFlow_ne_iff`: it carries the complement of the
   centers at `s` onto the complement of the centers at `t`.
 * `TauCeti.ThricePuncturedSphere.continuous_configurationFlow`: it is jointly continuous.
+* `TauCeti.ThricePuncturedSphere.contDiff_configurationFlow`,
+  `TauCeti.ThricePuncturedSphere.det_fderiv_configurationFlow_pos`: each `Φ_{s,t}` is `C¹` with
+  positive Jacobian determinant, so maps of the spheres can be compared through it by the change
+  of variables formula.
 * `TauCeti.ThricePuncturedSphere.configurationFlow_eq_self_of_forall_mem_uIcc`: it is the identity
   between two times between which the configuration does not move.
 
@@ -256,6 +261,24 @@ theorem continuous_configurationFlow :
   (contMDiff_timeDependentFlowOf
       (isCompleteVectorField_timeDependentSuspensionField_configurationField hc ha ha₀ hR) le_rfl
     (contMDiff_configurationField hc ha ha₀)).continuous
+
+/-- **The flow moving the input discs is `C¹`** in the point, for fixed times. -/
+theorem contDiff_configurationFlow (s t : ℝ) : ContDiff ℝ 1 (configurationFlow c a s t) := by
+  rw [funext (configurationFlow_def c a s t)]
+  have h := (contMDiff_timeDependentFlowOf
+    (isCompleteVectorField_timeDependentSuspensionField_configurationField hc ha ha₀ hR) le_rfl
+    (contMDiff_configurationField hc ha ha₀)).comp
+      ((contMDiff_const (c := (s, t))).prodMk contMDiff_id)
+  exact_mod_cast contMDiff_iff_contDiff.1 h
+
+/-- **The flow moving the input discs preserves orientation**: its Jacobian determinant is positive
+at every point, between any two times. -/
+theorem det_fderiv_configurationFlow_pos (s t : ℝ) (w : ℂ) :
+    0 < (fderiv ℝ (configurationFlow c a s t) w).det := by
+  rw [funext (configurationFlow_def c a s t)]
+  exact det_fderiv_timeDependentFlowOf_pos
+    (isCompleteVectorField_timeDependentSuspensionField_configurationField hc ha ha₀ hR)
+    (contMDiff_configurationField hc ha ha₀) s t w
 
 omit hR in
 /-- **The flow moving the input discs is affine on the inner input discs.** If the discs

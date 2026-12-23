@@ -627,6 +627,16 @@ lemma toMap_smul {U : Cᵒᵖ} (g : G.obj.obj U) (p : P.sheaf.obj.obj U) :
   (congrArg ((contracted φ P).toSheafify.app U) (toContracted_smul φ P g p)).trans
     ((contracted φ P).toSheafify_smul (φ.hom.app U g) _)
 
+/-- Extension of the structure group sends the ratio of two torsor sections to its image
+under the group homomorphism. -/
+@[simp]
+lemma toMap_sdiv {U : Cᵒᵖ} (p q : P.sheaf.obj.obj U) :
+    (P.map φ).sdiv ((P.toMap φ).hom.app U p) ((P.toMap φ).hom.app U q) =
+      φ.hom.app U (P.sdiv p q) := by
+  symm
+  apply (P.map φ).eq_sdiv_of_smul_eq
+  rw [← P.toMap_smul φ, P.sdiv_smul]
+
 /-- Extending the structure group along an isomorphism does not change the underlying sheaf: the
 morphism `P → P ×^G G'` is then an isomorphism. -/
 instance isIso_toMap [IsIso φ] : IsIso (P.toMap φ) := by

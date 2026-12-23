@@ -94,6 +94,17 @@ theorem finrank_negativeWeight_fun_prod {f₁ f₂ : M → ℝ} {q r : M} (φq :
       manifoldMorseIndex 𝓘(ℝ, E) f₁ q + manifoldMorseIndex 𝓘(ℝ, E) f₂ r := by
   rw [Module.finrank_prod, φq.finrank_negativeWeight_fun, φr.finrank_negativeWeight_fun]
 
+/-- The ordered sum of the spaces of coordinates of negative weight of three Morse charts, at `q`
+for `f₁`, at `r` for `f₂` and at `s` for `f₃`, such as the normal coordinates of the stable
+manifolds of the three leaves of a tree, has dimension `ind q + (ind r + ind s)`. -/
+theorem finrank_negativeWeight_fun_prod_prod {f₁ f₂ f₃ : M → ℝ} {q r s : M}
+    (φq : MorseChart E f₁ q) (φr : MorseChart E f₂ r) (φs : MorseChart E f₃ s) :
+    Module.finrank ℝ (({i // φq.weight i < 0} → ℝ) × ({i // φr.weight i < 0} → ℝ) ×
+        ({i // φs.weight i < 0} → ℝ)) =
+      manifoldMorseIndex 𝓘(ℝ, E) f₁ q +
+        (manifoldMorseIndex 𝓘(ℝ, E) f₂ r + manifoldMorseIndex 𝓘(ℝ, E) f₃ s) := by
+  rw [Module.finrank_prod, φq.finrank_negativeWeight_fun, φr.finrank_negativeWeight_fun_prod φs]
+
 /-- The number of orientation coordinates is the dimension of the space of coordinates of negative
 weight, so that its orientations are opposite to each other. -/
 theorem card_fin_manifoldMorseIndex_eq_finrank :
