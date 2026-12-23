@@ -7,21 +7,25 @@ module
 
 public import TauCeti.Probability.Process.Filtration.Optional
 public import TauCeti.Probability.Process.Projection.Basic
+import TauCeti.Probability.Process.StoppedValue
 import TauCeti.Probability.Process.Stopping
 
 /-!
 # The optional projection
 
-An optional process `Y` is an *optional projection* of a process `X` if for every stopping time `τ`,
-`Y_τ 1_{τ < ∞}` is a version of the conditional expectation of `X_τ 1_{τ < ∞}` given `𝓕_τ`. This is
-the projection of `MeasureTheory.IsProjection` for the stopping times, the optional σ-algebra and
-the σ-algebras `𝓕_τ`. We show that this projection setting is compatible, so that the general
-results on projections apply: the pull-out property, the characterization by expectations at
-stopping times, and the reduction of existence to the rectangles `[a, b] × G`.
+A strongly optional process `Y`, that is, one strongly measurable for the optional σ-algebra, is an
+*optional projection* of a process `X` if for every stopping time `τ`, `Y_τ 1_{τ < ∞}` is a version
+of the conditional expectation of `X_τ 1_{τ < ∞}` given `𝓕_τ`. This is the projection of
+`MeasureTheory.IsProjection` for the stopping times, the optional σ-algebra and the σ-algebras
+`𝓕_τ`. We show that this projection setting is compatible, so that the general results on
+projections apply: the pull-out property, the characterization by expectations at stopping times,
+and the reduction of existence to the rectangles `[a, b] × G`.
 
-When time is countable, an optional projection of `X` is an optional process `Y` with
-`Y_t = E[X_t | 𝓕_t]` almost surely for every `t`. In continuous time this description at fixed times
-does not determine the values at stopping times.
+An optional projection `Y` of `X` satisfies `Y_t = E[X_t | 𝓕_t]` almost surely for every `t`. When
+time is countable, the values of `X` at the stopping times are integrable and the measure is finite,
+or only σ-finite on the σ-algebras `𝓕_τ`, every strongly optional process with this property is an
+optional projection of `X`. In continuous time this description at fixed times does not determine
+the values at stopping times.
 
 ## Main definitions
 
@@ -31,6 +35,8 @@ does not determine the values at stopping times.
 ## Main results
 
 * `MeasureTheory.ProjectionSetting.isCompatible_optional`: this setting is compatible.
+* `MeasureTheory.IsOptionalProjection.ae_eq_condExp`: the optional projection at a deterministic
+  time.
 * `MeasureTheory.isOptionalProjection_iff_forall_ae_eq_condExp`: the optional projection when time
   is countable.
 
@@ -63,9 +69,31 @@ abbrev ProjectionSetting.optional [Preorder ι] [TopologicalSpace ι] (𝓕 : Fi
   measurableSpace := 𝓕.optional
   past _ hτ := IsStoppingTime.measurableSpace hτ
 
+section Optional
+
+variable [Preorder ι] [TopologicalSpace ι] {𝓕 : Filtration ι mΩ} {τ : Ω → WithTop ι}
+
+/-- The times of the optional projection setting are the stopping times. -/
+@[simp]
+theorem ProjectionSetting.mem_optional_times :
+    τ ∈ (ProjectionSetting.optional 𝓕).times ↔ IsStoppingTime 𝓕 τ := Iff.rfl
+
+/-- The σ-algebra on `ι × Ω` of the optional projection setting is the optional σ-algebra. -/
+@[simp]
+theorem ProjectionSetting.optional_measurableSpace :
+    (ProjectionSetting.optional 𝓕).measurableSpace = 𝓕.optional := rfl
+
+/-- The σ-algebra of the events known at a stopping time `τ` is `𝓕_τ`. -/
+@[simp]
+theorem ProjectionSetting.optional_past (hτ : IsStoppingTime 𝓕 τ) :
+    (ProjectionSetting.optional 𝓕).past τ hτ = hτ.measurableSpace := rfl
+
+end Optional
+
 /-- A process `Y` is an *optional projection* of a process `X`, for the filtration `𝓕` and the
-measure `P`, if `Y` is optional and for every stopping time `τ`, `Y_τ 1_{τ < ∞}` is a version of the
-conditional expectation of `X_τ 1_{τ < ∞}` given the σ-algebra `𝓕_τ`. -/
+measure `P`, if `Y` is strongly optional (strongly measurable for the optional σ-algebra) and for
+every stopping time `τ`, `Y_τ 1_{τ < ∞}` is a version of the conditional expectation of
+`X_τ 1_{τ < ∞}` given the σ-algebra `𝓕_τ`. -/
 abbrev IsOptionalProjection [Preorder ι] [Nonempty ι] [TopologicalSpace ι] [NormedAddCommGroup E]
     [NormedSpace ℝ E] (𝓕 : Filtration ι mΩ) (P : Measure Ω) (X Y : ι → Ω → E) : Prop :=
   IsProjection (ProjectionSetting.optional 𝓕) P X Y
@@ -112,54 +140,32 @@ theorem ProjectionSetting.isCompatible_optional [ConditionallyCompleteLinearOrde
       rw [h]
       exact .iUnion ih
 
-/-- *The optional projection in countable time.* If time is countable and the values of `X` at the
-stopping times are integrable, then `Y` is an optional projection of `X` if and only if `Y` is
-optional and `Y_t` is a version of `E[X_t | 𝓕_t]` for every time `t`. -/
+/-- An optional projection `Y` of `X` satisfies `Y_t = E[X_t | 𝓕_t]` almost surely at every
+deterministic time `t`. -/
+theorem IsOptionalProjection.ae_eq_condExp [Preorder ι] [Nonempty ι] [TopologicalSpace ι]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {𝓕 : Filtration ι mΩ} {P : Measure Ω}
+    {X Y : ι → Ω → E} (h : IsOptionalProjection 𝓕 P X Y) (t : ι) : Y t =ᵐ[P] P[X t | 𝓕 t] := by
+  simpa using h.indicator_stoppedValue_ae_eq _ (isStoppingTime_const 𝓕 t)
+
+/-- *The optional projection in countable time.* If time is countable, the values of `X` at the
+stopping times are integrable and the measure is σ-finite on the σ-algebras `𝓕_τ`, for instance
+finite, then `Y` is an optional projection of `X` if and only if `Y` is strongly optional and `Y_t`
+is a version of `E[X_t | 𝓕_t]` for every time `t`. -/
 theorem isOptionalProjection_iff_forall_ae_eq_condExp [LinearOrder ι] [Nonempty ι] [Countable ι]
     [TopologicalSpace ι] [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
-    {𝓕 : Filtration ι mΩ} {P : Measure Ω} [IsFiniteMeasure P] {X Y : ι → Ω → E}
+    {𝓕 : Filtration ι mΩ} {P : Measure Ω}
+    {X Y : ι → Ω → E}
+    (hσ : ∀ τ (hτ : IsStoppingTime 𝓕 τ), SigmaFinite (P.trim hτ.measurableSpace_le))
     (hX : ∀ τ, IsStoppingTime 𝓕 τ → Integrable ({ω | τ ω ≠ ⊤}.indicator (stoppedValue X τ)) P) :
     IsOptionalProjection 𝓕 P X Y ↔
       StronglyMeasurable[𝓕.optional] (uncurry Y) ∧ ∀ t, Y t =ᵐ[P] P[X t | 𝓕 t] := by
-  have hconst (Z : ι → Ω → E) (t : ι) : {_ω : Ω | (t : WithTop ι) ≠ ⊤}.indicator
-      (stoppedValue Z fun _ ↦ (t : WithTop ι)) = Z t := by
-    ext ω
-    simp
-  refine ⟨fun h ↦ ⟨h.stronglyMeasurable, fun t ↦ ?_⟩, fun ⟨hYm, hY⟩ ↦ ⟨hYm, fun τ hτ ↦ ?_⟩⟩
-  · simpa only [hconst, IsStoppingTime.measurableSpace_const] using
-      h.indicator_stoppedValue_ae_eq _ (isStoppingTime_const 𝓕 t)
+  refine ⟨fun h ↦ ⟨h.stronglyMeasurable, h.ae_eq_condExp⟩, fun ⟨hYm, hY⟩ ↦ ⟨hYm, fun τ hτ ↦ ?_⟩⟩
+  have : SigmaFiniteFiltration P 𝓕 := ⟨fun t ↦
+    have := hσ _ (isStoppingTime_const 𝓕 t)
+    sigmaFiniteTrim_mono (𝓕.le t) (IsStoppingTime.measurableSpace_const 𝓕 t).le⟩
   have hτ' : IsStoppingTime 𝓕 τ := hτ
-  have hXt (t : ι) : Integrable (X t) P := hconst X t ▸ hX _ (isStoppingTime_const 𝓕 t)
-  have htop : MeasurableSet[hτ'.measurableSpace] {ω | τ ω = ⊤} := by
-    convert (MeasurableSet.iUnion fun t ↦ hτ'.measurableSet_eq_of_countable' t).compl using 1
-    ext ω
-    cases h : τ ω <;> simp [h]
-  -- off `{τ < ∞}` both sides vanish
-  have h_top : ∀ᵐ ω ∂P, τ ω = ⊤ →
-      P[{ω | τ ω ≠ ⊤}.indicator (stoppedValue X τ) | hτ'.measurableSpace] ω = 0 :=
-    (ae_restrict_iff' (hτ'.measurableSpace_le _ htop)).1 <| condExp_ae_eq_restrict_zero htop <|
-      (ae_restrict_iff' (hτ'.measurableSpace_le _ htop)).2 <| ae_of_all _ fun ω hω ↦ by
-        simp [show τ ω = ⊤ from hω]
-  -- on `{τ = t}` both sides are the conditional expectation of `X t` given `𝓕 t`
-  have h_coe (t : ι) : ∀ᵐ ω ∂P, τ ω = t →
-      P[{ω | τ ω ≠ ⊤}.indicator (stoppedValue X τ) | hτ'.measurableSpace] ω = P[X t | 𝓕 t] ω := by
-    have hs := hτ'.measurableSet_eq_of_countable t
-    have hzero := condExp_ae_eq_restrict_zero (m := 𝓕 t) (μ := P) hs.compl.compl
-      (f := {ω | τ ω ≠ ⊤}.indicator (stoppedValue X τ) - X t) <| by
-        rw [compl_compl]
-        exact (ae_restrict_iff' (𝓕.le t _ hs)).2 <| ae_of_all _ fun ω hω ↦ by
-          simp [stoppedValue, show τ ω = t from hω]
-    rw [compl_compl] at hzero
-    filter_upwards [(ae_restrict_iff' (𝓕.le t _ hs)).1 hzero, condExp_sub (hX τ hτ) (hXt t) (𝓕 t),
-      (ae_restrict_iff' (𝓕.le t _ hs)).1
-        (condExp_stopping_time_ae_eq_restrict_eq_of_countable (f := {ω | τ ω ≠ ⊤}.indicator
-          (stoppedValue X τ)) hτ' t)] with ω h0 hsub heq hω
-    rw [heq hω, ← sub_eq_zero, ← Pi.sub_apply, ← hsub, h0 hω, Pi.zero_apply]
-  filter_upwards [h_top, ae_all_iff.2 h_coe, ae_all_iff.2 hY] with ω h0 h1 hYω
-  by_cases hω : τ ω = ⊤
-  · simp [hω, h0 hω]
-  · obtain ⟨t, ht⟩ := WithTop.ne_top_iff_exists.1 hω
-    rw [h1 t ht.symm, ← hYω t]
-    simp [stoppedValue, ← ht]
+  have := hσ τ hτ'
+  exact hτ'.indicator_stoppedValue_ae_eq_condExp_of_countable_range (to_countable _) (hX τ hτ')
+    (fun t _ ↦ by simpa using hX _ (isStoppingTime_const 𝓕 t)) fun t _ ↦ hY t
 
 end MeasureTheory

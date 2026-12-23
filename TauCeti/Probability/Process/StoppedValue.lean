@@ -67,6 +67,23 @@ indexed by these pieces (`MeasureTheory.setLIntegral_stoppedValue_eq_tsum_add`).
 For an `ℕ∞`-valued random time `τ`, a sequence `g` stopped at `min τ n` is `g 0` plus the sum of
 the increments `g (m + 1) - g m` over the times `m < n` with `m < τ`
 (`MeasureTheory.apply_toNat_min_eq_add_sum_indicator`).
+
+A random time may be infinite, and then `X_τ 1_{τ < ∞}` is the meaningful value of a process `X` at
+`τ`. For a bounded strongly measurable process and a finite measure this variable is integrable
+(`MeasureTheory.integrable_indicator_stoppedValue_of_norm_le`). Restricting `τ` to an event `A`
+multiplies it by the indicator of `A` (`MeasureTheory.indicator_stoppedValue_piecewise_top`). At a
+stopping time with countable range, its conditional expectation given `𝓕_τ` is the value at `τ` of
+any process `Y` with `Y_t = E[X_t | 𝓕_t]` almost surely for every value `t` of `τ`
+(`MeasureTheory.IsStoppingTime.indicator_stoppedValue_ae_eq_condExp_of_countable_range`).
+
+## Provenance
+
+`MeasureTheory.integrable_indicator_stoppedValue_of_norm_le` is adapted from
+`integrable_indicator_stoppedValue_of_bdd`, and `MeasureTheory.indicator_stoppedValue_piecewise_top`
+from a step of the proof of `ProjectionSetting.IsAdmissible.isProjection_iff_integral_eq`, in
+brownian-motion (https://github.com/RemyDegenne/brownian-motion), commit
+`3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2026 Rémy Degenne: file
+`BrownianMotion/GeneralTheory/Projection.lean` by Rémy Degenne.
 -/
 
 public section
@@ -485,5 +502,76 @@ theorem apply_toNat_min_eq_add_sum_indicator {G : Type*} [AddCommGroup G] (τ : 
   abel
 
 end NatTime
+
+section IndicatorNeTop
+
+variable {E : Type*}
+
+/-- Restrict a random time `τ` to an event `A`: replace it by `⊤` outside `A`. The value of a
+process at the restricted time, set to `0` where that time is infinite, is the indicator of `A`
+times the value at `τ`, set to `0` where `τ` is infinite. -/
+theorem indicator_stoppedValue_piecewise_top [Zero E] (X : ι → Ω → E) (τ : Ω → WithTop ι)
+    (A : Set Ω) [∀ ω, Decidable (ω ∈ A)] :
+    {ω | A.piecewise τ (fun _ ↦ ⊤) ω ≠ ⊤}.indicator
+        (stoppedValue X (A.piecewise τ fun _ ↦ ⊤)) =
+      A.indicator ({ω | τ ω ≠ ⊤}.indicator (stoppedValue X τ)) := by
+  ext ω
+  by_cases hω : ω ∈ A <;> by_cases hτω : τ ω = ⊤ <;> simp [hω, hτω, stoppedValue]
+
+variable [NormedAddCommGroup E] {P : Measure Ω}
+
+/-- The value at a measurable random time `τ` of a bounded strongly measurable process, set to `0`
+where `τ` is infinite, is integrable for a finite measure. -/
+theorem integrable_indicator_stoppedValue_of_norm_le [LinearOrder ι] [TopologicalSpace ι]
+    [OrderTopology ι] [MeasurableSpace ι] [BorelSpace ι] [IsFiniteMeasure P]
+    {X : ι → Ω → E} (hX : StronglyMeasurable (Function.uncurry X)) {C : ℝ}
+    (hC : ∀ t ω, ‖X t ω‖ ≤ C) {τ : Ω → WithTop ι} (hτ : Measurable τ) :
+    Integrable ({ω | τ ω ≠ ⊤}.indicator (stoppedValue X τ)) P :=
+  (Integrable.of_bound (hX.comp_measurable (hτ.untopA.prodMk measurable_id)).aestronglyMeasurable C
+    (ae_of_all _ fun _ ↦ hC _ _)).indicator (hτ (measurableSet_singleton ⊤).compl)
+
+/-- Let `τ` be a stopping time with countable range, and let `Y t` be a version of the conditional
+expectation of the integrable variable `X t` given `𝓕 t` for every value `t` of `τ`. If the value of
+`X` at `τ`, set to `0` where `τ` is infinite, is integrable, then the value of `Y` at `τ`, set to
+`0` where `τ` is infinite, is a version of its conditional expectation given `𝓕_τ`. -/
+theorem IsStoppingTime.indicator_stoppedValue_ae_eq_condExp_of_countable_range [LinearOrder ι]
+    [NormedSpace ℝ E] [CompleteSpace E] {𝓕 : Filtration ι m} [SigmaFiniteFiltration P 𝓕]
+    {τ : Ω → WithTop ι} (hτ : IsStoppingTime 𝓕 τ) [SigmaFinite (P.trim hτ.measurableSpace_le)]
+    (hc : (Set.range τ).Countable) {X Y : ι → Ω → E}
+    (hX : Integrable ({ω | τ ω ≠ ⊤}.indicator (stoppedValue X τ)) P)
+    (hXt : ∀ t : ι, (t : WithTop ι) ∈ Set.range τ → Integrable (X t) P)
+    (hY : ∀ t : ι, (t : WithTop ι) ∈ Set.range τ → Y t =ᵐ[P] P[X t | 𝓕 t]) :
+    {ω | τ ω ≠ ⊤}.indicator (stoppedValue Y τ) =ᵐ[P]
+      P[{ω | τ ω ≠ ⊤}.indicator (stoppedValue X τ) | hτ.measurableSpace] := by
+  have htop := hτ.measurableSet_eq_top_of_countable_range hc
+  -- on `{τ = ⊤}` both sides vanish
+  have h_top : P[{ω | τ ω ≠ ⊤}.indicator (stoppedValue X τ) | hτ.measurableSpace]
+      =ᵐ[P.restrict {ω | τ ω = ⊤}] 0 :=
+    condExp_ae_eq_restrict_zero htop <|
+      (ae_restrict_iff' (hτ.measurableSpace_le _ htop)).2 <| ae_of_all _ fun ω hω ↦ by
+        simp [Set.mem_ofPred_eq.mp hω]
+  -- on `{τ = t}` both sides are the conditional expectation of `X t` given `𝓕 t`
+  have h_coe (t : ι) (ht : (t : WithTop ι) ∈ Set.range τ) :
+      P[{ω | τ ω ≠ ⊤}.indicator (stoppedValue X τ) | hτ.measurableSpace]
+        =ᵐ[P.restrict {ω | τ ω = t}] P[X t | 𝓕 t] := by
+    have hs := hτ.measurableSet_eq_of_countable_range hc t
+    have hXτ : {ω | τ ω ≠ ⊤}.indicator (stoppedValue X τ) =ᵐ[P.restrict {ω | τ ω = t}] X t :=
+      (ae_restrict_iff' (𝓕.le t _ hs)).2 <| ae_of_all _ fun ω hω ↦ by
+        simp [stoppedValue, Set.mem_ofPred_eq.mp hω]
+    exact (condExp_stopping_time_ae_eq_restrict_eq_of_countable_range hτ hc t).trans <|
+      (condExp_restrict_ae_eq_restrict (𝓕.le t) hs hX).symm.trans <|
+        (condExp_congr_ae hXτ).trans (condExp_restrict_ae_eq_restrict (𝓕.le t) hs (hXt t ht))
+  have hR : {t : ι | (t : WithTop ι) ∈ Set.range τ}.Countable := hc.preimage WithTop.coe_injective
+  filter_upwards [(ae_restrict_iff' (hτ.measurableSpace_le _ htop)).1 h_top,
+    (ae_ball_iff hR).2 fun t ht ↦ (ae_restrict_iff'
+      (𝓕.le t _ (hτ.measurableSet_eq_of_countable_range hc t))).1 (h_coe t ht),
+    (ae_ball_iff hR).2 hY] with ω h0 h1 hYω
+  by_cases hω : τ ω = ⊤
+  · simp [hω, h0 hω]
+  · obtain ⟨t, ht⟩ := WithTop.ne_top_iff_exists.1 hω
+    rw [h1 t ⟨ω, ht.symm⟩ ht.symm, ← hYω t ⟨ω, ht.symm⟩]
+    simp [stoppedValue, ← ht]
+
+end IndicatorNeTop
 
 end MeasureTheory

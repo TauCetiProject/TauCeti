@@ -12,6 +12,7 @@ import Mathlib.MeasureTheory.Constructions.Polish.StronglyMeasurable
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.PullOut
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Prod
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.Relative
+import TauCeti.Probability.Process.StoppedValue
 
 /-!
 # Projections of processes
@@ -19,38 +20,49 @@ import TauCeti.MeasureTheory.Function.ConditionalExpectation.Relative
 The optional and the predictable projections of a process are two cases of one construction. A
 *projection setting* `S` consists of a class `S.times` of random times, a σ-algebra
 `S.measurableSpace` on `ι × Ω` and, for every `τ ∈ S.times`, a σ-algebra `S.past τ` on `Ω` of the
-events known at `τ`. A process `Y` is a *projection* of a process `X` if it is measurable for
-`S.measurableSpace` and if, for every `τ ∈ S.times`, the variable `Y_τ 1_{τ < ∞}` is a version of
-the conditional expectation of `X_τ 1_{τ < ∞}` given `S.past τ`. The optional projection is the
+events known at `τ`. A process `Y` is a *projection* of a process `X` if it is strongly measurable
+for `S.measurableSpace` and if, for every `τ ∈ S.times`, the variable `Y_τ 1_{τ < ∞}` is a version
+of the conditional expectation of `X_τ 1_{τ < ∞}` given `S.past τ`. The optional projection is the
 case of the stopping times, the optional σ-algebra and the σ-algebras `𝓕_τ`; the predictable
 projection is the case of the predictable times, the predictable σ-algebra and the σ-algebras
 `𝓕_{τ−}` of the strict past.
 
-Projections replace a process that is only measurable by one that is known in the course of time,
-without changing expectations at the times of the class. They are the main tool for constructing
-compensators.
+Projections replace a process that is only measurable by one that is known in the course of time.
+For a compatible setting and a finite measure, they do not change the expectations at the times of
+the class. They are the main tool for constructing compensators.
 
 ## Main definitions
 
 * `MeasureTheory.ProjectionSetting ι Ω`: a class of random times with its σ-algebras.
 * `MeasureTheory.IsProjection S P X Y`: `Y` is a projection of `X`.
 * `MeasureTheory.ProjectionSetting.IsCompatible S`: the class of times and the σ-algebras of `S`
-  fit together. The value at `τ ∈ S.times` of an `S.measurableSpace`-measurable process is known at
-  `τ`, and restricting `τ` to an event known at `τ` gives a time of the class.
+  fit together. The value at `τ ∈ S.times` of a process strongly measurable for `S.measurableSpace`
+  is known at `τ`, and restricting `τ` to an event known at `τ` gives a time of the class.
 
 ## Main results
 
 * `MeasureTheory.IsProjection.add`, `MeasureTheory.IsProjection.const_smul`,
-  `MeasureTheory.IsProjection.clm_comp`: linearity, for every projection setting.
+  `MeasureTheory.IsProjection.clm_comp`: linearity, for every projection setting. Sums and
+  continuous linear maps require the values of the projected processes at the times of `S` to be
+  integrable.
 * `MeasureTheory.IsProjection.limUnder`, `MeasureTheory.IsProjection.limUnder_of_norm_le`:
-  projections pass to dominated pointwise limits, for every projection setting.
-* `MeasureTheory.IsProjection.smul_left`: for an `S.measurableSpace`-measurable real process `Z`,
-  the process `Z Y` is a projection of `Z X` when `Y` is a projection of `X`.
-* `MeasureTheory.ProjectionSetting.IsCompatible.isProjection_iff_integral_eq`: characterization by
-  the expectations `E[Y_τ 1_{τ < ∞}] = E[X_τ 1_{τ < ∞}]` for `τ ∈ S.times`.
-* `MeasureTheory.ProjectionSetting.IsCompatible.exists_isProjection`: if the indicators of the
-  rectangles `[a, b] × G` have projections, then every bounded measurable process with values in a
-  Banach space has a projection.
+  projections pass to limits, for every projection setting, if at every `τ ∈ S.times` the values of
+  the processes converge almost surely and are almost everywhere strongly measurable and dominated
+  by an integrable variable. This holds for uniformly bounded, pointwise convergent, strongly
+  measurable processes if the measure is finite and the times of `S` are measurable.
+* `MeasureTheory.IsProjection.smul_left`: for a compatible setting `S` and a real process `Z`
+  strongly measurable for `S.measurableSpace`, the process `Z Y` is a projection of `Z X` when `Y`
+  is a projection of `X`, provided that the values of `X` and of `Z X` at the times of `S` are
+  integrable. For bounded `Z`, integrability of the values of `X` suffices
+  (`MeasureTheory.IsProjection.smul_left_of_norm_le`).
+* `MeasureTheory.ProjectionSetting.IsCompatible.isProjection_iff_integral_eq`: for a compatible
+  setting, a measure which is σ-finite on the σ-algebras `S.past τ` and processes with integrable
+  values at the times of `S`, characterization by the expectations
+  `E[Y_τ 1_{τ < ∞}] = E[X_τ 1_{τ < ∞}]` for `τ ∈ S.times`.
+* `MeasureTheory.ProjectionSetting.IsCompatible.exists_isProjection`: for a finite measure and a
+  compatible setting with measurable times, if the indicators of the rectangles `[a, b] × G` have
+  projections, then every bounded strongly measurable process with values in a Banach space has a
+  projection.
 
 ## Implementation notes
 
@@ -96,12 +108,12 @@ structure ProjectionSetting (ι Ω : Type*) where
   past : ∀ τ ∈ times, MeasurableSpace Ω
 
 /-- A process `Y` is a *projection* of a process `X`, for the projection setting `S` and the measure
-`P`, if `Y` is measurable for the σ-algebra `S.measurableSpace` on `ι × Ω` and for every
+`P`, if `Y` is strongly measurable for the σ-algebra `S.measurableSpace` on `ι × Ω` and for every
 `τ ∈ S.times`, `Y_τ 1_{τ < ∞}` is a version of the conditional expectation of `X_τ 1_{τ < ∞}` given
 the σ-algebra `S.past τ` of the events known at `τ`. -/
 structure IsProjection {mΩ : MeasurableSpace Ω} [Nonempty ι] [NormedAddCommGroup E]
     [NormedSpace ℝ E] (S : ProjectionSetting ι Ω) (P : Measure Ω) (X Y : ι → Ω → E) : Prop where
-  /-- The projection is measurable for `S.measurableSpace`. -/
+  /-- The projection is strongly measurable for `S.measurableSpace`. -/
   stronglyMeasurable : StronglyMeasurable[S.measurableSpace] (uncurry Y)
   /-- The value of the projection at `τ ∈ S.times` is the conditional expectation given `S.past τ`
   of the value of the process. -/
@@ -121,7 +133,9 @@ omit [CompleteSpace E] in
 /-- The zero process is a projection of the zero process. -/
 theorem isProjection_zero : IsProjection S P (0 : ι → Ω → E) 0 := by
   refine ⟨stronglyMeasurable_const, fun τ hτ ↦ ?_⟩
-  have h : {ω | τ ω ≠ ⊤}.indicator (stoppedValue (0 : ι → Ω → E) τ) = 0 := indicator_zero _ _
+  have h : {ω | τ ω ≠ ⊤}.indicator (stoppedValue (0 : ι → Ω → E) τ) = 0 := by
+    ext ω
+    simp [stoppedValue]
   rw [h, condExp_zero]
 
 namespace IsProjection
@@ -134,8 +148,8 @@ theorem congr_left (hY : IsProjection S P X Y) (h : X ≡ᵐ[P] X') : IsProjecti
   simp only [indicator, stoppedValue, hω]
 
 omit [CompleteSpace E] in
-/-- A process which is measurable for `S.measurableSpace` and indistinguishable from a projection
-of `X` is a projection of `X`. -/
+/-- A process which is strongly measurable for `S.measurableSpace` and indistinguishable from a
+projection of `X` is a projection of `X`. -/
 theorem congr_right (hY : IsProjection S P X Y)
     (hY' : StronglyMeasurable[S.measurableSpace] (uncurry Y')) (h : Y ≡ᵐ[P] Y') :
     IsProjection S P X Y' := by
@@ -150,8 +164,8 @@ theorem add (hY : IsProjection S P X Y) (hY' : IsProjection S P X' Y')
     IsProjection S P (X + X') (Y + Y') := by
   refine ⟨hY.stronglyMeasurable.add hY'.stronglyMeasurable, fun τ hτ ↦ ?_⟩
   have h (Z Z' : ι → Ω → E) : {ω | τ ω ≠ ⊤}.indicator (stoppedValue (Z + Z') τ) =
-      {ω | τ ω ≠ ⊤}.indicator (stoppedValue Z τ) + {ω | τ ω ≠ ⊤}.indicator (stoppedValue Z' τ) :=
-    indicator_add _ _ _
+      {ω | τ ω ≠ ⊤}.indicator (stoppedValue Z τ) + {ω | τ ω ≠ ⊤}.indicator (stoppedValue Z' τ) := by
+    rw [stoppedValue_add, indicator_add']
   rw [h, h]
   exact ((hY.indicator_stoppedValue_ae_eq τ hτ).add (hY'.indicator_stoppedValue_ae_eq τ hτ)).trans
     (condExp_add (hX τ hτ) (hX' τ hτ) _).symm
@@ -161,7 +175,9 @@ theorem const_smul {𝕜 : Type*} [RCLike 𝕜] [NormedSpace 𝕜 E]
     (hY : IsProjection S P X Y) (c : 𝕜) : IsProjection S P (c • X) (c • Y) := by
   refine ⟨hY.stronglyMeasurable.const_smul c, fun τ hτ ↦ ?_⟩
   have h (Z : ι → Ω → E) : {ω | τ ω ≠ ⊤}.indicator (stoppedValue (c • Z) τ) =
-      c • {ω | τ ω ≠ ⊤}.indicator (stoppedValue Z τ) := indicator_const_smul _ _ _
+      c • {ω | τ ω ≠ ⊤}.indicator (stoppedValue Z τ) := by
+    rw [stoppedValue_const_smul]
+    exact indicator_const_smul _ _ _
   rw [h, h]
   exact ((hY.indicator_stoppedValue_ae_eq τ hτ).const_smul c).trans (condExp_smul c _ _).symm
 
@@ -179,7 +195,8 @@ theorem sub (hY : IsProjection S P X Y) (hY' : IsProjection S P X' Y')
   rw [sub_eq_add_neg, sub_eq_add_neg]
   refine hY.add hY'.neg hX fun τ hτ ↦ ?_
   have h : {ω | τ ω ≠ ⊤}.indicator (stoppedValue (-X') τ) =
-      -{ω | τ ω ≠ ⊤}.indicator (stoppedValue X' τ) := indicator_neg _ _
+      -{ω | τ ω ≠ ⊤}.indicator (stoppedValue X' τ) := by
+    rw [stoppedValue_neg, indicator_neg']
   exact h ▸ (hX' τ hτ).neg
 
 /-- The projection commutes with continuous linear maps, on processes whose values at the times of
@@ -190,7 +207,9 @@ theorem clm_comp [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
     (L : E →L[ℝ] F) : IsProjection S P (fun t ω ↦ L (X t ω)) (fun t ω ↦ L (Y t ω)) := by
   refine ⟨L.continuous.comp_stronglyMeasurable hY.stronglyMeasurable, fun τ hτ ↦ ?_⟩
   have h (Z : ι → Ω → E) : {ω | τ ω ≠ ⊤}.indicator (stoppedValue (fun t ω ↦ L (Z t ω)) τ) =
-      L ∘ {ω | τ ω ≠ ⊤}.indicator (stoppedValue Z τ) := indicator_comp_of_zero (map_zero L)
+      L ∘ {ω | τ ω ≠ ⊤}.indicator (stoppedValue Z τ) := by
+    rw [stoppedValue_comp]
+    exact indicator_comp_of_zero (map_zero L)
   rw [h, h]
   exact ((hY.indicator_stoppedValue_ae_eq τ hτ).fun_comp L).trans
     (L.comp_condExp_comm (hX τ hτ))
@@ -199,45 +218,31 @@ end IsProjection
 
 end Linear
 
-/-! ### Integrability of the values at random times -/
-
-/-- The value at a measurable random time `τ` of a bounded strongly measurable process, set to `0`
-where `τ` is infinite, is integrable for a finite measure. -/
-theorem integrable_indicator_stoppedValue_of_norm_le [LinearOrder ι] [TopologicalSpace ι]
-    [OrderTopology ι] [MeasurableSpace ι] [BorelSpace ι] [NormedAddCommGroup E] [IsFiniteMeasure P]
-    {X : ι → Ω → E} (hX : StronglyMeasurable (uncurry X)) {C : ℝ} (hC : ∀ t ω, ‖X t ω‖ ≤ C)
-    {τ : Ω → WithTop ι} (hτ : Measurable τ) :
-    Integrable ({ω | τ ω ≠ ⊤}.indicator (stoppedValue X τ)) P :=
-  (Integrable.of_bound (hX.comp_measurable (hτ.untopA.prodMk measurable_id)).aestronglyMeasurable C
-    (ae_of_all _ fun _ ↦ hC _ _)).indicator (hτ (measurableSet_singleton ⊤).compl)
-
 /-! ### Dominated limits -/
 
 section Limit
 
 variable [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
 
-/-- *Dominated limits of projections.* Let `Y n` be projections of `X n`, where the processes `X n`
-converge pointwise to `Z` and, at every time `τ` of `S`, the variables `(X n)_τ 1_{τ < ∞}` are
-dominated by one integrable variable. Then the pointwise limit of the `Y n` (with an arbitrary fixed
-value where it does not exist) is a projection of `Z`. -/
+/-- *Dominated limits of projections.* Let `Y n` be projections of `X n`. Suppose that, at every
+time `τ` of `S`, the variables `(X n)_τ 1_{τ < ∞}` are almost everywhere strongly measurable,
+dominated by one integrable variable, and converge almost surely to `Z_τ 1_{τ < ∞}`. Then the
+pointwise limit of the `Y n` (with an arbitrary fixed value where it does not exist) is a projection
+of `Z`. -/
 theorem IsProjection.limUnder {X Y : ℕ → ι → Ω → E} {Z : ι → Ω → E}
     (hY : ∀ n, IsProjection S P (X n) (Y n))
     (hX : ∀ n, ∀ τ ∈ S.times,
       AEStronglyMeasurable ({ω | τ ω ≠ ⊤}.indicator (stoppedValue (X n) τ)) P)
     (hdom : ∀ τ ∈ S.times, ∃ bound : Ω → ℝ, Integrable bound P ∧
       ∀ n, ∀ᵐ ω ∂P, ‖{ω | τ ω ≠ ⊤}.indicator (stoppedValue (X n) τ) ω‖ ≤ bound ω)
-    (hlim : ∀ t ω, Tendsto (X · t ω) atTop (𝓝 (Z t ω))) :
+    (hlim : ∀ τ ∈ S.times, ∀ᵐ ω ∂P,
+      Tendsto (fun n ↦ {ω | τ ω ≠ ⊤}.indicator (stoppedValue (X n) τ) ω) atTop
+        (𝓝 ({ω | τ ω ≠ ⊤}.indicator (stoppedValue Z τ) ω))) :
     IsProjection S P Z (fun t ω ↦ atTop.limUnder (Y · t ω)) := by
   refine ⟨@StronglyMeasurable.limUnder _ _ _ S.measurableSpace _ _ _ _ _ _ _
     fun n ↦ (hY n).stronglyMeasurable, fun τ hτ ↦ ?_⟩
   obtain ⟨bound, hbound, hle⟩ := hdom τ hτ
   -- the values at `τ` of the `Y n` are conditional expectations of a dominated sequence
-  have hXZ : ∀ᵐ ω ∂P, Tendsto (fun n ↦ {ω | τ ω ≠ ⊤}.indicator (stoppedValue (X n) τ) ω) atTop
-      (𝓝 ({ω | τ ω ≠ ⊤}.indicator (stoppedValue Z τ) ω)) := ae_of_all _ fun ω ↦ by
-    by_cases hω : τ ω = ⊤
-    · simp [hω]
-    · simpa [hω, stoppedValue] using hlim _ ω
   have h : ∀ᵐ ω ∂P, Tendsto
       (fun n ↦ P[{ω | τ ω ≠ ⊤}.indicator (stoppedValue (X n) τ) | S.past τ hτ] ω) atTop
       (𝓝 (P[{ω | τ ω ≠ ⊤}.indicator (stoppedValue Z τ) | S.past τ hτ] ω)) := by
@@ -246,12 +251,12 @@ theorem IsProjection.limUnder {X Y : ℕ → ι → Ω → E} {Z : ι → Ω →
     by_cases hP : SigmaFinite (P.trim hm)
     swap; · simp [condExp_of_not_sigmaFinite hm hP]
     have hZ : Integrable ({ω | τ ω ≠ ⊤}.indicator (stoppedValue Z τ)) P :=
-      hbound.mono' (aestronglyMeasurable_of_tendsto_ae _ (hX · τ hτ) hXZ) <| by
-        filter_upwards [ae_all_iff.2 hle, hXZ] with ω hω hlimω
+      hbound.mono' (aestronglyMeasurable_of_tendsto_ae _ (hX · τ hτ) (hlim τ hτ)) <| by
+        filter_upwards [ae_all_iff.2 hle, hlim τ hτ] with ω hω hlimω
         exact le_of_tendsto' hlimω.norm hω
     exact (hZ.isRelativeCondExp_condExp (hm := hm)).ae_tendsto_of_dominated_convergence
       (fun n ↦ (hbound.mono' (hX n τ hτ) (hle n)).isRelativeCondExp_condExp) (hX · τ hτ)
-      hbound.sigmaIntegrable hle hXZ
+      hbound.sigmaIntegrable hle (hlim τ hτ)
   filter_upwards [h, ae_all_iff.2 fun n ↦ (hY n).indicator_stoppedValue_ae_eq τ hτ]
     with ω hω hYω
   simp only [← hYω] at hω
@@ -261,9 +266,9 @@ theorem IsProjection.limUnder {X Y : ℕ → ι → Ω → E} {Z : ι → Ω →
     exact hω.limUnder_eq
 
 /-- *Bounded limits of projections.* Let `Y n` be projections of `X n`, where the processes `X n`
-are measurable, bounded by one constant and converge pointwise to `Z`. If the times of `S` are
-measurable and the measure is finite, then the pointwise limit of the `Y n` (with an arbitrary fixed
-value where it does not exist) is a projection of `Z`. -/
+are strongly measurable, bounded by one constant and converge pointwise to `Z`. If the times of `S`
+are measurable and the measure is finite, then the pointwise limit of the `Y n` (with an arbitrary
+fixed value where it does not exist) is a projection of `Z`. -/
 theorem IsProjection.limUnder_of_norm_le [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι]
     [MeasurableSpace ι] [BorelSpace ι] [IsFiniteMeasure P] {X Y : ℕ → ι → Ω → E} {Z : ι → Ω → E}
     (hY : ∀ n, IsProjection S P (X n) (Y n)) (hS : ∀ τ ∈ S.times, Measurable τ)
@@ -273,7 +278,11 @@ theorem IsProjection.limUnder_of_norm_le [LinearOrder ι] [TopologicalSpace ι] 
   .limUnder hY (fun n τ hτ ↦ (integrable_indicator_stoppedValue_of_norm_le (hX n) (hC n)
     (hS τ hτ)).aestronglyMeasurable)
     (fun _ _ ↦ ⟨fun _ ↦ C, integrable_const C, fun n ↦ ae_of_all _ fun ω ↦
-      (norm_indicator_le_norm_self _ ω).trans (hC n _ ω)⟩) hlim
+      (norm_indicator_le_norm_self _ ω).trans (hC n _ ω)⟩)
+    fun τ _ ↦ ae_of_all _ fun ω ↦ by
+      by_cases hω : τ ω = ⊤
+      · simp [hω]
+      · simpa [hω, stoppedValue] using hlim _ ω
 
 end Limit
 
@@ -300,7 +309,8 @@ structure ProjectionSetting.IsCompatible [mΩ : MeasurableSpace Ω] (S : Project
     A.piecewise τ (fun _ ↦ ⊤) ∈ S.times
 
 /-- For a compatible projection setting `S` and `τ ∈ S.times`, the value at `τ` of a process
-measurable for `S.measurableSpace`, set to `0` where `τ` is infinite, is `S.past τ`-measurable. -/
+strongly measurable for `S.measurableSpace`, set to `0` where `τ` is infinite, is strongly
+measurable for `S.past τ`. -/
 theorem ProjectionSetting.IsCompatible.stronglyMeasurable_indicator_stoppedValue
     [TopologicalSpace E] [Zero E] (hS : S.IsCompatible) {X : ι → Ω → E}
     (hX : StronglyMeasurable[S.measurableSpace] (uncurry X)) {τ : Ω → WithTop ι}
@@ -331,57 +341,68 @@ section Compatible
 
 variable [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-/-- *Pull-out property of the projection*: for a real process `Z` measurable for
-`S.measurableSpace`, if `Y` is a projection of `X`, then `Z Y` is a projection of `Z X`, provided
-that the values of `X` and of `Z X` at the times of `S` are integrable. -/
+/-- The value at `τ` of a product of processes, set to `0` where `τ` is infinite, is the product of
+the values. -/
+private theorem indicator_stoppedValue_smul (Z : ι → Ω → ℝ) (W : ι → Ω → E) (τ : Ω → WithTop ι) :
+    {ω | τ ω ≠ ⊤}.indicator (stoppedValue (Z • W) τ) =
+      {ω | τ ω ≠ ⊤}.indicator (stoppedValue Z τ) • {ω | τ ω ≠ ⊤}.indicator (stoppedValue W τ) := by
+  ext ω
+  by_cases hω : τ ω = ⊤ <;> simp [hω, stoppedValue]
+
+/-- *Pull-out property of the projection*: for a compatible setting `S` and a real process `Z`
+strongly measurable for `S.measurableSpace`, if `Y` is a projection of `X`, then `Z Y` is a
+projection of `Z X`, provided that the values of `X` and of `Z X` at the times of `S` are
+integrable. -/
 theorem IsProjection.smul_left [CompleteSpace E] {X Y : ι → Ω → E} (hY : IsProjection S P X Y)
     (hS : S.IsCompatible) {Z : ι → Ω → ℝ} (hZ : StronglyMeasurable[S.measurableSpace] (uncurry Z))
     (hX : ∀ τ ∈ S.times, Integrable ({ω | τ ω ≠ ⊤}.indicator (stoppedValue X τ)) P)
     (hZX : ∀ τ ∈ S.times, Integrable ({ω | τ ω ≠ ⊤}.indicator (stoppedValue (Z • X) τ)) P) :
     IsProjection S P (Z • X) (Z • Y) := by
   refine ⟨hZ.smul hY.stronglyMeasurable, fun τ hτ ↦ ?_⟩
-  have h (W : ι → Ω → E) : {ω | τ ω ≠ ⊤}.indicator (stoppedValue (Z • W) τ) =
-      {ω | τ ω ≠ ⊤}.indicator (stoppedValue Z τ) • {ω | τ ω ≠ ⊤}.indicator (stoppedValue W τ) := by
-    ext ω
-    by_cases hω : τ ω = ⊤ <;> simp [hω, stoppedValue]
-  rw [h, h]
+  rw [indicator_stoppedValue_smul, indicator_stoppedValue_smul]
   exact (EventuallyEq.rfl.smul (hY.indicator_stoppedValue_ae_eq τ hτ)).trans
     (condExp_smul_of_aestronglyMeasurable_left
-      (hS.stronglyMeasurable_indicator_stoppedValue hZ hτ).aestronglyMeasurable (h X ▸ hZX τ hτ)
+      (hS.stronglyMeasurable_indicator_stoppedValue hZ hτ).aestronglyMeasurable 
+      (indicator_stoppedValue_smul Z X τ ▸ hZX τ hτ)
       (hX τ hτ)).symm
 
-/-- *Pull-out property of the projection*, for a bounded real process `Z` measurable for
-`S.measurableSpace`: if `Y` is a projection of `X`, then `Z Y` is a projection of `Z X`, provided
-that the values of `X` at the times of `S` are integrable. -/
+/-- *Pull-out property of the projection*, for a compatible setting `S` and a bounded real process
+`Z` strongly measurable for `S.measurableSpace`: if `Y` is a projection of `X`, then `Z Y` is a
+projection of `Z X`, provided that the values of `X` at the times of `S` are integrable. -/
 theorem IsProjection.smul_left_of_norm_le [CompleteSpace E] {X Y : ι → Ω → E}
     (hY : IsProjection S P X Y) (hS : S.IsCompatible) {Z : ι → Ω → ℝ}
     (hZ : StronglyMeasurable[S.measurableSpace] (uncurry Z)) {C : ℝ} (hC : ∀ t ω, ‖Z t ω‖ ≤ C)
     (hX : ∀ τ ∈ S.times, Integrable ({ω | τ ω ≠ ⊤}.indicator (stoppedValue X τ)) P) :
     IsProjection S P (Z • X) (Z • Y) := by
   refine hY.smul_left hS hZ hX fun τ hτ ↦ ?_
-  convert (hX τ hτ).bdd_smul C ((hS.stronglyMeasurable_indicator_stoppedValue hZ hτ).mono
+  rw [indicator_stoppedValue_smul]
+  exact (hX τ hτ).bdd_smul C ((hS.stronglyMeasurable_indicator_stoppedValue hZ hτ).mono
     (hS.past_le τ hτ)).aestronglyMeasurable (ae_of_all _ fun ω ↦
-      (norm_indicator_le_norm_self _ ω).trans (hC _ ω)) using 1
-  ext ω
-  by_cases hω : τ ω = ⊤ <;> simp [hω, stoppedValue]
+      (norm_indicator_le_norm_self _ ω).trans (hC _ ω))
 
 namespace ProjectionSetting.IsCompatible
 
-variable [IsFiniteMeasure P] {X Y : ι → Ω → E}
+variable {X Y : ι → Ω → E}
 
-/-- A process measurable for `S.measurableSpace` is its own projection, as soon as its values at
-the times of `S` are integrable. -/
+/-- A process strongly measurable for `S.measurableSpace` is its own projection, as soon as its
+values at the times of `S` are integrable and the measure is σ-finite on the σ-algebras `S.past τ`,
+for instance finite. -/
 theorem isProjection_self (hS : S.IsCompatible)
+    (hσ : ∀ τ (hτ : τ ∈ S.times), SigmaFinite (P.trim (hS.past_le τ hτ)))
     (hX : StronglyMeasurable[S.measurableSpace] (uncurry X))
     (hXi : ∀ τ ∈ S.times, Integrable ({ω | τ ω ≠ ⊤}.indicator (stoppedValue X τ)) P) :
     IsProjection S P X X :=
-  ⟨hX, fun τ hτ ↦ (condExp_of_stronglyMeasurable (hS.past_le τ hτ)
-    (hS.stronglyMeasurable_indicator_stoppedValue hX hτ) (hXi τ hτ)).symm.eventuallyEq⟩
+  ⟨hX, fun τ hτ ↦ by
+    have := hσ τ hτ
+    exact (condExp_of_stronglyMeasurable (hS.past_le τ hτ)
+      (hS.stronglyMeasurable_indicator_stoppedValue hX hτ) (hXi τ hτ)).symm.eventuallyEq⟩
 
 /-- *Characterization of the projection by expectations*: if the values of `X` and `Y` at the times
-of `S` are integrable, then `Y` is a projection of `X` if and only if `Y` is measurable for
-`S.measurableSpace` and `E[Y_τ 1_{τ < ∞}] = E[X_τ 1_{τ < ∞}]` for every `τ ∈ S.times`. -/
+of `S` are integrable and the measure is σ-finite on the σ-algebras `S.past τ`, for instance finite,
+then `Y` is a projection of `X` if and only if `Y` is strongly measurable for `S.measurableSpace`
+and `E[Y_τ 1_{τ < ∞}] = E[X_τ 1_{τ < ∞}]` for every `τ ∈ S.times`. -/
 theorem isProjection_iff_integral_eq [CompleteSpace E] (hS : S.IsCompatible)
+    (hσ : ∀ τ (hτ : τ ∈ S.times), SigmaFinite (P.trim (hS.past_le τ hτ)))
     (hX : ∀ τ ∈ S.times, Integrable ({ω | τ ω ≠ ⊤}.indicator (stoppedValue X τ)) P)
     (hY : ∀ τ ∈ S.times, Integrable ({ω | τ ω ≠ ⊤}.indicator (stoppedValue Y τ)) P) :
     IsProjection S P X Y ↔ StronglyMeasurable[S.measurableSpace] (uncurry Y) ∧ ∀ τ ∈ S.times,
@@ -389,27 +410,25 @@ theorem isProjection_iff_integral_eq [CompleteSpace E] (hS : S.IsCompatible)
         ∫ ω, {ω | τ ω ≠ ⊤}.indicator (stoppedValue X τ) ω ∂P := by
   classical
   refine ⟨fun h ↦ ⟨h.stronglyMeasurable, fun τ hτ ↦ ?_⟩, fun ⟨hYm, h⟩ ↦ ⟨hYm, fun τ hτ ↦ ?_⟩⟩
-  · rw [integral_congr_ae (h.indicator_stoppedValue_ae_eq τ hτ), integral_condExp (hS.past_le τ hτ)]
+  · have := hσ τ hτ
+    rw [integral_congr_ae (h.indicator_stoppedValue_ae_eq τ hτ), integral_condExp (hS.past_le τ hτ)]
   have hm := hS.past_le τ hτ
+  have := hσ τ hτ
   refine ae_eq_condExp_of_forall_setIntegral_eq hm (hX τ hτ) (fun _ _ _ ↦ (hY τ hτ).integrableOn)
     (fun A hA _ ↦ ?_) (hS.stronglyMeasurable_indicator_stoppedValue hYm hτ).aestronglyMeasurable
   -- the integral over `A` is the expectation at the restriction of `τ` to `A`
-  have hres (Z : ι → Ω → E) :
-      {ω | A.piecewise τ (fun _ ↦ ⊤) ω ≠ ⊤}.indicator
-          (stoppedValue Z (A.piecewise τ fun _ ↦ ⊤)) =
-        A.indicator ({ω | τ ω ≠ ⊤}.indicator (stoppedValue Z τ)) := by
-    ext ω
-    by_cases hω : ω ∈ A <;> by_cases hτω : τ ω = ⊤ <;> simp [hω, hτω, stoppedValue]
   have hA' := h _ (hS.piecewise_top_mem τ hτ hA)
-  rwa [hres, hres, integral_indicator (hm _ hA), integral_indicator (hm _ hA)] at hA'
+  rwa [indicator_stoppedValue_piecewise_top, indicator_stoppedValue_piecewise_top,
+    integral_indicator (hm _ hA), integral_indicator (hm _ hA)] at hA'
 
 /-! ### Existence -/
 
-variable [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι]
-  [MeasurableSpace ι] [BorelSpace ι]
+variable [IsFiniteMeasure P] [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι]
+  [SecondCountableTopology ι] [MeasurableSpace ι] [BorelSpace ι]
 
-/-- If the indicators of the rectangles `[a, b] × G` have projections, then the indicator of every
-measurable set of `ι × Ω` has a projection. -/
+/-- For a compatible setting with measurable times and a finite measure, if the indicators of the
+rectangles `[a, b] × G` have projections, then the indicator of every measurable set of `ι × Ω` has
+a projection. -/
 theorem exists_isProjection_indicator (hS : S.IsCompatible) (hτ : ∀ τ ∈ S.times, Measurable τ)
     (h_Icc : ∀ (a b : ι) {G : Set Ω}, a ≤ b → MeasurableSet G →
       ∃ Y, IsProjection S P (curry ((Icc a b ×ˢ G).indicator fun _ ↦ (1 : ℝ))) Y)
@@ -435,8 +454,8 @@ theorem exists_isProjection_indicator (hS : S.IsCompatible) (hτ : ∀ τ ∈ S.
     obtain ⟨Y, hY⟩ := ih
     have huniv : IsProjection S P (curry (univ.indicator fun _ ↦ (1 : ℝ)))
         (curry (univ.indicator fun _ ↦ (1 : ℝ))) :=
-      hS.isProjection_self (by simpa only [uncurry_curry, indicator_univ] using
-        stronglyMeasurable_const) (hint .univ)
+      hS.isProjection_self (fun _ _ ↦ inferInstance)
+        (by simpa only [uncurry_curry, indicator_univ] using stronglyMeasurable_const) (hint .univ)
     refine ⟨_, (huniv.sub hY (hint .univ) (hint hB)).congr_left (ae_of_all _ fun ω t ↦ ?_)⟩
     by_cases h : (t, ω) ∈ B <;> simp [Function.curry, h]
   | iUnion f hdisj hf ih =>
@@ -460,9 +479,9 @@ theorem exists_isProjection_indicator (hS : S.IsCompatible) (hτ : ∀ τ ∈ S.
       fun t ω ↦ ((tendsto_indicator_biUnion_finset f _ (t, ω)).comp tendsto_finset_range).mono_right
         (pure_le_nhds _)⟩
 
-/-- *Existence of the projection.* If the indicators of the rectangles `[a, b] × G` have
-projections, then every bounded strongly measurable process with values in a Banach space has a
-projection. -/
+/-- *Existence of the projection.* For a compatible setting with measurable times and a finite
+measure, if the indicators of the rectangles `[a, b] × G` have projections, then every bounded
+strongly measurable process with values in a Banach space has a projection. -/
 theorem exists_isProjection [CompleteSpace E] (hS : S.IsCompatible)
     (hτ : ∀ τ ∈ S.times, Measurable τ)
     (h_Icc : ∀ (a b : ι) {G : Set Ω}, a ≤ b → MeasurableSet G →

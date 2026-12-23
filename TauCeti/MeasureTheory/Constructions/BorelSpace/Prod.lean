@@ -42,6 +42,14 @@ When the first factor is a second-countable linear order, the product σ-algebra
 rectangles `[a, b] × F` with `F` measurable (`MeasurableSpace.prod_eq_generateFrom_Icc_prod`). These
 rectangles are stable under intersection, so they serve as the starting point of monotone class
 arguments for processes indexed by an ordered set of times.
+
+## Provenance
+
+`MeasurableSpace.prod_eq_generateFrom_Icc_prod` is adapted from `prod_eq_generateFrom_Icc_prod` in
+brownian-motion (https://github.com/RemyDegenne/brownian-motion), commit
+`3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2026 Rémy Degenne: file
+`BrownianMotion/GeneralTheory/Projection.lean` by Rémy Degenne. It is generalized here to every
+second-countable linear order.
 -/
 
 public section
@@ -155,26 +163,12 @@ theorem MeasurableSpace.prod_eq_generateFrom_Icc_prod {ι Ω : Type*} [LinearOrd
   · ext s
     simp [Set.eq_empty_of_isEmpty s]
   have hC : IsCountablySpanning {S : Set ι | ∃ a b, a ≤ b ∧ Icc a b = S} := by
-    obtain ⟨D, hDc, hDd, hbot, htop⟩ := exists_countable_dense_bot_top ι
-    have hlow (v : ι) : ∃ a ∈ D, a ≤ v := by
-      by_cases hv : IsBot v
-      · exact ⟨v, hbot v hv, le_rfl⟩
-      · obtain ⟨w, hw⟩ : ∃ w, w < v := by simpa [IsBot] using hv
-        obtain ⟨a, ha, haD⟩ := hDd.exists_mem_open isOpen_Iio ⟨w, hw⟩
-        exact ⟨a, ha, haD.le⟩
-    have hhigh (v : ι) : ∃ b ∈ D, v ≤ b := by
-      by_cases hv : IsTop v
-      · exact ⟨v, htop v hv, le_rfl⟩
-      · obtain ⟨w, hw⟩ : ∃ w, v < w := by simpa [IsTop] using hv
-        obtain ⟨b, hb, hbD⟩ := hDd.exists_mem_open isOpen_Ioi ⟨w, hw⟩
-        exact ⟨b, hb, hbD.le⟩
-    obtain ⟨u, hu⟩ := (hDc.prod hDc).exists_eq_range (hDd.nonempty.prod hDd.nonempty)
-    refine ⟨fun n ↦ Icc (min (u n).1 (u n).2) (max (u n).1 (u n).2),
+    obtain ⟨a, ha⟩ := Filter.exists_seq_tendsto (Filter.atBot : Filter ι)
+    obtain ⟨b, hb⟩ := Filter.exists_seq_tendsto (Filter.atTop : Filter ι)
+    refine ⟨fun n ↦ Icc (min (a n) (b n)) (max (a n) (b n)),
       fun n ↦ ⟨_, _, min_le_max, rfl⟩, iUnion_eq_univ_iff.2 fun v ↦ ?_⟩
-    obtain ⟨a, ha, hav⟩ := hlow v
-    obtain ⟨b, hb, hvb⟩ := hhigh v
-    obtain ⟨n, hn⟩ : (a, b) ∈ range u := hu ▸ ⟨ha, hb⟩
-    exact ⟨n, by simp [hn, hav, hvb]⟩
+    obtain ⟨n, hav, hvb⟩ := ((ha.eventually_le_atBot v).and (hb.eventually_ge_atTop v)).exists
+    exact ⟨n, min_le_of_left_le hav, le_max_of_le_right hvb⟩
   rw [← generateFrom_prod_eq hC isCountablySpanning_measurableSet,
     MeasurableSpace.generateFrom_measurableSet, ← borel_eq_generateFrom_Icc,
     ← BorelSpace.measurable_eq]
