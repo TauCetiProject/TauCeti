@@ -8,12 +8,15 @@ module
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 
 /-!
-# Elements of a subgroup of the general linear group acting on vectors
+# Elements of the general linear group acting on vectors
 
 Let `H` be a subgroup of `GL n R`. The matrix of a product `g * h` in `H` acts on a column vector
 by `h` and then by `g` (`Matrix.GeneralLinearGroup.coe_subgroup_mul_mulVec`). Proofs that follow
 vectors through products of elements of `H` use this instead of pushing the product through the
 coercions `H → GL n R → Matrix n n R` by hand.
+
+The linear automorphism `Matrix.GeneralLinearGroup.toLin g` of `n → R` acts on a vector as
+multiplication by the matrix `g` (`Matrix.GeneralLinearGroup.toLin_smul_eq_mulVec`).
 -/
 
 public section
@@ -29,5 +32,12 @@ theorem coe_subgroup_mul_mulVec {H : Subgroup (GL n R)} (g h : H) (v : n → R) 
     (((g * h : H) : GL n R) : Matrix n n R) *ᵥ v =
       ((g : GL n R) : Matrix n n R) *ᵥ (((h : GL n R) : Matrix n n R) *ᵥ v) := by
   rw [Subgroup.coe_mul, Units.val_mul, mulVec_mulVec]
+
+/-- The action of the linear automorphism `toLin g` on a vector is multiplication by the matrix
+`g`. -/
+@[simp]
+theorem toLin_smul_eq_mulVec {n R : Type*} [DecidableEq n] [Fintype n] [CommRing R] (g : GL n R)
+    (v : n → R) : toLin g • v = (g : Matrix n n R) *ᵥ v := by
+  rw [Units.smul_def, Module.End.smul_def, toLin_apply, mulVecLin_apply]
 
 end Matrix.GeneralLinearGroup
