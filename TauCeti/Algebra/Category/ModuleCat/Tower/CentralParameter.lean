@@ -176,7 +176,8 @@ theorem exists_eq_sum_pow_smul_add (hc : ∀ a, Commute h a)
     rw [ih, powSum_eq, Finset.sum_range_succ, smul_add, smul_smul, ← pow_succ, zero_add, add_assoc]
     simp only [add_right_comm _ 1 n, add_assoc]
 
-/-- If `h` acts injectively on `A ⧸ Jₙ₊₁`, the `n`-th coordinate of a point `x` of the completion vanishes as soon as the coordinate of `h x` of index `n + 1` does. -/
+/-- If `h` acts injectively on `A ⧸ Jₙ₊₁`, the `n`-th coordinate of a point `x` of the completion
+vanishes as soon as the coordinate of `h x` of index `n + 1` does. -/
 theorem limπ_supPow_eq_zero_of_limπ_smul_eq_zero (hc : ∀ a, Commute h a)
     {n : ℕ} (hreg : ∀ x, h * x ∈ J (n + 1) → x ∈ J (n + 1))
     {x : (quotients _ (supPow_antitone h hJ)).lim}
