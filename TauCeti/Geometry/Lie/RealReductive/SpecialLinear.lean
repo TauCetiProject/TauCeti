@@ -5,38 +5,32 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Lie.Classical
-public import Mathlib.Topology.Algebra.Group.Matrix
+public import TauCeti.Analysis.Matrix.Cartan.Closed.SpecialLinear
 public import TauCeti.Geometry.Lie.RealReductive.Basic
 public import TauCeti.Geometry.Lie.SpecialLinear.Exponential
-public import TauCeti.Geometry.Lie.SpecialLinear.RealEmbedding
-public import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.Classical
-public import TauCeti.Geometry.Lie.Subgroup.SpecialLinear
-public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 
 /-!
 # `SL(n, ℝ)` as a real reductive group
 
-The group `SL(n, ℝ)` is real reductive, for any Lie group structure on the topological group
-(`TauCeti.Lie.isRealReductive_specialLinearGroup`). For the datum
-`TauCeti.Lie.CartanInvolution.specialLinear`, given by the inclusion of `SL(n, ℝ)` into `GL(n, ℝ)`,
-the Cartan involution is `θ g = (gᵀ)⁻¹`, the differential of the inclusion is an isomorphism from
-the Lie algebra of `SL(n, ℝ)` to the trace-zero matrices
-(`TauCeti.Lie.specialLinearLieEquiv`), and `𝔨` and `𝔭` are the skew-symmetric and symmetric
-trace-zero matrices.
+The group `SL(m, ℝ)` is real reductive, for any finite index type `m` and any Lie group structure on
+the topological group (`TauCeti.Lie.isRealReductive_specialLinearGroup`). For the datum
+`TauCeti.Lie.CartanInvolution.specialLinear` of `SL(n, ℝ)`, given by the inclusion into `GL(n, ℝ)`
+(`TauCeti.FiniteCartanMatrixModel.specialLinear`), the Cartan involution is `θ g = (gᵀ)⁻¹`, the
+differential of the inclusion is an isomorphism from the Lie algebra of `SL(n, ℝ)` to the trace-zero
+matrices (`TauCeti.Lie.realSpecialLinearLieEquiv`), and `𝔨` and `𝔭` are the skew-symmetric and
+symmetric trace-zero matrices.
 
 ## Main definitions
 
-* `TauCeti.FiniteCartanMatrixModel.specialLinear`: the matrix model of `SL(n, ℝ)` in `GL(n, ℝ)`.
 * `TauCeti.Lie.CartanInvolution.specialLinear`: the Cartan involution datum of `SL(n, ℝ)`.
 
 ## Main results
 
-* `TauCeti.Lie.isRealReductive_specialLinearGroup`: `SL(n, ℝ)` is real reductive.
+* `TauCeti.Lie.isRealReductive_specialLinearGroup`: `SL(m, ℝ)` is real reductive.
 * `TauCeti.Lie.range_lieHom_specialLinear`: the differential of the inclusion into `GL(n, ℝ)` has
   the trace-zero matrices as its range.
-* `TauCeti.Lie.coe_specialLinearLieEquiv_apply`: `TauCeti.Lie.specialLinearLieEquiv` is this
+* `TauCeti.Lie.coe_realSpecialLinearLieEquiv_apply`: `TauCeti.Lie.realSpecialLinearLieEquiv` is this
   differential.
 
 ## References
@@ -54,28 +48,6 @@ attribute [local instance 100] LieRing.ofAssociativeRing
 namespace TauCeti
 
 open Matrix.SpecialLinearGroup
-
-/-- **The matrix model of `SL(n, ℝ)`** given by its inclusion into `GL(n, ℝ)`. It is reducible so
-that `(specialLinear n).N` is `n` for instance search and coercions. -/
-@[expose, reducible]
-def FiniteCartanMatrixModel.specialLinear (n : ℕ) :
-    FiniteCartanMatrixModel (SpecialLinearGroup (Fin n) ℝ) :=
-  have h : ((toGLContinuousMonoidHom : SpecialLinearGroup (Fin n) ℝ →ₜ* GL (Fin n) ℝ) :
-      SpecialLinearGroup (Fin n) ℝ →* GL (Fin n) ℝ).range.IsSelfAdjointLinearGroup := by
-    convert Subgroup.isSelfAdjointLinearGroup_range_toGL (Fin n)
-    exact DFunLike.coe_injective coe_toGLContinuousMonoidHom
-  have hemb : Topology.IsEmbedding
-      (toGLContinuousMonoidHom : SpecialLinearGroup (Fin n) ℝ →ₜ* GL (Fin n) ℝ) := by
-    rw [coe_toGLContinuousMonoidHom]
-    exact isEmbedding_toGL
-  ofContinuousMulEquiv (toGLContinuousMonoidHom.equivRangeOfIsEmbedding hemb)
-    h.isClosed h.star_mem h.finite_connectedComponents
-
-/-- The covering homomorphism of the model of `SL(n, ℝ)` is the inclusion into `GL(n, ℝ)`. -/
-theorem FiniteCartanMatrixModel.coe_specialLinear_π (n : ℕ) (g : SpecialLinearGroup (Fin n) ℝ) :
-    ((specialLinear n).π g : GL (Fin n) ℝ) = SpecialLinearGroup.toGL g :=
-  (congrArg Subtype.val (ContinuousMonoidHom.equivRangeOfIsEmbedding_apply _ _ g)).trans
-    (congrFun coe_toGLContinuousMonoidHom g)
 
 namespace Lie
 
@@ -118,10 +90,27 @@ theorem mem_fixedSubgroup_specialLinear_iff {g : SpecialLinearGroup (Fin n) ℝ}
 
 end CartanInvolution
 
-/-- **`SL(n, ℝ)` is real reductive**, for any Lie group structure on it. -/
-theorem isRealReductive_specialLinearGroup :
-    IsRealReductive I (SpecialLinearGroup (Fin n) ℝ) :=
-  isRealReductive_iff_nonempty_cartanInvolution.2 ⟨.specialLinear I n⟩
+/-- **`SL(m, ℝ)` is real reductive**, for any finite index type `m` and any Lie group structure on
+it. -/
+theorem isRealReductive_specialLinearGroup (m : Type*) [Fintype m] [DecidableEq m]
+    [ChartedSpace HE (SpecialLinearGroup m ℝ)] [LieGroup I ∞ (SpecialLinearGroup m ℝ)] :
+    IsRealReductive I (SpecialLinearGroup m ℝ) := by
+  let e := GeneralLinearGroup.reindexContinuousMulEquiv ℝ (Fintype.equivFin m)
+  let f := (ContinuousMonoidHom.ofClass e).comp toGLContinuousMonoidHom
+  have hf : ⇑f = (Fintype.equivFin m).reindexGL ℝ ∘ toGL := by
+    rw [← GeneralLinearGroup.coe_reindexContinuousMulEquiv, ← coe_toGLContinuousMonoidHom]
+    exact ContinuousMonoidHom.coe_comp _ _
+  have hemb : Topology.IsEmbedding f := by
+    rw [hf, ← GeneralLinearGroup.coe_reindexContinuousMulEquiv]
+    exact e.toHomeomorph.isEmbedding.comp isEmbedding_toGL
+  have h : (f : SpecialLinearGroup m ℝ →* GL (Fin (Fintype.card m)) ℝ).range
+      |>.IsSelfAdjointLinearGroup := by
+    convert (Subgroup.isSelfAdjointLinearGroup_range_toGL m).map_reindexGL (Fintype.equivFin m)
+    rw [MonoidHom.map_range]
+    exact congrArg MonoidHom.range (DFunLike.coe_injective hf)
+  exact isRealReductive_iff_nonempty_finiteCartanMatrixModel.2
+    ⟨.ofContinuousMulEquiv (f.equivRangeOfIsEmbedding hemb) h.isClosed h.star_mem
+      h.finite_connectedComponents⟩
 
 section LieAlgebra
 
@@ -134,12 +123,12 @@ variable [FiniteDimensional ℝ E]
 
 /-- The matrix of an element of the Lie algebra of `SL(n, ℝ)` is its image under the differential
 of the inclusion into `GL(n, ℝ)`. -/
-theorem coe_specialLinearLieEquiv_apply
+theorem coe_realSpecialLinearLieEquiv_apply
     (X : LeftInvariantDerivation I (SpecialLinearGroup (Fin n) ℝ)) :
-    (specialLinearLieEquiv I (Fin n) X : Matrix (Fin n) (Fin n) ℝ) =
+    (realSpecialLinearLieEquiv I (Fin n) X : Matrix (Fin n) (Fin n) ℝ) =
       (FiniteCartanMatrixModel.specialLinear n).lieHom I X := by
   refine eq_of_forall_exp_smul_eq fun t ↦ ?_
-  have h := exp_specialLinearLieEquiv I (t • X)
+  have h := exp_realSpecialLinearLieEquiv I (t • X)
   rw [map_smul] at h
   rw [FiniteCartanMatrixModel.exp_smul_lieHom, FiniteCartanMatrixModel.coe_specialLinear_π,
     coe_GL_coe_matrix]
@@ -152,11 +141,11 @@ theorem range_lieHom_specialLinear :
       LieAlgebra.SpecialLinear.sl (Fin n) ℝ := by
   ext A
   rw [LieHom.mem_range]
-  refine ⟨?_, fun hA ↦ ⟨(specialLinearLieEquiv I (Fin n)).symm ⟨A, hA⟩, ?_⟩⟩
+  refine ⟨?_, fun hA ↦ ⟨(realSpecialLinearLieEquiv I (Fin n)).symm ⟨A, hA⟩, ?_⟩⟩
   · rintro ⟨X, rfl⟩
-    rw [← coe_specialLinearLieEquiv_apply]
-    exact (specialLinearLieEquiv I (Fin n) X).property
-  · rw [← coe_specialLinearLieEquiv_apply, LieEquiv.apply_symm_apply]
+    rw [← coe_realSpecialLinearLieEquiv_apply]
+    exact (realSpecialLinearLieEquiv I (Fin n) X).property
+  · rw [← coe_realSpecialLinearLieEquiv_apply, LieEquiv.apply_symm_apply]
 
 variable {n}
 
@@ -166,19 +155,19 @@ namespace CartanInvolution
 theorem mem_cartanP_differential_specialLinear_iff
     {X : LeftInvariantDerivation I (SpecialLinearGroup (Fin n) ℝ)} :
     X ∈ (specialLinear I n).differential.cartanP ↔
-      (specialLinearLieEquiv I (Fin n) X : Matrix (Fin n) (Fin n) ℝ).IsSymm := by
+      (realSpecialLinearLieEquiv I (Fin n) X : Matrix (Fin n) (Fin n) ℝ).IsSymm := by
   rw [mem_cartanP_differential_iff_isSelfAdjoint, specialLinear_model,
     ← Matrix.isHermitian_iff_isSymm, ← Matrix.isHermitian_iff_isSelfAdjoint,
-    coe_specialLinearLieEquiv_apply]
+    coe_realSpecialLinearLieEquiv_apply]
 
 /-- For `SL(n, ℝ)`, `dθ X = -Xᵀ`. -/
 @[simp]
-theorem coe_specialLinearLieEquiv_differential
+theorem coe_realSpecialLinearLieEquiv_differential
     (X : LeftInvariantDerivation I (SpecialLinearGroup (Fin n) ℝ)) :
-    (specialLinearLieEquiv I (Fin n) ((specialLinear I n).differential X) :
+    (realSpecialLinearLieEquiv I (Fin n) ((specialLinear I n).differential X) :
       Matrix (Fin n) (Fin n) ℝ) =
-      -(specialLinearLieEquiv I (Fin n) X : Matrix (Fin n) (Fin n) ℝ)ᵀ := by
-  rw [coe_specialLinearLieEquiv_apply, coe_specialLinearLieEquiv_apply,
+      -(realSpecialLinearLieEquiv I (Fin n) X : Matrix (Fin n) (Fin n) ℝ)ᵀ := by
+  rw [coe_realSpecialLinearLieEquiv_apply, coe_realSpecialLinearLieEquiv_apply,
     ← conjTranspose_eq_transpose_of_trivial]
   have h := FiniteCartanMatrixModel.lieHom_lieEquiv (specialLinear I n).map_θ X
   rwa [specialLinear_model] at h
@@ -187,11 +176,11 @@ theorem coe_specialLinearLieEquiv_differential
 theorem mem_fixedSubalgebra_differential_specialLinear_iff
     {X : LeftInvariantDerivation I (SpecialLinearGroup (Fin n) ℝ)} :
     X ∈ (specialLinear I n).differential.toLieHom.fixedSubalgebra ↔
-      (specialLinearLieEquiv I (Fin n) X : Matrix (Fin n) (Fin n) ℝ)ᵀ =
-        -(specialLinearLieEquiv I (Fin n) X : Matrix (Fin n) (Fin n) ℝ) := by
+      (realSpecialLinearLieEquiv I (Fin n) X : Matrix (Fin n) (Fin n) ℝ)ᵀ =
+        -(realSpecialLinearLieEquiv I (Fin n) X : Matrix (Fin n) (Fin n) ℝ) := by
   rw [LieHom.mem_fixedSubalgebra, LieEquiv.coe_toLieHom,
-    ← EmbeddingLike.apply_eq_iff_eq (specialLinearLieEquiv I (Fin n)), ← Subtype.val_inj,
-    coe_specialLinearLieEquiv_differential, neg_eq_iff_eq_neg]
+    ← EmbeddingLike.apply_eq_iff_eq (realSpecialLinearLieEquiv I (Fin n)), ← Subtype.val_inj,
+    coe_realSpecialLinearLieEquiv_differential, neg_eq_iff_eq_neg]
 
 end CartanInvolution
 
