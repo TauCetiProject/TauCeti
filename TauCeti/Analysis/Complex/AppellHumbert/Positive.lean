@@ -46,6 +46,13 @@ the diagonal is `Re (B - B₁) (u, u) = π E (i u, u)`. For a positive datum thi
 * `TauCeti.AppellHumbertData.IsAmpleType`: positive data whose semicharacter has finite order.
 * `TauCeti.AppellHumbertData.complexBilinearPart`, `TauCeti.AppellHumbertData.hermitianPart`: the
   complex bilinear part of `B` and the rest.
+* `TauCeti.AppellHumbertData.conj_hermitianPart_apply`,
+  `TauCeti.AppellHumbertData.riemannForm_hermitianPart`: the Hermitian part is Hermitian and has
+  the Riemann form of `B`.
+* `TauCeti.AppellHumbertData.re_hermitianPart_apply`,
+  `TauCeti.AppellHumbertData.im_hermitianPart_apply`: the Hermitian part is determined by the
+  Riemann form, so adjoints for the Riemann form are adjoints for it
+  (`TauCeti.AppellHumbertData.hermitianPart_map_apply_eq`).
 
 ## Provenance
 
@@ -59,6 +66,15 @@ and `ContinuousLinearMap.HasPositiveRiemannForm.eventually_nsmul_sub` /
 (https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026
 Anthropic, PBC).
 
+`TauCeti.AppellHumbertData.riemannForm_hermitianPart` and
+`TauCeti.AppellHumbertData.conj_hermitianPart_apply` are adapted from the private
+`New.ThetaTori.ThetaTorus.riemannForm_smul_add_pullForm` and the Hermitian symmetry step of
+`New.ThetaTori.ThetaTorus.isHermitianAction_smul_add_pullForm` (file
+`src/Lib/Shimura/GoodReduction/MultiplicativeNorm.lean`) in
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (lineage:
+grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026 Anthropic, PBC), there stated for the
+averaged form of a theta torus and here for the Hermitian part of any Appell–Humbert datum.
+
 ## References
 
 * C. Birkenhake, H. Lange, *Complex Abelian Varieties*, 2nd ed., Grundlehren 302, Springer, 2004,
@@ -68,7 +84,7 @@ Anthropic, PBC).
 public section
 
 open Complex
-open scoped Real
+open scoped Real ComplexConjugate
 
 namespace ContinuousLinearMap
 
@@ -446,9 +462,70 @@ theorem re_hermitianPart_self (u : V) : (D.hermitianPart u u).re = π * D.rieman
   field_simp
   ring
 
+/-- The Hermitian part of `B` is Hermitian: `conj ((B - B₁) (u, v)) = (B - B₁) (v, u)`. -/
+@[simp]
+theorem conj_hermitianPart_apply (u v : V) :
+    conj (D.hermitianPart u v) = D.hermitianPart v u := by
+  rw [hermitianPart_apply, hermitianPart_apply, complexBilinearPart_apply,
+    complexBilinearPart_apply]
+  have h1 := D.re_form_I_smul u v
+  have h2 := D.re_form_I_smul v u
+  have h3 := D.re_form_comm u v
+  have h4 := D.re_form_comm (I • u) (I • v)
+  simp only [(D.form _).map_smul, smul_eq_mul, mul_re, I_re, I_im, zero_mul, one_mul,
+    zero_sub] at h4
+  apply Complex.ext <;>
+    simp only [conj_re, conj_im, sub_re, sub_im, div_ofNat_re, div_ofNat_im, mul_re, mul_im,
+      I_re, I_im] <;> linarith
+
+/-- The Hermitian part of `B` has the Riemann form of `B`. -/
+@[simp]
+theorem riemannForm_hermitianPart : D.hermitianPart.riemannForm = D.riemannForm := by
+  refine LinearMap.ext₂ fun u v ↦ ?_
+  rw [ContinuousLinearMap.riemannForm_apply, hermitianPart_sub_hermitianPart]
+  rw [show (2 * π * I * (D.riemannForm u v : ℂ)) = ((2 * π * D.riemannForm u v : ℝ) : ℂ) * I by
+    push_cast; ring, mul_I_im, ofReal_re]
+  field_simp
+
 /-- The imaginary parts of `B` and of its complex bilinear part agree on the diagonal. -/
 theorem im_complexBilinearPart_self (u : V) : (D.complexBilinearPart u u).im = (D.form u u).im := by
   rw [complexBilinearPart_apply, div_ofNat_im, sub_im, mul_im, I_re, I_im, re_form_I_smul]
   ring
+
+/-- The imaginary part of the Hermitian part of `B` is `-π E`: `Im (B - B₁) (u, v) = -π E (u, v)`.
+-/
+theorem im_hermitianPart_apply (u v : V) :
+    (D.hermitianPart u v).im = -(π * D.riemannForm u v) := by
+  have h := congrArg Complex.im (D.hermitianPart_sub_hermitianPart u v)
+  rw [← D.conj_hermitianPart_apply u v] at h
+  simp only [sub_im, conj_im, mul_im, mul_re, re_ofNat, im_ofNat, ofReal_re, ofReal_im, I_re,
+    I_im] at h
+  linarith
+
+/-- The Hermitian part of `B` is conjugate linear in its first variable:
+`(B - B₁) (c u, v) = conj c (B - B₁) (u, v)`. -/
+@[simp]
+theorem hermitianPart_smul_apply (c : ℂ) (u v : V) :
+    D.hermitianPart (c • u) v = conj c * D.hermitianPart u v := by
+  rw [← D.conj_hermitianPart_apply, map_smul, smul_eq_mul, map_mul, conj_hermitianPart_apply]
+
+/-- The real part of the Hermitian part of `B` is `π E (i ·, ·)`:
+`Re (B - B₁) (u, v) = π E (i u, v)`. -/
+theorem re_hermitianPart_apply (u v : V) :
+    (D.hermitianPart u v).re = π * D.riemannForm (I • u) v := by
+  have h := D.im_hermitianPart_apply (I • u) v
+  rw [hermitianPart_smul_apply, conj_I] at h
+  simp only [mul_im, neg_re, neg_im, I_re, I_im] at h
+  linarith
+
+/-- **Adjoints for the Riemann form are adjoints for the Hermitian part**: if `A` is complex
+linear and `E (A u, v) = E (u, A' v)` for all `u, v`, then `(B - B₁) (A u, v) = (B - B₁) (u, A' v)`.
+-/
+theorem hermitianPart_map_apply_eq {F : Type*} [FunLike F V V] [LinearMapClass F ℂ V V] {A : F}
+    {A' : V → V} (h : ∀ u v, D.riemannForm (A u) v = D.riemannForm u (A' v)) (u v : V) :
+    D.hermitianPart (A u) v = D.hermitianPart u (A' v) := by
+  apply Complex.ext
+  · rw [re_hermitianPart_apply, re_hermitianPart_apply, ← map_smul, h]
+  · rw [im_hermitianPart_apply, im_hermitianPart_apply, h]
 
 end TauCeti.AppellHumbertData

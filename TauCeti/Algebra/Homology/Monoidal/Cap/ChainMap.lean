@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Homology.Embedding.ExtendHomology
 public import TauCeti.Algebra.Homology.Embedding.HomEquiv
 public import Mathlib.Algebra.Homology.QuasiIso
-public import TauCeti.Algebra.Homology.Embedding.DownNatAdd
+public import TauCeti.Algebra.Homology.Embedding.Add
 public import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 public import TauCeti.Algebra.Homology.Monoidal.Cap.Basic
 
@@ -24,7 +24,7 @@ lowers degrees by `p` and commutes with the differentials up to the sign `(-1)^p
 `E ⟶ B'[p]`,  `x ↦ (-1)^(p q) x ⌢ φ`  for `x ∈ E_{p + q}`,
 
 where `B'[p]` is `B'` placed `p` degrees higher, with zero objects in the degrees below `p`
-(Mathlib's `HomologicalComplex.extend` along `ComplexShape.embeddingDownNatAdd p`). This file
+(Mathlib's `HomologicalComplex.extend` along `ComplexShape.embeddingDownAdd p`). This file
 constructs it (`TauCeti.ChainComplex.capChainMap`), as the extension
 `ComplexShape.Embedding.liftExtend` of the chain map from the degrees `≥ p` of `E` to `B'`.
 
@@ -95,12 +95,12 @@ variable (k) in
 /-- Capping with a cocycle `φ` of degree `p`, as a chain map from the degrees `≥ p` of `E`,
 reindexed from `0`, to `B'`: in degree `q` it is `(-1)^(p q)` times capping with `φ`. -/
 private def capChainMapRestriction (hφ : A.d (p + 1) p ≫ φ = 0) :
-    E.restriction (embeddingDownNatAdd p) ⟶ B' where
-  f q := (E.restrictionXIso (embeddingDownNatAdd p) (embeddingDownNatAdd_f p q)).hom ≫
+    E.restriction (embeddingDownAdd p) ⟶ B' where
+  f q := (E.restrictionXIso (embeddingDownAdd p) (embeddingDownAdd_f p q)).hom ≫
     (((-1 : ℤ) ^ (p * q)) • capChain k D a p q (q + p) (by omega) φ)
   comm' := by
     rintro _ q rfl
-    rw [restriction_d_eq _ _ (embeddingDownNatAdd_f p (q + 1)) (embeddingDownNatAdd_f p q)]
+    rw [restriction_d_eq _ _ (embeddingDownAdd_f p (q + 1)) (embeddingDownAdd_f p q)]
     simp only [Category.assoc, Iso.inv_hom_id_assoc]
     rw [Linear.smul_comp,
       capChain_comp_d_of_d_comp_eq_zero D a hφ q (q + p) (q + 1 + p) (by omega) (by omega),
@@ -116,8 +116,8 @@ chain map from `E` to `B'` placed `p` degrees higher which sends a chain `x` of 
 `(-1)^(p q) x ⌢ φ` (`TauCeti.ChainComplex.capChainMap_f`); it vanishes in the degrees below `p`,
 where the target is zero. -/
 def capChainMap (p : ℕ) (φ : A.X p ⟶ M) (hφ : A.d (p + 1) p ≫ φ = 0) :
-    E ⟶ B'.extend (embeddingDownNatAdd p) :=
-  (embeddingDownNatAdd p).liftExtend (capChainMapRestriction k D a hφ)
+    E ⟶ B'.extend (embeddingDownAdd p) :=
+  (embeddingDownAdd p).liftExtend (capChainMapRestriction k D a hφ)
     (Embedding.hasLift_of_isTruncLE _ _)
 
 /-- In degree `n = p + q`, capping with a cocycle `φ` of degree `p` as a chain map is
@@ -126,10 +126,10 @@ shifted complex with `B'_q`. -/
 lemma capChainMap_f (hφ : A.d (p + 1) p ≫ φ = 0) (q n : ℕ) (h : p + q = n) :
     (capChainMap k D a p φ hφ).f n =
       ((-1 : ℤ) ^ (p * q)) • capChain k D a p q n h φ ≫
-        (B'.extendXIso (embeddingDownNatAdd p) (by rw [embeddingDownNatAdd_f]; omega)).inv := by
-  refine ((embeddingDownNatAdd p).liftExtend_f (capChainMapRestriction k D a hφ)
+        (B'.extendXIso (embeddingDownAdd p) (by rw [embeddingDownAdd_f]; omega)).inv := by
+  refine ((embeddingDownAdd p).liftExtend_f (capChainMapRestriction k D a hφ)
     (Embedding.hasLift_of_isTruncLE _ _)
-    (by rw [embeddingDownNatAdd_f]; omega : (embeddingDownNatAdd p).f q = n)).trans ?_
+    (by rw [embeddingDownAdd_f]; omega : (embeddingDownAdd p).f q = n)).trans ?_
   simp only [capChainMapRestriction, restrictionXIso, eqToIso.inv, eqToIso.hom, Linear.comp_smul,
     Linear.smul_comp, Category.assoc, eqToHom_trans_assoc]
   rw [eqToHom_comp_capChain_assoc D a q n (q + p) h (by omega)]
@@ -139,7 +139,7 @@ lemma capChainMap_f (hφ : A.d (p + 1) p ≫ φ = 0) (q n : ℕ) (h : p + q = n)
 @[reassoc (attr := simp)]
 lemma capChainMap_f_comp_extendXIso_hom (hφ : A.d (p + 1) p ≫ φ = 0) (q n : ℕ) (h : p + q = n) :
     (capChainMap k D a p φ hφ).f n ≫
-        (B'.extendXIso (embeddingDownNatAdd p) (by rw [embeddingDownNatAdd_f]; omega)).hom =
+        (B'.extendXIso (embeddingDownAdd p) (by rw [embeddingDownAdd_f]; omega)).hom =
       ((-1 : ℤ) ^ (p * q)) • capChain k D a p q n h φ := by
   rw [capChainMap_f D a hφ q n h, Linear.smul_comp, Category.assoc, Iso.inv_hom_id,
     Category.comp_id]
@@ -156,17 +156,17 @@ lemma capChainMap_naturality {A' B₁ B₁' E' : ChainComplex C ℕ} [A'.HasTens
     (hφ : A.d (p + 1) p ≫ φ = 0) :
     e ≫ capChainMap k D a p φ hφ =
       capChainMap k D' a' p (f.f p ≫ φ) (d_comp_f_comp_eq_zero f hφ) ≫
-        extendMap g' (embeddingDownNatAdd p) := by
+        extendMap g' (embeddingDownAdd p) := by
   ext n : 1
   by_cases hn : p ≤ n
   · obtain ⟨q, rfl⟩ := Nat.exists_eq_add_of_le hn
     rw [comp_f, comp_f, capChainMap_f D a hφ q _ rfl, capChainMap_f D' a' _ q _ rfl,
-      extendMap_f g' (embeddingDownNatAdd p) (i := q) (by rw [embeddingDownNatAdd_f]; omega)]
+      extendMap_f g' (embeddingDownAdd p) (i := q) (by rw [embeddingDownAdd_f]; omega)]
     simp only [Linear.comp_smul, Linear.smul_comp, Category.assoc, Iso.inv_hom_id_assoc]
     rw [← Category.assoc (capChain k D' a' p q (p + q) rfl (f.f p ≫ φ)),
       capChain_naturality D a D' a' e f g g' hD ha p q (p + q) rfl φ, Category.assoc]
   · -- Below `p` the shifted complex is zero.
-    exact (B'.isZero_extend_embeddingDownNatAdd_X (by omega)).eq_of_tgt _ _
+    exact (B'.isZero_extend_embeddingDownAdd_X (by omega)).eq_of_tgt _ _
 
 end Chain
 
@@ -184,12 +184,12 @@ theorem homologyMap_capChainMap_comp_extendHomologyIso_hom (q n : ℕ) (h : p + 
     (φ : (A.linearYonedaObj k M).cycles p) :
     homologyMap (capChainMap k D a p ((A.linearYonedaObj k M).iCycles p φ)
           (d_comp_linearYonedaObj_iCycles p (p + 1) φ)) n ≫
-        (B'.extendHomologyIso (embeddingDownNatAdd p)
-          (by rw [embeddingDownNatAdd_f]; omega)).hom =
+        (B'.extendHomologyIso (embeddingDownAdd p)
+          (by rw [embeddingDownAdd_f]; omega)).hom =
       ((-1 : ℤ) ^ (p * q)) • cap k D a p q n h ((A.linearYonedaObj k M).homologyπ p φ) := by
   have hc : cyclesMap (capChainMap k D a p ((A.linearYonedaObj k M).iCycles p φ)
         (d_comp_linearYonedaObj_iCycles p (p + 1) φ)) n ≫
-        (B'.extendCyclesIso (embeddingDownNatAdd p) (by rw [embeddingDownNatAdd_f]; omega)).hom =
+        (B'.extendCyclesIso (embeddingDownAdd p) (by rw [embeddingDownAdd_f]; omega)).hom =
       ((-1 : ℤ) ^ (p * q)) • capCycles k D a p q n h φ := by
     rw [← cancel_mono (B'.iCycles q), Category.assoc, extendCyclesIso_hom_iCycles,
       cyclesMap_i_assoc]
@@ -224,13 +224,13 @@ theorem quasiIso_capChainMap (φ : (A.linearYonedaObj k M).cycles p)
         ((A.linearYonedaObj k M).homologyπ p φ)), by simp [smul_smul, hm],
         by simp [smul_smul, hm]⟩
     rw [← homologyMap_capChainMap_comp_extendHomologyIso_hom D a q (p + q) rfl φ] at this
-    exact IsIso.of_isIso_comp_right _ (B'.extendHomologyIso (embeddingDownNatAdd p)
-      ((embeddingDownNatAdd_f p q).trans (add_comm q p))).hom
+    exact IsIso.of_isIso_comp_right _ (B'.extendHomologyIso (embeddingDownAdd p)
+      ((embeddingDownAdd_f p q).trans (add_comm q p))).hom
   · -- Below `p` both homologies vanish: `E` is exact there and the shifted complex is zero.
     exact isIso_of_source_target_iso_zero _
       ((hE n (by omega)).isZero_homology.isoZero)
-      ((B'.extend_exactAt (embeddingDownNatAdd p) n fun j ↦ by
-        rw [embeddingDownNatAdd_f]; omega).isZero_homology.isoZero)
+      ((B'.extend_exactAt (embeddingDownAdd p) n fun j ↦ by
+        rw [embeddingDownAdd_f]; omega).isZero_homology.isoZero)
 
 end Homology
 

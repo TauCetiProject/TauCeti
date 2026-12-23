@@ -52,11 +52,18 @@ is an exact sequence of `Γ(X, 𝒪_X)`-modules (Stacks, Tag 0G6Y), with the coh
   `Scheme.Modules.exact_cohomologyOnResLinear_cohomologyWithSupportδ` and
   `Scheme.Modules.exact_cohomologyWithSupportδ_cohomologyWithSupportToCohomologyOn`; in degree
   zero the sequence starts with the injection
-  `Scheme.Modules.cohomologyWithSupportToCohomologyOn_zero_injective`.
+  `Scheme.Modules.cohomologyWithSupportToCohomologyOn_zero_injective`, which on global sections is
+  the inclusion `Γ_Z(X, M) ⊆ Γ(X, M)`
+  (`Scheme.Modules.cohomologyOnZeroEquiv_cohomologyWithSupportToCohomologyOn`).
 * `Scheme.Modules.cohomologyWithSupportMap`: the map `H^q_Z(W, M) → H^q_Z(W, N)` induced by a
   morphism `M ⟶ N`. For a short exact sequence `0 ⟶ M₁ ⟶ M₂ ⟶ M₃ ⟶ 0`, the coefficient long exact
   sequence gives `CategoryTheory.ShortComplex.ShortExact.cohomologyWithSupportMap_f_injective` and
   `CategoryTheory.ShortComplex.ShortExact.subsingleton_cohomologyWithSupport_X₃`.
+* `Scheme.Modules.cohomologyWithSupportRestrict`: the restriction map
+  `H^q_Z(W, M) →ₗ H^q_Z(W', M)` for opens `W' ≤ W`, natural in `M` and compatible with the long
+  exact sequences of supports by
+  `Scheme.Modules.cohomologyWithSupportToCohomologyOn_cohomologyWithSupportRestrict` and
+  `Scheme.Modules.cohomologyWithSupportRestrict_cohomologyWithSupportδ`.
 * `Scheme.Modules.cohomologyWithSupportSuccLinearEquiv`: when `H^{q+1}(W, M) = 0`, the connecting
   map is surjective (`Scheme.Modules.cohomologyWithSupportδ_surjective`) and identifies
   `H^{q+1}_Z(W, M)` with the quotient of `H^q(W ∖ Z, M)` by the restrictions from `H^q(W, M)`.
@@ -163,7 +170,8 @@ def _root_.AlgebraicGeometry.Scheme.Modules.cohomologyWithSupportZeroLinearEquiv
   map_smul' r x := by
     ext
     simp only [RingHom.id_apply, SetLike.val_smul, cohomologyWithSupport_smul_def,
-      Sheaf.coe_supportedHZeroEquiv_apply, Sheaf.relativeH'.coe_zeroEquiv_naturality_right]
+      Sheaf.coe_supportedHZeroEquiv_apply,
+      TauCeti.CategoryTheory.FreeSheafSections.coe_relativeExtZeroEquiv_naturality_right]
     exact M.globalSectionsSmul_app_top_apply r _
 
 @[simp]
@@ -315,6 +323,20 @@ theorem cohomologyWithSupportToCohomologyOn_zero_injective :
   simp only [cohomologyWithSupportToCohomologyOn_apply, Sheaf.relativeH'.H'AddEquivExt_toH'] at h
   exact Abelian.Ext.precomp_mk₀_injective_of_epi _ _ h
 
+/-- In degree zero, forgetting the support is the inclusion of the global sections supported in
+`Z` into all global sections: the section attached to the image in `H⁰(X, M)` of a class of
+`H⁰_Z(X, M)` is the supported section attached to the class. -/
+theorem cohomologyOnZeroEquiv_cohomologyWithSupportToCohomologyOn
+    (x : M.cohomologyWithSupport Z ⊤ 0) :
+    M.cohomologyOnZeroEquiv ⊤ (M.cohomologyWithSupportToCohomologyOn Z ⊤ 0 x) =
+      (M.cohomologyWithSupportZeroLinearEquiv Z x : Γ(M, ⊤)) := by
+  rw [coe_cohomologyWithSupportZeroLinearEquiv_apply, Sheaf.coe_supportedHZeroEquiv_apply,
+    ← Sheaf.relativeH'.freeYonedaSheafSectionsEquiv_addEquiv₀_toH', cohomologyOnZeroEquiv_apply,
+    cohomologyWithSupportToCohomologyOn_apply]
+  -- Closes by unfolding: `cohomologyOnZeroEquiv` uses `SheafOfModules.toSheaf X.ringCatSheaf`
+  -- where the site formula uses `toSheaf X`, and `H'AddEquivExt` is the identity.
+  exact TauCeti.CategoryTheory.cohomologyZeroSectionsEquiv_apply _ ⊤ _
+
 /-- The connecting map `H^q(W ∖ Z, M) → H^{q+1}_Z(W, M)` of the long exact sequence of supports is
 surjective when `H^{q+1}(W, M)` vanishes. -/
 theorem cohomologyWithSupportδ_surjective {q₀ q₁ : ℕ} (h : 1 + q₀ = q₁)
@@ -430,5 +452,72 @@ theorem _root_.CategoryTheory.ShortComplex.ShortExact.subsingleton_cohomologyWit
   rw [Subsingleton.elim (α := T.X₂.cohomologyWithSupport Z W q) y 0, Abelian.Ext.zero_comp]
 
 end coefficients
+
+section restriction
+
+variable {W} {W'' W' : X.Opens}
+
+/-- The restriction map `H^q_Z(W, M) ⟶ H^q_Z(W', M)` of cohomology with supports in `Z` to a smaller
+open `W' ≤ W`, as a linear map over global functions. -/
+noncomputable def cohomologyWithSupportRestrict (h : W' ≤ W) (q : ℕ) :
+    M.cohomologyWithSupport Z W q →ₗ[Γ(X, ⊤)] M.cohomologyWithSupport Z W' q where
+  toFun := ((toSheaf X).obj M).supportedHRestrict Z h q
+  map_add' := map_add _
+  map_smul' r x := by
+    rw [RingHom.id_apply, cohomologyWithSupport_smul_def, cohomologyWithSupport_smul_def,
+      Sheaf.supportedHRestrict_comp]
+
+/-- Restriction of cohomology with supports is that of the underlying abelian sheaf. -/
+lemma cohomologyWithSupportRestrict_apply (h : W' ≤ W) (q : ℕ)
+    (x : M.cohomologyWithSupport Z W q) :
+    M.cohomologyWithSupportRestrict Z h q x = ((toSheaf X).obj M).supportedHRestrict Z h q x :=
+  (rfl)
+
+@[simp]
+lemma cohomologyWithSupportRestrict_self (q : ℕ) :
+    M.cohomologyWithSupportRestrict Z (le_refl W) q = LinearMap.id :=
+  LinearMap.ext fun x ↦ Sheaf.supportedHRestrict_self _ Z W x
+
+@[simp]
+lemma cohomologyWithSupportRestrict_cohomologyWithSupportRestrict (h' : W'' ≤ W') (h : W' ≤ W)
+    (q : ℕ) (x : M.cohomologyWithSupport Z W q) :
+    M.cohomologyWithSupportRestrict Z h' q (M.cohomologyWithSupportRestrict Z h q x) =
+      M.cohomologyWithSupportRestrict Z (h'.trans h) q x :=
+  Sheaf.supportedHRestrict_supportedHRestrict _ Z h' h x
+
+/-- Restriction of cohomology with supports is natural in the coefficient sheaf. -/
+lemma cohomologyWithSupportRestrict_cohomologyWithSupportMap {M N : X.Modules} (φ : M ⟶ N)
+    (h : W' ≤ W) (q : ℕ) (x : M.cohomologyWithSupport Z W q) :
+    N.cohomologyWithSupportRestrict Z h q (cohomologyWithSupportMap Z W φ q x) =
+      cohomologyWithSupportMap Z W' φ q (M.cohomologyWithSupportRestrict Z h q x) := by
+  rw [cohomologyWithSupportMap_apply, cohomologyWithSupportMap_apply,
+    cohomologyWithSupportRestrict_apply, cohomologyWithSupportRestrict_apply,
+    Sheaf.supportedHRestrict_comp]
+
+/-- Forgetting the support commutes with restriction to a smaller open. -/
+lemma cohomologyWithSupportToCohomologyOn_cohomologyWithSupportRestrict (h : W' ≤ W) (q : ℕ)
+    (x : M.cohomologyWithSupport Z W q) :
+    M.cohomologyWithSupportToCohomologyOn Z W' q (M.cohomologyWithSupportRestrict Z h q x) =
+      cohomologyOnResLinear M q h (M.cohomologyWithSupportToCohomologyOn Z W q x) := by
+  rw [cohomologyOnResLinear_apply, cohomologyWithSupportToCohomologyOn_apply,
+    cohomologyWithSupportToCohomologyOn_apply, cohomologyWithSupportRestrict_apply,
+    Sheaf.supportedHRestrict_apply]
+  exact Sheaf.relativeH'.toH'_map _ (Z.complInclusion W) (Z.complInclusion W')
+    (homOfLE (inf_le_inf_right Z.compl h)) (homOfLE h) rfl x
+
+/-- The connecting maps `H^q(W ∖ Z, M) ⟶ H^{q+1}_Z(W, M)` of the long exact sequences of supports
+commute with restriction to a smaller open. -/
+lemma cohomologyWithSupportRestrict_cohomologyWithSupportδ (h : W' ≤ W) {q₀ q₁ : ℕ}
+    (hq : 1 + q₀ = q₁) (x : cohomologyOn M q₀ (W ⊓ Z.compl)) :
+    M.cohomologyWithSupportRestrict Z h q₁ (M.cohomologyWithSupportδ Z W hq x) =
+      M.cohomologyWithSupportδ Z W' hq
+        (cohomologyOnResLinear M q₀ (inf_le_inf_right Z.compl h) x) := by
+  rw [cohomologyWithSupportδ_apply, cohomologyWithSupportδ_apply,
+    cohomologyWithSupportRestrict_apply, Sheaf.supportedHRestrict_apply,
+    cohomologyOnResLinear_apply]
+  exact Sheaf.relativeH'.map_δ _ (Z.complInclusion W) (Z.complInclusion W')
+    (homOfLE (inf_le_inf_right Z.compl h)) (homOfLE h) rfl hq x
+
+end restriction
 
 end AlgebraicGeometry.Scheme.Modules

@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.Basic
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Constancy
-import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.ContractedBianchi
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 
@@ -54,8 +53,6 @@ public section
 
 open Bundle
 open scoped ContDiff InnerProductSpace Manifold Topology
-
-noncomputable section
 
 namespace CovariantDerivative
 

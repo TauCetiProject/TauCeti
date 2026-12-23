@@ -110,7 +110,7 @@ theorem jordanHolderCoordinate_eq_zero_of_not_isSimpleModule (hS : ¬ IsSimpleMo
     jordanHolderCoordinate R S = 0 := by
   refine ExactK0.hom_ext fun M ↦ ?_
   rw [jordanHolderCoordinate_of, jordanHolderMultiplicity_eq_zero_of_not_isSimpleModule _ hS,
-    Nat.cast_zero, AddMonoidHom.zero_apply]
+    Nat.cast_zero, zero_apply]
 
 end Coordinate
 
