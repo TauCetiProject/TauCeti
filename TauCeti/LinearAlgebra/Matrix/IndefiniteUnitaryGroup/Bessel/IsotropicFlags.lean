@@ -23,8 +23,7 @@ isotropic space `I_γ = A ∩ γ A`:
 * the flag spaces have dimension `j` for invertible `M`, and the unipotent Bessel group preserves
   each `F_{<j}`;
 * if norm-one pairs occur for `γ` from `j ≤ ϱ` (`TauCeti.BesselNormOnePairOccursFrom`), then
-  `γ A = γ F_{<j} + I_γ` and `A = F_{<j} + I_γ`, and, if also `star N = N`, the frame
-  discriminant of `γ` vanishes;
+  `γ A = γ F_{<j} + I_γ` and `A = F_{<j} + I_γ`;
 * `A = γ A` exactly when `dim I_γ = ϱ`;
 * for `u, u'` in the unipotent Bessel group, `I_{u γ u'} = u I_γ`, so `dim I_γ` is constant on the
   double cosets of the unipotent Bessel group.
@@ -38,7 +37,6 @@ isotropic space `I_γ = A ∩ γ A`:
 * `TauCeti.mulVec_mem_besselFlagSpan_one_iff`: the unipotent Bessel group preserves `F_{<j}`.
 * `TauCeti.BesselNormOnePairOccursFrom.besselFlagSpan_sup_besselCommonIsotropic`,
   `TauCeti.BesselNormOnePairOccursFrom.besselFlagSpan_one_sup_besselCommonIsotropic`.
-* `TauCeti.BesselNormOnePairOccursFrom.besselFrameDiscriminant_eq_zero`.
 * `TauCeti.besselIsotropicSpan_one_eq_iff_finrank`.
 * `TauCeti.besselCommonIsotropic_mul_mul_of_mem_besselU`,
   `TauCeti.finrank_besselCommonIsotropic_mul_mul_of_mem_besselU`.
@@ -252,25 +250,6 @@ theorem BesselNormOnePairOccursFrom.besselFlagSpan_one_sup_besselCommonIsotropic
   rw [one_mulVec]
   exact besselFrameMatrix_mulVec_mem_besselCommonIsotropic hN hγ hxx'
     (.inl ((hx _ hj).trans hv))
-
-/-- If norm-one pairs occur for `γ` from some `j ≤ ϱ`, the frame discriminant of `γ` vanishes. -/
-theorem BesselNormOnePairOccursFrom.besselFrameDiscriminant_eq_zero (hN : N ≠ 0)
-    (hNs : star N = N)
-    (hγ : γᴴ * splitGram ϱ (middleGram N) * γ = splitGram ϱ (middleGram N)) {j : ℕ}
-    (hocc : BesselNormOnePairOccursFrom j γ) (hj : j ≤ ϱ) : besselFrameDiscriminant N γ = 0 := by
-  -- The shared vector at `z` is a nonzero vector in both frame spans.
-  by_contra hdisc
-  obtain ⟨x, x', hxx', -, hx', -⟩ := hocc.exists_mulVec_eq (b := Fin.last ϱ) (by simpa using hj)
-  rw [submatrix_besselFrame_mulVec, submatrix_besselFrame_mulVec, one_mulVec] at hxx'
-  have hne : γ *ᵥ (besselFrameMatrix *ᵥ x') ≠ 0 := by
-    intro h
-    have h0 : x' = 0 := mulVec_besselFrameMatrix_injective
-      (isUnit_of_conjTranspose_mul_mul_eq (isUnit_splitGram ϱ (isUnit_middleGram hN.isUnit)) hγ)
-      (by simpa using h)
-    simp [h0] at hx'
-  exact hne (Submodule.disjoint_def.1 (disjoint_range_besselFrameMatrix γ
-    ((det_besselFramePairGram_ne_zero_iff hNs hγ).2 hdisc)) _ ⟨x, hxx'⟩
-      ⟨x', by rw [mulVecLin_apply, ← mulVec_mulVec]⟩)
 
 end Pairs
 

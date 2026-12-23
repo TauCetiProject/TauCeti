@@ -69,8 +69,6 @@ These are the facts shared by the indefinite unitary groups `U(p, q)`
   back to `B` (`star x * A * x = B`) maps `unitaryGroupOf A` into `unitaryGroupOf B`, and
   `Matrix.star_mul_mul_mul_eq_of_mem_unitaryGroupOf`: such an `x` still pulls `A` back to `B` after
   right multiplication by `unitaryGroupOf B`.
-* `Matrix.isUnit_of_conjTranspose_mul_mul_eq`: over a commutative ring, a matrix preserving the
-  form of an invertible `A` is invertible.
 * `Matrix.map_mem_unitaryGroupOf`: a ring homomorphism commuting with the involutions maps
   `unitaryGroupOf A` into `unitaryGroupOf (A.map f)`.
 * `Matrix.inv_mul_map_mul_mem_unitaryGroupOf`: if `x` and `y` carry the images of the forms `A`
@@ -376,17 +374,6 @@ theorem val_inv_of_mem_unitaryGroupOf (hA : IsUnit A) {g : GL n R} (hg : g ∈ u
     have h := mem_unitaryGroupOf_iff.mp hg
     simp only [Matrix.mul_assoc] at h ⊢
     rw [h, nonsing_inv_mul _ ((isUnit_iff_isUnit_det A).mp hA)]
-
-/-- A matrix preserving the form of an invertible Gram matrix `A` is invertible. -/
-theorem isUnit_of_conjTranspose_mul_mul_eq (hA : IsUnit A) {g : Matrix n n R}
-    (hg : gᴴ * A * g = A) : IsUnit g := by
-  -- Taking determinants, `star (det g) * det g = 1`.
-  have hdet := congrArg det hg
-  rw [det_mul, det_mul, det_conjTranspose] at hdet
-  have h1 : star g.det * g.det = 1 :=
-    ((isUnit_iff_isUnit_det A).1 hA).mul_left_cancel
-      (by rw [mul_one, ← mul_assoc, mul_comm A.det, hdet])
-  exact (isUnit_iff_isUnit_det g).2 (.of_mul_eq_one_right _ h1)
 
 /-- A ring homomorphism commuting with the involutions maps `unitaryGroupOf A` into
 `unitaryGroupOf (A.map f)`. -/
