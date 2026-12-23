@@ -13,6 +13,7 @@ import Mathlib.Analysis.Convex.Combination
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Topology.Algebra.Polynomial
 import Mathlib.Topology.Order.IntermediateValue
+import TauCeti.Algebra.Order.Interval.Set.Ring
 import TauCeti.Analysis.Calculus.IteratedDeriv.Within
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.PeanoKernel
@@ -228,9 +229,8 @@ theorem exists_integral_sub_simpsonRule_eq {f : ℝ → ℝ} {a b : ℝ} (hab : 
   have hh0 : 0 < h := by
     have : 0 < (n : ℝ) * h := by linarith
     exact pos_of_mul_pos_right this (Nat.cast_nonneg n)
-  have hsub {j : ℕ} (hj : j < n) : Icc (a + j * h) (a + (j + 1) * h) ⊆ Icc a b := by
-    have hjn : (j : ℝ) + 1 ≤ n := by exact_mod_cast hj
-    exact Icc_subset_Icc (by nlinarith [(Nat.cast_nonneg j : (0 : ℝ) ≤ j)]) (by rw [hb]; nlinarith)
+  have hsub {j : ℕ} (hj : j < n) : Icc (a + j * h) (a + (j + 1) * h) ⊆ Icc a b :=
+    hb ▸ TauCeti.Icc_add_mul_subset_Icc_add_mul hj
   have hlt (j : ℕ) : a + j * h < a + (j + 1) * h := by nlinarith
   have hpanel : ∀ j ∈ Finset.range n, ∃ ξ ∈ Icc a b,
       (∫ x in a + j * h..a + (j + 1) * h, f x) - simpsonRule f 1 (a + j * h) (a + (j + 1) * h) =

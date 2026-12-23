@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.MeasureTheory.Function.ContinuousMapDense
 import Mathlib.MeasureTheory.Function.Floor
+import TauCeti.Algebra.Order.Interval.Set.Ring
 import TauCeti.MeasureTheory.Function.CurveAction.Basic
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Integral.Average
@@ -164,7 +165,7 @@ theorem IntegrableOn.intervalIntegrable_cell {a b : ℝ} {g : ℝ → E}
   have hI : IntegrableOn g (Icc a b) := (integrableOn_Icc_iff_integrableOn_Ioo (μ := volume)).2 hg
   refine (hI.mono_set ?_).intervalIntegrable
   rw [uIcc_of_le (by nlinarith)]
-  exact (TauCeti.Icc_add_natCast_mul_subset_Icc a hh hk).trans
+  exact (TauCeti.Icc_add_mul_subset_Icc_add_mul hk).trans
     (Icc_subset_Icc_right
       (TauCeti.add_natCast_mul_sub_div_natCast_self a b (k.zero_le.trans_lt hk)).le)
 
@@ -312,7 +313,7 @@ private theorem norm_intervalStepAverage_sub_le [CompleteSpace E] {φ : ℝ → 
     ‖intervalStepAverage φ a ((b - a) / N) t - φ t‖ ≤ η := by
   have hh : 0 < (b - a) / N := div_pos (sub_pos.2 (ht.1.trans ht.2)) (Nat.cast_pos.2 hN)
   obtain ⟨k, hk, -, hmem⟩ := exists_intervalCellIndex_eq ht hN
-  have hsub := (TauCeti.Icc_add_natCast_mul_subset_Icc a hh.le hk).trans
+  have hsub := (TauCeti.Icc_add_mul_subset_Icc_add_mul (a := a) (h := (b - a) / N) hk).trans
     (Icc_subset_Icc_right (TauCeti.add_natCast_mul_sub_div_natCast_self a b hN).le)
   rw [intervalStepAverage_eq φ hmem]
   set h := (b - a) / N
