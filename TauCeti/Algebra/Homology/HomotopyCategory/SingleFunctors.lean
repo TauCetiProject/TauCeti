@@ -32,24 +32,26 @@ namespace HomotopyCategory
 variable {C : Type*} [Category* C] [Preadditive C] [HasZeroObject C]
 
 instance (n : ℤ) : (singleFunctor C n).Full :=
-  inferInstanceAs (CochainComplex.singleFunctor C n ⋙ quotient C (.up ℤ)).Full
+  .of_iso (singleFunctorPostcompQuotientIso C n).symm
 
-instance (n : ℤ) : (singleFunctor C n).Faithful where
-  map_injective {X Y} f g h := by
-    apply (CochainComplex.singleFunctor C n).map_injective
-    apply HomologicalComplex.from_single_hom_ext
-    -- The differentials of single complexes vanish, so homotopic maps between them are equal.
-    simpa using (homotopyOfEq _ _ h).comm n
+instance (n : ℤ) : (singleFunctor C n).Faithful :=
+  have : (CochainComplex.singleFunctor C n ⋙ quotient C (.up ℤ)).Faithful :=
+    { map_injective {X Y} f g h := by
+        apply (CochainComplex.singleFunctor C n).map_injective
+        apply HomologicalComplex.from_single_hom_ext
+        -- The differentials of single complexes vanish, so homotopic maps between them are equal.
+        simpa using (homotopyOfEq _ _ h).comm n }
+  .of_iso (singleFunctorPostcompQuotientIso C n).symm
 
 /-- In the homotopy category, morphisms between objects placed in different degrees vanish. -/
 theorem singleFunctor_hom_eq_zero {p q : ℤ} (hpq : p ≠ q) {X Y : C}
     (f : (singleFunctor C p).obj X ⟶ (singleFunctor C q).obj Y) : f = 0 := by
-  obtain ⟨f, rfl⟩ := (quotient C (.up ℤ)).map_surjective
-    (X := (CochainComplex.singleFunctor C p).obj X)
-    (Y := (CochainComplex.singleFunctor C q).obj Y) f
-  have hf : f = 0 := HomologicalComplex.from_single_hom_ext
+  let eX := (singleFunctorPostcompQuotientIso C p).app X
+  let eY := (singleFunctorPostcompQuotientIso C q).app Y
+  obtain ⟨g, hg⟩ := (quotient C (.up ℤ)).map_surjective (eX.inv ≫ f ≫ eY.hom)
+  have hg₀ : g = 0 := HomologicalComplex.from_single_hom_ext
     ((HomologicalComplex.isZero_single_obj_X _ _ _ _ hpq).eq_of_tgt _ _)
-  rw [hf]
-  exact (quotient C (.up ℤ)).map_zero _ _
+  rw [← cancel_epi eX.inv, ← cancel_mono eY.hom, Category.assoc, ← hg, hg₀, Functor.map_zero,
+    comp_zero, zero_comp]
 
 end HomotopyCategory

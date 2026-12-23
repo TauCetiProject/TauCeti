@@ -44,7 +44,8 @@ retracts of the bounded complexes over an idempotent-complete category
 * `TauCeti.FiniteChainDomination.ofModel`, `ofContractible`, `ofHomotopyRetract`,
   `ofHomotopyEquiv`, `biprod` and `map`: finite complexes over `A` and contractible complexes are
   finitely dominated, and finite domination passes to retracts up to homotopy, along homotopy
-  equivalences, to direct sums and along additive functors.
+  equivalences, to direct sums and along additive functors. The components of the resulting
+  homotopies are given by simp lemmas, such as `TauCeti.FiniteChainDomination.biprod_homotopy_hom`.
 
 ## Main results
 
@@ -109,6 +110,12 @@ def homotopyIdempotentCompSelf :
     (((dom.homotopy.compRight dom.toModel).compLeft dom.fromModel).trans
       (Homotopy.ofEq (by simp [homotopyIdempotent_def])))
 
+@[simp]
+lemma homotopyIdempotentCompSelf_hom (i j : ℤ) :
+    dom.homotopyIdempotentCompSelf.hom i j =
+      dom.fromModel.f i ≫ dom.homotopy.hom i j ≫ dom.toModel.f j := by
+  simp [homotopyIdempotentCompSelf]
+
 /-- A finitely dominated complex is a retract of the dominating complex in the homotopy
 category. -/
 def retract : Retract ((HomotopyCategory.quotient U (.up ℤ)).obj V)
@@ -142,6 +149,12 @@ def ofModel (K : CochainComplex A ℤ) (s : Finset ℤ) (hs : ∀ n, n ∉ s →
   homotopy := Homotopy.ofEq (by simp)
 
 variable (F) in
+@[simp]
+lemma ofModel_homotopy_hom (K : CochainComplex A ℤ) (s : Finset ℤ)
+    (hs : ∀ n, n ∉ s → IsZero (K.X n)) (i j : ℤ) : (ofModel F K s hs).homotopy.hom i j = 0 := by
+  simp [ofModel]
+
+variable (F) in
 /-- A contractible complex is dominated by the zero complex. -/
 @[expose, simps model support toModel fromModel]
 noncomputable def ofContractible [HasZeroObject A] (h : Homotopy (𝟙 V) 0) :
@@ -152,6 +165,12 @@ noncomputable def ofContractible [HasZeroObject A] (h : Homotopy (𝟙 V) 0) :
   toModel := 0
   fromModel := 0
   homotopy := (Homotopy.ofEq (by simp)).trans h.symm
+
+variable (F) in
+@[simp]
+lemma ofContractible_homotopy_hom [HasZeroObject A] (h : Homotopy (𝟙 V) 0) (i j : ℤ) :
+    (ofContractible F h).homotopy.hom i j = -h.hom i j := by
+  simp [ofContractible]
 
 /-- A retract up to homotopy of a finitely dominated complex is finitely dominated, by the same
 complex. -/
@@ -166,11 +185,24 @@ def ofHomotopyRetract (dom : FiniteChainDomination F V) (i : W ⟶ V) (r : V ⟶
   homotopy := (Homotopy.ofEq (by simp)).trans
     (((dom.homotopy.compRight r).compLeft i).trans ((Homotopy.ofEq (by simp)).trans h))
 
+@[simp]
+lemma ofHomotopyRetract_homotopy_hom (dom : FiniteChainDomination F V) (i : W ⟶ V) (r : V ⟶ W)
+    (h : Homotopy (i ≫ r) (𝟙 W)) (p q : ℤ) :
+    (dom.ofHomotopyRetract i r h).homotopy.hom p q =
+      i.f p ≫ dom.homotopy.hom p q ≫ r.f q + h.hom p q := by
+  simp [ofHomotopyRetract]
+
 /-- Finite domination is transported along homotopy equivalences. -/
 @[expose, simps! model support toModel fromModel]
 def ofHomotopyEquiv (dom : FiniteChainDomination F V) (e : HomotopyEquiv V W) :
     FiniteChainDomination F W :=
   dom.ofHomotopyRetract e.inv e.hom e.homotopyInvHomId
+
+@[simp]
+lemma ofHomotopyEquiv_homotopy_hom (dom : FiniteChainDomination F V) (e : HomotopyEquiv V W)
+    (p q : ℤ) : (dom.ofHomotopyEquiv e).homotopy.hom p q =
+      e.inv.f p ≫ dom.homotopy.hom p q ≫ e.hom.f q + e.homotopyInvHomId.hom p q := by
+  simp [ofHomotopyEquiv]
 
 /-- The direct sum of two finitely dominated complexes is dominated by the direct sum of the
 dominating complexes. -/
@@ -197,6 +229,16 @@ noncomputable def biprod [HasBinaryBiproducts A] [HasBinaryBiproducts U]
       ((dom'.homotopy.compRight biprod.inr).compLeft biprod.snd)).trans
         (Homotopy.ofEq (by simp)))
 
+@[simp]
+lemma biprod_homotopy_hom [HasBinaryBiproducts A] [HasBinaryBiproducts U]
+    (dom : FiniteChainDomination F V) (dom' : FiniteChainDomination F W) (i j : ℤ) :
+    (dom.biprod dom').homotopy.hom i j =
+      (Limits.biprod.fst : V ⊞ W ⟶ V).f i ≫ dom.homotopy.hom i j ≫
+          (Limits.biprod.inl : V ⟶ V ⊞ W).f j +
+        (Limits.biprod.snd : V ⊞ W ⟶ W).f i ≫ dom'.homotopy.hom i j ≫
+          (Limits.biprod.inr : W ⟶ V ⊞ W).f j := by
+  simp [FiniteChainDomination.biprod]
+
 /-- Finite domination is preserved by additive functors: if `F : A ⥤ U` and `F' : A' ⥤ U'` are
 related by additive functors `H : A ⥤ A'` and `G : U ⥤ U'` with `F ⋙ G ≅ H ⋙ F'`, then the image
 under `G` of a complex dominated by `D` along `F` is dominated by `H(D)` along `F'`. -/
@@ -217,6 +259,13 @@ def map {A' U' : Type*} [Category* A'] [Category* U'] [Preadditive A'] [Preaddit
         (G.mapHomologicalComplex (.up ℤ)).map dom.fromModel
   homotopy := (Homotopy.ofEq (by simp)).trans
     ((G.mapHomotopy dom.homotopy).trans (Homotopy.ofEq (by simp)))
+
+@[simp]
+lemma map_homotopy_hom {A' U' : Type*} [Category* A'] [Category* U'] [Preadditive A']
+    [Preadditive U'] (dom : FiniteChainDomination F V) {F' : A' ⥤ U'} [F'.Additive] {H : A ⥤ A'}
+    [H.Additive] {G : U ⥤ U'} [G.Additive] (e : F ⋙ G ≅ H ⋙ F') (i j : ℤ) :
+    (dom.map e).homotopy.hom i j = G.map (dom.homotopy.hom i j) := by
+  simp [FiniteChainDomination.map]
 
 end FiniteChainDomination
 
