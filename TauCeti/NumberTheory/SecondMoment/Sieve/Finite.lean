@@ -16,10 +16,13 @@ Let `z` be the value of the floor-zero form with the trivial twist.
 The volumes of the full integral group, the intermediate subgroup, and the
 principal congruence subgroup are `full`, `subgroup`, and `level`, respectively.
 The full group's mass integral is `integral`, and `unipotent` is the product of the
-unipotent floor moduli below the top floor. The forms are divided by the common
-mass `subgroup * level / unipotent ^ 2`. After dividing, the norm bound has the
-shape of the bottom-form hypothesis `hbottom` of
-`TauCeti.SieveSystem.of_floor_descent`.
+unipotent floor moduli below the top floor. The norm of `z` times `unipotent ^ 2` is at most
+the subgroup's mass integral, and the subgroup saves the factor `saving`, so this product
+times `saving` is at most `integral * subgroup / full`. The full mass integral is at most
+`full * level * base`.
+The forms are divided by the common mass `subgroup * level / unipotent ^ 2`, and then `z`
+has norm at most `base / saving`. This has the shape of the bottom-form hypothesis
+`hbottom` of `TauCeti.SieveSystem.of_floor_descent`.
 
 Adapted from `norm_floorForm_zero_div_massRatio_le` in
 `New/Spanning/MainTerm/FiniteSieveSystem.lean` of leanprover-community/riemann-hypothesis
@@ -32,40 +35,39 @@ open scoped ENNReal NNReal
 
 namespace TauCeti.SecondMoment
 
-/-- If `‖z‖ₑ * full ≤ integral * subgroup` and `integral ≤ full * level * (base / saving)`,
-then `z` divided by the real value of `subgroup * level / unipotent²` has norm at most
-`base * unipotent² / saving`. The mass `full` is finite and nonzero. -/
+/-- If `‖z‖ₑ * unipotent² * full * saving ≤ integral * subgroup` and
+`integral ≤ full * level * base`, then `z` divided by the real value of
+`subgroup * level / unipotent²` has norm at most `base / saving`. The mass `full` is finite and
+nonzero, and the saving `saving` is positive. -/
 theorem norm_div_toReal_mul_div_sq_le_of_enorm_mul_le {𝕜 : Type*} [RCLike 𝕜]
     {z : 𝕜} {full subgroup level integral : ℝ≥0∞}
     {unipotent : ℝ≥0} {base saving : ℝ} (hfull : full ≠ 0) (hfull' : full ≠ ∞)
-    (hbase : 0 ≤ base) (hsaving : 0 ≤ saving)
-    (hzero : ‖z‖ₑ * full ≤ integral * subgroup)
-    (hintegral : integral ≤ full * level * ENNReal.ofReal (base / saving)) :
-    ‖z / ((subgroup * level / (unipotent : ℝ≥0∞) ^ 2).toReal : 𝕜)‖ ≤
-      base * (unipotent : ℝ) ^ 2 / saving := by
+    (hbase : 0 ≤ base) (hsaving : 0 < saving)
+    (hzero : ‖z‖ₑ * (unipotent : ℝ≥0∞) ^ 2 * full * ENNReal.ofReal saving ≤
+      integral * subgroup)
+    (hintegral : integral ≤ full * level * ENNReal.ofReal base) :
+    ‖z / ((subgroup * level / (unipotent : ℝ≥0∞) ^ 2).toReal : 𝕜)‖ ≤ base / saving := by
   by_cases hunipotent : unipotent = 0
   · subst unipotent
-    simp [ENNReal.toReal_div]
-  have hbound : ‖z‖ₑ ≤ ENNReal.ofReal (base / saving) * (subgroup * level) := by
+    simpa [ENNReal.toReal_div] using div_nonneg hbase hsaving.le
+  have hbound : ‖z‖ₑ * (ENNReal.ofReal saving * (unipotent : ℝ≥0∞) ^ 2) ≤
+      ENNReal.ofReal base * (subgroup * level) := by
     rw [← ENNReal.mul_le_mul_iff_left hfull hfull']
     calc
-      ‖z‖ₑ * full ≤ integral * subgroup := hzero
-      _ ≤ (full * level * ENNReal.ofReal (base / saving)) * subgroup :=
-        by gcongr
-      _ = ENNReal.ofReal (base / saving) * (subgroup * level) * full := by ac_rfl
+      ‖z‖ₑ * (ENNReal.ofReal saving * (unipotent : ℝ≥0∞) ^ 2) * full =
+          ‖z‖ₑ * (unipotent : ℝ≥0∞) ^ 2 * full * ENNReal.ofReal saving := by ac_rfl
+      _ ≤ integral * subgroup := hzero
+      _ ≤ (full * level * ENNReal.ofReal base) * subgroup := by gcongr
+      _ = ENNReal.ofReal base * (subgroup * level) * full := by ac_rfl
   have hu : (unipotent : ℝ≥0∞) ^ 2 ≠ 0 := by simpa using hunipotent
-  have hm : (unipotent : ℝ≥0∞) ^ 2 ≠ ∞ :=
-    ENNReal.pow_ne_top ENNReal.coe_ne_top
-  have hcancel := ENNReal.div_mul_cancel (b := subgroup * level) hu hm
-  have hnormalized : ‖z‖ₑ ≤ ENNReal.ofReal (base / saving) * (unipotent : ℝ≥0∞) ^ 2 *
+  have hm : (unipotent : ℝ≥0∞) ^ 2 ≠ ∞ := ENNReal.pow_ne_top ENNReal.coe_ne_top
+  have hnormalized : ‖z‖ₑ ≤ ENNReal.ofReal (base / saving) *
       (subgroup * level / (unipotent : ℝ≥0∞) ^ 2) := by
-    rw [mul_assoc, mul_comm ((unipotent : ℝ≥0∞) ^ 2), hcancel]
-    exact hbound
-  have hreal := norm_div_toReal_le_of_enorm_le_mul
-    (ne_of_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top (lt_of_le_of_ne le_top hm))) hnormalized
-  rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal (div_nonneg hbase hsaving),
-    ENNReal.toReal_pow, ENNReal.coe_toReal] at hreal
-  convert hreal using 1
-  ring
+    rw [ENNReal.ofReal_div_of_pos hsaving,
+      ← ENNReal.mul_div_mul_comm (.inr hm) (.inl ENNReal.ofReal_ne_top)]
+    exact ENNReal.le_div_iff_mul_le (.inl (mul_ne_zero (by simpa using hsaving) hu))
+      (.inl (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hm)) |>.2 hbound
+  exact (norm_div_toReal_le_of_enorm_le_mul ENNReal.ofReal_ne_top hnormalized).trans_eq
+    (ENNReal.toReal_ofReal (div_nonneg hbase hsaving.le))
 
 end TauCeti.SecondMoment
