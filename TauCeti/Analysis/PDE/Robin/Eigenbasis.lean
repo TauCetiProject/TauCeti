@@ -8,9 +8,10 @@ module
 public import TauCeti.Analysis.PDE.Robin.Eigensolution
 public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import Mathlib.MeasureTheory.Function.L2Space
+import TauCeti.Analysis.InnerProductSpace.Variational.CompactFormPair.Multiplicity
+import TauCeti.Analysis.InnerProductSpace.Variational.CompactFormPair.SuccessiveMinima
 import TauCeti.Analysis.InnerProductSpace.Variational.EigenExpansion
 import TauCeti.Analysis.InnerProductSpace.Variational.Spectrum
-import TauCeti.Analysis.Sobolev.LipschitzDomain.RellichKondrachov
 import TauCeti.Analysis.Sobolev.W1p.Interval.AbsolutelyContinuous
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.L2Space.Integral
@@ -28,14 +29,15 @@ numbers `eig n`, such that
 
 and the `φ n` agree almost everywhere on `[0, L]` with a Hilbert basis of `L²(0, L)`. This file
 proves that one exists for every `L > 0` and all real `μ, ν`, by the spectral theorem for the
-coercive form `q + c ⟪·, ·⟫` of `TauCeti.exists_isCoercive_shiftedForm_robinForm` and the regularity
-of weak eigenfunctions, `TauCeti.exists_isRobinEigensolution_iff`.
+compact form pair `TauCeti.robinFormPair` and the regularity of weak eigenfunctions,
+`TauCeti.exists_isRobinEigensolution_iff`. Conversely, every Robin eigenbasis is an eigenbasis of
+that pair. So its eigenvalues tend to infinity, and any two Robin eigenbases for the same data have
+the same eigenvalues up to order.
 
 It then derives the estimates that make eigenfunction series converge. The functions
 `φ n / √(eig n + c)` are orthonormal for the form `q + c ⟪·, ·⟫`, and evaluation at a point of
 `[0, L]` is bounded on `H¹(0, L)`, so Bessel's inequality gives `∑ φ n(x)² / (eig n + c) ≤ C` with
-`C` independent of `x`. Integrating over `[0, L]` yields `∑ 1 / (eig n + c) < ∞`. In particular the
-eigenvalues tend to infinity.
+`C` independent of `x`. Integrating over `[0, L]` yields `∑ 1 / (eig n + c) < ∞`.
 
 The eigenvalues of the Robin problem are simple, so a Robin eigenbasis is unique up to the order and
 the signs of its functions on `[0, L]`.
@@ -44,6 +46,8 @@ the signs of its functions on `[0, L]`.
 
 * `TauCeti.IsRobinEigenbasis`: Robin eigenbases.
 * `TauCeti.exists_isRobinEigenbasis`, `TauCeti.exists_isRobinEigenbasis_and_strictMono`: existence.
+* `TauCeti.IsRobinEigenbasis.exists_hilbertBasis_mem_formEigenspace`: a Robin eigenbasis is an
+  eigenbasis of the Robin form pair.
 * `TauCeti.IsRobinEigenbasis.exists_sum_sq_div_le`: the Bessel bound.
 * `TauCeti.IsRobinEigenbasis.exists_summable_inv_and_sq_le`: summability of `1 / (eig n + c)`, with
   the bound `φ n(x)² ≤ C (eig n + c)`.
@@ -69,7 +73,7 @@ public section
 
 noncomputable section
 
-open MeasureTheory Set Filter
+open MeasureTheory Set Filter TopologicalSpace
 open scoped ENNReal InnerProductSpace
 
 namespace TauCeti
@@ -87,32 +91,17 @@ structure IsRobinEigenbasis (L μ ν : ℝ) (φ : ℕ → ℝ → ℝ) (eig : �
   exists_hilbertBasis : ∃ b : HilbertBasis ℕ ℝ (Lp ℝ 2 (volume.restrict (Icc 0 L))),
     ∀ n, b n =ᵐ[volume.restrict (Icc 0 L)] φ n
 
-/-- The spectral theorem for the shifted Robin form gives a Robin eigenbasis with nondecreasing
+/-- The spectral theorem for the Robin form pair gives a Robin eigenbasis with nondecreasing
 eigenvalues. -/
 private theorem exists_isRobinEigenbasis_and_monotone (hL : 0 < L) (μ ν : ℝ) :
     ∃ φ eig, IsRobinEigenbasis L μ ν φ eig ∧ Monotone eig := by
-  obtain ⟨c, hB⟩ := exists_isCoercive_shiftedForm_robinForm hL μ ν
-  have hJdense : DenseRange
-      (W1p.value (mu := volume) (Omega := ⟨Ioo 0 L, isOpen_Ioo⟩) (p := 2)) :=
-    W1p0.denseRange_valueL_two.mono <| by
-      rintro _ ⟨w, rfl⟩
-      exact ⟨w, (W1p0.valueL_apply w).symm⟩
-  obtain ⟨b, κ, U, hmono, -, -, hJU, heq, -, -⟩ := hB.exists_hilbertBasis_nat_monotone
-    (W1p.isCompactOperator_value_Ioo 0 L) hJdense
-    (fun u v ↦ by
-      rw [ContinuousLinearMap.shiftedForm_apply, ContinuousLinearMap.shiftedForm_apply,
-        robinForm_comm, real_inner_comm])
+  obtain ⟨b, U, eig, hb, hmono, -, hU⟩ := (robinFormPair hL μ ν).exists_ordered_eigenbasis
     (L2.not_finiteDimensional_restrict_of_isOpen volume isOpen_Ioo (nonempty_Ioo.2 hL))
-  have hsol (k : ℕ) : ∃ u, IsRobinEigensolution L μ ν (κ k - c) u ∧
-      W1p.value (U k) =ᵐ[volume.restrict (Ioo 0 L)] u :=
-    (exists_isRobinEigensolution_iff hL).2 fun w ↦ by
-      have := heq k w
-      rw [ContinuousLinearMap.shiftedForm_apply, RCLike.ofReal_real_eq_id, id] at this
-      linarith
-  choose φ hφ hUφ using hsol
-  refine ⟨φ, fun k ↦ κ k - c, ⟨hφ, ?_⟩, fun i j hij ↦ sub_le_sub_right (hmono hij) c⟩
+  choose φ hφ hUφ using fun n ↦
+    (exists_isRobinEigensolution_iff hL).2 (mem_formEigenspace_robinFormPair_iff.1 (hU n))
+  refine ⟨φ, eig, ⟨hφ, ?_⟩, hmono⟩
   rw [← restrict_Ioo_eq_restrict_Icc]
-  exact ⟨b, fun n ↦ by rw [← hJU]; exact hUφ n⟩
+  exact ⟨b, fun n ↦ by rw [← hb, robinFormPair_inclusion]; exact hUφ n⟩
 
 namespace IsRobinEigenbasis
 
@@ -139,32 +128,42 @@ theorem integral_mul (h : IsRobinEigenbasis L μ ν φ eig) (m n : ℕ) :
     intervalIntegral.integral_of_le h.pos.le, ← integral_Icc_eq_integral_Ioc]
   exact integral_congr_ae ((hb m).mono fun x hx ↦ by simp only [hx])
 
+/-- **A Robin eigenbasis is an eigenbasis of the Robin form pair.** The functions `φ n` are the
+continuous representatives of classes `U n ∈ H¹(0, L)` that lie in the variational eigenspaces of
+the pair at `eig n` and whose values are a Hilbert basis of `L²(0, L)`. -/
+theorem exists_hilbertBasis_mem_formEigenspace (h : IsRobinEigenbasis L μ ν φ eig) :
+    ∃ (b : HilbertBasis ℕ ℝ (Lp ℝ 2 (volume.restrict ((⟨Ioo 0 L, isOpen_Ioo⟩ : Opens ℝ) : Set ℝ))))
+      (U : ℕ → W1p volume ⟨Ioo 0 L, isOpen_Ioo⟩ 2),
+      (∀ n, (robinFormPair h.pos μ ν).inclusion (U n) = b n) ∧
+      (∀ n, U n ∈ (robinFormPair h.pos μ ν).formEigenspace (eig n)) ∧
+      ∀ n, ∀ x : Icc 0 L, W1p.intervalRepresentativeL h.pos (U n) x = φ n x := by
+  choose U hUr hU _ using fun n ↦ W1p.exists_intervalRepresentativeL_eq_of_contDiff (p := 2) h.pos
+    ((h.isRobinEigensolution n).contDiff.of_le one_le_two)
+  have hbasis := h.exists_hilbertBasis
+  rw [← restrict_Ioo_eq_restrict_Icc] at hbasis
+  obtain ⟨b, hb⟩ := hbasis
+  refine ⟨b, U, fun n ↦ ?_, fun n ↦ mem_formEigenspace_robinFormPair_iff.2
+    ((h.isRobinEigensolution n).robinForm_eq h.pos (hU n)), hUr⟩
+  rw [robinFormPair_inclusion]
+  exact Lp.ext ((hU n).trans (hb n).symm)
+
 /-- **The Bessel bound.** There are constants `c`, `C` such that `eig n + c > 0` for every `n` and
 `∑ φ n(x)² / (eig n + c) ≤ C` for every `x ∈ [0, L]`. -/
 theorem exists_sum_sq_div_le (h : IsRobinEigenbasis L μ ν φ eig) :
     ∃ c C, (∀ n, 0 < eig n + c) ∧
       ∀ s : Finset ℕ, ∀ x ∈ Icc 0 L, ∑ n ∈ s, φ n x ^ 2 / (eig n + c) ≤ C := by
-  have hL := h.pos
-  obtain ⟨c, hB⟩ := exists_isCoercive_shiftedForm_robinForm hL μ ν
-  choose U hUr hU _ using fun n ↦ W1p.exists_intervalRepresentativeL_eq_of_contDiff (p := 2) hL
-    ((h.isRobinEigensolution n).contDiff.of_le one_le_two)
-  have horth : Orthonormal ℝ fun n ↦ W1p.value (U n) := by
-    refine orthonormal_iff_ite.2 fun m n ↦ ?_
-    rw [L2.inner_eq_integral_mul (hU n), ← h.integral_mul m n,
-      intervalIntegral.integral_of_le hL.le, integral_Ioc_eq_integral_Ioo]
-    exact integral_congr_ae ((hU m).mono fun x hx ↦ by simp only [hx])
+  obtain ⟨b, U, hb, hU, hUr⟩ := h.exists_hilbertBasis_mem_formEigenspace
+  set P := robinFormPair h.pos μ ν
+  obtain ⟨c, hc⟩ := P.exists_shift_isCoercive
+  have hB := hc c le_rfl
+  have horth : Orthonormal ℝ fun n ↦ P.inclusion (U n) := by simpa only [hb] using b.orthonormal
   have heq (n : ℕ) (w : W1p volume ⟨Ioo 0 L, isOpen_Ioo⟩ 2) :
-      ContinuousLinearMap.shiftedForm
-          (W1p.value (mu := volume) (Omega := ⟨Ioo 0 L, isOpen_Ioo⟩) (p := 2))
-          (robinForm hL μ ν) c (U n) w =
-        (eig n + c) * ⟪W1p.value (U n), W1p.value w⟫_ℝ := by
-    rw [ContinuousLinearMap.shiftedForm_apply, RCLike.ofReal_real_eq_id, id,
-      (h.isRobinEigensolution n).robinForm_eq hL (hU n)]
-    ring
+      (P.shift c).form (U n) w = (eig n + c) * ⟪P.inclusion (U n), P.inclusion w⟫_ℝ := by
+    rw [CompactFormPair.shift_form_apply, CompactFormPair.mem_formEigenspace.1 (hU n),
+      RCLike.ofReal_real_eq_id, id, id, add_mul]
   obtain ⟨κ, hκ, hle⟩ := id hB
-  set R := W1p.intervalRepresentativeL (p := 2) hL
-  refine ⟨c, ‖R‖ ^ 2 / κ, fun n ↦ hB.pos_of_forall_apply_eq_smul_inner
-    (W1p.value (mu := volume) (Omega := ⟨Ioo 0 L, isOpen_Ioo⟩) (p := 2))
+  set R := W1p.intervalRepresentativeL (p := 2) h.pos
+  refine ⟨c, ‖R‖ ^ 2 / κ, fun n ↦ hB.pos_of_forall_apply_eq_smul_inner P.inclusion
     (fun h0 ↦ horth.ne_zero n (by simp [h0])) (heq n), fun s x hx ↦ ?_⟩
   -- Apply Bessel's inequality to the evaluation at `x`.
   let ℓ : W1p volume ⟨Ioo 0 L, isOpen_Ioo⟩ 2 →L[ℝ] ℝ :=
@@ -172,7 +171,8 @@ theorem exists_sum_sq_div_le (h : IsRobinEigenbasis L μ ν φ eig) :
   have hℓ (n : ℕ) : ℓ (U n) = φ n x := hUr n ⟨x, hx⟩
   have hnorm : ‖ℓ‖ ≤ ‖R‖ := ℓ.opNorm_le_bound R.opNorm_nonneg fun u ↦
     ((R u).norm_coe_le_norm _).trans (R.le_opNorm u)
-  have h1 := sum_apply_sq_div_le_norm_sq_div hκ hle horth heq ℓ s
+  have h1 := sum_apply_sq_div_le_norm_sq_div (B := (P.shift c).form.toLinearMap₁₂)
+    (J := P.inclusion.toLinearMap) hκ hle horth heq ℓ s
   simp only [hℓ] at h1
   exact h1.trans (by gcongr)
 
@@ -199,9 +199,11 @@ theorem exists_summable_inv_and_sq_le (h : IsRobinEigenbasis L μ ν φ eig) :
 
 /-- The eigenvalues of a Robin eigenbasis tend to infinity. -/
 theorem tendsto_eig (h : IsRobinEigenbasis L μ ν φ eig) : Tendsto eig atTop atTop := by
-  obtain ⟨c, C, hpos, hsum, -⟩ := h.exists_summable_inv_and_sq_le
-  have h2 : Tendsto (fun n ↦ eig n + c) atTop atTop := Summable.tendsto_atTop_of_pos hsum hpos
-  exact (tendsto_atTop_add_const_right _ (-c) h2).congr fun n ↦ by simp
+  obtain ⟨b, U, hb, hU, -⟩ := h.exists_hilbertBasis_mem_formEigenspace
+  rw [← Nat.cofinite_eq_atTop]
+  exact CompactFormPair.tendsto_eigenvalue_cofinite_atTop
+    (CompactFormPair.linearIndependent_of_orthonormal_inclusion
+      (P := robinFormPair h.pos μ ν) (by simpa only [hb] using b.orthonormal)) hU
 
 /-- **Completeness.** A function continuous on `[0, L]` and orthogonal to every function of a
 Robin eigenbasis vanishes on `[0, L]`. -/
@@ -277,11 +279,9 @@ theorem apply_mul_apply_eq (h : IsRobinEigenbasis L μ ν φ eig)
 eigenvalues, up to a permutation of the indices. -/
 theorem exists_equiv_eig_eq (h : IsRobinEigenbasis L μ ν φ eig)
     (h' : IsRobinEigenbasis L μ ν φ' eig') : ∃ σ : ℕ ≃ ℕ, ∀ n, eig (σ n) = eig' n := by
-  choose σ hσ using fun n ↦ h.exists_eig_eq (h'.isRobinEigensolution n) (h'.apply_zero_ne_zero n)
-  refine ⟨Equiv.ofBijective σ ⟨fun m n hmn ↦ h'.eig_injective ?_, fun m ↦ ?_⟩, hσ⟩
-  · rw [← hσ, ← hσ, hmn]
-  · obtain ⟨n, hn⟩ := h'.exists_eig_eq (h.isRobinEigensolution m) (h.apply_zero_ne_zero m)
-    exact ⟨n, h.eig_injective ((hσ n).trans hn)⟩
+  obtain ⟨b, U, hb, hU, -⟩ := h.exists_hilbertBasis_mem_formEigenspace
+  obtain ⟨b', U', hb', hU', -⟩ := h'.exists_hilbertBasis_mem_formEigenspace
+  exact CompactFormPair.exists_equiv_eigenvalue_eq hb' hU' hb hU
 
 end IsRobinEigenbasis
 

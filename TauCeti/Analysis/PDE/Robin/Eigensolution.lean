@@ -181,11 +181,10 @@ theorem integral_mul_eq_zero (h : IsRobinEigensolution L μ ν lam u)
     (h.contDiff.of_le one_le_two)
   obtain ⟨V, -, hV, -⟩ := W1p.exists_intervalRepresentativeL_eq_of_contDiff (p := 2) hL
     (h'.contDiff.of_le one_le_two)
-  have hUV := h.robinForm_eq hL hU V
-  rw [robinForm_comm, h'.robinForm_eq hL hV U, real_inner_comm] at hUV
-  have hzero : ⟪W1p.value U, W1p.value V⟫_ℝ = 0 :=
-    (mul_eq_mul_right_iff.1 hUV).resolve_left hne.symm
-  rw [L2.inner_eq_integral_mul hV] at hzero
+  have hzero := CompactFormPair.inner_inclusion_eq_zero_of_mem_formEigenspace hne
+    (mem_formEigenspace_robinFormPair_iff.2 (h.robinForm_eq hL hU))
+    (mem_formEigenspace_robinFormPair_iff.2 (h'.robinForm_eq hL hV))
+  rw [robinFormPair_inclusion, L2.inner_eq_integral_mul hV] at hzero
   rw [intervalIntegral.integral_of_le hL.le, integral_Ioc_eq_integral_Ioo]
   exact (integral_congr_ae (hU.mono fun x hx ↦ by simp only [hx])).trans hzero
 

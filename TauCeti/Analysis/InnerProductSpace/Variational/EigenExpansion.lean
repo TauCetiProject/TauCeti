@@ -58,7 +58,7 @@ for `B`, with `B (u i) (u i) = κ i`, so the partial sums of the expansion of `w
   identity uses reciprocal eigenvalue weights.
 * `TauCeti.sum_apply_sq_div_le_norm_sq_div`: Bessel's inequality for a bounded functional `ℓ` on
   `V` and any orthonormal family of images of eigenvectors, `∑ ℓ (u i)² / κ i ≤ ‖ℓ‖² / c`, where
-  `c` is a coercivity constant of `B`.
+  `c` is a coercivity constant of `B`. Here `B` and `J` need not be bounded.
 * `IsCoercive.range_eq_diagonalPMap_sqrt_domain`, `IsCoercive.norm_diagonalPMap_sqrt_sq`: the
   range of `J` is the domain of the diagonal operator `√κ`, which measures the energy.
 
@@ -243,27 +243,28 @@ end IsCoercive
 
 namespace TauCeti
 
-variable {V H : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+variable {V H : Type*} [SeminormedAddCommGroup V] [NormedSpace ℝ V]
   [NormedAddCommGroup H] [InnerProductSpace ℝ H]
-  {B : V →L[ℝ] V →L[ℝ] ℝ} {J : V →L[ℝ] H} {ι : Type*} {κ : ι → ℝ} {u : ι → V}
+  {B : V →ₗ[ℝ] V →ₗ[ℝ] ℝ} {J : V →ₗ[ℝ] H} {ι : Type*} {κ : ι → ℝ} {u : ι → V}
 
 /-- **Bessel's inequality for a bounded functional.** Let `c ‖v‖² ≤ B v v` with `c > 0`, and let
 `u i` be variational eigenvectors, `B (u i) v = κ i ⟪J (u i), J v⟫`, with orthonormal images
 `J (u i)`. Then `∑ ℓ (u i)² / κ i ≤ ‖ℓ‖² / c` for every bounded functional `ℓ` on `V`: the
-rescaled vectors `u i / √(κ i)` are orthonormal for the form `B`. -/
+`u i` are orthogonal for the form `B`, with `B (u i) (u i) = κ i`. The form `B` and the map `J` are
+only assumed linear. -/
 theorem sum_apply_sq_div_le_norm_sq_div {c : ℝ} (hc : 0 < c) (hB : ∀ v, c * ‖v‖ * ‖v‖ ≤ B v v)
     (hu : Orthonormal ℝ fun i ↦ J (u i)) (heq : ∀ i v, B (u i) v = κ i * ⟪J (u i), J v⟫_ℝ)
     (ℓ : V →L[ℝ] ℝ) (s : Finset ι) :
     ∑ i ∈ s, ℓ (u i) ^ 2 / κ i ≤ ‖ℓ‖ ^ 2 / c := by
-  have hκ (i : ι) : 0 < κ i := IsCoercive.pos_of_forall_apply_eq_smul_inner ⟨c, hc, hB⟩ J
-    (fun h ↦ hu.ne_zero i (by simp [h])) (heq i)
   -- Test `ℓ` on `g = ∑ ℓ (u i) / κ i • u i`, for which `ℓ g = B g g` is the sum to be bounded.
   set S := ∑ i ∈ s, ℓ (u i) ^ 2 / κ i
   set g := ∑ i ∈ s, (ℓ (u i) / κ i) • u i
   have hBg : B g g = S := by
-    refine (apply_sum_smul_sum_smul_eq_sum_mul_sq (B := B.toLinearMap₁₂) hu
-      (fun _ ↦ rfl) heq _ s).trans (Finset.sum_congr rfl fun i _ ↦ ?_)
-    field_simp [(hκ i).ne']
+    refine (apply_sum_smul_sum_smul_eq_sum_mul_sq hu (fun _ ↦ rfl) heq _ s).trans
+      (Finset.sum_congr rfl fun i _ ↦ ?_)
+    rcases eq_or_ne (κ i) 0 with h | h
+    · simp [h]
+    · field_simp
   have hℓg : ℓ g = S := by
     simp only [g, S, map_sum, map_smul, smul_eq_mul]
     exact Finset.sum_congr rfl fun i _ ↦ by ring

@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.Sobolev.W1p.Interval.Representative
 public import Mathlib.Analysis.InnerProductSpace.LinearMap
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.ClosedForm.Basic
+public import TauCeti.Analysis.InnerProductSpace.Variational.Form.Eigenspace
+import TauCeti.Analysis.Sobolev.LipschitzDomain.RellichKondrachov
 import TauCeti.Analysis.Sobolev.W1p.Interval.AbsolutelyContinuous
 
 /-!
@@ -24,13 +26,16 @@ the outward normal derivative, which is why the two boundary terms have opposite
 No sign is imposed on `μ` and `ν`, so `q` need not be nonnegative. The trace inequality
 `TauCeti.W1p.intervalRepresentativeL_sq_le` absorbs the boundary terms into half of the gradient
 term, at the price of a multiple of `‖u‖²`; hence `q(u, w) + c ⟪u, w⟫` is coercive on `H¹(0, L)`
-for some `c`.
+for some `c`. Since `H¹(0, L)` is compactly and densely included in `L²(0, L)`, the form and the
+inclusion are a compact form pair, and the spectral theory of `TauCeti.CompactFormPair` applies.
 
 ## Main declarations
 
 * `TauCeti.robinForm`, `TauCeti.robinForm_apply`, `TauCeti.robinForm_comm`: the form, its values
   and its symmetry.
 * `TauCeti.exists_isCoercive_shiftedForm_robinForm`: coercivity after a shift.
+* `TauCeti.robinFormPair`, `TauCeti.mem_formEigenspace_robinFormPair_iff`: the compact form pair of
+  the Robin form, and its variational eigenspaces.
 
 ## References
 
@@ -132,5 +137,43 @@ theorem exists_isCoercive_shiftedForm_robinForm (hL : 0 < L) (μ ν : ℝ) :
   have hMD : M * D = M * K * ‖W1p.value u‖ ^ 2 + M * ε * ‖W1p.gradient u‖ ^ 2 := by ring
   have hMD' : M * D = |μ| * D + |ν| * D := by ring
   linarith [hμ, hν, hg, hnorm, hMD, hMD']
+
+/-- The **compact form pair of the Robin problem**: the inclusion `H¹(0, L) → L²(0, L)` with the
+Robin form. -/
+def robinFormPair (hL : 0 < L) (μ ν : ℝ) :
+    CompactFormPair ℝ (W1p volume ⟨Ioo 0 L, isOpen_Ioo⟩ 2)
+      (Lp ℝ 2 (volume.restrict ((⟨Ioo 0 L, isOpen_Ioo⟩ : Opens ℝ) : Set ℝ))) where
+  inclusion := W1p.value
+  injective := W1p.value_injective
+  denseRange := W1p0.denseRange_valueL_two.mono <| by
+    rintro _ ⟨w, rfl⟩
+    exact ⟨w, (W1p0.valueL_apply w).symm⟩
+  isCompactOperator := W1p.isCompactOperator_value_Ioo 0 L
+  form := robinForm hL μ ν
+  hermitian u v := by rw [star_trivial, robinForm_comm]
+  exists_shifted_coercive := by
+    obtain ⟨c, κ, hκ, h⟩ := exists_isCoercive_shiftedForm_robinForm hL μ ν
+    refine ⟨κ, hκ, c, fun u ↦ ?_⟩
+    have := h u
+    rwa [shiftedForm_apply, real_inner_self_eq_norm_sq, mul_assoc, ← sq] at this
+
+@[simp]
+theorem robinFormPair_inclusion (hL : 0 < L) (μ ν : ℝ) :
+    (robinFormPair hL μ ν).inclusion = W1p.value :=
+  (rfl)
+
+@[simp]
+theorem robinFormPair_form (hL : 0 < L) (μ ν : ℝ) :
+    (robinFormPair hL μ ν).form = robinForm hL μ ν :=
+  (rfl)
+
+/-- The variational eigenspace of the Robin form pair at `lam` consists of the solutions of the weak
+Robin eigenvalue problem `q(U, w) = lam ⟪U, w⟫` for every `w ∈ H¹(0, L)`. -/
+theorem mem_formEigenspace_robinFormPair_iff {hL : 0 < L} {μ ν lam : ℝ}
+    {U : W1p volume ⟨Ioo 0 L, isOpen_Ioo⟩ 2} :
+    U ∈ (robinFormPair hL μ ν).formEigenspace lam ↔
+      ∀ w, robinForm hL μ ν U w = lam * ⟪W1p.value U, W1p.value w⟫_ℝ := by
+  simp only [CompactFormPair.mem_formEigenspace, robinFormPair_form, robinFormPair_inclusion,
+    RCLike.ofReal_real_eq_id, id]
 
 end TauCeti
