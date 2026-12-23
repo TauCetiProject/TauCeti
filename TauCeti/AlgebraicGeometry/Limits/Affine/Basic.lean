@@ -12,8 +12,9 @@ import TauCeti.Order.Interval.Set.Directed
 /-!
 # Limits of affine schemes and colimits of global sections
 
-The comparison between an arbitrary affine limit cone and the spectrum of the
-colimit of global sections respects every component. Sections of the pullbacks of one
+Global sections of an affine limit cone form a colimit cocone of rings
+(`CategoryTheory.Functor.isColimitΓMapCoconeOfIsLimit`). The comparison between such a cone
+and the spectrum of the colimit respects every component. Sections of the pullbacks of one
 affine open in an affine-transition inverse limit give a directed ring system; its colimit
 is the ring of sections on the corresponding limit open.
 -/
@@ -26,6 +27,15 @@ open CategoryTheory Limits Opposite AlgebraicGeometry
 
 namespace CategoryTheory.Functor
 
+/-- Global sections of an affine limit cone form a colimit cocone of rings. -/
+noncomputable def isColimitΓMapCoconeOfIsLimit
+    {J : Type u} [Category.{u} J] (E : Jᵒᵖ ⥤ Scheme.{u})
+    [∀ j, IsAffine (E.obj j)] (c : Cone E) (hc : IsLimit c) :
+    IsColimit (Scheme.Γ.mapCocone (coconeRightOpOfCone c)) := by
+  have (j : J) : IsAffine (E.rightOp.obj j).unop :=
+    inferInstanceAs (IsAffine (E.obj (op j)))
+  exact isColimitOfPreserves Scheme.Γ (isColimitCoconeRightOpOfCone E hc)
+
 /-- The limit of any diagram of affine schemes is the spectrum of the colimit
 of its rings of global sections, compatibly with every cone projection. -/
 theorem exists_isoSpec_colimit_of_isLimit
@@ -35,10 +45,8 @@ theorem exists_isoSpec_colimit_of_isLimit
       c.π.app (op j) ≫ (E.obj (op j)).isoSpec.hom =
         e.hom ≫ Spec.map (colimit.ι (E.rightOp ⋙ Scheme.Γ) j) := by
   have : IsAffine c.pt := Scheme.isAffine_of_isLimit c hc
-  have (j : J) : IsAffine (E.rightOp.obj j).unop :=
-    inferInstanceAs (IsAffine (E.obj (op j)))
   let F := E.rightOp ⋙ Scheme.Γ
-  let hΓ := isColimitOfPreserves Scheme.Γ (isColimitCoconeRightOpOfCone E hc)
+  let hΓ := isColimitΓMapCoconeOfIsLimit E c hc
   let eΓ : Γ(c.pt, ⊤) ≅ colimit F :=
     hΓ.coconePointUniqueUpToIso (colimit.isColimit F)
   refine ⟨c.pt.isoSpec ≪≫ Scheme.Spec.mapIso eΓ.symm.op, fun j ↦ ?_⟩

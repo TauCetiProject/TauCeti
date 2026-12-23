@@ -22,15 +22,16 @@ smooth complex bundles over `M`, `F` one over `N`, and let
 `Op_e(a) = e.sectionChartQuantization he t₀ t₁ φ ψ hφ hψ a` be a chart term of an operator
 `P : Γ(E₀) → Γ(E₁)`. On sections of the external tensor products `E₀ ⊠ F → E₁ ⊠ F`, the
 amplified operator `P ⊗ 1` acts on a pure tensor `s ⊠ u` by `P s ⊠ u`; localizing it in a chart
-`e'` of `N` by a cutoff `θ` gives the chart term `s ⊠ u ↦ Op_e(a) s ⊠ θ u`. This file reads that
-term in the product chart `c` and the product frames `t₀ ⊠ τ`, `t₁ ⊠ τ`
-(`Bundle.Trivialization.externalTensor`), and compares it with a classical operator on `M × N`.
+`e'` of `N` by a cutoff `θ` gives the chart term `s ⊠ u ↦ Op_e(a) s ⊠ θ u`, extended linearly to
+the finite sums `σ = ∑ₖ sₖ ⊠ uₖ` of pure tensors. This file reads that term in the product chart `c`
+and the product frames `t₀ ⊠ τ`, `t₁ ⊠ τ` (`Bundle.Trivialization.externalTensor`), and compares
+it with a classical operator on `M × N`, on all such finite sums.
 
 * **The chart decomposition is exact**
-  (`TauCeti.prodEuclidean_sectionCutoffPushforwardSchwartz_sectionChartQuantization_tmul`). Let
+  (`TauCeti.prodEuclidean_sectionCutoffPushforwardSchwartz_sum_sectionChartQuantization_tmul`). Let
   `θ' = 1` on the support of `θ`. Read in `c` through a cutoff equal to `1` on the support of the
-  product cutoff `φ ⊠ θ`, the section `Op_e(a) s ⊠ θ u` is
-  `(φ ⊠ θ) · Op((a ⊗ 1) ∘ (P₁ × P₁)) v`, where `v` is the reading of `s ⊠ u` through `ψ ⊠ θ'`,
+  product cutoff `φ ⊠ θ`, the section `∑ₖ Op_e(a) sₖ ⊠ θ uₖ` is
+  `(φ ⊠ θ) · Op((a ⊗ 1) ∘ (P₁ × P₁)) v`, where `v` is the reading of `σ` through `ψ ⊠ θ'`,
   `P₁` is the first coordinate of `ℝⁿ⁺ⁿ' = ℝⁿ × ℝⁿ'`
   (`EuclideanSpace.finAddLinearIsometryEquivProd`), and `a ⊗ 1` is the symbol
   `TauCeti.ClassicalSymbol.rTensor` with values in operators `V₀ ⊗ G → V₁ ⊗ G` of the model
@@ -41,20 +42,21 @@ term in the product chart `c` and the product frames `t₀ ⊠ τ`, `t₁ ⊠ τ
   (`TauCeti.ClassicalSymbol.conicLift`), which is a classical symbol on `ℝⁿ⁺ⁿ'`, gives the
   chart quantization `Q_ε` in `c` of a classical symbol of order `m`, a classical
   pseudodifferential operator `Γ(E₀ ⊠ F) → Γ(E₁ ⊠ F)` on `M × N`. For `m ≥ 0` and fixed chart
-  data, the reading of `Op_e(a) s ⊠ θ u - Q_ε (s ⊠ u)` in `H^{r - m}(ℝⁿ⁺ⁿ')` is at most
-  `C ε ^ m` times the reading of `s ⊠ u` in `H^r(ℝⁿ⁺ⁿ')`, uniformly in the conic cutoff, the
-  frequency cutoff, `ε > 0` and `R ≥ max 1 ε⁻¹`. For `m = 1` and `r = 1` this is the bound `C ε`
-  from `H¹` to `L²`.
+  data, the reading of `∑ₖ Op_e(a) sₖ ⊠ θ uₖ - Q_ε σ` in `H^{r - m}(ℝⁿ⁺ⁿ')` is at most
+  `C ε ^ m` times the reading of `σ` in `H^r(ℝⁿ⁺ⁿ')`, uniformly in the conic cutoff, the
+  frequency cutoff, `ε > 0`, `R ≥ max 1 ε⁻¹` and the finite sum `σ`. For `m = 1` and `r = 1` this
+  is the bound `C ε` from `H¹` to `L²`.
 
 The same holds for the chart terms `s ⊠ u ↦ θ s ⊠ Op_{e'}(b) u` of `1 ⊗ Q`, with the symbol
 `1 ⊗ b` (`TauCeti.ClassicalSymbol.lTensor`) and the second coordinate `P₂`
-(`TauCeti.prodEuclidean_sectionCutoffPushforwardSchwartz_tmul_sectionChartQuantization`,
+(`TauCeti.prodEuclidean_sectionCutoffPushforwardSchwartz_sum_tmul_sectionChartQuantization`,
 `TauCeti.exists_eLpNorm_fourier_sectionCutoffPushforwardSchwartz_sub_conicLift_lTensor_le`).
 
 These are the Euclidean comparisons of
 `TauCeti.Analysis.Pseudodifferential.Quantization.ProductChart` carried to sections of external
-tensor products, on pure tensors. Summing them over the charts of `P` and a partition of unity on
-`N` compares `P ⊗ 1` with a classical operator on `M × N`; that sum is not formed here.
+tensor products, on finite sums of pure tensors. Summing these comparisons over the charts of `P`
+and a partition of unity on `N` compares `P ⊗ 1` with a classical operator on `M × N`; that sum is
+not formed here.
 
 Such a comparison lives in the product chart: if `σ'` is nonzero only where the pullbacks of the
 output cutoffs `φ` and `θ` are, then `σ' - Q σ`, for a chart quantization `Q` in `c` with output
@@ -141,15 +143,17 @@ variable (t₀ : Trivialization V₀ (π V₀ E₀)) [MemTrivializationAtlas t�
   (τ : Trivialization G (π G F)) [MemTrivializationAtlas τ]
 
 omit [∀ y, Module ℝ (F y)] [VectorBundle ℝ G F] in
-/-- The slice at `y` of the reading of `s ⊠ u` through `ψ ⊠ θ'`, in the coordinates
-`EuclideanSpace.finAddLinearIsometryEquivProd`, is `θ'(y)` times the reading of `s` through `ψ`
-tensored with the reading `τ(u(e'⁻¹ y))` of `u`. -/
-private theorem withLpSliceLeftCLM_sectionCutoffPushforwardSchwartz_tmul
+/-- The slice at `y` of the reading of `∑ₖ sₖ ⊠ uₖ` through `ψ ⊠ θ'`, in the coordinates
+`EuclideanSpace.finAddLinearIsometryEquivProd`, is the sum over `k` of `θ'(y)` times the reading of
+`sₖ` through `ψ` tensored with the reading `τ(uₖ(e'⁻¹ y))` of `uₖ`. -/
+private theorem withLpSliceLeftCLM_sectionCutoffPushforwardSchwartz_sum_tmul
     {ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)} (hψ : e.symm '' tsupport ψ ⊆ t₀.baseSet)
     {θ' : 𝓓(⟨e'.target, e'.open_target⟩, ℝ)} (hθ' : e'.symm '' tsupport θ' ⊆ τ.baseSet)
-    {s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V₀, E₀⟯} {u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n'); G, F⟯}
+    {κ : Type*} {S : Finset κ} {s : κ → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V₀, E₀⟯}
+    {u : κ → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n'); G, F⟯}
     {σ : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n + n')); ProjectiveTensor ℂ V₀ G, ExternalTensor ℂ E₀ F⟯}
-    (hσ : ∀ p, σ p = (s p.1 ⊗ₜ[ℂ] u p.2 : ExternalTensor ℂ E₀ F p)) (y : CoordinateSpace n') :
+    (hσ : ∀ p, σ p = ∑ k ∈ S, (s k p.1 ⊗ₜ[ℂ] u k p.2 : ExternalTensor ℂ E₀ F p))
+    (y : CoordinateSpace n') :
     SchwartzMap.withLpSliceLeftCLM ℂ y
       (SchwartzMap.compCLMOfContinuousLinearEquiv ℂ
         (EuclideanSpace.finAddLinearIsometryEquivProd (𝕜 := ℝ) (n := n) (n' := n')
@@ -158,9 +162,9 @@ private theorem withLpSliceLeftCLM_sectionCutoffPushforwardSchwartz_tmul
           (OpenPartialHomeomorph.prodEuclidean_mem_maximalAtlas he he') (t₀.externalTensor ℂ τ)
           (e.prodEuclideanCutoff e' ψ θ')
           (symm_image_tsupport_prodEuclideanCutoff_subset_baseSet_externalTensor hψ hθ') σ)) =
-      (θ' y : ℂ) • (e.sectionCutoffPushforwardSchwartz he t₀ ψ hψ s).postcompCLM
+      ∑ k ∈ S, (θ' y : ℂ) • (e.sectionCutoffPushforwardSchwartz he t₀ ψ hψ (s k)).postcompCLM
         ((ProjectiveTensor.tmulL ℂ V₀ G).flip
-          (τ.continuousLinearMapAt ℂ (e'.symm y) (u (e'.symm y)))) := by
+          (τ.continuousLinearMapAt ℂ (e'.symm y) (u k (e'.symm y)))) := by
   refine SchwartzMap.ext fun x ↦ ?_
   have hΦ : EuclideanSpace.finAddEquivProd
       (((EuclideanSpace.finAddLinearIsometryEquivProd (𝕜 := ℝ) (n := n) (n' := n')
@@ -168,33 +172,38 @@ private theorem withLpSliceLeftCLM_sectionCutoffPushforwardSchwartz_tmul
     rw [LinearIsometryEquiv.coe_toContinuousLinearEquiv,
       EuclideanSpace.finAddEquivProd_finAddLinearIsometryEquivProd_symm_toLp]
   rw [SchwartzMap.withLpSliceLeftCLM_apply, SchwartzMap.compCLMOfContinuousLinearEquiv_apply,
-    Function.comp_apply, smul_apply, SchwartzMap.postcompCLM_apply,
-    OpenPartialHomeomorph.sectionCutoffPushforwardSchwartz_apply,
-    OpenPartialHomeomorph.sectionCutoffPushforwardSchwartz_apply,
+    Function.comp_apply, sum_apply, OpenPartialHomeomorph.sectionCutoffPushforwardSchwartz_apply,
     OpenPartialHomeomorph.prodEuclideanCutoff_apply,
     OpenPartialHomeomorph.prodEuclidean_symm_apply, hΦ, hσ]
   by_cases hψθ : ψ x = 0 ∨ θ' y = 0
-  · rcases hψθ with h | h
-    · rw [h, zero_mul, zero_smul, zero_smul, map_zero, smul_zero]
-    · rw [h, mul_zero, zero_smul, Complex.ofReal_zero, zero_smul]
+  · rcases hψθ with h | h <;>
+      simp only [h, zero_mul, mul_zero, zero_smul, smul_apply, SchwartzMap.postcompCLM_apply,
+        OpenPartialHomeomorph.sectionCutoffPushforwardSchwartz_apply, map_zero, smul_zero,
+        Complex.ofReal_zero, zero_apply, Finset.sum_const_zero]
   obtain ⟨hψx, hθ'y⟩ := not_or.1 hψθ
-  rw [Trivialization.continuousLinearMapAt_externalTensor_tmul
-    ⟨hψ ⟨_, subset_tsupport _ hψx, rfl⟩, hθ' ⟨_, subset_tsupport _ hθ'y, rfl⟩⟩,
+  rw [map_sum, Finset.smul_sum]
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  rw [smul_apply, SchwartzMap.postcompCLM_apply,
+    OpenPartialHomeomorph.sectionCutoffPushforwardSchwartz_apply,
+    Trivialization.continuousLinearMapAt_externalTensor_tmul
+      ⟨hψ ⟨_, subset_tsupport _ hψx, rfl⟩, hθ' ⟨_, subset_tsupport _ hθ'y, rfl⟩⟩,
     ContinuousLinearMap.flip_apply, ProjectiveTensor.tmulL_apply]
   dsimp only
   simp only [← Complex.coe_smul, ← TensorProduct.smul_tmul', ProjectiveTensor.mk_smul, smul_smul,
     Complex.ofReal_mul, mul_comm]
 
 omit [∀ y, Module ℝ (F y)] [VectorBundle ℝ G F] in
-/-- The quantization of the uncut lift of `a ⊗ 1` on the reading of `s ⊠ u` through `ψ ⊠ θ'` is
-`θ'(y) Op(a) v (x) ⊗ τ(u(e'⁻¹ y))` at `z = (x, y)`, for the reading `v` of `s` through `ψ`. -/
-private theorem quantizeSchwartzValue_rTensor_comp_sectionCutoffPushforwardSchwartz_tmul
+/-- The quantization of the uncut lift of `a ⊗ 1` on the reading of `∑ₖ sₖ ⊠ uₖ` through
+`ψ ⊠ θ'` is `θ'(y) ∑ₖ Op(a) vₖ (x) ⊗ τ(uₖ(e'⁻¹ y))` at `z = (x, y)`, for the readings `vₖ` of
+the `sₖ` through `ψ`. -/
+private theorem quantizeSchwartzValue_rTensor_comp_sectionCutoffPushforwardSchwartz_sum_tmul
     {ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)} (hψ : e.symm '' tsupport ψ ⊆ t₀.baseSet)
     {θ' : 𝓓(⟨e'.target, e'.open_target⟩, ℝ)} (hθ' : e'.symm '' tsupport θ' ⊆ τ.baseSet)
     (a : ClassicalSymbol n V₀ V₁ m)
-    {s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V₀, E₀⟯} {u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n'); G, F⟯}
+    {κ : Type*} {S : Finset κ} {s : κ → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V₀, E₀⟯}
+    {u : κ → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n'); G, F⟯}
     {σ : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n + n')); ProjectiveTensor ℂ V₀ G, ExternalTensor ℂ E₀ F⟯}
-    (hσ : ∀ p, σ p = (s p.1 ⊗ₜ[ℂ] u p.2 : ExternalTensor ℂ E₀ F p))
+    (hσ : ∀ p, σ p = ∑ k ∈ S, (s k p.1 ⊗ₜ[ℂ] u k p.2 : ExternalTensor ℂ E₀ F p))
     (z : CoordinateSpace (n + n')) :
     quantizeSchwartzValue
         ((a.rTensor G).toSymbol.coefficient ∘
@@ -206,17 +215,19 @@ private theorem quantizeSchwartzValue_rTensor_comp_sectionCutoffPushforwardSchwa
           (OpenPartialHomeomorph.prodEuclidean_mem_maximalAtlas he he') (t₀.externalTensor ℂ τ)
           (e.prodEuclideanCutoff e' ψ θ')
           (symm_image_tsupport_prodEuclideanCutoff_subset_baseSet_externalTensor hψ hθ') σ) z =
-      (θ' (EuclideanSpace.finAddEquivProd z).2 : ℂ) •
+      (θ' (EuclideanSpace.finAddEquivProd z).2 : ℂ) • ∑ k ∈ S,
         ProjectiveTensor.mk (quantizeSchwartzValue a.toSymbol.coefficient
-            (e.sectionCutoffPushforwardSchwartz he t₀ ψ hψ s)
+            (e.sectionCutoffPushforwardSchwartz he t₀ ψ hψ (s k))
             (EuclideanSpace.finAddEquivProd z).1 ⊗ₜ
           τ.continuousLinearMapAt ℂ (e'.symm (EuclideanSpace.finAddEquivProd z).2)
-            (u (e'.symm (EuclideanSpace.finAddEquivProd z).2))) := by
+            (u k (e'.symm (EuclideanSpace.finAddEquivProd z).2))) := by
   rw [Symbol.quantizeSchwartzValue_comp_prodMap_fstL_comp_linearIsometryEquiv,
     EuclideanSpace.snd_finAddLinearIsometryEquivProd,
     EuclideanSpace.fst_finAddLinearIsometryEquivProd,
-    withLpSliceLeftCLM_sectionCutoffPushforwardSchwartz_tmul he he' t₀ τ hψ hθ' hσ,
-    quantizeSchwartzValue_smul_right,
+    withLpSliceLeftCLM_sectionCutoffPushforwardSchwartz_sum_tmul he he' t₀ τ hψ hθ' hσ,
+    Symbol.quantizeSchwartzValue_sum_right, Finset.smul_sum]
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  rw [quantizeSchwartzValue_smul_right,
     Symbol.quantizeSchwartzValue_postcompCLM_of_comp_eq a.toSymbol _
       ((ProjectiveTensor.tmulL ℂ V₁ G).flip _)
       (fun p ↦ by
@@ -226,33 +237,36 @@ private theorem quantizeSchwartzValue_rTensor_comp_sectionCutoffPushforwardSchwa
 omit [VectorBundle ℝ (ProjectiveTensor ℂ V₀ G) (ExternalTensor ℂ E₀ F)]
   [ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ V₀ G) (ExternalTensor ℂ E₀ F)
     𝓘(ℝ, CoordinateSpace (n + n'))] in
-/-- In a product chart, the section `Op_e(a) s ⊠ θ u` is read, at a point `z = (x, y)` of the
-target, as `φ(x) θ(y) Op(a) v (x) ⊗ τ(u(e'⁻¹ y))`, for the reading `v` of `s` through `ψ`. -/
-private theorem sectionCutoffPushforwardSchwartz_sectionChartQuantization_tmul_of_mem
+/-- In a product chart, the section `∑ₖ Op_e(a) sₖ ⊠ θ uₖ` is read, at a point `z = (x, y)` of
+the target, as `φ(x) θ(y) ∑ₖ Op(a) vₖ (x) ⊗ τ(uₖ(e'⁻¹ y))`, for the readings `vₖ` of the `sₖ`
+through `ψ`. -/
+private theorem sectionCutoffPushforwardSchwartz_sum_sectionChartQuantization_tmul_of_mem
     {φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)} (hφ : e.symm '' tsupport φ ⊆ t₁.baseSet)
     (hψ : e.symm '' tsupport ψ ⊆ t₀.baseSet) {θ θ' : 𝓓(⟨e'.target, e'.open_target⟩, ℝ)}
     (hθ' : e'.symm '' tsupport θ' ⊆ τ.baseSet) (hθθ' : EqOn θ' 1 (support θ))
     {Ξ : 𝓓(⟨(e.prodEuclidean e').target, (e.prodEuclidean e').open_target⟩, ℝ)}
     (hΞ : (e.prodEuclidean e').symm '' tsupport Ξ ⊆ (t₁.externalTensor ℂ τ).baseSet)
     (hΞ₁ : EqOn Ξ 1 (support (e.prodEuclideanCutoff e' φ θ))) (a : ClassicalSymbol n V₀ V₁ m)
-    {s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V₀, E₀⟯} {u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n'); G, F⟯}
+    {κ : Type*} {S : Finset κ} {s : κ → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V₀, E₀⟯}
+    {u : κ → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n'); G, F⟯}
     {σ' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n + n')); ProjectiveTensor ℂ V₁ G, ExternalTensor ℂ E₁ F⟯}
-    (hσ' : ∀ p, σ' p = (e.sectionChartQuantization he t₀ t₁ φ ψ hφ hψ a s p.1 ⊗ₜ[ℂ]
-      (e'.cutoffPullback he' θ 1 p.2 • u p.2) : ExternalTensor ℂ E₁ F p))
+    (hσ' : ∀ p, σ' p = ∑ k ∈ S, (e.sectionChartQuantization he t₀ t₁ φ ψ hφ hψ a (s k) p.1 ⊗ₜ[ℂ]
+      (e'.cutoffPullback he' θ 1 p.2 • u k p.2) : ExternalTensor ℂ E₁ F p))
     {z : CoordinateSpace (n + n')} (hz : z ∈ (e.prodEuclidean e').target) :
     (e.prodEuclidean e').sectionCutoffPushforwardSchwartz
         (OpenPartialHomeomorph.prodEuclidean_mem_maximalAtlas he he') (t₁.externalTensor ℂ τ) Ξ hΞ
         σ' z =
       (φ (EuclideanSpace.finAddEquivProd z).1 * θ (EuclideanSpace.finAddEquivProd z).2) •
-        ProjectiveTensor.mk (quantizeSchwartzValue a.toSymbol.coefficient
-            (e.sectionCutoffPushforwardSchwartz he t₀ ψ hψ s)
+        ∑ k ∈ S, ProjectiveTensor.mk (quantizeSchwartzValue a.toSymbol.coefficient
+            (e.sectionCutoffPushforwardSchwartz he t₀ ψ hψ (s k))
             (EuclideanSpace.finAddEquivProd z).1 ⊗ₜ
           τ.continuousLinearMapAt ℂ (e'.symm (EuclideanSpace.finAddEquivProd z).2)
-            (u (e'.symm (EuclideanSpace.finAddEquivProd z).2))) := by
+            (u k (e'.symm (EuclideanSpace.finAddEquivProd z).2))) := by
   obtain ⟨hx, hy⟩ : (EuclideanSpace.finAddEquivProd z).1 ∈ e.target ∧
       (EuclideanSpace.finAddEquivProd z).2 ∈ e'.target := by
     simpa using hz
-  have hOp := OpenPartialHomeomorph.sectionChartQuantization_apply_symm he _ _ _ _ hφ hψ a s hx
+  have hOp := fun k ↦
+    OpenPartialHomeomorph.sectionChartQuantization_apply_symm he _ _ _ _ hφ hψ a (s k) hx
   have hcut : e'.cutoffPullback he' θ 1 (e'.symm (EuclideanSpace.finAddEquivProd z).2) =
       θ (EuclideanSpace.finAddEquivProd z).2 := by
     rw [e'.cutoffPullback_one_apply_of_mem he' _ (e'.map_target hy), e'.right_inv hy]
@@ -265,9 +279,9 @@ private theorem sectionCutoffPushforwardSchwartz_sectionChartQuantization_tmul_o
         e'.symm (EuclideanSpace.finAddEquivProd z).2) = 0 := by
       rcases hφθ with h | h
       · simp only [hσ', hOp, h, zero_smul, map_zero]
-        exact ExternalTensor.zero_tmul _
+        exact Finset.sum_eq_zero fun k _ ↦ ExternalTensor.zero_tmul _
       · simp only [hσ', hcut, h, zero_smul]
-        exact ExternalTensor.tmul_zero _
+        exact Finset.sum_eq_zero fun k _ ↦ ExternalTensor.tmul_zero _
     rw [h0, map_zero, smul_zero]
     rcases hφθ with h | h <;> simp only [h, zero_mul, mul_zero, zero_smul]
   obtain ⟨hφx, hθy⟩ := not_or.1 hφθ
@@ -278,9 +292,11 @@ private theorem sectionCutoffPushforwardSchwartz_sectionChartQuantization_tmul_o
   have hΞz : Ξ z = 1 := hΞ₁ (by
     rw [Function.mem_support, OpenPartialHomeomorph.prodEuclideanCutoff_apply]
     exact mul_ne_zero hφx hθy)
-  rw [hΞz, one_smul, hσ', Trivialization.continuousLinearMapAt_externalTensor_tmul ⟨hb₁, hb₂⟩]
+  rw [hΞz, one_smul, hσ', map_sum, Finset.smul_sum]
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  rw [Trivialization.continuousLinearMapAt_externalTensor_tmul ⟨hb₁, hb₂⟩]
   dsimp only
-  rw [hOp, hcut, Trivialization.continuousLinearMapAt_symmL t₁ hb₁,
+  rw [hOp k, hcut, Trivialization.continuousLinearMapAt_symmL t₁ hb₁,
     ← Trivialization.coe_continuousLinearMapAt_eq_coe_continuousLinearMapAt ℝ ℂ τ, map_smul,
     Trivialization.coe_continuousLinearMapAt_eq_coe_continuousLinearMapAt ℝ ℂ τ]
   simp only [← Complex.coe_smul, TensorProduct.smul_tmul_smul, ProjectiveTensor.mk_smul,
@@ -289,27 +305,29 @@ private theorem sectionCutoffPushforwardSchwartz_sectionChartQuantization_tmul_o
 /-- **The chart term of `P ⊗ 1` in a product chart.** Let `Op_e(a)` be the chart quantization of
 `a` in the chart `e` of `M` and the frames `t₀`, `t₁`, with cutoffs `φ`, `ψ`, and let `θ`, `θ'` be
 cutoffs in the chart `e'` of `N` with `θ' = 1` on the support of `θ` and `e'⁻¹(supp θ')` in the
-base set of the frame `τ` of `F`. Let `σ = s ⊠ u` and `σ' = Op_e(a) s ⊠ θ u` (with `θ` read on
-`N` through `e'`). Read in the product chart `c = e.prodEuclidean e'` and the frame `t₁ ⊠ τ`
-through a cutoff `Ξ` equal to `1` on the support of `φ ⊠ θ`, `σ'` is
+base set of the frame `τ` of `F`. Let `σ = ∑ₖ sₖ ⊠ uₖ` be a finite sum of pure tensors and
+`σ' = ∑ₖ Op_e(a) sₖ ⊠ θ uₖ` (with `θ` read on `N` through `e'`). Read in the product chart
+`c = e.prodEuclidean e'` and the frame `t₁ ⊠ τ` through a cutoff `Ξ` equal to `1` on the support of
+`φ ⊠ θ`, `σ'` is
 
 `(φ ⊠ θ) · Op((a ⊗ 1) ∘ (P₁ × P₁)) v`,
 
 where `v` is the reading of `σ` in `c` and `t₀ ⊠ τ` through `ψ ⊠ θ'`, and `P₁` is the first
 coordinate of `ℝⁿ⁺ⁿ' = ℝⁿ × ℝⁿ'`. -/
-theorem prodEuclidean_sectionCutoffPushforwardSchwartz_sectionChartQuantization_tmul
+theorem prodEuclidean_sectionCutoffPushforwardSchwartz_sum_sectionChartQuantization_tmul
     {φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)} (hφ : e.symm '' tsupport φ ⊆ t₁.baseSet)
     (hψ : e.symm '' tsupport ψ ⊆ t₀.baseSet) {θ θ' : 𝓓(⟨e'.target, e'.open_target⟩, ℝ)}
     (hθ' : e'.symm '' tsupport θ' ⊆ τ.baseSet) (hθθ' : EqOn θ' 1 (support θ))
     {Ξ : 𝓓(⟨(e.prodEuclidean e').target, (e.prodEuclidean e').open_target⟩, ℝ)}
     (hΞ : (e.prodEuclidean e').symm '' tsupport Ξ ⊆ (t₁.externalTensor ℂ τ).baseSet)
     (hΞ₁ : EqOn Ξ 1 (support (e.prodEuclideanCutoff e' φ θ))) (a : ClassicalSymbol n V₀ V₁ m)
-    {s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V₀, E₀⟯} {u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n'); G, F⟯}
+    {κ : Type*} {S : Finset κ} {s : κ → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V₀, E₀⟯}
+    {u : κ → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n'); G, F⟯}
     {σ : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n + n')); ProjectiveTensor ℂ V₀ G, ExternalTensor ℂ E₀ F⟯}
     {σ' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n + n')); ProjectiveTensor ℂ V₁ G, ExternalTensor ℂ E₁ F⟯}
-    (hσ : ∀ p, σ p = (s p.1 ⊗ₜ[ℂ] u p.2 : ExternalTensor ℂ E₀ F p))
-    (hσ' : ∀ p, σ' p = (e.sectionChartQuantization he t₀ t₁ φ ψ hφ hψ a s p.1 ⊗ₜ[ℂ]
-      (e'.cutoffPullback he' θ 1 p.2 • u p.2) : ExternalTensor ℂ E₁ F p))
+    (hσ : ∀ p, σ p = ∑ k ∈ S, (s k p.1 ⊗ₜ[ℂ] u k p.2 : ExternalTensor ℂ E₀ F p))
+    (hσ' : ∀ p, σ' p = ∑ k ∈ S, (e.sectionChartQuantization he t₀ t₁ φ ψ hφ hψ a (s k) p.1 ⊗ₜ[ℂ]
+      (e'.cutoffPullback he' θ 1 p.2 • u k p.2) : ExternalTensor ℂ E₁ F p))
     (z : CoordinateSpace (n + n')) :
     (e.prodEuclidean e').sectionCutoffPushforwardSchwartz
         (OpenPartialHomeomorph.prodEuclidean_mem_maximalAtlas he he') (t₁.externalTensor ℂ τ) Ξ hΞ
@@ -332,10 +350,10 @@ theorem prodEuclidean_sectionCutoffPushforwardSchwartz_sectionChartQuantization_
         hz ((e.prodEuclideanCutoff e' φ θ).tsupport_subset h),
       zero_smul, OpenPartialHomeomorph.sectionCutoffPushforwardSchwartz_apply,
       image_eq_zero_of_notMem_tsupport fun h ↦ hz (Ξ.tsupport_subset h), zero_smul]
-  rw [sectionCutoffPushforwardSchwartz_sectionChartQuantization_tmul_of_mem he he' t₀ t₁ τ hφ hψ
+  rw [sectionCutoffPushforwardSchwartz_sum_sectionChartQuantization_tmul_of_mem he he' t₀ t₁ τ hφ hψ
       hθ' hθθ' hΞ hΞ₁ a hσ' hz,
-    quantizeSchwartzValue_rTensor_comp_sectionCutoffPushforwardSchwartz_tmul he he' t₀ τ hψ hθ' a
-      hσ z, OpenPartialHomeomorph.prodEuclideanCutoff_apply]
+    quantizeSchwartzValue_rTensor_comp_sectionCutoffPushforwardSchwartz_sum_tmul he he' t₀ τ hψ hθ'
+      a hσ z, OpenPartialHomeomorph.prodEuclideanCutoff_apply]
   -- Since `θ θ' = θ`, the factor `θ'` disappears.
   rw [Complex.coe_smul, smul_smul, mul_assoc, ← Pi.mul_apply ⇑θ ⇑θ', hθθ'.mul_eq_left]
 
@@ -355,12 +373,13 @@ private theorem sectionCutoffPushforwardSchwartz_sub_sectionChartQuantization_co
     (hΞ'₁ : EqOn Ξ' 1 (support (e.prodEuclideanCutoff e' ψ θ'))) (a : ClassicalSymbol n V₀ V₁ m)
     (χ : ConicCutoff) (f : FrequencyCutoff (CoordinateSpace (n + n'))) {ε R : ℝ} (hε : 0 < ε)
     (hR₁ : 1 ≤ R)
-    {s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V₀, E₀⟯} {u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n'); G, F⟯}
+    {κ : Type*} {S : Finset κ} {s : κ → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V₀, E₀⟯}
+    {u : κ → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n'); G, F⟯}
     {σ : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n + n')); ProjectiveTensor ℂ V₀ G, ExternalTensor ℂ E₀ F⟯}
     {σ' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n + n')); ProjectiveTensor ℂ V₁ G, ExternalTensor ℂ E₁ F⟯}
-    (hσ : ∀ p, σ p = (s p.1 ⊗ₜ[ℂ] u p.2 : ExternalTensor ℂ E₀ F p))
-    (hσ' : ∀ p, σ' p = (e.sectionChartQuantization he t₀ t₁ φ ψ hφ hψ a s p.1 ⊗ₜ[ℂ]
-      (e'.cutoffPullback he' θ 1 p.2 • u p.2) : ExternalTensor ℂ E₁ F p))
+    (hσ : ∀ p, σ p = ∑ k ∈ S, (s k p.1 ⊗ₜ[ℂ] u k p.2 : ExternalTensor ℂ E₀ F p))
+    (hσ' : ∀ p, σ' p = ∑ k ∈ S, (e.sectionChartQuantization he t₀ t₁ φ ψ hφ hψ a (s k) p.1 ⊗ₜ[ℂ]
+      (e'.cutoffPullback he' θ 1 p.2 • u k p.2) : ExternalTensor ℂ E₁ F p))
     (z : CoordinateSpace (n + n')) :
     (e.prodEuclidean e').sectionCutoffPushforwardSchwartz
       (OpenPartialHomeomorph.prodEuclidean_mem_maximalAtlas he he') (t₁.externalTensor ℂ τ) Ξ hΞ
@@ -396,7 +415,7 @@ private theorem sectionCutoffPushforwardSchwartz_sub_sectionChartQuantization_co
                 (OpenPartialHomeomorph.prodEuclidean_mem_maximalAtlas he he')
                 (t₀.externalTensor ℂ τ) Ξ' hΞ' σ)) z := by
   rw [map_sub, sub_apply,
-    prodEuclidean_sectionCutoffPushforwardSchwartz_sectionChartQuantization_tmul he he' t₀ t₁ τ
+    prodEuclidean_sectionCutoffPushforwardSchwartz_sum_sectionChartQuantization_tmul he he' t₀ t₁ τ
       hφ hψ hθ' hθθ' hΞ hΞ₁ a hσ hσ' z,
     OpenPartialHomeomorph.sectionCutoffPushforwardSchwartz_sectionChartQuantization _ _ _ _ _ _ _
       _ hΞ hΞ₁, ClassicalSymbol.toSymbol_conicLift,
@@ -411,18 +430,19 @@ private theorem sectionCutoffPushforwardSchwartz_sub_sectionChartQuantization_co
   rw [Complex.coe_smul, smul_smul, mul_assoc, ← Pi.mul_apply ⇑θ ⇑θ', hθθ'.mul_eq_left]
 
 /-- **The classical approximation of the chart term of `P ⊗ 1`.** In the setting of
-`TauCeti.prodEuclidean_sectionCutoffPushforwardSchwartz_sectionChartQuantization_tmul`, with `a`
+`TauCeti.prodEuclidean_sectionCutoffPushforwardSchwartz_sum_sectionChartQuantization_tmul`, with `a`
 of order `m ≥ 0`, let `Q_ε` be the chart quantization in the product chart and frames, with
 cutoffs `φ ⊠ θ` and `ψ ⊠ θ'`, of the lift of `a ⊗ 1` along `P₁` cut off near the axis
 `P₁ ζ = 0` (`TauCeti.ClassicalSymbol.conicLift`), a classical operator `Γ(E₀ ⊠ F) → Γ(E₁ ⊠ F)`.
-For every real `r` there is `C` such that, for every pure tensor `σ = s ⊠ u`,
+For every real `r` there is `C` such that, for every finite sum of pure tensors
+`σ = ∑ₖ sₖ ⊠ uₖ` and `σ' = ∑ₖ Op_e(a) sₖ ⊠ θ uₖ`,
 
 `‖Ξ · (σ' - Q_ε σ)‖_{H^{r - m}} ≤ C ε ^ m ‖Ξ' · σ‖_{H^r}`,
 
 for the readings in the product chart through `Ξ`, equal to `1` on the support of `φ ⊠ θ`, and
 `Ξ'`, equal to `1` on the support of `ψ ⊠ θ'`, uniformly in the conic cutoff, the frequency cutoff,
-`ε > 0` and `R ≥ max 1 ε⁻¹`. The Sobolev norms are the weighted `L²` norms of the Fourier
-transforms. -/
+`ε > 0`, `R ≥ max 1 ε⁻¹` and the finite sum. The Sobolev norms are the weighted `L²` norms of
+the Fourier transforms. -/
 theorem exists_eLpNorm_fourier_sectionCutoffPushforwardSchwartz_sub_conicLift_rTensor_le
     (hm : 0 ≤ m)
     {φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)} (hφ : e.symm '' tsupport φ ⊆ t₁.baseSet)
@@ -437,13 +457,14 @@ theorem exists_eLpNorm_fourier_sectionCutoffPushforwardSchwartz_sub_conicLift_rT
     (r : ℝ) :
     ∃ C, 0 ≤ C ∧ ∀ (χ : ConicCutoff) (f : FrequencyCutoff (CoordinateSpace (n + n'))) {ε R : ℝ}
       (hε : 0 < ε) (hR₁ : 1 ≤ R), ε⁻¹ ≤ R →
-      ∀ {s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V₀, E₀⟯} {u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n'); G, F⟯}
+      ∀ {κ : Type*} {S : Finset κ} {s : κ → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V₀, E₀⟯}
+        {u : κ → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n'); G, F⟯}
         {σ : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n + n')); ProjectiveTensor ℂ V₀ G, ExternalTensor ℂ E₀ F⟯}
         {σ' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n + n')); ProjectiveTensor ℂ V₁ G,
           ExternalTensor ℂ E₁ F⟯},
-        (∀ p, σ p = (s p.1 ⊗ₜ[ℂ] u p.2 : ExternalTensor ℂ E₀ F p)) →
-        (∀ p, σ' p = (e.sectionChartQuantization he t₀ t₁ φ ψ hφ hψ a s p.1 ⊗ₜ[ℂ]
-          (e'.cutoffPullback he' θ 1 p.2 • u p.2) : ExternalTensor ℂ E₁ F p)) →
+        (∀ p, σ p = ∑ k ∈ S, (s k p.1 ⊗ₜ[ℂ] u k p.2 : ExternalTensor ℂ E₀ F p)) →
+        (∀ p, σ' p = ∑ k ∈ S, (e.sectionChartQuantization he t₀ t₁ φ ψ hφ hψ a (s k) p.1 ⊗ₜ[ℂ]
+          (e'.cutoffPullback he' θ 1 p.2 • u k p.2) : ExternalTensor ℂ E₁ F p)) →
         eLpNorm (fun ξ ↦ (((1 + ‖ξ‖ ^ 2) ^ ((r - m) / 2) : ℝ) : ℂ) •
             𝓕 (⇑((e.prodEuclidean e').sectionCutoffPushforwardSchwartz
               (OpenPartialHomeomorph.prodEuclidean_mem_maximalAtlas he he') (t₁.externalTensor ℂ τ)
@@ -470,7 +491,7 @@ theorem exists_eLpNorm_fourier_sectionCutoffPushforwardSchwartz_sub_conicLift_rT
       EuclideanSpace.finAddLinearIsometryEquivProd hm (a.rTensor G).toSymbol φ.contDiff
       φ.hasCompactSupport ψ.contDiff ψ.hasCompactSupport θ.contDiff θ.hasCompactSupport
       θ'.contDiff θ'.hasCompactSupport hθθ' r
-  refine ⟨C, hC, fun χ f ε R hε hR₁ hR s u σ σ' hσ hσ' ↦ ?_⟩
+  refine ⟨C, hC, fun χ f ε R hε hR₁ hR κ S s u σ σ' hσ hσ' ↦ ?_⟩
   rw [funext (sectionCutoffPushforwardSchwartz_sub_sectionChartQuantization_conicLift_rTensor he he'
     t₀ t₁ τ hφ hψ (image_tsupport_subset_of_forall_eq_one
       (fun _ hx ↦ hθθ'.closure θ'.continuous continuous_one hx) hθ') hθ' hθθ' hΞ hΞ₁ hΞ' hΞ'₁ a χ f
@@ -521,15 +542,17 @@ variable (t : Trivialization V (π V E)) [MemTrivializationAtlas t]
   (τ₁ : Trivialization G₁ (π G₁ F₁)) [MemTrivializationAtlas τ₁]
 
 omit [∀ x, Module ℝ (E x)] [VectorBundle ℝ V E] in
-/-- The slice at `x` of the reading of `s ⊠ u` through `θ' ⊠ ψ`, in the coordinates
-`EuclideanSpace.finAddLinearIsometryEquivProd`, is `θ'(x)` times the reading `t(s(e⁻¹ x))` of `s`
-tensored with the reading of `u` through `ψ`. -/
-private theorem withLpSliceRightCLM_sectionCutoffPushforwardSchwartz_tmul
+/-- The slice at `x` of the reading of `∑ₖ sₖ ⊠ uₖ` through `θ' ⊠ ψ`, in the coordinates
+`EuclideanSpace.finAddLinearIsometryEquivProd`, is the sum over `k` of `θ'(x)` times the reading
+`t(sₖ(e⁻¹ x))` of `sₖ` tensored with the reading of `uₖ` through `ψ`. -/
+private theorem withLpSliceRightCLM_sectionCutoffPushforwardSchwartz_sum_tmul
     {ψ : 𝓓(⟨e'.target, e'.open_target⟩, ℝ)} (hψ : e'.symm '' tsupport ψ ⊆ τ₀.baseSet)
     {θ' : 𝓓(⟨e.target, e.open_target⟩, ℝ)} (hθ' : e.symm '' tsupport θ' ⊆ t.baseSet)
-    {s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯} {u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n'); G₀, F₀⟯}
+    {κ : Type*} {S : Finset κ} {s : κ → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
+    {u : κ → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n'); G₀, F₀⟯}
     {σ : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n + n')); ProjectiveTensor ℂ V G₀, ExternalTensor ℂ E F₀⟯}
-    (hσ : ∀ p, σ p = (s p.1 ⊗ₜ[ℂ] u p.2 : ExternalTensor ℂ E F₀ p)) (x : CoordinateSpace n) :
+    (hσ : ∀ p, σ p = ∑ k ∈ S, (s k p.1 ⊗ₜ[ℂ] u k p.2 : ExternalTensor ℂ E F₀ p))
+    (x : CoordinateSpace n) :
     SchwartzMap.withLpSliceRightCLM ℂ x
       (SchwartzMap.compCLMOfContinuousLinearEquiv ℂ
         (EuclideanSpace.finAddLinearIsometryEquivProd (𝕜 := ℝ) (n := n) (n' := n')
@@ -538,9 +561,9 @@ private theorem withLpSliceRightCLM_sectionCutoffPushforwardSchwartz_tmul
           (OpenPartialHomeomorph.prodEuclidean_mem_maximalAtlas he he') (t.externalTensor ℂ τ₀)
           (e.prodEuclideanCutoff e' θ' ψ)
           (symm_image_tsupport_prodEuclideanCutoff_subset_baseSet_externalTensor hθ' hψ) σ)) =
-      (θ' x : ℂ) • (e'.sectionCutoffPushforwardSchwartz he' τ₀ ψ hψ u).postcompCLM
+      ∑ k ∈ S, (θ' x : ℂ) • (e'.sectionCutoffPushforwardSchwartz he' τ₀ ψ hψ (u k)).postcompCLM
         (ProjectiveTensor.tmulL ℂ V G₀
-          (t.continuousLinearMapAt ℂ (e.symm x) (s (e.symm x)))) := by
+          (t.continuousLinearMapAt ℂ (e.symm x) (s k (e.symm x)))) := by
   refine SchwartzMap.ext fun y ↦ ?_
   have hΦ : EuclideanSpace.finAddEquivProd
       (((EuclideanSpace.finAddLinearIsometryEquivProd (𝕜 := ℝ) (n := n) (n' := n')
@@ -548,17 +571,20 @@ private theorem withLpSliceRightCLM_sectionCutoffPushforwardSchwartz_tmul
     rw [LinearIsometryEquiv.coe_toContinuousLinearEquiv,
       EuclideanSpace.finAddEquivProd_finAddLinearIsometryEquivProd_symm_toLp]
   rw [SchwartzMap.withLpSliceRightCLM_apply, SchwartzMap.compCLMOfContinuousLinearEquiv_apply,
-    Function.comp_apply, smul_apply, SchwartzMap.postcompCLM_apply,
-    OpenPartialHomeomorph.sectionCutoffPushforwardSchwartz_apply,
-    OpenPartialHomeomorph.sectionCutoffPushforwardSchwartz_apply,
+    Function.comp_apply, sum_apply, OpenPartialHomeomorph.sectionCutoffPushforwardSchwartz_apply,
     OpenPartialHomeomorph.prodEuclideanCutoff_apply,
     OpenPartialHomeomorph.prodEuclidean_symm_apply, hΦ, hσ]
   by_cases hθψ : θ' x = 0 ∨ ψ y = 0
-  · rcases hθψ with h | h
-    · rw [h, zero_mul, zero_smul, Complex.ofReal_zero, zero_smul]
-    · rw [h, mul_zero, zero_smul, zero_smul, map_zero, smul_zero]
+  · rcases hθψ with h | h <;>
+      simp only [h, zero_mul, mul_zero, zero_smul, smul_apply, SchwartzMap.postcompCLM_apply,
+        OpenPartialHomeomorph.sectionCutoffPushforwardSchwartz_apply, map_zero, smul_zero,
+        Complex.ofReal_zero, zero_apply, Finset.sum_const_zero]
   obtain ⟨hθ'x, hψy⟩ := not_or.1 hθψ
-  rw [Trivialization.continuousLinearMapAt_externalTensor_tmul
+  rw [map_sum, Finset.smul_sum]
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  rw [smul_apply, SchwartzMap.postcompCLM_apply,
+    OpenPartialHomeomorph.sectionCutoffPushforwardSchwartz_apply,
+    Trivialization.continuousLinearMapAt_externalTensor_tmul
     ⟨hθ' ⟨_, subset_tsupport _ hθ'x, rfl⟩, hψ ⟨_, subset_tsupport _ hψy, rfl⟩⟩,
     ProjectiveTensor.tmulL_apply]
   dsimp only
@@ -566,15 +592,17 @@ private theorem withLpSliceRightCLM_sectionCutoffPushforwardSchwartz_tmul
     Complex.ofReal_mul]
 
 omit [∀ x, Module ℝ (E x)] [VectorBundle ℝ V E] in
-/-- The quantization of the uncut lift of `1 ⊗ b` on the reading of `s ⊠ u` through `θ' ⊠ ψ` is
-`θ'(x) t(s(e⁻¹ x)) ⊗ Op(b) v (y)` at `z = (x, y)`, for the reading `v` of `u` through `ψ`. -/
-private theorem quantizeSchwartzValue_lTensor_comp_sectionCutoffPushforwardSchwartz_tmul
+/-- The quantization of the uncut lift of `1 ⊗ b` on the reading of `∑ₖ sₖ ⊠ uₖ` through
+`θ' ⊠ ψ` is `θ'(x) ∑ₖ t(sₖ(e⁻¹ x)) ⊗ Op(b) vₖ (y)` at `z = (x, y)`, for the readings `vₖ` of the
+`uₖ` through `ψ`. -/
+private theorem quantizeSchwartzValue_lTensor_comp_sectionCutoffPushforwardSchwartz_sum_tmul
     {ψ : 𝓓(⟨e'.target, e'.open_target⟩, ℝ)} (hψ : e'.symm '' tsupport ψ ⊆ τ₀.baseSet)
     {θ' : 𝓓(⟨e.target, e.open_target⟩, ℝ)} (hθ' : e.symm '' tsupport θ' ⊆ t.baseSet)
     (b : ClassicalSymbol n' G₀ G₁ m)
-    {s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯} {u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n'); G₀, F₀⟯}
+    {κ : Type*} {S : Finset κ} {s : κ → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
+    {u : κ → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n'); G₀, F₀⟯}
     {σ : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n + n')); ProjectiveTensor ℂ V G₀, ExternalTensor ℂ E F₀⟯}
-    (hσ : ∀ p, σ p = (s p.1 ⊗ₜ[ℂ] u p.2 : ExternalTensor ℂ E F₀ p))
+    (hσ : ∀ p, σ p = ∑ k ∈ S, (s k p.1 ⊗ₜ[ℂ] u k p.2 : ExternalTensor ℂ E F₀ p))
     (z : CoordinateSpace (n + n')) :
     quantizeSchwartzValue
         ((b.lTensor V).toSymbol.coefficient ∘
@@ -586,17 +614,19 @@ private theorem quantizeSchwartzValue_lTensor_comp_sectionCutoffPushforwardSchwa
           (OpenPartialHomeomorph.prodEuclidean_mem_maximalAtlas he he') (t.externalTensor ℂ τ₀)
           (e.prodEuclideanCutoff e' θ' ψ)
           (symm_image_tsupport_prodEuclideanCutoff_subset_baseSet_externalTensor hθ' hψ) σ) z =
-      (θ' (EuclideanSpace.finAddEquivProd z).1 : ℂ) •
+      (θ' (EuclideanSpace.finAddEquivProd z).1 : ℂ) • ∑ k ∈ S,
         ProjectiveTensor.mk (t.continuousLinearMapAt ℂ (e.symm (EuclideanSpace.finAddEquivProd z).1)
-            (s (e.symm (EuclideanSpace.finAddEquivProd z).1)) ⊗ₜ
+            (s k (e.symm (EuclideanSpace.finAddEquivProd z).1)) ⊗ₜ
           quantizeSchwartzValue b.toSymbol.coefficient
-            (e'.sectionCutoffPushforwardSchwartz he' τ₀ ψ hψ u)
+            (e'.sectionCutoffPushforwardSchwartz he' τ₀ ψ hψ (u k))
             (EuclideanSpace.finAddEquivProd z).2) := by
   rw [Symbol.quantizeSchwartzValue_comp_prodMap_sndL_comp_linearIsometryEquiv,
     EuclideanSpace.snd_finAddLinearIsometryEquivProd,
     EuclideanSpace.fst_finAddLinearIsometryEquivProd,
-    withLpSliceRightCLM_sectionCutoffPushforwardSchwartz_tmul he he' t τ₀ hψ hθ' hσ,
-    quantizeSchwartzValue_smul_right,
+    withLpSliceRightCLM_sectionCutoffPushforwardSchwartz_sum_tmul he he' t τ₀ hψ hθ' hσ,
+    Symbol.quantizeSchwartzValue_sum_right, Finset.smul_sum]
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  rw [quantizeSchwartzValue_smul_right,
     Symbol.quantizeSchwartzValue_postcompCLM_of_comp_eq b.toSymbol _
       (ProjectiveTensor.tmulL ℂ V G₁ _)
       (fun p ↦ by
@@ -606,33 +636,37 @@ private theorem quantizeSchwartzValue_lTensor_comp_sectionCutoffPushforwardSchwa
 omit [VectorBundle ℝ (ProjectiveTensor ℂ V G₀) (ExternalTensor ℂ E F₀)]
   [ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ V G₀) (ExternalTensor ℂ E F₀)
     𝓘(ℝ, CoordinateSpace (n + n'))] in
-/-- In a product chart, the section `θ s ⊠ Op_{e'}(b) u` is read, at a point `z = (x, y)` of the
-target, as `θ(x) φ(y) t(s(e⁻¹ x)) ⊗ Op(b) v (y)`, for the reading `v` of `u` through `ψ`. -/
-private theorem sectionCutoffPushforwardSchwartz_tmul_sectionChartQuantization_of_mem
+/-- In a product chart, the section `∑ₖ θ sₖ ⊠ Op_{e'}(b) uₖ` is read, at a point `z = (x, y)` of
+the target, as `θ(x) φ(y) ∑ₖ t(sₖ(e⁻¹ x)) ⊗ Op(b) vₖ (y)`, for the readings `vₖ` of the `uₖ`
+through `ψ`. -/
+private theorem sectionCutoffPushforwardSchwartz_sum_tmul_sectionChartQuantization_of_mem
     {φ ψ : 𝓓(⟨e'.target, e'.open_target⟩, ℝ)} (hφ : e'.symm '' tsupport φ ⊆ τ₁.baseSet)
     (hψ : e'.symm '' tsupport ψ ⊆ τ₀.baseSet) {θ θ' : 𝓓(⟨e.target, e.open_target⟩, ℝ)}
     (hθ' : e.symm '' tsupport θ' ⊆ t.baseSet) (hθθ' : EqOn θ' 1 (support θ))
     {Ξ : 𝓓(⟨(e.prodEuclidean e').target, (e.prodEuclidean e').open_target⟩, ℝ)}
     (hΞ : (e.prodEuclidean e').symm '' tsupport Ξ ⊆ (t.externalTensor ℂ τ₁).baseSet)
     (hΞ₁ : EqOn Ξ 1 (support (e.prodEuclideanCutoff e' θ φ))) (b : ClassicalSymbol n' G₀ G₁ m)
-    {s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯} {u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n'); G₀, F₀⟯}
+    {κ : Type*} {S : Finset κ} {s : κ → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
+    {u : κ → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n'); G₀, F₀⟯}
     {σ' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n + n')); ProjectiveTensor ℂ V G₁, ExternalTensor ℂ E F₁⟯}
-    (hσ' : ∀ p, σ' p = ((e.cutoffPullback he θ 1 p.1 • s p.1) ⊗ₜ[ℂ]
-      e'.sectionChartQuantization he' τ₀ τ₁ φ ψ hφ hψ b u p.2 : ExternalTensor ℂ E F₁ p))
+    (hσ' : ∀ p, σ' p = ∑ k ∈ S, ((e.cutoffPullback he θ 1 p.1 • s k p.1) ⊗ₜ[ℂ]
+      e'.sectionChartQuantization he' τ₀ τ₁ φ ψ hφ hψ b (u k) p.2 : ExternalTensor ℂ E F₁ p))
     {z : CoordinateSpace (n + n')} (hz : z ∈ (e.prodEuclidean e').target) :
     (e.prodEuclidean e').sectionCutoffPushforwardSchwartz
         (OpenPartialHomeomorph.prodEuclidean_mem_maximalAtlas he he') (t.externalTensor ℂ τ₁) Ξ hΞ
         σ' z =
       (θ (EuclideanSpace.finAddEquivProd z).1 * φ (EuclideanSpace.finAddEquivProd z).2) •
-        ProjectiveTensor.mk (t.continuousLinearMapAt ℂ (e.symm (EuclideanSpace.finAddEquivProd z).1)
-            (s (e.symm (EuclideanSpace.finAddEquivProd z).1)) ⊗ₜ
+        ∑ k ∈ S, ProjectiveTensor.mk (t.continuousLinearMapAt ℂ
+            (e.symm (EuclideanSpace.finAddEquivProd z).1)
+            (s k (e.symm (EuclideanSpace.finAddEquivProd z).1)) ⊗ₜ
           quantizeSchwartzValue b.toSymbol.coefficient
-            (e'.sectionCutoffPushforwardSchwartz he' τ₀ ψ hψ u)
+            (e'.sectionCutoffPushforwardSchwartz he' τ₀ ψ hψ (u k))
             (EuclideanSpace.finAddEquivProd z).2) := by
   obtain ⟨hx, hy⟩ : (EuclideanSpace.finAddEquivProd z).1 ∈ e.target ∧
       (EuclideanSpace.finAddEquivProd z).2 ∈ e'.target := by
     simpa using hz
-  have hOp := OpenPartialHomeomorph.sectionChartQuantization_apply_symm he' _ _ _ _ hφ hψ b u hy
+  have hOp := fun k ↦
+    OpenPartialHomeomorph.sectionChartQuantization_apply_symm he' _ _ _ _ hφ hψ b (u k) hy
   have hcut : e.cutoffPullback he θ 1 (e.symm (EuclideanSpace.finAddEquivProd z).1) =
       θ (EuclideanSpace.finAddEquivProd z).1 := by
     rw [e.cutoffPullback_one_apply_of_mem he _ (e.map_target hx), e.right_inv hx]
@@ -645,9 +679,9 @@ private theorem sectionCutoffPushforwardSchwartz_tmul_sectionChartQuantization_o
         e'.symm (EuclideanSpace.finAddEquivProd z).2) = 0 := by
       rcases hθφ with h | h
       · simp only [hσ', hcut, h, zero_smul]
-        exact ExternalTensor.zero_tmul _
+        exact Finset.sum_eq_zero fun k _ ↦ ExternalTensor.zero_tmul _
       · simp only [hσ', hOp, h, zero_smul, map_zero]
-        exact ExternalTensor.tmul_zero _
+        exact Finset.sum_eq_zero fun k _ ↦ ExternalTensor.tmul_zero _
     rw [h0, map_zero, smul_zero]
     rcases hθφ with h | h <;> simp only [h, zero_mul, mul_zero, zero_smul]
   obtain ⟨hθx, hφy⟩ := not_or.1 hθφ
@@ -658,9 +692,11 @@ private theorem sectionCutoffPushforwardSchwartz_tmul_sectionChartQuantization_o
   have hΞz : Ξ z = 1 := hΞ₁ (by
     rw [Function.mem_support, OpenPartialHomeomorph.prodEuclideanCutoff_apply]
     exact mul_ne_zero hθx hφy)
-  rw [hΞz, one_smul, hσ', Trivialization.continuousLinearMapAt_externalTensor_tmul ⟨hb₁, hb₂⟩]
+  rw [hΞz, one_smul, hσ', map_sum, Finset.smul_sum]
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  rw [Trivialization.continuousLinearMapAt_externalTensor_tmul ⟨hb₁, hb₂⟩]
   dsimp only
-  rw [hOp, hcut, Trivialization.continuousLinearMapAt_symmL τ₁ hb₂,
+  rw [hOp k, hcut, Trivialization.continuousLinearMapAt_symmL τ₁ hb₂,
     ← Trivialization.coe_continuousLinearMapAt_eq_coe_continuousLinearMapAt ℝ ℂ t, map_smul,
     Trivialization.coe_continuousLinearMapAt_eq_coe_continuousLinearMapAt ℝ ℂ t]
   simp only [← Complex.coe_smul, TensorProduct.smul_tmul_smul, ProjectiveTensor.mk_smul,
@@ -669,27 +705,29 @@ private theorem sectionCutoffPushforwardSchwartz_tmul_sectionChartQuantization_o
 /-- **The chart term of `1 ⊗ Q` in a product chart.** Let `Op_{e'}(b)` be the chart quantization
 of `b` in the chart `e'` of `N` and the frames `τ₀`, `τ₁`, with cutoffs `φ`, `ψ`, and let `θ`, `θ'`
 be cutoffs in the chart `e` of `M` with `θ' = 1` on the support of `θ` and `e⁻¹(supp θ')` in the
-base set of the frame `t` of `E`. Let `σ = s ⊠ u` and `σ' = θ s ⊠ Op_{e'}(b) u` (with `θ` read on
-`M` through `e`). Read in the product chart `c = e.prodEuclidean e'` and the frame `t ⊠ τ₁`
-through a cutoff `Ξ` equal to `1` on the support of `θ ⊠ φ`, `σ'` is
+base set of the frame `t` of `E`. Let `σ = ∑ₖ sₖ ⊠ uₖ` be a finite sum of pure tensors and
+`σ' = ∑ₖ θ sₖ ⊠ Op_{e'}(b) uₖ` (with `θ` read on `M` through `e`). Read in the product chart
+`c = e.prodEuclidean e'` and the frame `t ⊠ τ₁` through a cutoff `Ξ` equal to `1` on the support of
+`θ ⊠ φ`, `σ'` is
 
 `(θ ⊠ φ) · Op((1 ⊗ b) ∘ (P₂ × P₂)) v`,
 
 where `v` is the reading of `σ` in `c` and `t ⊠ τ₀` through `θ' ⊠ ψ`, and `P₂` is the second
 coordinate of `ℝⁿ⁺ⁿ' = ℝⁿ × ℝⁿ'`. -/
-theorem prodEuclidean_sectionCutoffPushforwardSchwartz_tmul_sectionChartQuantization
+theorem prodEuclidean_sectionCutoffPushforwardSchwartz_sum_tmul_sectionChartQuantization
     {φ ψ : 𝓓(⟨e'.target, e'.open_target⟩, ℝ)} (hφ : e'.symm '' tsupport φ ⊆ τ₁.baseSet)
     (hψ : e'.symm '' tsupport ψ ⊆ τ₀.baseSet) {θ θ' : 𝓓(⟨e.target, e.open_target⟩, ℝ)}
     (hθ' : e.symm '' tsupport θ' ⊆ t.baseSet) (hθθ' : EqOn θ' 1 (support θ))
     {Ξ : 𝓓(⟨(e.prodEuclidean e').target, (e.prodEuclidean e').open_target⟩, ℝ)}
     (hΞ : (e.prodEuclidean e').symm '' tsupport Ξ ⊆ (t.externalTensor ℂ τ₁).baseSet)
     (hΞ₁ : EqOn Ξ 1 (support (e.prodEuclideanCutoff e' θ φ))) (b : ClassicalSymbol n' G₀ G₁ m)
-    {s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯} {u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n'); G₀, F₀⟯}
+    {κ : Type*} {S : Finset κ} {s : κ → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
+    {u : κ → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n'); G₀, F₀⟯}
     {σ : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n + n')); ProjectiveTensor ℂ V G₀, ExternalTensor ℂ E F₀⟯}
     {σ' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n + n')); ProjectiveTensor ℂ V G₁, ExternalTensor ℂ E F₁⟯}
-    (hσ : ∀ p, σ p = (s p.1 ⊗ₜ[ℂ] u p.2 : ExternalTensor ℂ E F₀ p))
-    (hσ' : ∀ p, σ' p = ((e.cutoffPullback he θ 1 p.1 • s p.1) ⊗ₜ[ℂ]
-      e'.sectionChartQuantization he' τ₀ τ₁ φ ψ hφ hψ b u p.2 : ExternalTensor ℂ E F₁ p))
+    (hσ : ∀ p, σ p = ∑ k ∈ S, (s k p.1 ⊗ₜ[ℂ] u k p.2 : ExternalTensor ℂ E F₀ p))
+    (hσ' : ∀ p, σ' p = ∑ k ∈ S, ((e.cutoffPullback he θ 1 p.1 • s k p.1) ⊗ₜ[ℂ]
+      e'.sectionChartQuantization he' τ₀ τ₁ φ ψ hφ hψ b (u k) p.2 : ExternalTensor ℂ E F₁ p))
     (z : CoordinateSpace (n + n')) :
     (e.prodEuclidean e').sectionCutoffPushforwardSchwartz
         (OpenPartialHomeomorph.prodEuclidean_mem_maximalAtlas he he') (t.externalTensor ℂ τ₁) Ξ hΞ
@@ -712,10 +750,10 @@ theorem prodEuclidean_sectionCutoffPushforwardSchwartz_tmul_sectionChartQuantiza
         hz ((e.prodEuclideanCutoff e' θ φ).tsupport_subset h),
       zero_smul, OpenPartialHomeomorph.sectionCutoffPushforwardSchwartz_apply,
       image_eq_zero_of_notMem_tsupport fun h ↦ hz (Ξ.tsupport_subset h), zero_smul]
-  rw [sectionCutoffPushforwardSchwartz_tmul_sectionChartQuantization_of_mem he he' t τ₀ τ₁ hφ hψ
+  rw [sectionCutoffPushforwardSchwartz_sum_tmul_sectionChartQuantization_of_mem he he' t τ₀ τ₁ hφ hψ
       hθ' hθθ' hΞ hΞ₁ b hσ' hz,
-    quantizeSchwartzValue_lTensor_comp_sectionCutoffPushforwardSchwartz_tmul he he' t τ₀ hψ hθ' b
-      hσ z, OpenPartialHomeomorph.prodEuclideanCutoff_apply]
+    quantizeSchwartzValue_lTensor_comp_sectionCutoffPushforwardSchwartz_sum_tmul he he' t τ₀ hψ hθ'
+      b hσ z, OpenPartialHomeomorph.prodEuclideanCutoff_apply]
   -- Since `θ θ' = θ`, the factor `θ'` disappears.
   rw [Complex.coe_smul, smul_smul, mul_right_comm, ← Pi.mul_apply ⇑θ ⇑θ', hθθ'.mul_eq_left]
 
@@ -735,12 +773,13 @@ private theorem sectionCutoffPushforwardSchwartz_sub_sectionChartQuantization_co
     (hΞ'₁ : EqOn Ξ' 1 (support (e.prodEuclideanCutoff e' θ' ψ))) (b : ClassicalSymbol n' G₀ G₁ m)
     (χ : ConicCutoff) (f : FrequencyCutoff (CoordinateSpace (n + n'))) {ε R : ℝ} (hε : 0 < ε)
     (hR₁ : 1 ≤ R)
-    {s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯} {u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n'); G₀, F₀⟯}
+    {κ : Type*} {S : Finset κ} {s : κ → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
+    {u : κ → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n'); G₀, F₀⟯}
     {σ : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n + n')); ProjectiveTensor ℂ V G₀, ExternalTensor ℂ E F₀⟯}
     {σ' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n + n')); ProjectiveTensor ℂ V G₁, ExternalTensor ℂ E F₁⟯}
-    (hσ : ∀ p, σ p = (s p.1 ⊗ₜ[ℂ] u p.2 : ExternalTensor ℂ E F₀ p))
-    (hσ' : ∀ p, σ' p = ((e.cutoffPullback he θ 1 p.1 • s p.1) ⊗ₜ[ℂ]
-      e'.sectionChartQuantization he' τ₀ τ₁ φ ψ hφ hψ b u p.2 : ExternalTensor ℂ E F₁ p))
+    (hσ : ∀ p, σ p = ∑ k ∈ S, (s k p.1 ⊗ₜ[ℂ] u k p.2 : ExternalTensor ℂ E F₀ p))
+    (hσ' : ∀ p, σ' p = ∑ k ∈ S, ((e.cutoffPullback he θ 1 p.1 • s k p.1) ⊗ₜ[ℂ]
+      e'.sectionChartQuantization he' τ₀ τ₁ φ ψ hφ hψ b (u k) p.2 : ExternalTensor ℂ E F₁ p))
     (z : CoordinateSpace (n + n')) :
     (e.prodEuclidean e').sectionCutoffPushforwardSchwartz
       (OpenPartialHomeomorph.prodEuclidean_mem_maximalAtlas he he') (t.externalTensor ℂ τ₁) Ξ hΞ
@@ -776,7 +815,7 @@ private theorem sectionCutoffPushforwardSchwartz_sub_sectionChartQuantization_co
                 (OpenPartialHomeomorph.prodEuclidean_mem_maximalAtlas he he')
                 (t.externalTensor ℂ τ₀) Ξ' hΞ' σ)) z := by
   rw [map_sub, sub_apply,
-    prodEuclidean_sectionCutoffPushforwardSchwartz_tmul_sectionChartQuantization he he' t τ₀ τ₁
+    prodEuclidean_sectionCutoffPushforwardSchwartz_sum_tmul_sectionChartQuantization he he' t τ₀ τ₁
       hφ hψ hθ' hθθ' hΞ hΞ₁ b hσ hσ' z,
     OpenPartialHomeomorph.sectionCutoffPushforwardSchwartz_sectionChartQuantization _ _ _ _ _ _ _
       _ hΞ hΞ₁, ClassicalSymbol.toSymbol_conicLift,
@@ -791,17 +830,18 @@ private theorem sectionCutoffPushforwardSchwartz_sub_sectionChartQuantization_co
   rw [Complex.coe_smul, smul_smul, mul_right_comm, ← Pi.mul_apply ⇑θ ⇑θ', hθθ'.mul_eq_left]
 
 /-- **The classical approximation of the chart term of `1 ⊗ Q`.** In the setting of
-`TauCeti.prodEuclidean_sectionCutoffPushforwardSchwartz_tmul_sectionChartQuantization`, with `b`
+`TauCeti.prodEuclidean_sectionCutoffPushforwardSchwartz_sum_tmul_sectionChartQuantization`, with `b`
 of order `m ≥ 0`, let `Q_ε` be the chart quantization in the product chart and frames, with
 cutoffs `θ ⊠ φ` and `θ' ⊠ ψ`, of the lift of `1 ⊗ b` along `P₂` cut off near the axis
 `P₂ ζ = 0` (`TauCeti.ClassicalSymbol.conicLift`), a classical operator `Γ(E ⊠ F₀) → Γ(E ⊠ F₁)`.
-For every real `r` there is `C` such that, for every pure tensor `σ = s ⊠ u`,
+For every real `r` there is `C` such that, for every finite sum of pure tensors
+`σ = ∑ₖ sₖ ⊠ uₖ` and `σ' = ∑ₖ θ sₖ ⊠ Op_{e'}(b) uₖ`,
 
 `‖Ξ · (σ' - Q_ε σ)‖_{H^{r - m}} ≤ C ε ^ m ‖Ξ' · σ‖_{H^r}`,
 
 for the readings in the product chart through `Ξ`, equal to `1` on the support of `θ ⊠ φ`, and
 `Ξ'`, equal to `1` on the support of `θ' ⊠ ψ`, uniformly in the conic cutoff, the frequency cutoff,
-`ε > 0` and `R ≥ max 1 ε⁻¹`. -/
+`ε > 0`, `R ≥ max 1 ε⁻¹` and the finite sum. -/
 theorem exists_eLpNorm_fourier_sectionCutoffPushforwardSchwartz_sub_conicLift_lTensor_le
     (hm : 0 ≤ m)
     {φ ψ : 𝓓(⟨e'.target, e'.open_target⟩, ℝ)} (hφ : e'.symm '' tsupport φ ⊆ τ₁.baseSet)
@@ -816,13 +856,14 @@ theorem exists_eLpNorm_fourier_sectionCutoffPushforwardSchwartz_sub_conicLift_lT
     (b : ClassicalSymbol n' G₀ G₁ m) (r : ℝ) :
     ∃ C, 0 ≤ C ∧ ∀ (χ : ConicCutoff) (f : FrequencyCutoff (CoordinateSpace (n + n'))) {ε R : ℝ}
       (hε : 0 < ε) (hR₁ : 1 ≤ R), ε⁻¹ ≤ R →
-      ∀ {s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯} {u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n'); G₀, F₀⟯}
+      ∀ {κ : Type*} {S : Finset κ} {s : κ → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
+        {u : κ → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n'); G₀, F₀⟯}
         {σ : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n + n')); ProjectiveTensor ℂ V G₀, ExternalTensor ℂ E F₀⟯}
         {σ' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n + n')); ProjectiveTensor ℂ V G₁,
           ExternalTensor ℂ E F₁⟯},
-        (∀ p, σ p = (s p.1 ⊗ₜ[ℂ] u p.2 : ExternalTensor ℂ E F₀ p)) →
-        (∀ p, σ' p = ((e.cutoffPullback he θ 1 p.1 • s p.1) ⊗ₜ[ℂ]
-          e'.sectionChartQuantization he' τ₀ τ₁ φ ψ hφ hψ b u p.2 : ExternalTensor ℂ E F₁ p)) →
+        (∀ p, σ p = ∑ k ∈ S, (s k p.1 ⊗ₜ[ℂ] u k p.2 : ExternalTensor ℂ E F₀ p)) →
+        (∀ p, σ' p = ∑ k ∈ S, ((e.cutoffPullback he θ 1 p.1 • s k p.1) ⊗ₜ[ℂ]
+          e'.sectionChartQuantization he' τ₀ τ₁ φ ψ hφ hψ b (u k) p.2 : ExternalTensor ℂ E F₁ p)) →
         eLpNorm (fun ξ ↦ (((1 + ‖ξ‖ ^ 2) ^ ((r - m) / 2) : ℝ) : ℂ) •
             𝓕 (⇑((e.prodEuclidean e').sectionCutoffPushforwardSchwartz
               (OpenPartialHomeomorph.prodEuclidean_mem_maximalAtlas he he') (t.externalTensor ℂ τ₁)
@@ -849,7 +890,7 @@ theorem exists_eLpNorm_fourier_sectionCutoffPushforwardSchwartz_sub_conicLift_lT
       EuclideanSpace.finAddLinearIsometryEquivProd hm (b.lTensor V).toSymbol θ.contDiff
       θ.hasCompactSupport θ'.contDiff θ'.hasCompactSupport hθθ' φ.contDiff φ.hasCompactSupport
       ψ.contDiff ψ.hasCompactSupport r
-  refine ⟨C, hC, fun χ f ε R hε hR₁ hR s u σ σ' hσ hσ' ↦ ?_⟩
+  refine ⟨C, hC, fun χ f ε R hε hR₁ hR κ S s u σ σ' hσ hσ' ↦ ?_⟩
   rw [funext (sectionCutoffPushforwardSchwartz_sub_sectionChartQuantization_conicLift_lTensor he he'
     t τ₀ τ₁ hφ hψ (image_tsupport_subset_of_forall_eq_one
       (fun _ hx ↦ hθθ'.closure θ'.continuous continuous_one hx) hθ') hθ' hθθ' hΞ hΞ₁ hΞ' hΞ'₁ b χ f

@@ -87,6 +87,8 @@ coefficients in `R` is the combination over an `R`-algebra `A` with the coeffici
   the same for the trilinear map on free modules with a given four-index matrix.
 * `Fintype.linearCombination_intCast`: an additive map sends an integer linear combination to the
   linear combination of the images with the integer coefficients cast to the scalar ring.
+* `Fintype.mem_range_linearCombination`: each vector in a finite indexed family belongs
+  to the range of its linear combination map.
 * `Fintype.linearCombination_comp_equiv`, `Fintype.bijective_linearCombination_comp_equiv_iff`,
   `Fintype.comp_mem_ker_linearCombination_iff`, and `Fintype.kerLinearCombinationCompEquiv`:
   reindexing a family along an equivalence reindexes the coefficients of its linear combinations,
@@ -576,3 +578,10 @@ theorem Finsupp.linearCombination_sub {ι R M : Type*} [Semiring R] [AddCommGrou
     (v w : ι → M) :
     linearCombination R (v - w) = linearCombination R v - linearCombination R w := by
   simpa only [bilinearCombination_apply] using map_sub (bilinearCombination R ℤ) v w
+
+/-- Each vector belongs to the range of its family's linear combination map. -/
+theorem Fintype.mem_range_linearCombination (R : Type*) [Semiring R] {M κ : Type*}
+    [AddCommMonoid M] [Module R M] [Fintype κ] (v : κ → M) (i : κ) :
+    v i ∈ LinearMap.range (Fintype.linearCombination R v) := by
+  rw [Fintype.range_linearCombination]
+  exact Submodule.subset_span (Set.mem_range_self i)

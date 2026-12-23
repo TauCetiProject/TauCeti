@@ -69,7 +69,7 @@ def prodEquiv : UnitizationKOne ℂ (A × B) ≃* UnitizationKOne ℂ A × Uniti
     have h₄ : (NonUnitalStarAlgHom.snd ℂ A B).comp (NonUnitalStarAlgHom.inr ℂ A B) =
         NonUnitalStarAlgHom.id ℂ B := by ext; rfl
     simp only [map_mul, ← MonoidHom.comp_apply, ← map_comp, h₁, h₂, h₃, h₄, map_id,
-      map_zero_eq_one, MonoidHom.id_apply, MonoidHom.one_apply, mul_one, one_mul]
+      map_zero_eq_one, MonoidHom.id_apply, one_apply, mul_one, one_mul]
   map_mul' x y := by simp
 
 /-- The isomorphism `K₁(A × B) ≃* K₁(A) × K₁(B)` is induced by the two projections. -/

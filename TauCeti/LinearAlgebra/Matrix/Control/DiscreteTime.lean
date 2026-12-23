@@ -21,7 +21,9 @@ that `(A, B)` is controllable exactly when every state can be steered to every o
 `Fintype.card n` steps.
 
 The file also defines the state of the time-varying system `x(k+1) = A k x(k) + B k u(k)`, which
-reduces to `Matrix.discreteState` for constant coefficients.
+reduces to `Matrix.discreteState` for constant coefficients. At each step, a left eigenvector
+of the state matrix that annihilates the input matrix measures a component of the next state
+that is independent of the current input.
 
 ## Main definitions
 
@@ -38,6 +40,8 @@ reduces to `Matrix.discreteState` for constant coefficients.
   every state can be steered to every state in `Fintype.card n` steps.
 * `TauCeti.ltvState_const`: for constant coefficients the time-varying state is
   `Matrix.discreteState`.
+* `RingHom.dotProduct_comp_ltvState_succ_of_vecMul_eq_smul`: after mapping scalars, pairing
+  with a left eigenvector that annihilates the input matrix gives a scalar recurrence.
 * `TauCeti.exists_forall_eq_mulVec_ltvState`: every sequence of feedback gains is realized by an
   input sequence.
 * `TauCeti.ltvState_eq_pow_mulVec_of_feedback`: constant feedback gives the state
@@ -181,6 +185,16 @@ theorem ltvState_zero : ltvState A B x₀ u 0 = x₀ := by
 theorem ltvState_succ (k : ℕ) :
     ltvState A B x₀ u (k + 1) = A k *ᵥ ltvState A B x₀ u k + B k *ᵥ u k := by
   simp [ltvState]
+
+/-- After mapping scalars by `f`, a row `w` with `w A(k) = μ w` and `w B(k) = 0` pairs with
+the state at time `k + 1` as `μ` times its pairing at time `k`, regardless of the input. -/
+theorem _root_.RingHom.dotProduct_comp_ltvState_succ_of_vecMul_eq_smul {S : Type*} [Semiring S]
+    (f : R →+* S) {w : n → S} {μ : S} {k : ℕ}
+    (hA : w ᵥ* (A k).map f = μ • w) (hB : w ᵥ* (B k).map f = 0) :
+    w ⬝ᵥ (f ∘ ltvState A B x₀ u (k + 1)) = μ * (w ⬝ᵥ (f ∘ ltvState A B x₀ u k)) := by
+  rw [ltvState_succ, map_comp_add, dotProduct_add]
+  simp only [Function.comp_def, RingHom.map_mulVec, dotProduct_mulVec, hA, hB,
+    zero_dotProduct, add_zero, smul_dotProduct, smul_eq_mul]
 
 /-- The state at time `j + k` is the state at time `k` of the system shifted by `j`, started at
 the state at time `j` and driven by the shifted input. -/

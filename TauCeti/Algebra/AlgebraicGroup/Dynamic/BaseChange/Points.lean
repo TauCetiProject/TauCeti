@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Parabolic
 public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Naturality
-public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.BaseChange
+public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.BaseChange
 
 /-!
 # Base change of dynamic subgroups on points
@@ -20,8 +20,8 @@ of a conjugation family and its value at the origin are unchanged as well.
 All value algebras are allowed, including nonreduced ones. No flatness, smoothness,
 finite-type, or field hypothesis is needed.
 
-The constructions use `TauCeti.AlgHom.baseChangePointsMulEquiv` and the scalar-extension
-comparison for additive monoid bialgebras.
+The constructions use `TauCeti.AlgHom.baseChangePointsMulEquiv` and the scalar extension
+`BialgHom.baseChangeCocharacter` of a cocharacter.
 
 ## References
 
@@ -32,27 +32,6 @@ comparison for additive monoid bialgebras.
 public section
 
 open TensorProduct WithConv TauCeti
-
-namespace BialgHom
-
-variable {R H : Type*} (S : Type*) [CommSemiring R] [CommSemiring S] [Algebra R S]
-variable [Semiring H] [Bialgebra R H]
-
-/-- Extend a cocharacter along a homomorphism of base semirings, using the canonical
-identification of the scalar-extended Laurent coordinate algebra. -/
-noncomputable def baseChangeCocharacter (l : H →ₐc[R] LaurentPolynomial R) :
-    S ⊗[R] H →ₐc[S] LaurentPolynomial S :=
-  (AddMonoidAlgebra.scalarTensorBialgEquiv R S (G := ℤ)).toBialgHom.comp
-    (_root_.Bialgebra.TensorProduct.map (BialgHom.id S S) l)
-
-/-- The base-changed cocharacter on a pure tensor. -/
-@[simp]
-theorem baseChangeCocharacter_tmul (l : H →ₐc[R] LaurentPolynomial R) (s : S) (h : H) :
-    l.baseChangeCocharacter S (s ⊗ₜ[R] h) =
-      s • _root_.AddMonoidAlgebra.mapAlgHom ℤ (Algebra.ofId R S) (l h) := by
-  simp [baseChangeCocharacter]
-
-end BialgHom
 
 namespace TauCeti.Cocharacter
 

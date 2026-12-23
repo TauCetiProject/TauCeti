@@ -537,6 +537,28 @@ theorem linearRegularBimodSliceLeftIso_inv_hom_app (Y : C) (Z : Cᵒᵖ) :
     (linearRegularBimodSliceLeftIso R C Y).inv.hom.app Z =
       𝟙 (AddCommGrpCat.of (Z.unop ⟶ Y)) := (rfl)
 
+/-- The left slices of the regular bimodule are the contravariant representables, naturally in
+the right variable: the components are `linearRegularBimodSliceLeftIso`. -/
+def regularBimodLeftSlicesIso : Bimod.leftSlices (regularBimod C) ≅ unopUnop C ⋙ yoneda C :=
+  NatIso.ofComponents (fun Y ↦ linearRegularBimodSliceLeftIso ℤ C Y.unop.unop) fun {_ Y} g ↦ by
+    ext Z h
+    simp only [ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app,
+      linearRegularBimodSliceLeftIso_hom_hom_app,
+      Bimod.leftSlices_map_hom_app_eq_sliceRight_obj_map]
+    -- Both sides compose with identities of `AddCommGrpCat`, and `Hom(-, Y)` acts by
+    -- postcomposition; what remains is the right regular action `h ↦ h ≫ g`.
+    exact linearRegularBimod_sliceRight_obj_map_apply ℤ C Z.unop g h
+
+@[simp]
+theorem regularBimodLeftSlicesIso_hom_app (Y : Cᵒᵖᵒᵖ) :
+    (regularBimodLeftSlicesIso C).hom.app Y =
+      (linearRegularBimodSliceLeftIso ℤ C Y.unop.unop).hom := (rfl)
+
+@[simp]
+theorem regularBimodLeftSlicesIso_inv_app (Y : Cᵒᵖᵒᵖ) :
+    (regularBimodLeftSlicesIso C).inv.app Y =
+      (linearRegularBimodSliceLeftIso ℤ C Y.unop.unop).inv := (rfl)
+
 /-- The right slice of the regular bimodule is the representable on the opposite category. -/
 def linearRegularBimodSliceRightIso (X : C) : (linearRegularBimod R C).sliceRight X ≅
     (yoneda Cᵒᵖ).obj (op X) :=

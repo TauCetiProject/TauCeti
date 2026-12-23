@@ -11,7 +11,7 @@ public import TauCeti.AlgebraicGeometry.Hilbert.Curve.RelativeDivisor
 /-!
 # The Hilbert functor of a curve is represented by its symmetric power
 
-For a proper smooth geometrically integral curve over a field, the symmetric power represents
+For a proper smooth curve over a field, the symmetric power represents
 the Hilbert functor of finite degree divisors on the curve.
 -/
 
@@ -28,7 +28,7 @@ noncomputable section
 section Field
 
 variable {k : Type u} [Field k] {X : Scheme.{u}} (f : X ⟶ Spec (.of k)) (n : ℕ)
-  [IsProper f] [SmoothOfRelativeDimension 1 f] [GeometricallyIntegral f]
+  [IsProper f] [SmoothOfRelativeDimension 1 f]
 
 local instance (d : ℕ) : (hilbertFunctor f d).IsRepresentable :=
   Hilbert.isRepresentable_hilbertFunctor_of_smoothOfRelativeDimension_one_of_isProper f d

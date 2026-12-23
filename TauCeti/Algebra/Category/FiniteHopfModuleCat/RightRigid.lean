@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.FiniteHopfModuleCat.Monoidal
+public import TauCeti.Algebra.Category.FiniteHopfModuleCat.Monoidal.Basic
 public import TauCeti.Algebra.HopfAlgebra.Module.Dual
 import TauCeti.CategoryTheory.Monoidal.Rigid.DualFunctor
 

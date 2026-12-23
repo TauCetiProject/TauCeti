@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.Topology.Algebra.Module.Spaces.WeakDual
 public import TauCeti.Analysis.Convex.MonotoneSet
 import Mathlib.Analysis.InnerProductSpace.Dual
 import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 import TauCeti.Analysis.Convex.FenchelRockafellar
 import TauCeti.Analysis.Convex.StrictConvexSpace
+import TauCeti.Analysis.InnerProductSpace.WeakSpace
 
 /-!
 # Minty's theorem
@@ -27,16 +29,25 @@ functional, represented by a pair `(a, b)`, with `⟪a, y⟫ + ⟪b, v⟫ + ⟪y
 all `(y, v) ∈ Γ`. Hence `(-b, -a)` is monotonically related to `Γ`, so it lies in `Γ`, and
 evaluating at it forces `a + b = 0`.
 
+The same maximality argument shows that a maximal monotone set is sequentially closed in
+`E_weak × E`: a limit of points `(x n, u n) ∈ Γ` with `x n` converging weakly and `u n` converging
+in norm lies in `Γ`. This is how the weak sequential cluster points of the proximal-point iterates
+are identified as zeros. Weak convergence of `x` to `z` is convergence of `toWeakSpace ℝ E ∘ x` to
+`toWeakSpace ℝ E z` in Mathlib's weak topology `WeakSpace ℝ E`.
+
 ## Main results
 
 * `TauCeti.maximal_isMonotoneSet_of_forall_exists`: a monotone set with `ran (Id + Γ) = E` is
   maximal monotone.
 * `TauCeti.maximal_isMonotoneSet_iff`: **Minty's theorem**.
+* `Maximal.mem_of_isMonotoneSet_of_tendsto`: a maximal monotone set is sequentially closed for
+  weak convergence in the first and norm convergence in the second coordinate.
 
 ## References
 
 * H. H. Bauschke and P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
-  Spaces*, 2nd ed., CMS Books in Mathematics, Springer, 2017, Theorem 21.1, p. 369.
+  Spaces*, 2nd ed., CMS Books in Mathematics, Springer, 2017: Proposition 20.38 and
+  Theorem 21.1, p. 369.
 * G. J. Minty, Monotone (nonlinear) operators in Hilbert space, *Duke Math. J.* 29 (1962),
   341–346.
 * S. Simons and C. Zălinescu, A new proof for Rockafellar's characterization of maximal monotone
@@ -45,7 +56,7 @@ evaluating at it forces `a + b = 0`.
 
 public section
 
-open Set
+open Filter Set Topology
 open scoped InnerProductSpace RealInnerProductSpace
 
 namespace TauCeti
@@ -66,6 +77,23 @@ theorem maximal_isMonotoneSet_of_forall_exists (hΓ : IsMonotoneSet (innerₗ E)
     sub_eq_zero] at hle
   convert hx using 1
   ext <;> simp [hle]
+
+/-- **Maximal monotone sets are weak–strong sequentially closed** (Bauschke–Combettes,
+Proposition 20.38(ii)): if `(x n, u n) ∈ Γ` for a maximal monotone `Γ`, `x n` converges weakly to
+`z` and `u n` converges in norm to `w`, then `(z, w) ∈ Γ`. -/
+theorem _root_.Maximal.mem_of_isMonotoneSet_of_tendsto {E : Type*} [SeminormedAddCommGroup E]
+    [InnerProductSpace ℝ E] {Γ : Set (E × E)} (hΓ : Maximal (IsMonotoneSet (innerₗ E)) Γ)
+    {x u : ℕ → E} {z w : E} (hmem : ∀ n, (x n, u n) ∈ Γ)
+    (hx : Tendsto (fun n ↦ toWeakSpace ℝ E (x n)) atTop (𝓝 (toWeakSpace ℝ E z)))
+    (hu : Tendsto u atTop (𝓝 w)) : (z, w) ∈ Γ := by
+  refine (maximal_isMonotoneSet_iff_forall_mem.1 hΓ).2 (z, w) fun q hq ↦ ?_
+  -- `⟪x n - q.1, u n - q.2⟫ ≥ 0` pairs a weakly and a strongly convergent sequence.
+  have hx' : Tendsto (fun n ↦ toWeakSpace ℝ E (x n - q.1)) atTop
+      (𝓝 (toWeakSpace ℝ E (z - q.1))) := by
+    simpa only [map_sub] using hx.sub_const (toWeakSpace ℝ E q.1)
+  rw [innerₗ_apply_apply]
+  exact ge_of_tendsto' (hx'.inner_of_toWeakSpace (hu.sub_const q.2)) fun n ↦ by
+    simpa only [innerₗ_apply_apply] using hΓ.prop.nonneg (hmem n) hq
 
 /-- Fenchel–Rockafellar duality for the Fitzpatrick function `f` of a maximal monotone `Γ` and
 `g (y, v) = (‖y‖² + ‖v‖²) / 2`: since `f + g ≥ 0`, some continuous linear functional `φ` on

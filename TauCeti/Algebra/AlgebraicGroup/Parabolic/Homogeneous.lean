@@ -21,6 +21,15 @@ In particular, proper homogeneous schemes in this setting are projective. Smooth
 stabilizer is needed only to express the criterion as parabolicity: in positive characteristic
 a proper homogeneous variety can have a non-smooth stabilizer.
 
+None of this depends on the chosen point: the stabilizers of two rational points in the same
+`G(k)`-orbit are conjugate (`TauCeti.SchemeAction.exists_conjugate_stabilizerHopfIdeal_eq`), so
+the stabilizer is smooth, respectively parabolic, at one exactly when it is at the other
+(`TauCeti.SchemeAction.smoothCommHopfAlgProperty_quotient_stabilizerHopfIdeal_iff` and
+`TauCeti.SchemeAction.isParabolic_stabilizerHopfIdeal_iff`). In the transitive setting above
+this covers every rational point. These two comparisons need neither reducedness nor an
+algebraically closed field; the smoothness comparison holds for closed sections in the same
+`G(R)`-orbit over any commutative ring, without a finite-type hypothesis.
+
 ## References
 
 * J. S. Milne, *Algebraic Groups* (2017), Propositions 7.11 and 7.15, Theorem 17.16.
@@ -35,6 +44,29 @@ open scoped CategoryTheory.MonObj
 namespace TauCeti.SchemeAction
 
 universe u
+
+section Parabolic
+
+variable {k : Type u} [Field k] (G : FiniteTypeCommHopfAlgCat.{u, u} k)
+  {X : Over (Spec (CommRingCat.of k))}
+  [ModObj ((Spec (CommRingCat.of G)).asOver (Spec (CommRingCat.of k))) X]
+  {x : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶ X}
+  (y : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶ X)
+
+/-- **Parabolicity of the stabilizer does not depend on the point.** If rational points `x` and `y`
+lie in the same `G(k)`-orbit, the scheme-theoretic stabilizer of `y` is
+geometrically parabolic exactly when that of `x` is, since the two stabilizers are conjugate.
+Parabolicity is tested after base change to an algebraic closure of `k`. -/
+theorem isParabolic_stabilizerHopfIdeal_iff
+    (hy : ∃ g : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶
+      (Spec (CommRingCat.of G)).asOver (Spec (CommRingCat.of k)), g • x = y) :
+    HopfIdeal.IsParabolic k G.obj (stabilizerHopfIdeal G.obj y) ↔
+      HopfIdeal.IsParabolic k G.obj (stabilizerHopfIdeal G.obj x) := by
+  obtain ⟨g, hg⟩ := exists_conjugate_stabilizerHopfIdeal_eq G.obj y hy
+  rw [← hg]
+  exact HopfIdeal.isParabolic_conjugate_iff _ g
+
+end Parabolic
 
 variable {k : Type u} [Field k] [IsAlgClosed k]
   (G : FiniteTypeCommHopfAlgCat.{u, u} k) [IsReduced G]

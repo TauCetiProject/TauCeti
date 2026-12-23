@@ -25,6 +25,8 @@ the identity `1 - z = 2` reads `0 = 0`.
 
 ## Main results
 
+* `Polynomial.aeval_root_cyclotomic`: the root of `Φ_n` in `B[X]/(Φ_n)` is a root of `Φ_n` over
+  every ring `A` of which `B` is an algebra.
 * `Polynomial.root_adjoinRoot_cyclotomic_pow_eq_one`,
   `Polynomial.root_adjoinRoot_cyclotomic_pow_mul_eq_one`: the root of `Φ_n` in `R[X]/(Φ_n)` is an
   `n`-th root of unity, hence an `n k`-th root of unity.
@@ -45,6 +47,12 @@ public section
 namespace Polynomial
 
 variable {R : Type*} [CommRing R] {n : ℕ}
+
+/-- The root of `Φ_n` in `B[X]/(Φ_n)`, for an `A`-algebra `B`, is a root of the cyclotomic
+polynomial over `A`. -/
+theorem aeval_root_cyclotomic (A B : Type*) [CommRing A] [CommRing B] [Algebra A B] (n : ℕ) :
+    aeval (AdjoinRoot.root (cyclotomic n B)) (cyclotomic n A) = 0 := by
+  rw [← aeval_map_algebraMap B, map_cyclotomic, AdjoinRoot.aeval_eq, AdjoinRoot.mk_self]
 
 variable (R n) in
 /-- The root of `Φ_n` in `R[X]/(Φ_n)` is an `n`-th root of unity. -/

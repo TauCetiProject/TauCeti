@@ -8,10 +8,10 @@ module
 public import Mathlib.Probability.CondVar
 
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.Indicator
-import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
+import TauCeti.MeasureTheory.Function.ConditionalExpectation.L2
 
 /-!
-# The conditional law of total variance
+# Conditional variance: total variance and best prediction
 
 For σ-algebras `m₁ ≤ m₂ ≤ m₀` and a square-integrable real random variable `X`, the conditional
 variance of `X` given the coarser information `m₁` splits into the expected residual variance
@@ -19,7 +19,7 @@ given the finer information `m₂` and the variance of the finer conditional mea
 
 `Var[X | m₁] = E[Var[X | m₂] | m₁] + Var[E[X | m₂] | m₁]` almost everywhere.
 
-Square integrability of `X` is assumed throughout, but no finiteness of the measure. Two junk
+For this identity `X` is assumed square integrable, but the measure need not be finite. Two junk
 cases of Mathlib's conditional expectation then occur, and the identity holds in both. If the
 trim of the measure to the coarser σ-algebra is not σ-finite, every conditional expectation
 given it is `0`, so all three terms vanish. If `X` is square integrable but not integrable (on an
@@ -27,6 +27,9 @@ infinite measure), the conditional mean `E[X | m]` is `0`, while the conditional
 `E[X² | m]` of the integrable `X²` need not vanish. On a probability space,
 the specialization `m₁ = ⊥` corresponds to Mathlib's scalar law of total variance
 `integral_condVar_add_variance_condExp`.
+
+On a finite measure, the expected conditional variance is also the least mean squared error of an
+`m`-measurable predictor of `X`, and it is attained only by the conditional mean.
 
 ## Main statements
 
@@ -38,11 +41,16 @@ the specialization `m₁ = ⊥` corresponds to Mathlib's scalar law of total var
   total variance for nested σ-algebras and a square-integrable `X`.
 * `ProbabilityTheory.variance_condExp_le`: on a probability space, conditioning does not increase
   variance.
+* `ProbabilityTheory.integral_sq_sub_eq_integral_condVar_add`: for a finite measure, the mean
+  squared error of a square-integrable `m`-measurable predictor `t` of `X` is
+  `E Var[X | m] + E(E[X | m] - t)²`, and it is least exactly when `t = E[X | m]` almost everywhere.
 
 ## References
 
 * R. J. A. Little and D. B. Rubin, *Statistical Analysis with Missing Data*, 3rd ed., Wiley, 2019,
   equations (10.9)–(10.10), p. 233 (the specialization to observed and complete data).
+* P. J. Diggle and P. J. Ribeiro, *Model-based Geostatistics*, Springer, 2007, Theorem 6.1, p. 135
+  (the best predictor).
 -/
 
 public section
@@ -127,5 +135,26 @@ theorem variance_condExp_le [IsProbabilityMeasure μ] (hX : MemLp X 2 μ) :
   have hcondVar : 0 ≤ μ[Var[X; μ | m]] :=
     integral_nonneg_of_ae (condExp_nonneg (ae_of_all _ fun _ ↦ sq_nonneg _))
   linarith
+
+/-- **The conditional mean is the best predictor.** Let `μ` be a finite measure, `X` square
+integrable and `t` square integrable and a.e. `m`-measurable. Then
+`E(X - t)² = E Var[X | m] + E(E[X | m] - t)²`, and `t` has the least mean squared error among all
+square integrable `m`-measurable predictors of `X` if and only if `t = E[X | m]` almost
+everywhere. -/
+theorem integral_sq_sub_eq_integral_condVar_add [IsFiniteMeasure μ] (hm : m ≤ m₀) {t : Ω → ℝ}
+    (hX : MemLp X 2 μ) (ht : AEStronglyMeasurable[m] t μ) (ht₂ : MemLp t 2 μ) :
+    ∫ ω, (X ω - t ω) ^ 2 ∂μ =
+        ∫ ω, Var[X; μ | m] ω ∂μ + ∫ ω, (μ[X | m] ω - t ω) ^ 2 ∂μ ∧
+      ((∀ s : Ω → ℝ, StronglyMeasurable[m] s → MemLp s 2 μ →
+        ∫ ω, (X ω - t ω) ^ 2 ∂μ ≤ ∫ ω, (X ω - s ω) ^ 2 ∂μ) ↔ t =ᵐ[μ] μ[X | m]) := by
+  have hcomm (u v : Ω → ℝ) : ∫ ω, (u ω - v ω) ^ 2 ∂μ = ∫ ω, ‖v ω - u ω‖ ^ 2 ∂μ := by
+    simp only [norm_sub_rev (v _), Real.norm_eq_abs, sq_abs]
+  have hvar : ∫ ω, Var[X; μ | m] ω ∂μ = ∫ ω, (X ω - μ[X | m] ω) ^ 2 ∂μ := by
+    simpa using setIntegral_condVar (hm := hm) (hX.sub (hX.condExp one_le_two)).integrable_sq
+      MeasurableSet.univ
+  simp only [hvar, hcomm]
+  exact ⟨(TauCeti.MeasureTheory.integral_norm_sub_sq_eq_add_condExp hm ht ht₂ hX).trans
+      (add_comm _ _),
+    TauCeti.MeasureTheory.forall_integral_norm_sub_sq_le_iff_ae_eq_condExp hm ht ht₂ hX⟩
 
 end ProbabilityTheory
