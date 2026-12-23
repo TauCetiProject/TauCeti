@@ -9,13 +9,19 @@ public import Mathlib.Analysis.Distribution.TestFunction
 public import Mathlib.Analysis.InnerProductSpace.Laplacian
 public import Mathlib.MeasureTheory.Integral.Average
 public import Mathlib.MeasureTheory.Measure.Regular
+import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Analysis.Convolution.Basic
 import TauCeti.Analysis.Distribution.OrderZero
+import TauCeti.Analysis.Distribution.TestFunction.Dilation
 import TauCeti.Analysis.Distribution.TestFunction.Integral
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
+import TauCeti.Analysis.Distribution.TestFunction.Translation
+import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
+import TauCeti.Analysis.InnerProductSpace.Laplacian.Integral
 import TauCeti.Analysis.InnerProductSpace.Laplacian.MeanValueInequality
+import TauCeti.MeasureTheory.MeasurableSpace.Embedding
 
 /-!
 # The Riesz measure of a function with the sub-mean-value property
@@ -37,6 +43,12 @@ for continuous ones and, once they are known to be locally integrable and finite
 for the upper semicontinuous ones with values in `[-∞, ∞)` that are not identically `-∞` on a
 connected `Ω` (Demailly, Chapter I, §4). It is stated almost everywhere so that the null set where
 the latter are `-∞` does not matter.
+
+The file also records how a Laplacian given by a measure transforms under `z ↦ x + c • z`. This
+needs no sub-mean-value hypothesis: for any `u` whose distributional Laplacian on `Ω` is a measure
+`ν`, the distributional Laplacian of `z ↦ u (x + c • z)` is the pullback of `ν`, scaled by
+`c² |c|⁻ⁿ`. The factor `c²` comes from the chain rule for `Δ` and `|c|⁻ⁿ` from the change of
+variables. This is the normalization between a ball `B(a, R)` and the unit ball for Riesz measures.
 
 ## The argument
 
@@ -69,6 +81,10 @@ this nonnegative functional (`Distribution.forall_nonneg_iff_exists_regular`).
 * `TauCeti.measureReal_le_integral_laplacian_smul`: the mass bound of the Riesz measure on a
   compact set by the pairing with a cutoff, which
   `TestFunction.norm_integral_laplacian_smul_le_mul_setIntegral_norm` bounds by `∫ |u|`.
+* `TauCeti.integral_laplacian_smul_comp_const_add_smul_eq`: the distributional Laplacian of
+  `z ↦ u (x + c • z)` is the pullback of that of `u`, scaled by `c² |c|⁻ⁿ`; with
+  `MeasureTheory.IsFiniteMeasureOnCompacts.comap'` and `MeasurableEmbedding.subtype_map`, the
+  pullback is finite on compact sets when the original measure is.
 
 ## References
 
@@ -264,5 +280,65 @@ theorem measureReal_le_integral_laplacian_smul {Ω : Opens E} {u : E → ℝ} {�
   have h := ψ.measureReal_le_integral ν hψ' (K := ((↑) : Ω → E) '' K) fun _ ⟨y, hy, hyx⟩ ↦
     hyx ▸ hψK y hy
   rwa [Subtype.val_injective.preimage_image, ← hν ψ] at h
+
+/-! ### Translations and dilations -/
+
+/-- **The distributional Laplacian under translations and dilations.** Let `ν` be the
+distributional Laplacian of `u` on `Ω`: `∫ Δφ • u ∂μ = ∫ φ dν` for every test function `φ` on `Ω`.
+Let `V` be an open set with `x + c • V ⊆ Ω`. Then the distributional Laplacian of
+`z ↦ u (x + c • z)` on `V` is the pullback of `ν` along `z ↦ x + c • z`, scaled by
+`c² |c|⁻ⁿ`, where `n` is the dimension of `E` and `μ` any additive Haar measure. For `c = 0` both
+sides vanish. -/
+theorem integral_laplacian_smul_comp_const_add_smul_eq {Ω V : Opens E} {u : E → ℝ} {ν : Measure Ω}
+    (hν : ∀ φ : 𝓓(Ω, ℝ), ∫ y, Δ (φ : E → ℝ) y • u y ∂μ = ∫ y, φ y ∂ν) (x : E) {c : ℝ}
+    (hVΩ : ∀ z ∈ V, x + c • z ∈ Ω) (φ : 𝓓(V, ℝ)) :
+    ∫ z, Δ (φ : E → ℝ) z • u (x + c • z) ∂μ =
+      ∫ z, φ z ∂(ENNReal.ofReal (c ^ 2 * |(c ^ Module.finrank ℝ E)⁻¹|) •
+        ν.comap (Subtype.map (fun z ↦ x + c • z) hVΩ : V → Ω)) := by
+  -- For `c = 0` both sides vanish, since the integral of `Δφ` does.
+  rcases eq_or_ne c 0 with rfl | hc
+  · simp [integral_mul_const,
+      integral_laplacian_eq_zero_of_hasCompactSupport (φ.contDiff.of_le (by simp))
+        φ.hasCompactSupport]
+  -- The test function `ψ = φ (c⁻¹ • (· - x))` on `Ω`: dilate by `c`, then translate by `x`.
+  let W : Opens E := ⟨(· + x) ⁻¹' Ω, Ω.isOpen.preimage (by fun_prop)⟩
+  set ψ : 𝓓(Ω, ℝ) := translateTestFunction (V := W) (h := x) (mapsTo_preimage _ _)
+    (dilateTestFunction hc (by intro z hz; simpa [W, add_comm] using hVΩ z hz) φ)
+  have hψy (y : E) : ψ y = φ (c⁻¹ • (y - x)) :=
+    (translateTestFunction_apply _ _ _).trans (dilateTestFunction_apply _ _ _ _)
+  -- Its Laplacian is `c⁻² (Δφ) (c⁻¹ • (· - x))`.
+  have hΔ (y : E) : Δ (ψ : E → ℝ) y = (c⁻¹) ^ 2 * Δ (φ : E → ℝ) (c⁻¹ • (y - x)) := by
+    have hψ : (ψ : E → ℝ) = fun y ↦ (fun w ↦ φ (c⁻¹ • w)) (y + -x) := by
+      funext y
+      rw [hψy, sub_eq_add_neg]
+    rw [hψ, laplacian_comp_add_right (fun w ↦ φ (c⁻¹ • w)) (-x), laplacian_comp_smul_right]
+    simp only [smul_eq_mul, sub_eq_add_neg]
+  -- Change variables `y = x + c • z`.
+  have hcov : ∫ z, Δ (φ : E → ℝ) z • u (x + c • z) ∂μ =
+      c ^ 2 * |(c ^ Module.finrank ℝ E)⁻¹| * ∫ y, Δ (ψ : E → ℝ) y • u y ∂μ := by
+    have h := Measure.integral_comp_smul μ (fun w ↦ Δ (ψ : E → ℝ) (x + w) • u (x + w)) c
+    rw [integral_add_left_eq_self (fun y ↦ Δ (ψ : E → ℝ) y • u y) x, smul_eq_mul] at h
+    rw [mul_assoc, ← h, ← integral_const_mul]
+    refine integral_congr_ae (ae_of_all _ fun z ↦ ?_)
+    simp only [hΔ, add_sub_cancel_left, inv_smul_smul₀ hc, smul_eq_mul]
+    field_simp
+  have hh : MeasurableEmbedding (Subtype.map (fun z ↦ x + c • z) hVΩ : V → Ω) :=
+    ((Homeomorph.smulOfNeZero c hc).trans (Homeomorph.addLeft x)).measurableEmbedding.subtype_map
+      V.isOpen.measurableSet hVΩ
+  rw [hcov, hν ψ, integral_smul_measure, ENNReal.toReal_ofReal (by positivity), smul_eq_mul]
+  congr 1
+  -- `ψ` is `φ` transported along the embedding, and vanishes off its range.
+  have hφ : ∫ z : V, φ z ∂ν.comap (Subtype.map (fun z ↦ x + c • z) hVΩ : V → Ω) =
+      ∫ z : V, ψ ((Subtype.map (fun z ↦ x + c • z) hVΩ : V → Ω) z)
+        ∂ν.comap (Subtype.map (fun z ↦ x + c • z) hVΩ : V → Ω) := by
+    refine integral_congr_ae (ae_of_all _ fun z ↦ ?_)
+    simp [hψy, Subtype.map, inv_smul_smul₀ hc]
+  rw [hφ, ← hh.integral_map (fun y : Ω ↦ ψ y), hh.map_comap,
+    setIntegral_eq_integral_of_forall_compl_eq_zero]
+  intro y hy
+  by_contra hne
+  have hmem : c⁻¹ • ((y : E) - x) ∈ V :=
+    φ.tsupport_subset (subset_tsupport _ (by rwa [hψy] at hne))
+  exact hy ⟨⟨_, hmem⟩, Subtype.ext (by simp [Subtype.map, smul_inv_smul₀ hc])⟩
 
 end TauCeti

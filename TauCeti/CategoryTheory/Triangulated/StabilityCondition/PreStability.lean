@@ -37,9 +37,18 @@ nonzero object for two stability conditions (Bridgeland, Proposition 8.1).
 
 * `TauCeti.PreStabilityCondition.Z_ne_zero_of_mem`: the central charge of a nonzero object of a
   slice is nonzero.
+* `TauCeti.PreStabilityCondition.Z_eq_norm_mul_exp_of_mem`: the central charge of an object of
+  `P(φ)` is `|Z(v[E])| · exp (iπφ)`.
+* `TauCeti.PreStabilityCondition.im_Z_mul_exp_of_mem`,
+  `TauCeti.PreStabilityCondition.im_Z_mul_exp_eq_sum`: rotated by `exp (-iπφ)`, the central charge
+  of an object `E` of a slice `P θ` has imaginary part `|Z(v[E])| · sin (π (θ - φ))`, and that of
+  any object is the sum of these over its Harder–Narasimhan factors.
 * `TauCeti.PreStabilityCondition.mass_eq_sum_factor`: the mass is the sum of the norms of the
   central charges of the factors of any Harder–Narasimhan filtration of `E`.
 * `TauCeti.PreStabilityCondition.norm_Z_le_mass`: `|Z(v[E])| ≤ σ.mass E`.
+* `TauCeti.PreStabilityCondition.norm_map_le_mul_mass`: more generally, a bound
+  `‖f(v[A])‖ ≤ K |Z(v[A])|` on the objects of the slices, for an additive map `f`, gives
+  `‖f(v[E])‖ ≤ K · σ.mass E` for every object `E`.
 * `TauCeti.PreStabilityCondition.mass_eq_norm_Z_of_mem`: for an object of a slice,
   `σ.mass E = |Z(v[E])|`.
 * `TauCeti.PreStabilityCondition.mass_eq_zero_iff`, `TauCeti.PreStabilityCondition.mass_pos_iff`:
@@ -55,6 +64,11 @@ nonzero object for two stability conditions (Bridgeland, Proposition 8.1).
   Definition 5.1, the paragraph after Lemma 5.2, and Proposition 8.1.
 * Arend Bayer, *A short proof of the deformation property of Bridgeland stability conditions*,
   Math. Ann. 375 (2019), Definition 2.2.
+* `derived-alg-geo-lean`, https://github.com/chris-dare-dev/derived-alg-geo-lean, at commit
+  `0f72cbc2`, file `TopSlice.lean` of the folder
+  `DerivedAlgGeo/CategoryTheory/Triangulated/StabilityCondition/Foundation/` (MIT licence). Its
+  `charge_eq_real_mul_of_P` is followed by `TauCeti.PreStabilityCondition.Z_eq_norm_mul_exp_of_mem`
+  and its `factor_term` by `TauCeti.PreStabilityCondition.im_exp_mul_Z_of_mem`.
 -/
 
 public section
@@ -96,6 +110,54 @@ theorem Z_ne_zero_of_mem {φ : ℝ} (hE : σ.slicing.P φ E) (hE' : ¬ IsZero E)
   rw [h]
   exact mul_ne_zero (Complex.ofReal_ne_zero.2 hm.ne') (Complex.exp_ne_zero _)
 
+/-- The central charge of an object `E` of the slice `P(φ)` is `|Z(v[E])| · exp (iπφ)`, a zero
+object included. -/
+theorem Z_eq_norm_mul_exp_of_mem {φ : ℝ} (hE : σ.slicing.P φ E) :
+    σ.Z (v (TriangulatedK0.of E)) =
+      ‖σ.Z (v (TriangulatedK0.of E))‖ * Complex.exp (((Real.pi * φ : ℝ) : ℂ) * Complex.I) := by
+  by_cases hE' : IsZero E
+  · simp [TriangulatedK0.of_eq_zero_of_isZero hE']
+  obtain ⟨m, hm, h⟩ := σ.mem_ray φ E hE hE'
+  rw [h, norm_mul, Complex.norm_exp_ofReal_mul_I, mul_one, Complex.norm_of_nonneg hm.le]
+
+/-- For an object `E` of the slice `P(ψ)`, the central charge `Z(v[E])` rotated by `exp (-iπφ)`
+has imaginary part `|Z(v[E])| · sin (π(ψ - φ))`. -/
+theorem im_exp_mul_Z_of_mem {φ ψ : ℝ} (hE : σ.slicing.P ψ E) :
+    (Complex.exp (((-(Real.pi * φ) : ℝ) : ℂ) * Complex.I) * σ.Z (v (TriangulatedK0.of E))).im =
+      ‖σ.Z (v (TriangulatedK0.of E))‖ * Real.sin (Real.pi * (ψ - φ)) := by
+  have h : Complex.exp (((-(Real.pi * φ) : ℝ) : ℂ) * Complex.I) *
+      Complex.exp (((Real.pi * ψ : ℝ) : ℂ) * Complex.I) =
+      Complex.exp (((Real.pi * (ψ - φ) : ℝ) : ℂ) * Complex.I) := by
+    rw [← Complex.exp_add]
+    congr 1
+    push_cast
+    ring
+  conv_lhs => rw [σ.Z_eq_norm_mul_exp_of_mem hE, mul_left_comm, h]
+  rw [Complex.im_ofReal_mul, Complex.exp_ofReal_mul_I_im]
+
+/-- The central charge of an object `E` of a slice `P θ`, rotated by `exp (-iπφ)`, has imaginary
+part `|Z(v[E])| · sin (π (θ - φ))`. -/
+theorem im_Z_mul_exp_of_mem {θ : ℝ} (hE : σ.slicing.P θ E) (φ : ℝ) :
+    (σ.Z (v (TriangulatedK0.of E)) * Complex.exp ((-(Real.pi * φ) : ℝ) * Complex.I)).im =
+      ‖σ.Z (v (TriangulatedK0.of E))‖ * Real.sin (Real.pi * (θ - φ)) := by
+  by_cases hE' : IsZero E
+  · simp [TriangulatedK0.of_eq_zero_of_isZero hE']
+  obtain ⟨m, hm, h⟩ := σ.mem_ray θ E hE hE'
+  -- rotating `m · exp (iπθ)` by `exp (-iπφ)` gives `m · exp (iπ(θ - φ))`
+  have hrot : σ.Z (v (TriangulatedK0.of E)) * Complex.exp ((-(Real.pi * φ) : ℝ) * Complex.I) =
+      m * Complex.exp ((Real.pi * (θ - φ) : ℝ) * Complex.I) := by
+    rw [h, mul_assoc, ← Complex.exp_add]
+    push_cast
+    ring_nf
+  rw [hrot, Complex.im_ofReal_mul, Complex.exp_ofReal_mul_I_im, h, norm_mul,
+    Complex.norm_exp_ofReal_mul_I]
+  simp [abs_of_pos hm]
+
+/-- The central charge of an object of the slice `P φ`, rotated by `exp (-iπφ)`, is real. -/
+theorem im_Z_mul_exp_eq_zero_of_mem {φ : ℝ} (hE : σ.slicing.P φ E) :
+    (σ.Z (v (TriangulatedK0.of E)) * Complex.exp ((-(Real.pi * φ) : ℝ) * Complex.I)).im = 0 := by
+  rw [σ.im_Z_mul_exp_of_mem hE φ, sub_self, mul_zero, Real.sin_zero, mul_zero]
+
 /-- The mass of an object `E` for a pre-stability condition `σ`: the sum of the norms
 `|Z(v[Aᵢ])|` of the central charges of the Harder–Narasimhan factors `Aᵢ` of `E`
 (Bridgeland, the paragraph after Lemma 5.2). It is `0` for a zero object, which has no factor. -/
@@ -117,6 +179,15 @@ theorem mass_eq_sum_factor (F : HNFiltration σ.slicing.P E) :
   refine (Fintype.sum_equiv (finCongr hn) _ _ fun i ↦ ?_).symm
   obtain ⟨e⟩ := σ.slicing.nonempty_iso_hnFactor F (i := i) (j := finCongr hn i) (by simp)
   rw [TriangulatedK0.of_congr e]
+
+/-- The central charge of `E`, rotated by `exp (-iπφ)`, has imaginary part the sum of the
+`|Z(v[Aᵢ])| · sin (π (φᵢ - φ))` over the factors `Aᵢ` of phase `φᵢ` of a Harder–Narasimhan
+filtration of `E`. -/
+theorem im_Z_mul_exp_eq_sum (F : HNFiltration σ.slicing.P E) (φ : ℝ) :
+    (σ.Z (v (TriangulatedK0.of E)) * Complex.exp ((-(Real.pi * φ) : ℝ) * Complex.I)).im =
+      ∑ i, ‖σ.Z (v (TriangulatedK0.of (F.factor i)))‖ * Real.sin (Real.pi * (F.phase i - φ)) := by
+  rw [F.map_map_of_eq_sum_factor σ.Z v, Finset.sum_mul, Complex.im_sum]
+  exact Finset.sum_congr rfl fun i _ ↦ σ.im_Z_mul_exp_of_mem (F.mem_factor i) φ
 
 /-- Isomorphic objects have the same mass. -/
 theorem mass_congr (e : E ≅ E') : σ.mass E = σ.mass E' :=
@@ -154,12 +225,20 @@ theorem mass_pos_iff : 0 < σ.mass E ↔ ¬ IsZero E := by
 theorem mass_eq_zero_iff : σ.mass E = 0 ↔ IsZero E := by
   rw [← not_iff_not, ← σ.mass_pos_iff, (σ.mass_nonneg E).lt_iff_ne', ne_eq]
 
+/-- A bound `‖f(v[A])‖ ≤ K |Z(v[A])|` on the objects `A` of the slices, for an additive map `f` from
+`Λ` to a seminormed group, gives `‖f(v[E])‖ ≤ K · σ.mass E` for every object `E`. -/
+theorem norm_map_le_mul_mass {V : Type*} [SeminormedAddCommGroup V] (f : Λ →+ V) {K : ℝ}
+    (h : ∀ {φ : ℝ} {A : C}, σ.slicing.P φ A →
+      ‖f (v (TriangulatedK0.of A))‖ ≤ K * ‖σ.Z (v (TriangulatedK0.of A))‖) (E : C) :
+    ‖f (v (TriangulatedK0.of E))‖ ≤ K * σ.mass E := by
+  let F := σ.slicing.hnFiltration E
+  rw [F.map_map_of_eq_sum_factor f v, σ.mass_eq_sum_factor F, Finset.mul_sum]
+  exact norm_sum_le_of_le _ fun i _ ↦ h (F.mem_factor i)
+
 /-- **The mass bounds the central charge** (Bridgeland, the paragraph after Lemma 5.2):
 `|Z(v[E])| ≤ σ.mass E`. -/
 theorem norm_Z_le_mass (E : C) : ‖σ.Z (v (TriangulatedK0.of E))‖ ≤ σ.mass E := by
-  rw [(σ.slicing.hnFiltration E).map_map_of_eq_sum_factor σ.Z v,
-    σ.mass_eq_sum_factor (σ.slicing.hnFiltration E)]
-  exact norm_sum_le _ _
+  simpa using σ.norm_map_le_mul_mass σ.Z (K := 1) (fun _ ↦ by simp) E
 
 /-- The mass of an object of a slice `σ.slicing.P φ` is the norm of its central charge. -/
 theorem mass_eq_norm_Z_of_mem {φ : ℝ} (hE : σ.slicing.P φ E) :

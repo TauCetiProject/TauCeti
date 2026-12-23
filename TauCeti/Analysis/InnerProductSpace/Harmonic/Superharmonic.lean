@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Harmonic.Basic
 public import Mathlib.MeasureTheory.Measure.Haar.OfBasis
 public import TauCeti.MeasureTheory.Integral.Average.Ball
+public import TauCeti.MeasureTheory.Integral.EReal.Basic
 public import TauCeti.Topology.Semicontinuity.Regularization
 import TauCeti.Analysis.InnerProductSpace.Harmonic.MeanValue.Basic
 import TauCeti.Topology.Instances.EReal
@@ -24,6 +25,10 @@ point rules out entire components of poles.
 
 * `IsSuperharmonicOn.tendsto_ballMean` recovers the function pointwise from its ball means,
   including at poles.
+* `IsSuperharmonicOn.exists_forall_coe_le` and
+  `IsSuperharmonicOn.lowerSemicontinuous_toENNReal_sub`: a superharmonic function is bounded below
+  by a real constant on each compact subset of its domain, and its excess `(s - a)⁺` over a real
+  level is lower semicontinuous on each subset of its domain.
 * `IsSuperharmonicOn.le_of_ae_le` and `IsSuperharmonicOn.eqOn_of_ae_eq`: on an open set, a
   superharmonic function is determined by its almost-everywhere class. It dominates at every
   point each lower semicontinuous function that it dominates almost everywhere, so two
@@ -38,10 +43,12 @@ point rules out entire components of poles.
 * `IsSuperharmonicOn.locallyIntegrableOn` and `IsSuperharmonicOn.ae_ne_top`: on an open set a
   superharmonic function has locally integrable real part and its poles form a null set.
   Consequently its ball means are ordinary Lebesgue averages
-  (`IsSuperharmonicOn.ballMean_eq_setAverage_toReal`), so it satisfies the super-mean-value
-  inequality for those averages (`IsSuperharmonicOn.setAverage_toReal_le`), and its real part
-  satisfies it at almost every point (`IsSuperharmonicOn.ae_setAverage_toReal_le`). Since these
-  averages add, the sum of two superharmonic functions on an open set is superharmonic
+  (`IsSuperharmonicOn.ballMean_eq_setAverage_toReal`) and its extended-real integrals over balls
+  are Lebesgue integrals of its real part
+  (`IsSuperharmonicOn.erealIntegral_ball_eq_setIntegral_toReal`). It satisfies the
+  super-mean-value inequality for those averages (`IsSuperharmonicOn.setAverage_toReal_le`), and
+  its real part satisfies it at almost every point (`IsSuperharmonicOn.ae_setAverage_toReal_le`).
+  Since these averages add, the sum of two superharmonic functions on an open set is superharmonic
   (`IsSuperharmonicOn.add`).
 * `IsSuperharmonicOn.mono`: superharmonicity on an open set passes to every open subset, because
   the poles are too few to fill a connected component of the subset.
@@ -145,6 +152,23 @@ theorem IsSuperharmonicOn.eventually_ballMean_le (hs : IsSuperharmonicOn s Ω μ
   filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds (eventually_closedBall_subset hx)]
     with r hr hsub
   exact hs.ballMean_le hr hsub
+
+/-- On a compact subset of its domain, a superharmonic function has a real lower bound. -/
+theorem IsSuperharmonicOn.exists_forall_coe_le (hs : IsSuperharmonicOn s Ω μ) {K : Set E}
+    (hK : IsCompact K) (hKΩ : K ⊆ Ω) : ∃ a : ℝ, ∀ z ∈ K, (a : EReal) ≤ s z :=
+  (hs.lowerSemicontinuousOn.mono hKΩ).exists_forall_coe_le hK fun z hz ↦ hs.ne_bot z (hKΩ hz)
+
+/-- On a subset of its domain, the excess `(s - a)⁺` of a superharmonic function over a real
+level is lower semicontinuous. -/
+theorem IsSuperharmonicOn.lowerSemicontinuous_toENNReal_sub (hs : IsSuperharmonicOn s Ω μ)
+    {K : Set E} (hKΩ : K ⊆ Ω) (a : ℝ) : LowerSemicontinuous fun z : K ↦ (s z - a).toENNReal := by
+  have hsub : LowerSemicontinuous fun z : K ↦ s z - a := by
+    simp only [sub_eq_add_neg, ← EReal.coe_neg]
+    exact (lowerSemicontinuous_restrict_iff.2 (hs.lowerSemicontinuousOn.mono hKΩ)).add'
+      lowerSemicontinuous_const
+      fun _ ↦ EReal.continuousAt_add (.inr (EReal.coe_ne_bot _)) (.inr (EReal.coe_ne_top _))
+  exact EReal.continuous_toENNReal.comp_lowerSemicontinuous hsub
+    fun _ _ h ↦ EReal.toENNReal_le_toENNReal h
 
 variable [ProperSpace E] [IsFiniteMeasureOnCompacts μ]
 
@@ -421,6 +445,22 @@ theorem IsSuperharmonicOn.ballMean_eq_setAverage_toReal (hs : IsSuperharmonicOn 
   exact (hs.lowerSemicontinuousOn.mono hsub).ballMean_eq_setAverage_toReal
     (fun y hy ↦ hs.ne_bot y (hsub hy))
     (ne_top_of_le_ne_top (EReal.coe_ne_top _) (ballMean_le_setAverage_toReal hint hae))
+
+/-- On every closed ball in an open domain, the extended-real integral of a superharmonic function
+over the open ball is the Lebesgue integral of its real part. In particular it is finite. -/
+theorem IsSuperharmonicOn.erealIntegral_ball_eq_setIntegral_toReal
+    (hs : IsSuperharmonicOn s Ω μ) (hΩ : IsOpen Ω) (hsub : closedBall x r ⊆ Ω) :
+    erealIntegral (μ.restrict (ball x r)) s = ((∫ y in ball x r, (s y).toReal ∂μ : ℝ) : EReal) := by
+  have hint : IntegrableOn (fun y ↦ (s y).toReal) (ball x r) μ :=
+    ((hs.locallyIntegrableOn hΩ).integrableOn_compact_subset hsub
+      (isCompact_closedBall x r)).mono_set ball_subset_closedBall
+  -- On the ball, `s` is never `⊥` and almost everywhere not `⊤`, so it is the coercion of its
+  -- real part almost everywhere.
+  have hae : s =ᵐ[μ.restrict (ball x r)] fun y ↦ ((s y).toReal : EReal) := by
+    filter_upwards [ae_restrict_of_ae_restrict_of_subset (ball_subset_closedBall.trans hsub)
+      (hs.ae_ne_top hΩ), ae_restrict_mem measurableSet_ball] with y hy hyB
+    exact (EReal.coe_toReal hy (hs.ne_bot y (hsub (ball_subset_closedBall hyB)))).symm
+  rw [erealIntegral_congr_ae hae, erealIntegral_coe hint]
 
 /-- **Super-mean-value inequality for Lebesgue averages.** A superharmonic function on an open
 set dominates the average of its real part over every open ball `ball x r` whose closed ball

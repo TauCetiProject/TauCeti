@@ -31,6 +31,10 @@ A product over the `n + 1`-element subsets of `insert a s`, with `a ∉ s`, spli
 product over the `n + 1`-element subsets of `s` and the product over the sets `insert a t` with `t`
 an `n`-element subset of `s`. This is the inductive step for elementary symmetric sums.
 
+A pair of an `n`-element subset `t` of `s` and an element `a ∈ s \ t` is the same as a pair of an
+`n + 1`-element subset `u` of `s` and an element `a ∈ u`, with `t = u.erase a`. This reindexes a
+double product or sum over such pairs.
+
 For a family commuting pairwise only on `s`, a sum of noncommutative products over the
 `n`-element subsets of `u ⊆ s` can be rewritten with the family extended by zero outside `s`,
 which commutes pairwise everywhere.
@@ -57,6 +61,9 @@ Over a commutative ring without zero divisors in which `2 ≠ 0`, the sign chara
   multiplication in place of integer scalars, `Finset.sum_powerset_insert_neg_one_pow_mul`.
 * `Finset.prod_powersetCard_prod`, `Finset.sum_powersetCard_sum`: double counting, each element
   lying in `(#s - 1).choose (n - 1)` of the `n`-element subsets.
+* `Finset.prod_powersetCard_prod_sdiff`, `Finset.sum_powersetCard_sum_sdiff`: reindexing the pairs
+  of an `n`-element subset `t` and an element of `s \ t` by the `n + 1`-element subsets and their
+  elements.
 * `Finset.sum_noncommProd_powersetCard_eq_indicator`: sums of noncommutative products over
   `n`-element subsets, rewritten with the family extended by zero.
 * `Finset.sum_noncommProd_powersetCard_succ_insert`: the recursion for the sum of the products
@@ -206,6 +213,27 @@ theorem prod_powersetCard_prod {n : ℕ} (hn : 0 < n) (s : Finset α) (f : α �
   · intro t i
     simp only [mem_filter, mem_powersetCard, singleton_subset_iff]
     exact ⟨fun h ↦ ⟨h, h.1.1 h.2⟩, fun h ↦ h.1⟩
+
+/-- A product over the `n`-element subsets `t` of `s` and the elements `a ∈ s \ t` is the product
+over the `n + 1`-element subsets `u` of `s` and the elements `a ∈ u`, with `t = u.erase a`. -/
+@[to_additive /-- A sum over the `n`-element subsets `t` of `s` and the elements `a ∈ s \ t` is the
+sum over the `n + 1`-element subsets `u` of `s` and the elements `a ∈ u`, with
+`t = u.erase a`. -/]
+theorem prod_powersetCard_prod_sdiff [DecidableEq α] (s : Finset α) (n : ℕ)
+    (f : α → Finset α → β) :
+    ∏ t ∈ s.powersetCard n, ∏ a ∈ s \ t, f a t =
+      ∏ u ∈ s.powersetCard (n + 1), ∏ a ∈ u, f a (u.erase a) := by
+  rw [prod_sigma', prod_sigma']
+  refine prod_nbij' (fun p ↦ ⟨insert p.2 p.1, p.2⟩) (fun p ↦ ⟨p.1.erase p.2, p.2⟩)
+      ?_ ?_ ?_ ?_ ?_ <;>
+    rintro ⟨t, a⟩ h <;> simp only [mem_sigma, mem_powersetCard, mem_sdiff] at h ⊢
+  · exact ⟨⟨insert_subset h.2.1 h.1.1, by rw [card_insert_of_notMem h.2.2, h.1.2]⟩,
+      mem_insert_self _ _⟩
+  · exact ⟨⟨(erase_subset _ _).trans h.1.1, by
+      rw [card_erase_of_mem h.2, h.1.2, Nat.add_sub_cancel]⟩, h.1.1 h.2, notMem_erase _ _⟩
+  · rw [erase_insert h.2.2]
+  · rw [insert_erase h.2]
+  · rw [erase_insert h.2.2]
 
 /-- For `u ⊆ s` and a family commuting pairwise on `s`, the sum of the products over the
 `n`-element subsets of `u` is the corresponding sum for the family extended by zero outside `s`. -/

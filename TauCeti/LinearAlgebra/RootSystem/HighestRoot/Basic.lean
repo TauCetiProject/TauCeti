@@ -9,7 +9,9 @@ public import Mathlib.LinearAlgebra.RootSystem.RootPositive
 public import TauCeti.LinearAlgebra.RootSystem.Positive
 import Mathlib.LinearAlgebra.RootSystem.CartanMatrix
 import Mathlib.LinearAlgebra.RootSystem.Finite.CanonicalBilinear
+import TauCeti.LinearAlgebra.RootSystem.Flip
 import TauCeti.LinearAlgebra.RootSystem.IsValuedIn
+import TauCeti.LinearAlgebra.RootSystem.Reduced
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Orbit.Basic
 
 /-!
@@ -63,6 +65,8 @@ root system is reduced and irreducible, and in particular show it does not depen
 * `RootPairing.Base.mul_coroot'_le_mul_coroot'_highestRoot`: for weights `d` with `d_β β^∨ = ψ(β)`
   for a linear map `ψ`, `d_θ ⟨y, θ^∨⟩` is the largest of the `d_β ⟨y, β^∨⟩` at a weight `y` where
   the simple coroots are nonnegative.
+* `RootPairing.Base.coroot'_le_coroot'_highestRoot`: at such a weight, `θ^∨` dominates every simple
+  coroot.
 
 Two general facts about a positive root `α` to which no simple root can be added lie behind
 these: such a root is dominant
@@ -174,13 +178,28 @@ theorem pairingIn_nonneg_of_forall_root_add_root_notMem {i : ι} (hi : b.IsPos i
     ((TauCeti.mem_posRoots P b k).mpr (b.isPos_of_mem_support hk))
     ((TauCeti.mem_posRoots P b _).mpr (hik ▸ hi))
 
-/-- **In an irreducible root system, a positive root to which no simple root can be added has
-every coefficient positive**: it is a combination of the simple roots with positive natural
-coefficients. -/
-theorem exists_root_eq_sum_nat_of_forall_root_add_root_notMem [P.IsReduced] [P.IsIrreducible]
-    {i : ι} (hi : b.IsPos i) (h : ∀ k ∈ b.support, P.root i + P.root k ∉ range P.root) :
+/-- **In an irreducible root system, a dominant root has every coefficient positive**: a root
+pairing nonnegatively with every simple coroot is a combination of the simple roots with positive
+natural coefficients. -/
+theorem exists_root_eq_sum_nat_of_pairingIn_nonneg [P.IsReduced] [P.IsIrreducible] {i : ι}
+    (h : ∀ k ∈ b.support, 0 ≤ P.pairingIn ℤ i k) :
     ∃ f : ι → ℕ, (∀ k ∈ b.support, 0 < f k) ∧ P.root i = ∑ k ∈ b.support, f k • P.root k := by
   classical
+  -- A dominant root is positive: were `-α` positive, `⟨-α, α^∨⟩ = -2` would be a natural
+  -- combination of the `⟨αₖ, α^∨⟩`, which are nonnegative since the `⟨α, αₖ^∨⟩` are.
+  have hi : b.IsPos i := by
+    by_contra hi
+    let := P.indexNeg
+    obtain ⟨g, -, hg⟩ := TauCeti.exists_root_eq_sum_nat_of_mem_posRoots P b
+      ((TauCeti.mem_posRoots P b _).mpr ((IsPos.neg_iff_not b i).mpr hi))
+    have hgz : P.root (-i) = ∑ k ∈ b.support, (g k : ℤ) • P.root k := by simpa using hg
+    have h2 := pairingIn_eq_sum_of_root_eq_sum hgz i
+    have hneg : P.pairingIn ℤ (-i) i = -2 := by
+      rw [indexNeg_neg, pairingIn_reflectionPerm_self_left, pairingIn_same]
+    have hnn : 0 ≤ ∑ k ∈ b.support, (g k : ℤ) * P.pairingIn ℤ k i :=
+      Finset.sum_nonneg fun k hk ↦ mul_nonneg (by positivity)
+        (not_lt.mp fun hlt ↦ (h k hk).not_gt ((P.pairingIn_lt_zero_iff ℤ).mp hlt))
+    omega
   obtain ⟨f, -, hf⟩ :=
     TauCeti.exists_root_eq_sum_nat_of_mem_posRoots P b ((TauCeti.mem_posRoots P b _).mpr hi)
   refine ⟨f, fun k hk ↦ ?_, hf⟩
@@ -191,7 +210,7 @@ theorem exists_root_eq_sum_nat_of_forall_root_add_root_notMem [P.IsReduced] [P.I
   have hfz : P.root i = ∑ k ∈ b.support, (f k : ℤ) • P.root k := by simpa using hf
   -- Positivity spreads along the edges of the Dynkin diagram, which is connected: if the
   -- coefficient of `αₘ` vanished while that of a neighbour `αₗ` did not, the root would pair
-  -- negatively with `αₘ^∨`, against `pairingIn_nonneg_of_forall_root_add_root_notMem`.
+  -- negatively with `αₘ^∨`, against dominance.
   refine b.induction_on_cartanMatrix (fun k : b.support ↦ 0 < f k) (i := ⟨k₀, hk₀⟩)
     (j := ⟨k, hk⟩) hpos ?_
   rintro ⟨l, hl⟩ ⟨m, hm⟩ (hfl : 0 < f l) hlm
@@ -212,7 +231,16 @@ theorem exists_root_eq_sum_nat_of_forall_root_add_root_notMem [P.IsReduced] [P.I
     rcases eq_or_ne k m with rfl | hkm
     · simp [hfm]
     · exact mul_nonpos_of_nonneg_of_nonpos (by positivity) (b.pairingIn_le_zero_of_ne hkm hk hm)
-  exact (pairingIn_nonneg_of_forall_root_add_root_notMem b hi h hm).not_gt hsum
+  exact (h m hm).not_gt hsum
+
+/-- **In an irreducible root system, a positive root to which no simple root can be added has
+every coefficient positive**: it is a combination of the simple roots with positive natural
+coefficients. -/
+theorem exists_root_eq_sum_nat_of_forall_root_add_root_notMem [P.IsReduced] [P.IsIrreducible]
+    {i : ι} (hi : b.IsPos i) (h : ∀ k ∈ b.support, P.root i + P.root k ∉ range P.root) :
+    ∃ f : ι → ℕ, (∀ k ∈ b.support, 0 < f k) ∧ P.root i = ∑ k ∈ b.support, f k • P.root k :=
+  b.exists_root_eq_sum_nat_of_pairingIn_nonneg fun _ hk ↦
+    b.pairingIn_nonneg_of_forall_root_add_root_notMem hi h hk
 
 variable [Nonempty ι]
 
@@ -373,6 +401,28 @@ theorem mul_coroot'_le_mul_coroot'_highestRoot [PartialOrder R] [IsOrderedRing R
     rw [map_nsmul, hg]
     exact nsmul_nonneg (mul_nonneg (hd i hi) (hy i hi)) _
   rwa [map_sub, hg, hg, sub_nonneg] at hnn
+
+variable {b} in
+/-- **The coroot of the highest root dominates the simple coroots** at a weight where every simple
+coroot is nonnegative: `θ^∨` is a dominant root of the flipped pairing, so every simple coroot
+occurs in it with a positive coefficient. -/
+theorem coroot'_le_coroot'_highestRoot [Preorder R] [IsOrderedAddMonoid R] {y : M}
+    (hy : ∀ i ∈ b.support, 0 ≤ P.coroot' i y) {k : ι} (hk : k ∈ b.support) :
+    P.coroot' k y ≤ P.coroot' b.highestRoot y := by
+  have := P.flip_isReduced
+  obtain ⟨f, hf, hθ⟩ := b.flip.exists_root_eq_sum_nat_of_pairingIn_nonneg fun j hj ↦ by
+    rw [pairingIn_flip]
+    exact b.pairingIn_highestRoot_right_nonneg
+      (b.isPos_of_mem_support (by rwa [flip_support] at hj))
+  simp only [flip_root, flip_support] at hf hθ
+  calc P.coroot' k y = 1 • P.coroot' k y := (one_nsmul _).symm
+    _ ≤ f k • P.coroot' k y := nsmul_le_nsmul_left (hy k hk) (hf k hk)
+    _ ≤ ∑ j ∈ b.support, f j • P.coroot' j y :=
+      Finset.single_le_sum (fun j hj ↦ nsmul_nonneg (hy j hj) _) hk
+    _ = P.coroot' b.highestRoot y := by
+      simp only [coroot', LinearMap.flip_apply]
+      rw [hθ, map_sum]
+      simp only [map_nsmul]
 
 /-- **The highest root is long**: for every root-positive form, no root is longer than the
 highest root. -/
