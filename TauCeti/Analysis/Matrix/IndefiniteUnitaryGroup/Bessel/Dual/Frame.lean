@@ -423,12 +423,15 @@ theorem lintegral_frame_mul_add_mul_eq_lintegral_besselDualFrameOfGram (k : κ)
     (P := 1) (by simp) hZ]
   simp only [Matrix.one_mul, det_one, eNorm_one, one_pow, one_mul, ← Matrix.mul_assoc,
     ← Matrix.add_mul]
+  have hscal : ‖Z.det‖ₑ ^ (2 * Fintype.card (Fin r ⊕ κ)) * ‖Z⁻¹.det‖ₑ ^ (2 * (r + 1)) =
+      ‖Z.det‖ₑ ^ (2 * (Fintype.card κ - 1)) := by
+    rw [hexp, pow_add, mul_assoc, ← mul_pow, hdet, one_pow, mul_one]
   rw [lintegral_frame_add_mul_eq_lintegral_besselDualFrameOfGram k μ (K := fun y ↦ K (y * Z))
     (hK.comp (Continuous.measurable (by fun_prop))), ← lintegral_indicator hS₁,
     lintegral_eq_enorm_det_pow_mul_lintegral_comp_selfAdjointConjugate_conjTranspose _ hZ',
-    ← lintegral_indicator (hS _), hexp, pow_add, mul_left_comm (2 ^ r)⁻¹, mul_assoc,
-    ← mul_assoc (‖Z.det‖ₑ ^ (2 * (r + 1))), ← mul_pow, hdet, one_pow, one_mul]
+    ← lintegral_indicator (hS _), ← hscal]
   simp only [indicator_apply, mem_ofPred_eq, coe_selfAdjointConjugate_apply,
       conjTranspose_conjTranspose]
+  ring
 
 end TauCeti

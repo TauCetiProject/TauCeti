@@ -110,19 +110,10 @@ private theorem isLeFiberMeasure_dual :
       ((((2 : ℝ≥0∞) ^ ϱ)⁻¹ • besselU0Volume ϱ κ 1).map
         fun u : besselU0 ϱ (middleGram (κ := κ) (1 : ℂ)) ↦ mat(u.val) * 𝔼*) := by
   have hJ : (J).IsHermitian := isHermitian_splitGram_middleGram_one
-  have hE : (J * 𝔼)ᴴ * (J * 𝔼) = 1 := by
-    rw [conjTranspose_mul, hJ.eq, Matrix.mul_assoc, ← Matrix.mul_assoc J,
-      splitGram_middleGram_one_mul_self, Matrix.one_mul]
-    ext i j
-    induction i using Fin.lastCases <;> induction j using Fin.lastCases <;>
-      simp [Matrix.mul_apply, Matrix.one_apply, Fin.castSucc_ne_last,
-        (Fin.castSucc_ne_last _).symm, eq_comm]
-  have hF : Fᴴ * F = 1 := by
-    ext (i | i) (j | j) <;> simp [Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply]
-  have hEF : (J * 𝔼)ᴴ * F = 0 := by
-    rw [conjTranspose_mul, hJ.eq]
-    ext i (j | j) <;> induction i using Fin.lastCases <;>
-      simp [Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply]
+  have hE := conjTranspose_mul_self_splitGram_mul_besselFrameMatrix (ϱ := ϱ) (κ := κ) (R := ℂ)
+  have hF := conjTranspose_mul_self_submatrix_one_besselComplement (ϱ := ϱ) (κ := κ) (R := ℂ)
+  have hEF := conjTranspose_splitGram_mul_besselFrameMatrix_mul_besselComplement (ϱ := ϱ)
+    (κ := κ) (R := ℂ)
   have hcols (p : Matrix (Fin ϱ) (Fin ϱ) ℂ × Matrix κ (Fin ϱ) ℂ) :
       besselDualCols p.1 p.2 = J * 𝔼 * ((J * 𝔼)ᴴ * 𝔼*) + F * fromRows p.1 p.2 := by
     rw [conjTranspose_mul, hJ.eq]

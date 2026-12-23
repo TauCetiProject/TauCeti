@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.Dual.Frame
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Basic
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose
+import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.FramePerp
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.GramSection.Isometry
 public import TauCeti.Analysis.Matrix.Hermitian.Gram
 public import TauCeti.MeasureTheory.Measure.FiberMeasure
@@ -39,6 +41,7 @@ without computing the fibre measure.
 ## Main results
 
 * `TauCeti.besselGramSectionMeasure`: the law of `u ι(h) γ_Z`.
+* `TauCeti.lintegral_besselGramSectionMeasure`: integration against it.
 * `TauCeti.isLeFiberMeasure_besselGramSectionMeasure`: its image under `g ↦ g E` lies below the
   fibre measure of the Gram map over the Gram matrix of `E`.
 
@@ -80,48 +83,51 @@ tuples. -/
 private theorem measurePreserving_frame_mul_add_mul :
     MeasurePreserving fun p : M × Matrix (Fin r ⊕ κ) (Fin (r + 1)) ℂ ↦
       (J).submatrix id besselFrame * p.1 + F * p.2 := by
-  refine measurePreserving_mul_add_mul ?_ ?_ ?_ ?_
-  · ext i j
-    induction i using Fin.lastCases <;> induction j using Fin.lastCases <;>
-      simp [Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply, castSucc_ne_last,
-        (castSucc_ne_last _).symm, eq_comm]
-  · ext (i | i) (j | j) <;> simp [Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply]
-  · ext i (j | j) <;> induction i using Fin.lastCases <;>
-      simp [Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply]
-  · simp only [Fintype.card_sum, Fintype.card_fin, Fintype.card_unit]
-    lia
+  have h : (J).submatrix id besselFrame = J * besselFrameMatrix := by
+    rw [besselFrameMatrix_eq_submatrix, Matrix.mul_submatrix_one]
+    rfl
+  rw [h]
+  refine measurePreserving_mul_add_mul conjTranspose_mul_self_splitGram_mul_besselFrameMatrix
+    conjTranspose_mul_self_submatrix_one_besselComplement
+    conjTranspose_splitGram_mul_besselFrameMatrix_mul_besselComplement ?_
+  simp only [Fintype.card_sum, Fintype.card_fin, Fintype.card_unit]
+  lia
 
-/-- For invertible `Z` with last row `a` of `Z⁻¹`, `Z⁻¹ᴴ diag(0, …, 0, -1) Z⁻¹ = -āᵀ a`. -/
-private theorem conjTranspose_inv_mul_single_mul_inv (Z : M) :
-    Z⁻¹ᴴ * single (last r) (last r) (-1) * Z⁻¹ =
-      -vecMulVec (star (Z⁻¹ (last r))) (Z⁻¹ (last r)) := by
-  ext i j
-  simp [Matrix.mul_apply, vecMulVec_apply, single_apply, ite_and]
-
-omit [Fintype κ] in
-/-- The frame `γ_Z E` is the dual frame of the congruence by `Z⁻¹` of the Gram matrix of `E`,
-multiplied by `Z`. -/
-private theorem besselDualFrameOfGram_mul_eq_besselGramFrame (k : κ) (Z : M) :
-    besselDualFrameOfGram k (Z⁻¹ᴴ * single (last r) (last r) (-1) * Z⁻¹)
-      (√(1 + ((Z⁻¹ᴴ * single (last r) (last r) (-1) * Z⁻¹ : M) (last r) (last r)).re) : ℂ) * Z =
-        besselGramFrame k Z := by
-  have h : ((-vecMulVec (star (Z⁻¹ (last r))) (Z⁻¹ (last r))) (last r) (last r)).re =
-      -‖Z⁻¹ (last r) (last r)‖ ^ 2 := by
-    simp [vecMulVec_apply, Complex.conj_mul', ← Complex.ofReal_pow]
-  rw [conjTranspose_inv_mul_single_mul_inv, h, ← sub_eq_add_neg, besselGramFrame_def,
-    besselNormalizedFrame_def]
+/-- The congruence `T' = Z⁻¹ᴴ T Z⁻¹` of `T` by `Z⁻¹`. -/
+private noncomputable def congrGram (T : selfAdjoint.submodule ℝ M) (Z : M) : M :=
+  Z⁻¹ᴴ * (T : M) * Z⁻¹
 
 /-- The Gram matrix of the Bessel frame is `diag(0, …, 0, -1)`. -/
 private theorem coe_gram_besselFrame :
     ((gramJ E : selfAdjoint.submodule ℝ M) : M) = single (last r) (last r) (-1) := by
-  rw [IsHermitian.coe_gram]
-  ext i j
-  induction i using Fin.lastCases <;> induction j using Fin.lastCases <;>
-    simp [Matrix.mul_apply, Matrix.one_apply, (castSucc_ne_last _).symm]
+  rw [IsHermitian.coe_gram, besselFrame_selfGram]
 
-/-- The square norm `T'_{rr}` part of the congruence by `Z⁻¹`. -/
-private noncomputable def congrGram (T : selfAdjoint.submodule ℝ M) (Z : M) : M :=
-  Z⁻¹ᴴ * (T : M) * Z⁻¹
+/-- The congruence by `Z⁻¹` of the Gram matrix of the Bessel frame is `-āᵀ a`, for the last row
+`a` of `Z⁻¹`. -/
+private theorem congrGram_gram_besselFrame (Z : M) :
+    congrGram (gramJ E) Z = -vecMulVec (star (Z⁻¹ (last r))) (Z⁻¹ (last r)) := by
+  rw [congrGram, coe_gram_besselFrame, conjTranspose_mul_single_mul]
+  ext i j
+  simp [vecMulVec_apply]
+
+/-- At the Gram matrix of the Bessel frame, `1 + T'_{rr} = 1 - ‖(Z⁻¹)_{rr}‖²`. -/
+private theorem one_add_re_congrGram_gram_besselFrame (Z : M) :
+    1 + (congrGram (gramJ E) Z (last r) (last r)).re = 1 - ‖Z⁻¹ (last r) (last r)‖ ^ 2 := by
+  rw [congrGram_gram_besselFrame]
+  simp [vecMulVec_apply, Complex.conj_mul', ← Complex.ofReal_pow, sub_eq_add_neg]
+
+/-- On the open cell, `1 - ‖(Z⁻¹)_{rr}‖² > 0`. -/
+private theorem one_sub_norm_inv_last_sq_pos {Z : M} (hZ : Z ∈ besselOpenCell ℂ r) :
+    0 < 1 - ‖Z⁻¹ (last r) (last r)‖ ^ 2 :=
+  sub_pos.2 (pow_lt_one₀ (norm_nonneg _) (mem_besselOpenCell_iff.1 hZ).2 two_ne_zero)
+
+/-- The frame `γ_Z E` is the dual frame of the congruence by `Z⁻¹` of the Gram matrix of `E`,
+multiplied by `Z`. -/
+private theorem besselDualFrameOfGram_mul_eq_besselGramFrame (k : κ) (Z : M) :
+    besselDualFrameOfGram k (congrGram (gramJ E) Z)
+      (√(1 + (congrGram (gramJ E) Z (last r) (last r)).re) : ℂ) * Z = besselGramFrame k Z := by
+  rw [one_add_re_congrGram_gram_besselFrame, congrGram_gram_besselFrame, besselGramFrame_def,
+    besselNormalizedFrame_def]
 
 variable (κ) in
 omit [DecidableEq κ] in
@@ -140,22 +146,19 @@ private theorem coordDensity_gram_besselFrame {Z : M}
       ENNReal.ofReal (π ^ Fintype.card κ * gramDisc 1 Z ^ (Fintype.card κ - 1) /
         (Fintype.card κ - 1)! / 2 ^ r) := by
   have hdet : Z.det ≠ 0 := ((isUnit_iff_isUnit_det Z).1 (mem_besselOpenCell_iff.1 hZ).1).ne_zero
-  have hg := gramDisc_eq_norm_det_sq_mul Z 1 hdet
-  have hc : 1 + (congrGram (gramJ E) Z (last r) (last r)).re =
-      1 - ‖Z⁻¹ (last r) (last r)‖ ^ 2 := by
-    rw [congrGram, coe_gram_besselFrame, conjTranspose_inv_mul_single_mul_inv]
-    simp [vecMulVec_apply, Complex.conj_mul', ← Complex.ofReal_pow, sub_eq_add_neg]
-  have hpos : 0 < 1 - ‖Z⁻¹ (last r) (last r)‖ ^ 2 :=
-    sub_pos.2 (pow_lt_one₀ (norm_nonneg _) (mem_besselOpenCell_iff.1 hZ).2 two_ne_zero)
-  rw [coordDensity, hc, indicator_of_mem (by exact hpos), ← ofReal_norm, ← ENNReal.ofReal_pow
-    (norm_nonneg _), show ((2 : ℝ≥0∞) ^ r)⁻¹ = ENNReal.ofReal (2 ^ r)⁻¹ by
-      rw [ENNReal.ofReal_inv_of_pos (by positivity), ENNReal.ofReal_pow zero_le_two,
-        ENNReal.ofReal_ofNat], ← ENNReal.ofReal_mul (by positivity),
-    ← ENNReal.ofReal_mul (by positivity), hg, one_pow, one_mul, mul_pow, ← pow_mul]
-  congr 1
-  ring
+  have hpos := one_sub_norm_inv_last_sq_pos hZ
+  have hreal : π ^ Fintype.card κ * gramDisc 1 Z ^ (Fintype.card κ - 1) /
+      (Fintype.card κ - 1)! / 2 ^ r = ‖Z.det‖ ^ (2 * (Fintype.card κ - 1)) * (2 ^ r)⁻¹ *
+        (π ^ Fintype.card κ * (1 - ‖Z⁻¹ (last r) (last r)‖ ^ 2) ^ (Fintype.card κ - 1) /
+          (Fintype.card κ - 1)!) := by
+    rw [gramDisc_eq_norm_det_sq_mul Z 1 hdet, one_pow, one_mul, mul_pow, ← pow_mul]
+    ring
+  rw [coordDensity, one_add_re_congrGram_gram_besselFrame, indicator_of_mem (by exact hpos), hreal,
+    ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul (by positivity)]
+  simp [ENNReal.ofReal_pow, ofReal_norm, ENNReal.ofReal_inv_of_pos]
 
-/-- The tuple `u h y(T') Z` with the Gram matrix `T`, where `T' = Z⁻¹ᴴ T Z⁻¹`. -/
+/-- The tuple `u h y(T') Z`, where `T' = Z⁻¹ᴴ T Z⁻¹`; it has the Gram matrix `T` when `Z` is
+invertible and `1 + T'_{rr} > 0` (`gram_coordTuple`). -/
 private noncomputable def coordTuple (k : κ) (T : selfAdjoint.submodule ℝ M)
     (p : ℙ) :
     Matrix (BesselIndex r κ) (Fin (r + 1)) ℂ :=
@@ -194,8 +197,8 @@ private theorem coordTuple_gram_besselFrame (k : κ)
     (hp : p.1 ∈ besselOpenCell ℂ r) :
     coordTuple k (gramJ E) p =
       mat(p.2.1.val * splitInclusion r 1 p.2.2 * besselGramSection k p.1) * E := by
-  rw [coordTuple, congrGram, coe_gram_besselFrame, Matrix.mul_assoc,
-    besselDualFrameOfGram_mul_eq_besselGramFrame, Subgroup.coe_mul _ _ (besselGramSection k p.1),
+  rw [coordTuple, Matrix.mul_assoc, besselDualFrameOfGram_mul_eq_besselGramFrame,
+    Subgroup.coe_mul _ _ (besselGramSection k p.1),
     Units.val_mul, coe_besselGramSection k hp, Matrix.mul_assoc,
     besselGramSectionMatrix_mul_frame k hp]
 
@@ -214,10 +217,8 @@ private theorem continuousAt_coordDensity {Z : M}
     simp only [congrGram]
     fun_prop
   have hpos : 0 < 1 + (congrGram (gramJ E) Z (last r) (last r)).re := by
-    rw [congrGram, coe_gram_besselFrame, conjTranspose_inv_mul_single_mul_inv]
-    have h : ‖Z⁻¹ (last r) (last r)‖ ^ 2 < 1 :=
-      pow_lt_one₀ (norm_nonneg _) (mem_besselOpenCell_iff.1 hZ).2 two_ne_zero
-    simpa [vecMulVec_apply, Complex.conj_mul', ← Complex.ofReal_pow] using h
+    rw [one_add_re_congrGram_gram_besselFrame]
+    exact one_sub_norm_inv_last_sq_pos hZ
   have h : ContinuousAt (fun T : selfAdjoint.submodule ℝ M ↦ {t : ℝ | 0 < t}.indicator (fun t ↦
       ENNReal.ofReal (π ^ Fintype.card κ * t ^ (Fintype.card κ - 1) / (Fintype.card κ - 1)!))
         (1 + (congrGram T Z (last r) (last r)).re)) (gramJ E) := by
@@ -287,7 +288,7 @@ private theorem measurable_coordDensity_mul_coordTuple (k : κ)
 
 -- Keeps definitional checks from unfolding the finite sums.
 seal Finset.sum in
-/-- For `Z` in the open cell, `(T, u, h)` are coordinates on the tuples `J E Z + F p`. -/
+/-- For invertible `Z`, `(T, u, h)` are coordinates on the tuples `J E Z + F p`. -/
 private theorem lintegral_coordDensity_mul_coordTuple_eq (k : κ) (μ : Measure (unitaryGroup κ ℂ))
     [IsProbabilityMeasure μ] [μ.IsMulRightInvariant]
     {K : Matrix (BesselIndex r κ) (Fin (r + 1)) ℂ → ℝ≥0∞} (hK : Measurable K) {Z : M}
@@ -370,6 +371,33 @@ instance (k : κ) (μ : Measure (unitaryGroup κ ℂ)) [SFinite μ] :
     SFinite (besselGramSectionMeasure (r := r) k μ) := by
   rw [besselGramSectionMeasure_def]
   infer_instance
+
+-- Keeps definitional checks from unfolding the finite sums.
+seal Finset.sum in
+/-- Integration against `TauCeti.besselGramSectionMeasure`: the integral over `Z` in the open cell,
+with the density `2^(-r) π^m g(Z)^(m-1) / (m-1)!`, of the integral over `(u, h)` of
+`f(u ι(h) γ_Z)`. -/
+theorem lintegral_besselGramSectionMeasure (k : κ) (μ : Measure (unitaryGroup κ ℂ)) [SFinite μ]
+    {f : unitaryGroupOf J → ℝ≥0∞} (hf : Measurable f) :
+    ∫⁻ g, f g ∂besselGramSectionMeasure k μ =
+      ∫⁻ Z in besselOpenCell ℂ r, ENNReal.ofReal (π ^ Fintype.card κ *
+        gramDisc 1 Z ^ (Fintype.card κ - 1) / (Fintype.card κ - 1)! / 2 ^ r) *
+        ∫⁻ q : ℚ₀, f (q.1.val * splitInclusion r 1 q.2 * besselGramSection k Z)
+          ∂(besselU0Volume r κ 1).prod μ := by
+  have hsec : Measurable fun p : M × ℚ₀ ↦
+      p.2.1.val * splitInclusion r 1 p.2.2 * besselGramSection k p.1 :=
+    (Continuous.measurable (by fun_prop)).mul ((measurable_besselGramSection k).comp measurable_fst)
+  have hdens : Measurable fun p : M × ℚ₀ ↦ ENNReal.ofReal (π ^ Fintype.card κ *
+      gramDisc 1 p.1 ^ (Fintype.card κ - 1) / (Fintype.card κ - 1)! / 2 ^ r) :=
+    (Continuous.measurable (by simp only [gramDisc_def]; fun_prop)).ennreal_ofReal
+  have hcomp : Measurable fun p : M × ℚ₀ ↦
+      f (p.2.1.val * splitInclusion r 1 p.2.2 * besselGramSection k p.1) := hf.comp hsec
+  rw [besselGramSectionMeasure_def, lintegral_map hf hsec,
+    lintegral_withDensity_eq_lintegral_mul _ hdens hcomp,
+    lintegral_prod _ (hdens.mul hcomp).aemeasurable]
+  refine lintegral_congr fun Z ↦ ?_
+  simp only [Pi.mul_apply]
+  exact lintegral_const_mul _ (hcomp.comp measurable_prodMk_left)
 
 -- Keeps definitional checks from unfolding the finite sums.
 seal Finset.sum in

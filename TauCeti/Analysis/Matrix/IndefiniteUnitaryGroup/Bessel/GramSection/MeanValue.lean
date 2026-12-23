@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.System
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.Inclusion
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Haar.TotalMass
+import TauCeti.MeasureTheory.Measure.Haar.Unique
 
 /-!
 # The mean value inequality over the Gram matrix of two frames
@@ -75,7 +76,7 @@ on `U(κ)` and measurable `f ≥ 0` on `U(J)`, the integral over the open cell o
 measure, `m = |κ|`. -/
 theorem lintegral_besselGramSection_le {N : ℕ} (e : BesselIndex ϱ κ ≃ Fin N) (k : κ)
     (μ : Measure (unitaryGroup κ ℂ)) [IsProbabilityMeasure μ] [μ.IsHaarMeasure]
-    [μ.IsMulRightInvariant] {f : unitaryGroupOf J → ℝ≥0∞} (hf : Measurable f) :
+    {f : unitaryGroupOf J → ℝ≥0∞} (hf : Measurable f) :
     ∫⁻ Z in besselOpenCell ℂ ϱ, ENNReal.ofReal (π ^ Fintype.card κ *
         gramDisc 1 Z ^ (Fintype.card κ - 1) / (Fintype.card κ - 1)! / 2 ^ ϱ) *
         ∫⁻ q' : ℚ₀, ∫⁻ q : ℚ₀, f (q'.1.val * splitInclusion ϱ 1 q'.2 * besselGramSection k Z *
@@ -84,9 +85,8 @@ theorem lintegral_besselGramSection_le {N : ℕ} (e : BesselIndex ϱ κ ≃ Fin 
       (2 ^ (ϱ + 1) * ENNReal.ofReal (unitaryGroupVolume (Fintype.card κ)))⁻¹ *
         ∫⁻ g, f g ∂cayleyMeasure J
           ((skewHermitianLebesgue N).map (reindexSkewAdjoint ℝ e.symm)) := by
-  have hsec : Measurable fun p : M × ℚ₀ ↦
-      p.2.1.val * splitInclusion ϱ 1 p.2.2 * besselGramSection k p.1 :=
-    (Continuous.measurable (by fun_prop)).mul ((measurable_besselGramSection k).comp measurable_fst)
+  have := (isClosedEmbedding_val (isUnit_one : IsUnit (1 : Matrix κ κ ℂ))).locallyCompactSpace
+  have := Measure.isMulRightInvariant_of_isHaarMeasure_of_isFiniteMeasure μ
   have hfix : Measurable fun q : ℚ₀ ↦ q.1.val * splitInclusion ϱ 1 q.2 :=
     Continuous.measurable (by fun_prop)
   have hmconv : (besselU0Volume ϱ κ 1).map Subtype.val ∗ₘ μ.map (splitInclusion ϱ 1) =
@@ -97,25 +97,14 @@ theorem lintegral_besselGramSection_le {N : ℕ} (e : BesselIndex ϱ κ ≃ Fin 
   have hle := mconv_besselU0Volume_mconv_splitInclusion_le e
     (by simpa only [besselFrameMatrix_eq_submatrix] using
       isLeFiberMeasure_besselGramSectionMeasure k μ) μ
-  have hdens : Measurable fun p : M × ℚ₀ ↦ ENNReal.ofReal (π ^ Fintype.card κ *
-      gramDisc 1 p.1 ^ (Fintype.card κ - 1) / (Fintype.card κ - 1)! / 2 ^ ϱ) :=
-    (Continuous.measurable (by simp only [gramDisc_def]; fun_prop)).ennreal_ofReal
   have hin : Measurable fun g : unitaryGroupOf J ↦ ∫⁻ q : ℚ₀, f (g *
       (q.1.val * splitInclusion ϱ 1 q.2)) ∂(besselU0Volume ϱ κ 1).prod μ :=
     Measurable.lintegral_prod_right' (f := fun p : unitaryGroupOf J × ℚ₀ ↦
       f (p.1 * (p.2.1.val * splitInclusion ϱ 1 p.2.2)))
       (hf.comp (Continuous.measurable (by fun_prop)))
-  have hcomp : Measurable fun p : M × ℚ₀ ↦ ∫⁻ q : ℚ₀, f (p.2.1.val * splitInclusion ϱ 1 p.2.2 *
-      besselGramSection k p.1 * (q.1.val * splitInclusion ϱ 1 q.2))
-        ∂(besselU0Volume ϱ κ 1).prod μ := hin.comp hsec
   calc
     _ = ∫⁻ g, ∫⁻ q : ℚ₀, f (g * (q.1.val * splitInclusion ϱ 1 q.2)) ∂(besselU0Volume ϱ κ 1).prod μ
-          ∂besselGramSectionMeasure k μ := by
-      rw [besselGramSectionMeasure_def, lintegral_map hin hsec,
-        lintegral_withDensity_eq_lintegral_mul _ hdens hcomp,
-        lintegral_prod _ (hdens.mul hcomp).aemeasurable]
-      exact lintegral_congr fun Z ↦
-        (lintegral_const_mul _ (hcomp.comp measurable_prodMk_left)).symm
+          ∂besselGramSectionMeasure k μ := (lintegral_besselGramSectionMeasure k μ hin).symm
     _ = ∫⁻ g, f g ∂(besselGramSectionMeasure k μ ∗ₘ
           ((besselU0Volume ϱ κ 1).map Subtype.val ∗ₘ μ.map (splitInclusion ϱ 1))) := by
       rw [hmconv, Measure.lintegral_mconv hf]
@@ -131,7 +120,7 @@ and `ds` the measure `du dh` on `U⁰ × U(κ)`, is at most `(vol U(N))⁻¹` ti
 against the Cayley measure. -/
 theorem lintegral_besselOpenCellConstant_mul_le {N : ℕ} (e : BesselIndex ϱ κ ≃ Fin N) (k : κ)
     (μ : Measure (unitaryGroup κ ℂ)) [IsProbabilityMeasure μ] [μ.IsHaarMeasure]
-    [μ.IsMulRightInvariant] {f : unitaryGroupOf J → ℝ≥0∞} (hf : Measurable f) :
+    {f : unitaryGroupOf J → ℝ≥0∞} (hf : Measurable f) :
     ∫⁻ Z in besselOpenCell ℂ ϱ, ENNReal.ofReal (besselOpenCellConstant ϱ (Fintype.card κ) *
         gramDisc 1 Z ^ (Fintype.card κ - 1)) *
         ∫⁻ q' : ℚ₀, ∫⁻ q : ℚ₀, f (q'.1.val * splitInclusion ϱ 1 q'.2 * besselGramSection k Z *
