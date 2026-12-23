@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.HopfAlgebra.SkewHopfPairing.Double
+import TauCeti.Algebra.BigOperators.Finset.SumComm
 import TauCeti.Algebra.Bialgebra.Repr
 import TauCeti.Algebra.Coalgebra.Basic
 import TauCeti.Algebra.Coalgebra.Repr
@@ -56,15 +57,6 @@ open Coalgebra
 namespace TauCeti
 
 namespace SkewHopfPairing
-
-/-- A four-fold sum in the order `i, j, m, n`, where the range of `m` depends on `i`, summed in the
-order `j, n, i, m`. -/
-private theorem sum_comm_four {ι κ μ ν N : Type*} [AddCommMonoid N] {s : Finset ι} {t : Finset κ}
-    {u : ι → Finset μ} {v : Finset ν} {F : ι → κ → μ → ν → N} :
-    ∑ i ∈ s, ∑ j ∈ t, ∑ m ∈ u i, ∑ n ∈ v, F i j m n =
-      ∑ j ∈ t, ∑ n ∈ v, ∑ i ∈ s, ∑ m ∈ u i, F i j m n :=
-  (Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm).trans
-    Finset.sum_comm_cycle.symm
 
 section Bialgebra
 
@@ -141,7 +133,7 @@ theorem crossLeft_mul_right {a : A} {b b' : B} {ι κ : Type*} (ra : Repr R a ι
     Repr.mul_right, Finset.sum_product, φ.apply_mul_right (ℛ R (ra.left _)), map_mul,
     Finset.sum_smul, Finset.smul_sum, Finset.mul_sum, mul_smul_comm, smul_smul,
     mul_assoc]
-  refine Finset.sum_comm_cycle.symm.trans (Eq.trans ?_ sum_comm_four.symm)
+  refine Finset.sum_comm_cycle.symm.trans (Eq.trans ?_ Finset.sum_comm_four.symm)
   refine Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun n _ ↦ ?_
   simpa only [LinearMap.comp_apply, LinearMap.mulLeft_apply, LinearMap.mulRight_apply,
     LinearMap.flip_apply, toLinearMap_apply, AlgHom.toLinearMap_apply, mul_comm, mul_assoc] using
@@ -159,7 +151,7 @@ private theorem sum_crossRight_eq_sum_crossLeft_right {a : A} {b b' : B} {ι κ 
   simp only [crossRight_apply f g (ℛ R (ra.right _)) rb', crossLeft_apply f g (ℛ R (ra.left _)) rb,
     Finset.smul_sum, Finset.sum_mul, Finset.mul_sum, smul_mul_assoc, mul_smul_comm, smul_smul,
     mul_assoc]
-  refine sum_comm_four.trans (Eq.trans ?_ (sum_comm_four.trans Finset.sum_comm).symm)
+  refine Finset.sum_comm_four.trans (Eq.trans ?_ (Finset.sum_comm_four.trans Finset.sum_comm).symm)
   refine Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun n _ ↦ ?_
   simpa only [LinearMap.comp_apply, LinearMap.mulLeft_apply, LinearMap.mulRight_apply,
     LinearMap.flip_apply, toLinearMap_apply, AlgHom.toLinearMap_apply, mul_comm, mul_assoc] using
@@ -180,7 +172,7 @@ theorem crossRight_mul_right {a : A} {b b' : B} {ι κ' : Type*} (ra : Repr R a 
     Finset.sum_smul, Finset.smul_sum, Finset.sum_mul, smul_mul_assoc, smul_smul,
     mul_assoc]
   refine Finset.sum_comm_cycle.symm.trans
-    (Eq.trans ?_ (sum_comm_four.trans Finset.sum_comm).symm)
+    (Eq.trans ?_ (Finset.sum_comm_four.trans Finset.sum_comm).symm)
   refine Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun n _ ↦ ?_
   simpa only [LinearMap.comp_apply, LinearMap.mulLeft_apply, LinearMap.mulRight_apply,
     LinearMap.flip_apply, toLinearMap_apply, AlgHom.toLinearMap_apply, mul_comm, mul_assoc] using
