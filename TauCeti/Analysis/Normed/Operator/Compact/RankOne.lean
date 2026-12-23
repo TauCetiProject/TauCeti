@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Star.MatrixUnits
+public import TauCeti.Algebra.Star.Matrix.Units
 public import TauCeti.Analysis.CStarAlgebra.Ideal
 public import TauCeti.Analysis.InnerProductSpace.Projection.RankOne
 public import TauCeti.Analysis.InnerProductSpace.RankOne

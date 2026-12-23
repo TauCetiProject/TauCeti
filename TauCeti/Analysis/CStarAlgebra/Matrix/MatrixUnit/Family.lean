@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Star.MatrixUnits
+public import TauCeti.Algebra.Star.Matrix.Units
 public import TauCeti.Analysis.CStarAlgebra.Matrix.MatrixUnit.Basic
 
 /-!
