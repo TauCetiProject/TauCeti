@@ -15,7 +15,7 @@ import TauCeti.Algebra.Algebra.Hom
 For a commutative `ℤ[v, v⁻¹]`-algebra `R` this file studies the algebra `R ⊗ U_A⁻`, its generators
 `Fᵢ^(n)`, its map to the specialized integral form, and its base change maps. In particular it
 gives three ways to construct homomorphisms from `R ⊗ U_A⁻` with given values on the `Fᵢ^(n)`: from
-the relations between the `Fᵢ^(n)`, from a homomorphism over a larger ring, and by base change.
+the relations between the `Fᵢ^(n)`, from a homomorphism over an `R`-algebra, and by base change.
 
 ## Main definitions
 
@@ -33,11 +33,14 @@ the relations between the `Fᵢ^(n)`, from a homomorphism over a larger ring, an
   determined by the images of the `Fᵢ^(n)`.
 * `TauCeti.QuantizedEnvelopingAlgebra.existsUnique_negative_algHom_iff`: elements `bᵢₙ` of an
   algebra are the images of the `Fᵢ^(n)` when they satisfy the relations of the `Fᵢ^(n)`.
-* `TauCeti.QuantizedEnvelopingAlgebra.existsUnique_negative_algHom_of_map`: if `R` is
-  contained in `S` and `U_A⁻(D')` is flat over `ℤ[v, v⁻¹]`, a homomorphism of `R`-algebras
-  `S ⊗ U_A⁻(D) → S ⊗ U_A⁻(D')` whose values on the `Fᵢ^(n)` come from `R` descends to `R`.
+* `AlgHom.existsUnique_negative_algHom_of_map_of_injective`: let `R ⊗ U_A⁻(D') → S ⊗ U_A⁻(D')` be
+  injective. If a homomorphism of `R`-algebras `S ⊗ U_A⁻(D) → S ⊗ U_A⁻(D')` sends each `Fᵢ^(n)` to
+  the image of an element `bᵢₙ` of `R ⊗ U_A⁻(D')`, then there is a unique homomorphism
+  `R ⊗ U_A⁻(D) → R ⊗ U_A⁻(D')` that sends `Fᵢ^(n)` to `bᵢₙ`.
+  `AlgHom.existsUnique_negative_algHom_of_map` is the case where `R` is contained in `S` and
+  `U_A⁻(D')` is flat over `ℤ[v, v⁻¹]`.
 * `TauCeti.QuantizedEnvelopingAlgebra.negativeBaseChangeMap`: the base change of a homomorphism,
-  with its values on pure tensors in `negativeBaseChangeMap_tmul`.
+  with its values on pure tensors in `AlgHom.negativeBaseChangeMap_tmul`.
 
 ## References
 
@@ -156,9 +159,11 @@ variable {D R S}
 
 /-- There is a homomorphism from `R ⊗ U_A⁻` to an `R`-algebra `B` with values `bᵢₙ` on the `Fᵢ^(n)`
 exactly when the `bᵢₙ` satisfy every relation of the `Fᵢ^(n)`; it is then unique. -/
-theorem existsUnique_negative_algHom_iff {B : Type*} [Ring B] [Algebra R B] {b : ι → ℕ → B} :
+theorem existsUnique_negative_algHom_iff {B : Type*} [Semiring B] [Algebra R B] {b : ι → ℕ → B} :
     (∃! f : NegativeBaseChange D R →ₐ[R] B, ∀ i n, f (negativeDividedF D R i n) = b i n) ↔
       ∀ p, negativeWord D R p = 0 → FreeAlgebra.lift R (fun q : ι × ℕ => b q.1 q.2) p = 0 := by
+  -- `AlgHom.range_comp_right_of_surjective` needs a ring; an `R`-algebra is one.
+  let : Ring B := Algebra.semiringToRing R
   have hb (f : NegativeBaseChange D R →ₐ[R] B) :
       f.comp (negativeWord D R) = FreeAlgebra.lift R (fun q : ι × ℕ => b q.1 q.2) ↔
         ∀ i n, f (negativeDividedF D R i n) = b i n :=
@@ -176,17 +181,17 @@ section TwoData
 variable {ι' X' Y' : Type*} [AddCommGroup X'] [AddCommGroup Y'] [DecidableEq ι']
   {D' : CartanDatum ι' X' Y'}
 
-/-- **Descent.** Let `R` be contained in `S` and `U_A⁻(D')` be flat over `ℤ[v, v⁻¹]`. If a
-homomorphism of `R`-algebras `S ⊗ U_A⁻(D) → S ⊗ U_A⁻(D')` sends each `Fᵢ^(n)` to the image of an
-element `bᵢₙ` of `R ⊗ U_A⁻(D')`, there is a unique homomorphism `R ⊗ U_A⁻(D) → R ⊗ U_A⁻(D')` that
-sends `Fᵢ^(n)` to `bᵢₙ`. -/
-theorem existsUnique_negative_algHom_of_map [FaithfulSMul R S]
-    [Module.Flat ℤ[T;T⁻¹] (integralFormNegative D' (FractionRing ℤ[T;T⁻¹]))]
+/-- **Descent.** Let the map `R ⊗ U_A⁻(D') → S ⊗ U_A⁻(D')` be injective. If a homomorphism of
+`R`-algebras `S ⊗ U_A⁻(D) → S ⊗ U_A⁻(D')` sends each `Fᵢ^(n)` to the image of an element `bᵢₙ` of
+`R ⊗ U_A⁻(D')`, there is a unique homomorphism `R ⊗ U_A⁻(D) → R ⊗ U_A⁻(D')` that sends `Fᵢ^(n)` to
+`bᵢₙ`. -/
+theorem _root_.AlgHom.existsUnique_negative_algHom_of_map_of_injective
     {b : ι → ℕ → NegativeBaseChange D' R} (f : NegativeBaseChange D S →ₐ[R] NegativeBaseChange D' S)
+    (hinj : Function.Injective (negativeMap D' R S))
     (hf : ∀ i n, f (negativeDividedF D S i n) = negativeMap D' R S (b i n)) :
     ∃! g : NegativeBaseChange D R →ₐ[R] NegativeBaseChange D' R,
       ∀ i n, g (negativeDividedF D R i n) = b i n := by
-  refine existsUnique_negative_algHom_iff.2 fun p hp => negativeMap_injective D' R S ?_
+  refine existsUnique_negative_algHom_iff.2 fun p hp => hinj ?_
   have h : (negativeMap D' R S).comp (FreeAlgebra.lift R fun q : ι × ℕ => b q.1 q.2) =
       (f.comp (negativeMap D R S)).comp (negativeWord D R) := by
     ext ⟨i, n⟩
@@ -194,6 +199,18 @@ theorem existsUnique_negative_algHom_of_map [FaithfulSMul R S]
   have h1 := DFunLike.congr_fun h p
   rw [AlgHom.comp_apply, AlgHom.comp_apply, hp, map_zero] at h1
   rw [h1, map_zero]
+
+/-- **Descent in the flat case.** Let `R` be contained in `S` and `U_A⁻(D')` be flat over
+`ℤ[v, v⁻¹]`. If a homomorphism of `R`-algebras `S ⊗ U_A⁻(D) → S ⊗ U_A⁻(D')` sends each `Fᵢ^(n)` to
+the image of an element `bᵢₙ` of `R ⊗ U_A⁻(D')`, there is a unique homomorphism
+`R ⊗ U_A⁻(D) → R ⊗ U_A⁻(D')` that sends `Fᵢ^(n)` to `bᵢₙ`. -/
+theorem _root_.AlgHom.existsUnique_negative_algHom_of_map [FaithfulSMul R S]
+    [Module.Flat ℤ[T;T⁻¹] (integralFormNegative D' (FractionRing ℤ[T;T⁻¹]))]
+    {b : ι → ℕ → NegativeBaseChange D' R} (f : NegativeBaseChange D S →ₐ[R] NegativeBaseChange D' S)
+    (hf : ∀ i n, f (negativeDividedF D S i n) = negativeMap D' R S (b i n)) :
+    ∃! g : NegativeBaseChange D R →ₐ[R] NegativeBaseChange D' R,
+      ∀ i n, g (negativeDividedF D R i n) = b i n :=
+  f.existsUnique_negative_algHom_of_map_of_injective (negativeMap_injective D' R S) hf
 
 variable (S) in
 /-- The base change to `S` of a homomorphism `R ⊗ U_A⁻(D) → R ⊗ U_A⁻(D')`. -/
@@ -206,22 +223,23 @@ noncomputable def negativeBaseChangeMap
 
 /-- The base change of `f` sends `s ⊗ x` to `s` times the image of `f (1 ⊗ x)`. -/
 @[simp]
-theorem negativeBaseChangeMap_tmul (f : NegativeBaseChange D R →ₐ[R] NegativeBaseChange D' R)
-    (s : S) (x : integralFormNegative D (FractionRing ℤ[T;T⁻¹])) :
+theorem _root_.AlgHom.negativeBaseChangeMap_tmul
+    (f : NegativeBaseChange D R →ₐ[R] NegativeBaseChange D' R) (s : S)
+    (x : integralFormNegative D (FractionRing ℤ[T;T⁻¹])) :
     negativeBaseChangeMap S f (s ⊗ₜ x) = s • negativeMap D' R S (f (1 ⊗ₜ x)) :=
   AlgHom.liftEquiv_tmul _ s x
 
 /-- The base change of `f` has the images of the values of `f` as values on the `Fᵢ^(n)`. -/
 @[simp]
-theorem negativeBaseChangeMap_negativeDividedF
+theorem _root_.AlgHom.negativeBaseChangeMap_negativeDividedF
     (f : NegativeBaseChange D R →ₐ[R] NegativeBaseChange D' R) (i : ι) (n : ℕ) :
     negativeBaseChangeMap S f (negativeDividedF D S i n) =
       negativeMap D' R S (f (negativeDividedF D R i n)) := by
-  rw [negativeDividedF_def, negativeBaseChangeMap_tmul, one_smul, negativeDividedF_def]
+  rw [negativeDividedF_def, f.negativeBaseChangeMap_tmul, one_smul, negativeDividedF_def]
 
 /-- The base change of `f` agrees with `f` on the image of `R ⊗ U_A⁻(D)`. -/
 @[simp]
-theorem negativeBaseChangeMap_negativeMap
+theorem _root_.AlgHom.negativeBaseChangeMap_negativeMap
     (f : NegativeBaseChange D R →ₐ[R] NegativeBaseChange D' R) (u : NegativeBaseChange D R) :
     negativeBaseChangeMap S f (negativeMap D R S u) = negativeMap D' R S (f u) := by
   have h : ((negativeBaseChangeMap S f).restrictScalars R).comp (negativeMap D R S) =
