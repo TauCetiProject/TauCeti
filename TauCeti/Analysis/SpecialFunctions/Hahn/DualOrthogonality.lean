@@ -85,7 +85,8 @@ theorem weight_mul_sum_degree_hahn_mul_hahn {N x y : ℕ} (hx : x ≤ N) (hy : y
     rw [hsum, Matrix.one_apply]
     split_ifs with hnm
     · subst hnm
-      exact div_self (sum_hahn_mul_hahn_self_ne_zero hn hα hβ hαβ)
+      exact div_self (sum_hahn_mul_hahn_self_ne_zero hn (ascPochhammer_eval_ne_zero_of_le hn hα)
+        (ascPochhammer_eval_ne_zero_of_le hn hβ) hαβ)
     · rw [sum_hahn_mul_hahn_of_ne hn hm (Fin.val_ne_of_ne hnm)
         (ascPochhammer_eval_ne_zero_of_le hn hα) (ascPochhammer_eval_ne_zero_of_le hm hα),
         zero_div]
