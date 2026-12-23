@@ -213,11 +213,11 @@ private theorem generalLinearToPoint_mul_diagGL_mul_coefficientMatrix_mem [Finit
       (f * g).ofConv (Comodule.coefficientMatrix (C := coordinateHopfAlgebra R n) b r c) =
         ∑ j, f.ofConv (Comodule.coefficientMatrix (C := coordinateHopfAlgebra R n) b r j) *
           g.ofConv (Comodule.coefficientMatrix (C := coordinateHopfAlgebra R n) b j c) := by
-    have h := (b.coefficientMatrixRepr (C := coordinateHopfAlgebra R n) r c).convMul_apply
-      (toConv f.ofConv.toLinearMap) (toConv g.ofConv.toLinearMap)
-    simp only [Module.Basis.coefficientMatrixRepr_index, Module.Basis.coefficientMatrixRepr_left,
-      Module.Basis.coefficientMatrixRepr_right] at h
-    exact h
+    have h := congrFun (congrFun (Comodule.map_convMul_coefficientMatrix b
+      (toConv f.ofConv.toLinearMap) (toConv g.ofConv.toLinearMap)) r) c
+    rw [← AlgHom.toLinearMap_convMul] at h
+    simpa only [Matrix.map_apply, Matrix.mul_apply, ofConv_toConv, AlgHom.toLinearMap_apply]
+      using h
   rw [hpoint, hmul]
   refine S.sum_mem fun j _ ↦ S.mul_mem ?_ (generalLinearToPoint_apply_mem n S hg₂ hdet₂ _)
   rw [hmul]

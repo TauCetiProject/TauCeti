@@ -7,6 +7,7 @@ module
 
 import Mathlib.RingTheory.Coalgebra.CoassocSimps
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+public import Mathlib.RingTheory.Coalgebra.Convolution
 public import Mathlib.RingTheory.HopfAlgebra.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Corestrict
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Adjoin
@@ -38,6 +39,9 @@ character of the represented group: the determinant character of the comodule.
 * `TauCeti.Comodule.comul_coefficientMatrix_eq_sum`, `Module.Basis.coefficientMatrixRepr`, and
   `TauCeti.Comodule.counit_coefficientMatrix`: the coalgebra identities and `Coalgebra.Repr`
   packaging.
+* `TauCeti.Comodule.map_convMul_coefficientMatrix` and
+  `TauCeti.Comodule.map_convMul_id_convMul_coefficientMatrix`: a convolution product of linear
+  maps takes the coefficient matrix to the product of the matrices of values.
 * `TauCeti.Comodule.coefficientMatrix_mul_map_antipode` and
   `TauCeti.Comodule.map_antipode_mul_coefficientMatrix`: the two inverse-matrix identities.
 * `TauCeti.Comodule.isUnit_det_coefficientMatrix`: the determinant is a unit.
@@ -186,7 +190,34 @@ theorem _root_.Module.Basis.coefficientMatrixRepr_left (b : Basis ι R M) (i j k
 theorem _root_.Module.Basis.coefficientMatrixRepr_right (b : Basis ι R M) (i j k : ι) :
     (b.coefficientMatrixRepr (C := C) i j).right k = coefficientMatrix (C := C) b k j := (rfl)
 
+/-- A convolution product of linear maps takes the coefficient matrix to the product of the two
+matrices of values. -/
+theorem map_convMul_coefficientMatrix {B : Type*} [NonUnitalNonAssocSemiring B] [Module R B]
+    [SMulCommClass R B B] [IsScalarTower R B B] (b : Basis ι R M) (f g : WithConv (C →ₗ[R] B)) :
+    (coefficientMatrix (C := C) b).map (f * g).ofConv =
+      (coefficientMatrix (C := C) b).map f.ofConv *
+        (coefficientMatrix (C := C) b).map g.ofConv := by
+  ext i j
+  simp [Matrix.mul_apply, (b.coefficientMatrixRepr (C := C) i j).convMul_apply f g]
+
 end Coalgebra
+
+section Algebra
+
+variable [Semiring C] [Algebra R C] [Coalgebra R C] [Comodule R C M] [Fintype ι]
+
+/-- The two-sided convolution of the identity of `C` with two functionals `φ` and `ψ` takes the
+coefficient matrix `u` to `φ (u) * u * ψ (u)`. -/
+theorem map_convMul_id_convMul_coefficientMatrix (b : Basis ι R M) (φ ψ : C →ₗ[R] R) :
+    (coefficientMatrix (C := C) b).map (WithConv.toConv (Algebra.linearMap R C ∘ₗ φ) *
+        WithConv.toConv LinearMap.id * WithConv.toConv (Algebra.linearMap R C ∘ₗ ψ)).ofConv =
+      ((coefficientMatrix (C := C) b).map φ).map (algebraMap R C) * coefficientMatrix (C := C) b *
+        ((coefficientMatrix (C := C) b).map ψ).map (algebraMap R C) := by
+  rw [map_convMul_coefficientMatrix, map_convMul_coefficientMatrix]
+  simp only [LinearMap.coe_comp, Algebra.coe_linearMap, LinearMap.id_coe, Matrix.map_id,
+    Matrix.map_map]
+
+end Algebra
 
 section HopfAlgebra
 

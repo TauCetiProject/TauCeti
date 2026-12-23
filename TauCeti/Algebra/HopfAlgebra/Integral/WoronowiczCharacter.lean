@@ -11,8 +11,11 @@ import Mathlib.Analysis.Matrix.PosDef
 import Mathlib.Analysis.SpecialFunctions.Pow.Complex
 import Mathlib.LinearAlgebra.Eigenspace.Basic
 import TauCeti.Algebra.Coalgebra.Comodule.Unitary.Basic
+import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.Algebra.HopfAlgebra.Integral.CompactType
 import TauCeti.Data.Matrix.Mul
+import TauCeti.LinearAlgebra.End.DiagonalAction
+import TauCeti.LinearAlgebra.Submodule.EqOn
 
 /-!
 # The Woronowicz characters of an algebraic Haar functional
@@ -143,8 +146,9 @@ private theorem map_scalingMap_coefficientMatrix (b : Basis ι ℂ M)
       F u (1 : Matrix ι ι ℂ)
     simp only [hone, Matrix.one_mul, Matrix.mul_one] at h2 h3
     have h4 : u.map h.scalingMap =
-        ((u.map (HopfAlgebra.antipode ℂ)).map (HopfAlgebra.antipode ℂ)).map h.modularAut :=
-      Matrix.ext fun _ _ ↦ (rfl)
+        ((u.map (HopfAlgebra.antipode ℂ)).map (HopfAlgebra.antipode ℂ)).map h.modularAut := by
+      ext i j
+      simp only [Matrix.map_apply, scalingMap_apply]
     rw [h4, ← h2, hS, h3, hθ, Matrix.map_mul]
     simp only [Matrix.mul_assoc]
   calc u.map h.scalingMap
@@ -163,7 +167,7 @@ private theorem exists_transpose_unitarizingMatrix_eq (b : Basis ι ℂ M) :
   refine ⟨hF.1.eigenvectorUnitary, hF.1.eigenvalues, hF.1.eigenvectorUnitary.property,
     hF.eigenvalues_pos, ?_⟩
   conv_lhs => rw [hF.1.spectral_theorem, Unitary.conjStarAlgAut_apply]
-  rfl
+  simp [Matrix.star_eq_conjTranspose, Function.comp_def]
 
 omit [StarCoalgebra ℂ A] [IsSimpleOrder (Subcomodule ℂ A M)] in
 /-- The diagonal entries in a unitary diagonalization of the weight `F` are positive. -/
@@ -210,21 +214,15 @@ private theorem scalingMap_conjTranspose_mul_coefficientMatrix (b : Basis ι ℂ
   rw [h4, Matrix.diagonal_mul_diagonal, Matrix.diagonal_map (map_zero _), Matrix.diagonal_mul,
     Algebra.smul_def, pow_two]
 
-omit [StarRing A] [StarModule ℂ A] [StarCoalgebra ℂ A] [IsSimpleOrder (Subcomodule ℂ A M)] in
-/-- A coefficient matrix `u` is recovered from `Uᴴ * u` for a unitary scalar matrix `U`. -/
-private theorem map_algebraMap_mul_conjTranspose_mul (u : Matrix ι ι A) {U : Matrix ι ι ℂ}
-    (hU : U ∈ unitary (Matrix ι ι ℂ)) :
-    U.map (algebraMap ℂ A) * (Uᴴ.map (algebraMap ℂ A) * u) = u := by
-  rw [← Matrix.mul_assoc, ← Matrix.map_mul, (Matrix.mem_unitary_iff_conjTranspose.mp hU).2]
-  simp
-
 /-- The entries of a unitary coefficient matrix of a simple comodule lie in the span of the
 eigenvectors of `θ ∘ S²` with positive eigenvalues. -/
 private theorem coefficientMatrix_mem_iSup_weightSpace (b : Basis ι ℂ M)
     (hu : coefficientMatrix (C := A) b ∈ unitary (Matrix ι ι A)) (i j : ι) :
     coefficientMatrix (C := A) b i j ∈ ⨆ r, h.weightSpace r := by
   obtain ⟨U, d, hU, hd, hF⟩ := h.exists_transpose_unitarizingMatrix_eq b
-  rw [← map_algebraMap_mul_conjTranspose_mul (coefficientMatrix (C := A) b) hU, Matrix.mul_apply]
+  rw [← Matrix.map_mul_map_mul_of_mul_eq_one (algebraMap ℂ A)
+    (Matrix.mem_unitary_iff_conjTranspose.mp hU).2 (coefficientMatrix (C := A) b),
+    Matrix.mul_apply]
   refine Submodule.sum_mem _ fun k _ ↦ ?_
   rw [Matrix.map_apply, ← Algebra.smul_def]
   exact Submodule.smul_mem _ _ <| Submodule.mem_iSup_of_mem ⟨d k, hd k⟩ <|
@@ -238,36 +236,19 @@ private theorem iSup_weightSpace : ⨆ r, h.weightSpace r = ⊤ := by
     exact h.coefficientMatrix_mem_iSup_weightSpace b hb i j
   rw [← Submodule.ker_mkQ (⨆ r, h.weightSpace r), key, LinearMap.ker_zero]
 
-/-- Induction on `A` along the eigenvectors of `θ ∘ S²` with positive eigenvalues. -/
-@[elab_as_elim]
-private theorem induction_weightSpace {motive : A → Prop} (a : A)
-    (mem : ∀ (r : Set.Ioi (0 : ℝ)) (a : A), a ∈ h.weightSpace r → motive a) (zero : motive 0)
-    (add : ∀ a b, motive a → motive b → motive (a + b)) : motive a :=
-  Submodule.iSup_induction h.weightSpace (motive := motive)
-    (h.iSup_weightSpace ▸ Submodule.mem_top) mem zero add
-
-private theorem bijective_coeLinearMap_weightSpace :
-    Function.Bijective (DirectSum.coeLinearMap h.weightSpace) :=
+private theorem isInternal_weightSpace : DirectSum.IsInternal h.weightSpace :=
   DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top h.iSupIndep_weightSpace
     h.iSup_weightSpace
 
 /-- The Woronowicz character `f_z` as a linear functional: on the eigenspace of `θ ∘ S²` for the
 eigenvalue `r ^ 2` it is `r ^ z` times the counit. -/
 private noncomputable def woronowiczFunctional (z : ℂ) : A →ₗ[ℂ] ℂ :=
-  DirectSum.toModule ℂ (Set.Ioi (0 : ℝ)) ℂ (fun r ↦
-      (((r : ℝ) : ℂ) ^ z) • (Coalgebra.counit (R := ℂ) (A := A) ∘ₗ (h.weightSpace r).subtype)) ∘ₗ
-    (LinearEquiv.ofBijective (DirectSum.coeLinearMap h.weightSpace)
-      h.bijective_coeLinearMap_weightSpace).symm.toLinearMap
+  Coalgebra.counit ∘ₗ h.isInternal_weightSpace.diagonalAlgHom fun r ↦ ((r : ℝ) : ℂ) ^ z
 
 private theorem woronowiczFunctional_apply_of_mem (z : ℂ) {r : Set.Ioi (0 : ℝ)} {a : A}
     (ha : a ∈ h.weightSpace r) :
     h.woronowiczFunctional z a = ((r : ℝ) : ℂ) ^ z * Coalgebra.counit (R := ℂ) a := by
-  have hsymm : (LinearEquiv.ofBijective (DirectSum.coeLinearMap h.weightSpace)
-      h.bijective_coeLinearMap_weightSpace).symm a =
-        DirectSum.lof ℂ _ (fun r ↦ h.weightSpace r) r ⟨a, ha⟩ :=
-    (LinearEquiv.symm_apply_eq _).mpr <| by
-      rw [LinearEquiv.ofBijective_apply, DirectSum.lof_eq_of, DirectSum.coeLinearMap_of]
-  simp [woronowiczFunctional, hsymm, DirectSum.toModule_lof]
+  simp [woronowiczFunctional, h.isInternal_weightSpace.diagonalAlgHom_apply_of_mem _ ha]
 
 private theorem one_mem_weightSpace : (1 : A) ∈ h.weightSpace ⟨1, one_pos⟩ :=
   h.mem_weightSpace_iff.mpr <| by simp [scalingMap_apply]
@@ -287,11 +268,11 @@ private theorem woronowiczFunctional_one (z : ℂ) : h.woronowiczFunctional z 1 
 
 private theorem woronowiczFunctional_mul (z : ℂ) (a b : A) :
     h.woronowiczFunctional z (a * b) = h.woronowiczFunctional z a * h.woronowiczFunctional z b := by
-  induction a using h.induction_weightSpace with
+  induction a using h.isInternal_weightSpace.induction with
   | zero => simp
   | add a a' ha ha' => simp [add_mul, ha, ha']
   | mem r a ha =>
-    induction b using h.induction_weightSpace with
+    induction b using h.isInternal_weightSpace.induction with
     | zero => simp
     | add b b' hb hb' => simp [mul_add, hb, hb']
     | mem s b hb =>
@@ -331,12 +312,8 @@ theorem eq_woronowiczCharacter {z : ℂ} {φ : A →ₗ[ℂ] ℂ}
     (hφ : ∀ r : ℝ, 0 < r → ∀ a : A,
       h.modularAut (HopfAlgebra.antipode ℂ (HopfAlgebra.antipode ℂ a)) = (r : ℂ) ^ 2 • a →
         φ a = (r : ℂ) ^ z * Coalgebra.counit (R := ℂ) a) :
-    φ = (h.woronowiczCharacter z).toLinearMap := by
-  ext a
-  induction a using h.induction_weightSpace with
-  | zero => simp
-  | add a a' ha ha' => simp [ha, ha']
-  | mem r a ha =>
+    φ = (h.woronowiczCharacter z).toLinearMap :=
+  Submodule.hom_ext_of_iSup_eq_top h.iSup_weightSpace fun r a ha ↦ by
     have ha' := h.mem_weightSpace_iff.mp ha
     rw [hφ r r.property a ha', AlgHom.toLinearMap_apply,
       h.woronowiczCharacter_apply_of_modularAut_antipode_antipode_eq z r.property ha']
@@ -352,18 +329,6 @@ section CoefficientMatrix
 
 variable {M ι : Type*} [AddCommGroup M] [Module ℂ M] [Comodule ℂ A M]
   [IsSimpleOrder (Subcomodule ℂ A M)] [Fintype ι] [DecidableEq ι]
-
-omit [StarRing A] [StarModule ℂ A] [StarCoalgebra ℂ A] [IsSimpleOrder (Subcomodule ℂ A M)]
-  [DecidableEq ι] in
-/-- A convolution product of linear maps takes a coefficient matrix to the product of the two
-matrices of values. -/
-private theorem map_convMul_coefficientMatrix {B : Type*} [Semiring B] [Algebra ℂ B]
-    (b : Basis ι ℂ M) (f g : WithConv (A →ₗ[ℂ] B)) :
-    (coefficientMatrix (C := A) b).map (f * g).ofConv =
-      (coefficientMatrix (C := A) b).map f.ofConv *
-        (coefficientMatrix (C := A) b).map g.ofConv := by
-  ext i j
-  simp [Matrix.mul_apply, (b.coefficientMatrixRepr (C := A) i j).convMul_apply f g]
 
 /-- **Woronowicz characters on a unitary coefficient matrix.** Let `u` be the coefficient matrix of
 a simple comodule in a basis where it is unitary, and let `F`, the transpose of the normalized
@@ -388,7 +353,8 @@ theorem map_woronowiczCharacter_coefficientMatrix (z : ℂ) (b : Basis ι ℂ M)
     simp [Matrix.mul_apply, ← Algebra.smul_def]
   ext i j
   rw [Matrix.map_apply]
-  conv_lhs => rw [← map_algebraMap_mul_conjTranspose_mul u hU]
+  conv_lhs => rw [← Matrix.map_mul_map_mul_of_mul_eq_one (algebraMap ℂ A)
+    (Matrix.mem_unitary_iff_conjTranspose.mp hU).2 u]
   rw [Matrix.mul_apply, map_sum, Matrix.mul_assoc, Matrix.mul_apply]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   rw [Matrix.map_apply, ← Algebra.smul_def, map_smul, hw, Matrix.diagonal_mul, smul_eq_mul]
@@ -421,18 +387,6 @@ theorem map_woronowiczCharacter_one_coefficientMatrix (b : Basis ι ℂ M)
   rw [h.map_woronowiczCharacter_coefficientMatrix 1 b hu hU hF, hF]
   simp
 
-omit [StarRing A] [StarModule ℂ A] [StarCoalgebra ℂ A] [IsSimpleOrder (Subcomodule ℂ A M)]
-  [DecidableEq ι] in
-/-- The two-sided convolution of the identity of `A` with two functionals takes a coefficient
-matrix `u` to `φ (u) * u * ψ (u)`. -/
-private theorem map_convMul_id_convMul_coefficientMatrix (b : Basis ι ℂ M) (φ ψ : A →ₗ[ℂ] ℂ) :
-    (coefficientMatrix (C := A) b).map (toConv (Algebra.linearMap ℂ A ∘ₗ φ) *
-        toConv LinearMap.id * toConv (Algebra.linearMap ℂ A ∘ₗ ψ)).ofConv =
-      ((coefficientMatrix (C := A) b).map φ).map (algebraMap ℂ A) * coefficientMatrix (C := A) b *
-        ((coefficientMatrix (C := A) b).map ψ).map (algebraMap ℂ A) := by
-  rw [map_convMul_coefficientMatrix, map_convMul_coefficientMatrix]
-  rfl
-
 /-- On a unitary coefficient matrix `u` of a simple comodule, `S² (u) = F * u * f_(-1) (u)`. -/
 private theorem map_antipode_antipode_coefficientMatrix (b : Basis ι ℂ M)
     (hu : coefficientMatrix (C := A) b ∈ unitary (Matrix ι ι A)) :
@@ -453,8 +407,8 @@ private theorem map_antipode_antipode_coefficientMatrix (b : Basis ι ℂ M)
     rw [← Matrix.map_mul, hinv]
     simp
   calc u.map (HopfAlgebra.antipode ℂ ∘ₗ HopfAlgebra.antipode ℂ)
-      = (u.map (HopfAlgebra.antipode ℂ)).map (HopfAlgebra.antipode ℂ) :=
-        Matrix.ext fun _ _ ↦ (rfl)
+      = (u.map (HopfAlgebra.antipode ℂ)).map (HopfAlgebra.antipode ℂ) := by
+        rw [Matrix.map_map, LinearMap.coe_comp]
     _ = (u.map (HopfAlgebra.antipode ℂ)).map (HopfAlgebra.antipode ℂ) *
           ((unitarizingMatrix h.toLinearMap b)ᵀ.map (algebraMap ℂ A) *
             (u.map (h.woronowiczCharacter (-1))).map (algebraMap ℂ A)) := by
@@ -471,7 +425,10 @@ private theorem toConv_toLinearMap_woronowiczCharacter_add (z w : ℂ) :
   have key := h.map_woronowiczCharacter_add_coefficientMatrix z w b hb
   have hmul := map_convMul_coefficientMatrix b (toConv (h.woronowiczCharacter z).toLinearMap)
     (toConv (h.woronowiczCharacter w).toLinearMap)
-  exact (congrFun (congrFun key i) j).trans (congrFun (congrFun hmul i) j).symm
+  simp only [AlgHom.coe_toLinearMap] at hmul
+  rw [← hmul] at key
+  simpa only [Matrix.map_apply, ofConv_toConv, AlgHom.toLinearMap_apply] using
+    congrFun (congrFun key i) j
 
 /-- **The Woronowicz characters form a one-parameter family under convolution**:
 `f_(z + w) = f_z * f_w` in the convolution monoid of characters of `A`. -/
@@ -483,6 +440,7 @@ theorem toConv_woronowiczCharacter_add (z w : ℂ) :
     exact h.toConv_toLinearMap_woronowiczCharacter_add z w
 
 /-- **Woronowicz characters and the antipode**: `f_z ∘ S = f_(-z)`. -/
+@[simp]
 theorem woronowiczCharacter_antipode (z : ℂ) (a : A) :
     h.woronowiczCharacter z (HopfAlgebra.antipode ℂ a) = h.woronowiczCharacter (-z) a := by
   -- Both `f_z ∘ S` and `f_(-z)` are convolution inverses of `f_z`.
@@ -499,6 +457,7 @@ theorem woronowiczCharacter_antipode (z : ℂ) (a : A) :
   exact congrArg (fun φ ↦ φ.ofConv a) (left_inv_eq_right_inv hleft hright)
 
 /-- **Woronowicz characters and the involution**: `f_z (a⋆) = conj (f_(-conj z) (a))`. -/
+@[simp]
 theorem woronowiczCharacter_star (z : ℂ) (a : A) :
     h.woronowiczCharacter z (star a) = star (h.woronowiczCharacter (-star z) a) := by
   let g : A →ₗ[ℂ] ℂ :=
@@ -543,11 +502,12 @@ theorem toConv_modularAut :
         toConv LinearMap.id *
           toConv (Algebra.linearMap ℂ A ∘ₗ (h.woronowiczCharacter 1).toLinearMap) :=
   WithConv.ext <| h.linearMap_ext fun M _ _ _ _ b hb i j ↦ by
-    have key := map_convMul_id_convMul_coefficientMatrix (A := A) b
+    have key := map_convMul_id_convMul_coefficientMatrix (C := A) b
       (h.woronowiczCharacter 1).toLinearMap (h.woronowiczCharacter 1).toLinearMap
     rw [AlgHom.coe_toLinearMap, h.map_woronowiczCharacter_one_coefficientMatrix b hb,
       ← h.map_modularAut_coefficientMatrix b hb] at key
-    exact (congrFun (congrFun key i) j).symm
+    simpa only [Matrix.map_apply, ofConv_toConv, AlgEquiv.toLinearMap_apply] using
+      (congrFun (congrFun key i) j).symm
 
 /-- **The square of the antipode is implemented by the Woronowicz characters `f_1` and
 `f_(-1)`**: `S² (a) = ∑ f_1 (a₍₁₎) a₍₂₎ f_(-1) (a₍₃₎)`, stated as an identity in the convolution
@@ -558,12 +518,12 @@ theorem toConv_antipode_comp_antipode :
         toConv LinearMap.id *
           toConv (Algebra.linearMap ℂ A ∘ₗ (h.woronowiczCharacter (-1)).toLinearMap) :=
   WithConv.ext <| h.linearMap_ext fun M _ _ _ _ b hb i j ↦ by
-    have key := map_convMul_id_convMul_coefficientMatrix (A := A) b
+    have key := map_convMul_id_convMul_coefficientMatrix (C := A) b
       (h.woronowiczCharacter 1).toLinearMap (h.woronowiczCharacter (-1)).toLinearMap
     rw [AlgHom.coe_toLinearMap, AlgHom.coe_toLinearMap,
       h.map_woronowiczCharacter_one_coefficientMatrix b hb,
       ← h.map_antipode_antipode_coefficientMatrix b hb] at key
-    exact (congrFun (congrFun key i) j).symm
+    simpa only [Matrix.map_apply, ofConv_toConv] using (congrFun (congrFun key i) j).symm
 
 end AlgebraicHaar
 
