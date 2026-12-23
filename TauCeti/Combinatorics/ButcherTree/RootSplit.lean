@@ -243,15 +243,10 @@ theorem exists_rootSplit_eq_iff {b : Size} :
   · rintro ⟨t, rfl, rfl⟩
     exact ⟨one_le_size b t, allowed_rootSplit b t⟩
   -- Graft, for each part `i`, a tree of size `i`.
-  have hpart (i : ℕ) (hi : i ∈ s) : ∃ u, size b u = i :=
-    Set.mem_range.mp (by rw [range_size]; exact h.mem hi)
-  choose f hf using hpart
-  have hmap : (s.attach.map fun i ↦ f i.val i.property).map (size b) = s := by
-    rw [Multiset.map_map]
-    conv_rhs => rw [← Multiset.attach_map_val s]
-    exact Multiset.map_congr rfl fun i _ ↦ hf i.val i.property
-  refine ⟨node (s.attach.map fun i ↦ f i.val i.property), size_node_of_allowed (hmap ▸ h) hn, ?_⟩
-  rw [rootSplit_node, hmap]
+  have : CanLift ℕ ButcherTree (size b) (· ∈ Set.Ioi 0) :=
+    ⟨fun i hi ↦ Set.mem_range.mp (by rwa [range_size])⟩
+  lift s to Multiset ButcherTree using h.1 with s'
+  exact ⟨node s', size_node_of_allowed h hn, rootSplit_node _ _⟩
 
 /-! ### Examples
 

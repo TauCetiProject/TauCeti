@@ -340,17 +340,11 @@ theorem lt_of_mem_parts {n i : ℕ} {μ : n.Partition} (hμ : μ.parts ≠ {n}) 
     i < n := by
   refine (le_of_mem_parts hi).lt_of_ne fun hin => hμ ?_
   subst hin
-  -- The other parts are positive and add up to `0`, so there are none.
-  obtain ⟨u, hu⟩ := Multiset.exists_cons_of_mem hi
-  have hsum : u.sum = 0 := by
-    have := μ.parts_sum
-    rw [hu, Multiset.sum_cons] at this
-    omega
-  have hu0 : u = 0 := Multiset.eq_zero_of_forall_notMem fun j hj => by
-    have := μ.parts_pos (hu ▸ Multiset.mem_cons_of_mem hj)
-    have := hsum ▸ Multiset.le_sum_of_mem hj
-    omega
-  rw [hu, hu0, Multiset.cons_zero]
+  -- Removing the part `i` leaves a partition of `0`, which has no parts.
+  have h0 := (partitionWithPartEquiv (μ.parts_pos hi) le_rfl ⟨μ, hi⟩).parts_eq_zero_iff.mpr
+    (Nat.sub_self _)
+  rw [partitionWithPartEquiv_apply_parts] at h0
+  rw [← Multiset.cons_erase hi, h0, Multiset.cons_zero]
 
 /-- The decreasingly sorted parts of a partition of `n` sum to `n`. -/
 @[simp]
