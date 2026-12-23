@@ -170,13 +170,22 @@ theorem contentPolynomialRepresentation_polynomialFamilyMap_apply
     polynomialRepresentation_polynomialFamilyMap_apply]
   simp only [Pi.mul_apply, Seq.coe_injective.extend_apply]
 
+/-- Evaluation embeds polynomial families indexed by any presentation of the sequences
+of a fixed content, even over a coefficient ring with zero divisors. -/
+theorem contentPolynomialFamilyMapOfEquiv_injective {n : ℕ} {S : Type*}
+    (E : S ≃ {i : Fin n → I // content i = ν}) :
+    Function.Injective (contentPolynomialFamilyMapOfEquiv P ν E) := by
+  intro f g h
+  funext s
+  apply orderedProdEval_y_mul_e_injective P n (E s).val
+  simpa only [contentPolynomialFamilyMapOfEquiv_mul_e] using
+    congrArg (fun a => a.val * e (E s).val) h
+
 /-- Polynomial families embed in the fixed-content algebra, even over a coefficient ring
 with zero divisors. -/
 theorem contentPolynomialFamilyMap_injective :
     Function.Injective (contentPolynomialFamilyMap P ν) := by
-  obtain ⟨F, hF⟩ := P.exists_mul_rename_swap_eq_Q
-  intro p q hpq
-  have h := congrArg (fun a => contentPolynomialRepresentation P ν F hF a 1) hpq
-  simpa only [contentPolynomialRepresentation_polynomialFamilyMap_apply, mul_one] using h
+  simpa only [contentPolynomialFamilyMap_def] using
+    contentPolynomialFamilyMapOfEquiv_injective P ν Seq.equivSubtypeContent
 
 end TauCeti.KLR.QuiverHeckeAlgebra

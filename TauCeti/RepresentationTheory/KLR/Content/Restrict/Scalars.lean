@@ -96,6 +96,12 @@ def polynomialFamilyMap :
     (Seq ν → MvPolynomial (Fin ν.degree) k) →ₐ[k] ContentQuiverHeckeAlgebra P ν :=
   contentPolynomialFamilyMapOfEquiv _ _ (Seq.supportSeqEquiv ν)
 
+/-- Evaluation in `R(ν)` uses the support-valued presentation of its sequences. -/
+theorem polynomialFamilyMap_def :
+    polynomialFamilyMap P ν =
+      contentPolynomialFamilyMapOfEquiv
+        (P.restrict (Function.Embedding.subtype (· ∈ ν.support))) _ (Seq.supportSeqEquiv ν) := (rfl)
+
 /-- The projection of the evaluation of a family to a sequence of content `ν` is the
 corresponding polynomial evaluated at the dots. -/
 @[simp]
@@ -111,10 +117,9 @@ theorem polynomialFamilyMap_const (p : MvPolynomial (Fin ν.degree) k) :
     polynomialFamilyMap P ν (fun _ => p) =
       (isIdempotentElem_contentIdempotent _).compressAlgHom k (isMulCentral_contentIdempotent _)
         (orderedProdEval y p) := by
-  refine eq_of_forall_mul_e_eq fun i => ?_
-  rw [polynomialFamilyMap_mul_e, IsIdempotentElem.val_compressAlgHom,
-    ((isMulCentral_contentIdempotent _).comm _).eq, mul_assoc, contentIdempotent_mul_e,
-    ite_eq_left (Seq.content_toSupport i)]
+  simpa only [polynomialFamilyMap, Seq.val_supportSeqEquiv_apply] using
+    contentPolynomialFamilyMapOfEquiv_const
+      (P.restrict (Function.Embedding.subtype (· ∈ ν.support))) _ (Seq.supportSeqEquiv ν) p
 
 /-- A family supported on one sequence evaluates to the corresponding polynomial times its
 sequence idempotent, compressed to `R(ν)`. -/
@@ -123,15 +128,9 @@ theorem polynomialFamilyMap_single (i : Seq ν) (p : MvPolynomial (Fin ν.degree
     polynomialFamilyMap P ν (Pi.single i p) =
       (isIdempotentElem_contentIdempotent _).compressAlgHom k (isMulCentral_contentIdempotent _)
         (orderedProdEval y p * e i.toSupport) := by
-  classical
-  refine eq_of_forall_mul_e_eq fun j => ?_
-  rw [polynomialFamilyMap_mul_e, val_compress_contentIdempotent_mul_e,
-    ite_eq_left (Seq.content_toSupport j), mul_assoc, e_mul_e]
-  by_cases hij : i = j
-  · subst hij
-    simp
-  · have hne : i.toSupport ≠ j.toSupport := Seq.toSupport_injective.ne hij
-    simp [Pi.single_eq_of_ne' hij, hne]
+  simpa only [polynomialFamilyMap, Seq.val_supportSeqEquiv_apply] using
+    contentPolynomialFamilyMapOfEquiv_single
+      (P.restrict (Function.Embedding.subtype (· ∈ ν.support))) _ (Seq.supportSeqEquiv ν) i p
 
 /-- Invariant fixed-content families evaluate to central elements of `R(ν)`. -/
 theorem polynomialFamilyMap_mem_center (f : contentPolynomialInvariants ν k) :

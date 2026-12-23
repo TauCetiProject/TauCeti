@@ -147,10 +147,44 @@ theorem contentPolynomialFamilyMapOfEquiv_mul_e {n : ℕ} {S : Type*}
     (show Function.Injective (fun s => (E s).val) from
       Subtype.val_injective.comp E.injective).extend_apply]
 
+/-- A constant family in any presentation evaluates to its compressed dot polynomial. -/
+@[simp]
+theorem contentPolynomialFamilyMapOfEquiv_const {n : ℕ} {S : Type*}
+    (E : S ≃ {i : Fin n → I // content i = ν}) (p : MvPolynomial (Fin n) k) :
+    contentPolynomialFamilyMapOfEquiv P ν E (fun _ => p) =
+      (isIdempotentElem_contentIdempotent ν).compressAlgHom k
+        (isMulCentral_contentIdempotent ν) (orderedProdEval y p) := by
+  apply contentCorner_ext
+  intro i hi
+  obtain ⟨s, hs⟩ := E.surjective ⟨i, hi⟩
+  have hi' : (E s).val = i := congrArg Subtype.val hs
+  subst i
+  rw [contentPolynomialFamilyMapOfEquiv_mul_e, val_compress_contentIdempotent_mul_e,
+    ite_eq_left (E s).property]
+
+/-- A family supported at one index evaluates to its polynomial times the corresponding
+sequence idempotent, compressed to the content corner. -/
+@[simp]
+theorem contentPolynomialFamilyMapOfEquiv_single {n : ℕ} {S : Type*} [DecidableEq S]
+    (E : S ≃ {i : Fin n → I // content i = ν}) (s : S) (p : MvPolynomial (Fin n) k) :
+    contentPolynomialFamilyMapOfEquiv P ν E (Pi.single s p) =
+      (isIdempotentElem_contentIdempotent ν).compressAlgHom k
+        (isMulCentral_contentIdempotent ν) (orderedProdEval y p * e (E s).val) := by
+  classical
+  rw [contentPolynomialFamilyMapOfEquiv_apply,
+    (show Function.Injective (fun s => (E s).val) from
+      Subtype.val_injective.comp E.injective).extend_single, polynomialFamilyMap_single]
+
 /-- Evaluate a fixed-content polynomial family at the dots in the content corner. -/
 def contentPolynomialFamilyMap : (Seq ν → MvPolynomial (Fin ν.degree) k) →ₐ[k]
     (isIdempotentElem_contentIdempotent (P := P) (n := ν.degree) ν).Corner :=
   contentPolynomialFamilyMapOfEquiv P ν Seq.equivSubtypeContent
+
+/-- Fixed-content evaluation uses the canonical presentation of sequences as a content
+subtype. -/
+theorem contentPolynomialFamilyMap_def :
+    contentPolynomialFamilyMap P ν =
+      contentPolynomialFamilyMapOfEquiv P ν Seq.equivSubtypeContent := (rfl)
 
 /-- The sequence projection of a fixed-content polynomial family is its corresponding
 polynomial evaluated at the dots. -/
@@ -186,8 +220,8 @@ theorem contentPolynomialFamilyMap_restrict
 theorem contentPolynomialFamilyMap_const (p : MvPolynomial (Fin ν.degree) k) :
     contentPolynomialFamilyMap P ν (fun _ => p) =
       (isIdempotentElem_contentIdempotent ν).compressAlgHom k
-        (isMulCentral_contentIdempotent ν) (orderedProdEval y p) := by
-  rw [contentPolynomialFamilyMap_restrict P ν (fun _ => p), polynomialFamilyMap_const]
+        (isMulCentral_contentIdempotent ν) (orderedProdEval y p) :=
+  contentPolynomialFamilyMapOfEquiv_const P ν Seq.equivSubtypeContent p
 
 /-- A family supported on one sequence evaluates to the corresponding polynomial times
 its sequence idempotent, compressed to the content corner. -/
@@ -196,10 +230,8 @@ theorem contentPolynomialFamilyMap_single (i : Seq ν) (p : MvPolynomial (Fin ν
     contentPolynomialFamilyMap P ν (Pi.single i p) =
       (isIdempotentElem_contentIdempotent ν).compressAlgHom k
         (isMulCentral_contentIdempotent ν) (orderedProdEval y p * e i) := by
-  classical
-  simp only [contentPolynomialFamilyMap, contentPolynomialFamilyMapOfEquiv_apply,
-    Seq.coe_equivSubtypeContent_apply]
-  rw [Seq.coe_injective.extend_single, polynomialFamilyMap_single]
+  simpa only [contentPolynomialFamilyMap, Seq.coe_equivSubtypeContent_apply] using
+    contentPolynomialFamilyMapOfEquiv_single P ν Seq.equivSubtypeContent i p
 
 /-- Invariant fixed-content polynomial families evaluate to central elements of `R(ν)`. -/
 theorem contentPolynomialFamilyMap_mem_center (f : contentPolynomialInvariants ν k) :

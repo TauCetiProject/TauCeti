@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.KLR.Center
 public import TauCeti.RepresentationTheory.KLR.Content.Basis
+public import TauCeti.RepresentationTheory.KLR.Polynomial.Content.Representation
 public import TauCeti.RingTheory.Idempotents.Corner.Central
 
 /-!
@@ -73,10 +74,9 @@ variable {I k : Type*} [DecidableEq I] [CommRing k] {A : SymmetrizableDatum I}
 
 /-- Fixed-content polynomial families embed in `R(ν)` by evaluation at the dots. -/
 theorem polynomialFamilyMap_injective : Function.Injective (polynomialFamilyMap P ν) := by
-  intro f g h
-  funext i
-  apply orderedProdEval_y_mul_e_injective _ _ i.toSupport
-  simpa only [polynomialFamilyMap_mul_e] using congrArg (fun a => a.val * e i.toSupport) h
+  simpa only [polynomialFamilyMap_def] using
+    contentPolynomialFamilyMapOfEquiv_injective
+      (P.restrict (Function.Embedding.subtype (· ∈ ν.support))) _ (Seq.supportSeqEquiv ν)
 
 /-- Every central element of `R(ν)` is the evaluation of an invariant fixed-content polynomial
 family. -/
