@@ -34,8 +34,9 @@ order at most `m` are integrable on the line, integrating by parts `m` times imp
 ## Main results
 
 * `TauCeti.isLittleO_inverseLaplace_sub_exp`: DLMF 2.4.8, `q(t) - f(t) = o(e^{ct})`.
-* `TauCeti.isLittleO_inverseLaplace_sub_exp_div_pow_of_contDiff`: if `y ↦ (Q - F)(c + iy)` is
-  `C^m` with integrable derivatives of order at most `m`, then `q(t) - f(t) = o(e^{ct} / t^m)`.
+* `TauCeti.isLittleO_inverseLaplace_sub_exp_div_pow_of_differentiable_iteratedDeriv`: if the
+  derivatives of `y ↦ (Q - F)(c + iy)` below order `m` are differentiable and those of order at
+  most `m` are integrable, then `q(t) - f(t) = o(e^{ct} / t^m)`.
 * `TauCeti.isLittleO_inverseLaplace_sub_exp_div_pow`: DLMF 2.4.9, the same conclusion when
   `Q - F` is analytic on the line and its complex derivatives of order at most `m` are integrable
   there.
@@ -174,18 +175,18 @@ theorem isLittleO_inverseLaplace_sub_exp {Q F : ℂ → ℂ} {q f : ℝ → ℂ}
     (by simpa using (isLittleO_one_iff ℝ).2
           (Real.zero_at_infty_fourier fun y : ℝ ↦ Q (c + y * I) - F (c + y * I)))
 
-/-- **Haar's method with derivatives**, for a difference smooth along the line. Let `q(t)` and
-`f(t)` be the improper Bromwich integrals of `Q` and `F` on the line `Re z = c`, for all large
-`t`. If `g(τ) = Q(c + iτ) - F(c + iτ)` is `C^m` on `ℝ` and its derivatives of order at most `m`
-are integrable, then
+/-- **Haar's method with derivatives**, for a difference differentiable along the line. Let
+`q(t)` and `f(t)` be the improper Bromwich integrals of `Q` and `F` on the line `Re z = c`, for
+all large `t`. If the derivatives of `g(τ) = Q(c + iτ) - F(c + iτ)` below order `m` are
+differentiable on `ℝ` and those of order at most `m` are integrable, then
 `q(t) = f(t) + o(t^{-m} e^{ct})` as `t → +∞`. -/
-theorem isLittleO_inverseLaplace_sub_exp_div_pow_of_contDiff {Q F : ℂ → ℂ} {q f : ℝ → ℂ}
-    {c : ℝ} {m : ℕ}
+theorem isLittleO_inverseLaplace_sub_exp_div_pow_of_differentiable_iteratedDeriv {Q F : ℂ → ℂ}
+    {q f : ℝ → ℂ} {c : ℝ} {m : ℕ}
     (hq : ∀ᶠ t : ℝ in atTop, Tendsto (fun η : ℝ ↦ (2 * π * I)⁻¹ *
       ∫ y in -η..η, cexp (t * (c + y * I)) * Q (c + y * I) * I) atTop (𝓝 (q t)))
     (hf : ∀ᶠ t : ℝ in atTop, Tendsto (fun η : ℝ ↦ (2 * π * I)⁻¹ *
       ∫ y in -η..η, cexp (t * (c + y * I)) * F (c + y * I) * I) atTop (𝓝 (f t)))
-    (hQF : ContDiff ℝ m fun y : ℝ ↦ Q (c + y * I) - F (c + y * I))
+    (hQF : ∀ k < m, Differentiable ℝ (iteratedDeriv k fun y : ℝ ↦ Q (c + y * I) - F (c + y * I)))
     (hQF' : ∀ k ≤ m, Integrable (iteratedDeriv k fun y : ℝ ↦ Q (c + y * I) - F (c + y * I))) :
     (fun t ↦ q t - f t) =o[atTop] fun t ↦ Real.exp (c * t) / t ^ m :=
   isLittleO_inverseLaplace_sub_of_fourier hq hf (by simpa using hQF' 0 m.zero_le)
@@ -205,11 +206,12 @@ theorem isLittleO_inverseLaplace_sub_exp_div_pow {Q F : ℂ → ℂ} {q f : ℝ 
     (hQF : ∀ y : ℝ, AnalyticAt ℂ (fun z ↦ Q z - F z) (c + y * I))
     (hQF' : ∀ k ≤ m, Integrable fun y : ℝ ↦ iteratedDeriv k (fun z ↦ Q z - F z) (c + y * I)) :
     (fun t ↦ q t - f t) =o[atTop] fun t ↦ Real.exp (c * t) / t ^ m := by
-  refine isLittleO_inverseLaplace_sub_exp_div_pow_of_contDiff hq hf
-    (contDiff_iff_contDiffAt.2 fun y ↦ ((hQF y).contDiffAt.restrict_scalars ℝ).comp
+  have hc : ContDiff ℝ m fun y : ℝ ↦ Q (c + y * I) - F (c + y * I) :=
+    contDiff_iff_contDiffAt.2 fun y ↦ ((hQF y).contDiffAt.restrict_scalars ℝ).comp
       (f := fun y : ℝ ↦ (c : ℂ) + y * I) y
-        (contDiff_const.add (ofRealCLM.contDiff.mul contDiff_const)).contDiffAt)
-    fun k hk ↦ ?_
+        (contDiff_const.add (ofRealCLM.contDiff.mul contDiff_const)).contDiffAt
+  refine isLittleO_inverseLaplace_sub_exp_div_pow_of_differentiable_iteratedDeriv hq hf
+    (fun k hk ↦ hc.differentiable_iteratedDeriv k (by exact_mod_cast hk)) fun k hk ↦ ?_
   rw [iteratedDeriv_comp_const_add_ofReal_mul hQF k]
   simpa only [smul_eq_mul] using (hQF' k hk).const_mul (I ^ k)
 
