@@ -14,12 +14,15 @@ import TauCeti.NumberTheory.Padics.Squares
 /-!
 # The local Kummer image of the congruent-number curves
 
-For `n` in a field `K`, the curve `E′_n : Y² = X³ + 4n²X` is the target of the 2-isogeny from
-`E_n : y² = x³ - n²x` whose kernel is `{O, (0, 0)}`. Its coboundary sends a point `(X, Y)` with
-`X ≠ 0` to the square class of `X`, and it sends `O` and `(0, 0)` to the trivial class, because
-`(0, 0)` goes to the class of `4n²`. The set of these square classes is
-`TauCeti.congruentLocalKummerImage K n`. This file computes it over `ℝ`, and over `ℚ_p` for an odd
-prime `p` at which `n` has odd valuation.
+Let `K` be a field with `char K ≠ 2` and let `n ≠ 0` in `K`. The curve `E′_n : Y² = X³ + 4n²X` is
+the target of the 2-isogeny from `E_n : y² = x³ - n²x` whose kernel is `{O, (0, 0)}`. Its
+coboundary sends a point `(X, Y)` of `E′_n` with `X ≠ 0` to the square class of `X`, and it sends
+`O` and `(0, 0)` to the trivial class, because `(0, 0)` goes to the class of `4n²`. This formula
+is the descent by a 2-isogeny in [silverman2009], X.4. The set of these square classes is
+`TauCeti.congruentLocalKummerImage K n`. The definition makes sense for every field `K` and
+every `n`; when `n = 0` or `char K = 2` it is only a set of square classes, without the isogeny
+interpretation. This file computes the set over `ℝ`, and over `ℚ_p` for an odd prime `p` at which
+`n` has odd valuation.
 
 ## Main definitions
 
@@ -29,27 +32,38 @@ prime `p` at which `n` has odd valuation.
 ## Main results
 
 * `TauCeti.congruentLocalKummerImage_real`: over `ℝ` the image is trivial.
-* `TauCeti.congruentLocalKummerImage_padic_eq_singleton`: over `ℚ_p`, `p` odd, `p % 4 ≠ 1` and
-  `v(n)` odd, the image is trivial.
-* `TauCeti.congruentLocalKummerImage_padic_eq_pair`: over `ℚ_p`, `p` odd and `v(n)` odd, the image
-  is `{0, [2in]}` for each `i` with `i² = -1`.
-* `TauCeti.ncard_congruentLocalKummerImage_padic`: under the same conditions on `p` and `n`, the
-  image has `2` elements if `p % 4 = 1` and `1` element otherwise.
-* `TauCeti.ncard_congruentLocalKummerImage_intCast`: the same count for a squarefree integer `n`
-  that `p` divides.
+* `TauCeti.congruentLocalKummerImage_padic_eq_singleton_of_odd_valuation`: over `ℚ_p`, `p` odd,
+  `p % 4 ≠ 1` and `v(n)` odd, the image is trivial.
+* `TauCeti.congruentLocalKummerImage_padic_eq_pair_of_odd_valuation`: over `ℚ_p` with `v(n)` odd,
+  the image is `{0, [2in]}` for each `i` with `i² = -1`.
+* `TauCeti.ncard_congruentLocalKummerImage_padic_of_odd_valuation`: over `ℚ_p`, `p` odd and `v(n)`
+  odd, the image has `2` elements if `p % 4 = 1` and `1` element otherwise.
+* `TauCeti.ncard_congruentLocalKummerImage_intCast_of_dvd`: the same count for a squarefree
+  integer `n` that `p` divides.
+* `TauCeti.CongruentNumber.isSquare_of_equation_of_norm_ne`: at an odd prime, a point `(X, Y)` of
+  `Y² = X³ + 4n²X` over `ℚ_p` with `‖X‖ ≠ ‖n‖` has a square `X`.
+
+## References
+
+* [J. Silverman, *The Arithmetic of Elliptic Curves*][silverman2009], X.4.
 -/
 
 public section
 
-namespace TauCeti.Padic
+namespace TauCeti.CongruentNumber
 
 variable {p : ℕ} [Fact p.Prime]
 
 open _root_.Padic
 
-/-- At an odd prime `p`, let `(X, Y)` with `X ≠ 0` lie on `Y² = X³ + 4n²X` over `ℚ_p`. If
-`‖X‖ ≠ ‖n‖`, then `X` is a square. -/
-theorem isSquare_of_sq_eq_of_norm_ne (hp : p ≠ 2) {n X Y : ℚ_[p]} (hX : X ≠ 0)
+/-- If some `i : ℚ_p` has `i² = -1`, then `p` is odd. -/
+private theorem ne_two_of_sq_eq_neg_one {i : ℚ_[p]} (hi : i ^ 2 = -1) : p ≠ 2 := by
+  rintro rfl
+  exact Padic.not_isSquare_neg_one_of_mod_four_ne_one 2 (by decide) ⟨i, by rw [← sq, hi]⟩
+
+/-- At an odd prime `p`, let `(X, Y)` lie on `Y² = X³ + 4n²X` over `ℚ_p`. If `‖X‖ ≠ ‖n‖`, then
+`X` is a square. -/
+theorem isSquare_of_equation_of_norm_ne (hp : p ≠ 2) {n X Y : ℚ_[p]}
     (h : Y ^ 2 = X ^ 3 + 4 * n ^ 2 * X) (hn : ‖X‖ ≠ ‖n‖) : IsSquare X := by
   obtain ⟨d, z, hd, hz, hdz⟩ : ∃ d z : ℚ_[p], d ≠ 0 ∧ ‖z‖ < 1 ∧
       X ^ 2 + 4 * n ^ 2 = d ^ 2 * (1 + z) := by
@@ -58,7 +72,8 @@ theorem isSquare_of_sq_eq_of_norm_ne (hp : p ≠ 2) {n X Y : ℚ_[p]} (hX : X �
       refine ⟨2 * n, (X / (2 * n)) ^ 2, by simp [hn0], ?_, by field_simp; ring⟩
       rw [norm_pow, norm_div, norm_mul, norm_two_eq_one hp, one_mul]
       exact pow_lt_one₀ (by positivity) ((div_lt_one (norm_pos_iff.mpr hn0)).mpr hlt) two_ne_zero
-    · refine ⟨X, (2 * n / X) ^ 2, hX, ?_, by field_simp; ring⟩
+    · have hX : X ≠ 0 := norm_pos_iff.mp ((norm_nonneg n).trans_lt hlt)
+      refine ⟨X, (2 * n / X) ^ 2, hX, ?_, by field_simp; ring⟩
       rw [norm_pow, norm_div, norm_mul, norm_two_eq_one hp, one_mul]
       exact pow_lt_one₀ (by positivity) ((div_lt_one (norm_pos_iff.mpr hX)).mpr hlt) two_ne_zero
   obtain ⟨r, hr⟩ := isSquare_one_add_of_norm_lt_one hp hz
@@ -73,8 +88,8 @@ theorem isSquare_of_sq_eq_of_norm_ne (hp : p ≠ 2) {n X Y : ℚ_[p]} (hX : X �
 
 /-- At an odd prime `p`, let `n : ℚ_p` have odd valuation and let `(X, Y)` lie on
 `Y² = X³ + 4n²X` with `‖X‖ = ‖n‖`. Then `‖(X² + 4n²) / (2n)²‖ < 1`. -/
-theorem norm_sq_add_four_mul_sq_div_lt_one (hp : p ≠ 2) {n X Y : ℚ_[p]} (hn : Odd n.valuation)
-    (h : Y ^ 2 = X ^ 3 + 4 * n ^ 2 * X) (hX : ‖X‖ = ‖n‖) :
+private theorem norm_sq_add_four_mul_sq_div_lt_one_of_norm_eq (hp : p ≠ 2) {n X Y : ℚ_[p]}
+    (hn : Odd n.valuation) (h : Y ^ 2 = X ^ 3 + 4 * n ^ 2 * X) (hX : ‖X‖ = ‖n‖) :
     ‖(X ^ 2 + 4 * n ^ 2) / (2 * n) ^ 2‖ < 1 := by
   have hn0 : n ≠ 0 := by
     rintro rfl
@@ -86,8 +101,8 @@ theorem norm_sq_add_four_mul_sq_div_lt_one (hp : p ≠ 2) {n X Y : ℚ_[p]} (hn 
       (by rw [norm_mul, h4, one_mul, norm_pow]))
   rw [norm_div, norm_pow, norm_mul, norm_two_eq_one hp, one_mul,
     div_lt_one (pow_pos (norm_pos_iff.mpr hn0) 2)]
-  refine hle.lt_of_ne fun heq ↦ not_isSquare_of_norm_eq (x := Y ^ 2) (y := n ^ 3) ?_ ?_
-    (IsSquare.sq Y)
+  refine hle.lt_of_ne fun heq ↦
+    not_isSquare_of_odd_valuation_of_norm_eq (x := Y ^ 2) (y := n ^ 3) ?_ ?_ (IsSquare.sq Y)
   · rw [valuation_pow]
     exact Odd.mul (by decide) hn
   · rw [h, (by ring : X ^ 3 + 4 * n ^ 2 * X = X * (X ^ 2 + 4 * n ^ 2)), norm_mul, heq, hX,
@@ -96,24 +111,26 @@ theorem norm_sq_add_four_mul_sq_div_lt_one (hp : p ≠ 2) {n X Y : ℚ_[p]} (hn 
 
 /-- At an odd prime `p`, let `n : ℚ_p` have odd valuation. If some point `(X, Y)` of
 `Y² = X³ + 4n²X` has `‖X‖ = ‖n‖`, then `-1` is a square in `ℚ_p`. -/
-theorem isSquare_neg_one_of_sq_eq (hp : p ≠ 2) {n X Y : ℚ_[p]} (hn : Odd n.valuation)
-    (h : Y ^ 2 = X ^ 3 + 4 * n ^ 2 * X) (hX : ‖X‖ = ‖n‖) : IsSquare (-1 : ℚ_[p]) := by
+private theorem isSquare_neg_one_of_equation_of_norm_eq (hp : p ≠ 2) {n X Y : ℚ_[p]}
+    (hn : Odd n.valuation) (h : Y ^ 2 = X ^ 3 + 4 * n ^ 2 * X) (hX : ‖X‖ = ‖n‖) :
+    IsSquare (-1 : ℚ_[p]) := by
   have hn0 : n ≠ 0 := by
     rintro rfl
     simp at hn
   have hX0 : X ≠ 0 := norm_ne_zero_iff.mp (hX ▸ norm_ne_zero_iff.mpr hn0)
   obtain ⟨r, hr⟩ := isSquare_one_add_of_norm_lt_one hp (z := -((X ^ 2 + 4 * n ^ 2) / (2 * n) ^ 2))
-    (by rw [norm_neg]; exact norm_sq_add_four_mul_sq_div_lt_one hp hn h hX)
+    (by rw [norm_neg]; exact norm_sq_add_four_mul_sq_div_lt_one_of_norm_eq hp hn h hX)
   refine ⟨2 * n / X * r, ?_⟩
   rw [mul_mul_mul_comm, ← hr]
   field_simp
   ring
 
-/-- At an odd prime `p`, let `n : ℚ_p` have odd valuation and let `i² = -1`. If `(X, Y)` lies on
+/-- Let `n : ℚ_p` have odd valuation and let `i² = -1`, so that `p` is odd. If `(X, Y)` lies on
 `Y² = X³ + 4n²X` with `‖X‖ = ‖n‖`, then `X / (2in)` is a square. -/
-theorem isSquare_div_of_sq_eq (hp : p ≠ 2) {n X Y i : ℚ_[p]} (hn : Odd n.valuation)
+private theorem isSquare_div_of_equation_of_norm_eq {n X Y i : ℚ_[p]} (hn : Odd n.valuation)
     (hi : i ^ 2 = -1) (h : Y ^ 2 = X ^ 3 + 4 * n ^ 2 * X) (hX : ‖X‖ = ‖n‖) :
     IsSquare (X / (2 * i * n)) := by
+  have hp : p ≠ 2 := ne_two_of_sq_eq_neg_one hi
   have hn0 : n ≠ 0 := by rintro rfl; simp at hn
   have hi1 : ‖i‖ = 1 := (pow_eq_one_iff_of_nonneg (norm_nonneg i) two_ne_zero).mp (by
     rw [← norm_pow, hi, norm_neg, norm_one])
@@ -121,7 +138,7 @@ theorem isSquare_div_of_sq_eq (hp : p ≠ 2) {n X Y i : ℚ_[p]} (hn : Odd n.val
   have hprod : ‖X / (2 * n) - i‖ * ‖X / (2 * n) + i‖ < 1 := by
     rw [← norm_mul, (by field_simp; linear_combination (-4 * n ^ 2) * hi :
       (X / (2 * n) - i) * (X / (2 * n) + i) = (X ^ 2 + 4 * n ^ 2) / (2 * n) ^ 2)]
-    exact norm_sq_add_four_mul_sq_div_lt_one hp hn h hX
+    exact norm_sq_add_four_mul_sq_div_lt_one_of_norm_eq hp hn h hX
   obtain hlt | hlt : ‖X / (2 * n) - i‖ < 1 ∨ ‖X / (2 * n) + i‖ < 1 := by
     by_contra! hge
     exact (one_le_mul_of_one_le_of_one_le hge.1 hge.2).not_gt hprod
@@ -138,15 +155,16 @@ theorem isSquare_div_of_sq_eq (hp : p ≠ 2) {n X Y i : ℚ_[p]} (hn : Odd n.val
     field_simp
     ring
 
-end TauCeti.Padic
+end TauCeti.CongruentNumber
 
 namespace TauCeti
 
 variable {K : Type*} [Field K]
 
-/-- The **local Kummer image** of the congruent-number curve `Y² = X³ + 4n²X` over a field `K`: the
-set of square classes that consists of `0` and of the classes `[X]` of the units `X` for which some
-`Y : K` satisfies `Y² = X³ + 4n²X`. -/
+/-- The **local Kummer image** over a field `K` of the 2-isogeny
+`E_n : y² = x³ - n²x → E′_n : Y² = X³ + 4n²X`: the set of square classes that consists of `0` (the
+class of `O` and of `(0, 0)`) and of the classes `[X]` of the points `(X, Y)` of `E′_n` with
+`X ≠ 0`. -/
 def congruentLocalKummerImage (K : Type*) [Field K] (n : K) : Set (SquareClassGroup K) :=
   insert 0 {c | ∃ (X : Kˣ) (Y : K), Y ^ 2 = (X : K) ^ 3 + 4 * n ^ 2 * X ∧ squareClass X = c}
 
@@ -183,7 +201,8 @@ theorem congruentLocalKummerImage_eq_singleton_zero_iff {n : K} :
   · rfl
   · exact (squareClass_eq_zero_iff X).mpr (Units.isSquare_coe_iff.mp (hsq X Y h))
 
-/-- **The real row.** Over `ℝ` the local Kummer image is trivial, for every `n`. -/
+/-- **The image over `ℝ`.** Over `ℝ` the local Kummer image is trivial, for every `n`. -/
+@[simp]
 theorem congruentLocalKummerImage_real (n : ℝ) : congruentLocalKummerImage ℝ n = {0} := by
   refine congruentLocalKummerImage_eq_singleton_zero_iff.mpr fun X Y h ↦ ?_
   rw [Units.isSquare_coe_iff, Units.isSquare_iff_pos]
@@ -195,33 +214,34 @@ theorem congruentLocalKummerImage_real (n : ℝ) : congruentLocalKummerImage ℝ
 
 variable {p : ℕ} [Fact p.Prime]
 
-/-- **The row `p % 4 ≠ 1`.** For an odd prime `p` with `p % 4 ≠ 1` and `n : ℚ_p` of odd valuation,
-the local Kummer image over `ℚ_p` is trivial. -/
-theorem congruentLocalKummerImage_padic_eq_singleton (hp : p ≠ 2) (hp4 : p % 4 ≠ 1)
+/-- **Trivial image when `p % 4 ≠ 1`.** For an odd prime `p` with `p % 4 ≠ 1` and `n : ℚ_p` of
+odd valuation, the local Kummer image over `ℚ_p` is trivial. -/
+theorem congruentLocalKummerImage_padic_eq_singleton_of_odd_valuation (hp : p ≠ 2) (hp4 : p % 4 ≠ 1)
     {n : ℚ_[p]} (hn : Odd n.valuation) : congruentLocalKummerImage ℚ_[p] n = {0} := by
   refine congruentLocalKummerImage_eq_singleton_zero_iff.mpr fun X Y h ↦ ?_
   by_cases hX : ‖(X : ℚ_[p])‖ = ‖n‖
-  · exact absurd (Padic.isSquare_neg_one_of_sq_eq hp hn h hX)
+  · exact absurd (CongruentNumber.isSquare_neg_one_of_equation_of_norm_eq hp hn h hX)
       (Padic.not_isSquare_neg_one_of_mod_four_ne_one p hp4)
-  · exact Padic.isSquare_of_sq_eq_of_norm_ne hp X.ne_zero h hX
+  · exact CongruentNumber.isSquare_of_equation_of_norm_ne hp h hX
 
-/-- **The image at a prime of odd valuation.** For an odd prime `p`, `n : ℚ_p` of odd valuation,
-`i : ℚ_p` with `i² = -1`, and a unit `c = 2in`, the local Kummer image over `ℚ_p` is
+/-- **The image at a prime of odd valuation.** For `n : ℚ_p` of odd valuation, `i : ℚ_p` with
+`i² = -1` (so `p` is odd), and a unit `c = 2in`, the local Kummer image over `ℚ_p` is
 `{0, [c]}`. -/
-theorem congruentLocalKummerImage_padic_eq_pair (hp : p ≠ 2) {n i : ℚ_[p]}
+theorem congruentLocalKummerImage_padic_eq_pair_of_odd_valuation {n i : ℚ_[p]}
     (hn : Odd n.valuation) (hi : i ^ 2 = -1) {c : ℚ_[p]ˣ} (hc : (c : ℚ_[p]) = 2 * i * n) :
     congruentLocalKummerImage ℚ_[p] n = {0, squareClass c} := by
+  have hp : p ≠ 2 := CongruentNumber.ne_two_of_sq_eq_neg_one hi
   ext a
   refine ⟨?_, ?_⟩
   · rintro (rfl | ⟨X, Y, h, rfl⟩)
     · exact Set.mem_insert _ _
     by_cases hX : ‖(X : ℚ_[p])‖ = ‖n‖
-    · have hsq := Padic.isSquare_div_of_sq_eq hp hn hi h hX
+    · have hsq := CongruentNumber.isSquare_div_of_equation_of_norm_eq hn hi h hX
       rw [← hc, isSquare_div_iff_squareClass_eq X.ne_zero c.ne_zero] at hsq
       simp only [Units.mk0_val] at hsq
       exact Set.mem_insert_of_mem _ hsq
     · rw [(squareClass_eq_zero_iff X).mpr
-        (Units.isSquare_coe_iff.mp (Padic.isSquare_of_sq_eq_of_norm_ne hp X.ne_zero h hX))]
+        (Units.isSquare_coe_iff.mp (CongruentNumber.isSquare_of_equation_of_norm_ne hp h hX))]
       exact Set.mem_insert _ _
   · rintro (rfl | rfl)
     · exact zero_mem_congruentLocalKummerImage n
@@ -230,7 +250,8 @@ theorem congruentLocalKummerImage_padic_eq_pair (hp : p ≠ 2) {n i : ℚ_[p]}
 
 /-- **Counting the image.** For an odd prime `p` and `n : ℚ_p` of odd valuation, the local Kummer
 image over `ℚ_p` has `2` elements if `p % 4 = 1` and `1` element otherwise. -/
-theorem ncard_congruentLocalKummerImage_padic (hp : p ≠ 2) {n : ℚ_[p]} (hn : Odd n.valuation) :
+theorem ncard_congruentLocalKummerImage_padic_of_odd_valuation (hp : p ≠ 2) {n : ℚ_[p]}
+    (hn : Odd n.valuation) :
     (congruentLocalKummerImage ℚ_[p] n).ncard = if p % 4 = 1 then 2 else 1 := by
   split_ifs with hp4
   · obtain ⟨r, hr⟩ := (PadicInt.isSquare_iff_isSquare_toZMod hp isUnit_one.neg).mpr (by
@@ -246,23 +267,24 @@ theorem ncard_congruentLocalKummerImage_padic (hp : p ≠ 2) {n : ℚ_[p]} (hn :
       simp at hn
     have hc : 2 * (r : ℚ_[p]) * n ≠ 0 :=
       mul_ne_zero (mul_ne_zero two_ne_zero (norm_ne_zero_iff.mp (by simp [hr1]))) hn0
-    rw [congruentLocalKummerImage_padic_eq_pair hp hn hi (c := Units.mk0 _ hc) rfl,
+    rw [congruentLocalKummerImage_padic_eq_pair_of_odd_valuation hn hi (c := Units.mk0 _ hc) rfl,
       Set.ncard_pair]
     rw [ne_comm, Ne, squareClass_eq_zero_iff, ← Units.isSquare_coe_iff, Units.val_mk0]
-    exact Padic.not_isSquare_of_norm_eq hn (by
+    exact Padic.not_isSquare_of_odd_valuation_of_norm_eq hn (by
       rw [norm_mul, norm_mul, Padic.norm_two_eq_one hp, hr1, one_mul, one_mul])
-  · rw [congruentLocalKummerImage_padic_eq_singleton hp hp4 hn, Set.ncard_singleton]
+  · rw [congruentLocalKummerImage_padic_eq_singleton_of_odd_valuation hp hp4 hn,
+      Set.ncard_singleton]
 
-/-- **The row of a squarefree integer.** For an odd prime `p` and a squarefree integer `n` with
-`p ∣ n`, the local Kummer image of `n` over `ℚ_p` has `2` elements if `p % 4 = 1` and `1` element
-otherwise. -/
-theorem ncard_congruentLocalKummerImage_intCast (hp : p ≠ 2) {n : ℤ} (hn : Squarefree n)
+/-- **Counting the image for a squarefree integer.** For an odd prime `p` and a squarefree integer
+`n` with `p ∣ n`, the local Kummer image of `n` over `ℚ_p` has `2` elements if `p % 4 = 1` and
+`1` element otherwise. -/
+theorem ncard_congruentLocalKummerImage_intCast_of_dvd (hp : p ≠ 2) {n : ℤ} (hn : Squarefree n)
     (hpn : (p : ℤ) ∣ n) :
     (congruentLocalKummerImage ℚ_[p] (n : ℚ_[p])).ncard = if p % 4 = 1 then 2 else 1 := by
   obtain ⟨m, rfl⟩ := hpn
   have hm : ¬(p : ℤ) ∣ m := fun hd ↦
     (Nat.prime_iff_prime_int.mp Fact.out).not_isUnit (hn p (mul_dvd_mul_left (p : ℤ) hd))
-  refine ncard_congruentLocalKummerImage_padic hp ?_
+  refine ncard_congruentLocalKummerImage_padic_of_odd_valuation hp ?_
   have := Padic.valuation_p_pow_mul_intCast (p := p) 1 hm
   push_cast
   rw [← pow_one (p : ℚ_[p]), this]
