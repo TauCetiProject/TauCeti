@@ -107,7 +107,8 @@ products of the frame with its image under `γ`.
   `TauCeti.vecMul_splitGram_apply_inl` and their `eStar` forms are the same for vectors, and
   `TauCeti.star_single_inl_dotProduct_splitGram_mulVec`,
   `TauCeti.star_single_eStar_dotProduct_splitGram_mulVec` give `h(e_a, w) = w(e*_a)` and
-  `h(e*_a, w) = w(e_a)` for the split form `h`;
+  `h(e*_a, w) = w(e_a)` for the split form `h`, and
+  `TauCeti.star_dotProduct_splitGram_mulVec_single_inl` gives `h(w, e_a) = star w(e*_a)`;
   `TauCeti.splitGram_mulVec_apply_of_splitFloor_lt` states the exchange for vectors at any index
   of floor below `ϱ`, through `TauCeti.oppositeSplitIndex`.
 * `TauCeti.vecMul_splitGram_apply_eq_zero_of_besselFloor_le`,
@@ -787,6 +788,12 @@ variable [StarRing R] [DecidableEq μ]
 theorem star_single_inl_dotProduct_splitGram_mulVec (a : Fin ϱ) (w : SplitIndex ϱ μ → R) :
     star (Pi.single (.inl a) 1 : SplitIndex ϱ μ → R) ⬝ᵥ splitGram ϱ T *ᵥ w = w (.inr (.inr a)) := by
   rw [Pi.star_single, star_one, single_one_dotProduct, splitGram_mulVec_apply_inl]
+
+/-- The split form pairs a vector `w` with `e_a` to the star of the entry `e*_a` of `w`:
+`h(w, e_a) = star w(e*_a)`. -/
+theorem star_dotProduct_splitGram_mulVec_single_inl (w : SplitIndex ϱ μ → R) (a : Fin ϱ) :
+    star w ⬝ᵥ splitGram ϱ T *ᵥ Pi.single (.inl a) 1 = star (w (.inr (.inr a))) := by
+  simp [dotProduct, Fintype.sum_sum_type, Matrix.one_apply]
 
 /-- The split form pairs `e*_a` with a vector `w` to the entry `e_a` of `w`: `h(e*_a, w) = w(e_a)`.
 -/
