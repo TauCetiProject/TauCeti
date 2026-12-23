@@ -47,7 +47,6 @@ theorem tensorPowAddIso_of_one_hom (m n : ℕ) :
 variable {D : Type*} [Category* D] [MonoidalCategory D] (F : TLCat R δ ⥤ D) [F.Monoidal]
 
 /-- A strong monoidal functor sends `of n` to the `n`-th tensor power of its value on `of 1`. -/
-@[expose]
 noncomputable def mapObjIso (n : ℕ) : F.obj (of n) ≅ tensorPow (F.obj (of 1)) n :=
   F.mapIso (eqToIso (tensorPow_of_one n).symm) ≪≫ F.mapTensorPowIso (of 1) n
 
@@ -59,8 +58,41 @@ theorem mapObjIso_inv (n : ℕ) :
     (mapObjIso F n).inv =
       (F.mapTensorPowIso (of 1) n).inv ≫ F.map (eqToHom (tensorPow_of_one n)) := (rfl)
 
+/-- For `n = 0` the isomorphism is the inverse unit comparison of `F`. -/
+@[simp]
+theorem mapObjIso_zero_hom : (mapObjIso F 0).hom = Functor.OplaxMonoidal.η F := by
+  rw [mapObjIso_hom, F.mapTensorPowIso_zero]
+  -- `of 0` is the unit object and the zeroth tensor power of `of 1` by definition.
+  exact (congrArg (· ≫ Functor.OplaxMonoidal.η F) (F.map_id (of 0))).trans (Category.id_comp _)
+
+/-- For `n = 0` the inverse isomorphism is the unit comparison of `F`. -/
+@[simp]
+theorem mapObjIso_zero_inv : (mapObjIso F 0).inv = Functor.LaxMonoidal.ε F := by
+  rw [mapObjIso_inv, F.mapTensorPowIso_zero]
+  -- `of 0` is the unit object and the zeroth tensor power of `of 1` by definition.
+  exact (congrArg (Functor.LaxMonoidal.ε F ≫ ·) (F.map_id (of 0))).trans (Category.comp_id _)
+
+/-- For `n = 1` the isomorphism is the inverse right unitor of `F.obj (of 1)`. -/
+@[simp]
+theorem mapObjIso_one_hom : (mapObjIso F 1).hom = (ρ_ (F.obj (of 1))).inv := by
+  have h : (F.mapTensorPowIso (of 1) 1).hom ≫ (ρ_ (F.obj (of 1))).hom = F.map (ρ_ (of 1)).hom :=
+    congrArg Iso.hom (F.mapTensorPowIso_one_trans_rightUnitor (of 1))
+  refine (Iso.eq_comp_inv _).mpr ?_ |>.trans (Category.id_comp _)
+  rw [mapObjIso_hom, Category.assoc]
+  refine (congrArg (F.map (eqToHom (tensorPow_of_one 1).symm) ≫ ·) h).trans ?_
+  rw [rightUnitor_hom]
+  exact (F.map_comp _ _).symm.trans
+    ((congrArg F.map (eqToHom_trans (tensorPow_of_one 1).symm _)).trans (F.map_id (of 1)))
+
+/-- For `n = 1` the inverse isomorphism is the right unitor of `F.obj (of 1)`. -/
+@[simp]
+theorem mapObjIso_one_inv : (mapObjIso F 1).inv = (ρ_ (F.obj (of 1))).hom := by
+  rw [← cancel_epi (mapObjIso F 1).hom, Iso.hom_inv_id, mapObjIso_one_hom]
+  exact (Iso.inv_hom_id _).symm
+
 /-- **The isomorphisms `mapObjIso` are compatible with the addition of numbers of points.** The
 transport is along `m + n = n + m`, the order in which `tensorPowAddIso` adds its exponents. -/
+@[reassoc]
 theorem μ_comp_mapObjIso_hom (m n : ℕ) :
     Functor.LaxMonoidal.μ F (of m) (of n) ≫
         F.map (eqToHom (congrArg of (Nat.add_comm m n))) ≫ (mapObjIso F (n + m)).hom =
