@@ -124,14 +124,6 @@ theorem outerConcentrationRadius_eq_top (h : ¬∃ F, S.HasCurvatureOn ⊤ A F �
     S.outerConcentrationRadius A η μ = ⊤ :=
   iInf₂_eq_top.2 fun F hF ↦ (h ⟨F, hF⟩).elim
 
-omit [MeasurableSpace E] in
-/-- The size `|F|` of the curvature only depends on the norms of its components. -/
-private theorem sqrt_bilinearHilbertSchmidtEnergy_eq_of_norm_eq
-    {Φ Φ' : E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra}
-    (h : ∀ v w, ‖Φ' v w‖ = ‖Φ v w‖) :
-    √(2⁻¹ * Φ'.bilinearHilbertSchmidtEnergy) = √(2⁻¹ * Φ.bilinearHilbertSchmidtEnergy) := by
-  rw [ContinuousLinearMap.bilinearHilbertSchmidtEnergy_eq_of_norm_eq Φ' Φ h]
-
 /-- A curvature in `Lᵖ` for the operator norm has its size `|F|` in `Lᵖ`. -/
 private theorem _root_.MeasureTheory.MemLp.sqrt_bilinearHilbertSchmidtEnergy {p : ℝ≥0∞}
     {ν : Measure E} (hF : MemLp F p ν) :
@@ -245,25 +237,29 @@ theorem innerConcentrationRadius_pos [μ.IsAddHaarMeasure] (h : S.HasCurvatureOn
   exact MeasureTheory.innerConcentrationRadius_pos finrank_div_two_ne_top
     hF.sqrt_bilinearHilbertSchmidtEnergy hη
 
-/-- **The inner concentration radius only depends on `|F|`.** Two potentials whose curvatures have
-the same size `|F|` almost everywhere on `Ω` have the same inner concentration radius. -/
-theorem innerConcentrationRadius_eq_of_ae_norm_eq (h : S.HasCurvatureOn Ω A F μ)
+/-- **The inner concentration radius only depends on `|F|`.** Two potentials whose curvatures
+have the same Hilbert–Schmidt energy, and hence the same size `|F|`, almost everywhere on `Ω`
+have the same inner concentration radius. -/
+theorem innerConcentrationRadius_eq_of_ae_bilinearHilbertSchmidtEnergy_eq
+    (h : S.HasCurvatureOn Ω A F μ)
     (h' : S.HasCurvatureOn Ω A' F' μ)
-    (hFF' : ∀ᵐ x ∂μ.restrict Ω, √(2⁻¹ * (F' x).bilinearHilbertSchmidtEnergy) =
-      √(2⁻¹ * (F x).bilinearHilbertSchmidtEnergy)) :
+    (hFF' : ∀ᵐ x ∂μ.restrict Ω,
+      (F' x).bilinearHilbertSchmidtEnergy = (F x).bilinearHilbertSchmidtEnergy) :
     S.innerConcentrationRadius Ω A' η μ = S.innerConcentrationRadius Ω A η μ := by
   rw [h.innerConcentrationRadius_eq, h'.innerConcentrationRadius_eq]
-  exact MeasureTheory.innerConcentrationRadius_congr_ae hFF'
+  exact MeasureTheory.innerConcentrationRadius_congr_ae (hFF'.mono fun x hx ↦ by simp only [hx])
 
-/-- **The outer concentration radius only depends on `|F|`.** Two potentials whose curvatures have
-the same size `|F|` almost everywhere have the same outer concentration radius. -/
-theorem outerConcentrationRadius_eq_of_ae_norm_eq (h : S.HasCurvatureOn ⊤ A F μ)
+/-- **The outer concentration radius only depends on `|F|`.** Two potentials whose curvatures
+have the same Hilbert–Schmidt energy, and hence the same size `|F|`, almost everywhere have the
+same outer concentration radius. -/
+theorem outerConcentrationRadius_eq_of_ae_bilinearHilbertSchmidtEnergy_eq
+    (h : S.HasCurvatureOn ⊤ A F μ)
     (h' : S.HasCurvatureOn ⊤ A' F' μ)
-    (hFF' : ∀ᵐ x ∂μ, √(2⁻¹ * (F' x).bilinearHilbertSchmidtEnergy) =
-      √(2⁻¹ * (F x).bilinearHilbertSchmidtEnergy)) :
+    (hFF' : ∀ᵐ x ∂μ,
+      (F' x).bilinearHilbertSchmidtEnergy = (F x).bilinearHilbertSchmidtEnergy) :
     S.outerConcentrationRadius A' η μ = S.outerConcentrationRadius A η μ := by
   rw [h.outerConcentrationRadius_eq, h'.outerConcentrationRadius_eq]
-  exact MeasureTheory.outerConcentrationRadius_congr_ae hFF'
+  exact MeasureTheory.outerConcentrationRadius_congr_ae (hFF'.mono fun x hx ↦ by simp only [hx])
 
 /-- **Gauge invariance of the inner concentration radius.** If the curvature of `A'` is
 `F' = Ad(O) F` almost everywhere on `Ω`, for a curvature `F` of `A` and a map `O : E → G`, then
@@ -273,8 +269,8 @@ theorem innerConcentrationRadius_eq_of_ae_eq_Ad (h : S.HasCurvatureOn Ω A F μ)
     (hO : ∀ᵐ x ∂μ.restrict Ω, F' x = (ContinuousLinearMap.compL ℝ E _ _
       (S.Ad (O x)).toContinuousLinearEquiv.toContinuousLinearMap) ∘L F x) :
     S.innerConcentrationRadius Ω A' η μ = S.innerConcentrationRadius Ω A η μ :=
-  h.innerConcentrationRadius_eq_of_ae_norm_eq h' (hO.mono fun x hx ↦
-    sqrt_bilinearHilbertSchmidtEnergy_eq_of_norm_eq fun v w ↦ by simp [hx])
+  h.innerConcentrationRadius_eq_of_ae_bilinearHilbertSchmidtEnergy_eq h' (hO.mono fun x hx ↦
+    ContinuousLinearMap.bilinearHilbertSchmidtEnergy_eq_of_norm_eq _ _ fun v w ↦ by simp [hx])
 
 /-- **Gauge invariance of the outer concentration radius.** If the curvature of `A'` is
 `F' = Ad(O) F` almost everywhere, for a curvature `F` of `A` and a map `O : E → G`, then `A` and
@@ -284,8 +280,8 @@ theorem outerConcentrationRadius_eq_of_ae_eq_Ad (h : S.HasCurvatureOn ⊤ A F μ
     (hO : ∀ᵐ x ∂μ, F' x = (ContinuousLinearMap.compL ℝ E _ _
       (S.Ad (O x)).toContinuousLinearEquiv.toContinuousLinearMap) ∘L F x) :
     S.outerConcentrationRadius A' η μ = S.outerConcentrationRadius A η μ :=
-  h.outerConcentrationRadius_eq_of_ae_norm_eq h' (hO.mono fun x hx ↦
-    sqrt_bilinearHilbertSchmidtEnergy_eq_of_norm_eq fun v w ↦ by simp [hx])
+  h.outerConcentrationRadius_eq_of_ae_bilinearHilbertSchmidtEnergy_eq h' (hO.mono fun x hx ↦
+    ContinuousLinearMap.bilinearHilbertSchmidtEnergy_eq_of_norm_eq _ _ fun v w ↦ by simp [hx])
 
 end HasCurvatureOn
 

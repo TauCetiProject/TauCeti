@@ -275,12 +275,11 @@ theorem exists_hasCurvatureOn_Ad_iff [OpensMeasurableSpace E] (g : S.group) :
       ∃ F, S.HasCurvatureOn Ω A F μ := by
   refine ⟨fun ⟨F, hF⟩ => ⟨_, (hF.Ad g⁻¹).congr_ae (.of_forall fun x => ?_)⟩,
     fun ⟨F, hF⟩ => ⟨_, hF.Ad g⟩⟩
-  ext1 v
   -- `Ad(g⁻¹) Ad(g) = Ad(g⁻¹ g) = 1`.
-  have h : S.Ad g⁻¹ (S.Ad g (A x v)) = A x v := by
-    rw [← Function.comp_apply (f := S.Ad g⁻¹), ← LinearIsometryEquiv.coe_mul, ← map_mul,
-      inv_mul_cancel, map_one, LinearIsometryEquiv.coe_one, id_eq]
-  exact h
+  have hg (y : S.NormedLieAlgebra) : S.Ad g⁻¹ (S.Ad g y) = y := by simp [map_inv]
+  ext1 v
+  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
+    LinearIsometryEquiv.coe_toContinuousLinearEquiv, hg]
 
 /-- For `c ≠ 0`, the dilate `A_c(x) = c A(c x)` has a weak curvature on `c⁻¹ Ω` exactly when `A`
 has one on `Ω`. -/
