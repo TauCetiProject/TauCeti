@@ -30,7 +30,7 @@ form of the weight that the results on partial L-values, such as
 `TauCeti.GlobalNumberFields.HeckeCharacter.normOnePartialLValue_ne_zero`, ask for. Read through
 `Φ`, the base change of such a character at an idele with infinite part `a` and finite part `1` is
 `∏_w (Φ_w(a_w) / |Φ_w(a_w)|)^{2 e_w}`
-(`TauCeti.CMType.HasWeightTamePart.coe_ofNormOneHom_ofInfiniteIdele`).
+(`TauCeti.CMType.coe_ofNormOneHom_ofInfiniteIdele`).
 
 The pullback is the one used for characters of theta lifts in
 `New.Data.charUnramifiedAt_rankTwist_of_N_mem` in `New/UpperBound/Objects/CharactersAtLevel.lean`
@@ -209,16 +209,16 @@ theorem completionEmbedding_ideleInfiniteCoord_ideleDivConj (Φ : CMType E) (w :
       map_div₀, Complex.conj_ofReal]
 
 /-- **The base change of a character with a weight at an infinite idele.** Let `χ` be a character
-of the norm-one ideles, trivial on the principal ones, with weight `e`. At the idele with infinite
-part `a` and finite part `1`, its base change `y ↦ χ(y / conj y)` is
-`∏_w (Φ_w(a_w) / |Φ_w(a_w)|)^{2 e_w}`. -/
-theorem HasWeightTamePart.coe_ofNormOneHom_ofInfiniteIdele {Φ : CMType E}
-    {Q : Finset (HeightOneSpectrum (𝓞 E))} {e : InfinitePlace E → ℤ}
-    {ψ : (v : Q) → (IsLocalRing.ResidueField (v.val.adicCompletionIntegers E))ˣ →* Circle}
+of the norm-one ideles, trivial on the principal ones, that is the weight character of `e` on the
+norm-one ideles with trivial finite part. At the idele with infinite part `a` and finite part `1`,
+its base change `y ↦ χ(y / conj y)` is `∏_w (Φ_w(a_w) / |Φ_w(a_w)|)^{2 e_w}`. -/
+theorem coe_ofNormOneHom_ofInfiniteIdele {Φ : CMType E} {e : InfinitePlace E → ℤ}
     {χ : normOneIdeles (maximalRealSubfield E) E →ₜ* Circle}
     (hχ : ∀ x : normOneIdeles (maximalRealSubfield E) E,
       x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → χ x = 1)
-    (h : Φ.HasWeightTamePart e ψ χ) (a : (InfiniteAdeleRing E)ˣ) :
+    (hw : ∀ x : normOneIdeles (maximalRealSubfield E) E,
+      IdeleGroup.toFiniteIdele (𝓞 E) E x.val = 1 → χ x = Φ.normOneWeightCharacter e x)
+    (a : (InfiniteAdeleRing E)ˣ) :
     (ofNormOneHom (circleNormOneAutomorphicCharacter χ hχ)
         (IdeleGroup.ofInfiniteIdele (𝓞 E) E a) : ℂ) =
       ∏ w, (Φ.completionEmbedding w (a.val w) / ‖Φ.completionEmbedding w (a.val w)‖) ^
@@ -227,7 +227,7 @@ theorem HasWeightTamePart.coe_ofNormOneHom_ofInfiniteIdele {Φ : CMType E}
       (ideleDivConj (IdeleGroup.ofInfiniteIdele (𝓞 E) E a)).val = 1 := by
     simp
   rw [ofNormOneHom_apply_mk, coe_circleNormOneAutomorphicCharacter_apply,
-    h.apply_of_toFiniteIdele_eq_one _ hfin, coe_normOneWeightCharacter_apply]
+    hw _ hfin, coe_normOneWeightCharacter_apply]
   refine Finset.prod_congr rfl fun w _ ↦ ?_
   rw [completionEmbedding_ideleInfiniteCoord_ideleDivConj, mul_comm, _root_.zpow_mul, zpow_two]
   simp [sq, mul_zpow]

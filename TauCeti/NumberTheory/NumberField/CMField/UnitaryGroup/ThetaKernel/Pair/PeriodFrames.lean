@@ -219,12 +219,12 @@ matrix `B` over `E_∞`, for a character `χ` of weight `μ` with base change `�
 `∏_w conj(det Z_w)^{2μ_w} = ∏_w r_w^{2j|b|} · |∏_w (det Z_w)^{j+μ_w}|² / (χ'(det B) ‖det B‖^j)`.
 Here `det B` is read as the idele with infinite part `det B` and finite part `1`, and
 `‖det B‖^j` is `(√‖det B‖)^{2j}` for the idele norm `‖·‖`. -/
-theorem prod_star_det_pow_eq_div {Q : Finset (HeightOneSpectrum (𝓞 E))}
-    {ψ : (v : Q) → (IsLocalRing.ResidueField (v.val.adicCompletionIntegers E))ˣ →* Circle}
-    {χ : normOneIdeles (maximalRealSubfield E) E →ₜ* Circle}
+theorem prod_star_det_pow_eq_div {χ : normOneIdeles (maximalRealSubfield E) E →ₜ* Circle}
     (hχ : ∀ x : normOneIdeles (maximalRealSubfield E) E,
       x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → χ x = 1)
-    {μ : InfinitePlace E → ℕ} (hwt : Φ.HasWeightTamePart (fun w ↦ (μ w : ℤ)) ψ χ) (j : ℕ)
+    {μ : InfinitePlace E → ℕ} (hw : ∀ x : normOneIdeles (maximalRealSubfield E) E,
+      IdeleGroup.toFiniteIdele (𝓞 E) E x.val = 1 →
+        χ x = Φ.normOneWeightCharacter (fun w ↦ (μ w : ℤ)) x) (j : ℕ)
     (B : GL b (InfiniteAdeleRing E)) :
     ∏ w, star (((W.realScale w : ℂ)⁻¹ •
         (B : Matrix b b (InfiniteAdeleRing E)).map (Φ.infiniteAdeleToComplex w)).det) ^ (2 * μ w) =
@@ -262,7 +262,7 @@ theorem prod_star_det_pow_eq_div {Q : Finset (HeightOneSpectrum (𝓞 E))}
   have hν' : ((ofNormOneHom (circleNormOneAutomorphicCharacter χ hχ))
       (IdeleGroup.ofInfiniteIdele (𝓞 E) E (GeneralLinearGroup.det B)) : ℂ) =
         ∏ w, (d w / ‖d w‖) ^ (2 * μ w) := by
-    rw [hwt.coe_ofNormOneHom_ofInfiniteIdele hχ (GeneralLinearGroup.det B)]
+    rw [CMType.coe_ofNormOneHom_ofInfiniteIdele hχ hw (GeneralLinearGroup.det B)]
     refine Finset.prod_congr rfl fun w _ ↦ ?_
     rw [← zpow_natCast]
     push_cast
