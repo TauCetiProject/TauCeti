@@ -8,6 +8,10 @@ module
 public import Mathlib.NumberTheory.ModularForms.CongruenceSubgroups
 import Mathlib.GroupTheory.GroupAction.Blocks
 import Mathlib.NumberTheory.ModularForms.EisensteinSeries.Defs
+import TauCeti.GroupTheory.GroupAction.Orbit.Basic
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Unimodular
+import TauCeti.NumberTheory.Modular.Generators
+import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
 
 /-!
 # Orbits of `Γ(N)` on the lattice `ℤ²` and the orbit criterion
@@ -20,7 +24,7 @@ The first description is arithmetic: two lattice points `v` and `w` lie in the s
 `Γ(N)`-orbit exactly when they have the same `gcd` `t` of their two coordinates and `v / t` and
 `w / t` are congruent modulo `N` (`CongruenceSubgroup.exists_mem_Gamma_smul_eq_iff`). For
 primitive vectors this says that `Γ(N)` acts transitively on the primitive vectors of a given
-reduction modulo `N` (`CongruenceSubgroup.exists_mem_Gamma_smul_eq_iff_of_isCoprime`).
+reduction modulo `N` (`IsCoprime.exists_mem_Gamma_smul_eq_iff`).
 
 The second description is the *orbit criterion*. Following [SZ, §1.3], call an equivalence
 relation `R` on `ℤ²` a congruence relation of level `N`
@@ -51,7 +55,7 @@ implies this, because `T ^ N ∈ Γ(N)`, so it is not part of `IsLatticeCongruen
 ## Main results
 
 * `CongruenceSubgroup.intCast_smul_apply_of_mem_Gamma`: `Γ(N)` acts trivially on `ℤ²` modulo `N`.
-* `CongruenceSubgroup.exists_mem_Gamma_smul_eq_iff_of_isCoprime`: a primitive vector `v` is
+* `IsCoprime.exists_mem_Gamma_smul_eq_iff`: a primitive vector `v` is
   carried to `w` by `Γ(N)` iff `w` is primitive and congruent to `v` modulo `N`.
 * `CongruenceSubgroup.exists_mem_Gamma_smul_eq_iff`: two lattice points are in the same
   `Γ(N)`-orbit iff they have the same `gcd` `t` and are congruent modulo `N` after division by
@@ -62,7 +66,10 @@ implies this, because `T ^ N ∈ Γ(N)`, so it is not part of `IsLatticeCongruen
   relation is a congruence relation of level `N`.
 * `TauCeti.ModularGroup.exists_mem_Gamma_smul_eq_iff_forall_isLatticeCongruence`: the
   `Γ(N)`-orbit relation is the least congruence relation of level `N` [SZ, Theorem 1.3].
-* `CongruenceSubgroup.transpose_mem_Gamma_iff`: `Γ(N)` is stable under transposition.
+* `TauCeti.ModularGroup.IsLatticeCongruence.comap_smul`: pulling a congruence relation of level
+  `N` back along scaling by `t` gives another one.
+* `TauCeti.ModularGroup.IsLatticeCongruence.vecMul`: a congruence relation of level `N` is
+  compatible with the right action of `SL(2, ℤ)` on row vectors.
 * `TauCeti.ModularGroup.IsLatticeCongruence.rel_vecMul`: the orbit criterion for the right action
   on row vectors.
 
@@ -84,40 +91,40 @@ namespace CongruenceSubgroup
 
 variable {N : ℕ}
 
-/-- The coordinates of `g • v` for `g ∈ SL(2, ℤ)` acting on column vectors. -/
-private lemma smul_apply (g : SL(2, ℤ)) (v : Fin 2 → ℤ) (i : Fin 2) :
-    (g • v) i = g i 0 * v 0 + g i 1 * v 1 :=
-  vec2_dotProduct (fun j ↦ g i j) v
-
-/-- Acting by a matrix of `SL(2, ℤ)` is compatible with reduction modulo `N`. -/
-private lemma intCast_smul_apply_eq {v w : Fin 2 → ℤ} (h : ∀ i, (v i : ZMod N) = w i)
-    (g : SL(2, ℤ)) (i : Fin 2) : ((g • v) i : ZMod N) = (g • w) i := by
-  simp only [smul_apply, Int.cast_add, Int.cast_mul, h]
-
 /-- An element of `Γ(N)` acts trivially on `ℤ²` modulo `N`. -/
 theorem intCast_smul_apply_of_mem_Gamma {γ : SL(2, ℤ)} (hγ : γ ∈ Gamma N)
     (v : Fin 2 → ℤ) (i : Fin 2) : ((γ • v) i : ZMod N) = v i := by
+  rw [SpecialLinearGroup.smul_def, smul_eq_mulVec]
   have h := (Int.castRingHom (ZMod N)).map_mulVec γ v i
   rwa [← SpecialLinearGroup.map_apply_coe, Gamma_mem'.mp hγ, SpecialLinearGroup.coe_one,
     one_mulVec] at h
 
 /-- **`Γ(N)`-orbits of primitive vectors.** For a primitive vector `v ∈ ℤ²`, some element of
 `Γ(N)` maps `v` to `w` if and only if `w` is primitive and congruent to `v` modulo `N`. -/
-theorem exists_mem_Gamma_smul_eq_iff_of_isCoprime {v w : Fin 2 → ℤ}
+theorem _root_.IsCoprime.exists_mem_Gamma_smul_eq_iff {v w : Fin 2 → ℤ}
     (hv : IsCoprime (v 0) (v 1)) :
     (∃ γ ∈ Gamma N, γ • v = w) ↔ IsCoprime (w 0) (w 1) ∧ ∀ i, (v i : ZMod N) = w i := by
   refine ⟨?_, fun ⟨hw, hvw⟩ ↦ ?_⟩
   · rintro ⟨γ, hγ, rfl⟩
-    exact ⟨hv.mulVecSL γ, fun i ↦ (intCast_smul_apply_of_mem_Gamma hγ v i).symm⟩
+    refine ⟨?_, fun i ↦ (intCast_smul_apply_of_mem_Gamma hγ v i).symm⟩
+    rw [SpecialLinearGroup.smul_def, smul_eq_mulVec]
+    exact hv.mulVecSL γ
   -- move `v` to `(1, 0)` by a matrix `B` with first column `v`
   obtain ⟨B, hB0, hB1⟩ := hv.exists_SL2_col 0
   have hBv : B • ![1, 0] = v := by
-    ext i
-    fin_cases i <;> simp [smul_apply, hB0, hB1]
+    rw [SpecialLinearGroup.smul_vecCons_one_zero, hB0, hB1]
+    exact FinVec.etaExpand_eq v
   set w' := B⁻¹ • w with hw'
-  have hw'cop : IsCoprime (w' 0) (w' 1) := hw.mulVecSL B⁻¹
+  have hw'cop : IsCoprime (w' 0) (w' 1) := by
+    rw [hw', SpecialLinearGroup.smul_def, smul_eq_mulVec]
+    exact hw.mulVecSL B⁻¹
   have hw'red : ∀ i, (w' i : ZMod N) = (![1, 0] : Fin 2 → ℤ) i := fun i ↦ by
-    rw [hw', ← intCast_smul_apply_eq hvw, ← hBv, inv_smul_smul]
+    -- reduction modulo `N` commutes with the action of `B⁻¹`, and `B⁻¹ • v = (1, 0)`
+    rw [hw', ← inv_smul_smul B ![1, 0], hBv, SpecialLinearGroup.smul_def,
+      SpecialLinearGroup.smul_def, smul_eq_mulVec, smul_eq_mulVec, ← Int.coe_castRingHom,
+      RingHom.map_mulVec, RingHom.map_mulVec,
+      show Int.castRingHom (ZMod N) ∘ w = Int.castRingHom (ZMod N) ∘ v from
+        funext fun j ↦ (hvw j).symm]
   have h0 : (w' 0 : ZMod N) = 1 := by simpa using hw'red 0
   have h1 : (w' 1 : ZMod N) = 0 := by simpa using hw'red 1
   -- an element of `Γ(N)` with first column `w'`
@@ -127,8 +134,8 @@ theorem exists_mem_Gamma_smul_eq_iff_of_isCoprime {v w : Fin 2 → ℤ}
     linear_combination (1 - w' 0) * hxy⟩
   have hγ' : γ' ∈ Gamma N := Gamma_mem.mpr (by simp [γ', h0, h1])
   have hγ'e : γ' • ![1, 0] = w' := by
-    ext i
-    fin_cases i <;> rw [smul_apply] <;> simp [γ']
+    rw [SpecialLinearGroup.smul_vecCons_one_zero]
+    exact FinVec.etaExpand_eq w'
   refine ⟨B * γ' * B⁻¹, (Gamma_normal N).conj_mem _ hγ' B, ?_⟩
   rw [← hBv, mul_smul, mul_smul, inv_smul_smul, hγ'e, hw', smul_inv_smul]
 
@@ -174,15 +181,9 @@ theorem exists_mem_Gamma_smul_eq_iff {v w : Fin 2 → ℤ} :
       have h := eq_gcd_smul_div w
       rwa [← hgcd] at h
     have hw₀ : IsCoprime (w₀ 0) (w₀ 1) := finGcdMap_div w hgcd.symm
-    obtain ⟨γ, hγ, hγv⟩ := (exists_mem_Gamma_smul_eq_iff_of_isCoprime hv₀).mpr
+    obtain ⟨γ, hγ, hγv⟩ := hv₀.exists_mem_Gamma_smul_eq_iff.mpr
       ⟨hw₀, fun i ↦ by simpa only [v₀, w₀, ← hgcd] using hred i⟩
     exact ⟨γ, hγ, by rw [hv, smul_comm, hγv, ← hw]⟩
-
-/-- `Γ(N)` is stable under transposition. -/
-theorem transpose_mem_Gamma_iff {γ : SL(2, ℤ)} : γ.transpose ∈ Gamma N ↔ γ ∈ Gamma N := by
-  rw [Gamma_mem, Gamma_mem, SpecialLinearGroup.coe_transpose]
-  simp only [Matrix.transpose_apply]
-  tauto
 
 end CongruenceSubgroup
 
@@ -221,8 +222,7 @@ theorem scale_left (hR : IsLatticeCongruence N R) {m l k : ℤ} (hk : (k : ZMod 
   have h := hR.smul (g := S) (hR.scale (m := l) (l := -m) hk (by
     rw [mul_neg, Int.gcd_neg, Int.gcd_neg, Int.gcd_comm, hgcd, Int.gcd_comm]))
   have hS : ∀ a b : ℤ, S • ![a, -b] = ![b, a] := fun a b ↦ by
-    ext i
-    fin_cases i <;> simp [SpecialLinearGroup.smul_def, Matrix.smul_eq_mulVec, coe_S]
+    simpa [Int.castRingHom_int] using TauCeti.ModularGroup.map_S_smul (![a, -b] : Fin 2 → ℤ)
   rwa [hS, mul_neg, hS] at h
 
 /-- The core of the orbit criterion: `(1, 1)` is related to every primitive vector congruent to
@@ -240,25 +240,26 @@ private lemma rel_one_one (hR : IsLatticeCongruence N R) {a b : ℤ} (hab : IsCo
 private lemma rel_smul_of_isCoprime (hR : IsLatticeCongruence N R) {γ : SL(2, ℤ)}
     (hγ : γ ∈ Gamma N) {v : Fin 2 → ℤ} (hv : IsCoprime (v 0) (v 1)) : R v (γ • v) := by
   -- a matrix `g` with `g • (1, 1) = v`, from transitivity of `SL(2, ℤ) = Γ(1)` on primitive vectors
-  obtain ⟨g, -, hg⟩ := (exists_mem_Gamma_smul_eq_iff_of_isCoprime (N := 1) (v := ![1, 1])
+  obtain ⟨g, -, hg⟩ := (IsCoprime.exists_mem_Gamma_smul_eq_iff (N := 1) (v := ![1, 1])
     (by simpa using isCoprime_one_left)).mpr ⟨hv, fun _ ↦ Subsingleton.elim _ _⟩
   -- conjugate `γ` back to `δ ∈ Γ(N)` and apply the core to `δ • (1, 1)`
   set δ := g⁻¹ * γ * g
   have hδ : δ ∈ Gamma N := by simpa [δ] using (Gamma_normal N).conj_mem _ hγ g⁻¹
-  set u := δ • (![1, 1] : Fin 2 → ℤ)
+  set u := δ • (![1, 1] : Fin 2 → ℤ) with hu_def
   have hu : u = ![u 0, u 1] := (FinVec.etaExpand_eq u).symm
   have hred : ∀ i, (u i : ZMod N) = 1 := fun i ↦ by
     rw [intCast_smul_apply_of_mem_Gamma hδ]
     fin_cases i <;> simp
-  have hucop : IsCoprime (u 0) (u 1) :=
-    IsCoprime.mulVecSL (v := ![1, 1]) (by simpa using isCoprime_one_left) δ
+  have hucop : IsCoprime (u 0) (u 1) := by
+    rw [hu_def, SpecialLinearGroup.smul_def, smul_eq_mulVec]
+    exact IsCoprime.mulVecSL (v := ![1, 1]) (by simpa using isCoprime_one_left) δ
   have h := hR.rel_one_one hucop (hred 0) (hred 1)
   rw [← hu] at h
   have h' := hR.smul (g := g) h
   rwa [hg, ← mul_smul, show g * δ = γ * g by simp [δ, mul_assoc], mul_smul, hg] at h'
 
 /-- Pulling a congruence relation of level `N` back along scaling by `t` gives another one. -/
-private lemma comap_smul (hR : IsLatticeCongruence N R) (t : ℤ) :
+theorem comap_smul (hR : IsLatticeCongruence N R) (t : ℤ) :
     IsLatticeCongruence N fun v w ↦ R (t • v) (t • w) where
   equivalence := hR.equivalence.comap (t • ·)
   smul {g v w} h := by
@@ -283,9 +284,9 @@ theorem rel_smul (hR : IsLatticeCongruence N R) {γ : SL(2, ℤ)} (hγ : γ ∈ 
     (finGcdMap_div v rfl)
   rwa [smul_comm, ← eq_gcd_smul_div] at h
 
-/-- A relation on row vectors `ℤ²` compatible with the *right* action `v ↦ v γ` of `SL(2, ℤ)` and
-satisfying the scaling condition is a congruence relation of level `N`: the transpose turns the
-right action on rows into the left action on columns. -/
+/-- An equivalence relation on row vectors `ℤ²` compatible with the *right* action `v ↦ v γ` of
+`SL(2, ℤ)` and satisfying the scaling condition is a congruence relation of level `N`: the
+transpose turns the right action on rows into the left action on columns. -/
 theorem of_vecMul (hequiv : Equivalence R)
     (hsmul : ∀ (g : SL(2, ℤ)) {v w : Fin 2 → ℤ}, R v w → R (v ᵥ* (g : Matrix _ _ ℤ))
       (w ᵥ* (g : Matrix _ _ ℤ)))
@@ -298,6 +299,13 @@ theorem of_vecMul (hequiv : Equivalence R)
       SpecialLinearGroup.coe_transpose] using hsmul g.transpose h
   scale := hscale
 
+/-- A congruence relation of level `N` is compatible with the right action `v ↦ v g` of
+`SL(2, ℤ)` on row vectors: the right action of `g` is the left action of its transpose. -/
+theorem vecMul (hR : IsLatticeCongruence N R) (g : SL(2, ℤ)) {v w : Fin 2 → ℤ} (h : R v w) :
+    R (v ᵥ* (g : Matrix _ _ ℤ)) (w ᵥ* (g : Matrix _ _ ℤ)) := by
+  simpa [SpecialLinearGroup.smul_def, Matrix.smul_eq_mulVec, ← Matrix.vecMul_transpose,
+    SpecialLinearGroup.coe_transpose] using hR.smul (g := g.transpose) h
+
 /-- **The orbit criterion for row vectors.** A congruence relation of level `N` relates every row
 vector `v` to `v γ` for `γ ∈ Γ(N)`. -/
 theorem rel_vecMul (hR : IsLatticeCongruence N R) {γ : SL(2, ℤ)} (hγ : γ ∈ Gamma N)
@@ -308,21 +316,15 @@ theorem rel_vecMul (hR : IsLatticeCongruence N R) {γ : SL(2, ℤ)} (hγ : γ �
 
 end IsLatticeCongruence
 
-/-- Two lattice points are related by `Γ(N)` iff they have the same `Γ(N)`-orbit. -/
-private lemma exists_mem_Gamma_smul_eq_iff_orbit_eq {N : ℕ} {v w : Fin 2 → ℤ} :
-    (∃ γ ∈ Gamma N, γ • v = w) ↔ MulAction.orbit (Gamma N) v = MulAction.orbit (Gamma N) w := by
-  rw [MulAction.orbit_eq_iff, MulAction.mem_orbit_symm, MulAction.mem_orbit_iff, Subtype.exists]
-  simp only [exists_prop, Subgroup.mk_smul]
-
 /-- The `Γ(N)`-orbit relation on `ℤ²` is a congruence relation of level `N`. -/
 theorem isLatticeCongruence_exists_mem_Gamma_smul_eq (N : ℕ) :
     IsLatticeCongruence N fun v w ↦ ∃ γ ∈ Gamma N, γ • v = w where
   equivalence := by
-    simp_rw [exists_mem_Gamma_smul_eq_iff_orbit_eq]
+    simp_rw [MulAction.exists_mem_smul_eq_iff_orbit_eq]
     exact eq_equivalence.comap _
   smul {g v w} h := by
     have := Gamma_normal N
-    rw [exists_mem_Gamma_smul_eq_iff_orbit_eq] at h ⊢
+    rw [MulAction.exists_mem_smul_eq_iff_orbit_eq] at h ⊢
     rw [← MulAction.smul_orbit_eq_orbit_smul, ← MulAction.smul_orbit_eq_orbit_smul, h]
   scale {m l k} hk hgcd := by
     refine exists_mem_Gamma_smul_eq_iff.mpr ⟨by simpa using hgcd.symm, fun i ↦ ?_⟩
