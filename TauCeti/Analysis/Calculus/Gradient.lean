@@ -89,6 +89,8 @@ chain rule for the gradient of a real profile composed with a real function.
   `ContDiff.continuous_fderiv_gradient`: the Hessian of a `C²` function is continuous.
 * `TauCeti.hasGradientAt_mul_norm_sq_add` and `TauCeti.gradient_mul_norm_sq_add`: over `ℝ`, the
   quadratic `y ↦ (a / 2) ‖y‖² + c` has gradient `a • y` at `y`.
+* `TauCeti.gradient_sq_div_two`: the gradient of the half square `x ↦ x ^ 2 / 2` on `ℝ` is the
+  identity.
 * `TauCeti.hasGradientAt_norm_sq_sub` and `TauCeti.gradient_norm_sq_sub`: over `ℝ`, the function
   `y ↦ ‖y - x₀‖ ^ 2` has gradient `2 • (x - x₀)` at `x`.
 * `HasDerivAt.comp_hasGradientAt`: over `ℝ`, the chain rule for the gradient of `f ∘ g`, namely
@@ -392,6 +394,16 @@ theorem hasGradientAt_mul_norm_sq_add {E : Type*} [NormedAddCommGroup E] [InnerP
 theorem gradient_mul_norm_sq_add {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     [CompleteSpace E] (a c : ℝ) (y : E) : ∇ (fun y : E => a / 2 * ‖y‖ ^ 2 + c) y = a • y :=
   (hasGradientAt_mul_norm_sq_add a c y).gradient
+
+/-- The gradient of the half square `x ↦ x ^ 2 / 2` on `ℝ` is the identity. -/
+@[simp]
+theorem gradient_sq_div_two : ∇ (fun x : ℝ ↦ x ^ 2 / 2) = id := by
+  funext y
+  have hf : (fun x : ℝ ↦ x ^ 2 / 2) = fun x : ℝ ↦ 1 / 2 * ‖x‖ ^ 2 + 0 := by
+    funext x
+    rw [Real.norm_eq_abs, sq_abs]
+    ring
+  rw [hf, gradient_mul_norm_sq_add, one_smul, id]
 
 /-- **The Hessian is symmetric.** If a real function `f` is differentiable near `x` and its
 gradient has derivative `H` at `x`, then `H` is a symmetric operator:

@@ -21,6 +21,8 @@ are traces, and its range consists of the column-stacked matrices `U * X * Vᵀ`
 
 * `Matrix.vecLinearEquiv`: vectorization as a linear equivalence.
 * `Matrix.kronecker_mulVec_uncurry`: the Kronecker action on matrices read in row-major order.
+* `Matrix.mulVec_mulVec_apply_eq_sum_kronecker_mulVec_vec`: if `X * X' = 1`, then `A (M y)` is
+  the matrix with entries `(A ⊗ₖ Xᵀ) (vec Mᵀ)` times `X' y`.
 * `Matrix.vec_dotProduct_kronecker_mulVec_vec`: the trace formula for the bilinear form of
   `V ⊗ₖ U` on vectorized matrices.
 * `Matrix.IsSymm.vec_dotProduct_kronecker_mulVec_vec`: the same formula for symmetric `V`,
@@ -85,6 +87,18 @@ theorem kronecker_mulVec_uncurry {R i j k l : Type*} [NonUnitalCommSemiring R]
     simp only [transpose_mul, transpose_transpose, Matrix.mul_assoc]
   rw [hT] at h
   simpa only [transpose_apply] using h
+
+/-- If `X * X' = 1`, then `M y` is read off from the Kronecker action on `vec Mᵀ`: the entry `i` of
+`A (M y)` is the sum over `j` of the entry `(i, j)` of `(A ⊗ₖ Xᵀ) (vec Mᵀ)`, which is
+`(A * M * X) i j`, times the entry `j` of `X' y`. -/
+theorem mulVec_mulVec_apply_eq_sum_kronecker_mulVec_vec {R l m n k : Type*} [CommSemiring R]
+    [Fintype m] [Fintype n] [Fintype k] [DecidableEq n] (A : Matrix l m R) {X : Matrix n k R}
+    {X' : Matrix k n R} (h : X * X' = 1) (M : Matrix m n R) (y : n → R) (i : l) :
+    (A *ᵥ (M *ᵥ y)) i = ∑ j : k, ((A ⊗ₖ Xᵀ) *ᵥ (Mᵀ).vec) (i, j) * (X' *ᵥ y) j := by
+  have hprod : A *ᵥ (M *ᵥ y) = (A * M * X) *ᵥ (X' *ᵥ y) := by
+    rw [mulVec_mulVec, mulVec_mulVec, Matrix.mul_assoc _ X, h, Matrix.mul_one]
+  rw [hprod, kronecker_mulVec_vec]
+  simp [mulVec, dotProduct, vec, Matrix.mul_assoc, ← transpose_mul]
 
 variable {R l m n p : Type*} [Fintype m] [Fintype n]
 

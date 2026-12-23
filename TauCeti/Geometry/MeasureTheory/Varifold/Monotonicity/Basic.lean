@@ -203,10 +203,8 @@ private theorem integrable_of_abs_le_of_eq_zero [IsFiniteMeasureOnCompacts V]
     {f : W × grassmannian ℝ E k → ℝ} (hf : AEStronglyMeasurable f V) {R B : ℝ}
     (hRW : closedBall x R ⊆ W) (hB : ∀ p : W × grassmannian ℝ E k, ‖(p.1 : E) - x‖ ≤ R → |f p| ≤ B)
     (h0 : ∀ p : W × grassmannian ℝ E k, R < ‖(p.1 : E) - x‖ → f p = 0) : Integrable f V := by
-  set K : Set (W × grassmannian ℝ E k) := Prod.fst ⁻¹' (Subtype.val ⁻¹' closedBall x R)
-  have hK : IsCompact K := isProperMap_fst_of_compactSpace.isCompact_preimage
-    (Topology.IsInducing.subtypeVal.isCompact_preimage' (isCompact_closedBall x R)
-      (by simpa using hRW))
+  set K : Set (W × grassmannian ℝ E k) := {p | (p.1 : E) ∈ closedBall x R}
+  have hK : IsCompact K := isCompact_setOf_coe_fst_mem (isCompact_closedBall x R) hRW
   exact integrable_of_forall_notMem_eq_zero_of_norm_le hK.isClosed.measurableSet hf.restrict
     (integrableOn_const (C := B) hK.measure_lt_top.ne)
     (fun p hp ↦ h0 p (not_le.1 (by simpa [K, dist_eq_norm] using hp)))

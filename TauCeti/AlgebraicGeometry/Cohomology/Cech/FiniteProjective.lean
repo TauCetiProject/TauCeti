@@ -119,15 +119,6 @@ private lemma flat_orderedCechComplex_X [LinearOrder ι] [Finite ι] [M.IsQuasic
   exact Module.Flat.of_linearEquiv
     (HomologicalComplex.extendXIso _ embeddingUpNat (embeddingUpNat_f n)).toLinearEquiv
 
-/-- In degrees at least the number of members of `U`, the ordered Čech complex is zero. -/
-private lemma isStrictlyLE_orderedCechComplex [LinearOrder ι] [Finite ι] :
-    (orderedCechComplex R U M).IsStrictlyLE (Nat.card ι - 1) := by
-  rw [CochainComplex.isStrictlyLE_iff]
-  intro i hi
-  obtain ⟨n, rfl⟩ := Int.eq_ofNat_of_zero_le (by omega : 0 ≤ i)
-  exact (isZero_strictMonoCechComplexFunctor_obj_X U (by omega) _).of_iso
-    (HomologicalComplex.extendXIso _ embeddingUpNat (embeddingUpNat_f n))
-
 variable [Finite ι] (hU : ∀ s : Finset ι, s.Nonempty → IsAffineOpen (s.inf U))
   (hcover : ⨆ i, U i = ⊤)
 

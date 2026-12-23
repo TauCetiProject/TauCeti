@@ -7,6 +7,7 @@ module
 
 public import TauCeti.QuantumGroups.QuantumInteger.Factorial
 
+import TauCeti.LinearAlgebra.End.LocallyNilpotent.SMul
 import Mathlib.Tactic.Ring
 
 /-!
@@ -24,13 +25,23 @@ of Lusztig's braid operator `Tᵢ` on `Eⱼ`.
 ## Main definitions and results
 
 * `TauCeti.qCommString`: the string.
-* `TauCeti.mul_qCommString_sub`: `z sᵣ - q^(a + 2r) sᵣ z = [r + 1]_q sᵣ₊₁`.
+* `TauCeti.mul_qCommString_sub`: `z sᵣ - q^(a + 2r) sᵣ z = [r + 1]_q sᵣ₊₁`, and
+  `TauCeti.qCommString_succ`, the same identity solved for `sᵣ₊₁`.
+* `TauCeti.mul_quantumDividedPower_eq_sum_qCommString`: for `[m]_q! ≠ 0`,
+  `w z^(m) = ∑_{r ≤ m} (-1)^r q^(-m a - r(m - 1)) z^(m - r) sᵣ`, which moves a divided power to the
+  left across `w`.
 * `TauCeti.commutator_twistedComm_left`, `TauCeti.commutator_twistedComm_right`: twisted
   Leibniz rules for commutators with a twisted commutator.
 * `TauCeti.unop_qCommString_op_eq_smul`: read backwards, a string in the parameter `q` is a
   multiple of the string in the parameter `q⁻¹`.
 * `TauCeti.neg_one_pow_mul_zpow_neg_mul_neg_pow`: the scalar identity `(-1)ⁿ u⁻ⁿ (-u)ⁿ = 1`
   that cancels such a multiple.
+* `TauCeti.exists_pow_smul_smul_eq_zero_of_qCommString_eq_zero`: for `A` acting on `M`, if
+  `qCommString q a z w N = 0` and `[N]_q! ≠ 0`, then `w` maps vectors killed by a power of `z` to
+  vectors killed by a power of `z`. In a quantized enveloping algebra, the quantum Serre relation
+  for `i ≠ j` gives such a string: with parameter `qᵢ = q^dᵢ`, `a = aᵢⱼ`, `z = Fᵢ`, `w = Fⱼ` and
+  `N = 1 - aᵢⱼ`, it vanishes when `[1 - aᵢⱼ]_(qᵢ)! ≠ 0` (`qCommString_serreLength`,
+  `serreF_eq_zero`).
 -/
 
 public section
@@ -121,6 +132,86 @@ theorem mul_qCommString_sub {q : K} {a : ℤ} (z w : A) {r : ℕ}
     push_cast at h ⊢
     linear_combination h
 
+/-- The raising identity `mul_qCommString_sub`, solved for the longer string. -/
+theorem qCommString_succ {q : K} {a : ℤ} (z w : A) {r : ℕ}
+    (hr : quantumFactorial q (r + 1) ≠ 0) :
+    qCommString q a z w (r + 1) = (quantumInteger q ((r : ℤ) + 1))⁻¹ •
+      (z * qCommString q a z w r - q ^ (a + 2 * r) • (qCommString q a z w r * z)) := by
+  rw [mul_qCommString_sub z w hr,
+    inv_smul_smul₀ (quantumInteger_succ_ne_zero_of_quantumFactorial_ne_zero hr)]
+
+/-- `[m + 1] = q⁻ʳ [m + 1 - r] + q^(m + 1 - r) [r]`, multiplied by the coefficient of the
+expansion of `w z^(m + 1)`. -/
+private theorem stringCoeff_succ {q : K} (hq : q ≠ 0) (a : ℤ) (m r : ℕ) :
+    quantumInteger q ((m : ℤ) + 1) * ((-1) ^ r * q ^ (-((m + 1 : ℕ) * a) - r * ((m + 1 : ℕ) - 1))) =
+      (-1) ^ r * q ^ (-(m * a) - r * (m - 1)) * q ^ (-(a + 2 * r)) *
+          quantumInteger q ((m : ℤ) + 1 - r) +
+        (-1) ^ r * q ^ (-(m * a) - (r - 1) * (m - 1)) * q ^ (-(a + 2 * (r - 1))) *
+          quantumInteger q r := by
+  have h := quantumInteger_add q ((m : ℤ) + 1 - r) r
+  rw [sub_add_cancel] at h
+  rw [h]
+  have h1 : q ^ (-(r : ℤ)) * q ^ (-(((m + 1 : ℕ) : ℤ) * a) - r * ((m + 1 : ℕ) - 1)) =
+      q ^ (-(m * a) - r * (m - 1)) * q ^ (-(a + 2 * r)) := by
+    rw [← zpow_add₀ hq, ← zpow_add₀ hq]
+    congr 1
+    push_cast
+    ring
+  have h2 : q ^ ((m : ℤ) + 1 - r) * q ^ (-(((m + 1 : ℕ) : ℤ) * a) - r * ((m + 1 : ℕ) - 1)) =
+      q ^ (-(m * a) - (r - 1) * (m - 1)) * q ^ (-(a + 2 * (r - 1))) := by
+    rw [← zpow_add₀ hq, ← zpow_add₀ hq]
+    congr 1
+    push_cast
+    ring
+  linear_combination (-1) ^ r * quantumInteger q ((m : ℤ) + 1 - r) * h1 +
+    (-1) ^ r * quantumInteger q r * h2
+
+/-- **Moving a divided power to the left**: if `[m]_q! ≠ 0`, then `w z^(m)` is the combination
+`∑_{r ≤ m} (-1)^r q^(-m a - r(m - 1)) z^(m - r) sᵣ` of the strings `sᵣ = qCommString q a z w r`,
+where `sᵣ` is `[r]_q!⁻¹` times the `r`-fold twisted commutator of `z` with `w`. -/
+theorem mul_quantumDividedPower_eq_sum_qCommString {q : K} (a : ℤ) (z w : A) {m : ℕ}
+    (hm : quantumFactorial q m ≠ 0) :
+    w * quantumDividedPower q z m = ∑ r ∈ range (m + 1),
+      ((-1) ^ r * q ^ (-(m * a) - r * (m - 1)) : K) •
+        (quantumDividedPower q z (m - r) * qCommString q a z w r) := by
+  induction m with
+  | zero => simp
+  | succ m ih =>
+    have hq := ne_zero_of_quantumFactorial_ne_zero (Nat.succ_ne_zero m) hm
+    have hm0 := quantumInteger_succ_ne_zero_of_quantumFactorial_ne_zero hm
+    have hterm : ∀ r ∈ range (m + 1), quantumDividedPower q z (m - r) * qCommString q a z w r * z =
+        q ^ (-(a + 2 * r)) • (quantumInteger q ((m : ℤ) + 1 - r) •
+          (quantumDividedPower q z (m + 1 - r) * qCommString q a z w r) -
+            quantumInteger q ((r : ℤ) + 1) •
+              (quantumDividedPower q z (m - r) * qCommString q a z w (r + 1))) := fun r hr => by
+      have hr' : r ≤ m := Nat.lt_succ_iff.1 (mem_range.1 hr)
+      have hC := mul_qCommString_sub (a := a) z w
+        (quantumFactorial_ne_zero_of_le (Nat.succ_le_succ hr') hm)
+      have hz := quantumDividedPower_mul_self z
+        (quantumFactorial_ne_zero_of_le (show m - r + 1 ≤ m + 1 by omega) hm)
+      rw [Nat.cast_sub hr', sub_add_eq_add_sub, ← Nat.sub_add_comm hr'] at hz
+      have hcomm : quantumInteger q ((m : ℤ) + 1 - r) •
+            (quantumDividedPower q z (m + 1 - r) * qCommString q a z w r) -
+          quantumInteger q ((r : ℤ) + 1) •
+            (quantumDividedPower q z (m - r) * qCommString q a z w (r + 1)) =
+          q ^ (a + 2 * r) • (quantumDividedPower q z (m - r) * qCommString q a z w r * z) := by
+        rw [← smul_mul_assoc, ← hz, ← mul_smul_comm, ← hC, mul_sub, mul_smul_comm]
+        simp only [mul_assoc, sub_sub_cancel]
+      rw [hcomm, smul_smul, zpow_neg_mul_zpow_self _ hq, one_smul]
+    apply smul_right_injective A hm0
+    simp only
+    rw [← mul_smul_comm, ← quantumDividedPower_mul_self z hm, ← mul_assoc,
+      ih (quantumFactorial_ne_zero_of_le (Nat.le_succ m) hm), sum_mul, smul_sum]
+    simp only [smul_smul, stringCoeff_succ hq, add_smul, sum_add_distrib]
+    rw [sum_range_succ _ (m + 1), sum_range_succ' _ (m + 1)]
+    simp only [Nat.cast_add, Nat.cast_one, sub_self, quantumInteger_zero, mul_zero, zero_smul,
+      add_zero, Nat.cast_zero, add_sub_cancel_right, Nat.add_sub_add_right, ← sum_add_distrib]
+    refine sum_congr rfl fun r hr => ?_
+    rw [smul_mul_assoc, hterm r hr]
+    simp only [smul_sub, smul_smul]
+    rw [sub_eq_add_neg, ← neg_smul]
+    congr 2 <;> ring
+
 /-- Commutator of a twisted commutator `E x - c x E` with `F`: a twisted Leibniz rule,
 `[E x - c x E, F] = [E, F] x - c x [E, F] + (E [x, F] - c [x, F] E)`. -/
 theorem commutator_twistedComm_left (c : K) (E F x : A) :
@@ -208,5 +299,45 @@ theorem neg_one_pow_mul_zpow_neg_mul_neg_pow {u : K} (hu : u ≠ 0) (n : ℕ) :
   norm_num
 
 end QCommString
+
+section LocallyNilpotent
+
+variable {K A M : Type*} [Field K] [Ring A] [Algebra K A] [AddCommGroup M] [Module A M]
+
+/-- If the `q`-commutator string `qCommString q a z w N` vanishes and `[N]_q! ≠ 0`, then `w`
+maps a vector killed by a power of `z` to a vector killed by a power of `z`. -/
+theorem exists_pow_smul_smul_eq_zero_of_qCommString_eq_zero {q : K} {a : ℤ} {z w : A} {N : ℕ}
+    (hN : qCommString q a z w N = 0) (hfac : quantumFactorial q N ≠ 0) {m : M}
+    (hm : ∃ n : ℕ, z ^ n • m = 0) : ∃ n : ℕ, z ^ n • w • m = 0 := by
+  let V : Set M := {x | ∃ n : ℕ, z ^ n • x = 0}
+  have hz {x : M} (hx : z • x ∈ V) : x ∈ V := by
+    obtain ⟨n, hn⟩ := hx
+    exact ⟨n + 1, by rw [pow_succ, mul_smul, hn]⟩
+  -- Descending induction on the length `r = N - d` of the string `sᵣ`: `sᵣ` preserves `V`. For
+  -- the step, induct on the power of `z` killing the vector, using the raising identity
+  -- `z sᵣ = q^(a + 2r) sᵣ z + [r + 1]_q sᵣ₊₁`.
+  have hstr (d : ℕ) (hd : d ≤ N) {x : M} (hx : x ∈ V) : qCommString q a z w (N - d) • x ∈ V := by
+    induction d generalizing x with
+    | zero => exact ⟨0, by simp [hN]⟩
+    | succ d ih =>
+      have hr : N - (d + 1) + 1 = N - d := by omega
+      have hfr : quantumFactorial q (N - (d + 1) + 1) ≠ 0 :=
+        quantumFactorial_ne_zero_of_le (by omega) hfac
+      have hcomm := eq_add_of_sub_eq' (mul_qCommString_sub (a := a) z w hfr)
+      rw [hr] at hcomm
+      obtain ⟨n, hn⟩ := hx
+      induction n generalizing x with
+      | zero => rw [pow_zero, one_smul] at hn; subst hn; exact ⟨0, by simp⟩
+      | succ n ihn =>
+        refine hz ?_
+        rw [← mul_smul, hcomm]
+        simp only [add_smul, Algebra.smul_def, mul_smul]
+        refine exists_pow_smul_add_eq_zero (exists_pow_smul_algebraMap_smul_eq_zero _ (ihn ?_))
+          (exists_pow_smul_algebraMap_smul_eq_zero _ (ih (by omega) ⟨n + 1, hn⟩))
+        rw [← mul_smul, ← pow_succ, hn]
+  have h := hstr N le_rfl hm
+  rwa [Nat.sub_self, qCommString_zero] at h
+
+end LocallyNilpotent
 
 end TauCeti

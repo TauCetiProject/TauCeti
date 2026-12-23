@@ -67,6 +67,11 @@ For a fully faithful monoidal functor `F`, morphisms `X ⊗ Y ⟶ Z` correspond 
 `F.obj X ⊗ F.obj Y ⟶ F.obj Z` (`CategoryTheory.Functor.FullyFaithful.tensorHomEquiv`), by
 `e ↦ μ F X Y ≫ F.map e`. This is how a monoidal equivalence transports pairings `X ⊗ Y ⟶ Z`.
 
+A strong monoidal functor carries the morphism that inserts `𝟙_ C ⟶ Y ⊗ Z` to the right of an object
+and moves the object past `Y` to the morphism of the same shape in the target
+(`CategoryTheory.Functor.Monoidal.map_insert_comp_δ_comp_whiskerLeft_δ`). This compares the units
+of induction into the centre of a category and into the centre of a functor.
+
 An adjunction from a strong monoidal functor to a lax monoidal functor is monoidal as soon as its
 unit is a monoidal natural transformation
 (`CategoryTheory.Adjunction.isMonoidal_of_isMonoidal_unit`). So an equivalence is a monoidal
@@ -329,6 +334,28 @@ lemma ofRetract_δ (X Y : C) : letI := ofRetract e hδ hη
 end Retract
 
 end OplaxMonoidal
+
+namespace Monoidal
+
+open MonoidalCategory Functor.LaxMonoidal Functor.OplaxMonoidal
+
+/-- A strong monoidal functor `F` carries the morphism `X ⟶ Y' ⊗ X' ⊗ Z` that inserts
+`c : 𝟙_ C ⟶ Y ⊗ Z` to the right of `X` and applies `b : X ⊗ Y ⟶ Y' ⊗ X'` to the morphism of the
+same shape built from the images of `c` and `b`, conjugated by the unit and tensorators of `F`. For
+`c` a coevaluation and `b` a half-braiding this is the component of the unit of induction into the
+centre. -/
+theorem map_insert_comp_δ_comp_whiskerLeft_δ (F : C ⥤ D) [F.Monoidal] {X X' Y Y' Z : C}
+    (c : 𝟙_ C ⟶ Y ⊗ Z) (b : X ⊗ Y ⟶ Y' ⊗ X') :
+    F.map ((ρ_ X).inv ≫ X ◁ c ≫ (α_ X Y Z).inv ≫ b ▷ Z ≫ (α_ Y' X' Z).hom) ≫
+        δ F Y' (X' ⊗ Z) ≫ F.obj Y' ◁ δ F X' Z =
+      (ρ_ (F.obj X)).inv ≫ F.obj X ◁ (ε F ≫ F.map c ≫ δ F Y Z) ≫
+        (α_ (F.obj X) (F.obj Y) (F.obj Z)).inv ≫
+          (μ F X Y ≫ F.map b ≫ δ F Y' X') ▷ F.obj Z ≫ (α_ _ _ _).hom := by
+  simp only [Functor.map_comp, map_rightUnitor_inv, map_whiskerLeft, map_associator_inv,
+    map_whiskerRight, map_associator, Category.assoc, μ_δ_assoc, whiskerLeft_μ_δ,
+    Category.comp_id, MonoidalCategory.whiskerLeft_comp, comp_whiskerRight]
+
+end Monoidal
 
 section FullyFaithful
 

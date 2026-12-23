@@ -99,14 +99,12 @@ theorem quantile_map_cast_binomial_zero (p : unitInterval) (hu : u ∈ Ioo 0 1) 
   exact hu.2.le
 
 /-- At success probability zero, every interior binomial quantile is zero. -/
-@[simp]
 theorem quantile_map_cast_binomial_prob_zero (n : ℕ) (hu : u ∈ Ioo 0 1) :
     Bin(ℝ, n, (0 : unitInterval)).quantile u = 0 := by
   rw [quantile_map_cast_binomial_eq_zero_iff hu]
   simp [hu.2.le]
 
 /-- At success probability one, every interior binomial quantile is the number of trials. -/
-@[simp]
 theorem quantile_map_cast_binomial_prob_one (n : ℕ) (hu : u ∈ Ioo 0 1) :
     Bin(ℝ, n, (1 : unitInterval)).quantile u = n := by
   apply quantile_map_cast_binomial_eq_self hu

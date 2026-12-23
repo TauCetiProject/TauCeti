@@ -55,8 +55,10 @@ form.
   Killing-orthogonal complement of `𝔨`.
 * `LieEquiv.IsCartanInvolution.eq_of_fixedSubalgebra_eq`: a Cartan involution is determined by
   `𝔨`.
+* `LieEquiv.IsCartanInvolution.eq_of_commute`: two commuting Cartan involutions are equal.
 * `LieEquiv.IsCartanInvolution.cartanP_eq_bot_iff`: `𝔭 = 0` exactly when the Killing form is
-  negative definite.
+  negative definite; then the Cartan involution is the identity
+  (`LieEquiv.IsCartanInvolution.eq_refl_of_killingForm_neg`).
 * `LieEquiv.IsCartanInvolution.lie_eq_zero_of_pow_of_mem_cartanP`,
   `LieEquiv.IsCartanInvolution.lie_eq_zero_of_pow_of_mem_fixedSubalgebra`: for `z ∈ 𝔭` or
   `z ∈ 𝔨`, `ad z` is `B_θ`-self-adjoint or skew-adjoint, so a vector killed by a power of `ad z`
@@ -308,6 +310,21 @@ theorem eq_of_fixedSubalgebra_eq {θ' : L ≃ₗ⁅K⁆ L} (hθ : θ.IsCartanInv
       (LieHom.mem_fixedSubalgebra.mp (h ▸ (LieSubalgebra.mem_toSubmodule _).mp hk)).symm)
     fun p hp' ↦ (mem_cartanP.mp hp').trans (mem_cartanP.mp (hp ▸ hp')).symm
 
+/-- **Two commuting Cartan involutions are equal.** -/
+theorem eq_of_commute {θ' : L ≃ₗ⁅K⁆ L} (hθ : θ.IsCartanInvolution) (hθ' : θ'.IsCartanInvolution)
+    (h : ∀ x, θ' (θ x) = θ (θ' x)) : θ = θ' := by
+  refine LieEquiv.ext fun x ↦ ?_
+  -- `y = θ x - θ' x` satisfies `θ' y = -θ y`, so `B(y, θ y)` and `-B(y, θ y)` are both negative
+  -- unless `y = 0`.
+  by_contra hne
+  have hy : θ x - θ' x ≠ 0 := sub_ne_zero.mpr hne
+  have hθy : θ' (θ x - θ' x) = -θ (θ x - θ' x) := by
+    rw [map_sub, map_sub, hθ.involutive, hθ'.involutive, h, neg_sub]
+  have h₁ := hθ.killingForm_apply_apply_neg hy
+  have h₂ := hθ'.killingForm_apply_apply_neg hy
+  rw [hθy, map_neg] at h₂
+  exact h₁.not_gt (neg_neg_iff_pos.mp h₂)
+
 /-- For a Cartan involution, `𝔭 = 0` exactly when the Killing form is negative definite. -/
 theorem cartanP_eq_bot_iff (hθ : θ.IsCartanInvolution) :
     θ.cartanP = ⊥ ↔ ∀ x : L, x ≠ 0 → killingForm K L x x < 0 := by
@@ -316,6 +333,11 @@ theorem cartanP_eq_bot_iff (hθ : θ.IsCartanInvolution) :
     simpa only [hrefl, refl_apply] using hθ.killingForm_apply_apply_neg hx
   · by_contra hx₀
     exact (hθ.killingForm_apply_self_pos_of_mem_cartanP hx hx₀).not_gt (h x hx₀)
+
+/-- **The only Cartan involution of a compact Lie algebra is the identity.** -/
+theorem eq_refl_of_killingForm_neg (hθ : θ.IsCartanInvolution)
+    (h : ∀ x : L, x ≠ 0 → killingForm K L x x < 0) : θ = LieEquiv.refl :=
+  eq_refl_of_cartanP_eq_bot hθ.involutive (hθ.cartanP_eq_bot_iff.mpr h)
 
 omit [IsStrictOrderedRing K] in
 variable {L' : Type*} [LieRing L'] [LieAlgebra K L'] in

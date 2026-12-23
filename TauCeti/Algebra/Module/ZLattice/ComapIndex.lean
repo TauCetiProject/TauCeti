@@ -201,7 +201,7 @@ theorem natCard_quotient_comap_eq_normSq_det [DiscreteTopology L] [IsZLattice �
   have : FiniteDimensional ℝ E := Module.Finite.trans ℂ E
   rw [← ZLattice.comap_restrictScalars ℝ,
     natCard_quotient_comap_eq_abs_det L (f := f.restrictScalars ℝ) hf,
-    abs_of_nonneg (LinearMap.det_restrictScalars_nonneg f), LinearMap.det_restrictScalars_eq_normSq]
+    LinearMap.abs_det_restrictScalars_eq_normSq]
 
 end Complex
 
