@@ -13,6 +13,7 @@ import TauCeti.Algebra.Category.GradedModuleCat.HomLaurentSupport
 import TauCeti.Algebra.Category.GradedModuleCat.Idempotent.GradedDimension
 import TauCeti.CategoryTheory.ObjectProperty.Retract
 import TauCeti.CategoryTheory.Preadditive.Indecomposable
+import TauCeti.CategoryTheory.Preadditive.KrullSchmidt.Semiperfect
 import TauCeti.CategoryTheory.Preadditive.Radical.Multiplicity
 
 /-!
@@ -21,10 +22,11 @@ import TauCeti.CategoryTheory.Preadditive.Radical.Multiplicity
 Suppose the graded maps between finite graded projective `A`-modules form finite-dimensional
 spaces, as they do when `A` is finite-dimensional, or more generally when its homogeneous pieces
 are (`TauCeti.GradedModuleCat.instFiniteHom`), as for quiver Hecke algebras. Then every finite
-graded projective is a finite direct sum of indecomposable graded projectives, by induction on the
-dimension of its endomorphisms. If a family meets all such indecomposables up to internal shift,
-its classes span `K₀^gr(proj A)` over `ℤ[q,q⁻¹]`: shifting a summand by `d` multiplies its class
-by `qᵈ`. No uniqueness of decomposition or splitting-field hypothesis is needed for this.
+graded projective is a finite direct sum of indecomposable graded projectives, by the
+Krull–Schmidt theorem for Hom-finite idempotent-complete categories. If a family meets all such
+indecomposables up to internal shift, its classes span `K₀^gr(proj A)` over `ℤ[q,q⁻¹]`: shifting a
+summand by `d` multiplies its class by `qᵈ`. No uniqueness of decomposition or splitting-field
+hypothesis is needed for this.
 
 Conversely, when `𝒜` is a grading of `A` vanishing below some degree, the classes of
 indecomposable finite graded projectives that are pairwise non-isomorphic up to shift are linearly
@@ -166,24 +168,6 @@ variable {k : Type uk} [Field k] {A : Type uA} [Ring A] [Algebra k A]
   [∀ X Y : (gradedFiniteProjectiveModules 𝒜).FullSubcategory, Module.Finite k (X ⟶ Y)]
   (P : I → (gradedFiniteProjectiveModules 𝒜).FullSubcategory)
 
-private theorem finrank_end_pos_of_not_isZero
-    (M : (gradedFiniteProjectiveModules 𝒜).FullSubcategory) (hM : ¬IsZero M) :
-    0 < Module.finrank k (M ⟶ M) :=
-  Module.finrank_pos_iff_exists_ne_zero.2 ⟨𝟙 M, fun h ↦ hM ((IsZero.iff_id_eq_zero M).2 h)⟩
-
-/-- The endomorphisms of the two summands embed in those of a biproduct, as diagonal maps. -/
-private theorem finrank_end_add_finrank_end_le_of_iso_biprod
-    (M Y Z : (gradedFiniteProjectiveModules 𝒜).FullSubcategory) (e : M ≅ Y ⊞ Z) :
-    Module.finrank k (Y ⟶ Y) + Module.finrank k (Z ⟶ Z) ≤ Module.finrank k (M ⟶ M) := by
-  let φ : (Y ⟶ Y) × (Z ⟶ Z) →ₗ[k] (Y ⊞ Z ⟶ Y ⊞ Z) :=
-    ((Linear.rightComp k _ biprod.inl).comp (Linear.leftComp k _ biprod.fst)).coprod
-      ((Linear.rightComp k _ biprod.inr).comp (Linear.leftComp k _ biprod.snd))
-  have hφ : Function.Injective φ := fun a b h ↦ Prod.ext
-    (by simpa [φ] using congrArg (fun f ↦ biprod.inl ≫ f ≫ biprod.fst) h)
-    (by simpa [φ] using congrArg (fun f ↦ biprod.inr ≫ f ≫ biprod.snd) h)
-  rw [← Module.finrank_prod, (Linear.homCongr k e e).finrank_eq]
-  exact LinearMap.finrank_le_finrank_of_injective hφ
-
 private theorem laurentK0_projective_of_mem_span
     (hP : IsExhaustiveGradedIndecomposableProjectiveFamily P)
     (M : (gradedFiniteProjectiveModules 𝒜).FullSubcategory) :
@@ -195,32 +179,16 @@ private theorem laurentK0_projective_of_mem_span
   set G := Submodule.span (LaurentPolynomial ℤ)
     (Set.range fun i =>
       LaurentK0.of.{uA} (gradedFiniteProjectiveModulesExactStructure 𝒜) (P i))
-  induction hn : Module.finrank k (M ⟶ M) using Nat.strong_induction_on generalizing M with
-  | _ n ih =>
-    by_cases hM : IsZero M
-    · rw [← LaurentK0.ofExactK0_exactK0_of.{uA}, ExactK0.of_eq_zero_of_isZero.{uA} hM,
-        map_zero]
-      exact G.zero_mem
-    by_cases hind : Indecomposable M
-    · obtain ⟨i, d, ⟨e⟩⟩ := hP M hind
-      rw [LaurentK0.of_congr.{uA} _ e, laurentK0_projective_of_shiftObj]
-      exact G.smul_mem _ (Submodule.subset_span (Set.mem_range_self i))
-    -- A nonzero decomposable object has two nonzero projective summands.
-    obtain ⟨Y, Z, e, hY, hZ⟩ :
-        ∃ Y Z, ∃ _ : M ≅ Y ⊞ Z, ¬IsZero Y ∧ ¬IsZero Z := by
-      simpa only [Indecomposable, hM, not_false_eq_true, true_and, not_forall,
-        not_or, exists_prop] using hind
-    have hdim := finrank_end_add_finrank_end_le_of_iso_biprod M Y Z e
-    have hYpos := finrank_end_pos_of_not_isZero Y hY
-    have hZpos := finrank_end_pos_of_not_isZero Z hZ
-    have hclass : LaurentK0.of.{uA} (gradedFiniteProjectiveModulesExactStructure 𝒜) M =
-        LaurentK0.of.{uA} (gradedFiniteProjectiveModulesExactStructure 𝒜) Y +
-          LaurentK0.of.{uA} (gradedFiniteProjectiveModulesExactStructure 𝒜) Z := by
-      exact (LaurentK0.of_congr.{uA} _ e).trans <| LaurentK0.of_conflation.{uA} _
-        (ExactStructure.conflation_biprodShortComplex
-          (gradedFiniteProjectiveModulesExactStructure 𝒜).toExactStructure Y Z)
-    rw [hclass]
-    exact G.add_mem (ih _ (by omega) Y rfl) (ih _ (by omega) Z rfl)
+  let : HasFiniteBiproducts (gradedFiniteProjectiveModules 𝒜).FullSubcategory :=
+    hasFiniteBiproducts_of_hasBinaryBiproducts
+  let := isKrullSchmidt_of_module_finite (C := (gradedFiniteProjectiveModules 𝒜).FullSubcategory) k
+  obtain ⟨n, Q, hQ, ⟨e⟩⟩ := IsKrullSchmidt.exists_iso_biproduct M
+  rw [LaurentK0.of_congr.{uA} _ e, LaurentK0.of_biproduct]
+  refine G.sum_mem fun j _ ↦ ?_
+  have := hQ j
+  obtain ⟨i, d, ⟨f⟩⟩ := hP (Q j) indecomposable_of_isLocalRing_end
+  rw [LaurentK0.of_congr.{uA} _ f, laurentK0_projective_of_shiftObj]
+  exact G.smul_mem _ (Submodule.subset_span (Set.mem_range_self i))
 
 /-- **The classes of a family exhaustive among indecomposable graded projectives up to shift span
 `K₀^gr(proj A)` over `ℤ[q,q⁻¹]`.** Every finite graded projective splits into finitely many

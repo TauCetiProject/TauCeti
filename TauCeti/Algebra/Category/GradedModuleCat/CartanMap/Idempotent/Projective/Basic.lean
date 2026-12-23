@@ -401,7 +401,8 @@ def gradedIdempotentProjectiveBasisOfPrimitive :
       (LaurentK0.{uA} (gradedFiniteProjectiveModulesExactStructure 𝒜)) :=
   gradedIndecomposableProjectiveClassBasis
     -- A finite-dimensional graded algebra vanishes in sufficiently negative degree.
-    (DirectSum.Decomposition.isInternal 𝒜).exists_forall_lt_eq_bot.choose_spec _
+    (InternalGrading.exists_piece_eq_bot_of_lt_of_finite
+      (⟨𝒜, DirectSum.Decomposition.isInternal 𝒜⟩ : InternalGrading k A ℤ)).choose_spec _
     (fun i => indecomposable_ofIdeal_span_singleton (hprim i) (hI i))
     -- A graded isomorphism `A eᵢ ≅ (A eⱼ){d}` forgets to an `A`-linear isomorphism `A eᵢ ≃ A eⱼ`.
     (fun _ _ hij _ => ⟨fun φ => (hnoniso hij).false

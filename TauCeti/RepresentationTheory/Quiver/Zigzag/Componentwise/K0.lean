@@ -119,7 +119,8 @@ def zigzagAlgebraGradedProjectiveClassBasis :
   let _ := zigzagAlgebraIntegerGradedAlgebra k G
   exact gradedIndecomposableProjectiveClassBasis
     -- The finite-dimensional algebra vanishes in sufficiently negative degree.
-    (DirectSum.Decomposition.isInternal _).exists_forall_lt_eq_bot.choose_spec
+    (InternalGrading.exists_piece_eq_bot_of_lt_of_finite
+      (⟨A, DirectSum.Decomposition.isInternal A⟩ : InternalGrading k _ ℤ)).choose_spec
     (fun i ↦ ⟨P i, gradedFiniteProjectiveModules_zigzagAlgebraGradedProjective k G i⟩)
     (indecomposable_zigzagAlgebraGradedProjective k G)
     (fun i j hij d ↦ ⟨fun f ↦
