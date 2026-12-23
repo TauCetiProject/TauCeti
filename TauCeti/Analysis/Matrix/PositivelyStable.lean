@@ -50,6 +50,8 @@ approximation.
 * `Matrix.isHurwitz_iff_isPositivelyStable_neg`, `Matrix.isHurwitz_neg_iff`: `A` is Hurwitz iff
   `-A` is positively stable, and `-A` is Hurwitz iff `A` is positively stable.
 * `Matrix.IsPositivelyStable.det_ne_zero`, `Matrix.IsPositivelyStable.isUnit`: invertibility.
+* `Matrix.IsPositivelyStable.add_smul_one`: shifting by a nonnegative multiple of the identity
+  preserves positive stability.
 * `Matrix.isPositivelyStable_of_posDef_add_transpose`, `Matrix.PosDef.isPositivelyStable`:
   positive definite symmetric part, or positive definiteness, implies positive stability.
 * `Matrix.IsPositivelyStable.eventually_norm_one_sub_mul_lt_one`,
@@ -152,6 +154,19 @@ theorem isPositivelyStable_of_posDef_add_transpose (hA : (A + Aᵀ).PosDef) :
 /-- A positive definite real matrix is positively stable. -/
 theorem PosDef.isPositivelyStable (hA : A.PosDef) : A.IsPositivelyStable :=
   isPositivelyStable_of_posDef_add_transpose (hA.add hA.transpose)
+
+/-- Adding a nonnegative multiple of the identity to a positively stable matrix keeps it
+positively stable: the complex eigenvalues of `A + c • 1` are those of `A` shifted by `c`. -/
+theorem IsPositivelyStable.add_smul_one (hA : A.IsPositivelyStable) {c : ℝ} (hc : 0 ≤ c) :
+    (A + c • 1).IsPositivelyStable := by
+  have hmap : (A + c • 1).map (algebraMap ℝ ℂ) =
+      A.map (algebraMap ℝ ℂ) + algebraMap ℂ (Matrix n n ℂ) (c : ℂ) := by
+    ext i j
+    rcases eq_or_ne i j with rfl | hij <;> simp [algebraMap_matrix_apply, *]
+  intro μ hμ
+  rw [hmap, ← spectrum.add_singleton_eq] at hμ
+  obtain ⟨ν, hν, _, rfl, rfl⟩ := hμ
+  simpa using add_pos_of_pos_of_nonneg (hA.re_pos hν) hc
 
 /-- If some positive step `η` puts every `1 - η μ`, for `μ` a complex eigenvalue of `A`, in the
 open unit disc, then `A` is positively stable. -/
