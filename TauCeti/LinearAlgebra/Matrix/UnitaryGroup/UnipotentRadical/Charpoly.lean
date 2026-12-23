@@ -20,15 +20,15 @@ import TauCeti.LinearAlgebra.SesquilinearForm.Rank
 Let `J` be an invertible Hermitian matrix over a field `K` with involution, `A` a matrix whose
 columns span the subspace `W`, and `u` an element of the unipotent radical `unipotentRadical J A`
 (`Matrix.unipotentRadical`): `u` is unitary for `J`, fixes the columns of `A` and does not change
-the form `⟨w, v⟩ = w* J v` on `W^⊥ = {v | A* J v = 0}`. Then `u` fixes `W` pointwise, `u - 1` maps
-every vector into `W^⊥` and `W^⊥` into `W`, so `u` acts trivially on the graded pieces of the flag
-`W ⊆ W^⊥ ⊆ K^n`. For a unitary `g` keeping `W` (hence `W^⊥`), `u g` and `g` therefore have the same
+the form `⟨w, v⟩ = w* J v` on `W^⊥ = {v | A* J v = 0}`. Then `u` fixes `W` pointwise, and `u - 1`
+maps every vector into `W^⊥` and `W^⊥` into `W`. When `W` is totally isotropic, `u` therefore acts
+trivially on the graded pieces of the flag `W ⊆ W^⊥ ⊆ K^n`; the results here do not need isotropy.
+For a unitary `g` keeping `W` (hence `W^⊥`, by
+`Matrix.mulVec_mem_orthogonal_of_mem_unitaryGroupOf_of_mapsTo`), `u g` and `g` have the same
 characteristic polynomial (`LinearMap.charpoly_comp_eq_charpoly`).
 
 ## Main results
 
-* `Matrix.mulVec_mem_orthogonal_of_mem_unitaryGroupOf_of_mapsTo`: a unitary matrix keeping a
-  subspace keeps its orthogonal.
 * `Matrix.mulVec_mem_span_range_col_iff_of_mem_unipotentRadical`: `u v ∈ W` exactly when `v ∈ W`.
 * `Matrix.charpoly_mul_eq_of_mem_unipotentRadical`: `charpoly (u g) = charpoly g` for `g` unitary
   keeping `W`.
@@ -49,28 +49,6 @@ open Submodule
 namespace Matrix
 
 variable {K n p : Type*} [Field K] [StarRing K] [Fintype n] [DecidableEq n]
-
-/-- **A unitary matrix keeping a subspace keeps its orthogonal.** If `g` is unitary for `J` and
-keeps the subspace `W`, it keeps the vectors `v` with `a* J v = 0` for all `a ∈ W`. -/
-theorem mulVec_mem_orthogonal_of_mem_unitaryGroupOf_of_mapsTo {J : Matrix n n K} {g : GL n K}
-    (hg : g ∈ unitaryGroupOf J) {W : Submodule K (n → K)}
-    (hgW : ∀ a ∈ W, (g : Matrix n n K) *ᵥ a ∈ W) {v : n → K}
-    (hv : ∀ a ∈ W, star a ⬝ᵥ J *ᵥ v = 0) (a : n → K) (ha : a ∈ W) :
-    star a ⬝ᵥ J *ᵥ ((g : Matrix n n K) *ᵥ v) = 0 := by
-  -- `g` is injective on `W`, hence onto `W`.
-  have hgW' (b : n → K) (hb : b ∈ W) : (g : Matrix n n K).mulVecLin b ∈ W := by
-    rw [mulVecLin_apply]
-    exact hgW b hb
-  set f : W →ₗ[K] W := (g : Matrix n n K).mulVecLin.restrict hgW' with hf_def
-  have hf (b : W) : (f b : n → K) = (g : Matrix n n K) *ᵥ b := by
-    rw [hf_def, LinearMap.coe_restrict_apply, mulVecLin_apply]
-  have hinj : Function.Injective f := fun b c hbc ↦ Subtype.ext <|
-    mulVec_injective_iff_isUnit.2 g.isUnit (by rw [← hf, ← hf, hbc])
-  obtain ⟨b, hb⟩ := LinearMap.injective_iff_surjective.1 hinj ⟨a, ha⟩
-  -- `a = f b` as vectors.
-  rw [← show (f b : n → K) = a from congrArg Subtype.val hb, hf,
-    mem_unitaryGroupOf_iff_forall_dotProduct.1 hg]
-  exact hv b b.property
 
 variable {J : Matrix n n K} {A : Matrix n p K} {u : GL n K}
 
