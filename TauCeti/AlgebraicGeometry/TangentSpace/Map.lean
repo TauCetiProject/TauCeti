@@ -95,14 +95,17 @@ theorem tangentMap_injective (f : X ⟶ Y) [f.IsOver (Spec (.of k))] {x : X} {y 
     (h : f x = y) (hf : Function.Surjective (f.stalkMap x)) :
     Function.Injective (f.tangentMap k h) := by
   subst h
+  rw [tangentMap_eq_dualMap]
   exact LinearMap.dualMap_injective_of_surjective <| AlgHom.cotangentSpaceMap_surjective <| by
-    rwa [show ⇑(f.stalkAlgHom k rfl) = f.stalkMap x from funext (f.stalkAlgHom_rfl_apply k x)]
+    rwa [f.coe_stalkAlgHom_rfl k x]
 
 /-- The tangent map is bijective at a point where the stalk map is an isomorphism, for instance at
 every point of the source of an open immersion. -/
 theorem tangentMap_bijective (f : X ⟶ Y) [f.IsOver (Spec (.of k))] {x : X} {y : Y}
-    (h : f x = y) [IsIso (f.stalkMap x)] : Function.Bijective (f.tangentMap k h) :=
-  (LinearEquiv.ofBijective _
+    (h : f x = y) [IsIso (f.stalkMap x)] : Function.Bijective (f.tangentMap k h) := by
+  rw [tangentMap_eq_dualMap]
+  -- `LinearEquiv.dualMap` is `LinearMap.dualMap` of the underlying linear map, by definition.
+  exact (LinearEquiv.ofBijective _
     (AlgHom.cotangentSpaceMap_bijective (f.stalkAlgHom_bijective k h))).dualMap.bijective
 
 end AlgebraicGeometry.Scheme.Hom
@@ -127,8 +130,11 @@ theorem algebraMap_zariskiTangentSpaceEquivDual_apply
     (hx : Function.Surjective (algebraMap k (ResidueField (X.presheaf.stalk x))))
     (v : ZariskiTangentSpace X x) (w : ZariskiCotangentSpace X x) :
     algebraMap k (ResidueField (X.presheaf.stalk x)) (zariskiTangentSpaceEquivDual hx v w) =
-      v w :=
-  (LinearEquiv.ofBijective (Algebra.linearMap k (ResidueField (X.presheaf.stalk x)))
+      v w := by
+  rw [zariskiTangentSpaceEquivDual, LinearEquiv.trans_apply]
+  -- By definition, `LinearEquiv.congrRight` composes with the given equivalence, and the inverse of
+  -- `LinearMap.extendScalarsOfSurjectiveEquiv` does not change the values of a linear map.
+  exact (LinearEquiv.ofBijective (Algebra.linearMap k (ResidueField (X.presheaf.stalk x)))
     ⟨(algebraMap k _).injective, hx⟩).apply_symm_apply (v w)
 
 /-- The inverse of `zariskiTangentSpaceEquivDual` composes a functional with `k → κ(x)`. -/

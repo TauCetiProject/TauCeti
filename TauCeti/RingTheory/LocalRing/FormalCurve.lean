@@ -22,11 +22,12 @@ Let `A` be a local algebra over a field `k`, with maximal ideal `𝔪`. A `k`-al
 `k`-linear functional on `𝔪 ⧸ 𝔪 ^ 2`, the derivative `φ.curveDerivative` of the curve.
 
 When `k` is the residue field of `A`, every functional `v` on `𝔪 ⧸ 𝔪 ^ 2` comes from a
-`k`-algebra homomorphism `A → k[ε]` (`IsLocalRing.exists_algHom_dualNumber_eq_inr`). If `A` is moreover formally smooth over `k`, this first-order
-curve lifts to a formal one, because `k⟦X⟧` is complete for the ideal `(X ^ 2)`; so every tangent
-vector is the derivative of a formal curve. This can fail when `A` is not formally smooth: the class
-of a nilpotent element of `𝔪` is killed by every derivative of a formal curve, so if such a class is
-not zero, some tangent vector is not the derivative of a formal curve.
+`k`-algebra homomorphism `A → k[ε]` (`IsLocalRing.exists_algHom_dualNumber_eq_inr`). If `A` is
+moreover formally smooth over `k`, this first-order curve lifts to a formal one, because `k⟦X⟧` is
+complete for the ideal `(X ^ 2)`; so every tangent vector is the derivative of a formal curve. This
+can fail when `A` is not formally smooth: the class of a nilpotent element of `𝔪` is killed by every
+derivative of a formal curve, so if such a class is not zero, some tangent vector is not the
+derivative of a formal curve.
 
 ## Main declarations
 
@@ -105,8 +106,9 @@ theorem Algebra.FormallySmooth.exists_curveDerivative_eq [Algebra.FormallySmooth
   obtain ⟨a, rfl⟩ := (maximalIdeal A).toCotangent_surjective w
   set c := v ((maximalIdeal A).toCotangent a)
   have h : Ideal.Quotient.mk I (φ a) = Ideal.Quotient.mk I (C c * X) := by
-    refine (congr($hφ a)).trans ?_
-    rw [AlgHom.comp_apply, hφ₁, map_mul, DualNumber.lift_apply_apply]
+    have h := congr($hφ a)
+    rw [AlgHom.comp_apply, AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk] at h
+    rw [h, hφ₁, map_mul, DualNumber.lift_apply_apply]
     simp [c, Algebra.ofId_apply, ← Ideal.Quotient.mk_algebraMap]
   rw [Ideal.Quotient.eq, show I = Ideal.span {X ^ 2} from Ideal.span_singleton_pow X 2,
     Ideal.mem_span_singleton, X_pow_dvd_iff] at h

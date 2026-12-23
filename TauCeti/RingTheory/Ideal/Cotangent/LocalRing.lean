@@ -187,10 +187,10 @@ theorem _root_.AlgHom.cotangentSpaceMap_toCotangent (φ : A →ₐ[k] B) [IsLoca
       Ideal.toCotangent (maximalIdeal B) ⟨φ a, map_nonunit (φ : A →+* B) a a.property⟩ :=
   Ideal.mapCotangent_toCotangent ..
 
-/-- The `k`-linear map of cotangent spaces has the same values as the semilinear one. -/
-theorem _root_.AlgHom.cotangentSpaceMap_apply (φ : A →ₐ[k] B) [IsLocalHom φ]
-    (v : CotangentSpace A) :
-    φ.cotangentSpaceMap v = IsLocalRing.cotangentSpaceMap (φ : A →+* B) v := by
+/-- The `k`-linear map of cotangent spaces is the semilinear one, as functions. -/
+theorem _root_.AlgHom.coe_cotangentSpaceMap (φ : A →ₐ[k] B) [IsLocalHom φ] :
+    ⇑φ.cotangentSpaceMap = IsLocalRing.cotangentSpaceMap (φ : A →+* B) := by
+  funext v
   obtain ⟨a, rfl⟩ := Ideal.toCotangent_surjective _ v
   simp
 
@@ -222,8 +222,7 @@ theorem _root_.AlgHom.cotangentSpaceMap_comp_apply (ψ : B →ₐ[k] C) (φ : A 
 /-- A surjective local homomorphism of local `k`-algebras is surjective on cotangent spaces. -/
 theorem _root_.AlgHom.cotangentSpaceMap_surjective {φ : A →ₐ[k] B} [IsLocalHom φ]
     (hφ : Function.Surjective φ) : Function.Surjective φ.cotangentSpaceMap := by
-  rw [show ⇑φ.cotangentSpaceMap = IsLocalRing.cotangentSpaceMap (φ : A →+* B) from
-    funext φ.cotangentSpaceMap_apply]
+  rw [φ.coe_cotangentSpaceMap]
   exact IsLocalRing.cotangentSpaceMap_surjective hφ
 
 end AlgHom
@@ -292,10 +291,11 @@ theorem _root_.AlgHom.cotangentSpaceMap_bijective {k A B : Type*} [CommRing k] [
     [IsLocalRing A] [Algebra k A] [CommRing B] [IsLocalRing B] [Algebra k B] {φ : A →ₐ[k] B}
     [IsLocalHom φ] (hφ : Function.Bijective φ) : Function.Bijective φ.cotangentSpaceMap := by
   let σ : A ≃+* B := .ofBijective (φ : A →+* B) hφ
-  rw [show ⇑φ.cotangentSpaceMap = cotangentSpaceEquiv σ from funext fun v ↦ ?_]
-  · exact (cotangentSpaceEquiv σ).bijective
-  · rw [φ.cotangentSpaceMap_apply, ← LinearEquiv.coe_toLinearMap, cotangentSpaceEquiv_toLinearMap]
+  have h : ⇑(cotangentSpaceMap (φ : A →+* B)) = cotangentSpaceEquiv σ := funext fun v ↦ by
+    rw [← LinearEquiv.coe_toLinearMap, cotangentSpaceEquiv_toLinearMap]
     exact cotangentSpaceMap_congr_apply (RingHom.ext fun _ ↦ rfl) v
+  rw [φ.coe_cotangentSpaceMap, h]
+  exact (cotangentSpaceEquiv σ).bijective
 
 /-- On `Ideal.toCotangent` representatives, `cotangentSpaceEquiv` acts by applying `σ`. -/
 @[simp]

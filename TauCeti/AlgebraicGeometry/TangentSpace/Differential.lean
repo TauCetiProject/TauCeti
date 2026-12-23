@@ -30,6 +30,7 @@ tangent maps of `TauCeti.AlgebraicGeometry.TangentSpace.Map`.
 
 * `AlgHom.kernelPointDifferential`: the differential at `ρ`, as a `k`-linear map from `A` to the
   Zariski cotangent space.
+* `AlgHom.kernelPointDifferential_apply`: the differential of `a` as the class of a germ.
 * `AlgHom.kernelPointDifferential_mul`: the Leibniz rule.
 * `AlgHom.kernelPointDifferential_eq_zero_iff`: the functions with zero differential.
 * `AlgHom.kernelPointDifferential_surjective`: every cotangent vector is a differential.
@@ -67,17 +68,15 @@ def kernelPointDifferential :
     A →ₗ[k] ZariskiCotangentSpace (Spec (.of A)) ρ.kernelPoint :=
   ρ.kernelCotangentLinearEquivZariski.toLinearMap ∘ₗ ρ.kerCotangentMap
 
-/-- The differential of `a` is the class of any element of the maximal ideal that is the germ of
-`a - ρ a`. -/
-theorem kernelPointDifferential_eq_toCotangent (a : A)
-    {g : maximalIdeal ((Spec (.of A)).presheaf.stalk ρ.kernelPoint)}
-    (hg : (g : (Spec (.of A)).presheaf.stalk ρ.kernelPoint) =
-      StructureSheaf.toStalkAlgHom k (.of A) ρ.kernelPoint (a - algebraMap k A (ρ a))) :
-    ρ.kernelPointDifferential a = Ideal.toCotangent _ g := by
+/-- The differential of `a` is the class of the germ of `a - ρ a`. -/
+theorem kernelPointDifferential_apply (a : A) :
+    ρ.kernelPointDifferential a = Ideal.toCotangent _
+      ⟨StructureSheaf.toStalkAlgHom k (.of A) ρ.kernelPoint (a - algebraMap k A (ρ a)),
+        (ρ.toStalkAlgHom_kernelPoint_mem_maximalIdeal_iff _).mpr (by simp)⟩ := by
   rw [kernelPointDifferential, LinearMap.comp_apply, kerCotangentMap_apply,
     LinearEquiv.coe_toLinearMap, kernelCotangentLinearEquivZariski_toCotangent]
   refine congrArg _ (Subtype.ext ?_)
-  simp only [hg, ρ.coe_augmentationProjection]
+  simp only [ρ.coe_augmentationProjection]
   exact (StructureSheaf.algebraMap_stalk_Spec_apply (.of A) _ _).trans
     (congrFun (StructureSheaf.coe_toStalkAlgHom k (.of A) _) _).symm
 
@@ -121,11 +120,9 @@ theorem tangentMap_specMap_kernelPointDifferential {B : Type u} [CommRing B] [Al
     -- `g.toRingHom x` is `g x`, and the stalks of `Spec A` are those of its structure presheaf. No
     -- lemma rewrites the last, because `toStalk` is stated for the structure presheaf.
     exact hg
-  rw [(ρ.comp g).kernelPointDifferential_eq_toCotangent a
-      (g := ⟨_, ((ρ.comp g).toStalkAlgHom_kernelPoint_mem_maximalIdeal_iff x).mpr
-        (by simp [x])⟩) rfl, Scheme.Hom.tangentMap_apply_toCotangent]
-  exact congrArg v (ρ.kernelPointDifferential_eq_toCotangent (g a)
-    (hx.trans (by simp [x]))).symm
+  rw [kernelPointDifferential_apply, kernelPointDifferential_apply,
+    Scheme.Hom.tangentMap_apply_toCotangent]
+  exact congrArg (fun b ↦ v (Ideal.toCotangent _ b)) (Subtype.ext (hx.trans (by simp [x])))
 
 /-- The differential of `a` at `ρ` vanishes exactly when `a - ρ a` lies in the square of the ideal
 `ker ρ` of the point. -/
@@ -151,8 +148,9 @@ theorem kernelPointDifferential_ne_zero_of_dualNumber {ρ : A →ₐ[k] k} (ψ :
 
 /-- Every cotangent vector of `Spec A` at the rational point `ρ` is the differential of a
 function. -/
-theorem kernelPointDifferential_surjective : Function.Surjective ρ.kernelPointDifferential :=
-  ρ.kernelCotangentLinearEquivZariski.surjective.comp ρ.kerCotangentMap_surjective
+theorem kernelPointDifferential_surjective : Function.Surjective ρ.kernelPointDifferential := by
+  rw [kernelPointDifferential, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap]
+  exact ρ.kernelCotangentLinearEquivZariski.surjective.comp ρ.kerCotangentMap_surjective
 
 /-- A tangent vector of `Spec A` at the rational point `ρ` is determined by its values on the
 differentials of a set of generators of the `k`-algebra `A`. -/

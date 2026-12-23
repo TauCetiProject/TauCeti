@@ -704,11 +704,16 @@ theorem toRingHom_stalkAlgHom (f : X ⟶ Y) [f.IsOver (Spec (.of k))] {x : X} {y
       (Y.presheaf.stalkSpecializes (specializes_of_eq h) ≫ f.stalkMap x).hom := by
   rw [stalkAlgHom, IsScalarTower.coe_toAlgHom, f.algebraMap_stalkAlgebraOfApplyEq h]
 
+/-- At the image point itself, `stalkAlgHom` is the stalk map, as functions. -/
+theorem coe_stalkAlgHom_rfl (f : X ⟶ Y) [f.IsOver (Spec (.of k))] (x : X) :
+    ⇑(f.stalkAlgHom k (rfl : f x = f x)) = f.stalkMap x := by
+  rw [stalkAlgHom, IsScalarTower.coe_toAlgHom', f.algebraMap_stalkAlgebraOfApplyEq_rfl x]
+
 /-- At the image point itself, `stalkAlgHom` is the stalk map. -/
 @[simp]
 theorem stalkAlgHom_rfl_apply (f : X ⟶ Y) [f.IsOver (Spec (.of k))] (x : X)
-    (a : Y.presheaf.stalk (f x)) : f.stalkAlgHom k rfl a = f.stalkMap x a := by
-  rw [stalkAlgHom, IsScalarTower.coe_toAlgHom', f.algebraMap_stalkAlgebraOfApplyEq_rfl x]
+    (a : Y.presheaf.stalk (f x)) : f.stalkAlgHom k rfl a = f.stalkMap x a :=
+  congrFun (f.coe_stalkAlgHom_rfl k x) a
 
 /-- The pullback of germs is a local homomorphism. -/
 instance isLocalHom_stalkAlgHom (f : X ⟶ Y) [f.IsOver (Spec (.of k))] {x : X} {y : Y}
@@ -744,7 +749,7 @@ open immersion. -/
 theorem stalkAlgHom_bijective (f : X ⟶ Y) [f.IsOver (Spec (.of k))] {x : X} {y : Y}
     (h : f x = y) [IsIso (f.stalkMap x)] : Function.Bijective (f.stalkAlgHom k h) := by
   subst h
-  rw [show ⇑(f.stalkAlgHom k rfl) = f.stalkMap x from funext (f.stalkAlgHom_rfl_apply k x)]
+  rw [f.coe_stalkAlgHom_rfl k x]
   exact ConcreteCategory.bijective_of_isIso (f.stalkMap x)
 
 /-- An open immersion `f : X ⟶ Y` over `Spec k` identifies the local ring of `Y` at `f x` with

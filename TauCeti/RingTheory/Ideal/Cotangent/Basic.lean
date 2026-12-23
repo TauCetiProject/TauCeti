@@ -218,8 +218,9 @@ theorem kerCotangentMap_mul (a b : A) :
   exact Ideal.mul_mem_mul hx hy
 
 /-- Every class in the cotangent space is the displacement of some element. -/
-theorem kerCotangentMap_surjective : Function.Surjective s.kerCotangentMap :=
-  (Ideal.toCotangent_surjective _).comp s.augmentationProjection_surjective
+theorem kerCotangentMap_surjective : Function.Surjective s.kerCotangentMap := fun c ↦ by
+  obtain ⟨a, rfl⟩ := Ideal.toCotangent_surjective _ c
+  exact ⟨a, s.kerCotangentMap_coe a⟩
 
 /-- The displacement of `a` vanishes exactly when `a - s a` lies in the square of the augmentation
 ideal. -/

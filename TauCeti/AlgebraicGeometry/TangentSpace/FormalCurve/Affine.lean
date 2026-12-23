@@ -71,10 +71,9 @@ theorem _root_.AlgHom.curveDerivative_kernelPointDifferential
     (ψ : (Spec (.of A)).presheaf.stalk ρ.kernelPoint →ₐ[k] k⟦X⟧) (a : A) :
     ψ.curveDerivative (ρ.kernelPointDifferential a) =
       coeff 1 (ψ (StructureSheaf.toStalkAlgHom k (.of A) ρ.kernelPoint a)) := by
-  rw [ρ.kernelPointDifferential_eq_toCotangent a
-    (g := ⟨_, (ρ.toStalkAlgHom_kernelPoint_mem_maximalIdeal_iff _).mpr (by simp)⟩) rfl]
-  exact (ψ.curveDerivative_toCotangent _).trans
-    ((congrArg (coeff 1) (apply_toStalkAlgHom_sub_algebraMap ρ ψ a)).trans (by simp))
+  rw [ρ.kernelPointDifferential_apply, ψ.curveDerivative_toCotangent,
+    apply_toStalkAlgHom_sub_algebraMap]
+  simp
 
 /-- Every `k`-algebra homomorphism `φ : A → k⟦X⟧` with constant coefficient `ρ` is a formal curve
 in `Spec A` through `ρ`: there is a derivative `v` of a formal curve with `v (d a) = coeff 1 (φ a)`

@@ -101,17 +101,15 @@ section AffineBase
 variable {R : Type u} [CommRing R]
 
 /-- The stalk endomorphism induced by a scheme endomorphism over an affine base is linear over
-the base ring and preserves multiplication. -/
+the base ring and preserves multiplication. It is `stalkAlgHom` for a structure morphism `f` given
+explicitly. -/
 noncomputable def fixedStalkAlgHom (t : X ⟶ X) (f : X ⟶ Spec (.of R)) (x : X) (ht : t x = x)
     (hbase : t ≫ f = f) :
     letI : X.Over (Spec (.of R)) := ⟨f⟩
-    X.presheaf.stalk x →ₐ[R] X.presheaf.stalk x := by
+    X.presheaf.stalk x →ₐ[R] X.presheaf.stalk x :=
   letI : X.Over (Spec (.of R)) := ⟨f⟩
-  have h : X.fromSpecStalk x ≫ f =
-      Spec.map (CommRingCat.ofHom (algebraMap R (X.presheaf.stalk x))) :=
-    Scheme.fromSpecStalk_comp_over R X x
-  exact Spec.homEquivAlgHom ⟨Spec.map (t.fixedStalkMap x ht), by
-    rw [Spec.algebraMap, ← h, specMap_fixedStalkMap_assoc ht, hbase]⟩
+  haveI : t.IsOver (Spec (.of R)) := ⟨hbase⟩
+  t.stalkAlgHom R ht
 
 /-- On elements, the algebra endomorphism of the stalk agrees with the induced ring map. -/
 @[simp]
@@ -119,8 +117,8 @@ theorem fixedStalkAlgHom_apply (t : X ⟶ X) (f : X ⟶ Spec (.of R)) (x : X) (h
     (hbase : t ≫ f = f) (y : X.presheaf.stalk x) :
     t.fixedStalkAlgHom f x ht hbase y = t.fixedStalkMap x ht y := by
   let : X.Over (Spec (.of R)) := ⟨f⟩
-  unfold fixedStalkAlgHom
-  exact DFunLike.congr_fun (Spec.homEquivAlgHom_apply_specMap_toRingHom _ _) y
+  have : t.IsOver (Spec (.of R)) := ⟨hbase⟩
+  rw [fixedStalkAlgHom, fixedStalkMap, ← AlgHom.coe_toRingHom, toRingHom_stalkAlgHom]
 
 /-- A power of a scheme endomorphism that is the identity induces the identity on the fixed
 stalk, viewed as a linear endomorphism over the affine base. -/

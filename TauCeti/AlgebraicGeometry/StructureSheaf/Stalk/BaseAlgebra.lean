@@ -77,14 +77,15 @@ lemma coe_toStalkAlgHom (x : Spec R) :
 /-- The stalk of `Spec R` at `x` as an `R`-algebra, through `Spec R` lying over itself, has algebra
 map `StructureSheaf.toStalk R x`. -/
 lemma algebraMap_stalk_Spec_apply (x : Spec R) (r : R) :
-    algebraMap R ((Spec R).presheaf.stalk x) r = StructureSheaf.toStalk R x r :=
-  ((toStalkAlgHom R R x).commutes r).symm
+    algebraMap R ((Spec R).presheaf.stalk x) r = StructureSheaf.toStalk R x r := by
+  rw [← coe_toStalkAlgHom R R x, ← (toStalkAlgHom R R x).commutes, Algebra.algebraMap_self_apply]
 
 /-- The `k`-algebra structure of the stalk of `Spec A` at `x` factors through `A`. -/
 instance isScalarTower_stalk_Spec (A : Type u) [CommRing A] [Algebra k A] (x : Spec (.of A)) :
     IsScalarTower k A ((Spec (.of A)).presheaf.stalk x) :=
-  .of_algebraMap_eq fun c ↦ ((toStalkAlgHom k (.of A) x).commutes c).symm.trans
-    (algebraMap_stalk_Spec_apply (.of A) x _).symm
+  .of_algebraMap_eq fun c ↦ by
+    rw [← (toStalkAlgHom k (.of A) x).commutes, coe_toStalkAlgHom]
+    exact (algebraMap_stalk_Spec_apply (.of A) x _).symm
 
 /-- The stalk of `Spec R` at `x` is the localization of `R` at the prime ideal of `x`, for the
 `R`-algebra structure `Scheme.stalkBaseAlgebra` coming from `Spec R` lying over itself. -/

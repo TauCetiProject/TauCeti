@@ -106,8 +106,8 @@ corresponding power series. -/
 @[simp]
 theorem formalDiscTangentVector_toCotangent
     (a : maximalIdeal ((Spec (.of k⟦X⟧)).presheaf.stalk (formalDiscOrigin k))) :
-    formalDiscTangentVector k (Ideal.toCotangent _ a) = coeff 1 (formalDiscStalkEquiv k a) :=
-  AlgHom.curveDerivative_toCotangent ..
+    formalDiscTangentVector k (Ideal.toCotangent _ a) = coeff 1 (formalDiscStalkEquiv k a) := by
+  rw [formalDiscTangentVector, AlgHom.curveDerivative_toCotangent, AlgEquiv.coe_toAlgHom]
 
 variable (X : Scheme.{u}) [X.Over (Spec (.of k))] (x : X)
 
@@ -176,9 +176,12 @@ theorem exists_formalCurve_stalkAlgHom_eq (φ : X.presheaf.stalk x →ₐ[k] k�
     rw [show f.hom = φ.toRingHom from CommRingCat.hom_ofHom _]
     exact ⟨fun a ha ↦ isUnit_of_map_unit φ a ha⟩
   let γ : Spec (.of k⟦X⟧) ⟶ X := Spec.map f ≫ X.fromSpecStalk x
+  have hf : Spec.map f (formalDiscOrigin k) = closedPoint (X.presheaf.stalk x) := by
+    rw [formalDiscOrigin_eq_closedPoint]
+    exact Spec_closedPoint
   have h : γ (formalDiscOrigin k) = x :=
     (Scheme.Hom.comp_apply ..).trans
-      ((congrArg (X.fromSpecStalk x) Spec_closedPoint).trans X.fromSpecStalk_closedPoint)
+      ((congrArg (X.fromSpecStalk x) hf).trans X.fromSpecStalk_closedPoint)
   have hγ : γ.IsOver (Spec (.of k)) := ⟨by
     rw [Category.assoc, Scheme.fromSpecStalk_comp_over, ← Spec.map_comp, specOverSpec_over]
     -- The composite of `CommRingCat.ofHom (algebraMap k _)` with `f` is, by definition, `ofHom` of
@@ -252,7 +255,9 @@ theorem image_formalCurveDerivatives (f : X ⟶ Y) [f.IsOver (Spec (.of k))] (h 
   refine ⟨_, mem_formalCurveDerivatives_iff.mpr ⟨φ.comp e.symm.toAlgHom, rfl⟩, ?_⟩
   rw [Scheme.Hom.tangentMap_eq_dualMap, ← AlgHom.curveDerivative_comp]
   congr 1
-  exact AlgHom.ext fun a ↦ congrArg φ (e.symm_apply_apply a)
+  refine AlgHom.ext fun a ↦ ?_
+  rw [AlgHom.comp_apply, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom]
+  exact congrArg φ (e.symm_apply_apply a)
 
 /-- Where the stalk map of `f` is an isomorphism, for instance for an isomorphism or an open
 immersion, the tangent map of `f` identifies the curve spans. -/
