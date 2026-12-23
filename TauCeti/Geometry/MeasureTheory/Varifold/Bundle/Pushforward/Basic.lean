@@ -9,6 +9,7 @@ public import TauCeti.Geometry.MeasureTheory.Varifold.Bundle.Basic
 public import TauCeti.Geometry.MeasureTheory.Varifold.Convergence
 public import TauCeti.Topology.VectorBundle.GrassmannBundle.ImagePlane
 public import TauCeti.Topology.VectorBundle.GrassmannBundle.Map
+import TauCeti.Analysis.Normed.Module.ContinuousSMul
 import TauCeti.MeasureTheory.Measure.Support
 import TauCeti.Topology.Maps.Proper.CompactlyGenerated
 import TauCeti.Topology.VectorBundle.GrassmannBundle.LinearEquiv
@@ -418,23 +419,18 @@ private theorem continuous_jacobian_mul_comp_imagePlane {φ : grassmannBundle F'
     (hφ : Continuous φ) {C : ℝ} (hC : ∀ q, ‖φ q‖ ≤ C) :
     Continuous fun p : grassmannBundle F E k ↦ if h : jacobian f A p ≠ 0 then
       jacobian f A p • φ (imagePlane F' f A ⟨p, h⟩) else 0 := by
-  have hJ := continuous_jacobian (F := F) (k := k) hf hA
-  have hU := isOpen_setOf_jacobian_ne_zero (F := F) (k := k) hf hA
-  refine continuous_iff_continuousAt.2 fun p ↦ ?_
-  by_cases hp : jacobian f A p = 0
-  · -- Near a zero of the Jacobian the product is small because `φ` is bounded.
-    rw [ContinuousAt, dite_eq_right (not_ne_iff.2 hp)]
-    refine squeeze_zero_norm (a := fun p : grassmannBundle F E k ↦ jacobian f A p * max C 0)
-      (fun p ↦ ?_) (by simpa [hp] using (hJ.tendsto p).mul_const (max C 0))
-    split_ifs with h
-    · rw [norm_smul, Real.norm_of_nonneg (jacobian_nonneg f A p)]
-      exact mul_le_mul_of_nonneg_left ((hC _).trans (le_max_left _ _)) (jacobian_nonneg f A p)
-    · rw [norm_zero]
-      exact mul_nonneg (jacobian_nonneg f A p) (le_max_right _ _)
-  · refine ContinuousOn.continuousAt (s := {p | jacobian f A p ≠ 0}) ?_ (hU.mem_nhds hp)
-    refine continuousOn_iff_continuous_domRestrict.2 (((hJ.comp continuous_subtypeVal).smul
-      (hφ.comp (continuous_imagePlane hf hA))).congr fun p ↦ ?_)
-    simp only [Set.domRestrict_apply, dite_eq_left p.property, Pi.smul_apply', Function.comp_apply]
+  have h : Continuous fun p : grassmannBundle F E k ↦ jacobian f A p •
+      if h : jacobian f A p ≠ 0 then φ (imagePlane F' f A ⟨p, h⟩) else 0 := by
+    refine (continuous_jacobian hf hA).smul_of_continuousOn_of_isBoundedUnder
+      (continuousOn_iff_continuous_domRestrict.2 ?_) fun _ _ ↦
+        isBoundedUnder_of ⟨max C 0, fun p ↦ ?_⟩
+    · refine (hφ.comp (continuous_imagePlane hf hA)).congr fun p ↦ ?_
+      simp only [Set.domRestrict_apply, dite_eq_left p.property, Function.comp_apply]
+    · rw [Function.comp_apply]
+      split_ifs with h
+      · exact (hC _).trans (le_max_left _ _)
+      · simp
+  simpa only [smul_dite, smul_zero] using h
 
 /-- **Continuity of the push-forward under varifold convergence.** Let `V_n → V` be varifolds whose
 supports all lie in a set `C` on which `f` is proper: the points of `C` that `f` sends into a

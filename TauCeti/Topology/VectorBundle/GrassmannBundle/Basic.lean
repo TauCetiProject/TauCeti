@@ -285,16 +285,6 @@ theorem map_orthonormalFrameAt_range_grassmannBundle (p : TauCeti.grassmannBundl
   ext v
   simp
 
-/-- `Bundle.Trivialization.map_orthonormalFrameAt_range_grassmannBundle`, stated as the range of
-the frame composed with the projection onto the plane read in the chart. -/
-theorem range_orthonormalFrameAt_comp_grassmannBundle (p : TauCeti.grassmannBundle F E k) :
-    (((e.orthonormalFrameAt c b p.val.proj).toContinuousLinearEquiv : V →L[ℝ] E p.val.proj) ∘L
-      ((e.grassmannBundle c b k p).2 : V →L[ℝ] V)).range = p.val.snd.range := by
-  rw [ContinuousLinearMap.toLinearMap_comp, LinearMap.range_comp]
-  -- The frame as a continuous linear equivalence and as a linear equivalence have the same
-  -- underlying linear map by definition.
-  exact e.map_orthonormalFrameAt_range_grassmannBundle c b k p
-
 /-- The inverse Grassmann bundle chart conjugates a model projection by the frame
 `e.orthonormalFrameAt c b`. -/
 @[simp]

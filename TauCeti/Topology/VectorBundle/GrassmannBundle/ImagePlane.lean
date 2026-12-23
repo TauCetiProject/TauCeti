@@ -301,11 +301,16 @@ omit [FiniteDimensional ℝ F'] [∀ b, FiniteDimensional ℝ (E' b)] [Continuou
 private theorem jacobian_eq_jacobian_inOrthonormalFrames (p : grassmannBundle F E k) :
     jacobian f A p = Euclidean.grassmannian.jacobian
       (φ.inOrthonormalFrames φ' c b c' b' (A p.val.proj)) (φ.grassmannBundle c b k p).2 := by
+  -- The frame carries the plane read in the chart to `S`. Its underlying linear map is the same by
+  -- definition for the continuous linear equivalence and for the linear equivalence.
+  have hrange : p.val.snd.range = (((φ.orthonormalFrameAt c b p.val.proj).toContinuousLinearEquiv :
+      V →L[ℝ] E p.val.proj) ∘L ((φ.grassmannBundle c b k p).2 : V →L[ℝ] V)).range := by
+    rw [ContinuousLinearMap.toLinearMap_comp, LinearMap.range_comp]
+    exact (φ.map_orthonormalFrameAt_range_grassmannBundle c b k p).symm
   rw [Trivialization.inOrthonormalFrames_def, Euclidean.grassmannian.jacobian_isometry_comp
       (φ'.orthonormalFrameAt c' b' (f p.val.proj)).symm.isometry,
     Euclidean.grassmannian.jacobian_comp (A p.val.proj) _
-      (Q := ⟨p.val.snd, mem_grassmannBundle.1 p.property⟩)
-      (φ.range_orthonormalFrameAt_comp_grassmannBundle c b k p).symm,
+      (Q := ⟨p.val.snd, mem_grassmannBundle.1 p.property⟩) hrange,
     Euclidean.grassmannian.jacobian_eq_one_of_isometry (L := ((φ.orthonormalFrameAt c b
       p.val.proj).toContinuousLinearEquiv : V →L[ℝ] E p.val.proj))
       (φ.orthonormalFrameAt c b p.val.proj).isometry, mul_one, jacobian_def]
