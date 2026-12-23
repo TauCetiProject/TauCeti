@@ -12,7 +12,6 @@ import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On.AbsolutelyContinuous
 import TauCeti.Analysis.Contour.Argument.Variation
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Polar
 import TauCeti.NumberTheory.LFunctions.Zeros.RiemannVonMangoldt.Backlund
-import TauCeti.NumberTheory.LSeries.CompletedRiemannZeta
 import TauCeti.NumberTheory.LSeries.RiemannZeta.RiemannSiegelTheta.Asymptotics
 
 /-!
@@ -59,7 +58,7 @@ namespace TauCeti.LFunctions
 private noncomputable def xiFactorLog (s : ℂ) : ℂ :=
   log s + log (s - 1) + logGamma (s / 2) - s / 2 * Real.log π
 
-/-- On `Re s > 0`, away from the pole at `1`, the entire completion of `ζ` is
+/-- For `Re s > 0` with `s - 1` off the slit `(-∞, 0]`, the entire completion of `ζ` is
 `exp (xiFactorLog s) ζ(s)`. -/
 private theorem zetaEntireCompletion_eq_exp_mul {s : ℂ} (hs : 0 < s.re)
     (hs1 : s - 1 ∈ slitPlane) :
@@ -77,29 +76,6 @@ private theorem zetaEntireCompletion_eq_exp_mul {s : ℂ} (hs : 0 < s.re)
     riemannZeta_def_of_ne_zero hs0, add_sub_assoc, exp_add, exp_add, exp_log hs0, exp_log hs1', hΓ]
   field_simp
 
-/-- The path defining `S(T)` stays in `Re s ≥ 1/2`. -/
-private theorem half_le_re_riemannZetaSPath {T t : ℝ} (ht : t ∈ Icc (0 : ℝ) 2) :
-    1 / 2 ≤ (riemannZetaSPath T t).re := by
-  rcases le_total t 1 with h | h
-  · rw [riemannZetaSPath_of_le_one h]
-    norm_num
-  · rw [riemannZetaSPath_of_one_le h]
-    simp only [add_re, sub_re, mul_re, ofReal_re, ofReal_im, I_re, I_im]
-    norm_num
-    linarith [ht.2]
-
-/-- At positive height, the path defining `S(T)` keeps `s - 1` off the slit `(-∞, 0]`. -/
-private theorem riemannZetaSPath_sub_one_mem_slitPlane {T t : ℝ} (hT : 0 < T)
-    (ht : t ∈ Icc (0 : ℝ) 2) : riemannZetaSPath T t - 1 ∈ slitPlane := by
-  rcases ht.1.eq_or_lt with rfl | ht0
-  · exact Or.inl (by norm_num)
-  refine Or.inr ?_
-  rcases le_total t 1 with h | h
-  · rw [riemannZetaSPath_of_le_one h]
-    simp [ht0.ne', hT.ne']
-  · rw [riemannZetaSPath_of_one_le h]
-    simp [hT.ne']
-
 /-- At positive height, the imaginary part of `xiFactorLog` is continuous along the path. -/
 private theorem continuousOn_im_xiFactorLog_riemannZetaSPath {T : ℝ} (hT : 0 < T) :
     ContinuousOn (fun t ↦ (xiFactorLog (riemannZetaSPath T t)).im) (Icc 0 2) := by
@@ -108,10 +84,10 @@ private theorem continuousOn_im_xiFactorLog_riemannZetaSPath {T : ℝ} (hT : 0 <
     (isPiecewiseC1On_riemannZetaSPath T).continuousOn.mono (by simp)
   refine continuous_im.comp_continuousOn fun t ht ↦ ?_
   have hc := hγc t ht
-  have hre : 0 < (γ t).re := lt_of_lt_of_le (by norm_num) (half_le_re_riemannZetaSPath ht)
+  have hre : 0 < (γ t).re := lt_of_lt_of_le (by norm_num) (half_le_re_riemannZetaSPath ht.2)
   have h1 : ContinuousAt log (γ t) := continuousAt_clog (Or.inl hre)
   have h2 : ContinuousAt log (γ t - 1) :=
-    continuousAt_clog (riemannZetaSPath_sub_one_mem_slitPlane hT ht)
+    continuousAt_clog (riemannZetaSPath_sub_one_mem_slitPlane hT.ne' t)
   have h3 : ContinuousAt logGamma (γ t / 2) :=
     (analyticOnNhd_logGamma _ (Or.inl (by simpa using hre))).continuousAt
   have h2' : ContinuousWithinAt (fun t ↦ log (γ t - 1)) (Icc 0 2) t :=
@@ -157,10 +133,10 @@ theorem zeroCountingFunction_riemannZetaData_eq {T : ℝ} (hT : 0 < T)
   obtain ⟨θ, hθ, hlift, hθ0, hS⟩ := exists_riemannZetaS_eq_div_pi hT.ne' havoid
   set γ := riemannZetaSPath T
   have hre : ∀ t ∈ Icc (0 : ℝ) 2, 0 < (γ t).re := fun t ht ↦
-    lt_of_lt_of_le (by norm_num) (half_le_re_riemannZetaSPath ht)
+    lt_of_lt_of_le (by norm_num) (half_le_re_riemannZetaSPath ht.2)
   have hξ : ∀ t ∈ Icc (0 : ℝ) 2, zetaEntireCompletion (γ t) =
       exp (xiFactorLog (γ t)) * riemannZeta (γ t) := fun t ht ↦
-    zetaEntireCompletion_eq_exp_mul (hre t ht) (riemannZetaSPath_sub_one_mem_slitPlane hT ht)
+    zetaEntireCompletion_eq_exp_mul (hre t ht) (riemannZetaSPath_sub_one_mem_slitPlane hT.ne' t)
   have hlift' : ∀ t ∈ Icc (0 : ℝ) 2, zetaEntireCompletion (γ t) =
       ‖zetaEntireCompletion (γ t)‖ * exp (I * ((xiFactorLog (γ t)).im + θ t : ℝ)) := by
     intro t ht
@@ -200,19 +176,19 @@ private theorem riemannZeta_ne_zero_of_zeroCountingFunction_eq {T T' : ℝ} (hT 
     (h : riemannZetaData.zeroCountingFunction T' = riemannZetaData.zeroCountingFunction T) :
     ∀ σ ∈ Ico (1 / 2 : ℝ) 1, riemannZeta (σ + T' * I) ≠ 0 := by
   intro σ hσ hz
-  have hsplit := riemannZetaData.zeroCountingFunction_eq_add hT hTT'.le
-  rw [h] at hsplit
-  have h0 : zeroCount riemannZetaData.completed univ (Icc 0 1 ×ℂ Ioc T T') = 0 := by omega
-  rw [zeroCount_eq_zero_iff (zeroCount_support_finite_of_subset_reProdIm_Icc
-    (σ₁ := 0) (σ₂ := 1) (t₁ := T) (t₂ := T') (R := Icc 0 1 ×ℂ Ioc T T') (subset_univ _)
-    (fun z hz ↦ ⟨hz.1, hz.2.1.le, hz.2.2⟩))] at h0
-  have hmem : (σ + T' * I : ℂ) ∈ Icc 0 1 ×ℂ Ioc T T' := by
-    simp only [mem_reProdIm, add_re, ofReal_re, mul_re, I_re, I_im, ofReal_im, add_im, mul_im]
-    norm_num
-    exact ⟨⟨by linarith [hσ.1], hσ.2.le⟩, hTT'⟩
+  have hsub : Icc (0 : ℝ) 1 ×ℂ Ioc 0 T ⊆ Icc 0 1 ×ℂ Ioc 0 T' := fun z hz ↦
+    ⟨hz.1, Ioc_subset_Ioc_right hTT'.le hz.2⟩
+  have hfin := zeroCount_support_finite_of_subset_reProdIm_Icc
+    (f := riemannZetaData.completed) (U := univ) (σ₁ := 0) (σ₂ := 1) (t₁ := 0) (t₂ := T')
+    (R := Icc 0 1 ×ℂ Ioc 0 T') (subset_univ _) (fun z hz ↦ ⟨hz.1, hz.2.1.le, hz.2.2⟩)
+  rw [AnalyticLFunctionData.zeroCountingFunction_def,
+    AnalyticLFunctionData.zeroCountingFunction_def] at h
+  have hmem : (σ + T' * I : ℂ) ∈ (Icc 0 1 ×ℂ Ioc 0 T') \ (Icc 0 1 ×ℂ Ioc 0 T) := by
+    refine ⟨mem_reProdIm.mpr ?_, fun h ↦ hTT'.not_ge (by simpa using (mem_reProdIm.mp h).2.2)⟩
+    simpa using ⟨⟨by linarith [hσ.1], hσ.2.le⟩, hT.trans_lt hTT'⟩
   have hpos := zero_lt_divisor_completedRiemannZeta_iff_mem_Ioo.mpr
     ⟨hz, by simpa using ⟨by linarith [hσ.1], hσ.2⟩⟩
-  have := h0 _ hmem
+  have := (zeroCount_eq_iff_of_subset hsub hfin).mp h.symm _ hmem
   rw [riemannZetaData_completed] at this
   omega
 

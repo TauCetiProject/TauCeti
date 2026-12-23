@@ -169,6 +169,25 @@ theorem riemannZetaSPath_ne_one (hT : T ≠ 0) (t : ℝ) : riemannZetaSPath T t 
     have := congrArg im h
     simp [hT] at this
 
+/-- The path stays in `Re s ≥ 1/2` at parameters `t ≤ 2`. -/
+theorem half_le_re_riemannZetaSPath (ht : t ≤ 2) : 1 / 2 ≤ (riemannZetaSPath T t).re := by
+  rcases le_total t 1 with h | h
+  · rw [riemannZetaSPath_of_le_one h]
+    norm_num
+  · rw [riemannZetaSPath_of_one_le h]
+    simp only [add_re, sub_re, mul_re, ofReal_re, ofReal_im, I_re, I_im]
+    norm_num
+    linarith
+
+/-- Away from height `0` the path keeps `s - 1` off the slit `(-∞, 0]`. -/
+theorem riemannZetaSPath_sub_one_mem_slitPlane (hT : T ≠ 0) (t : ℝ) :
+    riemannZetaSPath T t - 1 ∈ slitPlane := by
+  rcases le_total t 1 with h | h
+  · rw [riemannZetaSPath_of_le_one h]
+    exact Or.inl (by simp)
+  · rw [riemannZetaSPath_of_one_le h]
+    exact Or.inr (by simpa using hT)
+
 /-- If `ζ` has no zero on `[1/2, 1) + iT`, it has no zero along the path at parameters `t ≤ 2`. -/
 theorem riemannZeta_riemannZetaSPath_ne_zero
     (hT : ∀ σ ∈ Ico (1 / 2 : ℝ) 1, riemannZeta (σ + T * I) ≠ 0) (ht : t ≤ 2) :
