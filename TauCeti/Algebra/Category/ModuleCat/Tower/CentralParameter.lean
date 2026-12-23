@@ -226,10 +226,9 @@ theorem exists_supPow_le_comap (n : ℕ) :
 /-- An element whose image lies in `J'ₙ` is congruent modulo `Jₙ` to a multiple of `h`. -/
 private theorem exists_sub_mul_mem {n : ℕ} {a : A} (ha : σ a ∈ J' n) :
     ∃ b, a - b * h ∈ J n := by
-  have ha' : a ∈ J n ⊔ Submodule.span A {h} := by rwa [← hσJ]
-  obtain ⟨y, hy, z, hz, rfl⟩ := Submodule.mem_sup.1 ha'
-  obtain ⟨b, rfl⟩ := Submodule.mem_span_singleton.1 hz
-  exact ⟨b, by rwa [smul_eq_mul, add_sub_cancel_right]⟩
+  have ha' : a ∈ Ideal.span {h} ⊔ J n := by rwa [sup_comm, Ideal.span, ← hσJ]
+  obtain ⟨b, y, hy, rfl⟩ := Ideal.mem_span_singleton_sup.1 ha'
+  exact ⟨b, by rwa [add_sub_cancel_left]⟩
 
 /-- The map `σ` carries the left multiples of `h` into every `J'ₙ`. -/
 private theorem map_mul_mem (n : ℕ) (b : A) : σ (b * h) ∈ J' n :=

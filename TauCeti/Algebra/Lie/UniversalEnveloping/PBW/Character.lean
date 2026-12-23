@@ -326,14 +326,10 @@ private theorem characterForm_ι_sub_algebraMap_mul_eq_zero (i : ιA) {α : ιA 
     (hv : v ∈ pbwFiltrationPrevious R L α.degree) (x : L) (a : R) :
     characterForm B hA bA bB χ (α + Finsupp.single i 1)
       ((_root_.UniversalEnvelopingAlgebra.ι R x - algebraMap R U a) * v) = 0 := by
-  rcases hd : α.degree with _ | k
-  · rw [hd, pbwFiltrationPrevious_zero, Submodule.mem_bot] at hv
-    rw [hv, mul_zero, map_zero]
-  · rw [hd, pbwFiltrationPrevious_succ] at hv
-    refine characterForm_eq_zero_of_mem_pbwFiltration B hA bA bB χ (k := 1 + k)
-      (by rw [map_add, Finsupp.degree_single]; omega) ?_
-    exact mul_mem_pbwFiltration R L (sub_mem (ι_mem_pbwFiltration_one R L x)
-      (algebraMap_mem_pbwFiltration R L a 1)) hv
+  refine characterForm_eq_zero_of_mem_pbwFiltrationPrevious B hA bA bB χ ?_
+  rw [map_add, Finsupp.degree_single, add_comm]
+  exact mul_mem_pbwFiltrationPrevious_right R L (sub_mem (ι_mem_pbwFiltration_one R L x)
+    (algebraMap_mem_pbwFiltration R L a 1)) hv
 
 /-- Multiplying a complement monomial of degree at most that of `α` by `ι z - a`, for a basis
 element `z = bA i` of the complement, shifts the character forms: up to lower filtration degree, the
