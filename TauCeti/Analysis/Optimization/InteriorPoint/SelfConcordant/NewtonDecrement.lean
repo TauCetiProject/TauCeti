@@ -19,14 +19,14 @@ from `E` to its dual. The *dual local norm* of a functional `s` at `x` is
 decrement* of `f` at `x` is the dual local norm of its derivative,
 `λ(x) = ‖Df(x)‖⋆ₓ = √(Df(x)[D²f(x)⁻¹ Df(x)])`.
 
-When `E` is finite-dimensional and `D²f(x)` is positive definite, `D²f(x)` is invertible, and
-`‖s‖⋆ₓ` is the local norm `|D²f(x)⁻¹ s|ₓ` of the vector representing `s`
-(`TauCeti.dualLocalNorm_eq_localNorm`). If moreover `D²f(x)` is symmetric, `‖s‖⋆ₓ` is the norm
-dual to the local norm `|·|ₓ`: `|s v| ≤ ‖s‖⋆ₓ |v|ₓ` for every `v`, with equality attained, so
-that `‖s‖⋆ₓ` is the largest value of `s` on the unit ball of `|·|ₓ`
-(`TauCeti.isGreatest_dualLocalNorm`). For the Newton decrement this reads
-`λ(x) = sup_(v ≠ 0) Df(x)[v] / |v|ₓ`, and `λ(x)` is the local norm of the Newton step
-`newtonMap (fderiv ℝ f) x - x = -D²f(x)⁻¹ Df(x)`.
+In all cases `‖s‖⋆ₓ` is the local norm `|D²f(x)⁻¹ s|ₓ` of the vector representing `s`
+(`TauCeti.dualLocalNorm_eq_localNorm`), so that `λ(x)` is the local norm of the Newton step
+`newtonMap (fderiv ℝ f) x - x = -D²f(x)⁻¹ Df(x)`. When `D²f(x)` is nonnegative on the diagonal,
+`‖·‖⋆ₓ` is a seminorm. When `E` is finite-dimensional and `D²f(x)` is symmetric and positive
+definite, `D²f(x)` is invertible and `‖s‖⋆ₓ` is the norm dual to the local norm `|·|ₓ`:
+`|s v| ≤ ‖s‖⋆ₓ |v|ₓ` for every `v`, with equality attained, so that `‖s‖⋆ₓ` is the largest value
+of `s` on the unit ball of `|·|ₓ` (`TauCeti.isGreatest_dualLocalNorm`). For the Newton decrement
+this reads `λ(x) = sup_(v ≠ 0) Df(x)[v] / |v|ₓ` (`TauCeti.isGreatest_newtonDecrement`).
 
 Dual norms reverse comparisons of norms: if `c |v|ₓ ≤ |v|_y` for every `v` then
 `c ‖s‖⋆_y ≤ ‖s‖⋆ₓ`. For a self-concordant function, the Hessian comparison over a step `h` of
@@ -41,20 +41,26 @@ objective are followed along Newton and path-following steps.
 
 ## Main results
 
-* `TauCeti.dualLocalNorm_eq_localNorm`, `TauCeti.sq_dualLocalNorm`,
-  `TauCeti.dualLocalNorm_eq_zero_iff`: the dual local norm for a positive definite Hessian.
+* `TauCeti.dualLocalNorm_eq_localNorm`: the dual local norm is the local norm of the
+  representing vector.
+* `TauCeti.sq_dualLocalNorm`, `TauCeti.dualLocalNorm_add_le`: the square of the dual local norm
+  and its triangle inequality, for a Hessian nonnegative on the diagonal.
+* `TauCeti.dualLocalNorm_eq_zero_iff`: the dual local norm is definite for a positive definite
+  Hessian.
 * `TauCeti.abs_apply_le_dualLocalNorm_mul_localNorm`, `TauCeti.isGreatest_dualLocalNorm`: the
   dual local norm is the norm dual to the local norm.
 * `TauCeti.mul_dualLocalNorm_le_of_mul_localNorm_le`: comparison of dual local norms at two
   points.
-* `TauCeti.SelfConcordantOn.dualLocalNorm_add_le`,
+* `TauCeti.SelfConcordantOn.dualLocalNorm_add_le_div`,
   `TauCeti.SelfConcordantOn.mul_dualLocalNorm_le_dualLocalNorm_add`: the dual local norm of a
   self-concordant function after a step of local length below `1`.
 * `TauCeti.newtonDecrement_eq_localNorm_newtonMap_sub`,
   `TauCeti.fderiv_apply_newtonMap_sub`, `TauCeti.newtonDecrement_eq_zero_iff`,
-  `TauCeti.abs_fderiv_apply_le_newtonDecrement_mul_localNorm`: the Newton decrement is the local
-  length of the Newton step, the derivative along that step is `-λ(x)²`, the decrement vanishes
-  exactly at critical points, and it bounds the derivative in local norm.
+  `TauCeti.abs_fderiv_apply_le_newtonDecrement_mul_localNorm`,
+  `TauCeti.isGreatest_newtonDecrement`: the Newton decrement is the local length of the Newton
+  step, the derivative along that step is `-λ(x)²`, the decrement vanishes exactly at critical
+  points, it bounds the derivative in local norm, and it is the largest derivative over the local
+  unit ball.
 
 ## References
 
@@ -130,6 +136,22 @@ theorem dualLocalNorm_smul (c : ℝ) (s : E →L[ℝ] ℝ) :
 theorem dualLocalNorm_neg (s : E →L[ℝ] ℝ) : dualLocalNorm f x (-s) = dualLocalNorm f x s := by
   rw [← neg_one_smul ℝ s, dualLocalNorm_smul, abs_neg, abs_one, one_mul]
 
+/-- `s[D²f(x)⁻¹ s] = D²f(x)[w, w]` with `w = D²f(x)⁻¹ s`. If the Hessian is not invertible, both
+sides are `0`, the inverse being `0` by convention. -/
+private theorem apply_inverse_eq (s : E →L[ℝ] ℝ) :
+    s ((fderiv ℝ (fderiv ℝ f) x).inverse s) =
+      fderiv ℝ (fderiv ℝ f) x ((fderiv ℝ (fderiv ℝ f) x).inverse s)
+        ((fderiv ℝ (fderiv ℝ f) x).inverse s) := by
+  by_cases hH : (fderiv ℝ (fderiv ℝ f) x).IsInvertible
+  · rw [hH.self_apply_inverse]
+  · simp [ContinuousLinearMap.inverse_of_not_isInvertible hH]
+
+/-- The dual local norm of `s` is the local norm of the vector `D²f(x)⁻¹ s` representing it. If the
+Hessian is not invertible, both sides are `0`. -/
+theorem dualLocalNorm_eq_localNorm (s : E →L[ℝ] ℝ) :
+    dualLocalNorm f x s = localNorm f x ((fderiv ℝ (fderiv ℝ f) x).inverse s) := by
+  rw [dualLocalNorm_def, localNorm_def, apply_inverse_eq]
+
 /-- The Newton decrement is nonnegative. -/
 @[simp]
 theorem newtonDecrement_nonneg : 0 ≤ newtonDecrement f x :=
@@ -137,53 +159,57 @@ theorem newtonDecrement_nonneg : 0 ≤ newtonDecrement f x :=
 
 grind_pattern newtonDecrement_nonneg => newtonDecrement f x
 
+/-- The Newton decrement is the local norm of the Newton step
+`newtonMap (fderiv ℝ f) x - x = -D²f(x)⁻¹ Df(x)`. -/
+theorem newtonDecrement_eq_localNorm_newtonMap_sub :
+    newtonDecrement f x = localNorm f x (newtonMap (fderiv ℝ f) x - x) := by
+  rw [newtonDecrement_eq_dualLocalNorm, dualLocalNorm_eq_localNorm, newtonMap_def,
+    sub_sub_cancel_left, localNorm_neg]
+
 end Basic
+
+/-! ### Positive semidefinite Hessians -/
+
+section PosSemidef
+
+variable {f : E → ℝ} {x : E}
+
+/-- If the Hessian is nonnegative on the diagonal, the square of the dual local norm is
+`s[D²f(x)⁻¹ s]`. -/
+theorem sq_dualLocalNorm (hnn : ∀ v, 0 ≤ fderiv ℝ (fderiv ℝ f) x v v) (s : E →L[ℝ] ℝ) :
+    dualLocalNorm f x s ^ 2 = s ((fderiv ℝ (fderiv ℝ f) x).inverse s) := by
+  rw [dualLocalNorm_def, Real.sq_sqrt]
+  rw [apply_inverse_eq]
+  exact hnn _
+
+/-- **The triangle inequality for the dual local norm.** If the Hessian is nonnegative on the
+diagonal, then `‖s + t‖⋆ₓ ≤ ‖s‖⋆ₓ + ‖t‖⋆ₓ`. -/
+theorem dualLocalNorm_add_le (hnn : ∀ v, 0 ≤ fderiv ℝ (fderiv ℝ f) x v v) (s t : E →L[ℝ] ℝ) :
+    dualLocalNorm f x (s + t) ≤ dualLocalNorm f x s + dualLocalNorm f x t := by
+  rw [dualLocalNorm_eq_localNorm, dualLocalNorm_eq_localNorm, dualLocalNorm_eq_localNorm, map_add]
+  exact localNorm_add_le hnn _ _
+
+/-- If the Hessian is nonnegative on the diagonal, the derivative of `f` along the Newton step is
+`-λ(x)²`. -/
+theorem fderiv_apply_newtonMap_sub (hnn : ∀ v, 0 ≤ fderiv ℝ (fderiv ℝ f) x v v) :
+    fderiv ℝ f x (newtonMap (fderiv ℝ f) x - x) = -newtonDecrement f x ^ 2 := by
+  rw [newtonDecrement_eq_dualLocalNorm, sq_dualLocalNorm hnn, newtonMap_def, sub_sub_cancel_left,
+    map_neg]
+
+end PosSemidef
 
 /-! ### Positive definite Hessians -/
 
 section PosDef
 
-variable {f : E → ℝ} {x : E}
-
-/-- A positive definite Hessian is nonnegative on the diagonal. -/
-private theorem fderiv_fderiv_self_nonneg_of_pos
-    (hpd : ∀ v, v ≠ 0 → 0 < fderiv ℝ (fderiv ℝ f) x v v) (v : E) :
-    0 ≤ fderiv ℝ (fderiv ℝ f) x v v := by
-  rcases eq_or_ne v 0 with rfl | hv
-  · simp
-  · exact (hpd v hv).le
-
-variable [FiniteDimensional ℝ E]
-
-/-- For a positive definite Hessian, `s[D²f(x)⁻¹ s] = D²f(x)[w, w]` with `w = D²f(x)⁻¹ s`. -/
-private theorem apply_inverse_eq (hpd : ∀ v, v ≠ 0 → 0 < fderiv ℝ (fderiv ℝ f) x v v)
-    (s : E →L[ℝ] ℝ) :
-    s ((fderiv ℝ (fderiv ℝ f) x).inverse s) =
-      fderiv ℝ (fderiv ℝ f) x ((fderiv ℝ (fderiv ℝ f) x).inverse s)
-        ((fderiv ℝ (fderiv ℝ f) x).inverse s) := by
-  rw [(ContinuousLinearMap.isInvertible_of_pos hpd).self_apply_inverse]
-
-/-- For a positive definite Hessian, the dual local norm of `s` is the local norm of the vector
-`D²f(x)⁻¹ s` representing it. -/
-theorem dualLocalNorm_eq_localNorm (hpd : ∀ v, v ≠ 0 → 0 < fderiv ℝ (fderiv ℝ f) x v v)
-    (s : E →L[ℝ] ℝ) :
-    dualLocalNorm f x s = localNorm f x ((fderiv ℝ (fderiv ℝ f) x).inverse s) := by
-  rw [dualLocalNorm_def, localNorm_def, apply_inverse_eq hpd]
-
-/-- For a positive definite Hessian, the square of the dual local norm is `s[D²f(x)⁻¹ s]`. -/
-theorem sq_dualLocalNorm (hpd : ∀ v, v ≠ 0 → 0 < fderiv ℝ (fderiv ℝ f) x v v)
-    (s : E →L[ℝ] ℝ) :
-    dualLocalNorm f x s ^ 2 = s ((fderiv ℝ (fderiv ℝ f) x).inverse s) := by
-  rw [dualLocalNorm_def, Real.sq_sqrt]
-  rw [apply_inverse_eq hpd]
-  exact fderiv_fderiv_self_nonneg_of_pos hpd _
+variable {f : E → ℝ} {x : E} [FiniteDimensional ℝ E]
 
 /-- For a positive definite Hessian, the dual local norm vanishes only at the zero functional. -/
 theorem dualLocalNorm_eq_zero_iff (hpd : ∀ v, v ≠ 0 → 0 < fderiv ℝ (fderiv ℝ f) x v v)
     {s : E →L[ℝ] ℝ} : dualLocalNorm f x s = 0 ↔ s = 0 := by
   refine ⟨fun h ↦ ?_, fun h ↦ h ▸ dualLocalNorm_zero f x⟩
   have hH := ContinuousLinearMap.isInvertible_of_pos hpd
-  rw [dualLocalNorm_eq_localNorm hpd, localNorm_eq_zero_iff] at h
+  rw [dualLocalNorm_eq_localNorm, localNorm_eq_zero_iff] at h
   have hw : (fderiv ℝ (fderiv ℝ f) x).inverse s = 0 := by
     by_contra hw
     exact (hpd _ hw).not_ge h
@@ -198,7 +224,7 @@ theorem abs_apply_le_dualLocalNorm_mul_localNorm
   set w := (fderiv ℝ (fderiv ℝ f) x).inverse s
   have hsv : s v = fderiv ℝ (fderiv ℝ f) x w v := by
     rw [(ContinuousLinearMap.isInvertible_of_pos hpd).self_apply_inverse]
-  rw [dualLocalNorm_eq_localNorm hpd, localNorm_def, localNorm_def, ← Real.sqrt_mul (hnn w), hsv]
+  rw [dualLocalNorm_eq_localNorm, localNorm_def, localNorm_def, ← Real.sqrt_mul (hnn w), hsv]
   refine Real.abs_le_sqrt ?_
   -- Cauchy–Schwarz for the Hessian, a symmetric positive semidefinite bilinear form.
   simpa only [ContinuousLinearMap.toBilinForm_apply] using
@@ -218,57 +244,53 @@ theorem isGreatest_dualLocalNorm (hpd : ∀ v, v ≠ 0 → 0 < fderiv ℝ (fderi
     have hd : 0 < dualLocalNorm f x s :=
       (dualLocalNorm_nonneg f x s).lt_of_ne' ((dualLocalNorm_eq_zero_iff hpd).not.2 hs)
     refine ⟨(dualLocalNorm f x s)⁻¹ • (fderiv ℝ (fderiv ℝ f) x).inverse s, ?_, ?_⟩
-    · rw [Set.mem_ofPred_eq, localNorm_smul, ← dualLocalNorm_eq_localNorm hpd,
+    · rw [Set.mem_ofPred_eq, localNorm_smul, ← dualLocalNorm_eq_localNorm,
         abs_of_pos (inv_pos.2 hd), inv_mul_cancel₀ hd.ne']
-    · rw [map_smul, smul_eq_mul, ← sq_dualLocalNorm hpd, sq, ← mul_assoc,
-        inv_mul_cancel₀ hd.ne', one_mul]
+    · rw [map_smul, smul_eq_mul, ← sq_dualLocalNorm (fderiv_fderiv_self_nonneg_of_pos hpd), sq,
+        ← mul_assoc, inv_mul_cancel₀ hd.ne', one_mul]
   · rintro _ ⟨v, hv, rfl⟩
     calc s v ≤ |s v| := le_abs_self _
       _ ≤ dualLocalNorm f x s * localNorm f x v :=
         abs_apply_le_dualLocalNorm_mul_localNorm hpd hsymm s v
       _ ≤ dualLocalNorm f x s := mul_le_of_le_one_right (dualLocalNorm_nonneg f x s) hv
 
-/-- **Comparison of dual local norms.** Dual norms reverse comparisons of norms: if the Hessians
-at `x` and `y` are positive definite, the one at `x` is symmetric, `0 ≤ c` and `c |v|ₓ ≤ |v|_y` for
-every `v`, then `c ‖s‖⋆_y ≤ ‖s‖⋆ₓ` for every functional `s`. -/
+/-- **Comparison of dual local norms.** Dual norms reverse comparisons of norms: if the Hessian at
+`x` is symmetric and positive definite and `c |v|ₓ ≤ |v|_y` for every `v`, then
+`c ‖s‖⋆_y ≤ ‖s‖⋆ₓ` for every functional `s`. -/
 theorem mul_dualLocalNorm_le_of_mul_localNorm_le {y : E}
     (hpdx : ∀ v, v ≠ 0 → 0 < fderiv ℝ (fderiv ℝ f) x v v) (hsymm : IsSymmSndFDerivAt ℝ f x)
-    (hpdy : ∀ v, v ≠ 0 → 0 < fderiv ℝ (fderiv ℝ f) y v v) {c : ℝ} (hc : 0 ≤ c)
-    (h : ∀ v, c * localNorm f x v ≤ localNorm f y v) (s : E →L[ℝ] ℝ) :
+    {c : ℝ} (h : ∀ v, c * localNorm f x v ≤ localNorm f y v) (s : E →L[ℝ] ℝ) :
     c * dualLocalNorm f y s ≤ dualLocalNorm f x s := by
+  rcases le_or_gt c 0 with hc | hc
+  · exact (mul_nonpos_of_nonpos_of_nonneg hc (dualLocalNorm_nonneg f y s)).trans
+      (dualLocalNorm_nonneg f x s)
+  -- For `0 < c` the comparison forces the Hessian at `y` to be nonnegative on the diagonal.
+  have hnny : ∀ v, 0 ≤ fderiv ℝ (fderiv ℝ f) y v v := fun v ↦ by
+    by_contra hneg
+    have hy : localNorm f y v = 0 := localNorm_eq_zero_iff.2 (not_le.1 hneg).le
+    have hx : localNorm f x v ≤ 0 := by nlinarith [h v]
+    rcases eq_or_ne v 0 with rfl | hv
+    · simp at hneg
+    · exact (hpdx v hv).not_ge (localNorm_eq_zero_iff.1 (hx.antisymm (localNorm_nonneg f x v)))
   set w := (fderiv ℝ (fderiv ℝ f) y).inverse s
   -- With `w` representing `s` at `y`: `‖s‖⋆_y ^ 2 = s w ≤ ‖s‖⋆ₓ |w|ₓ` and `c |w|ₓ ≤ ‖s‖⋆_y`.
   have h1 : dualLocalNorm f y s ^ 2 ≤ dualLocalNorm f x s * localNorm f x w := by
-    rw [sq_dualLocalNorm hpdy]
+    rw [sq_dualLocalNorm hnny]
     exact (le_abs_self _).trans (abs_apply_le_dualLocalNorm_mul_localNorm hpdx hsymm s w)
   have h2 : c * localNorm f x w ≤ dualLocalNorm f y s := by
-    rw [dualLocalNorm_eq_localNorm hpdy]
+    rw [dualLocalNorm_eq_localNorm]
     exact h w
   rcases (dualLocalNorm_nonneg f y s).eq_or_lt with h0 | hpos
   · rw [← h0, mul_zero]
     exact dualLocalNorm_nonneg f x s
   · refine le_of_mul_le_mul_right ?_ hpos
     calc c * dualLocalNorm f y s * dualLocalNorm f y s = c * dualLocalNorm f y s ^ 2 := by ring
-      _ ≤ c * (dualLocalNorm f x s * localNorm f x w) := mul_le_mul_of_nonneg_left h1 hc
+      _ ≤ c * (dualLocalNorm f x s * localNorm f x w) := mul_le_mul_of_nonneg_left h1 hc.le
       _ = dualLocalNorm f x s * (c * localNorm f x w) := by ring
       _ ≤ dualLocalNorm f x s * dualLocalNorm f y s :=
         mul_le_mul_of_nonneg_left h2 (dualLocalNorm_nonneg f x s)
 
 /-! ### The Newton decrement -/
-
-/-- For a positive definite Hessian, the Newton decrement is the local norm of the Newton step
-`newtonMap (fderiv ℝ f) x - x = -D²f(x)⁻¹ Df(x)`. -/
-theorem newtonDecrement_eq_localNorm_newtonMap_sub
-    (hpd : ∀ v, v ≠ 0 → 0 < fderiv ℝ (fderiv ℝ f) x v v) :
-    newtonDecrement f x = localNorm f x (newtonMap (fderiv ℝ f) x - x) := by
-  rw [newtonDecrement_eq_dualLocalNorm, dualLocalNorm_eq_localNorm hpd, newtonMap_def,
-    sub_sub_cancel_left, localNorm_neg]
-
-/-- For a positive definite Hessian, the derivative of `f` along the Newton step is `-λ(x)²`. -/
-theorem fderiv_apply_newtonMap_sub (hpd : ∀ v, v ≠ 0 → 0 < fderiv ℝ (fderiv ℝ f) x v v) :
-    fderiv ℝ f x (newtonMap (fderiv ℝ f) x - x) = -newtonDecrement f x ^ 2 := by
-  rw [newtonDecrement_eq_dualLocalNorm, sq_dualLocalNorm hpd, newtonMap_def, sub_sub_cancel_left,
-    map_neg]
 
 /-- For a positive definite Hessian, the Newton decrement vanishes exactly at critical points. -/
 theorem newtonDecrement_eq_zero_iff (hpd : ∀ v, v ≠ 0 → 0 < fderiv ℝ (fderiv ℝ f) x v v) :
@@ -282,33 +304,31 @@ theorem abs_fderiv_apply_le_newtonDecrement_mul_localNorm
     (v : E) : |fderiv ℝ f x v| ≤ newtonDecrement f x * localNorm f x v :=
   abs_apply_le_dualLocalNorm_mul_localNorm hpd hsymm _ v
 
+/-- **The Newton decrement is the largest derivative over the local unit ball.** For a symmetric
+positive definite Hessian, `λ(x)` is the largest value of `Df(x)` on `{v | |v|ₓ ≤ 1}`, that is,
+`λ(x) = sup_(v ≠ 0) Df(x)[v] / |v|ₓ`. -/
+theorem isGreatest_newtonDecrement (hpd : ∀ v, v ≠ 0 → 0 < fderiv ℝ (fderiv ℝ f) x v v)
+    (hsymm : IsSymmSndFDerivAt ℝ f x) :
+    IsGreatest (fderiv ℝ f x '' {v | localNorm f x v ≤ 1}) (newtonDecrement f x) :=
+  isGreatest_dualLocalNorm hpd hsymm _
+
 end PosDef
 
 /-! ### Self-concordant functions -/
 
 namespace SelfConcordantOn
 
-variable {f : E → ℝ} {U : Set E} {x h : E}
-
-/-- Positive definiteness of the Hessian of a self-concordant function survives a step `h` with
-`x + h ∈ U` and `|h|ₓ < 1`. -/
-theorem fderiv_fderiv_add_self_pos (hf : SelfConcordantOn f U) (hx : x ∈ U) (hxh : x + h ∈ U)
-    (hr : localNorm f x h < 1) (hpd : ∀ v, v ≠ 0 → 0 < fderiv ℝ (fderiv ℝ f) x v v) {v : E}
-    (hv : v ≠ 0) : 0 < fderiv ℝ (fderiv ℝ f) (x + h) v v :=
-  (mul_pos (pow_pos (sub_pos.2 hr) 2) (hpd v hv)).trans_le (hf.hessian_comparison hx hxh hr v).1
-
-variable [FiniteDimensional ℝ E]
+variable {f : E → ℝ} {U : Set E} {x h : E} [FiniteDimensional ℝ E]
 
 /-- **The dual local norm after a step, from above.** If `f` is self-concordant on `U` with
 positive definite Hessian at `x ∈ U`, `x + h ∈ U` and `r = |h|ₓ < 1`, then
 `‖s‖⋆_{x + h} ≤ ‖s‖⋆ₓ / (1 - r)` for every functional `s`. -/
-theorem dualLocalNorm_add_le (hf : SelfConcordantOn f U) (hx : x ∈ U) (hxh : x + h ∈ U)
+theorem dualLocalNorm_add_le_div (hf : SelfConcordantOn f U) (hx : x ∈ U) (hxh : x + h ∈ U)
     (hr : localNorm f x h < 1) (hpd : ∀ v, v ≠ 0 → 0 < fderiv ℝ (fderiv ℝ f) x v v)
     (s : E →L[ℝ] ℝ) :
     dualLocalNorm f (x + h) s ≤ dualLocalNorm f x s / (1 - localNorm f x h) := by
   rw [le_div_iff₀' (sub_pos.2 hr)]
   exact mul_dualLocalNorm_le_of_mul_localNorm_le hpd (hf.isSymmSndFDerivAt hx)
-    (fun _ hv ↦ hf.fderiv_fderiv_add_self_pos hx hxh hr hpd hv) (sub_pos.2 hr).le
     (hf.mul_localNorm_le_localNorm_add hx hxh hr) s
 
 /-- **The dual local norm after a step, from below.** If `f` is self-concordant on `U` with
@@ -319,8 +339,8 @@ theorem mul_dualLocalNorm_le_dualLocalNorm_add (hf : SelfConcordantOn f U) (hx :
     (hpd : ∀ v, v ≠ 0 → 0 < fderiv ℝ (fderiv ℝ f) x v v) (s : E →L[ℝ] ℝ) :
     (1 - localNorm f x h) * dualLocalNorm f x s ≤ dualLocalNorm f (x + h) s :=
   mul_dualLocalNorm_le_of_mul_localNorm_le
-    (fun _ hv ↦ hf.fderiv_fderiv_add_self_pos hx hxh hr hpd hv) (hf.isSymmSndFDerivAt hxh) hpd
-    (sub_pos.2 hr).le (hf.mul_localNorm_add_le_localNorm hx hxh hr) s
+    (fun _ hv ↦ hf.fderiv_fderiv_add_self_pos hx hxh hr hpd hv) (hf.isSymmSndFDerivAt hxh)
+    (hf.mul_localNorm_add_le_localNorm hx hxh hr) s
 
 end SelfConcordantOn
 

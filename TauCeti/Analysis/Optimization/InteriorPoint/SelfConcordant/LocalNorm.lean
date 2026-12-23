@@ -44,6 +44,8 @@ for a function that is `C³` at `x`.
 * `TauCeti.localNorm_add_le`, `TauCeti.SelfConcordantOn.localNorm_add_le`: the triangle inequality
   `|u + v|ₓ ≤ |u|ₓ + |v|ₓ`, where `D²f(x)[h, h] ≥ 0` for every `h`, so in particular for a
   self-concordant function.
+* `TauCeti.fderiv_fderiv_self_nonneg_of_pos`: a positive definite Hessian is nonnegative on the
+  diagonal, so that the two results above apply to it.
 
 ## References
 
@@ -113,6 +115,15 @@ theorem localNorm_sub_rev (f : E → ℝ) (x u v : E) :
 theorem sq_localNorm_of_nonneg {f : E → ℝ} {x h : E} (hnn : 0 ≤ fderiv ℝ (fderiv ℝ f) x h h) :
     localNorm f x h ^ 2 = fderiv ℝ (fderiv ℝ f) x h h := by
   rw [localNorm_def, Real.sq_sqrt hnn]
+
+/-- A positive definite Hessian is nonnegative on the diagonal, which is the hypothesis of
+`TauCeti.sq_localNorm_of_nonneg` and `TauCeti.localNorm_add_le`. -/
+theorem fderiv_fderiv_self_nonneg_of_pos {f : E → ℝ} {x : E}
+    (hpd : ∀ v, v ≠ 0 → 0 < fderiv ℝ (fderiv ℝ f) x v v) (v : E) :
+    0 ≤ fderiv ℝ (fderiv ℝ f) x v v := by
+  rcases eq_or_ne v 0 with rfl | hv
+  · simp
+  · exact (hpd v hv).le
 
 /-- **The triangle inequality for the local norm.** If `D²f(x)[h, h] ≥ 0` for every `h`, then
 `|u + v|ₓ ≤ |u|ₓ + |v|ₓ`. -/

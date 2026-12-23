@@ -36,6 +36,8 @@ The Hessian may be degenerate, and `f` need not tend to infinity at the frontier
 * `TauCeti.SelfConcordantOn.mul_localNorm_le_localNorm_add`,
   `TauCeti.SelfConcordantOn.mul_localNorm_add_le_localNorm`: the same comparison for local norms,
   `(1 - r) |g|ₓ ≤ |g|_{x + h}` and `(1 - r) |g|_{x + h} ≤ |g|ₓ`.
+* `TauCeti.SelfConcordantOn.fderiv_fderiv_add_self_pos`: positive definiteness of the Hessian
+  survives such a step.
 
 ## References
 
@@ -167,5 +169,13 @@ theorem mul_localNorm_add_le_localNorm (hf : SelfConcordantOn f U) (hx : x ∈ U
     ← Real.sqrt_mul (sq_nonneg _)]
   exact Real.sqrt_le_sqrt
     ((le_div_iff₀' (pow_pos (sub_pos.2 hr) 2)).1 (hf.hessian_comparison hx hxh hr g).2)
+
+/-- Positive definiteness of the Hessian of a self-concordant function survives a step `h` with
+`x + h ∈ U` and `|h|ₓ < 1`. This follows from the lower half of
+`TauCeti.SelfConcordantOn.hessian_comparison`. -/
+theorem fderiv_fderiv_add_self_pos (hf : SelfConcordantOn f U) (hx : x ∈ U) (hxh : x + h ∈ U)
+    (hr : localNorm f x h < 1) (hpd : ∀ v, v ≠ 0 → 0 < fderiv ℝ (fderiv ℝ f) x v v) {v : E}
+    (hv : v ≠ 0) : 0 < fderiv ℝ (fderiv ℝ f) (x + h) v v :=
+  (mul_pos (pow_pos (sub_pos.2 hr) 2) (hpd v hv)).trans_le (hf.hessian_comparison hx hxh hr v).1
 
 end TauCeti.SelfConcordantOn
