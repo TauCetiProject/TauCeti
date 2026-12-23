@@ -59,6 +59,8 @@ isomorphism of `GL_∞` also gives the Morita invariance of the Steinberg group 
   `E (m × ι) R` when `m` has two distinct elements.
 * `TauCeti.unitsMap_mapMatrix_compGL`, `TauCeti.reindexGL_sumProdDistrib_compGL_fromBlocksGL`:
   flattening commutes with ring homomorphisms and with block sums.
+* `TauCeti.reindexGL_sumProdDistrib_compGL_conj_fromBlocks_one_zero`: flattening commutes with
+  conjugating the projection onto the first block.
 * `TauCeti.flattenGL_stabilizeGL`: flattening commutes with stabilization.
 * `TauCeti.StableGeneralLinearGroup.matrixEquiv_of`,
   `TauCeti.StableGeneralLinearGroup.matrixEquiv_symm_of`: the Morita isomorphism of `GL_∞` and its
@@ -135,13 +137,44 @@ theorem unitsMap_mapMatrix_compGL {S : Type*} [Semiring S] (f : R →+* S)
   ext p q
   simp
 
+/-- Flattening followed by a relabelling of the indices commutes with applying a ring homomorphism
+to the entries. -/
+theorem unitsMap_mapMatrix_reindexGL_compGL {S l : Type*} [Semiring S] [Fintype l] [DecidableEq l]
+    (f : R →+* S) (e : m × ι ≃ l) (u : GL m (Matrix ι ι R)) :
+    Units.map (f.mapMatrix (m := l)).toMonoidHom (e.reindexGL R (compGL m ι R u)) =
+      e.reindexGL S (compGL m ι S (Units.map (f.mapMatrix.mapMatrix (m := m)).toMonoidHom u)) := by
+  rw [← unitsMap_mapMatrix_compGL]
+  ext
+  simp
+
 /-- Flattening a block sum gives the block sum of the flattenings, once the indices
 `(m ⊕ k) × ι` are rewritten as `m × ι ⊕ k × ι`. -/
-theorem reindexGL_sumProdDistrib_compGL_fromBlocksGL {A k : Type*} [Ring A] [Fintype k]
-    [DecidableEq k] (u : GL m (Matrix ι ι A)) (v : GL k (Matrix ι ι A)) :
-    (Equiv.sumProdDistrib m k ι).reindexGL A (compGL (m ⊕ k) ι A (fromBlocksGL (u, v))) =
-      fromBlocksGL (compGL m ι A u, compGL k ι A v) := by
-  ext (⟨i, a⟩ | ⟨i, a⟩) (⟨j, b⟩ | ⟨j, b⟩) <;> simp
+theorem reindexGL_sumProdDistrib_compGL_fromBlocksGL {k : Type*} [Fintype k] [DecidableEq k]
+    (u : GL m (Matrix ι ι R)) (v : GL k (Matrix ι ι R)) :
+    (Equiv.sumProdDistrib m k ι).reindexGL R (compGL (m ⊕ k) ι R (fromBlocksGL (u, v))) =
+      fromBlocksGL (compGL m ι R u, compGL k ι R v) := by
+  ext : 1
+  rw [Equiv.coe_reindexGL, coe_compGL, coe_fromBlocksGL, comp_fromBlocks_submatrix_sumProdDistrib,
+    coe_fromBlocksGL, coe_compGL, coe_compGL]
+  -- the off-diagonal blocks are flattenings of `0`
+  rfl
+
+/-- Flattening commutes with conjugating the projection `diag(1, 0)` onto the first block, once the
+indices `(m ⊕ k) × ι` are rewritten as `m × ι ⊕ k × ι`. -/
+theorem reindexGL_sumProdDistrib_compGL_conj_fromBlocks_one_zero {k : Type*} [Fintype k]
+    [DecidableEq k] (X : GL (m ⊕ k) (Matrix ι ι R)) :
+    ((Equiv.sumProdDistrib m k ι).reindexGL R (compGL (m ⊕ k) ι R X)).val * fromBlocks 1 0 0 0 *
+        ((Equiv.sumProdDistrib m k ι).reindexGL R (compGL (m ⊕ k) ι R X))⁻¹.val =
+      (comp _ _ ι ι R (X.val * fromBlocks 1 0 0 0 * X⁻¹.val)).submatrix
+        (Equiv.sumProdDistrib m k ι).symm (Equiv.sumProdDistrib m k ι).symm := by
+  have h : (fromBlocks 1 0 0 0 : Matrix (m × ι ⊕ k × ι) (m × ι ⊕ k × ι) R) =
+      (comp _ _ ι ι R (fromBlocks 1 0 0 0)).submatrix
+        (Equiv.sumProdDistrib m k ι).symm (Equiv.sumProdDistrib m k ι).symm := by
+    rw [comp_fromBlocks_submatrix_sumProdDistrib, comp_one]
+    -- the other three blocks are flattenings of `0`
+    rfl
+  rw [← map_inv, ← map_inv, Equiv.coe_reindexGL, Equiv.coe_reindexGL, coe_compGL, coe_compGL, h,
+    submatrix_mul_equiv, submatrix_mul_equiv, comp_mul, comp_mul]
 
 variable (ι R) in
 /-- **Block flattening at a finite stage**: an invertible `k × k` matrix with entries in the

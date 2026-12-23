@@ -268,7 +268,7 @@ section ProdMap
 
 variable {R' S' T' : Type*} [Ring R'] [Ring S'] [Semiring T'] (f' : R' →+* T') (g' : S' →+* T')
 
-/-- **Fibre products commute with finite products.** The fibre product of the product cospan
+/-- **Fibre products commute with binary products.** The fibre product of the product cospan
 `R × R' →+* T × T' ←+* S × S'` is the product of the fibre products `R ×_T S` and `R' ×_{T'} S'`,
 through `((r, r'), (s, s')) ↦ ((r, s), (r', s'))`. -/
 def pullbackProdMapEquiv :

@@ -46,102 +46,69 @@ open Matrix TauCeti TauCeti.IdempotentMonoid
 
 namespace RingHom
 
-variable {R S : Type*} [Ring R] [Ring S] {n m ι : Type*} [Fintype n] [DecidableEq n] [Fintype m]
-  [DecidableEq m] [Fintype ι] [DecidableEq ι]
-
-/-! ### Flattening matrices with two diagonal blocks -/
-
-/-- Flattening `(n ⊕ m) × (n ⊕ m)` matrices with entries in `Matrix ι ι R`, with the resulting
-index type `(n ⊕ m) × ι` rewritten as `n × ι ⊕ m × ι`. -/
-private def flattenSum (n m ι R : Type*) [Ring R] [Fintype n] [Fintype m] [Fintype ι] :
-    Matrix (n ⊕ m) (n ⊕ m) (Matrix ι ι R) ≃+* Matrix (n × ι ⊕ m × ι) (n × ι ⊕ m × ι) R :=
-  (compRingEquiv (n ⊕ m) ι R).trans (reindexRingEquiv R (Equiv.sumProdDistrib n m ι))
-
-omit [DecidableEq n] [DecidableEq m] [DecidableEq ι] in
-private theorem flattenSum_apply (M : Matrix (n ⊕ m) (n ⊕ m) (Matrix ι ι R)) :
-    flattenSum n m ι R M = (Matrix.comp _ _ ι ι R M).submatrix
-      (Equiv.sumProdDistrib n m ι).symm (Equiv.sumProdDistrib n m ι).symm := by
-  simp [flattenSum]
-
-omit [DecidableEq m] in
-private theorem flattenSum_fromBlocks_one_zero :
-    flattenSum n m ι R (fromBlocks 1 0 0 0) = fromBlocks 1 0 0 0 := by
-  ext (⟨i, a⟩ | ⟨i, a⟩) (⟨j, b⟩ | ⟨j, b⟩) <;> simp [flattenSum_apply, ← comp_one]
-
-/-- The version of `flattenSum` for invertible matrices. -/
-private def flattenSumGL (X : GL (n ⊕ m) (Matrix ι ι R)) : GL (n × ι ⊕ m × ι) R :=
-  (Equiv.sumProdDistrib n m ι).reindexGL R (compGL (n ⊕ m) ι R X)
-
-private theorem coe_flattenSumGL (X : GL (n ⊕ m) (Matrix ι ι R)) :
-    (flattenSumGL X : Matrix (n × ι ⊕ m × ι) (n × ι ⊕ m × ι) R) = flattenSum n m ι R X := by
-  simp [flattenSumGL, flattenSum_apply]
-
-private theorem unitsMap_flattenSumGL (f : R →+* S) (X : GL (n ⊕ m) (Matrix ι ι R)) :
-    Units.map f.mapMatrix.toMonoidHom (flattenSumGL X) =
-      flattenSumGL (Units.map f.mapMatrix.mapMatrix.toMonoidHom X) := by
-  rw [flattenSumGL, flattenSumGL, ← unitsMap_mapMatrix_compGL]
-  ext
-  simp
-
-/-- Flattening commutes with conjugating the first block projection. -/
-private theorem flattenSumGL_conj (X : GL (n ⊕ m) (Matrix ι ι R)) :
-    (flattenSumGL X).val * fromBlocks 1 0 0 0 * (flattenSumGL X)⁻¹.val =
-      flattenSum n m ι R (X.val * fromBlocks 1 0 0 0 * X⁻¹.val) := by
-  have hinv : (flattenSumGL X)⁻¹ = flattenSumGL X⁻¹ := by simp [flattenSumGL]
-  rw [map_mul, map_mul, flattenSum_fromBlocks_one_zero, hinv, coe_flattenSumGL, coe_flattenSumGL]
-
 /-! ### Flattening the Milnor idempotent -/
 
 variable {A₁ A₂ Q : Type*} [Ring A₁] [Ring A₂] [Ring Q] {π₁ : A₁ →+* Q} {π₂ : A₂ →+* Q}
+  {n m ι : Type*} [Fintype n] [DecidableEq n] [Fintype m] [DecidableEq m] [Fintype ι]
+  [DecidableEq ι]
 
-omit [DecidableEq n] [DecidableEq m] in
-/-- An entrywise projection of a flattened matrix over the fibre product. -/
-private theorem flattenSum_map_pullbackMatrixEquiv_symm_map_fst
+omit [Fintype n] [DecidableEq n] [Fintype m] [DecidableEq m] in
+/-- The first entrywise projection of a flattened matrix over the fibre product. -/
+private theorem comp_map_pullbackMatrixEquiv_symm_map_fst
     (M : Matrix (n ⊕ m) (n ⊕ m) ((π₁.mapMatrix (m := ι)).pullback (π₂.mapMatrix (m := ι)))) :
-    (flattenSum n m ι _ (M.map (π₁.pullbackMatrixEquiv π₂ (n := ι)).symm)).map (π₁.pullbackFst π₂) =
-      flattenSum n m ι A₁
-        (M.map ((π₁.mapMatrix (m := ι)).pullbackFst (π₂.mapMatrix (m := ι)))) := by
+    ((Matrix.comp _ _ ι ι _ (M.map (π₁.pullbackMatrixEquiv π₂ (n := ι)).symm)).submatrix
+        (Equiv.sumProdDistrib n m ι).symm (Equiv.sumProdDistrib n m ι).symm).map
+          (π₁.pullbackFst π₂) =
+      (Matrix.comp _ _ ι ι A₁ (M.map ((π₁.mapMatrix (m := ι)).pullbackFst
+        (π₂.mapMatrix (m := ι))))).submatrix
+          (Equiv.sumProdDistrib n m ι).symm (Equiv.sumProdDistrib n m ι).symm := by
   ext
-  simp [flattenSum_apply]
+  simp
 
-omit [DecidableEq n] [DecidableEq m] in
-private theorem flattenSum_map_pullbackMatrixEquiv_symm_map_snd
+omit [Fintype n] [DecidableEq n] [Fintype m] [DecidableEq m] in
+/-- The second entrywise projection of a flattened matrix over the fibre product. -/
+private theorem comp_map_pullbackMatrixEquiv_symm_map_snd
     (M : Matrix (n ⊕ m) (n ⊕ m) ((π₁.mapMatrix (m := ι)).pullback (π₂.mapMatrix (m := ι)))) :
-    (flattenSum n m ι _ (M.map (π₁.pullbackMatrixEquiv π₂ (n := ι)).symm)).map (π₁.pullbackSnd π₂) =
-      flattenSum n m ι A₂
-        (M.map ((π₁.mapMatrix (m := ι)).pullbackSnd (π₂.mapMatrix (m := ι)))) := by
+    ((Matrix.comp _ _ ι ι _ (M.map (π₁.pullbackMatrixEquiv π₂ (n := ι)).symm)).submatrix
+        (Equiv.sumProdDistrib n m ι).symm (Equiv.sumProdDistrib n m ι).symm).map
+          (π₁.pullbackSnd π₂) =
+      (Matrix.comp _ _ ι ι A₂ (M.map ((π₁.mapMatrix (m := ι)).pullbackSnd
+        (π₂.mapMatrix (m := ι))))).submatrix
+          (Equiv.sumProdDistrib n m ι).symm (Equiv.sumProdDistrib n m ι).symm := by
   ext
-  simp [flattenSum_apply]
+  simp
 
 variable {X : GL (n ⊕ m) (Matrix ι ι A₁)} {Y : GL (n ⊕ m) (Matrix ι ι A₂)}
   {u : GL n (Matrix ι ι Q)} {v : GL m (Matrix ι ι Q)}
 
 /-- Changes of basis with transition `diag(u,v)` flatten to changes of basis whose transition has
 the flattenings of `u` and `v` as its blocks. -/
-private theorem unitsMap_flattenSumGL_eq_mul_fromBlocksGL
+private theorem unitsMap_reindexGL_compGL_eq_mul_fromBlocksGL
     (h : Units.map π₁.mapMatrix.mapMatrix.toMonoidHom X =
       Units.map π₂.mapMatrix.mapMatrix.toMonoidHom Y * fromBlocksGL (u, v)) :
-    Units.map π₁.mapMatrix.toMonoidHom (flattenSumGL X) =
-      Units.map π₂.mapMatrix.toMonoidHom (flattenSumGL Y) *
+    Units.map π₁.mapMatrix.toMonoidHom
+        ((Equiv.sumProdDistrib n m ι).reindexGL A₁ (compGL (n ⊕ m) ι A₁ X)) =
+      Units.map π₂.mapMatrix.toMonoidHom
+          ((Equiv.sumProdDistrib n m ι).reindexGL A₂ (compGL (n ⊕ m) ι A₂ Y)) *
         fromBlocksGL (compGL n ι Q u, compGL m ι Q v) := by
-  rw [unitsMap_flattenSumGL, unitsMap_flattenSumGL, h,
-    ← reindexGL_sumProdDistrib_compGL_fromBlocksGL]
-  simp only [flattenSumGL, map_mul]
+  rw [unitsMap_mapMatrix_reindexGL_compGL, unitsMap_mapMatrix_reindexGL_compGL, h,
+    ← reindexGL_sumProdDistrib_compGL_fromBlocksGL, map_mul, map_mul]
 
 /-- The Milnor idempotent of the flattened changes of basis is the flattening of the Milnor
 idempotent of the square of matrix rings. -/
-private theorem milnorIdempotent_flattenSumGL
+private theorem milnorIdempotent_reindexGL_compGL
     (h : Units.map π₁.mapMatrix.mapMatrix.toMonoidHom X =
       Units.map π₂.mapMatrix.mapMatrix.toMonoidHom Y * fromBlocksGL (u, v)) :
-    milnorIdempotent π₁ π₂ (unitsMap_flattenSumGL_eq_mul_fromBlocksGL h) =
-      flattenSum n m ι _
+    milnorIdempotent π₁ π₂ (unitsMap_reindexGL_compGL_eq_mul_fromBlocksGL h) =
+      (Matrix.comp _ _ ι ι _
         ((milnorIdempotent (π₁.mapMatrix (m := ι)) (π₂.mapMatrix (m := ι)) h).map
-          (π₁.pullbackMatrixEquiv π₂ (n := ι)).symm) := by
+          (π₁.pullbackMatrixEquiv π₂ (n := ι)).symm)).submatrix
+          (Equiv.sumProdDistrib n m ι).symm (Equiv.sumProdDistrib n m ι).symm := by
   apply matrix_pullback_ext
-  · rw [flattenSum_map_pullbackMatrixEquiv_symm_map_fst, milnorIdempotent_map_fst,
-      milnorIdempotent_map_fst, flattenSumGL_conj]
-  · rw [flattenSum_map_pullbackMatrixEquiv_symm_map_snd, milnorIdempotent_map_snd,
-      milnorIdempotent_map_snd, flattenSumGL_conj]
+  · rw [comp_map_pullbackMatrixEquiv_symm_map_fst, milnorIdempotent_map_fst,
+      milnorIdempotent_map_fst, reindexGL_sumProdDistrib_compGL_conj_fromBlocks_one_zero]
+  · rw [comp_map_pullbackMatrixEquiv_symm_map_snd, milnorIdempotent_map_snd,
+      milnorIdempotent_map_snd, reindexGL_sumProdDistrib_compGL_conj_fromBlocks_one_zero]
 
 end RingHom
 
@@ -188,12 +155,12 @@ theorem map_pullbackMatrixEquiv_matrixEquiv_milnorBoundary
   rw [← AlgebraicK1.mkOfFintype_fin, AlgebraicK1.matrixEquiv_mkOfFintype]
   obtain ⟨X, Y, hXY⟩ := exists_unitsMap_eq_mul_fromBlocksGL_inv h' u
   rw [milnorBoundary_mkOfFintype_eq_sub h' hXY,
-    milnorBoundary_mkOfFintype_eq_sub h (unitsMap_flattenSumGL_eq_mul_fromBlocksGL hXY),
+    milnorBoundary_mkOfFintype_eq_sub h (unitsMap_reindexGL_compGL_eq_mul_fromBlocksGL hXY),
     map_sub, map_sub, ← map_pullbackMatrixEquiv_matrixEquiv_toKZero,
     ← map_pullbackMatrixEquiv_matrixEquiv_toKZero]
   congr 4
   · rw [← mk_submatrix_equiv _ _ (Equiv.sumProdDistrib (Fin k) (Fin k) ι).symm]
-    exact mk_congr_matrix _ _ (by rw [milnorIdempotent_flattenSumGL, flattenSum_apply])
+    exact mk_congr_matrix _ _ (by rw [milnorIdempotent_reindexGL_compGL])
   · exact mk_congr_matrix _ _ (by rw [Matrix.map_one _ (map_zero _) (map_one _), comp_one])
 
 /-- **The Milnor boundary commutes with matrix Morita invariance**, as an identity of homomorphisms
