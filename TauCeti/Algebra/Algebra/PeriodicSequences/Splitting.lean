@@ -333,6 +333,9 @@ theorem koszulExact_rTensor_const_shift (hS : IsAddTorsion S) :
       ((shift R S).toLinearMap - LinearMap.id).rTensor M := by
     funext z
     rw [LinearMap.rTensor_sub, LinearMap.rTensor_id]
+    -- `rfl` unfolds `(f - id) z` to `f z - z`: `LinearMap.sub_apply` does not match here, as the
+    -- subtraction of maps into `periodicSequences R S ⊗ M` (with `M` only an `AddCommMonoid`) comes
+    -- from the `AddCommGroup` instance of the tensor product, not the one in its statement.
     rfl
   exact ⟨rTensor_const_injective R S M,
     fun hz ↦ LinearMap.mem_range.1 ((rTensor_shift_eq_self_iff R S M _).1 hz),
