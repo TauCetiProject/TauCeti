@@ -30,13 +30,13 @@ the substitutions are instances of the general statements.
 
 * `TauCeti.abWord a b n S`: the word `e₁ ⋯ e_{n-1}` with `e_i = b` for `i ∈ S` and `e_i = a`
   otherwise.
-* `TauCeti.abIndex R P`: the ab-index of `P`, with coefficients in `R`.
+* `TauCeti.abIndex P R`: the ab-index of `P`, with coefficients in `R`.
 * `TauCeti.abChainSum a b u`: the sum of the words of the grade sets of the chains from `⊥` to `u`.
 
 ## Main results
 
-* `TauCeti.abWord_add_left`: `u_S(a + b, b) = ∑_{S ⊆ T ⊆ (0, n)} u_T(a, b)`.
-* `TauCeti.sum_flagH_smul_abWord_add_left`: `∑_S β(S) u_S(a + b, b) = ∑_S α(S) u_S(a, b)`.
+* `TauCeti.abWord_add_self_left`: `u_S(a + b, b) = ∑_{S ⊆ T ⊆ (0, n)} u_T(a, b)`.
+* `TauCeti.sum_flagH_smul_abWord_add_self_left`: `∑_S β(S) u_S(a + b, b) = ∑_S α(S) u_S(a, b)`.
 * `TauCeti.abIndex_eq_abChainSum`: `Ψ_P` is the sum over the chains from `⊥` to `⊤` of the words of
   their grade sets in `a - b` and `b`.
 * `TauCeti.abChainSum_eq_add_sum_Ioo`: the recursion for the chain sums.
@@ -121,7 +121,7 @@ end Monoid
 
 /-- Substituting `a + b` for `a` in the word of `S` gives the sum of the words of all sets `T` with
 `S ⊆ T ⊆ (0, n)`. -/
-theorem abWord_add_left {A : Type*} [Semiring A] (a b : A) {n : ℕ} {S : Finset ℕ}
+theorem abWord_add_self_left {A : Type*} [Semiring A] (a b : A) {n : ℕ} {S : Finset ℕ}
     (hS : S ⊆ Ioo 0 n) : abWord (a + b) b n S = ∑ T ∈ Icc S (Ioo 0 n), abWord a b n T := by
   have hIoo : (List.range' 1 (n - 1)).toFinset = Ioo 0 n := by
     ext i
@@ -157,11 +157,11 @@ variable (P : Type*) [PartialOrder P] [GradeOrder ℕ P]
 /-- The substitution `a ↦ a + b` turns the generating function of the flag h-vector into that of
 the flag f-vector: `∑_S β(S) u_S(a + b, b) = ∑_S α(S) u_S(a, b)`, with `S` ranging over the subsets
 of `(0, n)`. -/
-theorem sum_flagH_smul_abWord_add_left {A : Type*} [Ring A] (a b : A) (n : ℕ) :
+theorem sum_flagH_smul_abWord_add_self_left {A : Type*} [Ring A] (a b : A) (n : ℕ) :
     ∑ S ∈ (Ioo 0 n).powerset, flagH P S • abWord (a + b) b n S =
       ∑ S ∈ (Ioo 0 n).powerset, flagF P S • abWord a b n S := by
   calc _ = ∑ S ∈ (Ioo 0 n).powerset, ∑ T ∈ Icc S (Ioo 0 n), flagH P S • abWord a b n T :=
-        sum_congr rfl fun S hS => by rw [abWord_add_left a b (mem_powerset.1 hS), smul_sum]
+        sum_congr rfl fun S hS => by rw [abWord_add_self_left a b (mem_powerset.1 hS), smul_sum]
     _ = ∑ T ∈ (Ioo 0 n).powerset, ∑ S ∈ T.powerset, flagH P S • abWord a b n T :=
         sum_comm' fun S T => by
           simp only [mem_powerset, mem_Icc]
@@ -243,7 +243,7 @@ difference of the grades of `t_i` and `t_{i-1}`. -/
 theorem abIndex_eq_abChainSum (R : Type*) [CommRing R] [BoundedOrder P] [Finite P] :
     abIndex P R =
       abChainSum (FreeAlgebra.ι R 0 - FreeAlgebra.ι R 1) (FreeAlgebra.ι R (1 : Fin 2)) (⊤ : P) := by
-  have h := sum_flagH_smul_abWord_add_left P
+  have h := sum_flagH_smul_abWord_add_self_left P
     (FreeAlgebra.ι R (0 : Fin 2) - FreeAlgebra.ι R 1) (FreeAlgebra.ι R 1) (grade ℕ (⊤ : P))
   rw [sub_add_cancel] at h
   rw [abIndex_def, h, ← sum_chainsBetween_bot_top_eq_sum_flagF_smul, abChainSum_def]

@@ -314,6 +314,13 @@ private theorem mem_openChains_of_image_grade {D : Finset P} (hch : IsChain (· 
   obtain ⟨h1, h2⟩ := mem_Ioo.1 (hT this)
   exact ⟨fun h => by simp [h] at h1, fun h => by subst h; exact lt_irrefl _ h2⟩
 
+/-- Adding `⊥` and `⊤` to a chain in `(⊥, ⊤)` does not change its grades strictly between `0` and
+the grade of `⊤`. -/
+private theorem image_grade_inter_Ioo_of_mem_openChains {D : Finset P} (hD : D ∈ openChains P) :
+    (insert ⊥ (insert ⊤ D)).image (grade ℕ) ∩ Ioo 0 (grade ℕ (⊤ : P)) = D.image (grade ℕ) := by
+  rw [image_insert, image_insert, insert_inter_of_notMem (by simp),
+    insert_inter_of_notMem (by simp), inter_eq_left.2 (image_grade_subset_of_mem_openChains hD)]
+
 variable [LocallyFiniteOrder P]
 
 omit [Fintype P] in
@@ -338,9 +345,7 @@ theorem sum_chainsBetween_bot_top_eq_sum_flagF_smul [Finite P] {M : Type*} [AddC
       (fun _ hC => insert_insert_erase_erase_of_mem_chainsBetween hbt hC)
       (fun _ hD => erase_erase_insert_insert_of_mem_openChains hbt hD) fun C hC => ?_
     conv_lhs => rw [← insert_insert_erase_erase_of_mem_chainsBetween hbt hC]
-    rw [image_insert, image_insert, insert_inter_of_notMem (by simp),
-      insert_inter_of_notMem (by simp), inter_eq_left.2
-        (image_grade_subset_of_mem_openChains (erase_erase_mem_openChains hC))]
+    rw [image_grade_inter_Ioo_of_mem_openChains (erase_erase_mem_openChains hC)]
   rw [h1, ← sum_fiberwise_of_maps_to (g := fun D => D.image (grade ℕ))
     (t := (Ioo 0 (grade ℕ (⊤ : P))).powerset)
     (fun _ hD => mem_powerset.2 (image_grade_subset_of_mem_openChains hD))]
@@ -369,9 +374,8 @@ private theorem altChains_bot_top_eq_neg_sum_flagF [Finite P] (hbt : (⊥ : P) �
   have hinj := (mem_openChains.1 hD).1.injOn_of_strictMonoOn
     ((grade_strictMono : StrictMono (grade ℕ : P → ℕ)).strictMonoOn _)
   rw [← insert_insert_erase_erase_of_mem_chainsBetween hbt hC,
-    card_insert_bot_insert_top_of_mem_openChains hbt hD, image_insert, image_insert,
-    insert_inter_of_notMem (by simp), insert_inter_of_notMem (by simp),
-    inter_eq_left.2 (image_grade_subset_of_mem_openChains hD), card_image_of_injOn hinj]
+    card_insert_bot_insert_top_of_mem_openChains hbt hD,
+    image_grade_inter_Ioo_of_mem_openChains hD, card_image_of_injOn hinj]
   simp [pow_succ]
 
 private theorem neg_one_pow_sub_one_sub {n k : ℕ} (hn : 1 ≤ n) (hk : k ≤ n - 1) :
