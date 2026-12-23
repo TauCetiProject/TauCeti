@@ -23,8 +23,9 @@ On a flat inner product space with its standard Riemannian metric, the manifold 
 with Mathlib's `gradient`; the squared norm therefore has the expected radial gradient `2x`, of
 length `2 ‖x‖`, the squared distance `‖x - c‖²` to a point `c` has gradient `2 (x - c)`, of length
 `2 ‖x - c‖`, the negated squared norm has gradient `-2x`, the negated squared distance has
-gradient `-2 (x - c)`, the squared norm of an orthogonal projection `P` has gradient `2 P x`, and
-the quadratic form `x ↦ ⟪A x, x⟫` of a symmetric `A` has gradient `2 A x`, of length `2 ‖A x‖`.
+gradient `-2 (x - c)`, the squared norm of an orthogonal projection `P` has gradient `2 P x`, the
+quadratic form `x ↦ ⟪A x, x⟫` of a symmetric `A` has gradient `2 A x`, of length `2 ‖A x‖`, and
+the linear functional `x ↦ ⟪e, x⟫` has gradient `e`.
 For an arbitrary Riemannian metric on a normed space, the gradient is read in linear coordinates
 through its pairing with constant vectors, and its squared length is `|dφ|² = dφ(g⁻¹ dφ)` for the
 metric coefficient field `g`.
@@ -96,6 +97,15 @@ theorem norm_mgradient_eq_norm_gradient_of_eq {F : Type*} [NormedAddCommGroup F]
   obtain ⟨_⟩ := inst
   subst hg
   exact norm_tangentSpace_vectorSpace
+
+/-- In the standard flat metric, the gradient of the linear functional `x ↦ ⟪e, x⟫`, read in `F`,
+is `e`. -/
+@[simp]
+theorem fromTangentSpace_mgradient_inner_const_left_model_space {F : Type*}
+    [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] (e x : F) :
+    NormedSpace.fromTangentSpace x (mgradient 𝓘(ℝ, F) (fun y : F ↦ inner ℝ e y) x) = e := by
+  rw [mgradient_eq_gradient_of_eq rfl, gradient_inner_const_left]
+  exact NormedSpace.fromTangentSpace_apply _ _
 
 /-- In the standard flat metric, the gradient of `x ↦ ‖P x‖²` for the orthogonal projection `P`
 onto `K`, read in `F`, is `2 P x`. -/
