@@ -62,7 +62,7 @@ theorem eq_comp_Spec_map_eval_of_preimage_deltaOpen_eq_top {T : Scheme.{u}}
     exact T.toRingedSpace.isUnit_of_isUnit_germ ⊤ _ fun x hx ↦
       (T.toRingedSpace.mem_basicOpen _ x hx).mp (h.ge hx)
   have h₁ : ψ.hom (delta R G g) = 1 :=
-    hu.mul_left_cancel (((isIdempotentElem_delta R G g).map ψ.hom).trans (mul_one _).symm)
+    (IsIdempotentElem.iff_eq_one_of_isUnit hu).mp ((isIdempotentElem_delta R G g).map ψ.hom)
   have h₂ : CommRingCat.ofHom (eval R G g).toRingHom ≫
       CommRingCat.ofHom (algebraMap R (coordinateRing R G)) ≫ ψ = ψ :=
     CommRingCat.hom_ext (ringHom_eq_of_map_delta_eq_one h₁).symm

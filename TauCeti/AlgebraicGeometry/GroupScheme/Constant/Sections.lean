@@ -81,13 +81,13 @@ theorem constantPoint_toUnit_comp_constantSection (T : Over S) (g : G) :
       Spec.map (CommRingCat.ofHom (eval (ULift.{u} ℤ) G g).toRingHom) := by
   -- The projection of the section to `Spec (G → ℤ)`, computed in the base change of `Spec (G → ℤ)`.
   have h : (constantSection S G g).left ≫ pullback.fst _ _ ≫ eqToHom (groupScheme_X_left _ G) =
-      ((Functor.LaxMonoidal.ε (Over.pullback (specULiftZIsTerminal.from S))).left ≫
-        pullback.fst _ _) ≫ Spec.map (CommRingCat.ofHom (eval (ULift.{u} ℤ) G g).toRingHom) := by
-    refine (congrArg (fun s : 𝟙_ (Over S) ⟶ (Over.pullback (specULiftZIsTerminal.from S)).obj
+      specULiftZIsTerminal.from S ≫
+        Spec.map (CommRingCat.ofHom (eval (ULift.{u} ℤ) G g).toRingHom) :=
+    (congrArg (fun s : 𝟙_ (Over S) ⟶ (Over.pullback (specULiftZIsTerminal.from S)).obj
       (groupScheme (ULift.{u} ℤ) G).X ↦ s.left ≫ pullback.fst _ _ ≫
-        eqToHom (groupScheme_X_left _ G)) (constantSection_apply S G g)).trans ?_
-    simp only [Over.comp_left, Category.assoc, Over.pullback_map_left, pullback.lift_fst_assoc,
-      groupSchemeSection_left]
+        eqToHom (groupScheme_X_left _ G)) (constantSection_apply S G g)).trans
+      ((Over.baseChange_section_left_fst_assoc _ _ _).trans
+        (congrArg (_ ≫ ·) (groupSchemeSection_left _ G g)))
   rw [constantPoint, Over.comp_left, Category.assoc, h, ← Category.assoc]
   congr 1
   exact specULiftZIsTerminal.hom_ext _ _
