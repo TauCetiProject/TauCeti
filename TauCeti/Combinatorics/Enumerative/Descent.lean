@@ -39,7 +39,8 @@ the two (`TauCeti.comaj_descentSet_toDual_comp_rev`).
 * `TauCeti.lt_of_mem_descentSet`: a descent `i` satisfies `i + 1 < n`.
 * `TauCeti.maj_add_comaj`: `maj(D) + comaj(D) = n |D|` for positions below `n`.
 * `TauCeti.maj_add_maj_sdiff`, `TauCeti.comaj_add_comaj_sdiff`: the major indices, and the comajor
-  indices, of complementary subsets of `{0, …, n - 2}` add up to `n (n - 1) / 2`.
+  indices, of complementary subsets of `{0, …, n - 2}` add up to `n (n - 1) / 2`. The statement for
+  the comajor indices allows further positions, since they contribute `0`.
 * `TauCeti.mem_descentSet_toDual_comp_rev`: reading a word backwards, with the order of the
   letters reversed, sends the descent `j` to the descent `n - 2 - j`.
 * `TauCeti.comaj_descentSet_toDual_comp_rev`: the comajor index of the word read backwards, with
@@ -125,14 +126,16 @@ theorem maj_add_maj_sdiff {D : Finset ℕ} {n : ℕ} (hD : D ⊆ Finset.range (n
   | zero => rfl
   | succ n => rw [Finset.sum_range_succ', add_zero, Nat.add_sub_cancel]
 
-/-- **The comajor indices of complementary sets of positions** in `{0, …, n - 2}`, in a word of
-length `n`, add up to `n (n - 1) / 2`. -/
-theorem comaj_add_comaj_sdiff {D : Finset ℕ} {n : ℕ} (hD : D ⊆ Finset.range (n - 1)) :
+/-- **The comajor indices of complementary sets of positions**, in a word of length `n`, add up to
+`n (n - 1) / 2`: for every finite set `D`, the comajor indices of `D` and of its complement in
+`{0, …, n - 2}` do. The elements `i ≥ n - 1` of `D` contribute `n - 1 - i = 0`. -/
+theorem comaj_add_comaj_sdiff (D : Finset ℕ) (n : ℕ) :
     comaj D n + comaj (Finset.range (n - 1) \ D) n = n * (n - 1) / 2 := by
-  rw [← maj_add_maj_sdiff hD, add_comm, add_comm (maj D)]
-  simp only [comaj_def, maj_def, Finset.sum_sdiff hD]
-  rw [← Finset.sum_range_reflect (fun i => i + 1)]
-  exact Finset.sum_congr rfl fun i hi => by have := Finset.mem_range.mp hi; omega
+  rw [comaj_def, comaj_def, ← Finset.sum_union Finset.disjoint_sdiff,
+    Finset.union_sdiff_self_eq_union, ← Finset.sum_range_id,
+    ← Finset.sum_range_reflect (fun i => i)]
+  -- The two sets of positions differ only where the summand `n - 1 - i` vanishes.
+  exact Finset.sum_congr_of_eq_on_inter (by grind) (by grind) fun _ _ _ => rfl
 
 /-- **Reading a word backwards, with the order of the letters reversed, mirrors its descents**:
 for `i + j + 2 = n`, the position `i` is a descent of the word `u (n - 1), …, u 0`, compared in the
