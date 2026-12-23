@@ -53,13 +53,18 @@ theorem sMatrixDLN_apply (i j : SimpleClasses C) :
     sMatrixDLN k C i j = endAlgEquivOfSimple k (𝟙_ C)
       (End.of (leftTrace ((β_ i.reprᘁ j.repr).hom ≫ (β_ j.repr i.reprᘁ).hom))) := (rfl)
 
+/-- The Dong–Lin–Ng S-matrix can be computed with any representatives of the simple classes. -/
+theorem _root_.CategoryTheory.Iso.sMatrixDLN_eq_of_iso
+    {i j : SimpleClasses C} {X Y : C} (eX : i.repr ≅ X) (eY : j.repr ≅ Y) :
+    sMatrixDLN k C i j = endAlgEquivOfSimple k (𝟙_ C)
+      (End.of (leftTrace ((β_ Xᘁ Y).hom ≫ (β_ Y Xᘁ).hom))) := by
+  rw [sMatrixDLN_apply, eX.rightAdjointMate.symm.leftTrace_braiding_comp_braiding_congr eY]
+
 /-- The unit row still records the dimensions, since the dual of the unit is the unit. -/
 @[simp] theorem sMatrixDLN_classOf_unit (j : SimpleClasses C) :
     sMatrixDLN k C (SimpleClasses.classOf (𝟙_ C)) j = simpleDim k C j := by
-  -- Take the mate against the canonical self-duality of the unit.
-  let e : (SimpleClasses.classOf (𝟙_ C)).reprᘁ ≅ 𝟙_ C :=
-    (SimpleClasses.classOfReprIso (𝟙_ C)).rightAdjointMate.symm
-  rw [sMatrixDLN_apply, ← e.leftTrace_braiding_comp_braiding_congr (Iso.refl j.repr),
+  rw [(SimpleClasses.classOfReprIso (𝟙_ C)).sMatrixDLN_eq_of_iso (Iso.refl j.repr),
+    ← (rightDualUnitIso C).leftTrace_braiding_comp_braiding_congr (Iso.refl j.repr),
     leftTrace_braiding_unit_comp_braiding, simpleDim_def]
 
 /-- In a spherical category dualizing the first strand is symmetric in the two labels. -/
