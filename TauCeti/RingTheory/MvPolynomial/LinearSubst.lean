@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.Nondegenerate
 public import Mathlib.LinearAlgebra.Matrix.Transvection
 public import Mathlib.Data.Finsupp.Weight
 public import Mathlib.RepresentationTheory.Basic
+public import Mathlib.RingTheory.GradedAlgebra.RingHom
 public import TauCeti.Algebra.MvPolynomial.AffineMap
 public import TauCeti.Algebra.MvPolynomial.PDeriv
 public import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
@@ -54,6 +55,8 @@ degree `d` it is the representation `TauCeti.polynomialRep` of the general linea
 * `TauCeti.polynomialAction`: the substitution of standard vectors by a square matrix.
 * `TauCeti.polynomialRep`: its restriction to forms of degree `d`, as a representation of
   `GL σ R`.
+* `Matrix.polynomialActionGraded`: the substitution of standard vectors, as a graded ring
+  homomorphism for the grading by total degree.
 
 ## Main results
 
@@ -650,6 +653,34 @@ end Action
 end TauCeti
 
 namespace Matrix
+
+section PolynomialActionGraded
+
+open TauCeti
+
+variable {σ R : Type*} [Fintype σ] [CommSemiring R]
+
+/-- The substitution of standard vectors `TauCeti.polynomialAction g`, as a graded ring
+homomorphism for the grading of the polynomial ring by total degree. -/
+noncomputable def polynomialActionGraded (g : Matrix σ σ R) :
+    MvPolynomial.homogeneousSubmodule σ R →+*ᵍ MvPolynomial.homogeneousSubmodule σ R where
+  __ := (polynomialAction g).toRingHom
+  map_mem hp := hp.polynomialAction g
+
+/-- The graded substitution has the same value as the polynomial action. -/
+@[simp]
+theorem polynomialActionGraded_apply (g : Matrix σ σ R) (p : MvPolynomial σ R) :
+    g.polynomialActionGraded p = polynomialAction g p := (rfl)
+
+/-- Inverse matrices give inverse graded substitutions. -/
+theorem GeneralLinearGroup.polynomialActionGraded_inv_apply [DecidableEq σ] (g : GL σ R)
+    (p : MvPolynomial σ R) :
+    ((g⁻¹ : GL σ R) : Matrix σ σ R).polynomialActionGraded
+      ((g : Matrix σ σ R).polynomialActionGraded p) = p := by
+  simp only [polynomialActionGraded_apply, ← polynomialAction_mul_apply,
+    Units.inv_mul, polynomialAction_one, AlgHom.id_apply]
+
+end PolynomialActionGraded
 
 /-- The linear polynomial associated to row `i` of `A` is the sum of its entries times
 the corresponding variables. -/
