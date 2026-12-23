@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Monoidal.Rigid.Braided
 public import Mathlib.CategoryTheory.Triangulated.Functor
 import TauCeti.CategoryTheory.Monoidal.Rigid.ZeroTensor
 import TauCeti.CategoryTheory.Triangulated.HomExact
+import TauCeti.CategoryTheory.Triangulated.VerdierLocalization
 
 /-!
 # Dualizable idempotents split the tensor unit
@@ -85,8 +86,7 @@ morphism is zero. -/
 theorem mor₃_eq_zero_of_distTriang (hT : Triangle.mk i u δ ∈ distTriang C)
     [IsIso (A ◁ u)] : δ = 0 := by
   have h : IsZero (A ⊗ I⟦(1 : ℤ)⟧) :=
-    ((shiftFunctor C (1 : ℤ)).map_isZero (isZero_tensorObj_of_distTriang hT)).of_iso
-      (((tensorLeft A).commShiftIso (1 : ℤ)).app I)
+    (tensorLeft A).kernel.le_shift (1 : ℤ) I (isZero_tensorObj_of_distTriang hT)
   exact h.eq_zero_of_tensorObj Aᘁ _
 
 /-- **A dualizable idempotent splits the unit.** Let `I ⟶ M ⟶ A ⟶ I⟦1⟧` be a distinguished

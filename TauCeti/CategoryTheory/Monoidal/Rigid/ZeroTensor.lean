@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Monoidal.Rigid.Braided
 public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Zero
+import TauCeti.CategoryTheory.Adjunction.IsZero
 
 /-!
 # Zero tensor products and duals
@@ -50,8 +51,7 @@ theorem tensorObj_of_exactPairing {A B Z : C} [ExactPairing A B] (h : IsZero (A 
   have h' : IsZero (A ⊗ B ⊗ Z) := ((tensorLeft B).map_isZero h).of_iso
     ((α_ A B Z).symm ≪≫ whiskerRightIso (β_ A B) Z ≪≫ α_ B A Z)
   -- By duality, the identity of `B ⊗ Z` corresponds to a morphism into `A ⊗ B ⊗ Z`.
-  exact (IsZero.iff_id_eq_zero _).2
-    ((tensorLeftHomEquiv Z A B (B ⊗ Z)).injective (h'.eq_of_tgt _ _))
+  exact (tensorLeftAdjunction A B).isZero_left_obj Z h'
 
 variable [HasZeroMorphisms C]
 
