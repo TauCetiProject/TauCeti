@@ -288,7 +288,6 @@ theorem IsStarMImmersion.exists_isStarMImmersion_subset_interior_range [Finite Î
     (toFinite K.faces) (hD.preimage h.continuous)
     ((isOpen_extChartAt_source xâ‚€).preimage h.continuous) (preimage_mono inter_subset_left)).and
       (eventually_ne_atTop 0)).exists
-  have : Finite (K.EdgewiseVertex k) := Finite.of_injective Subtype.val Subtype.val_injective
   -- Read on the subdivision, `f` keeps its image and satisfies the fineness hypothesis.
   refine IsStarMImmersion.exists_isStarMImmersion_subset_interior_range_of_forall_range_subset
     (h.comp_edgewiseSubdivisionRealizationMap k) hn

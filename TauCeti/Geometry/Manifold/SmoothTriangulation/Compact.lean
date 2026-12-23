@@ -73,7 +73,7 @@ private theorem exists_chartSimplex [FiniteDimensional ℝ E] [I.Boundaryless] (
   obtain ⟨P, hP, hPx, hPL⟩ :=
     Geometry.SimplicialComplex.exists_finite_space_mem_nhds_subset (isOpen_interior.mem_nhds hxL)
   obtain ⟨r, hr, hrP⟩ := Metric.nhds_basis_closedBall.mem_iff.mp
-    (isOpen_interior.mem_nhds (mem_interior_iff_mem_nhds.mpr hPx))
+    (interior_mem_nhds.mpr hPx)
   exact ⟨P, interior L, r, hP, isOpen_interior, hL.isBounded.subset interior_subset, hPL,
     (closure_minimal interior_subset hL.isClosed).trans hLt, hr, hrP⟩
 

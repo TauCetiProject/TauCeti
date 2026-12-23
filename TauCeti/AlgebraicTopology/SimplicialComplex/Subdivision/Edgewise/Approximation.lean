@@ -230,9 +230,8 @@ theorem AbstractSimplicialComplex.eventually_forall_range_subset_edgewiseSubdivi
   -- Refine the open cover of `|K|` by `B` and the complement of `A`.
   filter_upwards [eventually_forall_exists_range_subset_edgewiseSubdivision hK
     (U := fun b : Bool => bif b then B else Aᶜ) (fun b => by cases b <;> simp [hA.isOpen_compl, hB])
-    (Set.eq_univ_of_forall fun x => Set.mem_iUnion.mpr <| by
-      by_cases hx : x ∈ A
-      exacts [⟨true, hAB hx⟩, ⟨false, hx⟩])] with k hk ρ z hz
+    (by rw [← Set.union_eq_iUnion]
+        exact Set.compl_subset_iff_union.mp (Set.compl_subset_compl.mpr hAB))] with k hk ρ z hz
   obtain ⟨b, hb⟩ := hk ρ
   cases b
   · exact absurd hz (hb (Set.mem_range_self z))
