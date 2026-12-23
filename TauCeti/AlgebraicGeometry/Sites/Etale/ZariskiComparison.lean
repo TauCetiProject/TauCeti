@@ -42,6 +42,7 @@ variable {X Y : Scheme.{u}}
 
 /-- A sieve of opens covers for the Zariski topology exactly when its image generates a
 covering sieve for the étale topology. -/
+@[simp]
 theorem functorPushforward_opensToEtale_mem_iff (Y : Scheme.{u}) {U : Y.Opens} (R : Sieve U) :
     R.functorPushforward Y.opensToEtale ∈ Y.smallEtaleTopology (Y.opensToEtale.obj U) ↔
       R ∈ Opens.grothendieckTopology Y U := by
@@ -50,7 +51,7 @@ theorem functorPushforward_opensToEtale_mem_iff (Y : Scheme.{u}) {U : Y.Opens} (
     obtain ⟨W, g, w, ⟨V, a, b, ha, rfl⟩, hw⟩ :=
       (mem_smallEtaleTopology_iff _).mp h ⟨x, hx⟩
     refine ⟨V, a, ha, ?_⟩
-    -- On underlying points the map of opens is the subtype inclusion.
+    erw [MorphismProperty.Comma.comp_left, Hom.comp_apply, opensToEtale_map_left] at hw
     have he : (b.left w).val = x :=
       (Y.homOfLE_apply a.le (b.left w)).symm.trans (congrArg Subtype.val hw)
     exact he ▸ (b.left w).property
@@ -59,12 +60,14 @@ theorem functorPushforward_opensToEtale_mem_iff (Y : Scheme.{u}) {U : Y.Opens} (
 
 /-- The sieve of arrows to an étale object that factor through opens of the base covers
 precisely when the structure map is a local isomorphism. -/
+@[simp]
 theorem Etale.coverByImage_opensToEtale_mem_iff (V : Y.Etale) :
     Sieve.coverByImage Y.opensToEtale V ∈ Y.smallEtaleTopology V ↔ IsLocalIso V.hom := by
   rw [mem_smallEtaleTopology_iff, V.hom.isLocalIso_iff_exists_section]
   refine forall_congr' fun x ↦ ?_
   constructor
   · rintro ⟨W, g, w, ⟨⟨U, a, b, rfl⟩⟩, hw⟩
+    erw [MorphismProperty.Comma.comp_left, Hom.comp_apply] at hw
     exact ⟨U, b.left, MorphismProperty.Over.w b, a.left w, hw⟩
   · rintro ⟨U, s, hs, u, hu⟩
     let g : Y.opensToEtale.obj U ⟶ V := MorphismProperty.Over.homMk s hs
@@ -82,7 +85,18 @@ theorem isDenseSubsite_opensToEtale_iff (Y : Scheme.{u}) :
     exact { isCoverDense' := ⟨fun V ↦ V.coverByImage_opensToEtale_mem_iff.mpr (h V)⟩
             functorPushforward_mem_iff := fun {U R} ↦ Y.functorPushforward_opensToEtale_mem_iff R }
 
-/-- **Étale–Zariski comparison on normal models and their subschemes.** If `X` is normal
+/-- If all local rings of `Y` are strictly henselian, restriction to opens gives an equivalence
+between étale and Zariski sheaves on `Y`. -/
+theorem isEquivalence_etaleToZariskiPushforward_of_isStrictlyHenselianLocalRing
+    (Y : Scheme.{u}) (A : Type v) [Category.{w} A]
+    [∀ U, HasLimitsOfShape (StructuredArrow U Y.opensToEtale.op) A]
+    (h : ∀ y : Y, TauCeti.IsStrictlyHenselianLocalRing (Y.presheaf.stalk y)) :
+    (Y.etaleToZariskiPushforward A).IsEquivalence := by
+  have := Y.isDenseSubsite_opensToEtale_iff.mpr fun V ↦
+    V.hom.isLocalIso_of_etale_of_isStrictlyHenselianLocalRing fun z ↦ h (V.hom z)
+  infer_instance
+
+/-- **Étale–Zariski comparison for maps surjective on stalks.** If `X` is normal
 integral with separably closed function field and `i : Y ⟶ X` is surjective on stalks,
 restriction to opens is an equivalence for sheaves on `Y`. Take `i` to be the identity for
 `X` itself, or a closed immersion for a closed subscheme. -/
@@ -91,8 +105,7 @@ theorem Hom.isEquivalence_etaleToZariskiPushforward_of_isSepClosed_functionField
     [IsSepClosed X.functionField] (A : Type v) [Category.{w} A]
     [∀ U, HasLimitsOfShape (StructuredArrow U Y.opensToEtale.op) A] :
     (Y.etaleToZariskiPushforward A).IsEquivalence := by
-  have := Y.isDenseSubsite_opensToEtale_iff.mpr fun V ↦
-    V.hom.isLocalIso_of_etale_of_isSepClosed_functionField i
-  infer_instance
+  exact Y.isEquivalence_etaleToZariskiPushforward_of_isStrictlyHenselianLocalRing A
+    i.isStrictlyHenselianLocalRing_stalk_of_isSepClosed_functionField
 
 end AlgebraicGeometry.Scheme

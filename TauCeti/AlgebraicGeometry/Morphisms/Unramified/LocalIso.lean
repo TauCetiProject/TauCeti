@@ -33,10 +33,13 @@ theorem isLocalIso_iff_exists_section {X Y : Scheme.{u}} (f : X ⟶ Y) [Unramifi
   · intro hf x
     obtain ⟨V, hx, hV⟩ := hf.exists_isOpenImmersion x
     let j := V.ι ≫ f
-    refine ⟨j.opensRange, j.isoOpensRange.inv ≫ V.ι, ?_, j.isoOpensRange.hom ⟨x, hx⟩, ?_⟩
+    refine ⟨j.opensRange, j.isoOpensRange.inv ≫ V.ι, ?_, ?_⟩
     · rw [Category.assoc]
       exact j.isoOpensRange_inv_comp
-    · exact congrArg (fun k : V.toScheme ⟶ X ↦ k ⟨x, hx⟩) (j.isoOpensRange.hom_inv_id_assoc V.ι)
+    · refine ⟨j.isoOpensRange.hom ⟨x, hx⟩, ?_⟩
+      refine (Hom.comp_apply j.isoOpensRange.hom (j.isoOpensRange.inv ≫ V.ι) ⟨x, hx⟩).symm.trans ?_
+      rw [Iso.hom_inv_id_assoc]
+      exact V.ι_apply ⟨x, hx⟩
   · intro h
     refine ⟨fun x ↦ ?_⟩
     obtain ⟨U, s, hs, hx⟩ := h x

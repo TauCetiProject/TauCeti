@@ -73,14 +73,23 @@ theorem Hom.isLocalIso_of_etale_of_isStrictlyHenselianLocalRing (f : Z ⟶ Y) [E
   obtain ⟨U, -, s, hs⟩ := f.exists_section_of_isStrictlyHenselianLocalRing z
   exact ⟨U, s, hs⟩
 
-/-- **Huber's local isomorphism lemma.** Every étale morphism over a subscheme of a normal
-integral scheme with separably closed function field is a local isomorphism. -/
+/-- If a map to a normal integral scheme with separably closed function field is surjective
+on stalks, then every local ring of its source is strictly henselian. -/
+theorem Hom.isStrictlyHenselianLocalRing_stalk_of_isSepClosed_functionField
+    (i : Y ⟶ X) [SurjectiveOnStalks i] [IsNormalScheme X] [IsIntegral X]
+    [IsSepClosed X.functionField] (y : Y) :
+    TauCeti.IsStrictlyHenselianLocalRing (Y.presheaf.stalk y) := by
+  have : TauCeti.IsStrictlyHenselianLocalRing (X.presheaf.stalk (i y)) :=
+    TauCeti.IsStrictlyHenselianLocalRing.of_isIntegrallyClosed_of_isSepClosed X.functionField
+  exact (i.stalkMap y).hom.isStrictlyHenselianLocalRing_of_surjective (i.stalkMap_surjective y)
+
+/-- **Huber's local isomorphism lemma.** If `i : Y ⟶ X` is surjective on stalks and `X` is
+normal integral with separably closed function field, every étale morphism to `Y` is a local
+isomorphism. In particular, this applies to closed subschemes of `X`. -/
 theorem Hom.isLocalIso_of_etale_of_isSepClosed_functionField (f : Z ⟶ Y) [Etale f]
     (i : Y ⟶ X) [SurjectiveOnStalks i] [IsNormalScheme X] [IsIntegral X]
     [IsSepClosed X.functionField] : IsLocalIso f := by
-  refine f.isLocalIso_of_etale_of_isStrictlyHenselianLocalRing fun z ↦ ?_
-  have : TauCeti.IsStrictlyHenselianLocalRing (X.presheaf.stalk (i (f z))) :=
-    TauCeti.IsStrictlyHenselianLocalRing.of_isIntegrallyClosed_of_isSepClosed X.functionField
-  exact (i.stalkMap (f z)).hom.isStrictlyHenselianLocalRing_of_surjective (i.stalkMap_surjective _)
+  exact f.isLocalIso_of_etale_of_isStrictlyHenselianLocalRing fun z ↦
+    i.isStrictlyHenselianLocalRing_stalk_of_isSepClosed_functionField (f z)
 
 end AlgebraicGeometry.Scheme
