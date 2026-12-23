@@ -68,12 +68,14 @@ theorem Monic.of_mem_closure {R : Type*} [Semiring R] {s : Set R[X]} (hs : ∀ f
   | one => exact monic_one
   | mul f g _ _ hf hg => exact hf.mul hg
 
-/-- Over a commutative semiring without zero divisors, a monic polynomial that is an `n`-th power,
-`n ≠ 0`, is the `n`-th power of a monic polynomial: if `P = s ^ n` then `lc(s) ^ n = 1`, and
-`C (lc(s) ^ (n - 1)) * s` is a monic `n`-th root of `P`. -/
+/-- Over a commutative semiring without zero divisors, a monic polynomial that is an `n`-th power
+is the `n`-th power of a monic polynomial. -/
 theorem Monic.exists_monic_eq_pow_of_eq_pow {R : Type*} [CommSemiring R] [NoZeroDivisors R]
-    {P s : R[X]} {n : ℕ} (hP : P.Monic) (hn : n ≠ 0) (h : P = s ^ n) :
+    {P s : R[X]} {n : ℕ} (hP : P.Monic) (h : P = s ^ n) :
     ∃ Q : R[X], Q.Monic ∧ P = Q ^ n := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · exact ⟨1, monic_one, by simpa using h⟩
+  -- If `P = s ^ n` then `lc(s) ^ n = 1`, and `C (lc(s) ^ (n - 1)) * s` is a monic `n`-th root.
   have hlc : s.leadingCoeff ^ n = 1 := by rw [← leadingCoeff_pow, ← h, hP.leadingCoeff]
   refine ⟨C (s.leadingCoeff ^ (n - 1)) * s,
     monic_C_mul_of_mul_leadingCoeff_eq_one (by rw [pow_sub_one_mul hn, hlc]), ?_⟩

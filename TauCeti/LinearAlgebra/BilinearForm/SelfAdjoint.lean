@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.SesquilinearForm.Basic
 public import TauCeti.LinearAlgebra.BilinearForm.Symmetric
+import Mathlib.Tactic.LinearCombination
 
 /-!
 # Self-adjoint endomorphisms of a symmetric bilinear form
@@ -16,6 +17,8 @@ for `B` exactly when the bilinear form `(x, y) ↦ B(A x, y)` is symmetric. When
 nondegenerate form on a finite-dimensional vector space, every bilinear form arises in this way
 from a unique endomorphism, so the self-adjoint endomorphisms correspond to the symmetric
 bilinear forms: on a space of dimension `n` they make up a space of dimension `n (n + 1) / 2`.
+Likewise, when `2 ≠ 0`, the form `(x, y) ↦ B(A x, y)` of an endomorphism `A` self-adjoint for an
+alternating form `B` is again alternating.
 
 The file also records the self-adjoint endomorphisms built from vectors. For any bilinear form
 `B`, the endomorphism `x ↦ B(x, u) w` has the adjoint `x ↦ B(w, x) u`. So for symmetric `B` the
@@ -26,6 +29,8 @@ conjugates `x ↦ B(u, x) w` to `x ↦ B(e u, x) e w`.
 
 * `LinearMap.BilinForm.IsSymm.isSymm_compLeft_iff`: `A` is self-adjoint exactly when
   `(x, y) ↦ B(A x, y)` is symmetric.
+* `LinearMap.BilinForm.IsAlt.isAlt_compLeft_of_isAdjointPair`: for an alternating form `B` with
+  `2 ≠ 0`, the form `(x, y) ↦ B(A x, y)` of a self-adjoint `A` is alternating.
 * `LinearMap.BilinForm.finrank_selfAdjointSubmodule`: for a nondegenerate symmetric form on a
   space of dimension `n`, the self-adjoint endomorphisms make up a space of dimension
   `n (n + 1) / 2`.
@@ -81,6 +86,21 @@ theorem IsSymm.isSelfAdjoint_smulRight_add_smulRight (hB : B.IsSymm) (u w : M) :
   rwa [add_comm ((B w).smulRight u : M → M)] at h
 
 end CommSemiring
+
+section CommRing
+
+variable {R M : Type*} [CommRing R] [NoZeroDivisors R] [AddCommGroup M] [Module R M]
+  {B : LinearMap.BilinForm R M} {A : Module.End R M}
+
+/-- For an alternating bilinear form `B` over a ring in which `2 ≠ 0`, the bilinear form
+`(x, y) ↦ B(A x, y)` of a self-adjoint endomorphism `A` is again alternating. -/
+theorem IsAlt.isAlt_compLeft_of_isAdjointPair (hB : B.IsAlt) (h2 : (2 : R) ≠ 0)
+    (hA : IsAdjointPair B B A A) : (B.compLeft A).IsAlt := fun x ↦ by
+  have h : 2 * B (A x) x = 0 := by
+    linear_combination hA x x - hB.neg_eq x (A x)
+  exact (mul_eq_zero.1 h).resolve_left h2
+
+end CommRing
 
 section Field
 

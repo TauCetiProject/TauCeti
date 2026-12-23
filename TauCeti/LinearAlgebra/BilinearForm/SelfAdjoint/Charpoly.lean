@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
+import TauCeti.LinearAlgebra.BilinearForm.SelfAdjoint
 import TauCeti.LinearAlgebra.Matrix.BilinearForm
 import TauCeti.LinearAlgebra.Matrix.Charpoly.SkewHamiltonian
 
@@ -37,7 +38,8 @@ Rosati involution, acting on the symplectic rational Tate module.
 * `LinearMap.BilinForm.IsAlt.exists_monic_charpoly_eq_sq_of_isAdjointPair`: the same for a
   self-adjoint `α` when `2 ≠ 0`.
 * `LinearMap.BilinForm.IsAlt.even_rootMultiplicity_charpoly`: every root of the characteristic
-  polynomial has even multiplicity.
+  polynomial has even multiplicity. For a self-adjoint `α` with `2 ≠ 0`, its hypothesis is
+  supplied by `LinearMap.BilinForm.IsAlt.isAlt_compLeft_of_isAdjointPair`.
 
 ## References
 
@@ -76,11 +78,8 @@ when `2 ≠ 0`: if `ω` is a nondegenerate alternating form and `ω (α x) y = �
 characteristic polynomial of `α` is the square of a monic polynomial. -/
 theorem IsAlt.exists_monic_charpoly_eq_sq_of_isAdjointPair (hω : ω.IsAlt)
     (hnd : ω.Nondegenerate) (h2 : (2 : F) ≠ 0) (hα : IsAdjointPair ω ω α α) :
-    ∃ Q : F[X], Q.Monic ∧ α.charpoly = Q ^ 2 := by
-  refine hω.exists_monic_charpoly_eq_sq hnd fun x ↦ ?_
-  have h : 2 * ω (α x) x = 0 := by
-    linear_combination hα x x - hω.neg_eq x (α x)
-  exact (mul_eq_zero.1 h).resolve_left h2
+    ∃ Q : F[X], Q.Monic ∧ α.charpoly = Q ^ 2 :=
+  hω.exists_monic_charpoly_eq_sq hnd (hω.isAlt_compLeft_of_isAdjointPair h2 hα)
 
 /-- **The eigenvalues of an endomorphism alternating for a symplectic form have even
 multiplicity**: if `ω` is a nondegenerate alternating form and `ω (α x) y` is again alternating,

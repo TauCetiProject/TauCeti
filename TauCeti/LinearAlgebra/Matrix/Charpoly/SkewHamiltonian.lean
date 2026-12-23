@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
+import TauCeti.Algebra.Group.Even
 import TauCeti.Algebra.Polynomial.Monic
 import TauCeti.LinearAlgebra.Matrix.Determinant.Skew
 
@@ -22,8 +23,9 @@ polynomial.
 The matrix `(X - A)ᵀ Ω = X Ω - Aᵀ Ω` over `R[X]` is skew-symmetric with zero diagonal, and its
 determinant is `charpoly A · det Ω`. The determinant of a skew-symmetric matrix with zero diagonal
 over a commutative ring is a square (`Matrix.isSquare_det_of_transpose_eq_neg_of_diag_eq_zero`,
-via the Pfaffian), so `charpoly A · det Ω = r ^ 2` in `R[X]` and `det Ω = e ^ 2` in `R` with
-`e` a unit. Hence `charpoly A = (r e⁻¹) ^ 2`, and the square root can be normalised to be monic
+via the Pfaffian), so `charpoly A · det Ω` is a square in `R[X]` and the unit `det Ω` is a
+square in `R`. Cancelling the unit square factor (`IsUnit.isSquare_mul_iff_right`), `charpoly A`
+is a square, and the square root can be normalised to be monic
 (`Polynomial.Monic.exists_monic_eq_pow_of_eq_pow`).
 
 The basis-free form, for endomorphisms of a symplectic space, is in
@@ -67,7 +69,7 @@ theorem exists_monic_charpoly_eq_sq_of_transpose_eq_neg_of_diag_eq_zero {Ω A : 
   have hΩji (i j : ι) : Ω j i = -Ω i j := by simpa using congrFun (congrFun hΩ i) j
   have hAji (i j : ι) : (Aᵀ * Ω) j i = -(Aᵀ * Ω) i j := by simpa using congrFun (congrFun hA i) j
   -- So its determinant `charpoly A · det Ω` is a square, as is `det Ω`.
-  obtain ⟨r, hr⟩ : IsSquare M.det := by
+  have hMsq : IsSquare M.det := by
     refine isSquare_det_of_transpose_eq_neg_of_diag_eq_zero ?_ fun i ↦ ?_
     · refine Matrix.ext fun i j ↦ ?_
       simp only [transpose_apply, Matrix.neg_apply, hM, hΩji i j, hAji i j, map_neg]
@@ -75,15 +77,9 @@ theorem exists_monic_charpoly_eq_sq_of_transpose_eq_neg_of_diag_eq_zero {Ω A : 
     · simp [hM, hΩd, hAd]
   have hdetM : M.det = A.charpoly * C Ω.det := by
     rw [Matrix.charpoly, det_mul, det_transpose, ← RingHom.mapMatrix_apply, ← RingHom.map_det]
-  obtain ⟨e, he⟩ := isSquare_det_of_transpose_eq_neg_of_diag_eq_zero hΩ hΩd
-  obtain ⟨u, rfl⟩ := isUnit_of_mul_isUnit_left (he ▸ hdet)
-  -- So `charpoly A * C u ^ 2 = r ^ 2`; since `C u` is a unit, `charpoly A = (r * C u⁻¹) ^ 2`,
-  -- and the square root can be made monic.
-  have h : A.charpoly * C (u : R) ^ 2 = r ^ 2 := by rw [sq r, ← hr, hdetM, he, C_mul, sq]
-  have hu : C (u : R) * C ((u⁻¹ : Rˣ) : R) = 1 := by rw [← C_mul, Units.mul_inv, C_1]
-  refine A.charpoly_monic.exists_monic_eq_pow_of_eq_pow two_ne_zero
-    (s := r * C ((u⁻¹ : Rˣ) : R)) ?_
-  linear_combination C ((u⁻¹ : Rˣ) : R) ^ 2 * h -
-    A.charpoly * (C (u : R) * C ((u⁻¹ : Rˣ) : R) + 1) * hu
+  -- Cancelling the unit square `C (det Ω)`, `charpoly A` is a square, with a monic square root.
+  obtain ⟨s, hs⟩ := ((hdet.map C).isSquare_mul_iff_right
+    ((isSquare_det_of_transpose_eq_neg_of_diag_eq_zero hΩ hΩd).map C)).1 (hdetM ▸ hMsq)
+  exact A.charpoly_monic.exists_monic_eq_pow_of_eq_pow (hs.trans (sq s).symm)
 
 end Matrix
