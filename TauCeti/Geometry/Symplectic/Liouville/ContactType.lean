@@ -71,10 +71,14 @@ uses, along `ι`, transverse vectors contracting `ω` to `α`, with no smoothnes
 * `TauCeti.IsRestrictedContactType.isContactType`: restricted contact type implies contact type.
 * `TauCeti.exists_isRestrictedContactType_iff`: the characterization by transverse Liouville vector
   fields.
+* `TauCeti.isRestrictedContactType_neg_iff_of_mextDeriv_eq_neg`: restricted contact type for the
+  primitive `-θ` of `σ = -dθ`, through the vector fields `Z` with `ι_Z σ = -θ`.
 * `TauCeti.isContactFormAt_mpullback`,
   `TauCeti.SmoothTwoForm.IsNondegenerate.isContactForm_mpullback_of_interior_eq`,
   `TauCeti.IsContactType.isContactForm_mpullback`: the primitive restricts to a contact form on a
   hypersurface of contact type.
+* `TauCeti.isContactForm_mpullback_neg_of_mextDeriv_eq_neg`: for `σ = -dθ`, the boundary form
+  `-θ|_S` of a hypersurface transverse to a vector field `Z` with `ι_Z σ = -θ` is a contact form.
 
 ## References
 
@@ -141,6 +145,17 @@ theorem isRestrictedContactType_iff :
     IsRestrictedContactType J ω α ι ↔ mextDeriv α = ω ∧ ∃ Z : (x : M) → TangentSpace I x,
       ContMDiff I I.tangent (⊤ : ℕ∞) (T% Z) ∧ ω.interior Z = α ∧ IsTransverseAlong J Z ι :=
   Iff.rfl
+
+/-- **Restricted contact type in the convention `σ = -dθ`.** If `dθ = -σ`, a map `ι` is of
+restricted contact type for `σ` with primitive `-θ`, the primitive `θ_D` of the convention
+`σ = dθ_D`, exactly when some smooth vector field `Z` with `ι_Z σ = -θ` is transverse along `ι`.
+Such a `Z` is the Liouville field of `θ` in the convention `σ = -dθ`. -/
+theorem isRestrictedContactType_neg_iff_of_mextDeriv_eq_neg {σ : RoughForm I M ℝ 2}
+    {θ : RoughForm I M ℝ 1} (hθ : mextDeriv θ = -σ) :
+    IsRestrictedContactType J σ (-θ) ι ↔ ∃ Z : (x : M) → TangentSpace I x,
+      ContMDiff I I.tangent (⊤ : ℕ∞) (T% Z) ∧ σ.interior Z = -θ ∧ IsTransverseAlong J Z ι := by
+  rw [isRestrictedContactType_iff, mextDeriv_neg, hθ, neg_neg]
+  exact and_iff_right rfl
 
 namespace IsRestrictedContactType
 
@@ -266,5 +281,24 @@ theorem IsContactType.isContactForm_mpullback [IsManifold I (⊤ : ℕ∞) M] [I
   refine hσ.isContactForm_mpullback_of_interior_eq hι hιs hdim (fun s ↦ hdα _ (hs s))
     (isTransverseAlong_iff.1 hZι) fun s v ↦ ?_
   simpa only [RoughForm.interior_apply] using congrArg (fun a ↦ a ![v]) (hZα _ (hs s))
+
+/-- **The boundary contact form in the convention `σ = -dθ`.** Let `σ` be a nondegenerate two-form
+with `σ = -dθ`, let `Z` be a smooth vector field with `ι_Z σ = -θ`, and let `ι : S → M` be a smooth
+immersion, transverse to `Z`, of a manifold of one dimension less. Then the boundary form
+`α = ι^* (-θ)`, which is `ι^* θ_D` for the primitive `θ_D = -θ` of the convention `σ = dθ_D`, is a
+contact form. The restriction `ι^* θ = -α` is then a contact form too, by
+`TauCeti.SmoothForm.isContactForm_neg_iff`, with Reeb field `-R_α`, by
+`TauCeti.SmoothForm.IsContactForm.reebVectorField_neg`. -/
+theorem isContactForm_mpullback_neg_of_mextDeriv_eq_neg [IsManifold I (⊤ : ℕ∞) M]
+    [IsManifold J 2 S] {σ : SmoothTwoForm I M} (hσ : σ.IsNondegenerate) {θ : SmoothForm I M ℝ 1}
+    (hθ : mextDeriv θ.val = -σ.val) {Z : (x : M) → TangentSpace I x}
+    (hZ : ContMDiff I I.tangent (⊤ : ℕ∞) (T% Z)) (hZθ : RoughForm.interior Z σ.val = -θ.val)
+    (hZι : IsTransverseAlong J Z ι) (hι : ContMDiff J I (⊤ : ℕ∞) ι)
+    (hιs : ∀ s, Function.Injective (mfderiv J I ι s)) (hdim : finrank ℝ E' + 1 = finrank ℝ E) :
+    (SmoothForm.mpullback ι hι (-θ)).IsContactForm := by
+  have hct : IsRestrictedContactType J σ.val (-θ).val ι := by
+    rw [NegMemClass.coe_neg]
+    exact (isRestrictedContactType_neg_iff_of_mextDeriv_eq_neg hθ).2 ⟨Z, hZ, hZθ, hZι⟩
+  exact hct.isContactType.isContactForm_mpullback hσ hι hιs hdim
 
 end TauCeti

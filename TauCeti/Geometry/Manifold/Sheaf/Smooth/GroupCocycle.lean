@@ -627,11 +627,13 @@ private theorem contMDiffAdditivePresheaf.π_iCycles_cyclesIso_hom (q : ℕ)
         commGroupAddCommGroupEquivalence.functor).obj (op (∏ᶜ fun j ↦ U (a j)))) a =
       (forget₂ (ModuleCat.{u} ℤ) AddCommGrpCat.{u}).map (Limits.Pi.π (fun a : Fin (q + 1) → ι ↦
         (contMDiffAdditivePresheaf IB IG ∞ B G).obj (op (∏ᶜ fun j ↦ U (a j)))) a) ≫
-        (forget₂Iso IB IG B G).hom.app _ :=
-    (Category.assoc _ _ _).trans
+      (forget₂Iso IB IG B G).hom.app _ := by
+    dsimp only [g, HomologicalComplex.comp_f]
+    rw [CategoryTheory.cechComplexFunctorMapIso_hom]
+    exact (Category.assoc _ _ _).trans
       ((_ ≫= CategoryTheory.cechComplexFunctor_map_f_π U _ (forget₂Iso IB IG B G).hom q a).trans
         ((Category.assoc _ _ _).symm.trans
-          (CategoryTheory.cechComplexFunctorMapIso_hom_app_f_π U
+          (CategoryTheory.cechComplexFunctorMap_app_f_π U
             (forget₂ (ModuleCat.{u} ℤ) AddCommGrpCat.{u})
             (contMDiffAdditivePresheaf IB IG ∞ B G) q a =≫ _)))
   exact ConcreteCategory.congr_hom ((Category.assoc _ _ _).symm.trans
@@ -789,9 +791,10 @@ theorem NonabelianCechH1.smoothCechHomologyEquiv_comap {f : B' → B} (hf : Cont
     (x : NonabelianCechH1 IB IG ∞ G (fun i ↦ (U i : Set B))) :
     smoothCechHomologyEquiv (fun i ↦ (Opens.map (TopCat.ofHom ⟨f, hf.continuous⟩)).obj (U i))
         (comap hf x) =
-      HomologicalComplex.homologyMap (TopCat.Hom.cechComplexPullback (A := AddCommGrpCat.{u})
-        (Q := (smoothSheafCommGroup IB' IG B' G).obj ⋙ commGroupAddCommGroupEquivalence.functor)
-        (TopCat.ofHom ⟨f, hf.continuous⟩) U (Functor.whiskerRight
+      HomologicalComplex.homologyMap (Functor.cechComplexPullbackAlong (Opens.map (TopCat.ofHom
+        ⟨f, hf.continuous⟩)) U
+        ((smoothSheafCommGroup IB' IG B' G).obj ⋙ commGroupAddCommGroupEquivalence.functor)
+        ((TopCat.ofHom ⟨f, hf.continuous⟩).isIso_piComparison_opens_map U) (Functor.whiskerRight
           (hf.smoothSheafCommGroupHom IB' IB IG G).hom commGroupAddCommGroupEquivalence.functor)) 1
         (smoothCechHomologyEquiv U x) := by
   induction x using ind with | mk c hc => ?_
@@ -805,8 +808,10 @@ theorem NonabelianCechH1.smoothCechHomologyEquiv_comap {f : B' → B} (hf : Cont
     (U := fun i ↦ (Opens.map (TopCat.ofHom ⟨f, hf.continuous⟩)).obj (U i)) (hc.comap hf) _
     fun a ↦ ?_
   rw [HomologicalComplex.addCommGrpCat_iCycles_cyclesMap_apply]
-  refine (ConcreteCategory.congr_hom (TopCat.Hom.cechComplexPullback_f_π (A := AddCommGrpCat.{u})
-    (Q := (smoothSheafCommGroup IB' IG B' G).obj ⋙ commGroupAddCommGroupEquivalence.functor) _ U
+  refine (ConcreteCategory.congr_hom (Functor.cechComplexPullbackAlong_f_π (Opens.map
+    (TopCat.ofHom ⟨f, hf.continuous⟩)) U
+    ((smoothSheafCommGroup IB' IG B' G).obj ⋙ commGroupAddCommGroupEquivalence.functor)
+    ((TopCat.ofHom ⟨f, hf.continuous⟩).isIso_piComparison_opens_map U)
     (Functor.whiskerRight (hf.smoothSheafCommGroupHom IB' IB IG G).hom
       commGroupAddCommGroupEquivalence.functor) 1 a) _).trans ?_
   refine ((ConcreteCategory.comp_apply _ _ _).trans (congrArg _ (hz a))).trans ?_

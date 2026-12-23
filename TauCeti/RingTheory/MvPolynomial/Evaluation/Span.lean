@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.MvPolynomial.Eval
+public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.LinearIndependent.Defs
 import Mathlib.Algebra.MvPolynomial.Funext
+import Mathlib.LinearAlgebra.Dimension.Constructions
+import Mathlib.LinearAlgebra.StdBasis
 import Mathlib.LinearAlgebra.Dual.Lemmas
 
 /-!
@@ -17,6 +20,9 @@ For finitely many polynomials, their value vectors on a box with infinite sides 
 coordinate space exactly when the polynomials are linearly independent. One can remove the
 zero locus of any nonzero polynomial without changing this criterion. In particular, for a
 polynomial basis the evaluations determine every linear map out of the coordinate space.
+
+If each point of a finite set `X` is separated from the others by a polynomial of a subspace `V`,
+then evaluation at `X` maps `V` onto `K^X`, so its image has dimension `#X`.
 -/
 
 public section
@@ -51,5 +57,34 @@ theorem span_range_eval_eq_top_iff {K σ ι : Type*} [Field K] [Finite ι]
     exact (Submodule.mem_bot K).mpr ((mul_eq_zero.mp hfg).resolve_right hg)
   exact span_flip_eq_top_iff_linearIndependent.trans
     ⟨fun hp ↦ hp.of_comp E, fun hp ↦ hp.map' E (LinearMap.ker_eq_bot.mpr hE)⟩
+
+section Separating
+
+variable {K σ : Type*} [Field K] {V : Submodule K (MvPolynomial σ K)} {X : Finset (σ → K)}
+
+/-- If each point `x` of a finite set `X` has a polynomial in `V` that is nonzero at `x` and zero
+at the other points of `X`, then evaluation at `X` maps `V` onto `K^X`. -/
+theorem map_pi_aeval_eq_top
+    (hX : ∀ x ∈ X, ∃ F ∈ V, eval x F ≠ 0 ∧ ∀ y ∈ X, y ≠ x → eval y F = 0) :
+    V.map (LinearMap.pi fun x : X ↦ (aeval (x : σ → K)).toLinearMap) = ⊤ := by
+  classical
+  rw [eq_top_iff, ← (Pi.basisFun K X).span_eq, Submodule.span_le]
+  rintro _ ⟨x, rfl⟩
+  obtain ⟨F, hF, hFx, hFy⟩ := hX x x.property
+  refine ⟨(eval (x : σ → K) F)⁻¹ • F, Submodule.smul_mem _ _ hF, ?_⟩
+  ext y
+  rcases eq_or_ne y x with rfl | hyx
+  · simp [hFx]
+  · simp [hyx, hFy y y.property (Subtype.coe_ne_coe.mpr hyx)]
+
+/-- If each point `x` of a finite set `X` has a polynomial in `V` that is nonzero at `x` and zero
+at the other points of `X`, then the image of `V` under evaluation at `X` has dimension `#X`. -/
+theorem finrank_map_pi_aeval_eq_card
+    (hX : ∀ x ∈ X, ∃ F ∈ V, eval x F ≠ 0 ∧ ∀ y ∈ X, y ≠ x → eval y F = 0) :
+    Module.finrank K (V.map (LinearMap.pi fun x : X ↦ (aeval (x : σ → K)).toLinearMap)) =
+      X.card := by
+  rw [map_pi_aeval_eq_top hX, finrank_top, Module.finrank_fintype_fun_eq_card, Fintype.card_coe]
+
+end Separating
 
 end MvPolynomial

@@ -32,9 +32,12 @@ Euclidean norm `(n + 1) / 2`.
   `TauCeti.smul_tridiagonalToeplitz`, `TauCeti.tridiagonalToeplitz_one_zero`: sums, differences,
   scalar multiples and the identity stay tridiagonal Toeplitz, so `1 - c • T` is again of this
   form.
+* `TauCeti.tridiagonalToeplitz_map`: a map sending `0` to `0`, applied entrywise, gives the
+  tridiagonal Toeplitz matrix of the images of the coefficients.
 * `TauCeti.tridiagonalToeplitz_mulVec_of_zero_boundary`: the matrix acts on the interior values
   of a sequence with zero boundary values by the three-point stencil
   `a w_i + b w_{i-1} + b w_{i+1}`.
+* `TauCeti.sum_tridiagonalToeplitz_apply`: the row sums.
 * `TauCeti.tridiagonalToeplitz_mulVec_sineVector`: the sine vectors are nonzero eigenvectors of
   every `tridiagonalToeplitz n a b`, with eigenvalue `a + 2 b cos (π (j + 1) / (n + 1))`; for the
   discrete Dirichlet Laplacian `tridiag(-1, 2, -1)` the eigenvalue is
@@ -108,24 +111,21 @@ theorem tridiagonalToeplitz_apply_eq_zero {n : ℕ} (a b : R) {i j : Fin n}
 theorem tridiagonalToeplitz_add (n : ℕ) (a b a' b' : R) :
     tridiagonalToeplitz n a b + tridiagonalToeplitz n a' b' =
       tridiagonalToeplitz n (a + a') (b + b') := by
-  ext i j
-  simp only [Matrix.add_apply, tridiagonalToeplitz_apply]
-  split_ifs <;> simp
+  simp only [tridiagonalToeplitz_def, jacobiMatrix_add]
+  rfl
 
 /-- Tridiagonal Toeplitz matrices subtract entrywise in their coefficients. -/
 theorem tridiagonalToeplitz_sub (n : ℕ) (a b a' b' : R) :
     tridiagonalToeplitz n a b - tridiagonalToeplitz n a' b' =
       tridiagonalToeplitz n (a - a') (b - b') := by
-  ext i j
-  simp only [Matrix.sub_apply, tridiagonalToeplitz_apply]
-  split_ifs <;> simp
+  simp only [tridiagonalToeplitz_def, jacobiMatrix_sub]
+  rfl
 
 /-- A scalar multiple of a tridiagonal Toeplitz matrix is tridiagonal Toeplitz. -/
 theorem smul_tridiagonalToeplitz (n : ℕ) (c a b : R) :
     c • tridiagonalToeplitz n a b = tridiagonalToeplitz n (c * a) (c * b) := by
-  ext i j
-  simp only [Matrix.smul_apply, tridiagonalToeplitz_apply, smul_eq_mul]
-  split_ifs <;> simp
+  simp only [tridiagonalToeplitz_def, smul_jacobiMatrix]
+  rfl
 
 /-- The tridiagonal Toeplitz matrix with coefficients `1` and `0` is the identity. -/
 @[simp]
@@ -140,6 +140,15 @@ theorem tridiagonalToeplitz_zero_zero (n : ℕ) : tridiagonalToeplitz n (0 : R) 
   ext i j
   rw [tridiagonalToeplitz_apply, Matrix.zero_apply]
   split_ifs <;> rfl
+
+/-- A map sending `0` to `0`, applied entrywise, sends a tridiagonal Toeplitz matrix to the
+tridiagonal Toeplitz matrix of the images of its coefficients. -/
+@[simp]
+theorem tridiagonalToeplitz_map {S : Type*} [CommRing S] (n : ℕ) (a b : R) {f : R → S}
+    (hf : f 0 = 0) : (tridiagonalToeplitz n a b).map f = tridiagonalToeplitz n (f a) (f b) := by
+  ext i j
+  rw [Matrix.map_apply, tridiagonalToeplitz_apply, tridiagonalToeplitz_apply]
+  split_ifs <;> simp [hf]
 
 /-- A tridiagonal Toeplitz matrix is symmetric. -/
 theorem isSymm_tridiagonalToeplitz (n : ℕ) (a b : R) : (tridiagonalToeplitz n a b).IsSymm :=
@@ -167,6 +176,16 @@ theorem tridiagonalToeplitz_mulVec_of_zero_boundary {n : ℕ} (a b : R) {w : ℕ
     ring
   · rw [jacobiMatrix_mulVec_apply_succ (w := fun k ↦ w (k + 1)) _ _ _ hₙ hm]
     ring
+
+/-- The row sums of a tridiagonal Toeplitz matrix: the diagonal entry `a`, and one entry `b` for
+each of the neighbours `i - 1` and `i + 1` that lies in the index range. -/
+theorem sum_tridiagonalToeplitz_apply (n : ℕ) (a b : R) (i : Fin n) :
+    ∑ j, tridiagonalToeplitz n a b i j =
+      a + (if 0 < i.val then b else 0) + if i.val + 1 < n then b else 0 := by
+  -- Apply the stencil to the indicator of `1, …, n`.
+  have h := tridiagonalToeplitz_mulVec_of_zero_boundary a b
+    (w := fun k ↦ if 0 < k ∧ k ≤ n then 1 else 0) (by simp) (by simp) i
+  simpa [mulVec, dotProduct, Nat.succ_le_iff, i.isLt.le] using h
 
 end Ring
 

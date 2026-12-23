@@ -7,15 +7,17 @@ module
 
 public import Mathlib.Analysis.Convex.Cone.Basic
 public import TauCeti.Analysis.InnerProductSpace.AlgebraicCurvature.ExteriorSquare
+import Mathlib.Analysis.InnerProductSpace.Spectrum
 import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
 import TauCeti.Algebra.Order.BigOperators.Sum.PairwiseAdd
 import TauCeti.Analysis.InnerProductSpace.AlgebraicCurvature.Dimension
 import TauCeti.Analysis.InnerProductSpace.AlgebraicCurvature.Sectional
+import TauCeti.Analysis.InnerProductSpace.BilinearForm.Spectrum
 import TauCeti.Analysis.InnerProductSpace.ExteriorPower.Basic
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Basic
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Compact
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Extension
-import TauCeti.Analysis.InnerProductSpace.Projection.Basic
+import TauCeti.Analysis.InnerProductSpace.Projection.OrthogonalVector
 import TauCeti.Analysis.InnerProductSpace.Trace.Positive
 import TauCeti.Analysis.Normed.Module.HalfSpace
 
@@ -156,7 +158,7 @@ variable (V) in
 /-- The cone of algebraic curvature tensors with nonnegative sectional curvature:
 `r(u, v, u, v) ≥ 0` for all `u, v`. -/
 def nonnegSectionalCurvatureCone : ProperCone ℝ (algebraicCurvatureSubmodule V) :=
-  ⨅ (u : V) (v : V), (ProperCone.positive ℝ ℝ).comap
+  ⨅ (u : V) (v : V), (ProperCone.nonneg ℝ ℝ).comap
     ((ContinuousMultilinearMap.apply ℝ (fun _ : Fin 4 ↦ V) ℝ ![u, v, u, v]).comp
       (algebraicCurvatureSubmodule V).subtypeL)
 
@@ -235,7 +237,7 @@ variable (V) in
 /-- The cone of algebraic curvature tensors with nonnegative curvature operator:
 `⟪R ω, ω⟫ ≥ 0` for every bivector `ω`, where `R = curvatureEndomorphism r`. -/
 def nonnegCurvatureOperatorCone : ProperCone ℝ (algebraicCurvatureSubmodule V) :=
-  ⨅ ω : ⋀[ℝ]^2 V, (ProperCone.positive ℝ ℝ).comap (curvatureOperatorEvalL ω)
+  ⨅ ω : ⋀[ℝ]^2 V, (ProperCone.nonneg ℝ ℝ).comap (curvatureOperatorEvalL ω)
 
 @[simp]
 theorem mem_nonnegCurvatureOperatorCone {r : algebraicCurvatureSubmodule V} :
@@ -250,7 +252,7 @@ sum. When `⋀[ℝ]^2 V` has dimension at most one there is no orthonormal pair 
 vacuous. -/
 def twoNonnegCurvatureOperatorCone : ProperCone ℝ (algebraicCurvatureSubmodule V) :=
   ⨅ (ω : ⋀[ℝ]^2 V × ⋀[ℝ]^2 V) (_ : Orthonormal ℝ ![ω.fst, ω.snd]),
-    (ProperCone.positive ℝ ℝ).comap (curvatureOperatorEvalL ω.fst + curvatureOperatorEvalL ω.snd)
+    (ProperCone.nonneg ℝ ℝ).comap (curvatureOperatorEvalL ω.fst + curvatureOperatorEvalL ω.snd)
 
 @[simp]
 theorem mem_twoNonnegCurvatureOperatorCone {r : algebraicCurvatureSubmodule V} :
@@ -274,7 +276,7 @@ is nonnegative on the diagonal: `Φ r u u ≥ 0` for all `u`. It is the intersec
 half-spaces `{r | 0 ≤ Φ r u u}`. The nonnegative-Ricci cone is the case `Φ = ricci`. -/
 def nonnegDiagonalCone (Φ : FourTensor V →ₗ[ℝ] LinearMap.BilinForm ℝ V) :
     ProperCone ℝ (algebraicCurvatureSubmodule V) :=
-  ⨅ u : V, (ProperCone.positive ℝ ℝ).comap (diagonalEvalL Φ u)
+  ⨅ u : V, (ProperCone.nonneg ℝ ℝ).comap (diagonalEvalL Φ u)
 
 /-- Membership in `nonnegDiagonalCone Φ` is nonnegativity of the image form on every diagonal
 pair: `0 ≤ Φ r u u` for all `u`. -/
@@ -305,7 +307,7 @@ theorem mem_nonnegRicciCone {r : algebraicCurvatureSubmodule V} :
 variable (V) in
 /-- The cone of algebraic curvature tensors with nonnegative scalar contraction. -/
 def nonnegScalarCone : ProperCone ℝ (algebraicCurvatureSubmodule V) :=
-  (ProperCone.positive ℝ ℝ).comap
+  (ProperCone.nonneg ℝ ℝ).comap
     ((LinearMap.toContinuousLinearMap scalar).comp (algebraicCurvatureSubmodule V).subtypeL)
 
 @[simp]
@@ -457,9 +459,8 @@ theorem kulkarniNomizu_innerₗ_mem_nonnegCurvatureOperatorCone {h : LinearMap.B
   have hT := isSymmetric_bilinFormToEnd_iff.mpr hh
   set e := hT.eigenvectorBasis rfl
   set α := hT.eigenvalues rfl
-  have hh_e (i) (x : V) : h (e i) x = α i * ⟪e i, x⟫ := by
-    rw [← LinearMap.BilinForm.inner_bilinFormToEnd_left, hT.apply_eigenvectorBasis,
-      real_inner_smul_left, RCLike.ofReal_real_eq_id, id]
+  have hh_e (i) (x : V) : h (e i) x = α i * ⟪e i, x⟫ :=
+    hT.bilinForm_apply_eigenvectorBasis rfl i x
   have hg_e (i) (x : V) : innerₗ V (e i) x = 1 * ⟪e i, x⟫ := by simp
   have hα (i) : 0 ≤ α i := by
     simpa [hh_e, real_inner_self_eq_norm_sq, e.orthonormal.1 i] using hpos (e i)

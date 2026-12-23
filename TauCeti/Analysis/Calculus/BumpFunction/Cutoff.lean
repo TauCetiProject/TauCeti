@@ -106,7 +106,9 @@ On a finite-dimensional real normed space, for a constant `C` depending only on 
 ball of radius `r` has a cutoff that is one on it and zero beyond radius `2 r`, with derivative of
 norm at most `C r⁻¹` (`TauCeti.exists_cutoff_fderiv_bound`); on the balls of radius `n + 1` these
 form smooth compactly supported cutoffs tending to one pointwise with derivatives of norm
-`O(1 / n)` (`TauCeti.exists_expanding_cutoff`). For a cutoff `χ` equal to one on the
+`O(1 / n)` (`TauCeti.exists_expanding_cutoff`). On the line, such cutoffs equal to one on
+`[-(n + 1), n + 1]` have derivatives bounded by `C (1 + |s|)⁻¹` uniformly in `n`
+(`TauCeti.exists_expanding_cutoff_abs_deriv_le`). For a cutoff `χ` equal to one on the
 closed ball of radius `R` and zero beyond radius `2 R`, with `‖Dχ‖ ≤ A` everywhere, and data `u`
 with `‖x‖ ‖u x‖ ≤ M` for `R ≤ ‖x‖ ≤ 2 R` and `0 ≤ M`, the product `‖Dχ x‖ ‖u x‖` is at most
 `A (M / R)` on the closed ball of radius `2 R` and vanishes outside it
@@ -1244,6 +1246,60 @@ theorem exists_expanding_cutoff :
     refine (hχ1 n x ?_).symm
     rw [mem_closedBall, dist_zero_right]
     linarith [Nat.le_ceil ‖x‖, (Nat.cast_le (α := ℝ)).2 hn]
+
+open Filter in
+/-- **Expanding cutoffs on the line with decaying derivative.** There are smooth compactly
+supported functions `ρ n : ℝ → ℝ`, equal to `1` on `[-(n + 1), n + 1]`, with `|ρ n| ≤ 1` and
+derivatives bounded by `C (1 + |s|)⁻¹` uniformly in `n`. At each point they are eventually `1`,
+with derivative `0`. Unlike the uniform bound `C / (n + 1)` of `TauCeti.exists_expanding_cutoff`,
+the bound decays in `s`, so the error term `ρ n' k` of a truncation is controlled by
+`(1 + |s|)⁻¹ k`. -/
+theorem exists_expanding_cutoff_abs_deriv_le :
+    ∃ C : ℝ, ∃ ρ : ℕ → ℝ → ℝ, (∀ n, ContDiff ℝ ∞ (ρ n)) ∧ (∀ n, HasCompactSupport (ρ n)) ∧
+      (∀ n s, |ρ n s| ≤ 1) ∧ (∀ n s, |deriv (ρ n) s| ≤ C * (1 + |s|)⁻¹) ∧
+      ∀ s, ∀ᶠ n in atTop, ρ n s = 1 ∧ deriv (ρ n) s = 0 := by
+  obtain ⟨C, hC0, hcut⟩ := exists_cutoff_fderiv_bound (E := ℝ)
+  choose ρ ρ' hρ hρ01 hρ1 hρ0 hd hdC _ hd0 using
+    fun n : ℕ ↦ hcut 0 ((n : ℝ) + 1) (by positivity)
+  -- near a point of `(-(n + 1), n + 1)` the cutoff is constant
+  have hloc (n : ℕ) (s : ℝ) (hs : |s| < (n : ℝ) + 1) : ρ n =ᶠ[𝓝 s] fun _ ↦ 1 := by
+    refine Filter.eventually_of_mem (isOpen_ball.mem_nhds
+      (show s ∈ ball (0 : ℝ) ((n : ℝ) + 1) by rwa [mem_ball, Real.dist_0_eq_abs]))
+      fun y hy ↦ ?_
+    exact hρ1 n y (ball_subset_closedBall hy)
+  refine ⟨3 * C, ρ, fun n ↦ hρ n ⊤, fun n ↦ ?_, fun n s ↦ ?_, fun n s ↦ ?_, fun s ↦ ?_⟩
+  · exact .intro (isCompact_closedBall 0 (2 * ((n : ℝ) + 1))) fun x hx ↦ hρ0 n x (not_le.1 hx)
+  · rw [abs_of_nonneg (hρ01 n s).1]
+    exact (hρ01 n s).2
+  · rcases lt_or_ge |s| ((n : ℝ) + 1) with hs | -
+    · rw [(hloc n s hs).deriv_eq, deriv_const, abs_zero]
+      positivity
+    rw [(hd n s).hasDerivAt.deriv]
+    rcases lt_or_ge (2 * ((n : ℝ) + 1)) |s| with hs' | hs'
+    · have h0 : ρ' n s 1 = 0 := by
+        rw [hd0 n s (by rwa [Real.dist_0_eq_abs]), zero_apply]
+      rw [h0, abs_zero]
+      positivity
+    -- on the annulus `n + 1 ≤ |s| ≤ 2 (n + 1)`, `C / (n + 1) ≤ 3 C / (1 + |s|)`
+    have h₁ : |ρ' n s 1| ≤ C * ((n : ℝ) + 1)⁻¹ := by
+      refine ((ρ' n s).le_opNorm 1).trans ?_
+      rw [norm_one, mul_one]
+      exact hdC n s
+    refine h₁.trans ?_
+    rw [mul_comm 3 C, mul_assoc]
+    refine mul_le_mul_of_nonneg_left ?_ hC0
+    rw [inv_le_iff_one_le_mul₀ (by positivity)]
+    calc (1 : ℝ) = (1 + |s|)⁻¹ * (1 + |s|) := (inv_mul_cancel₀ (by positivity)).symm
+      _ ≤ (1 + |s|)⁻¹ * (3 * ((n : ℝ) + 1)) := by
+          gcongr
+          linarith
+      _ = 3 * (1 + |s|)⁻¹ * ((n : ℝ) + 1) := by ring
+  · filter_upwards [eventually_gt_atTop ⌈|s|⌉₊] with n hn
+    have hs : |s| < (n : ℝ) + 1 := by
+      have := Nat.le_ceil |s|
+      have : (⌈|s|⌉₊ : ℝ) < n := by exact_mod_cast hn
+      linarith
+    exact ⟨(hloc n s hs).self_of_nhds, by rw [(hloc n s hs).deriv_eq, deriv_const]⟩
 
 end ScaledCutoff
 

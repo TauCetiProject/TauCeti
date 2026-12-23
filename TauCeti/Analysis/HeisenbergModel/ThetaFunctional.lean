@@ -67,6 +67,8 @@ cover `G → W / Λ` is computed from the same expansion: the integrand at `g` i
   `TauCeti.ReproducingModel.IsThetaFunctional.hasSum_innerSL`: the summation formula.
 * `TauCeti.ReproducingModel.IsLatticeInvariant.apply_heisenbergRep_add`: quasi-periodicity.
 * `TauCeti.ReproducingModel.exists_isThetaFunctional`: theta functionals exist.
+* `TauCeti.ReproducingModel.isThetaFunctional_evalCLM_zero`: on a trivial group, evaluation at
+  `0` is a theta functional.
 * `TauCeti.ReproducingModel.IsThetaFunctional.eq_smul`: invariant bounded forms are multiples of a
   theta functional.
 * `TauCeti.ReproducingModel.IsThetaFunctional.injective_apply_heisenbergRep`: a vector is
@@ -148,6 +150,28 @@ structure IsThetaFunctional (ν : Measure (W ⧸ φ.range)) (θ : ReproducingMod
   isLatticeInvariant : IsLatticeInvariant φ θ
   /-- The mean of `‖θ (ϱ x e)‖²` over `W / φ(I)` is `1`. -/
   integral_norm_sq_eq_one : ∫ q, ‖θ (heisenbergRep (Quotient.out q) vacuum)‖ ^ 2 ∂ν = 1
+
+/-- On a trivial group, evaluation at `0` is a theta functional for every probability measure on
+the quotient. -/
+theorem isThetaFunctional_evalCLM_zero [Subsingleton W] (ν : Measure (W ⧸ φ.range))
+    [IsProbabilityMeasure ν] :
+    IsThetaFunctional φ ν (evalCLM 0 : ReproducingModel β μ e →L[ℂ] ℂ) where
+  isLatticeInvariant := isLatticeInvariant_iff.2 fun γ v ↦ by
+    rw [Subsingleton.elim (φ γ) 0, HeisenbergDatum.Representation.zero_apply]
+  integral_norm_sq_eq_one := by
+    simp only [Subsingleton.elim (Quotient.out _) (0 : W),
+      HeisenbergDatum.Representation.zero_apply, evalCLM_apply, vacuum_apply_zero, norm_one,
+      one_pow, integral_const, probReal_univ, one_smul]
+
+/-- On a trivial group, a theta functional for a probability measure on the quotient has modulus
+one at the vacuum vector. -/
+theorem IsThetaFunctional.norm_apply_vacuum [Subsingleton W] {ν : Measure (W ⧸ φ.range)}
+    [IsProbabilityMeasure ν] {θ : ReproducingModel β μ e →L[ℂ] ℂ}
+    (hθ : IsThetaFunctional φ ν θ) : ‖θ vacuum‖ = 1 := by
+  have h := hθ.integral_norm_sq_eq_one
+  simp only [Subsingleton.elim (Quotient.out _) (0 : W), HeisenbergDatum.Representation.zero_apply,
+    integral_const, probReal_univ, one_smul] at h
+  exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1 h
 
 namespace IsLatticeInvariant
 

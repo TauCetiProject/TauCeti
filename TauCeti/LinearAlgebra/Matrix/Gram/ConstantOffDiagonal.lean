@@ -65,7 +65,7 @@ theorem linearIndependent_of_dotProduct_self_eq_add_of_dotProduct_eq {R ι α : 
       _ = 0 := Finset.sum_eq_zero fun j hj ↦ mul_eq_zero_of_left (hrow j hj) (c j)
   have hnonneg (j : ι) : 0 ≤ d j * c j ^ 2 := mul_nonneg (hd j) (sq_nonneg _)
   have hz : (∑ j ∈ s, d j * c j ^ 2) = 0 :=
-    ((add_eq_zero_iff_of_nonneg (Finset.sum_nonneg fun j _ ↦ hnonneg j)
+    ((add_eq_zero_iff_of_nonneg_left (Finset.sum_nonneg fun j _ ↦ hnonneg j)
       (mul_nonneg ht (sq_nonneg _))).mp hquad).1
   have hcoeff (j : ι) (hj : j ∈ s) (hdj : d j ≠ 0) : c j = 0 := by
     have hj0 := (Finset.sum_eq_zero_iff_of_nonneg (fun k _ ↦ hnonneg k)).mp hz j hj

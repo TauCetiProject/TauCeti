@@ -27,8 +27,6 @@ the value of its pivot variable.
 
 public section
 
-open Std.Sat (Literal)
-
 namespace TauCeti.Propositional
 
 variable {V : Type*} [DecidableEq V]

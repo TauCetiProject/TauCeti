@@ -9,6 +9,8 @@ public import Mathlib.GroupTheory.GroupAction.Primitive
 public import Mathlib.GroupTheory.SpecificGroups.Alternating
 public import TauCeti.GroupTheory.Perm.Partition
 import Mathlib.GroupTheory.GroupAction.Transitive
+import TauCeti.Algebra.GroupAction.OrbitRelQuotient
+import TauCeti.GroupTheory.GroupAction.Free
 
 /-!
 # Transporting permutation groups along an equivalence
@@ -18,13 +20,14 @@ An equivalence `e : α ≃ β` induces the group isomorphism `Equiv.permCongrHom
 `G.map e.permCongrHom.toMonoidHom ≤ Equiv.Perm β`. The two subgroups are the same permutation
 group written in two numberings of the points. This file records that the invariants of a
 permutation group which do not depend on the numbering are unchanged: containment in the
-alternating group, transitivity, primitivity, and full cycle types.
+alternating group, transitivity, the number of orbits, primitivity, and full cycle types.
 (The order is `Subgroup.card_map_of_injective`.) Transport along an order isomorphism also preserves
 being increasing on the fibers of a map.
 
 The same invariants may also be read off the image of a permutation representation instead of
 the acting group: an action of `G` on `α` and the action of the subgroup
 `(MulAction.toPermHom G α).range` of `Equiv.Perm α` have the same orbits and the same blocks.
+For a faithful action, the permutation image also detects freeness.
 
 ## Main results
 
@@ -32,13 +35,16 @@ the acting group: an action of `G` on `α` and the action of the subgroup
 * `OrderIso.permCongr_strictMonoOn_fibers_iff`: a permutation transported along an order isomorphism
   `e` is increasing on the fibers of `f` exactly when the original one is increasing on the fibers
   of `f ∘ e`.
-* `Equiv.map_permCongrHom_le_alternatingGroup_iff`: transport preserves evenness.
+* `Equiv.map_permCongrHom_le_alternatingGroup_iff`: transport preserves evenness, and
+  `Equiv.map_permCongrHom_alternatingGroup`: it carries the alternating group to the alternating
+  group.
 * `Equiv.conj_eq_permCongrHom`: conjugation by a permutation is transport along that
   permutation.
 * `Equiv.permCongrHom_eq_trans_conj`: transports along two equivalences differ by conjugation by
   the renumbering permutation.
 * `Equiv.isPretransitive_map_permCongrHom_iff`: transport preserves transitivity, and
   `Equiv.isPretransitive_map_conj_iff`: so does conjugation.
+* `Equiv.card_orbitRelQuotient_map_permCongrHom`: transport preserves the number of orbits.
 * `Equiv.map_inf_alternatingGroup_permCongrHom`: transport preserves the even part of a subgroup.
 * `Equiv.isPretransitive_inf_alternatingGroup_map_permCongrHom_iff`: transport preserves
   transitivity of the even part of a subgroup.
@@ -47,6 +53,10 @@ the acting group: an action of `G` on `α` and the action of the subgroup
 * `MulAction.isPretransitive_range_toPermHom_iff`, `MulAction.isPreprimitive_range_toPermHom_iff`:
   a group action and its image in the permutations are transitive, respectively primitive,
   together.
+* `MulAction.map_toPermHom_eq_range`: the permutation image of a subgroup is the image of its
+  inherited action.
+* `MulAction.isCancelSMul_range_toPermHom_iff`: a faithful action and its image in the
+  permutations are free together.
 -/
 
 public section
@@ -94,6 +104,13 @@ theorem isPretransitive_map_permCongrHom_iff (e : α ≃ β) (G : Subgroup (Perm
     IsPretransitive (G.map e.permCongrHom.toMonoidHom) β ↔ IsPretransitive G α :=
   (isPretransitive_congr (e.permCongrHom.subgroupMap G).surjective
     (f := permCongrHomMulActionHom e G) e.bijective).symm
+
+/-- Transport along an equivalence preserves the number of orbits. -/
+theorem card_orbitRelQuotient_map_permCongrHom (e : α ≃ β) (G : Subgroup (Perm α)) :
+    Nat.card (orbitRel.Quotient (G.map e.permCongrHom.toMonoidHom) β) =
+      Nat.card (orbitRel.Quotient G α) :=
+  (Nat.card_congr (TauCeti.MulAction.orbitRelQuotientCongr (e.permCongrHom.subgroupMap G) e
+    (permCongrHomMulActionHom e G).map_smul')).symm
 
 /-- Conjugation in the symmetric group preserves transitivity. -/
 @[simp]
@@ -145,18 +162,23 @@ theorem image_fullCycleType_map_permCongrHom (e : α ≃ β) (G : Subgroup (Perm
   · rintro ⟨σ, hσ, rfl⟩
     exact ⟨e.permCongrHom σ, ⟨σ, hσ, rfl⟩, Perm.fullCycleType_permCongr e σ⟩
 
+/-- Transport along an equivalence carries the alternating group to the alternating group, since
+it preserves the sign of every permutation. -/
+@[simp]
+theorem map_permCongrHom_alternatingGroup (e : α ≃ β) :
+    (alternatingGroup α).map e.permCongrHom = alternatingGroup β := by
+  simp [Subgroup.ext_iff, Subgroup.map_equiv_eq_comap_symm]
+
 /-- Transport along an equivalence carries the even part of a permutation subgroup to the
 even part of its transport. -/
 @[simp]
 theorem map_inf_alternatingGroup_permCongrHom (e : α ≃ β) (G : Subgroup (Perm α)) :
     ((G ⊓ alternatingGroup α) : Subgroup (Perm α)).map e.permCongrHom =
       G.map e.permCongrHom ⊓ alternatingGroup β := by
-  have hA : (alternatingGroup α).map e.permCongrHom =
-      alternatingGroup β := by
-    simp [Subgroup.ext_iff, Subgroup.map_equiv_eq_comap_symm]
-  simp only [← MulEquiv.toMonoidHom_eq_coe] at hA ⊢
+  simp only [← MulEquiv.toMonoidHom_eq_coe]
   rw [Subgroup.map_inf G (alternatingGroup α)
-    e.permCongrHom.toMonoidHom e.permCongrHom.injective, hA]
+    e.permCongrHom.toMonoidHom e.permCongrHom.injective, MulEquiv.toMonoidHom_eq_coe,
+    map_permCongrHom_alternatingGroup]
 
 /-- Transport along an equivalence preserves transitivity of the intersection of a permutation
 subgroup with the alternating group. -/
@@ -207,5 +229,25 @@ theorem isPreprimitive_range_toPermHom_iff :
     IsPreprimitive (toPermHom G α).range α ↔ IsPreprimitive G α :=
   (isPreprimitive_congr (toPermHom G α).rangeRestrict_surjective
     (f := rangeToPermHomMulActionHom G α) Function.bijective_id).symm
+
+variable {G α}
+
+/-- The image of a subgroup in the permutations is the image of its inherited action. -/
+@[simp]
+theorem map_toPermHom_eq_range (N : Subgroup G) :
+    N.map (toPermHom G α) = (toPermHom N α).range := by
+  ext σ
+  exact ⟨fun ⟨g, hg, hσ⟩ ↦ ⟨⟨g, hg⟩, hσ⟩, fun ⟨g, hσ⟩ ↦ ⟨g, g.property, hσ⟩⟩
+
+/-- A faithful group action is free exactly when its image in the permutations is. -/
+@[simp]
+theorem isCancelSMul_range_toPermHom_iff [FaithfulSMul G α] :
+    IsCancelSMul (toPermHom G α).range α ↔ IsCancelSMul G α := by
+  -- `toPermHom` is a bijection onto its image, by which the image acts as `G` does.
+  let e := MonoidHom.ofInjective (f := toPermHom G α) toPerm_injective
+  refine ⟨fun _ ↦ .of_smul_eq e e.injective rfl, fun _ ↦ .of_smul_eq e.symm e.symm.injective ?_⟩
+  intro c x
+  conv_rhs => rw [← e.apply_symm_apply c]
+  rfl
 
 end MulAction

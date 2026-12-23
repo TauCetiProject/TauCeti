@@ -7,8 +7,7 @@ module
 
 public import Mathlib.Algebra.Squarefree.Basic
 public import Mathlib.RingTheory.Derivation.Basic
-import Mathlib.Data.Nat.Choose.Dvd
-import Mathlib.Data.Nat.Choose.Sum
+import TauCeti.RingTheory.Derivation.Leibniz
 
 /-!
 # Basic properties of derivations
@@ -27,15 +26,10 @@ with `δ tⱼ = δᵢⱼ` sends a monomial `∏ⱼ tⱼ ^ βⱼ` to `βᵢ ∏�
 iterate sends it to `βᵢ (βᵢ - 1) ⋯ (βᵢ - n + 1) ∏ⱼ tⱼ ^ (β - n eᵢ)ⱼ`.
 
 Iterates of a derivation remain linear over the scalars, so they commute with finite scalar
-linear combinations. More generally, the iterated Leibniz rule
-`Dⁿ (a * b) = ∑ (n choose i) Dⁱ a Dⁿ⁻ⁱ b` holds for any additive map with the Leibniz rule on a
-non-unital non-associative semiring (`AddMonoidHom.iterate_apply_mul_of_leibniz`), specializing via
-`Derivation.leibniz_toLinearMap` to derivations of commutative algebras; when a prime `p`
-annihilates the semiring, `D^[p]` itself satisfies the Leibniz rule
-`D^[p] (a * b) = D^[p] a * b + a * D^[p] b` (`AddMonoidHom.iterate_leibniz_of_leibniz`). Iterates
-also commute with multiplication by an element whose derivative vanishes. If `D (D N) = 0`, then
-`Dⁱ (N ^ p)` is `p (p - 1) ⋯ (p - i + 1)` times `D N ^ i * N ^ (p - i)`; so when also
-`D (D L) = 0`, `Dᵏ` kills `N ^ p * L ^ q` once `p + q < k`.
+linear combinations. On products they satisfy the general Leibniz rule
+`Dⁿ (a * b) = ∑ (n choose i) Dⁱ a Dⁿ⁻ⁱ b`, and they commute with multiplication by an element
+whose derivative vanishes. If `D (D N) = 0`, then `Dⁱ (N ^ p)` is `p (p - 1) ⋯ (p - i + 1)` times
+`D N ^ i * N ^ (p - i)`; so when also `D (D L) = 0`, `Dᵏ` kills `N ^ p * L ^ q` once `p + q < k`.
 The iterates of a multiple `b • D` by `b : A` are combinations
 `(b • D)^[n] = ∑ k ≤ n, c n k * D^[k]` of the iterates of `D`, with coefficients
 `c n k = smulIterCoeff D b n k` given by an explicit recursion; the coefficient of `D` in
@@ -53,7 +47,8 @@ unit, without factoring it.
 
 A derivation over any scalars `S` which vanishes on the image of `R` is `R`-linear
 (`Derivation.ofMapAlgebraMap`). An `R`-algebra isomorphism `e : A ≃ₐ[R] B` transports a derivation
-`D` of `A` to the derivation `e ∘ D ∘ e⁻¹` of `B` (`Derivation.conjAlgEquiv`).
+`D` of `A` to the derivation `e ∘ D ∘ e⁻¹` of `B` (`Derivation.conjAlgEquiv`); this conjugation
+is semilinear over `e` (`Derivation.conjAlgEquivₛₗ`).
 
 ## Main results
 
@@ -66,11 +61,8 @@ A derivation over any scalars `S` which vanishes on the image of `R` is `R`-line
 * `Derivation.iterate_apply_prod_pow_of_apply_eq`: the iterates of such a derivation on a
   monomial in the coordinates.
 * `Derivation.iterate_sum_smul`: iterated differentiation commutes with scalar linear combinations.
-* `AddMonoidHom.iterate_apply_mul_of_leibniz`: the general Leibniz rule for iterates of an
-  additive map obeying the Leibniz rule on a non-unital non-associative semiring.
-* `AddMonoidHom.iterate_leibniz_of_leibniz`: the Leibniz rule for the `p`-th iterate of such a map
-  when a prime `p` annihilates the target.
-* `Derivation.leibniz_toLinearMap`: the Leibniz rule in the ordered form `D x * y + x * D y`.
+* `Derivation.leibniz_toLinearMap`: the linear map underlying a derivation satisfies the Leibniz
+  rule in the form used for linear endomorphisms.
 * `Derivation.iterate_apply_mul`: the general Leibniz rule for iterates of a derivation.
 * `Derivation.iterate_apply_mul_of_apply_eq_zero`: iterates commute with multiplication by a
   constant.
@@ -95,6 +87,7 @@ A derivation over any scalars `S` which vanishes on the image of `R` is `R`-line
 * `Derivation.squarefree_of_isUnit`: an element whose derivative is a unit is squarefree.
 * `Derivation.ofMapAlgebraMap`: a derivation killing the image of `R` as an `R`-derivation.
 * `Derivation.conjAlgEquiv`: a derivation transported along an algebra isomorphism.
+* `Derivation.conjAlgEquivₛₗ`: this transport as a map semilinear over the isomorphism.
 -/
 
 public section
@@ -181,57 +174,20 @@ theorem iterate_sum_smul {ι : Type*} (D : Derivation R A A) (m : ℕ) (s : Fins
   simp only [LinearMap.map_smul] at h
   simpa only [pow_apply_eq_iterate, coeFn_coe] using h
 
-/-- **General Leibniz rule** for iterates of an additive map satisfying the Leibniz rule on a
-(possibly non-unital, non-associative, non-commutative) semiring.
-
-The statement and proof are adapted from Mathlib's `LieDerivation.iterate_apply_lie`
-(`Mathlib/Algebra/Lie/Derivation/Basic.lean`). -/
-theorem _root_.AddMonoidHom.iterate_apply_mul_of_leibniz {B : Type*} [NonUnitalNonAssocSemiring B]
-    (D : B →+ B) (hD : ∀ x y : B, D (x * y) = D x * y + x * D y) (n : ℕ) (a b : B) :
-    D^[n] (a * b) =
-      ∑ ij ∈ Finset.antidiagonal n, n.choose ij.1 • (D^[ij.1] a * D^[ij.2] b) := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [Function.iterate_succ_apply', ih, map_sum]
-    simp_rw [map_nsmul, hD, nsmul_add, Finset.sum_add_distrib, ← Function.iterate_succ_apply' D]
-    rw [Finset.sum_antidiagonal_choose_succ_nsmul (M := B) (fun i j => D^[i] a * D^[j] b) n,
-      add_comm]
-    congr 1
-    refine Finset.sum_congr rfl fun ij hij => ?_
-    rw [n.choose_symm_of_eq_add (Finset.mem_antidiagonal.1 hij).symm]
-
-/-- **Leibniz rule for the `p`-th iterate**: if `D : B →+ B` satisfies the Leibniz rule on a
-`NonUnitalNonAssocSemiring B` annihilated by a prime `p`, then `D^[p]` also satisfies the
-Leibniz rule. -/
-theorem _root_.AddMonoidHom.iterate_leibniz_of_leibniz {B : Type*} [NonUnitalNonAssocSemiring B]
-    (D : B →+ B) (hD : ∀ x y : B, D (x * y) = D x * y + x * D y) {p : ℕ} (hp : p.Prime)
-    (hchar : ∀ x : B, p • x = 0) (a b : B) :
-    D^[p] (a * b) = D^[p] a * b + a * D^[p] b := by
-  rw [D.iterate_apply_mul_of_leibniz hD p a b,
-    Finset.sum_eq_add (0, p) (p, 0) (by simp [hp.ne_zero])]
-  · simp [add_comm]
-  · rintro ⟨i, j⟩ hij ⟨h0, hp'⟩
-    rw [Finset.mem_antidiagonal] at hij
-    have hi : i ≠ 0 := by rintro rfl; simp_all
-    have hi' : i < p := lt_of_le_of_ne (by omega) fun h ↦ hp' (by subst h; simp_all)
-    obtain ⟨k, hk⟩ := hp.dvd_choose_self hi hi'
-    rw [hk, mul_comm, mul_nsmul, hchar]
-  · simp
-  · simp
-
-/-- The linear map underlying a derivation obeys the Leibniz rule in the ordered form
-`D (x * y) = D x * y + x * D y` used by `AddMonoidHom.iterate_apply_mul_of_leibniz` and
-`TauCeti.derivationLieAlgebra`. -/
+/-- The linear map underlying a derivation satisfies the Leibniz rule
+`D (x * y) = D x * y + x * D y`, in the form taken by the Leibniz lemmas for linear endomorphisms
+such as `Module.End.pow_apply_mul_of_leibniz`. -/
 theorem leibniz_toLinearMap (D : Derivation R A A) (x y : A) :
     (D : Module.End R A) (x * y) = (D : Module.End R A) x * y + x * (D : Module.End R A) y := by
   simp [D.leibniz, add_comm, mul_comm]
 
-/-- **General Leibniz rule** for iterates of a derivation of a commutative algebra. -/
+/-- **General Leibniz rule** for iterates of a derivation of a commutative algebra. This is
+`Module.End.pow_apply_mul_of_leibniz` for the linear map underlying `D`. -/
 theorem iterate_apply_mul (D : Derivation R A A) (n : ℕ) (a b : A) :
     D^[n] (a * b) =
-      ∑ ij ∈ Finset.antidiagonal n, n.choose ij.1 • (D^[ij.1] a * D^[ij.2] b) :=
-  D.toLinearMap.toAddMonoidHom.iterate_apply_mul_of_leibniz D.leibniz_toLinearMap n a b
+      ∑ ij ∈ Finset.antidiagonal n, n.choose ij.1 • (D^[ij.1] a * D^[ij.2] b) := by
+  simpa [_root_.pow_apply_eq_iterate] using Module.End.pow_apply_mul_of_leibniz
+    D.leibniz_toLinearMap n a b
 
 /-- Iterates of a derivation commute with multiplication by an element whose derivative
 vanishes. -/
@@ -490,6 +446,18 @@ def conjAlgEquiv (D : Derivation R A A) (e : A ≃ₐ[R] B) : Derivation R B B w
 @[simp]
 theorem conjAlgEquiv_apply (D : Derivation R A A) (e : A ≃ₐ[R] B) (x : B) :
     D.conjAlgEquiv e x = e (D (e.symm x)) :=
+  (rfl)
+
+/-- Conjugation `D ↦ e ∘ D ∘ e⁻¹` of derivations by an isomorphism `e : A ≃ₐ[R] B`, as a map
+semilinear over `e`. -/
+def conjAlgEquivₛₗ (e : A ≃ₐ[R] B) : Derivation R A A →ₛₗ[(e : A →+* B)] Derivation R B B where
+  toFun D := D.conjAlgEquiv e
+  map_add' _ _ := by ext; simp
+  map_smul' _ _ := by ext; simp
+
+@[simp]
+theorem conjAlgEquivₛₗ_apply (e : A ≃ₐ[R] B) (D : Derivation R A A) :
+    conjAlgEquivₛₗ e D = D.conjAlgEquiv e :=
   (rfl)
 
 end ConjAlgEquiv

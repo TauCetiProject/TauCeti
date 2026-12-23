@@ -47,6 +47,8 @@ The proof combines two facts.
   codifferential of a two-form, `(∇_u d*F)(w) = -∑ᵢ ∇²F(u, eᵢ)(eᵢ, w)`.
 * `TauCeti.SmoothForm.mextDerivₗ_codifferential_apply_eq_roughLaplacian_sub`: the Weitzenböck
   formula for a closed two-form.
+* `TauCeti.SmoothForm.abs_sum_apply_curvatureTensor_le`: the curvature term of the formula is
+  bounded by the curvature of the metric and the form.
 
 ## References
 
@@ -195,6 +197,59 @@ theorem mextDerivₗ_codifferential_apply_eq_roughLaplacian_sub {m l : ℕ}
     roughLaplacian_continuousAlternatingMap_apply_of_mextDeriv_eq_zero _ ht hF hd' x b]
   simp only [Finset.sum_sub_distrib]
   abel
+
+/-- **The Weitzenböck curvature term is bounded by the curvature and the form.** On a Riemannian
+manifold with Levi-Civita curvature `R`, let `F` be a two-form and suppose that at the point `x`,
+`|R(u, w) z| ≤ C_R |u| |w| |z|` and `|F(a, c)| ≤ C_F |a| |c|`. Then for every orthonormal basis
+`(eᵢ)` of `TₓM`, indexed by a type with `n` elements, the curvature term of the Weitzenböck formula
+(`TauCeti.SmoothForm.mextDerivₗ_codifferential_apply_eq_roughLaplacian_sub`) satisfies
+
+`|∑ᵢ (F(R(eᵢ, u) eᵢ, v) + F(eᵢ, R(eᵢ, u) v) - F(R(eᵢ, v) eᵢ, u) - F(eᵢ, R(eᵢ, v) u))|`
+`  ≤ 4 n C_R C_F |u| |v|`. -/
+theorem abs_sum_apply_curvatureTensor_le (F : SmoothForm I M ℝ 2) (x : M) {ι : Type*}
+    [Fintype ι] (b : OrthonormalBasis ι ℝ (TangentSpace I x)) {C_R C_F : ℝ}
+    (hR : ∀ u w z : TangentSpace I x,
+      ‖(leviCivitaConnection I M).curvatureTensor x u w z‖ ≤ C_R * ‖u‖ * ‖w‖ * ‖z‖)
+    (hF : ∀ a c : TangentSpace I x, |F.val x ![a, c]| ≤ C_F * ‖a‖ * ‖c‖)
+    (u v : TangentSpace I x) :
+    |∑ i, (F.val x ![(leviCivitaConnection I M).curvatureTensor x (b i) u (b i), v] +
+        F.val x ![b i, (leviCivitaConnection I M).curvatureTensor x (b i) u v] -
+        F.val x ![(leviCivitaConnection I M).curvatureTensor x (b i) v (b i), u] -
+        F.val x ![b i, (leviCivitaConnection I M).curvatureTensor x (b i) v u])| ≤
+      4 * Fintype.card ι * C_R * C_F * ‖u‖ * ‖v‖ := by
+  set R := (leviCivitaConnection I M).curvatureTensor x
+  have hb (i) : ‖b i‖ = 1 := b.orthonormal.1 i
+  -- Each of the four terms of a basis vector is at most `C_R C_F |u| |v|`.
+  have hterm (i) : |F.val x ![R (b i) u (b i), v] + F.val x ![b i, R (b i) u v] -
+      F.val x ![R (b i) v (b i), u] - F.val x ![b i, R (b i) v u]| ≤
+        4 * (C_R * C_F * ‖u‖ * ‖v‖) := by
+    -- `C_F ≥ 0`, since `F` vanishes on the diagonal.
+    have hCF : 0 ≤ C_F := by
+      have h := hF (b i) (b i)
+      rwa [(F.val x).map_eq_zero_of_eq ![b i, b i] (i := 0) (j := 1) rfl (by decide), abs_zero,
+        hb, mul_one, mul_one] at h
+    -- The terms `F(R(eᵢ, p) eᵢ, q)` and `F(eᵢ, R(eᵢ, p) q)` are at most `C_R C_F |p| |q|`.
+    have h₁ (p q : TangentSpace I x) :
+        |F.val x ![R (b i) p (b i), q]| ≤ C_R * C_F * ‖p‖ * ‖q‖ :=
+      calc _ ≤ C_F * ‖R (b i) p (b i)‖ * ‖q‖ := hF _ _
+        _ ≤ C_F * (C_R * ‖p‖) * ‖q‖ := by
+          gcongr; simpa only [hb, mul_one] using hR (b i) p (b i)
+        _ = _ := by ring
+    have h₂ (p q : TangentSpace I x) : |F.val x ![b i, R (b i) p q]| ≤ C_R * C_F * ‖p‖ * ‖q‖ :=
+      calc _ ≤ C_F * ‖b i‖ * ‖R (b i) p q‖ := hF _ _
+        _ ≤ C_F * 1 * (C_R * ‖p‖ * ‖q‖) := by
+          rw [hb]; gcongr; simpa only [hb, mul_one] using hR (b i) p q
+        _ = _ := by ring
+    calc _ ≤ |F.val x ![R (b i) u (b i), v]| + |F.val x ![b i, R (b i) u v]| +
+          |F.val x ![R (b i) v (b i), u]| + |F.val x ![b i, R (b i) v u]| :=
+        (abs_sub _ _).trans <| add_le_add
+          ((abs_sub _ _).trans <| add_le_add (abs_add_le _ _) le_rfl) le_rfl
+      _ ≤ _ := by linarith [h₁ u v, h₂ u v, h₁ v u, h₂ v u]
+  calc _ ≤ ∑ i, |F.val x ![R (b i) u (b i), v] + F.val x ![b i, R (b i) u v] -
+        F.val x ![R (b i) v (b i), u] - F.val x ![b i, R (b i) v u]| :=
+        Finset.abs_sum_le_sum_abs _ Finset.univ
+    _ ≤ ∑ _i : ι, 4 * (C_R * C_F * ‖u‖ * ‖v‖) := Finset.sum_le_sum fun i _ ↦ hterm i
+    _ = _ := by rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]; ring
 
 end SmoothForm
 

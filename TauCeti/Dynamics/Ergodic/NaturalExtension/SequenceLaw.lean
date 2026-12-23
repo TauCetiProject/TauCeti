@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Measure.ProjectiveLimit.Countable
+public import TauCeti.MeasureTheory.Measure.ProjectiveLimit.StandardBorel
 
 /-!
 # The natural-extension law on the sequence space
@@ -96,7 +96,7 @@ theorem exists_naturalExtensionSequenceLaw (hT : MeasurePreserving T μ μ) :
     ∃ ρ : Measure (ℕ → X), IsProbabilityMeasure ρ ∧
       IsProjectiveLimit ρ (naturalExtensionWindowLaw μ T) := by
   let _ (I : Finset ℕ) := isProbabilityMeasure_naturalExtensionWindowLaw (μ := μ) hT.measurable I
-  exact TauCeti.Measure.exists_isProjectiveLimit_of_countable (X := fun _ : ℕ ↦ X)
+  exact TauCeti.Measure.exists_isProjectiveLimit (X := fun _ : ℕ ↦ X)
     (naturalExtensionWindowLaw μ T) (isProjectiveMeasureFamily_naturalExtensionWindowLaw hT)
 
 /-- The projective-limit probability on the space of all backward sequences. -/

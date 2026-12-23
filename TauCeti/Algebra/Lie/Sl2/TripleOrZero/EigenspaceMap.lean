@@ -8,6 +8,10 @@ module
 public import TauCeti.Algebra.Lie.Sl2.EigenspaceMap
 public import TauCeti.Algebra.Lie.Sl2.TripleOrZero.Basic
 public import TauCeti.LinearAlgebra.Eigenspace.ZeroEndomorphism
+import TauCeti.Algebra.Lie.Sl2.Centralizer
+import TauCeti.Algebra.Lie.Sl2.Lefschetz
+import TauCeti.Algebra.Lie.Sl2.RangeKer
+import TauCeti.Algebra.Lie.Sl2.Spectrum
 
 /-!
 # The raising and lowering operators of a zero-inclusive triple between eigenspaces
@@ -24,11 +28,19 @@ zero.
 
 Specialised to integer weights `j`, `e` maps `M_j` onto `M_(j + 2)` for `j ≥ -1` and injectively
 for `j ≤ -1`, dually `f` maps `M_j` onto `M_(j - 2)` for `j ≤ 1` and injectively for `j ≥ 1`,
-and in the adjoint grading `⁅e, L(0)⁆ = L(2)`. These are the statements about the
-grading of a triple used in comparing two triples with the same neutral element: the lowering
+and in the adjoint grading `⁅e, L(0)⁆ = L(2)`. These are the statements about the grading of a
+triple used in comparing two triples with the same neutral element: the lowering
 element is determined by the other two, and the raising element is reached from any other choice
 by the centraliser of `h`, whose orbit map at `e` has differential `x ↦ ⁅x, e⁆` from `L(0)` onto
 `L(2)`.
+
+For `n : ℕ`, the powers `eⁿ` and `fⁿ` are bijections between `M_(-n)` and `M_n` (the hard
+Lefschetz property of `TauCeti/Algebra/Lie/Sl2/Lefschetz.lean`), and `M_n` is spanned by its
+primitive vectors, those killed by `e`, together with `f M_(n+2)`. These results feed the
+nondegeneracy of the form on primitive vectors in
+`TauCeti/Algebra/Lie/Sl2/TripleOrZero/InvariantForm.lean`. The two bijections also hold on a
+module of any dimension on which `e` and `f` act locally nilpotently, such as an integrable module
+over a Kac–Moody algebra, where they identify the weight spaces exchanged by a simple reflection.
 
 ## Main results
 
@@ -49,6 +61,18 @@ by the centraliser of `h`, whose orbit map at `e` has differential `x ↦ ⁅x, 
   onto `M_(j - 2)` for `j ≤ 1`, and injectively for `j ≥ 1`.
 * `TauCeti.IsSl2TripleOrZero.map_ad_e_eigenspace_zero`: `⁅e, L(0)⁆ = L(2)` in the adjoint
   grading.
+* `TauCeti.IsSl2TripleOrZero.isCompl_range_toEnd_e_ker_toEnd_f`: `M = e • M ⊕ ker f`.
+* `TauCeti.IsSl2TripleOrZero.bijOn_toEnd_e_pow_eigenspace_neg` and
+  `TauCeti.IsSl2TripleOrZero.bijOn_toEnd_f_pow_eigenspace`: `eⁿ` maps `M_(-n)` bijectively onto
+  `M_n`, and `fⁿ` maps `M_n` bijectively onto `M_(-n)`.
+* `TauCeti.IsSl2TripleOrZero.bijOn_toEnd_e_pow_eigenspace_neg_of_locallyNilpotent` and
+  `TauCeti.IsSl2TripleOrZero.bijOn_toEnd_f_pow_eigenspace_of_locallyNilpotent`: the same
+  bijections on a module of any dimension on which `e` and `f` act locally nilpotently.
+* `TauCeti.IsSl2TripleOrZero.finrank_ker_toEnd_e_inf_eigenspace_add_finrank_eigenspace_add_two`,
+  `TauCeti.IsSl2TripleOrZero.toEnd_f_pow_succ_apply_eq_zero` and
+  `TauCeti.IsSl2TripleOrZero.eigenspace_eq_ker_toEnd_e_inf_eigenspace_sup_map_toEnd_f`: the
+  primitive vectors of weight `n : ℕ`, those of `M_n` killed by `e`, form a subspace of dimension
+  `dim M_n - dim M_(n+2)`, are killed by `f^(n+1)`, and together with `f M_(n+2)` span `M_n`.
 * `TauCeti.IsSl2TripleOrZero.ker_toEnd_e_eq_iSup_inf_eigenspace` and
   `TauCeti.IsSl2TripleOrZero.ker_toEnd_f_eq_iSup_inf_eigenspace`: the kernel of `e` is spanned by
   its vectors of weight `n : ℕ`, and the kernel of `f` by its vectors of weight `-n`.
@@ -207,6 +231,119 @@ theorem ker_toEnd_e_eq_iSup_inf_eigenspace (t : IsSl2TripleOrZero h e f) :
       ⨆ n : ℕ, LinearMap.ker (toEnd K L M e) ⊓ (toEnd K L M h).eigenspace (n : K) := by
   simpa using t.symm.ker_toEnd_f_eq_iSup_inf_eigenspace (K := K) (M := M)
 
+/-! ### Primitive vectors -/
+
+/-- **`M = e • M ⊕ ker f`.** For a zero-inclusive triple `(h, e, f)` acting on a
+finite-dimensional module, the range of the raising operator and the kernel of the lowering
+operator are complementary. For the zero triple the range is `0` and the kernel is everything. -/
+theorem isCompl_range_toEnd_e_ker_toEnd_f (t : IsSl2TripleOrZero h e f) :
+    IsCompl (LinearMap.range (toEnd K L M e)) (LinearMap.ker (toEnd K L M f)) := by
+  have := HasUniqueDiv.of_isTorsionFree K L
+  rcases eq_or_ne h 0 with rfl | hh
+  · rw [t.e_eq_zero_iff.mpr rfl, t.f_eq_zero_iff.mpr rfl, map_zero, LinearMap.range_zero,
+      LinearMap.ker_zero]
+    exact isCompl_bot_top
+  · exact (t.isSl2Triple hh).isCompl_range_toEnd_e_ker_toEnd_f
+
+/-- **The dimension of the primitive vectors of weight `μ`.** When `e` maps `M_μ` onto
+`M_(μ + 2)`, which is the case unless `μ + 2` is of the form `-n` with `n : ℕ`, the vectors of
+weight `μ` killed by `e` form a subspace of dimension `dim M_μ - dim M_(μ + 2)`. For the zero
+triple the kernel of `e` is everything and `M_(μ + 2)` vanishes. -/
+theorem finrank_ker_toEnd_e_inf_eigenspace_add_finrank_eigenspace_add_two
+    (t : IsSl2TripleOrZero h e f) (hμ : ∀ n : ℕ, μ + 2 ≠ -n) :
+    finrank K (LinearMap.ker (toEnd K L M e) ⊓ (toEnd K L M h).eigenspace μ : Submodule K M) +
+        finrank K ((toEnd K L M h).eigenspace (μ + 2)) =
+      finrank K ((toEnd K L M h).eigenspace μ) := by
+  have := HasUniqueDiv.of_isTorsionFree K L
+  rcases eq_or_ne h 0 with rfl | hh
+  · rw [t.e_eq_zero_iff.mpr rfl, map_zero, LinearMap.ker_zero, top_inf_eq,
+      End.zero_eigenspace_eq_bot (μ := μ + 2) (by simpa using hμ 0), finrank_bot, add_zero]
+  · exact (t.isSl2Triple hh).finrank_ker_toEnd_e_inf_eigenspace_add_finrank_eigenspace_add_two hμ
+
+/-- At a natural weight `n`, the dimension of the primitive vectors plus the dimension of
+`M_(n + 2)` is the dimension of `M_n`: the raising operator is surjective at these weights. -/
+theorem finrank_ker_toEnd_e_inf_eigenspace_add_finrank_eigenspace_add_two_natCast
+    (t : IsSl2TripleOrZero h e f) (n : ℕ) :
+    finrank K
+        (LinearMap.ker (toEnd K L M e) ⊓ (toEnd K L M h).eigenspace (n : K) : Submodule K M) +
+        finrank K ((toEnd K L M h).eigenspace ((n : K) + 2)) =
+      finrank K ((toEnd K L M h).eigenspace (n : K)) := by
+  apply t.finrank_ker_toEnd_e_inf_eigenspace_add_finrank_eigenspace_add_two
+  intro m hm
+  have : ((n + 2 + m : ℕ) : K) = 0 := by push_cast; linear_combination hm
+  simp only [Nat.cast_eq_zero] at this
+  omega
+
+/-- **A primitive vector of weight `n` is killed by `f^(n + 1)`.** A vector of weight `n : ℕ`
+killed by `e` generates a copy of `V(n)`, of which `fⁿ` reaches the lowest weight vector. -/
+theorem toEnd_f_pow_succ_apply_eq_zero (t : IsSl2TripleOrZero h e f) {n : ℕ} {u : M}
+    (hu : u ∈ LinearMap.ker (toEnd K L M e) ⊓ (toEnd K L M h).eigenspace (n : K)) :
+    (toEnd K L M f ^ (n + 1)) u = 0 := by
+  have := HasUniqueDiv.of_isTorsionFree K L
+  obtain ⟨hue, hun⟩ := Submodule.mem_inf.mp hu
+  rcases eq_or_ne h 0 with rfl | hh
+  · rw [t.f_eq_zero_iff.mpr rfl, map_zero, zero_pow n.succ_ne_zero, LinearMap.zero_apply]
+  rcases eq_or_ne u 0 with rfl | hu0
+  · exact map_zero _
+  rw [LinearMap.mem_ker, toEnd_apply_apply] at hue
+  rw [End.mem_eigenspace_iff, toEnd_apply_apply] at hun
+  exact (⟨hu0, hun, hue⟩ : (t.isSl2Triple hh).HasPrimitiveVectorWith u (n : K))
+    |>.pow_toEnd_f_eq_zero_of_eq_nat rfl
+
+attribute [local instance 100] LieRing.ofAssociativeRing in
+/-- **`eⁿ` maps `M_(-n)` bijectively onto `M_n`** for a zero-inclusive triple acting on a
+finite-dimensional module (`TauCeti.Sl2.bijOn_e_pow_eigenspace_neg`). -/
+theorem bijOn_toEnd_e_pow_eigenspace_neg (t : IsSl2TripleOrZero h e f) (n : ℕ) :
+    Set.BijOn (toEnd K L M e ^ n) ((toEnd K L M h).eigenspace (-(n : K)))
+      ((toEnd K L M h).eigenspace (n : K)) :=
+  have hr := t.map (toEnd K L M)
+  Sl2.bijOn_e_pow_eigenspace_neg hr.lie_h_e_nsmul hr.lie_h_f_nsmul hr.lie_e_f n
+
+attribute [local instance 100] LieRing.ofAssociativeRing in
+/-- **`fⁿ` maps `M_n` bijectively onto `M_(-n)`** for a zero-inclusive triple acting on a
+finite-dimensional module (`TauCeti.Sl2.bijOn_f_pow_eigenspace`). -/
+theorem bijOn_toEnd_f_pow_eigenspace (t : IsSl2TripleOrZero h e f) (n : ℕ) :
+    Set.BijOn (toEnd K L M f ^ n) ((toEnd K L M h).eigenspace (n : K))
+      ((toEnd K L M h).eigenspace (-(n : K))) :=
+  have hr := t.map (toEnd K L M)
+  Sl2.bijOn_f_pow_eigenspace hr.lie_h_e_nsmul hr.lie_h_f_nsmul hr.lie_e_f n
+
+/-- **`M_n` is spanned by the primitive vectors of weight `n` and `f M_(n + 2)`.** For a
+zero-inclusive triple acting on a finite-dimensional module and `n : ℕ`, the eigenspace of `h` at
+`n` is the sum of its vectors killed by `e` and of the image under `f` of the eigenspace at
+`n + 2`. The two summands meet trivially, by
+`TauCeti.IsSl2TripleOrZero.isCompl_range_toEnd_e_ker_toEnd_f` for the triple `(-h, f, e)`. -/
+theorem eigenspace_eq_ker_toEnd_e_inf_eigenspace_sup_map_toEnd_f (t : IsSl2TripleOrZero h e f)
+    (n : ℕ) :
+    (toEnd K L M h).eigenspace (n : K) =
+      (LinearMap.ker (toEnd K L M e) ⊓ (toEnd K L M h).eigenspace (n : K)) ⊔
+        ((toEnd K L M h).eigenspace ((n : K) + 2)).map (toEnd K L M f) := by
+  -- `dim P + dim M_(n+2) = dim M_n`, as `e` maps `M_n` onto `M_(n+2)`.
+  have hPdim := t.finrank_ker_toEnd_e_inf_eigenspace_add_finrank_eigenspace_add_two_natCast
+    (K := K) (M := M) n
+  set P := LinearMap.ker (toEnd K L M e) ⊓ (toEnd K L M h).eigenspace (n : K)
+  set Q := ((toEnd K L M h).eigenspace ((n : K) + 2)).map (toEnd K L M f)
+  have hQ : Q ≤ (toEnd K L M h).eigenspace (n : K) := by
+    rintro - ⟨y, hy, rfl⟩
+    simpa using t.lie_mem_eigenspace_sub_two hy
+  -- `P ≤ ker e` and `Q ≤ range f` meet trivially.
+  have hdisj : Disjoint P Q :=
+    (t.symm.isCompl_range_toEnd_e_ker_toEnd_f.disjoint.mono_left LinearMap.map_le_range).symm
+      |>.mono_left inf_le_left
+  -- `f` is injective on `M_(n+2)`, so `dim Q = dim M_(n+2)`.
+  have hfinj : Function.Injective
+      ((toEnd K L M f).domRestrict ((toEnd K L M h).eigenspace ((n : K) + 2))) := by
+    rw [LinearMap.injective_domRestrict_iff]
+    have := t.disjoint_ker_toEnd_f_eigenspace_intCast (K := K) (M := M) (j := n + 2) (by omega)
+    push_cast at this
+    exact this.symm
+  have hQdim : finrank K Q = finrank K ((toEnd K L M h).eigenspace ((n : K) + 2)) := by
+    rw [show Q = _ from (LinearMap.range_domRestrict _ _).symm,
+      LinearMap.finrank_range_of_inj hfinj]
+  have hsum := Submodule.finrank_sup_add_finrank_inf_eq P Q
+  rw [hdisj.eq_bot, finrank_bot] at hsum
+  exact (Submodule.eq_of_le_of_finrank_eq (sup_le inf_le_right hQ) (by omega)).symm
+
 variable [FiniteDimensional K L]
 
 /-- **`⁅e, L(0)⁆ = L(2)`.** For a zero-inclusive triple `(h, e, f)` in a finite-dimensional Lie
@@ -218,6 +355,41 @@ theorem map_ad_e_eigenspace_zero (t : IsSl2TripleOrZero h e f) :
   simpa using t.map_toEnd_e_eigenspace_intCast (K := K) (M := L) (j := 0) (by norm_num)
 
 end Field
+
+/-! ### Locally nilpotent modules -/
+
+section LocallyNilpotent
+
+variable {K L M : Type*} [Field K] [CharZero K] [LieRing L] [LieAlgebra K L]
+  [AddCommGroup M] [Module K M] [LieRingModule L M] [LieModule K L M] {h e f : L}
+
+attribute [local instance 100] LieRing.ofAssociativeRing in
+/-- **`eⁿ` maps `M_(-n)` bijectively onto `M_n` on a locally nilpotent module.** For a
+zero-inclusive triple acting on a module, of any dimension, on which `e` and `f` act locally
+nilpotently (`TauCeti.Sl2.bijOn_e_pow_eigenspace_neg_of_locallyNilpotent`). -/
+theorem bijOn_toEnd_e_pow_eigenspace_neg_of_locallyNilpotent (t : IsSl2TripleOrZero h e f)
+    (he : ∀ m : M, ∃ a : ℕ, (toEnd K L M e ^ a) m = 0)
+    (hf : ∀ m : M, ∃ b : ℕ, (toEnd K L M f ^ b) m = 0) (n : ℕ) :
+    Set.BijOn (toEnd K L M e ^ n) ((toEnd K L M h).eigenspace (-(n : K)))
+      ((toEnd K L M h).eigenspace (n : K)) :=
+  have hr := t.map (toEnd K L M)
+  Sl2.bijOn_e_pow_eigenspace_neg_of_locallyNilpotent hr.lie_h_e_nsmul hr.lie_h_f_nsmul hr.lie_e_f
+    he hf n
+
+attribute [local instance 100] LieRing.ofAssociativeRing in
+/-- **`fⁿ` maps `M_n` bijectively onto `M_(-n)` on a locally nilpotent module.** For a
+zero-inclusive triple acting on a module, of any dimension, on which `e` and `f` act locally
+nilpotently (`TauCeti.Sl2.bijOn_f_pow_eigenspace_of_locallyNilpotent`). -/
+theorem bijOn_toEnd_f_pow_eigenspace_of_locallyNilpotent (t : IsSl2TripleOrZero h e f)
+    (he : ∀ m : M, ∃ a : ℕ, (toEnd K L M e ^ a) m = 0)
+    (hf : ∀ m : M, ∃ b : ℕ, (toEnd K L M f ^ b) m = 0) (n : ℕ) :
+    Set.BijOn (toEnd K L M f ^ n) ((toEnd K L M h).eigenspace (n : K))
+      ((toEnd K L M h).eigenspace (-(n : K))) :=
+  have hr := t.map (toEnd K L M)
+  Sl2.bijOn_f_pow_eigenspace_of_locallyNilpotent hr.lie_h_e_nsmul hr.lie_h_f_nsmul hr.lie_e_f
+    he hf n
+
+end LocallyNilpotent
 
 end IsSl2TripleOrZero
 

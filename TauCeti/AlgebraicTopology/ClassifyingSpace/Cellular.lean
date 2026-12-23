@@ -67,6 +67,8 @@ inclusion of the presentation complex is a homotopy equivalence
   complex.
 * `TauCeti.cellularClassifyingSpaceFundamentalGroupMulEquiv R`: the isomorphism of its
   fundamental group with `PresentedGroup R`.
+* `TauCeti.cellularClassifyingSpaceCellEquiv R`: in dimensions at most `2`, its cells are those of
+  the presentation complex.
 * `TauCeti.PresentationComplex.homotopyEquivCellularClassifyingSpace`: for an aspherical
   presentation complex, its inclusion into the cellular classifying space, as a homotopy
   equivalence.
@@ -213,12 +215,34 @@ instance instCWComplexCellularClassifyingSpace :
     CWComplex (univ : Set (cellularClassifyingSpace R)) :=
   killHomotopyGroupsCWComplex 2 _ _ fun _ ↦ PresentationComplex.isEmpty_cell R
 
+/-- **In dimensions at most `2`, the cells of the cellular classifying space are those of the
+presentation complex**: the tower only attaches cells of dimension at least `3`. So the
+cellular classifying space has one `0`-cell, one `1`-cell for each generator
+(`TauCeti.PresentationComplex.cellOneEquiv`) and one `2`-cell for each relator
+(`TauCeti.PresentationComplex.cellTwoEquiv`). -/
+def cellularClassifyingSpaceCellEquiv {n : ℕ} (hn : n ≤ 2) :
+    RelCWComplex.cell (univ : Set (cellularClassifyingSpace R)) n ≃
+      RelCWComplex.cell (univ : Set (PresentationComplex R)) n :=
+  have := isEmpty_killHomotopyGroupsRelativeCWComplex_attachCells_ι 2
+    (TopCat.of (PresentationComplex R)) (PresentationComplex.basepoint R) hn
+  (killHomotopyGroupsCWComplexCellEquiv 2 _ _ _ n).trans (Equiv.sumEmpty _ _)
+
+/-- The characteristic map of a cell of dimension at most `2` of the presentation complex, as a
+cell of the cellular classifying space, is its characteristic map in the presentation complex
+followed by the inclusion. -/
+@[simp]
+theorem coe_map_cellularClassifyingSpaceCellEquiv_symm {n : ℕ} (hn : n ≤ 2)
+    (i : RelCWComplex.cell (univ : Set (PresentationComplex R)) n) :
+    ⇑(map (C := (univ : Set (cellularClassifyingSpace R))) n
+        ((cellularClassifyingSpaceCellEquiv R hn).symm i)) =
+      killHomotopyGroupsIncl 2 (TopCat.of (PresentationComplex R))
+        (PresentationComplex.basepoint R) ∘ map n i :=
+  coe_map_killHomotopyGroupsCWComplexCellEquiv_symm_inl ..
+
 /-- The cellular classifying space has a single `0`-cell, that of the presentation complex: the
 tower attaches no cells of dimension `0`. -/
 instance : Unique (RelCWComplex.cell (univ : Set (cellularClassifyingSpace R)) 0) :=
-  have := isEmpty_killHomotopyGroupsRelativeCWComplex_attachCells_ι 2
-    (TopCat.of (PresentationComplex R)) (PresentationComplex.basepoint R) (Nat.zero_le 2)
-  ((killHomotopyGroupsCWComplexCellEquiv 2 _ _ _ 0).trans (Equiv.sumEmpty _ _)).unique
+  (cellularClassifyingSpaceCellEquiv R (Nat.zero_le 2)).unique
 
 /-- The `0`-cell of the cellular classifying space is its base point. -/
 @[simp]

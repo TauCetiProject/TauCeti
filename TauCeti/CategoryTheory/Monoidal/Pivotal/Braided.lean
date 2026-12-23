@@ -9,11 +9,16 @@ public import TauCeti.CategoryTheory.Monoidal.Pivotal.Spherical
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Braided
 
 /-!
-# Pivotal traces of double braidings
+# Pivotal traces and partial traces of double braidings
 
 The trace of a double braiding is invariant under isomorphisms in both arguments.
 With the tensor unit it gives the left dimension. In a spherical category, taking
 both right duals reverses the arguments without changing the trace.
+
+Taking the left partial trace of the double braiding `(β_ X Y).hom ≫ (β_ Y X).hom` over `X` yields
+an endomorphism of `Y` that is natural in `Y`, invariant under isomorphism in `X`, the identity on
+`Y` when `X = 𝟙_ C`, multiplicative on tensor products `X₁ ⊗ X₂`, and additive on binary
+biproducts `X₁ ⊞ X₂`.
 
 ## References
 
@@ -73,5 +78,61 @@ theorem leftTrace_braiding_comp_braiding_rightDual [SphericalCategory C] (X Y : 
       ← ExactPairing.comp_rightMate, Category.id_comp, Category.comp_id]
   rw [← h₁, h₂, ← trace_eq_leftTrace, ← trace_eq_leftTrace, ← trace_rightAdjointMate f]
   exact trace_conj (rightDualIso p q).symm (fᘁ)
+
+section PartialTrace
+
+/-- The left partial trace of the double braiding over `X` is natural in the untraced object `Y`. -/
+@[reassoc]
+theorem leftPartialTrace_braiding_comp_braiding_naturality (X : C) {Y Z : C} (f : Y ⟶ Z) :
+    f ≫ leftPartialTrace ((β_ X Z).hom ≫ (β_ Z X).hom) =
+      leftPartialTrace ((β_ X Y).hom ≫ (β_ Y X).hom) ≫ f := by
+  rw [← leftPartialTrace_whiskerLeft_comp, ← leftPartialTrace_comp_whiskerLeft]
+  congr 1
+  rw [braiding_comp_braiding_naturality_right, Category.assoc]
+
+/-- The left partial trace of the double braiding over `X` depends on `X` only up to
+isomorphism. -/
+theorem _root_.CategoryTheory.Iso.leftPartialTrace_braiding_comp_braiding_congr
+    {X X' : C} (eX : X ≅ X') (Y : C) :
+    leftPartialTrace ((β_ X' Y).hom ≫ (β_ Y X').hom) =
+      leftPartialTrace ((β_ X Y).hom ≫ (β_ Y X).hom) := by
+  rw [← whiskerRight_comp_braiding_comp_braiding_comp_whiskerRight Y eX.inv_hom_id,
+    leftPartialTrace_conj_whiskerRight]
+
+/-- The left partial trace of the double braiding with the tensor unit is the identity. -/
+theorem leftPartialTrace_braiding_unit_comp_braiding (Y : C) :
+    leftPartialTrace ((β_ (𝟙_ C) Y).hom ≫ (β_ Y (𝟙_ C)).hom) = 𝟙 Y := by
+  simp [leftPartialTrace_unit, braiding_tensorUnit_left, braiding_tensorUnit_right]
+
+/-- **Multiplicativity of the double-braiding partial trace**: the left partial trace of the
+double braiding over `X₁ ⊗ X₂` is the composite of those over `X₂` and `X₁`. -/
+theorem leftPartialTrace_braiding_tensor_comp_braiding (X₁ X₂ Y : C) :
+    leftPartialTrace ((β_ (X₁ ⊗ X₂) Y).hom ≫ (β_ Y (X₁ ⊗ X₂)).hom) =
+      leftPartialTrace ((β_ X₂ Y).hom ≫ (β_ Y X₂).hom) ≫
+        leftPartialTrace ((β_ X₁ Y).hom ≫ (β_ Y X₁).hom) := by
+  rw [leftPartialTrace_tensorObj]
+  have hhex : (α_ X₁ X₂ Y).inv ≫ ((β_ (X₁ ⊗ X₂) Y).hom ≫ (β_ Y (X₁ ⊗ X₂)).hom) ≫
+        (α_ X₁ X₂ Y).hom =
+      X₁ ◁ (β_ X₂ Y).hom ≫
+        ((α_ X₁ Y X₂).inv ≫ ((β_ X₁ Y).hom ≫ (β_ Y X₁).hom) ▷ X₂ ≫ (α_ X₁ Y X₂).hom) ≫
+          X₁ ◁ (β_ Y X₂).hom := by
+    rw [braiding_tensor_left_hom, braiding_tensor_right_hom]
+    simp [comp_whiskerRight]
+  rw [hhex, leftPartialTrace_whiskerLeft_comp, leftPartialTrace_comp_whiskerLeft,
+    leftPartialTrace_whiskerRight, braiding_naturality_left,
+    ← Category.assoc, leftPartialTrace_comp_whiskerLeft]
+
+/-- The left partial trace of the double braiding is additive over binary biproducts in the traced
+factor. -/
+theorem leftPartialTrace_braiding_biprod_comp_braiding [Preadditive C] [MonoidalPreadditive C]
+    (X₁ X₂ Y : C) [Limits.HasBinaryBiproduct X₁ X₂] :
+    leftPartialTrace ((β_ (X₁ ⊞ X₂) Y).hom ≫ (β_ Y (X₁ ⊞ X₂)).hom) =
+      leftPartialTrace ((β_ X₁ Y).hom ≫ (β_ Y X₁).hom) +
+        leftPartialTrace ((β_ X₂ Y).hom ≫ (β_ Y X₂).hom) := by
+  rw [leftPartialTrace_biprod,
+    whiskerRight_comp_braiding_comp_braiding_comp_whiskerRight Y Limits.biprod.inl_fst,
+    whiskerRight_comp_braiding_comp_braiding_comp_whiskerRight Y Limits.biprod.inr_snd]
+
+end PartialTrace
 
 end TauCeti

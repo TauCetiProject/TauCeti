@@ -68,6 +68,8 @@ the coordinate `u` makes the form negative.
   through `M`.
 * `Matrix.star_dotProduct_conjTranspose_mul_mul_mulVec`: the sesquilinear form of `Aᴴ * M * B`
   pulls back to `M` along `A` and `B`.
+* `Matrix.star_dotProduct_submatrix_mulVec`: the form of a principal submatrix along an injection
+  is the form on the extensions by zero.
 * `Matrix.star_dotProduct_eq_sum_of_smul_conjTranspose_mul_diagonal_mul_eq_one`: if
   `c • (Aᴴ * diagonal m * A) = 1` (a scaled tight frame), the standard form is the weighted sum of
   the row-wise forms.
@@ -90,6 +92,7 @@ the coordinate `u` makes the form negative.
   self-adjoint unit `ρ`, `⟨u, v⟩ - ⟨u', v'⟩ = ρ (⟨D₁, v⟩ + ⟨u', D₂⟩)`.
 * `Matrix.bijective_of_isometry`: a self-map of `n → R` preserving the sesquilinear form of an
   invertible matrix is bijective.
+* `Matrix.isUnit_of_anisotropic`: a matrix with no nonzero isotropic vector is invertible.
 * `Matrix.apply_last_eq_of_dotProduct_eq_zero`: if `w ⬝ᵥ v = 0` and the last coordinate of `w` is
   a unit, then the last coordinate of `v` is determined by its other coordinates.
 * `Module.Dual.apply_prod_eq_dotProduct_add_mul`: a linear functional on `(ι → R) × R` is
@@ -189,6 +192,20 @@ theorem Matrix.star_dotProduct_conjTranspose_mul_mul_mulVec {k₁ k₂ l₁ l₂
     (A : Matrix k₁ l₁ α) (M : Matrix k₁ k₂ α) (B : Matrix k₂ l₂ α) (x : l₁ → α) (y : l₂ → α) :
     star x ⬝ᵥ (Aᴴ * M * B) *ᵥ y = star (A *ᵥ x) ⬝ᵥ M *ᵥ (B *ᵥ y) := by
   rw [← mulVec_mulVec, ← mulVec_mulVec, star_mulVec, dotProduct_mulVec]
+
+/-- The form of a principal submatrix `M.submatrix e e`, along an injective `e`, is the form of `M`
+on the extensions by zero: `star v ⬝ᵥ M.submatrix e e *ᵥ v = star v' ⬝ᵥ M *ᵥ v'` for
+`v' = Function.extend e v 0`. -/
+theorem Matrix.star_dotProduct_submatrix_mulVec {p q α : Type*} [Fintype p] [Fintype q]
+    [Semiring α] [StarRing α] {e : q → p} (he : Function.Injective e) (M : Matrix p p α)
+    (v : q → α) :
+    star v ⬝ᵥ M.submatrix e e *ᵥ v =
+      star (Function.extend e v 0) ⬝ᵥ M *ᵥ Function.extend e v 0 := by
+  classical
+  have h := conjTranspose_submatrix_id_mul_mul_submatrix_id (1 : Matrix p p α) M e
+  rw [conjTranspose_one, Matrix.one_mul, Matrix.mul_one] at h
+  rw [← one_mulVec (Function.extend e v 0), mulVec_extend_zero he,
+    ← star_dotProduct_conjTranspose_mul_mul_mulVec, h]
 
 /-- **The weighted frame identity.** If `c • (Aᴴ * diagonal m * A) = 1`, so that the rows of `A`
 form a scaled tight frame with weights `m`, then
@@ -306,6 +323,15 @@ theorem Matrix.bijective_of_isometry {n R : Type*} [Fintype n] [DecidableEq n] [
   exact Function.bijective_iff_has_inverse.mpr ⟨M⁻¹.mulVec,
     fun v ↦ by rw [hT, mulVec_mulVec, nonsing_inv_mul _ hdetM.1, one_mulVec],
     fun ζ ↦ by rw [hT, mulVec_mulVec, mul_nonsing_inv _ hdetM.1, one_mulVec]⟩
+
+/-- **An anisotropic form is nondegenerate**: a square matrix `J` over a field with involution such
+that `x* J x = 0` only for `x = 0` is invertible. -/
+theorem Matrix.isUnit_of_anisotropic {K n : Type*} [Field K] [StarRing K] [Fintype n]
+    [DecidableEq n] {J : Matrix n n K} (hJa : ∀ x : n → K, star x ⬝ᵥ J *ᵥ x = 0 → x = 0) :
+    IsUnit J := by
+  -- `J x = J y` makes `x - y` isotropic.
+  refine Matrix.mulVec_injective_iff_isUnit.1 fun x y hxy ↦ sub_eq_zero.1 (hJa _ ?_)
+  rw [Matrix.mulVec_sub, hxy, sub_self, dotProduct_zero]
 
 /-! ### Linear forms, spans, and orthogonality -/
 

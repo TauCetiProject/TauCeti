@@ -101,7 +101,6 @@ theorem quantileBarycenter_def (w : ι → ℝ≥0) (μ : ι → Measure ℝ) :
 /-- The quantile barycenter is a probability law, whatever the weights and the laws. -/
 instance isProbabilityMeasure_quantileBarycenter (w : ι → ℝ≥0) (μ : ι → Measure ℝ) :
     IsProbabilityMeasure (quantileBarycenter w μ) := by
-  have : IsProbabilityMeasure (volume.restrict (Ioo (0 : ℝ) 1)) := ⟨by simp⟩
   rw [quantileBarycenter_def]
   infer_instance
 

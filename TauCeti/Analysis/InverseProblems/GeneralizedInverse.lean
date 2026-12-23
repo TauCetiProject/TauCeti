@@ -9,7 +9,8 @@ public import Mathlib.Topology.Algebra.Module.LinearPMap
 public import TauCeti.Analysis.InnerProductSpace.LeastSquares.Basic
 public import TauCeti.Analysis.InnerProductSpace.MoorePenrose
 import TauCeti.Analysis.Fredholm.Adjoint
-import TauCeti.Analysis.InnerProductSpace.Projection.Basic
+import TauCeti.Analysis.InnerProductSpace.Projection.LinearMap
+import TauCeti.Analysis.Normed.Module.AddMonoidHom
 import TauCeti.Topology.Algebra.Module.LinearPMap.Basic
 
 /-!
@@ -41,6 +42,8 @@ of `K`: `x` minimizes the residual `‖y - K x‖`.
   `range K + (range K)ᗮ`; and when `Y` is complete this domain is dense.
 * `TauCeti.exists_isLeastSquares_iff_mem_generalizedInverseDomain`: a least-squares solution
   exists exactly for `y ∈ range K + (range K)ᗮ`.
+* `TauCeti.mem_generalizedInverseDomain_iff_starProjection_mem_range`: this holds exactly when
+  the projection of `y` onto the closure of the range belongs to the range.
 * `TauCeti.generalizedInverse_apply_apply_of_mem_orthogonal_ker`,
   `TauCeti.generalizedInverse_apply_of_mem_orthogonal_range`: `K† (K x) = x` for `x ∈ (ker K)ᗮ`,
   and `K† z = 0` for `z ∈ (range K)ᗮ`.
@@ -56,11 +59,16 @@ of `K`: `x` minimizes the residual `‖y - K x‖`.
   whenever `K x` is in the domain of `K†` (always, for complete `X`).
 * `TauCeti.isClosed_generalizedInverse`: `K†` has a closed graph.
 * `TauCeti.continuous_generalizedInverse_iff`: for complete `X` and `Y`, `K†` is continuous on its
-  domain exactly when the range of `K` is closed.
+  domain exactly when the range of `K` is closed; the forward direction,
+  `TauCeti.isClosed_range_of_continuous_generalizedInverse`, needs only complete `X`.
+* `TauCeti.exists_norm_lt_lt_norm_generalizedInverse`: if the range is not closed, arbitrarily
+  small data in the range have arbitrarily large minimal-norm solutions.
 * `TauCeti.generalizedInverseDomain_eq_top`,
   `TauCeti.exists_isMoorePenroseInverse_generalizedInverse`: for complete `Y` (and, for
   boundedness, complete `X`), when the range of `K` is closed, the domain of `K†` is `Y`, and `K†`
   is a bounded operator satisfying the four Penrose conditions `LinearMap.IsMoorePenroseInverse`.
+* `TauCeti.generalizedInverse_apply_eq_moorePenroseInverse_apply`: in finite dimensions the
+  generalized inverse agrees pointwise with `LinearMap.moorePenroseInverse`.
 
 ## References
 
@@ -301,6 +309,21 @@ theorem generalizedInverse_isMinimalNorm (y : (generalizedInverse K).domain) :
 
 /-! ### The Moore–Penrose equations -/
 
+/-- A datum belongs to the generalized inverse domain exactly when its projection onto the
+closure of the range belongs to the range itself. -/
+theorem mem_generalizedInverseDomain_iff_starProjection_mem_range
+    [K.range.topologicalClosure.HasOrthogonalProjection] :
+    y ∈ generalizedInverseDomain K ↔ K.range.topologicalClosure.starProjection y ∈ K.range := by
+  rw [mem_generalizedInverseDomain_iff, LinearMap.mem_range, ContinuousLinearMap.coe_coe]
+  refine exists_congr fun x ↦ ?_
+  rw [← orthogonal_closure]
+  constructor
+  · exact fun hx ↦ (eq_starProjection_of_mem_orthogonal
+      (le_topologicalClosure _ (K.mem_range_self x)) hx).symm
+  · intro hx
+    rw [hx]
+    exact sub_starProjection_mem_orthogonal _
+
 /-- `K K† y` is the orthogonal projection of `y` onto the closure of the range of `K`. -/
 theorem apply_generalizedInverse
     [(LinearMap.range (K : X →ₗ[𝕜] Y)).topologicalClosure.HasOrthogonalProjection]
@@ -361,6 +384,24 @@ theorem generalizedInverseDomain_eq_top [CompleteSpace Y] (hK : IsClosed (Set.ra
   have := hK'.completeSpace_coe
   exact sup_orthogonal_of_hasOrthogonalProjection
 
+/-- **A bounded `K†` forces closed range.** For complete `X`, if the generalized inverse is
+continuous on its domain, then the range of `K` is closed. -/
+theorem isClosed_range_of_continuous_generalizedInverse [CompleteSpace X]
+    (h : Continuous (generalizedInverse K)) : IsClosed (Set.range K) := by
+  -- A bound `‖K† y‖ ≤ C ‖y‖` gives `‖(I - P) x‖ = ‖K† (K x)‖ ≤ C ‖K x‖`, so every `x` lies
+  -- within `C ‖K x‖` of the kernel, and the range of `K` is closed.
+  let B : (generalizedInverse K).domain →L[𝕜] X := ⟨(generalizedInverse K).toFun, h⟩
+  rw [← ContinuousLinearMap.coe_coe, ← LinearMap.coe_range]
+  refine K.isClosed_range_of_forall_exists_mem_ker_norm_sub_le (C := ‖B‖) fun x ↦
+    ⟨x - (LinearMap.ker (K : X →ₗ[𝕜] Y))ᗮ.starProjection x, ?_, ?_⟩
+  · rw [LinearMap.mem_ker, map_sub, ContinuousLinearMap.coe_coe,
+      K.apply_starProjection_orthogonal_ker, sub_self]
+  · have hx : K x ∈ (generalizedInverse K).domain := by
+      rw [domain_generalizedInverse]
+      exact Submodule.mem_sup_left (LinearMap.mem_range_self (K : X →ₗ[𝕜] Y) x)
+    rw [sub_sub_cancel, ← generalizedInverse_apply_apply x hx]
+    exact B.le_opNorm ⟨K x, hx⟩
+
 section Bounded
 
 variable [CompleteSpace X] [CompleteSpace Y]
@@ -370,29 +411,33 @@ variable (K) in
 domain exactly when the range of `K` is closed. -/
 theorem continuous_generalizedInverse_iff :
     Continuous (generalizedInverse K) ↔ IsClosed (Set.range K) := by
-  constructor
-  · intro h
-    -- A bound `‖K† y‖ ≤ C ‖y‖` gives `‖(I - P) x‖ = ‖K† (K x)‖ ≤ C ‖K x‖`, so every `x` lies
-    -- within `C ‖K x‖` of the kernel, and the range of `K` is closed.
-    let B : (generalizedInverse K).domain →L[𝕜] X := ⟨(generalizedInverse K).toFun, h⟩
-    rw [← ContinuousLinearMap.coe_coe, ← LinearMap.coe_range]
-    refine K.isClosed_range_of_forall_exists_mem_ker_norm_sub_le (C := ‖B‖) fun x ↦
-      ⟨x - (LinearMap.ker (K : X →ₗ[𝕜] Y))ᗮ.starProjection x, ?_, ?_⟩
-    · rw [LinearMap.mem_ker, map_sub, ContinuousLinearMap.coe_coe,
-        K.apply_starProjection_orthogonal_ker, sub_self]
-    · have hx : K x ∈ (generalizedInverse K).domain := by
-        rw [domain_generalizedInverse]
-        exact Submodule.mem_sup_left (LinearMap.mem_range_self (K : X →ₗ[𝕜] Y) x)
-      rw [sub_sub_cancel, ← generalizedInverse_apply_apply x hx]
-      exact B.le_opNorm ⟨K x, hx⟩
-  · intro hK
-    -- The domain is all of `Y`, and the graph is closed: the closed graph theorem applies.
-    have hdom : IsClosed ((generalizedInverse K).domain : Set Y) := by
-      rw [domain_generalizedInverse, generalizedInverseDomain_eq_top hK, Submodule.top_coe]
-      exact isClosed_univ
-    have := hdom.completeSpace_coe
-    exact LinearMap.continuous_of_isClosed_graph _
-      isClosed_generalizedInverse.isClosed_graph_toFun
+  refine ⟨isClosed_range_of_continuous_generalizedInverse, fun hK ↦ ?_⟩
+  -- The domain is all of `Y`, and the graph is closed: the closed graph theorem applies.
+  have hdom : IsClosed ((generalizedInverse K).domain : Set Y) := by
+    rw [domain_generalizedInverse, generalizedInverseDomain_eq_top hK, Submodule.top_coe]
+    exact isClosed_univ
+  have := hdom.completeSpace_coe
+  exact LinearMap.continuous_of_isClosed_graph _
+    isClosed_generalizedInverse.isClosed_graph_toFun
+
+/-- If the range is not closed, arbitrarily small data in the range have arbitrarily
+large minimal-norm solutions. -/
+theorem exists_norm_lt_lt_norm_generalizedInverse (hK : ¬ IsClosed (Set.range K))
+    {δ : ℝ} (hδ : 0 < δ) (M : ℝ) :
+    ∃ y : (generalizedInverse K).domain, (y : Y) ∈ K.range ∧ ‖(y : Y)‖ < δ ∧
+      M < ‖generalizedInverse K y‖ := by
+  have hdisc := mt (continuous_generalizedInverse_iff K).mp hK
+  let : NormedSpace ℝ X := NormedSpace.restrictScalars ℝ 𝕜 X
+  obtain ⟨y, hy, hM⟩ := (generalizedInverse K).toFun.toAddMonoidHom
+    |>.exists_norm_lt_lt_norm_of_not_continuous hdisc hδ M
+  -- Discard the orthogonal residual. The remaining datum lies in the range and has smaller
+  -- or equal norm, with the same minimal-norm solution.
+  have hx := (generalizedInverse_apply_mem y).1
+  refine ⟨⟨_, apply_mem_domain_generalizedInverse hx⟩, K.mem_range_self _, ?_, ?_⟩
+  · rw [Subtype.coe_mk, apply_generalizedInverse]
+    exact (norm_starProjection_apply_le _ _).trans_lt hy
+  · rw [generalizedInverse_apply_apply_of_mem_orthogonal_ker hx]
+    exact hM
 
 /-- **The bounded generalized inverse.** For complete `X` and `Y`, when the range of `K` is closed,
 `K†` is a bounded operator on all of `Y` satisfying the four Penrose conditions `K K† K = K`,
@@ -426,5 +471,17 @@ theorem exists_isMoorePenroseInverse_generalizedInverse (hK : IsClosed (Set.rang
   · simpa [hBK] using (LinearMap.ker (K : X →ₗ[𝕜] Y))ᗮ.starProjection_isSymmetric a b
 
 end Bounded
+
+/-- In finite dimensions the generalized inverse agrees pointwise with the Moore–Penrose
+inverse constructed from the singular values. -/
+theorem generalizedInverse_apply_eq_moorePenroseInverse_apply
+    [FiniteDimensional 𝕜 X] [FiniteDimensional 𝕜 Y] (y : (generalizedInverse K).domain) :
+    generalizedInverse K y = K.toLinearMap.moorePenroseInverse y := by
+  have := FiniteDimensional.completeSpace 𝕜 X
+  have := FiniteDimensional.completeSpace 𝕜 Y
+  have hclosed : IsClosed (Set.range K) := K.range.isClosed_of_finiteDimensional
+  obtain ⟨B, hB, hval⟩ := exists_isMoorePenroseInverse_generalizedInverse hclosed
+  rw [← (LinearMap.isMoorePenroseInverse_iff_eq_moorePenroseInverse _).mp hB,
+    ContinuousLinearMap.coe_coe, hval]
 
 end TauCeti

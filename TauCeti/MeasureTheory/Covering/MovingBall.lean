@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Covering.DensityTheorem
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.MeasureTheory.Integral.Average
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
+import TauCeti.MeasureTheory.Measure.LocallyNull
 import TauCeti.MeasureTheory.Measure.OpenPos
 
 /-!
@@ -45,6 +46,8 @@ of radius `r` containing `x` has its centre within `r` of `x`, which is the case
 * `MeasureTheory.Measure.ae_tendsto_average_ball_norm_sub`,
   `MeasureTheory.Measure.ae_tendsto_average_ball`: almost every point is a Lebesgue point of a
   locally integrable function along moving open balls.
+* `MeasureTheory.Measure.ae_tendsto_average_ball_of_locallyIntegrableOn`: almost every point of an
+  open set is a Lebesgue point, along centred open balls, of a function locally integrable there.
 
 ## References
 
@@ -169,5 +172,29 @@ theorem ae_tendsto_average_ball [NormedSpace ℝ F] [CompleteSpace F] (hf : Loca
   -- The centred balls `B(x, r)` are the case `K = 0` of the moving balls.
   exact TauCeti.tendsto_average_ball_of_tendsto_average_norm_sub hr hc (hf x)
     (hx (fun _ => x) id tendsto_id (.of_forall fun _ => by simp))
+
+/-- **Lebesgue differentiation theorem on an open set.** For an additive Haar measure and a
+function `f` locally integrable on an open set `U`, at almost every `x ∈ U` the averages of `f`
+over the balls `B(x, r)` tend to `f x` as `r → 0⁺`. -/
+theorem ae_tendsto_average_ball_of_locallyIntegrableOn [NormedSpace ℝ F] [CompleteSpace F]
+    {U : Set E} (hU : IsOpen U) (hf : LocallyIntegrableOn f U μ) :
+    ∀ᵐ x ∂μ, x ∈ U → Tendsto (fun r => ⨍ y in ball x r, f y ∂μ) (𝓝[>] 0) (𝓝 (f x)) := by
+  refine TauCeti.ae_mem_imp_of_forall_isCompact hU fun K hK hKU => ?_
+  -- Replace `f` by its restriction to a compact neighbourhood `L` of `K` inside `U`.
+  obtain ⟨δ, hδ, hδU⟩ := hK.exists_cthickening_subset_open hU hKU
+  set L := cthickening δ K
+  have hg : Integrable (L.indicator f) μ :=
+    (hf.integrableOn_compact_subset hδU hK.cthickening).integrable_indicator
+      isClosed_cthickening.measurableSet
+  filter_upwards [ae_restrict_of_ae (μ.ae_tendsto_average_ball hg.locallyIntegrable 0),
+    ae_restrict_mem hK.measurableSet] with x hx hxK
+  have h := hx (fun _ => x) id tendsto_id (.of_forall fun _ => by simp)
+  rw [indicator_of_mem (self_subset_cthickening K hxK)] at h
+  refine h.congr' ?_
+  -- The balls of radius less than `δ` about `x ∈ K` lie in `L`.
+  filter_upwards [Ioo_mem_nhdsGT hδ] with r hr
+  refine setAverage_congr_fun measurableSet_ball (.of_forall fun z hz => indicator_of_mem ?_ f)
+  exact closedBall_subset_cthickening hxK δ
+    (closedBall_subset_closedBall hr.2.le (ball_subset_closedBall hz))
 
 end MeasureTheory.Measure

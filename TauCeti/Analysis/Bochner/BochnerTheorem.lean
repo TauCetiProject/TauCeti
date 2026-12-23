@@ -111,7 +111,7 @@ theorem integral_fourierAtom_withDensity_re_fourierInv (F : V → ℂ)
     (hint : Integrable F) (hcont : Continuous F) (v : V) :
     ∫ q, fourierAtom v q ∂(volume.withDensity fun ξ => ENNReal.ofReal (𝓕⁻ F ξ).re) = F v := by
   have hft_int : Integrable (𝓕 F) :=
-    integrable_fourier_of_posSemidef F hpd hint hcont
+    integrable_fourier_of_posSemidef F hpd hcont
   have hre : ∀ ξ, 0 ≤ (𝓕⁻ F ξ).re :=
     fourierInv_re_nonneg_of_posSemidef F hpd hcont
   have hreal : ∀ ξ, 𝓕⁻ F ξ = ((𝓕⁻ F ξ).re : ℂ) :=
@@ -156,8 +156,7 @@ private theorem exists_probabilityMeasure_integral_fourierAtom_eq {G : V → ℂ
   have hν_prob : ∀ n, IsProbabilityMeasure (ν n) := by
     intro n
     have : IsFiniteMeasure (ν n) := isFiniteMeasure_withDensity_ofReal
-      (integrable_fourierInv_of_posSemidef _ (hGn_pd n) (hGn_int n)
-        (hGn_cont n)).re.2
+      (integrable_fourierInv_of_posSemidef _ (hGn_pd n) (hGn_cont n)).re.2
     -- at `v = 0` the Fourier atom is `1` and the regularization keeps `G 0 = 1`, so the
     -- representation reads `μ.real univ = 1`
     have h0 := hν_rep n 0

@@ -69,7 +69,7 @@ theorem exists_boundedContinuousFunction_lipschitzWith_one_eq_dist [PseudoMetric
     (by fun_prop) (dist x y) fun z ↦ ?_, ?_, by simp, by simp [dist_comm y x]⟩
   · rw [Real.norm_of_nonneg (le_min dist_nonneg dist_nonneg)]
     exact min_le_right _ _
-  · simpa using (LipschitzWith.dist_left x).min (LipschitzWith.const (α := X) (dist x y))
+  · simpa using (LipschitzWith.dist_left x).min (LipschitzWith.const (X := X) (dist x y))
 
 /-- **The distance formula.** The extended distance between two points of a metric space is the
 supremum of `edist (f x) (f y)` over the bounded continuous real functions `f` with Lipschitz

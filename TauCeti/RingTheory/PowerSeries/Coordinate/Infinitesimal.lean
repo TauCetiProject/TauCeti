@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Group.Commutator
 public import TauCeti.Algebra.DualNumber.Iterated
 public import TauCeti.RingTheory.PowerSeries.Coordinate.Basic
-public import TauCeti.RingTheory.PowerSeries.Derivation
+public import TauCeti.RingTheory.PowerSeries.Derivation.Basic
 public import TauCeti.RingTheory.PowerSeries.Substitution
 import Mathlib.Tactic.LinearCombination
 import TauCeti.RingTheory.PowerSeries.Derivative

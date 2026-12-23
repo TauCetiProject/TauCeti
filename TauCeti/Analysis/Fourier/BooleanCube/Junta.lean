@@ -20,6 +20,7 @@ hypercontractivity.
 The *influential set* `influentialSet ε k f` consists of the coordinates `i` with
 `ε ^ 2 ≤ 9 ^ k * totalInfluence f ^ 2 * influence i f`. Since the influences add up to the total
 influence, there are at most `9 ^ k * totalInfluence f ^ 3 / ε ^ 2` of them when `ε ≠ 0`.
+Taking square roots gives a threshold for the coordinates outside the influential set.
 
 For `0 ≤ ρ ≤ 1`, the Walsh weight of `f` on the sets of size at most `k` that are not contained in
 a set `J`, multiplied by `ρ ^ (k - 1)`, is at most the sum of the noise stabilities at `ρ` of the
@@ -40,6 +41,8 @@ size at most `k` not contained in `J` plus `totalInfluence f / (k + 1)`.
 
 ## Main results
 
+* `TauCeti.notMem_influentialSet_iff`: for `ε ≥ 0`, a coordinate `i` lies outside the influential
+  set exactly when `3 ^ k * totalInfluence f * Real.sqrt (influence i f) < ε`.
 * `TauCeti.card_influentialSet_mul_sq_le`:
   `#(influentialSet ε k f) * ε ^ 2 ≤ 9 ^ k * totalInfluence f ^ 3`.
 * `TauCeti.pow_mul_sum_sq_walshCoeff_le_sum_noiseStability_cubeDeriv`: for `0 ≤ ρ ≤ 1`, the weight
@@ -79,6 +82,15 @@ noncomputable def influentialSet (ε : ℝ) (k : ℕ) (f : (ι → ZMod 2) → �
 @[simp] lemma mem_influentialSet {ε : ℝ} {k : ℕ} {f : (ι → ZMod 2) → ℝ} {i : ι} :
     i ∈ influentialSet ε k f ↔ ε ^ 2 ≤ 9 ^ k * totalInfluence f ^ 2 * influence i f := by
   simp [influentialSet]
+
+/-- For `ε ≥ 0`, the square-root form of the threshold for a coordinate outside the influential
+set. It requires no division by the total influence. -/
+theorem notMem_influentialSet_iff {ε : ℝ} (hε : 0 ≤ ε) {k : ℕ} {f : (ι → ZMod 2) → ℝ}
+    {i : ι} : i ∉ influentialSet ε k f ↔
+      3 ^ k * totalInfluence f * Real.sqrt (influence i f) < ε := by
+  have hI := totalInfluence_nonneg f
+  rw [mem_influentialSet, not_le, ← sq_lt_sq₀ (by positivity) hε, mul_pow, mul_pow,
+    pow_right_comm, Real.sq_sqrt (influence_nonneg i f), (by norm_num : (3 : ℝ) ^ 2 = 9)]
 
 /-- For `ε ≠ 0` there are at most `9 ^ k * totalInfluence f ^ 3 / ε ^ 2` influential coordinates,
 in the form `#(influentialSet ε k f) * ε ^ 2 ≤ 9 ^ k * totalInfluence f ^ 3`. -/

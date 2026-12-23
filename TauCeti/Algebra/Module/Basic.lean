@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Algebra.Field.Defs
 public import Mathlib.Algebra.Module.Defs
+public import Mathlib.Algebra.Ring.Invertible
 public import Mathlib.Algebra.Regular.SMul
+import Mathlib.Algebra.Group.Action.Basic
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Module
@@ -28,7 +30,8 @@ Reidemeister move.
 When `2` is invertible in the scalars, the midpoint `2⁻¹ • (x + y)` plus and minus the half
 difference `2⁻¹ • (x - y)` recover `x` and `y`
 (`TauCeti.inv_two_smul_add_add_inv_two_smul_sub`, `TauCeti.inv_two_smul_add_sub_inv_two_smul_sub`),
-and the midpoint `2⁻¹ • (x + x)` of `x` and itself is `x` (`TauCeti.inv_two_smul_add_self`).
+and the midpoint `2⁻¹ • (x + x)` of `x` and itself is `x` (`TauCeti.inv_two_smul_add_self`). Every
+additive map commutes with halving (`TauCeti.map_invOf_two_smul`).
 
 Over a field, a vanishing combination `s • a + t • b = 0` with `t ≠ 0` solves for `b` as the
 multiple `-(s / t) • a` of `a` (`TauCeti.eq_neg_div_smul_of_smul_add_smul_eq_zero`).
@@ -79,6 +82,16 @@ theorem smul_add_one_sub_smul_braid_relation {R M : Type*} [CommRing R] [AddComm
     | module
     | linear_combination (norm := module) h • ((1 - q₁) • (a - b))
     | linear_combination (norm := module) h • ((1 - p₁) • (b - c))
+
+/-- Halving commutes with every additive map, whether or not the map is compatible with the scalars:
+half of `f x` is the only element whose double is `f x`. The scalars `R` and `S` on the two sides
+are any semirings in which `2` is invertible. -/
+theorem map_invOf_two_smul {M N F : Type*} [AddCommMonoid M] [AddCommMonoid N] [FunLike F M N]
+    [AddMonoidHomClass F M N] (f : F) (R S : Type*) [Semiring R] [Semiring S] [Module R M]
+    [Module S N] [Invertible (2 : R)] [Invertible (2 : S)] (x : M) :
+    f ((⅟2 : R) • x) = (⅟2 : S) • f x :=
+  (invOf_smul_eq_iff.2 <| by
+    rw [two_smul, ← map_add, ← smul_add, ← two_smul R x, invOf_smul_smul]).symm
 
 section Midpoint
 

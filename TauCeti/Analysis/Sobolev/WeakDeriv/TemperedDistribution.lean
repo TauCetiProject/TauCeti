@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
+public import TauCeti.Analysis.Sobolev.WeakDeriv.Iterated.Basic
 public import TauCeti.Analysis.Distribution.TemperedDistribution.TestFunction
 import TauCeti.Analysis.Distribution.SchwartzSpace.Deriv
+import TauCeti.Analysis.Distribution.TemperedDistribution.Deriv
 
 /-!
 # Weak derivatives and tempered distributions
@@ -25,6 +27,11 @@ the forward implication only requires temperate growth.
 
 A weak derivative bounded almost everywhere gives `L^∞` tempered directional derivatives
 (`TauCeti.HasWeakFDerivOn.exists_ae_eq_apply_and_lineDerivOp_eq`).
+
+The same holds for iterated derivatives along any directions `v : Fin n → E`
+(`TauCeti.hasWeakIteratedLineDerivOn_iff_iteratedLineDerivOp_toTemperedDistribution_eq`): the
+iterated weak derivative of an `Lᵖ` function, when it lies in `L^q`, is its iterated tempered
+derivative, and no intermediate derivative needs to exist.
 
 ## References
 
@@ -105,6 +112,48 @@ theorem HasWeakFDerivOn.exists_ae_eq_apply_and_lineDerivOp_eq {v : E → F} {V :
   · exact HasWeakLineDerivOn.lineDerivOp_toTemperedDistribution_eq
       (((hV.hasWeakLineDerivOn e).congr_ae (ae_restrict_of_ae hv.coeFn_toLp.symm)).congr_ae_deriv
         (ae_restrict_of_ae hVe.coeFn_toLp.symm))
+
+/-- **Iterated weak derivatives are iterated tempered derivatives.** Differentiating an `Lᵖ`
+function as a tempered distribution along the directions `v : Fin n → E` gives its iterated weak
+derivative along `v`, whenever that derivative is represented by an `L^q` function, `q ≥ 1`. No
+intermediate derivative is assumed to exist. -/
+theorem HasWeakIteratedLineDerivOn.iteratedLineDerivOp_toTemperedDistribution_eq {n : ℕ}
+    {u : Lp F p μ} {u' : Lp F q μ} {v : Fin n → E} (h : HasWeakIteratedLineDerivOn μ ⊤ u u' v) :
+    ∂^{v} (Lp.toTemperedDistribution u) = Lp.toTemperedDistribution u' := by
+  have hS := (hasWeakIteratedLineDerivOn_top_iff_schwartzMap Fact.out Fact.out (Lp.memLp u)
+    (Lp.memLp u')).1 (h.comp_perm Fin.revPerm)
+  refine TemperedDistribution.ext_real fun φ _ ↦ ?_
+  rw [Lp.iteratedLineDerivOp_toTemperedDistribution_apply_postcompCLM, hS φ]
+  simp [smul_smul, ← mul_pow, Lp.toTemperedDistribution_apply]
+
+/-- If the iterated tempered derivative of an `Lᵖ` function along `v : Fin n → E` is represented by
+an `L^q` function, possibly with a different exponent, then the latter is its iterated weak
+derivative along `v` on the whole space. -/
+theorem hasWeakIteratedLineDerivOn_of_iteratedLineDerivOp_toTemperedDistribution_eq {n : ℕ}
+    {u : Lp F p μ} {u' : Lp F q μ} {v : Fin n → E}
+    (h : ∂^{v} (Lp.toTemperedDistribution u) = Lp.toTemperedDistribution u') :
+    HasWeakIteratedLineDerivOn μ ⊤ u u' v := by
+  have hvrev : v ∘ Fin.revPerm ∘ Fin.revPerm = v := by ext i; simp
+  rw [← hvrev, ← Function.comp_assoc]
+  refine HasWeakIteratedLineDerivOn.comp_perm ?_ Fin.revPerm
+  refine (hasWeakIteratedLineDerivOn_top_iff_schwartzMap Fact.out Fact.out (Lp.memLp u)
+    (Lp.memLp u')).2 fun φ ↦ ?_
+  have heq := congrArg (fun T : 𝓢'(E, F) ↦ T (φ.postcompCLM Complex.ofRealCLM)) h
+  simp only [Lp.iteratedLineDerivOp_toTemperedDistribution_apply_postcompCLM,
+    Lp.toTemperedDistribution_apply, SchwartzMap.postcompCLM_apply, Complex.ofRealCLM_apply,
+    Complex.coe_smul] at heq
+  rw [← heq, smul_smul, ← mul_pow]
+  simp
+
+/-- For an `Lᵖ` function and an `L^q` candidate derivative, `1 ≤ p, q ≤ ∞`, iterated weak
+differentiation along `v : Fin n → E` on the whole space is exactly iterated differentiation of
+the associated tempered distributions. -/
+theorem hasWeakIteratedLineDerivOn_iff_iteratedLineDerivOp_toTemperedDistribution_eq {n : ℕ}
+    (u : Lp F p μ) (u' : Lp F q μ) (v : Fin n → E) :
+    HasWeakIteratedLineDerivOn μ ⊤ u u' v ↔
+      ∂^{v} (Lp.toTemperedDistribution u) = Lp.toTemperedDistribution u' :=
+  ⟨HasWeakIteratedLineDerivOn.iteratedLineDerivOp_toTemperedDistribution_eq,
+    hasWeakIteratedLineDerivOn_of_iteratedLineDerivOp_toTemperedDistribution_eq⟩
 
 variable [IsLocallyFiniteMeasure μ]
 

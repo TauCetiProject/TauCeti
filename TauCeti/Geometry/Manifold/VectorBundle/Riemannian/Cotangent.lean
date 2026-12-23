@@ -11,7 +11,10 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Euler
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Riesz
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.SpecialFunctions.Sqrt
+import Mathlib.Topology.Order.Compact
+import TauCeti.Analysis.InnerProductSpace.Operator.InnerComponent
 import TauCeti.Geometry.Manifold.VectorBundle.Scalar
+import TauCeti.Topology.VectorBundle.Hom
 
 /-!
 # The norm of covectors on a Riemannian manifold
@@ -37,8 +40,10 @@ which are therefore smooth hypersurfaces of `T*M` when `M` has no boundary.
 * `TauCeti.CotangentBundle.contMDiff_norm_snd_sq`: the squared norm of covectors is as smooth as
   the metric.
 * `TauCeti.CotangentBundle.continuous_norm_snd`: the norm of covectors is continuous on `T*M`.
-* `TauCeti.CotangentBundle.contMDiffAt_norm_snd`: it is as smooth as the metric off the zero
-  section.
+* `Continuous.norm_clm_trivial`: the operator norm of a continuous field of maps from `TM` to a
+  finite-dimensional inner product space `F`, such as a complex-valued one-form, is continuous.
+* `TauCeti.CotangentBundle.contMDiffAt_norm_snd`: the norm of covectors is as smooth as the
+  metric off the zero section.
 * `TauCeti.CotangentBundle.mfderiv_norm_snd_vectorBundleEulerField`: the differential of the norm
   sends the Euler vector field `p ∂_p` to the norm.
 * `TauCeti.CotangentBundle.isRegularPoint_norm_snd` and
@@ -149,6 +154,40 @@ theorem continuous_norm_snd [IsContMDiffRiemannianBundle I 0 E (fun x : M ↦ Ta
   have : IsManifold I (0 + 1) M := by rwa [zero_add]
   exact (contMDiff_norm_snd_sq (I := I) (M := M) (n := 0)).continuous.sqrt.congr fun z ↦
     Real.sqrt_sq (norm_nonneg z.snd)
+
+/-- **The norm of a continuous field of vector-valued covectors is continuous.** On a manifold with
+a continuous Riemannian metric, let `A x : T_{b x} M → F` be a family of linear maps into a
+finite-dimensional real inner product space, continuous as a family in the bundle
+`Hom(TM, M × F)`. Then `x ↦ ‖A x‖` is continuous. For `F = ℂ`, `A` is a continuous complex-valued
+one-form along `b`. -/
+theorem _root_.Continuous.norm_clm_trivial
+    [IsContMDiffRiemannianBundle I 0 E (fun x : M ↦ TangentSpace I x)] {F : Type*}
+    [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] {X : Type*}
+    [TopologicalSpace X] {b : X → M} {A : Π x : X, TangentSpace I (b x) →L[ℝ] Trivial M F (b x)}
+    (hA : Continuous fun x ↦ TotalSpace.mk' (E →L[ℝ] F)
+      (E := fun y : M ↦ TangentSpace I y →L[ℝ] Trivial M F y) (b x) (A x)) :
+    Continuous fun x ↦ ‖A x‖ := by
+  -- The functionals `⟪z, ·⟫` form a continuous section of `Hom(M × F, M × ℝ)` along `b`.
+  have hz : Continuous fun p : X × F ↦ TotalSpace.mk' (F →L[ℝ] ℝ)
+      (E := fun y : M ↦ Trivial M F y →L[ℝ] Trivial M ℝ y) (b p.1) (innerSL ℝ p.2) := by
+    refine continuous_iff_continuousAt.2 fun p ↦ ?_
+    rw [continuousAt_hom_bundle]
+    have hb : Continuous b := (FiberBundle.continuous_proj (E →L[ℝ] F) _).comp hA
+    refine ⟨(hb.comp continuous_fst).continuousAt, ?_⟩
+    simp only [ContinuousLinearMap.inCoordinates, Trivial.fiberBundle_trivializationAt',
+      Trivial.continuousLinearMapAt_trivialization, Trivial.symmL_trivialization,
+      ContinuousLinearMap.id_comp, ContinuousLinearMap.comp_id]
+    exact ((innerSL ℝ (E := F)).continuous.comp continuous_snd).continuousAt
+  -- So the covectors `⟪z, A x ·⟫` depend continuously on `(x, z)`, and so do their norms; `‖A x‖`
+  -- is the supremum of these norms over the compact unit ball of `F`.
+  have hc := Continuous.clm_bundle_comp (b := fun p : X × F ↦ b p.1)
+    (ϕ := fun p : X × F ↦ A p.1) (F₂ := F) (E₂ := Trivial M F) (F₃ := ℝ) (E₃ := Trivial M ℝ) hz
+    (hA.comp continuous_fst)
+  have hg : Continuous (Function.uncurry fun x (z : F) ↦ ‖(innerSL ℝ z).comp (A x)‖) :=
+    continuous_norm_snd.comp
+      (f := fun p : X × F ↦ (⟨b p.1, (innerSL ℝ p.2).comp (A p.1)⟩ : CotangentBundle I M)) hc
+  exact ((isCompact_closedBall (0 : F) 1).continuous_sSup hg).congr fun x ↦
+    ((A x).norm_eq_sSup_norm_innerSL_comp).symm
 
 section Regular
 

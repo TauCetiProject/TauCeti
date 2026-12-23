@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.RingTheory.Derivation.Basic
 public import Mathlib.RingTheory.Adjoin.Basic
 public import Mathlib.RingTheory.Derivation.Basic
 import TauCeti.LinearAlgebra.End.LocallyNilpotent
+import TauCeti.RingTheory.Derivation.Basic
 
 /-!
 # Local nilpotence of a derivation on generators

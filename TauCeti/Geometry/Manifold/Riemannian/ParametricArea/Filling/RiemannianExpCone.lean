@@ -6,14 +6,16 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 module
 
 public import Mathlib.Analysis.Complex.Circle
-public import TauCeti.Geometry.Manifold.Instances.Sphere
+public import TauCeti.Geometry.Manifold.Instances.Sphere.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.ArcLength
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Normal.Basic
-public import TauCeti.Geometry.Manifold.Riemannian.ParametricArea.Filling
+public import TauCeti.Geometry.Manifold.Riemannian.ParametricArea.Filling.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.ParametricArea.Polar
+import Mathlib.Analysis.Normed.Module.Connected
 import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 import TauCeti.Analysis.Normed.Module.Ball.Radial.Cone
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Normal.Distortion
+import TauCeti.Topology.EMetricSpace.Lipschitz.Compact
 
 /-!
 # Parametric area of Riemannian exponential cones over loops
@@ -218,6 +220,8 @@ theorem parametricAreaOn_riemannianExpCone_le_mul_pathELength
 
 end Topological
 
+section Metric
+
 variable [EMetricSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
@@ -237,9 +241,69 @@ theorem lipschitzOnWith_riemannianExpCone {p : M} {R : ℝ≥0} (hR : 0 < R)
   exact hExp.comp (hLog.sphereCone hbound).lipschitzOnWith
     (mapsTo_sphereCone_closedBall (by exact_mod_cast hR) hlog)
 
+end Metric
+
 attribute [local instance] finrank_real_complex_fact'
 
-variable [I.Boundaryless] [IsRiemannianManifold I M]
+section Qualitative
+
+variable [PseudoEMetricSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+  [IsRiemannianManifold I M]
+
+/-- A loop in the image of a normal domain admits its exponential cone as a Lipschitz
+filling when its logarithmic boundary map is Lipschitz. -/
+theorem isLipschitzFilling_riemannianExpCone_of_lipschitzWith_riemannianLog_comp {p : M}
+    {U : Set (TangentSpace I p)} (hn : IsNormalDomain I M p U) {γ : Circle → M}
+    {L : ℝ≥0} (hL : LipschitzWith L (riemannianLog I M p U ∘ γ))
+    (hγU : ∀ z, γ z ∈ riemannianExp I M p '' U) :
+    IsLipschitzFilling γ (riemannianExpCone I p U γ) := by
+  let : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
+    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞) (V :=
+      fun x : M ↦ TangentSpace I x)
+  let logLoop : sphere (0 : ℂ) 1 → TangentSpace I p := riemannianLog I M p U ∘ γ
+  obtain ⟨R, hR⟩ := isCompact_univ.exists_bound_of_continuousOn hL.continuous.continuousOn
+  let ρ : ℝ≥0 := ⟨max R 0, le_max_right _ _⟩
+  let c := sphereCone logLoop
+  have hc : LipschitzWith (ρ + 2 * L) c :=
+    hL.sphereCone fun z ↦ (hR z (mem_univ z)).trans (le_max_left _ _)
+  have hcball : MapsTo c (closedBall 0 1) U :=
+    mapsTo_sphereCone_closedBall_of_starConvex hn.zero_mem hn.starConvex
+      fun z ↦ riemannianLog_mem (hγU z)
+  have hlocal : LocallyLipschitzOn (c '' closedBall 0 1) (riemannianExp I M p) := by
+    rintro v ⟨z, hz, rfl⟩
+    have hv := (hn.isLocalDiffeomorphOn ⟨c z, hcball hz⟩).contMDiffAt
+    obtain ⟨r, hr, K, hK⟩ :=
+      IsRiemannianManifold.exists_lipschitzOnWith_of_contMDiffAt (hv.of_le (by simp))
+    exact ⟨K, ball (c z) r, mem_nhdsWithin_of_mem_nhds (ball_mem_nhds _ hr), hK⟩
+  obtain ⟨K, hK⟩ := hlocal.exists_lipschitzOnWith_of_compact_isPreconnected
+    (isCompact_closedBall _ _ |>.image hc.continuous)
+    ((isPreconnected_closedBall (x := (0 : ℂ)) (r := 1)).image c hc.continuous.continuousOn)
+  have hcone := hK.comp hc.lipschitzOnWith (mapsTo_image c (closedBall 0 1))
+  exact ⟨⟨K * (ρ + 2 * L), hcone⟩, riemannianExpCone_coe hγU⟩
+
+/-- A `C¹` loop in the image of a normal domain admits its exponential cone as a Lipschitz
+filling. The exponential is Lipschitz on the compact image of the logarithmic cone. -/
+theorem isLipschitzFilling_riemannianExpCone {p : M} {U : Set (TangentSpace I p)}
+    (hn : IsNormalDomain I M p U) {γ : Circle → M} (hγ : ContMDiff (𝓡 1) I 1 γ)
+    (hγU : ∀ z, γ z ∈ riemannianExp I M p '' U) :
+    IsLipschitzFilling γ (riemannianExpCone I p U γ) := by
+  let : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
+    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞) (V :=
+      fun x : M ↦ TangentSpace I x)
+  have hl : ContMDiff (𝓡 1) 𝓘(ℝ, TangentSpace I p) 1 (riemannianLog I M p U ∘ γ) := fun z ↦
+    ((hn.contMDiffOn_riemannianLog.contMDiffAt (hn.isOpen_image.mem_nhds (hγU z))).of_le
+      (by simp)).comp z (hγ z)
+  obtain ⟨L, hL⟩ := hl.exists_lipschitzWith_of_sphere
+  exact isLipschitzFilling_riemannianExpCone_of_lipschitzWith_riemannianLog_comp hn hL hγU
+
+end Qualitative
+
+variable [EMetricSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+  [I.Boundaryless] [IsRiemannianManifold I M]
 
 /-- Every point has a neighborhood on which first-order smooth loops admit exact-boundary
 Lipschitz disks with area bounded by a common coefficient times loop length. -/
@@ -256,15 +320,7 @@ theorem exists_isOpen_isLipschitzFilling_parametricAreaOn_le (p : M) :
   have hU : IsOpen U := hn.isOpen_image
   have hp : p ∈ U := ⟨0, mem_ball_self hR, riemannianExp_zero p⟩
   refine ⟨U, hU, hp, 8 * ρ, fun γ hγ hγU ↦ ?_⟩
-  let l := riemannianLog I M p (ball 0 R) ∘ γ
-  have hl : ContMDiff (𝓡 1) 𝓘(ℝ, TangentSpace I p) 1 l := fun z ↦
-    ((hn.contMDiffOn_riemannianLog.contMDiffAt (hU.mem_nhds (hγU z))).of_le (by simp)).comp z
-      (hγ z)
-  obtain ⟨L, hL⟩ := hl.exists_lipschitzWith_of_sphere
-  have hE : LipschitzOnWith 2 (riemannianExp I M p) (ball 0 R) :=
-    hn.lipschitzOnWith_riemannianExp_of_norm_mfderiv_le (fun v hv w ↦ (hExp v hv w).2)
-  refine ⟨riemannianExpCone I p (ball 0 R) γ,
-    ⟨⟨_, lipschitzOnWith_riemannianExpCone (R := ρ) hR hγU hE hL⟩, riemannianExpCone_coe hγU⟩, ?_⟩
+  refine ⟨riemannianExpCone I p (ball 0 R) γ, isLipschitzFilling_riemannianExpCone hn hγ hγU, ?_⟩
   have h := parametricAreaOn_riemannianExpCone_le_mul_pathELength hR hn hγ hγU
     (A := 2) (B := 2) (by norm_num) (by norm_num)
     (fun v hv w ↦ (hExp v hv w).2) (fun q hq w ↦ (hLog q hq w).2)

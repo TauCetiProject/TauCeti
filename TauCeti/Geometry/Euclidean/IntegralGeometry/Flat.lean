@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Euclidean.IntegralGeometry.Grassmannian
 public import TauCeti.Geometry.Euclidean.IntegralGeometry.Motion
+import Mathlib.Analysis.Matrix.MeasurableSpace
 import TauCeti.Analysis.InnerProductSpace.PiL2
 import TauCeti.Data.Fintype.Fin
+import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable
 
 /-!
 # The invariant measure on affine flats
@@ -30,6 +33,13 @@ it preserves the flat measure. Every affine isometry of `ℝ^d` is a rigid motio
 volume of the unit ball of `ℝ^{d-k}`. For `k ≥ d` there are no coordinates `i ≥ k`, every flat
 is the whole space, and this value is `ω_0 = 1`.
 
+The direction of the flat `ϑ (L_k + y)` is the rotated coordinate subspace `ϑ L_k`
+(`TauCeti.rotateSubspace`), so two flats that are translates of each other have the same rotated
+coordinate subspace. For fixed `ϑ`, `y` and `ϑ'`, the offsets `y'` for which `ϑ (L_k + y)` and
+`ϑ' (L_k + y')` meet lie in an affine subspace whose direction is an image of `ϑ L_k`, of dimension
+at most `k`; for `2k < d` this is less than the dimension `d - k` of the offsets, so these offsets
+form a Lebesgue null set. These facts give the general position of Poisson flat processes.
+
 ## Main definitions
 
 * `TauCeti.standardFlat`: the coordinate flat `L_k + y`.
@@ -48,6 +58,13 @@ is the whole space, and this value is `ω_0 = 1`.
   unit ball have flat measure `ω_{d-k}`.
 * `TauCeti.flatMeasure_spec`: every affine isometry acts on the parameters by a measure-preserving
   map, and the flats meeting the closed unit ball have flat measure `ω_{d-k}`.
+* `TauCeti.sub_mem_rotateSubspace_coordSubspace_iff`: the direction of `ϑ (L_k + y)` is `ϑ L_k`.
+* `TauCeti.rotateSubspace_coordSubspace_eq_of_image_add_affineFlat`: flats that are translates of
+  each other have the same direction.
+* `TauCeti.measurableSet_setOf_affineFlat_inter_nonempty`: the pairs of parameters whose flats meet
+  form a measurable set.
+* `TauCeti.volume_setOf_affineFlat_inter_nonempty`: for `2k < d`, the offsets of the flats with a
+  given rotation that meet a fixed flat form a Lebesgue null set.
 
 ## References
 
@@ -61,7 +78,7 @@ public section
 
 noncomputable section
 
-open MeasureTheory Metric Set Function
+open MeasureTheory Metric Module Set Function
 open Matrix.UnitaryGroup (toLinearIsometryEquiv)
 
 namespace TauCeti
@@ -255,5 +272,119 @@ theorem flatMeasure_spec (d k : ℕ) :
   ⟨fun f ↦ ⟨_, measurePreserving_flatMeasure_motion _ (f 0),
     fun p ↦ (f.image_affineFlat p.1 p.2).symm⟩,
     flatMeasure_setOf_affineFlat_inter_closedBall_nonempty d k⟩
+
+/-! ### Directions and intersections of flats -/
+
+/-- Every affine flat is nonempty. -/
+theorem affineFlat_nonempty (g : Matrix.orthogonalGroup (Fin d) ℝ)
+    (y : {i : Fin d // k ≤ i.val} → ℝ) : (affineFlat k g y).Nonempty := by
+  refine ⟨toLinearIsometryEquiv g (WithLp.toLp 2 fun i ↦ if h : k ≤ i.val then y ⟨i, h⟩ else 0),
+    ?_⟩
+  rw [mem_affineFlat, LinearIsometryEquiv.symm_apply_apply]
+  intro i
+  simp [i.property]
+
+/-- The direction of the affine flat `ϑ (L_k + y)` is the rotated coordinate subspace `ϑ L_k`:
+for a point `x` of the flat, `x'` lies on the flat exactly when `x' - x` lies in `ϑ L_k`. -/
+theorem sub_mem_rotateSubspace_coordSubspace_iff {g : Matrix.orthogonalGroup (Fin d) ℝ}
+    {y : {i : Fin d // k ≤ i.val} → ℝ} {x x' : EuclideanSpace ℝ (Fin d)}
+    (hx : x ∈ affineFlat k g y) :
+    x' - x ∈ (rotateSubspace g (coordSubspace d k)).toSubmodule ↔ x' ∈ affineFlat k g y := by
+  rw [mem_affineFlat] at hx
+  simp only [mem_rotateSubspace_iff, mem_coordSubspace_iff, mem_affineFlat, map_sub,
+    PiLp.sub_apply]
+  refine ⟨fun h i ↦ ?_, fun h i hi ↦ ?_⟩
+  · rw [← hx i, ← sub_eq_zero]
+    exact h i i.property
+  · rw [h ⟨i, hi⟩, hx ⟨i, hi⟩, sub_self]
+
+/-- Two affine flats that are translates of each other have the same direction: if
+`ϑ (L_k + y) + x = ϑ' (L_k + y')`, then `ϑ L_k = ϑ' L_k`. -/
+theorem rotateSubspace_coordSubspace_eq_of_image_add_affineFlat
+    {g g' : Matrix.orthogonalGroup (Fin d) ℝ} {y y' : {i : Fin d // k ≤ i.val} → ℝ}
+    {x : EuclideanSpace ℝ (Fin d)} (h : (· + x) '' affineFlat k g y = affineFlat k g' y') :
+    rotateSubspace g (coordSubspace d k) = rotateSubspace g' (coordSubspace d k) := by
+  obtain ⟨z, hz⟩ := affineFlat_nonempty (k := k) g y
+  rw [image_add_right] at h
+  -- A point `w` lies on the first flat exactly when `w + x` lies on the second.
+  have hmem (w : EuclideanSpace ℝ (Fin d)) : w ∈ affineFlat k g y ↔ w + x ∈ affineFlat k g' y' := by
+    rw [← h, mem_preimage, add_neg_cancel_right]
+  have hzx := (hmem z).1 hz
+  ext v
+  calc v ∈ (rotateSubspace g (coordSubspace d k)).toSubmodule
+      ↔ z + v ∈ affineFlat k g y := by
+        rw [← sub_mem_rotateSubspace_coordSubspace_iff hz, add_sub_cancel_left]
+    _ ↔ z + v + x ∈ affineFlat k g' y' := hmem _
+    _ ↔ v ∈ (rotateSubspace g' (coordSubspace d k)).toSubmodule := by
+        rw [← sub_mem_rotateSubspace_coordSubspace_iff hzx, add_right_comm, add_sub_cancel_left]
+
+/-- The pairs of parameters whose affine `k`-flats meet form a measurable set. -/
+theorem measurableSet_setOf_affineFlat_inter_nonempty :
+    MeasurableSet {p : (Matrix.orthogonalGroup (Fin d) ℝ × ({i : Fin d // k ≤ i.val} → ℝ)) ×
+      (Matrix.orthogonalGroup (Fin d) ℝ × ({i : Fin d // k ≤ i.val} → ℝ)) |
+        (affineFlat k p.1.1 p.1.2 ∩ affineFlat k p.2.1 p.2.2).Nonempty} := by
+  -- `P` is the parameter space of the flats.
+  let P := Matrix.orthogonalGroup (Fin d) ℝ × ({i : Fin d // k ≤ i.val} → ℝ)
+  -- Membership `x ∈ ϑ (L_k + y)` is a closed condition on `(ϑ, y, x)`.
+  have hclosed : IsClosed {q : P × EuclideanSpace ℝ (Fin d) | q.2 ∈ affineFlat k q.1.1 q.1.2} := by
+    have h : Continuous fun q : P × EuclideanSpace ℝ (Fin d) ↦
+        (toLinearIsometryEquiv q.1.1).symm q.2 := by
+      simpa using ((Matrix.UnitaryGroup.continuous_toLinearIsometryEquiv_symm (ι := Fin d)
+        (𝕜 := ℝ)).comp continuous_fst.fst).clm_apply continuous_snd
+    simp only [mem_affineFlat, ofPred_forall]
+    exact isClosed_iInter fun i ↦ isClosed_eq ((PiLp.continuous_apply 2 _ i.val).comp h)
+      ((continuous_apply i).comp continuous_fst.snd)
+  have hset : {p : P × P | (affineFlat k p.1.1 p.1.2 ∩ affineFlat k p.2.1 p.2.2).Nonempty} =
+      ⋃ n : ℕ, Prod.fst '' {q : (P × P) × closedBall (0 : EuclideanSpace ℝ (Fin d)) n |
+        (q.2 : EuclideanSpace ℝ (Fin d)) ∈ affineFlat k q.1.1.1 q.1.1.2 ∧
+          (q.2 : EuclideanSpace ℝ (Fin d)) ∈ affineFlat k q.1.2.1 q.1.2.2} := by
+    ext p
+    refine ⟨fun ⟨x, hx⟩ ↦ ?_, fun hp ↦ ?_⟩
+    · obtain ⟨n, hn⟩ := exists_nat_ge ‖x‖
+      exact mem_iUnion.2 ⟨n, (p, ⟨x, mem_closedBall_zero_iff.2 hn⟩), hx, rfl⟩
+    · obtain ⟨n, q, hq, rfl⟩ := mem_iUnion.1 hp
+      exact ⟨q.2, hq⟩
+  rw [hset]
+  refine MeasurableSet.iUnion fun n ↦ IsClosed.measurableSet ?_
+  have : CompactSpace (closedBall (0 : EuclideanSpace ℝ (Fin d)) n) :=
+    isCompact_iff_compactSpace.mp (isCompact_closedBall _ _)
+  have hval : Continuous fun q : (P × P) × closedBall (0 : EuclideanSpace ℝ (Fin d)) n ↦
+      (q.2 : EuclideanSpace ℝ (Fin d)) := continuous_subtypeVal.comp continuous_snd
+  exact isClosedMap_fst_of_compactSpace _ ((hclosed.preimage (continuous_fst.fst.prodMk hval)).inter
+    (hclosed.preimage (continuous_fst.snd.prodMk hval)))
+
+/-- For `2k < d`, the affine `k`-flats `ϑ' (L_k + y')` that meet a fixed affine `k`-flat
+`ϑ (L_k + y)` have offsets `y'` of Lebesgue measure zero, whatever the rotation `ϑ'`. -/
+theorem volume_setOf_affineFlat_inter_nonempty (hk : 2 * k < d)
+    (g g' : Matrix.orthogonalGroup (Fin d) ℝ) (y : {i : Fin d // k ≤ i.val} → ℝ) :
+    volume {y' : {i : Fin d // k ≤ i.val} → ℝ |
+      (affineFlat k g y ∩ affineFlat k g' y').Nonempty} = 0 := by
+  rcases eq_empty_or_nonempty {y' : {i : Fin d // k ≤ i.val} → ℝ |
+      (affineFlat k g y ∩ affineFlat k g' y').Nonempty} with hS | ⟨y₀, x₀, hx₀, hx₀'⟩
+  · rw [hS, measure_empty]
+  -- The offset `y'` of a flat through a point `x` of `ϑ (L_k + y)` is the image of `x` under
+  -- `Φ`, and two such points differ by a vector of `ϑ L_k`, a space of dimension `k`.
+  let Φ : EuclideanSpace ℝ (Fin d) →ₗ[ℝ] ({i : Fin d // k ≤ i.val} → ℝ) :=
+    (LinearMap.pi fun i ↦ EuclideanSpace.projₗ (i : Fin d)) ∘ₗ
+      ((toLinearIsometryEquiv g').symm.toLinearEquiv : EuclideanSpace ℝ (Fin d) →ₗ[ℝ] _)
+  let U := (rotateSubspace g (coordSubspace d k)).toSubmodule.map Φ
+  have hU : U ≠ ⊤ := by
+    intro hU
+    have h : finrank ℝ U ≤ _ :=
+      Submodule.finrank_map_le Φ (rotateSubspace g (coordSubspace d k)).toSubmodule
+    rw [hU] at h
+    simp [finrank_rotateSubspace, finrank_coordSubspace, Fintype.card_subtype,
+      Fin.card_filter_le_val] at h
+    omega
+  have hsub : {y' : {i : Fin d // k ≤ i.val} → ℝ |
+      (affineFlat k g y ∩ affineFlat k g' y').Nonempty} ⊆ (· + -y₀) ⁻¹' U := by
+    rintro y' ⟨x, hx, hx'⟩
+    refine ⟨x - x₀, (sub_mem_rotateSubspace_coordSubspace_iff hx₀).2 hx, ?_⟩
+    ext i
+    rw [mem_affineFlat] at hx' hx₀'
+    simp [Φ, hx', hx₀', sub_eq_add_neg]
+  refine measure_mono_null hsub ?_
+  rw [measure_preimage_add_right]
+  exact Measure.addHaar_submodule _ _ hU
 
 end TauCeti

@@ -142,6 +142,12 @@ theorem add_two_lt_strichartzExponent_iff (hα : 0 < α) (hE : 0 < finrank ℝ E
   rw [strichartzExponent_def, lt_div_iff₀ (by positivity),
     mul_comm (4 : ℝ), mul_lt_mul_iff_right₀ (by positivity)]
 
+/-- `q ≥ α + 2` exactly when `dα ≤ 4`, the `L²`-subcritical and critical powers. -/
+theorem add_two_le_strichartzExponent_iff (hα : 0 < α) (hE : 0 < finrank ℝ E) :
+    α + 2 ≤ strichartzExponent E α ↔ finrank ℝ E * α ≤ 4 := by
+  rw [strichartzExponent_def, le_div_iff₀ (by positivity),
+    mul_comm (4 : ℝ), mul_le_mul_iff_right₀ (by positivity)]
+
 /-- At the `L²`-critical power `dα = 4` the two exponents agree: `q = α + 2`. -/
 theorem strichartzExponent_eq_add_two (h : finrank ℝ E * α = 4) :
     strichartzExponent E α = α + 2 := by

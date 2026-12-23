@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Azumaya.Defs
 public import Mathlib.RingTheory.TensorProduct.Maps
 public import Mathlib.Algebra.Algebra.Tower
 public import Mathlib.LinearAlgebra.Contraction
@@ -140,6 +141,33 @@ theorem moduleSMulCommClass :
   refine ⟨fun a b m ↦ ?_⟩
   simp only [smul_moduleLeft, smul_moduleRight, ← mul_smul, tmul_mul_tmul,
     mul_one, one_mul]
+
+variable {M} in
+/-- The actions of `a ⊗ 1` and `1 ⊗ b` commute. -/
+theorem tmul_one_smul_one_tmul_smul_comm (a : A) (b : B) (m : M) :
+    (a ⊗ₜ[k] (1 : B)) • ((1 : A) ⊗ₜ[k] b) • m = ((1 : A) ⊗ₜ[k] b) • (a ⊗ₜ[k] (1 : B)) • m := by
+  simp only [← mul_smul, tmul_mul_tmul, mul_one, one_mul]
+
+/-- The action `(a ⊗ b) • m = a • b • m` of `A ⊗[k] B` on a module with commuting actions of `A` and
+`B` extends the action of the ground ring. -/
+theorem isScalarTower_module (M : Type*) [AddCommMonoid M] [Module k M] [Module A M] [Module B M]
+    [IsScalarTower k A M] [IsScalarTower k B M] [SMulCommClass A B M] :
+    letI : Module (A ⊗[k] B) M := TensorProduct.Algebra.module
+    IsScalarTower k (A ⊗[k] B) M := by
+  let _ : Module (A ⊗[k] B) M := TensorProduct.Algebra.module
+  refine ⟨fun c e m ↦ ?_⟩
+  induction e using TensorProduct.inductionOn with
+  | tmul a b =>
+    rw [TensorProduct.smul_tmul', TensorProduct.Algebra.smul_def, TensorProduct.Algebra.smul_def,
+      smul_assoc]
+  | add e f he hf => rw [smul_add, add_smul, he, hf, add_smul, smul_add]
+
+/-- The action `(a ⊗ op b) • x = a * x * b` of the enveloping algebra on `A` extends the action of
+the ground ring. -/
+theorem isScalarTower_enveloping_self :
+    let := instModuleTensorProductMop (R := k) (A := A)
+    IsScalarTower k (A ⊗[k] Aᵐᵒᵖ) A :=
+  isScalarTower_module A
 
 section ScalarTower
 

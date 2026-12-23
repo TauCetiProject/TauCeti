@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GroupTheory.Perm.Coxeter
+public import Mathlib.Data.Finsupp.Weight
+public import TauCeti.GroupTheory.Perm.Parabolic
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Symmetrizable
 
 import TauCeti.Data.Fin.Basic
+import TauCeti.Logic.Equiv.Fin.Rotate
 
 /-!
 # Degrees of coloured crossing words
@@ -24,7 +26,9 @@ inversion gives the same degree with source and target interchanged. These formu
 determine the crossing contributions to the degrees of polynomial–crossing basis elements.
 Reversing a word with its target colours preserves the degree for symmetric local degrees,
 and the ascending and descending Coxeter cycles have explicit sums over the strands they cross.
-No coefficient ring or polynomial parameters enter these degrees.
+A shuffle has only inversions between its two source blocks; its degree is the sum over
+exactly those cross-block pairs it reverses. No coefficient ring or polynomial parameters
+enter these degrees.
 
 ## References
 
@@ -192,6 +196,18 @@ theorem crossingDegree_comm (i j : I) : A.crossingDegree i j = A.crossingDegree 
 theorem crossingDegree_self (i : I) : A.crossingDegree i i = -2 * A.symmetrizer i := by
   simp [crossingDegree, SymmetrizableDatum.symmetrizedMatrix_apply, mul_comm]
 
+/-- The content-weighted crossing degree is minus the symmetrized Cartan pairing. -/
+theorem weight_crossingDegree (β : I →₀ ℕ) (c : I) :
+    Finsupp.weight (fun j => A.crossingDegree j c) β =
+      -(A.symmetrizer c : ℤ) * β.sum (fun j m => A.cartan c j * m) := by
+  classical
+  simp only [Finsupp.weight_apply, Finsupp.sum, Finset.mul_sum]
+  apply Finset.sum_congr rfl
+  intro j _
+  rw [A.crossingDegree_comm j c, A.crossingDegree_eq_neg_symmetrizer_mul_cartan]
+  simp only [nsmul_eq_mul]
+  ring
+
 /-- The degree of a reduced permutation crossing on a source colour sequence: sum the
 local degrees at the pairs of source positions reversed by the permutation. -/
 def permutationDegree (w : Equiv.Perm (Fin n)) (i : Fin n → I) : ℤ :=
@@ -266,6 +282,17 @@ theorem wordDegree_cons (r : Fin (n - 1)) (ω : List (Fin (n - 1))) (i : Fin n �
       A.crossingDegree (i (((permCoxeterSystem n).wordProd ω)⁻¹ (strand r)))
         (i (((permCoxeterSystem n).wordProd ω)⁻¹ (strandSucc r))) + A.wordDegree ω i := (rfl)
 
+/-- Prepending a crossing changes the word degree by minus the corresponding
+symmetrized Cartan entry, after transporting colours through the suffix. -/
+theorem wordDegree_cons_eq_sub_symmetrizer_mul_cartan
+    (r : Fin (n - 1)) (ω : List (Fin (n - 1))) (c : Fin n → I) :
+    A.wordDegree (r :: ω) c = A.wordDegree ω c -
+      (A.symmetrizer (c (((permCoxeterSystem n).wordProd ω)⁻¹ (strand r))) : ℤ) *
+        A.cartan (c (((permCoxeterSystem n).wordProd ω)⁻¹ (strand r)))
+          (c (((permCoxeterSystem n).wordProd ω)⁻¹ (strandSucc r))) := by
+  rw [wordDegree_cons, crossingDegree_eq_neg_symmetrizer_mul_cartan]
+  ring
+
 /-- Concatenating diagrams adds their degrees, using the target colours of the right
 diagram as the source colours of the left diagram. This holds for all words. -/
 theorem wordDegree_append (ω τ : List (Fin (n - 1))) (i : Fin n → I) :
@@ -327,5 +354,27 @@ theorem permutationDegree_const (w : Equiv.Perm (Fin n)) (i : I) :
       -2 * A.symmetrizer i * (permCoxeterSystem n).length w := by
   simp [permutationDegree, permCoxeterSystem_length_eq_card_inversion,
     inversions_univ, mul_comm]
+
+/-- A shuffle crosses only strands from different blocks. Its degree is the sum of the
+local degrees for precisely those pairs whose order it reverses, with colours taken at
+the source positions. This includes empty blocks. -/
+theorem permutationDegree_of_isMinimalCosetRep_blockParabolicSet {n m : ℕ}
+    {w : Equiv.Perm (Fin (n + m))}
+    (hw : (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) w)
+    (i : Fin (n + m) → I) :
+    A.permutationDegree w i =
+      ∑ a : Fin n, ∑ b : Fin m,
+        if w (Fin.natAdd n b) < w (Fin.castAdd m a) then
+          A.crossingDegree (i (Fin.castAdd m a)) (i (Fin.natAdd n b)) else 0 := by
+  classical
+  obtain ⟨hleft, hright⟩ := isMinimalCosetRep_blockParabolicSet_iff.mp hw
+  have he : (finSumFinEquiv.trans (finCongr (show n + m = n + m from rfl))).symm.trans
+      (finSumFinEquiv.trans w) = w := by
+    ext x
+    simp
+  have hsum := sum_univ_inversions_shuffle rfl (finSumFinEquiv.trans w) hleft hright
+    (fun x y => A.crossingDegree (i (w.symm x)) (i (w.symm y)))
+  rw [he] at hsum
+  simpa [permutationDegree_def] using hsum
 
 end TauCeti.SymmetrizableDatum

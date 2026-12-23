@@ -46,6 +46,10 @@ variable (φ : MorseBottChart E f x) (hc : 0 < c)
 
 /-- A Morse–Bott chart for `f` is a Morse–Bott chart for `c • f`, for a constant `c > 0`: the
 chart and the weights are those of `φ`, and the coordinates are `√c` times those of `φ`. -/
+-- The body is exposed and reducible: the types of the orientations and frames of the rescaled
+-- chart depend on its weights, which must reduce to those of `φ`, also during rewriting, for the
+-- rescaling lemmas of `TauCeti.Geometry.Manifold.Morse.Boundary.Smul` to be stated and used.
+@[expose, reducible]
 def smul : MorseBottChart E (c • f) x where
   toChart := φ.toChart
   mem_maximalAtlas := φ.mem_maximalAtlas
@@ -63,18 +67,18 @@ def smul : MorseBottChart E (c • f) x where
 
 /-- The rescaled Morse–Bott chart has the same chart. -/
 @[simp]
-theorem smul_toChart : (φ.smul hc).toChart = φ.toChart := by
-  rw [smul]
+theorem smul_toChart : (φ.smul hc).toChart = φ.toChart :=
+  rfl
 
 /-- The rescaled Morse–Bott chart has the coordinates of `φ` multiplied by `√c`. -/
-@[simp]
-theorem smul_coord_apply (z : E) : (φ.smul hc).coord z = √c • φ.coord z := by
-  simp [smul]
+-- Not `@[simp]`: `simp` unfolds the reducible rescaled chart and reaches the right-hand side.
+theorem smul_coord_apply (z : E) : (φ.smul hc).coord z = √c • φ.coord z :=
+  rfl
 
 /-- The rescaled Morse–Bott chart has the same weights. -/
 @[simp]
-theorem smul_weight : (φ.smul hc).weight = φ.weight := by
-  rw [smul]
+theorem smul_weight : (φ.smul hc).weight = φ.weight :=
+  rfl
 
 variable [IsManifold 𝓘(ℝ, E) ∞ M] {X : (y : M) → TangentSpace 𝓘(ℝ, E) y}
 

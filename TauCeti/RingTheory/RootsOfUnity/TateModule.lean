@@ -78,6 +78,9 @@ divides the coordinates in `ℤ̂` by `u`.
   module whose components are all primitive.
 * `TauCeti.PrimeToPTateModule.proj_surjective`: over such a domain, every root of unity of order
   prime to `p` is the component of a point of the Tate module.
+* `TauCeti.PrimeToPTateModule.topologicalClosure_zpowers_eq_top_iff`: over such a domain, a point
+  topologically generates the Tate module if and only if its components are all primitive
+  (`TauCeti.PrimeToPTateModule.isPrimitiveRoot_proj_of_topologicalClosure_zpowers_eq_top`).
 * `TauCeti.PrimeToPTateModule.proj_map`, `TauCeti.PrimeToPTateModule.coe_proj_smul`: `map` and
   the action are computed componentwise.
 * `TauCeti.PrimeToPTateModule.ratChar_ofAdd_eq_zpow`: the character of `(ζ_n)_n` sends `q` to
@@ -458,6 +461,40 @@ theorem proj_surjective
     exact y.property
   exact ⟨ζ ^ k, Subtype.ext (by simp [hk])⟩
 
+/-- Over a domain with all prime-to-`p` roots of unity, a point of the prime-to-`p` Tate module
+that topologically generates it has a primitive `m`-th root of unity as its level-`m` component. -/
+theorem isPrimitiveRoot_proj_of_topologicalClosure_zpowers_eq_top
+    (hR : ∀ m : {m : ℕ // m ≠ 0 ∧ m.Coprime p}, ∃ ζ : R, IsPrimitiveRoot ζ m)
+    {ζ : PrimeToPTateModule p R} (hζ : (Subgroup.zpowers ζ).topologicalClosure = ⊤)
+    (m : {m : ℕ // m ≠ 0 ∧ m.Coprime p}) :
+    IsPrimitiveRoot (proj m ζ : Rˣ) m := by
+  have : NeZero (m : ℕ) := ⟨m.property.1⟩
+  have : HasEnoughRootsOfUnity R m := ⟨hR m, rootsOfUnity.isCyclic R m⟩
+  -- the preimage of `⟨proj m ζ⟩` is a closed subgroup containing `ζ`, hence everything
+  set S := (Subgroup.zpowers (proj m ζ)).comap (proj m)
+  have hS : IsClosed (S : Set (PrimeToPTateModule p R)) :=
+    isOpen_compl_iff.mp (isLocallyConstant_proj m
+      ((Subgroup.zpowers (proj m ζ) : Set (rootsOfUnity (m : ℕ) R))ᶜ))
+  have hle : (Subgroup.zpowers ζ).topologicalClosure ≤ S :=
+    Subgroup.topologicalClosure_minimal _
+      ((Subgroup.zpowers_le).mpr (Subgroup.mem_zpowers _)) hS
+  have htop : Subgroup.zpowers (proj m ζ) = ⊤ := by
+    refine eq_top_iff.mpr fun y _ ↦ ?_
+    obtain ⟨x, rfl⟩ := proj_surjective hR m y
+    exact hle (hζ ▸ Subgroup.mem_top x)
+  rw [IsPrimitiveRoot.coe_submonoidClass_iff, IsPrimitiveRoot.iff_orderOf, ← Nat.card_zpowers,
+    htop, Subgroup.card_top, HasEnoughRootsOfUnity.natCard_rootsOfUnity]
+
+/-- Over a domain with all prime-to-`p` roots of unity, a point of the prime-to-`p` Tate module
+topologically generates it if and only if each of its level-`m` components is a primitive `m`-th
+root of unity. -/
+theorem topologicalClosure_zpowers_eq_top_iff
+    (hR : ∀ m : {m : ℕ // m ≠ 0 ∧ m.Coprime p}, ∃ ζ : R, IsPrimitiveRoot ζ m)
+    {ζ : PrimeToPTateModule p R} :
+    (Subgroup.zpowers ζ).topologicalClosure = ⊤ ↔
+      ∀ m : {m : ℕ // m ≠ 0 ∧ m.Coprime p}, IsPrimitiveRoot (proj m ζ : Rˣ) m :=
+  ⟨isPrimitiveRoot_proj_of_topologicalClosure_zpowers_eq_top hR, topologicalClosure_zpowers_eq_top⟩
+
 end Primitive
 
 /-! ### Functoriality and the action of automorphisms -/
@@ -616,7 +653,7 @@ character sends `1 / n` to the component `ζ_n`. -/
 theorem ratChar_injective : Function.Injective (ratChar E) := by
   refine (injective_iff_map_eq_one _).2 fun x hx ↦ ext fun n ↦ Subtype.ext ?_
   have h := ratChar_ofAdd_intCast_div x n 1
-  rw [hx, MonoidHom.one_apply, zpow_one] at h
+  rw [hx, one_apply, zpow_one] at h
   rw [← h, map_one, OneMemClass.coe_one]
 
 /-- If every component `ζ_n` of `ζ` is a primitive `n`-th root of unity, then the character

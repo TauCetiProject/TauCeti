@@ -175,6 +175,16 @@ theorem transvectionUnit_mulVec (hij : i ≠ j) (c : A) (v : n → A) :
   ext k
   rcases eq_or_ne k i with rfl | hk <;> simp [*]
 
+/-- A transvection acts on row vectors by the elementary column operation adding the `i`-th
+coordinate times `c` to the `j`-th one. -/
+theorem vecMul_transvectionUnit (hij : i ≠ j) (c : A) (v : n → A) :
+    v ᵥ* (transvectionUnit hij c : Matrix n n A) = Function.update v j (v j + v i * c) := by
+  rw [coe_transvectionUnit_eq_one_add_single, vecMul_add, vecMul_one]
+  ext k
+  rcases eq_or_ne k j with rfl | hk
+  · simp [vecMul, dotProduct, single_apply]
+  · simp [vecMul, dotProduct, hk, hk.symm]
+
 /-- The transvection of parameter zero is the identity. -/
 @[simp]
 theorem transvectionUnit_zero (hij : i ≠ j) : transvectionUnit hij (0 : A) = 1 :=

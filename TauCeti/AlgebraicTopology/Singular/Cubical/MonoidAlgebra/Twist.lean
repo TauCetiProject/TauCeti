@@ -255,7 +255,7 @@ theorem cubicalChainTwist_mul {ψ : G →* R} (hχ : ∀ ⦃x y : G⦄, Joined x
     (hψ : ∀ ⦃x y : G⦄, Joined x y → ψ x = ψ y) :
     (cubicalChainTwist R χ hχ).comp (cubicalChainTwist R ψ hψ) =
       cubicalChainTwist R (χ * ψ) fun x y h ↦ by
-        rw [MonoidHom.mul_apply, MonoidHom.mul_apply, hχ h, hψ h] :=
+        rw [mul_apply, mul_apply, hχ h, hψ h] :=
   cubicalChain_dgAlgHom_ext fun n y ↦ by
     rw [DGAlgHom.comp_apply, cubicalChainTwist_lof, cubicalChainTwist_lof, cubicalChainTwist_lof,
       ← LinearMap.comp_apply (twist χ n), twist_comp]

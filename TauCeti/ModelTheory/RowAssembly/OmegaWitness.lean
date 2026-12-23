@@ -14,9 +14,10 @@ import Mathlib.SetTheory.Cardinal.Continuum
 /-!
 # A countable structure of internal Scott rank `ω` whose `ω`-class has continuum-many models
 
-This file constructs the prefix row assembly `PrefixModel` in `lang (List ℕ) Language.empty` with
-pure-set fibers (`Lc = Language.empty`) and its Cantor-indexed family of non-isomorphic companions
-`CompanionModel z` (`z : ℕ → Bool`), proving:
+This file constructs the prefix row assembly `PrefixModel` in `lang (Label ℕ) Language.empty`, whose
+fiber labels are the nonempty finite words over `ℕ`, with pure-set fibers (`Lc = Language.empty`),
+and its Cantor-indexed family of non-isomorphic companions `CompanionModel z` (`z : ℕ → Bool`),
+proving:
 
 * `selfStabilizationOrdinal_prefixModel` and `internalScottRank_prefixModel`:
   `selfStabilizationOrdinal PrefixModel = ω` and `internalScottRank PrefixModel = ω`;
@@ -32,23 +33,24 @@ pure-set fibers (`Lc = Language.empty`) and its Cantor-indexed family of non-iso
   between `PrefixModel` / `CompanionModel z` and their configurations `prefixModelCode` /
   `companionModelCode z` on `ℕ`;
 * `not_isIsolatingRank_internalScottRank`: the internal Scott rank on
-  `RelationalConfiguration (lang (List ℕ) Language.empty) ℕ` is not an isolating rank;
+  `RelationalConfiguration (lang (Label ℕ) Language.empty) ℕ` is not an isolating rank;
 * `IsIsolatingRank.omega0_lt_prefixModelCode`,
   `bfEquivSetoid_omega0_prefixModelCode_companionModelCode`, and
   `mk_quotient_comap_isoSetoid_bfClass_omega0_prefixModelCode`: every isolating rank strictly
-  exceeds `ω` at `prefixModelCode`, whose `ω`-level back-and-forth class splits into `𝔠`
+  exceeds `ω` throughout the `ω`-level class of `prefixModelCode`
+  (`IsIsolatingRank.omega0_lt_of_bfEquivSetoid_prefixModelCode`), which splits into `𝔠`
   isomorphism classes.
 
 ## Construction
 
 An admissible row is a nondecreasing word `p : List ℕ` satisfying `p[i] ≤ i` at every index
-`i < p.length`. In `PrefixModel`, built as a row assembly with fiber label type `List ℕ` over
-admissible rows with pure-set fibers, the fiber at `(p, τ)` (`τ : List ℕ`) is the finite pure set
-`Fin (τ.getLastD 0 + 1)` when `τ` is a prefix of `p` (in particular, `Fin 1` uniformly at
-`τ = []`), and the infinite pure set `ℕ` otherwise. Because every admissible word `l : List ℕ`
-satisfies `l.getLastD 0 ≤ l.length - 1`, any row `p` of length `L` is pinned among rows of
-`PrefixModel` at back-and-forth depth `L + 2`, bounding every finite tuple's orbit rank below `ω`;
-conversely, extending `List.range (k + 1)` by `[k]` shows no finite level stabilizes all rows.
+`i < p.length`. In `PrefixModel`, built as a row assembly with fiber label type `Label ℕ` over
+admissible rows with pure-set fibers, the fiber at `(p, τ)` (`τ : Label ℕ`, a nonempty word) is the
+finite pure set `Fin (τ.getLastD 0 + 1)` when `τ` is a prefix of `p`, and the infinite pure set `ℕ`
+otherwise. Because every admissible word `l : List ℕ` satisfies `l.getLastD 0 ≤ l.length - 1`, any
+row `p` of length `L` is pinned among rows of `PrefixModel` at back-and-forth depth `L + 2`,
+bounding every finite tuple's orbit rank below `ω`; conversely, extending `List.range (k + 1)` by
+`[k]` shows no finite level stabilizes all rows.
 
 Each `z : ℕ → Bool` defines a nondecreasing path `π_z` (`π_z (2 * n) = n`,
 `π_z (2 * n + 1) = n + (z n).toNat`) and adds one infinite-path row whose finite fibers sit along
@@ -78,7 +80,7 @@ open FirstOrder FirstOrder.Language Fin Cardinal Ordinal
 
 /-! ### Pure-set fibers controlled by a Boolean flag -/
 
-/-- Pure-set fiber attached to label `τ : List ℕ` according to a Boolean flag `b`: when `b = true`
+/-- Pure-set fiber attached to a word `τ : List ℕ` according to a Boolean flag `b`: when `b = true`
 it is the finite set `Fin (τ.getLastD 0 + 1)`, and when `b = false` it is `ℕ`. -/
 private def FiberType : Bool → List ℕ → Type
   | true, τ => Fin (τ.getLastD 0 + 1)
@@ -164,18 +166,18 @@ private instance instInfiniteRow : Infinite Row :=
   Infinite.of_injective (fun m : ℕ => (⟨List.range m, isAdmissible_range m⟩ : Row)) fun a b h => by
     simpa using congrArg (fun r : Row => r.val.length) h
 
-/-- Component pure-set fibers of `PrefixModel`: finite of size `τ.getLastD 0 + 1` when
-`τ <+: p.1`, and `ℕ` otherwise. -/
-private abbrev BaseFiber (p : Row) (τ : List ℕ) : Type :=
-  FiberType (decide (τ <+: p.val)) τ
+/-- Component pure-set fibers of `PrefixModel`: finite of size `τ.val.getLastD 0 + 1` when
+`τ.val <+: p.val`, and `ℕ` otherwise. -/
+private abbrev BaseFiber (p : Row) (τ : Label ℕ) : Type :=
+  FiberType (decide (τ.val <+: p.val)) τ.val
 
-/-- The prefix row assembly with label type `List ℕ` and pure-set fibers, having internal Scott
+/-- The prefix row assembly with label type `Label ℕ` and pure-set fibers, having internal Scott
 rank `ω`. -/
 def PrefixModel : Type := Carrier Row BaseFiber
 
 @[no_expose] noncomputable instance instStructurePrefixModel :
-    (lang (List ℕ) Language.empty).Structure PrefixModel :=
-  inferInstanceAs ((lang (List ℕ) Language.empty).Structure (Carrier Row BaseFiber))
+    (lang (Label ℕ) Language.empty).Structure PrefixModel :=
+  inferInstanceAs ((lang (Label ℕ) Language.empty).Structure (Carrier Row BaseFiber))
 
 instance instCountablePrefixModel : Countable PrefixModel :=
   inferInstanceAs (Countable (Carrier Row BaseFiber))
@@ -184,7 +186,7 @@ instance instInfinitePrefixModel : Infinite PrefixModel :=
   inferInstanceAs (Infinite (Carrier Row BaseFiber))
 
 private noncomputable def prefixModelEquivCarrier :
-    PrefixModel ≃[lang (List ℕ) Language.empty] Carrier Row BaseFiber where
+    PrefixModel ≃[lang (Label ℕ) Language.empty] Carrier Row BaseFiber where
   toEquiv := Equiv.refl _
   map_fun' := isEmptyElim
   map_rel' _ _ := Iff.rfl
@@ -195,14 +197,14 @@ private noncomputable def prefixModelEquivCarrier :
 back-and-forth equivalence at finite depth `p₁.1.length + 2`. -/
 private theorem row_eq_of_bfEquiv {N : ℕ} {a b : Fin N → Carrier Row BaseFiber} {i₀ : Fin N}
     {p₁ p₂ : Row} (ha₀ : a i₀ = .row p₁) (hb₀ : b i₀ = .row p₂)
-    (h : BFEquiv (L := lang (List ℕ) Language.empty) ((p₁.val.length + 2 : ℕ) : Ordinal.{0}) N a b)
+    (h : BFEquiv (L := lang (Label ℕ) Language.empty) ((p₁.val.length + 2 : ℕ) : Ordinal.{0}) N a b)
         :
     p₁ = p₂ := by
   have hpref : p₁.val <+: p₂.val := by
     by_contra hnp
     have hne : p₁.val ≠ [] := fun he => hnp (he ▸ List.nil_prefix)
     have hf := (bfEquiv_fiberType_iff _ _ p₁.val (p₁.val.length + 2)).mp
-      (bfEquiv_fiber_elim0_of_eq_row h ha₀ hb₀ p₁.val)
+      (bfEquiv_fiber_elim0_of_eq_row h ha₀ hb₀ ⟨p₁.val, hne⟩)
     have hle := getLastD_le_pred_length p₁.property
     have hpos : 0 < p₁.val.length := List.length_pos_iff.mpr hne
     rcases hf with hdec | hge
@@ -213,8 +215,9 @@ private theorem row_eq_of_bfEquiv {N : ℕ} {a b : Fin N → Carrier Row BaseFib
     have hlt' : p₁.val.length < p₂.val.length := Nat.lt_of_not_ge hlt
     let l := p₂.val.take (p₁.val.length + 1)
     have hllen : l.length = p₁.val.length + 1 := by simp [l]; omega
+    have hl : l ≠ [] := List.ne_nil_of_length_pos (by omega)
     have hf := (bfEquiv_fiberType_iff _ _ l (p₁.val.length + 2)).mp
-      (bfEquiv_fiber_elim0_of_eq_row h ha₀ hb₀ l)
+      (bfEquiv_fiber_elim0_of_eq_row h ha₀ hb₀ ⟨l, hl⟩)
     have hnp₁ : ¬ (l <+: p₁.val) := fun hp => by
       have := hp.length_le
       omega
@@ -227,7 +230,7 @@ private theorem row_eq_of_bfEquiv {N : ℕ} {a b : Fin N → Carrier Row BaseFib
   exact Subtype.ext (hpref.eq_of_length_le hlen)
 
 private theorem internalScottRank_prefixModel_le :
-    internalScottRank (L := lang (List ℕ) Language.empty) (Carrier Row BaseFiber) ≤
+    internalScottRank (L := lang (Label ℕ) Language.empty) (Carrier Row BaseFiber) ≤
       Ordinal.omega0 := by
   rw [internalScottRank_le_iff]
   intro n a
@@ -236,7 +239,7 @@ private theorem internalScottRank_prefixModel_le :
   refine (orbitRank_le a ?_).trans_lt (Ordinal.natCast_lt_omega0 K)
   rw [mem_orbitStable_iff]
   intro b hab β
-  have hab' : BFEquiv (L := lang (List ℕ) Language.empty)
+  have hab' : BFEquiv (L := lang (Label ℕ) Language.empty)
       (((r + 2 : ℕ) : Ordinal.{0}) + n) n a b := by
     simpa [K, Nat.cast_add] using hab
   have happ := bfEquiv_append_ownerRow hab'
@@ -273,7 +276,7 @@ private theorem isAdmissible_range_snoc (k : ℕ) :
     split_ifs <;> omega
 
 private theorem omega0_le_selfStabilizationOrdinal_prefixModel :
-    Ordinal.omega0 ≤ selfStabilizationOrdinal (L := lang (List ℕ) Language.empty)
+    Ordinal.omega0 ≤ selfStabilizationOrdinal (L := lang (Label ℕ) Language.empty)
       (Carrier Row BaseFiber) := by
   refine Ordinal.omega0_le.mpr fun k => ?_
   let p₁ : Row := ⟨List.range (k + 1), isAdmissible_range (k + 1)⟩
@@ -282,13 +285,13 @@ private theorem omega0_le_selfStabilizationOrdinal_prefixModel :
     have := congrArg (fun r : Row => r.val.length) h
     simp [p₁, p₂] at this
   let σ : Row ≃ Row := Equiv.swap p₁ p₂
-  have hfib : ∀ (r : Row) (τ : List ℕ), BFEquiv (L := Language.empty) ((k + 1 : ℕ) : Ordinal.{0})
+  have hfib : ∀ (r : Row) (τ : Label ℕ), BFEquiv (L := Language.empty) ((k + 1 : ℕ) : Ordinal.{0})
       0 (Fin.elim0 : Fin 0 → BaseFiber r τ) (Fin.elim0 : Fin 0 → BaseFiber (σ r) τ) := by
     intro r τ
-    by_cases hτ : τ = p₂.val
-    · have hlast : τ.getLastD 0 = k := by simp [hτ, p₂]
-      exact (bfEquiv_fiberType_iff _ _ τ (k + 1)).mpr (Or.inr (by omega))
-    · have hd : decide (τ <+: p₁.val) = decide (τ <+: p₂.val) := by
+    by_cases hτ : τ.val = p₂.val
+    · have hlast : τ.val.getLastD 0 = k := by simp [hτ, p₂]
+      exact (bfEquiv_fiberType_iff _ _ τ.val (k + 1)).mpr (Or.inr (by omega))
+    · have hd : decide (τ.val <+: p₁.val) = decide (τ.val <+: p₂.val) := by
         simp [p₁, p₂, List.prefix_concat_iff, hτ]
       by_cases hr₁ : r = p₁
       · subst hr₁
@@ -303,15 +306,15 @@ private theorem omega0_le_selfStabilizationOrdinal_prefixModel :
         · rw [Equiv.swap_apply_of_ne_of_ne hr₁ hr₂]
   let a : Fin 1 → Carrier Row BaseFiber := fun _ => .row p₁
   let b : Fin 1 → Carrier Row BaseFiber := fun _ => .row p₂
-  have hab : BFEquiv (L := lang (List ℕ) Language.empty) ((k + 1 : ℕ) : Ordinal.{0}) 1 a b := by
+  have hab : BFEquiv (L := lang (Label ℕ) Language.empty) ((k + 1 : ℕ) : Ordinal.{0}) 1 a b := by
     simpa [a, b, σ, Equiv.swap_apply_left] using
       bfEquiv_row_of_bfEquiv_elim0 σ ((k + 1 : ℕ) : Ordinal.{0}) (fun _ : Fin 1 => p₁) hfib
-  have hnot : ((k + 1 : ℕ) : Ordinal.{0}) ∉ orbitStable (L := lang (List ℕ) Language.empty) a := by
+  have hnot : ((k + 1 : ℕ) : Ordinal.{0}) ∉ orbitStable (L := lang (Label ℕ) Language.empty) a := by
     rw [mem_orbitStable_iff]
     intro hst
     exact hpne (row_eq_of_bfEquiv (i₀ := 0) rfl rfl
       (hst b hab ((p₁.val.length + 2 : ℕ) : Ordinal.{0})))
-  have hlt : ((k + 1 : ℕ) : Ordinal.{0}) < orbitRank (L := lang (List ℕ) Language.empty) a := by
+  have hlt : ((k + 1 : ℕ) : Ordinal.{0}) < orbitRank (L := lang (Label ℕ) Language.empty) a := by
     rwa [← not_le, orbitRank_le_iff]
   exact ((Nat.cast_le.mpr (Nat.le_succ k)).trans hlt.le).trans
     (orbitRank_le_selfStabilizationOrdinal a)
@@ -319,7 +322,7 @@ private theorem omega0_le_selfStabilizationOrdinal_prefixModel :
 /-- The simultaneous internal stabilization ordinal of `PrefixModel` is `ω`. -/
 @[simp]
 theorem selfStabilizationOrdinal_prefixModel :
-    selfStabilizationOrdinal (L := lang (List ℕ) Language.empty) PrefixModel = Ordinal.omega0 :=
+    selfStabilizationOrdinal (L := lang (Label ℕ) Language.empty) PrefixModel = Ordinal.omega0 :=
   prefixModelEquivCarrier.selfStabilizationOrdinal_eq.trans <|
     le_antisymm
       (selfStabilizationOrdinal_le_internalScottRank.trans internalScottRank_prefixModel_le)
@@ -328,7 +331,7 @@ theorem selfStabilizationOrdinal_prefixModel :
 /-- `PrefixModel` has internal Scott rank `ω`. -/
 @[simp]
 theorem internalScottRank_prefixModel :
-    internalScottRank (L := lang (List ℕ) Language.empty) PrefixModel = Ordinal.omega0 :=
+    internalScottRank (L := lang (Label ℕ) Language.empty) PrefixModel = Ordinal.omega0 :=
   prefixModelEquivCarrier.internalScottRank_eq.trans <|
     le_antisymm internalScottRank_prefixModel_le
       (omega0_le_selfStabilizationOrdinal_prefixModel.trans
@@ -387,15 +390,15 @@ private theorem prefix_pathPrefix_iff (z : ℕ → Bool) (l : List ℕ) (k : ℕ
 
 /-- Component pure-set fibers of `CompanionModel z`: `BaseFiber p` on `some p`, and finite along
 the prefixes of `pathOf z` on the extra path row `none`. -/
-private abbrev CompanionFiber (z : ℕ → Bool) : Option Row → List ℕ → Type
+private abbrev CompanionFiber (z : ℕ → Bool) : Option Row → Label ℕ → Type
   | some p, τ => BaseFiber p τ
-  | none, τ => FiberType (decide (τ = (pathPrefix z τ.length).val)) τ
+  | none, τ => FiberType (decide (τ.val = (pathPrefix z τ.val.length).val)) τ.val
 
-private instance instStructureCompanionFiber (z : ℕ → Bool) (r : Option Row) (τ : List ℕ) :
+private instance instStructureCompanionFiber (z : ℕ → Bool) (r : Option Row) (τ : Label ℕ) :
     Language.empty.Structure (CompanionFiber z r τ) := by
   cases r <;> infer_instance
 
-private instance instCountableCompanionFiber (z : ℕ → Bool) (r : Option Row) (τ : List ℕ) :
+private instance instCountableCompanionFiber (z : ℕ → Bool) (r : Option Row) (τ : Label ℕ) :
     Countable (CompanionFiber z r τ) := by
   cases r <;> infer_instance
 
@@ -403,9 +406,9 @@ private instance instCountableCompanionFiber (z : ℕ → Bool) (r : Option Row)
 def CompanionModel (z : ℕ → Bool) : Type := Carrier (Option Row) (CompanionFiber z)
 
 @[no_expose] noncomputable instance instStructureCompanionModel (z : ℕ → Bool) :
-    (lang (List ℕ) Language.empty).Structure (CompanionModel z) :=
+    (lang (Label ℕ) Language.empty).Structure (CompanionModel z) :=
   inferInstanceAs
-    ((lang (List ℕ) Language.empty).Structure (Carrier (Option Row) (CompanionFiber z)))
+    ((lang (Label ℕ) Language.empty).Structure (Carrier (Option Row) (CompanionFiber z)))
 
 instance instCountableCompanionModel (z : ℕ → Bool) : Countable (CompanionModel z) :=
   inferInstanceAs (Countable (Carrier (Option Row) (CompanionFiber z)))
@@ -414,7 +417,7 @@ instance instInfiniteCompanionModel (z : ℕ → Bool) : Infinite (CompanionMode
   inferInstanceAs (Infinite (Carrier (Option Row) (CompanionFiber z)))
 
 private noncomputable def companionModelEquivCarrier (z : ℕ → Bool) :
-    CompanionModel z ≃[lang (List ℕ) Language.empty] Carrier (Option Row) (CompanionFiber z) where
+    CompanionModel z ≃[lang (Label ℕ) Language.empty] Carrier (Option Row) (CompanionFiber z) where
   toEquiv := Equiv.refl _
   map_fun' := isEmptyElim
   map_rel' _ _ := Iff.rfl
@@ -500,28 +503,29 @@ private theorem le_getLastD_of_eq_pathPrefix (z : ℕ → Bool) {m : ℕ} (τ : 
   omega
 
 private theorem bfEquiv_companionFiber_none_pathPrefix (z : ℕ → Bool) {m k : ℕ}
-    (hk : 2 * m ≤ k) (τ : List ℕ) :
+    (hk : 2 * m ≤ k) (τ : Label ℕ) :
     BFEquiv (L := Language.empty) (m : Ordinal.{0}) 0
       (Fin.elim0 : Fin 0 → CompanionFiber z none τ)
       (Fin.elim0 : Fin 0 → BaseFiber (pathPrefix z k) τ) := by
-  apply (bfEquiv_fiberType_iff _ _ τ m).mpr
-  by_cases hτ : τ = (pathPrefix z τ.length).val
-  · by_cases hlen : τ.length ≤ k
+  apply (bfEquiv_fiberType_iff _ _ τ.val m).mpr
+  by_cases hτ : τ.val = (pathPrefix z τ.val.length).val
+  · by_cases hlen : τ.val.length ≤ k
     · left
-      have hp : τ <+: (pathPrefix z k).val := (prefix_pathPrefix_iff z τ k).mpr ⟨hlen, hτ⟩
+      have hp : τ.val <+: (pathPrefix z k).val :=
+        (prefix_pathPrefix_iff z τ.val k).mpr ⟨hlen, hτ⟩
       rw [decide_eq_true hτ, decide_eq_true hp]
-    · exact Or.inr (le_getLastD_of_eq_pathPrefix z τ (by omega) hτ)
+    · exact Or.inr (le_getLastD_of_eq_pathPrefix z τ.val (by omega) hτ)
   · left
-    have hnp : ¬ (τ <+: (pathPrefix z k).val) := fun hp =>
-      hτ ((prefix_pathPrefix_iff z τ k).mp hp).2
+    have hnp : ¬ (τ.val <+: (pathPrefix z k).val) := fun hp =>
+      hτ ((prefix_pathPrefix_iff z τ.val k).mp hp).2
     rw [decide_eq_false hτ, decide_eq_false hnp]
 
 /-- Every companion `CompanionModel z` is back-and-forth equivalent to `PrefixModel` at level
 `ω`. -/
 theorem bfEquiv_omega0_companionModel_prefixModel (z : ℕ → Bool) :
-    BFEquiv (L := lang (List ℕ) Language.empty) Ordinal.omega0.{0} 0
+    BFEquiv (L := lang (Label ℕ) Language.empty) Ordinal.omega0.{0} 0
       (Fin.elim0 : Fin 0 → CompanionModel z) (Fin.elim0 : Fin 0 → PrefixModel) := by
-  have hcar : BFEquiv (L := lang (List ℕ) Language.empty) Ordinal.omega0.{0} 0
+  have hcar : BFEquiv (L := lang (Label ℕ) Language.empty) Ordinal.omega0.{0} 0
       (Fin.elim0 : Fin 0 → Carrier (Option Row) (CompanionFiber z))
       (Fin.elim0 : Fin 0 → Carrier Row BaseFiber) := by
     rw [BFEquiv.limit Ordinal.isSuccLimit_omega0]
@@ -540,13 +544,13 @@ theorem bfEquiv_omega0_companionModel_prefixModel (z : ℕ → Bool) :
           (bfEquiv_companionFiber_none_pathPrefix z (by omega : 2 * m ≤ 2 * m + (k + 1)) τ)
       · rw [hilbertRow_some_of_notMem z m hp]
         exact BFEquiv.refl _ _
-  have h₁ : BFEquiv (L := lang (List ℕ) Language.empty) Ordinal.omega0.{0} 0
+  have h₁ : BFEquiv (L := lang (Label ℕ) Language.empty) Ordinal.omega0.{0} 0
       (Fin.elim0 : Fin 0 → CompanionModel z)
       (Fin.elim0 : Fin 0 → Carrier (Option Row) (CompanionFiber z)) := by
     have h := (companionModelEquivCarrier z).bfEquiv Ordinal.omega0.{0}
       (Fin.elim0 : Fin 0 → CompanionModel z)
     rwa [Subsingleton.elim ((companionModelEquivCarrier z) ∘ Fin.elim0) Fin.elim0] at h
-  have h₂ : BFEquiv (L := lang (List ℕ) Language.empty) Ordinal.omega0.{0} 0
+  have h₂ : BFEquiv (L := lang (Label ℕ) Language.empty) Ordinal.omega0.{0} 0
       (Fin.elim0 : Fin 0 → Carrier Row BaseFiber)
       (Fin.elim0 : Fin 0 → PrefixModel) := by
     have h := prefixModelEquivCarrier.symm.bfEquiv Ordinal.omega0.{0}
@@ -561,8 +565,9 @@ fibers simultaneously, because `pathPrefix z (p.1.length + 1)` has a finite fibe
 infinite fiber over `p`. -/
 private theorem false_of_fiberToEquiv_none (z : ℕ → Bool) (p : Row)
     (f : ∀ τ, CompanionFiber z none τ ≃ BaseFiber p τ) : False := by
-  let τ : List ℕ := (pathPrefix z (p.val.length + 1)).val
-  have heq : decide (τ = (pathPrefix z τ.length).val) = decide (τ <+: p.val) :=
+  let τ : Label ℕ := ⟨(pathPrefix z (p.val.length + 1)).val,
+    List.ne_nil_of_length_pos (by simp)⟩
+  have heq : decide (τ.val = (pathPrefix z τ.val.length).val) = decide (τ.val <+: p.val) :=
     eq_of_fiberType_equiv (f τ)
   simp only [τ, length_pathPrefix, decide_true, true_eq_decide_iff] at heq
   have hlen := heq.length_le
@@ -570,14 +575,14 @@ private theorem false_of_fiberToEquiv_none (z : ℕ → Bool) (p : Row)
 
 /-- No companion `CompanionModel z` is isomorphic to `PrefixModel`. -/
 theorem isEmpty_equiv_companionModel_prefixModel (z : ℕ → Bool) :
-    IsEmpty (CompanionModel z ≃[lang (List ℕ) Language.empty] PrefixModel) :=
+    IsEmpty (CompanionModel z ≃[lang (Label ℕ) Language.empty] PrefixModel) :=
   ⟨fun e =>
     let e' := prefixModelEquivCarrier.comp (e.comp (companionModelEquivCarrier z).symm)
     false_of_fiberToEquiv_none z (e'.rowEquiv none) (e'.fiberToEquiv none)⟩
 
 /-- Distinct binary sequences yield non-isomorphic companions. -/
 theorem isEmpty_equiv_companionModel_of_ne {z z' : ℕ → Bool} (h : z ≠ z') :
-    IsEmpty (CompanionModel z ≃[lang (List ℕ) Language.empty] CompanionModel z') := by
+    IsEmpty (CompanionModel z ≃[lang (Label ℕ) Language.empty] CompanionModel z') := by
   refine ⟨fun e => ?_⟩
   let e' := (companionModelEquivCarrier z').comp (e.comp (companionModelEquivCarrier z).symm)
   have hnone : e'.rowEquiv none = none := by
@@ -589,9 +594,9 @@ theorem isEmpty_equiv_companionModel_of_ne {z z' : ℕ → Bool} (h : z ≠ z') 
         rw [hr] at hf
         exact hf)
   obtain ⟨n, hn⟩ := Function.ne_iff.mp h
-  let τ : List ℕ := (pathPrefix z (2 * n + 2)).val
-  have heq : decide (τ = (pathPrefix z τ.length).val) =
-      decide (τ = (pathPrefix z' τ.length).val) := by
+  let τ : Label ℕ := ⟨(pathPrefix z (2 * n + 2)).val, List.ne_nil_of_length_pos (by simp)⟩
+  have heq : decide (τ.val = (pathPrefix z τ.val.length).val) =
+      decide (τ.val = (pathPrefix z' τ.val.length).val) := by
     have hf := e'.fiberToEquiv none τ
     rw [hnone] at hf
     exact eq_of_fiberType_equiv hf
@@ -605,7 +610,7 @@ theorem isEmpty_equiv_companionModel_of_ne {z z' : ℕ → Bool} (h : z ≠ z') 
 
 /-- The Scott height of `PrefixModel` strictly exceeds `ω`. -/
 theorem omega0_lt_scottHeight_prefixModel :
-    Ordinal.omega0 < scottHeight (L := lang (List ℕ) Language.empty) PrefixModel := by
+    Ordinal.omega0 < scottHeight (L := lang (Label ℕ) Language.empty) PrefixModel := by
   by_contra! hle
   obtain ⟨e⟩ := nonempty_equiv_of_bfEquiv_of_scottHeight_le hle
     (bfEquiv_omega0_companionModel_prefixModel (fun _ => false)).symm
@@ -613,25 +618,25 @@ theorem omega0_lt_scottHeight_prefixModel :
 
 /-- The Scott height of `PrefixModel` is at most `ω + ω`. -/
 theorem scottHeight_prefixModel_le_omega0_add_omega0 :
-    scottHeight (L := lang (List ℕ) Language.empty) PrefixModel ≤
+    scottHeight (L := lang (Label ℕ) Language.empty) PrefixModel ≤
       Ordinal.omega0 + Ordinal.omega0 := by
   simpa using scottHeight_le_internalScottRank_add_omega0
-    (L := lang (List ℕ) Language.empty) PrefixModel
+    (L := lang (Label ℕ) Language.empty) PrefixModel
 
-/-- There is a countable `(lang (List ℕ) Language.empty)`-structure of internal Scott rank `ω`
+/-- There is a countable `(lang (Label ℕ) Language.empty)`-structure of internal Scott rank `ω`
 (with Scott height strictly above `ω`) together with a Cantor-indexed family of pairwise
 non-isomorphic countable companions, none isomorphic to it, all back-and-forth equivalent to it at
 level `ω`. -/
 theorem exists_internalScottRank_omega_with_large_bfClass :
-    ∃ (M : Type) (_ : (lang (List ℕ) Language.empty).Structure M) (_ : Countable M)
-      (N : (ℕ → Bool) → Type) (_ : ∀ z, (lang (List ℕ) Language.empty).Structure (N z))
+    ∃ (M : Type) (_ : (lang (Label ℕ) Language.empty).Structure M) (_ : Countable M)
+      (N : (ℕ → Bool) → Type) (_ : ∀ z, (lang (Label ℕ) Language.empty).Structure (N z))
       (_ : ∀ z, Countable (N z)),
-      internalScottRank (L := lang (List ℕ) Language.empty) M = Ordinal.omega0 ∧
-      Ordinal.omega0 < scottHeight (L := lang (List ℕ) Language.empty) M ∧
-      (∀ z, BFEquiv (L := lang (List ℕ) Language.empty) Ordinal.omega0.{0} 0
+      internalScottRank (L := lang (Label ℕ) Language.empty) M = Ordinal.omega0 ∧
+      Ordinal.omega0 < scottHeight (L := lang (Label ℕ) Language.empty) M ∧
+      (∀ z, BFEquiv (L := lang (Label ℕ) Language.empty) Ordinal.omega0.{0} 0
         (Fin.elim0 : Fin 0 → N z) (Fin.elim0 : Fin 0 → M)) ∧
-      (∀ z, IsEmpty (N z ≃[lang (List ℕ) Language.empty] M)) ∧
-      (∀ z z', z ≠ z' → IsEmpty (N z ≃[lang (List ℕ) Language.empty] N z')) :=
+      (∀ z, IsEmpty (N z ≃[lang (Label ℕ) Language.empty] M)) ∧
+      (∀ z z', z ≠ z' → IsEmpty (N z ≃[lang (Label ℕ) Language.empty] N z')) :=
   ⟨PrefixModel, inferInstance, inferInstance, CompanionModel, fun _ => inferInstance,
     fun _ => inferInstance, internalScottRank_prefixModel, omega0_lt_scottHeight_prefixModel,
     bfEquiv_omega0_companionModel_prefixModel, isEmpty_equiv_companionModel_prefixModel,
@@ -641,24 +646,24 @@ theorem exists_internalScottRank_omega_with_large_bfClass :
 
 /-- Encoding of `PrefixModel` as a relational configuration on `ℕ`. -/
 noncomputable def prefixModelCode :
-    RelationalConfiguration (lang (List ℕ) Language.empty) ℕ :=
+    RelationalConfiguration (lang (Label ℕ) Language.empty) ℕ :=
   (nonempty_equiv_of_countable.some : PrefixModel ≃ ℕ).encodeVia
 
 /-- Encoding of `CompanionModel z` as a relational configuration on `ℕ`. -/
 noncomputable def companionModelCode (z : ℕ → Bool) :
-    RelationalConfiguration (lang (List ℕ) Language.empty) ℕ :=
+    RelationalConfiguration (lang (Label ℕ) Language.empty) ℕ :=
   (nonempty_equiv_of_countable.some : CompanionModel z ≃ ℕ).encodeVia
 
 /-- `prefixModelCode` decodes to a structure on `ℕ` isomorphic to `PrefixModel`. -/
 theorem nonempty_equiv_prefixModelCode :
-    Nonempty (@Language.Equiv (lang (List ℕ) Language.empty) PrefixModel ℕ _
+    Nonempty (@Language.Equiv (lang (Label ℕ) Language.empty) PrefixModel ℕ _
       prefixModelCode.toStructure) := by
   unfold prefixModelCode
   exact Equiv.nonempty_equiv_encodeVia _
 
 /-- `companionModelCode z` decodes to a structure on `ℕ` isomorphic to `CompanionModel z`. -/
 theorem nonempty_equiv_companionModelCode (z : ℕ → Bool) :
-    Nonempty (@Language.Equiv (lang (List ℕ) Language.empty) (CompanionModel z) ℕ _
+    Nonempty (@Language.Equiv (lang (Label ℕ) Language.empty) (CompanionModel z) ℕ _
       (companionModelCode z).toStructure) := by
   unfold companionModelCode
   exact Equiv.nonempty_equiv_encodeVia _
@@ -666,7 +671,7 @@ theorem nonempty_equiv_companionModelCode (z : ℕ → Bool) :
 /-- The decoded structure of `prefixModelCode` has internal Scott rank `ω`. -/
 theorem internalScottRank_prefixModelCode :
     (letI := prefixModelCode.toStructure;
-      internalScottRank (L := lang (List ℕ) Language.empty) ℕ) = Ordinal.omega0 := by
+      internalScottRank (L := lang (Label ℕ) Language.empty) ℕ) = Ordinal.omega0 := by
   let := prefixModelCode.toStructure
   obtain ⟨E⟩ := nonempty_equiv_prefixModelCode
   exact E.symm.internalScottRank_eq.trans internalScottRank_prefixModel
@@ -674,7 +679,7 @@ theorem internalScottRank_prefixModelCode :
 /-- Every `companionModelCode z` lies in the `ω`-level back-and-forth class of
 `prefixModelCode`. -/
 theorem bfEquivSetoid_omega0_prefixModelCode_companionModelCode (z : ℕ → Bool) :
-    RelationalConfiguration.bfEquivSetoid (lang (List ℕ) Language.empty) ℕ Ordinal.omega0.{0}
+    RelationalConfiguration.bfEquivSetoid (lang (Label ℕ) Language.empty) ℕ Ordinal.omega0.{0}
       prefixModelCode (companionModelCode z) := by
   rw [prefixModelCode, companionModelCode, Equiv.bfEquivSetoid_encodeVia_iff]
   exact (bfEquiv_omega0_companionModel_prefixModel z).symm
@@ -682,7 +687,7 @@ theorem bfEquivSetoid_omega0_prefixModelCode_companionModelCode (z : ℕ → Boo
 /-- No `companionModelCode z` is isomorphic as a configuration on `ℕ` to `prefixModelCode`. -/
 @[simp]
 theorem not_isoSetoid_prefixModelCode_companionModelCode (z : ℕ → Bool) :
-    ¬ RelationalConfiguration.isoSetoid (lang (List ℕ) Language.empty) ℕ
+    ¬ RelationalConfiguration.isoSetoid (lang (Label ℕ) Language.empty) ℕ
       prefixModelCode (companionModelCode z) := by
   rw [prefixModelCode, companionModelCode, Equiv.isoSetoid_encodeVia_iff]
   rintro ⟨e⟩
@@ -692,17 +697,17 @@ theorem not_isoSetoid_prefixModelCode_companionModelCode (z : ℕ → Bool) :
 binary sequence. -/
 @[simp]
 theorem isoSetoid_companionModelCode_iff (z z' : ℕ → Bool) :
-    RelationalConfiguration.isoSetoid (lang (List ℕ) Language.empty) ℕ
+    RelationalConfiguration.isoSetoid (lang (Label ℕ) Language.empty) ℕ
       (companionModelCode z) (companionModelCode z') ↔ z = z' := by
   refine ⟨fun hiso => ?_, fun h => h ▸ (RelationalConfiguration.isoSetoid _ _).refl _⟩
   by_contra hne
   rw [companionModelCode, companionModelCode, Equiv.isoSetoid_encodeVia_iff] at hiso
   exact hiso.elim (isEmpty_equiv_companionModel_of_ne hne).false
 
-/-- Every isolating rank on `RelationalConfiguration (lang (List ℕ) Language.empty) ℕ` assigns to
+/-- Every isolating rank on `RelationalConfiguration (lang (Label ℕ) Language.empty) ℕ` assigns to
 `prefixModelCode` a value strictly greater than `ω`. -/
 theorem _root_.TauCeti.IsIsolatingRank.omega0_lt_prefixModelCode
-    {ρ : RelationalConfiguration (lang (List ℕ) Language.empty) ℕ → Ordinal.{0}}
+    {ρ : RelationalConfiguration (lang (Label ℕ) Language.empty) ℕ → Ordinal.{0}}
     (hρ : IsIsolatingRank ρ) :
     Ordinal.omega0 < ρ prefixModelCode := by
   by_contra! hle
@@ -710,12 +715,22 @@ theorem _root_.TauCeti.IsIsolatingRank.omega0_lt_prefixModelCode
     (hρ.isolates_of_le hle
       (bfEquivSetoid_omega0_prefixModelCode_companionModelCode (fun _ => false)))
 
-/-- The internal Scott rank on `RelationalConfiguration (lang (List ℕ) Language.empty) ℕ` is not
+/-- Every code in the depth-`ω` class of the prefix model has rank strictly above `ω`
+for every isolating rank, including the Scott height. -/
+theorem _root_.TauCeti.IsIsolatingRank.omega0_lt_of_bfEquivSetoid_prefixModelCode
+    {ρ : RelationalConfiguration (lang (Label ℕ) Language.empty) ℕ → Ordinal.{0}}
+    (hρ : IsIsolatingRank ρ) {c : RelationalConfiguration (lang (Label ℕ) Language.empty) ℕ}
+    (hc : RelationalConfiguration.bfEquivSetoid (lang (Label ℕ) Language.empty) ℕ
+      Ordinal.omega0.{0} prefixModelCode c) :
+    Ordinal.omega0 < ρ c :=
+  (hρ.lt_iff_of_bfEquivSetoid hc).mp hρ.omega0_lt_prefixModelCode
+
+/-- The internal Scott rank on `RelationalConfiguration (lang (Label ℕ) Language.empty) ℕ` is not
 an isolating rank. -/
 theorem not_isIsolatingRank_internalScottRank :
-    ¬ IsIsolatingRank (L := lang (List ℕ) Language.empty)
+    ¬ IsIsolatingRank (L := lang (Label ℕ) Language.empty)
         (fun c => letI := c.toStructure;
-          internalScottRank (L := lang (List ℕ) Language.empty) ℕ) := by
+          internalScottRank (L := lang (Label ℕ) Language.empty) ℕ) := by
   intro h
   exact (h.omega0_lt_prefixModelCode.trans_eq internalScottRank_prefixModelCode).false
 
@@ -723,26 +738,26 @@ theorem not_isIsolatingRank_internalScottRank :
 continuum-many isomorphism classes on `ℕ`. -/
 theorem mk_quotient_comap_isoSetoid_bfClass_omega0_prefixModelCode :
     Cardinal.mk (Quotient
-      ((RelationalConfiguration.isoSetoid (lang (List ℕ) Language.empty) ℕ).comap
+      ((RelationalConfiguration.isoSetoid (lang (Label ℕ) Language.empty) ℕ).comap
         (Subtype.val : {d | RelationalConfiguration.bfEquivSetoid
-          (lang (List ℕ) Language.empty) ℕ Ordinal.omega0.{0} prefixModelCode d} → _))) =
+          (lang (Label ℕ) Language.empty) ℕ Ordinal.omega0.{0} prefixModelCode d} → _))) =
       Cardinal.continuum := by
-  let K : Set (RelationalConfiguration (lang (List ℕ) Language.empty) ℕ) :=
+  let K : Set (RelationalConfiguration (lang (Label ℕ) Language.empty) ℕ) :=
     {d | RelationalConfiguration.bfEquivSetoid
-      (lang (List ℕ) Language.empty) ℕ Ordinal.omega0.{0} prefixModelCode d}
+      (lang (Label ℕ) Language.empty) ℕ Ordinal.omega0.{0} prefixModelCode d}
   apply le_antisymm
   · exact Cardinal.mk_quotient_le.trans
       ((Cardinal.mk_subtype_le _).trans
-        (RelationalConfiguration.mk_le_continuum (lang (List ℕ) Language.empty) ℕ))
+        (RelationalConfiguration.mk_le_continuum (lang (Label ℕ) Language.empty) ℕ))
   · let emb : (ℕ → Bool) →
-        Quotient ((RelationalConfiguration.isoSetoid (lang (List ℕ) Language.empty) ℕ).comap
+        Quotient ((RelationalConfiguration.isoSetoid (lang (Label ℕ) Language.empty) ℕ).comap
           (Subtype.val : K → _)) :=
       fun z => Quotient.mk _ ⟨companionModelCode z,
         bfEquivSetoid_omega0_prefixModelCode_companionModelCode z⟩
     have hinj : Function.Injective emb := fun z z' heq =>
       (isoSetoid_companionModelCode_iff z z').mp
         (Quotient.exact (s := (RelationalConfiguration.isoSetoid
-          (lang (List ℕ) Language.empty) ℕ).comap (Subtype.val : K → _)) heq)
+          (lang (Label ℕ) Language.empty) ℕ).comap (Subtype.val : K → _)) heq)
     calc Cardinal.continuum = Cardinal.mk (ℕ → Bool) := by simp
       _ ≤ _ := Cardinal.mk_le_of_injective hinj
 

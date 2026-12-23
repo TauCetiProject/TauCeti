@@ -46,6 +46,8 @@ Galois extension be recognised over an algebraic closure.
 * `TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv_symm_tmul`: the value of its
   inverse on pure tensors.
 * `TensorProduct.baseChangeTowerBialgEquiv_symm_map`: its inverse is natural in the outer ring.
+* `BialgHom.ofBaseChange`: an algebra map `H →ₐ[R] G` into a flat bialgebra is a bialgebra map
+  as soon as its scalar extension along an injective map `R → T` is one.
 
 ## References
 
@@ -118,6 +120,62 @@ theorem _root_.AlgHom.counitAlgHom_comp_baseChange_iff (F : T ⊗[R] H →ₐ[T]
   simp [Algebra.algebraMap_eq_smul_one]
 
 end ScalarExtension
+
+section Descent
+
+variable {R T H G : Type*} [CommSemiring R] [CommSemiring T] [Algebra R T]
+  [Semiring H] [Semiring G] [_root_.Bialgebra R H] [_root_.Bialgebra R G] [Module.Flat R G]
+
+/-- **Bialgebra morphisms descend along an injective scalar extension.** An algebra homomorphism
+`f : H →ₐ[R] G` into a flat bialgebra is a bialgebra homomorphism when, for an injective
+`R → T`, some bialgebra homomorphism `T ⊗[R] H →ₐc[T] T ⊗[R] G` sends `1 ⊗ h` to `1 ⊗ f h`.
+
+Its underlying algebra homomorphism is `f` (`BialgHom.toAlgHom_ofBaseChange`). -/
+noncomputable def _root_.BialgHom.ofBaseChange (hT : Function.Injective (algebraMap R T))
+    (f : H →ₐ[R] G) (F : T ⊗[R] H →ₐc[T] T ⊗[R] G) (hF : ∀ h, F (1 ⊗ₜ h) = 1 ⊗ₜ f h) :
+    H →ₐc[R] G :=
+  BialgHom.ofAlgHom f
+    (AlgHom.ext fun h ↦ hT <| by
+      have hε := congrArg (Coalgebra.counit (R := T)) (hF h)
+      rw [CoalgHomClass.counit_comp_apply] at hε
+      simpa [TensorProduct.counit_tmul, Algebra.algebraMap_eq_smul_one] using hε.symm)
+    (AlgHom.ext fun h ↦ by
+      -- Compare both sides after `G ⊗ G ↪ T ⊗ (G ⊗ G) ≃ (T ⊗ G) ⊗[T] (T ⊗ G)`.
+      let e := TensorProduct.AlgebraTensorModule.distribBaseChange R T G G
+      apply Algebra.TensorProduct.includeRight_injective (A := T) (B := G ⊗[R] G) hT
+      apply e.injective
+      have hmap (y : H ⊗[R] H) :
+          e (1 ⊗ₜ Algebra.TensorProduct.map f f y) =
+            Algebra.TensorProduct.map F.toAlgHom F.toAlgHom
+              (TensorProduct.AlgebraTensorModule.distribBaseChange R T H H (1 ⊗ₜ y)) := by
+        induction y using TensorProduct.inductionOn with
+        | add y y' hy hy' => simp only [map_add, TensorProduct.tmul_add, hy, hy']
+        | tmul a b => simp [e, hF]
+      have hcomul := DFunLike.congr_fun (BialgHom.map_comp_comulAlgHom F) (1 ⊗ₜ h)
+      simp only [AlgHom.comp_apply, TensorProduct.comulAlgHom_baseChange,
+        Algebra.TensorProduct.map_tmul, AlgHom.id_apply, BialgHom.coe_toAlgHom, hF] at hcomul
+      simp only [AlgHom.comp_apply, Bialgebra.comulAlgHom_apply,
+        Algebra.TensorProduct.includeRight_apply, hmap]
+      rw [← Bialgebra.comulAlgHom_apply, ← Bialgebra.comulAlgHom_apply]
+      exact hcomul)
+
+/-- The bialgebra homomorphism obtained by descent has the original underlying algebra
+homomorphism. -/
+@[simp]
+theorem _root_.BialgHom.toAlgHom_ofBaseChange (hT : Function.Injective (algebraMap R T))
+    (f : H →ₐ[R] G) (F : T ⊗[R] H →ₐc[T] T ⊗[R] G) (hF : ∀ h, F (1 ⊗ₜ h) = 1 ⊗ₜ f h) :
+    (BialgHom.ofBaseChange hT f F hF : H →ₐ[R] G) = f :=
+  (rfl)
+
+/-- The bialgebra homomorphism obtained by descent applies the original algebra
+homomorphism. -/
+@[simp]
+theorem _root_.BialgHom.ofBaseChange_apply (hT : Function.Injective (algebraMap R T))
+    (f : H →ₐ[R] G) (F : T ⊗[R] H →ₐc[T] T ⊗[R] G) (hF : ∀ h, F (1 ⊗ₜ h) = 1 ⊗ₜ f h) (h : H) :
+    BialgHom.ofBaseChange hT f F hF h = f h :=
+  (rfl)
+
+end Descent
 
 namespace BialgEquiv
 

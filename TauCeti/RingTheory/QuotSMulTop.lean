@@ -13,6 +13,7 @@ public import Mathlib.LinearAlgebra.Dimension.Free
 public import Mathlib.RingTheory.QuotSMulTop
 public import Mathlib.RingTheory.Regular.IsSMulRegular
 import TauCeti.RingTheory.Ideal.Extended
+import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.Regular.IsSMulRegular
 import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
 import Mathlib.RingTheory.Ideal.Colon
@@ -109,6 +110,8 @@ domain, an element `r` not divisible by a prime `π` is regular on `R ⧸ (π ^ 
   regular on `M ⧸ I • M`.
 * `Ideal.isSMulRegular_quotient_smul_top_of_mem_sup_span_singleton`: if `a ∈ I ⊔ (b)` is regular
   on `M ⧸ I • M`, then so is `b`.
+* `Ideal.isSMulRegular_quotient_smul_top_iff_quotient_sup`: regularity on `(R ⧸ I) ⧸ J (R ⧸ I)` is
+  regularity on `R ⧸ (I + J)`.
 * `Prime.isSMulRegular_quotient_span_pow`: in a domain, if the prime `π` does not divide `r`, then
   `r` is regular on `R ⧸ (π ^ m)`.
 * `isSMulRegular_quotient_smul_top_congr`: elements congruent modulo a left ideal `I` have the same
@@ -379,14 +382,19 @@ end QuotSMulTop
 
 namespace Module.IsTorsionBy
 
+/-- If `x` kills `M`, then `x M = 0`. -/
+theorem smul_top_eq_bot {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] {x : R}
+    (hx : Module.IsTorsionBy R M x) : x • (⊤ : Submodule R M) = ⊥ :=
+  eq_bot_iff.2 fun _ hy ↦ by
+    obtain ⟨y, -, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).1 hy
+    exact (Submodule.mem_bot R).2 (hx (x := y))
+
 variable {R : Type*} [CommRing R] {M : Type*} [AddCommGroup M] [Module R M]
 
 /-- Modulo an element killing `M`, the module is unchanged: `M ⧸ x M ≃ M` when `x • M = 0`. -/
 noncomputable def quotSMulTopEquiv {x : R} (hx : Module.IsTorsionBy R M x) :
     QuotSMulTop x M ≃ₗ[R] M :=
-  Submodule.quotEquivOfEqBot _ <| eq_bot_iff.2 fun _ hy ↦ by
-    obtain ⟨y, -, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).1 hy
-    exact (Submodule.mem_bot R).2 (@hx y)
+  Submodule.quotEquivOfEqBot _ hx.smul_top_eq_bot
 
 /-- The identification `M ⧸ x M ≃ M` sends the residue class of `m` to `m`. -/
 @[simp]
@@ -746,6 +754,19 @@ theorem isSMulRegular_quotient_smul_top_of_isUnit_mk (I : Ideal R) [I.IsTwoSided
   exact ((I.isSMulRegular_quotient_smul_top_congr hmem).mpr (IsSMulRegular.one _)).of_mul
 
 end Ring
+
+section CommRing
+
+variable {R : Type*} [CommRing R]
+
+/-- Regularity on `(R ⧸ I) ⧸ J (R ⧸ I)` is regularity on `R ⧸ (I + J)`. -/
+theorem isSMulRegular_quotient_smul_top_iff_quotient_sup (I J : Ideal R) (r : R) :
+    IsSMulRegular ((R ⧸ I) ⧸ (J • ⊤ : Submodule R (R ⧸ I))) r ↔
+      IsSMulRegular (R ⧸ (I ⊔ J)) r :=
+  ((Submodule.quotEquivOfEq _ _ (smul_top_eq_map_mkQ I J)).trans
+    (Submodule.quotientQuotientEquivQuotientSup I J)).isSMulRegular_congr r
+
+end CommRing
 
 end Ideal
 

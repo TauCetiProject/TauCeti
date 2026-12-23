@@ -28,7 +28,10 @@ the braid images.
 
 * `adStringE_serreLength_eq_zero`: `x_(1 - aᵢⱼ) = 0` for `i ≠ j` with `[1 - aᵢⱼ]_(qᵢ)! ≠ 0`, the
   quantum Serre relation.
-* `adStringE_succ_mul_f_sub`: `xᵣ₊₁ Fᵢ - Fᵢ xᵣ₊₁ = -[-aᵢⱼ - r]ᵢ xᵣ Kᵢ⁻¹`.
+* `adStringE_succ_mul_f_sub`: `xᵣ₊₁ Fᵢ - Fᵢ xᵣ₊₁ = -[-aᵢⱼ - r]ᵢ xᵣ Kᵢ⁻¹`, and its Chevalley
+  image `adStringF_succ_mul_e_sub`.
+* `adStringE_one_eq_reverse`, `adStringF_one_eq_reverse`: the strings of length one of `j` over
+  `i` are the reversed strings of length one of `i` over `j`.
 * `smul_adStringE_succ_mul_adStringF_succ_sub`: the recursion for `[xᵣ, yₛ]` in `s`.
 * `commute_adStringE_adStringF`: for distinct `j, l`, both different from `i`, `xᵣ` (index `j`) and
   `yₛ` (index `l`) commute.
@@ -243,6 +246,66 @@ theorem simpleK_mul_adStringF (i j : ι) (r : ℕ) :
         (adStringF D q i j r * simpleK D q i) := by
   have h := congrArg (chevalleyInvolution D q) (simpleKInv_mul_adStringE (D := D) (q := q) i j r)
   simpa [simpleK_def, simpleKInv_def] using h
+
+/-- `Eⱼ Eᵢ - qᵢ^(aᵢⱼ) Eᵢ Eⱼ` is both the raising string `x₁` of `j` over `i` and the reversed
+raising string `σ(x₁)` of `i` over `j`, since `dᵢ aᵢⱼ = dⱼ aⱼᵢ`. -/
+theorem adStringE_one_eq_reverse {i j : ι}
+    (hi : q ^ D.symmetrizer i - (q ^ D.symmetrizer i)⁻¹ ≠ 0)
+    (hj : q ^ D.symmetrizer j - (q ^ D.symmetrizer j)⁻¹ ≠ 0) :
+    adStringE D q j i 1 = reverse D q (adStringE D q i j 1) := by
+  simp only [adStringE_def, qCommString_def]
+  simp [sum_range_succ, reverse_apply, hi, hj, zpow_symmetrizer_cartan_comm D q j i]
+
+/-- `Fⱼ Fᵢ - qᵢ^(aᵢⱼ) Fᵢ Fⱼ` is both the lowering string `y₁` of `j` over `i` and the reversed
+lowering string `σ(y₁)` of `i` over `j`. -/
+theorem adStringF_one_eq_reverse {i j : ι}
+    (hi : q ^ D.symmetrizer i - (q ^ D.symmetrizer i)⁻¹ ≠ 0)
+    (hj : q ^ D.symmetrizer j - (q ^ D.symmetrizer j)⁻¹ ≠ 0) :
+    adStringF D q j i 1 = reverse D q (adStringF D q i j 1) := by
+  simp only [adStringF_def, qCommString_def]
+  simp [sum_range_succ, reverse_apply, hi, hj, zpow_symmetrizer_cartan_comm D q j i]
+
+/-- `yᵣ Kᵢ⁻¹ = qᵢ^(-(aᵢⱼ + 2r)) Kᵢ⁻¹ yᵣ`, with a free right factor. -/
+theorem adStringF_mul_simpleKInv_mul {a : ℤ} (i j : ι) (r : ℕ)
+    (x : QuantizedEnvelopingAlgebra D q) (hq : q ^ D.symmetrizer i ≠ 0)
+    (ha : a + (D.cartan i j + 2 * r) = 0) :
+    adStringF D q i j r * (simpleKInv D q i * x) =
+      (q ^ D.symmetrizer i) ^ a • (simpleKInv D q i * (adStringF D q i j r * x)) := by
+  rw [← mul_assoc (simpleKInv D q i), simpleKInv_mul_adStringF, smul_mul_assoc, smul_smul,
+    ← zpow_add₀ hq, ha, zpow_zero, one_smul, mul_assoc]
+
+/-- `Kᵢ⁻¹ yᵣ Kᵢ = qᵢ^(aᵢⱼ + 2r) yᵣ`. -/
+theorem simpleKInv_mul_adStringF_mul_simpleK (i j : ι) (r : ℕ) :
+    simpleKInv D q i * (adStringF D q i j r * simpleK D q i) =
+      (q ^ D.symmetrizer i) ^ (D.cartan i j + 2 * (r : ℤ)) • adStringF D q i j r := by
+  rw [← mul_assoc, simpleKInv_mul_adStringF, smul_mul_assoc, mul_assoc, simpleKInv_mul_simpleK,
+    mul_one]
+
+/-- Raising a lowering string: `yᵣ₊₁ Eᵢ - Eᵢ yᵣ₊₁ = -[-aᵢⱼ - r]ᵢ yᵣ Kᵢ` for `i ≠ j`. -/
+theorem adStringF_succ_mul_e_sub {i j : ι} (hij : i ≠ j) (r : ℕ)
+    (hr : quantumFactorial (q ^ D.symmetrizer i) (r + 1) ≠ 0) :
+    adStringF D q i j (r + 1) * e D q i - e D q i * adStringF D q i j (r + 1) =
+      -quantumInteger (q ^ D.symmetrizer i) (-D.cartan i j - r) •
+        (adStringF D q i j r * simpleK D q i) := by
+  simpa [simpleKInv_def, simpleK_def] using
+    congrArg (chevalleyInvolution D q) (adStringE_succ_mul_f_sub hij r hr)
+
+/-- `Kᵢ⁻¹Eᵢ yᵣ₊₁ = qᵢ^(aᵢⱼ + 2r + 2) yᵣ₊₁ Kᵢ⁻¹Eᵢ + [-aᵢⱼ - r]ᵢ qᵢ^(aᵢⱼ + 2r) yᵣ` for `i ≠ j`. -/
+theorem normalizedE_mul_adStringF_succ {i j : ι} (hij : i ≠ j) (r : ℕ)
+    (hr : quantumFactorial (q ^ D.symmetrizer i) (r + 1) ≠ 0) :
+    normalizedE D q i * adStringF D q i j (r + 1) =
+      (q ^ D.symmetrizer i) ^ (D.cartan i j + 2 * ((r : ℤ) + 1)) •
+          (adStringF D q i j (r + 1) * normalizedE D q i) +
+        (quantumInteger (q ^ D.symmetrizer i) (-D.cartan i j - r) *
+          (q ^ D.symmetrizer i) ^ (D.cartan i j + 2 * r)) • adStringF D q i j r := by
+  have h := congrArg (simpleKInv D q i * ·) (adStringF_succ_mul_e_sub hij r hr)
+  have hK1 := simpleKInv_mul_adStringF (D := D) (q := q) i j (r + 1)
+  have hK0 := simpleKInv_mul_adStringF (D := D) (q := q) i j r
+  simp only [mul_sub, mul_smul_comm, ← mul_assoc, hK1, hK0, smul_mul_assoc] at h
+  simp only [mul_assoc, simpleKInv_mul_simpleK, mul_one] at h
+  rw [normalizedE_def, mul_assoc]
+  push_cast at h ⊢
+  linear_combination (norm := module) -h
 
 /-- The commutator recursion: raising the lowering string `yₛ` (index `l`) inside a commutator with
 the raising string `xᵣ₊₁` (index `j`) lowers `xᵣ₊₁` to `xᵣ`. -/
@@ -637,7 +700,7 @@ theorem adStringE_mul_adStringF_sub {i j : ι} (hij : i ≠ j) {n : ℕ}
 /-! ### The quantum Serre combination of `Fᵢ Kᵢ` with the top raising string -/
 
 /-- Lowering `x_(k+1)` by the twisted commutator with `Fᵢ Kᵢ`, when `n = -aᵢⱼ`. -/
-private theorem adStringE_succ_mul_fK_sub {i j : ι} (hij : i ≠ j) {n k : ℕ}
+theorem adStringE_succ_mul_fK_sub {i j : ι} (hij : i ≠ j) {n k : ℕ}
     (hn : (n : ℤ) = -D.cartan i j) (hk : quantumFactorial (q ^ D.symmetrizer i) (k + 1) ≠ 0) :
     adStringE D q i j (k + 1) * (f D q i * simpleK D q i) -
         (q ^ D.symmetrizer i) ^ (D.cartan i j + 2 * ((n : ℤ) - k - 1)) •

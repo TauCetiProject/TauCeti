@@ -41,6 +41,8 @@ term of the Witten Laplacian.
 
 * `TauCeti.SmoothForm.coe_codifferential_funSMulₗ`, `TauCeti.SmoothForm.codifferential_funSMulₗ`:
   the Leibniz rule `d*(f β) = f d*β - ι_(grad f) β`.
+* `TauCeti.SmoothForm.gradInteriorₗ_apply`: at a point, `ι_(grad f)` is the contraction with the
+  gradient of `f` there.
 * `TauCeti.SmoothForm.codifferential_gradInteriorₗ`: the codifferential anticommutes with the
   contraction by a gradient, `d*(ι_(grad f) β) = -ι_(grad f) d*β`.
 * `TauCeti.SmoothForm.extDerivWedgeₗ_apply_eq_wedgeCovector`: exterior multiplication by `df` is
@@ -266,6 +268,11 @@ theorem coe_gradInteriorₗ (f : C^∞⟮I, M; ℝ⟯) (β : SmoothForm I M ℝ 
     (gradInteriorₗ f k β : RoughForm I M ℝ k) =
       RoughForm.interior (Manifold.mgradient I f) β.val :=
   (rfl)
+
+/-- At a point, `ι_(grad f) β` is the contraction of `β` with the gradient of `f` there. -/
+theorem gradInteriorₗ_apply (f : C^∞⟮I, M; ℝ⟯) (β : SmoothForm I M ℝ (k + 1)) (x : M) :
+    (gradInteriorₗ f k β).val x = (β.val x).curryLeft (Manifold.mgradient I f x) :=
+  RoughForm.interior_apply_eq_curryLeft _ β.val x
 
 /-- **The Leibniz rule for the codifferential** as an identity of smooth forms:
 `d*(f β) = f d*β - ι_(grad f) β`. -/

@@ -123,6 +123,42 @@ private theorem ofAdd_log_subsetProduct_div {s t : Set ι} {k : ℕ}
   simpa only [truncationMap_eq_map_rat, subsetProduct,
     Quiver.Path.wallPathProduct_toPath] using he
 
+/-- Escape for homogeneous components: each projection sees only outgoing walls tangent
+to its own degree direction. Joint injectivity then forces the product to be trivial. -/
+private theorem wallPathProduct_eq_one_of_outgoing_components
+    {S M : Type*} [Ring S] [AddCommGroup M] [Module S M]
+    (𝒜 : Γ → Submodule S M) [DirectSum.Decomposition 𝒜]
+    {c : ι → Multiplicative M}
+    (hc : WallComplement.IsConsistent (W := DirectedWall.support ∘ F)
+      (h.realCharacter ∘ DirectedWall.normal ∘ F) c (fun _ _ _ => Commute.all _ _))
+    (hout : ∀ n j, DirectSum.decompose 𝒜 (c j).toAdd n ≠ 0 →
+      (F j).Outgoing ∧ n ∈ (F j).ray.rayDegrees)
+    {x y : WallComplement (DirectedWall.support ∘ F)} (p : AdmissiblePLPath x y) :
+    p.wallPathProduct (h.realCharacter ∘ DirectedWall.normal ∘ F) c
+      (fun _ _ _ => Commute.all _ _) = 1 := by
+  let π (n : Γ) := (homogeneousProj 𝒜 n).toAddMonoidHom.toMultiplicative
+  have hπ (n : Γ) (g : Multiplicative M) :
+      (π n g).toAdd = DirectSum.decompose 𝒜 g.toAdd n := by
+    simpa only [π, AddMonoidHom.coe_toMultiplicative, Function.comp_apply, toAdd_ofAdd,
+      LinearMap.toAddMonoidHom_coe] using homogeneousProj_apply 𝒜 n g.toAdd
+  have hw (n : Γ) (j : ι) (hj : π n (c j) ≠ 1) : (F j).Outgoing ∧ n ∈ (F j).ray.rayDegrees := by
+    rw [← Multiplicative.toAdd.injective.ne_iff, toAdd_one, hπ] at hj
+    exact hout n j hj
+  exact hc.wallPathProduct_eq_one_of_notMem_recessionCone_of_maps
+    (fun j => (F j).isConvexPolyhedron) (fun j => (F j).finrank_direction_add_one)
+    π (fun g hg => by
+      apply Multiplicative.toAdd.injective
+      apply (DirectSum.decompose 𝒜).injective
+      apply DFinsupp.ext
+      intro n
+      have hn := congrArg (Multiplicative.toAdd (α := ↥(𝒜 n))) (hg n)
+      simpa only [hπ, toAdd_one, DirectSum.decompose_zero, DFinsupp.zero_apply] using hn)
+    (fun n => i (ρ n))
+    (fun n j hj => by
+      obtain ⟨a, _, ha⟩ := (SupportedRay.mem_rayDegrees.mp (hw n j hj).2).2
+      exact (F j).geometricDirection_mem_direction_support_of_eq_zsmul ha)
+    (fun n j hj => (hw n j hj).1.notMem_recessionCone (hw n j hj).2) p
+
 private theorem subsetProduct_succ_eq {s t : Set ι} {k : ℕ}
     (hs : WallComplement.IsConsistent (h.realCharacter ∘ DirectedWall.normal ∘ F)
       (subsetLabel F s (k + 1)) (commute_subsetLabel F s (k + 1)))
@@ -146,31 +182,12 @@ private theorem subsetProduct_succ_eq {s t : Set ι} {k : ℕ}
     have hs' : subsetProduct F s (k + 1) q = 1 := hs.wallPathProduct_eq_one q
     have ht' : subsetProduct F t (k + 1) q = 1 := ht.wallPathProduct_eq_one q
     rw [← hd, hs', ht', div_self', log_one, ofAdd_zero]
-  let π (n : Γ) := (homogeneousProj 𝒜 n).toAddMonoidHom.toMultiplicative
-  have hπ (n : Γ) (g : Multiplicative (d.truncatedLie (rationalGrading ℒ) (k + 1))) :
-      (π n g).toAdd = DirectSum.decompose 𝒜 g.toAdd n := by
-    simpa only [π, AddMonoidHom.coe_toMultiplicative, Function.comp_apply, toAdd_ofAdd,
-      LinearMap.toAddMonoidHom_coe] using homogeneousProj_apply 𝒜 n g.toAdd
-  have hw (n : Γ) (j : ι) (hj : π n (c j) ≠ 1) : (F j).Outgoing ∧ n ∈ (F j).ray.rayDegrees := by
-    dsimp only [c] at hj
-    rw [← Multiplicative.toAdd.injective.ne_iff, toAdd_one, hπ, toAdd_ofAdd,
-      DirectSum.decompose_sub, DFinsupp.sub_apply] at hj
+  have hw (n : Γ) (j : ι) (hj : DirectSum.decompose 𝒜 (c j).toAdd n ≠ 0) :
+      (F j).Outgoing ∧ n ∈ (F j).ray.rayDegrees := by
+    simp only [c, toAdd_ofAdd, DirectSum.decompose_sub] at hj
     obtain ⟨hj, hn⟩ := mem_symmDiff_and_mem_rayDegrees_of_component_sub_ne_zero F hj
     exact ⟨hout j hj, hn⟩
-  have hzero := hc.wallPathProduct_eq_one_of_notMem_recessionCone_of_maps
-    (fun j => (F j).isConvexPolyhedron) (fun j => (F j).finrank_direction_add_one)
-    π (fun g hg => by
-      apply Multiplicative.toAdd.injective
-      apply (DirectSum.decompose 𝒜).injective
-      apply DFinsupp.ext
-      intro n
-      have hn := congrArg (Multiplicative.toAdd (α := ↥(𝒜 n))) (hg n)
-      simpa only [hπ, toAdd_one, DirectSum.decompose_zero, DFinsupp.zero_apply] using hn)
-    (fun n => i (ρ n))
-    (fun n j hj => by
-      obtain ⟨a, _, ha⟩ := (SupportedRay.mem_rayDegrees.mp (hw n j hj).2).2
-      exact (F j).geometricDirection_mem_direction_support_of_eq_zsmul ha)
-    (fun n j hj => (hw n j hj).1.notMem_recessionCone (hw n j hj).2) p
+  have hzero := wallPathProduct_eq_one_of_outgoing_components F 𝒜 hc hw p
   apply div_eq_one.mp
   apply log.injective
   rw [log_one]

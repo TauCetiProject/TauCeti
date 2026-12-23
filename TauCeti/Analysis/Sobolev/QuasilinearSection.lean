@@ -700,9 +700,9 @@ theorem hasStrictFDerivAt_quasilinearSection
   set ε := c / (2 * (B + 1 + E * (‖x₀‖ + 1)))
   have hε : 0 < ε := by positivity
   obtain ⟨δA, hδA, hA'δ⟩ :=
-    (uniformEquicontinuous_iff (α := V →L[ℝ] V →L[ℝ] V) (β := V) (F := A')).1 hA'u ε hε
+    (uniformEquicontinuous_iff (X := V →L[ℝ] V →L[ℝ] V) (Y := V) (F := A')).1 hA'u ε hε
   obtain ⟨δG, hδG, hG'δ⟩ :=
-    (uniformEquicontinuous_iff (α := V →L[ℝ] V) (β := V) (F := G')).1 hG'u ε hε
+    (uniformEquicontinuous_iff (X := V →L[ℝ] V) (Y := V) (F := G')).1 hG'u ε hε
   set δ := min δA δG
   have hδ : 0 < δ := lt_min hδA hδG
   set r := min 1 (min (δ / (E + 1)) (c / (4 * (K * E + 1))))
@@ -1240,12 +1240,12 @@ theorem hasStrictFDerivAt_quasilinearLinearization
   set ε := c / (2 * (Q + 1))
   have hε : 0 < ε := by positivity
   obtain ⟨δ₁, hδ₁, hA'δ⟩ :=
-    (uniformEquicontinuous_iff (α := V →L[ℝ] V →L[ℝ] V) (β := V) (F := A')).1 hA'u ε hε
+    (uniformEquicontinuous_iff (X := V →L[ℝ] V →L[ℝ] V) (Y := V) (F := A')).1 hA'u ε hε
   obtain ⟨δ₂, hδ₂, hA''δ⟩ :=
-    (uniformEquicontinuous_iff (α := V →L[ℝ] V →L[ℝ] V →L[ℝ] V) (β := V) (F := A'')).1
+    (uniformEquicontinuous_iff (X := V →L[ℝ] V →L[ℝ] V →L[ℝ] V) (Y := V) (F := A'')).1
       hA''u ε hε
   obtain ⟨δ₃, hδ₃, hG''δ⟩ :=
-    (uniformEquicontinuous_iff (α := V →L[ℝ] V →L[ℝ] V) (β := V) (F := G'')).1 hG''u ε hε
+    (uniformEquicontinuous_iff (X := V →L[ℝ] V →L[ℝ] V) (Y := V) (F := G'')).1 hG''u ε hε
   set δ := min δ₁ (min δ₂ δ₃)
   have hδ : 0 < δ := lt_min hδ₁ (lt_min hδ₂ hδ₃)
   set r := min (δ / (E + 1)) (c / (4 * (M * E ^ 2 + 1)))

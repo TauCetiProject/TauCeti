@@ -80,6 +80,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   morphism, and its composite with any morphism, is given by the graded continuation map.
 * `TauCeti.IsAdaptedPseudoGradient.signedContinuationHom_congr`: the morphism only depends on the
   integral continuation map.
+* `TauCeti.IsAdaptedPseudoGradient.signedContinuationHom_eq_comp`: a continuation map which is the
+  composite of two others gives the composite morphism.
 * `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.signedContinuationHom_eq_id_of_coe_eq_flow`,
   `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.signedContinuationHom_constantContinuationField`:
   the constant-path identity.
@@ -308,6 +310,37 @@ theorem signedContinuationHom_congr
     signedContinuationHom h₀ h₁ hcomm = signedContinuationHom h₀ h₁ hcomm' := by
   ext n : 1
   rw [signedContinuationHom_f, signedContinuationHom_f, signedContinuationMapAt_congr hf₁ h]
+
+/-- **Composites of continuation morphisms.** If the integral continuation map along `Θ` from `X₀`
+to `X₂` is the continuation map along `Φ` from `X₀` to `X₁` followed by that along `Ψ` from `X₁`
+to `X₂`, then the integral continuation morphism along `Θ` is the continuation morphism along `Φ`
+followed by that along `Ψ`, and so on Morse homology the map along `Θ` is the composite of the two
+others (`HomologicalComplex.homologyMap_comp`). -/
+theorem signedContinuationHom_eq_comp {f₂ : M → ℝ} {X₂ : (x : M) → TangentSpace 𝓘(ℝ, E) x}
+    {hX₂ : IsAdaptedPseudoGradient f₂ X₂} {𝔬₂ : MorseOrientation f₂ X₂}
+    {hf₂ : IsMorse 𝓘(ℝ, E) f₂} (h₂ : hX₂.IsMorseSmale) {Θ : M ≃ₘ^∞⟮𝓘(ℝ, E), 𝓘(ℝ, E)⟯ M}
+    (hcomm₀₁ : hX₁.signedMorseBoundary 𝔬₁ hf₁ R ∘ₗ hX₀.signedContinuationMap hX₁ 𝔬₀ 𝔬₁ Φ hf₁ R =
+      hX₀.signedContinuationMap hX₁ 𝔬₀ 𝔬₁ Φ hf₁ R ∘ₗ hX₀.signedMorseBoundary 𝔬₀ hf₀ R)
+    (hcomm₁₂ : hX₂.signedMorseBoundary 𝔬₂ hf₂ R ∘ₗ hX₁.signedContinuationMap hX₂ 𝔬₁ 𝔬₂ Ψ hf₂ R =
+      hX₁.signedContinuationMap hX₂ 𝔬₁ 𝔬₂ Ψ hf₂ R ∘ₗ hX₁.signedMorseBoundary 𝔬₁ hf₁ R)
+    (hcomm₀₂ : hX₂.signedMorseBoundary 𝔬₂ hf₂ R ∘ₗ hX₀.signedContinuationMap hX₂ 𝔬₀ 𝔬₂ Θ hf₂ R =
+      hX₀.signedContinuationMap hX₂ 𝔬₀ 𝔬₂ Θ hf₂ R ∘ₗ hX₀.signedMorseBoundary 𝔬₀ hf₀ R)
+    (h : hX₀.signedContinuationMap hX₂ 𝔬₀ 𝔬₂ Θ hf₂ R =
+      hX₁.signedContinuationMap hX₂ 𝔬₁ 𝔬₂ Ψ hf₂ R ∘ₗ hX₀.signedContinuationMap hX₁ 𝔬₀ 𝔬₁ Φ hf₁ R) :
+    signedContinuationHom h₀ h₂ hcomm₀₂ =
+      signedContinuationHom h₀ h₁ hcomm₀₁ ≫ signedContinuationHom h₁ h₂ hcomm₁₂ := by
+  ext n : 1
+  refine ModuleCat.hom_ext (LinearMap.ext fun c ↦ ?_)
+  -- The components are read off by the applied lemmas rather than by rewriting: the morphisms are
+  -- typed between the terms `(signedMorseComplex _).X n`, which are the chain modules only by
+  -- definition. Both sides are then compared after including the chains of index `n`.
+  refine (signedContinuationHom_f_apply h₀ h₂ hcomm₀₂ n c).trans <|
+    .trans ?_ (signedContinuationHom_comp_f_hom_apply h₀ h₁ hcomm₀₁ _ n c).symm
+  refine .trans ?_ (signedContinuationHom_f_apply h₁ h₂ hcomm₁₂ n _).symm
+  refine Finsupp.mapDomain_injective Subtype.val_injective ?_
+  rw [mapDomain_signedContinuationMapAt hX₀ hX₂ 𝔬₀ 𝔬₂ Θ hf₂ c,
+    mapDomain_signedContinuationMapAt hX₁ hX₂ 𝔬₁ 𝔬₂ Ψ hf₂,
+    mapDomain_signedContinuationMapAt hX₀ hX₁ 𝔬₀ 𝔬₁ Φ hf₁ c, h, LinearMap.comp_apply]
 
 /-- **The chain homotopy of a signed degree-one map between continuation morphisms.** Let `K` be the
 signed degree-one map of a slice family `S` with signs `σ`. When `∂₁ ∘ K + K ∘ ∂₀ = Φ_* - Ψ_*` for

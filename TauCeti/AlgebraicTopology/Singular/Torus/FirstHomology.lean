@@ -51,6 +51,9 @@ boundaries of solid tori `D² × S¹`.
   followed by the image of the segment from `0` to `t` run backwards is homologous to the straight
   loop of `k` when `u - t = fun i ↦ k i * p i`.
 * `TauCeti.torusFirstHomologyEquiv_homologyMap_smulVecHom`: naturality in integer matrices.
+* `TauCeti.torusFirstHomologyEquiv_conj_singularHomologyMap_smulVecHom`,
+  `Matrix.det_singularHomologyMap_smulVecHom`: for a square integer matrix `A`, the map
+  `x ↦ A • x` acts on `H₁(Tⁱ; ℤ) ≅ ℤⁱ` by `A`, with determinant `det A`.
 * `TauCeti.loopClass_graphCircleLoop`, `TauCeti.torusFirstHomologyEquiv_graphCircleLoop`: the graph
   `t ↦ (t, g t)` of a continuous function on the circle with `g 0 = 0` is homologous to the straight
   loop of direction `(1, 0)`, of class `(1, 0)`.
@@ -234,6 +237,32 @@ theorem torusFirstHomologyEquiv_homologyMap_smulVecHom [Fintype ι] {κ : Type} 
     exact zero_mem _
   rw [h, torusFirstHomologyEquiv_loopClass, torusFirstHomologyEquiv_loopClass]
 
+/-- **The first homology of a torus under a square integer matrix.** Under the identification
+`H₁(Tⁱ; ℤ) ≅ ℤⁱ` of `TauCeti.torusFirstHomologyEquiv`, the map `x ↦ A • x` of the torus
+`Tⁱ = ι → ℝ / pℤ` acts on first homology by the linear map `Matrix.toLin' A`. -/
+theorem torusFirstHomologyEquiv_conj_singularHomologyMap_smulVecHom [Fintype ι] [DecidableEq ι]
+    (A : Matrix ι ι ℤ) {p : ℝ} (hp : p ≠ 0) :
+    (torusFirstHomologyEquiv (fun _ : ι ↦ p) fun _ ↦ hp).conj
+        (singularHomologyMap ℤ 1 (A.smulVecHom (AddCircle p)).toContinuousMap) =
+      toLin' A := by
+  refine LinearMap.ext fun v ↦ ?_
+  have hv := torusFirstHomologyEquiv_homologyMap_smulVecHom A hp
+    ((torusFirstHomologyEquiv (fun _ : ι ↦ p) fun _ ↦ hp).symm v)
+  rw [LinearEquiv.apply_symm_apply] at hv
+  simp only [LinearEquiv.conj_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    toLin'_apply', mulVecLin_apply]
+  exact hv
+
+/-- An integer matrix `A` acts on `H₁(Tⁱ; ℤ) ≅ ℤⁱ` by `A` through the map `x ↦ A • x` of the torus
+`Tⁱ = ι → ℝ / pℤ`, so the determinant of this action is `det A`. -/
+theorem _root_.Matrix.det_singularHomologyMap_smulVecHom [Fintype ι] [DecidableEq ι]
+    (A : Matrix ι ι ℤ) {p : ℝ} (hp : p ≠ 0) :
+    LinearMap.det (singularHomologyMap ℤ 1 (A.smulVecHom (AddCircle p)).toContinuousMap) =
+      A.det := by
+  rw [← det_mulVecLin, ← toLin'_apply',
+    ← torusFirstHomologyEquiv_conj_singularHomologyMap_smulVecHom A hp, LinearEquiv.conj_apply,
+    LinearMap.comp_assoc, LinearMap.det_conj]
+
 /-- **A graph loop is homologous to the straight loop of direction `(1, 0)`.** The graph
 `t ↦ (t, g t)` in `ℝ² / ℤ²` of a continuous function `g` on the circle with `g 0 = 0`
 (`TauCeti.graphCircleLoop`) lifts to the path `t ↦ (t, g t)` in `ℝ²` from `0` to `(1, 0)`. -/
@@ -335,6 +364,15 @@ theorem circleProdFirstHomologyEquiv_apply
         ((HomologicalComplex.homologyMap ((singularChains ℤ).map
           (TopCat.isoOfHomeo (e.symm.trans circleProdHomeomorphUnitAddTorus)).hom) 1).hom x) := by
   simp [circleProdFirstHomologyEquiv]
+
+/-- The inverse of the identification of the first homology of a parametrized torus with `ℤ²` reads
+`n ∈ ℤ²` as a class of `ℝ² / ℤ²` by `TauCeti.torusFirstHomologyEquiv`, then pushes it forward to
+`Y` along `TauCeti.circleProdHomeomorphUnitAddTorus` and `e`. -/
+theorem circleProdFirstHomologyEquiv_symm_apply (n : Fin 2 → ℤ) :
+    (circleProdFirstHomologyEquiv e).symm n =
+      singularHomologyMap ℤ 1 (circleProdHomeomorphUnitAddTorus.symm.trans e).toContinuousMap
+        ((torusFirstHomologyEquiv (fun _ : Fin 2 ↦ (1 : ℝ)) fun _ ↦ one_ne_zero).symm n) :=
+  (rfl)
 
 /-- The identification of the first homology of a parametrized torus with `ℤ²` sends the class of
 the `(p, q)` curve `t ↦ e (exp (2πipt), exp (2πiqt))` to `(p, q)`. -/

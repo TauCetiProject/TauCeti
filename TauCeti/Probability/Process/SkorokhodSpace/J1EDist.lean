@@ -54,6 +54,8 @@ values.
   `TauCeti.Cadlag.j1EDist_le_max_of_forall_stoppedEDist_le`: a bound on the integral term of
   `j1EDist`, and on `j1EDist` itself, from a bound on `stoppedEDist` at the stopping times before a
   horizon and outside a measurable set.
+* `TauCeti.Cadlag.j1EDist_le_of_forall_edist_le`: if two paths are uniformly within `c` of each
+  other, their J1 distance is at most `c`.
 * `TauCeti.Cadlag.j1EDist_self`, `TauCeti.Cadlag.j1EDist_comm`,
   `TauCeti.Cadlag.j1EDist_triangle`, `TauCeti.Cadlag.j1EDist_le_one`: `j1EDist` is a
   pseudo-emetric bounded by `1`.
@@ -287,6 +289,25 @@ theorem j1EDist_le_max_of_forall_stoppedEDist_le {T : ℝ} {c : ℝ≥0∞} {B :
 theorem j1EDist_le_one (x y : Cadlag E) : j1EDist x y ≤ 1 :=
   (j1EDist_le x y (OrderIso.refl ℝ≥0)).trans <| by
     simpa using lintegral_exp_neg_mul_stoppedEDist_le_one x y (OrderIso.refl ℝ≥0)
+
+/-- If two paths are uniformly within `c` of each other, their J1 distance is at most `c`. -/
+theorem j1EDist_le_of_forall_edist_le {c : ℝ≥0∞} (h : ∀ t, edist (x t) (y t) ≤ c) :
+    j1EDist x y ≤ c := by
+  refine (j1EDist_le x y (OrderIso.refl ℝ≥0)).trans (max_le (by simp) ?_)
+  calc
+    (∫⁻ u in Ioi (0 : ℝ), ENNReal.ofReal (Real.exp (-u)) *
+        stoppedEDist x y (OrderIso.refl ℝ≥0) u.toNNReal) ≤
+        ∫⁻ u in Ioi (0 : ℝ), ENNReal.ofReal (Real.exp (-u)) * c := by
+      apply lintegral_mono
+      intro u
+      exact mul_le_mul_right
+        (stoppedEDist_le_iff.2 fun t ↦ by
+          simpa only [OrderIso.refl_apply] using
+            (min_le_right _ _).trans (h (min t u.toNNReal))) _
+    _ = c := by
+      have hnorm : (∫⁻ u in Ioi (0 : ℝ), ENNReal.ofReal (Real.exp (-u))) = 1 := by
+        simpa using TauCeti.lintegral_Ioi_ofReal_exp_neg_mul one_pos
+      rw [lintegral_mul_const c (by fun_prop), hnorm, one_mul]
 
 /-- A path is at `j1EDist` zero from itself. -/
 @[simp] theorem j1EDist_self (x : Cadlag E) : j1EDist x x = 0 :=

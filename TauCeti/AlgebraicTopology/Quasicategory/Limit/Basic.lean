@@ -45,9 +45,17 @@ colimit cocones are invariant under isomorphisms of diagrams
 (`SSet.slice.isLimit_map_iff_of_isIso`, `SSet.coslice.isColimit_map_iff_of_isIso`). In a
 terminal simplicial set, such as `Δ[0]`, every cone is a limit cone and every cocone a colimit
 cocone (`SSet.slice.isLimit_of_isTerminal`, `SSet.coslice.isColimit_of_isTerminal`).
-Restricting cocones along the base `K ⟶ K ⋆ Δ[0]` of a colimit cocone is a trivial fibration
-(`SSet.coslice.IsColimit.rlp_map_inl`), and in a quasicategory so is restricting cocones along
-the apex `Δ[0] ⟶ K ⋆ Δ[0]` (`SSet.coslice.rlp_map_inr_stdSimplex_zero`).
+A cocone is a colimit cocone exactly when restricting cocones along its base `K ⟶ K ⋆ Δ[0]` is a
+trivial fibration (`SSet.coslice.isColimit_iff_rlp_map_inl`), and dually a cone is a limit cone
+exactly when restricting cones along its base `K ⟶ Δ[0] ⋆ K` is a trivial fibration
+(`SSet.slice.isLimit_iff_rlp_map_inr`). In a quasicategory, restricting cocones along the apex
+`Δ[0] ⟶ K ⋆ Δ[0]` is always a trivial fibration (`SSet.coslice.rlp_map_inr_stdSimplex_zero`).
+Maps into the cocones under `p` are determined by their cone point and their restrictions along a
+family of maps `L i ⟶ K` along which maps out of `K` are determined
+(`SSet.coslice.hom_ext_of_restrict`), and cocones under the restrictions with a common cone point,
+compatible along relations between the `L i`, glue to cocones under `p` whenever the corresponding
+maps out of the `L i` glue (`SSet.coslice.exists_hom_of_restrict`). The summands of a coproduct and
+the stages of an exhaustive filtration are such families.
 
 ## References
 
@@ -157,6 +165,31 @@ lemma isLimit_map_map_iff {L D : SSet.{u}} {q : K ⟶ D} {p' : L ⟶ C} {q' : L 
   rw [← ConcreteCategory.comp_apply, ← NatTrans.comp_app, e, NatTrans.comp_app,
     ConcreteCategory.comp_apply]
   exact isTerminalVertex_iff_of_iso (asIso (map i (𝟙 D) hq)) _
+
+section RLP
+
+open MorphismProperty
+
+variable {X Y : SSet.{u}}
+
+/-- The lifting property of a slice map is invariant under equality of its two diagrams. -/
+lemma rlp_map_iff_of_eq {Z D : SSet.{u}} {p p' : Y ⟶ X} {q q' : Z ⟶ D} (i : Z ⟶ Y)
+    (g : X ⟶ D) (hp : p = p') (h : i ≫ p ≫ g = q) (h' : i ≫ p' ≫ g = q') :
+    (monomorphisms SSet.{u}).rlp (map i g h) ↔ (monomorphisms SSet.{u}).rlp (map i g h') := by
+  subst p' q q'
+  rfl
+
+/-- A cone is a limit exactly when restricting cones along its base is a trivial fibration. -/
+lemma isLimit_iff_rlp_map_inr {p : Y ⟶ X} (c : (slice p) _⦋0⦌) :
+    IsLimit p c ↔
+    (monomorphisms SSet.{u}).rlp
+      (map (p := (objEquiv c).val) (q := p) (join.inr Δ[0] Y) (𝟙 X)
+        (by rw [Category.comp_id, (objEquiv c).property])) := by
+  rw [isLimit_iff, isTerminalVertex_iff_rlp_monomorphisms_π,
+    ← iteratedIso_hom_map_inr, cancel_left_of_respectsIso (monomorphisms SSet.{u}).rlp]
+  exact rlp_map_iff_of_eq _ _ (congrArg Subtype.val (objEquiv_apply c).symm) _ _
+
+end RLP
 
 end slice
 
@@ -323,14 +356,15 @@ lemma rlp_map_iff_of_eq {Z D : SSet.{u}} {p p' : Y ⟶ X} {q q' : Z ⟶ D} (i : 
   subst p' q q'
   rfl
 
-/-- Restricting cocones along the base of a colimit cocone is a trivial fibration. -/
-lemma IsColimit.rlp_map_inl {p : Y ⟶ X} {c : (coslice p) _⦋0⦌} (hc : IsColimit p c) :
+/-- A cocone is a colimit exactly when restricting cocones along its base is a trivial fibration. -/
+lemma isColimit_iff_rlp_map_inl {p : Y ⟶ X} (c : (coslice p) _⦋0⦌) :
+    IsColimit p c ↔
     (monomorphisms SSet.{u}).rlp
       (map (p := (objEquiv c).val) (q := p) (join.inl Y Δ[0]) (𝟙 X)
         (by rw [Category.comp_id, (objEquiv c).property])) := by
-  have h := (isInitialVertex_iff_rlp_monomorphisms_π c).1 ((isColimit_iff c).1 hc)
-  rw [← iteratedIso_hom_map_inl, cancel_left_of_respectsIso (monomorphisms SSet.{u}).rlp] at h
-  exact (rlp_map_iff_of_eq _ _ (congrArg Subtype.val (objEquiv_apply c).symm) _ _).1 h
+  rw [isColimit_iff, isInitialVertex_iff_rlp_monomorphisms_π,
+    ← iteratedIso_hom_map_inl, cancel_left_of_respectsIso (monomorphisms SSet.{u}).rlp]
+  exact rlp_map_iff_of_eq _ _ (congrArg Subtype.val (objEquiv_apply c).symm) _ _
 
 /-- In a quasicategory, restricting cocones along the apex of a cone shape is a trivial
 fibration. -/
@@ -346,6 +380,62 @@ lemma rlp_map_inr_stdSimplex_zero [Quasicategory X] (q : Y.join Δ[0] ⟶ X) :
   exact (rlp_map_iff_of_eq _ _ he _ _).1 h
 
 end RLP
+
+section glue
+
+variable {ι R : Type*} {L : ι → SSet.{u}} {M : R → SSet.{u}} {X Y A : SSet.{u}}
+  (j : ∀ i, L i ⟶ Y) {p : Y ⟶ X} {q : ∀ i, L i ⟶ X}
+
+/-- Maps into the cocones under `p : Y ⟶ X` are determined by their cone point and their
+restrictions along a family of maps `j i : L i ⟶ Y`, provided maps out of `Y` are determined by
+their restrictions along this family. -/
+lemma hom_ext_of_restrict
+    (hj : ∀ {Z : SSet.{u}} {u v : Y ⟶ Z}, (∀ i, j i ≫ u = j i ≫ v) → u = v)
+    (hq : ∀ i, j i ≫ p = q i) {f g : A ⟶ coslice p} (hπ : f ≫ π p = g ≫ π p)
+    (h : ∀ i, f ≫ map (q := q i) (j i) (𝟙 X) (by rw [Category.comp_id, hq]) =
+      g ≫ map (q := q i) (j i) (𝟙 X) (by rw [Category.comp_id, hq])) :
+    f = g := by
+  apply hom_ext
+  -- Pass through the slice over the common cone point, where the maps are maps out of `Y`.
+  let f' : Y ⟶ slice (f ≫ π p) := slice.homEquiv.symm ⟨(homEquiv f).val, (comp_π f).symm⟩
+  let g' : Y ⟶ slice (f ≫ π p) :=
+    slice.homEquiv.symm ⟨(homEquiv g).val, (comp_π g).symm.trans hπ.symm⟩
+  have he : f' = g' := hj fun i ↦ slice.hom_ext (by
+    simpa only [f', g', slice.homEquiv_comp_coe, Equiv.apply_symm_apply, homEquiv_comp_map_coe,
+      Category.comp_id] using congrArg (fun φ ↦ (homEquiv φ).val) (h i))
+  simpa only [f', g', Equiv.apply_symm_apply] using
+    congrArg (fun φ ↦ (slice.homEquiv φ).val) he
+
+/-- Cocones under the restrictions of `p : Y ⟶ X` along a family of maps `j i : L i ⟶ Y`, with a
+common cone point `c` and compatible along relations `a r ≫ j (s r) = b r ≫ j (t r)`, glue to a
+cocone under `p`, provided maps out of `Y` are determined by their restrictions along `j` and
+compatible families of maps out of the `L i` glue to maps out of `Y`. The compatibility is stated
+through the universal property of the cocones. -/
+lemma exists_hom_of_restrict {s t : R → ι} (a : ∀ r, M r ⟶ L (s r)) (b : ∀ r, M r ⟶ L (t r))
+    (hj : ∀ {Z : SSet.{u}} {u v : Y ⟶ Z}, (∀ i, j i ≫ u = j i ≫ v) → u = v)
+    (hglue : ∀ {Z : SSet.{u}} (g : ∀ i, L i ⟶ Z), (∀ r, a r ≫ g (s r) = b r ≫ g (t r)) →
+      ∃ G : Y ⟶ Z, ∀ i, j i ≫ G = g i)
+    (hq : ∀ i, j i ≫ p = q i) (c : A ⟶ X) (f : ∀ i, A ⟶ coslice (q i))
+    (hc : ∀ i, f i ≫ π (q i) = c)
+    (hf : ∀ r, join.map (a r) (𝟙 A) ≫ (homEquiv (f (s r))).val =
+      join.map (b r) (𝟙 A) ≫ (homEquiv (f (t r))).val) :
+    ∃ F : A ⟶ coslice p, F ≫ π p = c ∧
+      ∀ i, F ≫ map (q := q i) (j i) (𝟙 X) (by rw [Category.comp_id, hq]) = f i := by
+  -- Glue the corresponding maps into the slice over `c`, which are maps out of the `L i`.
+  let g (i : ι) : L i ⟶ slice c :=
+    slice.homEquiv.symm ⟨(homEquiv (f i)).val, (comp_π (f i)).symm.trans (hc i)⟩
+  obtain ⟨G, hG⟩ := hglue g fun r ↦ slice.hom_ext (by
+    simp only [g, slice.homEquiv_comp_coe, Equiv.apply_symm_apply, hf r])
+  have hG' (i : ι) : join.map (j i) (𝟙 A) ≫ (slice.homEquiv G).val = (homEquiv (f i)).val := by
+    rw [← slice.homEquiv_comp_coe, hG, Equiv.apply_symm_apply]
+  have hp : join.inl Y A ≫ (slice.homEquiv G).val = p := hj fun i ↦ by
+    rw [← join.inl_map_assoc _ (𝟙 A), hG', (homEquiv (f i)).property, hq]
+  refine ⟨homEquiv.symm ⟨_, hp⟩, ?_, fun i ↦ hom_ext ?_⟩
+  · rw [comp_π, Equiv.apply_symm_apply]
+    exact (slice.homEquiv G).property
+  · rw [homEquiv_comp_map_coe, Equiv.apply_symm_apply, Category.comp_id, hG']
+
+end glue
 
 end coslice
 

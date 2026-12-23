@@ -86,6 +86,36 @@ noncomputable def counitAlgHom : QuantizedEnvelopingAlgebra D q →ₐ[K] K :=
 @[simp] theorem counitAlgHom_normalizedF (i : ι) : counitAlgHom D q (normalizedF D q i) = 0 := by
   simp [normalizedF_def]
 
+/-- The counit restricts to the augmentation of `f` along `x ↦ x(E)`. -/
+@[simp] theorem counitAlgHom_positiveHalf
+    (x : Half (cartanBraiding D q) (cartanBraiding_symm D q)) :
+    counitAlgHom D q (positiveHalf D q x) =
+      halfAugmentation (cartanBraiding D q) (cartanBraiding_symm D q) x := by
+  have h : (counitAlgHom D q).comp (positiveHalf D q) =
+      halfAugmentation (cartanBraiding D q) (cartanBraiding_symm D q) := by
+    ext i
+    simp
+  exact DFunLike.congr_fun h x
+
+/-- The counit restricts to the augmentation of `f` along `x ↦ x(F)`. -/
+@[simp] theorem counitAlgHom_negativeHalf
+    (x : Half (cartanBraiding D q) (cartanBraiding_symm D q)) :
+    counitAlgHom D q (negativeHalf D q x) =
+      halfAugmentation (cartanBraiding D q) (cartanBraiding_symm D q) x := by
+  have h : (counitAlgHom D q).comp (negativeHalf D q) =
+      halfAugmentation (cartanBraiding D q) (cartanBraiding_symm D q) := by
+    ext i
+    simp
+  exact DFunLike.congr_fun h x
+
+/-- The counit restricts to the augmentation `e_y ↦ 1` of `K[Y]`. -/
+@[simp] theorem counitAlgHom_torusAlgHom (a : AddMonoidAlgebra K Y) :
+    counitAlgHom D q (torusAlgHom D q a) = AddMonoidAlgebra.lift K K Y 1 a := by
+  induction a using AddMonoidAlgebra.induction_linear with
+  | zero => simp
+  | add a b ha hb => rw [map_add, map_add, ha, hb, map_add]
+  | single w c => simp
+
 /-- The unconditional counit `counitAlgHom D q : U_q(D) →ₐ[K] K` witnesses nontriviality of
 `QuantizedEnvelopingAlgebra D q` for every parameter `q : K`, including degenerate ones. -/
 noncomputable instance : Nontrivial (QuantizedEnvelopingAlgebra D q) :=
@@ -176,6 +206,21 @@ private theorem comul_commutator_ne {i j : ι} (hij : i ≠ j) :
       ← zpow_add₀ (pow_ne_zero _ hq), add_neg_cancel, zpow_zero, one_smul]
   rw [hcross, (commute_e_f D q hij).eq]; abel
 
+/-- The family `Kᵢ ⊗ Eᵢ` satisfies the relations of Lusztig's radical: it is the family `1 ⊗ Eᵢ`
+twisted by the commuting elements `Kᵢ ⊗ 1`. -/
+theorem lift_simpleK_tmul_e_eq_zero_of_mem_halfRadical {x : FreeAlgebra K ι}
+    (hx : x ∈ halfRadical (cartanBraiding D q)) :
+    FreeAlgebra.lift K (fun i => simpleK D q i ⊗ₜ[K] e D q i) x = 0 := by
+  let U := QuantizedEnvelopingAlgebra D q
+  simpa using lift_mul_eq_zero_of_mem_halfRadical (χ := cartanBraiding D q)
+    (κ := fun i => simpleK D q i ⊗ₜ[K] (1 : U)) (a := fun i => (1 : U) ⊗ₜ[K] e D q i)
+    (c := 1) (fun _ _ => rfl)
+    (fun i j => by simp [commute_iff_eq, (commute_simpleK_simpleK D q i j).eq])
+    (fun i j => by simp) (fun x hx => by
+      simpa [FreeAlgebra.hom_map_lift, Function.comp_def] using
+        congrArg (Algebra.TensorProduct.includeRight : U →ₐ[K] U ⊗[K] U)
+          (freeAlgebraLift_e_eq_zero_of_mem_halfRadical hx)) hx
+
 private theorem comul_radical_e {x : FreeAlgebra K ι}
     (hx : x ∈ halfRadical (cartanBraiding D q)) :
     FreeAlgebra.lift K (comulElemE D q) x = 0 := by
@@ -187,14 +232,7 @@ private theorem comul_radical_e {x : FreeAlgebra K ι}
   · simpa [FreeAlgebra.hom_map_lift, Function.comp_def] using
       congrArg (Algebra.TensorProduct.includeLeft : U →ₐ[K] U ⊗[K] U)
         (freeAlgebraLift_e_eq_zero_of_mem_halfRadical hx)
-  · simpa using lift_mul_eq_zero_of_mem_halfRadical (χ := cartanBraiding D q)
-      (κ := fun i => simpleK D q i ⊗ₜ[K] (1 : U)) (a := fun i => (1 : U) ⊗ₜ[K] e D q i)
-      (c := 1) (fun _ _ => rfl)
-      (fun i j => by simp [commute_iff_eq, (commute_simpleK_simpleK D q i j).eq])
-      (fun i j => by simp) (fun x hx => by
-        simpa [FreeAlgebra.hom_map_lift, Function.comp_def] using
-          congrArg (Algebra.TensorProduct.includeRight : U →ₐ[K] U ⊗[K] U)
-            (freeAlgebraLift_e_eq_zero_of_mem_halfRadical hx)) hx
+  · exact lift_simpleK_tmul_e_eq_zero_of_mem_halfRadical D q hx
 
 private theorem comul_radical_f {x : FreeAlgebra K ι}
     (hx : x ∈ halfRadical (cartanBraiding D q)) :

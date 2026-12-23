@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Intervals
+public import Mathlib.Analysis.Normed.Operator.Basic
+public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 public import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
 public import Mathlib.MeasureTheory.Group.Arithmetic
+import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 
 /-!
 # Partial sums of a sequence of random variables
@@ -29,6 +32,7 @@ about these partial sums.
   splits at an intermediate time, the second part being a partial sum of the shifted sequence.
 * `TauCeti.Probability.partialSum_add`, `TauCeti.Probability.partialSum_neg`,
   `TauCeti.Probability.partialSum_sub`: partial sums are additive in the sequence.
+* `TauCeti.Probability.partialSum_comp`: an additive map commutes with partial sums.
 * `TauCeti.Probability.partialSum_sub_partialSum`: the increment between two partial sums as a
   sum over `Finset.Ico`.
 * `TauCeti.Probability.exists_tendsto_partialSum_congr`: changing finitely many terms on a path
@@ -40,6 +44,10 @@ about these partial sums.
 * `TauCeti.Probability.measurable_partialSum`, `TauCeti.Probability.stronglyMeasurable_partialSum`,
   `TauCeti.Probability.aestronglyMeasurable_partialSum`, `TauCeti.Probability.memLp_partialSum`:
   a partial sum of random variables is again a random variable, and is in `Lᵖ` when its terms are.
+* `TauCeti.Probability.tendstoInMeasure_apply_partialSum`: scalar projections of a series
+  converging in a positive finite moment converge in measure.
+* `AEMeasurable.of_partialSum_succ`: for a sequence of functions, `X i` is almost everywhere
+  measurable if `partialSum X i` and `partialSum X (i + 1)` are almost everywhere measurable.
 * `TauCeti.Probability.ae_forall_le_partialSum_eq`: sequences that agree almost everywhere at
   each index `i < n` have partial sums that agree almost everywhere at every time `k ≤ n`.
 -/
@@ -86,6 +94,13 @@ theorem partialSum_add_eq_add_partialSum (X : ℕ → Ω → β) (a j : ℕ) (ω
 theorem partialSum_add (X Y : ℕ → Ω → β) : partialSum (X + Y) = partialSum X + partialSum Y := by
   funext n ω
   simp [partialSum_apply, sum_add_distrib]
+
+/-- An additive map commutes with partial sums: the partial sums of the termwise images under `φ`
+are the images under `φ` of the partial sums. -/
+theorem partialSum_comp {γ F : Type*} [AddCommMonoid γ] [FunLike F β γ] [AddMonoidHomClass F β γ]
+    (φ : F) (X : ℕ → Ω → β) : partialSum (fun i ↦ φ ∘ X i) = fun n ↦ φ ∘ partialSum X n := by
+  funext n ω
+  simp [partialSum_apply, map_sum]
 
 end AddCommMonoid
 
@@ -199,6 +214,15 @@ theorem aestronglyMeasurable_partialSum [AddCommMonoid β] [TopologicalSpace β]
     AEStronglyMeasurable (partialSum X n) μ :=
   (range n).aestronglyMeasurable_fun_sum fun i hi ↦ hX i (mem_range.1 hi)
 
+/-- For a sequence of functions, `X i` is almost everywhere measurable if `partialSum X i` and
+`partialSum X (i + 1)` are almost everywhere measurable. -/
+theorem _root_.AEMeasurable.of_partialSum_succ [AddCommGroup β] [MeasurableSpace β]
+    [MeasurableSub₂ β] {μ : Measure Ω} {i : ℕ} (h₀ : AEMeasurable (partialSum X i) μ)
+    (h₁ : AEMeasurable (partialSum X (i + 1)) μ) : AEMeasurable (X i) μ := by
+  convert h₁.sub h₀ using 1
+  ext ω
+  simp [partialSum_succ]
+
 /-- A partial sum of random variables in `Lᵖ` is in `Lᵖ`. -/
 theorem memLp_partialSum [TopologicalSpace β] [ESeminormedAddCommMonoid β] [ContinuousAdd β]
     {p : ENNReal} {μ : Measure Ω} (hX : ∀ i < n, MemLp (X i) p μ) :
@@ -206,5 +230,21 @@ theorem memLp_partialSum [TopologicalSpace β] [ESeminormedAddCommMonoid β] [Co
   memLp_finsetSum (range n) fun i hi ↦ hX i (mem_range.1 hi)
 
 end Measurability
+
+open Filter Topology in
+/-- If the partial sums `Sₙ` of `∑ i, gᵢ xᵢ` converge to `S` in some positive finite moment, then
+for every continuous linear functional `f` the real partial sums `∑ i < n, f(xᵢ) gᵢ` converge in
+measure to `f(S)`. -/
+theorem tendstoInMeasure_apply_partialSum {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [MeasurableSpace Ω] {μ : Measure Ω} {g : ℕ → Ω → ℝ} {S : Ω → E} {r : ℝ}
+    (x : ℕ → E) (hr : 0 < r)
+    (hS : Tendsto (fun n ↦ eLpNorm
+      (partialSum (fun i ω ↦ g i ω • x i) n - S) (.ofReal r) μ) atTop (𝓝 0))
+    (f : StrongDual ℝ E) :
+    TendstoInMeasure μ (fun n ω ↦ ∑ i ∈ Finset.range n, f (x i) * g i ω) atTop
+      fun ω ↦ f (S ω) := by
+  have h := (tendstoInMeasure_of_tendsto_eLpNorm (ENNReal.ofReal_pos.2 hr).ne' hS)
+    |>.uniformContinuous_comp f.uniformContinuous
+  simpa [partialSum_apply, map_sum, mul_comm] using h
 
 end TauCeti.Probability

@@ -46,6 +46,8 @@ the volume form of a closed two-form is closed (`TauCeti.SmoothTwoForm.isClosed_
 ## Main results
 
 * `TauCeti.SmoothTwoForm.wedgePow_eq_factorial_smul_volumeForm`: `σⁿ = n!·(σⁿ / n!)`.
+* `TauCeti.SmoothTwoForm.mpullback_volumeForm_apply`: pulled back along any map, the volume form
+  `τⁿ / n!` is `(f^* τ)ⁿ / n!` at each point.
 * `TauCeti.SmoothTwoForm.volumeForm_one`: the volume form `σ¹ / 1!` is `σ` itself.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.volumeForm_apply_reindex`: the volume form takes the
   value `1` on Darboux bases.
@@ -216,6 +218,16 @@ theorem IsNondegenerate.orientationAt_volumeOrientation [FiniteDimensional ℝ E
     h.orientation_eq_orientationAt_volumeOrientation_iff hn, h.volumeForm_apply_reindex hb]
   exact one_pos
 
+omit [IsManifold I ∞ M] in
+/-- **Pullback of the symplectic volume form at a point.** Along any map `f`, the pullback of the
+volume form `τⁿ / n!` at `x` is `(f^* τ)ₓⁿ / n!`, for the value at `x` of the pullback of `τ`. -/
+theorem mpullback_volumeForm_apply {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
+    [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'} [TopologicalSpace N] [ChartedSpace H' N]
+    [IsManifold J ∞ N] (τ : SmoothTwoForm J N) (f : M → N) (n : ℕ) (x : M) :
+    mpullback I J f (τ.volumeForm n).val x =
+      ((n.factorial : ℝ)⁻¹) • (mpullback I J f τ.val x).wedgePow n := by
+  rw [volumeForm, Submodule.coe_smul, mpullback_smul, Pi.smul_apply, mpullback_wedgePow_apply]
+
 /-- **Pullback of the symplectic volume form.** If a map `f` pulls the two-form `τ` back to `σ`,
 then it pulls the volume form `τⁿ / n!` back to `σⁿ / n!`. -/
 theorem mpullback_volumeForm {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
@@ -223,8 +235,7 @@ theorem mpullback_volumeForm {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSp
     [IsManifold J ∞ N] {τ : SmoothTwoForm J N} {f : M → N} (hf : mpullback I J f τ.val = σ.val) :
     mpullback I J f (τ.volumeForm n).val = (σ.volumeForm n).val := by
   funext x
-  rw [volumeForm_apply, ← hf, volumeForm, Submodule.coe_smul, mpullback_smul, Pi.smul_apply,
-    mpullback_wedgePow_apply]
+  rw [mpullback_volumeForm_apply, hf, volumeForm_apply]
 
 /-- **A diffeomorphism fixing a nondegenerate two-form at one point preserves its top power up to
 a positive factor.** Let `σ` be a nondegenerate two-form on a connected manifold `M` modelled on a
