@@ -6,7 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.List.Cycle
+public import Mathlib.Logic.Equiv.Fin.Rotate
 public import TauCeti.Data.List.Zip
+import Mathlib.Data.List.ChainOfFn
+import Mathlib.Data.List.OfFn
+import TauCeti.Logic.Equiv.Fin.Rotate
 
 /-!
 # Chains on extended lists
@@ -18,7 +22,9 @@ a chain whose last entry is related to its first.
 A list followed by itself is a chain for a relation exactly when the list is a chain as a cycle:
 consecutive entries are related, and so is the last entry to the first. This cyclic condition is
 invariant under rotating the list, and it can be assembled from two chains, one leading from a
-nonempty block to another and one leading back.
+nonempty block to another and one leading back. A power `lⁿ` with `n ≠ 0` is a chain as a cycle
+exactly when `l` is, and the word of a tuple `w : Fin n → α` is a chain as a cycle exactly when
+`w i` is related to `w (finRotate n i)` for every `i`.
 
 The chain relation also holds on every member of the list of consecutive pairs.
 -/
@@ -87,4 +93,44 @@ theorem IsChain.append_self_of_overlap {l₁ l₂ l₃ l₄ : List α} (h : (l�
     simpa using h.append_overlap (by simpa using h') h₃
   simpa using g.append_overlap (l₃ := l₂ ++ l₃ ++ l₄) (g.prefix ⟨l₁, by simp⟩) h₁
 
+/-- A power `lⁿ⁺²` is a chain exactly when the square `l ++ l` is: consecutive entries of `l` are
+related, and so is the last entry of `l` to its first. -/
+theorem isChain_flatten_replicate_add_two_iff {l : List α} (n : ℕ) :
+    (replicate (n + 2) l).flatten.IsChain R ↔ (l ++ l).IsChain R := by
+  induction n with
+  | zero => simp [replicate_succ]
+  | succ n ih =>
+    rcases l with _ | ⟨a, l⟩
+    · simp
+    rw [replicate_succ, flatten_cons, isChain_append, ih, isChain_append]
+    simp only [replicate_succ, flatten_cons, cons_append, head?_cons]
+    tauto
+
 end List
+
+namespace Cycle
+
+variable {α : Type*} {R : α → α → Prop}
+
+/-- A nonzero power `lⁿ` of a list is a chain as a cycle exactly when `l` is. -/
+theorem chain_coe_flatten_replicate {l : List α} {n : ℕ} (hn : n ≠ 0) :
+    Chain R ((List.replicate n l).flatten : Cycle α) ↔ Chain R (l : Cycle α) := by
+  rw [← List.isChain_append_self_iff, ← List.isChain_append_self_iff, ← List.flatten_append,
+    ← List.replicate_add]
+  obtain ⟨k, hk⟩ : ∃ k, n + n = k + 2 := ⟨n + n - 2, by omega⟩
+  rw [hk]
+  exact List.isChain_flatten_replicate_add_two_iff k
+
+/-- The word of a tuple `w : Fin n → α` is a chain as a cycle exactly when every entry `w i` is
+related to the next one `w (finRotate n i)`, the last entry being followed by the first. -/
+theorem chain_coe_ofFn {n : ℕ} (w : Fin n → α) :
+    Chain R (List.ofFn w : Cycle α) ↔ ∀ i, R (w i) (w (finRotate n i)) := by
+  rcases n with _ | n
+  · simp
+  rw [List.ofFn_succ, chain_coe_cons, ← List.cons_append, ← List.ofFn_succ,
+    List.isChain_append_singleton_iff, List.isChain_ofFn, Fin.forall_fin_succ']
+  simp only [Fin.finRotate_castSucc, finRotate_last]
+  rw [List.ofFn_succ', List.concat_eq_append]
+  refine and_congr ⟨fun h i ↦ h i (by simp), fun h i hi ↦ h ⟨i, by omega⟩⟩ (by simp)
+
+end Cycle
