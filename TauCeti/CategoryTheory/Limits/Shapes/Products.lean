@@ -97,7 +97,9 @@ many degrees in a residue class, as used by its periodic compression.
 If every summand of a coproduct other than the one indexed by `i` is an initial object, the
 inclusion of the summand `i` is an isomorphism (`Cofan.IsColimit.isIso_inj_of_isInitial`). This
 computes a Day convolution of symmetric sequences with a symmetric sequence concentrated in level
-zero, whose wedge decomposition has a single summand that is not the point.
+zero, whose wedge decomposition has a single summand that is not the point. Dually, if every factor
+of a product other than the one indexed by `i` is terminal, the projection onto the factor `i` is
+an isomorphism (`Fan.IsLimit.isIso_proj_of_isTerminal`).
 
 Reindexing a colimit cofan along an equivalence of index types and summand isomorphisms yields a
 colimit cofan (`Cofan.isColimitOfEquiv`), and a cofan whose summands each decompose as coproducts
@@ -507,6 +509,23 @@ def isLimitOfIsLimitSigma {C : Type*} [Category* C] {α : Type*} {β : α → Ty
     (fun t m hm ↦ Fan.IsLimit.hom_ext htot _ _ fun ⟨a, b⟩ ↦ by
       dsimp only [mk_pt, fan_mk_proj]; rw [← Category.assoc, hm]
       exact (Fan.IsLimit.fac htot (fun p : Σ a, β a ↦ t.proj p.1 ≫ π p.1 p.2) ⟨a, b⟩).symm)
+
+namespace IsLimit
+
+/-- If every factor of a product other than the one indexed by `i` is terminal, then the
+projection onto the factor `i` is an isomorphism. This is the dual of
+`CategoryTheory.Limits.Cofan.IsColimit.isIso_inj_of_isInitial`. -/
+lemma isIso_proj_of_isTerminal {C : Type*} [Category* C] {ι : Type*} {X : ι → C} {c : Fan X}
+    (hc : IsLimit c) (i : ι) (h : ∀ j, j ≠ i → IsTerminal (X j)) : IsIso (c.proj i) := by
+  classical
+  refine ⟨lift hc fun j ↦ if hj : j = i then eqToHom (by rw [hj]) else (h j hj).from _,
+    hom_ext hc _ _ fun j ↦ ?_, by simp [fac]⟩
+  by_cases hj : j = i
+  · subst hj
+    simp [fac]
+  · exact (h j hj).hom_ext _ _
+
+end IsLimit
 
 end CategoryTheory.Limits.Fan
 
