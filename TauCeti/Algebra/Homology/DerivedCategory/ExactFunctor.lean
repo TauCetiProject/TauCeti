@@ -238,15 +238,14 @@ lemma homologyFunctor_map_mapDerivedCategory_app (τ : F ⟶ G) (K : DerivedCate
         (F.mapDerivedCategoryCompHomologyFunctorIso n).hom ≫
           Functor.whiskerLeft (homologyFunctor C₁ n) τ from NatTrans.congr_app h K
   refine Localization.natTrans_ext Q (HomologicalComplex.quasiIso C₁ (.up ℤ)) fun L ↦ ?_
-  -- Both sides are the homology map of the same morphism of short complexes: the short complex of
-  -- `F(L)` at `n` is by definition the image under `F` of the short complex of `L` at `n`.
-  have hmap : HomologicalComplex.homologyMap
-      ((NatTrans.mapHomologicalComplex τ (.up ℤ)).app L) n =
-        ShortComplex.homologyMap ((L.sc n).mapNatTrans τ) := rfl
   have hτ : HomologicalComplex.homologyMap ((NatTrans.mapHomologicalComplex τ (.up ℤ)).app L) n ≫
       ((L.sc n).mapHomologyIso G).hom = ((L.sc n).mapHomologyIso F).hom ≫ τ.app (L.homology n) := by
-    have h : τ.app (L.homology n) = _ := NatTrans.app_homology τ (L.sc n)
-    rw [h, Iso.hom_inv_id_assoc, hmap]
+    have h := NatTrans.app_homology_comp_mapHomologicalComplexCompHomologyFunctorIso_inv_app
+      (.up ℤ) n τ L
+    rw [Functor.mapHomologicalComplexCompHomologyFunctorIso_inv_app,
+      Functor.mapHomologicalComplexCompHomologyFunctorIso_inv_app] at h
+    rw [(Iso.inv_comp_eq _).1 h.symm, Category.assoc, Category.assoc, Iso.inv_hom_id,
+      Category.comp_id]
   have hG : (homologyFunctor C₂ n).map (G.mapDerivedCategoryFactors.inv.app L) ≫
       (homologyFunctor C₂ n).map (G.mapDerivedCategoryFactors.hom.app L) = 𝟙 _ := by
     rw [← Functor.map_comp, Iso.inv_hom_id_app, Functor.map_id]

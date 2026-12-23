@@ -18,6 +18,7 @@ import TauCeti.Algebra.Homology.Homotopy
 import TauCeti.Algebra.Homology.DerivedCategory.KInjective.Single
 import TauCeti.Algebra.Homology.HomotopyCategory.MappingCone
 import TauCeti.Algebra.Homology.ModuleCat.KInjective.Flat
+import TauCeti.CategoryTheory.Monoidal.Closed.Preadditive
 import TauCeti.CategoryTheory.Monoidal.Closed.Swap
 import TauCeti.CategoryTheory.ObjectProperty.Orthogonal
 import TauCeti.CategoryTheory.ObjectProperty.Reflective
@@ -236,8 +237,6 @@ private lemma acyclic_ihom_mapHomologicalComplex_obj_mappingCone
     (J : CochainComplex (ModuleCat.{u} A) ℤ) :
     (((ihom (ModuleCat.of A (Localization S))).mapHomologicalComplex _).obj
       (mappingCone (localizationEvalComplex S J))).Acyclic := by
-  have : (ihom (ModuleCat.of A (Localization S))).Additive :=
-    Functor.additive_of_preserves_binary_products _
   obtain ⟨h⟩ := mappingCone.nonempty_homotopy_id_zero_of_isIso_quotient_map
     (((ihom (ModuleCat.of A (Localization S))).mapHomologicalComplex _).map
       (localizationEvalComplex S J))
@@ -503,8 +502,6 @@ theorem derivedCompleteAt_derivedCompletionAt_obj_of_derivedCompleteAt (T : Subm
     derivedCompleteAt T ((derivedCompletionAt S).obj M) := by
   let J := ((kInjectiveReplacement (ModuleCat.{u} A)).obj M).as
   let F := (ihom (ModuleCat.of A (Localization S))).mapHomologicalComplex (ComplexShape.up ℤ)
-  have : (ihom (ModuleCat.of A (Localization S))).Additive :=
-    Functor.additive_of_preserves_binary_products _
   -- The K-injective model `J` of `M` is derived complete at `T`, so `Hom_A(T⁻¹A, J)` is an
   -- acyclic K-injective complex, hence contractible.
   have hJ : derivedCompleteAt T (Q.obj J) := (derivedCompleteAt T).prop_of_iso
