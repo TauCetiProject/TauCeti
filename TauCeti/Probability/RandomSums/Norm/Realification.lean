@@ -41,6 +41,7 @@ variable {E ι : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [Fintype ι]
 
 /-- Pushing a real coefficient law into `ℂ` does not change the random norm of a tuple in a
 complex normed space. -/
+@[simp]
 theorem lawNorm_map_ofReal (μ : Measure ℝ) [SigmaFinite μ] (x : ι → E) :
     (μ.map Complex.ofReal).lawNorm s x = μ.lawNorm s x := by
   have hm : Measurable (Complex.ofReal : ℝ → ℂ) := by fun_prop
