@@ -73,12 +73,14 @@ extension of `P` applied to `f`. On smooth sections it is `P`
   domain of its realization `A` and `s ≥ 0`, `A y ∈ H^s(M; F)` exactly when `y ∈ H^{s + m}(M; E)`
   (`TauCeti.IsSectionClassicalElliptic.sectionChartSobolevRealization_apply_mem_range_iff`); in
   particular the kernel of `A` lies in every `H^s(M; E)`.
-* **Sums and compositions.** The realization of the identity is the identity of `L²(E, μ)`
-  (`TauCeti.sectionChartSobolevRealization_one`); with domain `H^r(M; E)` it still maps `f` to `f`
-  (`TauCeti.sectionChartSobolevRealization_id_apply`). The realization of a sum `P + R` is the sum
-  of the realizations on their common domain (`TauCeti.sectionChartSobolevRealization_add_apply`,
-  `TauCeti.sectionChartSobolevRealization_id_add_apply`). For `Q : Γ(F) → Γ(G)` of order
-  `m' ≥ 0`, the realization of `Q ∘ P` is the composite of the realizations on its domain
+* **Sums, multiples and compositions.** The realization of the identity is the identity of
+  `L²(E, μ)` (`TauCeti.sectionChartSobolevRealization_one`); with domain `H^r(M; E)` it still maps
+  `f` to `f` (`TauCeti.sectionChartSobolevRealization_id_apply`). The realization of a sum `P + R`
+  is the sum of the realizations on their common domain
+  (`TauCeti.sectionChartSobolevRealization_add_apply`,
+  `TauCeti.sectionChartSobolevRealization_id_add_apply`), and the realization of a multiple `a P`
+  is `a` times that of `P` (`TauCeti.sectionChartSobolevRealization_smul`). For `Q : Γ(F) → Γ(G)`
+  of order `m' ≥ 0`, the realization of `Q ∘ P` is the composite of the realizations on its domain
   `H^{m' + m}(M; E)` (`TauCeti.sectionChartSobolevRealization_comp_apply`). If `P` is elliptic,
   this domain is exactly the set of `f ∈ H^m(M; E)` with `P f ∈ H^{m'}(M; F)`
   (`TauCeti.IsSectionClassicalElliptic.mem_domain_sectionChartSobolevRealization_comp_iff`).
@@ -122,10 +124,10 @@ the Laplacians of elliptic complexes, are developed.
   `ker_sectionChartSobolevRealization_subset_range_sectionChartSobolevToLpSection` in the same
   namespace, the regularity of the kernel.
 * `TauCeti.sectionChartSobolevRealization_one`, `TauCeti.sectionChartSobolevRealization_id_apply`,
-  `TauCeti.sectionChartSobolevRealization_add_apply`,
+  `TauCeti.sectionChartSobolevRealization_add_apply`, `TauCeti.sectionChartSobolevRealization_smul`,
   `TauCeti.sectionChartSobolevRealization_comp_apply`,
   `TauCeti.IsSectionClassicalElliptic.mem_domain_sectionChartSobolevRealization_comp_iff`: the
-  realizations of the identity, of sums and of compositions.
+  realizations of the identity, of sums, of scalar multiples and of compositions.
 * `TauCeti.IsSectionClassicalElliptic.adjoint_sectionChartSobolevRealization`: the adjoint of the
   realization is the realization of the elliptic formal adjoint.
 * `TauCeti.IsSectionClassicalElliptic.isSelfAdjoint_sectionChartSobolevRealization`: a formally
@@ -606,6 +608,29 @@ theorem sectionChartSobolevRealization_id_add_apply
     hρ b hψ hρψ hr id_mem_sectionClassicalPseudodifferentialOperators hS hr le_rfl f
   refine ⟨hf, ?_⟩
   rw [h, sectionChartSobolevRealization_id_apply hμ he ψ t ρ hρ b hψ hρψ hr ⟨f, hfid⟩]
+
+/-- **The realization of a scalar multiple.** For a classical pseudodifferential operator
+`P : Γ(E) → Γ(F)` of order `m ≥ 0` and `a ∈ ℂ`, the realization in `L²` of `a P`, with domain
+`H^m(M; E)`, is `a` times the realization of `P`. This moves the `L²` theory between two
+normalizations of a principal symbol, such as `c |ξ|² Id` and `|ξ|² Id` for a Laplace-type
+operator: for `a ≠ 0` the two realizations have the same kernel (`LinearPMap.ker_smul`), their
+resolvents are related by `LinearPMap.resolvent_smul`, and when both are self-adjoint with compact
+resolvent the Green operator of `a P` is `a⁻¹` times that of `P` (`LinearPMap.greenOperator_smul`).
+-/
+theorem sectionChartSobolevRealization_smul (a : ℂ)
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) :
+    sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ (a • P) hm =
+      a • sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ P hm := by
+  refine LinearPMap.ext (domain_sectionChartSobolevRealization_eq hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ
+    hχ b' hφ hχφ _ hm P) fun f hf hg ↦ ?_
+  obtain ⟨x, hx⟩ := (mem_domain_sectionChartSobolevRealization_iff hμ he ψ t ρ hρ b hψ hρψ he' φ t'
+    χ hχ b' hφ hχφ P hm).1 hg
+  rw [LinearPMap.smul_apply,
+    sectionChartSobolevRealization_apply hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ _ hm
+      (y := ⟨f, hf⟩) hx,
+    sectionChartSobolevRealization_apply hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ P hm
+      (y := ⟨f, hg⟩) hx,
+    sectionChartSobolevExtension_smul_of_mem a hP hψ hρψ (sub_self m).ge, smul_apply, map_smul]
 
 section Comp
 
