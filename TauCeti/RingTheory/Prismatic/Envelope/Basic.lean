@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.DeltaRing.CompleteEnvelope
 public import TauCeti.RingTheory.Prismatic.Hom
 public import TauCeti.RingTheory.Prismatic.Orientation
+import TauCeti.RingTheory.Jacobson.Basic
 import TauCeti.RingTheory.Prismatic.ULift
 
 /-!
@@ -405,9 +406,9 @@ end Map
 theorem subsingleton_of_top {B : Type u} {C : Type v} [CommRing B] [CommRing C] [DeltaRing p B]
     [DeltaRing p C] [Algebra B C] {Q : Prism p C} (h : IsEnvelope.{u, v, w} (⊤ : Ideal B) Q) :
     Subsingleton C := by
-  refine not_nontrivial_iff_subsingleton.1 fun _ ↦ (Ring.jacobson_lt_top C).ne (top_le_iff.1 ?_)
-  rw [← Ideal.map_top (algebraMap B C)]
-  exact h.map_le.trans Q.ideal_le_jacobson
+  have : Subsingleton (C ⧸ Q.ideal) := Ideal.Quotient.subsingleton_iff.2 <| top_le_iff.1 <| by
+    simpa only [Ideal.map_top] using h.map_le
+  exact Ideal.subsingleton_of_le_jacobson Q.ideal_le_jacobson
 
 end IsEnvelope
 

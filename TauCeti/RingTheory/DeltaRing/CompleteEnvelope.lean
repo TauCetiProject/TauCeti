@@ -234,8 +234,6 @@ private theorem ofTerm_mul (x y : PreCompleteEnvelope K J) :
 
 private theorem ofTerm_of_zero : (ofTerm (of 0) : CompleteEnvelope p K d J) = 0 := rfl
 
-private theorem ofTerm_of_one : (ofTerm (of 1) : CompleteEnvelope p K d J) = 1 := rfl
-
 /-- The structure map `B → CompleteEnvelope p K d J`. -/
 private def ofHom : B →+* CompleteEnvelope p K d J where
   toFun b := ofTerm (of b)
