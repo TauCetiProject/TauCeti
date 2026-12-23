@@ -326,7 +326,7 @@ variable (c) in
 /-- `Module.finrank k` of the crossed product is `Nat.card G * Module.finrank k D`, if the
 coefficient algebra is free over the base semiring and the base semiring has the strong rank
 condition. Both sides are `0` when `G` is infinite. -/
-theorem finrank_eq_card_mul [Module.Free k D] [StrongRankCondition k] :
+theorem finrank_eq_card_mul_finrank [Module.Free k D] [StrongRankCondition k] :
     Module.finrank k (Algebra c) = Nat.card G * Module.finrank k D := by
   simpa only [Module.finrank, rank_finsupp, Cardinal.toNat_mul, Cardinal.toNat_lift,
     Nat.card] using ((equivFinsupp c).linearEquiv k).finrank_eq

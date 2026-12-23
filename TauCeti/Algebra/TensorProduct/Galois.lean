@@ -309,8 +309,7 @@ theorem map_comap_includeLeft_eq_of_forall_map_mem (I : Ideal (A ⊗[k] L))
   let f : L ⊗[k] A →+* A ⊗[k] L := e.toAlgHom.toRingHom
   have hf : f.comp (Algebra.TensorProduct.includeRight : A →ₐ[k] L ⊗[k] A).toRingHom =
       Algebra.TensorProduct.includeLeftRingHom :=
-    congrArg AlgHom.toRingHom
-      (Algebra.TensorProduct.comm_comp_includeRight (R := k) (A := L) (B := A))
+    RingHom.ext fun a ↦ by simp [f, e]
   have hstable (g : G) (y : L ⊗[k] A) (hy : e y ∈ I) : e (g • y) ∈ I := by
     rw [Algebra.TensorProduct.comm_smul_eq_map]
     exact hI g _ hy

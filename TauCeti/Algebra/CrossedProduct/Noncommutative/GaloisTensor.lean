@@ -94,7 +94,8 @@ variable [CommRing K] [_root_.Algebra F K] (c : CrossedSystem K (K ⊗[F] L) G)
 both sides are `0` when `G` is infinite. -/
 theorem finrank_eq_card_sq_of_isGaloisGroup [Nontrivial K] :
     Module.finrank K (Algebra c) = Nat.card G ^ 2 := by
-  rw [finrank_eq_card_mul, Module.finrank_baseChange, ← IsGaloisGroup.card_eq_finrank G F L, sq]
+  rw [finrank_eq_card_mul_finrank, Module.finrank_baseChange,
+    ← IsGaloisGroup.card_eq_finrank G F L, sq]
 
 /-- Let `G` be a Galois group of the field extension `L / F`, and let the automorphisms of
 the crossed system on `K ⊗[F] L` act through the factor `L`. Then the crossed product is central
