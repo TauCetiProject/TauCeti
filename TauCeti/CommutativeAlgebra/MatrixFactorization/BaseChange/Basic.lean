@@ -415,6 +415,16 @@ instance quotientPeriodicComplex_additive :
   dsimp [quotientPeriodicComplex]
   infer_instance
 
+/-- The terms of the reduction modulo `w` of a matrix factorization are finite modules over
+`S/(w)`: they are the components of its scalar extension. -/
+instance finite_quotientPeriodicComplex_obj_X (X : MatrixFactorization S w) (i : ZMod 2) :
+    Module.Finite (S ⧸ Ideal.span {w}) ((quotientPeriodicComplex.obj X).X i) := by
+  fin_cases i
+  · exact inferInstanceAs
+      (Module.Finite _ ((baseChangeFunctor (Ideal.Quotient.mk (Ideal.span {w}))).obj X).obj.X₀)
+  · exact inferInstanceAs
+      (Module.Finite _ ((baseChangeFunctor (Ideal.Quotient.mk (Ideal.span {w}))).obj X).obj.X₁)
+
 /-- The reduction modulo a non-zero-divisor potential `w` of a finite-projective matrix
 factorization is exact at its even component: the kernel of `d₀'` is the image of `d₁'`. -/
 theorem exact_quotient_d₁_d₀ (hw : w ∈ nonZeroDivisors S) (X : MatrixFactorization S w) :

@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.Homology.GorensteinProjective.Presentation
 public import TauCeti.Algebra.Homology.TotallyAcyclic.Projective
+public import Mathlib.LinearAlgebra.Unimodular
+public import Mathlib.RingTheory.Jacobson.Radical
 
 /-!
 # Projective kernels of extensions of Gorenstein-projective modules
@@ -19,6 +21,12 @@ exact sequences with Gorenstein-projective quotient.
 
 No noetherian or self-injectivity hypothesis is required, and the ring and module universes are
 independent. Taking the ring to be `Rᵐᵒᵖ` gives the result for right `R`-modules.
+
+Over a nontrivial commutative ring, if the kernel of such a sequence of modules in the universe of
+the ring lies in the Jacobson radical times the middle term, as for the first syzygy in a minimal
+resolution, then the kernel has no unimodular element, that is, no nonzero free direct summand
+(`TauCeti.IsGorensteinProjective.not_isUnimodular_of_range_le_jacobson_smul`): a functional taking
+the value `1` would extend to the middle term and take a value in the radical there.
 
 ## References
 
@@ -81,5 +89,24 @@ theorem IsGorensteinProjective.exists_extend
   refine ⟨pushout.inl S.f f ≫ s.r, ?_⟩
   rw [← Category.assoc, pushout.condition, Category.assoc]
   simpa using congrArg (f ≫ ·) s.f_r
+
+/-- If `0 ⟶ K ⟶ F ⟶ N ⟶ 0` is short exact with `N` Gorenstein-projective and `K` contained in the
+Jacobson radical times `F`, then no element of `K` is unimodular: `K` has no nonzero free direct
+summand. -/
+theorem IsGorensteinProjective.not_isUnimodular_of_range_le_jacobson_smul {R : Type u}
+    [CommRing R] [Nontrivial R] {S : ShortComplex (ModuleCat.{u} R)}
+    (hN : IsGorensteinProjective R S.X₃) (hS : S.ShortExact)
+    (hf : LinearMap.range S.f.hom ≤ Ring.jacobson R • ⊤) (x : S.X₁) :
+    ¬ Module.IsUnimodular R x := by
+  intro hx
+  obtain ⟨φ, hφ⟩ := Module.isUnimodular_iff.1 hx
+  -- Extend the functional `φ` to `F`; its value at `x ∈ J F` then lies in `J`.
+  obtain ⟨g, hg⟩ := hN.exists_extend hS (ModuleCat.of R R) (ModuleCat.ofHom φ)
+  have h1 : g.hom (S.f.hom x) = 1 := by
+    rw [← hφ]
+    exact congrArg (fun k ↦ k.hom x) hg
+  have hmem := Submodule.smul_top_le_comap_smul_top (Ring.jacobson R) g.hom (hf ⟨x, rfl⟩)
+  rw [Submodule.mem_comap, h1, Ideal.smul_eq_mul, Ideal.mul_top] at hmem
+  exact (Ring.jacobson_lt_top (R := R)).ne ((Ideal.eq_top_iff_one _).2 hmem)
 
 end TauCeti
