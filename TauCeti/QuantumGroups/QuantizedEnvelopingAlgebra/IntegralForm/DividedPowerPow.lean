@@ -80,7 +80,8 @@ theorem specializedDividedE_pow_eq_zero (i : ι) {m n : ℕ} (hm : m ≠ 0) (hn 
     (h : algebraMap ℤ[T;T⁻¹] R (laurentEval (genericUnit ℤ ^ (D.symmetrizer i * n))
       (laurentQuantumInteger m)) = 0) :
     specializedDividedE D R i n ^ m = 0 := by
-  rw [specializedDividedE_pow, algebraMap_laurentEval_prod_eq_zero _ hm hn h, zero_smul]
+  rw [specializedDividedE_pow, algebraMap_laurentEval_prod_laurentQuantumBinomial_eq_zero _ hm hn h,
+    zero_smul]
 
 /-- Let `R` be a commutative ring over `ℤ[v, v⁻¹]` in which `v² = 1`, and let `m ≠ 0` be a natural
 number that is zero in `R`, for instance the characteristic of a field. Then `(Eᵢ^(n))^m = 0` in
@@ -110,7 +111,8 @@ theorem specializedDividedF_pow_eq_zero (i : ι) {m n : ℕ} (hm : m ≠ 0) (hn 
     (h : algebraMap ℤ[T;T⁻¹] R (laurentEval (genericUnit ℤ ^ (D.symmetrizer i * n))
       (laurentQuantumInteger m)) = 0) :
     specializedDividedF D R i n ^ m = 0 := by
-  rw [specializedDividedF_pow, algebraMap_laurentEval_prod_eq_zero _ hm hn h, zero_smul]
+  rw [specializedDividedF_pow, algebraMap_laurentEval_prod_laurentQuantumBinomial_eq_zero _ hm hn h,
+    zero_smul]
 
 /-- Let `R` be a commutative ring over `ℤ[v, v⁻¹]` in which `v² = 1`, and let `m ≠ 0` be a natural
 number that is zero in `R`, for instance the characteristic of a field. Then `(Fᵢ^(n))^m = 0` in

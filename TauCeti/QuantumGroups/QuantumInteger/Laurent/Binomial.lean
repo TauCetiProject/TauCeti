@@ -49,8 +49,8 @@ domain `ℤ[v, v⁻¹]`.
   argument.
 * `TauCeti.laurentQuantumBinomial_mul_right`:
   `[m n choose n]_v = [m]_(v^n) [m n - 1 choose n - 1]_v` for `n ≠ 0`.
-* `TauCeti.algebraMap_laurentEval_prod_eq_zero`: the vanishing of `∏_{j < m} [(j + 1) n choose n]`
-  at a zero of `[m]` in the parameter `v^n`.
+* `TauCeti.algebraMap_laurentEval_prod_laurentQuantumBinomial_eq_zero`: the vanishing of
+  `∏_{j < m} [(j + 1) n choose n]` at a zero of `[m]` in the parameter `v^n`.
 
 The normalization and negative-upper-argument convention are those of G. Lusztig,
 *Introduction to Quantum Groups*, Chapters 1 and 34. The symmetric normalization, with
@@ -383,8 +383,8 @@ theorem laurentQuantumBinomial_mul_right (m : ℕ) {n : ℕ} (hn : n ≠ 0) :
 /-- **Vanishing of a Gaussian multinomial coefficient with equal blocks.** The product
 `∏_{j < m} [(j + 1) n choose n]` in the parameter `v^d` is zero in an algebra `R` over `ℤ[v, v⁻¹]`
 if the quantum integer `[m]` in the parameter `v^(d n)` is zero in `R`, for `m, n ≠ 0`. -/
-theorem algebraMap_laurentEval_prod_eq_zero {R : Type*} [Semiring R] [Algebra ℤ[T;T⁻¹] R]
-    (d : ℕ) {m n : ℕ} (hm : m ≠ 0) (hn : n ≠ 0)
+theorem algebraMap_laurentEval_prod_laurentQuantumBinomial_eq_zero {R : Type*} [Semiring R]
+    [Algebra ℤ[T;T⁻¹] R] (d : ℕ) {m n : ℕ} (hm : m ≠ 0) (hn : n ≠ 0)
     (h : algebraMap ℤ[T;T⁻¹] R (laurentEval (genericUnit ℤ ^ (d * n))
       (laurentQuantumInteger m)) = 0) :
     algebraMap ℤ[T;T⁻¹] R (laurentEval (genericUnit ℤ ^ d)
