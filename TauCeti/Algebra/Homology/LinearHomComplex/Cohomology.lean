@@ -126,41 +126,41 @@ theorem linearHomComplexHomologyLinearEquiv_homologyMap_precomp {K' : CochainCom
     CohomologyClass.homLinearEquiv_mk]
 
 /-- The homology in degree `n` of the linear Hom complex returned to homological indexing
-identifies with morphisms `F ⟶ G⟦-n⟧` in the homotopy category. -/
-noncomputable def restrictionLinearHomComplexHomologyAddEquiv
+is linearly equivalent to the module of morphisms `F ⟶ G⟦-n⟧` in the homotopy category. -/
+noncomputable def restrictionLinearHomComplexHomologyLinearEquiv
     (F G : CochainComplex C ℤ) (n : ℤ) :
-    ((linearHomComplex R F G).restriction embeddingDownIntUpInt).homology n ≃+
+    ((linearHomComplex R F G).restriction embeddingDownIntUpInt).homology n ≃ₗ[R]
       ((HomotopyCategory.quotient C _).obj F ⟶ (HomotopyCategory.quotient C _).obj (G⟦-n⟧)) :=
-  ((restrictionDownIntUpIntHomologyIso (linearHomComplex R F G) n (-n)
+  (restrictionDownIntUpIntHomologyIso (linearHomComplex R F G) n (-n)
     (add_neg_cancel n)).toLinearEquiv.trans
-      (linearHomComplexHomologyLinearEquiv R F G (-n))).toAddEquiv
+      (linearHomComplexHomologyLinearEquiv R F G (-n))
 
 /-- The comparison is the regrading isomorphism followed by the cohomology comparison. -/
-theorem restrictionLinearHomComplexHomologyAddEquiv_apply (F G : CochainComplex C ℤ) (n : ℤ)
+theorem restrictionLinearHomComplexHomologyLinearEquiv_apply (F G : CochainComplex C ℤ) (n : ℤ)
     (z : ((linearHomComplex R F G).restriction embeddingDownIntUpInt).homology n) :
-    restrictionLinearHomComplexHomologyAddEquiv R F G n z =
+    restrictionLinearHomComplexHomologyLinearEquiv R F G n z =
       linearHomComplexHomologyLinearEquiv R F G (-n)
         ((restrictionDownIntUpIntHomologyIso (linearHomComplex R F G) n (-n)
           (add_neg_cancel n)).hom z) := (rfl)
 
 /-- The class of a cocycle under the regraded Hom-complex comparison. -/
 @[simp]
-theorem restrictionLinearHomComplexHomologyAddEquiv_symm_mk {n : ℤ}
+theorem restrictionLinearHomComplexHomologyLinearEquiv_symm_mk {n : ℤ}
     (z : Cocycle K L (-n)) :
-    restrictionLinearHomComplexHomologyAddEquiv R K L n
+    restrictionLinearHomComplexHomologyLinearEquiv R K L n
       ((restrictionDownIntUpIntHomologyIso (linearHomComplex R K L) n (-n)
         (add_neg_cancel n)).inv ((homologyLinearEquiv R K L (-n)).symm (CohomologyClass.mk z))) =
       (HomotopyCategory.quotient C _).map (Cocycle.equivHomShift.symm z) := by
-  simp [restrictionLinearHomComplexHomologyAddEquiv]
+  simp [restrictionLinearHomComplexHomologyLinearEquiv]
 
 /-- The homology class of a cycle in the regraded linear Hom complex corresponds to the
 homotopy class of the cocycle with the same underlying cochain. -/
-theorem restrictionLinearHomComplexHomologyAddEquiv_homologyπ {n : ℤ}
+theorem restrictionLinearHomComplexHomologyLinearEquiv_homologyπ {n : ℤ}
     (x : ((linearHomComplex R K L).restriction embeddingDownIntUpInt).cycles n)
     (z : Cocycle K L (-n))
     (hz : ((linearHomComplex R K L).restriction embeddingDownIntUpInt).iCycles n x =
       (z : Cochain K L (-n))) :
-    restrictionLinearHomComplexHomologyAddEquiv R K L n
+    restrictionLinearHomComplexHomologyLinearEquiv R K L n
       (((linearHomComplex R K L).restriction embeddingDownIntUpInt).homologyπ n x) =
         (HomotopyCategory.quotient C _).map (Cocycle.equivHomShift.symm z) := by
   let X := linearHomComplex R K L
@@ -185,8 +185,8 @@ theorem restrictionLinearHomComplexHomologyAddEquiv_homologyπ {n : ℤ}
     apply (homologyLinearEquiv R K L (-n)).injective
     rw [LinearEquiv.apply_symm_apply, homologyLinearEquiv, Iso.toLinearEquiv_apply]
     exact hπ'.trans (congrArg (CohomologyClass.mk) he)
-  rw [← restrictionLinearHomComplexHomologyAddEquiv_symm_mk R z]
-  apply congrArg (restrictionLinearHomComplexHomologyAddEquiv R K L n)
+  rw [← restrictionLinearHomComplexHomologyLinearEquiv_symm_mk R z]
+  apply congrArg (restrictionLinearHomComplexHomologyLinearEquiv R K L n)
   apply (X.restrictionDownIntUpIntHomologyIso n (-n) (add_neg_cancel n)).toLinearEquiv.injective
   simp only [Iso.toLinearEquiv_apply]
   have hcancel := congr($((X.restrictionDownIntUpIntHomologyIso n (-n)
@@ -196,19 +196,19 @@ theorem restrictionLinearHomComplexHomologyAddEquiv_homologyπ {n : ℤ}
 
 /-- Precomposition and postcomposition on regraded Hom-complex homology correspond to
 composition in the homotopy category. -/
-theorem restrictionLinearHomComplexHomologyAddEquiv_homologyMap
+theorem restrictionLinearHomComplexHomologyLinearEquiv_homologyMap_precomp_postcomp
     {K' L' : CochainComplex C ℤ} (f : K' ⟶ K) (g : L ⟶ L') (n : ℤ)
     (z : ((linearHomComplex R K L).restriction embeddingDownIntUpInt).homology n) :
-    restrictionLinearHomComplexHomologyAddEquiv R K' L' n
+    restrictionLinearHomComplexHomologyLinearEquiv R K' L' n
       (homologyMap (restrictionMap (linearHomComplexPrecomp R f L ≫
         linearHomComplexPostcomp R K' g) embeddingDownIntUpInt) n z) =
       (HomotopyCategory.quotient C _).map f ≫
-        restrictionLinearHomComplexHomologyAddEquiv R K L n z ≫
+        restrictionLinearHomComplexHomologyLinearEquiv R K L n z ≫
           (HomotopyCategory.quotient C _).map (g⟦-n⟧') := by
   have h := restrictionDownIntUpIntHomologyIso_hom_naturality
     (linearHomComplex R K L) n (-n) (add_neg_cancel n)
     (linearHomComplexPrecomp R f L ≫ linearHomComplexPostcomp R K' g)
-  simp only [restrictionLinearHomComplexHomologyAddEquiv_apply]
+  simp only [restrictionLinearHomComplexHomologyLinearEquiv_apply]
   have hz := congr($(h) z)
   simp only [ConcreteCategory.comp_apply, homologyMap_comp] at hz
   rw [hz]

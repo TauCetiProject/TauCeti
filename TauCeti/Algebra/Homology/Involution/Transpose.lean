@@ -69,12 +69,18 @@ variable {R : Type u} [Ring R] {M : Type v} [AddCommGroup M] [Module R M]
 /-- Dualize a homogeneous map of chain complexes, expressed as a cochain after regrading.
 The component at cochain degrees `(p,q)` is the dual of the original component at `(-q,-p)`,
 with the sign `(-1)^(np)` for a degree-`n` cochain. -/
-def formDualCochain (z : Cochain (K.restriction embeddingUpIntDownInt)
-    (L.restriction embeddingUpIntDownInt) n) :
+def formDualCochain : Cochain (K.restriction embeddingUpIntDownInt)
+    (L.restriction embeddingUpIntDownInt) n →+
     Cochain ((J.formDualComplex L).restriction embeddingUpIntDownInt)
-      ((J.formDualComplex K).restriction embeddingUpIntDownInt) n :=
-  Cochain.mk fun p q hpq ↦ (n * p).negOnePow •
+      ((J.formDualComplex K).restriction embeddingUpIntDownInt) n where
+  toFun z := Cochain.mk fun p q hpq ↦ (n * p).negOnePow •
     ModuleCat.ofHom (J.formDualMap (z.v (-q) (-p) (by omega)).hom)
+  map_zero' := by
+    ext p q hpq
+    simp
+  map_add' z z' := by
+    ext p q hpq
+    simp [smul_add]
 
 /-- The component of graded dualization is the dual component with its Koszul sign. -/
 @[simp]
@@ -82,22 +88,6 @@ theorem formDualCochain_v (z : Cochain (K.restriction embeddingUpIntDownInt)
     (L.restriction embeddingUpIntDownInt) n) (p q : ℤ) (hpq : p + n = q) :
     (J.formDualCochain z).v p q hpq = (n * p).negOnePow •
       ModuleCat.ofHom (J.formDualMap (z.v (-q) (-p) (by omega)).hom) := (rfl)
-
-/-- Graded dualization preserves addition. -/
-@[simp]
-theorem formDualCochain_add (z z' : Cochain (K.restriction embeddingUpIntDownInt)
-    (L.restriction embeddingUpIntDownInt) n) :
-    J.formDualCochain (z + z') = J.formDualCochain z + J.formDualCochain z' := by
-  ext p q hpq
-  simp [smul_add]
-
-/-- Graded dualization preserves zero. -/
-@[simp]
-theorem formDualCochain_zero :
-    J.formDualCochain (0 : Cochain (K.restriction embeddingUpIntDownInt)
-      (L.restriction embeddingUpIntDownInt) n) = 0 := by
-  ext p q hpq
-  simp
 
 /-- Graded dualization commutes with the Hom-complex differential. -/
 @[simp]
@@ -127,7 +117,7 @@ theorem formDualCochain_δ (z : Cochain (K.restriction embeddingUpIntDownInt)
       subst m q
       ring
     · rw [J.formDualMap_apply, J.formDualMap_apply]
-  · rw [δ_shape n m hnm, δ_shape n m hnm, formDualCochain_zero]
+  · rw [δ_shape n m hnm, δ_shape n m hnm, map_zero]
 
 /-- The dual of a chain map, regarded as a degree zero cochain, agrees with graded dualization. -/
 @[simp]
@@ -197,14 +187,16 @@ theorem formDualComplexEval_naturality_cochain (z : Cochain (K.restriction embed
 /-- The graded transpose of a map from the coefficient dual of `K` to `L`, when `K` is
 reflexive, is a map from the coefficient dual of `L` to `K`. It is graded dualization followed
 by the inverse of the signed bidual map of `K`. -/
-def formTransposeCochain [IsIso (J.formDualComplexEval K)]
-    (z : Cochain ((J.formDualComplex K).restriction embeddingUpIntDownInt)
-      (L.restriction embeddingUpIntDownInt) n) :
+def formTransposeCochain [IsIso (J.formDualComplexEval K)] :
+    Cochain ((J.formDualComplex K).restriction embeddingUpIntDownInt)
+      (L.restriction embeddingUpIntDownInt) n →+
     Cochain ((J.formDualComplex L).restriction embeddingUpIntDownInt)
-      (K.restriction embeddingUpIntDownInt) n :=
-  (J.formDualCochain z).comp
+      (K.restriction embeddingUpIntDownInt) n where
+  toFun z := (J.formDualCochain z).comp
     (Cochain.ofHom (restrictionMap (inv (J.formDualComplexEval K)) embeddingUpIntDownInt))
     (add_zero n)
+  map_zero' := by simp
+  map_add' z z' := by simp [Cochain.add_comp]
 
 /-- The component formula for graded transposition, including the inverse bidual map. -/
 @[simp]
@@ -216,28 +208,14 @@ theorem formTransposeCochain_v [IsIso (J.formDualComplexEval K)]
         (inv (J.formDualComplexEval K)).f (-q) := by
   simp [formTransposeCochain]
 
-/-- Graded transposition preserves addition. -/
-@[simp]
-theorem formTransposeCochain_add [IsIso (J.formDualComplexEval K)]
-    (z z' : Cochain ((J.formDualComplex K).restriction embeddingUpIntDownInt)
-      (L.restriction embeddingUpIntDownInt) n) :
-    J.formTransposeCochain (z + z') = J.formTransposeCochain z + J.formTransposeCochain z' := by
-  simp [formTransposeCochain, Cochain.add_comp]
-
-/-- Graded transposition preserves zero. -/
-@[simp]
-theorem formTransposeCochain_zero [IsIso (J.formDualComplexEval K)] :
-    J.formTransposeCochain (0 : Cochain ((J.formDualComplex K).restriction embeddingUpIntDownInt)
-      (L.restriction embeddingUpIntDownInt) n) = 0 := by
-  simp [formTransposeCochain]
-
 /-- Transposition commutes with the Hom-complex differential. -/
 @[simp]
 theorem formTransposeCochain_δ [IsIso (J.formDualComplexEval K)]
     (z : Cochain ((J.formDualComplex K).restriction embeddingUpIntDownInt)
       (L.restriction embeddingUpIntDownInt) n) :
     J.formTransposeCochain (δ n m z) = δ n m (J.formTransposeCochain z) := by
-  simp only [formTransposeCochain, formDualCochain_δ, δ_comp_ofHom]
+  simp only [formTransposeCochain, AddMonoidHom.coe_mk, ZeroHom.coe_mk, formDualCochain_δ,
+    δ_comp_ofHom]
 
 /-- On degree-zero cocycles given by chain maps, the transpose is the usual dual map followed
 by inverse biduality. -/
@@ -247,7 +225,8 @@ theorem formTransposeCochain_ofHom [IsIso (J.formDualComplexEval K)]
     J.formTransposeCochain (Cochain.ofHom (restrictionMap φ embeddingUpIntDownInt)) =
       Cochain.ofHom (restrictionMap (J.formDualComplexMap φ ≫ inv (J.formDualComplexEval K))
         embeddingUpIntDownInt) := by
-  rw [formTransposeCochain, formDualCochain_ofHom, ← Cochain.ofHom_comp, ← restrictionMap_comp]
+  simp only [formTransposeCochain, AddMonoidHom.coe_mk, ZeroHom.coe_mk, formDualCochain_ofHom,
+    ← Cochain.ofHom_comp, ← restrictionMap_comp]
 
 /-- Transposition is involutive on homogeneous maps between reflexive complexes. -/
 @[simp]
@@ -256,7 +235,7 @@ theorem formTransposeCochain_formTransposeCochain [IsIso (J.formDualComplexEval 
     (z : Cochain ((J.formDualComplex K).restriction embeddingUpIntDownInt)
       (L.restriction embeddingUpIntDownInt) n) :
     J.formTransposeCochain (J.formTransposeCochain z) = z := by
-  unfold formTransposeCochain
+  simp only [formTransposeCochain, AddMonoidHom.coe_mk, ZeroHom.coe_mk]
   rw [formDualCochain_comp, mul_zero, Int.negOnePow_zero, one_smul,
     formDualCochain_ofHom, formDualComplexMap_inv_formDualComplexEval,
     ← formDualComplexEval_naturality_cochain]
@@ -286,6 +265,51 @@ theorem formCochainMap_v (φ : K ⟶ K') (ψ : L ⟶ L')
       (J.formDualComplexMap φ).f (-p) ≫ z.v p q hpq ≫ ψ.f (-q) := by
   simp [formCochainMap]
 
+/-- The identity maps induce the identity on cochains. -/
+@[simp]
+theorem formCochainMap_id
+    (z : Cochain ((J.formDualComplex K).restriction embeddingUpIntDownInt)
+      (L.restriction embeddingUpIntDownInt) n) :
+    J.formCochainMap (𝟙 K) (𝟙 L) z = z := by
+  ext p q hpq
+  simp
+
+/-- The induced maps on cochains respect composition in both arguments. -/
+@[simp]
+theorem formCochainMap_comp {K'' L'' : ChainComplex (ModuleCat.{v} R) ℤ}
+    (φ : K ⟶ K') (φ' : K' ⟶ K'') (ψ : L ⟶ L') (ψ' : L' ⟶ L'')
+    (z : Cochain ((J.formDualComplex K).restriction embeddingUpIntDownInt)
+      (L.restriction embeddingUpIntDownInt) n) :
+    J.formCochainMap (φ ≫ φ') (ψ ≫ ψ') z =
+      J.formCochainMap φ' ψ' (J.formCochainMap φ ψ z) := by
+  ext p q hpq
+  simp [formDualComplexMap_comp, Category.assoc]
+
+/-- The induced map on cochains preserves zero. -/
+@[simp]
+theorem formCochainMap_zero (φ : K ⟶ K') (ψ : L ⟶ L') :
+    J.formCochainMap φ ψ (0 : Cochain ((J.formDualComplex K).restriction embeddingUpIntDownInt)
+      (L.restriction embeddingUpIntDownInt) n) = 0 := by
+  ext p q hpq
+  simp
+
+/-- The induced map on cochains preserves addition. -/
+@[simp]
+theorem formCochainMap_add (φ : K ⟶ K') (ψ : L ⟶ L')
+    (z z' : Cochain ((J.formDualComplex K).restriction embeddingUpIntDownInt)
+      (L.restriction embeddingUpIntDownInt) n) :
+    J.formCochainMap φ ψ (z + z') = J.formCochainMap φ ψ z + J.formCochainMap φ ψ z' := by
+  ext p q hpq
+  simp [Preadditive.comp_add, Preadditive.add_comp]
+
+/-- The induced map on cochains commutes with the Hom-complex differential. -/
+@[simp]
+theorem formCochainMap_δ (φ : K ⟶ K') (ψ : L ⟶ L')
+    (z : Cochain ((J.formDualComplex K).restriction embeddingUpIntDownInt)
+      (L.restriction embeddingUpIntDownInt) n) :
+    J.formCochainMap φ ψ (δ n m z) = δ n m (J.formCochainMap φ ψ z) := by
+  simp [formCochainMap]
+
 /-- Naturality of graded transposition, interchanging the two maps. -/
 theorem formTransposeCochain_formCochainMap [IsIso (J.formDualComplexEval K)]
     [IsIso (J.formDualComplexEval K')] (φ : K ⟶ K') (ψ : L ⟶ L')
@@ -297,8 +321,8 @@ theorem formTransposeCochain_formCochainMap [IsIso (J.formDualComplexEval K)]
       inv (J.formDualComplexEval K) ≫ φ := by
     rw [IsIso.eq_inv_comp, ← formDualComplexEval_naturality_assoc,
       IsIso.hom_inv_id, Category.comp_id]
-  simp only [formTransposeCochain, formCochainMap, formDualCochain_comp, mul_zero, zero_mul,
-    Int.negOnePow_zero, one_smul, formDualCochain_ofHom]
+  simp only [formTransposeCochain, AddMonoidHom.coe_mk, ZeroHom.coe_mk, formCochainMap,
+    formDualCochain_comp, mul_zero, zero_mul, Int.negOnePow_zero, one_smul, formDualCochain_ofHom]
   simp only [Cochain.comp_assoc_of_third_is_zero_cochain, ← Cochain.ofHom_comp,
     ← restrictionMap_comp, hφ]
 
@@ -316,10 +340,7 @@ variable (K L) in
 /-- Transposition on the Hom complex `Hom_R(DK,L) ⟶ Hom_R(DL,K)`. -/
 def formHomComplexTranspose [IsIso (J.formDualComplexEval K)] :
     J.formHomComplex K L ⟶ J.formHomComplex L K where
-  f n := ModuleCat.ofHom <| ({
-    toFun := J.formTransposeCochain
-    map_zero' := J.formTransposeCochain_zero
-    map_add' := J.formTransposeCochain_add } : _ →+ _).toIntLinearMap
+  f n := ModuleCat.ofHom J.formTransposeCochain.toIntLinearMap
   comm' p q _ := by
     ext z
     exact (J.formTransposeCochain_δ z).symm
@@ -402,7 +423,10 @@ abbrev formHomComplexHomologyEquiv (n : ℤ) : (J.formHomComplex K L).homology n
       ((J.formDualComplex K).restriction embeddingUpIntDownInt) ⟶
       (HomotopyCategory.quotient (ModuleCat.{v} R) (.up ℤ)).obj
         ((L.restriction embeddingUpIntDownInt)⟦-n⟧)) :=
-  restrictionLinearHomComplexHomologyAddEquiv ℤ _ _ n
+  -- Use the integer action inherited from the linear structure of the quotient category.
+  @LinearEquiv.toAddEquiv ℤ ℤ _ _ _ _ _ _ _ _ _ _ _
+    (@Linear.homModule ℤ _ _ _ _ (HomotopyCategory.instLinear (ModuleCat.{v} R) (.up ℤ)) _ _)
+    (restrictionLinearHomComplexHomologyLinearEquiv ℤ _ _ n)
 
 /-- The Hom-complex comparison intertwines the induced map with composition in the homotopy
 category. -/
@@ -414,8 +438,9 @@ theorem formHomComplexHomologyEquiv_homologyMap (φ : K ⟶ K') (ψ : L ⟶ L') 
       J.formHomComplexHomologyEquiv K L n z ≫
         (HomotopyCategory.quotient (ModuleCat.{v} R) (.up ℤ)).map
           ((restrictionMap ψ embeddingUpIntDownInt)⟦-n⟧') := by
-  simpa only [formHomComplexMap] using
-    restrictionLinearHomComplexHomologyAddEquiv_homologyMap ℤ
+  simpa only [formHomComplexMap, formHomComplexHomologyEquiv, LinearEquiv.coe_toAddEquiv,
+    LinearEquiv.coe_addEquiv_apply] using
+    restrictionLinearHomComplexHomologyLinearEquiv_homologyMap_precomp_postcomp ℤ
       (restrictionMap (J.formDualComplexMap φ) embeddingUpIntDownInt)
       (restrictionMap ψ embeddingUpIntDownInt) n z
 
@@ -522,7 +547,6 @@ def symmetricStructureUnderlyingHom [IsIso (J.formDualComplexEval K)] (n : ℤ) 
     (J.symmetricStructureGroupForget K n).hom.toAddMonoidHom
 
 /-- The underlying homotopy class is obtained by forgetting higher coefficients. -/
-@[simp]
 theorem symmetricStructureUnderlyingHom_apply [IsIso (J.formDualComplexEval K)]
     (n : ℤ) (q : J.symmetricStructureGroup K n) :
     J.symmetricStructureUnderlyingHom K n q =
@@ -542,7 +566,7 @@ theorem symmetricStructureUnderlyingHom_homologyπ [IsIso (J.formDualComplexEval
   have h := congr($(J.homologyπ_symmetricStructureGroupForget n) x)
   simp only [ConcreteCategory.comp_apply] at h
   rw [symmetricStructureUnderlyingHom_apply, h]
-  apply restrictionLinearHomComplexHomologyAddEquiv_homologyπ
+  apply restrictionLinearHomComplexHomologyLinearEquiv_homologyπ
   exact (congr($(cyclesMap_i (J.symmetricStructureComplexπ K) n) x)).trans hz
 
 /-- Pushforward of symmetric structure classes along a map of reflexive complexes. -/
@@ -587,6 +611,7 @@ theorem symmetricStructureGroupMap_comp_symmetricStructureGroupForget
     symmetricStructureComplexMap_comp_symmetricStructureComplexπ]
 
 /-- The underlying homotopy class is natural under pushforward of symmetric structures. -/
+@[simp]
 theorem symmetricStructureUnderlyingHom_symmetricStructureGroupMap
     [IsIso (J.formDualComplexEval K)] [IsIso (J.formDualComplexEval L)]
     (φ : K ⟶ L) (n : ℤ) (q : J.symmetricStructureGroup K n) :
