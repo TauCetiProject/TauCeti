@@ -112,7 +112,6 @@ variable {E E' E'' X X' X'' : C} [AddGrpObj E] [AddModObj E X] [AddGrpObj E'] [A
 /-- The morphism of action groupoids given by a homomorphism `τ : E ⟶ E'` and a morphism
 `f : X ⟶ X'` with `f (e +ᵥ x) = τ e +ᵥ f x`: it is `f` on objects and `(e, x) ↦ (τ e, f x)` on
 arrows. -/
-@[expose, simps]
 def hom (τ : E ⟶ E') [IsAddMonHom τ] (f : X ⟶ X')
     (h : δ[E,X] ≫ f = (τ ⊗ₘ f) ≫ δ[E',X']) :
     GroupoidObject.Hom (actionGroupoid E X) (actionGroupoid E' X') where
@@ -128,6 +127,16 @@ def hom (τ : E ⟶ E') [IsAddMonHom τ] (f : X ⟶ X')
       lift ((r' ≫ (τ ⊗ₘ f)) ≫ fst E' X' + (r ≫ (τ ⊗ₘ f)) ≫ fst E' X')
         ((r ≫ (τ ⊗ₘ f)) ≫ snd E' X') by
     ext <;> simp [AddMonObj.add_comp]
+
+@[simp]
+lemma hom_homX (τ : E ⟶ E') [IsAddMonHom τ] (f : X ⟶ X')
+    (h : δ[E,X] ≫ f = (τ ⊗ₘ f) ≫ δ[E',X']) : (hom τ f h).homX = yoneda.map f :=
+  (rfl)
+
+@[simp]
+lemma hom_homR (τ : E ⟶ E') [IsAddMonHom τ] (f : X ⟶ X')
+    (h : δ[E,X] ≫ f = (τ ⊗ₘ f) ≫ δ[E',X']) : (hom τ f h).homR = yoneda.map (τ ⊗ₘ f) :=
+  (rfl)
 
 /-- The morphism of action groupoids given by identities is the identity. -/
 @[simp]
