@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Action.Pi
-public import Mathlib.Algebra.Module.ZMod
 public import TauCeti.RepresentationTheory.FunLeft
-import TauCeti.Algebra.CharP.Unipotent
+import Mathlib.Algebra.Module.LinearMap.End
+import Mathlib.Algebra.Module.ZMod
+import TauCeti.LinearAlgebra.End.CharP
 
 /-!
 # Functions with the diagonal action
@@ -115,15 +116,16 @@ pointwise, then `f ↦ z • f - f` is injective on the functions. -/
 theorem smul_sub_injective {ℓ : ℕ} (hℓ : ℓ.Prime) (hkill : ∀ w : W, ℓ • w = 0) {z : G} {j : ℕ}
     (hY : ∀ y : Y, z ^ ℓ ^ j • y = y) (hinj : Function.Injective fun w : W ↦ z • w - w) :
     Function.Injective fun f : DiagonalFun Y W ↦ z • f - f := by
-  let T : AddMonoid.End W := DistribSMul.toAddMonoidHom W z
-  -- subtraction and `1` in `AddMonoid.End W` are pointwise, by definition (Mathlib has no
-  -- `IsSubApply` instance for `AddMonoid.End`)
-  have hsub (S : AddMonoid.End W) (w : W) : (S - 1) w = S w - w := rfl
-  have hT : Function.Injective ⇑(T - 1 : AddMonoid.End W) := by
-    rw [funext (hsub T)]
-    -- `T w` is `z • w` by definition of `DistribSMul.toAddMonoidHom`
-    exact hinj
-  have hTj := AddMonoid.End.injective_pow_prime_pow_sub_one hℓ hkill hT j
+  have : NeZero ℓ := ⟨hℓ.ne_zero⟩
+  have : Fact ℓ.Prime := ⟨hℓ⟩
+  -- `have` keeps the instance opaque: unfolding the `match` in `zmodModule` blocks coercions.
+  have : Module (ZMod ℓ) W := AddCommGroup.zmodModule hkill
+  let T : Module.End (ZMod ℓ) W := (DistribSMul.toAddMonoidHom W z).toZModLinearMap ℓ
+  have hTw (w : W) : T w = z • w := by simp [T]
+  have hT : Function.Injective ⇑(T - 1) := by
+    convert hinj using 1
+    exact funext fun w ↦ by rw [LinearMap.sub_apply, one_apply_eq_self, hTw]
+  have hTj := Module.End.injective_pow_char_pow_sub_one hT j
   -- the map is additive, so it suffices that its kernel is trivial
   refine (injective_iff_map_eq_zero
     ((DistribSMul.toAddMonoidHom (DiagonalFun Y W) z) - AddMonoidHom.id _)).2 fun f hf ↦ ?_
@@ -134,9 +136,8 @@ theorem smul_sub_injective {ℓ : ℕ} (hℓ : ℓ.Prime) (hkill : ∀ w : W, �
   refine hTj ?_
   have hy := congrFun (congrArg equiv hfixj) y
   rw [equiv_smul_apply, inv_smul_eq_iff.2 (hY y).symm] at hy
-  rw [map_zero, Pi.zero_apply, map_zero, hsub, sub_eq_zero, AddMonoid.End.coe_pow]
-  rw [show ⇑T = (z • ·) from funext fun _ ↦ DistribSMul.toAddMonoidHom_apply (A := W) z _,
-    smul_iterate]
+  rw [map_zero, Pi.zero_apply, map_zero, LinearMap.sub_apply, one_apply_eq_self, sub_eq_zero,
+    FunLike.coe_pow_eq_iterate, show ⇑T = (z • ·) from funext hTw, smul_iterate]
   exact hy
 
 end DiagonalFun

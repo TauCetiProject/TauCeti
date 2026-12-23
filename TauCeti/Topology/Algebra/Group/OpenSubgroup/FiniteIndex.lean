@@ -67,11 +67,9 @@ This needs no compactness.
   finite index contains an open normal subgroup of the ambient group.
 * `Subgroup.exists_isOpen_isCoatom_le_of_isOpen`: if multiplication is separately continuous, a
   proper open subgroup of finite index lies in a maximal subgroup, which is open.
-* `Subgroup.mem_normalizer_of_forall_commutator_mem`: an element whose commutators lie in `H`
-  normalises `H`.
 * `OpenSubgroup.exists_le_normal_mem_coprime_index`: an open subgroup `P` of index prime to `ℓ`
   normalised by `z` is normal, of index prime to `ℓ`, in an open subgroup of index prime to `ℓ`
-  containing `z`, its normaliser.
+  containing `z`.
 
 ## Provenance
 
@@ -249,12 +247,6 @@ theorem OpenNormalSubgroup.exists_le_map_subtype {H : Subgroup G} (hH : IsOpen (
 end NormalCore
 
 section Normalizer
-
-/-- An element `z` whose commutators `z g z⁻¹ g⁻¹` all lie in `H` normalises `H`. -/
-theorem Subgroup.mem_normalizer_of_forall_commutator_mem {G : Type*} [Group G] {H : Subgroup G}
-    {z : G} (hz : ∀ g : G, z * g * z⁻¹ * g⁻¹ ∈ H) : z ∈ Subgroup.normalizer (H : Set G) :=
-  Subgroup.mem_normalizer_iff.2 fun g ↦ by
-    rw [show z * g * z⁻¹ = z * g * z⁻¹ * g⁻¹ * g by group, H.mul_mem_cancel_left (hz g)]
 
 /-- **An overgroup of index prime to `ℓ`**: if `P` is an open subgroup of index prime to `ℓ` and
 `z` normalises `P`, there is an open subgroup `B` containing `P` and `z`, in which `P` is normal of

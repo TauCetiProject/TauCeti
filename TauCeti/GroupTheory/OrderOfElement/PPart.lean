@@ -52,7 +52,7 @@ its `p`-free factor.
 * `TauCeti.map_pFreePart`, `TauCeti.map_pPart`: group homomorphisms transport both factors of an
   element of finite order.
 * `TauCeti.exists_normal_pow_mem_not_dvd_natCard`: a central element `z` of finite order has a
-  power `z ^ ℓ ^ j` generating a normal subgroup of order prime to `ℓ`.
+  power `z ^ ℓ ^ j` lying in a normal subgroup of order prime to `ℓ`.
 
 ## Provenance
 
