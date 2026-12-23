@@ -19,11 +19,13 @@ its differential on the acceleration. In particular the second derivative along 
 is exactly the diagonal scalar Hessian. The formula also holds for derivatives taken within a
 parameter set with unique derivatives, such as `[0, ε)`
 (`TauCeti.Manifold.hasDerivWithinAt_derivWithin_comp_curve`): on a manifold with boundary this
-gives the one-sided second derivatives along a geodesic which starts at a boundary point. So a
-function with `df(v) ≤ 0` and `Hess f(v, v) < 0` strictly decreases just after time `0` along a
-geodesic with initial velocity `v`
-(`TauCeti.Manifold.IsGeodesicCurveOnFrom.eventually_nhdsGT_lt_of_hessian_neg`), and on both sides
-of time `0` when `df(v) = 0`
+gives the one-sided second derivatives along a geodesic which starts at a boundary point.
+
+Let `γ` be a geodesic with initial data `(p, v)` and suppose `Hess f(v, v) < 0`. If `df(v) ≤ 0`,
+then `f (γ r) < f p` for every `r > 0` close to `0`
+(`TauCeti.Manifold.IsGeodesicCurveOnFrom.eventually_nhdsGT_lt_of_hessian_neg`). If `df(v) = 0` and
+`γ` is defined on a neighbourhood of `0`, then `f (γ r) < f p` for every `r ≠ 0` close to `0`, so
+`f ∘ γ` has a strict local maximum at time `0`
 (`TauCeti.Manifold.IsGeodesicCurveOnFrom.eventually_nhdsNE_lt_of_hessian_neg`). For a `C³` function
 the second-order expansion along a geodesic with initial data `(p, v)` is
 `f (γ r) = f p + r df_p(v) + r² Hess f_p(v, v) / 2 + O(r³)`
