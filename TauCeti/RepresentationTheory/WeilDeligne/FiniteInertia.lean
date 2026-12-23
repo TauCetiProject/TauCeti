@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Algebra.Monoid.Defs
 public import TauCeti.RepresentationTheory.WeilDeligne.Basic
 import TauCeti.LinearAlgebra.End.FiniteOrder
 import TauCeti.LinearAlgebra.GeneralLinearGroup.Semisimple
+import TauCeti.Topology.Algebra.Group.LocallyConstant
+import TauCeti.Topology.LocallyConstant.Compact
 
 /-!
 # Central powers for Weil actions with finite inertia image
@@ -19,6 +22,9 @@ the same degree, such as two Frobenius lifts, act with a common nonzero power: b
 principle on the finite inertia image. Hence, in characteristic zero, Frobenius semisimplicity of
 a finite-dimensional parameter can be tested on one element of nonzero degree
 (`TauCeti.WeilDeligneParameter.isFrobeniusSemisimple_iff_isSemisimple_r`).
+
+The inertia image is finite as soon as the kernel of the degree is compact
+(`TauCeti.WeilDeligneParameter.finite_image_ker_of_isCompact`), because the action has open kernel.
 
 ## References
 
@@ -32,6 +38,13 @@ namespace TauCeti.WeilDeligneParameter
 
 variable {E W V : Type*} [Field E] [Group W] [TopologicalSpace W]
   [AddCommGroup V] [Module E V] {deg : W →* Multiplicative ℤ} {q : ℕ}
+
+/-- If the kernel of the degree is compact, as for the local Weil group, then its image under `r`
+is finite. -/
+theorem finite_image_ker_of_isCompact [SeparatelyContinuousMul W]
+    (D : WeilDeligneParameter E W V deg q) (hdeg : IsCompact (deg.ker : Set W)) :
+    (D.r '' (deg.ker : Set W)).Finite :=
+  (D.r.isLocallyConstant_of_isOpen_ker D.isOpen_ker).finite_image_of_isCompact hdeg
 
 /-- **A power of `r(Φ)` commuting with the inertia image.** If the image under `r` of the kernel
 of the degree is finite, then for every `Φ` some nonzero power `r(Φ ^ d)` commutes with every

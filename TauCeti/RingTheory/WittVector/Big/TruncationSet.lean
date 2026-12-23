@@ -31,6 +31,8 @@ The empty set is a truncation set; a nonempty truncation set contains `1`.
   in `S`.
 * `S / n`: the truncation set `{e | n * e ∈ S}`, the indexing set for the target of the
   Frobenius `F_n : W_S(R) → W_{S/n}(R)`.
+* `TauCeti.BigWitt.TruncationSet.withoutMultiples S N`: the elements of `S` divisible by no
+  element of `N`.
 * `⊥` and `⊤`: the empty truncation set and the set of all positive integers.
 
 ## References
@@ -292,6 +294,16 @@ theorem bot_div (n : ℕ) : (⊥ : TruncationSet) / n = ⊥ := by
 theorem div_le_div (h : S ≤ T) (n : ℕ) : S / n ≤ T / n :=
   fun _ he ↦ h (mem_div.1 he)
 
+/-- The quotient `S / n` is contained in `S`. -/
+theorem div_le_self (S : TruncationSet) (n : ℕ) : S / n ≤ S :=
+  fun e he ↦ S.mem_of_dvd (mem_div.1 he) (dvd_mul_left e n)
+
+/-- Dividing the set of all positive integers by a positive integer gives it back. -/
+@[simp]
+theorem top_div (hn : n ≠ 0) : (⊤ : TruncationSet) / n = ⊤ :=
+  top_le_iff.1 fun _ he ↦
+    mem_div.2 (mem_top.2 (Nat.mul_pos (Nat.pos_of_ne_zero hn) (mem_top.1 he)))
+
 /-- If `n` divides an element `m` of `S`, then `m / n` lies in `S / n`. -/
 theorem div_mem_div (hm : m ∈ S) (h : n ∣ m) : m / n ∈ S / n := by
   rwa [mem_div, Nat.mul_div_cancel' h]
@@ -318,6 +330,16 @@ theorem ncard_coe_div :
 /-- `S / n` is nonempty exactly when `n ∈ S`. -/
 theorem one_mem_div_iff : 1 ∈ S / n ↔ n ∈ S := by
   simp
+
+/-- Dividing the interval `{1, …, N}` by `n` gives `{1, …, ⌊N / n⌋}`. -/
+@[simp]
+theorem Ioc_div (N n : ℕ) : Ioc N / n = Ioc (N / n) := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp
+  have hn' := Nat.pos_of_ne_zero hn
+  ext e
+  rw [mem_div, mem_Ioc, mem_Ioc, Nat.le_div_iff_mul_le hn', mul_comm e n,
+    Nat.mul_pos_iff_of_pos_left hn']
 
 theorem divisors_div (h : n ∣ m) : divisors m / n = divisors (m / n) := by
   rcases eq_or_ne n 0 with rfl | hn
@@ -349,6 +371,46 @@ theorem divisors_pow_le_div {p a : ℕ} (hp : p ≠ 0) (h : divisors (p ^ (a + 1
   have hdiv := divisors_div (m := p ^ (a + 1)) (dvd_pow_self p a.succ_ne_zero)
   rw [pow_succ, Nat.mul_div_cancel _ (Nat.pos_of_ne_zero hp)] at hdiv
   exact hdiv ▸ div_le_div h p
+
+/-! ### Removing multiples -/
+
+/-- The truncation set `{m ∈ S | ∀ n ∈ N, ¬ n ∣ m}` of the elements of `S` divisible by no element
+of `N`. -/
+def withoutMultiples (S : TruncationSet) (N : Set ℕ) : TruncationSet where
+  carrier := {m | m ∈ S ∧ ∀ n ∈ N, ¬ n ∣ m}
+  positive _ h := S.pos_of_mem h.1
+  divisor_closed hm _ hd := ⟨S.mem_of_dvd hm.1 hd, fun n hn h ↦ hm.2 n hn (h.trans hd)⟩
+
+@[simp]
+theorem mem_withoutMultiples {N : Set ℕ} :
+    m ∈ S.withoutMultiples N ↔ m ∈ S ∧ ∀ n ∈ N, ¬ n ∣ m :=
+  Iff.rfl
+
+@[simp]
+theorem coe_withoutMultiples (S : TruncationSet) (N : Set ℕ) :
+    (S.withoutMultiples N : Set ℕ) = {m | m ∈ S ∧ ∀ n ∈ N, ¬ n ∣ m} :=
+  (rfl)
+
+theorem withoutMultiples_le (S : TruncationSet) (N : Set ℕ) : S.withoutMultiples N ≤ S :=
+  fun _ h ↦ (mem_withoutMultiples.1 h).1
+
+/-- Removing the multiples of more integers from a smaller truncation set leaves less. -/
+theorem withoutMultiples_le_withoutMultiples {M N : Set ℕ} (h : S ≤ T) (hMN : M ⊆ N) :
+    S.withoutMultiples N ≤ T.withoutMultiples M := fun _ hm ↦
+  mem_withoutMultiples.2 ⟨h (mem_withoutMultiples.1 hm).1,
+    fun n hn ↦ (mem_withoutMultiples.1 hm).2 n (hMN hn)⟩
+
+@[simp]
+theorem withoutMultiples_empty (S : TruncationSet) : S.withoutMultiples ∅ = S := by
+  ext; simp
+
+/-- Removing the multiples of `1` leaves nothing. -/
+theorem withoutMultiples_eq_bot {N : Set ℕ} (h : 1 ∈ N) : S.withoutMultiples N = ⊥ :=
+  eq_bot_iff_one_notMem.2 fun h₁ ↦ (mem_withoutMultiples.1 h₁).2 1 h dvd_rfl
+
+theorem withoutMultiples_withoutMultiples (S : TruncationSet) (M N : Set ℕ) :
+    (S.withoutMultiples M).withoutMultiples N = S.withoutMultiples (M ∪ N) := by
+  ext; simp [or_imp, forall_and, and_assoc]
 
 end TruncationSet
 

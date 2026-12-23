@@ -34,6 +34,7 @@ surjective transitions, the resulting sequence `0 → lim A → ∏ₙ Aₙ → 
   `TauCeti.ModuleTower.limι : lim A → ∏ₙ Aₙ`.
 * `TauCeti.ModuleTower.shortExact_limι_shiftNatTrans`: for a tower with vanishing `lim¹`,
   `0 → lim A → ∏ₙ Aₙ → ∏ₙ Aₙ → 0` is short exact.
+* `TauCeti.ModuleTower.constLimIso`: the limit of the constant tower on `M` is `M`.
 -/
 
 public section
@@ -156,6 +157,21 @@ theorem shortExact_limι_shiftNatTrans {F : ModuleTower.{v} R} (hF : Subsingleto
     (exact_lim_subtype_shift F)
   mono_f := (ModuleCat.mono_iff_injective _).2 F.lim.injective_subtype
   epi_g := (ModuleCat.epi_iff_surjective _).2 (F.subsingleton_limOne_iff.1 hF)
+
+variable {R} in
+/-- The limit of the constant tower on `M` is `M`, naturally in `M`. -/
+def constLimIso : 𝟭 (ModuleCat.{v} R) ≅ Functor.const ℕᵒᵖ ⋙ limFunctor R :=
+  NatIso.ofComponents
+    (fun M ↦ (LinearEquiv.ofBijective _ (constToLim_bijective M)).toModuleIso)
+    fun f ↦ ModuleCat.hom_ext (constToLim_natural f)
+
+variable {R} in
+/-- The isomorphism from `M` to the limit of the constant tower sends `x` to the constant
+family with value `x`. -/
+@[simp]
+theorem constLimIso_hom_app (M : ModuleCat.{v} R) :
+    constLimIso.hom.app M = ModuleCat.ofHom (constToLim M) :=
+  (rfl)
 
 end ModuleTower
 

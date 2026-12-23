@@ -45,8 +45,11 @@ alongside the upper- and lower-unipotent factors.
 * `TauCeti.GLSymplectic.exists_leviHom_eq_of_toBlocks₁₂_eq_zero_of_toBlocks₂₁_eq_zero`: a
   symplectic matrix with vanishing off-diagonal blocks lies in the image of the Levi embedding.
 * `TauCeti.GLSymplectic.exists_mulVec_single_eq_single`: the symplectic group is transitive on the
-  standard basis vectors; `TauCeti.GLSymplectic.leviHom_swap_mulVec_single_inl`: the Levi
-  embedding of a transposition permutes the `e_a`.
+  standard basis vectors; `TauCeti.GLSymplectic.exists_mulVec_single_eq_single_and_swap`: it
+  permutes the pairs of them, up to units.
+* `TauCeti.GLSymplectic.leviHom_swap_mulVec_single_inl`,
+  `TauCeti.GLSymplectic.leviHom_swap_mulVec_single_inr`: the Levi embedding of a transposition
+  permutes the `e_a` and the `f_a`.
 * `TauCeti.GLSymplectic.leviHom_injective` and
   `TauCeti.GLSymplecticFin.leviHom_injective`: both presentations are embeddings.
 * `TauCeti.GLSymplecticFin.leviHom_transvection`: an elementary transvection maps to the
@@ -185,24 +188,52 @@ theorem leviHom_swap_mulVec_single_inl (a b : l) :
   · simp [GeneralLinearGroup.swap, Matrix.swap, Pi.single_apply, Equiv.swap_apply_eq_iff]
   · simp
 
+/-- The Levi embedding of the permutation matrix exchanging `a` and `b` sends `f_a` to `f_b`. -/
+theorem leviHom_swap_mulVec_single_inr (a b : l) :
+    ((leviHom (GeneralLinearGroup.swap R a b) : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R) *ᵥ
+      Pi.single (Sum.inr a) 1 = Pi.single (Sum.inr b) 1 := by
+  rw [mulVec_single_one]
+  ext (k | k)
+  · simp
+  · simp [GeneralLinearGroup.swap, Matrix.swap, Pi.single_apply, Equiv.swap_apply_eq_iff]
+
+/-- **The symplectic group permutes the pairs of standard basis vectors**, up to units: for all
+indices `i` and `j`, over every commutative ring, some symplectic matrix maps the `i`-th basis
+vector to the `j`-th one and the basis vector paired with the `i`-th one to a multiple by a unit of
+the one paired with the `j`-th one. -/
+theorem exists_mulVec_single_eq_single_and_swap (i j : l ⊕ l) :
+    ∃ w : GLSymplectic l R,
+      ((w : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R) *ᵥ Pi.single i 1 = Pi.single j 1 ∧
+      ∃ u : Rˣ, ((w : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R) *ᵥ Pi.single i.swap 1 =
+        Pi.single j.swap (u : R) := by
+  -- Every pair is reached from each `(e_a, f_a)`.
+  have h (a : l) (j : l ⊕ l) : ∃ w : GLSymplectic l R,
+      ((w : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R) *ᵥ Pi.single (Sum.inl a) 1 = Pi.single j 1 ∧
+      ∃ u : Rˣ, ((w : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R) *ᵥ Pi.single (Sum.inr a) 1 =
+        Pi.single j.swap (u : R) := by
+    rcases j with b | b
+    · exact ⟨_, leviHom_swap_mulVec_single_inl a b, 1, leviHom_swap_mulVec_single_inr a b⟩
+    · refine ⟨symJ l R * leviHom (GeneralLinearGroup.swap R a b), ?_, -1, ?_⟩
+      · rw [GeneralLinearGroup.coe_subgroup_mul_mulVec, leviHom_swap_mulVec_single_inl, coe_symJ,
+          J_mulVec_single_inl]
+      · rw [GeneralLinearGroup.coe_subgroup_mul_mulVec, leviHom_swap_mulVec_single_inr, coe_symJ,
+          J_mulVec_single_inr]
+        simp [Pi.single_neg]
+  obtain ⟨v, hv, c, hc⟩ := h (i.elim id id) i
+  obtain ⟨w, hw, d, hd⟩ := h (i.elim id id) j
+  refine ⟨w * v⁻¹, ?_, d * c⁻¹, ?_⟩
+  · rw [← hv, ← hw, ← GeneralLinearGroup.coe_subgroup_mul_mulVec, inv_mul_cancel_right]
+  · have hi : Pi.single i.swap (1 : R) = (↑c⁻¹ : R) • Pi.single i.swap (c : R) := by
+      rw [← Pi.single_smul, smul_eq_mul, Units.inv_mul]
+    rw [hi, mulVec_smul, ← hc, ← GeneralLinearGroup.coe_subgroup_mul_mulVec, inv_mul_cancel_right,
+      hd, ← Pi.single_smul, smul_eq_mul, Units.val_mul, mul_comm]
+
 /-- **The symplectic group is transitive on the standard basis vectors**, over every commutative
 ring. -/
 theorem exists_mulVec_single_eq_single (i j : l ⊕ l) :
     ∃ w : GLSymplectic l R,
-      ((w : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R) *ᵥ Pi.single i 1 = Pi.single j 1 := by
-  -- Every basis vector is reached from each `e_a`.
-  have h (a : l) (j : l ⊕ l) : ∃ w : GLSymplectic l R,
-      ((w : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R) *ᵥ Pi.single (Sum.inl a) 1 =
-        Pi.single j 1 := by
-    rcases j with b | b
-    · exact ⟨_, leviHom_swap_mulVec_single_inl a b⟩
-    · exact ⟨symJ l R * leviHom (GeneralLinearGroup.swap R a b), by
-        rw [GeneralLinearGroup.coe_subgroup_mul_mulVec, leviHom_swap_mulVec_single_inl, coe_symJ,
-          J_mulVec_single_inl]⟩
-  obtain ⟨u, hu⟩ := h (i.elim id id) i
-  obtain ⟨v, hv⟩ := h (i.elim id id) j
-  refine ⟨v * u⁻¹, ?_⟩
-  rw [← hu, ← hv, ← GeneralLinearGroup.coe_subgroup_mul_mulVec, inv_mul_cancel_right]
+      ((w : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R) *ᵥ Pi.single i 1 = Pi.single j 1 :=
+  (exists_mulVec_single_eq_single_and_swap i j).imp fun _ h ↦ h.1
 
 end GLSymplectic
 

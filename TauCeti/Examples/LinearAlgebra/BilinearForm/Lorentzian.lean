@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.Minkowski
 public import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.Subspace
-import TauCeti.LinearAlgebra.BilinearForm.NullHyperplane
+import TauCeti.LinearAlgebra.BilinearForm.Null.Hyperplane
 
 /-!
 # Examples of Lorentzian forms

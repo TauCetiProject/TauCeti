@@ -31,6 +31,9 @@ and `F (star c) z ∈ L`, the normalised translation by `F c z` acts on `K (F (s
 (`TauCeti.IsHermitianAction.normalizedTranslate_poincareKernel_apply_map`). For `z = l ∈ L` this
 says that `x ↦ K (F (star a) x, F a x)` is `L`-periodic
 (`TauCeti.IsHermitianAction.poincareKernel_map_add`).
+For `c` commuting with `star c`, swapping `F c` and `F (star c)` conjugates the kernel,
+`K (F c x, F (star c) x) = conj (K (F (star c) x, F c x))`
+(`TauCeti.IsHermitianAction.poincareKernel_map_eq_conj`).
 
 When `R` is commutative and `c ∈ R` with `κ = c - star c`, the quadratic Gauss factor
 `exp (B (x, F (κ (star β · κ - c)) x))` descends to `κ⁻¹ L ⧸ L`
@@ -48,6 +51,10 @@ stated here in terms of `TauCeti.IsHermitianAction` and `TauCeti.AppellHumbertDa
 `TauCeti.IsHermitianAction.normalizedTranslate_poincareKernel_apply_map` is adapted from the step
 `term` of `New.ThetaTori.IsHermitianAction.exists_sum_normShift_eq_smul`
 (`grh/src/Lib/Shimura/GoodReduction/MultiplicativeNorm.lean`, same repository and commit).
+`TauCeti.IsHermitianAction.poincareKernel_map_eq_conj` is adapted from
+`New.ThetaTori.IsHermitianAction.poincareSeries_eq_conj_poincareSeries_star` in
+`src/Lib/Shimura/GoodReduction/MultiplicativeNorm.lean` of leanprover-community/riemann-hypothesis
+at commit `bc0e48a9c6` (same lineage).
 -/
 
 public section
@@ -175,6 +182,19 @@ theorem poincareKernel_self_eq_tsum (x : V) :
   congr 2
   push_cast
   ring
+
+/-- If `c` commutes with `star c`, swapping `F c` and `F (star c)` conjugates the Poincaré kernel:
+`K (F c x, F (star c) x) = conj (K (F (star c) x, F c x))`. -/
+theorem poincareKernel_map_eq_conj {c : R} (hc : Commute c (star c)) (x : V) :
+    h.poincareKernel (F c x) (F (star c) x) = conj (h.poincareKernel (F (star c) x) (F c x)) := by
+  rw [poincareKernel_eq_tsum, poincareKernel_eq_tsum, Complex.conj_tsum,
+    ← (Equiv.neg L).tsum_eq]
+  refine tsum_congr fun l ↦ ?_
+  have hX := h.apply_map_star_apply_map_star hc x x
+  simp only [Equiv.neg_apply, h.semichar_inv_eq_exp, ← exp_add, ← exp_conj, NegMemClass.coe_neg,
+    map_neg, map_add, map_sub, map_div₀, map_ofNat, h.conj_apply, neg_apply]
+  refine h.exp_eq_of_mem_lattice l.property (h.map_mem β l.property) ?_
+  linear_combination hX
 
 end TauCeti.IsHermitianAction
 
