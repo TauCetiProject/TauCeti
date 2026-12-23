@@ -5,7 +5,7 @@ Authors: Codex
 -/
 module
 
-public import TauCeti.Probability.Distributions.Stable.Levy.Basic
+public import TauCeti.Probability.Distributions.Stable.Levy
 import TauCeti.Probability.Distributions.Levy.Reflection
 
 /-!

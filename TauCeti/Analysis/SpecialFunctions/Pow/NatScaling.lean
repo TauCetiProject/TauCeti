@@ -6,22 +6,22 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.Basic.NNReal.MonotoneAdditive
 
 /-!
 # Monotone functions that scale by the natural numbers are powers
 
-A monotone function `H` on `(0, ∞)` with `H(n y) = n H(y)` for every `n ≥ 1` is linear, without
-any continuity assumption. More generally, let `G` be antitone on `(0, ∞)` and positive at some
-point, and suppose that for every `n ≥ 1` there is a factor `a n > 0` with `G(x / a n) = n G(x)`
-for all `x > 0`. Then the factors are powers, `a n = n ^ (1 / α)` for a single `α > 0`, and
-`G(x) = G(1) x ^ (-α)`.
+Let `G` be antitone on `(0, ∞)` and positive at some point, and suppose that for every `n ≥ 1`
+there is a factor `a n > 0` with `G(x / a n) = n G(x)` for all `x > 0`. Then the factors are
+powers, `a n = n ^ (1 / α)` for a single `α > 0`, and `G(x) = G(1) x ^ (-α)`. No continuity is
+assumed. The linear case, `H(n y) = n H(y)` for a monotone `H`, is
+`MonotoneOn.apply_eq_mul_of_map_natCast_mul`.
 
 The tail `x ↦ ν (x, ∞)` of a measure `ν` whose image under `x ↦ a n x` is `n ν` is such a function.
 This is how the self-similarity of the Lévy measure of a stable law forces power-law tails.
 
 ## Main results
 
-* `MonotoneOn.apply_eq_mul_of_map_natCast_mul`: `H(y) = y H(1)`.
 * `AntitoneOn.apply_eq_mul_rpow_neg`: `G(x) = G(1) x ^ (-α)` when `G(x / n ^ (1 / α)) = n G(x)`.
 * `AntitoneOn.exists_eq_rpow_inv`: the factors are `a n = n ^ (1 / α)`.
 * `AntitoneOn.eq_one_of_forall_div_eq`: a nonconstant `G` with `G(x / a) = G(x)` has `a = 1`.
@@ -78,41 +78,6 @@ theorem log_mul_log_le_of_forall_pow_le {c d u v : ℝ} (hc : 1 ≤ c) (hd : 1 �
   nlinarith
 
 end Real
-
-/-- A monotone function on `(0, ∞)` with `H(n y) = n H(y)` for every natural `n ≥ 1` is linear. -/
-theorem MonotoneOn.apply_eq_mul_of_map_natCast_mul {H : ℝ → ℝ} (hH : MonotoneOn H (Ioi 0))
-    (h : ∀ n : ℕ, 0 < n → ∀ y, 0 < y → H (n * y) = n * H y) {y : ℝ} (hy : 0 < y) :
-    H y = y * H 1 := by
-  have h0 {z : ℝ} (hz : 0 < z) : 0 ≤ H z := by
-    have h2 := h 2 two_pos z hz
-    rw [Nat.cast_two] at h2
-    linarith [hH hz (mem_Ioi.2 (by positivity : 0 < 2 * z)) (by linarith)]
-  have hnat (n : ℕ) (hn : 0 < n) : H n = n * H 1 := by simpa using h n hn 1 one_pos
-  -- `m ≤ n y < m + 1` gives `m H(1) ≤ n H(y) ≤ (m + 1) H(1)`.
-  have key (n : ℕ) (hn : 0 < n) : |n * (H y - y * H 1)| ≤ H 1 := by
-    have hn' : (0 : ℝ) < n := Nat.cast_pos.2 hn
-    have hlow : (⌊n * y⌋₊ : ℝ) * H 1 ≤ n * H y := by
-      rcases Nat.eq_zero_or_pos ⌊n * y⌋₊ with h' | h'
-      · simpa [h'] using mul_nonneg hn'.le (h0 hy)
-      · rw [← hnat _ h', ← h n hn y hy]
-        exact hH (Nat.cast_pos.2 h' : (0 : ℝ) < _) (mul_pos hn' hy)
-          (Nat.floor_le (by positivity))
-    have hup : n * H y ≤ (⌊n * y⌋₊ + 1 : ℝ) * H 1 := by
-      have := hnat (⌊n * y⌋₊ + 1) (Nat.succ_pos _)
-      push_cast at this
-      rw [← this, ← h n hn y hy]
-      exact hH (mul_pos hn' hy) (mem_Ioi.2 (by positivity)) (Nat.lt_floor_add_one _).le
-    have h1 := mul_le_mul_of_nonneg_right (Nat.floor_le (mul_pos hn' hy).le) (h0 one_pos)
-    have h2 := mul_le_mul_of_nonneg_right (Nat.lt_floor_add_one (n * y)).le (h0 one_pos)
-    rw [abs_le]
-    constructor <;> linarith
-  by_contra hne
-  obtain ⟨n, hn⟩ := exists_nat_gt (H 1 / |H y - y * H 1|)
-  have hpos : 0 < |H y - y * H 1| := abs_pos.2 (sub_ne_zero.2 hne)
-  have hn0 : 0 < n := Nat.cast_pos.1 ((div_nonneg (h0 one_pos) hpos.le).trans_lt hn)
-  have := key n hn0
-  rw [abs_mul, Nat.abs_cast] at this
-  exact (((div_lt_iff₀ hpos).1 hn).trans_le this).false
 
 /-- An antitone function on `(0, ∞)` with `G(x / n ^ (1 / α)) = n G(x)` for every natural `n ≥ 1`
 is a multiple of `x ^ (-α)`. Every real `α` is allowed: for `α = 0` the hypothesis forces `G = 0`,
