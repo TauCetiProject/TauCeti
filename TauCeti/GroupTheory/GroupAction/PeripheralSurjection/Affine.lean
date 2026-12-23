@@ -25,12 +25,13 @@ Over a finite field of order `q > 2`, `FreeGroupBasis.natCard_fiber_affineMultip
 counts `q^(2g-2)` conjugacy classes of peripheral surjections over each such tuple.
 The distinction between marked surjections and classes accounts for the factor `q(q-1)`:
 each class has one marked representative for each affine change of coordinates. We use
-`TauCeti.AffineGroup.card_generating_lifts` for the marked count and
+`TauCeti.AffineGroup.card_generating_lifts` to prove the marked count
+`FreeGroupBasis.natCard_fiber_affineMultipliers_mk` and
 `TauCeti.PeripheralSurjection.isCancelSMul` for freeness of the marking action.
 
-Summing gives `FreeGroupBasis.natCard_affinePeripheralClasses`. For example, in genus two
-and order three there are `J₄(2) = 15` multiplier tuples, each with `54` marked lifts and
-`9` conjugacy classes, hence `810` marked lifts and `135` classes in total.
+Summing gives `FreeGroupBasis.natCard_orbitRel_quotient_peripheralSurjection_affineGroup`.
+For example, in genus two and order three there are `J₄(2) = 15` multiplier tuples, each with
+`54` marked lifts and `9` conjugacy classes, hence `810` marked lifts and `135` classes in total.
 
 ## References
 
@@ -95,7 +96,7 @@ variable {F} [Finite F]
 
 /-- Over a field of order `q > 2`, each generating multiplier tuple lifts to exactly
 `q^(2g-1) (q-1)` marked peripheral surjections. -/
-theorem natCard_affineMultipliers_mk_eq (u : {u : Fin g → Fˣ × Fˣ // pairedSubgroup u = ⊤}) :
+theorem natCard_fiber_affineMultipliers_mk (u : {u : Fin g → Fˣ × Fˣ // pairedSubgroup u = ⊤}) :
     Nat.card {φ : PeripheralSurjection b.surfacePeripheralSet (AffineGroup F) //
       b.affineMultipliers F ⟦φ⟧ = u} = Nat.card F ^ (2 * g - 1) * (Nat.card F - 1) := by
   have hu := ne_one_of_pairedSubgroup_eq_top u.property
@@ -136,7 +137,7 @@ theorem natCard_fiber_affineMultipliers (u : {u : Fin g → Fˣ × Fˣ // paired
       rw [selfEquivOrbitsQuotientProd_symm_apply, orbitRel.Quotient.quotient_smul_eq,
         Quotient.out_eq]
     _ = _ := by
-      rw [natCard_affineMultipliers_mk_eq, Nat.card_congr MulOpposite.opEquiv.symm,
+      rw [natCard_fiber_affineMultipliers_mk, Nat.card_congr MulOpposite.opEquiv.symm,
         card_affineGroup, ← mul_assoc, ← pow_succ]
       congr 2
       omega
@@ -145,7 +146,7 @@ variable (F)
 
 /-- Over a finite field of order `q > 2`, the total number of conjugacy classes of peripheral
 affine surjections is `q^(2g-2) J_{2g}(q-1)`, where `J` denotes Jordan's totient. -/
-theorem natCard_affinePeripheralClasses :
+theorem natCard_orbitRel_quotient_peripheralSurjection_affineGroup :
     (Nat.card (orbitRel.Quotient (AffineGroup F)ᵐᵒᵖ
       (PeripheralSurjection b.surfacePeripheralSet (AffineGroup F))) : ℤ) =
       (Nat.card F : ℤ) ^ (2 * g - 2) * jordanTotient (2 * g) (Nat.card F - 1) := by
