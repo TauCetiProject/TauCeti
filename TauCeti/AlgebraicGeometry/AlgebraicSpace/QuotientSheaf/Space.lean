@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.AlgebraicSpace.Presentation
+public import TauCeti.AlgebraicGeometry.AlgebraicSpace.AtlasRelation
 public import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
 public import TauCeti.AlgebraicGeometry.Sites.Big.Sheafify
+public import TauCeti.CategoryTheory.Sites.QuotientSheaf.Represented
 
 /-!
 # Quotients of schemes by étale equivalence relations
@@ -41,8 +42,6 @@ it is locally of finite type and locally quasi-finite, since these hold for `(t,
   factorisation of invariant morphisms through it.
 * `TauCeti.AlgebraicGeometry.Spaces.quotientSpace.isoOfIsKernelPair`: a sheaf `F` with a locally
   surjective morphism `h_U ⟶ F` with kernel pair `h_R` is `U/R`.
-* `TauCeti.AlgebraicGeometry.Spaces.quotientSpace.isoOfEtaleAtlas`: a sheaf `F` with an étale atlas
-  `h_U ⟶ F` is `U/(U ×_F U)`.
 
 ## Main results
 
@@ -291,41 +290,5 @@ theorem quotientSpace.isAlgebraicSpace_iff (h : EtaleEquivRel s t) :
     ⟨isSheaf_quotientSpace s t, hd, U, quotientSpace.π s t, quotientSpace.etaleAtlas_π h hd⟩⟩
 
 end EtaleEquivRel
-
-/-! ### Presentations -/
-
-section Atlas
-
-variable {F : SchemePresheaf.{u}} {U : Scheme.{u}} {a : yoneda.obj U ⟶ F}
-
-/-- **Presentation of a space with an étale atlas** (Stacks, Lemma 65.9.1 (0262)). An fppf sheaf `F`
-with an étale atlas `a : h_U ⟶ F` is the quotient of `U` by the étale equivalence relation
-`U ×_F U ⇉ U`. This is the form of `spacePresentation` with values in `Type u`. -/
-noncomputable def quotientSpace.isoOfEtaleAtlas (hF : Presheaf.IsSheaf Scheme.fppfTopology F)
-    (ha : EtaleAtlas a) :
-    quotientSpace (ha.relativelyRepresentable.snd a) (ha.relativelyRepresentable.fst' a) ≅ F :=
-  have := ha.isLocallySurjective
-  isoOfIsKernelPair hF a (ha.relativelyRepresentable.isPullback' a)
-
-/-- The projection `h_U ⟶ U/(U ×_F U)` followed by `quotientSpace.isoOfEtaleAtlas hF ha` is the
-atlas. -/
-@[reassoc (attr := simp)]
-theorem quotientSpace.π_isoOfEtaleAtlas_hom (hF : Presheaf.IsSheaf Scheme.fppfTopology F)
-    (ha : EtaleAtlas a) :
-    quotientSpace.π (ha.relativelyRepresentable.snd a) (ha.relativelyRepresentable.fst' a) ≫
-      (quotientSpace.isoOfEtaleAtlas hF ha).hom = a :=
-  have := ha.isLocallySurjective
-  π_isoOfIsKernelPair_hom hF a (ha.relativelyRepresentable.isPullback' a)
-
-/-- The atlas followed by the inverse of `quotientSpace.isoOfEtaleAtlas hF ha` is the projection
-`h_U ⟶ U/(U ×_F U)`. -/
-@[reassoc (attr := simp)]
-theorem quotientSpace.comp_isoOfEtaleAtlas_inv (hF : Presheaf.IsSheaf Scheme.fppfTopology F)
-    (ha : EtaleAtlas a) :
-    a ≫ (quotientSpace.isoOfEtaleAtlas hF ha).inv =
-      quotientSpace.π (ha.relativelyRepresentable.snd a) (ha.relativelyRepresentable.fst' a) :=
-  (Iso.comp_inv_eq _).2 (quotientSpace.π_isoOfEtaleAtlas_hom hF ha).symm
-
-end Atlas
 
 end TauCeti.AlgebraicGeometry.Spaces

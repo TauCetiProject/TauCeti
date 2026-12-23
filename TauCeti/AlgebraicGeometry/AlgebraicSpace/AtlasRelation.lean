@@ -29,6 +29,9 @@ projection `s` is a base change of `a`, hence étale whenever `a` is representab
 morphisms (surjectivity of the atlas is not needed), and `t` is `s` composed with the automorphism
 of `R` exchanging the factors.
 
+An étale atlas is fppf locally surjective, because its base change along any `h_T ⟶ F` is an étale
+surjective morphism of schemes and hence an fppf covering of `T`.
+
 Conversely, let `a : h_U ⟶ F` be fppf locally surjective with kernel pair `h_R` for morphisms
 `s, t : R ⟶ U`. A morphism `h_T ⟶ F` lifts to `U` over the members of an fppf covering of `T`,
 where the base change of `a` is a base change of `s`. Being étale and being surjective descend along
@@ -43,6 +46,8 @@ members of an fppf covering of `T`.
   representable by étale morphisms of schemes is an étale equivalence relation.
 * `TauCeti.AlgebraicGeometry.Spaces.EtaleEquivRel.of_etaleAtlas`: the kernel pair of an étale
   atlas is an étale equivalence relation.
+* `TauCeti.AlgebraicGeometry.Spaces.EtaleAtlas.isLocallySurjective`: an étale atlas of a presheaf is
+  fppf locally surjective.
 * `TauCeti.AlgebraicGeometry.Spaces.EtaleAtlas.of_isKernelPair`: a representable, fppf locally
   surjective morphism `h_U ⟶ F` whose kernel pair is `h_R` for `s, t : R ⟶ U` with `s` étale is an
   étale atlas.
@@ -94,6 +99,24 @@ theorem EtaleEquivRel.of_etaleAtlas (ha : EtaleAtlas a) :
 section LocallySurjective
 
 variable {R : Scheme.{u}} {s t : R ⟶ U}
+
+/-- **An étale atlas is fppf locally surjective.** For an étale atlas `a : h_U ⟶ F` of a presheaf
+`F`, every `T`-point of `F` lifts to `U` after pulling back along the étale surjective base change
+`U ×_F T ⟶ T`, which is an fppf covering. -/
+theorem EtaleAtlas.isLocallySurjective (ha : EtaleAtlas a) :
+    Presheaf.IsLocallySurjective Scheme.fppfTopology a where
+  imageSieve_mem {T} x := by
+    let g : yoneda.obj T ⟶ F := yonedaEquiv.symm x
+    have hr := ha.relativelyRepresentable
+    have := ha.etale_snd g
+    have := ha.surjective_snd g
+    refine Scheme.fppfTopology.superset_covering ?_ (Precoverage.generate_mem_toGrothendieck
+      (hr.snd g).singleton_mem_fppfPrecoverage)
+    rintro T' f ⟨W, b, c, ⟨⟩, rfl⟩
+    refine ⟨b ≫ hr.fst' g, ?_⟩
+    have hw := congrArg (fun φ ↦ yonedaEquiv (yoneda.map b ≫ φ)) (hr.isPullback' g).w
+    simp only [← Functor.map_comp_assoc, yonedaEquiv_comp, yonedaEquiv_yoneda_map] at hw
+    exact hw.trans (yonedaEquiv_symm_app_apply _ _ _)
 
 /-- Let `a : h_U ⟶ F` be fppf locally surjective. For two morphisms `x, y : h_T ⟶ F` there is an
 fppf covering of `T` over whose members both lift to `U`. -/
