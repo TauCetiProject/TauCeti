@@ -111,6 +111,8 @@ conjugate one, so the norms of their values at `x` multiply to `w x ^ w.mult`.
   and the same unramified infinite place are equal.
 * `NumberField.InfinitePlace.setOf_mk_eq`: the complex embeddings inducing an infinite place are
   its embedding and the conjugate one.
+* `NumberField.InfinitePlace.re_apply_eq_re_embedding`: a complex embedding at `w` has the real
+  part of `w.embedding`.
 * `NumberField.InfinitePlace.finprod_mem_setOf_mk_eq_norm_apply`: the norms of `τ x` over these
   embeddings multiply to `w x ^ w.mult`.
 * `NumberField.InfinitePlace.map_ofNat`: an infinite place takes the value `n` at the numeral `n`.
@@ -145,6 +147,13 @@ theorem InfinitePlace.exists_embedding_of_isReal_eq (σ : K →+* ℝ) :
     ComplexEmbedding.isReal_iff.mpr (RingHom.ext fun x ↦ by simp)
   exact ⟨mk _, isReal_iff.mpr (by rwa [embedding_mk_eq_of_isReal hφ]),
     RingHom.ext fun x ↦ Complex.ofReal_injective (by simp [embedding_mk_eq_of_isReal hφ])⟩
+
+/-- A complex embedding `φ` at an infinite place `w` has the same real part as the embedding of
+`w`: `φ` is `w.embedding` or its conjugate. -/
+theorem InfinitePlace.re_apply_eq_re_embedding {φ : K →+* ℂ} {w : InfinitePlace K}
+    (h : InfinitePlace.mk φ = w) (x : K) : (φ x).re = (w.embedding x).re := by
+  rw [← h]
+  rcases embedding_mk_eq φ with h | h <;> simp [h]
 
 /-- A totally real field has no complex infinite places. -/
 instance IsTotallyReal.instIsEmptyIsComplex [IsTotallyReal K] :
