@@ -6,12 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Monoidal.Category
+import Mathlib.Tactic.CategoryTheory.Monoidal.PureCoherence
+import Mathlib.Tactic.CategoryTheory.Monoidal.Basic
 
 /-!
-# Naturality of the associator for tensor products of morphisms
+# Naturality of the associator and interchange of partial closures
 
 In a monoidal category, a tensor product of two morphisms can move past the associator. The two
 morphisms on the middle factor then compose.
+
+A morphism `f : X₁ ⊗ X₂ ⟶ X₁' ⊗ X₂'` can be closed on the left, by a cup and a cap on the factors
+`X₁` and `X₁'`, and on the right, by a cup and a cap on the factors `X₂` and `X₂'`. The two
+closures commute.
 
 ## Main declarations
 
@@ -19,6 +25,8 @@ morphisms on the middle factor then compose.
   inverse associator.
 * `Quiver.Hom.tensorHom_whiskerRight_associator_hom_whiskerLeft_tensorHom`: the statement for the
   associator.
+* `CategoryTheory.MonoidalCategory.partialClosure_comm`: closing on the left commutes with closing
+  on the right.
 -/
 
 public section
@@ -49,5 +57,22 @@ theorem _root_.Quiver.Hom.tensorHom_whiskerRight_associator_hom_whiskerLeft_tens
       (α_ A B Z).hom ≫ (a ⊗ₘ ((b ≫ c) ⊗ₘ d)) := by
   rw [← tensorHom_id, associator_naturality_assoc, ← id_tensorHom, tensorHom_comp_tensorHom,
     tensorHom_comp_tensorHom, Category.id_comp, Category.comp_id]
+
+/-- Closing a morphism `f : X₁ ⊗ X₂ ⟶ X₁' ⊗ X₂'` on the left, with the cup `a` and the cap `b`,
+commutes with closing it on the right, with the cup `c` and the cap `d`. -/
+theorem _root_.CategoryTheory.MonoidalCategory.partialClosure_comm {X₁ X₁' X₂ X₂' Y₁ Y₂ : C}
+    (a : 𝟙_ C ⟶ Y₁ ⊗ X₁) (b : Y₁ ⊗ X₁' ⟶ 𝟙_ C) (c : 𝟙_ C ⟶ X₂ ⊗ Y₂) (d : X₂' ⊗ Y₂ ⟶ 𝟙_ C)
+    (f : X₁ ⊗ X₂ ⟶ X₁' ⊗ X₂') :
+    a ≫ Y₁ ◁ ((ρ_ X₁).inv ≫ X₁ ◁ c ≫ (α_ X₁ X₂ Y₂).inv ≫ f ▷ Y₂ ≫ (α_ X₁' X₂' Y₂).hom ≫
+        X₁' ◁ d ≫ (ρ_ X₁').hom) ≫ b =
+      c ≫ ((λ_ X₂).inv ≫ a ▷ X₂ ≫ (α_ Y₁ X₁ X₂).hom ≫ Y₁ ◁ f ≫ (α_ Y₁ X₁' X₂').inv ≫
+        b ▷ X₂' ≫ (λ_ X₂').hom) ▷ Y₂ ≫ d := by
+  calc
+    _ = 𝟙 _ ⊗≫ (a ▷ 𝟙_ C ≫ (Y₁ ⊗ X₁) ◁ c) ⊗≫ Y₁ ◁ f ▷ Y₂ ⊗≫
+          ((Y₁ ⊗ X₁') ◁ d ≫ b ▷ 𝟙_ C) ⊗≫ 𝟙 _ := by monoidal
+    _ = 𝟙 _ ⊗≫ (𝟙_ C ◁ c ≫ a ▷ (X₂ ⊗ Y₂)) ⊗≫ Y₁ ◁ f ▷ Y₂ ⊗≫
+          (b ▷ (X₂' ⊗ Y₂) ≫ 𝟙_ C ◁ d) ⊗≫ 𝟙 _ := by
+      rw [whisker_exchange a c, whisker_exchange b d]
+    _ = _ := by monoidal
 
 end TauCeti

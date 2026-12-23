@@ -12,7 +12,7 @@ import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
 import TauCeti.CategoryTheory.Monoidal.Rigid.Simple
 
 /-!
-# Standard solutions of the conjugate equations in C*-categories
+# Standard solutions of the conjugate equations for simple objects
 
 For an exact pairing of `X` with `Y`, the two cups are the coevaluation and the dagger of
 the evaluation. When `X` and the unit have scalar endomorphisms, standardness is
@@ -31,11 +31,6 @@ to `P`. Consequently:
   solutions is unitary, and a solution is standard exactly when its comparison with a standard
   one is unitary.
 
-For an arbitrary object and an arbitrary unit, the mates of endomorphisms with respect to a
-standard pairing are compatible with the dagger. The mate of the range projection of an isometry
-`v : Z ⟶ X` is therefore again a self-adjoint projection, and when the category has unitary
-splittings `Z` inherits a standard pairing from `X`.
-
 ## Main declarations
 
 * `CategoryTheory.ExactPairing.rightDualIso_hom_comp_dagger`,
@@ -51,11 +46,7 @@ splittings `Z` inherits a standard pairing from `X`.
 * `CategoryTheory.ExactPairing.IsStandard.isUnitary_rightDualIso_hom`: uniqueness of standard
   solutions up to unitary transport;
 * `CategoryTheory.ExactPairing.IsStandard.isStandard_iff_isUnitary_rightDualIso_hom`: the
-  standard solutions are exactly the unitary transports of a given one;
-* `CategoryTheory.ExactPairing.IsStandard.dagger_rightMate`: mates with respect to a standard
-  pairing commute with the dagger;
-* `CategoryTheory.ExactPairing.IsStandard.exists_isStandard_ofRetract`: subobjects inherit
-  standard solutions.
+  standard solutions are exactly the unitary transports of a given one.
 
 ## References
 
@@ -246,56 +237,5 @@ theorem IsStandard.isStandard_iff_isUnitary_rightDualIso_hom {P : ExactPairing X
   ⟨fun hQ ↦ hP.isUnitary_rightDualIso_hom hQ hX, hP.of_isUnitary_rightDualIso_hom Q⟩
 
 end Uniqueness
-
-section Subobject
-
-variable [DaggerMonoidalCategory C] {Z : C}
-
-omit [MonoidalLinear ℂ C] in
-/-- In a C*-tensor category, taking mates of endomorphisms with respect to a standard pairing
-commutes with the dagger. No condition on the endomorphisms of the unit is needed. -/
-theorem IsStandard.dagger_rightMate {P : ExactPairing X Y} (hP : P.IsStandard) (f : X ⟶ X) :
-    dagger (rightMate P P f) = rightMate P P (dagger f) := by
-  have key (g : X ⟶ X) (hg : g ≫ dagger g = dagger g ≫ g) :
-      dagger (rightMate P P g) = rightMate P P (dagger g) :=
-    (hP.dagger_rightMate_eq_iff (fun c d hc hd ↦ sub_eq_zero.1
-      (CStarCategory.self_comp_dagger_eq_zero.1 (by simp [hc, hd]))) g).2 (by rw [hg])
-  -- Apply this to the self-adjoint `f + f†` and the skew-adjoint `f - f†`, with sum `2 f`.
-  have hadd (g h : X ⟶ X) : rightMate P P (g + h) = rightMate P P g + rightMate P P h :=
-    rightDualHom_ext (X := X) (by simp [coevaluation_comp_rightMate P P])
-  have hsub (g h : X ⟶ X) : rightMate P P (g - h) = rightMate P P g - rightMate P P h := by
-    rw [eq_sub_iff_add_eq, ← hadd, sub_add_cancel]
-  have h₁ := key (f + dagger f) (by simp [add_comm])
-  have h₂ := key (f - dagger f) (by
-    simp only [dagger_sub, dagger_dagger, Preadditive.sub_comp, Preadditive.comp_sub]
-    abel)
-  simp only [dagger_add, dagger_sub, dagger_dagger, hadd, hsub] at h₁ h₂
-  have h₃ : (2 : ℂ) • dagger (rightMate P P f) = (2 : ℂ) • rightMate P P (dagger f) := by
-    calc
-      _ = (dagger (rightMate P P f) + dagger (rightMate P P (dagger f))) +
-          (dagger (rightMate P P f) - dagger (rightMate P P (dagger f))) := by
-        rw [two_smul]
-        abel
-      _ = _ := by
-        rw [h₁, h₂, two_smul]
-        abel
-  exact smul_right_injective _ (two_ne_zero' ℂ) h₃
-
-omit [MonoidalLinear ℂ C] in
-/-- Subobjects inherit standard solutions: if `P` is a standard pairing of `X` with `Y` and
-`v : Z ⟶ X` is an isometry, then the mate of the range projection of `v` is the range projection
-of an isometry `w : W ⟶ Y`, and the compression of `P` along `v` and `w` is a standard pairing
-of `Z` with `W`. -/
-theorem IsStandard.exists_isStandard_ofRetract [HasUnitarySplittings C] {P : ExactPairing X Y}
-    (hP : P.IsStandard) {v : Z ⟶ X} (hv : v ≫ dagger v = 𝟙 Z) :
-    ∃ (W : C) (w : W ⟶ Y) (hw : w ≫ dagger w = 𝟙 W)
-      (h : rightMate P P (dagger v ≫ v) = dagger w ≫ w),
-      (P.ofRetract ⟨v, dagger v, hv⟩ ⟨w, dagger w, hw⟩ h).IsStandard := by
-  obtain ⟨W, w, hw, h⟩ := HasUnitarySplittings.exists_isometry Y (rightMate P P (dagger v ≫ v))
-    (by simp [hP.dagger_rightMate])
-    (by rw [← comp_rightMate, Category.assoc, reassoc_of% hv])
-  exact ⟨W, w, hw, h.symm, hP.ofRetract _ _ _ rfl rfl⟩
-
-end Subobject
 
 end CategoryTheory.ExactPairing
