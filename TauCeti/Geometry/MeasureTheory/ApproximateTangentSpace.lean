@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.ContinuousMap.CompactlySupported
 public import TauCeti.Geometry.Euclidean.Volume.Measure
+public import TauCeti.Geometry.MeasureTheory.Density
 import Mathlib.MeasureTheory.Integral.RieszMarkovKakutani.Real
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.MeasureTheory.Measure.Vague
@@ -117,6 +118,17 @@ theorem blowUp_apply_ball (hr : 0 < r) (ρ : ℝ) :
   congr 2
   ext y
   simp [norm_smul, abs_of_pos hr, dist_eq_norm, inv_mul_lt_iff₀ hr]
+
+/-- The density ratio of a blow-up at `0` and radius `ρ` is the density ratio of `μ` at `x` and
+radius `r ρ`. -/
+theorem densityRatio_blowUp (hr : 0 < r) (ρ : ℝ) :
+    (μ.blowUp k x r).densityRatio k 0 ρ = μ.densityRatio k x (r * ρ) := by
+  have hr₀ : ENNReal.ofReal r ^ k ≠ 0 := pow_ne_zero _ (ENNReal.ofReal_pos.2 hr).ne'
+  have hr₁ : ENNReal.ofReal r ^ k ≠ ∞ := ENNReal.pow_ne_top ENNReal.ofReal_ne_top
+  rw [densityRatio_eq_measure_ball_div, densityRatio_eq_measure_ball_div, blowUp_apply_ball hr,
+    ENNReal.ofReal_mul hr.le, mul_pow, mul_left_comm (TauCeti.unitBallVolume k), ← ENNReal.inv_pow,
+    div_eq_mul_inv, div_eq_mul_inv, ENNReal.mul_inv (.inl hr₀) (.inl hr₁)]
+  ring
 
 omit [MeasurableSpace E] [BorelSpace E] in
 /-- For `r ≠ 0`, the dilation `y ↦ r⁻¹ • (y - x)` along which `μ.blowUp k x r` pushes `μ` forward,

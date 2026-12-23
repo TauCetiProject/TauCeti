@@ -401,6 +401,41 @@ theorem densityRatio_eq_measure_ball_div (μ : Measure X) (k : ℕ) (x : X) (ρ 
     μ.densityRatio k x ρ = μ (ball x ρ) / (unitBallVolume k * ENNReal.ofReal ρ ^ k) := by
   rw [densityRatio_def, eball_ofReal]
 
+/-- The mass of a ball is the density ratio times `ω_k ρ ^ k`. -/
+theorem densityRatio_mul_unitBallVolume_mul_pow (μ : Measure X) (k : ℕ) (x : X) (ρ : ℝ) :
+    μ.densityRatio k x ρ * (unitBallVolume k * ENNReal.ofReal ρ ^ k) = μ (ball x ρ) := by
+  rcases le_or_gt ρ 0 with hρ | hρ
+  · simp [densityRatio_of_nonpos _ k x hρ, ball_eq_empty.2 hρ]
+  rw [densityRatio_eq_measure_ball_div, ENNReal.div_mul_cancel
+    (unitBallVolume_mul_ofReal_pow_ne_zero k hρ) (unitBallVolume_mul_ofReal_pow_ne_top k ρ)]
+
+/-- If the upper density of `μ` at `x` is finite, the restriction of `μ` to a small ball about `x`
+has bounded density ratios at `x`, for all radii at once. -/
+theorem exists_forall_densityRatio_restrict_ball_le [OpensMeasurableSpace X] {μ : Measure X}
+    {k : ℕ} {x : X} (h : μ.upperDensity k x ≠ ∞) :
+    ∃ δ > 0, ∃ c ≠ ∞, ∀ ρ, (μ.restrict (ball x δ)).densityRatio k x ρ ≤ c := by
+  obtain ⟨c, hc, hc'⟩ := exists_between h.lt_top
+  rw [upperDensity_def] at hc
+  obtain ⟨ε, hε, hεc⟩ := mem_nhdsGT_iff_exists_Ioo_subset.1 (eventually_lt_of_limsup_lt hc)
+  refine ⟨ε / 2, half_pos hε, c, hc'.ne, fun ρ ↦ ?_⟩
+  rcases le_or_gt ρ 0 with hρ | hρ
+  · simp [densityRatio_of_nonpos _ k x hρ]
+  -- The ball of radius `ρ` has at most the restricted mass of the ball of radius `min ρ (ε / 2)`.
+  have hm : 0 < min ρ (ε / 2) := lt_min hρ (half_pos hε)
+  rw [densityRatio_eq_measure_ball_div]
+  refine ENNReal.div_le_of_le_mul ?_
+  calc μ.restrict (ball x (ε / 2)) (ball x ρ)
+      ≤ μ (ball x (min ρ (ε / 2))) := by
+        rw [restrict_apply' measurableSet_ball]
+        exact measure_mono fun y hy ↦ mem_ball.2 (lt_min hy.1 hy.2)
+    _ = μ.densityRatio k x (min ρ (ε / 2)) *
+          (unitBallVolume k * ENNReal.ofReal (min ρ (ε / 2)) ^ k) :=
+        (densityRatio_mul_unitBallVolume_mul_pow μ k x _).symm
+    _ ≤ c * (unitBallVolume k * ENNReal.ofReal ρ ^ k) := by
+        gcongr
+        · exact (hεc ⟨hm, (min_le_right _ _).trans_lt (half_lt_self hε)⟩).le
+        · exact min_le_left _ _
+
 /-- When the ball `B_ρ(x)` has finite measure, the density ratio is the real number
 `μ (B_ρ(x)) / (ω_k ρ ^ k)`. -/
 theorem densityRatio_eq_ofReal {μ : Measure X} (k : ℕ) {x : X} {ρ : ℝ}

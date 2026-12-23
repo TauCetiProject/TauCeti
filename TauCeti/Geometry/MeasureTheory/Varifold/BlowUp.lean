@@ -46,7 +46,8 @@ are the limits of `V_{x,r}` as `r ↓ 0` (Simon, *Lectures on Geometric Measure 
   `V_{x,r} = r^{1-k} V'`, where `V'` is the line varifold of the dilated line `r⁻¹ (a - x) + ℝu`
   with the same plane (`Euclidean.blowUp_lineVarifold`); for `k = 1` the dilations of a line are
   lines, and those of a line through `x` are all the line through `0`
-  (`Euclidean.blowUp_lineVarifold_one_dim`).
+  (`Euclidean.blowUp_lineVarifold_one_dim`). In the same way the dilations of a half-line are
+  half-lines (`Euclidean.blowUp_halfLineVarifold_one_dim`).
 
 ## References
 
@@ -300,6 +301,29 @@ theorem integral_tangentialDivergence_blowUp (V : Measure (W × grassmannian ℝ
   simp only [hη, integral_const_mul, ← mul_assoc]
   rw [zpow_sub₀ hr.ne', zpow_one, zpow_natCast, div_eq_inv_mul]
 
+/-- The first variation of `V_{x,r}` on a `C¹` field `Y` with compact support is `r^{1-k}` times
+that of `V` on the test field `Y ∘ η_{x,r}`, when the latter is supported in `W`. -/
+private theorem exists_integral_tangentialDivergence_blowUp_eq [IsFiniteMeasureOnCompacts V]
+    (x : E) (hr : 0 < r) {Y : E → E} (hY : ContDiff ℝ 1 Y) (hYc : HasCompactSupport Y)
+    (hYW : ∀ y ∈ tsupport Y, x + r • y ∈ W) :
+    ∃ X : 𝓓^{1}(W, E), (∀ y, X y = Y (r⁻¹ • (y - x))) ∧
+      tsupport X = (fun y ↦ r⁻¹ • (y - x)) ⁻¹' tsupport Y ∧
+      ∫ q, tangentialDivergence Y q.1 q.2 ∂blowUp V x r =
+        r ^ (1 - k : ℤ) * firstVariation V X := by
+  let η := Measure.blowUpDilation x hr.ne'
+  have hη : ⇑η = fun y ↦ r⁻¹ • (y - x) := Measure.coe_blowUpDilation hr.ne'
+  have hts : tsupport (Y ∘ η) = η ⁻¹' tsupport Y := tsupport_comp_eq_preimage Y η
+  have hsupp : tsupport (Y ∘ η) ⊆ W := by
+    rw [hts]
+    intro y hy
+    simpa [hη, smul_smul, mul_inv_cancel₀ hr.ne'] using hYW _ hy
+  let X : 𝓓^{1}(W, E) := ⟨Y ∘ η, hY.comp (by rw [hη]; fun_prop), hYc.comp_homeomorph η, hsupp⟩
+  have hX : ⇑X = fun y ↦ Y (r⁻¹ • (y - x)) := by
+    simp [X, hη, Function.comp_def]
+  refine ⟨X, congrFun hX, ?_, ?_⟩
+  · rw [hX, ← hη, ← hts, hη, Function.comp_def]
+  · rw [integral_tangentialDivergence_blowUp V x hr Y, firstVariation_apply, hX]
+
 /-- **Dilations of a stationary varifold are stationary**: if `V` is stationary in `W`, then
 `∫ div_P Y d V_{x,r} = 0` for every `C¹` vector field `Y` with compact support whose dilation
 `Y ∘ η_{x,r}` is supported in `W`. -/
@@ -307,19 +331,29 @@ theorem IsStationary.integral_tangentialDivergence_blowUp_eq_zero [IsFiniteMeasu
     (hV : IsStationary V) (x : E) (hr : 0 < r) {Y : E → E} (hY : ContDiff ℝ 1 Y)
     (hYc : HasCompactSupport Y) (hYW : ∀ y ∈ tsupport Y, x + r • y ∈ W) :
     ∫ q, tangentialDivergence Y q.1 q.2 ∂blowUp V x r = 0 := by
-  let η := Measure.blowUpDilation x hr.ne'
-  have hsupp : tsupport (Y ∘ η) ⊆ W := by
-    rw [tsupport_comp_eq_preimage]
+  obtain ⟨X, -, -, hX⟩ := exists_integral_tangentialDivergence_blowUp_eq (V := V) x hr hY hYc hYW
+  rw [hX, isStationary_iff.1 hV X, mul_zero]
+
+/-- **The total first variation bounds the first variation of a dilation.** If `Y` is a `C¹` field
+supported in the ball of radius `R` about `0` with `|Y| ≤ c`, the ball `B_{rR}(x)` lies in `W` and
+`‖δV‖(B_{rR}(x))` is finite, then `|∫ div_P Y d V_{x,r}| ≤ c r^{1-k} ‖δV‖(B_{rR}(x))`. -/
+theorem abs_integral_tangentialDivergence_blowUp_le [IsFiniteMeasureOnCompacts V] (hr : 0 < r)
+    {R c : ℝ} (hW : Metric.ball x (r * R) ⊆ W)
+    (hδ : firstVariationMass V (Metric.ball x (r * R)) ≠ ∞) {Y : E → E} (hY : ContDiff ℝ 1 Y)
+    (hYc : HasCompactSupport Y) (hYR : tsupport Y ⊆ Metric.ball 0 R) (hc : ∀ y, ‖Y y‖ ≤ c) :
+    |∫ q, tangentialDivergence Y q.1 q.2 ∂blowUp V x r| ≤
+      c * (r ^ (1 - k : ℤ) * (firstVariationMass V (Metric.ball x (r * R))).toReal) := by
+  obtain ⟨X, hXY, hXt, hX⟩ := exists_integral_tangentialDivergence_blowUp_eq (V := V) x hr hY hYc
+    fun y hy ↦ hW <| by
+      simpa [norm_smul, abs_of_pos hr] using mul_lt_mul_of_pos_left
+        (mem_ball_zero_iff.1 (hYR hy)) hr
+  have hXR : tsupport X ⊆ Metric.ball x (r * R) := by
+    rw [hXt]
     intro y hy
-    simpa [η, smul_smul, mul_inv_cancel₀ hr.ne'] using hYW _ hy
-  let X : 𝓓^{1}(W, E) := ⟨Y ∘ η, hY.comp (by rw [Measure.coe_blowUpDilation]; fun_prop),
-    hYc.comp_homeomorph η, hsupp⟩
-  have hX := (isStationary_iff.1 hV) X
-  rw [firstVariation_apply] at hX
-  -- `X` is `Y ∘ η_{x,r}` as a function, so `hX` is the vanishing of `∫ div_P (Y ∘ η_{x,r}) dV`.
-  have hX' : ∫ p, tangentialDivergence (fun y ↦ Y (r⁻¹ • (y - x))) p.1 p.2 ∂V = 0 := by
-    simpa [X, η, Function.comp_def] using hX
-  rw [integral_tangentialDivergence_blowUp V x hr Y, hX', mul_zero]
+    simpa [norm_smul, abs_of_pos hr, inv_mul_lt_iff₀ hr, dist_eq_norm] using hYR hy
+  rw [hX, abs_mul, abs_of_pos (zpow_pos hr _), mul_left_comm]
+  gcongr
+  exact abs_firstVariation_le_mul_firstVariationMass hδ hXR fun y ↦ (hXY y).symm ▸ hc _
 
 /-- **Dilations of a stationary varifold on `E` are stationary.** -/
 theorem IsStationary.blowUp {V : Measure ((⊤ : Opens E) × grassmannian ℝ E k)}
@@ -355,6 +389,31 @@ plane `P`, for every `r > 0`; for `a = x` this is the line through `0`, whatever
 theorem blowUp_lineVarifold_one_dim (a u : E) (P : grassmannian ℝ E 1) (x : E) (hr : 0 < r) :
     blowUp (lineVarifold a u P) x r = lineVarifold (r⁻¹ • (a - x)) u P := by
   rw [blowUp_lineVarifold a u P x hr, pow_one,
+    ENNReal.inv_mul_cancel (ENNReal.ofReal_pos.2 hr).ne' ENNReal.ofReal_ne_top, one_smul]
+
+/-- **The dilations of a half-line are half-lines**: for `1`-planes, the dilation about `x` of the
+half-line varifold from `a` in the direction `u` with constant plane `P` is the half-line varifold
+from `r⁻¹ (a - x)` in the same direction with the plane `P`, for every `r > 0`. For `a = x` this is
+the half-line from `0`, whatever `r`. -/
+theorem blowUp_halfLineVarifold_one_dim (a u : E) (P : grassmannian ℝ E 1) (x : E) (hr : 0 < r) :
+    blowUp (halfLineVarifold a u P) x r = halfLineVarifold (r⁻¹ • (a - x)) u P := by
+  have hcomp : blowUpMap x r ∘ lineVarifoldParam a u P =
+      lineVarifoldParam (r⁻¹ • (a - x)) u P ∘ (r⁻¹ * ·) := by
+    ext t <;> simp [blowUpMap_apply, smul_sub, smul_add, smul_smul, add_sub_right_comm]
+  have hpre : (r⁻¹ * ·) ⁻¹' Ioi (0 : ℝ) = Ioi 0 := by
+    ext t
+    simp [hr]
+  have hvol : ((volume : Measure ℝ).restrict (Ioi 0)).map (r⁻¹ * ·) =
+      ENNReal.ofReal r • (volume : Measure ℝ).restrict (Ioi 0) := by
+    nth_rw 1 [← hpre]
+    rw [← Measure.restrict_map (measurable_const_mul _) measurableSet_Ioi,
+      Real.map_volume_mul_left (inv_ne_zero hr.ne'), inv_inv, abs_of_pos hr, Measure.restrict_smul]
+  rw [blowUp_eq, halfLineVarifold_def,
+    Measure.map_map (continuous_blowUpMap x r).measurable
+      (continuous_lineVarifoldParam a u P).measurable, hcomp,
+    ← Measure.map_map (continuous_lineVarifoldParam _ u P).measurable (measurable_const_mul _),
+    hvol, Measure.map_smul _ (continuous_lineVarifoldParam _ u P).measurable.aemeasurable,
+    ← halfLineVarifold_def, smul_smul, pow_one,
     ENNReal.inv_mul_cancel (ENNReal.ofReal_pos.2 hr).ne' ENNReal.ofReal_ne_top, one_smul]
 
 end Euclidean
