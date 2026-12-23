@@ -44,6 +44,8 @@ twists `ℤ_p(c)`.
 
 ## Main results
 
+* `TauCeti.Perfectoid.mem_maxPeriodsAlong_iff`, `TauCeti.Perfectoid.mem_dPcris_iff`: membership in
+  the periods and in `D_pcris(T)`.
 * `TauCeti.Perfectoid.maxAdmissibleAlong_iff_periodComparisonFilter_surjective`,
   `TauCeti.Perfectoid.maxAdmissible_iff_periodComparison_surjective`: admissibility is surjectivity
   of the comparison map.
@@ -98,7 +100,7 @@ open BMaxAwayPeriod
 noncomputable def maxPeriodsAlong (ρ : Representation ℤ_[p] Γ T) (l : Filter Γ) :
     Submodule ℤ_[p] (BMaxAwayPeriod p ε ⊗[ℤ_[p]] T) :=
   letI := mulSemiringActionComp hG ht j
-  haveI := smulCommClassComp hG ht j
+  haveI := smulCommClass_mulSemiringActionComp hG ht j
   ρ.periodInvariantsFilter (BMaxAwayPeriod p ε) ℤ_[p] l
 
 /-- The periods of `ρ` along `l` are the elements of `B_max ⊗ T` fixed by the diagonal action of
@@ -107,10 +109,10 @@ noncomputable def maxPeriodsAlong (ρ : Representation ℤ_[p] Γ T) (l : Filter
 theorem mem_maxPeriodsAlong_iff {ρ : Representation ℤ_[p] Γ T} {l : Filter Γ}
     {x : BMaxAwayPeriod p ε ⊗[ℤ_[p]] T} :
     letI := mulSemiringActionComp hG ht j
-    haveI := smulCommClassComp hG ht j
+    haveI := smulCommClass_mulSemiringActionComp hG ht j
     x ∈ maxPeriodsAlong hG ht j ρ l ↔ ∀ᶠ γ in l, ρ.periodAction (BMaxAwayPeriod p ε) γ x = x :=
   letI := mulSemiringActionComp hG ht j
-  haveI := smulCommClassComp hG ht j
+  haveI := smulCommClass_mulSemiringActionComp hG ht j
   Representation.mem_periodInvariantsFilter_iff ρ l
 
 /-- `D_pcris(T)`, for a topology on `G`: the elements of `B_max ⊗ T` fixed by `j(γ) ⊗ ρ(γ)` for all
@@ -124,6 +126,17 @@ of `1` in `G`. -/
 theorem dPcris_def [TopologicalSpace G] (ρ : Representation ℤ_[p] Γ T) :
     dPcris hG ht j ρ = maxPeriodsAlong hG ht j ρ ((𝓝 1).comap j) :=
   (rfl)
+
+/-- The elements of `D_pcris(T)` are those of `B_max ⊗ T` fixed by the diagonal action of all `γ`
+with `j γ` near `1`. -/
+@[simp]
+theorem mem_dPcris_iff [TopologicalSpace G] {ρ : Representation ℤ_[p] Γ T}
+    {x : BMaxAwayPeriod p ε ⊗[ℤ_[p]] T} :
+    letI := mulSemiringActionComp hG ht j
+    haveI := smulCommClass_mulSemiringActionComp hG ht j
+    x ∈ dPcris hG ht j ρ ↔
+      ∀ᶠ γ in (𝓝 1).comap j, ρ.periodAction (BMaxAwayPeriod p ε) γ x = x := by
+  rw [dPcris_def, mem_maxPeriodsAlong_iff]
 
 /-- `ρ` is `B_max`-admissible along `l` when its periods along `l` span `B_max ⊗ T` over
 `B_max`. -/
@@ -160,37 +173,38 @@ theorem potentiallyMaxAdmissible_iff_span_dPcris_eq_top [TopologicalSpace G] :
 surjective. -/
 theorem maxAdmissibleAlong_iff_periodComparisonFilter_surjective :
     letI := mulSemiringActionComp hG ht j
-    haveI := smulCommClassComp hG ht j
+    haveI := smulCommClass_mulSemiringActionComp hG ht j
     MaxAdmissibleAlong hG ht j ρ l ↔
       Function.Surjective (ρ.periodComparisonFilter (BMaxAwayPeriod p ε) ℤ_[p] l) :=
   letI := mulSemiringActionComp hG ht j
-  haveI := smulCommClassComp hG ht j
+  haveI := smulCommClass_mulSemiringActionComp hG ht j
   (ρ.periodComparisonFilter_surjective_iff_span_eq_top l).symm
 
 /-- `ρ` is admissible if and only if its comparison map for `B_max` is surjective. -/
 theorem maxAdmissible_iff_periodComparison_surjective :
     letI := mulSemiringActionComp hG ht j
-    haveI := smulCommClassComp hG ht j
+    haveI := smulCommClass_mulSemiringActionComp hG ht j
     MaxAdmissible hG ht j ρ ↔
       Function.Surjective (ρ.periodComparison (BMaxAwayPeriod p ε) ℤ_[p]) :=
   letI := mulSemiringActionComp hG ht j
-  haveI := smulCommClassComp hG ht j
+  haveI := smulCommClass_mulSemiringActionComp hG ht j
   (maxAdmissibleAlong_iff_periodComparisonFilter_surjective hG ht j).trans
     ρ.periodComparisonFilter_surjective_top_iff
 
 /-- The periods along `⊤` are the elements of `B_max ⊗ T` fixed by every `γ`. -/
+@[simp]
 theorem maxPeriodsAlong_top :
     letI := mulSemiringActionComp hG ht j
-    haveI := smulCommClassComp hG ht j
+    haveI := smulCommClass_mulSemiringActionComp hG ht j
     maxPeriodsAlong hG ht j ρ ⊤ = ρ.periodInvariants (BMaxAwayPeriod p ε) ℤ_[p] :=
   letI := mulSemiringActionComp hG ht j
-  haveI := smulCommClassComp hG ht j
+  haveI := smulCommClass_mulSemiringActionComp hG ht j
   ρ.periodInvariantsFilter_top
 
 /-- The periods along a finer filter contain the periods along a coarser one. -/
 theorem maxPeriodsAlong_antitone : Antitone (maxPeriodsAlong hG ht j ρ) :=
   letI := mulSemiringActionComp hG ht j
-  haveI := smulCommClassComp hG ht j
+  haveI := smulCommClass_mulSemiringActionComp hG ht j
   ρ.periodInvariantsFilter_antitone
 
 /-- For a homomorphism `φ : Γ' →* Γ`, the periods of `ρ ∘ φ` along `l'` are the periods of `ρ`
@@ -198,9 +212,9 @@ along the image filter `l'.map φ`. -/
 theorem maxPeriodsAlong_comp {Γ' : Type*} [Monoid Γ'] (φ : Γ' →* Γ) (l' : Filter Γ') :
     maxPeriodsAlong hG ht (j.comp φ) (ρ.comp φ) l' = maxPeriodsAlong hG ht j ρ (l'.map φ) :=
   letI := mulSemiringActionComp hG ht j
-  haveI := smulCommClassComp hG ht j
+  haveI := smulCommClass_mulSemiringActionComp hG ht j
   letI := mulSemiringActionComp hG ht (j.comp φ)
-  haveI := smulCommClassComp hG ht (j.comp φ)
+  haveI := smulCommClass_mulSemiringActionComp hG ht (j.comp φ)
   ρ.periodInvariantsFilter_comp φ (fun γ b ↦ (mulSemiringActionComp_smul_def hG ht _ γ b).trans
     (mulSemiringActionComp_smul_def hG ht j (φ γ) b).symm) l'
 
@@ -211,7 +225,7 @@ theorem MaxAdmissibleAlong.mono (h : MaxAdmissibleAlong hG ht j ρ l) (hl : l' �
     MaxAdmissibleAlong hG ht j ρ l' := by
   rw [maxAdmissibleAlong_iff_periodComparisonFilter_surjective] at h ⊢
   let := mulSemiringActionComp hG ht j
-  have := smulCommClassComp hG ht j
+  have := smulCommClass_mulSemiringActionComp hG ht j
   exact ρ.periodComparisonFilter_surjective_of_le hl h
 
 /-- An admissible representation is potentially admissible. -/
@@ -258,7 +272,7 @@ theorem periodUnit_zpow_neg_tmul_mem_maxPeriodsAlong {c : ℤ} {x : T}
     ((periodUnit p ε ^ (-c) : (BMaxAwayPeriod p ε)ˣ) : BMaxAwayPeriod p ε) ⊗ₜ[ℤ_[p]] x ∈
       maxPeriodsAlong hG ht j ρ l :=
   letI := mulSemiringActionComp hG ht j
-  haveI := smulCommClassComp hG ht j
+  haveI := smulCommClass_mulSemiringActionComp hG ht j
   Representation.tmul_mem_periodInvariantsFilter hρ
     (.of_forall fun γ ↦ by
       rw [mulSemiringActionComp_smul_def]
@@ -272,7 +286,7 @@ theorem maxAdmissibleAlong_of_zpow {c : ℤ}
     MaxAdmissibleAlong hG ht j ρ l := by
   rw [maxAdmissibleAlong_iff_periodComparisonFilter_surjective]
   let := mulSemiringActionComp hG ht j
-  have := smulCommClassComp hG ht j
+  have := smulCommClass_mulSemiringActionComp hG ht j
   exact Representation.periodComparisonFilter_surjective_of_smul_smul_eq _ _
     (periodUnit p ε ^ (-c)).isUnit hρ
     (.of_forall fun γ ↦ by
@@ -322,7 +336,8 @@ theorem maxPeriodsAlong_ne_bot_of_cyclotomicCharacter_zpow {l : Filter Γ}
       ((cyclotomicCharacter (PadicAlgCl p) p (j γ).toRingEquiv ^ c : ℤ_[p]ˣ) : ℤ_[p]) • 1) :
     maxPeriodsAlong (smul_xi_mem_span_pair (ker_fontaineTheta_eq_span_xi hε))
       (isUnit_algebraMap_mapMonoidHom_period hε) j ρ l ≠ ⊥ := by
-  have := nontrivial_bMaxAwayPeriod hε
+  have := Perfectoid.BMaxAwayPeriod.nontrivial p ε (ker_fontaineTheta_eq_span_xi hε)
+    hε.untilt_frobeniusEquiv_symm_ne_one
   have hmem := periodUnit_zpow_neg_tmul_mem_maxPeriodsAlong
     (hG := smul_xi_mem_span_pair (ker_fontaineTheta_eq_span_xi hε))
     (ht := isUnit_algebraMap_mapMonoidHom_period hε) (j := j)

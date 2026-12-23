@@ -44,6 +44,8 @@ nonzerodivisor of `B⁺_max`, so `B⁺_max → B⁺_max[1/t]` is injective.
 * `TauCeti.Perfectoid.BMaxAwayPeriod.algebraMap_injective`: `B⁺_max → B⁺_max[1/t]` is injective
   over the tilt of a `p`-adically complete domain in which `p` is not a unit, when `ξ` generates
   the kernel of Fontaine's map and `ε ^ (1 / p)` does not untilt to `1`.
+* `TauCeti.Perfectoid.BMaxAwayPeriod.nontrivial`: under the same hypotheses, `B⁺_max[1/t]` is not
+  the zero ring.
 
 ## Implementation notes
 
@@ -121,6 +123,19 @@ theorem BMaxAwayPeriod.algebraMap_injective [IsDomain A] (ε : PreTilt A p)
     rw [bCrisPlusPeriod_def]
     exact toBMaxPlus_cyclotomicLogarithm_mem_nonZeroDivisors p ε hξ hker hε
   exact IsLocalization.injective _ (Submonoid.powers_le.mpr h)
+
+/-- Under the hypotheses of `BMaxAwayPeriod.algebraMap_injective`, `B⁺_max[1/t]` is not the zero
+ring: it contains `B⁺_max`, in which `t ≠ 0`. -/
+theorem BMaxAwayPeriod.nontrivial [IsDomain A] (ε : PreTilt A p)
+    (hker : RingHom.ker (WittVector.fontaineTheta A p) = Ideal.span {xi p ε})
+    (hε : PreTilt.untilt ((_root_.frobeniusEquiv (PreTilt A p) p).symm ε) ≠ 1) :
+    Nontrivial (BMaxAwayPeriod p ε) := by
+  have hθ : WittVector.fontaineTheta A p (xi p ε) = 0 := by
+    rw [← RingHom.mem_ker, hker]
+    exact Ideal.mem_span_singleton_self _
+  have := nontrivial_of_ne _ _ (toBMaxPlus_cyclotomicLogarithm_ne_zero p ε
+    (ε.isSMulRegular_xi_of_untilt_ne_one hε) hθ hε)
+  exact (algebraMap_injective p ε hker hε).nontrivial
 
 end Tilt
 

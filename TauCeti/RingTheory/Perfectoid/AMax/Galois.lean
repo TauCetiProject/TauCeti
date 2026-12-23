@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.Perfectoid.ACris.Galois
 public import TauCeti.RingTheory.Perfectoid.AMax.ACris
 public import TauCeti.RingTheory.Perfectoid.AMax.Action
 public import TauCeti.RingTheory.Perfectoid.AMax.AwayPeriod
+public import TauCeti.RingTheory.Perfectoid.AMax.MuUnit
 public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Logarithm.Galois
 
 /-!
@@ -25,17 +26,21 @@ for these actions and the Galois actions `ACris.galoisAction` and `BCrisPlus.gal
 deduces the action on the period `t = log[ε]`: every `σ ∈ G_K` multiplies `t` by `χ(σ)`, where `χ`
 is the `p`-adic cyclotomic character of `PadicAlgCl p`. Since `χ(σ)` is a unit of `ℤ_p`,
 the action of `G_K` preserves the multiples of `t` by units, which is what is needed to extend it to
-`B_max = B⁺_max[1/t]`: every `σ` carries `t` to a unit of `B_max`.
+`B_max = B⁺_max[1/t]`: every `σ` carries `t` to a unit of `B_max`. Together with the Frobenius
+rule and the presentation `log[ε] = μ · unit`, this gives `x ∈ A_max`, a unit multiple of `p μ`,
+with `φ(x) = p x` and `σ(x) = χ(σ) x` for every `σ ∈ G_K`
+(`TauCeti.PadicComplexInt.exists_aMax_period_cyclotomicCharacter`); the proof takes `x = p log[ε]`.
 
 ## Main results
 
 * `TauCeti.Perfectoid.toAMax_galoisAction`, `TauCeti.Perfectoid.toBMaxPlus_galoisAction`: the maps
   `A_cris → A_max` and `B⁺_cris → B⁺_max` are equivariant.
 * `TauCeti.PadicComplexInt.mapMonoidHom_toAMax_cyclotomicLogarithm`: `σ t = χ(σ) t` in `A_max`.
+* `TauCeti.PadicComplexInt.exists_aMax_period_cyclotomicCharacter`: there is `x ∈ A_max`, a unit
+  multiple of `p μ`, with `φ(x) = p x` and `σ(x) = χ(σ) x`.
 * `TauCeti.PadicComplexInt.mapMonoidHom_toBMaxPlus_bCrisPlusPeriod`: `σ t = χ(σ) t` in `B⁺_max`.
 * `TauCeti.PadicComplexInt.isUnit_algebraMap_mapMonoidHom_period`: every `σ` carries `t` to a unit
   of `B_max`, so `G_K` acts on `B_max` (`TauCeti.Perfectoid.BMaxAwayPeriod.mapMonoidHom`).
-* `TauCeti.PadicComplexInt.nontrivial_bMaxAwayPeriod`: `B_max` is not the zero ring.
 
 ## Provenance
 
@@ -123,6 +128,21 @@ theorem mapMonoidHom_toAMax_cyclotomicLogarithm (σ : PadicAlgCl p ≃ₐ[K] Pad
       (periodPDEnvelopeCompletion p _ (xi p ε)), AlgHom.commutes,
     ← IsScalarTower.algebraMap_apply]
 
+/-- There is `x ∈ A_max`, a unit multiple of `p μ`, with `φ(x) = p x` and `σ(x) = χ(σ) x` for
+every `σ ∈ Gal(PadicAlgCl p / K)`. -/
+theorem exists_aMax_period_cyclotomicCharacter :
+    ∃ x : AMax p ε,
+      Associated x (p * algebraMap (WittVector p (PreTilt 𝓞_ℂ_[p] p)) (AMax p ε) (mu p ε)) ∧
+      AMax.frobenius p ε x = p * x ∧
+      ∀ σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p,
+        AMax.mapMonoidHom (smul_xi_mem_span_pair (ker_fontaineTheta_eq_span_xi hε)) σ x =
+          algebraMap ℤ_[p] (AMax p ε) (cyclotomicCharacter (PadicAlgCl p) p σ.toRingEquiv).val *
+            x := by
+  refine ⟨p * toAMax p ε (cyclotomicLogarithm p ε),
+    (associated_toAMax_cyclotomicLogarithm_mu p ε).mul_left _, by simp, fun σ ↦ ?_⟩
+  rw [map_mul, map_natCast, mapMonoidHom_toAMax_cyclotomicLogarithm hε]
+  ring
+
 /-- `σ ∈ Gal(PadicAlgCl p / K)` multiplies the period `t = log[ε]` of `B⁺_max` by the cyclotomic
 character `χ(σ)`. -/
 theorem mapMonoidHom_toBMaxPlus_bCrisPlusPeriod (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) :
@@ -143,20 +163,6 @@ theorem isUnit_algebraMap_mapMonoidHom_period (σ : PadicAlgCl p ≃ₐ[K] Padic
   rw [mapMonoidHom_toBMaxPlus_bCrisPlusPeriod hε, map_mul]
   exact (((cyclotomicCharacter (PadicAlgCl p) p σ.toRingEquiv).isUnit.map
     (algebraMap ℤ_[p] (BMaxPlus p ε))).map _).mul (IsLocalization.Away.algebraMap_isUnit _)
-
-include hε in
-/-- `B_max` is not the zero ring. -/
-theorem nontrivial_bMaxAwayPeriod : Nontrivial (BMaxAwayPeriod p ε) := by
-  have hker := ker_fontaineTheta_eq_span_xi hε
-  have h1 : PreTilt.untilt ((_root_.frobeniusEquiv (PreTilt 𝓞_ℂ_[p] p) p).symm ε) ≠ 1 :=
-    (hε.isPrimitiveRoot_untilt_iterate_frobeniusEquiv_symm 1).ne_one (by simpa using
-      (Fact.out : p.Prime).one_lt)
-  have hθ : fontaineTheta 𝓞_ℂ_[p] p (xi p ε) = 0 := by
-    rw [← RingHom.mem_ker, hker]
-    exact Ideal.mem_span_singleton_self _
-  have := nontrivial_of_ne _ _ (toBMaxPlus_cyclotomicLogarithm_ne_zero p ε
-    (ε.isSMulRegular_xi_of_untilt_ne_one h1) hθ h1)
-  exact (BMaxAwayPeriod.algebraMap_injective p ε hker h1).nontrivial
 
 end PadicComplexInt
 

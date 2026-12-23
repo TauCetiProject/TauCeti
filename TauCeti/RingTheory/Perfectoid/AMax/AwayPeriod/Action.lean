@@ -188,7 +188,7 @@ theorem mulSemiringActionComp_smul_def (γ : Γ) (x : BMaxAwayPeriod p ε) :
   (rfl)
 
 /-- The action on `B_max` through `j` is `ℤ_p`-linear. -/
-theorem smulCommClassComp :
+theorem smulCommClass_mulSemiringActionComp :
     letI := mulSemiringActionComp hG ht j
     SMulCommClass Γ ℤ_[p] (BMaxAwayPeriod p ε) :=
   letI := mulSemiringAction hG ht
