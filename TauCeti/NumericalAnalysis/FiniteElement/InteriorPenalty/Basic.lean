@@ -531,10 +531,15 @@ private theorem le_sipgForm_self (hd : 2 ≤ d) (η₀ : ℝ) {ε : ℝ} (hε : 
           (hI ((hc.neg.sub hc).add
             ((continuous_const.mul (continuous_jumpPoly v i a)).mul (continuous_jumpPoly v i a))))
 
--- The discrete trace inequality bounds the averages of the normal derivatives.
-private theorem avgSq_le {k : ℕ} {c : ℝ} (htr : M.HasGradTrace k c)
+/-- The discrete trace inequality bounds the weighted facet averages of the normal
+derivatives by the broken gradient, with one trace contribution per facet of each cell. -/
+theorem HasGradTrace.sum_avgNormalDeriv_sq_le {k : ℕ} {c : ℝ} (htr : M.HasGradTrace k c)
     {v : Fin M.numCells → MvPolynomial (Fin d) ℝ} (hv : v ∈ M.brokenPoly k) :
-    avgSq v ≤ (d + 1) * c ^ 2 * gradSq v := by
+    (∑ i, ∑ a, M.faceWeight i a * ((M.cell i).faceOpposite a).cellDiam *
+      ∫ x in ((M.cell i).faceOpposite a).closedInterior,
+        M.avgNormalDeriv v i a x ^ 2 ∂μHE[d - 1]) ≤
+      (d + 1) * c ^ 2 * ∑ i, ∫ x in (M.cell i).closedInterior, ∑ l,
+        polynomialEvalₗ (Fin d) (pderiv l (v i)) x ^ 2 := by
   have htrace (i : Fin M.numCells) (a : Fin (d + 1)) :
       gradTraceTerm v (i, a) ≤ c ^ 2 * ∫ x in (M.cell i).closedInterior, ∑ l,
         polynomialEvalₗ (Fin d) (pderiv l (v i)) x ^ 2 :=
@@ -598,7 +603,7 @@ theorem sipgForm_coercive (hd : 2 ≤ d) {k : ℕ} {c η₀ : ℝ} (htr : M.HasG
   calc (η₀ - (d + 1) * c ^ 2) / (1 + η₀) * M.sipgNormSq v =
         (η₀ - (d + 1) * c ^ 2) / (1 + η₀) * (gradSq v + jumpSq v) := by
         rw [sipgNormSq_eq_gradSq_add_jumpSq]
-    _ ≤ _ := coercivity_const_le hβ hη (gradSq_nonneg v) (avgSq_le htr hv)
+    _ ≤ _ := coercivity_const_le hβ hη (gradSq_nonneg v) (htr.sum_avgNormalDeriv_sq_le hv)
     _ ≤ M.sipgForm η₀ v v := le_sipgForm_self hd η₀ (by positivity) v
 
 end Coercivity
