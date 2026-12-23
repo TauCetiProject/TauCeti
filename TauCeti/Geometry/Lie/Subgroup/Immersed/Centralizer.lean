@@ -39,7 +39,6 @@ line of irrational slope in the torus `ℝ² / ℤ²` is dense.
   closed subgroup is the connected immersed subgroup of its Lie algebra.
 * `LieIdeal.isClosed_integralLeafSubgroup_of_isCompl` and `LieIdeal.isClosed_integralLeafSubgroup`:
   the closed cases described above.
-* `LieIdeal.normal_integralLeafSubgroup`: in a connected `G`, the subgroup of an ideal is normal.
 
 ## References
 
@@ -107,24 +106,6 @@ theorem integralLeafSubgroup_le_centralizer_iff
   rw [gc_integralLeafSubgroup_lieSubalgebraOfSubgroup.le_iff_le]
   exact forall₂_congr fun X _ ↦ mem_lieSubalgebraOfSubgroup_centralizer_integralLeafSubgroup_iff
 
-variable (I G) in
-/-- The integral leaf subgroup of the whole Lie algebra is the identity component. -/
-@[simp]
-theorem integralLeafSubgroup_top [IsTopologicalGroup G] :
-    (⊤ : LieSubalgebra ℝ (LeftInvariantDerivation I G)).integralLeafSubgroup (I := I) =
-      Subgroup.connectedComponentOfOne G := by
-  have : T2Space G := I.t2Space_of_lieGroup ∞
-  rw [integralLeafSubgroup_eq_closure_lieExp_image, LieSubalgebra.top_coe, Set.image_univ,
-    closure_range_lieExp_eq_connectedComponentOfOne]
-
-variable (I G) in
-/-- The integral leaf subgroup of the zero Lie subalgebra is trivial. -/
-@[simp]
-theorem integralLeafSubgroup_bot :
-    (⊥ : LieSubalgebra ℝ (LeftInvariantDerivation I G)).integralLeafSubgroup (I := I) = ⊥ :=
-  have : T2Space G := I.t2Space_of_lieGroup ∞
-  gc_integralLeafSubgroup_lieSubalgebraOfSubgroup.l_bot
-
 end LieSubalgebra
 
 namespace TauCeti.Lie
@@ -177,7 +158,7 @@ theorem lieSubalgebraOfSubgroup_centralizer_integralLeafSubgroup [T2Space G]
   ext X
   rw [LieSubalgebra.mem_lieSubalgebraOfSubgroup_centralizer_integralLeafSubgroup_iff,
     mem_toLieSubalgebra, mem_ker_iff]
-  rfl
+  simp only [mem_toLieSubalgebra]
 
 /-- The identity component of the centralizer of the integral leaf subgroup of an ideal `𝔞` is the
 integral leaf subgroup of the centralizer of `𝔞`. -/
@@ -214,16 +195,6 @@ theorem isClosed_integralLeafSubgroup [IsSemisimple ℝ (LeftInvariantDerivation
     IsClosed ((𝔞 : LieSubalgebra ℝ (LeftInvariantDerivation I G)).integralLeafSubgroup
       (I := I) : Set G) :=
   isClosed_integralLeafSubgroup_of_isCompl isCompl_compl (center_eq_bot ℝ _)
-
-omit [SecondCountableTopology G] in
-/-- In a connected Lie group the integral leaf subgroup of an ideal is normal. -/
-theorem normal_integralLeafSubgroup [PreconnectedSpace G]
-    (𝔞 : LieIdeal ℝ (LeftInvariantDerivation I G)) :
-    ((𝔞 : LieSubalgebra ℝ (LeftInvariantDerivation I G)).integralLeafSubgroup (I := I)).Normal :=
-  have : T2Space G := I.t2Space_of_lieGroup ∞
-  have : SecondCountableTopology G := LieGroup.secondCountableTopology_of_preconnectedSpace I ∞
-  (LieSubalgebra.isImmersedLieSubgroup_integralLeafSubgroup _).normal_iff_exists_lieIdeal.mpr
-    ⟨𝔞, (LieSubalgebra.lieSubalgebraOfSubgroup_integralLeafSubgroup _).symm⟩
 
 end LieIdeal
 

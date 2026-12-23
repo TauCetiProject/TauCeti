@@ -10,7 +10,9 @@ public import TauCeti.Geometry.Lie.Subgroup.SpecialLinear
 public import TauCeti.Geometry.Lie.Functor
 public import TauCeti.Geometry.Lie.Adjoint.Basic
 import Mathlib.Algebra.Lie.CartanCriterion
+import TauCeti.Algebra.Lie.Basic
 import TauCeti.Algebra.Lie.GeneralLinear.Radical
+import TauCeti.Algebra.Lie.Symplectic.SpecialLinear
 import TauCeti.Geometry.Lie.Subgroup.Differential
 import TauCeti.Geometry.Lie.AutomaticSmoothness
 
@@ -44,6 +46,8 @@ Matrix statements use the `L∞` operator norm. Enable `open scoped Matrix.Norms
   itself, with `Matrix.SpecialLinearGroup.coe_realLieAlgebraLieEquiv_apply`.
 * `Matrix.SpecialLinearGroup.isSemisimple_leftInvariantDerivation`: the Lie algebra of `SL_n(ℝ)` is
   semisimple.
+* `Matrix.SpecialLinearGroup.isSimple_leftInvariantDerivation_two`: the Lie algebra of `SL₂(ℝ)` is
+  simple.
 * `Matrix.SpecialLinearGroup.mvfderiv_subtypeVal_adjointContinuousLinearMap`: the adjoint action
   in matrix coordinates is conjugation.
 
@@ -219,6 +223,12 @@ instance isSemisimple_leftInvariantDerivation :
       (LeftInvariantDerivation 𝓘(ℝ, Model n ℝ) (SpecialLinearGroup n ℝ)) :=
   have := (realLieAlgebraLieEquiv n).symm.isKilling
   inferInstance
+
+/-- The Lie algebra of `SL₂(ℝ)` is simple. -/
+instance isSimple_leftInvariantDerivation_two :
+    LieAlgebra.IsSimple ℝ
+      (LeftInvariantDerivation 𝓘(ℝ, Model (Fin 2) ℝ) (SpecialLinearGroup (Fin 2) ℝ)) :=
+  (realLieAlgebraLieEquiv (Fin 2)).isSimple_iff.mpr inferInstance
 
 variable {n 𝕜} in
 /-- **The adjoint action of the special linear group is conjugation.** The differential at the

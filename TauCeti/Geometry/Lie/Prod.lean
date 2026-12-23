@@ -7,6 +7,9 @@ module
 
 public import TauCeti.Geometry.Lie.Functor
 public import Mathlib.Algebra.Lie.Prod
+public import Mathlib.Algebra.Lie.Semisimple.Defs
+import Mathlib.Algebra.Lie.CartanCriterion
+import TauCeti.Algebra.Lie.Killing.Prod
 
 /-!
 # The Lie algebra of a product Lie group
@@ -23,6 +26,11 @@ arbitrary models with corners and independent model and carrier universes.
   `TauCeti.Lie.lieMap_snd_prodLieEquiv_symm`: the projections recover the two input derivations.
 * `TauCeti.Lie.lieMap_inl_add_lieMap_inr`: a derivation of the product is the sum of the images of
   its components under the inclusions of the factors.
+* `TauCeti.Lie.map_lieMap_inl_eq_comap_prodLieEquiv` and
+  `TauCeti.Lie.map_lieMap_inr_eq_comap_prodLieEquiv`: the inclusions of the factors carry ideals `𝔞`
+  and `𝔟` of the two Lie algebras to the ideals `𝔞 × 0` and `0 × 𝔟`.
+* `TauCeti.Lie.isSemisimple_leftInvariantDerivation_prod`: if the Lie algebras of `G` and `G'` are
+  semisimple, so is that of `G × G'`.
 * `TauCeti.Lie.lieMap_noncommCoprod`: the Lie map of `(g, g') ↦ φ g * ψ g'` for commuting smooth
   homomorphisms `φ` and `ψ` is the sum of their Lie maps on the two components.
 
@@ -171,6 +179,66 @@ theorem lieMap_inl_add_lieMap_inr (D : LeftInvariantDerivation (I.prod I') (G ×
       lieMap ContMDiffMonoidMorphism.inr (lieMap ContMDiffMonoidMorphism.snd D) = D := by
   refine EquivLike.injective (prodLieEquiv (I := I) (I' := I') (G := G) (G' := G')) ?_
   simp
+
+/-- A left-invariant derivation of a product lies in the image of a Lie subalgebra `S` under the
+inclusion of the first factor exactly when its components lie in `S` and are zero, respectively. -/
+theorem mem_map_lieMap_inl_iff {S : LieSubalgebra ℝ (LeftInvariantDerivation I G)}
+    {D : LeftInvariantDerivation (I.prod I') (G × G')} :
+    D ∈ S.map (lieMap (ContMDiffMonoidMorphism.inl (I' := I') (G' := G'))) ↔
+      lieMap ContMDiffMonoidMorphism.fst D ∈ S ∧ lieMap ContMDiffMonoidMorphism.snd D = 0 := by
+  rw [LieSubalgebra.mem_map]
+  refine ⟨?_, fun ⟨h₁, h₂⟩ ↦ ⟨_, h₁, by simpa [h₂] using lieMap_inl_add_lieMap_inr D⟩⟩
+  rintro ⟨X, hX, rfl⟩
+  simpa using hX
+
+/-- A left-invariant derivation of a product lies in the image of a Lie subalgebra `S` under the
+inclusion of the second factor exactly when its components are zero and lie in `S`, respectively. -/
+theorem mem_map_lieMap_inr_iff {S : LieSubalgebra ℝ (LeftInvariantDerivation I' G')}
+    {D : LeftInvariantDerivation (I.prod I') (G × G')} :
+    D ∈ S.map (lieMap (ContMDiffMonoidMorphism.inr (I := I) (G := G))) ↔
+      lieMap ContMDiffMonoidMorphism.fst D = 0 ∧ lieMap ContMDiffMonoidMorphism.snd D ∈ S := by
+  rw [LieSubalgebra.mem_map]
+  refine ⟨?_, fun ⟨h₁, h₂⟩ ↦ ⟨_, h₂, by simpa [h₁] using lieMap_inl_add_lieMap_inr D⟩⟩
+  rintro ⟨X, hX, rfl⟩
+  simpa using hX
+
+/-- The inclusion of the first factor carries an ideal `𝔞` to the ideal `𝔞 × 0`. -/
+theorem map_lieMap_inl_eq_comap_prodLieEquiv (𝔞 : LieIdeal ℝ (LeftInvariantDerivation I G)) :
+    (𝔞 : LieSubalgebra ℝ (LeftInvariantDerivation I G)).map
+        (lieMap (ContMDiffMonoidMorphism.inl (I' := I') (G' := G'))) =
+      ((𝔞.comap (LieHom.fst ℝ _ (LeftInvariantDerivation I' G')) ⊓
+        (LieHom.snd ℝ (LeftInvariantDerivation I G) _).ker).comap prodLieEquiv.toLieHom :
+          LieIdeal ℝ (LeftInvariantDerivation (I.prod I') (G × G'))) := by
+  ext D
+  rw [mem_map_lieMap_inl_iff]
+  simp [LieIdeal.mem_comap, LieHom.mem_ker]
+
+/-- The inclusion of the second factor carries an ideal `𝔟` to the ideal `0 × 𝔟`. -/
+theorem map_lieMap_inr_eq_comap_prodLieEquiv (𝔟 : LieIdeal ℝ (LeftInvariantDerivation I' G')) :
+    (𝔟 : LieSubalgebra ℝ (LeftInvariantDerivation I' G')).map
+        (lieMap (ContMDiffMonoidMorphism.inr (I := I) (G := G))) =
+      ((𝔟.comap (LieHom.snd ℝ (LeftInvariantDerivation I G) _) ⊓
+        (LieHom.fst ℝ _ (LeftInvariantDerivation I' G')).ker).comap prodLieEquiv.toLieHom :
+          LieIdeal ℝ (LeftInvariantDerivation (I.prod I') (G × G'))) := by
+  ext D
+  rw [mem_map_lieMap_inr_iff]
+  simp [LieIdeal.mem_comap, LieHom.mem_ker, and_comm]
+
+/-- The Lie algebra of a product of real Lie groups with semisimple Lie algebras is semisimple. -/
+instance isSemisimple_leftInvariantDerivation_prod
+    [LieAlgebra.IsSemisimple ℝ (LeftInvariantDerivation I G)]
+    [LieAlgebra.IsSemisimple ℝ (LeftInvariantDerivation I' G')] :
+    LieAlgebra.IsSemisimple ℝ (LeftInvariantDerivation (I.prod I') (G × G')) := by
+  have := I.t2Space_of_lieGroup ∞ (G := G)
+  have := I'.t2Space_of_lieGroup ∞ (G := G')
+  have : FiniteDimensional ℝ (LeftInvariantDerivation I G) :=
+    finiteDimensional_leftInvariantDerivation BoundarylessManifold.isInteriorPoint
+  have : FiniteDimensional ℝ (LeftInvariantDerivation I' G') :=
+    finiteDimensional_leftInvariantDerivation BoundarylessManifold.isInteriorPoint
+  have : FiniteDimensional ℝ (LeftInvariantDerivation (I.prod I') (G × G')) :=
+    finiteDimensional_leftInvariantDerivation BoundarylessManifold.isInteriorPoint
+  have := (prodLieEquiv (I := I) (I' := I') (G := G) (G' := G')).symm.isKilling
+  infer_instance
 
 /-- The Lie map of the product `(g, g') ↦ φ g * ψ g'` of two smooth homomorphisms with commuting
 images is the sum of their Lie maps on the two components. -/

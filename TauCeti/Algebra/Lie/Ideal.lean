@@ -26,8 +26,6 @@ other simple ideals.
 * `LieAlgebra.IsSemisimple.ker_eq_compl`: in a semisimple Lie algebra it is the complement.
 * `LieAlgebra.IsSemisimple.compl_eq_iSup_ne`: the complement of a simple ideal of a semisimple
   Lie algebra is the supremum of the other simple ideals.
-* `LieAlgebra.IsSemisimple.mem_of_isAtom_of_sSup_eq_top`: a set of simple ideals generating a
-  semisimple Lie algebra contains every simple ideal.
 -/
 
 public section
@@ -102,13 +100,5 @@ theorem compl_eq_iSup_ne (I : {I : LieIdeal R L // IsAtom I}) :
           ⟨⟨J, hJ⟩, fun hJI ↦ h (congrArg Subtype.val hJI)⟩
   · exact le_compl_iff_disjoint_right.mpr
       (J.val.property.disjoint_of_ne I.property (Subtype.coe_ne_coe.mpr J.property))
-
-/-- A set of simple ideals generating a semisimple Lie algebra contains every simple ideal. -/
-theorem mem_of_isAtom_of_sSup_eq_top {S : Set (LieIdeal R L)} (hS : ∀ I ∈ S, IsAtom I)
-    (htop : sSup S = ⊤) {I : LieIdeal R L} (hI : IsAtom I) : I ∈ S := by
-  by_contra hIS
-  have h := sSupIndep_isAtom.disjoint_sSup (Set.mem_ofPred.mpr hI) hS hIS
-  rw [htop, disjoint_top] at h
-  exact hI.1 h
 
 end LieAlgebra.IsSemisimple

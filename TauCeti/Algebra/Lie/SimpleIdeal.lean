@@ -16,6 +16,8 @@ is a minimal nonzero ideal, and records how a morphism `f : M → L` behaves on 
 
 ## Main results
 
+* `LieIdeal.isSimple_toLieSubalgebra_iff`: `I` is a simple Lie algebra exactly when it is one as a
+  Lie subalgebra.
 * `LieIdeal.isAtom_of_isSimple`: `I` is an atom of the lattice of ideals of `M`. For a semisimple
   `M` the converse is Mathlib's `LieAlgebra.IsSemisimple.isSimple_of_isAtom`.
 * `LieIdeal.eq_zero_of_not_le_ker`: if `I` does not lie in `ker f`, then `f` is injective on `I`.
@@ -28,6 +30,12 @@ public section
 namespace LieIdeal
 
 variable {R M L : Type*} [CommRing R] [LieRing M] [LieAlgebra R M] [LieRing L] [LieAlgebra R L]
+
+/-- An ideal is a simple Lie algebra exactly when it is one as a Lie subalgebra. -/
+theorem isSimple_toLieSubalgebra_iff (I : LieIdeal R M) :
+    LieAlgebra.IsSimple R (I : LieSubalgebra R M) ↔ LieAlgebra.IsSimple R I :=
+  -- Mathlib defines the Lie algebra structure of `I` to be that of the Lie subalgebra.
+  Iff.rfl
 
 /-- An ideal that is a simple Lie algebra is a minimal nonzero ideal. -/
 theorem isAtom_of_isSimple (I : LieIdeal R M) [LieAlgebra.IsSimple R I] : IsAtom I := by

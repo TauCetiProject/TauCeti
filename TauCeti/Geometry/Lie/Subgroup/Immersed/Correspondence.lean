@@ -52,6 +52,8 @@ leaf subgroup of the Lie algebra of `Q` is the largest connected immersed subgro
   equality.
 * `TauCeti.Lie.integralLeafSubgroupOrderIso`: the order isomorphism between Lie subalgebras of
   `𝔤` and connected immersed Lie subgroups of `G`.
+* `LieSubalgebra.integralLeafSubgroup_top` and `LieSubalgebra.integralLeafSubgroup_bot`: the
+  subgroups of the whole Lie algebra and of zero are the identity component and the trivial group.
 * `LieSubalgebra.integralLeafSubgroup_iSup`, `LieSubalgebra.integralLeafSubgroup_sup` and
   `TauCeti.Lie.lieSubalgebraOfSubgroup_iInf`: joins and meets through the adjunction.
 * `TauCeti.Lie.isGreatest_integralLeafSubgroup_lieSubalgebraOfSubgroup`,
@@ -226,6 +228,22 @@ theorem integralLeafSubgroup_sup (S T : LieSubalgebra ℝ (LeftInvariantDerivati
     (S ⊔ T).integralLeafSubgroup (I := I) =
       S.integralLeafSubgroup (I := I) ⊔ T.integralLeafSubgroup (I := I) :=
   gc_integralLeafSubgroup_lieSubalgebraOfSubgroup.l_sup
+
+variable (I G) in
+/-- The integral leaf subgroup of the whole Lie algebra is the identity component. -/
+@[simp]
+theorem integralLeafSubgroup_top [IsTopologicalGroup G] :
+    (⊤ : LieSubalgebra ℝ (LeftInvariantDerivation I G)).integralLeafSubgroup (I := I) =
+      Subgroup.connectedComponentOfOne G := by
+  rw [integralLeafSubgroup_eq_closure_lieExp_image, LieSubalgebra.top_coe, Set.image_univ,
+    closure_range_lieExp_eq_connectedComponentOfOne]
+
+variable (I G) in
+/-- The integral leaf subgroup of the zero Lie subalgebra is trivial. -/
+@[simp]
+theorem integralLeafSubgroup_bot :
+    (⊥ : LieSubalgebra ℝ (LeftInvariantDerivation I G)).integralLeafSubgroup (I := I) = ⊥ :=
+  gc_integralLeafSubgroup_lieSubalgebraOfSubgroup.l_bot
 
 end LieSubalgebra
 

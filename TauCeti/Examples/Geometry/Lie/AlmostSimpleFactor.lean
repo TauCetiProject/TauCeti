@@ -11,7 +11,6 @@ public import TauCeti.Geometry.Lie.Subgroup.AlmostSimpleFactor.Prod
 public import TauCeti.Topology.Algebra.Matrix.SpecialLinearGroup
 import TauCeti.Algebra.Lie.Prod.Ideal
 import TauCeti.Algebra.Lie.SpecialLinear.RestrictedRoot.RealRank
-import TauCeti.Algebra.Lie.Symplectic.SpecialLinear
 import TauCeti.Geometry.Lie.Prod
 
 /-!
@@ -42,11 +41,6 @@ attribute [local instance 100] LieRing.ofAssociativeRing
 
 local notation "SL2" => SpecialLinearGroup (Fin 2) ℝ
 local notation "I2" => 𝓘(ℝ, Model (Fin 2) ℝ)
-
-/-- The Lie algebra of `SL₂(ℝ)` is simple. -/
-instance isSimple_leftInvariantDerivation_specialLinearGroup_two :
-    IsSimple ℝ (LeftInvariantDerivation I2 SL2) :=
-  (realLieAlgebraLieEquiv (Fin 2)).isSimple_iff.mpr inferInstance
 
 /-- `SL₂(ℝ)` has one almost-simple factor, its identity component. -/
 theorem range_almostSimpleFactor_specialLinearGroup_two :
@@ -91,6 +85,8 @@ theorem realRank_almostSimpleFactor_specialLinearGroup_two_prod_self
     rw [LieSubalgebra.mem_map, LieIdeal.mem_toLieSubalgebra, LieIdeal.mem_comap]
     exact ⟨fun ⟨y, hy, h⟩ ↦ h ▸ (e.symm_apply_apply y).symm ▸ hy,
       fun hx ↦ ⟨_, hx, e.apply_symm_apply x⟩⟩
+  -- The Lie algebra structure of an ideal is by definition that of the ideal as a Lie subalgebra,
+  -- so the equivalence of Lie subalgebras `e.ofSubalgebras` is also one of ideals.
   let e' : 𝔞.val ≃ₗ⁅ℝ⁆ J := e.ofSubalgebras _ _ hJ
   have : IsSimple ℝ J := e'.isSimple_iff.mp (IsSemisimple.isSimple_of_isAtom _ 𝔞.property)
   have h : realRank (LeftInvariantDerivation I2 SL2) = 1 := by
