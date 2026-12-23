@@ -477,15 +477,8 @@ theorem integralAdelicUnitaryGroup.residueProj_eq_one_of_mem_principalUnitaryLev
     {v : HeightOneSpectrum (𝓞 E)} (hN : N ≤ v.asIdeal) {g : finiteAdelicUnitaryGroup E ι}
     (hg : g ∈ principalUnitaryLevel E ι N) :
     residueProj E ι v ⟨g, principalUnitaryLevel_le_integralAdelicUnitaryGroup E ι N hg⟩ = 1 := by
-  refine residueProj_eq_one_iff.2 fun a b ↦ ?_
-  obtain ⟨h, hgh, hh⟩ := mem_principalUnitaryLevel_iff.1 hg
-  have hle := FiniteAdeleRing.valued_le_of_mem_completedIdeal (hN.trans (pow_one _).ge) (hh a b)
-  rw [Nat.cast_one] at hle
-  refine lt_one_iff_le_exp_neg_one.2 (Eq.trans_le ?_ hle)
-  rw [proj_apply, ← hgh, FiniteAdeleRing.integralGL_apply]
-  rcases eq_or_ne a b with rfl | hab
-  · simp
-  · simp [one_apply_ne hab]
+  rw [residueProj_eq_map_integralAdelicUnitaryReduction hN,
+    integralAdelicUnitaryReduction_eq_one_iff.2 hg, map_one]
 
 /-- **`K_H` contains the principal level of every ideal contained in all the `wᵢ`**: an element
 congruent to `1` modulo `NÔ` has components congruent to `1` modulo the maximal ideal at every
