@@ -20,6 +20,8 @@ and it is zero exactly when its cohomology vanishes in every degree
 truncation functors act on cohomology and identifies the objects of the heart with the objects of
 `C`.
 
+* An object of `C` placed in degree `n` has no cohomology in the other degrees
+  (`DerivedCategory.isZero_homologyFunctor_obj_singleFunctor_obj`).
 * A chain map is an epimorphism on `Hⁿ` exactly when its image in `D(C)` is
   (`DerivedCategory.epi_homologyFunctor_map_Q_map_iff`). The cone of a morphism of objects `≤ b`
   which is an epimorphism on `Hᵇ` is `≤ b - 1` (`DerivedCategory.isLE_obj₃_of_epi`).
@@ -75,6 +77,13 @@ lemma isZero_of_isZero_homology {X : DerivedCategory C}
   have : X.IsLE 0 := (isLE_iff X 0).2 fun i _ ↦ h i
   have : X.IsGE 1 := (isGE_iff X 1).2 fun i _ ↦ h i
   exact t.isZero X 0 1
+
+/-- An object placed in degree `n` has no cohomology in degrees `m ≠ n`. -/
+lemma isZero_homologyFunctor_obj_singleFunctor_obj (X : C) {n m : ℤ} (h : m ≠ n) :
+    IsZero ((homologyFunctor C m).obj ((singleFunctor C n).obj X)) := by
+  obtain h | h := lt_or_gt_of_ne h
+  · exact isZero_of_isGE _ n m h
+  · exact isZero_of_isLE _ n m h
 
 /-- A chain map is an epimorphism on cohomology in degree `n` exactly when its image in the derived
 category is. -/
@@ -216,10 +225,8 @@ lemma exists_iso_singleFunctor_iff (P : ObjectProperty C) [P.IsClosedUnderIsomor
       (∀ n : ℤ, n ≠ q → IsZero ((homologyFunctor C n).obj Y)) ∧
         P ((homologyFunctor C q).obj Y) := by
   refine ⟨fun ⟨B, hB, ⟨e⟩⟩ ↦ ⟨fun n hn ↦ ?_, ?_⟩, fun ⟨h, hP⟩ ↦ ⟨_, hP, ?_⟩⟩
-  · refine IsZero.of_iso ?_ ((homologyFunctor C n).mapIso e)
-    rcases lt_or_gt_of_ne hn with hn | hn
-    · exact isZero_of_isGE _ q n hn
-    · exact isZero_of_isLE _ q n hn
+  · exact (isZero_homologyFunctor_obj_singleFunctor_obj B hn).of_iso
+      ((homologyFunctor C n).mapIso e)
   · exact P.prop_of_iso ((homologyFunctor C q).mapIso e ≪≫
       (singleFunctorCompHomologyFunctorIso C q).app B).symm hB
   · have : Y.IsGE q := (isGE_iff Y q).2 fun n hn ↦ h n hn.ne

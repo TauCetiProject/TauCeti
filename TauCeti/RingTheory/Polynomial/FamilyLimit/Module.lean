@@ -5,15 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.QuotSMulTop
 public import Mathlib.Topology.Algebra.InfiniteSum.Defs
 public import Mathlib.Topology.Algebra.LinearTopology
 public import Mathlib.Topology.Algebra.Nonarchimedean.Basic
+public import TauCeti.LinearAlgebra.Pi.Telescope
 public import TauCeti.RingTheory.AdjoinRoot.Module
 public import TauCeti.RingTheory.Polynomial.FamilyLimit.Basic
 -- Proof-only: summability in a complete nonarchimedean group.
 import Mathlib.Topology.Algebra.InfiniteSum.Nonarchimedean
 import Mathlib.Topology.Algebra.IsUniformGroup.Constructions
+import Mathlib.RingTheory.Regular.IsSMulRegular
 import TauCeti.RingTheory.Ideal.Operations
+import TauCeti.RingTheory.QuotSMulTop
 import TauCeti.Topology.Algebra.Nonarchimedean.LinearTopology
 import TauCeti.Topology.Discrete
 
@@ -102,9 +106,19 @@ divisibility, the kernels of the single projections already form such a basis, a
   `LinearEquiv.quotientSMulTopEquiv` of `R[X]/(g i)` with `N/(g i)N`, under which a residue acts on
   the class of `e 1` in `N/(g i)N`.
 * `TauCeti.PolyFamilyLimitModule.ker_proj_of_isSMulRegular`,
-  `TauCeti.PolyFamilyLimitModule.proj_eq_zero_iff_of_isSMulRegular`: if `g i` acts injectively on
-  `N` and every product `g i * g j` is a member of the family, the kernel of the projection to
-  `N/(g i)N` is `g i` times the limit.
+  `TauCeti.PolyFamilyLimitModule.proj_eq_zero_iff_of_isSMulRegular`,
+  `TauCeti.PolyFamilyLimitModule.exists_of_add_smul_eq`: if `g i` acts injectively on `N` and every
+  product `g i * g j` is a member of the family, the kernel of the projection to `N/(g i)N` is `g i`
+  times the limit, and every element of the limit comes from `N` modulo `g i` times the limit.
+* `TauCeti.PolyFamilyLimitModule.isSMulRegular_of_isSMulRegular`,
+  `TauCeti.PolyFamilyLimitModule.exists_smul_eq_of_of_eq_zero`: if `g i` acts injectively on `N` and
+  every product `g i * g j` divides a member of the family, `g i` acts injectively on the limit and
+  surjectively on the kernel of the map from `N` to the limit.
+* `TauCeti.PolyFamilyLimitModule.injective_quotSMulTop_map_of`: the map from `N` to the limit is
+  injective modulo every `g i`. So if `g i` acts injectively on the limit, it acts injectively on
+  the cokernel of this map (`TauCeti.isSMulRegular_quotient_range_of_injective_quotSMulTop_map`).
+* `TauCeti.PolyFamilyLimitModule.bijective_seqTelescope`: a telescope map that is bijective on every
+  quotient `N/(g i)N` is bijective on the limit.
 * `TauCeti.PolyFamilyLimitModule.proj_map`, `TauCeti.PolyFamilyLimitModule.map_of`,
   `TauCeti.PolyFamilyLimitModule.map_id`, `TauCeti.PolyFamilyLimitModule.map_comp`: the coordinates
   of the induced map, its compatibility with `TauCeti.PolyFamilyLimitModule.of`, and functoriality.
@@ -470,6 +484,13 @@ theorem fromPoly_smul (p : R[X]) (x : PolyFamilyLimitModule g N) :
     PolyFamilyLimit.fromPoly g p • x = p • x :=
   ext fun i ↦ by simp only [proj_smul, PolyFamilyLimit.proj_fromPoly, AdjoinRoot.mk_smul, map_smul]
 
+/-- A map between polynomial-family limits that is linear over the limit ring is linear over
+`R[X]`. -/
+instance {N' : Type*} [AddCommGroup N'] [Module R[X] N'] :
+    LinearMap.CompatibleSMul (PolyFamilyLimitModule g N) (PolyFamilyLimitModule g N') R[X]
+      (PolyFamilyLimit g) where
+  map_smul φ p x := by rw [← fromPoly_smul, map_smul, fromPoly_smul]
+
 /-- The action of the polynomial-family limit is continuous: each coordinate of `a • x` depends only
 on the coordinates of `a` and of `x` at the same index. -/
 instance : ContinuousSMul (PolyFamilyLimit g) (PolyFamilyLimitModule g N) where
@@ -540,7 +561,81 @@ theorem proj_eq_zero_iff_of_isSMulRegular (hmul : ∀ j, ∃ k, g k = g i * g j)
   rw [← LinearMap.mem_ker, ker_proj_of_isSMulRegular hmul hreg,
     Submodule.mem_span_singleton_smul_top_iff]
 
+/-- Under the hypotheses of `TauCeti.PolyFamilyLimitModule.ker_proj_of_isSMulRegular`, every element
+of the limit is the sum of the image of an element of `N` and of `g i` times an element of the
+limit. -/
+theorem exists_of_add_smul_eq (hmul : ∀ j, ∃ k, g k = g i * g j) (hreg : IsSMulRegular N (g i))
+    (x : PolyFamilyLimitModule g N) : ∃ n y, of g N n + g i • y = x := by
+  obtain ⟨n, hn⟩ := Submodule.Quotient.mk_surjective _ (proj i x)
+  obtain ⟨y, hy⟩ := (proj_eq_zero_iff_of_isSMulRegular hmul hreg (x + of g N (-n))).1
+    (by rw [map_add, proj_of, Submodule.Quotient.mk_neg, hn, add_neg_cancel])
+  exact ⟨n, y, by rw [hy, add_left_comm, ← map_add, add_neg_cancel, map_zero, add_zero]⟩
+
+/-- If `g i` acts injectively on `N` and every product `g i * g j` divides a member of the family,
+`g i` acts injectively on the limit. -/
+theorem isSMulRegular_of_isSMulRegular (hmul : ∀ j, ∃ k, g i * g j ∣ g k)
+    (hreg : IsSMulRegular N (g i)) : IsSMulRegular (PolyFamilyLimitModule g N) (g i) := by
+  refine (isSMulRegular_iff_right_eq_zero_of_smul (M := PolyFamilyLimitModule g N)).2
+    fun x hx ↦ ext fun j ↦ ?_
+  obtain ⟨k, d, hd⟩ := hmul j
+  obtain ⟨n, hn⟩ := Submodule.Quotient.mk_surjective _ (proj k x)
+  have h0 : g i • n ∈ Ideal.span {g k} • (⊤ : Submodule R[X] N) := by
+    rw [← Submodule.Quotient.mk_eq_zero, Submodule.Quotient.mk_smul, hn, ← map_smul, hx, map_zero]
+  obtain ⟨c, hc⟩ := Submodule.mem_span_singleton_smul_top_iff.1 h0
+  rw [hd, mul_assoc, mul_smul] at hc
+  rw [map_zero, ← factor_proj (i := j) (j := k) ((dvd_mul_left _ _).trans ⟨d, hd⟩) x, ← hn,
+    Submodule.mapQ_apply, LinearMap.id_apply, Submodule.Quotient.mk_eq_zero]
+  exact Submodule.mem_span_singleton_smul_top_iff.2 ⟨d • c, by rw [← mul_smul]; exact hreg hc⟩
+
+/-- The map from `N` to the limit is injective modulo `g i`: an element of `N` whose image in the
+limit is `g i` times an element is itself `g i` times an element. -/
+theorem injective_quotSMulTop_map_of (i : ι) :
+    Function.Injective (QuotSMulTop.map (M' := PolyFamilyLimitModule g N) (g i) (of g N)) := by
+  refine QuotSMulTop.map_injective_iff_comap_smul_top_le.2 fun n hn ↦ ?_
+  obtain ⟨y, -, hy⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).1 hn
+  rw [← Submodule.ideal_span_singleton_smul, ← Submodule.Quotient.mk_eq_zero, ← proj_of, ← hy,
+    map_smul]
+  exact Module.isTorsionBySet_quotient_ideal_smul N _ (x := proj i y)
+    (a := ⟨_, Ideal.mem_span_singleton_self _⟩)
+
+/-- If `g i` acts injectively on `N` and every product `g i * g j` divides a member of the family,
+`g i` acts surjectively on the kernel of the map from `N` to the limit. -/
+theorem exists_smul_eq_of_of_eq_zero (hmul : ∀ j, ∃ k, g i * g j ∣ g k)
+    (hreg : IsSMulRegular N (g i)) {n : N} (hn : of g N n = 0) :
+    ∃ m, of g N m = 0 ∧ g i • m = n := by
+  obtain ⟨m, -, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).1 <|
+    QuotSMulTop.map_injective_iff_comap_smul_top_le.1 (injective_quotSMulTop_map_of i)
+      (Submodule.mem_comap.2 (hn ▸ zero_mem _))
+  rw [map_smul] at hn
+  exact ⟨m, (isSMulRegular_of_isSMulRegular hmul hreg).right_eq_zero_of_smul hn, rfl⟩
+
 end Kernel
+
+/-! ### Telescopes -/
+
+/-- If the telescope map `(xₖ) ↦ (xₖ - aₖ • xₖ₊₁)` of a sequence `a` is bijective on every quotient
+`N/(g i)N`, then it is bijective on `lim_i N/(g i)N`. -/
+theorem bijective_seqTelescope {a : ℕ → R[X]}
+    (h : ∀ i, Function.Bijective (seqTelescope (N ⧸ (Ideal.span {g i} • ⊤ : Submodule R[X] N)) a)) :
+    Function.Bijective (seqTelescope (PolyFamilyLimitModule g N) a) := by
+  refine ⟨fun x y hxy ↦ ?_, fun y ↦ ?_⟩
+  · refine funext fun k ↦ ext fun i ↦ congrFun ((h i).1 (a₁ := fun k ↦ proj i (x k))
+      (a₂ := fun k ↦ proj i (y k)) (funext fun k ↦ ?_)) k
+    have := congrArg (proj i) (congrFun hxy k)
+    simpa only [seqTelescope_apply, map_sub, map_smul] using this
+  · choose x hx using fun i ↦ (h i).2 fun k ↦ proj i (y k)
+    have hc (k : ℕ) : (fun i ↦ x i k) ∈ polyFamilyModuleCompat g N := by
+      refine mem_polyFamilyModuleCompat.2 fun i j hij ↦ ?_
+      refine congrFun ((h i).1 (a₁ := fun k ↦ Submodule.factor
+        (Submodule.ideal_span_singleton_smul_le_of_dvd hij ⊤) (x j k)) (a₂ := x i)
+          (funext fun k ↦ ?_)) k
+      rw [hx i]
+      beta_reduce
+      rw [← factor_proj hij, ← congrFun (hx j) k]
+      simp only [seqTelescope_apply, map_sub, map_smul]
+    refine ⟨fun k ↦ ⟨_, hc k⟩, funext fun k ↦ ext fun i ↦ ?_⟩
+    have := congrFun (hx i) k
+    simpa only [seqTelescope_apply, map_sub, map_smul, proj_mk] using this
 
 /-! ### Induced maps -/
 
