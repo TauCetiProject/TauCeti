@@ -47,6 +47,13 @@ ideles of a finite Galois subextension are recovered as the fixed points of its 
 ## References
 
 * J. Neukirch, *Algebraic Number Theory*, Chapter VI, §2.
+
+## Provenance
+
+`mem_range_finiteAdeleExtension_iff` is adapted from `New.mem_range_finAdeleIncl_of_adeleMap_eq` in
+`src/Lib/Adelic/Landherr.lean` of https://github.com/leanprover-community/riemann-hypothesis (commit
+`bc0e48a9c6`, Apache 2.0, descended from https://github.com/lsernau/grh-lean, Copyright 2026
+Anthropic, PBC). The proof here reduces instead to `mem_range_adeleExtension_iff` for all adeles.
 -/
 
 public section
@@ -172,8 +179,8 @@ extended from a finite adele of `K` exactly when it is fixed by every element of
 
 Adapted from `New.mem_range_finAdeleIncl_of_adeleMap_eq` in `src/Lib/Adelic/Landherr.lean` of
 https://github.com/leanprover-community/riemann-hypothesis (commit `bc0e48a9c6`, Apache 2.0,
-descended from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC). The proof here
-reduces instead to the statement `mem_range_adeleExtension_iff` for all adeles. -/
+descended from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC); see the module
+docstring. -/
 theorem mem_range_finiteAdeleExtension_iff {a : FiniteAdeleRing (𝓞 L) L} :
     a ∈ (finiteAdeleExtension (𝓞 K) K (𝓞 L) L).range ↔
       ∀ σ : L ≃ₐ[K] L, finiteAdeleGaloisAction K L σ a = a := by
