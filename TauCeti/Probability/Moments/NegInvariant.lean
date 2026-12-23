@@ -12,16 +12,16 @@ import TauCeti.MeasureTheory.Integral.OddSymmetric
 # Odd moments of even measures
 
 If a measurable involution `x ↦ -x` preserves `μ`, every odd moment of a real observable
-that is odd almost everywhere vanishes (`MeasureTheory.Measure.moment_eq_zero_of_odd`).
-On the real line, `MeasureTheory.Measure.moment_id_eq_zero_of_odd` simplifies
+that is odd almost everywhere vanishes (`ProbabilityTheory.moment_eq_zero_of_odd`).
+On the real line, `ProbabilityTheory.moment_id_eq_zero_of_odd` simplifies
 `ProbabilityTheory.moment id n μ` to zero given `Odd n` and `μ.IsNegInvariant`.
 -/
 
 public section
 
-open ProbabilityTheory
+open MeasureTheory
 
-namespace MeasureTheory.Measure
+namespace ProbabilityTheory
 
 /-- If negation is a measurable involution preserving `μ` and `X` is odd almost everywhere,
 then every odd raw moment of `X` vanishes. No integrability assumption is needed. -/
@@ -39,6 +39,6 @@ is zero by convention. -/
 @[simp]
 theorem moment_id_eq_zero_of_odd (μ : Measure ℝ) [μ.IsNegInvariant] {n : ℕ} (hn : Odd n) :
     moment id n μ = 0 :=
-  μ.moment_eq_zero_of_odd (X := id) (.of_forall fun _ ↦ rfl) hn
+  moment_eq_zero_of_odd μ (X := id) (.of_forall fun _ ↦ rfl) hn
 
-end MeasureTheory.Measure
+end ProbabilityTheory
