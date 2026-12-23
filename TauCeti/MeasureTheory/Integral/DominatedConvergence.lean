@@ -407,19 +407,19 @@ theorem tendsto_integral_one_sub_smul {E F ι : Type*} [MetricSpace E]
 
 /-- Integrals of errors supported in shrinking balls tend to zero when the error is bounded
 by the inverse radius times an integrable density whose scaled ball integral tends to zero. -/
-theorem tendsto_integral_cutoff_error {E F G : Type*} [MetricSpace E]
+theorem tendsto_integral_cutoff_error {E F G ι : Type*} [PseudoMetricSpace E]
     [MeasurableSpace E] [OpensMeasurableSpace E] [NormedAddCommGroup F] [NormedAddCommGroup G]
-    [NormedSpace ℝ G] {μ : Measure E} {p : E} {u : E → F} {f : ℕ → E → G}
-    {r : ℕ → ℝ} (hr : ∀ j, 0 < r j) (hr₀ : Tendsto r atTop (𝓝 0)) {K : ℝ}
+    [NormedSpace ℝ G] {μ : Measure E} {p : E} {u : E → F} {l : Filter ι} {f : ι → E → G}
+    {r : ι → ℝ} (hr : ∀ j, 0 < r j) (hr₀ : Tendsto r l (𝓝 0)) {K : ℝ}
     (hu : ∀ j, IntegrableOn u (ball p (3 * r j)) μ)
     (hp : Tendsto (fun s ↦ s⁻¹ * ∫ x in ball p s, ‖u x‖ ∂μ) (𝓝[>] 0) (𝓝 0))
     (hf : ∀ j x, ‖f j x‖ ≤ K * (r j)⁻¹ * ‖u x‖)
     (hf₀ : ∀ j x, 2 * r j < dist x p → f j x = 0) :
-    Tendsto (fun j ↦ ∫ x, f j x ∂μ) atTop (𝓝 0) := by
-  have h3 : Tendsto (fun j ↦ 3 * r j) atTop (𝓝[>] 0) := tendsto_nhdsWithin_iff.2
+    Tendsto (fun j ↦ ∫ x, f j x ∂μ) l (𝓝 0) := by
+  have h3 : Tendsto (fun j ↦ 3 * r j) l (𝓝[>] 0) := tendsto_nhdsWithin_iff.2
     ⟨by simpa using hr₀.const_mul 3, .of_forall fun j ↦ mul_pos three_pos (hr j)⟩
   have hlim : Tendsto (fun j ↦ (3 * K) *
-      ((3 * r j)⁻¹ * ∫ x in ball p (3 * r j), ‖u x‖ ∂μ)) atTop (𝓝 0) := by
+      ((3 * r j)⁻¹ * ∫ x in ball p (3 * r j), ‖u x‖ ∂μ)) l (𝓝 0) := by
     simpa only [Function.comp_def, mul_zero] using (hp.comp h3).const_mul (3 * K)
   refine squeeze_zero_norm (fun j ↦ ?_) hlim
   calc

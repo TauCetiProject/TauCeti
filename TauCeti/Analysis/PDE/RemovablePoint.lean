@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Analysis.Distribution.TestFunction
-public import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.RemovablePoint
 
 /-!
