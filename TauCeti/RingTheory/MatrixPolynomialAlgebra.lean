@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.MatrixPolynomialAlgebra
+public import TauCeti.Algebra.Polynomial.OfFn
 public import TauCeti.RingTheory.Polynomial.MulRightAction
-import Mathlib.LinearAlgebra.Matrix.ToLin
+import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 
 /-!
 # Algebra homomorphisms and actions of polynomial matrices
@@ -17,6 +18,9 @@ retaining compatibility with scalars over the polynomial ring.
 `TauCeti.matrixPolynomialMulRightAction` lifts the polynomial action by right multiplication
 to vectors, using the equivalence between matrices of endomorphisms and vector endomorphisms.
 Together these constructions transport polynomial matrix relations to algebra elements.
+
+`TauCeti.rationalFrame` evaluates the scalar and matrix polynomials of a quotient separately
+before scaling the matrix value by the inverse of the scalar value.
 
 ## Provenance
 
@@ -28,6 +32,54 @@ grh-lean (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthro
 public section
 
 open Polynomial Matrix
+
+/-- Evaluating a finite polynomial of coefficient matrices after converting it to a
+matrix of polynomials gives the corresponding sum of scalar multiples. -/
+@[simp] theorem TauCeti.matPolyEquiv_symm_ofFn_map_eval {ι R : Type*} [Fintype ι] [DecidableEq ι]
+    [CommSemiring R] [DecidableEq R] {m : ℕ} (C : Fin m → Matrix ι ι R) (z : R) :
+    (matPolyEquiv.symm (Polynomial.ofFn m C)).map (Polynomial.eval z) =
+      ∑ k : Fin m, z ^ (k : ℕ) • C k := by
+  rw [matPolyEquiv_symm_map_eval, Polynomial.eval_ofFn]
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  rw [← map_pow]
+  rw [Matrix.scalar_apply, ← Matrix.smul_eq_mul_diagonal]
+
+namespace TauCeti
+
+variable {F T ι : Type*} [Field F] [DecidableEq F] [Fintype ι] [DecidableEq ι] {d m : ℕ}
+  (p_c : Fin d → T → F) (P_c : Fin m → T → Matrix ι ι F)
+
+/-- Evaluate the scalar polynomial `p` and matrix polynomial `P` separately at the spectral
+parameter `z`, then scale `P(z)` by the totalized inverse of `p(z)`. Where `p(z) ≠ 0`,
+this agrees with evaluating the rational-function quotient. -/
+noncomputable def rationalFrame (z : F) (t : T) : Matrix ι ι F :=
+  ((Polynomial.ofFn d (fun k ↦ p_c k t)).eval z)⁻¹ •
+    (matPolyEquiv.symm (Polynomial.ofFn m (fun k ↦ P_c k t))).map (Polynomial.eval z)
+
+@[simp]
+theorem rationalFrame_apply (z : F) (t : T) :
+    rationalFrame p_c P_c z t =
+      ((Polynomial.ofFn d (fun k ↦ p_c k t)).eval z)⁻¹ •
+        (matPolyEquiv.symm (Polynomial.ofFn m (fun k ↦ P_c k t))).map (Polynomial.eval z) :=
+  (rfl)
+
+/-- The evaluated frame as a function of the coefficient parameter. -/
+theorem rationalFrame_eq_inv_smul_sum (z : F) :
+    rationalFrame p_c P_c z = fun t ↦
+      (∑ k : Fin d, p_c k t * z ^ (k : ℕ))⁻¹ • ∑ k : Fin m, z ^ (k : ℕ) • P_c k t := by
+  funext t
+  rw [rationalFrame_apply, Polynomial.eval_ofFn, matPolyEquiv_symm_ofFn_map_eval]
+
+/-- The evaluated matrix is a unit wherever the scalar denominator and determinant
+of the matrix numerator are nonzero. -/
+theorem isUnit_rationalFrame {s : T} {z : F}
+    (hp_ne : (Polynomial.ofFn d (fun k ↦ p_c k s)).eval z ≠ 0)
+    (hP_det : ((matPolyEquiv.symm (Polynomial.ofFn m (fun k ↦ P_c k s))).map
+      (Polynomial.eval z)).det ≠ 0) : IsUnit (rationalFrame p_c P_c z s) := by
+  rw [rationalFrame_apply, Matrix.isUnit_iff_isUnit_det, Matrix.det_smul, isUnit_iff_ne_zero]
+  exact mul_ne_zero (pow_ne_zero _ (inv_ne_zero hp_ne)) hP_det
+
+end TauCeti
 
 namespace AlgHom
 

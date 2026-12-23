@@ -407,7 +407,7 @@ theorem _root_.IsOpen.eqOn_zero_of_integral_contDiff_smul_eq_zero [FiniteDimensi
     EqOn d 0 U := by
   -- The test integrands are continuous with compact support, so restricting the measure
   -- to the Borel σ-algebra preserves their integrals and lets us use Mathlib's a.e. lemma.
-  have hm := OpensMeasurableSpace.borel_le (α := E)
+  have hm := OpensMeasurableSpace.borel_le (X := E)
   let : MeasurableSpace E := borel E
   have : BorelSpace E := ⟨rfl⟩
   have : IsFiniteMeasureOnCompacts (μ.trim hm) :=
