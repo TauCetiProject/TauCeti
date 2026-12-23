@@ -55,6 +55,9 @@ conditions on single coordinates, such as polydiscs, are measured.
   Mathlib's `LinearIsometryEquiv.measurePreserving` by a translation.
 * `AffineIsometryEquiv.isFiniteMeasure_volume_restrict_preimage`: an affine-isometric preimage of
   a bounded set has finite volume.
+* `LinearIsometryEquiv.nullMeasurableSet_preimage_restrict_comap`: a linear-isometric preimage of a
+  set null-measurable on an open set for an additive Haar measure is null-measurable on the
+  preimage of the open set for the volume.
 * `Submodule.ae_of_ae_orthogonalProjectionOnto_prod`: a property of almost every point of a
   space linearly isomorphic to `K × Kᗮ` holds, for almost every `a`, at the image of the
   components of `a` along `K` and `Kᗮ`.
@@ -244,6 +247,24 @@ theorem isFiniteMeasure_volume_restrict_preimage (g : E ≃ᵃⁱ[ℝ] F) {t : S
   isFiniteMeasure_restrict.2 (g.isometry.antilipschitzWith.isBounded_preimage ht).measure_lt_top.ne
 
 end AffineIsometryEquiv
+
+namespace LinearIsometryEquiv
+
+open TopologicalSpace in
+/-- The preimage under a linear isometry equivalence `e` of a set that is null-measurable on an
+open set `Ω` for an additive Haar measure is null-measurable on `e ⁻¹' Ω` for the volume. -/
+theorem nullMeasurableSet_preimage_restrict_comap {F : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] [MeasurableSpace F] [BorelSpace F]
+    (e : E ≃ₗᵢ[ℝ] F) {μ : Measure F} [μ.IsAddHaarMeasure] {Ω : Opens F} {s : Set F}
+    (hs : NullMeasurableSet s (μ.restrict Ω)) :
+    NullMeasurableSet (e ⁻¹' s)
+      (volume.restrict (Opens.comap (ContinuousMap.ofClass e) Ω : Opens E)) := by
+  have hvμ : volume ≪ μ := Measure.absolutelyContinuous_isAddHaarMeasure volume μ
+  rw [Opens.coe_comap]
+  exact (hs.mono_ac (hvμ.restrict _)).preimage
+    (e.measurePreserving.restrict_preimage Ω.isOpen.measurableSet).quasiMeasurePreserving
+
+end LinearIsometryEquiv
 
 namespace Submodule
 

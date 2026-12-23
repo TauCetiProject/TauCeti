@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.Matrix.IntegralFrame
 public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.ReadsAt
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.BaseAdapted
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.Hom.Basic
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.Hom.Target.Adapted
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Adapted.LocalDatum
 public import TauCeti.NumberTheory.ThetaLift.StandardData.Basic
 
@@ -46,8 +47,13 @@ the adapted frame read through `π`.
 
 * `TauCeti.IsotropicSplitting.adaptedFrame_dualI_eq_transpose`: the dual rows `I^∨` of the adapted
   frame read through `π` are the transpose of the block `I` read through `π ∘ conj`.
+* `TauCeti.IsotropicSplitting.adaptedFrame_dualL_eq_transpose`: likewise for `L^∨` and the block
+  `K`.
 * `TauCeti.IsotropicSplitting.IsBaseAdapted.apply_localDatum_homSource`: the slice of a local
   datum standard in the adapted frame.
+* `TauCeti.IsotropicSplitting.sliceDatum_homTarget_zero_apply`: the slice at `0` of the induced
+  splitting of maps into a split space, on a function supported on the integral coordinates along
+  the frame `K` of the adapted frame.
 * `TauCeti.IsotropicSplitting.IsBaseAdapted.apply_localDatum_homSource_standardColDatum`: the
   slice of the local datum of the standard column datum of `r Iᵀ`.
 
@@ -66,6 +72,12 @@ compact (`TauCeti.ReadsAt.isCompact`). The transposition of the frames read thro
 for the slices of the theta functional along one hyperbolic plane, at the ramified places of a
 split tame character; here `T` is any family with the mixed law, the splitting has any rank, and
 `π` reads any set of places disjoint from its conjugate.
+
+The zero slice of the splitting of `Hom(S, T′)` induced by a splitting `X` of `T′`
+(`TauCeti.IsotropicSplitting.sliceDatum_homTarget_zero_apply`) is the outer integral over the
+frame variable in the second slice of `New.Exchange.exists_lineTerm_localDatum` in
+`src/Lib/SiegelWeil/Tower/LineGaussSums.lean` of the same repository and commit, which there is
+one integral over the frame of the composite splitting `New.Exchange.lineTermSplitting`.
 -/
 
 public section
@@ -141,6 +153,12 @@ def adaptedFrame : IntegralFrame O n n₀ p where
 @[simp] theorem adaptedFrame_dualL :
     (adaptedFrame hD h).dualL = D.finiteSplitting.lCoord.map π := (rfl)
 
+/-- The entries of the dual frame `L^∨` of the adapted frame are the conjugates of those of the
+finite frame `k`, read through `π`. -/
+theorem adaptedFrame_dualL_apply (c : p) (i : n) :
+    (adaptedFrame hD h).dualL c i = π (star (D.finiteSplitting.k i c)) := by
+  rw [adaptedFrame_dualL, Matrix.map_apply, lCoord_def, Matrix.mul_one, conjTranspose_apply]
+
 /-- The dual rows `I^∨` of the adapted frame read through `π` are the transpose of the block `I` of
 the adapted frame read through `π ∘ conj`: both are read from `x⁻¹ ι x₀`, whose coordinates are its
 conjugate transpose. -/
@@ -151,7 +169,66 @@ theorem adaptedFrame_dualI_eq_transpose :
     starRingEnd_apply, ιCoord_def, inv_one, Matrix.one_mul, Matrix.mul_one]
   rw [← conjTranspose_apply]
 
+/-- The dual rows `L^∨` of the adapted frame read through `π` are the transpose of the block `K` of
+the adapted frame read through `π ∘ conj`: both are read from `x⁻¹ k`, whose dual coordinates are
+its conjugate transpose. -/
+theorem adaptedFrame_dualL_eq_transpose :
+    (adaptedFrame hD h).dualL = (adaptedFrame hD h.comp_star).Kᵀ := by
+  ext i j
+  simp only [adaptedFrame_dualL, adaptedFrame_K, map_apply, transpose_apply, RingHom.comp_apply,
+    starRingEnd_apply, lCoord_def, Matrix.mul_one]
+  rw [← conjTranspose_apply]
+
 end AdaptedFrame
+
+/-! ### The zero slice of maps into a split space -/
+
+section Target
+
+variable {m m' q : Type*} [Fintype m] [DecidableEq m] [Fintype m'] [DecidableEq m'] [Fintype q]
+  [DecidableEq q] {t : m → ℤˣ} {t' : m' → ℤˣ} {S : FramedHermitianSpace E s}
+  {T : FramedHermitianSpace E t} {T' : FramedHermitianSpace E t'}
+  {X : IsotropicSplitting T'.gram T.gram q} (hX : IsBaseAdapted T' T X) (h : ReadsAt O A π)
+  {Φ : CMType E} (W : WeilData Φ)
+
+open scoped Classical in
+/-- **The zero slice of maps into a split space, on a function supported on integral frame
+coordinates.** Let `X` split `T′` over `T`, base-adapted, with adapted frame `(K | I | L)` read
+through `π`. If a function `Ψ` on the `m′ × n` adelic matrices takes the value `Ψ₀(Y)` at every
+`y′` read through `π` as `K r + I Y` with `r` integral, and `0` at those with `r` not integral, then
+the slice at `0` of the induced splitting of `Hom(S, T′)` over `Hom(S, T)`, seen from `1` and
+scaled by `1 ⊗ (x_S*)ᵀ`, sends `Ψ` to the function `y ↦ Ψ₀(π ∘ y)`. -/
+theorem sliceDatum_homTarget_zero_apply (Ψ : (m' × n → 𝔸ᶠ[E]) → ℂ) (Ψ₀ : Matrix m n F → ℂ)
+    (hΨ : ∀ (r : q × n → F) (Y : Matrix m n F) (y' : m' × n → 𝔸ᶠ[E]),
+      π ∘ y' = (fun i ↦ ((adaptedFrame hX h).K * of (fun c j ↦ r (c, j)) +
+        (adaptedFrame hX h).I * Y : Matrix m' n F) i.1 i.2) →
+      Ψ y' = if ∀ j, r j ∈ O then Ψ₀ Y else 0)
+    (y : m × n → 𝔸ᶠ[E]) :
+    (X.homTarget S).sliceDatum 1 (S.homTargetScaling q) W A Ψ 0 y =
+      Ψ₀ (of fun i j ↦ π (y (i, j))) := by
+  have := h.isTopologicalRing
+  have := h.secondCountableTopology
+  borelize F
+  -- Integrate against an additive Haar measure giving `O` mass one.
+  obtain ⟨μ, _, hμ⟩ := h.exists_isAddHaarMeasure_eq_one
+  have := h.sigmaFinite μ (by rw [hμ]; exact ENNReal.one_ne_top)
+  set B : Set (q × n → F) := Set.univ.pi fun _ ↦ (O : Set F)
+  have hB : MeasurableSet B := MeasurableSet.univ_pi fun _ ↦ h.isOpen.measurableSet
+  rw [sliceDatum_apply_eq_integral_of_comp W μ h hμ
+    (G := B.indicator fun _ ↦ Ψ₀ (of fun i j ↦ π (y (i, j))))
+    (measurable_const.indicator hB) 0 y fun w ↦ ?_]
+  · simp only [Pi.zero_apply, star_zero, map_zero, zero_mul, AddChar.map_zero_eq_one,
+      Circle.coe_one, Finset.prod_const_one, one_mul]
+    rw [integral_indicator hB, setIntegral_const, measureReal_def, Measure.pi_pi]
+    simp [hμ]
+  · rw [hΨ (π ∘ w) (of fun i j ↦ π (y (i, j))) _ ?_, Set.indicator_apply]
+    · simp [B]
+    ext i
+    rw [Function.comp_apply, finFrameVector_def, RingHom.map_mulVec, Sum.comp_elim,
+      Sum.comp_elim, adelicFramesAt_homTarget_one_homTargetScaling_snd_map_mulVec]
+    simp [adaptedFrame_K, adaptedFrame_I, Matrix.mul_apply]
+
+end Target
 
 /-! ### The slice of a standard local datum -/
 
@@ -190,12 +267,8 @@ theorem IsBaseAdapted.apply_localDatum_homSource [DecidableEq (InfinitePlace E)]
   have := h.isTopologicalRing
   let : CommRing F := { ‹Ring F› with mul_comm := fun a b ↦ (h.commute a b).eq }
   borelize F
-  -- `O` is a compact open subring; integrate against the Haar measure giving it mass one.
-  let O' : TopologicalSpace.PositiveCompacts F :=
-    ⟨⟨O, h.isCompact⟩, by rw [h.isOpen.interior_eq]; exact ⟨0, O.zero_mem⟩⟩
-  set μ := Measure.addHaarMeasure O'
-  -- The carrier of `O'` is `O` by construction.
-  have hμ : μ O = 1 := Measure.addHaarMeasure_self
+  -- Integrate against an additive Haar measure giving `O` mass one.
+  obtain ⟨μ, _, hμ⟩ := h.exists_isAddHaarMeasure_eq_one
   set Z : Matrix n' p F := of fun i c ↦ π (z (i, c))
   set fr := adaptedFrame hD h
   let f : n' × p → F → ℂ := fun q _ ↦ if π (z q) ∈ O then 1 else 0

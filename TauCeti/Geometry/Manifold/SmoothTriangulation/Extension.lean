@@ -276,7 +276,8 @@ star immersion of a complex on a finite vertex type into a finite-dimensional re
 and `P` a finite geometric complex in `E`, and suppose that `g` is linear in barycentric
 coordinates on every closed simplex whose image meets `|P|`. Then there are a finite subdivision
 `M` of the coordinate complex of `K`, a finite geometric complex `N` in `E` containing a
-subdivision of `P` with `|N| ⊆ g(|K|) ∪ |P|`, and a complex `K''` on points of `E` whose faces are
+subdivision of `P` with `|N| ⊆ g(|K|) ∪ |P|`, each of whose faces is the image of a face of `M` or
+has its closed simplex in `|P|`, and a complex `K''` on points of `E` whose faces are
 those of `M` and of `N`, relabelled along simplicial maps `fM` and `fN`, with an injective `Cⁿ`
 star immersion `H : |K''| → E` such that
 
@@ -303,6 +304,9 @@ theorem IsStarImmersion.exists_isStarImmersion_comp_eq_and_range_eq_union [Finit
       N.faces.Finite ∧
       (∃ P' : Geometry.SimplicialComplex ℝ E, P'.IsSubdivision P ∧ P'.faces ⊆ N.faces) ∧
       N.space ⊆ range g ∪ P.space ∧
+      (∀ τ ∈ N.faces, (∃ ρ ∈ M.vertexScheme,
+          ρ.image (g ∘ hM.coordinateRealizationHomeomorph hMf ∘ vertex _) = τ) ∨
+        convexHull ℝ (τ : Set E) ⊆ P.space) ∧
       (∀ v, (fM v : E) = g (hM.coordinateRealizationHomeomorph hMf (vertex _ v))) ∧
       (∀ w, (fN w : E) = w) ∧
       (∀ σ ∈ K'', σ ∈ M.vertexScheme.toPreAbstractSimplicialComplex.map fM ∨
@@ -345,10 +349,16 @@ theorem IsStarImmersion.exists_isStarImmersion_comp_eq_and_range_eq_union [Finit
       (hM.isStarImmersion_comp_coordinateRealizationHomeomorph hMf hg) hGi
       (apply_eq_linearExtension_of_image_mem_faces hL hM hMf hcomp hMJ hgi hmeet hMsub hN hP')
       hseam hstar
-  refine ⟨M, hM, hMf, N, _, K'', fM, fN, H, hNfin, ⟨P', hP', hN ▸ subset_union_right⟩, ?_, hfM,
-    hfN, hcov, hH, hHi, hHM, hHN, ?_⟩
+  refine ⟨M, hM, hMf, N, _, K'', fM, fN, H, hNfin, ⟨P', hP', hN ▸ subset_union_right⟩, ?_,
+    fun τ hτ => ?_, hfM, hfN, hcov, hH, hHi, hHM, hHN, ?_⟩
   · rw [hNspace]
     exact union_subset_union_left _ hgL
+  · -- A face of `N` is either the image of a face of `M` or a face of the subdivision of `P`.
+    rw [hN] at hτ
+    rcases hτ with hτ | hτ
+    · obtain ⟨ρ, hρ, -, hρτ⟩ := exists_image_eq_of_mem_faces hL hM hMf hcomp hMJ hMsub hτ
+      exact Or.inl ⟨ρ, hρ, hρτ⟩
+    · exact Or.inr (hP'P hτ)
   · rw [hHr, e.surjective.range_comp, hNspace, ← union_assoc, union_eq_left.2 hgL]
 
 namespace IsStarImmersion
@@ -362,7 +372,8 @@ let `ε > 0`. For all sufficiently large `k`, the `k`-th edgewise subdivision `K
 injective star immersion `g` of class `min n ∞`, within `ε` of `f ∘ π` and equal to `f ∘ π` at
 every point that `f ∘ π` sends outside `U`, where `π` is the canonical map onto `|K|`, which extends
 over `|P|`: there are a finite subdivision `M` of the coordinate complex of `K'`, a finite geometric
-complex `N` containing a subdivision of `P` with `|N| ⊆ g(|K'|) ∪ |P|`, and an injective star
+complex `N` containing a subdivision of `P` with `|N| ⊆ g(|K'|) ∪ |P|`, each of whose faces is
+the image of a face of `M` or has its closed simplex in `|P|`, and an injective star
 immersion `H` of class `min n ∞` of a complex whose faces are those of `M` and of `N`, restricting
 to `g` read on `M` and to the comparison map of `N`, with image `g(|K'|) ∪ |P|`. -/
 theorem eventually_exists_isStarImmersion_comp_eq_and_range_eq_union
@@ -388,6 +399,9 @@ theorem eventually_exists_isStarImmersion_comp_eq_and_range_eq_union
         N.faces.Finite ∧
         (∃ P' : Geometry.SimplicialComplex ℝ E, P'.IsSubdivision P ∧ P'.faces ⊆ N.faces) ∧
         N.space ⊆ range g ∪ P.space ∧
+        (∀ τ ∈ N.faces, (∃ ρ ∈ M.vertexScheme,
+            ρ.image (g ∘ hM.coordinateRealizationHomeomorph hMf ∘ vertex _) = τ) ∨
+          convexHull ℝ (τ : Set E) ⊆ P.space) ∧
         (∀ v, (fM v : E) = g (hM.coordinateRealizationHomeomorph hMf (vertex _ v))) ∧
         (∀ w, (fN w : E) = w) ∧
         (∀ σ ∈ K'', σ ∈ M.vertexScheme.toPreAbstractSimplicialComplex.map fM ∨

@@ -112,7 +112,7 @@ end Exponential
 theorem lieHom_mem_linearLieSubalgebra (X : LeftInvariantDerivation I G) :
     M.lieHom I X ∈ M.H.linearLieSubalgebra := by
   have := I.t2Space_of_lieGroup (G := G) ∞
-  exact (Subgroup.forall_exists_mem_coe_eq_exp_smul_iff_mem_linearLieSubalgebra M.isClosed _).1
+  exact (Subgroup.forall_exists_mem_coe_eq_exp_smul_iff_mem_linearLieSubalgebra _).1
     fun t ↦ ⟨M.π (lieExp (t • X)), SetLike.coe_mem _, (M.exp_smul_lieHom t X).symm⟩
 
 /-- **`dπ` is injective**, since the kernel of `G → GL(N, ℝ)` is the finite kernel of `π`. -/

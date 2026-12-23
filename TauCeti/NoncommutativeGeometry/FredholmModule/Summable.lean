@@ -256,9 +256,7 @@ end Prod
 /-- On a finite-dimensional Hilbert space every Fredholm module is `p`-summable for every
 `p`. -/
 theorem isSummable_of_finiteDimensional [FiniteDimensional ℂ H] : M.IsSummable p := fun _ ↦
-  -- Every operator on a finite-dimensional space has finite rank.
-  mem_finiteSubmodule_schattenOperatorGauge_of_rank_le p (k := Module.finrank ℂ H)
-    ((LinearMap.rank_le_domain _).trans_eq (Module.finrank_eq_rank ℂ H).symm)
+  mem_finiteSubmodule_schattenOperatorGauge_of_finiteDimensional p _
 
 /-! ### Summability of the doubling -/
 

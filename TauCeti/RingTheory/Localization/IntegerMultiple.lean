@@ -38,6 +38,9 @@ of polynomials, over the localization.
 * `TauCeti.IsLocalization.exists_polynomial_map_eq_smul`: some element of the submonoid multiplies
   every member of a finite family of polynomials over the localization into the image of the
   polynomials over the base ring.
+* `TauCeti.IsLocalization.exists_bivariate_map_eq_smul`: some element of the submonoid multiplies
+  a bivariate polynomial over the localization into the image of the bivariate polynomials over the
+  base ring.
 -/
 
 public section
@@ -119,6 +122,20 @@ lemma exists_polynomial_map_eq_smul (M : Submonoid A) [IsLocalization M S] {κ :
   refine ⟨⟨b, hb⟩, fun k ↦ ?_⟩
   obtain ⟨q', hq'⟩ := hq k
   exact ⟨q', by simpa [Algebra.smul_def, smul_eq_C_mul] using hq'⟩
+
+open Polynomial in
+attribute [local instance] Polynomial.algebra in
+/-- **Clearing the denominators of a bivariate polynomial.** Some element of `M` multiplies a
+bivariate polynomial over the localization `S` into the image of the bivariate polynomials
+over `A`. This is `exists_polynomial_map_eq_smul` for the localization `S[X]` of `A[X]`. -/
+lemma exists_bivariate_map_eq_smul (M : Submonoid A) [IsLocalization M S] (P : S[X][X]) :
+    ∃ (b : M) (Q : A[X][X]), Q.map (mapRingHom (algebraMap A S)) = (b : A) • P := by
+  have := Polynomial.isLocalization M S
+  obtain ⟨⟨_, b, hb, rfl⟩, hP⟩ := exists_polynomial_map_eq_smul (M.map C) fun _ : Unit ↦ P
+  obtain ⟨Q, hQ⟩ := hP ()
+  refine ⟨⟨b, hb⟩, Q, ?_⟩
+  rw [← Polynomial.algebraMap_def, hQ]
+  simp only [C_eq_algebraMap, IsScalarTower.algebraMap_smul]
 
 end
 

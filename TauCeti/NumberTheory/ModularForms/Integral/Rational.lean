@@ -51,6 +51,8 @@ function field of `X(N)` rather than by applying the discontinuous `τ` to a hol
 
 * `TauCeti.CuspForm.definedOver K N k`: the cusp forms on `Γ₁(N)` of weight `k` with
   `q`-expansion coefficients at `∞` in `K`, as a `K`-subspace of `S_k(Γ₁(N))`.
+* `TauCeti.CuspForm.qExpansionCoeffDefinedOverₗ n`: the `n`-th coefficient of such a form, as a
+  `K`-linear functional with values in `K`.
 * `TauCeti.CuspForm.basisDefinedOver K b hb`: a basis `b` of `S_k(Γ₁(N))` made of forms defined
   over `K`, as a `K`-basis of `definedOver K N k`, with the coordinates of `b`
   (`Module.Basis.basisDefinedOver_repr_apply`).
@@ -113,6 +115,23 @@ variable {K N k}
 theorem mem_definedOver_iff {f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k} :
     f ∈ definedOver K N k ↔ ∀ n : ℕ, (qExpansion 1 f).coeff n ∈ K :=
   Iff.rfl
+
+/-- The `n`-th `q`-expansion coefficient at `∞`, as a `K`-valued `K`-linear functional on the cusp
+forms defined over `K`. -/
+noncomputable def qExpansionCoeffDefinedOverₗ (n : ℕ) : definedOver K N k →ₗ[K] K :=
+  LinearMap.restrictScalarsRange (definedOver K N k).subtype (Algebra.linearMap K ℂ)
+    (FaithfulSMul.algebraMap_injective K ℂ)
+    (CuspForm.qExpansionCoeffₗ one_pos (one_mem_strictPeriods_Gamma1_map N) k n)
+    fun f ↦ ⟨⟨_, mem_definedOver_iff.mp f.property n⟩, by simp⟩
+
+/-- In `ℂ`, the value of `qExpansionCoeffDefinedOverₗ n` is the `n`-th coefficient. -/
+@[simp]
+theorem coe_qExpansionCoeffDefinedOverₗ_apply (n : ℕ) (f : definedOver K N k) :
+    (qExpansionCoeffDefinedOverₗ n f : ℂ) = (qExpansion 1 f.val).coeff n :=
+  (LinearMap.restrictScalarsRange_apply (definedOver K N k).subtype (Algebra.linearMap K ℂ)
+    (FaithfulSMul.algebraMap_injective K ℂ)
+    (CuspForm.qExpansionCoeffₗ one_pos (one_mem_strictPeriods_Gamma1_map N) k n) _ f).trans
+    (CuspForm.qExpansionCoeffₗ_apply ..)
 
 /-- A form defined over `K` is defined over every larger field. -/
 theorem mem_definedOver_of_le {L : IntermediateField ℚ ℂ} (h : K ≤ L)
