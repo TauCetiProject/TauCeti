@@ -23,6 +23,7 @@ import Mathlib.Data.Matrix.Composition
 import Mathlib.LinearAlgebra.Dimension.Free
 import Mathlib.LinearAlgebra.Matrix.ToLin
 import Mathlib.RingTheory.Finiteness.Descent
+import TauCeti.Algebra.Algebra.Tower
 import TauCeti.Algebra.CentralSimple.Wedderburn
 import TauCeti.Algebra.Central.Quaternion
 
@@ -247,7 +248,7 @@ theorem IsSplittingField.deg_dvd_finrank {D : Type*} [DivisionRing D] [Algebra K
   let V := Fin (deg K D) → L
   let f : D →ₐ[K] Module.End L V := h.nonempty_algHom_end.some
   let _ : Module D V := Module.compHom V f.toRingHom
-  have : IsScalarTower K D V := ⟨fun c x v ↦ congrArg (· v) (map_smul f c x)⟩
+  have := f.isScalarTower_compHom (M := V)
   have hdvd := Module.finrank_dvd_finrank_right K D V
   rw [finrank_eq_sq_of_algEquiv_matrix K D L e, ← Module.finrank_mul_finrank K L V,
     Module.finrank_fin_fun, sq, mul_comm (Module.finrank K L)] at hdvd

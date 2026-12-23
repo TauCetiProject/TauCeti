@@ -32,6 +32,7 @@ import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 import Mathlib.RingTheory.SimpleRing.Congr
 import Mathlib.RingTheory.SimpleRing.Matrix
+import TauCeti.Algebra.Algebra.Tower
 import TauCeti.Algebra.Central.Quaternion
 import TauCeti.Algebra.CentralSimple.BaseChange
 import TauCeti.Algebra.Quaternion.CentralSimple
@@ -362,7 +363,7 @@ theorem IsSplittingField.nonempty_algHom_of_finrank_eq_deg [Nontrivial A]
   let V := Fin (deg K A) → L
   let f : A →ₐ[K] Module.End L V := h.nonempty_algHom_end.some
   let _ : Module A V := Module.compHom V f.toRingHom
-  have : IsScalarTower K A V := ⟨fun c a v ↦ congrArg (· v) (map_smul f c a)⟩
+  have := f.isScalarTower_compHom (M := V)
   have : SMulCommClass L A V := ⟨fun l a v ↦ ((f a).map_smul l v).symm⟩
   have hdim : Module.finrank K V = Module.finrank K A := by
     rw [← Module.finrank_mul_finrank K L V, Module.finrank_fin_fun, hL,
