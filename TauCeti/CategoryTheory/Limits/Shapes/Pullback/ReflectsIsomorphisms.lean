@@ -62,5 +62,7 @@ theorem CategoryTheory.IsPullback.of_left_of_reflectsIsomorphisms {X₁ X₂ X�
     infer_instance
   have : IsIso ((Over.pullback h₂₁).map u) := isIso_of_reflects_iso _ (Over.forget _)
   have : IsIso u := isIso_of_reflects_iso u (Over.pullback h₂₁)
-  have : IsIso (pullback.lift h₁₂ v₁₂ hw) := inferInstanceAs (IsIso ((Over.forget _).map u))
+  have : IsIso (pullback.lift h₁₂ v₁₂ hw) := by
+    simpa only [Over.forget_map, u, Over.homMk_left] using
+      (inferInstance : IsIso ((Over.forget _).map u))
   exact .of_iso_pullback ⟨hw⟩ (asIso (pullback.lift h₁₂ v₁₂ hw)) (by simp) (by simp)

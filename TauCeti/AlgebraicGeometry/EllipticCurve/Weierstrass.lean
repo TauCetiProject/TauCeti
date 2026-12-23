@@ -42,6 +42,8 @@ Facts about the invariants of an elliptic curve, complementing
 * `WeierstrassCurve.isElliptic_map_iff`: ellipticity is reflected by local homomorphisms of
   coefficient rings, and `WeierstrassCurve.isElliptic_iff_forall_map_evalRingHom`: a Weierstrass
   curve over a product of rings is elliptic if and only if all its components are.
+* `WeierstrassCurve.exists_forall_map_evalRingHom_eq`: a family of Weierstrass curves over the
+  factors of a product of rings is given by a Weierstrass curve over the product.
 * `WeierstrassCurve.baseChange_baseChange`: base change along a scalar tower `R → A → B` is
   transitive.
 * `WeierstrassCurve.algebraMap_Δ_of_baseChange_eq`,
@@ -62,6 +64,7 @@ Adapted from the FLT project (`ImperialCollegeLondon/FLT`,
 `FLT/Mathlib/AlgebraicGeometry/EllipticCurve/Weierstrass.lean` at commit `bc2fe8ff7396`
 (FLT PR #1088), Apache 2.0, by Kevin Buzzard and Claude). Every result here except the cusp curve,
 `WeierstrassCurve.isElliptic_map_iff`, `WeierstrassCurve.isElliptic_iff_forall_map_evalRingHom`,
+`WeierstrassCurve.exists_forall_map_evalRingHom_eq`,
 `WeierstrassCurve.baseChange_baseChange`, `WeierstrassCurve.Δ_eq_invOf_mul`,
 `WeierstrassCurve.adjoin_c₄_c₆_Δ_eq`, `WeierstrassCurve.Δ_eq_of_a₃_eq_zero_of_a₄_eq_zero`,
 `WeierstrassCurve.map_map_symm` and `WeierstrassCurve.map_symm_map` is adapted from that file.
@@ -215,6 +218,14 @@ theorem isElliptic_iff_forall_map_evalRingHom {ι : Type*} {R : ι → Type*} [�
     {W : WeierstrassCurve (Π i, R i)} :
     W.IsElliptic ↔ ∀ i, (W.map (Pi.evalRingHom R i)).IsElliptic := by
   simp only [isElliptic_iff, map_Δ, Pi.isUnit_iff, Pi.evalRingHom_apply]
+
+/-- Weierstrass curves over the factors of a product of rings are the components of a Weierstrass
+curve over the product. -/
+theorem exists_forall_map_evalRingHom_eq {ι : Type*} {R : ι → Type*} [∀ i, CommRing (R i)]
+    (W : ∀ i, WeierstrassCurve (R i)) :
+    ∃ W' : WeierstrassCurve (Π i, R i), ∀ i, W'.map (Pi.evalRingHom R i) = W i :=
+  ⟨⟨fun i ↦ (W i).a₁, fun i ↦ (W i).a₂, fun i ↦ (W i).a₃, fun i ↦ (W i).a₄, fun i ↦ (W i).a₆⟩,
+    fun i ↦ by ext <;> simp only [map_a₁, map_a₂, map_a₃, map_a₄, map_a₆, Pi.evalRingHom_apply]⟩
 
 /-- `c₄ ≠ 0` survives base change along an injection, since `c₄` of the base change is the
 image of `c₄`. Stated on `c₄` rather than on `j`: nothing here needs `[IsReduced R]` or the

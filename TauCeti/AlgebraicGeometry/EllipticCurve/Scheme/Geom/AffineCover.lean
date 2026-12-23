@@ -54,10 +54,7 @@ theorem EllipticCurveGeom.exists_isPullback_projModel {S : Scheme.{u}} [CompactS
   -- the map `U.f i` is `(c i).baseMap`, by `finiteSubcover_f` and `openCover_f`
   have hc (s : S) : ∃ i x, (c i).baseMap x = s := ⟨U.idx s, U.covers s⟩
   let R (i : U.I₀) : CommRingCat.{u} := (c i).ring
-  let W : WeierstrassCurve (Π i, R i) := ⟨fun i ↦ (c i).equation.a₁, fun i ↦ (c i).equation.a₂,
-    fun i ↦ (c i).equation.a₃, fun i ↦ (c i).equation.a₄, fun i ↦ (c i).equation.a₆⟩
-  have hWc (i : U.I₀) : W.map (Pi.evalRingHom (fun i ↦ R i) i) = (c i).equation := by
-    ext <;> simp only [map_a₁, map_a₂, map_a₃, map_a₄, map_a₆, Pi.evalRingHom_apply, W]
+  obtain ⟨W, hWc⟩ := exists_forall_map_evalRingHom_eq (R := fun i ↦ R i) fun i ↦ (c i).equation
   have hW (i : U.I₀) : (1 : VariableChange (R i)) • W.map (Pi.evalRingHom (fun i ↦ R i) i) =
       (c i).equation := (one_smul _ _).trans (hWc i)
   let j (i : U.I₀) : Spec (R i) ⟶ Spec (.of (Π i, R i)) :=

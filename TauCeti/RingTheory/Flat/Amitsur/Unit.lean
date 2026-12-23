@@ -87,7 +87,9 @@ private theorem span_eq_top_of_cocycle [Module.Flat R S] {u v : S ⊗[R] S} (huv
         Ideal.span {m : S | u * (1 ⊗ₜ m) = m ⊗ₜ 1} := by
     induction y using TensorProduct.inductionOn with
     | tmul s m =>
-      simpa using Ideal.mul_mem_left _ s (Ideal.subset_span (sub_eq_zero.mp m.property))
+      have hm : u * (1 ⊗ₜ (m : S)) = (m : S) ⊗ₜ 1 :=
+        sub_eq_zero.mp ((hφ m).symm.trans (LinearMap.mem_ker.mp m.property))
+      simpa using Ideal.mul_mem_left _ s (Ideal.subset_span hm)
     | add y z hy hz => simpa only [map_add] using add_mem hy hz
   have h1 := congrArg (lmul' R (S := S)) huv
   rw [map_mul, lmul'_eq_one_of_cocycle (.of_mul_eq_one _ huv) h, one_mul, map_one] at h1
