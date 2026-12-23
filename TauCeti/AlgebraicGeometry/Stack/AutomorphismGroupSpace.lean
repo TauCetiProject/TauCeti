@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.Stack.Monomorphism
 public import TauCeti.AlgebraicGeometry.Stack.Yoneda
 public import TauCeti.CategoryTheory.Sites.Descent.AutomorphismGroup.Functoriality
 public import TauCeti.CategoryTheory.Sites.Descent.Discrete.StrongTrans
+public import TauCeti.CategoryTheory.Sites.Over.SigmaRestrict
 
 /-!
 # The automorphism group space of an object of a stack
@@ -107,12 +108,7 @@ namespace automorphismGroupSpace
 -- the image of a section, as in the type of `universalAut_app`.
 @[expose]
 def toBase : automorphismGroupSpace x ⟶ Scheme.fppfTopology.yoneda.obj T where
-  hom := { app U := TypeCat.ofHom Sigma.fst }
-
-/-- The structure morphism sends a pair `(f, a)` to `f`. -/
-lemma toBase_hom_app_apply (U : Scheme.{u}ᵒᵖ) (r : (automorphismGroupSpace x).obj.obj U) :
-    (toBase x).hom.app U r = r.1 :=
-  (rfl)
+  hom := Over.sigmaPresheafFst (automorphismPresheafOfSets x)
 
 /-- The composite `G_x ⟶ h_T ⟶ X`. -/
 abbrev toStack : (ofSheaf (automorphismGroupSpace x)).toSchPseudofunctor ⟶ X.toSchPseudofunctor :=

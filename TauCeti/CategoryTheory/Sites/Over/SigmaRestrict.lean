@@ -39,12 +39,21 @@ variable {C : Type u} [Category.{v} C] {S S' : C}
 
 /-- The projection from the total presheaf of `P` to the presheaf represented by `S`, sending
 `⟨h, s⟩` to `h`. -/
+-- Exposed so that statements about sections over the image of `⟨h, s⟩` see that it is `h`.
+@[expose]
 def sigmaPresheafFst (P : (Over S)ᵒᵖ ⥤ Type v) : sigmaPresheaf P ⟶ yoneda.obj S where
   app _ := ↾Sigma.fst
 
 @[simp]
 lemma sigmaPresheafFst_app_apply (P : (Over S)ᵒᵖ ⥤ Type v) (T : Cᵒᵖ)
-    (x : (sigmaPresheaf P).obj T) : (sigmaPresheafFst P).app T x = x.1 :=
+    (x : (sigmaPresheaf P).obj T) : dsimp% (sigmaPresheafFst P).app T x = x.1 :=
+  (rfl)
+
+/-- The form of `sigmaPresheafFst_app_apply` for an explicit pair, to which `simp` does not apply
+that lemma because it does not unfold `(sigmaPresheaf P).obj T` to a type of pairs. -/
+@[simp]
+lemma sigmaPresheafFst_app_mk (P : (Over S)ᵒᵖ ⥤ Type v) (T : Cᵒᵖ) (h : T.unop ⟶ S)
+    (s : P.obj (op (mk h))) : dsimp% (sigmaPresheafFst P).app T ⟨h, s⟩ = h :=
   (rfl)
 
 /-- The projection is natural in the presheaf. -/
@@ -52,8 +61,7 @@ lemma sigmaPresheafFst_app_apply (P : (Over S)ᵒᵖ ⥤ Type v) (T : Cᵒᵖ)
 lemma sigmaPresheafMap_comp_sigmaPresheafFst {P Q : (Over S)ᵒᵖ ⥤ Type v} (φ : P ⟶ Q) :
     sigmaPresheafMap φ ≫ sigmaPresheafFst Q = sigmaPresheafFst P := by
   ext T x
-  exact ((congrArg (fun y ↦ (sigmaPresheafFst Q).app T y) (sigmaPresheafMap_app_apply φ T x)).trans
-    (sigmaPresheafFst_app_apply Q T _)).trans (sigmaPresheafFst_app_apply P T x).symm
+  simp
 
 /-- For `q : S' ⟶ S`, the morphism from the total presheaf of the restriction of `P` to `Over S'` to
 that of `P`, sending `⟨h, s⟩` to `⟨h ≫ q, s⟩`. -/
@@ -73,20 +81,33 @@ lemma sigmaPresheafRestrict_app_apply (q : S' ⟶ S) (P : (Over S)ᵒᵖ ⥤ Typ
     (sigmaPresheafRestrict q P).app T x = ⟨x.1 ≫ q, x.2⟩ :=
   (rfl)
 
+/-- The morphism `sigmaPresheafRestrict q P` lies over `q`. -/
+@[reassoc (attr := simp)]
+lemma sigmaPresheafRestrict_comp_sigmaPresheafFst (q : S' ⟶ S) (P : (Over S)ᵒᵖ ⥤ Type v) :
+    sigmaPresheafRestrict q P ≫ sigmaPresheafFst P = sigmaPresheafFst _ ≫ yoneda.map q := by
+  ext T x
+  simp
+
 /-- **Base change of the total presheaf.** For `q : S' ⟶ S`, the total presheaf of the restriction
 of `P` to `Over S'` is the fibre product over `S` of `S'` and the total presheaf of `P`. -/
 theorem isPullback_sigmaPresheafRestrict (q : S' ⟶ S) (P : (Over S)ᵒᵖ ⥤ Type v) :
     IsPullback (sigmaPresheafRestrict q P) (sigmaPresheafFst _) (sigmaPresheafFst P)
       (yoneda.map q) := by
   refine .of_forall_isPullback_app fun T ↦ (Types.isPullback_iff _ _ _ _).2 ⟨?_, ?_, ?_⟩
-  · ext x
-    rfl
-  · rintro ⟨h, s⟩ ⟨h', s'⟩ ⟨h₁, h₂⟩
+  · rw [← NatTrans.comp_app, sigmaPresheafRestrict_comp_sigmaPresheafFst, NatTrans.comp_app]
+  · intro x y ⟨h₁, h₂⟩
+    simp only [sigmaPresheafRestrict_app_apply, yoneda_obj_obj, sigmaPresheafFst_app_apply] at h₁ h₂
+    obtain ⟨h, s⟩ := x
+    obtain ⟨h', s'⟩ := y
     obtain rfl : h = h' := h₂
     exact congrArg (Sigma.mk h)
       (sigma_mk_injective (β := fun k : T.unop ⟶ S ↦ P.obj (op (mk k))) h₁)
-  · rintro ⟨k, s⟩ h w
+  · intro x h w
+    simp only [yoneda_obj_obj, sigmaPresheafFst_app_apply, yoneda_map_app, TypeCat.hom_ofHom,
+      TypeCat.Fun.coe_mk] at w
+    obtain ⟨k, s⟩ := x
     obtain rfl : k = h ≫ q := w
-    exact ⟨⟨h, s⟩, rfl, rfl⟩
+    exact ⟨⟨h, s⟩, sigmaPresheafRestrict_app_apply q P T ⟨h, s⟩,
+      sigmaPresheafFst_app_apply ((Over.map q).op ⋙ P) T ⟨h, s⟩⟩
 
 end CategoryTheory.Over

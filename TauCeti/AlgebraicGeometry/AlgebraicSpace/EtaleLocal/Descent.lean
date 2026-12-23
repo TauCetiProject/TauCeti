@@ -16,8 +16,8 @@ stable under postcomposition with open immersions, and satisfies fpqc descent.
 Let `f : F ⟶ h_S` be a morphism from an
 algebraic space to a scheme, and `q : S' ⟶ S` a surjective, flat and quasi-compact morphism, for
 instance the spectrum of a field extension. Then `f` has `P` étale locally if its base change along
-`q` does (`TauCeti.AlgebraicGeometry.Spaces.EtaleLocal.of_isPullback_yoneda`), and conversely if `P`
-is stable under base change.
+`q` does (`TauCeti.AlgebraicGeometry.Spaces.EtaleLocal.of_isPullback_yoneda_of_fpqc`), and
+conversely if `P` is stable under base change.
 -/
 
 public section
@@ -37,8 +37,8 @@ variable {P : MorphismProperty Scheme.{u}} [P.IsLocalAtSource Scheme.etalePrecov
 /-- **Fpqc descent.** Let `f : F ⟶ h_S` be a morphism from an algebraic space to a scheme and
 `q : S' ⟶ S` a surjective, flat and quasi-compact morphism. If the base change of `f` along `q` has
 `P` étale locally, then so does `f`. -/
-theorem of_isPullback_yoneda {S S' : Scheme.{u}} (q : S' ⟶ S) [Surjective q] [Flat q]
-    [QuasiCompact q] {F F' : SchemePresheaf.{u}} {fst : F' ⟶ F} {snd : F' ⟶ yoneda.obj S'}
+theorem of_isPullback_yoneda_of_fpqc {S S' : Scheme.{u}} (q : S' ⟶ S) [Surjective q]
+    [Flat q] [QuasiCompact q] {F F' : SchemePresheaf.{u}} {fst : F' ⟶ F} {snd : F' ⟶ yoneda.obj S'}
     {f : F ⟶ yoneda.obj S} (sq : IsPullback fst snd f (yoneda.map q))
     (hF : ∃ (U : Scheme.{u}) (a : yoneda.obj U ⟶ F), EtaleAtlas a) (h : EtaleLocal P snd) :
     EtaleLocal P f := by
@@ -67,6 +67,6 @@ theorem iff_of_isPullback_yoneda [P.IsStableUnderBaseChange] {S S' : Scheme.{u}}
     {snd : F' ⟶ yoneda.obj S'} {f : F ⟶ yoneda.obj S} (sq : IsPullback fst snd f (yoneda.map q))
     (hF : ∃ (U : Scheme.{u}) (a : yoneda.obj U ⟶ F), EtaleAtlas a) :
     EtaleLocal P snd ↔ EtaleLocal P f :=
-  ⟨of_isPullback_yoneda q sq hF, fun h ↦ h.of_isPullback sq ⟨S', 𝟙 _, .of_isIso _⟩⟩
+  ⟨of_isPullback_yoneda_of_fpqc q sq hF, fun h ↦ h.of_isPullback sq ⟨S', 𝟙 _, .of_isIso _⟩⟩
 
 end TauCeti.AlgebraicGeometry.Spaces.EtaleLocal
