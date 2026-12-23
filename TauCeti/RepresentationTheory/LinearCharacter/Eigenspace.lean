@@ -63,6 +63,8 @@ those components.
 * `Representation.charEigenspace_eq_invariants_charTwist`: `V^χ` is the space of invariants of the
   twist of `ρ` by `χ⁻¹`; `Representation.charEigenspace_one`: the trivial character gives the
   invariants.
+* `Representation.mem_charEigenspace_dual_iff`: a linear form `ψ` is a `χ`-eigenvector of the
+  contragredient iff `ψ(ρ(g) v) = χ(g)⁻¹ ψ(v)`.
 * `Representation.eq_zero_of_mem_charEigenspace_of_apply_eq_self`,
   `Representation.charEigenspace_eq_bot`: if `g` fixes a vector of `V^χ`, or acts trivially, and
   `χ(g) - 1` acts injectively on `V`, then that vector, or `V^χ`, is `0`.
@@ -245,6 +247,16 @@ theorem charEigenspace_eq_invariants_charTwist :
 theorem charEigenspace_one : ρ.charEigenspace 1 = ρ.invariants := by
   ext v
   simp [mem_invariants]
+
+/-- **Eigenvectors of the contragredient.** A linear form `ψ` lies in the `χ`-eigensubmodule of
+the dual representation exactly when `ψ(ρ(g) v) = χ(g)⁻¹ ψ(v)` for every `g` and `v`. -/
+theorem mem_charEigenspace_dual_iff {ψ : Dual k V} :
+    ψ ∈ ρ.dual.charEigenspace χ ↔ ∀ g v, ψ (ρ g v) = (((χ g)⁻¹ : kˣ) : k) * ψ v := by
+  rw [mem_charEigenspace_iff]
+  refine ⟨fun h g v => ?_, fun h g => LinearMap.ext fun v => ?_⟩
+  · have := LinearMap.congr_fun (h g⁻¹) v
+    simpa [dual_apply, Dual.transpose_apply] using this
+  · simp [dual_apply, Dual.transpose_apply, h]
 
 end Group
 

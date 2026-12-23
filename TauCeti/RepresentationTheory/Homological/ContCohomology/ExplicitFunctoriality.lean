@@ -34,6 +34,8 @@ to zero on `T` (`ContinuousMonoidHom.explicitRes1_explicitMap1_eq_zero_of_map_le
 along an isomorphism onto a subgroup `S` followed by its inclusion, with a continuous bijective
 coefficient map, vanishes exactly when restriction to `S` does
 (`explicitMap1_eq_zero_iff_explicitRes1_eq_zero`).
+For trivial actions, `H1EquivOfSmulEqSelf_explicitMap1` describes the pullback on characters: the
+character `χ : G → M` goes to `f ∘ χ ∘ φ : H → N`.
 The constructions
 `explicitCoeff1Equiv` and
 `explicitCoeff2Equiv` upgrade a continuous equivariant additive equivalence of coefficient modules
@@ -381,6 +383,19 @@ theorem explicitMap1_mk (φ : H →ₜ* G) (f : M →+ N) (hf : Continuous f)
     explicitMap1 G M H N φ f hf hequiv (c : H1 G M) =
       (cocyclesMap1 G M H N φ f hf hequiv c : H1 H N) :=
   QuotientAddGroup.map_mk _ _ _ _ c
+
+variable {G M H N} in
+/-- **Pullback of characters.** For trivial actions, if a class of `H¹(G, M)` represents the
+continuous homomorphism `χ : G → M`, then its pullback along `(φ, f)` represents
+`f ∘ χ ∘ φ : H → N`. -/
+@[simp]
+theorem H1EquivOfSmulEqSelf_explicitMap1 (hM : ∀ (g : G) (m : M), g • m = m)
+    (hN : ∀ (h : H) (n : N), h • n = n) (φ : H →ₜ* G) (f : M →+ N) (hf : Continuous f)
+    (hequiv : ∀ (h : H) (m : M), f (φ h • m) = h • f m) (x : H1 G M) (h : H) :
+    (Additive.toMul (H1EquivOfSmulEqSelf hN (explicitMap1 G M H N φ f hf hequiv x)) h).toAdd =
+      f (Additive.toMul (H1EquivOfSmulEqSelf hM x) (φ h)).toAdd := by
+  induction x using QuotientAddGroup.induction_on with
+  | _ c => simp [cocyclesMap1_apply]
 
 /-- Equality of compatible pairs gives equality of the induced maps on explicit `H¹`. -/
 theorem explicitMap1_congr_of_eq
@@ -866,11 +881,8 @@ theorem H1EquivOfSmulEqSelf_explicitCoeff1 (hM : ∀ (g : G) (m : M), g • m = 
     (hN : ∀ (g : G) (n : N), g • n = n) (f : M →+[G] N) (hf : Continuous f)
     (x : H1 G M) (g : G) :
     (Additive.toMul (H1EquivOfSmulEqSelf hN (explicitCoeff1 G M f hf x)) g).toAdd =
-      f (Additive.toMul (H1EquivOfSmulEqSelf hM x) g).toAdd := by
-  induction x using QuotientAddGroup.induction_on with
-  | _ c =>
-    simp only [explicitCoeff1_mk, H1EquivOfSmulEqSelf_mk, Z1EquivOfSmulEqSelf_apply]
-    exact cocyclesMap1_apply G M G N (ContinuousMonoidHom.id G) f hf (map_smul f) c g
+      f (Additive.toMul (H1EquivOfSmulEqSelf hM x) g).toAdd :=
+  H1EquivOfSmulEqSelf_explicitMap1 hM hN (ContinuousMonoidHom.id G) f hf (map_smul f) x g
 
 /-- A coefficient map which is the pointwise sum of two coefficient maps induces the sum of their
 maps on explicit `H¹`. -/

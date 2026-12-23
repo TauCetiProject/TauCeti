@@ -34,6 +34,7 @@ theorem only needs it for the source family: the mapped partial products already
 * `ArithmeticFunction.norm_prod_apply_le`, `ArithmeticFunction.norm_eulerProduct_apply_le`:
   domination of finite and of formal Euler products.
 * `ArithmeticFunction.eulerProduct_eq_of_eventually_prod_eq`: identify a coefficientwise limit.
+* `ArithmeticFunction.eulerProduct_comp_equiv`: reindex an Euler product along a bijection.
 * `RingHom.map_arithmeticFunction_eulerProduct_apply`: compatibility with a ring homomorphism.
 -/
 
@@ -118,6 +119,18 @@ theorem eulerProduct_eq_of_eventually_prod_eq {R : Type*} [CommSemiring R]
   apply HasProd.tprod_eq
   apply hi.tendsto_nhds_iff.mpr
   simpa [tendsto_pi_nhds] using hf
+
+/-- **Euler products can be reindexed along a bijection.** The formal Euler product of a family does
+not depend on how its index set is labelled: no convergence hypothesis on the factors is needed. -/
+theorem eulerProduct_comp_equiv {κ R : Type*} [CommSemiring R] (e : κ ≃ ι)
+    (f : ι → ArithmeticFunction R) : eulerProduct (fun k ↦ f (e k)) = eulerProduct f := by
+  -- Reproduce the private uniform space of `eulerProduct`, as in
+  -- `eulerProduct_eq_of_eventually_prod_eq`: both sides are `tprod`s for this instance, and a
+  -- `tprod` is invariant under reindexing by a bijection.
+  let : UniformSpace R := ⊥
+  let : UniformSpace (ArithmeticFunction R) :=
+    .comap ((↑) : ArithmeticFunction R → (ℕ → R)) inferInstance
+  exact e.tprod_eq f
 
 end ArithmeticFunction
 
