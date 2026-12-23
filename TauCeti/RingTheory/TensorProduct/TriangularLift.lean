@@ -277,12 +277,6 @@ theorem _root_.Function.Bijective.triangularLift_apply_iP (p : P) :
     hbij.triangularLift ρN ρT ρP hsN hsT hsP hTN hPT hPN (iP p) = ρP p :=
   DFunLike.congr_fun (hbij.triangularLift_comp_iP ρN ρT ρP hsN hsT hsP hTN hPT hPN) p
 
-/-- The value of the lift on a product of elements of the three parts. -/
-theorem _root_.Function.Bijective.triangularLift_apply_mul (n : N) (t : T) (p : P) :
-    hbij.triangularLift ρN ρT ρP hsN hsT hsP hTN hPT hPN (iN n * (iT t * iP p)) =
-      ρN n * (ρT t * ρP p) := by
-  simp
-
 variable {ρN ρT ρP} in
 include hbij hsN hsT hsP hTN hPT hPN in
 /-- Under the hypotheses of `Function.Bijective.triangularLift` there is a unique homomorphism
