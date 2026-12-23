@@ -229,15 +229,28 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {n n' p : Type*} [Fi
   [IsProbabilityMeasure μ] [μ.IsAddHaarMeasure]
   {θ : W.spaceOfData (pairSigns s' s) →L[ℂ] ℂ} (hθ : IsLatticeInvariant (V.hom T).rationalVectors θ)
   {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7)
-  (P : CompleteSplitting V.gram p) {b : Matrix p p E} (hb : b.IsHermitian)
+  (P : CompleteSplitting V.gram p) {b : Matrix p p E}
   {L : Submodule E (n → E)} (hL : V.gram.IsLagrangian L)
   (ν : Measure ((n' × p → InfiniteAdeleRing E) × (n' × p → 𝔸ᶠ[E]))) [ν.IsAddHaarMeasure]
   {𝓕 : Set ((n' × p → InfiniteAdeleRing E) × (n' × p → 𝔸ᶠ[E]))}
 
-include hθ h₄ h₇ hb in
+include hL in
+omit [DecidableEq n'] in
+/-- If `l + k j⁻¹ b` spans a Lagrangian, then `b` is hermitian. -/
+private theorem isHermitian_of_range_l_add_k_mul_eq
+    (hLb : LinearMap.range (P.l + P.k * (W.j⁻¹ • b)).mulVecLin = L) : b.IsHermitian := by
+  let : Invertible (2 : E) := invertibleOfNonzero two_ne_zero
+  obtain ⟨X, hX, hXL⟩ := (P.exists_range_l_add_k_mul_eq_iff hL).2
+    (hLb ▸ P.disjoint_range_l_add_k_mul_lagrangian _)
+  obtain rfl := P.range_l_add_k_mul_inj.1 (hXL.trans hLb.symm)
+  rw [conjTranspose_smul, star_inv₀, W.star_j, inv_neg, neg_smul, neg_inj] at hX
+  rw [IsHermitian]
+  exact smul_right_injective _ (inv_ne_zero W.j_ne_zero) hX
+
+include hθ h₄ h₇ in
 /-- **The zero term along the graph of a hermitian matrix.** Let `P` be a complete splitting of
-`V` along `p`, `b` a hermitian `p × p` matrix and `j` the purely imaginary unit of the Weil data.
-The zero term along the Lagrangian `L` spanned by `l + k j⁻¹ b` satisfies
+`V` along `p`, `j` the purely imaginary unit of the Weil data and `b` a `p × p` matrix such that
+`l + k j⁻¹ b` spans a Lagrangian `L` (then `b` is hermitian). The zero term along `L` satisfies
 `ν(𝓕) · ev_L(f) = ∫ ψ(½ tr(b x* ε′ x)) · f[x] dν(x)`, where `f[x]` is the value at `x` in the
 Schrödinger model of `P` (`Matrix.CompleteSplitting.mixedValue`), the integral runs over adelic
 `n′ × p` matrices `x`, read as vectors of `𝔸^{n′ × p}`, `ν` is a Haar measure on `𝔸^{n′ × p}` and
@@ -254,6 +267,7 @@ theorem measureReal_smul_zeroTerm_eq_integral_of_range_l_add_k_mul_eq
     ν.real 𝓕 • hL.zeroTerm T W θ f =
       ∫ x, unipotentSlicePhase s' b ((adelicUncurry E n' p).symm x) •
         P.mixedValue T W μ θ ((adelicUncurry E n' p).symm x) f ∂ν := by
+  have hb := isHermitian_of_range_l_add_k_mul_eq W P hL hLb
   set j : Eˣ := Units.mk0 W.j W.j_ne_zero
   have hj : star (j : E) = -j := W.star_j
   set D := P.copy rfl gram_standard
