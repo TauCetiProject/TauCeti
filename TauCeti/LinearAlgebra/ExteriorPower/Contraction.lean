@@ -32,8 +32,6 @@ open Module
 
 namespace exteriorPower
 
-
-
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
   [Module.Free R M] [Module.Finite R M]
 
@@ -133,6 +131,49 @@ theorem wedgePairing_contractTwoEquiv (hkl : 1 + 1 = finrank R M)
       ((oneEquiv R M).symm (contractTwoEquiv hkl vol f)) = f v := by
   simpa only [contractTwoEquiv_symm_apply] using
     congrArg (fun g : Dual R M ↦ g v) ((contractTwoEquiv hkl vol).symm_apply_apply f)
+
+section Naturality
+
+variable {N : Type*} [AddCommGroup N] [Module R N] [Module.Free R N] [Module.Finite R N]
+
+/-- Inverse volume contraction is natural for linear equivalences that preserve the volume.
+The hypothesis compares the volumes inside the exterior algebras, because the top degrees
+`finrank R M` and `finrank R N` are equal only propositionally. -/
+theorem dualMap_contractTwoEquiv_symm (g : M ≃ₗ[R] N) (hM : 1 + 1 = finrank R M)
+    (hN : 1 + 1 = finrank R N) (volM : ⋀[R]^(finrank R M) M ≃ₗ[R] R)
+    (volN : ⋀[R]^(finrank R N) N ≃ₗ[R] R)
+    (hvol : ∀ (x : ⋀[R]^(finrank R M) M) (y : ⋀[R]^(finrank R N) N),
+      (y : ExteriorAlgebra R N) = ExteriorAlgebra.map (g : M →ₗ[R] N) x → volN y = volM x)
+    (x : M) :
+    g.dualMap ((contractTwoEquiv hN volN).symm (g x)) = (contractTwoEquiv hM volM).symm x := by
+  have hone (w : M) : (((oneEquiv R N).symm (g w) : ⋀[R]^1 N) : ExteriorAlgebra R N) =
+      ExteriorAlgebra.map (g : M →ₗ[R] N) ((oneEquiv R M).symm w : ⋀[R]^1 M) := by
+    simp [oneEquiv_symm_apply, ExteriorAlgebra.ιMulti_apply]
+  ext v
+  let z := wedge R M 1 1 ((oneEquiv R M).symm v) ((oneEquiv R M).symm x)
+  rw [LinearEquiv.dualMap_apply, contractTwoEquiv_symm_apply, contractTwoEquiv_symm_apply,
+    wedgePairing_apply_eq_of_coe_mul_eq volM hM _ _
+      (LinearEquiv.ofEq _ _ (congrArg (fun n ↦ ⋀[R]^n M) hM) z) (by simp [z]),
+    wedgePairing_apply_eq_of_coe_mul_eq volN hN _ _
+      (LinearEquiv.ofEq _ _ (congrArg (fun n ↦ ⋀[R]^n N) hN) (map 2 (g : M →ₗ[R] N) z))
+      (by simp [z, coe_map, hone])]
+  exact hvol _ _ (by simp [coe_map])
+
+/-- Volume contraction is natural for linear equivalences that preserve the volume: contracting
+after pulling a covector back along `g` agrees with contracting first and then applying `g`. -/
+theorem map_contractTwoEquiv_dualMap (g : M ≃ₗ[R] N) (hM : 1 + 1 = finrank R M)
+    (hN : 1 + 1 = finrank R N) (volM : ⋀[R]^(finrank R M) M ≃ₗ[R] R)
+    (volN : ⋀[R]^(finrank R N) N ≃ₗ[R] R)
+    (hvol : ∀ (x : ⋀[R]^(finrank R M) M) (y : ⋀[R]^(finrank R N) N),
+      (y : ExteriorAlgebra R N) = ExteriorAlgebra.map (g : M →ₗ[R] N) x → volN y = volM x)
+    (f : Dual R N) :
+    g (contractTwoEquiv hM volM (g.dualMap f)) = contractTwoEquiv hN volN f := by
+  apply (contractTwoEquiv hN volN).symm.injective
+  apply g.dualMap.injective
+  rw [dualMap_contractTwoEquiv_symm g hM hN volM volN hvol, LinearEquiv.symm_apply_apply,
+    LinearEquiv.symm_apply_apply]
+
+end Naturality
 
 /-- Multiplying the volume element multiplies contraction by the same scalar. -/
 theorem contractTwoEquiv_apply_of_volume_eq_smul (hkl : 1 + 1 = finrank R M)
