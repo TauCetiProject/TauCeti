@@ -9,7 +9,7 @@ public import Mathlib.FieldTheory.KrullTopology
 public import Mathlib.NumberTheory.Padics.Complex
 import Mathlib.FieldTheory.Galois.Profinite
 import TauCeti.Algebra.Algebra.Equiv
-import TauCeti.Algebra.GroupWithZero.Pow
+import TauCeti.Algebra.GroupWithZero.Basic
 import TauCeti.Data.Nat.GCD
 import TauCeti.GroupTheory.OrderOfElement.Cauchy
 import TauCeti.NumberTheory.Padics.AlgebraicClosure.RootsOfUnity
