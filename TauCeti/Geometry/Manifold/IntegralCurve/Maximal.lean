@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.IntegralCurve.Extension
+import TauCeti.Topology.Order.Interval.Basic
 import TauCeti.Geometry.Manifold.IntegralCurve.Interval
 
 /-!
@@ -140,6 +141,22 @@ theorem IsMIntegralCurveOn.subset_maximalIntegralCurveInterval
     (hγ : IsMIntegralCurveOn γ v (Ioo a b)) (h0 : (0 : ℝ) ∈ Ioo a b) (hx : γ 0 = x) :
     Ioo a b ⊆ maximalIntegralCurveInterval v x :=
   fun _ ht ↦ ⟨γ, a, b, hγ, hx, h0, ht⟩
+
+/-- Restart a solution at time `t`. If its domain contains a neighbourhood of the segment
+between `t` and `u`, the maximal interval through `γ t` contains the elapsed time `u - t`.
+This applies in either time direction and does not require uniqueness. -/
+theorem IsMIntegralCurveOn.sub_mem_maximalIntegralCurveInterval {s : Set ℝ} {u : ℝ}
+    (hγ : IsMIntegralCurveOn γ v s) (h : uIcc t u ⊆ interior s) :
+    u - t ∈ maximalIntegralCurveInterval v (γ t) := by
+  obtain ⟨a, b, hseg, hab⟩ := isOpen_interior.exists_Ioo_subset_of_uIcc_subset h
+  have ht := hseg left_mem_uIcc
+  have hu := hseg right_mem_uIcc
+  have hshift : IsMIntegralCurveOn (γ ∘ (· + t)) v (Ioo (a - t) (b - t)) := by
+    rw [← preimage_add_const_Ioo]
+    exact (hγ.mono (hab.trans interior_subset)).comp_add t
+  exact hshift.subset_maximalIntegralCurveInterval
+    ⟨sub_neg.mpr ht.1, sub_pos.mpr ht.2⟩ (by simp)
+    ⟨sub_lt_sub_right hu.1 _, sub_lt_sub_right hu.2 _⟩
 
 /-- A curve on an open forward ray containing zero supplies existence on that whole ray. -/
 theorem IsMIntegralCurveOn.Ioi_subset_maximalIntegralCurveInterval
