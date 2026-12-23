@@ -59,10 +59,10 @@ namespace Complex
 
 /-- On `(0, ∞)` the integrand of the `n`-th logarithmic moment, in the form used for a Gamma
 integral with a complex rate, here equal to `1`. -/
-private theorem log_pow_mul_exp_neg_mul_cpow_eq (n : ℕ) (z : ℂ) {t : ℝ} (ht : 0 < t) :
+private theorem log_pow_mul_exp_neg_mul_cpow_eq (n : ℕ) (z : ℂ) {t : ℝ} (ht : 0 ≤ t) :
     (Real.log t : ℂ) ^ n * Real.exp (-t) * (t : ℂ) ^ (z - 1) =
       (t : ℂ) ^ (z - 1) * log t ^ n * exp (-((1 : ℂ) * t)) := by
-  rw [ofReal_log ht.le, ofReal_exp, ofReal_neg, one_mul]
+  rw [ofReal_log ht, ofReal_exp, ofReal_neg, one_mul]
   ring
 
 /-- For `Re z > 0` the logarithmic moment `∫₀^∞ (log t)ⁿ e^{-t} t^{z-1} dt` converges
@@ -72,7 +72,7 @@ theorem integrableOn_log_pow_mul_exp_neg_mul_cpow (n : ℕ) {z : ℂ} (hz : 0 < 
       (Ioi 0) :=
   (integrableOn_cpow_mul_log_pow_mul_exp_neg_mul_Ioi (s := z - 1) (w := 1)
     (by rw [sub_re, one_re]; linarith) (by simp) n).congr_fun
-      (fun _ ht => (log_pow_mul_exp_neg_mul_cpow_eq n z ht).symm) measurableSet_Ioi
+      (fun _ ht => (log_pow_mul_exp_neg_mul_cpow_eq n z (le_of_lt ht)).symm) measurableSet_Ioi
 
 /-- For `Re z > 0` the derivative in `z` of the logarithmic moment
 `∫₀^∞ (log t)ⁿ e^{-t} t^{z-1} dt` is `∫₀^∞ (log t)ⁿ⁺¹ e^{-t} t^{z-1} dt`. -/
@@ -85,8 +85,8 @@ theorem hasDerivAt_integral_log_pow_mul_exp_neg_mul_cpow (n : ℕ) {z : ℂ} (hz
     refine .trans (.of_bound 1 ?_) (isLittleO_abs_log_rpow_rpow_nhdsGT_zero (n : ℝ)
       (neg_neg_of_pos (half_pos hz))).isBigO
     filter_upwards [self_mem_nhdsWithin] with t (ht : 0 < t)
-    rw [norm_mul, norm_pow, norm_real, norm_exp, Real.rpow_natCast, norm_pow, Real.norm_eq_abs,
-      Real.norm_eq_abs, abs_abs, one_mul, one_mul]
+    simp only [norm_mul, norm_pow, norm_real, norm_exp, Real.rpow_natCast, Real.norm_eq_abs,
+      abs_abs, one_mul]
     exact mul_le_of_le_one_right (by positivity) (Real.exp_le_one_iff.2 (by simpa using ht.le))
   have h := (mellin_hasDerivAt_of_isBigO_rpow (s := z)
     (ContinuousOn.locallyIntegrableOn (by fun_prop (disch := exact fun t ht => ne_of_gt ht))
@@ -182,10 +182,13 @@ private theorem integrable_segment_cpow_mul_exp_neg {c z : ℂ} (hc : 0 < c.re) 
     · rw [add_comm (t ^ (c.re - 1))]
       exact Real.rpow_le_rpow_add_rpow_of_mem_Icc ht ⟨by nlinarith [hs.2], by nlinarith [hs.1]⟩
   simp only [Function.uncurry_apply_pair]
-  rw [norm_mul, norm_mul, norm_cpow_eq_rpow_re_of_pos ht, norm_real,
-    Real.norm_of_nonneg (Real.exp_pos _).le, ← mul_add, mul_comm _ ‖z - c‖, mul_assoc,
-    mul_comm (Real.exp _)]
-  gcongr
+  simp only [norm_mul, norm_cpow_eq_rpow_re_of_pos ht, norm_real,
+    Real.norm_of_nonneg (Real.exp_pos (-t)).le]
+  calc t ^ (c + s * (z - c) - 1).re * ‖z - c‖ * Real.exp (-t)
+      = ‖z - c‖ * (Real.exp (-t) * t ^ (c + s * (z - c) - 1).re) := by ring
+    _ ≤ _ := by
+      rw [← mul_add]
+      gcongr
 
 /-- **The integral of the Gamma function along a segment** (DLMF 5.9.20): for `c` and `z` in the
 right half-plane, `∫_c^z Γ(w) dw = ∫₀^∞ (t^{z-1} - t^{c-1}) / log t · e^{-t} dt`, where the path on
