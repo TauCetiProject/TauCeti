@@ -171,8 +171,8 @@ theorem exists_equiv_skeleton :
 local notation "O" => 𝟙_ (InvertibleSheaf X)
 local notation "T" => MonoidHom.ker (powMonoidHom (α := LineBundleClass X) n)
 
-/-- For the tensor unit the classification is by a Picard torsion class and a unit
-modulo powers. The unit rescales the chosen trivialization over that class. -/
+/-- For the tensor unit the classification is by a Picard class whose `n`-th power is trivial and
+a unit modulo `n`-th powers. The unit rescales the chosen trivialization over that class. -/
 theorem exists_equiv_skeleton_tensorUnit :
     ∃ (r : T → Root O n) (e : (T × Units.ModPow Γ(X, ⊤) n) ≃ Skeleton (Root O n)),
       (∀ x, LineBundleClass.mk (r x).lineBundle = x.val) ∧
