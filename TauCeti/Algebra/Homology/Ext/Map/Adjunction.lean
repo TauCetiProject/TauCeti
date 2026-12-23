@@ -21,6 +21,14 @@ whole category.
 This criterion applies, for example, to extension of scalars along a flat ring map
 which leaves a particular coefficient module unchanged.
 
+The file also computes the adjunction bijection `CategoryTheory.Adjunction.extEquiv` on the image
+of an `Ext` class under `F`: for `e : Ext X Y n`, the class `F e : Ext (F X) (F Y) n` corresponds
+to `e` followed by the unit `Y ⟶ G (F Y)` (`CategoryTheory.Adjunction.extEquiv_mapExactFunctor`),
+as in degree zero, where a morphism `F f` corresponds to `f ≫ η_Y`. For extension and restriction
+of scalars along a flat ring map `R → S`, this says that the class in `Ext_S(S ⊗ X, S ⊗ Y)`
+obtained by tensoring with `S` corresponds to the class `Ext_R(X, Y) → Ext_R(X, S ⊗ Y)` obtained
+by composing with `y ↦ 1 ⊗ y`.
+
 The proof uses Mathlib's `CategoryTheory.Adjunction.extEquiv`, together with transport
 of Ext along the unit isomorphism.
 -/
@@ -68,5 +76,15 @@ theorem mapExt_bijective_of_isIso_unit_app (adj : F ⊣ G) (X Y : C) (n : ℕ)
     funext α
     simp [e]
   exact he ▸ e.bijective
+
+/-- The adjunction bijection `Ext (F X) (F Y) n ≃ Ext X (G (F Y)) n` sends the image `F e` of a
+class `e : Ext X Y n` to `e` followed by the unit `Y ⟶ G (F Y)`. -/
+theorem extEquiv_mapExactFunctor [G.Additive] [PreservesFiniteLimits G] (adj : F ⊣ G) {X Y : C}
+    {n : ℕ} (e : Ext X Y n) :
+    adj.extEquiv (e.mapExactFunctor F) = e.comp (Ext.mk₀ (adj.unit.app Y)) (add_zero n) := by
+  rw [extEquiv_apply, ← Ext.comp_mapExactFunctor]
+  have h := e.mapExactFunctor_comp_mk₀_natTransApp adj.unit
+  rw [Ext.id_mapExactFunctor] at h
+  exact h.symm
 
 end CategoryTheory.Adjunction

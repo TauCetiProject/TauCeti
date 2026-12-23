@@ -6,11 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
-public import Mathlib.RingTheory.TensorProduct.Quotient
 public import TauCeti.Algebra.Category.ModuleCat.Ext.ExtendScalars
+public import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Quotient
 public import TauCeti.Algebra.Homology.LocalCohomology.FlatTensor
 public import TauCeti.Algebra.Homology.LocalCohomology.RightDerived
-import TauCeti.Algebra.Homology.DerivedCategory.Ext.MapAdjunction
 
 /-!
 # Local cohomology and flat base change
@@ -30,7 +29,8 @@ local cohomology `H^i_J(M) = (localCohomology J i).obj M` is the colimit over `n
   `S`-modules `S ⊗[R] H^i_J(M)` and `H^i_{J S}(S ⊗[R] M)` are isomorphic
   (`localCohomology.baseChangeIso`). The isomorphism is induced on each term by the functor
   `S ⊗[R] -`: it sends `s ⊗ e`, for a class `e` of `Extⁱ_R(R ⧸ Jⁿ, M)`, to `s` times the class of
-  `S ⊗[R] e` in `Extⁱ_S(S ⧸ (J S)ⁿ, S ⊗[R] M)` (`localCohomology.baseChangeIso_hom_tmul`). It is
+  `S ⊗[R] e` in `Extⁱ_S(S ⧸ (J S)ⁿ, S ⊗[R] M)` (`localCohomology.baseChangeIso_hom_tmul`), and it
+  is natural in `M` (`localCohomology.baseChangeIso_hom_naturality`). It is
   the composite of the flat tensor isomorphism `S ⊗[R] H^i_J(M) ≅ H^i_J(S ⊗[R] M)` over `R`
   (`localCohomology.tensorIso`), which uses that `R` is Noetherian, with the restriction
   isomorphism above. Only `R` needs to be Noetherian; `S` is an arbitrary flat `R`-algebra.
@@ -57,29 +57,38 @@ namespace localCohomology
 variable {R S : Type u} [CommRing R] [CommRing S] [Algebra R S] (J : Ideal R)
 
 /-- Extension of scalars sends `R ⧸ Jⁿ` to `S ⧸ (J S)ⁿ`: the `S`-linear isomorphism
-`S ⊗[R] R ⧸ Jⁿ ≅ S ⧸ (J S)ⁿ`, `s ⊗ r ↦ r s`. -/
+`S ⊗[R] R ⧸ Jⁿ ≅ S ⧸ (J S)ⁿ`, `s ⊗ r ↦ r s`. It is `ModuleCat.extendScalarsQuotientIso` for the
+ideal `Jⁿ`, followed by `Jⁿ S = (J S)ⁿ`. -/
 def extendScalarsQuotientPowIso (n : ℕ) :
     (ModuleCat.extendScalars.{u, u, u} (algebraMap R S)).obj (ModuleCat.of R (R ⧸ J ^ n)) ≅
       ModuleCat.of S (S ⧸ J.map (algebraMap R S) ^ n) :=
-  ModuleCat.extendScalarsAlgebraMapIso _ ≪≫
-    ((Algebra.TensorProduct.quotIdealMapEquivTensorQuot S (J ^ n)).symm.toLinearEquiv ≪≫ₗ
-      Submodule.quotEquivOfEq _ _ (Ideal.map_pow _ J n)).toModuleIso
+  ModuleCat.extendScalarsQuotientIso (J ^ n) ≪≫
+    (Submodule.quotEquivOfEq _ _ (Ideal.map_pow _ J n)).toModuleIso
 
 /-- `localCohomology.extendScalarsQuotientPowIso` sends `s ⊗ r` to the class of `r s`. -/
 @[simp]
 theorem extendScalarsQuotientPowIso_hom_tmul (n : ℕ) (s : S) (r : R) :
     (extendScalarsQuotientPowIso (S := S) J n).hom
         (s ⊗ₜ[R, algebraMap R S] Ideal.Quotient.mk (J ^ n) r) =
-      Ideal.Quotient.mk _ (algebraMap R S r * s) := by
-  have h := ModuleCat.extendScalarsAlgebraMapIso_hom_tmul (S := S)
-    (ModuleCat.of R (R ⧸ J ^ n)) s (Ideal.Quotient.mk (J ^ n) r)
-  refine (congrArg
-    ((Algebra.TensorProduct.quotIdealMapEquivTensorQuot S (J ^ n)).symm.toLinearEquiv ≪≫ₗ
-      Submodule.quotEquivOfEq _ _ (Ideal.map_pow _ J n)) h).trans ?_
-  rw [LinearEquiv.trans_apply, AlgEquiv.toLinearEquiv_apply,
-    Algebra.TensorProduct.quotIdealMapEquivTensorQuot_symm_tmul, Submodule.quotEquivOfEq_mk,
-    Algebra.smul_def]
-  rfl
+      Ideal.Quotient.mk _ (algebraMap R S r * s) :=
+  -- `Submodule.quotEquivOfEq` sends the class of an element to its class
+  (congrArg (Submodule.quotEquivOfEq _ _ (Ideal.map_pow _ J n))
+    (ModuleCat.extendScalarsQuotientIso_hom_tmul (J ^ n) s r)).trans
+      (Submodule.quotEquivOfEq_mk _ _ _ _)
+
+/-- The inverse of `localCohomology.extendScalarsQuotientPowIso` sends the class of `s` to
+`s ⊗ 1`. -/
+@[simp]
+theorem extendScalarsQuotientPowIso_inv_mk (n : ℕ) (s : S) :
+    (extendScalarsQuotientPowIso J n).inv (Ideal.Quotient.mk (J.map (algebraMap R S) ^ n) s) =
+      s ⊗ₜ[R, algebraMap R S] (1 : R ⧸ J ^ n) := by
+  -- the inverse of `Submodule.quotEquivOfEq` sends the class of `s` to its class
+  have h : (Submodule.quotEquivOfEq _ _ (Ideal.map_pow (algebraMap R S) J n)).symm
+      (Ideal.Quotient.mk (J.map (algebraMap R S) ^ n) s) =
+        Ideal.Quotient.mk ((J ^ n).map (algebraMap R S)) s :=
+    (LinearEquiv.symm_apply_eq _).2 (Submodule.quotEquivOfEq_mk _ _ _ s).symm
+  exact (congrArg (ModuleCat.extendScalarsQuotientIso (S := S) (J ^ n)).inv h).trans
+    (ModuleCat.extendScalarsQuotientIso_inv_mk (J ^ n) s)
 
 /-- Extension of scalars sends the diagram of the `R ⧸ Jⁿ` to the diagram of the `S ⧸ (J S)ⁿ`
 (`localCohomology.extendScalarsQuotientPowIso`). -/
@@ -95,6 +104,22 @@ def extendScalarsRingModIdealsIso :
     exact (extendScalarsQuotientPowIso_hom_tmul J t'.unop 1 r).trans
       (congrArg ((ringModIdeals (idealPowersDiagram (J.map (algebraMap R S)))).map w)
         (extendScalarsQuotientPowIso_hom_tmul J t.unop 1 r)).symm
+
+/-- The component of `localCohomology.extendScalarsRingModIdealsIso` at index `n` is
+`localCohomology.extendScalarsQuotientPowIso`. -/
+@[simp]
+theorem extendScalarsRingModIdealsIso_hom_app (t : ℕᵒᵖ) :
+    (extendScalarsRingModIdealsIso (S := S) J).hom.app t =
+      (extendScalarsQuotientPowIso J t.unop).hom :=
+  (rfl)
+
+/-- The component of the inverse of `localCohomology.extendScalarsRingModIdealsIso` at index `n` is
+the inverse of `localCohomology.extendScalarsQuotientPowIso`. -/
+@[simp]
+theorem extendScalarsRingModIdealsIso_inv_app (t : ℕᵒᵖ) :
+    (extendScalarsRingModIdealsIso (S := S) J).inv.app t =
+      (extendScalarsQuotientPowIso J t.unop).inv :=
+  (rfl)
 
 variable [Module.Flat R S] (i : ℕ)
 
@@ -177,10 +202,8 @@ theorem restrictScalars_map_ι_restrictScalarsIso_hom_app (t : ℕᵒᵖᵒᵖ) 
 class of its image in `Extⁱ_R(R ⧸ Jⁿ, P)`. -/
 theorem restrictScalarsIso_hom_app_ι_app_apply (t : ℕᵒᵖᵒᵖ) (P : ModuleCat.{u} S)
     (x : ((diagram (idealPowersDiagram (J.map (algebraMap R S))) i).obj t).obj P) :
-    (restrictScalarsIso J i).hom.app P
-        ((colimit.ι (diagram (idealPowersDiagram (J.map (algebraMap R S))) i) t).app P x) =
-      (colimit.ι (diagram (idealPowersDiagram J) i) t).app _
-        (((restrictScalarsDiagramIso J i).hom.app t).app P x) :=
+    (restrictScalarsIso J i).hom.app P (ιApp (J.map (algebraMap R S)) i t P x) =
+      ιApp J i t _ (((restrictScalarsDiagramIso J i).hom.app t).app P x) :=
   ConcreteCategory.congr_hom (restrictScalars_map_ι_restrictScalarsIso_hom_app J i t P) x
 
 /-- The inverse of `localCohomology.restrictScalarsIso` sends the class of
@@ -188,35 +211,15 @@ theorem restrictScalarsIso_hom_app_ι_app_apply (t : ℕᵒᵖᵒᵖ) (P : Modul
 theorem restrictScalarsIso_inv_app_ι_app_apply (t : ℕᵒᵖᵒᵖ) (P : ModuleCat.{u} S)
     (z : ((diagram (idealPowersDiagram J) i).obj t).obj
       ((ModuleCat.restrictScalars (algebraMap R S)).obj P)) :
-    (restrictScalarsIso J i).inv.app P ((colimit.ι (diagram (idealPowersDiagram J) i) t).app _ z) =
-      (colimit.ι (diagram (idealPowersDiagram (J.map (algebraMap R S))) i) t).app P
+    (restrictScalarsIso J i).inv.app P (ιApp J i t _ z) =
+      ιApp (J.map (algebraMap R S)) i t P
         (((restrictScalarsDiagramIso J i).inv.app t).app P z) := by
   apply (ConcreteCategory.bijective_of_isIso ((restrictScalarsIso J i).hom.app P)).1
-  -- Both sides are compared after unfolding `localCohomology` to the colimit defining it, so the
-  -- equalities are chained by `trans` rather than rewritten.
-  exact (((restrictScalarsIso J i).app P).inv_hom_id_apply _).trans
-    ((congrArg ((colimit.ι (diagram (idealPowersDiagram J) i) t).app _)
-      ((((restrictScalarsDiagramIso J i).app t).app P).inv_hom_id_apply z)).symm.trans
-        (restrictScalarsIso_hom_app_ι_app_apply J i t P _).symm)
-
-/-- For `e : Extⁱ_R(X, M)`, the adjunction bijection sends `S ⊗[R] e` (written with the target
-`S ⊗[R] M`) to `e` followed by `m ↦ 1 ⊗ m`. -/
-private theorem extEquiv_mapExactFunctor_comp_extendScalarsAlgebraMapIso (M : ModuleCat.{u} R)
-    {X : ModuleCat.{u} R} (e : Ext X M i) :
-    (ModuleCat.extendRestrictScalarsAdj (algebraMap R S)).extEquiv
-      ((e.mapExactFunctor (ModuleCat.extendScalars (algebraMap R S))).comp
-        (Ext.mk₀ (ModuleCat.extendScalarsAlgebraMapIso M).hom) (add_zero i)) =
-      (ModuleCat.tensorExt S X M i (1 ⊗ₜ e)).comp
-        (Ext.mk₀ (ModuleCat.restrictScalarsAlgebraMapIso (S := S) (S ⊗[R] M)).inv)
-        (add_zero i) := by
-  rw [Adjunction.extEquiv_naturality_right₀, Adjunction.extEquiv_mapExactFunctor,
-    ModuleCat.tensorExt_tmul, Ext.comp_assoc_of_third_deg_zero, Ext.mk₀_comp_mk₀,
-    Ext.comp_assoc_of_third_deg_zero, Ext.mk₀_comp_mk₀]
-  -- both maps `M ⟶ S ⊗[R] M` send `m` to `1 ⊗ m`
-  congr 2
-  ext m
-  exact (ModuleCat.extendScalarsAlgebraMapIso_hom_tmul M 1 m).trans
-    (ModuleCat.restrictScalarsAlgebraMapIso_inv_apply (S := S) (S ⊗[R] M) _).symm
+  -- both sides are the class of `z`, by the computation of `restrictScalarsIso` on the legs
+  refine Eq.trans ?_ (restrictScalarsIso_hom_app_ι_app_apply J i t P _).symm
+  simp only [Iso.inv_hom_id_app_apply]
+  exact congrArg (ιApp J i t _)
+    ((((restrictScalarsDiagramIso J i).app t).app P).inv_hom_id_apply z).symm
 
 variable [IsNoetherianRing R] (M : ModuleCat.{u} R)
 
@@ -272,57 +275,64 @@ def baseChangeIso : ModuleCat.of S (S ⊗[R] (localCohomology J i).obj M) ≅
       left_inv := (baseChangeIsoAux J i M).hom_inv_id_apply
       right_inv := (baseChangeIsoAux J i M).inv_hom_id_apply }
 
+/-- `localCohomology.baseChangeIso` is `localCohomology.baseChangeIsoAux` on elements. -/
+private theorem baseChangeIso_hom_apply (x : S ⊗[R] (localCohomology J i).obj M) :
+    (baseChangeIso J i M).hom x = (baseChangeIsoAux J i M).hom x :=
+  (rfl)
+
 /-- `baseChangeIso` sends `1 ⊗ e`, for a class `e` of `Extⁱ_R(R ⧸ Jⁿ, M)`, to the
 class of `S ⊗[R] e` in `Extⁱ_S(S ⧸ (J S)ⁿ, S ⊗[R] M)`, through
 `S ⊗[R] R ⧸ Jⁿ ≅ S ⧸ (J S)ⁿ` and `S ⊗[R] M`. -/
 private theorem baseChangeIso_hom_one_tmul (t : ℕᵒᵖᵒᵖ)
     (e : Ext ((ringModIdeals (idealPowersDiagram J)).obj t.unop) M i) :
-    (baseChangeIso J i M).hom
-        ((1 : S) ⊗ₜ ((colimit.ι (diagram (idealPowersDiagram J) i) t).app M e :
-          (localCohomology J i).obj M)) =
-      (colimit.ι (diagram (idealPowersDiagram (J.map (algebraMap R S))) i) t).app
-        (ModuleCat.of S (S ⊗[R] M))
+    (baseChangeIso J i M).hom ((1 : S) ⊗ₜ ιApp J i t M e) =
+      ιApp (J.map (algebraMap R S)) i t (ModuleCat.of S (S ⊗[R] M))
         ((Ext.mk₀ ((extendScalarsRingModIdealsIso J).inv.app t.unop)).comp
           ((e.mapExactFunctor (ModuleCat.extendScalars (algebraMap R S))).comp
             (Ext.mk₀ (ModuleCat.extendScalarsAlgebraMapIso M).hom) (add_zero i)) (zero_add i)) := by
   -- the three steps of `baseChangeIsoAux` on the term of index `t`
-  have h₁ : (tensorIso S J i M).hom
-      (1 ⊗ₜ (colimit.ι (diagram (idealPowersDiagram J) i) t).app M e) =
-        (colimit.ι (diagram (idealPowersDiagram J) i) t).app (ModuleCat.of R (S ⊗[R] M))
-          (ModuleCat.tensorExt S _ M i (1 ⊗ₜ e)) :=
-    ConcreteCategory.congr_hom (whiskerLeft_ι_tensorIso_hom S J i M t) (1 ⊗ₜ e)
-  have h₂ := ConcreteCategory.congr_hom
-    ((colimit.ι (diagram (idealPowersDiagram J) i) t).naturality
-      (ModuleCat.restrictScalarsAlgebraMapIso (S := S) (S ⊗[R] M)).inv)
-    (ModuleCat.tensorExt S _ M i (1 ⊗ₜ e))
-  have h₃ := restrictScalarsIso_inv_app_ι_app_apply J i t (ModuleCat.of S (S ⊗[R] M))
-    ((ModuleCat.tensorExt S _ M i (1 ⊗ₜ e)).comp
-        (Ext.mk₀ (ModuleCat.restrictScalarsAlgebraMapIso (S := S) (S ⊗[R] M)).inv) (add_zero i))
-  rw [restrictScalarsDiagramIso_inv_app_app_apply, (AddEquiv.symm_apply_eq _).2
-    (extEquiv_mapExactFunctor_comp_extendScalarsAlgebraMapIso (S := S) i M e).symm] at h₃
-  -- The terms are compared up to unfolding `localCohomology` to the colimit defining it, so the
-  -- equalities are chained by `trans` rather than rewritten.
-  exact (congrArg _ ((congrArg _ h₁).trans h₂.symm)).trans h₃
+  rw [baseChangeIso_hom_apply, baseChangeIsoAux, Iso.trans_hom, Iso.trans_hom,
+    ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, tensorIso_hom_tmul,
+    Functor.mapIso_hom, Iso.symm_hom, map_ιApp_apply, Iso.symm_hom, Iso.app_inv,
+    restrictScalarsIso_inv_app_ι_app_apply, restrictScalarsDiagramIso_inv_app_app_apply]
+  -- the adjunction bijection sends `S ⊗[R] e` to `e` followed by `m ↦ 1 ⊗ m`
+  exact congrArg (fun y ↦ ιApp _ i t _
+      ((Ext.mk₀ ((extendScalarsRingModIdealsIso J).inv.app t.unop)).comp y (zero_add i)))
+    ((AddEquiv.symm_apply_eq _).2 ((ModuleCat.extendScalarsExtLinearEquiv_apply _ _ _ _).symm.trans
+      (ModuleCat.extendScalarsExtLinearEquiv_mapExactFunctor_comp (S := S) e)).symm)
 
 /-- `localCohomology.baseChangeIso` sends `s ⊗ e`, for a class `e` of `Extⁱ_R(R ⧸ Jⁿ, M)`, to `s`
 times the class of `S ⊗[R] e` in `Extⁱ_S(S ⧸ (J S)ⁿ, S ⊗[R] M)`. -/
 theorem baseChangeIso_hom_tmul (s : S) (t : ℕᵒᵖᵒᵖ)
     (e : Ext ((ringModIdeals (idealPowersDiagram J)).obj t.unop) M i) :
-    (baseChangeIso J i M).hom
-        (s ⊗ₜ ((colimit.ι (diagram (idealPowersDiagram J) i) t).app M e :
-          (localCohomology J i).obj M)) =
-      s • (colimit.ι (diagram (idealPowersDiagram (J.map (algebraMap R S))) i) t).app
-        (ModuleCat.of S (S ⊗[R] M))
+    (baseChangeIso J i M).hom (s ⊗ₜ ιApp J i t M e) =
+      s • ιApp (J.map (algebraMap R S)) i t (ModuleCat.of S (S ⊗[R] M))
         ((Ext.mk₀ ((extendScalarsRingModIdealsIso J).inv.app t.unop)).comp
           ((e.mapExactFunctor (ModuleCat.extendScalars (algebraMap R S))).comp
             (Ext.mk₀ (ModuleCat.extendScalarsAlgebraMapIso M).hom) (add_zero i)) (zero_add i)) := by
-  have h : s ⊗ₜ[R] ((colimit.ι (diagram (idealPowersDiagram J) i) t).app M e :
-      (localCohomology J i).obj M) =
-        s • ((1 : S) ⊗ₜ (colimit.ι (diagram (idealPowersDiagram J) i) t).app M e) := by
+  have h : s ⊗ₜ[R] ιApp J i t M e = s • ((1 : S) ⊗ₜ ιApp J i t M e) := by
     rw [TensorProduct.smul_tmul', smul_eq_mul, mul_one]
-  -- `rw` cannot see through `localCohomology` to the colimit, so the steps are chained by `trans`.
-  exact (congrArg (baseChangeIso J i M).hom h).trans
-    ((((baseChangeIso J i M).hom.hom).map_smul s _).trans
-      (congrArg (s • ·) (baseChangeIso_hom_one_tmul J i M t e)))
+  rw [h, map_smul, baseChangeIso_hom_one_tmul]
+
+/-- `localCohomology.baseChangeIso` is natural in the module: for an `R`-linear map `f : M → M'`, it
+carries `S ⊗[R] H^i_J(f)` to `H^i_{J S}(S ⊗[R] f)`. -/
+@[reassoc]
+theorem baseChangeIso_hom_naturality {M' : ModuleCat.{u} R} (f : M ⟶ M') :
+    ModuleCat.ofHom (((localCohomology J i).map f).hom.baseChange S) ≫
+        (baseChangeIso J i M').hom =
+      (baseChangeIso J i M).hom ≫ (localCohomology (J.map (algebraMap R S)) i).map
+        (ModuleCat.ofHom (f.hom.baseChange S)) := by
+  refine ModuleCat.hom_ext (LinearMap.ext fun x ↦ ?_)
+  induction x using TensorProduct.inductionOn with
+  | add x y hx hy => rw [map_add, map_add, hx, hy]
+  | tmul s h => ?_
+  obtain ⟨t, e, rfl⟩ := exists_ι_app_eq J i M h
+  rw [ModuleCat.hom_comp, ModuleCat.hom_comp, LinearMap.comp_apply, LinearMap.comp_apply,
+    ModuleCat.hom_ofHom, LinearMap.baseChange_tmul, map_ιApp_apply, baseChangeIso_hom_tmul,
+    baseChangeIso_hom_tmul, map_smul, map_ιApp_apply]
+  -- On the term of index `t`, both sides are the class of `S ⊗[R] e` followed by `S ⊗[R] f`, as
+  -- extension of scalars of `f` is its base change (`extendScalarsAlgebraMapIso_hom_naturality`).
+  simp only [Ext.mapExactFunctor_comp, Ext.mapExactFunctor_mk₀, Ext.comp_assoc_of_third_deg_zero,
+    Ext.mk₀_comp_mk₀, ModuleCat.extendScalarsAlgebraMapIso_hom_naturality]
 
 end localCohomology
