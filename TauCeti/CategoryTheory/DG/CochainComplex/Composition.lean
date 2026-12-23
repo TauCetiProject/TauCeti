@@ -29,8 +29,7 @@ variable {F G K : CochainComplex C ℤ}
 
 /-- The postcomposition map of DG Hom complexes is the linear Hom postcomposition map
 for cochain complexes. -/
-theorem _root_.CochainComplex.dgHomComplexPostcomp_cochainHomLinearEquivDGCycles
-    (F : CochainComplex C ℤ) (f : G ⟶ K) :
+theorem dgHomComplexPostcomp_cochainHomLinearEquivDGCycles (f : G ⟶ K) (F : CochainComplex C ℤ) :
     dgHomComplexPostcomp F (cochainHomLinearEquivDGCycles R G K f) =
       linearHomComplexPostcomp R F f := by
   ext d : 1
@@ -66,7 +65,7 @@ theorem dgHomComplexPostcomp_eq_linearHomComplexPostcomp (F : DGFullSubcategory 
   rw [DGFullSubcategory.dgHomComplexPostcomp_eq F g
     (cochainHomLinearEquivDGCycles R G.obj K.obj f)
     (hg.trans (cochainHomLinearEquivDGCycles_apply_coe R f).symm),
-    CochainComplex.dgHomComplexPostcomp_cochainHomLinearEquivDGCycles]
+    TauCeti.dgHomComplexPostcomp_cochainHomLinearEquivDGCycles]
 
 /-- In a full DG subcategory of cochain complexes, precomposition of Hom complexes is
 precomposition of linear Hom complexes by the underlying cochain map. -/

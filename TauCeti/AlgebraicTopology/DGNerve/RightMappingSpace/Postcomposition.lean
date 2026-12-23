@@ -515,7 +515,7 @@ theorem append_map {m : ℕ} (g : dgCycles R (x.obj (Fin.last n)) Z)
 
 /-- The final edge of an appended simplex is the given closed morphism. -/
 @[simp]
-theorem append_map_lastEdge (g : dgCycles R (x.obj (Fin.last n)) Z) :
+theorem append_map_mkOfSucc_last (g : dgCycles R (x.obj (Fin.last n)) Z) :
     (x.append g).map (mkOfSucc (Fin.last n)).toOrderHom = edge g := by
   let α := (mkOfSucc (Fin.last n)).toOrderHom
   have ha : α 0 = (Fin.last n).castSucc := mkOfSucc_homToOrderHom_zero _
@@ -593,7 +593,7 @@ private theorem appendedSimplex_tgt (g : dgCycles R Y Z) {m : SimplexCategory}
   rw [hα]
   exact σ.append_map_δ_castSucc_last _
 
-private theorem appendedSimplex_lastEdge (g : dgCycles R Y Z) {m : SimplexCategory}
+private theorem appendedSimplex_mkOfSucc_last (g : dgCycles R Y Z) {m : SimplexCategory}
     (s : ((dgNerve R C).rightMappingSpace ((dgNerveEquiv R C).symm X)
       ((dgNerveEquiv R C).symm Y) : SSet).obj (op m)) :
     (dgNerve R C).map (joinVertex.map (joinVertexInr m)).op (appendedSimplex g s) =
@@ -604,7 +604,7 @@ private theorem appendedSimplex_lastEdge (g : dgCycles R Y Z) {m : SimplexCatego
   -- The last two vertices form the edge of the appended simplex.
   change (appendedSimplex g s : Simplex R C (m.len + 2)).map α.toOrderHom = _
   rw [show α = mkOfSucc (Fin.last (m.len + 1)) from joinVertex_map_joinVertexInr m]
-  exact (σ.append_map_lastEdge _).trans (Simplex.edge_dgCyclesCast _ _ g)
+  exact (σ.append_map_mkOfSucc_last _).trans (Simplex.edge_dgCyclesCast _ _ g)
 
 private theorem appendedSimplex_naturality (g : dgCycles R Y Z) {m m' : SimplexCategoryᵒᵖ}
     (f : m ⟶ m') (s : ((dgNerve R C).rightMappingSpace ((dgNerveEquiv R C).symm X)
@@ -642,7 +642,7 @@ private theorem triangleCone_inr (g : dgCycles R Y Z) {m : SimplexCategory}
     join.inr (stdSimplex.obj m) Δ[1] ≫ triangleCone g s = yonedaEquiv.symm (edgeMk R C g).edge := by
   rw [comp_triangleCone g s (join.inr_comp_stdSimplexIso_one_hom m)]
   exact (yonedaEquiv_symm_naturality_left (joinVertex.map (joinVertexInr m))
-    (appendedSimplex g s)).trans (congrArg yonedaEquiv.symm (appendedSimplex_lastEdge g s))
+    (appendedSimplex g s)).trans (congrArg yonedaEquiv.symm (appendedSimplex_mkOfSucc_last g s))
 
 @[reassoc]
 private theorem triangleCone_src (g : dgCycles R Y Z) {m : SimplexCategory}

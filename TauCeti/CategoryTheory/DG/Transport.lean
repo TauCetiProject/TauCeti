@@ -55,8 +55,16 @@ theorem dgDifferential_dgCast {X X' Y Y' : C} {d : ℤ} (hX : X = X') (hY : Y = 
   subst hX hY
   rfl
 
-/-- Transport along identity equalities is the identity. -/
+/-- Transport which only changes the degree is the degree transport `castDeg`, which is the
+simp normal form. -/
 @[simp]
+theorem dgCast_rfl_rfl {X Y : C} {d d' : ℤ} (hd : d = d') (f : DGHom R d X Y) :
+    dgCast rfl rfl hd f = castDeg R hd f := by
+  subst hd
+  exact (castDeg_self R rfl f).symm
+
+/-- Transport along identity equalities is the identity. This follows by `simp` from
+`dgCast_rfl_rfl` and `castDeg_self`. -/
 theorem dgCast_rfl {X Y : C} {d : ℤ} (f : DGHom R d X Y) : dgCast rfl rfl rfl f = f :=
   (rfl)
 
@@ -86,6 +94,20 @@ theorem dgCast_dgCast {X X' X'' Y Y' Y'' : C} {d d' d'' : ℤ} (hX : X = X')
       dgCast (hX.trans hX') (hY.trans hY') (hd.trans hd') f := by
   subst hX hY hd hX' hY' hd'
   rfl
+
+/-- A degree transport followed by a transport is a single transport. -/
+@[simp]
+theorem dgCast_castDeg {X X' Y Y' : C} {d d' d'' : ℤ} (hX : X = X') (hY : Y = Y')
+    (hd : d = d') (hd' : d' = d'') (f : DGHom R d X Y) :
+    dgCast hX hY hd' (castDeg R hd f) = dgCast hX hY (hd.trans hd') f := by
+  rw [← dgCast_rfl_rfl, dgCast_dgCast]
+
+/-- A transport followed by a degree transport is a single transport. -/
+@[simp]
+theorem castDeg_dgCast {X X' Y Y' : C} {d d' d'' : ℤ} (hX : X = X') (hY : Y = Y')
+    (hd : d = d') (hd' : d' = d'') (f : DGHom R d X Y) :
+    castDeg R hd' (dgCast hX hY hd f) = dgCast hX hY (hd.trans hd') f := by
+  rw [← dgCast_rfl_rfl, dgCast_dgCast]
 
 /-- Transport of homogeneous morphisms is injective. -/
 theorem dgCast_injective {X X' Y Y' : C} {d d' : ℤ} (hX : X = X') (hY : Y = Y')

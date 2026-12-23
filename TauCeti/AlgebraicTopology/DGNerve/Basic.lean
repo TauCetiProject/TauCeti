@@ -749,10 +749,7 @@ theorem map_coh_heq {α β : Fin (m + 1) →o Fin (n + 1)} {i j : Fin (m + 1)}
   · rw [x.mapCoh_eq_coh α h, x.mapCoh_eq_coh β (by rwa [← himg, ← hi, ← hj])]
     exact x.coh_heq hi hj himg
   · rw [x.mapCoh_eq_zero α h, x.mapCoh_eq_zero β (by rwa [← himg, ← hi, ← hj])]
-    have h0 : ∀ {a a' b b' : C}, a = a' → b = b' → (0 : DGHom R d a b) ≍ (0 : DGHom R d a' b') := by
-      rintro _ _ _ _ rfl rfl
-      rfl
-    exact h0 (congrArg x.obj hi) (congrArg x.obj hj)
+    exact dgHom_zero_heq_zero (congrArg x.obj hi) (congrArg x.obj hj)
 
 /-- The coherences of the pullback along a strictly monotone map are those of the images. -/
 theorem map_coh_of_strictMono (hα : StrictMono α) {i j : Fin (m + 1)} {S : Finset (Fin (m + 1))}
