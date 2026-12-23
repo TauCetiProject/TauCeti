@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Laurent
-public import TauCeti.Analysis.Complex.UpperHalfPlane.Cusp.Coordinate
-public import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
 
 /-!
 # Uniqueness of lower-supported eventual Laurent expansions
@@ -44,7 +42,7 @@ theorem laurentQExpansion_coeff_unique_of_eventually {f : ℍ → ℂ} {h : ℝ}
       congr(FormalMultilinearSeries.coeff
         $(hp.eq_formalMultilinearSeries
           (UpperHalfPlane.hasFPowerSeriesAt_cuspFunction hp.analyticAt)) m)
-  rw [ TauCeti.UpperHalfPlane.laurentQExpansion_eq_of_analyticAt_qParam_pow_mul
+  rw [laurentQExpansion_eq_of_analyticAt_qParam_pow_mul
     hh hp.analyticAt, HahnSeries.coeff_single_mul, one_mul, PowerSeries.coeff_coe]
   by_cases hn : n < -(k : ℤ)
   · rw [hc n hn, ite_eq_left (show n - -(k : ℤ) < 0 by omega)]

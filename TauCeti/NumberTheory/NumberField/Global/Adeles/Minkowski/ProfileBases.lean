@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.NumberField.Global.Adeles.Minkowski.Reduction
 import Mathlib.Algebra.Group.Pointwise.Set.Card
 import Mathlib.Topology.Algebra.Group.Matrix
 import TauCeti.LinearAlgebra.Matrix.LDU
+import TauCeti.NumberTheory.NumberField.Global.Adeles.DyadicCount
 import TauCeti.NumberTheory.NumberField.Global.Adeles.RationalMatrices
 
 /-!
@@ -40,13 +41,16 @@ rational points over an arithmetic quotient converge.
 * `Matrix.GeneralLinearGroup.finite_profileBases`: they are finite in number if `M` is compact.
 * `Matrix.GeneralLinearGroup.exists_isCompact_forall_two_pow_le_mul_encard_profileBases`: the lower
   bound for their number.
+* `Matrix.GeneralLinearGroup.exists_encard_setOf_inv_mul_map_mem_le`: at a point with a basis of
+  profile `x`, an upper bound for the number of rational matrices `ξ` with `y⁻¹ ξ` in a compact set.
 
 ## References
 
 * A. Borel, *Some finiteness properties of adele groups over number fields*, Publ. Math. IHÉS 16
   (1963), 5–30, §§4–5.
 * Adapted from `New.Core.profileBases` in `src/Lib/Adelic/Reduction/MinkowskiTheorems.lean` and
-  `New.Core.two_pow_sq_le_encard_profileBases` in `src/Lib/Adelic/Reduction/FiniteVolume.lean` of
+  `New.Core.two_pow_sq_le_encard_profileBases` and `New.Space.exists_encard_le_of_mem_profileBases`
+  in `src/Lib/Adelic/Reduction/FiniteVolume.lean` of
   https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0;
   descended from https://github.com/lsernau/grh-lean), stated there for CM fields; here `K` is any
   number field.
@@ -208,5 +212,55 @@ theorem exists_isCompact_forall_two_pow_le_mul_encard_profileBases {M : Set (GL 
         a * b * d⁻¹ * (d * c * d⁻¹) from fun a b c d ↦ by group]
       exact Set.mul_mem_mul (mem_profileBases.1 hY)
         (Set.mem_ofPred.2 ⟨Set.mem_matrix.2 hbox, by simp [GeneralLinearGroup.map_det, hdetA]⟩)
+
+/-- **Rational matrices near a point with a basis of given profile.** For compact sets
+`M ⊆ GL_n(𝔸)` and `Ω` of adelic `n × t` matrices there is a constant `C` with the following
+property: if `y` has a rational basis of profile `x` for `M`, then at most
+`C * 4 ^ (f * t * ∑ i, max (-x i) 0)` rational matrices `ξ` have `y⁻¹ ξ ∈ Ω`, where `f` is the
+number of infinite places. -/
+theorem exists_encard_setOf_inv_mul_map_mem_le {τ : Type*} [Fintype τ] {M : Set (GL ι 𝔸[K])}
+    (hM : IsCompact M) {Ω : Set (Matrix ι τ 𝔸[K])} (hΩ : IsCompact Ω) :
+    ∃ C : ℕ, ∀ (x : ι → ℤ) (y : GL ι 𝔸[K]),
+      (profileBases M x y).Nonempty →
+        {ξ : Matrix ι τ K | ((y⁻¹ : GL ι 𝔸[K]) : Matrix ι ι 𝔸[K]) *
+          ξ.map (algebraMap K 𝔸[K]) ∈ Ω}.encard ≤
+          (C * 4 ^ (Fintype.card (InfinitePlace K) *
+            (Fintype.card τ * ∑ i, (-x i).toNat)) : ℕ) := by
+  -- the row `i` of `Y⁻¹ ξ` is `2_∞ ^ (-x i)` times the row `i` of `A⁻¹ η`, for `A ∈ M`, `η ∈ Ω`
+  have hB : IsCompact ((fun (q : GL ι 𝔸[K] × Matrix ι τ 𝔸[K]) (p : ι × τ) ↦
+      (((q.1⁻¹ : GL ι 𝔸[K]) : Matrix ι ι 𝔸[K]) * q.2) p.1 p.2) '' (M ×ˢ Ω)) := by
+    refine (hM.prod hΩ).image (continuous_pi fun p ↦ Continuous.matrix_elem ?_ _ _)
+    exact (Units.continuous_coe_inv.comp continuous_fst).matrix_mul continuous_snd
+  obtain ⟨C, hC⟩ := exists_encard_setOf_twoInf_zpow_mul_mem_le_four_pow hB
+  refine ⟨C, fun x y ⟨Y, hY⟩ ↦ ?_⟩
+  refine (Set.encard_le_encard_of_injOn (f := fun (ξ : Matrix ι τ K) (p : ι × τ) ↦
+    (((Y⁻¹ : GL ι K) : Matrix ι ι K) * ξ) p.1 p.2) ?_ ?_).trans
+      ((hC fun p ↦ -x p.1).trans_eq ?_)
+  · intro ξ hξ
+    refine ⟨(_, _), ⟨mem_profileBases.1 hY, hξ⟩, funext fun p ↦ ?_⟩
+    have h : (((y⁻¹ * map (algebraMap K 𝔸[K]) Y *
+        (GeneralLinearGroup.diagonal fun i ↦ twoInf K ^ x i)⁻¹)⁻¹ : GL ι 𝔸[K]) :
+          Matrix ι ι 𝔸[K]) * (((y⁻¹ : GL ι 𝔸[K]) : Matrix ι ι 𝔸[K]) *
+            ξ.map (algebraMap K 𝔸[K])) =
+        diagonal (fun i ↦ ((twoInf K ^ x i : 𝔸[K]ˣ) : 𝔸[K])) *
+          (((Y⁻¹ : GL ι K) : Matrix ι ι K) * ξ).map (algebraMap K 𝔸[K]) := by
+      rw [← Matrix.mul_assoc, ← Units.val_mul, Matrix.map_mul, ← Matrix.mul_assoc]
+      congr 1
+      have : (y⁻¹ * map (algebraMap K 𝔸[K]) Y *
+          (GeneralLinearGroup.diagonal fun i ↦ twoInf K ^ x i)⁻¹)⁻¹ * y⁻¹ =
+          (GeneralLinearGroup.diagonal fun i ↦ twoInf K ^ x i) *
+            map (algebraMap K 𝔸[K]) Y⁻¹ := by
+        rw [map_inv]
+        group
+      exact congrArg Units.val this
+    have h' := congrArg (fun A : Matrix ι τ 𝔸[K] ↦ A p.1 p.2) h
+    simp only [diagonal_mul, map_apply] at h'
+    simpa only [neg_neg] using h'
+  · intro ξ _ ξ' _ h
+    have h' : ((Y⁻¹ : GL ι K) : Matrix ι ι K) * ξ = ((Y⁻¹ : GL ι K) : Matrix ι ι K) * ξ' :=
+      Matrix.ext fun i j ↦ congrFun h (i, j)
+    simpa only [← Matrix.mul_assoc, Units.mul_inv, Matrix.one_mul] using
+      congrArg (fun A ↦ (Y : Matrix ι ι K) * A) h'
+  · simp [Fintype.sum_prod_type, Finset.mul_sum]
 
 end Matrix.GeneralLinearGroup

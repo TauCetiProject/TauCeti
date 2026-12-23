@@ -8,8 +8,6 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 public import Mathlib.NumberTheory.ModularForms.CuspFormSubmodule
 public import Mathlib.NumberTheory.ModularForms.QExpansion
-public import TauCeti.Analysis.Complex.UpperHalfPlane.Cusp.Coordinate
-public import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
 public import TauCeti.Analysis.Analytic.TaylorSeries
 public import TauCeti.Analysis.Complex.Periodic.Basic
 import Mathlib.Analysis.Analytic.IsolatedZeros
@@ -235,6 +233,46 @@ theorem UpperHalfPlane.cuspFunction_eventuallyEq_nhds_of_continuousAt {ψ : ℂ 
   rw [Function.Periodic.cuspFunction_zero_eq_limUnder_nhds_ne]
   exact ((hψ.tendsto.mono_left nhdsWithin_le_nhds).congr' hf.symm).limUnder_eq
 
+open Function in
+/-- An eventual natural-power sum at `i∞` gives the cusp function’s power series at zero.
+
+This reconstruction adapts Mathlib's `hasFPowerSeriesOnBall_update` and
+`hasFPowerSeriesOnBall_cuspFunction` from `Mathlib/NumberTheory/ModularForms/QExpansion.lean`:
+it uses the same update at zero and continuity argument, but starts from eventual convergence at
+`atImInfty`.
+-/
+theorem UpperHalfPlane.hasFPowerSeriesAt_cuspFunction_of_eventually {c : ℕ → ℂ}
+    (hh : 0 < h)
+    (hf : ∀ᶠ τ : ℍ in atImInfty,
+      HasSum (fun m ↦ c m • Function.Periodic.qParam h τ ^ m) (f τ)) :
+    HasFPowerSeriesAt (cuspFunction h f) (.ofScalars ℂ c) 0 := by
+  let g := update (cuspFunction h f) 0 (c 0)
+  have hpunct : ∀ᶠ q : ℂ in 𝓝[≠] 0,
+      HasSum (fun m ↦ c m • q ^ m) (cuspFunction h f q) := by
+    filter_upwards [self_mem_nhdsWithin,
+      eventually_nhdsWithin_of_eventually_nhds (Metric.ball_mem_nhds 0 one_pos),
+      (tendsto_comap_im_ofComplex.comp (Function.Periodic.invQParam_tendsto hh)).eventually hf]
+      with q hq hqball hsum
+    have hqnorm : ‖q‖ < 1 := by simpa [Metric.mem_ball] using hqball
+    have hq0 : q ≠ 0 := Set.mem_compl_singleton_iff.mp hq
+    have hqim := Function.Periodic.im_invQParam_pos_of_norm_lt_one hh hqnorm hq0
+    rw [cuspFunction_of_ne_zero hq0]
+    simpa only [Function.comp_apply, ofComplex_apply_of_im_pos hqim,
+      Function.Periodic.qParam_right_inv hh.ne' hq0] using hsum
+  have hg : HasFPowerSeriesAt g (.ofScalars ℂ c) 0 := by
+    rw [hasFPowerSeriesAt_iff]
+    rw [eventually_nhdsWithin_iff] at hpunct
+    filter_upwards [hpunct] with q hq
+    by_cases hq0 : q = 0
+    · subst q
+      simpa +contextual [g, zero_pow_eq] using hasSum_ite_eq 0 (c 0)
+    · simpa [g, update_of_ne hq0, mul_comm] using hq hq0
+  have heq : g =ᶠ[𝓝[≠] 0] cuspFunction h f := by
+    filter_upwards [self_mem_nhdsWithin] with q hq
+    exact update_of_ne hq _ _
+  exact hg.congr
+    (cuspFunction_eventuallyEq_nhds_of_continuousAt heq.symm hg.continuousAt).symm
+
 /-- Pulling a function continuous at zero back along the local parameter recovers its germ
 as the cusp function. -/
 theorem UpperHalfPlane.cuspFunction_comp_qParam_eventuallyEq (hh : 0 < h) {ψ : ℂ → ℂ}
@@ -260,7 +298,7 @@ theorem UpperHalfPlane.qExpansion_order_eq_zero_of_cuspFunction_ne_zero
     simpa [← PowerSeries.coeff_zero_eq_constantCoeff, qExpansion_coeff, iteratedDeriv_zero]
       using hcoeff)
 
-open Filter _root_.Complex Topology in
+open Filter Complex Topology in
 /-- A modular form with nondiscrete strict periods is constant on the upper half-plane. -/
 theorem _root_.ModularFormClass.exists_const_of_not_discreteTopology_strictPeriods
     {Γ : Subgroup (GL (Fin 2) ℝ)} {k : ℤ} {F : Type*} [FunLike F ℍ ℂ]
@@ -566,7 +604,7 @@ theorem smul_qParam_pow_shift_eq {d : ℕ} {c : ℕ → ℂ}
 
 namespace UpperHalfPlane
 
-open _root_.Complex Filter Function Real
+open Complex Filter Function Real
 open scoped Topology
 
 /-- A positive-width cusp germ detects holomorphy on a neighbourhood in the upper half plane. -/
@@ -659,46 +697,6 @@ theorem hasDerivAt_cuspFunction_of_mem_slitPlane {h : ℝ} {F : ℍ → ℂ} {q 
 
 
 
-
-/-- This reconstruction adapts Mathlib's `hasFPowerSeriesOnBall_update` and
-`hasFPowerSeriesOnBall_cuspFunction` from `Mathlib/NumberTheory/ModularForms/QExpansion.lean`:
-it uses the same update at zero and continuity argument, but starts from eventual convergence at
-`atImInfty`.
--/
-theorem hasFPowerSeriesAt_cuspFunction_of_eventually {f : ℍ → ℂ} {c : ℕ → ℂ}
-    {h : ℝ} (hh : 0 < h)
-    (hf : ∀ᶠ τ : ℍ in atImInfty,
-      HasSum (fun m ↦ c m • Function.Periodic.qParam h τ ^ m) (f τ)) :
-    HasFPowerSeriesAt (cuspFunction h f) (.ofScalars ℂ c) 0 := by
-  let g := update (cuspFunction h f) 0 (c 0)
-  have hpunct : ∀ᶠ q : ℂ in 𝓝[≠] 0,
-      HasSum (fun m ↦ c m • q ^ m) (cuspFunction h f q) := by
-    filter_upwards [self_mem_nhdsWithin,
-      eventually_nhdsWithin_of_eventually_nhds (Metric.ball_mem_nhds 0 one_pos),
-      (tendsto_comap_im_ofComplex.comp (Function.Periodic.invQParam_tendsto hh)).eventually hf]
-      with q hq hqball hsum
-    have hqnorm : ‖q‖ < 1 := by simpa [Metric.mem_ball] using hqball
-    have hqim := Function.Periodic.im_invQParam_pos_of_norm_lt_one hh hqnorm (by simpa using hq)
-    have hcusp := Function.Periodic.cuspFunction_eq_of_ne_zero h (f ∘ ofComplex) hq
-    have hcusp' : cuspFunction h f q = f (ofComplex (Function.Periodic.invQParam h q)) := by
-      simpa [UpperHalfPlane.cuspFunction] using hcusp
-    rw [hcusp']
-    simpa [UpperHalfPlane.ofComplex_apply_of_im_pos hqim,
-      Function.Periodic.qParam_right_inv hh.ne' (by simpa using hq)] using hsum
-  have hg : HasFPowerSeriesAt g (.ofScalars ℂ c) 0 := by
-    rw [hasFPowerSeriesAt_iff]
-    rw [eventually_nhdsWithin_iff] at hpunct
-    filter_upwards [hpunct] with q hq
-    by_cases hq0 : q = 0
-    · subst q
-      simpa +contextual [g, zero_pow_eq] using hasSum_ite_eq 0 (c 0)
-    · simpa [g, update_of_ne hq0, mul_comm] using hq hq0
-  have heq : g =ᶠ[𝓝[≠] 0] cuspFunction h f := by
-    filter_upwards [self_mem_nhdsWithin] with q hq
-    exact update_of_ne hq _ _
-  exact hg.congr
-    (TauCeti.UpperHalfPlane.cuspFunction_eventuallyEq_nhds_of_continuousAt
-      heq.symm hg.continuousAt).symm
 
 
 end UpperHalfPlane
