@@ -40,8 +40,8 @@ column word of `s` in `y_ce` applied to that of `t` is Murphy's pairing `⟨x_{s
 `(c, e) = (s, t)`, and vanishes unless `s′ ⊴ c′` and `t′ ⊴ e′`. So these coefficients form a
 unitriangular matrix, and the operators of the `y_st` with `μ₁ ≤ d` are linearly independent
 (`Module.Basis.linearIndependent_of_sub_smul_mem_span_image_apply_lt`). Hence they form a basis of
-the image of the place action, whose rank over a nontrivial ring is `∑_{μ₁ ≤ d} (f^μ)²`, with
-`f^μ` the number of standard `μ`-tableaux.
+the image of the place action (`TauCeti.signedMurphyRangeBasis`), whose rank over a nontrivial
+ring is `∑_{μ₁ ≤ d} (f^μ)²`, with `f^μ` the number of standard `μ`-tableaux.
 
 ## Main results
 
@@ -55,6 +55,8 @@ the image of the place action, whose rank over a nontrivial ring is `∑_{μ₁ 
   `TauCeti.span_range_permTensorActionAlgHom_signedMurphyElement`: the operators of the signed
   Murphy elements with first row of length at most `d` form a basis of the image of the place
   action.
+* `TauCeti.signedMurphyRangeBasis`: that basis of the image of the place action, so the image is
+  a free module.
 * `TauCeti.finrank_range_permTensorActionAlgHom`: the rank of that image.
 
 ## References
@@ -238,7 +240,7 @@ variable (R d n) in
 /-- The image of the place action of `R[𝔖_n]` on `(R^d)^{⊗n}` is spanned by the operators of
 Murphy's signed elements whose common shape has first row of length at most `d`; by
 `TauCeti.linearIndependent_permTensorActionAlgHom_signedMurphyElement_rowLen_le` they form a
-basis of it. -/
+basis of it, `TauCeti.signedMurphyRangeBasis`. -/
 theorem span_range_permTensorActionAlgHom_signedMurphyElement :
     Submodule.span R (Set.range fun x : {x : Σ μ : n.Partition,
         StandardYoungTableau (ofPartition μ) × StandardYoungTableau (ofPartition μ) //
@@ -254,6 +256,32 @@ theorem span_range_permTensorActionAlgHom_signedMurphyElement :
     exact permTensorActionAlgHom_signedMurphyElement_eq_zero (by simpa using hx) _ _
 
 variable (R d n) in
+/-- **The signed Murphy basis of the place image.** Over every commutative ring `R`, the operators
+on `(R^d)^{⊗n}` of Murphy's signed elements `y_st` whose common shape has first row of length at
+most `d` form a basis of the image of the place action of `R[𝔖_n]`. -/
+noncomputable def signedMurphyRangeBasis :
+    Module.Basis {x : Σ μ : n.Partition, StandardYoungTableau (ofPartition μ) ×
+        StandardYoungTableau (ofPartition μ) // (ofPartition x.1).rowLen 0 ≤ d} R
+      (LinearMap.range (permTensorActionAlgHom R d n).toLinearMap) :=
+  (Module.Basis.span
+    (linearIndependent_permTensorActionAlgHom_signedMurphyElement_rowLen_le R d n)).map
+    (LinearEquiv.ofEq _ _ (span_range_permTensorActionAlgHom_signedMurphyElement R d n))
+
+/-- The vectors of the signed Murphy basis of the place image are the operators of Murphy's signed
+elements. -/
+@[simp]
+theorem signedMurphyRangeBasis_apply (x : {x : Σ μ : n.Partition,
+    StandardYoungTableau (ofPartition μ) × StandardYoungTableau (ofPartition μ) //
+      (ofPartition x.1).rowLen 0 ≤ d}) :
+    (signedMurphyRangeBasis R d n x : Module.End R (⨂[R] _ : Fin n, Fin d → R)) =
+      permTensorActionAlgHom R d n (signedMurphyElement R x.val.1 x.val.2.1 x.val.2.2) := by
+  simp [signedMurphyRangeBasis, Module.Basis.span_apply]
+
+/-- The image of the place action is a free module, with basis `TauCeti.signedMurphyRangeBasis`. -/
+instance : Module.Free R (LinearMap.range (permTensorActionAlgHom R d n).toLinearMap) :=
+  .of_basis (signedMurphyRangeBasis R d n)
+
+variable (R d n) in
 /-- **The rank of the place image.** Over a nontrivial commutative ring `R`, the image of the
 place action of `R[𝔖_n]` on `(R^d)^{⊗n}` has rank `∑ (f^μ)²`, the sum running over the partitions
 `μ` of `n` whose first row has length at most `d`, where `f^μ` is the number of standard
@@ -263,9 +291,7 @@ theorem finrank_range_permTensorActionAlgHom [Nontrivial R] :
       ∑ μ : n.Partition with (ofPartition μ).rowLen 0 ≤ d,
         Fintype.card (StandardYoungTableau (ofPartition μ)) ^ 2 := by
   classical
-  rw [← span_range_permTensorActionAlgHom_signedMurphyElement,
-    finrank_span_eq_card
-      (linearIndependent_permTensorActionAlgHom_signedMurphyElement_rowLen_le R d n),
+  rw [Module.finrank_eq_card_basis (signedMurphyRangeBasis R d n),
     Fintype.card_congr (Equiv.subtypeSigmaEquiv
       (fun μ : n.Partition => StandardYoungTableau (ofPartition μ) ×
         StandardYoungTableau (ofPartition μ)) fun μ => (ofPartition μ).rowLen 0 ≤ d),
