@@ -170,8 +170,7 @@ private theorem antipode_mem_annihilator (J : HopfIdeal R H) {a : H}
   have h := congrArg (HopfAlgebra.antipode R)
     (ha _ (mem_toIdeal.mpr (J.antipode_mem (mem_toIdeal.mp hx))))
   rwa [smul_eq_mul, HopfAlgebra.antipode_mul_antidistrib, map_zero,
-    show HopfAlgebra.antipode R (HopfAlgebra.antipode R x) = x from
-      AlgHom.apply_antipode_antipode (AlgHom.id R H) x, mul_comm] at h
+    TauCeti.HopfAlgebra.antipode_antipode, mul_comm] at h
 
 /-- If the annihilator of a Hopf ideal contains a function with value `1` at the identity, the Hopf
 ideal is idempotent: a closed subgroup that agrees with `G` near the identity is open. -/
@@ -239,7 +238,8 @@ theorem eq_bot_of_forall_toIdeal_le_pow_augmentationIdeal [Algebra.FiniteType k 
   · refine Submodule.mem_annihilator.mpr fun x hx ↦ ?_
     rw [sub_smul, one_smul, hr x (Submodule.mem_iInf _ |>.mpr fun n ↦ by simpa using hJ n hx),
       sub_self]
-  · have h : Coalgebra.counit (R := k) r = 0 := hrI
+  · have h : Coalgebra.counit (R := k) r = 0 := by
+      simpa using RingHom.mem_ker.mp hrI
     rw [map_sub, Bialgebra.counit_one, h, sub_zero]
 
 end TauCeti.HopfIdeal

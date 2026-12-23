@@ -125,19 +125,12 @@ example {A : Type*} [CommRing A] (f : GLChar.{u} →* Aˣ) :
       · simp [glCoord]; omega
     rw [MonoidHom.mem_ker, hx', map_zpow, map_div, h, div_self', one_zpow]
 
-/-- The determinant of `GL₂` restricts to the sum of the two coordinate characters. -/
-theorem diagonalTorusCoordinateMap_determinantGroupLike_GL2 :
+/-- The determinant of `GL₂` restricts to the product of the two coordinate characters. -/
+example :
     (GeneralLinear.diagonalTorusCoordinateMap (R := k) (N := 2)).hom
         (GeneralLinear.determinantGroupLike k 2 : GeneralLinear.coordinateHopfAlgebra k 2) =
       MonoidAlgebra.single (glCoord 0 * glCoord 1) 1 := by
-  have h (i j : Fin 2) : (GeneralLinear.genericMatrix k 2).map
-      (GeneralLinear.diagonalTorusCoordinateMap (R := k) (N := 2)).hom i j =
-        if i = j then MonoidAlgebra.single (glCoord i) 1 else 0 := by
-    rw [Matrix.map_apply, GeneralLinear.genericMatrix_apply]
-    exact GeneralLinear.diagonalTorusCoordinateMap_X i j
-  rw [← BialgHom.val_mapGroupLike, GeneralLinear.val_mapGroupLike_determinantGroupLike,
-    Matrix.det_fin_two, h, h, h, h]
-  simp [MonoidAlgebra.single_mul_single]
+  rw [GeneralLinear.diagonalTorusCoordinateMap_determinantGroupLike, Fin.prod_univ_two]
 
 /-- The square of the first coordinate character of `GL₂` agrees with the determinant modulo `Q`:
 the exponent is `2` and the character of `GL₂` is the determinant. -/
