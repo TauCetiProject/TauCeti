@@ -268,9 +268,10 @@ theorem posDef_fromBlocks_zero₁₂_zero₂₁_iff {m n R : Type*} [Ring R] [Pa
   · exact add_pos_of_pos_of_nonneg (hA'.2 hl)
       ((hD.posSemidef.submatrix ((↑) : p.2 → n)).dotProduct_mulVec_nonneg _)
 
-/-- Over a finite index type, conjugating `fromBlocks A B Bᴴ D` by the invertible block matrix
-`fromBlocks 1 (B * D⁻¹) 0 1` turns it into `fromBlocks (A - B * D⁻¹ * Bᴴ) 0 0 D`, so one of them is
-positive definite exactly when the other is. -/
+/-- Over a finite index type, for Hermitian invertible `D`, `fromBlocks A B Bᴴ D` is congruent to
+the block diagonal matrix `fromBlocks (A - B * D⁻¹ * Bᴴ) 0 0 D`: it equals
+`L * fromBlocks (A - B * D⁻¹ * Bᴴ) 0 0 D * Lᴴ` for the invertible `L = fromBlocks 1 (B * D⁻¹) 0 1`.
+So one of them is positive definite exactly when the other is. -/
 private theorem posDef_fromBlocks_iff_posDef_fromBlocks_schur {m n R : Type*} [Finite m]
     [Fintype n] [DecidableEq n] [CommRing R] [PartialOrder R] [StarRing R]
     (A : Matrix m m R) (B : Matrix m n R) {D : Matrix n n R} (hD : D.IsHermitian)
