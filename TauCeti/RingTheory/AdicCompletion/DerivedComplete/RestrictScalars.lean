@@ -72,7 +72,7 @@ def derivedExtendScalarsSingleLocalizationIso :
     (derivedExtendScalars.{u, w, w'} f).obj
         ((singleFunctor (ModuleCat.{u} A) 0).obj (.of A (Localization S))) ≅
       (singleFunctor (ModuleCat.{u} B) 0).obj (.of B (Localization T)) :=
-  derivedExtendScalarsSingleIso f _ ≪≫
+  derivedExtendScalarsSingleIso f _ 0 ≪≫
     (singleFunctor (ModuleCat.{u} B) 0).mapIso (ModuleCat.extendScalarsObjLocalizationIso f h)
 
 /-- `derivedExtendScalarsSingleLocalizationIso` is the comparison
@@ -80,7 +80,7 @@ def derivedExtendScalarsSingleLocalizationIso :
 `S⁻¹A`, followed by the isomorphism `B ⊗_A S⁻¹A ≅ T⁻¹B` in degree zero. -/
 theorem derivedExtendScalarsSingleLocalizationIso_hom :
     (derivedExtendScalarsSingleLocalizationIso.{w, w'} f h).hom =
-      (derivedExtendScalarsSingleIso f (.of A (Localization S))).hom ≫
+      (derivedExtendScalarsSingleIso f (.of A (Localization S)) 0).hom ≫
         (singleFunctor (ModuleCat.{u} B) 0).map
           (ModuleCat.extendScalarsObjLocalizationIso f h).hom := by
   simp [derivedExtendScalarsSingleLocalizationIso]

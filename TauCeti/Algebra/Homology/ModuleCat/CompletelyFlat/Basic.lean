@@ -225,12 +225,12 @@ variable {A : Type u} [CommRing A] {I : Ideal A}
 `I`-completely flat for every ideal `I`. -/
 theorem isCompletelyFlat_single (M : ModuleCat.{u} A) [Module.Flat A M] :
     IsCompletelyFlat I ((singleFunctor _ 0).obj M) :=
-  ⟨_, inferInstance, ⟨derivedExtendScalarsSingleIso _ M⟩⟩
+  ⟨_, inferInstance, ⟨derivedExtendScalarsSingleIso _ M 0⟩⟩
 
 /-- **Faithfully flat modules are completely faithfully flat.** A faithfully flat `A`-module
 placed in degree zero is `I`-completely faithfully flat for every ideal `I`. -/
 theorem isCompletelyFaithfullyFlat_single (M : ModuleCat.{u} A) [Module.FaithfullyFlat A M] :
     IsCompletelyFaithfullyFlat I ((singleFunctor _ 0).obj M) :=
-  ⟨_, inferInstance, ⟨derivedExtendScalarsSingleIso _ M⟩⟩
+  ⟨_, inferInstance, ⟨derivedExtendScalarsSingleIso _ M 0⟩⟩
 
 end ModuleCat

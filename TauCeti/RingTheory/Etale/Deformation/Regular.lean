@@ -220,7 +220,7 @@ def derivedReductionCompletionIso (hf : f ∈ B⁰) :
         (singleFunctor _ 0).obj (ModuleCat.of (B ⧸ Ideal.span {f}) D) :=
   haveI := isIso_derivedExtendScalarsCounit_app_single.{w, w'} hf
     (N := ModuleCat.of B L.completion) (L.isSMulRegular_completion hf)
-  derivedExtendScalarsSingleIso.{u, w, w'} _ _ ≪≫
+  derivedExtendScalarsSingleIso.{u, w, w'} _ _ 0 ≪≫
     (singleFunctor _ 0).mapIso L.extendScalarsCompletionIso
 
 /-- Under `derivedReductionCompletionIso`, the unit `Ê ⟶ Ê ⊗^L_B B/f` is the reduction map `Ê → D`,
