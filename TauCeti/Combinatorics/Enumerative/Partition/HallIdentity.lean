@@ -19,6 +19,7 @@ import TauCeti.Analysis.SpecialFunctions.QPochhammer
 import TauCeti.Combinatorics.Enumerative.Partition.AnalyticGenFun
 import TauCeti.Combinatorics.Enumerative.Partition.BoundedGenFun
 import TauCeti.Combinatorics.Enumerative.Partition.ColumnSquares
+import TauCeti.Data.Multiset.Filter
 import TauCeti.RingTheory.PowerSeries.EvalAt
 import TauCeti.RingTheory.Polynomial.GaussianBinomial.Vandermonde
 
@@ -152,12 +153,6 @@ section FirstColumn
 
 /-! ### Removing the first column -/
 
-private theorem filter_ne_zero_add_replicate (s : Multiset ℕ) :
-    s.filter (· ≠ 0) + Multiset.replicate (s.count 0) 0 = s := by
-  have h := Multiset.filter_add_not (· ≠ 0) s
-  rwa [Multiset.filter_congr (p := fun a ↦ ¬a ≠ 0) (q := (· = 0)) fun _ _ ↦ not_not,
-    Multiset.filter_eq'] at h
-
 /-- Adding a first column of `b` cells to a partition of `m` with at most `b` parts. -/
 private def raise {m : ℕ} (b : ℕ) (ν : m.Partition) (h : Multiset.card ν.parts ≤ b) :
     (m + b).Partition where
@@ -177,14 +172,15 @@ private def lower {m b : ℕ} (μ : (m + b).Partition) (h : Multiset.card μ.par
   parts_pos := fun hi ↦ Nat.pos_of_ne_zero (Multiset.mem_filter.1 hi).2
   parts_sum := by
     have h1 := congrArg Multiset.sum μ.map_add_one_map_sub_one_parts
-    have h2 := congrArg Multiset.sum (filter_ne_zero_add_replicate (μ.parts.map (· - 1)))
+    have h2 := congrArg Multiset.sum
+      (Multiset.filter_ne_add_replicate_count (μ.parts.map (· - 1)) 0)
     simp [Multiset.sum_map_add, μ.parts_sum, h] at h1 h2 ⊢
     omega
 
 private theorem card_lower_add_count {m b : ℕ} (μ : (m + b).Partition)
     (h : Multiset.card μ.parts = b) :
     Multiset.card (lower μ h).parts + (μ.parts.map (· - 1)).count 0 = b := by
-  have hc := congrArg Multiset.card (filter_ne_zero_add_replicate (μ.parts.map (· - 1)))
+  have hc := congrArg Multiset.card (Multiset.filter_ne_add_replicate_count (μ.parts.map (· - 1)) 0)
   rw [Multiset.card_add, Multiset.card_replicate, Multiset.card_map, h] at hc
   exact hc
 
@@ -196,7 +192,7 @@ private theorem raise_lower {m b : ℕ} (μ : (m + b).Partition) (h : Multiset.c
     (· + 1) = μ.parts
   rw [show b - Multiset.card (lower μ h).parts = (μ.parts.map (· - 1)).count 0 by omega]
   conv_rhs => rw [← μ.map_add_one_map_sub_one_parts]
-  rw [lower, filter_ne_zero_add_replicate]
+  rw [lower, Multiset.filter_ne_add_replicate_count]
 
 private theorem card_raise {m : ℕ} (b : ℕ) (ν : m.Partition) (h : Multiset.card ν.parts ≤ b) :
     Multiset.card (raise b ν h).parts = b := by
