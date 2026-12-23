@@ -198,6 +198,12 @@ private def rotheInterp (t : ℝ) : V :=
 
 variable {x a h}
 
+/-- The interpolant as a sum of functions: the constant `x 0` plus the primitive of
+`rotheDeriv`. -/
+private theorem rotheInterp_eq_const_add :
+    rotheInterp x a h = (fun _ ↦ x 0) + fun t ↦ ∫ s in a..t, rotheDeriv x a h s :=
+  rfl
+
 /-- On a cell, the difference quotient is constant. -/
 private theorem intervalIntegral_rotheDeriv_cell [CompleteSpace V] {k : ℕ} {s : ℝ}
     (hs : s ∈ Icc (a + k * h) (a + (k + 1) * h)) :
@@ -272,6 +278,7 @@ private theorem continuousOn_rotheInterp (b : ℝ) (N : ℕ) :
     ContinuousOn (rotheInterp x a ((b - a) / N)) (Icc a b) := by
   rcases le_or_gt b a with hab | hab
   · exact (subsingleton_Icc_of_ge hab).continuousOn _
+  rw [rotheInterp_eq_const_add]
   exact continuousOn_const.add (intervalIntegral.continuousOn_primitive_interval_of_integrableOn_Ioo
     ((memLp_rotheDeriv N 1).integrable le_rfl) (left_mem_Icc.2 hab.le))
 
@@ -284,10 +291,10 @@ private theorem memLp_rotheInterp (b : ℝ) (N : ℕ) :
 /-- **The weak derivative of the interpolant** on `(a, b)` is the difference quotient. -/
 private theorem hasWeakLineDerivOn_rotheInterp [CompleteSpace V] (b : ℝ) (N : ℕ) :
     HasWeakLineDerivOn volume ⟨Ioo a b, isOpen_Ioo⟩ (rotheInterp x a ((b - a) / N))
-      (rotheDeriv x a ((b - a) / N)) 1 :=
-  ((hasWeakLineDerivOn_const (x 0)).add (hasWeakLineDerivOn_intervalIntegral_left
-    ((memLp_rotheDeriv N 1).integrable le_rfl))).congr_ae_deriv
-    (EventuallyEq.of_eq (zero_add _))
+      (rotheDeriv x a ((b - a) / N)) 1 := by
+  rw [rotheInterp_eq_const_add]
+  exact ((hasWeakLineDerivOn_const (x 0)).add (hasWeakLineDerivOn_intervalIntegral_left
+    ((memLp_rotheDeriv N 1).integrable le_rfl))).congr_ae_deriv (.of_forall fun _ ↦ by simp)
 
 /-- `∫_{(a, b)} ‖ι (rotheDeriv t)‖² = ∑_{k < N} ‖ι (x (k + 1) - x k)‖² / h`. -/
 private theorem integral_norm_rotheDeriv_sq {b : ℝ} (hab : a < b) {N : ℕ} (hN : 0 < N) :

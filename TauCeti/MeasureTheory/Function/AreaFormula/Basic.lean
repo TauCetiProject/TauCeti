@@ -10,8 +10,8 @@ public import Mathlib.MeasureTheory.Function.Jacobian
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import Mathlib.MeasureTheory.Constructions.Polish.Basic
 import TauCeti.Analysis.InnerProductSpace.NormDet.Basic
-import TauCeti.Data.Set.Pairwise
 import TauCeti.MeasureTheory.Measure.Haar.Lipschitz
+import TauCeti.Order.Disjoint
 
 /-!
 # The area formula for injective maps with injective derivative
@@ -290,7 +290,9 @@ private theorem exists_partition_le_and_le (hs : MeasurableSet s)
       fun _ => (hδ k).1.ne'
   refine ⟨fun p => D p.1 ∩ t p.1 p.2, fun p => (MeasurableSet.disjointed hSm p.1).inter
     (ht_meas p.1 p.2), ?_, ?_, ?_⟩
-  · exact (disjoint_disjointed S).disjoint_inter_prod ht_disj
+  · exact (disjoint_disjointed S).disjoint_uncurry
+      (fun k _ _ h => (ht_disj k h).mono inter_subset_right inter_subset_right)
+      fun _ _ => inter_subset_left
   · refine Subset.antisymm (iUnion_subset fun p => inter_subset_left.trans
       ((hDS p.1).trans inter_subset_left)) fun x hx => ?_
     obtain ⟨k, hk⟩ := hcover _ (mem_image_of_mem _ hx)

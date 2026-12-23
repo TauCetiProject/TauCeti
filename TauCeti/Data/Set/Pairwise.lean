@@ -20,8 +20,6 @@ public import Mathlib.Data.Set.Pairwise.Basic
 * `Set.exists_pairwise_disjoint_of_forall_exists_diff`: if every set with a property `P` contains
   a piece with a property `Q` whose removal keeps `P`, removing pieces one at a time gives a
   sequence of pairwise disjoint sets with `Q`.
-* `Pairwise.disjoint_inter_prod`: refining pairwise disjoint sets by pairwise disjoint families
-  gives pairwise disjoint sets, indexed by pairs.
 * `Set.PairwiseDisjoint.bijOn`: choosing in each of a family of pairwise disjoint sets the only
   point of `A` it contains gives a bijection onto `A`, when the family covers `A`.
 -/
@@ -84,14 +82,3 @@ theorem Pairwise.injective_apply_of_disjoint_range {ι X Y : Type*} {γ : ι →
     Injective fun i ↦ γ i (x i) := fun i j hij ↦ by
   by_contra hne
   exact Set.disjoint_left.1 (h hne) (Set.mem_range_self (x i)) ⟨x j, hij.symm⟩
-
-/-- Refining pairwise disjoint sets `D k` by families `t k n` that are pairwise disjoint in `n`
-gives sets `D k ∩ t k n` that are pairwise disjoint in `(k, n)`. -/
-theorem Pairwise.disjoint_inter_prod {ι κ α : Type*} {D : ι → Set α} {t : ι → κ → Set α}
-    (hD : Pairwise (Disjoint on D)) (ht : ∀ k, Pairwise (Disjoint on t k)) :
-    Pairwise (Disjoint on fun p : ι × κ ↦ D p.1 ∩ t p.1 p.2) := by
-  rintro ⟨k, n⟩ ⟨k', n'⟩ hne
-  by_cases hk : k = k'
-  · subst hk
-    exact (ht k fun hn ↦ hne (Prod.ext rfl hn)).mono Set.inter_subset_right Set.inter_subset_right
-  · exact (hD hk).mono Set.inter_subset_left Set.inter_subset_left
