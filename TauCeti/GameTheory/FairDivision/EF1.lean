@@ -87,11 +87,11 @@ private theorem isEF1_update_insert [Fintype α] [Preorder R] {S : Finset α} {g
     (ha : IsEF1 (fun i B => u i (B ∩ S)) a) (hu : ∀ i, Monotone (u i)) (hg₀ : g₀ ∉ S)
     (hi₀ : ∀ j, u j (bundle a i₀ ∩ S) ≤ u j (bundle a j ∩ S)) :
     IsEF1 (fun i B => u i (B ∩ insert g₀ S)) (Function.update a g₀ i₀) := by
-  set a' := Function.update a g₀ i₀
+  set a' := Function.update a g₀ i₀ with ha'
   have hnotS (B : Finset α) : g₀ ∉ B ∩ S := fun h => hg₀ (Finset.mem_of_mem_inter_right h)
   have hins (k : ι) : bundle a' k ∩ insert g₀ S =
-      if i₀ = k then insert g₀ (bundle a k ∩ S) else bundle a k ∩ S := by
-    ext x; rw [bundle_update]; by_cases hx : x = g₀ <;> by_cases hk : i₀ = k <;> simp_all
+      if i₀ = k then insert g₀ (bundle a k ∩ S) else bundle a k ∩ S := by ext x
+    rw [ha', bundle_update]; by_cases hx : x = g₀ <;> by_cases hk : i₀ = k <;> simp [hx, hk, hg₀]
   have hmono (i : ι) : u i (bundle a i ∩ S) ≤ u i (bundle a' i ∩ insert g₀ S) := by
     rw [hins]; split_ifs <;> [exact hu i (Finset.subset_insert _ _); exact le_rfl]
   have herase (B : Finset α) : B.erase g₀ ∩ S = B ∩ S := (Finset.erase_inter _ _ _).trans
@@ -103,9 +103,10 @@ private theorem isEF1_update_insert [Fintype α] [Preorder R] {S : Finset α} {g
   · subst hj
     refine Or.inr ⟨g₀, by simp [a', bundle_update], ?_⟩
     have her : (bundle a' j).erase g₀ ∩ insert g₀ S = bundle a j ∩ S := by
-      ext x; by_cases hx : x = g₀ <;> simp_all [a', bundle_update]
+      ext x; by_cases hx : x = g₀ <;> simp [ha', bundle_update, hx, hg₀]
     dsimp only; rw [her]; exact (hi₀ i).trans (hmono i)
-  have hbj : bundle a' j = (bundle a j).erase g₀ := by rw [bundle_update, ite_eq_right (Ne.symm hj)]
+  have hbj : bundle a' j = (bundle a j).erase g₀ := by
+    rw [ha', bundle_update, ite_eq_right (Ne.symm hj)]
   have hjeq : bundle a' j ∩ insert g₀ S = bundle a j ∩ S := by
     rw [hbj, hSi _ (Finset.notMem_erase _ _), herase]
   rcases ha.transfer (k := j) (le_refl (u i (bundle a i ∩ S))) with h | ⟨g, hg, h⟩
@@ -133,8 +134,7 @@ theorem exists_isEF1_of_monotone [Nonempty ι] [Fintype α] [LinearOrder R]
     (u : ι → Finset α → R) (hu : ∀ i, Monotone (u i)) : ∃ a : α → ι, IsEF1 u a := by
   by_cases hfin : Finite ι
   · suffices ∀ S : Finset α, ∃ a : α → ι, IsEF1 (fun i B => u i (B ∩ S)) a by
-      obtain ⟨a, ha⟩ := this Finset.univ
-      simp only [Finset.inter_univ] at ha; exact ⟨a, ha⟩
+      obtain ⟨a, ha⟩ := this Finset.univ; simp only [Finset.inter_univ] at ha; exact ⟨a, ha⟩
     intro S
     induction S using Finset.induction_on with
     | empty => exact ⟨fun _ => Classical.arbitrary ι, fun _ _ => Or.inl (by simp)⟩
