@@ -36,7 +36,7 @@ shows that if `w₀, w₁ ∈ A₁` and `1 < p`, then `w₀ * w₁ ^ (1 - p) ∈
 `MeasureTheory.Measure.IsMuckenhouptA1.isMuckenhouptAp_mul_rpow_one_sub`), and specializing
 to `w₁ = 1` yields `A₁ ⊆ A_p` with `[w]_{A_p} ≤ [w]_{A₁}`.
 
-When open sets are measurable, both classes control the average of an arbitrary `g : X → ℝ≥0∞`
+Both classes control the average of an arbitrary `g : X → ℝ≥0∞`
 over a ball `B` by a weighted integral:
 `w(B) (⨍⁻_B g dμ)^p ≤ [w]_{A_p} ∫_B g^p w dμ`
 (`MeasureTheory.Measure.IsMuckenhouptAp.measure_mul_rpow_setLAverage_le`) and
