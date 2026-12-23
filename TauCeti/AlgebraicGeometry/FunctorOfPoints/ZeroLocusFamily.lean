@@ -8,6 +8,8 @@ module
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.BaseChange
 public import Mathlib.CategoryTheory.Subfunctor.Image
 
+import Mathlib.CategoryTheory.Limits.Types.Pullbacks
+
 /-!
 # Families of zero loci
 
@@ -21,8 +23,8 @@ zero loci, and the zero locus of the unit ideal has points only over the zero ri
 ## Main results
 
 * `CategoryTheory.Functor.IsZeroLocusFamily`: the definition.
-* `CategoryTheory.Functor.IsZeroLocusFamily.antitone`: larger ideals have smaller zero loci, and
-  `CategoryTheory.Functor.IsZeroLocusFamily.antitone_preimage` for their preimages.
+* `CategoryTheory.Functor.IsZeroLocusFamily.antitone`: larger ideals have smaller zero loci.
+* `CategoryTheory.Functor.IsZeroLocusFamily.preimage`: preimages of a zero-locus family form one.
 * `CategoryTheory.Functor.IsZeroLocusFamily.subsingleton_of_mem_span_of_mem_span_one_sub`: the zero
   loci of `(e)` and `(1 - e)` meet only over the zero ring.
 * `CategoryTheory.Functor.isZeroLocusFamily_zeroLocus`: the zero loci of a functor over `R`.
@@ -81,10 +83,20 @@ lemma antitone : Antitone U := by
   rw [← sup_eq_right.mpr hab] at hx
   exact (hU.mem_sup_iff.mp hx).left
 
-/-- Preimages of a zero-locus family form an antitone family. -/
-lemma antitone_preimage {Z : CommRingCat.{u} ⥤ Type (max w u)} (p : Z ⟶ Y) :
-    Antitone fun a ↦ (U a).preimage p :=
-  fun _ _ hab _ _ hx ↦ hU.antitone hab _ hx
+/-- The preimages of a zero-locus family under a map `p : Z ⟶ Y` form a zero-locus family in
+`Z`. -/
+lemma preimage {Z : CommRingCat.{u} ⥤ Type (max w u)} (p : Z ⟶ Y) :
+    IsZeroLocusFamily fun a ↦ (U a).preimage p where
+  relativelyRepresentable_ι a := by
+    -- `(U a).preimage p ⊆ Z` is the base change of `U a ⊆ Y` along `p`
+    exact MorphismProperty.of_isPullback (P := uliftCoyoneda.{w}.relativelyRepresentable)
+      (IsPullback.of_forall_isPullback_app fun B ↦ (Limits.Types.isPullback_iff _ _ _ _).2
+        ⟨NatTrans.congr_app ((U a).fromPreimage_ι p) B, fun _ _ h ↦ Subtype.ext h.2,
+          fun y z h ↦ ⟨⟨z, show p.app B z ∈ (U a).obj B from h ▸ y.property⟩,
+          Subtype.ext h.symm, rfl⟩⟩)
+      (hU.relativelyRepresentable_ι a)
+  mem_sSup_iff := hU.mem_sSup_iff
+  subsingleton_of_mem_top hx := hU.subsingleton_of_mem_top hx
 
 /-- The zero loci of `(e)` and `(1 - e)` meet only over the zero ring. -/
 lemma subsingleton_of_mem_span_of_mem_span_one_sub {e : R}

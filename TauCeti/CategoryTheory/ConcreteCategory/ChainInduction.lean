@@ -36,10 +36,10 @@ Injectivity or surjectivity of every `π.app b` with `b > a` alone does not suff
 
 * `CategoryTheory.NatTrans.app_injective_of_isChain`: the injective half.
 * `CategoryTheory.NatTrans.app_surjective_of_isChain`: the surjective half.
-* `CategoryTheory.Functor.exists_map_eq_of_isColimit_sSupCocone` and
-  `CategoryTheory.Functor.exists_map_eq_of_isColimit_sSupCocone'`: on a complete lattice, a
-  functor that turns `sSup c` into a colimit along a chain `c` (`CategoryTheory.sSupCocone`)
-  satisfies the hypotheses on chains of both halves, with `t = sSup c`.
+* `CategoryTheory.Functor.exists_map_eq_map_of_isColimit_mapCocone` and
+  `CategoryTheory.Functor.exists_map_eq_of_isColimit_mapCocone`: if the underlying-set functor
+  `G ⋙ forget C` turns a cocone `s` over a chain `c` into a colimit, then `G` satisfies the
+  hypotheses on chains of both halves, with `t = s.pt`.
 
 ## Provenance
 
@@ -136,36 +136,33 @@ namespace CategoryTheory
 
 open Limits
 
-/-- The cocone over a set `c` of elements of a complete lattice, with vertex `sSup c`. -/
-@[expose, simps]
-def sSupCocone {α : Type*} [CompleteLattice α] (c : Set α) :
-    Cocone (Monotone.functor (Subtype.val_monotone (p := (· ∈ c)))) where
-  pt := sSup c
-  ι := { app a := homOfLE (le_sSup a.property) }
+section Cocone
 
-section Supremum
-
-variable {α : Type*} [CompleteLattice α] {C : Type*} [Category* C] {FC : C → C → Type*}
+variable {α : Type*} [Preorder α] {C : Type*} [Category* C] {FC : C → C → Type*}
   {CC : C → Type*} [∀ X Y, FunLike (FC X Y) (CC X) (CC Y)] [ConcreteCategory C FC]
-  {G : α ⥤ C} {c : Set α} (hG : IsColimit ((G ⋙ forget C).mapCocone (sSupCocone c)))
+  {G : α ⥤ C} {c : Set α} {s : Cocone (Monotone.functor (Subtype.val_monotone (p := (· ∈ c))))}
+  (hG : IsColimit ((G ⋙ forget C).mapCocone s))
 include hG
 
-/-- If `G` turns `sSup c` into a colimit along a chain `c`, two elements of a stage with the same
-image at `sSup c` have the same image at a later stage of `c`. -/
-lemma Functor.exists_map_eq_of_isColimit_sSupCocone (hc : IsChain (· ≤ ·) c) {z : α} (hz : z ∈ c)
-    (x y : ToType (G.obj z)) (h : G.map (homOfLE (le_sSup hz)) x = G.map (homOfLE (le_sSup hz)) y) :
+/-- If the underlying-set functor `G ⋙ forget C` turns a cocone `s` over a chain `c` into a
+colimit, two elements of a stage with the same image at `s.pt` have the same image at a later
+stage of `c`. -/
+lemma Functor.exists_map_eq_map_of_isColimit_mapCocone (hc : IsChain (· ≤ ·) c) {z : α}
+    (hz : z ∈ c) (x y : ToType (G.obj z))
+    (h : G.map (homOfLE (s.ι.app ⟨z, hz⟩).le) x = G.map (homOfLE (s.ι.app ⟨z, hz⟩).le) y) :
     ∃ b ∈ c, ∃ hzb : z ≤ b, G.map (homOfLE hzb) x = G.map (homOfLE hzb) y := by
   have : IsDirectedOrder c := hc.directedOn.isDirectedOrder
   obtain ⟨⟨b, hb⟩, f, hf⟩ :=
     (Types.FilteredColimit.isColimit_eq_iff' hG (i := ⟨z, hz⟩) x y).1 h
   exact ⟨b, hb, f.le, hf⟩
 
-/-- If `G` turns `sSup c` into a colimit along `c`, every element at `sSup c` comes from a stage. -/
-lemma Functor.exists_map_eq_of_isColimit_sSupCocone' (x₀ : ToType (G.obj (sSup c))) :
-    ∃ b, ∃ hb : b ∈ c, ∃ x : ToType (G.obj b), G.map (homOfLE (le_sSup hb)) x = x₀ := by
+/-- If the underlying-set functor `G ⋙ forget C` turns a cocone `s` over `c` into a colimit,
+every element at `s.pt` comes from a stage of `c`. -/
+lemma Functor.exists_map_eq_of_isColimit_mapCocone (x₀ : ToType (G.obj s.pt)) :
+    ∃ b, ∃ hb : b ∈ c, ∃ x : ToType (G.obj b), G.map (homOfLE (s.ι.app ⟨b, hb⟩).le) x = x₀ := by
   obtain ⟨⟨b, hb⟩, x, hx⟩ := Types.jointly_surjective_of_isColimit hG x₀
   exact ⟨b, hb, x, hx⟩
 
-end Supremum
+end Cocone
 
 end CategoryTheory
