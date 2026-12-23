@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Hyperbolic.Hyperboloid.Lorentz
 public import TauCeti.Geometry.Manifold.Riemannian.Hyperbolic.Hyperboloid
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Group
 public import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Basic
+import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.Minkowski.Orthochronous
 
 /-!
 # Lorentz transformations are isometries of hyperbolic space
@@ -136,12 +137,9 @@ private theorem hyperboloidGraphMetric_inner_fderiv_graphMap (x v w : E) :
   refine (hyperboloidGraphMetric_inner_eq_lorentzForm _ _ _).trans
     (.trans ?_ (hyperboloidGraphMetric_inner_eq_lorentzForm _ _ _).symm)
   have hd := fderiv_parametrization_graphMap g x
-  have hg (a b : ℝ × E) : lorentzForm ((g.val : (ℝ × E) ≃ₗ[ℝ] ℝ × E) a)
-      ((g.val : (ℝ × E) ≃ₗ[ℝ] ℝ × E) b) = lorentzForm a b := by
-    simpa only [← toBilinForm_lorentzForm, ContinuousLinearMap.toBilinForm_apply] using
-      LinearMap.isometryGroup_map_app (minkowskiForm E) g.val a b
   -- `NormedSpace.fromTangentSpace` is the identity of `E` by definition
-  exact (congrArg₂ (fun a b ↦ lorentzForm a b) (hd v) (hd w)).trans (hg _ _)
+  exact (congrArg₂ (fun a b ↦ lorentzForm a b) (hd v) (hd w)).trans
+    (lorentzForm_map_of_mem_isometryGroup g.val _ _)
 
 /-- `graphMapWithMetric` as an isometry. -/
 private def graphIsometry : Isom 𝓘(ℝ, E) (WithMetric (hyperboloidGraphMetric E)) where

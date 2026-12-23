@@ -76,6 +76,11 @@ variable (p : hyperboloid E)
 theorem lorentzForm_self_eq_neg_one : lorentzForm (p : ℝ × E) p = -1 := by
   rw [lorentzForm_self, (mem_hyperboloid.mp p.property).2]
 
+/-- The position vector on the unit hyperboloid has Minkowski square `-1`: this is
+`TauCeti.Hyperboloid.lorentzForm_self_eq_neg_one` for the bilinear form `minkowskiForm E`. -/
+theorem minkowskiForm_self_eq_neg_one : minkowskiForm E (p : ℝ × E) p = -1 := by
+  rw [← toBilinForm_lorentzForm, ContinuousLinearMap.toBilinForm_apply, lorentzForm_self_eq_neg_one]
+
 /-- The tangent hyperplane, Lorentz-orthogonal to the position vector. -/
 def tangent : Submodule ℝ (ℝ × E) := (lorentzForm (p : ℝ × E)).ker
 

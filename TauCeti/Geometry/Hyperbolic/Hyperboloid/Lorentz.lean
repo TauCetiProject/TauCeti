@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Hyperbolic.Hyperboloid.Tangent
 public import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.Orthochronous
 public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Reflection
 import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.Minkowski.Orthochronous
-import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Polar.Basic
+import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Polar.Reflection
 
 /-!
 # Lorentz transformations and point reflections of the hyperboloid
@@ -76,9 +76,6 @@ namespace Hyperboloid
 
 variable (p : hyperboloid E)
 
-private theorem minkowskiForm_self_eq_neg_one : minkowskiForm E (p : ℝ × E) p = -1 := by
-  rw [← toBilinForm_lorentzForm, ContinuousLinearMap.toBilinForm_apply, lorentzForm_self_eq_neg_one]
-
 /-- The Minkowski quadratic form takes the invertible value `-1` at a point of the hyperboloid, so
 the reflection `TauCeti.QuadraticMap.reflection` in its orthogonal hyperplane is defined. -/
 instance invertibleToQuadraticMap :
@@ -87,20 +84,14 @@ instance invertibleToQuadraticMap :
     rw [LinearMap.BilinMap.toQuadraticMap_apply, minkowskiForm_self_eq_neg_one]
     exact neg_ne_zero.2 one_ne_zero)
 
-private theorem reflection_mem_isometryGroup :
-    QuadraticMap.reflection (minkowskiForm E).toQuadraticMap (p : ℝ × E) ∈
-      (minkowskiForm E).isometryGroup := by
-  rw [← QuadraticMap.orthogonalGroup_toQuadraticMap_eq_isometryGroup
-    ((isUnit_of_invertible (2 : ℝ)).isSMulRegular ℝ) isSymm_minkowskiForm]
-  exact QuadraticMap.reflection_mem_orthogonalGroup _ _
-
 /-- **The reflection of `ℝ × E` in the line through a point `p` of the hyperboloid**,
 `v ↦ -v - 2 ⟨p, v⟩ p` for the Lorentz form `⟨·, ·⟩`, as an isometry of the Minkowski form. It is the
 negative of the reflection in the hyperplane orthogonal to `p`, and it restricts to the point
 reflection of hyperbolic space in `p`. -/
 def pointReflection : (minkowskiForm E).isometryGroup :=
   ⟨LinearEquiv.neg ℝ, (minkowskiForm E).neg_mem_isometryGroup⟩ *
-    ⟨_, reflection_mem_isometryGroup p⟩
+    ⟨_, QuadraticMap.reflection_mem_isometryGroup
+      ((isUnit_of_invertible (2 : ℝ)).isSMulRegular ℝ) isSymm_minkowskiForm (p : ℝ × E)⟩
 
 /-- The point reflection in `p` is the reflection in the hyperplane orthogonal to `p`, followed by
 `-1`. -/

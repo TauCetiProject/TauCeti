@@ -11,11 +11,12 @@ public import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.Orthochronous
 /-!
 # Isometries of the Minkowski form in coordinates
 
-An isometry of the Minkowski form on `ℝ × E` preserves `t² - ‖x‖²`, and an orthochronous one
-preserves the open future cone `‖x‖ < t`.
+An isometry of the Minkowski form on `ℝ × E` preserves the Lorentz form and `t² - ‖x‖²`, and an
+orthochronous one preserves the open future cone `‖x‖ < t`.
 
 ## Main results
 
+* `TauCeti.lorentzForm_map_of_mem_isometryGroup`: isometries preserve the Lorentz form.
 * `TauCeti.sq_sub_sq_norm_map_of_mem_isometryGroup`: isometries preserve `t² - ‖x‖²`.
 * `TauCeti.norm_snd_lt_fst_map_iff_of_mem_orthochronousSubgroup`: `g v` is in the open future cone
   exactly when `v` is, for an orthochronous isometry `g`.
@@ -26,6 +27,14 @@ public section
 namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+
+/-- An isometry of the Minkowski form preserves the Lorentz form. -/
+theorem lorentzForm_map_of_mem_isometryGroup (g : (minkowskiForm E).isometryGroup)
+    (a b : ℝ × E) :
+    lorentzForm ((g : (ℝ × E) ≃ₗ[ℝ] ℝ × E) a) ((g : (ℝ × E) ≃ₗ[ℝ] ℝ × E) b) =
+      lorentzForm a b := by
+  simpa only [← toBilinForm_lorentzForm, ContinuousLinearMap.toBilinForm_apply] using
+    LinearMap.isometryGroup_map_app (minkowskiForm E) g a b
 
 /-- An isometry of the Minkowski form preserves `t² - ‖x‖²`. -/
 theorem sq_sub_sq_norm_map_of_mem_isometryGroup (g : (minkowskiForm E).isometryGroup)
