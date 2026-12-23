@@ -69,7 +69,8 @@ theorem sub_mul_mul_abs_eq_zero_iff {x : ℝ} :
   · simp only [zero_div, zero_mul, sub_zero, div_zero, abs_eq_zero, or_self]
   have hfac : x - K / 2 * (x * |x|) = x * (1 - K * |x| / 2) := by ring
   rw [hfac, mul_eq_zero, eq_div_iff hK, sub_eq_zero]
-  constructor <;> rintro (h | h) <;> [exact .inl h; right; exact .inl h; right] <;> linarith
+  -- Both sides now say `x = 0` or `K |x| = 2`, written differently.
+  exact or_congr_right ⟨fun h ↦ by linarith, fun h ↦ by linarith⟩
 
 /-- The Newton map of `x ↦ x - (K / 2) x |x|` at a point with `K |x| ≠ 1`, where the derivative
 does not vanish, is `-K x |x| / (2 (1 - K |x|))`. -/
@@ -87,8 +88,8 @@ theorem newtonMap_sub_mul_mul_abs {x : ℝ} (hx : K * |x| ≠ 1) :
 theorem abs_newtonMap_sub_mul_mul_abs (hK : 0 ≤ K) {x : ℝ} (hx : K * |x| < 1) :
     |newtonMap (fun y : ℝ ↦ y - K / 2 * (y * |y|)) x| = K * |x| ^ 2 / (2 * (1 - K * |x|)) := by
   have hden : 0 < 2 * (1 - K * |x|) := by linarith
-  rw [newtonMap_sub_mul_mul_abs hx.ne, abs_div, abs_neg, abs_mul, abs_mul, abs_abs,
-    abs_of_nonneg hK, abs_of_pos hden, sq, mul_assoc]
+  rw [newtonMap_sub_mul_mul_abs hx.ne]
+  simp [abs_div, abs_mul, abs_of_nonneg hK, abs_of_pos hden, sq, mul_assoc]
 
 /-- At a point with `|x| = 2 / (3 K)`, the Newton map of `x ↦ x - (K / 2) x |x|` is `x ↦ -x`. -/
 theorem newtonMap_sub_mul_mul_abs_of_abs_eq {x : ℝ} (hx : |x| = 2 / (3 * K)) :
@@ -149,11 +150,13 @@ theorem radialLipschitz_sub_mul_mul_abs (hK : 0 ≤ K) (x : ℝ) {τ : ℝ}
     ‖((ContinuousLinearEquiv.refl ℝ ℝ).symm : ℝ →L[ℝ] ℝ) ∘L
         (toSpanSingleton ℝ (1 - K * |x|) - toSpanSingleton ℝ (1 - K * |0 + τ • (x - 0)|))‖ =
       K * (1 - τ) * ‖x - 0‖ := by
-  rw [ContinuousLinearEquiv.refl_symm, ContinuousLinearEquiv.coe_refl, id_comp,
-    ← toSpanSingleton_sub, norm_toSpanSingleton, zero_add, sub_zero, smul_eq_mul, abs_mul,
-    abs_of_nonneg hτ.1, Real.norm_eq_abs, Real.norm_eq_abs,
-    show 1 - K * |x| - (1 - K * (τ * |x|)) = -(K * (1 - τ) * |x|) by ring, abs_neg,
-    abs_of_nonneg (by have := hτ.2; have := abs_nonneg x; positivity)]
+  simp only [ContinuousLinearEquiv.refl_symm, ContinuousLinearEquiv.coe_refl, id_comp,
+    ← toSpanSingleton_sub, norm_toSpanSingleton, Real.norm_eq_abs, smul_eq_mul, zero_add, sub_zero]
+  -- The scalar goal: `|1 - K |x| - (1 - K |τ x|)| = K (1 - τ) |x|`, with `τ ≥ 0`.
+  have hprod : 0 ≤ K * (1 - τ) * |x| :=
+    mul_nonneg (mul_nonneg hK (sub_nonneg.2 hτ.2)) (abs_nonneg x)
+  rw [abs_mul, abs_of_nonneg hτ.1, abs_of_nonpos (by linarith)]
+  ring
 
 /-- Inside the radius `2 / (3 K)` the Newton iterates of `x ↦ x - (K / 2) x |x|` converge to `0`,
 by `TauCeti.newtonSeq_local_quadratic`; by `not_tendsto_newtonSeq_sub_mul_mul_abs` they do not on
