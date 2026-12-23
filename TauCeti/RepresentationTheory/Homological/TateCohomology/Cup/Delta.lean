@@ -202,8 +202,7 @@ theorem cup_δ_of_leftInverse (M : Rep k G) {S : ShortComplex (Rep k G)} (hS : S
 /-- **Cup product with a connecting class.** Let `S` be a short exact sequence whose first map has a
 `k`-linear retraction, and suppose that the Tate cohomology of `M ⊗ S.X₂` vanishes in the degrees
 `n = p + q` and `n + 1`. Then cup product with `δ y` is bijective on `Ĥᵖ(G, M)` if and only if cup
-product with `y` is: the two maps differ by a sign and the bijective connecting map of
-`M ⊗ S`. -/
+product with `y` is. -/
 theorem cup_δ_bijective_iff_of_leftInverse (M : Rep k G) {S : ShortComplex (Rep k G)}
     (hS : S.ShortExact) {r : S.X₂.V →ₗ[k] S.X₁.V} (hr : Function.LeftInverse r S.f.hom)
     {p q n : ℤ} (h : p + q = n) (h₀ : IsZero (tateCohomology (M ⊗ S.X₂) n))

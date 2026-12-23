@@ -53,10 +53,11 @@ with connecting maps up to sign.
 * `TauCeti.TateCohomology.cup_cosyzygyδ_bijective_iff`: cup product with the image of `y` under
   `cosyzygyδ` is bijective exactly when cup product with `y` is.
 * `TauCeti.TateCohomology.cup_coresolutionClass_bijective`: over any commutative ring, cup product
-  with `e` is bijective on `Ĥᵖ(G, M)` if each `M ⊗ Cᵢ` has no Tate cohomology.
+  with `e` is bijective on `Ĥᵖ(G, M)` if each `M ⊗ Cᵢ` has no Tate cohomology and each `Cᵢ` is
+  projective over `k`.
 * `TauCeti.TateCohomology.cup_coresolutionClass_bijective_of_isPrincipalIdealRing`: cup product with
-  `e` is bijective for every `M` if the `Cᵢ` are cohomologically trivial, over a principal ideal
-  domain as in the theorem of Nakayama and Rim.
+  `e` is bijective for every `M` if the `Cᵢ` are cohomologically trivial and each `Cᵢ` is
+  projective over `k`, over a principal ideal domain as in the theorem of Nakayama and Rim.
 * `TauCeti.TateCohomology.cup_coresolutionClass_bijective_int`: the same over `ℤ`.
 * `TauCeti.TateCohomology.rightUnitor_cup_coresolutionClass_sq_bijective_int`: the period
   `2(n + 1)` for `L = ℤ_χ`.
@@ -104,6 +105,8 @@ theorem cosyzygyδ_zero (hi : 0 < n) (q : ℤ) (h : q + (((0 : ℕ) : ℤ) + 1) 
     cosyzygyδ hS 0 hi q (q + 1) h =
       _root_.TateCohomology.δ (hS.shortExact_cosyzygy 0 hi) q ≫
         (tateCohomologyFunctor (q + 1)).map hS.cosyzygyZeroIso.hom :=
+  -- `TateCohomology.δ hS n` is by definition the connecting map
+  -- `(map_tateComplexFunctor_shortExact hS).δ n (n + 1) rfl` used in the zero case of `cosyzygyδ`.
   (rfl)
 
 /-- The iterated connecting map from the `(i + 2)`-nd cosyzygy is the connecting map to the

@@ -22,9 +22,6 @@ classes may therefore be rebracketed freely, whatever their degrees.
 * `TauCeti.TateCohomology.cupH0_cup_assoc`, `TauCeti.TateCohomology.cup_cupH0_assoc`,
   `TauCeti.TateCohomology.cupH0_assoc_zero`: its forms with a degree-zero class, in the simp normal
   form where the degree-zero products are written with `cupH0` and `cup0H`.
-* `TauCeti.TateCohomology.rightUnitor_cup_map_bijective`: if cup product with `c ∈ Ĥᵐ(G, L)` is
-  bijective and `L` is isomorphic to the trivial representation, then so is cup product with the
-  image of `c` in `Ĥᵐ(G, k)`.
 * `TauCeti.TateCohomology.rightUnitor_cup_cup_self_bijective`: if cup product with `c` is bijective
   for all coefficients and `L ⊗ L` is isomorphic to the trivial representation, then so is cup
   product with the image of `c ∪ c` in `Ĥ²ᵐ(G, k)`.
@@ -261,20 +258,9 @@ theorem cupH0_assoc_zero (M N P : Rep k G) (p : ℤ)
 
 /-! ### Bijective cup products with trivial coefficients -/
 
-/-- If cup product with a class `c ∈ Ĥᵐ(G, L)` is bijective on `Ĥᵖ(G, M)`, and `L` is isomorphic
-to the trivial representation, then cup product with the image of `c` in `Ĥᵐ(G, k)` is a bijection
-`Ĥᵖ(G, M) → Ĥᵖ⁺ᵐ(G, M)`. -/
-theorem rightUnitor_cup_map_bijective {L : Rep k G} {m : ℤ} (c : tateCohomology L m)
-    (φ : L ≅ 𝟙_ (Rep k G)) (M : Rep k G) {p r : ℤ} (h : p + m = r)
-    (hc : Function.Bijective fun x : tateCohomology M p ↦ cup M L p m r h x c) :
-    Function.Bijective fun x : tateCohomology M p ↦
-      (tateCohomologyFunctor r).map (ρ_ M).hom
-        (cup M (𝟙_ (Rep k G)) p m r h x ((tateCohomologyFunctor m).map φ.hom c)) :=
-  (ConcreteCategory.bijective_of_isIso ((tateCohomologyFunctor r).map (ρ_ M).hom)).comp
-    ((cup_map_right_bijective_iff M φ h c).2 hc)
-
 /-- If cup product with a class `c ∈ Ĥᵐ(G, L)` is bijective for all coefficients, and `L ⊗ L` is
-the trivial representation, then cup product with the class of `c ∪ c` is a bijection
+isomorphic to the trivial representation, then cup product with the image of `c ∪ c` under `φ` in
+`Ĥ²ᵐ(G, k)` is a bijection
 `Ĥᵖ(G, M) → Ĥᵖ⁺²ᵐ(G, M)`. -/
 theorem rightUnitor_cup_cup_self_bijective {L : Rep k G} {m : ℤ} (c : tateCohomology L m)
     (hc : ∀ (M : Rep k G) {p r : ℤ} (h : p + m = r),

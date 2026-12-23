@@ -61,6 +61,9 @@ first factor (`cup_zero_left`), because both satisfy the same rule for the dimen
   representation.
 * `TauCeti.TateCohomology.cup_map_right_bijective_iff`: an isomorphism of the second coefficient
   representation does not change whether cup product with a class is bijective.
+* `TauCeti.TateCohomology.rightUnitor_cup_map_bijective`: if cup product with `c ∈ Ĥᵐ(G, L)` is
+  bijective and `L` is isomorphic to the trivial representation, then so is cup product with the
+  image of `c` in `Ĥᵐ(G, k)`.
 
 ## References
 
@@ -432,5 +435,17 @@ theorem cup_map_right_bijective_iff (M : Rep k G) {N N' : Rep k G} (f : N ≅ N'
   simp only [cup_map_right]
   exact (ConcreteCategory.bijective_of_isIso
     ((tateCohomologyFunctor r).map (M ◁ f.hom))).of_comp_iff' _
+
+/-- If cup product with a class `c ∈ Ĥᵐ(G, L)` is bijective on `Ĥᵖ(G, M)`, and `L` is isomorphic
+to the trivial representation, then cup product with the image of `c` in `Ĥᵐ(G, k)` is a bijection
+`Ĥᵖ(G, M) → Ĥᵖ⁺ᵐ(G, M)`. -/
+theorem rightUnitor_cup_map_bijective {L : Rep k G} {m : ℤ} (c : tateCohomology L m)
+    (φ : L ≅ 𝟙_ (Rep k G)) (M : Rep k G) {p r : ℤ} (h : p + m = r)
+    (hc : Function.Bijective fun x : tateCohomology M p ↦ cup M L p m r h x c) :
+    Function.Bijective fun x : tateCohomology M p ↦
+      (tateCohomologyFunctor r).map (ρ_ M).hom
+        (cup M (𝟙_ (Rep k G)) p m r h x ((tateCohomologyFunctor m).map φ.hom c)) :=
+  (ConcreteCategory.bijective_of_isIso ((tateCohomologyFunctor r).map (ρ_ M).hom)).comp
+    ((cup_map_right_bijective_iff M φ h c).2 hc)
 
 end TauCeti.TateCohomology

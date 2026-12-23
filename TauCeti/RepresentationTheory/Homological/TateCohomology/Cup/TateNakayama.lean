@@ -274,6 +274,7 @@ private theorem cupH0_zsmul_bijective {r : ℤ} {m : ℤ}
   have hone : Function.Bijective fun x : tateCohomology M r ↦
       cupH0 M (Rep.trivial ℤ G ℤ) r x (trivialOne ℤ) := by
     rw [← cupUnit_eq_trivialOne]
+    -- `Rep.trivial ℤ G ℤ` is by definition the monoidal unit `𝟙_ (Rep ℤ G)` of `cupUnit`.
     exact cupH0_cupUnit_bijective M r
   -- `m` is invertible modulo `|G|`, and `|G|` kills the class of `1`.
   obtain ⟨a, b, hab⟩ : IsCoprime m (Nat.card G : ℤ) := by
