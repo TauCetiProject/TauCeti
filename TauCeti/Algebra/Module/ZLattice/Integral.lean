@@ -183,12 +183,16 @@ noncomputable def IsIntegral.integralForm {L : Submodule ℤ E} (hL : IsIntegral
     LinearMap.BilinForm ℤ L :=
   (dualPairing L).comp (Submodule.inclusion hL)
 
+/-- The integral form is the restriction of the dual pairing along the inclusion into the dual. -/
+theorem IsIntegral.integralForm_def {L : Submodule ℤ E} (hL : IsIntegral L) :
+    hL.integralForm = (dualPairing L).comp (Submodule.inclusion (isIntegral_iff_le_dual.mp hL)) :=
+  (rfl)
+
 /-- The integer-valued inner product of an integral lattice is the inner product of `E`. -/
 @[simp]
 theorem IsIntegral.integralForm_cast {L : Submodule ℤ E} (hL : IsIntegral L) (x y : L) :
     (hL.integralForm x y : ℝ) = ⟪(x : E), (y : E)⟫ := by
-  rw [integralForm, LinearMap.comp_apply, dualPairing_cast]
-  exact congrArg (fun v : E ↦ ⟪v, (y : E)⟫) (Submodule.coe_inclusion hL x)
+  rw [integralForm_def, LinearMap.comp_apply, dualPairing_cast, Submodule.coe_inclusion]
 
 /-- The integer-valued inner product of an integral lattice is symmetric. -/
 theorem IsIntegral.isSymm_integralForm {L : Submodule ℤ E} (hL : IsIntegral L) :
