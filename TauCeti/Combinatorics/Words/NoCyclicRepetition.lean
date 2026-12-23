@@ -31,23 +31,24 @@ counted by its chromatic polynomial; for `m = 1` both sides vanish.
 The property is invariant under rotation, and a nonzero power `uᵏ` has it exactly when `u` has.
 Every cyclic word of length and period `s` is the rotation class of exactly one Lyndon word, so
 `cyc_d(s)` is the number of Lyndon words of length `s` without cyclic repetitions
-(`TauCeti.cyclicWordCount`). Writing each word of length `m` as a rotated power of a Lyndon word
-gives `A_d(m) = ∑_{s ∣ m} s · cyc_d(s)`, and Möbius inversion gives
+(`TauCeti.noCyclicRepetitionCyclicWordCount`). Writing each word of length `m` as a rotated power
+of a Lyndon word gives `A_d(m) = ∑_{s ∣ m} s · cyc_d(s)`, and Möbius inversion gives
 `s · cyc_d(s) = ∑_{j ∣ s} μ(s / j) A_d(j)`.
 
 ## Main definitions
 
-* `TauCeti.cyclicWordCount d s`: the number `cyc_d(s)` of cyclic words of length and period `s` in
-  `d` letters without cyclic repetitions.
+* `TauCeti.noCyclicRepetitionCyclicWordCount d s`: the number `cyc_d(s)` of cyclic words of length
+  and period `s` in `d` letters without cyclic repetitions.
 
 ## Main results
 
 * `TauCeti.card_noCyclicRepetition`: `A_d(m) = (d - 1) ^ m + (-1) ^ m (d - 1)` for `m ≥ 1`.
-* `TauCeti.sum_divisors_mul_cyclicWordCount`: `∑_{s ∣ m} s · cyc_d(s) = A_d(m)` for `m ≥ 1`.
-* `TauCeti.mul_cyclicWordCount`: `s · cyc_d(s) = ∑_{j ∣ s} μ(s / j) A_d(j)`.
-* `TauCeti.cyclicWordCount_one`, `TauCeti.cyclicWordCount_two`,
-  `TauCeti.cyclicWordCount_two_left_eq_zero`: `cyc_d(1) = 0`, `cyc_d(2) = d(d - 1)/2`, and over two
-  letters `cyc_2(s) = 0` unless `s = 2`.
+* `TauCeti.sum_divisors_mul_noCyclicRepetitionCyclicWordCount`:
+  `∑_{s ∣ m} s · cyc_d(s) = A_d(m)` for `m ≥ 1`.
+* `TauCeti.mul_noCyclicRepetitionCyclicWordCount`: `s · cyc_d(s) = ∑_{j ∣ s} μ(s / j) A_d(j)`.
+* `TauCeti.noCyclicRepetitionCyclicWordCount_one`, `TauCeti.noCyclicRepetitionCyclicWordCount_two`,
+  `TauCeti.noCyclicRepetitionCyclicWordCount_two_left_eq_zero`: `cyc_d(1) = 0`,
+  `cyc_d(2) = d(d - 1)/2`, and over two letters `cyc_2(s) = 0` unless `s = 2`.
 
 ## References
 
@@ -82,21 +83,21 @@ repetitions: rotation classes of primitive words `w : Fin s → Fin d` in which 
 from the next one and the last from the first. Each such class contains exactly one Lyndon word
 (`List.existsUnique_isLyndon_isRotated_iff`), and the property is invariant under rotation, so
 `cyc_d(s)` counts the Lyndon words of length `s` with the property. -/
-noncomputable def cyclicWordCount (d s : ℕ) : ℕ :=
+noncomputable def noCyclicRepetitionCyclicWordCount (d s : ℕ) : ℕ :=
   Nat.card {w : Fin s → Fin d // (List.ofFn w).IsLyndon ∧ ∀ i, w i ≠ w (finRotate s i)}
 
 /-- `cyc_d(s)` is the number of Lyndon words of length `s` in `d` letters without cyclic
 repetitions. -/
-theorem cyclicWordCount_def (d s : ℕ) :
-    cyclicWordCount d s =
+theorem noCyclicRepetitionCyclicWordCount_def (d s : ℕ) :
+    noCyclicRepetitionCyclicWordCount d s =
       Nat.card {w : Fin s → Fin d // (List.ofFn w).IsLyndon ∧ ∀ i, w i ≠ w (finRotate s i)} :=
   (rfl)
 
 /-- **Words without cyclic repetitions by period** (Speirs, §7). For `m ≥ 1`, every word of length
 `m` without cyclic repetitions is a rotation of a power of exactly one cyclic word of period `s`
 dividing `m`, at one of `s` positions: `∑_{s ∣ m} s · cyc_d(s) = A_d(m)`. -/
-theorem sum_divisors_mul_cyclicWordCount (d : ℕ) {m : ℕ} (hm : 0 < m) :
-    ∑ s ∈ m.divisors, s * cyclicWordCount d s =
+theorem sum_divisors_mul_noCyclicRepetitionCyclicWordCount (d : ℕ) {m : ℕ} (hm : 0 < m) :
+    ∑ s ∈ m.divisors, s * noCyclicRepetitionCyclicWordCount d s =
       (univ.filter fun w : Fin m → Fin d ↦ ∀ i, w i ≠ w (finRotate m i)).card := by
   have h := List.sum_divisors_mul_card_isLyndon_and (α := Fin d)
     (fun l ↦ Cycle.Chain (· ≠ ·) (l : Cycle (Fin d)))
@@ -104,20 +105,21 @@ theorem sum_divisors_mul_cyclicWordCount (d : ℕ) {m : ℕ} (hm : 0 < m) :
     (fun _ _ hk ↦ Cycle.chain_coe_flatten_replicate hk) hm
   simp only [Cycle.chain_coe_ofFn] at h
   rw [← Fintype.card_subtype, ← Nat.card_eq_fintype_card, ← h]
-  simp only [cyclicWordCount_def]
+  simp only [noCyclicRepetitionCyclicWordCount_def]
 
 /-- **Möbius inversion of the cyclic word count** (Speirs, §7).
 `s · cyc_d(s) = ∑_{j ∣ s} μ(s / j) A_d(j)`, with `A_d(j) = (d - 1) ^ j + (-1) ^ j (d - 1)`; for
 `s = 0` both sides vanish. -/
-theorem mul_cyclicWordCount (d s : ℕ) :
-    (s * cyclicWordCount d s : ℤ) =
+theorem mul_noCyclicRepetitionCyclicWordCount (d s : ℕ) :
+    (s * noCyclicRepetitionCyclicWordCount d s : ℤ) =
       ∑ j ∈ s.divisors, (μ (s / j) : ℤ) * (((d : ℤ) - 1) ^ j + (-1) ^ j * ((d : ℤ) - 1)) := by
   rcases Nat.eq_zero_or_pos s with rfl | hs
   · simp
   have h := (ArithmeticFunction.sum_eq_iff_sum_mul_moebius_eq
-    (f := fun s ↦ (s * cyclicWordCount d s : ℤ))
+    (f := fun s ↦ (s * noCyclicRepetitionCyclicWordCount d s : ℤ))
     (g := fun m ↦ ((d : ℤ) - 1) ^ m + (-1) ^ m * ((d : ℤ) - 1))).1 (fun m hm ↦ by
-      rw [← card_noCyclicRepetition d hm, ← sum_divisors_mul_cyclicWordCount d hm]
+      rw [← card_noCyclicRepetition d hm,
+        ← sum_divisors_mul_noCyclicRepetitionCyclicWordCount d hm]
       norm_cast) s hs
   simp only [Int.cast_id] at h
   rw [← h, Nat.sum_divisorsAntidiagonal' fun a b ↦
@@ -125,53 +127,61 @@ theorem mul_cyclicWordCount (d s : ℕ) :
 
 /-- There are no cyclic words of length `0`: the empty word is not a Lyndon word. -/
 @[simp]
-theorem cyclicWordCount_zero (d : ℕ) : cyclicWordCount d 0 = 0 := by
-  simp [cyclicWordCount_def]
+theorem noCyclicRepetitionCyclicWordCount_zero (d : ℕ) :
+    noCyclicRepetitionCyclicWordCount d 0 = 0 := by
+  simp [noCyclicRepetitionCyclicWordCount_def]
 
 /-- `cyc_d(1) = 0`: a word of length one repeats its only letter cyclically. -/
 @[simp]
-theorem cyclicWordCount_one (d : ℕ) : cyclicWordCount d 1 = 0 := by
-  simp [cyclicWordCount_def]
+theorem noCyclicRepetitionCyclicWordCount_one (d : ℕ) :
+    noCyclicRepetitionCyclicWordCount d 1 = 0 := by
+  simp [noCyclicRepetitionCyclicWordCount_def]
 
 /-- `cyc_d(2) = d(d - 1)/2`: the cyclic words of length two without cyclic repetitions are the
 words `ab` with `a ≠ b`, up to rotation. -/
 @[simp]
-theorem cyclicWordCount_two (d : ℕ) : cyclicWordCount d 2 = d.choose 2 := by
-  have h := sum_divisors_mul_cyclicWordCount d (m := 2) (by omega)
+theorem noCyclicRepetitionCyclicWordCount_two (d : ℕ) :
+    noCyclicRepetitionCyclicWordCount d 2 = d.choose 2 := by
+  have h := sum_divisors_mul_noCyclicRepetitionCyclicWordCount d (m := 2) (by omega)
   have h' := card_noCyclicRepetition d (m := 2) (by omega)
-  rw [Nat.prime_two.divisors, sum_pair (by omega), cyclicWordCount_one] at h
+  rw [Nat.prime_two.divisors, sum_pair (by omega), noCyclicRepetitionCyclicWordCount_one] at h
   rw [← h, one_mul, zero_add] at h'
-  have h2 : (2 * cyclicWordCount d 2 : ℤ) = ((d * (d - 1) : ℕ) : ℤ) := by
+  have h2 :
+      (2 * noCyclicRepetitionCyclicWordCount d 2 : ℤ) = ((d * (d - 1) : ℕ) : ℤ) := by
     rcases Nat.eq_zero_or_pos d with rfl | hd
     · simpa using h'
     · push_cast [Nat.cast_sub hd] at h' ⊢
       linear_combination h'
-  replace h2 : 2 * cyclicWordCount d 2 = d * (d - 1) := by exact_mod_cast h2
+  replace h2 : 2 * noCyclicRepetitionCyclicWordCount d 2 = d * (d - 1) := by
+    exact_mod_cast h2
   rw [Nat.choose_two_right, ← h2, Nat.mul_div_cancel_left _ two_pos]
 
 /-- Over two letters, the only cyclic word without cyclic repetitions is `ab`: `cyc_2(s) = 0` for
 `s ≠ 2`. -/
-theorem cyclicWordCount_two_left_eq_zero {s : ℕ} (hs : s ≠ 2) : cyclicWordCount 2 s = 0 := by
+theorem noCyclicRepetitionCyclicWordCount_two_left_eq_zero {s : ℕ} (hs : s ≠ 2) :
+    noCyclicRepetitionCyclicWordCount 2 s = 0 := by
   rcases Nat.eq_zero_or_pos s with rfl | hpos
-  · exact cyclicWordCount_zero 2
+  · exact noCyclicRepetitionCyclicWordCount_zero 2
   have h := card_noCyclicRepetition 2 hpos
-  rw [← sum_divisors_mul_cyclicWordCount 2 hpos] at h
+  rw [← sum_divisors_mul_noCyclicRepetitionCyclicWordCount 2 hpos] at h
   have hmem : s ∈ s.divisors := Nat.mem_divisors_self s hpos.ne'
-  suffices s * cyclicWordCount 2 s = 0 from (Nat.mul_eq_zero.1 this).resolve_left hpos.ne'
+  suffices s * noCyclicRepetitionCyclicWordCount 2 s = 0 from
+    (Nat.mul_eq_zero.1 this).resolve_left hpos.ne'
   rcases Nat.even_or_odd s with he | ho
   · -- there are two words of even length, `(ab) ^ (s / 2)` and `(ba) ^ (s / 2)`, and the term
     -- `2 · cyc_2(2) = 2` of the divisor sum already accounts for both
-    have hsum : ∑ t ∈ s.divisors, t * cyclicWordCount 2 t = 2 := by
+    have hsum : ∑ t ∈ s.divisors, t * noCyclicRepetitionCyclicWordCount 2 t = 2 := by
       norm_num [he.neg_one_pow] at h
       exact_mod_cast h
     have hsub : {2, s} ⊆ s.divisors :=
       insert_subset (Nat.mem_divisors.2 ⟨even_iff_two_dvd.1 he, hpos.ne'⟩)
         (singleton_subset_iff.2 hmem)
-    have hle := sum_le_sum_of_subset (f := fun t ↦ t * cyclicWordCount 2 t) hsub
-    rw [sum_pair (Ne.symm hs), hsum, cyclicWordCount_two] at hle
+    have hle :=
+      sum_le_sum_of_subset (f := fun t ↦ t * noCyclicRepetitionCyclicWordCount 2 t) hsub
+    rw [sum_pair (Ne.symm hs), hsum, noCyclicRepetitionCyclicWordCount_two] at hle
     simpa using hle
   · -- there is no word of odd length
-    have hsum : ∑ t ∈ s.divisors, t * cyclicWordCount 2 t = 0 := by
+    have hsum : ∑ t ∈ s.divisors, t * noCyclicRepetitionCyclicWordCount 2 t = 0 := by
       norm_num [ho.neg_one_pow] at h
       exact_mod_cast h
     exact sum_eq_zero_iff.1 hsum s hmem
