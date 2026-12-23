@@ -312,6 +312,9 @@ family `g` whose members are the base changes of the members of `f`. -/
 private theorem pullback_map_commonKernelι_comp (i : I) :
     (Over.pullback b).map (commonKernelι f) ≫ (g i).hom.hom = 1 := by
   rw [hg]
+  -- the composite is not type-correct for `rw [← Functor.map_comp]`: the target
+  -- `((Over.pullback b).mapGrp.obj G).X` of the first map is `(Over.pullback b).obj G.X` only by
+  -- unfolding `Functor.mapGrp`, so `map_comp` and `map_one` are applied as terms
   refine ((Over.pullback b).map_comp _ _).symm.trans ?_
   rw [commonKernelι_comp]
   exact Functor.map_one _
@@ -347,6 +350,9 @@ private noncomputable def commonKernelBaseChangeInv :
 private theorem commonKernelBaseChangeInv_map_ι :
     commonKernelBaseChangeInv b hg ≫ (Over.pullback b).map (commonKernelι f) =
       commonKernelι g := by
+  -- as above, `(commonKernel g).X ⟶ (Over.pullback b).obj G.X` and the type of `commonKernelι g`
+  -- agree only up to unfolding `Functor.mapGrp`, so `rw [← homEquiv_naturality_right]` and
+  -- `rw [Equiv.apply_symm_apply]` find no instance; both are applied as terms
   refine ((Over.mapPullbackAdj b).homEquiv_naturality_right _ _).symm.trans ?_
   rw [commonKernelLift_ι]
   exact Equiv.apply_symm_apply _ _

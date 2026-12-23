@@ -453,9 +453,8 @@ which `a` acts on the base change of `G`, for the base-changed action
 `((Over.pullback b).mapCommGrp.mapEndRingHom G).comp ρ`. -/
 private theorem baseChange_action_asHom_hom_hom_hom (a : O) :
     ((((Over.pullback b).mapCommGrp.mapEndRingHom G).comp ρ) a).asHom.hom.hom.hom =
-      (Over.pullback b).map (ρ a).asHom.hom.hom.hom :=
-  congrArg (fun h ↦ h.hom.hom.hom)
-    (Functor.mapEndRingHom_apply_asHom (Over.pullback b).mapCommGrp G (ρ a))
+      (Over.pullback b).map (ρ a).asHom.hom.hom.hom := by
+  rw [RingHom.comp_apply, Functor.mapEndRingHom_apply_asHom, Functor.mapCommGrp_map_hom_hom_hom]
 
 /-- The endomorphisms by which the elements of `s` act on the base change of `G` for the
 base-changed action, as homomorphisms between base changes of the group scheme underlying `G`:
@@ -471,8 +470,14 @@ omit [IsSeparated G.X.hom] in
 whose common kernel is `G[s]`. -/
 private theorem baseChangeTorsionFamily_hom_hom (s : Set O) (a : s) :
     (baseChangeTorsionFamily ρ b s a).hom.hom =
-      (Over.pullback b).map ((CommGrp.forget₂Grp (Over S)).map (ρ a).asHom).hom.hom :=
-  baseChange_action_asHom_hom_hom_hom ρ b a
+      (Over.pullback b).map ((CommGrp.forget₂Grp (Over S)).map (ρ a).asHom).hom.hom := by
+  rw [baseChangeTorsionFamily, CommGrp.forget₂Grp_map_hom, CommGrp.forget₂Grp_map_hom,
+    baseChange_action_asHom_hom_hom_hom]
+  -- both sides are now the same morphism, but the equation still lives in the hom type between
+  -- the carriers `((Over.pullback b).mapGrp.obj _).X`, which are `(Over.pullback b).obj G.X` only
+  -- by unfolding `Functor.mapGrp` and `CommGrp.forget₂Grp`; `rw` closes goals only up to
+  -- reducible unfolding, so `rfl` finishes
+  rfl
 
 /-- The kernels of the base-changed family are closed, its common target being separated. This is
 stated on `baseChangeTorsionFamily`, whose source and target are given by `mapGrp`, since instance
@@ -488,6 +493,12 @@ base change of `G`. For a left ideal `𝔞` this is `(G[𝔞])_T ≅ G_T[𝔞]`.
 noncomputable def torsionBySetBaseChangeIso (s : Set O) :
     (Over.pullback b).mapGrp.obj (torsionBySet ρ s) ≅
       torsionBySet (((Over.pullback b).mapCommGrp.mapEndRingHom G).comp ρ) s :=
+  -- `torsionBySet` is by definition the common kernel of the family `ρ a`, `a ∈ s`, and
+  -- `baseChangeTorsionFamily ρ b s` is that family for the base-changed action, with the objects
+  -- `(Over.pullback b).mapGrp.obj ((CommGrp.forget₂Grp _).obj G)` and
+  -- `(CommGrp.forget₂Grp _).obj ((Over.pullback b).mapCommGrp.obj G)` identified by unfolding
+  -- `Functor.mapCommGrp`; the two inclusion lemmas below use the same unfolding of `torsionBySetι`
+  -- to `commonKernelι`
   commonKernelBaseChangeIso b (baseChangeTorsionFamily_hom_hom ρ b s)
 
 /-- The base-change comparison for the kernel of `s` carries the inclusion of the kernel of `s`
