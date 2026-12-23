@@ -6,6 +6,9 @@ Authors: Codex
 module
 
 public import Mathlib.Topology.Algebra.MulAction
+public import Mathlib.Topology.Algebra.Group.OpenMapping
+import Mathlib.Topology.Algebra.Group.Subgroup
+import Mathlib.GroupTheory.GroupAction.Basic
 
 /-!
 # Continuous actions, orbits and their closures
@@ -13,7 +16,9 @@ public import Mathlib.Topology.Algebra.MulAction
 A continuous action restricts to a continuous action on each orbit
 (`MulAction.continuousSMul_orbit`). For an action by continuous maps, the closure of an orbit
 contains the closure of the orbit of each of its elements
-(`MulAction.closure_orbit_subset_closure_orbit`).
+(`MulAction.closure_orbit_subset_closure_orbit`). For a σ-compact subgroup with Baire orbit, the
+orbit map sends identity neighborhoods to neighborhoods in the orbit
+(`MulAction.image_smul_mem_nhdsWithin_orbit`).
 -/
 
 public section
@@ -35,5 +40,26 @@ theorem closure_orbit_subset_closure_orbit {M X : Type*} [Monoid M] [Topological
     closure (orbit M y) ⊆ closure (orbit M x) :=
   closure_minimal (Set.range_subset_iff.2 fun c ↦
     smul_closure_orbit_subset c x (Set.smul_mem_smul_set h)) isClosed_closure
+
+open Filter Set Topology
+
+variable {G X : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+  [TopologicalSpace X] [T2Space X] [MulAction G X] [ContinuousSMul G X]
+  {H : Subgroup G} [SigmaCompactSpace H] {x : X}
+
+/-- Inside a Baire orbit, elements near the identity move the base point
+over a neighborhood in the orbit. -/
+theorem image_smul_mem_nhdsWithin_orbit [BaireSpace (orbit H x)]
+    {V : Set G} (hv : V ∈ 𝓝 (1 : G)) :
+    (fun g : G ↦ g • x) '' (V ∩ H) ∈ 𝓝[orbit H x] x := by
+  let z : orbit H x := ⟨x, mem_orbit_self x⟩
+  have hv' : (Subtype.val : H → G) ⁻¹' V ∈ 𝓝 (1 : H) :=
+    continuous_subtypeVal.continuousAt hv
+  have hi := (isOpenMap_smul_of_sigmaCompact (G := H) z).image_mem_nhds hv'
+  rw [one_smul] at hi
+  rw [nhdsWithin_eq_map_subtypeVal (mem_orbit_self x), Filter.mem_map]
+  apply mem_of_superset hi
+  rintro _ ⟨g, hg, rfl⟩
+  exact ⟨g.val, ⟨hg, g.property⟩, rfl⟩
 
 end MulAction

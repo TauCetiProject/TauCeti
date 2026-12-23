@@ -56,6 +56,8 @@ semimartingales extend.
   bilinear in the simple process and in the integrator.
 * `TauCeti.SimpleProcess.integral_apply_congr`: `(V ●[B] X) t ω` depends only on the path of `X`
   at `ω` up to time `t`.
+* `TauCeti.SimpleProcess.integral_apply_sub_integral_apply_eq_sum`: the increments of the elementary
+  integral over `(s, t]` only involve the increments of `X` inside `(s, t]`.
 * `TauCeti.SimpleProcess.stoppedProcess_integral`: the elementary integral commutes with
   stopping at any random time.
 * `TauCeti.SimpleProcess.stronglyAdapted_integral`,
@@ -67,10 +69,13 @@ semimartingales extend.
   elementary integral of a process with càdlàg (resp. continuous) paths has càdlàg
   (resp. continuous) paths.
 * `TauCeti.SimpleProcess.memLp_integral_apply`: if `X s` is in `L^p` for every `s ≤ t`, so is
-  `(V ●[B] X) t`.
+  `(V ●[B] X) t`; `TauCeti.SimpleProcess.integrable_integral_apply` is the case `p = 1`.
 * `TauCeti.SimpleProcess.isStronglyPredictable`: simple processes are strongly predictable.
 * `TauCeti.SimpleProcess.integral_ofNat_apply`: on `ℕ`, the elementary integral is the discrete
   martingale transform `∑_{k < min n t} B (W (k + 1)) (X (k + 1) - X k)`.
+* `TauCeti.SimpleProcess.integral_real_ofNat`, `integral_real_ofNat_apply`,
+  `integral_real_ofNat_apply_self`: for real heights and a real integrator, this is the transform
+  `∑_{k < min n t} W (k + 1) (X (k + 1) - X k)` of `MeasureTheory.Submartingale.sum_mul_sub'`.
 
 ## References
 
@@ -475,6 +480,21 @@ theorem integral_apply_congr (V : SimpleProcess E 𝓕) {X Y : ι → Ω → F} 
     (h : ∀ s ≤ t, X s ω = Y s ω) : (V ●[B] X) t ω = (V ●[B] Y) t ω := by
   simp only [integral_apply, h _ (min_le_right _ t)]
 
+/-- The increment of the elementary integral over `(s, t]` is the sum, over the intervals
+`(a, b]` of `V`, of the heights paired with the increments of `X` between `s ⊔ (a ⊓ t)` and
+`s ⊔ (b ⊓ t)`, the end points of the part of `(a, b]` in `(s, t]`. -/
+theorem integral_apply_sub_integral_apply_eq_sum (V : SimpleProcess E 𝓕) (X : ι → Ω → F) {s t : ι}
+    (hst : s ≤ t) (ω : Ω) :
+    (V ●[B] X) t ω - (V ●[B] X) s ω = ∑ p ∈ V.value.support,
+      B (V.value p ω) (X (max s (min p.2 t)) ω - X (max s (min p.1 t)) ω) := by
+  have key (a : ι) : X (min a t) ω - X (min a s) ω = X (max s (min a t)) ω - X s ω := by
+    rcases le_total a s with h | h
+    · simp [min_eq_left h, min_eq_left (h.trans hst), max_eq_left h]
+    · rw [min_eq_right h, max_eq_right (le_min h hst)]
+  simp only [integral_apply, ← Finset.sum_sub_distrib, ← map_sub]
+  refine Finset.sum_congr rfl fun p _ ↦ congrArg _ ?_
+  rw [sub_sub_sub_comm, key, key, sub_sub_sub_cancel_right]
+
 /-- The elementary integral at a fixed time and `ω` is continuous for the pointwise convergence
 of the paths of the integrator. -/
 theorem tendsto_integral_apply (V : SimpleProcess E 𝓕) {α : Type*} {l : Filter α}
@@ -611,6 +631,12 @@ theorem memLp_integral_apply (V : SimpleProcess E 𝓕) {X : ι → Ω → F} {t
   have hv := ((V.stronglyMeasurable_value q).mono (𝓕.le _)).aestronglyMeasurable (μ := P)
   exact B.memLp_of_bilin p (memLp_top_of_bound hv C (Eventually.of_forall (hC q))) hY
 
+/-- If `X s` is integrable for every `s ≤ t`, so is `(V ●[B] X) t`. -/
+theorem integrable_integral_apply (V : SimpleProcess E 𝓕) {X : ι → Ω → F} {t : ι}
+    {P : Measure Ω} (hX : ∀ s ≤ t, Integrable (X s) P) : Integrable ((V ●[B] X) t) P :=
+  memLp_one_iff_integrable.1 <| V.memLp_integral_apply fun s hs ↦
+    memLp_one_iff_integrable.2 (hX s hs)
+
 /-! #### Predictability -/
 
 /-- Every simple process is strongly predictable. -/
@@ -728,6 +754,38 @@ theorem integral_ofNat_apply (X : ℕ → Ω → F) (t : ℕ) (ω : Ω) :
     rw [min_eq_right (hk.trans k.le_succ), min_eq_right hk, sub_self, map_zero]
 
 end Nat
+
+/-! ### Real simple processes on `ℕ` -/
+
+section RealNat
+
+variable {𝓕 : Filtration ℕ mΩ} (W : ℕ → Ω → ℝ) (n : ℕ)
+  (hW0 : StronglyMeasurable[𝓕 0] (W 0))
+  (hW : ∀ k < n, StronglyMeasurable[𝓕 k] (W (k + 1))) {C : ℝ} (hC : ∀ k ≤ n, ∀ ω, ‖W k ω‖ ≤ C)
+
+/-- On `ℕ`, the elementary integral of the real simple process `ofNat W n` against a real process
+`X` is the discrete martingale transform `∑_{k < min n t} W (k + 1) ω (X (k + 1) ω - X k ω)`. -/
+theorem integral_real_ofNat_apply (X : ℕ → Ω → ℝ) (t : ℕ) (ω : Ω) :
+    (ofNat W n hW0 hW hC ● X) t ω =
+      ∑ k ∈ Finset.range (min n t), W (k + 1) ω * (X (k + 1) ω - X k ω) := by
+  simp [integral_ofNat_apply]
+
+/-- On `ℕ`, the elementary integral of the real simple process `ofNat W n` against a real process
+`X` is the discrete martingale transform `t ↦ ∑_{k < min n t} W (k + 1) (X (k + 1) - X k)`. -/
+theorem integral_real_ofNat (X : ℕ → Ω → ℝ) :
+    (ofNat W n hW0 hW hC ● X) =
+      fun t ↦ ∑ k ∈ Finset.range (min n t), W (k + 1) * (X (k + 1) - X k) := by
+  ext t ω
+  simp [integral_real_ofNat_apply]
+
+/-- On `ℕ`, at time `n` the elementary integral of the real simple process `ofNat W n` against a
+real process `X` is the discrete martingale transform `∑_{k < n} W (k + 1) (X (k + 1) - X k)`,
+as in `MeasureTheory.Submartingale.sum_mul_sub'`. -/
+theorem integral_real_ofNat_apply_self (X : ℕ → Ω → ℝ) :
+    (ofNat W n hW0 hW hC ● X) n = ∑ k ∈ Finset.range n, W (k + 1) * (X (k + 1) - X k) := by
+  simp only [integral_real_ofNat, min_self]
+
+end RealNat
 
 end SimpleProcess
 

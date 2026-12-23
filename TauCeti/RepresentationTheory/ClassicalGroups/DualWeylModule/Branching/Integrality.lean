@@ -9,7 +9,6 @@ public import TauCeti.Combinatorics.Young.OfRowLens
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.JetInverse
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Multiplication.Gram
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.WeightVector
-import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Denominator
 
 /-!
 # Integrality of the branching product with a small denominator
@@ -89,9 +88,7 @@ private theorem exists_gramPoly_eq_hookNumber_smul_gramPoly_mul {γ κ ν : Youn
     convert this using 2
     funext s
     simp [hγκ]
-  obtain ⟨ζ, hζ⟩ := exists_sum_gramMatrix_mulVec_smul_bideterminant_eq_smul
-    (gramMatrix_mul_jetPairingMatrix hνN hνn) hνn hmem
-  rw [← gramPoly_apply] at hζ
+  obtain ⟨ζ, hζ⟩ := exists_gramPoly_eq_hookNumber_smul hνN hνn hmem
   refine ⟨ζ, hζ, fun x ↦ (schurMatrix_mulVec_eq_smul_iff_gramPoly hνn (diagonal x) ζ _).mpr ?_⟩
   -- `ζ` is a weight vector since both factors are.
   have hwt : schurMatrix γ (diagonal x) *ᵥ eγ = (∏ a, x a ^ γ.rowLen (σ a)) • eγ := by

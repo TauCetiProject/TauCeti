@@ -129,10 +129,9 @@ theorem Fan.hull_pair_add_mem_starSubdivisionAlong_cones
         (e.symm (1 - j)).val.isFaceOf.le hx), by fin_cases j <;> simp [e.symm.injective.eq_iff]⟩,
         rfl⟩⟩
   have hray : PointedCone.hull ℝ {i (b 0 + b 1)} ∈ (Φ.starSubdivisionAlong hΦ hτ).cones := by
-    have _ := Φ.lattice.finiteDimensional
-    have hτ0 : τ ≠ ⊥ := fun h ↦ (by decide : (2 : ℕ) ≠ 0)
-      ((hτ_eq ▸ IsIntegralLattice.finrank_span_hull_basis_eq_two Φ.lattice b).symm.trans
-        (PointedCone.finrank_span_coe_eq_zero_iff.2 h))
+    have hτ0 : τ ≠ ⊥ := PointedCone.ne_bot_of_finrank_span_coe_ne_zero <| by
+      rw [hτ_eq, IsIntegralLattice.finrank_span_hull_basis_eq_two Φ.lattice b]
+      exact two_ne_zero
     have hcoe := Φ.coe_toCone_starSubdivisionAlongRay hΦ hτ hτ0
     rw [hsum] at hcoe
     exact hcoe ▸ (Φ.starSubdivisionAlongRay hΦ hτ hτ0).toCone.property
@@ -181,9 +180,8 @@ theorem Fan.IsTwoDimStarSubdivisionStep.isSubdivision {Φ Ψ : Fan i}
     (h : Fan.IsTwoDimStarSubdivisionStep Φ Ψ) :
     Φ.IsSubdivision Ψ := by
   obtain ⟨hΨ, σ, hσ, hdim, rfl⟩ := Fan.isTwoDimStarSubdivisionStep_iff.1 h
-  have _ := Ψ.lattice.finiteDimensional
-  exact Ψ.starSubdivisionAlong_isSubdivision hΨ hσ fun hbot ↦
-    (by decide : (2 : ℕ) ≠ 0) (hdim.symm.trans (PointedCone.finrank_span_coe_eq_zero_iff.2 hbot))
+  exact Ψ.starSubdivisionAlong_isSubdivision hΨ hσ
+    (PointedCone.ne_bot_of_finrank_span_coe_ne_zero (hdim ▸ two_ne_zero))
 
 /-- A two-dimensional star subdivision preserves the support of the fan. -/
 theorem Fan.IsTwoDimStarSubdivisionStep.support_eq {Φ Ψ : Fan i}
