@@ -39,6 +39,8 @@ flatness hypotheses.
   natural transformation.
 * `TauCeti.CommHopfAlgCat.kernelPointwiseQuotientMap_injective`: the comparison is
   pointwise injective.
+* `TauCeti.CommHopfAlgCat.isIso_kernelPointwiseQuotientNatTrans`: if the map on points is surjective
+  over every value algebra, the natural transformation is an isomorphism.
 * `TauCeti.CommHopfAlgCat.kernelPointwiseQuotientIso`: under pointwise surjectivity, the
   comparison is an isomorphism.
 
@@ -238,6 +240,19 @@ theorem kernelPointwiseQuotientMap_isIso (f : H ⟶ K) (A : CommAlgCat.{w} R)
     (hsurj : Function.Surjective ((CommHopfAlgCat.Hom.mapPointsFunctor f).app A)) :
     IsIso (kernelPointwiseQuotientMap f A) :=
   (kernelPointwiseQuotientMap_isIso_iff f A).2 hsurj
+
+/-- **Functorial pointwise first isomorphism theorem for affine groups.** If the morphism
+represented by `f` is surjective on points over every value algebra, the pointwise quotient by its
+scheme-theoretic kernel is the target group functor. -/
+theorem isIso_kernelPointwiseQuotientNatTrans (f : H ⟶ K)
+    (hsurj : ∀ A : CommAlgCat.{w} R,
+      Function.Surjective ((CommHopfAlgCat.Hom.mapPointsFunctor f).app A)) :
+    IsIso (kernelPointwiseQuotientNatTrans.{u, v, w} f) := by
+  have (A : CommAlgCat.{w} R) : IsIso ((kernelPointwiseQuotientNatTrans f).app A) := by
+    rw [kernelPointwiseQuotientNatTrans_app]
+    have := kernelPointwiseQuotientMap_isIso f A (hsurj A)
+    infer_instance
+  exact NatIso.isIso_of_isIso_app _
 
 /-- **Pointwise first isomorphism theorem for affine groups.** If the morphism represented by
 `f` is surjective on `A`-points, the target group of points is isomorphic to the pointwise

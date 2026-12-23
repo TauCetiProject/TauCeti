@@ -9,7 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Limit
 public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Kernel
 
 /-!
-# The dynamic Levi as an fppf quotient
+# The dynamic Levi as a quotient of the dynamic parabolic
 
 For a cocharacter `λ` of an affine group scheme, the limit morphism on the dynamic
 parabolic factors through the dynamic Levi. Its section is the Levi inclusion and its
@@ -25,14 +25,23 @@ These statements hold over an arbitrary commutative base ring, without smoothnes
 reductivity or finite-type hypotheses, and retain the full subgroup scheme structures.
 They supply the quotient interpretation of the dynamic Levi decomposition.
 
-The construction uses the represented limit in `Dynamic.Limit` and the fppf first
-isomorphism theorem `CommHopfAlgCat.isIso_kernelFppfQuotientHom_of_exists_lift`.
+The construction of the fppf quotient uses the represented limit in `Dynamic.Limit` and
+the fppf first isomorphism theorem `CommHopfAlgCat.isIso_kernelFppfQuotientHom_of_exists_lift`.
 The Levi section provides global lifts over every value algebra.
+
+Since the section exists over the base, sheafification is not needed: the quotient groups
+`P(λ)(A)/U(λ)(A)` are already the groups `Z(λ)(A)`, naturally in the value algebra `A`
+(`BialgHom.parabolicLeviPointwiseQuotientIso`). The class of a point of `P(λ)` goes to its limit,
+and the inverse sends a point of `Z(λ)` to its class.
 
 ## References
 
 * B. Conrad, O. Gabber, G. Prasad, *Pseudo-reductive Groups*, §2.1.
 * J. S. Milne, *Algebraic Groups* (2017), Chapter 13.
+* P. Ziegler, *Graded and filtered fiber functors on Tannakian categories*,
+  [arXiv:1111.1981v4](https://arxiv.org/abs/1111.1981v4), Lemma 4.22: the quotient `P/U ≅ L` for the
+  automorphism groups of a filtered fibre functor. Its proof reduces to a split filtration, where
+  `P → L` has a section.
 -/
 
 public section
@@ -41,7 +50,7 @@ open CategoryTheory WithConv TauCeti TauCeti.Cocharacter
 
 namespace BialgHom
 
-universe u w
+universe u v w
 
 variable {R H : Type u} [CommRing R] [CommRing H] [HopfAlgebra R H]
 
@@ -209,6 +218,22 @@ theorem quotientPointsHom_parabolicLimitToLeviCoordinateMap
     (parabolicLimitCoordinateMap l) (mkQuotient_comp_parabolicLimitToLeviCoordinateMap l)
     A g).symm.trans (mapPointsFunctor_parabolicLimitCoordinateMap_app l A g)
 
+/-- On points, the limit morphism `P(λ) ⟶ Z(λ)` is surjective over every value algebra: the
+Levi inclusion is a section. -/
+theorem mapPointsFunctor_parabolicLimitToLeviCoordinateMap_app_surjective
+    (l : H →ₐc[R] LaurentPolynomial R) (A : CommAlgCat.{v} R) :
+    Function.Surjective
+      ((CommHopfAlgCat.Hom.mapPointsFunctor (parabolicLimitToLeviCoordinateMap l)).app A) := by
+  intro y
+  refine ⟨(CommHopfAlgCat.Hom.mapPointsFunctor (CommHopfAlgCat.quotientMapOfLe
+    (_root_.CommHopfAlgCat.of R H)
+    (parabolicDefiningHopfIdeal_le_leviDefiningHopfIdeal l))).app A y, ?_⟩
+  rw [← ConcreteCategory.comp_apply, ← NatTrans.comp_app,
+    ← CommHopfAlgCat.Hom.mapPointsFunctor_comp,
+    parabolicLimitToLeviCoordinateMap_comp_quotientMapOfLe,
+    CommHopfAlgCat.Hom.mapPointsFunctor_id]
+  rfl
+
 /-- The dynamic unipotent subgroup is normal in the represented dynamic parabolic. -/
 theorem isNormal_unipotentDefiningHopfIdeal_map_parabolic
     (l : H →ₐc[R] LaurentPolynomial R) :
@@ -288,6 +313,117 @@ theorem fppfQuotientProjection_comp_parabolicLeviFppfQuotientIso_hom
     (parabolicUnipotentKernel_eq l)
   simp only [eqToHom_refl, Category.id_comp] at ht
   rw [ht, CommHopfAlgCat.fppfQuotientProjection_comp_kernelFppfQuotientHom]
+
+/-- **The pointwise quotient `P(λ)/U(λ)` is the dynamic Levi `Z(λ)`.** The groups `P(λ)(A)/U(λ)(A)`
+and `Z(λ)(A)` are isomorphic, naturally in the value algebra `A`. No sheafification is needed,
+because the limit morphism has a section. -/
+noncomputable def parabolicLeviPointwiseQuotientIso (l : H →ₐc[R] LaurentPolynomial R) :
+    CommHopfAlgCat.pointwiseQuotientFunctor.{u, u, v}
+        (CommHopfAlgCat.quotient (_root_.CommHopfAlgCat.of R H) (parabolicDefiningHopfIdeal l))
+        (l.unipotentDefiningHopfIdeal.map
+          (CommHopfAlgCat.mkQuotient (_root_.CommHopfAlgCat.of R H)
+            (parabolicDefiningHopfIdeal l)).hom)
+        (isNormal_unipotentDefiningHopfIdeal_map_parabolic l) ≅
+      HopfAlgebra.pointsFunctor (R := R)
+        (H := CommHopfAlgCat.quotient (_root_.CommHopfAlgCat.of R H)
+          (leviDefiningHopfIdeal l)) :=
+  have := CommHopfAlgCat.isIso_kernelPointwiseQuotientNatTrans.{u, u, v}
+    (parabolicLimitToLeviCoordinateMap l)
+    (mapPointsFunctor_parabolicLimitToLeviCoordinateMap_app_surjective l)
+  eqToIso (congrArg (fun I ↦ CommHopfAlgCat.pointwiseQuotientFunctor _ I.val I.property)
+    (parabolicUnipotentKernel_eq l)) ≪≫
+    asIso (CommHopfAlgCat.kernelPointwiseQuotientNatTrans (parabolicLimitToLeviCoordinateMap l))
+
+/-- The identification of the pointwise quotient carries the projection onto `P(λ)/U(λ)` to the
+dynamic limit with values in the Levi. -/
+@[simp↓, reassoc (attr := simp↓)]
+theorem pointwiseQuotientProjection_comp_parabolicLeviPointwiseQuotientIso_hom
+    (l : H →ₐc[R] LaurentPolynomial R) :
+    CommHopfAlgCat.pointwiseQuotientProjection
+        (CommHopfAlgCat.quotient (_root_.CommHopfAlgCat.of R H) (parabolicDefiningHopfIdeal l))
+        (l.unipotentDefiningHopfIdeal.map
+          (CommHopfAlgCat.mkQuotient (_root_.CommHopfAlgCat.of R H)
+            (parabolicDefiningHopfIdeal l)).hom)
+        (isNormal_unipotentDefiningHopfIdeal_map_parabolic l) ≫
+        (parabolicLeviPointwiseQuotientIso.{u, v} l).hom =
+      CommHopfAlgCat.Hom.mapPointsFunctor (parabolicLimitToLeviCoordinateMap l) := by
+  rw [parabolicLeviPointwiseQuotientIso, Iso.trans_hom, eqToIso.hom, asIso_hom, ← Category.assoc]
+  have ht := eqToHom_naturality
+    (fun I : {I : HopfIdeal R
+        (CommHopfAlgCat.quotient (_root_.CommHopfAlgCat.of R H)
+          (parabolicDefiningHopfIdeal l)) // I.IsNormal} ↦
+      CommHopfAlgCat.pointwiseQuotientProjection.{u, u, v} _ I.val I.property)
+    (parabolicUnipotentKernel_eq l)
+  simp only [eqToHom_refl, Category.id_comp] at ht
+  rw [ht, CommHopfAlgCat.pointwiseQuotientProjection_comp_kernelPointwiseQuotientNatTrans]
+
+/-- The inverse of the identification includes `Z(λ)` in `P(λ)` and projects to the quotient. This
+is not a `simp` lemma, so that `simp` can cancel the isomorphism with its inverse. -/
+theorem parabolicLeviPointwiseQuotientIso_inv (l : H →ₐc[R] LaurentPolynomial R) :
+    (parabolicLeviPointwiseQuotientIso.{u, v} l).inv =
+      CommHopfAlgCat.Hom.mapPointsFunctor (CommHopfAlgCat.quotientMapOfLe
+          (_root_.CommHopfAlgCat.of R H) (parabolicDefiningHopfIdeal_le_leviDefiningHopfIdeal l)) ≫
+        CommHopfAlgCat.pointwiseQuotientProjection
+          (CommHopfAlgCat.quotient (_root_.CommHopfAlgCat.of R H) (parabolicDefiningHopfIdeal l))
+          (l.unipotentDefiningHopfIdeal.map
+            (CommHopfAlgCat.mkQuotient (_root_.CommHopfAlgCat.of R H)
+              (parabolicDefiningHopfIdeal l)).hom)
+          (isNormal_unipotentDefiningHopfIdeal_map_parabolic l) := by
+  rw [← cancel_mono (parabolicLeviPointwiseQuotientIso l).hom, Iso.inv_hom_id, Category.assoc,
+    pointwiseQuotientProjection_comp_parabolicLeviPointwiseQuotientIso_hom,
+    ← CommHopfAlgCat.Hom.mapPointsFunctor_comp,
+    parabolicLimitToLeviCoordinateMap_comp_quotientMapOfLe,
+    CommHopfAlgCat.Hom.mapPointsFunctor_id]
+
+/-- The identification sends the class of a point of `P(λ)` to its limit in `Z(λ)`. Here the class
+is the value of the natural projection onto the quotient. -/
+@[simp↓]
+theorem parabolicLeviPointwiseQuotientIso_hom_app_projection_app
+    (l : H →ₐc[R] LaurentPolynomial R) (A : CommAlgCat.{v} R)
+    (g : (HopfAlgebra.pointsFunctor (R := R)
+      (H := CommHopfAlgCat.quotient (_root_.CommHopfAlgCat.of R H)
+        (parabolicDefiningHopfIdeal l))).obj A) :
+    (parabolicLeviPointwiseQuotientIso l).hom.app A
+        ((CommHopfAlgCat.pointwiseQuotientProjection _ _
+          (isNormal_unipotentDefiningHopfIdeal_map_parabolic l)).app A g) =
+      (CommHopfAlgCat.Hom.mapPointsFunctor (parabolicLimitToLeviCoordinateMap l)).app A g := by
+  rw [← NatTrans.comp_app_apply,
+    pointwiseQuotientProjection_comp_parabolicLeviPointwiseQuotientIso_hom]
+
+/-- The identification sends the class of a point of `P(λ)` to its limit in `Z(λ)`. Here the class
+is an element of the quotient group at `A`. -/
+@[simp↓]
+theorem parabolicLeviPointwiseQuotientIso_hom_app_mk (l : H →ₐc[R] LaurentPolynomial R)
+    (A : CommAlgCat.{v} R)
+    (g : HopfAlgebra.points (R := R)
+      (H := CommHopfAlgCat.quotient (_root_.CommHopfAlgCat.of R H)
+        (parabolicDefiningHopfIdeal l)) A) :
+    (parabolicLeviPointwiseQuotientIso l).hom.app A
+        (eqToHom (CommHopfAlgCat.pointwiseQuotientFunctor_obj _ _
+            (isNormal_unipotentDefiningHopfIdeal_map_parabolic l) A).symm
+          (CommHopfAlgCat.pointwiseQuotientMk _ _
+            (isNormal_unipotentDefiningHopfIdeal_map_parabolic l) A g)) =
+      (CommHopfAlgCat.Hom.mapPointsFunctor (parabolicLimitToLeviCoordinateMap l)).app A g := by
+  have h := parabolicLeviPointwiseQuotientIso_hom_app_projection_app l A g
+  rw [CommHopfAlgCat.pointwiseQuotientProjection_app] at h
+  -- The projection in `h` is now the composite of the quotient map and `eqToHom`. Its value at `g`
+  -- is by definition `eqToHom` applied to the class of `g`.
+  exact h
+
+/-- The inverse identification sends a point of `Z(λ)` to its class as a point of `P(λ)`. This is
+not a `simp` lemma, so that `simp` can cancel the isomorphism with its inverse. -/
+theorem parabolicLeviPointwiseQuotientIso_inv_app (l : H →ₐc[R] LaurentPolynomial R)
+    (A : CommAlgCat.{v} R)
+    (y : (HopfAlgebra.pointsFunctor (R := R)
+      (H := CommHopfAlgCat.quotient (_root_.CommHopfAlgCat.of R H)
+        (leviDefiningHopfIdeal l))).obj A) :
+    (parabolicLeviPointwiseQuotientIso l).inv.app A y =
+      (CommHopfAlgCat.pointwiseQuotientProjection _ _
+          (isNormal_unipotentDefiningHopfIdeal_map_parabolic l)).app A
+        ((CommHopfAlgCat.Hom.mapPointsFunctor (CommHopfAlgCat.quotientMapOfLe
+          (_root_.CommHopfAlgCat.of R H)
+          (parabolicDefiningHopfIdeal_le_leviDefiningHopfIdeal l))).app A y) := by
+  rw [parabolicLeviPointwiseQuotientIso_inv, NatTrans.comp_app_apply]
 
 end BialgHom
 

@@ -50,24 +50,15 @@ commutative value algebra. Its value on a quotient class is given by the existin
 theorem isIso_kernelPointwiseQuotientNatTrans_determinant (hn : 0 < n) :
     IsIso (CommHopfAlgCat.kernelPointwiseQuotientNatTrans.{u, u, v}
       (determinantCoordinateMap R n)) := by
-  have hsurj (A : CommAlgCat.{v} R) : Function.Surjective
-      ((CommHopfAlgCat.Hom.mapPointsFunctor (determinantCoordinateMap R n)).app A) := by
-    intro y
-    obtain ⟨g, hg⟩ := determinantPoints_surjective (R := R) hn y
-    refine ⟨g, ?_⟩
-    apply WithConv.ext
-    apply AlgHom.ext
-    intro x
-    rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply_apply]
-    exact (determinantPoints_apply_apply R n g x).symm.trans
-      (congrArg (fun p ↦ p.ofConv x) hg)
-  have (A : CommAlgCat.{v} R) : IsIso
-      ((CommHopfAlgCat.kernelPointwiseQuotientNatTrans
-        (determinantCoordinateMap R n)).app A) := by
-    rw [CommHopfAlgCat.kernelPointwiseQuotientNatTrans_app]
-    have := CommHopfAlgCat.kernelPointwiseQuotientMap_isIso _ A (hsurj A)
-    infer_instance
-  exact NatIso.isIso_of_isIso_app _
+  refine CommHopfAlgCat.isIso_kernelPointwiseQuotientNatTrans _ fun A y ↦ ?_
+  obtain ⟨g, hg⟩ := determinantPoints_surjective (R := R) hn y
+  refine ⟨g, ?_⟩
+  apply WithConv.ext
+  apply AlgHom.ext
+  intro x
+  rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply_apply]
+  exact (determinantPoints_apply_apply R n g x).symm.trans
+    (congrArg (fun p ↦ p.ofConv x) hg)
 
 /-- The determinant represents the fppf quotient of `GLₙ` by `SLₙ` in positive rank.
 The comparison is compatible with the quotient projection by
