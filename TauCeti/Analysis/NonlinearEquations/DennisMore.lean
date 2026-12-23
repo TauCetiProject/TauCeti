@@ -10,8 +10,8 @@ public import Mathlib.Analysis.Calculus.LineDeriv.Basic
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 public import Mathlib.Topology.MetricSpace.Antilipschitz
 import Mathlib.Analysis.Asymptotics.Lemmas
+import Mathlib.Analysis.Calculus.FDeriv.Basic
 import Mathlib.Analysis.Normed.Group.Uniform
-import TauCeti.Analysis.Calculus.FDeriv.Antilipschitz
 import TauCeti.Analysis.Calculus.LineDeriv.MeanValue
 
 /-!
@@ -105,16 +105,12 @@ theorem superlinear_iff_dennisMore_isLittleO {A : E →L[ℝ] F} {K : ℝ≥0}
   -- The Dennis–Moré condition says `f(x_(k+1)) = o(s_k)`.
   rw [isLittleO_sub_apply_iff_isLittleO_apply hstrict hstep hlim]
   -- Near `x⋆`, `f x - f x⋆` and `x - x⋆` have the same order, since `A` is bounded below.
-  have hfd := hstrict.hasFDerivAt
-  obtain ⟨K', hK'⟩ := hfd.exists_eventually_dist_le_mul_dist hA
-  have hO : (fun z ↦ z - xStar) =O[𝓝 xStar] fun z ↦ f z - f xStar :=
-    .of_bound K' (hK'.mono fun z hz ↦ by
-      rwa [dist_comm, dist_comm (f xStar), dist_eq_norm, dist_eq_norm] at hz)
+  have hΘ := hstrict.hasFDerivAt.isTheta_sub (hA.isInducing A.continuous)
   constructor
   · rintro ⟨hsup, hzero⟩
     -- `f(x_(k+1)) = O(x_(k+1) - x⋆) = o(x_k - x⋆)`, and `x_k - x⋆ = O(s_k)`.
     have h1 : (fun k ↦ f (x (k + 1))) =O[atTop] fun k ↦ x (k + 1) - xStar := by
-      simpa [hzero, Function.comp_def] using hfd.isBigO_sub.comp_tendsto hlim'
+      simpa [hzero, Function.comp_def] using hΘ.isBigO.comp_tendsto hlim'
     have h2 : (fun k ↦ x k - xStar) =O[atTop] fun k ↦ x (k + 1) - x k := by
       refine isBigO_neg_right.1 (hsup.right_isBigO_sub.congr_right fun k ↦ ?_)
       abel
@@ -129,7 +125,7 @@ theorem superlinear_iff_dennisMore_isLittleO {A : E →L[ℝ] F} {K : ℝ≥0}
     -- `x_(k+1) - x⋆ = O(f(x_(k+1))) = o(s_k)`, and then `s_k = O(x_k - x⋆)`.
     have h1 : (fun k ↦ x (k + 1) - xStar) =o[atTop] fun k ↦ x (k + 1) - x k := by
       refine IsBigO.trans_isLittleO ?_ h
-      simpa [hzero, Function.comp_def] using hO.comp_tendsto hlim'
+      simpa [hzero, Function.comp_def] using hΘ.isBigO_symm.comp_tendsto hlim'
     have h2 : (fun k ↦ x (k + 1) - x k) =O[atTop] fun k ↦ x k - xStar := by
       refine isBigO_neg_right.1 (h1.right_isBigO_sub.congr_right fun k ↦ ?_)
       abel
