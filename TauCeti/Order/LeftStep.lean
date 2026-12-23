@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Finset.Max
+public import Mathlib.Data.Finset.Lattice.Fold
 public import Mathlib.Order.Cover
 
 /-!
@@ -24,7 +24,8 @@ only, and at `⊥` the sampled value is `f ⊥`.
 
 ## Main statements
 
-* `Finset.leftStep_def`: the defining equation, as the maximum of a filtered finite set.
+* `Finset.leftStep_def`: the defining equation, as the supremum of a filtered finite set, the
+  form in which `Finset.sum_tsub_sup_filter_lt` states the spacings of a finite set.
 * `Finset.leftStep_le_iff`, `Finset.lt_leftStep_iff`: comparison of a left step with a point.
 * `Finset.leftStep_lt`, `Finset.le_leftStep`: the left step at `t ≠ ⊥` is strictly below `t`, and
   above every point of `s` strictly below `t`.
@@ -33,7 +34,7 @@ only, and at `⊥` the sampled value is `f ⊥`.
 
 ## Provenance
 
-The definition of `leftStep` is taken from the file
+The definition of `leftStep` is adapted from the file
 `BrownianMotion/StochasticIntegral/Predictable.lean` of the
 [brownian-motion](https://github.com/RemyDegenne/brownian-motion) project, by Kexing Ying,
 Greg Neustroev and Shehzad Hathi, at commit `3d15729500be9c7306cd6afa050b24e05d0d98f5`.
@@ -48,17 +49,17 @@ variable {ι : Type*} [LinearOrder ι] [OrderBot ι] {s s' : Finset ι} {a p t :
 /-- `leftStep s t` is the largest point of `insert ⊥ s` strictly below `t`, or `⊥` if there is
 none, that is if `t = ⊥`. -/
 def leftStep (s : Finset ι) (t : ι) : ι :=
-  (insert ⊥ {j ∈ s | j < t}).max' (insert_nonempty _ _)
+  (s.filter (· < t)).sup id
 
-/-- The defining equation of `leftStep`: it is the maximum of `⊥` and the points of `s` strictly
-below `t`. -/
+/-- The defining equation of `leftStep`: it is the supremum of the points of `s` strictly below
+`t`, which is `⊥` if there are none. -/
 theorem leftStep_def (s : Finset ι) (t : ι) :
-    leftStep s t = (insert ⊥ {j ∈ s | j < t}).max' (insert_nonempty _ _) :=
+    leftStep s t = (s.filter (· < t)).sup id :=
   (rfl)
 
 /-- A left step is below `a` exactly when all the points of `s` strictly below `t` are. -/
 theorem leftStep_le_iff : leftStep s t ≤ a ↔ ∀ j ∈ s, j < t → j ≤ a := by
-  simp [leftStep, max'_le_iff]
+  simp [leftStep]
 
 /-- A left step is strictly above `a` exactly when some point of `s` lies strictly between `a`
 and `t`. -/
@@ -67,7 +68,8 @@ theorem lt_leftStep_iff : a < leftStep s t ↔ ∃ j ∈ s, j < t ∧ a < j := b
 
 /-- A left step is a point of the finite set or the bottom element. -/
 theorem leftStep_mem_insert_bot (s : Finset ι) (t : ι) : leftStep s t ∈ insert ⊥ s :=
-  insert_subset_insert _ (filter_subset _ _) (max'_mem _ _)
+  sup_induction (p := (· ∈ insert ⊥ s)) (mem_insert_self _ _) (fun _ hx _ hy ↦ max_rec' _ hx hy)
+    fun _ hj ↦ mem_insert_of_mem (mem_of_mem_filter _ hj)
 
 /-- Every point of `s` strictly below `t` is below the left step at `t`. -/
 theorem le_leftStep (ha : a ∈ s) (hat : a < t) : a ≤ leftStep s t :=
@@ -79,7 +81,7 @@ theorem leftStep_le (s : Finset ι) (t : ι) : leftStep s t ≤ t :=
 
 /-- The left step at `t ≠ ⊥` is strictly below `t`. -/
 theorem leftStep_lt (ht : t ≠ ⊥) : leftStep s t < t :=
-  (max'_lt_iff _ _).2 (by simp [bot_lt_iff_ne_bot, ht])
+  (Finset.sup_lt_iff (bot_lt_iff_ne_bot.2 ht)).2 fun _ hj ↦ (mem_filter.1 hj).2
 
 @[simp]
 theorem leftStep_bot (s : Finset ι) : leftStep s ⊥ = ⊥ :=
