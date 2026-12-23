@@ -76,15 +76,18 @@ theorem formalDiscOrigin_eq_closedPoint : formalDiscOrigin k = closedPoint k⟦X
 /-- The local ring of the formal disc `Spec k⟦X⟧` at its origin is `k⟦X⟧`, as a `k`-algebra. -/
 def formalDiscStalkEquiv : (Spec (.of k⟦X⟧)).presheaf.stalk (formalDiscOrigin k) ≃ₐ[k] k⟦X⟧ :=
   (AlgEquiv.ofBijective (StructureSheaf.toStalkAlgHom k (.of k⟦X⟧) (formalDiscOrigin k))
-    (StructureSheaf.toStalkAlgHom_closedPoint_bijective k (CommRingCat.of k⟦X⟧))).symm
+    (by
+      rw [formalDiscOrigin_eq_closedPoint]
+      exact StructureSheaf.toStalkAlgHom_closedPoint_bijective k (.of k⟦X⟧))).symm
 
 /-- `formalDiscStalkEquiv` is inverse to taking the germ of a power series at the origin. -/
 @[simp]
 theorem formalDiscStalkEquiv_symm_apply (f : k⟦X⟧) :
     (formalDiscStalkEquiv k).symm f =
       _root_.AlgebraicGeometry.StructureSheaf.toStalk (CommRingCat.of k⟦X⟧)
-        (formalDiscOrigin k) f :=
-  congrFun (StructureSheaf.coe_toStalkAlgHom k (CommRingCat.of k⟦X⟧) (formalDiscOrigin k)) f
+        (formalDiscOrigin k) f := by
+  rw [formalDiscStalkEquiv, AlgEquiv.symm_symm, AlgEquiv.ofBijective_apply,
+    StructureSheaf.coe_toStalkAlgHom]
 
 /-- `formalDiscStalkEquiv` takes the germ of a power series at the origin to the power series. -/
 @[simp]
@@ -126,11 +129,20 @@ theorem formalCurveSpan_def :
 
 variable {k X x}
 
+/-- A tangent vector belongs to `formalCurveDerivatives` exactly when it is `dγ(∂/∂X)` for a formal
+curve `γ` through `x`. See `mem_formalCurveDerivatives_iff` for the form in terms of local rings. -/
+theorem mem_formalCurveDerivatives_iff_exists_tangentMap
+    {v : Module.Dual k (ZariskiCotangentSpace X x)} :
+    v ∈ formalCurveDerivatives k X x ↔
+      ∃ (γ : Spec (.of k⟦X⟧) ⟶ X) (_ : γ.IsOver (Spec (.of k)))
+        (h : γ (formalDiscOrigin k) = x), γ.tangentMap k h (formalDiscTangentVector k) = v :=
+  .rfl
+
 /-- The derivative of a formal curve `γ` through `x` belongs to `formalCurveDerivatives`. -/
 theorem tangentMap_formalDiscTangentVector_mem_formalCurveDerivatives (γ : Spec (.of k⟦X⟧) ⟶ X)
     [hγ : γ.IsOver (Spec (.of k))] (h : γ (formalDiscOrigin k) = x) :
     γ.tangentMap k h (formalDiscTangentVector k) ∈ formalCurveDerivatives k X x :=
-  ⟨γ, hγ, h, rfl⟩
+  mem_formalCurveDerivatives_iff_exists_tangentMap.mpr ⟨γ, hγ, h, rfl⟩
 
 /-- Derivatives of formal curves belong to the curve span. -/
 theorem formalCurveDerivatives_subset_formalCurveSpan :
@@ -196,6 +208,7 @@ derivative of a `k`-algebra homomorphism `𝒪_{X,x} → k⟦X⟧`. -/
 theorem mem_formalCurveDerivatives_iff {v : Module.Dual k (ZariskiCotangentSpace X x)} :
     v ∈ formalCurveDerivatives k X x ↔
       ∃ φ : X.presheaf.stalk x →ₐ[k] k⟦X⟧, φ.curveDerivative = v := by
+  rw [mem_formalCurveDerivatives_iff_exists_tangentMap]
   constructor
   · rintro ⟨γ, _, h, rfl⟩
     exact ⟨_, (tangentMap_formalDiscTangentVector γ h).symm⟩
@@ -215,7 +228,7 @@ theorem tangentMap_mem_formalCurveDerivatives (f : X ⟶ Y) [f.IsOver (Spec (.of
     (h : f x = y) {v : Module.Dual k (ZariskiCotangentSpace X x)}
     (hv : v ∈ formalCurveDerivatives k X x) :
     f.tangentMap k h v ∈ formalCurveDerivatives k Y y := by
-  obtain ⟨γ, _, hγ, rfl⟩ := hv
+  obtain ⟨γ, _, hγ, rfl⟩ := mem_formalCurveDerivatives_iff_exists_tangentMap.mp hv
   have hγf : (γ ≫ f) (formalDiscOrigin k) = y := by rw [Scheme.Hom.comp_apply, hγ, h]
   rw [← LinearMap.comp_apply, ← Scheme.Hom.tangentMap_comp k γ f hγ h hγf]
   exact tangentMap_formalDiscTangentVector_mem_formalCurveDerivatives _ _

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.TangentSpace.Differential
 public import TauCeti.AlgebraicGeometry.TangentSpace.FormalCurve.Basic
-import TauCeti.AlgebraicGeometry.RationalPoint.ResidueField
 
 /-!
 # Formal curves in affine schemes
@@ -118,6 +117,8 @@ theorem formalCurveSpan_kernelPoint_eq_top [Algebra.FormallySmooth k A] :
   have : Algebra.FormallySmooth A ((Spec (.of A)).presheaf.stalk ρ.kernelPoint) :=
     .of_isLocalization (RingHom.ker (ρ : A →+* k)).primeCompl
   have : Algebra.FormallySmooth k ((Spec (.of A)).presheaf.stalk ρ.kernelPoint) := .comp k A _
-  exact formalCurveSpan_eq_top ρ.algebraMap_residueField_kernelPoint_surjective
+  let e := ρ.kernelResidueFieldAlgEquiv
+  exact formalCurveSpan_eq_top fun a ↦
+    ⟨e.symm a, (e.commutes _).symm.trans (e.apply_symm_apply a)⟩
 
 end TauCeti.AlgebraicGeometry

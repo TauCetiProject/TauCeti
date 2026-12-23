@@ -5,17 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.DualNumber
 public import Mathlib.RingTheory.PowerSeries.Inverse
 public import Mathlib.RingTheory.Smooth.Basic
 public import TauCeti.RingTheory.Ideal.Cotangent.LocalRing
 public import TauCeti.RingTheory.PowerSeries.Ideal
-import TauCeti.RingTheory.Ideal.Cotangent.Basic
 import Mathlib.RingTheory.AdicCompletion.Completeness
 import Mathlib.RingTheory.Smooth.AdicCompletion
 import TauCeti.RingTheory.AdicCompletion.Pow
-import TauCeti.RingTheory.Derivation.TrivSqZeroExt
-import TauCeti.RingTheory.LocalRing.Retraction
 
 /-!
 # Formal curves in local algebras and their derivatives
@@ -26,7 +22,7 @@ Let `A` be a local algebra over a field `k`, with maximal ideal `𝔪`. A `k`-al
 `k`-linear functional on `𝔪 ⧸ 𝔪 ^ 2`, the derivative `φ.curveDerivative` of the curve.
 
 When `k` is the residue field of `A`, every functional `v` on `𝔪 ⧸ 𝔪 ^ 2` comes from a
-`k`-algebra homomorphism `A → k[ε]`. If `A` is moreover formally smooth over `k`, this first-order
+`k`-algebra homomorphism `A → k[ε]` (`IsLocalRing.exists_algHom_dualNumber_eq_inr`). If `A` is moreover formally smooth over `k`, this first-order
 curve lifts to a formal one, because `k⟦X⟧` is complete for the ideal `(X ^ 2)`; so every tangent
 vector is the derivative of a formal curve. This can fail when `A` is not formally smooth: the class
 of a nilpotent element of `𝔪` is killed by every derivative of a formal curve, so if such a class is
@@ -36,7 +32,6 @@ not zero, some tangent vector is not the derivative of a formal curve.
 
 * `AlgHom.curveDerivative`: the derivative of a formal curve, as a functional on `𝔪 ⧸ 𝔪 ^ 2`.
 * `AlgHom.curveDerivative_comp`: the chain rule.
-* `IsLocalRing.exists_algHom_dualNumber_eq_inr`: tangent vectors are first-order curves.
 * `Algebra.FormallySmooth.exists_curveDerivative_eq`: for `A` formally smooth with residue field
   `k`, every functional on `𝔪 ⧸ 𝔪 ^ 2` is the derivative of a formal curve.
 -/
@@ -88,35 +83,6 @@ theorem curveDerivative_toCotangent_eq_zero_of_isNilpotent (φ : A →ₐ[k] k�
 end AlgHom
 
 variable {k A : Type*} [Field k] [CommRing A] [IsLocalRing A] [Algebra k A]
-
-/-- **Tangent vectors are first-order curves.** Let `A` be a local algebra over a field `k` with
-residue field `k`. Every functional `v` on `𝔪 ⧸ 𝔪 ^ 2` is the `ε`-part, on `𝔪`, of a `k`-algebra
-homomorphism `A → k[ε]`. -/
-theorem IsLocalRing.exists_algHom_dualNumber_eq_inr
-    (hk : Function.Surjective (algebraMap k (ResidueField A)))
-    (v : Module.Dual k (CotangentSpace A)) :
-    ∃ φ : A →ₐ[k] DualNumber k, ∀ a : maximalIdeal A,
-      φ a = TrivSqZeroExt.inr (v ((maximalIdeal A).toCotangent a)) := by
-  obtain ⟨ρ, hρ⟩ := exists_algHom_ker_eq_maximalIdeal hk
-  let e : (RingHom.ker (ρ : A →+* k)).Cotangent →ₗ[k] CotangentSpace A :=
-    Ideal.mapCotangent _ _ (AlgHom.id k A) hρ.le
-  -- `v` as a functional on `ker ρ`, semilinear because `A` acts on cotangent vectors through `ρ`.
-  let l : RingHom.ker (ρ : A →+* k) →ₛₗ[(ρ : A →+* k)] k :=
-    { toFun a := v (e (Ideal.toCotangent _ a))
-      map_add' a b := by simp only [map_add]
-      map_smul' a b := by
-        rw [map_smul, ρ.smul_cotangent_ker, map_smul, map_smul, RingHom.coe_coe] }
-  have ho : (Algebra.ofId k k).comp ρ = ρ := AlgHom.ext fun _ ↦ rfl
-  refine ⟨TauCeti.tangentDualLift ho l, fun a ↦ ?_⟩
-  have ha : (a : A) ∈ RingHom.ker (ρ : A →+* k) := hρ.ge a.property
-  have hl : l ⟨a, ha⟩ = v ((maximalIdeal A).toCotangent a) := by
-    simp only [l, LinearMap.coe_mk, AddHom.coe_mk]
-    exact congrArg v ((Ideal.mapCotangent_toCotangent _ _ (AlgHom.id k A) hρ.le ⟨a, ha⟩).trans
-      (congrArg _ (Subtype.ext (AlgHom.id_apply (R := k) (a : A)))))
-  ext
-  · rw [TauCeti.tangentDualLift_fst, TrivSqZeroExt.fst_inr]
-    exact RingHom.mem_ker.mp ha
-  · rw [TauCeti.tangentDualLift_snd_of_mem_ker ho l ha, hl, TrivSqZeroExt.snd_inr]
 
 /-- **Formally smooth points are curve-spanned, one vector at a time.** Let `A` be a formally
 smooth local algebra over a field `k` with residue field `k`. Every functional on `𝔪 ⧸ 𝔪 ^ 2` is

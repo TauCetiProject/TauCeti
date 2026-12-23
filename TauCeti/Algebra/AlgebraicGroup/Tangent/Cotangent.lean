@@ -100,10 +100,8 @@ lemma cotangentMap_apply (a : A) :
 
 /-- The cotangent map vanishes on the unit of the coordinate algebra. -/
 @[simp]
-lemma cotangentMap_one : cotangentMap R A 1 = 0 := by
-  rw [cotangentMap_apply]
-  apply ((AugmentationIdeal R A).toCotangent_eq_zero _).mpr
-  simp
+lemma cotangentMap_one : cotangentMap R A 1 = 0 :=
+  (_root_.Bialgebra.counitAlgHom R A).kerCotangentMap_one
 
 /-- On the augmentation ideal, the cotangent map is the quotient map. -/
 @[simp]

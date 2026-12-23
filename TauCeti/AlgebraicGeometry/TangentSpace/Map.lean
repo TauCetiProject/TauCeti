@@ -131,4 +131,13 @@ theorem algebraMap_zariskiTangentSpaceEquivDual_apply
   (LinearEquiv.ofBijective (Algebra.linearMap k (ResidueField (X.presheaf.stalk x)))
     ⟨(algebraMap k _).injective, hx⟩).apply_symm_apply (v w)
 
+/-- The inverse of `zariskiTangentSpaceEquivDual` composes a functional with `k → κ(x)`. -/
+@[simp]
+theorem zariskiTangentSpaceEquivDual_symm_apply
+    (hx : Function.Surjective (algebraMap k (ResidueField (X.presheaf.stalk x))))
+    (v : Module.Dual k (ZariskiCotangentSpace X x)) (w : ZariskiCotangentSpace X x) :
+    (zariskiTangentSpaceEquivDual hx).symm v w =
+      algebraMap k (ResidueField (X.presheaf.stalk x)) (v w) := by
+  rw [← algebraMap_zariskiTangentSpaceEquivDual_apply hx, LinearEquiv.apply_symm_apply]
+
 end TauCeti.AlgebraicGeometry

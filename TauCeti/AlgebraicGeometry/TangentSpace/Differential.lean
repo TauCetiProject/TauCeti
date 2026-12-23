@@ -87,6 +87,11 @@ theorem kernelPointDifferential_algebraMap (c : k) :
     ρ.kernelPointDifferential (algebraMap k A c) = 0 := by
   rw [kernelPointDifferential, LinearMap.comp_apply, kerCotangentMap_algebraMap, map_zero]
 
+/-- The differential of the function `1` is zero. -/
+@[simp]
+theorem kernelPointDifferential_one : ρ.kernelPointDifferential 1 = 0 := by
+  rw [kernelPointDifferential, LinearMap.comp_apply, kerCotangentMap_one, map_zero]
+
 /-- The Leibniz rule for the differential at `ρ`. -/
 theorem kernelPointDifferential_mul (a b : A) :
     ρ.kernelPointDifferential (a * b) =

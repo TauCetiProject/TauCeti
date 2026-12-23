@@ -691,31 +691,31 @@ needed when `f x = y` only holds propositionally. -/
 def stalkAlgHom (f : X ⟶ Y) [f.IsOver (Spec (.of k))] {x : X} {y : Y}
     (h : f x = y) : Y.presheaf.stalk y →ₐ[k] X.presheaf.stalk x :=
   letI := f.stalkAlgebraOfApplyEq h
-  { algebraMap (Y.presheaf.stalk y) (X.presheaf.stalk x) with
-    commutes' := fun c ↦ by
-      -- The underlying function of the algebra homomorphism is that of the algebra map.
-      change algebraMap (Y.presheaf.stalk y) (X.presheaf.stalk x) (algebraMap k _ c) = _
-      rw [f.algebraMap_stalkAlgebraOfApplyEq h, CommRingCat.comp_apply,
-        TauCeti.AlgebraicGeometry.Scheme.stalkSpecializes_algebraMap, stalkMap_algebraMap] }
+  haveI : IsScalarTower k (Y.presheaf.stalk y) (X.presheaf.stalk x) := .of_algebraMap_eq fun c ↦ by
+    rw [f.algebraMap_stalkAlgebraOfApplyEq h, CommRingCat.comp_apply,
+      TauCeti.AlgebraicGeometry.Scheme.stalkSpecializes_algebraMap, stalkMap_algebraMap]
+  IsScalarTower.toAlgHom k (Y.presheaf.stalk y) (X.presheaf.stalk x)
 
 /-- The ring homomorphism underlying `stalkAlgHom` is the specialization map along `f x = y`
 followed by the stalk map. -/
 theorem toRingHom_stalkAlgHom (f : X ⟶ Y) [f.IsOver (Spec (.of k))] {x : X} {y : Y}
     (h : f x = y) :
     (f.stalkAlgHom k h : Y.presheaf.stalk y →+* X.presheaf.stalk x) =
-      (Y.presheaf.stalkSpecializes (specializes_of_eq h) ≫ f.stalkMap x).hom :=
-  f.algebraMap_stalkAlgebraOfApplyEq h
+      (Y.presheaf.stalkSpecializes (specializes_of_eq h) ≫ f.stalkMap x).hom := by
+  rw [stalkAlgHom, IsScalarTower.coe_toAlgHom, f.algebraMap_stalkAlgebraOfApplyEq h]
 
 /-- At the image point itself, `stalkAlgHom` is the stalk map. -/
 @[simp]
 theorem stalkAlgHom_rfl_apply (f : X ⟶ Y) [f.IsOver (Spec (.of k))] (x : X)
-    (a : Y.presheaf.stalk (f x)) : f.stalkAlgHom k rfl a = f.stalkMap x a :=
-  congr($(f.algebraMap_stalkAlgebraOfApplyEq_rfl x) a)
+    (a : Y.presheaf.stalk (f x)) : f.stalkAlgHom k rfl a = f.stalkMap x a := by
+  rw [stalkAlgHom, IsScalarTower.coe_toAlgHom', f.algebraMap_stalkAlgebraOfApplyEq_rfl x]
 
 /-- The pullback of germs is a local homomorphism. -/
 instance isLocalHom_stalkAlgHom (f : X ⟶ Y) [f.IsOver (Spec (.of k))] {x : X} {y : Y}
-    (h : f x = y) : IsLocalHom (f.stalkAlgHom k h) :=
-  ⟨(f.isLocalHom_algebraMap_stalkAlgebraOfApplyEq h).map_nonunit⟩
+    (h : f x = y) : IsLocalHom (f.stalkAlgHom k h) where
+  map_nonunit := by
+    rw [stalkAlgHom, IsScalarTower.coe_toAlgHom']
+    exact (f.isLocalHom_algebraMap_stalkAlgebraOfApplyEq h).map_nonunit
 
 /-- Pulling back germs along the identity does nothing. -/
 @[simp]

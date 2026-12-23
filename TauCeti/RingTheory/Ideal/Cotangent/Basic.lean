@@ -204,6 +204,11 @@ theorem kerCotangentMap_coe (a : RingHom.ker (s : A →+* R)) :
 theorem kerCotangentMap_algebraMap (r : R) : s.kerCotangentMap (algebraMap R A r) = 0 := by
   rw [kerCotangentMap_apply, augmentationProjection_algebraMap, map_zero]
 
+/-- The unit has no first-order displacement. -/
+@[simp]
+theorem kerCotangentMap_one : s.kerCotangentMap 1 = 0 := by
+  simpa using s.kerCotangentMap_algebraMap 1
+
 /-- The Leibniz rule for the action of `A` through the augmentation. -/
 theorem kerCotangentMap_mul (a b : A) :
     s.kerCotangentMap (a * b) = s a • s.kerCotangentMap b + s b • s.kerCotangentMap a := by
