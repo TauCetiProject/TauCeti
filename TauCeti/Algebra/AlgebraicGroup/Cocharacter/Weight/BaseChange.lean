@@ -26,7 +26,11 @@ extensions of those of `V`:
 * the filtration step at `a` is the image of `S ⊗[R] Fᵃ V`
   (`BialgHom.weightFiltration_baseChange`).
 
-The results hold over commutative semirings. Neither flatness of `S` over `R` nor finiteness of
+If `S` is a ring, two elements of the filtration step at `a` in `S ⊗[R] V` agree modulo the next
+step exactly when `id ⊗ pₐ` takes the same value on them
+(`BialgHom.sub_mem_baseChange_weightFiltration_iff`).
+
+The base may be a commutative semiring. Neither flatness of `S` over `R` nor finiteness of
 `V` is needed.
 
 ## References
@@ -81,5 +85,20 @@ theorem weightFiltration_baseChange (a : ℤ) :
       (l.weightFiltration V a).baseChange S := by
   let _ := Comodule.baseChange (R := R) (H := H) (M := V) S
   simp only [weightFiltration_def, Submodule.baseChange_iSup, cocharacterWeightSpace_baseChange]
+
+variable {V} in
+/-- Two elements of the filtration step at `a` in `S ⊗[R] V` agree modulo the next step exactly
+when they have the same component of weight `a`. -/
+theorem sub_mem_baseChange_weightFiltration_iff {S : Type*} [CommRing S] [Algebra R S] {a : ℤ}
+    {x y : S ⊗[R] V} (hx : x ∈ (l.weightFiltration V a).baseChange S)
+    (hy : y ∈ (l.weightFiltration V a).baseChange S) :
+    x - y ∈ (l.weightFiltration V (a + 1)).baseChange S ↔
+      (l.cocharacterWeightProj V a).baseChange S x =
+        (l.cocharacterWeightProj V a).baseChange S y := by
+  let _ := Comodule.baseChange (R := R) (H := H) (M := V) S
+  have hxy := Submodule.sub_mem _ hx hy
+  rw [← l.weightFiltration_baseChange] at hxy ⊢
+  rw [← cocharacterWeightProj_eq_zero_iff_of_mem_weightFiltration _ hxy,
+    l.cocharacterWeightProj_baseChange, map_sub, sub_eq_zero]
 
 end BialgHom
