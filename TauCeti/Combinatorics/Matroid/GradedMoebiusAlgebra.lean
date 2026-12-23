@@ -154,9 +154,12 @@ for `0` and for every multiple `a • y F` holds everywhere. -/
 @[elab_as_elim]
 theorem induction_linear {p : M.GradedMoebiusAlgebra R → Prop} (f : M.GradedMoebiusAlgebra R)
     (zero : p 0) (add : ∀ f g, p f → p g → p (f + g)) (smul_y : ∀ (a : R) F, p (a • y F)) :
-    p f :=
-  Finsupp.induction_linear f zero add fun F a ↦
-    (Finsupp.smul_single_one F a : (a • y F : M.GradedMoebiusAlgebra R) = _) ▸ smul_y a F
+    p f := by
+  rw [← (basis M R).repr.symm_apply_apply f]
+  induction (basis M R).repr f using Finsupp.induction_linear with
+  | zero => simpa only [map_zero] using zero
+  | add g h hg hh => simpa only [map_add] using add _ _ hg hh
+  | single F a => simpa only [Basis.repr_symm_single, basis_apply] using smul_y a F
 
 /-! ### The product -/
 
@@ -269,7 +272,8 @@ theorem y_mul_y (F G : M.Flat) :
 
 /-- The product formula of the graded Möbius algebra when the ranks add up. -/
 @[simp]
-theorem y_mul_y_of_eRk_add_eq {F G : M.Flat} (h : M.eRk F + M.eRk G = M.eRk (F ⊔ G : M.Flat)) :
+theorem y_mul_y_eq_y_sup_of_eRk_add_eq {F G : M.Flat}
+    (h : M.eRk F + M.eRk G = M.eRk (F ⊔ G : M.Flat)) :
     (y F * y G : M.GradedMoebiusAlgebra R) = y (F ⊔ G) := by
   classical
   rw [y_mul_y, ite_eq_left_iff.2 fun h' ↦ (h' h).elim]
@@ -277,7 +281,8 @@ theorem y_mul_y_of_eRk_add_eq {F G : M.Flat} (h : M.eRk F + M.eRk G = M.eRk (F �
 /-- The product formula of the graded Möbius algebra when the ranks do not add up. The hypothesis
 uses the rank of `F ∪ G`, the simp normal form of the rank of `F ⊔ G`, so that simp can apply it. -/
 @[simp]
-theorem y_mul_y_of_eRk_add_ne {F G : M.Flat} (h : M.eRk F + M.eRk G ≠ M.eRk (F ∪ G : Set α)) :
+theorem y_mul_y_eq_zero_of_eRk_add_ne {F G : M.Flat}
+    (h : M.eRk F + M.eRk G ≠ M.eRk (F ∪ G : Set α)) :
     (y F * y G : M.GradedMoebiusAlgebra R) = 0 := by
   classical
   rw [y_mul_y, Flat.coe_sup, eRk_closure_eq, ite_eq_right_iff.2 fun h' ↦ (h h').elim]
@@ -320,7 +325,7 @@ private theorem y_mul_y_mem_gradedMoebiusGrading [M.RankFinite] (F G : M.Flat) :
     (y F * y G : M.GradedMoebiusAlgebra R) ∈
       M.gradedMoebiusGrading R ((M.eRk F).toNat + (M.eRk G).toNat) := by
   by_cases h : M.eRk F + M.eRk G = M.eRk (F ⊔ G : M.Flat)
-  · rw [y_mul_y_of_eRk_add_eq h,
+  · rw [y_mul_y_eq_y_sup_of_eRk_add_eq h,
       ← Flat.toNat_eRk_sup_of_eRk_add_eq (M.isRkFinite_set F) (M.isRkFinite_set G) h]
     exact y_mem_gradedMoebiusGrading _
   · rw [y_mul_y, ite_eq_right h]
@@ -385,7 +390,8 @@ private theorem coord_bot_mul (f g : M.GradedMoebiusAlgebra R) :
     rw [coord_bot_y_bot, mul_one, y_bot, mul_one]
   rw [coord_bot_y_of_ne_bot hF, zero_mul]
   by_cases h : M.eRk F + M.eRk G = M.eRk (F ⊔ G : M.Flat)
-  · rw [y_mul_y_of_eRk_add_eq h, coord_bot_y_of_ne_bot fun h' ↦ hF (eq_bot_mono le_sup_left h')]
+  · rw [y_mul_y_eq_y_sup_of_eRk_add_eq h,
+      coord_bot_y_of_ne_bot fun h' ↦ hF (eq_bot_mono le_sup_left h')]
   · rw [y_mul_y, ite_eq_right h, map_zero]
 
 section Augmentation

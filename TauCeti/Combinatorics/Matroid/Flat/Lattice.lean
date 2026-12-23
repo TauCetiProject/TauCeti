@@ -71,8 +71,8 @@ its lattice of flats.
 * `Matroid.Flat.closure_union_eq_sup_of_isBasis'`: bases of two flats span their join.
 * `Matroid.Flat.eRk_add_eRk_eq_eRk_sup_iff`: the ranks of two flats add up to the rank of their
   join exactly when finite bases of the two are disjoint with independent union.
-* `Matroid.Flat.eRk_eq_zero_iff`, `Matroid.Flat.eRk_sup_le`: the flat of loops is the only flat
-  of rank zero, and the rank is subadditive on joins.
+* `Matroid.Flat.eRk_eq_zero_iff`, `Matroid.Flat.eRk_sup_le_eRk_add_eRk`: the flat of loops is the
+  only flat of rank zero, and the rank is subadditive on joins.
 * `Matroid.Flat.toNat_eRk_eq_zero_iff`, `Matroid.Flat.toNat_eRk_sup_of_eRk_add_eq`: for flats
   of finite rank, the rank read as a natural number still vanishes exactly on the flat of loops,
   and the ranks read as natural numbers add up on a join whenever the extended ranks do.
@@ -335,7 +335,7 @@ lemma eRk_eq_zero_iff {F : M.Flat} : M.eRk F = 0 ↔ F = ⊥ := by
   rw [M.eRk_eq_zero_iff F.coe_subset_ground, ← coe_bot, SetLike.coe_subset_coe, le_bot_iff]
 
 /-- The rank of the join of two flats is at most the sum of their ranks. -/
-lemma eRk_sup_le (F G : M.Flat) : M.eRk (F ⊔ G : M.Flat) ≤ M.eRk F + M.eRk G := by
+lemma eRk_sup_le_eRk_add_eRk (F G : M.Flat) : M.eRk (F ⊔ G : M.Flat) ≤ M.eRk F + M.eRk G := by
   rw [coe_sup, eRk_closure_eq]
   exact M.eRk_union_le_eRk_add_eRk _ _
 
@@ -362,10 +362,10 @@ lemma eRk_add_eRk_eq_and_eRk_sup_add_eRk_eq_iff {F G K : M.Flat} (hF : M.IsRkFin
       M.eRk (F ⊔ G : M.Flat) + M.eRk K = M.eRk (F ⊔ G ⊔ K : M.Flat)) ↔
     (M.eRk G + M.eRk K = M.eRk (G ⊔ K : M.Flat) ∧
       M.eRk F + M.eRk (G ⊔ K : M.Flat) = M.eRk (F ⊔ (G ⊔ K) : M.Flat)) := by
-  have h₁ := eRk_sup_le F G
-  have h₂ := eRk_sup_le (F ⊔ G) K
-  have h₃ := eRk_sup_le G K
-  have h₄ := eRk_sup_le F (G ⊔ K)
+  have h₁ := eRk_sup_le_eRk_add_eRk F G
+  have h₂ := eRk_sup_le_eRk_add_eRk (F ⊔ G) K
+  have h₃ := eRk_sup_le_eRk_add_eRk G K
+  have h₄ := eRk_sup_le_eRk_add_eRk F (G ⊔ K)
   rw [sup_assoc] at h₂ ⊢
   -- Both conditions say that the three ranks add up to at most the rank of the join: the
   -- reverse inequalities are subadditivity, and the finite outer ranks cancel.

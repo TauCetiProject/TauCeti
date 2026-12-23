@@ -550,7 +550,8 @@ private theorem constr_yFlat_mul (f g : M.GradedMoebiusAlgebra R) :
   refine map_mul_of_map_y_mul_y _ (fun F G ↦ ?_) f g
   rw [constr_yFlat_y, constr_yFlat_y]
   by_cases h : M.eRk F + M.eRk G = M.eRk (F ⊔ G : M.Flat)
-  · rw [y_mul_y_of_eRk_add_eq h, yFlat_mul_yFlat_eq_yFlat_sup_of_eRk_add_eq h, constr_yFlat_y]
+  · rw [y_mul_y_eq_y_sup_of_eRk_add_eq h, yFlat_mul_yFlat_eq_yFlat_sup_of_eRk_add_eq h,
+      constr_yFlat_y]
   · rw [y_mul_y, ite_eq_right h, yFlat_mul_yFlat_eq_zero_of_eRk_add_ne h,
       map_zero]
 
