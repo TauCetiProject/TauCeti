@@ -26,7 +26,11 @@ invariance principle* (`TauCeti.eventually_mem_thickening_completeOrbitSet`) say
 approaches the set of points lying on complete solutions along which this derivative vanishes:
 for every `ε > 0`, `γ t` eventually lies in the `ε`-thickening of
 `completeOrbitSet f {x | fderiv ℝ V x (f x) = 0}`. As the thickening of the empty set is empty,
-that set is in particular nonempty.
+that set is in particular nonempty. When `γ` stays in a closed set `S` and no point other than
+`x₀` lies on a complete solution inside `S` along which this derivative vanishes, `γ` converges
+to `x₀`
+(`TauCeti.tendsto_of_completeOrbitSet_subset_singleton`); this is the form in which the principle
+yields asymptotic stability.
 
 It is derived from a statement about the ω-limit set `{y | MapClusterPt y atTop γ}`
 (`TauCeti.setOf_mapClusterPt_subset_completeOrbitSet_inter`): through each of its points passes a
@@ -118,5 +122,29 @@ theorem eventually_mem_thickening_completeOrbitSet (hf : LocallyLipschitz f)
     thickening_subset_of_subset ε
       ((setOf_mapClusterPt_subset_completeOrbitSet_inter hf hγ hb hV hdec).trans
         (completeOrbitSet_monotone f inter_subset_right)) ht
+
+/-- **LaSalle's invariance principle, convergence to a point.** Let `f` be a locally Lipschitz
+vector field on a proper real normed space, let `γ` solve `x′ = f x` on `[0, ∞)` with bounded
+image contained in a closed set `S`, and let `V` be differentiable at the points of the closure of
+that image, with nonpositive derivative `fderiv ℝ V (γ t) (f (γ t))` along `f` for `t ≥ 0`. If no
+point other than `x₀` lies on a solution defined for all real times that stays in `S` and keeps
+the derivative of `V` along `f` zero, then `γ t` tends to `x₀`.
+
+See Teschl, *Ordinary Differential Equations and Dynamical Systems*, Theorem 6.15. -/
+theorem tendsto_of_completeOrbitSet_subset_singleton (hf : LocallyLipschitz f)
+    (hγ : IsIntegralCurveOn γ (fun _ ↦ f) (Ici 0)) (hb : IsBounded (γ '' Ici 0))
+    (hV : ∀ x ∈ closure (γ '' Ici 0), DifferentiableAt ℝ V x)
+    (hdec : ∀ t ≥ 0, fderiv ℝ V (γ t) (f (γ t)) ≤ 0) {S : Set E} (hS : IsClosed S)
+    (hγS : MapsTo γ (Ici 0) S) {x₀ : E}
+    (h : completeOrbitSet f (S ∩ {x | fderiv ℝ V x (f x) = 0}) ⊆ {x₀}) :
+    Tendsto γ atTop (𝓝 x₀) := by
+  -- The ω-limit set lies in `S`, so its points on complete solutions inside it are `x₀`.
+  have hΩS : {y | MapClusterPt y atTop γ} ⊆ S := fun y hy ↦
+    hS.closure_subset_iff.2 (image_subset_iff.2 hγS)
+      (mapClusterPt_atTop_iff_forall_mem_closure.1 hy 0)
+  exact hb.isCompact_closure.tendsto_nhds_of_unique_mapClusterPt
+    ((eventually_ge_atTop 0).mono fun t ht ↦ subset_closure (mem_image_of_mem γ ht))
+    fun y _ hy ↦ h (completeOrbitSet_monotone f (inter_subset_inter_left _ hΩS)
+      (setOf_mapClusterPt_subset_completeOrbitSet_inter hf hγ hb hV hdec hy))
 
 end TauCeti
