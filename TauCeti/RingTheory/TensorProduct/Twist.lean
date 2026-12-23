@@ -526,53 +526,39 @@ end Form
 
 section ModuleTwist
 
-/-- The additive map `A^(φ) → k ⊗[k, φ] A` sending `λ ⊗ a` to `λ ⊗ a`. -/
-private def toTensorAlong : AlgebraTwist φ A →+ TensorAlong φ A :=
-  (TensorProduct.liftAddHom
-      ((TensorAlong.mkAddHom φ A).comp (Coeff.ringEquiv φ).symm.toAddMonoidHom)
-      fun μ c a ↦ by simp [TensorAlong.tmul_smul]).comp
-    (tensorEquiv φ A).symm.toAddMonoidHom
-
-private theorem toTensorAlong_smul_mk (μ : k) (a : A) :
-    toTensorAlong φ A (μ • mk φ A a) = TensorAlong.tmul μ a := by
-  rw [smul_mk_eq_tensorEquiv]
-  simp [toTensorAlong, -tensorEquiv_tmul]
-
 /-- The `k`-module underlying the twist `A^(φ)` of a commutative `k`-algebra `A` is the extension
 of scalars `k ⊗[k, φ] A` of the `k`-module `A` along `φ`, the two tautological maps agreeing
-(`TauCeti.AlgebraTwist.moduleTwistEquiv_mk`). -/
-def moduleTwistEquiv : AlgebraTwist φ A ≃ₗ[k] TensorAlong φ A where
-  toFun := toTensorAlong φ A
-  map_add' := map_add _
-  map_smul' ν x := by
-    induction x using induction_on with
-    | smul_mk μ a =>
-      rw [smul_smul, toTensorAlong_smul_mk, toTensorAlong_smul_mk, RingHom.id_apply,
-        TensorAlong.smul_tmul']
-    | add x y hx hy => rw [smul_add, map_add, map_add, hx, hy, smul_add]
-  invFun := TensorAlong.lift
-    { toFun := mk φ A
-      map_add' := map_add _
-      map_smul' := mk_smul φ A }
-  left_inv x := by
-    induction x using induction_on with
-    | smul_mk μ a => simp [toTensorAlong_smul_mk]
-    | add x y hx hy => rw [map_add, map_add, hx, hy]
-  right_inv y := by
-    induction y using TensorAlong.inductionOn with
-    | tmul μ a => simp [toTensorAlong_smul_mk]
-    | add x y hx hy => rw [map_add, map_add, hx, hy]
+(`TauCeti.AlgebraTwist.moduleTwistEquiv_mk`). Additively it is `e ⊗ id` for the identification
+`e : Coeff φ ≃ₗ[k] k` of `k`-modules through `φ`. -/
+def moduleTwistEquiv : AlgebraTwist φ A ≃ₗ[k] TensorAlong φ A :=
+  AddEquiv.toLinearEquiv
+    (show AlgebraTwist φ A ≃+ TensorAlong φ A from
+    letI := φ.toAlgebra
+    -- `k` acts on the left factor `k` through `φ`, as in `TensorAlong φ A`, not by multiplication.
+    letI : Module k k := Algebra.toModule
+    (LinearEquiv.rTensor A
+      { (Coeff.ringEquiv φ).symm with map_smul' := fun _ _ ↦ rfl } : Coeff φ ⊗[k] A ≃ₗ[k] _)
+      |>.toAddEquiv)
+    fun ν x ↦ by
+      induction x using induction_on with
+      | smul_mk μ a =>
+        rw [smul_smul, smul_mk_eq_tensorEquiv, smul_mk_eq_tensorEquiv]
+        -- Both sides are `(ν * μ) ⊗ₜ a`, since `ν • (μ ⊗ₜ a) = (ν * μ) ⊗ₜ a` holds by definition.
+        rfl
+      | add x y hx hy => rw [smul_add, map_add, map_add, hx, hy, smul_add]
 
 @[simp]
 theorem moduleTwistEquiv_mk (a : A) :
     moduleTwistEquiv φ A (mk φ A a) = TensorAlong.includeRight φ A a := by
-  rw [TensorAlong.includeRight_apply, ← one_smul k (mk φ A a)]
-  exact toTensorAlong_smul_mk φ A 1 a
+  rw [TensorAlong.includeRight_apply, TensorAlong.tmul_def]
+  -- `mk a` is `1 ⊗ₜ a` by definition, and `e ⊗ id` fixes it.
+  rfl
 
 @[simp]
 theorem moduleTwistEquiv_symm_tmul (μ : k) (a : A) :
     (moduleTwistEquiv φ A).symm (TensorAlong.tmul μ a) = μ • mk φ A a := by
-  simp [moduleTwistEquiv]
+  rw [LinearEquiv.symm_apply_eq, map_smul, moduleTwistEquiv_mk, TensorAlong.includeRight_apply,
+    TensorAlong.smul_tmul', mul_one]
 
 end ModuleTwist
 
