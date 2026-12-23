@@ -12,8 +12,11 @@ import Mathlib.Algebra.BigOperators.Ring.Nat
 import Mathlib.Algebra.Group.Fin.Tuple
 import Mathlib.Data.ZMod.Basic
 import Mathlib.GroupTheory.Perm.Fin
+import Mathlib.Tactic.Abel
+import TauCeti.Combinatorics.TopologicalCombinatorics.Enumeration
 import TauCeti.Data.Fin.Basic
 import TauCeti.Data.Finset.Card
+import TauCeti.Logic.Equiv.Basic
 import TauCeti.GroupTheory.Perm.Fin
 
 /-!
@@ -34,6 +37,11 @@ the agents choose `n + 1` different labels. It is derived from the cell form,
 `exists_mem_kuhnCells_bijective_kuhnVertexByOwner`, which gives a single cell whose vertices, each
 read by the labelling of the agent that owns it (`kuhnOwner`), carry different labels.
 
+The cells meet along their faces in pairs:
+`card_filter_erase_kuhnVertex_subset_kuhnCellVertices` says that the face of a cell opposite one of
+its vertices lies in exactly two cells of the subdivision, or in exactly one when all its vertices
+lie on a common facet `xᵢ = 0` of the simplex.
+
 ## Implementation notes
 
 The proof counts doors, as in Su's proof for arbitrary triangulations, by induction on `n`. A
@@ -47,8 +55,19 @@ lies on a facet `xᵢ = 0` of the simplex; for a door the Sperner condition forc
 these doors correspond to the fully labelled cells of the labelling induced on the facet `x₀ = 0`,
 a Sperner labelling of the subdivision of dimension `n - 1`.
 
+To count the cells containing a face, note that the index-weighted coordinate sum
+`∑ i, i * x i` drops by one from each vertex of a cell to the next. So in any cell containing the
+face, the vertices of the face sit at the same positions, or, when the face omits the first or the
+last vertex, all one position earlier or later. In the first case the cell is the original one, or
+it differs by swapping the two steps around the missing vertex; in the second it is the rotated
+cell. If a cell and its neighbour share a face on a facet `xᵢ = 0`, their two vertices off the face
+have opposite `i`-th coordinates, so the neighbouring cell leaves the grid exactly when the face
+lies on a facet.
+
 ## Main results
 
+* `TauCeti.TopologicalCombinatorics.card_filter_erase_kuhnVertex_subset_kuhnCellVertices`: a face
+  of a cell lies in two cells, or in one when it lies on a facet of the simplex.
 * `TauCeti.TopologicalCombinatorics.odd_card_fullyLabelledCells`: Sperner's lemma.
 * `TauCeti.TopologicalCombinatorics.exists_mem_kuhnCells_bijective_kuhnVertexByOwner`: a cell
   at whose vertices the labels read by the owners' labellings are all different.
@@ -406,6 +425,320 @@ private lemma exists_eq_zero_of_flip_notMem {c : (Fin (n + 2) → ℤ) × Equiv.
     exact eq_zero_of_flip_last hc hi
   · simp only [flip, h0, hl, ↓reduceDIte, kuhnVertex_mul_swap v σ h0 hl] at hi
     exact eq_zero_of_flip_swap hc h0 hl hi
+
+/-! ### Faces of cells -/
+
+/-- Distinct steps are distinct vectors. -/
+private lemma step_injective : Function.Injective (step (n := n)) := by
+  intro a b h
+  by_contra hab
+  have h' := congrFun h a.castSucc
+  have h1 : a.castSucc ≠ a.succ := (Fin.castSucc_lt_succ (i := a)).ne
+  have h2 : a.castSucc ≠ b.castSucc := fun h => hab (Fin.castSucc_injective _ h)
+  simp only [step_apply, h1, h2, ↓reduceIte] at h'
+  split_ifs at h' <;> omega
+
+/-- Two cells whose vertices agree at two consecutive positions take the same step between
+them. -/
+private lemma apply_eq_of_kuhnVertex_eq {v w : Fin (n + 1) → ℤ} {σ τ : Equiv.Perm (Fin n)}
+    {k : Fin n} (h₁ : kuhnVertex w τ k.castSucc = kuhnVertex v σ k.castSucc)
+    (h₂ : kuhnVertex w τ k.succ = kuhnVertex v σ k.succ) : τ k = σ k := by
+  rw [kuhnVertex_succ', kuhnVertex_succ', h₁] at h₂
+  exact step_injective (add_left_cancel h₂)
+
+/-- Two cells whose vertices agree at every position but the first are equal. -/
+private lemma eq_of_forall_ne_zero {c d : (Fin (n + 2) → ℤ) × Equiv.Perm (Fin (n + 1))}
+    (h : ∀ s ≠ 0, kuhnVertex d.1 d.2 s = kuhnVertex c.1 c.2 s) : d = c := by
+  obtain ⟨v, σ⟩ := c
+  obtain ⟨w, τ⟩ := d
+  have hτ : τ = σ := Equiv.ext_of_forall_ne (a := 0) fun k hk =>
+    apply_eq_of_kuhnVertex_eq (h _ (Fin.castSucc_ne_zero_iff.2 hk)) (h _ (Fin.succ_ne_zero k))
+  subst hτ
+  have h1 := h _ (Fin.succ_ne_zero 0)
+  rw [kuhnVertex_succ', kuhnVertex_succ', Fin.castSucc_zero, kuhnVertex_zero,
+    kuhnVertex_zero] at h1
+  rw [show w = v from add_right_cancel h1]
+
+/-- Two cells whose vertices agree at every position but the last are equal. -/
+private lemma eq_of_forall_ne_last {c d : (Fin (n + 2) → ℤ) × Equiv.Perm (Fin (n + 1))}
+    (h : ∀ s ≠ Fin.last _, kuhnVertex d.1 d.2 s = kuhnVertex c.1 c.2 s) : d = c := by
+  obtain ⟨v, σ⟩ := c
+  obtain ⟨w, τ⟩ := d
+  have hτ : τ = σ := Equiv.ext_of_forall_ne (a := Fin.last n) fun k hk =>
+    apply_eq_of_kuhnVertex_eq (h _ (Fin.castSucc_ne_last k))
+      (h _ fun h' => hk (Fin.succ_injective _ (h'.trans (Fin.succ_last n).symm)))
+  subst hτ
+  have h0 := h 0 Fin.last_pos.ne
+  rw [kuhnVertex_zero, kuhnVertex_zero] at h0
+  rw [show w = v from h0]
+
+/-- Two cells whose vertices agree at every position but `t` are equal, or differ by the flip at
+`t`. -/
+private lemma eq_or_eq_flip_of_forall_ne {c d : (Fin (n + 2) → ℤ) × Equiv.Perm (Fin (n + 1))}
+    {t : Fin (n + 2)} (h : ∀ s ≠ t, kuhnVertex d.1 d.2 s = kuhnVertex c.1 c.2 s) :
+    d = c ∨ d = (flip c t).1 := by
+  rcases eq_or_ne t 0 with rfl | h0
+  · exact .inl (eq_of_forall_ne_zero h)
+  rcases eq_or_ne t (Fin.last _) with rfl | hl
+  · exact .inl (eq_of_forall_ne_last h)
+  obtain ⟨v, σ⟩ := c
+  obtain ⟨w, τ⟩ := d
+  set p := t.pred h0
+  set q := t.castPred hl
+  have hp : p.succ = t := Fin.succ_pred t h0
+  have hq : q.castSucc = t := Fin.castSucc_castPred t hl
+  -- the steps away from `p` and `q` agree, and so do the base points
+  have hstep (k : Fin (n + 1)) (hkp : k ≠ p) (hkq : k ≠ q) : τ k = σ k :=
+    apply_eq_of_kuhnVertex_eq (h _ fun h' => hkq (Fin.castSucc_injective _ (h'.trans hq.symm)))
+      (h _ fun h' => hkp (Fin.succ_injective _ (h'.trans hp.symm)))
+  have hw : w = v := by simpa using h 0 (Ne.symm h0)
+  subst hw
+  have hflip : (flip (w, σ) t).1 = (w, σ * Equiv.swap p q) := by simp [flip, h0, hl, p, q]
+  rw [hflip]
+  by_cases hτp : τ p = σ p
+  · refine .inl (Prod.ext rfl (Equiv.ext_of_forall_ne (a := q) fun k hk => ?_))
+    rcases eq_or_ne k p with rfl | hkp
+    · exact hτp
+    · exact hstep k hkp hk
+  -- otherwise `τ` takes the step `σ q` at `p`, since every other step is taken elsewhere
+  have hτp' : τ p = σ q := by
+    set b := σ.symm (τ p)
+    have hb : σ b = τ p := σ.apply_symm_apply _
+    by_contra hne
+    have hbp : b ≠ p := fun h' => hτp (by rw [← hb, h'])
+    have hbq : b ≠ q := fun h' => hne (by rw [← hb, h'])
+    exact hbp (τ.injective ((hstep b hbp hbq).trans hb))
+  refine .inr (Prod.ext rfl (Equiv.ext_of_forall_ne (a := q) fun k hk => ?_))
+  rcases eq_or_ne k p with rfl | hkp
+  · simp [hτp']
+  · simp [Equiv.swap_apply_of_ne_of_ne hkp hk, hstep k hkp hk]
+
+/-- If the face of the cell `(v, σ)` opposite its vertex `t` lies in the cell `(w, τ)`, then the
+vertices of the face keep their positions in `(w, τ)`, or `t` is an end of the chain and they are
+all shifted by one position. -/
+private lemma forall_kuhnVertex_eq_of_forall_ne_mem {v w : Fin (n + 2) → ℤ}
+    {σ τ : Equiv.Perm (Fin (n + 1))} {t : Fin (n + 2)}
+    (h : ∀ s ≠ t, kuhnVertex v σ s ∈ kuhnCellVertices (w, τ)) :
+    (∀ s ≠ t, kuhnVertex w τ s = kuhnVertex v σ s) ∨
+      (t = Fin.last _ ∧ ∀ s : Fin (n + 1), kuhnVertex w τ s.succ = kuhnVertex v σ s.castSucc) ∨
+      (t = 0 ∧ ∀ s : Fin (n + 1), kuhnVertex w τ s.castSucc = kuhnVertex v σ s.succ) := by
+  -- the index-weighted sum drops by one along each chain, so positions shift by a constant
+  obtain ⟨D, hD⟩ : ∃ D : ℤ, D = (∑ i, (i.val : ℤ) * w i) - ∑ i, (i.val : ℤ) * v i := ⟨_, rfl⟩
+  have key (s : Fin (n + 2)) (hs : s ≠ t) :
+      ∃ s' : Fin (n + 2), (s' : ℤ) = s + D ∧ kuhnVertex w τ s' = kuhnVertex v σ s := by
+    obtain ⟨s', hs'⟩ := mem_kuhnCellVertices.1 (h s hs)
+    -- the weight is computed over `Fin (n + 1 + 1)`; restate it over `Fin (n + 2)` for `omega`
+    have hW : (∑ i : Fin (n + 2), (i.val : ℤ) * w i) - s' =
+        (∑ i : Fin (n + 2), (i.val : ℤ) * v i) - s := by
+      simpa only [weighted_sum_kuhnVertex] using
+        congrArg (fun x : Fin (n + 2) → ℤ => ∑ i, (i.val : ℤ) * x i) hs'
+    exact ⟨s', by omega, hs'⟩
+  rcases lt_trichotomy D 0 with hD | hD | hD
+  · -- a negative shift moves the first vertex out of the chain, so it is the missing one
+    have ht : t = 0 := by
+      by_contra ht
+      obtain ⟨s', hs', -⟩ := key 0 (Ne.symm ht)
+      simp only [Fin.val_zero, Nat.cast_zero, zero_add] at hs'
+      omega
+    subst ht
+    obtain ⟨s₁, hs₁, -⟩ := key (Fin.succ 0) (Fin.succ_ne_zero 0)
+    simp only [Fin.val_succ, Fin.val_zero, Nat.cast_add, Nat.cast_zero, Nat.cast_one] at hs₁
+    refine .inr (.inr ⟨rfl, fun s => ?_⟩)
+    obtain ⟨s', hs', heq⟩ := key s.succ (Fin.succ_ne_zero s)
+    rwa [show s' = s.castSucc from Fin.ext (by simp only [Fin.val_succ] at hs'; simp; omega)]
+      at heq
+  · refine .inl fun s hs => ?_
+    obtain ⟨s', hs', heq⟩ := key s hs
+    rwa [show s' = s from Fin.ext (by omega)] at heq
+  · -- a positive shift moves the last vertex out of the chain, so it is the missing one
+    have ht : t = Fin.last _ := by
+      by_contra ht
+      obtain ⟨s', hs', -⟩ := key (Fin.last _) (Ne.symm ht)
+      have := s'.isLt
+      simp only [Fin.val_last] at hs'
+      omega
+    subst ht
+    obtain ⟨s₁, hs₁, -⟩ := key (Fin.last n).castSucc (Fin.castSucc_ne_last _)
+    have := s₁.isLt
+    simp only [Fin.val_castSucc, Fin.val_last] at hs₁
+    refine .inr (.inl ⟨rfl, fun s => ?_⟩)
+    obtain ⟨s', hs', heq⟩ := key s.castSucc (Fin.castSucc_ne_last s)
+    rwa [show s' = s.succ from Fin.ext (by simp only [Fin.val_castSucc] at hs'; simp; omega)]
+      at heq
+
+/-- Every cell containing the face of the cell `c` opposite its vertex `t` is `c` or the flipped
+cell. -/
+private lemma eq_or_eq_flip_of_forall_ne_mem {c d : (Fin (n + 2) → ℤ) × Equiv.Perm (Fin (n + 1))}
+    {t : Fin (n + 2)} (h : ∀ s ≠ t, kuhnVertex c.1 c.2 s ∈ kuhnCellVertices d) :
+    d = c ∨ d = (flip c t).1 := by
+  obtain ⟨v, σ⟩ := c
+  obtain ⟨w, τ⟩ := d
+  have hl0 : Fin.last (n + 1) ≠ 0 := Fin.last_pos.ne'
+  rcases forall_kuhnVertex_eq_of_forall_ne_mem h with h' | ⟨rfl, h'⟩ | ⟨rfl, h'⟩
+  · exact eq_or_eq_flip_of_forall_ne h'
+  · refine .inr (eq_of_forall_ne_zero fun s hs => ?_)
+    obtain ⟨s, rfl⟩ := Fin.exists_succ_eq.2 hs
+    simp only [flip, hl0, ↓reduceDIte, kuhnVertex_rotate_inv_succ]
+    exact h' s
+  · refine .inr (eq_of_forall_ne_last fun s hs => ?_)
+    obtain ⟨s, rfl⟩ := Fin.exists_castSucc_eq.2 hs
+    simp only [flip, ↓reduceDIte, kuhnVertex_rotate_castSucc]
+    exact h' s
+
+/-- The new vertex of the flipped cell and the vertex `t` it replaces add up to the sum of two
+vertices of the common face. -/
+private lemma exists_kuhnVertex_flip_add_eq (c : (Fin (n + 2) → ℤ) × Equiv.Perm (Fin (n + 1)))
+    (t : Fin (n + 2)) :
+    ∃ a ≠ t, ∃ b ≠ t, kuhnVertex (flip c t).1.1 (flip c t).1.2 (flip c t).2 +
+      kuhnVertex c.1 c.2 t = kuhnVertex c.1 c.2 a + kuhnVertex c.1 c.2 b := by
+  obtain ⟨v, σ⟩ := c
+  have hl0 : Fin.last (n + 1) ≠ 0 := Fin.last_pos.ne'
+  rcases eq_or_ne t 0 with rfl | h0
+  · refine ⟨Fin.last _, hl0, Fin.succ 0, Fin.succ_ne_zero 0, ?_⟩
+    simp only [flip, ↓reduceDIte, kuhnVertex_rotate_last, kuhnVertex_zero, kuhnVertex_succ',
+      Fin.castSucc_zero]
+    abel
+  rcases eq_or_ne t (Fin.last _) with rfl | hl
+  · refine ⟨0, hl0.symm, (Fin.last n).castSucc, Fin.castSucc_ne_last _, ?_⟩
+    simp only [flip, hl0, ↓reduceDIte, kuhnVertex_zero]
+    rw [← Fin.succ_last, kuhnVertex_succ']
+    abel
+  · set p := t.pred h0
+    set q := t.castPred hl
+    have hp : p.succ = t := Fin.succ_pred t h0
+    have hq : q.castSucc = t := Fin.castSucc_castPred t hl
+    refine ⟨p.castSucc, fun h' => ?_, q.succ, fun h' => ?_, ?_⟩
+    · have h1 := congrArg Fin.val hp
+      have h2 := congrArg Fin.val h'
+      simp only [Fin.val_succ, Fin.val_castSucc] at h1 h2
+      omega
+    · have h1 := congrArg Fin.val hq
+      have h2 := congrArg Fin.val h'
+      simp only [Fin.val_succ, Fin.val_castSucc] at h1 h2
+      omega
+    · have e1 : kuhnVertex v σ t = kuhnVertex v σ p.castSucc + step (σ p) := by
+        rw [← kuhnVertex_succ', hp]
+      have e2 : kuhnVertex v σ q.succ = kuhnVertex v σ t + step (σ q) := by
+        rw [kuhnVertex_succ', hq]
+      have e3 : kuhnVertex v (σ * Equiv.swap p q) t = kuhnVertex v σ p.castSucc + step (σ q) := by
+        simp [p, q, kuhnVertex_mul_swap v σ h0 hl]
+      simp only [flip, h0, hl, ↓reduceDIte]
+      rw [e3, e2, e1]
+      abel
+
+/-- Not every vertex of a cell lies on a given facet `xᵢ = 0`: some step changes the
+coordinate `i`. -/
+private lemma exists_kuhnVertex_apply_ne_zero (v : Fin (n + 2) → ℤ) (σ : Equiv.Perm (Fin (n + 1)))
+    (i : Fin (n + 2)) : ∃ s, kuhnVertex v σ s i ≠ 0 := by
+  -- a step `j` with `step j i ≠ 0`
+  obtain ⟨j, hj⟩ : ∃ j, step j i ≠ 0 := by
+    refine Fin.lastCases ⟨Fin.last n, ?_⟩ (fun j => ⟨j, ?_⟩) i
+    · simp [step_apply, (Fin.castSucc_ne_last (Fin.last n)).symm]
+    · simp [step_apply, (Fin.castSucc_lt_succ (i := j)).ne]
+  by_contra hall
+  simp only [not_exists, not_not] at hall
+  have := congrFun (kuhnVertex_succ' v σ (σ.symm j)) i
+  simp only [Pi.add_apply, hall, Equiv.apply_symm_apply, zero_add] at this
+  exact hj this.symm
+
+/-- If the face of a cell opposite its vertex `t` lies on a facet `xᵢ = 0`, the flipped cell
+leaves the grid. -/
+private lemma flip_notMem_of_forall_ne_eq_zero
+    {c : (Fin (n + 2) → ℤ) × Equiv.Perm (Fin (n + 1))} {t : Fin (n + 2)}
+    (hc : c ∈ kuhnCells (n + 1) N) {i : Fin (n + 2)}
+    (h : ∀ s ≠ t, kuhnVertex c.1 c.2 s i = 0) : (flip c t).1 ∉ kuhnCells (n + 1) N := by
+  intro hf
+  obtain ⟨a, ha, b, hb, hsum⟩ := exists_kuhnVertex_flip_add_eq c t
+  have hsum_i := congrFun hsum i
+  simp only [Pi.add_apply, h a ha, h b hb, add_zero] at hsum_i
+  -- the vertex `t` is the only one off the facet
+  have hx : kuhnVertex c.1 c.2 t i ≠ 0 := by
+    obtain ⟨s, hs⟩ := exists_kuhnVertex_apply_ne_zero c.1 c.2 i
+    obtain rfl : s = t := by_contra fun hst => hs (h s hst)
+    exact hs
+  have hx' := (mem_kuhnCells.1 hc).1 t i
+  have hy := (mem_kuhnCells.1 hf).1 (flip c t).2 i
+  exact hx ((add_eq_zero_iff_of_nonneg_left hy hx').1 hsum_i).2
+
+/-- The face of the cell `c` opposite its vertex `t`, as the image of the other positions. -/
+private lemma erase_kuhnVertex_eq_image (c : (Fin (n + 1) → ℤ) × Equiv.Perm (Fin n))
+    (t : Fin (n + 1)) :
+    (kuhnCellVertices c).erase (kuhnVertex c.1 c.2 t) =
+      (univ.erase t).image (kuhnVertex c.1 c.2) := by
+  ext x
+  simp only [mem_erase, mem_kuhnCellVertices, mem_image, mem_univ, and_true]
+  constructor
+  · rintro ⟨hx, s, rfl⟩
+    exact ⟨s, fun h => hx (h ▸ rfl), rfl⟩
+  · rintro ⟨s, hs, rfl⟩
+    exact ⟨(kuhnVertex_injective _ _).ne hs, s, rfl⟩
+
+/-- The count of cells containing a face, in positive dimension. -/
+private lemma card_filter_erase_kuhnVertex_subset_succ
+    {c : (Fin (n + 2) → ℤ) × Equiv.Perm (Fin (n + 1))} (hc : c ∈ kuhnCells (n + 1) N)
+    (t : Fin (n + 2)) :
+    #{d ∈ kuhnCells (n + 1) N |
+        (kuhnCellVertices c).erase (kuhnVertex c.1 c.2 t) ⊆ kuhnCellVertices d} =
+      if ∃ i, ∀ x ∈ (kuhnCellVertices c).erase (kuhnVertex c.1 c.2 t), x i = 0 then 1 else 2 := by
+  have hface : ∀ {P : (Fin (n + 2) → ℤ) → Prop},
+      (∀ x ∈ (kuhnCellVertices c).erase (kuhnVertex c.1 c.2 t), P x) ↔
+        ∀ s ≠ t, P (kuhnVertex c.1 c.2 s) := by
+    simp [erase_kuhnVertex_eq_image]
+  have hflip : (kuhnCellVertices c).erase (kuhnVertex c.1 c.2 t) ⊆
+      kuhnCellVertices (flip c t).1 := by
+    rw [erase_kuhnVertex_eq_image, ← image_erase_flip]
+    intro x hx
+    obtain ⟨s, -, rfl⟩ := mem_image.1 hx
+    exact kuhnVertex_mem_kuhnCellVertices _ s
+  have hne : (flip c t).1 ≠ c := by
+    intro h
+    refine flip_ne c t (Prod.ext h ?_)
+    by_contra ht
+    have himage := image_erase_flip c t
+    rw [h] at himage
+    have hmem : kuhnVertex c.1 c.2 t ∈ (univ.erase (flip c t).2).image (kuhnVertex c.1 c.2) :=
+      mem_image_of_mem _ (mem_erase.2 ⟨Ne.symm ht, mem_univ _⟩)
+    rw [himage] at hmem
+    simp at hmem
+  have hcells : ∀ d, d ∈ kuhnCells (n + 1) N ∧
+      (kuhnCellVertices c).erase (kuhnVertex c.1 c.2 t) ⊆ kuhnCellVertices d ↔
+        d = c ∨ (d = (flip c t).1 ∧ (flip c t).1 ∈ kuhnCells (n + 1) N) := by
+    intro d
+    constructor
+    · rintro ⟨hd, hsub⟩
+      rcases eq_or_eq_flip_of_forall_ne_mem (hface.1 fun x hx => hsub hx) with rfl | rfl
+      · exact .inl rfl
+      · exact .inr ⟨rfl, hd⟩
+    · rintro (rfl | ⟨rfl, hf⟩)
+      · exact ⟨hc, erase_subset _ _⟩
+      · exact ⟨hf, hflip⟩
+  split_ifs with hfacet
+  · have hf : (flip c t).1 ∉ kuhnCells (n + 1) N := by
+      obtain ⟨i, hi⟩ := hfacet
+      exact flip_notMem_of_forall_ne_eq_zero hc (hface.1 hi)
+    exact card_eq_one.2 ⟨c, by ext d; simp [hcells, hf]⟩
+  · have hf : (flip c t).1 ∈ kuhnCells (n + 1) N := by
+      by_contra hf
+      obtain ⟨i, hi⟩ := exists_eq_zero_of_flip_notMem hc hf
+      exact hfacet ⟨i, hface.2 hi⟩
+    exact card_eq_two.2 ⟨c, (flip c t).1, hne.symm, by ext d; simp [hcells, hf]⟩
+
+/-- **Faces of the staircase subdivision.** The face of a cell opposite one of its vertices lies
+in exactly two cells of the subdivision, or in exactly one when all its vertices lie on a common
+facet `xᵢ = 0` of the simplex. -/
+theorem card_filter_erase_kuhnVertex_subset_kuhnCellVertices
+    {c : (Fin (n + 1) → ℤ) × Equiv.Perm (Fin n)} (hc : c ∈ kuhnCells n N) (t : Fin (n + 1)) :
+    #{d ∈ kuhnCells n N |
+        (kuhnCellVertices c).erase (kuhnVertex c.1 c.2 t) ⊆ kuhnCellVertices d} =
+      if ∃ i, ∀ x ∈ (kuhnCellVertices c).erase (kuhnVertex c.1 c.2 t), x i = 0 then 1 else 2 := by
+  cases n with
+  | zero =>
+    -- the face of a point is empty, and there is one cell
+    have hempty : (kuhnCellVertices c).erase (kuhnVertex c.1 c.2 t) = ∅ := by
+      rw [← card_eq_zero, card_erase_of_mem (kuhnVertex_mem_kuhnCellVertices c t),
+        card_kuhnCellVertices]
+    simp [hempty, card_kuhnCells]
+  | succ n => exact card_filter_erase_kuhnVertex_subset_succ hc t
 
 /-! ### Doors -/
 
