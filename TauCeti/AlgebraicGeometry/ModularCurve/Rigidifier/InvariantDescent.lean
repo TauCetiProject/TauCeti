@@ -15,10 +15,10 @@ import Mathlib.CategoryTheory.Sites.Hypercover.Subcanonical
 Let `(V, s)` be an object of `Ell/B` with a structure `s` of a moduli problem `P` which covers `P`
 fppf-locally: every structure on every object of `Ell/B` is, on an fppf covering of its base, the
 pull-back of `s` (`ModuliProblem.IsFppfLocallyPullback`). A morphism `u` from the base of `V` to a
-scheme which agrees on any two lifts of the same structure descends uniquely to a natural
-invariant `t` of `P` with `t V s = u`
-(`ModuliProblem.existsUnique_invariant_of_isFppfLocallyPullback`). In particular two natural
-invariants of `P` are equal as soon as they agree on `(V, s)`
+scheme which agrees on any two lifts of the same structure descends to an invariant of `P`
+(`ModuliProblem.descInvariant`). The invariant is natural (`ModuliProblem.descInvariant_naturality`)
+and its value on `(V, s)` is `u` (`ModuliProblem.descInvariant_self`). It is the only one with these
+properties, since two natural invariants of `P` are equal as soon as they agree on `(V, s)`
 (`ModuliProblem.invariant_ext_of_isFppfLocallyPullback`).
 -/
 
@@ -116,31 +116,39 @@ private theorem existsUnique_lift_compatible {X : EllObj B} (a : P.obj (op X))
     rw [← hp]
     exact hv (p i) (k i) (hk i)
 
-/-- A map on a rigidified family that covers the moduli problem fppf-locally descends
-uniquely to a scheme-valued natural invariant, provided it agrees on lifts of the same structure. -/
-theorem existsUnique_invariant_of_isFppfLocallyPullback
-    (cover : ∀ (X : EllObj B) (a : P.obj (op X)), IsFppfLocallyPullback s a) :
-    ∃! t : ∀ X : EllObj B, P.obj (op X) → (X.base ⟶ T),
-      (∀ {W X : EllObj B} (p : W ⟶ X) (a : P.obj (op X)),
-        p.base ≫ t X a = t W (P.map p.op a)) ∧ t V s = u := by
-  classical
-  have H (X : EllObj B) (a : P.obj (op X)) :=
-    existsUnique_lift_compatible u hu a (cover X a)
-  choose t ht using fun X a ↦ (H X a).exists
-  refine ⟨t, ⟨?_, ?_⟩, ?_⟩
-  · intro W X p a
-    apply (H W (P.map p.op a)).unique _ (ht W _)
-    intro Y f k hk
-    rw [← Category.assoc, ← EllObj.comp_base]
-    apply ht X a (f ≫ p) k
-    rw [hk, map_op_comp_apply]
-  · have hid := ht V s (𝟙 V) (𝟙 V) rfl
-    simpa only [EllObj.id_base, Category.id_comp] using hid
-  · rintro v ⟨hv, he⟩
-    funext X a
-    apply (H X a).unique _ (ht X a)
-    intro Y p k hk
-    rw [hv, ← hk, ← hv, he]
+variable (cover : ∀ (X : EllObj B) (a : P.obj (op X)), IsFppfLocallyPullback s a)
+
+/-- **Descent of an invariant.** Let `s` be a structure on `V` which covers the moduli problem
+fppf-locally, and let `u` be a morphism from the base of `V` which agrees on any two lifts of the
+same structure. Then `u` descends to an invariant of every structure. It is characterized by
+`base_comp_descInvariant`. -/
+noncomputable def descInvariant (X : EllObj B) (a : P.obj (op X)) : X.base ⟶ T :=
+  (existsUnique_lift_compatible u hu a (cover X a)).choose
+
+/-- The descended invariant is computed by any local lift: if `k : Y ⟶ V` pulls `s` back to the
+pull-back of `a` along `p : Y ⟶ X`, then `p.base` followed by the invariant of `a` is `k.base`
+followed by `u`. -/
+theorem base_comp_descInvariant {X Y : EllObj B} {a : P.obj (op X)} (p : Y ⟶ X) (k : Y ⟶ V)
+    (h : P.map k.op s = P.map p.op a) :
+    p.base ≫ descInvariant u hu cover X a = k.base ≫ u :=
+  (existsUnique_lift_compatible u hu a (cover X a)).choose_spec.1 p k h
+
+/-- The descended invariant is natural: the invariant of a pull-back is the pull-back of the
+invariant. -/
+theorem descInvariant_naturality {W X : EllObj B} (p : W ⟶ X) (a : P.obj (op X)) :
+    p.base ≫ descInvariant u hu cover X a = descInvariant u hu cover W (P.map p.op a) := by
+  apply (existsUnique_lift_compatible u hu _ (cover W (P.map p.op a))).unique _
+    (base_comp_descInvariant u hu cover)
+  intro Y f k hk
+  rw [← Category.assoc, ← EllObj.comp_base]
+  apply base_comp_descInvariant u hu cover (f ≫ p) k
+  rw [hk, map_op_comp_apply]
+
+/-- The descended invariant of `s` itself is `u`. -/
+@[simp]
+theorem descInvariant_self : descInvariant u hu cover V s = u := by
+  simpa only [EllObj.id_base, Category.id_comp] using
+    base_comp_descInvariant u hu cover (a := s) (𝟙 V) (𝟙 V) rfl
 
 end Descent
 
@@ -158,7 +166,11 @@ theorem invariant_ext_of_isFppfLocallyPullback
   have hlift {W : EllObj B} (k l : W ⟶ V) (hkl : P.map k.op s = P.map l.op s) :
       k.base ≫ t V s = l.base ≫ t V s := by
     rw [ht, ht, hkl]
-  exact (existsUnique_invariant_of_isFppfLocallyPullback (t V s) hlift cover).unique
-    ⟨ht, rfl⟩ ⟨hu, e.symm⟩
+  funext X a
+  apply (existsUnique_lift_compatible (t V s) hlift a (cover X a)).unique
+  · intro Y p k hk
+    rw [ht, ← hk, ← ht]
+  · intro Y p k hk
+    rw [hu, ← hk, ← hu, e]
 
 end TauCeti.AlgebraicGeometry.ModuliProblem

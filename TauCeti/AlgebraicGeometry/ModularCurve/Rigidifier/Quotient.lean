@@ -54,11 +54,12 @@ universal `𝒫`-structure on `V`. Neither rigidity nor affineness is needed for
 morphism.
 
 **Affine targets.** The quotient is universal among natural invariants of `𝒫`-structures with
-values in affine schemes (`ModuliProblem.RelRepData.existsUnique_toDoubleQuotient_desc`), even when
-`𝒫` is not rigid: the invariant of the universal `𝒫`-structure on `V` agrees on the two projections
-`p₁, p₂`, so it descends uniquely to their affine coequalizer
-(`AlgebraicGeometry.Scheme.Hom.existsUnique_affineCoequalizer_desc`). This is the universal property
-of the quotient of Katz–Mazur 8.1.1, but only among affine targets.
+values in affine schemes, even when `𝒫` is not rigid: the invariant of the universal `𝒫`-structure
+on `V` agrees on the two projections `p₁, p₂`, so it descends to a morphism from their affine
+coequalizer (`ModuliProblem.RelRepData.doubleQuotientDesc`). The invariant is the classifying
+morphism followed by this morphism (`ModuliProblem.RelRepData.toDoubleQuotient_doubleQuotientDesc`),
+which is the only one with that property (`ModuliProblem.RelRepData.doubleQuotient_hom_ext`). This
+is the universal property of the quotient of Katz–Mazur 8.1.1, but only among affine targets.
 
 This file does not show that the quotient represents `𝒫`, nor that it is universal for all target
 schemes: the former requires descending the universal elliptic curve over `𝕄(𝒫, δ)` along `π`, and
@@ -72,6 +73,8 @@ showing that the classifying morphism is a bijection onto morphisms of `B`-schem
   `B`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.toDoubleQuotient`: the classifying morphism
   of a `𝒫`-structure.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.doubleQuotientDesc`: the morphism from the
+  quotient to an affine scheme induced by a natural invariant.
 
 ## Main results
 
@@ -93,8 +96,9 @@ showing that the classifying morphism is a bijection onto morphisms of `B`-schem
   morphism is computed by any local rigidification.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.toDoubleQuotient_map`: naturality of the
   classifying morphism.
-* `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.existsUnique_toDoubleQuotient_desc`: a
-  natural invariant with values in an affine scheme factors uniquely through the quotient.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.toDoubleQuotient_doubleQuotientDesc` and
+  `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.doubleQuotient_hom_ext`: a natural invariant
+  with values in an affine scheme factors uniquely through the quotient.
 
 ## References
 
@@ -436,47 +440,81 @@ theorem toDoubleQuotient_doubleQuotientStructureMap [IsAffine V.base] [IsFinite 
 
 /-! ### Universality for affine targets -/
 
-/-- **The quotient is universal for affine targets.** A natural assignment of a morphism from the
-base of a `𝒫`-structure to an affine scheme factors uniquely through the classifying morphism to
-the quotient. `𝒫` need not be rigid. -/
-theorem existsUnique_toDoubleQuotient_desc {T : Scheme.{u}} [IsAffine T]
-    (t : ∀ X : EllObj B, P.obj (op X) → (X.base ⟶ T))
-    (ht : ∀ {W X : EllObj B} (f : W ⟶ X) (a : P.obj (op X)),
-      f.base ≫ t X a = t W (P.map f.op a)) :
-    ∃! k : D.doubleQuotient R ⟶ T, ∀ (X : EllObj B) (a : P.obj (op X)),
-      D.toDoubleQuotient R hf hl hs a ≫ k = t X a := by
-  let τ := t V (R.homEquiv (𝟙 V)).1
-  -- the invariant of the structure classified by `g` is `τ` pulled back along `g`
-  have rep {W : EllObj B} (g : W ⟶ V) : g.base ≫ τ = t W (R.homEquiv g).1 := by
-    rw [R.homEquiv_eq, Functor.Monoidal.tensorObj_map_apply_fst]
-    exact ht g _
-  have hτ : (D.rep V).hom ≫ τ = (D.doubleSnd R).base ≫ τ := by
-    let g := V.baseChangeFunctorHom (D.rep V)
-    have he : (R.homEquiv g).1 = (R.homEquiv (D.doubleSnd R)).1 := by
-      simpa [g] using (D.fst_homEquiv_comp_doubleSnd R (𝟙 _)).symm
-    exact (congrArg (· ≫ τ) (EllObj.baseChangeFunctorHom_base _).symm).trans
-      ((rep g).trans ((congrArg (t _) he).trans (rep (D.doubleSnd R)).symm))
-  obtain ⟨k, hk, uniq⟩ := Scheme.Hom.existsUnique_affineCoequalizer_desc _ _ τ hτ
-  refine ⟨k, ?_, ?_⟩
-  · intro X a
-    have := D.hasProperty_iff.mp hf X
-    have := D.hasProperty_iff.mp hl X
-    have := D.hasProperty_iff.mp hs X
-    let g := X.baseChangeFunctorHom (D.rep X)
-    apply (cancel_epi (D.rep X).hom).mp
-    let φ := R.homEquiv.symm (P.map g.op a, D.universal X)
-    have hc := D.comp_toDoubleQuotient R hf hl hs a g (D.universal X)
-    have hlhs : g.base ≫ D.toDoubleQuotient R hf hl hs a ≫ k = g.base ≫ t X a := calc
-      _ = (g.base ≫ D.toDoubleQuotient R hf hl hs a) ≫ k := (Category.assoc _ _ _).symm
-      _ = (φ.base ≫ D.doubleQuotientπ R) ≫ k := congrArg (· ≫ k) hc
-      _ = φ.base ≫ τ := by rw [Category.assoc, hk]
-      _ = t _ (P.map g.op a) := by simpa [φ] using rep φ
-      _ = _ := (ht g a).symm
-    have hbase : g.base = (D.rep X).hom := EllObj.baseChangeFunctorHom_base _
-    exact (congrArg (· ≫ D.toDoubleQuotient R hf hl hs a ≫ k) hbase.symm).trans
-      (hlhs.trans (congrArg (· ≫ t X a) hbase))
-  · intro k' hk'
-    apply uniq
-    simpa [τ, D.toDoubleQuotient_fst_homEquiv R hf hl hs] using hk' V (R.homEquiv (𝟙 V)).1
+/-- Two morphisms from the quotient to an affine scheme are equal if they agree after composition
+with the classifying morphism of every `𝒫`-structure. `𝒫` need not be rigid. If they are only known
+to agree after the projection `doubleQuotientπ`, use `Scheme.Hom.affineCoequalizer_hom_ext`. -/
+theorem doubleQuotient_hom_ext {T : Scheme.{u}} [IsAffine T] {k l : D.doubleQuotient R ⟶ T}
+    (h : ∀ (X : EllObj B) (a : P.obj (op X)),
+      D.toDoubleQuotient R hf hl hs a ≫ k = D.toDoubleQuotient R hf hl hs a ≫ l) : k = l := by
+  apply Scheme.Hom.affineCoequalizer_hom_ext
+  -- the projection is the classifying morphism of the universal `𝒫`-structure on `V`
+  simpa [D.toDoubleQuotient_fst_homEquiv R hf hl hs] using h V (R.homEquiv (𝟙 V)).1
+
+section Desc
+
+variable {T : Scheme.{u}} (t : ∀ X : EllObj B, P.obj (op X) → (X.base ⟶ T))
+  (ht : ∀ {W X : EllObj B} (f : W ⟶ X) (a : P.obj (op X)),
+    f.base ≫ t X a = t W (P.map f.op a))
+
+include ht
+
+-- the invariant of the `𝒫`-structure classified by `g` is that of the universal one, pulled back
+-- along `g`
+private lemma base_comp_invariant {W : EllObj B} (g : W ⟶ V) :
+    g.base ≫ t V (R.homEquiv (𝟙 V)).1 = t W (R.homEquiv g).1 := by
+  rw [R.homEquiv_eq g, Functor.Monoidal.tensorObj_map_apply_fst]
+  exact ht g _
+
+private lemma rep_hom_comp_invariant :
+    (D.rep V).hom ≫ t V (R.homEquiv (𝟙 V)).1 =
+      (D.doubleSnd R).base ≫ t V (R.homEquiv (𝟙 V)).1 := by
+  let g := V.baseChangeFunctorHom (D.rep V)
+  have he : (R.homEquiv g).1 = (R.homEquiv (D.doubleSnd R)).1 := by
+    simpa [g] using (D.fst_homEquiv_comp_doubleSnd R (𝟙 _)).symm
+  exact (congrArg (· ≫ t V (R.homEquiv (𝟙 V)).1) (EllObj.baseChangeFunctorHom_base _).symm).trans
+    ((base_comp_invariant R t ht g).trans ((congrArg (t _) he).trans
+      (base_comp_invariant R t ht (D.doubleSnd R)).symm))
+
+variable [IsAffine T]
+
+/-- **The quotient is universal for affine targets.** The morphism from the quotient to an affine
+scheme `T` induced by a natural assignment `t` of a morphism to `T` from the base of each
+`𝒫`-structure. `𝒫` need not be rigid. It is characterized by `toDoubleQuotient_doubleQuotientDesc`,
+and is unique by `doubleQuotient_hom_ext`. -/
+noncomputable def doubleQuotientDesc : D.doubleQuotient R ⟶ T :=
+  Scheme.Hom.affineCoequalizerDesc (t V (R.homEquiv (𝟙 V)).1) (D.rep_hom_comp_invariant R t ht)
+
+/-- The projection followed by the morphism induced by a natural invariant is the invariant of the
+universal `𝒫`-structure on `V`. -/
+@[reassoc (attr := simp)]
+theorem doubleQuotientπ_doubleQuotientDesc :
+    D.doubleQuotientπ R ≫ D.doubleQuotientDesc R t ht = t V (R.homEquiv (𝟙 V)).1 :=
+  Scheme.Hom.affineCoequalizerπ_affineCoequalizerDesc _ _
+
+/-- The classifying morphism of a `𝒫`-structure followed by the morphism induced by a natural
+invariant is the invariant of that structure. -/
+@[reassoc (attr := simp)]
+theorem toDoubleQuotient_doubleQuotientDesc {X : EllObj B} (a : P.obj (op X)) :
+    D.toDoubleQuotient R hf hl hs a ≫ D.doubleQuotientDesc R t ht = t X a := by
+  have := D.hasProperty_iff.mp hf X
+  have := D.hasProperty_iff.mp hl X
+  have := D.hasProperty_iff.mp hs X
+  let g := X.baseChangeFunctorHom (D.rep X)
+  let φ := R.homEquiv.symm (P.map g.op a, D.universal X)
+  apply (cancel_epi (D.rep X).hom).mp
+  have hg : g.base ≫ D.toDoubleQuotient R hf hl hs a ≫ D.doubleQuotientDesc R t ht =
+      g.base ≫ t X a := calc
+    _ = (φ.base ≫ D.doubleQuotientπ R) ≫ D.doubleQuotientDesc R t ht :=
+      (Category.assoc _ _ _).symm.trans
+        (congrArg (· ≫ _) (D.comp_toDoubleQuotient R hf hl hs a g (D.universal X)))
+    _ = φ.base ≫ t V (R.homEquiv (𝟙 V)).1 := by
+      rw [Category.assoc, doubleQuotientπ_doubleQuotientDesc]
+    _ = t _ (P.map g.op a) := by simpa [φ] using base_comp_invariant R t ht φ
+    _ = _ := (ht g a).symm
+  have hbase : g.base = (D.rep X).hom := EllObj.baseChangeFunctorHom_base _
+  exact (congrArg (· ≫ D.toDoubleQuotient R hf hl hs a ≫ D.doubleQuotientDesc R t ht)
+    hbase.symm).trans (hg.trans (congrArg (· ≫ t X a) hbase))
+
+end Desc
 
 end TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData

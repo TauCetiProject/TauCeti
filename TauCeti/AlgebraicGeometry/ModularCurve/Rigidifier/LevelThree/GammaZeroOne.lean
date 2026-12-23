@@ -20,8 +20,10 @@ level-three basis (`ModuliProblem.gammaZeroOneLevelThreeRepresentableBy`). The s
 scheme of two level-three bases on that curve to its base. If three is invertible on the base, every
 level-one cyclic structure has a classifying map to it
 (`ModuliProblem.toGammaZeroOneAffineQuotient`), and it is universal among natural maps from
-level-one cyclic structures to affine schemes
-(`ModuliProblem.existsUnique_toGammaZeroOneAffineQuotient_desc`).
+level-one cyclic structures to affine schemes: such a map factors through the morphism
+`ModuliProblem.gammaZeroOneAffineQuotientDesc`
+(`ModuliProblem.toGammaZeroOneAffineQuotient_gammaZeroOneAffineQuotientDesc`), and only through it
+(`ModuliProblem.gammaZeroOneAffineQuotient_hom_ext`).
 
 This is the universal property of the quotient of Katz and Mazur in level one, but only among affine
 targets: neither universality for all target schemes nor a bijection on geometric points is shown.
@@ -68,7 +70,21 @@ noncomputable abbrev gammaZeroOneAffineQuotient : Scheme.{u} :=
   (gammaNaiveRelRepData (B := B) (N := 3)).doubleQuotient
     (gammaZeroOneLevelThreeRepresentableBy B)
 
-variable {B} (h₃ : ∀ b : B, (3 : B.residueField b) ≠ 0)
+variable {B}
+
+/-- The morphism from the level-one rigidifier quotient to an affine scheme induced by a natural
+invariant of level-one cyclic structures. Where three is invertible, it is characterized by
+`toGammaZeroOneAffineQuotient_gammaZeroOneAffineQuotientDesc`, and is unique by
+`gammaZeroOneAffineQuotient_hom_ext`. -/
+noncomputable def gammaZeroOneAffineQuotientDesc {T : Scheme.{u}} [IsAffine T]
+    (t : ∀ X : EllObj B, (gammaZero B 1).obj (op X) → (X.base ⟶ T))
+    (ht : ∀ {W X : EllObj B} (f : W ⟶ X) (a : (gammaZero B 1).obj (op X)),
+      f.base ≫ t X a = t W ((gammaZero B 1).map f.op a)) :
+    gammaZeroOneAffineQuotient B ⟶ T :=
+  (gammaNaiveRelRepData (B := B) (N := 3)).doubleQuotientDesc
+    (gammaZeroOneLevelThreeRepresentableBy B) t ht
+
+variable (h₃ : ∀ b : B, (3 : B.residueField b) ≠ 0)
 
 /-- The orbit of any local level-three rigidification defines the classifying map of a family. -/
 noncomputable def toGammaZeroOneAffineQuotient {X : EllObj B} (a : (gammaZero B 1).obj (op X)) :
@@ -96,17 +112,24 @@ theorem toGammaZeroOneAffineQuotient_universalLevelThree
     toGammaZeroOneAffineQuotient, RelRepData.toDoubleQuotient_fst_homEquiv, EllObj.id_base,
     Category.id_comp]
 
-/-- For bases on which three is invertible, the level-one rigidifier quotient is universal for
-natural invariants with values in any affine scheme. -/
-theorem existsUnique_toGammaZeroOneAffineQuotient_desc {T : Scheme.{u}} [IsAffine T]
+/-- **The level-one rigidifier quotient is universal for affine targets**: a natural invariant of
+level-one cyclic structures with values in an affine scheme is the classifying map followed by the
+morphism that the invariant induces on the quotient. -/
+@[reassoc (attr := simp)]
+theorem toGammaZeroOneAffineQuotient_gammaZeroOneAffineQuotientDesc {T : Scheme.{u}} [IsAffine T]
     (t : ∀ X : EllObj B, (gammaZero B 1).obj (op X) → (X.base ⟶ T))
     (ht : ∀ {W X : EllObj B} (f : W ⟶ X) (a : (gammaZero B 1).obj (op X)),
-      f.base ≫ t X a = t W ((gammaZero B 1).map f.op a)) :
-    ∃! k : gammaZeroOneAffineQuotient B ⟶ T, ∀ (X : EllObj B) (a : (gammaZero B 1).obj (op X)),
-      toGammaZeroOneAffineQuotient h₃ a ≫ k = t X a :=
-  RelRepData.existsUnique_toDoubleQuotient_desc _ (gammaZeroOneLevelThreeRepresentableBy B)
-    hasProperty_flat_gammaNaiveRelRepData
-    hasProperty_locallyOfFinitePresentation_gammaNaiveRelRepData
-    (hasProperty_surjective_gammaNaiveRelRepData h₃) t ht
+      f.base ≫ t X a = t W ((gammaZero B 1).map f.op a))
+    {X : EllObj B} (a : (gammaZero B 1).obj (op X)) :
+    toGammaZeroOneAffineQuotient h₃ a ≫ gammaZeroOneAffineQuotientDesc t ht = t X a :=
+  RelRepData.toDoubleQuotient_doubleQuotientDesc _ _ _ _ _ t ht a
+
+/-- Two morphisms from the level-one rigidifier quotient to an affine scheme are equal if they agree
+after composition with the classifying map of every level-one cyclic structure. -/
+theorem gammaZeroOneAffineQuotient_hom_ext {T : Scheme.{u}} [IsAffine T]
+    {k l : gammaZeroOneAffineQuotient B ⟶ T}
+    (h : ∀ (X : EllObj B) (a : (gammaZero B 1).obj (op X)),
+      toGammaZeroOneAffineQuotient h₃ a ≫ k = toGammaZeroOneAffineQuotient h₃ a ≫ l) : k = l :=
+  RelRepData.doubleQuotient_hom_ext _ _ _ _ _ h
 
 end TauCeti.AlgebraicGeometry.ModuliProblem

@@ -61,9 +61,11 @@ given by morphisms of affine schemes which are not presented as spectra of ring 
   `AlgebraicGeometry.Scheme.Hom.isColimitAffineCoequalizerCofork` and
   `AlgebraicGeometry.Scheme.Hom.isColimitFppfYonedaAffineCoequalizerCofork`: the quotient of an
   affine scheme by a finite locally free equivalence relation of schemes.
-* `AlgebraicGeometry.Scheme.Hom.existsUnique_affineCoequalizer_desc`: for arbitrary
-  `p₁ p₂ : R ⟶ X`, a morphism from `X` to an affine scheme that agrees on `p₁` and `p₂` factors
-  uniquely through the affine coequalizer.
+* `AlgebraicGeometry.Scheme.Hom.affineCoequalizerDesc`: for arbitrary `p₁ p₂ : R ⟶ X`, the
+  morphism from the affine coequalizer to an affine scheme `T` induced by a morphism `X ⟶ T` that
+  agrees on `p₁` and `p₂`. It is the unique factorization through the projection
+  (`AlgebraicGeometry.Scheme.Hom.affineCoequalizerπ_affineCoequalizerDesc`,
+  `AlgebraicGeometry.Scheme.Hom.affineCoequalizer_hom_ext`).
 
 ## References
 
@@ -204,35 +206,42 @@ theorem affineCoequalizerπ_appTop_eq :
     ← Scheme.ΓSpecIso_inv_naturality_assoc]
   simp
 
-/-- **Descent to the affine coequalizer.** Every morphism from `X` to an affine scheme that
-agrees on `p₁ p₂ : R ⟶ X` factors uniquely through the projection to their affine coequalizer.
-No hypothesis is placed on `p₁` and `p₂`. -/
-theorem existsUnique_affineCoequalizer_desc {T : Scheme.{u}} [IsAffine T]
-    (t : X ⟶ T) (ht : p₁ ≫ t = p₂ ≫ t) :
-    ∃! k : p₁.affineCoequalizer p₂ ⟶ T, p₁.affineCoequalizerπ p₂ ≫ k = t := by
-  -- the ring of the affine coequalizer is the equalizer of `p₁^*` and `p₂^*`, whose limit fork has
-  -- that ring as its point and the inclusion as its leg
-  have hL := CommRingCat.equalizerForkIsLimit p₁.appTop p₂.appTop
+variable {p₁ p₂}
+
+/-- Two morphisms from the affine coequalizer to an affine scheme are equal if they agree after
+composition with the projection. No hypothesis is placed on `p₁` and `p₂`. -/
+theorem affineCoequalizer_hom_ext {T : Scheme.{u}} [IsAffine T]
+    {k l : p₁.affineCoequalizer p₂ ⟶ T}
+    (h : p₁.affineCoequalizerπ p₂ ≫ k = p₁.affineCoequalizerπ p₂ ≫ l) : k = l := by
+  -- on global sections the projection is the inclusion of an equalizer, so it is a monomorphism
   have : Mono (CommRingCat.ofHom (p₁.appTop.hom.eqLocus p₂.appTop.hom).subtype) :=
-    mono_of_isLimit_fork hL
-  have htop : t.appTop ≫ p₁.appTop = t.appTop ≫ p₂.appTop := by
-    rw [← comp_appTop, ← comp_appTop, ht]
-  obtain ⟨l, hl⟩ : ∃ l : Γ(T, ⊤) ⟶ .of (p₁.appTop.hom.eqLocus p₂.appTop.hom),
-      l ≫ CommRingCat.ofHom (p₁.appTop.hom.eqLocus p₂.appTop.hom).subtype = t.appTop :=
-    ⟨_, (Fork.IsLimit.lift' hL t.appTop htop).property⟩
-  let k : p₁.affineCoequalizer p₂ ⟶ T := Spec.map l ≫ T.isoSpec.inv
-  have hk : p₁.affineCoequalizerπ p₂ ≫ k = t := by
-    apply (cancel_mono T.isoSpec.hom).mp
-    rw [Category.assoc, Category.assoc, Iso.inv_hom_id, Category.comp_id, affineCoequalizerπ_def,
-      Category.assoc, ← Spec.map_comp, hl]
-    exact (Scheme.toSpecΓ_naturality t).symm
-  -- a factorization of `t` is determined by its global sections, a lift of `t^*` to the equalizer
-  have hlift (m : p₁.affineCoequalizer p₂ ⟶ T) (hm : p₁.affineCoequalizerπ p₂ ≫ m = t) :
-      m.appTop ≫ (Scheme.ΓSpecIso _).hom = l := by
-    rw [← cancel_mono (CommRingCat.ofHom (p₁.appTop.hom.eqLocus p₂.appTop.hom).subtype), hl,
-      Category.assoc, ← affineCoequalizerπ_appTop_eq, Iso.hom_inv_id_assoc, ← comp_appTop, hm]
-  refine ⟨k, hk, fun g hg ↦ ext_of_isAffine ?_⟩
-  simpa only [cancel_mono] using (hlift g hg).trans (hlift k hk).symm
+    mono_of_isLimit_fork (CommRingCat.equalizerForkIsLimit p₁.appTop p₂.appTop)
+  have : Mono (p₁.affineCoequalizerπ p₂).appTop := by
+    rw [(Iso.inv_comp_eq _).mp (p₁.affineCoequalizerπ_appTop_eq p₂)]
+    infer_instance
+  apply ext_of_isAffine
+  rw [← cancel_mono (p₁.affineCoequalizerπ p₂).appTop, ← comp_appTop, ← comp_appTop, h]
+
+/-- **Descent to the affine coequalizer.** The morphism from the affine coequalizer of
+`p₁ p₂ : R ⟶ X` to an affine scheme `T` induced by a morphism `t : X ⟶ T` that agrees on `p₁` and
+`p₂`. No hypothesis is placed on `p₁` and `p₂`. It is characterized by
+`affineCoequalizerπ_affineCoequalizerDesc`. -/
+noncomputable def affineCoequalizerDesc {T : Scheme.{u}} [IsAffine T] (t : X ⟶ T)
+    (ht : p₁ ≫ t = p₂ ≫ t) : p₁.affineCoequalizer p₂ ⟶ T :=
+  Spec.map (CommRingCat.ofHom (t.appTop.hom.codRestrict (p₁.appTop.hom.eqLocus p₂.appTop.hom)
+    fun a ↦ congr(($((comp_appTop p₁ t).symm.trans
+      ((congrArg appTop ht).trans (comp_appTop p₂ t)))).hom a))) ≫ T.isoSpec.inv
+
+/-- The morphism induced on the affine coequalizer by `t` factors `t` through the projection. -/
+@[reassoc (attr := simp)]
+theorem affineCoequalizerπ_affineCoequalizerDesc {T : Scheme.{u}} [IsAffine T] (t : X ⟶ T)
+    (ht : p₁ ≫ t = p₂ ≫ t) :
+    p₁.affineCoequalizerπ p₂ ≫ affineCoequalizerDesc t ht = t := by
+  rw [affineCoequalizerDesc, ← cancel_mono T.isoSpec.hom, Category.assoc, Category.assoc,
+    Iso.inv_hom_id, Category.comp_id, affineCoequalizerπ_def, Category.assoc, ← Spec.map_comp]
+  exact (Scheme.toSpecΓ_naturality t).symm
+
+variable (p₁ p₂)
 
 section Points
 
