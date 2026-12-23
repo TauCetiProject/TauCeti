@@ -12,7 +12,6 @@ public import TauCeti.RingTheory.AdicCompletion.SaturatedExtension.Endomorphism
 public import TauCeti.Algebra.Algebra.Subalgebra.LmulCentralizer
 import TauCeti.RingTheory.AdicCompletion.Algebra
 import TauCeti.RingTheory.AdicCompletion.Basic
-import TauCeti.RingTheory.Perfectoid.AMax.Frobenius.Twist
 import TauCeti.RingTheory.Perfectoid.AMax.Theta
 import TauCeti.RingTheory.WittVector.Primitive.FrobeniusUnits
 
@@ -447,9 +446,10 @@ theorem eventually_exists_sub_sum_extendedCoord_eq_natCast_pow_mul (y : BMaxPlus
           c.extendedCoord hξ hE hϖ i y =
           (p : BMaxPlus p ε) ^ m * algebraMap (AMax p ε) (BMaxPlus p ε) w := by
   obtain ⟨K, a, w, hy⟩ := BMaxPlus.exists_natCast_pow_mul_eq_algebraMap_add_natCast_pow_mul p ε m y
-  obtain ⟨N, hN⟩ := c.exists_maximalIdeal_pow_smul_le (K + m)
+  obtain ⟨N, hN⟩ := c.exists_maximalIdeal_pow_le (K + m)
   filter_upwards [(c.adicBasis hϖ).eventually_sub_sum_mem a N] with F hF
-  obtain ⟨x, hx⟩ := (c.exists_toAMaxₗ_eq_natCast_pow_smul_iff hξ hE (K + m) _).mpr (hN hF)
+  obtain ⟨x, hx⟩ := (c.exists_toAMaxₗ_eq_natCast_pow_smul_iff hξ hE (K + m) _).mpr
+    (Submodule.smul_mono_left hN hF)
   choose v hv using fun i ↦ c.extendedCoord_mapsTo hξ hE hϖ i (Set.mem_range_self w)
   refine ⟨x + w - ∑ i ∈ F,
     algebraMap (WittVector p (PreTilt A p)) (AMax p ε) ((c.adicBasis hϖ).b i) * v i, ?_⟩
