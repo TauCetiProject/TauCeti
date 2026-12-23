@@ -9,7 +9,7 @@ public import Mathlib.GroupTheory.Perm.Cycle.Basic
 import Mathlib.GroupTheory.Perm.Cycle.Type
 
 /-!
-# The cycles of a permutation acting on one factor of a product
+# Permutations of a product acting on one factor, and the coordinate exchange
 
 `Equiv.prodCongrLeft σ` permutes `α × β` by `σ b` on the first factor over each point `b` of the
 second factor and fixes the second factor; `Equiv.prodCongrRight τ` permutes the second factor by
@@ -18,6 +18,10 @@ of the `σ b` and `τ a`, so their cycles are the cycles of the `σ b` and `τ a
 points of the fixed factor. This is how the cyclic order of the intersection
 points along each circle of a family of parallel circles, such as the horizontal or vertical
 circles of a toroidal grid, is read off a single permutation.
+
+The file also computes the sign of the coordinate exchange `Equiv.prodComm α α` of `α × α`, which
+is the determinant of the transposition of square matrices indexed by `α`; the regular
+discriminant of a matrix algebra uses it.
 
 ## Main results
 
@@ -108,19 +112,20 @@ theorem IsCycleOn.prodCongrRight {τ : α → Perm β} {t : Set β} {a : α} (h 
 `(-1) ^ (card α).choose 2`: it fixes the diagonal and exchanges `(a, b)` with `(b, a)` for each of
 the `(card α).choose 2` pairs of distinct points. This is the determinant of the transposition of
 square matrices indexed by `α`. -/
+@[simp]
 theorem sign_prodComm (α : Type*) [Fintype α] [DecidableEq α] :
     sign (Equiv.prodComm α α) = (-1 : ℤˣ) ^ (Fintype.card α).choose 2 := by
   have hsq : (Equiv.prodComm α α : Perm (α × α)) ^ 2 = 1 := by
-    ext ⟨a, b⟩ <;> rfl
+    ext ⟨a, b⟩ <;> simp [sq]
   -- The fixed points are the diagonal pairs `(a, a)`.
   have hfix : Fintype.card (Function.fixedPoints (Equiv.prodComm α α : Perm (α × α))) =
       Fintype.card α := by
     refine Fintype.card_congr (Equiv.symm
-      { toFun := fun a ↦ ⟨(a, a), rfl⟩
+      { toFun := fun a ↦ ⟨(a, a), by simp [Function.IsFixedPt]⟩
         invFun := fun p ↦ p.val.1
         left_inv := fun a ↦ rfl
         right_inv := fun ⟨⟨a, b⟩, h⟩ ↦ ?_ })
-    obtain rfl : b = a := congrArg Prod.fst h
+    obtain rfl : b = a := by simpa using congrArg Prod.fst h
     rfl
   rw [sign_of_pow_two_eq_one hsq, hfix, Fintype.card_prod, Nat.choose_two_right, ← Nat.mul_sub_one]
 

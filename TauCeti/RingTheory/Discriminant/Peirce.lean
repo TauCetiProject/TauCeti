@@ -24,9 +24,12 @@ diagonal, with blocks the Gram matrices of `a` and `d` and the block
 `(-1) ^ card μ * disc(a) * disc(d) * det P ^ 2`.
 
 For abelian varieties `A` and `B` and the projection `e` of `A × B` onto `A`, the four pieces of the
-endomorphism order of `A × B` are `End A`, `End B`, `Hom(B, A)` and `Hom(A, B)`; the factor
-`det P ^ 2` is the cross-discriminant of the pairing `Hom(B, A) × Hom(A, B) → ℚ` by the trace of
-composition.
+endomorphism order of `A × B` are `End A`, `End B`, `Hom(B, A)` and `Hom(A, B)`. Here `P` is the
+pairing `Hom(B, A) × Hom(A, B) → ℚ` by the regular trace of composition computed in `End(A × B)`,
+not in `End A`: all traces in this file are taken on `S`, so the factors `disc(a)`, `disc(d)` and
+`det P ^ 2` are related to the discriminants of `End A`, `End B` and the cross-discriminant of
+that pairing only after comparing the regular trace of a corner piece of `S` with the regular trace
+of that corner.
 
 ## Main results
 
@@ -42,21 +45,11 @@ composition.
 
 public section
 
-open LinearMap Matrix
+open Matrix
 
 namespace Algebra
 
 variable {R S : Type*} [CommRing R] [Ring S] [Algebra R S]
-
-/-- If `x = p x q` and `y = q' y p'`, then the regular trace of `x y` equals that of
-`x q q' y p' p`, by cyclicity; so it vanishes if `q q' = 0` or `p' p = 0`. -/
-private theorem regularTraceForm_eq_zero_of_mul_eq_zero {p q q' p' x y : S} (hx : p * x * q = x)
-    (hy : q' * y * p' = y) (h : q * q' = 0 ∨ p' * p = 0) : regularTraceForm R S x y = 0 := by
-  have hxy : x * y = p * (x * q * q' * y * p') := by
-    conv_lhs => rw [← hx, ← hy]
-    simp only [mul_assoc]
-  rw [regularTraceForm_apply, hxy, map_mul, trace_mul_comm, ← map_mul]
-  rcases h with h | h <;> simp [mul_assoc, h]
 
 variable {ι κ μ : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ] [Fintype μ]
   [DecidableEq μ]
@@ -83,7 +76,7 @@ theorem regularDiscr_peirce {e f : S} (hef : e * f = 0) (hfe : f * e = 0) (a : �
         fromBlocks_apply₂₁, fromBlocks_apply₂₂, transpose_apply, P] <;>
       first
       | exact (regularTraceForm_isSymm R S).eq _ _
-      | exact regularTraceForm_eq_zero_of_mul_eq_zero
+      | exact regularTraceForm_eq_zero_of_mul_eq_zero _
           (by first | exact ha i | exact hd i | exact hu i | exact hv i)
           (by first | exact ha j | exact hd j | exact hu j | exact hv j) (by simp [hef, hfe])
   rw [regularDiscr_def, hgram, det_fromBlocks_zero₂₁, det_fromBlocks_zero₂₁, det_fromBlocks_zero₁₁,

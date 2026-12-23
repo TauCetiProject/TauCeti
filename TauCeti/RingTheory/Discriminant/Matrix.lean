@@ -82,7 +82,7 @@ theorem regularDiscr_matrix [Module.Free R S] (b : ι → S) :
     · simp [hj]
   have hfam : (fun x : n × n × ι => single x.1 x.2.1 (b x.2.2)) =
       (fun y : (n × n) × ι => single y.1.1 y.1.2 (b y.2)) ∘ (Equiv.prodAssoc n n ι).symm :=
-    rfl
+    funext fun _ => by simp [Equiv.prodAssoc_symm_apply]
   rw [hfam, regularDiscr_reindex, regularDiscr_def, hgram, det_smul, det_kronecker,
     det_permutation, Equiv.Perm.sign_prodComm, ← regularDiscr_def]
   simp only [Fintype.card_prod]
