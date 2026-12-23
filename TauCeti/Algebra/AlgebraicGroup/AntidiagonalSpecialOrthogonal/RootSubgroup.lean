@@ -245,8 +245,8 @@ theorem rootMatrix_mul_rootMatrix_of_comp (r s t : RootSubgroupIndex l) (hrs : r
   split_ifs <;> ring
 
 /-- **Two root matrices commute** when the products of their nilpotent parts vanish: `x_ij(a)` and
-`x_kl(b)` commute if `j ≠ k`, `l ≠ i`, `j ≠ l'` and `k ≠ i'`. The row indices `i`, `k` may agree,
-and so may the column indices `j`, `l`. -/
+`x_pq(b)` commute if `j ≠ p`, `q ≠ i`, `j ≠ q'` and `p ≠ i'`. The row indices `i`, `p` may agree,
+and so may the column indices `j`, `q`. -/
 theorem commute_rootMatrix_rootMatrix (r s : RootSubgroupIndex l) (h1 : r.j ≠ s.i)
     (h2 : s.j ≠ r.i) (h3 : r.j ≠ s.j.rev) (h4 : s.i ≠ r.i.rev) (a b : A) :
     Commute (rootMatrix r a) (rootMatrix s b) := by
