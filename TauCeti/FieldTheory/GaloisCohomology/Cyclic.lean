@@ -201,37 +201,7 @@ theorem cyclicClass_eq_zero_iff {a : Kˣ} :
   (groupCohomologyπEven_eq_zero_iff (Rep.ofMulDistribMulAction (L ≃ₐ[K] L) Lˣ) g hg 2 even_two
     (unitsToFixedUnits g (Additive.ofMul a))).trans (mem_range_rep_norm_iff_mem_normGroup a)
 
-/-! ### Inflation along a tower of cyclic Galois extensions -/
 
-section Inflation
-
-variable {M : Type} [Field M] [Algebra K M] [Algebra L M] [IsScalarTower K L M]
-  [FiniteDimensional K M] [IsGalois K M] {g' : M ≃ₐ[K] M}
-  (hg' : ∀ σ, σ ∈ Subgroup.zpowers g')
-
-/-- **Inflation of cyclic classes.** For cyclic Galois extensions `K ⊆ L ⊆ M` whose generators
-are compatible, `g'|_L = g`, inflation `H²(Gal(L/K), Lˣ) → H²(Gal(M/K), Mˣ)` sends the class of
-`a ∈ Kˣ` to the class of `a ^ [M : L]`. -/
-theorem map_cyclicClass (hgg' : AlgEquiv.restrictNormalHom L g' = g) (a : Kˣ) :
-    groupCohomology.map (AlgEquiv.restrictNormalHom L) (unitsInflationHom K L M) 2
-        (cyclicClass hg (Additive.ofMul a)) =
-      cyclicClass hg' (Additive.ofMul (a ^ Module.finrank L M)) := by
-  have := isCyclic_of_forall_mem_zpowers hg
-  have := isCyclic_of_forall_mem_zpowers hg'
-  refine map_groupCohomologyπEven_two _ _ hg' _ hg 1 (by rw [hgg', pow_one]) _
-    (Module.finrank L M) ?_ (unitsToFixedUnits g (Additive.ofMul a))
-    (unitsToFixedUnits g' (Additive.ofMul (a ^ Module.finrank L M))) ?_
-  · rw [one_mul, IsGalois.card_aut_eq_finrank, IsGalois.card_aut_eq_finrank,
-      ← Module.finrank_mul_finrank K L M, mul_comm]
-  · -- Both sides are images of `a ^ [M : L]` in `Mˣ`, through `Lˣ` on the right.
-    rw [coe_unitsToFixedUnits, coe_unitsToFixedUnits]
-    refine Eq.trans ?_ (congrArg (Module.finrank L M • ·) (unitsInflationHom_apply K L M _)).symm
-    have hmap : Units.map (algebraMap L M : L →* M) (Units.map (algebraMap K L : K →* L) a) =
-        Units.map (algebraMap K M : K →* M) a :=
-      Units.ext (IsScalarTower.algebraMap_apply K L M _).symm
-    rw [hmap, map_pow, ofMul_pow, map_nsmul]
-
-end Inflation
 
 /-! ### Base change of cyclic Galois extensions -/
 
@@ -281,6 +251,41 @@ theorem map_cyclicClass_baseChange (d : ℕ)
     rw [map_pow, hmap, ofMul_pow, map_nsmul]
 
 end BaseChange
+
+
+/-! ### Inflation along a tower of cyclic Galois extensions -/
+
+section Inflation
+
+variable {M : Type} [Field M] [Algebra K M] [Algebra L M] [IsScalarTower K L M]
+  [FiniteDimensional K M] [IsGalois K M] {g' : M ≃ₐ[K] M}
+  (hg' : ∀ σ, σ ∈ Subgroup.zpowers g')
+
+/-- **Inflation of cyclic classes.** For cyclic Galois extensions `K ⊆ L ⊆ M` whose generators
+are compatible, `g'|_L = g`, inflation `H²(Gal(L/K), Lˣ) → H²(Gal(M/K), Mˣ)` sends the class of
+`a ∈ Kˣ` to the class of `a ^ [M : L]`. -/
+theorem map_cyclicClass (hgg' : AlgEquiv.restrictNormalHom L g' = g) (a : Kˣ) :
+    groupCohomology.map (AlgEquiv.restrictNormalHom L) (unitsInflationHom K L M) 2
+        (cyclicClass hg (Additive.ofMul a)) =
+      cyclicClass hg' (Additive.ofMul (a ^ Module.finrank L M)) := by
+  have hs (σ : Gal(M/K)) : σ.restrictScalars K = σ := by
+    ext x
+    exact AlgEquiv.restrictScalars_apply K σ x
+  have hu : (unitsInflationHom K L M).hom.toLinearMap =
+      (unitsBaseChangeHom K L K M).hom.toLinearMap := by
+    ext x
+    obtain ⟨y, rfl⟩ := (Rep.toAdditive (M := Gal(L/K)) (G := Lˣ)).symm.surjective x
+    exact (unitsInflationHom_apply K L M y.toMul).trans
+      (unitsBaseChangeHom_apply K L K M y.toMul).symm
+  rw [groupCohomology.map_congr (φ := unitsInflationHom K L M)
+    (ψ := unitsBaseChangeHom K L K M) (MonoidHom.ext fun σ ↦ by
+      rw [MonoidHom.comp_apply, AlgEquiv.restrictScalarsHom_apply, hs]) hu 2]
+  have h := map_cyclicClass_baseChange hg hg' 1 (by rw [hs, pow_one]; exact hgg') a
+  have ha : Units.map (algebraMap K K : K →* K) a = a :=
+    Units.ext (Algebra.algebraMap_self_apply _)
+  rwa [ha, one_mul, Module.finrank_div_finrank_cancel_left_of_nontrivial K L M] at h
+
+end Inflation
 
 end Periodic
 

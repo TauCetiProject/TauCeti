@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Algebra.Exponential
 public import Mathlib.Analysis.Normed.Algebra.Logarithm
 public import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
+public import TauCeti.NumberTheory.Padics.Distribution.Amice.Norm
 public import TauCeti.NumberTheory.Padics.PrincipalUnits
 import TauCeti.NumberTheory.LocalField.AbsoluteRamificationIndex
 import TauCeti.NumberTheory.LocalField.DeepUnits.Basic
@@ -49,7 +50,9 @@ At `p = 2` the modulus `q = 4` cannot be lowered to `2`: `-1` has order two, so
 
 ## Main declarations
 
-* `TauCeti.padicUnitsDepth p`: the exponent `k` with `q = p ^ k`.
+* `TauCeti.padicUnitsDepth p`: the exponent `k` with `q = p ^ k`;
+  `TauCeti.unitsPrincipal_le_unitsPrincipal_padicUnitsDepth_iff`: `1 + p^f ℤ_p ⊆ 1 + qℤ_p`
+  exactly when `f ≥ k`.
 * `TauCeti.unitsPrincipalLogEquiv p`: the logarithm `1 + qℤ_p ≃ₜ* ℤ_p`, `u ↦ log u / q`.
 * `TauCeti.padicUnitsGenerator p`: the unit `γ = exp q`, with
   `TauCeti.topologicalClosure_zpowers_padicUnitsGenerator`,
@@ -128,6 +131,23 @@ convergence `‖x‖ < p ^ (-1 / (p - 1))` of the `p`-adic exponential. -/
 theorem one_lt_sub_one_mul_padicUnitsDepth : 1 < (p - 1) * padicUnitsDepth p :=
   one_lt_sub_one_mul_padicUnitsDepth_add 0
 
+/-- `U^(f)` lies in `1 + qℤ_p` exactly when `f` is at least the depth `k` with `q = p ^ k`:
+below the depth, `U^(f)` contains `-1`. -/
+theorem unitsPrincipal_le_unitsPrincipal_padicUnitsDepth_iff {f : ℕ} :
+    unitsPrincipal p f ≤ unitsPrincipal p (padicUnitsDepth p) ↔ padicUnitsDepth p ≤ f := by
+  refine ⟨fun h ↦ ?_, fun h ↦ unitsPrincipal_antitone p h⟩
+  by_contra! hf
+  have hp2 := hp.out.two_le
+  by_cases h2 : p = 2
+  · subst h2
+    rw [padicUnitsDepth_two] at h hf
+    exact neg_one_notMem_unitsPrincipal (by norm_num)
+      (h (neg_one_mem_unitsPrincipal_two_iff.mpr (by omega)))
+  · rw [padicUnitsDepth_of_ne_two h2] at h hf
+    obtain rfl : f = 0 := by omega
+    exact neg_one_notMem_unitsPrincipal (by rw [pow_one]; omega)
+      (h (by rw [unitsPrincipal_zero]; exact Subgroup.mem_top _))
+
 private theorem norm_coe_sub_one (u : ℤ_[p]ˣ) :
     ‖((u : ℤ_[p]) : ℚ_[p]) - 1‖ = ‖(u : ℤ_[p]) - 1‖ := by
   rw [PadicInt.norm_def, PadicInt.coe_sub, PadicInt.coe_one]
@@ -150,6 +170,13 @@ theorem norm_pow_padicUnitsDepth_mul_le (s : ℤ_[p]) :
   rw [norm_mul, norm_q]
   exact mul_le_of_le_one_right (zpow_pos (by exact_mod_cast hp.out.pos) _).le
     (PadicInt.norm_le_one s)
+
+/-- The powers `pᵐ` with `m ≥ k`, where `q = p ^ k`, lie strictly inside the disc of convergence
+of the exponential: `‖pᵐ‖ < r₀ = p ^ (-1 / (p - 1))`. -/
+theorem norm_pow_add_padicUnitsDepth_lt_amiceRadius (h : ℕ) :
+    ‖(p : ℚ_[p]) ^ (h + padicUnitsDepth p)‖ < amiceRadius p 0 := by
+  rw [add_comm]
+  exact norm_p_pow_lt_amiceRadius_zero (one_lt_sub_one_mul_padicUnitsDepth_add h)
 
 /-- Conversely, an element of the disc `‖y‖ ≤ p ^ (-k)` is `q` times an element of `ℤ_p`. -/
 theorem div_pow_padicUnitsDepth_mem_subring {y : ℚ_[p]}

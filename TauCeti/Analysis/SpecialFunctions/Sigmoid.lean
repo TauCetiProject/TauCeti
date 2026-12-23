@@ -13,6 +13,7 @@ import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
+import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 import TauCeti.Topology.MetricSpace.Holder
 
 /-!
@@ -48,17 +49,23 @@ coefficients, as for option prices of linear growth in the spot `exp x`.
   it, extends to a path on the closed unit interval;
 * `Real.sigmoid_mul_one_sub_sigmoid` — the derivative of the sigmoid is
   `sigmoid y * (1 - sigmoid y) = exp (-y) / (1 + exp (-y)) ^ 2`;
+* `Real.isOpenEmbedding_sigmoid` — the sigmoid is an open embedding of `ℝ` into itself;
 * `Real.exists_iteratedDeriv_sigmoid_eq_eval` — every derivative of the sigmoid is a polynomial
   in the sigmoid;
 * `TauCeti.lipschitzWith_sigmoid` — `sigmoid` is Lipschitz with constant `1 / 4`;
 * `Real.abs_sigmoid_sub_sigmoid_le_tanh` — the sharp modulus of continuity
   `|sigmoid x - sigmoid y| ≤ tanh (|x - y| / 4)`;
+* `TauCeti.abs_div_add_sub_div_add_le_tanh` — changing two weights by factors in
+  `[exp l, exp u]` moves the proportion of the first by at most `tanh ((u - l) / 4)`, and
+  `TauCeti.abs_toReal_div_add_sub_div_add_le_tanh` is the same bound for weights in `ℝ≥0∞`;
 * `Real.holderWith_sigmoid`, `Real.exists_abs_iteratedDeriv_sigmoid_le`,
   `Real.memHolder_iteratedDeriv_sigmoid` — `sigmoid` is `1`-Hölder of every exponent `α ≤ 1`, and
   every derivative of the sigmoid is bounded and Hölder continuous of every exponent `α ≤ 1`;
 * `Real.hasDerivAt_log_one_add_exp`, `Real.iteratedDeriv_succ_log_one_add_exp` — the derivatives
   of `x ↦ log (1 + exp x)` of positive order are those of the sigmoid.
 * `unitInterval.coe_sigmoid` — the sigmoid into the unit interval is the real sigmoid.
+* `unitInterval.sigmoid_log_div_one_sub` — the sigmoid into the unit interval takes the value `r`
+  at the logit `log (r / (1 - r))` of a point `r` of the open unit interval.
 * `unitInterval.eq_zero_or_eq_one_or_exists_sigmoid_eq` — every point of the unit interval is an
   end of it or a value of the sigmoid.
 * `unitInterval.eq_zero_or_eq_one_or_exists_eq_symm_sigmoid` — every point of the unit interval
@@ -148,6 +155,11 @@ theorem sigmoid_mul_one_sub_sigmoid (y : ℝ) :
     sigmoid y * (1 - sigmoid y) = exp (-y) / (1 + exp (-y)) ^ 2 := by
   rw [← sigmoid_neg, ← sigmoid_mul_rexp_neg, sigmoid_def]
   field
+
+/-- The sigmoid is an open embedding of `ℝ` into itself, onto the open unit interval. -/
+theorem isOpenEmbedding_sigmoid : Topology.IsOpenEmbedding sigmoid :=
+  ⟨Topology.IsEmbedding.subtypeVal.comp Topology.isEmbedding_sigmoid,
+    range_sigmoid ▸ isOpen_Ioo⟩
 
 end Real
 
@@ -267,12 +279,115 @@ theorem iteratedDeriv_succ_log_one_add_exp (n : ℕ) :
 
 end Real
 
+namespace TauCeti
+
+open Real
+
+/-- **Proportions of two weights under a bounded change.** Let weights `a` and `b` with positive
+sum be changed into `c` and `d` by factors in `[exp l, exp u]`. Then the proportion of the first
+weight changes by at most `tanh ((u - l) / 4)`:
+`|c / (c + d) - a / (a + b)| ≤ tanh ((u - l) / 4)`. For positive weights the proportion
+`a / (a + b)` is the sigmoid of the log-odds `log a - log b`, which the change moves by at most
+`u - l`. -/
+theorem abs_div_add_sub_div_add_le_tanh {a b c d l u : ℝ} (hab : 0 < a + b)
+    (hc : exp l * a ≤ c ∧ c ≤ exp u * a) (hd : exp l * b ≤ d ∧ d ≤ exp u * b) :
+    |c / (c + d) - a / (a + b)| ≤ tanh ((u - l) / 4) := by
+  have hlu : l ≤ u := by
+    by_contra h
+    have := exp_lt_exp.2 (lt_of_not_ge h)
+    nlinarith [mul_pos (sub_pos.2 this) hab, hc.1.trans hc.2, hd.1.trans hd.2]
+  rcases hlu.eq_or_lt with rfl | hlu
+  · -- Equal factors leave the proportion unchanged.
+    obtain rfl : c = exp l * a := le_antisymm hc.2 hc.1
+    obtain rfl : d = exp l * b := le_antisymm hd.2 hd.1
+    rw [← mul_add, mul_div_mul_left _ _ (exp_pos l).ne']
+    simp
+  have h₀ : 0 ≤ tanh ((u - l) / 4) := tanh_nonneg_iff.2 (by linarith)
+  -- A change by factors in `[exp l, exp u]` with `l < u` forces nonnegative weights.
+  have hnonneg {x y : ℝ} (hxy : exp l * x ≤ y ∧ y ≤ exp u * x) : 0 ≤ x := by
+    by_contra hx
+    nlinarith [mul_pos (sub_pos.2 (exp_lt_exp.2 hlu)) (neg_pos.2 (lt_of_not_ge hx)),
+      hxy.1.trans hxy.2]
+  have ha := hnonneg hc
+  have hb := hnonneg hd
+  rcases ha.eq_or_lt with rfl | ha'
+  · obtain rfl : c = 0 := le_antisymm (by simpa using hc.2) (by simpa using hc.1)
+    simpa using h₀
+  have hc' : 0 < c := (mul_pos (exp_pos l) ha').trans_le hc.1
+  rcases hb.eq_or_lt with rfl | hb'
+  · obtain rfl : d = 0 := le_antisymm (by simpa using hd.2) (by simpa using hd.1)
+    simpa [hc'.ne', ha'.ne'] using h₀
+  have hd' : 0 < d := (mul_pos (exp_pos l) hb').trans_le hd.1
+  -- Each proportion is the sigmoid of a log-odds.
+  have hσ {x y : ℝ} (hx : 0 < x) (hy : 0 < y) : x / (x + y) = sigmoid (log x - log y) := by
+    rw [← log_div hx.ne' hy.ne', sigmoid_log (div_pos hx hy)]
+    field_simp
+    ring
+  -- The change of each log weight lies in `[l, u]`.
+  have hlog {x y : ℝ} (hx : 0 < x) (hy : exp l * x ≤ y ∧ y ≤ exp u * x) :
+      l ≤ log y - log x ∧ log y - log x ≤ u := by
+    have hy' : 0 < y := (mul_pos (exp_pos l) hx).trans_le hy.1
+    rw [← log_div hy'.ne' hx.ne', le_log_iff_exp_le (div_pos hy' hx),
+      log_le_iff_le_exp (div_pos hy' hx), le_div_iff₀ hx, div_le_iff₀ hx]
+    exact hy
+  rw [hσ hc' hd', hσ ha' hb']
+  refine (abs_sigmoid_sub_sigmoid_le_tanh _ _).trans (tanh_strictMono.monotone ?_)
+  have h₁ := hlog ha' hc
+  have h₂ := hlog hb' hd
+  refine div_le_div_of_nonneg_right ((abs_le.2 ⟨?_, ?_⟩)) (by norm_num) <;> linarith
+
+open scoped ENNReal in
+/-- The comparison `TauCeti.abs_div_add_sub_div_add_le_tanh` for weights in `ℝ≥0∞`, where a zero or
+infinite total weight makes both proportions `0`. -/
+theorem abs_toReal_div_add_sub_div_add_le_tanh {a b c d : ℝ≥0∞} {l u : ℝ} (hlu : l ≤ u)
+    (hc : ENNReal.ofReal (exp l) * a ≤ c ∧ c ≤ ENNReal.ofReal (exp u) * a)
+    (hd : ENNReal.ofReal (exp l) * b ≤ d ∧ d ≤ ENNReal.ofReal (exp u) * b) :
+    |(c / (c + d)).toReal - (a / (a + b)).toReal| ≤ tanh ((u - l) / 4) := by
+  have h₀ : 0 ≤ tanh ((u - l) / 4) := tanh_nonneg_iff.2 (by linarith)
+  have hl : ENNReal.ofReal (exp l) ≠ 0 := (ENNReal.ofReal_pos.2 (exp_pos l)).ne'
+  -- A degenerate total weight `a + b` is one of `c + d`, and both proportions vanish.
+  rcases eq_or_ne (a + b) 0 with hab | hab
+  · obtain ⟨rfl, rfl⟩ := add_eq_zero.1 hab
+    obtain rfl : c = 0 := nonpos_iff_eq_zero.1 (by simpa using hc.2)
+    simpa using h₀
+  rcases eq_or_ne (a + b) ∞ with habt | habt
+  · have hcd : c + d = ∞ := by
+      rcases ENNReal.add_eq_top.1 habt with rfl | rfl
+      · exact ENNReal.add_eq_top.2 (.inl (top_le_iff.1 (by simpa [hl] using hc.1)))
+      · exact ENNReal.add_eq_top.2 (.inr (top_le_iff.1 (by simpa [hl] using hd.1)))
+    simpa [hcd, habt] using h₀
+  -- Otherwise all four weights are finite, and the real comparison applies.
+  obtain ⟨ha, hb⟩ := ENNReal.add_ne_top.1 habt
+  have hreal {x y : ℝ≥0∞} (hy : y ≠ ∞)
+      (hxy : ENNReal.ofReal (exp l) * y ≤ x ∧ x ≤ ENNReal.ofReal (exp u) * y) :
+      x ≠ ∞ ∧ exp l * y.toReal ≤ x.toReal ∧ x.toReal ≤ exp u * y.toReal := by
+    have hx : x ≠ ∞ := ne_top_of_le_ne_top (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hy) hxy.2
+    refine ⟨hx, ?_, ?_⟩
+    · simpa [ENNReal.toReal_mul, (exp_pos _).le] using ENNReal.toReal_mono hx hxy.1
+    · simpa [ENNReal.toReal_mul, (exp_pos _).le] using
+        ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hy) hxy.2
+  obtain ⟨hct, hc'⟩ := hreal ha hc
+  obtain ⟨hdt, hd'⟩ := hreal hb hd
+  rw [ENNReal.toReal_div, ENNReal.toReal_div, ENNReal.toReal_add hct hdt,
+    ENNReal.toReal_add ha hb]
+  refine abs_div_add_sub_div_add_le_tanh ?_ hc' hd'
+  rw [← ENNReal.toReal_add ha hb]
+  exact ENNReal.toReal_pos hab habt
+
+end TauCeti
+
 namespace unitInterval
 
 /-- The sigmoid into the unit interval is the real sigmoid. -/
 @[simp]
 theorem coe_sigmoid (x : ℝ) : (sigmoid x : ℝ) = Real.sigmoid x :=
   rfl
+
+/-- The logit `log (r / (1 - r))` of a point `r` of the open unit interval is the height at which
+the sigmoid into the unit interval takes the value `r`. -/
+theorem sigmoid_log_div_one_sub {r : unitInterval} (h0 : 0 < (r : ℝ)) (h1 : (r : ℝ) < 1) :
+    sigmoid (Real.log (r / (1 - r))) = r :=
+  Subtype.ext <| by rw [coe_sigmoid, Real.sigmoid_log_div_one_sub h0 h1]
 
 /-- Every point of the unit interval is one of its two ends or a value of the sigmoid. -/
 theorem eq_zero_or_eq_one_or_exists_sigmoid_eq (s : unitInterval) :

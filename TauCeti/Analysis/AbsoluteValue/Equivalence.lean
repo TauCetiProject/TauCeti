@@ -7,15 +7,16 @@ module
 
 public import Mathlib.Analysis.AbsoluteValue.Equivalence
 public import Mathlib.NumberTheory.Ostrowski
+import TauCeti.Analysis.AbsoluteValue.Nonarchimedean
 
 /-!
 # Weak approximation for absolute values restricting to standard ones on `ℚ`
 
 Mathlib's `AbsoluteValue.denseRange_algebraMap_pi` approximates finitely many targets for a family
-of nontrivial, pairwise inequivalent absolute values. This file states it for a finite set of
-absolute values in which equivalent ones are equal, and supplies that hypothesis for absolute values
-on a field which agree on natural-number casts with the real or a `q`-adic absolute value on `ℚ`:
-two such that are equivalent are equal.
+of nontrivial, pairwise inequivalent absolute values. We give its ε-form for indexed families
+and for finite sets in which equivalent absolute values are equal. We verify this last condition
+for absolute values that agree on natural-number casts with the real or a `q`-adic absolute
+value on `ℚ`.
 
 ## Main definitions
 
@@ -23,18 +24,38 @@ two such that are equivalent are equal.
 
 ## Main results
 
+* `AbsoluteValue.exists_forall_apply_sub_lt`: simultaneous approximation for an indexed family
+  of pairwise inequivalent absolute values.
 * `TauCeti.exists_forall_apply_sub_lt`: simultaneous approximation for a finite set of absolute
   values in which equivalent ones are equal.
+* `AbsoluteValue.isEquiv_iff_le_one_iff`: absolute values on a field are equivalent if and only if
+  they have the same closed unit ball.
 * `AbsoluteValue.IsEquiv.eq_of_apply_eq`: equivalent absolute values agreeing at a nonzero element
   where they are not `1` are equal.
 * `AbsoluteValue.IsEquiv.eq_of_isStandard`: equivalent absolute values agreeing on natural-number
   casts with standard absolute values on `ℚ` are equal.
 * `Rat.AbsoluteValue.not_isNonarchimedean_real`: the real absolute value on `ℚ` is archimedean.
+* `AbsoluteValue.not_isNonarchimedean_iff_under_isEquiv_real`: in characteristic zero, an
+  absolute value is archimedean exactly when its restriction to `ℚ` is equivalent to the real one.
 * `AbsoluteValue.isNontrivial_of_forall_natCast_eq`: agreement on natural-number casts transfers
   nontriviality from an absolute value on `ℚ` to one on a semiring.
 -/
 
 public section
+
+/-- **Weak approximation.** A single field element approximates arbitrary targets for a finite
+family of pairwise inequivalent nontrivial absolute values. -/
+theorem AbsoluteValue.exists_forall_apply_sub_lt {K ι : Type*} [Field K] [Finite ι]
+    {a : ι → AbsoluteValue K ℝ}
+    (ha : ∀ i, (a i).IsNontrivial) (hne : Pairwise fun i j ↦ ¬ (a i).IsEquiv (a j))
+    (z : ι → K) {ε : ℝ} (hε : 0 < ε) :
+    ∃ x : K, ∀ i, a i (x - z i) < ε := by
+  let := Fintype.ofFinite ι
+  obtain ⟨x, hx⟩ := (AbsoluteValue.denseRange_algebraMap_pi ha hne).exists_dist_lt
+    (fun i ↦ WithAbs.toAbs (a i) (z i)) hε
+  refine ⟨x, fun i ↦ ?_⟩
+  simpa [dist_eq_norm', WithAbs.norm_eq_apply_ofAbs, WithAbs.algebraMap_right_apply] using
+    (dist_pi_lt_iff hε).mp hx i
 
 namespace TauCeti
 
@@ -45,13 +66,22 @@ theorem exists_forall_apply_sub_lt {F : Type*} [Field F] (S : Finset (AbsoluteVa
     (hS : ∀ v ∈ S, v.IsNontrivial) (hS' : ∀ v ∈ S, ∀ w ∈ S, v.IsEquiv w → v = w)
     (t : AbsoluteValue F ℝ → F) {ε : ℝ} (hε : 0 < ε) :
     ∃ x : F, ∀ v ∈ S, v (x - t v) < ε := by
-  obtain ⟨x, hx⟩ := (AbsoluteValue.denseRange_algebraMap_pi (v := fun v : S ↦ v.val)
+  obtain ⟨x, hx⟩ := AbsoluteValue.exists_forall_apply_sub_lt (a := fun v : S ↦ v.val)
     (fun v ↦ hS v.val v.property)
-    (fun v w hvw h ↦ hvw (Subtype.ext (hS' v.val v.property w.val w.property h)))).exists_dist_lt
-      (fun v : S ↦ WithAbs.toAbs v.val (t v.val)) hε
-  refine ⟨x, fun v hv ↦ ?_⟩
-  have h := (dist_pi_lt_iff hε).mp hx ⟨v, hv⟩
-  rwa [dist_comm, dist_eq_norm, WithAbs.norm_eq_apply_ofAbs, WithAbs.ofAbs_sub] at h
+    (fun v w hvw h ↦ hvw (Subtype.ext (hS' v.val v.property w.val w.property h)))
+    (t ∘ Subtype.val) hε
+  exact ⟨x, fun v hv ↦ hx ⟨v, hv⟩⟩
+
+/-- Two absolute values on a field are equivalent if and only if they have the same closed unit
+ball. This is the `≤ 1` version of Mathlib's `AbsoluteValue.isEquiv_iff_lt_one_iff`. -/
+theorem _root_.AbsoluteValue.isEquiv_iff_le_one_iff {R S : Type*} [Field R] [Semifield S]
+    [LinearOrder S] [IsStrictOrderedRing S] {v w : AbsoluteValue R S} :
+    v.IsEquiv w ↔ ∀ x, v x ≤ 1 ↔ w x ≤ 1 := by
+  refine ⟨fun h _ ↦ h.le_one_iff, fun h ↦ AbsoluteValue.isEquiv_iff_lt_one_iff.2 fun x ↦ ?_⟩
+  rcases eq_or_ne x 0 with rfl | hx
+  · simp
+  rw [← one_lt_inv₀ (v.pos hx), ← one_lt_inv₀ (w.pos hx), ← map_inv₀, ← map_inv₀, ← not_le,
+    ← not_le, h]
 
 /-- Two equivalent absolute values on a field are equal as soon as they agree at a nonzero element
 at which they do not take the value `1`. -/
@@ -90,6 +120,16 @@ theorem _root_.Rat.AbsoluteValue.not_isNonarchimedean_real :
     ¬ IsNonarchimedean Rat.AbsoluteValue.real := fun h ↦ by
   have := h 1 1
   norm_num at this
+
+/-- An absolute value on a field of characteristic zero is archimedean if and only if its
+restriction to `ℚ` is equivalent to the real absolute value. The forward direction is Mathlib's
+`Rat.AbsoluteValue.under_isEquiv_real_of_not_isNonarchimedean`. -/
+theorem _root_.AbsoluteValue.not_isNonarchimedean_iff_under_isEquiv_real {K : Type*} [Field K]
+    [CharZero K] {v : AbsoluteValue K ℝ} :
+    ¬ IsNonarchimedean v ↔ (v.under ℚ).IsEquiv Rat.AbsoluteValue.real :=
+  ⟨Rat.AbsoluteValue.under_isEquiv_real_of_not_isNonarchimedean, fun h hv ↦
+    Rat.AbsoluteValue.not_isNonarchimedean_real
+      (h.isNonarchimedean_iff.1 (AbsoluteValue.isNonarchimedean_comp hv _))⟩
 
 /-- A standard absolute value on `ℚ` is nontrivial. -/
 theorem _root_.Rat.AbsoluteValue.IsStandard.isNontrivial {a : AbsoluteValue ℚ ℝ}

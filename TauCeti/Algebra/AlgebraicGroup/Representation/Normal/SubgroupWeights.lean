@@ -189,9 +189,8 @@ theorem IsNormal.map_basePointsRepresentation_weightSpace (hI : I.IsNormal)
         I.quotientPointConjugation g⁻¹⁻¹ (hI.le_conjugate _)
           (I.quotientPointConjugation g⁻¹ (hI.le_conjugate _) q) = q := by
       obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective q
-      rw [quotientPointConjugation_mk, quotientPointConjugation_mk, ← AlgHom.comp_apply,
-        ← HopfAlgebra.pointConjugationAlgHom_mul, mul_inv_cancel,
-        HopfAlgebra.pointConjugationAlgHom_one, AlgHom.id_apply]
+      rw [quotientPointConjugation_mk, quotientPointConjugation_mk,
+        HopfAlgebra.pointConjugationAlgHom_inv_apply_pointConjugationAlgHom]
     have hχ : BialgHom.mapGroupLike (I.quotientPointConjugation g⁻¹⁻¹ (hI.le_conjugate _))
         (BialgHom.mapGroupLike (I.quotientPointConjugation g⁻¹ (hI.le_conjugate _)) χ) = χ :=
       _root_.GroupLike.val_injective (by simp only [BialgHom.val_mapGroupLike, hcomp])

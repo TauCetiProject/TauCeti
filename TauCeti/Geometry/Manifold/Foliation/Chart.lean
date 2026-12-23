@@ -42,6 +42,9 @@ through every point do have a ball, centred at the image of the point, as target
 
 ## Main results
 
+* `TauCeti.Foliation.IsFoliationChart.mem_distribution_iff`: a tangent vector at a point of the
+  domain of a foliation chart is tangent to the foliation exactly when the chart sends it to a
+  horizontal vector.
 * `TauCeti.Foliation.IsFoliationChart.sameLeaf_of_snd_eq`: two points of the domain of a
   foliation chart with the same transverse coordinate lie on the same leaf, so that every plaque
   lies in one leaf (`TauCeti.Foliation.IsFoliationChart.sameLeaf_of_mem_plaque`).
@@ -112,6 +115,19 @@ theorem mfderiv_symm_apply_mem (hφ : F.IsFoliationChart φ) (hm : m ≠ 0) {w :
   rw [h] at hv'
   exact Submodule.mem_comap.1 hv'
 
+/-- At a point of the domain of a foliation chart, a tangent vector is tangent to the foliation
+exactly when the differential of the chart sends it to a horizontal vector. -/
+theorem mem_distribution_iff (hφ : F.IsFoliationChart φ) (hm : m ≠ 0) {y : M} (hy : y ∈ φ.source)
+    {u : E} :
+    u ∈ F.distribution y ↔ (mfderiv I 𝓘(ℝ, P × Q) φ y u : P × Q).2 = 0 := by
+  have hmem : (mfderiv I 𝓘(ℝ, P × Q) φ y u : P × Q) ∈ LinearMap.ker (LinearMap.snd ℝ P Q) ↔
+      u ∈ F.distribution y := by
+    rw [← hφ.map_mfderiv_distribution y hy]
+    -- The image of a submodule under a linear map has the image set as its carrier.
+    exact (φ.isInvertible_mfderiv hm hy).injective.mem_set_image
+  have hker (x : P × Q) : x ∈ LinearMap.ker (LinearMap.snd ℝ P Q) ↔ x.2 = 0 := LinearMap.mem_ker
+  exact hmem.symm.trans (hker _)
+
 /-- The inverse image of a horizontal segment contained in the chart target is a leafwise path.
 The segment can be taken in a smaller convex region of the target, for example to keep the path
 in the overlap with a second chart. -/
@@ -133,18 +149,23 @@ theorem isLeafwisePath_symm_comp_lineMap (hφ : F.IsFoliationChart φ) (hm : 1 �
     hd.hasDerivWithinAt.derivWithin hud]
   exact hφ.mfderiv_symm_apply_mem hm0 (hmaps ht) (sub_eq_zero.mpr hsnd.symm)
 
+/-- A horizontal segment between points of a foliation chart's target stays in the target. -/
+theorem segment_subset_target_of_snd_eq (hφ : F.IsFoliationChart φ) {a b : P × Q}
+    (ha : a ∈ φ.target) (hb : b ∈ φ.target) (h : a.2 = b.2) :
+    segment ℝ a b ⊆ φ.target := by
+  obtain ⟨A, B, hA, htarget⟩ := hφ.exists_target_eq_prod
+  rw [htarget] at ha hb ⊢
+  have hseg : segment ℝ a b ⊆ A ×ˢ {a.2} :=
+    (hA.prod (convex_singleton _)).segment_subset
+      ⟨ha.1, rfl⟩ ⟨hb.1, mem_singleton_iff.2 h.symm⟩
+  exact hseg.trans (prod_mono subset_rfl (singleton_subset_iff.2 ha.2))
+
 /-- **Plaques lie in leaves.** Two points of the domain of a foliation chart with the same
 transverse coordinate lie on the same leaf. -/
 theorem sameLeaf_of_snd_eq (hφ : F.IsFoliationChart φ) (hm : 1 ≤ m) {y z : M}
     (hy : y ∈ φ.source) (hz : z ∈ φ.source) (h : (φ y).2 = (φ z).2) : F.SameLeaf y z := by
-  obtain ⟨A, B, hA, htarget⟩ := hφ.exists_target_eq_prod
-  have hyt : φ y ∈ A ×ˢ B := htarget ▸ φ.map_source hy
-  have hzt : φ z ∈ A ×ˢ B := htarget ▸ φ.map_source hz
-  have hseg : segment ℝ (φ y) (φ z) ⊆ A ×ˢ {(φ y).2} :=
-    (hA.prod (convex_singleton _)).segment_subset
-      ⟨hyt.1, rfl⟩ ⟨hzt.1, mem_singleton_iff.2 h.symm⟩
   have hpath := hφ.isLeafwisePath_symm_comp_lineMap hm h
-    (hseg.trans (htarget ▸ prod_mono subset_rfl (singleton_subset_iff.2 hyt.2)))
+    (hφ.segment_subset_target_of_snd_eq (φ.map_source hy) (φ.map_source hz) h)
   have heq := hpath.sameLeaf (s := 0) (t := 1) (left_mem_Icc.2 zero_le_one)
     (right_mem_Icc.2 zero_le_one)
   simpa [hy, hz] using heq
@@ -287,6 +308,30 @@ theorem exists_isFoliationChart_of_map_mfderiv_eq_ker_snd (F : Foliation I n M k
     fun y hy ↦ hφ ▸ hΦ y (hsub hy)⟩, hφsrc ▸ ⟨hx, hx, Metric.mem_ball_self hr⟩, hr, htarget,
     hsub, hφ⟩
   rw [htarget, ball_prod_same]
+
+/-- If the differential of `ψ` carries the tangent spaces of `F` onto the horizontal subspace,
+then the domains of its restrictions to balls centred at `ψ x` form a neighbourhood basis at `x`.
+Each restriction is a foliation chart. -/
+theorem nhds_basis_isFoliationChart_of_map_mfderiv_eq_ker_snd (F : Foliation I n M k)
+    {ψ : PartialDiffeomorph I 𝓘(ℝ, P × Q) M (P × Q) m}
+    (hψ : ∀ y ∈ ψ.source, (F.distribution y).map (mfderiv I 𝓘(ℝ, P × Q) ψ y).toLinearMap =
+      LinearMap.ker (LinearMap.snd ℝ P Q))
+    {x : M} (hx : x ∈ ψ.source) :
+    (𝓝 x).HasBasis (fun φ : PartialDiffeomorph I 𝓘(ℝ, P × Q) M (P × Q) m ↦
+      F.IsFoliationChart φ ∧ x ∈ φ.source ∧ (∃ r > 0, φ.target = Metric.ball (φ x) r) ∧
+      φ.source ⊆ ψ.source ∧ (φ : M → P × Q) = ψ) (fun φ ↦ φ.source) := by
+  refine (nhds_basis_opens x).to_hasBasis' ?_ fun φ hφ ↦ φ.open_source.mem_nhds hφ.2.1
+  rintro U ⟨hxU, hU⟩
+  have hsrc := ψ.restrOpen_source hU
+  obtain ⟨φ, r, hφ, hxφ, hr, hball, hsub, he⟩ :=
+    F.exists_isFoliationChart_of_map_mfderiv_eq_ker_snd (ψ.restrOpen U hU)
+      (fun y hy ↦ by
+        rw [PartialDiffeomorph.coe_restrOpen]
+        exact hψ y ((hsrc ▸ hy) : y ∈ ψ.source ∩ U).1)
+      (x := x) (hsrc ▸ ⟨hx, hxU⟩)
+  rw [hsrc] at hsub
+  exact ⟨φ, ⟨hφ, hxφ, ⟨r, hr, hball⟩, hsub.trans inter_subset_left,
+    he.trans (ψ.coe_restrOpen hU)⟩, hsub.trans inter_subset_right⟩
 
 /-- **Foliation charts exist.** On a manifold modelled on a finite-dimensional real space without
 boundary, every point `x` lies in the domain of a `C^m` foliation chart of a `C^n` foliation `F`

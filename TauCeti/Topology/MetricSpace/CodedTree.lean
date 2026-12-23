@@ -1,0 +1,467 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.MeasureTheory.Constructions.UnitInterval
+public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
+public import Mathlib.Topology.ContinuousMap.Compact
+public import Mathlib.Topology.MetricSpace.GromovHausdorff
+public import TauCeti.Topology.MetricSpace.Length
+import TauCeti.MeasureTheory.Constructions.UnitInterval.OpenPos
+import TauCeti.Topology.MetricSpace.GromovHausdorff.Correspondence
+import TauCeti.Topology.MetricSpace.Length.Dyadic
+import TauCeti.Topology.Order.IntermediateValue
+
+/-!
+# Trees coded by continuous functions
+
+A continuous function `g : C(I, ℝ)` on `I = [0, 1]` codes a compact metric space `T_g`, the tree
+coded by `g`. For `s, t ∈ I`, let `m_g(s, t)` be the minimum of `g` on the interval between `s`
+and `t`, and put `d_g(s, t) = g s + g t - 2 m_g(s, t)`. This is a pseudometric on `I` for every
+continuous `g`, and `T_g` is its separation quotient. The projection `p_g : I → T_g` is continuous
+and onto, so `T_g` is compact; it carries the root `p_g(0)` and the mass measure, the image of
+Lebesgue measure on `I` under `p_g`, which charges every nonempty open set of `T_g`.
+
+The minima of `g` satisfy `m_g(s, u) ≥ min (m_g(s, t), m_g(t, u))`, with equality for `t` between
+`s` and `u`, and a four-point inequality, from which `T_g` is shown to be a real tree in
+`TauCeti.Topology.MetricSpace.RealTree.CodedTree`. Any two times `s, t` have a time `u` with
+`d_g(s, u) = d_g(u, t) = d_g(s, t) / 2`: walking from the time of the larger of `g s` and `g t`
+towards a time where `g` is smallest between them, `u` is where `g` has first descended by
+`d_g(s, t) / 2`. So the compact space `T_g` is a geodesic space.
+
+For two coding functions, `|d_g(s, t) - d_h(s, t)| ≤ 4 ‖g - h‖`, so the correspondence
+`{(p_g t, p_h t)}` bounds the Gromov-Hausdorff distance of `T_g` and `T_h` by `2 ‖g - h‖`.
+
+## Main definitions
+
+* `TauCeti.codingMin g s t`: the minimum `m_g(s, t)` of `g` on `Set.uIcc s t`.
+* `TauCeti.codingDist g s t`: `d_g(s, t) = g s + g t - 2 m_g(s, t)`.
+* `TauCeti.CodingPseudo g`: the type `I` with the pseudometric `d_g`.
+* `TauCeti.CodedTree g`: the tree `T_g` coded by `g`, the separation quotient of `CodingPseudo g`.
+* `TauCeti.CodedTree.proj g`, `TauCeti.CodedTree.root g`, `TauCeti.CodedTree.mass g`: the
+  projection `p_g`, the root `p_g(0)` and the mass measure, a probability measure.
+* `TauCeti.CodedTree.lift g f hf`: the descent to `T_g` of a function `f` on `I` with `f s = f t`
+  whenever `d_g(s, t) = 0`; `lift_proj` computes it on `p_g` and `lift_unique` makes it unique.
+
+## Main statements
+
+* `TauCeti.le_codingMin_iff`: `c ≤ m_g(s, t)` exactly when `c ≤ g` between `s` and `t`.
+* `TauCeti.codingMin_eq_min_of_mem_uIcc`: `m_g(s, u) = min (m_g(s, t), m_g(t, u))` for `t` between
+  `s` and `u`.
+* `TauCeti.min_codingMin_add_codingMin_le`: the four-point inequality
+  `min (m_g(x, z) + m_g(y, w)) (m_g(x, w) + m_g(y, z)) ≤ m_g(x, y) + m_g(z, w)`.
+* `TauCeti.exists_mem_uIcc_apply_eq_and_codingMin_eq`: every value `a` with `g r ≤ a ≤ g s` is a
+  running minimum of `g` from `s` towards `r`.
+* `TauCeti.codingDist_nonneg`, `TauCeti.codingDist_triangle`: `d_g ≥ 0` and the triangle
+  inequality for `d_g`.
+* `TauCeti.exists_codingDist_eq_half`: midpoints for `d_g`.
+* `TauCeti.CodedTree.proj_eq_proj_iff`: `p_g s = p_g t` exactly when `d_g(s, t) = 0`.
+* `TauCeti.CodedTree.continuous_proj`: `p_g` is continuous; so `T_g` is compact.
+* `TauCeti.CodedTree.dist_proj`: `dist (p_g s) (p_g t) = d_g(s, t)`.
+* `TauCeti.CodedTree.dist_root_proj`: when `g` is smallest at `0`, the distance from the root to
+  `p_g(s)` is `g s - g 0`.
+* `TauCeti.CodedTree.instIsGeodesicSpace`: `T_g` is a geodesic space.
+* `TauCeti.CodedTree.isOpenPosMeasure_mass`: the mass measure charges every nonempty open set, so
+  its support is all of `T_g` (`MeasureTheory.Measure.support_eq_univ`).
+* `TauCeti.ghDist_codedTree_le`: `d_GH(T_g, T_h) ≤ 2 ‖g - h‖`.
+
+## References
+
+* J.-F. Le Gall, Random trees and applications, *Probability Surveys* 2 (2005), 245-311,
+  §2.2, p. 272, and Lemma 2.4, p. 276.
+* J.-F. Le Gall and G. Miermont, Scaling limits of random trees and planar maps, Clay
+  Mathematics Proceedings 15 (2012), 155-211, arXiv:1101.4856v2, §3.2, pp. 16-17, Remark 3.4,
+  p. 19, for the four-point inequality, and Corollary 3.7, p. 20.
+* R. Abraham, J.-F. Delmas and P. Hoscheit, A note on the Gromov-Hausdorff-Prokhorov distance
+  between (locally) compact metric measure spaces, *Electronic Journal of Probability* 18 (2013),
+  no. 14, arXiv:1202.5464v1, p. 6.
+* I. Kortchemski, *random-trees-lean* v1.0.1, github.com/igor-kortchemski/random-trees-lean,
+  module `BGW.ContinuumTrees.CodingRealTree`, theorem `Coding.hasMidpoints`: an earlier
+  formalization of midpoints for `d_g`, which finds them from a running interval minimum of `g`
+  rather than from a first or last crossing of `g`.
+-/
+
+public noncomputable section
+
+open Set MeasureTheory unitInterval
+
+namespace TauCeti
+
+/-! ### The minimum of a coding function and the pseudometric `d_g` -/
+
+/-- `m_g(s, t)`: the minimum of `g` on the interval `Set.uIcc s t` between `s` and `t`. -/
+def codingMin (g : C(I, ℝ)) (s t : I) : ℝ :=
+  sInf (g '' uIcc s t)
+
+/-- `d_g(s, t) = g s + g t - 2 m_g(s, t)`, the pseudometric coded by `g`. -/
+def codingDist (g : C(I, ℝ)) (s t : I) : ℝ :=
+  g s + g t - 2 * codingMin g s t
+
+/-- The defining formula of `codingMin`. -/
+theorem codingMin_def (g : C(I, ℝ)) (s t : I) : codingMin g s t = sInf (g '' uIcc s t) :=
+  (rfl)
+
+/-- The defining formula of `codingDist`. -/
+theorem codingDist_def (g : C(I, ℝ)) (s t : I) :
+    codingDist g s t = g s + g t - 2 * codingMin g s t :=
+  (rfl)
+
+/-- `m_g(s, t)` is at most the value of `g` at each point between `s` and `t`. -/
+theorem codingMin_le (g : C(I, ℝ)) {s t r : I} (hr : r ∈ uIcc s t) : codingMin g s t ≤ g r := by
+  rw [codingMin_def]
+  exact csInf_le (isCompact_uIcc.image g.continuous).bddBelow (mem_image_of_mem g hr)
+
+/-- `g` attains its minimum `m_g(s, t)` between `s` and `t`. -/
+theorem exists_mem_uIcc_eq_codingMin (g : C(I, ℝ)) (s t : I) :
+    ∃ r ∈ uIcc s t, g r = codingMin g s t := by
+  rw [codingMin_def]
+  exact (isCompact_uIcc.image g.continuous).sInf_mem (nonempty_uIcc.image g)
+
+/-- The minimum of `g` on `[s, s]` is `g s`. -/
+@[simp]
+theorem codingMin_self (g : C(I, ℝ)) (s : I) : codingMin g s s = g s := by
+  simp [codingMin_def]
+
+/-- `m_g(s, t)` does not depend on the order of `s` and `t`. -/
+theorem codingMin_comm (g : C(I, ℝ)) (s t : I) : codingMin g s t = codingMin g t s := by
+  rw [codingMin_def, codingMin_def, uIcc_comm]
+
+/-- The key inequality behind the triangle inequality of `d_g`:
+`m_g(s, t) + m_g(t, u) ≤ m_g(s, u) + g t`. -/
+theorem codingMin_add_codingMin_le (g : C(I, ℝ)) (s t u : I) :
+    codingMin g s t + codingMin g t u ≤ codingMin g s u + g t := by
+  obtain ⟨r, hr, hgr⟩ := exists_mem_uIcc_eq_codingMin g s u
+  rcases uIcc_subset_uIcc_union_uIcc hr with hr | hr
+  · linarith [codingMin_le g hr, codingMin_le g (left_mem_uIcc : t ∈ uIcc t u)]
+  · linarith [codingMin_le g hr, codingMin_le g (right_mem_uIcc : t ∈ uIcc s t)]
+
+/-- `c ≤ m_g(s, t)` exactly when `c ≤ g r` for every `r` between `s` and `t`. -/
+theorem le_codingMin_iff (g : C(I, ℝ)) {s t : I} {c : ℝ} :
+    c ≤ codingMin g s t ↔ ∀ r ∈ uIcc s t, c ≤ g r := by
+  refine ⟨fun h r hr ↦ h.trans (codingMin_le g hr), fun h ↦ ?_⟩
+  obtain ⟨r, hr, hgr⟩ := exists_mem_uIcc_eq_codingMin g s t
+  exact hgr ▸ h r hr
+
+/-- The minimum over a larger interval is smaller. -/
+theorem codingMin_le_codingMin (g : C(I, ℝ)) {s t s' t' : I} (h : uIcc s t ⊆ uIcc s' t') :
+    codingMin g s' t' ≤ codingMin g s t :=
+  (le_codingMin_iff g).2 fun _ hr ↦ codingMin_le g (h hr)
+
+/-- `m_g(s, u) ≥ min (m_g(s, t), m_g(t, u))` for all `s, t, u`. -/
+theorem min_codingMin_le_codingMin (g : C(I, ℝ)) (s t u : I) :
+    min (codingMin g s t) (codingMin g t u) ≤ codingMin g s u := by
+  refine (le_codingMin_iff g).2 fun r hr ↦ ?_
+  rcases uIcc_subset_uIcc_union_uIcc hr with hr | hr
+  · exact (min_le_left _ _).trans (codingMin_le g hr)
+  · exact (min_le_right _ _).trans (codingMin_le g hr)
+
+/-- For `t` between `s` and `u`, `m_g(s, u) = min (m_g(s, t), m_g(t, u))`. -/
+theorem codingMin_eq_min_of_mem_uIcc (g : C(I, ℝ)) {s t u : I} (ht : t ∈ uIcc s u) :
+    codingMin g s u = min (codingMin g s t) (codingMin g t u) :=
+  le_antisymm (le_min (codingMin_le_codingMin g (uIcc_subset_uIcc_left ht))
+    (codingMin_le_codingMin g (uIcc_subset_uIcc_right ht))) (min_codingMin_le_codingMin g s t u)
+
+/-- **Running minima.** Every value `a` with `g r ≤ a ≤ g s` is the value of `g` at a time `u`
+between `s` and `r` where it is also the minimum of `g` between `s` and `u`. -/
+theorem exists_mem_uIcc_apply_eq_and_codingMin_eq (g : C(I, ℝ)) {s r : I} {a : ℝ}
+    (hr : g r ≤ a) (hs : a ≤ g s) : ∃ u ∈ uIcc s r, g u = a ∧ codingMin g s u = a := by
+  suffices ∃ u ∈ uIcc s r, g u = a ∧ ∀ v ∈ uIcc s u, a ≤ g v by
+    obtain ⟨u, hu, hgu, hle⟩ := this
+    exact ⟨u, hu, hgu,
+      le_antisymm (hgu ▸ codingMin_le g right_mem_uIcc) ((le_codingMin_iff g).2 hle)⟩
+  rcases le_total s r with hsr | hrs
+  · -- walking from `s` up to `r`, take the first time at which `g` reaches `a`
+    obtain ⟨u, hu, hgu, hle⟩ := g.continuous.continuousOn.exists_first_eq_of_le_of_le hsr hs hr
+    exact ⟨u, Icc_subset_uIcc hu, hgu, by rwa [uIcc_of_le hu.1]⟩
+  · -- walking from `s` down to `r`, take the last time before `s` at which `g` equals `a`
+    obtain ⟨u, hu, hgu, hle⟩ := g.continuous.continuousOn.exists_last_eq_of_le_of_le hrs hr hs
+    exact ⟨u, Icc_subset_uIcc' hu, hgu, by rwa [uIcc_of_ge hu.2]⟩
+
+/-- The four-point inequality for the minima of `g`, for four ordered times: of the three sums
+`m_g(x, y) + m_g(z, w)`, `m_g(x, z) + m_g(y, w)` and `m_g(x, w) + m_g(y, z)`, the smallest is
+attained at least twice. -/
+private theorem codingMin_four_point_of_le (g : C(I, ℝ)) {x y z w : I} (hxy : x ≤ y) (hyz : y ≤ z)
+    (hzw : z ≤ w) :
+    min (codingMin g x z + codingMin g y w) (codingMin g x w + codingMin g y z) ≤
+        codingMin g x y + codingMin g z w ∧
+      min (codingMin g x y + codingMin g z w) (codingMin g x w + codingMin g y z) ≤
+        codingMin g x z + codingMin g y w ∧
+      min (codingMin g x y + codingMin g z w) (codingMin g x z + codingMin g y w) ≤
+        codingMin g x w + codingMin g y z := by
+  rw [codingMin_eq_min_of_mem_uIcc g (mem_uIcc_of_le hxy hyz),
+    codingMin_eq_min_of_mem_uIcc g (mem_uIcc_of_le hyz hzw),
+    codingMin_eq_min_of_mem_uIcc g (mem_uIcc_of_le hxy (hyz.trans hzw)),
+    codingMin_eq_min_of_mem_uIcc g (mem_uIcc_of_le hyz hzw)]
+  refine ⟨?_, ?_, ?_⟩ <;> simp only [min_def] <;> split_ifs <;> linarith
+
+/-- **The four-point inequality for the minima of `g`**: for all `x, y, z, w`,
+`min (m_g(x, z) + m_g(y, w)) (m_g(x, w) + m_g(y, z)) ≤ m_g(x, y) + m_g(z, w)`. -/
+theorem min_codingMin_add_codingMin_le (g : C(I, ℝ)) (x y z w : I) :
+    min (codingMin g x z + codingMin g y w) (codingMin g x w + codingMin g y z) ≤
+      codingMin g x y + codingMin g z w := by
+  -- the statement is invariant under `x ↔ y`, `z ↔ w` and `(x, y) ↔ (z, w)`
+  wlog hxy : x ≤ y generalizing x y
+  · simpa only [codingMin_comm g y x, min_comm, add_comm] using this y x (le_of_not_ge hxy)
+  wlog hzw : z ≤ w generalizing z w
+  · simpa only [codingMin_comm g w z, min_comm, add_comm] using this w z (le_of_not_ge hzw)
+  wlog hxz : x ≤ z generalizing x y z w
+  · simpa only [codingMin_comm g z x, codingMin_comm g w y, codingMin_comm g w x,
+      codingMin_comm g z y, add_comm, min_comm] using
+      this (x := z) (y := w) (z := x) (w := y) (hxy := hzw) (hzw := hxy) (le_of_not_ge hxz)
+  -- now `x` is the first of the four times; the position of `y` decides which pairing is on
+  -- the right
+  rcases le_total y z with hyz | hzy
+  · exact (codingMin_four_point_of_le g hxy hyz hzw).1
+  rcases le_total y w with hyw | hwy
+  · have := (codingMin_four_point_of_le g hxz hzy hyw).2.1
+    rwa [codingMin_comm g z y] at this
+  · have := (codingMin_four_point_of_le g hxz hzw hwy).2.2
+    rwa [codingMin_comm g w y, codingMin_comm g z y] at this
+
+/-- `d_g(s, s) = 0`. -/
+@[simp]
+theorem codingDist_self (g : C(I, ℝ)) (s : I) : codingDist g s s = 0 := by
+  rw [codingDist_def, codingMin_self]
+  ring
+
+/-- `d_g` is symmetric. -/
+theorem codingDist_comm (g : C(I, ℝ)) (s t : I) : codingDist g s t = codingDist g t s := by
+  rw [codingDist_def, codingDist_def, codingMin_comm]
+  ring
+
+/-- The triangle inequality for `d_g` (Le Gall, §2.2, p. 272). -/
+theorem codingDist_triangle (g : C(I, ℝ)) (s t u : I) :
+    codingDist g s u ≤ codingDist g s t + codingDist g t u := by
+  have := codingMin_add_codingMin_le g s t u
+  simp only [codingDist_def]
+  linarith
+
+/-- `d_g` is nonnegative. -/
+theorem codingDist_nonneg (g : C(I, ℝ)) (s t : I) : 0 ≤ codingDist g s t := by
+  rw [codingDist_def]
+  linarith [codingMin_le g (left_mem_uIcc : s ∈ uIcc s t),
+    codingMin_le g (right_mem_uIcc : t ∈ uIcc s t)]
+
+/-- **Midpoints for `d_g`.** Any two times `s, t` have a time `u` with
+`d_g(s, u) = d_g(u, t) = d_g(s, t) / 2`. -/
+theorem exists_codingDist_eq_half (g : C(I, ℝ)) (s t : I) :
+    ∃ u, codingDist g s u = codingDist g s t / 2 ∧ codingDist g u t = codingDist g s t / 2 := by
+  wlog hts : g t ≤ g s generalizing s t
+  · obtain ⟨u, hsu, hut⟩ := this t s (le_of_not_ge hts)
+    exact ⟨u, by rw [codingDist_comm, hut, codingDist_comm],
+      by rw [codingDist_comm, hsu, codingDist_comm]⟩
+  -- `u` is a time between `s` and a minimum time `r` at which `g` has descended by `d_g(s, t) / 2`
+  obtain ⟨r, hr, hgr⟩ := exists_mem_uIcc_eq_codingMin g s t
+  have hD := codingDist_def g s t
+  obtain ⟨u, hu, hgu, hsu⟩ := exists_mem_uIcc_apply_eq_and_codingMin_eq g (s := s) (r := r)
+    (a := g s - codingDist g s t / 2) (by linarith) (by linarith [codingDist_nonneg g s t])
+  -- the minimum of `g` between `u` and `t` is still attained at `r`
+  have hrut : r ∈ uIcc u t := by
+    rw [mem_uIcc] at hu hr ⊢
+    rcases hu with ⟨_, _⟩ | ⟨_, _⟩ <;> rcases hr with ⟨_, _⟩ | ⟨_, _⟩ <;>
+      first | (left; constructor <;> order) | (right; constructor <;> order)
+  have hm : codingMin g u t = codingMin g s t :=
+    le_antisymm (hgr ▸ codingMin_le g hrut) (codingMin_le_codingMin g
+      (uIcc_subset_uIcc (uIcc_subset_uIcc_left hr hu) right_mem_uIcc))
+  refine ⟨u, ?_, ?_⟩
+  · rw [codingDist_def, hgu, hsu]
+    ring
+  · rw [codingDist_def, hgu, hm]
+    linarith
+
+/-- If neither `g s` nor `g t` exceeds a value of `g` between `s` and `t` by more than `ε`, then
+`d_g(s, t) ≤ 2 ε`. -/
+theorem codingDist_le_of_forall_le_add (g : C(I, ℝ)) {s t : I} {ε : ℝ}
+    (hs : ∀ r ∈ uIcc s t, g s ≤ g r + ε) (ht : ∀ r ∈ uIcc s t, g t ≤ g r + ε) :
+    codingDist g s t ≤ 2 * ε := by
+  obtain ⟨r, hr, hgr⟩ := exists_mem_uIcc_eq_codingMin g s t
+  rw [codingDist_def, ← hgr]
+  linarith [hs r hr, ht r hr]
+
+/-- One side of the bound `|m_g(s, t) - m_h(s, t)| ≤ ‖g - h‖`. -/
+theorem codingMin_le_codingMin_add_norm_sub (g h : C(I, ℝ)) (s t : I) :
+    codingMin g s t ≤ codingMin h s t + ‖g - h‖ := by
+  obtain ⟨r, hr, hhr⟩ := exists_mem_uIcc_eq_codingMin h s t
+  have hgh := (g - h).apply_le_norm r
+  rw [sub_apply] at hgh
+  linarith [codingMin_le g hr]
+
+/-- `d_g(s, t)` is `4`-Lipschitz in `g` for the uniform norm. -/
+theorem abs_codingDist_sub_codingDist_le (g h : C(I, ℝ)) (s t : I) :
+    |codingDist g s t - codingDist h s t| ≤ 4 * ‖g - h‖ := by
+  have hs := (g - h).apply_le_norm s
+  have hs' := (h - g).apply_le_norm s
+  have ht := (g - h).apply_le_norm t
+  have ht' := (h - g).apply_le_norm t
+  have h₁ := codingMin_le_codingMin_add_norm_sub g h s t
+  have h₂ := codingMin_le_codingMin_add_norm_sub h g s t
+  rw [sub_apply] at hs hs' ht ht'
+  rw [norm_sub_rev] at hs' ht' h₂
+  rw [abs_le, codingDist_def, codingDist_def]
+  constructor <;> linarith
+
+/-! ### The coded tree -/
+
+/-- `[0, 1]` with the pseudometric `d_g` (a type synonym of `I`). -/
+def CodingPseudo (_g : C(I, ℝ)) : Type :=
+  I
+
+/-- The identity of `[0, 1]`, as a map to `CodingPseudo g`. -/
+def CodingPseudo.equiv (g : C(I, ℝ)) : I ≃ CodingPseudo g :=
+  Equiv.refl I
+
+/-- The pseudometric `d_g` on `CodingPseudo g`. -/
+instance (g : C(I, ℝ)) : PseudoMetricSpace (CodingPseudo g) where
+  dist s t := codingDist g ((CodingPseudo.equiv g).symm s) ((CodingPseudo.equiv g).symm t)
+  dist_self _ := codingDist_self g _
+  dist_comm _ _ := codingDist_comm g _ _
+  dist_triangle _ _ _ := codingDist_triangle g _ _ _
+
+/-- The distance of `CodingPseudo g` is `d_g`. -/
+@[simp]
+theorem CodingPseudo.dist_equiv (g : C(I, ℝ)) (s t : I) :
+    dist (CodingPseudo.equiv g s) (CodingPseudo.equiv g t) = codingDist g s t :=
+  (rfl)
+
+/-- **The tree `T_g` coded by `g`**: the separation quotient of `([0, 1], d_g)`. -/
+def CodedTree (g : C(I, ℝ)) : Type :=
+  SeparationQuotient (CodingPseudo g)
+
+instance (g : C(I, ℝ)) : MetricSpace (CodedTree g) :=
+  inferInstanceAs (MetricSpace (SeparationQuotient (CodingPseudo g)))
+
+namespace CodedTree
+
+/-- The canonical projection `p_g : [0, 1] → T_g`. -/
+def proj (g : C(I, ℝ)) (s : I) : CodedTree g :=
+  SeparationQuotient.mk (CodingPseudo.equiv g s)
+
+/-- The root `p_g(0)` of `T_g`. -/
+def root (g : C(I, ℝ)) : CodedTree g :=
+  proj g 0
+
+/-- The root is the image of `0`. -/
+theorem root_def (g : C(I, ℝ)) : root g = proj g 0 :=
+  (rfl)
+
+instance (g : C(I, ℝ)) : Nonempty (CodedTree g) :=
+  ⟨root g⟩
+
+/-- Distances in `T_g` are read from `g`: `dist (p_g s) (p_g t) = d_g(s, t)`. -/
+@[simp]
+theorem dist_proj (g : C(I, ℝ)) (s t : I) : dist (proj g s) (proj g t) = codingDist g s t :=
+  (SeparationQuotient.dist_mk _ _).trans (CodingPseudo.dist_equiv g s t)
+
+/-- When `g` is smallest at `0`, the distance from the root to `p_g(s)` is `g s - g 0`; for an
+excursion (`g ≥ 0` and `g 0 = 0`) this is `g s`. -/
+theorem dist_root_proj {g : C(I, ℝ)} (h : ∀ u, g 0 ≤ g u) (s : I) :
+    dist (root g) (proj g s) = g s - g 0 := by
+  have hm : codingMin g 0 s = g 0 :=
+    le_antisymm (codingMin_le g left_mem_uIcc) ((le_codingMin_iff g).2 fun r _ ↦ h r)
+  rw [root_def, dist_proj, codingDist_def, hm]
+  ring
+
+/-- Every point of `T_g` is the image of a point of `[0, 1]`. -/
+theorem surjective_proj (g : C(I, ℝ)) : Function.Surjective (proj g) :=
+  SeparationQuotient.surjective_mk.comp (CodingPseudo.equiv g).surjective
+
+/-- Two points of `[0, 1]` have the same image in `T_g` exactly when `d_g(s, t) = 0`. -/
+theorem proj_eq_proj_iff (g : C(I, ℝ)) (s t : I) : proj g s = proj g t ↔ codingDist g s t = 0 :=
+  dist_eq_zero.symm.trans (by rw [dist_proj])
+
+/-- The descent of a function `f` on `[0, 1]` to `T_g`, when `f s = f t` whenever
+`d_g(s, t) = 0`. -/
+def lift (g : C(I, ℝ)) {α : Type*} (f : I → α) (hf : ∀ s t, codingDist g s t = 0 → f s = f t) :
+    CodedTree g → α :=
+  SeparationQuotient.lift (fun x ↦ f ((CodingPseudo.equiv g).symm x)) fun _ _ hxy ↦
+    hf _ _ (Metric.inseparable_iff.1 hxy)
+
+/-- The descent of `f` to `T_g` takes the value `f s` at `p_g(s)`. -/
+@[simp]
+theorem lift_proj (g : C(I, ℝ)) {α : Type*} (f : I → α)
+    (hf : ∀ s t, codingDist g s t = 0 → f s = f t) (s : I) : lift g f hf (proj g s) = f s :=
+  SeparationQuotient.lift_mk _ _
+
+/-- The descent of `f` to `T_g` is the only map `F` with `F (p_g s) = f s` for all `s`. -/
+theorem lift_unique (g : C(I, ℝ)) {α : Type*} (f : I → α)
+    (hf : ∀ s t, codingDist g s t = 0 → f s = f t)
+    {F : CodedTree g → α} (hF : ∀ s, F (proj g s) = f s) : F = lift g f hf :=
+  funext fun x ↦ by
+    obtain ⟨s, rfl⟩ := surjective_proj g x
+    rw [hF, lift_proj]
+
+/-- The projection `p_g` is continuous for the usual topology of `[0, 1]`: by uniform continuity
+of `g`, `d_g(s, t)` is small when `s` and `t` are close. -/
+@[fun_prop, continuity]
+theorem continuous_proj (g : C(I, ℝ)) : Continuous (proj g) := by
+  refine (Metric.uniformContinuous_iff.2 fun ε hε ↦ ?_).continuous
+  obtain ⟨δ, hδ, hg⟩ := Metric.uniformContinuous_iff.1
+    (CompactSpace.uniformContinuous_of_continuous g.continuous) (ε / 3) (by positivity)
+  refine ⟨δ, hδ, fun {s t} hst ↦ ?_⟩
+  have hdist {r r' : I} (hr : r ∈ uIcc s t) (hr' : r' ∈ uIcc s t) : dist r r' ≤ dist s t :=
+    Real.dist_le_of_mem_uIcc ((Subtype.val_monotone _).mapsTo_uIcc hr)
+      ((Subtype.val_monotone _).mapsTo_uIcc hr')
+  have hle {r r' : I} (hr : r ∈ uIcc s t) (hr' : r' ∈ uIcc s t) : g r ≤ g r' + ε / 3 := by
+    linarith [Real.sub_le_dist (g r) (g r'), hg ((hdist hr hr').trans_lt hst)]
+  rw [dist_proj]
+  have := codingDist_le_of_forall_le_add g (fun r hr ↦ hle left_mem_uIcc hr)
+    fun r hr ↦ hle right_mem_uIcc hr
+  linarith
+
+/-- `T_g` is compact, as a continuous image of `[0, 1]`. -/
+instance (g : C(I, ℝ)) : CompactSpace (CodedTree g) :=
+  Function.Surjective.compactSpace (continuous_proj g) (surjective_proj g)
+
+/-- `T_g` is a geodesic space: any two of its points are joined by a geodesic segment. -/
+instance instIsGeodesicSpace (g : C(I, ℝ)) : IsGeodesicSpace (CodedTree g) :=
+  IsGeodesicSpace.of_exists_midpoint fun x y ↦ by
+    obtain ⟨s, rfl⟩ := surjective_proj g x
+    obtain ⟨t, rfl⟩ := surjective_proj g y
+    obtain ⟨u, hsu, hut⟩ := exists_codingDist_eq_half g s t
+    exact ⟨proj g u, by rw [dist_proj, dist_proj, hsu], by rw [dist_proj, dist_proj, hut]⟩
+
+instance (g : C(I, ℝ)) : MeasurableSpace (CodedTree g) :=
+  borel _
+
+instance (g : C(I, ℝ)) : BorelSpace (CodedTree g) :=
+  ⟨rfl⟩
+
+/-- The mass measure of `T_g`: the image of Lebesgue measure on `[0, 1]` under `p_g`. -/
+def mass (g : C(I, ℝ)) : ProbabilityMeasure (CodedTree g) :=
+  ⟨(volume : Measure I).map (proj g), inferInstance⟩
+
+/-- The mass measure, as a measure, is the image of `volume` under `p_g`. -/
+@[simp]
+theorem coe_mass (g : C(I, ℝ)) :
+    (mass g : Measure (CodedTree g)) = (volume : Measure I).map (proj g) :=
+  (rfl)
+
+/-- The mass measure charges every nonempty open set of `T_g`, so its support is all of `T_g`
+(`MeasureTheory.Measure.support_eq_univ`). -/
+instance isOpenPosMeasure_mass (g : C(I, ℝ)) :
+    (mass g : Measure (CodedTree g)).IsOpenPosMeasure := by
+  rw [coe_mass]
+  exact (continuous_proj g).isOpenPosMeasure_map (surjective_proj g)
+
+end CodedTree
+
+/-- **The Gromov-Hausdorff bound** for coded trees (Le Gall, Lemma 2.4, p. 276):
+`d_GH(T_g, T_h) ≤ 2 ‖g - h‖`. -/
+theorem ghDist_codedTree_le (g h : C(I, ℝ)) :
+    GromovHausdorff.ghDist (CodedTree g) (CodedTree h) ≤ 2 * ‖g - h‖ := by
+  set C := range fun t : I ↦ (CodedTree.proj g t, CodedTree.proj h t)
+  have hC : IsCorrespondence C := isCorrespondence_iff.2
+    ⟨fun x ↦ by obtain ⟨t, rfl⟩ := CodedTree.surjective_proj g x; exact ⟨_, t, rfl⟩,
+      fun y ↦ by obtain ⟨t, rfl⟩ := CodedTree.surjective_proj h y; exact ⟨_, t, rfl⟩⟩
+  have hD : distortion C ≤ ENNReal.ofReal (4 * ‖g - h‖) := by
+    rw [distortion_le_iff]
+    rintro _ ⟨s, rfl⟩ _ ⟨t, rfl⟩
+    simp only [CodedTree.dist_proj]
+    exact ENNReal.ofReal_le_ofReal (abs_codingDist_sub_codingDist_le g h s t)
+  have := ENNReal.toReal_le_of_le_ofReal (by positivity) hD
+  linarith [ghDist_le_toReal_distortion_div_two hC]
+
+end TauCeti

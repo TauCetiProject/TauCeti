@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Convex.StrictConvexBetween
 public import Mathlib.Analysis.Normed.Affine.AddTorsor
-public import Mathlib.Topology.Connected.PathConnected
+public import Mathlib.Topology.Connected.LocallyPathConnected
 public import Mathlib.Topology.EMetricSpace.BoundedVariation
 
 /-!
@@ -58,6 +58,9 @@ already has length `edist x y`, by `eVariationOn.edist_le`.
   infimum is attained, by `TauCeti.IsGeodesicSpace.exists_eVariationOn_eq`.
 * `TauCeti.IsLengthSpace.pathConnectedSpace` — a nonempty length space with finite distances is
   path connected.
+* `TauCeti.IsLengthSpace.isPathConnected_eball` and `TauCeti.IsLengthSpace.isPathConnected_ball`
+  give path connectedness of balls of positive radius in a length space.
+* `TauCeti.IsLengthSpace.locallyPathConnectedSpace` — a length space is locally path connected.
 * `TauCeti.IsLengthSpace.isPreconnected_eball` — open balls in an extended-metric length space
   are preconnected; `TauCeti.IsLengthSpace.isPreconnected_ball` is the metric version.
 * `TauCeti.instIsGeodesicSpace` — a real seminormed space is a geodesic space: the affine segment
@@ -187,18 +190,63 @@ theorem IsLengthSpace.exists_eVariationOn_lt_ofReal {X : Type*} [PseudoMetricSpa
   rw [edist_dist]
   exact ENNReal.ofReal_lt_ofReal_iff_of_nonneg dist_nonneg |>.2 hr
 
+/-- In a length space, points of the open ball of radius `r + ε` have distance less than
+`ε` from some point of the closed ball of radius `r`. -/
+theorem IsLengthSpace.exists_mem_closedBall_dist_lt {X : Type*} [PseudoMetricSpace X]
+    [IsLengthSpace X] {r ε : ℝ} (hr : 0 ≤ r) (hε : 0 < ε) {x y : X}
+    (hy : dist y x < r + ε) : ∃ z ∈ Metric.closedBall x r, dist z y < ε := by
+  by_cases h : dist y x ≤ r
+  · exact ⟨y, Metric.mem_closedBall.mpr h, (dist_self y).trans_lt hε⟩
+  obtain ⟨γ, hγ, hlen⟩ := IsLengthSpace.exists_eVariationOn_lt_ofReal
+    (x := x) (y := y) ((dist_comm x y).trans_lt hy)
+  have hcont : ContinuousOn (fun t ↦ dist (γ t) x) (Icc 0 1) :=
+    continuous_dist.comp_continuousOn (hγ.continuousOn.prodMk continuousOn_const)
+  have hmem : r ∈ Icc (dist (γ 0) x) (dist (γ 1) x) := by
+    rw [hγ.source, hγ.target, dist_self]
+    exact ⟨hr, le_of_not_ge h⟩
+  obtain ⟨t, ht, htx⟩ : ∃ t ∈ Icc (0 : ℝ) 1, dist (γ t) x = r :=
+    intermediate_value_Icc zero_le_one hcont hmem
+  refine ⟨γ t, Metric.mem_closedBall.mpr htx.le, ?_⟩
+  have hleft := eVariationOn.edist_le γ (right_mem_Icc.mpr ht.1) (left_mem_Icc.mpr ht.1)
+  rw [hγ.source, edist_dist, htx] at hleft
+  have hright := eVariationOn.edist_le γ (left_mem_Icc.mpr ht.2) (right_mem_Icc.mpr ht.2)
+  rw [hγ.target, edist_dist] at hright
+  have hsum := (add_le_add hleft hright).trans (eVariationOn.add_le_union γ
+    (fun _ ha _ hb ↦ (mem_Icc.mp ha).2.trans (mem_Icc.mp hb).1))
+  rw [Icc_union_Icc_eq_Icc ht.1 ht.2, ← ENNReal.ofReal_add hr dist_nonneg] at hsum
+  exact (add_lt_add_iff_left r).mp <|
+    (ENNReal.ofReal_lt_ofReal_iff_of_nonneg (add_nonneg hr dist_nonneg)).mp (hsum.trans_lt hlen)
+
+/-- In a length space, every open extended-metric ball of positive radius is path connected. -/
+theorem IsLengthSpace.isPathConnected_eball [IsLengthSpace X] (p : X) {r : ℝ≥0∞}
+    (hr : 0 < r) : IsPathConnected (Metric.eball p r) := by
+  refine ⟨p, Metric.mem_eball_self hr, fun {y} hy => ?_⟩
+  obtain ⟨γ, hγ, hlen⟩ := IsLengthSpace.exists_eVariationOn_lt
+    (x := p) (y := y) (by simpa only [Metric.mem_eball, edist_comm] using hy)
+  refine JoinedIn.ofLine hγ.continuousOn hγ.source hγ.target ?_
+  rintro _ ⟨t, ht, rfl⟩
+  have hdist := (eVariationOn.edist_le γ ht (left_mem_Icc.2 zero_le_one)).trans_lt hlen
+  rwa [hγ.source] at hdist
+
+/-- Every open ball of positive radius in a length space is path connected. -/
+theorem IsLengthSpace.isPathConnected_ball {X : Type*} [PseudoMetricSpace X] [IsLengthSpace X]
+    (p : X) {r : ℝ} (hr : 0 < r) : IsPathConnected (Metric.ball p r) := by
+  simpa only [Metric.eball_ofReal] using
+    IsLengthSpace.isPathConnected_eball p (ENNReal.ofReal_pos.mpr hr)
+
+/-- A length space is locally path connected. -/
+theorem IsLengthSpace.locallyPathConnectedSpace [IsLengthSpace X] :
+    LocallyPathConnectedSpace X :=
+  LocallyPathConnectedSpace.of_bases (fun _ => Metric.nhds_basis_eball) fun p _ hr =>
+    IsLengthSpace.isPathConnected_eball p hr
+
 /-- Every open extended-metric ball in a length space is preconnected, including empty balls. -/
 theorem IsLengthSpace.isPreconnected_eball [IsLengthSpace X] (p : X) (r : ℝ≥0∞) :
     IsPreconnected (Metric.eball p r) := by
-  refine isPreconnected_of_forall p fun y hy ↦ ?_
-  obtain ⟨γ, hγ, hlen⟩ := IsLengthSpace.exists_eVariationOn_lt
-    (x := p) (y := y) (by simpa only [Metric.mem_eball, edist_comm] using hy)
-  refine ⟨γ '' Icc 0 1, ?_, ?_, ?_, isPreconnected_Icc.image γ hγ.continuousOn⟩
-  · rintro _ ⟨t, ht, rfl⟩
-    have hdist := (eVariationOn.edist_le γ ht (left_mem_Icc.2 zero_le_one)).trans_lt hlen
-    rwa [hγ.source] at hdist
-  · exact ⟨0, left_mem_Icc.2 zero_le_one, hγ.source⟩
-  · exact ⟨1, right_mem_Icc.2 zero_le_one, hγ.target⟩
+  rcases eq_zero_or_pos r with rfl | hr
+  · rw [Metric.eball_zero]
+    exact isPreconnected_empty
+  exact (IsLengthSpace.isPathConnected_eball p hr).isConnected.isPreconnected
 
 /-- Every open ball in a length space is preconnected, including empty balls. -/
 theorem IsLengthSpace.isPreconnected_ball {X : Type*} [PseudoMetricSpace X] [IsLengthSpace X]
@@ -236,6 +284,22 @@ theorem IsGeodesicSegment.dist_source_apply (h : IsGeodesicSegment γ x y) {t : 
     (ht : t ∈ Icc (0 : ℝ) 1) : dist x (γ t) = t * dist x y := by
   have := h.dist_eq 0 (left_mem_Icc.2 zero_le_one) t ht
   rwa [h.source, zero_sub, abs_neg, abs_of_nonneg ht.1] at this
+
+/-- Dividing the parameters of a geodesic segment by the positive distance between its
+endpoints parametrizes it by unit speed on the interval from zero to that distance. When
+the endpoint distance is zero, the interval consists only of zero. -/
+theorem IsGeodesicSegment.dist_apply_div (h : IsGeodesicSegment γ x y)
+    {s t : ℝ} (hs : s ∈ Icc 0 (dist x y)) (ht : t ∈ Icc 0 (dist x y)) :
+    dist (γ (s / dist x y)) (γ (t / dist x y)) = |s - t| := by
+  have hd : 0 ≤ dist x y := dist_nonneg
+  rcases hd.eq_or_lt with hd | hd
+  · have hs₀ : s = 0 := le_antisymm (hs.2.trans hd.ge) hs.1
+    have ht₀ : t = 0 := le_antisymm (ht.2.trans hd.ge) ht.1
+    simp [hs₀, ht₀]
+  · have hmem (u : ℝ) (hu : u ∈ Icc 0 (dist x y)) : u / dist x y ∈ Icc 0 1 :=
+      ⟨div_nonneg hu.1 hd.le, (div_le_one hd).2 hu.2⟩
+    rw [h.dist_eq _ (hmem s hs) _ (hmem t ht)]
+    simp [← sub_div, abs_div, abs_of_pos hd, hd.ne']
 
 /-- The extended distance from the source along a geodesic segment. -/
 theorem IsGeodesicSegment.edist_source_apply (h : IsGeodesicSegment γ x y) {t : ℝ}

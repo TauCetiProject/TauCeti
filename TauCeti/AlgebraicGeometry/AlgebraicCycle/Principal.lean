@@ -23,7 +23,7 @@ This file defines the principal cycle `div(r) = Σ_x ord_x(r) [x]` of a nonzero 
 * `Scheme.mem_closure_setOf_ord_ne_zero_iff`: by this local finiteness, the closure of a set of
   points at which a rational function has nonzero order is the union of their closures.
 * `AlgebraicCycle.div r`: the principal cycle of `r`, with `div(r s) = div r + div s`,
-  `div(r⁻¹) = -div r` and `div 1 = 0`.
+  `div(r⁻¹) = -div r`, `div 1 = 0` and `div(rⁿ) = n div r`.
 * `AlgebraicCycle.map_height_div_of_isIso`: the pushforward of `div r` along an isomorphism is the
   principal cycle of the transported function.
 * `AlgebraicCycle.toAlgebraicCycle_principalDivisor`: on a Noetherian integral scheme, `div r` is
@@ -44,29 +44,20 @@ namespace Scheme
 
 /-- The orders of a nonzero rational function on a locally Noetherian integral scheme have locally
 finite support. The function is a unit on a nonempty open `U`, where its orders vanish, and a
-Noetherian open `V` contains only finitely many codimension-one points outside `U`
-(`CodimensionOnePoint.finite_setOfPred_notMem`). -/
+neighbourhood `V` of the point contains only finitely many codimension-one points outside `U`
+(`CodimensionOnePoint.exists_mem_finite_notMem`). -/
 lemma exists_mem_nhds_finite_inter_support_ord (r : W.functionFieldˣ) (z : W) :
     ∃ t ∈ 𝓝 z, (t ∩ Function.support fun x ↦ W.ord (r : W.functionField) x).Finite := by
   obtain ⟨U, -, f, hU, hfr, hf⟩ := exists_isUnit_germ_eq W (r : W.functionField) r.ne_zero
-  obtain ⟨_, ⟨V, hV, rfl⟩, hzV, -⟩ :=
-    W.isBasis_affineOpens.exists_subset_of_mem_open (Set.mem_univ z) isOpen_univ
-  have : IsNoetherianRing Γ(W, V) := IsLocallyNoetherian.component_noetherian ⟨V, hV⟩
-  have : NoetherianSpace (Scheme.Opens.toScheme V) := noetherianSpace_of_isAffineOpen V hV
-  have : Nonempty V := ⟨⟨z, hzV⟩⟩
-  have : Nonempty ((Scheme.Opens.ι V) ⁻¹ᵁ U) := by
-    obtain ⟨x, hxU, hxV⟩ := nonempty_preirreducible_inter U.isOpen V.isOpen
-      (Set.nonempty_coe_sort.mp hU) ⟨z, hzV⟩
-    exact ⟨⟨⟨x, hxV⟩, hxU⟩⟩
-  refine ⟨V, V.isOpen.mem_nhds hzV, ((CodimensionOnePoint.finite_setOfPred_notMem
-    ((Scheme.Opens.ι V) ⁻¹ᵁ U)).image fun x ↦ (Scheme.Opens.ι V) x.val).subset ?_⟩
+  have : Nonempty U := hU
+  obtain ⟨V, hzV, hfin⟩ := CodimensionOnePoint.exists_mem_finite_notMem U z
+  refine ⟨V, V.isOpen.mem_nhds hzV, (hfin.image Subtype.val).subset ?_⟩
   rintro x ⟨hxV, hx⟩
   have hx1 : coheight x = 1 := by
     by_contra h
     exact hx (W.ord_eq_zero_of_coheight_neq_one h _)
   have hxU : x ∉ U := fun hxU ↦ hx (by rw [← hfr]; exact W.ord_of_isUnit hf hxU)
-  obtain ⟨y, rfl⟩ : x ∈ Set.range (Scheme.Opens.ι V) := by rwa [Scheme.Opens.range_ι]
-  exact ⟨⟨y, (coheight_eq_of_isOpenImmersion (Scheme.Opens.ι V)).symm.trans hx1⟩, hxU, rfl⟩
+  exact ⟨⟨x, hx1⟩, ⟨hxV, hxU⟩, rfl⟩
 
 /-- A point lies in the closure of a set of points at which a rational function has nonzero
 order exactly when it specializes from one of them. -/
@@ -121,6 +112,13 @@ lemma div_one : div (1 : W.functionFieldˣ) = 0 := by
   ext x
   simp
 
+/-- `div(rⁿ) = n div r`. -/
+@[simp]
+lemma div_pow (r : W.functionFieldˣ) (n : ℕ) : div (r ^ n) = n • div r := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [pow_succ, div_mul, ih, succ_nsmul]
+
 open CategoryTheory in
 /-- The pushforward of the principal cycle of `r` along an isomorphism `f : W ⟶ X` of locally
 Noetherian integral schemes is the principal cycle of the transported rational function
@@ -132,7 +130,7 @@ lemma map_height_div_of_isIso {X : Scheme.{u}} [IsIntegral X] [IsLocallyNoetheri
   ext x
   obtain ⟨w, rfl⟩ := f.surjective x
   rw [AlgebraicCycle.map_height_apply_of_isClosedImmersion, div_apply, div_apply, Units.coe_map]
-  refine Eq.trans ?_ (Scheme.ord_functionFieldMap (inv f) _ _).symm
+  refine Eq.trans ?_ ((inv f).ord_functionFieldMap_of_isIso_stalkMap _).symm
   exact congrArg _ (Scheme.hom_inv_apply (asIso f) w).symm
 
 /-- On a Noetherian integral scheme, the principal cycle of a rational function is the principal

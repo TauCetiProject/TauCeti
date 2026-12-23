@@ -12,6 +12,8 @@ public import TauCeti.RingTheory.Ideal.MinimalPrime.Basic
 public import TauCeti.RingTheory.RegularLocalRing.Basic
 public import TauCeti.Topology.Irreducible
 
+import TauCeti.AlgebraicGeometry.Scheme.Stalk.MinimalPrimes
+
 /-!
 # Irreducibility of connected schemes with domain stalks
 
@@ -25,8 +27,9 @@ integral domains (`irreducibleSpace_of_connected_of_isDomain_stalk`). On the way
 stalk has a unique minimal prime lies on exactly one irreducible component
 (`existsUnique_mem_irreducibleComponents_of_unique_minimalPrime_stalk`), and if the scheme is
 locally noetherian and all its stalks have unique minimal primes, its irreducible components are
-open (`isOpen_of_mem_irreducibleComponents_of_unique_minimalPrime_stalk`). The component
-containing such a point is `TauCeti.irreducibleComponentOf x` (`irreducibleComponentOf_eq_iff`).
+open (`isOpen_of_mem_irreducibleComponents_of_unique_minimalPrime_stalk`). The open subscheme on
+each component is given by `irreducibleComponentAsOpen`. The component containing such a point is
+`TauCeti.irreducibleComponentOf x` (`irreducibleComponentOf_eq_iff`).
 Both apply to integral-domain stalks through the instance `IsDomain.uniqueMinimalPrimes`.
 Since regular local rings are domains (`TauCeti.IsRegularLocalRing.isDomain`), a locally
 noetherian connected scheme whose stalks are regular local rings is integral
@@ -34,10 +37,9 @@ noetherian connected scheme whose stalks are regular local rings is integral
 
 The proof proceeds by showing that the irreducible components of such
 a scheme are pairwise disjoint and open (hence clopen), so
-connectedness forces a unique component.
-
-Along the way we show that the minimal primes of the stalk at a point
-and the irreducible components containing that point are in bijection.
+connectedness forces a unique component. A point whose stalk has a unique minimal prime lies on
+a unique component because the minimal primes of the stalk correspond to the generic points of the
+components through that point (`TauCeti.AlgebraicGeometry.Scheme.minimalPrimesStalkEquiv`).
 -/
 
 public section
@@ -50,211 +52,32 @@ namespace TauCeti
 
 namespace AlgebraicGeometry
 
-/-- The closure of the image of an irreducible component under an open
-embedding is an irreducible component. -/
-private lemma closure_image_mem_irreducibleComponents {α β : Type*}
-    [TopologicalSpace α] [TopologicalSpace β] {f : α → β} (hf : IsOpenEmbedding f) {c : Set α}
-    (hc : c ∈ irreducibleComponents α) :
-    closure (f '' c) ∈ irreducibleComponents β := by
-  obtain ⟨C, hC, hsub⟩ := exists_mem_irreducibleComponents_subset_of_isIrreducible
-    (closure (f '' c)) (isIrreducible_iff_closure.mpr (hc.1.image f hf.continuous.continuousOn))
-  have h_nonempty : (C ∩ range f).Nonempty := by
-    obtain ⟨x, hx⟩ := hc.1.nonempty
-    have hxC : f x ∈ C := hsub (subset_closure (mem_image_of_mem f hx))
-    exact ⟨f x, hxC, ⟨x, rfl⟩⟩
-  have h_pre := preimage_mem_irreducibleComponents hC hf h_nonempty
-  have h_eq : c = f ⁻¹' C := by
-    have h_sub : c ⊆ f ⁻¹' C := fun x hx ↦ hsub (subset_closure (mem_image_of_mem f hx))
-    exact h_sub.antisymm (hc.2 h_pre.1 h_sub)
-  have hC_eq : C = closure (f '' c) := by
-    rw [h_eq]
-    have := closure_image_preimage_of_isPreirreducible f hf.isOpenMap C
-      (by obtain ⟨_, hC_mem, ⟨x, rfl⟩⟩ := h_nonempty; exact ⟨x, hC_mem⟩) hC.1.2
-      (isClosed_of_mem_irreducibleComponents C hC)
-    exact this.symm
-  rwa [← hC_eq]
-
-/-- Given an open embedding, irreducible components containing a point `x` are
-in bijection with irreducible components containing `f x`. -/
-private def irreducibleComponents_containing_equiv_of_isOpenEmbedding
-    {α β : Type*} [TopologicalSpace α] [TopologicalSpace β]
-    {f : α → β} (hf : IsOpenEmbedding f) (x : α) :
-    { c : irreducibleComponents α // x ∈ (c : Set α) } ≃
-    { c : irreducibleComponents β // f x ∈ (c : Set β) } where
-  toFun c := ⟨⟨closure (f '' c.val.val),
-    closure_image_mem_irreducibleComponents hf c.val.property⟩, by
-    dsimp
-    exact subset_closure (mem_image_of_mem f c.property)⟩
-  invFun c' :=
-    have hNonempty : (c'.val.val ∩ range f).Nonempty := ⟨f x, c'.property, ⟨x, rfl⟩⟩
-    ⟨⟨f ⁻¹' c'.val.val, preimage_mem_irreducibleComponents c'.val.property hf hNonempty⟩,
-      c'.property⟩
-  left_inv c := by
-    apply Subtype.ext
-    apply Subtype.ext
-    dsimp
-    exact hf.isOpenMap.preimage_closure_image hf.injective hf.continuous c.val.val
-      (isClosed_of_mem_irreducibleComponents c.val.val c.val.property)
-  right_inv c' := by
-    apply Subtype.ext
-    apply Subtype.ext
-    dsimp
-    exact closure_image_preimage_of_isPreirreducible f hf.isOpenMap c'.val.val
-      ⟨x, c'.property⟩ c'.val.property.1.2
-      (isClosed_of_mem_irreducibleComponents c'.val.val c'.val.property)
-
-/-- The minimal primes of the localization `A` of a ring `R` at the prime complement of `p`
-are in bijection with the minimal primes of `R` contained in `p`. -/
-private def minimalPrimesEquivMinimalPrimesLe {R : Type*} [CommRing R] (p : PrimeSpectrum R)
-    (S : Submonoid R) (A : Type*) [CommRing A] [Algebra R A] [IsLocalization S A]
-    (hS : S = p.asIdeal.primeCompl) :
-    minimalPrimes A ≃ { q : minimalPrimes R // q.val ≤ p.asIdeal } :=
-  ((Equiv.subtypeSubtypeEquivSubtype
-    (fun {I : Ideal A} (hI : I ∈ minimalPrimes A) ↦ hI.1.1)).symm.trans
-    ((PrimeSpectrum.equivSubtype A).symm.subtypeEquiv (fun _ ↦ Iff.rfl))).trans
-  ((Equiv.subtypeEquiv (p := fun x ↦ x.asIdeal ∈ minimalPrimes A)
-    (q := fun y ↦ y.val.asIdeal ∈ minimalPrimes R)
-    (IsLocalization.primeSpectrumOrderIso S A).toEquiv (by
-      intro q
-      have hMap : minimalPrimes A = Ideal.under R ⁻¹' minimalPrimes R := by
-        have h := IsLocalization.minimalPrimes_map S A (⊥ : Ideal R)
-        rwa [Ideal.map_bot] at h
-      rw [hMap]
-      rfl)).trans
-  { toFun := fun q' ↦ ⟨⟨q'.val.val.asIdeal, q'.property⟩, by
-      have hq_disj := q'.val.property
-      have h1 : Disjoint (p.asIdeal.primeCompl : Set R) (q'.val.val.asIdeal : Set R) := by
-        rwa [← hS]
-      -- We change the definitional representation of `primeCompl` to `(p.asIdeal : Set R)ᶜ`
-      -- so that `disjoint_compl_left_iff_subset` can be matched and applied.
-      change Disjoint ((p.asIdeal : Set R)ᶜ) (q'.val.val.asIdeal : Set R) at h1
-      rwa [disjoint_compl_left_iff_subset] at h1⟩,
-    invFun := fun q ↦
-      have hq_disj : Disjoint (S : Set R) (q.val.val : Set R) := by
-        rw [hS]
-        -- We change the definitional representation of `primeCompl` to `(p.asIdeal : Set R)ᶜ`
-        -- so that `disjoint_compl_left_iff_subset` can be matched and applied.
-        change Disjoint ((p.asIdeal : Set R)ᶜ) (q.val.val : Set R)
-        exact disjoint_compl_left_iff_subset.mpr q.property
-      ⟨⟨⟨q.val.val, q.val.property.1.1⟩, hq_disj⟩, q.val.property⟩,
-    left_inv := fun _ ↦ rfl,
-    right_inv := fun _ ↦ rfl })
-
-/-- Value of the cast of an order isomorphism over subtypes. -/
-private lemma val_mpr_orderIso {α : Type u} [LE α] {Y : Type u} [LE Y] {P Q : Y → Prop}
-    (h : P = Q) (f : α ≃o (Subtype P)ᵒᵈ) (q : α) :
-    Subtype.val (OrderDual.ofDual
-      (Eq.mpr (congrArg (fun T ↦ α ≃o (Subtype T)ᵒᵈ) h.symm) f q)) =
-      Subtype.val (OrderDual.ofDual (f q)) := by
-  subst h
-  rfl
-
-/-- Evaluating the `equivIrreducibleComponents` bijection on a minimal prime
-yields its `zeroLocus`. -/
-private theorem val_equivIrreducibleComponents (R : Type*) [CommRing R] (q : minimalPrimes R) :
-    (OrderDual.ofDual ((minimalPrimes.equivIrreducibleComponents R).toEquiv q)).val =
-      zeroLocus q.val := by
-  unfold minimalPrimes.equivIrreducibleComponents
-  have h_eq : (fun s ↦ s ∈ irreducibleComponents (PrimeSpectrum R)) =
-      (fun s ↦ Maximal (fun x ↦ IsClosed x ∧ IsIrreducible x) s) := funext fun s ↦ by
-    rw [irreducibleComponents_eq_maximals_closed, Set.mem_ofPred_eq]
-  have h_cast := val_mpr_orderIso (α := minimalPrimes R) (Y := Set (PrimeSpectrum R))
-    (P := fun s ↦ Maximal (fun x ↦ IsClosed x ∧ IsIrreducible x) s)
-    (Q := fun s ↦ s ∈ irreducibleComponents (PrimeSpectrum R))
-    h_eq.symm
-  erw [h_cast]
-  dsimp [OrderIso.setOfPredMinimalIsoSetOfPredMaximal, OrderIso.trans]
-  dsimp [PrimeSpectrum.pointsEquivIrreducibleCloseds]
-  exact PrimeSpectrum.closure_singleton ⟨q.val, q.property.1.1⟩
-
-/-- Irreducible components of `Spec R` containing a point `p`
-are in bijection with minimal primes of `R` contained in `p`. -/
-private noncomputable def
-    irreducibleComponentsContainingEquivMinimalPrimesLe
-    (R : Type*) [CommRing R] (p : PrimeSpectrum R) :
-    { c : irreducibleComponents (PrimeSpectrum R) // p ∈ c.val } ≃
-    { q : minimalPrimes R // q.val ≤ p.asIdeal } := by
-  let e := (minimalPrimes.equivIrreducibleComponents R).symm.toEquiv
-  refine (Equiv.subtypeEquiv e (p := fun c ↦ p ∈ (OrderDual.ofDual c).val)
-    (q := fun q ↦ q.val ≤ p.asIdeal) ?_).trans ?_
-  · intro c
-    dsimp [e]
-    have h_eq : c = e.symm (e c) := (e.left_inv c).symm
-    conv_lhs => rw [h_eq]
-    dsimp [e]
-    erw [val_equivIrreducibleComponents]
-    rfl
-  · exact Equiv.refl _
-
-/-- For an affine scheme `Spec R`, the minimal prime ideals of the local ring (stalk)
-at a point `p` are in bijection with the irreducible components of `Spec R` containing `p`. -/
-private noncomputable def stalkMinimalPrimesEquivIrreducibleComponentsContainingSpec
-    (R : Type*) [CommRing R] (p : PrimeSpectrum R) :
-    minimalPrimes (Localization.AtPrime p.asIdeal) ≃
-      { c : irreducibleComponents (PrimeSpectrum R) // p ∈ (c : Set (PrimeSpectrum R)) } :=
-  (minimalPrimesEquivMinimalPrimesLe p p.asIdeal.primeCompl
-    (Localization.AtPrime p.asIdeal) rfl).trans
-    (irreducibleComponentsContainingEquivMinimalPrimesLe R p).symm
-
-/-- The minimal primes of the stalk of a scheme at a point `x`
-are in bijection with the irreducible components containing `x`. -/
-private lemma
-    nonempty_stalkMinimalPrimesEquivIrreducibleComponentsContaining
-    {X : Scheme} (x : X.carrier) :
-    Nonempty (minimalPrimes (X.presheaf.stalk x) ≃
-      { c : irreducibleComponents X.carrier // x ∈ (c : Set X.carrier) }) := by
-  let i := X.affineCover.idx x
-  let f := X.affineCover.f i
-  have hf : IsOpenEmbedding f.toLRSHom'.base := f.isOpenEmbedding
-  have hCov := X.affineCover.covers x
-  let y := Classical.choose hCov
-  have hy : f.toLRSHom'.base y = x := Classical.choose_spec hCov
-  have eStalk := (asIso (f.stalkMap y)).commRingCatIsoToRingEquiv
-  let U := X.affineCover.X i
-  have eStalkX : X.presheaf.stalk x ≃+* U.presheaf.stalk y := by
-    rw [← hy]
-    exact eStalk
-  let hEq1 := minimalPrimes.equivOfRingEquiv eStalkX
-  let R := Γ(U, ⊤)
-  let g := U.isoSpec
-  let eHomeo := Scheme.homeoOfIso g
-  let y_spec : PrimeSpectrum R := g.hom.toLRSHom'.toHom.base y
-  have eStalkSpecG := (asIso (g.hom.stalkMap y)).commRingCatIsoToRingEquiv.symm
-  let eStalk2 := (Spec.stalkIso R y_spec).commRingCatIsoToRingEquiv
-  let eStalkSpec := eStalkSpecG.trans eStalk2
-  let hEq2 := minimalPrimes.equivOfRingEquiv eStalkSpec
-  let hEq3 := stalkMinimalPrimesEquivIrreducibleComponentsContainingSpec R y_spec
-  have hYspec : eHomeo.symm y_spec = y := by
-    -- `y_spec = eHomeo y` by `Scheme.homeoOfIso_apply`.
-    have : eHomeo y = y_spec :=
-      Scheme.homeoOfIso_apply g y
-    exact eHomeo.symm_apply_eq.mpr this.symm
-  have hEq4 : { c : irreducibleComponents (PrimeSpectrum R) //
-      y_spec ∈ (c : Set (PrimeSpectrum R)) } ≃
-      { c : irreducibleComponents U.carrier // y ∈ (c : Set U.carrier) } := by
-    have := irreducibleComponents_containing_equiv_of_isOpenEmbedding
-      eHomeo.symm.isOpenEmbedding y_spec
-    rwa [hYspec] at this
-  have hEq5 : { c : irreducibleComponents U.carrier // y ∈ (c : Set U.carrier) } ≃
-      { c : irreducibleComponents X.carrier // x ∈ (c : Set X.carrier) } := by
-    have := irreducibleComponents_containing_equiv_of_isOpenEmbedding hf y
-    rwa [hy] at this
-  exact ⟨hEq1.trans (hEq2.trans (hEq3.trans (hEq4.trans hEq5)))⟩
-
 /-- If the stalk at `x` has a unique minimal prime, then
-`x` belongs to a unique irreducible component. -/
+`x` belongs to a unique irreducible component: the generic points `ξ ⤳ x` of the components
+through `x` correspond to the minimal primes of the stalk (`Scheme.minimalPrimesStalkEquiv`). -/
 theorem existsUnique_mem_irreducibleComponents_of_unique_minimalPrime_stalk {X : Scheme}
     (x : X.carrier) [Unique (minimalPrimes (X.presheaf.stalk x))] :
     ∃! c : irreducibleComponents X.carrier,
       x ∈ (c : Set X.carrier) := by
-  have e_nonempty :=
-    nonempty_stalkMinimalPrimesEquivIrreducibleComponentsContaining x
-  exact e_nonempty.elim fun e => by
-    have hU : Unique { c : irreducibleComponents X.carrier //
-        x ∈ (c : Set X.carrier) } :=
-      Equiv.unique e.symm
-    exact ⟨hU.default.val, hU.default.property,
-      fun c hc ↦ congrArg Subtype.val (hU.uniq ⟨c, hc⟩)⟩
+  have : Subsingleton {q : PrimeSpectrum (X.presheaf.stalk x) //
+      q.asIdeal ∈ minimalPrimes (X.presheaf.stalk x)} :=
+    ⟨fun q q' ↦ Subtype.ext <| PrimeSpectrum.ext <| congrArg Subtype.val <|
+      Subsingleton.elim (⟨q.val.asIdeal, q.property⟩ : minimalPrimes _)
+        ⟨q'.val.asIdeal, q'.property⟩⟩
+  have : Subsingleton {ξ : X // ξ ∈ genericPoints X ∧ ξ ⤳ x} :=
+    (Scheme.minimalPrimesStalkEquiv x).symm.subsingleton
+  obtain ⟨I, hI⟩ : minimalPrimes (X.presheaf.stalk x) := default
+  let ξ := Scheme.minimalPrimesStalkEquiv x ⟨⟨I, hI.1.1⟩, hI⟩
+  refine ⟨genericPoints.component ⟨ξ.val, ξ.property.1⟩,
+    specializes_iff_mem_closure.mp ξ.property.2, fun c hc ↦ ?_⟩
+  -- The generic point of `c` specializes to `x`, so it is `ξ`.
+  have hη : (⟨_, (genericPoints.ofComponent c).property,
+      (genericPoints.isGenericPoint_ofComponent c).specializes hc⟩ :
+        {ξ : X // ξ ∈ genericPoints X ∧ ξ ⤳ x}) = ξ :=
+    Subsingleton.elim _ _
+  have hval : (genericPoints.ofComponent c).val = ξ.val := congrArg Subtype.val hη
+  rw [← genericPoints.component_ofComponent c]
+  exact congrArg genericPoints.component (Subtype.ext hval)
 
 /-- In a scheme whose stalks have unique minimal primes, the irreducible
 components are pairwise disjoint. -/
@@ -314,7 +137,7 @@ private theorem isOpen_irreducibleComponents_of_affine_unique_minimalPrime {X : 
     @noetherianSpace_of_isAffine X _
       (IsLocallyNoetherian.component_noetherian ⟨⊤, isAffineOpen_top X⟩)
   apply isOpen_irreducibleComponents_of_pairwise_disjoint
-    (NoetherianSpace.finite_irreducibleComponents (α := X.carrier))
+    (NoetherianSpace.finite_irreducibleComponents (X := X.carrier))
   exact disjoint_irreducibleComponents_of_unique_minimalPrime hStalks
 
 /-- In a locally noetherian scheme whose stalks have unique minimal primes,
@@ -349,6 +172,50 @@ theorem isOpen_of_mem_irreducibleComponents_of_unique_minimalPrime_stalk {Z : Sc
   · rw [Set.not_nonempty_iff_eq_empty] at hEmpty
     rw [hEmpty]
     exact isOpen_empty
+
+/-- An irreducible component as an open subscheme of a locally Noetherian scheme whose stalks
+have unique minimal primes. -/
+def irreducibleComponentAsOpen {Z : Scheme.{u}} [IsLocallyNoetherian Z]
+    (hStalks : ∀ x : Z, Unique (minimalPrimes (Z.presheaf.stalk x)))
+    (c : irreducibleComponents Z.carrier) : Z.Opens :=
+  ⟨c, isOpen_of_mem_irreducibleComponents_of_unique_minimalPrime_stalk hStalks c.property⟩
+
+/-- The underlying set of a component open is the given irreducible component. -/
+@[simp] theorem coe_irreducibleComponentAsOpen {Z : Scheme.{u}} [IsLocallyNoetherian Z]
+    (hStalks : ∀ x : Z, Unique (minimalPrimes (Z.presheaf.stalk x)))
+    (c : irreducibleComponents Z.carrier) : (irreducibleComponentAsOpen hStalks c : Set Z) = c :=
+  (rfl)
+
+/-- A point belongs to a component open exactly when it belongs to its underlying component. -/
+@[simp] theorem mem_irreducibleComponentAsOpen {Z : Scheme.{u}} [IsLocallyNoetherian Z]
+    (hStalks : ∀ x : Z, Unique (minimalPrimes (Z.presheaf.stalk x)))
+    (c : irreducibleComponents Z.carrier) {x : Z} :
+    x ∈ irreducibleComponentAsOpen hStalks c ↔ x ∈ (c : Set Z) :=
+  Iff.rfl
+
+/-- The irreducible component opens cover the scheme. -/
+theorem iSup_irreducibleComponentAsOpen_eq_top {Z : Scheme.{u}} [IsLocallyNoetherian Z]
+    (hStalks : ∀ x : Z, Unique (minimalPrimes (Z.presheaf.stalk x))) :
+    ⨆ c, irreducibleComponentAsOpen hStalks c = ⊤ :=
+  eq_top_iff.mpr fun x _ ↦ TopologicalSpace.Opens.mem_iSup.mpr
+    ⟨irreducibleComponentOf x, (mem_irreducibleComponentAsOpen hStalks _).mpr
+      (mem_irreducibleComponentOf x)⟩
+
+/-- Distinct component opens are disjoint because each stalk has a unique minimal prime. -/
+theorem pairwise_disjoint_irreducibleComponentAsOpen {Z : Scheme.{u}} [IsLocallyNoetherian Z]
+    (hStalks : ∀ x : Z, Unique (minimalPrimes (Z.presheaf.stalk x))) :
+    Pairwise (Function.onFun Disjoint (irreducibleComponentAsOpen hStalks)) := by
+  intro v w hvw
+  apply TopologicalSpace.Opens.coe_disjoint.mp
+  rw [coe_irreducibleComponentAsOpen, coe_irreducibleComponentAsOpen]
+  exact disjoint_irreducibleComponents_of_unique_minimalPrime hStalks v w hvw
+
+/-- The open subscheme on an irreducible component is irreducible. -/
+theorem irreducibleSpace_irreducibleComponentAsOpen {Z : Scheme.{u}} [IsLocallyNoetherian Z]
+    (hStalks : ∀ x : Z, Unique (minimalPrimes (Z.presheaf.stalk x)))
+    (c : irreducibleComponents Z.carrier) :
+    IrreducibleSpace (irreducibleComponentAsOpen hStalks c) :=
+  Subtype.irreducibleSpace ((coe_irreducibleComponentAsOpen hStalks c).symm ▸ c.property.1)
 
 /-- A connected topological space with open irreducible components is irreducible. -/
 private lemma irreducibleSpace_of_connected_of_open_components {α : Type*} [TopologicalSpace α]

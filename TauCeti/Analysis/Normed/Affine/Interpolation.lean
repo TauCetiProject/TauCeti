@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Affine.AddTorsorBases
 public import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
+import TauCeti.LinearAlgebra.AffineSpace.Independent
 
 /-!
 # Affine interpolation on independent points
@@ -17,9 +18,9 @@ affine map that is injective on a set with affinely independent image has a cont
 left inverse on the affine span of that set, hence on its convex hull. This allows inverse
 simplicial maps to be checked one simplex at a time.
 
-The construction extends the independent set to an affine basis and uses Mathlib's
-continuous barycentric coordinates. See Rourke--Sanderson, *Introduction to Piecewise-Linear
-Topology*, Chapter 1, for affine maps of simplices.
+The extension is the algebraic one, `AffineIndependent.exists_affineMap_apply_eq`, whose linear
+part is continuous because the space is finite-dimensional. See Rourke--Sanderson, *Introduction
+to Piecewise-Linear Topology*, Chapter 1, for affine maps of simplices.
 -/
 
 public section
@@ -39,21 +40,9 @@ variable {V P F : Type*} [NormedAddCommGroup V] [NormedSpace 𝕜 V] [FiniteDime
 space. The set need not span the ambient space, and may be empty. -/
 theorem exists_continuousAffineMap_eqOn (hs : AffineIndependent 𝕜 ((↑) : s → P))
     (f : P → F) : ∃ A : P →ᴬ[𝕜] F, EqOn A f s := by
-  classical
-  obtain ⟨t, hst, ht, hspan⟩ := exists_subset_affineIndependent_affineSpan_eq_top hs
-  let b : AffineBasis t 𝕜 P := ⟨Subtype.val, ht, by simpa using hspan⟩
-  have : Finite t := b.finite
-  let : Fintype t := Fintype.ofFinite t
-  let c (i : t) : P →ᴬ[𝕜] 𝕜 := ⟨b.coord i, continuous_barycentric_coord b i⟩
-  let A : P →ᴬ[𝕜] F := ∑ i : t,
-    ((ContinuousLinearMap.id 𝕜 𝕜).smulRight (f i)).toContinuousAffineMap.comp (c i)
-  refine ⟨A, fun x hx => ?_⟩
-  have hcoord (i : t) : b.coord i x = if i = ⟨x, hst hx⟩ then 1 else 0 :=
-    b.coord_apply i ⟨x, hst hx⟩
-  -- Evaluation at `x` is additive, so it distributes over the sum defining `A`.
-  calc
-    A x = AddMonoidHom.mk' (fun A : P →ᴬ[𝕜] F => A x) (fun _ _ => rfl) A := rfl
-    _ = f x := by simp [A, c, hcoord]
+  obtain ⟨A, hA⟩ := hs.exists_affineMap_apply_eq fun x : s => f x
+  exact ⟨⟨A, AffineMap.continuous_linear_iff.1 A.linear.continuous_of_finiteDimensional⟩,
+    fun x hx => hA ⟨x, hx⟩⟩
 
 end AffineIndependent
 

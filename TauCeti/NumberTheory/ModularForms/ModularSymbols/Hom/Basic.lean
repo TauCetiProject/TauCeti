@@ -84,7 +84,7 @@ the divisors by Möbius transformations. They form an `R`-submodule of the addit
 def symb : Submodule R (degreeZero ℤ →+ V) where
   carrier := {φ | ∀ (γ : Γ) (D : degreeZero ℤ), φ (degreeZeroRep ℤ (γ : SL(2, ℤ)) D) = ρ γ (φ D)}
   add_mem' {φ ψ} hφ hψ γ D := by
-    simp only [AddMonoidHom.add_apply, hφ γ D, hψ γ D, map_add]
+    simp only [add_apply, hφ γ D, hψ γ D, map_add]
   zero_mem' γ D := by simp
   smul_mem' a φ hφ γ D := by
     simp only [AddMonoidHom.smul_apply, hφ γ D, _root_.map_smul]
@@ -171,7 +171,7 @@ theorem symb_trivial_eq_bot (ρ : Representation R (⊤ : Subgroup SL(2, ℤ)) V
     rwa [map_add, map_add, map_zero, hconst (1 * (T * S)), hconst (1 * (T * S) ^ 2), h2,
       zero_add] at h3
   -- The values on the unimodular divisors determine the symbol.
-  exact addMonoidHom_ext_unimodular fun g ↦ by rw [hconst, hv, AddMonoidHom.zero_apply]
+  exact addMonoidHom_ext_unimodular fun g ↦ by rw [hconst, hv, zero_apply]
 
 end Symbol
 

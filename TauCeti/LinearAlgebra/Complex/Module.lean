@@ -32,8 +32,9 @@ squaring to `-1`, satisfies `L (b * I) = A (L b)` for every `b`
 (`LinearMap.eq_zero_of_apply_I_eq_of_apply_eq_zero`), and a real-linear map intertwines
 multiplication by `I` with such an `A` exactly when `L I = A (L 1)`
 (`LinearMap.forall_apply_I_mul_eq_iff_apply_I_eq`), or equivalently when
-`L 1 + A (L I) = 0` (`LinearMap.forall_apply_I_mul_eq_iff`). Two real-linear maps that
-anticommute with such structures agree once they agree at one frame vector
+`L 1 + A (L I) = 0` (`LinearMap.forall_apply_I_mul_eq_iff`). The same test at `1` decides it
+modulo an `A`-invariant submodule (`LinearMap.forall_apply_sub_apply_I_mul_mem_iff`). Two
+real-linear maps that anticommute with such structures agree once they agree at one frame vector
 (`LinearMap.eq_of_apply_eq_of_anticommute`), so a two-sided Cauchy–Riemann identity is tested at
 that vector (`LinearMap.add_comp_comp_eq_smul_iff_apply_one`).
 A real linear functional on `ℂ` killing a unit vector `τ` is a multiple of the cross product
@@ -316,6 +317,27 @@ theorem forall_apply_I_mul_eq_iff {F : Type*} [AddCommGroup F] [Module ℝ F]
     rw [h, hA, add_neg_cancel]
   · intro h
     rw [eq_neg_of_add_eq_zero_left h, map_neg, hA, neg_neg]
+
+/-- A real-linear map `L` out of the complex plane intertwines multiplication by `I` with an
+endomorphism `A` squaring to `-1` modulo an `A`-invariant submodule `P` exactly when it does so at
+`1`: `A (L w) - L (I * w) ∈ P` for every `w` as soon as `A (L 1) - L I ∈ P`. -/
+@[simp]
+theorem forall_apply_sub_apply_I_mul_mem_iff {F : Type*} [AddCommGroup F] [Module ℝ F]
+    (L : ℂ →ₗ[ℝ] F) {A : F →ₗ[ℝ] F} (hA : ∀ v, A (A v) = -v) {P : Submodule ℝ F}
+    (hP : ∀ v ∈ P, A v ∈ P) :
+    (∀ w, A (L w) - L (I * w) ∈ P) ↔ A (L 1) - L I ∈ P := by
+  refine ⟨fun h ↦ by simpa using h 1, fun h w ↦ ?_⟩
+  -- The defect at `I` is `-A` of the defect at `1`, and the defect is real linear in `w`.
+  have hI : A (L I) - L (I * I) = -A (A (L 1) - L I) := by
+    rw [I_mul_I, map_neg, map_sub, hA]
+    abel
+  have key : A (L w) - L (I * w) = w.re • (A (L 1) - L I) + w.im • (A (L I) - L (I * I)) := by
+    rw [L.apply_eq_re_smul_one_add_im_smul_I w, L.apply_eq_re_smul_one_add_im_smul_I (I * w),
+      I_mul_I, map_neg]
+    simp only [map_add, map_smul, mul_re, mul_im, I_re, I_im]
+    module
+  rw [key, hI]
+  exact P.add_mem (P.smul_mem _ h) (P.smul_mem _ (P.neg_mem (hP _ h)))
 
 /-- A real-bilinear map on the complex plane is unchanged by conjugating both arguments exactly
 when `B 1 I = B I 1 = 0`. -/

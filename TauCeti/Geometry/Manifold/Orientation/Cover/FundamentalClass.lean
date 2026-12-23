@@ -620,7 +620,7 @@ theorem exists_eq_zsmul_twistedFundamentalClass
 /-- `c ↦ c • [M]_or` is bijective on a compact connected manifold. -/
 private theorem bijective_toSpanSingleton_twistedFundamentalClass :
     Function.Bijective (LinearMap.toSpanSingleton ℤ _ (twistedFundamentalClass M hE)) := by
-  have : Nonempty M := ConnectedSpace.toNonempty (α := M)
+  have : Nonempty M := ConnectedSpace.toNonempty (X := M)
   refine ⟨fun c c' h ↦ ?_, fun g ↦ ?_⟩
   · by_contra hcc'
     refine zsmul_twistedFundamentalClass_ne_zero (M := M) hE (sub_ne_zero.2 hcc') ?_

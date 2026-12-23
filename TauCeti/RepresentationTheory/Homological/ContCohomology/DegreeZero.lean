@@ -28,7 +28,7 @@ H⁰_cont(G, X) --map φ f 0--> H⁰_cont(H, Y)
 ```
 
 commutes (`TauCeti.ContinuousCohomology.map_comp_zeroIso_hom`), and the three named instances of
-`ContinuousCohomology.map` — coefficient maps, restriction and inflation — inherit it.
+`ContinuousCohomology.resMap` — coefficient maps, restriction and inflation — inherit it.
 
 Two consequences are recorded alongside the square. First, `H⁰_cont(G, -)` and the invariants
 functor are naturally isomorphic (`TauCeti.ContinuousCohomology.zeroIsoNatIso`). Second, inflation
@@ -128,36 +128,31 @@ end Evaluation
 section CompatiblePair
 
 /-- **Degree zero is compatible with compatible pairs.** For a continuous homomorphism
-`φ : H →ₜ* G` and a morphism `f : TopRep.res φ X ⟶ Y`, the map `ContinuousCohomology.map φ f 0`
+`φ : H →ₜ* G` and a morphism `f : TopRep.res φ X ⟶ Y`, the map `ContinuousCohomology.resMap φ f 0`
 becomes, under `ContinuousCohomology.zeroIso`, the map `X^G ⟶ Y^H` induced by `f`. -/
 @[reassoc]
 theorem map_comp_zeroIso_hom (φ : H →ₜ* G) {X : TopRep R G} {Y : TopRep R H}
     (f : TopRep.res (φ : H →* G) X ⟶ Y) :
-    _root_.ContinuousCohomology.map φ f 0 ≫ (zeroIso Y).hom =
+    _root_.ContinuousCohomology.resMap φ f 0 ≫ (zeroIso Y).hom =
       (zeroIso X).hom ≫ TopRep.invariantsResMap (φ : H →* G) f := by
-  rw [← cancel_epi (π X 0), _root_.ContinuousCohomology.π_map_assoc]
+  rw [← cancel_epi (π X 0), _root_.ContinuousCohomology.π_resMap_assoc]
   ext σ
   simp only [ConcreteCategory.comp_apply]
-  have hcyc : (homogeneousCochains Y).iCycles 0 (cocyclesMap φ f 0 σ)
-      = (cochainsMap φ f).f 0 ((homogeneousCochains X).iCycles 0 σ) :=
-    congr($(HomologicalComplex.cyclesMap_i (cochainsMap φ f) 0) σ)
+  have hcyc : (homogeneousCochains Y).iCycles 0 (cocyclesResMap φ f 0 σ)
+      = (cochainsResMap φ f).f 0 ((homogeneousCochains X).iCycles 0 σ) :=
+    congr($(HomologicalComplex.cyclesMap_i (cochainsResMap φ f) 0) σ)
   rw [coe_zeroIso_hom_π Y, hcyc]
   simp only [TopRep.invariantsResMap, TopModuleCat.hom_ofHom,
     ContIntertwiningMap.mapInvariantsOfRes_apply]
-  rw [coe_zeroIso_hom_π X, cochainsMap_f, resolutionMap_succ]
-  set v := ((homogeneousCochains X).iCycles 0 σ : (homogeneousCochains X).X 0)
-  -- `coind₁ResMap_apply` exposes that the cochain pullback precomposes with `φ`.
-  simp only [TopRep.invariantsResMap, TopModuleCat.hom_ofHom, TopRep.hom_ofHom,
-    resolutionMap_zero]
-  rw [ContIntertwiningMap.mapInvariantsOfRes_apply,
-    ContRepresentation.coind₁ResMap_apply, map_one φ]
+  -- `cochainsMap_f_zero_apply` exposes that the cochain pullback precomposes with `φ`.
+  rw [coe_zeroIso_hom_π X, cochainsMap_f_zero_apply, map_one φ]
 
 /-- Coefficient maps in degree zero are the maps induced on invariants. -/
 @[reassoc]
 theorem coeffMap_comp_zeroIso_hom {X Y : TopRep R G} (f : X ⟶ Y) :
-    coeffMap f 0 ≫ (zeroIso Y).hom =
+    (continuousCohomologyFunctor _ _ 0).map f ≫ (zeroIso Y).hom =
       (zeroIso X).hom ≫ (TopRep.invariantsFunctor R G).map f := by
-  rw [coeffMap_def]
+  rw [continuousCohomologyFunctor_map]
   exact map_comp_zeroIso_hom (ContinuousMonoidHom.id G) f
 
 variable (R G) in
@@ -203,18 +198,6 @@ theorem infl_comp_zeroIso_hom (N : Subgroup G) [N.Normal] (X : TopRep R G) :
           (TopRep.quotientToInvariantsι X N) :) := by
   rw [infl_def, map_comp_zeroIso_hom]
   congr 1
-  ext v
-  -- After extensionality, normalize the invariant-map composite to its underlying linear
-  -- map application. The public eqToHom evaluation lemma then removes the restriction
-  -- transport; it does not match through the outer coerced composite.
-  change (TopRep.quotientToInvariantsι X N).hom
-      ((eqToHom (congrArg (fun ψ => TopRep.res ψ (TopRep.quotientToInvariants X N))
-        (Subgroup.coe_quotientMkContinuousMonoidHom N))).hom v.val) =
-    (TopRep.quotientToInvariantsι X N).hom v.val
-  rw [TopRep.eqToHom_hom_apply (congrArg (fun ψ =>
-    TopRep.res ψ (TopRep.quotientToInvariants X N))
-      (Subgroup.coe_quotientMkContinuousMonoidHom N))]
-  simp only [cast_eq]
 
 end CompatiblePair
 
@@ -225,7 +208,7 @@ variable {X : TopRep R G} {Y : TopRep R H}
 /-- The inverse form of `map_comp_zeroIso_hom`, which is what acts on classes. -/
 @[reassoc]
 theorem zeroIso_inv_comp_map (φ : H →ₜ* G) (f : TopRep.res (φ : H →* G) X ⟶ Y) :
-    (zeroIso X).inv ≫ _root_.ContinuousCohomology.map φ f 0 =
+    (zeroIso X).inv ≫ _root_.ContinuousCohomology.resMap φ f 0 =
       TopRep.invariantsResMap (φ : H →* G) f ≫ (zeroIso Y).inv := by
   rw [Iso.inv_comp_eq, ← Category.assoc, Iso.eq_comp_inv]
   exact map_comp_zeroIso_hom φ f
@@ -294,7 +277,7 @@ theorem exists_degreeZeroClass_eq (x : continuousCohomology 0 X) :
 @[simp]
 theorem map_degreeZeroClass (φ : H →ₜ* G) (f : TopRep.res (φ : H →* G) X ⟶ Y) (u : X.V)
     (hu : ∀ g : G, X.ρ g u = u) :
-    _root_.ContinuousCohomology.map φ f 0 (degreeZeroClass X u hu) =
+    _root_.ContinuousCohomology.resMap φ f 0 (degreeZeroClass X u hu) =
       degreeZeroClass Y (f.hom u) fun h ↦ by
         rw [← f.hom.isIntertwining h u, ContRepresentation.restrict_apply_apply, hu] :=
   congr($(zeroIso_inv_comp_map φ f) ⟨u, (ContRepresentation.mem_invariants u).2 hu⟩)
@@ -337,7 +320,7 @@ theorem d_orbitCochain_apply (X : TopRep R G) (v : X.V) (hv : Continuous fun g =
 /-- A coefficient map sends the homogeneous `0`-cochain of `v` to that of its image. -/
 theorem cochainsMap_orbitCochain {X Y : TopRep R G} (f : X ⟶ Y) {v : X.V}
     (hv : Continuous fun g => X.ρ g v) :
-    (cochainsMap (ContinuousMonoidHom.id G) f).f 0 (orbitCochain X v hv) =
+    (cochainsResMap (ContinuousMonoidHom.id G) f).f 0 (orbitCochain X v hv) =
       orbitCochain Y (f.hom v) ((f.hom.continuous.comp hv).congr (f.hom.isIntertwining · v)) := by
   refine Subtype.ext (ContinuousMap.ext fun g => ?_)
   -- in degree `0` the cochain map of `f` is postcomposition with `f`, so this is

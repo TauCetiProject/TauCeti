@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.LiouvilleArnold.RegularFiber
 
-import TauCeti.Topology.Connected.LevelSet
+import TauCeti.Topology.Connected.Level.Set
 
 /-!
 # The flow action on a compact component of a level

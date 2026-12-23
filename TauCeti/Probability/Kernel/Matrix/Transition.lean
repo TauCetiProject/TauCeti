@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Kernel.Matrix.Invariance
 public import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
+public import Mathlib.LinearAlgebra.Matrix.Permutation
 import Mathlib.Analysis.Convex.Mul
 import Mathlib.Analysis.Convex.SpecificFunctions.Deriv
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
@@ -39,6 +40,8 @@ the fundamental matrix of a finite chain.
   (`transitionMatrix_mulVec_mono`). For a Markov kernel it also does not increase squares on
   average (`transitionMatrix_mulVec_apply_sq_le`), with equality at `x` exactly when `g` is
   constant on the states charged from `x` (`transitionMatrix_mulVec_apply_sq_eq_iff`).
+* `ProbabilityTheory.Kernel.transitionMatrix_eq_permMatrix_iff`: `P` is the permutation matrix of
+  `σ` exactly when the chain moves deterministically from each `x` to `σ x`.
 * `ProbabilityTheory.Kernel.sum_range_sub_eq_of_poisson`: a solution `g` of the Poisson equation
   `g - P g = f - m` telescopes the centred sums of `f` along any sequence of states.
 * `ProbabilityTheory.Kernel.nonpos_of_forall_le_sum_measureReal_mul`: the maximum principle. A
@@ -58,6 +61,9 @@ the fundamental matrix of a finite chain.
   It annihilates exactly the functions of zero integral (`stationaryMatrix_mulVec_eq_zero_iff`).
 * `ProbabilityTheory.Kernel.transitionMatrix_sub_stationaryMatrix_pow`: `(P - Π) ^ t = P ^ t - Π`
   for `t ≠ 0`.
+* `ProbabilityTheory.Kernel.transitionMatrix_pow_sub_stationaryMatrix_apply`,
+  `ProbabilityTheory.Kernel.transitionMatrix_pow_sub_stationaryMatrix_mulVec_apply`: the entries
+  of `P ^ t - Π` are `κ ^ t (x, {y}) - π {y}`, and `(P ^ t - Π) f` is a difference of means.
 
 ## References
 
@@ -95,6 +101,24 @@ theorem transitionMatrix_apply (κ : Kernel S S) (x y : S) :
 theorem transitionMatrix_nonneg (κ : Kernel S S) (x y : S) : 0 ≤ κ.transitionMatrix x y := by
   rw [transitionMatrix_apply]
   exact measureReal_nonneg
+
+/-- The transition matrix of a Markov kernel is the permutation matrix of `σ` exactly when the
+chain moves deterministically from each state `x` to `σ x`. -/
+theorem transitionMatrix_eq_permMatrix_iff [MeasurableSingletonClass S] [DecidableEq S]
+    {κ : Kernel S S} [IsMarkovKernel κ] (σ : Equiv.Perm S) :
+    κ.transitionMatrix = σ.permMatrix ℝ ↔ ∀ x, κ x {σ x} = 1 := by
+  refine ⟨fun h x ↦ ?_, fun h ↦ ?_⟩
+  · have hx := congrFun (congrFun h x) (σ x)
+    rw [transitionMatrix_apply] at hx
+    simpa [measureReal_def, ENNReal.toReal_eq_one_iff] using hx
+  · ext x y
+    rw [transitionMatrix_apply]
+    by_cases hy : σ x = y
+    · subst hy
+      simp [measureReal_def, h x]
+    · have h0 : κ x {y} = 0 := measure_mono_null (Set.singleton_subset_iff.2 (Ne.symm hy))
+        ((prob_compl_eq_zero_iff (measurableSet_singleton _)).2 (h x))
+      simp [measureReal_def, h0, hy]
 
 section Fintype
 
@@ -471,5 +495,21 @@ theorem transitionMatrix_sub_stationaryMatrix_pow [DecidableEq S] (κ : Kernel S
     rw [pow_succ, ih ht', pow_succ, sub_mul, mul_sub, mul_sub, hpow,
       hπ.stationaryMatrix_mul_transitionMatrix, Measure.stationaryMatrix_mul_self]
     abel
+
+
+/-- The `(x, y)` entry of `P ^ t - Π` is `κ ^ t (x, {y}) - π {y}`. -/
+theorem transitionMatrix_pow_sub_stationaryMatrix_apply [DecidableEq S] (κ : Kernel S S)
+    [IsFiniteKernel κ] (π : Measure S) (t : ℕ) (x y : S) :
+    (κ.transitionMatrix ^ t - π.stationaryMatrix) x y = ((κ ^ t) x).real {y} - π.real {y} := by
+  rw [Matrix.sub_apply, ← transitionMatrix_pow, transitionMatrix_apply,
+    Measure.stationaryMatrix_apply]
+
+/-- `(P ^ t - Π) f` at `x` is the difference of the means of `f` under `κ ^ t (x, ·)` and `π`. -/
+theorem transitionMatrix_pow_sub_stationaryMatrix_mulVec_apply [DecidableEq S] (κ : Kernel S S)
+    [IsFiniteKernel κ] (π : Measure S) [IsFiniteMeasure π] (t : ℕ) (f : S → ℝ) (x : S) :
+    ((κ.transitionMatrix ^ t - π.stationaryMatrix) *ᵥ f) x =
+      ∫ y, f y ∂(κ ^ t) x - ∫ y, f y ∂π := by
+  rw [Matrix.sub_mulVec, ← transitionMatrix_pow, transitionMatrix_mulVec,
+    Measure.stationaryMatrix_mulVec, Pi.sub_apply]
 
 end ProbabilityTheory.Kernel

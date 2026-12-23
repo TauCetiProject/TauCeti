@@ -48,17 +48,16 @@ theorem StronglyAdapted.martingale_of_locally_martingale_of_dominated [SigmaFini
     (hbound : ∀ t, ∃ b : Ω → ℝ, Integrable b P ∧
       ∀ᵐ ω ∂P, ∀ s ≤ t, ‖X s ω‖ ≤ b ω) : Martingale X F P := by
   classical
-  obtain ⟨τ, hτ, hmart⟩ := hlocal
-  let Z := fun n ↦ MeasureTheory.stoppedProcess
-    (fun s ↦ {ω | ⊥ < τ n ω}.indicator (X s)) (τ n)
+  obtain ⟨τ, hτ, hmart⟩ := locally_iff_stopIndicator.mp hlocal
+  let Z := fun n ↦ stopIndicator (τ n) X
   have hlim (t : ι) : ∀ᵐ ω ∂P, Tendsto (fun n ↦ Z n t ω) atTop (𝓝 (X t ω)) :=
-    hτ.ae_tendsto_stoppedProcess X t
+    hτ.ae_tendsto_stopIndicator X t
   have hZbound (t : ι) (b : Ω → ℝ)
       (hb : ∀ᵐ ω ∂P, ∀ s ≤ t, ‖X s ω‖ ≤ b ω) (n : ℕ) :
       ∀ᵐ ω ∂P, ‖Z n t ω‖ ≤ b ω := by
     filter_upwards [hb] with ω hω
     dsimp only [Z]
-    rw [stoppedProcess_indicator_comm]
+    rw [stopIndicator_eq_indicator]
     refine (norm_indicator_le_norm_self _ _).trans ?_
     by_cases ht : (t : WithTop ι) ≤ τ n ω
     · simpa [stoppedProcess_eq_of_le ht] using hω t le_rfl
@@ -69,7 +68,7 @@ theorem StronglyAdapted.martingale_of_locally_martingale_of_dominated [SigmaFini
     obtain ⟨b, hb, hdom⟩ := hbound t
     exact hb.mono' ((hX t).mono (F.le t)).aestronglyMeasurable
       (hdom.mono fun ω hω ↦ hω t le_rfl)
-  refine ⟨hX, fun s t hst ↦ ?_⟩
+  refine ⟨hX, fun {s t} hst ↦ ?_⟩
   obtain ⟨bs, hbs, hdoms⟩ := hbound s
   obtain ⟨bt, hbt, hdomt⟩ := hbound t
   have hcond := tendsto_condExp_unique (m := F s) (fun n ↦ Z n t) (fun n ↦ Z n s)

@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Linear
+public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Linear.Basic
 public import TauCeti.RepresentationTheory.BaseChange
 public import TauCeti.RepresentationTheory.Continuous.Intertwining
 public import TauCeti.RepresentationTheory.Dual
+
+import TauCeti.Topology.Algebra.Module.Determinant
 
 /-!
 # The orientation representation on local homology
@@ -96,8 +98,7 @@ theorem singularHomologyMap_complZeroPairAction_map_eq_sign_det_smul {C : Type*}
         ((complZeroPairAction ρ).map (X := SingleObj.star G) (Y := SingleObj.star G) g) R n =
       (SignType.sign (LinearMap.det (ρ g)) : ℤ) • 𝟙 _ := by
   have hdet : (ρ.toContinuousLinearEquiv g : E →L[ℝ] E).det = LinearMap.det (ρ g) := by
-    rw [ContinuousLinearMap.det, ContinuousLinearEquiv.toLinearMap_toContinuousLinearMap,
-      toContinuousLinearEquiv_toLinearMap]
+    rw [ContinuousLinearEquiv.det_coe, toContinuousLinearEquiv_toLinearMap]
   rw [complZeroPairAction_map, ContinuousLinearEquiv.complZeroPairIso_hom, ← hdet]
   exact singularHomologyMap_continuousLinearMap_compl_zero R _
     (ρ.toContinuousLinearEquiv g).mapsTo_compl_zero n
@@ -292,6 +293,19 @@ theorem dualOrientationLine_map (ρ : Representation ℝ G E) (g : G) :
     ((dualOrientationLine R ρ).map (X := SingleObj.star _) (Y := SingleObj.star _) g).hom =
       ((orientation ρ).baseChange R).dual g :=
   (rfl)
+
+variable (R) in
+/-- An element `g` acts on the dual orientation line by the sign of the determinant of `ρ g`. -/
+theorem dualOrientationLine_map_eq_sign_det_smul (ρ : Representation ℝ G E) (g : G) :
+    (dualOrientationLine R ρ).map (X := SingleObj.star _) (Y := SingleObj.star _) g =
+      (SignType.sign (LinearMap.det (ρ g)) : ℤ) • 𝟙 _ :=
+  ModuleCat.hom_ext <| by
+    rw [dualOrientationLine_map, dual_baseChange_orientation_eq_sign_det_smul, ModuleCat.hom_zsmul,
+      ModuleCat.hom_id]
+    -- The sides differ only in the module they act on: the value `(dualOrientationLine R ρ).obj _`
+    -- is `ModuleCat.of R (Dual R _)`, whose carrier and module structure are by definition those
+    -- of the dual line, so the two identities `LinearMap.id` and the two `ℤ`-actions agree.
+    rfl
 
 end Dual
 

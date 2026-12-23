@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.LinearHomComplex.Dimension
+public import TauCeti.Algebra.Homology.LinearHomComplex.Tensor.Evaluation
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Untwist
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Mate
+import TauCeti.Algebra.Homology.Monoidal.Preadditive
+import TauCeti.CategoryTheory.Monoidal.Preadditive
 
 /-!
 # The vector readouts of the plane kernels
@@ -77,8 +80,16 @@ homological degree `μ`, so the coefficient is `(-1)^μ`; for `G` the output gen
 
 * `TauCeti.Floer.linearHomComplexEvaluation_negativePlaneLineReadout_hom_f_apply_of_even`: the
   line readout is positive.
+* `TauCeti.Floer.whiskerLeft_negativePlaneLineReadout_hom_comp_linearHomComplexRightEvaluation`:
+  the line readout followed by the right evaluation of `λ` is the evaluation of `P` followed by the
+  right evaluation of `V`.
 * `TauCeti.Floer.negativePlaneReadout_hom_f_apply` and
   `TauCeti.Floer.positivePlaneReadout_hom_f_apply`: the vector readouts on pure tensors.
+* `TauCeti.Floer.negativePlaneOperator_whiskerRight_comp`: the negative-plane operator is natural
+  in the input.
+* `TauCeti.Floer.positivePlaneOperator_whiskerRight_comp`: the positive-plane operator of the
+  functional of an operator `o ⊗ λ ⟶ U` is `(-1)^n` times that operator after the coevaluation of
+  `λ`.
 * `TauCeti.Floer.linearDualXEquiv_negativePlaneOperator_f_apply` and
   `TauCeti.Floer.linearDualXEquiv_positivePlaneOperator_f_apply`: the operator coefficients
   `(-1)^p` of count functionals.
@@ -141,6 +152,32 @@ theorem eq_negativePlaneLineReadout_hom {g : L' ⊗ linearDual R V ⟶ linearDua
     g = (negativePlaneLineReadout P hV).hom :=
   @ExactPairing.rightHom_ext _ _ _ L (linearDual R L) _ (exactPairingLinearHomComplex L) _ _
     (hg.trans (negativePlaneLineReadout_hom_whiskerRight_comp_linearHomComplexEvaluation P hV).symm)
+
+/-- **The negative-plane line readout followed by the right evaluation of `λ`.** On
+`λ ⊗ (λ' ⊗ V∨)`, the line readout followed by the right evaluation `λ ⊗ λ∨ ⟶ R[0]` regroups into
+`(λ ⊗ λ') ⊗ V∨`, interchanges `λ` and `λ'`, evaluates `P` and then takes the right evaluation of
+`V`. -/
+theorem whiskerLeft_negativePlaneLineReadout_hom_comp_linearHomComplexRightEvaluation :
+    L ◁ (negativePlaneLineReadout P hV).hom ≫ linearHomComplexRightEvaluation R L =
+      (α_ L L' (linearDual R V)).inv ≫ ((β_ L L').hom ≫ P.evaluation) ▷ linearDual R V ≫
+        linearHomComplexRightEvaluation R V := by
+  let _ : ExactPairing V (linearDual R V) := exactPairingLinearHomComplex V
+  have hV' := exactPairing_coevaluation_comp_braiding_comp_evaluation.trans hV
+  -- The two forms of the evaluation of the untwisted pairing.
+  have h : (β_ L' (linearDual R V)).hom ▷ L ≫ (α_ (linearDual R V) L' L).hom ≫
+      linearDual R V ◁ P.evaluation ≫ linearHomComplexEvaluation R V =
+        (α_ L' (linearDual R V) L).hom ≫ L' ◁ (β_ (linearDual R V) L).hom ≫
+          (α_ L' L (linearDual R V)).inv ≫ P.evaluation ▷ linearDual R V ≫
+            (β_ V (linearDual R V)).hom ≫ linearHomComplexEvaluation R V :=
+    (P.untwist_evaluation (linearDual R V) hV').symm.trans
+      (P.untwist_evaluation_eq (linearDual R V) hV')
+  rw [linearHomComplexRightEvaluation_def, braiding_naturality_right_assoc,
+    negativePlaneLineReadout_hom_whiskerRight_comp_linearHomComplexEvaluation, h,
+    braiding_tensor_right_hom_assoc, linearHomComplexRightEvaluation_def]
+  -- The two crossings of `λ` with `V∨` cancel.
+  simp only [Iso.inv_hom_id_assoc, Iso.hom_inv_id_assoc, ← whiskerLeft_comp_assoc,
+    SymmetricCategory.symmetry, whiskerLeft_id, Category.id_comp, comp_whiskerRight,
+    Category.assoc]
 
 /-- **The negative-plane line readout on pure tensors.** For `e'` of degree `c` in `λ'`, `ψ` of
 degree `w` in `V∨` and `x` in `λ`, the form read off `e' ⊗ ψ` takes the value
@@ -260,6 +297,30 @@ noncomputable def negativePlaneOperator
   linearHomComplexTensorDualHomEquiv R (U ⊗ linearDual R L) O
     ((negativePlaneReadout P hV U O).inv ≫ F)
 
+/-- The operator of a count functional on `E_F` is the functional transported along the
+negative-plane readout, read as an operator. -/
+theorem negativePlaneOperator_def (F : U ⊗ ((L' ⊗ linearDual R O) ⊗ linearDual R V) ⟶ 𝟙_ _) :
+    negativePlaneOperator P hV F =
+      linearHomComplexTensorDualHomEquiv R (U ⊗ linearDual R L) O
+        ((negativePlaneReadout P hV U O).inv ≫ F) :=
+  (rfl)
+
+/-- **Naturality of the negative-plane operator in the input.** Precomposing a count functional
+on `U' ⊗ C⁻ ⊗ V∨` with a chain map `T : U ⟶ U'` on the first factor precomposes its operator with
+`T ▷ λ∨ : U ⊗ λ∨ ⟶ U' ⊗ λ∨`. -/
+theorem negativePlaneOperator_whiskerRight_comp {U' : CochainComplex (ModuleCat.{v} R) ℤ}
+    (T : U ⟶ U') (F : U' ⊗ ((L' ⊗ linearDual R O) ⊗ linearDual R V) ⟶ 𝟙_ _) :
+    negativePlaneOperator P hV (T ▷ _ ≫ F) = T ▷ linearDual R L ≫ negativePlaneOperator P hV F := by
+  rw [negativePlaneOperator_def, negativePlaneOperator_def,
+    ← linearHomComplexTensorDualHomEquiv_whiskerRight_comp]
+  congr 1
+  rw [← Category.assoc, ← Category.assoc]
+  congr 1
+  -- The readout acts on the factors after the input, so it commutes with `T`.
+  rw [Iso.inv_comp_eq, ← Category.assoc, Iso.eq_comp_inv, negativePlaneReadout_hom,
+    negativePlaneReadout_hom, ← whisker_exchange_assoc, Category.assoc,
+    associator_inv_naturality_left]
+
 /-- **The coefficient of the negative-plane operator.** For `u`, `e'` and `ψ` of degrees `a`,
 `c` and `w` in `U`, `λ'` and `V∨`, with `w` even, and a form `φ` of degree `-p` on `o`, where
 `p = a + c + w` is the degree of the input `u ⊗ ξ` and `ξ` the form read off `e' ⊗ ψ`, the
@@ -367,6 +428,63 @@ noncomputable def positivePlaneOperator
     (G : (O ⊗ L) ⊗ ((linearDual R U ⊗ V) ⊗ linearDual R V) ⟶ 𝟙_ _) : O ⟶ U ⊗ linearDual R L :=
   linearHomComplexTensorDualHomEquiv R O (U ⊗ linearDual R L)
     ((positivePlaneReadout U O n).inv ≫ G)
+
+/-- The operator of a count functional on `E_G` is the functional transported along the
+positive-plane readout, read as an operator. -/
+theorem positivePlaneOperator_def
+    (G : (O ⊗ L) ⊗ ((linearDual R U ⊗ V) ⊗ linearDual R V) ⟶ 𝟙_ _) :
+    positivePlaneOperator n G =
+      linearHomComplexTensorDualHomEquiv R O (U ⊗ linearDual R L)
+        ((positivePlaneReadout U O n).inv ≫ G) :=
+  (rfl)
+
+/-- **The positive-plane operator of the functional of an operator.** Let `T : o ⊗ λ ⟶ U`, and
+read the positive-plane kernel `(o ⊗ λ) ⊗ (U∨ ⊗ V) ⊗ V∨` by applying `T`, contracting `V ⊗ V∨` and
+taking the right evaluation of `U`. The operator `o ⟶ U ⊗ λ∨` of this functional is `(-1)^n` times
+the insertion of the coevaluation of `λ`, `o ≅ o ⊗ R[0] ⟶ o ⊗ (λ ⊗ λ∨) ≅ (o ⊗ λ) ⊗ λ∨`, followed by
+`T ▷ λ∨`. -/
+theorem positivePlaneOperator_whiskerRight_comp [IsIso (linearHomComplexDualTensor R L L)]
+    (T : O ⊗ L ⟶ U) :
+    positivePlaneOperator n (T ▷ ((linearDual R U ⊗ V) ⊗ linearDual R V) ≫
+        U ◁ ((α_ _ V _).hom ≫ linearDual R U ◁ linearHomComplexRightEvaluation R V ≫
+          (ρ_ _).hom) ≫ linearHomComplexRightEvaluation R U) =
+      n.negOnePow • ((ρ_ O).inv ≫ O ◁ linearHomComplexCoevaluation R L ≫
+        (α_ O L (linearDual R L)).inv ≫ T ▷ linearDual R L) := by
+  rw [positivePlaneOperator_def, ← Equiv.eq_symm_apply,
+    linearHomComplexTensorDualHomEquiv_symm_apply_eq_whiskerRight_comp, Iso.inv_comp_eq,
+    positivePlaneReadout_hom, ← whisker_exchange_assoc, Category.assoc]
+  -- Both sides begin by contracting `V ⊗ V∨`.
+  congr 1
+  rw [Category.assoc, whisker_exchange_assoc (W := O) (Z := linearDual R (U ⊗ linearDual R L))
+    (g := ((CochainComplex.positiveBidualIso L n).hom ▷ linearDual R U ≫
+      linearHomComplexDualDistrib R U (linearDual R L))), CochainComplex.positiveBidualIso_hom]
+  -- The two signs `(-1)^n` cancel.
+  simp only [Units.smul_def, zsmul_whiskerRight, Preadditive.zsmul_comp, whiskerLeft_zsmul,
+    Preadditive.comp_zsmul, smul_smul]
+  rw [← Units.val_mul, Int.units_mul_self, Units.val_one, one_smul,
+    whiskerLeft_bidualHom_linearHomComplexDualDistrib_comp_linearHomComplexRightEvaluation]
+  have hz : linearHomComplexCoevaluation R L ▷ L ⊗≫ L ◁ linearHomComplexEvaluation R L =
+      ⊗𝟙.hom :=
+    @ExactPairing.evaluation_coevaluation'' _ _ _ L _ (exactPairingLinearHomComplex L)
+  -- Move `T` past the contraction of `λ∨ ⊗ λ`; the zigzag identity of `λ` remains.
+  symm
+  calc
+    _ = 𝟙 _ ⊗≫ (O ◁ linearHomComplexCoevaluation R L) ▷ L ▷ linearDual R U ⊗≫
+          (T ▷ ((linearHomComplex R L (𝟙_ _) ⊗ L) ⊗ linearDual R U) ≫
+            U ◁ (linearHomComplexEvaluation R L ▷ linearDual R U)) ⊗≫
+              linearHomComplexRightEvaluation R U := by
+      monoidal
+    _ = 𝟙 _ ⊗≫ (O ◁ linearHomComplexCoevaluation R L) ▷ L ▷ linearDual R U ⊗≫
+          ((O ⊗ L) ◁ (linearHomComplexEvaluation R L ▷ linearDual R U) ≫
+            T ▷ (𝟙_ _ ⊗ linearDual R U)) ⊗≫ linearHomComplexRightEvaluation R U := by
+      rw [← whisker_exchange T (linearHomComplexEvaluation R L ▷ linearDual R U)]
+    _ = 𝟙 _ ⊗≫ (O ◁ (linearHomComplexCoevaluation R L ▷ L ⊗≫
+          L ◁ linearHomComplexEvaluation R L)) ▷ linearDual R U ⊗≫ T ▷ linearDual R U ⊗≫
+            linearHomComplexRightEvaluation R U := by
+      monoidal
+    _ = _ := by
+      rw [hz]
+      monoidal
 
 /-- **The coefficient of the positive-plane operator.** For `x`, `e` and `f` of degrees `p`,
 `l` and `k` in `o`, `λ` and `U∨`, with `l + k = -p`, and `y` of even degree in `V` with `ψ(y) = 1`,

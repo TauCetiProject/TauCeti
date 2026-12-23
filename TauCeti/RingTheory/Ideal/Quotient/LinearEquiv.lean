@@ -7,17 +7,17 @@ module
 
 public import Mathlib.RingTheory.Ideal.Quotient.Defs
 public import Mathlib.RingTheory.Ideal.Lattice
-import Mathlib.RingTheory.Ideal.Colon
-import Mathlib.RingTheory.Ideal.Maps
 import Mathlib.LinearAlgebra.Quotient.Basic
+import TauCeti.Algebra.Module.Equiv.SpanSingleton
+import TauCeti.RingTheory.Ideal.Quotient.Defs
 
 /-!
 # Quotients of a ring that are linearly isomorphic to the ring
 
-For an ideal `I` of a commutative ring `R`, the quotient `R ⧸ I` is isomorphic to `R` as an
-`R`-module exactly when `I = ⊥`: linearly isomorphic modules have the same annihilator, and the
-annihilator of `R ⧸ I` is `I` while that of `R` is `⊥`. For instance `R ⧸ 2R` is not isomorphic to
-`R` unless `2 = 0` in `R`.
+For a left ideal `I` of a Dedekind-finite ring `R`, the quotient `R ⧸ I` is isomorphic to `R` as
+a left `R`-module exactly when `I = ⊥`: any linear isomorphism `R ⧸ I ≃ₗ[R] R` sends the class of
+`1` to a left-invertible element, hence a unit by Dedekind-finiteness, which forces every element of
+`I` to be `0`. For instance `R ⧸ 2R` is not isomorphic to `R` unless `2 = 0` in `R`.
 
 ## Main statements
 
@@ -28,15 +28,19 @@ public section
 
 namespace Ideal
 
-variable {R : Type*} [CommRing R] {I : Ideal R}
+variable {R : Type*} [Ring R] [IsDedekindFiniteMonoid R] {I : Ideal R}
 
-/-- **A quotient of a ring is isomorphic to the ring as a module only for the zero ideal.** For an
-ideal `I` of a commutative ring `R`, `R ⧸ I ≃ₗ[R] R` exactly when `I = ⊥`: the two modules would
-have the same annihilator, which is `I` for `R ⧸ I` and `⊥` for `R`. -/
-theorem nonempty_quotient_linearEquiv_self_iff : Nonempty ((R ⧸ I) ≃ₗ[R] R) ↔ I = ⊥ :=
-  ⟨fun ⟨e⟩ ↦ by
-    rw [← I.annihilator_quotient, e.annihilator_eq, Module.annihilator_eq_bot]
-    infer_instance,
-  fun hI ↦ ⟨Submodule.quotEquivOfEqBot I hI⟩⟩
+/-- For a left ideal `I` of a Dedekind-finite ring `R`, the quotient `R ⧸ I` is isomorphic
+to `R` as a left `R`-module exactly when `I = ⊥`. -/
+theorem nonempty_quotient_linearEquiv_self_iff : Nonempty ((R ⧸ I) ≃ₗ[R] R) ↔ I = ⊥ := by
+  refine ⟨fun ⟨e⟩ ↦ ?_, fun hI ↦ ⟨Submodule.quotEquivOfEqBot I hI⟩⟩
+  have hu : IsUnit (e (Submodule.Quotient.mk 1)) :=
+    e.span_singleton_eq_top_iff_isUnit.mp (Submodule.Quotient.span_singleton_mk_one_eq_top I)
+  rw [eq_bot_iff]
+  intro x hx
+  have hxa : x * e (Submodule.Quotient.mk 1) = 0 := by
+    rw [← smul_eq_mul, ← TauCeti.map_quotient_mk_eq_smul_map_mk_one,
+       (Submodule.Quotient.mk_eq_zero I).mpr hx, map_zero]
+  exact (Submodule.mem_bot R).mpr (hu.mul_left_eq_zero.mp hxa)
 
 end Ideal

@@ -5,11 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.NumberTheory.NumberField.CMField
 public import Mathlib.RingTheory.Ideal.Norm.AbsNorm
 public import Mathlib.RingTheory.Ideal.Over
-public import TauCeti.NumberTheory.NumberField.CMField.Basic
 public import TauCeti.NumberTheory.NumberField.FinitePlace.Transport
 public import TauCeti.RingTheory.DedekindDomain.HeightOneSpectrumAction
+public import TauCeti.RingTheory.DedekindDomain.PrimesAbove
 import Mathlib.RingTheory.DedekindDomain.Factorization
 import TauCeti.NumberTheory.NumberField.CMField.Inertia
 import TauCeti.NumberTheory.NumberField.Ideal.DegreeOne
@@ -30,6 +31,8 @@ places `w` with `conj w ≠ w` lie above the places of the maximal real subfield
 
 * `IsDedekindDomain.HeightOneSpectrum.conjPlace`: the conjugate of a finite place.
 * `IsDedekindDomain.HeightOneSpectrum.valuation_conjPlace`: `|conj x|_{conj w} = |x|_w`.
+* `IsDedekindDomain.HeightOneSpectrum.valuation_conjPlace_eq_of_isOfFinOrder`: if `conj γ / γ` is
+  a root of unity, `γ` has the same valuation at `w` and at `conj w`.
 * `IsDedekindDomain.HeightOneSpectrum.conjPlace_eq_smul`: `conj w` is `complexConj E • w`; so a
   set of places disjoint from its conjugate set contains no conjugate of its places
   (`IsDedekindDomain.HeightOneSpectrum.conjPlace_notMem_of_disjoint`).
@@ -55,11 +58,22 @@ places `w` with `conj w ≠ w` lie above the places of the maximal real subfield
 * `IsDedekindDomain.HeightOneSpectrum.preimage_conjPlace_pair`,
   `IsDedekindDomain.HeightOneSpectrum.preimage_conjPlace_compl_pair`: `{w, w.conjPlace}` and its
   complement are stable under `conjPlace`.
+* `IsDedekindDomain.HeightOneSpectrum.natCast_mem_asIdeal_conjPlace_iff`: a place and its
+  conjugate lie over the same rational prime; so the places containing a natural number
+  (`IsDedekindDomain.HeightOneSpectrum.preimage_conjPlace_setOf_natCast_mem`) and the union
+  `S ∪ conj S` of a set of places with its conjugates
+  (`IsDedekindDomain.HeightOneSpectrum.preimage_conjPlace_union_image`) are stable under
+  `conjPlace`.
 * `Set.Finite.union_preimage_conjPlace`: if `S` is finite, then `S ∪ conjPlace ⁻¹' S` is finite.
 * `IsDedekindDomain.HeightOneSpectrum.asIdeal_conjPlace`: the prime ideal of `conj w` is
   `complexConj E • w.asIdeal`.
+* `IsDedekindDomain.HeightOneSpectrum.mem_asIdeal_conjPlace_iff`,
+  `IsDedekindDomain.HeightOneSpectrum.mem_asIdeal_conjPlace_pow_iff`: an integer lies in the ideal
+  of `conj w`, or in a power of it, exactly when its conjugate lies in that of `w`.
 * `IsDedekindDomain.HeightOneSpectrum.absNorm_asIdeal_conjPlace`: a finite place and its conjugate
   have the same absolute norm.
+* `IsDedekindDomain.HeightOneSpectrum.natCard_quotient_asIdeal_conjPlace`: a finite place and its
+  conjugate have residue fields of the same cardinality.
 * `IsDedekindDomain.HeightOneSpectrum.eq_or_eq_conjPlace_of_liesOver_under_maximalRealSubfield`:
   for any CM field `K`, every prime of `𝓞 K` above `u ∩ 𝓞 K⁺` is `u` or `conj u`.
 * `IsDedekindDomain.HeightOneSpectrum.under_conjPlace`,
@@ -68,7 +82,9 @@ places `w` with `conj w ≠ w` lie above the places of the maximal real subfield
 * `IsDedekindDomain.HeightOneSpectrum.eq_or_eq_conjPlace_of_finrank_eq_two`: when `[K : ℚ] = 2`,
   every prime of `𝓞 K` above `u ∩ ℤ` is `u` or `conj u`.
 * `IsDedekindDomain.HeightOneSpectrum.liesOver_conjPlace_of_liesOver`: complex conjugation of
-  finite places commutes with `LiesOver` in extensions `K ⊆ E` of CM fields.
+  finite places commutes with `LiesOver` in extensions `K ⊆ E` of CM fields, with `under`
+  (`IsDedekindDomain.HeightOneSpectrum.under_conjPlace_eq_conjPlace_under`) and with `primesAbove`
+  (`IsDedekindDomain.HeightOneSpectrum.preimage_conjPlace_primesAbove`).
 * `IsDedekindDomain.HeightOneSpectrum.conjPlace_ne_of_liesOver`: a finite place of `E` lying over
   a split finite place of a CM subfield `K` is split.
 * `IsDedekindDomain.HeightOneSpectrum.setOf_liesOver_pair_eq_pair`: when `u` is the unique finite
@@ -90,9 +106,18 @@ Apache 2.0, Copyright 2026 Anthropic, PBC).
 of `lsernau/grh-lean` (https://github.com/lsernau/grh-lean, commit
 `647eeedb4f0aad9f7b0068b7d46818b5e505f4fe`, Apache 2.0, Copyright 2026 Anthropic, PBC).
 
-`IsDedekindDomain.HeightOneSpectrum.setOf_liesOver_pair_eq_pair` is adapted from
-`New.isLocalRetraction_ofSplitPlace` in `src/Lib/GaloisRep/BaseChange/CommutingHeckeFamilies.lean`
-of `lsernau/grh-lean` (https://github.com/lsernau/grh-lean, commit
+`IsDedekindDomain.HeightOneSpectrum.mem_asIdeal_conjPlace_pow_iff` is adapted from a step of
+`New.GaloisRep.exists_real_twist` in `src/Lib/GaloisRep/Main/QuadraticStep.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+descended from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC).
+
+`IsDedekindDomain.HeightOneSpectrum.under_conjPlace_eq_conjPlace_under` (from `New.below_star` in
+`grh/src/Lib/Adelic/Adeles/Basic.lean`) and, from
+`src/Lib/GaloisRep/BaseChange/CommutingHeckeFamilies.lean`,
+`IsDedekindDomain.HeightOneSpectrum.preimage_conjPlace_primesAbove` (`New.star_mem_placesAbove`) and
+`IsDedekindDomain.HeightOneSpectrum.setOf_liesOver_pair_eq_pair`
+(`New.isLocalRetraction_ofSplitPlace`) are adapted from `lsernau/grh-lean`
+(https://github.com/lsernau/grh-lean, commit
 `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
@@ -116,6 +141,12 @@ theorem coe_equivOfRingEquiv_complexConj :
     ⇑(equivOfRingEquiv (RingOfIntegers.mapRingEquiv (complexConj E).toRingEquiv)) =
       (conjPlace : HeightOneSpectrum (𝓞 E) → HeightOneSpectrum (𝓞 E)) :=
   (rfl)
+
+/-- A place and its conjugate lie over the same rational prime: a natural number lies in the ideal
+of `conj w` exactly when it lies in that of `w`. -/
+theorem natCast_mem_asIdeal_conjPlace_iff (w : HeightOneSpectrum (𝓞 E)) (n : ℕ) :
+    (n : 𝓞 E) ∈ w.conjPlace.asIdeal ↔ (n : 𝓞 E) ∈ w.asIdeal :=
+  natCast_mem_asIdeal_equivOfRingEquiv_iff _ w n
 
 /-- The conjugate place carries the valuation of `w` along conjugation:
 `|conj x|_{conj w} = |x|_w`. -/
@@ -170,6 +201,21 @@ theorem preimage_conjPlace_compl_pair (w : HeightOneSpectrum (𝓞 E)) :
       ({w, w.conjPlace} : Set (HeightOneSpectrum (𝓞 E)))ᶜ := by
   rw [Set.preimage_compl, preimage_conjPlace_pair]
 
+/-- The union `S ∪ conj S` of a set of finite places with its conjugates is stable under
+`conjPlace`. -/
+theorem preimage_conjPlace_union_image (S : Set (HeightOneSpectrum (𝓞 E))) :
+    conjPlace ⁻¹' (S ∪ conjPlace '' S) = S ∪ conjPlace '' S := by
+  have hinv : Function.Involutive (conjPlace : HeightOneSpectrum (𝓞 E) → _) := conjPlace_conjPlace
+  rw [Set.preimage_union, hinv.injective.preimage_image, hinv.image_eq_preimage_symm,
+    Set.union_comm]
+
+/-- The finite places containing a natural number `n`, such as the places above a rational prime,
+are stable under `conjPlace`. -/
+theorem preimage_conjPlace_setOf_natCast_mem (n : ℕ) :
+    conjPlace ⁻¹' {w : HeightOneSpectrum (𝓞 E) | (n : 𝓞 E) ∈ w.asIdeal} =
+      {w | (n : 𝓞 E) ∈ w.asIdeal} :=
+  Set.ext fun w ↦ natCast_mem_asIdeal_conjPlace_iff w n
+
 /-- If `S` is a finite set of finite places of a CM field, then `S ∪ conjPlace ⁻¹' S` is finite. -/
 theorem _root_.Set.Finite.union_preimage_conjPlace {S : Set (HeightOneSpectrum (𝓞 E))}
     (hS : S.Finite) : (S ∪ conjPlace ⁻¹' S).Finite :=
@@ -200,6 +246,11 @@ theorem absNorm_asIdeal_conjPlace (w : HeightOneSpectrum (𝓞 E)) :
     Ideal.absNorm w.conjPlace.asIdeal = Ideal.absNorm w.asIdeal := by
   rw [asIdeal_conjPlace, Ideal.absNorm_smul]
 
+/-- The residue fields at a finite place and at its conjugate have the same cardinality. -/
+theorem natCard_quotient_asIdeal_conjPlace (w : HeightOneSpectrum (𝓞 E)) :
+    Nat.card (𝓞 E ⧸ w.conjPlace.asIdeal) = Nat.card (𝓞 E ⧸ w.asIdeal) := by
+  rw [← Ideal.absNorm_eq_natCard, ← Ideal.absNorm_eq_natCard, absNorm_asIdeal_conjPlace]
+
 /-- `|conj x|_w = |x|_{conj w}`: the valuation at `w` of a conjugate is the valuation at the
 conjugate place. -/
 theorem valuation_complexConj (w : HeightOneSpectrum (𝓞 E)) (x : E) :
@@ -207,14 +258,18 @@ theorem valuation_complexConj (w : HeightOneSpectrum (𝓞 E)) (x : E) :
   rw [AlgEquiv.coe_toRingEquiv, ← valuation_conjPlace w (complexConj E x),
     complexConj_apply_apply]
 
+/-- An integer lies in a power of the ideal of the conjugate place exactly when its conjugate lies
+in that power of the ideal of the place. -/
+theorem mem_asIdeal_conjPlace_pow_iff (w : HeightOneSpectrum (𝓞 E)) (k : ℕ) (z : 𝓞 E) :
+    z ∈ w.conjPlace.asIdeal ^ k ↔ ringOfIntegersComplexConj E z ∈ w.asIdeal ^ k := by
+  rw [← intValuation_le_pow_iff_mem, ← intValuation_le_pow_iff_mem,
+    ← intValuation_conjPlace w.conjPlace z, conjPlace_conjPlace]
+
 /-- An integer belongs to the conjugate prime ideal exactly when its conjugate belongs to
 the original prime ideal. -/
 theorem mem_asIdeal_conjPlace_iff (w : HeightOneSpectrum (𝓞 E)) (z : 𝓞 E) :
     z ∈ w.conjPlace.asIdeal ↔ ringOfIntegersComplexConj E z ∈ w.asIdeal := by
-  rw [← w.conjPlace.valuation_lt_one_iff_mem (K := E),
-    ← w.valuation_lt_one_iff_mem (K := E)]
-  simp only [← RingOfIntegers.coe_eq_algebraMap, coe_ringOfIntegersComplexConj]
-  rw [← w.valuation_complexConj (z : E), AlgEquiv.coe_toRingEquiv]
+  simpa only [pow_one] using mem_asIdeal_conjPlace_pow_iff w 1 z
 
 /-- At a place with `conj w = w`, complex conjugation preserves the `w`-adic valuation. -/
 theorem valuation_complexConj_of_conjPlace_eq {w : HeightOneSpectrum (𝓞 E)}
@@ -324,6 +379,21 @@ theorem eq_or_eq_conjPlace_of_finrank_eq_two
     exact Ideal.comap_injective_of_surjective _ hsurj hunder
   exact eq_or_eq_conjPlace_of_liesOver_under_maximalRealSubfield u
 
+/-- If `conj γ / γ` is a root of unity, then `γ` has the same valuation at a finite place `w` and
+at its conjugate. -/
+theorem valuation_conjPlace_eq_of_isOfFinOrder {γ : E}
+    (h : IsOfFinOrder (complexConj E γ / γ)) (w : HeightOneSpectrum (𝓞 E)) :
+    w.conjPlace.valuation E γ = w.valuation E γ := by
+  obtain ⟨n, hn, hδn⟩ := isOfFinOrder_iff_pow_eq_one.mp h
+  have hγ : γ ≠ 0 := by
+    rintro rfl
+    simp [zero_pow hn.ne'] at hδn
+  have h' := congrArg (w.valuation E) hδn
+  rw [map_pow, map_one, pow_eq_one_iff_left hn.ne', map_div₀,
+    div_eq_one_iff_eq ((Valuation.ne_zero_iff _).mpr hγ)] at h'
+  rw [← h']
+  simpa [w.conjPlace_conjPlace] using (w.conjPlace.valuation_conjPlace γ).symm
+
 section Extension
 
 variable {K : Type*} [Field K] [NumberField K] [IsCMField K] [Algebra K E]
@@ -335,6 +405,19 @@ instance liesOver_conjPlace_of_liesOver {v : HeightOneSpectrum (𝓞 E)}
     v.conjPlace.asIdeal.LiesOver u.conjPlace.asIdeal := by
   rw [Ideal.liesOver_iff, asIdeal_conjPlace v, asIdeal_conjPlace u, under_complexConj_smul,
     ← Ideal.over_def v.asIdeal u.asIdeal]
+
+/-- For CM fields `K ⊆ E`, the place of `K` below the conjugate of a finite place `v` of `E` is the
+conjugate of the place below `v`. -/
+theorem under_conjPlace_eq_conjPlace_under (v : HeightOneSpectrum (𝓞 E)) :
+    v.conjPlace.under (𝓞 K) = (v.under (𝓞 K)).conjPlace :=
+  HeightOneSpectrum.ext
+    (Ideal.over_def v.conjPlace.asIdeal (v.under (𝓞 K)).conjPlace.asIdeal).symm
+
+/-- The conjugates of the places above `S` are the places above the conjugates of `S`. -/
+@[simp]
+theorem preimage_conjPlace_primesAbove (S : Set (HeightOneSpectrum (𝓞 K))) :
+    conjPlace ⁻¹' primesAbove (𝓞 K) (𝓞 E) S = primesAbove (𝓞 K) (𝓞 E) (conjPlace ⁻¹' S) :=
+  Set.ext fun _ ↦ by simp [under_conjPlace_eq_conjPlace_under]
 
 /-- **Splitting lifts from a CM subfield.** For CM fields `K ⊆ E`, any finite place `v` of `E`
 lying over a split finite place `u` of `K` (`conj u ≠ u`) is itself split (`conj v ≠ v`). -/

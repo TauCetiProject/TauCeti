@@ -28,216 +28,163 @@ coherence for these structures is developed in `Pullback/Composition.lean`.
 public section
 
 open CategoryTheory MonoidalCategory Opposite TopologicalSpace
+open TopCat.Presheaf (stalk germ exists_germ_eq exists_le_germ_eq germ_res_apply)
+open TauCeti.SheafOfModules (ringCatSheaf stalkAlgebra pullbackUnitApp pullbackStalkEquiv
+  pullbackStalkEquiv_tmul_germ tensorStalkEquivMonoidal
+  tensorStalkEquivMonoidal_symm_tmul_germ)
 open scoped TensorProduct
 
 universe u
 
-namespace TauCeti.SheafOfModules
-
 noncomputable section
+
+namespace SheafOfModules
 
 variable {X Y : TopCat.{u}} {𝒪X : Sheaf (Opens.grothendieckTopology X) CommRingCat.{u}}
   {𝒪Y : Sheaf (Opens.grothendieckTopology Y) CommRingCat.{u}} {f : Y ⟶ X}
   (φ : ringCatSheaf 𝒪X ⟶
     ((Opens.map f).sheafPushforwardContinuous RingCat.{u} _ _).obj (ringCatSheaf 𝒪Y))
-  [(_root_.SheafOfModules.pushforward.{u} φ).IsRightAdjoint]
-  (M N : _root_.SheafOfModules.{u} (ringCatSheaf 𝒪X))
 
-private def pullbackTensorStalkSource (y : Y) :
-    letI := stalkAlgebra φ y
-    ↑(TopCat.Presheaf.stalk 𝒪Y.obj y) ⊗[↑(TopCat.Presheaf.stalk 𝒪X.obj (f y))]
-      (↑(TopCat.Presheaf.stalk M.val.presheaf (f y)) ⊗[↑(TopCat.Presheaf.stalk 𝒪X.obj (f y))]
-        ↑(TopCat.Presheaf.stalk N.val.presheaf (f y)))
-      ≃ₗ[↑(TopCat.Presheaf.stalk 𝒪Y.obj y)]
-        ↑(TopCat.Presheaf.stalk ((_root_.SheafOfModules.pullback φ).obj (M ⊗ N)).val.presheaf y) :=
-  letI := stalkAlgebra φ y
-  (tensorStalkEquivMonoidal 𝒪X M N (f y)).symm.baseChange _ _ ≪≫ₗ
-    pullbackStalkEquiv φ (M ⊗ N) y
+section TensorComparison
 
-private def pullbackTensorStalkTarget (y : Y) :
-    letI := stalkAlgebra φ y
-    ↑(TopCat.Presheaf.stalk 𝒪Y.obj y) ⊗[↑(TopCat.Presheaf.stalk 𝒪X.obj (f y))]
-      (↑(TopCat.Presheaf.stalk M.val.presheaf (f y)) ⊗[↑(TopCat.Presheaf.stalk 𝒪X.obj (f y))]
-        ↑(TopCat.Presheaf.stalk N.val.presheaf (f y)))
-      ≃ₗ[↑(TopCat.Presheaf.stalk 𝒪Y.obj y)]
-        ↑(TopCat.Presheaf.stalk
-          (((_root_.SheafOfModules.pullback φ).obj M) ⊗
-            ((_root_.SheafOfModules.pullback φ).obj N)).val.presheaf y) :=
-  letI := stalkAlgebra φ y
-  TensorProduct.AlgebraTensorModule.distribBaseChange _ _ _ _ ≪≫ₗ
-    TensorProduct.congr (pullbackStalkEquiv φ M y) (pullbackStalkEquiv φ N y) ≪≫ₗ
-      (tensorStalkEquivMonoidal 𝒪Y ((_root_.SheafOfModules.pullback φ).obj M)
-        ((_root_.SheafOfModules.pullback φ).obj N) y).symm
+variable (M N : SheafOfModules.{u} (ringCatSheaf 𝒪X))
 
-private def pullbackTensorStalkEquiv (y : Y) :
-    ↑(TopCat.Presheaf.stalk ((_root_.SheafOfModules.pullback φ).obj (M ⊗ N)).val.presheaf y)
-      ≃ₗ[↑(TopCat.Presheaf.stalk 𝒪Y.obj y)]
-        ↑(TopCat.Presheaf.stalk
-          (((_root_.SheafOfModules.pullback φ).obj M) ⊗
-            ((_root_.SheafOfModules.pullback φ).obj N)).val.presheaf y) :=
-  (pullbackTensorStalkSource φ M N y).symm ≪≫ₗ pullbackTensorStalkTarget φ M N y
-
-private lemma pullback_δ_stalk_germ (y : Y) (a : ↑(TopCat.Presheaf.stalk 𝒪Y.obj y))
-    (U : Opens X) (hy : f y ∈ U) (m : M.val.obj (op U)) (n : N.val.obj (op U)) :
-    dsimp% only [PresheafOfModules.presheaf_obj_coe, Functor.id_obj, Functor.comp_obj]
-    (tensorStalkEquivMonoidal 𝒪Y ((_root_.SheafOfModules.pullback φ).obj M)
-      ((_root_.SheafOfModules.pullback φ).obj N) y
-      (PresheafOfModules.stalkMapCommRing (S := 𝒪Y.obj) y
-        (Functor.OplaxMonoidal.δ (_root_.SheafOfModules.pullback φ) M N).val
-        (a • TopCat.Presheaf.germ ((_root_.SheafOfModules.pullback φ).obj (M ⊗ N)).val.presheaf
-          ((Opens.map f).obj U) y hy (pullbackUnitApp φ (M ⊗ N) U
-            ((Functor.LaxMonoidal.μ (_root_.SheafOfModules.forget (ringCatSheaf 𝒪X)) M N).app
-              (op U) (m ⊗ₜ[𝒪X.obj.obj (op U)] n))))) =
-      a • (TopCat.Presheaf.germ ((_root_.SheafOfModules.pullback φ).obj M).val.presheaf
-        ((Opens.map f).obj U) y hy (pullbackUnitApp φ M U m) ⊗ₜ
-        TopCat.Presheaf.germ ((_root_.SheafOfModules.pullback φ).obj N).val.presheaf
-          ((Opens.map f).obj U) y hy (pullbackUnitApp φ N U n))) := by
-  let β := tensorStalkEquivMonoidal 𝒪Y ((_root_.SheafOfModules.pullback φ).obj M)
-    ((_root_.SheafOfModules.pullback φ).obj N) y
-  let d := PresheafOfModules.stalkMapCommRing (S := 𝒪Y.obj) y
-    (Functor.OplaxMonoidal.δ (_root_.SheafOfModules.pullback φ) M N).val
-  refine (congrArg β (d.map_smul a _)).trans ((β.map_smul a _).trans ?_)
-  have hd := PresheafOfModules.stalkMapCommRing_germ (S := 𝒪Y.obj) y
-    (Functor.OplaxMonoidal.δ (_root_.SheafOfModules.pullback φ) M N).val
-    ((Opens.map f).obj U) hy
-    (pullbackUnitApp φ (M ⊗ N) U
-      ((Functor.LaxMonoidal.μ (_root_.SheafOfModules.forget (ringCatSheaf 𝒪X)) M N).app
-        (op U) (m ⊗ₜ[𝒪X.obj.obj (op U)] n)))
-  refine (congrArg (fun t ↦ a • β t) hd).trans ?_
-  -- Germs use `.val.presheaf.obj`, while the section equation uses `.val.obj`;
-  -- `erw` unfolds `PresheafOfModules.presheaf` and the `pullbackUnitApp` abbreviation.
-  erw [_root_.SheafOfModules.pullback_δ_app_unit_tmul φ M N (op U) m n]
-  exact congrArg (a • ·) (tensorStalkEquivMonoidal_germ 𝒪Y
-    ((_root_.SheafOfModules.pullback φ).obj M)
-    ((_root_.SheafOfModules.pullback φ).obj N) y ((Opens.map f).obj U) hy
-    (pullbackUnitApp φ M U m) (pullbackUnitApp φ N U n))
-
-private lemma pullbackTensorStalk_germ (y : Y) (a : ↑(TopCat.Presheaf.stalk 𝒪Y.obj y))
-    (U : Opens X) (hy : f y ∈ U) (m : M.val.obj (op U)) (n : N.val.obj (op U)) :
-    letI := stalkAlgebra φ y
+/-- On two germs represented over the same open, the stalk map of the tensor comparison
+sends the pullback of their tensor to the tensor of their pullbacks. -/
+private lemma pullback_δ_stalk_one_tmul_germ (y : Y) (U : Opens X) (hy : f y ∈ U)
+    (m : M.val.obj (op U)) (n : N.val.obj (op U)) :
+    dsimp% only [PresheafOfModules.presheaf_obj_coe]
+    (letI := stalkAlgebra φ y
+    let x := germ M.val.presheaf U (f y) hy m
+    let z := germ N.val.presheaf U (f y) hy n
     PresheafOfModules.stalkMapCommRing (S := 𝒪Y.obj) y
-      (Functor.OplaxMonoidal.δ (_root_.SheafOfModules.pullback φ) M N).val
-      (pullbackTensorStalkSource φ M N y (a ⊗ₜ
-        (TopCat.Presheaf.germ M.val.presheaf U (f y) hy m ⊗ₜ
-          TopCat.Presheaf.germ N.val.presheaf U (f y) hy n))) =
-      pullbackTensorStalkTarget φ M N y (a ⊗ₜ
-        (TopCat.Presheaf.germ M.val.presheaf U (f y) hy m ⊗ₜ
-          TopCat.Presheaf.germ N.val.presheaf U (f y) hy n)) := by
+      (Functor.OplaxMonoidal.δ (pullback φ) M N).val
+      (pullbackStalkEquiv φ (M ⊗ N) y
+        (1 ⊗ₜ (tensorStalkEquivMonoidal 𝒪X M N (f y)).symm (x ⊗ₜ z))) =
+      (tensorStalkEquivMonoidal 𝒪Y ((pullback φ).obj M) ((pullback φ).obj N) y).symm
+        (pullbackStalkEquiv φ M y (1 ⊗ₜ x) ⊗ₜ pullbackStalkEquiv φ N y (1 ⊗ₜ z))) := by
   let := stalkAlgebra φ y
-  let α := tensorStalkEquivMonoidal 𝒪X M N (f y)
-  let β := tensorStalkEquivMonoidal 𝒪Y ((_root_.SheafOfModules.pullback φ).obj M)
-    ((_root_.SheafOfModules.pullback φ).obj N) y
-  let p := pullbackStalkEquiv φ (M ⊗ N) y
-  let d := PresheafOfModules.stalkMapCommRing (S := 𝒪Y.obj) y
-    (Functor.OplaxMonoidal.δ (_root_.SheafOfModules.pullback φ) M N).val
-  let b := TensorProduct.AlgebraTensorModule.distribBaseChange
-    (↑(TopCat.Presheaf.stalk 𝒪X.obj (f y))) (↑(TopCat.Presheaf.stalk 𝒪Y.obj y))
-    (↑(TopCat.Presheaf.stalk M.val.presheaf (f y)))
-    (↑(TopCat.Presheaf.stalk N.val.presheaf (f y)))
-  let c := TensorProduct.congr (pullbackStalkEquiv φ M y) (pullbackStalkEquiv φ N y)
-  -- Expand only the comparison equivalences on this pure tensor to apply their germ formulas.
-  change d (p (a ⊗ₜ α.symm
-    (TopCat.Presheaf.germ M.val.presheaf U (f y) hy m ⊗ₜ
-      TopCat.Presheaf.germ N.val.presheaf U (f y) hy n))) =
-    β.symm (c (b (a ⊗ₜ (TopCat.Presheaf.germ M.val.presheaf U (f y) hy m ⊗ₜ
-      TopCat.Presheaf.germ N.val.presheaf U (f y) hy n))))
-  have hα : α.symm
-      (TopCat.Presheaf.germ M.val.presheaf U (f y) hy m ⊗ₜ
-        TopCat.Presheaf.germ N.val.presheaf U (f y) hy n) =
-      TopCat.Presheaf.germ (M ⊗ N).val.presheaf U (f y) hy
-        ((Functor.LaxMonoidal.μ (_root_.SheafOfModules.forget (ringCatSheaf 𝒪X)) M N).app
-          (op U) (m ⊗ₜ[𝒪X.obj.obj (op U)] n)) :=
-    tensorStalkEquivMonoidal_symm_tmul_germ 𝒪X M N (f y) U hy m n
-  rw [hα]
-  refine (congrArg d (pullbackStalkEquiv_tmul_germ φ (M ⊗ N) y a U hy
-    ((Functor.LaxMonoidal.μ (_root_.SheafOfModules.forget (ringCatSheaf 𝒪X)) M N).app
-      (op U) (m ⊗ₜ[𝒪X.obj.obj (op U)] n)))).trans ?_
-  apply β.injective
-  refine Eq.trans ?_ (β.apply_symm_apply _).symm
-  refine (pullback_δ_stalk_germ φ M N y a U hy m n).trans ?_
-  dsimp only [b, c]
-  rw [TensorProduct.AlgebraTensorModule.distribBaseChange_tmul]
-  -- The tensor factors use `.val.presheaf.obj`, while the pullback germ equations use
-  -- `.val.obj`; `erw` unfolds `PresheafOfModules.presheaf` to identify these section types.
-  erw [TensorProduct.congr_tmul, pullbackStalkEquiv_tmul_germ, pullbackStalkEquiv_tmul_germ]
-  -- The scalar actions use the same stalk modules after unfolding the pullback section types.
-  rw [one_smul, TensorProduct.smul_tmul']
-  rfl
+  let B : Type u := ↑(stalk 𝒪Y.obj y)
+  let V := (Opens.map f).obj U
+  let d := Functor.OplaxMonoidal.δ (pullback φ) M N
+  let t := (Functor.LaxMonoidal.μ (SheafOfModules.forget (ringCatSheaf 𝒪X)) M N).app
+    (op U) (m ⊗ₜ[𝒪X.obj.obj (op U)] n)
+  -- Like the statement above, the pullback formula uses `presheaf_obj_coe` to identify
+  -- `G.val.presheaf.obj` with `G.val.obj`. Its target germ carries the action of B.
+  have h (G : SheafOfModules.{u} (ringCatSheaf 𝒪X)) (g : G.val.obj (op U)) :=
+    (pullbackStalkEquiv_tmul_germ φ G y 1 U hy g).trans (one_smul B _)
+  -- The two germ formulas now share the section t of `(M ⊗ N).val.obj (op U)`.
+  have ht := congrArg (fun z ↦ pullbackStalkEquiv φ (M ⊗ N) y (1 ⊗ₜ z))
+    (tensorStalkEquivMonoidal_symm_tmul_germ 𝒪X M N (f y) U hy m n)
+  refine (congrArg (PresheafOfModules.stalkMapCommRing (S := 𝒪Y.obj) y d.val)
+    (ht.trans (h (M ⊗ N) t))).trans ?_
+  -- Apply the comparison to the germ of the adjunction unit evaluated at t.
+  refine (PresheafOfModules.stalkMapCommRing_germ (S := 𝒪Y.obj) y d.val V hy
+    (pullbackUnitApp φ (M ⊗ N) U t)).trans ?_
+  let P := (pullback φ).obj M
+  let Q := (pullback φ).obj N
+  -- Use the same section types as the stalk map. Unfolding `pullbackUnitApp` identifies
+  -- all three unit images with the components in the section formula.
+  let germV := dsimp% only [PresheafOfModules.presheaf_obj_coe]
+    (⇑(germ (P ⊗ Q).val.presheaf V y hy))
+  refine (congrArg germV (pullback_δ_app_unit_tmul φ M N (op U) m n)).trans ?_
+  refine (tensorStalkEquivMonoidal_symm_tmul_germ 𝒪Y P Q y V hy
+    (pullbackUnitApp φ M U m) (pullbackUnitApp φ N U n)).symm.trans ?_
+  exact congrArg (tensorStalkEquivMonoidal 𝒪Y P Q y).symm
+    (congrArg₂ (TensorProduct.tmul B) (h M m) (h N n)).symm
 
 /-- On stalks, the tensor comparison for pullback acts by distributing scalar extension
 over the tensor product, using the canonical pullback and tensor stalk equivalences. -/
-theorem _root_.SheafOfModules.pullback_δ_stalk (y : Y) :
+theorem pullback_δ_stalk (y : Y) :
     letI := stalkAlgebra φ y
     (PresheafOfModules.stalkMapCommRing (S := 𝒪Y.obj) y
-      (Functor.OplaxMonoidal.δ (_root_.SheafOfModules.pullback φ) M N).val).comp
+      (Functor.OplaxMonoidal.δ (pullback φ) M N).val).comp
         ((tensorStalkEquivMonoidal 𝒪X M N (f y)).symm.baseChange _ _ ≪≫ₗ
           pullbackStalkEquiv φ (M ⊗ N) y).toLinearMap =
       (TensorProduct.AlgebraTensorModule.distribBaseChange _ _ _ _ ≪≫ₗ
         TensorProduct.congr (pullbackStalkEquiv φ M y) (pullbackStalkEquiv φ N y) ≪≫ₗ
-          (tensorStalkEquivMonoidal 𝒪Y ((_root_.SheafOfModules.pullback φ).obj M)
-            ((_root_.SheafOfModules.pullback φ).obj N) y).symm).toLinearMap := by
+          (tensorStalkEquivMonoidal 𝒪Y ((pullback φ).obj M)
+            ((pullback φ).obj N) y).symm).toLinearMap := by
   let := stalkAlgebra φ y
-  -- Fold the canonical equivalence composites into the source and target used in the germ proof.
-  change (PresheafOfModules.stalkMapCommRing (S := 𝒪Y.obj) y
-    (Functor.OplaxMonoidal.δ (_root_.SheafOfModules.pullback φ) M N).val).comp
-      (pullbackTensorStalkSource φ M N y).toLinearMap =
-    (pullbackTensorStalkTarget φ M N y).toLinearMap
-  let A := ↑(TopCat.Presheaf.stalk 𝒪X.obj (f y))
-  let B := ↑(TopCat.Presheaf.stalk 𝒪Y.obj y)
-  let T := ↑(TopCat.Presheaf.stalk
-    (((_root_.SheafOfModules.pullback φ).obj M) ⊗
-      ((_root_.SheafOfModules.pullback φ).obj N)).val.presheaf y)
+  let A : Type u := ↑(stalk 𝒪X.obj (f y))
+  let B : Type u := ↑(stalk 𝒪Y.obj y)
+  let T : Type u := ↑(stalk ((pullback φ).obj M ⊗ (pullback φ).obj N).val.presheaf y)
+  -- Restriction of scalars acts through the ring map by definition.
   let : Module A T := Module.compHom T (algebraMap A B)
   let : IsScalarTower A B T := IsScalarTower.of_algebraMap_smul fun _ _ ↦ rfl
-  -- A linear map out of the scalar extension is determined on tensors with coefficient one.
+  -- Scalar extension is generated by tensors with coefficient one.
   apply (LinearMap.liftBaseChangeEquiv B).symm.injective
   apply TensorProduct.ext'
   intro m n
-  simp only [LinearMap.liftBaseChangeEquiv_symm_apply]
-  obtain ⟨U, hy, m, rfl⟩ := TopCat.Presheaf.exists_germ_eq M.val.presheaf m
-  obtain ⟨V, hVU, hyV, n, rfl⟩ := TopCat.Presheaf.exists_le_germ_eq N.val.presheaf n hy
-  rw [← TopCat.Presheaf.germ_res_apply M.val.presheaf (homOfLE hVU) (f y) hyV m]
-  exact pullbackTensorStalk_germ φ M N y 1 V hyV (M.val.map (homOfLE hVU).op m) n
+  -- Represent both germs on a common open.
+  obtain ⟨U, hy, m, rfl⟩ := exists_germ_eq M.val.presheaf m
+  obtain ⟨V, hVU, hyV, n, rfl⟩ := exists_le_germ_eq N.val.presheaf n hy
+  rw [← germ_res_apply M.val.presheaf (homOfLE hVU) (f y) hyV m]
+  -- The restriction in `germ_res_apply` uses the concrete map of additive groups.
+  have hm : M.val.presheaf.map (homOfLE hVU).op m = M.val.map (homOfLE hVU).op m :=
+    M.val.presheaf_map_apply_coe (homOfLE hVU).op m
+  rw [hm]
+  -- Normalize the representatives from the underlying additive presheaves to module
+  -- sections, as in the statement of the germ lemma.
+  dsimp only [PresheafOfModules.presheaf_obj_coe] at m n ⊢
+  let x := dsimp% only [PresheafOfModules.presheaf_obj_coe]
+    (germ M.val.presheaf V (f y) hyV (M.val.map (homOfLE hVU).op m))
+  let z := dsimp% only [PresheafOfModules.presheaf_obj_coe] (germ N.val.presheaf V (f y) hyV n)
+  let e := (tensorStalkEquivMonoidal 𝒪X M N (f y)).symm
+  let d := PresheafOfModules.stalkMapCommRing (S := 𝒪Y.obj) y
+    (Functor.OplaxMonoidal.δ (pullback φ) M N).val
+  let β := (tensorStalkEquivMonoidal 𝒪Y ((pullback φ).obj M) ((pullback φ).obj N) y).symm
+  -- Evaluate both sides at the generator and use the pure tensor formulas for the
+  -- two scalar extension maps.
+  refine (LinearMap.liftBaseChangeEquiv_symm_apply B _ (x ⊗ₜ[A] z)).trans ?_
+  refine Eq.trans ?_ (LinearMap.liftBaseChangeEquiv_symm_apply B _ (x ⊗ₜ[A] z)).symm
+  refine (congrArg (fun v ↦ d (pullbackStalkEquiv φ (M ⊗ N) y v))
+    (LinearEquiv.baseChange_tmul A B _ _ (e := e) 1 (x ⊗ₜ[A] z))).trans ?_
+  refine (pullback_δ_stalk_one_tmul_germ φ M N y V hyV (M.val.map (homOfLE hVU).op m) n).trans ?_
+  let p := pullbackStalkEquiv φ M y
+  let q := pullbackStalkEquiv φ N y
+  have h := TensorProduct.AlgebraTensorModule.distribBaseChange_tmul A B x z 1
+  -- The normalized germs x and z match the module sections in the germ lemma, so
+  -- distributing base change and then applying p and q gives the same pure tensor.
+  exact congrArg β ((congrArg (TensorProduct.congr p q) h).trans
+    (TensorProduct.congr_tmul p q _ _)).symm
 
 /-- The canonical tensor comparison for pullback of arbitrary sheaves of modules along a
 morphism of ringed spaces is an isomorphism. -/
-instance _root_.SheafOfModules.isIso_pullback_δ :
-    IsIso (Functor.OplaxMonoidal.δ (_root_.SheafOfModules.pullback φ) M N) := by
-  apply (_root_.SheafOfModules.isIso_iff_forall_bijective_stalkMap (R := ringCatSheaf 𝒪Y) _).mpr
+instance isIso_pullback_δ :
+    IsIso (Functor.OplaxMonoidal.δ (pullback φ) M N) := by
+  apply (isIso_iff_forall_bijective_stalkMap (R := ringCatSheaf 𝒪Y) _).mpr
   intro y
-  let e := pullbackTensorStalkSource φ M N y
-  have h : PresheafOfModules.stalkMapCommRing (S := 𝒪Y.obj) y
-      (Functor.OplaxMonoidal.δ (_root_.SheafOfModules.pullback φ) M N).val =
-        (pullbackTensorStalkEquiv φ M N y).toLinearMap := by
-    apply (LinearMap.cancel_right e.surjective).mp
-    exact (_root_.SheafOfModules.pullback_δ_stalk φ M N y).trans
-      (e.symm_comp_cancel_right (pullbackTensorStalkTarget φ M N y).toLinearMap).symm
-  have hb : Function.Bijective (PresheafOfModules.stalkMapCommRing (S := 𝒪Y.obj) y
-      (Functor.OplaxMonoidal.δ (_root_.SheafOfModules.pullback φ) M N).val) := by
+  let := stalkAlgebra φ y
+  let e := (tensorStalkEquivMonoidal 𝒪X M N (f y)).symm.baseChange _ _ ≪≫ₗ
+    pullbackStalkEquiv φ (M ⊗ N) y
+  let d := PresheafOfModules.stalkMapCommRing (S := 𝒪Y.obj) y
+    (Functor.OplaxMonoidal.δ (pullback φ) M N).val
+  have hb : Function.Bijective d := by
+    apply (EquivLike.bijective_comp e d).mp
+    have h := congrArg DFunLike.coe (pullback_δ_stalk φ M N y)
+    dsimp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap] at h
     rw [h]
-    exact (pullbackTensorStalkEquiv φ M N y).bijective
+    exact LinearEquiv.bijective _
   rw [PresheafOfModules.coe_stalkMapCommRing] at hb
   exact hb
 
+end TensorComparison
+
 /-- Pullback along a morphism of ringed spaces is strong symmetric monoidal, with its tensor
 and unit maps inverse to the canonical oplax comparisons. -/
-instance _root_.SheafOfModules.pullbackBraided :
-    (_root_.SheafOfModules.pullback.{u} φ).Braided := by
-  have : IsIso (Functor.OplaxMonoidal.η (_root_.SheafOfModules.pullback.{u} φ)) := by
-    rw [_root_.SheafOfModules.pullback_η φ]
+instance pullbackBraided : (pullback.{u} φ).Braided := by
+  have : IsIso (Functor.OplaxMonoidal.η (pullback.{u} φ)) := by
+    rw [pullback_η φ]
     infer_instance
-  letI : (_root_.SheafOfModules.pullback.{u} φ).Monoidal :=
-    Functor.Monoidal.ofOplaxMonoidal _
-  exact (_root_.SheafOfModules.pullbackPushforwardAdjunction φ).leftAdjointBraided
+  letI : (pullback.{u} φ).Monoidal := Functor.Monoidal.ofOplaxMonoidal _
+  exact (pullbackPushforwardAdjunction φ).leftAdjointBraided
 
 /-- The unit comparison for strong monoidal pullback is the inverse of the canonical map
 from the pullback of the structure sheaf to the structure sheaf. -/
 @[simp]
-theorem _root_.SheafOfModules.pullback_ε :
-    Functor.LaxMonoidal.ε (_root_.SheafOfModules.pullback.{u} φ) =
-      inv (_root_.SheafOfModules.pullbackObjUnitToUnit φ) := by
-  simp only [← Functor.Monoidal.inv_η, _root_.SheafOfModules.pullback_η]
+theorem pullback_ε :
+    Functor.LaxMonoidal.ε (pullback.{u} φ) = inv (pullbackObjUnitToUnit φ) := by
+  simp only [← Functor.Monoidal.inv_η, pullback_η]
 
-end
-
-end TauCeti.SheafOfModules
+end SheafOfModules

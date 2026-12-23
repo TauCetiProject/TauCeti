@@ -105,13 +105,13 @@ namespace presentedProfiniteGroup
 /-- The canonical quotient map from the free profinite group to the presented profinite group. -/
 noncomputable def mk {X : Type u} (rels : Set (freeProfiniteGroup X)) :
     freeProfiniteGroup X →ₜ* presentedProfiniteGroup X rels :=
-  Subgroup.quotientMkContinuousMonoidHom _
+  QuotientTopGroup.mk _
 
 /-- The presentation projection sends an element to its quotient class.
 This is a rewrite lemma; `mk_of` keeps the named generators as the simp normal form. -/
 theorem mk_apply {X : Type u} (rels : Set (freeProfiniteGroup X)) (x : freeProfiniteGroup X) :
     mk rels x = (x : presentedProfiniteGroup X rels) :=
-  Subgroup.quotientMkContinuousMonoidHom_apply _ x
+  QuotientTopGroup.mk_apply _ x
 
 /-- The canonical quotient map onto a presented profinite group is surjective. -/
 theorem mk_surjective {X : Type u} (rels : Set (freeProfiniteGroup X)) :
@@ -487,13 +487,13 @@ namespace presentedProP
 /-- The canonical quotient map from the free pro-`p` group to the presented pro-`p` group. -/
 noncomputable def mk (p : ℕ) {X : Type u} (rels : Set (freeProP p X)) :
     freeProP p X →ₜ* presentedProP p X rels :=
-  Subgroup.quotientMkContinuousMonoidHom _
+  QuotientTopGroup.mk _
 
 /-- The pro-`p` presentation projection sends an element to its quotient class.
 This is a rewrite lemma; `mk_of` keeps the named generators as the simp normal form. -/
 theorem mk_apply (p : ℕ) {X : Type u} (rels : Set (freeProP p X)) (x : freeProP p X) :
     mk p rels x = (x : presentedProP p X rels) :=
-  Subgroup.quotientMkContinuousMonoidHom_apply _ x
+  QuotientTopGroup.mk_apply _ x
 
 /-- The canonical quotient map onto a presented pro-`p` group is surjective. -/
 theorem mk_surjective (p : ℕ) {X : Type u} (rels : Set (freeProP p X)) :
@@ -541,7 +541,7 @@ the relators. -/
 @[simp] theorem ker_mk :
     (mk p rels : freeProP p X →* presentedProP p X rels).ker =
       (Subgroup.normalClosure rels).topologicalClosure := by
-  rw [mk, Subgroup.coe_quotientMkContinuousMonoidHom, QuotientGroup.ker_mk']
+  rw [mk, QuotientTopGroup.coe_mk, QuotientGroup.ker_mk']
 
 /-- The generators generate the presented pro-`p` group topologically, as an equation of
 subgroups. -/

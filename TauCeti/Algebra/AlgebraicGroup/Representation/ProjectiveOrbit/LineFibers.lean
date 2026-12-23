@@ -58,9 +58,8 @@ theorem span_pointsAction_eq_iff_exists_units_matrixCoefficient
   have heval (a : WithConv (H →ₐ[R] A)) (φ : Module.Dual R M) :
       Module.Dual.baseChange A φ (pointsAction M a (1 ⊗ₜ[R] m)) =
         a.ofConv (matrixCoefficient (C := H) φ m) := by
-    rw [← TauCeti.Module.Dual.baseChangeEvaluation_one_tmul,
-      ← LinearEquiv.coe_toLinearMap, pointsAction_toLinearMap]
-    simpa only [one_mul] using baseChangeEvaluation_endOfPoint_tmul a.ofConv 1 1 φ m
+    rw [← LinearEquiv.coe_toLinearMap, pointsAction_toLinearMap]
+    exact baseChange_endOfPoint_one_tmul a.ofConv φ m
   rw [hgm.span_singleton_eq_iff]
   constructor
   · rintro ⟨c, hc⟩

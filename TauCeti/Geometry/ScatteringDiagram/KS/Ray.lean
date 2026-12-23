@@ -1,0 +1,251 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.Lie.Graded.Ray.Abelian
+public import TauCeti.Geometry.ScatteringDiagram.KS.Basic
+import TauCeti.LinearAlgebra.AffineSpace.Span
+import TauCeti.LinearAlgebra.Dual.Lemmas
+public import TauCeti.Algebra.PositiveDegrees.Ray.Commensurable
+
+/-!
+# Label groups of KS walls are supported-ray groups
+
+Let `σ` be a subset of a Kontsevich–Soibelman space whose vector span is the kernel of the normal
+of a nonzero allowed degree `n`, for instance a wall of a finite KS complex cooriented by `n`.
+In a torsion-free degree group every nonzero allowed degree vanishing on `σ` lies on the supported
+ray of `n`: nested normal kernels force equal positive natural multiples, read off at the degree
+point. Hence the Lie algebra `g(σ) = ⨁_{σ ⊆ m⊥} g_m` orthogonal to `σ` is the ray Lie algebra of
+that supported ray, for every positive grading.
+
+For a wall `P` of a `KSComplex`, its label group at order `k` is therefore the finite
+supported-ray BCH subgroup of its coorienting degree, and every wall label has its logarithm in
+that ray Lie algebra. When rays are abelian (`TauCeti.IsAbelianRays`), any two elements of the
+label group of one wall commute, and coincident walls can be merged without choosing an order.
+
+## References
+
+* M. Gross, P. Hacking, S. Keel, and M. Kontsevich, *Canonical bases for cluster algebras*, §1.1,
+  [arXiv:1411.1394v2](https://arxiv.org/abs/1411.1394v2).
+* T. Bridgeland, *Scattering diagrams, Hall algebras and stability conditions*, §§2–3,
+  [arXiv:1603.00416v4](https://arxiv.org/abs/1603.00416v4).
+* Adapted from `Mei/Geometry/ScatteringDiagram/KS/Ray.lean` and
+  `Mei/Geometry/ScatteringDiagram/KS/Space.lean` in
+  [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei), commit
+  `89e818a8131530bb5a695081c1a5b01653ff6fea` (Apache 2.0).
+  Original copyright (c) 2026 Mei contributors. Original authors: Claude, Codex.
+-/
+
+public section
+
+noncomputable section
+
+namespace TauCeti
+
+namespace KSSpace
+
+variable {N V : Type*} [AddCommGroup N] [AddCommGroup V] [Module ℝ V]
+  {i : (N →+ ℤ) →+ V} {h : Toric.IsIntegralLattice i} (s : KSSpace h)
+
+variable {d : PositiveDegrees N}
+
+/-- Degrees on two supported rays whose normals have nested kernels lie on the same ray. -/
+theorem eq_of_mem_rayDegrees_of_ker_normal_le [HasUniqueDiv N] {v w : SupportedRay d}
+    {n m : N} (hn : n ∈ v.rayDegrees) (hm : m ∈ w.rayDegrees)
+    (hker : LinearMap.ker (s.normal n) ≤ LinearMap.ker (s.normal m)) : v = w := by
+  obtain ⟨a, b, ha, -, hab⟩ := s.exists_nsmul_eq_nsmul_of_ker_normal_le d
+    (SupportedRay.mem_rayDegrees.mp hn).1 (SupportedRay.mem_rayDegrees.mp hm).1
+    (SupportedRay.ne_zero_of_mem_rayDegrees hm) hker
+  apply SupportedRay.eq_of_nsmul_mem_rayDegrees (m := n) (p := 1) (q := b)
+  · simpa using hn
+  · rw [← hab]
+    exact SupportedRay.nsmul_mem_rayDegrees hm ha
+
+/-- Every degree on a supported ray vanishes at a point where one degree of the ray vanishes. -/
+theorem evaluation_eq_zero_of_mem_rayDegrees {w : SupportedRay d} {n m : N}
+    (hn : n ∈ w.rayDegrees) (hm : m ∈ w.rayDegrees) {θ : V}
+    (hθ : s.evaluation θ n = 0) : s.evaluation θ m = 0 := by
+  obtain ⟨-, a, ha, rfl⟩ := SupportedRay.mem_rayDegrees.mp hn
+  obtain ⟨-, b, -, rfl⟩ := SupportedRay.mem_rayDegrees.mp hm
+  rw [map_zsmul, zsmul_eq_mul, mul_eq_zero, Int.cast_eq_zero] at hθ
+  rw [map_zsmul, hθ.resolve_left ha.ne', smul_zero]
+
+/-- The normal of a degree on a supported ray is a positive multiple of the normal of the
+primitive generator. -/
+theorem exists_normal_eq_smul_of_mem_rayDegrees {w : SupportedRay d} {n : N}
+    (hn : n ∈ w.rayDegrees) : ∃ a : ℝ, 0 < a ∧ s.normal n = a • s.normal w.generator := by
+  obtain ⟨-, a, ha, rfl⟩ := SupportedRay.mem_rayDegrees.mp hn
+  refine ⟨a, Int.cast_pos.mpr ha, LinearMap.ext fun θ => ?_⟩
+  rw [map_zsmul, LinearMap.smul_apply, LinearMap.smul_apply, zsmul_eq_mul, smul_eq_mul]
+
+/-- Ray generators whose rays contain multiples of the same degree have equal kernels.
+Real characters kill torsion, so this conclusion holds even when the rays are distinct. -/
+theorem ker_normal_generator_eq_of_nsmul_mem_rayDegrees
+    {v w : SupportedRay d}
+    {m : N} {p q : ℕ} (hv : p • m ∈ v.rayDegrees) (hw : q • m ∈ w.rayDegrees) :
+    LinearMap.ker (s.normal v.generator) = LinearMap.ker (s.normal w.generator) := by
+  have aux {r : SupportedRay d} {a : ℕ} (hr : a • m ∈ r.rayDegrees) (θ : V) :
+      s.evaluation θ r.generator = 0 ↔ s.evaluation θ m = 0 := by
+    have ha := (SupportedRay.pos_of_nsmul_mem_rayDegrees hr).ne'
+    obtain ⟨-, b, hb, he⟩ := SupportedRay.mem_rayDegrees.mp hr
+    simpa [zsmul_eq_mul, nsmul_eq_mul, ha, hb.ne'] using
+      (show s.evaluation θ (b • r.generator) = 0 ↔ s.evaluation θ (a • m) = 0 by rw [he])
+  ext θ
+  rw [LinearMap.mem_ker, LinearMap.mem_ker, s.normal_apply, s.normal_apply, aux hv, aux hw]
+
+variable {R L : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
+  (ℒ : N → Submodule R L) [SetLike.GradedBracket ℒ ℒ]
+
+/-- The Lie algebra of a supported ray is orthogonal to every set on which one of its degrees
+vanishes. -/
+theorem rayLieSubalgebra_le_orthogonalLieSubalgebra
+    {σ : Set V} {w : SupportedRay d} {n : N}
+    (hn : n ∈ w.rayDegrees) (hσ : ∀ θ ∈ σ, s.evaluation θ n = 0) :
+    rayLieSubalgebra ℒ w ≤ orthogonalLieSubalgebra ℒ (s.evaluation '' σ) := by
+  refine (rayLieSubalgebra_le_iff ℒ w _).mpr fun m hm => le_orthogonalLieSubalgebra ℒ ?_
+  rintro _ ⟨θ, hθ, rfl⟩
+  exact s.evaluation_eq_zero_of_mem_rayDegrees hn hm (hσ θ hθ)
+
+/-- If `σ` lies in the kernel of the normal of a degree on a supported ray and its vector span
+contains that kernel, the Lie algebra orthogonal to `σ` is the Lie algebra of the ray. -/
+theorem orthogonalLieSubalgebra_eq_rayLieSubalgebra
+    [HasUniqueDiv N] [IsPositiveGrading d ℒ]
+    {σ : Set V} {w : SupportedRay d} {n : N} (hn : n ∈ w.rayDegrees)
+    (hσ : ∀ θ ∈ σ, s.evaluation θ n = 0)
+    (hker : LinearMap.ker (s.normal n) ≤ vectorSpan ℝ σ) :
+    orthogonalLieSubalgebra ℒ (s.evaluation '' σ) = rayLieSubalgebra ℒ w := by
+  refine le_antisymm ?_ (s.rayLieSubalgebra_le_orthogonalLieSubalgebra ℒ hn hσ)
+  rw [orthogonalLieSubalgebra_le_iff_of_isPositiveGrading ℒ d]
+  simp only [Set.forall_mem_image]
+  intro m hmem hm0 hm
+  obtain ⟨_, b, -, hb, hab⟩ := s.exists_nsmul_eq_nsmul_of_ker_normal_le d
+    (SupportedRay.mem_rayDegrees.mp hn).1 hmem hm0 (hker.trans
+      (LinearMap.vectorSpan_le_ker_of_forall_eq_zero (s.normal m)
+        (by simpa only [normal_apply] using hm)))
+  exact le_rayLieSubalgebra ℒ (SupportedRay.mem_rayDegrees_of_nsmul_eq_nsmul hn hmem hb hab)
+
+/-- With abelian rays, elements of a nilpotent BCH group whose logarithms lie in the Lie algebra
+orthogonal to `σ` commute whenever `vectorSpan ℝ σ` contains the kernel of some degree normal. -/
+theorem commute_of_log_mem_orthogonalLieSubalgebra
+    (d : PositiveDegrees N) [HasUniqueDiv N] [IsPositiveGrading d ℒ] [IsAbelianRays d ℒ]
+    [LieAlgebra ℚ L] [LieRing.IsNilpotent L]
+    {σ : Set V} {n : N} (hker : LinearMap.ker (s.normal n) ≤ vectorSpan ℝ σ)
+    {g g' : BCHGroup L}
+    (hg : BCHGroup.log g ∈ orthogonalLieSubalgebra ℒ (s.evaluation '' σ))
+    (hg' : BCHGroup.log g' ∈ orthogonalLieSubalgebra ℒ (s.evaluation '' σ)) :
+    Commute g g' := by
+  by_cases hex : ∃ m ∈ d.monoid, m ≠ 0 ∧ ∀ θ ∈ σ, s.evaluation θ m = 0
+  · obtain ⟨m, hm, hm0, hσm⟩ := hex
+    let := h.finiteDimensional
+    have hle := hker.trans (LinearMap.vectorSpan_le_ker_of_forall_eq_zero (s.normal m)
+      (by simpa only [normal_apply] using hσm))
+    have hn0 : s.normal n ≠ 0 := fun hz => s.normal_ne_zero d hm hm0 <|
+      LinearMap.ker_eq_top.mp (top_unique ((by rw [hz, LinearMap.ker_zero] : ⊤ ≤ _).trans hle))
+    have hkeq := (Module.Dual.ker_eq_of_le_of_finrank_add_one (s.normal m)
+      (s.normal_ne_zero d hm hm0) hle (Module.Dual.finrank_ker_add_one_of_ne_zero hn0)).symm
+    have := s.free
+    obtain ⟨w, hw⟩ := d.exists_supportedRay hm hm0
+    rw [s.orthogonalLieSubalgebra_eq_rayLieSubalgebra ℒ hw hσm (hkeq ▸ hker)] at hg hg'
+    exact BCHGroup.commute_of_lie_log_eq_zero (LieSubalgebra.lie_eq_zero_of_mem hg hg')
+  · have hbot : orthogonalLieSubalgebra ℒ (s.evaluation '' σ) = ⊥ := by
+      rw [eq_bot_iff]
+      rw [orthogonalLieSubalgebra_le_iff_of_isPositiveGrading ℒ d]
+      simp only [Set.forall_mem_image]
+      exact fun m hmem hm0 hm => (hex ⟨m, hmem, hm0, hm⟩).elim
+    rw [hbot, LieSubalgebra.mem_bot] at hg hg'
+    exact BCHGroup.commute_of_lie_log_eq_zero (by rw [hg, hg', lie_zero])
+
+end KSSpace
+
+namespace KSComplex
+
+variable {N V R L : Type*} [AddCommGroup N] [DecidableEq N]
+  [NormedAddCommGroup V] [NormedSpace ℝ V]
+  [CommRing R] [SMul ℚ R] [LieRing L] [LieAlgebra R L]
+  [LieAlgebra ℚ L] [IsScalarTower ℚ R L]
+  {i : (N →+ ℤ) →+ V} {h : Toric.IsIntegralLattice i}
+  {s : KSSpace h} {d : PositiveDegrees N} {ℒ : N → Submodule R L}
+  [GradedLieAlgebra ℒ] [IsPositiveGrading d ℒ]
+  {C : FinitePolyhedralComplex h} {k : ℕ} (D : KSComplex s d ℒ C k)
+
+/-- The supported primitive ray of the coorienting degree of a KS wall. -/
+def wallRay [HasUniqueDiv N] (P : C.walls) : SupportedRay d := by
+  have := s.free
+  exact (d.exists_supportedRay (D.degree P).property.1 (D.degree P).property.2).choose
+
+/-- The coorienting degree of a KS wall belongs to its supported ray. -/
+theorem degree_mem_wallRay [HasUniqueDiv N] (P : C.walls) :
+    (D.degree P : N) ∈ (D.wallRay P).rayDegrees := by
+  have := s.free
+  exact (d.exists_supportedRay (D.degree P).property.1 (D.degree P).property.2).choose_spec
+
+/-- The ray of a wall is determined by membership of its coorienting degree. -/
+theorem wallRay_eq_of_mem_rayDegrees [HasUniqueDiv N] (P : C.walls) {w : SupportedRay d}
+    (hw : (D.degree P : N) ∈ w.rayDegrees) : D.wallRay P = w :=
+  SupportedRay.eq_of_mem_rayDegrees (D.degree_mem_wallRay P) hw
+
+/-- The Lie algebra orthogonal to a wall of a KS complex is the Lie algebra of the supported ray
+of its coorienting degree, for every positive grading. -/
+theorem orthogonalLieSubalgebra_eq_rayLieSubalgebra [HasUniqueDiv N]
+    {R' L' : Type*} [CommRing R'] [LieRing L'] [LieAlgebra R' L']
+    (ℳ : N → Submodule R' L') [SetLike.GradedBracket ℳ ℳ] [IsPositiveGrading d ℳ]
+    (P : C.walls) {w : SupportedRay d} (hw : (D.degree P : N) ∈ w.rayDegrees) :
+    orthogonalLieSubalgebra ℳ (s.evaluation '' (P : Set V)) = rayLieSubalgebra ℳ w :=
+  s.orthogonalLieSubalgebra_eq_rayLieSubalgebra ℳ hw
+    (fun x hx => by simpa only [← KSSpace.normal_apply] using D.normal_eq_zero P x hx)
+    (by rw [D.ker_normal P, direction_affineSpan])
+
+/-- The label subgroup of a wall is the finite supported-ray BCH subgroup of its coorienting
+degree. -/
+theorem labelSubgroup_eq_rayLieSubalgebra_bchSubgroup [HasUniqueDiv N] (P : C.walls)
+    {w : SupportedRay d} (hw : (D.degree P : N) ∈ w.rayDegrees) :
+    s.labelSubgroup d ℒ (P : Set V) k =
+      ((rayLieSubalgebra (d.truncatedGrading ℒ k) w).incl.restrictScalars ℚ).range.bchSubgroup := by
+  ext a
+  rw [s.mem_labelSubgroup_iff_log_mem d ℒ, D.orthogonalLieSubalgebra_eq_rayLieSubalgebra _ P hw]
+  simp
+
+/-- The logarithm of every wall label lies in the truncated ray Lie algebra of its coorienting
+degree. -/
+theorem log_label_mem_rayLieSubalgebra [HasUniqueDiv N] (P : C.walls)
+    {w : SupportedRay d} (hw : (D.degree P : N) ∈ w.rayDegrees) :
+    BCHGroup.log (D.label P) ∈ rayLieSubalgebra (d.truncatedGrading ℒ k) w := by
+  rw [← D.orthogonalLieSubalgebra_eq_rayLieSubalgebra _ P hw]
+  exact (s.mem_labelSubgroup_iff_log_mem d ℒ).mp (D.label_mem P)
+
+/-- With abelian rays, any two elements of the label subgroup of a wall commute. -/
+theorem commute_of_mem_labelSubgroup [HasUniqueDiv N] [IsAbelianRays d ℒ]
+    (D : KSComplex s d ℒ C k) (P : C.walls) {g g' : BCHGroup (d.truncatedLie ℒ k)}
+    (hg : g ∈ s.labelSubgroup d ℒ (P : Set V) k)
+    (hg' : g' ∈ s.labelSubgroup d ℒ (P : Set V) k) :
+    Commute g g' :=
+  s.commute_of_log_mem_orthogonalLieSubalgebra (d.truncatedGrading ℒ k) d
+    (n := (D.degree P : N)) (by rw [D.ker_normal P, direction_affineSpan])
+    ((s.mem_labelSubgroup_iff_log_mem d ℒ).mp hg)
+    ((s.mem_labelSubgroup_iff_log_mem d ℒ).mp hg')
+
+/-- With abelian rays, the labels of two KS complexes on a common wall commute, so coincident
+walls can be merged without choosing an order. -/
+theorem commute_label [HasUniqueDiv N] [IsAbelianRays d ℒ]
+    (E : KSComplex s d ℒ C k) (P : C.walls) : Commute (D.label P) (E.label P) :=
+  D.commute_of_mem_labelSubgroup P (D.label_mem P) (E.label_mem P)
+
+/-- With abelian rays, wall labels in two KS complexes commute when their walls have the same
+affine span. -/
+theorem commute_label_of_affineSpan_eq [HasUniqueDiv N] [IsAbelianRays d ℒ]
+    {C' : FinitePolyhedralComplex h} (E : KSComplex s d ℒ C' k) (P : C.walls) (Q : C'.walls)
+    (hPQ : affineSpan ℝ (P : Set V) = affineSpan ℝ (Q : Set V)) :
+    Commute (D.label P) (E.label Q) := by
+  have hray : D.wallRay P = E.wallRay Q := s.eq_of_mem_rayDegrees_of_ker_normal_le
+    (D.degree_mem_wallRay P) (E.degree_mem_wallRay Q)
+    (by rw [D.ker_normal P, E.ker_normal Q, hPQ])
+  exact BCHGroup.commute_of_lie_log_eq_zero (LieSubalgebra.lie_eq_zero_of_mem
+    (D.log_label_mem_rayLieSubalgebra P (D.degree_mem_wallRay P))
+    (hray ▸ E.log_label_mem_rayLieSubalgebra Q (E.degree_mem_wallRay Q)))
+
+end KSComplex
+
+end TauCeti

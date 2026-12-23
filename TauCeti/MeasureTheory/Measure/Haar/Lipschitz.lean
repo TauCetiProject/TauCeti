@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.Haar.Unique
+public import TauCeti.MeasureTheory.Function.LusinN.Basic
 public import TauCeti.MeasureTheory.Measure.Hausdorff
 public import Mathlib.Geometry.Euclidean.Volume.Measure
+public import Mathlib.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Measure.LocallyNull
 import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Topology.EMetricSpace.Lipschitz
@@ -22,8 +24,7 @@ measure, so every additive Haar measure is mutually absolutely continuous with i
 increase the Hausdorff `d`-measure by at most the factor `K ^ d`
 (`LipschitzOnWith.hausdorffMeasure_image_le`), and a set of zero Hausdorff `d`-measure has zero
 Hausdorff `d'`-measure for every `d' ≥ d`. The same factor `K ^ d` bounds the growth of the
-normalized Euclidean Hausdorff measure `μHE[d]`, a constant multiple of `μH[d]`, and on a
-separable extended metric space locally Lipschitz maps preserve `μHE[d]`-null subsets.
+normalized Euclidean Hausdorff measure `μHE[d]`, a constant multiple of `μH[d]`.
 Inverse-Lipschitz maps on a parameter set give the reverse measure bound. Together these
 bounds give null-set and almost-everywhere equivalences for bi-Lipschitz parametrizations,
 for normalized Hausdorff measure and for additive Haar measure on the source. The raw
@@ -37,6 +38,10 @@ uses only Lipschitz control in the forward direction and inverse-Lipschitz contr
   image, from a finite-dimensional real normed space to one of at least the same dimension.
 * `LipschitzOnWith.euclideanHausdorffMeasure_image_le` — a `K`-Lipschitz map increases `μHE[d]`
   by at most the factor `K ^ d`.
+* `LipschitzOnWith.locallyIntegrable_indicator_image_of_antilipschitz` — for `f` bi-Lipschitz
+  on a subset `s` of a finite-dimensional real inner product space, the indicator of a
+  measurable image `f '' s` is locally integrable for normalized Hausdorff measure in the
+  source dimension.
 * `LipschitzOnWith.euclideanHausdorffMeasure_image_inter_cone_div_le` — for a map `K`-Lipschitz
   on a set in a `k`-dimensional inner product space, the `μHE[k]` measure of the image of the
   parameters in a thin cone `{v | |ψ v| ≤ t ‖v‖}` within the ball of radius `c r`, divided by the
@@ -49,11 +54,10 @@ uses only Lipschitz control in the forward direction and inverse-Lipschitz contr
   `LipschitzOnWith.ae_euclideanHausdorffMeasure_exists_of_addHaar`, and
   `LipschitzOnWith.ae_image_iff_addHaar` — the corresponding source Haar-measure transport and
   equivalences.
-* `LocallyLipschitzOn.euclideanHausdorffMeasure_image_eq_zero_of_subset` — a map locally Lipschitz
-  on `s` sends every `μHE[d]`-null subset `t ⊆ s` to a `μHE[d]`-null set.
-* `LocallyLipschitzOn.addHaar_image_eq_zero` — a map locally Lipschitz on `s` sends every Haar-null
-  subset of `s` to a Haar-null set, from a finite-dimensional real normed space to one of at least
-  the same dimension.
+* `LocallyLipschitzOn.hasLusinN` — a map locally Lipschitz on `s` sends every Haar-null subset
+  of `s` to a Haar-null set when the source is finite-dimensional and the target has at least
+  the same finite rank.
+* `LipschitzOnWith.hasLusinN` — the same result for a single Lipschitz constant on `s`.
 * `LocallyLipschitzOn.addHaar_inter_preimage_eq_zero_of_leftInvOn`,
   `LocallyLipschitzOn.ae_comp_of_leftInvOn` — for `φ : s → t` with a left inverse locally Lipschitz
   on `t`, from a space to one of at most the same dimension, preimages of Haar-null sets are
@@ -102,6 +106,29 @@ theorem euclideanHausdorffMeasure_image_le {K : ℝ≥0} {f : X → Y} {s : Set 
   gcongr
   exact hf.hausdorffMeasure_image_le d.cast_nonneg
 
+/-- A measurable bi-Lipschitz image of a subset of a finite-dimensional real inner product
+space has locally integrable indicator for normalized Hausdorff measure in the source
+dimension. No finiteness of the parameter volume is required. -/
+theorem locallyIntegrable_indicator_image_of_antilipschitz
+    {U W : Type*} [NormedAddCommGroup U] [InnerProductSpace ℝ U] [FiniteDimensional ℝ U]
+    [MeasurableSpace U] [BorelSpace U] [MetricSpace W] [MeasurableSpace W] [BorelSpace W]
+    {f : U → W} {s : Set U} {K L : ℝ≥0} (hf : LipschitzOnWith K f s)
+    (hi : AntilipschitzWith L (s.domRestrict f)) (hm : MeasurableSet (f '' s)) :
+    LocallyIntegrable ((f '' s).indicator (1 : W → ℝ)) μHE[finrank ℝ U] := by
+  intro y
+  let A := Metric.ball y 1
+  refine ⟨A, Metric.ball_mem_nhds y zero_lt_one,
+    (integrableOn_indicator_iff hm.nullMeasurableSet).mpr ?_⟩
+  have hb : Bornology.IsBounded (s ∩ f ⁻¹' A) := by
+    have hb' := (LipschitzWith.subtypeVal s).isBounded_image
+      (hi.isBounded_preimage (Metric.isBounded_ball : Bornology.IsBounded A))
+    rwa [domRestrict_eq, preimage_comp, Subtype.image_preimage_coe] at hb'
+  have hle := (hf.mono (inter_subset_left : s ∩ f ⁻¹' A ⊆ s)).euclideanHausdorffMeasure_image_le
+    (finrank ℝ U)
+  rw [InnerProductSpace.euclideanHausdorffMeasure_eq_volume, image_inter_preimage] at hle
+  exact integrableOn_const (hle.trans_lt (ENNReal.mul_lt_top (by finiteness)
+    (hb.measure_lt_top (μ := volume)))).ne
+
 /-- The normalized Hausdorff measure on the image of a Lipschitz map is dominated by its
 pushforward from the source, with the Lipschitz constant raised to the Hausdorff degree. -/
 theorem restrict_euclideanHausdorffMeasure_image_le_smul_map {K : ℝ≥0}
@@ -132,6 +159,17 @@ theorem map_restrict_euclideanHausdorffMeasure_le_smul_of_leftInvOn {K : ℝ≥0
   exact (hg.mono inter_subset_right).euclideanHausdorffMeasure_image_le d
 
 end LipschitzOnWith
+
+/-- If the inverse chart is `K`-Lipschitz on the target, the chart pushes volume on the
+source forward to at most `K ^ d` times volume on the target in dimension `d`. -/
+theorem OpenPartialHomeomorph.map_restrict_volume_le_smul {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+    (e : OpenPartialHomeomorph E E) {K : ℝ≥0} (hi : LipschitzOnWith K e.symm e.target) :
+    (volume.restrict e.source).map e ≤ (K : ℝ≥0∞) ^ finrank ℝ E • volume.restrict e.target := by
+  have hi' : LipschitzOnWith K e.symm (e '' e.source) := e.image_source_eq_target.symm ▸ hi
+  simpa only [InnerProductSpace.euclideanHausdorffMeasure_eq_volume, e.image_source_eq_target]
+    using hi'.map_restrict_euclideanHausdorffMeasure_le_smul_of_leftInvOn e.leftInvOn
+      e.continuousOn (finrank ℝ E) e.open_source.measurableSet.nullMeasurableSet
 
 namespace LipschitzOnWith
 
@@ -308,36 +346,52 @@ theorem ae_image_iff_addHaar
 
 end LipschitzOnWith
 
-/-- A map locally Lipschitz on `s` maps every `μHE[d]`-null subset `t ⊆ s` to a `μHE[d]`-null
-set. -/
-theorem LocallyLipschitzOn.euclideanHausdorffMeasure_image_eq_zero_of_subset {X Y : Type*}
-    [EMetricSpace X] [TopologicalSpace.SeparableSpace X] [MeasurableSpace X] [BorelSpace X]
-    [EMetricSpace Y] [MeasurableSpace Y] [BorelSpace Y] {s t : Set X} {f : X → Y}
-    (hf : LocallyLipschitzOn s f) (hts : t ⊆ s) (d : ℕ) (ht0 : μHE[d] t = 0) :
-    μHE[d] (f '' t) = 0 := by
-  obtain ⟨U, _, _, hcov, hLip⟩ := hf.exists_open_cover_lipschitzOnWith (.of_separableSpace s)
-  have ht : t = ⋃ n, t ∩ U n := by
-    rw [← Set.inter_iUnion, Set.inter_eq_self_of_subset_left (hts.trans hcov)]
-  rw [ht, Set.image_iUnion]
-  refine measure_iUnion_null fun n => nonpos_iff_eq_zero.mp <|
-    (((hLip n).mono (Set.inter_subset_inter_left _ hts)).euclideanHausdorffMeasure_image_le d)
-      |>.trans_eq (by rw [measure_mono_null Set.inter_subset_left ht0, mul_zero])
+section
 
-/-- **Locally Lipschitz maps preserve Haar-null sets.** If `f : E → F` is locally Lipschitz on `s`
-and `E`, `F` are finite-dimensional real normed spaces with `finrank ℝ E ≤ finrank ℝ F`, then `f`
-maps every `μ`-null subset of `s` to a `ν`-null set, for any additive Haar measures `μ` and `ν`. -/
-theorem LocallyLipschitzOn.addHaar_image_eq_zero {E F : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
-    [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] [MeasurableSpace F]
-    [BorelSpace F] (μ : Measure E) [IsAddHaarMeasure μ] (ν : Measure F) [IsAddHaarMeasure ν]
-    (hdim : finrank ℝ E ≤ finrank ℝ F) {s N : Set E} {f : E → F} (hf : LocallyLipschitzOn s f)
-    (hNs : N ⊆ s) (hN : μ N = 0) : ν (f '' N) = 0 := by
+open TauCeti
+
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F]
+  [MeasurableSpace F] {f : E → F} {s : Set E}
+
+/-- With a finite-dimensional source and a target of at least the same finite rank,
+it suffices to prove property (N) for finite-dimensional targets. For a subsingleton
+source, positivity on open sets rules out every nonempty null set. -/
+theorem TauCeti.hasLusinN_of_finiteDimensional_target_imp_hasLusinN
+    {μ : Measure E} [μ.IsOpenPosMeasure] {ν : Measure F}
+    (hdim : finrank ℝ E ≤ finrank ℝ F)
+    (h : FiniteDimensional ℝ F → HasLusinN f s μ ν) : HasLusinN f s μ ν := by
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · refine hasLusinN_def.mpr fun t _ h0 ↦ ?_
+    simp [(isOpen_discrete t).eq_empty_of_measure_zero h0]
+  exact h (Module.finite_of_finrank_pos (Module.finrank_pos.trans_le hdim))
+
+variable [BorelSpace E] [BorelSpace F]
+
+/-- A map locally Lipschitz on `s` has Lusin's property (N) for additive Haar measures
+if the target has at least the finite rank of the finite-dimensional source. -/
+theorem LocallyLipschitzOn.hasLusinN (hf : LocallyLipschitzOn s f)
+    (hdim : finrank ℝ E ≤ finrank ℝ F := by rfl)
+    (μ : Measure E := by volume_tac) (ν : Measure F := by volume_tac)
+    [μ.IsAddHaarMeasure] [ν.IsAddHaarMeasure] : HasLusinN f s μ ν := by
+  refine hasLusinN_of_finiteDimensional_target_imp_hasLusinN hdim fun _ ↦ ?_
+  refine hasLusinN_def.mpr fun N hNs hN ↦ ?_
   refine TauCeti.measure_image_null_of_locally_null (HereditarilyLindelofSpace.isLindelof N)
     fun x hx ↦ ?_
   obtain ⟨K, v, hv, hfv⟩ := hf (hNs hx)
   exact ⟨N ∩ v, Filter.inter_mem self_mem_nhdsWithin (nhdsWithin_mono x hNs hv),
     (hfv.mono inter_subset_right).addHaar_image_eq_zero μ ν hdim
       (measure_mono_null inter_subset_left hN)⟩
+
+/-- A map Lipschitz on `s` has Lusin's property (N) for additive Haar measures
+if the target has at least the finite rank of the finite-dimensional source. -/
+theorem LipschitzOnWith.hasLusinN {K : ℝ≥0} (hf : LipschitzOnWith K f s)
+    (hdim : finrank ℝ E ≤ finrank ℝ F := by rfl)
+    (μ : Measure E := by volume_tac) (ν : Measure F := by volume_tac)
+    [μ.IsAddHaarMeasure] [ν.IsAddHaarMeasure] : HasLusinN f s μ ν :=
+  hf.locallyLipschitzOn.hasLusinN hdim μ ν
+
+end
 
 namespace LocallyLipschitzOn
 
@@ -347,15 +401,16 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   (μ : Measure E) [μ.IsAddHaarMeasure] (ν : Measure F) [ν.IsAddHaarMeasure]
   {s : Set E} {t : Set F} {φ : E → F} {ψ : F → E}
 
+omit [FiniteDimensional ℝ E] in
 /-- An assertion holding at `ν`-almost every parameter of `t` holds at `φ τ` for `μ`-almost every
 `τ ∈ s`, for a change of parameter `φ : s → t` with a left inverse `ψ` locally Lipschitz on `t`,
 when `finrank ℝ F ≤ finrank ℝ E`. -/
 theorem ae_comp_of_leftInvOn (hdim : finrank ℝ F ≤ finrank ℝ E) (hψ : LocallyLipschitzOn t ψ)
     (hst : MapsTo φ s t) (hinv : LeftInvOn ψ φ s) {p : F → Prop} (hp : ∀ᵐ u ∂ν, u ∈ t → p u) :
     ∀ᵐ τ ∂μ, τ ∈ s → p (φ τ) :=
-  ae_comp_of_leftInvOn_of_image_null (fun _ hN h0 ↦ hψ.addHaar_image_eq_zero ν μ hdim hN h0) hst
-    hinv hp
+  (hψ.hasLusinN hdim ν μ).ae_comp_of_leftInvOn hst hinv hp
 
+omit [FiniteDimensional ℝ E] in
 /-- The preimage, under a change of parameter `φ : s → t` with a left inverse `ψ` locally Lipschitz
 on `t`, of a `ν`-null set is `μ`-null, when `finrank ℝ F ≤ finrank ℝ E`. -/
 theorem addHaar_inter_preimage_eq_zero_of_leftInvOn (hdim : finrank ℝ F ≤ finrank ℝ E)

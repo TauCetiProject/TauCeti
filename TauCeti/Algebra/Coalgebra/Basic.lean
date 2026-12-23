@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Algebra.Bilinear
 public import Mathlib.RingTheory.Coalgebra.Basic
 
 /-!
@@ -24,6 +25,12 @@ The same holds after a linear map `g` is applied to one leg: `(id ⊗ g) (Δ a) 
 
 * `Coalgebra.ext`: equality of coalgebras from equality of comultiplication and counit.
 * `Coalgebra.sum_smul_counit`: the right counit identity in a finite coproduct representation.
+* `Coalgebra.sum_tmul_tmul_tmul_eq`: four-fold coassociativity in finite coproduct
+  representations.
+* `Coalgebra.mul'_map_counit_counit_comul`: `ε(a₁) ε(a₂) = ε(a)`.
+* `Coalgebra.mul'_map_counit_comp_comul`: `(ε ∘ f)(a₁) (ε ∘ g)(a₂) = s t ε(a)` when
+  `ε ∘ f = s ε` and `ε ∘ g = t ε`.
+* `Coalgebra.comul_eq_lTensor_lift_lTensor_comul`: `a₁ ⊗ a₂ = a₁ ⊗ ε(a₂) a₃`.
 * `Coalgebra.map_comul_sub_counit`: the coproduct after subtracting the counit term in each factor.
 * `TauCeti.Coalgebra.eq_counit_smul_of_comul_eq_tmul`: `Δ a = b ⊗ c` implies `a = ε(b) • c`.
 * `TauCeti.Coalgebra.apply_eq_counit_smul_of_lTensor_comul_eq_tmul` and
@@ -65,6 +72,59 @@ lemma sum_smul_counit {a : A} (𝓡 : Repr R a ι) :
     ∑ i ∈ 𝓡.index, counit (R := R) (𝓡.right i) • 𝓡.left i = a := by
   simpa only [map_sum, TensorProduct.rid_tmul, one_smul] using
     congrArg (TensorProduct.rid R A) (sum_tmul_counit_eq 𝓡)
+
+/-- Four-fold coassociativity in finite coproduct representations: `Σ a₁ ⊗ a₂ ⊗ a₃ ⊗ a₄`,
+computed by splitting both legs of `Δ a` (representations `s i` and `u i`), or by splitting the
+left leg and then the right half of its coproduct (representations `s i` and `v i j`). -/
+theorem sum_tmul_tmul_tmul_eq {a : A} (r : Repr R a ι) {κ : ι → Type*}
+    (s : ∀ i, Repr R (r.left i) (κ i)) {ν : ι → Type*} (u : ∀ i, Repr R (r.right i) (ν i))
+    {ρ : ∀ i, κ i → Type*} (v : ∀ i j, Repr R ((s i).right j) (ρ i j)) :
+    ∑ i ∈ r.index, ∑ j ∈ (s i).index, ∑ k ∈ (u i).index,
+        (s i).left j ⊗ₜ[R] ((s i).right j ⊗ₜ[R] ((u i).left k ⊗ₜ[R] (u i).right k)) =
+      ∑ i ∈ r.index, ∑ j ∈ (s i).index, ∑ m ∈ (v i j).index,
+        (s i).left j ⊗ₜ[R] ((v i j).left m ⊗ₜ[R] ((v i j).right m ⊗ₜ[R] r.right i)) := by
+  let w := fun i j ↦ ℛ R ((s i).left j)
+  let P₁ : A ⊗[R] (A ⊗[R] A) →ₗ[R] A ⊗[R] (A ⊗[R] (A ⊗[R] A)) :=
+    (TensorProduct.assoc R A A (A ⊗[R] A)).toLinearMap ∘ₗ comul.rTensor (A ⊗[R] A)
+  have h₁ := congrArg P₁ (sum_tmul_tmul_eq r s u)
+  simp only [P₁, map_sum, LinearMap.comp_apply, LinearMap.rTensor_tmul, ← (s _).eq,
+    ← (w _ _).eq, TensorProduct.sum_tmul, LinearEquiv.coe_toLinearMap,
+    TensorProduct.assoc_tmul] at h₁
+  have h₂ : ∀ i ∈ r.index, ∑ j ∈ (s i).index, ∑ n ∈ (w i j).index,
+      (w i j).left n ⊗ₜ[R] ((w i j).right n ⊗ₜ[R] ((s i).right j ⊗ₜ[R] r.right i)) =
+      ∑ j ∈ (s i).index, ∑ m ∈ (v i j).index,
+        (s i).left j ⊗ₜ[R] ((v i j).left m ⊗ₜ[R] ((v i j).right m ⊗ₜ[R] r.right i)) := by
+    intro i _
+    have h := congrArg (((TensorProduct.mk R A A).flip (r.right i)).lTensor A |>.lTensor A)
+      (sum_tmul_tmul_eq (s i) (w i) (v i))
+    simpa only [map_sum, LinearMap.lTensor_tmul, LinearMap.flip_apply,
+      TensorProduct.mk_apply] using h
+  rw [← Finset.sum_congr rfl h₂, h₁]
+  exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_comm
+
+/-- Applying the counit to both legs of the comultiplication and multiplying gives the counit:
+`ε(a₁) ε(a₂) = ε(a)`. -/
+theorem mul'_map_counit_counit_comul (a : A) :
+    LinearMap.mul' R R (TensorProduct.map counit counit (comul (R := R) a)) = counit a := by
+  rw [← LinearMap.rTensor_comp_lTensor, LinearMap.comp_apply, lTensor_counit_comul]
+  simp
+
+/-- If the functionals `ε ∘ f` and `ε ∘ g` are the multiples `s ε` and `t ε` of the counit, then
+`(ε ∘ f)(a₁) (ε ∘ g)(a₂) = s t ε(a)`. -/
+theorem mul'_map_counit_comp_comul {f g : A →ₗ[R] A} {s t : R}
+    (hf : counit ∘ₗ f = s • counit) (hg : counit ∘ₗ g = t • counit) (a : A) :
+    LinearMap.mul' R R (TensorProduct.map (counit ∘ₗ f) (counit ∘ₗ g) (comul a)) =
+      s * t * counit (R := R) a := by
+  simp [hf, hg, TensorProduct.map_smul_left, TensorProduct.map_smul_right,
+    mul'_map_counit_counit_comul, mul_assoc, mul_left_comm]
+
+/-- The comultiplication is recovered from the iterated comultiplication `(id ⊗ Δ) ∘ Δ` by
+contracting its middle leg with the counit: `a₁ ⊗ a₂ = a₁ ⊗ ε(a₂) a₃`. -/
+theorem comul_eq_lTensor_lift_lTensor_comul (a : A) :
+    comul (R := R) a = (TensorProduct.lift (LinearMap.lsmul R A ∘ₗ counit)).lTensor A
+      (comul.lTensor A (comul a)) := by
+  rw [← LinearMap.lTensor_comp_apply, lift_lsmul_comp_counit_comp_comul, LinearMap.lTensor_id,
+    LinearMap.id_apply]
 
 end Semiring
 

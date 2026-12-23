@@ -44,6 +44,8 @@ models. In genus one it is, up to an explicit rescaling of `x` and `y` by `D`, t
 * `Model.Δ_quadraticTwist`: `Δ(W_{t,n}) = D^{2(2g+1)} Δ(W)`, in every characteristic.
 * `Model.isSmooth_quadraticTwist_iff`: the twist is smooth iff `D` is a unit and `W` is smooth.
 * `Model.quadraticTwist_smul`: twisting commutes with changes of coordinates.
+* `Model.isUnit_of_smul_eq_quadraticTwist`: if `Δ(W)` is not a zero divisor and some change of
+  coordinates carries `W` to its twist, then `D` is a unit.
 * `Model.quadraticTwistCoordChange_smul_quadraticTwist`: over a ring containing a root `θ` of
   `T² - tT + n` with `t - 2θ` a unit, the twist is isomorphic to the model.
 * `Model.quadraticTwistCoordChange_sub`: the substitutions for the two roots differ by the
@@ -259,6 +261,20 @@ theorem quadraticTwist_smul (γ : CoordChange R g) (W : Model R g) (t n : R) :
   · simp only [quadraticTwist_h, CoordChange.smul_h, CoordChange.quadraticTwist_M,
       CoordChange.quadraticTwist_e, CoordChange.quadraticTwist_t, C_mul_homogSubst]
     ring
+
+/-- **A model isomorphic to its twist has unit `D`.** If `Δ(W)` is not a zero divisor and some
+change of coordinates carries `W` to its twist by `(t, n)`, then `D = t² - 4n` is a unit: a change
+of coordinates multiplies `Δ` by a unit, while twisting multiplies it by `D^{2(2g+1)}`. -/
+theorem isUnit_of_smul_eq_quadraticTwist {W : Model R g} {t n : R}
+    (hΔ : W.Δ ∈ nonZeroDivisors R) {γ : CoordChange R g} (h : γ • W = W.quadraticTwist t n) :
+    IsUnit (t ^ 2 - 4 * n) := by
+  have hdet : IsUnit (γ.M : Matrix (Fin 2) (Fin 2) R).det :=
+    (Matrix.isUnit_iff_isUnit_det _).mp γ.M.isUnit
+  have hΔ' := congrArg Model.Δ h
+  rw [CoordChange.Δ_smul, Δ_quadraticTwist] at hΔ'
+  have hu : IsUnit ((t ^ 2 - 4 * n) ^ (2 * (2 * g + 1))) :=
+    (mul_cancel_right_mem_nonZeroDivisors hΔ).mp hΔ' ▸ ((γ.e⁻¹).isUnit.pow _).mul (hdet.pow _)
+  exact (isUnit_pow_iff (by omega)).mp hu
 
 /-- The change of coordinates `(1, t - 2θ, -θ h)`, which substitutes `y = (t - 2θ) y' - θ h(x)`.
 When `θ` is a root of `T² - tT + n` it carries the quadratic twist `W_{t,n}` back to `W`

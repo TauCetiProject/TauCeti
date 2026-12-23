@@ -42,7 +42,8 @@ theorem isMaximalTotallyReal_range_of_bijective_coprod
     IsMaximalTotallyReal J (LinearMap.range A) := by
   let e := LinearEquiv.ofBijective (A.coprod (J.comp A)) h
   have hc := _root_.Submodule.isCompl_map e
-    (LinearMap.isCompl_range_inl_inr (R := R) (M := F) (M₂ := F))
+    (by rw [LinearMap.range_inl, LinearMap.range_inr]; exact Submodule.isCompl_fst_snd R F F :
+      IsCompl (LinearMap.range (LinearMap.inl R F F)) (LinearMap.range (LinearMap.inr R F F)))
   have he : e.toLinearMap = A.coprod (J.comp A) :=
     LinearMap.ext fun x => LinearEquiv.ofBijective_apply _ x
   rw [isMaximalTotallyReal_iff, ← LinearMap.range_comp]

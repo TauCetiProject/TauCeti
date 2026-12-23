@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Field.IsField
+public import Mathlib.Data.Nat.Prime.Defs
 public import Mathlib.SetTheory.Cardinal.NatCard
 import Mathlib.Algebra.Group.Basic
 import Mathlib.Algebra.Ring.Basic
@@ -20,16 +21,23 @@ A ring with four elements is a field as soon as it has an element `x` such that 
 are units (`TauCeti.isField_of_natCard_eq_four`): its elements are then `0`, `1`, `x` and `1 - x`.
 
 A nontrivial ring with a square root of `-1` and an element outside `{0, 1}` has at least four
-elements (`TauCeti.four_le_enatCard_of_sq_eq_neg_one`): if `-1 = 1` then `0, 1, x, x + 1` are
-distinct, and otherwise `0, 1, -1, i` are. Both hypotheses are needed: `𝔽₃` has no square root
-of `-1`, and `𝔽₂` has no element outside `{0, 1}`.
+elements (`TauCeti.four_le_enatCard_of_sq_eq_neg_one`): if `-1 = 1` then `x` lies outside
+`{0, 1, -1}`, and otherwise `i` does, so the four-element bound for such an element (see below)
+applies. Both hypotheses are needed: `𝔽₃` has no square root of `-1`, and `𝔽₂` has no element
+outside `{0, 1}`.
 
 A root of `t² - t + 1` in a nontrivial ring supplies such an element
 (`TauCeti.ne_zero_and_ne_one_of_sq_sub_add_one`).
 
 Conversely, a ring without zero divisors and with at least four elements has a nonzero element
 whose square is not one (`TauCeti.exists_ne_zero_sq_ne_one_of_four_le_enatCard`), since only `1`
-and `-1` square to one. The rings `𝔽₂` and `𝔽₃` have no such element.
+and `-1` square to one. The rings `𝔽₂` and `𝔽₃` have no such element. In the other direction, every
+ring with an element outside `{0, 1, -1}` has at least four elements
+(`TauCeti.four_le_enatCard_of_ne_zero_of_ne_one_of_ne_neg_one`).
+
+A prime that does not divide `Nat.card R` of a nontrivial ring `R` is nonzero in `R`
+(`TauCeti.natCast_ne_zero_of_not_dvd_natCard`). In particular, `3 ≠ 0` in a ring whose order is
+two modulo three (`TauCeti.three_ne_zero_of_card_mod_three_eq_two`).
 -/
 
 public section
@@ -77,27 +85,33 @@ theorem isField_of_natCard_eq_four {A : Type*} [Ring A] (hA : Nat.card A = 4) {x
   · rcases hmem y with rfl | rfl | rfl | rfl
     exacts [absurd rfl hy, ⟨1, mul_one 1⟩, hx.exists_right_inv, hx1.exists_right_inv]
 
+/-- A ring with an element `x` outside `{0, 1, -1}` has at least four elements: `0, 1, x, x + 1`
+are distinct. In particular this is a converse of
+`TauCeti.exists_ne_zero_sq_ne_one_of_four_le_enatCard`, since a nonzero `x` with `x ^ 2 ≠ 1` is
+neither `1` nor `-1`. -/
+theorem four_le_enatCard_of_ne_zero_of_ne_one_of_ne_neg_one {R : Type*} [Ring R] {x : R}
+    (hx0 : x ≠ 0) (hx1 : x ≠ 1) (hxn : x ≠ -1) : 4 ≤ ENat.card R := by
+  classical
+  have : Nontrivial R := ⟨⟨x, 0, hx0⟩⟩
+  have hx1n : x + 1 ≠ 0 := fun h => hxn (eq_neg_of_add_eq_zero_left h)
+  have : ({0, 1, x, x + 1} : Finset R).card = 4 := by
+    rw [Finset.card_insert_of_notMem (by simp [hx0.symm, hx1n.symm]),
+      Finset.card_insert_of_notMem (by simp [hx1.symm, hx0]), Finset.card_pair (by simp)]
+  exact_mod_cast this ▸ Finset.card_le_enatCard ({0, 1, x, x + 1} : Finset R)
+
 /-- A nontrivial ring with a square root of `-1` and an element outside `{0, 1}` has at least four
 elements. -/
 theorem four_le_enatCard_of_sq_eq_neg_one {R : Type*} [Ring R] [Nontrivial R] {i x : R}
     (hi : i ^ 2 = -1) (hx0 : x ≠ 0) (hx1 : x ≠ 1) : 4 ≤ ENat.card R := by
-  classical
-  -- Exhibit two distinct elements `a`, `b` outside `{0, 1}`.
-  obtain ⟨a, b, ha0, ha1, hb0, hb1, hab⟩ :
-      ∃ a b : R, a ≠ 0 ∧ a ≠ 1 ∧ b ≠ 0 ∧ b ≠ 1 ∧ a ≠ b := by
-    rcases eq_or_ne (-1 : R) 1 with h | h
-    · -- If `-1 = 1`, take `x` and `x + 1`.
-      refine ⟨x, x + 1, hx0, hx1, fun h' => hx1 ((eq_neg_of_add_eq_zero_left h').trans h),
-        fun h' => hx0 (by simpa using h'), fun h' => by simp at h'⟩
-    · -- Otherwise take `-1` and `i`.
-      refine ⟨-1, i, neg_ne_zero.2 one_ne_zero, h, fun h' => ?_, fun h' => h ?_, fun h' => h ?_⟩
-      · simp [h'] at hi
-      · simpa [h'] using hi.symm
-      · simpa [← h'] using hi.symm
-  have : ({0, 1, a, b} : Finset R).card = 4 := by
-    rw [Finset.card_insert_of_notMem (by simp [ha0.symm, hb0.symm]),
-      Finset.card_insert_of_notMem (by simp [ha1.symm, hb1.symm]), Finset.card_pair hab]
-  exact_mod_cast this ▸ Finset.card_le_enatCard ({0, 1, a, b} : Finset R)
+  rcases eq_or_ne (-1 : R) 1 with h | h
+  · -- If `-1 = 1`, then `x ≠ -1`.
+    exact four_le_enatCard_of_ne_zero_of_ne_one_of_ne_neg_one hx0 hx1 (by rwa [h])
+  · -- Otherwise `i` lies outside `{0, 1, -1}`, since each of these squares to `0` or `1`.
+    refine four_le_enatCard_of_ne_zero_of_ne_one_of_ne_neg_one (x := i) (fun h' => ?_)
+      (fun h' => h ?_) (fun h' => h ?_)
+    · simp [h'] at hi
+    · simpa [h'] using hi.symm
+    · simpa [h'] using hi.symm
 
 /-- A ring without zero divisors and with at least four elements, finite or not, has a nonzero
 element whose square is not one: only `1` and `-1` square to one, so any element outside
@@ -109,6 +123,32 @@ theorem exists_ne_zero_sq_ne_one_of_four_le_enatCard {R : Type*} [Ring R] [NoZer
     (((Nat.cast_le.2 Finset.card_le_three).trans_lt (by decide)).trans_le hR)
   simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at ha
   exact ⟨a, ha.1, sq_ne_one_iff.mpr ha.2⟩
+
+section NatCast
+
+/-- **A prime that does not divide `Nat.card R` of a nontrivial ring `R` is nonzero in it.** The
+hypothesis makes `R` finite, because `Nat.card R = 0` for an infinite `R`. -/
+theorem natCast_ne_zero_of_not_dvd_natCard {R : Type*} [NonAssocRing R] [Nontrivial R]
+    {p : ℕ} (hp : p.Prime) (h : ¬p ∣ Nat.card R) : (p : R) ≠ 0 := by
+  have : Finite R := Nat.finite_of_card_ne_zero fun h0 ↦ h (by rw [h0]; exact dvd_zero p)
+  intro hp0
+  -- The characteristic is a divisor of `p` other than one, so it is `p`. It also divides
+  -- `Nat.card R`.
+  have hchar : ringChar R = p :=
+    ((Nat.dvd_prime hp).mp ((ringChar.spec R p).1 hp0)).resolve_left CharP.ringChar_ne_one
+  let := Fintype.ofFinite R
+  apply h
+  rw [← hchar, Nat.card_eq_fintype_card]
+  exact (ringChar.spec R _).1 (Nat.cast_card_eq_zero R)
+
+/-- A ring whose order is two modulo three does not have characteristic three. -/
+theorem three_ne_zero_of_card_mod_three_eq_two {R : Type*} [NonAssocRing R]
+    (hq : Nat.card R % 3 = 2) : (3 : R) ≠ 0 := by
+  have : Finite R := Nat.finite_of_card_ne_zero (by omega)
+  have : Nontrivial R := Finite.one_lt_card_iff_nontrivial.mp (by omega)
+  exact_mod_cast natCast_ne_zero_of_not_dvd_natCard Nat.prime_three (by omega)
+
+end NatCast
 
 end TauCeti
 
