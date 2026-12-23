@@ -125,9 +125,10 @@ noncomputable def fundamentalGroupEquiv (e : P.Equiv Q) :
     (N ⧸ P.corootSpan ℤ) ≃ₗ[ℤ] N₂ ⧸ Q.corootSpan ℤ :=
   Submodule.Quotient.equiv _ _ e.coweightEquiv.symm <| by
     refine le_antisymm (Submodule.map_le_iff_le_comap.mpr fun y hy ↦ ?_) fun y hy ↦
-      ⟨e.coweightEquiv y, e.toHom.coweightMap_mem_corootSpan hy, e.coweightEquiv.symm_apply_apply y⟩
-    -- `e.coweightEquiv.symm` is the coweight map of the inverse equivalence by definition.
-    exact (Equiv.symm P Q e).toHom.coweightMap_mem_corootSpan hy
+      ⟨e.coweightEquiv y, ?_, e.coweightEquiv.symm_apply_apply y⟩
+    · simpa only [inv_coweightMap, Submodule.mem_comap] using
+        (Equiv.symm P Q e).toHom.coweightMap_mem_corootSpan hy
+    · simpa only [coweightEquiv_apply, SetLike.mem_coe] using e.toHom.coweightMap_mem_corootSpan hy
 
 /-- The isomorphism of algebraic fundamental groups sends the class of a cocharacter `y` to the
 class of its image. -/
@@ -136,6 +137,14 @@ theorem fundamentalGroupEquiv_mk (e : P.Equiv Q) (y : N) :
     e.fundamentalGroupEquiv (Submodule.Quotient.mk y) =
       Submodule.Quotient.mk (e.coweightEquiv.symm y) :=
   (rfl)
+
+/-- The inverse isomorphism of algebraic fundamental groups sends the class of a cocharacter `y` to
+the class of its image under the contravariant coweight map. -/
+@[simp]
+theorem fundamentalGroupEquiv_symm_mk (e : P.Equiv Q) (y : N₂) :
+    e.fundamentalGroupEquiv.symm (Submodule.Quotient.mk y) =
+      Submodule.Quotient.mk (e.coweightEquiv y) := by
+  rw [LinearEquiv.symm_apply_eq, fundamentalGroupEquiv_mk, LinearEquiv.symm_apply_apply]
 
 /-- The identity equivalence induces the identity on the algebraic fundamental group. -/
 @[simp]
@@ -157,6 +166,15 @@ theorem fundamentalGroupEquiv_comp {ι₃ M₃ N₃ : Type*} [AddCommGroup M₃]
   obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ c
   rw [LinearEquiv.trans_apply, fundamentalGroupEquiv_mk, fundamentalGroupEquiv_mk,
     fundamentalGroupEquiv_mk, coweightEquiv_comp, LinearEquiv.trans_symm, LinearEquiv.trans_apply]
+
+/-- The isomorphism of algebraic fundamental groups of the inverse equivalence is the inverse
+isomorphism. -/
+@[simp]
+theorem fundamentalGroupEquiv_symm (e : P.Equiv Q) :
+    (Equiv.symm P Q e).fundamentalGroupEquiv = e.fundamentalGroupEquiv.symm := by
+  refine LinearEquiv.ext fun c ↦ (LinearEquiv.symm_apply_eq _).mpr ?_ |>.symm
+  rw [← LinearEquiv.trans_apply, ← fundamentalGroupEquiv_comp, self_comp_symm,
+    fundamentalGroupEquiv_id, LinearEquiv.refl_apply]
 
 /-- **An inner twisting identifies the actions on the algebraic fundamental groups**: if the action
 `ν` on `Q` and the action `μ` on `P` correspond under `e` up to the Weyl group, then `e` induces an

@@ -165,6 +165,7 @@ theorem exists_ofCocharacter_eq (ν : NewtonOrbit μ) : ∃ x hx, ofCocharacter 
     NewtonOrbit.ext ((orbit_ofCocharacter _).trans hx)⟩
 
 /-- Two cocharacters have the same Newton orbit exactly when they lie in one Weyl orbit. -/
+@[simp]
 theorem ofCocharacter_eq_iff {x y : ℚ ⊗[ℤ] N}
     {hx : ∀ σ, (P.dualGaloisRepresentation μ).baseChange ℚ σ x ∈
       MulAction.orbit (P.flip.baseChange ℚ).weylGroup x}
@@ -194,6 +195,7 @@ theorem le_iff_weylOrbitLE {ν ν' : NewtonOrbit μ} :
 
 /-- The Newton orbit of `x` lies below that of `y` exactly when `x` lies in the convex hull of the
 Weyl orbit of `y`. -/
+@[simp]
 theorem ofCocharacter_le_iff {x y : ℚ ⊗[ℤ] N}
     {hx : ∀ σ, (P.dualGaloisRepresentation μ).baseChange ℚ σ x ∈
       MulAction.orbit (P.flip.baseChange ℚ).weylGroup x}
@@ -248,6 +250,7 @@ theorem dominant_mem_dominantChamber (ν : NewtonOrbit μ) :
   exact Subtype.property _
 
 /-- The Newton orbit is the Weyl orbit of its dominant representative. -/
+@[simp]
 theorem mk_dominant (ν : NewtonOrbit μ) : Quotient.mk'' (ν.dominant b) = ν.orbit := by
   rw [dominant, Quotient.mk''_eq_mk, ← weylOrbitEquivDominantChamber_symm_apply,
     Equiv.symm_apply_apply]
@@ -374,6 +377,7 @@ theorem fundamentalGroupClass_eq_of_le {ν ν' : NewtonOrbit μ} (h : ν ≤ ν'
   exact (baseChange_mkQ_rootSpan_eq_iff (P := P.flip) ℚ).mpr (mk_rootSpan_eq_of_weylOrbitLE h)
 
 /-- The image in `ℚ ⊗ π₁` is the class of the dominant representative. -/
+@[simp]
 theorem baseChange_mkQ_dominant [Finite ι] [P.flip.IsReduced] (b : P.Base) (ν : NewtonOrbit μ) :
     (P.corootSpan ℤ).mkQ.baseChange ℚ (ν.dominant b) = ν.fundamentalGroupClass := by
   rw [fundamentalGroupClass, ← mk_dominant b ν, MulAction.orbitRelQuotientLift_mk]
@@ -441,6 +445,7 @@ theorem twist_comp_of_mem_weylGroup {w : Q.Aut} (hw : w ∈ Q.weylGroup) :
       (Equiv.baseChangeHom_mem_weylGroup ℚ (Equiv.autFlip_mem_weylGroup hw))]
 
 /-- **Transport of Newton orbits is compatible with the projection to `ℚ ⊗ π₁`.** -/
+@[simp]
 theorem fundamentalGroupClass_twist (x : NewtonOrbit μ) :
     (twist e h x).fundamentalGroupClass =
       (e.fundamentalGroupEquiv : _ →ₗ[ℤ] _).baseChange ℚ x.fundamentalGroupClass := by

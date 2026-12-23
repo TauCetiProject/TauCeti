@@ -91,6 +91,7 @@ theorem weylOrbitLE_iff_convexHull_subset {ω ω' : orbitRel.Quotient P.weylGrou
 
 /-- **The orbit of `x` lies below the orbit of `y` exactly when `x` lies in the convex hull of the
 orbit of `y`.** -/
+@[simp]
 theorem weylOrbitLE_mk_iff {x y : M} :
     P.weylOrbitLE (Quotient.mk'' x) (Quotient.mk'' y) ↔
       x ∈ convexHull R (orbit P.weylGroup y) := by
