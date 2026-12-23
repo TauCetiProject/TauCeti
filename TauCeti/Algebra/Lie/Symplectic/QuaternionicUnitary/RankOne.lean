@@ -957,12 +957,11 @@ theorem rankOneSpCartan_eq_splitSpCartan :
       (LieSubalgebra.inclusion specialIndefiniteUnitaryLieAlgebra_le
         (so'ToSpecialIndefiniteUnitary Unit (Option r) (splitCartanElement (fun _ ↦ none) ()))) =
       rankOneSpElement r := by
-    ext (a | a) (b | b) <;>
-      simp [-coe_so'ToSpecialIndefiniteUnitary_apply,
-        coe_so'ToSpecialIndefiniteUnitary_splitCartanElement, single_apply, ← sub_eq_add_neg,
-        and_comm]
-  simp [rankOneSpCartan_eq_span, splitSpCartan_eq_map, splitSuCartan_eq_span, map_span,
-    Set.range_unique, h]
+    refine Subtype.ext
+      ((coe_indefiniteUnitaryToQuaternionicUnitary_splitCartanElement ()).trans ?_)
+    rw [coe_rankOneSpElement]
+    ext (a | a) (b | b) <;> simp [single_apply, sub_eq_add_neg, add_comm]
+  simp [rankOneSpCartan_eq_span, splitSpCartan_eq_span, h]
 
 /-- **`𝔞 = ℝH` is a maximal abelian subspace of `𝔭`.** -/
 theorem isMaximalAbelianInP_rankOneSpCartan :

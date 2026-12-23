@@ -74,6 +74,16 @@ theorem splitSpCartan_eq_map :
           specialIndefiniteUnitaryLieAlgebra p q →ₗ[ℝ] quaternionicUnitaryLieAlgebra p q) :=
   (rfl)
 
+/-- `splitSpCartan e` is the span of the images of the `H_i` in `𝔰𝔭(p, q)`. By
+`TauCeti.coe_indefiniteUnitaryToQuaternionicUnitary_splitCartanElement`, these are the matrices
+`diag(H_i, -H_i)`. -/
+theorem splitSpCartan_eq_span :
+    splitSpCartan e = span ℝ (Set.range fun i ↦ indefiniteUnitaryToQuaternionicUnitary p q
+      (LieSubalgebra.inclusion specialIndefiniteUnitaryLieAlgebra_le
+        (so'ToSpecialIndefiniteUnitary p q (splitCartanElement e i)))) := by
+  rw [splitSpCartan_eq_map, splitSuCartan_eq_span, map_span, ← Set.range_comp']
+  simp only [LieHom.coe_toLinearMap, LieHom.comp_apply]
+
 /-- An element of `𝔰𝔭(p, q)` is in `splitSpCartan e` exactly when it is `diag(A, -Aᵀ)` for some
 `A` in `splitSuCartan e`. -/
 theorem mem_splitSpCartan_iff {X : quaternionicUnitaryLieAlgebra p q} :
@@ -86,6 +96,31 @@ theorem finrank_splitSpCartan : finrank ℝ (splitSpCartan e) = Fintype.card p :
   exact (Submodule.equivMapOfInjective _ comp_inclusion_injective _).finrank_eq.symm
 
 variable {e}
+
+/-- The image of `A` in `𝔰𝔭(p, q)` is in `splitSpCartan e` exactly when `A` is in
+`splitSuCartan e`. -/
+@[simp]
+theorem indefiniteUnitaryToQuaternionicUnitary_mem_splitSpCartan_iff
+    {A : specialIndefiniteUnitaryLieAlgebra p q} :
+    indefiniteUnitaryToQuaternionicUnitary p q
+      (LieSubalgebra.inclusion specialIndefiniteUnitaryLieAlgebra_le A) ∈ splitSpCartan e ↔
+        A ∈ splitSuCartan e := by
+  simp [splitSpCartan_eq_map, indefiniteUnitaryToQuaternionicUnitary_injective.eq_iff,
+    (LieSubalgebra.inclusion_injective _).eq_iff]
+
+/-- The image of `H_i` in `𝔰𝔭(p, q)` is the matrix `diag(H_i, -H_i)`, for
+`H_i = E_(i, e i) + E_(e i, i)`. -/
+theorem coe_indefiniteUnitaryToQuaternionicUnitary_splitCartanElement (i : p) :
+    (indefiniteUnitaryToQuaternionicUnitary p q
+      (LieSubalgebra.inclusion specialIndefiniteUnitaryLieAlgebra_le
+        (so'ToSpecialIndefiniteUnitary p q (splitCartanElement e i))) :
+        Matrix ((p ⊕ q) ⊕ (p ⊕ q)) ((p ⊕ q) ⊕ (p ⊕ q)) ℂ) =
+      fromBlocks (single (.inl i) (.inr (e i)) 1 + single (.inr (e i)) (.inl i) 1) 0 0
+        (-(single (.inl i) (.inr (e i)) 1 + single (.inr (e i)) (.inl i) 1)) := by
+  rw [coe_indefiniteUnitaryToQuaternionicUnitary_apply, LieSubalgebra.coe_inclusion,
+    coe_so'ToSpecialIndefiniteUnitary_splitCartanElement, transpose_add, transpose_single,
+    transpose_single]
+  exact congrArg (fun M ↦ fromBlocks _ 0 0 (-M)) (add_comm _ _)
 
 /-- A Hermitian element of `𝔰𝔭(p, q)` commuting with every `diag(H_i, -H_i)` is `diag(A, -Aᵀ)` for
 some `A ∈ 𝔰𝔲(p, q)`. -/
@@ -103,8 +138,8 @@ private theorem mem_range_of_lie_splitCartanElement_eq_zero {Y : quaternionicUni
       (if k = e i then Y.val (.inl (.inr (e i))) (.inr (.inl i)) else 0) = 0 := by
     have := congrFun (congrFun (congrArg Subtype.val (h i)) (.inl (.inr (e i)))) (.inr (.inr k))
     rw [LieSubalgebra.coe_bracket, LieHom.comp_apply,
-      coe_indefiniteUnitaryToQuaternionicUnitary_apply, LieSubalgebra.coe_inclusion,
-      coe_so'ToSpecialIndefiniteUnitary_splitCartanElement, ← fromBlocks_toBlocks Y.val] at this
+      coe_indefiniteUnitaryToQuaternionicUnitary_splitCartanElement,
+      ← fromBlocks_toBlocks Y.val] at this
     simpa [Ring.lie_def, fromBlocks_multiply, Matrix.add_mul, Matrix.mul_add, single_mul_apply,
       mul_single_apply, toBlocks₁₂] using this
   have hB1 (i : p) (k : q) : Y.val (.inl (.inl i)) (.inr (.inr k)) = 0 := by
