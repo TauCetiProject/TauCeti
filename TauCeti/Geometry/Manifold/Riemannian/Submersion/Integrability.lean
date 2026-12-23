@@ -109,13 +109,6 @@ section Fields
 
 variable {x : M}
 
-private theorem mdifferentiableAt_starProjection_orthogonal_ker_apply
-    {Y : Π x : M, TangentSpace I x} (hY : MDiffAt (T% Y) x) :
-    MDiffAt (T% (fun y ↦ (mfderiv I J f y).kerᗮ.starProjection (Y y))) x := by
-  let : IsManifold I (∞ + 1) M := by simpa using (inferInstance : IsManifold I ∞ M)
-  exact ((h.contMDiff_starProjection_orthogonal_ker (n := ∞) (by simp)).mdifferentiableAt
-    (by simp)).clm_bundle_apply hY
-
 private theorem mdifferentiableAt_starProjection_ker_apply
     {Y : Π x : M, TangentSpace I x} (hY : MDiffAt (T% Y) x) :
     MDiffAt (T% (fun y ↦ (mfderiv I J f y).ker.starProjection (Y y))) x := by

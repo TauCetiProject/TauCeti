@@ -22,7 +22,9 @@ fundamental equations of a submersion. Projecting a global section extension
 (`FiberBundle.exists_contMDiff_section_eq`) onto the vertical bundle likewise extends any vertical
 tangent vector to a global `C^n` vertical vector field (`exists_contMDiff_mem_ker`), and
 projecting `FiberBundle.extend` onto the horizontal bundle extends a horizontal tangent vector to
-a horizontal field differentiable at the base point (`exists_horizontal_extension`).
+a horizontal field differentiable at the base point (`exists_horizontal_extension`), since the
+horizontal part of a field differentiable at a point is differentiable there
+(`mdifferentiableAt_starProjection_orthogonal_ker_apply`).
 
 The projections are the native `Submodule.starProjection` maps for the kernel of the
 differential and its orthogonal complement, with the given Riemannian metric. There is no
@@ -123,16 +125,23 @@ variable [IsManifold I ∞ M] [IsManifold J 1 N]
 
 include h
 
+/-- The horizontal part of a field differentiable at `x` is differentiable at `x`. -/
+theorem mdifferentiableAt_starProjection_orthogonal_ker_apply {x : M}
+    {Y : Π x : M, TangentSpace I x} (hY : MDiffAt (T% Y) x) :
+    MDiffAt (T% (fun y ↦ (mfderiv I J f y).kerᗮ.starProjection (Y y))) x := by
+  let : IsManifold I (∞ + 1) M := by simpa using (inferInstance : IsManifold I ∞ M)
+  exact ((h.contMDiff_starProjection_orthogonal_ker (n := ∞) (by simp)).mdifferentiableAt
+    (by simp)).clm_bundle_apply hY
+
 /-- A horizontal vector extends to a field which is horizontal everywhere and differentiable at
 the base point: the horizontal part of `FiberBundle.extend`. -/
 theorem exists_horizontal_extension {x : M} {w : TangentSpace I x}
     (hw : w ∈ (mfderiv I J f x).kerᗮ) :
     ∃ Y : Π y : M, TangentSpace I y, MDiffAt (T% Y) x ∧ Y x = w ∧
-      ∀ y, Y y ∈ (mfderiv I J f y).kerᗮ := by
-  let : IsManifold I (∞ + 1) M := by simpa using (inferInstance : IsManifold I ∞ M)
-  exact ⟨fun y ↦ (mfderiv I J f y).kerᗮ.starProjection (FiberBundle.extend E w y),
-    ((h.contMDiff_starProjection_orthogonal_ker (n := ∞) (by simp)).mdifferentiableAt
-      (by simp)).clm_bundle_apply (FiberBundle.mdifferentiableAt_extend I E w),
+      ∀ y, Y y ∈ (mfderiv I J f y).kerᗮ :=
+  ⟨fun y ↦ (mfderiv I J f y).kerᗮ.starProjection (FiberBundle.extend E w y),
+    h.mdifferentiableAt_starProjection_orthogonal_ker_apply
+      (FiberBundle.mdifferentiableAt_extend I E w),
     by simp [Submodule.starProjection_eq_self_iff.mpr hw],
     fun _ ↦ Submodule.starProjection_apply_mem _ _⟩
 
