@@ -8,6 +8,7 @@ module
 public import TauCeti.FieldTheory.Galois.ZpExtension
 public import TauCeti.NumberTheory.NumberField.ClassNumber.RingEquiv
 public import TauCeti.RingTheory.ClassGroup.RelNorm
+import TauCeti.RingTheory.ClassGroup.Extension
 import TauCeti.RingTheory.ClassGroup.Galois
 
 /-!
@@ -117,11 +118,10 @@ omit [NumberField K] in
 theorem layerExtend_self (n : ℕ) (c : ClassGroup (𝓞 (E.layer n))) :
     E.layerExtend (le_refl n) c = c := by
   let := E.layerAlgebra (le_refl n)
-  induction c using QuotientGroup.induction_on with | H α
-  rw [layerExtend, ClassGroup.extendedHom_quotientMk]
+  rw [layerExtend, ClassGroup.extendedHom_eq_map]
   -- Along `Kₙ ⊆ Kₙ`, the algebra map of `𝓞 Kₙ` is the identity.
-  exact (ClassGroup.map_quotientMk (RingHom.id _) Function.injective_id α).symm.trans
-    (ClassGroup.map_id _)
+  exact (DFunLike.congr_fun (ClassGroup.map_congr (RingHom.ext fun _ ↦ rfl) _
+    Function.injective_id) c).trans (ClassGroup.map_id c)
 
 /-- **Norming an extended class is the power `p ^ (m - n)`**: for `n ≤ m` and an ideal class `c`
 of `𝓞 Kₙ`, the norm from `Kₘ` of the extension of `c` to `Kₘ` is `c ^ p ^ (m - n)`. -/
@@ -204,12 +204,8 @@ theorem layerExtend_layerExtend {n m k : ℕ} (hnm : n ≤ m) (hmk : m ≤ k)
   let := E.layerAlgebra hmk
   let := E.layerAlgebra (hnm.trans hmk)
   have := E.isScalarTower_layerAlgebra_layerAlgebra hnm hmk
-  induction c using QuotientGroup.induction_on with | H α
-  have h := ClassGroup.map_map (algebraMap (𝓞 (E.layer n)) (𝓞 (E.layer m)))
-    (FaithfulSMul.algebraMap_injective _ _) (algebraMap _ (𝓞 (E.layer k)))
-    (FaithfulSMul.algebraMap_injective _ _) (QuotientGroup.mk α)
-  simp only [ClassGroup.map_quotientMk, ← IsScalarTower.algebraMap_eq] at h
-  simpa only [layerExtend, ClassGroup.extendedHom_quotientMk] using h
+  simp only [layerExtend, ClassGroup.extendedHom_eq_map, ClassGroup.map_map]
+  exact DFunLike.congr_fun (ClassGroup.map_congr (IsScalarTower.algebraMap_eq _ _ _).symm _ _) c
 
 end ZpExtension
 

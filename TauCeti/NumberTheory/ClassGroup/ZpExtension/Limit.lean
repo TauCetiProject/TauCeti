@@ -54,8 +54,8 @@ of `Γ` (`TauCeti.ZpExtension.padicLayerExtend_padicLayerNorm`).
 * `TauCeti.ZpExtension.mem_classGroupLimit_iff`: `X_∞` consists of the norm-compatible families.
 * `TauCeti.ZpExtension.padicLayerNorm_coe_classGroupLimit`: the coordinates of an element of
   `X_∞` are norm-compatible, `N_{m,n}(x_m) = x_n`.
-* `TauCeti.ZpExtension.classGroupDirectLimit_of_eq_zero_iff`: an element of `Aₙ` vanishes in
-  `A_∞` exactly when it capitulates in some higher layer.
+* `Module.DirectLimit.of_eq_zero_iff`, applied to `TauCeti.ZpExtension.classGroupDirectLimit`:
+  an element of `Aₙ` vanishes in `A_∞` exactly when it capitulates in some higher layer.
 
 ## References
 
@@ -88,11 +88,23 @@ noncomputable def padicLayerNorm {n m : ℕ} (h : n ≤ m) :
     E.padicClassGroup m →ₗ[ℤ_[p]] E.padicClassGroup n :=
   (E.layerNorm h).toAdditive.toIntLinearMap.baseChange ℤ_[p]
 
+/-- The norm `Aₘ → Aₙ` is the scalar extension to `ℤ_p` of the layer norm on class groups. -/
+theorem padicLayerNorm_def {n m : ℕ} (h : n ≤ m) :
+    E.padicLayerNorm h = (E.layerNorm h).toAdditive.toIntLinearMap.baseChange ℤ_[p] :=
+  (rfl)
+
 /-- The **extension** `Aₙ → Aₘ` for `n ≤ m`: the `ℤ_p`-linear map induced by the layer extension
 `TauCeti.ZpExtension.layerExtend` on class groups. -/
 noncomputable def padicLayerExtend {n m : ℕ} (h : n ≤ m) :
     E.padicClassGroup n →ₗ[ℤ_[p]] E.padicClassGroup m :=
   (E.layerExtend h).toAdditive.toIntLinearMap.baseChange ℤ_[p]
+
+omit [NumberField K] in
+/-- The extension `Aₙ → Aₘ` is the scalar extension to `ℤ_p` of the layer extension on class
+groups. -/
+theorem padicLayerExtend_def {n m : ℕ} (h : n ≤ m) :
+    E.padicLayerExtend h = (E.layerExtend h).toAdditive.toIntLinearMap.baseChange ℤ_[p] :=
+  (rfl)
 
 /-- The norm `Aₘ → Aₙ` on a pure tensor `a ⊗ c` is `a ⊗ N(c)`. -/
 @[simp]
@@ -184,6 +196,17 @@ noncomputable def padicClassGroupRep (n : ℕ) :
       (ClassGroup (𝓞 (E.layer n)))).comp
       ((classGroupAction Gal(E.layer n/K) (E.layer n)).comp
         (AlgEquiv.restrictNormalHom (E.layer n))))
+
+omit [NumberField K] in
+/-- The Galois action on `Aₙ` is the scalar extension to `ℤ_p` of the action on the additive class
+group `Cl(Kₙ)` through restriction to `Kₙ`. -/
+theorem padicClassGroupRep_def (n : ℕ) :
+    E.padicClassGroupRep n = Representation.baseChange ℤ_[p]
+      ((Representation.ofMulDistribMulAction (MulAut (ClassGroup (𝓞 (E.layer n))))
+        (ClassGroup (𝓞 (E.layer n)))).comp
+        ((classGroupAction Gal(E.layer n/K) (E.layer n)).comp
+          (AlgEquiv.restrictNormalHom (E.layer n)))) :=
+  (rfl)
 
 omit [NumberField K] in
 /-- The Galois action on a pure tensor `a ⊗ c` of `Aₙ` acts on the ideal class `c`. -/
@@ -288,18 +311,12 @@ instance directedSystem_padicLayerExtend :
 /-- The **extension limit** `A_∞ = colim Aₙ` of the `p`-adic class groups of a `ℤ_p`-extension,
 the direct limit along the extension maps `Aₙ → Aₘ`. The image of `x ∈ Aₙ` is
 `Module.DirectLimit.of ℤ_[p] ℕ E.padicClassGroup _ n x`, which agrees with the image of its
-extension to any higher layer (`Module.DirectLimit.of_f`); maps out of `A_∞` are built with
+extension to any higher layer (`Module.DirectLimit.of_f`). It vanishes exactly when `x`
+capitulates, that is, when its extension to some higher layer vanishes
+(`Module.DirectLimit.of_eq_zero_iff`); maps out of `A_∞` are built with
 `Module.DirectLimit.lift`. -/
 noncomputable abbrev classGroupDirectLimit : Type _ :=
   Module.DirectLimit E.padicClassGroup fun _ _ h ↦ E.padicLayerExtend h
-
-omit [NumberField K] in
-/-- **Capitulation**: an element `x ∈ Aₙ` vanishes in `A_∞` exactly when its extension to some
-higher layer `Aₘ` vanishes. -/
-theorem classGroupDirectLimit_of_eq_zero_iff {n : ℕ} (x : E.padicClassGroup n) :
-    Module.DirectLimit.of ℤ_[p] ℕ E.padicClassGroup (fun _ _ h ↦ E.padicLayerExtend h) n x = 0 ↔
-      ∃ m, ∃ h : n ≤ m, E.padicLayerExtend h x = 0 :=
-  Module.DirectLimit.of_eq_zero_iff
 
 end ZpExtension
 
