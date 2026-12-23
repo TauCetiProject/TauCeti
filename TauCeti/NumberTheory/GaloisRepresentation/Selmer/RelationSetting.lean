@@ -16,7 +16,7 @@ public import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Basic
 # Relation settings and relations
 
 Let `K` be a number field, `Ω` a field extension of `K`, meant to be an algebraic closure, and
-`G = Gal(Ω/K)` with its Krull topology, acting continuously on a topological abelian group `M`. A
+`G = Gal(Ω/K)` with its Krull topology, acting on a topological abelian group `M`. A
 complex conjugation is a `c ∈ G` with `ι ∘ c = conj ∘ ι` for some embedding `ι : Ω →+* ℂ`. A
 **relation setting** (`TauCeti.GaloisRep.RelationSetting`) for `M` and an integer `m` consists of:
 an open normal subgroup `U` of `G` fixing `M` and the `m`-th roots of unity and containing no
@@ -167,12 +167,27 @@ namespace RelationSetting
 variable {m : ℕ} (D : RelationSetting (K := K) (Ω := Ω) M m)
 
 omit [NumberField K] in
-/-- **Coboundaries are Selmer cocycles**: `B¹ ≤ Z(P)` for every `P`. -/
-theorem B1_le_selmerCocycles [ContinuousSMul Gal(Ω/K) M] (P : Set (HeightOneSpectrum (𝓞 K))) :
-    B1 _ M ≤ selmerCocycles M D.place D.allowed P :=
-  GaloisRep.B1_le_selmerCocycles
-    (fun v hv _ B hB σ hσ ↦ D.smul_eq_of_mem_inertiaSubgroup v hv B hB σ hσ)
-    (fun _ ⟨ι, hι⟩ ↦ D.smul_eq_of_isConj ι hι) D.B1_le_allowed
+/-- **Coboundaries are Selmer cocycles**: `B¹ ≤ Z(P)` for every `P`. They are continuous as the open
+subgroup `U` fixes `M`, whether or not the action of `Gal(Ω/K)` on `M` is continuous. -/
+theorem B1_le_selmerCocycles (P : Set (HeightOneSpectrum (𝓞 K))) :
+    B1 _ M ≤ selmerCocycles M D.place D.allowed P := by
+  intro b hb
+  obtain ⟨a, ha⟩ := mem_B1_iff.1 hb
+  -- `b` is constant on the cosets of the open subgroup `U`
+  have hcont : Continuous b := by
+    refine ((IsLocallyConstant.iff_eventually_eq b).2 fun g ↦ ?_).continuous
+    have hU : ∀ᶠ h in nhds g, g⁻¹ * h ∈ D.subgroup :=
+      (continuous_const_mul g⁻¹).continuousAt.eventually_mem
+        (D.subgroup.isOpen.mem_nhds (by simp [one_mem]))
+    filter_upwards [hU] with h hh
+    rw [← ha, ← ha, ← mul_inv_cancel_left g h, mul_smul, D.smul_eq_of_mem _ hh]
+  refine mem_selmerCocycles_iff.2 ⟨mem_Z1_iff.2 ⟨hcont, fun g h ↦ ?_⟩,
+    fun v ↦ D.B1_le_allowed v (mem_B1_iff.2 ⟨a, fun g ↦ ha g⟩),
+    fun v hv _ B hB σ hσ ↦ ?_, fun c ⟨ι, hι⟩ ↦ ?_⟩
+  · simp only [← ha, mul_smul, smul_sub]
+    abel
+  · rw [← ha, D.smul_eq_of_mem_inertiaSubgroup v hv B hB σ hσ a, sub_self]
+  · rw [← ha, D.smul_eq_of_isConj ι hι a, sub_self]
 
 /-- A **relation off a finite set `T`**: a locally constant function `y` on `Gal(Ω/K)` with values
 in the character group of `M`, zero outside `U`, a homomorphism on `U` with
