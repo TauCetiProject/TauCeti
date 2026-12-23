@@ -65,8 +65,8 @@ namespace MvPolynomial
 variable {k K σ : Type*} [CommSemiring k] [Field K] [Algebra k K] [IsAlgClosed K]
 
 /-- **The dimension theorem at the origin**: let `K` be an algebraically closed field and an
-algebra over a commutative semiring `k`. Fewer than `#σ` polynomials in `k[X_σ]` vanishing at the
-origin have a common zero in `K^σ` other than the origin. -/
+algebra over a commutative semiring `k`, and let `σ` be finite. Fewer than `#σ` polynomials in
+`k[X_σ]` vanishing at the origin have a common zero in `K^σ` other than the origin. -/
 theorem exists_ne_zero_forall_aeval_eq_zero {s : Finset (MvPolynomial σ k)}
     (hs : s.card < Nat.card σ)
     (h0 : ∀ p ∈ s, constantCoeff p = 0) :
