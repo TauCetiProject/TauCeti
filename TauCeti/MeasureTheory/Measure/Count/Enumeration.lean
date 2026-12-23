@@ -26,6 +26,15 @@ open scoped ENNReal
 
 namespace TauCeti
 
+/-- The mass of a sum of Dirac measures on a measurable set is the extended cardinality of its
+preimage. The index type need not be countable. -/
+theorem sum_dirac_apply {ι X : Type*} [MeasurableSpace X] (x : ι → X) {s : Set X}
+    (hs : MeasurableSet s) : (Measure.sum fun i => Measure.dirac (x i)) s = (x ⁻¹' s).encard := by
+  rw [Measure.sum_apply _ hs, ← ENNReal.tsum_set_one, tsum_subtype (x ⁻¹' s) fun _ => 1]
+  refine tsum_congr fun i => ?_
+  rw [Measure.dirac_apply' _ hs]
+  by_cases hi : x i ∈ s <;> simp [hi]
+
 /-- The mass of a sum of Dirac measures at a singleton is the extended cardinality of
 its fiber. The index type need not be countable. -/
 theorem sum_dirac_apply_singleton {ι X : Type*}
