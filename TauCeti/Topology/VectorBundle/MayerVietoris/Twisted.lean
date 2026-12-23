@@ -526,7 +526,7 @@ namespace Bundle.Trivialization
 open TauCeti
 
 variable {R : Type u} [Ring R] {B : Type w} [TopologicalSpace B] {F : Type w}
-  [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] {E : B → Type w}
+  [NormedAddCommGroup F] [NormedSpace ℝ F] {E : B → Type w}
   [TopologicalSpace (TotalSpace F E)] [∀ b, AddCommMonoid (E b)] [∀ b, Module ℝ (E b)]
   (L : LocalCoefficientSystem.{u, w, max w w'} R (TopCat.of (TotalSpace F E)))
 
@@ -545,12 +545,12 @@ end Bundle.Trivialization
 namespace TauCeti
 
 variable {R : Type u} [Ring R] {B : Type w} [TopologicalSpace B] {F : Type w}
-  [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] {E : B → Type w}
+  [NormedAddCommGroup F] [NormedSpace ℝ F] {E : B → Type w}
   [TopologicalSpace (TotalSpace F E)] [∀ b, AddCommMonoid (E b)] [∀ b, Module ℝ (E b)]
   [∀ b, TopologicalSpace (E b)] [FiberBundle F E]
   (L : LocalCoefficientSystem.{u, w, max w w'} R (TopCat.of (TotalSpace F E)))
 
-omit [FiniteDimensional ℝ F] [∀ b, TopologicalSpace (E b)] [FiberBundle F E] in
+omit [∀ b, TopologicalSpace (E b)] [FiberBundle F E] in
 /-- Intersecting a family of trivializing open sets with an open set `W₀` of the base gives a family
 of trivializing open sets: the sets `W₀ ∩ W i`, `i ∈ s`, are open and lie in base sets of linear
 trivializations. -/
