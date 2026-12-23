@@ -13,7 +13,6 @@ import TauCeti.RingTheory.Etale.Torsor.Tower.Colimit
 import TauCeti.RingTheory.Huber.DirectLimit
 import TauCeti.RingTheory.Huber.LocalizationTopology.Away
 import TauCeti.RingTheory.Huber.OpenIdeal
-import TauCeti.RingTheory.Huber.Pair.Uniform
 import TauCeti.Topology.Algebra.GroupAction.InvariantBasis
 
 /-!
@@ -39,6 +38,9 @@ With `A_∞⁺ = colim_i A_i⁺`, morphisms from `(A_∞, A_∞⁺)` to a unifor
 correspond to compatible families of morphisms `(A_i, A_i⁺) → (B, B⁺)`. Uniformity of `B` cannot be
 dropped, because the topology on `A_∞` makes `colim_i A_i°` bounded. The group `G` acts
 continuously on `A_∞` and preserves `A_∞⁺`.
+
+The uniformity, the pair and its universal property are the case `A₀ᵢ = A_i°` of the results on
+directed colimits of Tate pairs in `TauCeti.RingTheory.Huber.DirectLimit`.
 
 ## Main definitions
 
@@ -133,6 +135,24 @@ private theorem algebraMap_mem_colimPowerBounded {ϖ : A} (hϖ : IsPseudoUniform
   exact T.toColim_mem_colimPowerBounded (.of_isTopologicallyNilpotent
     (hϖ.map (continuous_algebraMap A (T.level i))).isTopologicallyNilpotent)
 
+/-- The images of the power-bounded subrings of the levels lie in `colim_i A_i°`. -/
+private theorem toColim_mem_of_mem_powerBoundedSubring (i : T.ι) (a : T.level i)
+    (ha : a ∈ powerBoundedSubring (T.level i)) : T.toColim i a ∈ T.colimPowerBounded :=
+  T.toColim_mem_colimPowerBounded (mem_powerBoundedSubring.mp ha)
+
+/-- Every element of `colim_i A_i°` comes from the power-bounded subring of a level. -/
+private theorem exists_mem_powerBoundedSubring_toColim (x : T.colim)
+    (hx : x ∈ T.colimPowerBounded) :
+    ∃ i, ∃ a ∈ powerBoundedSubring (T.level i), T.toColim i a = x := by
+  simpa only [mem_powerBoundedSubring] using T.mem_colimPowerBounded.mp hx
+
+omit [TopologicalSpace A] [IsTopologicalRing A] [IsTateRing A] in
+/-- Elements of a level with the same image in `A_∞` agree at a later level. -/
+private theorem exists_transition_eq_of_toColim_eq (i : T.ι) (a b : T.level i)
+    (hab : T.toColim i a = T.toColim i b) :
+    ∃ j, ∃ h : i ≤ j, T.transition h a = T.transition h b :=
+  ⟨i, le_rfl, congrArg _ (T.toColim_injective i hab)⟩
+
 /-- `A_∞` is the localisation of `colim_i A_i°` away from a pseudouniformiser of `A`. -/
 private theorem isLocalization_away_colim {ϖ : A} (hϖ : IsPseudoUniformizer ϖ) :
     IsLocalization.Away (⟨_, T.algebraMap_mem_colimPowerBounded hϖ⟩ : T.colimPowerBounded)
@@ -140,8 +160,7 @@ private theorem isLocalization_away_colim {ϖ : A} (hϖ : IsPseudoUniformizer ϖ
   DirectLimit.isLocalization_away (t := fun _ _ h ↦ (T.transition h).toRingHom)
     (φ := T.toColim) (fun _ _ h a ↦ T.toColim_transition h a)
     (fun _ _ h ↦ T.continuous_transition h) (fun i ↦ powerBoundedSubring (T.level i))
-    (fun _ ↦ isOpen_powerBoundedSubring _)
-    (fun _ _ ha ↦ T.toColim_mem_colimPowerBounded (mem_powerBoundedSubring.mp ha))
+    (fun _ ↦ isOpen_powerBoundedSubring _) T.toColim_mem_of_mem_powerBoundedSubring
     (hϖ.map (continuous_algebraMap A (T.level (Classical.arbitrary T.ι))))
     (T.algebraMap_colim_apply _ ϖ) T.exists_toColim
 
@@ -190,8 +209,7 @@ theorem continuous_toColim (i : T.ι) : Continuous (T.toColim i) := by
   exact DirectLimit.continuous_of_hasBasis (t := fun _ _ h ↦ (T.transition h).toRingHom)
     (φ := T.toColim) (fun _ _ h a ↦ T.toColim_transition h a)
     (fun _ _ h ↦ T.continuous_transition h) (fun i ↦ powerBoundedSubring (T.level i))
-    (fun _ ↦ isOpen_powerBoundedSubring _)
-    (fun _ _ ha ↦ T.toColim_mem_colimPowerBounded (mem_powerBoundedSubring.mp ha))
+    (fun _ ↦ isOpen_powerBoundedSubring _) T.toColim_mem_of_mem_powerBoundedSubring
     (hϖ.map (continuous_algebraMap A (T.level (Classical.arbitrary T.ι))))
     (T.algebraMap_colim_apply _ ϖ) h i
 
@@ -221,26 +239,49 @@ theorem hasBasis_nhds_zero_colim {ϖ : A} (hϖ : IsPseudoUniformizer ϖ) :
 
 /-- The subring `colim_i A_i°` is a ring of integral elements of `A_∞`. -/
 theorem isRingOfIntegralElements_colimPowerBounded :
-    IsRingOfIntegralElements T.colimPowerBounded where
-  isOpen := T.isOpen_colimPowerBounded
-  isIntegrallyClosedIn := inferInstance
-  le_powerBoundedSubring _ hx :=
-    mem_powerBoundedSubring.mpr (T.isBounded_colimPowerBounded.isPowerBounded_of_mem hx)
+    IsRingOfIntegralElements T.colimPowerBounded :=
+  have ⟨ϖ, hϖ, h⟩ := T.exists_hasBasis_awayNhd
+  DirectLimit.isRingOfIntegralElements_ringOfDefinition_of_hasBasis
+    (t := fun _ _ h ↦ (T.transition h).toRingHom) (φ := T.toColim)
+    (fun _ _ h a ↦ T.toColim_transition h a) (fun _ _ h ↦ T.continuous_transition h)
+    (fun i ↦ powerBoundedSubring (T.level i)) (fun _ ↦ isOpen_powerBoundedSubring _)
+    T.toColim_mem_of_mem_powerBoundedSubring
+    (hϖ.map (continuous_algebraMap A (T.level (Classical.arbitrary T.ι))))
+    (T.algebraMap_colim_apply _ ϖ) h T.exists_toColim T.exists_transition_eq_of_toColim_eq
+    T.exists_mem_powerBoundedSubring_toColim
+    fun _ _ h _ ha ↦ T.transition_mem_powerBoundedSubring h ha
 
 /-- **`ϖ A_∞° ⊆ colim_i A_i°`** for every topologically nilpotent `ϖ ∈ A`. -/
 theorem algebraMap_mul_mem_colimPowerBounded {ϖ : A} (hϖ : IsTopologicallyNilpotent ϖ)
     {x : T.colim} (hx : IsPowerBounded x) :
-    algebraMap A T.colim ϖ * x ∈ T.colimPowerBounded :=
-  T.isRingOfIntegralElements_colimPowerBounded.mem_of_isTopologicallyNilpotent <| by
-    rw [mul_comm]
-    exact hx.isTopologicallyNilpotent_mul (hϖ.map (continuous_algebraMap A T.colim))
+    algebraMap A T.colim ϖ * x ∈ T.colimPowerBounded := by
+  obtain ⟨ϖ₀, hϖ₀, h⟩ := T.exists_hasBasis_awayNhd
+  let i := Classical.arbitrary T.ι
+  rw [T.algebraMap_colim_apply i]
+  exact DirectLimit.map_mul_mem_of_hasBasis
+    (t := fun _ _ h ↦ (T.transition h).toRingHom) (φ := T.toColim)
+    (fun _ _ h a ↦ T.toColim_transition h a) (fun _ _ h ↦ T.continuous_transition h)
+    (fun i ↦ powerBoundedSubring (T.level i)) (fun _ ↦ isOpen_powerBoundedSubring _)
+    T.toColim_mem_of_mem_powerBoundedSubring
+    (hϖ₀.map (continuous_algebraMap A (T.level i)))
+    (T.algebraMap_colim_apply i ϖ₀) h T.exists_toColim T.exists_transition_eq_of_toColim_eq
+    T.exists_mem_powerBoundedSubring_toColim
+    (fun _ _ h _ ha ↦ T.transition_mem_powerBoundedSubring h ha)
+    (hϖ.map (continuous_algebraMap A (T.level i))) hx
 
 /-- **The colimit of a finite étale torsor tower over a Tate ring is uniform.** The base and the
 levels need not be uniform. -/
 instance isUniform_colim : IsUniform T.colim :=
-  have ⟨_, hϖ⟩ := IsTateRing.exists_isPseudoUniformizer (A := T.colim)
-  (T.isRingOfIntegralElements_colimPowerBounded.isUniform_iff_isBounded hϖ).mpr
-    T.isBounded_colimPowerBounded
+  have ⟨ϖ, hϖ, h⟩ := T.exists_hasBasis_awayNhd
+  DirectLimit.isUniform_of_hasBasis
+    (t := fun _ _ h ↦ (T.transition h).toRingHom) (φ := T.toColim)
+    (fun _ _ h a ↦ T.toColim_transition h a) (fun _ _ h ↦ T.continuous_transition h)
+    (fun i ↦ powerBoundedSubring (T.level i)) (fun _ ↦ isOpen_powerBoundedSubring _)
+    T.toColim_mem_of_mem_powerBoundedSubring
+    (hϖ.map (continuous_algebraMap A (T.level (Classical.arbitrary T.ι))))
+    (T.algebraMap_colim_apply _ ϖ) h T.exists_toColim T.exists_transition_eq_of_toColim_eq
+    T.exists_mem_powerBoundedSubring_toColim
+    fun _ _ h _ ha ↦ T.transition_mem_powerBoundedSubring h ha
 
 /-! ### The Huber pair of the colimit -/
 
@@ -259,50 +300,52 @@ private theorem mem_iSup_levelPair_plus {x : T.colim} :
       ∃ i, ∃ a ∈ (T.levelPair P i).plus, T.toColim i a = x :=
   T.mem_iSup_map_toColim fun _ _ h _ ha ↦ T.transition_mem_levelPair_plus P h ha
 
-/-- The union of the plus rings of the levels is open: it contains `ϖ • colim_i A_i°`, as `ϖ a` is
+/-- `ϖ • colim_i A_i°` lies in the union of the plus rings of the levels, as `ϖ a` is
 topologically nilpotent for a power-bounded element `a` of a level. -/
-private theorem isOpen_iSup_levelPair_plus :
-    IsOpen ((⨆ i, (T.levelPair P i).plus.map (T.toColim i) : Subring T.colim) :
-      Set T.colim) := by
-  obtain ⟨ϖ, hϖ⟩ := IsTateRing.exists_isPseudoUniformizer (A := A)
-  refine AddSubgroup.isOpen_of_mem_nhds
-    (⨆ i, (T.levelPair P i).plus.map (T.toColim i) : Subring T.colim).toAddSubgroup (g := 0)
-    (Filter.mem_of_superset ((T.hasBasis_nhds_zero_colim hϖ).mem_of_mem (i := 1) trivial) ?_)
-  rintro _ ⟨x, hx, rfl⟩
+private theorem algebraMap_mul_mem_iSup_levelPair_plus {ϖ : A} (hϖ : IsTopologicallyNilpotent ϖ)
+    {x : T.colim} (hx : x ∈ T.colimPowerBounded) :
+    algebraMap A T.colim ϖ * x ∈ ⨆ i, (T.levelPair P i).plus.map (T.toColim i) := by
   obtain ⟨i, a, ha, rfl⟩ := T.mem_colimPowerBounded.mp hx
   refine (T.mem_iSup_levelPair_plus P).mpr ⟨i, ϖ • a, ?_, ?_⟩
   · refine (T.levelPair P i).isRingOfIntegralElements.mem_of_isTopologicallyNilpotent ?_
     rw [Algebra.smul_def, mul_comm]
-    exact ha.isTopologicallyNilpotent_mul
-      (hϖ.isTopologicallyNilpotent.map (continuous_algebraMap A (T.level i)))
-  · simp only [← toColimAlgHom_apply, map_smul, pow_one]
+    exact ha.isTopologicallyNilpotent_mul (hϖ.map (continuous_algebraMap A (T.level i)))
+  · rw [← toColimAlgHom_apply, map_smul, Algebra.smul_def, toColimAlgHom_apply]
 
 /-- **The Huber pair `(A_∞, A_∞⁺)` of the colimit of a finite étale torsor tower**, where `A_∞⁺`
 is the union of the images of the plus rings `A_i⁺` of the levels. -/
-noncomputable def colimPair : Pair T.colim where
-  plus := ⨆ i, (T.levelPair P i).plus.map (T.toColim i)
-  isRingOfIntegralElements :=
-    { isOpen := T.isOpen_iSup_levelPair_plus P
-      isIntegrallyClosedIn :=
-        have (i : T.ι) := (T.levelPair P i).isRingOfIntegralElements.isIntegrallyClosedIn
-        T.isIntegrallyClosedIn_iSup_map_toColim fun _ _ h _ ha ↦
-          T.transition_mem_levelPair_plus P h ha
-      le_powerBoundedSubring := fun x hx ↦ by
-        obtain ⟨i, a, ha, rfl⟩ := (T.mem_iSup_levelPair_plus P).mp hx
-        exact T.isRingOfIntegralElements_colimPowerBounded.le_powerBoundedSubring
-          (T.toColim_mem_colimPowerBounded
-            ((T.levelPair P i).isRingOfIntegralElements.isPowerBounded_of_mem ha)) }
+noncomputable def colimPair : Pair T.colim :=
+  have hϖ := (IsTateRing.exists_isPseudoUniformizer (A := A)).choose_spec
+  haveI := T.isLocalization_away_colim hϖ
+  have (i : T.ι) := (T.levelPair P i).isRingOfIntegralElements.isIntegrallyClosedIn
+  DirectLimit.pair (t := fun _ _ h ↦ (T.transition h).toRingHom) (φ := T.toColim)
+    (fun _ _ h a ↦ T.toColim_transition h a) (fun _ _ h ↦ T.continuous_transition h)
+    (fun i ↦ powerBoundedSubring (T.level i)) (fun _ ↦ isOpen_powerBoundedSubring _)
+    T.toColim_mem_of_mem_powerBoundedSubring
+    (hϖ.map (continuous_algebraMap A (T.level (Classical.arbitrary T.ι))))
+    (T.algebraMap_colim_apply _ _) hasBasis_nhds_zero_awayTopology T.exists_toColim
+    T.exists_transition_eq_of_toColim_eq (fun i ↦ (T.levelPair P i).plus)
+    (fun i _ ha ↦ (T.levelPair P i).isRingOfIntegralElements.isPowerBounded_of_mem ha)
+    (fun _ _ h _ ha ↦ T.transition_mem_levelPair_plus P h ha)
+    (Lplus := ⨆ i, (T.levelPair P i).plus.map (T.toColim i))
+    (fun i a ha ↦ (T.mem_iSup_levelPair_plus P).mpr ⟨i, a, ha, rfl⟩)
+    (fun _ hx ↦ (T.mem_iSup_levelPair_plus P).mp hx) (n := 1) fun x hx ↦ by
+      rw [pow_one]
+      exact T.algebraMap_mul_mem_iSup_levelPair_plus P hϖ.isTopologicallyNilpotent hx
 
 /-- The plus ring `A_∞⁺` is the supremum of the images of the plus rings of the levels. -/
-@[simp]
-theorem colimPair_plus : (T.colimPair P).plus = ⨆ i, (T.levelPair P i).plus.map (T.toColim i) :=
-  (rfl)
+theorem colimPair_plus : (T.colimPair P).plus = ⨆ i, (T.levelPair P i).plus.map (T.toColim i) := by
+  have (i : T.ι) := (T.levelPair P i).isRingOfIntegralElements.isIntegrallyClosedIn
+  rw [colimPair]
+  exact DirectLimit.pair_plus ..
 
 /-- An element of `A_∞` lies in `A_∞⁺` if and only if it is the image of an element of the plus
 ring of some level. -/
+@[simp]
 theorem mem_colimPair_plus {x : T.colim} :
-    x ∈ (T.colimPair P).plus ↔ ∃ i, ∃ a ∈ (T.levelPair P i).plus, T.toColim i a = x :=
-  T.mem_iSup_levelPair_plus P
+    x ∈ (T.colimPair P).plus ↔ ∃ i, ∃ a ∈ (T.levelPair P i).plus, T.toColim i a = x := by
+  rw [colimPair_plus]
+  exact T.mem_iSup_levelPair_plus P
 
 /-- The canonical map from a level to the colimit, as a morphism of Huber pairs
 `(A_i, A_i⁺) → (A_∞, A_∞⁺)`. -/
@@ -352,62 +395,41 @@ variable {P} {B : Type*} [CommRing B] [TopologicalSpace B] [IsTopologicalRing B]
 /-- **Uniqueness.** Two morphisms out of `(A_∞, A_∞⁺)` that agree on every level are equal. -/
 theorem colimPair_hom_ext {f g : Pair.Hom (T.colimPair P) V}
     (h : ∀ i, f.comp (T.toColimHom P i) = g.comp (T.toColimHom P i)) : f = g :=
-  Pair.Hom.ext <| RingHom.ext fun x ↦ by
-    obtain ⟨i, a, rfl⟩ := T.exists_toColim x
-    simpa using congr(($(h i)).toRingHom a)
+  DirectLimit.hom_ext (φ := T.toColim) T.exists_toColim fun i ↦ by
+    simpa using congr(($(h i)).toRingHom)
 
 variable [IsUniform B] (f : ∀ i, Pair.Hom (T.levelPair P i) V)
   (hf : ∀ ⦃i j⦄ (h : i ≤ j), (f j).comp (T.transitionHom P h) = f i)
 
-/-- The ring homomorphism out of `A_∞` given by a compatible family of morphisms out of the
-levels. -/
-private noncomputable def colimLiftRingHom : T.colim →+* B :=
-  Ring.DirectLimit.lift _ _ B (fun i ↦ (f i).toRingHom) fun i j h a ↦ by
-    simpa using congr(($(hf h)).toRingHom a)
-
-omit [IsUniform B] in
-private theorem colimLiftRingHom_toColim (i : T.ι) (a : T.level i) :
-    T.colimLiftRingHom f hf (T.toColim i a) = (f i).toRingHom a := by
-  rw [toColim_def]
-  exact Ring.DirectLimit.lift_of ..
-
-/-- The induced map is continuous: it carries `ϖⁿ • colim_i A_i°` into `ϖⁿ B°`, and `B°` is
-bounded. -/
-private theorem continuous_colimLiftRingHom : Continuous (T.colimLiftRingHom f hf) := by
-  obtain ⟨ϖ, hϖ⟩ := IsTateRing.exists_isPseudoUniformizer (A := A)
-  let i₀ := Classical.arbitrary T.ι
-  have hϖB : IsTopologicallyNilpotent (T.colimLiftRingHom f hf (algebraMap A T.colim ϖ)) := by
-    rw [T.algebraMap_colim_apply i₀, colimLiftRingHom_toColim]
-    exact (hϖ.isTopologicallyNilpotent.map (continuous_algebraMap A (T.level i₀))).map
-      (f i₀).continuous_toRingHom
-  refine continuous_of_continuousAt_zero _ ?_
-  rw [ContinuousAt, map_zero, (T.hasBasis_nhds_zero_colim hϖ).tendsto_left_iff]
-  intro U hU
-  obtain ⟨n, hn⟩ := (IsUniform.isBounded_powerBoundedSubring (A := B)).exists_pow_mul_subset hϖB hU
-  refine ⟨n, trivial, ?_⟩
-  rintro _ ⟨x, hx, rfl⟩
-  obtain ⟨i, a, ha, rfl⟩ := T.mem_colimPowerBounded.mp hx
-  refine hn ⟨_, rfl, (f i).toRingHom a, ?_, ?_⟩
-  · exact mem_powerBoundedSubring.mpr
-      (ha.map_of_isTateRing (f i).continuous_toRingHom.continuousAt)
-  · simp [Algebra.smul_def, colimLiftRingHom_toColim]
-
 /-- **The universal property of `(A_∞, A_∞⁺)`.** A compatible family of morphisms of Huber pairs
 `(A_i, A_i⁺) → (B, B⁺)` into a uniform Huber pair induces a morphism `(A_∞, A_∞⁺) → (B, B⁺)`. -/
-noncomputable def colimPairLift : Pair.Hom (T.colimPair P) V where
-  toRingHom := T.colimLiftRingHom f hf
-  continuous_toRingHom := T.continuous_colimLiftRingHom f hf
-  map_mem_plus x hx := by
-    obtain ⟨i, a, ha, rfl⟩ := (T.mem_colimPair_plus P).mp hx
-    rw [colimLiftRingHom_toColim]
-    exact (f i).map_mem_plus a ha
+noncomputable def colimPairLift : Pair.Hom (T.colimPair P) V :=
+  have hϖ := (IsTateRing.exists_isPseudoUniformizer (A := A)).choose_spec
+  haveI := T.isLocalization_away_colim hϖ
+  DirectLimit.pairLift (t := fun _ _ h ↦ (T.transition h).toRingHom) (φ := T.toColim)
+    (fun _ _ h a ↦ T.toColim_transition h a) f
+    (fun _ _ h a ↦ by simpa using congr(($(hf h)).toRingHom a))
+    T.exists_toColim T.exists_transition_eq_of_toColim_eq
+    (A₀ := fun i ↦ powerBoundedSubring (T.level i))
+    (fun _ _ ha ↦ mem_powerBoundedSubring.mp ha) T.exists_mem_powerBoundedSubring_toColim
+    (hϖ.map (continuous_algebraMap A
+      (T.level (Classical.arbitrary T.ι)))).isTopologicallyNilpotent
+    (T.algebraMap_colim_apply _ _) hasBasis_nhds_zero_awayTopology
+    fun _ hx ↦ (T.mem_colimPair_plus P).mp hx
+
+/-- The morphism induced by a compatible family is given on the image of a level by the member of
+the family at that level. -/
+@[simp]
+theorem colimPairLift_toRingHom_toColim (i : T.ι) (a : T.level i) :
+    (T.colimPairLift f hf).toRingHom (T.toColim i a) = (f i).toRingHom a := by
+  rw [colimPairLift]
+  exact DirectLimit.pairLift_toRingHom_map (φ := T.toColim) (i := i) (a := a) ..
 
 /-- The morphism induced by a compatible family restricts to the family on the levels. -/
 @[simp]
 theorem colimPairLift_comp_toColimHom (i : T.ι) :
     (T.colimPairLift f hf).comp (T.toColimHom P i) = f i :=
-  Pair.Hom.ext <| RingHom.ext fun a ↦ by
-    simpa [colimPairLift] using T.colimLiftRingHom_toColim f hf i a
+  Pair.Hom.ext <| RingHom.ext fun a ↦ by simp
 
 end Pair
 
