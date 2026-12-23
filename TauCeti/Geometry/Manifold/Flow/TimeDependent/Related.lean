@@ -25,6 +25,9 @@ domains coincide it holds at every time, even for incomplete fields.
 For a time-independent field, projecting the suspension gives
 `TauCeti.mem_flowDomain_of_mem_timeDependentFlowDomain_const`. As for autonomous flows
 (`TauCeti.Geometry.Manifold.Flow.Related`), no inverse of `f` is needed.
+For a `C¹` autonomous field on a Hausdorff manifold, `TauCeti.timeDependentFlowOf_const_eq_flowOf`
+identifies the two-time map with the map at elapsed time, even for incomplete fields.
+Scaling the field by `c` scales that elapsed time by `c` (`TauCeti.timeDependentFlowOf_const_smul`).
 
 For instance, when a group acts on `M` by maps `y ↦ g • y` whose differentials carry `X u` to
 itself, every time map of the flow of `X` commutes with the action. This is how a Moser isotopy
@@ -116,5 +119,27 @@ theorem mem_flowDomain_of_mem_timeDependentFlowDomain_const {v : (x : M) → Tan
     exact timeDependentSuspensionField_snd (fun _ ↦ v) p
   exact mem_flowDomain.mpr (mdifferentiable_snd.maximalIntegralCurveInterval_subset
     hproj (s, x) (mem_flowDomain.mp (mem_timeDependentFlowDomain.mp h)))
+
+/-- On a Hausdorff manifold, the time-dependent flow of an autonomous `C¹` field agrees
+with its maximal flow at the elapsed time. Both maps fix points outside the domain. -/
+theorem timeDependentFlowOf_const_eq_flowOf [T2Space M] [IsManifold I 1 M]
+    {v : (x : M) → TangentSpace I x}
+    (hv : ContMDiff I I.tangent 1 (fun x ↦ (⟨x, v x⟩ : TangentBundle I M))) (s t : ℝ) :
+    timeDependentFlowOf (fun _ ↦ v) s t = flowOf v (t - s) := by
+  funext x
+  by_cases h : (t - s, x) ∈ flowDomain v
+  · exact (timeDependentFlowOf_const_eq_flowOf_of_mem hv h).2
+  · rw [timeDependentFlowOf_of_notMem (mt mem_flowDomain_of_mem_timeDependentFlowDomain_const h),
+      flowOf_of_notMem h]
+
+/-- For an autonomous C¹ field `v` on a Hausdorff manifold, flowing the field `c • v` from
+time `s` to time `t` gives the time-`(t - s) * c` map of `v`, including when `c = 0` and outside
+the domains of definition. -/
+theorem timeDependentFlowOf_const_smul [T2Space M] [IsManifold I 1 M]
+    {v : (x : M) → TangentSpace I x}
+    (hv : CMDiff 1 (fun x ↦ (⟨x, v x⟩ : TangentBundle I M))) (c s t : ℝ) :
+    timeDependentFlowOf (fun _ ↦ c • v) s t = flowOf v ((t - s) * c) := by
+  rw [timeDependentFlowOf_const_eq_flowOf (ContMDiff.const_smul_section (a := c) hv),
+    flowOf_smul hv]
 
 end TauCeti

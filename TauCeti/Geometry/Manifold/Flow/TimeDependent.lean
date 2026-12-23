@@ -57,6 +57,10 @@ and the chain rule, invariant-subspace propagation, and regularity of the linear
   through an open subset of `ℝ × M` at every time of a compact set form an open set.
 * `TauCeti.hasMFDerivAt_timeDependentFlowOf`: the curves of the flow solve `γ' u = X u (γ u)`;
   `TauCeti.curveVelocity_timeDependentFlowOf` states this for their velocity.
+* `TauCeti.isMIntegralCurveOn_timeDependentFlowOf`: on times in the domain, agreement along
+  the trajectory with an autonomous field makes it an integral curve of that field.
+* `TauCeti.timeDependentFlowOf_mem_insert`: a field vanishing off a fixed set keeps each point
+  in that set together with its initial point, including outside the flow domain.
 * `TauCeti.mem_timeDependentFlowDomain_of_forall_hasMFDerivAt` and
   `TauCeti.timeDependentFlowOf_eq_of_hasMFDerivAt`: every global solution stays in the domain, and
   every solution on an open interval is a curve of the flow.
@@ -404,6 +408,16 @@ theorem hasMFDerivAt_timeDependentFlowOf (h : ((s, t), x) ∈ timeDependentFlowD
   -- `Prod.snd ∘ c ∘ (· - s)` is `fun u ↦ timeDependentFlowOf X s u x` by definition.
   exact hsnd
 
+/-- On any set of times where the trajectory is defined and the time-dependent field agrees
+with an autonomous field `v` along it, the trajectory is an integral curve of `v`. -/
+theorem isMIntegralCurveOn_timeDependentFlowOf {v : (x : M) → TangentSpace I x} {T : Set ℝ}
+    (hdom : ∀ u ∈ T, ((s, u), x) ∈ timeDependentFlowDomain X)
+    (hT : ∀ u ∈ T, X u (timeDependentFlowOf X s u x) = v (timeDependentFlowOf X s u x)) :
+    IsMIntegralCurveOn (fun u ↦ timeDependentFlowOf X s u x) v T := fun u hu ↦ by
+  have h := hasMFDerivAt_timeDependentFlowOf hX (hdom u hu)
+  rw [hT u hu] at h
+  exact h.hasMFDerivWithinAt
+
 /-- The velocity of a curve of the time-dependent flow at every time `t` at which it is defined
 is the field at time `t` at the current point. -/
 theorem curveVelocity_timeDependentFlowOf (h : ((s, t), x) ∈ timeDependentFlowDomain X) :
@@ -468,6 +482,19 @@ theorem timeDependentFlowOf_symm_of_mem (h : ((s, t), x) ∈ timeDependentFlowDo
   have hγ (u : ℝ) (hu : u ∈ Ioo a b) := hasMFDerivAt_timeDependentFlowOf hX (hab u hu)
   refine ⟨mem_timeDependentFlowDomain_of_hasMFDerivAt hγ ht hs, ?_⟩
   rw [timeDependentFlowOf_eq_of_hasMFDerivAt hX hγ ht hs, timeDependentFlowOf_self]
+
+/-- Under a field vanishing outside `K`, the flow keeps each point `x` in `insert x K`.
+Outside the flow domain the flow returns its initial point. -/
+theorem timeDependentFlowOf_mem_insert {K : Set M} (hXK : ∀ u, ∀ y ∉ K, X u y = 0) :
+    timeDependentFlowOf X s t x ∈ insert x K := by
+  by_cases h : ((s, t), x) ∈ timeDependentFlowDomain X
+  · by_contra hy
+    rw [mem_insert_iff, not_or] at hy
+    have hback := (timeDependentFlowOf_symm_of_mem hX h).2
+    rw [timeDependentFlowOf_eq_self_of_forall_eq_zero hX (fun u ↦ hXK u _ hy.2)] at hback
+    exact hy.1 hback
+  · rw [timeDependentFlowOf_of_notMem h]
+    exact mem_insert _ _
 
 omit [T2Space M] in
 /-- Shifting time by `θ` preserves the joint `C¹` regularity of a time-dependent field: the field
@@ -584,7 +611,7 @@ end Flow
 /-- **The time-dependent flow of an autonomous field.** For a `C¹` vector field `v`, wherever the
 flow of `v` is defined for time `t - s` at `x`, the time-dependent flow of the time-independent
 field `v` from time `s` to time `t` is defined at `x` and is the time-`(t - s)` map of the flow of
-`v`. Unlike `TauCeti.timeDependentFlowOf_const_smul`, no completeness of `v` is assumed. -/
+`v`. -/
 theorem timeDependentFlowOf_const_eq_flowOf_of_mem [T2Space M] [IsManifold I 1 M]
     {v : (x : M) → TangentSpace I x}
     (hv : ContMDiff I I.tangent 1 (fun x ↦ (⟨x, v x⟩ : TangentBundle I M)))

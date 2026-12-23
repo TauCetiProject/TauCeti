@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Morse.Boundary.Continuation.Transition
 public import TauCeti.Geometry.Manifold.Morse.Stable.Diffeomorph
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 import TauCeti.Geometry.Manifold.Flow.TimeDependent.Complete
+import TauCeti.Geometry.Manifold.Flow.TimeDependent.Related
 
 /-!
 # Transverse continuations have finite continuation counts
@@ -319,11 +320,10 @@ theorem IsAdaptedPseudoGradient.timeDependentFlowOf_continuationSpaceField_const
     (C a b : ℝ) :
     timeDependentFlowOf (continuationSpaceField C (constantContinuationField X C)) a b =
       hX.flow (b - a) := by
-  have hY : continuationSpaceField C (constantContinuationField X C) = fun _ ↦ (1 : ℝ) • X := by
+  have hY : continuationSpaceField C (constantContinuationField X C) = fun _ ↦ X := by
     funext s x
     simp [continuationSpaceField_apply]
-  rw [hY, timeDependentFlowOf_const_smul (hX.contMDiff.of_le (by simp)) hX.isCompleteVectorField,
-    mul_one]
+  rw [hY, timeDependentFlowOf_const_eq_flowOf (hX.contMDiff.of_le (by simp))]
   funext y
   rw [hX.flow_apply, flowOf_apply]
 
