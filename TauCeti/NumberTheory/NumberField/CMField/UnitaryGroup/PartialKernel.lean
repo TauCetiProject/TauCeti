@@ -26,7 +26,8 @@ archimedean kernel (`integral_mul_kernelTerm`, `integral_mul_partialKernel`).
 It also proves that the partial kernel is homogeneous in `φ` (`partialKernel_const_smul`) and
 additive in `φ` where the kernel sums converge (`partialKernel_add`), its behaviour under
 translations of both variables (`partialKernel_rationalEmbedding_mul_mul`,
-`partialKernel_comp_inv_mul_mul`), and that, where the kernel sum converges, it is the sum of the
+`partialKernel_comp_inv_mul_mul`), that conjugating it exchanges the two variables
+(`conj_partialKernel`), and that, where the kernel sum converges, it is the sum of the
 partial kernels over the fibres of a function on the rational points
 (`hasSum_partialKernel_inter_preimage`).
 
@@ -49,7 +50,7 @@ files of https://github.com/leanprover-community/riemann-hypothesis at commit bc
 public noncomputable section
 
 open Matrix MeasureTheory NumberField
-open scoped ENNReal
+open scoped ComplexConjugate ENNReal Pointwise
 
 namespace TauCeti.FramedHermitianSpace
 
@@ -123,6 +124,21 @@ theorem partialKernel_comp_inv_mul_mul (k : infiniteAdelicUnitaryGroup E s → �
   rw [kernelTerm_def, kernelTerm_def, hpt]
   simp only [map_mul, adelicUnitaryGroup.infinitePart_ofFinite, one_mul, mul_one,
     adelicUnitaryGroup.finitePart_ofFinite]
+
+/-- **The conjugate of the kernel.** Conjugating the kernel of `k ⊗ φ` over `Z` exchanges its two
+variables and replaces `k`, `φ` and `Z` by `z ↦ conj k(z⁻¹)`, `y ↦ conj φ(y⁻¹)` and `Z⁻¹`. -/
+theorem conj_partialKernel (k : infiniteAdelicUnitaryGroup E s → ℂ)
+    (φ : finiteAdelicUnitaryGroup E ι → ℂ) (Z : Set (unitaryGroupOf V.gram))
+    (g x : adelicUnitaryGroup E s) :
+    conj (V.partialKernel k φ Z g x) =
+      V.partialKernel (fun z ↦ conj (k z⁻¹)) (fun y ↦ conj (φ y⁻¹)) Z⁻¹ x g := by
+  classical
+  rw [partialKernel_def, partialKernel_def, Complex.conj_tsum, ← (Equiv.inv _).tsum_eq]
+  refine tsum_congr fun γ ↦ ?_
+  have hpt : g⁻¹ * V.rationalEmbedding γ⁻¹ * x = (x⁻¹ * V.rationalEmbedding γ * g)⁻¹ := by
+    simp [mul_assoc]
+  rw [Equiv.inv_apply, kernelTerm_def, kernelTerm_def, hpt, map_inv, map_inv, map_mul, map_mul]
+  by_cases hγ : γ⁻¹ ∈ Z <;> simp [Set.indicator, hγ]
 
 /-- If `φ` is left invariant under `u⁻¹`, then the partial kernel is right invariant in `g` under
 `adelicUnitaryGroup.ofFinite E s u`. -/

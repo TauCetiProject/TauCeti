@@ -81,6 +81,9 @@ the canonical cut along `S ∪ conj S`.
   under those trivial on `S` is right invariant under `K₀`.
 * `TauCeti.finiteAdelicUnitaryGroup.cut_mul_cut_compl`: `g` is the product of its cuts along `S`
   and along the complement of `S`.
+* `TauCeti.finiteAdelicUnitaryGroup.mul_cut_eq_cut_mul_of_cut_eq`,
+  `TauCeti.adelicUnitaryGroup.mul_cut_eq_cut_mul_of_cut_eq`: if `h` and `g` have the same cut along
+  `S` and `g y = z g`, then `h · cut_S(y) = cut_S(z) · h`.
 * `TauCeti.finiteAdelicUnitaryGroup.cutGL_indicatorOne_eq_self_of_mem_supportedOn`: an element
   supported on any set `T` of places, stable under conjugation or not, is its own cut along the
   indicator of `T` in `GL_n(𝔸_f)`.
@@ -97,7 +100,8 @@ the canonical cut along `S ∪ conj S`.
 `TauCeti.finiteAdelicUnitaryGroup.mem_integralAdelicUnitaryGroup_iff_of_mem_supportedOn_iUnion_pair`
   it lies in `K₀` exactly when its component at every `wᵢ` lies in `GL_n(𝒪_{wᵢ})`.
 * `TauCeti.finiteAdelicUnitaryGroup.eventually_proj_mem_range`: `g_w ∈ GL_n(𝒪_w)` for all but
-  finitely many finite places `w`.
+  finitely many finite places `w`; `eventually_forall_mem_proj_mem_range` is the statement for all
+  elements of a compact set at once.
 * `TauCeti.finiteAdelicUnitaryGroup.exists_finset_forall_cut_mem_integralAdelicUnitaryGroup`: the
   cuts of `g` along the conjugation-stable sets disjoint from some finite set of places lie in `K₀`.
 * `TauCeti.finiteAdelicUnitaryGroup.eq_top_of_integralAdelicUnitaryGroup_le`: a subgroup of `G_f`
@@ -119,6 +123,12 @@ the canonical cut along `S ∪ conj S`.
   Chapter 5.
 
 ## Attribution
+
+`TauCeti.finiteAdelicUnitaryGroup.eventually_forall_mem_proj_mem_range` is adapted from
+`New.eventually_mem_spanOn_atPlace_mem_localIntGL` in
+`src/Lib/Adelic/TraceFormula/CuspidalComparison.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0;
+descended from https://github.com/lsernau/grh-lean).
 
 The statements on supports, `TauCeti.finiteAdelicUnitaryGroup.exists_supportedOn_mul_eq` and
 `TauCeti.finiteAdelicUnitaryGroup.eq_top_of_integralAdelicUnitaryGroup_le`, are those of
@@ -156,6 +166,10 @@ leanprover-community/riemann-hypothesis
 (https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0; it
 descends from grh-lean), which keeps the components on `S ∪ conj S`; here it is the composite of
 `finitePart`, the cut of `G_f` and `ofFinite`, for `S` stable under conjugation.
+
+`TauCeti.adelicUnitaryGroup.mul_cut_eq_cut_mul_of_cut_eq` is adapted from the step `h_comm` of
+`New.Exchange.centreCoeff_mul_radicalCentre` in the same file of
+leanprover-community/riemann-hypothesis, where it is shown place by place.
 
 `TauCeti.adelicUnitaryGroup.apply_ofFinite_mul_eq` is adapted from the step `h_agree` of
 `New.Exchange.IsAutFunction.apply_eq_apply_one` in
@@ -459,6 +473,25 @@ theorem cut_compl_mul_cut {S : Set (HeightOneSpectrum (𝓞 E))} (hS : conjPlace
   (commute_of_mem_supportedOn_of_disjoint disjoint_compl_left (cut_mem_supportedOn _ g)
     (cut_mem_supportedOn hS g)).eq.trans (cut_mul_cut_compl hS g)
 
+/-- **Moving a cut past a point with the same cut.** If `h` and `g` in `G_f` have the same cut
+along a conjugation-stable set `S` of finite places and `g y = z g`, then
+`h · cut_S(y) = cut_S(z) · h`. -/
+theorem mul_cut_eq_cut_mul_of_cut_eq {S : Set (HeightOneSpectrum (𝓞 E))}
+    (hS : conjPlace ⁻¹' S = S) {g h y z : finiteAdelicUnitaryGroup E ι}
+    (hgh : cut E ι S hS h = cut E ι S hS g) (hyz : g * y = z * g) :
+    h * cut E ι S hS y = cut E ι S hS z * h := by
+  have he := FiniteAdeleRing.isIdempotentElem_indicatorOne (R := 𝓞 E) (K := E) S
+  have hmat (x : finiteAdelicUnitaryGroup E ι) :
+      ((cut E ι S hS x : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]) =
+        he.cut ((x : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]) := by
+    rw [val_cut, he.cut_apply]
+  refine Subtype.ext (Units.ext ?_)
+  simp only [Subgroup.coe_mul, Units.val_mul, hmat]
+  refine he.mul_cut_eq_cut_mul_of_cut_eq (g := ((g : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]))
+    (by rw [← hmat, ← hmat, hgh]) ?_
+  simpa only [Subgroup.coe_mul, Units.val_mul] using
+    congrArg (fun x : finiteAdelicUnitaryGroup E ι ↦ ((x : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E])) hyz
+
 /-! ### Cuts and the integral subgroup `K₀` -/
 
 /-- The cut of `g` along `S` lies in `K₀` exactly when the entries of `g` are integral at every
@@ -544,15 +577,25 @@ end Pairs
 
 /-! ### Almost all components are integral, and local generation -/
 
+/-- **The elements of a compact set are integral at almost all places**: for a compact subset `C` of
+`G_f` and all but finitely many finite places `w`, the component `g_w` of every `g ∈ C` lies in
+`GL_n(𝒪_w)`. This is the case of `G_f` of
+`IsDedekindDomain.FiniteAdeleRing.eventually_forall_mem_map_proj_mem_range`. -/
+theorem eventually_forall_mem_proj_mem_range {C : Set (finiteAdelicUnitaryGroup E ι)}
+    (hC : IsCompact C) :
+    ∀ᶠ w in Filter.cofinite, ∀ g ∈ C, proj E ι w g ∈
+      (GeneralLinearGroup.map (n := ι) (w.adicCompletionIntegers E).subtype).range := by
+  filter_upwards [FiniteAdeleRing.eventually_forall_mem_map_proj_mem_range
+    (hC.image continuous_subtypeVal)] with w h g hg
+  convert h g ⟨g, hg, rfl⟩ using 1
+  exact GeneralLinearGroup.ext fun i j ↦ by simp
+
 /-- **Almost all components are integral**: for `g ∈ G_f`, the component `g_w` lies in
-`GL_n(𝒪_w)` at all but finitely many finite places `w`. This is the case of `G_f` of
-`IsDedekindDomain.FiniteAdeleRing.eventually_map_proj_mem_range`. -/
+`GL_n(𝒪_w)` at all but finitely many finite places `w`. -/
 theorem eventually_proj_mem_range (g : finiteAdelicUnitaryGroup E ι) :
     ∀ᶠ w in Filter.cofinite, proj E ι w g ∈
-      (GeneralLinearGroup.map (n := ι) (w.adicCompletionIntegers E).subtype).range := by
-  filter_upwards [FiniteAdeleRing.eventually_map_proj_mem_range (g : GL ι 𝔸ᶠ[E])] with w hw
-  convert hw using 1
-  exact GeneralLinearGroup.ext fun i j ↦ by simp
+      (GeneralLinearGroup.map (n := ι) (w.adicCompletionIntegers E).subtype).range :=
+  (eventually_forall_mem_proj_mem_range isCompact_singleton).mono fun _ h ↦ h g rfl
 
 /-- **Cuts away from finitely many places are integral.** For `g ∈ G_f` there is a finite set `T` of
 finite places such that the cut of `g` along every conjugation-stable set of places disjoint from
@@ -678,12 +721,8 @@ theorem eventually_inf_supportedOn_le {H : Subgroup (finiteAdelicUnitaryGroup E 
     ∀ᶠ w in Filter.cofinite,
       integralAdelicUnitaryGroup E ι ⊓ supportedOn E ι {w, w.conjPlace} ≤ H := by
   obtain ⟨S, -, hS⟩ := exists_finset_inf_supportedOn_compl_le_and_forall_iff hH
-  have hgood : ∀ᶠ w in Filter.cofinite, w ∉ S := S.finite_toSet.compl_mem_cofinite
-  have hconj := (Function.Involutive.injective
-    (conjPlace_conjPlace : Function.Involutive (conjPlace (E := E)))).tendsto_cofinite
-  filter_upwards [hgood, hconj.eventually hgood]
-    with w hw hw'
-  exact (hS w).2 ⟨hw, hw'⟩
+  filter_upwards [S.finite_toSet.union_preimage_conjPlace.compl_mem_cofinite] with w hw
+  exact (hS w).2 (not_or.1 hw)
 
 /-! ### Local retractions -/
 
@@ -819,5 +858,19 @@ theorem apply_mul_ofFinite_eq_of_mem_integralAdelicUnitaryGroup {s : ι → ℤ�
       finiteAdelicUnitaryGroup.cut_mem_supportedOn hS k⟩,
     hfK _ ⟨finiteAdelicUnitaryGroup.cut_mem_integralAdelicUnitaryGroup _ hk,
       finiteAdelicUnitaryGroup.cut_mem_supportedOn _ k⟩]
+
+/-- **Moving a cut past a point with the same cut.** If `h` and `g` in `G(s)` have the same cut
+along a conjugation-stable set `S` of finite places and `g y = z g`, then
+`h · cut_S(y) = cut_S(z) · h`. -/
+theorem mul_cut_eq_cut_mul_of_cut_eq {s : ι → ℤˣ} {S : Set (HeightOneSpectrum (𝓞 E))}
+    (hS : conjPlace ⁻¹' S = S) {g h y z : adelicUnitaryGroup E s}
+    (hgh : cut E s S hS h = cut E s S hS g) (hyz : g * y = z * g) :
+    h * cut E s S hS y = cut E s S hS z * h := by
+  have hf := finiteAdelicUnitaryGroup.mul_cut_eq_cut_mul_of_cut_eq hS
+    (by simpa only [finitePart_cut] using congrArg (finitePart E s) hgh)
+    (by simpa only [map_mul] using congrArg (finitePart E s) hyz)
+  refine Subtype.ext (Prod.ext ?_ ?_)
+  · simp [cut_apply]
+  · simpa [cut_apply] using congrArg (fun x : finiteAdelicUnitaryGroup E ι ↦ (x : GL ι 𝔸ᶠ[E])) hf
 
 end TauCeti.adelicUnitaryGroup
