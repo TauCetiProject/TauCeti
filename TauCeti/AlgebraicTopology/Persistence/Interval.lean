@@ -208,7 +208,7 @@ theorem intervalModuleObjEquiv_fiberHom_hom_apply (hs : s ∈ I) (ht : t ∈ J)
   simp [key]
 
 /-- Two maps between fibers of interval modules agree when they agree inside both intervals. -/
-theorem intervalModule_fiber_hom_ext {f g : (intervalModule R I hI).obj s ⟶
+theorem intervalModule_obj_hom_ext {f g : (intervalModule R I hI).obj s ⟶
       (intervalModule R J hJ).obj t}
     (h : ∀ (_ : s ∈ I) (ht : t ∈ J) (x : (intervalModule R I hI).obj s),
       intervalModuleObjEquiv ht (f.hom x) = intervalModuleObjEquiv ht (g.hom x)) : f = g := by
@@ -225,7 +225,7 @@ theorem intervalModule_fiber_hom_ext {f g : (intervalModule R I hI).obj s ⟶
 theorem intervalModule_map_eq_fiberHom (f : s ⟶ t) :
     (intervalModule R I hI).map f = intervalModuleFiberHom I I s t := by
   by_cases hs : s ∈ I
-  · refine intervalModule_fiber_hom_ext fun _ ht x ↦ ?_
+  · refine intervalModule_obj_hom_ext fun _ ht x ↦ ?_
     rw [intervalModuleObjEquiv_map_hom_apply f hs ht, intervalModuleObjEquiv_fiberHom_hom_apply hs]
   · rw [intervalModule_map_of_notMem_left f hs, intervalModuleFiberHom_of_notMem_left hs]
 
@@ -241,7 +241,7 @@ theorem intervalModuleFiberHom_comp (h : s ∈ I → u ∈ K → t ∈ J) :
     intervalModuleFiberHom (hI := hI) (hJ := hJ) I J s t ≫
         intervalModuleFiberHom (R := R) (hI := hJ) (hJ := hK) J K t u =
       intervalModuleFiberHom I K s u := by
-  refine intervalModule_fiber_hom_ext fun hs hu x ↦ ?_
+  refine intervalModule_obj_hom_ext fun hs hu x ↦ ?_
   have ht := h hs hu
   rw [ModuleCat.hom_comp, LinearMap.comp_apply, intervalModuleObjEquiv_fiberHom_hom_apply ht hu,
     intervalModuleObjEquiv_fiberHom_hom_apply hs ht,
