@@ -12,11 +12,8 @@ public import TauCeti.Analysis.Bochner.Gaussian.Basic
 public import TauCeti.Analysis.PositiveDefinite.Kernel.MeanEmbedding
 import TauCeti.Analysis.Bochner.Gaussian.Measure
 import TauCeti.Probability.Moments.LaplaceDeterminacy.InnerProduct
-import Mathlib.Analysis.InnerProductSpace.l2Space
-import Mathlib.Analysis.SpecialFunctions.Exponential
 import Mathlib.Topology.ContinuousMap.Units
-import TauCeti.Analysis.Normed.Lp.L2Norm
-import TauCeti.Topology.ContinuousMap.StoneWeierstrass.Euclidean
+import TauCeti.Topology.ContinuousMap.StoneWeierstrass
 
 /-!
 # Gaussian, Laplace and inverse multiquadric kernels
@@ -39,14 +36,15 @@ the Gaussian kernel, for every `σ`, as the real part of the complex Gaussian ke
 It also proves that the Gaussian kernels `exp (-c ‖x - y‖²)` with `c > 0` are characteristic, on
 every second-countable real inner product space and not only on `ℝᵈ`: their mean embeddings are
 injective on finite Borel measures (`TauCeti.kernelMeanEmbedding_exp_neg_mul_sq_norm_inj`).
-Finally, for `σ ≠ 0` the Gaussian kernel is universal on every compact set `K ⊆ ℝᵈ`
-(`TauCeti.isUniversalKernel_gaussianKernel`): with `a = σ⁻²` and `g(x) = exp (-‖x‖² / (2σ²))`,
-expanding `exp (a ⟪x, y⟫)` into its power series and `⟪x, y⟫ᵏ` into monomials writes the kernel
-as `⟪Φ x, Φ y⟫` for a continuous feature map `Φ` into `ℓ²`, whose coordinates are the multiples
-`g(x) √(aᵏ / k!) ∏ⱼ x_(w j)` of `g` times the monomials. By the Weierstrass theorem
-(`IsCompact.dense_span_prod_coord`) the monomials span a dense subspace of `C(K, ℝ)`,
-and so do `g` times the monomials, since `g` does not vanish; so the functions `y ↦ ⟪u, Φ y⟫`
-span a dense subspace, and `Continuous.isUniversalKernel_inner_of_dense` applies.
+Finally, the Gaussian kernels `exp (-c ‖x - y‖²)` with `c > 0` are universal on every compact
+subset `K` of a real inner product space (`TauCeti.isUniversalKernel_exp_neg_mul_sq_norm`), and in
+particular, for `σ ≠ 0`, the Gaussian kernel is universal on every compact set `K ⊆ ℝᵈ`
+(`TauCeti.isUniversalKernel_gaussianKernel`). With `g(y) = exp (-c ‖y‖²)`, the section at `x` is
+`exp (-c ‖x‖²) g(y) exp ⟪2c x, y⟫`, so `g` times every exponential `y ↦ exp ⟪z, y⟫` is
+`y ↦ ⟪u, Φ y⟫` for the canonical feature map `Φ` and some `u`. The exponentials form a monoid
+that separates points, so by the Stone–Weierstrass theorem they span a dense subspace of
+`C(K, ℝ)`, and so do `g` times the exponentials, since `g` does not vanish; so
+`Continuous.isUniversalKernel_inner_of_dense` applies.
 
 The definitions accept every parameter value, and outside these ranges they are other kernels.
 For `σ = 0`, `x / 0 = 0` makes the Gaussian and Laplace kernels the constant kernel `1`. For
@@ -63,6 +61,8 @@ kernel `(c² + ‖x - y‖²) ^ |β|`, which is `imqKernel c β` for `β < 0`; a
 
 * `TauCeti.posSemidef_gaussianKernel`: the Gaussian kernel is positive semidefinite.
 * `TauCeti.posDef_gaussianKernel`: for `σ ≠ 0` the Gaussian kernel is strictly positive definite.
+* `TauCeti.isUniversalKernel_exp_neg_mul_sq_norm`: for `c > 0` the kernel `exp (-c ‖x - y‖²)` is
+  universal on every compact subset of a real inner product space.
 * `TauCeti.isUniversalKernel_gaussianKernel`: for `σ ≠ 0` the Gaussian kernel is universal on
   every compact subset of `ℝᵈ`.
 * `TauCeti.integrable_kolmogorovFeature_exp_neg_mul_sq_norm` and
@@ -84,9 +84,9 @@ kernel `(c² + ‖x - y‖²) ^ |β|`, which is `imqKernel c β` for `β < 0`; a
 * I. Steinwart, *On the influence of the kernel on the consistency of support vector machines*,
   J. Mach. Learn. Res. 2 (2001), 67–93, Example 1, p. 76, for the universality of the Gaussian
   kernel.
-* I. Steinwart, D. Hush and C. Scovel, *An explicit description of the reproducing kernel Hilbert
-  spaces of Gaussian RBF kernels*, IEEE Trans. Inform. Theory 52 (2006), 4635–4643, for the power
-  series feature expansion of the Gaussian kernel.
+* A. Christmann and I. Steinwart, *Universal kernels on non-standard input spaces*, Advances in
+  Neural Information Processing Systems 23 (2010), for the universality of the Gaussian kernel on
+  compact subsets of Hilbert spaces.
 -/
 
 public section
@@ -185,128 +185,68 @@ section Universal
 
 /-! ### Universality of the Gaussian kernel
 
-With `a = σ⁻²` and `g(x) = exp (-‖x‖² / (2σ²))`, the Gaussian kernel is
-`g(x) g(y) exp (a ⟪x, y⟫) = ∑ₖ g(x) g(y) aᵏ ⟪x, y⟫ᵏ / k!`, and expanding `⟪x, y⟫ᵏ` into monomials
-writes it as `⟪Φ x, Φ y⟫` for the feature map `Φ` into `ℓ²` indexed by the pairs `(k, w)` with
-`w : Fin k → Fin d`, of coordinates `g(x) √(aᵏ / k!) ∏ⱼ x_(w j)`. -/
+For `c > 0` and `g(y) = exp (-c ‖y‖²)`, the section of `exp (-c ‖x - y‖²)` at `x` is
+`exp (-c ‖x‖²) g(y) exp (⟪2c x, y⟫)`. So `g` times every exponential `y ↦ exp ⟪z, y⟫` is a multiple
+of a section, and the exponentials span a dense subspace of `C(K, ℝ)` on a compact set `K` by the
+Stone–Weierstrass theorem: they form a monoid, since `exp ⟪z, y⟫ exp ⟪w, y⟫ = exp ⟪z + w, y⟫`, and
+`exp ⟪x - y, ·⟫` separates `x` from `y`. -/
 
-open scoped Nat
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
-/-- The monomial features `g(x) √(aᵏ / k!) ∏ⱼ x_(w j)` of the Gaussian kernel, with `a = σ⁻²` and
-`g(x) = exp (-‖x‖² / (2σ²))`. -/
-private noncomputable def gaussianFeature (σ : ℝ) (i : Σ k : ℕ, Fin k → Fin d)
-    (x : EuclideanSpace ℝ (Fin d)) : ℝ :=
-  Real.exp (-‖x‖ ^ 2 / (2 * σ ^ 2)) * √((σ ^ 2)⁻¹ ^ i.1 / i.1 !) * ∏ j, x (i.2 j)
-
-/-- The products of the features of degree `k` sum to `g(x) g(y) (a ⟪x, y⟫)ᵏ / k!`. -/
-private theorem sum_gaussianFeature_mul (σ : ℝ) (k : ℕ) (x y : EuclideanSpace ℝ (Fin d)) :
-    ∑ w : Fin k → Fin d, gaussianFeature σ ⟨k, w⟩ x * gaussianFeature σ ⟨k, w⟩ y =
-      Real.exp (-‖x‖ ^ 2 / (2 * σ ^ 2)) * Real.exp (-‖y‖ ^ 2 / (2 * σ ^ 2)) *
-        (((σ ^ 2)⁻¹ * inner ℝ x y) ^ k / k !) := by
-  have hc : 0 ≤ (σ ^ 2)⁻¹ ^ k / k ! := by positivity
-  have hxy : ∑ w : Fin k → Fin d, ∏ j, x (w j) * y (w j) = inner ℝ x y ^ k := by
-    rw [← Fintype.prod_sum (fun (_ : Fin k) i ↦ x i * y i)]
-    simp [PiLp.inner_apply, mul_comm]
-  have hw : ∀ w : Fin k → Fin d, gaussianFeature σ ⟨k, w⟩ x * gaussianFeature σ ⟨k, w⟩ y =
-      Real.exp (-‖x‖ ^ 2 / (2 * σ ^ 2)) * Real.exp (-‖y‖ ^ 2 / (2 * σ ^ 2)) *
-        (√((σ ^ 2)⁻¹ ^ k / k !) * √((σ ^ 2)⁻¹ ^ k / k !)) * ∏ j, x (w j) * y (w j) := by
-    intro w
-    simp only [gaussianFeature, Finset.prod_mul_distrib]
-    ring
-  rw [Finset.sum_congr rfl fun w _ ↦ hw w, ← Finset.mul_sum, hxy, Real.mul_self_sqrt hc]
-  ring
-
-/-- The products of the features sum, degree by degree, to the Gaussian kernel. -/
-private theorem hasSum_sum_gaussianFeature_mul (σ : ℝ) (x y : EuclideanSpace ℝ (Fin d)) :
-    HasSum (fun k ↦ ∑ w : Fin k → Fin d, gaussianFeature σ ⟨k, w⟩ x * gaussianFeature σ ⟨k, w⟩ y)
-      (gaussianKernel σ x y) := by
-  simp_rw [sum_gaussianFeature_mul]
-  convert (NormedSpace.expSeries_div_hasSum_exp ((σ ^ 2)⁻¹ * inner ℝ x y)).mul_left
-    (Real.exp (-‖x‖ ^ 2 / (2 * σ ^ 2)) * Real.exp (-‖y‖ ^ 2 / (2 * σ ^ 2))) using 1
-  rw [← Real.exp_eq_exp_ℝ, ← Real.exp_add, ← Real.exp_add, gaussianKernel_def, norm_sub_sq_real]
-  rcases eq_or_ne σ 0 with rfl | hσ
-  · simp
-  · congr 1
-    field_simp
-    ring
-
-/-- The features of a point are square-summable. -/
-private theorem memℓp_gaussianFeature (σ : ℝ) (x : EuclideanSpace ℝ (Fin d)) :
-    Memℓp (fun i ↦ gaussianFeature σ i x) 2 := by
-  apply TauCeti.memℓp_two_iff_summable_sq.mpr
-  simp only [sq]
-  refine (summable_sigma_of_nonneg fun i ↦ mul_self_nonneg _).2
-    ⟨fun k ↦ (hasSum_fintype _).summable, ?_⟩
-  simpa only [tsum_fintype] using (hasSum_sum_gaussianFeature_mul σ x x).summable
-
-/-- The feature map of the Gaussian kernel, into `ℓ²` of the pairs `(k, w)` with
-`w : Fin k → Fin d`. -/
-private noncomputable def gaussianFeatureMap (σ : ℝ) (x : EuclideanSpace ℝ (Fin d)) :
-    lp (fun _ : Σ k : ℕ, Fin k → Fin d ↦ ℝ) 2 :=
-  ⟨fun i ↦ gaussianFeature σ i x, memℓp_gaussianFeature σ x⟩
-
-/-- The coordinates of the feature map are the features. -/
-private theorem gaussianFeatureMap_apply (σ : ℝ) (x : EuclideanSpace ℝ (Fin d))
-    (i : Σ k : ℕ, Fin k → Fin d) : gaussianFeatureMap σ x i = gaussianFeature σ i x :=
-  (rfl)
-
-/-- The Gaussian kernel is the inner product of the features. -/
-private theorem inner_gaussianFeatureMap (σ : ℝ) (x y : EuclideanSpace ℝ (Fin d)) :
-    inner ℝ (gaussianFeatureMap σ x) (gaussianFeatureMap σ y) = gaussianKernel σ x y := by
-  refine ((lp.hasSum_inner _ _).sigma fun k ↦ hasSum_fintype _).unique ?_
-  convert hasSum_sum_gaussianFeature_mul σ x y using 3 with k w
-  simp [gaussianFeatureMap_apply, mul_comm]
-
-/-- The feature map of the Gaussian kernel is continuous: it is the image of the canonical,
-continuous, feature map of the kernel under a linear isometry. -/
-private theorem continuous_gaussianFeatureMap (σ : ℝ) :
-    Continuous (gaussianFeatureMap (d := d) σ) := by
-  have hk := posSemidef_gaussianKernel (d := d) σ
-  simpa only [Function.comp_def, Matrix.PosSemidef.kolmogorovIsometry_apply] using
-    (hk.kolmogorovIsometry _ (inner_gaussianFeatureMap σ)).continuous.comp
-      (hk.continuous_kolmogorovFeature (continuous_gaussianKernel σ))
-
-/-- `g` times every monomial in the coordinates is of the form `y ↦ ⟪u, Φ y⟫`, since it is a
-multiple of a feature. -/
-private theorem exists_inner_gaussianFeatureMap_eq_mul_prod {σ : ℝ} (hσ : σ ≠ 0) (k : ℕ)
-    (w : Fin k → Fin d) :
-    ∃ u, ∀ y, inner ℝ u (gaussianFeatureMap σ y) =
-      Real.exp (-‖y‖ ^ 2 / (2 * σ ^ 2)) * ∏ j, y (w j) := by
-  classical
-  refine ⟨(√((σ ^ 2)⁻¹ ^ k / k !))⁻¹ • lp.single 2 ⟨k, w⟩ 1, fun y ↦ ?_⟩
-  simp only [real_inner_smul_left, lp.inner_single_left, gaussianFeatureMap_apply,
-    gaussianFeature, RCLike.inner_apply, conj_trivial, mul_one]
-  field_simp
-
-/-- On a compact set, the functions `y ↦ ⟪u, Φ y⟫` span a dense subspace of the continuous
-functions. -/
-private theorem dense_span_inner_gaussianFeatureMap {σ : ℝ} (hσ : σ ≠ 0)
-    {K : Set (EuclideanSpace ℝ (Fin d))} (hK : IsCompact K) :
-    Dense (Submodule.span ℝ {f : C(K, ℝ) | ∃ u, ⇑f = fun y : K ↦
-      inner ℝ u (gaussianFeatureMap σ (y : EuclideanSpace ℝ (Fin d)))} : Set C(K, ℝ)) := by
+/-- On a compact subset of a real inner product space, the exponentials `y ↦ exp ⟪z, y⟫` span a
+dense subspace of the continuous functions. -/
+private theorem dense_span_exp_inner {K : Set E} (hK : IsCompact K) :
+    Dense (Submodule.span ℝ {f : C(K, ℝ) | ∃ z : E, ⇑f = fun y : K ↦ Real.exp (inner ℝ z (y : E))} :
+      Set C(K, ℝ)) := by
   have : CompactSpace K := isCompact_iff_compactSpace.1 hK
-  let g : C(K, ℝ) := ⟨fun y ↦ Real.exp (-‖(y : EuclideanSpace ℝ (Fin d))‖ ^ 2 / (2 * σ ^ 2)),
-    by fun_prop⟩
-  -- Multiplication by `g` sends each monomial in the coordinates to a function
-  -- `y ↦ ⟪u, Φ y⟫`, hence the span of the monomials into the span of these functions.
-  have hAD : (Submodule.span ℝ {f : C(K, ℝ) | ∃ (k : ℕ) (w : Fin k → Fin d),
-      ⇑f = fun y : K ↦ ∏ j, (y : EuclideanSpace ℝ (Fin d)) (w j)}).map (LinearMap.mulLeft ℝ g) ≤
+  let M : Submonoid C(K, ℝ) :=
+    { carrier := {f | ∃ z : E, ⇑f = fun y : K ↦ Real.exp (inner ℝ z (y : E))}
+      mul_mem' := by
+        rintro _ _ ⟨z, hz⟩ ⟨w, hw⟩
+        exact ⟨z + w, by ext y; simp [hz, hw, inner_add_left, Real.exp_add]⟩
+      one_mem' := ⟨0, by ext; simp⟩ }
+  refine M.dense_span_of_separatesPoints (fun φ hφ ↦ by rwa [star_trivial]) fun p q hpq ↦ ?_
+  -- `exp ⟪p - q, ·⟫` separates `p` from `q`, since `⟪p - q, p⟫ - ⟪p - q, q⟫ = ‖p - q‖²`.
+  refine ⟨⟨fun y : K ↦ Real.exp (inner ℝ ((p : E) - q) (y : E)), by fun_prop⟩,
+    ⟨(p : E) - q, rfl⟩, fun h ↦ sub_ne_zero.2 (Subtype.coe_injective.ne hpq) ?_⟩
+  rw [← inner_self_eq_zero (𝕜 := ℝ), inner_sub_right, Real.exp_injective h, sub_self]
+
+/-- **The Gaussian kernels `exp (-c ‖x - y‖²)` with `c > 0` are universal** on every compact
+subset of a real inner product space: the functions `y ↦ ∑ᵢ aᵢ exp (-c ‖xᵢ - y‖²)` with `xᵢ ∈ K`
+are dense in `C(K, ℝ)`. -/
+theorem isUniversalKernel_exp_neg_mul_sq_norm {c : ℝ} (hc : 0 < c) {K : Set E} (hK : IsCompact K) :
+    IsUniversalKernel fun x y : K ↦ Real.exp (-(c * ‖(x : E) - y‖ ^ 2)) := by
+  have : CompactSpace K := isCompact_iff_compactSpace.1 hK
+  have hk := posSemidef_exp_neg_mul_sq_norm (V := E) hc.le
+  let g : C(K, ℝ) := ⟨fun y ↦ Real.exp (-(c * ‖(y : E)‖ ^ 2)), by fun_prop⟩
+  -- Multiplication by `g` sends each exponential `y ↦ exp ⟪z, y⟫` to the function
+  -- `y ↦ ⟪u, Φ y⟫` for `u = exp (c ‖x‖²) • Φ x`, where `x = (2c)⁻¹ • z` and `Φ` is the canonical
+  -- feature map of the kernel.
+  have hAD : (Submodule.span ℝ {f : C(K, ℝ) | ∃ z : E,
+      ⇑f = fun y : K ↦ Real.exp (inner ℝ z (y : E))}).map (LinearMap.mulLeft ℝ g) ≤
       Submodule.span ℝ {f : C(K, ℝ) | ∃ u, ⇑f = fun y : K ↦
-        inner ℝ u (gaussianFeatureMap σ (y : EuclideanSpace ℝ (Fin d)))} := by
+        inner ℝ u (hk.kolmogorovFeature (y : E))} := by
     rw [Submodule.map_span]
     refine Submodule.span_mono ?_
-    rintro _ ⟨m, ⟨k, w, hm⟩, rfl⟩
-    obtain ⟨u, hu⟩ := exists_inner_gaussianFeatureMap_eq_mul_prod hσ k w
-    exact ⟨u, by ext y; simp [g, hm, hu]⟩
-  -- Multiplication by `g` is a continuous surjection, and the monomials span a dense subspace by
-  -- the Weierstrass theorem, so the image of that span is dense.
+    rintro _ ⟨m, ⟨z, hm⟩, rfl⟩
+    refine ⟨Real.exp (c * ‖(2 * c)⁻¹ • z‖ ^ 2) • hk.kolmogorovFeature ((2 * c)⁻¹ • z), ?_⟩
+    ext y
+    simp only [LinearMap.mulLeft_apply, mul_apply, hm, g, ContinuousMap.coe_mk,
+      real_inner_smul_left, Matrix.PosSemidef.inner_kolmogorovFeature, ← Real.exp_add]
+    congr 1
+    rw [norm_sub_sq_real, real_inner_smul_left]
+    field_simp
+    ring
+  -- Multiplication by `g` is a continuous surjection, and the exponentials span a dense subspace,
+  -- so the image of that span is dense.
   have hsurj : Function.Surjective (g * ·) :=
     (IsUnit.isUnit_iff_mulLeft_bijective.1
       (g.isUnit_iff_forall_ne_zero.2 fun _ ↦ Real.exp_ne_zero _)).surjective
-  refine (hsurj.denseRange.dense_image (continuous_const.mul continuous_id)
-    hK.dense_span_prod_coord).mono ?_
-  rintro _ ⟨f, hf, rfl⟩
-  exact hAD ⟨f, hf, rfl⟩
+  have hdense := (hsurj.denseRange.dense_image (continuous_const.mul continuous_id)
+    (dense_span_exp_inner hK)).mono (by rintro _ ⟨f, hf, rfl⟩; exact hAD ⟨f, hf, rfl⟩)
+  simpa only [Function.comp_apply, Matrix.PosSemidef.inner_kolmogorovFeature] using
+    ((hk.continuous_kolmogorovFeature (by fun_prop)).comp
+      continuous_subtypeVal).isUniversalKernel_inner_of_dense hdense
 
 /-- **The Gaussian kernel is universal** on every compact subset of `ℝᵈ`, for `σ ≠ 0`: the
 functions `y ↦ ∑ᵢ cᵢ exp (-‖xᵢ - y‖² / (2σ²))` with `xᵢ ∈ K` are dense in `C(K, ℝ)`. For `σ = 0`
@@ -314,9 +254,8 @@ it is the constant kernel `1`, which is not universal on two points. -/
 theorem isUniversalKernel_gaussianKernel {σ : ℝ} (hσ : σ ≠ 0)
     {K : Set (EuclideanSpace ℝ (Fin d))} (hK : IsCompact K) :
     IsUniversalKernel fun x y : K ↦ gaussianKernel σ (x : EuclideanSpace ℝ (Fin d)) y := by
-  simpa only [Function.comp_apply, inner_gaussianFeatureMap] using
-    ((continuous_gaussianFeatureMap σ).comp continuous_subtypeVal).isUniversalKernel_inner_of_dense
-      (dense_span_inner_gaussianFeatureMap hσ hK)
+  simpa only [gaussianKernel_eq_exp_neg_mul] using
+    isUniversalKernel_exp_neg_mul_sq_norm (inv_pos.2 (by positivity : (0 : ℝ) < 2 * σ ^ 2)) hK
 
 end Universal
 

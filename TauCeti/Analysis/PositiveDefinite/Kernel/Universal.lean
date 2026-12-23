@@ -29,8 +29,9 @@ A real or complex kernel given by a continuous feature map `Φ` into a Hilbert s
 `k x y = ⟪Φ x, Φ y⟫`, is universal as soon as the functions `y ↦ ⟪u, Φ y⟫` span a dense
 subspace of `C(X, 𝕜)`: each such function is a limit, in the compact-open topology, of
 combinations of sections, since `u` may be replaced by its orthogonal projection onto the closed
-span of the features. This is how one proves the universality of a kernel from an explicit
-feature expansion, such as the power series expansion of the Gaussian kernel.
+span of the features. This is how one proves the universality of a kernel from a feature map
+whose functions `y ↦ ⟪u, Φ y⟫` are known to be rich, such as the canonical feature map of the
+Gaussian kernel.
 
 ## Main definitions
 
