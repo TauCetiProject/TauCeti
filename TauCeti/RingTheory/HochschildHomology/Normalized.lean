@@ -478,13 +478,12 @@ theorem normalizedBimoduleHochschildChainComplexMap_f_comp_XIso_hom (φ : A →�
     ← HomologicalComplex.comp_f_assoc, ← normalizedBimoduleHochschildChainComplexπ_naturality,
     HomologicalComplex.comp_f_assoc, normalizedBimoduleHochschildChainComplexπ_f_comp_XIso_hom,
     normalizedBimoduleHochschildChainComplexπ_f_comp_XIso_hom_assoc]
-  -- `x` is an element of the term of degree `n` of the complex by `hochschildChainComplex_X`.
-  exact ModuleCat.hom_ext <| LinearMap.ext fun (x : hochschildChains k A M n) ↦
-    (congrArg (degenerateBimoduleHochschildChains k B N n).mkQ
-      (LinearMap.congr_fun (hochschildChainComplexMap_f_hom φ f hl hr n) x)).trans
-      (Submodule.mapQ_apply (degenerateBimoduleHochschildChains k A M n) _
-        (hochschildChainsMap φ f n) x
-        (h := fun _ ↦ hochschildChainsMap_mem_degenerateBimoduleHochschildChains φ f)).symm
+  -- `x` is an element of the term of degree `n` of the complex by `hochschildChainComplex_X`, and
+  -- both sides send it to a class: the right one to that of `hochschildChainsMap φ f n x` by
+  -- `Submodule.mapQ_apply`, which holds by definition.
+  refine ModuleCat.hom_ext <| LinearMap.ext fun (x : hochschildChains k A M n) ↦ ?_
+  exact congrArg Submodule.Quotient.mk
+    (LinearMap.congr_fun (hochschildChainComplexMap_f_hom φ f hl hr n) x)
 
 /-- On the classes of chains, the map of normalized complexes is induced by the map of chains. -/
 @[simp]
