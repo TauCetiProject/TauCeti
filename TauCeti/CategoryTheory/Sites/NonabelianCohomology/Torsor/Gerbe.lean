@@ -200,14 +200,6 @@ lemma uliftOverMapPullbackIso_hom_app_hom_app (a : V ⟶ U) (P : Torsor (G.over 
       P.uliftSectionsEquiv (op ((Over.map a).obj X)) (ULift.up p) :=
   uliftRestrictIso_hom_hom_app (Over.map a) P p
 
-/-- The inverse of `uliftOverMapPullbackIso` sends the lift of a section to its lift. -/
-lemma uliftOverMapPullbackIso_inv_app_hom_app (a : V ⟶ U) (P : Torsor (G.over U)) (X : Over V)
-    (p : ((overMapPullback a).obj P).sheaf.obj.obj (op X)) :
-    ((uliftOverMapPullbackIso.{w'} G a).inv.app P).hom.hom.app (op X)
-      (P.uliftSectionsEquiv (op ((Over.map a).obj X)) (ULift.up p)) =
-      ((overMapPullback a).obj P).uliftSectionsEquiv (op X) (ULift.up p) :=
-  uliftRestrictIso_inv_hom_app (Over.map a) P p
-
 /-- The comparison `uliftOverMapPullbackIso` is compatible with the unit isomorphisms
 `overMapPullbackId` of the pullback of torsors. -/
 lemma uliftOverMapPullbackIso_hom_app_comp_overMapPullbackId (P : Torsor (G.over U)) :
