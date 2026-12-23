@@ -19,7 +19,7 @@ Fix a parameter `p` in a field `K`. This file studies a vector space `V` with op
 
 `L l = 1 + p⁻² l L`, `R r = 1 + p⁻² r R`, `L r = r L + S`, `R l = l R + S`,
 
-`l` commutes with `r`, `L` commutes with `R`, and
+`l` commutes with `r`, and `L` commutes with `R`. These relations imply
 
 `S l = p⁻² l S`, `S r = p⁻² r S`, `L S = p⁻² S L`, `R S = p⁻² S R`.
 
@@ -50,7 +50,11 @@ nonzero and not a root of unity.
 
 ## Main results
 
-The formulas for `l`, `r`, `L` and `R` assume that the relevant quantum factorial is not zero.
+* `TauCeti.TwoSidedBoson.scale_mulLeft`, `TauCeti.TwoSidedBoson.scale_mulRight`,
+  `TauCeti.TwoSidedBoson.removeLeft_scale`, `TauCeti.TwoSidedBoson.removeRight_scale`: the
+  commutation relations of `S`, which follow from the others.
+
+The formulas for `l`, `r`, `L` and `R` below assume that the relevant quantum factorial is not zero.
 
 * `TauCeti.TwoSidedBoson.removeRight_adString_succ`:
   `R κ_(s+1) = p⁻ˢ (1 - p^(2(m-s))) κ_s`.
@@ -111,10 +115,6 @@ structure TwoSidedBoson {K : Type*} [Field K] (p : K) (V : Type*) [AddCommGroup 
   mulLeft_mulRight (x : V) : mulLeft (mulRight x) = mulRight (mulLeft x)
   removeLeft_removeRight (x : V) :
     removeLeft (removeRight x) = removeRight (removeLeft x)
-  scale_mulLeft (x : V) : scale (mulLeft x) = p ^ (-2 : ℤ) • mulLeft (scale x)
-  scale_mulRight (x : V) : scale (mulRight x) = p ^ (-2 : ℤ) • mulRight (scale x)
-  removeLeft_scale (x : V) : removeLeft (scale x) = p ^ (-2 : ℤ) • scale (removeLeft x)
-  removeRight_scale (x : V) : removeRight (scale x) = p ^ (-2 : ℤ) • scale (removeRight x)
 
 namespace TwoSidedBoson
 
@@ -133,10 +133,6 @@ def flip : TwoSidedBoson p V where
   removeRight_mulLeft := M.removeLeft_mulRight
   mulLeft_mulRight x := (M.mulLeft_mulRight x).symm
   removeLeft_removeRight x := (M.removeLeft_removeRight x).symm
-  scale_mulLeft := M.scale_mulRight
-  scale_mulRight := M.scale_mulLeft
-  removeLeft_scale := M.removeRight_scale
-  removeRight_scale := M.removeLeft_scale
 
 @[simp] theorem flip_mulLeft : M.flip.mulLeft = M.mulRight := (rfl)
 
@@ -149,6 +145,34 @@ def flip : TwoSidedBoson p V where
 @[simp] theorem flip_scale : M.flip.scale = M.scale := (rfl)
 
 @[simp] theorem flip_flip : M.flip.flip = M := (rfl)
+
+/-! ### The commutation relations of the scaling -/
+
+/-- `S l = p⁻² l S`. This follows from `S = L r - r L`. -/
+theorem scale_mulLeft (x : V) :
+    M.scale (M.mulLeft x) = p ^ (-2 : ℤ) • M.mulLeft (M.scale x) := by
+  have h := M.removeLeft_mulRight (M.mulLeft x)
+  rw [← M.mulLeft_mulRight, M.removeLeft_mulLeft, M.removeLeft_mulLeft, M.removeLeft_mulRight,
+    map_add, map_add, map_smul, ← M.mulLeft_mulRight] at h
+  linear_combination (norm := module) -h
+
+/-- `S r = p⁻² r S`. -/
+theorem scale_mulRight (x : V) :
+    M.scale (M.mulRight x) = p ^ (-2 : ℤ) • M.mulRight (M.scale x) :=
+  M.flip.scale_mulLeft x
+
+/-- `L S = p⁻² S L`. This follows from `S = R l - l R`. -/
+theorem removeLeft_scale (x : V) :
+    M.removeLeft (M.scale x) = p ^ (-2 : ℤ) • M.scale (M.removeLeft x) := by
+  have h := congrArg M.removeLeft (M.removeRight_mulLeft x)
+  rw [M.removeLeft_removeRight, map_add, M.removeLeft_mulLeft, M.removeLeft_mulLeft, map_add,
+    map_smul, M.removeRight_mulLeft, M.removeLeft_removeRight] at h
+  linear_combination (norm := module) -h
+
+/-- `R S = p⁻² S R`. -/
+theorem removeRight_scale (x : V) :
+    M.removeRight (M.scale x) = p ^ (-2 : ℤ) • M.scale (M.removeRight x) :=
+  M.flip.removeLeft_scale x
 
 /-! ### Divided powers -/
 

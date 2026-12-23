@@ -52,10 +52,6 @@ def halfTwoSidedBoson {p : K} (i : I) (hp : χ i i = p ^ (-2 : ℤ)) :
   removeRight_mulLeft x := by simp [halfRemoveRight_mul]
   mulLeft_mulRight x := by simp [mul_assoc]
   removeLeft_removeRight x := by simp [halfRemove_halfRemoveRight]
-  scale_mulLeft x := by simp [hp]
-  scale_mulRight x := by simp [hp]
-  removeLeft_scale x := by simp [halfRemove_halfScale, hp]
-  removeRight_scale x := by simp [halfRemoveRight_halfScale, hp]
 
 section
 
