@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.CenterCoeff.NegativeForms
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.CenterCoeff.RealSlice
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.FiniteData
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.Integrable.StandardData
@@ -27,18 +28,26 @@ not of the form `C* diag(t) C` for
 * the signs `t` of `T`, for `I_small(v, ·)`.
 
 In both cases the slice at `0` of the induced splitting of `Hom(V, T)` over `Hom(V₀, T)` is assumed
-to be nonzero.
+to be nonzero. The coefficients of `I_large(v, ·)` also vanish when `β` is not of the form
+`-C* C` at `w`, for any `v`, if the character of the theta integrals has weight `e` with
+`#n / 2 - #p - e_w` less than the number of positive signs of `V₀`, and `T` has at least `#p`
+more negative signs than `V₀`.
 
 ## Main results
 
 * `TauCeti.IsotropicSplitting.IsBaseAdapted.centerCoeff_thetaLarge_eq_zero`: the large integral.
 * `TauCeti.IsotropicSplitting.IsBaseAdapted.centerCoeff_thetaSmall_eq_zero`: the small integral.
+* `TauCeti.IsotropicSplitting.IsBaseAdapted.centerCoeff_thetaLarge_eq_zero_of_not_posSemidef_neg`:
+  the large integral at forms that are not negative semidefinite.
 
 ## Attribution
 
 Ported from `New.Exchange.hasIntegrableTerms_and_centreCoeff_thetaLarge_eq_zero` and
 `New.Exchange.hasIntegrableTerms_and_centreCoeff_thetaSmall_eq_zero` in
-`src/New/Determinant/Exchange/LargeTriple.lean` of the community Riemann Hypothesis repository
+`src/New/Determinant/Exchange/LargeTriple.lean`, and from the second case of
+`New.Exchange.exists_centreCoeff_eq_mul_of_isPeriodIdentity` there (through
+`New.Exchange.centreCoeff_eq_zero_of_not_representedBy` in
+`src/New/Determinant/Exchange/NegativeIndices.lean`), of the community Riemann Hypothesis repository
 (https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0,
 Copyright 2026 Anthropic, PBC; it descends from https://github.com/lsernau/grh-lean). There the
 character of the standard data is the tame part of the character of the theta integrals; here the
@@ -129,6 +138,76 @@ theorem IsBaseAdapted.centerCoeff_thetaLarge_eq_zero (hD : IsBaseAdapted V V₀ 
   simp only [thetaLarge_apply, localDatum_def, mul_one]
 
 end Large
+
+section NotNegative
+
+variable {s' : n' → ℤˣ} {T : FramedHermitianSpace E s'}
+  (μ : Measure (((n' × p → InfiniteAdeleRing E) × (n' × p → 𝔸ᶠ[E])) ⧸
+    (FramedHermitianSpace.standard E (n' × p)).rationalVectors.range)) [IsProbabilityMeasure μ]
+  [μ.IsAddRightInvariant] {θ : W.spaceOfData (pairSigns s' s) →L[ℂ] ℂ}
+  {θ₀ : W.spaceOfData (pairSigns s' s₀) →L[ℂ] ℂ}
+  (hθ : IsLatticeInvariant (V.hom T).rationalVectors θ)
+  {ν₀ : Measure (((n' × n₀ → InfiniteAdeleRing E) × (n' × n₀ → 𝔸ᶠ[E])) ⧸
+    (V₀.hom T).rationalVectors.range)}
+  [IsProbabilityMeasure ν₀] [ν₀.IsAddRightInvariant]
+  (hθ₀ : IsThetaFunctional (V₀.hom T).rationalVectors ν₀ θ₀)
+  (ρ : Measure (adelicUnitaryGroup E s')) [ρ.IsHaarMeasure]
+  [IsFiniteMeasure (T.rationalPoints.cutoffMeasure ρ)]
+
+include μ hθ₀ in
+open scoped ComplexOrder in
+/-- **Vanishing central coefficients of the large theta integral at forms that are not negative.**
+Let `D` be base-adapted, `z` the dual rows `L^∨` of its adapted frame at `S` and `σ` order the
+columns of `V` as `p` followed by those of `T`. Let the character `ν` of the theta integrals have
+weight `e` (it is the weight character of `e` on the norm-one ideles with trivial finite part), let
+`#n / 2 = k + #p`, and suppose that at the infinite place `w` the integer `k - e_w` is less than
+the number of positive signs of `V₀`, and that `T` has at least `#p` more negative signs than
+`V₀`. If `-β` is not positive semidefinite at `w`, then for every Fock vector `v` of finite moments
+the Fourier coefficient at `j β` along the centre of `I_large(v, row datum of z)` vanishes at every
+point `n(c, r) m(m, g₀)` of the parabolic subgroup. -/
+theorem IsBaseAdapted.centerCoeff_thetaLarge_eq_zero_of_not_posSemidef_neg
+    (hD : IsBaseAdapted V V₀ D) (σ : p ⊕ n' ≃ n)
+    (hz : z.map Subtype.val = (adaptedFrame hD (readsAt_restrictAt hSf)).dualL)
+    {v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns s' s))}
+    (hv : Fock.HasFiniteMoments v) {e : InfinitePlace E → ℤ}
+    (hν : ∀ x : normOneIdeles (maximalRealSubfield E) E,
+      IdeleGroup.toFiniteIdele (𝓞 E) E x.val = 1 → (ν.val x : ℂ) = Φ.normOneWeightCharacter e x)
+    {k : ℕ} (hk : Fintype.card n / 2 = k + Fintype.card p) {w : InfinitePlace E}
+    (hw : (k : ℤ) - e w < Fintype.card {i // s₀ i = 1})
+    (hcard : Fintype.card p + Fintype.card {i // s₀ i = -1} ≤ Fintype.card {i // s' i = -1})
+    {β : Matrix p p E} (hβ : ¬ (-(β.map (Φ.embedding w))).PosSemidef) :
+    D.centerCoeff (W.j • β) (W.thetaLarge h₄ h₇ ν hSf hS hθ ρ v
+        ((piIntegers E S).standardRowSchwartzBruhat (readsAt_restrictAt hSf).isOpen
+          (readsAt_restrictAt hSf).isCompact χ hχ σ z))
+      (D.adelicUnipotent (j := Units.mk0 W.j W.j_ne_zero) W.star_j c r * D.adelicLevi (m, g₀)) =
+        0 := by
+  have hf := hD.hasIntegrableTerms_standardRowDatum W
+    (ν⁻¹ * normOneAutomorphicRestriction W.υ ^ (Fintype.card n / 2))
+    (ν⁻¹ * normOneAutomorphicRestriction W.υ ^ (Fintype.card n / 2)) h₄ h₇ χ hχ
+    (j := Units.mk0 W.j W.j_ne_zero) W.star_j c r m g₀ μ hθ hθ₀ (T.rationalPoints.cutoffMeasure ρ)
+    hS (readsAt_restrictAt hSf) σ hz (T.hasModerateGrowth_const (1 : ℂ)) hv
+  rw [localDatum_def, hk, pow_add, ← mul_assoc] at hf
+  refine (congrArg (fun f ↦ D.centerCoeff (W.j • β) f _) (funext fun k ↦ ?_)).trans
+    (D.centerCoeff_integral_eq_zero_of_not_posSemidef_neg T W μ _ _ h₄ h₇ hθ hθ₀
+      (γ := -e + (k : ℤ) • 1) (fun x hx ↦ ?_) hf hβ ?_ hcard)
+  · simp only [thetaLarge_apply, localDatum_def, hk, pow_add, mul_assoc]
+  swap
+  · simp only [Pi.add_apply, Pi.neg_apply, Pi.smul_apply, Pi.one_apply, smul_eq_mul, mul_one]
+    omega
+  -- The splitting character has weight `1` on the norm-one ideles with trivial finite part.
+  have hυ : ((normOneAutomorphicRestriction W.υ).val x : ℂ) = Φ.normOneWeightCharacter 1 x := by
+    rw [normOneAutomorphicRestriction_apply_eq_toUnits, Circle.toUnits_apply, Units.val_mk0,
+      (W.isSplitting.hasWeightTamePart_normOneRestriction (Q := ∅)).apply_of_toFiniteIdele_eq_one
+        x hx]
+  rw [CMType.normOneWeightCharacter_add, CMType.normOneWeightCharacter_neg,
+    CMType.normOneWeightCharacter_def Φ ((k : ℤ) • 1), map_zsmul,
+    GlobalNumberFields.normOneWeightCharacter_zsmul, ← CMType.normOneWeightCharacter_def]
+  simp only [Subgroup.coe_mul, Subgroup.coe_inv, Subgroup.coe_pow, _root_.mul_apply,
+    _root_.inv_apply, _root_.pow_apply, Units.val_mul, Units.val_inv_eq_inv_val,
+    Units.val_pow_eq_pow_val, hυ, hν x hx, Circle.coe_mul, Circle.coe_inv, Circle.coe_pow,
+    zpow_natCast]
+
+end NotNegative
 
 section Small
 
