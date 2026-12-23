@@ -8,7 +8,7 @@ module
 public import Mathlib.GroupTheory.FinitelyPresentedGroup
 public import Mathlib.GroupTheory.SemidirectProduct
 import TauCeti.Algebra.Group.Subgroup.Closure
-import TauCeti.GroupTheory.FreeGroup.Basic
+import TauCeti.Algebra.Group.Subgroup.Normalizer
 import TauCeti.GroupTheory.FreeGroup.Basis
 import TauCeti.GroupTheory.SemidirectProduct
 
@@ -122,9 +122,9 @@ theorem ker_right_of_ker_comp [Group.FG P] {M : Type*} [MulOneClass M] {f : G �
   have hq {k} (hk : k ∈ E) : q k ∈ (q.comp s).range :=
     ⟨w k, QuotientGroup.eq.2 (subset_normalClosure (.inr ⟨k, hk, rfl⟩))⟩
   have hN : (q.comp s).range.Normal := by
-    refine FreeGroup.normal_range_of_conj_mem (T := q '' T) ?_ ?_
+    refine MonoidHom.normal_range_of_conj_mem (FreeGroup.closure_range_of _) (T := q '' T) ?_ ?_
     · rw [q.closure_image_eq_top_of_surjective (QuotientGroup.mk'_surjective M) hT, sup_top_eq]
-    · rintro _ ⟨g, hg, rfl⟩ i
+    · rintro _ ⟨g, hg, rfl⟩ _ ⟨i, rfl⟩
       constructor
       · simpa only [MonoidHom.comp_apply, map_mul, map_inv] using
           hq (k := g * s (.of i) * g⁻¹) (.inr ⟨g, .inl hg, i, trivial, rfl⟩)
