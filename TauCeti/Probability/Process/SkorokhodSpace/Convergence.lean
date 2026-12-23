@@ -29,7 +29,8 @@ On such a horizon it suffices to interpolate the time changes at the endpoints o
 of small oscillation of the limit path. Conversely, a translation beyond a growing horizon
 turns locally small displacement into globally small displacement.
 
-The module also gives the J1 continuity of finite step paths with fixed jump times and proves
+The module also gives the J1 continuity of finite step paths, in their values for fixed jump times
+and jointly in their values and jump times when these are positive and distinct, and proves
 `TauCeti.Cadlag.tendsto_gridStepPath`: the grid paths defined in `StepPath` converge to the
 original path, using the same small-oscillation partition and interpolation machinery.
 
@@ -44,6 +45,8 @@ original path, using the same small-oscillation partition and interpolation mach
 * `TauCeti.Cadlag.continuous_timeChange`: a fixed time change acts continuously.
 * `TauCeti.Cadlag.exists_orderIso_apply_eq_of_continuousAt`: time changes realizing J1
   convergence can be chosen to fix a continuity time of the limit.
+* `TauCeti.Cadlag.continuousAt_finStepPath`: step paths depend jointly continuously on their jump
+  times and values, at positive distinct jump times.
 * `TauCeti.Cadlag.continuous_finStepPath`: fixed-jump step paths depend continuously on their
   finite-dimensional values.
 * `TauCeti.Cadlag.tendsto_gridStepPath`: convergence in J1 of approximations on the grid of
@@ -94,6 +97,36 @@ theorem continuous_finStepPath {v : ℕ} (r : Fin v → ℝ≥0) :
   apply j1EDist_le_of_forall_edist_le
   intro t
   simp only [finStepPath_apply]
+  exact edist_le_pi_edist _ _ _
+
+/-- **Joint continuity of step paths.** At positive and distinct jump times `r`, the step path
+`finStepPath r a` depends J1-continuously on the pair `(r, a)`. Positivity cannot be dropped: the
+paths `1_{[1/n, ∞)}` do not converge to the constant path `1`. -/
+theorem continuousAt_finStepPath {v : ℕ} {r : Fin v → ℝ≥0} (hr0 : ∀ j, 0 < r j)
+    (hr : Function.Injective r) (a : Fin (v + 1) → E) :
+    ContinuousAt (fun q : (Fin v → ℝ≥0) × (Fin (v + 1) → E) ↦ finStepPath q.1 q.2) (r, a) := by
+  classical
+  -- The map sending `r j` to `q.1 j`, and fixing the other times.
+  let g (q : (Fin v → ℝ≥0) × (Fin (v + 1) → E)) : ℝ≥0 → ℝ≥0 := Function.extend r q.1 id
+  have hgr (q) (j) : g q (r j) = q.1 j := hr.extend_apply _ _ _
+  have hg0 (q) : g q 0 = 0 :=
+    Function.extend_apply' _ _ _ fun ⟨j, hj⟩ ↦ (hr0 j).ne' hj
+  obtain ⟨m, hm, hmg⟩ := (Finset.univ.image r).exists_tendsto_logSlope_eventually_eqOn
+    (f := g) (l := 𝓝 (r, a)) (Eventually.of_forall hg0) (by
+      simp only [Finset.forall_mem_image, hgr]
+      exact fun j _ ↦ ((continuous_apply j).comp continuous_fst).tendsto _)
+  refine tendsto_iff_exists_logSlope.2 ⟨m, hm, fun T ↦ ?_⟩
+  have ha : Tendsto (fun q : (Fin v → ℝ≥0) × (Fin (v + 1) → E) ↦ edist q.2 a)
+      (𝓝 (r, a)) (𝓝 0) := by
+    simpa using (tendsto_iff_edist_tendsto_0.1 (continuous_snd.tendsto (r, a)))
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds ha
+    (Eventually.of_forall fun _ ↦ zero_le) ?_
+  filter_upwards [hmg] with q hq
+  -- The time change `m q` moves the jump times `r` to `q.1`, so only the values differ.
+  have hmr : q.1 = fun j ↦ m q (r j) := funext fun j ↦ by
+    rw [hq (Finset.mem_coe.2 (Finset.mem_image_of_mem r (Finset.mem_univ j))), hgr]
+  refine iSup₂_le fun t _ ↦ ?_
+  rw [hmr, OrderIso.finStepPath_comp_apply, finStepPath_apply, finStepPath_apply]
   exact edist_le_pi_edist _ _ _
 
 section GridCell
@@ -152,34 +185,11 @@ theorem tendsto_gridStepPath (x : Cadlag E) :
   obtain ⟨v, p, hp0, hpT, -, hosc⟩ :=
     x.isCadlag.exists_partition_edist_lt hδ (T + 1)
   rw [bot_eq_zero'] at hp0
-  let F := Finset.univ.image p; let I := insert 0 F
-  let good (m : ℕ) := StrictMonoOn
-    (NNReal.ceilGrid m) I
-  -- The fallback gives every index the interpolation lemma's `StrictMonoOn` and `f m 0 = 0`,
-  -- and agrees with the ceiling-grid targets eventually.
-  let f (m : ℕ) (t : ℝ≥0) := if good m then
-    NNReal.ceilGrid m t else t
-  have hgood : ∀ᶠ m in atTop, good m := by
-    simpa only [good] using
-      Finset.eventually_strictMonoOn_ceilGrid I
-  have hf (m : ℕ) : StrictMonoOn (f m) (insert 0 (F : Set ℝ≥0)) :=
-    fun a ha b hb hab ↦ by
-      by_cases h : good m
-      · simp only [f, ite_eq_left h]
-        exact h (by simpa [I] using ha) (by simpa [I] using hb) hab
-      · simpa only [f, ite_eq_right h] using hab
-  have hflim (t : ℝ≥0) : Tendsto (fun m ↦ f m t) atTop (𝓝 t) := by
-    apply (NNReal.tendsto_ceilGrid_atTop t).congr'
-    filter_upwards [hgood] with m hm
-    simp only [f, ite_eq_left hm]
-  obtain ⟨r, hr, he⟩ := F.exists_tendsto_logSlope_eqOn_of_strictMonoOn (f := f) hf
-    (fun m ↦ by simp [f]) fun t _ ↦ hflim t
-  filter_upwards [hr.eventually_lt_const hε, hgood, ((tendsto_natCast_atTop_atTop
-    (R := ℝ≥0)).comp (tendsto_add_atTop_nat 1)).eventually_gt_atTop (T + 1)] with m hm hgm hn
+  obtain ⟨r, hr, he⟩ := (Finset.univ.image p).exists_tendsto_logSlope_eventually_eqOn
+    (f := NNReal.ceilGrid) (l := atTop) (by simp) fun t _ ↦ NNReal.tendsto_ceilGrid_atTop t
+  filter_upwards [hr.eventually_lt_const hε, he, ((tendsto_natCast_atTop_atTop
+    (R := ℝ≥0)).comp (tendsto_add_atTop_nat 1)).eventually_gt_atTop (T + 1)] with m hm hre hn
   refine ⟨r m, hm, lt_of_le_of_lt (iSup₂_le fun t ht ↦ ?_) hδε⟩
-  have hre : ∀ u ∈ Finset.univ.image p,
-      r m u = NNReal.ceilGrid m u := fun u hu ↦ by
-    simpa only [f, ite_eq_left hgm] using he m hu
   obtain ⟨j, s, hs, hval, htcell⟩ := exists_gridStepPath_eq_of_eqOn x T p hp0 hpT hn hre ht
   simpa only [hval] using (hosc j _ hs _ htcell).le
 
