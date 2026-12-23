@@ -30,6 +30,11 @@ the integral over `s` of the second is at most `C / (k + 1)` times `M |s|` or `�
 boundary integrals converge by the same lemma applied to the finite measure `Hⁿ⁻¹⌊∂*s`, of total
 mass `P(s)`.
 
+For the field `ψ e` with a scalar function `ψ` and a fixed vector `e`, the divergence is the
+directional derivative `∂_e ψ`, so `∫_s ∂_e ψ = ∫_{∂*s} ψ ⟪ν_s, e⟫ dHⁿ⁻¹`
+(`TauCeti.integral_fderiv_apply_mul_indicator_eq_setIntegral_mul_inner_outerNormal`). This is the
+form in which the formula is compared with the one-dimensional formula on line sections.
+
 Without one of the two integrability hypotheses the formula fails: for `s` the exterior of the
 unit ball and a bounded field equal to `x / ‖x‖ⁿ` on `s`, the divergence vanishes on `s` while the
 flux through the sphere is `−n ω_n`.
@@ -184,5 +189,31 @@ theorem integral_trace_fderiv_mul_indicator_eq_setIntegral_inner_outerNormal_of_
     exact this.congr fun k ↦ (integral_add (hI₁ k) (hI₂ k)).symm
   exact tendsto_nhds_unique hL (hR.congr fun k ↦
     (hGG k).symm.trans (integral_congr_ae (ae_of_all _ fun x ↦ hsplit k x)))
+
+/-- **The Gauss–Green formula in one direction.** In dimension `n ≥ 2`, for a set `s` of finite
+perimeter, a compactly supported `C¹` function `ψ` and a vector `e`,
+
+`∫_s ∂_e ψ = ∫_{∂*s} ψ ⟪ν_s, e⟫ dHⁿ⁻¹`. -/
+theorem integral_fderiv_apply_mul_indicator_eq_setIntegral_mul_inner_outerNormal
+    (hn : 2 ≤ finrank ℝ E) (hu : LocallyIntegrable (s.indicator (1 : E → ℝ)))
+    (hP : perimeter volume ⊤ s ≠ ∞) {ψ : E → ℝ} (hψ : ContDiff ℝ 1 ψ)
+    (hc : HasCompactSupport ψ) (e : E) :
+    ∫ x, fderiv ℝ ψ x e * s.indicator 1 x =
+      ∫ x in reducedBoundary volume ⊤ s, ψ x * ⟪outerNormal volume ⊤ s x, e⟫
+        ∂μHE[finrank ℝ E - 1] := by
+  have htr (x : E) : LinearMap.trace ℝ E (fderiv ℝ (fun x ↦ ψ x • e) x : E →ₗ[ℝ] E) =
+      fderiv ℝ ψ x e := by
+    rw [fderiv_smul_const (hψ.differentiable one_ne_zero x)]
+    have h : (((fderiv ℝ ψ x).smulRight e : E →L[ℝ] E) : E →ₗ[ℝ] E) =
+        ((fderiv ℝ ψ x : E →L[ℝ] ℝ) : E →ₗ[ℝ] ℝ).smulRight e := by
+      ext; simp
+    rw [h, LinearMap.trace_smulRight]
+    rfl
+  have hGG := integral_trace_fderiv_mul_indicator_eq_setIntegral_inner_outerNormal (Ω := ⊤) hn
+    (hu.locallyIntegrableOn _) (fun _ _ _ ↦ ⟨⊤, by simp, by rwa [← perimeter_def]⟩)
+    (φ := fun x ↦ ψ x • e) (hψ.smul contDiff_const) hc.smul_right (by simp)
+  simp_rw [htr, real_inner_smul_left] at hGG
+  simp_rw [real_inner_comm e]
+  exact hGG
 
 end TauCeti
