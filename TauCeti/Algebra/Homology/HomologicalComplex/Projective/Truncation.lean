@@ -19,7 +19,6 @@ import TauCeti.Algebra.Homology.Embedding.TruncLE
 import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 import TauCeti.Algebra.Homology.ShortComplex.Splitting
 import TauCeti.Algebra.Homology.Split
-import TauCeti.CategoryTheory.Preadditive.Projective.Basic
 
 /-!
 # Cutting off a split exact end of a complex
