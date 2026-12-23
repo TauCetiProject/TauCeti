@@ -225,7 +225,7 @@ theorem apply_maximalIntegralCurve_hamiltonianVectorField_comp [FiniteDimensiona
   have h0 := zero_mem_maximalIntegralCurveInterval_of_mem ht
   conv_rhs => rw [← maximalIntegralCurve_zero (v := σ.hamiltonianVectorField (g ∘ π)) (x := x)]
   exact (isMIntegralCurveOn_maximalIntegralCurve hv).apply_eq_of_mfderiv_apply_eq_zero
-    isOpen_maximalIntegralCurveInterval isPreconnected_maximalIntegralCurveInterval
+    isPreconnected_maximalIntegralCurveInterval
     (fun _ _ ↦ h.mdifferentiableAt _)
     (fun _ _ ↦ h.mfderiv_hamiltonianVectorField_comp_eq_zero ((hg _).mdifferentiableAt (by simp)))
     h0 ht
