@@ -23,7 +23,8 @@ positive when `W` is nonzero and finite-dimensional.
 ## Main results
 
 * `TauCeti.SecondMoment.Filling.levelForms`: the forms on `X₀` of level `K_X`.
-* `TauCeti.SecondMoment.Filling.levelFormsEvalEquiv`: evaluation at class representatives.
+* `TauCeti.SecondMoment.Filling.levelFormsEvalEquiv`: evaluation at class representatives, with
+  `levelFormsEvalEquiv_apply` and `levelFormsEvalEquiv_symm_apply_rep`.
 * `TauCeti.SecondMoment.Filling.finrank_levelForms`, `finrank_levelForms_pos`: the dimension is
   `#Classes · dim W`, and it is positive when `W` is nonzero and finite-dimensional.
 
@@ -82,6 +83,13 @@ theorem levelFormsEvalEquiv_apply (c : S.Classes → finiteAdelicUnitaryGroup E 
     (hc : ∀ q, DoubleCoset.mk _ _ (c q) = q) (φ : S.levelForms ρ) (q : S.Classes) :
     S.levelFormsEvalEquiv ρ c hc φ q = φ.val.val (c q) :=
   FramedHermitianSpace.algebraicModularFormsOfLevelEvalEquiv_apply _ ρ _ c hc _ φ q
+
+/-- The form with prescribed class values takes them at the chosen representatives. -/
+@[simp]
+theorem levelFormsEvalEquiv_symm_apply_rep (c : S.Classes → finiteAdelicUnitaryGroup E κ)
+    (hc : ∀ q, DoubleCoset.mk _ _ (c q) = q) (w : S.Classes → W) (q : S.Classes) :
+    ((S.levelFormsEvalEquiv ρ c hc).symm w).val.val (c q) = w q := by
+  rw [← S.levelFormsEvalEquiv_apply ρ c hc, LinearEquiv.apply_symm_apply]
 
 /-- **The dimension of the forms of the level** is the number of classes times `dim W`. -/
 theorem finrank_levelForms :
