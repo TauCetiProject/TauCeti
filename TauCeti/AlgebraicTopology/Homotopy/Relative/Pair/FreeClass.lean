@@ -44,8 +44,8 @@ When `B` is simply connected the quotient is `π_{n+1}(Y, B, b)` itself and the 
   trivial class.
 * `TauCeti.RelHomotopyGroup.freeClass_eq_one_of_not_joined`: maps with a value outside the path
   component of `b` in `Y` have the trivial class.
-* `TauCeti.RelHomotopyGroup.commGroupQuotientActionSubgroup`: the quotient of `π_{n+1}(Y, B, b)`
-  by the action of `π₁(B, b)` is commutative.
+* `TauCeti.RelHomotopyGroup.commGroupQuotientActionSubgroup`: the quotient of `π_{n+1}(X, A, a₀)`
+  by the action of `π₁(A, a₀)` is commutative, for every based pair.
 
 ## References
 
@@ -244,44 +244,65 @@ theorem freeClass_comp_prodMap_symm (g : C(I × (I^N), Y)) :
 
 /-! ### Commutativity of the quotient -/
 
+/-- The quotient by the action is commutative for the pair of a space and a subset. -/
+private lemma mul_comm_quotient_actionSubgroup_ofSubset
+    (x y : RelHomotopyGroup N ⟨TopPair.ofSubset B, b⟩ ⧸
+      actionSubgroup N ⟨TopPair.ofSubset B, b⟩) : x * y = y * x := by
+  obtain ⟨x, rfl⟩ := QuotientGroup.mk_surjective x
+  obtain ⟨y, rfl⟩ := QuotientGroup.mk_surjective y
+  obtain ⟨p, rfl⟩ := mk_surjective x
+  obtain ⟨q, rfl⟩ := mk_surjective y
+  let j := Classical.arbitrary N
+  have hB (r : RelGenLoop N ⟨TopPair.ofSubset B, b⟩) :
+      MapsTo r.val (Cube.prodBoundary N) B := by
+    have := RelGenLoop.mapsTo_prodBoundary r.property
+    rwa [TopPair.range_ofSubset_map] at this
+  have h (s : I) (t : I^N) :
+      q.val (s, Function.update t j 1) = p.val (s, Function.update t j 0) :=
+    (RelGenLoop.apply_update q s t j (.inr rfl)).trans
+      (RelGenLoop.apply_update p s t j (.inl rfl)).symm
+  let ρ : C(I × (I^N), I × (I^N)) :=
+    .prodMap ⟨σ, unitInterval.continuous_symm⟩ (.id _)
+  have hBρ (r : RelGenLoop N ⟨TopPair.ofSubset B, b⟩) :
+      MapsTo (r.val.comp ρ) (Cube.prodBoundary N) B :=
+    (hB r).comp mapsTo_prodMap_symm_prodBoundary
+  have h' (s : I) (t : I^N) :
+      q.val.comp ρ (s, Function.update t j 1) = p.val.comp ρ (s, Function.update t j 0) := by
+    simpa [ρ] using h (σ s) t
+  -- Reflecting the distinguished coordinate commutes with concatenation along another one, so
+  -- inversion is a homomorphism.
+  have key : (cubeTransAt j q.val p.val h).comp ρ =
+      cubeTransAt j (q.val.comp ρ) (p.val.comp ρ) h' := by
+    ext w
+    simp [ρ, cubeTransAt_apply]
+  have := congrArg (freeClass b) key
+  rw [freeClass_comp_prodMap_symm, freeClass_cubeTransAt j (hB q) (hB p),
+    freeClass_cubeTransAt j (hBρ q) (hBρ p),
+    freeClass_comp_prodMap_symm, freeClass_comp_prodMap_symm, ← mul_inv_rev, inv_inj,
+    freeClass_coe, freeClass_coe] at this
+  exact this
+
+open CategoryTheory in
 /-- **The quotient of a relative homotopy group by the action of the fundamental group is
 commutative**, also in degree two, where the relative homotopy group itself need not be. -/
-instance commGroupQuotientActionSubgroup :
-    CommGroup (RelHomotopyGroup N ⟨TopPair.ofSubset B, b⟩ ⧸
-      actionSubgroup N ⟨TopPair.ofSubset B, b⟩) where
+instance commGroupQuotientActionSubgroup {X : BasedTopPair.{u}} :
+    CommGroup (RelHomotopyGroup N X ⧸ actionSubgroup N X) where
   mul_comm x y := by
-    obtain ⟨x, rfl⟩ := QuotientGroup.mk_surjective x
-    obtain ⟨y, rfl⟩ := QuotientGroup.mk_surjective y
-    obtain ⟨p, rfl⟩ := mk_surjective x
-    obtain ⟨q, rfl⟩ := mk_surjective y
-    let j := Classical.arbitrary N
-    have hB (r : RelGenLoop N ⟨TopPair.ofSubset B, b⟩) :
-        MapsTo r.val (Cube.prodBoundary N) B := by
-      have := RelGenLoop.mapsTo_prodBoundary r.property
-      rwa [TopPair.range_ofSubset_map] at this
-    have h (s : I) (t : I^N) :
-        q.val (s, Function.update t j 1) = p.val (s, Function.update t j 0) :=
-      (RelGenLoop.apply_update q s t j (.inr rfl)).trans
-        (RelGenLoop.apply_update p s t j (.inl rfl)).symm
-    let ρ : C(I × (I^N), I × (I^N)) :=
-      .prodMap ⟨σ, unitInterval.continuous_symm⟩ (.id _)
-    have hBρ (r : RelGenLoop N ⟨TopPair.ofSubset B, b⟩) :
-        MapsTo (r.val.comp ρ) (Cube.prodBoundary N) B :=
-      (hB r).comp mapsTo_prodMap_symm_prodBoundary
-    have h' (s : I) (t : I^N) :
-        q.val.comp ρ (s, Function.update t j 1) = p.val.comp ρ (s, Function.update t j 0) := by
-      simpa [ρ] using h (σ s) t
-    -- Reflecting the distinguished coordinate commutes with concatenation along another one, so
-    -- inversion is a homomorphism.
-    have key : (cubeTransAt j q.val p.val h).comp ρ =
-        cubeTransAt j (q.val.comp ρ) (p.val.comp ρ) h' := by
-      ext w
-      simp [ρ, cubeTransAt_apply]
-    have := congrArg (freeClass b) key
-    rw [freeClass_comp_prodMap_symm, freeClass_cubeTransAt j (hB q) (hB p),
-      freeClass_cubeTransAt j (hBρ q) (hBρ p),
-      freeClass_comp_prodMap_symm, freeClass_comp_prodMap_symm, ← mul_inv_rev, inv_inj,
-      freeClass_coe, freeClass_coe] at this
-    exact this
+    -- Transfer the statement from the pair of the ambient space and the range of the embedding.
+    let e := TopPair.isoOfSubsetRange X.pair
+    let f : X ⟶ ⟨TopPair.ofSubset (range X.pair.map), TopPair.Hom.snd e.hom X.basepoint⟩ :=
+      ⟨e.hom, rfl⟩
+    let g : ⟨TopPair.ofSubset (range X.pair.map), TopPair.Hom.snd e.hom X.basepoint⟩ ⟶ X :=
+      ⟨e.inv, X.pair.isEmbedding_map.injective <| by
+        rw [TopPair.isoOfSubsetRange_inv_snd_apply, TopPair.isoOfSubsetRange_hom_snd_apply]⟩
+    have hfg : f ≫ g = 𝟙 X := BasedTopPair.hom_ext e.hom_inv_id
+    have h (a : RelHomotopyGroup N X) : mapHom g (mapHom f a) = a := by
+      rw [← MonoidHom.comp_apply, mapHom_comp, hfg, mapHom_id, MonoidHom.id_apply]
+    obtain ⟨a, rfl⟩ := QuotientGroup.mk_surjective x
+    obtain ⟨c, rfl⟩ := QuotientGroup.mk_surjective y
+    have := congrArg (QuotientGroup.map _ _ (mapHom g) (actionSubgroup_le_comap_mapHom g))
+      (mul_comm_quotient_actionSubgroup_ofSubset (QuotientGroup.mk (mapHom f a))
+        (QuotientGroup.mk (mapHom f c)))
+    simpa only [_root_.map_mul, QuotientGroup.map_mk, h] using this
 
 end TauCeti.RelHomotopyGroup
