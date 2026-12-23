@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Set.Defs
+public import Mathlib.Data.Set.Image
 public import Mathlib.Logic.Equiv.Defs
 public import Mathlib.Logic.Function.Iterate
+import Mathlib.Order.Iterate
 
 /-!
 # Iterates of self-maps
@@ -40,6 +41,8 @@ single steps have to be inspected, and the lengths of the stretches never have t
 * `TauCeti.exists_iterate_of_forall_exists_iterate`: a simulation of single steps is a simulation
   of iterates.
 * `Function.iterate_two`: the second iterate of a self-map is its composite with itself.
+* `Function.LeftInverse.monotone_image_iterate` shows that the forward images of a set
+  increase when a right inverse maps the set into itself.
 * `Function.LeftInverse.iterate_iterate_of_le`: `f^[j] (g^[n] x) = g^[n - j] x` for `j ≤ n` when
   `f` is a left inverse of `g`.
 * `Function.LeftInverse.iterate_iterate_of_ge`: `f^[n] (g^[j] x) = f^[n - j] x` for `j ≤ n` when
@@ -77,6 +80,13 @@ namespace Function
 /-- The second iterate of a self-map is its composite with itself. -/
 theorem iterate_two {α : Type*} (f : α → α) : f^[2] = f ∘ f := by
   rw [iterate_succ, iterate_one]
+
+/-- If a right inverse of `f` maps `B` into itself, the images `f^[n] '' B` increase with `n`. -/
+theorem LeftInverse.monotone_image_iterate {α : Type*} {f g : α → α} (h : LeftInverse f g)
+    {B : Set α} (hB : Set.MapsTo g B B) : Monotone (fun n ↦ f^[n] '' B) := by
+  have hs : B ⊆ f '' B := fun x hx ↦ ⟨g x, hB hx, h x⟩
+  simpa only [Set.image_iterate_eq] using
+    (Set.monotone_image (f := f)).monotone_iterate_of_le_map (x := B) hs
 
 /-- If `f` is a left inverse of `g`, then `j` steps of `f` undo `j` of the `n ≥ j` steps of `g`. -/
 theorem LeftInverse.iterate_iterate_of_le {α : Type*} {f g : α → α} (h : LeftInverse f g)
