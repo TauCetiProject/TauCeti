@@ -91,7 +91,9 @@ products of the frame with its image under `γ`.
   combination `E x` of the frame is `-(star x_z * N * x_z)`.
 * `TauCeti.mem_frameFixingSubgroup_iff_mul_frameColumns`,
   `TauCeti.frameGram_mul_of_mem_frameFixingSubgroup`: the frame stabilizer fixes the frame
-  columns and preserves the frame Gram matrix under left and right multiplication.
+  columns and preserves the frame Gram matrix under left and right multiplication;
+  `TauCeti.frameGram_mul_of_mem_frameFixingSubgroup_left`: under left multiplication, for any
+  matrix.
 * `TauCeti.det_eq_one_of_mem_besselU`: elements of the unipotent Bessel group have determinant `1`.
 * `TauCeti.mem_besselU_iff_forall_le`: membership in the unipotent Bessel group, entry by entry.
 * `TauCeti.besselU.map`: change of coefficients in the unipotent Bessel group along an
@@ -1170,22 +1172,30 @@ theorem mem_frameFixingSubgroup_iff_mul_frameColumns {g : unitaryGroupOf (splitG
   rintro h i _ ⟨j, rfl⟩
   exact h i j
 
+/-- Left multiplication by an isometry fixing the frame preserves the frame Gram matrix of any
+matrix `γ`. -/
+theorem frameGram_mul_of_mem_frameFixingSubgroup_left {u : unitaryGroupOf (splitGram ϱ T)}
+    (hu : u ∈ frameFixingSubgroup ϱ T) (γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) :
+    frameGram T ((u.val : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) * γ) = frameGram T γ := by
+  have hue := mem_frameFixingSubgroup_iff_mul_frameColumns.1 hu
+  have hleft : Eᴴ * splitGram ϱ T * mat u = Eᴴ * splitGram ϱ T := by
+    calc
+      Eᴴ * splitGram ϱ T * mat u = (mat u * E)ᴴ * splitGram ϱ T * mat u := by rw [hue]
+      _ = Eᴴ * splitGram ϱ T := by
+        simp only [conjTranspose_mul, ← star_eq_conjTranspose (mat u), Matrix.mul_assoc Eᴴ,
+          mem_unitaryGroupOf_iff.1 u.property]
+  rw [← frameColumns_gram, ← frameColumns_gram, Matrix.mul_assoc (mat u),
+    ← Matrix.mul_assoc _ (mat u), hleft]
+
 /-- Multiplication on either side by an isometry fixing the frame preserves the frame Gram
 matrix. -/
 theorem frameGram_mul_of_mem_frameFixingSubgroup {a b : unitaryGroupOf (splitGram ϱ T)}
     (ha : a ∈ frameFixingSubgroup ϱ T) (hb : b ∈ frameFixingSubgroup ϱ T)
     (g : unitaryGroupOf (splitGram ϱ T)) : frameGram T (mat (a * g * b)) = frameGram T (mat g) := by
-  have hae := mem_frameFixingSubgroup_iff_mul_frameColumns.1 ha
   have hbe := mem_frameFixingSubgroup_iff_mul_frameColumns.1 hb
-  rw [← frameColumns_gram, ← frameColumns_gram]
-  have hleft : Eᴴ * splitGram ϱ T * mat a = Eᴴ * splitGram ϱ T := by
-    calc
-      Eᴴ * splitGram ϱ T * mat a = (mat a * E)ᴴ * splitGram ϱ T * mat a := by rw [hae]
-      _ = Eᴴ * splitGram ϱ T := by
-        simp only [conjTranspose_mul, ← star_eq_conjTranspose (mat a), Matrix.mul_assoc Eᴴ,
-          mem_unitaryGroupOf_iff.1 a.property]
-  simpa only [Subgroup.coe_mul, Units.val_mul, Matrix.mul_assoc, hbe] using
-    congrArg (fun A ↦ A * (mat g * E)) hleft
+  simp only [Subgroup.coe_mul, Units.val_mul]
+  rw [Matrix.mul_assoc, frameGram_mul_of_mem_frameFixingSubgroup_left ha, ← frameColumns_gram,
+    ← frameColumns_gram, Matrix.mul_assoc (mat g), hbe, Matrix.mul_assoc]
 
 end FrameColumns
 
