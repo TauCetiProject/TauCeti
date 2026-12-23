@@ -7,14 +7,13 @@ module
 
 public import TauCeti.Analysis.Sobolev.W1p.DirichletGrowth
 public import TauCeti.Analysis.Sobolev.W1p.Morrey
-import Mathlib.Analysis.InnerProductSpace.Dual
 import TauCeti.Analysis.Sobolev.Local.FirstOrder.Morrey
 import TauCeti.Analysis.Sobolev.Local.W1p
 import TauCeti.Analysis.Sobolev.W1p.PreciseRepresentative
 import TauCeti.Data.ENNReal.Inv
+import TauCeti.MeasureTheory.Function.L2Space.InnerSL
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.MeasureTheory.Function.Lp.Norm
-import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.MeasureTheory.Measure.OpenPos
 import TauCeti.Topology.MetricSpace.Holder
 
@@ -132,15 +131,6 @@ theorem W1p.setIntegral_ball_norm_gradient_le {Omega : Opens E} (u : W1p mu Omeg
           ← Real.rpow_mul hr.le]
         ring
 
-omit [FiniteDimensional ℝ E] in
-/-- The weak derivative `innerSL ℝ ∘ ∇u` has the same `Lᵖ` norm as the gradient `∇u`, for every
-measure `ν`, since `innerSL ℝ` is the linear isometry `InnerProductSpace.toDualMap ℝ E`. -/
-private theorem W1p.eLpNorm_innerSL_gradient {Omega : Opens E} (u : W1p mu Omega p)
-    (ν : Measure E) :
-    eLpNorm (fun x => innerSL ℝ (W1p.gradient u x)) p ν = eLpNorm (W1p.gradient u) p ν := by
-  simp only [← InnerProductSpace.toContinuousLinearMap_toDualMap,
-    LinearIsometry.coe_toContinuousLinearMap, LinearIsometry.eLpNorm_comp]
-
 /-- **The local Morrey inequality.** Let `n < p ≤ ∞`, where `n` is the dimension, and let
 `α = 1 - n / p`. There is a constant `C > 0`, depending only on `n`, `p` and the Haar measure `μ`,
 such that the following holds. Let `u ∈ W^{1,p}(Ω)` and let `x, y` be points with
@@ -158,7 +148,7 @@ theorem W1p.exists_dist_preciseRepresentative_le (hp : (finrank ℝ E : ℝ≥0�
   refine ⟨C, hC, fun {Omega} u x y hxy => ?_⟩
   refine (hdist (W1p.hasWeakFDerivOn u)
     ((innerSL ℝ).comp_memLp' (Lp.memLp (W1p.gradient u))).memLpLoc hxy).trans_eq ?_
-  rw [W1p.eLpNorm_innerSL_gradient]
+  rw [eLpNorm_innerSL_comp]
 
 /-- **Morrey's embedding in the interior of a domain.** Let `n < p ≤ ∞`, where `n` is the
 dimension, and let `α = 1 - n / p`. There is a constant `C > 0`, depending only on `n`, `p` and the
@@ -235,7 +225,7 @@ private theorem W1p.eLpNorm_value_add_eLpNorm_innerSL_gradient_le {Omega : Opens
     eLpNorm (W1p.value u) p (mu.restrict s) +
         eLpNorm (fun x => innerSL ℝ (W1p.gradient u x)) p (mu.restrict s) ≤
       ((2 * ‖u‖₊ : ℝ≥0) : ℝ≥0∞) := by
-  rw [W1p.eLpNorm_innerSL_gradient, ENNReal.coe_mul, ENNReal.coe_ofNat, two_mul,
+  rw [eLpNorm_innerSL_comp, ENNReal.coe_mul, ENNReal.coe_ofNat, two_mul,
     ← eNorm_eq_nnNorm]
   gcongr
   · exact (eLpNorm_mono_measure _ (Measure.restrict_mono hs le_rfl)).trans
