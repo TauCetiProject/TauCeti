@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Geodesic.Angle
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
 import TauCeti.Analysis.Complex.Inner
-import TauCeti.Analysis.Complex.UpperHalfPlane.Geodesic.Semicircle
+import TauCeti.Analysis.Complex.UpperHalfPlane.Geodesic.Semicircle.Tangent
 
 /-!
 # Common perpendicular to the imaginary axis and a semicircle
@@ -22,7 +21,8 @@ perpendicular exactly when the Euclidean radii are perpendicular, which fixes th
 ## Main declarations
 
 * `TauCeti.UpperHalfPlane.GeodesicPerpendicularAt` expresses a right angle at a common point of
-  two complete geodesics.
+  two complete geodesics. It is symmetric and invariant under the action of `PSL(2, ℝ)`, and either
+  geodesic can be reversed or shifted along its line.
 * `TauCeti.UpperHalfPlane.exists_commonPerpendicular_imaginaryAxis` constructs the common
   perpendicular and its two feet.
 * `TauCeti.UpperHalfPlane.im_eq_sqrt_mul_of_commonPerpendicular_imaginaryAxis` gives the height of
@@ -73,44 +73,76 @@ theorem GeodesicPerpendicularAt.mem_ranges {g h : PSL(2, ℝ)} {p : ℍ}
   obtain ⟨s, t, hs, ht, -⟩ := hp
   exact ⟨⟨s, hs⟩, ⟨t, ht⟩⟩
 
-/-- The native two-point tangent formula at an arbitrary parameter of the same line. -/
-private theorem exists_velocity_eq_smul_I_mul_sub_circleCenter {g : PSL(2, ℝ)} {p q : ℍ}
-    {s : ℝ} (hp : geodesicLine g s = p) (hq : q ∈ Set.range (geodesicLine g))
-    (hpq : p.re ≠ q.re) :
-    ∃ μ : ℝ, μ ≠ 0 ∧ velocity g s = μ • (Complex.I * ((p : ℂ) - circleCenter p q)) := by
-  obtain ⟨t, rfl⟩ := hq
-  subst p
-  obtain ⟨μ, hμ, hv⟩ := exists_velocity_geodesicBetween_zero_eq hpq
-  have hμ' : μ ≠ 0 := fun h ↦ by simp [h] at hμ
-  have hst : s ≠ t := fun h ↦ hpq (h ▸ rfl)
-  rcases lt_or_gt_of_ne hst with hst | hts
-  · rw [geodesicBetween_geodesicLine_of_lt g hst, velocity_mul_dilation, add_zero] at hv
-    exact ⟨μ, hμ', by simpa only [Complex.real_smul] using hv⟩
-  · have hbetween : geodesicBetween (geodesicLine g s) (geodesicLine g t) =
-        (g * pslS) * ↑(dilation (-s)) := by
-      simpa only [geodesicLine_mul_pslS, neg_neg] using
-        geodesicBetween_geodesicLine_of_lt (g * pslS) (neg_lt_neg hts)
-    rw [hbetween, velocity_mul_dilation, add_zero, velocity_mul_pslS, neg_neg] at hv
-    refine ⟨-μ, neg_ne_zero.2 hμ', ?_⟩
-    simpa only [Complex.real_smul, Complex.ofReal_neg, neg_mul, neg_neg] using congrArg Neg.neg hv
+/-- Perpendicularity at a point is symmetric in the two geodesics. -/
+theorem GeodesicPerpendicularAt.symm {g h : PSL(2, ℝ)} {p : ℍ}
+    (hp : GeodesicPerpendicularAt g h p) : GeodesicPerpendicularAt h g p := by
+  obtain ⟨s, t, hs, ht, hangle⟩ := hp
+  rw [geodesicAngle_comm] at hangle
+  exact ⟨t, s, ht, hs, hangle⟩
 
-/-- At a finite-endpoint geodesic the center in the tangent formula is the endpoint midpoint. -/
-private theorem exists_velocity_eq_smul_I_mul_sub_midpoint {g : PSL(2, ℝ)} {a b : ℝ}
-    (ha : g • ((0 : ℝ) : OnePoint ℝ) = a) (hb : g • (∞ : OnePoint ℝ) = b) {p : ℍ} {s : ℝ}
-    (hp : geodesicLine g s = p) :
-    ∃ μ : ℝ, μ ≠ 0 ∧ velocity g s = μ • (Complex.I * ((p : ℂ) - ((a + b) / 2 : ℝ))) := by
-  let q := geodesicLine g (s + 1)
-  have hp' : p ∈ Set.range (geodesicLine g) := ⟨s, hp⟩
-  have hq : q ∈ Set.range (geodesicLine g) := Set.mem_range_self (s + 1)
-  have hpq : p.re ≠ q.re := fun hre ↦
-    (lt_add_one s).ne (geodesicLine_injective g
-      (hp.trans (injOn_re_range_geodesicLine ha hb hp' hq hre)))
-  have hc : circleCenter p q = (a + b) / 2 := by
-    apply circleCenter_eq_of_normSq_eq hpq
-    rw [normSq_sub_eq_of_mem_range_geodesicLine ha hb hp',
-      normSq_sub_eq_of_mem_range_geodesicLine ha hb hq]
-    ring
-  simpa only [hc] using exists_velocity_eq_smul_I_mul_sub_circleCenter hp hq hpq
+/-- Applying the same Möbius transformation to both geodesics and their intersection preserves
+perpendicularity. -/
+theorem geodesicPerpendicularAt_mul_iff (k g h : PSL(2, ℝ)) (p : ℍ) :
+    GeodesicPerpendicularAt (k * g) (k * h) (k • p) ↔ GeodesicPerpendicularAt g h p := by
+  have translate (k : PSL(2, ℝ)) {g h : PSL(2, ℝ)} {p : ℍ}
+      (hp : GeodesicPerpendicularAt g h p) :
+      GeodesicPerpendicularAt (k * g) (k * h) (k • p) := by
+    obtain ⟨s, t, hs, ht, hangle⟩ := hp
+    have hzero : geodesicLine (g * ↑(dilation s)) 0 = geodesicLine (h * ↑(dilation t)) 0 := by
+      simp only [geodesicLine_mul_dilation, add_zero, hs, ht]
+    refine ⟨s, t, ?_, ?_, ?_⟩
+    · rw [← smul_geodesicLine, hs]
+    · rw [← smul_geodesicLine, ht]
+    · rw [mul_assoc, mul_assoc, geodesicAngle_mul _ _ _ hzero, hangle]
+  exact ⟨fun hp ↦ by simpa only [inv_mul_cancel_left, inv_smul_smul] using translate k⁻¹ hp,
+    translate k⟩
+
+/-- Reversing the first geodesic preserves perpendicularity at the same point. -/
+theorem geodesicPerpendicularAt_mul_pslS_left_iff (g h : PSL(2, ℝ)) (p : ℍ) :
+    GeodesicPerpendicularAt (g * pslS) h p ↔ GeodesicPerpendicularAt g h p := by
+  have hperp (hg : p ∈ Set.range (geodesicLine (g * pslS)))
+      (hh : p ∈ Set.range (geodesicLine h)) :
+      GeodesicPerpendicularAt (g * pslS) h p ↔ GeodesicPerpendicularAt g h p := by
+    obtain ⟨s, hs⟩ := hg
+    obtain ⟨t, ht⟩ := hh
+    have hs' : geodesicLine g (-s) = p := by simpa only [geodesicLine_mul_pslS] using hs
+    rw [geodesicPerpendicularAt_iff_inner_eq_zero hs ht,
+      geodesicPerpendicularAt_iff_inner_eq_zero hs' ht, velocity_mul_pslS, inner_neg_left,
+      neg_eq_zero]
+  refine ⟨fun hp ↦ (hperp hp.mem_ranges.1 hp.mem_ranges.2).1 hp, ?_⟩
+  intro hp
+  have hg : p ∈ Set.range (geodesicLine (g * pslS)) := by
+    simpa only [range_geodesicLine_mul_pslS] using hp.mem_ranges.1
+  exact (hperp hg hp.mem_ranges.2).2 hp
+
+/-- Reversing the second geodesic preserves perpendicularity at the same point. -/
+theorem geodesicPerpendicularAt_mul_pslS_right_iff (g h : PSL(2, ℝ)) (p : ℍ) :
+    GeodesicPerpendicularAt g (h * pslS) p ↔ GeodesicPerpendicularAt g h p :=
+  ⟨fun hp ↦ ((geodesicPerpendicularAt_mul_pslS_left_iff h g p).1 hp.symm).symm,
+    fun hp ↦ ((geodesicPerpendicularAt_mul_pslS_left_iff h g p).2 hp.symm).symm⟩
+
+/-- Shifting the parameter of the first geodesic preserves perpendicularity at the same point. -/
+theorem geodesicPerpendicularAt_mul_dilation_left_iff (g h : PSL(2, ℝ)) (p : ℍ) (u : ℝ) :
+    GeodesicPerpendicularAt (g * ↑(dilation u)) h p ↔ GeodesicPerpendicularAt g h p := by
+  have hperp (hg : p ∈ Set.range (geodesicLine (g * ↑(dilation u))))
+      (hh : p ∈ Set.range (geodesicLine h)) :
+      GeodesicPerpendicularAt (g * ↑(dilation u)) h p ↔ GeodesicPerpendicularAt g h p := by
+    obtain ⟨s, hs⟩ := hg
+    obtain ⟨t, ht⟩ := hh
+    have hs' : geodesicLine g (u + s) = p := by simpa only [geodesicLine_mul_dilation] using hs
+    rw [geodesicPerpendicularAt_iff_inner_eq_zero hs ht,
+      geodesicPerpendicularAt_iff_inner_eq_zero hs' ht, velocity_mul_dilation]
+  refine ⟨fun hp ↦ (hperp hp.mem_ranges.1 hp.mem_ranges.2).1 hp, ?_⟩
+  intro hp
+  have hg : p ∈ Set.range (geodesicLine (g * ↑(dilation u))) := by
+    simpa only [range_geodesicLine_mul_dilation] using hp.mem_ranges.1
+  exact (hperp hg hp.mem_ranges.2).2 hp
+
+/-- Shifting the parameter of the second geodesic preserves perpendicularity at the same point. -/
+theorem geodesicPerpendicularAt_mul_dilation_right_iff (g h : PSL(2, ℝ)) (p : ℍ) (u : ℝ) :
+    GeodesicPerpendicularAt g (h * ↑(dilation u)) p ↔ GeodesicPerpendicularAt g h p :=
+  ⟨fun hp ↦ ((geodesicPerpendicularAt_mul_dilation_left_iff h g p u).1 hp.symm).symm,
+    fun hp ↦ ((geodesicPerpendicularAt_mul_dilation_left_iff h g p u).2 hp.symm).symm⟩
 
 /-- The imaginary axis meets a semicircular geodesic at right angles exactly when the circle
 has center zero. -/
@@ -141,9 +173,13 @@ private theorem geodesicPerpendicularAt_iff_normSq_eq {n g : PSL(2, ℝ)}
     Complex.ofReal_zero, sub_zero, real_inner_smul_left, real_inner_smul_right,
     Complex.inner_mul_mul_of_norm_eq_one Complex.norm_I]
   simp only [mul_eq_zero, or_iff_right hμ, or_iff_right hν]
-  rw [inner_sub_right, real_inner_self_eq_norm_sq, Complex.sq_norm, sub_eq_zero,
-    ← real_inner_comm (q : ℂ), ← mul_one (((a + b) / 2 : ℝ) : ℂ), ← Complex.real_smul,
-    real_inner_smul_left, Complex.real_inner_one_left, UpperHalfPlane.coe_re]
+  have hinner : inner ℝ (q : ℂ) ((q : ℂ) - ((a + b) / 2 : ℝ)) =
+      Complex.normSq (q : ℂ) - (a + b) / 2 * q.re := by
+    simp only [Complex.inner, Complex.mul_re, Complex.conj_re, Complex.conj_im, Complex.sub_re,
+      Complex.sub_im, Complex.ofReal_re, Complex.ofReal_im, sub_zero, Complex.normSq_apply,
+      UpperHalfPlane.coe_re, UpperHalfPlane.coe_im]
+    ring
+  rw [hinner, sub_eq_zero]
 
 /-- The imaginary axis and the geodesic from `a` to `b`, for `0 < a * b`, admit a common
 perpendicular whose axis foot has height `√(a * b)`. -/
@@ -175,11 +211,15 @@ theorem exists_commonPerpendicular_imaginaryAxis {a b : ℝ} {g : PSL(2, ℝ)}
     exact sub_pos.2 ((sq_lt_sq₀ (abs_nonneg x) hr.le).2 hxr)
   let p : ℍ := UpperHalfPlane.mk ⟨0, r⟩ hr
   let q : ℍ := UpperHalfPlane.mk ⟨x, Real.sqrt (r ^ 2 - x ^ 2)⟩ (Real.sqrt_pos.2 hy)
-  have hpq : p.re ≠ q.re := hx.symm
+  have hpre : p.re = 0 := UpperHalfPlane.mk_re _ _
+  have hqre : q.re = x := UpperHalfPlane.mk_re _ _
+  have hpq : p.re ≠ q.re := by
+    rw [hpre, hqre]
+    exact hx.symm
   have hp_norm : Complex.normSq (p : ℂ) = r ^ 2 := by
-    simp [p, Complex.normSq_mk, pow_two]
+    rw [UpperHalfPlane.coe_mk, Complex.normSq_mk, zero_mul, zero_add, pow_two]
   have hq_norm : Complex.normSq (q : ℂ) = r ^ 2 := by
-    simp only [q, Complex.normSq_mk, Real.mul_self_sqrt hy.le]
+    rw [UpperHalfPlane.coe_mk, Complex.normSq_mk, Real.mul_self_sqrt hy.le]
     ring
   obtain ⟨n, hn₀, hn₁⟩ := OnePoint.exists_psl_smul_zero_infty_eq
     (OnePoint.coe_injective.ne (show -r ≠ r by linarith only [hr]))
@@ -190,16 +230,17 @@ theorem exists_commonPerpendicular_imaginaryAxis {a b : ℝ} {g : PSL(2, ℝ)}
   have hcx : c * x = r ^ 2 := mul_div_cancel₀ _ hc
   have hqg : q ∈ Set.range (geodesicLine g) := by
     apply (mem_range_geodesicLine_iff_normSq_eq hg₀ hg₁ q).2
-    change Complex.normSq (q : ℂ) = (a + b) * x - a * b
-    rw [hq_norm, ← hr_sq]
+    rw [hqre, hq_norm, ← hr_sq]
     dsimp [c] at hcx
     linear_combination -2 * hcx
   have hcenter : circleCenter p q = 0 := by
     apply circleCenter_eq_of_normSq_eq hpq
     simp only [Complex.ofReal_zero, sub_zero, hp_norm, hq_norm]
-  refine ⟨n, p, q, (geodesicPerpendicularAt_one_iff_circleCenter_eq_zero rfl hpn hqn hpq).2 hcenter,
-    (geodesicPerpendicularAt_iff_normSq_eq hg₀ hg₁ hpn hqn hqg hpq hcenter).2 ?_, rfl⟩
-  rw [hq_norm]
+  refine ⟨n, p, q,
+    (geodesicPerpendicularAt_one_iff_circleCenter_eq_zero hpre hpn hqn hpq).2 hcenter,
+    (geodesicPerpendicularAt_iff_normSq_eq hg₀ hg₁ hpn hqn hqg hpq hcenter).2 ?_,
+    UpperHalfPlane.mk_im _ _⟩
+  rw [hq_norm, hqre]
   exact hcx.symm
 
 /-- Every common perpendicular to the imaginary axis and the geodesic from `a` to `b`, for
