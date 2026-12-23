@@ -153,9 +153,8 @@ theorem immersionVolume_eq_riemannianTotalVolume [CompactSpace N] {k : ℕ}
   set g' := g.pullback f hfs hinj
   let : RiemannianBundle (fun x : N ↦ TangentSpace I' x) := ⟨g'.toRiemannianMetric⟩
   let Φ : WithMetric g' ≃ₘ^∞⟮I', I'⟯ N := WithMetric.diffeomorph g' ∞
-  have ho (x : WithMetric g') : (o.withMetric g').IsOrientationPreservingAt o Φ x := by
-    rw [WithMetric.coe_diffeomorph]
-    exact o.isOrientationPreservingAt_ofWithMetric g' x
+  have ho (x : WithMetric g') : (o.withMetric g').IsOrientationPreservingAt o Φ x :=
+    o.isOrientationPreservingAt_diffeomorph g' ∞ x
   have hvol : mpullback I' I' Φ (riemannianVolumeForm o) =
       riemannianVolumeForm (o.withMetric g') :=
     mpullback_riemannianVolumeForm_of_isOrientationPreservingAt ho fun x v w ↦ by

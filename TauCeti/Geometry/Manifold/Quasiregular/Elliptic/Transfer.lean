@@ -163,8 +163,8 @@ theorem isQuasiregularlyElliptic_withMetric_iff_self
     [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
     [IsContinuousRiemannianBundle F (fun y : N ↦ TangentSpace J y)] :
     IsQuasiregularlyElliptic (o.withMetric g) ↔ IsQuasiregularlyElliptic o :=
-  (WithMetric.diffeomorph g 1).isQuasiregularlyElliptic_iff fun x ↦ by
-    simpa only [WithMetric.coe_diffeomorph] using o.isOrientationPreservingAt_ofWithMetric g x
+  (WithMetric.diffeomorph g 1).isQuasiregularlyElliptic_iff
+    (o.isOrientationPreservingAt_diffeomorph g 1)
 
 end Metric
 
