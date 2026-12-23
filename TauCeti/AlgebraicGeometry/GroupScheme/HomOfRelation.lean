@@ -65,7 +65,7 @@ theorem exists_isMonHom_of_rel (f : W ⟶ B) [IsMonHom f]
     { arrows _ y := ∃ x, R x y, downward_closed := fun ⟨x, hx⟩ a ↦ ⟨a ≫ x, h_nat a hx⟩ }
   have hD : Sieve.overEquiv A D ∈ AlgebraicGeometry.Scheme.fpqcTopology A.left :=
     Precoverage.mem_toGrothendieck_iff_of_isStableUnderComposition.2
-      ⟨P, hP, fun Z g hg ↦ ⟨_, _, 𝟙 _, h_total Z g hg, rfl⟩⟩
+      ⟨P, hP, fun Z g hg ↦ (Sieve.overEquiv_iff D g).2 (h_total Z g hg)⟩
   exact GrothendieckTopology.exists_isMonHom_of_rel f R h_nat h_div h_ker
     ((AlgebraicGeometry.Scheme.fpqcTopology.mem_over_iff D).2 hD) fun _ _ hy ↦ hy
 

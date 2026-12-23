@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Grp
 public import Mathlib.CategoryTheory.Sites.Canonical
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Mon
+import TauCeti.CategoryTheory.Sites.Canonical
 
 /-!
 # Homomorphisms of group objects from locally total relations
@@ -86,10 +87,8 @@ theorem exists_isMonHom_of_rel (f : W ⟶ B) [IsMonHom f]
   -- which `p * q` is related to some `x` and `q` to some `x'`; there `p` is related to `x / x'`.
   have h_cover : D.pullback (fst A A * snd A A) ⊓ D.pullback (snd A A) ∈ J _ :=
     J.intersection_covering (J.pullback_stable _ hD) (J.pullback_stable _ hD)
-  refine (hB.isSeparated _ h_cover).ext fun T a ⟨⟨x, hx⟩, x', hx'⟩ ↦ ?_
+  refine hom_ext_of_mem h_cover fun T a ⟨⟨x, hx⟩, x', hx'⟩ ↦ ?_
   have h_quot : R (x / x') (a ≫ fst A A) := by simpa [comp_mul] using h_div hx hx'
-  -- the values of `yoneda.obj B` on `a` are the composites with `a`
-  change a ≫ (fst A A * snd A A) ≫ F = a ≫ (fst A A ≫ F * snd A A ≫ F)
   calc a ≫ (fst A A * snd A A) ≫ F
     _ = x ≫ f := by rw [← Category.assoc, hF_spec T x _ hx]
     _ = (x / x') ≫ f * x' ≫ f := by rw [GrpObj.div_comp, div_mul_cancel]
