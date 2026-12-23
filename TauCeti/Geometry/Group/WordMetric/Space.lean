@@ -101,6 +101,16 @@ theorem lipschitzWith_map (Q : Group.Generators H κ) (f : G →* H) {M : ℕ}
     exact_mod_cast P.wordLength_map_le_mul Q f hf (P.toWithWordMetric.symm x)
   simpa [F, MonoidHom.coe_comp] using MonoidHomClass.lipschitz_of_bound F M hF
 
+/-- A homomorphism that preserves word lengths is an isometry for the word metrics. -/
+@[to_additive /-- An additive homomorphism that preserves word lengths is an isometry for the word
+metrics. -/]
+theorem isometry_map (Q : Group.Generators H κ) (f : G →* H)
+    (hf : ∀ g, Q.wordLength (f g) = P.wordLength g) :
+    Isometry (Q.toWithWordMetric ∘ f ∘ P.toWithWordMetric.symm) :=
+  Isometry.of_dist_eq fun x y ↦ by
+    simp only [Function.comp_apply, dist_toWithWordMetric]
+    rw [← map_inv, ← map_mul, hf, P.dist_eq_wordLength]
+
 /-- The identity on the underlying group is Lipschitz from a finite generating family
 to any other family. -/
 @[to_additive /-- Change of additive generators is Lipschitz for a finite source family. -/]
