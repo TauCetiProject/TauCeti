@@ -7,8 +7,8 @@ module
 
 public import Mathlib.LinearAlgebra.CliffordAlgebra.Grading
 public import TauCeti.LinearAlgebra.CliffordAlgebra.BaseChange.Form.Basic
-import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
 import TauCeti.Algebra.DirectSum.Internal
+import TauCeti.LinearAlgebra.QuadraticForm.ExtendScalars
 
 /-!
 # The Clifford algebra of `q_A` is the scalar extension of the Clifford algebra of `q`
@@ -45,7 +45,7 @@ open scoped TensorProduct
 
 namespace CliffordAlgebra
 
-open QuadraticForm (baseChangeForm baseChangeForm_apply coefficientMatrix coefficientMatrix_apply)
+open QuadraticForm (baseChangeForm baseChangeForm_algebraMap_comp)
 
 variable {R n : Type*} [CommRing R] [Fintype n] [LinearOrder n] (q : QuadraticForm R (n → R))
   (A : Type*) [CommRing A] [Algebra R A]
@@ -64,53 +64,23 @@ private theorem tensorVector_algebraMap_comp (x : n → R) :
   simp only [tensorVector_apply, Function.comp_apply, map_sum, map_smul, TensorProduct.tmul_sum,
     TensorProduct.tmul_smul, algebraMap_smul]
 
-/-- The square of `Σ mᵢ ⊗ ι(eᵢ)` is `q_A(m)`: the products `ι(eᵢ) ι(eⱼ)` differ from the
-coefficients of `q` by an alternating array. -/
+/-- The square of `Σ mᵢ ⊗ ι(eᵢ)` is `q_A(m)`. Both sides are quadratic maps on `A^n`, so it is
+enough to compare them on vectors with coordinates in `R`, where this is `ι(x)² = q(x)`. -/
 private theorem tensorVector_mul_self (m : n → A) :
     tensorVector q A m * tensorVector q A m =
       algebraMap A (A ⊗[R] CliffordAlgebra q) (baseChangeForm q A m) := by
-  set M := coefficientMatrix q (Pi.basisFun R n)
-  let c (i j : n) : CliffordAlgebra q :=
-    ι q (Pi.single i 1) * ι q (Pi.single j 1) - algebraMap R _ (M i j)
-  have hdiag (i : n) : c i i = 0 := by
-    simp [c, M, coefficientMatrix_apply, ι_sq_scalar]
-  have hlt {i j : n} (hij : i < j) : c i j + c j i = 0 := by
-    have h := ι_mul_ι_add_swap (Q := q) (Pi.single i 1) (Pi.single j 1)
-    simp only [c, M, coefficientMatrix_apply, hij.ne, hij.ne', hij, not_lt.mpr hij.le, ite_false,
-      ite_true, Pi.basisFun_apply, map_zero, sub_zero]
-    rw [← h]
-    abel
-  have hswap (i j : n) : c i j + c j i = 0 := by
-    rcases lt_trichotomy i j with h | rfl | h
-    · exact hlt h
-    · rw [hdiag, add_zero]
-    · rw [add_comm]
-      exact hlt h
-  have hc (i j : n) : ι q (Pi.single i 1) * ι q (Pi.single j 1) - algebraMap R _ (M i j) = c i j :=
-    rfl
-  -- replacing `ι(eᵢ) ι(eⱼ)` by the coefficient `M i j` does not change the double sum
-  have hsum : ∑ p : n × n, (m p.1 * m p.2) •
-        ((1 : A) ⊗ₜ[R] (ι q (Pi.single p.1 1) * ι q (Pi.single p.2 1))) =
-      ∑ p : n × n, (m p.1 * m p.2) •
-        ((1 : A) ⊗ₜ[R] algebraMap R (CliffordAlgebra q) (M p.1 p.2)) := by
-    rw [← sub_eq_zero, ← Finset.sum_sub_distrib, Fintype.sum_prod_type]
-    simp only [← smul_sub, ← TensorProduct.tmul_sub, hc]
-    refine Finset.sum_sum_eq_zero_of_diag _ (fun i _ ↦ ?_) fun i _ j _ _ ↦ ?_
-    · rw [hdiag, TensorProduct.tmul_zero, smul_zero]
-    · rw [mul_comm (m j), ← smul_add, ← TensorProduct.tmul_add, hswap, TensorProduct.tmul_zero,
-        smul_zero]
-  have halg (i j : n) : algebraMap A (A ⊗[R] CliffordAlgebra q)
-        (m i * (M.map (algebraMap R A) i j * m j)) =
-      (m i * m j) • ((1 : A) ⊗ₜ[R] algebraMap R (CliffordAlgebra q) (M i j)) := by
-    rw [Matrix.map_apply, ← Algebra.TensorProduct.algebraMap_apply',
-      IsScalarTower.algebraMap_apply R A (A ⊗[R] CliffordAlgebra q), Algebra.smul_def, ← map_mul]
-    congr 1
-    ring
-  rw [tensorVector_apply, Finset.sum_mul_sum, ← Fintype.sum_prod_type']
-  simp only [smul_mul_smul_comm, Algebra.TensorProduct.tmul_mul_tmul, one_mul]
-  rw [hsum, baseChangeForm_apply, dotProduct, map_sum, Fintype.sum_prod_type]
-  simp only [Matrix.mulVec, dotProduct, Finset.mul_sum, map_sum]
-  exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ (halg i j).symm
+  have h : LinearMap.BilinMap.toQuadraticMap
+        ((LinearMap.mul A (A ⊗[R] CliffordAlgebra q)).compl₁₂ (tensorVector q A)
+          (tensorVector q A)) =
+      (Algebra.linearMap A (A ⊗[R] CliffordAlgebra q)).compQuadraticMap (baseChangeForm q A) :=
+    QuadraticMap.ext_algebraMap_comp fun x : n → R ↦ by
+      rw [LinearMap.BilinMap.toQuadraticMap_apply, LinearMap.compl₁₂_apply, LinearMap.mul_apply',
+        tensorVector_algebraMap_comp, Algebra.TensorProduct.tmul_mul_tmul, one_mul, ι_sq_scalar,
+        LinearMap.compQuadraticMap_apply, baseChangeForm_algebraMap_comp, Algebra.linearMap_apply,
+        ← IsScalarTower.algebraMap_apply, Algebra.TensorProduct.algebraMap_apply']
+  simpa only [LinearMap.BilinMap.toQuadraticMap_apply, LinearMap.compl₁₂_apply,
+    LinearMap.mul_apply', LinearMap.compQuadraticMap_apply, Algebra.linearMap_apply] using
+    DFunLike.congr_fun h m
 
 /-- **The Clifford algebra of `q_A` is the scalar extension of that of `q`**: the isomorphism of
 `A`-algebras `A ⊗[R] C(q) ≃ C(q_A)` extending `CliffordAlgebra.baseChangeHom`, with no assumption
