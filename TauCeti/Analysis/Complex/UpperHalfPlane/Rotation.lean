@@ -36,10 +36,10 @@ set up here, and no rotation angle is computed explicitly.
 
 In coordinates, `rotation θ` has automorphy factor `j(k_θ, i) = e^{-iθ}` at `I`
 (`denom_rotation_I`), its inverse acts by `k_θ⁻¹ • z = (cos θ z - sin θ) / (sin θ z + cos θ)`
-(`coe_rotation_inv_smul`), and `k_θ⁻¹ • z + i = e^{iθ} (z + i) / j(k_θ⁻¹, z)`
-(`coe_rotation_inv_smul_add_I`). In the Cayley coordinate `(z - i) / (z + i)` it is multiplication
-by `e^{-2iθ}` (`UpperHalfPlane.sub_I_div_add_I_rotation_inv_smul`), and conjugation by
-`J = diag(-1, 1)` inverts the rotations (`inv_J_mul_rotation_mul_J`). The infinitesimal
+(`UpperHalfPlane.coe_rotation_inv_smul`), and `k_θ⁻¹ • z + i = e^{iθ} (z + i) / j(k_θ⁻¹, z)`
+(`UpperHalfPlane.coe_rotation_inv_smul_add_I`). In the Cayley coordinate `(z - i) / (z + i)` it is
+multiplication by `e^{-2iθ}` (`UpperHalfPlane.sub_I_div_add_I_rotation_inv_smul`), and conjugation
+by `J = diag(-1, 1)` inverts the rotations (`inv_J_mul_rotation_mul_J`). The infinitesimal
 rotation is `z ↦ -(1 + z ^ 2)` (`hasDerivAt_rotation_inv_smul_zero`).
 
 ## Main declarations
@@ -52,8 +52,8 @@ rotation is `z ↦ -(1 + z ^ 2)` (`hasDerivAt_rotation_inv_smul_zero`).
   point onto the imaginary axis.
 * `TauCeti.UpperHalfPlane.denom_rotation_inv`, `TauCeti.UpperHalfPlane.denom_rotation_I`,
   `TauCeti.UpperHalfPlane.sin_mul_add_cos_ne_zero`,
-  `TauCeti.UpperHalfPlane.coe_rotation_inv_smul`,
-  `TauCeti.UpperHalfPlane.coe_rotation_inv_smul_add_I`,
+  `UpperHalfPlane.coe_rotation_inv_smul`,
+  `UpperHalfPlane.coe_rotation_inv_smul_add_I`,
   `UpperHalfPlane.coe_rotation_inv_smul_sub_I`,
   `UpperHalfPlane.sub_I_div_add_I_rotation_inv_smul` and
   `TauCeti.UpperHalfPlane.hasDerivAt_rotation_inv_smul_zero` — the action of the rotations in
@@ -145,14 +145,14 @@ theorem denom_rotation_I (θ : ℝ) :
   simp [denom, mapGL_coe_matrix]
 
 /-- The inverse rotation acts by `k_θ⁻¹ • z = (cos θ z - sin θ) / (sin θ z + cos θ)`. -/
-theorem coe_rotation_inv_smul (θ : ℝ) (τ : ℍ) :
+theorem _root_.UpperHalfPlane.coe_rotation_inv_smul (θ : ℝ) (τ : ℍ) :
     (((rotation θ)⁻¹ • τ : ℍ) : ℂ) =
       (Real.cos θ * τ - Real.sin θ) / (Real.sin θ * τ + Real.cos θ) := by
   rw [← mapGL_smul, coe_smul_of_det_pos (val_det_mapGL_pos ℝ _)]
   simp [num, denom, rotation_inv, mapGL_coe_matrix, sub_eq_add_neg]
 
 /-- `k_θ⁻¹ • z + i = e^{iθ} (z + i) / j(k_θ⁻¹, z)`. -/
-theorem coe_rotation_inv_smul_add_I (θ : ℝ) (τ : ℍ) :
+theorem _root_.UpperHalfPlane.coe_rotation_inv_smul_add_I (θ : ℝ) (τ : ℍ) :
     (((rotation θ)⁻¹ • τ : ℍ) : ℂ) + Complex.I =
       exp (θ * Complex.I) * (τ + Complex.I) / (Real.sin θ * τ + Real.cos θ) := by
   rw [coe_rotation_inv_smul, div_add' _ _ _ (sin_mul_add_cos_ne_zero θ τ), exp_mul_I,
@@ -182,13 +182,6 @@ theorem _root_.UpperHalfPlane.sub_I_div_add_I_rotation_inv_smul (θ : ℝ) (τ :
   have hτ : (τ : ℂ) + Complex.I ≠ 0 := add_I_ne_zero_of_im_nonneg τ.im_pos.le
   rw [coe_rotation_inv_smul_sub_I, coe_rotation_inv_smul_add_I, div_div_div_cancel_right₀ hD, hexp]
   field_simp
-
-/-- Conjugation by `J = diag(-1, 1)` inverts the rotations. -/
-@[simp]
-theorem _root_.Matrix.SpecialLinearGroup.conjJ_rotation (θ : ℝ) :
-    Matrix.SpecialLinearGroup.conjJ (rotation θ) = rotation (-θ) := by
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp
 
 /-- Conjugation by `J = diag(-1, 1)` inverts the rotations: `J⁻¹ k_θ J = k_{-θ}`. -/
 theorem inv_J_mul_rotation_mul_J (θ : ℝ) :

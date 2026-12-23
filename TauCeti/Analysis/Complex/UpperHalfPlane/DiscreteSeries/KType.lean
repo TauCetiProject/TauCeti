@@ -50,10 +50,9 @@ under rotations of the disc. By `DifferentiableOn.eq_pow_smul_of_forall_exp_mul`
 public noncomputable section
 
 open Complex Metric MeasureTheory Matrix.SpecialLinearGroup
-open UpperHalfPlane (denom upperHalfPlaneSet coe_rotation_inv_smul_sub_I
-  sub_I_div_add_I_rotation_inv_smul)
-open TauCeti.UpperHalfPlane (sin_mul_add_cos_ne_zero denom_rotation_inv coe_rotation_inv_smul
-  coe_rotation_inv_smul_add_I)
+open UpperHalfPlane (denom upperHalfPlaneSet coe_rotation_inv_smul_add_I
+  coe_rotation_inv_smul_sub_I sub_I_div_add_I_rotation_inv_smul)
+open TauCeti.UpperHalfPlane (sin_mul_add_cos_ne_zero denom_rotation_inv)
 open ContRepresentation (mem_rotationWeightSpace)
 open scoped MatrixGroups
 

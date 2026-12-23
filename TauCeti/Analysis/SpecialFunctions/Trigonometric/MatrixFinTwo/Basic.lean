@@ -12,6 +12,7 @@ public import Mathlib.Topology.Algebra.Group.Matrix
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.Basic
+public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ConjJ.Basic
 import TauCeti.LinearAlgebra.Matrix.Adjugate.FinTwo
 import TauCeti.LinearAlgebra.Matrix.Trace.FinTwo
 
@@ -45,7 +46,8 @@ triangle group in `PSL(2, ℝ)`.
   `trace A ^ 2 = (2 cos (π / k)) ^ 2` with `2 ≤ k`, then the class of `A` has `k`-th power `1`.
 * `Matrix.SpecialLinearGroup.rotation`: the rotation matrix `!![cos θ, sin θ; -sin θ, cos θ]`;
   `rotation_zero`, `rotation_add` and `rotation_inv` make the family a one-parameter subgroup,
-  bundled as `rotationHom`, and `continuous_rotation` makes it continuous. In `PSL(2, ℝ)`,
+  bundled as `rotationHom`, and `continuous_rotation` makes it continuous. Conjugation by
+  `diag(-1, 1)` inverts the rotations (`conjJ_rotation`). In `PSL(2, ℝ)`,
   `pslMk_rotation_pi_div_two` identifies the quarter turn with `TauCeti.pslS`, and
   `pslMk_rotation_eq_one_or_pslS_of_sin_two_mul_eq_zero` classifies rotations whose doubled angle
   has zero sine. The formula `trace_rotation_mul` gives the trace
@@ -266,6 +268,12 @@ theorem rotationHom_ofAdd (θ : ℝ) : rotationHom (.ofAdd θ) = rotation θ :=
 @[simp]
 theorem rotation_inv (θ : ℝ) : (rotation θ)⁻¹ = rotation (-θ) :=
   inv_eq_of_mul_eq_one_right (by rw [← rotation_add, add_neg_cancel, rotation_zero])
+
+/-- Conjugation by `diag(-1, 1)` inverts the rotations. -/
+@[simp]
+theorem conjJ_rotation (θ : ℝ) : conjJ (rotation θ) = rotation (-θ) := by
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp
 
 /-- The rotations `θ ↦ rotation θ` form a continuous family in `SL(2, ℝ)`. -/
 @[fun_prop]

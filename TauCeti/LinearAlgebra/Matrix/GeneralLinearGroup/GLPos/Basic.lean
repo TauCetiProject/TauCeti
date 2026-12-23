@@ -80,6 +80,7 @@ theorem toSL_coe_matrix (g : GLPos n ℝ) :
 end GLPos
 
 /-- The two embeddings of `SL(n, R)` in `GL(n, R)`, through `GLPos n R` and by `mapGL`, agree. -/
+@[simp]
 theorem SpecialLinearGroup.coe_toGLPos {R : Type*} [CommRing R] [LinearOrder R]
     [IsStrictOrderedRing R] (s : SpecialLinearGroup n R) :
     ((SpecialLinearGroup.toGLPos s : GLPos n R) : GL n R) = SpecialLinearGroup.mapGL R s := by
