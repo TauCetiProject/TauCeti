@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.CStarAlgebra.CompactOperatorKTheory
+import TauCeti.Analysis.CStarAlgebra.Projection.KZero.Sum
 
 /-!
 # Corner embeddings of rank two do not induce the stability isomorphism
@@ -40,8 +41,8 @@ theorem map_smulProjection_compactRankOne_self_add (hx : ‖x‖ = 1) (hy : ‖y
 /-- The class of a projection of rank two is twice the class of a projection of rank one. -/
 theorem projectionClass_compactRankOne_self_add (hx : ‖x‖ = 1) (hy : ‖y‖ = 1)
     (hxy : inner ℂ x y = 0) :
-    UnitizationKZero.projectionClass (isStarProjection_compactRankOne_self_add hx hy hxy) =
-      2 • UnitizationKZero.projectionClass (isStarProjection_compactRankOne_self hx) := by
+    UnitizationKZero.projectionClass ℂ (isStarProjection_compactRankOne_self_add hx hy hxy) =
+      2 • UnitizationKZero.projectionClass ℂ (isStarProjection_compactRankOne_self hx) := by
   rw [← UnitizationKZero.map_smulProjection_one,
     map_smulProjection_compactRankOne_self_add hx hy hxy, _root_.smul_apply,
     UnitizationKZero.map_smulProjection_one]

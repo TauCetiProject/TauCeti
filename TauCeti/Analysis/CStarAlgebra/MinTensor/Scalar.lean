@@ -21,15 +21,18 @@ since every element of `ℂ ⊗[ℂ] B` is an elementary tensor `1 ⊗ b` and th
 cross norm. The map `ridCLM` is `lidCLM` after the flip `A ⊗min ℂ ≃ ℂ ⊗min A`.
 
 Being isometric, `lidCLM` is a star isomorphism `ℂ ⊗min B ≃ B` with inverse `b ↦ 1 ⊗ b`
-(`TauCeti.MinTensorProduct.lidStarAlgEquiv`). Under it, the corner embedding `z ↦ z ⊗ p` of a
-projection `p` is `z ↦ z p`
-(`TauCeti.MinTensorProduct.lidStarAlgEquiv_symm_comp_smulProjection`).
+(`TauCeti.MinTensorProduct.lidStarAlgEquiv`), and `ridCLM` is a star isomorphism `A ⊗min ℂ ≃ A` with
+inverse `a ↦ a ⊗ 1` (`TauCeti.MinTensorProduct.ridStarAlgEquiv`). Under them, the corner embeddings
+`z ↦ z ⊗ p` and `z ↦ p ⊗ z` of a projection `p` are both `z ↦ z p`
+(`TauCeti.MinTensorProduct.lidStarAlgEquiv_symm_comp_smulProjection`,
+`TauCeti.MinTensorProduct.ridStarAlgEquiv_symm_comp_smulProjection`).
 
 ## Main declarations
 
 * `TauCeti.MinTensorProduct.lidCLM`, `TauCeti.MinTensorProduct.ridCLM`: the maps absorbing the
   scalar factor on the left and on the right.
-* `TauCeti.MinTensorProduct.lidStarAlgEquiv`: the star isomorphism `ℂ ⊗min B ≃ B`.
+* `TauCeti.MinTensorProduct.lidStarAlgEquiv`, `TauCeti.MinTensorProduct.ridStarAlgEquiv`: the
+  star isomorphisms `ℂ ⊗min B ≃ B` and `A ⊗min ℂ ≃ A`.
 
 ## Main statements
 
@@ -115,11 +118,8 @@ theorem norm_ridCLM_le : ‖ridCLM A‖ ≤ 1 :=
 
 /-- The map `b ↦ 1 ⊗ b` is a right inverse of `TauCeti.MinTensorProduct.lidCLM`. -/
 private theorem projectionTmul_one_lidCLM (u : MinTensorProduct ℂ B) :
-    projectionTmul (B := B) (.one ℂ) (lidCLM B u) = u := by
-  have hinj : Function.Injective (lidCLM B) :=
-    (injective_iff_map_eq_zero _).2 fun v hv ↦ by
-      rw [← norm_eq_zero, ← norm_lidCLM_apply, hv, norm_zero]
-  exact hinj (by simp)
+    projectionTmul (B := B) (.one ℂ) (lidCLM B u) = u :=
+  (AddMonoidHomClass.isometry_of_norm (lidCLM B) norm_lidCLM_apply).injective (by simp)
 
 variable (B) in
 /-- The star isomorphism `ℂ ⊗min B ≃ B`, `z ⊗ b ↦ z • b`, with inverse `b ↦ 1 ⊗ b`. -/
@@ -148,6 +148,38 @@ theorem lidStarAlgEquiv_symm_comp_smulProjection {p : B} (hp : IsStarProjection 
   refine (lidStarAlgEquiv_symm_apply (z • p)).trans ?_
   rw [tmulProjection_apply, TensorProduct.tmul_smul, TensorProduct.smul_tmul', smul_eq_mul,
     mul_one]
+
+/-- The map `a ↦ a ⊗ 1` is a right inverse of `TauCeti.MinTensorProduct.ridCLM`. -/
+private theorem tmulProjection_one_ridCLM (u : MinTensorProduct A ℂ) :
+    tmulProjection (A := A) (.one ℂ) (ridCLM A u) = u :=
+  (AddMonoidHomClass.isometry_of_norm (ridCLM A) norm_ridCLM_apply).injective (by simp)
+
+variable (A) in
+/-- The star isomorphism `A ⊗min ℂ ≃ A`, `a ⊗ z ↦ z • a`, with inverse `a ↦ a ⊗ 1`. -/
+def ridStarAlgEquiv : MinTensorProduct A ℂ ≃⋆ₐ[ℂ] A :=
+  (StarAlgEquiv.ofBijective (tmulProjection (A := A) (.one ℂ))
+    ⟨tmulProjection_injective _ one_ne_zero,
+      fun u ↦ ⟨ridCLM A u, tmulProjection_one_ridCLM u⟩⟩).symm
+
+@[simp]
+theorem ridStarAlgEquiv_apply (u : MinTensorProduct A ℂ) : ridStarAlgEquiv A u = ridCLM A u := by
+  rw [ridStarAlgEquiv, StarAlgEquiv.symm_apply_eq]
+  exact (tmulProjection_one_ridCLM u).symm
+
+@[simp]
+theorem ridStarAlgEquiv_symm_apply (a : A) :
+    (ridStarAlgEquiv A).symm a = of (minCStarTensorNorm A ℂ) (a ⊗ₜ 1) := by
+  rw [ridStarAlgEquiv, StarAlgEquiv.symm_symm]
+  exact (StarAlgEquiv.ofBijective_apply _ a).trans (tmulProjection_apply (A := A) (.one ℂ) a)
+
+/-- Under `A ⊗min ℂ ≃ A`, the corner embedding `z ↦ p ⊗ z` of a projection `p` is `z ↦ z p`. -/
+theorem ridStarAlgEquiv_symm_comp_smulProjection {p : A} (hp : IsStarProjection p) :
+    (ridStarAlgEquiv A).symm.toNonUnitalStarAlgHom.comp (smulProjection ℂ hp) =
+      projectionTmul hp := by
+  refine NonUnitalStarAlgHom.ext fun z ↦ ?_
+  rw [NonUnitalStarAlgHom.comp_apply, smulProjection_apply]
+  refine (ridStarAlgEquiv_symm_apply (z • p)).trans ?_
+  rw [projectionTmul_apply, TensorProduct.smul_tmul, smul_eq_mul, mul_one]
 
 end MinTensorProduct
 

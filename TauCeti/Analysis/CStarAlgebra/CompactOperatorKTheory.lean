@@ -7,11 +7,11 @@ module
 
 public import TauCeti.Analysis.CStarAlgebra.MinTensor.KTheory
 public import TauCeti.Analysis.CStarAlgebra.MinTensor.Scalar
-public import TauCeti.Analysis.CStarAlgebra.Projection.KZero.Class
 public import TauCeti.Analysis.CStarAlgebra.Projection.KZero.Homotopy
 public import TauCeti.Analysis.Matrix.GeneralLinearGroup.Unitization.Unital
 public import TauCeti.Analysis.Matrix.ProjectionKZero.Basic
 public import TauCeti.Analysis.Normed.Operator.Compact.RankOne
+public import TauCeti.LinearAlgebra.Matrix.ProjectionMonoid.ProjectionClass
 import Mathlib.Analysis.Normed.Module.Connected
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Extension
@@ -259,7 +259,7 @@ theorem UnitizationKZero.map_smulProjection_compact_eq (hp : IsStarProjection p)
 theorem UnitizationKZero.projectionClass_compact_eq (hp : IsStarProjection p)
     (hq : IsStarProjection q) (hp1 : Module.finrank ℂ (p : H →L[ℂ] H).range = 1)
     (hq1 : Module.finrank ℂ (q : H →L[ℂ] H).range = 1) :
-    projectionClass hp = projectionClass hq := by
+    projectionClass ℂ hp = projectionClass ℂ hq := by
   rw [← map_smulProjection_one, ← map_smulProjection_one,
     map_smulProjection_compact_eq hp hq hp1 hq1]
 
@@ -301,7 +301,7 @@ def compactKZeroEquiv (hp : IsStarProjection p)
 /-- The isomorphism `ℤ ≃ K₀(K(H))` of a rank-one projection `p` sends `1` to the class of `p`. -/
 theorem compactKZeroEquiv_one (hp : IsStarProjection p)
     (h1 : Module.finrank ℂ (p : H →L[ℂ] H).range = 1) :
-    compactKZeroEquiv hp h1 1 = UnitizationKZero.projectionClass hp := by
+    compactKZeroEquiv hp h1 1 = UnitizationKZero.projectionClass ℂ hp := by
   rw [compactKZeroEquiv, AddEquiv.trans_apply, AddEquiv.trans_apply, ← Nat.cast_one,
     ProjectionKZero.rankAddEquiv_symm_natCast, AddEquiv.ofBijective_apply,
     AddEquiv.ofBijective_apply]
@@ -311,14 +311,14 @@ theorem compactKZeroEquiv_one (hp : IsStarProjection p)
 @[simp]
 theorem compactKZeroEquiv_apply (hp : IsStarProjection p)
     (h1 : Module.finrank ℂ (p : H →L[ℂ] H).range = 1) (n : ℤ) :
-    compactKZeroEquiv hp h1 n = n • UnitizationKZero.projectionClass hp := by
+    compactKZeroEquiv hp h1 n = n • UnitizationKZero.projectionClass ℂ hp := by
   rw [← compactKZeroEquiv_one hp h1, ← map_zsmul, smul_eq_mul, mul_one]
 
 /-- The inverse of `ℤ ≃ K₀(K(H))` sends the class of `p` to `1`. -/
 @[simp]
 theorem compactKZeroEquiv_symm_projectionClass (hp : IsStarProjection p)
     (h1 : Module.finrank ℂ (p : H →L[ℂ] H).range = 1) :
-    (compactKZeroEquiv hp h1).symm (UnitizationKZero.projectionClass hp) = 1 := by
+    (compactKZeroEquiv hp h1).symm (UnitizationKZero.projectionClass ℂ hp) = 1 := by
   rw [AddEquiv.symm_apply_eq, compactKZeroEquiv_one]
 
 end TauCeti
