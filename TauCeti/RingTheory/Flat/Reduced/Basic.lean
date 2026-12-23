@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.Spectrum.Prime.FiberDimension
 import Mathlib.RingTheory.LocalProperties.Reduced
 import Mathlib.RingTheory.Flat.Localization
 import Mathlib.RingTheory.Spectrum.Prime.Topology
+import TauCeti.RingTheory.Spectrum.Prime.Rank.Projective
 
 /-!
 # Constant fibre dimension over reduced rings
@@ -17,7 +18,7 @@ import Mathlib.RingTheory.Spectrum.Prime.Topology
 A surjection from a finite free module over a reduced ring is an isomorphism if all its
 fibres have the same dimension as the source. Consequently, over a reduced local ring a
 finite module with constant fibre dimension is free. Globally, a finite module with locally
-constant fibre dimension is flat, and is projective if it is finitely presented. These are the
+constant fibre dimension is projective, without any finite-presentation hypothesis. These are the
 reduced-base freeness criteria used in cohomology and base change. All fibre dimensions below
 are dimensions over residue fields, not ranks of possibly nonfree localized modules.
 
@@ -143,17 +144,16 @@ theorem flat_of_isLocallyConstant_finrank_fiber
     Module.Flat.of_linearEquiv (LocalizedModule.isBaseChange p.primeCompl M).equiv.symm
   exact Module.Flat.trans R A _
 
-end Finite
-
-variable {R : Type*} [CommRing R] [IsReduced R]
-  (M : Type*) [AddCommGroup M] [Module R M] [Module.FinitePresentation R M]
-
-/-- A finitely presented module over a reduced ring is projective if its fibre dimensions are
-locally constant. This is the finite locally free form of the reduced-base flatness criterion. -/
+/-- A finite module over a reduced ring is projective if its fibre dimensions are locally constant.
+This is the finite locally free form of the reduced-base flatness criterion. No finite-presentation
+hypothesis is needed. -/
 theorem projective_of_isLocallyConstant_finrank_fiber
     (h : IsLocallyConstant fun p : PrimeSpectrum R ↦
       finrank p.asIdeal.ResidueField (p.asIdeal.Fiber M)) : Module.Projective R M := by
   have := flat_of_isLocallyConstant_finrank_fiber M h
-  exact Module.Flat.projective_of_finitePresentation
+  rw [projective_iff_isLocallyConstant_rankAtStalk]
+  simpa only [← rankAtStalk_eq] using h
+
+end Finite
 
 end Module

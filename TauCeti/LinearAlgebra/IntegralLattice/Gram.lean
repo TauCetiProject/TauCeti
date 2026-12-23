@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors, Wentao Li
 module
 
 public import TauCeti.LinearAlgebra.IntegralLattice.Isometry.Basic
-import TauCeti.LinearAlgebra.BilinearMap.GramCongruence
+import TauCeti.LinearAlgebra.BilinearMap.Gram.Congruence
 
 /-!
 # Gram determinants of integral lattices

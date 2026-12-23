@@ -270,8 +270,22 @@ instance : NormedAddCommGroup S.NormedLieAlgebra :=
 instance : InnerProductSpace ℝ S.NormedLieAlgebra :=
   InnerProductSpace.ofCore (NormedLieAlgebra.innerProductSpaceCore S).toCore
 
+/-- A shortcut to the normed space structure, needed to find the normed space structure on nested
+spaces of continuous linear maps such as `E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra`. -/
+instance instNormedSpaceNormedLieAlgebra : NormedSpace ℝ S.NormedLieAlgebra :=
+  InnerProductSpace.toNormedSpace
+
 instance : FiniteDimensional ℝ S.NormedLieAlgebra :=
   Module.Finite.equiv (lieEquivMatrixLieAlgebra S).symm.toLinearEquiv
+
+/-- The Lie algebra of a finite, or countable, structure group is trivial. -/
+theorem subsingleton_normedLieAlgebra_of_countable
+    (hS : (S.group : Set (Matrix.unitaryGroup n ℂ)).Countable) :
+    Subsingleton S.NormedLieAlgebra := by
+  have : Subsingleton S.group.matrixLieAlgebra := by
+    rw [ClosedSubgroup.matrixLieAlgebra_eq_bot_of_countable hS]
+    exact LieSubalgebra.subsingleton_bot
+  exact (NormedLieAlgebra.toMatrixLieAlgebra_injective (S := S)).subsingleton
 
 /-- The real inner product on `S.NormedLieAlgebra` is `S.innerForm`. -/
 @[simp] theorem real_inner_eq_innerForm (X Y : S.NormedLieAlgebra) :

@@ -56,6 +56,10 @@ all of which a construction transporting a group of matrices along a change of s
 * `Matrix.inv_mulVec_mulVec_comp`: for any invertible matrix `U : (Matrix ι ι K)ˣ` satisfying
   `M * U.val.map φ = U.val`, left multiplication by `U⁻¹` intertwines `y ↦ M *ᵥ (φ ∘ y)` with
   `y ↦ φ ∘ y`.
+* `Matrix.GeneralLinearGroup.mulVec_inv_mulVec_comp_of_mul_mul_inv_eq_map`: if `y g x⁻¹` is the
+  image of `a` under a ring hom `f`, then `g x⁻¹ (f ∘ v) = y⁻¹ (f ∘ (a v))`;
+  `Matrix.GeneralLinearGroup.val_mul_mul_inv_eq_map_of_forall_mulVec_single` recovers the image from
+  these equations at the standard basis vectors.
 * `Matrix.GeneralLinearGroup.mem_ker_map_quotientMk_iff`: the kernel of reduction modulo an ideal
   `I` consists of the matrices congruent to the identity matrix entrywise modulo `I`.
 * `Matrix.GeneralLinearGroup.scalar_mem_ker_map_quotientMk_iff`: a scalar matrix lies in this kernel
@@ -285,6 +289,33 @@ theorem _root_.Matrix.inv_mulVec_mulVec_comp {ι K : Type*} [Fintype ι] [Decida
     funext (φ.map_mulVec U.val _)
   rw [hmap, Matrix.mulVec_mulVec, Matrix.mulVec_mulVec, Matrix.mul_assoc, hinv, Units.inv_mul,
     Matrix.one_mulVec]
+
+/-- If `y g x⁻¹` is the image of `a` under the ring homomorphism `f`, then
+`g (x⁻¹ (f ∘ v)) = y⁻¹ (f ∘ (a v))` for every vector `v`. -/
+theorem mulVec_inv_mulVec_comp_of_mul_mul_inv_eq_map (f : R →+* S) {x y g : GL n S} {a : GL n R}
+    (h : y * g * x⁻¹ = map f a) (v : n → R) :
+    (g : Matrix n n S) *ᵥ ((↑x⁻¹ : Matrix n n S) *ᵥ (f ∘ v)) =
+      (↑y⁻¹ : Matrix n n S) *ᵥ (f ∘ ((a : Matrix n n R) *ᵥ v)) := by
+  have hv : f ∘ ((a : Matrix n n R) *ᵥ v) = (↑(y * g * x⁻¹) : Matrix n n S) *ᵥ (f ∘ v) := by
+    rw [h, val_map_apply]
+    exact funext (f.map_mulVec _ _)
+  simp only [hv, mulVec_mulVec, ← Units.val_mul, mul_assoc, inv_mul_cancel_left]
+
+/-- If `g x⁻¹` sends the `j`-th standard basis vector to `y⁻¹` times the image under `f` of the
+`j`-th column of `M`, for every `j`, then `y g x⁻¹` is the image of `M` under `f`. -/
+theorem val_mul_mul_inv_eq_map_of_forall_mulVec_single (f : R →+* S) {x y g : GL n S}
+    {M : Matrix n n R}
+    (h : ∀ j, (g : Matrix n n S) *ᵥ ((↑x⁻¹ : Matrix n n S) *ᵥ (f ∘ Pi.single j 1)) =
+      (↑y⁻¹ : Matrix n n S) *ᵥ (f ∘ M.col j)) :
+    (↑(y * g * x⁻¹) : Matrix n n S) = M.map f := by
+  refine ext_col fun j ↦ ?_
+  have hsingle : f ∘ Pi.single j (1 : R) = Pi.single j (1 : S) := by
+    ext k
+    simp [Pi.single_apply, apply_ite f]
+  have hj := congrArg ((y : Matrix n n S) *ᵥ ·) (h j)
+  simp only [hsingle, mulVec_mulVec, ← Units.val_mul, mul_inv_cancel, Units.val_one, one_mulVec,
+    mulVec_single_one] at hj
+  exact hj
 
 /-- The kernel of reduction `GL n R → GL n (R ⧸ I)`, the principal congruence level of `I`,
 consists of the matrices congruent to the identity matrix entrywise modulo `I`. -/

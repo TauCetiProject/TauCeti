@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
 public import TauCeti.LinearAlgebra.Matrix.MatchedFunctions.Basic
 public import TauCeti.LinearAlgebra.Matrix.Trace.ColumnFourier
 import TauCeti.Data.Matrix.ColumnRowPartitioned
+import TauCeti.Analysis.Fourier.FiniteAbelian.TorsionCoefficients
 import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Frame
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
@@ -404,31 +405,17 @@ theorem sumGL_inv (g : ∀ v, GL (Fin (r v)) R) :
     (c.sumGL g)⁻¹ = fromBlocksGL ((g c.fst)⁻¹, (c.sndGL g)⁻¹) := by
   rw [sumGL, ← map_inv, Prod.inv_mk]
 
--- The first rows of a block diagonal matrix times `M`.
-private theorem toRows₁_fromBlocks_mul {m₁ m₂ n₁ n₂ p : Type*} [Fintype n₁] [Fintype n₂]
-    (A : Matrix m₁ n₁ R) (D : Matrix m₂ n₂ R) (M : Matrix (n₁ ⊕ n₂) p R) :
-    (fromBlocks A 0 0 D * M).toRows₁ = A * M.toRows₁ := by
-  ext i j
-  simp [toRows₁, Matrix.mul_apply, Fintype.sum_sum_type]
-
--- The last rows of a block diagonal matrix times `M`.
-private theorem toRows₂_fromBlocks_mul {m₁ m₂ n₁ n₂ p : Type*} [Fintype n₁] [Fintype n₂]
-    (A : Matrix m₁ n₁ R) (D : Matrix m₂ n₂ R) (M : Matrix (n₁ ⊕ n₂) p R) :
-    (fromBlocks A 0 0 D * M).toRows₂ = D * M.toRows₂ := by
-  ext i j
-  simp [toRows₂, Matrix.mul_apply, Fintype.sum_sum_type]
-
 -- The rows of `W₁` of `(g ⊕ h)⁻¹ * y * k`.
 private theorem toRows₁_sumGL_inv_mul (g : ∀ v, GL (Fin (r v)) R)
     (y : Matrix (Fin (r c.fst) ⊕ B) (Fin (r c.low)) R) (k : GL (Fin (r c.low)) R) :
     ((c.sumGL g)⁻¹.val * y * k.val).toRows₁ = (g c.fst)⁻¹.val * y.toRows₁ * k.val := by
-  rw [sumGL_inv, coe_fromBlocksGL, toRows₁_mul, toRows₁_fromBlocks_mul]
+  rw [sumGL_inv, coe_fromBlocksGL, toRows₁_mul, toRows₁_fromBlocks_mul, Matrix.zero_mul, add_zero]
 
 -- The rows of `W₂` of `(g ⊕ h)⁻¹ * y * k`.
 private theorem toRows₂_sumGL_inv_mul (g : ∀ v, GL (Fin (r v)) R)
     (y : Matrix (Fin (r c.fst) ⊕ B) (Fin (r c.low)) R) (k : GL (Fin (r c.low)) R) :
     ((c.sumGL g)⁻¹.val * y * k.val).toRows₂ = (c.sndGL g)⁻¹.val * y.toRows₂ * k.val := by
-  rw [sumGL_inv, coe_fromBlocksGL, toRows₂_mul, toRows₂_fromBlocks_mul]
+  rw [sumGL_inv, coe_fromBlocksGL, toRows₂_mul, toRows₂_fromBlocks_mul, Matrix.zero_mul, zero_add]
 
 section Fourier
 
@@ -596,10 +583,14 @@ theorem exists_mul_toRows₂_eq_one (hΨ' : IsPathDatum G χ vertical N (c.oldEd
     ∃ L : Matrix (Fin (r c.low)) B R, L * y.toRows₂ = 1 := by
   obtain ⟨L, hL⟩ := hΨ'.exists_mul_eq_one _ h (c.lowExt, c.snd) (by simp) hv
   refine ⟨L.submatrix (c.lowEquiv ∘ Sum.inl) c.sndEquiv, ?_⟩
-  ext i j
-  have := congrFun (congrFun hL (c.lowEquiv (Sum.inl i))) (c.lowEquiv (Sum.inl j))
-  rw [c.oldTuple_lowExt_snd, Matrix.mul_apply, ← c.sndEquiv.sum_comp] at this
-  simpa [Matrix.mul_apply, Matrix.one_apply] using this
+  have h := submatrix_mul_submatrix_eq_one (e := c.lowEquiv ∘ Sum.inl)
+    (c.lowEquiv.injective.comp Sum.inl_injective) hL
+  rw [c.oldTuple_lowExt_snd, submatrix_submatrix, ← Function.comp_assoc, Equiv.symm_comp_self,
+    Function.id_comp, Function.comp_id] at h
+  rw [← submatrix_id_id (_ * _), ← submatrix_mul_equiv _ _ _ c.sndEquiv.symm, submatrix_submatrix,
+    Equiv.self_comp_symm]
+  -- The columns `Sum.inl` of `fromCols y.toRows₂ v` are `y.toRows₂` by definition.
+  exact h
 
 namespace IsTurn
 
@@ -627,7 +618,7 @@ theorem newRow_changeEdgeBases {g : ∀ v, GL (Fin (r v)) R} (hg : g ∈ G) (S :
   have := c.finite_T
   have := Fintype.ofFinite T
   rw [newRow, newRow, hc.submatrix_changeEdgeBases_snd_highExt hg, toRows₂_mul,
-    toRows₂_fromBlocks_mul, Matrix.one_mul]
+    toRows₂_fromBlocks_mul, Matrix.zero_mul, zero_add, Matrix.one_mul]
 
 omit [Fintype T] [DecidableEq T] in
 /-- An admissible family `g` moves the matrix `x` read on the new edges to `k⁻¹ * x * (g ⊕ h)`,
@@ -639,7 +630,7 @@ theorem newMatrix_changeEdgeBases {g : ∀ v, GL (Fin (r v)) R} (hg : g ∈ G) (
   have := c.finite_T
   have := Fintype.ofFinite T
   rw [newMatrix, newMatrix, hc.submatrix_changeEdgeBases_snd_highExt hg, changeEdgeBases_apply,
-    toRows₁_mul, toRows₁_fromBlocks_mul]
+    toRows₁_mul, toRows₁_fromBlocks_mul, Matrix.zero_mul, add_zero]
   simp [mul_fromCols, fromCols_mul_fromBlocks, Matrix.mul_assoc]
 
 omit [Fintype B] [DecidableEq B] [Fintype T] [DecidableEq T] in
@@ -778,11 +769,8 @@ theorem edgeCharProd_mul_turned_changeEdgeBases [Fintype R] (ψ : AddChar R C)
   have hK : K.val = (c.sumGL g).val.submatrix ε ε := by simp [K]
   have h_sub (y : Matrix (Fin (r c.low) ⊕ Fin (r c.high)) (Fin (r c.low)) R) :
       (K.val * y).submatrix ε.symm id = (c.sumGL g).val * y.submatrix ε.symm id := by
-    rw [hK]
-    ext i j
-    simp only [submatrix_apply, Matrix.mul_apply, id, Equiv.apply_symm_apply]
-    rw [← ε.sum_comp]
-    simp
+    rw [hK, ← submatrix_mul_equiv _ _ ε.symm ε.symm id]
+    simp only [submatrix_submatrix, Equiv.self_comp_symm, submatrix_id_id]
   have h_col (y : Matrix (Fin (r c.low) ⊕ Fin (r c.high)) (Fin (r c.low)) R) :
       c.colDatum ψ Ψ' ε S (c.newRow S) y =
         χ (c.low, c.fst) ↑(g c.fst).det * χ (c.lowExt, c.snd) ↑(g c.snd).det *
@@ -870,12 +858,9 @@ theorem isSumOfRootsOfUnity_turned [Fintype R] (ψ : AddChar R C)
   · rw [h]
     exact .zero
   obtain ⟨k, -, h_eq⟩ := hc.exists_toRows₂_inv_eq_and_turned_eq_of_turned_ne_zero ψ hΨ' ε h
-  rw [h_eq, colDatum, columnFourier_apply]
+  rw [h_eq, colDatum, columnFourier, AddChar.columnFourier_def]
   refine IsSumOfRootsOfUnity.mul_left ?_ ?_
-  · refine (IsSumOfRootsOfUnity.sum fun v _ ↦ (hΨ'.isSumOfRootsOfUnity _).mul
-      (.of_isOfFinOrder ?_)).mono (by simp [mul_comm])
-    refine isOfFinOrder_iff_pow_eq_one.mpr ⟨Fintype.card R, Fintype.card_pos, ?_⟩
-    rw [← ψ.map_nsmul_eq_pow, card_nsmul_eq_zero, AddChar.map_zero_eq_one]
+  · exact ψ.isSumOfRootsOfUnity_fourierTransform _ fun _ ↦ hΨ'.isSumOfRootsOfUnity _
   · rw [← MulChar.coe_toUnitHom]
     exact (Units.coeHom C).isOfFinOrder
       ((c.char χ).toUnitHom.isOfFinOrder (isOfFinOrder_of_finite k.det))
