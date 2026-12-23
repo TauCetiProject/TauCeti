@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Auxiliary.Level
+import TauCeti.Data.Finset.Image
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Auxiliary.ReductionOrder
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.SplitPrimes
@@ -186,16 +187,10 @@ number of infinite places: such a place is an auxiliary place or the conjugate o
 theorem card_le_of_natCast_mem {T : Finset (HeightOneSpectrum (𝓞 E))}
     (hT : ∀ w ∈ T, ((D.p₀ * D.p₁ : ℕ) : 𝓞 E) ∈ w.asIdeal) :
     T.card ≤ 4 * Fintype.card (InfinitePlace E) := by
-  classical
-  have hsub : T ⊆ D.auxiliaryPrimePlaces ∪
-      D.auxiliaryPrimePlaces.image HeightOneSpectrum.conjPlace := fun w hw ↦ by
-    have h := D.mem_conjClosure_auxiliaryPrimePlaces_iff.2 (hT w hw)
-    simp only [NumberField.IsCMField.conjClosure, Set.mem_union, Set.mem_preimage,
-      Finset.mem_coe] at h
-    rw [Finset.mem_union, Finset.mem_image]
-    exact h.imp_right fun h ↦ ⟨_, h, HeightOneSpectrum.conjPlace_conjPlace w⟩
-  grw [Finset.card_le_card hsub, Finset.card_union_le, Finset.card_image_le,
-    card_auxiliaryPrimePlaces]
+  have h := Finset.card_le_two_mul_card_of_forall_mem_or_mem (t := D.auxiliaryPrimePlaces)
+    HeightOneSpectrum.conjPlace_conjPlace fun w hw ↦
+      D.mem_conjClosure_auxiliaryPrimePlaces_iff.2 (hT w hw)
+  rw [card_auxiliaryPrimePlaces] at h
   omega
 
 end TauCeti.OneSidedBound.AdmissibleData
