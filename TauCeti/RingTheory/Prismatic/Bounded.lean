@@ -28,7 +28,7 @@ take the place of division by a local generator, so no localization is needed.
   `B ⧸ J ^ n` has no `p`-torsion.
 * `TauCeti.Prism.IsBounded.exists_forall_pow_mul_mem_pow`: for a bounded prism, a power of `p` kills
   the `p`-power torsion of `B ⧸ J ^ n`.
-* `TauCeti.Prism.IsBounded.isAdicComplete_quotient_pow`: for a bounded prism, `B ⧸ J ^ n` is
+* `TauCeti.Prism.IsBounded.isAdicComplete_quotient_ideal_pow`: for a bounded prism, `B ⧸ J ^ n` is
   classically `p`-adically complete.
 * `TauCeti.Prism.IsBounded.isAdicComplete`: a bounded prism is classically `(p, J)`-adically
   complete.
@@ -84,7 +84,7 @@ theorem exists_forall_pow_mul_mem_pow (h : P.IsBounded) :
 
 /-- For a bounded prism `(B, J)`, every quotient `B ⧸ J ^ n` is classically `p`-adically
 complete. -/
-theorem isAdicComplete_quotient_pow (h : P.IsBounded) (n : ℕ) :
+theorem isAdicComplete_quotient_ideal_pow (h : P.IsBounded) (n : ℕ) :
     IsAdicComplete (Ideal.span {(p : B)}) (B ⧸ P.ideal ^ n) := by
   obtain ⟨k, hk⟩ := P.isBounded_iff_exists_forall_pow_mul_mem.1 h
   exact (P.isDerivedComplete.of_le le_sup_left).isAdicComplete_span_singleton_quotient_pow

@@ -50,22 +50,20 @@ variable {R : Type*} [CommRing R] {I : Ideal R} {r : R} {k : ℕ}
 Hausdorff. -/
 theorem isHausdorff_of_projective (hR : IsDerivedComplete I R) (hI : I.FG) [Module.Projective R I] :
     IsHausdorff I R := by
-  -- `K = ⋂ₙ Iⁿ` is the kernel of `R → ∏ₙ R ⧸ Iⁿ`, hence derived `I`-complete.
-  let g : R →ₗ[R] ∀ n : ℕ, R ⧸ I ^ n := LinearMap.pi fun n ↦ (I ^ n).mkQ
-  have hmem (x : R) : x ∈ g.ker ↔ ∀ n, x ∈ I ^ n := by
-    simp [g, funext_iff, Ideal.Quotient.eq_zero_iff_mem]
-  have hK : IsDerivedComplete I g.ker :=
-    hR.ker (IsDerivedComplete.pi fun _ ↦ hR.quotient_of_fg hR hI.pow) g
+  rw [← AdicCompletion.of_injective_iff, ← LinearMap.ker_eq_bot]
+  -- The kernel `K = ⋂ₙ Iⁿ` of `R → R̂` is derived `I`-complete, since `R` and `R̂` are.
+  have hmem (x : R) : x ∈ (AdicCompletion.of I R).ker ↔ ∀ n, x ∈ I ^ n := by
+    simp [AdicCompletion.ker_of]
+  have hcompl : IsAdicComplete I (AdicCompletion I R) := AdicCompletion.isAdicComplete hI
+  have hK : IsDerivedComplete I (AdicCompletion.of I R).ker := hR.ker .of_isAdicComplete _
   -- Functionals on `I` carry `K` into `K`, so `K = I K`.
-  have hle : g.ker ≤ I * g.ker := fun x hx ↦ by
+  have hle : (AdicCompletion.of I R).ker ≤ I * (AdicCompletion.of I R).ker := fun x hx ↦ by
     have hxI : x ∈ I := by simpa using (hmem x).1 hx 1
     refine (I.forall_dual_apply_mem_iff_mem_mul (y := ⟨x, hxI⟩)).1 fun φ ↦ (hmem _).2 fun n ↦ ?_
     exact I.apply_mem_of_mem_mul φ (by simpa only [pow_succ'] using (hmem x).1 hx (n + 1))
-  have : Subsingleton g.ker := hK.subsingleton_of_smul_top_eq_top hI <| top_unique fun z _ ↦
-    (Submodule.mem_smul_top_iff I g.ker z).2 (hle z.property)
-  refine ⟨fun x hx ↦ ?_⟩
-  have hx' : x ∈ g.ker := (hmem x).2 fun n ↦ by simpa [SModEq.zero] using hx n
-  rwa [Submodule.eq_bot_of_subsingleton (p := g.ker), Submodule.mem_bot] at hx'
+  have := hK.subsingleton_of_smul_top_eq_top hI <| top_unique fun z _ ↦
+    (Submodule.mem_smul_top_iff I _ z).2 (hle z.property)
+  exact Submodule.eq_bot_of_subsingleton
 
 /-- A ring that is derived complete for a finitely generated projective ideal `I` is classically
 `I`-adically complete. -/

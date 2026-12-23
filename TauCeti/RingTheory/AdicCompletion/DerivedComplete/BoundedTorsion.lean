@@ -47,7 +47,8 @@ theorem injective_of_ker_le_of_bounded_torsion {I : Ideal R} (hM : IsDerivedComp
 
 /-- A derived `(r)`-complete module is classically complete if its completion has bounded
 `r`-power torsion. There is no torsion hypothesis on the module itself. -/
-theorem isAdicComplete_of_bounded_torsion (hM : IsDerivedComplete (Ideal.span {r}) M)
+theorem isAdicComplete_span_singleton_of_bounded_torsion_adicCompletion
+    (hM : IsDerivedComplete (Ideal.span {r}) M)
     (ht : ∀ x : AdicCompletion (Ideal.span {r}) M, r ^ (k + 1) • x = 0 → r ^ k • x = 0) :
     IsAdicComplete (Ideal.span {r}) M := by
   have := hM.isPrecomplete (Submodule.fg_span_singleton r)
@@ -62,11 +63,10 @@ theorem isAdicComplete_of_bounded_torsion (hM : IsDerivedComplete (Ideal.span {r
 theorem isHausdorff_span_singleton_of_bounded_torsion
     (hM : IsDerivedComplete (Ideal.span {r}) M)
     (ht : ∀ x : M, r ^ (k + 1) • x = 0 → r ^ k • x = 0) : IsHausdorff (Ideal.span {r}) M := by
-  refine ⟨fun x hx ↦ ?_⟩
-  rw [← Submodule.mem_bot R, ← hM.eq_bot_of_le_pointwise_smul (Ideal.mem_span_singleton_self r)
-    (Submodule.iInf_pow_smul_top_le_smul_of_bounded_torsion ht)]
-  refine (Submodule.mem_iInf _).2 fun n ↦ ?_
-  simpa only [SModEq.zero, Ideal.span_singleton_pow, Submodule.ideal_span_singleton_smul] using hx n
+  rw [← AdicCompletion.of_injective_iff, ← LinearMap.ker_eq_bot,
+    AdicCompletion.ker_of_span_singleton]
+  exact hM.eq_bot_of_le_pointwise_smul (Ideal.mem_span_singleton_self r)
+    (Submodule.iInf_pow_smul_top_le_smul_of_bounded_torsion ht)
 
 /-- A derived `(r)`-complete module whose `r`-power torsion stabilizes at exponent `k` is
 classically `(r)`-adically complete. -/
