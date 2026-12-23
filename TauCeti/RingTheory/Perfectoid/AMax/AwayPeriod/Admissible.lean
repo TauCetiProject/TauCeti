@@ -255,16 +255,6 @@ variable {χ : G → ℤ_[p]ˣ}
 
 include hχ
 
-/-- If `G` multiplies `t` by `χ`, then `g` multiplies `t ^ (-c)` by the inverse of `χ g ^ c`. -/
-theorem zpow_smul_mapMonoidHom_periodUnit_zpow_neg (c : ℤ) (g : G) :
-    ((χ g ^ c : ℤ_[p]ˣ) : ℤ_[p]) • mapMonoidHom hG ht g
-        ((periodUnit p ε ^ (-c) : (BMaxAwayPeriod p ε)ˣ) : BMaxAwayPeriod p ε) =
-      ((periodUnit p ε ^ (-c) : (BMaxAwayPeriod p ε)ˣ) : BMaxAwayPeriod p ε) := by
-  have h (a : ℤ_[p]) (y : BMaxAwayPeriod p ε) : a • y = algebraMap _ _ a * y :=
-    Algebra.smul_def a y
-  rw [mapMonoidHom_periodUnit_zpow hG ht (hχ g), h, ← mul_assoc, ← map_mul, ← Units.val_mul,
-    ← zpow_add, add_neg_cancel, zpow_zero, Units.val_one, map_one, one_mul]
-
 /-- If `γ` multiplies `x ∈ T` by `χ (j γ) ^ c`, for `l`-almost all `γ`, then `t ^ (-c) ⊗ x` is a
 period along `l`. -/
 theorem periodUnit_zpow_neg_tmul_mem_maxPeriodsAlong {c : ℤ} {x : T}
@@ -276,7 +266,7 @@ theorem periodUnit_zpow_neg_tmul_mem_maxPeriodsAlong {c : ℤ} {x : T}
   Representation.tmul_mem_periodInvariantsFilter hρ
     (.of_forall fun γ ↦ by
       rw [mulSemiringActionComp_smul_def]
-      exact zpow_smul_mapMonoidHom_periodUnit_zpow_neg hχ c (j γ))
+      exact zpow_smul_mapMonoidHom_periodUnit_zpow_neg hG ht (hχ (j γ)) c)
 
 /-- **Powers of the period character are admissible.** If `G` multiplies `t` by `χ`, then a
 representation in which `γ` acts by the scalar `χ (j γ) ^ c`, for `l`-almost all `γ`, is
@@ -291,7 +281,7 @@ theorem maxAdmissibleAlong_of_zpow {c : ℤ}
     (periodUnit p ε ^ (-c)).isUnit hρ
     (.of_forall fun γ ↦ by
       rw [mulSemiringActionComp_smul_def]
-      exact zpow_smul_mapMonoidHom_periodUnit_zpow_neg hχ c (j γ))
+      exact zpow_smul_mapMonoidHom_periodUnit_zpow_neg hG ht (hχ (j γ)) c)
 
 end PeriodCharacter
 

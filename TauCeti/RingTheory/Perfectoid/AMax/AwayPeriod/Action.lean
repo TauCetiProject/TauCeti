@@ -42,6 +42,8 @@ cyclotomic character, so the condition holds
 * `TauCeti.Perfectoid.BMaxAwayPeriod.frobenius_mapMonoidHom`: the action commutes with Frobenius.
 * `TauCeti.Perfectoid.BMaxAwayPeriod.mapMonoidHom_periodUnit_zpow`: if `g` multiplies `t` by
   `a ∈ ℤ_pˣ`, then it multiplies `t ^ c` by `a ^ c`.
+* `TauCeti.Perfectoid.BMaxAwayPeriod.zpow_smul_mapMonoidHom_periodUnit_zpow_neg`: in that case
+  `a ^ c • g (t ^ (-c)) = t ^ (-c)`.
 
 ## Provenance
 
@@ -171,6 +173,18 @@ theorem mapMonoidHom_periodUnit_zpow {g : G} {a : ℤ_[p]ˣ}
     rfl
   exact TauCeti.smul_val_zpow_eq_map_zpow_mul (G := G) (u := a) (t := periodUnit p ε)
     (algebraMap ℤ_[p] (BMaxAwayPeriod p ε)).toMonoidHom h c
+
+/-- If `g` multiplies `t` by `a ∈ ℤ_pˣ`, then `a ^ c • g (t ^ (-c)) = t ^ (-c)`. -/
+theorem zpow_smul_mapMonoidHom_periodUnit_zpow_neg {g : G} {a : ℤ_[p]ˣ}
+    (ha : BMaxPlus.mapMonoidHom hG g (toBMaxPlus p ε (bCrisPlusPeriod p ε)) =
+      algebraMap ℤ_[p] (BMaxPlus p ε) a * toBMaxPlus p ε (bCrisPlusPeriod p ε)) (c : ℤ) :
+    ((a ^ c : ℤ_[p]ˣ) : ℤ_[p]) • mapMonoidHom hG ht g
+        ((periodUnit p ε ^ (-c) : (BMaxAwayPeriod p ε)ˣ) : BMaxAwayPeriod p ε) =
+      ((periodUnit p ε ^ (-c) : (BMaxAwayPeriod p ε)ˣ) : BMaxAwayPeriod p ε) := by
+  have h (b : ℤ_[p]) (y : BMaxAwayPeriod p ε) : b • y = algebraMap _ _ b * y :=
+    Algebra.smul_def b y
+  rw [mapMonoidHom_periodUnit_zpow hG ht ha, h, ← mul_assoc, ← map_mul, ← Units.val_mul,
+    ← zpow_add, add_neg_cancel, zpow_zero, Units.val_one, map_one, one_mul]
 
 section Comp
 
