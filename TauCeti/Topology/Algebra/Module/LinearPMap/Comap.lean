@@ -23,6 +23,7 @@ continuous map `a × c`. For an operator `A` on `F` and an injective continuous 
 * `LinearPMap.IsClosed.comap`: pullbacks of closed partial linear maps are closed.
 * `LinearPMap.le_comap_iff_intertwines`: `X` intertwines `T` with `A` exactly when `A.comap X X`
   extends `T`.
+* `LinearPMap.intertwines_comap`: `X` intertwines `A.comap X X` with `A`.
 -/
 
 public section
@@ -59,7 +60,7 @@ theorem le_comap_iff_intertwines (hX : Function.Injective X) :
   exact h x
 
 /-- An injective continuous linear map intertwines the pullback of `A` along it with `A`. -/
-theorem comap_intertwines (A : F →ₗ.[𝕜] F) (hX : Function.Injective X) :
+theorem intertwines_comap (A : F →ₗ.[𝕜] F) (hX : Function.Injective X) :
     (A.comap (X : E →ₗ[𝕜] F) (X : E →ₗ[𝕜] F)).Intertwines A X :=
   (le_comap_iff_intertwines hX).1 le_rfl
 

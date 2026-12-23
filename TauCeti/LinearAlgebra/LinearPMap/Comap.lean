@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.LinearPMap.ArrowCongr
 public import TauCeti.LinearAlgebra.LinearPMap.Restrict
+public import TauCeti.LinearAlgebra.LinearPMap.RestrictScalars
 import TauCeti.LinearAlgebra.LinearPMap.Basic
 
 /-!
@@ -31,6 +32,8 @@ invariance: vectors whose image leaves the range of `c` are left out of the doma
 
 * `LinearPMap.mem_graph_comap_iff`, `LinearPMap.mem_domain_comap_iff`, `LinearPMap.map_comap_apply`:
   the graph, the domain and the values of the pullback.
+* `LinearPMap.mem_graph_comap_restrictScalars_iff`: the graph of the pullback along maps that are
+  linear over a smaller ring.
 * `LinearPMap.le_comap_iff`: the pullback is the largest partial linear map intertwined with `A`.
 * `LinearPMap.comap_comap`: pullbacks compose.
 * `LinearPMap.comap_symm_eq_arrowCongr`, `LinearPMap.comap_subtype_eq_restrict`: transports and
@@ -68,6 +71,15 @@ theorem graph_comap (A : E' →ₗ.[R] F') (a : E →ₗ[R] E') (hc : Function.I
 theorem mem_graph_comap_iff (hc : Function.Injective c) {p : E × F} :
     p ∈ (A.comap a c).graph ↔ (a p.1, c p.2) ∈ A.graph := by
   rw [graph_comap A a hc, Submodule.mem_comap, LinearMap.prodMap_apply]
+
+/-- For maps `a` and `c` linear over a smaller ring `S`, `(x, y)` lies on the graph of the pullback
+of the restriction of scalars of `A` exactly when `(a x, c y)` lies on the graph of `A`. -/
+theorem mem_graph_comap_restrictScalars_iff {S X Y : Type*} [Ring S] [SMul S R]
+    [AddCommGroup X] [Module S X] [AddCommGroup Y] [Module S Y]
+    [Module S E'] [IsScalarTower S R E'] [Module S F'] [IsScalarTower S R F']
+    {a : X →ₗ[S] E'} {c : Y →ₗ[S] F'} (hc : Function.Injective c) {p : X × Y} :
+    p ∈ ((A.restrictScalars S).comap a c).graph ↔ (a p.1, c p.2) ∈ A.graph := by
+  rw [mem_graph_comap_iff hc, restrictScalars_graph, Submodule.restrictScalars_mem]
 
 /-- `x` lies in the domain of the pullback exactly when `a x` lies in the domain of `A` and
 `A (a x)` lies in the range of `c`. -/
