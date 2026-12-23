@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
-public import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 public import TauCeti.LinearAlgebra.Matrix.SchurComplement.Basic
 
 /-!
@@ -38,7 +37,8 @@ The resolvent convention `(A - μ • 1)⁻¹` matches `Matrix.IsHermitian.inv_s
   of `A`;
 * `Matrix.eq_neg_dotProduct_smul_inv_sub_smul_one_mulVec` and
   `Matrix.add_vecMulVec_mulVec_inv_sub_smul_one_mulVec` — the form of every eigenvector at a
-  point outside the spectrum of `A`, and the eigenvector at a root of the secular equation;
+  point outside the spectrum of `A`, and the solution of the eigenvector equation at a root of
+  the secular equation (an eigenvector over a nontrivial ring);
 * `Matrix.eigenspace_mulVecLin_add_vecMulVec` and
   `Matrix.finrank_eigenspace_mulVecLin_add_vecMulVec` — at a root of the secular equation the
   eigenspace is the line spanned by `(A - μ • 1)⁻¹ *ᵥ u`.
@@ -120,15 +120,15 @@ theorem eigenspace_mulVecLin_add_vecMulVec {u v : n → R}
   rintro ⟨a, rfl⟩
   rw [mulVec_smul, add_vecMulVec_mulVec_inv_sub_smul_one_mulVec h, smul_comm]
 
-/-- At a root `μ` of the secular equation, the eigenvalue `μ` of `A + u vᵀ` has geometric
-multiplicity one. (Over the zero ring `Module.finrank` is `1` by convention.) -/
+/-- At a root `μ` of the secular equation, the eigenspace of `A + u vᵀ` for `μ` has
+`Module.finrank` equal to `1`. Over a nontrivial ring, `μ` is thus an eigenvalue of `A + u vᵀ`
+whose eigenspace is free of rank one. (Over the zero ring `Module.finrank` is `1` by
+convention.) -/
 theorem finrank_eigenspace_mulVecLin_add_vecMulVec {u v : n → R}
     (h : 1 + v ⬝ᵥ ((A - μ • 1)⁻¹ *ᵥ u) = 0) :
     Module.finrank R (Module.End.eigenspace (A + vecMulVec u v).mulVecLin μ) = 1 := by
-  cases subsingleton_or_nontrivial R
-  · simp
   rw [eigenspace_mulVecLin_add_vecMulVec h, ← LinearMap.range_toSpanSingleton,
-    LinearMap.finrank_range_of_inj, Module.finrank_self]
+    LinearMap.finrank_range_of_inj, CommSemiring.finrank_self]
   -- Pairing with `v` is `-1` on the spanning vector.
   intro a b hab
   have hab' := congrArg (v ⬝ᵥ ·) hab
