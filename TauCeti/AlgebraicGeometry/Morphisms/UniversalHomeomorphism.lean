@@ -8,7 +8,6 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.Integral
 public import Mathlib.FieldTheory.IsPerfectClosure
 public import Mathlib.FieldTheory.PurelyInseparable.Basic
-public import TauCeti.AlgebraicGeometry.Fibers.FieldTower
 public import TauCeti.AlgebraicGeometry.Morphisms.UniversallyInjective.Basic
 public import TauCeti.Topology.Sheaves.Homeomorph
 import TauCeti.RingTheory.Perfect.IsPRadical.Spectrum
@@ -36,10 +35,6 @@ universal homeomorphism exactly when `L / K` is purely inseparable
 (`TauCeti.AlgebraicGeometry.isUniversalHomeomorphism_Spec_algebraMap_iff`). In characteristic `p`,
 a ring map inducing a universal homeomorphism of spectra is `p`-radical
 (`TauCeti.AlgebraicGeometry.IsUniversalHomeomorphism.isPRadical`).
-
-For a tower of rings `k → L → K` with `Spec K ⟶ Spec L` a universal homeomorphism, the projection
-`X_K ⟶ X_L` between the base changes of a scheme `X` over `Spec k` is a universal homeomorphism
-(`TauCeti.AlgebraicGeometry.isUniversalHomeomorphism_fiberTowerMap`).
 
 ## References
 
@@ -348,16 +343,5 @@ theorem IsUniversalHomeomorphism.homeomorph_apply_symm_apply
     f ((IsUniversalHomeomorphism.homeomorph f).symm y) = y := by
   simpa only [IsUniversalHomeomorphism.homeomorph_apply] using
     (IsUniversalHomeomorphism.homeomorph f).apply_symm_apply y
-
-/-- For a tower of rings `k → L → K` with `Spec K ⟶ Spec L` a universal homeomorphism, a morphism
-`f : X ⟶ S` and a point `Spec k ⟶ S`, the projection `X_K ⟶ X_L` between the base changes of `X` is
-a universal homeomorphism. -/
-instance isUniversalHomeomorphism_fiberTowerMap {S X : Scheme.{u}} (f : X ⟶ S) {k : Type u}
-    [CommRing k] (g : Spec (.of k) ⟶ S) (L K : Type u) [CommRing L] [CommRing K] [Algebra k L]
-    [Algebra k K] [Algebra L K] [IsScalarTower k L K]
-    [IsUniversalHomeomorphism (Spec.algebraMap L K)] :
-    IsUniversalHomeomorphism (fiberTowerMap f g L K) :=
-  MorphismProperty.of_isPullback (P := @IsUniversalHomeomorphism)
-    (isPullback_fiberTowerMap f g L K).flip inferInstance
 
 end TauCeti.AlgebraicGeometry

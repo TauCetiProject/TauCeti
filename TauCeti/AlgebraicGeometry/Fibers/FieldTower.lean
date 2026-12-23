@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.BaseChangeSection
+public import TauCeti.AlgebraicGeometry.Morphisms.UniversalHomeomorphism
 public import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 
 /-!
@@ -26,6 +27,8 @@ is the base change of `X_L` to `Spec K`, and a section of `X_L ⟶ Spec L` gives
   changes of `f` along a tower `k → L → K`;
 * `TauCeti.AlgebraicGeometry.isPullback_fiberTowerMap`: `X_K` is the base change of `X_L` along
   `Spec K ⟶ Spec L`;
+* `TauCeti.AlgebraicGeometry.isUniversalHomeomorphism_fiberTowerMap`: `X_K ⟶ X_L` is a universal
+  homeomorphism when `Spec K ⟶ Spec L` is one;
 * `TauCeti.AlgebraicGeometry.sectionOfTower`: the section of `X_K ⟶ Spec K` given by a
   section of `X_L ⟶ Spec L`.
 -/
@@ -86,6 +89,12 @@ lemma isPullback_fiberTowerMap :
     IsPullback (fiberTowerMap f g L K) (pullback.fst _ f) (pullback.fst _ f)
       (Spec.algebraMap L K) :=
   Over.isPullback_pullback_map_left f (specTowerOverHom g L K)
+
+/-- If `Spec K ⟶ Spec L` is a universal homeomorphism, so is its base change `X_K ⟶ X_L`. -/
+instance isUniversalHomeomorphism_fiberTowerMap [IsUniversalHomeomorphism (Spec.algebraMap L K)] :
+    IsUniversalHomeomorphism (fiberTowerMap f g L K) :=
+  MorphismProperty.of_isPullback (P := @IsUniversalHomeomorphism)
+    (isPullback_fiberTowerMap f g L K).flip inferInstance
 
 /-- The morphisms `X_K ⟶ X_M ⟶ X_L` compose along a tower `k → L → M → K`. -/
 @[reassoc (attr := simp)]
