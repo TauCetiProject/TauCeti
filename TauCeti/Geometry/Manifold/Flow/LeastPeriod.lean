@@ -10,9 +10,9 @@ public import TauCeti.Geometry.Manifold.Flow.Basic
 /-!
 # Least periods and images of closed orbits of a maximal flow
 
-Let `v` be a `C¹` vector field on a Hausdorff manifold, with maximal flow `flowOf v`.
-Assume `(T, p) ∈ flowDomain v`, `T ≠ 0` and `flowOf v T p = p`. Then the trajectory of `p`
-is defined for all
+Let `v` be a `C¹` vector field on a Hausdorff manifold, with maximal flow
+`flowOf v`. A return to `p` means `(T, p) ∈ flowDomain v` and `flowOf v T p = p`.
+A point returning to itself at a nonzero time has a trajectory defined for all
 time and periodic (`TauCeti.mem_flowDomain_of_flowOf_eq_of_ne_zero`,
 `TauCeti.periodic_flowOf_of_flowOf_eq`).
 
@@ -25,19 +25,28 @@ time and periodic (`TauCeti.mem_flowDomain_of_flowOf_eq_of_ne_zero`,
   the positive multiples of `T₀` (`TauCeti.exists_natCast_mul_eq_of_flowOf_eq`). A zero of `v`
   returns at every time and has no least positive period.
 * **Returns along an orbit.** Flowing a point `flowOf v s p` of the orbit for time `t` gives
-  `flowOf v (s + t) p` (`TauCeti.flowOf_flowOf_eq_flowOf_add_of_flowOf_eq`) for every `s` and `t`.
-  Every point of the orbit returns to itself at exactly the times at which `p` does:
+  `flowOf v (s + t) p` (`TauCeti.flowOf_flowOf_eq_flowOf_add_of_flowOf_eq`), with no domain
+  hypothesis. So a point of the orbit returns to itself at exactly the times at which `p` does:
   one direction is `TauCeti.flowOf_flowOf_of_flowOf_eq`, and the other is
   `TauCeti.flowOf_eq_self_of_flowOf_flowOf_eq`.
 * **The orbit.** The trajectory of `p` is continuous (`TauCeti.continuous_flowOf_of_flowOf_eq`)
   and periodic, so the orbit is the compact image of one period. The trajectories of two points of
   the same closed orbit have the same image (`TauCeti.range_flowOf_eq_of_flowOf_eq`), so distinct
-  closed orbits are disjoint. A finite family of closed orbits avoids a neighbourhood of
-  any outside point (`TauCeti.eventually_forall_ne_flowOf`).
+  closed orbits are disjoint.
+  A finite family of closed orbits avoids a neighbourhood of any outside point
+  (`TauCeti.eventually_forall_ne_flowOf`).
 
-## Main results
+## Closed orbit results
 
+The return, continuity and range results from `TauCeti.Geometry.Manifold.Flow.Basic` are
+listed here alongside the composition law for closed orbits.
+
+* `TauCeti.flowOf_eq_self_of_flowOf_flowOf_eq`: the returns of a point of the orbit are returns of
+  `p`.
 * `TauCeti.flowOf_flowOf_eq_flowOf_add_of_flowOf_eq`: the flow along a closed orbit is additive.
+* `TauCeti.continuous_flowOf_of_flowOf_eq`: the trajectory of a closed orbit is continuous.
+* `TauCeti.range_flowOf_eq_of_flowOf_eq`: points of one closed orbit have trajectories with the
+  same image.
 -/
 
 public section

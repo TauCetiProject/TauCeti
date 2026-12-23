@@ -61,8 +61,9 @@ arbitrary initial time is recovered by translating the parameter with
   (`TauCeti.isMIntegralCurve_maximalIntegralCurve_of_eq_univ`).
 * `ContMDiffAt.maximalIntegralCurve_eq_const_of_eq_zero`: the maximal curve through a zero of the
   field is constant if the field is C¹ there, even without separation or boundary assumptions.
-* `IsMIntegralCurve.maximalIntegralCurve_eq`: if the field is C¹ at points of a global solution,
-  the solution agrees with the maximal curve through its initial point.
+* `IsMIntegralCurve.maximalIntegralCurve_eq`: a global integral curve is the maximal integral
+  curve through its initial point if the field is C¹ along the curve and the manifold is
+  Hausdorff.
 * On a Hausdorff C¹ manifold, `IsMIntegralCurveOn.eqOn_maximalIntegralCurve_of_contMDiffAt`
   compares a prescribed solution on a preconnected parameter set through zero with the maximal
   curve on their common domain. The field must be C¹ in the ambient manifold at the points of
@@ -98,10 +99,9 @@ Banach manifold.
 * `Ici_subset_maximalIntegralCurveInterval_of_isCompact_of_mapsTo` and its `Iic` counterpart: a
   maximal curve whose forward (or backward) part is confined to a compact set is defined for all
   positive (or negative) time.
-* `maximalIntegralCurveInterval_eq_univ_of_isCompact_of_mapsTo`: on a boundaryless Banach
-  manifold a maximal curve confined to a compact set is defined for all time. In particular,
-  `isMIntegralCurve_maximalIntegralCurve` gives **completeness of every `C^1` vector field on a
-  compact Hausdorff boundaryless manifold**
+* `maximalIntegralCurveInterval_eq_univ_of_isCompact_of_mapsTo`: a maximal curve confined to a
+  compact set is defined for all time, and `isMIntegralCurve_maximalIntegralCurve` specializes
+  this to **completeness of every `C^1` vector field on a compact Hausdorff boundaryless manifold**
   (stated as `TauCeti.isCompleteVectorField_of_compactSpace`).
 * `maximalIntegralCurveInterval_eq_univ_of_forall_isCompact_mapsTo`: a maximal curve confined, over
   each bounded time interval, to a compact set depending on that interval is defined for all time.

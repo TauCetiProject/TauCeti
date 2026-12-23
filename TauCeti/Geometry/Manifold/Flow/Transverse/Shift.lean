@@ -34,7 +34,7 @@ and its time maps have the regularity of the profile jointly in `w`, the time an
 (`TauCeti.contDiff_transverseShift_uncurry`), with derivative `(Ψ(ℓ z + t) - Ψ(ℓ z)) • P` in `w`
 (`TauCeti.hasFDerivAt_transverseShift_param`). Only the field near a trajectory segment matters:
 for a differentiable profile, any field agreeing with the shift field on an open set containing
-the arc from `z` to `φ_t(z)` has the same time-`t` map near `z`
+the entire trajectory segment `φ_τ(z)` for `τ ∈ uIcc 0 t` has the same time-`t` map near `z`
 (`TauCeti.flowOf_eventuallyEq_transverseShift_of_eqOn`).
 
 Subtracting `Ψ(s) • P w` from the transverse coordinate leaves it constant along each solution.
@@ -76,9 +76,9 @@ return map.
   `TauCeti.flowOf_eventuallyEq_transverseShift_of_eqOn`: for a differentiable profile, the same
   time map at and near the initial point for any field
   agreeing with the shift field near a trajectory segment.
-* `TauCeti.exists_contDiff_flowOf_add_apply_eq`: for `σ > 0`, a smooth compactly supported
-  family, linear in the parameter `w`, of variations of a field equal to `u` near an axis segment,
-  whose time-`σ` maps near `0` are `z ↦ z + σ • u + (w - ℓ w • u)`.
+* `TauCeti.exists_contDiff_flowOf_add_apply_eq`: when `σ > 0` there is a smooth compactly supported
+  family of variations, linear in the parameter `w`, of a field equal to `u` near an axis segment.
+  Its time-`σ` maps near `0` are `z ↦ z + σ • u + (w - ℓ w • u)`.
 
 ## References
 
@@ -310,11 +310,10 @@ theorem flowOf_eventuallyEq_transverseShift_of_eqOn (hu : ℓ u = 1) (hΨ : Diff
     have := hΨ.continuous
     unfold transverseShift
     fun_prop
-  have hev : ∀ᶠ y in 𝓝 z, ∀ s ∈ uIcc 0 t, transverseShift u ℓ Ψ w s y ∈ U :=
-    isCompact_uIcc.eventually_forall_of_forall_eventually fun s hs ↦
-      hc.continuousAt.eventually (hU.mem_nhds (hzU s hs))
-  filter_upwards [hev] with y hy using
-    (flowOf_eq_transverseShift_of_eqOn hu hΨ hU hWU hy).2
+  exact (eventually_flowOf_eq_of_mapsTo (φ := transverseShift u ℓ Ψ w) hU
+    (Eventually.of_forall fun _ hy ↦
+      flowOf_eq_transverseShift_of_eqOn hu hΨ hU hWU (fun _ hs ↦ hy hs))
+    (fun _ _ ↦ hc.continuousAt) (fun _ hs ↦ hzU _ hs)).mono fun _ hy ↦ hy.2
 
 end Flow
 

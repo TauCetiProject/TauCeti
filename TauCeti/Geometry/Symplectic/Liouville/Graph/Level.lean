@@ -46,7 +46,7 @@ one along the Liouville flow, `F(ψ_τ x) = e^τ F(x)`, so `dF(Z) = F`
 `dj(R_{j^* α}) = -X_F`
 
 (`TauCeti.IsLiouvilleCompletion.mfderiv_liouvilleGraph_reebVectorField`), where `j^* α` is a
-contact form (`TauCeti.IsLiouvilleCompletion.isContactForm_mpullback_liouvilleGraph`). So `j`
+contact form (`TauCeti.IsLiouvilleDomain.isContactForm_mpullback_liouvilleGraph`). So `j`
 carries the Reeb orbits of `f ι^* α`, run backwards, to the orbits of `X_F` on `Σ_f`, which are
 determined by their initial point since `F` is smooth near `Σ_f`
 (`TauCeti.IsLiouvilleCompletion.eq_of_isMIntegralCurve_hamiltonianVectorField_of_notMem`), and
@@ -302,7 +302,7 @@ theorem range_mfderiv_liouvilleGraph [Nonempty S] (h : IsLiouvilleCompletion ω 
       h.liouvilleGraphFunction_liouvilleGraph hZ hιW' hinj (hf1 s'))
     (injective_mfderiv_liouvilleGraph (hZs.of_le (by simp)) (hc.mem_flowDomain _ _)
       ((hι s).mdifferentiableAt (by simp)) ((hf s).mdifferentiableAt (by simp)) (hf₀ s) (hιs s)
-      (h.isTransverseAlong hZ (hι.mdifferentiable (by simp)) hιW'))
+      (isTransverseAlong_iff.mp (h.isTransverseAlong hZ (hι.mdifferentiable (by simp)) hιW') s))
     (by rwa [Module.finrank_self])
 
 /-- **The Reeb field of the Liouville graph is minus the field of its defining function.** Let `ι`
@@ -322,7 +322,8 @@ theorem mfderiv_liouvilleGraph_reebVectorField [Nonempty S] (h : IsLiouvilleComp
       -ω.hamiltonianVectorField (liouvilleGraphFunction Z W ι f) (liouvilleGraph Z ι f s) := by
   have hιW' : ∀ s, ι s ∈ frontier W := range_subset_iff.1 hιW.le
   have hf₀ : ∀ s, f s ≠ 0 := fun s ↦ (one_pos.trans (hf1 s)).ne'
-  have hα₀ := h.isContactForm_mpullback_liouvilleGraph hZ hι hιW' hιs hdim hf hf₀
+  have hα₀ := h.isContactForm_mpullback_liouvilleGraph hZ
+    (fun _ ↦ (h.isCompleteVectorField hZ).mem_flowDomain _ _) hι hιW' hιs hdim hf hf₀
   have hx : liouvilleGraph Z ι f s ∉ W := h.liouvilleGraph_notMem hZ
     ((h.isCompleteVectorField hZ).mem_flowDomain _ _) (hιW' s).2 (hf1 s)
   -- The Reeb field is `-(dF(Z))⁻¹ • X_F`, and `dF(Z) = F = 1` on the graph.
@@ -408,7 +409,8 @@ theorem exists_periodic_hamiltonianVectorField_liouvilleGraphFunction_iff
     -- The Reeb field of the compact `S` is complete; follow its orbit through `s₀`.
     have hR : ContMDiff J J.tangent 1 (T% (SmoothForm.mpullback (liouvilleGraph Z ι f)
         (h.contMDiff_liouvilleGraph hZ hι hf hf₀) α).reebVectorField) :=
-      (h.isContactForm_mpullback_liouvilleGraph hZ hι hιW' hιs hdim hf
+      (h.isContactForm_mpullback_liouvilleGraph hZ
+        (fun _ ↦ (h.isCompleteVectorField hZ).mem_flowDomain _ _) hι hιW' hιs hdim hf
         hf₀).contMDiff_reebVectorField.of_le (by simp)
     set γ := fun τ ↦ globalFlow _ hR (isCompleteVectorField_of_compactSpace hR) τ s₀
     have hγ : IsMIntegralCurve γ (SmoothForm.mpullback (liouvilleGraph Z ι f)

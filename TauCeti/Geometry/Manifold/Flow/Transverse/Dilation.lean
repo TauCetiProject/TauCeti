@@ -38,8 +38,8 @@ Together with the time coordinate this gives a differentiable injection into `�
 The derivative of the time-`t` map at a point `s • u` of the axis is the identity on `u` and the
 dilation by `exp (Ψ(s + t) - Ψ(s))` on `ker ℓ`
 (`TauCeti.hasFDerivAt_flowOf_transverseDilationField`). Only the field near the axis segment
-matters. For a differentiable profile, any field agreeing with the dilation field on an open set
-containing the segment from `s • u` to `(s + t) • u` has the same time-`t` map near
+matters. Any field agreeing with the dilation field on an open set containing the segment from
+`s • u` to `(s + t) • u`, for instance one cut off away from it, has the same time-`t` map near
 `s • u`, with the same derivative (`TauCeti.hasFDerivAt_flowOf_of_eqOn_transverseDilationField`).
 
 For a smooth step `Ψ` from `0` to `1` across `[s₀, s₁]`, the fields of the profiles `s ↦ a * Ψ s`
@@ -291,8 +291,8 @@ theorem hasFDerivAt_transverseDilation_smul (hu : ℓ u = 1) {s t : ℝ}
     simp only [hℓ]
     rfl
 
-/-- **The derivative of the flow along the axis.** For a differentiable profile, the
-time-`t` map of the transverse dilation field has derivative
+/-- **The derivative of the flow along the axis.** For differentiable `Ψ`, the time-`t` map of the
+flow of the transverse dilation field has derivative
 `w ↦ w + (exp (Ψ(s + t) - Ψ(s)) - 1) • (w - ℓ w • u)` at `s • u`. -/
 theorem hasFDerivAt_flowOf_transverseDilationField (hu : ℓ u = 1) (hΨ : Differentiable ℝ Ψ)
     (s t : ℝ) :
@@ -313,11 +313,10 @@ theorem flowOf_eventuallyEq_transverseDilation_of_eqOn (hu : ℓ u = 1) (hΨ : D
     have := hΨ.continuous
     unfold transverseDilation
     fun_prop
-  have hev : ∀ᶠ y in 𝓝 z, ∀ s ∈ uIcc 0 t, transverseDilation u ℓ Ψ s y ∈ U :=
-    isCompact_uIcc.eventually_forall_of_forall_eventually fun s hs ↦
-      hc.continuousAt.eventually (hU.mem_nhds (hzU s hs))
-  filter_upwards [hev] with y hy using
-    (flowOf_eq_transverseDilation_of_eqOn hu hΨ hU hWU hy).2
+  exact (eventually_flowOf_eq_of_mapsTo (φ := transverseDilation u ℓ Ψ) hU
+    (Eventually.of_forall fun _ hy ↦
+      flowOf_eq_transverseDilation_of_eqOn hu hΨ hU hWU (fun _ hs ↦ hy hs))
+    (fun _ _ ↦ hc.continuousAt) (fun _ hs ↦ hzU _ hs)).mono fun _ hy ↦ hy.2
 
 /-- **The derivative under locality.** A field agreeing with the transverse dilation field of
 a differentiable profile near the axis segment from `s • u` to `(s + t) • u` has a

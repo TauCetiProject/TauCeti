@@ -445,15 +445,14 @@ theorem mem_timeDependentFlowDomainOn_of_isCompact_of_mapsTo {K : Set M} (hK : I
       (Icc_subset_uIcc'.trans hJ) (hmaps.mono_left (inter_subset_inter_right _
         (preimage_mono (Ioc_subset_Icc_self.trans Icc_subset_uIcc'))))
 
-/-- **On a compact boundaryless manifold the flow exists across every interval of `J`.** If every
-time between `s` and `t` lies in `J`, the open-slab flow from `s` to `t` is defined at every
-point. -/
+/-- **Flow across an interval on a compact boundaryless manifold.** If every time between
+`s` and `t` lies in `J`, the open-slab flow from `s` to `t` is defined at every point. -/
 theorem mem_timeDependentFlowDomainOn_of_uIcc_subset [CompactSpace M]
     (hJ : uIcc (s : ℝ) t ⊆ J) : (t, s, x) ∈ timeDependentFlowDomainOn X :=
   mem_timeDependentFlowDomainOn_of_isCompact_of_mapsTo hX isCompact_univ hJ (mapsTo_univ _ _)
 
-/-- **On a compact boundaryless manifold the flow over an interval is global.** If `J` is an
-interval, the two-time domain of the open-slab flow is all of `J × J × M`. -/
+/-- **Global flow on a compact boundaryless manifold.** If `J` is an interval, the
+two-time domain of the open-slab flow is all of `J × J × M`. -/
 theorem timeDependentFlowDomainOn_eq_univ [CompactSpace M] (hJ : (J : Set ℝ).OrdConnected) :
     timeDependentFlowDomainOn X = univ :=
   eq_univ_of_forall fun p ↦

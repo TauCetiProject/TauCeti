@@ -97,8 +97,8 @@ variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
 omit [IsManifold I 1 M] in
 /-- An integral curve inside an open set is the selected flow there when a differentiable
 injection on the set carries its field to a field with local uniqueness. Only the target field
-must be C¹, along the image of the curve. -/
-theorem _root_.IsMIntegralCurveOn.flowOf_eq_of_injOn [T2Space M'] [IsManifold I' 1 M']
+must be C¹, along the image of the curve. Only the source must be Hausdorff. -/
+theorem _root_.IsMIntegralCurveOn.flowOf_eq_of_injOn [IsManifold I' 1 M']
     {γ : ℝ → M} {l r : ℝ} {X : (x : M) → TangentSpace I x}
     {Y : (y : M') → TangentSpace I' y} {V : Set M} {f : M → M'}
     (hγ : IsMIntegralCurveOn γ X (Ioo l r)) (h0 : (0 : ℝ) ∈ Ioo l r) (hγ0 : γ 0 = x)
@@ -134,11 +134,12 @@ theorem _root_.IsMIntegralCurveOn.flowOf_eq_of_injOn [T2Space M'] [IsManifold I'
     have hd (w : ℝ) (hw : w ∈ Ioo c d) : δ w ∈ V := (hsub' hw).2
     have hδ' := (hδ.mono fun _ hw ↦ (hsub' hw).1.2).map_of_mfderiv_eq
       (fun w hw ↦ hf _ (hd w hw)) (fun w hw ↦ hXY _ (hd w hw))
-    have hEq := (hη.mono fun _ hw ↦ (hsub' hw).1.1).eqOn_of_isPreconnected hδ'
-      isPreconnected_Ioo hcd (fun w hw ↦ hY w (hsub' hw).1.1) (congrArg f hs.symm)
+    have hEq := (hη.mono fun _ hw ↦ (hsub' hw).1.1).eventuallyEq_of_isPreconnected hδ'
+      isPreconnected_Ioo hcd (hY s s.property.1) (congrArg f hs.symm)
+    rw [nhdsWithin_eq_nhds.mpr (isOpen_Ioo.mem_nhds hcd)] at hEq
     filter_upwards [continuous_subtypeVal.continuousAt.preimage_mem_nhds
-      (isOpen_Ioo.mem_nhds hcd)] with w hw
-    exact hinj (hd w hw) (hγV (hsub' hw).1.1) (hEq hw).symm
+      (inter_mem (isOpen_Ioo.mem_nhds hcd) hEq)] with w hw
+    exact hinj (hd w hw.1) (hγV (hsub' hw.1).1.1) hw.2.symm
   have hall := IsClopen.eq_univ ⟨hc, ho⟩ ⟨⟨0, h0, ha⟩, hδ0.trans hγ0.symm⟩
   exact he.trans (Set.eq_univ_iff_forall.mp hall ⟨t, ht, hb⟩)
 
@@ -231,6 +232,21 @@ theorem flowOf_eq_of_eqOn
   apply (hv _).congr_of_eventuallyEq
   filter_upwards [hU.mem_nhds (hab hs).2] with y hy using by rw [hvw hy]
 
+omit [T2Space M] [IsManifold I 1 M] in
+/-- A continuous family of curves computes a fixed time map near `x` if it does so
+for nearby initial points whenever the corresponding curve stays in an open set. Joint
+continuity is only needed along the given segment. -/
+theorem eventually_flowOf_eq_of_mapsTo {φ : ℝ → M → M} (hU : IsOpen U)
+    (h : ∀ᶠ y in 𝓝 x, MapsTo (fun s ↦ φ s y) (uIcc 0 t) U →
+      (t, y) ∈ flowDomain w ∧ flowOf w t y = φ t y)
+    (hc : ∀ s ∈ uIcc 0 t, ContinuousAt (fun q : M × ℝ ↦ φ q.2 q.1) (x, s))
+    (htU : MapsTo (fun s ↦ φ s x) (uIcc 0 t) U) :
+    ∀ᶠ y in 𝓝 x, (t, y) ∈ flowDomain w ∧ flowOf w t y = φ t y := by
+  have hev : ∀ᶠ y in 𝓝 x, ∀ s ∈ uIcc 0 t, φ s y ∈ U :=
+    isCompact_uIcc.eventually_forall_of_forall_eventually fun s hs ↦
+      (hc s hs).eventually (hU.mem_nhds (htU hs))
+  filter_upwards [h, hev] with y hy hyU using hy (fun s hs ↦ hyU s hs)
+
 /-- **Fixed-time locality of the flow.** If the reference flow is jointly continuous at each
 point of a trajectory segment and exists up to time `t` from nearby points, any field agreeing
 with the reference field on an open set around the segment has the same time map nearby. -/
@@ -239,12 +255,9 @@ theorem eventually_flowOf_eq_of_eqOn_of_continuousAt
     (hU : IsOpen U) (hvw : EqOn w v U) (ht : ∀ᶠ y in 𝓝 x, (t, y) ∈ flowDomain v)
     (hc : ∀ s ∈ uIcc 0 t, ContinuousAt (fun q : M × ℝ ↦ flowOf v q.2 q.1) (x, s))
     (htU : MapsTo (fun s ↦ flowOf v s x) (uIcc 0 t) U) :
-    ∀ᶠ y in 𝓝 x, (t, y) ∈ flowDomain w ∧ flowOf w t y = flowOf v t y := by
-  have hev : ∀ᶠ y in 𝓝 x, ∀ s ∈ uIcc 0 t, flowOf v s y ∈ U :=
-    isCompact_uIcc.eventually_forall_of_forall_eventually fun s hs ↦
-      (hc s hs).eventually (hU.mem_nhds (htU hs))
-  filter_upwards [ht, hev] with y hy hyU using
-    flowOf_eq_of_eqOn hv hU hvw hy (fun s hs ↦ hyU s hs)
+    ∀ᶠ y in 𝓝 x, (t, y) ∈ flowDomain w ∧ flowOf w t y = flowOf v t y :=
+  eventually_flowOf_eq_of_mapsTo hU
+    (ht.mono fun _ hy ↦ flowOf_eq_of_eqOn hv hU hvw hy) hc htU
 
 variable [BoundarylessManifold I M]
 
