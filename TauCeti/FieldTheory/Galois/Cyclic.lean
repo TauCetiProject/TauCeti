@@ -163,19 +163,14 @@ open IntermediateField
 
 variable {F L : Type*} [Field F] [Field L] [Algebra F L] (σ : L ≃ₐ[F] L) (n : ℕ)
 
-/-- An automorphism commuting with `σ ^ n` maps the field fixed by `σ ^ n` to itself. -/
-private theorem apply_mem_fixedField_zpowers_pow {g : L ≃ₐ[F] L} (hg : Commute g (σ ^ n))
-    {x : L} (hx : x ∈ fixedField (Subgroup.zpowers (σ ^ n))) :
-    g x ∈ fixedField (Subgroup.zpowers (σ ^ n)) := by
-  rw [mem_fixedField_zpowers_iff] at hx ⊢
-  rw [← mul_apply, ← hg.eq, mul_apply, hx]
-
 /-- The restriction of `σ` to the field fixed by `σ ^ n`, which `σ` maps onto itself. -/
 noncomputable def restrictFixedFieldPow :
     fixedField (Subgroup.zpowers (σ ^ n)) ≃ₐ[F] fixedField (Subgroup.zpowers (σ ^ n)) where
-  toFun x := ⟨σ x, apply_mem_fixedField_zpowers_pow σ n (Commute.self_pow σ n) x.property⟩
-  invFun x := ⟨σ.symm x, apply_mem_fixedField_zpowers_pow σ n
-    (by simpa only [aut_inv] using (Commute.self_pow σ n).inv_left) x.property⟩
+  toFun x := ⟨σ x, apply_mem_fixedField_of_forall_commute
+    (Subgroup.forall_mem_zpowers.2 fun k ↦ (Commute.self_pow σ n).zpow_right k) x.property⟩
+  invFun x := ⟨σ.symm x, apply_mem_fixedField_of_forall_commute
+    (Subgroup.forall_mem_zpowers.2 fun k ↦ by
+      simpa only [aut_inv] using (Commute.self_pow σ n).inv_left.zpow_right k) x.property⟩
   left_inv x := Subtype.ext (σ.symm_apply_apply x)
   right_inv x := Subtype.ext (σ.apply_symm_apply x)
   map_mul' x y := Subtype.ext (map_mul σ (x : L) y)
@@ -195,13 +190,21 @@ theorem coe_restrictFixedFieldPow_symm_apply (x : fixedField (Subgroup.zpowers (
   (rfl)
 
 /-- The powers of the restriction of `σ` act as the powers of `σ`. -/
--- Not a `simp` lemma: `AlgEquiv.coe_pow` first rewrites the left-hand side to an iterate.
+-- Not a `simp` lemma: `AlgEquiv.coe_pow` first rewrites the left-hand side to an iterate,
+-- which `AlgEquiv.coe_restrictFixedFieldPow_iterate_apply` reduces.
 theorem coe_restrictFixedFieldPow_pow_apply (m : ℕ) (x : fixedField (Subgroup.zpowers (σ ^ n))) :
     ((σ.restrictFixedFieldPow n ^ m) x : L) = (σ ^ m) x := by
   induction m with
   | zero => rfl
   | succ m ih => rw [pow_succ', mul_apply, coe_restrictFixedFieldPow_apply, ih, ← mul_apply,
       ← pow_succ']
+
+/-- The iterates of the restriction of `σ` act as the iterates of `σ`. -/
+@[simp]
+theorem coe_restrictFixedFieldPow_iterate_apply (m : ℕ)
+    (x : fixedField (Subgroup.zpowers (σ ^ n))) :
+    ((σ.restrictFixedFieldPow n)^[m] x : L) = σ^[m] x := by
+  rw [← coe_pow, coe_restrictFixedFieldPow_pow_apply, coe_pow]
 
 /-- The `n`-th power of the restriction of `σ` to the field fixed by `σ ^ n` is trivial. -/
 @[simp]
@@ -256,52 +259,24 @@ theorem isInvariant_fixedField_zpowers_pow (hσ : fixedField (Subgroup.zpowers �
       (mem_fixedField_zpowers_iff _ _).2 (by simpa only [AlgEquiv.smul_def] using hx _)
     rwa [fixedField_zpowers_restrictFixedFieldPow hσ, mem_bot] at h
 
-/-- The restriction of `σ` generates, once it has finite order. -/
-private theorem zpowers_restrictFixedFieldPow_eq_top_of_isOfFinOrder
-    (hσ : fixedField (Subgroup.zpowers σ) = ⊥) (hτ : IsOfFinOrder (σ.restrictFixedFieldPow n)) :
-    Subgroup.zpowers (σ.restrictFixedFieldPow n) = ⊤ := by
-  have := hτ.finite_zpowers
-  rw [← fixingSubgroup_fixedField_of_finite (Subgroup.zpowers (σ.restrictFixedFieldPow n)),
-    fixedField_zpowers_restrictFixedFieldPow hσ, fixingSubgroup_bot]
-
-/-- The field fixed by `σ ^ n` is finite over `F`, once the restriction of `σ` has finite order. -/
-private theorem finiteDimensional_fixedField_zpowers_pow_of_isOfFinOrder
-    (hσ : fixedField (Subgroup.zpowers σ) = ⊥) (hτ : IsOfFinOrder (σ.restrictFixedFieldPow n)) :
-    FiniteDimensional F (fixedField (Subgroup.zpowers (σ ^ n))) := by
-  have := hτ.finite_zpowers
-  -- Artin's theorem: the field is finite over the field fixed by the restriction, which is `F`.
-  have h := finiteDimensional_fixedField (Subgroup.zpowers (σ.restrictFixedFieldPow n))
-  rw [fixedField_zpowers_restrictFixedFieldPow hσ] at h
-  have hpos : 0 < finrank (⊥ : IntermediateField F (fixedField (Subgroup.zpowers (σ ^ n))))
-      (fixedField (Subgroup.zpowers (σ ^ n))) := Module.finrank_pos
-  rw [finrank_bot'] at hpos
-  exact Module.finite_of_finrank_pos hpos
-
-/-- The field fixed by `σ ^ n` is Galois over `F`, once the restriction of `σ` has finite order. -/
-private theorem isGalois_fixedField_zpowers_pow_of_isOfFinOrder
-    (hσ : fixedField (Subgroup.zpowers σ) = ⊥) (hτ : IsOfFinOrder (σ.restrictFixedFieldPow n)) :
-    IsGalois F (fixedField (Subgroup.zpowers (σ ^ n))) := by
-  have := finiteDimensional_fixedField_zpowers_pow_of_isOfFinOrder hσ hτ
-  apply IsGalois.of_fixedField_eq_bot
-  rw [← zpowers_restrictFixedFieldPow_eq_top_of_isOfFinOrder hσ hτ,
-    fixedField_zpowers_restrictFixedFieldPow hσ]
-
 /-- If `σ` fixes exactly `F`, every automorphism of the field fixed by `σ ^ n` is a power of the
 restriction of `σ`, for `n ≠ 0`. -/
 theorem zpowers_restrictFixedFieldPow_eq_top (hσ : fixedField (Subgroup.zpowers σ) = ⊥)
     (hn : n ≠ 0) : Subgroup.zpowers (σ.restrictFixedFieldPow n) = ⊤ :=
-  zpowers_restrictFixedFieldPow_eq_top_of_isOfFinOrder hσ (isOfFinOrder_restrictFixedFieldPow σ hn)
+  zpowers_eq_top_of_fixedField_zpowers_eq_bot (isOfFinOrder_restrictFixedFieldPow σ hn)
+    (fixedField_zpowers_restrictFixedFieldPow hσ)
 
 /-- If `σ` fixes exactly `F`, the field fixed by `σ ^ n` is finite over `F`, for `n ≠ 0`. -/
 theorem finiteDimensional_fixedField_zpowers_pow (hσ : fixedField (Subgroup.zpowers σ) = ⊥)
     (hn : n ≠ 0) : FiniteDimensional F (fixedField (Subgroup.zpowers (σ ^ n))) :=
-  finiteDimensional_fixedField_zpowers_pow_of_isOfFinOrder hσ
-    (isOfFinOrder_restrictFixedFieldPow σ hn)
+  finiteDimensional_of_fixedField_zpowers_eq_bot (isOfFinOrder_restrictFixedFieldPow σ hn)
+    (fixedField_zpowers_restrictFixedFieldPow hσ)
 
 /-- If `σ` fixes exactly `F`, the field fixed by `σ ^ n` is Galois over `F`, for `n ≠ 0`. -/
 theorem isGalois_fixedField_zpowers_pow (hσ : fixedField (Subgroup.zpowers σ) = ⊥)
     (hn : n ≠ 0) : IsGalois F (fixedField (Subgroup.zpowers (σ ^ n))) :=
-  isGalois_fixedField_zpowers_pow_of_isOfFinOrder hσ (isOfFinOrder_restrictFixedFieldPow σ hn)
+  isGalois_of_fixedField_zpowers_eq_bot (isOfFinOrder_restrictFixedFieldPow σ hn)
+    (fixedField_zpowers_restrictFixedFieldPow hσ)
 
 /-- If `σ` fixes exactly `F`, the degree of the field fixed by `σ ^ n` over `F` is the order of
 the restriction of `σ`; it is `n` if some element has minimal period `n` under `σ`
@@ -309,15 +284,7 @@ the restriction of `σ`; it is `n` if some element has minimal period `n` under 
 order. -/
 theorem finrank_fixedField_zpowers_pow (hσ : fixedField (Subgroup.zpowers σ) = ⊥) :
     finrank F (fixedField (Subgroup.zpowers (σ ^ n))) = orderOf (σ.restrictFixedFieldPow n) := by
-  by_cases hτ : IsOfFinOrder (σ.restrictFixedFieldPow n)
-  · have := finiteDimensional_fixedField_zpowers_pow_of_isOfFinOrder hσ hτ
-    have := isGalois_fixedField_zpowers_pow_of_isOfFinOrder hσ hτ
-    rw [← IsGalois.card_aut_eq_finrank, ← Nat.card_zpowers,
-      zpowers_restrictFixedFieldPow_eq_top_of_isOfFinOrder hσ hτ, Subgroup.card_top]
-  · -- A finite extension has finitely many automorphisms, so the restriction has finite order.
-    rw [orderOf_eq_zero_iff.2 hτ]
-    by_contra h
-    have := Module.finite_of_finrank_pos (Nat.pos_of_ne_zero h)
-    exact hτ (isOfFinOrder_of_finite _)
+  have h := finrank_fixedField_zpowers_eq_orderOf (σ.restrictFixedFieldPow n)
+  rwa [fixedField_zpowers_restrictFixedFieldPow hσ, finrank_bot'] at h
 
 end AlgEquiv

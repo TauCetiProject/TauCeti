@@ -140,6 +140,13 @@ the closure of `H`.
   of intermediate fields is constant along orbits and along equivariant injections
 * `TauCeti.zpowers_eq_top_of_range_eq_fixedPoints`: an automorphism with fixed field `K` generates
   `M ≃ₐ[K] M`
+* `IntermediateField.zpowers_eq_top_of_fixedField_zpowers_eq_bot`, with
+  `IntermediateField.finiteDimensional_of_fixedField_zpowers_eq_bot` and
+  `IntermediateField.isGalois_of_fixedField_zpowers_eq_bot`: an automorphism of finite order with
+  fixed field `K` generates `M ≃ₐ[K] M`, with no finiteness assumed on `M / K`, which is then
+  finite Galois
+* `IntermediateField.apply_mem_fixedField_of_forall_commute`: an automorphism commuting with a
+  subgroup preserves its fixed field
 * `IntermediateField.restrictScalars_fixedField`: the fixed field of a subgroup of `Gal(M/L)`,
   viewed over a smaller base `K`, is the fixed field of its image under restriction of scalars
 
@@ -674,6 +681,14 @@ namespace IntermediateField
 
 variable {K M : Type*} [Field K] [Field M] [Algebra K M]
 
+/-- An automorphism commuting with every element of a subgroup `H` maps the fixed field of `H` to
+itself. -/
+theorem apply_mem_fixedField_of_forall_commute {H : Subgroup (M ≃ₐ[K] M)} {σ : M ≃ₐ[K] M}
+    (hσ : ∀ τ ∈ H, Commute σ τ) {x : M} (hx : x ∈ fixedField H) : σ x ∈ fixedField H := by
+  rw [mem_fixedField_iff] at hx ⊢
+  intro τ hτ
+  rw [← AlgEquiv.mul_apply, ← (hσ τ hτ).eq, AlgEquiv.mul_apply, hx τ hτ]
+
 /-- **The fixed field commutes with restriction of scalars.** For a tower of fields `M / L / K`
 and a subgroup `H` of `Gal(M/L)`, the fixed field of `H` over `L`, viewed over `K`, is the fixed
 field of the image of `H` under `AlgEquiv.restrictScalarsHom K`. -/
@@ -706,6 +721,26 @@ theorem one_lt_finrank_fixedField_zpowers {σ : M ≃ₐ[K] M} (hσ : IsOfFinOrd
 theorem finrank_fixedField_zpowers_mul_orderOf (σ : M ≃ₐ[K] M) :
     Module.finrank K (fixedField (Subgroup.zpowers σ)) * orderOf σ = Module.finrank K M := by
   rw [← finrank_fixedField_zpowers_eq_orderOf σ, Module.finrank_mul_finrank]
+
+/-- An automorphism `σ` of finite order whose fixed field is `K` generates `M ≃ₐ[K] M`. -/
+theorem zpowers_eq_top_of_fixedField_zpowers_eq_bot {σ : M ≃ₐ[K] M} (hσ : IsOfFinOrder σ)
+    (h : fixedField (Subgroup.zpowers σ) = ⊥) : Subgroup.zpowers σ = ⊤ := by
+  have := hσ.finite_zpowers
+  rw [← fixingSubgroup_fixedField_of_finite (Subgroup.zpowers σ), h, fixingSubgroup_bot]
+
+/-- If an automorphism `σ` of finite order has fixed field `K`, then `M` is finite over `K`. -/
+theorem finiteDimensional_of_fixedField_zpowers_eq_bot {σ : M ≃ₐ[K] M} (hσ : IsOfFinOrder σ)
+    (h : fixedField (Subgroup.zpowers σ) = ⊥) : FiniteDimensional K M := by
+  have hpos := hσ.orderOf_pos
+  rw [← finrank_fixedField_zpowers_eq_orderOf, h, finrank_bot'] at hpos
+  exact Module.finite_of_finrank_pos hpos
+
+/-- If an automorphism `σ` of finite order has fixed field `K`, then `M` is Galois over `K`. -/
+theorem isGalois_of_fixedField_zpowers_eq_bot {σ : M ≃ₐ[K] M} (hσ : IsOfFinOrder σ)
+    (h : fixedField (Subgroup.zpowers σ) = ⊥) : IsGalois K M := by
+  have := finiteDimensional_of_fixedField_zpowers_eq_bot hσ h
+  apply IsGalois.of_fixedField_eq_bot
+  rw [← zpowers_eq_top_of_fixedField_zpowers_eq_bot hσ h, h]
 
 /-- Translating a point along an action of `M ≃ₐ[K] M` maps the fixed field of its stabilizer by
 the translating automorphism. -/
