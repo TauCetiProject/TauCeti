@@ -84,7 +84,7 @@ theorem existsUnique_tateTwist_and_reduction (h2 : (2 : K) ≠ 0) (E : Weierstra
   refine ⟨?_, fun q hq hqj ↦ ⟨existsUnique_isQuadraticTwistBy_tateCurveAt h2 E q hq hqj,
     fun η hη ↦ ⟨hη.hasMultiplicativeReduction_minimal_iff,
       hη.hasSplitMultiplicativeReduction_minimal_iff 𝒪[K],
-      hη.hasMultiplicativeReduction_and_not_hasSplitMultiplicativeReduction_iff,
+      hη.hasNonsplitMultiplicativeReduction_minimal_iff,
       hη.hasAdditiveReduction_minimal_iff⟩⟩⟩
   -- the Tate parameter, unique as an element of the open unit ball
   obtain ⟨⟨q, hq⟩, hqj, huniq⟩ := existsUnique_tateCurveAt_j E.j hj

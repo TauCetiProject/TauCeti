@@ -33,16 +33,16 @@ valuation `< 1` and `t`-adic norm `1`.
 
 ## Main results
 
-* `IsValuativeTopology.valuation_lt_one_iff_norm_lt_one`: the open unit balls agree.
-* `IsValuativeTopology.valuation_le_one_iff_norm_le_one`: the closed unit balls agree.
-* `IsValuativeTopology.valued_integer_eq_integer`: the valuation ring of the norm is `𝒪[K]`.
+* `TauCeti.valuation_lt_one_iff_norm_lt_one`: the open unit balls agree.
+* `TauCeti.valuation_le_one_iff_norm_le_one`: the closed unit balls agree.
+* `TauCeti.valued_integer_eq_integer`: the valuation ring of the norm is `𝒪[K]`.
 -/
 
 public section
 
 open ValuativeRel
 
-namespace IsValuativeTopology
+namespace TauCeti
 
 /-- **The open unit balls of the norm and of the valuation agree** when the norm topology is the
 valuative topology and the value group is archimedean: both are the topologically nilpotent
@@ -50,7 +50,7 @@ elements. -/
 theorem valuation_lt_one_iff_norm_lt_one {R : Type*} [NormedCommRing R] [NormMulClass R]
     [ValuativeRel R] [IsValuativeTopology R] [MulArchimedean (ValueGroupWithZero R)] {x : R} :
     valuation R x < 1 ↔ ‖x‖ < 1 :=
-  TauCeti.isTopologicallyNilpotent_iff_valuation_lt_one.symm.trans
+  isTopologicallyNilpotent_iff_valuation_lt_one.symm.trans
     tendsto_pow_atTop_nhds_zero_iff_norm_lt_one
 
 variable {K : Type*} [NormedField K] [ValuativeRel K] [IsValuativeTopology K]
@@ -64,7 +64,7 @@ theorem valuation_le_one_iff_norm_le_one {x : K} : valuation K x ≤ 1 ↔ ‖x�
   rw [← not_lt, ← not_lt, ← inv_lt_one₀ ((valuation K).pos_iff.mpr hx), ← map_inv₀,
     valuation_lt_one_iff_norm_lt_one, norm_inv, inv_lt_one₀ (norm_pos_iff.mpr hx)]
 
-open scoped NormedField in
+open scoped _root_.NormedField in
 /-- **The valuation ring of the norm is `𝒪[K]`** when the norm is ultrametric, the norm topology
 is the valuative topology and the value group is archimedean. Here `Valued.integer K` is the
 closed unit ball of the norm, for the valuation `NormedField.toValued`. -/
@@ -74,4 +74,4 @@ theorem valued_integer_eq_integer [IsUltrametricDist K] :
   simp [Valued.integer, Valuation.mem_integer_iff, valuation_le_one_iff_norm_le_one,
     ← NNReal.coe_le_coe]
 
-end IsValuativeTopology
+end TauCeti

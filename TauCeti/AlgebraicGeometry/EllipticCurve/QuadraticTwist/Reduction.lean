@@ -62,7 +62,7 @@ integral has good reduction, since twisting preserves `j` and good reduction mak
   multiplicative reduction exactly for the trivial character.
 * `WeierstrassCurve.IsQuadraticTwistBy.hasMultiplicativeReduction_minimal_iff`: multiplicative
   reduction exactly for a character trivial on inertia.
-* `IsQuadraticTwistBy.hasMultiplicativeReduction_and_not_hasSplitMultiplicativeReduction_iff`:
+* `WeierstrassCurve.IsQuadraticTwistBy.hasNonsplitMultiplicativeReduction_minimal_iff`:
   nonsplit multiplicative reduction exactly for a nontrivial unramified character.
 * `WeierstrassCurve.IsQuadraticTwistBy.hasAdditiveReduction_minimal_iff`: additive reduction
   exactly for a ramified character.
@@ -236,7 +236,7 @@ theorem IsQuadraticTwistBy.hasMultiplicativeReduction_minimal_iff
 have split multiplicative reduction and let `E` be the quadratic twist of `W` by `η`. Then a minimal
 equation of `E` has nonsplit multiplicative reduction exactly when `η` is unramified and
 nontrivial. -/
-theorem IsQuadraticTwistBy.hasMultiplicativeReduction_and_not_hasSplitMultiplicativeReduction_iff
+theorem IsQuadraticTwistBy.hasNonsplitMultiplicativeReduction_minimal_iff
     [W.HasSplitMultiplicativeReduction 𝒪[K]] (h : W.IsQuadraticTwistBy E η) :
     (E.minimal 𝒪[K]).HasMultiplicativeReduction 𝒪[K] ∧
         ¬ (E.minimal 𝒪[K]).HasSplitMultiplicativeReduction 𝒪[K] ↔

@@ -205,14 +205,14 @@ open scoped _root_.NormedField in
 /-- **The Tate curve has split multiplicative reduction over the valuation ring of a valuative
 relation** defining the norm topology with archimedean value group, such as the valuation ring of
 a nonarchimedean local field. That ring is the valuation ring of the norm
-(`IsValuativeTopology.valued_integer_eq_integer`), over which this is
+(`TauCeti.valued_integer_eq_integer`), over which this is
 `TauCeti.hasSplitMultiplicativeReduction_tateCurveAt`. -/
 instance hasSplitMultiplicativeReduction_tateCurveAt_valuation_integer (q : Kˣ)
     (hq : ‖(q : K)‖ < 1) :
     HasSplitMultiplicativeReduction (valuation K).integer (tateCurveAt q hq) := by
   -- the norm is nontrivial, since `0 < ‖q‖ < 1`
   let : NontriviallyNormedField K := .ofNormNeOne ⟨q, q.ne_zero, hq.ne⟩
-  have hint := IsValuativeTopology.valued_integer_eq_integer (K := K)
+  have hint := valued_integer_eq_integer (K := K)
   have : IsDiscreteValuationRing (Valued.integer K) := hint ▸ inferInstance
   -- both valuation rings carry the inclusion into `K` as algebra structure, and the remaining
   -- instance arguments of the reduction predicate are propositions
