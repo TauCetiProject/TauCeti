@@ -26,6 +26,9 @@ from one.
 
 * `CategoryTheory.StructuredArrow.isPullback_proj_pre`: the pullback square in `Cat` for the
   structured arrows of a composite functor.
+* `CategoryTheory.CostructuredArrow.map_comp_proj` and
+  `CategoryTheory.CostructuredArrow.map_comp_toOver`: the compatibility of these composites with
+  `CostructuredArrow.map`.
 * `CategoryTheory.CostructuredArrow.functor_ext`: a functor to a costructured arrow category is
   determined by its composite with the projection and by the structure maps of its values.
 * `CategoryTheory.CostructuredArrow.functor_ext_of_comp_toOver` and
@@ -107,6 +110,14 @@ end CategoryTheory.StructuredArrow
 namespace CategoryTheory.CostructuredArrow
 
 variable {J C D : Type*} [Category* J] [Category* C] [Category* D] {p : C ⥤ D} {d : D}
+
+/-- Composing the structure maps with a morphism of `D` does not change the objects of `C`. -/
+lemma map_comp_proj {d' : D} (f : d ⟶ d') : map f ⋙ proj p d' = proj p d := (rfl)
+
+/-- The functors to the categories `Over d` are natural in `d`: composing the structure maps with a
+morphism of `D` corresponds to `Over.map`. -/
+lemma map_comp_toOver {d' : D} (f : d ⟶ d') : map f ⋙ toOver p d' = toOver p d ⋙ Over.map f :=
+  (rfl)
 
 /-- A functor to a costructured arrow category is determined by its composite with the projection
 and by the structure maps of its values. -/
