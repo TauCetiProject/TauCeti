@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Corestriction.Basic
-public import TauCeti.RepresentationTheory.Homological.ContCohomology.Coinduced.Quotient.Trace
+public import TauCeti.RepresentationTheory.Homological.ContCohomology.Coinduced.Quotient.RelativeTrace
 public import TauCeti.Topology.Algebra.GroupAction.InternalHom.Basic
 
 /-!
@@ -35,7 +35,7 @@ from `Res_{E/F} μ_n / μ_n` to a finite multiplicative group.
 
 * `TauCeti.ContCohomology.CoindQuotient.invariantHomEquiv_apply` and
   `TauCeti.ContCohomology.CoindQuotient.invariantHomEquiv_symm_apply_mk`: its values.
-* `TauCeti.ContCohomology.CoindQuotient.invariantHomEquiv_precomp_trace`: composition with the
+* `TauCeti.ContCohomology.CoindQuotient.invariantHomEquiv_precomp_relativeTrace`: composition with the
   trace between two cokernels corresponds to composition with the map of coefficients.
 
 ## References
@@ -152,18 +152,18 @@ end Equiv
 
 /-- **Naturality of `invariantHomEquiv`**: composition with the trace
 `Coind_V^G M ⧸ M → Coind_U^G N ⧸ N` attached to `φ : M → N` corresponds to composition with `φ`. -/
-theorem invariantHomEquiv_precomp_trace [IsTopologicalGroup G] [CompactSpace G]
+theorem invariantHomEquiv_precomp_relativeTrace [IsTopologicalGroup G] [CompactSpace G]
     {N : Type*} [AddCommGroup N] [TopologicalSpace N] [DiscreteTopology N] [DistribMulAction G N]
     [ContinuousSMul G N] {P : Type*} [AddCommGroup P] [DistribMulAction G P] {U V : Subgroup G}
     [U.FiniteIndex] [V.FiniteIndex] (hV : IsOpen (V : Set G)) (hVU : V ≤ U) (φ : M →+[G] N)
     (ψ : H0 G (InternalHom G (CoindQuotient G U N) P)) :
     (invariantHomEquiv M P hV
-        (explicitCoeff0 G _ (InternalHom.precomp G (trace hVU φ)) ψ)).val.val.toAddMonoidHom =
+        (explicitCoeff0 G _ (InternalHom.precomp G (relativeTrace hVU φ)) ψ)).val.val.toAddMonoidHom =
       (invariantHomEquiv N P (Subgroup.isOpen_mono hVU hV) ψ).val.val.toAddMonoidHom.comp
         (φ : M →+ N) :=
   AddMonoidHom.ext fun m => by
     rw [invariantHomEquiv_apply, coe_explicitCoeff0, AddMonoidHom.comp_apply,
       invariantHomEquiv_apply, InternalHom.toAddMonoidHom_precomp]
-    exact congrArg ψ.val.toAddMonoidHom (trace_mk_single hVU φ hV 1 m)
+    exact congrArg ψ.val.toAddMonoidHom (relativeTrace_mk_single hVU φ hV 1 m)
 
 end TauCeti.ContCohomology.CoindQuotient

@@ -17,6 +17,7 @@ public import TauCeti.RepresentationTheory.Homological.ContCohomology.DeltaNatur
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.LongExact
 public import TauCeti.RingTheory.Norm.Units
 public import TauCeti.Topology.Algebra.ConstMulAction
+import TauCeti.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import TauCeti.RingTheory.RootsOfUnity.Basic
 
 /-!
@@ -496,36 +497,8 @@ theorem kummerCoeffPow_kummerCoeffPow {l m : ℕ} (hlm : l ∣ m) (hmn : m ∣ n
 is invertible in `K`. -/
 theorem kummerCoeffPow_surjective [NeZero n] {m : ℕ} (h : m ∣ n) :
     Function.Surjective (kummerCoeffPow K h) := fun x => by
-  have hk : n / m ≠ 0 := (Nat.div_pos (Nat.le_of_dvd (NeZero.pos n) h)
-    (Nat.pos_of_dvd_of_pos h (NeZero.pos n))).ne'
-  have : NeZero m := ⟨fun hm => NeZero.ne n (Nat.eq_zero_of_zero_dvd (hm ▸ h))⟩
-  -- It is enough to find an `n / m`-th root of `x` in the separable closure.
-  suffices ∃ y : (SeparableClosure K)ˣ, y ^ (n / m) = (x.toMul : (SeparableClosure K)ˣ) by
-    obtain ⟨y, hy⟩ := this
-    refine ⟨Additive.ofMul ⟨y, ?_⟩,
-      Additive.toMul.injective <| Subtype.ext <| (coe_toMul_kummerCoeffPow h _).trans hy⟩
-    rw [mem_rootsOfUnity, ← Nat.div_mul_cancel h, pow_mul, hy]
-    exact (mem_rootsOfUnity _ _).1 x.toMul.property
-  obtain ⟨p, hp⟩ := CharP.exists K
-  rcases hp.char_is_prime_or_zero K p with hp' | rfl
-  -- In characteristic `p` split off the power of `p`, which acts bijectively on the finite `μₘ`.
-  · obtain ⟨a, k, hk', hak⟩ := Nat.exists_eq_pow_mul_and_not_dvd hk p hp'.ne_one
-    have : Fact p.Prime := ⟨hp'⟩
-    have : CharP (SeparableClosure K) p := charP_of_injective_algebraMap' K p
-    have hinj : Function.Injective fun z : rootsOfUnity m (SeparableClosure K) => z ^ p ^ a :=
-      fun z w hzw => Subtype.ext <| Units.ext <| iterateFrobenius_inj (SeparableClosure K) p a <| by
-        simpa [iterateFrobenius_def] using congrArg
-          (fun u : rootsOfUnity m (SeparableClosure K) => (u : (SeparableClosure K)ˣ).val) hzw
-    obtain ⟨w, hw⟩ := Finite.surjective_of_injective hinj x.toMul
-    obtain ⟨y, hy⟩ := unitsCoeffPow_surjective K k
-      (isUnit_iff_ne_zero.2 (mt (CharP.cast_eq_zero_iff K p k).1 hk')) (Additive.ofMul w.val)
-    refine ⟨y.toMul, ?_⟩
-    rw [hak, mul_comm, pow_mul, show y.toMul ^ k = w.val by simpa using congrArg Additive.toMul hy]
-    exact congrArg Subtype.val hw
-  · have : CharZero K := CharP.charP_to_charZero K
-    obtain ⟨y, hy⟩ := unitsCoeffPow_surjective K (n / m)
-      (isUnit_iff_ne_zero.2 (Nat.cast_ne_zero.2 hk)) (Additive.ofMul x.toMul.val)
-    exact ⟨y.toMul, by simpa using congrArg Additive.toMul hy⟩
+  obtain ⟨y, hy⟩ := rootsOfUnityPowOfDvd_surjective (SeparableClosure K) h x.toMul
+  exact ⟨Additive.ofMul y, congrArg Additive.ofMul hy⟩
 
 /-- **The power map `μₙ → μₘ` changes the level of Kummer classes**: for `m ∣ n`, it sends the
 Kummer class of `a` in `H¹(G_K, μₙ)` to the Kummer class of `a` in `H¹(G_K, μₘ)`. -/

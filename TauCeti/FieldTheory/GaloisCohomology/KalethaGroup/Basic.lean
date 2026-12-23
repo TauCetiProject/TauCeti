@@ -7,7 +7,7 @@ module
 
 public import TauCeti.FieldTheory.Galois.FixedField
 public import TauCeti.FieldTheory.GaloisCohomology.Kummer.Basic
-public import TauCeti.RepresentationTheory.Homological.ContCohomology.Coinduced.Quotient.Trace
+public import TauCeti.RepresentationTheory.Homological.ContCohomology.Coinduced.Quotient.RelativeTrace
 public import TauCeti.Topology.Algebra.GroupAction.QuotientAddGroup
 import TauCeti.Topology.Compactness.InverseSystem
 
@@ -32,7 +32,7 @@ and étale. As a `Γ`-module `(Res_{E/F} μ_n)(Fˢ)` is the module of functions 
 that is `Coind_{Γ_E}^Γ μ_n`, a function `h` on `Γ ⧸ Γ_E` corresponding to `g ↦ g • h(g⁻¹)`. The
 constant functions are the image of the unit `μ_n → Coind_{Γ_E}^Γ μ_n`. So `u_{E/F,n}` is
 `TauCeti.ContCohomology.CoindQuotient` and the transition maps are
-`TauCeti.ContCohomology.CoindQuotient.trace`. All groups are written additively.
+`TauCeti.ContCohomology.CoindQuotient.relativeTrace`. All groups are written additively.
 
 Kaletha takes `F` of characteristic zero, where every `n ≥ 1` is allowed. In general the levels
 range over the `n` invertible in `F`, so that `μ_n` is étale and determined by its points in `Fˢ`.
@@ -166,11 +166,11 @@ end Level
 /-- **The transition map `u_{E'/F,n'} → u_{E/F,n}`** of Kaletha, (3.2), for `E ⊆ E'` and `n ∣ n'`:
 the norm of `E' / E` followed by the `n' / n`-th power. -/
 def transition {i j : Index F} (h : i ≤ j) : Level j →+[AbsoluteGaloisGroup F] Level i :=
-  CoindQuotient.trace (Index.subgroup_le h) (kummerCoeffPow F h.2)
+  CoindQuotient.relativeTrace (Index.subgroup_le h) (kummerCoeffPow F h.2)
 
 /-- The transition map is by definition the trace between cokernels of units. -/
-theorem transition_eq_trace {i j : Index F} (h : i ≤ j) :
-    transition h = CoindQuotient.trace (Index.subgroup_le h) (kummerCoeffPow F h.2) := (rfl)
+theorem transition_eq_relativeTrace {i j : Index F} (h : i ≤ j) :
+    transition h = CoindQuotient.relativeTrace (Index.subgroup_le h) (kummerCoeffPow F h.2) := (rfl)
 
 /-- The transition map sends the class of the coinduced function supported on `Γ_{E'} * g` with
 value `ζ` at `g` to the class of the one supported on `Γ_E * g` with value `ζ ^ (n' / n)`. -/
@@ -178,12 +178,12 @@ value `ζ` at `g` to the class of the one supported on `Γ_E * g` with value `ζ
 theorem transition_single {i j : Index F} (h : i ≤ j) (g : AbsoluteGaloisGroup F)
     (ζ : KummerCoeff F j.exponent) :
     transition h (Level.single j g ζ) = Level.single i g (kummerCoeffPow F h.2 ζ) :=
-  CoindQuotient.trace_mk_single _ _ j.isOpen_subgroup g ζ
+  CoindQuotient.relativeTrace_mk_single _ _ j.isOpen_subgroup g ζ
 
 /-- The transition maps are surjective. -/
 theorem transition_surjective {i j : Index F} (h : i ≤ j) :
     Function.Surjective (transition h) :=
-  CoindQuotient.trace_surjective j.isOpen_subgroup _
+  CoindQuotient.relativeTrace_surjective j.isOpen_subgroup _
     (kummerCoeffPow_surjective h.2)
 
 /-- The transition map from a level to itself is the identity. -/
@@ -191,8 +191,8 @@ theorem transition_surjective {i j : Index F} (h : i ≤ j) :
 theorem transition_self (i : Index F) (x : Level i) : transition (le_refl i) x = x := by
   have h : kummerCoeffPow F (dvd_refl i.exponent) = DistribMulActionHom.id _ :=
     DistribMulActionHom.ext kummerCoeffPow_self
-  exact (congrArg (fun φ => CoindQuotient.trace le_rfl φ x) h).trans
-    (CoindQuotient.trace_id x)
+  exact (congrArg (fun φ => CoindQuotient.relativeTrace le_rfl φ x) h).trans
+    (CoindQuotient.relativeTrace_id x)
 
 /-- The transition maps compose. -/
 @[simp]
@@ -201,8 +201,8 @@ theorem transition_transition {i j k : Index F} (hij : i ≤ j) (hjk : j ≤ k) 
   have h : (kummerCoeffPow F hij.2).comp (kummerCoeffPow F hjk.2) =
       kummerCoeffPow F (hij.trans hjk).2 :=
     DistribMulActionHom.ext (kummerCoeffPow_kummerCoeffPow hij.2 hjk.2)
-  exact (CoindQuotient.trace_trace _ _ _ _ x).trans
-    (congrArg (fun φ => CoindQuotient.trace (Index.subgroup_le (hij.trans hjk)) φ x) h)
+  exact (CoindQuotient.relativeTrace_relativeTrace _ _ _ _ x).trans
+    (congrArg (fun φ => CoindQuotient.relativeTrace (Index.subgroup_le (hij.trans hjk)) φ x) h)
 
 /-- The levels and the transition maps are an inverse system. -/
 instance : InverseSystem (F := Level (F := F)) (fun _ _ h => transition h) where

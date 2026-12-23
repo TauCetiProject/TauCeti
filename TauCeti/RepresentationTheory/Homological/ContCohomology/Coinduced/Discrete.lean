@@ -363,22 +363,6 @@ theorem mapHom_eq_map [SeparatelyContinuousMul G] (φ : A →+ B)
     mapHom φ hφ a = map φ.toIntLinearMap hφ a := (rfl)
 
 @[simp]
-theorem mapHom_id [SeparatelyContinuousMul G] :
-    mapHom (G := G) (U := U) (AddMonoidHom.id A) (fun _ _ => rfl) = DistribMulActionHom.id G :=
-  DistribMulActionHom.ext fun a => ext fun g => mapHom_apply _ _ a g
-
-/-- Composing the maps of coinduced functions induced by two equivariant homomorphisms gives the
-map induced by their composite. -/
-@[simp]
-theorem mapHom_comp_mapHom [SeparatelyContinuousMul G] (φ : A →+ B)
-    (hφ : ∀ (u : U) (a : A), φ (u • a) = u • φ a) (ψ : B →+ C)
-    (hψ : ∀ (u : U) (b : B), ψ (u • b) = u • ψ b) :
-    (mapHom (G := G) ψ hψ).comp (mapHom φ hφ) =
-      mapHom (ψ.comp φ) fun u a => by simp only [AddMonoidHom.comp_apply, hφ, hψ] := by
-  ext a g
-  simp only [DistribMulActionHom.comp_apply, mapHom_apply, AddMonoidHom.comp_apply]
-
-@[simp]
 theorem map_id :
     map (G := G) (U := U) (LinearMap.id (R := R) (M := A)) (fun _ _ => rfl) =
       LinearMap.id := by
