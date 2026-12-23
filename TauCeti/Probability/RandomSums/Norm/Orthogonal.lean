@@ -27,7 +27,10 @@ same identity holds for repeated vectors in every normed space
 norm at moment two is the Euclidean norm `√(∑ᵢ ‖xᵢ‖²)` itself
 (`MeasureTheory.Measure.lawNorm_two_eq_ofReal_sqrt`). Since the Euclidean norm does not see the
 phases of the coefficients, a centred law with finite second moment and its conjugate pushforward
-give the same random norm at moment two (`MeasureTheory.Measure.lawNorm_map_star_two`).
+give the same random norm at moment two (`MeasureTheory.Measure.lawNorm_map_star_two`); the
+conjugate pushforward keeps the finite moments of the law
+(`MeasureTheory.Measure.memLp_id_map_star`) and conjugates its mean
+(`MeasureTheory.Measure.integral_map_star`).
 
 The coefficient field is `ℝ` or `ℂ`, the law is any centered probability measure with finite
 second moment, and no completeness of the target is required.
@@ -91,19 +94,27 @@ theorem lawNorm_two_eq (hν : MemLp id 2 ν) (h0 : ∫ z, z ∂ν = 0) (x : ι �
     Real.sqrt_mul (integral_nonneg fun _ ↦ sq_nonneg _), ENNReal.ofReal_mul (Real.sqrt_nonneg _)]
   simp only [id_eq]
 
+omit [IsProbabilityMeasure ν] in
+/-- A finite scalar moment of a coefficient law is also a finite moment of its conjugate
+pushforward. -/
+theorem memLp_id_map_star {r : ℝ≥0∞} (h : MemLp id r ν) : MemLp id r (ν.map star) :=
+  (memLp_map_measure_iff aestronglyMeasurable_id continuous_star.measurable.aemeasurable).2 h.star
+
+omit [IsProbabilityMeasure ν] in
+/-- The mean of the conjugate pushforward of a coefficient law is the conjugate of its mean. -/
+theorem integral_map_star : ∫ z, z ∂(ν.map star) = conj (∫ z, z ∂ν) := by
+  rw [← Function.id_def, integral_map continuous_star.measurable.aemeasurable
+    aestronglyMeasurable_id]
+  simp only [id_eq, RCLike.star_def]
+  exact integral_conj
+
 /-- At moment two, a random sum in an inner product space has the same random norm for a
 centred coefficient law with finite second moment and for its conjugate pushforward. -/
 theorem lawNorm_map_star_two (h2 : MemLp id 2 ν) (hmean : ∫ z, z ∂ν = 0) (x : ι → H) :
     lawNorm (ν.map star) 2 x = lawNorm ν 2 x := by
   have hstar : Measurable (star : 𝕜 → 𝕜) := continuous_star.measurable
-  have h2' : MemLp id 2 (ν.map star) :=
-    (memLp_map_measure_iff aestronglyMeasurable_id hstar.aemeasurable).2 h2.star
-  have hmean' : ∫ z, z ∂(ν.map star) = 0 := by
-    rw [← Function.id_def, integral_map hstar.aemeasurable aestronglyMeasurable_id]
-    simp only [id_eq, RCLike.star_def]
-    rw [integral_conj (f := fun z : 𝕜 ↦ z), hmean, map_zero]
-  rw [lawNorm_two_eq h2' hmean', lawNorm_two_eq h2 hmean,
-    eLpNorm_map_measure aestronglyMeasurable_id hstar.aemeasurable]
+  rw [lawNorm_two_eq (memLp_id_map_star h2) (by rw [integral_map_star, hmean, map_zero]),
+    lawNorm_two_eq h2 hmean, eLpNorm_map_measure aestronglyMeasurable_id hstar.aemeasurable]
   exact congrArg (· * _) (eLpNorm_star (f := id))
 
 /-- A repeated vector in any normed space has random norm at moment two equal to the `L²` norm
