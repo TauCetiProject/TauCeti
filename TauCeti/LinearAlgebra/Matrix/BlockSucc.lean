@@ -45,11 +45,47 @@ the last basis vector.
 * `Matrix.blockSucc_mul_diagonal_snoc`: `blockSucc M` commutes with `diagonal (Fin.snoc 1 s)`.
 * `Matrix.trace_blockSucc` and `Matrix.det_blockSucc`: the trace grows by one and the determinant
   is unchanged.
+* `Matrix.submatrix_fromBlocks_finSumUnitEquiv_symm`: `blockSucc M` is the block matrix
+  `fromBlocks M 0 0 1` on `Fin n ⊕ Unit` reindexed along `TauCeti.finSumUnitEquiv n`, the bijection
+  `Fin n ⊕ Unit ≃ Fin (n + 1)` keeping the first `n` indices and sending the extra one to the last.
 -/
 
 public section
 
 universe u
+
+namespace TauCeti
+
+/-- The bijection `Fin n ⊕ Unit ≃ Fin (n + 1)` keeping the first `n` indices and sending the extra
+index to the last one. -/
+def finSumUnitEquiv (n : ℕ) : Fin n ⊕ Unit ≃ Fin (n + 1) where
+  toFun := Sum.elim Fin.castSucc fun _ ↦ Fin.last n
+  invFun := Fin.lastCases (Sum.inr ()) Sum.inl
+  left_inv := by rintro (i | ⟨⟩) <;> simp
+  right_inv i := by induction i using Fin.lastCases <;> simp
+
+/-- `finSumUnitEquiv n` keeps the first `n` indices. -/
+@[simp]
+theorem finSumUnitEquiv_inl (n : ℕ) (i : Fin n) : finSumUnitEquiv n (.inl i) = i.castSucc :=
+  (rfl)
+
+/-- `finSumUnitEquiv n` sends the extra index to the last one. -/
+@[simp]
+theorem finSumUnitEquiv_inr (n : ℕ) (u : Unit) : finSumUnitEquiv n (.inr u) = Fin.last n :=
+  (rfl)
+
+/-- `finSumUnitEquiv n` reads the first `n` indices back. -/
+@[simp]
+theorem finSumUnitEquiv_symm_castSucc (n : ℕ) (i : Fin n) :
+    (finSumUnitEquiv n).symm i.castSucc = .inl i :=
+  (finSumUnitEquiv n).symm_apply_eq.2 rfl
+
+/-- `finSumUnitEquiv n` reads the last index back as the extra one. -/
+@[simp]
+theorem finSumUnitEquiv_symm_last (n : ℕ) : (finSumUnitEquiv n).symm (Fin.last n) = .inr () :=
+  (finSumUnitEquiv n).symm_apply_eq.2 rfl
+
+end TauCeti
 
 namespace Matrix
 
@@ -259,6 +295,16 @@ the identity matrix. -/
 theorem trace_blockSucc (M : Matrix (Fin n) (Fin n) k) :
     (blockSucc M).trace = M.trace + 1 := by
   simp [Matrix.trace, Matrix.diag, Fin.sum_univ_castSucc]
+
+/-- `blockSucc M` is the block matrix `diag(M, 1)` on `Fin n ⊕ Unit` reindexed along
+`TauCeti.finSumUnitEquiv n`. -/
+theorem submatrix_fromBlocks_finSumUnitEquiv_symm (M : Matrix (Fin n) (Fin n) k) :
+    (fromBlocks M 0 0 (1 : Matrix Unit Unit k)).submatrix (TauCeti.finSumUnitEquiv n).symm
+      (TauCeti.finSumUnitEquiv n).symm = blockSucc M := by
+  ext i j
+  induction i using Fin.lastCases <;> induction j using Fin.lastCases <;>
+    simp [blockSucc_castSucc_castSucc, blockSucc_castSucc_last, blockSucc_last_castSucc,
+      blockSucc_last_last]
 
 end Semiring
 
