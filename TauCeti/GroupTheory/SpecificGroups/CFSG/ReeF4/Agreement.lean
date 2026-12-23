@@ -23,7 +23,7 @@ weight torus `T` and its Steinberg endomorphism `F_d`, and for `τ` the exceptio
 `TauCeti.DynkinType.f4ChevalleySpecialIsogeny` of `E(K)`,
 
 ```text
-ι (x_{±αᵢ}(u)) = x_{±i}(u),        ι (T(s)) = T(s),        F_d (ι g) = ι (τ^[2m+1] g).
+ι (x_{±αᵢ}(u)) = x_{±i}(u),        ι (T(s)) = T(s),        ι (τ^[2m+1] g) = F_d (ι g).
 ```
 
 The node and coordinate indices of the index are carried to those of `F₄` by the rank
@@ -39,8 +39,8 @@ Nothing here asserts that `ι` is surjective, nor that `E(K)` is the whole group
   `TauCeti.ReeF4LieIndex.f4ShortRootComparison_eq_negativeSimpleRootSubgroup` and
   `TauCeti.ReeF4LieIndex.f4ShortRootComparison_eq_weightTorus`: the comparison matches the signed
   simple root subgroups and the torus of a Ree index of type `F₄`.
-* `TauCeti.ReeF4LieIndex.steinberg_f4ShortRootComparison`: the comparison carries the odd iterate
-  `τ^[2m+1]` to the Steinberg endomorphism of the index.
+* `TauCeti.ReeF4LieIndex.f4ShortRootComparison_iterate_eq_steinberg`: the comparison carries the
+  odd iterate `τ^[2m+1]` to the Steinberg endomorphism of the index.
 
 ## References
 
@@ -91,28 +91,28 @@ whose fundamental-weight coordinates are those of `s`, read through the rank ide
 goes to the index's weight torus point at `s`. -/
 theorem f4ShortRootComparison_eq_weightTorus (s : Fin d.val.rank → d.val.Closureˣ) :
     f4ShortRootComparison valid_F4 d.val.Closure
-        ⟨(F4.scChevalleyDatum valid_F4).torusPoints d.val.Closure
-            (fun j => s (finCongr d.rank_eq_four.symm j)),
-          scChevalleyDatum_torusPoints_mem_elementarySubgroup F4 valid_F4 _ _⟩ =
+        (F4.scElementaryTorusPoints valid_F4 d.val.Closure
+          (fun j => s (finCongr d.rank_eq_four.symm j))) =
       d.weightTorus s := by
   rw [weightTorus_apply]
-  exact f4ShortRootComparison_torusPoints _
+  exact f4ShortRootComparison_scElementaryTorusPoints _
 
 /-- **The comparison intertwines the Steinberg endomorphisms of a Ree index of type `F₄`**: the
-Steinberg endomorphism of the index, applied to the image of `g`, is the image of `τ^[2m+1] g`,
-the `(2m+1)`-st iterate of the exceptional isogeny `τ` of `E(K)` at `g`, for `2m+1` the odd field
+image of `τ^[2m+1] g`, the `(2m+1)`-st iterate of the exceptional isogeny `τ` of `E(K)` at `g`, is
+the Steinberg endomorphism of the index applied to the image of `g`, for `2m+1` the odd field
 exponent of the index. -/
-theorem steinberg_f4ShortRootComparison
+@[simp]
+theorem f4ShortRootComparison_iterate_eq_steinberg
     (g : (F4.scChevalleyDatum valid_F4).elementarySubgroup d.val.Closure) :
-    d.steinberg (f4ShortRootComparison valid_F4 d.val.Closure g) =
-      f4ShortRootComparison valid_F4 d.val.Closure
-        ((f4ChevalleySpecialIsogeny valid_F4 d.val.Closure)^[d.val.fieldExponent] g) := by
+    f4ShortRootComparison valid_F4 d.val.Closure
+        ((f4ChevalleySpecialIsogeny valid_F4 d.val.Closure)^[d.val.fieldExponent] g) =
+      d.steinberg (f4ShortRootComparison valid_F4 d.val.Closure g) := by
   rw [steinberg_def]
   -- The Steinberg endomorphism is a power in `Monoid.End`, whose coercion is the iterate.
-  refine (congrFun (Monoid.End.coe_pow (f := d.halfFrobenius) (n := d.val.fieldExponent))
-    _).trans ?_
+  refine Eq.trans ?_ (congrFun (Monoid.End.coe_pow (f := d.halfFrobenius)
+    (n := d.val.fieldExponent)) _).symm
   rw [halfFrobenius_def]
-  exact (Function.Semiconj.iterate_right
-    (f4ShortRootComparison_f4ChevalleySpecialIsogeny (ht := valid_F4)) _ g).symm
+  exact Function.Semiconj.iterate_right
+    (f4ShortRootComparison_f4ChevalleySpecialIsogeny (ht := valid_F4)) _ g
 
 end TauCeti.ReeF4LieIndex

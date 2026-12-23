@@ -23,7 +23,7 @@ torus `T` and its Steinberg endomorphism `F_d`, and for `τ` the exceptional iso
 `TauCeti.DynkinType.f4ChevalleySpecialIsogeny` of `E(K)`,
 
 ```text
-ι (x_{±αᵢ}(u)) = x_{±i}(u),        ι (T(s)) = T(s),        F_d (ι g) = ι (τ g).
+ι (x_{±αᵢ}(u)) = x_{±i}(u),        ι (T(s)) = T(s),        ι (τ g) = F_d (ι g).
 ```
 
 The node and coordinate indices of the index are carried to those of `F₄` by the rank
@@ -40,8 +40,8 @@ Nothing here asserts that `ι` is surjective, nor that `E(K)` is the whole group
   `TauCeti.TitsLieIndex.f4ShortRootComparison_eq_negativeSimpleRootSubgroup` and
   `TauCeti.TitsLieIndex.f4ShortRootComparison_eq_weightTorus`: the comparison matches the signed
   simple root subgroups and the torus of the Tits index.
-* `TauCeti.TitsLieIndex.steinberg_f4ShortRootComparison`: the comparison carries `τ` to the
-  Steinberg endomorphism of the index.
+* `TauCeti.TitsLieIndex.f4ShortRootComparison_f4ChevalleySpecialIsogeny_eq_steinberg`: the
+  comparison carries `τ` to the Steinberg endomorphism of the index.
 
 ## References
 
@@ -90,21 +90,23 @@ fundamental-weight coordinates are those of `s`, read through the rank identific
 the index's weight torus point at `s`. -/
 theorem f4ShortRootComparison_eq_weightTorus (s : Fin d.val.rank → d.val.Closureˣ) :
     f4ShortRootComparison valid_F4 d.val.Closure
-        ⟨(F4.scChevalleyDatum valid_F4).torusPoints d.val.Closure
-            (fun j => s (finCongr d.rank_eq_four.symm j)),
-          scChevalleyDatum_torusPoints_mem_elementarySubgroup F4 valid_F4 _ _⟩ =
+        (F4.scElementaryTorusPoints valid_F4 d.val.Closure
+          (fun j => s (finCongr d.rank_eq_four.symm j))) =
       d.weightTorus s := by
   rw [weightTorus_apply]
-  exact f4ShortRootComparison_torusPoints _
+  exact f4ShortRootComparison_scElementaryTorusPoints _
 
+-- A pre-simplification lemma: `f4ShortRootComparison_f4ChevalleySpecialIsogeny` rewrites the same
+-- left-hand side to the carrier's exceptional endomorphism, so this equation must fire first.
 /-- **The comparison intertwines the Steinberg endomorphism of the Tits index with `τ`**: the
-Steinberg endomorphism of the index, applied to the image of `g`, is the image of `τ g`, for `τ`
-the exceptional isogeny of `E(K)`. -/
-theorem steinberg_f4ShortRootComparison
+image of `τ g`, for `τ` the exceptional isogeny of `E(K)`, is the Steinberg endomorphism of the
+index applied to the image of `g`. -/
+@[simp↓]
+theorem f4ShortRootComparison_f4ChevalleySpecialIsogeny_eq_steinberg
     (g : (F4.scChevalleyDatum valid_F4).elementarySubgroup d.val.Closure) :
-    d.steinberg (f4ShortRootComparison valid_F4 d.val.Closure g) =
-      f4ShortRootComparison valid_F4 d.val.Closure
-        (f4ChevalleySpecialIsogeny valid_F4 d.val.Closure g) := by
+    f4ShortRootComparison valid_F4 d.val.Closure
+        (f4ChevalleySpecialIsogeny valid_F4 d.val.Closure g) =
+      d.steinberg (f4ShortRootComparison valid_F4 d.val.Closure g) := by
   rw [f4ShortRootComparison_f4ChevalleySpecialIsogeny, steinberg_def]
 
 end TauCeti.TitsLieIndex
