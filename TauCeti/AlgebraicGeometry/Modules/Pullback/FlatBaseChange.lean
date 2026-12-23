@@ -17,11 +17,11 @@ be the base change, given as a cartesian square with projection `g : Y ⟶ X`. F
 sheaf `M` on `X` and a quasi-compact quasi-separated open `U` of `X`, flat base change of sections
 (`AlgebraicGeometry.Scheme.Hom.isBaseChange_pullbackSections_of_isQuasiSeparated`) identifies the
 sections of `g^* M` over `g⁻¹ U` with `S ⊗[R] Γ(U, M)`, through pullback of sections. This file
-records three consequences used to compare sections, for instance global sections of a
+records consequences used to compare sections, for instance global sections of a
 quasi-compact quasi-separated scheme, before and after base change:
 
 * when `R → S` is flat, the pullbacks of the sections of `M` over `U` span the sections of
-  `g^* M` over `g⁻¹ U` over `S`;
+  `g^* M` over `g⁻¹ U` both over `S` and over the functions on `g⁻¹ U`;
 * when `R → S` is faithfully flat, for instance a field extension, pulling back sections over `U`
   is injective;
 * flat base change preserves linear independence of global sections.
@@ -29,6 +29,7 @@ quasi-compact quasi-separated scheme, before and after base change:
 ## Main declarations
 
 * `AlgebraicGeometry.Scheme.Hom.span_range_pullbackSections_of_isPullback`;
+* `AlgebraicGeometry.Scheme.Hom.span_range_pullbackSections_over_functions_of_isPullback`;
 * `AlgebraicGeometry.Scheme.Hom.pullbackSections_injective_of_isPullback`;
 * `AlgebraicGeometry.Scheme.Hom.linearIndependent_pullbackSections_of_isPullback`.
 -/
@@ -95,6 +96,17 @@ theorem span_range_pullbackSections_of_isPullback [Module.Flat R S] {U : X.Opens
       Submodule.span S (Set.range (g.pullbackSections M U)) = ⊤ := by
   intro _ _
   exact (span_range_pullbackSections_and_injective g M H hU hU').1
+
+include H in
+/-- Under flat base change, pullbacks of sections over a quasi-compact quasi-separated open
+span the sections on its preimage over the ring of functions on that preimage. -/
+theorem span_range_pullbackSections_over_functions_of_isPullback [Module.Flat R S]
+    {U : X.Opens} (hU : IsCompact (U : Set X)) (hU' : IsQuasiSeparated (U : Set X)) :
+    Submodule.span Γ(Y, g ⁻¹ᵁ U) (Set.range (g.pullbackSections M U)) = ⊤ := by
+  let := sectionsBaseModule S ((pullback g).obj M) (g ⁻¹ᵁ U)
+  have := isScalarTower_sectionsBaseModule S ((pullback g).obj M) (g ⁻¹ᵁ U)
+  apply span_eq_top_of_sectionsBaseModule S ((pullback g).obj M)
+  exact g.span_range_pullbackSections_of_isPullback M H hU hU'
 
 include H in
 /-- **Pulling back sections is injective after faithfully flat base change.** For a faithfully
