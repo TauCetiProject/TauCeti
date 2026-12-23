@@ -28,8 +28,9 @@ gives a matrix model of `G` in which
 * `𝔞` is diagonal, and
 * `𝔫` is strictly upper triangular
 
-(`TauCeti.Lie.CartanInvolution.exists_triangular_model`). This is the matrix form in which the
-Iwasawa decomposition of `G` is proved.
+(`TauCeti.Lie.CartanInvolution.exists_triangular_model`). This model is used to show that `exp 𝔫` is
+a closed connected subgroup of `G` with Lie algebra `𝔫`
+(`TauCeti.Lie.CartanInvolution.expSubgroup`).
 
 ## Main results
 

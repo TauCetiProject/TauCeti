@@ -37,12 +37,21 @@ restricted roots are stable under negation, exactly one of `μ` and `-μ` is pos
 positive roots that are roots are positive, and the closed positive chamber is a closed convex cone
 spanning `𝔞` and stable under translation by the elements of `𝔞` central in `𝔤`.
 
+Neither nilpotence of `𝔫` nor solvability of `𝔞 + 𝔫` is a field of Iwasawa data. Both are theorems,
+valid for every admissible `N`.
+
 ## Main definitions
 
 * `TauCeti.Lie.IwasawaData`: Iwasawa data of a real Lie group.
 * `TauCeti.Lie.IwasawaData.K`, `TauCeti.Lie.IwasawaData.A`: the subgroups `K = G^θ` and `A = exp 𝔞`.
 * `TauCeti.Lie.IwasawaData.chamber`: the closed positive chamber in `𝔞`.
 * `TauCeti.Lie.IsIwasawaTriple`: the triples `(K, A, N)` coming from Iwasawa data.
+
+## Main results
+
+* `TauCeti.Lie.IwasawaData.isSolvable_𝔞_sup_𝔫`: the Lie subalgebra `𝔞 + 𝔫` is solvable.
+* `TauCeti.Lie.IwasawaData.isNilpotent_𝔫`: the Lie algebra `𝔫` of `N` is nilpotent.
+* `TauCeti.Lie.IwasawaData.exists_regular_iff`: the two descriptions of a positive system.
 
 ## References
 
@@ -140,7 +149,7 @@ theorem injOn_lieExp_𝔞 : Set.InjOn (lieExp (I := I) (G := G)) D.𝔞 :=
   D.cartan.injOn_lieExp_cartanP.mono D.isMaximalAbelianInP.le_cartanP
 
 /-- `𝔨 ∩ 𝔞 = 0`. -/
-theorem disjoint_𝔞 :
+theorem disjoint_lieSubalgebraOfSubgroup_K_𝔞 :
     Disjoint (lieSubalgebraOfSubgroup (I := I) D.K).toSubmodule D.𝔞 :=
   D.cartan.isCompl_lieSubalgebraOfSubgroup_fixedSubgroup_cartanP.disjoint.mono_right
     D.isMaximalAbelianInP.le_cartanP
@@ -165,8 +174,8 @@ theorem isSolvable_𝔞_sup_𝔫 :
       (fun _ hX _ hY ↦ D.lie_eq_zero hX hY) D.lie_mem_of_mem) :=
   have := finiteDimensional_leftInvariantDerivation (I := I) (G := G)
     BoundarylessManifold.isInteriorPoint
-  LieSubalgebra.isSolvable_supOfLieMem D.iSup_restrictedRootSpace_eq_top D.lie_mem_of_mem
-    D.disjoint_restrictedRootSpace_zero_𝔫 _
+  LieSubalgebra.isSolvable_supOfLieMem_of_disjoint_restrictedRootSpace_zero
+    D.iSup_restrictedRootSpace_eq_top D.lie_mem_of_mem D.disjoint_restrictedRootSpace_zero_𝔫 _
 
 /-- **The Lie algebra of `N` is nilpotent.** -/
 theorem isNilpotent_𝔫 : LieRing.IsNilpotent D.𝔫 :=

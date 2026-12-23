@@ -45,11 +45,11 @@ sum of the `𝔤_λ` with `λ(H) = c`.
 * `LieEquiv.IsCartanInvolution.isNilpotent_ad_of_mem_restrictedRootSpace`: consequently `ad x`
   is nilpotent for `x` in the restricted root space of a nonzero functional.
 * `LieEquiv.IsCartanInvolution.isInternal_restrictedRootSpace`: `𝔤₀` is their internal direct sum.
-* `LieEquiv.IsCartanInvolution.restrictedRootSpace_zero_sup_iSup_restrictedRoots_eq_top`:
-  `𝔤₀ = 𝔤_0 + ∑_{λ ∈ Σ} 𝔤_λ`.
-* `LieEquiv.IsReductiveCartanInvolution.iSup_restrictedRootSpace_eq_top` and
-  `LieEquiv.IsReductiveCartanInvolution.restrictedRootSpace_zero_sup_iSup_restrictedRoots_eq_top`:
-  the first and last of these for a reductive Cartan involution.
+* `LieEquiv.IsReductiveCartanInvolution.iSup_restrictedRootSpace_eq_top`: the restricted root spaces
+  span `𝔤₀` for a reductive Cartan involution.
+* `LieEquiv.IsReductiveCartanInvolution.restrictedRootSpace_zero_sup_iSup_restrictedRoots_eq_top`:
+  `𝔤₀ = 𝔤_0 + ∑_{λ ∈ Σ} 𝔤_λ`, for a reductive Cartan involution. It applies to a Cartan involution
+  `hθ : θ.IsCartanInvolution` through `hθ.isReductiveCartanInvolution`.
 
 ## References
 
@@ -186,14 +186,5 @@ theorem isInternal_restrictedRootSpace (hθ : θ.IsCartanInvolution) (h𝔞 : �
     (hab : ∀ x ∈ 𝔞, ∀ y ∈ 𝔞, ⁅x, y⁆ = 0) : DirectSum.IsInternal 𝔞.restrictedRootSpace :=
   DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top iSupIndep_restrictedRootSpace
     (hθ.iSup_restrictedRootSpace_eq_top h𝔞 hab)
-
-/-- **`𝔤₀ = 𝔤_0 + ∑_{λ ∈ Σ} 𝔤_λ`.** For a Cartan involution `θ` of a real Lie algebra and an
-abelian subspace `𝔞` of `𝔭`, the Lie algebra is spanned by the centralizer `𝔤_0` of `𝔞` and the
-restricted root spaces of the restricted roots. -/
-theorem restrictedRootSpace_zero_sup_iSup_restrictedRoots_eq_top (hθ : θ.IsCartanInvolution)
-    (h𝔞 : 𝔞 ≤ θ.cartanP) (hab : ∀ x ∈ 𝔞, ∀ y ∈ 𝔞, ⁅x, y⁆ = 0) :
-    𝔞.restrictedRootSpace 0 ⊔ ⨆ μ ∈ 𝔞.restrictedRoots, 𝔞.restrictedRootSpace μ = ⊤ :=
-  have := hθ.finiteDimensional
-  hθ.isReductiveCartanInvolution.restrictedRootSpace_zero_sup_iSup_restrictedRoots_eq_top h𝔞 hab
 
 end LieEquiv.IsCartanInvolution

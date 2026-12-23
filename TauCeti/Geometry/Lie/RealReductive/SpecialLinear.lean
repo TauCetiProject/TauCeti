@@ -7,12 +7,11 @@ module
 
 public import Mathlib.Algebra.Lie.Classical
 public import Mathlib.Topology.Algebra.Group.Matrix
+public import TauCeti.Analysis.Matrix.SpecialLinearGroup.PathConnected
 public import TauCeti.Geometry.Lie.RealReductive.Basic
 public import TauCeti.Geometry.Lie.SpecialLinear.Basic
 public import TauCeti.Geometry.Lie.Subgroup.SpecialLinear
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
-import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
-import TauCeti.Analysis.Matrix.GeneralLinearGroup.Components
 import TauCeti.Geometry.Lie.Exponential.Classification
 import TauCeti.Geometry.Lie.Exponential.Matrix.SpecialLinear
 import TauCeti.Geometry.Lie.Exponential.OneParameter
@@ -28,9 +27,6 @@ the Cartan involution is `θ g = (gᵀ)⁻¹`, the differential of the inclusion
 the Lie algebra of `SL(n, ℝ)` to the trace-zero matrices
 (`TauCeti.Lie.specialLinearLieEquiv`), and `𝔨` and `𝔭` are the skew-symmetric and symmetric
 trace-zero matrices.
-
-The group `SL(n, ℝ)` is path connected, being a retract of `GL⁺(n, ℝ)` by
-`g ↦ (det g)^(-1/n) • g` (`Matrix.SpecialLinearGroup.pathConnectedSpace_real`).
 
 ## Main definitions
 
@@ -50,33 +46,6 @@ open scoped ContDiff Manifold
 
 attribute [local instance 100] LieRing.ofAssociativeRing
 
-namespace Matrix.SpecialLinearGroup
-
-/-- **`SL(n, ℝ)` is path connected**: it is a retract of `GL⁺(n, ℝ)`. -/
-theorem pathConnectedSpace_real (n : ℕ) : PathConnectedSpace (SpecialLinearGroup (Fin n) ℝ) := by
-  let c : GLPos (Fin n) ℝ → ℝ := fun g ↦
-    ((g : GL (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ).det ^ (-(n : ℝ)⁻¹)
-  have hpos (g : GLPos (Fin n) ℝ) :
-      0 < ((g : GL (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ).det := g.property
-  let r : GLPos (Fin n) ℝ → SpecialLinearGroup (Fin n) ℝ := fun g ↦
-    ⟨c g • ((g : GL (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ), by
-      rcases n.eq_zero_or_pos with rfl | hn
-      · simp
-      · have hn' : (n : ℝ) ≠ 0 := by exact_mod_cast hn.ne'
-        rw [det_smul, Fintype.card_fin, ← Real.rpow_natCast, ← Real.rpow_mul (hpos g).le,
-          neg_mul, inv_mul_cancel₀ hn', Real.rpow_neg_one, inv_mul_cancel₀ (hpos g).ne']⟩
-  have hdet : Continuous fun g : GLPos (Fin n) ℝ ↦
-      ((g : GL (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ) :=
-    Units.continuous_val.comp continuous_subtypeVal
-  have hr : Continuous r := by
-    have hc : Continuous c := hdet.matrix_det.rpow_const fun g ↦ .inl (hpos g).ne'
-    exact (hc.smul hdet).subtype_mk _
-  refine Function.Surjective.pathConnectedSpace (f := r) (fun g ↦ ⟨⟨toGL g, ?_⟩, ?_⟩) hr
-  · simp [GLPos]
-  · exact Subtype.ext (by simp [r, c])
-
-end Matrix.SpecialLinearGroup
-
 namespace TauCeti
 
 open Matrix.SpecialLinearGroup
@@ -86,7 +55,7 @@ that `(specialLinear n).N` is `n` for instance search and coercions. -/
 @[expose, reducible]
 def FiniteCartanMatrixModel.specialLinear (n : ℕ) :
     FiniteCartanMatrixModel (SpecialLinearGroup (Fin n) ℝ) :=
-  have := SpecialLinearGroup.pathConnectedSpace_real n
+  have := SpecialLinearGroup.pathConnectedSpace_real (Fin n)
   let e := ContinuousMonoidHom.equivRangeOfIsEmbedding
     ⟨(SpecialLinearGroup.toGL : SpecialLinearGroup (Fin n) ℝ →* GL (Fin n) ℝ), continuous_toGL⟩
     isEmbedding_toGL
@@ -265,7 +234,7 @@ theorem specialLinearLieEquiv_eq_realLieAlgebraLieEquiv :
       map_lieExp (toGLRealSmoothHom (Fin n) ℝ) X
     rw [toGLRealSmoothHom_apply, lieExp_eq_expUnit, ← unitsLieAlgebraLieEquiv_apply] at h
     rw [coe_realLieAlgebraLieEquiv_apply, ← expUnit_coe, ← h]
-    rfl
+    exact Matrix.SpecialLinearGroup.coe_GL_coe_matrix _
   refine LieEquiv.ext fun X ↦ Subtype.ext (eq_of_forall_exp_smul_eq fun t ↦ ?_)
   have h₁ := exp_specialLinearLieEquiv 𝓘(ℝ, Model (Fin n) ℝ) (t • X)
   have h₂ := hexp (t • X)

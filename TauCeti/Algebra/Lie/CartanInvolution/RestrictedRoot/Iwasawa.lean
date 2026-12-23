@@ -34,14 +34,14 @@ torsion-free Lie algebra over a linearly ordered commutative ring.
 
 * `LieEquiv.disjoint_fixedSubalgebra_sup_positiveRestrictedRootSpace`: `𝔨 ∩ (𝔞 + 𝔫) = 0` for an
   automorphism `θ` and an abelian `𝔞 ⊆ 𝔭`.
-* `LieEquiv.IsCartanInvolution.isCompl_restrictedRootSpace_zero_sup_positiveRestrictedRootSpace`:
-  the triangular decomposition `𝔤₀ = (𝔤_0 ⊕ 𝔫) ⊕ 𝔫⁻`.
-* `LieEquiv.IsMaximalAbelianInP.isCompl_fixedSubalgebra_sup_positiveRestrictedRootSpace`: the
-  Iwasawa decomposition `𝔤₀ = 𝔨 ⊕ (𝔞 ⊕ 𝔫)`; with `Submodule.disjoint_positiveRestrictedRootSpace`
-  the sum `𝔞 + 𝔫` is direct.
+* `isCompl_restrictedRootSpace_zero_sup_positiveRestrictedRootSpace`, in the namespace
+  `LieEquiv.IsReductiveCartanInvolution`: the triangular decomposition `𝔤₀ = (𝔤_0 ⊕ 𝔫) ⊕ 𝔫⁻`.
 * `LieEquiv.IsReductiveCartanInvolution.isCompl_fixedSubalgebra_sup_positiveRestrictedRootSpace`:
-  the Iwasawa decomposition for a reductive Cartan involution. The triangular decomposition for a
-  reductive Cartan involution is in the same namespace.
+  the Iwasawa decomposition `𝔤₀ = 𝔨 ⊕ (𝔞 ⊕ 𝔫)`; the sum `𝔞 + 𝔫` is direct by
+  `Submodule.disjoint_positiveRestrictedRootSpace`.
+
+Both decompositions are stated for reductive Cartan involutions. They apply to a Cartan involution
+`hθ : θ.IsCartanInvolution` through `hθ.isReductiveCartanInvolution`.
 
 ## References
 
@@ -140,41 +140,5 @@ theorem isCompl_fixedSubalgebra_sup_positiveRestrictedRootSpace
     exact mem_sup.mpr ⟨y + θ y, hk, -θ y, mem_sup_right (neg_mem hθy), by abel⟩
 
 end IsReductiveCartanInvolution
-
-namespace IsCartanInvolution
-
-variable {L : Type*} [LieRing L] [LieAlgebra ℝ L] {θ : L ≃ₗ⁅ℝ⁆ L} {𝔞 : Submodule ℝ L} {H₀ : 𝔞}
-
-/-- **The triangular decomposition `𝔤₀ = 𝔫⁻ ⊕ 𝔤_0 ⊕ 𝔫`.** For a Cartan involution `θ` of a real
-Lie algebra, an abelian subspace `𝔞` of `𝔭` and `H₀ ∈ 𝔞` on which no restricted root vanishes, the
-sum `𝔤_0 ⊕ 𝔫` of the centralizer of `𝔞` and the positive restricted root space is a complement of
-the negative restricted root space `𝔫⁻ = positiveRestrictedRootSpace 𝔞 (-H₀)`. -/
-theorem isCompl_restrictedRootSpace_zero_sup_positiveRestrictedRootSpace
-    (hθ : θ.IsCartanInvolution) (h𝔞 : 𝔞 ≤ θ.cartanP) (hab : ∀ x ∈ 𝔞, ∀ y ∈ 𝔞, ⁅x, y⁆ = 0)
-    (hH₀ : ∀ μ ∈ 𝔞.restrictedRoots, μ H₀ ≠ 0) :
-    IsCompl (𝔞.restrictedRootSpace 0 ⊔ 𝔞.positiveRestrictedRootSpace H₀)
-      (𝔞.positiveRestrictedRootSpace (-H₀)) :=
-  have := hθ.finiteDimensional
-  hθ.isReductiveCartanInvolution
-    |>.isCompl_restrictedRootSpace_zero_sup_positiveRestrictedRootSpace h𝔞 hab hH₀
-
-end IsCartanInvolution
-
-namespace IsMaximalAbelianInP
-
-variable {L : Type*} [LieRing L] [LieAlgebra ℝ L] {θ : L ≃ₗ⁅ℝ⁆ L} {𝔞 : Submodule ℝ L} {H₀ : 𝔞}
-
-/-- **The Iwasawa decomposition `𝔤₀ = 𝔨 ⊕ 𝔞 ⊕ 𝔫`.** For a Cartan involution `θ` of a real Lie
-algebra, a maximal abelian subspace `𝔞` of `𝔭` and `H₀ ∈ 𝔞` on which no restricted root vanishes,
-the fixed subalgebra `𝔨` of `θ` is a complement of `𝔞 ⊕ 𝔫`, with `𝔫` the positive restricted
-root space of `H₀`. The sum `𝔞 + 𝔫` is direct by `Submodule.disjoint_positiveRestrictedRootSpace`.
--/
-theorem isCompl_fixedSubalgebra_sup_positiveRestrictedRootSpace (h𝔞 : θ.IsMaximalAbelianInP 𝔞)
-    (hθ : θ.IsCartanInvolution) (hH₀ : ∀ μ ∈ 𝔞.restrictedRoots, μ H₀ ≠ 0) :
-    IsCompl θ.toLieHom.fixedSubalgebra.toSubmodule (𝔞 ⊔ 𝔞.positiveRestrictedRootSpace H₀) :=
-  have := hθ.finiteDimensional
-  hθ.isReductiveCartanInvolution.isCompl_fixedSubalgebra_sup_positiveRestrictedRootSpace h𝔞 hH₀
-
-end IsMaximalAbelianInP
 
 end LieEquiv

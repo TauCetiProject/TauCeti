@@ -158,6 +158,13 @@ theorem isMaximalAbelianInP_diagonalLine :
       elt_inj] at hX
     refine (mem_diagonalLine I).2 ⟨a, (elt_inj I).2 ⟨rfl, ?_, ?_⟩⟩ <;> linarith [hX.2.1, hX.2.2]
 
+/-- An element of `𝔤` lies in `𝔤_μ` exactly when `diag(1, -1)` acts on it by `μ(diag(1, -1))`. -/
+private theorem mem_restrictedRootSpace_diagonalLine_iff {μ : Dual ℝ (diagonalLine I)}
+    {X : LeftInvariantDerivation I SL₂} :
+    X ∈ (diagonalLine I).restrictedRootSpace μ ↔ ⁅elt I 1 0 0, X⁆ = μ (diagonalElt I) • X :=
+  -- `diagonalLine I` is by definition the span of `elt I 1 0 0`, and `diagonalElt I` its generator
+  Submodule.mem_restrictedRootSpace_span_singleton_iff
+
 /-- **The restricted root spaces of `SL₂(ℝ)`**: `[[a, b], [c, -a]]` lies in `𝔤_μ` exactly when
 `μ(diag(1, -1)) a = 0`, `μ(diag(1, -1)) b = 2 b` and `μ(diag(1, -1)) c = -2 c`. So `𝔤_μ` is `ℝE₁₂`
 if `μ(diag(1, -1)) = 2`, and `ℝE₂₁` if `μ(diag(1, -1)) = -2`. -/
@@ -165,9 +172,7 @@ theorem elt_mem_restrictedRootSpace_iff {μ : Dual ℝ (diagonalLine I)} {a b c 
     elt I a b c ∈ (diagonalLine I).restrictedRootSpace μ ↔
       μ (diagonalElt I) * a = 0 ∧ μ (diagonalElt I) * b = 2 * b ∧
         μ (diagonalElt I) * c = -2 * c := by
-  refine Submodule.mem_restrictedRootSpace_span_singleton_iff.trans ?_
-  change _ = μ (diagonalElt I) • _ ↔ _
-  rw [lie_elt, smul_elt, elt_inj]
+  rw [mem_restrictedRootSpace_diagonalLine_iff, lie_elt, smul_elt, elt_inj]
   constructor <;> rintro ⟨h₁, h₂, h₃⟩ <;> refine ⟨?_, ?_, ?_⟩ <;> linarith
 
 /-- **The restricted roots of `SL₂(ℝ)`** are the two functionals with value `±2` at
@@ -181,8 +186,9 @@ theorem mem_restrictedRoots_iff {μ : Dual ℝ (diagonalLine I)} :
     obtain ⟨a, b, c, rfl⟩ := exists_eq_elt I X
     obtain ⟨ha, hb, hc⟩ := (elt_mem_restrictedRootSpace_iff I).1 hX
     have hμ : μ (diagonalElt I) ≠ 0 := fun h ↦ h0 <| LinearMap.ext fun ⟨Y, hY⟩ ↦ by
-      obtain ⟨t, ht⟩ := Submodule.mem_span_singleton.1 hY
-      have : (⟨Y, hY⟩ : diagonalLine I) = t • diagonalElt I := Subtype.ext ht.symm
+      obtain ⟨t, ht⟩ := (mem_diagonalLine I).1 hY
+      have : (⟨Y, hY⟩ : diagonalLine I) = t • diagonalElt I :=
+        Subtype.ext (by simp [ht, smul_elt])
       rw [this, map_smul, h, smul_zero, LinearMap.zero_apply]
     by_contra! hne
     refine hX0 ?_
@@ -209,11 +215,16 @@ def positiveRoot : Dual ℝ (diagonalLine I) :=
       (specialLinearLieEquiv I 2 : LeftInvariantDerivation I SL₂ →ₗ[ℝ] _) ∘ₗ
         (diagonalLine I).subtype
 
+/-- `α(X)` is twice the upper left entry of the matrix of `X`. -/
+theorem positiveRoot_apply (X : diagonalLine I) :
+    positiveRoot I X = 2 * (specialLinearLieEquiv I 2 X : Matrix (Fin 2) (Fin 2) ℝ) 0 0 :=
+  -- `positiveRoot` is by definition twice the composite of the inclusion of `𝔞`, the isomorphism
+  -- with the trace-zero matrices and the evaluation of the upper left entry
+  (rfl)
+
 @[simp]
 theorem positiveRoot_diagonalElt : positiveRoot I (diagonalElt I) = 2 := by
-  have h : positiveRoot I (diagonalElt I) =
-      2 * (specialLinearLieEquiv I 2 (elt I 1 0 0) : Matrix (Fin 2) (Fin 2) ℝ) 0 0 := rfl
-  rw [h, coe_specialLinearLieEquiv_elt]
+  rw [positiveRoot_apply, coe_diagonalElt, coe_specialLinearLieEquiv_elt]
   simp
 
 /-- `α` is a restricted root. -/
@@ -231,42 +242,47 @@ theorem apply_neg_diagonalElt_ne_zero :
   rw [map_neg, neg_ne_zero]
   exact apply_diagonalElt_ne_zero I μ hμ
 
+/-- If the root spaces of all functionals positive at `H₀` lie in the line `ℝe`, and `e` lies in one
+of them, the root subalgebra of the roots positive at `H₀` is `ℝe`. -/
+private theorem mem_positiveRestrictedRootSubalgebra_iff_exists_smul_eq {H₀ : diagonalLine I}
+    {ν : Dual ℝ (diagonalLine I)} {e X : LeftInvariantDerivation I SL₂}
+    (hle : ∀ μ : Dual ℝ (diagonalLine I), 0 < μ H₀ →
+      (diagonalLine I).restrictedRootSpace μ ≤ Submodule.span ℝ {e})
+    (hν : 0 < ν H₀) (he : e ∈ (diagonalLine I).restrictedRootSpace ν) :
+    X ∈ (diagonalLine I).positiveRestrictedRootSubalgebra H₀ ↔ ∃ x : ℝ, x • e = X := by
+  rw [Submodule.mem_positiveRestrictedRootSubalgebra, ← Submodule.mem_span_singleton]
+  refine ⟨fun h ↦ Submodule.positiveRestrictedRootSpace_le_iff.2 hle h, fun h ↦ ?_⟩
+  exact (Submodule.span_singleton_le_iff_mem _ _).2
+    (Submodule.restrictedRootSpace_le_positiveRestrictedRootSpace hν he) h
+
 /-- The root subalgebra of the roots positive at `diag(1, -1)` is `ℝE₁₂`. -/
 theorem mem_positiveRestrictedRootSubalgebra_iff {X : LeftInvariantDerivation I SL₂} :
     X ∈ (diagonalLine I).positiveRestrictedRootSubalgebra (diagonalElt I) ↔
       ∃ x, X = elt I 0 x 0 := by
-  rw [Submodule.mem_positiveRestrictedRootSubalgebra]
-  constructor
-  · refine fun h ↦ (Submodule.mem_span_singleton (R := ℝ) (y := elt I 0 1 0)).1
-      (Submodule.positiveRestrictedRootSpace_le_iff.2 (fun μ hμ Y hY ↦ ?_) h) |>.imp
-        fun x hx ↦ by rw [← hx, smul_elt]; simp
-    obtain ⟨a, b, c, rfl⟩ := exists_eq_elt I Y
-    obtain ⟨ha, -, hc⟩ := (elt_mem_restrictedRootSpace_iff I).1 hY
-    refine Submodule.mem_span_singleton.2 ⟨b, ?_⟩
-    rw [smul_elt, elt_inj]
-    refine ⟨?_, by simp, ?_⟩ <;> nlinarith [(mul_eq_zero.1 ha).resolve_left hμ.ne']
-  · rintro ⟨x, rfl⟩
-    exact Submodule.restrictedRootSpace_le_positiveRestrictedRootSpace (μ := positiveRoot I)
-      (by simp) ((elt_mem_restrictedRootSpace_iff I).2 (by simp))
+  rw [mem_positiveRestrictedRootSubalgebra_iff_exists_smul_eq I (ν := positiveRoot I)
+    (e := elt I 0 1 0) (fun μ hμ Y hY ↦ ?_) (by simp)
+    ((elt_mem_restrictedRootSpace_iff I).2 (by simp))]
+  · simp [smul_elt, eq_comm]
+  obtain ⟨a, b, c, rfl⟩ := exists_eq_elt I Y
+  obtain ⟨ha, -, hc⟩ := (elt_mem_restrictedRootSpace_iff I).1 hY
+  refine Submodule.mem_span_singleton.2 ⟨b, ?_⟩
+  rw [smul_elt, elt_inj]
+  refine ⟨?_, by simp, ?_⟩ <;> nlinarith [(mul_eq_zero.1 ha).resolve_left hμ.ne']
 
 /-- The root subalgebra of the roots negative at `diag(1, -1)` is `ℝE₂₁`. -/
 theorem mem_positiveRestrictedRootSubalgebra_neg_iff {X : LeftInvariantDerivation I SL₂} :
     X ∈ (diagonalLine I).positiveRestrictedRootSubalgebra (-diagonalElt I) ↔
       ∃ x, X = elt I 0 0 x := by
-  rw [Submodule.mem_positiveRestrictedRootSubalgebra]
-  constructor
-  · refine fun h ↦ (Submodule.mem_span_singleton (R := ℝ) (y := elt I 0 0 1)).1
-      (Submodule.positiveRestrictedRootSpace_le_iff.2 (fun μ hμ Y hY ↦ ?_) h) |>.imp
-        fun x hx ↦ by rw [← hx, smul_elt]; simp
-    rw [map_neg, Left.neg_pos_iff] at hμ
-    obtain ⟨a, b, c, rfl⟩ := exists_eq_elt I Y
-    obtain ⟨ha, hb, -⟩ := (elt_mem_restrictedRootSpace_iff I).1 hY
-    refine Submodule.mem_span_singleton.2 ⟨c, ?_⟩
-    rw [smul_elt, elt_inj]
-    refine ⟨?_, ?_, by simp⟩ <;> nlinarith [(mul_eq_zero.1 ha).resolve_left hμ.ne]
-  · rintro ⟨x, rfl⟩
-    exact Submodule.restrictedRootSpace_le_positiveRestrictedRootSpace (μ := -positiveRoot I)
-      (by simp) ((elt_mem_restrictedRootSpace_iff I).2 (by simp))
+  rw [mem_positiveRestrictedRootSubalgebra_iff_exists_smul_eq I (ν := -positiveRoot I)
+    (e := elt I 0 0 1) (fun μ hμ Y hY ↦ ?_) (by simp)
+    ((elt_mem_restrictedRootSpace_iff I).2 (by simp))]
+  · simp [smul_elt, eq_comm]
+  rw [map_neg, Left.neg_pos_iff] at hμ
+  obtain ⟨a, b, c, rfl⟩ := exists_eq_elt I Y
+  obtain ⟨ha, hb, -⟩ := (elt_mem_restrictedRootSpace_iff I).1 hY
+  refine Submodule.mem_span_singleton.2 ⟨c, ?_⟩
+  rw [smul_elt, elt_inj]
+  refine ⟨?_, ?_, by simp⟩ <;> nlinarith [(mul_eq_zero.1 ha).resolve_left hμ.ne]
 
 /-! ### The two Iwasawa data -/
 
@@ -293,6 +309,11 @@ theorem lowerIwasawaData_A : (lowerIwasawaData I).A = (upperIwasawaData I).A :=
   SetLike.ext fun _ ↦ ((θ₂).mem_iwasawaData_A _ _ _ _).trans
     ((θ₂).mem_positiveIwasawaData_A _ _).symm
 
+/-- The two Iwasawa data have the same closed positive chamber. -/
+theorem lowerIwasawaData_chamber : (lowerIwasawaData I).chamber = (upperIwasawaData I).chamber :=
+  SetLike.ext fun _ ↦ ((θ₂).mem_iwasawaData_chamber _ _ _ _).trans
+    ((θ₂).mem_positiveIwasawaData_chamber _ _).symm
+
 /-- `K = SO(2)`. -/
 theorem mem_K_iff {g : SL₂} :
     g ∈ (upperIwasawaData I).K ↔ (g : Matrix (Fin 2) (Fin 2) ℝ) ∈ orthogonalGroup (Fin 2) ℝ := by
@@ -304,6 +325,27 @@ private theorem coe_lieExp_elt (a b c : ℝ) :
       NormedSpace.exp !![a, b; c, -a] := by
   rw [← exp_specialLinearLieEquiv, coe_specialLinearLieEquiv_elt]
 
+/-- The exponential of a nilpotent element `[[a, b], [c, -a]]` with `a² + b c = 0`. -/
+private theorem coe_lieExp_elt_of_mul_self_add_mul_eq_zero {a b c : ℝ} (h : a * a + b * c = 0) :
+    ((lieExp (elt I a b c) : SL₂) : Matrix (Fin 2) (Fin 2) ℝ) = 1 + !![a, b; c, -a] := by
+  have hsq : !![a, b; c, -a] ^ 2 = 0 := by
+    rw [sq, mul_fin_two]
+    ext i j; fin_cases i <;> fin_cases j <;> simp <;> linarith
+  rw [coe_lieExp_elt, NormedSpace.exp_eq_one_add_of_sq_eq_zero ℝ hsq]
+
+/-- The exponential of a set `S` parametrized by `Y`, when the matrix of `exp (Y x)` is `M x`. -/
+private theorem exists_lieExp_eq_iff {S : Set (LeftInvariantDerivation I SL₂)}
+    {Y : ℝ → LeftInvariantDerivation I SL₂} {M : ℝ → Matrix (Fin 2) (Fin 2) ℝ}
+    (hS : ∀ X, X ∈ S ↔ ∃ x, X = Y x)
+    (hM : ∀ x, ((lieExp (Y x) : SL₂) : Matrix (Fin 2) (Fin 2) ℝ) = M x) {g : SL₂} :
+    (∃ X ∈ S, lieExp X = g) ↔ ∃ x, (g : Matrix (Fin 2) (Fin 2) ℝ) = M x := by
+  constructor
+  · rintro ⟨X, hX, rfl⟩
+    obtain ⟨x, rfl⟩ := (hS X).1 hX
+    exact ⟨x, hM x⟩
+  · rintro ⟨x, hx⟩
+    exact ⟨Y x, (hS _).2 ⟨x, rfl⟩, Subtype.ext ((hM x).trans hx.symm)⟩
+
 /-- `A` is the group of the positive diagonal matrices of determinant one. -/
 theorem mem_A_iff {g : SL₂} :
     g ∈ (upperIwasawaData I).A ↔
@@ -314,46 +356,28 @@ theorem mem_A_iff {g : SL₂} :
       ext i j; fin_cases i <;> fin_cases j <;> simp
     rw [coe_lieExp_elt, hd, Matrix.exp_diagonal]
     ext i j; fin_cases i <;> fin_cases j <;> simp [Pi.coe_exp, Real.exp_eq_exp_ℝ]
-  refine ((θ₂).mem_positiveIwasawaData_A _ _).trans ⟨?_, ?_⟩
-  · rintro ⟨X, hX, rfl⟩
-    obtain ⟨t, rfl⟩ := (mem_diagonalLine I).1 hX
-    exact ⟨t, h t⟩
-  · rintro ⟨t, ht⟩
-    exact ⟨_, (mem_diagonalLine I).2 ⟨t, rfl⟩, Subtype.ext ((h t).trans ht.symm)⟩
+  exact ((θ₂).mem_positiveIwasawaData_A _ _).trans
+    (exists_lieExp_eq_iff I (S := diagonalLine I) (fun _ ↦ mem_diagonalLine I) h)
 
 /-- `N₊` is the upper unipotent group. -/
 theorem mem_upperIwasawaData_N_iff {g : SL₂} :
     g ∈ (upperIwasawaData I).N ↔
-      ∃ x : ℝ, (g : Matrix (Fin 2) (Fin 2) ℝ) = !![1, x; 0, 1] := by
-  have h (x : ℝ) : ((lieExp (elt I 0 x 0) : SL₂) : Matrix (Fin 2) (Fin 2) ℝ) = !![1, x; 0, 1] := by
-    have hsq : !![0, x; 0, -(0 : ℝ)] ^ 2 = 0 := by
-      ext i j; fin_cases i <;> fin_cases j <;> simp [sq]
-    rw [coe_lieExp_elt, NormedSpace.exp_eq_one_add_of_sq_eq_zero ℝ hsq, one_fin_two]
-    simp
-  refine ((θ₂).mem_positiveIwasawaData_N _ _).trans ⟨?_, ?_⟩
-  · rintro ⟨X, hX, rfl⟩
-    obtain ⟨x, rfl⟩ := (mem_positiveRestrictedRootSubalgebra_iff I).1 hX
-    exact ⟨x, h x⟩
-  · rintro ⟨x, hx⟩
-    exact ⟨_, (mem_positiveRestrictedRootSubalgebra_iff I).2 ⟨x, rfl⟩,
-      Subtype.ext ((h x).trans hx.symm)⟩
+      ∃ x : ℝ, (g : Matrix (Fin 2) (Fin 2) ℝ) = !![1, x; 0, 1] :=
+  ((θ₂).mem_positiveIwasawaData_N _ _).trans <|
+    exists_lieExp_eq_iff I (S := (diagonalLine I).positiveRestrictedRootSubalgebra (diagonalElt I))
+      (fun _ ↦ mem_positiveRestrictedRootSubalgebra_iff I) fun x ↦ by
+        rw [coe_lieExp_elt_of_mul_self_add_mul_eq_zero I (by simp), one_fin_two]
+        simp
 
 /-- `N⁻` is the lower unipotent group. -/
 theorem mem_lowerIwasawaData_N_iff {g : SL₂} :
     g ∈ (lowerIwasawaData I).N ↔
-      ∃ x : ℝ, (g : Matrix (Fin 2) (Fin 2) ℝ) = !![1, 0; x, 1] := by
-  have h (x : ℝ) : ((lieExp (elt I 0 0 x) : SL₂) : Matrix (Fin 2) (Fin 2) ℝ) = !![1, 0; x, 1] := by
-    have hsq : !![0, 0; x, -(0 : ℝ)] ^ 2 = 0 := by
-      ext i j; fin_cases i <;> fin_cases j <;> simp [sq]
-    rw [coe_lieExp_elt, NormedSpace.exp_eq_one_add_of_sq_eq_zero ℝ hsq, one_fin_two]
-    simp
-  refine ((θ₂).mem_iwasawaData_N _ _ _ _).trans ⟨?_, ?_⟩
-  · rintro ⟨X, hX, rfl⟩
-    obtain ⟨x, rfl⟩ := (mem_positiveRestrictedRootSubalgebra_neg_iff I).1 hX
-    exact ⟨x, h x⟩
-  · rintro ⟨x, hx⟩
-    exact ⟨_, (mem_positiveRestrictedRootSubalgebra_neg_iff I).2 ⟨x, rfl⟩,
-      Subtype.ext ((h x).trans hx.symm)⟩
+      ∃ x : ℝ, (g : Matrix (Fin 2) (Fin 2) ℝ) = !![1, 0; x, 1] :=
+  ((θ₂).mem_iwasawaData_N _ _ _ _).trans <|
+    exists_lieExp_eq_iff I (S := (diagonalLine I).positiveRestrictedRootSubalgebra (-diagonalElt I))
+      (fun _ ↦ mem_positiveRestrictedRootSubalgebra_neg_iff I) fun x ↦ by
+        rw [coe_lieExp_elt_of_mul_self_add_mul_eq_zero I (by simp), one_fin_two]
+        simp
 
 /-- `(SO(2), A, N₊)` is an Iwasawa triple. -/
 theorem isIwasawaTriple_upper :
@@ -384,8 +408,8 @@ theorem mem_chamber_iff {X : LeftInvariantDerivation I SL₂} :
     rw [h]
     exact mul_nonneg ht hμ.le
 
-/-- `-diag(1, -1)` lies in `𝔞` but not in the chamber: the whole line `𝔞` violates the inequality
-`0 ≤ α` of the positive restricted root `α`. -/
+/-- `-diag(1, -1)` lies in `𝔞` but not in the chamber, since `α(-diag(1, -1)) = -2 < 0`. So the
+chamber is not all of `𝔞`. -/
 theorem neg_diagonalElt_notMem_chamber :
     ((-diagonalElt I : diagonalLine I) : LeftInvariantDerivation I SL₂) ∉
       (upperIwasawaData I).chamber := by
@@ -406,19 +430,22 @@ theorem coe_unipotentElt_zpow (n : ℤ) :
   fin_cases i <;> fin_cases j <;> simp
 
 /-- The rotation `[[0, -1], [1, 0]]`. -/
-def rotationElt : SL₂ := ⟨!![0, -1; 1, 0], by simp⟩
+def rotationElt : SL₂ := SpecialLinearGroup.map (Int.castRingHom ℝ) ModularGroup.S
 
 @[simp]
 theorem coe_unipotentElt : (unipotentElt : Matrix (Fin 2) (Fin 2) ℝ) = !![1, 1; 0, 1] := by
   simpa using coe_unipotentElt_zpow 1
 
 @[simp]
-theorem coe_rotationElt : (rotationElt : Matrix (Fin 2) (Fin 2) ℝ) = !![0, -1; 1, 0] := (rfl)
+theorem coe_rotationElt : (rotationElt : Matrix (Fin 2) (Fin 2) ℝ) = !![0, -1; 1, 0] := by
+  rw [rotationElt, SpecialLinearGroup.map_apply_coe, ModularGroup.coe_S]
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp
 
-theorem unipotentElt_mem : unipotentElt ∈ (upperIwasawaData I).N :=
+theorem unipotentElt_mem_upperIwasawaData_N : unipotentElt ∈ (upperIwasawaData I).N :=
   (mem_upperIwasawaData_N_iff I).2 ⟨1, coe_unipotentElt⟩
 
-theorem rotationElt_mem : rotationElt ∈ (upperIwasawaData I).K := by
+theorem rotationElt_mem_upperIwasawaData_K : rotationElt ∈ (upperIwasawaData I).K := by
   rw [mem_K_iff, mem_orthogonalGroup_iff, coe_rotationElt,
     eta_fin_two !![0, -1; 1, 0]ᵀ]
   simp [one_fin_two]
@@ -426,7 +453,7 @@ theorem rotationElt_mem : rotationElt ∈ (upperIwasawaData I).K := by
 /-- `N⁻ ≠ N₊`. -/
 theorem lowerIwasawaData_N_ne : (lowerIwasawaData I).N ≠ (upperIwasawaData I).N := by
   intro h
-  obtain ⟨x, hx⟩ := (mem_lowerIwasawaData_N_iff I).1 (h ▸ unipotentElt_mem I)
+  obtain ⟨x, hx⟩ := (mem_lowerIwasawaData_N_iff I).1 (h ▸ unipotentElt_mem_upperIwasawaData_N I)
   simpa [unipotentElt] using congrFun₂ hx 0 1
 
 /-! ### A closed subgroup which is not admissible -/

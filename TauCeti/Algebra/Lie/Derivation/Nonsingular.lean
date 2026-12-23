@@ -16,10 +16,10 @@ import TauCeti.Algebra.Lie.Derivation.Solvable
 import TauCeti.RepresentationTheory.Lie.AdNilpotent
 
 /-!
-# Lie algebras with an injective derivation are nilpotent
+# Jacobson's theorem: Lie algebras with an injective derivation are nilpotent
 
 A finite-dimensional Lie algebra `L` over a field of characteristic zero with an injective
-derivation is nilpotent.
+derivation is nilpotent. This is a theorem of Jacobson.
 
 Over an algebraically closed field the semisimple part `S` of the derivation is a derivation with
 the same generalized eigenspaces, so `L` is the sum of the eigenspaces of `S`, none of them for the
@@ -36,8 +36,13 @@ and `S` is surjective, so `L` is nilpotent. The general case follows by base cha
   derivation.
 * `LieDerivation.isNilpotent_of_injective_of_iSup_maxGenEigenspace_eq_top`: the case of a
   derivation whose generalized eigenspaces span.
-* `LieDerivation.isNilpotent_of_injective`: a finite-dimensional Lie algebra over a field of
-  characteristic zero with an injective derivation is nilpotent.
+* `LieDerivation.isNilpotent_of_injective`: Jacobson's theorem, that a finite-dimensional Lie
+  algebra over a field of characteristic zero with an injective derivation is nilpotent.
+
+## References
+
+* N. Jacobson, *A note on automorphisms and derivations of Lie algebras*, Proc. Amer. Math. Soc. 6
+  (1955), 281–283.
 -/
 
 public section
@@ -110,7 +115,7 @@ generalized eigenspaces of the derivation span. -/
 theorem isNilpotent_of_injective_of_iSup_maxGenEigenspace_eq_top (D : LieDerivation K L L)
     (hinj : Function.Injective D)
     (hD : ⨆ c, maxGenEigenspace (D : Module.End K L) c = ⊤) : LieRing.IsNilpotent L := by
-  obtain ⟨N, S, -, hS, hNnil, hSss, hNS⟩ :=
+  obtain ⟨N, S, hN, hS, hNnil, hSss, hNS⟩ :=
     D.exists_isNilpotent_isSemisimple_of_iSup_maxGenEigenspace_eq_top hD
   have hDN : (D : Module.End K L) = N + S := by rw [hNS, coe_add_linearMap]
   have hDS : Commute (D : Module.End K L) S := Algebra.commute_of_mem_adjoin_self hS
@@ -122,27 +127,16 @@ theorem isNilpotent_of_injective_of_iSup_maxGenEigenspace_eq_top (D : LieDerivat
   have hStop : ⨆ c, eigenspace (S : Module.End K L) c = ⊤ :=
     eq_top_iff.2 (hD.ge.trans (iSup_mono hle))
   refine S.isNilpotent_of_injective_of_iSup_eigenspace_eq_top ?_ hStop
-  -- on the kernel of `S`, the injective map `D` agrees with the nilpotent map `N`
-  refine (injective_iff_map_eq_zero S).2 fun x hx ↦ ?_
-  have hpow (k : ℕ) : ((D : Module.End K L) ^ k) x = ((N : Module.End K L) ^ k) x := by
-    induction k with
-    | zero => simp
-    | succ k ih =>
-      have hSk : S (((D : Module.End K L) ^ k) x) = 0 := by
-        have := congr($((hDS.pow_left k).eq) x)
-        simpa [hx] using this.symm
-      have hstep : D (((D : Module.End K L) ^ k) x) = N (((D : Module.End K L) ^ k) x) := by
-        nth_rw 1 [hNS]
-        simp [hSk]
-      rw [pow_succ', pow_succ', mul_apply_eq_comp, mul_apply_eq_comp, ← ih]
-      exact hstep
-  obtain ⟨k, hk⟩ := hNnil
-  have h0 := hpow k
-  rw [hk, LinearMap.zero_apply, pow_apply_eq_iterate] at h0
-  exact hinj.iterate k (h0.trans (Function.iterate_fixed (map_zero D) k).symm)
+  -- `S = D - N` is a unit, as the sum of a unit and a commuting nilpotent
+  have hDu : IsUnit (D : Module.End K L) :=
+    (LinearMap.isUnit_iff_ker_eq_bot _).2 (LinearMap.ker_eq_bot.2 hinj)
+  have hSu := hNnil.neg.isUnit_add_left_of_commute hDu
+    (Algebra.commute_of_mem_adjoin_self hN).symm.neg_left
+  rw [hDN, add_neg_cancel_comm] at hSu
+  exact LinearMap.ker_eq_bot.1 ((LinearMap.isUnit_iff_ker_eq_bot _).1 hSu)
 
-/-- **A Lie algebra with an injective derivation is nilpotent**, in finite dimension over a field of
-characteristic zero. -/
+/-- **Jacobson's theorem**: a finite-dimensional Lie algebra over a field of characteristic zero
+with an injective derivation is nilpotent. -/
 theorem isNilpotent_of_injective (D : LieDerivation K L L) (hinj : Function.Injective D) :
     LieRing.IsNilpotent L := by
   let A := AlgebraicClosure K

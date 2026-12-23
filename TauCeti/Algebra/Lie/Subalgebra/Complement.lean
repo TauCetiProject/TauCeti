@@ -13,6 +13,9 @@ public import Mathlib.Algebra.Lie.Subalgebra
 Disjoint Lie subalgebras whose underlying submodules sum to a Lie subalgebra become
 complementary inside it. This transports the Borel decompositions used by both the finite-type
 and Kac–Moody triangular PBW constructions.
+
+The sum of a Lie subalgebra `𝔫` and an abelian subspace `𝔞` normalizing it is a Lie subalgebra,
+`LieSubalgebra.supOfLieMem`, whose brackets lie in `𝔫`.
 -/
 
 public section
@@ -42,5 +45,29 @@ theorem lie_mem_of_mem_sup_of_mem_sup (B : LieSubalgebra R L) (A : Submodule R L
   simp only [add_lie, lie_add, hab h hh k hk, zero_add]
   rw [← lie_skew p k]
   exact add_mem (neg_mem (hAB k hk p hp)) (add_mem (hAB h hh q hq) (B.lie_mem hp hq))
+
+/-- The sum `𝔞 + 𝔫` of a Lie subalgebra `𝔫` and an abelian subspace `𝔞` normalizing it, as a Lie
+subalgebra. -/
+def supOfLieMem (𝔞 : Submodule R L) (𝔫 : LieSubalgebra R L) (hab : ∀ x ∈ 𝔞, ∀ y ∈ 𝔞, ⁅x, y⁆ = 0)
+    (h : ∀ x ∈ 𝔞, ∀ y ∈ 𝔫, ⁅x, y⁆ ∈ 𝔫) : LieSubalgebra R L where
+  toSubmodule := 𝔞 ⊔ 𝔫.toSubmodule
+  lie_mem' hx hy := Submodule.mem_sup_right (𝔫.lie_mem_of_mem_sup_of_mem_sup 𝔞 hab h hx hy)
+
+variable {𝔞 : Submodule R L} {𝔫 : LieSubalgebra R L} (hab : ∀ x ∈ 𝔞, ∀ y ∈ 𝔞, ⁅x, y⁆ = 0)
+  (h : ∀ x ∈ 𝔞, ∀ y ∈ 𝔫, ⁅x, y⁆ ∈ 𝔫)
+
+@[simp]
+theorem toSubmodule_supOfLieMem : (supOfLieMem 𝔞 𝔫 hab h).toSubmodule = 𝔞 ⊔ 𝔫.toSubmodule :=
+  (rfl)
+
+@[simp]
+theorem mem_supOfLieMem {x : L} : x ∈ supOfLieMem 𝔞 𝔫 hab h ↔ x ∈ 𝔞 ⊔ 𝔫.toSubmodule := by
+  rw [← mem_toSubmodule, toSubmodule_supOfLieMem]
+
+/-- `[𝔞 + 𝔫, 𝔞 + 𝔫] ⊆ 𝔫`. -/
+theorem lie_mem_of_mem_supOfLieMem {x y : L} (hx : x ∈ supOfLieMem 𝔞 𝔫 hab h)
+    (hy : y ∈ supOfLieMem 𝔞 𝔫 hab h) : ⁅x, y⁆ ∈ 𝔫 :=
+  𝔫.lie_mem_of_mem_sup_of_mem_sup 𝔞 hab h ((mem_supOfLieMem hab h).1 hx)
+    ((mem_supOfLieMem hab h).1 hy)
 
 end LieSubalgebra

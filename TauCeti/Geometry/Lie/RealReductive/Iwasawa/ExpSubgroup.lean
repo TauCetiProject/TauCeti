@@ -105,12 +105,11 @@ private theorem exists_log :
   let c : ℝ → G := fun t ↦ g t * (lieExp (u (g t) : LeftInvariantDerivation I G))⁻¹
   have hc : Continuous c := hg.mul
     (contMDiff_lieExp.continuous.comp (continuous_subtypeVal.comp (huc.comp hg))).inv
+  have hφc (t : ℝ) : φ (c t) = 1 := by simp only [c, map_mul, map_inv, hφg, mul_inv_cancel]
   have hfin : (Set.range c).Finite := by
     refine Set.Finite.subset (s := ((φ : G →* GL (Fin n) ℝ).ker : Set G)) hker ?_
     rintro _ ⟨t, rfl⟩
-    refine MonoidHom.mem_ker.2 ?_
-    change φ (g t * (lieExp (u (g t) : LeftInvariantDerivation I G))⁻¹) = 1
-    rw [map_mul, map_inv, hφg, mul_inv_cancel]
+    exact MonoidHom.mem_ker.2 (hφc t)
   have hsub : (Set.range c).Subsingleton := by
     by_contra h
     exact (isPreconnected_range hc).infinite_of_nontrivial (Set.not_subsingleton_iff.1 h) hfin

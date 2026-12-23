@@ -217,6 +217,20 @@ def Nplus : Subgroup G := D.canonical.N
 
 @[simp] theorem canonical_𝔞 : D.canonical.𝔞 = D.𝔞 := (rfl)
 
+@[simp] theorem canonical_K : D.canonical.K = D.K := (rfl)
+
+/-- The canonical companion of `D` has the same positive restricted roots as `D`. The roots of `D`
+are read on the equal subspace `D.canonical.𝔞`. -/
+@[simp]
+theorem comp_ofEq_mem_canonical_positiveRestrictedRoots {μ : Dual ℝ D.𝔞} :
+    μ ∘ₗ (LinearEquiv.ofEq D.canonical.𝔞 D.𝔞 D.canonical_𝔞).toLinearMap ∈
+      D.canonical.positiveRestrictedRoots ↔ μ ∈ D.positiveRestrictedRoots :=
+  Iff.rfl
+
+/-- The canonical companion of `D` has the same closed positive chamber as `D`. -/
+@[simp] theorem canonical_chamber : D.canonical.chamber = D.chamber :=
+  SetLike.ext fun _ ↦ D.canonical.mem_chamber.trans D.mem_chamber.symm
+
 @[simp] theorem canonical_A : D.canonical.A = D.A :=
   SetLike.ext fun _ ↦ D.canonical.mem_A.trans D.mem_A.symm
 
