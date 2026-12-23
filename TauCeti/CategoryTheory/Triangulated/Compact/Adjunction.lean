@@ -12,7 +12,6 @@ public import Mathlib.CategoryTheory.Triangulated.Pretriangulated
 public import TauCeti.CategoryTheory.Preadditive.Compact.Basic
 
 import Mathlib.Tactic.TFAE
-import TauCeti.CategoryTheory.Adjunction.Additive
 import TauCeti.CategoryTheory.Triangulated.Orthogonal.Basic
 
 /-!
