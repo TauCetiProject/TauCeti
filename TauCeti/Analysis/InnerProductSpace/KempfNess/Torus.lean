@@ -13,6 +13,7 @@ import Mathlib.Topology.UrysohnsLemma
 import Mathlib.Topology.MetricSpace.Sequences
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Coordinates
 import TauCeti.Analysis.InnerProductSpace.Symmetric.Exponential
+import TauCeti.Topology.Algebra.ConstMulAction
 import TauCeti.Topology.Algebra.MulAction.Basic
 
 /-!

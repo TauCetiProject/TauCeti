@@ -232,7 +232,7 @@ theorem minimalVectors_eq_normMinimizers [FiniteDimensional ℝ V]
 a polar decomposition on a finite-dimensional space. -/
 theorem norm_le_of_mem_minimalVectors_of_mem_closure_orbit [FiniteDimensional ℝ V]
     (hG : G.HasPolarDecomposition) (hv : v ∈ G.minimalVectors) {w : V}
-    (hw : w ∈ closure (MulAction.orbit G v)) : ‖v‖ ≤ ‖w‖ := by
+    (hw : w ∈ _root_.closure (MulAction.orbit G v)) : ‖v‖ ≤ ‖w‖ := by
   refine closure_minimal (t := {w | ‖v‖ ≤ ‖w‖}) ?_ (isClosed_le continuous_const continuous_norm) hw
   rintro _ ⟨g, rfl⟩
   exact norm_le_norm_apply_of_mem_minimalVectors hG hv g.property
@@ -241,11 +241,12 @@ variable (G) in
 /-- **The closure of every orbit contains a minimal vector of least norm.** This holds for every
 subgroup of `GL(V)` on a finite-dimensional space. -/
 theorem exists_mem_closure_orbit_mem_minimalVectors_forall_norm_le [FiniteDimensional ℝ V] (v : V) :
-    ∃ w ∈ closure (MulAction.orbit G v), w ∈ G.minimalVectors ∧
-      ∀ z ∈ closure (MulAction.orbit G v), ‖w‖ ≤ ‖z‖ := by
+    ∃ w ∈ _root_.closure (MulAction.orbit G v), w ∈ G.minimalVectors ∧
+      ∀ z ∈ _root_.closure (MulAction.orbit G v), ‖w‖ ≤ ‖z‖ := by
   obtain ⟨w, hw, hwmin⟩ := isClosed_closure.exists_infDist_eq_dist
-    (s := closure (MulAction.orbit G v)) ⟨v, subset_closure (MulAction.mem_orbit_self v)⟩ 0
-  have hle (z) (hz : z ∈ closure (MulAction.orbit G v)) : ‖w‖ ≤ ‖z‖ := by
+    (s := _root_.closure (MulAction.orbit G v))
+    ⟨v, _root_.subset_closure (MulAction.mem_orbit_self v)⟩ 0
+  have hle (z) (hz : z ∈ _root_.closure (MulAction.orbit G v)) : ‖w‖ ≤ ‖z‖ := by
     simpa [hwmin] using Metric.infDist_le_dist_of_mem (x := 0) hz
   refine ⟨w, hw, mem_minimalVectors_of_forall_norm_le fun g hg ↦ hle _ ?_, hle⟩
   refine map_mem_closure (g : V →L[ℝ] V).continuous hw fun z hz ↦ ?_
