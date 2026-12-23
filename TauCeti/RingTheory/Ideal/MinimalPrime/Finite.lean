@@ -92,8 +92,9 @@ theorem mem_minimalPrimes_iff_disjoint_nonZeroDivisors {A : Type*} [CommRing A] 
   -- Every zero divisor of the reduced ring `A` lies in a minimal prime.
   have hsub : (p : Set A) ⊆ ⋃ q ∈ minimalPrimes A, (q : Set A) := fun x hx ↦ by
     have hxn := Set.disjoint_left.mp h hx
-    change x ∉ nonZeroDivisors A at hxn
-    rw [← sInfPrimeCompl_minimalPrimes_eq_nonZeroDivisors A, Ideal.mem_sInfPrimeCompl_iff] at hxn
+    simp only [SetLike.mem_coe] at hxn
+    rw [← TauCeti.sInfPrimeCompl_minimalPrimes_eq_nonZeroDivisors A,
+      Ideal.mem_sInfPrimeCompl_iff] at hxn
     push Not at hxn
     obtain ⟨q, hq, hxq⟩ := hxn
     exact Set.mem_iUnion₂.mpr ⟨q, hq, hxq⟩

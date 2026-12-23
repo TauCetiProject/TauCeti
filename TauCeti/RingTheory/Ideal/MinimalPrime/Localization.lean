@@ -107,7 +107,9 @@ theorem comap_mem_minimalPrimes_of_krullDimLE_zero {R : Type*} [CommRing R] {M :
 
 end IsLocalization
 
-namespace Ideal
+namespace TauCeti
+
+open Ideal
 
 /-- In a reduced commutative semiring, localizing away from all minimal primes is localization
 at the nonzerodivisors. This is the nonzerodivisor criterion in the reduced order decomposition of
@@ -126,6 +128,10 @@ theorem sInfPrimeCompl_minimalPrimes_eq_nonZeroDivisors (R : Type*) [CommSemirin
     exact ⟨y, hy, mem_bot.mpr hxy⟩
   obtain ⟨p, hp, hxp⟩ := Set.mem_iUnion₂.mp hmem
   exact hx p hp hxp
+
+end TauCeti
+
+namespace Ideal
 
 /-- Every element `x` of a prime `p` minimal over an ideal `I` has a power that a multiplier
 outside `p` carries into `I`: some `s ∉ p` and `n` have `s * x ^ n ∈ I`. Equivalently, the image of
