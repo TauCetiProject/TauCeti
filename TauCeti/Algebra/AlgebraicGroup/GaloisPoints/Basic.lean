@@ -75,35 +75,49 @@ theorem ext {x y : GaloisPoints k A L}
     (h : ∀ a, ((equiv k A L).symm x).ofConv a = ((equiv k A L).symm y).ofConv a) : x = y :=
   (equiv k A L).symm.injective <| WithConv.ext <| AlgHom.ext h
 
+/-- The Galois action on points is the action of `L ≃ₐ[k] L` on algebra homomorphisms `A →ₐ[k] L`
+by postcomposition. -/
 noncomputable instance : SMul (L ≃ₐ[k] L) (GaloisPoints k A L) where
-  smul σ x := equiv k A L (AlgHom.mapValue σ.toAlgHom ((equiv k A L).symm x))
+  smul σ x := equiv k A L (toConv (σ • ((equiv k A L).symm x).ofConv))
 
-/-- The Galois action on points is postcomposition with the automorphism. -/
-theorem smul_equiv (σ : L ≃ₐ[k] L) (x : WithConv (A →ₐ[k] L)) :
-    σ • equiv k A L x = equiv k A L (AlgHom.mapValue σ.toAlgHom x) :=
+/-- The homomorphism underlying `σ • x` is the postcomposition of the one underlying `x`
+with `σ`. -/
+theorem ofConv_equiv_symm_smul (σ : L ≃ₐ[k] L) (x : GaloisPoints k A L) :
+    ((equiv k A L).symm (σ • x)).ofConv = σ • ((equiv k A L).symm x).ofConv :=
   (rfl)
 
 /-- The Galois action on points is postcomposition with the automorphism. -/
 theorem equiv_symm_smul (σ : L ≃ₐ[k] L) (x : GaloisPoints k A L) :
-    (equiv k A L).symm (σ • x) = AlgHom.mapValue σ.toAlgHom ((equiv k A L).symm x) :=
-  (rfl)
+    (equiv k A L).symm (σ • x) = AlgHom.mapValue σ.toAlgHom ((equiv k A L).symm x) := by
+  apply WithConv.ext
+  rw [ofConv_equiv_symm_smul, AlgEquiv.smul_algHom_def, AlgHom.mapValue_apply, ofConv_toConv]
+
+/-- The Galois action on points is postcomposition with the automorphism. -/
+theorem smul_equiv (σ : L ≃ₐ[k] L) (x : WithConv (A →ₐ[k] L)) :
+    σ • equiv k A L x = equiv k A L (AlgHom.mapValue σ.toAlgHom x) := by
+  rw [← MulEquiv.symm_apply_eq, equiv_symm_smul, MulEquiv.symm_apply_apply]
 
 /-- The Galois action on points applies the automorphism to the values. -/
 @[simp]
 theorem equiv_symm_smul_apply (σ : L ≃ₐ[k] L) (x : GaloisPoints k A L) (a : A) :
     ((equiv k A L).symm (σ • x)).ofConv a = σ (((equiv k A L).symm x).ofConv a) := by
-  rw [equiv_symm_smul, AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply,
-    AlgEquiv.coe_toAlgHom]
+  rw [ofConv_equiv_symm_smul, AlgEquiv.smul_algHom_apply]
 
 noncomputable instance : MulDistribMulAction (L ≃ₐ[k] L) (GaloisPoints k A L) where
-  one_smul x := by ext; simp
-  mul_smul σ τ x := by ext; simp
+  __ := Function.Injective.mulAction (fun x : GaloisPoints k A L ↦ ((equiv k A L).symm x).ofConv)
+    (WithConv.ofConv_injective.comp (equiv k A L).symm.injective) ofConv_equiv_symm_smul
   smul_mul σ x y := by
     obtain ⟨x, rfl⟩ := (equiv k A L).surjective x
     obtain ⟨y, rfl⟩ := (equiv k A L).surjective y
     simp only [smul_equiv, ← map_mul]
   smul_one σ := by
     rw [← map_one (equiv k A L), smul_equiv, map_one]
+
+/-- An automorphism fixes a point exactly when it fixes the underlying algebra homomorphism. -/
+theorem smul_eq_self_iff {σ : L ≃ₐ[k] L} {x : GaloisPoints k A L} :
+    σ • x = x ↔ σ • ((equiv k A L).symm x).ofConv = ((equiv k A L).symm x).ofConv := by
+  rw [← ofConv_equiv_symm_smul]
+  exact (WithConv.ofConv_injective.comp (equiv k A L).symm.injective).eq_iff.symm
 
 section Map
 
@@ -123,7 +137,23 @@ theorem map_equiv (φ : A →ₐc[k] B) (x : WithConv (B →ₐ[k] L)) :
     map L φ (equiv k B L x) = equiv k A L (BialgHom.mapDomain φ x) :=
   (rfl)
 
+variable (k A L) in
+/-- The identity of an affine group is the identity on points. -/
+@[simp]
+theorem map_id : map L (BialgHom.id k A) = ContinuousMonoidHom.id (GaloisPoints k A L) := by
+  ext x a
+  obtain ⟨x, rfl⟩ := (equiv k A L).surjective x
+  simp
+
+/-- The map on points of a composite of homomorphisms of affine groups. -/
+theorem map_comp {C : Type*} [Semiring C] [_root_.HopfAlgebra k C] (ψ : B →ₐc[k] C)
+    (φ : A →ₐc[k] B) : map L (ψ.comp φ) = (map L φ).comp (map L ψ) := by
+  ext x a
+  obtain ⟨x, rfl⟩ := (equiv k C L).surjective x
+  simp
+
 /-- Homomorphisms of affine groups over `k` commute with the Galois action on points. -/
+@[simp]
 theorem map_smul (φ : A →ₐc[k] B) (σ : L ≃ₐ[k] L) (x : GaloisPoints k B L) :
     map L φ (σ • x) = σ • map L φ x := by
   obtain ⟨x, rfl⟩ := (equiv k B L).surjective x
@@ -154,7 +184,8 @@ theorem equiv_symm_ofRational_apply (x : WithConv (A →ₐ[k] k)) (a : A) :
 @[simp]
 theorem smul_ofRational (σ : L ≃ₐ[k] L) (x : WithConv (A →ₐ[k] k)) :
     σ • ofRational k A L x = ofRational k A L x := by
-  ext; simp
+  refine smul_eq_self_iff.mpr (AlgEquiv.smul_algHom_eq_self_iff.mpr fun a ↦ ?_)
+  rw [equiv_symm_ofRational_apply, AlgEquiv.commutes]
 
 variable [FaithfulSMul k L]
 
@@ -172,7 +203,8 @@ theorem mem_range_ofRational_iff [Algebra.IsInvariant k L (L ≃ₐ[k] L)] {x : 
   have hi : Function.Injective (Algebra.ofId k L) := FaithfulSMul.algebraMap_injective k L
   have hmem (a : A) : ((equiv k A L).symm x).ofConv a ∈ (Algebra.ofId k L).range :=
     Algebra.IsInvariant.isInvariant (G := L ≃ₐ[k] L) _ fun σ ↦ by
-      rw [AlgEquiv.smul_def, ← equiv_symm_smul_apply, hx σ]
+      rw [AlgEquiv.smul_def]
+      exact AlgEquiv.smul_algHom_eq_self_iff.mp (smul_eq_self_iff.mp (hx σ)) a
   refine ⟨toConv ((AlgEquiv.ofInjective _ hi).symm.toAlgHom.comp
     (((equiv k A L).symm x).ofConv.codRestrict _ hmem)), ext fun a ↦ ?_⟩
   rw [equiv_symm_ofRational_apply]
@@ -207,18 +239,10 @@ variable {k A L : Type*} [Field k] [Semiring A] [_root_.HopfAlgebra k A] [Field 
 discrete group `G(L)` is continuous: a point takes its values in a finite extension of `k`. -/
 instance [Algebra.FiniteType k A] [Algebra.IsIntegral k L] :
     ContinuousSMul (L ≃ₐ[k] L) (GaloisPoints k A L) := by
-  classical
-  obtain ⟨s, hs⟩ := Algebra.FiniteType.out (R := k) (A := A)
   refine continuousSMul_iff_stabilizer_isOpen.mpr fun x ↦ ?_
-  have h : IsLocallyConstant fun σ : L ≃ₐ[k] L ↦ σ • x := by
-    refine IsLocallyConstant.of_mul_eq_of_fixes (s.image ((equiv k A L).symm x).ofConv)
-      (fun y _ ↦ Algebra.IsIntegral.isIntegral y) fun σ τ hτ ↦ ?_
-    rw [mul_smul]
-    congr 1
-    refine (equiv k A L).symm.injective <| WithConv.ext <| AlgHom.ext_of_adjoin_eq_top hs
-      fun a ha ↦ ?_
-    rw [equiv_symm_smul_apply, hτ _ (Finset.mem_image_of_mem _ ha)]
-  exact h.isOpen_fiber x
+  convert AlgHom.stabilizer_isOpen_of_finiteType ((equiv k A L).symm x).ofConv
+    fun a ↦ Algebra.IsIntegral.isIntegral _ using 1
+  exact Set.ext fun _ ↦ smul_eq_self_iff
 
 end GaloisPoints
 

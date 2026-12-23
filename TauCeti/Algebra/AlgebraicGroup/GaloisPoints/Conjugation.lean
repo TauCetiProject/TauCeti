@@ -58,6 +58,14 @@ theorem baseChangeEquiv_apply_tmul (g : GaloisPoints k H L) (s : L) (a : H) :
   rw [baseChangeEquiv, MulEquiv.trans_apply, AlgHom.baseChangePointsMulEquiv_apply_ofConv,
     AlgHom.liftEquiv_tmul, smul_eq_mul]
 
+/-- The extension to `G_L` of a rational point is its base change. -/
+@[simp]
+theorem baseChangeEquiv_ofRational (g : WithConv (H →ₐ[k] k)) :
+    baseChangeEquiv k L H (ofRational k H L g) = AlgHom.pointsBaseChange L g := by
+  rw [baseChangeEquiv, MulEquiv.trans_apply, ofRational_apply, MulEquiv.symm_apply_apply,
+    AlgHom.pointsBaseChange_def, MonoidHom.comp_apply, MulEquiv.toMonoidHom_eq_coe,
+    MonoidHom.coe_ofClass]
+
 /-- The automorphism of the coordinate Hopf algebra of `G_L` given by the inner automorphism
 `x ↦ g x g⁻¹` of `G_L`, for a point `g ∈ G(L)`. -/
 noncomputable def conjIso (g : GaloisPoints k H L) :
@@ -204,11 +212,6 @@ theorem conjIso_ofRational (g : WithConv (H →ₐ[k] k)) :
   have h := baseChangeMap_smul (S := L) g (𝟙 H)
   rw [_root_.CommHopfAlgCat.smul_hom_def, Category.comp_id, ← baseChangeFunctor_map (𝟙 H),
     CategoryTheory.Functor.map_id, Category.comp_id] at h
-  rw [h, conjIso]
-  congr 2
-  apply WithConv.ext
-  apply (AlgHom.liftEquiv k L H _).symm.injective
-  ext a
-  simp
+  rw [h, conjIso, baseChangeEquiv_ofRational]
 
 end TauCeti.GaloisPoints

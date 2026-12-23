@@ -93,10 +93,10 @@ Galois action, that is, those for which `ψ(g)` is fixed by the Galois group. -/
 private theorem cocycle_eq_iff (g : GaloisPoints k H L) :
     (∀ σ : L ≃ₐ[k] L, P.cocycle σ = g * P.cocycle σ * (σ • g)⁻¹) ↔
       mapOver P.iso.hom g ∈ FixedPoints.subgroup (L ≃ₐ[k] L) (GaloisPoints k P.form L) := by
+  rw [FixedPoints.mem_subgroup]
   refine forall_congr' fun σ ↦ ?_
   have h := P.pointsEquiv_smul σ (.ofOriginal g)
   rw [pointsEquiv_apply _ (.ofOriginal g), NonabelianH1.Twist.toOriginal_ofOriginal] at h
-  change _ ↔ σ • mapOver P.iso.hom g = mapOver P.iso.hom g
   rw [← h, eq_mul_inv_iff_mul_eq, ← NonabelianH1.Twist.smul_eq_self_iff (x := .ofOriginal g),
     ← P.pointsEquiv.injective.eq_iff, pointsEquiv_apply _ (.ofOriginal g)]
 
@@ -104,32 +104,55 @@ section Galois
 
 variable [IsGalois k L]
 
+/-- The automorphisms `(f, g)` of `(G', ψ, z)` correspond to the Galois-fixed points `ψ(g)` of
+`G'(L)`. -/
+private noncomputable def autEquivFixedPoints :
+    Aut P ≃* FixedPoints.subgroup (L ≃ₐ[k] L) (GaloisPoints k P.form L) where
+  toFun e := ⟨mapOver P.iso.hom (Hom.point e.asIso.hom),
+    (P.cocycle_eq_iff _).mp (Hom.cocycle_eq e.asIso.hom)⟩
+  invFun x := .of ((Groupoid.isoEquivHom P P).symm (homOfPoint (mapOver P.iso.inv x.val)
+    ((P.cocycle_eq_iff _).mpr (by
+      rw [← mapOver_comp, Iso.hom_inv_id, mapOver_id]
+      exact x.property))))
+  left_inv e := by
+    ext
+    simp only [Groupoid.isoEquivHom_symm_apply_hom, homOfPoint_point]
+    rw [← mapOver_comp, Iso.inv_hom_id, mapOver_id, MonoidHom.id_apply]
+  right_inv x := by
+    ext1
+    simp only [Groupoid.isoEquivHom_symm_apply_hom, homOfPoint_point]
+    rw [← mapOver_comp, Iso.hom_inv_id, mapOver_id, MonoidHom.id_apply]
+  map_mul' a b := by
+    ext1
+    simp only [Aut.mul_asIso, Iso.trans_hom, comp_point, map_mul, Subgroup.coe_mul]
+
+@[simp]
+private theorem coe_autEquivFixedPoints_apply (e : Aut P) :
+    (P.autEquivFixedPoints e : GaloisPoints k P.form L) =
+      mapOver P.iso.hom (Hom.point e.asIso.hom) :=
+  (rfl)
+
 /-- The automorphism group of a pure inner twist `(G', ψ, z)` is the group `G'(k)`: the automorphism
 `(f, g)` corresponds to `ψ(g)`. -/
 noncomputable def autEquiv : Aut P ≃* WithConv (P.form →ₐ[k] k) :=
-  .trans
-    { toFun e := ⟨mapOver P.iso.hom (Hom.point e.asIso.hom),
-        (P.cocycle_eq_iff _).mp (Hom.cocycle_eq e.asIso.hom)⟩
-      invFun x := .of ((Groupoid.isoEquivHom P P).symm (homOfPoint (mapOver P.iso.inv x.val)
-        ((P.cocycle_eq_iff _).mpr (by
-          rw [← mapOver_comp, Iso.hom_inv_id, mapOver_id]
-          exact x.property))))
-      left_inv e := by
-        refine Aut.ext (Iso.ext (hom_ext ((homOfPoint_point _ _).trans ?_)))
-        rw [← mapOver_comp, Iso.inv_hom_id, mapOver_id, MonoidHom.id_apply]
-      right_inv x := by
-        refine Subtype.ext ?_
-        change mapOver P.iso.hom (Hom.point (homOfPoint (mapOver P.iso.inv x.val) _)) = _
-        rw [homOfPoint_point, ← mapOver_comp, Iso.hom_inv_id, mapOver_id, MonoidHom.id_apply]
-      map_mul' a b := Subtype.ext (map_mul (mapOver P.iso.hom) _ _) }
-    (fixedPointsEquiv k P.form L).symm
+  P.autEquivFixedPoints.trans (fixedPointsEquiv k P.form L).symm
 
 /-- The rational point of `G'` corresponding to an automorphism `(f, g)` of `(G', ψ, z)` is
 `ψ(g)`. -/
+@[simp]
 theorem ofRational_autEquiv (e : Aut P) :
     ofRational k P.form L (P.autEquiv e) = mapOver P.iso.hom (Hom.point e.asIso.hom) := by
-  rw [← coe_fixedPointsEquiv, autEquiv, MulEquiv.trans_apply, MulEquiv.apply_symm_apply]
-  rfl
+  rw [← coe_fixedPointsEquiv, autEquiv, MulEquiv.trans_apply, MulEquiv.apply_symm_apply,
+    coe_autEquivFixedPoints_apply]
+
+/-- The automorphism `(f, g)` of `(G', ψ, z)` corresponding to a rational point `x` of `G'` has
+`g = ψ⁻¹(x)`. -/
+@[simp]
+theorem point_autEquiv_symm (x : WithConv (P.form →ₐ[k] k)) :
+    Hom.point (P.autEquiv.symm x).asIso.hom = mapOver P.iso.inv (ofRational k P.form L x) := by
+  obtain ⟨e, rfl⟩ := P.autEquiv.surjective x
+  rw [MulEquiv.symm_apply_apply, ofRational_autEquiv, ← mapOver_comp, Iso.inv_hom_id, mapOver_id,
+    MonoidHom.id_apply]
 
 /-- An automorphism `(f, g)` of a pure inner twist `(G', ψ, z)` acts on `G'` as conjugation by the
 corresponding element `ψ(g)` of `G'(k)`. -/
