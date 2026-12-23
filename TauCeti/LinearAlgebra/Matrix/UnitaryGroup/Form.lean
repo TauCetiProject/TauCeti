@@ -73,21 +73,10 @@ These are the facts shared by the indefinite unitary groups `U(p, q)`
 * `Matrix.val_inv_of_mem_unitaryGroupOf`: the inverse of `g` is `A⁻¹ * star g * A`.
 * `Matrix.star_inv_mem_unitaryGroupOf`: for `S * K = 1` over a commutative star semiring,
   `g ∈ unitaryGroupOf S` implies `star g⁻¹ ∈ unitaryGroupOf K`.
-* `Matrix.unitaryGroupOf.scalar`: a unitary scalar `ζ` as the isometry `ζ • 1` of every form, and
-  `Matrix.unitaryGroupOf.val_scalar_inv_mul`: `ζ⁻¹ g` has the matrix `star ζ • g`.
 Base change along a star-preserving ring map is bundled as `Matrix.unitaryGroupOf.map`.
 A change of frame is bundled as `Matrix.unitaryGroupOf.frameEquiv`, over any star semiring;
 it does not require an algebra over a scalar field. Their coercion lemmas expose the underlying
 maps on general linear groups.
-
-## Attribution
-
-`Matrix.unitaryGroupOf.scalar` and `Matrix.unitaryGroupOf.val_scalar_inv_mul` are adapted from
-`New.scalarIsometry` and `New.val_scalarIsometry_inv_mul` in
-`src/New/Spanning/Unfolding/SquareExpansion.lean` of
-https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
-Copyright 2026 Anthropic, PBC), which descends from https://github.com/lsernau/grh-lean. There `ζ` is a scalar with `ζ * star ζ = 1`; here it is an element of `unitary R`, and
-`scalar A` is a group homomorphism.
 -/
 
 public section
@@ -419,31 +408,6 @@ noncomputable def ofMatrix (hA : IsUnit A) (M : Matrix n n R) (hM : star M * A *
 theorem val_ofMatrix (hA : IsUnit A) (M : Matrix n n R) (hM : star M * A * M = A) :
     ((ofMatrix hA M hM : GL n R) : Matrix n n R) = M :=
   (rfl)
-
-/-- **Unitary scalars.** A unitary scalar `ζ` acts on `Rⁿ` as the isometry `ζ • 1` of every
-form `A`. -/
-noncomputable def scalar (A : Matrix n n R) : unitary R →* unitaryGroupOf A where
-  toFun ζ := ⟨⟨(ζ : R) • 1, (star ζ : R) • 1, by simp [smul_smul], by simp [smul_smul]⟩, by
-    rw [mem_unitaryGroupOf_iff]
-    simp [smul_smul, star_smul]⟩
-  map_one' := by ext : 2; simp
-  map_mul' ζ η := by
-    ext i j
-    simp only [Subgroup.coe_mul, Units.val_mul, Submonoid.coe_mul, smul_mul_smul_comm, mul_one]
-
-/-- The matrix of `scalar A ζ` is `ζ • 1`. -/
-@[simp]
-theorem val_scalar (A : Matrix n n R) (ζ : unitary R) :
-    ((scalar A ζ : GL n R) : Matrix n n R) = (ζ : R) • 1 :=
-  (rfl)
-
-/-- Multiplying an isometry `g` by the inverse of the scalar `ζ` multiplies its matrix by
-`star ζ`. -/
-theorem val_scalar_inv_mul (ζ : unitary R) (g : unitaryGroupOf A) :
-    (((scalar A ζ)⁻¹ * g : unitaryGroupOf A) : GL n R).val =
-      (star ζ : R) • (g : GL n R).val := by
-  rw [← map_inv, Subgroup.coe_mul, Units.val_mul, val_scalar, ← Unitary.star_eq_inv,
-    Unitary.coe_star, smul_one_mul]
 
 /-- The frames in the orbit of a frame `X` under `U(A)` have the Gram matrix `Xᴴ A X` of `X`. -/
 theorem orbit_subset_gramFiber {m : Type*} (X : Matrix n m R) :
