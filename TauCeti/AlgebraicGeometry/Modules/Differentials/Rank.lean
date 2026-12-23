@@ -206,6 +206,14 @@ lemma FiniteLocallyFreeSheaf.FixedRank.relativeDifferentials_obj_obj :
   haveI := SmoothOfRelativeDimension.smooth n (X ↘ Spec (.of R))
   FiniteLocallyFreeSheaf.relativeDifferentials_obj R X
 
+/-- The underlying finite locally free sheaf of
+`FiniteLocallyFreeSheaf.FixedRank.relativeDifferentials R X n` is
+`FiniteLocallyFreeSheaf.relativeDifferentials R X`. -/
+lemma FiniteLocallyFreeSheaf.FixedRank.relativeDifferentials_obj [Smooth (X ↘ Spec (.of R))] :
+    (FiniteLocallyFreeSheaf.FixedRank.relativeDifferentials R X n).obj =
+      FiniteLocallyFreeSheaf.relativeDifferentials R X :=
+  (rfl)
+
 /-- On a scheme smooth of relative dimension `n` over `Spec R`, the Kähler differentials
 `Ω[𝒪_{X,x}⁄R]` of each local ring have rank `n` over `𝒪_{X,x}`. -/
 theorem finrank_kaehlerDifferential_stalk (x : X) :

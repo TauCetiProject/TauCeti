@@ -309,6 +309,18 @@ lemma _root_.AlgebraicGeometry.Scheme.Hom.appTop_baseRingToGlobalSections {Y : S
     Scheme.Hom.appTop_baseRingToGlobalSections_of_comp_eq (g := f) (φ := RingHom.id R)
       (by rw [CommRingCat.ofHom_id, Spec.map_id, Category.comp_id, HomIsOver.comp_over]) r
 
+variable {R X} in
+/-- A morphism `f : X ⟶ Y` over `Spec R` carries the image of the base ring in the global
+functions of `Y` to that in the global functions of `X`, read through the pullback
+`f.appLE ⊤ ⊤` of functions from the whole of `Y` to the whole of `X`. -/
+lemma _root_.AlgebraicGeometry.Scheme.Hom.appLE_top_baseRingToGlobalSections {Y : Scheme.{u}}
+    [Y.Over (Spec (.of R))] (f : X ⟶ Y) [f.IsOver (Spec (.of R))] (r : R) :
+    f.appLE ⊤ ⊤ f.preimage_top.ge (baseRingToGlobalSections R Y r) =
+      baseRingToGlobalSections R X r := by
+  -- The inverse image of `⊤` is `⊤`, so `f.appLE ⊤ ⊤` is `f.appTop`.
+  have h : f.appLE ⊤ ⊤ f.preimage_top.ge = f.appTop := f.appLE_eq_app
+  rw [h, f.appTop_baseRingToGlobalSections]
+
 end AlgebraicGeometry.Scheme.Modules
 
 namespace AlgebraicGeometry.Scheme

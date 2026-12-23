@@ -223,12 +223,7 @@ def pluriformPullback (m : ℕ) :
     rw [map_add, map_add]
   map_smul' r s := by
     rw [base_smul_globalSections, map_smulₛₗ, Hom.app_smul, RingHom.id_apply,
-      base_smul_globalSections]
-    -- Pullback to `⊤` acts on scalars through `f.appLE ⊤ ⊤`, which is `f.appTop` as the inverse
-    -- image of `⊤` is `⊤`.
-    have h : f.appLE ⊤ ⊤ f.preimage_top.ge = f.appTop := f.appLE_eq_app
-    congr 1
-    rw [h, f.appTop_baseRingToGlobalSections]
+      base_smul_globalSections, f.appLE_top_baseRingToGlobalSections]
 
 /-- The pullback of a pluriform is its pullback as a section, transported by
 `pullbackTensorPowLogCanonicalIso`. -/

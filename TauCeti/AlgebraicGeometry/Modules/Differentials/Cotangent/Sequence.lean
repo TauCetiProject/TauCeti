@@ -58,7 +58,9 @@ base canonical line.
 * `TauCeti.AlgebraicGeometry.determinantCotangentIso`: the canonical line comparison
   `f^* (det Ω_{Y/R}) ⊗ det Ω_{X/Y} ≅ det Ω_{X/R}`, and
   `TauCeti.AlgebraicGeometry.LineBundleClass.mk_determinant_relativeDifferentials`, its
-  consequence in the Picard group.
+  consequence in the Picard group;
+* `TauCeti.AlgebraicGeometry.detCotangentIso`: the same comparison between the determinants
+  `FiniteLocallyFreeSheaf.det` that define the canonical line.
 
 ## References
 
@@ -208,6 +210,14 @@ def FiniteLocallyFreeSheaf.FixedRank.cotangentCokernel : FiniteLocallyFreeSheaf.
         FiniteLocallyFreeSheaf.rank_relativeDifferentials_apply R n] at h
       omega⟩
 
+/-- The underlying finite locally free sheaf of
+`FiniteLocallyFreeSheaf.FixedRank.cotangentCokernel R f n r` is
+`FiniteLocallyFreeSheaf.cotangentCokernel R f`. -/
+lemma FiniteLocallyFreeSheaf.FixedRank.cotangentCokernel_obj :
+    (FiniteLocallyFreeSheaf.FixedRank.cotangentCokernel R f n r).obj =
+      FiniteLocallyFreeSheaf.cotangentCokernel R f :=
+  (rfl)
+
 /-- The underlying sheaf of `FiniteLocallyFreeSheaf.FixedRank.cotangentCokernel R f n r` is the
 cokernel of the cotangent map. -/
 @[simp]
@@ -261,6 +271,54 @@ lemma determinantCotangentIso_def :
           ((FiniteLocallyFreeSheaf.pullbackDeterminantIso f n).app _) ≪≫
         FiniteLocallyFreeSheaf.determinantShortExactIso
           (shortExact_cotangentMap_fixedRank R f n r) :=
+  (rfl)
+
+/-- **The canonical line comparison of a smooth morphism, in locally constant rank.** For a smooth
+morphism `f : X ⟶ Y` over `Spec R`, with `Y` and `X` smooth over `Spec R` of relative dimensions
+`n` and `n + r`, the comparison `f^* (det Ω_{Y/R}) ⊗ det Ω_{X/Y} ≅ det Ω_{X/R}` of
+`determinantCotangentIso`, base factor first, written with the determinants
+`FiniteLocallyFreeSheaf.det` of the unbundled-rank sheaves through which the canonical line
+`det Ω_{X/R}` is defined. -/
+def detCotangentIso [Smooth (X ↘ Spec (.of R))] [Smooth (Y ↘ Spec (.of R))] :
+    InvertibleSheaf.tensorProduct
+        ((InvertibleSheaf.pullback f).obj (FiniteLocallyFreeSheaf.relativeDifferentials R Y).det)
+        (FiniteLocallyFreeSheaf.cotangentCokernel R f).det ≅
+      (FiniteLocallyFreeSheaf.relativeDifferentials R X).det :=
+  InvertibleSheaf.tensorProductCongrLeft ((InvertibleSheaf.pullback f).mapIso
+      (eqToIso (congrArg FiniteLocallyFreeSheaf.det
+          (FiniteLocallyFreeSheaf.FixedRank.relativeDifferentials_obj R Y n).symm) ≪≫
+        FiniteLocallyFreeSheaf.detIsoDeterminant
+          (FiniteLocallyFreeSheaf.FixedRank.relativeDifferentials R Y n))) ≪≫
+    InvertibleSheaf.tensorProductCongrRight
+      (eqToIso (congrArg FiniteLocallyFreeSheaf.det
+          (FiniteLocallyFreeSheaf.FixedRank.cotangentCokernel_obj R f n r).symm) ≪≫
+        FiniteLocallyFreeSheaf.detIsoDeterminant
+          (FiniteLocallyFreeSheaf.FixedRank.cotangentCokernel R f n r)) ≪≫
+    determinantCotangentIso R f n r ≪≫
+    (FiniteLocallyFreeSheaf.detIsoDeterminant
+      (FiniteLocallyFreeSheaf.FixedRank.relativeDifferentials R X (n + r))).symm ≪≫
+    eqToIso (congrArg FiniteLocallyFreeSheaf.det
+      (FiniteLocallyFreeSheaf.FixedRank.relativeDifferentials_obj R X (n + r)))
+
+/-- `detCotangentIso` is `determinantCotangentIso`, read through the identifications
+`FiniteLocallyFreeSheaf.detIsoDeterminant` of each determinant with its fixed-rank form. -/
+lemma detCotangentIso_def [Smooth (X ↘ Spec (.of R))] [Smooth (Y ↘ Spec (.of R))] :
+    detCotangentIso R f n r =
+      InvertibleSheaf.tensorProductCongrLeft ((InvertibleSheaf.pullback f).mapIso
+          (eqToIso (congrArg FiniteLocallyFreeSheaf.det
+              (FiniteLocallyFreeSheaf.FixedRank.relativeDifferentials_obj R Y n).symm) ≪≫
+            FiniteLocallyFreeSheaf.detIsoDeterminant
+              (FiniteLocallyFreeSheaf.FixedRank.relativeDifferentials R Y n))) ≪≫
+        InvertibleSheaf.tensorProductCongrRight
+          (eqToIso (congrArg FiniteLocallyFreeSheaf.det
+              (FiniteLocallyFreeSheaf.FixedRank.cotangentCokernel_obj R f n r).symm) ≪≫
+            FiniteLocallyFreeSheaf.detIsoDeterminant
+              (FiniteLocallyFreeSheaf.FixedRank.cotangentCokernel R f n r)) ≪≫
+        determinantCotangentIso R f n r ≪≫
+        (FiniteLocallyFreeSheaf.detIsoDeterminant
+          (FiniteLocallyFreeSheaf.FixedRank.relativeDifferentials R X (n + r))).symm ≪≫
+        eqToIso (congrArg FiniteLocallyFreeSheaf.det
+          (FiniteLocallyFreeSheaf.FixedRank.relativeDifferentials_obj R X (n + r))) :=
   (rfl)
 
 /-- **The canonical class of a smooth morphism.** For a smooth morphism `f : X ⟶ Y` over
