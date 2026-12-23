@@ -178,8 +178,8 @@ theorem pTypicalLength_mul_base (S : TruncationSet) (p d : ℕ) :
     S.pTypicalLength p (d * p) = S.pTypicalLength p d - 1 := by
   simpa using S.pTypicalLength_mul_pow p d 1
 
-/-- The `p`-typical length at `p ^ k` is `k` less than the length at `1`, or `0` if the length at `1`
-is less than `k`. This is `pTypicalLength_mul_pow` at `d = 1`, stated separately because `simp`
+/-- The `p`-typical length at `p ^ k` is `k` less than the length at `1`, or `0` if the length at
+`1` is less than `k`. This is `pTypicalLength_mul_pow` at `d = 1`, stated separately because `simp`
 rewrites `1 * p ^ k` to `p ^ k`. -/
 @[simp]
 theorem pTypicalLength_pow (S : TruncationSet) (p k : ℕ) :
