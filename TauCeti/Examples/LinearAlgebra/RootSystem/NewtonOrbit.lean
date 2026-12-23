@@ -28,13 +28,6 @@ section GL2
 
 variable {Γ : Type*} [Monoid Γ]
 
-/-- For a split group, every rational cocharacter has a Newton orbit. -/
-noncomputable abbrev glTwoNewtonOrbit (x : ℚ ⊗[ℤ] (ULift.{0} (Fin 2) → ℤ)) :
-    RootPairing.NewtonOrbit (1 : Γ →* (diagonalRootDatum.{0} 2).Aut) :=
-  .ofCocharacter x fun σ ↦ ⟨1, by
-    rw [Representation.baseChange_apply, isTrivial_def]
-    simp⟩
-
 /-- The slopes `(1/2, 1/2)`, as a rational cocharacter of the diagonal torus of `GL₂`. -/
 noncomputable abbrev halfHalf : ℚ ⊗[ℤ] (ULift.{0} (Fin 2) → ℤ) := (1 / 2 : ℚ) ⊗ₜ 1
 
@@ -55,41 +48,34 @@ theorem oneZero_mem_dominantChamber : oneZero ∈ dominantChamber
   (tmul_mem_dominantChamber_baseChange_iff _ _ one_pos _).mpr
     HodgeInvariants.glTwoCocharacter_mem_dominantChamber
 
-/-- The dominant representative of the orbit of a dominant cocharacter is that cocharacter. -/
-theorem dominant_glTwoNewtonOrbit {x : ℚ ⊗[ℤ] (ULift.{0} (Fin 2) → ℤ)}
-    (hx : x ∈ dominantChamber ((diagonalRootDatum.{0} 2).flip.baseChange ℚ)
-      ((diagonalRootBase.{0} 1).flip.baseChange ℚ)) :
-    (glTwoNewtonOrbit x : RootPairing.NewtonOrbit (1 : Γ →* _)).dominant (diagonalRootBase.{0} 1) =
-      x :=
-  (NewtonOrbit.dominant_ofCocharacter _ _).trans (dominantRepresentative_eq_self_iff.mpr hx)
-
 /-- `(1, 0) = (1/2) • (2, 0)`. -/
 theorem oneZero_eq : oneZero = (1 / 2 : ℚ) ⊗ₜ ((2 : ℤ) • HodgeInvariants.glTwoCocharacter) := by
   rw [← smul_tmul]
   norm_num
 
 /-- **`(1/2, 1/2) ≤ (1, 0)`**: the difference is half the simple coroot `(1, -1)`. -/
-theorem glTwoNewtonOrbit_halfHalf_le :
-    (glTwoNewtonOrbit halfHalf : RootPairing.NewtonOrbit (1 : Γ →* _)) ≤
-      glTwoNewtonOrbit oneZero := by
+theorem ofTrivialAction_halfHalf_le :
+    (.ofTrivialAction halfHalf : RootPairing.NewtonOrbit (1 : Γ →* (diagonalRootDatum.{0} 2).Aut)) ≤
+      .ofTrivialAction oneZero := by
   refine (NewtonOrbit.le_iff_exists_nonneg (diagonalRootBase.{0} 1)).mpr
     ⟨fun _ ↦ 1 / 2, fun _ _ ↦ by norm_num, ?_⟩
   have hsupp : (diagonalRootBase.{0} 1).support = {diagonalSimpleRootIndex 1 0} := by
     simpa only [rationalRootBase, Base.support_baseChange] using support_rationalRootBase_one.{0}
-  rw [dominant_glTwoNewtonOrbit halfHalf_mem_dominantChamber,
-    dominant_glTwoNewtonOrbit oneZero_mem_dominantChamber, hsupp, Finset.sum_singleton,
+  rw [NewtonOrbit.dominant_ofCocharacter_eq_self _ _ halfHalf_mem_dominantChamber,
+    NewtonOrbit.dominant_ofCocharacter_eq_self _ _ oneZero_mem_dominantChamber, hsupp, Finset.sum_singleton,
     oneZero_eq, ← tmul_sub]
   refine congrArg _ (funext fun ⟨j⟩ ↦ ?_)
   refine .trans ?_ (diagonalRootDatum_coroot_diagonalSimpleRootIndex_apply 1 0 j).symm
   fin_cases j <;> simp [HodgeInvariants.glTwoCocharacter]
 
 /-- The comparison is strict: `(1/2, 1/2)` and `(1, 0)` are different dominant cocharacters. -/
-example : (glTwoNewtonOrbit halfHalf : RootPairing.NewtonOrbit (1 : Γ →* _)) <
-    glTwoNewtonOrbit oneZero := by
-  refine lt_of_le_of_ne glTwoNewtonOrbit_halfHalf_le fun h ↦ ?_
+example :
+    (.ofTrivialAction halfHalf : RootPairing.NewtonOrbit (1 : Γ →* (diagonalRootDatum.{0} 2).Aut)) <
+      .ofTrivialAction oneZero := by
+  refine lt_of_le_of_ne ofTrivialAction_halfHalf_le fun h ↦ ?_
   have h' := congr(NewtonOrbit.dominant (diagonalRootBase.{0} 1) $h)
-  rw [dominant_glTwoNewtonOrbit halfHalf_mem_dominantChamber,
-    dominant_glTwoNewtonOrbit oneZero_mem_dominantChamber] at h'
+  rw [NewtonOrbit.dominant_ofCocharacter_eq_self _ _ halfHalf_mem_dominantChamber,
+    NewtonOrbit.dominant_ofCocharacter_eq_self _ _ oneZero_mem_dominantChamber] at h'
   have h₁ := congr(TensorProduct.rid ℤ ℚ ((LinearMap.proj (R := ℤ) (φ := fun _ ↦ ℤ)
     (⟨1⟩ : ULift.{0} (Fin 2))).baseChange ℚ $h'))
   simp [HodgeInvariants.glTwoCocharacter] at h₁
@@ -115,9 +101,9 @@ example (ν ν' : RootPairing.NewtonOrbit μ) : ν ≤ ν' ↔ ν = ν' :=
   NewtonOrbit.le_iff_eq_of_isEmpty
 
 /-- The slopes `0` and `1` of the split torus `𝔾ₘ` are incomparable. -/
-example {P : RootPairing ι ℤ ℤ ℤ} (h₀ h₁) :
-    let ν₀ : RootPairing.NewtonOrbit (1 : Γ →* P.Aut) := .ofCocharacter 0 h₀
-    let ν₁ : RootPairing.NewtonOrbit (1 : Γ →* P.Aut) := .ofCocharacter (1 ⊗ₜ 1) h₁
+example {P : RootPairing ι ℤ ℤ ℤ} :
+    let ν₀ : RootPairing.NewtonOrbit (1 : Γ →* P.Aut) := .ofTrivialAction 0
+    let ν₁ : RootPairing.NewtonOrbit (1 : Γ →* P.Aut) := .ofTrivialAction (1 ⊗ₜ 1)
     ¬ ν₀ ≤ ν₁ ∧ ¬ ν₁ ≤ ν₀ := by
   have hne : (1 : ℚ) ⊗ₜ[ℤ] (1 : ℤ) ≠ 0 := fun h ↦ by
     simpa using congr(TensorProduct.rid ℤ ℚ $h)

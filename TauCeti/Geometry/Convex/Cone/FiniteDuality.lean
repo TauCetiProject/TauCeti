@@ -180,11 +180,11 @@ theorem _root_.Set.Finite.mem_convexHull_iff_forall_exists_apply_le {s : Set V} 
     simp only [LinearMap.neg_apply, LinearMap.comp_apply, LinearMap.inr_apply] at hxy
     rw [hsplit] at hfx hfy
     linarith
-  obtain ⟨n, c, g, hg⟩ := Submodule.mem_span_set'.mp hmem
-  choose z hz hzg using fun i ↦ (g i).property
-  simp only [← hzg, Prod.ext_iff, Prod.fst_sum, Prod.snd_sum, Prod.smul_mk,
-    ← Nonneg.coe_smul, smul_eq_mul, mul_one] at hg
-  exact mem_convexHull_of_exists_fintype (fun i ↦ (c i : K)) z (fun i ↦ (c i).val_nonneg) hg.1 hz
-    hg.2
+  let := hs.fintype
+  obtain ⟨c, hc⟩ := (Fintype.mem_span_image_iff_exists_fun (Nonneg K)).mp hmem
+  simp only [Prod.ext_iff, Prod.fst_sum, Prod.snd_sum, Prod.smul_mk, ← Nonneg.coe_smul,
+    smul_eq_mul, mul_one] at hc
+  exact mem_convexHull_of_exists_fintype (fun i ↦ (c i : K)) Subtype.val
+    (fun i ↦ (c i).val_nonneg) hc.1 Subtype.property hc.2
 
 end TauCeti

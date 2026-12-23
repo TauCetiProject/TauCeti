@@ -54,6 +54,8 @@ permutations of products and powers of automorphisms is recorded.
   index permutation.
 * `RootPairing.Equiv.autCongr_smul` and `RootPairing.Equiv.autCongr_smul_index`: conjugation
   transports the actions on weight vectors and on root indices.
+* `RootPairing.Equiv.autCongr_eq_mul_mul_inv`: conjugation by an automorphism, as an equivalence, is
+  conjugation in the automorphism group.
 * `RootPairing.Equiv.autCongr_id` and `RootPairing.Equiv.autCongr_comp`: conjugation is
   functorial.
 * `RootPairing.Equiv.indexEquiv_pow` and `RootPairing.Equiv.weightMap_pow`: the index
@@ -150,6 +152,13 @@ def autCongr (e : P.Equiv Q) : Aut P ≃* Aut Q where
 theorem autCongr_apply (e : P.Equiv Q) (g : Aut P) :
     e.autCongr g = .comp e (.comp g (.symm P Q e)) :=
   (rfl)
+
+/-- For an automorphism `f` of `Q`, conjugation by `f` as an equivalence is conjugation in the
+automorphism group. -/
+theorem autCongr_eq_mul_mul_inv (f g : Aut Q) : autCongr f g = f * g * f⁻¹ := by
+  rw [autCongr_apply, mul_assoc, mul_eq_comp, mul_eq_comp]
+  -- The inverse in `Q.Aut` is `RootPairing.Equiv.symm` by definition of Mathlib's group structure.
+  rfl
 
 theorem autCongr_symm_apply (e : P.Equiv Q) (h : Aut Q) :
     e.autCongr.symm h = .comp (.symm P Q e) (.comp h e) :=

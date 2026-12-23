@@ -45,6 +45,8 @@ isomorphism of Weyl groups is compatible with both.
 * `RootPairing.Equiv.weylGroupToPerm_weylGroupEquiv`: it is equivariant for the permutation
   actions on root indices, and `RootPairing.Equiv.weylGroupEquiv_smul` for the actions on weight
   vectors.
+* `RootPairing.Equiv.mul_inv_autCongr_comp_mem_weylGroup_iff`: composing `e` with an element of the
+  Weyl group of `Q` does not change which automorphisms correspond under `e` up to the Weyl group.
 * `RootPairing.Equiv.weylGroupEquiv_id` and `RootPairing.Equiv.weylGroupEquiv_comp`: the
   construction is functorial.
 
@@ -103,7 +105,19 @@ automorphism `g` maps the Weyl group onto itself (`RootPairing.Equiv.map_weylGro
 instance _root_.RootPairing.weylGroup_normal : (weylGroup P).Normal where
   conj_mem w hw g := by
     rw [← RootPairing.Equiv.map_weylGroup g]
-    exact ⟨w, hw, by rw [MonoidHom.coe_ofClass, RootPairing.Equiv.autCongr_apply, mul_assoc]; rfl⟩
+    exact ⟨w, hw, by rw [MonoidHom.coe_ofClass, RootPairing.Equiv.autCongr_eq_mul_mul_inv]⟩
+
+/-- **Correspondence of automorphisms up to the Weyl group depends on the equivalence only up to the
+Weyl group**: for `w` in the Weyl group of `Q`, conjugation by `w ∘ e` and conjugation by `e` agree
+modulo the Weyl group. -/
+theorem _root_.RootPairing.Equiv.mul_inv_autCongr_comp_mem_weylGroup_iff (e : P.Equiv Q)
+    {w g' : Aut Q} (hw : w ∈ weylGroup Q) {g : Aut P} :
+    g' * ((RootPairing.Equiv.comp w e).autCongr g)⁻¹ ∈ weylGroup Q ↔
+      g' * (e.autCongr g)⁻¹ ∈ weylGroup Q := by
+  have hw' : (w : Aut Q ⧸ weylGroup Q) = 1 := (QuotientGroup.eq_one_iff w).mpr hw
+  rw [← QuotientGroup.eq_one_iff, ← QuotientGroup.eq_one_iff, RootPairing.Equiv.autCongr_comp,
+    MulEquiv.trans_apply, RootPairing.Equiv.autCongr_eq_mul_mul_inv]
+  simp only [QuotientGroup.mk_mul, QuotientGroup.mk_inv, hw', one_mul, inv_one, mul_one]
 
 /-- **The Weyl group transported along an equivalence of root pairings.** Conjugation by `e`
 restricts to a group isomorphism of Weyl groups. -/

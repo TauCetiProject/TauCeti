@@ -19,11 +19,6 @@ on rational cocharacters. This file identifies it with the extension of the repr
 on `N`, and records how it varies with an equivalence `e : P ≃ Q`: two actions which correspond
 under `e` up to the Weyl group, as for an inner twisting, still do so on coweights over `S`.
 
-## Main definitions
-
-* `RootPairing.Equiv.dualBaseChange`: the equivalence `P.flip.baseChange S ≃ Q.flip.baseChange S`
-  induced by `e : P ≃ Q`.
-
 ## Main results
 
 * `RootPairing.baseChangeHom_dualGaloisAction_smul`: the extension of the dual action is the
@@ -59,39 +54,7 @@ theorem baseChangeHom_dualGaloisAction_smul (μ : Γ →* P.Aut) (σ : Γ) (x : 
   exact congr(LinearMap.baseChange S $(LinearMap.ext fun y ↦
     (P.dualGaloisRepresentation_apply μ σ y).symm) x)
 
-omit [Module.Free R M₂] [Module.Finite R M₂] in
-/-- Two coweights over `S` have the same image in `S ⊗ (N ⧸ RΦ^∨)` exactly when they agree modulo
-the span of the coroots, the root span of the dual pairing over `S`. -/
-theorem baseChange_mkQ_corootSpan_eq_iff {x y : S ⊗[R] N} :
-    (P.corootSpan R).mkQ.baseChange S x = (P.corootSpan R).mkQ.baseChange S y ↔
-      (Submodule.Quotient.mk x : (S ⊗[R] N) ⧸ (P.flip.baseChange S).rootSpan S) =
-        Submodule.Quotient.mk y :=
-  -- The coroot span of `P` is the root span of `P.flip` by definition.
-  baseChange_mkQ_rootSpan_eq_iff (P := P.flip) S
-
 namespace Equiv
-
-/-- **The equivalence of dual pairings over `S` induced by `e : P ≃ Q`**: the extension to `S` of
-the inverse of `e.flip`. On coweights it is the extension of the inverse of the contravariant
-coweight map of `e`. -/
-noncomputable def dualBaseChange (e : P.Equiv Q) :
-    (P.flip.baseChange S).Equiv (Q.flip.baseChange S) :=
-  (Equiv.symm Q.flip P.flip e.flip).baseChange S
-
-/-- The action of `RootPairing.Equiv.dualBaseChange` on coweights. -/
-theorem dualBaseChange_weightEquiv (e : P.Equiv Q) (x : S ⊗[R] N) :
-    (e.dualBaseChange S).weightEquiv x =
-      (e.coweightEquiv.symm : N →ₗ[R] N₂).baseChange S x := by
-  rw [dualBaseChange, weightEquiv_baseChange, weightEquiv_symm_flip]
-
-/-- Composing `e` with an automorphism `w` of the target composes the induced equivalences. -/
-theorem dualBaseChange_comp_aut (e : P.Equiv Q) (w : Q.Aut) :
-    (Equiv.comp w e).dualBaseChange S =
-      Equiv.comp (baseChangeHom Q.flip S (autFlip Q w)) (e.dualBaseChange S) := by
-  rw [dualBaseChange, flip_comp, symm_comp, baseChange_comp, dualBaseChange, autFlip_apply,
-    baseChangeHom_apply, flip_inv]
-  -- The inverse in the automorphism group is the inverse equivalence by definition.
-  rfl
 
 /-- If the action `ν` on `Q` and the action `μ` on `P` correspond under `e` up to the Weyl group,
 then so do the induced actions on the dual pairings over `S`. -/
@@ -100,7 +63,7 @@ theorem dualBaseChange_mul_inv_mem (e : P.Equiv Q) {μ : Γ →* P.Aut} {ν : Γ
     baseChangeHom Q.flip S (dualGaloisAction ν σ) *
       ((e.dualBaseChange S).autCongr (baseChangeHom P.flip S (dualGaloisAction μ σ)))⁻¹ ∈
         (Q.flip.baseChange S).weylGroup := by
-  rw [dualBaseChange, ← baseChangeHom_autCongr, ← map_inv, ← map_mul]
+  rw [dualBaseChange_def, ← baseChangeHom_autCongr, ← map_inv, ← map_mul]
   exact baseChangeHom_mem_weylGroup S (dualGaloisAction_mul_inv_mem_weylGroup μ e h)
 
 end Equiv

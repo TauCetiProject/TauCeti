@@ -55,12 +55,17 @@ noncomputable def Equiv.weylOrbitEquiv (e : P.Equiv Q) :
   TauCeti.MulAction.orbitRelQuotientCongr e.weylGroupEquiv e.weightEquiv.toEquiv
     fun w x ↦ (e.weylGroupEquiv_smul w x).symm
 
-/-- The bijection of Weyl orbits sends the orbit of `x` to the orbit of `e x`.
-
-Not a `simp` lemma: `RootPairing.Equiv.weightEquiv_apply` rewrites `e.weightEquiv x`. -/
+/-- The bijection of Weyl orbits sends the orbit of `x` to the orbit of `e x`. -/
+@[simp]
 theorem Equiv.weylOrbitEquiv_mk (e : P.Equiv Q) (x : M) :
     e.weylOrbitEquiv (Quotient.mk'' x) = Quotient.mk'' (e.weightEquiv x) :=
   TauCeti.MulAction.orbitRelQuotientCongr_mk _ _ _ _
+
+/-- The inverse bijection of Weyl orbits sends the orbit of `y` to the orbit of `e⁻¹ y`. -/
+@[simp]
+theorem Equiv.weylOrbitEquiv_symm_mk (e : P.Equiv Q) (y : M₂) :
+    e.weylOrbitEquiv.symm (Quotient.mk'' y) = Quotient.mk'' (e.weightEquiv.symm y) := by
+  rw [Equiv.symm_apply_eq, e.weylOrbitEquiv_mk, LinearEquiv.apply_symm_apply]
 
 /-- The bijection of Weyl orbits sends an orbit, as a set of weights, to its image under `e`. -/
 theorem Equiv.orbit_weylOrbitEquiv (e : P.Equiv Q)
@@ -77,7 +82,7 @@ theorem Equiv.orbit_weylOrbitEquiv (e : P.Equiv Q)
 theorem Equiv.weylOrbitEquiv_id : (Equiv.id P).weylOrbitEquiv = _root_.Equiv.refl _ := by
   refine _root_.Equiv.ext fun ω ↦ ?_
   obtain ⟨x, rfl⟩ := Quotient.mk''_surjective ω
-  exact Equiv.weylOrbitEquiv_mk _ x
+  simp
 
 /-- The bijection of Weyl orbits of a composite is the composite of the bijections. -/
 @[simp]
@@ -102,7 +107,8 @@ theorem Equiv.weylOrbitEquiv_eq_smul (g : P.Aut)
     (ω : MulAction.orbitRel.Quotient P.weylGroup M) :
     Equiv.weylOrbitEquiv g ω = (g : P.Aut ⧸ P.weylGroup) • ω := by
   obtain ⟨x, rfl⟩ := Quotient.mk''_surjective ω
-  exact Equiv.weylOrbitEquiv_mk g x
+  rw [MulAction.orbitRel.Quotient.mk_smul_mk, Equiv.weylOrbitEquiv_mk,
+    ← Equiv.weightHom_apply_eq_smul, Equiv.weightHom_apply]
 
 /-- **Transport of Weyl orbits intertwines automorphisms which correspond up to the Weyl group**: if
 `g'` and the conjugate `e g e⁻¹` differ by the Weyl group of `Q`, then transport along `e` carries

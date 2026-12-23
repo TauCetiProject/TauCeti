@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.RootSystem.Hom
 public import Mathlib.LinearAlgebra.RootSystem.WeylGroup
 public import TauCeti.LinearAlgebra.RootSystem.BaseChange.Base
+public import TauCeti.LinearAlgebra.RootSystem.Flip
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.BasedAut
 
 /-!
@@ -23,11 +24,16 @@ The extension of an automorphism keeps its position relative to a base and to th
 is based exactly when the original automorphism is, and it carries the Weyl group into the Weyl
 group.
 
+An equivalence `P ≃ Q` also induces an equivalence of the dual pairings over `S`, which acts on the
+coweight spaces covariantly.
+
 ## Main definitions
 
 * `RootPairing.Hom.baseChange`, `RootPairing.Equiv.baseChange`: extension of scalars of a morphism
   and of an equivalence of root pairings.
 * `RootPairing.Equiv.baseChangeHom`: the group homomorphism `P.Aut →* (P.baseChange S).Aut`.
+* `RootPairing.Equiv.dualBaseChange`: the equivalence `P.flip.baseChange S ≃ Q.flip.baseChange S`
+  induced by `e : P ≃ Q`.
 
 ## Main results
 
@@ -54,7 +60,10 @@ variable {ι ι₂ R M N M₂ N₂ : Type*} [CommRing R] [AddCommGroup M] [Modul
   [Module R N] [AddCommGroup M₂] [Module R M₂] [AddCommGroup N₂] [Module R N₂]
   {P : RootPairing ι R M N} {Q : RootPairing ι₂ R M₂ N₂}
   (S : Type*) [CommRing S] [Algebra R S] [FaithfulSMul R S]
-  [Free R N] [Module.Finite R N] [Free R N₂] [Module.Finite R N₂]
+
+section Functoriality
+
+variable [Free R N] [Module.Finite R N] [Free R N₂] [Module.Finite R N₂]
 
 /-! ### Morphisms -/
 
@@ -186,8 +195,8 @@ theorem baseChangeHom_smul (g : P.Aut) (x : S ⊗[R] M) :
 /-- The extension of `g` sends the weight `a ⊗ x` to `a ⊗ g x`. -/
 @[simp]
 theorem baseChangeHom_smul_tmul (g : P.Aut) (a : S) (x : M) :
-    baseChangeHom P S g • (a ⊗ₜ[R] x) = a ⊗ₜ[R] (g • x) :=
-  LinearMap.baseChange_tmul _ _ _
+    baseChangeHom P S g • (a ⊗ₜ[R] x) = a ⊗ₜ[R] (g • x) := by
+  rw [baseChangeHom_smul, LinearMap.baseChange_tmul, DistribSMul.toLinearMap_apply]
 
 /-- An automorphism is determined by its extension of scalars. -/
 theorem baseChangeHom_injective : Function.Injective (baseChangeHom P S) := by
@@ -210,12 +219,9 @@ theorem baseChangeHom_reflection (i : ι) :
 /-- **Extension of scalars carries the Weyl group into the Weyl group.** -/
 theorem baseChangeHom_mem_weylGroup {g : P.Aut} (hg : g ∈ P.weylGroup) :
     baseChangeHom P S g ∈ (P.baseChange S).weylGroup := by
-  have h : P.weylGroup ≤ (P.baseChange S).weylGroup.comap (baseChangeHom P S) := by
-    rw [weylGroup, Subgroup.closure_le]
-    rintro _ ⟨i, rfl⟩
-    rw [SetLike.mem_coe, Subgroup.mem_comap, baseChangeHom_reflection]
-    exact reflection_mem_weylGroup _ i
-  exact h hg
+  rw [weylGroup, ← range_domRestrict_weylGroup (P := P) (f := baseChangeHom P S)
+    (baseChangeHom_reflection S)]
+  exact ⟨⟨g, hg⟩, rfl⟩
 
 /-- **Extension of scalars commutes with transport of automorphisms** along an equivalence. -/
 theorem baseChangeHom_autCongr (e : P.Equiv Q) (g : P.Aut) :
@@ -230,5 +236,42 @@ extension of a base along a flat algebra. -/
 theorem Base.baseChangeHom_mem_basedAut_iff [Flat R S] {b : P.Base} {g : P.Aut} :
     Equiv.baseChangeHom P S g ∈ (b.baseChange S).basedAut ↔ g ∈ b.basedAut := by
   simp only [Base.mem_basedAut_iff, Equiv.indexEquiv_baseChangeHom, Base.support_baseChange]
+
+end Functoriality
+
+/-! ### Equivalences of the dual pairings -/
+
+namespace Equiv
+
+variable [Free R M] [Module.Finite R M] [Free R M₂] [Module.Finite R M₂]
+
+/-- **The equivalence of dual pairings over `S` induced by `e : P ≃ Q`**: the extension to `S` of
+the inverse of `e.flip`. On coweights it is the extension of the inverse of the contravariant
+coweight map of `e`. -/
+noncomputable def dualBaseChange (e : P.Equiv Q) :
+    (P.flip.baseChange S).Equiv (Q.flip.baseChange S) :=
+  (Equiv.symm Q.flip P.flip e.flip).baseChange S
+
+/-- `e.dualBaseChange S` is the extension to `S` of the inverse of `e.flip`. -/
+theorem dualBaseChange_def (e : P.Equiv Q) :
+    e.dualBaseChange S = (Equiv.symm Q.flip P.flip e.flip).baseChange S :=
+  (rfl)
+
+/-- The action of `RootPairing.Equiv.dualBaseChange` on coweights. -/
+theorem dualBaseChange_weightEquiv (e : P.Equiv Q) (x : S ⊗[R] N) :
+    (e.dualBaseChange S).weightEquiv x =
+      (e.coweightEquiv.symm : N →ₗ[R] N₂).baseChange S x := by
+  rw [dualBaseChange_def, weightEquiv_baseChange, weightEquiv_symm_flip]
+
+/-- Composing `e` with an automorphism `w` of the target composes the induced equivalences. -/
+theorem dualBaseChange_comp_aut (e : P.Equiv Q) (w : Q.Aut) :
+    (Equiv.comp w e).dualBaseChange S =
+      Equiv.comp (baseChangeHom Q.flip S (autFlip Q w)) (e.dualBaseChange S) := by
+  rw [dualBaseChange_def, flip_comp, symm_comp, baseChange_comp, dualBaseChange_def, autFlip_apply,
+    baseChangeHom_apply, flip_inv]
+  -- The inverse in the automorphism group is the inverse equivalence by definition.
+  rfl
+
+end Equiv
 
 end RootPairing
