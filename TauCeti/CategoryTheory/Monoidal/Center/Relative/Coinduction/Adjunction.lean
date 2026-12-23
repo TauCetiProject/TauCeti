@@ -198,24 +198,12 @@ variable {F : C ⥤ D} [F.Monoidal]
 coevaluation of `(ᘁS, S)`. -/
 private theorem leftAdjointMate_comp_coinductionMate {R : C} (u : R ≅ 𝟙_ C) (S : C) :
     (ᘁu.hom) ≫ coinductionMate k S ((ρ_ S).inv ≫ S ◁ u.inv) = η_ (ᘁS : C) S := by
-  rw [coinductionMate_apply]
-  calc
-    _ = 𝟙 _ ⊗≫ (𝟙_ C ◁ (ᘁu.hom) ≫ η_ (ᘁS : C) S ▷ (ᘁR : C)) ⊗≫
-          ((ᘁS : C) ◁ ((ρ_ S).inv ≫ S ◁ u.inv)) ▷ (ᘁR : C) ⊗≫ (ᘁS : C) ◁ S ◁ ε_ (ᘁR : C) R ⊗≫
-          𝟙 _ := by
-      monoidal
-    _ = 𝟙 _ ⊗≫ η_ (ᘁS : C) S ▷ (ᘁ(𝟙_ C) : C) ⊗≫
-          (((ᘁS : C) ⊗ S) ◁ (ᘁu.hom) ≫ ((ᘁS : C) ◁ ((ρ_ S).inv ≫ S ◁ u.inv)) ▷ (ᘁR : C)) ⊗≫
-          (ᘁS : C) ◁ S ◁ ε_ (ᘁR : C) R ⊗≫ 𝟙 _ := by
-      rw [whisker_exchange]; monoidal
-    _ = 𝟙 _ ⊗≫ η_ (ᘁS : C) S ▷ (ᘁ(𝟙_ C) : C) ⊗≫
-          ((ᘁS : C) ◁ ((ρ_ S).inv ≫ S ◁ u.inv)) ▷ (ᘁ(𝟙_ C) : C) ⊗≫
-          (ᘁS : C) ◁ S ◁ (R ◁ (ᘁu.hom) ≫ ε_ (ᘁR : C) R) ⊗≫ 𝟙 _ := by
-      rw [whisker_exchange]; monoidal
-    _ = 𝟙 _ ⊗≫ η_ (ᘁS : C) S ▷ 𝟙_ C ⊗≫
-          (ᘁS : C) ◁ S ◁ (u.inv ▷ 𝟙_ C ≫ (ρ_ R).hom ≫ u.hom) ⊗≫ 𝟙 _ := by
-      rw [TauCeti.whiskerLeft_leftAdjointMate_comp_evaluation]; monoidal
-    _ = _ := by rw [rightUnitor_naturality_assoc, Iso.inv_hom_id, Category.comp_id]; monoidal
+  -- The chosen left dual of the unit is the unit itself, with coevaluation `(ρ_ _).inv`.
+  have h : (ρ_ (ᘁ(𝟙_ C) : C)).inv ≫ (ᘁu.hom) ▷ 𝟙_ C = η_ (ᘁR : C) R ≫ (ᘁR : C) ◁ u.hom :=
+    coevaluation_comp_leftAdjointMate u.hom
+  rw [← cancel_mono (ρ_ _).inv, rightUnitor_inv_naturality, comp_whiskerRight, reassoc_of% h,
+    whisker_exchange, reassoc_of% coevaluation_comp_coinductionMate_whiskerRight k]
+  simp
 
 /-- The image under `F` of `whiskerLeft_coinductionMate_comp_evaluation`, after `g`. -/
 private theorem map_whiskerRight_comp_whiskerLeft_map_coinductionMate {U S T : C}

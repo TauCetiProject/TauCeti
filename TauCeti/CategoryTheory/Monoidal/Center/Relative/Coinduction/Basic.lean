@@ -147,19 +147,10 @@ theorem coevaluation_comp_coinductionMate_whiskerRight {Y A B : C} (f : A ⟶ Y 
 theorem whiskerLeft_coinductionMate_comp_evaluation {Y A B : C} (f : A ⟶ Y ⊗ B) :
     A ◁ coinductionMate k Y f ≫ (α_ _ _ _).inv ≫ ε_ (ᘁA : C) A ▷ Y ≫ (λ_ Y).hom =
       f ▷ (ᘁB : C) ≫ (α_ _ _ _).hom ≫ Y ◁ ε_ (ᘁB : C) B ≫ (ρ_ Y).hom := by
-  rw [coinductionMate_apply]
-  calc
-    _ = 𝟙 _ ⊗≫ A ◁ η_ (ᘁA : C) A ▷ (ᘁB : C) ⊗≫ A ◁ ((ᘁA : C) ◁ f) ▷ (ᘁB : C) ⊗≫
-          ((A ⊗ (ᘁA : C)) ◁ Y ◁ ε_ (ᘁB : C) B ≫ ε_ (ᘁA : C) A ▷ (Y ⊗ 𝟙_ C)) ⊗≫ 𝟙 _ := by
-      monoidal
-    _ = 𝟙 _ ⊗≫ A ◁ η_ (ᘁA : C) A ▷ (ᘁB : C) ⊗≫
-          ((A ⊗ (ᘁA : C)) ◁ f ▷ (ᘁB : C) ≫ ε_ (ᘁA : C) A ▷ ((Y ⊗ B) ⊗ (ᘁB : C))) ⊗≫
-          Y ◁ ε_ (ᘁB : C) B ⊗≫ 𝟙 _ := by
-      rw [whisker_exchange]; monoidal
-    _ = 𝟙 _ ⊗≫ (A ◁ η_ (ᘁA : C) A ⊗≫ ε_ (ᘁA : C) A ▷ A) ▷ (ᘁB : C) ⊗≫ f ▷ (ᘁB : C) ⊗≫
-          Y ◁ ε_ (ᘁB : C) B ⊗≫ 𝟙 _ := by
-      rw [whisker_exchange]; monoidal
-    _ = _ := by rw [ExactPairing.coevaluation_evaluation'']; monoidal
+  simp only [coinductionMate, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply,
+    tensorRightHomLinearEquiv_symm_apply, tensorLeftHomLinearEquiv_apply]
+  exact (tensorLeftHomEquiv (ᘁB : C) (ᘁA : C) A Y).symm_apply_apply
+    ((tensorRightHomEquiv A (ᘁB : C) B Y).symm f)
 
 /-- The mate of a composite `S ⟶ Y ⊗ T ⟶ (Y ⊗ Z) ⊗ R` is the composite of the mates. -/
 theorem coinductionMate_tensor {Y Z S T R : C} (f : S ⟶ Y ⊗ T) (f' : T ⟶ Z ⊗ R) :
