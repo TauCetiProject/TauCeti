@@ -56,7 +56,7 @@ so their total degrees are bounded.
 * `MvPolynomial.degreeOf_sum_C_mul_X_le` and `MvPolynomial.degreeOf_sum_C_mul_X_eq_zero`: a linear
   form `∑ k ∈ s, c k X (f k)` has degree at most `1` in every variable, and degree `0` in every
   variable outside the `f k`.
-* `MvPolynomial.exists_forall_totalDegree_coeff_le`: the coefficients of a univariate polynomial
+* `Polynomial.exists_forall_totalDegree_coeff_le`: the coefficients of a univariate polynomial
   over a multivariate polynomial ring have bounded total degree.
 * `MvPolynomial.exists_totalDegree_le_one_aeval_eq_of_mem_span`: every
   `t ∈ Submodule.span R (Set.range x)` is `aeval x P` for some `P` with `P.totalDegree ≤ 1`.
@@ -113,7 +113,7 @@ theorem totalDegree_rename_of_injective {σ τ R : Type*} [CommSemiring R] {f : 
 
 /-- The coefficients of a univariate polynomial over a multivariate polynomial ring have bounded
 total degree. -/
-theorem exists_forall_totalDegree_coeff_le {σ R : Type*} [CommSemiring R]
+theorem _root_.Polynomial.exists_forall_totalDegree_coeff_le {σ R : Type*} [CommSemiring R]
     (Q : Polynomial (MvPolynomial σ R)) : ∃ m, ∀ i, (Q.coeff i).totalDegree ≤ m := by
   obtain ⟨m, hm⟩ := ((Finsupp.finite_range Q.coeff).image totalDegree).bddAbove
   exact ⟨m, fun i ↦ hm (Set.mem_image_of_mem _ (Set.mem_range_self i))⟩

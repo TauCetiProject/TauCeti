@@ -16,12 +16,10 @@ import TauCeti.Algebra.Module.LinearMap.Semilinear.Tower
 import TauCeti.Algebra.MvPolynomial.Degrees
 import TauCeti.LinearAlgebra.TensorProduct.Basic
 import TauCeti.RingTheory.Etale.NoetherianDescent
-import TauCeti.RingTheory.Flat.Models
 import TauCeti.RingTheory.IsTensorProduct.Pushout
 import TauCeti.RingTheory.MvPolynomial.IntegralTotalDegree
 import TauCeti.RingTheory.NoetherNormalization
 import TauCeti.RingTheory.Smooth.GeometricallyReduced
-import TauCeti.RingTheory.TensorProduct.IsBaseChange
 import TauCeti.RingTheory.TensorProduct.Reduced
 
 /-!
@@ -67,6 +65,7 @@ endomorphism with `ε ↦ t ε` that fixes `t` is not locally finite.
 public section
 
 open MvPolynomial TensorProduct
+open Algebra.IsPushout (tensorSubalgebraHom tensorSubalgebraHom_tmul tensorSubalgebraHom_injective)
 
 namespace TauCeti.PartialFrobenius
 
@@ -94,7 +93,7 @@ private theorem exists_monic_iterate {n : ℕ} {f : MvPolynomial (Fin n) Ω →�
     · obtain ⟨a, ha⟩ := hfA i
       simp [g, ha, ← IsScalarTower.algebraMap_apply A R B, hφA]
   obtain ⟨Q₀, hQ₀, hb⟩ := hg.to_isIntegral b
-  obtain ⟨m, hm⟩ := exists_forall_totalDegree_coeff_le Q₀
+  obtain ⟨m, hm⟩ := Q₀.exists_forall_totalDegree_coeff_le
   refine ⟨m, fun j ↦ ?_⟩
   induction j with
   | zero => exact ⟨Q₀, hQ₀, hm, hb⟩
@@ -149,17 +148,17 @@ private def twist {σ : Ω →+* Ω} (F : B →ₛₗ[σ] B) (φ : B →ₐ[A] B
     | tmul b n => simp [smul_tmul', ← hF]
 
 @[simp]
-private theorem twist_tmul {σ : Ω →+* Ω} (F : B →ₛₗ[σ] B) (φ : B →ₐ[A] B)
-    (hF : ∀ b, F b = φ b) {N : Type*} [AddCommGroup N] [Module A N] (b : B) (n : N) :
-    twist F φ hF N (b ⊗ₜ n) = φ b ⊗ₜ n := rfl
+private theorem twist_apply {σ : Ω →+* Ω} (F : B →ₛₗ[σ] B) (φ : B →ₐ[A] B)
+    (hF : ∀ b, F b = φ b) {N : Type*} [AddCommGroup N] [Module A N] (x : B ⊗[A] N) :
+    twist F φ hF N x = φ.toLinearMap.rTensor N x := rfl
 
 /-- `φ ⊗ N` is natural in the `A`-module `N`. -/
 private theorem baseChange_twist {σ : Ω →+* Ω} (F : B →ₛₗ[σ] B) (φ : B →ₐ[A] B)
     (hF : ∀ b, F b = φ b) {N N' : Type*} [AddCommGroup N] [Module A N] [AddCommGroup N']
     [Module A N'] (g : N →ₗ[A] N') (x : B ⊗[A] N) :
-    g.baseChange B (twist F φ hF N x) = twist F φ hF N' (g.baseChange B x) :=
-  -- by definition `twist F φ hF N` is `φ ⊗ N` and `g.baseChange B` is `B ⊗ g` as a function
-  LinearMap.lTensor_rTensor_comm φ.toLinearMap g x
+    g.baseChange B (twist F φ hF N x) = twist F φ hF N' (g.baseChange B x) := by
+  simpa only [twist_apply, LinearMap.baseChange_eq_lTensor] using
+    LinearMap.lTensor_rTensor_comm φ.toLinearMap g x
 
 variable (K A R) in
 attribute [local instance] Algebra.TensorProduct.rightAlgebra in
@@ -208,95 +207,21 @@ private theorem isLocallyFinite_of_finiteType [Algebra.IsPushout K Ω A R] [Alge
         induction x with
         | add x y hx hy => simp only [map_add, hx, hy]
         | tmul b a => simp [hF]
-  -- below, `g.baseChange B` has by definition the same underlying function as `g.lTensor B`
   refine IsNoetherianRing.induction_on_isQuotientEquivQuotientPrime (M := A) A
     (motive := fun N _ _ _ ↦ (twist F φ hF N).IsLocallyFinite) inferInstance ?_ ?_ ?_
   · intro N _ _ _ _
     exact LinearMap.isLocallyFinite_of_finite
   · intro N _ _ _ p e
     exact (isLocallyFinite_quotient K A R F φ hF p.asIdeal).of_injective
-      (g := (e.toLinearMap.baseChange B).restrictScalars Ω) (e.lTensor B).injective
+      (g := (e.toLinearMap.baseChange B).restrictScalars Ω)
+      (by simpa only [LinearMap.coe_restrictScalars, LinearMap.baseChange_eq_lTensor,
+        ← LinearEquiv.coe_lTensor, LinearEquiv.coe_toLinearMap] using (e.lTensor B).injective)
       (baseChange_twist F φ hF e.toLinearMap)
   · intro N₁ _ _ _ N₂ _ _ _ N₃ _ _ _ f g _ hg hfg h₁ h₃
     exact h₁.of_exact (g := (f.baseChange B).restrictScalars Ω)
-      (g' := (g.baseChange B).restrictScalars Ω) h₃ (lTensor_exact B hfg hg)
+      (g' := (g.baseChange B).restrictScalars Ω) h₃
+      (by simpa [LinearMap.baseChange_eq_lTensor] using lTensor_exact B hfg hg)
       (baseChange_twist F φ hF f) (baseChange_twist F φ hF g)
-
-variable (Ω R) in
-/-- The homomorphism `Ω ⊗[K] A₁ → Ω ⊗[K] A ≃ R` for a subalgebra `A₁` of `A`. -/
-private noncomputable def tensorHom [Algebra.IsPushout K Ω A R] (A₁ : Subalgebra K A) :
-    Ω ⊗[K] A₁ →ₐ[Ω] R :=
-  (Algebra.IsPushout.equiv K Ω A R).toAlgHom.comp (Algebra.TensorProduct.map (.id Ω Ω) A₁.val)
-
-@[simp]
-private theorem tensorHom_tmul [Algebra.IsPushout K Ω A R] (A₁ : Subalgebra K A) (c : Ω)
-    (a : A₁) : tensorHom Ω R A₁ (c ⊗ₜ a) = algebraMap Ω R c * algebraMap A R a := by
-  simp [tensorHom, Algebra.IsPushout.equiv_tmul]
-
-/-- `tensorHom` is injective, since `Ω` is flat over `K`. -/
-private theorem tensorHom_injective [Algebra.IsPushout K Ω A R] (A₁ : Subalgebra K A) :
-    Function.Injective (tensorHom Ω R A₁) :=
-  -- `tensorHom Ω R A₁` is by definition `lTensor Ω` of the inclusion `A₁ → A`, followed by the
-  -- isomorphism `Ω ⊗[K] A ≃ R`
-  (Algebra.IsPushout.equiv K Ω A R).injective.comp
-    (Module.Flat.lTensor_preserves_injective_linearMap (M := Ω) A₁.val.toLinearMap
-      Subtype.val_injective)
-
-/-- Every finite subset of `R` comes from `Ω ⊗[K] A₁` for a finitely generated `A₁`. -/
-private theorem exists_fg_subset_range [Algebra.IsPushout K Ω A R] (T : Finset R) :
-    ∃ A₁ : Subalgebra K A, A₁.FG ∧ (T : Set R) ⊆ (tensorHom Ω R A₁).range := by
-  classical
-  have h : (T : Set R) ⊆ Submodule.span Ω (algebraMap A R '' Set.univ) := by
-    rw [Set.image_univ]
-    have h := (Algebra.IsPushout.out (R := K) (S := Ω) (R' := A) (S' := R)).span_range_eq_top
-    exact fun x _ ↦ h.ge trivial
-  obtain ⟨S, hS, hTS⟩ := Submodule.subset_span_finite_of_subset_span h
-  obtain ⟨S₀, -, rfl⟩ := Finset.subset_set_image_iff.1 hS
-  refine ⟨Algebra.adjoin K S₀, ⟨S₀, rfl⟩, hTS.trans ?_⟩
-  refine Submodule.span_le (p := (tensorHom Ω R _).range.toSubmodule).2 ?_
-  rw [Finset.coe_image]
-  rintro _ ⟨a, ha, rfl⟩
-  exact ⟨1 ⊗ₜ ⟨a, Algebra.subset_adjoin ha⟩, by simp⟩
-
-omit [Algebra Ω B] [IsScalarTower Ω R B] [Algebra A B] [IsScalarTower A R B] in
-/-- `B` is the union of finite étale algebras `B₁` over the subrings `Ω ⊗[K] A₁` of `R`, for
-finitely generated `A₁`, that are all spanned by one finite set `S`. -/
-private theorem exists_finset_forall_subset_subalgebra [Algebra.IsPushout K Ω A R]
-    [Algebra.Etale R B] :
-    ∃ S : Finset B, ∀ T : Finset B, ∃ (A₁ : Subalgebra K A)
-      (B₁ : Subalgebra (tensorHom Ω R A₁).range B), A₁.FG ∧
-        Algebra.Etale (tensorHom Ω R A₁).range B₁ ∧ Module.Finite (tensorHom Ω R A₁).range B₁ ∧
-        B₁.toSubmodule = Submodule.span (tensorHom Ω R A₁).range (S : Set B) ∧
-        (T : Set B) ⊆ B₁ := by
-  classical
-  obtain ⟨R₀, B₀, _, _, ⟨t, ht⟩, _, _, ⟨e⟩⟩ := Algebra.Etale.exists_subalgebra_fg_of_finite Ω R B
-  obtain ⟨s, hs⟩ := Module.Finite.fg_top (R := R₀) (M := B₀)
-  set S : Finset B := s.image fun i ↦ e.symm (1 ⊗ₜ i) with hS
-  have hspan (x : B) : x ∈ Submodule.span R (S : Set B) := by
-    have h : Submodule.span R (TensorProduct.mk R₀ R B₀ 1 '' (s : Set B₀)) = ⊤ := by
-      rw [← Submodule.baseChange_span, hs, Submodule.baseChange_top]
-    have hx := Submodule.mem_map_of_mem (f := e.symm.toLinearMap) (h.ge (x := e x) trivial)
-    rw [Submodule.map_span, Set.image_image] at hx
-    simpa [hS] using hx
-  -- `A₁` generates `R₀` and the coefficients of the elements of `T` with respect to `S`
-  choose c _ hc using fun x ↦ Submodule.mem_span_finset.1 (hspan x)
-  refine ⟨S, fun T ↦ ?_⟩
-  obtain ⟨A₁, hA₁, hle⟩ := exists_fg_subset_range (K := K) (Ω := Ω) (A := A)
-    (t ∪ T.biUnion fun x ↦ S.image (c x))
-  have hR₀ : R₀ ≤ (tensorHom Ω R A₁).range := by
-    rw [← ht, Algebra.adjoin_le_iff]
-    exact fun x hx ↦ hle (Finset.mem_coe.2 (Finset.mem_union_left _ hx))
-  let : Algebra R₀ (tensorHom Ω R A₁).range := (Subalgebra.inclusion hR₀).toAlgebra
-  have : IsScalarTower R₀ (tensorHom Ω R A₁).range R := .of_algebraMap_eq fun _ ↦ rfl
-  obtain ⟨B₁, ⟨e₁⟩, hB₁⟩ :=
-    Module.Flat.exists_subalgebra_toSubmodule_eq_span (A₁ := (tensorHom Ω R A₁).range) e hs
-  rw [← Finset.coe_image, ← hS] at hB₁
-  refine ⟨A₁, B₁, hA₁, .of_equiv e₁, .equiv e₁.toLinearEquiv, hB₁, fun x hx ↦ ?_⟩
-  rw [← hc x, SetLike.mem_coe, ← Subalgebra.mem_toSubmodule, hB₁]
-  refine sum_mem fun i hi ↦ Submodule.smul_mem _
-    (⟨c x i, hle (Finset.mem_coe.2 (Finset.mem_union_right _ ?_))⟩ : (tensorHom Ω R A₁).range)
-    (Submodule.subset_span hi)
-  exact Finset.mem_biUnion.2 ⟨x, hx, Finset.mem_image_of_mem _ hi⟩
 
 omit [Module.Finite R B] in
 attribute [local instance] Algebra.TensorProduct.rightAlgebra in
@@ -305,16 +230,18 @@ every element of `B₁` lies in a finitely generated stable `Ω`-subspace. -/
 private theorem exists_fg_of_mem [Algebra.IsPushout K Ω A R] [PerfectField K] [PerfectField Ω]
     {σ : Ω →+* Ω}
     (F : B →ₛₗ[σ] B) (φ : B →ₐ[A] B) (hF : ∀ b, F b = φ b) {A₁ : Subalgebra K A} (hA₁ : A₁.FG)
-    (B₁ : Subalgebra (tensorHom Ω R A₁).range B) [Algebra.Etale (tensorHom Ω R A₁).range B₁]
-    [Module.Finite (tensorHom Ω R A₁).range B₁] (hφ : ∀ b ∈ B₁, φ b ∈ B₁) {b : B} (hb : b ∈ B₁) :
+    (B₁ : Subalgebra (tensorSubalgebraHom Ω R A₁).range B)
+    [Algebra.Etale (tensorSubalgebraHom Ω R A₁).range B₁]
+    [Module.Finite (tensorSubalgebraHom Ω R A₁).range B₁] (hφ : ∀ b ∈ B₁, φ b ∈ B₁)
+    {b : B} (hb : b ∈ B₁) :
     ∃ W : Submodule Ω B, W.FG ∧ W ≤ W.comap F ∧ b ∈ W := by
-  let R₁ := (tensorHom Ω R A₁).range
-  let e : Ω ⊗[K] A₁ ≃ₐ[Ω] R₁ := AlgEquiv.ofInjective _ (tensorHom_injective A₁)
+  let R₁ := (tensorSubalgebraHom Ω R A₁).range
+  let e : Ω ⊗[K] A₁ ≃ₐ[Ω] R₁ := AlgEquiv.ofInjective _ (tensorSubalgebraHom_injective A₁)
   let : Algebra A₁ R₁ := (e.toRingEquiv.toRingHom.comp (algebraMap A₁ (Ω ⊗[K] A₁))).toAlgebra
   -- `algebraMap A₁ R₁ a` is by definition `e (1 ⊗ₜ a)`, whose value in `R` is
-  -- `tensorHom Ω R A₁ (1 ⊗ₜ a)`
+  -- `tensorSubalgebraHom Ω R A₁ (1 ⊗ₜ a)`
   have he (a : A₁) : (algebraMap A₁ R₁ a : R) = algebraMap A R a :=
-    (tensorHom_tmul A₁ 1 a).trans (by simp)
+    (tensorSubalgebraHom_tmul A₁ 1 a).trans (by simp)
   have : IsScalarTower A₁ R₁ B := .of_algebraMap_eq fun a ↦
     (IsScalarTower.algebraMap_apply A R B a).trans (congrArg (algebraMap R B) (he a).symm)
   have : IsScalarTower K A₁ R₁ := .of_algebraMap_eq fun c ↦ Subtype.ext <|
@@ -351,18 +278,18 @@ theorem isLocallyFinite [Algebra.IsPushout K Ω A R] [Algebra.Etale R B] [Perfec
   classical
   refine LinearMap.isLocallyFinite_iff.2 fun b ↦ ?_
   obtain ⟨S, hS⟩ :=
-    exists_finset_forall_subset_subalgebra (K := K) (Ω := Ω) (A := A) (R := R) (B := B)
+    Algebra.Etale.exists_finset_forall_exists_subalgebra_of_isPushout K Ω A R B
   obtain ⟨A₁, B₁, hA₁, _, _, hB₁, hT⟩ := hS (insert b (S.image φ))
   refine exists_fg_of_mem F φ hF hA₁ B₁ (fun x hx ↦ ?_) (hT (by simp))
   -- `φ` preserves the image of `Ω ⊗ A₁`
-  have hφR (y : Ω ⊗[K] A₁) : φ (algebraMap R B (tensorHom Ω R A₁ y)) ∈ B₁ := by
+  have hφR (y : Ω ⊗[K] A₁) : φ (algebraMap R B (tensorSubalgebraHom Ω R A₁ y)) ∈ B₁ := by
     induction y with
     | add x y hx hy => simp only [map_add]; exact add_mem hx hy
     | tmul c a =>
       have hc : φ (algebraMap Ω B c) = algebraMap Ω B (σ c) := by
         rw [← hF, F.map_algebraMap_of_map_one (by rw [hF, map_one])]
       convert B₁.algebraMap_mem ⟨_, σ c ⊗ₜ a, rfl⟩ using 1
-      rw [tensorHom_tmul, map_mul, map_mul, ← IsScalarTower.algebraMap_apply Ω R B, hc,
+      rw [tensorSubalgebraHom_tmul, map_mul, map_mul, ← IsScalarTower.algebraMap_apply Ω R B, hc,
         ← IsScalarTower.algebraMap_apply A R B, φ.commutes]
       simp [IsScalarTower.algebraMap_apply Ω R B, IsScalarTower.algebraMap_apply A R B]
   rw [← Subalgebra.mem_toSubmodule, hB₁] at hx

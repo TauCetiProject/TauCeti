@@ -158,7 +158,7 @@ theorem fg_span_of_forall_exists_monic_of_isSeparable [Finite ι] [Field F]
   have : IsScalarTower k F L := .to₁₃₄ k (MvPolynomial ι k) F L
   obtain ⟨s, b, hb⟩ := FiniteDimensional.exists_is_basis_integral (MvPolynomial ι k) F L
   choose R hR hRb using hb
-  choose d hd using fun j ↦ exists_forall_totalDegree_coeff_le (R j)
+  choose d hd using fun j ↦ (R j).exists_forall_totalDegree_coeff_le
   obtain ⟨n, hn⟩ := Finite.exists_le d
   -- the coordinates `x ↦ tr (x * b j)` in the basis dual to `b` for the trace form; on `S` they are
   -- polynomials of bounded total degree

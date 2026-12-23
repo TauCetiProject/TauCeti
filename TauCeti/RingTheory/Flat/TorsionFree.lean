@@ -84,10 +84,11 @@ theorem Module.IsTorsionFree.tensorProduct_of_flat (R S M : Type*) [CommRing R] 
   have : Module.Flat R (FractionRing R) := IsLocalization.flat _ (nonZeroDivisors R)
   have : Module.Flat R (FractionRing R ⊗[R] M) := .trans R (FractionRing R) _
   let f : M →ₗ[R] FractionRing R ⊗[R] M := TensorProduct.mk R (FractionRing R) M 1
-  -- `f.baseChange S` has by definition the same underlying function as `f.lTensor S`
-  (Module.Flat.lTensor_preserves_injective_linearMap (M := S) f
-    (Module.IsTorsionFree.mk_one_injective_of_isFractionRing _)).moduleIsTorsionFree
-      (f.baseChange S) (map_smul _)
+  have hf : Function.Injective (f.baseChange S) := by
+    rw [LinearMap.baseChange_eq_lTensor]
+    exact Module.Flat.lTensor_preserves_injective_linearMap f
+      (Module.IsTorsionFree.mk_one_injective_of_isFractionRing _)
+  hf.moduleIsTorsionFree _ (map_smul _)
 
 namespace LinearMap
 
