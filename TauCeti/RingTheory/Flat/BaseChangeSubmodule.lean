@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Algebra.Subalgebra.Basic
 public import Mathlib.RingTheory.Flat.Equalizer
 public import Mathlib.RingTheory.Ideal.Maps
+import TauCeti.LinearAlgebra.TensorProduct.Torsion
 import TauCeti.RingTheory.Support.BaseChange
 import TauCeti.RingTheory.TensorProduct.Maps
 
@@ -115,13 +116,11 @@ theorem Module.Flat.mem_smul_top_of_one_tmul_mem {R S M : Type*} [CommRing R] [C
   have hπ : π (1 ⊗ₜ x) = 0 := by
     have hle : J • (⊤ : Submodule S (S ⊗[R] M)) ≤ LinearMap.ker π :=
       Submodule.smul_le.mpr fun a ha t _ ↦ by
-        have h0 (z : (S ⧸ J) ⊗[R] M) : a • z = 0 := by
-          induction z using TensorProduct.inductionOn with
-          | add _ _ h h' => rw [smul_add, h, h', add_zero]
-          | tmul s m =>
-            rw [smul_tmul', Algebra.smul_def, Ideal.Quotient.algebraMap_eq,
-              Ideal.Quotient.eq_zero_iff_mem.mpr ha, zero_mul, zero_tmul]
-        rw [LinearMap.mem_ker, map_smul, h0]
+        have ha' : Module.IsTorsionBy S (S ⧸ J) a := fun s ↦ by
+          rw [Algebra.smul_def, Ideal.Quotient.algebraMap_eq,
+            Ideal.Quotient.eq_zero_iff_mem.mpr ha, zero_mul]
+        rw [LinearMap.mem_ker, map_smul]
+        exact TauCeti.isTorsionBy_tensorProduct_left (R := R) (N := M) ha' (x := π t)
     exact hle hx
   -- By flatness `(R ⧸ I) ⊗ M → (S ⧸ J) ⊗ M` is injective, so `1 ⊗ x` vanishes in the source.
   have h : (1 : R ⧸ I) ⊗ₜ[R] x = 0 :=

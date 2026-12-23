@@ -18,6 +18,7 @@ import Mathlib.RingTheory.TensorProduct.IsBaseChangePi
 import TauCeti.Algebra.Module.Projective.Lift
 import TauCeti.LinearAlgebra.Quotient.Basic
 import TauCeti.RingTheory.AdicCompletion.Finite
+import TauCeti.RingTheory.AdicCompletion.Regular.Reduction
 import TauCeti.RingTheory.Finiteness.Descent
 import TauCeti.RingTheory.Flat.ProjectiveDimension
 import TauCeti.RingTheory.Flat.TensorProduct
@@ -162,20 +163,13 @@ theorem TauCeti.algebraMap_injective_of_faithfullyFlat_quotient_of_isHausdorff
     [IsHausdorff (Ideal.span {r}) A]
     [Module.FaithfullyFlat (A ⧸ Ideal.span {r}) (B ⧸ Ideal.span {r} • (⊤ : Submodule A B))]
     (hB : IsSMulRegular B r) : Function.Injective (algebraMap A B) := by
-  -- An element of the kernel is `r` times an element of the kernel.
-  have key (k : ℕ) (a : A) (ha : algebraMap A B a = 0) : r ^ k ∣ a := by
-    induction k generalizing a with
-    | zero => simp
-    | succ k ih =>
-      obtain ⟨b, rfl⟩ := dvd_of_algebraMap_dvd_algebraMap_of_faithfullyFlat_quotient (B := B)
-        (r := r) (ha ▸ dvd_zero _)
-      rw [pow_succ']
-      refine mul_dvd_mul_left r (ih b (hB ?_))
-      simpa [Algebra.smul_def] using ha
-  refine (injective_iff_map_eq_zero _).mpr fun a ha ↦
-    IsHausdorff.haus ‹_› a fun k ↦ SModEq.zero.mpr ?_
-  rw [Ideal.span_singleton_pow, smul_eq_mul, Ideal.mul_top, Ideal.mem_span_singleton]
-  exact key k a ha
+  refine hB.injective_of_injective_quotSMulTop_map (f := Algebra.linearMap A B)
+    (QuotSMulTop.map_injective_iff_comap_smul_top_le.mpr fun a ha ↦ ?_)
+  -- Modulo `r`, injectivity says that divisibility by `r` descends from `B` to `A`.
+  obtain ⟨b, -, hb⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp ha
+  obtain ⟨c, rfl⟩ := dvd_of_algebraMap_dvd_algebraMap_of_faithfullyFlat_quotient (B := B)
+    (r := r) (a := a) ⟨b, by simpa [Algebra.smul_def] using hb.symm⟩
+  exact Submodule.smul_mem_pointwise_smul c r _ trivial
 
 /-- **Descent of finite projectivity along algebras faithfully flat modulo `r`.** Let `A` be
 `(r)`-adically complete and `B` an `A`-algebra such that `B ⧸ r B` is faithfully flat over

@@ -402,8 +402,7 @@ private theorem coeff_zero_eq_zero_iff_p_dvd_tensorProduct (y : WittVector p (A 
   rcases subsingleton_or_nontrivial (A ⊗[R] B) with _ | _
   · have : y = 0 := WittVector.ext fun _ ↦ Subsingleton.elim _ _
     simp [this]
-  have : CharP (A ⊗[R] B) p := (CharP.charP_iff_prime_eq_zero Fact.out).mpr <| by
-    rw [← map_natCast (algebraMap A (A ⊗[R] B)), CharP.cast_eq_zero, map_zero]
+  have : CharP (A ⊗[R] B) p := TauCeti.charP_of_ringHom_of_prime (algebraMap A (A ⊗[R] B)) p
   exact coeff_zero_eq_zero_iff_p_dvd p
     (TauCeti.frobenius_surjective_tensorProduct hfrobA hfrobB) y
 
