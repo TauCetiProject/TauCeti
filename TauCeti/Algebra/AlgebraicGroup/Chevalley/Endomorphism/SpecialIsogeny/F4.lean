@@ -84,9 +84,10 @@ iterates of that carrier endomorphism.
   field.
 * `TauCeti.DynkinType.f4ShortRootComparison_injective`,
   `TauCeti.DynkinType.f4ShortRootComparison_rootSubgroupPoints_simpleIndex`,
-  `TauCeti.DynkinType.f4ShortRootComparison_rootSubgroupPoints_reflectionPerm_simpleIndex` and
-  `TauCeti.DynkinType.f4ShortRootComparison_torusPoints`: the comparison is injective and matches
-  the signed simple root elements and the torus points with the same parameters.
+  `TauCeti.DynkinType.f4ShortRootComparison_rootSubgroupPoints_reflectionPerm_simpleIndex`,
+  `TauCeti.DynkinType.f4ShortRootComparison_torusPoints` and
+  `TauCeti.DynkinType.f4ShortRootComparison_scElementaryTorusPoints`: the comparison is injective
+  and matches the signed simple root elements and the torus points with the same parameters.
 * `TauCeti.DynkinType.f4ShortRootComparison_f4ChevalleySpecialIsogeny`: the comparison carries
   `τ` to the carrier's exceptional endomorphism `TauCeti.F4ShortRoot.PrimeField.specialIsogeny`.
 
@@ -261,6 +262,17 @@ theorem f4ShortRootComparison_torusPoints (s : Fin F4.rank → Kˣ) :
           scChevalleyDatum_torusPoints_mem_elementarySubgroup F4 ht K s⟩ =
       F4ShortRoot.PrimeField.weightTorusPoints K s :=
   Subtype.ext (f4ShortRootMatrix_torusPoints s)
+
+-- A pre-simplification lemma, for the same reason as `f4ShortRootComparison_torusPoints`.
+/-- **The comparison on the torus of `E(K)`**: the point of the torus
+`TauCeti.DynkinType.scElementaryTorusPoints` with fundamental-weight coordinates `s` goes to the
+carrier's weight torus point with the same coordinates. -/
+@[simp↓]
+theorem f4ShortRootComparison_scElementaryTorusPoints (s : Fin F4.rank → Kˣ) :
+    f4ShortRootComparison ht K (F4.scElementaryTorusPoints ht K s) =
+      F4ShortRoot.PrimeField.weightTorusPoints K s := by
+  rw [← f4ShortRootComparison_torusPoints]
+  exact congrArg _ (Subtype.ext (F4.coe_scElementaryTorusPoints ht K s))
 
 /-- The carrier's exceptional endomorphism preserves the image of `E(K)`: it carries each signed
 simple root subgroup to a signed simple root subgroup. -/
