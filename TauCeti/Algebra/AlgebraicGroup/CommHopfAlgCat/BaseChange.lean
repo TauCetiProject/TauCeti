@@ -401,6 +401,18 @@ noncomputable def baseChangeTensorProductDesc (f : baseChange (K := K) H ⟶ M)
     baseChange (K := K) (_root_.CommHopfAlgCat.of k (H ⊗[k] L)) ⟶ M :=
   (baseChangeTensorProductIso K H L).hom ≫ tensorProductDesc f g
 
+/-- The induced morphism multiplies the images of a pure tensor's two factors, with the scalar
+assigned to the left one. -/
+@[simp]
+theorem baseChangeTensorProductDesc_apply_tmul (f : baseChange (K := K) H ⟶ M)
+    (g : baseChange (K := K) L ⟶ M) (s : K) (h : H) (l : L) :
+    (baseChangeTensorProductDesc f g).hom (s ⊗ₜ[k] (h ⊗ₜ[k] l)) =
+      f.hom (s ⊗ₜ[k] h) * g.hom (1 ⊗ₜ[k] l) := by
+  simp only [baseChangeTensorProductDesc, _root_.CommHopfAlgCat.hom_comp,
+    hom_baseChangeTensorProductIso_hom, _root_.BialgHom.comp_apply, BialgEquiv.coe_toBialgHom,
+    Bialgebra.TensorProduct.baseChangeTensorBialgEquiv_tmul]
+  exact _root_.CommHopfAlgCat.tensorProductDesc_apply_tmul f g _ _
+
 /-- Restricting the induced morphism to the left base-changed factor recovers its left input. -/
 @[reassoc (attr := simp)]
 theorem baseChangeMap_includeLeft_comp_baseChangeTensorProductDesc

@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Product
 public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.Hodge.Adjoint
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Product
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Dominant
+import TauCeti.LinearAlgebra.TensorProduct.Prod
 
 /-!
 # Shimura axiom SV1
@@ -57,17 +58,14 @@ theorem HasShimuraAdjointHodgeTypes.of_injective_prod {K₁ K₂ : CommHopfAlgCa
   intro p q hpq
   rw [Submodule.eq_bot_iff]
   intro v hv
-  obtain ⟨hv₁, hv₂⟩ := (mem_adjointHodgeComponent_iff_of_injective_prod f₁ f₂ hf h).mp hv
+  have hv₁ := baseChange_dualCotangentMap_mem_adjointHodgeComponent f₁ h hv
+  have hv₂ := baseChange_dualCotangentMap_mem_adjointHodgeComponent f₂ h hv
   rw [h₁ p q hpq, Submodule.mem_bot] at hv₁
   rw [h₂ p q hpq, Submodule.mem_bot] at hv₂
-  -- Both images of `v` vanish, so `v` lies in every component, but distinct components are
-  -- disjoint.
-  have hv' : v ∈ adjointHodgeComponent h (p + 1) q :=
-    (mem_adjointHodgeComponent_iff_of_injective_prod f₁ f₂ hf h).mpr
-      ⟨hv₁ ▸ zero_mem _, hv₂ ▸ zero_mem _⟩
-  have hne : (p, q) ≠ (p + 1, q) := by simp
-  exact Submodule.disjoint_def.mp
-    ((isInternal_adjointHodgeComponent h).submodule_iSupIndep.pairwiseDisjoint hne) v hv hv'
+  rw [LinearMap.baseChange_eq_lTensor] at hv₁ hv₂
+  -- The complexified differentials are still jointly injective, and both images of `v` vanish.
+  exact (map_eq_zero_iff _ ((TensorProduct.prod_lTensor_injective_iff _ _).mpr
+    (Module.Flat.lTensor_preserves_injective_linearMap _ hf))).mp (Prod.ext hv₁ hv₂)
 
 /-- Shimura axiom SV1 passes to the composite with a schematically dominant homomorphism, that
 is, one with injective coordinate map `f`: its differential is surjective in characteristic zero.

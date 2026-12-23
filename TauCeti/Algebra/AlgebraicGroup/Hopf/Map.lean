@@ -141,6 +141,8 @@ lemma _root_.BialgHom.mapDomain_comp (ψ : H₂ →ₐc[R] H₃) (φ : H₁ →�
 
 /-- The trivial homomorphism, the unit composed with the counit, sends every point to the
 identity. -/
+-- With plain `simp` this never applies, because `mapDomain_apply` rewrites the left side first.
+@[simp↓]
 lemma _root_.BialgHom.mapDomain_unitBialgHom_comp_counitBialgHom (f : WithConv (H₂ →ₐ[R] A)) :
     mapDomain ((_root_.Bialgebra.unitBialgHom R H₂).comp
       (_root_.Bialgebra.counitBialgHom R H₁)) f = 1 := by

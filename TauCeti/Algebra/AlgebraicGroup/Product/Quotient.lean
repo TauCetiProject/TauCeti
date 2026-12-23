@@ -29,8 +29,8 @@ instance when it is semisimple in characteristic zero.
 
 ## Main results
 
-* `TauCeti.AffineGroup.Product.isCentralPoint_projectRight_of_injective`: if the left factor maps
-  onto the target, the right factor maps into the center.
+* `TauCeti.AffineGroup.Product.isCentralPoint_projectRight_of_injective`: if the restriction
+  to the left factor is schematically dominant, the right factor maps into the center.
 * `TauCeti.CommHopfAlgCat.mem_kernelHopfIdeal_includeRight_iff` and
   `TauCeti.CommHopfAlgCat.mem_kernelHopfIdeal_includeLeft_iff`: the kernel of the projection to
   one factor is the other factor.
@@ -54,8 +54,9 @@ open _root_.TauCeti.Bialgebra.TensorProduct
 namespace AffineGroup.Product
 
 /-- If the restriction of a homomorphism out of a product to the left factor is injective on
-coordinate algebras, then the homomorphism maps the right factor into the center. Over a field the
-hypothesis says that the left factor maps onto the target. -/
+coordinate algebras, that is, schematically dominant, then the homomorphism maps the right factor
+into the center. For affine groups over a field the hypothesis says that the left factor maps onto
+the target. -/
 theorem isCentralPoint_projectRight_of_injective {k H₁ H₂ Q : Type*} [CommRing k]
     [CommRing H₁] [CommRing H₂] [_root_.Bialgebra k H₁] [_root_.Bialgebra k H₂]
     [Module.Flat k H₂]

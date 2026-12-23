@@ -92,18 +92,19 @@ theorem IsNontrivialOnRationalQuotients.tensorProduct
     FiniteTypeCommHopfAlgCat.exists_comp_includeLeft_eq_or_exists_comp_includeRight_eq hB f
       hf.injective
   · refine h₁.comp_ne g (g.faithfullyFlat_of_injective hg) hQ ?_
-    rwa [← CommHopfAlgCat.baseChangeFunctor_map, ← CommHopfAlgCat.baseChangeFunctor_map,
-      ← Functor.map_comp_assoc, hgf]
+    simpa only [↓Functor.map_comp, Category.assoc, CommHopfAlgCat.baseChangeFunctor_map] using
+      (congrArg (fun f ↦ (Fℝ).map f ≫ h) hgf).trans ht
   · refine h₂.comp_ne g (g.faithfullyFlat_of_injective hg) hP ?_
-    rw [← CommHopfAlgCat.baseChangeFunctor_map, ← CommHopfAlgCat.baseChangeFunctor_map,
-      ← Functor.map_comp_assoc, hgf, Functor.map_comp_assoc, CommHopfAlgCat.baseChangeFunctor_map,
-      CommHopfAlgCat.baseChangeFunctor_map, ht]
+    have hgf' := congrArg (fun f ↦ (Fℝ).map f ≫ h) hgf
+    simp only [↓Functor.map_comp, Category.assoc] at hgf'
+    rw [hgf', ht]
     apply CommHopfAlgCat.hom_ext
     ext x
     simp
 
-/-- SV2 for a homomorphism to the real extension of a product of rational groups can be checked on
-the two components. -/
+/-- The Cartan condition at `i` for a homomorphism to the real extension of a product of rational
+groups can be checked on the two components. Applied to the center quotients this gives SV2 for a
+product. -/
 theorem isCartanInvolutionAtI_baseChange_tensorProduct_iff
     {h : CommHopfAlgCat.baseChange (K := ℝ) (CommHopfAlgCat.of ℚ (A ⊗[ℚ] B)) ⟶ S₀} :
     DeligneTorus.IsCartanInvolutionAtI h ↔
@@ -149,10 +150,9 @@ private theorem includeLeft_comp_centerQuotient
           (FiniteTypeCommHopfAlgCat.tensorProduct A B).centerQuotientι ≫ h =
       CommHopfAlgCat.baseChangeMap A.centerQuotientι ≫
         CommHopfAlgCat.baseChangeMap (CommHopfAlgCat.includeLeft A.obj B.obj) ≫ h := by
-  -- Write all five scalar extensions as values of the base-change functor.
-  iterate 5 rw [← CommHopfAlgCat.baseChangeFunctor_map]
-  rw [← Functor.map_comp_assoc, ← Functor.map_comp_assoc, ← Functor.map_comp_assoc, Category.assoc,
-    A.includeLeft_comp_centerQuotientTensorProductIso_hom_comp_centerQuotientι B]
+  simpa only [↓Functor.map_comp, Category.assoc, CommHopfAlgCat.baseChangeFunctor_map] using
+    congrArg (fun f ↦ (Fℝ).map f ≫ h)
+      (A.includeLeft_comp_centerQuotientTensorProductIso_hom_comp_centerQuotientι B)
 
 /-- The center-quotient projection commutes with the right projection of a product, after real
 extension and up to the comparison of center quotients. -/
@@ -166,10 +166,9 @@ private theorem includeRight_comp_centerQuotient
           (FiniteTypeCommHopfAlgCat.tensorProduct A B).centerQuotientι ≫ h =
       CommHopfAlgCat.baseChangeMap B.centerQuotientι ≫
         CommHopfAlgCat.baseChangeMap (CommHopfAlgCat.includeRight A.obj B.obj) ≫ h := by
-  -- Write all five scalar extensions as values of the base-change functor.
-  iterate 5 rw [← CommHopfAlgCat.baseChangeFunctor_map]
-  rw [← Functor.map_comp_assoc, ← Functor.map_comp_assoc, ← Functor.map_comp_assoc, Category.assoc,
-    A.includeRight_comp_centerQuotientTensorProductIso_hom_comp_centerQuotientι B]
+  simpa only [↓Functor.map_comp, Category.assoc, CommHopfAlgCat.baseChangeFunctor_map] using
+    congrArg (fun f ↦ (Fℝ).map f ≫ h)
+      (A.includeRight_comp_centerQuotientTensorProductIso_hom_comp_centerQuotientι B)
 
 end Axioms
 
@@ -387,6 +386,13 @@ def prodPointEquiv : (prod D E).Point ≃ D.Point × E.Point where
 @[simp]
 theorem prodPointEquiv_apply (x : (prod D E).Point) :
     prodPointEquiv x = ((prodFst D E).mapPoint x, (prodSnd D E).mapPoint x) :=
+  (rfl)
+
+/-- The homomorphism underlying the point of a product with given components is the one determined
+by the homomorphisms underlying the components. -/
+@[simp]
+theorem coe_prodPointEquiv_symm (x : D.Point × E.Point) :
+    (prodPointEquiv.symm x).val = CommHopfAlgCat.baseChangeTensorProductDesc x.1.val x.2.val :=
   (rfl)
 
 /-- The first component of the point of a product with given components. -/
