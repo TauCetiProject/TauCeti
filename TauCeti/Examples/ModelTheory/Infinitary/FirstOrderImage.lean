@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 import TauCeti.ModelTheory.Infinitary.FirstOrderImage
+import TauCeti.Examples.ModelTheory.ModelExistence.FragmentType
 import Mathlib.Analysis.Real.Cardinality
 
 /-!
@@ -29,7 +30,7 @@ open FirstOrder FirstOrder.Language
 
 namespace TauCeti.FirstOrderImageExample
 
-open Fragment BoundedFormulaInf
+open Fragment BoundedFormulaInf UniversalRelationExample
 
 variable {L : Language.{u, v}} {n : ℕ}
 
@@ -52,17 +53,15 @@ variable (R : L.Relations 1)
 
 -- The countable conjunction `⋀ₖ R(x₀)` holds of a tuple exactly when `R(x₀)` does.
 example {M : Type w} [L.Structure M] (a : Fin 1 → M) :
-    (iInf fun _ : ℕ => rel R ![Term.var (Sum.inr 0)] : L.BoundedFormulaω Empty 1).Realize
-        Empty.elim a ↔
-      (rel R ![Term.var (Sum.inr 0)] : L.BoundedFormulaω Empty 1).Realize Empty.elim a := by
+    (iInf fun _ : ℕ => relAtom R : L.BoundedFormulaω Empty 1).Realize Empty.elim a ↔
+      (relAtom R).Realize Empty.elim a := by
   rw [realize_iInf, forall_const]
 
 -- `R(x₀)` belongs to the first-order image, and `⋀ₖ R(x₀)` does not.
 example :
-    (⟨1, rel R ![Term.var (Sum.inr 0)]⟩ : Σ n, L.BoundedFormulaω Empty n) ∈ firstOrder L ∧
-      (⟨1, iInf fun _ => rel R ![Term.var (Sum.inr 0)]⟩ : Σ n, L.BoundedFormulaω Empty n) ∉
-        firstOrder L :=
-  ⟨formationClosed_firstOrder.atomic_mem (.rel _ _), iInf_notMem_firstOrder _⟩
+    (⟨1, relAtom R⟩ : Σ n, L.BoundedFormulaω Empty n) ∈ firstOrder L ∧
+      (⟨1, iInf fun _ => relAtom R⟩ : Σ n, L.BoundedFormulaω Empty n) ∉ firstOrder L :=
+  ⟨formationClosed_firstOrder.atomic_mem (isAtomic_relAtom R), iInf_notMem_firstOrder _⟩
 
 /-! ### Uncountably many relation symbols -/
 

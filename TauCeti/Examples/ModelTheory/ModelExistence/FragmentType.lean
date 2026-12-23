@@ -75,6 +75,10 @@ variable {L : Language.{u, v}} (R : L.Relations 1)
 def relAtom : L.BoundedFormulaω Empty 1 :=
   .rel R ![Term.var (Sum.inr 0)]
 
+/-- The formula `R x₀` is atomic. -/
+theorem isAtomic_relAtom : (relAtom R).IsAtomic :=
+  .rel _ _
+
 /-- The sentence `∀ x, R x`. -/
 def allRel : L.Sentenceω :=
   (relAtom R).all
