@@ -14,7 +14,6 @@ import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.StableIdeal
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.Comodule.Orbit
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.FiniteType
 import TauCeti.AlgebraicGeometry.GroupAction.ClosedOrbit
-import TauCeti.AlgebraicGeometry.RationalPoint.Image
 import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 
 /-!
@@ -91,12 +90,13 @@ theorem orbitClosure_subset_preimage_projection
     (projection k H A).continuous)
   intro p hp
   obtain ⟨g, rfl⟩ := (SchemeAction.mem_orbit _ _ _).1 hp
-  have h := smul_left_projection (𝟙 𝐆[k, H]) (toUnit 𝐆[k, H] ≫ x)
-  rw [← comp_orbitMap, Category.id_comp, Over.comp_left] at h
-  have hg : projection k H A ((orbitMap 𝐆[k, H] x).left g) =
-      projection k H A (x.left ((toUnit 𝐆[k, H]).left g)) := congrArg (fun f ↦ f g) h
-  exact hg.trans (congrArg (fun b ↦ projection k H A (x.left b))
-    (Subsingleton.elim (α := Spec (CommRingCat.of k)) _ _))
+  have h : orbitMap 𝐆[k, H] x = 𝟙 𝐆[k, H] • (toUnit 𝐆[k, H] ≫ x) := by
+    rw [← comp_orbitMap, Category.id_comp]
+  have hg : projection k H A ((orbitMap 𝐆[k, H] x).left g) = projection k H A (x.left a) := by
+    rw [h, projection_smul_left_apply, Over.comp_left, Scheme.Hom.comp_apply]
+    exact congrArg (fun b ↦ projection k H A (x.left b))
+      (Subsingleton.elim (α := Spec (CommRingCat.of k)) _ _)
+  exact hg
 
 /-- **Points of the affine quotient and orbit closures.** For a linearly reductive group over a
 field, two rational points of `X` have the same image in `X // G` exactly when their orbit closures
@@ -137,8 +137,6 @@ theorem projection_eq_iff_nonempty_orbitClosure_inter_of_isLinearlyReductive
     exact (orbitClosure_subset_preimage_projection x a hpx).symm.trans
       (orbitClosure_subset_preimage_projection y a hpy)
 
-variable [IsAlgClosed k] [Algebra.FiniteType k H] [Algebra.FiniteType k A]
-
 /-- Two closed orbits in the same fibre of `X ⟶ X // G` are equal. -/
 theorem orbit_eq_orbit_of_isLinearlyReductive_of_isClosed_of_projection_eq
     (hH : Coalgebra.IsLinearlyReductive.{u, u, u} k H)
@@ -149,16 +147,9 @@ theorem orbit_eq_orbit_of_isLinearlyReductive_of_isClosed_of_projection_eq
     SchemeAction.orbit 𝐆[k, H] x = SchemeAction.orbit 𝐆[k, H] y := by
   rw [projection_eq_iff_nonempty_orbitClosure_inter_of_isLinearlyReductive hH,
     SchemeAction.orbitClosure_def, SchemeAction.orbitClosure_def, hx.closure_eq, hy.closure_eq] at h
-  obtain ⟨z, hz, hzx, hzy⟩ :=
-    (hx.inter hy).isLocallyClosed.exists_rationalPoint_mem (𝐗[k, A]).hom h
-  let z' : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶ 𝐗[k, A] := Over.homMk z hz
-  have key {w : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶ 𝐗[k, A]}
-      (hw : z'.left (IsLocalRing.closedPoint k) ∈ SchemeAction.orbit 𝐆[k, H] w) :
-      SchemeAction.orbit 𝐆[k, H] z' = SchemeAction.orbit 𝐆[k, H] w := by
-    obtain ⟨g, hg⟩ := (SchemeAction.left_apply_mem_orbit_iff 𝐆[k, H] w z' _).1 hw
-    rw [← hg]
-    exact SchemeAction.orbit_smul 𝐆[k, H] g w
-  exact (key hzx).symm.trans (key hzy)
+  exact SchemeAction.orbit_eq_orbit_of_nonempty_inter 𝐆[k, H] x y h
+
+variable [IsAlgClosed k] [Algebra.FiniteType k H] [Algebra.FiniteType k A]
 
 /-- **The unique closed orbit in a fibre of the affine quotient.** Let a linearly reductive group
 `G` of finite type over an algebraically closed field act on an affine scheme `X` of finite type.
@@ -172,12 +163,11 @@ theorem existsUnique_isClosed_orbit_subset_preimage_projection_of_isLinearlyRedu
   obtain ⟨x₀, hx₀⟩ := (surjective_projection_of_isLinearlyReductive (A := A) hH).surj p
   obtain ⟨x, hx, hxp⟩ := SchemeAction.exists_isClosed_orbit_subset_of_isClosed 𝐆[k, H]
     (X := 𝐗[k, A]) (hp.preimage (projection k H A).continuous) ⟨x₀, hx₀⟩ fun g q hq ↦ by
-      have h := smul_left_projection (toUnit 𝐗[k, A] ≫ g) (𝟙 𝐗[k, A])
       have h' : (translation 𝐗[k, A] g).hom = (toUnit 𝐗[k, A] ≫ g) • 𝟙 𝐗[k, A] := by
         rw [← comp_translation_hom, Category.id_comp]
-      rw [← h'] at h
-      have hq' : projection k H A ((translation 𝐗[k, A] g).hom.left q) = projection k H A q :=
-        congrArg (fun f ↦ f q) h
+      have hq' : projection k H A ((translation 𝐗[k, A] g).hom.left q) = projection k H A q := by
+        rw [h', projection_smul_left_apply]
+        simp
       exact hq'.trans hq
   refine ⟨_, ⟨hx, hxp, x, rfl⟩, ?_⟩
   rintro _ ⟨hy, hyp, y, rfl⟩

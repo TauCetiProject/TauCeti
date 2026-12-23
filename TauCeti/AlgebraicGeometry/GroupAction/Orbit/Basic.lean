@@ -32,6 +32,9 @@ Equivariant morphisms carry orbit images onto orbit images. Lifts of ambient
 translations through a monomorphism give automorphisms with the same group laws
 and preserve the induced base morphism.
 
+Over a field, two geometric orbits of rational points that meet are equal
+(`orbit_eq_orbit_of_nonempty_inter`).
+
 The orbit morphism is locally of finite type when `G` is (`locallyOfFiniteType_orbitMap`). The
 other statements need no finite-type, smoothness, reducedness or connectedness assumption.
 These statements supply the invariant sets on which local closedness and
@@ -367,5 +370,62 @@ theorem comp_liftTranslation_hom (x : 𝟙_ (Over S) ⟶ X) (p : G.left ⟶ Y)
     orbitMap_left_translation, Category.assoc, hp]
 
 end LiftTranslation
+
+end TauCeti.SchemeAction
+
+namespace TauCeti.SchemeAction
+
+universe u
+
+variable {k : Type u} [Field k] (G : Over (Spec (.of k))) {X : Over (Spec (.of k))}
+  [GrpObj G] [ModObj G X]
+
+private theorem orbit_subset_orbit_of_smul_eq_smul {T : Over (Spec (.of k))} [Nonempty T.left]
+    (g₁ g₂ : T ⟶ G) (x y : 𝟙_ (Over (Spec (.of k))) ⟶ X)
+    (h : g₁ • (toUnit T ≫ x) = g₂ • (toUnit T ≫ y)) : orbit G y ⊆ orbit G x := by
+  have hy : toUnit T ≫ y = (g₂⁻¹ * g₁) • (toUnit T ≫ x) := by rw [mul_smul, h, inv_smul_smul]
+  have key : (fst G T * snd G T ≫ (g₂⁻¹ * g₁)) ≫ orbitMap G x = fst G T ≫ orbitMap G y := by
+    have hcomp : (snd G T ≫ (g₂⁻¹ * g₁)) • (snd G T ≫ toUnit T ≫ x) =
+        snd G T ≫ ((g₂⁻¹ * g₁) • (toUnit T ≫ x)) := by
+      simp only [Hom.smul_def, ← Category.assoc, comp_lift]
+    rw [comp_orbitMap, comp_orbitMap, mul_smul, ← comp_toUnit (snd G T), Category.assoc, hcomp,
+      ← hy, Category.assoc]
+  have : Surjective T.hom := ⟨fun _ ↦ ⟨Classical.arbitrary _, Subsingleton.elim _ _⟩⟩
+  have : Surjective (fst G T).left := by
+    rw [Over.fst_left]
+    infer_instance
+  rw [orbit_def, orbit_def]
+  rintro _ ⟨b, rfl⟩
+  obtain ⟨c, rfl⟩ := (fst G T).left.surjective b
+  refine ⟨(fst G T * snd G T ≫ (g₂⁻¹ * g₁)).left c, ?_⟩
+  rw [← Scheme.Hom.comp_apply, ← Scheme.Hom.comp_apply, ← Over.comp_left, ← Over.comp_left, key]
+
+/-- Over a field, the geometric orbits of two rational points are equal as soon as they meet. -/
+theorem orbit_eq_orbit_of_nonempty_inter (x y : 𝟙_ (Over (Spec (.of k))) ⟶ X)
+    (h : (orbit G x ∩ orbit G y).Nonempty) : orbit G x = orbit G y := by
+  obtain ⟨z, hzx, hzy⟩ := h
+  obtain ⟨a, ha⟩ := (mem_orbit G x z).1 hzx
+  obtain ⟨b, hb⟩ := (mem_orbit G y z).1 hzy
+  -- A point of the fibre product of the two orbit morphisms gives a field `K` and two `K`-points
+  -- of `G` that move `x` and `y` to the same `K`-point of `X`.
+  obtain ⟨t, -⟩ := Scheme.Pullback.exists_preimage_pullback a b (ha.trans hb.symm)
+  let P := pullback (orbitMap G x).left (orbitMap G y).left
+  let j : Spec (P.residueField t) ⟶ P := P.fromSpecResidueField t
+  let T : Over (Spec (.of k)) := Over.mk (j ≫ pullback.fst _ _ ≫ G.hom)
+  let g₁ : T ⟶ G := Over.homMk (j ≫ pullback.fst _ _) (Category.assoc _ _ _)
+  let g₂ : T ⟶ G := Over.homMk (j ≫ pullback.snd _ _) (by
+    change (j ≫ pullback.snd (orbitMap G x).left (orbitMap G y).left) ≫ G.hom =
+      j ≫ pullback.fst (orbitMap G x).left (orbitMap G y).left ≫ G.hom
+    rw [Category.assoc, ← congrArg (pullback.snd _ _ ≫ ·) (Over.w (orbitMap G y)),
+      ← pullback.condition_assoc, Over.w (orbitMap G x)])
+  have hg : g₁ ≫ orbitMap G x = g₂ ≫ orbitMap G y := by
+    apply Over.OverMorphism.ext
+    change (j ≫ pullback.fst _ _) ≫ (orbitMap G x).left =
+      (j ≫ pullback.snd _ _) ≫ (orbitMap G y).left
+    rw [Category.assoc, Category.assoc, pullback.condition]
+  rw [comp_orbitMap, comp_orbitMap] at hg
+  have : Nonempty T.left := inferInstanceAs (Nonempty (Spec (P.residueField t)))
+  exact Set.Subset.antisymm (orbit_subset_orbit_of_smul_eq_smul G g₂ g₁ y x hg.symm)
+    (orbit_subset_orbit_of_smul_eq_smul G g₁ g₂ x y hg)
 
 end TauCeti.SchemeAction

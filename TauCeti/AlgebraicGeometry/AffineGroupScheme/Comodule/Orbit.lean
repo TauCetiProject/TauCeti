@@ -67,15 +67,12 @@ theorem orbitMap_eq_map_antipodeAlgHom_comp_orbitAlgHom
       (CommAlgCat.ofHom ((Algebra.ofId R H).comp q)).op := by
     rw [CommAlgCat.ofHom_comp, op_comp, Functor.map_comp, ← hq, ← Category.assoc]
     exact congrArg (· ≫ x) (toUnit_unique _ _)
-  have h₂ : (HopfAlgebra.antipodeAlgHom R H).comp (orbitAlgHom H q) =
-      ((Algebra.ofId R H).comp q).pointAct (toConv (HopfAlgebra.antipodeAlgHom R H)) := by
-    rw [orbitAlgHom_def, AlgHom.comp_pointAct, AlgHom.mapValue_apply, ofConv_toConv,
-      AlgHom.comp_id, ← AlgHom.comp_assoc, Algebra.comp_ofId]
+  have h₂ := comp_orbitAlgHom (HopfAlgebra.antipodeAlgHom R H) q
   rw [h₂, ← Category.id_comp (orbitMap 𝐆[R, H] x), comp_orbitMap, h₁]
   have h := specModObj_smul_map R H A H (AlgHom.id R H) ((Algebra.ofId R H).comp q)
   have hid : (algSpec (CommRingCat.of R)).map (CommAlgCat.ofHom (AlgHom.id R H)).op = 𝟙 𝐆[R, H] :=
     (algSpec (CommRingCat.of R)).map_id _
-  rw [hid] at h
+  rw [hid, AlgHom.id_comp] at h
   rwa [AlgHom.pointAct_def, ofConv_toConv]
 
 /-- **The orbit closure is the zero locus of the kernel of the orbit map** `A → H`, for the section

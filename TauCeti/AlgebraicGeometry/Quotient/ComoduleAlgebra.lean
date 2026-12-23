@@ -36,7 +36,14 @@ in affine schemes. No hypothesis on `G` is needed for this.
 For a reductive group over a field `k` and `A` finitely generated over `k`, `X // G` is the
 geometric-invariant-theory quotient of Seshadri. Its finite generation over `k` (which needs `A`
 finitely generated over `k`), the description of its geometric points by closed orbits, and the
-universal property for non-affine targets use reductivity and are not proved here. For `H`
+universal property for non-affine targets use reductivity and are not proved here for general
+reductive groups. For `H` linearly reductive over a field `k`, two rational points of `X` have the
+same image exactly when their orbit closures meet
+(`projection_eq_iff_nonempty_orbitClosure_inter_of_isLinearlyReductive`).
+If moreover `k` is algebraically closed and `H` and `A` are of finite type, each fibre over a closed
+point contains a unique closed orbit
+(`existsUnique_isClosed_orbit_subset_preimage_projection_of_isLinearlyReductive`).
+Both theorems are in `TauCeti.AlgebraicGeometry.Quotient.ClosedOrbit`. For `H`
 linearly reductive over a field `k` and `A` finitely generated over `k`, finite generation of
 `A^{co H}` over `k` is `TauCeti.ComoduleAlgebra.finiteType_coinvariants`. For `H` linearly
 reductive over a field, the projection is surjective
@@ -60,7 +67,8 @@ a ring by a monoid action, `TauCeti.AffineInvariantQuotient` in
 * `TauCeti.ComoduleAlgebra.AffineQuotient.smul_overProjection` and
   `TauCeti.ComoduleAlgebra.AffineQuotient.smul_left_projection`: a translate `g • x` of a point has
   the same image in the quotient as `x`, for morphisms over `Spec R` and for the underlying
-  morphisms of schemes.
+  morphisms of schemes. `TauCeti.ComoduleAlgebra.AffineQuotient.projection_smul_left_apply` is the
+  statement for points of the underlying spaces.
 * `TauCeti.ComoduleAlgebra.AffineQuotient.desc`: descent of an invariant morphism to an affine
   target.
 * `TauCeti.ComoduleAlgebra.AffineQuotient.existsUnique_desc`: the affine-target universal
@@ -373,6 +381,15 @@ theorem smul_left_projection {T : Over (Spec (CommRingCat.of R))} (g : T ⟶ �
     (x : T ⟶ 𝐗[R, A]) : (g • x).left ≫ projection R H A = x.left ≫ projection R H A := by
   rw [← overProjection_left]
   exact congrArg Over.Hom.left (smul_overProjection g x)
+
+/-- A point of `T` has the same image in `X // G` under the translate `g • x` and under `x`. -/
+theorem projection_smul_left_apply {T : Over (Spec (CommRingCat.of R))} (g : T ⟶ 𝐆[R, H])
+    (x : T ⟶ 𝐗[R, A]) (t : T.left) :
+    projection R H A ((g • x).left t) = projection R H A (x.left t) :=
+  -- The underlying scheme of `𝐗[R, A]` is by definition `Spec A`, the source of `projection`.
+  (Scheme.Hom.comp_apply _ _ t).symm.trans
+    ((congrArg (fun f : T.left ⟶ quotient R H A ↦ f t) (smul_left_projection g x)).trans
+      (Scheme.Hom.comp_apply _ _ t))
 
 end Action
 
