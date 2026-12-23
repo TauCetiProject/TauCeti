@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.HopfAlgebra.Module.Regular
 import TauCeti.Algebra.Coalgebra.Basic
-import TauCeti.Algebra.HopfAlgebra.Antipode
 import TauCeti.LinearAlgebra.Span.Basic
 import TauCeti.LinearAlgebra.Span.Image2
 import TauCeti.LinearAlgebra.TensorProduct.Submodule
@@ -92,34 +91,13 @@ theorem sum_antipode_smul_tmul (b : H) (m : M) (n : N) {ι : Type*}
   rw [h3, ← TensorProduct.tmul_sum, ← Finset.sum_smul, ← map_sum, sum_smul_counit r,
     tensorEquiv_tmul]
 
-/-- In the coproduct tensor product over a Hopf algebra with surjective antipode, `n ⊗ (a • m)` is
-an `H`-combination of the tensors `n' ⊗ m`. -/
-theorem tmul_smul_mem_span_range (hS : Function.Surjective (antipode R : H →ₗ[R] H))
-    (a : H) (m : M) (n : N) :
+/-- In the coproduct tensor product, `n ⊗ (a • m)` is an `H`-combination of the tensors `n' ⊗ m`
+if `a` is in the image of the antipode. -/
+theorem tmul_smul_mem_span_range {a : H} (ha : ∃ b, antipode R b = a) (m : M) (n : N) :
     tmul R H n (a • m) ∈ Submodule.span H (Set.range fun n' : N => tmul R H n' m) := by
-  obtain ⟨b, rfl⟩ := hS a
+  obtain ⟨b, rfl⟩ := ha
   rw [← sum_antipode_smul_tmul b m n (Coalgebra.Repr.arbitrary R b)]
   exact Submodule.sum_mem _ fun i _ => Submodule.smul_mem _ _ (Submodule.subset_span ⟨_, rfl⟩)
-
-/-- If `t` spans `N` over `R`, every tensor `m ⊗ n` is an `H`-combination of the `m ⊗ n'` with
-`n' ∈ t`. -/
-private theorem tmul_mem_span_image_left {t : Set N} (ht : Submodule.span R t = ⊤) (m : M)
-    (n : N) :
-    tmul R H m n ∈ Submodule.span H ((fun n : N => tmul R H m n) '' t) := by
-  have := Submodule.apply_mem_span_image_of_mem_span
-    ((tensorEquiv R H M N).symm.toLinearMap ∘ₗ TensorProduct.mk R M N m)
-    (ht ▸ Submodule.mem_top : n ∈ Submodule.span R t)
-  simpa [Function.comp_def] using Submodule.span_le_restrictScalars R H _ this
-
-/-- If `t` spans `N` over `R`, every tensor `n ⊗ m` is an `H`-combination of the `n' ⊗ m` with
-`n' ∈ t`. -/
-private theorem tmul_mem_span_image_right {t : Set N} (ht : Submodule.span R t = ⊤) (m : M)
-    (n : N) :
-    tmul R H n m ∈ Submodule.span H ((fun n : N => tmul R H n m) '' t) := by
-  have := Submodule.apply_mem_span_image_of_mem_span
-    ((tensorEquiv R H N M).symm.toLinearMap ∘ₗ (TensorProduct.mk R N M).flip m)
-    (ht ▸ Submodule.mem_top : n ∈ Submodule.span R t)
-  simpa [Function.comp_def] using Submodule.span_le_restrictScalars R H _ this
 
 /-- If `s` generates `M` over `H` and `t` spans `N` over `R`, the tensors `m ⊗ n` with `m ∈ s` and
 `n ∈ t` generate the coproduct tensor product `M ⊗ N` over `H`. With `Submodule.span_univ` this
@@ -131,8 +109,8 @@ theorem span_image2_tmul_left_eq_top {s : Set M} (hs : Submodule.span H s = ⊤)
   induction x using Tensor.inductionOn with
   | htmul x n =>
     exact Submodule.apply_mem_span_image2_of_mem_span (f := fun (m : M) (n : N) => tmul R H m n)
-      (by simp) (by simp) smul_tmul_mem_span_range (fun m _ => tmul_mem_span_image_left ht m)
-      (hs ▸ Submodule.mem_top) n
+      (by simp) (by simp) (fun a m _ => smul_tmul_mem_span_range a m)
+      (fun m _ _ => tmul_mem_span_image_left m (ht ▸ Submodule.mem_top)) (hs ▸ Submodule.mem_top) n
   | hadd x y hx hy => exact add_mem (hx trivial) (hy trivial)
 
 /-- If `s` generates `M` over `H`, `t` spans `N` over `R` and the antipode of `H` is surjective, the
@@ -146,8 +124,8 @@ theorem span_image2_tmul_right_eq_top (hS : Function.Surjective (antipode R : H 
   induction x using Tensor.inductionOn with
   | htmul n x =>
     exact Submodule.apply_mem_span_image2_of_mem_span (f := fun (m : M) (n : N) => tmul R H n m)
-      (by simp) (by simp) (tmul_smul_mem_span_range hS) (fun m _ => tmul_mem_span_image_right ht m)
-      (hs ▸ Submodule.mem_top) n
+      (by simp) (by simp) (fun a m _ => tmul_smul_mem_span_range (hS a) m)
+      (fun m _ _ => tmul_mem_span_image_right m (ht ▸ Submodule.mem_top)) (hs ▸ Submodule.mem_top) n
   | hadd x y hx hy => exact add_mem (hx trivial) (hy trivial)
 
 /-- If `m` generates `M` over `H` and the family `w` spans `N` over `R`, the tensors `m ⊗ wᵢ`
