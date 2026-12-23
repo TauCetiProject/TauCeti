@@ -32,8 +32,8 @@ open and closed embeddings, so the orbits of `V` on `G ⧸ U` are open and close
 * `Subgroup.isOpen_mackeySubgroup_subgroupOf`: if `U` is open, `V ⊓ sUs⁻¹` is open in `V`.
 * `Subgroup.isCompact_mackeySubgroup_subgroupOf`: if `U` is compact and `V` is closed,
   `V ⊓ sUs⁻¹` is compact in `V`.
-* `TauCeti.isOpenMap_mackeyCoset`, `TauCeti.isClosedEmbedding_mackeyCoset`: for `V` open, the orbit
-  map `V ⧸ (V ⊓ sUs⁻¹) → G ⧸ U` is open and a closed embedding.
+* `TauCeti.isOpenEmbedding_mackeyCoset`, `TauCeti.isClosedEmbedding_mackeyCoset`: for `V` open, the
+  orbit map `V ⧸ (V ⊓ sUs⁻¹) → G ⧸ U` is an open and a closed embedding.
 * `TauCeti.finite_setOf_inter_range_mackeyCoset_nonempty`: for `V` open, a compact subset of
   `G ⧸ U` meets only finitely many orbits of `V`.
 -/
@@ -137,17 +137,23 @@ theorem isOpenMap_mackeyCoset (hV : IsOpen (V : Set G)) (s : G) (U : Subgroup G)
   rw [mackeyCoset_comp_mk]
   exact (QuotientGroup.isOpenMap_coe.comp (isOpenMap_mul_right s)).comp hV.isOpenMap_subtypeVal
 
+/-- For an open subgroup `V`, the orbit map `V ⧸ (V ⊓ sUs⁻¹) → G ⧸ U` is an open embedding. In
+particular the orbit of `sU` is open and homeomorphic to `V ⧸ (V ⊓ sUs⁻¹)`. -/
+theorem isOpenEmbedding_mackeyCoset (hV : IsOpen (V : Set G)) (s : G) (U : Subgroup G) :
+    IsOpenEmbedding (mackeyCoset s U V) :=
+  .of_continuous_injective_isOpenMap (continuous_mackeyCoset s U V) (mackeyCoset_injective s U V)
+    (isOpenMap_mackeyCoset hV s U)
+
 /-- For an open subgroup `V`, the orbit map `V ⧸ (V ⊓ sUs⁻¹) → G ⧸ U` is a closed embedding. In
-particular the orbit of `sU` is closed; it is open by `TauCeti.isOpenMap_mackeyCoset`. -/
+particular the orbit of `sU` is closed; it is open by `TauCeti.isOpenEmbedding_mackeyCoset`. -/
 theorem isClosedEmbedding_mackeyCoset (hV : IsOpen (V : Set G)) (s : G) (U : Subgroup G) :
     IsClosedEmbedding (mackeyCoset s U V) := by
-  refine ⟨(IsOpenEmbedding.of_continuous_injective_isOpenMap (continuous_mackeyCoset s U V)
-    (mackeyCoset_injective s U V) (isOpenMap_mackeyCoset hV s U)).isEmbedding, ?_⟩
+  refine ⟨(isOpenEmbedding_mackeyCoset hV s U).isEmbedding, ?_⟩
   -- All orbits of `V` are open, so each of them is closed.
   rw [range_eq_orbit (mackeyCoset_smul s U V)]
   refine isClosed_orbit_of_forall_isOpen_orbit (fun x ↦ ?_) _
   obtain ⟨a, rfl⟩ := QuotientGroup.mk_surjective x
-  have h := (isOpenMap_mackeyCoset hV a U).isOpen_range
+  have h := (isOpenEmbedding_mackeyCoset hV a U).isOpen_range
   rw [range_eq_orbit (mackeyCoset_smul a U V)] at h
   simpa using h
 
@@ -158,7 +164,7 @@ theorem finite_setOf_inter_range_mackeyCoset_nonempty (hV : IsOpen (V : Set G)) 
     {D : DoubleCoset.Quotient (V : Set G) (U : Set G) |
       (S ∩ range (mackeyCoset (r D) U V)).Nonempty}.Finite := by
   obtain ⟨T, hT⟩ := hS.elim_finite_subcover (fun D ↦ range (mackeyCoset (r D) U V))
-    (fun D ↦ (isOpenMap_mackeyCoset hV (r D) U).isOpen_range) fun t _ ↦ by
+    (fun D ↦ (isOpenEmbedding_mackeyCoset hV (r D) U).isOpen_range) fun t _ ↦ by
       obtain ⟨⟨D, u⟩, rfl⟩ := (mackeyQuotientEquiv U V r hr).surjective t
       exact mem_iUnion.2 ⟨D, u, (mackeyQuotientEquiv_apply U V r hr ⟨D, u⟩).symm⟩
   refine T.finite_toSet.subset fun D ⟨t, htS, htD⟩ ↦ ?_

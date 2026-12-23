@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Coinduced
+public import TauCeti.RepresentationTheory.EquivariantExtension
 public import TauCeti.RepresentationTheory.Induction.Mackey.Basic
 import Mathlib.Tactic.Group
-import TauCeti.RepresentationTheory.EquivariantExtension
 
 /-!
 # Coinduced functions on a double coset
@@ -31,6 +31,8 @@ with the same property for the orbit representation. In the other direction, a c
 
 ## Main results
 
+* `Representation.coe_coindMackeyExtend`: the extension by zero is `Representation.cosetExtension`
+  along `q ↦ s⁻¹ q`, for data that are compatible by `Representation.cosetCompatible_coindV`.
 * `Representation.coindMackeyRes_coindMackeyExtend`: restriction undoes extension by zero.
 * `Representation.coindSupport_coindMackeyRes`, `Representation.coindSupport_coindMackeyExtend`: the
   supports modulo the inducing subgroup correspond under the orbit map `TauCeti.mackeyCoset`.
@@ -95,7 +97,7 @@ theorem coindSupport_coindMackeyRes (f : σ.coindV H.subtype) :
 /-- A function on `Q` covariant under the orbit representation satisfies the compatibility
 condition for extension along `(h, q) ↦ h s⁻¹ q`: if `h s⁻¹ q' = s⁻¹ q`, then
 `σ(h) φ(q') = φ(q)`. -/
-private theorem cosetCompatible_coindV
+theorem cosetCompatible_coindV
     (φ : (σ.mackeyRep Q s).coindV ((mackeySubgroup s H Q).subgroupOf Q).subtype) :
     σ.CosetCompatible H.subtype (fun q : Q ↦ s⁻¹ * (q : G)) ⊥ φ.val := by
   refine (σ.cosetCompatible_iff _ _ _ _).2 fun h q q' e ↦ ?_
@@ -148,12 +150,12 @@ def coindMackeyExtend :
 variable {σ Q s}
 
 /-- The function underlying the extension by zero is `Representation.cosetExtension` along
-`q ↦ s⁻¹ q`, by definition. -/
-private theorem coe_coindMackeyExtend
+`q ↦ s⁻¹ q`. -/
+theorem coe_coindMackeyExtend
     (φ : (σ.mackeyRep Q s).coindV ((mackeySubgroup s H Q).subgroupOf Q).subtype) :
     (σ.coindMackeyExtend Q s φ).val =
       σ.cosetExtension H.subtype (fun q : Q ↦ s⁻¹ * (q : G)) ⊥ φ.val :=
-  rfl
+  (rfl)
 
 /-- The extension by zero of `φ` takes the value `σ(h) φ(q)` at `h s⁻¹ q`. -/
 @[simp]
