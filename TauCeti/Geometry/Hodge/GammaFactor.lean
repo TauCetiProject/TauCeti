@@ -18,8 +18,9 @@ computes the meromorphic orders of their products at the integers.
 
 ## Main definitions
 
-* `TauCeti.Hodge.ArchimedeanRealization`: a pure Hodge structure with a complex-linear involution
-  `F∞` that commutes with the conjugation and exchanges the Hodge pieces `p` and `w - p`.
+* `TauCeti.Hodge.ArchimedeanRealization`: a pure Hodge structure on a finite-dimensional space
+  with a complex-linear involution `F∞` that commutes with the conjugation and exchanges the
+  Hodge pieces `p` and `w - p`.
 * `TauCeti.Hodge.ArchimedeanRealization.diagonalMultiplicity`: the dimension of an eigenspace of
   `F∞` on a diagonal Hodge piece.
 * `TauCeti.Hodge.ArchimedeanRealization.hodgeGammaFactors`: the factor list at a real place.
@@ -42,10 +43,11 @@ public section
 
 namespace TauCeti.Hodge
 
-/-- A pure Hodge structure of weight `w` with a complex-linear involution `F∞` that commutes
-with the conjugation and maps the Hodge piece `a` onto the Hodge piece `w - a`. -/
+/-- A pure Hodge structure of weight `w` on a finite-dimensional space with a complex-linear
+involution `F∞` that commutes with the conjugation and maps the Hodge piece `a` onto the Hodge
+piece `w - a`. -/
 structure ArchimedeanRealization (W : Type*) [AddCommGroup W] [Module ℂ W]
-    (ω : Conjugation W) (w : ℤ) where
+    [FiniteDimensional ℂ W] (ω : Conjugation W) (w : ℤ) where
   /-- The Hodge structure. -/
   hodge : HodgeStructureOn W ω w
   /-- The Betti involution `F∞`. -/
@@ -60,6 +62,8 @@ structure ArchimedeanRealization (W : Type*) [AddCommGroup W] [Module ℂ W]
 variable {W : Type*} [AddCommGroup W] [Module ℂ W] {ω : Conjugation W} {w : ℤ}
 
 namespace ArchimedeanRealization
+
+variable [FiniteDimensional ℂ W]
 
 /-- `F∞` applied twice is the identity. -/
 @[simp]
