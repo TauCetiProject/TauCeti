@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.AssociationScheme.Hamming
+public import TauCeti.Combinatorics.AssociationScheme.Hamming.Basic
 public import TauCeti.InformationTheory.Coding.Binary.Golay.Basic
 public import TauCeti.InformationTheory.Coding.MinimumDistance.Operations
 public import TauCeti.InformationTheory.Coding.ParityExtension
+import Mathlib.Combinatorics.Enumerative.DoubleCounting
 import TauCeti.InformationTheory.Hamming.Ball
 
 /-!
@@ -74,53 +75,39 @@ theorem isPerfect_punctureAt_code :
       ∃! c, c ∈ (punctureAt code i : Set (({i}ᶜ : Set (Fin 24)) → ZMod 2)) ∧
         hammingDist y c ≤ 3 := by
   classical
-  let ι := ({i}ᶜ : Set (Fin 24))
-  let C : Set (ι → ZMod 2) := (punctureAt code i : Set (ι → ZMod 2))
-  let Cfin : Finset (ι → ZMod 2) := C.toFinset
-  let ball : (ι → ZMod 2) → Finset (ι → ZMod 2) := fun c => {y | hammingDist c y ≤ 3}
-  have hmem (x : ι → ZMod 2) : x ∈ Cfin ↔ x ∈ C := Set.mem_toFinset
-  have hcardC : Cfin.card = 4096 := by
-    rw [show Cfin = C.toFinset from rfl, Set.toFinset_card, ← Nat.card_eq_fintype_card]
+  set C : Finset (({i}ᶜ : Set (Fin 24)) → ZMod 2) :=
+    (punctureAt code i : Set (({i}ᶜ : Set (Fin 24)) → ZMod 2)).toFinset with hCdef
+  have hmem (x) : x ∈ C ↔ x ∈ (punctureAt code i : Set (({i}ᶜ : Set (Fin 24)) → ZMod 2)) :=
+    Set.mem_toFinset
+  have hcardC : C.card = 4096 := by
+    rw [hCdef, Set.toFinset_card, ← Nat.card_eq_fintype_card]
     exact natCard_punctureAt_code i
-  have hcardι : Fintype.card ι = 23 := by
-    change Fintype.card ({i}ᶜ : Set (Fin 24)) = 23; rw [Fintype.card_compl_set]; simp
-  have hcardα : Fintype.card (ZMod 2) = 2 := by decide
-  have hball (c : ι → ZMod 2) : (ball c).card = 2048 := by
-    simp only [ball]; rw [TauCeti.card_hammingBall c 3, hcardι, hcardα, Nat.hammingBallVolume_def]
-    decide
-  have hdisj : (Cfin : Set (ι → ZMod 2)).PairwiseDisjoint ball := by
-    intro x hx y hy hxy
-    rw [Finset.mem_coe, hmem] at hx hy
-    refine Finset.disjoint_left.mpr fun z hzx hzy => ?_
-    have hxz : hammingDist x z ≤ 3 := by simpa [ball] using hzx
-    have hyz : hammingDist y z ≤ 3 := by simpa [ball] using hzy
-    have hdist : hammingDist x y ≤ 6 := by
-      calc hammingDist x y ≤ hammingDist x z + hammingDist z y := hammingDist_triangle x z y
-        _ ≤ 3 + 3 := add_le_add hxz (by simpa [hammingDist_comm] using hyz)
-        _ = 6 := by norm_num
-    have h7 : 7 ≤ hammingDist x y := by
-      have hmin : Set.hammingMinDist C = 7 := by
-        simpa only [C, ι] using hammingMinDist_punctureAt_code i
-      rw [← hmin]; exact Set.hammingMinDist_le (C := C) hx hy hxy
+  have hlen : Fintype.card ({i}ᶜ : Set (Fin 24)) = 23 := by
+    rw [Fintype.card_compl_set]; simp
+  -- Two codewords within distance three of `y` are at distance at most six, hence equal.
+  have hle (y) : (C.filter fun c ↦ hammingDist y c ≤ 3).card ≤ 1 := by
+    refine Finset.card_le_one.2 fun c hc c' hc' ↦ by_contra fun hne ↦ ?_
+    rw [Finset.mem_filter, hmem] at hc hc'
+    have h7 := Set.hammingMinDist_le hc.1 hc'.1 hne
+    rw [hammingMinDist_punctureAt_code] at h7
+    have := hammingDist_triangle_left c c' y
     omega
-  have hunion : (Cfin.biUnion ball).card = 4096 * 2048 := by
-    rw [Finset.card_biUnion hdisj]; simp [hball, hcardC, Nat.mul_comm]
-  have hcard_union : (Cfin.biUnion ball).card =
-      (Finset.univ : Finset (ι → ZMod 2)).card := by
-    rw [hunion, Finset.card_univ, Fintype.card_fun, hcardι, hcardα]; norm_num
-  have heq : Cfin.biUnion ball = Finset.univ :=
-    Finset.eq_of_subset_of_card_le (Finset.subset_univ _) hcard_union.ge
+  -- The balls about the codewords have `4096 * 2048 = 2 ^ 23` words in total.
+  have hball (c : ({i}ᶜ : Set (Fin 24)) → ZMod 2) :
+      (Finset.univ.filter fun y ↦ hammingDist y c ≤ 3).card = 2048 := by
+    simp_rw [hammingDist_comm _ c]
+    rw [card_hammingBall, hlen, ZMod.card, Nat.hammingBallVolume_def]
+    decide
+  have hsum : ∑ y, (C.filter fun c ↦ hammingDist y c ≤ 3).card =
+      ∑ _y : ({i}ᶜ : Set (Fin 24)) → ZMod 2, 1 := by
+    refine (Finset.sum_card_bipartiteAbove_eq_sum_card_bipartiteBelow
+      fun y c ↦ hammingDist y c ≤ 3).trans ?_
+    simp only [Finset.bipartiteBelow, hball, Finset.sum_const, hcardC, Finset.card_univ,
+      Fintype.card_fun, hlen, ZMod.card]
+    norm_num
   intro y
-  have hy : y ∈ Cfin.biUnion ball := by rw [heq]; exact Finset.mem_univ y
-  obtain ⟨c, hc, hcy⟩ := Finset.mem_biUnion.mp hy
-  have hcy' : hammingDist y c ≤ 3 := by simpa [ball, hammingDist_comm] using hcy
-  refine ⟨c, ⟨(hmem c).mp hc, hcy'⟩, ?_⟩
-  rintro c' ⟨hc', hc'y⟩
-  by_contra hne
-  have hdis := hdisj hc ((hmem c').mpr hc') (Ne.symm hne)
-  have hyball : y ∈ ball c := by simpa [ball, hammingDist_comm] using hcy'
-  have hyball' : y ∈ ball c' := by simpa [ball, hammingDist_comm] using hc'y
-  exact Finset.disjoint_left.mp hdis hyball hyball'
+  have hone := (Finset.sum_eq_sum_iff_of_le fun y _ ↦ hle y).1 hsum y (Finset.mem_univ y)
+  simpa only [Finset.card_eq_one_iff_existsUnique, Finset.mem_filter, hmem] using hone
 
 /-- The punctured binary Golay code is a `{0, 1, 2, 3}`-perfect set of the binary Hamming
 scheme. -/
