@@ -13,7 +13,8 @@ import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
 /-!
 # Weighted Hölder inequality for a single function
 
-For `1 < p`, an a.e. measurable weight `w` and every `f : α → ℝ≥0∞`,
+For `1 < p`, an a.e. measurable weight `w`, and `f : α → ℝ≥0∞` such that
+`0 < w < ∞` a.e. where `f ≠ 0`,
 `(∫⁻ f) ^ p ≤ (∫⁻ f ^ p w) (∫⁻ w ^ (-(p - 1)⁻¹)) ^ (p - 1)`
 (`AEMeasurable.rpow_lintegral_le_weighted`). No measurability of `f` is assumed: the proof
 replaces `f` by a measurable minorant with the same lower integral and applies Hölder's
@@ -26,12 +27,11 @@ open MeasureTheory
 open scoped ENNReal
 
 /-- **Weighted Hölder inequality for a single function.** For `1 < p`, an a.e. measurable weight
-`w` and every `f`,
+`w`, and `f` such that `0 < w < ∞` a.e. where `f ≠ 0`,
 `(∫⁻ f) ^ p ≤ (∫⁻ f ^ p w) (∫⁻ w ^ (-(p - 1)⁻¹)) ^ (p - 1)`.
-This is Hölder's inequality for the splitting `f = (f w ^ (1 / p)) w ^ (-1 / p)`. The weight must
-be positive and finite only where `f` is nonzero, almost everywhere, and `f` need not be
-measurable. -/
-theorem _root_.AEMeasurable.rpow_lintegral_le_weighted {α : Type*} [MeasurableSpace α]
+This is Hölder's inequality for the splitting `f = (f w ^ (1 / p)) w ^ (-1 / p)`.
+`f` need not be measurable. -/
+theorem AEMeasurable.rpow_lintegral_le_weighted {α : Type*} [MeasurableSpace α]
     {μ : Measure α} {f w : α → ℝ≥0∞} (hw : AEMeasurable w μ)
     (hw' : ∀ᵐ x ∂μ, f x ≠ 0 → w x ≠ 0 ∧ w x ≠ ∞) {p : ℝ} (hp : 1 < p) :
     (∫⁻ x, f x ∂μ) ^ p ≤
