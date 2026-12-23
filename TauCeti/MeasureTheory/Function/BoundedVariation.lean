@@ -25,6 +25,14 @@ strongly adapted right-continuous process up to a time is known at that time. Th
 infinite, so the event that a path has bounded variation is measurable. The values lie in an
 arbitrary pseudo-emetric space: strong measurability of the values replaces separability of the
 space.
+
+## Provenance
+
+The statements follow brownian-motion (https://github.com/RemyDegenne/brownian-motion), commit
+`3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0: file
+`BrownianMotion/StochasticIntegral/VariationProcess.lean` by Yongxi Lin, declarations
+`measurable_eVariationOn_of_countable` and `measurable_eVariationOn_of_continuousWithinAt_Ioi`,
+which rest on `BrownianMotion/Auxiliary/EVariationOn.lean` by the same author. No code was copied.
 -/
 
 public section

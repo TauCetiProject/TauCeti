@@ -71,6 +71,19 @@ by an integer multiple of the period, so it is the same on every interval of per
   `[a, b]` is unchanged by translating the interval by an integer multiple of `c`.
 * `Function.Periodic.eVariationOn_Icc_add`: a `c`-periodic function has the same variation on
   `[a, a + c]` as on `[0, c]`.
+
+## Provenance
+
+Three results come from brownian-motion (https://github.com/RemyDegenne/brownian-motion), commit
+`3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0:
+
+* the statement of `eVariationOn.eq_iSup_fin` follows `eVariationOn_eq_iSup_fin` in
+  `BrownianMotion/Auxiliary/EVariationOn.lean` by Yongxi Lin; no code was copied from that file;
+* `eVariationOn.le_of_edist_le` is adapted from `eVariationOn_le_of_edist_le` in
+  `BrownianMotion/Semimartingale/Special.lean`, Copyright (c) 2026 Rémy Degenne, by Rémy Degenne;
+* `MonotoneOn.eVariationOn_le_iSup_eNorm` is adapted from
+  `eVariationOn_univ_le_iSup_enorm_of_monotone` in `BrownianMotion/FiniteVariation/Process.lean`,
+  Copyright (c) 2026 Rémy Degenne, by Rémy Degenne.
 -/
 
 public section

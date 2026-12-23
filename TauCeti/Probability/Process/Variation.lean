@@ -60,6 +60,8 @@ The definition of `variationProcess` follows brownian-motion
 `BrownianMotion/StochasticIntegral/VariationProcess.lean` by Yongxi Lin. No code was copied from
 that file. The statement and the case analysis of `variationProcess_stopIndicator` are adapted from
 `BrownianMotion/FiniteVariation/Process.lean`, Copyright (c) 2026 Rémy Degenne, by Rémy Degenne.
+`eVariationOn_le_eVariationOn_variationProcess` is adapted from the declaration of the same name in
+`BrownianMotion/Semimartingale/Special.lean`, Copyright (c) 2026 Rémy Degenne, by Rémy Degenne.
 -/
 
 public section
@@ -91,6 +93,12 @@ theorem variationProcess_of_le (h : a ≤ t) :
     variationProcess X a t ω = (eVariationOn (X · ω) (Icc a t)).toReal := by
   rw [variationProcess_apply, variationOnFromTo.eq_of_le _ _ h, univ_inter]
 
+/-- Before the starting time, the variation process is minus the variation of the path between the
+current time and the starting time if it is finite, and `0` otherwise. -/
+theorem variationProcess_of_ge (h : t ≤ a) :
+    variationProcess X a t ω = -(eVariationOn (X · ω) (Icc t a)).toReal := by
+  rw [variationProcess_apply, variationOnFromTo.eq_of_ge _ _ h, univ_inter]
+
 /-- The variation process from the initial time is the variation of the path up to the current time
 if it is finite, and `0` otherwise. -/
 theorem variationProcess_bot_apply [OrderBot ι] (X : ι → Ω → E) (t : ι) (ω : Ω) :
@@ -107,24 +115,27 @@ theorem variationProcess_self (X : ι → Ω → E) (a : ι) : variationProcess 
 theorem variationProcess_nonneg (h : a ≤ t) : 0 ≤ variationProcess X a t ω :=
   variationOnFromTo.nonneg_of_le _ _ h
 
+/-- The variation process is nonpositive before the starting time. -/
+theorem variationProcess_nonpos (h : t ≤ a) : variationProcess X a t ω ≤ 0 :=
+  variationOnFromTo.nonpos_of_ge _ _ h
+
 /-- The variation process is bounded by the total variation of the path. -/
 theorem ofReal_variationProcess_le (X : ι → Ω → E) (a t : ι) (ω : Ω) :
     ENNReal.ofReal (variationProcess X a t ω) ≤ eVariationOn (X · ω) univ := by
   rcases le_total a t with h | h
   · rw [variationProcess_of_le h]
     exact ENNReal.ofReal_toReal_le.trans (eVariationOn.mono _ (subset_univ _))
-  · rw [variationProcess_apply,
-      ENNReal.ofReal_of_nonpos (variationOnFromTo.nonpos_of_ge _ _ h)]
+  · rw [ENNReal.ofReal_of_nonpos (variationProcess_nonpos h)]
     exact zero_le
 
 /-- The variation process of a nondecreasing real path is its increment from the starting time. -/
 theorem _root_.Monotone.variationProcess_eq_sub {X : ι → Ω → ℝ} (hX : Monotone (X · ω)) (a t : ι) :
     variationProcess X a t ω = X t ω - X a ω := by
   rcases le_total a t with h | h
-  · rw [variationProcess_apply, variationOnFromTo.eq_of_le _ _ h,
+  · rw [variationProcess_of_le h, ← univ_inter (Icc a t),
       (hX.monotoneOn univ).eVariationOn_eq (mem_univ _) (mem_univ _),
       ENNReal.toReal_ofReal (sub_nonneg.2 (hX h))]
-  · rw [variationProcess_apply, variationOnFromTo.eq_of_ge _ _ h,
+  · rw [variationProcess_of_ge h, ← univ_inter (Icc t a),
       (hX.monotoneOn univ).eVariationOn_eq (mem_univ _) (mem_univ _),
       ENNReal.toReal_ofReal (sub_nonneg.2 (hX h)), neg_sub]
 
@@ -167,6 +178,13 @@ theorem monotone_variationProcess (hX : LocallyBoundedVariationOn (X · ω) univ
     Monotone (variationProcess X a · ω) :=
   monotoneOn_univ.1 (variationOnFromTo.monotoneOn hX (mem_univ a))
 
+/-- For a path of locally bounded variation, the increment from `s` to `t` of the variation process
+does not depend on the starting time: it is the value at `t` of the variation process from `s`. -/
+theorem variationProcess_sub_variationProcess (hX : LocallyBoundedVariationOn (X · ω) univ)
+    (a s t : ι) :
+    variationProcess X a t ω - variationProcess X a s ω = variationProcess X s t ω :=
+  variationOnFromTo.sub_right hX (mem_univ a) (mem_univ t) (mem_univ s)
+
 /-- For a path of locally bounded variation, the variation on `[s, t]` is the increment of the
 variation process from `s` to `t`. If `t < s`, both sides are `0`. -/
 theorem eVariationOn_Icc_eq_ofReal_variationProcess_sub
@@ -177,9 +195,9 @@ theorem eVariationOn_Icc_eq_ofReal_variationProcess_sub
   · rw [eVariationOn.subsingleton _ (subsingleton_Icc_of_ge hst.le),
       ENNReal.ofReal_of_nonpos (sub_nonpos.2 (hX.monotone_variationProcess a hst.le))]
   have hfin := hX s t (mem_univ _) (mem_univ _)
-  rw [variationProcess_apply, variationProcess_apply,
-    variationOnFromTo.sub_right hX (mem_univ a) (mem_univ t) (mem_univ s),
-    variationOnFromTo.eq_of_le _ _ hst, ENNReal.ofReal_toReal hfin, univ_inter]
+  rw [univ_inter] at hfin
+  rw [hX.variationProcess_sub_variationProcess, variationProcess_of_le hst,
+    ENNReal.ofReal_toReal hfin]
 
 /-- For a path of locally bounded variation, the increments of the variation process dominate those
 of the path. -/

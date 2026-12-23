@@ -23,8 +23,16 @@ subset is not enough: it must contain the points isolated from the right in `s`.
 A function of locally bounded variation with values in a complete space has left limits
 (`LocallyBoundedVariationOn.exists_tendsto_nhdsLT`), so it is càdlàg as soon as it is
 right-continuous (`LocallyBoundedVariationOn.isCadlag`), and its cumulative variation is
-right-continuous where the function is
+right-continuous when the function is
 (`LocallyBoundedVariationOn.isRightContinuous_variationOnFromTo`).
+
+## Provenance
+
+The reduction to a countable subset follows the mathematics of brownian-motion
+(https://github.com/RemyDegenne/brownian-motion), commit
+`3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0: file
+`BrownianMotion/Auxiliary/EVariationOn.lean` by Yongxi Lin, declaration
+`eVariationOn_eq_comp_val_of_dense_Ioi`. No code was copied.
 -/
 
 public section
