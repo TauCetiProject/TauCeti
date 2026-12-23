@@ -10,6 +10,7 @@ public import Mathlib.FieldTheory.IsPerfectClosure
 public import Mathlib.RingTheory.FinitePresentation
 
 import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
+import TauCeti.Algebra.CharP.Frobenius.Nilpotent
 import TauCeti.RingTheory.FittingIdeal.Nilpotent
 import TauCeti.RingTheory.Perfect.IsPRadical
 import TauCeti.RingTheory.Perfect.PerfectClosure
@@ -26,13 +27,14 @@ Frobenius-inverted Witt vectors, takes `f` to an isomorphism.
 
 Such a `g` exists exactly when, for a single exponent `N`, every element of `B` has its
 `p ^ N`-th power in the image of `f` and every element of the kernel of `f` has vanishing
-`p ^ N`-th power. Every finitely presented `p`-radical map has these properties: finite type gives
-a common exponent for the `p`-power roots of the generators, and finite presentation makes the
-nil kernel nilpotent (through the zeroth Fitting ideal of `B` as an `A`-module, see
-`TauCeti.isNilpotent_annihilator_iff_le_nilradical`). A `p`-radical map is integral, so a finitely
-presented one is finite. For rings of characteristic `p`, the finitely presented `p`-radical maps
-are exactly the finite and finitely presented ring maps whose spectrum is a universal
-homeomorphism (Stacks, Tag 0CNF).
+`p ^ N`-th power (`RingHom.exists_comp_eq_iterateFrobenius_iff`, in
+`TauCeti.Algebra.CharP.Frobenius.Nilpotent`). Every finitely presented `p`-radical map has these
+properties: finite type gives a common exponent for the `p`-power roots of the generators, and
+finite presentation makes the nil kernel nilpotent (through the zeroth Fitting ideal of `B` as an
+`A`-module, see `TauCeti.isNilpotent_annihilator_iff_le_nilradical`). A `p`-radical map is
+integral, so a finitely presented one is finite. For rings of characteristic `p`, the finitely
+presented `p`-radical maps are exactly the finite and finitely presented ring maps whose spectrum
+is a universal homeomorphism (Stacks, Tag 0CNF).
 
 Finite presentation cannot be weakened to finite type. For
 `A = 𝔽_p[x₁, x₂, …] / (xᵢ ^ (p ^ i))`, the quotient `A → 𝔽_p` by the nil ideal `(x₁, x₂, …)` is
@@ -41,8 +43,6 @@ kernel.
 
 ## Main results
 
-* `RingHom.exists_comp_eq_iterateFrobenius_iff`: `f` has a Frobenius quasi-inverse if and only
-  if, for one exponent `N`, `p ^ N`-th powers lie in the range and kill the kernel.
 * `RingHom.exists_forall_pow_mem_range_of_finiteType`: a `p`-radical map of finite type has a
   common exponent `N` with `b ^ p ^ N` in the range of `f` for every `b`.
 * `RingHom.exists_forall_pow_eq_zero_of_finitePresentation`: for a finitely presented
@@ -66,43 +66,6 @@ public section
 namespace RingHom
 
 variable {A B : Type*} [CommRing A] [CommRing B] (f : A →+* B) (p : ℕ)
-
-section Characterization
-
-variable [ExpChar A p] [ExpChar B p]
-
-/-- **Frobenius quasi-inverses.** In exponential characteristic `p`, a ring map `f : A →+* B`
-has a ring map `g : B →+* A` with `g ∘ f` and `f ∘ g` both `p ^ N`-th power maps if and only if,
-for a single exponent `N`, every `p ^ N`-th power of `B` lies in the range of `f` and every
-element of the kernel of `f` has vanishing `p ^ N`-th power. The two exponents `N` may differ. -/
-theorem exists_comp_eq_iterateFrobenius_iff :
-    (∃ (N : ℕ) (g : B →+* A), g.comp f = iterateFrobenius A p N ∧
-        f.comp g = iterateFrobenius B p N) ↔
-      ∃ N : ℕ, (∀ b : B, b ^ p ^ N ∈ f.range) ∧ ∀ a ∈ ker f, a ^ p ^ N = 0 := by
-  refine ⟨fun ⟨N, g, hgf, hfg⟩ ↦ ⟨N, fun b ↦ ⟨g b, ?_⟩, fun a ha ↦ ?_⟩, ?_⟩
-  · simpa [iterateFrobenius_def] using congr($hfg b)
-  · simpa [iterateFrobenius_def, mem_ker.1 ha] using congr($hgf a).symm
-  rintro ⟨N, hr, hk⟩
-  -- The `p ^ N`-th power map of `A` descends along `A ↠ f.range` to `φ`; precompose it with the
-  -- `p ^ N`-th power map of `B`, which lands in `f.range`.
-  let φ := f.rangeRestrict.liftOfSurjective f.rangeRestrict_surjective
-    ⟨iterateFrobenius A p N, fun a ha ↦ by
-      simpa [iterateFrobenius_def] using hk a (ker_rangeRestrict f ▸ ha)⟩
-  have hφ (a : A) : φ (f.rangeRestrict a) = a ^ p ^ N := by
-    simp only [φ, liftOfSurjective_comp_apply, iterateFrobenius_def]
-  let ψ := (iterateFrobenius B p N).codRestrict f.range fun b ↦ by
-    simpa [iterateFrobenius_def] using hr b
-  have hψ (b : B) : (ψ b : B) = b ^ p ^ N := by simp [ψ, iterateFrobenius_def]
-  refine ⟨N + N, φ.comp ψ, RingHom.ext fun a ↦ ?_, RingHom.ext fun b ↦ ?_⟩
-  · rw [comp_apply, comp_apply, show ψ (f a) = f.rangeRestrict (a ^ p ^ N) from
-      Subtype.ext (by simp [hψ]), hφ]
-    simp [iterateFrobenius_def, pow_add, pow_mul]
-  · obtain ⟨c, hc⟩ := hr b
-    rw [comp_apply, comp_apply, show ψ b = f.rangeRestrict c from Subtype.ext (by simp [hψ, hc]),
-      hφ]
-    simp [iterateFrobenius_def, hc, pow_add, pow_mul]
-
-end Characterization
 
 /-- **Common `p`-power roots for `p`-radical maps of finite type.** If `f : A →+* B` is
 `p`-radical and `B` is finitely generated as an `A`-algebra, then a single exponent `N` puts

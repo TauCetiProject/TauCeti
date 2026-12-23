@@ -35,9 +35,8 @@ finitely presented ring map with nil kernel.
 ## References
 
 * [Stacks Project, Tag 07ZA](https://stacks.math.columbia.edu/tag/07ZA), Lemma 15.8.4: the
-  zeroth Fitting ideal lies between the annihilator and its `n`-th power.
-* [Stacks Project, Tag 07Z8](https://stacks.math.columbia.edu/tag/07Z8), Lemma 15.8.2: the
-  Fitting ideals of a finitely presented module are finitely generated.
+  Fitting ideals of a finitely presented module are finitely generated, and the zeroth Fitting
+  ideal lies between the annihilator and its `n`-th power.
 -/
 
 public section
