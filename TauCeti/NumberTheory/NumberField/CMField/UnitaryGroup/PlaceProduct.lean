@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdeleMatrix
 public import TauCeti.Topology.Algebra.Group.Subgroup
 public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable
+import Mathlib.Analysis.Normed.Ring.Units
 import TauCeti.Data.Matrix.Basic
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.Diagonal.Sign
@@ -62,6 +63,10 @@ hence σ-compact, and `G(s)` is second countable with measurable multiplication,
 * `TauCeti.infiniteAdelicUnitaryGroup.one_le_size`, `continuous_size`, `size_one`, `size_mul_le`,
   `size_inv`: the size is continuous, at least one, submultiplicative and invariant under
   inversion.
+* `TauCeti.infiniteAdelicUnitaryGroup.exists_pos_forall_norm_proj_sub_one_le_mem`: the boxes
+  `{u | ∀ w, ‖u_w - 1‖ ≤ δ}`, `δ > 0`, form a basis of neighbourhoods of `1` in `G_∞(s)`.
+* `TauCeti.infiniteAdelicUnitaryGroup.norm_proj_conj_sub_one_le`:
+  `‖(z⁻¹ x z)_w - 1‖ ≤ ‖z‖ ^ 2 ‖x_w - 1‖`, with `‖z‖` the size.
 
 ## Provenance
 
@@ -73,7 +78,9 @@ they are `TauCeti.infiniteAdelicUnitaryGroup` and `TauCeti.adelicUnitaryGroup`, 
 `GL_n(E_∞)` and `GL_n(E_∞) × GL_n(𝔸_f)`, and the isomorphisms identify them with those products.
 The size and `one_le_size` follow the inline size and `New.le_prod_opNorm` in
 `grh/src/Lib/Adelic/AutomorphicForms/RealConvolution.lean` of grh-lean at `72fead1`
-(Apache 2.0, Copyright 2026 Anthropic, PBC).
+(Apache 2.0, Copyright 2026 Anthropic, PBC). `norm_proj_conj_sub_one_le` is `New.dist_conj_one_le`
+in `src/Lib/Adelic/AutomorphicForms/Cuspidality.lean` of leanprover-community/riemann-hypothesis
+at `bc0e48a9c6`, stated at each place.
 -/
 
 public section
@@ -441,6 +448,72 @@ theorem size_inv (x : infiniteAdelicUnitaryGroup E s) : size x⁻¹ = size x := 
 theorem continuous_size : Continuous (size (E := E) (s := s)) :=
   continuous_finsetProd _ fun w _ ↦ continuous_norm.comp <|
     Units.continuous_val.comp <| continuous_subtypeVal.comp (continuous_proj w)
+
+/-- The operator norm of each component of `x ∈ G_∞(s)` is at most the size of `x`: for `ι`
+nonempty the other factors are at least `1`, and for `ι` empty the component is `0`. -/
+theorem norm_proj_le_size (x : infiniteAdelicUnitaryGroup E s) (w : InfinitePlace E) :
+    ‖((proj s w x : GL ι ℂ) : Matrix ι ι ℂ)‖ ≤ size x := by
+  classical
+  rcases isEmpty_or_nonempty ι with _ | _
+  · exact (norm_le_zero_iff.2 (Subsingleton.elim _ _)).trans (size_nonneg x)
+  rw [size_def, ← Finset.mul_prod_erase _ _ (Finset.mem_univ w)]
+  exact le_mul_of_one_le_right (norm_nonneg _)
+    (Finset.one_le_prod₀ fun v _ ↦ one_le_norm_proj v x)
+
+open Filter Topology in
+/-- **The boxes about `1` form a basis of neighbourhoods.** Every neighbourhood of `1` in `G_∞(s)`
+contains, for some `δ > 0`, the elements whose components at all infinite places are within `δ` of
+the identity in the operator norm. -/
+theorem exists_pos_forall_norm_proj_sub_one_le_mem {U : Set (infiniteAdelicUnitaryGroup E s)}
+    (hU : U ∈ 𝓝 1) : ∃ δ > 0, ∀ u : infiniteAdelicUnitaryGroup E s,
+      (∀ w, ‖((proj s w u : GL ι ℂ) : Matrix ι ι ℂ) - 1‖ ≤ δ) → u ∈ U := by
+  -- Transport `U` to the product over the places, then to each place, then to matrices.
+  have h₁ : (placeEquiv E s).symm ⁻¹' U ∈
+      𝓝 (1 : InfinitePlace E → unitaryGroupOf (diagonal fun i ↦ ((s i : ℤ) : ℂ))) :=
+    (placeEquiv E s).symm.continuous.tendsto' 1 1 (by simpa using map_one (placeEquiv E s).symm) hU
+  rw [nhds_pi, Filter.mem_pi'] at h₁
+  obtain ⟨I, t, ht, hIt⟩ := h₁
+  have h₂ (w : InfinitePlace E) : ∃ ε > 0, ∀ a : unitaryGroupOf (diagonal fun i ↦ ((s i : ℤ) : ℂ)),
+      ‖((a : GL ι ℂ) : Matrix ι ι ℂ) - 1‖ < ε → a ∈ t w := by
+    obtain ⟨v, hv, hvt⟩ := (mem_nhds_subtype _ _ _).mp (ht w)
+    rw [Units.isOpenEmbedding_val.isInducing.nhds_eq_comap, Filter.mem_comap] at hv
+    obtain ⟨m, hm, hmv⟩ := hv
+    obtain ⟨ε, hε, hεm⟩ := Metric.mem_nhds_iff.mp hm
+    exact ⟨ε, hε, fun a ha ↦ hvt (hmv (hεm (by rwa [Metric.mem_ball, dist_eq_norm])))⟩
+  choose ε hε hεt using h₂
+  have h₃ : ∀ᶠ δ in 𝓝[>] (0 : ℝ), ∀ w, δ < ε w :=
+    Filter.eventually_all.mpr fun w ↦ nhdsWithin_le_nhds (gt_mem_nhds (hε w))
+  obtain ⟨δ, hδε, hδ⟩ := (h₃.and self_mem_nhdsWithin).exists
+  refine ⟨δ, hδ, fun u hu ↦ ?_⟩
+  have := hIt (Set.mem_pi.mpr fun w _ ↦ hεt w _ ((hu w).trans_lt (hδε w)))
+  simpa [placeEquiv_apply] using this
+
+/-- **Conjugation and the distance to `1`.** Conjugating by `z ∈ G_∞(s)` multiplies the distance
+of each component to the identity by at most `‖z‖ ^ 2`, with `‖z‖` the size:
+`(z⁻¹ x z)_w - 1 = z_w⁻¹ (x_w - 1) z_w`, and `z_w⁻¹` has the operator norm of `z_w`. -/
+theorem norm_proj_conj_sub_one_le (z x : infiniteAdelicUnitaryGroup E s)
+    (w : InfinitePlace E) :
+    ‖((proj s w (z⁻¹ * x * z) : GL ι ℂ) : Matrix ι ι ℂ) - 1‖ ≤
+      size z ^ 2 * ‖((proj s w x : GL ι ℂ) : Matrix ι ι ℂ) - 1‖ := by
+  rcases isEmpty_or_nonempty ι with _ | _
+  · exact (norm_le_zero_iff.2 (Subsingleton.elim _ _)).trans
+      (mul_nonneg (pow_nonneg (size_nonneg z) 2) (norm_nonneg _))
+  set Z : Matrix ι ι ℂ := ((proj s w z : GL ι ℂ) : Matrix ι ι ℂ)
+  have hinv : ‖(((proj s w z)⁻¹ : unitaryGroupOf _) : GL ι ℂ).val‖ = ‖Z‖ :=
+    norm_val_inv_of_mem_unitaryGroupOf (diagonal_intCast_units_mem_unitary s) (proj s w z).property
+  have heq : ((proj s w (z⁻¹ * x * z) : GL ι ℂ) : Matrix ι ι ℂ) - 1 =
+      (((proj s w z)⁻¹ : unitaryGroupOf _) : GL ι ℂ).val *
+        (((proj s w x : GL ι ℂ) : Matrix ι ι ℂ) - 1) * Z := by
+    simp only [map_mul, map_inv, Subgroup.coe_mul, Units.val_mul, Matrix.mul_sub, Matrix.sub_mul,
+      Matrix.mul_one, Z]
+    congr 1
+    rw [← Units.val_mul, ← Subgroup.coe_mul, inv_mul_cancel, Subgroup.coe_one, Units.val_one]
+  rw [heq]
+  calc _ ≤ ‖(((proj s w z)⁻¹ : unitaryGroupOf _) : GL ι ℂ).val‖ *
+        ‖((proj s w x : GL ι ℂ) : Matrix ι ι ℂ) - 1‖ * ‖Z‖ :=
+        (norm_mul_le _ _).trans (mul_le_mul_of_nonneg_right (norm_mul_le _ _) (norm_nonneg _))
+    _ = ‖Z‖ ^ 2 * ‖((proj s w x : GL ι ℂ) : Matrix ι ι ℂ) - 1‖ := by rw [hinv]; ring
+    _ ≤ _ := by gcongr; exact norm_proj_le_size z w
 
 end infiniteAdelicUnitaryGroup
 
