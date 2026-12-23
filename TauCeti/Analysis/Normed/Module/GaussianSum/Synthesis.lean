@@ -272,13 +272,8 @@ theorem TypeCotype.mul_gaussianSecondMoment_le_tau_mul_eLpNorm_sum_smul
   set g := ENNReal.ofReal (gaussianSecondMoment x)
   have hM : g + T * ‖L‖ₑ ≠ ∞ := by finiteness
   refine ENNReal.le_of_forall_pos_le_add fun ε hε _ ↦ ?_
-  set M := (g + T * ‖L‖ₑ).toNNReal
-  set δ : ℝ≥0 := ε / (M + 1)
-  have hδ : 0 < δ := div_pos hε (by positivity)
-  have hδM : (δ : ℝ≥0∞) * (g + T * ‖L‖ₑ) ≤ ε := by
-    rw [← ENNReal.coe_toNNReal hM, ← ENNReal.coe_mul, ENNReal.coe_le_coe]
-    calc δ * M ≤ δ * (M + 1) := by gcongr; exact le_add_of_nonneg_right zero_le_one
-      _ = ε := div_mul_cancel₀ _ (by positivity)
+  obtain ⟨δ, hδ, hδM⟩ :=
+    ENNReal.exists_nnreal_pos_mul_lt hM (ENNReal.coe_ne_zero.2 hε.ne')
   obtain ⟨H, hHF, hH⟩ :=
     hF.exists_simpleFunc_eLpNorm_sub_lt (by simp) (ENNReal.coe_ne_zero.2 hδ.ne')
   rw [eLpNorm_sub_comm] at hHF
@@ -287,6 +282,6 @@ theorem TypeCotype.mul_gaussianSecondMoment_le_tau_mul_eLpNorm_sum_smul
     _ ≤ T * (S + ‖L‖ₑ * δ) + δ * g :=
         add_le_add_left (sub_mul_gaussianSecondMoment_le x hscalar H hH hHF.le) _
     _ = T * S + δ * (g + T * ‖L‖ₑ) := by ring
-    _ ≤ T * S + ε := by gcongr
+    _ ≤ T * S + ε := add_le_add le_rfl hδM.le
 
 end TauCeti
