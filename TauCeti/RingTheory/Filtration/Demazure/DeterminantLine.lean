@@ -5,8 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.ExteriorPower.ProjectiveDeterminant.BaseChange
-public import TauCeti.LinearAlgebra.PiTensorProduct.BaseChange
 public import TauCeti.RingTheory.Filtration.Demazure.BaseChange
 public import TauCeti.RingTheory.Filtration.DeterminantLine
 
@@ -74,14 +72,15 @@ noncomputable abbrev detLine : Type _ :=
 the largest part contribute the determinant of zero. -/
 noncomputable def detLineEquivOfForallLe {h : ℕ} (hμ : ∀ j, μ j ≤ h) :
     F.detLine ≃ₗ[A ⧸ I] F.toFiltration.detLine h :=
-  Filtration.detLineEquivOfEqBot (Finset.sup_le fun j _ ↦ hμ j) F.N_sup_eq_bot
+  Filtration.detLineEquivOfLe (Finset.sup_le fun j _ ↦ hμ j) (F.N_sup_eq_bot.trans_le bot_le)
 
-/-- `Ideal.DemazureFiltration.detLineEquivOfForallLe` is `Ideal.Filtration.detLineEquivOfEqBot` for
+/-- `Ideal.DemazureFiltration.detLineEquivOfForallLe` is `Ideal.Filtration.detLineEquivOfLe` for
 the steps past the largest part of `μ`. -/
 @[simp]
 theorem detLineEquivOfForallLe_apply {h : ℕ} (hμ : ∀ j, μ j ≤ h) (x : F.detLine) :
     F.detLineEquivOfForallLe hμ x =
-      Filtration.detLineEquivOfEqBot (Finset.sup_le fun j _ ↦ hμ j) F.N_sup_eq_bot x :=
+      Filtration.detLineEquivOfLe (Finset.sup_le fun j _ ↦ hμ j)
+        (F.N_sup_eq_bot.trans_le bot_le) x :=
   (rfl)
 
 /-- If all parts of `μ` are zero, then `M = 0` and the determinant line is trivial. -/
@@ -149,25 +148,17 @@ variable (A') in
 noncomputable def detLineBaseChangeEquiv :
     (A' ⧸ I.map (algebraMap A A')) ⊗[A ⧸ I] F.detLine ≃ₗ[A' ⧸ I.map (algebraMap A A')]
       (F.baseChange A' hI).detLine :=
-  PiTensorProduct.baseChangeEquiv (A ⧸ I) (A' ⧸ I.map (algebraMap A A')) _ ≪≫ₗ
-    PiTensorProduct.congr fun i : Fin (univ.sup μ) ↦
-      projectiveDeterminantBaseChangeEquiv (A ⧸ I) (F.toFiltration.ReducedSubquotient i (i + 1))
-          (A' ⧸ I.map (algebraMap A A')) ≪≫ₗ
-        (F.grBaseChangeEquiv hI i).projectiveDeterminantCongr
+  Filtration.detLineBaseChangeEquiv (F.baseChange_N hI) _ fun i _ ↦
+    F.lTensor_subtype_N_injective hI i
 
-/-- The base change isomorphism of determinant lines on pure tensors: factorwise, it is the base
-change of determinants followed by the comparison of graded pieces. -/
+/-- `Ideal.DemazureFiltration.detLineBaseChangeEquiv` is `Ideal.Filtration.detLineBaseChangeEquiv`
+for the steps below the largest part of `μ`. -/
 @[simp]
-theorem detLineBaseChangeEquiv_tmul_tprod (a : A' ⧸ I.map (algebraMap A A'))
-    (x : ∀ i : Fin (univ.sup μ),
-      projectiveDeterminant (A ⧸ I) (F.toFiltration.ReducedSubquotient i (i + 1))) :
-    F.detLineBaseChangeEquiv A' hI (a ⊗ₜ PiTensorProduct.tprod (A ⧸ I) x) =
-      a • PiTensorProduct.tprod (A' ⧸ I.map (algebraMap A A')) fun i : Fin (univ.sup μ) ↦
-        (F.grBaseChangeEquiv hI i).projectiveDeterminantCongr
-          (projectiveDeterminantBaseChangeEquiv (A ⧸ I)
-            (F.toFiltration.ReducedSubquotient i (i + 1)) (A' ⧸ I.map (algebraMap A A'))
-            (1 ⊗ₜ x i)) := by
-  simp [detLineBaseChangeEquiv]
+theorem detLineBaseChangeEquiv_apply (x : (A' ⧸ I.map (algebraMap A A')) ⊗[A ⧸ I] F.detLine) :
+    F.detLineBaseChangeEquiv A' hI x =
+      Filtration.detLineBaseChangeEquiv (F.baseChange_N hI) _
+        (fun i _ ↦ F.lTensor_subtype_N_injective hI i) x :=
+  (rfl)
 
 end BaseChange
 

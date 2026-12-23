@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.ExteriorPower.ProjectiveDeterminant.ShortExact
+public import TauCeti.LinearAlgebra.PiTensorProduct.BaseChange
 public import TauCeti.LinearAlgebra.PiTensorProduct.Fin
 public import TauCeti.RingTheory.Filtration.ReducedSubquotient
 public import TauCeti.RingTheory.PicardGroup.TensorPower
@@ -61,11 +62,12 @@ a sign.
 * `Ideal.Filtration.detLineExtend`: the line of `b` steps from that of `a` steps.
 * `Ideal.Filtration.detLineEquivDetSubquotient`: the line of `h` steps is the determinant of
   `N 0 / N h` when `I • N 0 ≤ N h`.
-* `Ideal.Filtration.detLineEquivOfEqBot`: steps after the filtration reaches `0` do not change the
+* `Ideal.Filtration.detLineEquivOfLe`: steps in which the filtration is constant do not change the
   line.
 * `Ideal.Filtration.detLineRefine`, `Ideal.Filtration.detLineRefineOfEqZero`: invariance under
   refinement.
 * `Ideal.Filtration.detLineEquivOfSmulLe`: independence of the filtration when `I • N 0 ≤ N h`.
+* `Ideal.Filtration.detLineBaseChangeEquiv`: base change of the determinant line.
 
 ## Main results
 
@@ -258,27 +260,25 @@ theorem detLineEquivDetSubquotient_tprod
   rw [coe_detSubquotientEquiv_tmul _ _ _ _ _ (y := 1) (by simp [h₁])]
   simp
 
-/-- If `N a = ⊥`, the determinant line of `a` steps is that of `b` steps for every `b ≥ a`. -/
-noncomputable def detLineEquivOfEqBot (hab : a ≤ b) (ha : F.N a = ⊥) :
+/-- If `N a ≤ N b` for some `b ≥ a`, so that the filtration is constant from step `a` to step `b`,
+the determinant line of `a` steps is that of `b` steps. -/
+noncomputable def detLineEquivOfLe (hab : a ≤ b) (h : F.N a ≤ F.N b) :
     F.detLine a ≃ₗ[A ⧸ I] F.detLine b :=
-  have h : I • F.N a ≤ F.N b := by simp [ha]
-  haveI : Subsingleton (F.N a) := (Submodule.subsingleton_iff_eq_bot).2 ha
-  haveI := projective_reducedSubquotient h
+  haveI := subsingleton_reducedSubquotient h
   (TensorProduct.rid (A ⧸ I) _).symm ≪≫ₗ
     (projectiveDeterminantEquivOfSubsingleton (A ⧸ I)
       (F.ReducedSubquotient a b)).symm.lTensor (F.detLine a) ≪≫ₗ
-    detLineExtend hab h
+    detLineExtend hab (Submodule.smul_le_right.trans h)
 
-/-- `Ideal.Filtration.detLineEquivOfEqBot` extends the line of `a` steps by the generator of the
+/-- `Ideal.Filtration.detLineEquivOfLe` extends the line of `a` steps by the generator of the
 determinant of the zero module `N a / N b`. -/
 @[simp]
-theorem detLineEquivOfEqBot_apply (hab : a ≤ b) (ha : F.N a = ⊥) (x : F.detLine a) :
-    haveI : Subsingleton (F.N a) := Submodule.subsingleton_iff_eq_bot.2 ha
-    haveI := projective_reducedSubquotient (by simp [ha] : I • F.N a ≤ F.N b)
-    detLineEquivOfEqBot hab ha x = detLineExtend hab (by simp [ha] : I • F.N a ≤ F.N b)
+theorem detLineEquivOfLe_apply (hab : a ≤ b) (h : F.N a ≤ F.N b) (x : F.detLine a) :
+    haveI := subsingleton_reducedSubquotient h
+    detLineEquivOfLe hab h x = detLineExtend hab (Submodule.smul_le_right.trans h)
       (x ⊗ₜ (projectiveDeterminantEquivOfSubsingleton (A ⧸ I)
         (F.ReducedSubquotient a b)).symm 1) := by
-  simp [detLineEquivOfEqBot]
+  simp [detLineEquivOfLe]
 
 /-! ### Refinement -/
 
@@ -373,5 +373,44 @@ theorem detLineEquivOfSmulLe_apply {h k : ℕ} (h₀ : F.N 0 = G.N 0) (hk : F.N 
   simp [detLineEquivOfSmulLe]
 
 end Refinement
+
+/-! ### Base change -/
+
+section BaseChange
+
+variable {A' : Type*} [CommRing A'] [Algebra A A']
+  {G : (I.map (algebraMap A A')).Filtration (A' ⊗[A] M)} [G.HasFiniteProjectiveGradedPieces]
+
+/-- **The determinant line commutes with base change.** Let `G` be the filtration of `A' ⊗[A] M`
+by the `A'`-spans of the steps of `F`, and let `A' ⊗[A] N i → A' ⊗[A] M` be injective for `i < h`.
+Then the determinant line of `h` steps of `G` is the base change along `A ⧸ I → A' ⧸ I A'` of that
+of `F`. -/
+noncomputable def detLineBaseChangeEquiv (hG : ∀ i, G.N i = (F.N i).baseChange A') (h : ℕ)
+    (hinj : ∀ i < h, Function.Injective ((F.N i).subtype.lTensor A')) :
+    (A' ⧸ I.map (algebraMap A A')) ⊗[A ⧸ I] F.detLine h ≃ₗ[A' ⧸ I.map (algebraMap A A')]
+      G.detLine h :=
+  PiTensorProduct.baseChangeEquiv (A ⧸ I) (A' ⧸ I.map (algebraMap A A')) _ ≪≫ₗ
+    PiTensorProduct.congr fun i : Fin h ↦
+      projectiveDeterminantBaseChangeEquiv (A ⧸ I) (F.ReducedSubquotient i (i + 1))
+          (A' ⧸ I.map (algebraMap A A')) ≪≫ₗ
+        (reducedSubquotientSuccBaseChangeEquiv (hinj i i.isLt) (hG i)
+          (hG (i + 1))).projectiveDeterminantCongr
+
+/-- The base change isomorphism of determinant lines on pure tensors: factorwise, it is the base
+change of determinants followed by the comparison of graded pieces. -/
+@[simp]
+theorem detLineBaseChangeEquiv_tmul_tprod (hG : ∀ i, G.N i = (F.N i).baseChange A') (h : ℕ)
+    (hinj : ∀ i < h, Function.Injective ((F.N i).subtype.lTensor A'))
+    (a : A' ⧸ I.map (algebraMap A A'))
+    (x : ∀ i : Fin h, projectiveDeterminant (A ⧸ I) (F.ReducedSubquotient i (i + 1))) :
+    detLineBaseChangeEquiv hG h hinj (a ⊗ₜ PiTensorProduct.tprod (A ⧸ I) x) =
+      a • PiTensorProduct.tprod (A' ⧸ I.map (algebraMap A A')) fun i : Fin h ↦
+        (reducedSubquotientSuccBaseChangeEquiv (hinj i i.isLt) (hG i)
+          (hG (i + 1))).projectiveDeterminantCongr
+            (projectiveDeterminantBaseChangeEquiv (A ⧸ I) (F.ReducedSubquotient i (i + 1))
+              (A' ⧸ I.map (algebraMap A A')) (1 ⊗ₜ x i)) := by
+  simp [detLineBaseChangeEquiv]
+
+end BaseChange
 
 end Ideal.Filtration

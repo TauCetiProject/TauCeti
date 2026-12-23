@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Flat.Equalizer
 public import TauCeti.LinearAlgebra.ExteriorPower.ProjectiveDeterminant.BaseChange
+public import TauCeti.LinearAlgebra.ExteriorPower.ProjectiveShortExact
 import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.LinearAlgebra.Exact
 import TauCeti.LinearAlgebra.ExteriorPower.ExtensionFiltration
@@ -34,8 +35,9 @@ the splitting `N ≃ M × P` used to construct it from the direct sum
 compatible with base change.
 
 Over modules of constant ranks `n` and `r` the formula is that of
-`TauCeti.exteriorPower.shortExactEquivOfProjective`, whose ranks are part of the data. Here no rank
-appears, so the isomorphism can be iterated along a filtration.
+`TauCeti.exteriorPower.shortExactEquivOfProjective`, whose ranks are part of the data
+(`TauCeti.projectiveDeterminantShortExactEquiv_ofExteriorPower_tmul`). Here no rank appears, so the
+isomorphism can be iterated along a filtration.
 
 ## Main definitions
 
@@ -46,6 +48,8 @@ appears, so the isomorphism can be iterated along a filtration.
 * `TauCeti.exteriorAlgebra_map_mul_eq_of_mem_projectiveDeterminant`: for `a ∈ det M`, the product
   `f(a) ∧ y` depends only on the image of `y` in the exterior algebra of `P`.
 * `TauCeti.coe_projectiveDeterminantShortExactEquiv_tmul`: the formula `a ⊗ q(y) ↦ f(a) ∧ y`.
+* `TauCeti.projectiveDeterminantShortExactEquiv_ofExteriorPower_tmul`: in constant ranks it is
+  `TauCeti.exteriorPower.shortExactEquivOfProjective`.
 * `TauCeti.projectiveDeterminantCongr_projectiveDeterminantShortExactEquiv`: naturality for
   isomorphisms of short exact sequences.
 * `TauCeti.projectiveDeterminantShortExactEquiv_baseChange`: compatibility with base change.
@@ -142,6 +146,36 @@ theorem coe_projectiveDeterminantShortExactEquiv_tmul (a : projectiveDeterminant
     simp [hqe]
   rw [← AlgHom.comp_apply, ExteriorAlgebra.map_comp_map, hs, ExteriorAlgebra.map_id,
     AlgHom.id_apply, hy]
+
+/-- **Constant ranks.** If `M` and `P` have constant ranks `n` and `r`, the determinants are the top
+exterior powers, and the determinant isomorphism of a short exact sequence is
+`TauCeti.exteriorPower.shortExactEquivOfProjective`. -/
+theorem projectiveDeterminantShortExactEquiv_ofExteriorPower_tmul {n r : ℕ}
+    (hM : ∀ p, rankAtStalk (R := R) M p = n) (hP : ∀ p, rankAtStalk (R := R) P p = r)
+    (a : ⋀[R]^n M) (b : ⋀[R]^r P) :
+    projectiveDeterminantShortExactEquiv hf he hq
+        (projectiveDeterminantOfExteriorPower n a ⊗ₜ projectiveDeterminantOfExteriorPower r b) =
+      projectiveDeterminantOfExteriorPower (n + r)
+        (exteriorPower.shortExactEquivOfProjective hf he hq hM hP (a ⊗ₜ b)) := by
+  -- Both sides are linear in `a ⊗ b`, so it suffices to compare them on wedges.
+  refine LinearMap.congr_fun (M := ⋀[R]^n M ⊗[R] ⋀[R]^r P)
+    (f := (projectiveDeterminantShortExactEquiv hf he hq).toLinearMap ∘ₗ TensorProduct.map
+      (projectiveDeterminantOfExteriorPower n) (projectiveDeterminantOfExteriorPower r))
+    (g := projectiveDeterminantOfExteriorPower (n + r) ∘ₗ
+      (exteriorPower.shortExactEquivOfProjective hf he hq hM hP).toLinearMap) ?_ (a ⊗ₜ b)
+  refine TensorProduct.ext (_root_.exteriorPower.linearMap_ext (AlternatingMap.ext fun v ↦
+    _root_.exteriorPower.linearMap_ext (AlternatingMap.ext fun w ↦ Subtype.ext ?_)))
+  obtain ⟨z, rfl⟩ := hq.comp_left w
+  have hN (p : PrimeSpectrum R) : rankAtStalk (R := R) N p = n + r := by
+    obtain ⟨e, -⟩ := he.exists_linearEquiv_prod_of_projective hf hq
+    rw [rankAtStalk_eq_of_equiv e, rankAtStalk_prod, Pi.add_apply, hM, hP]
+  have hy : ExteriorAlgebra.map q (ExteriorAlgebra.ιMulti R r z) =
+      (projectiveDeterminantOfExteriorPower r (_root_.exteriorPower.ιMulti R r (q ∘ z)) :
+        ExteriorAlgebra R P) := by
+    simp [rankIdempotent_eq_one_iff.2 hP]
+  simp [coe_projectiveDeterminantShortExactEquiv_tmul hf he hq _ _ hy,
+    rankIdempotent_eq_one_iff.2 hM, rankIdempotent_eq_one_iff.2 hN,
+    ExteriorAlgebra.ιMulti_mul_ιMulti]
 
 /-- **Naturality of the determinant of a short exact sequence** for isomorphisms of short exact
 sequences. -/

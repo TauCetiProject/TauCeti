@@ -155,8 +155,8 @@ theorem map_surjective_iff :
     rw [map_mk, eq_comm, mk_eq_mk_iff]
     simpa [← he] using ha
 
-/-- **The third isomorphism theorem for subquotients**: for `r ≤ q ≤ p`, the sequence
-`q / r → p / r → p / q` of maps induced by the identity is exact. -/
+/-- **Exactness of nested subquotients**: for `r ≤ q ≤ p`, the sequence `q / r → p / r → p / q` of
+maps induced by the identity is exact at `p / r`. -/
 theorem exact_map_id_map_id {r : Submodule R M} (hqp : q ≤ p) (hrq : r ≤ q) :
     Function.Exact (map (p := q) (q := r) (p' := p) (q' := r) LinearMap.id hqp le_rfl)
       (map (p := p) (q := r) (p' := p) (q' := q) LinearMap.id le_rfl hrq) := by

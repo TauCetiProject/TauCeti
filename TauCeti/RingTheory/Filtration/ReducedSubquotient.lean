@@ -8,8 +8,12 @@ module
 public import Mathlib.RingTheory.Filtration
 public import TauCeti.Algebra.Module.Submodule.Quotient.Basic
 public import TauCeti.LinearAlgebra.Quotient.Subquotient
+public import TauCeti.LinearAlgebra.TensorProduct.Submodule
+import Mathlib.LinearAlgebra.TensorProduct.Projective
 import TauCeti.LinearAlgebra.Exact
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
+import TauCeti.LinearAlgebra.TensorProduct.Tower
+import TauCeti.RingTheory.Filtration.BaseChange
 
 /-!
 # Reduced subquotients of a filtration
@@ -36,6 +40,8 @@ the module `ℤ/8 × ℤ/2` is an extension of `ℤ/4` by `ℤ/4`, and its reduc
   the maps `N b / N c → N a / N c` and `N a / N c → N a / N b` over `A ⧸ I`, for `a ≤ b ≤ c`.
 * `Ideal.Filtration.reducedSubquotientCongr`: reduced subquotients of two filtrations with the same
   end steps are isomorphic.
+* `Ideal.Filtration.reducedSubquotientSuccBaseChangeEquiv`: the graded pieces of the filtration by
+  the base-changed steps, over `A' ⧸ I A'`, are the base changes of the graded pieces.
 * `Ideal.Filtration.HasFiniteProjectiveGradedPieces`: the graded pieces are finite projective over
   `A ⧸ I`.
 
@@ -49,6 +55,8 @@ the module `ℤ/8 × ℤ/2` is an extension of `ℤ/4` by `ℤ/4`, and its reduc
   the reduction of `N a / N b` modulo `I` is finite, and it is projective when `I • N a ≤ N b`.
 * `Ideal.Filtration.HasFiniteProjectiveGradedPieces.of_refinement`: a filtration refined by one with
   finite projective graded pieces has finite projective graded pieces.
+* `Ideal.Filtration.HasFiniteProjectiveGradedPieces.baseChange`: so does the filtration by the
+  base-changed steps, if `A' ⊗[A] N i → A' ⊗[A] M` is injective for all `i`.
 -/
 
 public section
@@ -180,10 +188,11 @@ class HasFiniteProjectiveGradedPieces : Prop where
 attribute [instance] HasFiniteProjectiveGradedPieces.finite_reducedSubquotient_succ
   HasFiniteProjectiveGradedPieces.projective_reducedSubquotient_succ
 
-/-- If `b ≤ a`, the reduced subquotient `N a / N b` is zero, as `N a ≤ N b`. -/
-theorem subsingleton_reducedSubquotient (hba : b ≤ a) : Subsingleton (F.ReducedSubquotient a b) :=
+/-- If `N a ≤ N b`, the reduced subquotient `N a / N b` is zero. -/
+theorem subsingleton_reducedSubquotient (h : F.N a ≤ F.N b) :
+    Subsingleton (F.ReducedSubquotient a b) :=
   have : Subsingleton ((F.N a).Subquotient (F.N b)) :=
-    Submodule.Quotient.subsingleton_iff.2 (Submodule.comap_subtype_eq_top.2 (F.antitone hba))
+    Submodule.Quotient.subsingleton_iff.2 (Submodule.comap_subtype_eq_top.2 h)
   inferInstance
 
 /-- The reduced subquotient `N a / N a` is zero. -/
@@ -200,7 +209,7 @@ subquotients `N a / N b` modulo `I` are finite. -/
 instance finite_reducedSubquotient (a b : ℕ) :
     Module.Finite (A ⧸ I) (F.ReducedSubquotient a b) := by
   obtain hba | hab := le_total b a
-  · have := F.subsingleton_reducedSubquotient hba
+  · have := subsingleton_reducedSubquotient (F.antitone hba)
     infer_instance
   induction b, hab using Nat.le_induction with
   | base => infer_instance
@@ -213,7 +222,7 @@ then `N a / N b` is projective over `A ⧸ I`. -/
 theorem projective_reducedSubquotient (h : I • F.N a ≤ F.N b) :
     Module.Projective (A ⧸ I) (F.ReducedSubquotient a b) := by
   obtain hba | hab := le_total b a
-  · have := F.subsingleton_reducedSubquotient hba
+  · have := subsingleton_reducedSubquotient (F.antitone hba)
     infer_instance
   induction b, hab using Nat.le_induction with
   | base => infer_instance
@@ -247,5 +256,52 @@ theorem HasFiniteProjectiveGradedPieces.of_refinement [G.HasFiniteProjectiveGrad
   exact ⟨fun i ↦ .equiv (e i), fun i ↦ .of_equiv' (e i)⟩
 
 end Refinement
+
+/-! ### Base change -/
+
+section BaseChange
+
+variable {A' : Type*} [CommRing A'] [Algebra A A']
+  {G : (I.map (algebraMap A A')).Filtration (A' ⊗[A] M)}
+
+/-- If the steps `i` and `i + 1` of a filtration `G` of `A' ⊗[A] M` are the `A'`-spans of those of
+`F`, and `A' ⊗[A] N i → A' ⊗[A] M` is injective, the `i`-th graded piece of `G` over `A' ⧸ I A'` is
+the base change along `A ⧸ I → A' ⧸ I A'` of the `i`-th graded piece of `F`. -/
+noncomputable def reducedSubquotientSuccBaseChangeEquiv {i : ℕ}
+    (hinj : Function.Injective ((F.N i).subtype.lTensor A')) (hi : G.N i = (F.N i).baseChange A')
+    (hi' : G.N (i + 1) = (F.N (i + 1)).baseChange A') :
+    (A' ⧸ I.map (algebraMap A A')) ⊗[A ⧸ I] F.ReducedSubquotient i (i + 1)
+      ≃ₗ[A' ⧸ I.map (algebraMap A A')] G.ReducedSubquotient i (i + 1) :=
+  AlgebraTensorModule.cancelBaseChange A (A ⧸ I) (A' ⧸ I.map (algebraMap A A'))
+      (A' ⧸ I.map (algebraMap A A')) ((F.N i).Subquotient (F.N (i + 1))) ≪≫ₗ
+    (AlgebraTensorModule.cancelBaseChange A A' (A' ⧸ I.map (algebraMap A A'))
+      (A' ⧸ I.map (algebraMap A A')) ((F.N i).Subquotient (F.N (i + 1)))).symm ≪≫ₗ
+    LinearEquiv.baseChange A' (A' ⧸ I.map (algebraMap A A'))
+      (A' ⊗[A] (F.N i).Subquotient (F.N (i + 1))) ((G.N i).Subquotient (G.N (i + 1)))
+      (F.baseChangeGrEquiv hinj ≪≫ₗ
+        Submodule.subquotientEquivOfEq ((F.N (i + 1)).baseChange A') ((F.N i).baseChange A')
+          (G.N (i + 1)) (G.N i) hi'.symm hi.symm)
+
+/-- The comparison of graded pieces sends `a ⊗ (1 ⊗ [x])` to `a ⊗ [1 ⊗ x]`. -/
+@[simp]
+theorem reducedSubquotientSuccBaseChangeEquiv_tmul {i : ℕ}
+    (hinj : Function.Injective ((F.N i).subtype.lTensor A')) (hi : G.N i = (F.N i).baseChange A')
+    (hi' : G.N (i + 1) = (F.N (i + 1)).baseChange A') (a : A' ⧸ I.map (algebraMap A A'))
+    (x : F.N i) :
+    reducedSubquotientSuccBaseChangeEquiv hinj hi hi' (a ⊗ₜ (1 ⊗ₜ Submodule.Quotient.mk x)) =
+      a ⊗ₜ Submodule.Quotient.mk ⟨(1 : A') ⊗ₜ[A] (x : M), by
+        rw [hi]; exact Submodule.tmul_mem_baseChange_of_mem 1 x.property⟩ := by
+  simp [reducedSubquotientSuccBaseChangeEquiv]
+
+/-- If the graded pieces of `F` are finite projective and `A' ⊗[A] N i → A' ⊗[A] M` is injective for
+all `i`, the filtration of `A' ⊗[A] M` by the `A'`-spans of the steps of `F` has finite projective
+graded pieces. -/
+theorem HasFiniteProjectiveGradedPieces.baseChange [F.HasFiniteProjectiveGradedPieces]
+    (hinj : ∀ i, Function.Injective ((F.N i).subtype.lTensor A'))
+    (hG : ∀ i, G.N i = (F.N i).baseChange A') : G.HasFiniteProjectiveGradedPieces := by
+  have e (i : ℕ) := reducedSubquotientSuccBaseChangeEquiv (hinj i) (hG i) (hG (i + 1))
+  exact ⟨fun i ↦ .equiv (e i), fun i ↦ .of_equiv' (e i)⟩
+
+end BaseChange
 
 end Ideal.Filtration
