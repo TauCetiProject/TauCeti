@@ -9,7 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Analysis.Normed.Operator.Compact.Basic
 public import TauCeti.Analysis.Normed.Operator.Compact.HilbertAdjoint
 public import Mathlib.Topology.MetricSpace.Cover
-import TauCeti.Analysis.InnerProductSpace.RankOne
+import TauCeti.Analysis.Normed.Operator.Compact.Compression
 import TauCeti.Analysis.Normed.Operator.Compact.Finite.Rank
 
 /-!
@@ -37,12 +37,13 @@ The point of taking the vectors in `D` is that `D` may consist of regular object
 classes of smooth sections in an `L²` space of sections, so that `Π` is then an operator with a
 smooth kernel.
 
-Taking `D` to be the whole space, every compact operator into an inner product space is an
-operator-norm limit of finite-rank operators
-(`IsCompactOperator.mem_closure_setOf_hasFiniteRange`); neither space needs to be complete. The
-orthogonal projection onto a finite-dimensional subspace has finite rank
+The orthogonal projection onto a finite-dimensional subspace has finite rank
 (`Submodule.hasFiniteRange_starProjection`), so it is compact
-(`Submodule.isCompactOperator_starProjection`).
+(`Submodule.isCompactOperator_starProjection`). Composing a compact operator into an inner product
+space with such projections approximates it in operator norm
+(`IsCompactOperator.exists_finset_subset_norm_sub_starProjection_span_comp_le`), so it is an
+operator-norm limit of finite-rank operators (`IsCompactOperator.mem_closure_setOf_hasFiniteRange`);
+neither space needs to be complete.
 -/
 
 public section
@@ -122,14 +123,12 @@ of finite-rank operators. -/
 theorem mem_closure_setOf_hasFiniteRange {K : X →L[𝕜] H} (hK : IsCompactOperator K) :
     K ∈ closure {T : X →L[𝕜] H | (T : X →ₗ[𝕜] H).HasFiniteRange} := by
   refine Metric.mem_closure_iff.mpr fun ε hε ↦ ?_
-  obtain ⟨k, e, -, -, he⟩ :=
-    hK.exists_orthonormal_norm_sub_sum_inner_smul_le (D := ⊤) (by simp) (half_pos hε)
-  refine ⟨(∑ i, InnerProductSpace.rankOne 𝕜 (e i) (e i)) ∘L K,
-    (TauCeti.hasFiniteRange_sum_rankOne e e).comp_right _, ?_⟩
+  obtain ⟨s, -, hs⟩ :=
+    hK.exists_finset_subset_norm_sub_starProjection_span_comp_le dense_univ (half_pos hε)
+  refine ⟨(Submodule.span 𝕜 (s : Set H)).starProjection ∘L K,
+    (Submodule.span 𝕜 (s : Set H)).hasFiniteRange_starProjection.comp_right _, ?_⟩
   rw [dist_eq_norm]
-  refine (ContinuousLinearMap.opNorm_le_bound _ (half_pos hε).le fun x ↦ ?_).trans_lt
-    (half_lt_self hε)
-  simpa [InnerProductSpace.rankOne_apply] using he x
+  exact hs.trans_lt (half_lt_self hε)
 
 /-- **Compact operators are almost unchanged by first projecting onto finitely many vectors of a
 dense subspace.** Let `K : H → Y` be a compact operator between Hilbert spaces and `D` a dense

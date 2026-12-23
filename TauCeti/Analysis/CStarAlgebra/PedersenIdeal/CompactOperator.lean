@@ -10,6 +10,7 @@ public import TauCeti.Analysis.CStarAlgebra.Ideal
 public import TauCeti.Analysis.CStarAlgebra.PedersenIdeal
 public import TauCeti.Analysis.Normed.Operator.Compact.Calkin
 import Mathlib.Analysis.InnerProductSpace.Adjoint
+import TauCeti.Analysis.InnerProductSpace.RangeProjection
 import TauCeti.Analysis.Normed.Operator.Compact.Finite.Rank
 import TauCeti.Analysis.Normed.Operator.Compact.OrthogonalProjection
 
@@ -80,8 +81,7 @@ theorem mem_pedersenIdeal_compactOperatorIdeal_iff {T : compactOperatorIdeal ℂ
     have hPproj : IsStarProjection P :=
       ⟨Subtype.ext isStarProjection_starProjection.isIdempotentElem,
         Subtype.ext isStarProjection_starProjection.isSelfAdjoint⟩
-    have hPT : P * T = T := Subtype.ext <| ContinuousLinearMap.ext fun x ↦
-      Submodule.starProjection_eq_self_iff.mpr (LinearMap.mem_range_self _ x)
+    have hPT : P * T = T := Subtype.ext (ContinuousLinearMap.starProjection_range_comp _)
     exact hPT ▸ (pedersenIdeal _).mul_mem_right _ _ hPproj.mem_pedersenIdeal
 
 /-- The Pedersen ideal of `K(H)` is the set of finite-rank compact operators. -/

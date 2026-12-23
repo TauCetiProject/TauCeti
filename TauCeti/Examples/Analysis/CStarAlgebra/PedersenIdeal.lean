@@ -7,9 +7,8 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import TauCeti.Analysis.CStarAlgebra.PedersenIdeal.CompactOperator
-public import TauCeti.Analysis.Normed.Lp.Diagonal.Basic
 public import TauCeti.Analysis.Normed.Operator.Compact.OrthogonalProjection
-import Mathlib.Analysis.SpecificLimits.Basic
+public import TauCeti.Examples.Analysis.Normed.Lp.Diagonal.HarmonicDiagonal
 
 /-!
 # The Pedersen ideal of `K(ℓ²)`
@@ -18,8 +17,9 @@ The Pedersen ideal of the C⋆-algebra `K(ℓ²)` of compact operators on `ℓ²
 finite-rank operators (`TauCeti.mem_pedersenIdeal_compactOperatorIdeal_iff`). This file checks
 the two sides of that description:
 
-* the diagonal operator `diag(1/(n+1))` is compact, but has infinite rank, so it is not in
-  `Ped(K(ℓ²))` (`TauCeti.PedersenIdealExample.diagonalCLM_notMem_pedersenIdeal`);
+* the compact diagonal operator `j = diag(1/(n+1))` (`TauCeti.Examples.HarmonicDiagonal.j`) has
+  infinite rank, so it is not in `Ped(K(ℓ²))`
+  (`TauCeti.PedersenIdealExample.j_notMem_pedersenIdeal`);
 * the orthogonal projection onto any finite-dimensional subspace lies in `Ped(K(ℓ²))`
   (`TauCeti.PedersenIdealExample.starProjection_mem_pedersenIdeal`).
 
@@ -30,26 +30,22 @@ from its norm closure `K(ℓ²)`.
 
 public section
 
-open Filter Topology
 open scoped lp
+open TauCeti.Examples.HarmonicDiagonal
 
 namespace TauCeti.PedersenIdealExample
 
-/-- The diagonal operator `diag(1/(n+1))` on `ℓ²(ℕ, ℂ)` is compact. -/
-theorem isCompactOperator_diagonalCLM :
-    IsCompactOperator (lp.diagonalCLM (p := 2) (lp.ofAntitone ℂ antitone_one_div_add_one)) := by
-  refine lp.isCompactOperator_diagonalCLM _ ?_
-  simp_rw [lp.norm_ofAntitone_apply, Nat.cofinite_eq_atTop]
-  simpa using tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)
-
-/-- The compact diagonal operator `diag(1/(n+1))` on `ℓ²(ℕ, ℂ)` is not in the Pedersen ideal of
-`K(ℓ²)`, because it has infinite rank. -/
-theorem diagonalCLM_notMem_pedersenIdeal :
-    (⟨lp.diagonalCLM (p := 2) (lp.ofAntitone ℂ antitone_one_div_add_one),
-        mem_compactOperatorIdeal.mpr isCompactOperator_diagonalCLM⟩ :
-      compactOperatorIdeal ℂ ℓ²(ℕ, ℂ)) ∉ pedersenIdeal (compactOperatorIdeal ℂ ℓ²(ℕ, ℂ)) := by
-  rw [mem_pedersenIdeal_compactOperatorIdeal_iff, lp.hasFiniteRange_diagonalCLM_iff]
-  simpa [Nat.cast_add_one_ne_zero] using Set.infinite_univ (α := ℕ)
+/-- The compact diagonal operator `j = diag(1/(n+1))` on `ℓ²(ℕ, ℂ)` is not in the Pedersen ideal
+of `K(ℓ²)`: it is injective on the infinite-dimensional space `ℓ²`, so it has infinite rank. -/
+theorem j_notMem_pedersenIdeal :
+    (⟨j ℂ, mem_compactOperatorIdeal.mpr isCompactOperator_j⟩ : compactOperatorIdeal ℂ ℓ²(ℕ, ℂ)) ∉
+      pedersenIdeal (compactOperatorIdeal ℂ ℓ²(ℕ, ℂ)) := by
+  rw [mem_pedersenIdeal_compactOperatorIdeal_iff]
+  intro h
+  have : Module.Finite ℂ (LinearMap.range (j ℂ : L2 ℂ →ₗ[ℂ] L2 ℂ)) := Module.Finite.iff_fg.mpr h
+  have : Module.Finite ℂ (L2 ℂ) := .equiv (LinearEquiv.ofInjective _ injective_j).symm
+  exact Module.Finite.not_linearIndependent_of_infinite _
+    (lp.linearIndependent_single_one (𝕜 := ℂ) (ι := ℕ) (p := 2))
 
 /-- The orthogonal projection onto a finite-dimensional subspace of `ℓ²(ℕ, ℂ)` lies in the
 Pedersen ideal of `K(ℓ²)`. -/
@@ -61,7 +57,7 @@ theorem starProjection_mem_pedersenIdeal (U : Submodule ℂ ℓ²(ℕ, ℂ)) [Fi
 /-- The Pedersen ideal of `K(ℓ²)` is dense but not closed. -/
 theorem not_isClosed_pedersenIdeal :
     ¬ IsClosed (pedersenIdeal (compactOperatorIdeal ℂ ℓ²(ℕ, ℂ)) :
-      Set (compactOperatorIdeal ℂ ℓ²(ℕ, ℂ))) := fun h ↦ diagonalCLM_notMem_pedersenIdeal <| by
+      Set (compactOperatorIdeal ℂ ℓ²(ℕ, ℂ))) := fun h ↦ j_notMem_pedersenIdeal <| by
   rw [← SetLike.mem_coe, ← h.closure_eq, dense_pedersenIdeal.closure_eq]
   exact Set.mem_univ _
 
