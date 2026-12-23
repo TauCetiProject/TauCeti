@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.Chart.Ideal
+public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.Basic
+public import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
+import Mathlib.RingTheory.Nilpotent.Lemmas
 
 /-!
 # Flatness and reducedness from the charts of a linear system
@@ -15,7 +17,8 @@ Let `L` be an invertible sheaf on a scheme `Y` over `Spec R` along `f`, with glo
 whose nonvanishing loci are affine and cover `Y`, and such that each chart map
 `L.coordinateRingHom s f.specHomRingHom i` is surjective. Then the ring of the chart of `s i` is
 `MvPolynomial J R ⧸ ker`, so `Y` is flat over `Spec R` when these quotients are flat `R`-modules,
-and `Y` is reduced when these kernels are radical.
+and `Y` is reduced when these kernels are radical; for reducedness, any ring map
+`c : R →+* Γ(Y, ⊤)` can replace `f.specHomRingHom`.
 
 ## Main results
 
@@ -39,8 +42,10 @@ namespace TauCeti.AlgebraicGeometry.InvertibleSheaf
 
 open _root_.AlgebraicGeometry Scheme
 
-variable {Y : Scheme.{0}} (L : InvertibleSheaf Y) {J : Type} (s : J → Γ(L.obj, ⊤))
-  {R : Type} [CommRing R] (f : Y ⟶ Spec (.of R))
+universe u
+
+variable {Y : Scheme.{u}} (L : InvertibleSheaf Y) {J : Type u} (s : J → Γ(L.obj, ⊤))
+  {R : Type u} [CommRing R] (f : Y ⟶ Spec (.of R))
 
 /-- On the chart of `s i`, the structure map to `Spec R` is given on global sections by the chart
 map on constants. -/
@@ -68,7 +73,7 @@ theorem flat_of_coordinateRingHom (hcover : ⨆ i, L.obj.nonvanishingLocus (s i)
     (hflat : ∀ i,
       Module.Flat R (MvPolynomial J R ⧸ RingHom.ker (L.coordinateRingHom s f.specHomRingHom i))) :
     Flat f := by
-  have : IsZariskiLocalAtSource @AlgebraicGeometry.Flat.{0} :=
+  have : IsZariskiLocalAtSource @AlgebraicGeometry.Flat.{u} :=
     HasRingHomProperty.instIsZariskiLocalAtSource (Q := @RingHom.Flat)
   refine IsZariskiLocalAtSource.of_iSup_eq_top _ hcover fun i ↦ ?_
   have : IsAffine (L.obj.nonvanishingLocus (s i)).toScheme := haff i
@@ -89,21 +94,19 @@ theorem flat_of_coordinateRingHom (hcover : ⨆ i, L.obj.nonvanishingLocus (s i)
 
 /-- **Reducedness from the charts.** If the nonvanishing loci of the `s i` are affine and cover
 `Y`, the chart maps are surjective and their kernels are radical, then `Y` is reduced. -/
-theorem isReduced_of_coordinateRingHom {S : CommRingCat.{0}} (c : S →+* Γ(Y, ⊤))
+theorem isReduced_of_coordinateRingHom (c : R →+* Γ(Y, ⊤))
     (hcover : ⨆ i, L.obj.nonvanishingLocus (s i) = ⊤)
     (haff : ∀ i, IsAffineOpen (L.obj.nonvanishingLocus (s i)))
     (hsurj : ∀ i, Function.Surjective (L.coordinateRingHom s c i))
     (hrad : ∀ i, (RingHom.ker (L.coordinateRingHom s c i)).IsRadical) :
     IsReduced Y := by
   let 𝒰 : Y.OpenCover := Y.openCoverOfIsOpenCover (fun i ↦ L.obj.nonvanishingLocus (s i)) hcover
-  have (i : J) : IsReduced (𝒰.X i) := by
-    have : IsAffine (L.obj.nonvanishingLocus (s i)).toScheme := haff i
-    have : _root_.IsReduced Γ((L.obj.nonvanishingLocus (s i)).toScheme, ⊤) :=
-      have := (Ideal.isRadical_iff_quotient_reduced _).1 (hrad i)
-      isReduced_of_injective (RingHom.quotientKerEquivOfSurjective (hsurj i)).symm.toRingHom
-        (RingHom.quotientKerEquivOfSurjective (hsurj i)).symm.injective
-    exact isReduced_of_isAffine_isReduced (L.obj.nonvanishingLocus (s i)).toScheme
-  have : ∀ i : 𝒰.I₀, IsReduced (𝒰.X i) := this
+  -- the charts of `𝒰`, indexed by `J`, are the nonvanishing loci of the `s i`
+  have (i : 𝒰.I₀) : IsReduced (𝒰.X i) := by
+    have : IsAffine (𝒰.X i) := haff i
+    have : _root_.IsReduced Γ(𝒰.X i, ⊤) :=
+      (RingHom.ker_isRadical_iff_reduced_of_surjective (hsurj i)).1 (hrad i)
+    exact isReduced_of_isAffine_isReduced (𝒰.X i)
   exact IsReduced.of_openCover Y 𝒰
 
 end TauCeti.AlgebraicGeometry.InvertibleSheaf

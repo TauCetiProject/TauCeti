@@ -44,6 +44,8 @@ the generic fibre.
 * `AlgebraicGeometry.Scheme.Hom.faithfullyFlat_stalkMap`: a flat stalk map is faithfully flat.
 * `AlgebraicGeometry.Scheme.Hom.isIso_stalkMap_of_flat_of_isPreimmersion`: the stalk maps of a flat
   preimmersion are isomorphisms.
+* `AlgebraicGeometry.Scheme.Hom.isReduced_of_flat_of_isPreimmersion`: the source of a flat
+  preimmersion into a reduced scheme is reduced.
 * `AlgebraicGeometry.Scheme.Hom.flat_stalkMap_of_comp`: flatness of stalk maps descends along
   morphisms with flat stalk maps.
 * `AlgebraicGeometry.Flat.of_comp_surjective`: if `g` is flat and surjective and `g ≫ f` is flat,
@@ -119,12 +121,22 @@ theorem faithfullyFlat_stalkMap {X Y : Scheme.{u}} (f : X ⟶ Y) (x : X)
     inferInstanceAs (IsLocalHom (f.stalkMap x).hom)
   exact .of_flat_of_isLocalHom
 
-/-- The stalk maps of a flat preimmersion are isomorphisms: they are surjective, and injective as
-flat local homomorphisms of local rings. -/
+/-- The stalk maps of a flat preimmersion are isomorphisms. -/
 theorem isIso_stalkMap_of_flat_of_isPreimmersion {X Y : Scheme.{u}} (f : X ⟶ Y) [Flat f]
     [IsPreimmersion f] (x : X) : IsIso (f.stalkMap x) :=
+  -- surjective as a preimmersion, injective as a flat local homomorphism of local rings
   (ConcreteCategory.isIso_iff_bijective _).mpr
     ⟨(f.faithfullyFlat_stalkMap x (Flat.stalkMap f x)).injective, f.stalkMap_surjective x⟩
+
+/-- The source of a flat preimmersion into a reduced scheme is reduced. -/
+theorem isReduced_of_flat_of_isPreimmersion {X Y : Scheme.{u}} (f : X ⟶ Y) [Flat f]
+    [IsPreimmersion f] [IsReduced Y] : IsReduced X := by
+  -- the stalks of `X` are those of `Y`
+  have (x : X) : _root_.IsReduced (X.presheaf.stalk x) := by
+    have := f.isIso_stalkMap_of_flat_of_isPreimmersion x
+    exact isReduced_of_injective (inv (f.stalkMap x)).hom
+      (ConcreteCategory.bijective_of_isIso _).injective
+  exact isReduced_of_isReduced_stalk _
 
 /-- Flatness of stalk maps descends along flat morphisms: if `g` has flat stalk map at `x'` and
 `g ≫ f` has flat stalk map at `x'`, then `f` has flat stalk map at `g x'`. -/
