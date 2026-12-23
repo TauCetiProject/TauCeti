@@ -58,6 +58,15 @@ theorem imaginaryPart_mem {M : VonNeumannAlgebra H} {x : H →L[ℂ] H} (hx : x 
   rw [imaginaryPart_apply_coe, ← Complex.coe_smul]
   exact SMulMemClass.smul_mem _ (SMulMemClass.smul_mem _ (sub_mem hx (star_mem hx)))
 
+/-- Every element of a concrete von Neumann algebra is a sum of a self-adjoint
+element and `i` times another self-adjoint element of the same algebra. -/
+theorem exists_isSelfAdjoint_add_smul {M : VonNeumannAlgebra H} {a : H →L[ℂ] H}
+    (ha : a ∈ M) :
+    ∃ b c : H →L[ℂ] H, b ∈ M ∧ IsSelfAdjoint b ∧ c ∈ M ∧ IsSelfAdjoint c ∧
+      a = b + Complex.I • c :=
+  ⟨_, _, realPart_mem ha, (realPart a).property, imaginaryPart_mem ha,
+    (imaginaryPart a).property, (realPart_add_I_smul_imaginaryPart a).symm⟩
+
 /-- A concrete von Neumann algebra is closed in the operator norm topology. -/
 instance isClosed (M : VonNeumannAlgebra H) : IsClosed (M : Set (H →L[ℂ] H)) := by
   rw [← M.centralizer_centralizer]
