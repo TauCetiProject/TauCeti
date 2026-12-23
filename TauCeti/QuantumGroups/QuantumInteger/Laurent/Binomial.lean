@@ -38,6 +38,8 @@ domain `ℤ[v, v⁻¹]`.
 * `TauCeti.laurentQuantumBinomial_succ_succ'`, `TauCeti.invert_laurentQuantumBinomial` and
   `TauCeti.laurentQuantumBinomial_symm`: the second Pascal rule, invariance under `v ↦ v⁻¹`, and
   the symmetry `[n choose n - r]_v = [n choose r]_v` for `r ≤ n`.
+* `TauCeti.algebraMap_laurentEval_genericUnit_pow_laurentQuantumBinomial`: in a field over
+  `ℤ[v, v⁻¹]`, the value at `v^d` is the Gaussian binomial at the `d`-th power of the image of `v`.
 * `TauCeti.laurentQuantumBinomial_mul_laurentQuantumFactorial_mul_laurentQuantumFactorial`:
   `[n choose r]_v [r]_v! [n - r]_v! = [n]_v!` for `r ≤ n`.
 * `TauCeti.signedLaurentQuantumBinomial_mul_laurentQuantumFactorial`: the product formula
@@ -357,6 +359,19 @@ example : signedLaurentQuantumBinomial (-2) 1 = -(T 1 + T (-1)) := by
   norm_num [laurentQuantumBinomial_succ_succ] at h
   simpa only [signedLaurentQuantumBinomial_one_right, laurentQuantumInteger_neg,
     neg_add_rev] using h
+
+/-- The image of the Laurent Gaussian `[n choose r]` at `v^d` in a `ℤ[v, v⁻¹]`-algebra field `K` is
+the Gaussian binomial at `(laurentParameter K)^d`. -/
+theorem algebraMap_laurentEval_genericUnit_pow_laurentQuantumBinomial {K : Type*} [Field K]
+    [Algebra ℤ[T;T⁻¹] K] (d n r : ℕ) :
+    algebraMap ℤ[T;T⁻¹] K (laurentEval (R := ℤ) (genericUnit ℤ ^ d) (laurentQuantumBinomial n r)) =
+      quantumBinomial (laurentParameter K ^ d) n r := by
+  have h := DFunLike.congr_fun (comp_laurentEval (R := ℤ) (algebraMap ℤ[T;T⁻¹] K).toIntAlgHom
+    (genericUnit ℤ ^ d)) (laurentQuantumBinomial n r)
+  rw [AlgHom.comp_apply, laurentEval_laurentQuantumBinomial, Units.coe_map, MonoidHom.coe_ofClass,
+    Units.val_pow_eq_pow_val, genericUnit_val, map_pow, RingHom.toIntAlgHom_apply,
+    RingHom.toIntAlgHom_apply, ← laurentParameter_def] at h
+  exact h
 
 /-- The image of the Laurent Gaussian `[n choose r]` in a `ℤ[v, v⁻¹]`-algebra field `K` is the
 Gaussian binomial in `v = laurentParameter K`. -/

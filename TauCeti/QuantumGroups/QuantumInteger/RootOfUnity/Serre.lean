@@ -46,16 +46,6 @@ variable {K A : Type*} [Field K] [Ring A] [Algebra K A]
 
 variable {q : K} {l : ℕ}
 
-/-- `(-1)^l q^(l(l-1)) = -1` when `q²` has order `l`. -/
-private theorem neg_one_pow_mul_zpow_eq_neg_one (hq : IsPrimitiveRoot (q ^ 2) l) (hl : 0 < l) :
-    (-1 : K) ^ l * q ^ ((l : ℤ) * (l - 1)) = -1 := by
-  have hq₀ : q ≠ 0 := ne_zero_pow two_ne_zero (hq.ne_zero hl.ne')
-  have h1 : q ^ ((l : ℤ) * (l - 1)) = (-1) ^ (l + 1) := by
-    rw [← hq.pow_mul_add_one_eq_neg_one_pow hl,
-      show (l : ℤ) * (l - 1) = (l * (l + 1) : ℕ) - (2 * l : ℕ) by push_cast; ring,
-      zpow_sub₀ hq₀, zpow_natCast, zpow_natCast, pow_mul q 2, hq.pow_eq_one, div_one]
-  rw [h1, ← pow_add, Odd.neg_one_pow ⟨l, by ring⟩]
-
 /-- The coefficient of `x (N - s) * y * x s` in the proof of
 `IsPrimitiveRoot.sum_neg_one_pow_smul_mul_mul_eq_zero`. -/
 private theorem sum_coeff (hq : IsPrimitiveRoot (q ^ 2) l) (hl : 0 < l) (s : ℕ) :
@@ -94,7 +84,9 @@ private theorem sum_coeff (hq : IsPrimitiveRoot (q ^ 2) l) (hl : 0 < l) (s : ℕ
     have h3 : (s : ℤ) * (l - 1) = l * (l - 1) * (m : ℕ) := by
       rw [← hs, ht0]; push_cast; ring
     have h4 : (-1 : K) ^ s = ((-1) ^ l) ^ m := by rw [← pow_mul, mul_comm l m, ← hs, ht0, add_zero]
-    rw [h3, h4, zpow_mul, zpow_natCast, ← mul_pow, neg_one_pow_mul_zpow_eq_neg_one hq hl]
+    have h5 : (l : ℤ) * (l - 1) = (l * (l - 1) : ℕ) := by rw [Nat.cast_mul, Nat.cast_pred hl]
+    rw [h3, h4, zpow_mul, zpow_natCast, ← mul_pow, h5, zpow_natCast,
+      hq.neg_one_pow_mul_pow_mul_sub_one hl]
     simp
   · rw [ite_eq_right fun h => ht0 (Nat.mod_eq_zero_of_dvd h),
       sum_neg_one_pow_mul_zpow_one_sub_mul_quantumBinomial hq₀ ht0, mul_zero]

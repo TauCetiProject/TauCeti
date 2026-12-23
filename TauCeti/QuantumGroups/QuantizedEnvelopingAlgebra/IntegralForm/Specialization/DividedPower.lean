@@ -61,18 +61,6 @@ theorem sum_smul_one_tmul_eq_zero {σ : Type*} {t : Finset σ} {c : σ → ℤ[T
 
 /-! ### Products of divided powers -/
 
-/-- The image in a field of the Gaussian binomial in `v^d`. -/
-private theorem algebraMap_laurentEval_genericUnit_pow_laurentQuantumBinomial (K : Type*) [Field K]
-    [Algebra ℤ[T;T⁻¹] K] (d n r : ℕ) :
-    algebraMap ℤ[T;T⁻¹] K (laurentEval (R := ℤ) (genericUnit ℤ ^ d) (laurentQuantumBinomial n r)) =
-      quantumBinomial (laurentParameter K ^ d) n r := by
-  have h := DFunLike.congr_fun (comp_laurentEval (R := ℤ) (algebraMap ℤ[T;T⁻¹] K).toIntAlgHom
-    (genericUnit ℤ ^ d)) (laurentQuantumBinomial n r)
-  rw [AlgHom.comp_apply, laurentEval_laurentQuantumBinomial, Units.coe_map, MonoidHom.coe_ofClass,
-    Units.val_pow_eq_pow_val, genericUnit_val, map_pow, RingHom.toIntAlgHom_apply,
-    RingHom.toIntAlgHom_apply, ← laurentParameter_def] at h
-  exact h
-
 /-- The product of two divided powers in `vᵢ` of an element of `U_v`, all of whose divided powers
 lie in `U_A`, specialized to `U_R`. -/
 private theorem one_tmul_dividedPower_mul (i : ι) {u : U₀}
