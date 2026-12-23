@@ -120,6 +120,16 @@ theorem horizontal_eq_ker {D : V →ₗ[K] V} (hD : IsDifferentialModuleMap F D.
   ext v
   simp
 
+omit hD in
+/-- If the operator of a differential module on which `F` acts faithfully is `K`-linear, then `K`
+acts through constants of `F`. -/
+theorem deriv_algebraMap_eq_zero [FaithfulSMul F V] {D : V →ₗ[K] V}
+    (hD : IsDifferentialModuleMap F D.toAddMonoidHom) (c : K) : (algebraMap K F c)′ = 0 :=
+  FaithfulSMul.eq_of_smul_eq_smul (α := V) fun v ↦ by
+    have h := hD.leibniz (algebraMap K F c) v
+    simp only [algebraMap_smul, LinearMap.toAddMonoidHom_coe, map_smul, right_eq_add] at h
+    rw [h, zero_smul]
+
 end CommRing
 
 section Field
@@ -215,21 +225,24 @@ end Field
 
 section LinearMap
 
-variable {F K V : Type*} [Field F] [Differential F] [AddCommGroup V] [Module F V] [Field K]
-  [Algebra K F] [Module K V] [IsScalarTower K F V] {D : V →ₗ[K] V}
+variable {F K V : Type*} [Field F] [Differential F] [AddCommGroup V] [Module F V]
+
+/-- The kernel of a `K`-linear operator `D` on a finite-dimensional differential module has rank
+over `K` at most the dimension of `V` over `F`, when every constant of `F` comes from `K`. -/
+theorem finrank_ker_le [CommRing K] [Algebra K F] [Module K V] [IsScalarTower K F V]
+    [Differential.ContainConstants K F] [FiniteDimensional F V] {D : V →ₗ[K] V}
+    (hD : IsDifferentialModuleMap F D.toAddMonoidHom) :
+    finrank K (LinearMap.ker D) ≤ finrank F V := by
+  cases subsingleton_or_nontrivial V
+  · have : Nontrivial K := (algebraMap K F).domain_nontrivial
+    simp [finrank_zero_of_subsingleton]
+  · exact hD.horizontal_eq_ker hD.deriv_algebraMap_eq_zero ▸ hD.finrank_horizontal_le _
+
+variable [Field K] [Algebra K F] [Module K V] [IsScalarTower K F V]
+  [Differential.ContainConstants K F] [FiniteDimensional F V] {D : V →ₗ[K] V}
   (hD : IsDifferentialModuleMap F D.toAddMonoidHom)
 
 include hD
-
-/-- If the operator of a nonzero differential module is `K`-linear, then `K` acts through constants
-of `F`. -/
-theorem deriv_algebraMap_eq_zero [Nontrivial V] (c : K) : (algebraMap K F c)′ = 0 := by
-  obtain ⟨v, hv⟩ := exists_ne (0 : V)
-  have h := hD.leibniz (algebraMap K F c) v
-  simp only [algebraMap_smul, LinearMap.toAddMonoidHom_coe, map_smul, right_eq_add] at h
-  exact (smul_eq_zero.1 h).resolve_right hv
-
-variable [Differential.ContainConstants K F] [FiniteDimensional F V]
 
 /-- The kernel of a `K`-linear operator `D` on a finite-dimensional differential module is
 finite-dimensional over `K`, when every constant of `F` comes from `K`. -/
@@ -237,13 +250,6 @@ theorem finiteDimensional_ker : FiniteDimensional K (LinearMap.ker D) := by
   cases subsingleton_or_nontrivial V
   · infer_instance
   · exact hD.horizontal_eq_ker hD.deriv_algebraMap_eq_zero ▸ hD.finiteDimensional_horizontal _
-
-/-- The kernel of a `K`-linear operator `D` on a finite-dimensional differential module has
-dimension over `K` at most that of `V` over `F`, when every constant of `F` comes from `K`. -/
-theorem finrank_ker_le : finrank K (LinearMap.ker D) ≤ finrank F V := by
-  cases subsingleton_or_nontrivial V
-  · simp [finrank_zero_of_subsingleton]
-  · exact hD.horizontal_eq_ker hD.deriv_algebraMap_eq_zero ▸ hD.finrank_horizontal_le _
 
 /-- **Trivial differential modules.** The kernel of `D` has the largest possible dimension `dim_F V`
 over `K` exactly when `V` has a basis over `F` of horizontal vectors. -/

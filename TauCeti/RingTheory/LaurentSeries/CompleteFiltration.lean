@@ -40,30 +40,27 @@ variable (R V) in
 /-- The lattices `U_a(V) ⊇ U_(a+1)(V) ⊇ ⋯` form a complete separated filtration of the Laurent
 series with coefficients in `V`. -/
 theorem isCompleteFiltration_lattice (a : ℤ) :
-    IsCompleteFiltration fun n : ℕ ↦ lattice R V (a + n) where
-  antitone _ _ h := lattice_antitone (by lia)
-  eq_zero_of_forall_mem f hf := by
-    ext n
-    exact coeff_eq_zero_of_mem_lattice (hf (n + 1 - a).toNat) (by lia)
-  exists_limit x hx := by
-    -- The coefficient at `m` no longer changes from the step `(m + 1 - a).toNat` on.
-    have hstep {n : ℕ} {m : ℤ} (hm : m < a + n) (l : ℕ) (hl : n ≤ l) :
-        (x l).coeff m = (x n).coeff m := by
-      induction l, hl using Nat.le_induction with
-      | base => rfl
-      | succ l hl ih =>
-        rw [← ih, ← sub_eq_zero, ← coeff_sub]
-        exact coeff_eq_zero_of_mem_lattice (hx l) (by lia)
-    let L : HahnSeries ℤ V := ofSuppBddBelow (fun m ↦ (x (m + 1 - a).toNat).coeff m) <| by
-      refine ⟨min a (x 0).order, fun m hm ↦ ?_⟩
+    IsCompleteFiltration fun n : ℕ ↦ lattice R V (a + n) := by
+  -- Pull back the filtration of `ℤ → V` in which the coordinate `m` has weight `m - a + 1`.
+  let G (n : ℕ) : Submodule R (ℤ → V) :=
+    ⨅ (m : ℤ) (_ : (m - a + 1).toNat < n), LinearMap.ker (LinearMap.proj m)
+  have hG : IsCompleteFiltration G :=
+    isCompleteFiltration_pi (fun m ↦ (m - a + 1).toNat) G fun n x ↦ by simp [G]
+  let c : HahnSeries ℤ V →ₗ[R] ℤ → V := LinearMap.pi fun m ↦ coeff.linearMap m
+  have hcoe (f : HahnSeries ℤ V) : c f = f.coeff :=
+    funext fun m ↦ (LinearMap.pi_apply _ f m).trans (coeff.addMonoidHom_apply m f)
+  have hc : Function.Injective c := fun f g h ↦ HahnSeries.ext (by rwa [hcoe, hcoe] at h)
+  convert (hG.comp_add_right 1).comap c hc fun x hx ↦ ?_ with n
+  · ext f
+    simp only [mem_lattice_iff, Submodule.mem_comap, G, Submodule.mem_iInf, LinearMap.mem_ker,
+      LinearMap.proj_apply, hcoe]
+    exact forall_congr' fun m ↦ imp_congr_left (by lia)
+  · have hx' : BddBelow (Function.support x) := by
+      refine ⟨a, mem_lowerBounds.2 fun m hm ↦ ?_⟩
       contrapose! hm
-      rw [Function.notMem_support, hstep (n := 0) (by lia) _ (Nat.zero_le _)]
-      exact coeff_eq_zero_of_lt_order (by lia)
-    refine ⟨L, fun n ↦ mem_lattice_iff.2 fun m hm ↦ ?_⟩
-    have hL : L.coeff m = (x (m + 1 - a).toNat).coeff m :=
-      congr_fun coeff_ofSuppBddBelow m
-    rw [coeff_sub, hL, sub_eq_zero]
-    exact (hstep (by lia) n (by lia)).symm
+      simp only [G, Submodule.mem_iInf, LinearMap.mem_ker, LinearMap.proj_apply] at hx
+      exact Function.notMem_support.2 (hx m (by lia))
+    exact ⟨ofSuppBddBelow x hx', by rw [hcoe, coeff_ofSuppBddBelow]⟩
 
 /-- **Solving an equation term by term.** Let `T` be a linear operator on Laurent series which maps
 `U_(a+n)(V)` to `U_(b+n)(W)` for every `n`, such that every `w` is the coefficient at `b + n` of

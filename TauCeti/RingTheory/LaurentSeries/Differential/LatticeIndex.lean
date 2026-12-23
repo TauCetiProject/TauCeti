@@ -9,7 +9,6 @@ public import TauCeti.Algebra.Module.Lattice.LengthIndex
 public import TauCeti.RingTheory.Derivation.CyclicVector
 public import TauCeti.RingTheory.LaurentSeries.Differential.Basic
 public import TauCeti.RingTheory.LaurentSeries.Lattice
-import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import TauCeti.Algebra.Module.Lattice.ComapIndex
 import TauCeti.LinearAlgebra.CyclicVector
 import TauCeti.RingTheory.Derivation.Horizontal
@@ -161,6 +160,8 @@ private theorem exists_laurentLattice_le_map [CharZero k] [Module.Finite k⸨X�
   have : CharZero k⸨X⸩ := HahnSeries.charZero
   obtain ⟨v, hv⟩ := exists_cyclicVector k⸨X⸩ deriv_ne_zero _ hD
   set n := finrank k⸨X⸩ V
+  -- The iterates in `IsCyclicVector` are those of `D` as an element of `AddMonoid.End V`. By
+  -- definition, its coercion to functions is that of `D` as an additive homomorphism `V →+ V`.
   have hv' : IsCyclicVector k⸨X⸩ D.toAddMonoidHom n v := .of_linearIndependent_iterate hv
   let e := hv'.basis
   have he (i : Fin n) : e i = D^[i] v := by
