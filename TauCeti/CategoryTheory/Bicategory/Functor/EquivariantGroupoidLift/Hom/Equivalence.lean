@@ -148,6 +148,18 @@ lemma ofJointInverse_fiberFunctorIso_hom_app (p : Γ) (Y : L'.jointFiber p) :
   -- The unitors and associators of `Cat` have identity components.
   exact congrArg (_ ≫ ·) ((Category.id_comp _).trans (Category.comp_id _))
 
+lemma ofJointInverse_fiberFunctorIso_inv_app (p : Γ) (Y : L'.jointFiber p) :
+    ((φ.ofJointInverse S ε).fiberFunctorIso p).inv.app Y =
+      (L'.fiberEquivalence p).functor.map
+          ((ε.inv.as.app ⟨(p, SingleObj.star H)⟩).toNatTrans.app Y) ≫
+        (φ.fiberFunctorIso p).hom.app (((φ.ofJointInverse S ε).jointFunctor p).obj Y) := by
+  refine ((φ.ofJointInverse S ε).fiberFunctorIso_inv_app p Y).trans ?_
+  refine (congrArg (fun m ↦ m.toNatTrans.app Y)
+    (φ.ofJointInverse_fiberIso_inv_as_app S ε p ⟨SingleObj.star H⟩)).trans ?_
+  rw [fiberFunctorIso_hom_app]
+  -- The unitors and associators of `Cat` have identity components.
+  exact (Category.id_comp _).trans (congrArg (_ ≫ ·) (Category.id_comp _))
+
 end ofJointInverse
 
 /-- Every morphism of equivariant lifts is an adjoint equivalence. Its forward morphism is
