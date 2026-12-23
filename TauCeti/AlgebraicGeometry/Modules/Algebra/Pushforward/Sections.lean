@@ -24,6 +24,11 @@ so the comparison of sections is an isomorphism by `CategoryTheory.IsPullback.is
 The `Γ(X, U)`-algebra structure of the global functions is the second projection on global sections
 (`AlgebraicGeometry.Scheme.Hom.algebraMap_pullbackFromSpec`).
 
+For affine opens `V ≤ U` of `X`, the base changes are related by the canonical morphism
+`Y ×_X Spec Γ(X, V) ⟶ Y ×_X Spec Γ(X, U)` (`AlgebraicGeometry.Scheme.Hom.pullbackFromSpecMap`),
+which acts on global functions as restriction of sections of `f_* 𝒪_Y`
+(`AlgebraicGeometry.Scheme.Hom.pullbackFromSpecMap_appTop_pushforwardSectionsLinearEquiv`).
+
 ## References
 
 * N. M. Katz and B. Mazur, *Arithmetic Moduli of Elliptic Curves*, §1.1, for schemes affine over
@@ -72,6 +77,33 @@ instance isIso_pullbackFst_fromSpec_appLE :
     IsIso ((pullback.fst f hU.fromSpec).appLE (f ⁻¹ᵁ U) ⊤
       (isPullback_pullbackFst_fromSpec f hU).toCommSq.top_le_preimage_preimage) :=
   (isPullback_pullbackFst_fromSpec f hU).isIso_appLE
+
+section Restriction
+
+variable {V : X.Opens} (hV : IsAffineOpen V) (h : V ≤ U)
+
+/-- For affine opens `V ≤ U` of `X`, the canonical morphism
+`Y ×_X Spec Γ(X, V) ⟶ Y ×_X Spec Γ(X, U)` of base changes of `f : Y ⟶ X`, lying over
+`Spec Γ(X, V) ⟶ Spec Γ(X, U)`. -/
+noncomputable def pullbackFromSpecMap : pullback f hV.fromSpec ⟶ pullback f hU.fromSpec :=
+  pullback.map _ _ _ _ (𝟙 _) (Spec.map (X.presheaf.map (homOfLE h).op)) (𝟙 _) (by simp)
+    (by rw [Category.comp_id, hU.map_fromSpec hV])
+
+/-- `AlgebraicGeometry.Scheme.Hom.pullbackFromSpecMap` lies over `Y`. -/
+@[reassoc (attr := simp)]
+theorem pullbackFromSpecMap_fst :
+    f.pullbackFromSpecMap hU hV h ≫ pullback.fst f hU.fromSpec = pullback.fst f hV.fromSpec := by
+  simp [pullbackFromSpecMap]
+
+/-- `AlgebraicGeometry.Scheme.Hom.pullbackFromSpecMap` lies over
+`Spec Γ(X, V) ⟶ Spec Γ(X, U)`. -/
+@[reassoc (attr := simp)]
+theorem pullbackFromSpecMap_snd :
+    f.pullbackFromSpecMap hU hV h ≫ pullback.snd f hU.fromSpec =
+      pullback.snd f hV.fromSpec ≫ Spec.map (X.presheaf.map (homOfLE h).op) := by
+  simp [pullbackFromSpecMap]
+
+end Restriction
 
 variable [IsAffineHom f]
 
@@ -123,5 +155,44 @@ projection `Y ×_X Spec Γ(X, U) ⟶ Y`. -/
 theorem pushforwardSectionsLinearEquiv_apply (s : Γ(f.pushforwardStructureAlgebra.X, U)) :
     f.pushforwardSectionsLinearEquiv hU s = (pullback.fst f hU.fromSpec).appLE (f ⁻¹ᵁ U) ⊤
       (isPullback_pullbackFst_fromSpec f hU).toCommSq.top_le_preimage_preimage s := (rfl)
+
+section Restriction
+
+variable {V : X.Opens} (hV : IsAffineOpen V) (h : V ≤ U)
+
+/-- The morphism `Y ×_X Spec Γ(X, V) ⟶ Y ×_X Spec Γ(X, U)` is compatible on global functions with
+the algebra structures over `Γ(X, U)` and `Γ(X, V)`. -/
+theorem pullbackFromSpecMap_appTop_algebraMap (r : Γ(X, U)) :
+    (f.pullbackFromSpecMap hU hV h).appTop (algebraMap Γ(X, U) Γ(pullback f hU.fromSpec, ⊤) r) =
+      algebraMap Γ(X, V) Γ(pullback f hV.fromSpec, ⊤) (X.presheaf.map (homOfLE h).op r) := by
+  rw [algebraMap_pullbackFromSpec, algebraMap_pullbackFromSpec, ← CommRingCat.comp_apply,
+    ← Scheme.Hom.comp_appTop, pullbackFromSpecMap_snd, Scheme.Hom.comp_appTop,
+    ← CommRingCat.comp_apply, ← Category.assoc, ← Scheme.ΓSpecIso_inv_naturality,
+    Category.assoc, CommRingCat.comp_apply, CommRingCat.comp_apply]
+
+/-- Through `AlgebraicGeometry.Scheme.Hom.pushforwardSectionsLinearEquiv`, the morphism
+`Y ×_X Spec Γ(X, V) ⟶ Y ×_X Spec Γ(X, U)` acts on global functions as restriction of sections of
+`f_* 𝒪_Y` from `U` to `V`. -/
+theorem pullbackFromSpecMap_appTop_pushforwardSectionsLinearEquiv
+    (s : Γ(f.pushforwardStructureAlgebra.X, U)) :
+    (f.pullbackFromSpecMap hU hV h).appTop (f.pushforwardSectionsLinearEquiv hU s) =
+      f.pushforwardSectionsLinearEquiv hV
+        (f.pushforwardStructureAlgebra.X.presheaf.map (homOfLE h).op s) := by
+  have key : (pullback.fst f hU.fromSpec).appLE (f ⁻¹ᵁ U) ⊤
+      (isPullback_pullbackFst_fromSpec f hU).toCommSq.top_le_preimage_preimage ≫
+        (f.pullbackFromSpecMap hU hV h).appTop =
+      Y.presheaf.map (homOfLE (f.preimage_mono h)).op ≫
+        (pullback.fst f hV.fromSpec).appLE (f ⁻¹ᵁ V) ⊤
+          (isPullback_pullbackFst_fromSpec f hV).toCommSq.top_le_preimage_preimage := by
+    have e : (f.pullbackFromSpecMap hU hV h).appTop =
+        (f.pullbackFromSpecMap hU hV h).appLE ⊤ ⊤ (Scheme.Hom.preimage_top _).ge := by
+      simp only [Scheme.Hom.app_eq_appLE, Scheme.Hom.preimage_top]
+    rw [Scheme.Hom.map_appLE, e, Scheme.Hom.appLE_comp_appLE]
+    -- replace `pullbackFromSpecMap ≫ pullback.fst` by `pullback.fst`, carrying the inclusion proof
+    simp only [pullbackFromSpecMap_fst]
+  rw [pushforwardSectionsLinearEquiv_apply, pushforwardSectionsLinearEquiv_apply]
+  exact ConcreteCategory.congr_hom key s
+
+end Restriction
 
 end AlgebraicGeometry.Scheme.Hom
