@@ -17,7 +17,9 @@ import Mathlib.RingTheory.Nilpotent.Basic
 Let `I` be a square-zero ideal and suppose `q ^ k - 1` is a unit for each nonzero integer
 `k`. For Laurent matrices `A, B` with coefficients in `I`, taking constant coefficients
 identifies solutions of `(1 + A) G(qX) = G (1 + B)` with intertwiners of the two constant
-coefficients. The matrices may be rectangular and negative Laurent degrees are allowed.
+coefficients. Here `1 + A` and `1 + B` are square matrices of semilinear operators (inverse
+system matrices). The rectangular matrix `G` is horizontal from the module with operator
+`(1 + B)σ` to the one with operator `(1 + A)σ`, where `σ(X) = qX`. Negative degrees are allowed.
 
 * `existsUnique_horizontal_iff` gives the lift of any intertwiner.
 * `exists_isUnit_horizontal_iff` classifies systems up to invertible gauge.
