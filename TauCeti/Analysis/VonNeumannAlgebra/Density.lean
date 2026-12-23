@@ -110,8 +110,9 @@ theorem starProjection_topologicalClosure_map_apply_mem_centralizer
     simpa only [NonUnitalStarSubalgebraClass.subtype_apply] using
       NonUnitalStarAlgHom.commute_starProjection_of_forall_apply_mem (U := K)
         (π := NonUnitalStarSubalgebraClass.subtype (R := 𝕜) A)
-        (fun a x hx => by simpa using
-          (Module.End.mem_invtSubmodule_iff_forall_mem_of_mem _).1 (hinv a a.2) x hx) ⟨t, ht⟩
+        (fun (a : A) x hx => by
+          simpa using (Module.End.mem_invtSubmodule_iff_forall_mem_of_mem _).1
+            (hinv a (SetLike.coe_mem a)) x hx) ⟨t, ht⟩
   exact hcomm.eq.symm
 
 /-- **Nonunital von Neumann density for one vector.** If `x ∈ A''` vanishes on the common
