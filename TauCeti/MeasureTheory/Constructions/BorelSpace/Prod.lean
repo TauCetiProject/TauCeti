@@ -43,6 +43,12 @@ rectangles `[a, b] × F` with `F` measurable (`MeasurableSpace.prod_eq_generateF
 rectangles are stable under intersection, so they serve as the starting point of monotone class
 arguments for processes indexed by an ordered set of times.
 
+If `f : X → Y → Z` is jointly continuous, `K ⊆ X` is σ-compact and `F ⊆ Z` is closed, then the set
+of the `y` with `f x y ∈ F` for some `x ∈ K` is measurable
+(`IsSigmaCompact.measurableSet_setOf_exists_mem`): for compact `K` it is closed.
+This applies to open `K` when `X` is locally compact and second countable
+(`IsOpen.measurableSet_setOf_exists_mem`).
+
 ## Provenance
 
 `MeasurableSpace.prod_eq_generateFrom_Icc_prod` is adapted from `prod_eq_generateFrom_Icc_prod` in
@@ -172,3 +178,37 @@ theorem MeasurableSpace.prod_eq_generateFrom_Icc_prod {ι Ω : Type*} [LinearOrd
   rw [← generateFrom_prod_eq hC isCountablySpanning_measurableSet,
     MeasurableSpace.generateFrom_measurableSet, ← borel_eq_generateFrom_Icc,
     ← BorelSpace.measurable_eq]
+
+/-- **Projection along a σ-compact set.** For a jointly continuous `f : X → Y → Z`, a σ-compact set
+`K ⊆ X` and a closed set `F ⊆ Z`, the set of the `y` with `f x y ∈ F` for some `x ∈ K` is
+measurable, being a countable union of closed sets. For `f = Prod.mk` it is the projection to `Y`
+of the part of a closed subset of `X × Y` over `K`. -/
+theorem IsSigmaCompact.measurableSet_setOf_exists_mem {X Y Z : Type*} [TopologicalSpace X]
+    [TopologicalSpace Y] [MeasurableSpace Y] [OpensMeasurableSpace Y] [TopologicalSpace Z]
+    {K : Set X} (hK : IsSigmaCompact K) {f : X → Y → Z} (hf : Continuous (Function.uncurry f))
+    {F : Set Z} (hF : IsClosed F) :
+    MeasurableSet {y | ∃ x ∈ K, f x y ∈ F} := by
+  obtain ⟨C, hC, rfl⟩ := hK
+  have hclosed (n : ℕ) : IsClosed {y | ∃ x ∈ C n, f x y ∈ F} := by
+    have := isCompact_iff_compactSpace.1 (hC n)
+    convert isClosedMap_snd_of_compactSpace _ (hF.preimage
+      (hf.comp (by fun_prop : Continuous fun p : C n × Y => ((p.1 : X), p.2)))) using 1
+    ext y
+    simp
+  have heq : {y | ∃ x ∈ ⋃ n, C n, f x y ∈ F} = ⋃ n, {y | ∃ x ∈ C n, f x y ∈ F} := by
+    ext y
+    simp only [mem_iUnion, mem_ofPred_eq]
+    tauto
+  rw [heq]
+  exact .iUnion fun n => (hclosed n).measurableSet
+
+/-- **Projection along an open set.** For a jointly continuous `f : X → Y → Z`, an open subset `U`
+of a second-countable locally compact space `X` and a closed set `F ⊆ Z`, the set of the `y` with
+`f x y ∈ F` for some `x ∈ U` is measurable. -/
+theorem IsOpen.measurableSet_setOf_exists_mem {X Y Z : Type*} [TopologicalSpace X]
+    [LocallyCompactSpace X] [SecondCountableTopology X] [TopologicalSpace Y] [MeasurableSpace Y]
+    [OpensMeasurableSpace Y] [TopologicalSpace Z] {U : Set X} (hU : IsOpen U) {f : X → Y → Z}
+    (hf : Continuous (Function.uncurry f)) {F : Set Z} (hF : IsClosed F) :
+    MeasurableSet {y | ∃ x ∈ U, f x y ∈ F} := by
+  have : LocallyCompactSpace U := hU.locallyCompactSpace
+  exact (isSigmaCompact_iff_sigmaCompactSpace.2 inferInstance).measurableSet_setOf_exists_mem hf hF

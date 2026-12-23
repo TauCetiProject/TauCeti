@@ -7,7 +7,7 @@ module
 
 public import Mathlib.NumberTheory.NumberField.CMField
 public import TauCeti.RepresentationTheory.DiscreteSeries.BlockRule
-public import TauCeti.RepresentationTheory.DiscreteSeries.JointHarmonic
+public import TauCeti.RepresentationTheory.DiscreteSeries.JointHarmonic.Basic
 
 /-!
 # Corresponding parameters and the chosen joint harmonic

@@ -57,6 +57,8 @@ Huber ring is nonarchimedean, which is exactly the hypothesis under which
   continue to generate its extension to `A`.
 * `TauCeti.Huber.PairOfDefinition.hasBasis_nhds_zero`: the images of `Iⁿ` are a neighbourhood
   basis of zero.
+* `TauCeti.Huber.PairOfDefinition.exists_pow_mem_idealImage_of_continuous`: a continuous map out
+  of a ring with an adic topology maps some power of its ideal into the image of a given `Iⁿ`.
 * `TauCeti.Huber.PairOfDefinition.isOpen_closure_zero_of_eventually_constant_powers`: if two
   adjacent powers of `I` agree, the closure of zero in the Huber ring is open.
 * `TauCeti.Huber.PairOfDefinition.exists_pow_idealOfDefinition_mul_mem`: some `Iⁿ`
@@ -415,6 +417,16 @@ theorem hasBasis_nhds_zero (P : PairOfDefinition A) :
     P.isOpen_ringOfDefinition.isOpenEmbedding_subtypeVal.map_nhds_eq 0
   rw [← hmap]
   exact P.isAdic_idealOfDefinition.hasBasis_nhds_zero.map _
+
+/-- A continuous map out of a ring with an `I`-adic topology maps a power of `I` into the image in
+`A` of any given power of the ideal of definition of `P`, these being a neighbourhood basis of zero
+(`TauCeti.Huber.PairOfDefinition.hasBasis_nhds_zero`). -/
+theorem exists_pow_mem_idealImage_of_continuous (P : PairOfDefinition A) {R : Type*} [CommRing R]
+    [TopologicalSpace R] {I : Ideal R} (hI : IsAdic I) {g : R →+* A} (hg : Continuous g)
+    (k : ℕ) : ∃ m, ∀ w ∈ I ^ m, g w ∈ P.idealImage k := by
+  obtain ⟨m, -, hm⟩ := (hI.hasBasis_nhds_zero.tendsto_iff P.hasBasis_nhds_zero).mp
+    (map_zero g ▸ hg.tendsto 0) k trivial
+  exact ⟨m, fun w hw ↦ hm w hw⟩
 
 /-- If two adjacent powers of an ideal of definition agree, then the closure of zero in the
 ambient Huber ring is open. The stable image of that power is both a basic open neighbourhood
