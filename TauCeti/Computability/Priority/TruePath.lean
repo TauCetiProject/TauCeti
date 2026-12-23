@@ -12,6 +12,7 @@ public import Mathlib.Order.Filter.EventuallyConst
 import Mathlib.Order.Filter.AtTopBot.ModEq
 import Mathlib.Order.Filter.Cofinite
 public import Mathlib.Order.WithBot
+import TauCeti.Data.List.CommonPrefix
 
 /-!
 # Trees of strategies and the true path
@@ -150,12 +151,6 @@ theorem mem_decisionStages_iff_exists {β : List O} {s : ℕ} :
   ⟨fun ⟨hp, hl⟩ => ⟨_, List.concat_get_prefix hp hl⟩,
     fun ⟨_, h⟩ => mem_decisionStages_of_prefix h⟩
 
-/-- Two extensions of `β` by one outcome that are both prefixes of `l` agree, so the outcome a
-decision stage of `β` records is unique. -/
-theorem eq_of_append_singleton_prefix {β l : List O} {a b : O} (ha : β ++ [a] <+: l)
-    (hb : β ++ [b] <+: l) : a = b := by
-  simpa using (List.prefix_of_prefix_length_le ha hb (by simp)).eq_of_length (by simp)
-
 /-- A node with infinitely many visits and finitely many terminal visits has infinitely many
 decision stages. -/
 theorem infinite_decisionStages {β : List O} (hV : (Visits δ β).Infinite)
@@ -255,12 +250,12 @@ variable [Preorder O]
 /-- A node strictly left of `β` is not a prefix of `β`. -/
 theorem LeftOf.not_prefix {γ β : List O} (h : LeftOf γ β) : ¬γ <+: β := by
   obtain ⟨η, o, o', hlt, h₁, h₂⟩ := h
-  exact fun hp => hlt.ne (eq_of_append_singleton_prefix (h₁.trans hp) h₂)
+  exact fun hp => hlt.ne ((h₁.trans hp).eq_of_append_singleton h₂)
 
 /-- A node strictly left of `β` does not pass through `β`. -/
 theorem LeftOf.not_prefix_left {γ β : List O} (h : LeftOf γ β) : ¬β <+: γ := by
   obtain ⟨η, o, o', hlt, h₁, h₂⟩ := h
-  exact fun hp => hlt.ne (eq_of_append_singleton_prefix h₁ (h₂.trans hp))
+  exact fun hp => hlt.ne (h₁.eq_of_append_singleton (h₂.trans hp))
 
 /-- No node lies strictly left of itself. -/
 theorem LeftOf.irrefl (γ : List O) : ¬LeftOf γ γ := fun h => h.not_prefix List.prefix_rfl
