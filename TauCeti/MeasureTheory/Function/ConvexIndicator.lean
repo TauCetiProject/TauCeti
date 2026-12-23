@@ -94,21 +94,23 @@ theorem convexIndicator_const (w : StdSimplex ℝ I) (S : Set Ω) :
 
 /-- A convex combination of indicators is nonnegative. -/
 theorem convexIndicator_nonneg (w : StdSimplex ℝ I) (A : I → Set Ω) (ω : Ω) :
-    0 ≤ w.convexIndicator A ω :=
-  Finset.sum_nonneg fun i _ ↦
+    0 ≤ w.convexIndicator A ω := by
+  rw [convexIndicator_apply]
+  exact Finset.sum_nonneg fun i _ ↦
     mul_nonneg (w.weights_nonneg i) (indicator_nonneg (fun _ _ ↦ zero_le_one) ω)
 
 /-- `convexIndicator` is monotone in the sets. -/
 theorem convexIndicator_mono (w : StdSimplex ℝ I) (hAB : ∀ i, A i ⊆ B i) (ω : Ω) :
-    w.convexIndicator A ω ≤ w.convexIndicator B ω :=
-  Finset.sum_le_sum fun i _ ↦ mul_le_mul_of_nonneg_left
+    w.convexIndicator A ω ≤ w.convexIndicator B ω := by
+  rw [convexIndicator_apply, convexIndicator_apply]
+  exact Finset.sum_le_sum fun i _ ↦ mul_le_mul_of_nonneg_left
     (indicator_le_indicator_of_subset (hAB i) (fun _ ↦ zero_le_one) ω) (w.weights_nonneg i)
 
 /-- The convex combinations of the indicators of the sets and of their complements add up to `1`. -/
 theorem convexIndicator_compl (w : StdSimplex ℝ I) (A : I → Set Ω) (ω : Ω) :
     w.convexIndicator (fun i ↦ (A i)ᶜ) ω = 1 - w.convexIndicator A ω := by
   rw [eq_sub_iff_add_eq, convexIndicator_apply, convexIndicator_apply, ← Finset.sum_add_distrib,
-    ← w.total]
+    ← w.total, Finsupp.sum]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   by_cases h : ω ∈ A i <;> simp [h]
 
@@ -121,8 +123,9 @@ variable [mΩ : MeasurableSpace Ω]
 
 /-- A convex combination of indicators of measurable sets is measurable. -/
 theorem measurable_convexIndicator (w : StdSimplex ℝ I) (hA : ∀ i, MeasurableSet (A i)) :
-    Measurable (w.convexIndicator A) :=
-  Finset.measurable_fun_sum _ fun i _ ↦ measurable_const.mul (measurable_one.indicator (hA i))
+    Measurable (w.convexIndicator A) := by
+  rw [funext (w.convexIndicator_apply A)]
+  exact Finset.measurable_fun_sum _ fun i _ ↦ measurable_const.mul (measurable_one.indicator (hA i))
 
 variable {P : Measure Ω} {ε : ℝ≥0∞} {c : ℝ}
 
