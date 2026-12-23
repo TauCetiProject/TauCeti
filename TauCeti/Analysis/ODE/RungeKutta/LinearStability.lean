@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.MetricSpace.Bounded
-public import TauCeti.Analysis.ODE.OneStep.Basic
 public import TauCeti.Analysis.ODE.RungeKutta.Implicit.Euler
 public import TauCeti.Analysis.ODE.RungeKutta.Implicit.Midpoint
 public import TauCeti.Analysis.ODE.RungeKutta.Implicit.Trapezoid
@@ -29,9 +28,10 @@ value. The condition on the determinant excludes the points where the stage equa
 equation are singular, at which `R` takes the junk value `1`.
 
 A tableau is **A-stable** if its stability region contains the closed left half-plane, that is, if
-the method does not amplify any solution of a test equation that the exact flow does not amplify,
-whatever the step. It is **L-stable** if moreover `‖R z‖ → 0` as `z → ∞`, so that very stiff
-components are damped out in a single step.
+for every test equation whose exact flow does not amplify solutions, and whatever the step, the
+stage equations are nonsingular and the method does not amplify the solution. It is
+**L-stable** if moreover `‖R z‖ → 0` as `z → ∞`, so that very stiff components are damped out in a
+single step.
 
 This file proves both facts on the test equation, and computes the stability regions of the
 explicit Euler, implicit Euler, implicit midpoint and trapezoidal methods: the closed disc of
@@ -48,9 +48,6 @@ to `(1 + z/2) / (1 - z/2)` for `z ≠ 2`, tends to `-1` at infinity.
 
 ## Main results
 
-* `TauCeti.ButcherTableau.oneStepSeq_increment_smul_eq_prod_smul`: on the test equation, if
-  `det (1 - h m λ A) ≠ 0` for every `m < n`, the numerical solution is
-  `Y n = (∏ m < n, R (h m λ)) • Y 0`.
 * `TauCeti.ButcherTableau.norm_oneStepSeq_increment_smul_le`: if every `h m λ` lies in the
   stability region, then `‖Y n‖ ≤ ‖Y 0‖`.
 * `TauCeti.ButcherTableau.tendsto_norm_oneStepSeq_increment_smul_atTop`: with a constant step
@@ -143,19 +140,6 @@ section TestEquation
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] {lam : ℂ} {t₀ : ℝ} {y₀ : E}
 
-/-- **The numerical solution of the test equation.** On `y' = λ y`, as long as the stage
-equations are nonsingular, the numerical solution of a Runge–Kutta method on a mesh with steps
-`h m` is `Y n = (∏ m < n, R (h m λ)) • Y 0`. -/
-theorem oneStepSeq_increment_smul_eq_prod_smul {h : ℕ → ℝ} {n : ℕ}
-    (hdet : ∀ m < n, (1 - ((h m : ℂ) * lam) • T.A.map ((↑) : ℝ → ℂ)).det ≠ 0) :
-    oneStepSeq (T.increment fun _ u ↦ lam • u) t₀ h y₀ n =
-      (∏ m ∈ range n, T.stabilityFunction (h m * lam)) • y₀ := by
-  induction n with
-  | zero => simp [oneStepSeq_zero]
-  | succ n ih =>
-    rw [oneStepSeq_succ, add_smul_increment_eq_stabilityFunction_smul (hdet n n.lt_succ_self),
-      ih fun m hm ↦ hdet m (hm.trans n.lt_succ_self), prod_range_succ, smul_smul, mul_comm]
-
 /-- **Bounded numerical solutions.** If `h m λ` lies in the stability region for every `m < n`,
 the `n`-th value of the numerical solution of `y' = λ y` is at most the initial value in norm. -/
 theorem norm_oneStepSeq_increment_smul_le {h : ℕ → ℝ} {n : ℕ}
@@ -164,14 +148,6 @@ theorem norm_oneStepSeq_increment_smul_le {h : ℕ → ℝ} {n : ℕ}
   rw [oneStepSeq_increment_smul_eq_prod_smul fun m hm ↦ (hz m hm).1, norm_smul, norm_prod]
   exact mul_le_of_le_one_left (norm_nonneg _)
     (prod_le_one₀ (fun _ _ ↦ norm_nonneg _) fun m hm ↦ (hz m (mem_range.mp hm)).2)
-
-/-- With a constant step `h` and `det (1 - h λ A) ≠ 0`, the numerical solution of `y' = λ y` is
-`Y n = R (h λ) ^ n • Y 0`. -/
-theorem oneStepSeq_increment_smul_const_eq_pow_smul {h : ℝ}
-    (hdet : (1 - ((h : ℂ) * lam) • T.A.map ((↑) : ℝ → ℂ)).det ≠ 0) (n : ℕ) :
-    oneStepSeq (T.increment fun _ u ↦ lam • u) t₀ (fun _ ↦ h) y₀ n =
-      T.stabilityFunction (h * lam) ^ n • y₀ := by
-  rw [oneStepSeq_increment_smul_eq_prod_smul fun _ _ ↦ hdet, prod_const, card_range]
 
 /-- **Unbounded numerical solutions.** With a constant step `h` and `‖R (h λ)‖ > 1`, the
 numerical solution of `y' = λ y` from a nonzero initial value tends to infinity in norm. The
@@ -207,8 +183,7 @@ theorem stabilityRegion_explicitEuler :
 /-- For the implicit Euler tableau, `det (1 - z A) = 1 - z`. -/
 theorem det_one_sub_smul_implicitEuler (z : ℂ) :
     (1 - z • implicitEuler.A.map ((↑) : ℝ → ℂ)).det = 1 - z := by
-  rw [det_one_sub_smul_of_stages_one]
-  simp
+  simp [det_unique]
 
 /-- The implicit Euler method has stability function `R z = (1 - z)⁻¹` for `z ≠ 1`. -/
 theorem stabilityFunction_implicitEuler {z : ℂ} (hz : z ≠ 1) :
@@ -262,8 +237,7 @@ theorem implicitEuler_isAStable : implicitEuler.IsAStable :=
 /-- For the implicit midpoint tableau, `det (1 - z A) = 1 - z / 2`. -/
 theorem det_one_sub_smul_implicitMidpoint (z : ℂ) :
     (1 - z • implicitMidpoint.A.map ((↑) : ℝ → ℂ)).det = 1 - z / 2 := by
-  rw [det_one_sub_smul_of_stages_one]
-  simp [div_eq_mul_inv]
+  simp [det_unique, div_eq_mul_inv]
 
 /-- The implicit midpoint method has stability function `R z = (1 + z / 2) / (1 - z / 2)` for
 `z ≠ 2`. -/
@@ -285,8 +259,8 @@ theorem stabilityRegion_implicitMidpoint :
   have hz' : 1 - z / 2 ≠ 0 := fun h ↦ hz (by linear_combination -2 * h)
   -- `‖1 + w‖² - ‖1 - w‖² = 4 w.re` for `w = z / 2`.
   rw [and_iff_right hz', stabilityFunction_implicitMidpoint hz, norm_div,
-    div_le_one (norm_pos_iff.mpr hz'), ← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _),
-    Complex.sq_norm, Complex.sq_norm, Complex.normSq_add, Complex.normSq_sub, Complex.normSq_one,
+    div_le_one (norm_pos_iff.mpr hz'), ← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)]
+  simp only [Complex.sq_norm, Complex.normSq_add, Complex.normSq_sub, Complex.normSq_one,
     one_mul, Complex.conj_re, Complex.div_ofNat_re]
   constructor <;> intro h <;> linarith
 
