@@ -8,7 +8,6 @@ module
 public import Mathlib.Combinatorics.Enumerative.Bell
 public import Mathlib.Combinatorics.Enumerative.Stirling
 public import TauCeti.Combinatorics.Enumerative.ExponentialFormula
-import TauCeti.Order.Partition.Finpartition
 import TauCeti.RingTheory.PowerSeries.Derivative
 import TauCeti.RingTheory.PowerSeries.Substitution
 
@@ -29,10 +28,10 @@ generating function shifts its sequence, so the recursion
 that `egf B` solves `F' = eˣ F` (`TauCeti.egf_mul_egf`), and so does `exp (eˣ - 1)`. A solution of
 `F' = w F` is determined by its constant coefficient (`PowerSeries.eq_of_mul_derivative_eq_mul`).
 
-For the count, the exponential formula with the weight `c = (0, 1, 1, ...)`, whose exponential
-generating function is `eˣ - 1`, shows that `k!` times the number of partitions of `Fin n` into
-`k` blocks is `n! [Xⁿ] (eˣ - 1)^k = k! S(n, k)`. An enumeration of `s` transports partitions of
-`Fin #s` to partitions of `s` (`Finpartition.comap_bijective_of_injOn`).
+For the count, the exponential formula on a finite set `s` with the weight `c = (0, 1, 1, ...)`,
+whose exponential generating function is `eˣ - 1`, shows that the numbers of partitions of `s`
+into `k` blocks have the series `(eˣ - 1)^k / k!` of the Stirling numbers
+(`Finset.sum_finpartition_prod_eq_of_smul_egf_eq_pow`).
 
 ## Main statements
 
@@ -134,39 +133,16 @@ every finite set `s` and every `k`, the number of partitions of `s` into exactly
 the Stirling number of the second kind `S(#s, k)`. -/
 theorem card_finpartition_filter_card_parts {α : Type*} [DecidableEq α] (s : Finset α) (k : ℕ) :
     #{P : Finpartition s | #P.parts = k} = Nat.stirlingSecond #s k := by
-  -- Transport to `Fin n` along an enumeration of `s`.
-  have hs : univ.image (fun i => (s.equivFin.symm i : α)) = s := by
-    ext a
-    refine ⟨fun h => ?_, fun ha => mem_image.2 ⟨s.equivFin ⟨a, ha⟩, mem_univ _, by simp⟩⟩
-    obtain ⟨i, -, rfl⟩ := mem_image.1 h
-    exact (s.equivFin.symm i).property
-  obtain ⟨n, f, hf, rfl⟩ : ∃ (n : ℕ) (f : Fin n → α), Function.Injective f ∧ univ.image f = s :=
-    ⟨#s, fun i => s.equivFin.symm i,
-      fun i j hij => s.equivFin.symm.injective (Subtype.val_injective hij), hs⟩
-  have hb := Finpartition.comap_bijective_of_injOn (s := univ) hf.injOn
-  have hcard : #{P : Finpartition (univ.image f) | #P.parts = k} =
-      #{P : Finpartition (univ : Finset (Fin n)) | #P.parts = k} :=
-    card_bij (fun P _ => P.comap f) (fun P hP => by simpa using hP)
-      (fun _ _ _ _ h => hb.1 h) fun Q hQ => by
-        obtain ⟨P, rfl⟩ := hb.2 Q
-        exact ⟨P, by simpa using hQ, rfl⟩
-  rw [hcard, card_image_of_injective _ hf, card_univ, Fintype.card_fin]
-  -- The exponential formula with the weight `(0, 1, 1, ...)` counts the partitions of `Fin n`.
+  -- The exponential formula with the weight `(0, 1, 1, ...)` counts the partitions of `s`.
   let c : ℕ → ℚ := fun m => if m = 0 then 0 else 1
   have hegf : egf c = exp ℚ - 1 := by
     ext m
     rcases m with _ | m <;> simp [c, coeff_exp]
-  have hsum : ∑ P : Finpartition (univ : Finset (Fin n)) with #P.parts = k, ∏ B ∈ P.parts, c #B =
-      #{P : Finpartition (univ : Finset (Fin n)) | #P.parts = k} := by
-    have hprod (P : Finpartition (univ : Finset (Fin n))) : ∏ B ∈ P.parts, c #B = 1 :=
-      prod_eq_one fun B hB => by simp [c, (P.nonempty_of_mem_parts hB).ne_empty]
-    simp [hprod]
-  have hcoeff : (n ! : ℚ) * coeff n (egf c ^ k) = k ! * Nat.stirlingSecond n k := by
-    rw [hegf, ← factorial_smul_egf_stirlingSecond, coeff_smul, smul_eq_mul, mul_left_comm,
-      factorial_mul_coeff_egf]
-  have hk : (k ! : ℚ) * #{P : Finpartition (univ : Finset (Fin n)) | #P.parts = k} =
-      k ! * Nat.stirlingSecond n k := by
-    rw [← hsum, ← factorial_mul_coeff_egf_pow c (by simp [c]), hcoeff]
-  exact_mod_cast mul_left_cancel₀ (by positivity) hk
+  have hprod (P : Finpartition s) : ∏ B ∈ P.parts, c #B = 1 :=
+    prod_eq_one fun B hB => by simp [c, (P.nonempty_of_mem_parts hB).ne_empty]
+  have h := sum_finpartition_prod_eq_of_smul_egf_eq_pow s (c := c)
+    (a := fun n => (Nat.stirlingSecond n k : ℚ)) (by simp [c])
+    ((factorial_smul_egf_stirlingSecond k).trans (by rw [hegf]))
+  simpa [hprod] using h
 
 end Finset

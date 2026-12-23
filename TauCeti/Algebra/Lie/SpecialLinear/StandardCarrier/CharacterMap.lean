@@ -58,7 +58,7 @@ theorem isCharacterMap_frobenius (A : Type*) [CommRing A] (p k : ℕ) [ExpChar A
     IsCharacterMap (weightTorusPoints r A) (frobenius r p k A) ((p ^ k : ℕ) • 1) :=
   isCharacterMap_iff.mpr fun s => by
     rw [frobenius_weightTorusPoints, torusPointMap_nsmul, torusPointMap_one,
-      MonoidHom.pow_apply, MonoidHom.id_apply]
+      pow_apply, MonoidHom.id_apply]
 
 /-- The character pullback of graph-twisted Frobenius is `p ^ k` times reversal. -/
 theorem isCharacterMap_twistedFrobenius :

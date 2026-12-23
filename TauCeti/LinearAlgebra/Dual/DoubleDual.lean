@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.Algebra.Module.Torsion.Free
 public import Mathlib.LinearAlgebra.Dual.Defs
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
@@ -49,6 +50,8 @@ the existence of a nonzero `f`-semilinear functional `M →ₛₗ[f] k`
   linear maps into the fraction field separate the points of every torsion-free module.
 * `TauCeti.Module.Dual.injective_eval_of_finite`: over any integral domain `R`, a finitely
   generated torsion-free `R`-module has injective double-dual evaluation.
+* `Submodule.isTorsion_quotient_of_forall_dual_eq_zero`: over an integral domain, if `P ⧸ L` is
+  finite and every functional on `P` vanishing on `L` is zero, then `P ⧸ L` is torsion.
 * `TauCeti.exists_linearMap_map_one_ne_zero_of_injective`: a finite algebra with injective
   structure map over an integral domain has a functional to the base that is nonzero at `1`.
 * `TauCeti.Module.Dual.surjective_eval_iff_finiteDimensional`: over a field, double-dual evaluation
@@ -207,6 +210,26 @@ theorem exists_linearMap_map_one_ne_zero_of_injective {A S : Type*} [CommRing A]
   exact ⟨l ∘ₗ (Ideal.Quotient.mkₐ A q).toLinearMap, by simpa using hl⟩
 
 end TauCeti
+
+namespace Submodule
+
+/-- For a submodule `L` of a module `P` over a domain with `P ⧸ L` finite, if every functional
+vanishing on `L` is zero, then `P ⧸ L` is torsion. -/
+theorem isTorsion_quotient_of_forall_dual_eq_zero {R P : Type*} [CommRing R] [IsDomain R]
+    [AddCommGroup P] [Module R P] {L : Submodule R P} [Module.Finite R (P ⧸ L)]
+    (h : ∀ φ : Module.Dual R P, (∀ x ∈ L, φ x = 0) → φ = 0) : Module.IsTorsion R (P ⧸ L) := by
+  intro q
+  by_contra hq
+  let T := torsion R (P ⧸ L)
+  have hqT : T.mkQ q ≠ 0 := by
+    rwa [Ne, mkQ_apply, Quotient.mk_eq_zero, mem_torsion_iff]
+  obtain ⟨ψ, hψ⟩ := TauCeti.Module.Dual.injective_eval_iff.1
+    (TauCeti.Module.Dual.injective_eval_of_finite (R := R)) _ hqT
+  have h0 := h (ψ ∘ₗ T.mkQ ∘ₗ L.mkQ) fun x hx => by simp [(Quotient.mk_eq_zero L).2 hx]
+  obtain ⟨c, rfl⟩ := L.mkQ_surjective q
+  exact hψ (by simpa using congr($h0 c))
+
+end Submodule
 
 namespace RingHom
 

@@ -85,7 +85,10 @@ operators; `G(s)` acts on the hermitian spaces with an adelic frame
 * `TauCeti.infiniteAdelicUnitaryGroup_one`: `G_∞(1)` is the unitary subgroup of `GL_n(E_∞)`.
 * `TauCeti.infiniteAdelicUnitaryGroup_neg`, `TauCeti.adelicUnitaryGroup_neg`: negating the signs
   keeps `G_∞(s)` and `G(s)`, so `g ↦ g⁻` (`TauCeti.adelicUnitaryGroup.negEquiv`) identifies `G(s)`
-  with `G(-s)` keeping the matrices.
+  with `G(-s)` keeping the matrices, and `x ↦ x⁻` (`TauCeti.infiniteAdelicUnitaryGroup.negEquiv`)
+  identifies `G_∞(s)` with `G_∞(-s)`, both as topological groups, and `g⁻` has the components
+  `(g_∞)⁻` and `g_f` (`TauCeti.adelicUnitaryGroup.infinitePart_negEquiv`,
+  `TauCeti.adelicUnitaryGroup.finitePart_negEquiv`).
 * `TauCeti.finiteAdelicUnitaryGroup.proj_conjPlace`: the components of `g ∈ G_f` at a finite
   place and at its conjugate; `TauCeti.finiteAdelicUnitaryGroup.proj_conjPlace_eq_one_iff`:
   triviality at `conj w` is equivalent to triviality at `w`;
@@ -140,6 +143,12 @@ formalization here is independent of that code.
 `New.isLocalRetraction_ofSplitPlace` in `src/Lib/GaloisRep/BaseChange/CommutingHeckeFamilies.lean`
 of grh-lean (https://github.com/lsernau/grh-lean, commit
 `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC).
+
+The isomorphisms `TauCeti.adelicUnitaryGroup.negEquiv` and
+`TauCeti.infiniteAdelicUnitaryGroup.negEquiv` are those of `New.G.neg` as used in
+`New.Exchange.isForm_neg_iff_and_integral_neg`, `src/New/Determinant/Exchange/RemovingPlanes.lean`
+of https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+descended from https://github.com/lsernau/grh-lean).
 -/
 
 public section
@@ -737,6 +746,29 @@ theorem infiniteAdelicUnitaryGroup_neg (s : ι → ℤˣ) :
   simp only [infiniteAdelicUnitaryGroup, Pi.neg_apply, Units.val_neg, Int.cast_neg,
     ← diagonal_neg, unitaryGroupOf_neg]
 
+/-- The isomorphism of topological groups `G_∞(s) ≃ₜ* G_∞(-s)`, `x ↦ x⁻`, keeping the matrices. -/
+def infiniteAdelicUnitaryGroup.negEquiv (s : ι → ℤˣ) :
+    infiniteAdelicUnitaryGroup E s ≃ₜ* infiniteAdelicUnitaryGroup E (-s) where
+  __ := MulEquiv.subgroupCongr (infiniteAdelicUnitaryGroup_neg s).symm
+  continuous_toFun := continuous_subtypeVal.subtype_mk _
+  continuous_invFun := continuous_subtypeVal.subtype_mk _
+
+variable {E}
+
+/-- `x⁻` has the matrix of `x`. -/
+@[simp]
+theorem infiniteAdelicUnitaryGroup.coe_negEquiv {s : ι → ℤˣ}
+    (x : infiniteAdelicUnitaryGroup E s) :
+    (infiniteAdelicUnitaryGroup.negEquiv E s x : GL ι (InfiniteAdeleRing E)) = x :=
+  (rfl)
+
+/-- The inverse of `x ↦ x⁻` keeps the matrices. -/
+@[simp]
+theorem infiniteAdelicUnitaryGroup.coe_negEquiv_symm {s : ι → ℤˣ}
+    (x : infiniteAdelicUnitaryGroup E (-s)) :
+    ((infiniteAdelicUnitaryGroup.negEquiv E s).symm x : GL ι (InfiniteAdeleRing E)) = x :=
+  (rfl)
+
 end InfiniteAdelicUnitaryGroup
 
 section AdelicUnitaryGroup
@@ -788,10 +820,12 @@ theorem adelicUnitaryGroup_neg (s : ι → ℤˣ) :
     adelicUnitaryGroup E (-s) = adelicUnitaryGroup E s := by
   rw [adelicUnitaryGroup, adelicUnitaryGroup, infiniteAdelicUnitaryGroup_neg]
 
-/-- The isomorphism `G(s) ≃* G(-s)`, `g ↦ g⁻`, keeping the matrices. -/
+/-- The isomorphism of topological groups `G(s) ≃ₜ* G(-s)`, `g ↦ g⁻`, keeping the matrices. -/
 def adelicUnitaryGroup.negEquiv (s : ι → ℤˣ) :
-    adelicUnitaryGroup E s ≃* adelicUnitaryGroup E (-s) :=
-  MulEquiv.subgroupCongr (adelicUnitaryGroup_neg s).symm
+    adelicUnitaryGroup E s ≃ₜ* adelicUnitaryGroup E (-s) where
+  __ := MulEquiv.subgroupCongr (adelicUnitaryGroup_neg s).symm
+  continuous_toFun := continuous_subtypeVal.subtype_mk _
+  continuous_invFun := continuous_subtypeVal.subtype_mk _
 
 variable {E}
 
@@ -799,13 +833,13 @@ variable {E}
 @[simp]
 theorem adelicUnitaryGroup.coe_negEquiv {s : ι → ℤˣ} (g : adelicUnitaryGroup E s) :
     (adelicUnitaryGroup.negEquiv E s g : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]) = g :=
-  MulEquiv.subgroupCongr_apply _ _
+  (rfl)
 
 /-- The inverse of `g ↦ g⁻` keeps the matrices. -/
 @[simp]
 theorem adelicUnitaryGroup.coe_negEquiv_symm {s : ι → ℤˣ} (g : adelicUnitaryGroup E (-s)) :
     ((adelicUnitaryGroup.negEquiv E s).symm g : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]) = g :=
-  MulEquiv.subgroupCongr_symm_apply _ _
+  (rfl)
 
 /-- The finite component of `g ∈ G(s)` is `g_f`. -/
 @[simp]
@@ -884,6 +918,69 @@ theorem adelicUnitaryGroup.continuous_finitePart (s : ι → ℤˣ) :
 theorem adelicUnitaryGroup.continuous_ofFinite (s : ι → ℤˣ) :
     Continuous (adelicUnitaryGroup.ofFinite E s) :=
   continuous_induced_rng.2 (continuous_const.prodMk continuous_subtypeVal)
+
+/-- The archimedean component of `g⁻` is `(g_∞)⁻`. -/
+@[simp]
+theorem adelicUnitaryGroup.infinitePart_negEquiv {s : ι → ℤˣ} (g : adelicUnitaryGroup E s) :
+    adelicUnitaryGroup.infinitePart E (-s) (adelicUnitaryGroup.negEquiv E s g) =
+      infiniteAdelicUnitaryGroup.negEquiv E s (adelicUnitaryGroup.infinitePart E s g) :=
+  Subtype.ext (by simp)
+
+/-- The finite component of `g⁻` is that of `g`. -/
+@[simp]
+theorem adelicUnitaryGroup.finitePart_negEquiv {s : ι → ℤˣ} (g : adelicUnitaryGroup E s) :
+    adelicUnitaryGroup.finitePart E (-s) (adelicUnitaryGroup.negEquiv E s g) =
+      adelicUnitaryGroup.finitePart E s g :=
+  Subtype.ext (by simp)
+
+/-- The archimedean component of the inverse image of `g` under `g ↦ g⁻` is the inverse image of
+`g_∞` under `x ↦ x⁻`. -/
+@[simp]
+theorem adelicUnitaryGroup.infinitePart_negEquiv_symm {s : ι → ℤˣ}
+    (g : adelicUnitaryGroup E (-s)) :
+    adelicUnitaryGroup.infinitePart E s ((adelicUnitaryGroup.negEquiv E s).symm g) =
+      (infiniteAdelicUnitaryGroup.negEquiv E s).symm (adelicUnitaryGroup.infinitePart E (-s) g) :=
+  Subtype.ext (by simp)
+
+/-- The finite component of the inverse image of `g` under `g ↦ g⁻` is that of `g`. -/
+@[simp]
+theorem adelicUnitaryGroup.finitePart_negEquiv_symm {s : ι → ℤˣ}
+    (g : adelicUnitaryGroup E (-s)) :
+    adelicUnitaryGroup.finitePart E s ((adelicUnitaryGroup.negEquiv E s).symm g) =
+      adelicUnitaryGroup.finitePart E (-s) g :=
+  Subtype.ext (by simp)
+
+/-- `(x, 1)⁻ = (x⁻, 1)` for `x ∈ G_∞(s)`. -/
+@[simp]
+theorem adelicUnitaryGroup.negEquiv_ofInfinite {s : ι → ℤˣ}
+    (x : infiniteAdelicUnitaryGroup E s) :
+    adelicUnitaryGroup.negEquiv E s (adelicUnitaryGroup.ofInfinite E s x) =
+      adelicUnitaryGroup.ofInfinite E (-s) (infiniteAdelicUnitaryGroup.negEquiv E s x) :=
+  Subtype.ext (by simp)
+
+/-- The inverse image of `(x, 1)` under `g ↦ g⁻` is that of `x` under `x ↦ x⁻`, for
+`x ∈ G_∞(-s)`. -/
+@[simp]
+theorem adelicUnitaryGroup.negEquiv_symm_ofInfinite {s : ι → ℤˣ}
+    (x : infiniteAdelicUnitaryGroup E (-s)) :
+    (adelicUnitaryGroup.negEquiv E s).symm (adelicUnitaryGroup.ofInfinite E (-s) x) =
+      adelicUnitaryGroup.ofInfinite E s ((infiniteAdelicUnitaryGroup.negEquiv E s).symm x) :=
+  Subtype.ext (by simp)
+
+/-- `(1, k)⁻ = (1, k)` for `k ∈ G_f`. -/
+@[simp]
+theorem adelicUnitaryGroup.negEquiv_ofFinite {s : ι → ℤˣ} (k : finiteAdelicUnitaryGroup E ι) :
+    adelicUnitaryGroup.negEquiv E s (adelicUnitaryGroup.ofFinite E s k) =
+      adelicUnitaryGroup.ofFinite E (-s) k :=
+  Subtype.ext (by simp)
+
+/-- `(1, k)` in `G(s)` is the inverse image of `(1, k)` in `G(-s)`, for `k ∈ G_f`. -/
+@[simp]
+theorem adelicUnitaryGroup.negEquiv_symm_ofFinite {s : ι → ℤˣ}
+    (k : finiteAdelicUnitaryGroup E ι) :
+    (adelicUnitaryGroup.negEquiv E s).symm (adelicUnitaryGroup.ofFinite E (-s) k) =
+      adelicUnitaryGroup.ofFinite E s k := by
+  rw [ContinuousMulEquiv.symm_apply_eq, adelicUnitaryGroup.negEquiv_ofFinite]
 
 /-- In `G(s) = G_∞(s) × G_f`, the archimedean and the finite factors commute:
 `(z, 1) (1, a) = (1, a) (z, 1)`. -/

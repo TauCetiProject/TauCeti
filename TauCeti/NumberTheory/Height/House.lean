@@ -426,8 +426,9 @@ nonzero integer. -/
 theorem _root_.NumberField.one_le_norm_mul_house_pow {K : Type*} [Field K] [NumberField K]
     {x : K} (hx : IsIntegral ℤ x) (h0 : x ≠ 0) (σ : K →+* ℂ) :
     1 ≤ ‖σ x‖ * NumberField.house x ^ (Module.finrank ℚ K - 1) := by
-  have h1 : (1 : ℝ) ≤ |(Algebra.norm ℚ x : ℝ)| :=
-    NumberField.RingOfIntegers.one_le_abs_norm (α := ⟨x, hx⟩) fun h ↦ h0 (congr_arg Subtype.val h)
+  have h1 : (1 : ℝ) ≤ |(Algebra.norm ℚ x : ℝ)| := by
+    exact_mod_cast NumberField.RingOfIntegers.one_le_abs_norm (α := ⟨x, hx⟩)
+      fun h ↦ h0 (congr_arg Subtype.val h)
   rw [← Real.norm_eq_abs, Rat.norm_cast_real] at h1
   exact h1.trans (NumberField.norm_norm_le_norm_mul_house_pow x σ)
 

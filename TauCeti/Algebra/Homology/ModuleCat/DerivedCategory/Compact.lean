@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.ModuleCat.DerivedCategory.Generator
-public import TauCeti.CategoryTheory.Preadditive.Compact
+public import TauCeti.CategoryTheory.Preadditive.Compact.Basic
 
 import Mathlib.Algebra.Category.ModuleCat.Biproducts
 import Mathlib.Algebra.Homology.DerivedCategory.FullyFaithful

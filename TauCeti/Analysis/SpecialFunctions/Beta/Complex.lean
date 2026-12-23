@@ -52,6 +52,10 @@ so the identity theorem extends it there.
   `t ^ (u y - 1) * (1 - t) ^ (v y - 1) * g y` when `Re (u y) = u₀ > 0`, `Re (v y) = v₀ > 0`,
   and `g` is integrable on `ℝ`.
 * `Complex.integral_cpow_neg_mul_inv_add`: the Stieltjes transform of `t ^ (-α)` on the slit plane.
+* `Complex.integral_cpow_neg_mul_div_one_add_mul`: the Mellin transform
+  `∫₀^∞ t ^ (-z) x / (1 + t x) dt = π / sin (π z) * x ^ z` for `0 < Re z < 1` and `x ≥ 0`.
+* `Complex.integrableOn_cpow_neg_mul_div_one_add_mul`: the integrability of its integrand
+  `t ↦ t ^ (-z) x / (1 + t x)` on `(0, ∞)`.
 * `Complex.integral_pow_mul_one_sub_pow`: Euler's beta integral at natural exponents,
   `∫₀¹ tᵖ (1 - t)^q dt = p! q! / (p + q + 1)!`.
 
@@ -278,7 +282,60 @@ theorem integral_cpow_neg_mul_inv_add (hα₀ : 0 < α) (hα₁ : α < 1) {z : �
     isOpen_slitPlane).eqOn_slitPlane_of_ofReal_pos_eq (hG.analyticOnNhd isOpen_slitPlane)
     (fun x hx ↦ hreal hx) hz
 
+/-- **The Mellin transform of `x / (1 + t x)` in `t`, at a complex exponent.** For
+`0 < Re z < 1` and `x ≥ 0`,
+`∫ t in Ioi 0, t ^ (-z) * (x / (1 + t x)) = π / sin (π z) * x ^ z`, with principal powers. This is
+`TauCeti.integral_rpow_neg_mul_div_one_add_mul` for complex exponents; for `x > 0` it is
+`Complex.integral_cpow_mul_add_cpow` at the shift `x⁻¹`, since `x / (1 + t x) = (x⁻¹ + t)⁻¹`. -/
+theorem integral_cpow_neg_mul_div_one_add_mul {z : ℂ} (hz : 0 < z.re) (hz1 : z.re < 1) {x : ℝ}
+    (hx : 0 ≤ x) :
+    ∫ t in Ioi (0 : ℝ), (t : ℂ) ^ (-z) * (x / (1 + t * x)) =
+      Real.pi / sin (Real.pi * z) * (x : ℂ) ^ z := by
+  rcases hx.eq_or_lt with rfl | hx
+  · simp [zero_cpow (ne_of_apply_ne re hz.ne')]
+  have harg : arg (x : ℂ) ≠ Real.pi := by simp [arg_ofReal_of_nonneg hx.le, Real.pi_ne_zero.symm]
+  -- `Complex.integral_cpow_mul_add_cpow` at `a = 1 - z`, `b = z` and the shift `x⁻¹`.
+  have h : ∫ t in Ioi (0 : ℝ), (t : ℂ) ^ (-z) * ((x⁻¹ + t : ℝ) : ℂ) ^ (-1 : ℂ) =
+      Real.pi / sin (Real.pi * z) * (x : ℂ) ^ z := by
+    simpa [mul_comm (Gamma (1 - z)), Gamma_mul_Gamma_one_sub, inv_cpow _ _ harg, cpow_neg] using
+      integral_cpow_mul_add_cpow (a := 1 - z) (b := z) (x := x⁻¹) (by simpa using hz1) hz
+        (inv_pos.2 hx)
+  rw [← h]
+  refine setIntegral_congr_fun measurableSet_Ioi fun t _ ↦ ?_
+  have hx' : (x : ℂ) ≠ 0 := ofReal_ne_zero.2 hx.ne'
+  rw [cpow_neg_one]
+  push_cast
+  field_simp
+
 end Stieltjes
+
+/-! ### Integrability of the Mellin integrand of `x / (1 + t x)` at a complex exponent -/
+
+section FractionalLinear
+
+variable {s : ℂ}
+
+/-- For `x > 0` and `t ≥ 0`, the shifted beta kernel with parameters `1 - s` and `s` at the shift
+`x⁻¹` is `t ^ (-s) x / (1 + t x)`. -/
+private theorem cpow_sub_one_mul_inv_add_cpow_eq {x t : ℝ} (hx : 0 < x) (ht : 0 ≤ t) :
+    (t : ℂ) ^ (1 - s - 1) * ((x⁻¹ + t : ℝ) : ℂ) ^ (-(1 - s + s)) =
+      (t : ℂ) ^ (-s) * (x / (1 + t * x)) := by
+  have : (1 + t * x : ℂ) ≠ 0 := by exact_mod_cast (by positivity : (0 : ℝ) < 1 + t * x).ne'
+  rw [sub_sub_cancel_left, sub_add_cancel, cpow_neg_one]
+  push_cast
+  field_simp
+
+/-- For `0 < re s < 1` and `x ≥ 0`, `t ↦ t ^ (-s) x / (1 + t x)` is integrable on the positive
+half-line. -/
+theorem integrableOn_cpow_neg_mul_div_one_add_mul (hs : 0 < s.re) (hs1 : s.re < 1) {x : ℝ}
+    (hx : 0 ≤ x) : IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ (-s) * (x / (1 + t * x))) (Ioi 0) := by
+  rcases hx.eq_or_lt with rfl | hx
+  · simp
+  exact (integrableOn_cpow_mul_add_cpow (a := 1 - s) (b := s) (by simpa using hs1) hs
+    (inv_pos.2 hx)).congr_fun (fun t (ht : 0 < t) ↦ cpow_sub_one_mul_inv_add_cpow_eq hx ht.le)
+    measurableSet_Ioi
+
+end FractionalLinear
 
 /-- Euler's beta integral at natural exponents:
 `∫₀¹ tᵖ (1 - t)^q dt = p! q! / (p + q + 1)!`. -/

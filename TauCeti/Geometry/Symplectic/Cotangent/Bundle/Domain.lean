@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Codisc
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.EulerField
 public import TauCeti.Geometry.Symplectic.Liouville.LinearAtInfinity
+public import TauCeti.Geometry.Symplectic.Liouville.Skeleton
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Topology.FiberBundle.Separation
 
@@ -38,7 +39,9 @@ covector into `D*M`. So `T*M` is the completion of `D*M`
 (`TauCeti.CotangentBundle.isLiouvilleCompletion_codiscBundle`): every covector outside `D*M` is
 `e^t p` for exactly one unit covector `p` and one time `t > 0`, and the radial coordinate `e^t` of
 the cylindrical end is the norm of the covector
-(`TauCeti.CotangentBundle.liouvilleRadialCoordinate_codiscBundle`).
+(`TauCeti.CotangentBundle.liouvilleRadialCoordinate_codiscBundle`). The skeleton of the radial
+field, the set of covectors whose forward trajectory stays in a compact set, is the zero section
+(`TauCeti.CotangentBundle.liouvilleSkeleton_vectorBundleEulerField`), whatever `M`.
 
 Nearby choices of primitive, base or subset do not give Liouville domains:
 
@@ -46,6 +49,9 @@ Nearby choices of primitive, base or subset do not give Liouville domains:
   the primitive `λ` (`TauCeti.CotangentBundle.not_isLiouvilleDomain_liouvilleForm`);
 * since `D*M` is compact exactly when `M` is, the codisc bundle of a noncompact manifold, such as
   `ℝ`, is not a Liouville domain (`TauCeti.CotangentBundle.not_isLiouvilleDomain_codiscBundle`);
+* since the skeleton of a completion is compact and the zero section projects onto `M`, the
+  cotangent bundle of a noncompact manifold, such as `T*ℝ`, is the completion of no Liouville
+  domain for `-λ` (`TauCeti.CotangentBundle.not_isLiouvilleCompletion`);
 * the backward flow `p ↦ e^(-t) p` of `p ∂_p` preserves every Liouville domain `W` for `-λ`, so
   `W` is star-shaped in the fibres and contains the zero covector below each of its points
   (`TauCeti.CotangentBundle.mk_smul_mem_of_isLiouvilleDomain`). Hence no nonempty set of nonzero
@@ -66,6 +72,10 @@ Nearby choices of primitive, base or subset do not give Liouville domains:
 * `TauCeti.CotangentBundle.isLiouvilleCompletion_codiscBundle`: `T*M` is its completion.
 * `TauCeti.CotangentBundle.liouvilleRadialCoordinate_codiscBundle`: the radial coordinate of the
   completion is the norm of covectors outside `D*M`.
+* `TauCeti.CotangentBundle.liouvilleSkeleton_vectorBundleEulerField`: the skeleton of `T*M` is
+  its zero section.
+* `TauCeti.CotangentBundle.not_isLiouvilleCompletion`: the cotangent bundle of a noncompact
+  manifold is not a completion for the primitive `-λ`.
 * `TauCeti.CotangentBundle.not_isLiouvilleDomain_liouvilleForm`: `λ` is the primitive of no
   Liouville domain for `ω`.
 * `TauCeti.CotangentBundle.not_isLiouvilleDomain_codiscBundle`: the codisc bundle of a noncompact
@@ -217,6 +227,39 @@ theorem liouvilleRadialCoordinate_codiscBundle [CompactSpace M] [T2Space M]
     symplecticForm_interior_vectorBundleEulerField_eq_coe_neg hs (Real.log_nonneg hz.le)
   rw [flowOf_vectorBundleEulerField, Real.exp_log hzpos, mk_norm_smul_normalize] at hr
   rw [hr, max_eq_right hz.le]
+
+/-- **The skeleton of a cotangent bundle is its zero section.** The flow `p ↦ e^t p` of the radial
+field `p ∂_p` fixes the zero covectors, and multiplies the norm of every other covector by `e^t`,
+so that its forward trajectory leaves every compact set. No compactness of `M` is needed. -/
+theorem liouvilleSkeleton_vectorBundleEulerField [T2Space M] :
+    (liouvilleSkeleton (vectorBundleEulerField I) : Set (CotangentBundle I M)) =
+      {z | z.snd = 0} := by
+  ext ⟨x, p⟩
+  simp only [mem_liouvilleSkeleton, Set.mem_ofPred_eq]
+  refine ⟨fun hz ↦ ?_, fun hp ↦ ⟨{⟨x, p⟩}, isCompact_singleton, fun t _ ↦ ?_⟩⟩
+  · by_contra hp
+    -- The norm `e^t ‖p‖` of the covector `e^t p` tends to infinity.
+    refine notMem_liouvilleSkeleton_of_tendsto_atTop continuous_norm_snd ?_
+      (mem_liouvilleSkeleton.2 hz)
+    simp only [norm_snd_flowOf_vectorBundleEulerField]
+    exact Real.tendsto_exp_atTop.atTop_mul_const ((norm_pos_iff (a := p)).2 hp)
+  · rw [flowOf_vectorBundleEulerField]
+    simp [hp]
+
+/-- **The cotangent bundle of a noncompact manifold is not a Liouville manifold for the primitive
+`-λ`**: no set `W ⊆ T*M` has completion `T*M` for the canonical form `ω` and the primitive `-λ`. The
+skeleton of a completion is compact, while the skeleton of `T*M` is its zero section, which
+projects onto `M`. For example `T*ℝ` is the completion of no Liouville domain for `-λ`. -/
+theorem not_isLiouvilleCompletion [T2Space M] [NoncompactSpace M] (W : Set (CotangentBundle I M)) :
+    ¬IsLiouvilleCompletion (symplecticForm I M) (-liouvilleForm I M) W := by
+  intro h
+  have hK := h.isCompact_liouvilleSkeleton symplecticForm_interior_vectorBundleEulerField_eq_coe_neg
+  rw [liouvilleSkeleton_vectorBundleEulerField] at hK
+  have himage : TotalSpace.proj '' {z : CotangentBundle I M | z.snd = 0} = Set.univ :=
+    Set.eq_univ_of_forall fun x ↦ ⟨⟨x, 0⟩, rfl, rfl⟩
+  have := hK.image (FiberBundle.continuous_proj (E →L[ℝ] ℝ) fun x : M ↦ TangentSpace I x →L[ℝ] ℝ)
+  rw [himage] at this
+  exact noncompact_univ M this
 
 end Codisc
 

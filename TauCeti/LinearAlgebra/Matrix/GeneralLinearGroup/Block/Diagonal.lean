@@ -33,7 +33,11 @@ invertible matrices so they act independently on the two summands.
 * `TauCeti.fromBlocksGL_injective` and `TauCeti.mem_range_fromBlocksGL_iff` identify the product
   with the block diagonal subgroup.
 * `TauCeti.det_fromBlocksGL` computes the determinant as the product of the block determinants.
+* `TauCeti.fromBlocksGL_scalar`: a scalar matrix is the block diagonal matrix of two scalar
+  matrices.
 * `TauCeti.exists_fromBlocksGL_one_eq` recovers the second unit when the first block is one.
+* `Matrix.GeneralLinearGroup.det_fromBlocksGL` computes the determinant, as a unit, as the product
+  of the block determinants.
 * `Matrix.GeneralLinearGroup.toLin_fromBlocksGL` gives the induced action on pairs of vectors.
 -/
 
@@ -167,6 +171,12 @@ theorem det_fromBlocksGL {R a b : Type*} [CommRing R]
     (fromBlocksGL (h, k) : Matrix (b ⊕ a) (b ⊕ a) R).det = h.val.det * k.val.det := by
   rw [coe_fromBlocksGL, det_fromBlocks_zero₂₁]
 
+/-- The block diagonal matrix of two scalar matrices `z` is the scalar matrix `z`. -/
+@[simp]
+theorem fromBlocksGL_scalar (z : Aˣ) :
+    fromBlocksGL (GeneralLinearGroup.scalar m z, GeneralLinearGroup.scalar k z) =
+      GeneralLinearGroup.scalar (m ⊕ k) z :=
+  Units.ext (by simp [fromBlocks_diagonal])
 
 /-- An invertible matrix of the block form `fromBlocks 1 0 0 D` is the block diagonal matrix of
 the identity and an invertible matrix with underlying matrix `D`. -/
@@ -186,6 +196,14 @@ namespace Matrix.GeneralLinearGroup
 
 variable {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
 variable {m : Type*} [Fintype m] [DecidableEq m]
+
+/-- The determinant, as a unit, of a block-diagonal invertible matrix is the product of the
+determinants of the blocks. -/
+@[simp]
+theorem det_fromBlocksGL (u : GL n R × GL m R) :
+    GeneralLinearGroup.det (TauCeti.fromBlocksGL u) =
+      GeneralLinearGroup.det u.1 * GeneralLinearGroup.det u.2 :=
+  Units.ext (by simp [val_det_apply])
 
 /-- Under `Matrix.GeneralLinearGroup.toLin`, a block-diagonal invertible matrix is the product
 automorphism of the blocks, transported along `(n → R) × (m → R) ≃ (n ⊕ m → R)`. -/

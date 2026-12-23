@@ -177,6 +177,19 @@ theorem integralForm_nullClass_self :
 theorem integralNorm_nullClass : L.integralNorm C.nullClass = 0 := by
   rw [integralNorm_apply, C.integralForm_nullClass_self]
 
+/-- Pairing with one component computes the cyclic second difference. -/
+theorem form_comp_sum_smul_comp (x : ZMod n → ℚ) (i : ZMod n) :
+    L.form (C.comp i) (∑ j : ZMod n, x j • (C.comp j : V)) =
+      -2 * x i + x (i + 1) + x (i - 1) := by
+  rw [map_sum]
+  have hcomp : ∀ j : ZMod n, L.form (C.comp i) (x j • (C.comp j : V)) =
+      (if i = j then -2 * x j else 0) + (if j = i + 1 then x j else 0) +
+        (if j = i - 1 then x j else 0) := fun j ↦ by
+    rw [map_smul, smul_eq_mul, ← L.integralForm_cast, C.integralForm_comp]
+    push_cast; split_ifs <;> ring
+  simp only [hcomp, Finset.sum_add_distrib, Finset.sum_ite_eq, Finset.sum_ite_eq',
+    Finset.mem_univ, ↓reduceIte]
+
 /-- The self-pairing of a rational linear combination of the cycle components is
 `-∑ k, (x k - x (k - 1)) ^ 2`. -/
 theorem form_sum_smul_comp_self (x : ZMod n → ℚ) :
@@ -186,16 +199,6 @@ theorem form_sum_smul_comp_self (x : ZMod n → ℚ) :
     fun f ↦ Fintype.sum_equiv (Equiv.subRight 1) _ _ fun _ ↦ rfl
   have h1 : (∑ i : ZMod n, x i * x (i + 1)) = ∑ k : ZMod n, x (k - 1) * x k := by
     simpa [sub_add_cancel] using (hshift fun k ↦ x k * x (k + 1)).symm
-  have hrow : ∀ i : ZMod n, L.form (C.comp i) (∑ j : ZMod n, x j • (C.comp j : V)) =
-      -2 * x i + x (i + 1) + x (i - 1) := fun i ↦ by
-    rw [map_sum]
-    have hcomp : ∀ j : ZMod n, L.form (C.comp i) (x j • (C.comp j : V)) =
-        (if i = j then -2 * x j else 0) + (if j = i + 1 then x j else 0) +
-          (if j = i - 1 then x j else 0) := fun j ↦ by
-      rw [map_smul, smul_eq_mul, ← L.integralForm_cast, C.integralForm_comp]
-      push_cast; split_ifs <;> ring
-    simp only [hcomp, Finset.sum_add_distrib, Finset.sum_ite_eq, Finset.sum_ite_eq',
-      Finset.mem_univ, ↓reduceIte]
   have hlin : L.form (∑ i, x i • (C.comp i : V)) (∑ i, x i • (C.comp i : V)) =
       -2 * ∑ i : ZMod n, x i * x i + ∑ i : ZMod n, x i * x (i + 1) +
         ∑ i : ZMod n, x i * x (i - 1) := by
@@ -203,7 +206,8 @@ theorem form_sum_smul_comp_self (x : ZMod n → ℚ) :
       rw [map_sum]
       exact Finset.sum_congr rfl fun i _ ↦ map_smul L.form _ _
     rw [hL, LinearMap.sum_apply]
-    simp_rw [LinearMap.smul_apply, smul_eq_mul, hrow, mul_add, Finset.sum_add_distrib]
+    simp_rw [LinearMap.smul_apply, smul_eq_mul, C.form_comp_sum_smul_comp,
+      mul_add, Finset.sum_add_distrib]
     congr 2
     rw [Finset.mul_sum]
     exact Finset.sum_congr rfl fun i _ ↦ by ring
@@ -570,7 +574,9 @@ theorem discriminant_cycleQuotientLattice : C.cycleQuotientLattice.discriminant 
   have hn : 1 ≤ n := NeZero.one_le
   omega
 
-private theorem span_nullClass_submoduleOf_le_ker {W : Type*} [AddCommGroup W] [Module ℤ W]
+/-- A linear map on a submodule containing the null class `δ` that vanishes at `δ` also vanishes
+on its integral span inside that submodule. -/
+theorem span_nullClass_submoduleOf_le_ker {W : Type*} [AddCommGroup W] [Module ℤ W]
     {S : Submodule ℤ L} (hδ : C.nullClass ∈ S) (f : S →ₗ[ℤ] W)
     (hf : f ⟨C.nullClass, hδ⟩ = 0) : (ℤ ∙ C.nullClass).submoduleOf S ≤ LinearMap.ker f := by
   rw [LinearMap.submoduleOf_span_singleton_of_mem _ hδ, Submodule.span_singleton_le_iff_mem,
@@ -725,7 +731,39 @@ theorem saturationIndex_dvd : C.saturationIndex ∣ n :=
 theorem saturationIndex_pos : 0 < C.saturationIndex :=
   Nat.pos_of_dvd_of_pos C.saturationIndex_dvd (NeZero.pos n)
 
+/-- A cycle shorter than nine has saturation index at most two. -/
+theorem saturationIndex_le_two_of_lt_nine (hn : n < 9) : C.saturationIndex ≤ 2 := by
+  have := Nat.le_of_dvd (NeZero.pos n) C.saturationIndex_sq_dvd
+  nlinarith
+
+/-- Saturating the cycle span preserves the rank of the quotient by its radical. -/
+@[simp] theorem finrank_saturatedCycleQuotientLattice :
+    Module.finrank ℤ C.saturatedCycleQuotientLattice = n - 1 := by
+  rw [C.saturatedCycleQuotientLattice.finrank_carrier,
+    ← C.cycleToSaturatedIsometry.toLinearEquiv.finrank_eq,
+    ← C.cycleQuotientLattice.finrank_carrier, C.finrank_cycleQuotientLattice]
+
 end CycleQuotient
+
+variable (C : SquareZeroCycle L n)
+
+/-- The cycle sublattice `M = span ℤ (range D)` has rank `n`. -/
+@[simp]
+theorem finrank_spanSubmodule : Module.finrank ℤ C.spanSubmodule = n :=
+  (Module.finrank_eq_card_basis C.spanBasis).trans (ZMod.card n)
+
+/-- The saturation `M^sat` of the cycle sublattice has rank `n`. -/
+@[simp]
+theorem finrank_saturationSubmodule : Module.finrank ℤ C.saturationSubmodule = n := by
+  have : C.spanSubmodule.toAddSubgroup.IsFiniteRelIndex C.saturationSubmodule.toAddSubgroup :=
+    ⟨by rw [← C.saturationIndex_eq_relIndex]; exact C.saturationIndex_pos.ne'⟩
+  have : Module.Finite ℤ C.saturationSubmodule.toAddSubgroup :=
+    inferInstanceAs (Module.Finite ℤ C.saturationSubmodule)
+  have : IsTorsionFree ℤ C.saturationSubmodule.toAddSubgroup :=
+    inferInstanceAs (IsTorsionFree ℤ C.saturationSubmodule)
+  exact (AddSubgroup.finrank_eq_of_isFiniteRelIndex
+    (A := C.spanSubmodule.toAddSubgroup) (B := C.saturationSubmodule.toAddSubgroup)
+    C.spanSubmodule_le_saturationSubmodule).symm.trans C.finrank_spanSubmodule
 
 end SquareZeroCycle
 

@@ -146,7 +146,7 @@ theorem eulerFactor_eq_unitaryIdealWeight
       sub_zero, inv_one]
   · have hv' : η.conductorExponent v = 0 := not_not.mp ((η.dvd_finiteConductor_iff v).not.mp hv)
     have hN : (v.asIdeal.absNorm : ℂ) ≠ 0 :=
-      Nat.cast_ne_zero.mpr (NumberField.HeightOneSpectrum.one_lt_absNorm v).ne_bot
+      Nat.cast_ne_zero.mpr (Ideal.one_lt_absNorm v.ne_bot v.isPrime.ne_top).ne_bot
     rw [eulerFactor_of_conductorExponent_eq_zero hv', unitaryIdealWeight_apply_prime η v hv _ hϖ,
       coe_finiteComponent_eq_unitaryPart_mul_cpow η v hϖ, mul_assoc, ← cpow_add _ _ hN,
       div_eq_mul_inv, ← cpow_neg]
@@ -167,7 +167,7 @@ theorem eulerFactor_ne_zero (hϖ : Valued.v (ϖ v : v.adicCompletion K) = WithZe
       ((UnitaryIdealWeight.norm_le_one _ _).trans_eq (Real.rpow_zero _).symm)
       (add_zero _).le).trans_lt
       (Real.rpow_lt_one_of_one_lt_of_neg
-        (by exact_mod_cast NumberField.HeightOneSpectrum.one_lt_absNorm v) hneg)
+        (by exact_mod_cast Ideal.one_lt_absNorm v.ne_bot v.isPrime.ne_top) hneg)
   rw [← h, norm_one] at hlt
   exact lt_irrefl _ hlt
 

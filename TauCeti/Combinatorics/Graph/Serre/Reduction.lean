@@ -237,6 +237,17 @@ theorem reduce_cons_of_reduce_eq_cons_reverse {a b c : Γ.V} (p : Γ.Path a b)
   rw [reduce_cons, h]
   simpa only [Quiver.reverse_reverse] using reduceSnoc_cons_reverse Γ q (Quiver.reverse e)
 
+/-- Appending a dart to a path whose reduction is empty reduces to that single dart. -/
+theorem reduce_cons_of_reduce_eq_nil {a b : Γ.V} (p : Γ.Path a a) (e : Quiver.Hom a b)
+    (h : reduce Γ p = .nil) : reduce Γ (p.cons e) = e.toPath := by
+  rw [reduce_cons, h, reduceSnoc_nil]
+
+/-- Appending a dart that does not reverse the last dart of the reduced prefix keeps it. -/
+theorem reduce_cons_of_reduce_eq_cons_of_ne {a b c d : Γ.V} (p : Γ.Path a c) (q : Γ.Path a b)
+    (f : Quiver.Hom b c) (e : Quiver.Hom c d) (h : reduce Γ p = q.cons f)
+    (hne : e.val ≠ Γ.rev f.val) : reduce Γ (p.cons e) = (q.cons f).cons e := by
+  rw [reduce_cons, h, reduceSnoc_cons_of_ne Γ q f e hne]
+
 /-- Free reduction never lengthens a path. -/
 theorem length_reduce_le {a b : Γ.V} (p : Γ.Path a b) :
     (reduce Γ p).length ≤ p.length := by

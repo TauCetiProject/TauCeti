@@ -293,8 +293,8 @@ theorem jointlyExchangeable_of_smulInvariantMeasure {ρ : Measure (ℕ × ℕ �
   intro σ
   apply map_pairReindex_eq_self_of_forall_finset
   intro F
-  obtain ⟨π, hπfin, hπ⟩ := Equiv.Perm.exists_finite_compl_fixedBy_apply_eq_on_finset σ
-    (F.image Prod.fst ∪ F.image Prod.snd)
+  obtain ⟨π, hπfin, hπ⟩ := Equiv.Perm.exists_finite_compl_fixedBy_apply_eq_on_finset
+    (F.image Prod.fst ∪ F.image Prod.snd) σ.injective.injOn
   refine ⟨π, π, ?_, ?_⟩
   · exact map_pairReindex_eq_self_of_finite hπfin
   · intro p hp
@@ -320,9 +320,11 @@ theorem separatelyExchangeable_of_map_pairReindex_finitary
   intro F
   -- finitely supported relabellings agreeing with `σ` and `τ` on the indices that `F` reads
   obtain ⟨σ', hσ'fin, hσ'⟩ :=
-    Equiv.Perm.exists_finite_compl_fixedBy_apply_eq_on_finset σ (F.image Prod.fst)
+    Equiv.Perm.exists_finite_compl_fixedBy_apply_eq_on_finset (F.image Prod.fst)
+      σ.injective.injOn
   obtain ⟨τ', hτ'fin, hτ'⟩ :=
-    Equiv.Perm.exists_finite_compl_fixedBy_apply_eq_on_finset τ (F.image Prod.snd)
+    Equiv.Perm.exists_finite_compl_fixedBy_apply_eq_on_finset (F.image Prod.snd)
+      τ.injective.injOn
   exact ⟨σ', τ', h σ' τ' hσ'fin hτ'fin, fun p hp =>
     ⟨hσ' _ (Finset.mem_image_of_mem _ hp), hτ' _ (Finset.mem_image_of_mem _ hp)⟩⟩
 

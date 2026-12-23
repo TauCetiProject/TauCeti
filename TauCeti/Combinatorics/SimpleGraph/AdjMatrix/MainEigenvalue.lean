@@ -211,6 +211,16 @@ theorem adjEigenspaceProjection_eq_zero_of_notMem_adjSpectrum {θ : ℝ} (hθ : 
   exact (Submodule.eq_bot_iff _).mp (not_not.mp (mt G.adjEigenspace_ne_bot_iff.mp hθ)) _
     ((G.adjEigenspace θ).starProjection_apply_mem v)
 
+/-- The columns of `adjEigenspaceProjection θ` are `θ`-eigenvectors: `A P_θ = θ P_θ`. -/
+theorem adjMatrix_mul_adjEigenspaceProjection (θ : ℝ) :
+    G.adjMatrix ℝ * G.adjEigenspaceProjection θ = θ • G.adjEigenspaceProjection θ := by
+  refine toEuclideanLin.injective (LinearMap.ext fun v ↦ ?_)
+  rw [toLpLin_mul_same, LinearMap.comp_apply, map_smul, LinearMap.smul_apply,
+    toEuclideanLin_adjEigenspaceProjection, ContinuousLinearMap.coe_coe]
+  have hv := (G.adjEigenspace θ).starProjection_apply_mem v
+  rw [adjEigenspace_def] at hv ⊢
+  exact Module.End.mem_eigenspace_iff.mp hv
+
 /-- The matrices `adjEigenspaceProjection θ`, over the distinct eigenvalues `θ`, sum to the
 identity matrix. -/
 theorem sum_adjEigenspaceProjection :

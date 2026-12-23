@@ -1,0 +1,192 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Chart
+public import TauCeti.Geometry.Symplectic.Floer.Pregluing.EndChart.APriori
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds
+
+/-!
+# Uniform neck and end bounds near a broken sphere with moving input ends
+
+The associativity of the pair-of-pants product counts the members of a family of spheres with
+moving input ends: the domain `U = TauCeti.Floer.movingEndsDomain c`, the plane minus the centers
+`c i` of the input ends, of scales `a i`, with an output end at `∞`, in the real coordinates
+`ℝ × ℝ ≃ ℂ`. The end `e` is read in its chart `ψ_e = TauCeti.Floer.movingEndChart c a e`: the
+positive end chart `φ'_∞` for the output end `e = none`, and `ψ_i = A_i ∘ φ'_0`,
+`A_i(w) = c i + a i w`, for the input end `e = some i`. The one-dimensional moduli spaces of the
+family break off Floer cylinders at these ends. To place a sequence of maps `w_k` converging to a
+configuration broken at the end `e₀` near the maps pre-glued there, and so to apply the
+surjectivity of gluing along the associativity family
+(`TauCeti.SymplecticForm.`
+`exists_pos_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_preglueEnd_of_associativity`
+and its counterpart at the input ends, through the convergence of the orthonormal jets
+`TauCeti.Floer.eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_preglueEnd_of_movingEnds`),
+one needs uniform exponential bounds on the neck of `w_k` along `e₀` and on the other ends. This
+file proves these bounds, for maps whose readings `w_k ∘ ψ_e` solve the Floer equation
+`∂_s w + J_t(w) (∂_t w - X_{H_t}(w)) = 0` of the end data `(J_e, H_e)` beyond a height `R₁`, with
+values there in a compact set `K` on which the structures are tame, in a symplectic inner product
+space `(V, ω)`. The input discs `|w - c i| < |a i| / 2` are assumed pairwise disjoint and contained
+in the disc `|w| ≤ 2 exp (2π)`, as for the members of the associativity family
+(`TauCeti.Floer.associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le`); then
+every end chart maps the half-plane `s > 1` into `U`
+(`TauCeti.Floer.movingEndChart_mem_of_one_lt`), and the readings are Floer half-cylinders of period
+one in `t` (`TauCeti.Floer.movingEndChart_add_one`) beyond the height `max R₁ 1`.
+
+* **From thin necks and ends.** If for every `δ > 0` and every large `T`, for all large `k`, the
+  reading along `e₀` is `δ`-close to an orbit `x` and of energy at most `δ` on the neck
+  `[T, 2 R_k - T] × [0, 1]`, `δ`-close to an orbit `x₊` and of energy at most `δ` on every window
+  `[2 R_k + T, b] × [0, 1]` beyond it, and the reading along every end `e` of a set `E` is
+  `δ`-close to an orbit `y_e` and of energy at most `δ` on every window `[T, b] × [0, 1]`, then
+  one choice of `C`, `κ > 0` and `ρ ≥ 0` bounds, for all large `k`, the distance to the stationary
+  cylinders by `C e^{-κ (R_k - |s - R_k|)}` on the neck `|s - R_k| ≤ R_k - ρ`,
+  `C e^{-κ (s - 2 R_k)}` for `s ≥ 2 R_k + ρ` along `e₀`, and `C e^{-κ s}` for `s ≥ ρ` along the
+  ends of `E` (in the namespace `TauCeti.SymplecticForm`,
+  `exists_pos_eventually_norm_comp_movingEndChart_sub_add_norm_fderiv_sub_smulRight_le_of_thin`).
+  This is the reading in the charts `ψ_e` of the bounds from thin necks and ends in any end
+  charts, `exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_thin` of
+  `TauCeti.Geometry.Symplectic.Floer.Pregluing.EndChart.APriori`.
+* **From convergence to the broken configuration.** If `w_k → u` in `C¹`, locally uniformly on
+  `U`, the translates `w_k(ψ_{e₀}(s + 2R_k, t))` converge to a Floer cylinder `v` from `x` to `x₊`
+  in `C¹`, locally uniformly, and no energy is lost at the ends, all one-periodic orbits of the end
+  Hamiltonians in `K` being nondegenerate, then the necks and ends are thin, so the bounds hold
+  with `E` the set of the other ends
+  (`exists_pos_eventually_norm_comp_movingEndChart_sub_add_norm_fderiv_sub_smulRight_le_of_tendsto`,
+  in the same namespace, of
+  `TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Pregluing.ThinNeck`). This is the
+  reading in the charts `ψ_e` of
+  `exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_tendsto` of
+  `TauCeti.Geometry.Symplectic.Floer.Pregluing.EndChart.ThinNeck`, where thinness is proved end by
+  end in the end charts.
+
+These are the counterparts on spheres with moving input ends of the bounds for the pair of pants,
+`exists_pos_eventually_norm_comp_positiveEndChart_sub_add_norm_fderiv_sub_smulRight_le_of_tendsto`.
+
+## References
+
+* D. Salamon, *Lectures on Floer homology*, in *Symplectic geometry and topology*, IAS/Park City
+  Math. Ser. 7 (1999), Lectures 1 and 3, on the behaviour of necks under breaking and on the
+  surjectivity of the gluing map.
+* M. Schwarz, *Cohomology operations from S¹-cobordisms in Floer homology*, PhD thesis,
+  ETH Zürich (1995), on the associativity of the pair-of-pants product through spheres with moving
+  input ends, and on gluing Floer cylinders to their ends.
+-/
+
+public section
+
+open Filter Set Function Topology Real
+open scoped NNReal Manifold
+
+namespace TauCeti.SymplecticForm
+
+open Floer
+
+variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+  {ω : SymplecticForm V} {W : Set (ℝ × V)} {K : Set V} {ι : Type*} [Finite ι] {c a : ι → ℂ}
+
+/-- **Uniform bounds on the neck and the ends near a broken sphere with moving input ends.** Let the
+input ends of a sphere with moving input ends have nonzero scales `a i`, pairwise disjoint discs
+`|w - c i| < |a i| / 2` and `|c i| + |a i| / 2 ≤ 2 exp (2π)`. Let `e₀` be an end and `E` a set of
+ends, and for `e = e₀` and every `e ∈ E` let `H_e` be a `C³` Hamiltonian of period one in time and
+`J_e` a family of almost complex structures of period one, `C²` on an open set `W ⊇ ℝ × K` and
+tamed by `ω` on a compact set `K`. Let `x`, `x₊` be orbits of `H_{e₀}` and, for every `e ∈ E`,
+`y_e` an orbit of `H_e`, all with `y(1) = y(0)` and linearized return maps without fixed vectors.
+Let `w_k` be `C³` maps on the domain `U = TauCeti.Floer.movingEndsDomain c`, the plane minus the
+centers, whose readings `w_k ∘ ψ_e` in the charts of `e₀` and of the ends of `E` take values in
+`K` and solve the Floer equations of `(J_e, H_e)` beyond the height `R₁`, and let `R_k ≥ 0` be
+gluing parameters such that for every `δ > 0` and every large `T`, for all large `k`:
+
+* on the neck `[T, 2 R_k - T] × [0, 1]` of `e₀`, the reading is `δ`-close to `x` and has energy at
+  most `δ`;
+* on every window `[2 R_k + T, b] × [0, 1]` of `e₀` beyond the neck, the reading is `δ`-close to
+  `x₊` and has energy at most `δ`;
+* on every window `[T, b] × [0, 1]` of every end `e ∈ E`, the reading is `δ`-close to `y_e` and has
+  energy at most `δ`.
+
+Then one choice of `C`, `κ > 0` and `ρ ≥ 0` gives, for all large `k` and `t ∈ [0, 1]`, the bounds
+`C e^{-κ (R_k - |s - R_k|)}` on the distance
+`‖w_k(ψ_{e₀}(s, t)) - x(t)‖ + ‖d(w_k ∘ ψ_{e₀})(s, t) - dt ⊗ X_{H_t}(x(t))‖` to the stationary
+cylinder over `x` on the neck `|s - R_k| ≤ R_k - ρ`, `C e^{-κ (s - 2 R_k)}` on that to the
+stationary cylinder over `x₊` for `s ≥ 2 R_k + ρ`, and `C e^{-κ s}` on that to the stationary
+cylinder over `y_e` along every end `e ∈ E` for `s ≥ ρ`. Nothing is assumed on the ends outside
+`insert e₀ E`. -/
+theorem exists_pos_eventually_norm_comp_movingEndChart_sub_add_norm_fderiv_sub_smulRight_le_of_thin
+    (ha : ∀ i, a i ≠ 0) (hsep : Pairwise fun i j ↦ ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖)
+    (hout : ∀ i, ‖c i‖ + ‖a i‖ / 2 ≤ 2 * exp (2 * π)) {ι' : Type*} {l : Filter ι'}
+    {H : Option ι → ℝ → V → ℝ} {J : Option ι → ℝ → V → AlmostComplexStructure V} {e₀ : Option ι}
+    {E : Set (Option ι)} (hH : ∀ e ∈ insert e₀ E, ContDiff ℝ 3 (uncurry (H e)))
+    (hHper : ∀ e ∈ insert e₀ E, Periodic (H e) 1) (hW : IsOpen W)
+    (hJ : ∀ e ∈ insert e₀ E, ContDiffOn ℝ 2
+      (fun p : ℝ × V ↦ (J e p.1 p.2).toLinearMap.toContinuousLinearMap) W)
+    (hJper : ∀ e ∈ insert e₀ E, Periodic (J e) 1) (hK : IsCompact K) (hKW : univ ×ˢ K ⊆ W)
+    (hJt : ∀ e ∈ insert e₀ E, ∀ t, ∀ y ∈ K, ω.Tames (J e t y)) {x xp : ℝ → V}
+    (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H e₀ t) (x t)) t) (hx1 : x 1 = x 0)
+    (hnd : ∀ v,
+      dysonSeriesLeft (fun t ↦ fderiv ℝ (ω.hamiltonianVectorField (H e₀ t)) (x t)) 1 v = v →
+        v = 0)
+    (hxp : ∀ t, HasDerivAt xp (ω.hamiltonianVectorField (H e₀ t) (xp t)) t) (hxp1 : xp 1 = xp 0)
+    (hndp : ∀ v,
+      dysonSeriesLeft (fun t ↦ fderiv ℝ (ω.hamiltonianVectorField (H e₀ t)) (xp t)) 1 v = v →
+        v = 0)
+    {y : Option ι → ℝ → V}
+    (hy : ∀ e ∈ E, ∀ t, HasDerivAt (y e) (ω.hamiltonianVectorField (H e t) (y e t)) t)
+    (hy1 : ∀ e ∈ E, y e 1 = y e 0)
+    (hndy : ∀ e ∈ E, ∀ v,
+      dysonSeriesLeft (fun t ↦ fderiv ℝ (ω.hamiltonianVectorField (H e t)) (y e t)) 1 v = v →
+        v = 0)
+    {w : ι' → ℝ × ℝ → V} {R : ι' → ℝ} (hR : ∀ᶠ k in l, 0 ≤ R k)
+    (hw : ∀ k, ContDiffOn ℝ 3 (w k) (movingEndsDomain c)) {R₁ : ℝ}
+    (hwK : ∀ e ∈ insert e₀ E, ∀ k, ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 → (w k ∘ movingEndChart c a e) ζ ∈ K)
+    (hwF : ∀ e ∈ insert e₀ E, ∀ k, ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 →
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+        (J e ζ.2 ((w k ∘ movingEndChart c a e) ζ))
+        (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun z ↦ H e z.2) (w k ∘ movingEndChart c a e) ζ :
+          ℝ × ℝ →ₗ[ℝ] V))
+    (hneck : ∀ δ > 0, ∀ᶠ T in atTop, ∀ᶠ k in l,
+      (∀ z ∈ Icc T (2 * R k - T) ×ˢ Icc 0 1, ‖(w k ∘ movingEndChart c a e₀) z - x z.2‖ ≤ δ) ∧
+      ∫ z in Icc T (2 * R k - T) ×ˢ Icc 0 1,
+        ω.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ H e₀ z.2) (w k ∘ movingEndChart c a e₀) z ≤
+          δ)
+    (hendp : ∀ δ > 0, ∀ᶠ T in atTop, ∀ᶠ k in l, ∀ b,
+      (∀ z ∈ Icc (2 * R k + T) b ×ˢ Icc 0 1,
+        ‖(w k ∘ movingEndChart c a e₀) z - xp z.2‖ ≤ δ) ∧
+      ∫ z in Icc (2 * R k + T) b ×ˢ Icc 0 1,
+        ω.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ H e₀ z.2) (w k ∘ movingEndChart c a e₀) z ≤
+          δ)
+    (hend : ∀ e ∈ E, ∀ δ > 0, ∀ᶠ T in atTop, ∀ᶠ k in l, ∀ b,
+      (∀ z ∈ Icc T b ×ˢ Icc 0 1, ‖(w k ∘ movingEndChart c a e) z - y e z.2‖ ≤ δ) ∧
+      ∫ z in Icc T b ×ˢ Icc 0 1,
+        ω.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ H e z.2) (w k ∘ movingEndChart c a e) z ≤
+          δ) :
+    ∃ C, ∃ κ > 0, ∃ ρ ≥ 0,
+      (∀ᶠ k in l, ∀ s, |s - R k| ≤ R k - ρ → ∀ t ∈ Icc (0 : ℝ) 1,
+        ‖(w k ∘ movingEndChart c a e₀) (s, t) - x t‖ +
+          ‖fderiv ℝ (w k ∘ movingEndChart c a e₀) (s, t) -
+            (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight
+              (ω.hamiltonianVectorField (H e₀ t) (x t))‖ ≤
+            C * exp (-(κ * (R k - |s - R k|)))) ∧
+      (∀ᶠ k in l, ∀ s, 2 * R k + ρ ≤ s → ∀ t ∈ Icc (0 : ℝ) 1,
+        ‖(w k ∘ movingEndChart c a e₀) (s, t) - xp t‖ +
+          ‖fderiv ℝ (w k ∘ movingEndChart c a e₀) (s, t) -
+            (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight
+              (ω.hamiltonianVectorField (H e₀ t) (xp t))‖ ≤
+            C * exp (-(κ * (s - 2 * R k)))) ∧
+      (∀ e ∈ E, ∀ᶠ k in l, ∀ s, ρ ≤ s → ∀ t ∈ Icc (0 : ℝ) 1,
+        ‖(w k ∘ movingEndChart c a e) (s, t) - y e t‖ +
+          ‖fderiv ℝ (w k ∘ movingEndChart c a e) (s, t) -
+            (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight
+              (ω.hamiltonianVectorField (H e t) (y e t))‖ ≤ C * exp (-(κ * s))) :=
+  exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_thin E.toFinite
+    (contDiff_movingEndChart c a e₀)
+    (fun _ hz ↦ movingEndChart_mem_of_one_lt (fun i _ ↦ ha i) hsep hout hz)
+    (movingEndChart_add_one c a e₀) (fun e _ ↦ contDiff_movingEndChart c a e)
+    (fun _ _ _ hz ↦ movingEndChart_mem_of_one_lt (fun i _ ↦ ha i) hsep hout hz)
+    (fun e _ ↦ movingEndChart_add_one c a e) hH hHper hW hJ hJper hK hKW hJt hx hx1 hnd hxp hxp1
+    hndp hy hy1 hndy hR hw (hwK e₀ (mem_insert e₀ E)) (hwF e₀ (mem_insert e₀ E))
+    (fun e he ↦ hwK e (mem_insert_of_mem e₀ he)) (fun e he ↦ hwF e (mem_insert_of_mem e₀ he)) hneck
+    hendp hend
+
+end TauCeti.SymplecticForm

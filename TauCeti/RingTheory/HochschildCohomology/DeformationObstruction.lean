@@ -271,7 +271,7 @@ private theorem sum_antidiagonal_teichmuller {M : Type*} [AddCommGroup M] (ψ : 
     (N : ℕ) (a b c d : M) :
     ∑ x ∈ Finset.antidiagonal N, (ψ x.1 a (Φ x.2 b c d) - Φ x.2 (ψ x.1 a b) c d +
       Φ x.2 a (ψ x.1 b c) d - Φ x.2 a b (ψ x.1 c d) + ψ x.1 (Φ x.2 a b c) d) = 0 := by
-  simp only [hΦ, map_sum, map_sub, AddMonoidHom.finsetSum_apply, AddMonoidHom.sub_apply,
+  simp only [hΦ, map_sum, map_sub, sum_apply, sub_apply,
     Finset.sum_sub_distrib, Finset.sum_add_distrib]
   -- The ten triple sums cancel in pairs after permuting their indices.
   have e₁ := Finset.Nat.sum_antidiagonal_sum_antidiagonal_cycle N

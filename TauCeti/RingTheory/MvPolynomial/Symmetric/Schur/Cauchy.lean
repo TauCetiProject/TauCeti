@@ -141,7 +141,8 @@ theorem sum_aeval_esymmPart_mul_aeval_msymm (f : σ → S) (g : τ → S) (n : �
   have hd : l.degree = n := by rw [Finsupp.degree_eq_sum, (mem_finsuppAntidiag.mp hl).1]
   -- Only the shape `μ` of `l` contributes, and `e_μ` is the product of the `e_{lⱼ}`.
   have he : aeval f (esymmPart σ R (weightPartition l hd)) = ∏ j, aeval f (esymm σ R (l j)) := by
-    rw [esymmPart, prod_map_weightPartition_parts (esymm_zero σ R), map_prod]
+    rw [esymmPart, prod_map_weightPartition_parts (esymm_zero σ R) _ _ (subset_univ _),
+      map_prod]
   rw [sum_eq_single (weightPartition l hd) (fun μ _ hμ => by
       rw [coeff_msymm R μ hd, ite_eq_right (Ne.symm hμ), map_zero, zero_mul, mul_zero])
     (by simp), coeff_msymm R _ hd, ite_eq_left rfl, map_one, one_mul]
