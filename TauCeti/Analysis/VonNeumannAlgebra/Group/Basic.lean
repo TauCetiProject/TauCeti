@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.MonoidAlgebra.Basic
+public import Mathlib.Algebra.Order.Module.PositiveLinearMap
 public import TauCeti.Analysis.VonNeumannAlgebra.Cyclic
 public import TauCeti.Analysis.VonNeumannAlgebra.Finite
 public import TauCeti.Analysis.VonNeumannAlgebra.Lattice
@@ -524,6 +525,23 @@ theorem groupVonNeumannTrace_mul_comm :
   simp only [one_mul] at hxy hyx
   exact hxy.unique <|
     ((Equiv.inv Γ).hasSum_iff.2 hyx).congr_fun fun h => by simp [Equiv.inv, mul_comm]
+
+variable (Γ) in
+/-- The canonical trace of the group von Neumann algebra bundled as a positive functional,
+for its GNS space and the associated compact approximation property. -/
+noncomputable def groupVonNeumannTracePositive :
+    (groupVonNeumannAlgebra Γ).toStarSubalgebra →ₚ[ℂ] ℂ :=
+  PositiveLinearMap.mk₀ (groupVonNeumannTrace Γ) fun a ha ↦ by
+    rw [groupVonNeumannTrace_def, innerLinearMap_apply]
+    exact (ContinuousLinearMap.nonneg_iff_isPositive (f := a.val) |>.mp ha).inner_nonneg_right _
+
+@[simp]
+theorem groupVonNeumannTracePositive_toLinearMap :
+    (groupVonNeumannTracePositive Γ).toLinearMap = groupVonNeumannTrace Γ := (rfl)
+
+@[simp]
+theorem groupVonNeumannTracePositive_apply (a : (groupVonNeumannAlgebra Γ).toStarSubalgebra) :
+    groupVonNeumannTracePositive Γ a = groupVonNeumannTrace Γ a := (rfl)
 
 /-- The canonical trace on `groupVonNeumannAlgebra Γ` is a normal functional. -/
 theorem isNormalFunctional_groupVonNeumannTrace :
