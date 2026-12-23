@@ -11,8 +11,9 @@ public import Mathlib.LinearAlgebra.Span.Basic
 # Additive maps agreeing on the multiples of a spanning set
 
 Let `X` be a module over a semiring `O` and `s` a set spanning `X`. Two additive maps out of `X`
-that agree on all multiples `t • u` with `t : O` and `u ∈ s` are equal, since the elements all of
-whose multiples they agree on form a submodule. The maps need not be `O`-linear: this applies, for
+that agree on all multiples `t • u` with `t : O` and `u ∈ s` are equal, by induction on the span
+(`Submodule.closure_induction`, whose generator case is exactly such a multiple). The maps need
+not be `O`-linear: this applies, for
 example, to characters `X →+ ℚ/ℤ` of an `O`-module.
 
 ## Main results
@@ -34,13 +35,9 @@ public section
 theorem AddMonoidHom.ext_of_span_eq_top {O X A : Type*} [Semiring O] [AddCommMonoid X]
     [Module O X] [AddMonoid A] {s : Set X} (hs : Submodule.span O s = ⊤) {f g : X →+ A}
     (h : ∀ t : O, ∀ u ∈ s, f (t • u) = g (t • u)) : f = g := by
-  -- the elements all of whose multiples `f` and `g` agree on form a submodule containing `s`
-  let p : Submodule O X :=
-    { carrier := {x | ∀ t : O, f (t • x) = g (t • x)}
-      add_mem' := fun hx hy t ↦ by rw [smul_add, map_add, map_add, hx t, hy t]
-      zero_mem' := fun t ↦ by rw [smul_zero, map_zero, map_zero]
-      smul_mem' := fun r x hx t ↦ by rw [smul_smul]; exact hx (t * r) }
   ext x
-  have hx : x ∈ p :=
-    Submodule.span_le (p := p) |>.2 (fun u hu t ↦ h t u hu) (hs ▸ Submodule.mem_top)
-  simpa using hx 1
+  have hx : x ∈ Submodule.span O s := hs ▸ Submodule.mem_top
+  induction hx using Submodule.closure_induction with
+  | zero => rw [map_zero, map_zero]
+  | add x y _ _ hx hy => rw [map_add, map_add, hx, hy]
+  | smul_mem t u hu => exact h t u hu

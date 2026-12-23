@@ -349,8 +349,8 @@ theorem CharacterModule.exists_linearMap_apply_eq_of_span_eq_top {O X ι : Type*
     ∃ η : X →ₗ[O] CharacterModule X, ∀ i, η (z i) = w i := by
   let π : (ι →₀ O) →ₗ[O] X := Finsupp.linearCombination O z
   let θ : (ι →₀ O) →ₗ[O] CharacterModule X := Finsupp.linearCombination O w
-  have hπ : Function.Surjective π := by
-    simpa [← LinearMap.range_eq_top, π, Finsupp.range_linearCombination] using hz
+  have hπ : Function.Surjective π :=
+    (span_range_eq_top_iff_surjective_finsuppLinearCombination O).1 hz
   -- the symmetry relation, extended linearly in the first argument
   have hpair (c : ι →₀ O) (t : O) (j : ι) : θ c (t • z j) = w j (t • π c) := by
     induction c using Finsupp.induction_linear with
@@ -360,10 +360,11 @@ theorem CharacterModule.exists_linearMap_apply_eq_of_span_eq_top {O X ι : Type*
   -- if `π c = 0`, then `θ c` kills all multiples of the `z j`, and these span
   have hker : LinearMap.ker π ≤ LinearMap.ker θ := by
     intro c hc
-    refine AddMonoidHom.ext_of_span_eq_top (g := 0) hz ?_
-    rintro t _ ⟨j, rfl⟩
-    have h0 : w j (t • π c) = 0 := by rw [LinearMap.mem_ker.1 hc, smul_zero, map_zero]
-    exact (hpair c t j).trans h0
+    have h (t : O) : ∀ u ∈ Set.range z, θ c (t • u) = 0 := by
+      rintro _ ⟨j, rfl⟩
+      rw [hpair c t j, LinearMap.mem_ker.1 hc, smul_zero, map_zero]
+    -- this one step reads `CharacterModule X` as `X →+ AddCircle (1 : ℚ)`
+    exact LinearMap.mem_ker.2 (AddMonoidHom.ext_of_span_eq_top (g := 0) hz h)
   refine ⟨π.liftOfSurjective hπ ⟨θ, hker⟩, fun i ↦ ?_⟩
   simpa [π, θ] using LinearMap.equivOfSurjective_apply hπ hker (m := Finsupp.single i 1)
 
