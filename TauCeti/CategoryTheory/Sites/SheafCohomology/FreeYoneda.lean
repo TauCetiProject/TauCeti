@@ -195,9 +195,11 @@ def uliftFreeYonedaSheafFunctorIsoFreeYonedaSheafFunctor :
   Functor.isoWhiskerRight uliftYonedaIsoYoneda.{v}
     ((Functor.whiskeringRight _ _ _).obj AddCommGrpCat.free ⋙ presheafToSheaf J AddCommGrpCat.{v})
 
+-- `high`, so that it applies before the naturality of `uliftFreeYonedaSheafSectionsEquiv` in the
+-- coefficient sheaf, which would rewrite the left-hand side in terms of the section of `𝟙`
 /-- The isomorphism `uliftFreeYonedaSheafFunctorIsoFreeYonedaSheafFunctor` is compatible with the
 identifications of morphisms out of the free sheaves with sections. -/
-@[simp]
+@[simp high]
 lemma uliftFreeYonedaSheafSectionsEquiv_isoFreeYonedaSheafFunctor_hom_app_comp {U : C}
     {F : _root_.CategoryTheory.Sheaf J AddCommGrpCat.{v}}
     (f : (freeYonedaSheafFunctor J).obj U ⟶ F) :

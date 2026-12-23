@@ -36,8 +36,9 @@ This file collects general `Ext` API that Mathlib does not state in this form:
 * in degree zero, `CategoryTheory.Abelian.Ext.addEquiv₀` is left inverse to
   `CategoryTheory.Abelian.Ext.mk₀` (`CategoryTheory.Abelian.Ext.addEquiv₀_mk₀`), and composition
   with `CategoryTheory.Abelian.Ext.mk₀ f` corresponds under `CategoryTheory.Abelian.Ext.addEquiv₀`
-  to composition with `f` (`TauCeti.ext_addEquiv₀_mk₀_comp` and `TauCeti.ext_addEquiv₀_comp_mk₀`), and the criterion
-  `TauCeti.surjective_precomp_mk₀_zero_iff` for the former to be surjective;
+  to composition with `f` (`TauCeti.ext_addEquiv₀_mk₀_comp` and `TauCeti.ext_addEquiv₀_comp_mk₀`),
+  and precomposition with `f` is surjective if and only if every morphism factors through `f`
+  (`TauCeti.surjective_precomp_mk₀_zero_iff`);
 * the vanishing of `Extⁿ(X, Y)` when either of the two objects is a zero object, and its transport
   along an isomorphism of the first argument (`TauCeti.ext_eq_zero_of_iso`);
 * precomposition with a morphism that factors through a projective object kills `Extⁿ⁺¹`
