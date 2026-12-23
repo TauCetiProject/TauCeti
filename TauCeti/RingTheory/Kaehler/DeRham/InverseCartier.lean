@@ -56,6 +56,9 @@ isomorphism.
 * `TauCeti.KaehlerDeRham.inverseCartier_mem_cohomologyGrading`: `C⁻¹` maps `n`-forms to classes
   of degree `n`.
 * `TauCeti.KaehlerDeRham.inverseCartier_units_inv_smul_ι_D`: `C⁻¹ (u⁻¹ du) = [u⁻¹ du]`.
+* `TauCeti.KaehlerDeRham.cohomologyMap`, `TauCeti.KaehlerDeRham.cohomologyMap_inverseCartier`,
+  `TauCeti.KaehlerDeRham.map_mem_logarithmicForms`: induced map on de Rham cohomology,
+  naturality of `C⁻¹`, and preservation of logarithmic `n`-forms.
 
 ## References
 
@@ -341,5 +344,128 @@ theorem mem_logarithmicForms_iff {n : ℕ} {ω : ExteriorAlgebra S Ω[S⁄R]} :
     ω ∈ logarithmicForms p R S n ↔ ω ∈ ⋀[S]^n Ω[S⁄R] ∧ ∃ h : ω ∈ (isDGAlgebra R S).cycles,
       Ideal.Quotient.mk (isDGAlgebra R S).boundaries.asIdeal ⟨ω, h⟩ = inverseCartier p R S ω :=
   Iff.rfl
+
+
+section CohomologyMap
+
+variable {R S T U : Type*} [CommRing R] [CommRing S] [Algebra R S]
+  [CommRing T] [Algebra R T] [CommRing U] [Algebra R U]
+
+/-- `KaehlerDeRham.map f` sends cycles of `⋀_S Ω[S⁄R]` to cycles of `⋀_T Ω[T⁄R]`. -/
+theorem map_mem_cycles (f : S →ₐ[R] T) {x : ExteriorAlgebra S Ω[S⁄R]}
+    (hx : x ∈ (isDGAlgebra R S).cycles) :
+    map f x ∈ (isDGAlgebra R T).cycles := by
+  rw [IsDGAlgebra.mem_cycles] at hx ⊢
+  rw [(map f).map_d, hx, map_zero]
+
+/-- `KaehlerDeRham.map f` preserves exterior powers `⋀^n Ω`. -/
+theorem map_mem_exteriorPower (f : S →ₐ[R] T) {n : ℕ} {x : ExteriorAlgebra S Ω[S⁄R]}
+    (hx : x ∈ ⋀[S]^n Ω[S⁄R]) : map f x ∈ ⋀[T]^n Ω[T⁄R] := by
+  induction hx using Submodule.pow_induction_on_left' with
+  | algebraMap s =>
+    rw [map_algebraMap]
+    change algebraMap T (ExteriorAlgebra T Ω[T⁄R]) (f s) ∈
+      (LinearMap.range (ExteriorAlgebra.ι T)) ^ 0
+    rw [pow_zero]
+    exact Submodule.algebraMap_mem _
+  | add x y _ _ _ hx hy => simpa only [map_add] using add_mem hx hy
+  | mem_mul m hm i x _ hx =>
+    obtain ⟨ω, rfl⟩ := hm
+    rw [map_mul, map_ι]
+    change ExteriorAlgebra.ι T (KaehlerDifferential.mapSemilinear f ω) * map f x ∈
+      (LinearMap.range (ExteriorAlgebra.ι T)) ^ (i + 1)
+    rw [pow_succ']
+    exact Submodule.mul_mem_mul (LinearMap.mem_range_self _ _) hx
+
+/-- The restriction of `KaehlerDeRham.map f` to the subalgebra of cycles. -/
+private noncomputable def cyclesMap (f : S →ₐ[R] T) :
+    (isDGAlgebra R S).cycles →ₐ[R] (isDGAlgebra R T).cycles :=
+  ((map f).toAlgHom.comp (isDGAlgebra R S).cycles.val).codRestrict
+    (isDGAlgebra R T).cycles fun z ↦ map_mem_cycles f z.property
+
+/-- The `R`-algebra homomorphism on de Rham cohomology induced by an `R`-algebra map
+`f : S →ₐ[R] T`. -/
+noncomputable def cohomologyMap (f : S →ₐ[R] T) :
+    (isDGAlgebra R S).Cohomology →ₐ[R] (isDGAlgebra R T).Cohomology :=
+  Ideal.Quotient.liftₐ (isDGAlgebra R S).boundaries.asIdeal
+    ((Ideal.Quotient.mkₐ R (isDGAlgebra R T).boundaries.asIdeal).comp (cyclesMap f))
+    (fun z hz ↦ by
+      rw [TwoSidedIdeal.mem_asIdeal, IsDGAlgebra.mem_boundaries] at hz
+      obtain ⟨y, hy⟩ := hz
+      change Ideal.Quotient.mk (isDGAlgebra R T).boundaries.asIdeal
+        ⟨map f z, map_mem_cycles f z.property⟩ = 0
+      rw [IsDGAlgebra.quotientMk_eq_zero_iff, IsDGAlgebra.mem_boundaries]
+      exact ⟨map f y, by rw [(map f).map_d, hy]⟩)
+
+/-- `cohomologyMap f` acts on a cycle class `[z]` by `[map f z]`. -/
+@[simp]
+theorem cohomologyMap_mk (f : S →ₐ[R] T) (z : (isDGAlgebra R S).cycles) :
+    cohomologyMap f (Ideal.Quotient.mk (isDGAlgebra R S).boundaries.asIdeal z) =
+      Ideal.Quotient.mk (isDGAlgebra R T).boundaries.asIdeal
+        ⟨map f z, map_mem_cycles f z.property⟩ := by
+  rfl
+
+/-- `cohomologyMap` preserves identities. -/
+@[simp]
+theorem cohomologyMap_id :
+    cohomologyMap (AlgHom.id R S) = AlgHom.id R (isDGAlgebra R S).Cohomology := by
+  ext c
+  obtain ⟨z, rfl⟩ := Ideal.Quotient.mk_surjective c
+  simp only [cohomologyMap_mk, AlgHom.id_apply]
+  exact congrArg _ (Subtype.ext (by simp))
+
+/-- `cohomologyMap` preserves composition. -/
+theorem cohomologyMap_comp (g : T →ₐ[R] U) (f : S →ₐ[R] T) :
+    cohomologyMap (g.comp f) = (cohomologyMap g).comp (cohomologyMap f) := by
+  ext c
+  obtain ⟨z, rfl⟩ := Ideal.Quotient.mk_surjective c
+  simp only [cohomologyMap_mk, AlgHom.comp_apply]
+  exact congrArg _ (Subtype.ext (by simp [map_comp]))
+
+end CohomologyMap
+
+section Naturality
+
+variable (p : ℕ) [hp : Fact p.Prime] {R S T : Type*} [CommRing R] [CommRing S] [Algebra R S]
+  [CommRing T] [Algebra R T] [CharP S p] [CharP T p]
+
+/-- **Naturality of the inverse Cartier operator.** For every `R`-algebra homomorphism
+`f : S →ₐ[R] T`, the induced cohomology map intertwines the inverse Cartier operators. -/
+theorem cohomologyMap_comp_inverseCartier (f : S →ₐ[R] T) :
+    (cohomologyMap f).toRingHom.comp (inverseCartier p R S) =
+      (inverseCartier p R T).comp (map f).toAlgHom.toRingHom := by
+  refine ringHom_ext (fun a ↦ ?_) (fun b ↦ ?_)
+  · change cohomologyMap f (inverseCartier p R S (algebraMap S _ a)) =
+      inverseCartier p R T (map f (algebraMap S _ a))
+    rw [inverseCartier_algebraMap, cohomologyMap_mk]
+    conv_rhs => rw [map_algebraMap, inverseCartier_algebraMap]
+    refine congrArg _ (Subtype.ext ?_)
+    change map f (algebraMap S _ (a ^ p)) = algebraMap T _ (f a ^ p)
+    rw [map_algebraMap, map_pow]
+  · change cohomologyMap f (inverseCartier p R S (ExteriorAlgebra.ι S (D R S b))) =
+      inverseCartier p R T (map f (ExteriorAlgebra.ι S (D R S b)))
+    rw [inverseCartier_ι_D, cohomologyMap_mk]
+    conv_rhs => rw [map_ι, KaehlerDifferential.mapSemilinear_D, inverseCartier_ι_D]
+    refine congrArg _ (Subtype.ext ?_)
+    change map f (b ^ (p - 1) • ExteriorAlgebra.ι S (D R S b)) =
+      f b ^ (p - 1) • ExteriorAlgebra.ι T (D R T (f b))
+    rw [map_smul, map_pow, map_ι, KaehlerDifferential.mapSemilinear_D]
+
+/-- Pointwise naturality of the inverse Cartier operator. -/
+@[simp]
+theorem cohomologyMap_inverseCartier (f : S →ₐ[R] T) (ω : ExteriorAlgebra S Ω[S⁄R]) :
+    cohomologyMap f (inverseCartier p R S ω) = inverseCartier p R T (map f ω) :=
+  RingHom.congr_fun (cohomologyMap_comp_inverseCartier p f) ω
+
+/-- `KaehlerDeRham.map f` carries logarithmic `n`-forms of `S` into logarithmic `n`-forms of `T`. -/
+theorem map_mem_logarithmicForms (f : S →ₐ[R] T) {n : ℕ} {ω : ExteriorAlgebra S Ω[S⁄R]}
+    (hω : ω ∈ logarithmicForms p R S n) :
+    map f ω ∈ logarithmicForms p R T n := by
+  rw [mem_logarithmicForms_iff] at hω ⊢
+  obtain ⟨hdeg, hcyc, hfix⟩ := hω
+  refine ⟨map_mem_exteriorPower f hdeg, map_mem_cycles f hcyc, ?_⟩
+  rw [← cohomologyMap_mk f ⟨ω, hcyc⟩, hfix, cohomologyMap_inverseCartier]
+
+end Naturality
 
 end TauCeti.KaehlerDeRham
