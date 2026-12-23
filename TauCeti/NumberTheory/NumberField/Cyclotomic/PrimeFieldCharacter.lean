@@ -23,9 +23,9 @@ characters with values in `K` pass to larger fields.
 
 ## Main results
 
-* `TauCeti.bijective_ringHomCompHom_of_isCyclotomicExtension`: if `p - 1 ∣ k`, then `σ` identifies
+* `RingHom.bijective_ringHomCompHom_of_isCyclotomicExtension`: if `p - 1 ∣ k`, then `σ` identifies
   the multiplicative characters of `𝔽_p` with values in `K` with those with values in `Ω`.
-* `TauCeti.exists_ne_one_compAddChar_eq_of_isCyclotomicExtension`: every nontrivial additive
+* `RingHom.exists_ne_one_compAddChar_eq_of_isCyclotomicExtension`: every nontrivial additive
   character of `𝔽_p` with values in `Ω` comes from a nontrivial one with values in `K`.
 -/
 
@@ -33,7 +33,7 @@ public section
 
 open NumberField
 
-namespace TauCeti
+namespace RingHom
 
 variable {p k : ℕ} [Fact p.Prime] [NeZero k] {K : Type*} [Field K] [CharZero K]
   [IsCyclotomicExtension {p * k} ℚ K] {Ω : Type*} [CommRing Ω] [IsDomain Ω] (σ : K →+* Ω)
@@ -62,4 +62,4 @@ theorem exists_ne_one_compAddChar_eq_of_isCyclotomicExtension {ψ : AddChar (ZMo
       (mul_comm p k)).map_of_injective σ.injective) ψ
   exact ⟨_, fun h ↦ hψ (by rw [h]; ext; simp), rfl⟩
 
-end TauCeti
+end RingHom

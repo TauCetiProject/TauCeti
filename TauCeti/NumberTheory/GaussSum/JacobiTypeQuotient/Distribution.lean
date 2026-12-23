@@ -46,8 +46,8 @@ quotient is a unit of the ring of integers, all of whose complex absolute values
 (`NumberField.Embeddings.pow_eq_one_of_norm_eq_one`) it is a root of unity. For a general `L`,
 the field `ℚ(ζ_{p (p - 1)})` embeds into an algebraic closure of `L`, and every character of `𝔽_p`
 with values there comes from one with values in `ℚ(ζ_{p (p - 1)})`
-(`TauCeti.bijective_ringHomCompHom_of_isCyclotomicExtension` and
-`TauCeti.exists_ne_one_compAddChar_eq_of_isCyclotomicExtension`).
+(`RingHom.bijective_ringHomCompHom_of_isCyclotomicExtension` and
+`RingHom.exists_ne_one_compAddChar_eq_of_isCyclotomicExtension`).
 
 ## Main results
 
@@ -134,10 +134,10 @@ private theorem isOfFinOrder_prod_jacobiTypeQuotient_div_of_isAlgClosed {Ω : Ty
     CyclotomicField.isCyclotomicExtension _ _
   let σ : CyclotomicField (p * (p - 1)) ℚ →+* Ω := (IsAlgClosed.lift (R := ℚ)).toRingHom
   -- All the characters involved come from characters with values in `ℚ(ζ_{p (p - 1)})`.
-  have hdesc := bijective_ringHomCompHom_of_isCyclotomicExtension (p := p) σ dvd_rfl
+  have hdesc := σ.bijective_ringHomCompHom_of_isCyclotomicExtension (p := p) dvd_rfl
   obtain ⟨χ₀, rfl⟩ := hdesc.surjective χ
   obtain ⟨η₀, rfl⟩ := hdesc.surjective η
-  obtain ⟨ψ₀, hψ₀, rfl⟩ := exists_ne_one_compAddChar_eq_of_isCyclotomicExtension (p - 1) σ hψ
+  obtain ⟨ψ₀, hψ₀, rfl⟩ := σ.exists_ne_one_compAddChar_eq_of_isCyclotomicExtension (p - 1) hψ
   rw [MulChar.ringHomCompHom_apply] at hη
   have hη₀ : orderOf η₀ = r := by rwa [← MulChar.orderOf_ringHomComp σ.injective]
   simp only [MulChar.ringHomCompHom_apply, MulChar.ringHomComp_pow, ← MulChar.ringHomComp_mul,
