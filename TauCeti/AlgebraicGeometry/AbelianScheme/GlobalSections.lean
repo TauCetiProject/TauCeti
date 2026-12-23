@@ -20,10 +20,9 @@ connected, so the corresponding result for such schemes over a Noetherian ring a
 
 ## Provenance
 
-Written for AbelianSchemesWithThetaStructures 6.4 in the ShortGRH roadmap (global functions on the
-pull-backs of a geometric fibre are constant on the fibres), in place of the hypothesis
-`New.HasConstFunctions` of `src/Lib/Shimura/AbelianScheme/Basic.lean` and its proofs for pull-backs
-of geometric fibres in `src/Lib/Shimura/IntegralModel/UniversalFamily.lean` of
+In place of the hypothesis `New.HasConstFunctions` of `src/Lib/Shimura/AbelianScheme/Basic.lean`
+and its proofs for pull-backs of geometric fibres in
+`src/Lib/Shimura/IntegralModel/UniversalFamily.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
 descended from https://github.com/lsernau/grh-lean).
 -/
@@ -32,19 +31,19 @@ public section
 
 open CategoryTheory AlgebraicGeometry
 
+universe u
+
 namespace TauCeti.AlgebraicGeometry.AbelianScheme
 
 open Scheme in
-/-- **Global functions on an abelian scheme are constant.** Over a noetherian ring `B`, the global
+/-- **Global functions on an abelian scheme are constant.** Over a Noetherian ring `B`, the global
 functions on an abelian scheme over `Spec B` are the elements of `B`. -/
-theorem bijective_baseRingToGlobalSections {B : Type} [CommRing B] [IsNoetherianRing B]
+theorem baseRingToGlobalSections_bijective {B : Type u} [CommRing B] [IsNoetherianRing B]
     (A : AbelianScheme (Spec (.of B))) :
-    letI : A.toOver.left.Over (Spec (.of B)) := ⟨A.toOver.hom⟩
-    Function.Bijective (Scheme.Modules.baseRingToGlobalSections B A.toOver.left) := by
-  let : A.toOver.left.Over (Spec (.of B)) := ⟨A.toOver.hom⟩
-  have : IsProper (A.toOver.left ↘ Spec (.of B)) := A.isProper
-  have : Smooth (A.toOver.left ↘ Spec (.of B)) := A.smooth
-  have : GeometricallyConnected (A.toOver.left ↘ Spec (.of B)) := A.geometricallyConnected
+    Function.Bijective (Scheme.Modules.baseRingToGlobalSections B A.toScheme) := by
+  have : IsProper (A.toScheme ↘ Spec (.of B)) := A.isProper
+  have : Smooth (A.toScheme ↘ Spec (.of B)) := A.smooth
+  have : GeometricallyConnected (A.toScheme ↘ Spec (.of B)) := A.geometricallyConnected
   exact
     baseRingToGlobalSections_bijective_of_flat_of_geometricallyReduced_of_geometricallyConnected
       ..
