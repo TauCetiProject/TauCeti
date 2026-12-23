@@ -108,9 +108,8 @@ polynomial. -/
 theorem exists_C_mul_eq_sub_of_map_zmod_eq {G G' : ℤ[X]}
     (h : G.map (Int.castRingHom (ZMod n)) = G'.map (Int.castRingHom (ZMod n))) :
     ∃ D : ℤ[X], C (n : ℤ) * D = G - G' := by
-  obtain ⟨D, hD⟩ := (map_intCastRingHom_zmod_eq_zero_iff (n := n) (G - G')).mp (by
-    rw [Polynomial.map_sub, h, sub_self])
-  exact ⟨D, by rw [C_eq_natCast, hD]⟩
+  obtain ⟨D, hD⟩ := C_natCast_dvd_sub_iff_map_zmod_eq.mpr h
+  exact ⟨D, hD.symm⟩
 
 /-- If the reduction of `Φ` modulo `n` divides the reduction of `G`, then `G = Φ Q + n D` for
 integer polynomials `Q` and `D`. -/
@@ -176,10 +175,7 @@ theorem map_zmod_prod_eq_map_zmod_prod_iff {ι : Type*} {s : Finset ι} {m : ι 
     P.map (Int.castRingHom (ZMod (∏ i ∈ s, m i))) =
         Q.map (Int.castRingHom (ZMod (∏ i ∈ s, m i))) ↔
       ∀ i ∈ s, P.map (Int.castRingHom (ZMod (m i))) = Q.map (Int.castRingHom (ZMod (m i))) := by
-  have key (n : ℕ) : P.map (Int.castRingHom (ZMod n)) = Q.map (Int.castRingHom (ZMod n)) ↔
-      (n : ℤ[X]) ∣ P - Q := by
-    rw [← sub_eq_zero, ← Polynomial.map_sub, map_intCastRingHom_zmod_eq_zero_iff]
-  simp only [key]
+  simp only [← C_natCast_dvd_sub_iff_map_zmod_eq, C_eq_natCast]
   refine ⟨fun h i hi ↦ (Nat.cast_dvd_cast (Finset.dvd_prod_of_mem m hi)).trans h, fun h ↦ ?_⟩
   push_cast
   exact Finset.prod_dvd_of_coprime (fun i hi j hj hij ↦ (hm hi hj hij).cast) h
