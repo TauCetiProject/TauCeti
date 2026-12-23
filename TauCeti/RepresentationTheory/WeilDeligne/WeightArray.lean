@@ -102,12 +102,17 @@ theorem forall_gradedPiece_N_eq_zero_or_exists_finrank_lt (hFil : Monotone Fil)
     (fun i ↦ by simpa using (h i).isGradedPure hΦ)
 
 /-- The special parameter `Sp(2)`, with the filtration that jumps from `0` to everything in degree
-`-1`, satisfies the hypotheses above and has nonzero monodromy on its graded piece of degree `-1`.
-So at some index the dimension of the graded piece is smaller than the multiplicity of the weight.
--/
+`-1`, satisfies the hypotheses above: its graded pieces are pure of weight equal to their degree.
+The monodromy of the graded piece of degree `-1` is nonzero, and at some index the dimension of the
+graded piece is smaller than the multiplicity of the weight. -/
 example (hdeg : Continuous deg) (hq : (q : E) ≠ 0) (hq₁ : 1 < q) {Φ : W}
     (hΦ : deg Φ = Multiplicative.ofAdd (-1)) :
-    ∃ Fil : ℤ → Submodule E (Fin 2 → E), Monotone Fil ∧ Fil (-2) = ⊥ ∧ Fil (-1) = ⊤ ∧
+    ∃ (Fil : ℤ → Submodule E (Fin 2 → E))
+      (hr : ∀ w i, Fil i ≤ (Fil i).comap ((special q 2 hdeg hq).r w))
+      (hN : ∀ i, Fil i ≤ (Fil i).comap (special q 2 hdeg hq).N),
+      Monotone Fil ∧ Fil (-2) = ⊥ ∧ Fil (-1) = ⊤ ∧
+      (∀ i, ((special q 2 hdeg hq).gradedPiece Fil hr hN i).IsPure i) ∧
+      ((special q 2 hdeg hq).gradedPiece Fil hr hN (-1)).N ≠ 0 ∧
       ∃ i₀, finrank E (GradedPiece Fil i₀) <
         (weightMultiset q ((special q 2 hdeg hq).r Φ)).count i₀ := by
   let D := special q 2 hdeg hq
@@ -128,10 +133,11 @@ example (hdeg : Continuous deg) (hq : (q : E) ≠ 0) (hq₁ : 1 < q) {Φ : W}
     · have := subsingleton_gradedPiece_of_notMem_Ioc hFil ha hb
         (p := i) (by simp only [Finset.mem_Ioc]; omega)
       exact isPure_of_subsingleton _
-  refine ⟨Fil, hFil, ha, hb, ?_⟩
-  obtain h₀ | ⟨i₀, hi₀, -⟩ := forall_gradedPiece_N_eq_zero_or_exists_finrank_lt hFil h hΦ
-  · refine absurd (LinearMap.ext fun v ↦ e.injective ?_) (special_N_ne_zero hdeg hq le_rfl)
+  have hne : (D.gradedPiece Fil (fun w ↦ hstab (D.r w)) (hstab D.N) (-1)).N ≠ 0 := fun h₀ ↦ by
+    refine special_N_ne_zero hdeg hq le_rfl (LinearMap.ext fun v ↦ e.injective ?_)
     exact (e.map_N_apply v).trans (by rw [h₀, LinearMap.zero_apply, LinearMap.zero_apply, map_zero])
-  · exact ⟨i₀, hi₀⟩
+  obtain ⟨i₀, hi₀, -⟩ :=
+    (forall_gradedPiece_N_eq_zero_or_exists_finrank_lt hFil h hΦ).resolve_left fun h₀ ↦ hne (h₀ _)
+  exact ⟨Fil, _, _, hFil, ha, hb, h, hne, i₀, hi₀⟩
 
 end TauCeti.WeilDeligneParameter

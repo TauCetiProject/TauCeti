@@ -77,6 +77,9 @@ theorem charpoly_restrict_eq_mul_prod_charpoly_gradedPiece_map (hF : Monotone F)
   induction b, hab using Int.leInduction with
   | base => simp
   | succ b hab ih =>
+    -- `φ.restrict (hφ (b + 1 - 1))` and `φ.restrict (hφ b)` act on the types `F (b + 1 - 1)` and
+    -- `F b`, equal only propositionally, so one cannot rewrite `b + 1 - 1` to `b` inside the
+    -- characteristic polynomial. We restate `ih` for an index `c` with `c = b` and substitute.
     have ih' (c : ℤ) (hc : c = b) : (φ.restrict (hφ c)).charpoly = (φ.restrict (hφ a)).charpoly *
         ∏ p ∈ Finset.Ioc a b, (GradedPiece.map φ hφ p).charpoly := by rw [← ih]; subst hc; rfl
     rw [charpoly_restrict_eq_mul_charpoly_gradedPiece_map hF hφ, ih' _ (add_sub_cancel_right b 1),

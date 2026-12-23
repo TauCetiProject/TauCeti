@@ -16,8 +16,9 @@ import Mathlib.RingTheory.Nilpotent.Lemmas
 Let `D = (V, r, N)` be a raw Weil–Deligne parameter (`TauCeti.WeilDeligneParameter`) of a
 topological group `W`, and `p` a subspace of `V` stable under the Weil action `r` and the monodromy
 `N`. Then `r` and `N` restrict to `p` and descend to `V ⧸ p`, giving the subobject
-`TauCeti.WeilDeligneParameter.sub` and the quotient `TauCeti.WeilDeligneParameter.quotient`. For an
-increasing filtration `Fil : ℤ → Submodule E V` by stable subspaces, the graded pieces
+`TauCeti.WeilDeligneParameter.subrepresentation` and the quotient
+`TauCeti.WeilDeligneParameter.quotient`. For an increasing filtration
+`Fil : ℤ → Submodule E V` by stable subspaces, the graded pieces
 `Fil i ⧸ Fil (i - 1)` (`TauCeti.GradedPiece`) are parameters as well
 (`TauCeti.WeilDeligneParameter.gradedPiece`), on which `r(w)` and `N` act by the induced maps
 `TauCeti.GradedPiece.map`.
@@ -28,7 +29,8 @@ its monodromy, and its graded pieces are the local parameters of the pure consti
 
 ## Main definitions
 
-* `TauCeti.WeilDeligneParameter.sub`, with the inclusion `TauCeti.WeilDeligneParameter.Hom.subtype`.
+* `TauCeti.WeilDeligneParameter.subrepresentation`, with the inclusion
+  `TauCeti.WeilDeligneParameter.Hom.subtype`.
 * `TauCeti.WeilDeligneParameter.quotient`, with the projection
   `TauCeti.WeilDeligneParameter.Hom.mkQ`.
 * `TauCeti.WeilDeligneParameter.gradedPiece`: the graded pieces of a stable filtration.
@@ -59,7 +61,7 @@ variable (D : WeilDeligneParameter E W V deg q) (p : Submodule E V)
 
 /-- The restriction of a Weil–Deligne parameter to a subspace stable under the Weil action and the
 monodromy. -/
-def sub : WeilDeligneParameter E W p deg q where
+def subrepresentation : WeilDeligneParameter E W p deg q where
   r := D.r.subrepresentation p hr
   isOpen_ker := Subgroup.isOpen_mono (fun w hw ↦ MonoidHom.mem_ker.2 <| LinearMap.ext fun x ↦
     Subtype.ext <| by simp [MonoidHom.mem_ker.1 hw]) D.isOpen_ker
@@ -68,15 +70,15 @@ def sub : WeilDeligneParameter E W p deg q where
   conj_N w := LinearMap.ext fun x ↦ Subtype.ext <| by simpa using D.r_apply_N_apply_r_inv_apply w x
 
 @[simp]
-theorem sub_r : (D.sub p hr hN).r = D.r.subrepresentation p hr :=
+theorem subrepresentation_r : (D.subrepresentation p hr hN).r = D.r.subrepresentation p hr :=
   (rfl)
 
 @[simp]
-theorem sub_N : (D.sub p hr hN).N = D.N.restrict hN :=
+theorem subrepresentation_N : (D.subrepresentation p hr hN).N = D.N.restrict hN :=
   (rfl)
 
 /-- The inclusion of a stable subspace, as a morphism of parameters. -/
-def Hom.subtype : Hom (D.sub p hr hN) D where
+def Hom.subtype : Hom (D.subrepresentation p hr hN) D where
   toLinearMap := p.subtype
   isIntertwining' _ := LinearMap.ext fun _ ↦ by simp
   comp_N := LinearMap.ext fun _ ↦ by simp
@@ -136,8 +138,8 @@ variable (D : WeilDeligneParameter E W V deg q) (Fil : ℤ → Submodule E V)
 /-- The graded piece `Fil i ⧸ Fil (i - 1)` of a Weil–Deligne parameter along a filtration by
 subspaces stable under the Weil action and the monodromy. -/
 def gradedPiece : WeilDeligneParameter E W (GradedPiece Fil i) deg q :=
-  (D.sub (Fil i) (fun w ↦ hr w i) (hN i)).quotient ((Fil (i - 1)).comap (Fil i).subtype)
-    (fun w _ hx ↦ hr w (i - 1) hx) (fun _ hx ↦ hN (i - 1) hx)
+  (D.subrepresentation (Fil i) (fun w ↦ hr w i) (hN i)).quotient
+    ((Fil (i - 1)).comap (Fil i).subtype) (fun w _ hx ↦ hr w (i - 1) hx) (fun _ hx ↦ hN (i - 1) hx)
 
 /-- The Weil group acts on a graded piece by the induced maps. -/
 @[simp]

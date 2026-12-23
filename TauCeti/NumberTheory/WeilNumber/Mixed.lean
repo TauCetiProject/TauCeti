@@ -10,7 +10,6 @@ public import TauCeti.NumberTheory.WeilNumber.WeightDecomposition
 
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 import TauCeti.Algebra.Polynomial.Splits
-import TauCeti.Algebra.Module.Filtration.Finrank
 import TauCeti.LinearAlgebra.Charpoly.Aeval.Basic
 import TauCeti.LinearAlgebra.Charpoly.Filtration
 import TauCeti.LinearAlgebra.Charpoly.Inverse
@@ -63,6 +62,8 @@ exactly when its inverse is, and, for `r ≠ 0` and `0 ≤ q`, exactly when its 
 * `TauCeti.IsMixed.tensorProduct`, `TauCeti.weightMultiset_tensorProduct`: tensor products.
 * `TauCeti.isMixed_iff_of_mul_eq_one`, `TauCeti.weightMultiset_of_mul_eq_one`: inverses.
 * `TauCeti.isMixed_pow_iff`, `TauCeti.weightMultiset_pow`: powers, with `q` replaced by `q ^ r`.
+* `TauCeti.sum_weightMultiset_eq_map_aroots_prod_charpoly`: the weights of finitely many
+  endomorphisms together, from the product of their characteristic polynomials.
 * `TauCeti.isMixed_iff_forall_isMixed_gradedPiece_map`,
   `TauCeti.weightMultiset_eq_sum_weightMultiset_gradedPiece_map`: finite filtrations; and
   `TauCeti.sum_weightMultiset_gradedPiece_map_le` for any increasing filtration.
@@ -331,6 +332,21 @@ theorem weightMultiset_of_charpoly_eq_mul (h : F.charpoly = F₁.charpoly * F₂
   rw [weightMultiset_def, h, aroots_mul (F₁.charpoly_monic.mul F₂.charpoly_monic).ne_zero,
     Multiset.map_add, weightMultiset_def, weightMultiset_def]
 
+/-- The weights of finitely many endomorphisms, taken together with multiplicity, are the weights of
+the roots of the product of their characteristic polynomials, in any algebraically closed field `Ω`
+over `K`. -/
+theorem sum_weightMultiset_eq_map_aroots_prod_charpoly (Ω : Type*) [Field Ω] [IsAlgClosed Ω]
+    [Algebra K Ω] [Algebra ℚ Ω] {ι : Type*} {U : ι → Type*} [∀ i, AddCommGroup (U i)]
+    [∀ i, Module K (U i)] [∀ i, FiniteDimensional K (U i)] (G : ∀ i, End K (U i)) (s : Finset ι) :
+    ∑ i ∈ s, weightMultiset q (G i) =
+      ((∏ i ∈ s, (G i).charpoly).aroots Ω).map (weilWeight q) := by
+  induction s using Finset.cons_induction with
+  | empty => simp
+  | cons i s hi ih =>
+    rw [Finset.sum_cons, ih, Finset.prod_cons, aroots_mul ((G i).charpoly_monic.mul
+      (monic_prod_of_monic _ _ fun j _ ↦ (G j).charpoly_monic)).ne_zero, Multiset.map_add,
+      weightMultiset_eq_map_aroots Ω]
+
 /-- The weight multiset along a short exact sequence, which need not split, is the sum of the
 weight multisets of the two ends. -/
 theorem weightMultiset_of_exact {i : V₁ →ₗ[K] V} {π : V →ₗ[K] V₂} (hi : Function.Injective i)
@@ -405,24 +421,15 @@ graded pieces. The filtration need not split, and no mixedness is needed. -/
 theorem weightMultiset_eq_sum_weightMultiset_gradedPiece_map (hFil : Monotone Fil)
     (hF : ∀ p, Fil p ≤ (Fil p).comap F) {a b : ℤ} (ha : Fil a = ⊥) (hb : Fil b = ⊤) :
     weightMultiset q F = ∑ p ∈ Finset.Ioc a b, weightMultiset q (GradedPiece.map F hF p) := by
-  simp only [weightMultiset_def]
-  rw [LinearMap.charpoly_eq_prod_charpoly_gradedPiece_map hFil hF ha hb, aroots_def,
-    Polynomial.map_prod, roots_prod _ _ (Finset.prod_ne_zero_iff.2 fun p _ ↦
-      ((GradedPiece.map F hF p).charpoly_monic.map _).ne_zero)]
-  exact map_sum (Multiset.mapAddMonoidHom (weilWeight q)) _ _
+  rw [weightMultiset_def, LinearMap.charpoly_eq_prod_charpoly_gradedPiece_map hFil hF ha hb,
+    sum_weightMultiset_eq_map_aroots_prod_charpoly (AlgebraicClosure K)]
 
 /-- The weights of finitely many graded pieces of an increasing filtration are among the weights of
 the endomorphism, with multiplicity. The filtration need not start at `0` or end at `V`. -/
 theorem sum_weightMultiset_gradedPiece_map_le (hFil : Monotone Fil)
     (hF : ∀ p, Fil p ≤ (Fil p).comap F) (s : Finset ℤ) :
     ∑ p ∈ s, weightMultiset q (GradedPiece.map F hF p) ≤ weightMultiset q F := by
-  have hs : ∑ p ∈ s, weightMultiset q (GradedPiece.map F hF p) =
-      ((∏ p ∈ s, (GradedPiece.map F hF p).charpoly).aroots (AlgebraicClosure K)).map
-        (weilWeight q) := by
-    rw [aroots_def, Polynomial.map_prod, roots_prod _ _ (Finset.prod_ne_zero_iff.2 fun p _ ↦
-      ((GradedPiece.map F hF p).charpoly_monic.map _).ne_zero)]
-    exact (map_sum (Multiset.mapAddMonoidHom (weilWeight q)) _ _).symm
-  rw [hs, weightMultiset_def]
+  rw [sum_weightMultiset_eq_map_aroots_prod_charpoly (AlgebraicClosure K), weightMultiset_def]
   exact Multiset.map_le_map (roots.le_of_dvd (F.charpoly_monic.map _).ne_zero
     (Polynomial.map_dvd _ (LinearMap.prod_charpoly_gradedPiece_map_dvd_charpoly hFil hF s)))
 

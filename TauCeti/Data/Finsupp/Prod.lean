@@ -78,7 +78,7 @@ theorem mapDomain_fst_uncurry (f : α →₀ β →₀ M) (a : α) :
   classical
   have h : f.uncurry.mapDomain Prod.fst = f.sum fun a' g ↦ single a' g.degree := by
     rw [mapDomain, sum_uncurry_index]
-    exact sum_congr fun a' _ ↦ (single_finsetSum _ _ _).symm
+    exact sum_congr fun a' _ ↦ by rw [degree_apply, single_finsetSum, sum]
   simp only [h, sum, _root_.sum_apply, single_apply, Finset.sum_ite_eq]
   split_ifs with ha
   · rfl

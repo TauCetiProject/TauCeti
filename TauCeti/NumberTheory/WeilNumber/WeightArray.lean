@@ -9,6 +9,7 @@ public import Mathlib.Data.Finsupp.Multiset
 public import TauCeti.NumberTheory.WeilNumber.GradedPure
 
 import TauCeti.Algebra.Module.Filtration.Finrank
+import TauCeti.Data.Finsupp.Multiset
 import TauCeti.Data.Finsupp.RowSymmetric
 
 /-!
@@ -101,8 +102,7 @@ theorem weightArray_apply (i k : ℤ) :
 theorem mapDomain_fst_weightArray (i : ℤ) :
     (weightArray q hFil hφ).mapDomain Prod.fst i = finrank K (GradedPiece Fil i) := by
   rw [weightArray, Finsupp.mapDomain_fst_uncurry, Finsupp.ofSupportFinite_coe,
-    ← card_weightMultiset (q := q) (F := GradedPiece.map φ hφ i)]
-  exact Multiset.toFinsupp_sum_eq _
+    ← Finsupp.card_toMultiset_eq_degree, Multiset.toFinsupp_toMultiset, card_weightMultiset]
 
 /-- The column margin of the weight array at `k` is the multiplicity of the weight `k` in `φ`, for a
 filtration that runs from `0` to `V`. -/
@@ -111,7 +111,7 @@ theorem mapDomain_snd_weightArray {a b : ℤ} (ha : Fil a = ⊥) (hb : Fil b = �
   rw [weightArray, Finsupp.mapDomain_snd_uncurry,
     weightMultiset_eq_sum_weightMultiset_gradedPiece_map hFil hφ ha hb, ← Multiset.toFinsupp_apply,
     map_sum, Finsupp.sum_of_support_subset (s := Finset.Ioc a b) _ (fun i hi ↦ ?_) _ (by simp)]
-  · rfl
+  · simp only [Finsupp.ofSupportFinite_coe]
   · by_contra h
     have := subsingleton_gradedPiece_of_notMem_Ioc hFil ha hb h
     simp at hi
@@ -124,7 +124,7 @@ theorem mapDomain_snd_weightArray_le (k : ℤ) :
   rw [weightArray, Finsupp.mapDomain_snd_uncurry, Finsupp.sum]
   have h (s : Finset ℤ) :=
     Multiset.count_le_of_le k (sum_weightMultiset_gradedPiece_map_le (q := q) hFil hφ s)
-  simp only [← Multiset.toFinsupp_apply, map_sum] at h ⊢
+  simp only [Finsupp.ofSupportFinite_coe, ← Multiset.toFinsupp_apply, map_sum] at h ⊢
   exact h _
 
 /-- The entries of the weight array add up to the dimension of `V`, for a filtration that runs from
@@ -133,8 +133,8 @@ theorem degree_weightArray {a b : ℤ} (ha : Fil a = ⊥) (hb : Fil b = ⊤) :
     (weightArray q hFil hφ).degree = finrank K V := by
   have h : (weightArray q hFil hφ).mapDomain Prod.snd = Multiset.toFinsupp (weightMultiset q φ) :=
     Finsupp.ext (mapDomain_snd_weightArray hFil hφ ha hb)
-  rw [← Finsupp.degree_mapDomain Prod.snd, h, ← card_weightMultiset (q := q) (F := φ)]
-  exact Multiset.toFinsupp_sum_eq _
+  rw [← Finsupp.degree_mapDomain Prod.snd, h, ← Finsupp.card_toMultiset_eq_degree,
+    Multiset.toFinsupp_toMultiset, card_weightMultiset]
 
 end Margins
 
