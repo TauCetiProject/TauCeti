@@ -34,8 +34,10 @@ frozen coefficient equation.
 Conversely, without any regularity of the coefficients, a `C¹` function `u` satisfying the
 classical weak equation `∫ ⟨a ∇u, ∇φ⟩ = 0` against smooth compactly supported tests is, on every
 open set with compact closure in the domain on which `a` is bounded, an `H¹` weak solution with
-weak gradient `∇u` (`ContDiffOn.exists_w1p_forall_energyFormH1_eq_zero`,
-`exists_w1p_ball_forall_energyFormH1_eq_zero_of_contDiffOn`). De Giorgi–Nash–Moser estimates
+weak gradient `∇u`
+(`ContDiffOn.exists_w1p_value_gradient_ae_eq_and_forall_energyFormH1_eq_zero`,
+`exists_w1p_ball_value_gradient_ae_eq_and_forall_energyFormH1_eq_zero_of_contDiffOn`).
+De Giorgi–Nash–Moser estimates
 apply under uniform ellipticity and the other hypotheses of the respective estimates.
 
 The operator is the existing `TauCeti.PDE.divMatrixGradient`, with the sign convention
@@ -296,7 +298,8 @@ and satisfy `∫_U ∇φ ⬝ᵥ (a ∇u) = 0` for every test function `φ` on `U
 gradient. On an open `V` with compact closure in `U`, on which the energy density of `a` is
 essentially bounded, `u` is represented by `w ∈ H¹(V)` with weak gradient `∇u`, and `w` solves the
 weak equation against every `H¹₀(V)` test. No ellipticity or symmetry of `a` is used. -/
-theorem _root_.ContDiffOn.exists_w1p_forall_energyFormH1_eq_zero (hu : ContDiffOn ℝ 1 u U)
+theorem _root_.ContDiffOn.exists_w1p_value_gradient_ae_eq_and_forall_energyFormH1_eq_zero
+    (hu : ContDiffOn ℝ 1 u U)
     (heq : ∀ φ : 𝓓(U, ℝ), ∫ x in U,
       matrixBilinearForm (a x) (∇ (φ : EuclideanSpace ℝ ι → ℝ) x) (∇ u x) ∂mu = 0)
     (hcoeff : MemLp (fun x ↦ energyIntegrand (a x) 0 0) ⊤ (mu.restrict V))
@@ -332,7 +335,8 @@ set `U` with `∫_U ⟨a ∇u, ∇φ⟩ = 0` for every smooth `φ` with compact 
 be almost everywhere strongly measurable and essentially bounded on a ball `B` whose closure
 lies in `U`. Then `u` is represented by `w ∈ H¹(B)` with weak gradient `∇u`, and `w` solves
 the weak equation against every `H¹₀(B)` test. -/
-theorem exists_w1p_ball_forall_energyFormH1_eq_zero_of_contDiffOn [DecidableEq ι]
+theorem exists_w1p_ball_value_gradient_ae_eq_and_forall_energyFormH1_eq_zero_of_contDiffOn
+    [DecidableEq ι]
     {x₀ : EuclideanSpace ℝ ι} {R Lam : ℝ} (hsub : closedBall x₀ R ⊆ U) (hu : ContDiffOn ℝ 1 u U)
     (ha : AEStronglyMeasurable a (mu.restrict (ball x₀ R)))
     (ha_bound : ∀ᵐ x ∂mu.restrict (ball x₀ R), ∀ η ξ : EuclideanSpace ℝ ι,
@@ -351,7 +355,7 @@ theorem exists_w1p_ball_forall_energyFormH1_eq_zero_of_contDiffOn [DecidableEq �
     filter_upwards [ha_bound] with x hx η ξ
     exact (hx η ξ).trans (mul_le_mul_of_nonneg_right
       (mul_le_mul_of_nonneg_right (le_max_left Lam 0) (norm_nonneg η)) (norm_nonneg ξ))
-  exact hu.exists_w1p_forall_energyFormH1_eq_zero
+  exact hu.exists_w1p_value_gradient_ae_eq_and_forall_energyFormH1_eq_zero
     (setIntegral_matrixBilinearForm_eq_zero_of_forall_contDiff heq)
     (memLp_energyIntegrand_of_ae_bounds (Omega := B) (b := 0) (c := 0) (beta := 0) (gamma := 0)
       (le_max_right Lam 0) ha aestronglyMeasurable_const aestronglyMeasurable_const hbound
