@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.AffineTransitionLimit
 public import Mathlib.AlgebraicGeometry.Morphisms.FinitePresentation
 import Mathlib.AlgebraicGeometry.Noetherian
 import TauCeti.AlgebraicGeometry.Limits.Affine.Localization
+import TauCeti.AlgebraicGeometry.Limits.BaseChange
 import TauCeti.AlgebraicGeometry.Limits.Descent
 
 /-!
@@ -26,6 +28,12 @@ finite presentation over `R[1/f]` for some `f ∈ M`.
   field is the generic fibre of a family over a nonempty principal open of `Spec R`.
   The domain need not be Noetherian.
 
+In the other direction, `Spec 𝒪_{S,s}` is the limit of the principal open neighbourhoods of `s` in
+an affine open of `S`. So a property of schemes over `X` that descends from cofiltered limits to
+finite stages spreads out from `X ×_S Spec 𝒪_{S,s}` to the preimage in `X` of an affine open
+neighbourhood of `s`, for `X` quasi-compact and quasi-separated over `S`
+(`AlgebraicGeometry.Scheme.Hom.exists_isAffineOpen_of_pullback_fst_fromSpecStalk`).
+
 ## References
 
 * The Stacks Project, Lemma 32.2.1 ([Tag 01YW](https://stacks.math.columbia.edu/tag/01YW)),
@@ -33,6 +41,8 @@ finite presentation over `R[1/f]` for some `f ∈ M`.
 * The Stacks Project, Lemma 32.10.1 ([Tag 01ZM](https://stacks.math.columbia.edu/tag/01ZM)),
   for finite presentation descent
   (`CategoryTheory.Limits.IsLimit.exists_isPullback_of_finitePresentation`).
+* The Stacks Project, Lemma 32.20.3 ([Tag 0BQ5](https://stacks.math.columbia.edu/tag/0BQ5)),
+  for the presentation of `Spec 𝒪_{S,s}` as a limit of affine open neighbourhoods of `s`.
 -/
 
 public section
@@ -96,5 +106,64 @@ theorem Scheme.Hom.exists_isPullback_over_localizationAway_of_isFractionRing
   let : Field K := IsFractionRing.toField R
   obtain ⟨f, h⟩ := p.exists_isPullback_over_localizationAway_of_finiteType (nonZeroDivisors R)
   exact ⟨f, nonZeroDivisors.coe_ne_zero f, h⟩
+
+section Stalk
+
+open Limits
+
+/-- A property `P` of schemes over `X` which is invariant under isomorphisms and descends from
+cofiltered limits with affine transitions to finite stages spreads out from `X ×_S Spec 𝒪_{S,s}` to
+`f⁻¹ U` for an affine open neighbourhood `U` of `s`, by presenting `Spec 𝒪_{S,s}` as the limit of
+the principal open neighbourhoods of `s` in an affine open. -/
+theorem Scheme.Hom.exists_isAffineOpen_of_pullback_fst_fromSpecStalk {X S : Scheme.{u}}
+    (f : X ⟶ S) [QuasiCompact f] [QuasiSeparated f] (s : S)
+    (P : ∀ {Y : Scheme.{u}}, (Y ⟶ X) → Prop)
+    (hiso : ∀ {Y Z : Scheme.{u}} (e : Y ⟶ Z) [IsIso e] (g : Z ⟶ X), P g → P (e ≫ g))
+    (hlim : ∀ {I : Type u} [SmallCategory I] [IsCofiltered I] {F : I ⥤ Scheme.{u}}
+      [∀ {i j} (f : i ⟶ j), IsAffineHom (F.map f)] [∀ i, CompactSpace (F.obj i)]
+      [∀ i, QuasiSeparatedSpace (F.obj i)] {c : Cone F} (_ : IsLimit c) {i : I} (g : F.obj i ⟶ X),
+      P (c.π.app i ≫ g) → ∃ (j : I) (t : j ⟶ i), P (F.map t ≫ g))
+    (hP : P (pullback.fst f (S.fromSpecStalk s))) :
+    ∃ U : S.Opens, IsAffineOpen U ∧ s ∈ U ∧ P (f ⁻¹ᵁ U).ι := by
+  obtain ⟨A, hA, hsA, -⟩ := TopologicalSpace.Opens.isBasis_iff_nbhd.mp S.isBasis_affineOpens
+    (TopologicalSpace.Opens.mem_top s)
+  have hA : IsAffineOpen A := hA
+  let D := hA.specStalkDiagram hsA
+  let c := hA.specStalkCone hsA
+  have hc : IsLimit c := hA.specStalkConeIsLimit hsA
+  let g := hA.specStalkDiagramι hsA
+  -- Base change the presentation along `X ×_S A ⟶ A`; the limit maps to `X ×_S Spec 𝒪_{S,s}`.
+  let t₀ : (Finset (hA.primeIdealOf ⟨s, hsA⟩).asIdeal.primeCompl)ᵒᵖ := Opposite.op ∅
+  let r := pullback.snd f (g t₀)
+  let φ : (c.pullbackOver r).pt ⟶ pullback f (S.fromSpecStalk s) :=
+    (pullbackSymmetry _ _).hom ≫ (pullbackLeftPullbackSndIso f (g t₀) (c.π.app t₀)).hom ≫
+      (pullback.congrHom rfl (hA.specStalkCone_π_app_specStalkDiagramι hsA t₀)).hom
+  have hφ : (c.pullbackOver r).π.app (Over.mk (𝟙 t₀)) ≫ pullback.snd _ _ ≫
+      pullback.fst f (g t₀) = φ ≫ pullback.fst f (S.fromSpecStalk s) := by
+    rw [Cone.pullbackOver_π_app_snd_assoc]
+    simp only [φ, r, g, c, Category.assoc, pullback.congrHom_hom, pullback.lift_fst,
+      Category.comp_id, pullbackLeftPullbackSndIso_hom_fst, pullbackSymmetry_hom_comp_fst_assoc]
+  obtain ⟨j, e, he⟩ := hlim (hc.pullbackOver r) (i := Over.mk (𝟙 t₀))
+    (pullback.snd _ _ ≫ pullback.fst f (g t₀)) (hφ ▸ hiso φ _ hP)
+  rw [Functor.pullbackOver_map_snd_assoc] at he
+  -- The stage `j`, base changed to `X`, maps to the stage `j` of the base-changed diagram.
+  let ψ : pullback f (g j.left) ⟶ pullback (D.map j.hom) r :=
+    (pullback.congrHom rfl (hA.specStalkDiagram_map_specStalkDiagramι hsA j.hom).symm).hom ≫
+      (pullbackLeftPullbackSndIso f (g t₀) (D.map j.hom)).inv ≫ (pullbackSymmetry _ _).hom
+  have hψ : ψ ≫ pullback.snd _ _ ≫ pullback.fst f (g t₀) = pullback.fst f (g j.left) := by
+    simp only [ψ, r, g, D, Category.assoc, pullbackSymmetry_hom_comp_snd_assoc,
+      pullbackLeftPullbackSndIso_inv_fst, pullback.congrHom_hom, pullback.lift_fst,
+      Category.comp_id]
+  -- `f⁻¹ U` is the image of the open immersion `X ×_S D_j ⟶ X`, for the image `U` of `D_j` in `S`.
+  have hrange : Set.range (f ⁻¹ᵁ (g j.left).opensRange).ι =
+      Set.range (pullback.fst f (g j.left)) := by
+    rw [Scheme.Opens.range_ι, Scheme.Pullback.range_fst, Scheme.Hom.coe_preimage,
+      Scheme.Hom.coe_opensRange]
+  refine ⟨(g j.left).opensRange, isAffineOpen_opensRange _,
+    hA.mem_opensRange_specStalkDiagramι hsA j.left, ?_⟩
+  rw [← IsOpenImmersion.isoOfRangeEq_hom_fac _ _ hrange]
+  exact hiso _ _ (hψ ▸ hiso ψ _ he)
+
+end Stalk
 
 end AlgebraicGeometry
