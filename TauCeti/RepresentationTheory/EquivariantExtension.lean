@@ -124,16 +124,12 @@ theorem cosetExtension_eq_zero_of_not_exists (f : ι → W) {x : G}
     ξ.cosetExtension i j K f x = 0 :=
   Function.extend_apply' _ _ _ fun ⟨⟨γ, h⟩, hp⟩ ↦ hx ⟨γ, h, hp⟩
 
-/-- Every value of `cosetExtension` is `0` or of the form `ξ γ (f h)`, without any compatibility
-assumption. -/
-theorem cosetExtension_eq_zero_or_exists (f : ι → W) (x : G) :
-    ξ.cosetExtension i j K f x = 0 ∨
-      ∃ (γ : Γ) (h : ι), ξ.cosetExtension i j K f x = ξ γ (f h) := by
-  classical
-  rw [cosetExtension, Function.extend_def]
-  split_ifs
-  · exact .inr ⟨_, _, rfl⟩
-  · exact .inl rfl
+/-- `cosetExtension` is the extension by zero of `(γ, h) ↦ ξ γ (f h)` along
+`(γ, h) ↦ (i γ * j h : G ⧸ K)`. -/
+theorem cosetExtension_def (f : ι → W) (x : G) :
+    ξ.cosetExtension i j K f x = Function.extend (fun p : Γ × ι ↦ (i p.fst * j p.snd : G ⧸ K))
+      (fun p ↦ ξ p.fst (f p.snd)) 0 (x : G ⧸ K) :=
+  (rfl)
 
 /-- Under overlap compatibility, `cosetExtension` evaluates on `(i γ * j h : G ⧸ K)` to
 `ξ γ (f h)`. -/
