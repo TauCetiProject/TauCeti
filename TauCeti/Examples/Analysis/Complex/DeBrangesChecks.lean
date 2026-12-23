@@ -49,10 +49,10 @@ theorem deBrangesKernel_add_I (w z : ℂ) : deBrangesKernel (fun z ↦ z + I) w 
   field_simp
   ring
 
-/-- Every element of `B(z + i)` is a constant function: its values are its inner products with the
-kernel vectors, which are all the same function. -/
+/-- Every element of `B(z + i)` is a constant function. -/
 theorem toFun_eq_const (F : DeBrangesSpace fun z ↦ z + I) (z w : ℂ) :
     DeBrangesSpace.toFun F z = DeBrangesSpace.toFun F w := by
+  -- The values of `F` are its inner products with the kernel vectors, which are all equal.
   have h : RKHS.kerFun (DeBrangesSpace fun z ↦ z + I) z 1 =
       RKHS.kerFun (DeBrangesSpace fun z ↦ z + I) w 1 :=
     DeBrangesSpace.toFun_injective <| funext fun u ↦ by

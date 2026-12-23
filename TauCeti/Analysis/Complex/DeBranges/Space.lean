@@ -23,9 +23,9 @@ the upper half-plane form a Hilbert space `B(E)` with
 (`TauCeti.DeBrangesSpace`). Point evaluations are continuous on it, so it is a reproducing kernel
 Hilbert space of functions on `ℂ`, in the sense of Mathlib's `RKHS`.
 
-The hypothesis on `E` enters the instances as `Fact (IsHermiteBiehler E)`, since the norm is
-definite only when `E` is not identically zero and completeness needs `E` to have no zeros in the
-upper half-plane.
+The hypothesis on `E` enters the instances as `Fact (IsHermiteBiehler E)`. It supplies that `E` is
+entire, not identically zero, and has no zeros in the upper half-plane, which the proofs that the
+norm is definite and the space complete use.
 
 ## Main definitions and results
 
@@ -244,9 +244,10 @@ private theorem memDeBranges_of_tendsto {u : ℕ → DeBrangesSpace E} {f : ℂ 
     simp only [toFun_reflection]
     exact ((continuous_conj.tendsto _).comp (hf (conj z))).div_const _
 
-/-- **A de Branges space is complete**, hence a Hilbert space. A Cauchy sequence converges locally
-uniformly on `ℂ`, so its limit is entire, and Fatou's lemma bounds the Hardy norms of the limit. -/
+/-- **A de Branges space is complete**, hence a Hilbert space. -/
 instance instCompleteSpace : CompleteSpace (DeBrangesSpace E) := by
+  -- A Cauchy sequence converges locally uniformly on `ℂ`, so its limit is entire, and Fatou's lemma
+  -- bounds the Hardy norms of the limit.
   refine Metric.complete_of_cauchySeq_tendsto fun u hu ↦ ?_
   have hcauchy (R : ℝ) : UniformCauchySeqOn (fun n ↦ toFun (u n)) atTop (closedBall 0 R) := by
     obtain ⟨C, hC0, hC⟩ := exists_forall_norm_toFun_le E R
