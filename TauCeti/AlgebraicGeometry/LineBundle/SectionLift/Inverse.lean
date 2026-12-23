@@ -49,11 +49,11 @@ theorem exists_isSectionLift_leftInverse_rightInverse {f : X' ⟶ X} {f' : X ⟶
   exact ⟨Ψ, hΨ, hΨΦ, fun t ↦ by rw [← hΦΨ']; exact hΨ'Ψ t⟩
 
 /-- **Lifts of a family of automorphisms with inverse pairs.** Let `g a`, for `a` in a set `S`
-closed under negation in a group without `2`-torsion, be automorphisms of `X` with `g 0 = 𝟙` and
-`g a ≫ g (-a) = 𝟙`, each with a lift to the sections of `M`. Then there are lifts `Λ a` of the
+closed under negation and without elements of order `2`, be automorphisms of `X` with `g 0 = 𝟙`
+and `g a ≫ g (-a) = 𝟙`, each with a lift to the sections of `M`. Then there are lifts `Λ a` of the
 `g a` with `Λ a (Λ (-a) t) = t` for every section `t`. -/
 theorem exists_forall_isSectionLift_apply_neg {V : Type*} [AddCommGroup V]
-    [NoZeroSMulDivisors ℕ V] {S : Set V} (hS : ∀ a ∈ S, -a ∈ S) {g : V → (X ⟶ X)}
+    {S : Set V} (hS : ∀ a ∈ S, -a ∈ S) (hS2 : ∀ a ∈ S, 2 • a = 0 → a = 0) {g : V → (X ⟶ X)}
     (hg0 : g 0 = 𝟙 X) (hgg : ∀ a ∈ S, g a ≫ g (-a) = 𝟙 X)
     (hΛ : ∀ a ∈ S, ∃ Φ : Γ(M, ⊤) → Γ(M, ⊤), (g a).IsSectionLift M M Φ) :
     ∃ Λ : V → Γ(M, ⊤) → Γ(M, ⊤),
@@ -64,16 +64,15 @@ theorem exists_forall_isSectionLift_apply_neg {V : Type*} [AddCommGroup V]
     (by simpa using hgg (-a) (hS a ha)) (hgg a ha)
   -- a choice of sign: `a` is positive when `a ≤ -a` for a linear order on `V`
   let : LinearOrder V := IsWellOrder.linearOrder WellOrderingRel
-  have hne (a : V) (ha : a ≠ 0) : a ≠ -a := fun h ↦ ha <| by
-    have h2 : (2 : ℕ) • a = 0 := by rw [two_nsmul]; nth_rw 2 [h]; exact add_neg_cancel a
-    exact (smul_eq_zero.1 h2).resolve_left two_ne_zero
+  have hne (a : V) (ha : a ∈ S) (h0 : a ≠ 0) : a ≠ -a := fun h ↦ h0 <| hS2 a ha <| by
+    rw [two_nsmul]; nth_rw 2 [h]; exact add_neg_cancel a
   refine ⟨fun a ↦ if a = 0 then id else if a ≤ -a then Φ a else Ψ (-a), fun a ha ↦ ?_⟩
   by_cases h0 : a = 0
   · subst h0
     simp only [neg_zero, ↓reduceIte]
     exact ⟨hg0 ▸ isSectionLift_id M, fun _ ↦ rfl⟩
   have h0' : -a ≠ 0 := neg_ne_zero.2 h0
-  rcases (hne a h0).lt_or_gt with hlt | hlt
+  rcases (hne a ha h0).lt_or_gt with hlt | hlt
   · simp only [h0, h0', ↓reduceIte, hlt.le, neg_neg, not_le.2 hlt]
     exact ⟨hΦ a ha, (hΨ a ha).2.2⟩
   · simp only [h0, h0', ↓reduceIte, not_le.2 hlt, neg_neg, hlt.le]
