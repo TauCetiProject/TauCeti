@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Module.LocalizedModule.Away
 public import Mathlib.Algebra.Polynomial.Module.AEval
-public import TauCeti.LinearAlgebra.End.OrdinaryProjection
+public import TauCeti.LinearAlgebra.End.OrdinaryProjection.Basic
 
 /-!
 # The ordinary part as a localization
