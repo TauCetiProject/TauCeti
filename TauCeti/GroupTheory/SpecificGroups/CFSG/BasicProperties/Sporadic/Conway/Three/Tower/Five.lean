@@ -161,7 +161,7 @@ private def letters : Fin 5 → Fin 7 := ![6, 0, 2, 4, 5]
 
 /-- The twelve relators of `Co₃` that involve only `a`, `c`, `e`, `f` and `g`, written in the
 letters of the enumeration, in the order of `TauCeti.Sporadic.co3RelatorWords` except that the
-five squares come first. -/
+five squares are in the order of the letters: `g²`, `a²`, `c²`, `e²`, `f²`. -/
 private def words : List (List (Fin 5)) :=
   [[0, 0], [1, 1], [2, 2], [3, 3], [4, 4], [1, 2, 1, 2], [1, 3, 1, 3], [2, 3, 2, 3], [3, 0, 3, 0],
    [4, 1, 0, 1, 0, 1, 0], [2, 4, 0, 2, 4, 0, 2, 4, 0], [3, 1, 2, 0, 1, 2, 0, 1, 2, 0, 1, 2, 0]]
