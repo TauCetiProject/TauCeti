@@ -100,11 +100,8 @@ theorem IsMetricCompatible.inner_curvatureOperator_eq_neg [CompleteSpace E]
   have hd {U : Π y : M, TangentSpace I y} {ρ : Π y : M, V y} (hU : CMDiff n (T% U))
       (hρ : CMDiff (n + 1) (T% ρ)) : MDiffAt (T% (fun y ↦ cov ρ y (U y))) x :=
     (cov.contMDiff_apply hU hρ).mdifferentiable hn0 x
-  simpa only [innerₗ_apply_apply] using pairing_curvatureOperator_eq_neg
-    (b := fun y ↦ innerₗ (V y))
-    (fun _ _ _ hσ hτ ↦ by simpa only [innerₗ_apply_apply] using hσ.inner_bundle hτ)
-    (fun _ _ _ hσ hτ v ↦ by
-      simpa only [innerₗ_apply_apply] using hcov.mvfderiv_inner_eq (fun _ ↦ v) hσ hτ)
+  simpa only [innerₗ_apply_apply] using
+    hcov.preservesPairing.apply_curvatureOperator_eq_neg
     (hX.mdifferentiable hn0 x) (hY.mdifferentiable hn0 x)
     (.of_forall (hσ.mdifferentiable (by simp))) (.of_forall (hτ.mdifferentiable (by simp)))
     (hd hX hσ) (hd hY hσ) (hd hX hτ) (hd hY hτ)
@@ -123,11 +120,8 @@ theorem IsMetricCompatible.inner_curvatureTensor_eq_neg
     inner ℝ (cov.curvatureTensor x u v w) z =
       -inner ℝ w (cov.curvatureTensor x u v z) := by
   have : ContMDiffVectorBundle 1 F V I := .of_le (n := ∞) (by simp)
-  simpa only [innerₗ_apply_apply] using pairing_curvatureTensor_eq_neg
-    (b := fun y ↦ innerₗ (V y))
-    (fun _ _ _ hσ hτ ↦ by simpa only [innerₗ_apply_apply] using hσ.inner_bundle hτ)
-    (fun _ _ _ hσ hτ v ↦ by
-      simpa only [innerₗ_apply_apply] using hcov.mvfderiv_inner_eq (fun _ ↦ v) hσ hτ)
+  simpa only [innerₗ_apply_apply] using
+    hcov.preservesPairing.apply_curvatureTensor_eq_neg
     (fun _ _ hs ht ↦ by simpa only [innerₗ_apply_apply] using
       (hs.of_le (m := 2) (by simp)).inner_bundle (ht.of_le (m := 2) (by simp))) x u v w z
 

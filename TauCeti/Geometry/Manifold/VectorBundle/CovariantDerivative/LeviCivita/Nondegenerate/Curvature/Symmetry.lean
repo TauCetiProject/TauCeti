@@ -77,12 +77,7 @@ theorem IsMetricCompatible.apply_curvatureOperator_eq_neg [CompleteSpace E]
     ((contMDiffAt_iff_contMDiffAt_nhds (by simp)).1 hρ).mono fun _ h ↦
       h.mdifferentiableAt two_ne_zero
   simpa only [ContinuousLinearMap.toBilinForm_apply] using
-    CovariantDerivative.pairing_curvatureOperator_eq_neg (b := fun y ↦ (g y).toBilinForm)
-      (fun _ _ _ hσ hτ ↦ by
-        simpa only [ContinuousLinearMap.toBilinForm_apply] using
-          g.mdifferentiableAt_apply hk0 hσ hτ)
-      (fun _ _ _ hσ hτ v ↦ by
-        simpa only [ContinuousLinearMap.toBilinForm_apply] using hcov.mvfderiv_eq hσ hτ v)
+    (hcov.preservesPairing hk0).apply_curvatureOperator_eq_neg
       hX hY (hev hσ) (hev hτ) hXσ hYσ hXτ hYτ
       (by simpa only [ContinuousLinearMap.toBilinForm_apply] using g.contMDiffAt_apply hk hσ hτ)
 
@@ -99,12 +94,7 @@ theorem IsMetricCompatible.apply_curvatureTensor_eq_neg (hcov : g.IsMetricCompat
     g x (cov.curvatureTensor x u v w) z = -g x w (cov.curvatureTensor x u v z) := by
   have hk0 : k ≠ 0 := (zero_lt_two.trans_le hk).ne'
   simpa only [ContinuousLinearMap.toBilinForm_apply] using
-    CovariantDerivative.pairing_curvatureTensor_eq_neg (b := fun y ↦ (g y).toBilinForm)
-      (fun _ _ _ hσ hτ ↦ by
-        simpa only [ContinuousLinearMap.toBilinForm_apply] using
-          g.mdifferentiableAt_apply hk0 hσ hτ)
-      (fun _ _ _ hσ hτ v ↦ by
-        simpa only [ContinuousLinearMap.toBilinForm_apply] using hcov.mvfderiv_eq hσ hτ v)
+    (hcov.preservesPairing hk0).apply_curvatureTensor_eq_neg
       (fun σ τ hσ hτ y ↦ by
         simpa only [ContinuousLinearMap.toBilinForm_apply] using
           g.contMDiffAt_apply hk ((hσ y).of_le (by simp)) ((hτ y).of_le (by simp)))

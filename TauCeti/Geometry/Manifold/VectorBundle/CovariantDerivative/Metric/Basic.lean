@@ -7,13 +7,13 @@ module
 
 public import Mathlib.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric
 public import Mathlib.Geometry.Manifold.VectorBundle.CovariantDerivative.Torsion
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Pairing
 
 -- Only the characterization lemma below accesses the unexposed defining tensor equality.
 import all Mathlib.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric
 import TauCeti.Geometry.Manifold.MFDeriv.Constancy
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.Riemannian.Basic
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Pairing
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
 
 /-!
@@ -167,6 +167,14 @@ theorem IsMetricCompatible.inner_eq_of_isPreconnected_of_cov_eq_zero
       exact continuous_subtypeVal.continuousAt.eventually hev
   exact hloc.apply_eq_of_preconnectedSpace ⟨x, hx⟩ ⟨y, hy⟩
 
+omit [IsManifold I 1 M] in
+/-- A metric-compatible connection preserves the pairing given by the inner product. -/
+theorem IsMetricCompatible.preservesPairing (hcov : cov.IsMetricCompatible) :
+    cov.PreservesPairing fun x ↦ innerₗ (V x) where
+  mdifferentiableAt _ _ _ hσ hτ := by simpa only [innerₗ_apply_apply] using hσ.inner_bundle hτ
+  mvfderiv_eq _ _ _ hσ hτ v := by
+    simpa only [innerₗ_apply_apply] using hcov.mvfderiv_inner_eq (fun _ ↦ v) hσ hτ
+
 variable {n : ℕ∞ω} [ContMDiffCovariantDerivative cov n]
 
 /-- The twice-differentiated metric product rule for a `C^n` metric-compatible connection. -/
@@ -182,10 +190,7 @@ theorem IsMetricCompatible.mvfderiv_mvfderiv_inner
       (inner ℝ (cov σ x (X x)) (cov τ x (Y x)) +
       inner ℝ (σ x) (cov (fun y ↦ cov τ y (Y y)) x (X x))) := by
   have hn0 : n ≠ 0 := ne_of_gt (lt_of_lt_of_le (by simp) hn)
-  simpa only [innerₗ_apply_apply] using mvfderiv_mvfderiv_pairing (b := fun y ↦ innerₗ (V y))
-    (fun _ _ _ hσ hτ ↦ by simpa only [innerₗ_apply_apply] using hσ.inner_bundle hτ)
-    (fun _ _ _ hσ hτ v ↦ by
-      simpa only [innerₗ_apply_apply] using hcov.mvfderiv_inner_eq (fun _ ↦ v) hσ hτ)
+  simpa only [innerₗ_apply_apply] using hcov.preservesPairing.mvfderiv_mvfderiv
     (.of_forall (hσ.mdifferentiable (by simp))) (.of_forall (hτ.mdifferentiable (by simp)))
     ((cov.contMDiff_apply hY hσ).mdifferentiable hn0 x)
     ((cov.contMDiff_apply hY hτ).mdifferentiable hn0 x) (X x)

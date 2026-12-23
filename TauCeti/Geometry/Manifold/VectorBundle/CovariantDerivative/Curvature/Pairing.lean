@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Tensor
-public import Mathlib.LinearAlgebra.BilinearForm.Basic
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Pairing
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Pairing
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 import TauCeti.Geometry.Manifold.VectorField.LieBracket
@@ -16,16 +15,16 @@ import TauCeti.Geometry.Manifold.VectorField.LieBracket
 # Curvature of a connection which preserves a pairing
 
 Let `b` be a field of bilinear forms on the fibres of a vector bundle `V`, and let `∇` be a
-connection on `V` which satisfies the product rule
+connection on `V` which preserves `b` (`CovariantDerivative.PreservesPairing`), that is,
 `v (b(σ, τ)) = b(∇_v σ, τ) + b(σ, ∇_v τ)`. Then the curvature of `∇` is skew for `b`:
 `b(R(X, Y)σ, τ) = -b(σ, R(X, Y)τ)`. The form `b` need not be symmetric or nondegenerate. The
 curvature symmetries of metric connections on Riemannian bundles and of connections compatible with
 a nondegenerate metric of any signature are instances.
 
-* `CovariantDerivative.pairing_curvatureOperator_eq_neg`: the statement for vector fields and
-  sections, on a manifold modelled on a Banach space.
-* `CovariantDerivative.pairing_curvatureTensor_eq_neg`: the statement for the curvature tensor of a
-  smooth connection on a finite-dimensional manifold.
+* `CovariantDerivative.PreservesPairing.apply_curvatureOperator_eq_neg`: the statement for vector
+  fields and sections, on a manifold modelled on a Banach space.
+* `CovariantDerivative.PreservesPairing.apply_curvatureTensor_eq_neg`: the statement for the
+  curvature tensor of a smooth connection on a finite-dimensional manifold.
 -/
 
 public section
@@ -47,16 +46,11 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {b : ∀ x, LinearMap.BilinForm ℝ (V x)}
 
 /-- **The curvature operator is skew for a pairing preserved by the connection.** Let `b` be a field
-of bilinear forms such that `b(σ, τ)` is differentiable where `σ` and `τ` are, and satisfies the
-product rule for `cov`. If the fields are differentiable at `x`, the sections are differentiable
-near `x`, their covariant derivatives along the fields are differentiable at `x`, and `b(σ, τ)` is
-`C²` at `x`, then `b(R(X, Y)σ, τ) = -b(σ, R(X, Y)τ)` there. -/
-theorem pairing_curvatureOperator_eq_neg [CompleteSpace E] [IsManifold I 2 M]
-    (hdiff : ∀ ⦃x : M⦄ ⦃σ τ : Π x : M, V x⦄, MDiffAt (T% σ) x → MDiffAt (T% τ) x →
-      MDiffAt (fun y ↦ b y (σ y) (τ y)) x)
-    (hcov : ∀ ⦃x : M⦄ ⦃σ τ : Π x : M, V x⦄, MDiffAt (T% σ) x → MDiffAt (T% τ) x →
-      ∀ v : TangentSpace I x, mvfderiv I (fun y ↦ b y (σ y) (τ y)) x v =
-        b x (cov σ x v) (τ x) + b x (σ x) (cov τ x v))
+of bilinear forms preserved by `cov`. If the fields are differentiable at `x`, the sections are
+differentiable near `x`, their covariant derivatives along the fields are differentiable at `x`, and
+`b(σ, τ)` is `C²` at `x`, then `b(R(X, Y)σ, τ) = -b(σ, R(X, Y)τ)` there. -/
+theorem PreservesPairing.apply_curvatureOperator_eq_neg [CompleteSpace E] [IsManifold I 2 M]
+    (hcov : cov.PreservesPairing b)
     {X Y : Π x : M, TangentSpace I x} {σ τ : Π x : M, V x} {x : M}
     (hX : MDiffAt (T% X) x) (hY : MDiffAt (T% Y) x)
     (hσ : ∀ᶠ y in 𝓝 x, MDiffAt (T% σ) y) (hτ : ∀ᶠ y in 𝓝 x, MDiffAt (T% τ) y)
@@ -67,24 +61,20 @@ theorem pairing_curvatureOperator_eq_neg [CompleteSpace E] [IsManifold I 2 M]
   have hmin : minSmoothness ℝ 2 = 2 := minSmoothness_of_isRCLikeNormedField
   have : IsManifold I (minSmoothness ℝ 2) M := .of_le (n := 2) hmin.le
   have hcomm := mvfderiv_mlieBracket hb hmin.le hX hY
-  rw [hcov hσ.self_of_nhds hτ.self_of_nhds,
-    mvfderiv_mvfderiv_pairing hdiff hcov hσ hτ hYσ hYτ,
-    mvfderiv_mvfderiv_pairing hdiff hcov hσ hτ hXσ hXτ] at hcomm
+  rw [hcov.mvfderiv_eq hσ.self_of_nhds hτ.self_of_nhds,
+    hcov.mvfderiv_mvfderiv hσ hτ hYσ hYτ,
+    hcov.mvfderiv_mvfderiv hσ hτ hXσ hXτ] at hcomm
   simp only [curvatureOperator_apply, map_sub, LinearMap.sub_apply]
   linarith
 
 /-- **The curvature tensor is skew for a pairing preserved by the connection**:
 `b(R(u, v)w, z) = -b(w, R(u, v)z)` for a smooth connection on a finite-dimensional manifold and a
-field `b` of bilinear forms which satisfies the product rule, if `b(σ, τ)` is `C²` for smooth
+field `b` of bilinear forms which it preserves, if `b(σ, τ)` is `C²` for smooth
 sections `σ` and `τ`. -/
-theorem pairing_curvatureTensor_eq_neg [FiniteDimensional ℝ E] [T2Space M] [IsManifold I ∞ M]
-    [FiniteDimensional ℝ F] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V I]
+theorem PreservesPairing.apply_curvatureTensor_eq_neg [FiniteDimensional ℝ E] [T2Space M]
+    [IsManifold I ∞ M] [FiniteDimensional ℝ F] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V I]
     [ContMDiffCovariantDerivative cov ∞]
-    (hdiff : ∀ ⦃x : M⦄ ⦃σ τ : Π x : M, V x⦄, MDiffAt (T% σ) x → MDiffAt (T% τ) x →
-      MDiffAt (fun y ↦ b y (σ y) (τ y)) x)
-    (hcov : ∀ ⦃x : M⦄ ⦃σ τ : Π x : M, V x⦄, MDiffAt (T% σ) x → MDiffAt (T% τ) x →
-      ∀ v : TangentSpace I x, mvfderiv I (fun y ↦ b y (σ y) (τ y)) x v =
-        b x (cov σ x v) (τ x) + b x (σ x) (cov τ x v))
+    (hcov : cov.PreservesPairing b)
     (hb : ∀ ⦃σ τ : Π x : M, V x⦄, CMDiff ∞ (T% σ) → CMDiff ∞ (T% τ) →
       CMDiff 2 (fun y ↦ b y (σ y) (τ y)))
     (x : M) (u v : TangentSpace I x) (w z : V x) :
@@ -98,7 +88,7 @@ theorem pairing_curvatureTensor_eq_neg [FiniteDimensional ℝ E] [T2Space M] [Is
       (hρ : CMDiff ∞ (T% ρ)) : MDiffAt (T% (fun y ↦ cov ρ y (U y))) x :=
     (cov.contMDiff_apply hU hρ).mdifferentiable (by simp) x
   rw [cov.curvatureTensor_apply x hX hY hσ, cov.curvatureTensor_apply x hX hY hτ]
-  exact pairing_curvatureOperator_eq_neg hdiff hcov (hX.mdifferentiable (by simp) x)
+  exact hcov.apply_curvatureOperator_eq_neg (hX.mdifferentiable (by simp) x)
     (hY.mdifferentiable (by simp) x) (.of_forall (hσ.mdifferentiable (by simp)))
     (.of_forall (hτ.mdifferentiable (by simp))) (hd hX hσ) (hd hY hσ) (hd hX hτ) (hd hY hτ)
     (hb hσ hτ x)
