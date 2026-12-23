@@ -213,7 +213,7 @@ theorem of_contDiffOn {h : ℝ × (E × E) → ℝ} {I : Set ℝ} (hI : UniqueDi
   have h₁ := hh.fderiv_timeSlice_of_uniqueDiffOn_prod_isOpen (m := 1) hI isOpen_univ (by norm_num)
   have h₂ := h₁.fderiv_timeSlice_of_uniqueDiffOn_prod_isOpen (m := 0) hI isOpen_univ (by simp)
   have hC (t : ℝ) : ContDiff ℝ 2 fun z ↦ h (ρ t, z) :=
-    contDiffOn_univ.1 (hh.comp_prodMk_right (hρI t))
+    contDiffOn_univ.1 (hh.curry_right (hρI t))
   refine ⟨hC, fun t ↦ ?_, hh.continuousOn.comp_continuous hmaps hmem,
     h₁.continuousOn.comp_continuous hmaps hmem, h₂.continuousOn.comp_continuous hmaps hmem⟩
   simpa using lipschitzWith_fderiv_of_norm_iteratedFDeriv_le

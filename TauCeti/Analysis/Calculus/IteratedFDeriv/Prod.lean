@@ -36,7 +36,7 @@ over a compact parameter space without differentiable structure.
 
 The within-set versions require unique derivatives only on the product,
 so they also handle coordinate domains of manifolds with boundary or corners. A slice of a
-`C^n` map on `s ×ˢ t` is `C^n` on `t` (`ContDiffOn.comp_prodMk_right`), with iterated
+`C^n` map on `s ×ˢ t` is `C^n` on `t` (`ContDiffOn.curry_right`), with iterated
 derivatives bounded by the total ones (`ContDiffOn.norm_iteratedFDerivWithin_prod_right_le`).
 
 For a function `g` on a normed space `E` and a normed algebra `A`, the product
@@ -109,7 +109,7 @@ theorem continuousOn_iteratedDerivWithin_prod_right {f : P × 𝕜 → F} {t : S
     (hf.continuousOn_iteratedFDerivWithin_prod_right hst m hm).eval_const fun _ ↦ 1
 
 /-- A slice `y ↦ f (p, y)` through a point `p ∈ s` of a `C^n` map on `s ×ˢ t` is `C^n` on `t`. -/
-theorem comp_prodMk_right (hf : ContDiffOn 𝕜 n f (s ×ˢ t)) {p : P} (hp : p ∈ s) :
+theorem curry_right (hf : ContDiffOn 𝕜 n f (s ×ˢ t)) {p : P} (hp : p ∈ s) :
     ContDiffOn 𝕜 n (fun y ↦ f (p, y)) t :=
   hf.comp (contDiff_prodMk_right p).contDiffOn fun _ hy ↦ ⟨hp, hy⟩
 

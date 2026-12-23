@@ -36,14 +36,17 @@ By the mean value inequality, a map on a convex set whose derivative stays withi
 approximates `L` with constant `c` (`Convex.approximatesLinearOn_of_nnnorm_fderiv_sub_le`). In
 particular, a map on a convex set whose derivative stays within `c < 1` of the identity is
 injective there, with invertible differential
-(`Convex.injOn_and_isInvertible_of_norm_fderiv_sub_id_le`). Any constant
-`c < 1` is admissible in the inverse function theorem at the identity
-(`TauCeti.subsingleton_or_lt_inv_nnNorm_refl_symm`).
+(`Convex.injOn_and_isInvertible_of_norm_fderiv_sub_id_le`).
 
-Combining the last two facts, a zero at which a continuous field of operators `D` is invertible
-persists: every map whose derivative stays close to `D` on a small ball around `x`, and which
-nearly vanishes at `x`, has a unique zero in the ball, with invertible derivative and at distance
-linear in its value at `x` (`ContinuousLinearMap.IsInvertible.exists_eq_zero_perturbation`).
+By the mean value inequality and the location of a unique zero
+(`ApproximatesLinearOn.exists_eq_zero_of_two_mul_norm_le`), a zero at which a continuous field of
+operators `D` is invertible persists: every map whose derivative stays close to `D` on a small
+ball around `x`, and which nearly vanishes at `x`, has a unique zero in the ball, with invertible
+derivative and at distance linear in its value at `x`
+(`ContinuousLinearMap.IsInvertible.exists_eq_zero_perturbation`).
+
+For a map approximating the identity, every constant `c < 1` satisfies the smallness condition of
+the inverse function theorem (`TauCeti.subsingleton_or_lt_inv_nnNorm_refl_symm`).
 
 Maps approximating a linear equivalence `L` on one ball with one constant below `‖L⁻¹‖⁻¹` have
 targets containing one common ball around any point near their values at the centre

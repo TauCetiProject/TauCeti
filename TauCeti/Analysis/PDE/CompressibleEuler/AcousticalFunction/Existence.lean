@@ -90,7 +90,7 @@ private theorem contDiff_and_norm_iteratedFDeriv_bilinear_slice_le {F G K : Type
     ContDiff ℝ 2 (fun z : E × E ↦ B (f (t, z.1)) (h z.2)) ∧
       ∀ n ≤ 2, ∀ z, ‖iteratedFDeriv ℝ n (fun z : E × E ↦ B (f (t, z.1)) (h z.2)) z‖ ≤
         4 * (|C| * D) := by
-  have hft : ContDiff ℝ 2 fun x ↦ f (t, x) := contDiffOn_univ.1 (hf.comp_prodMk_right (hJ ht))
+  have hft : ContDiff ℝ 2 fun x ↦ f (t, x) := contDiffOn_univ.1 (hf.curry_right (hJ ht))
   refine ⟨(B.contDiff.comp (hft.comp contDiff_fst)).clm_apply (hh.comp contDiff_snd),
     fun n hn z ↦ ?_⟩
   -- The derivatives of the slice of the field are bounded by those of the field.
