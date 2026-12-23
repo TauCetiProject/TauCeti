@@ -63,6 +63,8 @@ The API is dot notation on the ring homomorphism, respectively the ring isomorph
   restriction of scalars of an `S`-module along `algebraMap R S` form a scalar tower.
 * `ModuleCat.restrictScalarsAlgebraMapIso`: restricting the scalars of an `S`-module along
   `algebraMap R S` gives back its compatible `R`-module structure.
+* `ModuleCat.ofHomRestrictScalarsAlgebraMap`: an `R`-linear map between `S`-modules, as a morphism
+  of their restrictions of scalars along `algebraMap R S`.
 * `ModuleCat.restrictScalarsOpOpIso`: restricting scalars along `A ≃+* Aᵐᵒᵖᵐᵒᵖ` carries the
   `Aᵐᵒᵖᵐᵒᵖ`-module `Aᵐᵒᵖ` to the regular module `A`.
 * `RingHom.restrictScalarsIsoOfAddEquiv`: an equivariant additive isomorphism, as an isomorphism
@@ -438,6 +440,23 @@ theorem restrictScalarsAlgebraMapIso_hom_apply (M : Type v) [AddCommGroup M] [Mo
 theorem restrictScalarsAlgebraMapIso_inv_apply (M : Type v) [AddCommGroup M] [Module R M]
     [Module S M] [IsScalarTower R S M] (m : M) :
     (restrictScalarsAlgebraMapIso (R := R) (S := S) M).inv m = m :=
+  (rfl)
+
+variable (S) in
+/-- An `R`-linear map between `S`-modules whose `R`-module structures factor through
+`algebraMap R S`, as a morphism of their restrictions of scalars along `algebraMap R S`. -/
+noncomputable def ofHomRestrictScalarsAlgebraMap {M N : Type v} [AddCommGroup M] [Module R M]
+    [Module S M] [IsScalarTower R S M] [AddCommGroup N] [Module R N] [Module S N]
+    [IsScalarTower R S N] (f : M →ₗ[R] N) :
+    (restrictScalars.{v} (algebraMap R S)).obj (of S M) ⟶
+      (restrictScalars.{v} (algebraMap R S)).obj (of S N) :=
+  (restrictScalarsAlgebraMapIso M).hom ≫ ofHom f ≫ (restrictScalarsAlgebraMapIso N).inv
+
+@[simp]
+theorem ofHomRestrictScalarsAlgebraMap_hom_apply {M N : Type v} [AddCommGroup M] [Module R M]
+    [Module S M] [IsScalarTower R S M] [AddCommGroup N] [Module R N] [Module S N]
+    [IsScalarTower R S N] (f : M →ₗ[R] N) (m : M) :
+    (ofHomRestrictScalarsAlgebraMap S f).hom m = f m :=
   (rfl)
 
 end Algebra

@@ -13,7 +13,7 @@ import TauCeti.RepresentationTheory.PeriodRing.Restrict
 /-!
 # Filter-based period invariants and admissibility along filters
 
-For a representation `ρ` of a monoid `G` on an `F`-vector space `V`, a period ring `B`, a subring
+For a representation `ρ` of a monoid `G` on an `F`-module `V`, a period ring `B`, a subring
 `E` of `G`-invariant scalars, and a filter `l : Filter G`, `Representation.periodInvariantsFilter`
 collects the elements of `B ⊗[F] V` fixed by `ρ.periodAction B g` for `l`-almost all `g`. Here
 `l = ⊤` recovers ordinary global admissibility (`Representation.periodComparison`), while taking `l`
@@ -60,8 +60,8 @@ open scoped TensorProduct
 
 namespace Representation
 
-variable {F G : Type*} (B E : Type*) {V : Type*} [Field F] [CommRing B] [Algebra F B]
-  [AddCommGroup V] [Module F V] [Monoid G] [MulSemiringAction G B] [SMulCommClass G F B]
+variable {F G : Type*} (B E : Type*) {V : Type*} [CommSemiring F] [CommSemiring B] [Algebra F B]
+  [AddCommMonoid V] [Module F V] [Monoid G] [MulSemiringAction G B] [SMulCommClass G F B]
   [CommSemiring E] [Algebra E B] [SMulCommClass F E B] [SMulCommClass G E B]
 
 /-- The `E`-submodule of `B ⊗[F] V` fixed by `ρ.periodAction B g` for `l`-almost all `g`. -/

@@ -191,6 +191,11 @@ def normalIioOpensZero {ε : ℝ} (hε : 0 < ε) : normalIioOpens ε :=
 theorem coe_normalIioOpensZero {ε : ℝ} (hε : 0 < ε) :
     (normalIioOpensZero hε : EuclideanHalfSpace 1) = 0 := (rfl)
 
+/-- Two points of the open initial segment with the same normal coordinate are equal. -/
+theorem normalIioOpens_ext {ε : ℝ} {s t : normalIioOpens ε}
+    (h : (s : EuclideanHalfSpace 1).val 0 = (t : EuclideanHalfSpace 1).val 0) : s = t :=
+  Subtype.ext (by rw [← normalRay_normalCoord (s : EuclideanHalfSpace 1), h, normalRay_normalCoord])
+
 /-- **Uniform depth inside an open set of normal parameters.** An open subset of the initial
 segment `normalIioOpens ε` containing the origin contains every parameter of normal coordinate
 below some positive `δ < ε`. -/
@@ -203,6 +208,18 @@ theorem exists_forall_mem_of_normalIioOpensZero_mem {ε : ℝ} (hε : 0 < ε)
     fun t ht ↦ ?_⟩
   obtain ⟨t', ht', htt⟩ := hδO (mem_normalIio.2 (ht.trans_le (min_le_left _ _)))
   exact Subtype.ext htt ▸ ht'
+
+/-- **Uniform depth inside an open subset of a cylinder.** For `B` compact, an open subset of
+`B × [0, ε)` containing the zero slice contains every point of depth below some positive `δ < ε`. -/
+theorem exists_forall_prod_mem_of_normalIioOpensZero_mem {B : Type*} [TopologicalSpace B]
+    [CompactSpace B] {ε : ℝ} (hε : 0 < ε) {O : Set (B × normalIioOpens ε)} (hO : IsOpen O)
+    (h0 : ∀ x, (x, normalIioOpensZero hε) ∈ O) :
+    ∃ δ, 0 < δ ∧ δ < ε ∧ ∀ p : B × normalIioOpens ε, p.2.val.val 0 < δ → p ∈ O := by
+  obtain ⟨W, hWO, hW, h0W⟩ := eventually_nhds_iff.1
+    (isCompact_univ.eventually_forall_of_forall_eventually (P := fun t x ↦ (x, t) ∈ O)
+      fun x _ ↦ (hO.preimage continuous_swap).mem_nhds (h0 x))
+  obtain ⟨δ, hδ, hδε, h⟩ := exists_forall_mem_of_normalIioOpensZero_mem hε hW h0W
+  exact ⟨δ, hδ, hδε, fun p hp ↦ hWO _ (h p.2 hp) p.1 (mem_univ _)⟩
 
 /-- The open initial segment `normalIioOpens ε`, read by its normal coordinate as the real
 interval `[0, ε)`. Its underlying set is `normalIio ε`, so this is `homeomorphNormalIio ε` with

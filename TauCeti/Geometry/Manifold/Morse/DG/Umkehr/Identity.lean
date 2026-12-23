@@ -54,10 +54,9 @@ The argument is the dual of the one for direct maps. There, the direct map of th
 direct map of Brown models lifting the identity, which is the identity in homology. Here a direct
 map in homology does not suffice: the cochain pullback is the continuation map of the transpose of
 the direct cocycle, and transposition acts on cocycles, not on maps. So the Brown model is used to
-join the direct cocycle of the identity to the identity cocycle by a parametrized cocycle
-(`TauCeti.BrownModel.exists_rowFiniteParametrizedCocycle_refl_of_augmentation_eq`), which on the
-finitely many critical points is a parametrized cocycle of finite cocycles
-(`TauCeti.ParametrizedCocycle.ofRowFinite`;
+join the direct cocycle of the identity to the identity cocycle by a parametrized cocycle of finite
+cocycles, the case `r = 1` of Brown-model rigidity
+(`TauCeti.IsAdaptedPseudoGradient.nonempty_parametrizedCocycle_smul_refl_of_augment_eq`;
 `IsMorseSmale.nonempty_parametrizedCocycle_morseDirectCocycle_id_refl_of_augment_eq` in
 `TauCeti.IsAdaptedPseudoGradient`). Its transpose, carried back by the reversal of loops
 (`TauCeti.ParametrizedCocycle.transpose`), joins the cochain continuation cocycle of the identity
@@ -126,28 +125,6 @@ variable {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensiona
     (fun (x y z : criticalPoints 𝓘(ℝ, E) f) ↦
       hX.morseContinuationSpaceTargetComp (ContinuousMap.id M) hX hf hc x y z) S S)
 
-/-- A lift of the identity from a Brown model to itself which preserves augmentations is joined by
-a parametrized cocycle to a continuation cocycle with the rows of the identity continuation
-cocycle. The cocycle of the Brown model is given up to an equation `𝓜.cocycle = m`. -/
-private theorem exists_rowFiniteParametrizedCocycle_refl_of_cocycle_eq {K P : Type}
-    {ind : P → ℤ} (𝓜 : BrownModel Y y₀ K R P ind)
-    {m : RowFiniteTwistingCocycle (R := R) (A := loopChainAlgebra Y y₀ R)
-      (cubicalChainGrading (MooreLoopSpace Y y₀) R)
-      (cubicalChainDifferential (MooreLoopSpace Y y₀) R) P ind}
-    (hm : 𝓜.cocycle = m)
-    (ν : RowFiniteContinuationCocycle
-      (m.map (loopChainMap R (.id Y) (ContinuousMap.id_apply y₀))) m)
-    (hε : ∀ x, ind x = 0 →
-      cubicalChainModuleAugmentation (MoorePathFrom Y y₀) K R (𝓜.comparison x) =
-        cubicalChainModuleAugmentation (MoorePathFrom Y y₀) K R
-          (Finsupp.linearCombination (loopChainAlgebra Y y₀ R) 𝓜.comparison (ν.ν x))) :
-    ∃ ν' : RowFiniteContinuationCocycle
-        (m.map (loopChainMap R (.id Y) (ContinuousMap.id_apply y₀))) m,
-      ν'.ν = (RowFiniteContinuationCocycle.refl m (loopChain_isDGAlgebra Y y₀ R)).ν ∧
-        Nonempty (RowFiniteParametrizedCocycle ν ν') := by
-  subst hm
-  exact 𝓜.exists_rowFiniteParametrizedCocycle_refl_of_augmentation_eq ν hε
-
 variable (K : Type) (Γ : CellChainSystem (hX.morseLatourCellComp hc) S)
   (hε : ∀ u w, rowFiniteTwistedDifferential (R := R) (A := loopChainAlgebra Y y₀ R)
         (𝒜 := cubicalChainGrading (MooreLoopSpace Y y₀) R)
@@ -194,21 +171,15 @@ theorem nonempty_parametrizedCocycle_morseDirectCocycle_id_refl_of_augment_eq
         (ContinuousMap.id Y) (ContinuousMap.id_apply y₀) H Tm T)
       (ContinuationCocycle.refl (loopChain_isDGAlgebra Y y₀ R).map_one_eq_zero
         (hX.barraudCorneaCocycle hf hdense hθ hc S))) := by
-  obtain ⟨ν', hν', ⟨η⟩⟩ := exists_rowFiniteParametrizedCocycle_refl_of_cocycle_eq
-    (hX.morseBrownModel h hf hc hdense hθ K Γ hε) (morseBrownModel_cocycle ..)
-    (hX.rowFiniteMorseDirectCocycle (ContinuousMap.id M) hX h h hf hf hc hc hdense hdense hθ hθ hθ
-      (ContinuousMap.id Y) (ContinuousMap.id_apply y₀) H Tm T)
-    (augmentation_morseBrownModel_comparison_eq_rowFiniteMorseDirectCocycle_of_augment_eq h h hf hf
-      hc hc hdense hdense hθ hθ hθ (ContinuousMap.id Y) (ContinuousMap.id_apply y₀) H Tm T K Γ Γ hε
-      hε hnorm)
-  refine ⟨ParametrizedCocycle.ofRowFinite η (fun x y ↦ ?_) (fun x y ↦ ?_) (fun x y ↦ ?_)
-    (fun x y ↦ ?_)⟩
-  · simp
-  · simp
-  · exact rowFiniteMorseDirectCocycle_ν ..
-  · rw [hν', RowFiniteContinuationCocycle.refl_ν, ContinuationCocycle.refl_ν, Matrix.one_apply,
-      Finsupp.single_apply]
-    exact if_congr eq_comm rfl rfl
+  have hη := nonempty_parametrizedCocycle_smul_refl_of_augment_eq h hf hc hdense hθ K Γ hε
+    (hX.morseDirectCocycle (ContinuousMap.id M) hX h h hf hf hc hc hdense hdense hθ hθ hθ
+      (ContinuousMap.id Y) (ContinuousMap.id_apply y₀) H Tm T) 1 fun z hz ↦ ?_
+  · rwa [one_smul] at hη
+  -- Each entry of the direct cocycle has the augmentation of the chain of `T` it evaluates.
+  rw [one_mul, hnorm z (by exact_mod_cast hz)]
+  exact Finset.sum_congr rfl fun w _ ↦ congrArg (· * _)
+    ((loopChainAugmentation_morseDirectCocycle_ν ..).trans
+      (loopChainAugmentation_morseContinuationCocycle_ν ..))
 
 /-- A parametrized cocycle from the direct cocycle of the identity to the identity cocycle,
 transposed and carried back by the reversal of loops: a parametrized cocycle from the cochain

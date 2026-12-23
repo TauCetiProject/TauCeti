@@ -9,9 +9,11 @@ public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.GroupTheory.GroupAction.Hom
 public import Mathlib.RingTheory.Valuation.Basic
+public import Mathlib.RingTheory.Valuation.Integers
 public import TauCeti.Algebra.BigOperators.Finset.PartialSum
 public import TauCeti.Algebra.Order.AddGroupWithTop
 
+import Mathlib.Algebra.BigOperators.WithTop
 import Mathlib.Tactic.NoncommRing
 import TauCeti.Algebra.Ring.Action.Int
 import TauCeti.RingTheory.Valuation.PowSubPow
@@ -29,8 +31,9 @@ the whole ring, such as the valuation of a discrete valuation ring, units have v
 valuations increase along divisibility. It also records that an additive valuation taking integer
 values on nonzero elements, such as a discrete valuation normalised at a uniformiser, is infinite
 only at zero. Finally, it unfolds the order of the multiplicative form of an additive valuation,
-and the equivalence of two additive valuations as the agreement of the orders they induce on the
-ring.
+deduces that submodules over its ring of integers are stable under scalars of nonnegative
+valuation, and unfolds the equivalence of two additive valuations as the agreement of the orders
+they induce on the ring.
 
 ## Main results
 
@@ -39,7 +42,10 @@ ring.
 * `AddValuation.map_prod_castLE`: the valuation of the product of the first `k` entries of a
   tuple is the prefix sum of their valuations.
 * `AddValuation.map_eq_zero_of_pow_eq_one`: roots of unity of nonzero order have valuation zero.
-* `AddValuation.map_neg_one_pow`: `v ((-1) ^ k) = 0`.
+* `AddValuation.exists_coe_of_map_prod_eq`: a finite product of finite valuation `k` has factors
+  of finite valuations adding up to `k`.
+* `AddValuation.map_neg_one_pow`, `AddValuation.map_units_intCast`: `v ((-1) ^ k) = 0`, and
+  `v (±1) = 0` for the units `±1` of `ℤ`.
 * `AddValuation.le_map_nsmul`: `v x ≤ v (n • x)`.
 * `AddValuation.map_eq_zero_of_isUnit`, `AddValuation.map_le_map_of_dvd`: for an additive valuation
   which is nonnegative on the whole ring, units have valuation `0` and divisors have smaller
@@ -54,7 +60,13 @@ ring.
 * `AddValuation.IsSeqComplete`, `AddValuation.isSeqComplete_iff`: sequential completeness of an
   additive valuation with values in `WithTop Γ`.
 * `AddValuation.toValuation_le_toValuation_iff`: the multiplicative form of an additive valuation
-  reverses the order of its values.
+  reverses the order of its values; so `AddValuation.mem_integer_toValuation_iff`: its ring of
+  integers consists of the elements of nonnegative additive valuation.
+* `AddValuation.smul_mem_of_nonneg`, `AddValuation.inv_pow_smul_mem_of_le`: a submodule over that
+  ring of integers is stable under scalars of nonnegative valuation, and so, for `ϖ ≠ 0` of
+  nonnegative valuation, `(ϖ ^ k)⁻¹ • z` in it gives `(ϖ ^ n)⁻¹ • z` in it for `n ≤ k`.
+* `AddValuation.ne_zero_of_map_eq_one`, `AddValuation.map_pow_of_map_eq_one`: for a `ℤ`-valued
+  additive valuation, an element `ϖ` of valuation `1` is nonzero and `v (ϖ ^ n) = n`.
 * `AddValuation.isEquiv_iff_val_le_val`: equivalence of additive valuations unfolded as the
   agreement of their orders, in the orientation of the value monoids.
 
@@ -104,6 +116,24 @@ theorem map_prod_castLE {n k : ℕ} (hk : k ≤ n) (s : Fin n → R) :
     v (∏ j : Fin k, s (Fin.castLE hk j)) = TauCeti.prefixSum k fun i ↦ v (s i) := by
   rw [map_prod, TauCeti.prefixSum_eq_sum_castLE hk]
 
+/-- If a finite product has finite valuation `k`, then so does each factor, and the valuations of
+the factors add up to `k`. -/
+theorem exists_coe_of_map_prod_eq {Γ : Type*} [AddCancelCommMonoid Γ] [LinearOrder Γ]
+    [IsOrderedAddMonoid Γ] (v : AddValuation R (WithTop Γ)) {ι : Type*} {s : Finset ι}
+    {f : ι → R} {k : Γ} (hk : v (∏ i ∈ s, f i) = k) :
+    ∃ n : ι → Γ, (∀ i ∈ s, v (f i) = n i) ∧ ∑ i ∈ s, n i = k := by
+  rw [map_prod] at hk
+  have hn : ∀ i, ∃ n : Γ, i ∈ s → v (f i) = n := fun i => by
+    by_cases hi : i ∈ s
+    · obtain ⟨n, hn⟩ := WithTop.ne_top_iff_exists.mp fun ht : v (f i) = ⊤ =>
+        WithTop.coe_ne_top (hk.symm.trans (WithTop.sum_eq_top.mpr ⟨i, hi, ht⟩))
+      exact ⟨n, fun _ => hn.symm⟩
+    · exact ⟨0, fun h => absurd h hi⟩
+  choose n hn using hn
+  refine ⟨n, hn, ?_⟩
+  rw [← WithTop.coe_inj, WithTop.coe_sum, ← hk]
+  exact Finset.sum_congr rfl fun i hi => (hn i hi).symm
+
 section Ring
 
 /-- The additive valuation of a unit is finite. -/
@@ -118,6 +148,12 @@ theorem ne_top_of_isUnit {R : Type*} [Ring R] [Nontrivial Γ₀]
 theorem map_neg_one_pow {R : Type*} [Ring R] (v : AddValuation R Γ₀) (k : ℕ) :
     v ((-1) ^ k) = 0 := by
   rw [v.map_pow, v.map_neg, v.map_one, smul_zero]
+
+/-- The image of a unit `±1` of `ℤ` has valuation zero. -/
+@[simp]
+theorem map_units_intCast {R : Type*} [Ring R] (v : AddValuation R Γ₀) (u : ℤˣ) :
+    v ((u : ℤ) : R) = 0 := by
+  rcases Int.units_eq_one_or u with rfl | rfl <;> simp [v.map_neg, v.map_one]
 
 /-- A root of unity of nonzero order has additive valuation zero. -/
 theorem map_eq_zero_of_pow_eq_one {R : Type*} [Ring R] (v : AddValuation R Γ₀)
@@ -200,6 +236,35 @@ theorem toValuation_le_toValuation_iff {R : Type*} [Ring R] (v : AddValuation R 
     toValuation v x ≤ toValuation v y ↔ v y ≤ v x := by
   rw [toValuation_apply, toValuation_apply, Multiplicative.ofAdd_le, OrderDual.toDual_le_toDual]
 
+/-- An element lies in the ring of integers of the multiplicative form `AddValuation.toValuation v`
+of an additive valuation exactly when its additive valuation is nonnegative. -/
+@[simp]
+theorem mem_integer_toValuation_iff {R Γ : Type*} [Ring R] [LinearOrderedAddCommGroupWithTop Γ]
+    (v : AddValuation R Γ) {x : R} :
+    x ∈ (toValuation v).integer ↔ 0 ≤ v x := by
+  rw [Valuation.mem_integer_iff, ← (toValuation v).map_one, toValuation_le_toValuation_iff,
+    v.map_one]
+
+/-- A submodule over the ring of integers of `AddValuation.toValuation v` is stable under
+multiplication by every element of nonnegative valuation. -/
+theorem smul_mem_of_nonneg {R Γ E : Type*} [Ring R] [LinearOrderedAddCommGroupWithTop Γ]
+    {v : AddValuation R Γ} [AddCommMonoid E] [Module R E] [Module (toValuation v).integer E]
+    [IsScalarTower (toValuation v).integer R E] {N : Submodule (toValuation v).integer E} {c : R}
+    (hc : 0 ≤ v c) {x : E} (hx : x ∈ N) : c • x ∈ N := by
+  have := N.smul_mem ⟨c, (mem_integer_toValuation_iff v).mpr hc⟩ hx
+  rwa [← smul_one_smul R, Subring.smul_def, smul_eq_mul, mul_one] at this
+
+/-- An element of valuation `1` for a `ℤ`-valued additive valuation is nonzero. -/
+theorem ne_zero_of_map_eq_one {R : Type*} [Ring R] {v : AddValuation R (WithTop ℤ)} {x : R}
+    (hx : v x = 1) : x ≠ 0 := by
+  rintro rfl
+  simp at hx
+
+/-- The `n`-th power of an element of valuation `1` has valuation `n`. -/
+theorem map_pow_of_map_eq_one {R : Type*} [Ring R] {v : AddValuation R (WithTop ℤ)} {x : R}
+    (hx : v x = 1) (n : ℕ) : v (x ^ n) = ((n : ℤ) : WithTop ℤ) := by
+  rw [v.map_pow, hx, nsmul_one, WithTop.coe_natCast]
+
 section DivisionRing
 
 variable {K : Type*} [DivisionRing K]
@@ -241,6 +306,20 @@ theorem map_zpow {Γ : Type*} [LinearOrderedAddCommGroupWithTop Γ] (v : AddValu
   obtain ⟨n, rfl | rfl⟩ := n.eq_nat_or_neg
   · rw [zpow_natCast, v.map_pow, natCast_zsmul]
   · rw [zpow_neg, zpow_natCast, v.map_inv, v.map_pow, neg_zsmul, natCast_zsmul]
+
+/-- If `(ϖ ^ k)⁻¹ • z` lies in a submodule over the ring of integers of
+`AddValuation.toValuation v`, then so does `(ϖ ^ n)⁻¹ • z` for every `n ≤ k`, when `ϖ ≠ 0` has
+nonnegative valuation. -/
+theorem inv_pow_smul_mem_of_le {Γ E : Type*} [LinearOrderedAddCommGroupWithTop Γ]
+    {v : AddValuation K Γ} [AddCommMonoid E] [Module K E] [Module (toValuation v).integer E]
+    [IsScalarTower (toValuation v).integer K E] {N : Submodule (toValuation v).integer E} {ϖ : K}
+    (hϖ0 : ϖ ≠ 0) (hϖ : 0 ≤ v ϖ) {z : E} {n k : ℕ} (hz : (ϖ ^ k)⁻¹ • z ∈ N) (hnk : n ≤ k) :
+    (ϖ ^ n)⁻¹ • z ∈ N := by
+  obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hnk
+  have : (ϖ ^ n)⁻¹ • z = ϖ ^ d • ((ϖ ^ (n + d))⁻¹ • z) := by
+    rw [smul_smul, pow_add, mul_inv_rev, mul_inv_cancel_left₀ (pow_ne_zero _ hϖ0)]
+  rw [this]
+  exact smul_mem_of_nonneg (by rw [v.map_pow]; exact nsmul_nonneg hϖ _) hz
 
 end DivisionRing
 
