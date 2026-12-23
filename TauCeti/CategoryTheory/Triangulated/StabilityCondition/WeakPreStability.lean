@@ -218,6 +218,14 @@ lemma toWeakPreStabilityCondition_slicing : σ.toWeakPreStabilityCondition.slici
 lemma toWeakPreStabilityCondition_Z : σ.toWeakPreStabilityCondition.Z = σ.Z :=
   (rfl)
 
+/-- Reading a pre-stability condition as a weak one and back gives the same pre-stability
+condition. -/
+@[simp]
+lemma toWeakPreStabilityCondition_toPreStabilityCondition
+    (h : ∀ E, σ.toWeakPreStabilityCondition.zeroCharge E → IsZero E) :
+    σ.toWeakPreStabilityCondition.toPreStabilityCondition h = σ := by
+  ext <;> simp
+
 /-- A pre-stability condition, as a weak one, has zero-charge part `A⁰ = 0`: its objects are
 zero. -/
 theorem isZero_of_zeroCharge (hE : σ.toWeakPreStabilityCondition.zeroCharge E) : IsZero E := by
@@ -261,5 +269,14 @@ lemma equivWeakPreStabilityCondition_symm_apply
   (rfl)
 
 end PreStabilityCondition
+
+/-- Reading a weak pre-stability condition with `A⁰(σ) = 0` as a pre-stability condition and back
+gives the same weak pre-stability condition. -/
+@[simp]
+lemma WeakPreStabilityCondition.toPreStabilityCondition_toWeakPreStabilityCondition
+    {v : TriangulatedK0.{w} C →+ Λ} (σ : WeakPreStabilityCondition v)
+    (h : ∀ E, σ.zeroCharge E → IsZero E) :
+    (σ.toPreStabilityCondition h).toWeakPreStabilityCondition = σ := by
+  ext <;> simp
 
 end TauCeti

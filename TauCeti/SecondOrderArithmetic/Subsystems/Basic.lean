@@ -478,42 +478,6 @@ namespace TauCeti.SecondOrderArithmetic
 open TauCeti.SecondOrder
 open scoped FirstOrder TauCeti.SecondOrder
 
-namespace L2
-
-variable {N : Type w} [L2.Structure N] {M : SecondOrder.Model N}
-
-/-- `x < y + 1 ↔ x ≤ y` in any model of the basic axiom `ltSucc`. -/
-theorem lt_add_one_iff (hLt : M ⊨ BasicAxiom.ltSucc.sentence) (x y : N) :
-    L2.lt x (L2.add y L2.one) ↔ L2.le x y :=
-  (M.satisfies_ltSucc.mp hLt x y).trans (L2.le_def x y).symm
-
-/-- `x < x + 1` in any model of the basic axiom `ltSucc`. -/
-theorem lt_add_one (hLt : M ⊨ BasicAxiom.ltSucc.sentence) (x : N) :
-    L2.lt x (L2.add x L2.one) :=
-  (M.satisfies_ltSucc.mp hLt x x).mpr (Or.inr rfl)
-
-/-- `1 ≠ 0` in any model of the basic axioms `succNeZero` and `addZero`. -/
-theorem one_ne_zero (hSucc : M ⊨ BasicAxiom.succNeZero.sentence)
-    (hAdd : M ⊨ BasicAxiom.addZero.sentence) : (L2.one : N) ≠ L2.zero := by
-  intro h
-  have h0 := M.satisfies_succNeZero.mp hSucc L2.zero
-  rw [h, M.satisfies_addZero.mp hAdd] at h0
-  exact h0 rfl
-
-end L2
-
-/-- Semantic `Σ⁰ₖ` induction principle: in a model of `sigma0kInd k`, any predicate `P : N → Prop`
-realized by a `Σ⁰ₖ` formula `φ` (with number parameters `ρ` and set parameters `σ`) holds for
-every `x : N` once it holds at `0` and is preserved by `x ↦ x + 1`. -/
-theorem sigma0kInd_induction {k n s : ℕ} {N : Type w} [L2.Structure N] {M : SecondOrder.Model N}
-    (hInd : M ⊨ sigma0kInd k) (φ : BareFormula L2 (n + 1) s) (hφ : φ.IsSigma0 k)
-    (ρ : Fin n → N) (σ : Fin s → CodedSet M) {P : N → Prop}
-    (hP : ∀ x : N, φ.Realize M (Fin.snoc ρ x) σ ↔ P x)
-    (h0 : P L2.zero) (hs : ∀ x : N, P x → P (L2.add x L2.one)) (x : N) : P x :=
-  (hP x).mp <| ((M.satisfies_indInstance φ).mp
-    (models_sigma0kInd_iff.mp hInd n s φ hφ)) ρ σ
-    ((hP L2.zero).mpr h0) (fun y hy => (hP _).mpr (hs y ((hP y).mp hy))) x
-
 /-- The `Σ⁰ₖ` induction schemes increase with `k`. -/
 theorem sigma0kInd_mono {k k' : ℕ} (hk : k ≤ k') : sigma0kInd k ⊆ sigma0kInd k' :=
   fun _ ⟨n, s, φ, hφ, hσ⟩ => ⟨n, s, φ, hφ.of_le hk, hσ⟩
@@ -555,6 +519,17 @@ theorem models_sigma0kCA_zero_of_models_delta0kCA {k : ℕ} (h : M ⊨ delta0kCA
 /-- Every model of `RCA₀` satisfies `Σ⁰₀` comprehension [S, II.1.5]. -/
 theorem models_sigma0kCA_zero_of_models_RCA0 (hM : M ⊨ RCA0) : M ⊨ sigma0kCA 0 :=
   models_sigma0kCA_zero_of_models_delta0kCA (models_RCA0_iff.mp hM).2.2
+
+/-- Induction along a `Σ⁰ₖ` formula in a model of `Σ⁰ₖ` induction, for a predicate `P` on `N`
+that the formula defines with number parameters `ρ` and set parameters `σ`: if `P 0` holds and
+`P` is preserved by successor, then `P` holds everywhere. -/
+theorem induction_of_models_sigma0kInd {k : ℕ} (hI : M ⊨ sigma0kInd k) {n s : ℕ}
+    (φ : BareFormula L2 (n + 1) s) (hφ : φ.IsSigma0 k) (ρ : Fin n → N)
+    (σ : Fin s → CodedSet M) {P : N → Prop} (hP : ∀ x, φ.Realize M (Fin.snoc ρ x) σ ↔ P x)
+    (h0 : P L2.zero) (hs : ∀ x, P x → P (L2.add x L2.one)) : ∀ x, P x := by
+  have h := (M.satisfies_indInstance φ).mp (models_sigma0kInd_iff.mp hI n s φ hφ) ρ σ
+  simp only [hP] at h
+  exact h h0 hs
 
 /-- Every model of `RCA₀` satisfies `Σ⁰₀` induction. -/
 theorem models_sigma0kInd_zero_of_models_RCA0 (hM : M ⊨ RCA0) : M ⊨ sigma0kInd 0 :=
