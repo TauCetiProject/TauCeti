@@ -183,13 +183,11 @@ private theorem isJacobiFamily_jacobiFamily [CharZero Ω] (hS : Function.Injecti
     obtain ⟨χ, rfl, -⟩ := h_ex hM hx
     rw [val_jacobiFamily hS]
     exact A.valuation.map_jacobiTypeQuotient_eq_one (by rwa [ZMod.ringChar_zmod_n]) c _ hψ
-  · -- Under `τ`, `J_c` has absolute value `1`, as it is nonzero.
+  · -- Under `τ`, `J_c` has absolute value `1`, as `τ ∘ ψ` is primitive.
     intro x hx τ
     obtain ⟨χ, rfl, -⟩ := h_ex hM hx
     rw [val_jacobiFamily hS, map_jacobiTypeQuotient]
-    refine norm_jacobiTypeQuotient_of_ne_zero ?_
-    rw [← map_jacobiTypeQuotient]
-    exact (map_ne_zero τ).2 (jacobiTypeQuotient_ne_zero c _ hψ)
+    exact norm_jacobiTypeQuotient c _ (hψ.compMulHom_of_isPrimitive τ.injective)
   · intro x hx
     obtain ⟨χ, rfl, -⟩ := h_ex hM hx
     rw [val_jacobiFamily hS, hB]
@@ -226,12 +224,11 @@ theorem exists_isJacobiFamily [CharZero Ω] [HasEnoughRootsOfUnity Ω (p * (p - 
   have hζ := IsCyclotomicExtension.zeta_spec (p * (p - 1)) ℚ K
   have hζp : IsPrimitiveRoot (IsCyclotomicExtension.zeta (p * (p - 1)) ℚ K ^ (p - 1)) p :=
     hζ.pow (NeZero.pos _) (mul_comm _ _)
-  have hζp' := hζp.map_of_injective ι.injective
-  -- The additive character `ψ` in `K`, and `ψ' = ι ∘ ψ` in `Ω`.
+  -- The additive character `ψ` in `K`; it and `ι ∘ ψ` in `Ω` are primitive.
   let ψ : AddChar (ZMod p) K := zmodChar p hζp.pow_eq_one
-  have hψψ' : ι.toMonoidHom.compAddChar ψ = zmodChar p hζp'.pow_eq_one := by
-    ext a
-    simp [ψ, zmodChar_apply]
+  have hψ : ψ.IsPrimitive := zmodChar_primitive_of_primitive_root p hζp
+  have hψ' : (ι.toMonoidHom.compAddChar ψ).IsPrimitive :=
+    hψ.compMulHom_of_isPrimitive ι.injective
   -- A prime `v` of `K`, below `B` if `B` lies above `p`, and Stickelberger's theorem at `v`.
   obtain ⟨v, hv⟩ : ∃ v : HeightOneSpectrum (𝓞 K), B.valuation (p : Ω) < 1 → B.LiesOver v := by
     by_cases hB : B.valuation (p : Ω) < 1
@@ -240,25 +237,23 @@ theorem exists_isJacobiFamily [CharZero Ω] [HasEnoughRootsOfUnity Ω (p * (p - 
       exact ⟨v, fun _ ↦ hv⟩
     · exact ⟨Classical.arbitrary _, fun h ↦ absurd h hB⟩
   obtain ⟨S, hS, hval⟩ := exists_addCircle_hom_valuation_jacobiTypeQuotient (k := p - 1) dvd_rfl
-    hpk v (AddChar.IsPrimitive.ne_one (zmodChar_primitive_of_primitive_root p hζp))
+    hpk v hψ.ne_one
   -- The orders at `B`: from `v` if `B` lies above `p`, and `0` otherwise.
   have hB' (χ : MulChar (ZMod p) K) :
-      B.valuation (jacobiTypeQuotient c (χ.ringHomComp ι) (zmodChar p hζp'.pow_eq_one)) =
+      B.valuation (jacobiTypeQuotient c (χ.ringHomComp ι) (ι.toMonoidHom.compAddChar ψ)) =
         B.valuation (p : Ω) ^ AddCircle.floorDiff c (S (Additive.ofMul χ)) := by
     rcases ((B.valuation_le_one_iff _).2 (natCast_mem B p)).lt_or_eq with hB | hB
     · have h := hval c χ
       rw [← map_zpow₀] at h
       have h' := (hv hB).isEquiv.eq_iff.2 h
       simp only [Valuation.comap_apply, map_zpow₀, map_natCast] at h'
-      rw [← hψψ', ← map_jacobiTypeQuotient]
+      rw [← map_jacobiTypeQuotient]
       exact h'
     · rw [hB, one_zpow]
-      exact B.valuation.map_jacobiTypeQuotient_eq_one (by rwa [ZMod.ringChar_zmod_n]) c _
-        (zmodChar_primitive_of_primitive_root p hζp')
+      exact B.valuation.map_jacobiTypeQuotient_eq_one (by rwa [ZMod.ringChar_zmod_n]) c _ hψ'
   -- A character `ω` of `𝔽_p` of order `p - 1`, with values in `K`.
   obtain ⟨ω, hω⟩ := exists_mulChar_orderOf (ZMod p) (n := p - 1) (by rw [ZMod.card])
     (hζ.pow (NeZero.pos _) rfl)
-  exact ⟨_, fun M hM ↦ isJacobiFamily_jacobiFamily
-    (hψ := zmodChar_primitive_of_primitive_root p hζp') hS hω hB' hM⟩
+  exact ⟨_, fun M hM ↦ isJacobiFamily_jacobiFamily (hψ := hψ') hS hω hB' hM⟩
 
 end TauCeti
