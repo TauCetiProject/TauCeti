@@ -48,6 +48,8 @@ function is of the form `a ⋆ 1_U` for some compact open subgroup `U`.
   functions.
 * `TauCeti.mem_range_convIndicator_iff`: the test functions of the form `a ⋆ 1_U` are those
   invariant under right translation by `U`.
+* `TauCeti.mem_range_cosetIndicator_iff`: the same functions are the images of the coset
+  indicators.
 * `TauCeti.exists_convIndicator_eq`: on a weakly locally compact nonarchimedean group, every test
   function is `a ⋆ 1_U` for some compact open subgroup `U` and some `a ∈ R[G]`.
 * `TauCeti.convIndicator_mapDomain_eq_indicator`: if `q` sends each supported `b` into the
@@ -292,6 +294,18 @@ theorem cosetIndicator_injective : Function.Injective (cosetIndicator R U hU) :=
   ext q
   obtain ⟨y, rfl⟩ := QuotientGroup.mk_surjective q
   rw [← cosetIndicator_apply (hU := hU), ← cosetIndicator_apply (hU := hU), h]
+
+/-- **The image of the coset indicators** is the space of test functions invariant under right
+translation by `U`. -/
+theorem mem_range_cosetIndicator_iff {f : compactlySupported R G R} :
+    f ∈ Set.range (cosetIndicator R U hU) ↔
+      ∀ u ∈ U, ∀ x, (f : LocallyConstant G R) (x * u) = (f : LocallyConstant G R) x := by
+  refine ⟨?_, fun hf ↦ ?_⟩
+  · rintro ⟨w, rfl⟩ u hu x
+    rw [cosetIndicator_apply, cosetIndicator_apply, QuotientGroup.mk_mul_of_mem x hu]
+  · obtain ⟨a, rfl⟩ := (mem_range_convIndicator_iff (hU := hU)).2 hf
+    exact ⟨ofCoeff (a.coeff.mapDomain QuotientGroup.mk),
+      compactlySupported.ext fun x ↦ by simp [convIndicator_apply]⟩
 
 end CommSemiring
 
