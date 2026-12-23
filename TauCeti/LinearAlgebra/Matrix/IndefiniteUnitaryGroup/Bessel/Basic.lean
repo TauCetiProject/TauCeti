@@ -1133,6 +1133,25 @@ theorem frameGram_mul_of_mem_frameFixingSubgroup {a b : unitaryGroupOf (splitGra
   simpa only [Subgroup.coe_mul, Units.val_mul, Matrix.mul_assoc, hbe] using
     congrArg (fun A ↦ A * (mat g * E)) hleft
 
+/-- Left multiplication by an isometry `u` fixing the frame does not change the frame Gram matrix
+of a matrix `γ`. -/
+theorem frameGram_mul_of_mem_frameFixingSubgroup_left
+    {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R} {u : unitaryGroupOf (splitGram ϱ T)}
+    (hu : u ∈ frameFixingSubgroup ϱ T) (γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) :
+    frameGram T (((u : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) *
+      γ) = frameGram T γ := by
+  set U := ((u : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R)
+  set F := (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R).submatrix (Equiv.refl _) besselFrame
+  have hUF : U * F = F := mem_frameFixingSubgroup_iff_mul_frameColumns.1 hu
+  -- `Fᴴ J U = (U F)ᴴ J U = Fᴴ Uᴴ J U = Fᴴ J`.
+  have hleft : Fᴴ * splitGram ϱ T * U = Fᴴ * splitGram ϱ T := by
+    calc Fᴴ * splitGram ϱ T * U = (U * F)ᴴ * splitGram ϱ T * U := by rw [hUF]
+      _ = Fᴴ * (Uᴴ * (splitGram ϱ T * U)) := by
+        rw [conjTranspose_mul, Matrix.mul_assoc, Matrix.mul_assoc]
+      _ = Fᴴ * splitGram ϱ T := by rw [unitaryGroupOf.conjTranspose_mul_mul_cancel u]
+  rw [← frameColumns_gram, ← frameColumns_gram, Matrix.mul_assoc U, ← Matrix.mul_assoc _ U,
+    hleft]
+
 end FrameColumns
 
 /-- The elements of the unipotent Bessel group `U` that fix each vector of the frame. -/
