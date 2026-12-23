@@ -430,29 +430,33 @@ end Derivatives
 
 section DiffeomorphWithMetric
 
+variable {n' n'' : ℕ∞ω}
+
 variable (g) in
-/-- The identity diffeomorphism from the copy of `M` carrying `g` to the copy carrying `g'`. -/
+/-- The identity diffeomorphism from the copy of `M` carrying `g` to the copy carrying `g'`.
+The two metrics may have different regularities. -/
 def diffeomorphWithMetric
-    (g' : ContMDiffRiemannianMetric I n E (fun x : M ↦ TangentSpace I x)) (k : ℕ∞ω) :
+    (g' : ContMDiffRiemannianMetric I n' E (fun x : M ↦ TangentSpace I x)) (k : ℕ∞ω) :
     WithMetric g ≃ₘ^k⟮I, I⟯ WithMetric g' :=
   (diffeomorph g k).trans (diffeomorph g' k).symm
 
 @[simp]
 theorem diffeomorphWithMetric_apply
-    (g' : ContMDiffRiemannianMetric I n E (fun x : M ↦ TangentSpace I x)) (k : ℕ∞ω)
+    (g' : ContMDiffRiemannianMetric I n' E (fun x : M ↦ TangentSpace I x)) (k : ℕ∞ω)
     (x : WithMetric g) :
     diffeomorphWithMetric g g' k x = toWithMetric g' x.ofWithMetric := by
   simp [diffeomorphWithMetric]
 
 @[simp]
 theorem diffeomorphWithMetric_symm
-    (g' : ContMDiffRiemannianMetric I n E (fun x : M ↦ TangentSpace I x)) (k : ℕ∞ω) :
+    (g' : ContMDiffRiemannianMetric I n' E (fun x : M ↦ TangentSpace I x)) (k : ℕ∞ω) :
     (diffeomorphWithMetric g g' k).symm = diffeomorphWithMetric g' g k :=
   Diffeomorph.ext fun _ ↦ (diffeomorphWithMetric g g' k).injective (by simp)
 
 @[simp]
 theorem diffeomorphWithMetric_trans
-    (g' g'' : ContMDiffRiemannianMetric I n E (fun x : M ↦ TangentSpace I x)) (k : ℕ∞ω) :
+    (g' : ContMDiffRiemannianMetric I n' E (fun x : M ↦ TangentSpace I x))
+    (g'' : ContMDiffRiemannianMetric I n'' E (fun x : M ↦ TangentSpace I x)) (k : ℕ∞ω) :
     (diffeomorphWithMetric g g' k).trans (diffeomorphWithMetric g' g'' k) =
       diffeomorphWithMetric g g'' k :=
   Diffeomorph.ext fun _ ↦ by simp
@@ -460,7 +464,7 @@ theorem diffeomorphWithMetric_trans
 /-- The differential of the identity diffeomorphism between two copies of `M` is the identity of
 the model space. -/
 theorem mfderiv_diffeomorphWithMetric
-    (g' : ContMDiffRiemannianMetric I n E (fun x : M ↦ TangentSpace I x)) (k : ℕ∞ω)
+    (g' : ContMDiffRiemannianMetric I n' E (fun x : M ↦ TangentSpace I x)) (k : ℕ∞ω)
     (x : WithMetric g) :
     mfderiv I I (diffeomorphWithMetric g g' k) x = ContinuousLinearMap.id ℝ (TangentSpace I x) := by
   rw [show ⇑(diffeomorphWithMetric g g' k) = toWithMetric g' ∘ ofWithMetric from
@@ -471,7 +475,7 @@ theorem mfderiv_diffeomorphWithMetric
 `mfderiv I I ofWithMetric`, transported along `(diffeomorphWithMetric g g' k x).ofWithMetric =
 x.ofWithMetric`. -/
 theorem mfderiv_ofWithMetric_diffeomorphWithMetric
-    (g' : ContMDiffRiemannianMetric I n E (fun x : M ↦ TangentSpace I x)) (k : ℕ∞ω) (hk : k ≠ 0)
+    (g' : ContMDiffRiemannianMetric I n' E (fun x : M ↦ TangentSpace I x)) (k : ℕ∞ω) (hk : k ≠ 0)
     (x : WithMetric g) (v : TangentSpace I x) :
     tangentSpaceCast I (diffeomorphWithMetric g g' k x).ofWithMetric x.ofWithMetric
         (mfderiv I I ofWithMetric (diffeomorphWithMetric g g' k x)
@@ -489,7 +493,7 @@ theorem mfderiv_ofWithMetric_diffeomorphWithMetric
 reduces evaluation at `(diffeomorphWithMetric g g' k x).ofWithMetric` to evaluation at
 `x.ofWithMetric`. -/
 theorem congr_mfderiv_ofWithMetric_diffeomorphWithMetric {α : Sort*}
-    (g' : ContMDiffRiemannianMetric I n E (fun x : M ↦ TangentSpace I x)) (k : ℕ∞ω) (hk : k ≠ 0)
+    (g' : ContMDiffRiemannianMetric I n' E (fun x : M ↦ TangentSpace I x)) (k : ℕ∞ω) (hk : k ≠ 0)
     (F : ∀ b : M, TangentSpace I b → α) (x : WithMetric g) (v : TangentSpace I x) :
     F (diffeomorphWithMetric g g' k x).ofWithMetric
         (mfderiv I I ofWithMetric (diffeomorphWithMetric g g' k x)

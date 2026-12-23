@@ -70,13 +70,6 @@ variable {E H M F G N : Type*}
   {n : ℕ} [NeZero n] {oM : TauCeti.Manifold.Orientation I M (Fin n)}
   {oN : TauCeti.Manifold.Orientation J N (Fin n)} {K α β : ℝ} {f : M → N}
 
-omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] in
-/-- The operator norm of the differential of a `C¹` map is continuous. -/
-private theorem continuous_norm_mfderiv (hf : ContMDiff I J 1 f) :
-    Continuous fun x ↦ ‖mfderiv I J f x‖ :=
-  (hf.continuous_mfderivNorm (isContinuousTangentNorm_norm I M)
-    (isContinuousTangentNorm_norm J N)).congr (mfderivNorm_normSeminorm f _)
-
 variable [MeasureSpace E] [BorelSpace E] [(volume : Measure E).IsAddHaarMeasure]
 
 /-- **Quasiregularity of `C¹` maps.** A `C¹` map `f` is `K`-quasiregular exactly when `1 ≤ K` and
@@ -93,7 +86,7 @@ theorem ContMDiff.isKQuasiregularMap_iff (hf : ContMDiff I J 1 f) :
     ⟨hK, hf.isSobolevMap, Eventually.of_forall h⟩⟩
   have hK₀ : 0 < K := zero_lt_one.trans_le hK
   have hdense := Manifold.dense_of_mem_ae h
-  have hnorm := continuous_norm_mfderiv hf
+  have hnorm := hf.continuous_norm_mfderiv
   -- The inequality with the unsigned volume factor is a closed condition.
   have habs : ‖mfderiv I J f x‖ ^ n ≤ K * (mfderiv I J f x).toLinearMap.normDet := by
     refine closure_minimal (fun y hy ↦ ?_) (isClosed_le (hnorm.pow n)
@@ -189,40 +182,40 @@ theorem ContMDiff.innerDistortion_le_iff (hf : ContMDiff I J 1 f)
   induction C with
   | top => exact le_top
   | coe C =>
-  -- The inequality `J(df) ‖v‖ⁿ ≤ C ‖df v‖ⁿ` is a closed condition on tangent vectors.
-  have hclosed : IsClosed {p : TangentBundle I M |
-      (mfderiv I J f p.proj).toLinearMap.normDet * ‖p.snd‖ ^ n ≤
-        C * ‖(tangentMap I J f p).snd‖ ^ n} :=
-    isClosed_le
-      ((hf.continuous_normDet_mfderiv.comp (FiberBundle.continuous_proj E _)).mul
-        ((continuous_norm_bundle E (fun x : M ↦ TangentSpace I x)).pow n))
-      (continuous_const.mul (((continuous_norm_bundle F (fun y : N ↦ TangentSpace J y)).comp
-        (hf.continuous_tangentMap le_rfl)).pow n))
-  have hall (v : TangentSpace I x) :
-      (mfderiv I J f x).toLinearMap.normDet * ‖v‖ ^ n ≤ C * ‖mfderiv I J f x v‖ ^ n := by
-    refine closure_minimal (fun p hp ↦ ?_) hclosed
-      (((Manifold.dense_of_mem_ae h).preimage (FiberBundle.isOpenMap_proj E _))
-        (⟨x, v⟩ : TangentBundle I M))
-    let := oM.fact_finrank_tangentSpace p.proj
-    let := oN.fact_finrank_tangentSpace (f p.proj)
-    have hp' := (_root_.Orientation.innerDistortion_le_iff _ _ C.coe_nonneg).mp
-      ((ENNReal.ofReal_le_iff_le_toReal ENNReal.coe_ne_top).mp (show _ ≤ _ from hp))
-    rw [hf.orientedJacobian_eq_normDet hfK p.proj] at hp'
-    refine (mul_le_mul_of_nonneg_right hp' (pow_nonneg (norm_nonneg _) n)).trans ?_
-    rw [mul_assoc, ← mul_pow]
-    exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀
-      (mul_nonneg (LinearMap.minimalStretch_nonneg _) (norm_nonneg _))
-      (LinearMap.minimalStretch_mul_norm_le_norm_apply _ _) n) C.coe_nonneg
-  let := oM.fact_finrank_tangentSpace x
-  let := oN.fact_finrank_tangentSpace (f x)
-  have : Nontrivial (TangentSpace I x) := Module.nontrivial_of_finrank_pos (R := ℝ)
-    ((Fact.out : Module.finrank ℝ (TangentSpace I x) = n).symm ▸ NeZero.pos n)
-  obtain ⟨v, hv, hv'⟩ :=
-    (mfderiv I J f x).toLinearMap.exists_mem_sphere_norm_apply_eq_minimalStretch
-  rw [ENNReal.ofReal_le_iff_le_toReal ENNReal.coe_ne_top, ENNReal.coe_toReal,
-    _root_.Orientation.innerDistortion_le_iff _ _ C.coe_nonneg,
-    hf.orientedJacobian_eq_normDet hfK x, ← hv']
-  simpa [mem_sphere_zero_iff_norm.mp hv] using hall v
+    -- The inequality `J(df) ‖v‖ⁿ ≤ C ‖df v‖ⁿ` is a closed condition on tangent vectors.
+    have hclosed : IsClosed {p : TangentBundle I M |
+        (mfderiv I J f p.proj).toLinearMap.normDet * ‖p.snd‖ ^ n ≤
+          C * ‖(tangentMap I J f p).snd‖ ^ n} :=
+      isClosed_le
+        ((hf.continuous_normDet_mfderiv.comp (FiberBundle.continuous_proj E _)).mul
+          ((continuous_norm_bundle E (fun x : M ↦ TangentSpace I x)).pow n))
+        (continuous_const.mul (((continuous_norm_bundle F (fun y : N ↦ TangentSpace J y)).comp
+          (hf.continuous_tangentMap le_rfl)).pow n))
+    have hall (v : TangentSpace I x) :
+        (mfderiv I J f x).toLinearMap.normDet * ‖v‖ ^ n ≤ C * ‖mfderiv I J f x v‖ ^ n := by
+      refine closure_minimal (fun p hp ↦ ?_) hclosed
+        (((Manifold.dense_of_mem_ae h).preimage (FiberBundle.isOpenMap_proj E _))
+          (⟨x, v⟩ : TangentBundle I M))
+      let := oM.fact_finrank_tangentSpace p.proj
+      let := oN.fact_finrank_tangentSpace (f p.proj)
+      have hp' := (_root_.Orientation.innerDistortion_le_iff _ _ C.coe_nonneg).mp
+        ((ENNReal.ofReal_le_iff_le_toReal ENNReal.coe_ne_top).mp (show _ ≤ _ from hp))
+      rw [hf.orientedJacobian_eq_normDet hfK p.proj] at hp'
+      refine (mul_le_mul_of_nonneg_right hp' (pow_nonneg (norm_nonneg _) n)).trans ?_
+      rw [mul_assoc, ← mul_pow]
+      exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀
+        (mul_nonneg (LinearMap.minimalStretch_nonneg _) (norm_nonneg _))
+        (LinearMap.minimalStretch_mul_norm_le_norm_apply _ _) n) C.coe_nonneg
+    let := oM.fact_finrank_tangentSpace x
+    let := oN.fact_finrank_tangentSpace (f x)
+    have : Nontrivial (TangentSpace I x) := Module.nontrivial_of_finrank_pos (R := ℝ)
+      ((Fact.out : Module.finrank ℝ (TangentSpace I x) = n).symm ▸ NeZero.pos n)
+    obtain ⟨v, hv, hv'⟩ :=
+      (mfderiv I J f x).toLinearMap.exists_mem_sphere_norm_apply_eq_minimalStretch
+    rw [ENNReal.ofReal_le_iff_le_toReal ENNReal.coe_ne_top, ENNReal.coe_toReal,
+      _root_.Orientation.innerDistortion_le_iff _ _ C.coe_nonneg,
+      hf.orientedJacobian_eq_normDet hfK x, ← hv']
+    simpa [mem_sphere_zero_iff_norm.mp hv] using hall v
 
 /-- A `C¹` map is `1`-quasiregular exactly when each of its differentials is zero or a positive
 multiple of a linear isometry of oriented Jacobian one. -/
@@ -277,7 +270,7 @@ theorem ContMDiff.isQuasiregularMap_of_isOrientationPreservingAt [CompactSpace M
     let := oN.fact_finrank_tangentSpace (f x)
     have h := isOrientationPreservingAt_iff_orientedJacobian_pos.mp (hpres x)
     exact h.trans_eq (_root_.Orientation.orientedJacobian_eq_normDet_of_nonneg _ _ h.le)
-  obtain ⟨K, hK⟩ := (isCompact_range (((continuous_norm_mfderiv hf).pow n).div
+  obtain ⟨K, hK⟩ := (isCompact_range ((hf.continuous_norm_mfderiv.pow n).div
     hf.continuous_normDet_mfderiv fun x ↦ (hJ x).ne')).bddAbove
   refine isQuasiregularMap_iff.mpr ⟨max 1 K, hf.isKQuasiregularMap_iff.mpr
     ⟨le_max_left _ _, fun x ↦ ?_⟩⟩

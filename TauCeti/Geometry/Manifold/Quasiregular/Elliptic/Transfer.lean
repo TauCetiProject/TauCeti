@@ -118,15 +118,6 @@ variable (o : Manifold.Orientation J N (Fin n))
   (g : ContMDiffRiemannianMetric J k F (fun y : N ↦ TangentSpace J y))
   (g' : ContMDiffRiemannianMetric J k' F (fun y : N ↦ TangentSpace J y))
 
-omit [FiniteDimensional ℝ F] [J.Boundaryless] in
-/-- The identity map between the copies of `N` carrying two metrics is a local diffeomorphism. -/
-private theorem isLocalDiffeomorph_toWithMetric_comp_ofWithMetric :
-    IsLocalDiffeomorph J J 1
-      (WithMetric.toWithMetric g' ∘ (WithMetric.ofWithMetric : WithMetric g → N)) := by
-  simpa only [Diffeomorph.coe_trans, WithMetric.coe_diffeomorph,
-    WithMetric.coe_diffeomorph_symm] using
-    ((WithMetric.diffeomorph g 1).trans (WithMetric.diffeomorph g' 1).symm).isLocalDiffeomorph
-
 variable {o g g'}
 
 /-- **Quasiregular ellipticity under a change of metric.** If the norms of the metrics `g` and
@@ -142,22 +133,23 @@ theorem IsKQuasiregularlyElliptic.withMetric (h : IsKQuasiregularlyElliptic (o.w
   have : BorelSpace F := ⟨rfl⟩
   let : MeasureSpace F := ⟨Measure.addHaar⟩
   have : (volume : Measure F).IsAddHaarMeasure := inferInstanceAs (Measure.addHaar).IsAddHaarMeasure
-  have hq := isLocalDiffeomorph_toWithMetric_comp_ofWithMetric g g'
+  have hq := (WithMetric.diffeomorphWithMetric g g' 1).isLocalDiffeomorph
   -- The squared norms of a tangent vector for the two metrics.
   have hg (x : WithMetric g) (v : TangentSpace J x) : ‖v‖ ^ 2 =
       g.inner x.ofWithMetric (mfderiv J J WithMetric.ofWithMetric x v)
         (mfderiv J J WithMetric.ofWithMetric x v) := by
     rw [← real_inner_self_eq_norm_sq, WithMetric.inner_def]
   have hg' (x : WithMetric g) (v : TangentSpace J x) :
-      ‖mfderiv J J (WithMetric.toWithMetric g' ∘ WithMetric.ofWithMetric) x v‖ ^ 2 =
+      ‖mfderiv J J (WithMetric.diffeomorphWithMetric g g' 1) x v‖ ^ 2 =
         g'.inner x.ofWithMetric (mfderiv J J WithMetric.ofWithMetric x v)
           (mfderiv J J WithMetric.ofWithMetric x v) := by
-    rw [mfderiv_comp x (WithMetric.hasMFDerivAt_toWithMetric _).mdifferentiableAt
-      (WithMetric.hasMFDerivAt_ofWithMetric x).mdifferentiableAt, ContinuousLinearMap.comp_apply]
-    exact (real_inner_self_eq_norm_sq _).symm.trans ((WithMetric.inner_def _ _ _).trans
-      (by rw [WithMetric.mfderiv_ofWithMetric_mfderiv_toWithMetric]))
+    rw [← real_inner_self_eq_norm_sq, WithMetric.inner_def]
+    simpa only [← ContinuousLinearEquiv.coe_coe,
+      Diffeomorph.mfderivToContinuousLinearEquiv_coe] using
+      WithMetric.congr_mfderiv_ofWithMetric_diffeomorphWithMetric g' 1 one_ne_zero
+        (fun y w ↦ g'.inner y w w) x v
   refine h.of_isLocalDiffeomorph hq (hq.contMDiff.isKQuasiregularMap_of_isOrientationPreservingAt
-    (o.isOrientationPreservingAt_toWithMetric_comp_ofWithMetric g g') hα hαβ (fun x v ↦ ?_)
+    (o.isOrientationPreservingAt_diffeomorphWithMetric g g' 1) hα hαβ (fun x v ↦ ?_)
     fun x v ↦ ?_)
   · refine le_of_sq_le_sq ?_ (norm_nonneg _)
     rw [mul_pow, hg, hg']
@@ -173,10 +165,8 @@ variable (o g g') in
 quasiregularly elliptic for one continuous Riemannian metric exactly when it is for any other. -/
 theorem isQuasiregularlyElliptic_withMetric_iff :
     IsQuasiregularlyElliptic (o.withMetric g) ↔ IsQuasiregularlyElliptic (o.withMetric g') :=
-  ⟨fun h ↦ h.of_isLocalDiffeomorph (isLocalDiffeomorph_toWithMetric_comp_ofWithMetric g g')
-      (o.isOrientationPreservingAt_toWithMetric_comp_ofWithMetric g g'),
-    fun h ↦ h.of_isLocalDiffeomorph (isLocalDiffeomorph_toWithMetric_comp_ofWithMetric g' g)
-      (o.isOrientationPreservingAt_toWithMetric_comp_ofWithMetric g' g)⟩
+  (WithMetric.diffeomorphWithMetric g g' 1).isQuasiregularlyElliptic_iff
+    (o.isOrientationPreservingAt_diffeomorphWithMetric g g' 1)
 
 variable (o g) in
 /-- For a compact manifold that already carries a continuous Riemannian metric, any other metric `g`

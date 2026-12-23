@@ -26,8 +26,10 @@ of one oriented manifold can be compared.
 * `TauCeti.Manifold.Orientation.isOrientationPreservingAt_ofWithMetric`,
   `TauCeti.Manifold.Orientation.isOrientationPreservingAt_toWithMetric`: the tautological maps
   between `M` and `WithMetric g` preserve orientations.
-* `TauCeti.Manifold.Orientation.isOrientationPreservingAt_toWithMetric_comp_ofWithMetric`: so does
-  the identity map between the copies carrying two metrics.
+* `TauCeti.Manifold.Orientation.eq_withMetric_iff`: `o.withMetric g` is the only orientation of
+  `WithMetric g` for which the tautological map to `M` preserves orientations.
+* `TauCeti.Manifold.Orientation.isOrientationPreservingAt_diffeomorphWithMetric`: so does the
+  identity diffeomorphism between the copies carrying two metrics.
 -/
 
 public section
@@ -56,6 +58,17 @@ theorem isOrientationPreservingAt_ofWithMetric (x : WithMetric g) :
     IsOrientationPreservingAt (o.withMetric g) o WithMetric.ofWithMetric x :=
   isOrientationPreservingAt_pullback _ _ _ _ x
 
+/-- The induced orientation is the only orientation of the copy of `M` carrying `g` for which the
+tautological map to `M` preserves orientations. -/
+theorem eq_withMetric_iff {o' : Manifold.Orientation I (WithMetric g) ι} :
+    o' = o.withMetric g ↔ ∀ x, IsOrientationPreservingAt o' o WithMetric.ofWithMetric x :=
+  eq_pullback_iff _ _ _ _
+
+/-- The opposite orientation of `M` induces the opposite orientation of the copy. -/
+@[simp]
+theorem withMetric_neg : (-o).withMetric g = -o.withMetric g :=
+  pullback_neg _ _ _ _
+
 /-- The tautological map from `M` to the copy of `M` carrying `g` preserves orientations. -/
 theorem isOrientationPreservingAt_toWithMetric (x : M) :
     IsOrientationPreservingAt o (o.withMetric g) (WithMetric.toWithMetric g) x := by
@@ -65,12 +78,15 @@ theorem isOrientationPreservingAt_toWithMetric (x : M) :
       o.isOrientationPreservingAt_ofWithMetric g _) one_ne_zero
   simpa only [WithMetric.coe_diffeomorph_symm] using h
 
-/-- The identity map from the copy of `M` carrying `g` to the copy carrying `g'` preserves
-orientations. -/
-theorem isOrientationPreservingAt_toWithMetric_comp_ofWithMetric (x : WithMetric g) :
+/-- The identity diffeomorphism from the copy of `M` carrying `g` to the copy carrying `g'`
+preserves orientations. -/
+theorem isOrientationPreservingAt_diffeomorphWithMetric (m : ℕ∞ω) (x : WithMetric g) :
     IsOrientationPreservingAt (o.withMetric g) (o.withMetric g')
-      (WithMetric.toWithMetric g' ∘ WithMetric.ofWithMetric) x :=
-  (o.isOrientationPreservingAt_toWithMetric g' _).comp
+      (WithMetric.diffeomorphWithMetric g g' m) x := by
+  rw [show ⇑(WithMetric.diffeomorphWithMetric g g' m) =
+    WithMetric.toWithMetric g' ∘ WithMetric.ofWithMetric from
+      funext (WithMetric.diffeomorphWithMetric_apply g' m)]
+  exact (o.isOrientationPreservingAt_toWithMetric g' _).comp
     (o.isOrientationPreservingAt_ofWithMetric g x)
 
 end TauCeti.Manifold.Orientation
