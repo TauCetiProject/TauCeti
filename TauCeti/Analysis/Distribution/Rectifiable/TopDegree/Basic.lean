@@ -71,21 +71,15 @@ theorem weightedIntegrationCurrent_eq_frameCurrent (u : E → ℝ)
       b₀.toBasis.det b • exteriorPower.ιMulti ℝ m b₀ :=
     b₀.toBasis.exteriorPower_ιMulti_eq_det_smul b
   have hs : (o.signBasis b.toBasis : ℝ) * b₀.toBasis.det b = o.signBasis b₀.toBasis := by
-    rcases b₀.toBasis.orientation_eq_or_eq_neg b.toBasis.orientation with h | h
-    · rw [b₀.det_to_matrix_orthonormalBasis_of_same_orientation b h.symm,
-        o.signBasis_eq_of_orientation_eq b₀.toBasis b.toBasis h, mul_one]
-    · have hne : b.toBasis.orientation ≠ b₀.toBasis.orientation :=
-        h.trans_ne (Module.Ray.ne_neg_self b₀.toBasis.orientation).symm
-      rw [b₀.det_to_matrix_orthonormalBasis_of_opposite_orientation b hne.symm,
-        o.signBasis_eq_neg_of_orientation_eq_neg b₀.toBasis b.toBasis h]
-      simp
+    simpa only [OrthonormalBasis.coe_toBasis, ← Real.norm_eq_abs,
+      b₀.det_to_matrix_orthonormalBasis b, div_one] using
+        o.signBasis_mul_det_div_abs b₀.toBasis b.toBasis
   unfold weightedIntegrationCurrent
   rw [← frameCurrent_smul, ← frameCurrent_smul, frameCurrent_def, frameCurrent_def]
   congr 1
   funext x
   simp only [frameDensity_apply, Pi.smul_apply, smul_eq_mul, he, smul_smul]
   congr 1
-  change (o.signBasis b₀.toBasis : ℝ) * u x = (o.signBasis b.toBasis : ℝ) * u x * b₀.toBasis.det b
   rw [mul_right_comm, hs]
 
 /-- Failure of local integrability on the ambient open set gives the zero weighted current. -/
@@ -180,11 +174,7 @@ theorem isIntegerRectifiable_weightedIntegrationCurrent (u : E → ℤ) :
     · intro x _
       rw [← OrthonormalBasis.coe_toBasis, Basis.span_eq]
       exact Submodule.mem_top
-  rcases Int.units_eq_one_or (o.signBasis b.toBasis) with h | h
-  · simpa [h] using hw
-  · rw [h, Units.coe_neg_one, Int.cast_neg, Int.cast_one]
-    rw [neg_one_smul ℝ (frameCurrent (fun x ↦ (w x : ℝ)) (fun _ ↦ b) : 𝒞[m])]
-    exact hw.neg
+  simpa only [← Int.cast_smul_eq_zsmul ℝ] using hw.zsmul (o.signBasis b.toBasis : ℤ)
 
 /-- The mass of a weighted top current with weight locally integrable on the ambient open set
 is the integral of the absolute weight there. -/
@@ -379,13 +369,9 @@ theorem exists_integer_weightedIntegrationCurrent_eq_of_isIntegerRectifiable
     · simp [w, hx]
     · have hφ : φ (τ x) = TauCeti.frameSign b (τ x) • φ b :=
         φ.toAlternatingMap.map_eq_frameSign_smul_of_mem_span b.orthonormal (hτo x hx) (hspan x)
-      change (θ x : ℝ) * φ (τ x) = (w x : ℝ) * φ b
-      calc
-        (θ x : ℝ) * φ (τ x) = (θ x : ℝ) * (TauCeti.frameSign b (τ x) • φ b) :=
-          congrArg ((θ x : ℝ) * ·) hφ
-        _ = (w x : ℝ) * φ b := by
-          simp only [w, Int.cast_mul, zsmul_eq_mul]
-          ring
+      rw [hφ]
+      simp only [w, Int.cast_mul, zsmul_eq_mul]
+      ring
   let ε : ℤ := o.signBasis b.toBasis
   let v (x : E) : ℤ := ε * w x
   have hμ := (Fact.out : finrank ℝ E = m) ▸
@@ -398,7 +384,7 @@ theorem exists_integer_weightedIntegrationCurrent_eq_of_isIntegerRectifiable
       funext x
       simp only [v, Int.cast_mul, Pi.smul_apply, smul_eq_mul]
     rw [hvw, frameCurrent_smul, smul_smul]
-    change _ = ((o.signBasis b.toBasis : ℝ) * o.signBasis b.toBasis) • _
+    dsimp only [ε]
     rw [o.signBasis_cast_mul_self, one_smul]
   refine ⟨v, measurable_const.mul (hs.mul hθm), hv, hQv,
     (ae_restrict_iff' Ω.isOpen.measurableSet).2 ?_⟩
