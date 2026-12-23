@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.Analysis.InnerProductSpace.HodgeStar.Kahler.PositiveCone
 public import TauCeti.Analysis.Normed.Module.Alternating.Bilinear
 import TauCeti.Analysis.InnerProductSpace.InfDist
+import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
 import TauCeti.LinearAlgebra.ExteriorPower.Square
 import TauCeti.Topology.MetricSpace.HausdorffDistance
@@ -307,8 +308,8 @@ theorem mul_norm_sum_ιMulti_le_mul_inner_sum_ιMulti {Ω : ⋀[ℝ]^2 V} {c₀ 
   have hline (w : V) : c₀ * ‖ιMulti ℝ 2 ![w, g w]‖ ≤ K * ⟪Ω, ιMulti ℝ 2 ![w, J w]⟫ := by
     rcases eq_or_ne w 0 with rfl | hw
     · simp [(ιMulti ℝ 2).map_coord_zero (m := ![(0 : V), g 0]) 0 rfl]
-    have hK₀ : 0 ≤ K := nonneg_of_mul_nonneg_left ((norm_nonneg _).trans (hg w))
-      (norm_pos_iff.2 hw)
+    have hK₀ : 0 ≤ K := (subsingleton_or_nonneg_of_norm_le hg).resolve_left fun _ ↦
+      hw (Subsingleton.elim _ _)
     calc c₀ * ‖ιMulti ℝ 2 ![w, g w]‖ ≤ c₀ * (‖w‖ * (K * ‖w‖)) :=
           mul_le_mul_of_nonneg_left ((norm_ιMulti_two_le _ _).trans
             (mul_le_mul_of_nonneg_left (hg w) (norm_nonneg w))) hc₀
@@ -337,14 +338,9 @@ theorem mul_norm_le_mul_inner_add_mul_infDist_complexLineCone {Ω : ⋀[ℝ]^2 V
     (hK : ∀ v, ‖J v‖ ≤ K * ‖v‖) (hB : ‖Ω‖ ≤ B) (η : ⋀[ℝ]^2 V) :
     c₀ * ‖η‖ ≤ K * ⟪Ω, η⟫ +
       (K * B + c₀) * infDist η (J.complexLineCone : Set (⋀[ℝ]^2 V)) := by
-  rcases lt_or_ge K 0 with hK₀ | hK₀
-  · -- A bound `‖J v‖ ≤ K ‖v‖` with `K < 0` forces `V = 0`, so `⋀² V` is trivial and `η = 0`.
-    have hv (v : V) : v = 0 :=
-      norm_eq_zero.1 (le_antisymm (by nlinarith [norm_nonneg v, norm_nonneg (J v), hK v])
-        (norm_nonneg v))
-    have : Subsingleton V := ⟨fun v w ↦ (hv v).trans (hv w).symm⟩
-    simp [exteriorPower.eq_zero_of_finrank_lt 2 (by simp [finrank_zero_of_subsingleton]) η,
-      infDist_zero_of_mem (s := (J.complexLineCone : Set (⋀[ℝ]^2 V))) (zero_mem _)]
+  rcases subsingleton_or_nonneg_of_norm_le hK with _ | hK₀
+  · simp [exteriorPower.eq_zero_of_finrank_lt 2 (by simp [finrank_zero_of_subsingleton]) η,
+      infDist_zero_of_mem (zero_mem _)]
   have h := TauCeti.mul_norm_le_inner_add_mul_infDist ⟨0, zero_mem J.complexLineCone⟩ hc₀
     (y := K • Ω) (fun κ hκ ↦ by
       rw [real_inner_smul_left]
@@ -461,7 +457,7 @@ theorem mul_infDist_complexLineCone_le_of_mem_complexLineCone {J' : AlmostComple
 
 /-- **Lipschitz dependence of the cone of complex lines on a tamed almost complex structure.** Let
 `Ω` tame `J`, `Ω(v, J v) ≥ c₀ ‖v‖²` with `c₀ ≥ 0`, with `‖Ω‖ ≤ B`, and let `J'` be an almost
-complex structure with `‖J' v - J v‖ ≤ ε ‖v‖`, `ε ≥ 0`. Then every two-vector `η` satisfies
+complex structure with `‖J' v - J v‖ ≤ ε ‖v‖`. Then every two-vector `η` satisfies
 
 `c₀ dist(η, cone(J')) ≤ c₀ dist(η, cone(J)) + ε B (‖η‖ + dist(η, cone(J)))`.
 
@@ -469,10 +465,13 @@ Neither `J` nor `J'` need be orthogonal. For an orthogonal `J` one can take for 
 two-vector, with `c₀ = 1` (`TauCeti.AlmostComplexStructure.infDist_complexLineCone_le`). -/
 theorem mul_infDist_complexLineCone_le {J' : AlmostComplexStructure V} {Ω : ⋀[ℝ]^2 V}
     {c₀ ε B : ℝ} (hc₀ : 0 ≤ c₀) (hΩ : ∀ v, c₀ * ‖v‖ ^ 2 ≤ ⟪Ω, ιMulti ℝ 2 ![v, J v]⟫)
-    (hB : ‖Ω‖ ≤ B) (hε₀ : 0 ≤ ε) (hε : ∀ v, ‖J' v - J v‖ ≤ ε * ‖v‖) (η : ⋀[ℝ]^2 V) :
+    (hB : ‖Ω‖ ≤ B) (hε : ∀ v, ‖J' v - J v‖ ≤ ε * ‖v‖) (η : ⋀[ℝ]^2 V) :
     c₀ * infDist η (J'.complexLineCone : Set (⋀[ℝ]^2 V)) ≤
       c₀ * infDist η (J.complexLineCone : Set (⋀[ℝ]^2 V)) +
         ε * B * (‖η‖ + infDist η (J.complexLineCone : Set (⋀[ℝ]^2 V))) := by
+  rcases subsingleton_or_nonneg_of_norm_le hε with _ | hε₀
+  · simp [exteriorPower.eq_zero_of_finrank_lt 2 (by simp [finrank_zero_of_subsingleton]) η,
+      infDist_zero_of_mem (zero_mem _)]
   -- Each `κ` in the cone of `J` gives
   -- `c₀ dist(η, cone(J')) ≤ c₀ dist(η, κ) + ε ⟪Ω, κ⟫ ≤ (c₀ + ε B) dist(η, κ) + ε B ‖η‖`.
   have hκ : ∀ κ ∈ (J.complexLineCone : Set (⋀[ℝ]^2 V)),
@@ -524,48 +523,49 @@ theorem infDist_complexLineCone_le_of_mem_positiveCone (hJ : ∀ v w, ⟪J v, J 
 
 /-- **Lipschitz dependence of the positive cone on the almost complex structure.** Let `J` be
 orthogonal and `J'` an arbitrary almost complex structure with `‖J' v - J v‖ ≤ ε ‖v‖` for every
-`v`, `ε ≥ 0`. Then every two-vector `η` satisfies
+`v`. Then every two-vector `η` satisfies
 
 `dist(η, cone(J')) ≤ dist(η, positiveCone(J)) + ε ‖ω‖ (‖η‖ + dist(η, positiveCone(J)))`,
 
 where `ω` is the Kähler two-vector of `J`, of norm `√(dim V / 2)`. This is
 `TauCeti.AlmostComplexStructure.mul_infDist_complexLineCone_le` with `Ω = ω` and `c₀ = 1`. -/
 theorem infDist_complexLineCone_le (hJ : ∀ v w, ⟪J v, J w⟫ = ⟪v, w⟫)
-    {J' : AlmostComplexStructure V} {ε : ℝ} (hε₀ : 0 ≤ ε) (hε : ∀ v, ‖J' v - J v‖ ≤ ε * ‖v‖)
+    {J' : AlmostComplexStructure V} {ε : ℝ} (hε : ∀ v, ‖J' v - J v‖ ≤ ε * ‖v‖)
     (η : ⋀[ℝ]^2 V) :
     infDist η (J'.complexLineCone : Set (⋀[ℝ]^2 V)) ≤
       infDist η (J.positiveCone : Set (⋀[ℝ]^2 V)) +
         ε * ‖J.kahlerForm‖ * (‖η‖ + infDist η (J.positiveCone : Set (⋀[ℝ]^2 V))) := by
   simpa [← complexLineCone_eq_positiveCone hJ] using mul_infDist_complexLineCone_le zero_le_one
-    (fun v ↦ (one_mul _).trans_le (inner_kahlerForm_ιMulti_self hJ v).ge) le_rfl hε₀ hε η
+    (fun v ↦ (one_mul _).trans_le (inner_kahlerForm_ιMulti_self hJ v).ge) le_rfl hε η
 
 /-- **Lipschitz dependence of the positive cone on an orthogonal almost complex structure**: for
-orthogonal `J` and `J'` with `‖J' v - J v‖ ≤ ε ‖v‖`, `ε ≥ 0`,
+orthogonal `J` and `J'` with `‖J' v - J v‖ ≤ ε ‖v‖`,
 
 `dist(η, positiveCone(J')) ≤ dist(η, positiveCone(J)) + ε ‖ω‖ (‖η‖ + dist(η, positiveCone(J)))`.
 -/
 theorem infDist_positiveCone_le_infDist_positiveCone_add (hJ : ∀ v w, ⟪J v, J w⟫ = ⟪v, w⟫)
-    {J' : AlmostComplexStructure V} (hJ' : ∀ v w, ⟪J' v, J' w⟫ = ⟪v, w⟫) {ε : ℝ} (hε₀ : 0 ≤ ε)
+    {J' : AlmostComplexStructure V} (hJ' : ∀ v w, ⟪J' v, J' w⟫ = ⟪v, w⟫) {ε : ℝ}
     (hε : ∀ v, ‖J' v - J v‖ ≤ ε * ‖v‖) (η : ⋀[ℝ]^2 V) :
     infDist η (J'.positiveCone : Set (⋀[ℝ]^2 V)) ≤
       infDist η (J.positiveCone : Set (⋀[ℝ]^2 V)) +
         ε * ‖J.kahlerForm‖ * (‖η‖ + infDist η (J.positiveCone : Set (⋀[ℝ]^2 V))) := by
   rw [← complexLineCone_eq_positiveCone hJ']
-  exact infDist_complexLineCone_le hJ hε₀ hε η
+  exact infDist_complexLineCone_le hJ hε η
 
-/-- **The integrated cone defect under a change of tamed almost complex structure.** Let `J x`
-and `J' x` be almost complex structures depending on a point `x`, not necessarily orthogonal, with
-`‖J' x v - J x v‖ ≤ ε ‖v‖`, `ε ≥ 0`, and let `Ω x` tame `J x`, `Ω x (v, J x v) ≥ c₀ ‖v‖²` with
-`c₀ ≥ 0`, with `‖Ω x‖ ≤ B`. For a field `ξ` of two-vectors whose norm and whose distance to the
-cones of complex lines of `J x` are integrable,
+/-- **The integrated cone defect under a change of tamed almost complex structure.** Let `J x` and
+`J' x` be almost complex structures depending on a point `x`, not necessarily orthogonal, with
+`‖J' x v - J x v‖ ≤ ε ‖v‖`, and let `Ω x` tame `J x`, `Ω x (v, J x v) ≥ c₀ ‖v‖²` with `c₀ ≥ 0`, with
+`‖Ω x‖ ≤ B`, the three bounds holding almost everywhere. For a field `ξ` of two-vectors whose norm
+and whose distance to the cones of complex lines of `J x` are integrable,
 
 `c₀ ∫ dist(ξ, cone(J')) ≤ (c₀ + ε B) ∫ dist(ξ, cone(J)) + ε B ∫ ‖ξ‖`.
 
 The last integral is the mass of the current that `ξ` represents. -/
 theorem mul_integral_infDist_complexLineCone_le {X : Type*} [MeasurableSpace X] {μ : Measure X}
     {J J' : X → AlmostComplexStructure V} {Ω : X → ⋀[ℝ]^2 V} {c₀ ε B : ℝ} (hc₀ : 0 ≤ c₀)
-    (hΩ : ∀ x v, c₀ * ‖v‖ ^ 2 ≤ ⟪Ω x, ιMulti ℝ 2 ![v, J x v]⟫) (hB : ∀ x, ‖Ω x‖ ≤ B)
-    (hε₀ : 0 ≤ ε) (hε : ∀ x v, ‖J' x v - J x v‖ ≤ ε * ‖v‖) {ξ : X → ⋀[ℝ]^2 V}
+    (hΩ : ∀ᵐ x ∂μ, ∀ v, c₀ * ‖v‖ ^ 2 ≤ ⟪Ω x, ιMulti ℝ 2 ![v, J x v]⟫)
+    (hB : ∀ᵐ x ∂μ, ‖Ω x‖ ≤ B)
+    (hε : ∀ᵐ x ∂μ, ∀ v, ‖J' x v - J x v‖ ≤ ε * ‖v‖) {ξ : X → ⋀[ℝ]^2 V}
     (hd : Integrable (fun x ↦ infDist (ξ x) ((J x).complexLineCone : Set (⋀[ℝ]^2 V))) μ)
     (hξ : Integrable (fun x ↦ ‖ξ x‖) μ) :
     c₀ * ∫ x, infDist (ξ x) ((J' x).complexLineCone : Set (⋀[ℝ]^2 V)) ∂μ ≤
@@ -575,36 +575,38 @@ theorem mul_integral_infDist_complexLineCone_le {X : Type*} [MeasurableSpace X] 
     (hd.const_mul _) (hξ.const_mul _)]
   refine integral_mono_of_nonneg
     (Filter.Eventually.of_forall fun x ↦ mul_nonneg hc₀ infDist_nonneg)
-    ((hd.const_mul _).add (hξ.const_mul _)) (Filter.Eventually.of_forall fun x ↦ ?_)
-  have h := mul_infDist_complexLineCone_le hc₀ (hΩ x) (hB x) hε₀ (hε x) (ξ x)
+    ((hd.const_mul _).add (hξ.const_mul _)) ?_
+  filter_upwards [hΩ, hB, hε] with x hΩx hBx hεx
+  have h := mul_infDist_complexLineCone_le hc₀ hΩx hBx hεx (ξ x)
   linarith
 
 /-- **The integrated cone defect under a change of almost complex structure.** Let `J x` be
 orthogonal and `J' x` arbitrary almost complex structures, depending on a point `x`, with
-`‖J' x v - J x v‖ ≤ ε ‖v‖`, `ε ≥ 0`. For a field `ξ` of two-vectors whose norm and whose distance to
-the positive cones of `J x` are integrable,
+`‖J' x v - J x v‖ ≤ ε ‖v‖`, both almost everywhere. For a field `ξ` of two-vectors whose norm and
+whose distance to the positive cones of `J x` are integrable,
 
 `∫ dist(ξ, cone(J')) ≤ (1 + ε ‖ω‖) ∫ dist(ξ, positiveCone(J)) + ε ‖ω‖ ∫ ‖ξ‖`,
 
 with `‖ω‖ = √(dim V / 2)`. The last term is `ε ‖ω‖` times the mass of the current that `ξ`
 represents. -/
 theorem integral_infDist_complexLineCone_le {X : Type*} [MeasurableSpace X] {μ : Measure X}
-    {J J' : X → AlmostComplexStructure V} (hJ : ∀ x v w, ⟪J x v, J x w⟫ = ⟪v, w⟫) {ε : ℝ}
-    (hε₀ : 0 ≤ ε) (hε : ∀ x v, ‖J' x v - J x v‖ ≤ ε * ‖v‖) {ξ : X → ⋀[ℝ]^2 V}
+    {J J' : X → AlmostComplexStructure V} (hJ : ∀ᵐ x ∂μ, ∀ v w, ⟪J x v, J x w⟫ = ⟪v, w⟫) {ε : ℝ}
+    (hε : ∀ᵐ x ∂μ, ∀ v, ‖J' x v - J x v‖ ≤ ε * ‖v‖) {ξ : X → ⋀[ℝ]^2 V}
     (hd : Integrable (fun x ↦ infDist (ξ x) ((J x).positiveCone : Set (⋀[ℝ]^2 V))) μ)
     (hξ : Integrable (fun x ↦ ‖ξ x‖) μ) :
     ∫ x, infDist (ξ x) ((J' x).complexLineCone : Set (⋀[ℝ]^2 V)) ∂μ ≤
       (1 + ε * √(finrank ℝ V / 2)) *
           ∫ x, infDist (ξ x) ((J x).positiveCone : Set (⋀[ℝ]^2 V)) ∂μ +
         ε * √(finrank ℝ V / 2) * ∫ x, ‖ξ x‖ ∂μ := by
-  have hω (x : X) : ‖(J x).kahlerForm‖ = √(finrank ℝ V / 2) := by
-    rw [← norm_kahlerForm_sq (hJ x), Real.sqrt_sq (norm_nonneg _)]
-  have hcone (x : X) : (J x).positiveCone = (J x).complexLineCone :=
-    (complexLineCone_eq_positiveCone (hJ x)).symm
-  simp only [hcone] at hd ⊢
+  have hω : ∀ᵐ x ∂μ, ‖(J x).kahlerForm‖ = √(finrank ℝ V / 2) := hJ.mono fun x hx ↦ by
+    rw [← norm_kahlerForm_sq hx, Real.sqrt_sq (norm_nonneg _)]
+  have hcone : ∀ᵐ x ∂μ, infDist (ξ x) ((J x).positiveCone : Set (⋀[ℝ]^2 V)) =
+      infDist (ξ x) ((J x).complexLineCone : Set (⋀[ℝ]^2 V)) :=
+    hJ.mono fun x hx ↦ by rw [complexLineCone_eq_positiveCone hx]
+  rw [integral_congr_ae hcone]
   simpa using mul_integral_infDist_complexLineCone_le zero_le_one
-    (fun x v ↦ (one_mul _).trans_le (inner_kahlerForm_ιMulti_self (hJ x) v).ge)
-    (fun x ↦ (hω x).le) hε₀ hε hd hξ
+    (hJ.mono fun x hx v ↦ (one_mul _).trans_le (inner_kahlerForm_ιMulti_self hx v).ge)
+    (hω.mono fun x hx ↦ hx.le) hε (hd.congr hcone) hξ
 
 end Inner
 
