@@ -202,7 +202,7 @@ end OpenSubgroup
 /-- A map out of a group with an open subgroup `H` is continuous if and only if its restriction to
 each right coset `H * x`, read as a map on `H`, is continuous. -/
 theorem Subgroup.continuous_iff_forall_continuous_mul_of_isOpen {G X : Type*} [Group G]
-    [TopologicalSpace G] [SeparatelyContinuousMul G] [TopologicalSpace X] {H : Subgroup G}
+    [TopologicalSpace G] [SeparatelyContinuousMul G] [TopologicalSpace X] (H : Subgroup G)
     (hH : IsOpen (H : Set G)) {f : G → X} :
     Continuous f ↔ ∀ x : G, Continuous fun h : H ↦ f (h * x) := by
   refine ⟨fun hf x ↦ hf.comp ((continuous_mul_const x).comp continuous_subtypeVal), fun hf ↦

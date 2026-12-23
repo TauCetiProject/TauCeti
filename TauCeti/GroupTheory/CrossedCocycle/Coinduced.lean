@@ -6,15 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.CrossedCocycle.Basic
-public import Mathlib.Algebra.Group.Subgroup.Basic
+public import TauCeti.GroupTheory.GroupAction.Coinduced
 
 /-!
 # Crossed cocycles with values in a coinduced group
 
 Let `H` be a subgroup of a group `W`, and let `H` act on a group `A`, not necessarily commutative,
-through `α : H →* MulAut A`. The **coinduced group** consists of the maps `b : W → A` with
-`b (h * x) = α h (b x)` for `h ∈ H`, with pointwise multiplication, and `W` acts on it by
-`(w • b) x = b (x * w)`. Evaluation at `1` is an `H`-equivariant homomorphism to `A`.
+through `α : H →* MulAut A`. The coinduced group `TauCeti.coinducedSubgroup α` consists of the maps
+`b : W → A` with `b (h * x) = α h (b x)` for `h ∈ H`, and `W` acts on it by right translation.
 
 Restriction to `H` followed by evaluation at `1` sends crossed cocycles of `W` in the coinduced
 group to crossed cocycles of `H` in `A`. This file proves the algebraic part of Shapiro's lemma for
@@ -29,10 +28,6 @@ cocycles is in `TauCeti/GroupTheory/CrossedCocycle/Shapiro.lean`.
 
 ## Main definitions
 
-* `TauCeti.coinducedSubgroup α`: the coinduced group, as a subgroup of `W → A`.
-* `TauCeti.coinducedAction α`: its action of `W` by right translation.
-* `TauCeti.coinducedEval α`: evaluation at `1`.
-* `TauCeti.coinducedLift α r hr`: the homomorphism `a ↦ (x ↦ α (r x) a)` to the coinduced group.
 * `TauCeti.CrossedCocycle.shapiro`: restriction to `H` followed by evaluation at `1`.
 * `TauCeti.CrossedCocycle.coinducedExtend`: the extension of a crossed cocycle of `H` to `W`.
 * `TauCeti.CrossedCocycle.coinducedExtendGauge`: the gauge between the extensions for two choices of
@@ -42,6 +37,8 @@ cocycles is in `TauCeti/GroupTheory/CrossedCocycle/Shapiro.lean`.
 
 * `TauCeti.CrossedCocycle.existsUnique_smul_eq_of_smul_shapiro_eq`: a gauge between the images of
   two crossed cocycles lifts to a unique gauge between them.
+* `TauCeti.CrossedCocycle.coinduced_coe_eq_of_smul_eq`: a gauge in the coinduced group is determined
+  by its value at `1`.
 * `TauCeti.CrossedCocycle.shapiro_coinducedExtend`: for a normalized choice of representatives, the
   extension restricts to the given crossed cocycle.
 * `TauCeti.CrossedCocycle.coinducedExtend_smul`: the extension is compatible with gauge along
@@ -58,92 +55,11 @@ public section
 
 namespace TauCeti
 
-variable {W A : Type*} [Group W] [Group A] {H : Subgroup W} (α : H →* MulAut A)
-
-/-! ### The coinduced group -/
-
-/-- The **coinduced group** of an action `α` of a subgroup `H` of `W` on a group `A`: the maps
-`b : W → A` with `b (h * x) = α h (b x)` for all `h` in `H`, with pointwise multiplication. -/
-def coinducedSubgroup : Subgroup (W → A) where
-  carrier := {b | ∀ (h : H) (x : W), b (h * x) = α h (b x)}
-  mul_mem' hb hb' h x := by simp [hb h x, hb' h x]
-  one_mem' h x := by simp
-  inv_mem' hb h x := by simp [hb h x]
-
-variable {α} in
-@[simp]
-theorem mem_coinducedSubgroup {b : W → A} :
-    b ∈ coinducedSubgroup α ↔ ∀ (h : H) (x : W), b (h * x) = α h (b x) :=
-  Iff.rfl
-
-variable {α} in
-/-- The equivariance of an element of the coinduced group. -/
-theorem coinducedSubgroup.apply_mul (b : coinducedSubgroup α) (h : H) (x : W) :
-    (b : W → A) (h * x) = α h ((b : W → A) x) :=
-  mem_coinducedSubgroup.1 b.property h x
-
-variable {α} in
-/-- The value on `H` of an element of the coinduced group is determined by its value at `1`. -/
-theorem coinducedSubgroup_apply_coe (b : coinducedSubgroup α) (h : H) :
-    (b : W → A) h = α h ((b : W → A) 1) := by
-  simpa using coinducedSubgroup.apply_mul b h 1
-
-/-- The action of `W` on the coinduced group by right translation, `(w • b) x = b (x * w)`. -/
-def coinducedAction : W →* MulAut (coinducedSubgroup α) where
-  toFun w :=
-    { toFun b := ⟨fun x ↦ (b : W → A) (x * w), fun h x ↦ by
-        simp only [mul_assoc, coinducedSubgroup.apply_mul]⟩
-      invFun b := ⟨fun x ↦ (b : W → A) (x * w⁻¹), fun h x ↦ by
-        simp only [mul_assoc, coinducedSubgroup.apply_mul]⟩
-      left_inv b := by ext x; simp
-      right_inv b := by ext x; simp
-      map_mul' b b' := by ext x; simp }
-  map_one' := by ext b x; simp
-  map_mul' w w' := by ext b x; simp [mul_assoc]
-
-@[simp]
-theorem coinducedAction_apply_coe (w : W) (b : coinducedSubgroup α) (x : W) :
-    (coinducedAction α w b : W → A) x = (b : W → A) (x * w) :=
-  (rfl)
-
-/-- Evaluation at `1`, as a homomorphism from the coinduced group to `A`. -/
-def coinducedEval : coinducedSubgroup α →* A :=
-  (Pi.evalMonoidHom (fun _ : W ↦ A) 1).comp (coinducedSubgroup α).subtype
-
-@[simp]
-theorem coinducedEval_apply (b : coinducedSubgroup α) : coinducedEval α b = (b : W → A) 1 :=
-  (rfl)
-
-/-- Evaluation at `1` is `H`-equivariant. -/
-theorem coinducedEval_coinducedAction (h : H) (b : coinducedSubgroup α) :
-    coinducedEval α (coinducedAction α h b) = α h (coinducedEval α b) := by
-  simp [coinducedSubgroup_apply_coe]
-
-/-- For a map `r : W → H` with `r (h * x) = h * r x`, the homomorphism from `A` to the coinduced
-group that sends `a` to `x ↦ α (r x) a`. -/
-def coinducedLift (r : W → H) (hr : ∀ (h : H) (x : W), r (h * x) = h * r x) :
-    A →* coinducedSubgroup α where
-  toFun a := ⟨fun x ↦ α (r x) a, fun h x ↦ by simp [hr]⟩
-  map_one' := by ext x; simp
-  map_mul' a a' := by ext x; simp
-
-@[simp]
-theorem coinducedLift_apply_coe (r : W → H) (hr : ∀ (h : H) (x : W), r (h * x) = h * r x)
-    (a : A) (x : W) : (coinducedLift α r hr a : W → A) x = α (r x) a :=
-  (rfl)
-
-/-- For a normalized `r`, evaluation at `1` is a left inverse of `TauCeti.coinducedLift`. -/
-theorem coinducedEval_comp_coinducedLift (r : W → H)
-    (hr : ∀ (h : H) (x : W), r (h * x) = h * r x) (hr₁ : r 1 = 1) :
-    (coinducedEval α).comp (coinducedLift α r hr) = MonoidHom.id A := by
-  ext a
-  simp [hr₁]
+variable {W A : Type*} [Group W] [Group A] {H : Subgroup W} {α : H →* MulAut A}
 
 namespace CrossedCocycle
 
 /-! ### Restriction and evaluation -/
-
-variable {α}
 
 /-- The **Shapiro map** on crossed cocycles: restriction to the subgroup `H`, followed by
 evaluation at `1`. -/
@@ -151,10 +67,17 @@ def shapiro (c : CrossedCocycle (coinducedAction α)) : CrossedCocycle α :=
   (c.comap H.subtype).map (coinducedEval α) fun h b ↦ by
     rw [MonoidHom.comp_apply, Subgroup.subtype_apply, coinducedEval_coinducedAction]
 
+/-- The Shapiro map is restriction along the inclusion of `H`, followed by the change of
+coefficients along evaluation at `1`. -/
+theorem shapiro_eq_map_comap (c : CrossedCocycle (coinducedAction α)) :
+    c.shapiro = (c.comap H.subtype).map (coinducedEval α) fun h b ↦ by
+      rw [MonoidHom.comp_apply, Subgroup.subtype_apply, coinducedEval_coinducedAction] :=
+  (rfl)
+
 @[simp]
 theorem shapiro_apply (c : CrossedCocycle (coinducedAction α)) (h : H) :
     c.shapiro h = (c h : W → A) 1 := by
-  simp [shapiro]
+  simp [shapiro_eq_map_comap]
 
 /-- The Shapiro map is compatible with gauge along evaluation at `1`. -/
 @[simp]
@@ -163,20 +86,29 @@ theorem shapiro_smul (b : coinducedSubgroup α) (c : CrossedCocycle (coinducedAc
   ext fun h ↦ by simp [coinducedSubgroup_apply_coe]
 
 /-- The value of a crossed cocycle in the coinduced group at `w * w'`, evaluated at a point. -/
-theorem apply_mul_coe (c : CrossedCocycle (coinducedAction α)) (w w' x : W) :
+theorem coinduced_apply_mul_coe (c : CrossedCocycle (coinducedAction α)) (w w' x : W) :
     (c (w * w') : W → A) x = (c w : W → A) x * (c w' : W → A) (x * w) := by
   simp [c.apply_mul]
 
 /-- A crossed cocycle in the coinduced group is determined by the evaluations of its values
 at `1`. -/
-theorem coe_apply_eq_inv_mul (c : CrossedCocycle (coinducedAction α)) (w x : W) :
+theorem coinduced_coe_apply_eq_inv_mul (c : CrossedCocycle (coinducedAction α)) (w x : W) :
     (c w : W → A) x = ((c x : W → A) 1)⁻¹ * (c (x * w) : W → A) 1 := by
-  simp [apply_mul_coe c x w 1]
+  simp [coinduced_apply_mul_coe c x w 1]
 
 /-- The evaluation at `1` of a crossed cocycle in the coinduced group on a right coset of `H`. -/
-theorem apply_subgroup_mul_coe_one (c : CrossedCocycle (coinducedAction α)) (h : H) (x : W) :
+theorem coinduced_apply_subgroup_mul_coe_one (c : CrossedCocycle (coinducedAction α)) (h : H)
+    (x : W) :
     (c (h * x) : W → A) 1 = c.shapiro h * α h ((c x : W → A) 1) := by
-  simp [apply_mul_coe, coinducedSubgroup_apply_coe]
+  simp [coinduced_apply_mul_coe, coinducedSubgroup_apply_coe]
+
+/-- A gauge between two crossed cocycles in the coinduced group is determined by its value
+at `1`. -/
+theorem coinduced_coe_eq_of_smul_eq {b : coinducedSubgroup α}
+    {c c' : CrossedCocycle (coinducedAction α)} (h : b • c = c') (x : W) :
+    (b : W → A) x = ((c' x : W → A) 1)⁻¹ * (b : W → A) 1 * (c x : W → A) 1 := by
+  subst h
+  simp [mul_assoc]
 
 /-- **Gauges lift uniquely along the Shapiro map.** If `a` is a gauge from the image of `c` to the
 image of `c'`, then exactly one gauge from `c` to `c'` has the value `a` at `1`. -/
@@ -186,18 +118,19 @@ theorem existsUnique_smul_eq_of_smul_shapiro_eq {c c' : CrossedCocycle (coinduce
   have key (g : H) : α g a = (c'.shapiro g)⁻¹ * a * c.shapiro g := by
     rw [← h, smul_apply]
     simp [mul_assoc]
-  refine ⟨⟨fun x ↦ ((c' x : W → A) 1)⁻¹ * a * (c x : W → A) 1, fun g x ↦ ?_⟩, ⟨?_, ?_⟩, ?_⟩
-  · simp only [apply_subgroup_mul_coe_one, _root_.map_mul, _root_.map_inv, key]
+  refine ⟨⟨fun x ↦ ((c' x : W → A) 1)⁻¹ * a * (c x : W → A) 1,
+    mem_coinducedSubgroup.2 fun g x ↦ ?_⟩, ⟨?_, ?_⟩, ?_⟩
+  · simp only [coinduced_apply_subgroup_mul_coe_one, _root_.map_mul, _root_.map_inv, key]
     simp [mul_assoc]
   · simp
   · ext w x
     simp only [smul_apply, Subgroup.coe_mul, Subgroup.coe_inv, Pi.mul_apply, Pi.inv_apply,
       coinducedAction_apply_coe]
-    rw [coe_apply_eq_inv_mul c w x, coe_apply_eq_inv_mul c' w x]
+    rw [coinduced_coe_apply_eq_inv_mul c w x, coinduced_coe_apply_eq_inv_mul c' w x]
     simp [mul_assoc]
-  · rintro b ⟨rfl, rfl⟩
+  · rintro b ⟨rfl, hb⟩
     ext x
-    simp [mul_assoc]
+    exact coinduced_coe_eq_of_smul_eq hb x
 
 /-- Two crossed cocycles in the coinduced group are gauge equivalent exactly when their images under
 the Shapiro map are. -/
@@ -221,7 +154,7 @@ variable (r r' : W → H) (hr : ∀ (h : H) (x : W), r (h * x) = h * r x)
 coinduced group, for a map `r : W → H` with `r (h * x) = h * r x`. Its value at `w` is
 `x ↦ (c (r x))⁻¹ * c (r (x * w))`. -/
 def coinducedExtend (c : CrossedCocycle α) : CrossedCocycle (coinducedAction α) where
-  toFun w := ⟨fun x ↦ (c (r x))⁻¹ * c (r (x * w)), fun h x ↦ by
+  toFun w := ⟨fun x ↦ (c (r x))⁻¹ * c (r (x * w)), mem_coinducedSubgroup.2 fun h x ↦ by
     simp [mul_assoc, hr, c.apply_mul]⟩
   map_mul' w w' := by
     ext x
@@ -233,12 +166,14 @@ theorem coinducedExtend_apply_coe (c : CrossedCocycle α) (w x : W) :
   (rfl)
 
 /-- The extension is compatible with gauge along `TauCeti.coinducedLift`. -/
+@[simp]
 theorem coinducedExtend_smul (a : A) (c : CrossedCocycle α) :
     (a • c).coinducedExtend r hr = coinducedLift α r hr a • c.coinducedExtend r hr := by
   ext w x
   simp [mul_assoc]
 
 /-- For a normalized choice of representatives, the extension of `c` restricts to `c`. -/
+@[simp]
 theorem shapiro_coinducedExtend (hr₁ : r 1 = 1) (c : CrossedCocycle α) :
     (c.coinducedExtend r hr).shapiro = c := by
   ext h
@@ -248,7 +183,8 @@ theorem shapiro_coinducedExtend (hr₁ : r 1 = 1) (c : CrossedCocycle α) :
 /-- The gauge `x ↦ (c (r' x))⁻¹ * c (r x)` from the extension of `c` for `r` to the extension of `c`
 for `r'`. -/
 def coinducedExtendGauge (c : CrossedCocycle α) : coinducedSubgroup α :=
-  ⟨fun x ↦ (c (r' x))⁻¹ * c (r x), fun h x ↦ by simp [mul_assoc, hr, hr', c.apply_mul]⟩
+  ⟨fun x ↦ (c (r' x))⁻¹ * c (r x), mem_coinducedSubgroup.2 fun h x ↦ by
+    simp [mul_assoc, hr, hr', c.apply_mul]⟩
 
 @[simp]
 theorem coinducedExtendGauge_apply_coe (c : CrossedCocycle α) (x : W) :
