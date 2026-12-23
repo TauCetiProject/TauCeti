@@ -223,6 +223,8 @@ theorem pullbackFromSpecMap_appTop_pushforwardSectionsLinearEquiv
     -- replace `pullbackFromSpecMap ≫ pullback.fst` by `pullback.fst`, carrying the inclusion proof
     simp only [pullbackFromSpecMap_fst]
   rw [pushforwardSectionsLinearEquiv_apply, pushforwardSectionsLinearEquiv_apply]
+  -- restriction of sections of `f_* 𝒪_Y` from `U` to `V` is, by definition, restriction of
+  -- sections of `𝒪_Y` from `f ⁻¹ᵁ U` to `f ⁻¹ᵁ V`
   exact ConcreteCategory.congr_hom key s
 
 /-- Restriction of functions `Γ(Y ×_X Spec Γ(X, U), ⊤) → Γ(Y ×_X Spec Γ(X, V), ⊤)` along

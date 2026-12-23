@@ -156,15 +156,7 @@ theorem _root_.IsBaseChange.grassmannianSchemeHom_comp_schemeIsoOfLinearEquiv_ho
   rw [IsBaseChange.toSchemeHom_comp_grassmannianSchemeHom_assoc,
     toSchemeHom_comp_schemeIsoOfLinearEquiv_hom, toSchemeHom_comp_schemeIsoOfLinearEquiv_hom_assoc,
     IsBaseChange.toSchemeHom_comp_grassmannianSchemeHom]
-  congr 1
-  ext : 1
-  simp only [LinearEquiv.toSubmodule_grassmannianCongr_apply,
-    IsBaseChange.toSubmodule_grassmannianEquiv, ← Submodule.map_comp]
-  congr 1
-  -- the pointwise comparison generalises the `hpt` step of the private
-  -- `hopfPointIdeal_restrict` in `TauCeti.AlgebraicGeometry.Grassmannian.Relative.HopfIdeal`
-  exact LinearMap.ext fun x ↦ (hf.cancelBaseChange_lTensor hg A (φ := e.toLinearMap)
-    (φ' := e'.toLinearMap) (LinearMap.ext fun m ↦ (he m).symm) x).symm
+  exact congrArg toSchemeHom (hf.grassmannianCongr_grassmannianEquiv hg e e' he N)
 
 end IsBaseChange
 
