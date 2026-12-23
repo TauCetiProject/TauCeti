@@ -242,7 +242,7 @@ theorem QuasiIsometricEmbeddingWith.quasiIsometryWith {f : X → Y}
   have hC := hf.nonneg
   exact (hf.coarseInverseWith_of_dist_le hg).quasiIsometryWith
     (hf.toCoarseLipschitzWith.weaken le_rfl
-      (by nlinarith [le_mul_of_one_le_left (by linarith : 0 ≤ 2 * D + C) hL]))
+      (by linarith [le_mul_of_one_le_left (by linarith : 0 ≤ 2 * D + C) hL]))
     (hf.coarseLipschitzWith_of_dist_le hD hg)
 
 /-- A map within distance `E ≥ 0` of an `(L, C)`-quasi-isometry is an
@@ -275,11 +275,11 @@ theorem QuasiIsometryWith.comp {f : X → Y} {h : Y → Z} (hh : QuasiIsometryWi
   have h₃ : D ≤ L * D := le_mul_of_one_le_left hD hL
   have h₄ : D ≤ M * D := le_mul_of_one_le_left hD hM
   exact CoarseInverseWith.quasiIsometryWith (g := g ∘ k)
-    ⟨(((hg.comp_closeWith hhk.left_inv).comp_right f).trans hfg.left_inv).weaken (by nlinarith),
+    ⟨(((hg.comp_closeWith hhk.left_inv).comp_right f).trans hfg.left_inv).weaken (by linarith),
       (((hh.comp_closeWith hfg.right_inv).comp_right k).trans hhk.right_inv).weaken
-        (by nlinarith)⟩
-    ((hh.toCoarseLipschitzWith.comp hf.toCoarseLipschitzWith).weaken le_rfl (by nlinarith))
-    ((hg.comp hk).weaken (mul_comm L M).le (by nlinarith))
+        (by linarith)⟩
+    ((hh.toCoarseLipschitzWith.comp hf.toCoarseLipschitzWith).weaken le_rfl (by linarith))
+    ((hg.comp hk).weaken (mul_comm L M).le (by linarith))
 
 /-! ### Quasi-isometric spaces -/
 
