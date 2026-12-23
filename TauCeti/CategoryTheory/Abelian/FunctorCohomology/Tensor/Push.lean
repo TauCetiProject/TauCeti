@@ -272,15 +272,15 @@ lemma subsingleton_ext_tensorCoeff_pi
   rw [tensorPush_comp, Subsingleton.elim (tensorPush K Φ n (LinearMap.proj i) x) 0,
     _root_.map_zero]
 
-/-- Let `N` be such that `Extⁿ(N, H) = 0` for all `n` whenever `H` vanishes on the objects
-satisfying `Q`. If `M → M' → M'' → 0` is exact via `f` and `g`, `f ⊗ id` is injective on
-`M ⊗[S] Φ(c)` for every `c` satisfying `Q`, and `Extᵐ(N, M'' ⊗ Φ) = 0` whenever `m + 1 = n`, then
-`tensorPush N Φ n f` is injective. -/
+/-- Let `N` be such that `Extⁿ(N, H) = 0` whenever `H` vanishes on the objects satisfying `Q`.
+If `M → M' → M'' → 0` is exact via `f` and `g`, `f ⊗ id` is injective on `M ⊗[S] Φ(c)` for every
+`c` satisfying `Q`, and `Extᵐ(N, M'' ⊗ Φ) = 0` whenever `m + 1 = n`, then `tensorPush N Φ n f` is
+injective. -/
 lemma tensorPush_injective_of_exact_of_forall (N : C ⥤ AddCommGrpCat.{w}) (Φ : C ⥤ ModuleCat.{w} S)
-    (Q : ObjectProperty C)
+    (Q : ObjectProperty C) {n : ℕ}
     (hNQ : ∀ H : C ⥤ AddCommGrpCat.{w}, (∀ c, Q c → Subsingleton (H.obj c)) →
-      ∀ n, Subsingleton (Ext.{t} N H n))
-    {n : ℕ} {f : M →ₗ[S] M'} {g : M' →ₗ[S] M''} (h_exact : Function.Exact f g)
+      Subsingleton (Ext.{t} N H n))
+    {f : M →ₗ[S] M'} {g : M' →ₗ[S] M''} (h_exact : Function.Exact f g)
     (h_surj : Function.Surjective g)
     (h_inj : ∀ c, Q c → Function.Injective (f.rTensor (Φ.obj c)))
     (h_vanish : ∀ m, m + 1 = n → Subsingleton (Ext.{t} N (tensorCoeff Φ M'') m)) :
@@ -332,7 +332,7 @@ lemma tensorPush_injective_of_exact_of_forall (N : C ⥤ AddCommGrpCat.{w}) (Φ 
       exact Ext.zero_comp _ _ _ _ _
   -- Postcomposition with `α'` is injective, as `Extⁿ(N, ker α') = 0`.
   obtain ⟨z, hz⟩ := Ext.covariant_sequence_exact₂ N hS x hx'
-  have : Subsingleton (Ext.{t} N (ShortComplex.kernelSequence α').X₁ n) := hK n
+  have : Subsingleton (Ext.{t} N (ShortComplex.kernelSequence α').X₁ n) := hK
   rw [← hz, Subsingleton.elim z 0]
   exact Ext.zero_comp _ _ _ _ _
 
@@ -346,7 +346,7 @@ lemma tensorPush_injective_of_exact (K : C ⥤ AddCommGrpCat.{w}) (Φ : C ⥤ Mo
     Function.Injective (tensorPush K Φ n f) :=
   tensorPush_injective_of_exact_of_forall K Φ ⊤
     (fun H hH ↦ TauCeti.subsingleton_ext_of_isZero_right K
-      (Functor.isZero H fun c ↦ AddCommGrpCat.isZero_iff_subsingleton.2 (hH c trivial)))
+      (Functor.isZero H fun c ↦ AddCommGrpCat.isZero_iff_subsingleton.2 (hH c trivial)) n)
     h_exact h_surj (fun c _ ↦ h_inj c) h_vanish
 
 end Ext

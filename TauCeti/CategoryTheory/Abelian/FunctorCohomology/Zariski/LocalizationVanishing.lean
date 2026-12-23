@@ -100,12 +100,13 @@ theorem subsingleton_ext_tensorCoeff_of_mem_span [HasExt.{t} (C ⥤ AddCommGrpCa
   refine (tensorPush_injective_of_exact N Φ (f := j) (g := (LinearMap.range j).mkQ)
     (LinearMap.exact_map_mkQ_range j) (Submodule.mkQ_surjective _) (fun c ↦ ?_)
     fun m hm ↦ ih m (by lia) _ ?_).subsingleton
-  · exact LocalizedModule.injective_rTensor_pi_mkLinearMap hrT M hM (Φ.obj c)
+  · exact IsLocalizedModule.injective_rTensor_pi hrT hM
+      (fun a ↦ LocalizedModule.mkLinearMap (.powers a.val) M) (Φ.obj c)
   · -- `r` acts invertibly on each `M a`, hence on `Π a, M a` and on `(Π a, M a) ⧸ M`.
     have hQr (a : T) : Function.Bijective fun q : Q a ↦ r • q :=
       (Module.End.isUnit_iff _).1 (IsLocalizedModule.isUnit_algebraMap_of_isUnit (.powers a.val)
         (LocalizedModule.mkLinearMap (.powers a.val) M) hM)
-    exact j.isUnit_algebraMap_end_quotient_range hM
+    exact j.isUnit_algebraMap_end_quotient_range ((Module.End.isUnit_iff _).1 hM).surjective
       ((Module.End.isUnit_iff _).2 (Function.Bijective.piMap hQr))
 
 /-- Let `Φ : C ⥤ ModuleCat S` and let `s ⊆ S` generate the unit ideal. For each `a ∈ s` let `P a`

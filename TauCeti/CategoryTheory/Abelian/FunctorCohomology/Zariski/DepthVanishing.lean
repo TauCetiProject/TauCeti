@@ -80,7 +80,7 @@ theorem subsingleton_ext_tensorCoeff_of_isWeaklyRegular [HasExt.{t} (C ⥤ AddCo
   -- `r` acts invertibly on `M[1/r]`, so its cohomology vanishes.
   have := subsingleton_ext_tensorCoeff_of_mem_span.{t} Φ P hN h (hrs r List.mem_cons_self) _
     (IsLocalizedModule.Away.isUnit_algebraMap g r) n
-  refine (tensorPush_injective_of_exact_of_forall N Φ Q hNQ (f := g)
+  refine (tensorPush_injective_of_exact_of_forall N Φ Q (fun H hH ↦ hNQ H hH n) (f := g)
     (g := (LinearMap.range g).mkQ) (LinearMap.exact_map_mkQ_range g) (Submodule.mkQ_surjective _)
     (fun c hc ↦ ?_) fun m hm ↦ ih (fun r' hr' ↦ hrs r' (List.mem_cons_of_mem r hr')) _
       (hM.quotient_range_of_cons_of_isLocalizedModule_away g) (by simp at hn; omega)).subsingleton
