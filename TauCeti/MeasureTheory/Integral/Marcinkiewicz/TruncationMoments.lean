@@ -141,7 +141,7 @@ theorem lintegral_ofReal_mul_tsub_rpow (hs : 0 < s) (hsp : s < p) (y : ℝ≥0�
       rw [setLIntegral_congr_fun measurableSet_Ioo hpt,
         ← ofReal_integral_eq_lintegral_ofReal hint hnonneg, integral_const_mul,
         integral_Ioo_sub_rpow_mul_sub_rpow (by linarith) (by linarith) hb, ← mul_assoc,
-        mul_beta_sub_add_one s hp.ne', sub_zero, show p - s + (s + 1) - 1 = p by ring,
+        mul_beta_sub_add_one, sub_zero, show p - s + (s + 1) - 1 = p by ring,
         ENNReal.ofReal_mul hC.le, ENNReal.ofReal_rpow_of_nonneg hb.le hp.le]
     rw [← Ioo_union_Ici_eq_Ioi hb,
       lintegral_union measurableSet_Ici ((Iio_disjoint_Ici le_rfl).mono_left Ioo_subset_Iio_self),
@@ -302,12 +302,9 @@ theorem lintegral_ofReal_mul_lintegral_tsub_rpow (hs : 0 < s) (hsp : s < p)
         ∫⁻ x, (g x - ENNReal.ofReal t) ^ s ∂μ =
       ENNReal.ofReal (Real.Gamma (s + 1) * Real.Gamma (p - s) / Real.Gamma p) *
         ∫⁻ x, g x ^ p ∂μ := by
-  have hp : 0 < p := hs.trans hsp
-  have hC := gamma_add_one_mul_gamma_sub_div_gamma_pos hs hsp
   rw [← lintegral_lintegral_comp_eq_mul_lintegral_rpow
     (K := fun t y => ENNReal.ofReal (p * t ^ (p - s - 1)) * (y - ENNReal.ofReal t) ^ s)
-    (by fun_prop) (fun t a b hab => by dsimp only; gcongr) (fun t => by
-      simp [ENNReal.zero_rpow_of_pos hs]) (ENNReal.ofReal_pos.2 hC).ne' hp
+    (by fun_prop) (fun t a b hab => by dsimp only; gcongr)
     (lintegral_ofReal_mul_tsub_rpow hs hsp) hg]
   exact setLIntegral_congr_fun measurableSet_Ioi fun t _ =>
     (lintegral_const_mul' _ _ ENNReal.ofReal_ne_top).symm
@@ -324,9 +321,8 @@ theorem lintegral_ofReal_mul_lintegral_min_rpow (hp : 0 < p) (hpr : p < r)
   have hr : 0 < r := hp.trans hpr
   rw [← lintegral_lintegral_comp_eq_mul_lintegral_rpow
     (K := fun t y => ENNReal.ofReal (p * t ^ (p - r - 1)) * min y (ENNReal.ofReal t) ^ r)
-    (by fun_prop) (fun t a b hab => by dsimp only; gcongr) (fun t => by
-      simp [ENNReal.zero_rpow_of_pos hr]) (ENNReal.ofReal_pos.2 (div_pos hr (sub_pos.2 hpr))).ne'
-    hp (lintegral_ofReal_mul_min_rpow hp hpr) hg]
+    (by fun_prop) (fun t a b hab => by dsimp only; gcongr)
+    (lintegral_ofReal_mul_min_rpow hp hpr) hg]
   exact setLIntegral_congr_fun measurableSet_Ioi fun t _ =>
     (lintegral_const_mul' _ _ ENNReal.ofReal_ne_top).symm
 
@@ -363,8 +359,8 @@ theorem ofReal_mul_setLIntegral_comp_mul_rpow {F : ℝ → ℝ≥0∞} {q C : �
     ring
   calc _ = ENNReal.ofReal (c ^ (-(q + 1))) *
         (ENNReal.ofReal p * ∫⁻ t in Ioi (0 : ℝ), F t * ENNReal.ofReal (t ^ q)) := by
-        rw [setLIntegral_comp_mul_left_mul_rpow (S := Ioi 0) F hc measurableSet_Ioi
-          (fun t => by simp only [mem_Ioi, mul_pos_iff_of_pos_left hc]) Ioi_subset_Ici_self q]
+        rw [setLIntegral_comp_mul_left_mul_rpow (S := Ioi 0) F hc
+          (fun t => by simp only [mem_Ioi, mul_pos_iff_of_pos_left hc]) q]
         ring
     _ = _ := by
         rw [h, hF, ENNReal.ofReal_mul hC]

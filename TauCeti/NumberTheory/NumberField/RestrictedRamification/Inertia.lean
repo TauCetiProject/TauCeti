@@ -17,7 +17,7 @@ import TauCeti.NumberTheory.LocalField.Unramified.BaseChange
 import TauCeti.NumberTheory.Chebotarev.RamifiedPrimes
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Inertia.Image
 import TauCeti.NumberTheory.NumberField.LocalGlobal.AbsoluteGaloisGroup
-import TauCeti.RingTheory.DedekindDomain.AdicValuation.RamificationIndex
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.Ramification.Index
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Semilocal
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeExtension
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Descent
