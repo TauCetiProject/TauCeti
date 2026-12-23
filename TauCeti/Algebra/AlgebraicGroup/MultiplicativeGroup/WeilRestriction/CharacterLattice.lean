@@ -12,8 +12,8 @@ public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Embeddings
 public import TauCeti.RingTheory.TotallySplit
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Basic
 import TauCeti.Algebra.AlgebraicGroup.Torus.CharacterLattice.Characterization
+import TauCeti.Algebra.Bialgebra.GroupLike.ScalarTower
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.GroupLike
-import TauCeti.Algebra.Coalgebra.GroupLike.BaseChange
 
 /-!
 # The character lattice of the Weil restriction of the multiplicative group
@@ -42,22 +42,23 @@ lattice is `ℤ²`, and complex conjugation exchanges the two basis vectors.
 
 In the namespace `TauCeti.Algebra.WeilRestriction`:
 
-* `algHomCharacter τ`: the character `χ_τ` of `Res_{B/K} 𝔾ₘ` over `Ω`.
-* `apply_algHomCharacter`: the value of `χ_τ` at a point.
-* `smul_algHomCharacter`: `σ • χ_τ = χ_{σ • τ}`.
+* `multiplicativeGroupCharacter τ`: the character `χ_τ` of `Res_{B/K} 𝔾ₘ` over `Ω`.
+* `apply_multiplicativeGroupCharacter`: the value of `χ_τ` at a point.
+* `smul_multiplicativeGroupCharacter`: `σ • χ_τ = χ_{σ • τ}`.
 * `multiplicativeGroupSplitting`: the bialgebra isomorphism
   `Ω[ℤ^{Hom_K(B, Ω)}] ≃ₐc[Ω] Ω ⊗[K] Res_{B/K} 𝔾ₘ`, for a field `Ω` that splits `B`.
-* `characterEquiv`: the additive isomorphism from `ℤ[Hom_K(B, Ω)]` to the characters over `Ω`, and
-  `characterEquiv_ofMulAction`: it commutes with the automorphisms of `Ω` over `K`.
-* `geometricCharacterRepresentationEquiv`: **`X^*(Res_{B/K} 𝔾ₘ) = ℤ[Hom_K(B, Kᵃˡ)]`** as
-  representations of the absolute Galois group, for `B` finite étale over a field `K`.
+* `multiplicativeGroupCharacterEquiv`: the additive isomorphism from `ℤ[Hom_K(B, Ω)]` to the
+  characters over `Ω`, and `multiplicativeGroupCharacterEquiv_ofMulAction`: it commutes with the
+  automorphisms of `Ω` over `K`.
+* `multiplicativeGroupGeometricCharacterRepresentationEquiv`:
+  **`X^*(Res_{B/K} 𝔾ₘ) = ℤ[Hom_K(B, Kᵃˡ)]`** as representations of the absolute Galois group, for
+  `B` finite étale over a field `K`.
 * `torus_multiplicativeGroup`: for such `B` the group `Res_{B/K} 𝔾ₘ` is a torus.
 
 ## References
 
 * F. Bruhat, J. Tits, *Groupes réductifs sur un corps local. II*, Publ. Math. IHÉS 60 (1984),
   §1.5.17, pp. 31–32.
-* J. S. Milne, *Algebraic Groups* (2017), Lemma 14.39, p. 238.
 -/
 
 public section
@@ -66,30 +67,6 @@ open MonoidAlgebra WithConv
 open scoped LaurentPolynomial TensorProduct
 
 namespace TauCeti.Algebra.WeilRestriction
-
-/-! ### Instances on the coordinate ring
-
-The instances on `WeilRestriction K B H` use the `B`-algebra structure of `H` that comes from its
-bialgebra structure. For `H = B[T;T⁻¹]` instance search must first find that bialgebra structure.
-This exceeds the default `maxSynthPendingDepth` when the search starts at the group of characters
-of `Ω ⊗[K] WeilRestriction K B B[T;T⁻¹]`. The two shortcuts below are the general instances. -/
-
-section Instances
-
-variable {K B : Type*} [CommRing K] [CommRing B] [Algebra K B] [Module.Finite K B]
-  [Module.Projective K B]
-
-/-- The bialgebra structure of `Res_{B/K} 𝔾ₘ`, as a shortcut for instance search. -/
-noncomputable instance instBialgebraLaurentPolynomial :
-    Bialgebra K (WeilRestriction K B B[T;T⁻¹]) :=
-  instBialgebra
-
-/-- The Hopf algebra structure of `Res_{B/K} 𝔾ₘ`, as a shortcut for instance search. -/
-noncomputable instance instHopfAlgebraLaurentPolynomial :
-    HopfAlgebra K (WeilRestriction K B B[T;T⁻¹]) :=
-  instHopfAlgebra
-
-end Instances
 
 /-! ### The character attached to an algebra map -/
 
@@ -100,36 +77,39 @@ variable {K B Ω : Type*} [CommRing K] [CommRing B] [Algebra K B] [Module.Finite
 
 /-- **The character `χ_τ` of `Res_{B/K} 𝔾ₘ` over `Ω`** attached to a `K`-algebra map
 `τ : B →ₐ[K] Ω`. It is the image under `τ` of the universal point of `Res_{B/K} 𝔾ₘ`, which is a
-unit of `B ⊗[K] Res_{B/K} 𝔾ₘ`. On points it is `b ⊗ r ↦ τ(b) r`, see `apply_algHomCharacter`. -/
-noncomputable def algHomCharacter (τ : B →ₐ[K] Ω) :
+unit of `B ⊗[K] Res_{B/K} 𝔾ₘ`. On points it is `b ⊗ r ↦ τ(b) r`, see
+`apply_multiplicativeGroupCharacter`. -/
+noncomputable def multiplicativeGroupCharacter (τ : B →ₐ[K] Ω) :
     GroupLike Ω (Ω ⊗[K] WeilRestriction K B B[T;T⁻¹]) :=
-  ⟨τ.toLinearMap.rTensor _
-      (multiplicativeGroupPoints K B _ (toConv (AlgHom.id K (WeilRestriction K B B[T;T⁻¹]))) :
-        B ⊗[K] WeilRestriction K B B[T;T⁻¹]), by
-    have h := isGroupLikeElem_multiplicativeGroupPoints_toConv
-      (BialgHom.id K (WeilRestriction K B B[T;T⁻¹]))
-    rw [BialgHom.id_toAlgHom] at h
-    exact h.rTensor_algHom τ⟩
+  letI := τ.toRingHom.toAlgebra
+  haveI : IsScalarTower K B Ω := .of_algebraMap_eq' τ.comp_algebraMap.symm
+  groupLikeScalarTowerHom (k := K) (L := B) (K := Ω)
+    ⟨multiplicativeGroupPoints K B _ (toConv (AlgHom.id K (WeilRestriction K B B[T;T⁻¹]))),
+      isGroupLikeElem_multiplicativeGroupPoints_toConv
+        (BialgHom.id K (WeilRestriction K B B[T;T⁻¹]))⟩
 
 /-- The character `χ_τ` is the image of the universal point under `τ`. -/
-theorem val_algHomCharacter (τ : B →ₐ[K] Ω) :
-    (algHomCharacter τ).val = τ.toLinearMap.rTensor _
+theorem val_multiplicativeGroupCharacter (τ : B →ₐ[K] Ω) :
+    (multiplicativeGroupCharacter τ).val = Algebra.TensorProduct.map τ (AlgHom.id K _)
       (multiplicativeGroupPoints K B _ (toConv (AlgHom.id K (WeilRestriction K B B[T;T⁻¹]))) :
-        B ⊗[K] WeilRestriction K B B[T;T⁻¹]) :=
-  (rfl)
+        B ⊗[K] WeilRestriction K B B[T;T⁻¹]) := by
+  let _ : Algebra B Ω := τ.toRingHom.toAlgebra
+  have : IsScalarTower K B Ω := .of_algebraMap_eq' τ.comp_algebraMap.symm
+  have hτ : IsScalarTower.toAlgHom K B Ω = τ := AlgHom.ext fun _ ↦ rfl
+  rw [multiplicativeGroupCharacter, val_groupLikeScalarTowerHom, hτ]
 
 /-- **The character `χ_τ` on points.** Let `R` be an `Ω`-algebra. At the point of `Res_{B/K} 𝔾ₘ`
 over `R` with unit `u` of `B ⊗[K] R`, the character `χ_τ` has the value `(τ ⊗ R)(u)`, where
 `τ ⊗ R` sends `b ⊗ r` to `τ(b) r`. -/
-theorem apply_algHomCharacter {R : Type*} [CommRing R] [Algebra K R] [Algebra Ω R]
+theorem apply_multiplicativeGroupCharacter {R : Type*} [CommRing R] [Algebra K R] [Algebra Ω R]
     [IsScalarTower K Ω R] (τ : B →ₐ[K] Ω) (f : WeilRestriction K B B[T;T⁻¹] →ₐ[K] R) :
-    f.liftEquiv K Ω _ R (algHomCharacter τ).val =
+    f.liftEquiv K Ω _ R (multiplicativeGroupCharacter τ).val =
       Algebra.TensorProduct.productMap ((IsScalarTower.toAlgHom K Ω R).comp τ) (AlgHom.id K R)
         (multiplicativeGroupPoints K B R (toConv f) : B ⊗[K] R) := by
   have h := multiplicativeGroupPoints_naturality f
     (toConv (AlgHom.id K (WeilRestriction K B B[T;T⁻¹])))
   rw [ofConv_toConv, AlgHom.comp_id] at h
-  rw [val_algHomCharacter, h, Units.coe_map, MonoidHom.coe_ofClass]
+  rw [val_multiplicativeGroupCharacter, h, Units.coe_map, MonoidHom.coe_ofClass]
   generalize (multiplicativeGroupPoints K B _ (toConv (AlgHom.id K _)) :
     B ⊗[K] WeilRestriction K B B[T;T⁻¹]) = y
   induction y with
@@ -139,10 +119,10 @@ theorem apply_algHomCharacter {R : Type*} [CommRing R] [Algebra K R] [Algebra Ω
 /-- **Automorphisms of the coefficients permute the characters `χ_τ`**: an automorphism `σ` of `Ω`
 over `K` sends `χ_τ` to `χ_{σ ∘ τ}`. -/
 @[simp]
-theorem smul_algHomCharacter (σ : Ω ≃ₐ[K] Ω) (τ : B →ₐ[K] Ω) :
-    σ • algHomCharacter τ = algHomCharacter (σ • τ) := by
+theorem smul_multiplicativeGroupCharacter (σ : Ω ≃ₐ[K] Ω) (τ : B →ₐ[K] Ω) :
+    σ • multiplicativeGroupCharacter τ = multiplicativeGroupCharacter (σ • τ) := by
   apply GroupLike.val_injective
-  rw [ScalarAut.val_smul, val_algHomCharacter, val_algHomCharacter]
+  rw [ScalarAut.val_smul, val_multiplicativeGroupCharacter, val_multiplicativeGroupCharacter]
   generalize (multiplicativeGroupPoints K B _ (toConv (AlgHom.id K _)) :
     B ⊗[K] WeilRestriction K B B[T;T⁻¹]) = y
   induction y with
@@ -176,45 +156,30 @@ variable {K B Ω R}
 
 /-- The component at `τ` of a point is the value of the character `χ_τ`. -/
 private theorem coe_splitPointsEquiv (g : Ω ⊗[K] WeilRestriction K B B[T;T⁻¹] →ₐ[Ω] R)
-    (τ : B →ₐ[K] Ω) : (splitPointsEquiv K B Ω R g τ : R) = g (algHomCharacter τ).val := by
+    (τ : B →ₐ[K] Ω) :
+    (splitPointsEquiv K B Ω R g τ : R) = g (multiplicativeGroupCharacter τ).val := by
   obtain ⟨f, rfl⟩ := (AlgHom.liftEquiv K Ω _ R).surjective g
-  have h (y : B ⊗[K] R) : IsFiniteSplit.tensorProductEquivPiBaseChange K Ω B R
-      (Algebra.TensorProduct.comm K B R y) τ = Algebra.TensorProduct.productMap
-        ((IsScalarTower.toAlgHom K Ω R).comp τ) (AlgHom.id K R) y := by
-    induction y with
-    | add y z hy hz => simp only [map_add, Pi.add_apply, hy, hz]
-    | tmul b r => simp [mul_comm]
-  rw [apply_algHomCharacter, ← h, splitPointsEquiv, Equiv.trans_apply, Equiv.symm_apply_apply]
+  rw [apply_multiplicativeGroupCharacter,
+    ← IsFiniteSplit.tensorProductEquivPiBaseChange_comm_apply, splitPointsEquiv, Equiv.trans_apply,
+    Equiv.symm_apply_apply]
   -- both sides evaluate the same splitting; the equivalences unfold by definition
   rfl
 
 end Points
 
-/-- The bialgebra map from the coordinate ring of the split torus with character group `ℤ^ι` that a
-family of group-like elements defines. -/
-private noncomputable def liftHom {ι S A : Type*} [CommRing S] [CommRing A] [HopfAlgebra S A]
-    (χ : ι → GroupLike S A) : MonoidAlgebra S (Multiplicative (ι →₀ ℤ)) →ₐc[S] A :=
-  (liftGroupLikeBialgHom (R := S)).comp <| mapDomainBialgHom S <|
-    AddMonoidHom.toMultiplicativeLeft <| Finsupp.liftAddHom fun i ↦
-      zmultiplesHom (Additive (GroupLike S A)) (Additive.ofMul (χ i))
-
-private theorem liftHom_single {ι S A : Type*} [CommRing S] [CommRing A] [HopfAlgebra S A]
-    (χ : ι → GroupLike S A) (i : ι) :
-    liftHom χ (single (.ofAdd (.single i 1)) 1) = (χ i).val := by
-  simp [liftHom]
-
 /-- The characters `χ_τ` as a map from the coordinate ring of a split torus. -/
 private noncomputable def splittingHom :
     MonoidAlgebra Ω (Multiplicative ((B →ₐ[K] Ω) →₀ ℤ)) →ₐc[Ω]
       Ω ⊗[K] WeilRestriction K B B[T;T⁻¹] :=
-  liftHom algHomCharacter
+  SplitTorus.liftGroupLike multiplicativeGroupCharacter
 
 variable {K B Ω}
 
 omit [Algebra.IsFiniteSplit Ω (Ω ⊗[K] B)] in
-private theorem splittingHom_single (τ : B →ₐ[K] Ω) :
-    splittingHom K B Ω (single (.ofAdd (.single τ 1)) 1) = (algHomCharacter τ).val :=
-  liftHom_single _ τ
+private theorem splittingHom_single_one (m : (B →ₐ[K] Ω) →₀ ℤ) :
+    splittingHom K B Ω (single (.ofAdd m) 1) =
+      (m.prod fun τ n ↦ multiplicativeGroupCharacter τ ^ n).val :=
+  SplitTorus.liftGroupLike_single_one _ m
 
 /-- Restriction along `splittingHom` identifies the points of `Res_{B/K} 𝔾ₘ` over an `Ω`-algebra
 with the points of the split torus. -/
@@ -224,8 +189,8 @@ private theorem pointsMulEquiv_comp_splittingHom {R : Type*} [CommRing R] [Algeb
       splitPointsEquiv K B Ω R g := by
   ext τ
   rw [SplitTorus.pointsMulEquiv_apply_coe, coe_splitPointsEquiv, ofConv_toConv,
-    AlgHom.comp_apply, ← splittingHom_single]
-  rfl
+    AlgHom.comp_apply, BialgHom.coe_toAlgHom, splittingHom_single_one,
+    Finsupp.prod_single_index (zpow_zero _), zpow_one]
 
 private theorem splittingHom_bijective : Function.Bijective (splittingHom K B Ω) := by
   -- the inverse is the point of `Res_{B/K} 𝔾ₘ` over the group algebra that corresponds to the
@@ -240,8 +205,12 @@ private theorem splittingHom_bijective : Function.Bijective (splittingHom K B Ω
     apply (splitPointsEquiv K B Ω _).injective
     rw [← pointsMulEquiv_comp_splittingHom, ← pointsMulEquiv_comp_splittingHom, AlgHom.comp_assoc,
       hg, AlgHom.comp_id, AlgHom.id_comp]
-  exact ⟨Function.LeftInverse.injective (g := g) fun x ↦ DFunLike.congr_fun hg x,
-    Function.RightInverse.surjective (g := g) fun x ↦ DFunLike.congr_fun hg' x⟩
+  refine ⟨Function.LeftInverse.injective (g := g) fun x ↦ ?_,
+    Function.RightInverse.surjective (g := g) fun x ↦ ?_⟩
+  · simpa only [AlgHom.comp_apply, BialgHom.coe_toAlgHom, AlgHom.id_apply] using
+      DFunLike.congr_fun hg x
+  · simpa only [AlgHom.comp_apply, BialgHom.coe_toAlgHom, AlgHom.id_apply] using
+      DFunLike.congr_fun hg' x
 
 variable (K B Ω)
 
@@ -257,18 +226,29 @@ noncomputable def multiplicativeGroupSplitting :
 
 variable {K B Ω}
 
-/-- The splitting of `Res_{B/K} 𝔾ₘ` sends the basis element of `τ` to the character `χ_τ`. -/
+/-- The splitting of `Res_{B/K} 𝔾ₘ` sends the basis element of `m` to the product of the powers
+`χ_τ ^ m τ`. -/
 @[simp]
-theorem multiplicativeGroupSplitting_single (τ : B →ₐ[K] Ω) :
-    multiplicativeGroupSplitting K B Ω (single (.ofAdd (.single τ 1)) 1) =
-      (algHomCharacter τ).val := by
-  rw [multiplicativeGroupSplitting, BialgEquiv.coe_ofBijective, splittingHom_single]
+theorem multiplicativeGroupSplitting_single_one (m : (B →ₐ[K] Ω) →₀ ℤ) :
+    multiplicativeGroupSplitting K B Ω (single (.ofAdd m) 1) =
+      (m.prod fun τ n ↦ multiplicativeGroupCharacter τ ^ n).val := by
+  rw [multiplicativeGroupSplitting, BialgEquiv.coe_ofBijective, splittingHom_single_one]
+
+/-- The inverse of the splitting of `Res_{B/K} 𝔾ₘ` sends the character `χ_τ` to the basis element
+of `τ`. -/
+@[simp]
+theorem multiplicativeGroupSplitting_symm_val (τ : B →ₐ[K] Ω) :
+    (multiplicativeGroupSplitting K B Ω).symm (multiplicativeGroupCharacter τ).val =
+      single (.ofAdd (.single τ 1)) 1 := by
+  apply EquivLike.injective (multiplicativeGroupSplitting K B Ω)
+  rw [BialgEquiv.apply_symm_apply, multiplicativeGroupSplitting_single_one,
+    Finsupp.prod_single_index (zpow_zero _), zpow_one]
 
 variable (K B Ω)
 
 /-- **The characters of `Res_{B/K} 𝔾ₘ` over a field `Ω` that splits `B`** are the free abelian
 group on the maps `τ : B →ₐ[K] Ω`, where `τ` corresponds to the character `χ_τ`. -/
-noncomputable def characterEquiv :
+noncomputable def multiplicativeGroupCharacterEquiv :
     ℤ[B →ₐ[K] Ω] ≃+ Additive (GroupLike Ω (Ω ⊗[K] WeilRestriction K B B[T;T⁻¹])) :=
   coeffAddEquiv.trans <| (AddEquiv.additiveMultiplicative _).symm.trans <| MulEquiv.toAdditive <|
     (TauCeti.MonoidAlgebra.groupLikeEquiv Ω
@@ -277,41 +257,45 @@ noncomputable def characterEquiv :
 
 variable {K B Ω}
 
-/-- The basis vector `τ` corresponds to the character `χ_τ`. -/
+/-- The vector `n τ` corresponds to the power `χ_τ ^ n`, written additively. -/
 @[simp]
-theorem characterEquiv_single_one (τ : B →ₐ[K] Ω) :
-    characterEquiv K B Ω (single τ 1) = .ofMul (algHomCharacter τ) := by
+theorem multiplicativeGroupCharacterEquiv_single (τ : B →ₐ[K] Ω) (n : ℤ) :
+    multiplicativeGroupCharacterEquiv K B Ω (single τ n) =
+      n • .ofMul (multiplicativeGroupCharacter τ) := by
   apply Additive.toMul.injective
   apply GroupLike.val_injective
-  rw [toMul_ofMul, ← multiplicativeGroupSplitting_single]
-  simp [characterEquiv]
+  simp [multiplicativeGroupCharacterEquiv]
 
-private theorem map_zsmul_of_map_add {A : Type*} [AddGroup A] (f : A → A)
-    (hf : ∀ a b, f (a + b) = f a + f b) (n : ℤ) (a : A) : f (n • a) = n • f a :=
-  map_zsmul (AddMonoidHom.mk' f hf) n a
+/-- The character `χ_τ` corresponds to the basis vector `τ`. -/
+@[simp]
+theorem multiplicativeGroupCharacterEquiv_symm_ofMul (τ : B →ₐ[K] Ω) :
+    (multiplicativeGroupCharacterEquiv K B Ω).symm (.ofMul (multiplicativeGroupCharacter τ)) =
+      single τ 1 := by
+  rw [AddEquiv.symm_apply_eq, multiplicativeGroupCharacterEquiv_single, one_zsmul]
 
 /-- **The Galois action on the characters is the permutation action.** An automorphism `σ` of `Ω`
 over `K` acts on the characters of `Res_{B/K} 𝔾ₘ` over `Ω` through its action `τ ↦ σ ∘ τ` on the
 maps `B →ₐ[K] Ω`. -/
-theorem characterEquiv_ofMulAction (σ : Ω ≃ₐ[K] Ω) (x : ℤ[B →ₐ[K] Ω]) :
-    characterEquiv K B Ω (Representation.ofMulAction ℤ (Ω ≃ₐ[K] Ω) (B →ₐ[K] Ω) σ x) =
-      σ • characterEquiv K B Ω x := by
-  have hn (τ : B →ₐ[K] Ω) (n : ℤ) : (single τ n : ℤ[B →ₐ[K] Ω]) = n • single τ 1 := by simp
-  have hσ (τ : B →ₐ[K] Ω) :
-      σ • Additive.ofMul (algHomCharacter τ) = Additive.ofMul (algHomCharacter (σ • τ)) :=
-    congrArg Additive.ofMul (smul_algHomCharacter σ τ)
-  have hadd (a b : Additive (GroupLike Ω (Ω ⊗[K] WeilRestriction K B B[T;T⁻¹]))) :
-      σ • (a + b) = σ • a + σ • b :=
-    congrArg Additive.ofMul <| MulDistribMulAction.smul_mul
-      (self := ScalarAut.instGroupLikeDistribMulAction) σ a.toMul b.toMul
+theorem multiplicativeGroupCharacterEquiv_ofMulAction (σ : Ω ≃ₐ[K] Ω) (x : ℤ[B →ₐ[K] Ω]) :
+    multiplicativeGroupCharacterEquiv K B Ω
+        (Representation.ofMulAction ℤ (Ω ≃ₐ[K] Ω) (B →ₐ[K] Ω) σ x) =
+      σ • multiplicativeGroupCharacterEquiv K B Ω x := by
+  -- `f` is the action of `σ` as a homomorphism. The multiplicative action is given by name, because
+  -- instance search does not find it for the group-like elements of a Weil restriction.
+  let f : Additive (GroupLike Ω (Ω ⊗[K] WeilRestriction K B B[T;T⁻¹])) →+
+      Additive (GroupLike Ω (Ω ⊗[K] WeilRestriction K B B[T;T⁻¹])) :=
+    (@MulDistribMulAction.toMonoidHom _ _ _ _ ScalarAut.instGroupLikeDistribMulAction σ).toAdditive
+  have hf (τ : B →ₐ[K] Ω) : f (.ofMul (multiplicativeGroupCharacter τ)) =
+      .ofMul (multiplicativeGroupCharacter (σ • τ)) :=
+    congrArg Additive.ofMul (smul_multiplicativeGroupCharacter σ τ)
+  change _ = f _
   induction x using MonoidAlgebra.induction_linear with
-  | zero => simp only [map_zero, smul_zero]
-  | add x y hx hy => rw [map_add, map_add, map_add, hx, hy, hadd]
+  | zero => simp only [map_zero]
+  | add x y hx hy => simp only [map_add, hx, hy]
   | single τ n =>
-    rw [Representation.ofMulAction_single, hn (σ • τ), hn τ, map_zsmul, map_zsmul,
-      characterEquiv_single_one, characterEquiv_single_one, ← hσ]
-    exact (@map_zsmul_of_map_add (Additive (GroupLike Ω (Ω ⊗[K] WeilRestriction K B B[T;T⁻¹])))
-      inferInstance (fun a ↦ σ • a) hadd n (.ofMul (algHomCharacter τ))).symm
+    rw [Representation.ofMulAction_single, multiplicativeGroupCharacterEquiv_single,
+      multiplicativeGroupCharacterEquiv_single, ← hf]
+    exact (map_zsmul f n _).symm
 
 end Splitting
 
@@ -329,21 +313,38 @@ variable (K B : Type u) [Field K] [CommRing B] [Algebra K B] [Module.Finite K B]
 a finite separable field extension. This is an isomorphism of representations of the absolute
 Galois group, which acts on the maps `B →ₐ[K] Kᵃˡ` by postcomposition. It sends the basis vector
 `τ` to the character `χ_τ`. -/
-noncomputable def geometricCharacterRepresentationEquiv :
+noncomputable def multiplicativeGroupGeometricCharacterRepresentationEquiv :
     (Representation.ofMulAction ℤ (Field.absoluteGaloisGroup K)
       (B →ₐ[K] AlgebraicClosure K)).Equiv
     (CommHopfAlgCat.geometricCharacterRepresentation
       (.of K (WeilRestriction K B B[T;T⁻¹]))).ρ :=
-  .mk (characterEquiv K B (AlgebraicClosure K)).toIntLinearEquiv fun σ ↦ LinearMap.ext fun x ↦
-    characterEquiv_ofMulAction (Field.absoluteGaloisGroup.toAlgEquiv σ) x
+  .mk (multiplicativeGroupCharacterEquiv K B (AlgebraicClosure K)).toIntLinearEquiv fun σ ↦
+    LinearMap.ext fun x ↦ by
+      rw [LinearMap.comp_apply, LinearMap.comp_apply]
+      refine Eq.trans ?_ (CommHopfAlgCat.geometricCharacterRepresentation_ρ_apply
+        (.of K (WeilRestriction K B B[T;T⁻¹])) σ
+        (multiplicativeGroupCharacterEquiv K B (AlgebraicClosure K) x)).symm
+      -- the action of `Field.absoluteGaloisGroup K` on the characters is defined by unfolding this
+      -- group to `Kᵃˡ ≃ₐ[K] Kᵃˡ`; there is no rewrite lemma for this step
+      exact multiplicativeGroupCharacterEquiv_ofMulAction (Field.absoluteGaloisGroup.toAlgEquiv σ) x
 
 variable {K B}
 
-/-- The basis vector `τ` corresponds to the character `χ_τ`. -/
+/-- The vector `n τ` corresponds to the power `χ_τ ^ n`, written additively. -/
 @[simp]
-theorem geometricCharacterRepresentationEquiv_single_one (τ : B →ₐ[K] AlgebraicClosure K) :
-    geometricCharacterRepresentationEquiv K B (single τ 1) = Additive.ofMul (algHomCharacter τ) :=
-  characterEquiv_single_one τ
+theorem multiplicativeGroupGeometricCharacterRepresentationEquiv_single
+    (τ : B →ₐ[K] AlgebraicClosure K) (n : ℤ) :
+    multiplicativeGroupGeometricCharacterRepresentationEquiv K B (single τ n) =
+      n • Additive.ofMul (multiplicativeGroupCharacter τ) :=
+  multiplicativeGroupCharacterEquiv_single τ n
+
+/-- The character `χ_τ` corresponds to the basis vector `τ`. -/
+@[simp]
+theorem multiplicativeGroupGeometricCharacterRepresentationEquiv_symm_ofMul
+    (τ : B →ₐ[K] AlgebraicClosure K) :
+    (multiplicativeGroupGeometricCharacterRepresentationEquiv K B).symm
+      (Additive.ofMul (multiplicativeGroupCharacter τ)) = single τ 1 :=
+  multiplicativeGroupCharacterEquiv_symm_ofMul τ
 
 variable (K B)
 

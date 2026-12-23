@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Basic
 public import TauCeti.Algebra.Category.CommGrpCat.FiniteGeneration
 public import TauCeti.Algebra.Group.FreeAbelianCharacter
 public import Mathlib.RingTheory.Finiteness.Finsupp
+public import Mathlib.RingTheory.HopfAlgebra.GroupLike
 
 /-!
 # The split torus and its functor of points
@@ -42,6 +43,10 @@ families `σ → Aˣ`.
   generators `single (ofAdd (single i 1)) 1`.
 * `TauCeti.SplitTorus.pointsMulEquiv_mapValue`: the points equivalence is natural in the value
   algebra.
+* `TauCeti.SplitTorus.liftGroupLike`: the bialgebra map from the coordinate ring of the split torus
+  to a commutative Hopf algebra that a family of group-like elements, that is, of characters,
+  defines. `TauCeti.SplitTorus.bialgHom_ext`: such a map is determined by its values on the standard
+  generators.
 
 ## References
 
@@ -138,6 +143,37 @@ theorem mapValue_pointsMulEquiv_symm_apply (φ : A →ₐ[R] B) (c : σ → Aˣ)
   funext i
   rw [pointsMulEquiv_mapValue]
   simp only [MulEquiv.apply_symm_apply]
+
+section GroupLike
+
+variable {H : Type*} [CommSemiring H] [HopfAlgebra R H]
+
+/-- **A family of characters gives a map to a split torus.** The bialgebra map
+`R[Multiplicative (σ →₀ ℤ)] →ₐc[R] H` that sends the `i`-th standard generator to the group-like
+element `χ i`. -/
+noncomputable def liftGroupLike (χ : σ → GroupLike R H) :
+    MonoidAlgebra R (Multiplicative (σ →₀ ℤ)) →ₐc[R] H :=
+  (MonoidAlgebra.liftGroupLikeBialgHom (R := R)).comp <|
+    MonoidAlgebra.mapDomainBialgHom R (freeAbelianCharEquiv.symm χ)
+
+/-- `liftGroupLike χ` sends the basis element of `m : σ →₀ ℤ` to the product of the powers
+`χ i ^ m i`. -/
+@[simp]
+theorem liftGroupLike_single_one (χ : σ → GroupLike R H) (m : σ →₀ ℤ) :
+    liftGroupLike χ (MonoidAlgebra.single (Multiplicative.ofAdd m) 1) =
+      (m.prod fun i n ↦ χ i ^ n).val := by
+  simp [liftGroupLike]
+
+/-- A bialgebra map from the coordinate ring of a split torus is determined by its values on the
+standard generators. -/
+theorem bialgHom_ext {f g : MonoidAlgebra R (Multiplicative (σ →₀ ℤ)) →ₐc[R] H}
+    (h : ∀ i, f (MonoidAlgebra.single (Multiplicative.ofAdd (Finsupp.single i 1)) 1) =
+      g (MonoidAlgebra.single (Multiplicative.ofAdd (Finsupp.single i 1)) 1)) : f = g := by
+  refine BialgHom.coe_toAlgHom_injective (toConv_injective (pointsMulEquiv.injective ?_))
+  ext i
+  simpa only [pointsMulEquiv_apply_coe, ofConv_toConv, BialgHom.coe_toAlgHom] using h i
+
+end GroupLike
 
 /-- The rank-`n` split torus `𝔾ₘⁿ`: its `A`-points are `Fin n → Aˣ = (Aˣ)ⁿ`. -/
 noncomputable example (n : ℕ) :
