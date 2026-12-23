@@ -7,33 +7,31 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Immersion.Gauss.Manifold
 public import TauCeti.Geometry.Manifold.Riemannian.Submersion.Curvature.Scalar
-import TauCeti.Geometry.Manifold.RegularValue
-import TauCeti.Geometry.Manifold.Riemannian.Immersion.Weingarten
-import TauCeti.Geometry.Manifold.Riemannian.Submersion.Integrability
-import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
+import TauCeti.Geometry.Manifold.Riemannian.Immersion.LevelSet
 
 /-!
 # The fibres of a Riemannian submersion: totally geodesic fibres and O'Neill's formula
 
-Let `f : M → N` be a Riemannian submersion and `j : P → M` a map which sends a neighbourhood of
-`z ∈ P` into the fibre `f⁻¹(f (j z))` and whose differential at `z` is onto the vertical space
-`ker (df_(j z))`; for instance a local parametrization of a fibre, or the inclusion
-`p ↦ [e, p]` of the typical fibre of an associated bundle. The second fundamental form of `j`
-(`TauCeti.immersionSecondFundamentalFormAt` for the Levi-Civita connection of `M`) is O'Neill's
-vertical tensor `T` on the images of tangent vectors:
+Let `f : M → N` be a Riemannian submersion and `j : P → M` a map, `C²` at `z ∈ P`, which sends
+a neighbourhood of `z` into the fibre `f⁻¹(f (j z))` and whose differential at `z` is onto the
+vertical space `ker (df_(j z))`; for instance a local parametrization of a fibre, or the
+inclusion `p ↦ [e, p]` of the typical fibre of an associated bundle. The second fundamental form
+of `j` (`TauCeti.immersionSecondFundamentalFormAt` for the Levi-Civita connection of `M`) is
+O'Neill's vertical tensor `T` on the images of tangent vectors:
 
 `B_z(v, w) = T_(dj v) (dj w)`
 
 (`TauCeti.IsRiemannianSubmersion.immersionSecondFundamentalFormAt_eq_oneillT`). The proof pairs
 both sides with a horizontal vector `ζ`. Extending `ζ` to a horizontal field `Z`, the field
-`Z ∘ j` is normal along `j`, so the pointwise Weingarten equation gives
+`Z ∘ j` is normal along `j`, so the Weingarten equation for an ambient normal field gives
 `⟪∇_(dj v) Z, dj w⟫ = -⟪B_z(v, w), ζ⟫`, while `T_(dj v) ζ` is the vertical part of
 `∇_(dj v) Z` and `T_(dj v)` is skew-adjoint. Hence the fibre is totally geodesic at `z` exactly
 when `T` vanishes at `j z`
 (`IsRiemannianSubmersion.immersionSecondFundamentalFormAt_eq_zero_iff_oneillT_eq_zero`).
 
-When in addition `j` preserves inner products near `z`, the Gauss equation for `j` becomes
-O'Neill's vertical curvature equation `{0}`: for tangent vectors `u, v, w, x` at `z`,
+When in addition `j` is `C³` and preserves inner products on an open neighbourhood of `z`, the
+Gauss equation for `j` becomes O'Neill's vertical curvature equation `{0}`: for tangent vectors
+`u, v, w, x` at `z`,
 
 `⟪R^P(u, v) w, x⟫ = ⟪R^M(dj u, dj v) dj w, dj x⟫ + ⟪T_(dj u) dj x, T_(dj v) dj w⟫
   - ⟪T_(dj u) dj w, T_(dj v) dj x⟫`
@@ -115,38 +113,22 @@ private theorem inner_immersionSecondFundamentalFormAt_eq_inner_oneillT
       ⟪h.oneillT (j z) (mfderiv I' I j z v) (mfderiv I' I j z w), ζ⟫_ℝ := by
   have : IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x) :=
     IsContMDiffRiemannianBundle.of_le (n := ∞) (by exact_mod_cast le_top)
-  -- The smoothness of the horizontal projection is stated at order `n` on a `C^(n+1)` manifold.
-  let : IsManifold I (∞ + 1) M := by simpa using (inferInstance : IsManifold I ∞ M)
   -- Near `z`, the tangent images of `j` are vertical.
   have hrange : ∀ᶠ y in 𝓝 z, (mfderiv I' I j y).range ≤ (mfderiv I J f (j y)).ker :=
     (eventually_eventually_nhds.2 hfj).mono fun _ hy ↦
       range_mfderiv_le_ker_mfderiv_of_eventually_eq hy
   have hvert (a : TangentSpace I' z) : mfderiv I' I j z a ∈ (mfderiv I J f (j z)).ker :=
     hrange.self_of_nhds ⟨a, rfl⟩
-  set Z : Π y : M, TangentSpace I y := fun y ↦
-    (mfderiv I J f y).kerᗮ.starProjection (FiberBundle.extend E ζ y)
-  have hZ : MDiffAt (T% Z) (j z) :=
-    ((h.contMDiff_starProjection_orthogonal_ker (n := ∞) (by simp)).mdifferentiableAt
-      (by simp)).clm_bundle_apply (FiberBundle.mdifferentiableAt_extend I E ζ)
-  have hZh (y : M) : Z y ∈ (mfderiv I J f y).kerᗮ := Submodule.starProjection_apply_mem _ _
-  have hZζ : Z (j z) = ζ := by
-    simp only [Z, FiberBundle.extend_apply_self]
-    exact Submodule.starProjection_eq_self_iff.mpr hζ
-  have hj1 : MDifferentiableAt I' I j z := hj.mdifferentiableAt (by norm_num)
-  -- The field `Z ∘ j` along `j` is normal near `z`.
-  have hν :
-      MDifferentiableAt I' 𝓘(ℝ, E) (sectionCoord ℝ (F := E) j (fun y ↦ Z (j y)) (j z)) z :=
-    mdifferentiableAt_sectionCoord j _ (hZ.comp z hj1)
-      (FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) (j z))
+  -- Extend `ζ` to a horizontal field `Z`; the field `Z ∘ j` is normal along `j` near `z`.
+  obtain ⟨Z, hZ, hZζ, hZh⟩ := h.exists_horizontal_extension hζ
   have hνn : ∀ᶠ y in 𝓝 z, Z (j y) ∈ orthogonalNormalSpace I' I j y :=
     hrange.mono fun y hy ↦ by
       rw [orthogonalNormalSpace_def]
       exact Submodule.orthogonal_le hy (hZh (j y))
-  -- The pointwise Weingarten equation: `⟪∇_(dj v) Z, dj w⟫ = -⟪B_z(v, w), ζ⟫`.
-  have hW := inner_alongMap_mfderiv_of_eventually_mem
-    (isMetricCompatible_leviCivitaConnection I (M := M)) hj hν hνn v w
-  rw [alongMap_pullback (leviCivitaConnection I M) j hj1 hZ, ContinuousLinearMap.comp_apply,
-    hZζ] at hW
+  -- The Weingarten equation: `⟪B_z(v, w), ζ⟫ = -⟪∇_(dj v) Z, dj w⟫`.
+  have hW := inner_immersionSecondFundamentalFormAt_eq_neg_inner
+    (isMetricCompatible_leviCivitaConnection I (M := M)) hj hZ hνn v w
+  rw [hZζ] at hW
   -- `T_(dj v) ζ` is the vertical part of `∇_(dj v) Z`, and `T_(dj v)` is skew-adjoint.
   have hTζ := h.oneillT_apply_of_eventually_mem_orthogonal_ker hZ (.of_forall hZh)
     (mfderiv I' I j z v)

@@ -225,7 +225,7 @@ theorem oneillT_apply_of_eventually_mem_ker {V : Π x : M, TangentSpace I x}
 
 /-- A horizontal vector extends to a field which is horizontal everywhere and differentiable at
 the base point: the horizontal part of `FiberBundle.extend`. -/
-private theorem exists_horizontal_extension {w : TangentSpace I x}
+theorem exists_horizontal_extension {w : TangentSpace I x}
     (hw : w ∈ (mfderiv I J f x).kerᗮ) :
     ∃ Y : Π y : M, TangentSpace I y, MDiffAt (T% Y) x ∧ Y x = w ∧
       ∀ y, Y y ∈ (mfderiv I J f y).kerᗮ :=
