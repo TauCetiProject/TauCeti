@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicTopology.SimplicialSet.ProdStdSimplex
 public import TauCeti.AlgebraicTopology.SimplicialSet.BoundaryColimits
+public import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.Join.Associator
 public import TauCeti.AlgebraicTopology.SimplicialSet.Join.Pushout
 public import TauCeti.AlgebraicTopology.SimplicialSet.Subcomplex
@@ -833,10 +834,8 @@ lemma diagonal_def (f : Δ[1] ⟶ C) : diagonal f = (stdSimplex.contraction 1).h
 @[simp]
 lemma edgeFst_diagonal_one_edge (f : Δ[1] ⟶ C) : (edgeFst (diagonal f) 1).edge = yonedaEquiv f := by
   -- The side `b = 1` of the square is the end `ι₁` of the contraction, where it is the identity.
-  have e : CartesianMonoidalCategory.lift (𝟙 Δ[1]) (const (stdSimplex.const 1 1 _)) = ι₁ :=
-    CartesianMonoidalCategory.hom_ext _ _ (by simp)
-      (by rw [CartesianMonoidalCategory.lift_snd, ι₁_snd, stdSimplex.obj₀Equiv_symm_apply])
-  rw [edgeFst_edge, diagonal_def, e, Homotopy.h₁_assoc, Category.id_comp]
+  rw [edgeFst_edge, diagonal_def, ← stdSimplex.obj₀Equiv_symm_apply, lift_const_one_eq_comp_ι₁,
+    Category.id_comp, Homotopy.h₁_assoc, Category.id_comp]
 
 /-- The edge of the diagonal square of `f` from `(0, 0)` to `(1, 0)` is the identity of the source
 of `f`. -/
@@ -844,12 +843,10 @@ of `f`. -/
 lemma edgeFst_diagonal_zero_edge (f : Δ[1] ⟶ C) :
     (edgeFst (diagonal f) 0).edge = C.σ 0 (C.δ 1 (yonedaEquiv f)) := by
   -- The side `b = 0` of the square is the end `ι₀` of the contraction, where it is constant at `0`.
-  have e : CartesianMonoidalCategory.lift (𝟙 Δ[1]) (const (stdSimplex.const 1 0 _)) = ι₀ :=
-    CartesianMonoidalCategory.hom_ext _ _ (by simp)
-      (by rw [CartesianMonoidalCategory.lift_snd, ι₀_snd, stdSimplex.obj₀Equiv_symm_apply])
-  rw [edgeFst_edge, diagonal_def, e, Homotopy.h₀_assoc, ← comp_const (stdSimplex.σ 0),
-    ← stdSimplex.δ_one_eq_const, Category.assoc, stdSimplex.yonedaEquiv_σ_comp,
-    stdSimplex.yonedaEquiv_δ_comp]
+  rw [edgeFst_edge, diagonal_def, ← stdSimplex.obj₀Equiv_symm_apply, lift_const_zero_eq_comp_ι₀,
+    Category.id_comp, Homotopy.h₀_assoc]
+  simp only [σ_zero_eq_yonedaEquiv_const, ← stdSimplex.yonedaEquiv_δ_comp,
+    stdSimplex.δ_one_eq_const, const_comp, yonedaEquiv_const]
 
 /-- The edge of the diagonal square of `f` from `(1, 0)` to `(1, 1)` is `f`. -/
 @[simp]
@@ -863,9 +860,9 @@ of `f`. -/
 lemma edgeSnd_diagonal_zero_edge (f : Δ[1] ⟶ C) :
     (edgeSnd (diagonal f) 0).edge = C.σ 0 (C.δ 1 (yonedaEquiv f)) := by
   rw [edgeSnd_edge, diagonal_def, ← stdSimplex.obj₀Equiv_symm_apply,
-    stdSimplex.lift_const_zero_contraction_h_assoc, ← comp_const (stdSimplex.σ 0),
-    ← stdSimplex.δ_one_eq_const, Category.assoc, stdSimplex.yonedaEquiv_σ_comp,
-    stdSimplex.yonedaEquiv_δ_comp]
+    stdSimplex.lift_const_zero_contraction_h_assoc]
+  simp only [σ_zero_eq_yonedaEquiv_const, ← stdSimplex.yonedaEquiv_δ_comp,
+    stdSimplex.δ_one_eq_const, const_comp, yonedaEquiv_const]
 
 end square
 

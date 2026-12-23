@@ -70,10 +70,9 @@ lemma rlp_map_const_horn₂₂_of_isEquivalence (q : (Λ[2, 2] : SSet.{u}) ⟶ C
     convert this using 2
     rw [horn₂₂.const_vertex₀]
   obtain rfl : stdSimplex.δ 1 ≫ horn₂₂.ι₀₂ ≫ q = r := by simpa using h'
-  have e : stdSimplex.{u}.map (SimplexCategory.const ⦋0⦌ ⦋0 + 1⦌ 0) = stdSimplex.δ 1 :=
-    congrArg _ SimplexCategory.δ_one_eq_const.symm
   have H := (monomorphisms SSet.{u}).rlp.comp_mem _ _ (rlp_map_ι₀₂_of_isEquivalence q hq)
-    (rlp_map_of_leftAnodyneExtensions (horn₂₂.ι₀₂ ≫ q) (e ▸ leftAnodyneExtensions_zero.{u} 0))
+    fun _ _ i hi ↦ have : Mono i := hi
+      slice.hasLiftingProperty_map_δ_one (horn₂₂.ι₀₂ ≫ q) (by rw [Category.comp_id]) i
   rw [map_comp] at H
   convert H using 2
   simp
