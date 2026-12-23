@@ -47,6 +47,8 @@ commutative monoid.
   `TauCeti.IsCuspidalAt.sub`: cuspidal functions are closed under sums, additive maps of the
   values, scalar multiples and differences.
 * `TauCeti.IsCuspidalAt.comp_mul_left`: left translates of cuspidal functions are cuspidal.
+* `TauCeti.IsCuspidalAt.indicator`: restricting a cuspidal function to a set stable under right
+  translation by `ι_w(GL_n(E_w))` gives a cuspidal function.
 * `TauCeti.IsCuspidalAt.convIndicator_mul`: if `a ⋆ 1_U` is cuspidal at `w`, so is
   `(b * a) ⋆ 1_U` for every `b` in the group algebra.
 * `TauCeti.isCuspidalAt_of_forall_exists`: for a function invariant on the right under
@@ -162,6 +164,17 @@ theorem IsCuspidalAt.sub {M : Type*} [AddCommGroup M] {φ ψ : finiteAdelicUnita
 theorem IsCuspidalAt.comp_mul_left (hφ : IsCuspidalAt hw φ) (g₀ : finiteAdelicUnitaryGroup E ι) :
     IsCuspidalAt hw fun x ↦ φ (g₀ * x) := fun T hT hT' t ℓ hℓ g ↦ by
   simpa only [mul_assoc] using hφ T hT hT' t ℓ hℓ (g₀ * g)
+
+/-- Restricting a function cuspidal at `w` to a set stable under right translation by the elements
+of `GL_n(E_w)` gives a function cuspidal at `w`. -/
+theorem IsCuspidalAt.indicator {φ : finiteAdelicUnitaryGroup E ι → M} (hφ : IsCuspidalAt hw φ)
+    {s : Set (finiteAdelicUnitaryGroup E ι)}
+    (hs : ∀ g x, g * finiteAdelicUnitaryGroup.ofSplitPlace E ι w hw x ∈ s ↔ g ∈ s) :
+    IsCuspidalAt hw (s.indicator φ) := by
+  refine isCuspidalAt_iff.2 fun T hT hT' t ℓ hℓ g ↦ ?_
+  by_cases hg : g ∈ s
+  · simpa [Set.indicator, hs, hg] using isCuspidalAt_iff.1 hφ T hT hT' t ℓ hℓ g
+  · simp [Set.indicator, hs, hg]
 
 /-- If the test function `a ⋆ 1_U` of an element `a` of the group algebra is cuspidal at `w`, so is
 `(b * a) ⋆ 1_U` for every `b`: it is a linear combination of left translates of `a ⋆ 1_U`. -/

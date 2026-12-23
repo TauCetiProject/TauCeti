@@ -9,6 +9,7 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Toru
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Weight
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.DividedPowerCommutation
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.IntegralForm
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.RankOneString
 
 /-!
@@ -134,7 +135,7 @@ private theorem integralFormPositiveSpan_le_of_weight (hm : m ∈ weightSpace D 
     | mem z hz =>
       obtain ⟨h1, h2, μ, h3⟩ := hz
       exact Submodule.subset_span ⟨quantumDividedPower_e_smul_mem_integralFormPositiveSpan j n h1,
-        hN j n z μ h1 h3 h2, _, quantumDividedPower_e_smul_mem_weightSpace h3 j n⟩
+        hN j n z μ h1 h3 h2, _, quantumDividedPower_e_smul_mem_weightSpace h3 j n _⟩
     | zero => rw [smul_zero]; exact zero_mem _
     | add x y _ _ hx hy => rw [smul_add]; exact add_mem hx hy
     | smul a x _ hx => rw [smul_comm]; exact Submodule.smul_mem _ a hx
@@ -144,20 +145,22 @@ private theorem integralFormPositiveSpan_le_of_weight (hm : m ∈ weightSpace D 
 every weight vector by a scalar in `ℤ[v, v⁻¹]`. -/
 private theorem smul_mem_integralFormPositiveSpan_of_forall_weight
     (hm : m ∈ weightSpace D v M lam) {t : U}
-    (ht : ∀ {μ : X} {y : M}, y ∈ weightSpace D v M μ → ∃ a : ℤ[T;T⁻¹], t • y = a • y) {z : M}
+    (ht : ∀ {μ : X} {y : M}, y ∈ weightSpace D v M μ →
+      ∃ a : ℤ[T;T⁻¹], t • y = algebraMap ℤ[T;T⁻¹] K a • y) {z : M}
     (hz : z ∈ integralFormPositiveSpan D K m) : t • z ∈ integralFormPositiveSpan D K m := by
+  have : IsScalarTower ℤ[T;T⁻¹] K M := .to₁₂₄ _ _ U _
   have hle : integralFormPositiveSpan D K m ≤
       (integralFormPositiveSpan D K m).comap (Algebra.lsmul ℤ[T;T⁻¹] ℤ[T;T⁻¹] M t) := by
     refine integralFormPositiveSpan_le_of_weight hm ?_ fun j n z μ hz hμ _ => ?_
     · obtain ⟨a, ha⟩ := ht hm
       rw [Submodule.mem_comap, Algebra.lsmul_coe]
       beta_reduce
-      rw [ha]
+      rw [ha, algebraMap_smul]
       exact Submodule.smul_mem _ a (self_mem_integralFormPositiveSpan D K m)
-    · obtain ⟨a, ha⟩ := ht (quantumDividedPower_e_smul_mem_weightSpace hμ j n)
+    · obtain ⟨a, ha⟩ := ht (quantumDividedPower_e_smul_mem_weightSpace hμ j n _)
       rw [Submodule.mem_comap, Algebra.lsmul_coe]
       beta_reduce
-      rw [ha]
+      rw [ha, algebraMap_smul]
       exact Submodule.smul_mem _ a
         (quantumDividedPower_e_smul_mem_integralFormPositiveSpan j n hz)
   exact hle hz
@@ -167,15 +170,17 @@ theorem smul_mem_integralFormPositiveSpan_of_mem_integralFormTorus
     (hm : m ∈ weightSpace D v M lam) {t : U} (ht : t ∈ integralFormTorus D K) {z : M}
     (hz : z ∈ integralFormPositiveSpan D K m) : t • z ∈ integralFormPositiveSpan D K m :=
   smul_mem_integralFormPositiveSpan_of_forall_weight hm
-    (fun hy => exists_smul_eq_smul_of_mem_integralFormTorus hy ht) hz
+    (fun hy => exists_smul_eq_of_mem_integralFormTorus hy ht) hz
 
+omit [Module ℤ[T;T⁻¹] M] [IsScalarTower ℤ[T;T⁻¹] (QuantizedEnvelopingAlgebra D v) M] in
 /-- The binomials `[Kᵢ; c choose n]` in the parameter `vᵢ` act on weight vectors by scalars in
 `ℤ[v, v⁻¹]`. -/
 private theorem exists_toralBinomial_simpleTorus_smul_eq_smul (i : ι) (c : ℤ) (n : ℕ)
     (hm : m ∈ weightSpace D v M lam) :
-    ∃ a : ℤ[T;T⁻¹], toralBinomial D v (v ^ D.symmetrizer i) (D.simpleTorus i) c n • m = a • m := by
+    ∃ a : ℤ[T;T⁻¹], toralBinomial D v (v ^ D.symmetrizer i) (D.simpleTorus i) c n • m =
+      algebraMap ℤ[T;T⁻¹] K a • m := by
   rw [D.simpleTorus_def]
-  exact exists_toralBinomial_pow_smul_eq_smul hm _ _ c n
+  exact exists_toralBinomial_pow_smul_eq hm _ _ c n
 
 /-- Either one of `Eᵢ^(k)` and `Fᵢ^(n)` is `0`, or Lusztig's commutation formula applies to them. -/
 private theorem quantumDividedPower_cases (i : ι) (k n : ℕ) :
@@ -209,8 +214,9 @@ private theorem quantumDividedPower_f_smul_e_smul_mem (i : ι)
   refine sub_mem (hN k _ (hmN n)) (sum_mem fun t ht => ?_)
   obtain ⟨a, ha⟩ := exists_toralBinomial_simpleTorus_smul_eq_smul i
     (2 * ((t + 1 : ℕ) : ℤ) - k - n) (t + 1)
-    (quantumDividedPower_e_smul_mem_weightSpace hm i (k - (t + 1)))
-  rw [ha, smul_comm]
+    (quantumDividedPower_e_smul_mem_weightSpace hm i (k - (t + 1)) _)
+  have : IsScalarTower ℤ[T;T⁻¹] K M := .to₁₂₄ _ _ U _
+  rw [ha, algebraMap_smul, smul_comm]
   exact Submodule.smul_mem _ a (ih _ (by have := mem_range.1 ht; omega) _)
 
 /-- If `m` is a weight vector with `Fᵢ m = 0`, then `U_A^+ m` is stable under the `Fᵢ^(n)`. -/
@@ -253,7 +259,7 @@ theorem integralFormPositiveSpan_quantumDividedPower_f_smul
       ⨆ n : ℕ, (integralFormPositiveSpan D K m).map
         (Algebra.lsmul ℤ[T;T⁻¹] ℤ[T;T⁻¹] M F^(i, n)) := by
   have hy : F^(i, p) • m ∈ weightSpace D v M (lam - p • D.root i) :=
-    quantumDividedPower_f_smul_mem_weightSpace hm i p
+    quantumDividedPower_f_smul_mem_weightSpace hm i p _
   have hfy : f D v i • F^(i, p) • m = 0 := by
     rw [quantumDividedPower_def, smul_assoc, smul_comm, ← mul_smul, ← pow_succ', hf, smul_zero]
   have hmem (n : ℕ) {z : M} (hz : z ∈ integralFormPositiveSpan D K m) :

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm
-public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Weight
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.ToralBinomial.PowerParameter
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Torus
 public import TauCeti.Algebra.MonoidAlgebra.LaurentEval
@@ -64,10 +63,6 @@ binomials): in one variable, `[T^d; c choose m]` in the parameter `v^d` is an
   straightening, `[K_y; c choose m] [K_y; c' choose m']` is an `A`-combination of the
   `K_y^ε [K_y; c'' choose n]`, `ε ∈ {0, 1}`; and `toralBinomial_mem_span`, `k_neg_mem_span`
   express `[K_y; c choose m]` and `K_y⁻¹` the same way.
-* `TauCeti.QuantizedEnvelopingAlgebra.exists_smul_eq_smul_of_mem_integralFormTorus`: an element of
-  `integralFormTorus D K` acts on a weight vector by a scalar in `ℤ[v, v⁻¹]`, and
-  `exists_toralBinomial_pow_smul_eq_smul`: so does `[K_(d y); c choose m]` in the parameter `v^d`.
-  Here `v` can be a root of unity.
 
 ## References
 
@@ -516,80 +511,6 @@ theorem k_neg_mem_span (y : Y) (c : ℤ) :
         Set.range fun n => k D (laurentParameter K) y *
           toralBinomial D (laurentParameter K) (laurentParameter K) y c n) := by
   simpa using laurentEval_mem_span_toralBinomial D (T_neg_one_mem_toralBinomialSpan hv c) y
-
-/-! ### The action on weight vectors -/
-
-section Weight
-
-omit hv
-
-/-- The toral binomial `[K_y; c choose m]_u` vanishes when `[m]_u! = 0`. -/
-private theorem toralBinomial_eq_zero_of_quantumFactorial_eq_zero {u : K} {m : ℕ}
-    (h : quantumFactorial u m = 0) (y : Y) (c : ℤ) :
-    toralBinomial D (laurentParameter K) u y c m = 0 := by
-  obtain ⟨j, hj, h1⟩ := quantumFactorial_eq_zero_iff.1 h
-  rw [quantumInteger_def, div_eq_zero_iff] at h1
-  rcases h1 with h1 | h1
-  · exact toralBinomial_eq_zero_of_lt D _ hj h1 y c
-  · exact toralBinomial_eq_zero_of_lt D _ (Nat.zero_lt_of_lt hj) (by simpa using h1) y c
-
-variable {D} {M : Type*} [AddCommGroup M] [Module ℤ[T;T⁻¹] M]
-  [Module (QuantizedEnvelopingAlgebra D (laurentParameter K)) M]
-  [IsScalarTower ℤ[T;T⁻¹] (QuantizedEnvelopingAlgebra D (laurentParameter K)) M]
-  [Module K M] [IsScalarTower K (QuantizedEnvelopingAlgebra D (laurentParameter K)) M]
-  {lam : X} {m : M}
-
-/-- For `d ∈ ℕ`, the toral binomial `[K_(d y); c choose n]` in the parameter `v^d` acts on a weight
-vector by a scalar in `ℤ[v, v⁻¹]`. -/
-theorem exists_toralBinomial_pow_smul_eq_smul (hm : m ∈ weightSpace D (laurentParameter K) M lam)
-    (d : ℕ) (y : Y) (c : ℤ) (n : ℕ) :
-    ∃ a : ℤ[T;T⁻¹], toralBinomial D (laurentParameter K) (laurentParameter K ^ d) (d • y) c n • m =
-      a • m := by
-  have : IsScalarTower ℤ[T;T⁻¹] K M :=
-    .to₁₂₄ _ _ (QuantizedEnvelopingAlgebra D (laurentParameter K)) _
-  have hu : ((laurentParameterUnit K ^ d : Kˣ) : K) = laurentParameter K ^ d := by
-    rw [Units.val_pow_eq_pow_val, val_laurentParameterUnit]
-  by_cases hn : quantumFactorial (laurentParameter K ^ d) n = 0
-  · exact ⟨0, by
-      rw [toralBinomial_eq_zero_of_quantumFactorial_eq_zero D hn, zero_smul, zero_smul]⟩
-  have hk : k D (laurentParameter K) (d • y) • m =
-      (((laurentParameterUnit K ^ d) ^ D.pairing lam y : Kˣ) : K) • m := by
-    rw [mem_weightSpace.1 hm, map_nsmul, nsmul_eq_mul, Units.val_zpow_eq_zpow_val, hu, zpow_mul,
-      zpow_natCast]
-  -- the scalar is the Gaussian binomial at `T^d`
-  refine ⟨AddMonoidAlgebra.mapDomainAlgHom ℤ ℤ (AddMonoidHom.mulRight (d : ℤ))
-    (signedLaurentQuantumBinomial (D.pairing lam y + c) n), ?_⟩
-  refine Eq.trans ?_ (algebraMap_smul K _ m)
-  rw [← hu] at hn ⊢
-  rw [toralBinomial_smul_of_k_smul D _ hk, laurentEval_zpow_toralBinomialPolynomial _ _ _ hn,
-    algebraMap_eq_laurentEval_laurentParameter, ← AlgHom.comp_apply,
-    laurentEval_comp_mapDomainAlgHom_mulRight, zpow_natCast]
-
-/-- An element of `integralFormTorus D K` acts on a weight vector by a scalar in `ℤ[v, v⁻¹]`. -/
-theorem exists_smul_eq_smul_of_mem_integralFormTorus
-    (hm : m ∈ weightSpace D (laurentParameter K) M lam)
-    {t : QuantizedEnvelopingAlgebra D (laurentParameter K)} (ht : t ∈ integralFormTorus D K) :
-    ∃ a : ℤ[T;T⁻¹], t • m = a • m := by
-  have : IsScalarTower ℤ[T;T⁻¹] K M :=
-    .to₁₂₄ _ _ (QuantizedEnvelopingAlgebra D (laurentParameter K)) _
-  rw [integralFormTorus_def] at ht
-  induction ht using Algebra.adjoin_induction with
-  | mem t ht =>
-    rcases ht with ⟨y, rfl⟩ | ⟨⟨y, c, n⟩, rfl⟩
-    · exact ⟨T (D.pairing lam y), by
-        rw [mem_weightSpace.1 hm y, ← algebraMap_T_eq_laurentParameter_zpow, algebraMap_smul]⟩
-    · simpa only [pow_one, one_smul] using exists_toralBinomial_pow_smul_eq_smul hm 1 y c n
-  | algebraMap r => exact ⟨r, algebraMap_smul _ r m⟩
-  | add t₁ t₂ _ _ h₁ h₂ =>
-    obtain ⟨a, ha⟩ := h₁
-    obtain ⟨b, hb⟩ := h₂
-    exact ⟨a + b, by rw [add_smul, add_smul, ha, hb]⟩
-  | mul t₁ t₂ _ _ h₁ h₂ =>
-    obtain ⟨a, ha⟩ := h₁
-    obtain ⟨b, hb⟩ := h₂
-    exact ⟨b * a, by rw [mul_smul, hb, smul_comm, ha, mul_smul]⟩
-
-end Weight
 
 end QuantizedEnvelopingAlgebra
 
