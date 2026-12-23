@@ -46,6 +46,8 @@ factors that can affect it. Over a discrete commutative ring, the coefficientwis
   coefficients converges for every coefficient topology.
 * `PowerSeries.WithPiTopology.hasProd_of_X_pow_dvd_sub_one`: convergence and finite-cutoff
   coefficients for products whose factors approach `1` modulo increasing powers of `X`.
+* `PowerSeries.WithPiTopology.multipliable_of_tendsto_order_sub_one`: convergence of a product
+  whose factors differ from `1` by series of order tending to infinity.
 * `PowerSeries.WithPiTopology.tendsto_prod_range_rescale_pow`: a series `F` with constant
   coefficient one satisfying `F(X) = Z(r X) F(r X)`, where the powers of `r` tend to zero, is the
   limit of the partial products of `∏_{i ≥ 1} Z(rⁱ X)`.
@@ -215,6 +217,18 @@ theorem hasProd_of_X_pow_dvd_sub_one {g : ι → R⟦X⟧} (F : ℕ → Finset �
   refine fun n ↦ tendsto_atTop_of_eventually_const (i₀ := F n) fun s hs ↦ ?_
   rw [coeff_mk]
   exact coeff_prod_eq_coeff_prod_of_X_pow_dvd_sub_one hs fun i hi ↦ hF n i (mem_sdiff.1 hi).2
+
+/-- A family of power series `g i` whose differences `g i - 1` have order tending to infinity along
+the cofinite filter is multipliable for the coefficientwise topology. This is
+`multipliable_one_add_of_tendsto_order_atTop_nhds_top` for an index type without an order. -/
+theorem multipliable_of_tendsto_order_sub_one {g : ι → R⟦X⟧}
+    (h : Filter.Tendsto (fun i ↦ (g i - 1).order) Filter.cofinite (𝓝 ⊤)) : Multipliable g := by
+  have hfin (n : ℕ) : {i | ¬(n : ℕ∞) < (g i - 1).order}.Finite :=
+    Filter.eventually_cofinite.mp (ENat.tendsto_nhds_top_iff_natCast_lt.mp h n)
+  refine (hasProd_of_X_pow_dvd_sub_one (fun n ↦ (hfin n).toFinset) fun n i hi ↦
+    X_pow_dvd_iff.mpr fun m hm ↦ coeff_of_lt_order m ?_).multipliable
+  have hlt : (n : ℕ∞) < (g i - 1).order := by simpa using hi
+  exact (Nat.cast_le.mpr (Nat.lt_succ_iff.mp hm)).trans_lt hlt
 
 /-- **Infinite products from a scaling equation.** If `F` has constant coefficient one and
 `F(X) = Z(r X) F(r X)`, where the powers of `r` tend to zero, then the partial products
