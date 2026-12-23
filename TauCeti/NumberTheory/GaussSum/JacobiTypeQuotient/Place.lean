@@ -21,7 +21,7 @@ import TauCeti.NumberTheory.GaussSum.JacobiTypeQuotient.Valuation
 import TauCeti.NumberTheory.LegendreSymbol.AddCharacter
 import TauCeti.NumberTheory.MulChar.Cyclic
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Over
-import TauCeti.NumberTheory.NumberField.Cyclotomic.Character
+import TauCeti.NumberTheory.NumberField.Cyclotomic.Character.Basic
 import TauCeti.RingTheory.RootsOfUnity.Coprime
 import TauCeti.RingTheory.RootsOfUnity.PrimeOrder
 import TauCeti.RingTheory.Valuation.Basic
