@@ -63,6 +63,13 @@ below; then the `i`-th row of `b⁻¹` meets a vector vanishing above `wt i` onl
 (https://github.com/lsernau/grh-lean, revision `72fead1`, Apache 2.0, Copyright 2026 Anthropic,
 PBC), with the same statement and proof plan.
 
+`Subring.IsValuationPair.exists_mul_fromBlocks_eq_map` and
+`Subring.forall_mulVec_mem_iff_exists_eq_mulVec` are adapted from
+`New.exists_isPrimitiveMatrix_mul_fromBlocks` and `New.exists_preimageLattice_eq_colLattice`,
+respectively, in `src/Lib/General/NumberTheory/LatticeCovolumes.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+Copyright 2026 Anthropic, PBC, descended from https://github.com/lsernau/grh-lean).
+
 `Subring.IsValuationPair.exists_unit_forall_exists_mulVec_mem_iff` is adapted from
 `New.Floors.IntegralPlace.exists_unit_leadingCoord_iff_mem_integers` in
 `src/New/Spanning/Frames/BesselVector.lean` of
@@ -169,14 +176,13 @@ theorem IsValuationPair.exists_mul_fromBlocks_eq_map {σ τ : Type*} [Fintype σ
   exact hXb
 
 /-- **The vectors that a primitive frame maps into `R`.** Let `X b` be the image `Y` of a matrix
-over `R` with a left inverse `M` over `R`, for `b ∈ GL_p(A)`. Then `X y` has entries in `R`
-exactly when `y = b z` for a vector `z` with entries in `R`: the columns of `b` are an `R`-basis of
-`{y | X y ∈ R^n}`. -/
-theorem forall_mulVec_mem_iff_exists_eq_mulVec {X : Matrix n p A} {b : GL p A}
-    {Y : Matrix n p R} {M : Matrix p n R} (hMY : M * Y = 1)
-    (hXb : X * (b : Matrix p p A) = Y.map Subtype.val) (y : p → A) :
-    (∀ i, (X *ᵥ y) i ∈ R) ↔ ∃ z : p → A, (∀ k, z k ∈ R) ∧ y = (b : Matrix p p A) *ᵥ z := by
-  have hMX : M.map Subtype.val * X * (b : Matrix p p A) = 1 := by
+over `R` with a left inverse `M` over `R`, for a square matrix `b` over `A`. Then `X y` has
+entries in `R` exactly when `y = b z` for a vector `z` with entries in `R`: the columns of `b` are
+an `R`-basis of `{y | X y ∈ R^n}`. -/
+theorem forall_mulVec_mem_iff_exists_eq_mulVec {X : Matrix n p A} {b : Matrix p p A}
+    {Y : Matrix n p R} {M : Matrix p n R} (hMY : M * Y = 1) (hXb : X * b = Y.map Subtype.val)
+    (y : p → A) : (∀ i, (X *ᵥ y) i ∈ R) ↔ ∃ z : p → A, (∀ k, z k ∈ R) ∧ y = b *ᵥ z := by
+  have hMX : M.map Subtype.val * X * b = 1 := by
     rw [Matrix.mul_assoc, hXb, ← map_val_mul, hMY, Matrix.map_one _ rfl rfl]
   constructor
   · -- `z = b⁻¹ y = M X y`.

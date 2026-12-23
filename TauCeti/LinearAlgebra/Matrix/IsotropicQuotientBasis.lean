@@ -17,23 +17,29 @@ import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
 # The quotient of a lattice by an isotropic sublattice
 
 Let `R ⊆ A` be a subring of a commutative star ring, let `Λ = R^π` carry the form given by a matrix
-`J` over `A`, and let the columns of `ι` span an isotropic space `I` (`ιᴴ J ι = 0`). The lattice
-`(Λ ∩ I^⊥)/(Λ ∩ I)` has a basis represented by the columns of a matrix `B`, with a matrix `q` that
-gives the coordinates of the class of a vector of `I^⊥` in this basis
-(`Matrix.IsIsotropicQuotientBasis`). The form `Bᴴ J B` is the form induced by `J` on the quotient,
-and it is unimodular when `J` is.
+`J` over `A`, and let the columns of `ι` lie in `Λ` and span an isotropic space `I`
+(`ιᴴ J ι = 0`). `Matrix.IsIsotropicQuotientBasis` says that the columns of a matrix `B` represent a
+basis of the lattice `(Λ ∩ I^⊥)/(Λ ∩ I)`, with a matrix `q` that gives the coordinates of the class
+of a vector of `I^⊥` in this basis. Such a basis exists over a valuation pair `R ⊆ A` when `J` is
+invertible. For hermitian `J`, the form `Bᴴ J B` is the form induced by `J` on the quotient, and if
+moreover `R` is closed under `star`, it is unimodular when `J` is.
 
 ## Main definitions and results
 
 * `Matrix.IsIsotropicQuotientBasis R J ι B q`: `B` represents a basis of `(Λ ∩ I^⊥)/(Λ ∩ I)` and
   `q` gives the coordinates of classes.
-* `Matrix.IsIsotropicQuotientBasis.conjTranspose_coord_mul_gram_mul_coord`: on the coordinates of
-  the classes of two vectors of `I^⊥`, the form `Bᴴ J B` takes the value of `J` on the vectors.
+* `Matrix.IsIsotropicQuotientBasis.coord_mulVec_eq_zero_iff`: a vector of `Λ ∩ I^⊥` has the class
+  zero exactly when it lies in `Λ ∩ I`, the `R`-combinations of the columns of `ι`.
+* `Matrix.IsIsotropicQuotientBasis.exists_mem_eq_mulVec`: a vector of `Λ` that is an
+  `A`-combination of the columns of `ι` is an `R`-combination of them.
+* `Matrix.IsIsotropicQuotientBasis.conjTranspose_coord_mul_gram_mul_coord`: for hermitian `J`, on
+  the coordinates of the classes of two vectors of `I^⊥`, the form `Bᴴ J B` takes the value of `J`
+  on the vectors.
 * `Matrix.IsIsotropicQuotientBasis.exists_mul_gram_eq_one`: for `R` closed under `star` and `J`
   hermitian with an inverse over `R`, the form `Bᴴ J B` has an inverse over `R`.
-* `Matrix.exists_isIsotropicQuotientBasis`: over a valuation pair `R ⊆ A`, for `J` invertible and
-  `(ι₀ | y)` a basis of `I^⊥` over `A`, the columns of `ι₀` become integral after a change of basis
-  `a`, and the quotient has a basis.
+* `Subring.IsValuationPair.exists_isIsotropicQuotientBasis`: over a valuation pair `R ⊆ A`, for
+  `J` invertible and `(ι₀ | y)` a basis of `I^⊥` over `A`, the columns of `ι₀` become integral
+  after a change of basis `a`, and the quotient has a basis.
 
 ## Provenance
 
@@ -99,6 +105,27 @@ theorem exists_eq_mul_add_mul (h : IsIsotropicQuotientBasis R J ι B q) :
   have := congrFun (h_eq _ hk) i
   simpa [mulVec_mulVec, ← Matrix.mul_assoc, mulVec, dotProduct, Matrix.mul_apply] using this
 
+/-- **The zero class.** A vector `v` of `Λ ∩ I^⊥` has the class zero exactly when it lies in
+`Λ ∩ I`, that is, when it is a combination of the columns of `ι` with coefficients in `R`. -/
+theorem coord_mulVec_eq_zero_iff (h : IsIsotropicQuotientBasis R J ι B q) {v : π → A}
+    (hv : ∀ i, v i ∈ R) (hv' : (ιᴴ * J) *ᵥ v = 0) :
+    q *ᵥ v = 0 ↔ ∃ c : σ → A, (∀ k, c k ∈ R) ∧ v = ι *ᵥ c := by
+  refine ⟨fun hq ↦ ?_, ?_⟩
+  · obtain ⟨l, hl, h_eq⟩ := h.exists_eq_add
+    refine ⟨l *ᵥ v, mulVec_apply_mem hl hv, ?_⟩
+    simpa [hq] using h_eq v hv'
+  · rintro ⟨c, -, rfl⟩
+    rw [mulVec_mulVec, h.coord_mul_isotropic, zero_mulVec]
+
+/-- **Saturation of `Λ ∩ I`.** A vector of `Λ` that is a combination of the columns of `ι` with
+coefficients in `A` is one with coefficients in `R`. -/
+theorem exists_mem_eq_mulVec (h : IsIsotropicQuotientBasis R J ι B q) {v : π → A}
+    (hv : ∀ i, v i ∈ R) {c : σ → A} (hc : v = ι *ᵥ c) :
+    ∃ c' : σ → A, (∀ k, c' k ∈ R) ∧ v = ι *ᵥ c' := by
+  refine (h.coord_mulVec_eq_zero_iff hv ?_).1 ?_ <;> rw [hc, mulVec_mulVec]
+  · rw [h.isotropic, zero_mulVec]
+  · rw [h.coord_mul_isotropic, zero_mulVec]
+
 /-- The product of a vector orthogonal to `I` with a vector of `I^⊥` depends only on the class of
 the second. -/
 theorem mul_basis_mul_coord (h : IsIsotropicQuotientBasis R J ι B q) (hx : xᴴ * J * ι = 0)
@@ -126,7 +153,7 @@ theorem gram_mem (h : IsIsotropicQuotientBasis R J ι B q) (hR : ∀ a ∈ R, st
   mul_apply_mem (mul_apply_mem (fun i k ↦ hR _ (h.basis_mem k i)) hJ) h.basis_mem k k'
 
 /-- For `R` closed under `star` and `J` hermitian with an inverse `J'` over `R`, the form `Bᴴ J B`
-has the inverse `q J' qᴴ` over `R`. -/
+has an inverse over `R`. -/
 theorem exists_mul_gram_eq_one [DecidableEq π] (h : IsIsotropicQuotientBasis R J ι B q)
     (hR : ∀ a ∈ R, star a ∈ R) (hJ : J.IsHermitian) {J' : Matrix π π A}
     (hJ' : ∀ i j, J' i j ∈ R) (hJJ' : J * J' = 1) :
@@ -139,9 +166,8 @@ theorem exists_mul_gram_eq_one [DecidableEq π] (h : IsIsotropicQuotientBasis R 
     rw [Matrix.mul_assoc, ← Matrix.mul_assoc J, hJJ', Matrix.one_mul, ← conjTranspose_mul,
       h.coord_mul_isotropic, conjTranspose_zero]
   refine mul_eq_one_comm.1 ?_
-  rw [h.mul_basis_mul_coord (hJ.conjTranspose_mul_mul_eq_zero_of_eq_zero h.isotropic_mul_basis) hy,
-    Matrix.mul_assoc, ← Matrix.mul_assoc J, hJJ', Matrix.one_mul, ← conjTranspose_mul,
-    h.coord_mul_basis, conjTranspose_one]
+  rw [h.mul_basis_mul_coord (hJ.conjTranspose_mul_mul_eq_zero_of_eq_zero h.isotropic_mul_basis) hy]
+  exact conjTranspose_mul_mul_mul_conjTranspose_eq_one hJJ' h.coord_mul_basis
 
 end IsIsotropicQuotientBasis
 
@@ -152,8 +178,8 @@ an invertible matrix, and let the columns of `(ι₀ | y)` have a left inverse, 
 of `ι₀` for `J`, and be as many as the rank of the orthogonal complement of `ι₀`. Then for some
 invertible `a` the columns of `ι₀ a` lie in `R^π`, and `(R^π ∩ I^⊥)/(R^π ∩ I)` has a basis `B`
 with coordinates `q`, where `I` is spanned by the columns of `ι₀`. -/
-theorem exists_isIsotropicQuotientBasis (hR : R.IsValuationPair) {J J' : Matrix π π A}
-    (hJJ' : J * J' = 1) {ι₀ : Matrix π σ A} {y : Matrix π μ A}
+theorem _root_.Subring.IsValuationPair.exists_isIsotropicQuotientBasis (hR : R.IsValuationPair)
+    {J J' : Matrix π π A} (hJJ' : J * J' = 1) {ι₀ : Matrix π σ A} {y : Matrix π μ A}
     {L : Matrix (σ ⊕ μ) π A} (hL : L * fromCols ι₀ y = 1) (h_orth : ι₀ᴴ * J * fromCols ι₀ y = 0)
     (h_card : Fintype.card π = Fintype.card σ + Fintype.card (σ ⊕ μ)) :
     ∃ (a : GL σ A) (B : Matrix π μ A) (q : Matrix μ π A),
@@ -195,9 +221,8 @@ theorem exists_isIsotropicQuotientBasis (hR : R.IsValuationPair) {J J' : Matrix 
     exists_eq_add := ⟨M'.toRows₁, fun k i ↦ (M (Sum.inl k) i).property, fun x hx ↦ ?_⟩ }⟩
   -- `ιᴴ J` has the right inverse `J' (M'.toRows₁)ᴴ` and kills `(ι | B)`, which has the left
   -- inverse `M'`.
-  have hPB : ιᴴ * J * (J' * M'.toRows₁ᴴ) = 1 := by
-    rw [Matrix.mul_assoc, ← Matrix.mul_assoc J, hJJ', Matrix.one_mul, ← conjTranspose_mul, h_left,
-      conjTranspose_one]
+  have hPB : ιᴴ * J * (J' * M'.toRows₁ᴴ) = 1 :=
+    conjTranspose_mul_mul_mul_conjTranspose_eq_one hJJ' h_left
   let eqv : σ ⊕ (σ ⊕ μ) ≃ π := Fintype.equivOfCardEq (by rw [Fintype.card_sum, h_card])
   have hx' := eq_mulVec_mulVec_of_mulVec_eq_zero eqv hPB hM' h_orth' hx
   rwa [← fromRows_toRows M', fromRows_mulVec, fromCols_mulVec_sumElim] at hx'
