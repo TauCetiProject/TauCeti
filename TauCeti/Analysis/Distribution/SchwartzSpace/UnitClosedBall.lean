@@ -68,9 +68,14 @@ theorem schwartzUnitClosedBall_anti {M N : ℕ} (hMN : M ≤ N) :
 `(1 + ‖x‖) ^ N * ‖iteratedFDeriv ℝ m φ x‖ ≤ 2 ^ N` for all `m ≤ N` and `x : E`. -/
 theorem one_add_norm_pow_mul_norm_iteratedFDeriv_le_of_mem_schwartzUnitClosedBall
     {N : ℕ} {φ : 𝓢(E, G)} (hφ : φ ∈ schwartzUnitClosedBall E G N) {m : ℕ} (hm : m ≤ N) (x : E) :
-    (1 + ‖x‖) ^ N * ‖iteratedFDeriv ℝ m φ x‖ ≤ (2 : ℝ) ^ N :=
-  (φ.one_add_le_sup_seminorm_apply (𝕜 := ℝ) (m := (N, N)) le_rfl hm x).trans <|
-    mul_le_of_le_one_right (by positivity) ((Seminorm.mem_closedBall_zero _).1 hφ)
+    (1 + ‖x‖) ^ N * ‖iteratedFDeriv ℝ m φ x‖ ≤ (2 : ℝ) ^ N := by
+  rw [schwartzUnitClosedBall_eq_closedBall, Seminorm.mem_closedBall_zero] at hφ
+  have hsup : (Finset.Iic (N, N)).sup (fun p => SchwartzMap.seminorm ℝ p.1 p.2) =
+      (Finset.Iic (N, N)).sup (schwartzSeminormFamily ℝ E G) :=
+    Finset.sup_congr rfl fun p _ => (SchwartzMap.schwartzSeminormFamily_apply ℝ E G p.1 p.2).symm
+  refine (φ.one_add_le_sup_seminorm_apply (𝕜 := ℝ) (m := (N, N)) le_rfl hm x).trans ?_
+  rw [hsup]
+  exact mul_le_of_le_one_right (by positivity) hφ
 
 /-- Every Schwartz function satisfying `(1 + ‖x‖) ^ N * ‖iteratedFDeriv ℝ m φ x‖ ≤ 1` for all
 `m ≤ N` and `x : E` belongs to `schwartzUnitClosedBall E G N`. -/

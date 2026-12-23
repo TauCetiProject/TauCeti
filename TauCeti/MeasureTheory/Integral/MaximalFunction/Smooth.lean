@@ -8,7 +8,6 @@ module
 public import TauCeti.MeasureTheory.Integral.MaximalFunction.RadialKernel
 import TauCeti.Analysis.Convolution.Dilation
 import TauCeti.Analysis.Convolution.RightArgument
-import TauCeti.Topology.Instances.RealVectorSpace
 
 /-!
 # The smooth maximal function
@@ -86,13 +85,13 @@ theorem lt_smoothMaximalFunction_iff {μ : Measure E} {φ : E → 𝕜} {f : E �
 /-- Negating `f` leaves its smooth maximal function unchanged. -/
 @[simp] theorem smoothMaximalFunction_neg (μ : Measure E) (φ : E → 𝕜) (f : E → F) (x : E) :
     smoothMaximalFunction μ φ (-f) x = smoothMaximalFunction μ φ f x :=
-  iSup_congr fun _ => iSup_congr fun _ => by rw [convolution_neg_right, Pi.neg_apply, eNorm_neg]
+  iSup_congr fun _ => iSup_congr fun _ => by rw [convolution_neg, Pi.neg_apply, eNorm_neg]
 
 /-- Scalar multiplication pulls out of `smoothMaximalFunction` as `‖c‖ₑ`. -/
 @[simp] theorem smoothMaximalFunction_const_smul (μ : Measure E) (φ : E → 𝕜) (c : 𝕜) (f : E → F)
     (x : E) : smoothMaximalFunction μ φ (c • f) x = ‖c‖ₑ * smoothMaximalFunction μ φ f x := by
   simp only [smoothMaximalFunction, ENNReal.mul_iSup]
-  exact iSup_congr fun _ => iSup_congr fun _ => eNorm_convolution_smul μ _ c f x
+  exact iSup_congr fun _ => iSup_congr fun _ => eNorm_convolution_smul (lsmul 𝕜 𝕜) μ _ c f x
 
 /-- The smooth maximal function is subadditive whenever the dilated convolutions of `f` and `g`
 exist at `x` for every `t > 0`. -/
@@ -217,7 +216,7 @@ theorem nontangentialSmoothMaximalFunction_neg (μ : Measure E) (α : ℝ) (φ :
     nontangentialSmoothMaximalFunction μ α φ (-f) x =
       nontangentialSmoothMaximalFunction μ α φ f x :=
   iSup_congr fun _ => iSup_congr fun _ => iSup_congr fun y => iSup_congr fun _ =>
-    by rw [convolution_neg_right, Pi.neg_apply, eNorm_neg]
+    by rw [convolution_neg, Pi.neg_apply, eNorm_neg]
 
 /-- Scalar multiplication pulls out of `nontangentialSmoothMaximalFunction` as `‖c‖ₑ`. -/
 @[simp]
@@ -227,7 +226,7 @@ theorem nontangentialSmoothMaximalFunction_const_smul (μ : Measure E) (α : ℝ
       ‖c‖ₑ * nontangentialSmoothMaximalFunction μ α φ f x := by
   simp only [nontangentialSmoothMaximalFunction_def, ENNReal.mul_iSup]
   exact iSup_congr fun _ => iSup_congr fun _ => iSup_congr fun y => iSup_congr fun _ =>
-    eNorm_convolution_smul μ _ c f y
+    eNorm_convolution_smul (lsmul 𝕜 𝕜) μ _ c f y
 
 /-- The nontangential smooth maximal function is subadditive whenever the dilated convolutions of
 `f` and `g` exist at every `(t, y)` with `0 < t` and `dist y x < α * t`. -/

@@ -15,16 +15,15 @@ Elementary facts about `f ⋆[L, μ] g` as a function of the right argument `g`.
 
 ## Main declarations
 
-* `MeasureTheory.convolution_neg_right`: `f ⋆[L, μ] (-g) = -(f ⋆[L, μ] g)`.
+* `MeasureTheory.convolution_neg`: `f ⋆[L, μ] (-g) = -(f ⋆[L, μ] g)`.
 * `MeasureTheory.convolution_congr_ae_right`: a.e.-equal right arguments give equal convolutions
   under an additively left-invariant, negation-invariant measure.
 * `MeasureTheory.eNorm_convolution_smul`, `MeasureTheory.eNorm_convolution_add_le`: extended-norm
-  forms of homogeneity and subadditivity for convolution against `lsmul 𝕜 𝕜`.
+  forms of homogeneity and subadditivity in the right argument.
 -/
 
 public section
 
-open ContinuousLinearMap
 open scoped Convolution
 
 namespace MeasureTheory
@@ -36,7 +35,7 @@ variable {𝕜 G E E' F : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGr
   [NormedSpace 𝕜 F] [NormedSpace ℝ F] [MeasurableSpace G] [AddGroup G]
 
 /-- Convolution is odd in its right argument. -/
-theorem convolution_neg_right (L : E →L[𝕜] E' →L[𝕜] F) (μ : Measure G) (f : G → E) (g : G → E') :
+theorem convolution_neg (L : E →L[𝕜] E' →L[𝕜] F) (μ : Measure G) (f : G → E) (g : G → E') :
     f ⋆[L, μ] (-g) = -(f ⋆[L, μ] g) := by
   ext x
   simp [convolution_def, integral_neg]
@@ -52,31 +51,23 @@ theorem convolution_congr_ae_right {L : E →L[𝕜] E' →L[𝕜] F} {μ : Meas
   exact ((Measure.measurePreserving_sub_left μ x).quasiMeasurePreserving.ae h).mono fun y hy => by
     dsimp only; rw [hy]
 
-end General
-
-section LSMul
-
-variable {E 𝕜 F : Type*} [MeasurableSpace E] [AddCommGroup E]
-  [NontriviallyNormedField 𝕜] [NormedAddCommGroup F] [NormedSpace 𝕜 F] [NormedSpace ℝ F]
-
-/-- Scalars pull out of the extended norm of a convolution against `lsmul 𝕜 𝕜` as `‖c‖ₑ`. -/
-theorem eNorm_convolution_smul [NormedSpace ℝ 𝕜] (μ : Measure E) (ψ : E → 𝕜) (c : 𝕜)
-    (f : E → F) (x : E) :
-    ‖(ψ ⋆[lsmul 𝕜 𝕜, μ] (c • f)) x‖ₑ = ‖c‖ₑ * ‖(ψ ⋆[lsmul 𝕜 𝕜, μ] f) x‖ₑ := by
+/-- Scalars pull out of the extended norm of a convolution as `‖c‖ₑ`. -/
+theorem eNorm_convolution_smul (L : E →L[𝕜] E' →L[𝕜] F) (μ : Measure G) (f : G → E) (c : 𝕜)
+    (g : G → E') (x : G) :
+    ‖(f ⋆[L, μ] (c • g)) x‖ₑ = ‖c‖ₑ * ‖(f ⋆[L, μ] g) x‖ₑ := by
   have : SMulCommClass ℝ 𝕜 F := (ContinuousConstSMul.smulCommClass_real 𝕜 F).symm
   simpa [eNorm_smul] using
-    congrArg (‖· x‖ₑ) (convolution_smul (L := lsmul 𝕜 𝕜) (μ := μ) (f := ψ) (g := f) (y := c))
+    congrArg (‖· x‖ₑ) (convolution_smul (L := L) (μ := μ) (f := f) (g := g) (y := c))
 
-/-- The extended norm of a convolution against `lsmul 𝕜 𝕜` is subadditive in the right argument
-wherever both convolutions exist. -/
-theorem eNorm_convolution_add_le {μ : Measure E} {ψ : E → 𝕜} {f g : E → F} {x : E}
-    (hf : ConvolutionExistsAt ψ f x (lsmul 𝕜 𝕜) μ)
-    (hg : ConvolutionExistsAt ψ g x (lsmul 𝕜 𝕜) μ) :
-    ‖(ψ ⋆[lsmul 𝕜 𝕜, μ] (f + g)) x‖ₑ ≤
-      ‖(ψ ⋆[lsmul 𝕜 𝕜, μ] f) x‖ₑ + ‖(ψ ⋆[lsmul 𝕜 𝕜, μ] g) x‖ₑ := by
-  rw [hf.distrib_add hg]
+/-- The extended norm of a convolution is subadditive in the right argument wherever both
+convolutions exist. -/
+theorem eNorm_convolution_add_le {L : E →L[𝕜] E' →L[𝕜] F} {μ : Measure G} {f : G → E}
+    {g₁ g₂ : G → E'} {x : G} (hg₁ : ConvolutionExistsAt f g₁ x L μ)
+    (hg₂ : ConvolutionExistsAt f g₂ x L μ) :
+    ‖(f ⋆[L, μ] (g₁ + g₂)) x‖ₑ ≤ ‖(f ⋆[L, μ] g₁) x‖ₑ + ‖(f ⋆[L, μ] g₂) x‖ₑ := by
+  rw [hg₁.distrib_add hg₂]
   exact eNorm_add_le _ _
 
-end LSMul
+end General
 
 end MeasureTheory
