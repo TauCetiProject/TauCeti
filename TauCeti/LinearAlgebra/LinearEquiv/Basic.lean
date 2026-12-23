@@ -284,11 +284,11 @@ end Submodule
 
 namespace LinearMap
 
-section Conjugate
+section ConjugateKernel
 
-variable {R M N M' N' : Type*} [Ring R]
-variable [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
-variable [AddCommGroup M'] [Module R M'] [AddCommGroup N'] [Module R N']
+variable {R M N M' N' : Type*} [Semiring R]
+variable [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
+variable [AddCommMonoid M'] [Module R M'] [AddCommMonoid N'] [Module R N']
 variable {f : M →ₗ[R] N} {g : M' →ₗ[R] N'}
 
 /-- Linear maps conjugate under linear equivalences, `e' ∘ f = g ∘ e`, have linearly equivalent
@@ -304,6 +304,15 @@ lemma coe_kerEquivOfComp_apply (e : M ≃ₗ[R] M') (e' : N ≃ₗ[R] N')
     (h : (e' : N →ₗ[R] N') ∘ₗ f = g ∘ₗ (e : M →ₗ[R] M')) (x : f.ker) :
     (kerEquivOfComp e e' h x : M') = e x := by
   rfl
+
+end ConjugateKernel
+
+section Conjugate
+
+variable {R M N M' N' : Type*} [Ring R]
+variable [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+variable [AddCommGroup M'] [Module R M'] [AddCommGroup N'] [Module R N']
+variable {f : M →ₗ[R] N} {g : M' →ₗ[R] N'}
 
 /-- Linear maps conjugate under linear equivalences, `e' ∘ f = g ∘ e`, have linearly equivalent
 cokernels, through `e'`. -/

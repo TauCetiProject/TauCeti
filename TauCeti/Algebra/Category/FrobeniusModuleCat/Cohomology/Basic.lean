@@ -126,9 +126,9 @@ theorem restrictScalars_comp_frobeniusSubOneOfAlgebra (f : M ⟶ N) :
 
 end Constants
 
-section IsoOfAlgebra
+section KerIsoOfAlgebra
 
-variable {k : Type*} [CommRing k] [Algebra k S]
+variable {k : Type*} [CommSemiring k] [Algebra k S]
   (hσ : ∀ t, σ (algebraMap k S t) = algebraMap k S t)
   {M N : FrobeniusModuleCat σ}
   [Module k M.carrier] [IsScalarTower k S M.carrier]
@@ -158,6 +158,17 @@ theorem kerEquivOfIsoOfAlgebra_apply_val (x : LinearMap.ker (M.frobeniusSubOneOf
   exact (((forget σ).mapIso e).hom_inv_id_apply
     ((kerEquivOfIsoOfAlgebra hσ e).symm x).val).symm.trans
     (congrArg e.inv.hom.f he.symm)
+
+end KerIsoOfAlgebra
+
+section IsoOfAlgebra
+
+variable {k : Type*} [CommRing k] [Algebra k S]
+  (hσ : ∀ t, σ (algebraMap k S t) = algebraMap k S t)
+  {M N : FrobeniusModuleCat σ}
+  [Module k M.carrier] [IsScalarTower k S M.carrier]
+  [Module k N.carrier] [IsScalarTower k S N.carrier]
+  (e : M ≅ N)
 
 /-- Transport obstruction classes along a horizontal isomorphism over the constants. -/
 noncomputable def cokerEquivOfIsoOfAlgebra :

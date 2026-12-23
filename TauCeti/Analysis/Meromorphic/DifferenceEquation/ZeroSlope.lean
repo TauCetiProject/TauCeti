@@ -16,6 +16,8 @@ import Mathlib.Topology.Instances.Matrix
 import TauCeti.Analysis.Matrix.MaxAbsRowSum
 import TauCeti.LinearAlgebra.Dimension.Submodule
 
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Scalar
+
 /-!
 # Slope zero for analytic difference equations
 
@@ -39,9 +41,9 @@ open scoped Matrix Topology
 
 namespace TauCeti.meromorphicGerms
 
-variable {𝕜 ι : Type*} [NontriviallyNormedField 𝕜] [Fintype ι] [DecidableEq ι]
+section Algebraic
 
-local notation "K" => meromorphicGerms 𝕜 0
+variable {𝕜 ι : Type*} [Field 𝕜] [Fintype ι] [DecidableEq ι]
 
 /-- The finite set of integer exponents `m` at which `q^m` lies in the spectrum of `C`. -/
 def zeroSlopeResonantFinset (q : 𝕜ˣ) (hq : ¬ IsOfFinOrder q) (C : Matrix ι ι 𝕜) :
@@ -67,17 +69,11 @@ section Scalar
 
 variable (ι) [Nonempty ι] (p c : 𝕜ˣ) (h : ¬ IsOfFinOrder p)
 
-omit [Nonempty ι] in
-private theorem scalar_val_eq_algebraMap :
-    (Matrix.GeneralLinearGroup.scalar ι c).val = algebraMap 𝕜 (Matrix ι ι 𝕜) (c : 𝕜) := by
-  rw [Matrix.GeneralLinearGroup.coe_scalar, Matrix.scalar_apply,
-    Algebra.algebraMap_eq_smul_one, Matrix.smul_one_eq_diagonal]
-
 /-- A scalar matrix on a nonzero space resonates exactly at powers equal to the scalar. -/
-theorem mem_zeroSlopeResonantFinset_scalar_iff (m : ℤ) :
+@[simp↓] theorem mem_zeroSlopeResonantFinset_scalar_iff (m : ℤ) :
     m ∈ zeroSlopeResonantFinset p h (Matrix.GeneralLinearGroup.scalar ι c).val ↔
       p ^ m = c := by
-  rw [mem_zeroSlopeResonantFinset, scalar_val_eq_algebraMap,
+  rw [mem_zeroSlopeResonantFinset, Matrix.GeneralLinearGroup.scalar_val_eq_algebraMap,
     spectrum.scalar_eq, Set.mem_singleton_iff, ← Units.val_inj, Units.val_zpow_eq_zpow_val]
 
 /-- Reindex scalar resonant degrees by the corresponding equality of units. -/
@@ -97,7 +93,7 @@ def zeroSlopeScalarResonanceEquiv :
 
 omit [Nonempty ι] in
 /-- At each scalar resonance the entire coefficient operator vanishes. -/
-theorem mulVecLin_sub_scalar_eq_zero_of_mem_zeroSlopeResonantFinset
+@[simp↓] theorem mulVecLin_sub_scalar_eq_zero_of_mem_zeroSlopeResonantFinset
     (m : zeroSlopeResonantFinset p h (Matrix.GeneralLinearGroup.scalar ι c).val) :
     ((p : 𝕜) ^ (m : ℤ) • (1 : Matrix ι ι 𝕜) -
       (Matrix.GeneralLinearGroup.scalar ι c).val).mulVecLin = 0 := by
@@ -105,10 +101,16 @@ theorem mulVecLin_sub_scalar_eq_zero_of_mem_zeroSlopeResonantFinset
   · exact Subsingleton.elim _ _
   rw [← Units.val_zpow_eq_zpow_val,
     (mem_zeroSlopeResonantFinset_scalar_iff ι p c h _).mp m.prop,
-    scalar_val_eq_algebraMap, Algebra.algebraMap_eq_smul_one,
+    Matrix.GeneralLinearGroup.scalar_val_eq_algebraMap, Algebra.algebraMap_eq_smul_one,
     sub_self, Matrix.mulVecLin_zero]
 
 end Scalar
+
+end Algebraic
+
+variable {𝕜 ι : Type*} [NontriviallyNormedField 𝕜] [Fintype ι] [DecidableEq ι]
+
+local notation "K" => meromorphicGerms 𝕜 0
 
 /-- The slope-zero difference operator acts on degree-`m` Laurent coefficients by `q^m I - C`. -/
 theorem vectorLaurentCoeff_rescaleSubMonomial_zero (q : 𝕜ˣ) (C : Matrix ι ι 𝕜)
