@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Lie.Presentation.Serre
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Specialization
 
 import TauCeti.Algebra.Lie.AdjointAction.DividedPower
+import TauCeti.Algebra.Polynomial.Laurent.AlgebraMap
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Serre.Basic
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.ToralBinomial.PowerParameter
 
@@ -96,13 +97,9 @@ private theorem algebraMap_evalPow (d : ℕ) (p : ℤ[T;T⁻¹]) :
     algebraMap ℤ[T;T⁻¹] K (evalPow d p) = laurentEval (laurentParameterUnit K ^ d) p := by
   rw [algebraMap_eq_laurentEval_laurentParameter, laurentEval_evalPow]
 
-private theorem algebraMap_eq_laurentEval_one (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1)
-    (p : ℤ[T;T⁻¹]) : algebraMap ℤ[T;T⁻¹] R p = laurentEval (1 : Rˣ) p :=
-  DFunLike.congr_fun (laurentEval_unique (1 : Rˣ) (algebraMap ℤ[T;T⁻¹] R).toIntAlgHom hR) p
-
 private theorem algebraMap_evalPow_eq (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) (d : ℕ)
     (p : ℤ[T;T⁻¹]) : algebraMap ℤ[T;T⁻¹] R (evalPow d p) = laurentEval (1 : Rˣ) p := by
-  rw [algebraMap_eq_laurentEval_one hR, laurentEval_evalPow, one_pow]
+  rw [algebraMap_eq_laurentEval 1 hR, laurentEval_evalPow, one_pow]
 
 private theorem coe_evalPow_smul (d : ℕ) (p : ℤ[T;T⁻¹]) (x : integralForm D K) :
     ((evalPow d p • x : integralForm D K) : QuantizedEnvelopingAlgebra D v) =
@@ -167,20 +164,19 @@ private theorem exists_eq_sum_of_mem_toralBinomialSpan (hR : algebraMap ℤ[T;T�
       refine FaithfulSMul.algebraMap_injective ℤ[T;T⁻¹] K (Eq.trans ?_ hp)
       rw [map_sum, map_sum]
       refine sum_congr rfl fun m _ => ?_
-      rw [map_add, AlgHom.map_smul_of_tower, AlgHom.map_smul_of_tower, map_mul (laurentEval _),
-        laurentEval_T_one, laurentEval_pow_toralBinomialPolynomial_zero_laurentParameter _
+      rw [map_add, AlgHom.map_smul_of_tower, AlgHom.map_smul_of_tower]
+      simp only [map_add, map_mul, Algebra.smul_def, laurentEval_T_one,
+        laurentEval_pow_toralBinomialPolynomial_zero_laurentParameter _
           (quantumFactorial_ne_zero (isGenericQuantumParameter_laurentParameter K) m),
-        Algebra.smul_def, Algebra.smul_def, map_mul, map_add, map_mul,
         algebraMap_T_eq_laurentParameter_zpow, zpow_natCast, Units.val_pow_eq_pow_val,
         val_laurentParameterUnit]
       ring
     have h := congrArg (algebraMap ℤ[T;T⁻¹] R) key
     rw [map_sum, hp₀, sum_eq_single_of_mem n hn fun m hm hmn => ?_] at h
-    · simpa [algebraMap_eq_laurentEval_one hR] using h
+    · simpa [algebraMap_T_eq_one hR] using h
     · rcases hmn.lt_or_gt with hlt | hlt
       · have := ih m hlt hm
-        simp only [algebraMap_eq_laurentEval_one hR, map_add, map_mul, laurentEval_T, one_zpow,
-          Units.val_one, mul_one] at this ⊢
+        simp only [map_add, map_mul, algebraMap_T_eq_one hR, mul_one] at this ⊢
         rw [this, zero_mul]
       · rw [laurentQuantumBinomial_eq_zero_of_lt hlt, mul_zero, map_zero]
 
@@ -206,7 +202,7 @@ private theorem map_toralBinomial_nsmul (hR : algebraMap ℤ[T;T⁻¹] R (T 1) =
         rw [map_sub, map_sub, ← AlgHom.comp_apply, laurentEval_comp_mapDomainAlgHom_mulRight,
           zpow_natCast, hval, laurentEval_pow_toralBinomialPolynomial_zero_laurentParameter _
             (quantumFactorial_ne_zero hv 1)], by
-        rw [map_sub, algebraMap_evalPow_eq hR, algebraMap_eq_laurentEval_one hR, sub_self]⟩
+        rw [map_sub, algebraMap_evalPow_eq hR, algebraMap_eq_laurentEval 1 hR, sub_self]⟩
   have key : a - b = ∑ n ∈ s, (p n • ⟨_, toralBinomial_mem_integralForm y 0 n⟩ +
       q n • (⟨_, k_mem_integralForm y⟩ * ⟨_, toralBinomial_mem_integralForm y 0 n⟩)) := by
     have h := congrArg (laurentEval (kUnitsHom D v (.ofAdd y))) hx
@@ -217,8 +213,8 @@ private theorem map_toralBinomial_nsmul (hR : algebraMap ℤ[T;T⁻¹] R (T 1) =
     rw [AddSubmonoidClass.coe_finsetSum]
     refine sum_congr rfl fun n _ => ?_
     rw [map_add, AlgHom.map_smul_of_tower, AlgHom.map_smul_of_tower, map_mul (laurentEval _),
-      laurentEval_T_one, val_kUnitsHom, ← toralBinomial_def]
-    rfl
+      laurentEval_T_one, val_kUnitsHom, ← toralBinomial_def, Subalgebra.coe_add,
+      Subalgebra.coe_smul, Subalgebra.coe_smul, Subalgebra.coe_mul]
   rw [← sub_eq_zero, ← map_sub, key, map_sum]
   refine sum_eq_zero fun n hn => ?_
   rw [map_add, map_smul, map_smul, map_mul, hφ, one_mul, ← add_smul, ← algebraMap_smul R, hpq n hn,
