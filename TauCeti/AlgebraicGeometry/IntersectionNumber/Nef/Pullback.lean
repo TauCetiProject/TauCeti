@@ -12,7 +12,6 @@ import TauCeti.AlgebraicGeometry.Birational.TopologicalDegree.Finiteness
 import TauCeti.AlgebraicGeometry.Curves.Lift
 import TauCeti.AlgebraicGeometry.Curves.Morphism
 import TauCeti.AlgebraicGeometry.Curves.Normalization
-import TauCeti.AlgebraicGeometry.IntersectionNumber.CurveImage
 import TauCeti.AlgebraicGeometry.IntersectionNumber.Nef.Real
 import TauCeti.AlgebraicGeometry.IntersectionNumber.ProjectionFormula
 
@@ -72,56 +71,33 @@ section Absolute
 variable {k : Type u} [Field k] {C X Y : Scheme.{u}} {y : Y ⟶ Spec (.of k)}
   {a : LineBundleClass Y}
 
-/-- The degree of `a` along a morphism over the field from a proper integral curve lies in an
-additive submonoid `S` of `ℤ` once the degree along every closed integral curve does: it is zero
-when the curve is contracted and otherwise a positive multiple of the degree along the image
-curve. -/
-private lemma intersectionNumber_mem_of_isCurveOver [IsSeparated y] [LocallyOfFiniteType y]
-    (S : AddSubmonoid ℤ)
-    (h : ∀ (D : Scheme.{u}) [D.Over (Spec (.of k))] [D.IsCurveOver k] (j : D ⟶ Y)
-      [IsClosedImmersion j], D ↘ Spec (.of k) = j ≫ y → intersectionNumber k j a ∈ S)
-    [C.Over (Spec (.of k))] [C.IsCurveOver k] (i : C ⟶ Y) (hi : C ↘ Spec (.of k) = i ≫ y) :
-    intersectionNumber k i a ∈ S := by
-  let : Y.Over (Spec (.of k)) := ⟨y⟩
-  have : IsSeparated (Y ↘ Spec (.of k)) := ‹IsSeparated y›
-  have : LocallyOfFiniteType (Y ↘ Spec (.of k)) := ‹LocallyOfFiniteType y›
-  have : i.IsOver (Spec (.of k)) := ⟨hi.symm⟩
-  by_cases hsub : Subsingleton i.image
-  · rw [intersectionNumber_eq_zero_of_subsingleton_image k i hsub]
-    exact S.zero_mem
-  have := i.isCurveOver_image_of_not_subsingleton (k := k) hsub
-  rw [intersectionNumber_eq_finrank_mul_of_not_subsingleton_image k i hsub, ← nsmul_eq_mul]
-  exact S.nsmul_mem (h _ i.imageι (comp_over _ _).symm) _
-
-/-- A nef class has nonnegative degree along every morphism over the field from a proper
-integral curve. -/
-theorem IsNef.intersectionNumber_nonneg_of_isCurveOver [IsSeparated y] [LocallyOfFiniteType y]
-    (ha : IsNef k y a) [C.Over (Spec (.of k))] [C.IsCurveOver k] (i : C ⟶ Y)
-    (hi : C ↘ Spec (.of k) = i ≫ y) : 0 ≤ intersectionNumber k i a :=
-  AddSubmonoid.mem_nonneg.mp <| intersectionNumber_mem_of_isCurveOver _
-    (fun _ _ _ j _ hj ↦ AddSubmonoid.mem_nonneg.mpr <|
-      ha.intersectionNumber_nonneg j hj (Scheme.IsCurveOver.topologicalKrullDim_eq_one k)) i hi
-
 /-- Nefness on a separated scheme locally of finite type over the field can be tested on all
 morphisms over the field from proper integral curves. -/
 theorem isNef_iff_intersectionNumber_nonneg [IsSeparated y] [LocallyOfFiniteType y] :
     IsNef k y a ↔
       ∀ (C : Scheme.{u}) [C.Over (Spec (.of k))] [C.IsCurveOver k] (i : C ⟶ Y),
         C ↘ Spec (.of k) = i ≫ y → 0 ≤ intersectionNumber k i a := by
-  refine ⟨fun h _ _ _ i hi ↦ h.intersectionNumber_nonneg_of_isCurveOver i hi, fun h ↦ ?_⟩
-  refine (isNef_iff k _ _).mpr fun C _ _ _ i _ hi hC ↦ ?_
-  have : C.IsCurveOver k := Scheme.isCurveOver_iff.mpr ⟨inferInstance, inferInstance, hC⟩
-  exact h C i hi
+  simpa using
+    (mem_formalNefCone_iff_forall_isCurveOver k y (ω := Finsupp.single a 1))
+
+/-- A nef class has nonnegative degree along every morphism over the field from a proper
+integral curve. -/
+theorem IsNef.intersectionNumber_nonneg_of_isCurveOver [IsSeparated y] [LocallyOfFiniteType y]
+    (ha : IsNef k y a) [C.Over (Spec (.of k))] [C.IsCurveOver k] (i : C ⟶ Y)
+    (hi : C ↘ Spec (.of k) = i ≫ y) : 0 ≤ intersectionNumber k i a :=
+  isNef_iff_intersectionNumber_nonneg.mp ha C i hi
 
 /-- A numerically trivial class has degree zero along every morphism over the field from a proper
 integral curve. -/
 theorem NumericallyTrivial.intersectionNumber_eq_zero_of_isCurveOver [IsSeparated y]
     [LocallyOfFiniteType y] (ha : NumericallyTrivial k y a) [C.Over (Spec (.of k))]
     [C.IsCurveOver k] (i : C ⟶ Y) (hi : C ↘ Spec (.of k) = i ≫ y) :
-    intersectionNumber k i a = 0 :=
-  AddSubmonoid.mem_bot.mp <| intersectionNumber_mem_of_isCurveOver _
-    (fun _ _ _ j _ hj ↦ AddSubmonoid.mem_bot.mpr <|
-      ha.intersectionNumber_eq_zero j hj (Scheme.IsCurveOver.topologicalKrullDim_eq_one k)) i hi
+    intersectionNumber k i a = 0 := by
+  have hneg : Finsupp.single a (-1 : ℝ) ∈ formalNefCone k y := by
+    refine (mem_formalNefCone_iff _ _).mpr fun D _ _ _ j _ hj hD ↦ ?_
+    simp [ha.intersectionNumber_eq_zero j hj hD]
+  refine le_antisymm ?_ (ha.isNef.intersectionNumber_nonneg_of_isCurveOver i hi)
+  simpa using (mem_formalNefCone_iff_forall_isCurveOver k y).mp hneg C i hi
 
 /-- **Numerical triviality tested on morphisms from curves.** On a proper scheme over `k`, a class
 is numerically trivial exactly when its degree vanishes along every morphism over `k` from a
