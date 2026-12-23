@@ -60,14 +60,6 @@ lemma augmentation_map {n m : SimplexCategoryᵒᵖ} (θ : n ⟶ m) (t : P.left.
     P.augmentation m ((P.left.map θ).hom t) = P.augmentation n t :=
   congrArg (fun φ ↦ φ.hom t) ((P.hom.naturality θ).trans (Category.comp_id _))
 
-variable {P} in
-/-- If the augmentation `P_0 → B` is surjective, then so is `P_n → B` for every `n`. -/
-lemma augmentation_surjective (h : Function.Surjective (P.augmentation (op ⦋0⦌)))
-    (n : SimplexCategoryᵒᵖ) : Function.Surjective (P.augmentation n) := fun b ↦
-  have ⟨p, hp⟩ := h b
-  let θ : op ⦋0⦌ ⟶ n := (SimplexCategory.isTerminalZero.from n.unop).op
-  ⟨(P.left.map θ).hom p, (P.augmentation_map θ p).trans hp⟩
-
 section IsOver
 
 variable {A' A'' : Type u} [CommRing A'] [CommRing A'']

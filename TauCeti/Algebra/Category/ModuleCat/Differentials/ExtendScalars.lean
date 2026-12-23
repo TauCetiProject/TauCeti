@@ -171,11 +171,12 @@ lemma isoTensorProduct_hom_D (t : T) :
 lemma isoTensorProduct_inv_tmul_D (b : B) (t : T) :
     (isoTensorProduct (A := A) h).inv.hom (b ⊗ₜ[T] KaehlerDifferential.D A T t) =
       b • D A π t := by
-  have h₁ : (isoTensorProduct (A := A) h).inv.hom ((1 : B) ⊗ₜ[T] KaehlerDifferential.D A T t) =
-      D A π t := by
-    rw [← isoTensorProduct_hom_D h]
-    exact ConcreteCategory.congr_hom (isoTensorProduct (A := A) h).hom_inv_id _
-  rw [← h₁, ← map_smul, TensorProduct.smul_tmul', smul_eq_mul, mul_one]
+  subst h
+  refine (ModuleCat.extendScalarsAlgebraMapIso_inv_tmul (ModuleCat.of T Ω[T⁄A]) b
+    (KaehlerDifferential.D A T t)).trans ?_
+  -- By definition, `D A π t` is the pure tensor `1 ⊗ dt`.
+  exact (ModuleCat.ExtendScalars.smul_one_tmul (algebraMap T B) (M := ModuleCat.of T Ω[T⁄A]) b
+    (KaehlerDifferential.D A T t)).symm
 
 end TensorProduct
 
