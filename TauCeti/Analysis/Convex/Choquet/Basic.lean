@@ -8,10 +8,10 @@ module
 public import Mathlib.Analysis.Convex.Extreme
 public import Mathlib.Analysis.LocallyConvex.SeparatingDual
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
-import Mathlib.MeasureTheory.Integral.RieszMarkovKakutani.Real
 import Mathlib.Topology.ContinuousMap.Lattice
 import TauCeti.Analysis.Convex.Cone.Extension
 import TauCeti.Analysis.Convex.Extreme
+import TauCeti.MeasureTheory.Integral.RieszMarkovKakutani.Compact
 
 /-!
 # Choquet's theorem for compact metrizable sets
@@ -58,8 +58,9 @@ theorem IsCompact.isGδ_extremePoints [SeparatingDual ℝ V] [MetrizableSpace K]
   let := metrizableSpaceMetric K
   -- The triples of two distinct points of `K` and an interior parameter form a countable union
   -- of closed sets `F n`.
-  obtain ⟨F, hF, -, hFU, -⟩ := IsOpen.exists_iUnion_isClosed
-    (U := {p : (K × K) × unitInterval | p.1.1 ≠ p.1.2 ∧ 0 < p.2.val ∧ p.2.val < 1})
+  set U : Set ((K × K) × unitInterval) :=
+    {p | p.1.1 ≠ p.1.2 ∧ 0 < p.2.val ∧ p.2.val < 1}
+  obtain ⟨F, hF, -, hFU, -⟩ := IsOpen.exists_iUnion_isClosed (U := U)
     ((isOpen_ne_fun (continuous_fst.comp continuous_fst) (continuous_snd.comp continuous_fst)).inter
       ((isOpen_Ioo (a := (0 : ℝ)) (b := 1)).preimage (continuous_subtypeVal.comp continuous_snd)))
   -- The relation "`y` is the point of the segment from `a` to `b` with parameter `t`" is closed.
@@ -75,17 +76,21 @@ theorem IsCompact.isGδ_extremePoints [SeparatingDual ℝ V] [MetrizableSpace K]
     exact isClosed_iInter fun φ ↦ isClosed_eq (by fun_prop) (by fun_prop)
   have hS (n : ℕ) : IsClosed (Prod.snd '' (Prod.fst ⁻¹' F n ∩ R)) :=
     isClosedMap_snd_of_compactSpace _ (((hF n).preimage continuous_fst).inter hR)
-  convert IsGδ.iInter_of_isOpen fun n ↦ (hS n).isOpen_compl using 1
-  ext y
-  rw [← not_iff_not, mem_ofPred_eq, TauCeti.notMem_extremePoints_iff y.property, ← compl_iUnion,
-    notMem_compl_iff, ← image_iUnion, ← iUnion_inter, ← preimage_iUnion, hFU]
-  simp only [openSegment_eq_image]
-  constructor
-  · rintro ⟨a, ha, b, hb, hab, t, ht, hy⟩
-    exact ⟨⟨⟨⟨⟨a, ha⟩, ⟨b, hb⟩⟩, ⟨t, ht.1.le, ht.2.le⟩⟩, y⟩,
-      ⟨⟨fun h ↦ hab congr(($h).val), ht⟩, hy⟩, rfl⟩
-  · rintro ⟨⟨⟨⟨a, b⟩, t⟩, z⟩, ⟨⟨hab, ht⟩, hz⟩, rfl⟩
-    exact ⟨a, a.property, b, b.property, Subtype.coe_ne_coe.2 hab, t, ht, hz⟩
+  -- A point is not extreme exactly when it is the point `y` of a triple `(a, b, t)` in `U`.
+  have hnot : {y : K | y.val ∉ K.extremePoints ℝ} = Prod.snd '' (Prod.fst ⁻¹' U ∩ R) := by
+    ext y
+    rw [mem_ofPred_eq, TauCeti.notMem_extremePoints_iff y.property]
+    simp only [openSegment_eq_image]
+    constructor
+    · rintro ⟨a, ha, b, hb, hab, t, ht, hy⟩
+      exact ⟨⟨⟨⟨⟨a, ha⟩, ⟨b, hb⟩⟩, ⟨t, ht.1.le, ht.2.le⟩⟩, y⟩,
+        ⟨⟨fun h ↦ hab congr(($h).val), ht⟩, hy⟩, rfl⟩
+    · rintro ⟨⟨⟨⟨a, b⟩, t⟩, z⟩, ⟨⟨hab, ht⟩, hz⟩, rfl⟩
+      exact ⟨a, a.property, b, b.property, Subtype.coe_ne_coe.2 hab, t, ht, hz⟩
+  rw [show {y : K | y.val ∈ K.extremePoints ℝ} = {y : K | y.val ∉ K.extremePoints ℝ}ᶜ by
+    rw [compl_ofPred]; simp only [not_not], hnot, ← hFU]
+  simp only [preimage_iUnion, iUnion_inter, image_iUnion, compl_iUnion]
+  exact IsGδ.iInter_of_isOpen fun n ↦ (hS n).isOpen_compl
 
 /-- On a compact metrizable set `K` in a space whose continuous linear functionals separate points
 there is a continuous function `h` that is strictly convex along segments: `h y < s * h a + t * h b`
@@ -159,11 +164,13 @@ private theorem exists_positiveLinearMap_affine [CompactSpace K] (x : K) (h : C(
         exact ⟨r • φ, r * c, fun y ↦ by simp [hf, mul_add]⟩ }
   let ℓ : A →ₚ[ℝ] ℝ :=
     { (ContinuousMap.evalCLM ℝ x).toLinearMap ∘ₗ A.subtype with
-      monotone' := fun _ _ hfg ↦ hfg x }
+      monotone' := fun _ _ hfg ↦ ContinuousMap.le_def.1 (Subtype.coe_le_coe.2 hfg) x }
   have hℓ (f : A) : ℓ f = f.val x := rfl
   have hA (f : C(K, ℝ)) : ∃ a : A, f ≤ a :=
-    ⟨⟨.const K ‖f‖, 0, ‖f‖, by simp⟩, fun y ↦ (le_abs_self _).trans (f.norm_coe_le_norm y)⟩
-  have : PosSMulMono ℝ C(K, ℝ) := ⟨fun _ hr _ _ hfg y ↦ smul_le_smul_of_nonneg_left (hfg y) hr⟩
+    ⟨⟨.const K ‖f‖, 0, ‖f‖, by simp⟩,
+      ContinuousMap.le_def.2 fun y ↦ (le_abs_self _).trans (f.norm_coe_le_norm y)⟩
+  have : PosSMulMono ℝ C(K, ℝ) := ⟨fun _ hr _ _ hfg ↦ ContinuousMap.le_def.2 fun y ↦
+    smul_le_smul_of_nonneg_left (ContinuousMap.le_def.1 hfg y) hr⟩
   obtain ⟨L, hLA, hLh⟩ := TauCeti.exists_positiveLinearMap_extension_apply_eq_sInf hA ℓ h
   refine ⟨L, fun f φ c hf ↦ ?_, fun ε hε ↦ ?_⟩
   · rw [← hf x, ← hℓ ⟨f, φ, c, hf⟩, ← hLA]
@@ -225,14 +232,14 @@ theorem IsCompact.exists_probabilityMeasure_barycenter_extremePoints [Separating
   refine ⟨hK.isGδ_extremePoints.measurableSet, ?_⟩
   obtain ⟨h, hconv⟩ := hK.exists_continuousMap_lt_of_openSegment
   obtain ⟨L, hL, happ⟩ := exists_positiveLinearMap_affine x h
-  let Λ : C_c(K, ℝ) →ₚ[ℝ] ℝ :=
-    { toFun f := L f.toContinuousMap
-      map_add' f g := map_add L f.toContinuousMap g.toContinuousMap
-      map_smul' r f := map_smul L r f.toContinuousMap
-      monotone' f g hfg := OrderHomClass.mono L hfg }
-  let μ := RealRMK.rieszMeasure Λ
-  have hμ (f : C(K, ℝ)) : ∫ y, f y ∂μ = L f :=
-    RealRMK.integral_rieszMeasure Λ ⟨f, .of_compactSpace f⟩
+  obtain ⟨μ, hreg, hμ'⟩ := LinearMap.exists_regular_integral_eq L.toLinearMap
+    fun f hf ↦ map_nonneg L hf
+  -- `μ` is regular, hence finite on the compact space `K`.
+  have : IsFiniteMeasure μ := by
+    have := hreg
+    infer_instance
+  have hμ (f : C(K, ℝ)) : ∫ y, f y ∂μ = L f := by
+    rw [hμ', PositiveLinearMap.coe_toLinearMap]
   have haff (φ : StrongDual ℝ V) (c : ℝ) : ∫ y : K, (φ y + c) ∂μ = φ x + c :=
     (hμ ⟨fun y ↦ φ y + c, by fun_prop⟩).trans (hL _ φ c fun _ ↦ rfl)
   refine ⟨μ, isProbabilityMeasure_iff_real.2 (by simpa using haff 0 1),
