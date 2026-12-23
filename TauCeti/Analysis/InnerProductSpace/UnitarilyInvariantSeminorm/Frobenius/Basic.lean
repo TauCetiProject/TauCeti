@@ -71,6 +71,8 @@ calculations: in orthonormal eigenbases, for instance, it turns the coordinate f
 * `TauCeti.UnitarilyInvariantSeminorm.frobenius_rankOne`: `‖u ⊗ v‖_F = ‖u‖ ‖v‖`.
 * `TauCeti.UnitarilyInvariantSeminorm.frobenius_id` and
   `TauCeti.UnitarilyInvariantSeminorm.frobenius_one`: the identity of `E` has `‖1‖_F = √(dim E)`.
+* `TauCeti.UnitarilyInvariantSeminorm.sum_sq_frobenius_le_of_sum_sq_frobenius_sub_one_le`: a bound
+  for `∑ i, ‖B i‖_F²` from a bound for `∑ i, ‖B i - 1‖_F²`.
 * `TauCeti.UnitarilyInvariantSeminorm.sq_frobenius_add` and
   `TauCeti.UnitarilyInvariantSeminorm.sq_frobenius_add_of_re_trace_adjoint_comp_eq_zero`:
   expansion of `‖A + B‖_F²` via the trace pairing `re tr(A† B)` and the Frobenius Pythagorean
@@ -221,6 +223,40 @@ variable (𝕜 E) in
 @[simp high]
 theorem frobenius_one : frobenius 𝕜 E E 1 = √(finrank 𝕜 E : ℝ) := by
   rw [Module.End.one_eq_id, frobenius_id]
+
+section Family
+
+variable {κ : Type*} [Fintype κ] {W : κ → Type*}
+  [∀ i, NormedAddCommGroup (W i)] [∀ i, InnerProductSpace 𝕜 (W i)] [∀ i, FiniteDimensional 𝕜 (W i)]
+
+/-- Let `d i = dim (W i)`. If endomorphisms `B i` satisfy `∑ i, ‖B i - 1‖_F² ≤ e ∑ i, d i`, then
+`∑ i, ‖B i‖_F² ≤ (1 + √e)² ∑ i, d i`. -/
+theorem sum_sq_frobenius_le_of_sum_sq_frobenius_sub_one_le (B : ∀ i, Module.End 𝕜 (W i)) {e : ℝ}
+    (h : (∑ i, frobenius 𝕜 (W i) (W i) (B i - 1) ^ 2) ≤ e * ∑ i, (finrank 𝕜 (W i) : ℝ)) :
+    ∑ i, frobenius 𝕜 (W i) (W i) (B i) ^ 2 ≤
+      (1 + √e) ^ 2 * ∑ i, (finrank 𝕜 (W i) : ℝ) := by
+  set d := fun i ↦ (finrank 𝕜 (W i) : ℝ)
+  set g := fun i ↦ frobenius 𝕜 (W i) (W i) (B i - 1)
+  have hd (i : κ) : 0 ≤ d i := Nat.cast_nonneg _
+  have hR : 0 ≤ ∑ i, d i := Finset.sum_nonneg fun i _ ↦ hd i
+  have htri (i : κ) : frobenius 𝕜 (W i) (W i) (B i) ≤ g i + √(d i) := by
+    have h' := map_add_le_add (frobenius 𝕜 (W i) (W i)) (B i - 1) 1
+    rwa [sub_add_cancel, frobenius_one 𝕜 (W i)] at h'
+  have hg : ∑ i, g i ^ 2 ≤ √e ^ 2 * ∑ i, d i :=
+    h.trans (mul_le_mul_of_nonneg_right (by rw [Real.sq_sqrt']; exact le_max_left _ _) hR)
+  have hcross : ∑ i, g i * √(d i) ≤ √e * ∑ i, d i := by
+    refine (Real.sum_mul_le_sqrt_mul_sqrt _ _ _).trans ?_
+    simp only [Real.sq_sqrt (hd _)]
+    refine (mul_le_mul_of_nonneg_right (Real.sqrt_le_sqrt hg) (Real.sqrt_nonneg _)).trans_eq ?_
+    rw [Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq (Real.sqrt_nonneg _), mul_assoc,
+      Real.mul_self_sqrt hR]
+  refine (Finset.sum_le_sum fun i _ ↦ pow_le_pow_left₀ (apply_nonneg ..) (htri i) 2).trans ?_
+  simp only [add_sq, Real.sq_sqrt (hd _), Finset.sum_add_distrib, mul_assoc, ← Finset.mul_sum]
+  have hsquare : (1 + √e) ^ 2 * ∑ i, d i =
+      √e ^ 2 * ∑ i, d i + 2 * (√e * ∑ i, d i) + ∑ i, d i := by ring
+  linarith only [hsquare, hg, hcross]
+
+end Family
 
 end TauCeti.UnitarilyInvariantSeminorm
 
