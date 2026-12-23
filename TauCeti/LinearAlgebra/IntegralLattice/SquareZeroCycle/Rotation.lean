@@ -37,17 +37,32 @@ theorem weightedPairing_isotropicQuotientMap_carrierEquiv_sub (g : Isometry L L)
     mul_sub, Finset.sum_sub_distrib, C.sum_mul_integralForm_carrierEquiv_of_rotation g hg,
     add_sub_cancel_left]
 
-/-- The functional coordinate of the displacement only requires that the null class be fixed
-and that the isometry translate the cycle orthogonal by the given functional. -/
+/-- The translation law on the cycle orthogonal fixes the null class, whose image in
+the isotropic quotient vanishes. -/
+theorem carrierEquiv_nullClass_of_translation (g : Isometry L L)
+    (f : Module.Dual ℤ C.isotropicQuotientOrthogonal)
+    (hf : ∀ x : L, ∀ hx : x ∈ C.cycleOrthogonal,
+      g.carrierEquiv x = x + f ⟨_, C.isotropicQuotientMap_mem_isotropicQuotientOrthogonal hx⟩ •
+        C.nullClass) :
+    g.carrierEquiv C.nullClass = C.nullClass := by
+  have hz : (⟨_, C.isotropicQuotientMap_mem_isotropicQuotientOrthogonal
+      C.nullClass_mem_cycleOrthogonal⟩ : C.isotropicQuotientOrthogonal) = 0 :=
+    Subtype.ext (L.isotropicQuotientMap_self C.integralForm_nullClass_self)
+  rw [hf C.nullClass C.nullClass_mem_cycleOrthogonal, hz, map_zero, zero_smul, add_zero]
+
+/-- The translation law on the cycle orthogonal determines the functional coordinate
+of the displacement without any condition on the action on components. -/
 theorem negPairingOnOrthogonal_isotropicQuotientMap_carrierEquiv_sub (g : Isometry L L)
-    (hu : g.carrierEquiv C.nullClass = C.nullClass)
     (f : Module.Dual ℤ C.isotropicQuotientOrthogonal)
     (hf : ∀ x : L, ∀ hx : x ∈ C.cycleOrthogonal,
       g.carrierEquiv x = x + f ⟨_, C.isotropicQuotientMap_mem_isotropicQuotientOrthogonal hx⟩ •
         C.nullClass)
     (e : L) :
     C.negPairingOnOrthogonal (L.isotropicQuotientMap C.nullClass ⟨g.carrierEquiv e - e,
-      g.carrierEquiv_sub_mem_orthogonal_of_fixed hu e⟩) = L.integralForm e C.nullClass • f := by
+      g.carrierEquiv_sub_mem_orthogonal_of_fixed
+        (C.carrierEquiv_nullClass_of_translation g f hf) e⟩) =
+          L.integralForm e C.nullClass • f := by
+  have hu := C.carrierEquiv_nullClass_of_translation g f hf
   apply LinearMap.ext
   rintro ⟨y, hy⟩
   rw [C.isotropicQuotientOrthogonal_eq_map] at hy
@@ -79,8 +94,7 @@ theorem negPairingOnOrthogonalProdWeightedPairing_isotropicQuotientMap_carrierEq
         (C.carrierEquiv_nullClass_of_perm g (Equiv.addRight k) hg) e⟩) =
           L.integralForm e C.nullClass • (f, k) := by
   rw [negPairingOnOrthogonalProdWeightedPairing_apply,
-    C.negPairingOnOrthogonal_isotropicQuotientMap_carrierEquiv_sub g
-      (C.carrierEquiv_nullClass_of_perm g (Equiv.addRight k) hg) f hf,
+    C.negPairingOnOrthogonal_isotropicQuotientMap_carrierEquiv_sub g f hf,
     C.weightedPairing_isotropicQuotientMap_carrierEquiv_sub g hg,
     L.isSymm_integralForm.eq C.nullClass, Prod.smul_mk, zsmul_eq_mul, mul_comm k]
 
