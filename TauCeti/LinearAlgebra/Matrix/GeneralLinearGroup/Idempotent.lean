@@ -34,8 +34,7 @@ endomorphism of `Matrix n n A` (`IsIdempotentElem.cut`), hence induces a group e
   `f e • map f d + (1 - f e) • map f c`.
 * `IsIdempotentElem.cutGL_add_of_mul_eq_zero`: for idempotents `e` and `f` with `e * f = 0`, the
   cut along `e + f` is the product of the cuts along `e` and `f`.
-* `IsIdempotentElem.cutGL_one`, `IsIdempotentElem.cutGL_zero`: cutting along `1` is the identity,
-  and cutting along `0` is trivial.
+* `IsIdempotentElem.cutGL_one`: cutting along `1` is the identity.
 * `Matrix.GeneralLinearGroup.map_cutGL`: cutting along `e` commutes with a ring hom `f`, which
   carries it to cutting along `f e`.
 * `IsIdempotentElem.cutGL_mul_cutGL_one_sub`: `g` is the product of its cuts along `e` and
@@ -136,12 +135,6 @@ theorem cutGL_mul_cutGL_one_sub (he : IsIdempotentElem e) (g : GL n A) :
 /-- Cutting along the idempotent `1` is the identity. -/
 @[simp]
 theorem cutGL_one (he : IsIdempotentElem (1 : A)) (g : GL n A) : he.cutGL g = g := by
-  ext : 1
-  simp
-
-/-- Cutting along the idempotent `0` is trivial. -/
-@[simp]
-theorem cutGL_zero (he : IsIdempotentElem (0 : A)) (g : GL n A) : he.cutGL g = 1 := by
   ext : 1
   simp
 

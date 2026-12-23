@@ -56,8 +56,9 @@ which `ι_S` is up to `GL_n(E_S) ≃ ∏_{v ∈ S} GL_n(E_v)`. It is how a local
   `TauCeti.finiteAdelicUnitaryGroup.ofSplitPlaces` at the family of the places of `S`, read through
   `GL_n(E_S) ≃ ∏_{v ∈ S} GL_n(E_v)`.
 * `TauCeti.finiteAdelicUnitaryGroup.ofSplitSet_map_restrictAt`,
-  `TauCeti.finiteAdelicUnitaryGroup.range_ofSplitSet`: a point of `G_f` supported on `S ∪ conj S` is
-  `ι_S` of its restriction to `S`, and the image of `ι_S` is the subgroup of these points.
+  `TauCeti.finiteAdelicUnitaryGroup.range_ofSplitSet_eq_supportedOn`: a point of `G_f` supported
+  on `S ∪ conj S` is `ι_S` of its restriction to `S`, and the image of `ι_S` is the subgroup of
+  these points.
 * `TauCeti.finiteAdelicUnitaryGroup.cutGL_indicatorOne_ofSplitSet`: the cut of `ι_S(g)` along the
   indicator of `S` is the element with components `g` at `S` and `1` elsewhere.
 * `TauCeti.finiteAdelicUnitaryGroup.det_ofSplitSet`: `det ι_S(g) = t (t*)⁻¹` for the finite idele
@@ -111,19 +112,6 @@ theorem commute_extendByOneGL_star (hS' : ∀ v ∈ S, v.conjPlace ∉ S)
     · exact Or.inl (map_proj_extendByOneGL_of_notMem hS a hu)
 
 end IsDedekindDomain.FiniteAdeleRing
-
-namespace IsDedekindDomain.HeightOneSpectrum
-
-variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
-
-/-- The places of `S` together with their conjugates, as a union of pairs `{v, conj v}`. -/
-theorem iUnion_pair_conjPlace (S : Set (HeightOneSpectrum (𝓞 E))) :
-    (⋃ v : S, ({v.val, v.val.conjPlace} : Set (HeightOneSpectrum (𝓞 E)))) =
-      S ∪ conjPlace ⁻¹' S := by
-  rw [Set.iUnion_insert_eq_range_union_iUnion, Set.iUnion_singleton_eq_range, Subtype.range_val,
-    ← Set.image_eq_range, (Function.Involutive.image_eq_preimage_symm conjPlace_conjPlace)]
-
-end IsDedekindDomain.HeightOneSpectrum
 
 namespace TauCeti.finiteAdelicUnitaryGroup
 
@@ -241,7 +229,8 @@ theorem ofSplitSet_map_restrictAt {x : finiteAdelicUnitaryGroup E ι}
   exact GeneralLinearGroup.ext fun i j ↦ by simp [GeneralLinearGroup.map_apply, restrictAt_apply]
 
 /-- **The image of `ι_S`** is the subgroup of the points of `G_f` supported on `S ∪ conj S`. -/
-theorem range_ofSplitSet : (ofSplitSet E ι hS hS').range = supportedOn E ι (S ∪ conjPlace ⁻¹' S) :=
+theorem range_ofSplitSet_eq_supportedOn :
+    (ofSplitSet E ι hS hS').range = supportedOn E ι (S ∪ conjPlace ⁻¹' S) :=
   le_antisymm (by rintro _ ⟨g, rfl⟩; exact ofSplitSet_mem_supportedOn hS hS' g)
     fun x hx ↦ ⟨_, ofSplitSet_map_restrictAt hS hS' hx⟩
 
