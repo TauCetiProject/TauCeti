@@ -7,7 +7,6 @@ module
 
 public import Mathlib.CategoryTheory.Subobject.Basic
 public import TauCeti.CategoryTheory.Triangulated.Slicing.TStructure
-public import TauCeti.CategoryTheory.Triangulated.TStructure.Heart
 import Mathlib.CategoryTheory.Abelian.CommSq
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 import TauCeti.CategoryTheory.Limits.Shapes.ZeroMorphisms

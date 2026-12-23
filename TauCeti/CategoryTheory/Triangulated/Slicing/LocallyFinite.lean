@@ -7,7 +7,6 @@ module
 
 public import TauCeti.CategoryTheory.ObjectProperty.StrictSubobject
 public import TauCeti.CategoryTheory.Triangulated.Slicing.TStructure
-public import TauCeti.CategoryTheory.Triangulated.TStructure.Heart
 
 /-!
 # Locally finite slicings
