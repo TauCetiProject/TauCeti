@@ -6,23 +6,28 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Field.Basic
+public import Mathlib.Algebra.Polynomial.Roots
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Multiset
-import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
+import TauCeti.LinearAlgebra.Charpoly.Aeval.Basic
 import TauCeti.LinearAlgebra.Charpoly.Aeval.Comp
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
 
 /-!
 # Lower bounds for `‖det (Z - 1)‖` from a polynomial killing `Z`
 
 Let `K` be a normed field and `Z` an `n × n` matrix over `K` killed by `∏_{y ∈ μ} (X - y)` for a
 multiset `μ`. The characteristic polynomial of `Z` then divides a power of this product, so it
-splits, and its roots lie in `μ` (`Matrix.mem_of_mem_roots_charpoly_of_aeval_eq_zero`). So if each
+splits, and its roots lie in `μ` (`Matrix.mem_of_mem_roots_charpoly_of_aeval_eq_zero`, from main's
+`LinearMap.aeval_eq_zero_of_mem_aroots_of_aeval_eq_zero`). So if each
 `y ∈ μ` is at distance at least `c ≥ 0` from `1`, the determinant of `Z - 1`, the product of the
 `λ - 1` over the characteristic roots `λ`, has norm at least `c ^ n`
 (`Matrix.pow_card_le_norm_det_sub_one`).
 
 ## Main results
 
+* `Matrix.mem_of_mem_roots_charpoly_of_aeval_eq_zero`: over an integral domain, the
+  characteristic roots of a matrix killed by `∏_{y ∈ μ} (X - y)` lie in `μ`.
 * `Matrix.pow_card_le_norm_det_sub_one`: the lower bound `c ^ n ≤ ‖det (Z - 1)‖`.
 
 ## Provenance
@@ -41,6 +46,19 @@ open Polynomial
 namespace Matrix
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
+
+/-- Over an integral domain, the characteristic roots of a matrix `Z` killed by
+`∏_{y ∈ μ} (X - y)` lie in `μ`. -/
+theorem mem_of_mem_roots_charpoly_of_aeval_eq_zero {R : Type*} [CommRing R] [IsDomain R]
+    {Z : Matrix n n R} {μ : Multiset R} (h_kill : aeval Z (μ.map fun y ↦ X - C y).prod = 0)
+    {x : R} (hx : x ∈ Z.charpoly.roots) : x ∈ μ := by
+  -- read `Z` as the endomorphism `Z.mulVecLin` of `n → R`
+  have h := LinearMap.aeval_eq_zero_of_mem_aroots_of_aeval_eq_zero (S := R) Z.mulVecLin
+    (p := (μ.map fun y ↦ X - C y).prod) ?_ (z := x) ?_
+  · simpa [eval_multiset_prod, Multiset.prod_eq_zero_iff, sub_eq_zero, eq_comm] using h
+  · rw [show Z.mulVecLin = toLinAlgEquiv' Z from rfl, aeval_algEquiv, AlgHom.comp_apply, h_kill,
+      map_zero]
+  · simpa [aroots_def, charpoly_mulVecLin] using hx
 
 /-- Over a normed field, let `Z` be a matrix killed by `∏_{y ∈ μ} (X - y)`. If every `y ∈ μ` is at
 distance at least `c ≥ 0` from `1`, then `c ^ n ≤ ‖det (Z - 1)‖`, `n` the size of `Z`. -/

@@ -15,7 +15,6 @@ import Mathlib.FieldTheory.IsAlgClosed.Spectrum
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import Mathlib.RingTheory.Polynomial.Vieta
 import TauCeti.Algebra.Polynomial.Reverse
-import TauCeti.LinearAlgebra.Charpoly.Aeval.Comp
 import TauCeti.LinearAlgebra.Charpoly.Inverse
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Resultant
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Reverse
@@ -57,10 +56,6 @@ over `E` into linear factors.
 
 * `Matrix.eval_ne_zero_of_det_aeval_ne_zero`: if `det (p(A)) ≠ 0`, then `p(λ) ≠ 0` for every
   characteristic root `λ` of `A`.
-* `Matrix.isRoot_of_mem_roots_charpoly_of_aeval_eq_zero`: over an integral domain, every
-  characteristic root of a matrix `Z` is a root of every polynomial `p` with `p(Z) = 0`, and
-  `Matrix.mem_of_mem_roots_charpoly_of_aeval_eq_zero`: the characteristic roots of a matrix killed
-  by `∏_{y ∈ μ} (X - y)` lie in `μ`.
 * `Matrix.ncard_setOf_eval_charpoly_eq_zero_le`: a square matrix over an integral domain has at
   most `Fintype.card n` distinct characteristic roots.
 * `Matrix.roots_charpoly_map_eq_aroots`: the roots of the characteristic polynomial of the image
@@ -162,27 +157,6 @@ theorem eval_ne_zero_of_det_aeval_ne_zero {n K : Type*} [Fintype n] [DecidableEq
     ⟨x, mem_spectrum_iff_isRoot_charpoly.2 (isRoot_of_mem_roots hx), rfl⟩
   rw [hx0, spectrum.zero_mem_iff, isUnit_iff_isUnit_det] at hmem
   exact hmem (isUnit_iff_ne_zero.2 h)
-
-/-- Over an integral domain, every characteristic root of a matrix `Z` is a root of every
-polynomial `p` with `p(Z) = 0`. -/
-theorem isRoot_of_mem_roots_charpoly_of_aeval_eq_zero {n R : Type*} [Fintype n] [DecidableEq n]
-    [CommRing R] [IsDomain R] {Z : Matrix n n R} {p : R[X]} (h : aeval Z p = 0) {x : R}
-    (hx : x ∈ Z.charpoly.roots) : p.IsRoot x := by
-  -- `p(Z) = 0` has characteristic polynomial `X ^ n`, so `Z.charpoly` divides `p ^ n`.
-  have hd := Z.charpoly_dvd_charpoly_aeval_comp p
-  rw [h, charpoly_zero (R := R), pow_comp, X_comp] at hd
-  have hr := (isRoot_of_mem_roots hx).dvd hd
-  rw [IsRoot.def, eval_pow] at hr
-  exact eq_zero_of_pow_eq_zero hr
-
-/-- Over an integral domain, the characteristic roots of a matrix `Z` killed by
-`∏_{y ∈ μ} (X - y)` lie in `μ`. -/
-theorem mem_of_mem_roots_charpoly_of_aeval_eq_zero {n R : Type*} [Fintype n] [DecidableEq n]
-    [CommRing R] [IsDomain R] {Z : Matrix n n R} {μ : Multiset R}
-    (h_kill : aeval Z (μ.map fun y ↦ X - C y).prod = 0) {x : R} (hx : x ∈ Z.charpoly.roots) :
-    x ∈ μ := by
-  simpa [IsRoot, eval_multiset_prod, Multiset.prod_eq_zero_iff, sub_eq_zero, eq_comm] using
-    isRoot_of_mem_roots_charpoly_of_aeval_eq_zero h_kill hx
 
 /-- A square matrix over an integral domain has at most `Fintype.card n` distinct characteristic
 roots: they are the roots of its characteristic polynomial, which is monic of degree
