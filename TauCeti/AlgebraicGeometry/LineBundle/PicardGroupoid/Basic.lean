@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.LineBundle.Endomorphisms
 public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
 public import TauCeti.CategoryTheory.Monoidal.PicardGroupoid
 
@@ -59,9 +60,7 @@ namespace picardGroupoid
 
 /-- Every line bundle `L` has the tensor inverse `L^∨`: `L ⊗ L^∨ ≅ 𝒪_X`. -/
 instance (X : Scheme.{u}) : PicardGroupoid (picardGroupoid X) :=
-  picardGroupoid_core_iff.mpr fun L ↦
-    ⟨L.dual, ⟨(L.tensorProductIsoTensor L.dual).symm ≪≫ L.tensorDualIso ≪≫
-      InvertibleSheaf.trivialIsoTensorUnit X⟩⟩
+  picardGroupoid_core_iff.mpr fun L ↦ ⟨L.dual, ⟨L.tensorDualUnitIso⟩⟩
 
 /-- The group `π₀` of the Picard groupoid of `X` is the Picard group of `X`. -/
 def pi0Equiv (X : Scheme.{u}) : PicardGroupoid.pi0 (picardGroupoid X) ≃* LineBundleClass X :=
@@ -83,20 +82,14 @@ lemma pi0Equiv_symm_mk (L : InvertibleSheaf X) :
 /-- The group `π₁` of the Picard groupoid of `X`, the automorphisms of the trivial line bundle,
 is the group of units of the global functions on `X`. -/
 def pi1Equiv (X : Scheme.{u}) : PicardGroupoid.pi1 (picardGroupoid X) ≃* Γ(X, ⊤)ˣ :=
-  (Core.autMulEquiv _).trans <|
-    ((SheafOfModules.isInvertible X).fullyFaithfulι.autMulEquivOfFullyFaithful _).trans
-      (Scheme.Modules.unitsGlobalSectionsMulEquivAut (𝟙_ X.Modules)).symm
+  (InvertibleSheaf.unitsGlobalSectionsMulEquivCoreAut (𝟙_ (InvertibleSheaf X))).symm
 
 /-- An automorphism `a` of the trivial line bundle is multiplication by the global unit
 `pi1Equiv X a`. -/
 @[simp]
 lemma globalSectionsSmul_pi1Equiv (a : PicardGroupoid.pi1 (picardGroupoid X)) :
-    (𝟙_ X.Modules).globalSectionsSmul (pi1Equiv X a) = a.asIso.hom.iso.hom.hom := by
-  simp only [pi1Equiv, MulEquiv.trans_apply,
-    Scheme.Modules.globalSectionsSmul_unitsGlobalSectionsMulEquivAut_symm]
-  -- The full inclusion of line bundles into modules forgets the line-bundle structure.
-  exact ((SheafOfModules.isInvertible X).fullyFaithfulι.autMulEquivOfFullyFaithful_apply_asIso_hom
-    _ _).trans (congrArg (fun e ↦ e.hom.hom) (Core.autMulEquiv_apply_asIso _ a))
+    (𝟙_ X.Modules).globalSectionsSmul (pi1Equiv X a) = a.asIso.hom.iso.hom.hom :=
+  InvertibleSheaf.globalSectionsSmul_unitsGlobalSectionsMulEquivCoreAut_symm _ a
 
 /-- Pullback of line bundles along `f : X ⟶ Y`, as a functor of Picard groupoids. It is
 symmetric monoidal, through `Functor.instBraidedCore` and `InvertibleSheaf.pullbackBraided`. -/
