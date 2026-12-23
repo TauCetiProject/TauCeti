@@ -47,6 +47,9 @@ which makes the components of index `k > 0` vanish on the image of `R`.
   `R`-algebra maps `A → B`.
 * `TauCeti.HasseSchmidtDerivation.equivAlgHomPowerSeries`: Hasse–Schmidt derivations of infinite
   order are the `R`-algebra maps `A → B⟦u⟧`.
+* `TauCeti.HasseSchmidtDerivation.toAlgHomPolynomial`: a Hasse–Schmidt derivation of infinite
+  order such that each `a` is killed by all but finitely many components gives an `R`-algebra map
+  `A → B[u]`.
 * `TauCeti.HasseSchmidtDerivation.equivAlgHomAdjoinRoot`: Hasse–Schmidt derivations of order `m`
   are the `R`-algebra maps `A → B[u]/(u^{m+1})`.
 * `TauCeti.HasseSchmidtDerivation.equivDerivation`: Hasse–Schmidt derivations of order one with
@@ -349,6 +352,29 @@ theorem equivAlgHomPowerSeries_compHasseSchmidtDerivation {B' : Type*} [CommRing
   ext a k
   simp [PowerSeries.mapAlgHom_apply]
 
+/-- **A locally finite Hasse–Schmidt derivation of infinite order as an algebra map to
+polynomials.** If each `a` is killed by all but finitely many components `D k`, then
+`a ↦ ∑ D k a • uᵏ` is an `R`-algebra map `A → B[u]`, the polynomial form of
+`TauCeti.HasseSchmidtDerivation.equivAlgHomPowerSeries`. -/
+noncomputable def toAlgHomPolynomial (D : HasseSchmidtDerivation R A B ⊤)
+    (hD : ∀ a, (Function.support fun k ↦ D k a).Finite) : A →ₐ[R] B[X] :=
+  AlgHom.ofLinearMap
+    { toFun a := AddMonoidAlgebra.ofCoeff (Finsupp.ofSupportFinite (fun k ↦ D k a) (hD a))
+      map_add' a b := AddMonoidAlgebra.ext <| Finsupp.ext fun k ↦ by
+        simp [Finsupp.ofSupportFinite_coe]
+      map_smul' r a := AddMonoidAlgebra.ext <| Finsupp.ext fun k ↦ by
+        simp [Finsupp.ofSupportFinite_coe] }
+    (AddMonoidAlgebra.ext <| Finsupp.ext fun k ↦ by
+      simp [Finsupp.ofSupportFinite_coe, Polynomial.coeff_one])
+    (fun a b ↦ AddMonoidAlgebra.ext <| Finsupp.ext fun k ↦ by
+      simp [Finsupp.ofSupportFinite_coe, Polynomial.coeff_mul, D.leibniz le_top])
+
+@[simp]
+theorem coeff_toAlgHomPolynomial_apply (D : HasseSchmidtDerivation R A B ⊤)
+    (hD : ∀ a, (Function.support fun k ↦ D k a).Finite) (a : A) (k : ℕ) :
+    (D.toAlgHomPolynomial hD a).coeff k = D k a := by
+  simp [toAlgHomPolynomial, Finsupp.ofSupportFinite_coe]
+
 /-! ### Finite order: jets -/
 
 section Jet
@@ -541,9 +567,11 @@ noncomputable def hasseDeriv : HasseSchmidtDerivation R R[X] R[X] ⊤ where
   leibniz' k _ f g := Polynomial.hasseDeriv_mul k f g
   eq_zero_of_lt' _ hk := absurd hk not_top_lt
 
+@[simp]
+theorem coe_hasseDeriv : ⇑(hasseDeriv R) = Polynomial.hasseDeriv := (rfl)
+
 variable {R}
 
-@[simp]
 theorem hasseDeriv_apply (k : ℕ) (f : R[X]) : hasseDeriv R k f = Polynomial.hasseDeriv k f := (rfl)
 
 end HasseDeriv
