@@ -6,6 +6,8 @@ Authors: GromovWitten Contributors, Codex
 module
 
 public import TauCeti.RingTheory.ReesAlgebra.Extended
+import TauCeti.Algebra.Polynomial.Laurent.Regular
+import TauCeti.Algebra.Polynomial.Laurent.Polynomial
 public import Mathlib.RingTheory.RingHom.Flat
 import Mathlib.RingTheory.Flat.TorsionFree
 import Mathlib.RingTheory.Flat.Localization
@@ -37,20 +39,24 @@ theorem flat_aevalTInv_comp_mapRingHom :
     ((aevalTInv I : R[X] →+* I.extendedReesAlgebra).comp (mapRingHom (algebraMap k R))).toAlgebra
   have : Module.IsTorsionFree k[X] I.extendedReesAlgebra := by
     refine ⟨fun p hp f g h ↦ ?_⟩
-    have hq : p.map (algebraMap k R) ∈ nonZeroDivisors R[X] := by
-      apply mem_nonZeroDivisors_of_coeff_mem p.natDegree
-      rw [coeff_map]
-      exact ((isUnit_iff_ne_zero.mpr (leadingCoeff_ne_zero.mpr hp.left.ne_zero)).map
-        (algebraMap k R)).mem_nonZeroDivisors
-    have : Module.Flat R[X] R[T;T⁻¹] := IsLocalization.flat _ (Submonoid.powers (X : R[X]))
+    have hregular : IsRegular (AddMonoidAlgebra.mapRingHom ℤ (algebraMap k R) p.toLaurent) := by
+      apply LaurentPolynomial.isRegular_mapRingHom_of_isUnit_leadingCoeff
+      rw [LaurentPolynomial.leadingCoeff_toLaurent]
+      exact isUnit_iff_ne_zero.mpr (leadingCoeff_ne_zero.mpr hp.left.ne_zero)
     apply Subtype.ext
     apply invert.injective
-    apply Module.Flat.isSMulRegular_of_nonZeroDivisors (M := R[T;T⁻¹]) hq
-    simp only [Algebra.smul_def, algebraMap_eq_toLaurent]
+    apply hregular.left
     simp only [Algebra.smul_def, RingHom.algebraMap_toAlgebra, RingHom.comp_apply,
       AlgHom.coe_toRingHom, coe_mapRingHom] at h
-    simpa only [Subalgebra.coe_mul, coe_aevalTInv, map_mul, involutive_invert _] using
-      congrArg (fun x : I.extendedReesAlgebra ↦ invert (x : R[T;T⁻¹])) h
+    have hmap :
+        toLaurent (Polynomial.map (algebraMap k R) p) =
+          AddMonoidAlgebra.mapRingHom ℤ (algebraMap k R) (toLaurent p) := by
+      simpa only [RingHom.comp_apply, Polynomial.coe_mapRingHom] using
+        RingHom.congr_fun (LaurentPolynomial.toLaurent_comp_mapRingHom (algebraMap k R)) p
+    have h' := congrArg (fun x : I.extendedReesAlgebra ↦ invert (x : R[T;T⁻¹])) h
+    simp only [Subalgebra.coe_mul, coe_aevalTInv, map_mul, involutive_invert _] at h'
+    rw [hmap] at h'
+    exact h'
   exact inferInstanceAs (Module.Flat k[X] I.extendedReesAlgebra)
 
 end Ideal.extendedReesAlgebra
