@@ -80,20 +80,13 @@ variable {ι : Type*} [LinearOrder ι]
 
 namespace ChartRectification
 
-/-- `chartComplex` is relabelled into `K` along the order embedding of its vertices, the form in
-which edgewise subdivisions relabel. -/
-private theorem map_subtype_chartComplex_le :
-    (chartComplex I f x₀).toPreAbstractSimplicialComplex.map
-        (OrderEmbedding.subtype (· ∈ chartVertices I f x₀)) ≤
-      K.toPreAbstractSimplicialComplex := by
-  rw [OrderEmbedding.coe_subtype]
-  exact map_chartComplex_le
-
-/-- The relabelling of `chartComplex` into `K`. -/
+/-- The relabelling of `chartComplex` into `K`, along the order embedding of its vertices, the
+form in which edgewise subdivisions relabel. -/
 private def chartMap (I : ModelWithCorners ℝ E H) (f : Realization K → M) (x₀ : M) :
     PreAbstractSimplicialComplex.SimplicialMap
       (chartComplex I f x₀).toPreAbstractSimplicialComplex K.toPreAbstractSimplicialComplex :=
-  PreAbstractSimplicialComplex.SimplicialMap.ofMapLE _ map_subtype_chartComplex_le
+  PreAbstractSimplicialComplex.SimplicialMap.ofMapLE _
+    (map_chartComplex_le (OrderEmbedding.coe_subtype (· ∈ chartVertices I f x₀)))
 
 private theorem injective_chartMap : Injective (chartMap I f x₀) := by
   rw [chartMap, PreAbstractSimplicialComplex.SimplicialMap.coe_ofMapLE,
@@ -113,7 +106,7 @@ private theorem mem_map_of_mem_preimage
       (extChartAt I x₀).source ∩ extChartAt I x₀ ⁻¹' U) :
     ρ.val ∈ ((chartComplex I f x₀).edgewiseSubdivision k).toPreAbstractSimplicialComplex.map
       (PreAbstractSimplicialComplex.EdgewiseVertex.map (k := k)
-        (map_subtype_chartComplex_le (I := I) (f := f) (x₀ := x₀))) := by
+        (map_chartComplex_le (OrderEmbedding.coe_subtype (· ∈ chartVertices I f x₀)))) := by
   refine (PreAbstractSimplicialComplex.mem_map_edgewiseSubdivision_iff _).mpr ⟨ρ.property, ?_⟩
   -- The entries of `ρ` span a face `σ` of `K` whose image meets `φ⁻¹(U)`.
   let σ : Face K := ⟨_, PreAbstractSimplicialComplex.biUnion_image_mem_of_mem_edgewiseSubdivision
@@ -124,7 +117,8 @@ private theorem mem_map_of_mem_preimage
   rw [show edgewiseSubdivisionRealizationMap K k (faceInclusion _ ρ z) =
       faceInclusion K σ (edgewiseSubdivisionFaceMap hρσ z) from
     congrFun (edgewiseSubdivisionRealizationMap_comp_faceInclusion ρ σ hρσ) z] at hz
-  refine mem_map_chartComplex_iff.mpr ⟨σ.property, fun x hx => ?_⟩
+  refine (mem_map_chartComplex_iff (OrderEmbedding.coe_subtype _)).mpr
+    ⟨σ.property, fun x hx => ?_⟩
   obtain ⟨w, rfl⟩ := (mem_range_faceInclusion_iff K σ x).mpr hx
   exact hfine σ ⟨_, hz⟩ ⟨w, rfl⟩
 
@@ -138,8 +132,8 @@ private theorem mem_range_of_mem_preimage
     (hq : f (edgewiseSubdivisionRealizationMap K k q) ∈
       (extChartAt I x₀).source ∩ extChartAt I x₀ ⁻¹' U) :
     q ∈ range (PreAbstractSimplicialComplex.SimplicialMap.ofMapLE _
-      (PreAbstractSimplicialComplex.map_edgewiseSubdivision_le (k := k)
-        (map_subtype_chartComplex_le (I := I) (f := f) (x₀ := x₀)))).realizationMap := by
+      (PreAbstractSimplicialComplex.map_edgewiseSubdivision_le (k := k) (map_chartComplex_le
+        (OrderEmbedding.coe_subtype (· ∈ chartVertices I f x₀))))).realizationMap := by
   rw [mem_range_realizationMap_ofMapLE_iff]
   obtain ⟨z, hz⟩ := mem_range_faceInclusion_carrier _ q
   have := mem_map_of_mem_preimage hfine (carrier _ q) ⟨z, by rwa [hz]⟩
@@ -224,7 +218,7 @@ theorem IsStarMImmersion.eventually_exists_isStarMImmersion_and_injective_and_eq
   set j₀ := (chartMap I f x₀).realizationMap
   have hsrc : range (f ∘ j₀) ⊆ φ.source := by
     rintro _ ⟨y, rfl⟩
-    exact apply_realizationMap_chartComplex_mem_extChartAt_source y
+    exact apply_realizationMap_chartComplex_mem_extChartAt_source (OrderEmbedding.coe_subtype _) y
   set F₀ := φ ∘ f ∘ j₀
   have hF₀s : IsStarImmersion n F₀ :=
     (h.comp_realizationMap_of_injective _ injective_chartMap).isStarImmersion_extChartAt_comp
@@ -250,7 +244,7 @@ theorem IsStarMImmersion.eventually_exists_isStarMImmersion_and_injective_and_eq
   set π := edgewiseSubdivisionRealizationMap K k
   set π₀ := edgewiseSubdivisionRealizationMap (chartComplex I f x₀) k
   have hle := PreAbstractSimplicialComplex.map_edgewiseSubdivision_le (k := k)
-    (map_subtype_chartComplex_le (I := I) (f := f) (x₀ := x₀))
+    (map_chartComplex_le (OrderEmbedding.coe_subtype (· ∈ chartVertices I f x₀)))
   set ψ := PreAbstractSimplicialComplex.SimplicialMap.ofMapLE _ hle
   have hψj : Injective ψ.realizationMap :=
     realizationMap_ofMapLE_injective

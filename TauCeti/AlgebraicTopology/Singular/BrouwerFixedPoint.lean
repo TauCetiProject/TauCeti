@@ -53,8 +53,9 @@ and the fixed-point property is invariant under homeomorphisms
 * `ContinuousOn.exists_mem_ball_eq_zero_of_not_sameRay`: in a finite-dimensional real normed
   space, a continuous field on a closed ball of nonnegative radius has an interior zero if
   its boundary values never lie on the outward radial ray.
-* `ContinuousOn.surjOn_closedBall_of_dist_le`: a map continuous on `closedBall c r` that moves no
-  point by more than `ε` covers `closedBall c (r - ε)`.
+* `ContinuousOn.surjOn_closedBall_of_dist_le`: in a finite-dimensional real normed space, a map
+  continuous on `closedBall c r` that moves no point by more than `ε ≥ 0` covers
+  `closedBall c (r - ε)`.
 
 ## References
 

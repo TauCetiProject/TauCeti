@@ -17,7 +17,11 @@ Let `f : |K| → M` be a map from the realization of a simplicial complex into a
 the chart source form a subcomplex, which we relabel onto the vertices that `f` maps into the chart
 source: `TauCeti.chartComplex I f x₀`, a complex on the vertex set `TauCeti.chartVertices I f x₀`.
 It is relabelled into `K` by the inclusion of vertices (`TauCeti.map_chartComplex_le`), and `f`
-maps its realization into the chart source.
+maps its realization into the chart source. These relabelling lemmas take the inclusion as any map
+`e` of vertices with `e = Subtype.val`, so they apply alike to `Function.Embedding.subtype` and to
+`OrderEmbedding.subtype` (through `Function.Embedding.coe_subtype` and
+`OrderEmbedding.coe_subtype`), the forms in which the simplicial-map and edgewise-subdivision APIs
+take a relabelling.
 
 In Whitehead's and Munkres' construction of a smooth triangulation of a manifold, an embedded
 complex is modified one coordinate chart at a time. It need not lie in one chart, and the
@@ -108,30 +112,37 @@ theorem mem_chartComplex [DecidableEq ι] {σ : Finset (chartVertices I f x₀)}
   rw [← mem_toPreAbstractSimplicialComplex, toPreAbstractSimplicialComplex_chartComplex,
     PreAbstractSimplicialComplex.mem_restrict_iff, mem_chartFaces]
 
-/-- **Faces over the chart.** A face of `K` comes from `chartComplex I f x₀` exactly when `f`
-maps its closed simplex into the chart source. -/
+/-- **Faces over the chart.** A face of `K` comes from `chartComplex I f x₀`, relabelled along a
+map `e` of vertices which is the inclusion (such as `Function.Embedding.subtype` or
+`OrderEmbedding.subtype`, by `Function.Embedding.coe_subtype` or `OrderEmbedding.coe_subtype`),
+exactly when `f` maps its closed simplex into the chart source. -/
 @[simp]
-theorem mem_map_chartComplex_iff [DecidableEq ι] {σ : Finset ι} :
-    σ ∈ (chartComplex I f x₀).toPreAbstractSimplicialComplex.map Subtype.val ↔
+theorem mem_map_chartComplex_iff [DecidableEq ι] {e : chartVertices I f x₀ → ι}
+    (he : e = Subtype.val) {σ : Finset ι} :
+    σ ∈ (chartComplex I f x₀).toPreAbstractSimplicialComplex.map e ↔
       σ ∈ K ∧ ∀ x : Realization K, x.val.support ⊆ σ → f x ∈ (extChartAt I x₀).source := by
+  subst he
   rw [toPreAbstractSimplicialComplex_chartComplex,
     PreAbstractSimplicialComplex.mem_map_restrict_iff, mem_chartFaces, and_iff_left_iff_imp]
   rintro ⟨-, hs⟩ v hv
   exact hs _ (by rw [support_vertex, Finset.singleton_subset_iff]; exact hv)
 
-/-- `chartComplex I f x₀` is relabelled into `K` by the inclusion of vertices. -/
-theorem map_chartComplex_le [DecidableEq ι] :
-    (chartComplex I f x₀).toPreAbstractSimplicialComplex.map Subtype.val ≤
+/-- `chartComplex I f x₀` is relabelled into `K` by the inclusion of vertices, given as any map
+`e` of vertices which is the inclusion. -/
+theorem map_chartComplex_le [DecidableEq ι] {e : chartVertices I f x₀ → ι}
+    (he : e = Subtype.val) :
+    (chartComplex I f x₀).toPreAbstractSimplicialComplex.map e ≤
       K.toPreAbstractSimplicialComplex :=
-  fun _ hσ => (mem_map_chartComplex_iff.mp hσ).1
+  fun _ hσ => ((mem_map_chartComplex_iff he).mp hσ).1
 
-/-- `f` maps the realization of `chartComplex I f x₀`, relabelled into `K`, into the chart
-source. -/
+/-- `f` maps the realization of `chartComplex I f x₀`, relabelled into `K` along a map `e` of
+vertices which is the inclusion, into the chart source. -/
 theorem apply_realizationMap_chartComplex_mem_extChartAt_source [DecidableEq ι]
+    {e : chartVertices I f x₀ → ι} (he : e = Subtype.val)
     (y : Realization (chartComplex I f x₀)) :
-    f ((PreAbstractSimplicialComplex.SimplicialMap.ofMapLE _
-      (map_chartComplex_le (I := I) (f := f) (x₀ := x₀))).realizationMap y) ∈
-        (extChartAt I x₀).source := by
+    f ((PreAbstractSimplicialComplex.SimplicialMap.ofMapLE e
+      (map_chartComplex_le he)).realizationMap y) ∈ (extChartAt I x₀).source := by
+  subst he
   refine (mem_chartComplex.mp (support_mem _ y)).2 _ ?_
   rw [TauCeti.PreAbstractSimplicialComplex.SimplicialMap.support_realizationMap,
     PreAbstractSimplicialComplex.SimplicialMap.coe_ofMapLE]
