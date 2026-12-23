@@ -174,8 +174,8 @@ public theorem highPowered_pow {d k : ℕ} (hd : 0 < d) (hk : Even k) (hk4 : 4 �
     (d ^ k).HighPowered := by
   have hk0 : k ≠ 0 := by omega
   refine ⟨Nat.pow_pos hd, fun p hp ↦ ?_⟩
-  rw [primeFactors_pow d hk0] at hp
-  have hv : 0 < d.factorization p := (Finsupp.mem_support_iff.mp hp).bot_lt
+  rw [primeFactors_pow d hk0, ← support_factorization, Finsupp.mem_support_iff] at hp
+  have hv : 0 < d.factorization p := Nat.pos_of_ne_zero hp
   have hkv : k ≤ k * d.factorization p := Nat.le_mul_of_pos_right k hv
   rw [factorization_pow, smul_apply, smul_eq_mul, e1QuotientExponent_iff]
   exact ⟨by omega, fun _ ↦ ⟨hk.mul_right _, by omega⟩⟩
