@@ -147,11 +147,15 @@ theorem _root_.Manifold.IsSmoothEmbedding.mem_submanifoldLocus {f : N → M}
   have hxW : f x ∈ W := by rwa [← mem_preimage, hWp]
   refine ⟨((hfU.subset ⟨mem_range_self x, hx⟩).1), W ∩ U, hW.inter hU, ⟨hxW, hx⟩, f ∘ p, hfp, ?_,
     fun y ↦ ?_⟩
-  · rw [range_comp, ← hWp, image_preimage_eq_range_inter, inter_comm W, ← inter_assoc, ← hfU,
-      inter_assoc, inter_comm U, ← inter_assoc]
-    refine (inter_eq_left.2 ?_).symm
-    rintro _ ⟨⟨z, rfl⟩, hz⟩
-    exact hpU (hWp.subset hz)
+  · have hWU : range f ∩ W ⊆ U := by
+      rintro _ ⟨⟨z, rfl⟩, hz⟩
+      exact hpU (hWp.subset hz)
+    rw [range_comp, ← hWp, image_preimage_eq_range_inter]
+    ext z
+    have hz := Set.ext_iff.1 hfU z
+    have hzU := @hWU z
+    simp only [mem_inter_iff] at hz hzU ⊢
+    tauto
   · rw [(hpJ y).range_mfderiv_comp (by simp)]
     exact hP (p y)
 
@@ -187,7 +191,7 @@ theorem submanifoldLocus_inter_congr (hU : IsOpen U) (h : S ∩ U = T ∩ U) :
   rintro S T h x ⟨⟨hxS, V, hV, hxV, f, hf, hfV, hfP⟩, hxU⟩
   obtain ⟨y, rfl⟩ := hfV.superset ⟨hxS, hxV⟩
   refine ⟨hf.mem_submanifoldLocus finrank_euclideanSpace_fin hfP (hV.inter hU) ?_ ⟨hxV, hxU⟩, hxU⟩
-  rw [hfV, inter_assoc, ← inter_assoc V, inter_self, inter_comm V, ← inter_assoc, h, inter_assoc]
+  grind
 
 /-- The submanifold locus of the intersection with an open set `U` is the part of the submanifold
 locus in `U`. -/

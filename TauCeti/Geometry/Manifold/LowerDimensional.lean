@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.EmbeddedSubmanifold.Basic
 public import TauCeti.Geometry.Manifold.Instances.Sigma
-public import TauCeti.Geometry.Manifold.MostlySubmanifold.Locus
 import TauCeti.Geometry.Manifold.ContMDiff.Parametrization
 import TauCeti.Geometry.Manifold.ContMDiff.Sigma
 import TauCeti.Geometry.Manifold.Sard.Meagre
@@ -21,7 +21,7 @@ covered by the images of countably many smooth maps from Euclidean spaces of dim
 avoids quantifying over manifolds, and it is right for `d = 0`: there is no manifold of negative
 dimension, so only the empty set is lower-dimensional for `0`. The two descriptions agree:
 
-* `TauCeti.isLowerDimensional_range`: the image of a smooth map from a Lindelöf manifold of
+* `ContMDiff.isLowerDimensional_range`: the image of a smooth map from a Lindelöf manifold of
   dimension `< d` is lower-dimensional for `d`;
 * `TauCeti.isLowerDimensional_succ_iff`: a set which is lower-dimensional for `d + 1` is contained
   in the image of a single smooth map from a countable disjoint union of copies of `ℝᵈ`.
@@ -108,8 +108,8 @@ theorem isLowerDimensional_union_iff :
 /-- **Images of smooth maps from lower-dimensional manifolds.** The image of a smooth map from a
 Lindelöf (for instance second-countable) manifold without boundary of dimension `< d` is
 lower-dimensional for `d`. -/
-theorem isLowerDimensional_range {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
-    [FiniteDimensional ℝ E'] [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'}
+theorem _root_.ContMDiff.isLowerDimensional_range {E' H' N : Type*} [NormedAddCommGroup E']
+    [NormedSpace ℝ E'] [FiniteDimensional ℝ E'] [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'}
     [TopologicalSpace N] [ChartedSpace H' N] [IsManifold J ∞ N] [BoundarylessManifold J N]
     [LindelofSpace N] {g : N → M} (hg : ContMDiff J I ∞ g) (hd : finrank ℝ E' < d) :
     IsLowerDimensional I d (range g) := by
@@ -151,7 +151,7 @@ theorem IsEmbeddedSubmanifold.isLowerDimensional [SecondCountableTopology M] {k 
   have h' (x : S) : ∃ U : Set M, IsOpen U ∧ ↑x ∈ U ∧ IsLowerDimensional I d (S ∩ U) := by
     obtain ⟨-, U, hU, hxU, f, hf, hfU, -⟩ :=
       TauCeti.mem_submanifoldLocus.1 (h.mem_submanifoldLocus x.property)
-    exact ⟨U, hU, hxU, hfU ▸ isLowerDimensional_range hf.contMDiff (by simpa using hk)⟩
+    exact ⟨U, hU, hxU, hfU ▸ hf.contMDiff.isLowerDimensional_range (by simpa using hk)⟩
   choose U hU hxU hSU using h'
   obtain ⟨t, ht, hSt⟩ := (HereditarilyLindelofSpace.isLindelof S).elim_countable_subcover U hU
     fun x hx ↦ mem_iUnion.2 ⟨⟨x, hx⟩, hxU ⟨x, hx⟩⟩
@@ -167,7 +167,7 @@ theorem isLowerDimensional_succ_iff : IsLowerDimensional I (d + 1) C ↔
     ∃ (ι : Type) (_ : Countable ι) (g : (Σ _ : ι, EuclideanSpace ℝ (Fin d)) → M),
       ContMDiff (𝓡 d) I ∞ g ∧ C ⊆ range g := by
   refine ⟨fun ⟨s, hs, hCs⟩ ↦ ?_, fun ⟨ι, _, g, hg, hCg⟩ ↦
-    (isLowerDimensional_range hg (by simp)).mono hCg⟩
+    (hg.isLowerDimensional_range (by simp)).mono hCg⟩
   have := hs.to_subtype
   -- A linear surjection from `ℝᵈ` raises the dimension of each parametrization to `d`.
   let L (k : Fin (d + 1)) : EuclideanSpace ℝ (Fin d) →L[ℝ] EuclideanSpace ℝ (Fin k) :=

@@ -27,7 +27,7 @@ symplectic form. The zero section `M → T*M` is a Lagrangian embedding
 
 public noncomputable section
 
-open Bundle Manifold Topology
+open Bundle Manifold
 open scoped ContDiff Manifold
 
 namespace TauCeti.CotangentBundle
@@ -55,15 +55,8 @@ theorem isLagrangianEmbedding_fiber (q : M) :
     inferInstanceAs (NormedAddCommGroup (E →L[ℝ] ℝ))
   let (x : M) : NormedSpace ℝ (TangentSpace I x →L[ℝ] ℝ) :=
     inferInstanceAs (NormedSpace ℝ (E →L[ℝ] ℝ))
-  have hi : IsImmersion 𝓘(ℝ, TangentSpace I q →L[ℝ] ℝ) (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) ∞
-      (fun p ↦ (⟨q, p⟩ : CotangentBundle I M)) :=
-    (TauCeti.Manifold.contMDiff_totalSpaceMk (E := fun x : M ↦ TangentSpace I x →L[ℝ] ℝ)
-      (n := ∞) q).isImmersion_of_injective_mfderiv (by simp)
-      (TauCeti.Manifold.injective_mfderiv_totalSpaceMk
-        (E := fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) q)
-  have he : IsEmbedding (fun p ↦ (⟨q, p⟩ : CotangentBundle I M)) :=
-    FiberBundle.totalSpaceMk_isEmbedding (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) q
-  have hf := IsSmoothEmbedding.mk hi he
+  have hf := isSmoothEmbedding_totalSpaceMk (I := I) (F := E →L[ℝ] ℝ) (n := ∞)
+    (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) (by simp) q
   have h := (SmoothTwoForm.IsNondegenerate.isLagrangianEmbedding_iff_of_isSmoothEmbedding
     (hσ := (isSymplectic_symplecticForm (I := I) (M := M)).isNondegenerate) hf).2
     (SmoothTwoForm.IsNondegenerate.isLagrangianMap_iff_forall.2 fun p ↦ by

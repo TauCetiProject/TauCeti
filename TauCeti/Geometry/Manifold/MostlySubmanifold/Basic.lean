@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.MostlySubmanifold.LowerDimensional
+public import TauCeti.Geometry.Manifold.LowerDimensional
 import TauCeti.Geometry.Manifold.Baire
 import TauCeti.Geometry.Manifold.Immersion.Differential
 
@@ -201,7 +201,7 @@ theorem IsMostlySubmanifold.interior_eq_empty [I.Boundaryless] [IsManifold I ∞
     (hS.mem_submanifoldLocus ⟨interior_subset hx, hxC⟩)
   -- Near `x` this open set is contained in the image of `ℝᵈ`, which is meagre.
   have hf' : IsMeagre (range f) :=
-    (isLowerDimensional_range (d := d + 1) hf.contMDiff (by simp)).isMeagre hd
+    (hf.contMDiff.isLowerDimensional_range (d := d + 1) (by simp)).isMeagre hd
   refine not_isMeagre_of_isOpen ((isOpen_interior.sdiff hC).inter hU)
     ⟨x, ⟨hx, hxC⟩, hxU⟩ (hf'.mono ?_)
   rw [hfU]

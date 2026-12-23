@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Basic
-public import TauCeti.Geometry.Contact.Legendrian.Mostly
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Liouville
 public import TauCeti.Geometry.Symplectic.Lagrangian.Mostly
 import TauCeti.Analysis.Normed.Module.FiniteDimension
@@ -14,15 +13,13 @@ import TauCeti.Geometry.Symplectic.Cotangent.Bundle.LagrangianEmbedding
 import TauCeti.Topology.VectorBundle.ZeroSection
 
 /-!
-# Checks: mostly Lagrangian and mostly Legendrian subsets
+# Checks: mostly Lagrangian subsets
 
 * The union of the two coordinate axes of `ℂ` is mostly Lagrangian: off the origin it is a
   Lagrangian submanifold, and the origin is a point.
 * A closed disc of positive radius in `ℂ` is not mostly Lagrangian: its interior is two-dimensional.
 * In the cotangent bundle of a manifold, the union of the zero section and one fibre is mostly
   Lagrangian.
-* On a contact manifold of dimension one, such as the line, a mostly Legendrian subset is closed
-  and discrete, so `{0} ∪ {1 / (k + 1) | k : ℕ}` is closed but not mostly Legendrian.
 
 ## References
 
@@ -32,7 +29,7 @@ import TauCeti.Topology.VectorBundle.ZeroSection
 
 public noncomputable section
 
-open Bundle Filter Manifold Module Set Topology
+open Bundle Manifold Module Set Topology
 open scoped ContDiff Manifold
 
 namespace TauCeti.Examples.MostlyLagrangian
@@ -121,21 +118,5 @@ theorem isMostlyLagrangian_zeroSection_union_fiber (q : M) :
     omega
 
 end Cotangent
-
-/-! ### Subsets of a contact line -/
-
-/-- **A convergent sequence with its limit is not mostly Legendrian on a line.** The set
-`{0} ∪ {1 / (k + 1) | k : ℕ}` is closed, but it is not discrete at `0`. -/
-theorem not_isMostlyLegendrian_insert_zero_range
-    (D : Π x : ℝ, Submodule ℝ (TangentSpace 𝓘(ℝ) x)) :
-    ¬ IsMostlyLegendrian D (insert 0 (range fun k : ℕ ↦ 1 / ((k : ℝ) + 1))) := by
-  rw [isMostlyLegendrian_iff_of_finrank_eq_one (finrank_self ℝ)]
-  rintro ⟨-, h⟩
-  obtain ⟨U, hU, hUA⟩ := isDiscrete_iff_forall_mem_exists_isOpen.1 h 0 (mem_insert _ _)
-  have h0 : (0 : ℝ) ∈ U := (hUA.superset (mem_singleton 0)).1
-  obtain ⟨k, hk⟩ := ((tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).eventually_mem
-    (hU.mem_nhds h0)).exists
-  exact (Nat.one_div_pos_of_nat (α := ℝ) (n := k)).ne'
-    (hUA.subset ⟨hk, mem_insert_of_mem _ (mem_range_self k)⟩)
 
 end TauCeti.Examples.MostlyLagrangian

@@ -9,6 +9,7 @@ public import Mathlib.Geometry.Manifold.SmoothEmbedding
 public import Mathlib.Geometry.Manifold.VectorBundle.Basic
 public import TauCeti.Geometry.Manifold.Immersion.Differential
 public import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
 
 /-!
 # Smooth embeddings with a left inverse
@@ -21,6 +22,10 @@ embedding. For example, a smooth section of a smooth fibre bundle is a smooth em
 particular the zero section of a `C^n` vector bundle with finite-dimensional base model and fibre is
 a `C^n` embedding (`Bundle.isSmoothEmbedding_zeroSection`), bundled as
 `Bundle.zeroSectionSmoothEmbedding`.
+
+The inclusion of a fibre of such a bundle is a `C^n` embedding too
+(`Bundle.isSmoothEmbedding_totalSpaceMk`). It need not have a global left inverse, but its
+derivative is injective.
 
 The inclusion of a point, read as a constant map from a trivial model space, is a
 smooth embedding (`TauCeti.isSmoothEmbedding_const_of_subsingleton`). This exhibits a point as a
@@ -81,6 +86,20 @@ theorem Bundle.coe_zeroSectionSmoothEmbedding [FiniteDimensional 𝕜 E] {F : Ty
     [ContMDiffVectorBundle n F V I] (hn : 1 ≤ n) :
     ⇑(Bundle.zeroSectionSmoothEmbedding (I := I) V hn) = Bundle.zeroSection F V := by
   rw [Bundle.zeroSectionSmoothEmbedding, TauCeti.SmoothEmbedding.coe_ofIsSmoothEmbedding]
+
+/-- The inclusion of a fibre of a `C^n` vector bundle, over a boundaryless manifold with
+finite-dimensional model and with finite-dimensional model fibre, is a `C^n` embedding for
+`1 ≤ n`. -/
+theorem Bundle.isSmoothEmbedding_totalSpaceMk [FiniteDimensional 𝕜 E] {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace 𝕜 F] [FiniteDimensional 𝕜 F] (V : M → Type*)
+    [TopologicalSpace (Bundle.TotalSpace F V)] [∀ x, NormedAddCommGroup (V x)]
+    [∀ x, NormedSpace 𝕜 (V x)] [FiberBundle F V] [VectorBundle 𝕜 F V]
+    [ContMDiffVectorBundle n F V I] (hn : 1 ≤ n) (x : M) :
+    Manifold.IsSmoothEmbedding 𝓘(𝕜, V x) (I.prod 𝓘(𝕜, F)) n
+      (Bundle.TotalSpace.mk x : V x → Bundle.TotalSpace F V) :=
+  ⟨(TauCeti.Manifold.contMDiff_totalSpaceMk x).isImmersion_of_injective_mfderiv hn
+    (TauCeti.Manifold.injective_mfderiv_totalSpaceMk x),
+    FiberBundle.totalSpaceMk_isEmbedding F V x⟩
 
 /-- The inclusion of a point `y`, read as a constant map from a trivial model space, is a `C^n`
 embedding for `1 ≤ n`: the constant map back to the unique point of the source is a smooth left

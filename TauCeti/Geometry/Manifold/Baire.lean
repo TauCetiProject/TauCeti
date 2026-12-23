@@ -8,15 +8,16 @@ module
 public import Mathlib.Geometry.Manifold.IsManifold.Basic
 public import Mathlib.Topology.Baire.Lemmas
 import Mathlib.Topology.Baire.CompleteMetrizable
+import TauCeti.Topology.Baire.Lemmas
 
 /-!
 # Manifolds are Baire spaces
 
-Being a Baire space is a local property, so a charted space over a Baire space is a Baire space. A
-model with corners embeds its model space as a closed subset of a normed space, so every manifold
-modelled on a complete normed space, possibly with boundary and corners, is a Baire space. It need
-be neither Hausdorff nor second countable. In particular its nonempty open subsets are not meagre
-(`not_isMeagre_of_isOpen`).
+Being a Baire space is a local property (`BaireSpace.of_forall_exists_isOpen`), so a charted space
+over a Baire space is a Baire space. A model with corners embeds its model space as a closed subset
+of a normed space, so every manifold modelled on a complete normed space, possibly with boundary and
+corners, is a Baire space. It need be neither Hausdorff nor second countable. In particular its
+nonempty open subsets are not meagre (`not_isMeagre_of_isOpen`).
 
 ## Main results
 
@@ -26,20 +27,11 @@ be neither Hausdorff nor second countable. In particular its nonempty open subse
 
 public section
 
-open Set Topology
-
 /-- A charted space over a Baire space is a Baire space. -/
 theorem ChartedSpace.baireSpace (H M : Type*) [TopologicalSpace H] [BaireSpace H]
-    [TopologicalSpace M] [ChartedSpace H M] : BaireSpace M := by
-  refine ⟨fun f hf hfd ↦ dense_iff_inter_open.2 fun U hU ⟨x, hx⟩ ↦ ?_⟩
-  -- The source of the chart at `x` is a Baire space, so `⋂ n, f n` is dense in it.
-  have hs := (chartAt H x).open_source
-  have : BaireSpace (chartAt H x).source := (chartAt H x).isOpenEmbedding_restrict.baireSpace
-  obtain ⟨y, hyU, hy⟩ := (dense_iInter_of_isOpen_nat
-    (fun n ↦ (hf n).preimage continuous_subtypeVal)
-    (fun n ↦ (hfd n).preimage hs.isOpenMap_subtypeVal)).inter_open_nonempty _
-      (hU.preimage continuous_subtypeVal) ⟨⟨x, mem_chart_source H x⟩, hx⟩
-  exact ⟨y, hyU, mem_iInter.2 fun n ↦ mem_iInter.1 hy n⟩
+    [TopologicalSpace M] [ChartedSpace H M] : BaireSpace M :=
+  .of_forall_exists_isOpen fun x ↦ ⟨(chartAt H x).source, (chartAt H x).open_source,
+    mem_chart_source H x, (chartAt H x).isOpenEmbedding_restrict.baireSpace⟩
 
 /-- A manifold modelled on a complete normed space, possibly with boundary and corners, is a Baire
 space. -/
