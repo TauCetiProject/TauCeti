@@ -78,3 +78,71 @@ theorem exists_forall_map_jet_eq (P : ℕ → GL n R⟦X⟧)
   simpa using hLP k i j
 
 end PowerSeries
+
+namespace PowerSeries
+variable {R : Type*} [CommRing R]
+section CompatibleJets
+
+variable {m n : Type*}
+
+theorem existsUnique_matrix_of_compatible_jets
+    (Y : ∀ N, Matrix m n (AdjoinRoot (Polynomial.X ^ N : R[X])))
+    (hY : ∀ N, (Y (N + 1)).map (AdjoinRoot.algHomOfDvd R _ _
+      (pow_dvd_pow Polynomial.X N.le_succ)) = Y N) :
+    ∃! F : Matrix m n R⟦X⟧, ∀ N, F.map (jet R N) = Y N := by
+  choose f hf using fun i j ↦ exists_forall_jet_eq (fun N ↦ Y N i j)
+    (fun N ↦ congrArg (fun Z ↦ Z i j) (hY N))
+  refine ⟨Matrix.of f, fun N ↦ Matrix.ext fun i j ↦ hf i j N, ?_⟩
+  intro F hF
+  ext i j : 1
+  apply eq_of_forall_jet_eq
+  intro N
+  exact (congrArg (fun Z ↦ Z i j) (hF N)).trans (hf i j N).symm
+
+/-- Jets jointly detect equality of power series matrices. -/
+theorem matrix_eq_iff_forall_map_jet_eq {F G : Matrix m n R⟦X⟧} :
+    F = G ↔ ∀ N, F.map (jet R N) = G.map (jet R N) := by
+  refine ⟨by rintro rfl N; rfl, fun h ↦ ?_⟩
+  exact Matrix.ext fun i j ↦ eq_of_forall_jet_eq fun N ↦ congrArg (fun Z ↦ Z i j) (h N)
+
+variable [Fintype m] [Fintype n]
+
+/-- Test a rectangular semilinear intertwining equation at every jet level. -/
+theorem rescale_mul_eq_iff_forall_jet (a : R) (A : Matrix m m R⟦X⟧) (B : Matrix n n R⟦X⟧)
+    (F : Matrix m n R⟦X⟧) :
+    A * F.map (rescale a) = F * B ↔ ∀ N,
+      A.map (jet R N) * (F.map (jet R N)).map (jetRescale N a) =
+        F.map (jet R N) * B.map (jet R N) := by
+  rw [matrix_eq_iff_forall_map_jet_eq]
+  apply forall_congr'
+  intro N
+  rw [Matrix.map_mul, Matrix.map_mul, show (F.map (rescale a)).map (jet R N) =
+    (F.map (jet R N)).map (jetRescale N a) from Matrix.ext fun _ _ ↦ (jetRescale_jet _ _).symm]
+
+/-- A compatible family of horizontal jets lifts uniquely to a horizontal matrix. -/
+theorem existsUnique_horizontal_of_jets (a : R) (A : Matrix m m R⟦X⟧) (B : Matrix n n R⟦X⟧)
+    (Y : ∀ N, Matrix m n (AdjoinRoot (Polynomial.X ^ N : R[X])))
+    (hY : ∀ N, (Y (N + 1)).map (AdjoinRoot.algHomOfDvd R _ _
+      (pow_dvd_pow Polynomial.X N.le_succ)) = Y N)
+    (h : ∀ N, A.map (jet R N) * (Y N).map (jetRescale N a) = Y N * B.map (jet R N)) :
+    ∃! F : Matrix m n R⟦X⟧, A * F.map (rescale a) = F * B ∧ ∀ N, F.map (jet R N) = Y N := by
+  obtain ⟨F, hF, hu⟩ := existsUnique_matrix_of_compatible_jets Y hY
+  refine ⟨F, ⟨?_, hF⟩, fun G hG ↦ hu G hG.2⟩
+  rw [rescale_mul_eq_iff_forall_jet]
+  intro N
+  rw [hF, h]
+
+omit [Fintype m] in
+/-- A single jet of positive length detects invertibility. -/
+theorem isUnit_matrix_iff_isUnit_map_jet [DecidableEq n] (F : Matrix n n R⟦X⟧) (N : ℕ) :
+    IsUnit F ↔ IsUnit (F.map (jet R (N + 1))) := by
+  refine ⟨fun h ↦ h.map (jet R (N + 1)).toRingHom.mapMatrix, fun h ↦ ?_⟩
+  rw [isUnit_matrix_iff_isUnit_map_constantCoeff]
+  have he : F.map constantCoeff = (F.map (jet R (N + 1))).map (jetConstantCoeff R N) :=
+    Matrix.ext fun _ _ ↦ (jetConstantCoeff_jet _ _).symm
+  rw [he]
+  exact h.map (jetConstantCoeff R N).mapMatrix
+
+end CompatibleJets
+
+end PowerSeries
