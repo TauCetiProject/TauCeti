@@ -27,8 +27,8 @@ Proposition 6. Its general distance-level form is in
 * `TauCeti.isMetricCoupling_biInf_of_distortion_le`: the explicit bounded-infimum coupling for any
   relation of bounded distortion.
 * `ENNReal.biInf_edist_add_add_edist_eq_of_mem`: the exact cross distance at a related pair.
-* `TauCeti.hausdorffEDist_le_of_infEDist_le`: the Hausdorff bound for the same coupling when the
-  two projections of the relation are `r`-dense.
+* `TauCeti.hausdorffEDist_range_inl_inr_le_of_infEDist_le`: the Hausdorff bound for the same
+  coupling when the two projections of the relation are `r`-dense.
 * `TauCeti.hausdorffEDist_le_of_isCorrespondence`: the Hausdorff bound for the same explicit
   coupling when the relation is a correspondence.
 * `TauCeti.isCorrespondence_and_distortion_le_two_mul_of_hausdorffEDist_lt`: the strict sublevel
@@ -70,7 +70,7 @@ theorem isMetricCoupling_biInf_of_distortion_le {C : Set (X × Y)} {η : ℝ≥0
 /-- For a relation of distortion at most `2 * η` whose two projections are `r`-dense in the
 carriers, the Hausdorff edistance between the two carriers embedded by the explicit bounded-infimum
 coupling is at most `r + η`. -/
-theorem hausdorffEDist_le_of_infEDist_le {C : Set (X × Y)} {η r : ℝ≥0∞}
+theorem hausdorffEDist_range_inl_inr_le_of_infEDist_le {C : Set (X × Y)} {η r : ℝ≥0∞}
     (hη : distortion C ≤ 2 * η) (hX : ∀ x, infEDist x (Prod.fst '' C) ≤ r)
     (hY : ∀ y, infEDist y (Prod.snd '' C) ≤ r) :
     @hausdorffEDist (X ⊕ Y) (isMetricCoupling_biInf_of_distortion_le hη).pseudoEMetricSpace
@@ -93,8 +93,8 @@ theorem hausdorffEDist_le_of_isCorrespondence {C : Set (X × Y)} (hC : IsCorresp
     @hausdorffEDist (X ⊕ Y) (isMetricCoupling_biInf_of_distortion_le hη).pseudoEMetricSpace
       (range Sum.inl) (range Sum.inr) ≤ η := by
   obtain ⟨hX, hY⟩ := isCorrespondence_iff.1 hC
-  refine (hausdorffEDist_le_of_infEDist_le hη (r := 0) (fun x ↦ ?_) fun y ↦ ?_).trans_eq
-    (zero_add η)
+  refine (hausdorffEDist_range_inl_inr_le_of_infEDist_le hη (r := 0)
+    (fun x ↦ ?_) fun y ↦ ?_).trans_eq (zero_add η)
   · obtain ⟨y, hy⟩ := hX x
     exact (infEDist_zero_of_mem (mem_image_of_mem Prod.fst hy)).le
   · obtain ⟨x, hx⟩ := hY y

@@ -83,7 +83,7 @@ theorem ghpCost_map_le {m m' : Measure S} {p : S → X} {q : S → Y} (hp : AEMe
       r + η + max η ε := by
   rw [ghpCost_def]
   gcongr
-  · refine hausdorffEDist_le_of_infEDist_le hη (fun x ↦ ?_) fun y ↦ ?_
+  · refine hausdorffEDist_range_inl_inr_le_of_infEDist_le hη (fun x ↦ ?_) fun y ↦ ?_
     · simpa only [← range_comp, Function.comp_def] using hpr x
     · simpa only [← range_comp, Function.comp_def] using hqr y
   refine le_of_forall_gt_imp_ge_of_dense fun δ hδ ↦ ?_
