@@ -8,11 +8,16 @@ module
 public import Mathlib.Data.List.Basic
 
 /-!
-# Replacing consecutive entries of a list
+# Lists around an entry
 
 The lists `u ++ a :: v` and `u ++ a' :: v` differ at most in the position `u.length`, and the lists
 `u ++ a :: b :: c :: v` and `u ++ a' :: b' :: c' :: v` differ at most in the three positions
 `u.length`, `u.length + 1` and `u.length + 2`. They agree at every other position.
+
+The first occurrence of `a` splits a list uniquely as `x ++ a :: z` with `a ∉ x`
+(`List.append_cons_inj_of_notMem_of_notMem`). So the lists `g x` can be read off from their
+concatenation when each of them is followed by an entry `a` that none of them contains
+(`List.eq_of_flatMap_append_singleton_eq`).
 -/
 
 public section
@@ -43,5 +48,29 @@ theorem getElem?_append_cons_cons_cons_of_ne (u v : List α) (a b c a' b' c' : �
     rw [getElem?_append_right hk, getElem?_append_right hk, Nat.add_sub_cancel_left]
     match m, h₀, h₁, h₂ with
     | m + 3, _, _, _ => simp
+
+/-- The first occurrence of `a` splits a list uniquely. -/
+theorem append_cons_inj_of_notMem_of_notMem {x₁ x₂ z₁ z₂ : List α} {a : α} (h₁ : a ∉ x₁)
+    (h₂ : a ∉ x₂) : x₁ ++ a :: z₁ = x₂ ++ a :: z₂ ↔ x₁ = x₂ ∧ z₁ = z₂ := by
+  constructor
+  · simp only [append_eq_append_iff, cons_eq_append_iff, cons_eq_cons]
+    rintro (⟨c, rfl, ⟨rfl, h⟩ | ⟨d, rfl, rfl⟩⟩ | ⟨c, rfl, ⟨rfl, h⟩ | ⟨d, rfl, rfl⟩⟩) <;> simp_all
+  · rintro ⟨rfl, rfl⟩
+    rfl
+
+/-- A list `l` is determined by the list obtained by writing `a` after each `g x` for `x ∈ l`, if no
+`g x` contains `a` and `g` separates the entries of `l` from all others. -/
+theorem eq_of_flatMap_append_singleton_eq {β : Type*} {g : β → List α} {a : α}
+    (ha : ∀ x, a ∉ g x) {l : List β} (hg : ∀ x ∈ l, ∀ y, g x = g y → x = y) {l' : List β}
+    (h : (l.flatMap fun x ↦ g x ++ [a]) = l'.flatMap fun x ↦ g x ++ [a]) : l = l' := by
+  induction l generalizing l' with
+  | nil => cases l' <;> simp_all
+  | cons x l ih =>
+    cases l' with
+    | nil => simp at h
+    | cons y l' =>
+      simp only [flatMap_cons, append_assoc, singleton_append] at h
+      obtain ⟨h₁, h₂⟩ := (append_cons_inj_of_notMem_of_notMem (ha x) (ha y)).1 h
+      rw [hg x mem_cons_self y h₁, ih (fun z hz ↦ hg z (mem_cons_of_mem _ hz)) h₂]
 
 end List

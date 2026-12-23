@@ -59,6 +59,9 @@ a ribbon graph to the cartographic group of a map.
   formula**, `V − E + F = 2 − 2 g` for a connected map, together with
   `TauCeti.CombinatorialMap.IsConnected.eulerChar_le_two` and
   `TauCeti.CombinatorialMap.eulerChar_le_two_mul_card_connectedComponent`.
+* `TauCeti.CombinatorialMap.isConnected_of_faceCount_eq_one`: a map with one face is connected.
+* `TauCeti.CombinatorialMap.IsConnected.vertexCount_le_edgeCount_add_one`: a connected map has
+  `V ≤ E + 1`.
 * `TauCeti.CombinatorialMap.isPlanar_iff_genus_eq_zero`: a map is planar iff it is connected of
   genus `0`.
 
@@ -127,6 +130,16 @@ variable {M} in
 /-- The cartographic group of a connected map is transitive on the darts. -/
 theorem IsConnected.isPretransitive (hM : M.IsConnected) :
     MulAction.IsPretransitive M.cartographicGroup D := hM.2
+
+variable {M} in
+/-- A map with one face is connected. -/
+theorem isConnected_of_faceCount_eq_one (h : M.faceCount = 1) : M.IsConnected := by
+  rw [← natCard_face, Nat.card_eq_one_iff_unique] at h
+  obtain ⟨hsub, ⟨f⟩⟩ := h
+  obtain ⟨d, -⟩ := M.faceOf_surjective f
+  refine M.isConnected_iff.2 ⟨⟨d⟩, ⟨fun x y ↦ ?_⟩⟩
+  obtain ⟨k, hk⟩ := M.faceOf_eq_faceOf_iff.1 (Subsingleton.elim (M.faceOf x) (M.faceOf y))
+  exact ⟨⟨M.facePerm ^ k, zpow_mem M.facePerm_mem_cartographicGroup k⟩, hk⟩
 
 /-- A map is connected exactly when it has one connected component. -/
 theorem isConnected_iff_card_connectedComponent_eq_one :
@@ -233,6 +246,17 @@ variable {M}
 /-- **Euler's inequality.** A connected map has Euler characteristic at most `2`. -/
 theorem IsConnected.eulerChar_le_two (hM : M.IsConnected) : M.eulerChar ≤ 2 :=
   ((M.isConnected_toPermutationTriple_iff _).2 hM).eulerChar_le_two
+
+/-- A connected map has at most one vertex more than edges. -/
+theorem IsConnected.vertexCount_le_edgeCount_add_one (hM : M.IsConnected) :
+    M.vertexCount ≤ M.edgeCount + 1 := by
+  have hχ := hM.eulerChar_le_two
+  have hF : 0 < M.faceCount := by
+    have := hM.nonempty
+    rw [faceCount_def]
+    exact M.facePerm.orbitCount_pos
+  rw [eulerChar_eq_vertexCount_sub_edgeCount_add_faceCount] at hχ
+  omega
 
 /-- The genus of a connected map is the integer `(2 − χ) / 2`. -/
 theorem IsConnected.natCast_genus (hM : M.IsConnected) :
