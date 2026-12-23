@@ -73,11 +73,8 @@ variable [HasDerivedCategory.{w} (ModuleCat.{u} B)]
 include h in
 /-- **The cotangent complex of a retract of a polynomial algebra** is the module of Kähler
 differentials in degree zero. -/
-theorem isIso_toKaehler_of_retract : IsIso (toKaehler A B) := by
-  have := quasiIso_modelToKaehler_of_retract i r h
-  rw [toKaehler_def]
-  exact IsIso.comp_isIso' (inferInstance : IsIso (DerivedCategory.Q.map (modelToKaehler A B)))
-    inferInstance
+theorem isIso_toKaehler_of_retract : IsIso (toKaehler A B) :=
+  (isIso_toKaehler_iff_quasiIso A B).2 (quasiIso_modelToKaehler_of_retract i r h)
 
 end Retract
 
