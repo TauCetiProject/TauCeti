@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
+import Mathlib.Algebra.Order.SuccPred
+import Mathlib.Order.SuccPred.Nat
 import Mathlib.Tactic.Ring
 
 /-!
@@ -26,8 +28,14 @@ in the Golod--Shafarevich/Anick bound, where `c` counts the generators and `δ` 
 matrix `2I - c` is not positive definite; see
 `TauCeti.PathAlgebra.not_module_finite_quotient_span_range_of_two_mul_le_sum`.
 
+The inequality `2 s_{m+1} ≤ s_{m+2} + s_m` says that the sequence `s` is convex. A convex sequence
+that does not decrease in its first step is monotone, and one that does not increase in its last
+step is antitone.
+
 ## Main results
 
+* `TauCeti.monotoneOn_Iic_of_two_mul_le_add` and `TauCeti.antitoneOn_Iic_of_two_mul_le_add`: a
+  convex sequence on `0, …, n` is monotone if `s_0 ≤ s_1`, and antitone if `s_n ≤ s_{n-1}`.
 * `TauCeti.add_one_mul_le_of_two_mul_le_add`: a sequence with `2 s_0 ≤ s_1` and
   `2 s_{j+1} ≤ s_{j+2} + s_j` up to `n` satisfies `(n + 1) s_0 ≤ s_n`.
 * `TauCeti.two_mul_sum_mul_le_sum_mul_sum_mul`: a weight `δ` with `2 δ_i ≤ ∑_j c_{ij} δ_j` doubles
@@ -39,6 +47,37 @@ matrix `2I - c` is not positive definite; see
 public section
 
 namespace TauCeti
+
+/-- **A convex sequence that does not decrease in its first step is monotone.** If `s_0 ≤ s_1` and
+`2 s_{j+1} ≤ s_{j+2} + s_j` whenever `j + 2 ≤ n`, then `s` is monotone on `0, …, n`. -/
+theorem monotoneOn_Iic_of_two_mul_le_add {S : Type*} [NonAssocSemiring S] [Preorder S]
+    [IsOrderedCancelAddMonoid S] {s : ℕ → S} {n : ℕ} (h1 : 1 ≤ n → s 0 ≤ s 1)
+    (h : ∀ j, j + 2 ≤ n → 2 * s (j + 1) ≤ s (j + 2) + s j) : MonotoneOn s (Set.Iic n) := by
+  refine monotoneOn_of_le_add_one Set.ordConnected_Iic fun j _ _ hj ↦ ?_
+  rw [Set.mem_Iic] at hj
+  induction j with
+  | zero => exact h1 hj
+  | succ j ih =>
+    refine le_of_add_le_add_right (a := s (j + 1)) ?_
+    calc s (j + 1) + s (j + 1) = 2 * s (j + 1) := (two_mul _).symm
+      _ ≤ s (j + 2) + s j := h j hj
+      _ ≤ s (j + 2) + s (j + 1) := by gcongr; exact ih (by simp) (by simp; omega) (by omega)
+
+/-- **A convex sequence that does not increase in its last step is antitone.** If `s_n ≤ s_{n-1}`
+and `2 s_{j+1} ≤ s_{j+2} + s_j` whenever `j + 2 ≤ n`, then `s` is antitone on `0, …, n`. -/
+theorem antitoneOn_Iic_of_two_mul_le_add {S : Type*} [NonAssocSemiring S] [Preorder S]
+    [IsOrderedCancelAddMonoid S] {s : ℕ → S} {n : ℕ} (h1 : ∀ j, j + 1 = n → s (j + 1) ≤ s j)
+    (h : ∀ j, j + 2 ≤ n → 2 * s (j + 1) ≤ s (j + 2) + s j) : AntitoneOn s (Set.Iic n) := by
+  have key : MonotoneOn (fun j ↦ s (n - j)) (Set.Iic n) := by
+    refine monotoneOn_Iic_of_two_mul_le_add (fun hn ↦ ?_) fun j hj ↦ ?_
+    · obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
+      exact h1 m rfl
+    · obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hj
+      simpa only [Nat.add_sub_cancel, show m + (j + 2) - (j + 1) = m + 1 by omega,
+        show m + (j + 2) - j = m + 2 by omega, add_comm (s m)] using h m (by omega)
+  intro a ha b hb hab
+  simpa [Nat.sub_sub_self ha, Nat.sub_sub_self hb] using
+    key (Nat.sub_le n b) (Nat.sub_le n a) (Nat.sub_le_sub_left hab n)
 
 /-- **Linear growth under a second-order inequality.** A sequence with `2 s_0 ≤ s_1` and
 `2 s_{j+1} ≤ s_{j+2} + s_j` whenever `j + 2 ≤ n` has increments at least `s_0` up to `n`, so

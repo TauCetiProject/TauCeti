@@ -12,14 +12,15 @@ import Mathlib.Topology.Order.MonotoneContinuity
 /-!
 # One-sided limits under homeomorphisms, reflection, and right convergence
 
-Mathlib's `Function.leftLim f a` is the limit of `f` strictly to the left of `a`, with the
-fallback value `f a` when `a` is isolated on the left or no such limit exists, and
-`Function.rightLim` is its mirror image. This file records how both behave under post-composition
-with a homeomorphism, under the reflection `t ↦ -t` of an ordered additive group, along a right
-limit in a regular space, and under upper bounds on `(-∞, t]` or `(-∞, T]`. All identities hold
-unconditionally: the fallback cases match and no càdlàg hypothesis is required. Precomposition by an
-order isomorphism also preserves both one-sided limits, without any separation hypothesis on the
-target. The file also computes limits from the left of functions stopped at a constant.
+Mathlib's `Function.leftLim f a` is the limit of `f` strictly to the left of `a`, with the fallback
+value `f a` when `a` is isolated on the left or no such limit exists, and `Function.rightLim` is
+its mirror image. This file records how both behave under post-composition with a homeomorphism,
+under the reflection `t ↦ -t` of an ordered additive group, along a right limit in a regular space,
+and under upper bounds on `(-∞, t]` or `(-∞, T]`. All these identities hold unconditionally: the
+fallback cases match and no càdlàg hypothesis is required. Precomposition by an order isomorphism
+also preserves both one-sided limits, without any separation hypothesis on the target. The file
+also computes limits from the left of functions stopped at a constant and the left limit of a step
+function at its jump, when the jump time is not isolated on the left.
 
 ## Main results
 
@@ -35,6 +36,7 @@ target. The file also computes limits from the left of functions stopped at a co
   constant.
 * `Filter.Tendsto.mem_closure_image_of_Ico_subset`: a limit of `f` along `atTop` on `Iio s` is in
   the closure of the image under `f` of any set containing some `[a, s)` with `a < s`.
+* `TauCeti.leftLim_ite_le`: the left limit of a step function at its jump is the value before it.
 * `TauCeti.leftLim_le_of_forall_le` and `TauCeti.upperBounds_image_Iic_subset_leftLim`: upper bounds
   on `(-∞, t]` or `(-∞, T]` are preserved by `Function.leftLim` in any preorder with closed lower
   rays.
@@ -221,3 +223,11 @@ theorem Filter.Tendsto.mem_closure_image_of_Ico_subset {X Y : Type*} [LinearOrde
   refine mem_closure_of_tendsto h ?_
   filter_upwards [eventually_ge_atTop (⟨a, has⟩ : Set.Iio s)] with x hx
   exact Set.mem_image_of_mem f (ht ⟨hx, x.property⟩)
+
+/-- The left limit of a single step at its jump time is the value before the step. -/
+@[simp] theorem TauCeti.leftLim_ite_le {ι E : Type*} [LinearOrder ι] [TopologicalSpace ι]
+    [OrderTopology ι] [TopologicalSpace E] [T2Space E] (a : ι) [(𝓝[<] a).NeBot] (x y : E) :
+    leftLim (fun t ↦ if a ≤ t then x else y) a = y := by
+  refine leftLim_eq_of_tendsto (tendsto_const_nhds.congr' ?_)
+  filter_upwards [self_mem_nhdsWithin] with s hs
+  exact (ite_eq_right (not_le.2 hs)).symm

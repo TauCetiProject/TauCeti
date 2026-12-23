@@ -27,7 +27,9 @@ tower `{B_r(pq) | r ≥ r₀}` has a least upper bound `B_∞(pq)` in `Subobject
   (`hasLimitPageAt_of_hasCountableProducts_of_hasCountableCoproducts`).
 * Functoriality (`Hom.limitPageMap`, `limitPageIsoOfIso`; for the edge maps
   `Hom.pageXToLimitPage_comp_limitPageMap`, `Hom.limitPageMap_comp_limitPageToPageX`), rebasing
-  invariance (`hasLimitPageAt_fromPage_iff`, `limitPageIsoFromPage`), and vanishing propagation
+  invariance (`hasLimitPageAt_fromPage_iff`, `limitPageIsoFromPage`, and for the edge maps
+  `limitPageToPageX_eq_limitPageIsoFromPage_hom_limitPageToPageX`,
+  `pageXToLimitPage_eq_pageXToLimitPage_limitPageIsoFromPage_inv`), and vanishing propagation
   (`isZero_limitPage_of_isZero_page_X`).
 * Edge maps: if no differential leaves `pq`, `Z_∞(pq)` is everything and
   `E_{r₀}(pq) ↠ E_∞(pq)` (`pageXToLimitPage`); if no differential enters `pq`, `B_∞(pq) = 0` and
@@ -899,6 +901,58 @@ theorem limitPageIsoFromPage_trans (s t : ℤ) (hs : r₀ ≤ s) (hst : s ≤ t)
   exact SubquotientPresentation.isoOfEq_congr rfl
     (by rw [← SubquotientPresentation.trans_assoc,
       ← E.pagePresentation_eq_comp_fromPage pq s hs t hst])
+
+/-- **Rebasing the edge map from the limit page.** Suppose that no differential enters `pq`, and
+that the presentation of the page `s` at `pq` (`pagePresentation`) is the identity presentation
+transported along an isomorphism `e : E_s(pq) ≅ E_{r₀}(pq)`, as happens when the object at `pq`
+survives unchanged to the page `s`
+(`CategoryTheory.SpectralSequence.pagePresentation_eq_mapIso_pageXIsoOfLEOfIsZeroOfLT`). Then
+`limitPageToPageX` is the edge map of `E.fromPage s hs`, read through `limitPageIsoFromPage` and
+`e`. -/
+theorem limitPageToPageX_eq_limitPageIsoFromPage_hom_limitPageToPageX
+    (h : ∀ (r : ℤ) (hr : r₀ ≤ r), (E.page r hr).dTo pq = 0) (s : ℤ) (hs : r₀ ≤ s)
+    (e : (E.page s hs).X pq ≅ (E.page r₀).X pq)
+    (he : E.pagePresentation pq s hs = (SubquotientPresentation.refl _).mapIso e.symm)
+    [E.HasInfiniteCyclesAt pq] [E.HasInfiniteBoundariesAt pq]
+    [(E.fromPage s hs).HasInfiniteCyclesAt pq] [(E.fromPage s hs).HasInfiniteBoundariesAt pq] :
+    E.limitPageToPageX pq h =
+      (E.limitPageIsoFromPage pq s hs).hom ≫
+        (E.fromPage s hs).limitPageToPageX pq (fun r hr ↦ h r (hs.trans hr)) ≫ e.hom := by
+  have hπ : (E.pagePresentation pq s hs).π ≫ e.hom = (E.pagePresentation pq s hs).Z.arrow := by
+    rw [he]
+    exact SubquotientPresentation.π_mapIso_refl_comp_inv e.symm
+  rw [← cancel_epi (E.limitPagePresentation pq).π, π_limitPageToPageX, limitPageIsoFromPage,
+    SubquotientPresentation.π_isoOfEq_hom_assoc, SubquotientPresentation.π_trans',
+    Category.assoc, Category.assoc, π_limitPageToPageX_assoc,
+    SubquotientPresentation.preimageπ_arrow_assoc, hπ]
+  simp
+
+/-- **Rebasing the edge map onto the limit page.** Suppose that no differential leaves `pq`, and
+that the presentation of the page `s` at `pq` (`pagePresentation`) is the identity presentation
+transported along an isomorphism `e : E_s(pq) ≅ E_{r₀}(pq)`, as happens when the object at `pq`
+survives unchanged to the page `s`
+(`CategoryTheory.SpectralSequence.pagePresentation_eq_mapIso_pageXIsoOfLEOfIsZeroOfLT`). Then
+`pageXToLimitPage` is the edge map of `E.fromPage s hs`, read through `e` and
+`limitPageIsoFromPage`. -/
+theorem pageXToLimitPage_eq_pageXToLimitPage_limitPageIsoFromPage_inv
+    (h : ∀ (r : ℤ) (hr : r₀ ≤ r), (E.page r hr).dFrom pq = 0) (s : ℤ) (hs : r₀ ≤ s)
+    (e : (E.page s hs).X pq ≅ (E.page r₀).X pq)
+    (he : E.pagePresentation pq s hs = (SubquotientPresentation.refl _).mapIso e.symm)
+    [E.HasInfiniteCyclesAt pq] [E.HasInfiniteBoundariesAt pq]
+    [(E.fromPage s hs).HasInfiniteCyclesAt pq] [(E.fromPage s hs).HasInfiniteBoundariesAt pq] :
+    E.pageXToLimitPage pq h =
+      e.inv ≫ (E.fromPage s hs).pageXToLimitPage pq (fun r hr ↦ h r (hs.trans hr)) ≫
+        (E.limitPageIsoFromPage pq s hs).inv := by
+  have := E.isIso_limitPagePresentation_Z_arrow_of_forall_dFrom_eq_zero pq h
+  have hπ : (E.pagePresentation pq s hs).π = (E.pagePresentation pq s hs).Z.arrow ≫ e.inv := by
+    rw [he, ← SubquotientPresentation.π_mapIso_refl_comp_inv e.symm, Category.assoc,
+      Iso.symm_inv, e.hom_inv_id, Category.comp_id]
+  rw [← Category.assoc, Iso.eq_comp_inv, ← cancel_epi (E.limitPagePresentation pq).Z.arrow,
+    arrow_pageXToLimitPage_assoc, limitPageIsoFromPage,
+    SubquotientPresentation.π_isoOfEq_hom, SubquotientPresentation.π_trans',
+    ← (E.fromPage s hs).arrow_pageXToLimitPage pq (fun r hr ↦ h r (hs.trans hr)),
+    SubquotientPresentation.preimageπ_arrow_assoc, hπ]
+  simp
 
 end
 
