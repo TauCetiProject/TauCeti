@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Lie.UniversalEnveloping.Functoriality
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Extension
 import Mathlib.RingTheory.TensorProduct.Free
 import TauCeti.Algebra.Algebra.Tower
+import TauCeti.Algebra.Lie.UniversalEnveloping.Bialgebra
 import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Decomposition
 import TauCeti.LinearAlgebra.TensorProduct.Balanced.IsTensorProduct
 
@@ -39,6 +40,8 @@ of a character of `H`, with the induced module presented as a quotient of `U(L)`
 
 * `LieSubalgebra.free_balancedExtension_of_isCompl`: if `W` is free over `R`, then
   `U(L) ⊗_{U(H)} W` is free over `U(A)`.
+* `LieSubalgebra.balancedExtension_one_tmul_injective`: `W` embeds in `U(L) ⊗_{U(H)} W` as
+  `w ↦ 1 ⊗ w`.
 
 ## References
 
@@ -178,5 +181,21 @@ include h in
 theorem free_balancedExtension_of_isCompl [Module.Free R W] :
     Module.Free UA (BalancedExtension Φ W) :=
   .of_equiv (tensorEquivBalancedExtension A H W h)
+
+omit [Module R W] [IsScalarTower R (_root_.UniversalEnvelopingAlgebra R H) W] in
+include h in
+/-- **`W` embeds in the induced module**: the map `W → U(L) ⊗_{U(H)} W`, `w ↦ 1 ⊗ w`, is
+injective. -/
+theorem balancedExtension_one_tmul_injective :
+    Function.Injective (BalancedExtension.tmul Φ 1 : W → BalancedExtension Φ W) := by
+  -- `W` is an `R`-module through `R → U(H)`.
+  let : Module R W := Module.compHom W (algebraMap R UH)
+  have : IsScalarTower R UH W := .of_algebraMap_smul fun _ _ ↦ rfl
+  -- A left inverse is `U(L) ⊗_{U(H)} W ≃ U(A) ⊗ W → W`, `a ⊗ w ↦ ε(a) w`, where `ε` is the
+  -- counit of `U(A)`.
+  let ε : UA →ₗ[R] R := (Bialgebra.counitAlgHom R UA).toLinearMap
+  refine Function.LeftInverse.injective (g := fun d ↦ TensorProduct.lid R W
+    (ε.rTensor W ((tensorEquivBalancedExtension A H W h).symm d))) fun w ↦ ?_
+  simp [ε]
 
 end LieSubalgebra
