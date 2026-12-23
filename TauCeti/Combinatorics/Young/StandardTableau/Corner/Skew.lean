@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Data.Fintype.BigOperators
 public import TauCeti.Combinatorics.Young.Corner
-public import TauCeti.Combinatorics.Young.StandardTableau.Skew
+public import TauCeti.Combinatorics.Young.StandardTableau.Skew.Basic
 
 /-!
 # The corner recursion for standard skew tableaux
@@ -72,7 +72,7 @@ theorem maxCell_mem_sdiff (h : inner.card < outer.card) (T : SkewStandardYoungTa
 theorem apply_maxCell (h : inner.card < outer.card) (T : SkewStandardYoungTableau inner outer) :
     (T ⟨maxCell h T, maxCell_mem_sdiff h T⟩).val + 1 = outer.card - inner.card := by
   have hT : T ⟨maxCell h T, maxCell_mem_sdiff h T⟩ = ⟨outer.card - inner.card - 1, by omega⟩ :=
-    T.labeling.apply_symm_apply _
+    T.apply_labeling_symm _
   rw [hT, Fin.val_mk]
   omega
 

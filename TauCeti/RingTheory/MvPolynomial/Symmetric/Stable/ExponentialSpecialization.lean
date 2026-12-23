@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Young.StandardTableau.Reading
-public import TauCeti.Combinatorics.Young.StandardTableau.Skew
+public import TauCeti.Combinatorics.Young.StandardTableau.Skew.Basic
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Monomial
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.PowerSum
 import TauCeti.Combinatorics.Enumerative.Partition.Dominance
