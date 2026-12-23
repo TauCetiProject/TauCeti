@@ -62,6 +62,8 @@ every place outside `A`, to the product `μ^p` of any left invariant measure `μ
 * `TauCeti.ReadsAt.secondCountableTopology`: if `𝔸_f` is second countable, so is `F`.
 * `TauCeti.ReadsAt.sigmaFinite`: if `F` is second countable and translations of `F` are
   measurable, a left invariant measure `μ` on `F` with `μ O < ∞` is σ-finite.
+* `TauCeti.ReadsAt.exists_isAddHaarMeasure_eq_one`: if every local integer ring is compact,
+  `F` carries an additive Haar measure giving `O` mass one.
 * `TauCeti.ReadsAt.map_cutGL`: `π` does not see the components of an invertible matrix outside `A`.
 * `TauCeti.ReadsAt.isSchwartzBruhatAbove_comp`: `x ↦ Φ (π ∘ x)` is Schwartz–Bruhat above `A`.
 * `TauCeti.ReadsAt.measurePreserving_comp`: if the Dedekind domain has countably many maximal
@@ -316,6 +318,18 @@ theorem sigmaFinite [SecondCountableTopology F] [MeasurableSpace F] [MeasurableC
   have : IsLocallyFiniteMeasure μ := isLocallyFiniteMeasure_of_vaddInvariant F h.isOpen
     ⟨0, O.zero_mem⟩ hμ
   infer_instance
+
+open MeasureTheory in
+include h in
+/-- If every local integer ring is compact, the Borel space `F` carries an additive Haar measure
+giving `O` mass one: `O` is a compact open neighbourhood of `0`. -/
+theorem exists_isAddHaarMeasure_eq_one
+    [∀ v : HeightOneSpectrum R, CompactSpace (v.adicCompletionIntegers K)] [MeasurableSpace F]
+    [BorelSpace F] : ∃ μ : Measure F, μ.IsAddHaarMeasure ∧ μ O = 1 := by
+  have := h.isTopologicalAddGroup
+  let O' : TopologicalSpace.PositiveCompacts F :=
+    ⟨⟨O, h.isCompact⟩, by rw [h.isOpen.interior_eq]; exact ⟨0, O.zero_mem⟩⟩
+  exact ⟨Measure.addHaarMeasure O', inferInstance, Measure.addHaarMeasure_self⟩
 
 open MeasureTheory in
 include h in

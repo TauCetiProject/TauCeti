@@ -8,6 +8,7 @@ module
 public import Mathlib.Dynamics.Flow
 public import Mathlib.Topology.Instances.Real.Lemmas
 public import Mathlib.Topology.MetricSpace.Bounded
+public import Mathlib.Topology.MetricSpace.Thickening
 public import Mathlib.Topology.Order.IntermediateValue
 public import TauCeti.Topology.MapClusterPt
 import Mathlib.Dynamics.OmegaLimit
@@ -48,6 +49,8 @@ locus, to be a single point.
 * `ContinuousOn.isBounded_image_Ici_iff_nonempty_isBounded_setOf_mapClusterPt` — in a proper
   pseudometric space a continuous curve on a closed ray has bounded image exactly when its
   ω-limit set is nonempty and bounded.
+* `TauCeti.eventually_mem_thickening_setOf_mapClusterPt_atTop` — in a proper pseudometric space a
+  curve with bounded image of a half-line eventually lies in every thickening of its ω-limit set.
 * `Flow.mapClusterPt_atTop_flow` — the ω-limit set of an orbit of a flow of `ℝ` is invariant
   under the flow.
 
@@ -145,6 +148,17 @@ theorem _root_.ContinuousOn.isBounded_image_Ici_iff_nonempty_isBounded_setOf_map
   rw [hγ.isCompact_closure_image_Ici_iff_nonempty_isCompact_setOf_mapClusterPt]
   exact and_congr_right' ⟨IsCompact.isBounded,
     Metric.isCompact_of_isClosed_isBounded isClosed_setOfPred_clusterPt⟩
+
+open Bornology (IsBounded) in
+/-- **A bounded curve approaches its ω-limit set.** In a proper pseudometric space, a curve whose
+image of a half-line `[a, ∞)` is bounded eventually lies in the `ε`-thickening of its ω-limit set,
+for every `ε > 0`. -/
+theorem eventually_mem_thickening_setOf_mapClusterPt_atTop {X : Type*} [PseudoMetricSpace X]
+    [ProperSpace X] {u : ℝ → X} {a ε : ℝ} (hb : IsBounded (u '' Ici a)) (hε : 0 < ε) :
+    ∀ᶠ t in atTop, u t ∈ Metric.thickening ε {x | MapClusterPt x atTop u} :=
+  hb.isCompact_closure.tendsto_nhdsSet_of_mapClusterPt
+    ((eventually_ge_atTop a).mono fun _ ht ↦ subset_closure (mem_image_of_mem u ht))
+    (fun _ _ hx ↦ hx) (Metric.thickening_mem_nhdsSet _ hε)
 
 /-- **A curve whose ω-limit points lie in a totally disconnected set converges.** If a curve,
 continuous on a half-line `[a, ∞)`, maps it into a compact set and its ω-limit set lies in a totally

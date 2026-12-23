@@ -7,6 +7,9 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Scheme.Classification
 public import TauCeti.AlgebraicGeometry.GroupAction.Stabilizer
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Conjugation
+public import TauCeti.Algebra.AlgebraicGroup.Smooth.CommHopfAlgCat
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.SchemePoints
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 
 /-!
@@ -26,6 +29,13 @@ left coset of the stabilizer
 (`TauCeti.SchemeAction.inv_mul_mem_quotientPointsSubgroup_stabilizerHopfIdeal_iff`). No
 flatness, reducedness or finiteness hypothesis is needed, and the stabilizer may be nonreduced.
 
+Stabilizers along an orbit are conjugate: the stabilizer of `g • x` is `g N g⁻¹`, where `N` is
+the stabilizer of `x` (`TauCeti.SchemeAction.stabilizerHopfIdeal_smul`). Thus closed sections in
+the same `G(R)`-orbit have stabilizers conjugate by a point over the base
+(`TauCeti.SchemeAction.exists_conjugate_stabilizerHopfIdeal_eq`), so the stabilizer is smooth
+at one such section exactly when it is at the other
+(`TauCeti.SchemeAction.smoothCommHopfAlgProperty_quotient_stabilizerHopfIdeal_iff`).
+
 ## Main declarations
 
 * `TauCeti.SchemeAction.stabilizerClosedSubgroup`: the stabilizer as a closed subgroup scheme.
@@ -38,6 +48,12 @@ flatness, reducedness or finiteness hypothesis is needed, and the stabilizer may
   of the orbit map on points are the left cosets of the stabilizer.
 * `CommHopfAlgCat.stabilizerHopfIdeal_eq_bot_of_isIso_hom`: the stabilizer of a point of the
   base scheme is the whole group.
+* `TauCeti.SchemeAction.stabilizerHopfIdeal_smul`: the stabilizer of `g • x` is the conjugate of
+  the stabilizer of `x` by `g`.
+* `TauCeti.SchemeAction.exists_conjugate_stabilizerHopfIdeal_eq`: the stabilizers of
+  two closed sections in the same orbit are conjugate.
+* `TauCeti.SchemeAction.smoothCommHopfAlgProperty_quotient_stabilizerHopfIdeal_iff`: smoothness
+  of the stabilizer is the same at two closed sections in the same orbit.
 
 ## References
 
@@ -47,7 +63,7 @@ flatness, reducedness or finiteness hypothesis is needed, and the stabilizer may
 
 public section
 
-open CategoryTheory Limits MonoidalCategory AlgebraicGeometry Opposite
+open CategoryTheory Limits MonoidalCategory CartesianMonoidalCategory AlgebraicGeometry Opposite
 open scoped CategoryTheory.MonObj
 
 universe u
@@ -176,6 +192,67 @@ theorem _root_.CommHopfAlgCat.stabilizerHopfIdeal_eq_bot_of_isIso_hom [IsIso X.h
         rw [← cancel_mono X.hom]
         simp only [Over.comp_left, Category.assoc, Over.w]
 
+/-- **Stabilizers along an orbit are conjugate.** The scheme-theoretic stabilizer of `g • x` is
+the conjugate `g N g⁻¹` of the stabilizer `N` of `x`. Here `g` is a section of `Spec H`, read as
+an `R`-point of `H` through `Spec.mapMulEquiv`. -/
+theorem stabilizerHopfIdeal_smul
+    (g : 𝟙_ (Over (Spec (CommRingCat.of R))) ⟶
+      (Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R))) :
+    stabilizerHopfIdeal H (g • x) =
+      (stabilizerHopfIdeal H x).conjugate (Spec.mapMulEquiv.symm (toUnit _ ≫ g)) := by
+  refine HopfIdeal.eq_of_forall_quotientPointsSubgroup_eq fun A ↦ ?_
+  ext h
+  rw [← extendPoint_inv_mul_mul_mem_quotientPointsSubgroup_iff_mem_conjugate,
+    mem_quotientPointsSubgroup_stabilizerHopfIdeal_iff,
+    mem_quotientPointsSubgroup_stabilizerHopfIdeal_iff, map_mul, map_mul, map_inv,
+    mapMulEquiv_extendPoint, MulEquiv.apply_symm_apply, ← Category.assoc,
+    toUnit_unique (_ ≫ toUnit _) (toUnit _)]
+  exact ⟨inv_conj_mem_stabilizerPoints_of_mem_smul _ x g, fun hh ↦ by
+    simpa [mul_assoc] using conj_mem_stabilizerPoints_smul _ x g hh⟩
+
 end SchemeAction
+
+section CommRing
+
+namespace SchemeAction
+
+variable {R : Type u} [CommRing R] (H : _root_.CommHopfAlgCat.{u} R)
+  {X : Over (Spec (CommRingCat.of R))}
+  [ModObj ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R))) X]
+
+/-- **Stabilizers along an orbit are conjugate.** If closed sections `x` and `y` of `X` lie in
+the same `G(R)`-orbit, their scheme-theoretic stabilizers are conjugate by a point over the base
+of `G`. -/
+theorem exists_conjugate_stabilizerHopfIdeal_eq
+    {x : 𝟙_ (Over (Spec (CommRingCat.of R))) ⟶ X}
+    (y : 𝟙_ (Over (Spec (CommRingCat.of R))) ⟶ X)
+    [IsClosedImmersion x.left] [IsClosedImmersion y.left]
+    (hy : ∃ g : 𝟙_ (Over (Spec (CommRingCat.of R))) ⟶
+      (Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R)), g • x = y) :
+    ∃ g : WithConv (H →ₐ[R] R),
+      (stabilizerHopfIdeal H x).conjugate g = stabilizerHopfIdeal H y := by
+  obtain ⟨g, rfl⟩ := hy
+  exact ⟨_, (stabilizerHopfIdeal_smul H x g).symm⟩
+
+/-- **Smoothness of the stabilizer does not depend on the point.** If closed sections `x` and `y`
+lie in the same `G(R)`-orbit, the scheme-theoretic stabilizer of `y` is smooth
+exactly when that of `x` is, since the two stabilizers are conjugate. -/
+theorem smoothCommHopfAlgProperty_quotient_stabilizerHopfIdeal_iff
+    {x : 𝟙_ (Over (Spec (CommRingCat.of R))) ⟶ X}
+    (y : 𝟙_ (Over (Spec (CommRingCat.of R))) ⟶ X)
+    [IsClosedImmersion x.left] [IsClosedImmersion y.left]
+    (hy : ∃ g : 𝟙_ (Over (Spec (CommRingCat.of R))) ⟶
+      (Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R)), g • x = y) :
+    smoothCommHopfAlgProperty R
+        (_root_.CommHopfAlgCat.quotient H (stabilizerHopfIdeal H y)) ↔
+      smoothCommHopfAlgProperty R
+        (_root_.CommHopfAlgCat.quotient H (stabilizerHopfIdeal H x)) := by
+  obtain ⟨g, hg⟩ := exists_conjugate_stabilizerHopfIdeal_eq H y hy
+  exact (smoothCommHopfAlgProperty R).prop_iff_of_iso
+    (_root_.CommHopfAlgCat.isoMk (HopfIdeal.quotientConjugationEquiv _ _ g hg.symm))
+
+end SchemeAction
+
+end CommRing
 
 end TauCeti
