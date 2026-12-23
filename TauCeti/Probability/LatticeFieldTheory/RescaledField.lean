@@ -30,13 +30,14 @@ scaling limits of φ⁴ and Ising systems are the limits of the joint laws of th
   `rescaledField_comp_signedPerm`.
 * `TauCeti.LatticeFieldTheory.blockSecondMoment d J ρ L R`: the second moment of the sum of the
   spins over the block of scale `L` under the free-boundary Gibbs measure on `V_R`.
-* `TauCeti.LatticeFieldTheory.integral_rescaledField_mul`: for square integrable spins and `0 ≤ s`,
-  the second-moment identity `⟨T_f T_g⟩ = s⁻¹ ∑_{x, y} f (x / L) g (y / L) ⟨φ_x φ_y⟩`.
+* `TauCeti.LatticeFieldTheory.integral_rescaledField_mul`: the second-moment identity
+  `⟨T_f T_g⟩ = s⁻¹ ∑_{x, y} f (x / L) g (y / L) ⟨φ_x φ_y⟩`, for `0 ≤ s` and any measure on the
+  configurations of `ℤ^d` under which the spins in `V_R` are square integrable.
 * `TauCeti.LatticeFieldTheory.integral_rescaledField_indicator_sq`: normalised by a nonzero block
   second moment, the field of the indicator function of `[-1, 1]^d` has second moment `1`.
 * `TauCeti.LatticeFieldTheory.blockSecondMoment_eq_zero_iff`: for a stable triple with a
-  probability single-site measure `ρ` and square integrable spins, the block second moment vanishes
-  only for `ρ = δ₀`.
+  probability single-site measure `ρ` and square integrable spins in the block, the block second
+  moment vanishes only for `ρ = δ₀`.
 
 ## Implementation notes
 
@@ -213,30 +214,35 @@ theorem blockSecondMoment_nonneg : 0 ≤ blockSecondMoment d J ρ L R :=
 
 variable {J ρ R}
 
-/-- The block second moment is the sum of the two-point functions over the block. -/
-theorem blockSecondMoment_eq_sum (h2 : ∀ x, MemLp (fun ω ↦ ω x) 2 (boxGibbs d J ρ R)) :
+/-- If the spins in the block are square integrable, the block second moment is the sum of the
+two-point functions over the block. -/
+theorem blockSecondMoment_eq_sum
+    (h2 : ∀ x ∈ Icc (-(⌊L⌋₊ : Fin d → ℤ)) ⌊L⌋₊, MemLp (fun ω ↦ ω x) 2 (boxGibbs d J ρ R)) :
     blockSecondMoment d J ρ L R =
       ∑ x ∈ Icc (-(⌊L⌋₊ : Fin d → ℤ)) ⌊L⌋₊, ∑ y ∈ Icc (-(⌊L⌋₊ : Fin d → ℤ)) ⌊L⌋₊,
         ∫ ω, ω x * ω y ∂boxGibbs d J ρ R := by
-  have hint (x y : Fin d → ℤ) : Integrable (fun ω ↦ ω x * ω y) (boxGibbs d J ρ R) :=
-    (h2 x).integrable_mul (h2 y)
+  have hint {x y : Fin d → ℤ} (hx : x ∈ Icc (-(⌊L⌋₊ : Fin d → ℤ)) ⌊L⌋₊)
+      (hy : y ∈ Icc (-(⌊L⌋₊ : Fin d → ℤ)) ⌊L⌋₊) :
+      Integrable (fun ω ↦ ω x * ω y) (boxGibbs d J ρ R) :=
+    (h2 x hx).integrable_mul (h2 y hy)
   simp_rw [blockSecondMoment, sq, sum_mul_sum]
-  rw [integral_finsetSum _ fun x _ ↦ integrable_finsetSum _ fun y _ ↦ hint x y]
-  exact sum_congr rfl fun x _ ↦ integral_finsetSum _ fun y _ ↦ hint x y
+  rw [integral_finsetSum _ fun x hx ↦ integrable_finsetSum _ fun _ hy ↦ hint hx hy]
+  exact sum_congr rfl fun x hx ↦ integral_finsetSum _ fun _ hy ↦ hint hx hy
 
 variable {s} in
-/-- **The second-moment identity.** If the spins are square integrable and `0 ≤ s`, then
-`⟨T_f T_g⟩ = s⁻¹ ∑_{x, y ∈ V_R} f (x / L) g (y / L) ⟨φ_x φ_y⟩`. For even `ρ` this is the covariance
-of the rescaled field. -/
-theorem integral_rescaledField_mul (h2 : ∀ x, MemLp (fun ω ↦ ω x) 2 (boxGibbs d J ρ R))
-    (hs : 0 ≤ s) :
-    ∫ ω, rescaledField L R s f ω * rescaledField L R s g ω ∂boxGibbs d J ρ R =
+/-- **The second-moment identity.** Let `⟨·⟩` be the integral with respect to a measure `μ` on the
+configurations of `ℤ^d` under which the spins in `V_R` are square integrable. If `0 ≤ s`, then
+`⟨T_f T_g⟩ = s⁻¹ ∑_{x, y ∈ V_R} f (x / L) g (y / L) ⟨φ_x φ_y⟩`. When `μ` is a probability measure
+and the spins have mean zero, this is the covariance of the rescaled field. -/
+theorem integral_rescaledField_mul {μ : Measure ((Fin d → ℤ) → ℝ)}
+    (h2 : ∀ x ∈ Icc (-(R : Fin d → ℤ)) R, MemLp (fun ω ↦ ω x) 2 μ) (hs : 0 ≤ s) :
+    ∫ ω, rescaledField L R s f ω * rescaledField L R s g ω ∂μ =
       s⁻¹ * ∑ x ∈ Icc (-(R : Fin d → ℤ)) R, ∑ y ∈ Icc (-(R : Fin d → ℤ)) R,
-        f (L⁻¹ • latticePoint x) * g (L⁻¹ • latticePoint y) * ∫ ω, ω x * ω y ∂boxGibbs d J ρ R := by
-  have hint (x y : Fin d → ℤ) : Integrable
-      (fun ω ↦ f (L⁻¹ • latticePoint x) * g (L⁻¹ • latticePoint y) * (ω x * ω y))
-      (boxGibbs d J ρ R) :=
-    ((h2 x).integrable_mul (h2 y)).const_mul _
+        f (L⁻¹ • latticePoint x) * g (L⁻¹ • latticePoint y) * ∫ ω, ω x * ω y ∂μ := by
+  have hint {x y : Fin d → ℤ} (hx : x ∈ Icc (-(R : Fin d → ℤ)) R)
+      (hy : y ∈ Icc (-(R : Fin d → ℤ)) R) : Integrable
+        (fun ω ↦ f (L⁻¹ • latticePoint x) * g (L⁻¹ • latticePoint y) * (ω x * ω y)) μ :=
+    ((h2 x hx).integrable_mul (h2 y hy)).const_mul _
   have h (ω : (Fin d → ℤ) → ℝ) : rescaledField L R s f ω * rescaledField L R s g ω =
       s⁻¹ * ∑ x ∈ Icc (-(R : Fin d → ℤ)) R, ∑ y ∈ Icc (-(R : Fin d → ℤ)) R,
         f (L⁻¹ • latticePoint x) * g (L⁻¹ • latticePoint y) * (ω x * ω y) := by
@@ -244,8 +250,10 @@ theorem integral_rescaledField_mul (h2 : ∀ x, MemLp (fun ω ↦ ω x) 2 (boxGi
       sum_mul_sum]
     simp only [mul_mul_mul_comm]
   simp_rw [h, integral_const_mul]
-  rw [integral_finsetSum _ fun x _ ↦ integrable_finsetSum _ fun y _ ↦ hint x y]
-  simp_rw [integral_finsetSum _ fun y _ ↦ hint _ y, integral_const_mul]
+  rw [integral_finsetSum _ fun x hx ↦ integrable_finsetSum _ fun _ hy ↦ hint hx hy]
+  congr 1
+  refine sum_congr rfl fun x hx ↦ ?_
+  simp_rw [integral_finsetSum _ fun _ hy ↦ hint hx hy, integral_const_mul]
 
 /-- For `0 < L`, the rescaled field of the indicator function of the cube `[-1, 1]^d` in the box
 `V_R` is the normalised sum of the spins over the part of the block of scale `L` in `V_R`, which is
@@ -276,16 +284,16 @@ theorem integral_rescaledField_indicator_sq (hL : 0 < L)
     Real.sq_sqrt (blockSecondMoment_nonneg L R J ρ), hblock]
   exact inv_mul_cancel₀ h
 
-/-- For a stable triple with a probability single-site measure `ρ` and square integrable spins,
-the block second moment vanishes exactly for `ρ = δ₀`. -/
+/-- For a stable triple with a probability single-site measure `ρ` and square integrable spins in
+the block, the block second moment vanishes exactly for `ρ = δ₀`. -/
 theorem blockSecondMoment_eq_zero_iff [IsProbabilityMeasure ρ]
     (hZ : partitionFunction (J ∘ Sym2.map ((↑) : Icc (-(R : Fin d → ℤ)) R → Fin d → ℤ)) ρ ≠ ∞)
-    (h2 : ∀ x, MemLp (fun ω ↦ ω x) 2 (boxGibbs d J ρ R)) :
+    (h2 : ∀ x ∈ Icc (-(⌊L⌋₊ : Fin d → ℤ)) ⌊L⌋₊, MemLp (fun ω ↦ ω x) 2 (boxGibbs d J ρ R)) :
     blockSecondMoment d J ρ L R = 0 ↔ ρ = Measure.dirac 0 := by
   -- The Gibbs measure and the product measure have the same null sets, so the block second moment
   -- vanishes exactly when the block spin vanishes almost surely for the product measure.
   rw [blockSecondMoment, integral_eq_zero_iff_of_nonneg (fun _ ↦ sq_nonneg _)
-    (memLp_finsetSum _ fun x _ ↦ h2 x).integrable_sq]
+    (memLp_finsetSum _ h2).integrable_sq]
   simp only [Filter.EventuallyEq, Pi.zero_apply, sq_eq_zero_iff]
   rw [ae_finiteVolumeGibbs_iff hZ (measurableSet_eq_fun (by fun_prop) (by fun_prop))]
   constructor

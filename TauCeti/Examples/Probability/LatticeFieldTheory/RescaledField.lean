@@ -55,7 +55,7 @@ theorem integral_mul_boxGibbs_zero_rademacherMeasure {R : ℕ} {x y : Fin d → 
 number of sites in the block. -/
 theorem blockSecondMoment_zero_rademacherMeasure {L : ℝ} {R : ℕ} (hR : ⌊L⌋₊ ≤ R) :
     blockSecondMoment d 0 rademacherMeasure L R = (2 * ⌊L⌋₊ + 1) ^ d := by
-  rw [blockSecondMoment_eq_sum L (memLp_apply_boxGibbs_zero_rademacherMeasure R)]
+  rw [blockSecondMoment_eq_sum L fun x _ ↦ memLp_apply_boxGibbs_zero_rademacherMeasure R x]
   have hc : (⌊L⌋₊ : Fin d → ℤ) ≤ R := fun _ ↦ by simpa using hR
   have hsub := Finset.Icc_subset_Icc (neg_le_neg hc) hc
   have h : ∀ x ∈ Finset.Icc (-(⌊L⌋₊ : Fin d → ℤ)) ⌊L⌋₊,
@@ -85,9 +85,9 @@ theorem integral_rescaledField_sq_zero_rademacherMeasure {L : ℝ} {R : ℕ} (hR
       (∑ x ∈ Finset.Icc (-(R : Fin d → ℤ)) R, f (L⁻¹ • latticePoint x) ^ 2) /
         (2 * ⌊L⌋₊ + 1) ^ d := by
   simp_rw [sq (rescaledField _ _ _ _ _)]
-  rw [integral_rescaledField_mul L f f (memLp_apply_boxGibbs_zero_rademacherMeasure R)
-    (blockSecondMoment_nonneg _ _ _ _), blockSecondMoment_zero_rademacherMeasure hR,
-    div_eq_inv_mul]
+  rw [integral_rescaledField_mul L f f
+    (fun x _ ↦ memLp_apply_boxGibbs_zero_rademacherMeasure R x) (blockSecondMoment_nonneg _ _ _ _),
+    blockSecondMoment_zero_rademacherMeasure hR, div_eq_inv_mul]
   congr 1
   refine Finset.sum_congr rfl fun x hx ↦ ?_
   rw [Finset.sum_congr rfl fun y hy ↦ by
