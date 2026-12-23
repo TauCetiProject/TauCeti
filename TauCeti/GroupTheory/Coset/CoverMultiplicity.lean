@@ -50,6 +50,9 @@ properties are constructed in `TauCeti.Topology.Algebra.Group.CoverMultiplicity`
   the `r ∈ S` with `r⁻¹ • t ∈ T`; `Subgroup.finite_orbitWeightCosets_subgroupOf_iff` is the same
   comparison for finiteness.
 * `Subgroup.coverMultiplicity_smul`: the cover multiplicity is constant on `S`-orbits.
+* `Subgroup.setOf_inv_smul_mem_eq_biUnion`: if `T` is stable under `S ∩ A`, the `u ∈ S` with
+  `u⁻¹ • t ∈ T` form the union of the classes `r (S ∩ A)` counted by the cover multiplicity, each
+  a left translate of `S ∩ A` (`Subgroup.setOf_mk_eq_preimage_subgroupOf`).
 * `Subgroup.coverMultiplicity_eq_relIndex`: if the points of `T` in the `S`-orbit of `t` lie in
   the `(S ∩ A)`-orbit of `t`, and there is at least one, the cover multiplicity of `t` is the
   relative index `A.relIndex H`, the index of `A ∩ H` in the stabiliser `H` of `t` in `S`.
@@ -65,7 +68,9 @@ properties are constructed in `TauCeti.Topology.Algebra.Group.CoverMultiplicity`
   `src/New/UpperBound/Seesaw/IntegralAsCosetSum.lean` (declarations
   `New.Seesaw.coverMultiplicity` and `New.Seesaw.coverMultiplicity_smul`); Apache 2.0, Copyright
   2026 Anthropic, PBC. The definition and the description of the multiplicity as the index of a
-  stabiliser follow the method of this proof.
+  stabiliser follow the method of this proof. The decomposition
+  `Subgroup.setOf_inv_smul_mem_eq_biUnion` is adapted from the proof of
+  `New.Seesaw.measure_union_cosets` in the same file.
 -/
 
 public section
@@ -170,5 +175,32 @@ theorem exists_coverMultiplicity_dvd_pow {t : X}
   have : (A.subgroupOf (S ⊓ stabilizer G t)).FiniteIndex := ⟨hne⟩
   exact (A.subgroupOf _).exists_index_dvd_pow_of_forall_exists_pow_pow_mem fun g ↦ by
     simpa [mem_subgroupOf] using hq g g.property
+
+open Set in
+/-- The set of `u ∈ S` with `u⁻¹ • t ∈ T` is the union of the classes `r (S ∩ A)` of the `r ∈ S`
+with `r⁻¹ • t ∈ T`, when `T` is stable under `S ∩ A`. -/
+theorem setOf_inv_smul_mem_eq_biUnion (hT : ∀ g ∈ S ⊓ A, ∀ y ∈ T, g • y ∈ T) (t : X) :
+    {u : S | u⁻¹ • t ∈ T} =
+      ⋃ c ∈ ((↑) : G → G ⧸ A) '' {r | r ∈ S ∧ r⁻¹ • t ∈ T}, {s : S | ((s : G) : G ⧸ A) = c} := by
+  ext u
+  simp only [mem_ofPred_eq, mem_iUnion, exists_prop]
+  constructor
+  · intro hu
+    exact ⟨_, ⟨u, ⟨u.property, by rwa [Subgroup.smul_def, coe_inv] at hu⟩, rfl⟩, rfl⟩
+  · rintro ⟨_, ⟨r, ⟨hr, hrt⟩, rfl⟩, hu⟩
+    -- `u` and `r` lie in the same class of `S ∩ A`, which preserves `T`.
+    have hmem : (u : G)⁻¹ * r ∈ S ⊓ A :=
+      Subgroup.mem_inf.2 ⟨mul_mem (inv_mem u.property) hr, QuotientGroup.eq.1 hu⟩
+    have h := hT _ hmem _ hrt
+    rwa [smul_smul, mul_assoc, mul_inv_cancel, mul_one, ← coe_inv, ← Subgroup.smul_def] at h
+
+open Set in
+/-- The class `r (S ∩ A)` of `r ∈ S` is a left translate of `S ∩ A` in `S`. -/
+theorem setOf_mk_eq_preimage_subgroupOf {r : G} (hr : r ∈ S) :
+    {s : S | ((s : G) : G ⧸ A) = r} =
+      (fun s ↦ (⟨r, hr⟩ : S)⁻¹ * s) ⁻¹' (A.subgroupOf S : Set S) := by
+  ext s
+  simp only [mem_ofPred_eq, mem_preimage, SetLike.mem_coe, mem_subgroupOf, coe_mul, coe_inv]
+  rw [eq_comm, QuotientGroup.eq]
 
 end Subgroup
