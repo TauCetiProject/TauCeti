@@ -35,7 +35,8 @@ submersion. No separation or countability
 hypothesis on either manifold is needed. These comparisons allow constructions using submersion
 charts to be applied to maps specified by their differentials. In particular, a map between
 finite-dimensional normed spaces that is `C¹` with surjective Fréchet derivative at a point has the
-normal form there.
+normal form there. For sources modelled on a Banach space, the pointwise criterion is
+`ContMDiffOn.isSubmersionAt_iff_hasRightInverse_mfderiv`.
 
 The normal-form construction uses `ContinuousLinearMap.implicitCoordEquiv` to identify the source
 model with the target model times the derivative kernel, then applies the manifold inverse function
@@ -287,15 +288,6 @@ theorem _root_.ContMDiffOn.isSubmersionAtOfComplement_of_surjective_mfderiv {U :
     hfU.exists_domChart_mem_maximalAtlas_of_surjective_mfderiv hU hxU hn hs
   exact IsSubmersionAtOfComplement.mk_of_charts L φ (chartAt G (f x))
     hxφ (mem_chart_source _ _) hφ (IsManifold.chart_mem_maximalAtlas _) hsub hEq
-
-/-- The submersion normal form is equivalent to a split differential for a map smooth on a
-neighbourhood of the point. Smoothness is only needed to construct the normal form. -/
-theorem isSubmersionAt_iff_split_mfderiv {U : Set M} (hf : ContMDiffOn I J n f U)
-    (hU : IsOpen U) (hxU : x ∈ U) (hn : 1 ≤ n) :
-    IsSubmersionAt I J n f x ↔ IsDiffSubmersionAt I J f x := by
-  refine ⟨fun h ↦ h.hasRightInverse_mfderiv (ne_of_gt (zero_lt_one.trans_le hn)), fun h ↦ ?_⟩
-  exact (hf.isSubmersionAtOfComplement_of_surjective_mfderiv hU hxU hn
-    (isRegularPoint_iff.mp (isDiffSubmersionAt_iff_isRegularPoint.mp h))).isSubmersionAt
 
 /-- A smooth map with surjective differentials is a submersion with one fixed standard
 complement. This also holds for an empty source. -/

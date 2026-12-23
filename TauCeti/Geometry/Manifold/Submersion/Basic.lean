@@ -56,6 +56,8 @@ constant on the fibres factors through a unique `C^m` map
   regularity order preserves submersions.
 * `Manifold.IsSubmersionAtOfComplement.mfderiv_extend_comp_mfderiv`: the derivative of a
   submersion in its normal-form charts.
+* `Manifold.IsSubmersionAtOfComplement.of_extChartAt_comp`: a map is a submersion at a point when
+  it is one after reading it in the preferred extended chart of the target.
 * `Manifold.IsSubmersionAtOfComplement.surjective_mfderiv`,
   `Manifold.IsSubmersionAt.surjective_mfderiv` and `Manifold.IsSubmersion.surjective_mfderiv`: the
   derivative of a submersion is surjective. Mathlib lists this as a TODO.
@@ -429,6 +431,24 @@ theorem exists_domChart_of_codChart [I.Boundaryless] [J.Boundaryless] [IsManifol
       Homeomorph.liftCodTransition_apply_fst, ContinuousLinearEquiv.coe_toHomeomorph,
       OpenPartialHomeomorph.trans_apply, codChart_extendTrans_symm_equiv_fst h hzd]
     simp
+
+/-- A continuous map which is a submersion at `x` when read in the preferred extended chart of the
+target at `f x` is a submersion at `x`, with the same complement. The target model may have
+boundary. -/
+theorem of_extChartAt_comp [I.Boundaryless] [IsManifold I n M] [IsManifold J n N]
+    (hf : ContinuousAt f x)
+    (h : IsSubmersionAtOfComplement F I 𝓘(𝕜, E'') n (extChartAt J (f x) ∘ f) x) :
+    IsSubmersionAtOfComplement F I J n f x := by
+  -- Retarget the normal form onto the identity chart of the model space `E''`.
+  obtain ⟨φ, hφ, hxφ, -, heq⟩ := h.exists_domChart_of_codChart
+    (ψ := OpenPartialHomeomorph.refl E'') (StructureGroupoid.id_mem_maximalAtlas _) (Set.mem_univ _)
+  refine mk_of_continuousAt hf h.equiv φ (chartAt G (f x)) hxφ (mem_chart_source G (f x)) hφ
+    (IsManifold.chart_mem_maximalAtlas (f x)) fun u hu ↦ ?_
+  have hu' : (φ.extend I).symm u ∈ φ.source := by
+    simpa only [φ.extend_source] using (φ.extend I).map_target hu
+  have := heq _ hu'
+  rw [(φ.extend I).right_inv hu] at this
+  simpa [extChartAt] using this
 
 end IsSubmersionAtOfComplement
 
