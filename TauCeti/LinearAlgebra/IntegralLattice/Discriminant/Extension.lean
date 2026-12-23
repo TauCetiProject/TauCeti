@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.IntegralLattice.Discriminant.OrthogonalGroup
 public import TauCeti.LinearAlgebra.IntegralLattice.PrimitiveEmbedding
+public import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.Saturation
 public import TauCeti.LinearAlgebra.BilinearForm.Isometry.OrthogonalExtension
 
 /-!
@@ -44,14 +45,34 @@ def adjointMap : W →ₗ[ℚ] V :=
   M.form.leftAdjoint f L.form_nondegenerate
 
 variable (L M f) in
+/-- The lattice supplies the finite dimension needed for the bilinear-form adjoint. -/
+theorem adjointMap_eq_leftAdjoint :
+    letI := L.finiteDimensional
+    L.adjointMap M f = M.form.leftAdjoint f L.form_nondegenerate := by
+  -- Both sides use the same finite-dimensional instance supplied by the lattice.
+  rfl
+
+variable (L M f) in
+/-- Characterize a candidate for the adjoint by its pairings with all vectors. -/
+theorem eq_adjointMap_iff (y : W) (x : V) :
+    x = L.adjointMap M f y ↔ ∀ z, L.form x z = M.form y (f z) := by
+  have := L.finiteDimensional
+  rw [adjointMap_eq_leftAdjoint, LinearMap.BilinForm.eq_leftAdjoint_iff]
+
+variable (L M f) in
 /-- The adjoint is characterized by the two ambient forms. -/
 theorem form_adjointMap (y : W) (x : V) :
     L.form (L.adjointMap M f y) x = M.form y (f x) := by
   have := L.finiteDimensional
-  exact LinearMap.BilinForm.apply_leftAdjoint L.form_nondegenerate y x
+  rw [adjointMap_eq_leftAdjoint, LinearMap.BilinForm.apply_leftAdjoint]
 
 variable (hf : ∀ x y, M.form (f x) (f y) = L.form x y)
   (hi : L.carrier.map (f.restrictScalars ℤ) ≤ M.carrier)
+
+include hf in
+/-- The adjoint of an isometric embedding is a left inverse. -/
+@[simp] theorem adjointMap_apply_self (x : V) : L.adjointMap M f (f x) = x := by
+  exact ((L.eq_adjointMap_iff M f (f x) x).mpr fun z => (hf x z).symm).symm
 
 include hi in
 /-- The adjoint of an integral linear map takes dual vectors to dual vectors. -/
@@ -78,7 +99,9 @@ theorem rationalExtension_apply (g : Isometry L L) (y : W) :
   have := L.finiteDimensional
   let e : L.form.Isometry M.form := ⟨f, hf⟩
   exact (e.isometryGroupExtend_apply M.isSymm L.form_nondegenerate (toIsometryGroup L g) y).trans
-    (by rw [toIsometryGroup_apply]; rfl)
+    (by
+      rw [toIsometryGroup_apply, adjointMap_eq_leftAdjoint]
+      rw [← e.coe_toLinearMap])
 
 include hf hi in
 /-- An integral embedding makes the rational action of the discriminant kernel integral. -/
@@ -118,7 +141,7 @@ include hf in
 
 include hf in
 /-- The rational extension fixes the orthogonal complement pointwise. -/
-theorem rationalExtension_apply_orthogonal (g : Isometry L L) {y : W}
+theorem rationalExtension_apply_of_mem_orthogonal (g : Isometry L L) {y : W}
     (hy : y ∈ M.form.orthogonal (LinearMap.range f)) :
     (rationalExtension hf g : W ≃ₗ[ℚ] W) y = y := by
   have := L.finiteDimensional
@@ -126,6 +149,19 @@ theorem rationalExtension_apply_orthogonal (g : Isometry L L) {y : W}
   exact e.isometryGroupExtend_apply_of_forall_eq_zero M.isSymm L.form_nondegenerate
     (toIsometryGroup L g) fun x ↦ (M.isSymm.eq _ _).trans
       (LinearMap.BilinForm.mem_orthogonal_iff.mp hy _ ⟨x, rfl⟩)
+
+include hf hi in
+/-- The integral extension agrees with the given action on the embedded space. -/
+@[simp] theorem extendDiscriminantKernel_apply_image (g : discriminantKernel L) (x : V) :
+    extendDiscriminantKernel hf hi g (f x) = f (g.val x) := by
+  rw [extendDiscriminantKernel_apply, rationalExtension_apply_image hf]
+
+include hf hi in
+/-- The integral extension fixes the orthogonal complement pointwise. -/
+theorem extendDiscriminantKernel_apply_of_mem_orthogonal (g : discriminantKernel L) {y : W}
+    (hy : y ∈ M.form.orthogonal (LinearMap.range f)) :
+    extendDiscriminantKernel hf hi g y = y := by
+  rw [extendDiscriminantKernel_apply, rationalExtension_apply_of_mem_orthogonal _ _ hy]
 
 include hf in
 /-- An extension fixing the orthogonal complement agrees with the rational extension
@@ -195,9 +231,9 @@ theorem IsPrimitiveEmbedding.existsUnique_extension_iff (hf : IsPrimitiveEmbeddi
   intro hg
   refine ⟨extendDiscriminantKernel hf.map_form hf.map_carrier ⟨g, hg⟩, ⟨?_, ?_⟩, ?_⟩
   · intro x
-    rw [extendDiscriminantKernel_apply, rationalExtension_apply_image hf.map_form]
+    exact extendDiscriminantKernel_apply_image hf.map_form hf.map_carrier ⟨g, hg⟩ x
   · intro y hy
-    rw [extendDiscriminantKernel_apply, rationalExtension_apply_orthogonal _ _ hy]
+    exact extendDiscriminantKernel_apply_of_mem_orthogonal hf.map_form hf.map_carrier ⟨g, hg⟩ hy
   · rintro u ⟨hu, ho⟩
     apply Isometry.ext
     intro y
@@ -221,11 +257,40 @@ theorem extendDiscriminantKernel_injective :
 
 include hf hi in
 /-- The extended isometry also acts trivially on the target discriminant group. -/
-theorem extendDiscriminantKernel_mem (g : discriminantKernel L) :
+theorem extendDiscriminantKernel_mem_discriminantKernel (g : discriminantKernel L) :
     extendDiscriminantKernel hf hi g ∈ discriminantKernel M := by
   apply mem_discriminantKernel_iff.mpr
   intro y hy
   rw [extendDiscriminantKernel_apply, rationalExtension_apply, add_sub_cancel_left]
   exact hi ⟨_, mem_discriminantKernel_iff.mp g.property _ (adjointMap_mem_dualCarrier hi hy), rfl⟩
+
+omit [L.IsNondegenerate] in
+/-- For a primitive sublattice of a unimodular lattice it suffices to fix the integral
+orthogonal complement pointwise. -/
+theorem IsPrimitiveEmbedding.existsUnique_extension_restrictMap_iff {S : Submodule ℤ L}
+    [(L.restrict S).IsNondegenerate]
+    (hs : IsPrimitiveEmbedding (L.restrict S) L (L.restrictMap S)) (hL : L.IsUnimodular)
+    (g : Isometry (L.restrict S) (L.restrict S)) :
+    (∃! u : Isometry L L, (∀ x, u (L.restrictMap S x) = L.restrictMap S (g x)) ∧
+        ∀ y ∈ L.integralForm.orthogonal S, u.carrierEquiv y = y) ↔
+      g ∈ discriminantKernel (L.restrict S) := by
+  rw [← hs.existsUnique_extension_iff hL]
+  apply existsUnique_congr
+  intro u
+  rw [← L.range_restrictMap_orthogonal, L.range_restrictMap]
+  apply and_congr_right
+  intro _
+  constructor
+  · intro h y hy
+    refine LinearMap.eqOn_span' (f := (u : V ≃ₗ[ℚ] V).toLinearMap)
+      (g := LinearMap.id) ?_ hy
+    rintro _ ⟨x, hx, rfl⟩
+    simpa only [Isometry.coe_carrierEquiv_apply, Submodule.coe_subtype,
+      LinearEquiv.coe_toLinearMap, Isometry.coe_toLinearEquiv, LinearMap.id_apply] using
+      congrArg Subtype.val (h x hx)
+  · intro h y hy
+    apply Subtype.ext
+    rw [Isometry.coe_carrierEquiv_apply]
+    exact h _ (Submodule.subset_span ⟨y, hy, rfl⟩)
 
 end TauCeti.IntegralLattice
