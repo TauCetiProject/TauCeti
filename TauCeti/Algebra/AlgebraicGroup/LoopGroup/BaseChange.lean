@@ -50,41 +50,6 @@ attribute [local instance 1100] HahnSeries.instAlgebra
 
 namespace TauCeti.HopfAlgebra
 
-section Unbundled
-
-variable {k K H R S : Type*} [CommRing k] [CommRing K] [Algebra k K] [Semiring H]
-  [_root_.HopfAlgebra k H] [CommRing R] [Algebra K R] [Algebra k R] [IsScalarTower k K R]
-  [CommRing S] [Algebra K S] [Algebra k S] [IsScalarTower k K S]
-
-/-- Base change of loops commutes with a change of coefficients. -/
-private theorem baseChangePointsMulEquiv_mapValue_laurentSeries (f : R →ₐ[K] S)
-    (g : WithConv (H →ₐ[k] R⸨X⸩)) :
-    AlgHom.baseChangePointsMulEquiv (K := K)
-        (AlgHom.mapValue (HahnSeries.mapAlgHom (f.restrictScalars k)) g) =
-      AlgHom.mapValue (HahnSeries.mapAlgHom f) (AlgHom.baseChangePointsMulEquiv g) := by
-  ext h
-  simp [AlgHom.mapValue_apply]
-
-/-- Base change of positive loops commutes with a change of coefficients. -/
-private theorem baseChangePointsMulEquiv_mapValue_powerSeries (f : R →ₐ[K] S)
-    (g : WithConv (H →ₐ[k] R⟦X⟧)) :
-    AlgHom.baseChangePointsMulEquiv (K := K)
-        (AlgHom.mapValue (PowerSeries.mapAlgHom (f.restrictScalars k)) g) =
-      AlgHom.mapValue (PowerSeries.mapAlgHom f) (AlgHom.baseChangePointsMulEquiv g) := by
-  ext h
-  simp [AlgHom.mapValue_apply, PowerSeries.mapAlgHom_apply]
-
-/-- Base change of loops extends base change of positive loops. -/
-private theorem baseChangePointsMulEquiv_mapValue_ofPowerSeriesAlg
-    (g : WithConv (H →ₐ[k] R⟦X⟧)) :
-    AlgHom.baseChangePointsMulEquiv (K := K)
-        (AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) g) =
-      AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ K) (AlgHom.baseChangePointsMulEquiv g) := by
-  ext h
-  simp [AlgHom.mapValue_apply]
-
-end Unbundled
-
 variable (k : Type u) [CommRing k] (K : Type u') [CommRing K] [Algebra k K]
   (H : Type v) [Semiring H] [_root_.HopfAlgebra k H]
 
@@ -104,7 +69,11 @@ noncomputable def loopGroupBaseChangeIso :
       let : Algebra k S := Algebra.compHom S (algebraMap k K)
       have : IsScalarTower k K S := .of_algebraMap_eq' rfl
       ext g
-      exact baseChangePointsMulEquiv_mapValue_laurentSeries f.hom g
+      have hf : (HahnSeries.mapAlgHom (Γ := ℤ) f.hom).restrictScalars k =
+          HahnSeries.mapAlgHom (f.hom.restrictScalars k) := by ext; simp
+      exact (congrArg (fun φ ↦ AlgHom.baseChangePointsMulEquiv (AlgHom.mapValue φ g)) hf).symm.trans
+        (AlgHom.mapValue_baseChangePointsMulEquiv (k := k) (K := K) (A := H) (R := R⸨X⸩)
+          (S := S⸨X⸩) (HahnSeries.mapAlgHom f.hom) g).symm
 
 /-- **Positive loop groups commute with base change.** For a commutative `K`-algebra `R`, the
 positive loops of `G` over the `k`-algebra underlying `R` are the positive loops of `G_K` over
@@ -124,32 +93,49 @@ noncomputable def positiveLoopGroupBaseChangeIso :
       let : Algebra k S := Algebra.compHom S (algebraMap k K)
       have : IsScalarTower k K S := .of_algebraMap_eq' rfl
       ext g
-      exact baseChangePointsMulEquiv_mapValue_powerSeries f.hom g
+      exact (AlgHom.mapValue_baseChangePointsMulEquiv (k := k) (K := K) (A := H) (R := R⟦X⟧)
+        (S := S⟦X⟧) (PowerSeries.mapAlgHom f.hom) g).symm
+
+-- The four evaluation lemmas below spell out the source and target of the component `app R`:
+-- `simp` rewrites the objects of the composite functors in its type by `Functor.comp_obj`, so
+-- with the types left implicit the left-hand sides are not in simp normal form and the lemmas
+-- never fire.
 
 /-- The loop of `G_K` corresponding to a loop `g` of `G` sends `s ⊗ h` to `s • g(h)`. -/
+@[simp]
 theorem loopGroupBaseChangeIso_hom_app_apply_tmul (R : CommAlgCat.{max u' w} K)
     (g : (loopGroup k H).obj (CommAlgCat.restrictScalarsObj (algebraMap k K) R))
     (s : K) (h : H) :
-    ((loopGroupBaseChangeIso k K H).hom.app R g).ofConv (s ⊗ₜ[k] h) =
+    dsimp% (ConcreteCategory.hom
+        (X := (loopGroup k H).obj (CommAlgCat.restrictScalarsObj (algebraMap k K) R))
+        (Y := (loopGroup K (K ⊗[k] H)).obj R)
+        ((loopGroupBaseChangeIso k K H).hom.app R) g).ofConv (s ⊗ₜ[k] h) =
       HSMul.hSMul (β := R⸨X⸩) s (g.ofConv h) :=
   letI : Algebra k R := Algebra.compHom R (algebraMap k K)
   haveI : IsScalarTower k K R := .of_algebraMap_eq' rfl
   AlgHom.baseChangePointsMulEquiv_apply_tmul (k := k) (K := K) (A := H) (R := R⸨X⸩) g s h
 
 /-- The loop of `G` corresponding to a loop `g` of `G_K` sends `h` to `g(1 ⊗ h)`. -/
+@[simp]
 theorem loopGroupBaseChangeIso_inv_app_apply (R : CommAlgCat.{max u' w} K)
     (g : (loopGroup K (K ⊗[k] H)).obj R) (h : H) :
-    ((loopGroupBaseChangeIso k K H).inv.app R g).ofConv h = g.ofConv (1 ⊗ₜ[k] h) :=
+    dsimp% (ConcreteCategory.hom (X := (loopGroup K (K ⊗[k] H)).obj R)
+        (Y := (loopGroup k H).obj (CommAlgCat.restrictScalarsObj (algebraMap k K) R))
+        ((loopGroupBaseChangeIso k K H).inv.app R) g).ofConv h = g.ofConv (1 ⊗ₜ[k] h) :=
   letI : Algebra k R := Algebra.compHom R (algebraMap k K)
   haveI : IsScalarTower k K R := .of_algebraMap_eq' rfl
   AlgHom.baseChangePointsMulEquiv_symm_apply (k := k) (K := K) (A := H) (R := R⸨X⸩) g h
 
 /-- The positive loop of `G_K` corresponding to a positive loop `g` of `G` sends `s ⊗ h` to
 `s • g(h)`. -/
+@[simp]
 theorem positiveLoopGroupBaseChangeIso_hom_app_apply_tmul (R : CommAlgCat.{max u' w} K)
     (g : (positiveLoopGroup k H).obj (CommAlgCat.restrictScalarsObj (algebraMap k K) R))
     (s : K) (h : H) :
-    ((positiveLoopGroupBaseChangeIso k K H).hom.app R g).ofConv (s ⊗ₜ[k] h) =
+    dsimp% (ConcreteCategory.hom
+        (X := (positiveLoopGroup k H).obj (CommAlgCat.restrictScalarsObj (algebraMap k K) R))
+        (Y := (positiveLoopGroup K (K ⊗[k] H)).obj R)
+        ((positiveLoopGroupBaseChangeIso k K H).hom.app R) g).ofConv (s ⊗ₜ[k] h) =
       HSMul.hSMul (β := R⟦X⟧) s (g.ofConv h) :=
   letI : Algebra k R := Algebra.compHom R (algebraMap k K)
   haveI : IsScalarTower k K R := .of_algebraMap_eq' rfl
@@ -157,9 +143,12 @@ theorem positiveLoopGroupBaseChangeIso_hom_app_apply_tmul (R : CommAlgCat.{max u
 
 /-- The positive loop of `G` corresponding to a positive loop `g` of `G_K` sends `h` to
 `g(1 ⊗ h)`. -/
+@[simp]
 theorem positiveLoopGroupBaseChangeIso_inv_app_apply (R : CommAlgCat.{max u' w} K)
     (g : (positiveLoopGroup K (K ⊗[k] H)).obj R) (h : H) :
-    ((positiveLoopGroupBaseChangeIso k K H).inv.app R g).ofConv h = g.ofConv (1 ⊗ₜ[k] h) :=
+    dsimp% (ConcreteCategory.hom (X := (positiveLoopGroup K (K ⊗[k] H)).obj R)
+        (Y := (positiveLoopGroup k H).obj (CommAlgCat.restrictScalarsObj (algebraMap k K) R))
+        ((positiveLoopGroupBaseChangeIso k K H).inv.app R) g).ofConv h = g.ofConv (1 ⊗ₜ[k] h) :=
   letI : Algebra k R := Algebra.compHom R (algebraMap k K)
   haveI : IsScalarTower k K R := .of_algebraMap_eq' rfl
   AlgHom.baseChangePointsMulEquiv_symm_apply (k := k) (K := K) (A := H) (R := R⟦X⟧) g h
@@ -175,7 +164,8 @@ theorem loopGroupBaseChangeIso_hom_app_positiveLoopToLoop_app (R : CommAlgCat.{m
   let : Algebra k R := Algebra.compHom R (algebraMap k K)
   have : IsScalarTower k K R := .of_algebraMap_eq' rfl
   exact ((congrArg _ (positiveLoopToLoop_app_apply k H _ g)).trans
-    (baseChangePointsMulEquiv_mapValue_ofPowerSeriesAlg (K := K) (R := R) g)).trans
+    (AlgHom.mapValue_baseChangePointsMulEquiv (k := k) (K := K) (A := H) (R := R⟦X⟧)
+      (S := R⸨X⸩) (HahnSeries.ofPowerSeriesAlg ℤ K) g).symm).trans
       (positiveLoopToLoop_app_apply K (K ⊗[k] H) R _).symm
 
 /-- A loop of `G` is positive exactly when the corresponding loop of `G_K` is. -/

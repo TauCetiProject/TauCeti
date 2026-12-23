@@ -87,10 +87,10 @@ def cosetSheaf.isLimitBinaryFanMap (β₁ : G ⟶ G₁) (β₂ : G ⟶ G₂)
     (hsurj : ∀ X (g₁ : G₁.obj X) (g₂ : G₂.obj X), ∃ g, β₁.app X g = g₁ ∧ β₂.app X g = g₂)
     (hmem : ∀ X g, β₁.app X g ∈ (i₁.app X).hom.range → β₂.app X g ∈ (i₂.app X).hom.range →
       g ∈ (i.app X).hom.range) :
-    IsLimit (BinaryFan.mk (cosetSheaf.map.{w'} J β₁ h₁) (cosetSheaf.map.{w'} J β₂ h₂)) := by
-  rw [cosetSheaf.map_def, cosetSheaf.map_def]
-  exact mapIsLimitOfPreservesOfIsLimit (presheafToSheaf J (Type (max w w'))) _ _
-    (cosetPresheaf.isLimitBinaryFanMap β₁ β₂ h₁ h₂ hsurj hmem)
+    IsLimit (BinaryFan.mk (cosetSheaf.map.{w'} J β₁ h₁) (cosetSheaf.map.{w'} J β₂ h₂)) :=
+  (mapIsLimitOfPreservesOfIsLimit (presheafToSheaf J (Type (max w w'))) _ _
+    (cosetPresheaf.isLimitBinaryFanMap β₁ β₂ h₁ h₂ hsurj hmem)).ofIsoLimit
+      (BinaryFan.ext (Iso.refl _) (by simp [cosetSheaf.map_def]) (by simp [cosetSheaf.map_def]))
 
 end
 

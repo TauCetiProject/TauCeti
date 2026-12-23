@@ -63,10 +63,12 @@ variable {k : Type u} [CommRing k] (H₁ H₂ : CommHopfAlgCat.{v} k)
 def loopGrassmannianTensorProductIsLimit :
     IsLimit (BinaryFan.mk (Hom.loopGrassmannianMap (includeLeft H₁ H₂))
       (Hom.loopGrassmannianMap (includeRight H₁ H₂))) := by
-  rw [Hom.loopGrassmannianMap_def, Hom.loopGrassmannianMap_def]
-  refine cosetSheaf.isLimitBinaryFanMap.{u + 1, max u v} (CommAlgCat.fpqcTopology k)
-    (i := positiveLoopToLoopPresheaf k (H₁ ⊗[k] H₂)) (i₁ := positiveLoopToLoopPresheaf k H₁)
-    (i₂ := positiveLoopToLoopPresheaf k H₂) _ _ _ _ ?_ ?_
+  refine IsLimit.ofIsoLimit (cosetSheaf.isLimitBinaryFanMap.{u + 1, max u v}
+    (CommAlgCat.fpqcTopology k) (i := positiveLoopToLoopPresheaf k (H₁ ⊗[k] H₂))
+    (i₁ := positiveLoopToLoopPresheaf k H₁) (i₂ := positiveLoopToLoopPresheaf k H₂)
+    _ _ _ _ ?_ ?_) (BinaryFan.ext (Iso.refl _)
+      ((Hom.loopGrassmannianMap_def (includeLeft H₁ H₂)).symm.trans (Category.id_comp _).symm)
+      ((Hom.loopGrassmannianMap_def (includeRight H₁ H₂)).symm.trans (Category.id_comp _).symm))
   · intro A g₁ g₂
     obtain ⟨g, hg⟩ := (AffineGroup.Product.pointsMulEquiv (R := k) (H₁ := H₁) (H₂ := H₂)
       (A := LaurentSeries A.unop.unop)).surjective (g₁, g₂)
