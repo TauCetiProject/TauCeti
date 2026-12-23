@@ -198,13 +198,8 @@ theorem levelCompletedEnvelopingEquiv_coordinateCompletedEnvelopingAut (h : Ψ =
         (coordinateCompletedEnvelopingAut Ψ hΨ hΨs 1 σ x) =
       coordinateCompletedEnvelopingAut Φ hΦ hΦs k σ
         (levelCompletedEnvelopingEquiv hΦ hΦs hΨ hΨs h x) :=
-  congrFun ((ModuleTower.denseRange_toLimQuotients _
-    (orderLeftIdeal_natCast_antitone Ψ hΨ hΨs 1)).equalizer
-      ((continuous_levelCompletedEnvelopingEquiv hΦ hΦs hΨ hΨs h).comp
-        (continuous_coordinateCompletedEnvelopingAut σ))
-      ((continuous_coordinateCompletedEnvelopingAut σ).comp
-        (continuous_levelCompletedEnvelopingEquiv hΦ hΦs hΨ hΨs h))
-      (funext fun y ↦ by simp [levelEnvelopingEquiv_coordinateEnvelopingAut])) x
+  levelCompletedEnvelopingEquiv_completedEnvelopingAutHom hΦ hΦs hΨ hΨs h _ _ _ _
+    (levelEnvelopingEquiv_coordinateEnvelopingAut hΦ hΦs hΨ hΨs h σ) x
 
 end Level
 

@@ -61,7 +61,6 @@ noncomputable section
 
 open scoped LaurentSeries
 open TauCeti.UniversalEnvelopingAlgebra WithConv
-open LieAlgebra.ofTwoCocycle (centralElement)
 
 -- The coefficientwise algebra structure matches the module used by the tensor product, and is the
 -- algebra structure on loops of `TauCeti.HopfAlgebra.loopGroup`.
@@ -76,7 +75,6 @@ variable {R H : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H]
   [Module.Projective R (Bialgebra.CotangentSpace R H)]
 
 local notation "𝔤" => Module.Dual R (Bialgebra.CotangentSpace R H)
-local notation "e" => Derivation.tangentScalarExtensionEquiv (R := R) (A := H) (B := R⸨X⸩)
 
 /-! ### The adjoint action and the logarithmic derivative -/
 
@@ -109,7 +107,7 @@ theorem loopLogDeriv_smul (φ : FormalCoordinate R) (g : WithConv (H →ₐ[R] R
       AlgEquiv.coe_toAlgHom, LaurentSeries.substAlgEquivRestrictScalars_apply,
       LaurentSeries.derivative_substAlgEquiv, ← FormalCoordinate.val_derivativeUnit, smul_eq_mul]
     rw [mul_comm, mul_assoc, Units.mul_inv, mul_one]
-  apply (e).injective
+  apply (Derivation.tangentScalarExtensionEquiv (R := R) (A := H) (B := R⸨X⸩)).injective
   rw [tangentScalarExtensionEquiv_loopLogDeriv, map_smul, substLieEquiv_apply,
     ← Derivation.mapValue_tangentScalarExtensionEquiv, tangentScalarExtensionEquiv_loopLogDeriv,
     Derivation.mapValue_pointRightLogDeriv D _ D' hσ, ← LaurentSeries.smul_def,
@@ -162,6 +160,7 @@ local notation "𝔤" => Module.Dual K (Bialgebra.CotangentSpace K H)
 -- The local notation `𝔤` does not elaborate in a `variable` binder, so the type is spelled out.
 variable {Φ : LinearMap.BilinForm K (Module.Dual K (Bialgebra.CotangentSpace K H))}
   (hΦ : Φ.lieInvariant (Module.Dual K (Bialgebra.CotangentSpace K H))) (hΦs : Φ.IsSymm)
+  (a : K)
 
 /-! ### The semidirect conjugacy -/
 
@@ -177,10 +176,6 @@ theorem loopLift_smul_coordinateExtensionLieEquiv (φ : FormalCoordinate K)
     FormalCoordinate.ofAlgEquiv_substAlgEquiv, coe_smul_loopFormStabilizer,
     loopAdjoint_smul_substLieEquiv, loopLogDeriv_smul,
     residueProductPairing_derivative_smul_substLieEquiv]
-
-variable (a : K)
-
-local notation "UK" => CentralQuotient K (centralElement (twoCocycleOfBilinear K 𝔤 Φ hΦ hΦs)) a
 
 /-- **The semidirect conjugacy on the enveloping algebra**: `a_(φ • g) = a_σ a_g a_σ⁻¹` on
 `U(ĝ) / (ι K - a)`, where `σ` substitutes the inverse coordinate `φ⁻¹`. -/

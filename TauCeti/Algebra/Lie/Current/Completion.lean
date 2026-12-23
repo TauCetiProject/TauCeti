@@ -105,11 +105,15 @@ completion of `U(ĝ_κ₀) / (K - k)`.
   containing the images of all current modes contains the images of all currents.
 * `TauCeti.CurrentAlgebra.topologicalClosure_adjoin_range_envelopingι`: the images of the currents
   topologically generate `Û`.
+* `TauCeti.CurrentAlgebra.algHom_ext_toLimQuotients`: continuous algebra morphisms out of `Û` which
+  agree on the image of `U` are equal.
 * `TauCeti.CurrentAlgebra.eq_completedEnvelopingMap`: uniqueness of continuous extensions.
 * `TauCeti.CurrentAlgebra.eq_completedEnvelopingAutHom`: the action of a group element on the
   completion is the continuous algebra endomorphism with its values on the currents.
 * `TauCeti.CurrentAlgebra.levelCompletedEnvelopingEquiv_mem_completedOrderLeftIdeal_iff`: the
   completed level comparison matches the kernels of the projections to `U / I_n`.
+* `TauCeti.CurrentAlgebra.levelCompletedEnvelopingEquiv_completedEnvelopingAutHom`: the completed
+  level comparison intertwines group actions which the level comparison intertwines.
 
 ## References
 
@@ -257,6 +261,17 @@ theorem denseRange_toCompletedEnveloping : DenseRange (toCompletedEnveloping Φ 
     (ModuleTower.denseRange_toLimQuotients _ (orderLeftIdeal_natCast_antitone Φ hΦ hΦs a))
 
 variable {Φ hΦ hΦs a}
+
+/-- Continuous algebra morphisms from the completion to a Hausdorff topological algebra are equal if
+they agree on the image of `U`, which is dense. -/
+theorem algHom_ext_toLimQuotients {A : Type*} [Semiring A] [Algebra R A] [TopologicalSpace A]
+    [T2Space A] {φ ψ : CompletedEnveloping Φ hΦ hΦs a →ₐ[R] A} (hφ : Continuous φ)
+    (hψ : Continuous ψ)
+    (h : ∀ x : UK, φ (ModuleTower.toLimQuotients _ (orderLeftIdeal_natCast_antitone Φ hΦ hΦs a) x) =
+      ψ (ModuleTower.toLimQuotients _ (orderLeftIdeal_natCast_antitone Φ hΦ hΦs a) x)) :
+    φ = ψ :=
+  DFunLike.coe_injective <| (ModuleTower.denseRange_toLimQuotients _
+    (orderLeftIdeal_natCast_antitone Φ hΦ hΦs a)).equalizer hφ hψ (funext h)
 
 /-- The action of `U` on its completion is left multiplication by the canonical image. -/
 theorem smul_eq_toCompletedEnveloping_mul (b : UK) (x : CompletedEnveloping Φ hΦ hΦs a) :
@@ -488,10 +503,7 @@ theorem eq_completedEnvelopingMap
     {φ : CompletedEnveloping Ψ hΨ hΨs b →ₐ[R] CompletedEnveloping Φ hΦ hΦs a} (hφ : Continuous φ)
     (h : ∀ x, φ (toCompletedEnveloping Ψ hΨ hΨs b x) = toCompletedEnveloping Φ hΦ hΦs a (g x)) :
     φ = completedEnvelopingMap g hg :=
-  DFunLike.coe_injective (ModuleTower.eq_limQuotientsMap _ _ _ _ hφ fun x ↦ by
-    have hx := h x
-    rw [coe_toCompletedEnveloping, coe_toCompletedEnveloping] at hx
-    exact hx)
+  algHom_ext_toLimQuotients hφ (continuous_completedEnvelopingMap g hg) fun x ↦ by simpa using h x
 
 /-- The identity extends to the identity. -/
 @[simp]
@@ -811,6 +823,37 @@ theorem levelCompletedEnvelopingEquiv_mem_completedOrderLeftIdeal_iff (h : Ψ = 
   completedEnvelopingEquiv_mem_completedOrderLeftIdeal_iff _ _ _
     (levelEnvelopingEquiv_envelopingι_mem hΦ hΦs hΨ hΨs h n)
     (levelEnvelopingEquiv_symm_envelopingι_mem hΦ hΦs hΨ hΨs h n)
+
+/-- **The completed level comparison intertwines group actions.** Let `G` and `G'` act on the
+enveloping algebras `U(ĝ_Ψ) / (ι K - 1)` and `U(ĝ_Φ) / (ι K - k)`, continuously for the left ideals
+`I_N`. If the level comparison intertwines the actions of `g ∈ G` and `g' ∈ G'`, then the completed
+level comparison intertwines their actions on the completions. -/
+theorem levelCompletedEnvelopingEquiv_completedEnvelopingAutHom (h : Ψ = k • Φ)
+    {G G' : Type*} [Group G] [Group G']
+    (ρ : G →* (CentralQuotient R (centralElement cΨ) 1 ≃ₐ[R]
+      CentralQuotient R (centralElement cΨ) 1))
+    (hρ : ∀ g (n : ℕ), ∃ m : ℕ, ∀ u ∈ orderSubmodule R L m,
+      ρ g (envelopingι cΨ 1 u) ∈ orderLeftIdeal Ψ hΨ hΨs 1 n)
+    (ρ' : G' →* (CentralQuotient R (centralElement cΦ) k ≃ₐ[R]
+      CentralQuotient R (centralElement cΦ) k))
+    (hρ' : ∀ g (n : ℕ), ∃ m : ℕ, ∀ u ∈ orderSubmodule R L m,
+      ρ' g (envelopingι cΦ k u) ∈ orderLeftIdeal Φ hΦ hΦs k n)
+    {g : G} {g' : G'}
+    (hg : ∀ y, levelEnvelopingEquiv hΦ hΦs hΨ hΨs h (ρ g y) =
+      ρ' g' (levelEnvelopingEquiv hΦ hΦs hΨ hΨs h y))
+    (x : CompletedEnveloping Ψ hΨ hΨs 1) :
+    levelCompletedEnvelopingEquiv hΦ hΦs hΨ hΨs h (completedEnvelopingAutHom ρ hρ g x) =
+      completedEnvelopingAutHom ρ' hρ' g' (levelCompletedEnvelopingEquiv hΦ hΦs hΨ hΨs h x) :=
+  AlgHom.congr_fun (algHom_ext_toLimQuotients
+    (φ := (levelCompletedEnvelopingEquiv hΦ hΦs hΨ hΨs h).toAlgHom.comp
+      (completedEnvelopingAutHom ρ hρ g).toAlgHom)
+    (ψ := (completedEnvelopingAutHom ρ' hρ' g').toAlgHom.comp
+      (levelCompletedEnvelopingEquiv hΦ hΦs hΨ hΨs h).toAlgHom)
+    ((continuous_levelCompletedEnvelopingEquiv hΦ hΦs hΨ hΨs h).comp
+      (continuous_completedEnvelopingAutHom ρ hρ g))
+    ((continuous_completedEnvelopingAutHom ρ' hρ' g').comp
+      (continuous_levelCompletedEnvelopingEquiv hΦ hΦs hΨ hΨs h))
+    fun y ↦ by simp [hg]) x
 
 end Level
 

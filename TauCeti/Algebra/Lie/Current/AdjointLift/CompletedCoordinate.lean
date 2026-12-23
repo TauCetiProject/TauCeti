@@ -68,15 +68,14 @@ theorem loopCompletedEnvelopingAut_smul (φ : FormalCoordinate K) (g : loopFormS
           (coordinateCompletedEnvelopingAut Φ hΦ hΦs a φ⁻¹.substAlgEquiv)⁻¹ := by
   rw [eq_mul_inv_iff_mul_eq]
   have h := eq_mul_inv_iff_mul_eq.1 (loopEnvelopingAut_smul hΦ hΦs a φ g)
-  -- Both sides are continuous and agree on the dense image of the enveloping algebra.
-  refine AlgEquiv.ext <| congrFun <|
-    (ModuleTower.denseRange_toLimQuotients _ (orderLeftIdeal_natCast_antitone Φ hΦ hΦs a)).equalizer
-      ((continuous_loopCompletedEnvelopingAut _).comp
-        (continuous_coordinateCompletedEnvelopingAut _))
-      ((continuous_coordinateCompletedEnvelopingAut _).comp
-        (continuous_loopCompletedEnvelopingAut _)) (funext fun x ↦ ?_)
-  simpa using congrArg (ModuleTower.toLimQuotients _ (orderLeftIdeal_natCast_antitone Φ hΦ hΦs a))
-    (AlgEquiv.congr_fun h x)
+  -- Both sides are continuous and agree on the image of the enveloping algebra.
+  exact AlgEquiv.coe_toAlgHom_injective <| algHom_ext_toLimQuotients
+    ((continuous_loopCompletedEnvelopingAut _).comp (continuous_coordinateCompletedEnvelopingAut _))
+    ((continuous_coordinateCompletedEnvelopingAut _).comp (continuous_loopCompletedEnvelopingAut _))
+    fun x ↦ by
+      simpa using congrArg
+        (ModuleTower.toLimQuotients _ (orderLeftIdeal_natCast_antitone Φ hΦ hΦs a))
+        (AlgEquiv.congr_fun h x)
 
 /-- **Loops and coordinate changes act jointly on the completed enveloping algebra.** The pair
 `(g, φ)` acts by `a_g a_σ`, where `σ` substitutes the inverse coordinate `φ⁻¹`; this is a group

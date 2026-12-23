@@ -167,13 +167,8 @@ theorem levelCompletedEnvelopingEquiv_loopCompletedEnvelopingAut (h : Ψ = k •
           (Subgroup.inclusion (loopFormStabilizer_le_of_eq_smul h) g) x) =
       loopCompletedEnvelopingAut hΦ hΦs k g
         (levelCompletedEnvelopingEquiv hΦ hΦs hΨ hΨs h x) :=
-  congrFun ((ModuleTower.denseRange_toLimQuotients _
-    (orderLeftIdeal_natCast_antitone Ψ hΨ hΨs 1)).equalizer
-      ((continuous_levelCompletedEnvelopingEquiv hΦ hΦs hΨ hΨs h).comp
-        (continuous_loopCompletedEnvelopingAut _))
-      ((continuous_loopCompletedEnvelopingAut g).comp
-        (continuous_levelCompletedEnvelopingEquiv hΦ hΦs hΨ hΨs h))
-      (funext fun y ↦ by simp [levelEnvelopingEquiv_loopEnvelopingAut])) x
+  levelCompletedEnvelopingEquiv_completedEnvelopingAutHom hΦ hΦs hΨ hΨs h _ _ _ _
+    (levelEnvelopingEquiv_loopEnvelopingAut hΦ hΦs hΨ hΨs h g) x
 
 end Level
 

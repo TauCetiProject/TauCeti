@@ -145,6 +145,7 @@ theorem residuePairing_substLieEquiv (φ : FormalCoordinate R) (Φ : LinearMap.B
   | add u w hu hw => simp only [map_add, LinearMap.add_apply, hu, hw]
 
 /-- The `R⸨X⸩`-bilinear extension of a form on `L` commutes with substitution. -/
+@[simp]
 theorem baseChange_substLieEquiv (φ : FormalCoordinate R) (Φ : LinearMap.BilinForm R L)
     (u v : currentAlgebra R L) :
     LinearMap.BilinForm.baseChange R⸨X⸩ Φ (substLieEquiv φ u) (substLieEquiv φ v) =
