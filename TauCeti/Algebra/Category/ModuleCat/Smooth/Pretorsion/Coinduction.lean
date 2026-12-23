@@ -115,8 +115,8 @@ variable (P Q) in
 class `P` of `A`-modules: `N` is sent to the largest submodule of `Hom_R(A, N)` that is in `P`. -/
 @[expose]
 noncomputable def pretorsionCoinduction : Q.FullSubcategory ⥤ P.FullSubcategory :=
-  Q.ι ⋙ coinduction.{w} f directed_idealFilter ⋙
-    ObjectProperty.ιOfLE (smoothModules_idealFilter.{w} P).le
+  Q.ι ⋙ coinduction.{w} f directed_quotientIdeals ⋙
+    ObjectProperty.ιOfLE (smoothModules_quotientIdeals.{w} P).le
 
 /-- The module coinduced from `N` is the largest submodule of `Hom_R(A, N)` that is in `P`. -/
 @[simp]
@@ -157,8 +157,8 @@ variable (h : ∀ M, P M → Q ((ModuleCat.restrictScalars f).obj M))
 /-- **Frobenius reciprocity.** Restriction from `P` to `Q` is left adjoint to coinduction. -/
 noncomputable def pretorsionCoinductionAdjunction :
     fullSubcategoryRestrictScalars f h ⊣ pretorsionCoinduction.{w} f P Q :=
-  (coinductionAdjunction.{w} f directed_idealFilter).restrictFullyFaithful
-    (ObjectProperty.fullyFaithfulιOfLE (smoothModules_idealFilter.{w} P).ge)
+  (coinductionAdjunction.{w} f directed_quotientIdeals).restrictFullyFaithful
+    (ObjectProperty.fullyFaithfulιOfLE (smoothModules_quotientIdeals.{w} P).ge)
     Q.fullyFaithfulι (Iso.refl _) (Iso.refl _)
 
 /-- The unit of the coinduction adjunction sends `m` to the orbit map `a ↦ a • m`. -/
@@ -167,15 +167,15 @@ theorem pretorsionCoinductionAdjunction_unit_app_apply (M : P.FullSubcategory) (
     (((pretorsionCoinductionAdjunction.{w} f h).unit.app M).hom.hom m).val a = (a • m : M.obj) :=
   -- The comparison isomorphisms in `restrictFullyFaithful` are identities, so this is the unit of
   -- `coinductionAdjunction`.
-  coinductionAdjunction_unit_app_apply.{w} f directed_idealFilter
-    ((ObjectProperty.ιOfLE (smoothModules_idealFilter.{w} P).ge).obj M) m a
+  coinductionAdjunction_unit_app_apply.{w} f directed_quotientIdeals
+    ((ObjectProperty.ιOfLE (smoothModules_quotientIdeals.{w} P).ge).obj M) m a
 
 /-- The counit of the coinduction adjunction is evaluation at `1`. -/
 theorem pretorsionCoinductionAdjunction_counit_app_apply (N : Q.FullSubcategory)
     (g : pretorsionPart.{w} P ((ModuleCat.coextendScalars f).obj N.obj)) :
     ((pretorsionCoinductionAdjunction.{w} f h).counit.app N).hom.hom g = g.val (1 : A) :=
   -- As for the unit, this is the counit of `coinductionAdjunction`.
-  coinductionAdjunction_counit_app_apply.{w} f directed_idealFilter N.obj g
+  coinductionAdjunction_counit_app_apply.{w} f directed_quotientIdeals N.obj g
 
 /-- Under Frobenius reciprocity an `A`-linear map `ψ` from `M` to the module coinduced from `N`
 corresponds to the `R`-linear map `m ↦ ψ m 1`. -/
@@ -278,20 +278,20 @@ variable {P : ObjectProperty (ModuleCat.{max u₁ u w} A)} [IsHereditaryPretorsi
   (h : ∀ M, P M → Q ((ModuleCat.restrictScalars f).obj M))
   (h' : ∀ M, Q M → T ((ModuleCat.restrictScalars g).obj M))
 
-/-- **Coinduction in stages.** Coinducing along `g : S →+* R` and then along `f : R →+* A` is
-coinducing along `f.comp g`. -/
+/-- **Coinduction in stages.** Coinducing along `f.comp g` is coinducing along `g : S →+* R` and
+then along `f : R →+* A`. -/
 noncomputable def pretorsionCoinductionComp :
-    pretorsionCoinduction.{max u w} g Q T ⋙ pretorsionCoinduction.{max u₁ w} f P Q ≅
-      pretorsionCoinduction.{max u₁ w} (f.comp g) P T :=
-  conjugateIsoEquiv ((pretorsionCoinductionAdjunction.{max u₁ w} f h).comp
+    pretorsionCoinduction.{max u₁ w} (f.comp g) P T ≅
+      pretorsionCoinduction.{max u w} g Q T ⋙ pretorsionCoinduction.{max u₁ w} f P Q :=
+  (conjugateIsoEquiv ((pretorsionCoinductionAdjunction.{max u₁ w} f h).comp
       (pretorsionCoinductionAdjunction.{max u w} g h'))
     (pretorsionCoinductionAdjunction.{max u₁ w} (f.comp g) fun M hM => h' _ (h M hM))
-    (fullSubcategoryRestrictScalarsComp f g h h' _)
+    (fullSubcategoryRestrictScalarsComp f g h h' _)).symm
 
-private theorem pretorsionCoinductionComp_hom_app_apply_one (N : T.FullSubcategory)
+private theorem pretorsionCoinductionComp_inv_app_apply_one (N : T.FullSubcategory)
     (G : pretorsionPart.{max u₁ w} P ((ModuleCat.coextendScalars f).obj
       ((pretorsionCoinduction.{max u w} g Q T).obj N).obj)) :
-    (((pretorsionCoinductionComp.{w} f g h h').hom.app N).hom.hom G).val (1 : A) =
+    (((pretorsionCoinductionComp.{w} f g h h').inv.app N).hom.hom G).val (1 : A) =
       (G.val (1 : A)).val (1 : R) := by
   -- Both sides are values of counits, and the comparison of right adjoints respects these.
   have key := conjugateEquiv_counit ((pretorsionCoinductionAdjunction.{max u₁ w} f h).comp
@@ -308,33 +308,34 @@ private theorem pretorsionCoinductionComp_hom_app_apply_one (N : T.FullSubcatego
   exact congrArg (fun x : pretorsionPart.{max u w} Q ((ModuleCat.coextendScalars g).obj N.obj) =>
     x.val (1 : R)) (pretorsionCoinductionAdjunction_counit_app_apply.{max u₁ w} f h _ G)
 
-/-- Coinduction in stages sends `G`, a map from `A` to the maps `R → N`, to `a ↦ (G a) 1`. -/
-theorem pretorsionCoinductionComp_hom_app_apply (N : T.FullSubcategory)
+/-- The inverse of coinduction in stages sends `G`, a map from `A` to the maps
+`R → N`, to `a ↦ (G a) 1`. -/
+theorem pretorsionCoinductionComp_inv_app_apply (N : T.FullSubcategory)
     (G : pretorsionPart.{max u₁ w} P ((ModuleCat.coextendScalars f).obj
       ((pretorsionCoinduction.{max u w} g Q T).obj N).obj)) (a : A) :
-    (((pretorsionCoinductionComp.{w} f g h h').hom.app N).hom.hom G).val a =
+    (((pretorsionCoinductionComp.{w} f g h h').inv.app N).hom.hom G).val a =
       (G.val a).val (1 : R) := by
-  have key := pretorsionCoinductionComp_hom_app_apply_one f g h h' N (a • G)
-  have hsmul := map_smul ((pretorsionCoinductionComp.{w} f g h h').hom.app N).hom.hom a G
+  have key := pretorsionCoinductionComp_inv_app_apply_one f g h h' N (a • G)
+  have hsmul := map_smul ((pretorsionCoinductionComp.{w} f g h h').inv.app N).hom.hom a G
   refine (smul_val_one.{max u₁ w} (f.comp g) _ a).symm.trans (Eq.trans ?_ (key.trans ?_))
   · exact congrArg (fun x : pretorsionPart.{max u₁ w} P ((ModuleCat.coextendScalars
       (f.comp g)).obj N.obj) => x.val (1 : A)) hsmul.symm
   · exact congrArg (fun x : pretorsionPart.{max u w} Q ((ModuleCat.coextendScalars g).obj
       N.obj) => x.val (1 : R)) (smul_val_one.{max u₁ w} f G a)
 
-/-- The inverse of coinduction in stages sends `F : A → N` to `a ↦ (r ↦ F (f r * a))`. -/
-theorem pretorsionCoinductionComp_inv_app_apply (N : T.FullSubcategory)
+/-- Coinduction in stages sends `F : A → N` to `a ↦ (r ↦ F (f r * a))`. -/
+theorem pretorsionCoinductionComp_hom_app_apply (N : T.FullSubcategory)
     (F : pretorsionPart.{max u₁ w} P ((ModuleCat.coextendScalars (f.comp g)).obj N.obj)) (a : A)
     (r : R) :
-    ((((pretorsionCoinductionComp.{w} f g h h').inv.app N).hom.hom F).val a).val r =
+    ((((pretorsionCoinductionComp.{w} f g h h').hom.app N).hom.hom F).val a).val r =
       F.val (f r * a) := by
   let G : pretorsionPart.{max u₁ w} P ((ModuleCat.coextendScalars f).obj
       ((pretorsionCoinduction.{max u w} g Q T).obj N).obj) :=
-    ((pretorsionCoinductionComp.{w} f g h h').inv.app N).hom.hom F
-  have hG : ((pretorsionCoinductionComp.{w} f g h h').hom.app N).hom.hom G = F :=
-    congrArg (fun φ => φ.hom.hom F) ((pretorsionCoinductionComp.{w} f g h h').inv_hom_id_app N)
+    ((pretorsionCoinductionComp.{w} f g h h').hom.app N).hom.hom F
+  have hG : ((pretorsionCoinductionComp.{w} f g h h').inv.app N).hom.hom G = F :=
+    congrArg (fun φ => φ.hom.hom F) ((pretorsionCoinductionComp.{w} f g h h').hom_inv_id_app N)
   -- `G` is `R`-linear, so `(G a) r = (r • G a) 1 = (G (f r * a)) 1`.
-  have h1 := pretorsionCoinductionComp_hom_app_apply f g h h' N G (f r * a)
+  have h1 := pretorsionCoinductionComp_inv_app_apply f g h h' N G (f r * a)
   rw [hG, val_map_mul] at h1
   exact (smul_val_one.{max u w} g _ r).symm.trans h1.symm
 

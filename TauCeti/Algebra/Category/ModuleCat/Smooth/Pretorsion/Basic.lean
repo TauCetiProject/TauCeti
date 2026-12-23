@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.Smooth.Coinduction
+public import TauCeti.CategoryTheory.ObjectProperty.FiniteLimits
 
 import Mathlib.Algebra.Category.ModuleCat.Biproducts
 import Mathlib.Algebra.Module.Torsion.Basic
@@ -29,14 +30,16 @@ The left ideals and the submodule `P.pretorsionPart M` are defined for every cla
 hereditary pretorsion class it is the largest submodule in `P`. That the left ideals are directed,
 and the description of the vectors in `P.pretorsionPart M`, need only closure under submodules and
 finite direct sums, so they hold for instance for the modules of finite length. Such a class is also
-closed under finite limits, so it is an abelian category if it is closed under quotients too.
+closed under finite limits, by the instances in
+`TauCeti.CategoryTheory.ObjectProperty.FiniteLimits`. So instance search finds that it is an abelian
+category if it is closed under quotients too.
 
 ## Main definitions
 
 The definitions are in the namespace `CategoryTheory.ObjectProperty`.
 
 * `IsHereditaryPretorsionClass`: closure under submodules, quotients and direct sums.
-* `idealFilter`: the left ideals `I` of `A` with `A ⧸ I` in `P`.
+* `quotientIdeals`: the left ideals `I` of `A` with `A ⧸ I` in `P`.
 * `pretorsionPart`: for a hereditary pretorsion class `P`, the largest submodule of `M` in `P`.
 
 ## Main results
@@ -44,12 +47,9 @@ The definitions are in the namespace `CategoryTheory.ObjectProperty`.
 The results other than `TauCeti.isHereditaryPretorsionClass_smoothModules` are in the namespace
 `CategoryTheory.ObjectProperty`.
 
-* `smoothModules_idealFilter`: a hereditary pretorsion class `P` is the class of smooth modules for
-  `P.idealFilter`.
+* `smoothModules_quotientIdeals`: a hereditary pretorsion class `P` is the class of smooth modules
+  for `P.quotientIdeals`.
 * `TauCeti.isHereditaryPretorsionClass_smoothModules`: the converse.
-* `isClosedUnderFiniteLimits_of_isClosedUnderSubobjects`: a class closed under submodules and finite
-  direct sums is closed under finite limits, so instance search finds that a hereditary pretorsion
-  class is an abelian category.
 * `le_pretorsionPart_iff`: a submodule lies in `P.pretorsionPart M` exactly when it is in `P`.
 * `mem_pretorsionPart_iff`: a vector lies in `P.pretorsionPart M` exactly when it is killed by a
   left ideal `I` with `A ⧸ I` in `P`.
@@ -101,30 +101,6 @@ instance (P : ObjectProperty (ModuleCat.{v} A)) [IsHereditaryPretorsionClass P] 
   exists_zero := ⟨ModuleCat.of A PUnit, ModuleCat.isZero_of_subsingleton _,
     P.prop_of_isInitial _ (ModuleCat.isZero_of_subsingleton (ModuleCat.of A PUnit)).isInitial⟩
 
-/-- A class of modules closed under finite direct sums is closed under finite products, which are
-finite direct sums. -/
-instance isClosedUnderFiniteProducts_of_isClosedUnderFiniteCoproducts
-    (P : ObjectProperty (ModuleCat.{v} A)) [P.IsClosedUnderFiniteCoproducts] :
-    P.IsClosedUnderFiniteProducts where
-  isClosedUnderLimitsOfShape κ _ := ⟨by
-    rintro N ⟨p⟩
-    let e : p.diag ≅ Discrete.functor fun j => p.diag.obj ⟨j⟩ := Discrete.natIsoFunctor
-    have := Fintype.ofFinite κ
-    exact P.prop_of_isColimit_cofan (biconeIsBilimitOfLimitConeOfIsLimit
-      ((IsLimit.postcomposeHomEquiv e _).symm p.isLimit)).isColimit fun j => p.prop_diag_obj ⟨j⟩⟩
-
-/-- A class of modules closed under submodules and finite direct sums is closed under finite limits,
-because a limit is a submodule of a product. So the full subcategory of a hereditary pretorsion
-class is abelian. -/
-instance isClosedUnderFiniteLimits_of_isClosedUnderSubobjects
-    (P : ObjectProperty (ModuleCat.{v} A)) [P.IsClosedUnderSubobjects]
-    [P.IsClosedUnderFiniteCoproducts] : P.IsClosedUnderFiniteLimits where
-  isClosedUnderLimitsOfShape K _ _ := ⟨by
-    rintro N ⟨p⟩
-    have : Mono (Pi.lift p.π.app) := ⟨fun g h hgh => p.isLimit.hom_ext fun k => by
-      simpa using congrArg (· ≫ Pi.π p.diag.obj k) hgh⟩
-    exact P.prop_of_mono (Pi.lift p.π.app) (P.prop_product p.prop_diag_obj)⟩
-
 /-- The smooth modules for a nonempty family of left ideals that is directed downwards form a
 hereditary pretorsion class. -/
 theorem _root_.TauCeti.isHereditaryPretorsionClass_smoothModules {ι : Type*} [Nonempty ι]
@@ -135,23 +111,22 @@ theorem _root_.TauCeti.isHereditaryPretorsionClass_smoothModules {ι : Type*} [N
 /-! ### The left ideals of a hereditary pretorsion class -/
 
 /-- The left ideals `I` of `A` whose quotient `A ⧸ I` lies in the class `P` of `A`-modules. For a
-hereditary pretorsion class this is the filter of left ideals attached to `P`, called a left linear
-filter by Stenström. -/
-def idealFilter (P : ObjectProperty (ModuleCat.{max u w} A)) : Set (Submodule A A) :=
+hereditary pretorsion class Stenström calls this set of left ideals a left linear filter. -/
+def quotientIdeals (P : ObjectProperty (ModuleCat.{max u w} A)) : Set (Submodule A A) :=
   {I | P (ModuleCat.of A (ULift.{w} (A ⧸ I)))}
 
 variable {P : ObjectProperty (ModuleCat.{max u w} A)}
 
 @[simp]
-theorem mem_idealFilter {I : Submodule A A} :
-    I ∈ idealFilter.{w} P ↔ P (ModuleCat.of A (ULift.{w} (A ⧸ I))) :=
+theorem mem_quotientIdeals {I : Submodule A A} :
+    I ∈ quotientIdeals.{w} P ↔ P (ModuleCat.of A (ULift.{w} (A ⧸ I))) :=
   Iff.rfl
 
 /-- If `P` is closed under submodules, the annihilator of a vector of a module in `P` is one of the
 left ideals of `P`. -/
-theorem ker_toSpanSingleton_mem_idealFilter [P.IsClosedUnderSubobjects]
+theorem ker_toSpanSingleton_mem_quotientIdeals [P.IsClosedUnderSubobjects]
     {M : ModuleCat.{max u w} A} (hM : P M) (m : M) :
-    LinearMap.ker (LinearMap.toSpanSingleton A M m) ∈ idealFilter.{w} P := by
+    LinearMap.ker (LinearMap.toSpanSingleton A M m) ∈ quotientIdeals.{w} P := by
   have : Mono (ModuleCat.ofHom (A ∙ m).subtype) :=
     (ModuleCat.mono_iff_injective _).2 (A ∙ m).injective_subtype
   -- The quotient of `A` by the annihilator of `m` is isomorphic to the span of `m`.
@@ -161,8 +136,8 @@ theorem ker_toSpanSingleton_mem_idealFilter [P.IsClosedUnderSubobjects]
 
 /-- If `P` is closed under submodules and finite direct sums, then the left ideals of `P` are
 directed downwards. -/
-theorem directed_idealFilter [P.IsClosedUnderSubobjects] [P.IsClosedUnderFiniteCoproducts] :
-    Directed (· ≥ ·) (Subtype.val : idealFilter.{w} P → Submodule A A) := by
+theorem directed_quotientIdeals [P.IsClosedUnderSubobjects] [P.IsClosedUnderFiniteCoproducts] :
+    Directed (· ≥ ·) (Subtype.val : quotientIdeals.{w} P → Submodule A A) := by
   rintro ⟨I, hI⟩ ⟨K, hK⟩
   refine ⟨⟨I ⊓ K, ?_⟩, inf_le_left, inf_le_right⟩
   have hprod : P (ModuleCat.of A (ULift.{w} (A ⧸ I) × ULift.{w} (A ⧸ K))) :=
@@ -183,7 +158,7 @@ theorem directed_idealFilter [P.IsClosedUnderSubobjects] [P.IsClosedUnderFiniteC
     (ModuleCat.ofHom (e.toLinearMap ∘ₗ j ∘ₗ ULift.moduleEquiv.toLinearMap)) hprod
 
 /-- If `P` is closed under finite direct sums, it has a left ideal, the unit ideal. -/
-instance [P.IsClosedUnderFiniteCoproducts] : Nonempty (idealFilter.{w} P) :=
+instance [P.IsClosedUnderFiniteCoproducts] : Nonempty (quotientIdeals.{w} P) :=
   ⟨⟨⊤, P.prop_of_isInitial _ (ModuleCat.isZero_of_subsingleton
     (ModuleCat.of A (ULift.{w} (A ⧸ (⊤ : Submodule A A))))).isInitial⟩⟩
 
@@ -193,16 +168,22 @@ variable (P) in
 ideals of `P`. -/
 @[expose]
 def pretorsionPart (M : Type*) [AddCommGroup M] [Module A M] : Submodule A M :=
-  smoothPart (Subtype.val : idealFilter.{w} P → Submodule A A) M
+  smoothPart (Subtype.val : quotientIdeals.{w} P → Submodule A A) M
+
+/-- A linear map sends `P.pretorsionPart M` into `P.pretorsionPart N`. -/
+theorem map_pretorsionPart_le {M N : Type*} [AddCommGroup M] [Module A M] [AddCommGroup N]
+    [Module A N] (f : M →ₗ[A] N) :
+    (pretorsionPart.{w} P M).map f ≤ pretorsionPart.{w} P N :=
+  map_smoothPart_le f
 
 /-- Let `P` be closed under submodules and finite direct sums. A vector lies in `P.pretorsionPart M`
 exactly when it is killed by a left ideal `I` with `A ⧸ I` in `P`. -/
 theorem mem_pretorsionPart_iff [P.IsClosedUnderSubobjects] [P.IsClosedUnderFiniteCoproducts]
     {M : Type*} [AddCommGroup M] [Module A M] {m : M} :
-    m ∈ pretorsionPart.{w} P M ↔ ∃ I ∈ idealFilter.{w} P, ∀ a ∈ I, a • m = 0 := by
-  refine (mem_smoothPart_iff_of_mul_mem directed_idealFilter fun b I => ?_).trans (by simp)
+    m ∈ pretorsionPart.{w} P M ↔ ∃ I ∈ quotientIdeals.{w} P, ∀ a ∈ I, a • m = 0 := by
+  refine (mem_smoothPart_iff_of_mul_mem directed_quotientIdeals fun b I => ?_).trans (by simp)
   -- The `a` with `a * b ∈ I` form the annihilator of the class of `b` in `A ⧸ I`.
-  refine ⟨⟨_, ker_toSpanSingleton_mem_idealFilter I.property
+  refine ⟨⟨_, ker_toSpanSingleton_mem_quotientIdeals I.property
     (ULift.up (Submodule.Quotient.mk b) : ULift.{w} (A ⧸ I.val))⟩, fun a ha => ?_⟩
   rw [LinearMap.mem_ker, LinearMap.toSpanSingleton_apply] at ha
   have hab : (Submodule.Quotient.mk (a • b) : A ⧸ I.val) = 0 := by
@@ -215,11 +196,11 @@ variable [IsHereditaryPretorsionClass P]
 variable (P) in
 /-- **A hereditary pretorsion class is a class of smooth modules.** A module lies in `P` exactly
 when every vector is killed by a left ideal `I` with `A ⧸ I` in `P`. -/
-theorem smoothModules_idealFilter :
-    smoothModules (Subtype.val : idealFilter.{w} P → Submodule A A) = P := by
+theorem smoothModules_quotientIdeals :
+    smoothModules (Subtype.val : quotientIdeals.{w} P → Submodule A A) = P := by
   ext M
   rw [smoothModules_iff]
-  refine ⟨fun hM => ?_, fun hM m => ⟨⟨_, ker_toSpanSingleton_mem_idealFilter hM m⟩,
+  refine ⟨fun hM => ?_, fun hM m => ⟨⟨_, ker_toSpanSingleton_mem_quotientIdeals hM m⟩,
     fun a ha => by simpa using ha⟩⟩
   -- `M` is spanned by the images of the modules `A ⧸ I m`, where `I m` kills `m`.
   choose I hI using hM
@@ -236,16 +217,16 @@ variable (P) in
 modules. If the modules are in a universe such as `max u w₁ w₂`, instance search does not find `w`;
 then use `IsHereditaryPretorsionClass.enoughInjectives.{max w₁ w₂} P`. -/
 instance IsHereditaryPretorsionClass.enoughInjectives : EnoughInjectives P.FullSubcategory := by
-  rw [← smoothModules_idealFilter.{w} P]
-  exact enoughInjectives_smoothModules.{w} directed_idealFilter
+  rw [← smoothModules_quotientIdeals.{w} P]
+  exact enoughInjectives_smoothModules.{w} directed_quotientIdeals
 
 /-! ### The largest submodule in a hereditary pretorsion class -/
 
 /-- A submodule lies in `P.pretorsionPart M` exactly when it is in `P`. -/
 theorem le_pretorsionPart_iff {M : Type (max u w)} [AddCommGroup M] [Module A M]
     {p : Submodule A M} : p ≤ pretorsionPart.{w} P M ↔ P (ModuleCat.of A p) := by
-  rw [pretorsionPart, le_smoothPart_iff directed_idealFilter]
-  conv_rhs => rw [← smoothModules_idealFilter P, smoothModules_iff]
+  rw [pretorsionPart, le_smoothPart_iff directed_quotientIdeals]
+  conv_rhs => rw [← smoothModules_quotientIdeals P, smoothModules_iff]
   refine ⟨fun h m => (h m m.property).imp fun i hi a ha => Subtype.ext (hi a ha), fun h m hm =>
     (h ⟨m, hm⟩).imp fun i hi a ha => congrArg Subtype.val (hi a ha)⟩
 
