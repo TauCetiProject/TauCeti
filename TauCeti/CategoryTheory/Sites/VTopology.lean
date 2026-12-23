@@ -29,6 +29,11 @@ the category of perfectoid spaces, this is the v-topology of Scholze. For scheme
 ## Main results
 
 * `CategoryTheory.Functor.ofArrows_mem_vPrecoverage_iff`: the condition for an indexed family.
+  `CategoryTheory.Functor.singleton_mem_vPrecoverage_iff` is the condition for a single map.
+* `CategoryTheory.Functor.ofArrows_mem_vPrecoverage_of_isOpenMap`,
+  `CategoryTheory.Functor.ofArrows_mem_vPrecoverage_of_isSpectralMap`: jointly surjective families
+  of open maps from prespectral spaces, and finite jointly surjective families of spectral maps, are
+  v-covers.
 * Isomorphisms are v-covers, and v-covers are stable under composition.
 * `CategoryTheory.Functor.singleton_mem_vPrecoverage_iff_surjective`: a locally spectral map from a
   quasicompact to a quasiseparated space is a v-cover if and only if it is surjective. Both spaces
@@ -135,11 +140,39 @@ theorem ofArrows_mem_vPrecoverage_iff_univ {ι : Type*} {Y : ι → C} {f : ∀ 
       IsCompactOpenCovered (X := fun i ↦ F.obj (Y i)) (fun i ↦ F.map (f i)) Set.univ := by
   rw [ofArrows_mem_vPrecoverage_iff, isCompactOpenCovered_univ_iff_forall hf]
 
+/-- A jointly surjective family of open maps is a v-cover, if the sources have bases of quasicompact
+opens. -/
+theorem ofArrows_mem_vPrecoverage_of_isOpenMap {ι : Type*} {Y : ι → C} {f : ∀ i, Y i ⟶ X}
+    [∀ i, PrespectralSpace (F.obj (Y i))] (hf : ∀ i, IsOpenMap (F.map (f i)))
+    (hs : ∀ x, ∃ i, x ∈ Set.range (F.map (f i))) :
+    Presieve.ofArrows Y f ∈ F.vPrecoverage X :=
+  ofArrows_mem_vPrecoverage_iff.2 fun U hU ↦
+    .of_isOpenMap (fun i ↦ (F.map (f i)).hom.continuous) hf (fun x _ ↦ hs x) U.isOpen hU
+
+/-- A finite jointly surjective family of spectral maps is a v-cover. -/
+theorem ofArrows_mem_vPrecoverage_of_isSpectralMap {ι : Type*} [Finite ι] {Y : ι → C}
+    {f : ∀ i, Y i ⟶ X} (hf : ∀ i, IsSpectralMap (F.map (f i)))
+    (hs : ∀ x, ∃ i, x ∈ Set.range (F.map (f i))) :
+    Presieve.ofArrows Y f ∈ F.vPrecoverage X :=
+  ofArrows_mem_vPrecoverage_iff.2 fun U hU ↦
+    .of_finite_of_isSpectralMap hf (fun x _ ↦ hs x) U.isOpen hU
+
+/-- A single map is a v-cover if and only if each quasicompact open of the target is the image of a
+quasicompact open of the source. -/
+@[simp]
+theorem singleton_mem_vPrecoverage_iff {f : Y ⟶ X} :
+    Presieve.singleton f ∈ F.vPrecoverage X ↔
+      ∀ U : Opens (F.obj X), IsCompact (U : Set (F.obj X)) →
+        ∃ V : Opens (F.obj Y), IsCompact (V : Set (F.obj Y)) ∧
+          F.map f '' V = (U : Set (F.obj X)) := by
+  rw [← Presieve.ofArrows_pUnit.{0}, ofArrows_mem_vPrecoverage_iff]
+  simp only [IsCompactOpenCovered.iff_of_unique, Opens.carrier_eq_coe]
+
 /-- A surjective spectral map is a v-cover. -/
 theorem singleton_mem_vPrecoverage {f : Y ⟶ X} (hf : IsSpectralMap (F.map f))
     (hs : Function.Surjective (F.map f)) : Presieve.singleton f ∈ F.vPrecoverage X := by
-  rw [← Presieve.ofArrows_pUnit.{0}, ofArrows_mem_vPrecoverage_iff]
-  exact fun U hU ↦ .of_finite_of_isSpectralMap (fun _ ↦ hf) (fun x _ ↦ ⟨⟨⟩, hs x⟩) U.isOpen hU
+  rw [← Presieve.ofArrows_pUnit.{0}]
+  exact ofArrows_mem_vPrecoverage_of_isSpectralMap (fun _ ↦ hf) fun x ↦ ⟨⟨⟩, hs x⟩
 
 /-- A locally spectral map from a quasicompact to a quasiseparated locally spectral space is a
 v-cover if and only if it is surjective. This applies to adic morphisms of adic spaces. -/
