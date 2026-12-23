@@ -152,12 +152,13 @@ theorem coeff_implicitDeriv (D : Derivation R A A) (u : A) (p : A[X]) (n : ℕ) 
 
 end ImplicitDeriv
 
-section ImplicitDerivRing
+section ImplicitDerivConst
 
-variable {R A : Type*} [CommSemiring R] [CommRing A] [Algebra R A] {D : Derivation R A A} {u : A}
+variable {R A : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A] {D : Derivation R A A}
+  {u : A}
 
 /-- **Descent from the top degree.** Let `X` be sent to a constant `u` that is not a derivative
-modulo constants: `D a + b u = 0` with `D b = 0` forces `b = 0`. Over a ring without additive
+modulo constants: `D a + b u = 0` with `D b = 0` forces `b = 0`. Over a semiring without additive
 torsion, if `D.implicitDeriv (C u) p` has no terms of degree at least `m`, then neither has `p` in
 degrees above `m`. If `pₖ₊₂ = 0` then `D pₖ₊₁ = 0`, and the coefficient
 `D pₖ + (k + 1) pₖ₊₁ u = 0` of `Xᵏ` forces `(k + 1) pₖ₊₁ = 0`. -/
@@ -167,22 +168,15 @@ theorem coeff_succ_eq_zero_of_coeff_implicitDeriv_eq_zero [IsAddTorsionFree A]
     p.coeff (k + 1) = 0 := by
   have hc (n : ℕ) (hn : m ≤ n) : D (p.coeff n) + u * (p.coeff (n + 1) * (n + 1)) = 0 := by
     rw [← coeff_implicitDeriv, h n hn]
-  -- Descending induction: `j` bounds the distance from `k` to the degree of `p`.
-  suffices ∀ j k : ℕ, m ≤ k → p.natDegree ≤ k + j → p.coeff (k + 1) = 0 from
-    this p.natDegree k hk (Nat.le_add_left _ _)
-  intro j
-  induction j with
-  | zero => exact fun k _ hk ↦ coeff_eq_zero_of_natDegree_lt (by omega)
-  | succ j ih =>
-    intro k hmk hk
-    have h₂ : p.coeff (k + 1 + 1) = 0 := ih (k + 1) (by omega) (by omega)
-    have hD : D (p.coeff (k + 1)) = 0 := by simpa [h₂] using hc (k + 1) (by omega)
-    have hb : p.coeff (k + 1) * ((k : A) + 1) = 0 :=
-      hu _ _ (by simp [Derivation.leibniz, hD]) (by rw [← hc k hmk, mul_comm u])
-    rwa [← Nat.cast_succ, mul_comm, ← nsmul_eq_mul, nsmul_eq_zero_iff_right k.succ_ne_zero] at hb
+  refine Nat.decreasingInduction' (motive := fun i ↦ p.coeff (i + 1) = 0) (fun i _ hki h₂ ↦ ?_)
+    (le_max_left k p.natDegree) (coeff_eq_zero_of_natDegree_lt (by omega))
+  have hD : D (p.coeff (i + 1)) = 0 := by simpa [h₂] using hc (i + 1) (by omega)
+  have hb : p.coeff (i + 1) * ((i : A) + 1) = 0 :=
+    hu _ _ (by simp [Derivation.leibniz, hD]) (by rw [← hc i (hk.trans hki), mul_comm u])
+  rwa [← Nat.cast_succ, mul_comm, ← nsmul_eq_mul, nsmul_eq_zero_iff_right i.succ_ne_zero] at hb
 
 /-- **The kernel.** If `X` is sent to a constant `u` that is not a derivative modulo constants,
-then over a ring without additive torsion the kernel of `D.implicitDeriv (C u)` consists of the
+then over a semiring without additive torsion the kernel of `D.implicitDeriv (C u)` consists of the
 constant polynomials `C c` with `D c = 0`. -/
 theorem implicitDeriv_eq_zero_iff [IsAddTorsionFree A]
     (hu : ∀ a b, D b = 0 → D a + b * u = 0 → b = 0) {p : A[X]} :
@@ -198,7 +192,12 @@ theorem implicitDeriv_eq_zero_iff [IsAddTorsionFree A]
   · rintro ⟨c, hc, rfl⟩
     simp [hc]
 
-variable [Module ℚ A]
+end ImplicitDerivConst
+
+section ImplicitDerivRing
+
+variable {R A : Type*} [CommSemiring R] [CommRing A] [Algebra R A] {D : Derivation R A A} {u : A}
+  [Module ℚ A]
 
 /-- **Integration by parts in `X`.** If `D c = 0`, the derivative of `f Xⁿ + (c / (n + 1)) Xⁿ⁺¹` is
 `(D f + c u) Xⁿ` plus the lower-degree term `n u f Xⁿ⁻¹`. -/
@@ -207,10 +206,10 @@ theorem implicitDeriv_monomial_add_monomial_succ (n : ℕ) (f : A) {c : A} (hc :
       monomial n (D f + c * u) + monomial (n - 1) (u * (f * n)) := by
   have hn : ((n : ℚ) + 1) ≠ 0 := by positivity
   have hcu : u * (((n : ℚ) + 1)⁻¹ • c * ((n + 1 : ℕ) : A)) = c * u := by
-    rw [mul_comm u, ← nsmul_eq_mul', ← Nat.cast_smul_eq_nsmul ℚ, smul_smul, Nat.cast_succ,
-      mul_inv_cancel₀ hn, one_smul]
-  rw [map_add, implicitDeriv_monomial, implicitDeriv_monomial, map_rat_smul, hc, smul_zero,
-    monomial_zero_right, zero_add, Nat.add_sub_cancel, hcu, map_add]
+    rw [mul_comm u, ← nsmul_eq_mul', ← Nat.cast_smul_eq_nsmul ℚ, Nat.cast_succ,
+      smul_inv_smul₀ hn]
+  simp only [map_add, implicitDeriv_monomial, map_rat_smul D, hc, smul_zero, monomial_zero_right,
+    zero_add, Nat.add_sub_cancel, hcu]
   abel
 
 /-- **Every element has a primitive.** If `X` is sent to a constant `u` such that every element of

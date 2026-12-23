@@ -164,8 +164,8 @@ coincides with the one induced by `Algebra.toModule` on the coefficients. -/
 private theorem laurentPolynomial_module_eq_algebraModule :
     (inferInstance : Module R R⸨X⸩[X]) =
       @AddMonoidAlgebra.instModule R R⸨X⸩ ℕ _ _ Algebra.toModule :=
-  Module.ext <| funext fun r ↦ funext fun p ↦ AddMonoidAlgebra.ext <| Finsupp.ext fun n ↦
-    (laurentSeries_algebraMap_mul_eq_smul r (p.coeff n)).symm
+  congrArg (fun m : Module R R⸨X⸩ ↦ @AddMonoidAlgebra.instModule R R⸨X⸩ ℕ _ _ m)
+    Derivation.laurentSeries_module_eq_algebraModule
 
 variable (R) in
 /-- The differential of `R⸨X⸩[L]` for the algebra action of `R` on the coefficients: the extension

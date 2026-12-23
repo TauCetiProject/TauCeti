@@ -52,11 +52,8 @@ theorem ofFinsuppLinearMap_single (a : Γ) (v : V) :
 
 /-- Hahn series over coefficients without additive torsion have no additive torsion. -/
 instance instIsAddTorsionFree {R : Type*} [AddMonoid R] [IsAddTorsionFree R] :
-    IsAddTorsionFree R⟦Γ⟧ where
-  eq_of_nsmul_eq_nsmul_of_addCommute n hn a b hab h := by
-    ext g
-    refine eq_of_nsmul_eq_nsmul_of_addCommute hn ?_ ?_
-    · simpa [AddCommute, AddSemiconjBy] using congrArg (fun x : R⟦Γ⟧ ↦ x.coeff g) hab.eq
-    · simpa using congrArg (fun x : R⟦Γ⟧ ↦ x.coeff g) h
+    IsAddTorsionFree R⟦Γ⟧ :=
+  Function.Injective.isAddTorsionFree (AddMonoidHom.pi fun g ↦ coeff.addMonoidHom g)
+    coeff_injective
 
 end HahnSeries
