@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Homotopy.Lifting
+public import TauCeti.Topology.Homotopy.Lifting.Basic
 public import TauCeti.Analysis.Complex.Fuchsian.CoarseQuotient
-public import TauCeti.Topology.Covering.Quotient.Lift
 public import TauCeti.RepresentationTheory.Continuous.Intertwining
 public import TauCeti.NumberTheory.ModularForms.UnboundedDenominators.ObservableComponentContinuation.Germs
 public import TauCeti.Topology.Covering.AssociatedBundle
@@ -51,9 +50,7 @@ namespace IsLocalHomeomorph
 variable {E B : Type*} [TopologicalSpace E] [TopologicalSpace B]
   {p : E → B} (hp : IsLocalHomeomorph p)
 
-/-- The scalar branch in the quotient neighbourhood selected by the lift `τ₀`.  Outside the
-domain of that local inverse its value is irrelevant. Under neighborhood holomorphy
-upstairs, its germ at the orbit of `τ₀` is the actual local holomorphic component germ. -/
+/-- The scalar component in the local inverse chart of `p` selected by `τ₀` at `p τ₀`. -/
 noncomputable def localComponent {k V : Type*} [CommRing k] [AddCommGroup V] [Module k V]
     (τ₀ : E) (ell : Module.Dual k V) (F : E → V) : B → k :=
   fun y ↦ ell (F (hp.localInverseAt τ₀ y))
@@ -72,8 +69,8 @@ theorem localComponent_def {k V : Type*} [CommRing k] [AddCommGroup V] [Module k
     localComponent hp τ₀ ell F = fun y ↦ ell (F (hp.localInverseAt τ₀ y)) :=
   funext (localComponent_apply hp τ₀ ell F)
 
-/-- The fixed chart selected by `τ₀` recovers the scalar component near every point of its
-upstairs domain, rather than selecting a new chart at that point. -/
+/-- The fixed chart selected by `τ₀` recovers the scalar component near each point in its
+target in the total space. -/
 theorem localComponent_comp_projection_eventuallyEq_of_mem_target
     {k V : Type*} [CommRing k] [AddCommGroup V] [Module k V]
     (τ₀ : E) (ell : Module.Dual k V) (F : E → V) {τ : E}
@@ -85,7 +82,7 @@ theorem localComponent_comp_projection_eventuallyEq_of_mem_target
   rw [Function.comp_apply, localComponent_apply]
   exact congrArg (fun w ↦ ell (F w)) hz
 
-/-- Pulling the quotient-chart branch selected by `τ₀` back to `E` recovers the original
+/-- Pulling the chart component selected by `τ₀` back to `E` recovers the original
 scalar component near `τ₀`. -/
 theorem localComponent_comp_projection_eventuallyEq
     {k V : Type*} [CommRing k] [AddCommGroup V] [Module k V]
@@ -95,9 +92,8 @@ theorem localComponent_comp_projection_eventuallyEq
   localComponent_comp_projection_eventuallyEq_of_mem_target hp τ₀ ell F
     hp.self_mem_localInverseAt_target
 
-/-- The scalar quotient germ is independent of the local quotient chart.  Any continuous local
-section through the chosen lift that is a right inverse to the quotient projection gives the
-same germ as the native `localInverseAt` chart. -/
+/-- A continuous local right inverse to `p` through the chosen lift gives the same scalar germ
+as the local inverse chart. -/
 theorem eventuallyEq_localComponent_of_localSection
     {k V : Type*} [CommRing k] [AddCommGroup V] [Module k V]
     {τ : E} {y : B}
@@ -145,10 +141,7 @@ variable {E B : Type*} [TopologicalSpace E] [TopologicalSpace B]
 
 open IsLocalHomeomorph
 
-/-- The endpoint chart representative selected by lifting `γ` from `τ`.
-For arbitrary `F` this is a representative identity; neighborhood holomorphy and the
-local gluing theorem below give the analytic-continuation interpretation. The chart is selected
-by the endpoint of the uniquely lifted path. -/
+/-- The scalar component in the chart selected by the endpoint of the lift of `γ` from `τ`. -/
 noncomputable def endpointComponent {k V : Type*} [CommRing k] [AddCommGroup V] [Module k V]
     {x y : B} (γ : Path.Homotopic.Quotient x y)
     (τ : p ⁻¹' {x})
@@ -207,8 +200,7 @@ theorem endpointGerm_trans {k V : Type*} [CommRing k] [AddCommGroup V] [Module k
     endpointGerm hp (γ.trans δ) τ ell F = endpointGerm hp δ (hp.monodromy γ τ) ell F := by
   rw [endpointGerm_def, endpointGerm_def, endpointComponent_trans]
 
-/-- Homotopic paths relative to their endpoints give exactly the same endpoint
-representative. Under neighborhood holomorphy along the lift this represents a continued germ. -/
+/-- Paths homotopic relative to their endpoints give the same endpoint chart representative. -/
 theorem endpointComponent_eq_of_homotopic
     {k V : Type*} [CommRing k] [AddCommGroup V] [Module k V]
     {x y : B} {γ δ : Path x y} (h : γ.Homotopic δ)
@@ -218,8 +210,8 @@ theorem endpointComponent_eq_of_homotopic
       endpointComponent hp (.mk δ) τ ell F := by
   exact congrArg (fun η ↦ endpointComponent hp η τ ell F) (Quotient.sound h)
 
-/-- The path-indexed family of scalar quotient representatives obtained from the native lifted
-path.  At parameter `t`, its quotient chart is centred at the actual lift of `γ t`. -/
+/-- At each parameter `t`, take the scalar component in the local inverse chart selected by
+the lifted point over `γ t`. -/
 noncomputable def pathLocalComponent
     {k V : Type*} [CommRing k] [AddCommGroup V] [Module k V]
     {x y : B} (γ : Path x y)
@@ -273,7 +265,7 @@ theorem eventually_coe_pathLocalComponent_eq_pathLocalGerm
         pathLocalGerm hp γ τ ell F u := by
   let e := hp.isLocalHomeomorph.localInverseAt
     (liftPath(hp, γ, τ) t)
-  have hpoint := hp.project_liftPath γ τ t
+  have hpoint := hp.apply_liftPath γ τ t
   have ht : γ t ∈ e.source := by
     rw [← hpoint]
     exact hp.isLocalHomeomorph.apply_self_mem_localInverseAt_source
@@ -547,7 +539,13 @@ theorem endpointGerm_loop_compTendsto_mem_cyclicGermRange
 
 end QuotientCovering
 
+end IsQuotientCoveringMap
+
 /-! ### Holomorphic components for a free Fuchsian action -/
+
+namespace TauCeti.UpperHalfPlane
+
+open IsLocalHomeomorph IsCoveringMap
 
 section Fuchsian
 
@@ -610,11 +608,11 @@ theorem eventually_mdifferentiableAt_pathLocalComponent
     ∀ᶠ z in 𝓝 (γ t),
       MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ)
         (pathLocalComponent (orbitCover).isCoveringMap γ τ ell F t) z := by
-  have hpoint := (orbitCover).isCoveringMap.project_liftPath γ τ t
+  have hpoint := (orbitCover).isCoveringMap.apply_liftPath γ τ t
   simpa only [pathLocalComponent, hpoint] using
     eventually_mdifferentiableAt_localComponent (Γ := Γ)
       (liftPath((orbitCover).isCoveringMap, γ, τ) t) ell F hF
 
 end Fuchsian
 
-end IsQuotientCoveringMap
+end TauCeti.UpperHalfPlane

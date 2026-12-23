@@ -44,7 +44,7 @@ end Dual
 variable {W : Type*} [AddCommGroup W] [Module k W]
 
 /-- Transport by the inverse dual equivalence intertwines the two dual actions. -/
-theorem dualTransport_intertwines (e : V ≃ₗ[k] W)
+theorem dualMap_apply_dual (e : V ≃ₗ[k] W)
     (rho : Representation k G V) (g : G) (a : Module.Dual k V) :
     e.symm.dualMap (rho.dual g a) = (rho.transport e).dual g (e.symm.dualMap a) := by
   have he (b : Module.Dual k V) : (rho.transportEquiv e).dual b = e.symm.dualMap b :=
@@ -62,7 +62,7 @@ theorem map_dualMap_cyclicSubrepresentation (e : V ≃ₗ[k] W) (rho : Represent
       ((((rho.transport e)).dual.cyclicSubrepresentation (e.symm.dualMap ell))).toSubmodule := by
   rw [Representation.toSubmodule_cyclicSubrepresentation, Submodule.map_span,
     Representation.toSubmodule_cyclicSubrepresentation, ← Set.range_comp']
-  simp only [LinearEquiv.coe_toLinearMap, dualTransport_intertwines]
+  simp only [LinearEquiv.coe_toLinearMap, dualMap_apply_dual]
 
 /-- Membership in the cyclic dual is unchanged by simultaneous constant basis transport. -/
 theorem dualMap_mem_cyclicSubrepresentation_iff (e : V ≃ₗ[k] W)
@@ -83,7 +83,7 @@ noncomputable def cyclicSubrepresentationDualTransportEquiv (e : V ≃ₗ[k] W)
       apply Subtype.ext
       simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
         LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply, LinearEquiv.submoduleMap_apply,
-        Subrepresentation.coe_toRepresentation_apply] using dualTransport_intertwines e rho g a
+        Subrepresentation.coe_toRepresentation_apply] using dualMap_apply_dual e rho g a
 
 /-- Cyclic dual transport sends a functional to its precomposition with the inverse basis map. -/
 @[simp]

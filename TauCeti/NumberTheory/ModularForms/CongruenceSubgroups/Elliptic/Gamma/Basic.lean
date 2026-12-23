@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Elliptic.Gamma.Zero
-public import TauCeti.Analysis.Complex.Fuchsian.ProperAction
 
 /-!
 # The elliptic points of `Γ(N)`
@@ -24,7 +23,7 @@ the counts `ε₂` and `ε₃` of the dimension formulas for `Γ(N)`.
   `ε₃(Γ(N))` are `1` at level `1` and `0` at every other level.
 
 * `stabilizer_Gamma_map_eq_bot`, `isCancelSMul_Gamma_map`: away from level one, the
-  effective principal level action is free and its orbit projection is a covering.
+  effective principal level action is free.
 
 ## References
 

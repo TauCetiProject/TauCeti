@@ -565,6 +565,9 @@ omit [MulAction G X] in
 noncomputable def observableQuotientEquivCyclicComponentRange
     (rho : Representation k G V) (ell : Module.Dual k V) (F : X → V) :
     ObservableQuotient rho ell F ≃ₗ[k] cyclicComponentRange rho ell F := by
+  -- The observable quotient is by the kernel of this evaluation map. The target is its range.
+  -- Fix the shared cyclic carrier before elaborating the equivalence to avoid unfolding it
+  -- during elaboration of the kernel equality.
   let D : Submodule k (Module.Dual k V) := (rho.dual.cyclicSubrepresentation ell).toSubmodule
   let f : D →ₗ[k] X → k := cyclicComponentMap rho ell F
   let p : Submodule k D := cyclicVanishing rho ell F

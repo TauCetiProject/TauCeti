@@ -8,9 +8,6 @@ module
 public import Mathlib.Algebra.Group.Subgroup.Actions
 public import Mathlib.Topology.Algebra.ConstMulAction
 public import Mathlib.Topology.Covering.Basic
-public import Mathlib.Topology.Covering.Quotient
-public import Mathlib.Topology.Homotopy.Lifting
-public import TauCeti.Topology.IsLocalHomeomorph.Basic
 
 /-!
 # Lifts between subgroup orbit coverings
@@ -19,9 +16,6 @@ For a faithful continuous action on a preconnected space, a subgroup whose orbit
 projection is a covering is exactly the set of ambient group elements acting
 trivially downstairs. This identifies conjugated subgroups and the ambiguity of
 lifts between orbit spaces.
-
-For a covering map, a local inverse chart through a point of a lifted path recovers the lifted
-path near that parameter.
 
 The proof of `Subgroup.mem_iff_quotient_smul_eq` adapts the
 arguments in `Geometry/Surfaces/Hyperbolic/OriginalMulticutTransportedFrames.lean`
@@ -57,39 +51,3 @@ theorem mem_iff_quotient_smul_eq (Γ : Subgroup G)
     exact (eq_of_smul_eq_smul (congrFun he) : a = b.val).symm ▸ b.property
 
 end Subgroup
-
-
-namespace IsCoveringMap
-
-open Filter Function Topology unitInterval
-
-variable {E B : Type*} [TopologicalSpace E] [TopologicalSpace B]
-  {p : E → B} (hp : IsCoveringMap p)
-
-local notation "liftPath(" hp ", " γ ", " τ ")" =>
-  (IsCoveringMap.liftPath hp
-    (Path.toContinuousMap γ) (Subtype.val τ)
-    (Eq.trans (Path.source γ) (Eq.symm (Subtype.property τ))))
-
-/-- Projecting the lifted path at a parameter recovers the original path there. -/
-theorem project_liftPath {x y : B} (γ : Path x y) (τ : p ⁻¹' {x}) (t : I) :
-    p (liftPath(hp, γ, τ) t) = γ t :=
-  congrFun (hp.liftPath_lifts γ.toContinuousMap τ (γ.source.trans τ.property.symm)) t
-
-/-- Near a path parameter, the inverse chart through the lifted point recovers the lifted path. -/
-theorem localInverseAt_comp_path_eventuallyEq_liftPath
-    {x y : B} (γ : Path x y)
-    (τ : p ⁻¹' {x}) (t : I) :
-    (hp.isLocalHomeomorph.localInverseAt
-        (liftPath(hp, γ, τ) t)) ∘ γ =ᶠ[𝓝 t]
-      liftPath(hp, γ, τ) := by
-  have hinv := hp.isLocalHomeomorph.localInverseAt_comp_eventuallyEq
-    (e := liftPath(hp, γ, τ) t) continuousAt_id
-    hp.isLocalHomeomorph.self_mem_localInverseAt_target (Eventually.of_forall fun _ ↦ rfl)
-  have hpath := hinv.comp_tendsto
-    (liftPath(hp, γ, τ)).continuous.continuousAt
-  filter_upwards [hpath] with u hu
-  simp only [Function.comp_apply, id_eq] at hu ⊢
-  rwa [← hp.project_liftPath γ τ u]
-
-end IsCoveringMap
