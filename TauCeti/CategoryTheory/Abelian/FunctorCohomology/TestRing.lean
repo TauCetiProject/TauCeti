@@ -51,6 +51,8 @@ every map `Hom(B', -) ⟶ Hom(B, -)` is a `Λ`-equivalence.
   `Hom(B, -)|_Test` bijective at every test ring is corepresented by `B`.
 * `TauCeti.TestRingCat.cohomology Λ Y n`: the cohomology `Hⁿ_Λ(Y)` of a functor on rings, and
   `TauCeti.TestRingCat.cohomologyMap Λ u n` the pull-back along `u : X ⟶ Y`.
+* `TauCeti.TestRingCat.cohomologyAntitone Λ hV n`: the direct system `a ↦ Hⁿ_Λ(V a)` of an antitone
+  family of subfunctors.
 * `TauCeti.TestRingCat.IsCohomologyEquiv Λ u`: `u` is a `Λ`-equivalence.
 * `TauCeti.TestRingCat.HasDenseImage Λ u`: `u` has dense image for `Λ`.
 
@@ -209,6 +211,21 @@ lemma cohomologyMap_comp (u : X ⟶ Y) (v : Y ⟶ Z) (n : ℕ) :
     Functor.whiskerLeft_comp, Functor.whiskerRight_comp, ← Ext.mk₀_comp_mk₀,
     Ext.comp_assoc_of_first_deg_zero]
 
+/-- The direct system `a ↦ Hⁿ_Λ(V a)` of an antitone family of subfunctors `V a ⊆ Y`, with the
+restriction maps. -/
+@[expose, simps]
+noncomputable def cohomologyAntitone {α : Type*} [Preorder α] {V : α → Subfunctor Y}
+    (hV : Antitone V) (n : ℕ) : α ⥤ AddCommGrpCat.{t} where
+  obj a := .of (cohomology.{t} Λ (V a).toFunctor n)
+  map f := AddCommGrpCat.ofHom (cohomologyMap Λ (Subfunctor.homOfLe (hV f.le)) n)
+  map_id a := by
+    ext x
+    exact congr($(cohomologyMap_id Λ (V a).toFunctor n) x)
+  map_comp {a b c} f g := by
+    ext x
+    exact congr($(cohomologyMap_comp Λ (Subfunctor.homOfLe (hV g.le))
+      (Subfunctor.homOfLe (hV f.le)) n) x)
+
 /-- A map `u : X ⟶ Y` of functors on rings is a *`Λ`-equivalence* if the pull-back
 `u* : Hⁿ_Λ(Y) ⟶ Hⁿ_Λ(X)` is bijective in every degree `n`. -/
 def IsCohomologyEquiv (u : X ⟶ Y) : Prop :=
@@ -220,6 +237,11 @@ lemma isCohomologyEquiv_iff_isExtEquivFor (u : X ⟶ Y) :
     IsCohomologyEquiv.{t} Λ u ↔ IsExtEquivFor.{t} (locallyConstant Λ)
       (Functor.whiskerRight (CommRingCat.isTestRing.ι.whiskerLeft u) AddCommGrpCat.free) :=
   (isExtEquivFor_iff _).symm
+
+/-- Unfolds `TauCeti.TestRingCat.IsCohomologyEquiv`. -/
+lemma isCohomologyEquiv_iff (u : X ⟶ Y) :
+    IsCohomologyEquiv.{t} Λ u ↔ ∀ n, Function.Bijective (cohomologyMap.{t} Λ u n) :=
+  Iff.rfl
 
 /-- `Λ`-equivalences compose. -/
 lemma IsCohomologyEquiv.comp {u : X ⟶ Y} {v : Y ⟶ Z} (hu : IsCohomologyEquiv.{t} Λ u)
