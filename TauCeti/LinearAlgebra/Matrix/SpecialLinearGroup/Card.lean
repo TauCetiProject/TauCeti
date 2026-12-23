@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.CharZero.Defs
+public import Mathlib.Algebra.Field.Defs
 public import Mathlib.Data.Nat.Factorization.Basic
 public import Mathlib.Data.ZMod.Basic
 public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
@@ -15,6 +17,7 @@ import Mathlib.Data.Nat.Factorization.Induction
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 import Mathlib.LinearAlgebra.Matrix.Transvection
 import Mathlib.RingTheory.ZMod.LocalRing
+import Mathlib.Tactic.FieldSimp
 import TauCeti.Data.ZMod.MulCastHom
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
@@ -35,8 +38,8 @@ The formula comes from two reductions, valid for `SL n` of any size:
 * **Coprime moduli.** By the Chinese remainder theorem `SL n (ℤ/abℤ) ≃* SL n (ℤ/aℤ) × SL n (ℤ/bℤ)`
   for coprime `a` and `b`.
 
-Combined with `|SL₂(𝔽_p)| = p (p² - 1)` this gives the closed formula, stated with denominators
-cleared. At `N = 0` both sides vanish, since `SL n R` is infinite for an infinite ring `R` and
+Combined with `|SL₂(𝔽_p)| = p (p² - 1)` this gives the closed formula, stated both with denominators
+cleared and in a field of characteristic zero. At `N = 0` both sides vanish, since `SL n R` is infinite for an infinite ring `R` and
 `n ≥ 2`.
 
 ## Main results
@@ -52,7 +55,8 @@ cleared. At `N = 0` both sides vanish, since `SL n R` is infinite for an infinit
 * `Subgroup.index_SL_fin_two_of_natCard_eq`: a subgroup of `SL₂(𝔽_q)` of order `q` has index
   `q² - 1`.
 * `TauCeti.natCard_SL_fin_two_zmod_prime_pow`: `|SL₂(ℤ/p^kℤ)| = p^(3k - 2) (p² - 1)` for `1 ≤ k`.
-* `TauCeti.natCard_SL_fin_two_zmod_mul_prod_primeFactors`: `|SL₂(ℤ/N)| = N³ ∏_{p ∣ N} (1 - 1/p²)`.
+* `TauCeti.natCard_SL_fin_two_zmod_eq_mul_prod`: `|SL₂(ℤ/N)| = N³ ∏_{p ∣ N} (1 - 1/p²)`, with the
+  denominators cleared in `TauCeti.natCard_SL_fin_two_zmod_mul_prod_primeFactors`.
 
 ## References
 
@@ -200,6 +204,22 @@ theorem natCard_SL_fin_two_zmod_mul_prod_primeFactors (N : ℕ) :
     (Finsupp.mem_support_iff.mp (Nat.support_factorization N ▸ hp))
   rw [natCard_SL_fin_two_zmod, hk, Fintype.card_fin, Nat.add_sub_cancel]
   ring
+
+/-- **The order of `SL₂(ℤ/Nℤ)`** is `N³ ∏_{p ∣ N} (1 - 1/p²)`, as an identity in any field of
+characteristic zero. At `N = 0` both sides vanish, since `SL₂(ℤ)` is infinite. -/
+theorem natCard_SL_fin_two_zmod_eq_mul_prod {K : Type*} [Field K] [CharZero K] (N : ℕ) :
+    (Nat.card SL(2, ZMod N) : K) = N ^ 3 * ∏ p ∈ N.primeFactors, (1 - 1 / (p : K) ^ 2) := by
+  have hpos {p : ℕ} (hp : p ∈ N.primeFactors) : 0 < p := Nat.pos_of_mem_primeFactors hp
+  have hne : ∏ p ∈ N.primeFactors, (p : K) ^ 2 ≠ 0 :=
+    Finset.prod_ne_zero_iff.mpr fun p hp ↦ pow_ne_zero 2 (Nat.cast_ne_zero.mpr (hpos hp).ne')
+  refine mul_right_cancel₀ hne ?_
+  have h := congrArg (Nat.cast : ℕ → K) (natCard_SL_fin_two_zmod_mul_prod_primeFactors N)
+  simp only [Nat.cast_mul, Nat.cast_prod, Nat.cast_pow] at h
+  rw [h, mul_assoc, ← Finset.prod_mul_distrib]
+  refine congrArg _ (Finset.prod_congr rfl fun p hp ↦ ?_)
+  have hp₀ : (p : K) ≠ 0 := Nat.cast_ne_zero.mpr (hpos hp).ne'
+  rw [Nat.cast_pred (pow_pos (hpos hp) 2), Nat.cast_pow]
+  field_simp
 
 end TauCeti
 

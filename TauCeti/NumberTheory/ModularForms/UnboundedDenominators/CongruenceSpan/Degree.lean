@@ -9,11 +9,9 @@ public import TauCeti.NumberTheory.ModularForms.ArithmeticSubgroups
 public import TauCeti.NumberTheory.ModularForms.UnboundedDenominators.CongruenceSpan.Basic
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.FieldTheory.PrimeField
-import Mathlib.FieldTheory.Relrank
 import TauCeti.Algebra.Field.Subfield.Basic
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Defs
 import TauCeti.FieldTheory.IntermediateField.ScalarTower
-import TauCeti.FieldTheory.RatFunc.Degree
 import TauCeti.NumberTheory.EulerProduct.ZetaTwo
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.Rational
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Projective.Principal
@@ -31,8 +29,8 @@ growth is what the unbounded denominators theorem of Calegari, Dimitrov and Tang
 an upper bound for the degree of the bounded-denominator span.
 
 The degree is computed over the smaller field `ℚ(j)`. There `M₂N` has degree `[SL(2, ℤ) : ±Γ(2 N)]`,
-as the function field of `X(2 N)` over `ℚ`, and `ℚ(λ)` has degree `6 = [SL(2, ℤ) : Γ(2)]`, the
-degree of the rational function `j = 256 (1 - λ + λ²)³ / (λ² (1 - λ)²)` of `λ`.
+as the function field of `X(2 N)` over `ℚ`, and `ℚ(λ)` has degree `6 = [SL(2, ℤ) : Γ(2)]`
+(`TauCeti.ModularForm.relfinrank_closure_laurentQExpansion_j_lambdaField`).
 
 ## Main declarations
 
@@ -51,67 +49,11 @@ degree of the rational function `j = 256 (1 - λ + λ²)³ / (λ² (1 - λ)²)` 
 
 public section
 
-open CongruenceSubgroup Polynomial Subgroup.CompactifiedQuotient UpperHalfPlane
+open CongruenceSubgroup Subgroup.CompactifiedQuotient UpperHalfPlane
 open TauCeti.RiemannSurface
 open scoped IntermediateField MatrixGroups
 
 namespace TauCeti.ModularForm
-
-/-! ### The degree of `ℚ(λ)` over `ℚ(j)` -/
-
-/-- The rational function `256 (1 - X + X²)³ / (X² (1 - X)²)`, whose value at `λ` is `j`. -/
-private noncomputable def jOfLambda : RatFunc ℚ :=
-  algebraMap ℚ[X] (RatFunc ℚ) (C 256 * (1 - X + X ^ 2) ^ 3) /
-    algebraMap ℚ[X] (RatFunc ℚ) (X ^ 2 * (1 - X) ^ 2)
-
-private theorem mapDegree_jOfLambda : jOfLambda.mapDegree = 6 := by
-  have h256 : IsUnit (C 256 : ℚ[X]) := isUnit_C.mpr (IsUnit.mk0 _ (by norm_num))
-  have hcop : IsCoprime (C 256 * (1 - X + X ^ 2) ^ 3 : ℚ[X]) (X ^ 2 * (1 - X) ^ 2) :=
-    (isCoprime_mul_unit_left_left h256 _ _).mpr <| .pow_left <| .mul_right
-      (.pow_right ⟨1, 1 - X, by ring⟩) (.pow_right ⟨1, X, by ring⟩)
-  have hp : (C 256 * (1 - X + X ^ 2) ^ 3 : ℚ[X]).natDegree = 6 := by compute_degree!
-  have hq : (X ^ 2 * (1 - X) ^ 2 : ℚ[X]).natDegree = 4 := by compute_degree!
-  rw [jOfLambda, RatFunc.mapDegree_div_of_isCoprime hcop, hp, hq]
-  norm_num
-
-/-- The expansions of `j` and `λ` at period `2 N` satisfy
-`j = 256 (1 - λ + λ²)³ / (λ² (1 - λ)²)`. -/
-private theorem coe_ratFuncEquivLambdaField_jOfLambda (N : ℕ+) :
-    (ratFuncEquivLambdaField N jOfLambda : LaurentSeries ℂ) =
-      TauCeti.UpperHalfPlane.laurentQExpansion (2 * (N : ℕ)) j := by
-  have hl : _root_.MeromorphicAt
-      (cuspFunction (2 * (N : ℕ)) fun τ : ℍ ↦ modularLambda τ) 0 := by
-    simpa using (isCongruenceGenerator_def.mp
-      (isCongruenceGenerator_modularLambda N)).1.meromorphicAt_cuspFunction_level
-  have hj : j = aeval (fun τ : ℍ ↦ modularLambda τ) (C 256 * (1 - X + X ^ 2) ^ 3 : ℚ[X]) /
-      aeval (fun τ : ℍ ↦ modularLambda τ) (X ^ 2 * (1 - X) ^ 2 : ℚ[X]) := by
-    ext τ
-    simp [j_eq_modularLambda]
-  rw [hj, TauCeti.UpperHalfPlane.laurentQExpansion_div
-      (TauCeti.UpperHalfPlane.meromorphicAt_cuspFunction_aeval hl _)
-      (TauCeti.UpperHalfPlane.meromorphicAt_cuspFunction_aeval hl _),
-    TauCeti.UpperHalfPlane.laurentQExpansion_aeval hl,
-    TauCeti.UpperHalfPlane.laurentQExpansion_aeval hl, jOfLambda, map_div₀, Subfield.coe_div,
-    coe_ratFuncEquivLambdaField_algebraMap, coe_ratFuncEquivLambdaField_algebraMap]
-
-/-- `[ℚ(λ) : ℚ(j)] = 6`. -/
-private theorem relfinrank_closure_j_lambdaField (N : ℕ+) :
-    (Subfield.closure {TauCeti.UpperHalfPlane.laurentQExpansion (2 * (N : ℕ)) j}).relfinrank
-      (lambdaField N) = 6 := by
-  let φ : RatFunc ℚ →+* LaurentSeries ℂ :=
-    (lambdaField N).subtype.comp (ratFuncEquivLambdaField N : RatFunc ℚ →+* lambdaField N)
-  have hj : (Subfield.closure {jOfLambda}).map φ =
-      Subfield.closure {TauCeti.UpperHalfPlane.laurentQExpansion (2 * (N : ℕ)) j} := by
-    rw [RingHom.map_field_closure, Set.image_singleton, ← coe_ratFuncEquivLambdaField_jOfLambda]
-    simp [φ]
-  have hl : (⊤ : Subfield (RatFunc ℚ)).map φ = lambdaField N := by
-    rw [← Subfield.map_map, ← RingHom.fieldRange_eq_map,
-      RingHom.fieldRange_eq_top_iff.mpr (ratFuncEquivLambdaField N).surjective,
-      ← RingHom.fieldRange_eq_map, Subfield.fieldRange_subtype]
-  rw [← hj, ← hl, Subfield.relfinrank_map_map, Subfield.relfinrank_top_right,
-    RatFunc.finrank_closure_singleton_eq_mapDegree, mapDegree_jOfLambda]
-
-/-! ### The degree of `M₂N` -/
 
 /-- `[M₂N : ℚ(j)] = [SL(2, ℤ) : ±Γ(2 N)]`. -/
 private theorem relfinrank_closure_j_congruenceField (N : ℕ+) :
@@ -138,13 +80,12 @@ theorem six_mul_finrank_congruenceField (N : ℕ+) :
     rw [IntermediateField.mem_toSubfield, mem_congruenceField]
     exact coe_mem_congruenceSpan N ⟨x, hx⟩
   have hj : Subfield.closure {TauCeti.UpperHalfPlane.laurentQExpansion (2 * (N : ℕ)) j} ≤
-      lambdaField N := by
-    rw [Subfield.closure_le, Set.singleton_subset_iff, ← coe_ratFuncEquivLambdaField_jOfLambda]
-    exact (ratFuncEquivLambdaField N jOfLambda).property
+      lambdaField N :=
+    Subfield.closure_le.mpr <| Set.singleton_subset_iff.mpr <| laurentQExpansion_j_mem_lambdaField N
   have hext : Subfield.extendScalars hle = congruenceField N :=
     IntermediateField.toSubfield_injective (Subfield.extendScalars_toSubfield hle)
   have h := Subfield.relfinrank_mul_relfinrank hj hle
-  rwa [relfinrank_closure_j_lambdaField, relfinrank_closure_j_congruenceField,
+  rwa [relfinrank_closure_laurentQExpansion_j_lambdaField, relfinrank_closure_j_congruenceField,
     Subfield.relfinrank_eq_finrank_of_le hle, hext] at h
 
 /-- **The degree of `M₂N` over `ℚ(λ)`** is the index `[Γ(2) : ±Γ(2 N)]`, the degree of the covering
@@ -175,13 +116,15 @@ theorem congruenceField_one : congruenceField 1 = ⊥ :=
   IntermediateField.finrank_eq_one_iff.mp finrank_congruenceField_one
 
 /-- **The explicit degree of `M₂N` over `ℚ(λ)`** for `N > 1`:
-`[M₂N : ℚ(λ)] = (2 N)³ / 12 · ∏_{p ∣ 2 N} (1 - p⁻²)`. For `N = 1` the right-hand side is `1 / 2`,
-because `-1 ∈ Γ(2)`, while the degree is `1` (`TauCeti.ModularForm.finrank_congruenceField_one`). -/
-theorem finrank_congruenceField_eq_mul_prod {N : ℕ+} (hN : 1 < N) :
-    (Module.finrank (lambdaField N) (congruenceField N) : ℝ) =
-      (2 * N) ^ 3 / 12 * ∏ p ∈ (2 * (N : ℕ)).primeFactors, (1 - 1 / (p : ℝ) ^ 2) := by
+`[M₂N : ℚ(λ)] = (2 N)³ / 12 · ∏_{p ∣ 2 N} (1 - p⁻²)`, as an identity in any field of characteristic
+zero. For `N = 1` the right-hand side is `1 / 2`, because `-1 ∈ Γ(2)`, while the degree is `1`
+(`TauCeti.ModularForm.finrank_congruenceField_one`). -/
+theorem finrank_congruenceField_eq_mul_prod {K : Type*} [Field K] [CharZero K] {N : ℕ+}
+    (hN : 1 < N) :
+    (Module.finrank (lambdaField N) (congruenceField N) : K) =
+      (2 * N) ^ 3 / 12 * ∏ p ∈ (2 * (N : ℕ)).primeFactors, (1 - 1 / (p : K) ^ 2) := by
   have hN' : 1 < (N : ℕ) := hN
-  have h := CongruenceSubgroup.projectiveIndex_Gamma_eq_mul_prod (N := 2 * N) (by lia)
+  have h := CongruenceSubgroup.projectiveIndex_Gamma_eq_mul_prod (K := K) (N := 2 * N) (by lia)
   rw [← six_mul_finrank_congruenceField] at h
   push_cast at h
   linear_combination h / 6

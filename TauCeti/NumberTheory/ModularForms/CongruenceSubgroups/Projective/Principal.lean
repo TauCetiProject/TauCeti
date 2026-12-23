@@ -5,11 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Basic.Real.Basic
+public import Mathlib.Algebra.CharZero.Defs
+public import Mathlib.Algebra.Field.Defs
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.SignedQuotient
 public import TauCeti.NumberTheory.ModularForms.ArithmeticSubgroups
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Projective.Basic
-import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Group.Subgroup.ZPowers
 import TauCeti.GroupTheory.QuotientGroup.Map
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Card
@@ -152,25 +153,15 @@ theorem two_mul_GammaProjective_index_mul_prod_primeFactors_sq {N : ℕ} (hN : 3
   exact natCard_SL_fin_two_zmod_mul_prod_primeFactors N
 
 /-- **The degree of `X(N) → X(1)`** for `N ≥ 3`:
-`[SL₂(ℤ) : ±Γ(N)] = (N³/2) ∏_{p ∣ N} (1 - 1/p²)`. -/
-theorem projectiveIndex_Gamma_eq_mul_prod {N : ℕ} (hN : 3 ≤ N) :
-    ((CongruenceSubgroup.Gamma N).projectiveIndex : ℝ) =
-      N ^ 3 / 2 * ∏ p ∈ N.primeFactors, (1 - 1 / (p : ℝ) ^ 2) := by
-  have hpos {p : ℕ} (hp : p ∈ N.primeFactors) : 0 < p := Nat.pos_of_mem_primeFactors hp
-  have hprod : ((∏ p ∈ N.primeFactors, (p ^ 2 - 1) : ℕ) : ℝ) =
-      (∏ p ∈ N.primeFactors, (1 - 1 / (p : ℝ) ^ 2)) * ∏ p ∈ N.primeFactors, (p : ℝ) ^ 2 := by
-    rw [Nat.cast_prod, ← Finset.prod_mul_distrib]
-    refine Finset.prod_congr rfl fun p hp ↦ ?_
-    have hp₀ : (p : ℝ) ≠ 0 := by exact_mod_cast (hpos hp).ne'
-    rw [Nat.cast_pred (pow_pos (hpos hp) 2), Nat.cast_pow]
-    field_simp
-  have hne : ∏ p ∈ N.primeFactors, (p : ℝ) ^ 2 ≠ 0 :=
-    Finset.prod_ne_zero_iff.mpr fun p hp ↦ pow_ne_zero 2 (by exact_mod_cast (hpos hp).ne')
-  have h := congrArg (Nat.cast : ℕ → ℝ) (two_mul_GammaProjective_index_mul_prod_primeFactors_sq hN)
-  rw [← projectiveIndex_Gamma, Nat.cast_mul, Nat.cast_mul _ (∏ p ∈ N.primeFactors, (p ^ 2 - 1)),
-    hprod] at h
-  refine mul_right_cancel₀ hne ?_
-  push_cast at h
+`[SL₂(ℤ) : ±Γ(N)] = (N³/2) ∏_{p ∣ N} (1 - 1/p²)`, as an identity in any field of characteristic
+zero. -/
+theorem projectiveIndex_Gamma_eq_mul_prod {K : Type*} [Field K] [CharZero K] {N : ℕ}
+    (hN : 3 ≤ N) :
+    ((CongruenceSubgroup.Gamma N).projectiveIndex : K) =
+      N ^ 3 / 2 * ∏ p ∈ N.primeFactors, (1 - 1 / (p : K) ^ 2) := by
+  have h := congrArg (Nat.cast : ℕ → K) (two_mul_GammaProjective_index hN)
+  rw [← projectiveIndex_Gamma, natCard_SL_fin_two_zmod_eq_mul_prod, Nat.cast_mul,
+    Nat.cast_ofNat] at h
   linear_combination h / 2
 
 /-- `GammaProjective 1` is all of `PSL₂(ℤ)`, of index `1`. -/
