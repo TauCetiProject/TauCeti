@@ -11,6 +11,7 @@ public import Mathlib.Geometry.Convex.Cone.Pointed
 public import Mathlib.Topology.Algebra.Ring.Real
 public import Mathlib.Topology.Algebra.AsymptoticCone
 public import Mathlib.Order.Filter.AtTopBot.Basic
+import TauCeti.LinearAlgebra.AffineSpace.AffineMap
 import Mathlib.Tactic.Module
 import Mathlib.Tactic.Linarith
 
@@ -153,17 +154,11 @@ theorem mem_recessionCone_setOf_forall_iff {g : ι → (V →ᵃ[R] R)}
     let t := (1 - g i x) / (g i).linear v
     have ht : 0 ≤ t := div_nonneg (by linarith [hx i]) hpos.le
     have hle := (hv x hx t ht) i
-    have heval := (g i).map_vadd x (t • v)
-    simp only [vadd_eq_add, map_smul, smul_eq_mul] at heval
-    rw [add_comm x, heval] at hle
-    dsimp [t] at hle
-    rw [div_mul_cancel₀ _ hpos.ne'] at hle
+    rw [(g i).map_add_smul, smul_eq_mul, div_mul_cancel₀ _ hpos.ne'] at hle
     linarith
   · intro hv x hx t ht i
-    have heval := (g i).map_vadd x (t • v)
-    simp only [vadd_eq_add, map_smul, smul_eq_mul] at heval
-    rw [add_comm x, heval]
-    exact add_nonpos (mul_nonpos_of_nonneg_of_nonpos ht (hv i)) (hx i)
+    rw [(g i).map_add_smul, smul_eq_mul]
+    exact add_nonpos (hx i) (mul_nonpos_of_nonneg_of_nonpos ht (hv i))
 
 /-- The exact recession carrier of a nonempty affine-inequality presentation. -/
 theorem recessionCone_setOf_forall_eq (g : ι → (V →ᵃ[R] R))
@@ -235,8 +230,8 @@ variable {R V W : Type*} [Ring R] [PartialOrder R] [IsOrderedRing R]
 No convexity, closedness or nonemptiness assumption is needed. -/
 theorem linear_mem_recessionCone_image (e : V ≃ᵃ[R] W) (P : Set V) (v : V) :
     e.linear v ∈ Set.recessionCone R (e '' P) ↔ v ∈ Set.recessionCone R P := by
-  have he (x : V) (t : R) : e (x + t • v) = e x + t • e.linear v := by
-    simpa only [vadd_eq_add, map_smul, add_comm] using e.map_vadd x (t • v)
+  have he (x : V) (t : R) : e (x + t • v) = e x + t • e.linear v :=
+    e.toAffineMap.map_add_smul x t v
   constructor
   · intro hv x hx t ht
     apply e.injective.mem_set_image.mp

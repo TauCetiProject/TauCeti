@@ -26,11 +26,10 @@ preserves every short exact sequence.
 
 * `Rep.exact_iff_function_exact`: a short complex of representations is exact if and only if the
   underlying linear maps form an exact pair.
-* `Rep.exists_leftInverse_of_rightInverse`,
+* `CategoryTheory.ShortComplex.Exact.exists_leftInverse_of_rightInverse`,
   `CategoryTheory.ShortComplex.Exact.exists_rightInverse_of_leftInverse`: a short exact sequence of
-  representations has a `k`-linear retraction of its first map exactly when it
-  has a `k`-linear section of its last map. The section obtained from a retraction is complementary
-  to it.
+  representations has a `k`-linear retraction of its first map exactly when it has a `k`-linear
+  section of its last map. In both directions, the map obtained is complementary to the given one.
 * `Rep.shortExact_map_tensorLeft_of_injective`: tensoring on the left preserves a short exact
   sequence as soon as the tensored first map stays injective.
 * `Rep.shortExact_map_tensorLeft_of_flat`: tensoring on the left with a representation whose
@@ -69,15 +68,19 @@ theorem exact_iff_function_exact (S : ShortComplex (Rep.{w} k G)) :
     ShortComplex.ShortExact.moduleCat_exact_iff_function_exact]
   rfl
 
-/-- In a short exact sequence of representations, a `k`-linear section of the last map gives a
-`k`-linear retraction of the first map. -/
-theorem exists_leftInverse_of_rightInverse {S : ShortComplex (Rep.{w} k G)} (hS : S.Exact)
-    [Mono S.f] {s : S.X₃.V →ₗ[k] S.X₂.V} (hs : Function.RightInverse s S.g.hom) :
-    ∃ r : S.X₂.V →ₗ[k] S.X₁.V, Function.LeftInverse r S.f.hom := by
-  have h := (exact_iff_function_exact S).1 hS
-  obtain ⟨r, hr⟩ := (h.splitInjectiveEquiv hs.surjective).symm
-    (h.splitSurjectiveEquiv ((mono_iff_injective S.f).1 ‹_›) ⟨s, LinearMap.ext hs⟩)
-  exact ⟨r, LinearMap.congr_fun hr⟩
+/-- In a short exact sequence of representations with maps `f` and `g`, a `k`-linear section `s`
+of `g` has a complementary `k`-linear retraction `r` of `f`: `f r + s g = 1`. -/
+theorem _root_.CategoryTheory.ShortComplex.Exact.exists_leftInverse_of_rightInverse
+    {S : ShortComplex (Rep.{w} k G)} (hS : S.Exact) [Mono S.f]
+    {s : S.X₃.V →ₗ[k] S.X₂.V} (hs : Function.RightInverse s S.g.hom) :
+    ∃ r : S.X₂.V →ₗ[k] S.X₁.V, Function.LeftInverse r S.f.hom ∧
+      ∀ v, S.f.hom (r v) + s (S.g.hom v) = v := by
+  let F := forget₂ (Rep.{w} k G) (ModuleCat.{w} k)
+  let σ := ShortComplex.Splitting.ofExactOfSection (S.map F)
+    ((ShortComplex.exact_map_iff_of_faithful S F).2 hS) (ModuleCat.ofHom s)
+    (ModuleCat.hom_ext (LinearMap.ext hs))
+    ((ModuleCat.mono_iff_injective _).2 ((Rep.mono_iff_injective S.f).1 inferInstance))
+  exact ⟨σ.r.hom, ConcreteCategory.congr_hom σ.f_r, ConcreteCategory.congr_hom σ.id⟩
 
 /-- In a short exact sequence of representations with maps `f` and `g`, a `k`-linear retraction `r`
 of `f` has a complementary `k`-linear section `s` of `g`: `f r + s g = 1`. -/
@@ -139,7 +142,7 @@ theorem shortExact_map_tensorLeft_of_rightInverse {S : ShortComplex (Rep.{u} k G
     (M : Rep k G) {s : S.X₃.V →ₗ[k] S.X₂.V} (hs : Function.RightInverse s S.g.hom) :
     (S.map (tensorLeft M)).ShortExact := by
   have : Epi S.g := (epi_iff_surjective S.g).2 hs.surjective
-  obtain ⟨r, hr⟩ := exists_leftInverse_of_rightInverse hS hs
+  obtain ⟨r, hr, -⟩ := hS.exists_leftInverse_of_rightInverse hs
   exact shortExact_map_tensorLeft_of_leftInverse hS M hr
 
 /-- Tensoring on the right with `M` sends an exact sequence ending in an epimorphism to a

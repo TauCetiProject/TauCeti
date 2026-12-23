@@ -5,16 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Probability.Kernel.Defs
 public import Mathlib.Topology.ContinuousMap.CompactlySupported
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Basic
-public import TauCeti.MeasureTheory.Measure.HermitianPlace.Basic
+public import TauCeti.MeasureTheory.Measure.HermitianPlace.Disintegration
 public import TauCeti.Topology.Algebra.Star.SkewAdjoint
+import Mathlib.Probability.Kernel.Composition.Prod
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Constructions.Polish.Units
 import TauCeti.MeasureTheory.Integral.CompactlySupported
 import TauCeti.MeasureTheory.Measure.Disintegration.Continuous
-import TauCeti.MeasureTheory.Measure.HermitianPlace.Disintegration
+import TauCeti.Probability.Kernel.Randomization
 import TauCeti.Topology.MetricSpace.Polish.LocallyCompact
 
 /-!
@@ -51,6 +53,8 @@ quadric `x*Jx = δ⁻¹β`, and the continuity makes the family unique at every 
   quadric over units.
 * `TauCeti.HermitianPlace.lintegral_quadricMeasure`, `TauCeti.HermitianPlace.ae_quadricMeasure`:
   integration against the quadric measure, and its support.
+* `TauCeti.HermitianPlace.exists_kernel_eq_quadricMeasure`: the quadric measures are an s-finite
+  kernel in the skew level.
 * `TauCeti.HermitianPlace.lintegral_splitGram_eq_lintegral_quadricMeasure`: for hermitian `T`,
   the disintegration integral formula for `TauCeti.HermitianPlace.quadricMeasure` along
   `TauCeti.splitGram 1 T`.
@@ -58,6 +62,12 @@ quadric `x*Jx = δ⁻¹β`, and the continuity makes the family unique at every 
   measures disintegrate `volume` along `TauCeti.splitGram 1 T`.
 * `TauCeti.HermitianPlace.IsDisintegration.map`: pushing a disintegration forward along a
   left-invertible matrix that pulls the form back.
+* `TauCeti.HermitianPlace.IsDisintegration.map_withDensity`: the image of `f μ` under the form,
+  read in the skew elements, has density `β ↦ ∫ f dl_β`.
+* `TauCeti.HermitianPlace.IsDisintegration.integral_smul_comp_quadricIndex`: the integral of
+  `f(x) φ(quadricIndex(x*Jx))` as an integral over the skew elements.
+* `TauCeti.HermitianPlace.IsDisintegration.integrable_toReal_lintegral`: the fibre integrals are
+  integrable over the skew elements, if `μ` is finite on compact sets.
 * `TauCeti.HermitianPlace.IsDisintegration.regular`: the fibres of a disintegration are regular.
 * `TauCeti.HermitianPlace.IsDisintegration.unique`: a measure has at most one disintegration
   along a form.
@@ -185,6 +195,17 @@ theorem quadricMeasure_apply {s : Set (SplitIndex 1 ι → A)} (hs : MeasurableS
       (P.quadricChart T β ⁻¹' s) := by
   rw [quadricMeasure_def, Measure.map_apply (P.measurable_quadricChart T β) hs]
 
+open ProbabilityTheory in
+/-- The quadric measures are an s-finite kernel in the skew level `β`. -/
+theorem exists_kernel_eq_quadricMeasure :
+    ∃ q : Kernel (skewAdjoint A) (SplitIndex 1 ι → A),
+      IsSFiniteKernel q ∧ ⇑q = P.quadricMeasure T := by
+  have := P.isAddHaarMeasure_volume
+  refine ⟨(Kernel.id ×ₖ Kernel.const _ ((volume : Measure A).prod
+    ((volume : Measure (ι → A)).prod P.ν))).map fun r ↦ P.quadricChart T r.1 r.2,
+    inferInstance, funext fun β ↦ ?_⟩
+  rw [Kernel.map_id_prod_const_apply _ _ (P.measurable_quadricChart_uncurry T), quadricMeasure_def]
+
 variable [(volume : Measure A).IsAddHaarMeasure]
 
 /-- Integration against the quadric measure: `∫ f dl = ∫∫∫ f(chart(t, w, a)) dν(a) dw dt`. -/
@@ -302,6 +323,71 @@ theorem IsDisintegration.map [T2Space A] [SecondCountableTopology A] [BorelSpace
   · simp only [h_emb.measurableEmbedding.lintegral_map, h_form]
     exact hl.lintegral_eq (fun p ↦ f (p.1, M *ᵥ p.2))
       (hf.comp (measurable_fst.prodMk (hMcont.measurable.comp measurable_snd)))
+
+/-! ### The image of a measure under the form -/
+
+section Image
+
+variable [ContinuousStar A] [SecondCountableTopology A] [BorelSpace A] {P}
+  {E : Type*} [NormedAddCommGroup E] {J : Matrix ι ι A} {μ : Measure (ι → A)}
+  {l : skewAdjoint A → Measure (ι → A)}
+
+variable (P J) in
+private theorem measurable_quadricIndex_form :
+    Measurable fun x : ι → A ↦ P.quadricIndex (star x ⬝ᵥ J *ᵥ x) :=
+  P.measurable_quadricIndex.comp
+    (continuous_star.dotProduct (continuous_const.matrix_mulVec continuous_id)).measurable
+
+/-- **The density of the form.** If `(l_β)` disintegrates `μ` along `x ↦ x*Jx`, then for a
+measurable `f ≥ 0` the image of `f μ` under the form, read in the skew elements, has density
+`β ↦ ∫ f dl_β` with respect to `ν`. -/
+theorem IsDisintegration.map_withDensity (hl : P.IsDisintegration J μ l) {f : (ι → A) → ℝ≥0∞}
+    (hf : Measurable f) :
+    (μ.withDensity f).map (fun x ↦ P.quadricIndex (star x ⬝ᵥ J *ᵥ x)) =
+      P.ν.withDensity fun β ↦ ∫⁻ x, f x ∂l β := by
+  have hq := measurable_quadricIndex_form P J
+  ext s hs
+  have h := P.lintegral_quadricIndex hl.lintegral_eq (G := fun p ↦ s.indicator 1 p.1 * f p.2)
+    (((measurable_one.indicator hs).comp measurable_fst).mul (hf.comp measurable_snd))
+  rw [Measure.map_apply hq hs, withDensity_apply _ (hq hs), withDensity_apply _ hs,
+    ← lintegral_indicator (hq hs), ← lintegral_indicator hs]
+  calc _ = _ := lintegral_congr fun x ↦ by
+        by_cases hx : P.quadricIndex (star x ⬝ᵥ J *ᵥ x) ∈ s <;> simp [Set.indicator, hx]
+    _ = _ := h
+    _ = _ := lintegral_congr fun β ↦ by by_cases hβ : β ∈ s <;> simp [hβ]
+
+/-- If `(l_β)` disintegrates `μ` along `x ↦ x*Jx`, then `∫ f(x) φ(quadricIndex(x*Jx)) dμ(x)`, for
+`f ≥ 0` continuous with compact support and `φ` a function on the skew elements, is the integral
+over the skew elements of `φ(β) ∫ f dl_β`. For hermitian `J` the skew element `quadricIndex(x*Jx)`
+is `δ x*Jx`. -/
+theorem IsDisintegration.integral_smul_comp_quadricIndex [NormedSpace ℝ E]
+    (hl : P.IsDisintegration J μ l) (f : C_c(ι → A, ℝ≥0)) {φ : skewAdjoint A → E}
+    (hφ : StronglyMeasurable φ) :
+    ∫ x, (f x : ℝ) • φ (P.quadricIndex (star x ⬝ᵥ J *ᵥ x)) ∂μ =
+      ∫ β, (∫⁻ x, f x ∂l β).toReal • φ β ∂P.ν := by
+  have hf : Measurable fun x ↦ (f x : ℝ≥0∞) := f.continuous.measurable.coe_nnreal_ennreal
+  rw [← integral_withDensity_eq_integral_toReal_smul (hl.continuous_lintegral f).measurable
+      (ae_of_all _ (hl.lintegral_lt_top f)), ← hl.map_withDensity hf,
+    integral_map (measurable_quadricIndex_form P J).aemeasurable hφ.aestronglyMeasurable,
+    integral_withDensity_eq_integral_toReal_smul hf (ae_of_all _ fun _ ↦ ENNReal.coe_lt_top)]
+  simp
+
+omit [ContinuousStar A] in
+/-- The fibre integrals `β ↦ ∫ f dl_β` of a continuous `f ≥ 0` with compact support are integrable
+over the skew elements, if `μ` is finite on compact sets. -/
+theorem IsDisintegration.integrable_toReal_lintegral [IsFiniteMeasureOnCompacts μ]
+    (hl : P.IsDisintegration J μ l) (f : C_c(ι → A, ℝ≥0)) :
+    Integrable (fun β ↦ (∫⁻ x, f x ∂l β).toReal) P.ν := by
+  have hf : Measurable fun x ↦ (f x : ℝ≥0∞) := f.continuous.measurable.coe_nnreal_ennreal
+  have hint : Integrable (fun x ↦ (f x : ℝ)) μ :=
+    (NNReal.continuous_coe.comp f.continuous).integrable_of_hasCompactSupport
+      (f.hasCompactSupport.comp_left NNReal.coe_zero)
+  refine integrable_toReal_of_lintegral_ne_top
+    (hl.continuous_lintegral f).measurable.aemeasurable ?_
+  rw [← hl.lintegral_eq (fun p ↦ f p.2) (hf.comp measurable_snd)]
+  simpa using hint.lintegral_lt_top.ne
+
+end Image
 
 /-! ### Disintegration integral formula for quadric measures -/
 

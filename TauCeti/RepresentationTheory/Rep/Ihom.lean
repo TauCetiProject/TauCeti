@@ -27,7 +27,9 @@ tensor product `A ⊗ P` of a representation `A` whose underlying module is proj
 a projective representation `P` is projective (`Rep.projective_tensorObj`). For instance, twisting
 a projective representation by a one-dimensional representation keeps it projective.
 
-In the first variable, `Homₖ(-, N)` is left exact for every representation `N`. It turns a short
+In the first variable, `Homₖ(-, N)` is left exact for every representation `N`. The complex
+`Homₖ(X₃, N) ⟶ Homₖ(X₂, N) ⟶ Homₖ(X₁, N)` of a short complex of representations is the general
+`CategoryTheory.ShortComplex.ihomShortComplex` for closed categories. The functor turns a short
 exact sequence into a short exact sequence as soon as every `k`-linear map from the first term to
 `N` extends to the middle term
 (`CategoryTheory.ShortComplex.Exact.ihomShortComplex_shortExact_of_surjective`), in particular if
@@ -163,6 +165,8 @@ theorem pre_app_hom_apply {A B : Rep.{u} k G} (f : A ⟶ B) (M : Rep.{u} k G) (�
 
 /-- The linear map underlying precomposition with a morphism `f : A ⟶ B` of representations is
 `LinearMap.lcomp`. -/
+-- Match before `Rep.ihom_obj_ρ` changes the presentation of the internal-hom action.
+@[simp↓]
 theorem pre_app_hom_toLinearMap {A B : Rep.{u} k G} (f : A ⟶ B) (M : Rep.{u} k G) :
     ((MonoidalClosed.pre f).app M).hom.toLinearMap =
       LinearMap.lcomp k M.V f.hom.toLinearMap :=
@@ -178,26 +182,16 @@ theorem leftInverse_pre {A B : Rep.{u} k G} (f : A ⟶ B) (N : Rep.{u} k G) {s :
       (LinearMap.congr_fun (LinearMap.lcomp_comp_lcomp_eq_id (i := s) (p := f.hom.toLinearMap)
         (LinearMap.ext hs)) ℓ)
 
--- The body is exposed so that the terms of the sequence are visible to its users.
-/-- The complex `Homₖ(X₃, N) ⟶ Homₖ(X₂, N) ⟶ Homₖ(X₁, N)` of precompositions with the maps of a
-short complex `X₁ ⟶ X₂ ⟶ X₃` of representations. -/
-@[expose, implicit_reducible, simps X₁ X₂ X₃ f g]
-def _root_.CategoryTheory.ShortComplex.ihomShortComplex (S : ShortComplex (Rep.{u} k G))
-    (N : Rep.{u} k G) : ShortComplex (Rep.{u} k G) :=
-  ShortComplex.mk ((MonoidalClosed.pre S.g).app N) ((MonoidalClosed.pre S.f).app N)
-    (TauCeti.pre_app_comp_pre_app_eq_zero S.f S.g S.zero N)
-
 /-- If `X₁ ⟶ X₂ ⟶ X₃ ⟶ 0` is exact and every `k`-linear map `X₁ → N` extends along `X₁ ⟶ X₂`, then
 `0 ⟶ Homₖ(X₃, N) ⟶ Homₖ(X₂, N) ⟶ Homₖ(X₁, N) ⟶ 0` is short exact. -/
 theorem _root_.CategoryTheory.ShortComplex.Exact.ihomShortComplex_shortExact_of_surjective
     {S : ShortComplex (Rep.{u} k G)} (hS : S.Exact) [Epi S.g] (N : Rep.{u} k G)
     (hf : Function.Surjective (LinearMap.lcomp k N.V S.f.hom.toLinearMap)) :
-    (S.ihomShortComplex N).ShortExact where
-  exact := ShortComplex.exact_of_f_is_kernel _
-    (TauCeti.isLimitKernelForkPreOfIsColimit S.f S.g S.zero hS.gIsCokernel N)
-  mono_f := MonoidalClosed.mono_pre_app S.g N
-  epi_g := (Rep.epi_iff_surjective _).2 fun ℓ ↦ (hf ℓ).imp fun m hm ↦
-    (LinearMap.congr_fun (Rep.pre_app_hom_toLinearMap S.f N) m).trans hm
+    (S.ihomShortComplex N).ShortExact := by
+  have : Epi ((MonoidalClosed.pre S.f).app N) :=
+    (Rep.epi_iff_surjective _).2 fun ℓ ↦ (hf ℓ).imp fun m hm ↦
+      (LinearMap.congr_fun (Rep.pre_app_hom_toLinearMap S.f N) m).trans hm
+  exact hS.ihomShortComplex_shortExact N
 
 /-- **The internal hom into any representation is exact on `k`-split sequences**: if the first map
 of a short exact sequence `0 ⟶ X₁ ⟶ X₂ ⟶ X₃ ⟶ 0` has a `k`-linear retraction, then

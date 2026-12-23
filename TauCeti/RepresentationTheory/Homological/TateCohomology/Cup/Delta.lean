@@ -253,7 +253,7 @@ theorem cup_δ_of_flat (M : Rep k G) [Module.Flat k M.V] {S : ShortComplex (Rep 
   have hD : D.ShortExact :=
     dimensionShiftDownSES_shortExact S.X₃
   have := hD.mono_f
-  obtain ⟨r, hr⟩ := exists_leftInverse_of_rightInverse hD.exact (rightInverse_indBotCounit S.X₃)
+  obtain ⟨r, hr, -⟩ := hD.exact.exists_leftInverse_of_rightInverse (rightInverse_indBotCounit S.X₃)
   -- The morphisms `φ : T ⟶ S` and `ψ : T ⟶ D`, both the identity on `N₃`.
   let φ : T ⟶ S := ShortComplex.homMk
     (hS.exact.lift (T.f ≫ indBotCounit S.X₂) ((Category.assoc _ _ _).trans T.zero))
@@ -410,7 +410,7 @@ private theorem δ_cup_of_leftInverse_of_add_one (N : Rep k G) {p q n : ℤ} (hq
   have hD : (ShortComplex.mk (dimensionShiftDownι N) (indBotCounit N)
       (dimensionShiftDownι_comp_indBotCounit N)).ShortExact :=
     dimensionShiftDownSES_shortExact N
-  obtain ⟨ρ, hρ⟩ := Rep.exists_leftInverse_of_rightInverse hD.exact (rightInverse_indBotCounit N)
+  obtain ⟨ρ, hρ, -⟩ := hD.exact.exists_leftInverse_of_rightInverse (rightInverse_indBotCounit N)
   refine (tensorDimensionShiftDownIso N S.X₁ (n + 1) (n + 1 + 1) rfl).toLinearEquiv.injective ?_
   rw [Iso.toLinearEquiv_apply, Iso.toLinearEquiv_apply]
   have key := δ_comp_δ_tensor hS hr hD hρ n (cup S.X₃ N p q n h x y)
