@@ -11,7 +11,6 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iw
 public import TauCeti.NumberTheory.HeckeRing.Algebra
 public import TauCeti.NumberTheory.HeckeRing.GLn.FiniteAdeleRing.Regular
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
-import TauCeti.NumberTheory.HeckeRing.Multiplicity.Support
 
 /-!
 # Hecke elements that are strictly dominant at a place
@@ -26,13 +25,11 @@ of distinct valuations. So all positive powers of such an element are regular.
 
 ## Main definitions
 
-* `HeckeRing.strictlyDominantAt w Δ H S`: the elements of the Hecke ring supported on the double
+* `HeckeRing.strictlyDominantAt Δ H S w`: the elements of the Hecke ring supported on the double
   cosets that are strictly dominant at `w`, as a non-unital subalgebra.
 
 ## Main results
 
-* `HeckeRing.exists_mul_eq_of_mul_apply_ne_zero`: an element of a double coset in the support of
-  `f * g` is a product of elements of double cosets in the supports of `f` and `g`.
 * `HeckeRing.isRegularHecke_of_mem_strictlyDominantAt`: strictly dominant elements are regular.
 * `HeckeRing.isRegularHecke_pow_of_mem_strictlyDominantAt`: so are their positive powers.
 
@@ -54,48 +51,16 @@ open DoubleCoset IsDedekindDomain Matrix TauCeti
 
 namespace HeckeRing
 
-section Support
-
-variable {G : Type*} [Group G] {Δ : Submonoid G} {H : Subgroup G} [IsHeckeTriple Δ H H]
-  {S : Type*} [CommSemiring S]
-
-/-- **The support of a product in the Hecke ring.** If `f * g` is nonzero at the double coset `D`,
-every element of `D` is a product `x₁ x₂` with `x₁` and `x₂` in double cosets where `f`,
-respectively `g`, is nonzero. -/
-theorem exists_mul_eq_of_mul_apply_ne_zero {f g : HeckeRing Δ H S} {D : HeckeCoset Δ H H}
-    (h : (f * g) D ≠ 0) {x : G} (hx : x ∈ D.toSet) :
-    ∃ D₁ D₂ : HeckeCoset Δ H H, f D₁ ≠ 0 ∧ g D₂ ≠ 0 ∧
-      ∃ x₁ ∈ D₁.toSet, ∃ x₂ ∈ D₂.toSet, x₁ * x₂ = x := by
-  rw [HeckeCosetModule.mul_def, HeckeCosetModule.mul_eq_sum, HeckeCosetModule.sum_apply,
-    HeckeCosetModule.sum_def] at h
-  obtain ⟨D₁, -, h⟩ := Finset.exists_ne_zero_of_sum_ne_zero h
-  rw [HeckeCosetModule.sum_apply, HeckeCosetModule.sum_def] at h
-  obtain ⟨D₂, -, h⟩ := Finset.exists_ne_zero_of_sum_ne_zero h
-  simp only [HeckeCosetModule.smul_apply, HeckeCosetModule.structureConstants_apply] at h
-  have h_mult : multiplicity H H H (D₁.rep : G) (D₂.rep : G) (D.rep : G) ≠ 0 := fun h0 ↦
-    h (by rw [h0, Nat.cast_zero, mul_zero, mul_zero])
-  refine ⟨D₁, D₂, left_ne_zero_of_mul h, left_ne_zero_of_mul (right_ne_zero_of_mul h), ?_⟩
-  obtain ⟨y, hy, k, hk, h_rep⟩ := mem_doubleCoset.1 (multiplicity_ne_zero_iff.1 h_mult)
-  rw [HeckeCoset.toSet_eq_doubleCoset_rep] at hx
-  obtain ⟨a, ha, b, hb, rfl⟩ := mem_doubleCoset.1 hx
-  obtain ⟨c, hc, d, hd, rfl⟩ := mem_doubleCoset.1 hy
-  refine ⟨a * c * D₁.rep * d, ?_, D₂.rep * (k * b), ?_, by simp only [h_rep, mul_assoc]⟩
-  · rw [HeckeCoset.toSet_eq_doubleCoset_rep]
-    exact mem_doubleCoset.2 ⟨a * c, mul_mem ha hc, d, hd, rfl⟩
-  · rw [HeckeCoset.toSet_eq_doubleCoset_rep]
-    exact mem_doubleCoset.2 ⟨1, one_mem _, k * b, mul_mem hk hb, by simp⟩
-
-end Support
-
 variable {R K : Type*} [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R K]
   [IsFractionRing R K] {n : Type*} [Fintype n] [LinearOrder n]
   {Δ : Submonoid (GL n (FiniteAdeleRing R K))} {H : Subgroup (GL n (FiniteAdeleRing R K))}
   [IsHeckeTriple Δ H H] {S : Type*} [CommSemiring S]
 
 variable (w : HeightOneSpectrum R) (Δ H S) in
-/-- The elements of the Hecke ring that are nonzero only at double cosets of elements `g` which are
-*strictly dominant at `w`*: the inverse transpose of the component of `g` at `w` lies in
-`I₁ diag(s) I₁` for some `s` with strictly increasing valuations. -/
+/-- The elements of the Hecke ring that are nonzero only at double cosets all of whose elements `g`
+are *strictly dominant at `w`*: the inverse transpose of the component of `g` at `w` lies in
+`I₁ diag(s) I₁` for some `s` with strictly increasing valuations. To test one element of each double
+coset, see `HeckeRing.mem_strictlyDominantAt_of_forall_exists`. -/
 def strictlyDominantAt : NonUnitalSubalgebra S (HeckeRing Δ H S) where
   carrier := {f | ∀ ⦃D : HeckeCoset Δ H H⦄, f D ≠ 0 → ∀ g ∈ D.toSet,
     GeneralLinearGroup.inverseTranspose (GeneralLinearGroup.map
@@ -108,7 +73,8 @@ def strictlyDominantAt : NonUnitalSubalgebra S (HeckeRing Δ H S) where
     · exact hg fun hgD ↦ hD (by rw [hfD, hgD, add_zero])
     · exact hf hfD
   mul_mem' {f g} hf hg D hD x hx := by
-    obtain ⟨D₁, D₂, h₁, h₂, x₁, hx₁, x₂, hx₂, rfl⟩ := exists_mul_eq_of_mul_apply_ne_zero hD hx
+    obtain ⟨D₁, D₂, h₁, h₂, x₁, hx₁, x₂, hx₂, rfl⟩ :=
+      HeckeCosetModule.exists_mul_eq_of_mul_apply_ne_zero hD hx
     rw [map_mul, map_mul]
     exact mul_mem (hf h₁ x₁ hx₁) (hg h₂ x₂ hx₂)
   smul_mem' c f hf D hD := by
@@ -163,6 +129,7 @@ theorem isRegularHecke_of_mem_strictlyDominantAt [CompactSpace (w.adicCompletion
   have h_comp : π (GeneralLinearGroup.map (algebraMap K (FiniteAdeleRing R K)) y) =
       GeneralLinearGroup.map (algebraMap K (w.adicCompletion K)) y := by
     refine Units.ext (Matrix.ext fun i j ↦ ?_)
+    simp only [π, GeneralLinearGroup.map_apply]
     exact AlgHomClass.commutes (FiniteAdeleRing.proj K w) ((y : Matrix n n K) i j)
   have h_π : π (x⁻¹ * (GeneralLinearGroup.map (algebraMap K (FiniteAdeleRing R K)) y)⁻¹ * x) =
       (π x)⁻¹ * (GeneralLinearGroup.map (algebraMap K (w.adicCompletion K)) y)⁻¹ * π x := by
@@ -175,8 +142,7 @@ theorem isRegularHecke_of_mem_strictlyDominantAt [CompactSpace (w.adicCompletion
         (GeneralLinearGroup.map (algebraMap K (w.adicCompletion K)) y)⁻¹ :
           Matrix n n (w.adicCompletion K)) =
         ((y : Matrix n n K).map (algebraMap K (w.adicCompletion K)))ᵀ := by
-      rw [GeneralLinearGroup.coe_inverseTranspose, inv_inv]
-      rfl
+      simp only [GeneralLinearGroup.coe_inverseTranspose, inv_inv, GeneralLinearGroup.val_map_apply]
     rw [h_π, map_mul, map_mul, map_inv, Units.val_mul,
       Units.val_mul, coe_units_inv, charpoly_units_conj', h_val, charpoly_transpose, charpoly_map]
   rw [h_charpoly] at h
@@ -187,9 +153,12 @@ theorem isRegularHecke_pow_of_mem_strictlyDominantAt [CompactSpace (w.adicComple
     {f : HeckeRing Δ H S} (hf : f ∈ strictlyDominantAt Δ H S w) {m : ℕ} (hm : m ≠ 0) :
     IsRegularHecke (f ^ m) := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hm
+  clear hm
   refine isRegularHecke_of_mem_strictlyDominantAt (w := w) ?_
   induction m with
   | zero => simpa using hf
-  | succ m ih => exact pow_succ f (m + 1) ▸ mul_mem (ih (Nat.succ_ne_zero m)) hf
+  | succ m ih =>
+    rw [pow_succ]
+    exact mul_mem ih hf
 
 end HeckeRing
