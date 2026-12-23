@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.RingTheory.PowerSeries.Basic
 public import TauCeti.Algebra.CharP.Frobenius.Fixed
 public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Period.Basic
+public import TauCeti.RingTheory.WittVector.Primitive.Basic
 import TauCeti.RingTheory.AdicCompletion.Perfection
 import TauCeti.RingTheory.AdicCompletion.Pow
 import TauCeti.RingTheory.WittVector.Complete
@@ -62,6 +63,7 @@ chart need not require `z` to be a nonunit, as this follows from the other condi
 * `TauCeti.Perfectoid.Chart.isUnit_unitSeriesS`: `A(z)` is a unit of `S`.
 * `TauCeti.Perfectoid.Chart.e_ne_zero`, `TauCeti.Perfectoid.Chart.not_isUnit_z`: `e ≠ 0` and `z`
   is not a unit.
+* `TauCeti.Perfectoid.Chart.isDistinguished_E`: `E` is distinguished.
 * `TauCeti.Perfectoid.Chart.uniformizer_ne_zero`, `TauCeti.Perfectoid.Chart.z_ne_zero`:
   when `(p : A) ≠ 0`, both `ϖ♭` and `z` are nonzero.
 * `TauCeti.Perfectoid.Chart.z_dvd_E_sub_p`, `TauCeti.Perfectoid.Chart.z_pow_mem_span_natCast_E`,
@@ -317,6 +319,13 @@ theorem e_ne_zero : c.e ≠ 0 := fun he ↦ by
   rw [he, pow_zero, one_mul] at h
   exact (Fact.out : ¬IsUnit (p : A))
     ((IsUnit.neg_iff _).mp (h ▸ c.isUnit_fontaineTheta_unitSeries))
+
+/-- The element `E = z ^ e A(z) + p` of a chart is distinguished. -/
+theorem isDistinguished_E : c.E.IsDistinguished := by
+  rw [c.E_def, c.z_def, add_comm, ← map_pow (teichmuller p)]
+  exact WittVector.isDistinguished_p_add_teichmuller_mul_of_isAdicComplete
+    ((Ideal.span {c.uniformizer}).pow_mem_of_mem (Ideal.mem_span_singleton_self _) c.e
+      (Nat.pos_of_ne_zero c.e_ne_zero)) _
 
 /-- When `(p : A) ≠ 0`, the uniformizer `ϖ♭` of a chart is nonzero. -/
 theorem uniformizer_ne_zero (hp : (p : A) ≠ 0) : c.uniformizer ≠ 0 := by

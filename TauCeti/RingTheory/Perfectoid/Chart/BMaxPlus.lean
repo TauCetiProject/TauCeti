@@ -14,6 +14,7 @@ import TauCeti.RingTheory.AdicCompletion.Algebra
 import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.Perfectoid.AMax.Frobenius.Twist
 import TauCeti.RingTheory.Perfectoid.AMax.Theta
+import TauCeti.RingTheory.WittVector.Primitive.FrobeniusUnits
 
 /-!
 # Extension of `S`-linear maps of `A_inf` to `B⁺_max`, and the ring `S_B` of a chart
@@ -33,10 +34,11 @@ is the set of `y ∈ B⁺_max` whose multiplication commutes with every `S`-line
 `B⁺_max` keeping the image of `A_max` (`Subalgebra.lmulCentralizer`). An additive map that keeps the
 image of `A_max` and sends `A_inf` into `S_B` takes all its values in `S_B`, because an additive
 map of `B⁺_max` that keeps the image of `A_max` and kills `A_inf` is zero
-(`TauCeti.Perfectoid.BMaxPlus.eq_zero_of_mapsTo_of_forall_algebraMap_eq_zero`); this gives that
-the extended coordinates of `c.adicBasis` and Frobenius land in `S_B`. `S_B` is closed under
-inverses of units of `B⁺_max`, so it contains `1/p` and `1/φ(E)`, as `φ(E)` is `p` times a unit of
-`A_max`.
+(`TauCeti.Perfectoid.BMaxPlus.eq_zero_of_mapsTo_of_forall_algebraMap_eq_zero`); this gives
+that the extended coordinates of `c.adicBasis` take their values in `S_B`, and that Frobenius maps
+`S_B` into itself. `S_B` is closed under inverses of units of `B⁺_max`, so it contains `1/p` and
+`1/φ(E)`, as `φ(E)` is `p` times a unit of `A_max` (main's
+`WittVector.IsDistinguished.associated_natCast_map_frobenius`, `E` being distinguished).
 
 ## Main definitions
 
@@ -343,36 +345,23 @@ include hE in
 theorem associated_natCast_frobenius_E :
     Associated (p : AMax p ε)
       (algebraMap (WittVector p (PreTilt A p)) (AMax p ε) (WittVector.frobenius c.E)) := by
-  have hz : c.z ^ c.e ∈ Ideal.span {(p : WittVector p (PreTilt A p)), xi p ε} := by
-    rw [← c.span_natCast_E_eq hE, Set.pair_comm]
-    exact c.z_pow_mem_span_E_p
-  obtain ⟨d, hd⟩ : (p : AMax p ε) ^ 2 ∣
-      algebraMap (WittVector p (PreTilt A p)) (AMax p ε) ((c.z ^ c.e) ^ p) :=
-    AMax.natCast_pow_dvd_algebraMap_of_mem_span_pow p ε (Ideal.pow_le_pow_right
-      (Fact.out : p.Prime).two_le (Ideal.pow_mem_pow hz p))
-  have hzz : (c.z ^ p) ^ c.e = (c.z ^ c.e) ^ p := by ring
-  have h_eq : algebraMap (WittVector p (PreTilt A p)) (AMax p ε) (WittVector.frobenius c.E) =
-      p * (p * (d * algebraMap (WittVector p (PreTilt A p)) (AMax p ε)
-        (WittVector.frobenius (c.seriesMap c.unitSeries))) + 1) := by
-    rw [c.E_def, map_add, map_mul, map_pow, map_natCast, c.z_def, WittVector.frobenius_teichmuller,
-      ← c.z_def, hzz, map_add, map_mul, hd, map_natCast]
-    ring
   have : IsAdicComplete (Ideal.span {(p : AMax p ε)}) (AMax p ε) :=
     AdicCompletion.isAdicComplete_span_natCast p
-  have hj := Ring.mem_jacobson_iff.mp (IsAdicComplete.le_jacobson _
-    (Ideal.mem_span_singleton_self (p : AMax p ε)))
-    (d * algebraMap (WittVector p (PreTilt A p)) (AMax p ε)
-      (WittVector.frobenius (c.seriesMap c.unitSeries)))
-  exact ⟨hj.unit, by rw [h_eq, IsUnit.unit_spec]⟩
+  exact c.isDistinguished_E.associated_natCast_map_frobenius _
+    (IsAdicComplete.le_jacobson _ (Ideal.mem_span_singleton_self _))
+    ((Dvd.intro _ (AMax.natCast_mul_xiDivP p ε)).trans (map_dvd _ hE.symm.dvd))
 
 include hE in
 /-- The image of `φ(E)` in `B⁺_max` is a unit. -/
 theorem isUnit_algebraMap_frobenius_E :
     IsUnit (algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p ε) (WittVector.frobenius c.E)) := by
   rw [IsScalarTower.algebraMap_apply (WittVector p (PreTilt A p)) (AMax p ε) (BMaxPlus p ε)]
-  exact ((c.associated_natCast_frobenius_E hE).map
-    (algebraMap (AMax p ε) (BMaxPlus p ε))).isUnit
-    (by rw [map_natCast]; exact BMaxPlus.isUnit_natCast p ε)
+  have : IsAdicComplete (Ideal.span {(p : AMax p ε)}) (AMax p ε) :=
+    AdicCompletion.isAdicComplete_span_natCast p
+  exact c.isDistinguished_E.isUnit_map_frobenius _ _
+    (IsAdicComplete.le_jacobson _ (Ideal.mem_span_singleton_self _))
+    ((Dvd.intro _ (AMax.natCast_mul_xiDivP p ε)).trans (map_dvd _ hE.symm.dvd))
+    (BMaxPlus.isUnit_natCast p ε)
 
 /-- The inverse of the image of `φ(E)` in `B⁺_max` lies in `S_B`. -/
 theorem inv_frobenius_E_mem_SB :
