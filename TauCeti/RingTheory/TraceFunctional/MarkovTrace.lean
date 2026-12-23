@@ -184,6 +184,18 @@ theorem eq_basicConstructionTrace {tr : A.basicConstruction τ →ₗ[K] K}
     (fun x ↦ by rw [h₁, h.basicConstructionTrace_toBasicConstruction])
     (fun x ↦ by rw [h₂, h.basicConstructionTrace_toBasicConstruction_mul_jonesProjection])
 
+/-- If the trace pairing of a Markov trace `τ` is nondegenerate on a subalgebra `D` of `B`, then so
+is the trace pairing of its extension on the image of `D` in the basic construction. -/
+theorem eq_zero_of_forall_mem_map_basicConstructionTrace_mul_eq_zero {D : Subalgebra K B}
+    (hD : ∀ x ∈ D, (∀ y ∈ D, τ (x * y) = 0) → x = 0) {X : A.basicConstruction τ}
+    (hX : X ∈ D.map (A.toBasicConstruction τ))
+    (h' : ∀ Y ∈ D.map (A.toBasicConstruction τ), A.basicConstructionTrace τ c (X * Y) = 0) :
+    X = 0 := by
+  obtain ⟨x, hx, rfl⟩ := hX
+  rw [hD x hx fun y hy ↦ ?_, map_zero]
+  rw [← h.basicConstructionTrace_toBasicConstruction, map_mul]
+  exact h' _ ⟨y, hy, rfl⟩
+
 end IsMarkovTrace
 
 /-! ### Markov traces and quasi-bases -/
