@@ -31,6 +31,9 @@ ring.
 * `CommRingCat.strictPRingReduction`: the functor `A ↦ A ⧸ (p)`.
 * `CommRingCat.strictPRingWittVector`: the functor `R ↦ W(R)`, the restriction of
   `CommRingCat.wittVector`.
+* `CommRingCat.strictPRingWittVectorCompReductionIso`,
+  `CommRingCat.strictPRingReductionCompWittVectorIso`: the natural isomorphisms `W(R) ⧸ (p) ≅ R`
+  and `W(A ⧸ (p)) ≅ A`, both described by the zeroth Witt coordinate.
 * `CommRingCat.strictPRingEquivalence`: the equivalence given by `A ↦ A ⧸ (p)`, with inverse
   `R ↦ W(R)`.
 
@@ -190,32 +193,62 @@ instance full_strictPRingReduction : (strictPRingReduction.{u} p).Full where
     exact (strictPRingReduction_map_mk _ x).trans congr($hf x)
 
 variable (p) in
+/-- A strict `p`-ring `A` is the ring of Witt vectors of its reduction: the isomorphism
+`W(A ⧸ (p)) ≅ A`, natural in `A`, which reduces modulo `p` to
+`CommRingCat.strictPRingWittVectorCompReductionIso` for `R = A ⧸ (p)`. -/
+def strictPRingReductionCompWittVectorIso :
+    strictPRingReduction.{u} p ⋙ strictPRingWittVector p ≅ 𝟭 _ :=
+  NatIso.ofComponents
+    (fun A ↦ (strictPRingReduction p).preimageIso
+      ((strictPRingWittVectorCompReductionIso p).app ((strictPRingReduction p).obj A)))
+    fun f ↦ (strictPRingReduction p).map_injective <| by
+      simpa using (strictPRingWittVectorCompReductionIso p).hom.naturality
+        ((strictPRingReduction p).map f)
+
+/-- The image in `A ⧸ (p)` of the element of `A` corresponding to a Witt vector is its zeroth
+coordinate. The source and target are given explicitly so that the left side is in `simp` normal
+form. -/
+@[simp]
+theorem mk_strictPRingReductionCompWittVectorIso_hom_app
+    (A : (isStrictPRing.{u} p).FullSubcategory) (x : WittVector p (A.obj ⧸ span {(p : A.obj)})) :
+    Ideal.Quotient.mk (span {(p : A.obj)})
+      (Hom.hom (R := ((strictPRingWittVector p).obj ((strictPRingReduction p).obj A)).obj)
+        (S := A.obj) ((strictPRingReductionCompWittVectorIso p).hom.app A).hom x) = x.coeff 0 := by
+  have h : (strictPRingReduction p).map ((strictPRingReductionCompWittVectorIso p).hom.app A) =
+      (strictPRingWittVectorCompReductionIso p).hom.app ((strictPRingReduction p).obj A) := by
+    simp [strictPRingReductionCompWittVectorIso]
+  exact (strictPRingReduction_map_mk
+    ((strictPRingReductionCompWittVectorIso p).hom.app A) x).symm.trans <|
+    congr(($h).hom.hom (Ideal.Quotient.mk _ x)).trans <|
+      strictPRingWittVectorCompReductionIso_hom_app_mk ((strictPRingReduction p).obj A) x
+
+/-- The zeroth coordinate of the Witt vector corresponding to `a : A` is the class of `a` in
+`A ⧸ (p)`. The source and target are given explicitly so that the left side is in `simp` normal
+form. -/
+@[simp]
+theorem coeff_zero_strictPRingReductionCompWittVectorIso_inv_app
+    (A : (isStrictPRing.{u} p).FullSubcategory) (a : A.obj) :
+    WittVector.coeff (p := p) (R := A.obj ⧸ span {(p : A.obj)})
+      (Hom.hom (R := A.obj)
+        (S := ((strictPRingWittVector p).obj ((strictPRingReduction p).obj A)).obj)
+        ((strictPRingReductionCompWittVectorIso p).inv.app A).hom a) 0 = Ideal.Quotient.mk _ a :=
+  (mk_strictPRingReductionCompWittVectorIso_hom_app A _).symm.trans
+    congr(Ideal.Quotient.mk (span {(p : A.obj)})
+      (($((strictPRingReductionCompWittVectorIso p).inv_hom_id_app A)).hom.hom a))
+
+variable (p) in
 /-- **Strict `p`-rings are equivalent to perfect rings of characteristic `p`** by reduction modulo
-`p`, with inverse `R ↦ W(R)` (Bhatt and Scholze, Corollary 2.31). The isomorphism `W(R) ⧸ (p) ≅ R`
-is `CommRingCat.strictPRingWittVectorCompReductionIso`, and `A ≅ W(A ⧸ (p))` is the lift of its
-inverse for `R = A ⧸ (p)`. -/
+`p`, with inverse `R ↦ W(R)` (Bhatt and Scholze, Corollary 2.31). The unit and counit are the
+isomorphisms `A ≅ W(A ⧸ (p))` and `W(R) ⧸ (p) ≅ R` above. The body is exposed because the statements
+about the unit and counit need `functor` and `inverse` to unfold to these two functors. -/
+@[expose, simps]
 def strictPRingEquivalence :
-    (isStrictPRing.{u} p).FullSubcategory ≌ (isPerfectFpAlgebra.{u} p).FullSubcategory :=
-  .mk (strictPRingReduction p) (strictPRingWittVector p)
-    (NatIso.ofComponents
-      (fun A ↦ (strictPRingReduction p).preimageIso
-        ((strictPRingWittVectorCompReductionIso p).symm.app ((strictPRingReduction p).obj A)))
-      fun f ↦ (strictPRingReduction p).map_injective <| by
-        simpa using (strictPRingWittVectorCompReductionIso p).inv.naturality
-          ((strictPRingReduction p).map f))
-    (strictPRingWittVectorCompReductionIso p)
-
-/-- The functor of `strictPRingEquivalence` is reduction modulo `p`. -/
-@[simp]
-theorem strictPRingEquivalence_functor :
-    (strictPRingEquivalence.{u} p).functor = strictPRingReduction p :=
-  (rfl)
-
-/-- The inverse of `strictPRingEquivalence` is `R ↦ W(R)`. -/
-@[simp]
-theorem strictPRingEquivalence_inverse :
-    (strictPRingEquivalence.{u} p).inverse = strictPRingWittVector p :=
-  (rfl)
+    (isStrictPRing.{u} p).FullSubcategory ≌ (isPerfectFpAlgebra.{u} p).FullSubcategory where
+  functor := strictPRingReduction p
+  inverse := strictPRingWittVector p
+  unitIso := (strictPRingReductionCompWittVectorIso p).symm
+  counitIso := strictPRingWittVectorCompReductionIso p
+  functor_unitIso_comp A := by simp [strictPRingReductionCompWittVectorIso]
 
 instance isEquivalence_strictPRingReduction : (strictPRingReduction.{u} p).IsEquivalence :=
   (strictPRingEquivalence p).isEquivalence_functor
