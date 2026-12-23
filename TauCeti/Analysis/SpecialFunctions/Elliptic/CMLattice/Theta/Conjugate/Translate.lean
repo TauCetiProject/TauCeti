@@ -404,22 +404,17 @@ theorem exists_norm_map_twistedTranslate_translatedTheta_zero_le (hs : Squarefre
     obtain ⟨v, -, hv⟩ := hC.exists_taylorSeries_twistedTranslate_eq_map hd σ hσ
       hC'.isNormalizedPointed h₀ {cmEmbedding d x} fun s hs ↦ by
         rw [Finset.mem_singleton.mp hs]
-        exact exists_intCast_mul_cmEmbedding_mem_leftOrder hC.isCMPoint.cmOmega_mem_leftOrder x
+        exact exists_intCast_mul_cmEmbedding_mem hC.isCMPoint.cmOmega_mem_leftOrder x
     have h_value := apply_eq_of_taylorSeries_eq_map (hv _ (Finset.mem_singleton_self _))
     rw [RingHom.coe_coe] at h_value
     rw [← h_value]
     exact hM L' t' (fun _ ↦ hC'.isCMPoint.cmOmega_mul_mem)
       (by exact_mod_cast hC'.isCMPoint.two_mul_mem) _
   intro σ x
-  -- `σ ω` is a root of `X ^ 2 - X + (d + 1) / 4`, whose roots are `ω` and `conj ω`.
-  have h_sq : σ (cmOmega d) ^ 2 = σ (cmOmega d) - ((d : ℂ) + 1) / 4 := by
-    rw [← map_pow, cmOmega_sq, map_sub, map_div₀, map_add, map_natCast, map_one, map_ofNat]
-  have h_roots :
-      (σ (cmOmega d) - cmOmega d) * (σ (cmOmega d) - starRingEnd ℂ (cmOmega d)) = 0 := by
-    linear_combination h_sq - σ (cmOmega d) * cmOmega_add_conj (d := d) + cmOmega_mul_conj (d := d)
-  rcases mul_eq_zero.mp h_roots with h | h
-  · exact h_fix σ (sub_eq_zero.mp h) x
-  · have h_conj := h_fix (σ.trans Complex.conjAe.toRingEquiv) (by simp [sub_eq_zero.mp h]) x
+  rcases map_eq_cmOmega_or_eq_conj (d := d) (σ : ℂ →+* ℂ) (Or.inl rfl) with h | h
+  · exact h_fix σ h x
+  · have h' : σ (cmOmega d) = starRingEnd ℂ (cmOmega d) := h
+    have h_conj := h_fix (σ.trans Complex.conjAe.toRingEquiv) (by simp [h']) x
     simpa using h_conj
 
 end PeriodPair.IsCMLattice

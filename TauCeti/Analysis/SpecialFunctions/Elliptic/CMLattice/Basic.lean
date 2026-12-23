@@ -678,11 +678,11 @@ theorem map_eq_self_of_cmOmega_mem (hω : cmOmega d ∈ L.lattice.leftOrder) {σ
   have hd4 := L.mod_four_eq_three_of_cmOmega_mul_mem (Submodule.mem_leftOrder_iff.mp hω)
   exact L.map_eq_self_of_mem_leftOrder_lattice hω (im_cmOmega_ne_zero (by omega)) hσ ha
 
-/-- Every element of `ℚ(√-d)` has, under `cmEmbedding d`, a nonzero integer multiple in the left
-order of a lattice stable under `ω`: clear denominators in `ℤ[√-d]` and write `√-d = 2 ω - 1`. -/
-theorem exists_intCast_mul_cmEmbedding_mem_leftOrder (hω : cmOmega d ∈ L.lattice.leftOrder)
+/-- Every element of `ℚ(√-d)` has, under `cmEmbedding d`, a nonzero integer multiple in any
+subring of `ℂ` containing `ω`: clear denominators in `ℤ[√-d]` and write `√-d = 2 ω - 1`. -/
+theorem exists_intCast_mul_cmEmbedding_mem {A : Subalgebra ℤ ℂ} (hω : cmOmega d ∈ A)
     (x : QuadraticAlgebra ℚ ((-d : ℤ) : ℚ) 0) :
-    ∃ n : ℤ, n ≠ 0 ∧ (n : ℂ) * cmEmbedding d x ∈ L.lattice.leftOrder := by
+    ∃ n : ℤ, n ≠ 0 ∧ (n : ℂ) * cmEmbedding d x ∈ A := by
   obtain ⟨n, hn, w, hw⟩ := QuadraticAlgebra.Int.exists_nat_smul_mem (a := -(d : ℤ)) (b := 0) x
   refine ⟨n, by exact_mod_cast hn.ne', ?_⟩
   have h_eq : ((n : ℤ) : ℂ) * cmEmbedding d x =
