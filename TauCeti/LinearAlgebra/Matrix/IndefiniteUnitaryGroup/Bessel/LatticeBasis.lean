@@ -32,6 +32,9 @@ lattice basis.
   the Gram matrix in the lattice basis, entry by entry; `TauCeti.isUnit_latticeMiddleGram`: it is
   invertible, and `TauCeti.splitGram_latticeMiddleGram_apply_mem`: its entries lie in every
   subalgebra.
+* `TauCeti.isHermitian_latticeMiddleGram`: the Gram matrix in the lattice basis is hermitian when
+  `star N = N`; `TauCeti.map_latticeMiddleGram`: a ring map `f` carries it to the Gram matrix for
+  `f N`.
 * `TauCeti.conjTranspose_middleInclusionMatrix_mul_latticeMiddleGram_mul`: the `x_i` are
   orthonormal in lattice coordinates.
 * `TauCeti.besselLatticeBasis_mem_blockTriangularGroup`,
@@ -90,6 +93,20 @@ theorem latticeMiddleGram_inr_inl (N : R) (u : Unit) (j : κ) :
 theorem latticeMiddleGram_inr_inr (N : R) (u v : Unit) :
     latticeMiddleGram κ k₀ N (.inr u) (.inr v) = -N := by
   simp [latticeMiddleGram]
+
+/-- Mapping `latticeMiddleGram κ k₀ N` entrywise along a ring map replaces `N` by its image. -/
+@[simp]
+theorem map_latticeMiddleGram {S : Type*} [CommRing S] (f : R →+* S) (N : R) :
+    (latticeMiddleGram κ k₀ N).map f = latticeMiddleGram κ k₀ (f N) := by
+  ext (i | u) (j | v) <;> simp [apply_ite f]
+
+/-- The Gram matrix in the lattice basis is hermitian when `N` is self-adjoint, as `N = π (star π)`
+is. -/
+theorem isHermitian_latticeMiddleGram [StarRing R] {N : R} (hN : star N = N) :
+    (latticeMiddleGram κ k₀ N).IsHermitian := by
+  ext (i | u) (j | v) <;> simp [apply_ite star, hN]
+  -- the entries at `i, j : κ`, where the two conditions differ by `i = j`
+  grind
 
 end LatticeGram
 
@@ -225,22 +242,6 @@ theorem conjTranspose_middleInclusionMatrix_mul_latticeMiddleGram_mul (p : Rˣ) 
   by_cases hi : i = k₀ <;> by_cases hj : j = k₀ <;> by_cases hij : i = j <;>
     simp [hi, hj, hij, Matrix.one_apply] <;> grind
 
-/-- Conjugating the hyperbolic block form by a block-diagonal matrix with middle block
-`A` conjugates its middle block by `A`. -/
-private theorem fromBlocks_conjTranspose_hyperbolicForm_mul {κ : Type*} [Fintype κ]
-    {R : Type*} [CommRing R] [StarRing R] (ϱ : ℕ)
-    {A : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R} (T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R) :
-    ((Matrix.fromBlocks 1 0 0 (Matrix.fromBlocks A 0 0 1) :
-        Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R))ᴴ *
-        Matrix.fromBlocks 0 (Matrix.fromCols 0 1) (Matrix.fromRows 0 1)
-          (Matrix.fromBlocks T 0 0 0) *
-        (Matrix.fromBlocks 1 0 0 (Matrix.fromBlocks A 0 0 1) :
-          Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) =
-      Matrix.fromBlocks 0 (Matrix.fromCols 0 1) (Matrix.fromRows 0 1)
-        (Matrix.fromBlocks (Aᴴ * T * A) 0 0 0) := by
-  simp [Matrix.fromBlocks_conjTranspose, Matrix.fromBlocks_multiply,
-    Matrix.fromCols_mul_fromBlocks, Matrix.fromBlocks_mul_fromRows]
-
 /-- The change of basis to the lattice basis intertwines the standard and lattice Gram
 matrices. -/
 theorem conjTranspose_besselLatticeBasis_mul_splitGram_mul (ϱ : ℕ) (p : Rˣ) (N : R)
@@ -262,9 +263,7 @@ theorem conjTranspose_besselLatticeBasis_mul_splitGram_mul (ϱ : ℕ) (p : Rˣ) 
         Matrix.mul_apply, Matrix.diagonal_apply, Matrix.one_apply,
         Function.swap] <;>
       grind [star_star, star_mul, star_one, star_zero, Units.mul_inv, Units.inv_mul]
-  -- `splitGram ϱ` is the abbreviation `hyperbolicGram (Fin ϱ)`
-  rw [coe_besselLatticeBasis, splitGram, splitGram, hyperbolicGram_eq_fromBlocks,
-    fromBlocks_conjTranspose_hyperbolicForm_mul, h_mid, hyperbolicGram_eq_fromBlocks]
+  rw [coe_besselLatticeBasis, conjTranspose_fromBlocks_mul_splitGram_mul_fromBlocks, h_mid]
 
 /-- The lattice basis is block upper triangular for the levels of the split form: it only mixes
 the middle basis vectors, which all have the level `ϱ`. -/
