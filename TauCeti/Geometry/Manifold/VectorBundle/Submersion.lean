@@ -10,6 +10,7 @@ public import Mathlib.Geometry.Manifold.VectorBundle.Basic
 public import TauCeti.Geometry.Manifold.MFDeriv.Basic
 public import TauCeti.Geometry.Manifold.Submersion.Basic
 import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
+import Mathlib.Geometry.Manifold.VectorBundle.MDifferentiable
 
 /-!
 # The projection of a fibre bundle is a submersion
@@ -28,6 +29,10 @@ base point (`Bundle.mem_extChartAt_source_iff`, `Bundle.extChartAt_apply_of_mem_
 `Bundle.extChartAt_symm_apply_extChartAt_of_mem_baseSet`). For a vector bundle, the preferred
 chart at a zero vector sends the zero vectors over that base set to the zero fibre coordinate
 (`Bundle.extChartAt_zeroSection_of_mem_baseSet`, `Bundle.extChartAt_zeroSection_self`).
+
+Differentiability descends through the projection even at boundary points:
+a function on the base is differentiable at a point if and only if its pullback is
+differentiable at any one point of that fibre (`Bundle.mdifferentiableAt_comp_proj_iff`).
 
 The same chart computation identifies the derivative of the projection: composed with the
 derivative of the inverse of a preferred chart of the total space, it is the derivative of the
@@ -58,7 +63,6 @@ variable {𝕜 B F EB HB : Type*} [NontriviallyNormedField 𝕜] {n : WithTop �
   [TopologicalSpace (TotalSpace F V)] [∀ x, TopologicalSpace (V x)]
   [NormedAddCommGroup EB] [NormedSpace 𝕜 EB] [TopologicalSpace HB]
   {IB : ModelWithCorners 𝕜 EB HB} [TopologicalSpace B] [ChartedSpace HB B] [FiberBundle F V]
-  [IsManifold IB n B] [IsManifold (IB.prod 𝓘(𝕜, F)) n (TotalSpace F V)]
 
 /-- A point of the target of a preferred chart of the total space has its first coordinate in the
 target of the corresponding chart of the base. -/
@@ -155,6 +159,31 @@ theorem extChartAt_zeroSection_self (a : B) :
   extChartAt_zeroSection_of_mem_baseSet a (mem_baseSet_trivializationAt F V a)
 
 end ZeroSection
+
+variable {E H N : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] [TopologicalSpace H]
+  {I : ModelWithCorners 𝕜 E H} [TopologicalSpace N] [ChartedSpace H N] in
+/-- Pulling a map back by the bundle projection preserves and reflects differentiability at a
+point. This holds even at the boundary, since fixing the fibre coordinate in the preferred
+trivialization gives a differentiable local section through any point. -/
+theorem mdifferentiableAt_comp_proj_iff {g : B → N} {z : TotalSpace F V} :
+    MDifferentiableAt (IB.prod 𝓘(𝕜, F)) I (g ∘ TotalSpace.proj) z ↔
+      MDifferentiableAt IB I g z.proj := by
+  refine ⟨fun hg ↦ ?_, fun hg ↦ hg.comp _ (mdifferentiableAt_proj V)⟩
+  let e := FiberBundle.trivializationAt F V z.proj
+  have hz : z.proj ∈ e.baseSet := FiberBundle.mem_baseSet_trivializationAt _ _ _
+  let s := fun x ↦ e.toOpenPartialHomeomorph.symm (x, (e z).2)
+  have he : s z.proj = z := e.symm_apply_mk_proj (e.mem_source.mpr hz)
+  have hπ : TotalSpace.proj ∘ s =ᶠ[𝓝 z.proj] id := by
+    filter_upwards [e.open_baseSet.mem_nhds hz] with x hx using e.proj_symm_apply' hx
+  have hs : MDifferentiableAt IB (IB.prod 𝓘(𝕜, F)) s z.proj := by
+    rw [mdifferentiableAt_totalSpace_iff, he]
+    refine ⟨mdifferentiableAt_id.congr_of_eventuallyEq hπ,
+      (mdifferentiableAt_const (c := (e z).2)).congr_of_eventuallyEq ?_⟩
+    filter_upwards [e.open_baseSet.mem_nhds hz] with x hx
+    simpa only using congrArg Prod.snd (e.apply_symm_apply' (x := (e z).2) hx)
+  exact (hg.comp_of_eq z.proj hs he).congr_of_eventuallyEq (hπ.symm.fun_comp g)
+
+variable [IsManifold IB n B] [IsManifold (IB.prod 𝓘(𝕜, F)) n (TotalSpace F V)]
 
 /-- The projection of a fibre bundle is a submersion, with the model fibre as complement: in the
 preferred charts of the total space and of the base, it is the first projection. -/
