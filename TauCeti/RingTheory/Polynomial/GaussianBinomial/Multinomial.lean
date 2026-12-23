@@ -108,8 +108,9 @@ theorem Perm.qMultinomial_eq {l l' : List ℕ} (h : l.Perm l') (q : R) :
 
 /-- Semiring homomorphisms commute with Gaussian multinomial coefficients. -/
 @[simp]
-theorem map_qMultinomial {F : Type*} [FunLike F R S] [RingHomClass F R S] (f : F) (q : R)
-    (l : List ℕ) : f (qMultinomial q l) = qMultinomial (f q) l := by
+theorem _root_.TauCeti.map_list_qMultinomial {F : Type*} [FunLike F R S] [RingHomClass F R S]
+    (f : F) (q : R) (l : List ℕ) :
+    f (qMultinomial q l) = qMultinomial (f q) l := by
   induction l with
   | nil => simp
   | cons a l ih => simp [qMultinomial_cons, ih]
@@ -185,9 +186,10 @@ theorem qMultinomial_add (q : R) (m m' : Multiset ℕ) :
 
 /-- Semiring homomorphisms commute with Gaussian multinomial coefficients. -/
 @[simp]
-theorem map_qMultinomial {F : Type*} [FunLike F R S] [RingHomClass F R S] (f : F) (q : R)
-    (m : Multiset ℕ) : f (qMultinomial q m) = qMultinomial (f q) m :=
-  List.map_qMultinomial f q _
+theorem _root_.TauCeti.map_multiset_qMultinomial {F : Type*} [FunLike F R S] [RingHomClass F R S]
+    (f : F) (q : R) (m : Multiset ℕ) :
+    f (qMultinomial q m) = qMultinomial (f q) m := by
+  simp only [qMultinomial, map_list_qMultinomial]
 
 /-- At `q = 1` the Gaussian multinomial coefficient is the multinomial coefficient. -/
 @[simp]
@@ -278,8 +280,9 @@ theorem qMultinomial_update (q : R) (a : α) (f : α →₀ ℕ) :
 
 /-- Semiring homomorphisms commute with Gaussian multinomial coefficients. -/
 @[simp]
-theorem map_qMultinomial {F : Type*} [FunLike F R S] [RingHomClass F R S] (φ : F) (q : R)
-    (f : α →₀ ℕ) : φ (f.qMultinomial q) = f.qMultinomial (φ q) := by
+theorem _root_.TauCeti.map_finsupp_qMultinomial {F : Type*} [FunLike F R S] [RingHomClass F R S]
+    (φ : F) (q : R) (f : α →₀ ℕ) :
+    φ (f.qMultinomial q) = f.qMultinomial (φ q) := by
   simp [qMultinomial_def]
 
 end Semiring
@@ -296,7 +299,7 @@ theorem qMultinomial_mul_prod_qFactorial {R : Type*} [CommSemiring R] (q : R) (f
 theorem qMultinomial_one {R : Type*} [Semiring R] (f : α →₀ ℕ) :
     f.qMultinomial (1 : R) = f.multinomial := by
   suffices h : f.qMultinomial (1 : ℕ) = f.multinomial by
-    rw [← h, ← Nat.coe_castRingHom, map_qMultinomial, map_one]
+    rw [← h, ← Nat.coe_castRingHom, map_finsupp_qMultinomial, map_one]
   -- Both sides, multiplied by the product of the factorials of the parts, are `(∑ a, f a)!`.
   have h := qMultinomial_mul_prod_qFactorial 1 f
   simp only [qFactorial_base_one, Nat.cast_id, Finsupp.prod, Finsupp.sum, id_eq] at h
