@@ -106,12 +106,9 @@ theorem norm_imCLM_compLp_le (F : Lp (EuclideanSpace ℂ ι) a μ) : ‖imCLM.co
 omit [Fact (1 ≤ a)] in
 /-- Reading a real `ℝⁿ`-valued function in `Lᵃ` as a complex one preserves its norm. -/
 @[simp]
-theorem norm_ofRealCLM_compLp (f : Lp (EuclideanSpace ℝ ι) a μ) : ‖ofRealCLM.compLp f‖ = ‖f‖ := by
-  refine le_antisymm (Lp.norm_le_norm_of_ae_le ?_) (Lp.norm_le_norm_of_ae_le ?_)
-  · filter_upwards [ofRealCLM.coeFn_compLp f] with x hx
-    rw [hx, norm_ofRealCLM]
-  · filter_upwards [ofRealCLM.coeFn_compLp f] with x hx
-    rw [hx, norm_ofRealCLM]
+theorem norm_ofRealCLM_compLp (f : Lp (EuclideanSpace ℝ ι) a μ) : ‖ofRealCLM.compLp f‖ = ‖f‖ :=
+  norm_compLp_of_isometry
+    (AddMonoidHomClass.isometry_of_norm (ofRealCLM (ι := ι)) fun x ↦ norm_ofRealCLM x) f
 
 /-- A complex function in `Lᵃ` is its real part plus `i` times its imaginary part. -/
 theorem ofRealCLM_compLpL_reCLM_add_I_smul (F : Lp (EuclideanSpace ℂ ι) a μ) :
