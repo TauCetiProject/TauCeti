@@ -7,12 +7,8 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Bilinear
 public import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Inner
-public import Mathlib.Analysis.InnerProductSpace.Spectrum
-import Mathlib.Algebra.Star.Module
 import TauCeti.Algebra.BigOperators.Finset.TraceFreeCubic
-import Mathlib.Data.Finset.CastCard
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Ring
+import TauCeti.Analysis.InnerProductSpace.Trace.Free
 
 /-!
 # The refined Kato inequality for Codazzi tensors
@@ -108,21 +104,19 @@ theorem kato_le_of_codazzi (b : OrthonormalBasis ι ℝ V)
     (hCodazzi : ∀ u v, D u v = D v u) :
     ((finrank ℝ V : ℝ) + 2) * ∑ i, S.hilbertSchmidtInner (D (b i)) ^ 2 ≤
       finrank ℝ V * S.hilbertSchmidtInner S * D.bilinearHilbertSchmidtEnergy := by
-  let T : V →L[ℝ] V := selfAdjointPart ℝ S
-  have hT : T.toLinearMap.IsSymmetric :=
-    (show IsSelfAdjoint T from (selfAdjointPart ℝ S).property).isSymmetric
-  have hTform : T = (2 : ℝ)⁻¹ • (S + ContinuousLinearMap.adjoint S) := by
-    simp only [T, selfAdjointPart_apply_coe, invOf_eq_inv, ContinuousLinearMap.star_eq_adjoint]
+  let T : V →L[ℝ] V := (2⁻¹ : ℝ) • (S + S.adjoint)
+  have hT : T.toLinearMap.IsSymmetric := S.isSymmetric_two_inv_smul_add_adjoint
   have hpair (w : V) : T.hilbertSchmidtInner (D w) = S.hilbertSchmidtInner (D w) := by
-    simp only [hTform, ContinuousLinearMap.hilbertSchmidtInner_smul_left,
-      ContinuousLinearMap.hilbertSchmidtInner_add_left,
-      ContinuousLinearMap.hilbertSchmidtInner_adjoint_left_of_isSymmetric S _ (hD w)]
-    ring
+    have hDw : (D w).adjoint = D w :=
+      (ContinuousLinearMap.isSelfAdjoint_iff_isSymmetric.2 (hD w)).adjoint_eq
+    rw [← hDw, T.hilbertSchmidtInner_adjoint_right, S.hilbertSchmidtInner_adjoint_right,
+      ← TauCeti.traceCLM_apply, ← TauCeti.traceCLM_apply, (D w).traceCLM_comp_comm T,
+      (D w).traceCLM_comp_comm S]
+    exact S.traceCLM_symmPart_comp (D w) hDw
   have h := kato_le_of_codazzi_of_isSymmetric b T D hT hD hDtrace hCodazzi
   simp only [hpair] at h
-  have hnorm : T.hilbertSchmidtInner T ≤ S.hilbertSchmidtInner S := by
-    rw [hTform]
-    exact S.hilbertSchmidtInner_symmetricPart_le
+  have hnorm : T.hilbertSchmidtInner T ≤ S.hilbertSchmidtInner S :=
+    S.hilbertSchmidtInner_symmetricPart_le
   exact h.trans (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hnorm (Nat.cast_nonneg _))
     D.bilinearHilbertSchmidtEnergy_nonneg)
 
