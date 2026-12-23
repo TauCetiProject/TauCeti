@@ -204,7 +204,7 @@ p. 1476): if automorphisms `e` of `S` and `f` of `Γ` satisfy `f (s • g) = e s
 from `e⁻¹(T)` to `e⁻¹(U)` of `μ ∘ f` is the step from `T` to `U` of `μ`, read through `f`. -/
 theorem glaubermanStep_comp_mulEquiv (hUT : U ≤ T) (hcop : (Nat.card Γ).Coprime (Nat.card T))
     {e : S ≃* S} {f : Γ ≃* Γ} (hf : ∀ (s : S) (g : Γ), f (s • g) = e s • f g)
-    [((U.comap e.toMonoidHom).subgroupOf (T.comap e.toMonoidHom)).Normal] {μ : Γ → k}
+    {μ : Γ → k}
     (hμ : (fun x : FixedPoints.subgroup T Γ ↦ μ x) ∈
       irreducibleCharacters k (FixedPoints.subgroup T Γ)) :
     glaubermanStep (U.comap e.toMonoidHom) (T.comap e.toMonoidHom) (μ ∘ f) =
@@ -223,30 +223,28 @@ theorem glaubermanStep_comp_mulEquiv (hUT : U ≤ T) (hcop : (Nat.card Γ).Copri
     rw [MulEquiv.trans_apply, MulEquiv.trans_apply, MulEquiv.subgroupCongr_apply,
       Subgroup.coe_congrOfMapEq_symm_apply, MulEquiv.apply_symm_apply,
       MulEquiv.subgroupCongr_apply]
-  let cT : T' ≃* T := MulEquiv.ofBijective (e.toMonoidHom.subgroupComap T)
-    ⟨e.toMonoidHom.subgroupComap_injective T e.injective,
-      e.toMonoidHom.subgroupComap_surjective T e.surjective⟩
-  have hcT (t : T) : e (cT.symm t : S) = t := by
-    -- The coercion lemma is stated on the underlying submonoid comap.
-    exact (e.toMonoidHom.subgroupComap_apply_coe T (cT.symm t)).symm.trans
-      (congrArg Subtype.val (cT.apply_symm_apply t))
-  have hle : U.subgroupOf T ≤ (U'.subgroupOf T').comap cT.symm.toMonoidHom := fun t ht ↦ by
-    simpa [U', mem_subgroupOf, hcT] using ht
-  let φ := QuotientGroup.map (U.subgroupOf T) (U'.subgroupOf T') cT.symm.toMonoidHom hle
-  have hφ : Function.Surjective φ := QuotientGroup.map_surjective_of_surjective _ _ _
-    (QuotientGroup.mk_surjective.comp cT.symm.surjective) _
+  let E := e.toMonoidHom.comapSubquotientEquivOfSurjective e.surjective U T
   have hF (q : T ⧸ U.subgroupOf T) (x : FixedPoints.subgroup (U.subgroupOf T) Γ) :
-      F (q • x) = φ q • F x := by
+      F (q • x) = E.symm q • F x := by
+    obtain ⟨q, rfl⟩ := E.surjective q
+    rw [E.symm_apply_apply]
     induction q using QuotientGroup.induction_on with
     | H t =>
       refine Subtype.ext (f.injective ?_)
       rw [hFcoe]
-      simp [φ, Subgroup.smul_def, hf, hcT, hFcoe]
+      dsimp only [E]
+      rw [e.toMonoidHom.comapSubquotientEquivOfSurjective_mk e.surjective U T t]
+      rw [coe_quotient_smul_fixedPoints_subgroup,
+        coe_quotient_smul_fixedPoints_subgroup, Subgroup.smul_def, Subgroup.smul_def, hf,
+        hFcoe]
+      exact congrArg (fun s : S ↦ s • (x : Γ))
+        (e.toMonoidHom.subgroupComap_apply_coe T t).symm
   funext x
   by_cases hx : x ∈ FixedPoints.subgroup (U'.subgroupOf T') Γ
   · obtain ⟨y, hy⟩ := F.surjective ⟨x, hx⟩
     have hyx : (y : Γ) = f x := by rw [← hFcoe y, hy]
-    have hstep := glaubermanStep_apply_of_equivariant (μ' := μ ∘ f) hcop hφ hF
+    have hstep := glaubermanStep_apply_of_equivariant (φ := E.symm.toMonoidHom)
+      (μ' := μ ∘ f) hcop E.symm.surjective hF
       (comp_mulEquiv_mem_irreducibleCharacters hf hμ)
       (fun z _ ↦ by rw [Function.comp_apply, hFcoe]) y
     rw [Function.comp_apply, ← hyx, hstep, hy]
@@ -265,10 +263,6 @@ theorem glaubermanStep_comp_smul (hUT : U ≤ T) (hcop : (Nat.card Γ).Coprime (
   -- Conjugation by `b` preserves `U` and `T`.
   have hU := mem_normalizer_iff_comap_conj_eq.1 hbU
   have hT := mem_normalizer_iff_comap_conj_eq.1 hbT
-  have : ((U.comap (MulAut.conj b).toMonoidHom).subgroupOf
-      (T.comap (MulAut.conj b).toMonoidHom)).Normal := by
-    rw [hU, hT]
-    infer_instance
   have h := glaubermanStep_comp_mulEquiv hUT hcop (e := MulAut.conj b)
     (f := MulDistribMulAction.toMulEquiv Γ b) (fun s g ↦ by simp [← mul_smul]) hμ
   rwa [glaubermanStep_congr_subgroup hU hT] at h

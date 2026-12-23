@@ -312,7 +312,6 @@ private theorem GlaubermanChain.comp_mulEquiv [Finite S] [Group.IsSolvable S]
     have := h.normal
     have := h.isCyclic_quotient
     have h' := h.comap e.toMonoidHom e.surjective
-    have := h'.normal
     have hcopT := hcop.coprime_dvd_right T.card_subgroup_dvd_card
     refine .step h' ?_
     rw [glaubermanStep_comp_mulEquiv h.lt.le hcopT hf hμ]
