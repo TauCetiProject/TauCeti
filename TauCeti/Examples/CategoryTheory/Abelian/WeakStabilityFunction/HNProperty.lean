@@ -125,16 +125,9 @@ end Torsion
 
 /-! ### The opposite category -/
 
-/-- The finitely generated `k[x]`-module `k[x]/(p)`. -/
-abbrev quotientModule (p : k[X]) : FGModuleCat.{u} k[X] :=
-  FGModuleCat.of k[X] (k[X] ⧸ Ideal.span {p})
-
-/-- The quotient map `k[x] → k[x]/(p)`. -/
-abbrev quotientπ (p : k[X]) : polynomialModule k ⟶ quotientModule k p :=
-  FGModuleCat.ofHom (Ideal.span {p}).mkQ
-
-instance (p : k[X]) : Epi (quotientπ k p) :=
-  ConcreteCategory.epi_of_surjective _ (Submodule.mkQ_surjective _)
+/-- The short complex `0 → (p) → k[x] → k[x]/(p) → 0` of finitely generated `k[x]`-modules. -/
+abbrev quotientSequence (p : k[X]) : ShortComplex (FGModuleCat.{u} k[X]) :=
+  FGModuleCat.quotientShortComplex (polynomialModule k) (Ideal.span {p})
 
 /-- `Z = i·rank` on the opposite of the category of finitely generated `k[x]`-modules. -/
 abbrev rankOp : WeakStabilityFunction.{u} (FGModuleCat.{u} k[X])ᵒᵖ :=
@@ -176,8 +169,8 @@ theorem wellFounded_quotient_rankOp (E : (FGModuleCat.{u} k[X])ᵒᵖ) :
     (wellFounded_onFun_slope_rankOp k (fun A : Subobject E ↦ cokernel A.arrow) (· < ·))
 
 /-- In the opposite category, `k[x]/(p)` has slope `+∞` for `p ≠ 0`. -/
-theorem slope_rankOp_quotientModule {p : k[X]} (hp : p ≠ 0) :
-    (rankOp k).slope (.op (quotientModule k p)) = ⊤ := by
+theorem slope_rankOp_quotientSequence {p : k[X]} (hp : p ≠ 0) :
+    (rankOp k).slope (.op (quotientSequence k p).X₃) = ⊤ := by
   rw [WeakStabilityFunction.slope_op]
   exact (slope_rank_eq_top_iff k).2 (Ideal.isTorsion_quotient_of_mem
     (Ideal.mem_span_singleton_self p) (mem_nonZeroDivisors_of_ne_zero hp))
@@ -195,11 +188,12 @@ theorem isEmpty_hnFiltration_rankOp_polynomialModule :
   -- `k[x]/(x)` is semistable of slope `+∞`, so the first step of `F` has slope `+∞`.
   have hX : (rankOp k).IsSemistable (.op (residueModule k)) :=
     WeakStabilityFunction.isSemistable_of_im_eq_zero (fun h ↦ not_isZero_residueModule k h.unop)
-      ((rankOp k).slope_eq_top_iff.1 (slope_rankOp_quotientModule k X_ne_zero))
+      ((rankOp k).slope_eq_top_iff.1 (slope_rankOp_quotientSequence k X_ne_zero))
+  have := (FGModuleCat.shortExact_quotientShortComplex (polynomialModule k) (Ideal.span {X})).epi_g
   have h₁ : (rankOp k).slope (F.chain 1 : (FGModuleCat.{u} k[X])ᵒᵖ) = ⊤ := by
     rw [WeakStabilityFunction.slope_chain_one]
-    exact top_le_iff.1 ((F.isGreatest_phase_factor_zero hn).2 ⟨_, (quotientπ k X).op, hX,
-      fun h ↦ hX.not_isZero (.of_mono_eq_zero _ h), slope_rankOp_quotientModule k X_ne_zero⟩)
+    exact top_le_iff.1 ((F.isGreatest_phase_factor_zero hn).2 ⟨_, (quotientSequence k X).g.op, hX,
+      fun h ↦ hX.not_isZero (.of_mono_eq_zero _ h), slope_rankOp_quotientSequence k X_ne_zero⟩)
   -- So the first step is a torsion quotient of `k[x]`, killed by some `p ≠ 0`.
   have hF : Module.IsTorsion k[X] (F.chain 1 : (FGModuleCat.{u} k[X])ᵒᵖ).unop :=
     (slope_rank_eq_top_iff k).1 ((WeakStabilityFunction.slope_op _ _).symm.trans h₁)
@@ -208,11 +202,12 @@ theorem isEmpty_hnFiltration_rankOp_polynomialModule :
   -- `k[x] → k[x]/(x * p)` factors through this quotient, so it kills `p`.
   have hpv' : (F.chain 1).arrow.unop.hom.hom p = 0 := by
     rw [← mul_one p, ← smul_eq_mul, map_smul, ← hpv, Submonoid.smul_def]
-  have h : (quotientπ k (X * p)).hom.hom p = 0 := by
-    rw [← Quiver.Hom.unop_op (quotientπ k _), ← (F.chain 1).factorThru_arrow
-      (quotientπ k (X * p)).op ((rankOp k).factors_chain_one_of_slope_eq_top F
-        (slope_rankOp_quotientModule k (mul_ne_zero X_ne_zero hp₀)) _), unop_comp]
+  have h : (quotientSequence k (X * p)).g.hom.hom p = 0 := by
+    rw [← Quiver.Hom.unop_op (quotientSequence k _).g, ← (F.chain 1).factorThru_arrow
+      (quotientSequence k (X * p)).g.op ((rankOp k).factors_chain_one_of_slope_eq_top F
+        (slope_rankOp_quotientSequence k (mul_ne_zero X_ne_zero hp₀)) _), unop_comp]
     simp [hpv']
-  exact not_isUnit_X ((mul_dvd_right_iff_isUnit hp₀).1 ((Ideal.Quotient.eq_zero_iff_dvd (X * p) p).1 h))
+  exact not_isUnit_X ((mul_dvd_right_iff_isUnit hp₀).1
+    ((Ideal.Quotient.eq_zero_iff_dvd (X * p) p).1 h))
 
 end TauCeti.Examples.WeakStabilityFunction
