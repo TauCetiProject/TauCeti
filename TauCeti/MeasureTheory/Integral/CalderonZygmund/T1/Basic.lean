@@ -7,20 +7,19 @@ module
 
 public import Mathlib.Analysis.Distribution.SchwartzSpace.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Operations
-import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
-import TauCeti.MeasureTheory.Integral.CalderonZygmund.StandardKernel
 import TauCeti.MeasureTheory.Function.LpSeminorm.Support
+import TauCeti.MeasureTheory.Integral.Prod.OffDiag
 import TauCeti.Topology.Algebra.Support
 
 /-!
 # Normalized bumps, weak boundedness, and off-diagonal kernels
 
-Core definitions and basic API for normalized smooth bumps (`TauCeti.IsNormalizedBump`), the
-weak boundedness property (`TauCeti.HasWeakBoundedness`), and off-diagonal kernel representations
-(`TauCeti.HasOffDiagKernel`) of a complex bilinear form on Schwartz space, used in the
-David–Journé `T(1)` theorem (Ann. of Math. 120 (1984), 371–397).
+Core definitions and basic API for normalized smooth bumps (`TauCeti.IsNormalizedBump`) and the
+weak boundedness property (`TauCeti.HasWeakBoundedness`) of a complex bilinear form on Schwartz
+space, used in the David–Journé `T(1)` theorem (Ann. of Math. 120 (1984), 371–397).
+Also off-diagonal kernel representations of such forms (`TauCeti.HasOffDiagKernel`).
 -/
 
 public section
@@ -222,13 +221,6 @@ structure HasOffDiagKernel [MeasurableSpace V]
     Disjoint (tsupport f) (tsupport g) →
     B f g = ∫ x, ∫ y, K x y * f y * g x ∂μ ∂μ
 
-/-- Characterization of `HasOffDiagKernel` by its kernel representation. -/
-theorem hasOffDiagKernel_iff [MeasurableSpace V] {B : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[ℂ] ℂ}
-    {K : V → V → ℂ} {μ : Measure V} :
-    HasOffDiagKernel B K μ ↔ ∀ f g : 𝓢(V, ℂ), HasCompactSupport f → HasCompactSupport g →
-      Disjoint (tsupport f) (tsupport g) → B f g = ∫ x, ∫ y, K x y * f y * g x ∂μ ∂μ :=
-  ⟨fun h ↦ h.eq_integral, fun h ↦ ⟨h⟩⟩
-
 namespace HasOffDiagKernel
 
 variable [MeasurableSpace V] {B B₁ B₂ : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[ℂ] ℂ}
@@ -248,8 +240,7 @@ theorem smul (h : HasOffDiagKernel B K μ) (c : ℂ) : HasOffDiagKernel (c • B
 
 /-- Negating a bilinear form negates its off-diagonal kernel. -/
 theorem neg (h : HasOffDiagKernel B K μ) : HasOffDiagKernel (-B) (-K) μ := by
-  have h1 := h.smul (-1 : ℂ)
-  rwa [neg_one_smul ℂ B, neg_one_smul ℂ K] at h1
+  simpa only [neg_one_smul ℂ B, neg_one_smul ℂ K] using h.smul (-1 : ℂ)
 
 /-- Negating a bilinear form and its kernel preserves `HasOffDiagKernel`. -/
 @[simp]
@@ -270,6 +261,15 @@ theorem flip [OpensMeasurableSpace V] [SecondCountableTopology V]
   rw [integral_integral_swap hint]
   refine integral_congr_ae (ae_of_all _ fun x ↦ integral_congr_ae (ae_of_all _ fun y ↦ ?_))
   ring
+
+/-- `HasOffDiagKernel` is invariant under `B ↦ B.flip` and `K ↦ fun x y ↦ K y x`. -/
+theorem flip_iff [OpensMeasurableSpace V] [SecondCountableTopology V]
+    [IsFiniteMeasureOnCompacts μ] [SFinite μ]
+    (hK : ContinuousOn (Function.uncurry K) {p : V × V | p.1 ≠ p.2}) :
+    HasOffDiagKernel B.flip (fun x y ↦ K y x) μ ↔ HasOffDiagKernel B K μ :=
+  have hK' : ContinuousOn (Function.uncurry fun x y ↦ K y x) {p : V × V | p.1 ≠ p.2} :=
+    hK.comp continuous_swap.continuousOn fun _ hp ↦ Ne.symm hp
+  ⟨fun h ↦ by simpa only [LinearMap.flip_flip] using h.flip hK', fun h ↦ h.flip hK⟩
 
 /-- The sum of two bilinear forms with off-diagonal continuous kernels has the sum of their
 kernels. -/
