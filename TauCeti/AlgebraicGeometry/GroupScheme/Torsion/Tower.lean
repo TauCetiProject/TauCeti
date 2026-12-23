@@ -104,27 +104,10 @@ theorem torsionTowerMap_comp (f : G ⟶ H) (g : H ⟶ K) (p : ℕ) :
   apply Grp.hom_ext
   simp [torsionTower]
 
-/-- An isomorphism of commutative group schemes restricts to an isomorphism of torsion towers. -/
-noncomputable def torsionTowerMapIso (e : G ≅ H) (p : ℕ) :
-    G.torsionTower p ≅ H.torsionTower p where
-  hom := torsionTowerMap e.hom p
-  inv := torsionTowerMap e.inv p
-  hom_inv_id := by rw [← torsionTowerMap_comp, e.hom_inv_id, torsionTowerMap_id]
-  inv_hom_id := by rw [← torsionTowerMap_comp, e.inv_hom_id, torsionTowerMap_id]
-
-/-- The forward map of `torsionTowerMapIso e p` is the restriction of `e.hom`. -/
-@[simp]
-theorem torsionTowerMapIso_hom (e : G ≅ H) (p : ℕ) :
-    (torsionTowerMapIso e p).hom = torsionTowerMap e.hom p :=
-  (rfl)
-
-/-- The inverse map of `torsionTowerMapIso e p` is the restriction of `e.inv`. -/
-@[simp]
-theorem torsionTowerMapIso_inv (e : G ≅ H) (p : ℕ) :
-    (torsionTowerMapIso e p).inv = torsionTowerMap e.inv p :=
-  (rfl)
-
-/-- Taking the prime-power torsion tower is functorial in the commutative group scheme. -/
+/-- Taking the prime-power torsion tower is functorial in the commutative group scheme. Exposed so
+that the values of the functor are the torsion towers by definition; in particular
+`(torsionTowerFunctor S p).mapIso e` is an isomorphism of torsion towers. -/
+@[expose]
 noncomputable def torsionTowerFunctor (S : Scheme.{u}) (p : ℕ) :
     CommGrp (Over S) ⥤ (ℕ ⥤ Grp (Over S)) where
   obj G := G.torsionTower p

@@ -25,7 +25,8 @@ restriction of the relative Frobenius of `A`.
 
 ## Main statements
 
-* `TauCeti.AlgebraicGeometry.BarsottiTate.relativeFrobenius_naturality`: it is natural in `G`.
+* `TauCeti.AlgebraicGeometry.BarsottiTate.Hom.comp_relativeFrobenius`: every homomorphism of
+  Barsotti–Tate groups, of any two heights, commutes with it.
 * `TauCeti.AlgebraicGeometry.BarsottiTate.ofTorsionMap_relativeFrobeniusCommGrpHom_comp`: the
   relative Frobenius of `A` restricts to that of `A[p^∞]`.
 
@@ -61,20 +62,23 @@ theorem relativeFrobenius_level (v : ℕ) :
     (G.relativeFrobenius hS).level v = (G.level v).relativeFrobenius p hS :=
   (rfl)
 
+/-- Every homomorphism of Barsotti–Tate groups, of any two heights, commutes with the relative
+Frobenius. -/
+theorem Hom.comp_relativeFrobenius {h₁ h₂ : ℕ} {G : BarsottiTate S p h₁} {H : BarsottiTate S p h₂}
+    (f : Hom G H) :
+    f.comp (H.relativeFrobenius hS) =
+      (G.relativeFrobenius hS).comp (f.baseChange (S.frobenius p hS)) :=
+  Hom.ext <| funext fun v ↦
+    FiniteFlatCommGroupScheme.relativeFrobenius_naturality p hS (f.level v)
+
 variable {G} in
-/-- Every homomorphism of Barsotti–Tate groups commutes with the relative Frobenius. -/
+/-- The relative Frobenius is natural with respect to homomorphisms of Barsotti–Tate groups of one
+height. -/
 @[reassoc]
 theorem relativeFrobenius_naturality (f : G ⟶ H) :
     f ≫ H.relativeFrobenius hS =
       G.relativeFrobenius hS ≫ (baseChangeFunctor (S.frobenius p hS)).map f :=
-  hom_ext fun v ↦ FiniteFlatCommGroupScheme.relativeFrobenius_naturality p hS (f.level v)
-
-/-- Opposite equalities of group schemes cancel on underlying morphisms. -/
-private theorem comp_eqToHom_hom_hom_comp_eqToHom_hom_hom_comp {P Q Q' : Grp (Over S)} {Z : Over S}
-    (hQ : Q = Q') (a : P ⟶ Q') (r : Q'.X ⟶ Z) :
-    (a ≫ eqToHom hQ.symm).hom.hom ≫ (eqToHom hQ).hom.hom ≫ r = a.hom.hom ≫ r := by
-  subst hQ
-  simp
+  Hom.comp_relativeFrobenius hS f
 
 /-- **The relative Frobenius of `A` restricts to the relative Frobenius of `A[p^∞]`.** Here `D` is
 any presentation of the Frobenius twist of `A`, and the twist of `A[p^∞]` is identified with
@@ -107,20 +111,21 @@ theorem ofTorsionMap_relativeFrobeniusCommGrpHom_comp {A D : CommGrp (Over S)}
         (Over.pullback (S.frobenius p hS)).map (torsionι A ((p : ℤ) ^ v)) ≫
           e.hom.hom.hom.hom := by
     rw [FiniteFlatCommGroupScheme.relativeFrobenius_hom]
-    exact comp_eqToHom_hom_hom_comp_eqToHom_hom_hom_comp _ _ _
+    -- the two transports along `grpMk_baseChange` cancel
+    simp only [Grp.comp_hom_hom, Category.assoc, ← Grp.comp_hom_hom_assoc, eqToHom_trans,
+      eqToHom_refl, Grp.id_hom_hom, Category.id_comp]
+    rfl
   have hN : torsionι A ((p : ℤ) ^ v) ≫ (S.relativeFrobeniusCommGrpHom p hS A).hom.hom.hom =
       (S.relativeFrobeniusGrpHom p hS (torsion A ((p : ℤ) ^ v))).hom.hom ≫
         (Over.pullback (S.frobenius p hS)).map (torsionι A ((p : ℤ) ^ v)) := by
     have hA' : (S.relativeFrobeniusCommGrpHom p hS A).hom.hom.hom =
-        (S.relativeFrobeniusNatTrans p hS).app A.X :=
+        (S.relativeFrobeniusGrpHom p hS A.toGrp).hom.hom :=
       Over.OverMorphism.ext <| (S.relativeFrobeniusCommGrpHom_hom_hom_hom_left p hS A).trans
-        (S.relativeFrobeniusNatTrans_app_left p hS A.X).symm
-    have hT : (S.relativeFrobeniusGrpHom p hS (torsion A ((p : ℤ) ^ v))).hom.hom =
-        (S.relativeFrobeniusNatTrans p hS).app (torsion A ((p : ℤ) ^ v)).X :=
-      Over.OverMorphism.ext <| (S.relativeFrobeniusGrpHom_hom_hom_left p hS _).trans
-        (S.relativeFrobeniusNatTrans_app_left p hS _).symm
-    rw [hA', hT]
-    exact (S.relativeFrobeniusNatTrans p hS).naturality (torsionι A ((p : ℤ) ^ v))
+        (S.relativeFrobeniusGrpHom_hom_hom_left p hS A.toGrp).symm
+    rw [hA']
+    exact congrArg (fun k ↦ k.hom.hom)
+      (S.relativeFrobeniusGrpHom_naturality p hS
+        (Grp.homMk (torsionι A ((p : ℤ) ^ v)) : torsion A ((p : ℤ) ^ v) ⟶ A.toGrp))
   have hm := ((Category.assoc _ _ _).symm.trans (congrArg (· ≫ e.hom.hom.hom.hom) hN)).trans
     (Category.assoc _ _ _)
   exact (hl.trans hm).trans ((hr.trans hc).symm.trans (Category.assoc _ _ _).symm)
