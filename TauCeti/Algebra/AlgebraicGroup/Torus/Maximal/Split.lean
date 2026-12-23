@@ -61,7 +61,7 @@ theorem HopfIdeal.IsMaximalTorus.exists_splitMaximalTorus {I : HopfIdeal k H}
     ∃ T : SplitMaximalTorus k H
         (Module.finrank ℤ (CommHopfAlgCat.additiveCharacterGroup (CommHopfAlgCat.quotient H I))),
       T.definingIdeal = I := by
-  have hT := ((HopfIdeal.isMaximalTorus_iff _ _ _).mp hI).1
+  have hT := hI.torus
   obtain ⟨s, ⟨q⟩⟩ :=
     (splitTorusCommHopfAlgProperty_iff k _).mp (torusCommHopfAlgProperty.split k _ hT)
   -- The rank of the character lattice of the quotient is the rank `s` of the splitting.
