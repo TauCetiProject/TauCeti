@@ -52,8 +52,8 @@ irreducibility of the specializations: `Y² − T` is regular of degree two at e
   on any infinite set, which may contain poles.
 * `TauCeti.RationalSpecialization.mem_regularSubring_iff`: `f ∈ Rₜ` exactly when the reduced
   denominator of `f` does not vanish at `t`.
-* `TauCeti.RationalSpecialization.coe_algebraMap_regularSubring`: the constants are regular at every
-  `t`, and `Rₜ` is a `K`-algebra.
+* `TauCeti.RationalSpecialization.coe_algebraMap_regularSubring`: `Rₜ` is a `K`-algebra through the
+  constants, and the image of `a : K` in `Rₜ`, viewed in `K(T)`, is the constant `a`.
 * `TauCeti.RationalSpecialization.algebraMap_regularEval`: `regularEval t` is the residue map of
   the place `T = t`.
 * `TauCeti.RationalSpecialization.X_sub_C_pow_dvd_of_mem_regularSubring`: if `f` is regular at

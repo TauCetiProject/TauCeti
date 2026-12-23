@@ -26,10 +26,10 @@ regular at infinity in place of `A₀`.
 This approximation property is used to lift vectors when comparing the intersections of
 Laurent forms and lattices in balanced triples.
 
-The scalar approximation uses the finite Laurent expansion at the rational place `X = 0`.
-The vector-space statement applies it to scalar multiples of generators of `Q`, after moving
-each generator into `L` by a power of `X`. The statements at infinity follow from those at zero by
-the substitution `X ↦ X⁻¹`.
+The scalar approximation at zero uses the finite Laurent expansion at the rational place `X = 0`.
+The scalar statements at infinity follow from those at zero by the substitution `X ↦ X⁻¹`. The
+vector-space statements at both points are cases of `Submodule.exists_pow_smul_mem` and
+`Submodule.exists_sub_eq_zpow_smul`, which deduce them from the scalar statements.
 
 ## References
 

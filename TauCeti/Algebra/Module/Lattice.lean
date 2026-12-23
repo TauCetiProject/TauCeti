@@ -111,14 +111,15 @@ of `L`.
   of a free full lattice submodule to its ambient module.
 * `Submodule.IsLattice.exists_ne_zero_smul_mem`: some nonzero multiple of every ambient vector
   lies in a submodule spanning the ambient space over the fraction field, such as a full lattice.
-* `Submodule.exists_pow_smul_mem`: if powers of `u` move every scalar into the coefficient ring,
-  they move every vector into a given spanning submodule.
-* `Submodule.exists_sub_eq_zpow_smul`: if `F = A + uⁿ O` for all `n`, then `V = Q + uⁿ L` for
-  submodules `Q` over `A` and `L` over `O` which are large enough.
 * `Submodule.exists_ne_zero_smul_mem_baseChange`: the same holds for every element of a scalar
   extension and the base change of such a submodule.
 * `Submodule.IsLattice.exists_ne_zero_forall_smul_mem`: a single nonzero scalar multiplies a
   finitely generated submodule into a submodule spanning the ambient space over `K`.
+* `Submodule.exists_pow_smul_mem`: if every scalar is moved into the coefficient ring by a power
+  of `u`, then every vector is moved into a given spanning submodule by a power of `u`.
+* `Submodule.exists_sub_eq_zpow_smul`: if `F = A + uⁿ O` for all `n`, then `V = Q + uⁿ L` for all
+  `n`, where `Q` is an `A`-submodule which spans `V` over `F`, and `L` is an `O`-submodule into
+  which every vector is moved by a power of `u`.
 * `Submodule.IsFullLattice.exists_maximalIdeal_pow_smul_le`: over a discrete valuation ring, a power
   of the maximal ideal multiplies a finitely generated submodule into a full lattice.
 * `Submodule.IsFullLattice.exists_span_pair_eq`: over a principal ideal domain, a full lattice in a
