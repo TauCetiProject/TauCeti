@@ -59,6 +59,8 @@ is the colimit of the sets of path components of the spaces of the diagram. -/
 noncomputable def isColimitMapCoconeZerothHomotopyFunctor (hc : c.IsCoherentCompactApprox) :
     IsColimit (zerothHomotopyFunctor.mapCocone c) := by
   have : Nonempty J := IsFiltered.nonempty
+  -- By definition, `zerothHomotopyFunctor` sends the path component of a point to that of its image
+  -- (`zerothHomotopyFunctor_map_mk`), so both conditions are about paths.
   refine Types.FilteredColimit.isColimitOf' _ _ (fun x ↦ ?_) fun j x y hxy ↦ ?_
   · obtain ⟨x, rfl⟩ := ZerothHomotopy.mk_surjective x
     obtain ⟨j, e, ⟨G⟩⟩ := hc.exists_ι_app_comp_homotopic {x} isCompact_singleton

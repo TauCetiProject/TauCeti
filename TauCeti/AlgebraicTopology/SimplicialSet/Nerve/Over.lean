@@ -163,6 +163,8 @@ lemma frontOver_whiskerLeft {m n : ℕ} (s : ComposableArrows B n) (f : ⦋m⦌ 
 
 /-- The front face of a string at its last object is the string itself, as a string of objects over
 its last object: forgetting the structure maps gives back the string. -/
+-- High priority, as `frontOver_comp_forget` also applies, and leaves a reindexing of `s`.
+@[simp high]
 lemma frontOver_last_comp_forget {n : ℕ} (s : ComposableArrows B n) :
     s.frontOver (Fin.last n) ⋙ Over.forget (s.obj (Fin.last n)) = s :=
   Functor.toOver_comp_forget s _ _ fun _ ↦ (s.map_comp _ _).symm
@@ -211,16 +213,23 @@ object `b` is the image of that one under the structure map `bₙ ⟶ b`. -/
 def isColimitOverCocone : IsColimit (overCocone B) :=
   evaluationJointlyReflectsColimits _ fun n ↦
     { desc t := ↾fun s ↦ t.ι.app (s.obj (Fin.last _)) (ComposableArrows.frontOver s (Fin.last _))
+      -- In `fac` and `uniq`, the type of `h` spells out how `overDiagram B` and `overCocone B` act
+      -- on strings: by definition, by composition with `Over.map` and with `Over.forget`.
       fac t b := by
-        refine ConcreteCategory.hom_ext _ _ fun s ↦ ?_
-        have h := ConcreteCategory.congr_hom (t.w (s.obj (Fin.last _)).hom)
-          (ComposableArrows.frontOver (s ⋙ Over.forget b) (Fin.last _))
-        exact h.symm.trans (congrArg (t.ι.app b) (ComposableArrows.frontOver_last_comp_map s))
+        refine ConcreteCategory.hom_ext _ _ fun (s : ComposableArrows (Over b) _) ↦ ?_
+        have h : t.ι.app b (ComposableArrows.frontOver (s ⋙ Over.forget b) (Fin.last _) ⋙
+              Over.map (s.obj (Fin.last _)).hom) =
+            t.ι.app _ (ComposableArrows.frontOver (s ⋙ Over.forget b) (Fin.last _)) :=
+          ConcreteCategory.congr_hom (t.w (s.obj (Fin.last _)).hom) _
+        rw [ComposableArrows.frontOver_last_comp_map] at h
+        exact h.symm
       uniq t m hm := by
-        refine ConcreteCategory.hom_ext _ _ fun s ↦ ?_
-        have h := ConcreteCategory.congr_hom (hm (s.obj (Fin.last _)))
-          (ComposableArrows.frontOver s (Fin.last _))
-        exact (congrArg m (ComposableArrows.frontOver_last_comp_forget s)).symm.trans h }
+        refine ConcreteCategory.hom_ext _ _ fun (s : ComposableArrows B _) ↦ ?_
+        have h : m (ComposableArrows.frontOver s (Fin.last _) ⋙ Over.forget _) =
+            t.ι.app _ (ComposableArrows.frontOver s (Fin.last _)) :=
+          ConcreteCategory.congr_hom (hm (s.obj (Fin.last _))) _
+        rw [ComposableArrows.frontOver_last_comp_forget] at h
+        exact h }
 
 end nerve
 

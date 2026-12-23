@@ -101,6 +101,8 @@ def isColimitMapCoconeHomotopyGroupFunctor [Nonempty N] (hc : c.IsCoherentCompac
     ⟨fun K ↦ ⟨⟨_, GrpCat.FilteredColimits.colimitCoconeIsColimit.{u, v} K⟩⟩⟩
   have : ReflectsColimitsOfShape (Under j) (forget GrpCat.{max u v}) :=
     reflectsColimitsOfShape_of_reflectsIsomorphisms
+  -- By definition, `homotopyGroupFunctor N` acts on elements by `HomotopyGroup.map`
+  -- (`homotopyGroupFunctor_map_hom_apply`), so both conditions are about these maps.
   refine isColimitOfReflects (forget GrpCat.{max u v}) (Types.FilteredColimit.isColimitOf' _ _
     (fun x ↦ ?_) fun f a b hab ↦ ?_)
   · obtain ⟨k, f, y, hy⟩ := hc.exists_homotopyGroupMap_ι_app_eq q x
