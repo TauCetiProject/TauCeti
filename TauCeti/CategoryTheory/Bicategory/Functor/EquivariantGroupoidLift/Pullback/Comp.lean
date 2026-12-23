@@ -110,6 +110,7 @@ lemma pullbackIdHom_joint : L.pullbackIdHom.joint = L.joint.pullbackIdHom :=
 lemma pullbackIdHom_fiberIso_hom_as_app (p : Γ) (a : LocallyDiscrete (SingleObj H)) :
     (L.pullbackIdHom.fiberIso p).hom.as.app a =
       𝟙 (𝟙 (L.joint.obj ⟨(p, a.as)⟩) ≫ (L.comparison p).app a) :=
+  -- The component of a whiskered modification is the whiskered component, by definition.
   (congrArg (· ▷ (L.comparison p).app a)
     (Pseudofunctor.restrictFiberPullbackId_hom_as_app L.joint p a)).trans (id_whiskerRight _ _)
 
@@ -117,6 +118,7 @@ lemma pullbackIdHom_fiberIso_hom_as_app (p : Γ) (a : LocallyDiscrete (SingleObj
 lemma pullbackIdHom_fiberIso_inv_as_app (p : Γ) (a : LocallyDiscrete (SingleObj H)) :
     (L.pullbackIdHom.fiberIso p).inv.as.app a =
       𝟙 (𝟙 (L.joint.obj ⟨(p, a.as)⟩) ≫ (L.comparison p).app a) :=
+  -- As for `pullbackIdHom_fiberIso_hom_as_app`.
   (congrArg (· ▷ (L.comparison p).app a)
     (Pseudofunctor.restrictFiberPullbackId_inv_as_app L.joint p a)).trans (id_whiskerRight _ _)
 
@@ -153,6 +155,7 @@ lemma pullbackIdInv_fiberIso_hom_as_app (p : Γ) (a : LocallyDiscrete (SingleObj
     (L.pullbackIdInv.fiberIso p).hom.as.app a =
       (λ_ (𝟙 (L.joint.obj ⟨(p, a.as)⟩) ≫ (L.comparison p).app a)).hom ≫
         (λ_ ((L.comparison p).app a)).hom :=
+  -- The components of the modification `isoMk` in `pullbackIdInv` are `λ_ (𝟙 _)`, by definition.
   (L.pullbackIdHom.ofJointInverse_fiberIso_hom_as_app _ _ p a).trans
     (whiskerLeft_id_comp_leftUnitor ((L.comparison p).app a)
       (L.pullbackIdHom_fiberIso_inv_as_app p a))
@@ -162,6 +165,7 @@ lemma pullbackIdInv_fiberIso_inv_as_app (p : Γ) (a : LocallyDiscrete (SingleObj
     (L.pullbackIdInv.fiberIso p).inv.as.app a =
       (λ_ ((L.comparison p).app a)).inv ≫
         (λ_ (𝟙 (L.joint.obj ⟨(p, a.as)⟩) ≫ (L.comparison p).app a)).inv :=
+  -- As for `pullbackIdInv_fiberIso_hom_as_app`.
   (L.pullbackIdHom.ofJointInverse_fiberIso_inv_as_app _ _ p a).trans
     (leftUnitor_inv_comp_whiskerLeft_id ((L.comparison p).app a)
       (L.pullbackIdHom_fiberIso_hom_as_app p a))
@@ -190,12 +194,14 @@ noncomputable def pullbackIdInvCompHomIso : L.pullbackIdInv.comp L.pullbackIdHom
 lemma pullbackIdInvCompHomIso_hom_joint_as_app (x : LocallyDiscrete (Γ × SingleObj H)) :
     L.pullbackIdInvCompHomIso.hom.joint.as.app x = (λ_ (𝟙 (L.joint.obj x))).hom :=
   congrArg (fun m : (L.pullbackIdInv.comp L.pullbackIdHom).joint ⟶ (Hom.id L).joint ↦ m.as.app x)
+    -- The components of the modification `isoMk` in `pullbackIdInv` are `λ_ (𝟙 _)`, by definition.
     (L.pullbackIdHom.ofJointInverseCompIso_hom_joint _ _)
 
 @[simp]
 lemma pullbackIdInvCompHomIso_inv_joint_as_app (x : LocallyDiscrete (Γ × SingleObj H)) :
     L.pullbackIdInvCompHomIso.inv.joint.as.app x = (λ_ (𝟙 (L.joint.obj x))).inv :=
   congrArg (fun m : (Hom.id L).joint ⟶ (L.pullbackIdInv.comp L.pullbackIdHom).joint ↦ m.as.app x)
+    -- As for `pullbackIdInvCompHomIso_hom_joint_as_app`.
     (L.pullbackIdHom.ofJointInverseCompIso_inv_joint _ _)
 
 section Comp
@@ -228,6 +234,8 @@ lemma pullbackCompInv_fiberIso_hom_as_app (l : Δ) (a : LocallyDiscrete (SingleO
     ((L.pullbackCompInv ψ χ).fiberIso l).hom.as.app a =
       𝟙 (𝟙 (L.joint.obj ⟨(ψ.obj (χ.obj l), a.as)⟩) ≫ 𝟙 _ ≫
         (L.comparison (ψ.obj (χ.obj l))).app a) :=
+  -- The components of whiskered modifications and of associators of strong transformations are
+  -- whiskered components and associators, by definition.
   associator_conj_id_whiskerRight ((L.comparison (ψ.obj (χ.obj l))).app a)
     (L.joint.restrictFiberPullbackComp_hom_as_app ψ χ l a)
 
@@ -236,6 +244,7 @@ lemma pullbackCompInv_fiberIso_inv_as_app (l : Δ) (a : LocallyDiscrete (SingleO
     ((L.pullbackCompInv ψ χ).fiberIso l).inv.as.app a =
       𝟙 (𝟙 (L.joint.obj ⟨(ψ.obj (χ.obj l), a.as)⟩) ≫ 𝟙 _ ≫
         (L.comparison (ψ.obj (χ.obj l))).app a) :=
+  -- As for `pullbackCompInv_fiberIso_hom_as_app`.
   (Category.assoc _ _ _).trans
     (associator_conj_id_whiskerRight ((L.comparison (ψ.obj (χ.obj l))).app a)
       (L.joint.restrictFiberPullbackComp_inv_as_app ψ χ l a))
@@ -281,6 +290,8 @@ lemma pullbackCompHom_fiberIso_hom_as_app (l : Δ) (a : LocallyDiscrete (SingleO
       (λ_ (𝟙 (L.joint.obj ⟨(ψ.obj (χ.obj l), a.as)⟩) ≫ 𝟙 _ ≫
         (L.comparison (ψ.obj (χ.obj l))).app a)).hom ≫
           (λ_ (𝟙 _ ≫ (L.comparison (ψ.obj (χ.obj l))).app a)).hom :=
+  -- The components of the unit of `Pseudofunctor.pullbackCompEquiv` are the inverses of the unitors
+  -- `λ_ (𝟙 _)`, by definition.
   ((L.pullbackCompInv ψ χ).ofJointInverse_fiberIso_hom_as_app _ _ l a).trans
     (whiskerLeft_id_comp_leftUnitor (𝟙 _ ≫ (L.comparison (ψ.obj (χ.obj l))).app a)
       (L.pullbackCompInv_fiberIso_inv_as_app ψ χ l a))
@@ -291,6 +302,7 @@ lemma pullbackCompHom_fiberIso_inv_as_app (l : Δ) (a : LocallyDiscrete (SingleO
       (λ_ (𝟙 (L.joint.obj ⟨(ψ.obj (χ.obj l), a.as)⟩) ≫
         (L.comparison (ψ.obj (χ.obj l))).app a)).inv ≫
           (λ_ (𝟙 _ ≫ 𝟙 _ ≫ (L.comparison (ψ.obj (χ.obj l))).app a)).inv :=
+  -- As for `pullbackCompHom_fiberIso_hom_as_app`.
   ((L.pullbackCompInv ψ χ).ofJointInverse_fiberIso_inv_as_app _ _ l a).trans
     (leftUnitor_inv_comp_whiskerLeft_id (𝟙 _ ≫ (L.comparison (ψ.obj (χ.obj l))).app a)
       (L.pullbackCompInv_fiberIso_hom_as_app ψ χ l a))
@@ -366,6 +378,8 @@ lemma mapActionsPullbackHom_fiberIso_hom_as_app (l : Λ) (a : LocallyDiscrete (S
     ((L.mapActionsPullbackHom φ hφ ψ).fiberIso l).hom.as.app a =
       (λ_ _).hom ≫ (α_ (𝟙 (L.joint.obj ⟨(ψ.obj l, a.as)⟩)) ((L.comparison (ψ.obj l)).app a)
         ((φ (ψ.obj l)).app a)).inv :=
+  -- The components of the associator of strong transformations are associators, and the component
+  -- of `Pseudofunctor.restrictFiberPullback L.joint ψ l` at `a` is an identity, by definition.
   Hom.ofComparisonIso_fiberIso_hom_as_app (L.pullback ψ).joint _ _ _ l a
 
 @[simp]
@@ -373,6 +387,7 @@ lemma mapActionsPullbackHom_fiberIso_inv_as_app (l : Λ) (a : LocallyDiscrete (S
     ((L.mapActionsPullbackHom φ hφ ψ).fiberIso l).inv.as.app a =
       (α_ (𝟙 (L.joint.obj ⟨(ψ.obj l, a.as)⟩)) ((L.comparison (ψ.obj l)).app a)
         ((φ (ψ.obj l)).app a)).hom ≫ (λ_ _).inv :=
+  -- As for `mapActionsPullbackHom_fiberIso_hom_as_app`.
   Hom.ofComparisonIso_fiberIso_inv_as_app (L.pullback ψ).joint _ _ _ l a
 
 lemma mapActionsPullbackHom_fiberFunctorIso_hom_app (l : Λ) (Y : L.jointFiber (ψ.obj l)) :

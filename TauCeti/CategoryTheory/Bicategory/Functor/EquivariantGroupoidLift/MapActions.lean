@@ -315,6 +315,10 @@ lemma mapActionsCompHom_fiberIso_hom_as_app (p : Γ) (a : LocallyDiscrete (Singl
     ((L.mapActionsCompHom φ hφ χ hχ ω hω θ).fiberIso p).hom.as.app a =
       (λ_ _).hom ≫ (L.comparison p).app a ◁ (θ p).hom.as.app a ≫
         (α_ ((L.comparison p).app a) ((φ p).app a) ((χ p).app a)).inv :=
+  -- The components of composites and whiskerings of modifications, and of associators and unitors
+  -- of strong transformations, are those in the statement by definition. The simp lemmas for them
+  -- do not apply, since the isomorphism is typed against the fiber comparisons of the lifts
+  -- obtained by `mapActions`, which are composites only after unfolding.
   Hom.ofComparisonIso_fiberIso_hom_as_app _ _ _ _ p a
 
 @[simp]
@@ -322,6 +326,7 @@ lemma mapActionsCompHom_fiberIso_inv_as_app (p : Γ) (a : LocallyDiscrete (Singl
     ((L.mapActionsCompHom φ hφ χ hχ ω hω θ).fiberIso p).inv.as.app a =
       ((α_ ((L.comparison p).app a) ((φ p).app a) ((χ p).app a)).hom ≫
         (L.comparison p).app a ◁ (θ p).inv.as.app a) ≫ (λ_ _).inv :=
+  -- As for `mapActionsCompHom_fiberIso_hom_as_app`.
   Hom.ofComparisonIso_fiberIso_inv_as_app _ _ _ _ p a
 
 lemma mapActionsCompHom_fiberFunctorIso_hom_app (p : Γ) (Y : L.jointFiber p) :
@@ -374,6 +379,7 @@ lemma mapActionsUnitHom_fiberIso_hom_as_app (θ : ∀ p, 𝟙 (actions p) ≅ φ
     ((L.mapActionsUnitHom φ hφ ψ hψ θ).fiberIso p).hom.as.app a =
       (λ_ _).hom ≫ (α_ ((L.comparison p).app a) ((φ p).app a) ((ψ p).app a)).hom ≫
         (L.comparison p).app a ◁ (θ p).inv.as.app a ≫ (ρ_ ((L.comparison p).app a)).hom :=
+  -- As for `mapActionsCompHom_fiberIso_hom_as_app`.
   Hom.ofComparisonIso_fiberIso_hom_as_app _ _ _ _ p a
 
 /-- For isomorphisms `ψ p ≫ φ p ≅ 𝟙`, the morphism to a lift `L` of `actions'` from the lift

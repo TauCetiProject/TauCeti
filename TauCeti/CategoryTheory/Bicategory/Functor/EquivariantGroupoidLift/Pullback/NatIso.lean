@@ -340,6 +340,7 @@ lemma pullbackMapActionsTransHom_fiberFunctorIso_hom_app (l : Λ) (Y : L.jointFi
       (L.transportComp (α.hom.app l) (β.hom.app l) ((α ≪≫ β).hom.app l) rfl).inv.app
         ((L.fiberEquivalence (ψ.obj l)).functor.obj Y) := by
   refine ((L.pullback ψ).mapActionsCompHom_fiberFunctorIso_hom_app _ _ _ _ _ _ _ l Y).trans ?_
+  -- The composition isomorphisms of `L.normalizedTransport` are those of `L` by definition.
   exact NormalizedTransport.transportStrongTransComp_hom_as_app_toNatTrans_app _ _ _ _ _ _ _
 
 lemma pullbackMapActionsTransHom_fiberFunctorIso_inv_app (l : Λ) (Y : L.jointFiber (ψ.obj l)) :
@@ -347,6 +348,7 @@ lemma pullbackMapActionsTransHom_fiberFunctorIso_inv_app (l : Λ) (Y : L.jointFi
       (L.transportComp (α.hom.app l) (β.hom.app l) ((α ≪≫ β).hom.app l) rfl).hom.app
         ((L.fiberEquivalence (ψ.obj l)).functor.obj Y) := by
   refine ((L.pullback ψ).mapActionsCompHom_fiberFunctorIso_inv_app _ _ _ _ _ _ _ l Y).trans ?_
+  -- As for `pullbackMapActionsTransHom_fiberFunctorIso_hom_app`.
   exact NormalizedTransport.transportStrongTransComp_inv_as_app_toNatTrans_app _ _ _ _ _ _ _
 
 /-- The joint modification of `pullbackMapActionsCompIso`: the composition comparisons of the
