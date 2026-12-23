@@ -223,8 +223,9 @@ theorem homologyπ_isoLeftDerivedObj_inv_diagonalTorIso_hom (j : ℕ) :
         (ModuleCat.of E P)).mapHomologicalComplex _).obj
         (diagonalKoszulResolution k m).complex).iCycles j ≫
       ModuleCat.ofHom (((IsBaseChange.finitePow (Fin m)
-        (IsBaseChange.linearMap E P)).exteriorPowerEquiv j).toLinearMap.restrictScalars E) :=
-  koszulComplex.homologyπ_isoLeftDerivedObj_inv_selfTorIso_hom
+        (IsBaseChange.linearMap E P)).exteriorPowerEquiv j).toLinearMap.restrictScalars E) := by
+  rw [diagonalTorIso_def]
+  exact koszulComplex.homologyπ_isoLeftDerivedObj_inv_selfTorIso_hom
     Algebra.TensorProduct.lmulOp_surjective (ker_lmulOp_eq_span (Fin m) k)
     (isWeaklyRegular_ofFn_X_tmul_one_sub_one_tmul_op_X k m) j
 
@@ -237,12 +238,21 @@ def diagonalExtLinearEquiv [HasExt.{w} (ModuleCat.{u} E)] (j : ℕ) :
   koszulComplex.selfExtLinearEquiv Algebra.TensorProduct.lmulOp_surjective
     (ker_lmulOp_eq_span (Fin m) k) (isWeaklyRegular_ofFn_X_tmul_one_sub_one_tmul_op_X k m) j
 
+/-- `diagonalExtLinearEquiv` is the isomorphism `TauCeti.koszulComplex.selfExtLinearEquiv` of the
+Koszul bimodule resolution. -/
+theorem diagonalExtLinearEquiv_def [HasExt.{w} (ModuleCat.{u} E)] (j : ℕ) :
+    diagonalExtLinearEquiv.{w} k m j =
+      koszulComplex.selfExtLinearEquiv Algebra.TensorProduct.lmulOp_surjective
+        (ker_lmulOp_eq_span (Fin m) k) (isWeaklyRegular_ofFn_X_tmul_one_sub_one_tmul_op_X k m) j :=
+  (rfl)
+
 /-- In degree zero, `diagonalExtLinearEquiv` sends `p ∈ P ≅ ⋀⁰ (Pᵐ)*` to the class of
 multiplication by `p` on `P`. -/
 theorem diagonalExtLinearEquiv_zero_zeroEquiv_symm [HasExt.{w} (ModuleCat.{u} E)] (p : P) :
     diagonalExtLinearEquiv.{w} k m 0 ((exteriorPower.zeroEquiv P _).symm p) =
-      Ext.mk₀ (ModuleCat.ofHom (LinearMap.mulLeft E p)) :=
-  koszulComplex.selfExtLinearEquiv_zero_zeroEquiv_symm Algebra.TensorProduct.lmulOp_surjective
+      Ext.mk₀ (ModuleCat.ofHom (LinearMap.mulLeft E p)) := by
+  rw [diagonalExtLinearEquiv_def]
+  exact koszulComplex.selfExtLinearEquiv_zero_zeroEquiv_symm Algebra.TensorProduct.lmulOp_surjective
     (ker_lmulOp_eq_span (Fin m) k) (isWeaklyRegular_ofFn_X_tmul_one_sub_one_tmul_op_X k m) p
 
 /-- In positive degrees, `diagonalExtLinearEquiv` sends a wedge of functionals to the class
@@ -254,8 +264,9 @@ theorem diagonalExtLinearEquiv_succ_apply [HasExt.{w} (ModuleCat.{u} E)] (j : �
       (diagonalKoszulResolution k m).extMk
         (ModuleCat.ofHom ((IsBaseChange.finitePow (Fin m)
           (IsBaseChange.linearMap E P)).exteriorPowerDualEquiv (j + 1) ω)) (j + 2) rfl
-        (diagonalKoszulComplex_d_comp_eq_zero k m (j + 1) _) :=
-  koszulComplex.selfExtLinearEquiv_succ_apply Algebra.TensorProduct.lmulOp_surjective
+        (diagonalKoszulComplex_d_comp_eq_zero k m (j + 1) _) := by
+  rw [diagonalExtLinearEquiv_def]
+  exact koszulComplex.selfExtLinearEquiv_succ_apply Algebra.TensorProduct.lmulOp_surjective
     (ker_lmulOp_eq_span (Fin m) k) (isWeaklyRegular_ofFn_X_tmul_one_sub_one_tmul_op_X k m) j ω
 
 section Naturality

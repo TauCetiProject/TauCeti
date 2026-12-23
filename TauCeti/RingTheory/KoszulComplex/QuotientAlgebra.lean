@@ -132,26 +132,30 @@ def selfExtLinearEquiv (n : ℕ) :
         (Fintype.exact_linearCombination_algebraLinearMap hx) (exactAt_of_isWeaklyRegular x hreg)
         (Fintype.linearCombination_smul_eq_zero_of_ker_eq_span hx) n
 
+/-- `selfExtLinearEquiv` is `extLinearEquiv` applied to the map `⋀ⁿ Rᵐ → S` given by the determinant
+pairing. -/
+theorem selfExtLinearEquiv_apply (n : ℕ) (ω : ⋀[S]^n (Module.Dual S (Fin m → S))) :
+    selfExtLinearEquiv.{w} hS hx hreg n ω =
+      extLinearEquiv (X := ModuleCat.of R S) (N := ModuleCat.of R S) (ε := Algebra.linearMap R S) hS
+        (Fintype.exact_linearCombination_algebraLinearMap hx) (exactAt_of_isWeaklyRegular x hreg)
+        (Fintype.linearCombination_smul_eq_zero_of_ker_eq_span hx) n
+        (ModuleCat.ofHom ((IsBaseChange.finitePow (Fin m)
+          (IsBaseChange.linearMap R S)).exteriorPowerDualEquiv n ω)) :=
+  (rfl)
+
 /-- In degree zero, `selfExtLinearEquiv` sends `s ∈ S ≅ ⋀⁰ (Sᵐ)*` to the class of multiplication by
 `s` on `S`. -/
 theorem selfExtLinearEquiv_zero_zeroEquiv_symm (s : S) :
     selfExtLinearEquiv.{w} hS hx hreg 0 ((exteriorPower.zeroEquiv S _).symm s) =
       Ext.mk₀ (ModuleCat.ofHom (LinearMap.mulLeft R s)) := by
-  let E := extLinearEquiv.{w} (X := ModuleCat.of R S) (N := ModuleCat.of R S)
-    (ε := Algebra.linearMap R S) hS (Fintype.exact_linearCombination_algebraLinearMap hx)
-    (exactAt_of_isWeaklyRegular x hreg)
-    (Fintype.linearCombination_smul_eq_zero_of_ker_eq_span hx) 0
-  refine (congrArg E ?_).trans (extLinearEquiv_zero_π_comp (X := ModuleCat.of R S)
+  rw [selfExtLinearEquiv_apply, ← extLinearEquiv_zero_π_comp (X := ModuleCat.of R S)
     (N := ModuleCat.of R S) (ε := Algebra.linearMap R S) hS
     (Fintype.exact_linearCombination_algebraLinearMap hx) (exactAt_of_isWeaklyRegular x hreg)
-    (Fintype.linearCombination_smul_eq_zero_of_ker_eq_span hx) _)
+    (Fintype.linearCombination_smul_eq_zero_of_ker_eq_span hx)]
+  congr 1
   refine ModuleCat.hom_ext (LinearMap.ext fun (y : ⋀[R]^0 (Fin m → R)) ↦ ?_)
   refine Eq.trans ?_ (congrArg (s * ·)
     (quotientResolution_π_f_zero_hom_apply hS hx hreg y)).symm
-  -- By definition `selfExtLinearEquiv` is `E` after the linear equivalence `exteriorPowerDualEquiv`
-  -- with its values bundled as morphisms of `ModuleCat R`, so the left-hand side is the pairing.
-  change (IsBaseChange.finitePow (Fin m)
-    (IsBaseChange.linearMap R S)).exteriorPowerDualEquiv 0 _ y = _
   obtain ⟨r, rfl⟩ := (exteriorPower.zeroEquiv R (Fin m → R)).symm.surjective y
   simp [exteriorPower.zeroEquiv_symm_apply, IsBaseChange.exteriorPowerDualEquiv_ιMulti_ιMulti,
     Algebra.smul_def, mul_comm]
@@ -165,9 +169,10 @@ theorem selfExtLinearEquiv_succ_apply (n : ℕ) (ω : ⋀[S]^(n + 1) (Module.Dua
           (IsBaseChange.linearMap R S)).exteriorPowerDualEquiv (n + 1) ω)) (n + 2) rfl
         (d_comp_eq_zero (N := ModuleCat.of R S)
           (Fintype.linearCombination_smul_eq_zero_of_ker_eq_span hx) (n + 1) _) :=
-  extLinearEquiv_succ_apply (X := ModuleCat.of R S) (N := ModuleCat.of R S)
-    (ε := Algebra.linearMap R S) hS (Fintype.exact_linearCombination_algebraLinearMap hx)
-    (exactAt_of_isWeaklyRegular x hreg)
-    (Fintype.linearCombination_smul_eq_zero_of_ker_eq_span hx) n _
+  (selfExtLinearEquiv_apply hS hx hreg (n + 1) ω).trans <|
+    extLinearEquiv_succ_apply (X := ModuleCat.of R S) (N := ModuleCat.of R S)
+      (ε := Algebra.linearMap R S) hS (Fintype.exact_linearCombination_algebraLinearMap hx)
+      (exactAt_of_isWeaklyRegular x hreg)
+      (Fintype.linearCombination_smul_eq_zero_of_ker_eq_span hx) n _
 
 end TauCeti.koszulComplex
