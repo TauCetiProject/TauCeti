@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Complex.Polynomial.Basic
 public import TauCeti.Dynamics.Ergodic.ToralEndomorphism
+public import TauCeti.LinearAlgebra.Matrix.Charpoly.Hyperbolic
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 import Mathlib.LinearAlgebra.Projection
 import TauCeti.Analysis.Normed.Group.AddCircle.Basic
@@ -253,12 +254,12 @@ private theorem exists_coe_projection_eq {A : Matrix ι ι ℤ} (hA : IsUnit A.d
 complex eigenvalue of the integer matrix `A` has modulus `1`, then the homoclinic set of `A` is the
 range of an injective additive map `ℤ^ι → UnitAddTorus ι`. -/
 theorem exists_injective_addMonoidHom_range_eq_homoclinicSet {A : Matrix ι ι ℤ}
-    (hA : IsUnit A.det) (hhyp : ∀ z ∈ A.charpoly.aroots ℂ, ‖z‖ ≠ 1) :
+    (hA : IsUnit A.det) (hhyp : A.IsSpectrallyHyperbolic) :
     ∃ φ : (ι → ℤ) →+ UnitAddTorus ι, Injective φ ∧ Set.range φ = homoclinicSet A := by
   -- The stable and unstable subspaces of the real matrix of `A` are complementary.
   obtain ⟨U, W, hUW, hU, hW⟩ := LinearMap.exists_isCompl_tendsto_pow_apply_iff_of_hyperbolic
     (mulVecLin_map_intCast_mul_mulVecLin_map_intCast_nonsing_inv hA)
-    (by rwa [charpoly_mulVecLin, aroots_charpoly_map_intCast])
+    (by rw [charpoly_mulVecLin, aroots_charpoly_map_intCast]; exact fun _ ↦ hhyp.norm_ne_one)
   -- `φ v` is the image on the torus of the stable component of `v`.
   let φ : (ι → ℤ) →+ UnitAddTorus ι :=
     ((QuotientAddGroup.mk' (AddSubgroup.zmultiples (1 : ℝ))).compLeft ι).comp
