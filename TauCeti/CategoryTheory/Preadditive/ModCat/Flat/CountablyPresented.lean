@@ -10,9 +10,11 @@ public import Mathlib.CategoryTheory.Presentable.Basic
 public import TauCeti.CategoryTheory.Preadditive.ModCat.CountablyPresented
 public import TauCeti.CategoryTheory.Preadditive.ModCat.FiniteFree
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.Basic
+public import TauCeti.CategoryTheory.Preadditive.ModCat.Submodule
 public import TauCeti.SetTheory.Cardinal.AlephOne
 
 import Mathlib.CategoryTheory.Functor.OfSequence
+import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 import TauCeti.CategoryTheory.Limits.Shapes.Products
 import TauCeti.CategoryTheory.Preadditive.ModCat.Evaluation
 import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.Factorization
@@ -30,7 +32,9 @@ absorb each finite batch of generators and kill each finite batch of relations a
 Since the telescope dimension shift (`TauCeti.ModCat.hasProjectiveDimensionLT_succ_of_isColimit'`)
 gives projective dimension at most `1` for any sequential colimit of projectives, any countably
 presented flat module has projective dimension at most `1`
-(`TauCeti.ModCat.Flat.hasProjectiveDimensionLE_one_of_cokernel`).
+(`TauCeti.ModCat.Flat.hasProjectiveDimensionLE_one_of_cokernel`). Consequently, if a morphism
+between countable coproducts of representables has flat cokernel, then its image is projective
+(`TauCeti.ModCat.Submodule.projective_toModCat_range_of_flat`).
 
 Over an essentially small preadditive category, combining this with
 `TauCeti.ModCat.isCardinalPresentable_aleph_one_iff` yields Jensen's lemma: every `ℵ₁`-presentable
@@ -278,6 +282,22 @@ theorem Flat.hasProjectiveDimensionLE_one_of_cokernel {F : ModCat.{v} C} [F.Flat
   have : HasProjectiveDimensionLE (colimit D) 1 :=
     hasProjectiveDimensionLT_succ_of_isColimit' D (colimit.isColimit D) 1
   exact r.hasProjectiveDimensionLT 2
+
+/-- If the cokernel of a morphism `f` between countable coproducts of representables is flat, then
+the image of `f` is projective: the cokernel has projective dimension at most `1`
+(`Flat.hasProjectiveDimensionLE_one_of_cokernel`), and the image is the kernel of the projection
+of a projective module onto it. -/
+theorem Submodule.projective_toModCat_range_of_flat
+    (f : (∐ fun j ↦ (yoneda C).obj (Y j)) ⟶ ∐ fun i ↦ (yoneda C).obj (Z i)) [(cokernel f).Flat] :
+    Projective (Submodule.range f).toModCat := by
+  have : (cokernel (Submodule.range f).ι).Flat := Flat.of_iso (Submodule.cokernelRangeIso f).symm
+  have h₃ : HasProjectiveDimensionLE (cokernel (Submodule.range f).ι) 1 :=
+    Flat.hasProjectiveDimensionLE_one_of_cokernel (Submodule.cokernelRangeIso f).symm
+  have : Projective (∐ fun i ↦ (yoneda C).obj (Z i)) :=
+    Projective.of_isColimit_cofan (coproductIsCoproduct _)
+  rw [projective_iff_hasProjectiveDimensionLT_one]
+  exact (cokernelSequence_shortExact (Submodule.range f).ι).hasProjectiveDimensionLT_X₁ 1
+    (projective_iff_hasProjectiveDimensionLT_one.1 this) h₃
 
 end CountableFlatRetract
 
