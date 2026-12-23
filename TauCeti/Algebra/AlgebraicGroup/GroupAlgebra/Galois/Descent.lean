@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.NoncommCoprod
 public import Mathlib.LinearAlgebra.TensorProduct.Map
 public import Mathlib.RepresentationTheory.Intertwining
 public import Mathlib.RingTheory.HopfAlgebra.MonoidAlgebra
+public import TauCeti.Algebra.Group.Action.End
 public import TauCeti.RepresentationTheory.ToMultiplicative
 
 /-!
@@ -167,7 +168,7 @@ group `D(M)`: `(σ • t)(m) = σ (t (σ⁻¹ m))`, with `σ⁻¹` acting on `m`
 noncomputable def _root_.Representation.diagonalizablePointsAction
     (rho : Representation ℤ (L ≃ₐ[k] L) M) :
     (L ≃ₐ[k] L) →* MulAut (Multiplicative M →* Lˣ) where
-  toFun σ := (rho.toMulAut σ).monoidHomCongrLeft.trans
+  toFun σ := (rho.toMulAut.dualAction Lˣ σ).trans
     (MulEquiv.monoidHomCongrRight (Units.mapEquiv σ.toMulEquiv))
   map_one' := by ext t m; simp [MulAut.one_def]
   map_mul' σ τ := by ext t m; simp [MulAut.mul_def]
