@@ -32,6 +32,9 @@ weight-space theory. The transport and finrank identities hold over any commutat
   weight space with the intersection of the target weight space and its range.
 * `LieModule.map_weightSpace_eq`: a Lie-module equivalence maps each weight space onto the
   corresponding weight space.
+* `LieModule.map_weightSpace_eq_of_iSup_weightSpace_eq_top`: over a field, a Lie-module
+  homomorphism out of a module spanned by its weight spaces identifies the image of a weight space
+  with the intersection of the target weight space and its range.
 * `LieModule.chainBotCoeff_eq_zero_of_genWeightSpace_sub_eq_bot`: a weight string has no lower
   part as soon as one step down from its base is not a weight.
 * `LieModule.isTriangularizable_of_iSup_genWeightSpace_eq_top`: a module spanned by its
@@ -401,6 +404,51 @@ theorem inf_iSup_weightSpace (N : LieSubmodule K L M) :
   exact N.toSubmodule.inf_iSup_iInf_eigenspace (f := toEnd K L M) (fun _ _ hm ↦ N.lie_mem hm) id
 
 end LieSubmodule
+
+namespace LieModule
+
+variable {K L M M₂ : Type*} [Field K] [LieRing L] [LieAlgebra K L]
+  [AddCommGroup M] [Module K M] [LieRingModule L M] [LieModule K L M]
+  [AddCommGroup M₂] [Module K M₂] [LieRingModule L M₂] [LieModule K L M₂]
+
+/-- **Weight vectors in the image of a module spanned by its weight spaces lift to weight
+vectors.** If `M` is the sum of its weight spaces, the image of a weight space under a morphism
+`f : M → M₂` is the intersection of the corresponding weight space of `M₂` with the range of `f`.
+A preimage `x` of a weight vector `f x` of weight `χ` decomposes into weight vectors, and since
+weight vectors of distinct weights are independent in `M₂`, the component of weight `χ` already
+maps to `f x`. Compare `LieModule.map_weightSpace_eq_of_injective`. -/
+theorem map_weightSpace_eq_of_iSup_weightSpace_eq_top (f : M →ₗ⁅K,L⁆ M₂)
+    (hM : ⨆ χ : L → K, weightSpace M χ = ⊤) (χ : L → K) :
+    (weightSpace M χ).map f = weightSpace M₂ χ ⊓ f.range := by
+  classical
+  refine le_antisymm
+    (le_inf_iff.mpr ⟨map_weightSpace_le f χ, LieSubmodule.map_le_range f⟩) ?_
+  rintro _ ⟨hy, ⟨x, rfl⟩⟩
+  have hx : x ∈ ⨆ ν : L → K, (weightSpace M ν).toSubmodule := by
+    rw [← LieSubmodule.iSup_toSubmodule, hM]
+    exact Submodule.mem_top
+  obtain ⟨c, hc, rfl⟩ := (Submodule.mem_iSup_iff_exists_finsupp _ x).mp hx
+  refine ⟨c χ, hc χ, ?_⟩
+  -- the vectors `f (c ν) - [ν = χ] f x` are weight vectors of weight `ν` summing to zero
+  have hv : ∀ ν ∈ insert χ c.support,
+      f (c ν) - (if ν = χ then f (c.sum fun _ m ↦ m) else 0) ∈ weightSpace M₂ ν := by
+    intro ν _
+    refine sub_mem (map_weightSpace_le f ν (LieSubmodule.mem_map_of_mem (hc ν))) ?_
+    split_ifs with h
+    · exact h ▸ hy
+    · exact zero_mem _
+  have hsum : ∑ ν ∈ insert χ c.support,
+      (f (c ν) - (if ν = χ then f (c.sum fun _ m ↦ m) else 0)) ∈ (⊥ : LieSubmodule K L M₂) := by
+    rw [LieSubmodule.mem_bot, Finset.sum_sub_distrib, Finset.sum_ite_eq',
+      ite_eq_left (Finset.mem_insert_self χ _), ← map_sum,
+      ← Finsupp.sum_of_support_subset c (Finset.subset_insert χ c.support) (fun _ m ↦ m)
+        fun _ _ ↦ rfl,
+      sub_self]
+  have h := (⊥ : LieSubmodule K L M₂).mem_of_sum_mem_weightSpace hv hsum
+    (Finset.mem_insert_self χ _)
+  rwa [ite_eq_left rfl, LieSubmodule.mem_bot, sub_eq_zero] at h
+
+end LieModule
 
 namespace LieModule.Weight
 

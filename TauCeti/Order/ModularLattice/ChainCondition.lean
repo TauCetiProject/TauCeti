@@ -22,6 +22,10 @@ Let `a` and `b` be sequences in a modular lattice with the descending chain cond
 decrease strictly. The dual statement holds under the ascending chain condition
 (`IsModularLattice.exists_eq_bot_of_inf_eq_bot`).
 
+A bounded modular lattice with the ascending chain condition has the descending chain condition as
+soon as above each `a ≠ ⊤` there is some `c > a` with `[a, c]` satisfying it
+(`IsModularLattice.wellFoundedLT_of_forall_exists_wellFoundedLT_Icc`).
+
 Applied to kernels and ranges of endomorphisms, this is the last step in the proofs that nil
 subrings of the endomorphism ring of an Artinian or Noetherian module are nilpotent
 [Fisher 1972, Thms. 1.5 and 2.1].
@@ -73,5 +77,32 @@ theorem exists_eq_bot_of_inf_eq_bot [OrderBot L] [WellFoundedGT L] (a b : ℕ �
     (hinf : ∀ i, a i ⊓ b i = ⊥) (hle : ∀ i n, i < n → a n ≤ b i) : ∃ j, a j = ⊥ :=
   exists_eq_top_of_sup_eq_top (L := Lᵒᵈ) (fun i ↦ OrderDual.toDual (a i))
     (fun i ↦ OrderDual.toDual (b i)) hinf hle
+
+/-- **The descending chain condition from local pieces.** In a bounded modular lattice with the
+ascending chain condition, suppose that above every `a ≠ ⊤` there is some `c > a` such that the
+interval `[a, c]` has the descending chain condition. Then the whole lattice has the descending
+chain condition. By ascending induction each interval `[a, ⊤]` has it, since `x ↦ (x ⊓ c, x ⊔ c)`
+embeds `[a, ⊤]` strictly monotonically in `[a, c] × [c, ⊤]` (`strictMono_inf_prod_sup`). For the
+lattice of submodules: a Noetherian module each of whose nonzero quotients has a nonzero Artinian
+submodule is Artinian. -/
+theorem wellFoundedLT_of_forall_exists_wellFoundedLT_Icc [BoundedOrder L] [WellFoundedGT L]
+    (h : ∀ a : L, a ≠ ⊤ → ∃ c, a < c ∧ WellFoundedLT (Set.Icc a c)) : WellFoundedLT L := by
+  have key (a : L) : WellFoundedLT (Set.Ici a) := by
+    induction a using WellFoundedGT.induction with
+    | ind a ih =>
+      by_cases ha : a = ⊤
+      · subst ha
+        have : Subsingleton (Set.Ici (⊤ : L)) :=
+          ⟨fun x y ↦ Subtype.ext ((top_le_iff.1 x.property).trans (top_le_iff.1 y.property).symm)⟩
+        infer_instance
+      obtain ⟨c, hac, hc⟩ := h a ha
+      have := ih c hac
+      refine StrictMono.wellFoundedLT (β := Set.Icc a c × Set.Ici c)
+        (f := fun x ↦ (⟨x ⊓ c, le_inf x.property hac.le, inf_le_right⟩, ⟨x ⊔ c, le_sup_right⟩))
+        fun x y hxy ↦ ?_
+      have hlt := strictMono_inf_prod_sup (z := c) (Subtype.coe_lt_coe.2 hxy)
+      simpa only [Prod.lt_iff, ← Subtype.coe_lt_coe, ← Subtype.coe_le_coe] using hlt
+  exact StrictMono.wellFoundedLT (f := fun x : L ↦ (⟨x, bot_le⟩ : Set.Ici (⊥ : L)))
+    fun _ _ h ↦ h
 
 end IsModularLattice

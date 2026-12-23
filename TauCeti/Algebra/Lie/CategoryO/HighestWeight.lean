@@ -29,10 +29,12 @@ for `𝔟`; the Verma module is the sum of its weight spaces
 vector is a quotient of a Verma module
 (`TauCeti.exists_surjective_lieModuleHom_of_isHighestWeightVector`).
 
-Being in `O`, a nonzero submodule of a highest weight module is the sum of its weight spaces, so it
-contains a nonzero weight vector; raising that vector by positive root vectors as long as this
-does not give zero lowers the height of the distance to the highest weight, so the submodule
-contains a highest weight vector (`TauCeti.exists_isHighestWeightVector_mem_of_ne_bot`).
+A nonzero submodule of a module of `O` is again in `O`, so it is the sum of its weight spaces and
+contains a nonzero weight vector. That vector lies in a finite-dimensional subspace stable under
+`𝔟`, which has only finitely many weights; raising the vector by positive root vectors as long as
+this does not give zero therefore ends at a highest weight vector in the submodule
+(`TauCeti.IsCategoryO.exists_isHighestWeightVector_mem`). In particular this holds for a nonzero
+submodule of a highest weight module (`TauCeti.exists_isHighestWeightVector_mem_of_ne_bot`).
 
 ## Main results
 
@@ -43,8 +45,10 @@ contains a highest weight vector (`TauCeti.exists_isHighestWeightVector_mem_of_n
   lies in `O`.
 * `TauCeti.isCategoryO_irreducibleQuotient`: the irreducible quotient `L(lam)` lies in `O`.
 * `TauCeti.isCategoryO_of_finiteDimensional`: every finite-dimensional module lies in `O`.
-* `TauCeti.exists_isHighestWeightVector_mem_of_ne_bot`: **a nonzero submodule of a highest weight
-  module contains a highest weight vector**.
+* `TauCeti.IsCategoryO.exists_isHighestWeightVector_mem`: **a nonzero submodule of a module of `O`
+  contains a highest weight vector**.
+* `TauCeti.exists_isHighestWeightVector_mem_of_ne_bot`: a nonzero submodule of a highest weight
+  module contains a highest weight vector.
 
 ## References
 
@@ -121,64 +125,95 @@ theorem isCategoryO_of_finiteDimensional [FiniteDimensional K M] :
 
 section Submodule
 
-variable {b} {lam : Dual K H} {v : M}
+variable {b}
 
-/-- The descent behind `TauCeti.exists_isHighestWeightVector_mem_of_ne_bot`, by induction on the
-height `k` of `nu`: a nonzero `H`-eigenvector of weight `lam - nu` in a Lie submodule `N` of a
-highest weight module leads to a highest weight vector in `N`. If a positive root vector does not
-annihilate it, the bracket is an eigenvector of weight `lam - (nu - α)`, and `nu - α` has smaller
-height. -/
-private theorem exists_isHighestWeightVector_mem_of_heightLinearMap_eq
-    (hv : IsHighestWeightVector b lam v) (hgen : LieSubmodule.lieSpan K L {v} = ⊤)
-    {N : LieSubmodule K L M} (k : ℕ) :
-    ∀ nu : Dual K H, heightLinearMap (IsKilling.rootSystem H) b nu = k →
-      ∀ w ∈ N, w ≠ 0 → (∀ x : H, ⁅(x : L), w⁆ = (lam - nu) x • w) →
-        ∃ (mu : Dual K H) (w : M), w ∈ N ∧ IsHighestWeightVector b mu w := by
-  induction k using Nat.strong_induction_on with
-  | _ k ih =>
-  intro nu hk w hwN hw0 hw
+omit [CharZero K] [IsKilling K L] [FiniteDimensional K L] [H.IsCartanSubalgebra]
+  [IsTriangularizable K H L] in
+/-- A function on `H` through which `H` acts on a nonzero vector is linear. -/
+private theorem exists_dual_forall_lie_eq_smul {χ : H → K} {w : M} (hw0 : w ≠ 0)
+    (hw : ∀ x : H, ⁅(x : L), w⁆ = χ x • w) :
+    ∃ lam : Dual K H, ∀ x : H, ⁅(x : L), w⁆ = lam x • w :=
+  ⟨{ toFun := χ
+     map_add' := fun x y ↦ smul_left_injective K hw0 <| by
+       simp only [add_smul, ← hw]
+       exact add_lie (x : L) (y : L) w
+     map_smul' := fun c x ↦ smul_left_injective K hw0 <| by
+       simp only [smul_eq_mul, RingHom.id_apply, mul_smul, ← hw]
+       exact smul_lie c (x : L) w }, hw⟩
+
+omit [CharZero K] [IsKilling K L] [FiniteDimensional K L] [IsTriangularizable K H L] in
+/-- Only finitely many weights occur among the weight vectors of a finite-dimensional subspace,
+weight vectors of distinct weights being linearly independent. -/
+private theorem finite_setOf_exists_mem_lie_eq_smul (V : Submodule K M) [FiniteDimensional K V] :
+    {χ : H → K | ∃ w ∈ V, w ≠ 0 ∧ ∀ x : H, ⁅(x : L), w⁆ = χ x • w}.Finite := by
+  set F := {χ : H → K | ∃ w ∈ V, w ≠ 0 ∧ ∀ x : H, ⁅(x : L), w⁆ = χ x • w}
+  choose w hwV hw0 hw using fun χ : F ↦ χ.property
+  have hli : LinearIndependent K w :=
+    ((LieSubmodule.iSupIndep_toSubmodule.mpr (iSupIndep_genWeightSpace K H M)).comp
+      Subtype.val_injective).linearIndependent _
+      (fun χ ↦ mem_genWeightSpace_of_forall_lie_eq_smul (hw χ)) hw0
+  have : Finite F :=
+    (LinearIndependent.of_comp V.subtype (v := fun χ : F ↦ (⟨w χ, hwV χ⟩ : V)) hli).finite
+  exact Set.toFinite F
+
+/-- The descent behind `TauCeti.IsCategoryO.exists_isHighestWeightVector_mem`, by strong induction
+on the number `n` of weights in a finite set `F` lying strictly above `χ` in the order of the
+positive root cone. Let `V` be stable under `𝔟` with all the weights of its weight vectors in `F`.
+If a positive root vector does not annihilate a weight vector `w ∈ V ∩ N` of weight `χ`, the
+bracket is a weight vector of weight `χ + α` in `V ∩ N`, and fewer weights of `F` lie strictly above
+`χ + α`. -/
+private theorem exists_isHighestWeightVector_mem_of_ncard_eq {V : Submodule K M}
+    (hV : ∀ x ∈ (borelSubalgebra H b : Set L), ∀ u ∈ V, ⁅x, u⁆ ∈ V) {F : Set (H → K)}
+    (hF : F.Finite) (hFV : ∀ (χ : H → K) (w : M), w ∈ V → w ≠ 0 →
+      (∀ x : H, ⁅(x : L), w⁆ = χ x • w) → χ ∈ F) {N : LieSubmodule K L M} (n : ℕ) :
+    ∀ (χ : H → K) (w : M), w ∈ V → w ∈ N → w ≠ 0 → (∀ x : H, ⁅(x : L), w⁆ = χ x • w) →
+      (F ∩ {ν | ∃ c ∈ posRootCone (IsKilling.rootSystem H) b, c ≠ 0 ∧ ν = χ + c}).ncard = n →
+      ∃ (mu : Dual K H) (v : M), v ∈ N ∧ IsHighestWeightVector b mu v := by
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+  intro χ w hwV hwN hw0 hw hn
   by_cases hpos : ∀ i ∈ posRoots (IsKilling.rootSystem H) b,
       ∀ x ∈ rootSpace H ((i : Weight K H L) : H → K), ⁅x, w⁆ = 0
-  · exact ⟨lam - nu, w, hwN, isHighestWeightVector_of_forall_rootSpace hw0 hw hpos⟩
+  · obtain ⟨lam, hlam⟩ := exists_dual_forall_lie_eq_smul hw0 hw
+    exact ⟨lam, w, hwN, isHighestWeightVector_of_forall_rootSpace hw0 hlam hpos⟩
   push Not at hpos
   obtain ⟨i, hi, x, hx, hxw⟩ := hpos
-  -- the bracket `⁅x, w⁆` is an eigenvector of weight `lam - (nu - α)`
-  have hxw' : ∀ y : H, ⁅(y : L), ⁅x, w⁆⁆ =
-      (lam - (nu - (IsKilling.rootSystem H).root i)) y • ⁅x, w⁆ := fun y ↦ by
+  set α := (IsKilling.rootSystem H).root i
+  -- the bracket `⁅x, w⁆` is a weight vector of weight `χ + α` in `V ∩ N`
+  have hxw' : ∀ y : H, ⁅(y : L), ⁅x, w⁆⁆ = (χ + α) y • ⁅x, w⁆ := fun y ↦ by
     have h := lie_pow_toEnd_eq_smul_of_mem_rootSpace hw hx 1 y
-    rw [pow_one, toEnd_apply_apply] at h
+    rw [pow_one, toEnd_apply_apply, Nat.cast_one, one_mul] at h
     rw [h]
-    congr 1
-    simp only [LinearMap.sub_apply, IsKilling.rootSystem_root_apply, Weight.toLinear_apply,
-      Nat.cast_one, one_mul]
-    ring
-  -- so `nu - α` lies in the cone
-  have hcone : nu - (IsKilling.rootSystem H).root i ∈ posRootCone (IsKilling.rootSystem H) b := by
-    have := sub_mem_posRootCone_of_genWeightSpace_ne_bot_of_isHighestWeightVector_of_lieSpan_eq_top
-      hv hgen (chi := lam - (nu - (IsKilling.rootSystem H).root i)) fun hbot ↦ hxw (by
-        have hmem := mem_genWeightSpace_of_forall_lie_eq_smul hxw'
-        rwa [hbot, LieSubmodule.mem_bot] at hmem)
-    rwa [sub_sub_cancel] at this
-  -- and it has smaller height
-  obtain ⟨m, hm⟩ := exists_natCast_eq_heightLinearMap_of_mem_posRootCone _ b hcone
-  have hlt : m < k := by
-    have h1 := one_le_height_of_mem_posRoots (IsKilling.rootSystem H) b hi
-    have h2 : ((m : ℤ) : K) = ((k - b.height i : ℤ) : K) := by
-      push_cast
-      rw [← hm, map_sub, hk, heightLinearMap_root]
-    have := Int.cast_injective h2
-    omega
-  exact ih m hlt _ hm ⁅x, w⁆ (N.lie_mem hwN) hxw hxw'
+    simp [α]
+  have hxV : ⁅x, w⁆ ∈ V := hV x (by
+    rw [SetLike.mem_coe, ← LieSubalgebra.mem_toSubmodule, borelSubalgebra_toSubmodule]
+    exact Submodule.mem_sup_right (mem_positiveNilradical_of_mem_rootSpace H b hi hx)) w hwV
+  have hαcone : α ∈ posRootCone (IsKilling.rootSystem H) b :=
+    root_mem_posRootCone_of_mem_posRoots _ b hi
+  -- fewer weights of `F` lie strictly above `χ + α` than above `χ`
+  have hsub : F ∩ {ν | ∃ c ∈ posRootCone (IsKilling.rootSystem H) b, c ≠ 0 ∧ ν = (χ + α) + c} ⊂
+      F ∩ {ν | ∃ c ∈ posRootCone (IsKilling.rootSystem H) b, c ≠ 0 ∧ ν = χ + c} := by
+    refine (Set.ssubset_iff_of_subset ?_).mpr ⟨χ + α, ⟨hFV _ _ hxV hxw hxw', α, hαcone,
+      (IsKilling.rootSystem H).ne_zero i, rfl⟩, ?_⟩
+    · rintro ν ⟨hνF, c, hc, -, rfl⟩
+      exact ⟨hνF, α + c, add_mem hαcone hc,
+        root_add_ne_zero_of_mem_posRoots_of_mem_posRootCone _ b hi hc, by
+          rw [LinearMap.coe_add, add_assoc]⟩
+    · rintro ⟨-, c, -, hc0, hcα⟩
+      exact hc0 (DFunLike.coe_injective (by simpa using hcα))
+  exact ih _ (hn ▸ Set.ncard_lt_ncard hsub (hF.subset Set.inter_subset_left)) (χ + α) ⁅x, w⁆
+    hxV (N.lie_mem hwN) hxw hxw' rfl
 
-/-- **A nonzero submodule of a highest weight module contains a highest weight vector.** The
-submodule lies in the category `O`, so it contains a nonzero weight vector, whose weight lies in
-`lam - Q⁺`; raising it by positive root vectors as long as this does not give zero lowers the
-height of the distance to `lam`, so it ends at a highest weight vector. -/
-theorem exists_isHighestWeightVector_mem_of_ne_bot (hv : IsHighestWeightVector b lam v)
-    (hgen : LieSubmodule.lieSpan K L {v} = ⊤) {N : LieSubmodule K L M} (hN : N ≠ ⊥) :
+/-- **A nonzero submodule of a module of `O` contains a highest weight vector.** The submodule lies
+in `O`, so it contains a nonzero weight vector, which lies in a finite-dimensional subspace stable
+under `𝔟`. Raising it by positive root vectors as long as this does not give zero stays in that
+subspace and ends, since the subspace has only finitely many weights, at a highest weight vector.
+-/
+theorem IsCategoryO.exists_isHighestWeightVector_mem
+    (hM : IsCategoryO H (borelSubalgebra H b) M) {N : LieSubmodule K L M} (hN : N ≠ ⊥) :
     ∃ (mu : Dual K H) (w : M), w ∈ N ∧ IsHighestWeightVector b mu w := by
   -- `N` lies in `O`, so it is the sum of its weight spaces, one of which is nonzero
-  have hO := (isCategoryO_of_isHighestWeightVector hv hgen).lieSubmodule N
+  have hO := hM.lieSubmodule N
   have : Nontrivial N := (LieSubmodule.nontrivial_iff_ne_bot K L M).mpr hN
   obtain ⟨chi, hchi⟩ : ∃ chi : H → K, weightSpace N chi ≠ ⊥ := by
     by_contra! h
@@ -189,15 +224,20 @@ theorem exists_isHighestWeightVector_mem_of_ne_bot (hv : IsHighestWeightVector b
     (p := (weightSpace N chi).toSubmodule) (by simpa using hchi)
   have hw' : ∀ x : H, ⁅(x : L), (w : M)⁆ = chi x • (w : M) := fun x ↦ by
     simpa using congrArg Subtype.val ((mem_weightSpace chi w).mp hw x)
-  have hw0' : (w : M) ≠ 0 := by simpa using hw0
-  -- its weight is `lam - nu` with `nu` in the cone
-  obtain ⟨nu, hnu, hchi_eq⟩ :=
-    exists_sub_eq_of_genWeightSpace_ne_bot_of_isHighestWeightVector_of_lieSpan_eq_top hv hgen
-      (chi := chi) fun hbot ↦ hw0' (by
-        simpa [hbot] using mem_genWeightSpace_of_forall_lie_eq_smul hw')
-  obtain ⟨k, hk⟩ := exists_natCast_eq_heightLinearMap_of_mem_posRootCone _ b hnu
-  exact exists_isHighestWeightVector_mem_of_heightLinearMap_eq hv hgen k nu hk w w.property hw0'
-    fun x ↦ by rw [hw' x, ← hchi_eq]
+  -- the weight vector lies in a finite-dimensional subspace stable under `𝔟`
+  obtain ⟨V, hVfg, hV, hwV⟩ := mem_locallyFiniteSubmodule.1
+    (hM.locallyFiniteSubmodule_eq_top ▸ LieSubmodule.mem_top (w : M))
+  have : FiniteDimensional K V := Module.Finite.iff_fg.mpr hVfg
+  exact exists_isHighestWeightVector_mem_of_ncard_eq hV (finite_setOf_exists_mem_lie_eq_smul V)
+    (fun χ u hu hu0 h ↦ ⟨u, hu, hu0, h⟩) _ chi w hwV w.property (by simpa using hw0) hw' rfl
+
+/-- **A nonzero submodule of a highest weight module contains a highest weight vector**, a highest
+weight module being an object of `O`. -/
+theorem exists_isHighestWeightVector_mem_of_ne_bot {lam : Dual K H} {v : M}
+    (hv : IsHighestWeightVector b lam v) (hgen : LieSubmodule.lieSpan K L {v} = ⊤)
+    {N : LieSubmodule K L M} (hN : N ≠ ⊥) :
+    ∃ (mu : Dual K H) (w : M), w ∈ N ∧ IsHighestWeightVector b mu w :=
+  (isCategoryO_of_isHighestWeightVector hv hgen).exists_isHighestWeightVector_mem hN
 
 end Submodule
 
