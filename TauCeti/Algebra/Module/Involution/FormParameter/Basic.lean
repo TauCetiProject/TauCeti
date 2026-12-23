@@ -22,8 +22,16 @@ the first constant on the orbits of `J` and the second with values fixed by `J`,
 the norm `m ↦ m + J m`. The action of `R` on `Q` need not be additive in `R`: it is quadratic, with
 cross-effect `(r + s) x - r x - s x = transfer ((r ⊗ s) • restriction x)`.
 
+The notion goes back to Bak, whose form parameters are subgroups between the norms and the
+invariants which are stable under the diagonal action
+(`TauCeti.ModuleWithInvolution.FormParameter.ofAddSubgroup`). The generality used here, in which the
+restriction need not be injective, is that of Schlichting. For `M = ℤ` with the trivial involution,
+form parameters are special cases of the quadratic modules of Baues.
+
 The hermitian forms with values in a form parameter are defined in
-`TauCeti.Algebra.Module.Involution.FormParameter.HermitianForm`.
+`TauCeti.Algebra.Module.Involution.FormParameter.HermitianForm.Basic`, and computed on free modules,
+direct sums and retracts in
+`TauCeti.Algebra.Module.Involution.FormParameter.HermitianForm.Decomposition`.
 
 ## Main definitions
 
@@ -44,6 +52,9 @@ The hermitian forms with values in a form parameter are defined in
 
 ## References
 
+* A. Bak, *K-theory of forms*, Annals of Mathematics Studies 98, Princeton University Press, 1981.
+* H.-J. Baues, *Quadratic functors and metastable homotopy*, J. Pure Appl. Algebra 91 (1994),
+  49–107.
 * B. Calmès, E. Dotto, Y. Harpaz, F. Hebestreit, M. Land, K. Moi, D. Nardin, T. Nikolaus,
   W. Steimle, *Hermitian K-theory for stable ∞-categories I: Foundations*, Definition 4.2.26.
 * B. Calmès, E. Dotto, Y. Harpaz, F. Hebestreit, M. Land, K. Moi, D. Nardin, T. Nikolaus,
@@ -76,7 +87,7 @@ structure FormParameter (J : ModuleWithInvolution R M) (Q : Type*) [AddCommMonoi
   /-- The map `ρ` to the coefficient, with values fixed by the involution. -/
   restriction : Q →+ M
   transfer_involution (m : M) : transfer (J m) = transfer m
-  involution_restriction (x : Q) : J (restriction x) = restriction x
+  apply_restriction (x : Q) : J (restriction x) = restriction x
   restriction_transfer (m : M) : restriction (transfer m) = J.norm m
   transfer_diagonalAction (r : R) (m : M) :
     transfer (J.diagonalAction r m) = action r (transfer m)
@@ -87,7 +98,7 @@ structure FormParameter (J : ModuleWithInvolution R M) (Q : Type*) [AddCommMonoi
 
 namespace FormParameter
 
-attribute [simp] transfer_involution involution_restriction restriction_transfer
+attribute [simp] transfer_involution apply_restriction restriction_transfer
   transfer_diagonalAction restriction_action
 
 variable {J : ModuleWithInvolution R M} {Q Q' Q'' Q''' : Type*} [AddCommMonoid Q]
@@ -189,31 +200,42 @@ namespace FormParameter
 
 variable [AddCommGroup M] [Module R M] (J : ModuleWithInvolution R M)
 
+/-- The diagonal action of one scalar on a stable subgroup. -/
+private def restrictMap (S : AddSubgroup M)
+    (haction : ∀ (r : R), ∀ m ∈ S, J.diagonalAction r m ∈ S) (r : R) : AddMonoid.End S :=
+  ((AddMonoidHom.ofClass (J.diagonalAction r)).comp S.subtype).codRestrict S
+    fun m ↦ haction r m m.property
+
+@[simp]
+private theorem coe_restrictMap (S : AddSubgroup M)
+    (haction : ∀ (r : R), ∀ m ∈ S, J.diagonalAction r m ∈ S) (r : R) (x : S) :
+    (restrictMap J S haction r x : M) = J.diagonalAction r x :=
+  rfl
+
 /-- The diagonal action on a stable subgroup. -/
 private def restrictAction (S : AddSubgroup M)
     (haction : ∀ (r : R), ∀ m ∈ S, J.diagonalAction r m ∈ S) : R →*₀ AddMonoid.End S where
-  toFun r := ((AddMonoidHom.ofClass (J.diagonalAction r)).comp S.subtype).codRestrict S
-    fun m ↦ haction r m m.property
-  map_zero' := AddMonoidHom.ext fun m ↦ Subtype.ext (by simp : J.diagonalAction 0 (m : M) = 0)
-  map_one' := AddMonoidHom.ext fun m ↦ Subtype.ext (by simp : J.diagonalAction 1 (m : M) = m)
-  map_mul' r s := AddMonoidHom.ext fun m ↦ Subtype.ext
-    (by simp : J.diagonalAction (r * s) (m : M) = J.diagonalAction r (J.diagonalAction s m))
+  toFun := restrictMap J S haction
+  map_zero' := by ext; simp
+  map_one' := by ext; simp
+  map_mul' r s := by ext; simp
 
 @[simp]
 private theorem coe_restrictAction (S : AddSubgroup M)
     (haction : ∀ (r : R), ∀ m ∈ S, J.diagonalAction r m ∈ S) (r : R) (x : S) :
     (restrictAction J S haction r x : M) = J.diagonalAction r x :=
-  rfl
+  coe_restrictMap J S haction r x
 
 /-- The form parameter on a subgroup of the invariants which contains the norms and is stable under
-the diagonal action; the restriction is the inclusion. -/
+the diagonal action; the restriction is the inclusion. This is the classical notion of form
+parameter of Bak, *K-theory of forms*, with coefficients in a module with involution. -/
 def ofAddSubgroup (S : AddSubgroup M) (hS : S ≤ J.invariants) (hnorm : J.norm.range ≤ S)
     (haction : ∀ (r : R), ∀ m ∈ S, J.diagonalAction r m ∈ S) : J.FormParameter S where
   action := restrictAction J S haction
   transfer := J.norm.codRestrict S fun m ↦ hnorm ⟨m, rfl⟩
   restriction := S.subtype
   transfer_involution m := by ext; simp
-  involution_restriction x := J.mem_invariants.1 (hS x.property)
+  apply_restriction x := J.mem_invariants.1 (hS x.property)
   restriction_transfer m := by simp
   transfer_diagonalAction r m := by ext; simp
   restriction_action r x := by simp
@@ -284,68 +306,64 @@ theorem even_transfer_surjective : Function.Surjective (even J).transfer := by
   exact ⟨m, by ext; simp⟩
 
 /-- The diagonal action of one scalar on the coinvariants. -/
-private def coinvariantsMap (r : R) : J.Coinvariants →+ J.Coinvariants :=
-  J.coinvariantsLift (J.coinvariantsMk.comp (AddMonoidHom.ofClass (J.diagonalAction r)))
+private def coinvariantsMap (r : R) : AddMonoid.End J.Coinvariants :=
+  Coinvariants.lift J ((Coinvariants.mk J).comp (AddMonoidHom.ofClass (J.diagonalAction r)))
     fun m ↦ by simp [← apply_diagonalAction]
 
 @[simp]
 private theorem coinvariantsMap_mk (r : R) (m : M) :
-    coinvariantsMap J r (J.coinvariantsMk m) = J.coinvariantsMk (J.diagonalAction r m) :=
-  J.coinvariantsLift_mk _ _ m
+    coinvariantsMap J r (Coinvariants.mk J m) = Coinvariants.mk J (J.diagonalAction r m) :=
+  Coinvariants.lift_mk J _ _ m
 
 /-- The diagonal action on the coinvariants. -/
 private def coinvariantsAction : R →*₀ AddMonoid.End J.Coinvariants where
   toFun := coinvariantsMap J
-  map_zero' := coinvariants_hom_ext <| AddMonoidHom.ext fun m ↦
-    (by simp : coinvariantsMap J 0 (J.coinvariantsMk m) = 0)
-  map_one' := coinvariants_hom_ext <| AddMonoidHom.ext fun m ↦
-    (by simp : coinvariantsMap J 1 (J.coinvariantsMk m) = J.coinvariantsMk m)
-  map_mul' r s := coinvariants_hom_ext <| AddMonoidHom.ext fun m ↦
-    (by simp : coinvariantsMap J (r * s) (J.coinvariantsMk m) =
-      coinvariantsMap J r (coinvariantsMap J s (J.coinvariantsMk m)))
+  map_zero' := DFunLike.ext _ _ <| (Coinvariants.mk_surjective J).forall.2 fun m ↦ by simp
+  map_one' := DFunLike.ext _ _ <| (Coinvariants.mk_surjective J).forall.2 fun m ↦ by simp
+  map_mul' r s := DFunLike.ext _ _ <| (Coinvariants.mk_surjective J).forall.2 fun m ↦ by simp
 
 @[simp]
 private theorem coinvariantsAction_mk (r : R) (m : M) :
-    coinvariantsAction J r (J.coinvariantsMk m) = J.coinvariantsMk (J.diagonalAction r m) :=
+    coinvariantsAction J r (Coinvariants.mk J m) = Coinvariants.mk J (J.diagonalAction r m) :=
   coinvariantsMap_mk J r m
 
 /-- The quadratic form parameter, on the coinvariants of the involution. -/
 def quadratic : J.FormParameter J.Coinvariants where
   action := coinvariantsAction J
-  transfer := J.coinvariantsMk
-  restriction := J.coinvariantsLift J.norm J.norm_involution
+  transfer := Coinvariants.mk J
+  restriction := Coinvariants.lift J J.norm J.norm_involution
   transfer_involution m := by simp
-  involution_restriction x := by
-    obtain ⟨m, rfl⟩ := J.coinvariantsMk_surjective x
+  apply_restriction x := by
+    obtain ⟨m, rfl⟩ := Coinvariants.mk_surjective J x
     simp
   restriction_transfer m := by simp
   transfer_diagonalAction r m := by simp
   restriction_action r x := by
-    obtain ⟨m, rfl⟩ := J.coinvariantsMk_surjective x
+    obtain ⟨m, rfl⟩ := Coinvariants.mk_surjective J x
     simp
   action_add_apply r s x := by
-    obtain ⟨m, rfl⟩ := J.coinvariantsMk_surjective x
-    have h : J.coinvariantsMk (s • J.secondAction r m) =
-        J.coinvariantsMk (r • J.secondAction s (J m)) := by
-      rw [← coinvariantsMk_involution, apply_smul_secondAction]
+    obtain ⟨m, rfl⟩ := Coinvariants.mk_surjective J x
+    have h : Coinvariants.mk J (s • J.secondAction r m) =
+        Coinvariants.mk J (r • J.secondAction s (J m)) := by
+      rw [← Coinvariants.mk_involution, apply_smul_secondAction]
     simp [diagonalAction_add_apply, norm_apply, h]
 
 @[simp]
 theorem quadratic_action_mk (r : R) (m : M) :
-    (quadratic J).action r (J.coinvariantsMk m) = J.coinvariantsMk (J.diagonalAction r m) :=
+    (quadratic J).action r (Coinvariants.mk J m) = Coinvariants.mk J (J.diagonalAction r m) :=
   coinvariantsAction_mk J r m
 
 @[simp]
-theorem quadratic_transfer : (quadratic J).transfer = J.coinvariantsMk :=
+theorem quadratic_transfer : (quadratic J).transfer = Coinvariants.mk J :=
   (rfl)
 
 @[simp]
 theorem quadratic_restriction_mk (m : M) :
-    (quadratic J).restriction (J.coinvariantsMk m) = J.norm m :=
-  J.coinvariantsLift_mk _ _ m
+    (quadratic J).restriction (Coinvariants.mk J m) = J.norm m :=
+  Coinvariants.lift_mk J _ _ m
 
 theorem quadratic_transfer_surjective : Function.Surjective (quadratic J).transfer :=
-  J.coinvariantsMk_surjective
+  Coinvariants.mk_surjective J
 
 /-! ### The universal properties of the quadratic and symmetric form parameters -/
 
@@ -354,7 +372,7 @@ variable {J} {Q : Type*} [AddCommMonoid Q]
 /-- The restriction of a form parameter, as a morphism to the symmetric form parameter. -/
 def toSymmetric (Λ : J.FormParameter Q) : Λ.Hom (symmetric J) where
   toAddMonoidHom := Λ.restriction.codRestrict J.invariants fun x ↦
-    J.mem_invariants.2 (Λ.involution_restriction x)
+    J.mem_invariants.2 (Λ.apply_restriction x)
   map_action' r x := by ext; simp
   map_transfer' m := by ext; simp
   restriction_map' x := by simp
@@ -373,26 +391,26 @@ instance (Λ : J.FormParameter Q) : Unique (Λ.Hom (symmetric J)) where
 
 /-- The transfer of a form parameter, as a morphism from the quadratic form parameter. -/
 def ofQuadratic (Λ : J.FormParameter Q) : (quadratic J).Hom Λ where
-  toAddMonoidHom := J.coinvariantsLift Λ.transfer Λ.transfer_involution
+  toAddMonoidHom := Coinvariants.lift J Λ.transfer Λ.transfer_involution
   map_action' r x := by
-    obtain ⟨m, rfl⟩ := J.coinvariantsMk_surjective x
+    obtain ⟨m, rfl⟩ := Coinvariants.mk_surjective J x
     simp
   map_transfer' m := by simp
   restriction_map' x := by
-    obtain ⟨m, rfl⟩ := J.coinvariantsMk_surjective x
+    obtain ⟨m, rfl⟩ := Coinvariants.mk_surjective J x
     simp
 
 @[simp]
 theorem ofQuadratic_mk (Λ : J.FormParameter Q) (m : M) :
-    Λ.ofQuadratic (J.coinvariantsMk m) = Λ.transfer m :=
-  J.coinvariantsLift_mk _ _ m
+    Λ.ofQuadratic (Coinvariants.mk J m) = Λ.transfer m :=
+  Coinvariants.lift_mk J _ _ m
 
 /-- The quadratic form parameter is initial. -/
 instance (Λ : J.FormParameter Q) : Unique ((quadratic J).Hom Λ) where
   default := Λ.ofQuadratic
   uniq f := by
     ext x
-    obtain ⟨m, rfl⟩ := J.coinvariantsMk_surjective x
+    obtain ⟨m, rfl⟩ := Coinvariants.mk_surjective J x
     simpa using f.map_transfer m
 
 end FormParameter

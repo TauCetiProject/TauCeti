@@ -71,8 +71,8 @@ structure HermitianForm (Λ : J.FormParameter Q) (P : Type*) [AddCommMonoid P] [
   /-- The quadratic refinement. Use the coercion to functions instead. -/
   toFun : P → Q
   formTranspose_pairing : J.formTranspose pairing = pairing
-  map_smul' (r : R) (v : P) : toFun (r • v) = Λ.action r (toFun v)
-  map_add' (v w : P) : toFun (v + w) = toFun v + toFun w + Λ.transfer (pairing v w)
+  apply_smul' (r : R) (v : P) : toFun (r • v) = Λ.action r (toFun v)
+  apply_add' (v w : P) : toFun (v + w) = toFun v + toFun w + Λ.transfer (pairing v w)
   restriction_toFun' (v : P) : Λ.restriction (toFun v) = pairing v v
 
 namespace HermitianForm
@@ -103,23 +103,23 @@ theorem coe_mk (φ : P →ₗ[R] J.FormDual P) (q : P → Q) (h₁ h₂ h₃ h�
 variable (h : Λ.HermitianForm P)
 
 @[simp]
-theorem involution_pairing (v w : P) : J (h.pairing v w) = h.pairing w v := by
+theorem apply_pairing (v w : P) : J (h.pairing v w) = h.pairing w v := by
   rw [← formTranspose_apply, formTranspose_pairing]
 
 @[simp]
-theorem map_smul (r : R) (v : P) : h (r • v) = Λ.action r (h v) :=
-  h.map_smul' r v
+theorem apply_smul (r : R) (v : P) : h (r • v) = Λ.action r (h v) :=
+  h.apply_smul' r v
 
-theorem map_add (v w : P) : h (v + w) = h v + h w + Λ.transfer (h.pairing v w) :=
-  h.map_add' v w
+theorem apply_add (v w : P) : h (v + w) = h v + h w + Λ.transfer (h.pairing v w) :=
+  h.apply_add' v w
 
 @[simp]
 theorem restriction_apply (v : P) : Λ.restriction (h v) = h.pairing v v :=
   h.restriction_toFun' v
 
 @[simp]
-theorem map_zero : h 0 = 0 := by
-  simpa using h.map_smul 0 0
+theorem apply_zero : h 0 = 0 := by
+  simpa using h.apply_smul 0 0
 
 /-! ### The additive structure -/
 
@@ -127,9 +127,9 @@ instance : Zero (Λ.HermitianForm P) where
   zero :=
     { pairing := 0
       toFun _ := 0
-      formTranspose_pairing := _root_.map_zero _
-      map_smul' := by simp
-      map_add' := by simp
+      formTranspose_pairing := map_zero _
+      apply_smul' := by simp
+      apply_add' := by simp
       restriction_toFun' := by simp }
 
 instance : Add (Λ.HermitianForm P) where
@@ -137,9 +137,9 @@ instance : Add (Λ.HermitianForm P) where
     { pairing := h.pairing + h'.pairing
       toFun v := h v + h' v
       formTranspose_pairing := by simp
-      map_smul' := by simp
-      map_add' v w := by
-        simp only [map_add, LinearMap.add_apply, add_apply, _root_.map_add]
+      apply_smul' := by simp
+      apply_add' v w := by
+        simp only [apply_add, LinearMap.add_apply, add_apply, map_add]
         abel
       restriction_toFun' := by simp }
 
@@ -196,8 +196,8 @@ def comap (u : P →ₗ[R] P') : Λ.HermitianForm P' →+ Λ.HermitianForm P whe
     { pairing := J.formDualMap u ∘ₗ h.pairing ∘ₗ u
       toFun v := h (u v)
       formTranspose_pairing := by ext; simp
-      map_smul' := by simp
-      map_add' := by simp [map_add]
+      apply_smul' := by simp
+      apply_add' := by simp [apply_add]
       restriction_toFun' := by simp }
   map_zero' := by ext <;> simp
   map_add' _ _ := by ext <;> simp
@@ -234,8 +234,8 @@ def map (f : Λ.Hom Λ') : Λ.HermitianForm P →+ Λ'.HermitianForm P where
     { pairing := h.pairing
       toFun v := f (h v)
       formTranspose_pairing := h.formTranspose_pairing
-      map_smul' := by simp
-      map_add' := by simp [map_add]
+      apply_smul' := by simp
+      apply_add' := by simp [apply_add]
       restriction_toFun' := by simp }
   map_zero' := by ext <;> simp
   map_add' _ _ := by ext <;> simp
@@ -271,18 +271,18 @@ def ofPairing : (P →ₗ[R] J.FormDual P) →+ Λ.HermitianForm P where
     { pairing := φ + J.formTranspose φ
       toFun v := Λ.transfer (φ v v)
       formTranspose_pairing := by simp [add_comm]
-      map_smul' r v := by
+      apply_smul' r v := by
         rw [← transfer_diagonalAction, diagonalAction_apply]
         simp
-      map_add' v w := by
-        simp only [_root_.map_add, LinearMap.add_apply, _root_.add_apply, formTranspose_apply,
+      apply_add' v w := by
+        simp only [map_add, LinearMap.add_apply, _root_.add_apply, formTranspose_apply,
           transfer_involution]
         abel
       restriction_toFun' v := by simp [norm_apply] }
   map_zero' := by ext <;> simp
   map_add' φ ψ := by
     ext
-    · simp only [_root_.map_add, pairing_add, LinearMap.add_apply, _root_.add_apply]
+    · simp only [map_add, pairing_add, LinearMap.add_apply, _root_.add_apply]
       abel
     · simp
 
@@ -318,10 +318,10 @@ theorem comap_add (u v : P →ₗ[R] P') (h : Λ.HermitianForm P') :
       comap u h + comap v h + ofPairing Λ (J.formDualMap v ∘ₗ h.pairing ∘ₗ u) := by
   ext
   · simp only [pairing_comap_apply, pairing_add, pairing_ofPairing, LinearMap.add_apply,
-      _root_.map_add, _root_.add_apply, formTranspose_apply, LinearMap.comp_apply,
-      formDualMap_apply, involution_pairing]
+      map_add, _root_.add_apply, formTranspose_apply, LinearMap.comp_apply,
+      formDualMap_apply, apply_pairing]
     abel
-  · simp [map_add]
+  · simp [apply_add]
 
 /-! ### Forms determined by their pairing -/
 
@@ -333,8 +333,8 @@ theorem ext_of_span_eq_top {h h' : Λ.HermitianForm P} (hp : h.pairing = h'.pair
   induction (hS ▸ Submodule.mem_top : v ∈ Submodule.span R S) using Submodule.span_induction with
   | mem v hv => exact hq v hv
   | zero => simp
-  | add v w _ _ hv hw => rw [map_add, map_add, hv, hw, hp]
-  | smul r v _ hv => rw [map_smul, map_smul, hv]
+  | add v w _ _ hv hw => rw [apply_add, apply_add, hv, hw, hp]
+  | smul r v _ hv => rw [apply_smul, apply_smul, hv]
 
 /-- When the restriction is injective, a hermitian form is determined by its pairing. -/
 theorem pairing_injective (hΛ : Function.Injective Λ.restriction) :
@@ -357,9 +357,9 @@ theorem exists_pairing_eq_iff (hΛ : Function.Injective Λ.restriction)
       pairing := φ
       toFun := q
       formTranspose_pairing := hφ
-      map_smul' r v := hΛ <| by simp [hq, diagonalAction_apply]
-      map_add' v w := hΛ <| by
-        simp only [_root_.map_add, hq, _root_.add_apply, restriction_transfer, norm_apply, hJ]
+      apply_smul' r v := hΛ <| by simp [hq, diagonalAction_apply]
+      apply_add' v w := hΛ <| by
+        simp only [map_add, hq, _root_.add_apply, restriction_transfer, norm_apply, hJ]
         abel
       restriction_toFun' := hq }, rfl⟩
 
@@ -381,9 +381,9 @@ instance : Neg (Λ.HermitianForm P) where
     { pairing := -h.pairing
       toFun v := -h v
       formTranspose_pairing := by simp
-      map_smul' := by simp
-      map_add' v w := by
-        simp only [map_add, LinearMap.neg_apply, _root_.neg_apply, _root_.map_neg]
+      apply_smul' := by simp
+      apply_add' v w := by
+        simp only [apply_add, LinearMap.neg_apply, _root_.neg_apply, map_neg]
         abel
       restriction_toFun' := by simp }
 
@@ -401,11 +401,11 @@ instance : AddCommGroup (Λ.HermitianForm P) where
 
 @[simp]
 theorem pairing_sub (h h' : Λ.HermitianForm P) : (h - h').pairing = h.pairing - h'.pairing :=
-  _root_.map_sub (pairingHom Λ P) h h'
+  map_sub (pairingHom Λ P) h h'
 
 @[simp]
 theorem sub_apply (h h' : Λ.HermitianForm P) (v : P) : (h - h') v = h v - h' v :=
-  _root_.map_sub (evalHom Λ v) h h'
+  map_sub (evalHom Λ v) h h'
 
 end HermitianForm
 

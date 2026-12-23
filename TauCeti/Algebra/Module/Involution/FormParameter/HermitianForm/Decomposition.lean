@@ -23,9 +23,9 @@ that the functor of hermitian forms is quadratic with cross-effect the pairings.
 retract are the image of an idempotent, which reduces projective modules to free ones.
 
 When `Λ.transfer` is surjective, every form on a projective module is the form of a pairing. For the
-quadratic form parameter this compares the definition of a quadratic form by a refinement with its
-definition as a class of pairings; for the even form parameter it says that the even forms are the
-sums `ψ + ψᵀ`.
+quadratic form parameter this says that every quadratic form, defined by a refinement, is
+`ofPairing ψ` for some pairing `ψ`; the pairings with the same form are not determined here. The
+pairings which underlie a form are then the sums `ψ + ψᵀ`.
 
 ## Main definitions
 
@@ -40,7 +40,8 @@ In the namespace `TauCeti.ModuleWithInvolution.FormParameter.HermitianForm`:
 
 * `ofPairing_surjective`: when `Λ.transfer` is surjective, every form on a projective module is the
   form of a pairing.
-* `exists_pairing_even_eq_iff`: the even forms on a projective module are the sums `ψ + ψᵀ`.
+* `exists_pairing_eq_iff_of_surjective`: in that case the pairings which underlie a form are the
+  sums `ψ + ψᵀ`. For the even form parameter this is `exists_pairing_even_eq_iff`.
 
 ## References
 
@@ -71,15 +72,15 @@ def unitEquiv : Λ.HermitianForm R ≃+ Q where
         FormDual.ofLinearMap J (LinearMap.toSpanSingleton R M (Λ.restriction x))
       toFun r := Λ.action r x
       formTranspose_pairing := by ext; simp
-      map_smul' r s := by simp
-      map_add' r s := by
+      apply_smul' r s := by simp
+      apply_add' r s := by
         rw [add_comm r, action_add_apply, add_comm (Λ.action s x)]
         simp
       restriction_toFun' r := by simp [diagonalAction_apply] }
   left_inv h := by
     ext r
-    · simp [← _root_.map_smul]
     · simp [← map_smul]
+    · simp [← apply_smul]
   right_inv x := by simp
   map_add' _ _ := by simp
 
@@ -110,7 +111,7 @@ theorem ext_basis [LinearOrder ι] {h h' : Λ.HermitianForm P} (hq : ∀ i, h (b
   · rcases lt_trichotomy i j with hij | rfl | hij
     · exact hp i j hij
     · rw [← restriction_apply, ← restriction_apply, hq]
-    · rw [← involution_pairing, hp j i hij, involution_pairing]
+    · rw [← apply_pairing, hp j i hij, apply_pairing]
   · rintro _ ⟨i, rfl⟩
     exact hq i
 
@@ -123,8 +124,9 @@ private theorem pairingBasisEquiv_diagonal_apply [DecidableEq ι] (m : ι → M)
     conv_lhs => rw [← b.linearCombination_repr v, Finsupp.linearCombination_apply]
     simp [Finsupp.sum, h]
   intro i
-  conv_lhs => rw [← b.linearCombination_repr w, Finsupp.linearCombination_apply]
-  simpa [Finsupp.sum, Pi.single_apply] using fun h ↦ by rw [h, zero_smul]
+  conv_lhs => rw [← b.linearCombination_repr w, Finsupp.linearCombination_apply, map_finsuppSum,
+    Finsupp.sum_eq_single i (fun j _ hj ↦ by simp [hj]) (by simp)]
+  simp
 
 /-- The hermitian form with prescribed values on the basis vectors, for which distinct basis vectors
 are orthogonal. -/
@@ -135,23 +137,24 @@ private noncomputable def diagonal [DecidableEq ι] (x : ι → Q) : Λ.Hermitia
     rcases eq_or_ne i j with rfl | hij
     · simp
     · simp [hij, hij.symm]
-  map_smul' r v := by
-    rw [_root_.map_smul, Finsupp.sum_smul_index' (by simp), map_finsuppSum]
+  apply_smul' r v := by
+    rw [map_smul, Finsupp.sum_smul_index' (by simp), map_finsuppSum]
     simp
-  map_add' v w := by
+  apply_add' v w := by
     classical
-    have hv := Finset.subset_union_left (s₁ := (b.repr v).support) (s₂ := (b.repr w).support)
-    have hw := Finset.subset_union_right (s₁ := (b.repr v).support) (s₂ := (b.repr w).support)
-    have hvw : (b.repr (v + w)).support ⊆ (b.repr v).support ∪ (b.repr w).support := by
-      simpa using Finsupp.support_add
-    -- Write all four sums over the union of the supports of `v` and `w`.
-    rw [pairingBasisEquiv_diagonal_apply, Finsupp.sum_of_support_subset _ hvw _ (by simp),
-      Finsupp.sum_of_support_subset _ hw _ (by simp),
-      Finsupp.sum_of_support_subset (b.repr v) hv (fun i r ↦ Λ.action r (x i)) (by simp),
-      Finsupp.sum_of_support_subset _ hv _ (by simp), _root_.map_sum, ← Finset.sum_add_distrib,
+    let s := (b.repr v).support ∪ (b.repr w).support
+    have hv : (b.repr v).support ⊆ s := Finset.subset_union_left
+    have hw : (b.repr w).support ⊆ s := Finset.subset_union_right
+    have hvw : (b.repr (v + w)).support ⊆ s := by simpa using Finsupp.support_add
+    -- Write all four sums over the union `s` of the supports of `v` and `w`.
+    have hsum {u : P} (hu : (b.repr u).support ⊆ s) (g : ι → R → Q) (hg : ∀ i, g i 0 = 0) :
+        (b.repr u).sum g = ∑ i ∈ s, g i (b.repr u i) :=
+      Finsupp.sum_of_support_subset _ hu g fun i _ ↦ hg i
+    rw [pairingBasisEquiv_diagonal_apply, map_finsuppSum, hsum hvw _ (by simp),
+      hsum hv _ (by simp), hsum hw _ (by simp), hsum hv _ (by simp), ← Finset.sum_add_distrib,
       ← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [_root_.map_add, _root_.add_apply, add_comm (b.repr v i), action_add_apply,
+    rw [map_add, _root_.add_apply, add_comm (b.repr v i), action_add_apply,
       add_comm (Λ.action (b.repr w i) _)]
   restriction_toFun' v := by
     rw [pairingBasisEquiv_diagonal_apply, map_finsuppSum]
@@ -224,13 +227,20 @@ theorem ofPairing_surjective [Module.Projective R P] (hΛ : Function.Surjective 
     rw [← comap_ofPairing, hψ, ← AddMonoidHom.comp_apply, ← comap_comp, hs, comap_id,
       AddMonoidHom.id_apply]⟩
 
-/-- The symmetric pairings on a projective module which underlie an even form are the sums of a
+/-- If the transfer is surjective, then the pairings on a projective module which underlie a
+hermitian form are the sums of a pairing and its transpose. -/
+theorem exists_pairing_eq_iff_of_surjective [Module.Projective R P]
+    (hΛ : Function.Surjective Λ.transfer) {φ : P →ₗ[R] J.FormDual P} :
+    (∃ h : Λ.HermitianForm P, h.pairing = φ) ↔ ∃ ψ, ψ + J.formTranspose ψ = φ := by
+  rw [(ofPairing_surjective hΛ).exists]
+  simp
+
+/-- The pairings on a projective module which underlie an even form are the sums of a
 pairing and its transpose. -/
 theorem exists_pairing_even_eq_iff {M : Type*} [AddCommGroup M] [Module R M]
     {J : ModuleWithInvolution R M} [Module.Projective R P] {φ : P →ₗ[R] J.FormDual P} :
-    (∃ h : (even J).HermitianForm P, h.pairing = φ) ↔ ∃ ψ, ψ + J.formTranspose ψ = φ := by
-  rw [(ofPairing_surjective (even_transfer_surjective J)).exists]
-  simp
+    (∃ h : (even J).HermitianForm P, h.pairing = φ) ↔ ∃ ψ, ψ + J.formTranspose ψ = φ :=
+  exists_pairing_eq_iff_of_surjective (even_transfer_surjective J)
 
 /-! ### Forms on a direct sum -/
 

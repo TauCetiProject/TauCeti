@@ -335,6 +335,14 @@ theorem pairingBasisEquiv_basis {ι κ : Type*} (b : Module.Basis ι R P) (c : M
     (m : ι → κ → M) (i : ι) (j : κ) : J.pairingBasisEquiv b c m (b i) (c j) = m i j := by
   simp [pairingBasisEquiv]
 
+/-- The inverse of `pairingBasisEquiv` reads off the values on pairs of basis vectors. -/
+@[simp]
+theorem pairingBasisEquiv_symm_apply {ι κ : Type*} (b : Module.Basis ι R P)
+    (c : Module.Basis κ R Q) (φ : P →ₗ[R] J.FormDual Q) (i : ι) (j : κ) :
+    (J.pairingBasisEquiv b c).symm φ i j = φ (b i) (c j) := by
+  obtain ⟨m, rfl⟩ := (J.pairingBasisEquiv b c).surjective φ
+  simp
+
 /-- Two pairings which agree on pairs of basis vectors are equal. -/
 theorem pairing_ext_basis {ι κ : Type*} (b : Module.Basis ι R P) (c : Module.Basis κ R Q)
     {φ ψ : P →ₗ[R] J.FormDual Q} (h : ∀ i j, φ (b i) (c j) = ψ (b i) (c j)) : φ = ψ :=

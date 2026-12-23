@@ -187,26 +187,33 @@ theorem apply_smul_secondAction (r s : R) (m : M) :
 
 /-! ### The diagonal action and the norm -/
 
+/-- The diagonal action of one scalar, as an endomorphism of the additive monoid `M`. -/
+private def diagonalMap (r : R) : AddMonoid.End M :=
+  (DistribSMul.toAddMonoidHom M r).comp (J.secondAction r).toAddMonoidHom
+
+@[simp]
+private theorem diagonalMap_apply (r : R) (m : M) :
+    J.diagonalMap r m = r • J.secondAction r m :=
+  rfl
+
 /-- The diagonal action `r ↦ (r ⊗ r) • -` of the multiplicative monoid of `R` on a module with
 involution. It is not additive in `r`: see
 `TauCeti.ModuleWithInvolution.diagonalAction_add_apply`. -/
 def diagonalAction : R →*₀ AddMonoid.End M where
-  toFun r := (DistribSMul.toAddMonoidHom M r).comp (J.secondAction r).toAddMonoidHom
-  map_zero' := AddMonoidHom.ext fun _ ↦ zero_smul R _
-  map_one' := AddMonoidHom.ext fun m ↦ (by simp : (1 : R) • J.secondAction 1 m = m)
-  map_mul' r s := AddMonoidHom.ext fun m ↦
-    (by simp [mul_smul] : (r * s) • J.secondAction (r * s) m =
-      r • J.secondAction r (s • J.secondAction s m))
+  toFun := J.diagonalMap
+  map_zero' := by ext; simp
+  map_one' := by ext; simp
+  map_mul' r s := by ext; simp [mul_smul]
 
 theorem diagonalAction_apply (r : R) (m : M) :
     J.diagonalAction r m = r • J.secondAction r m :=
-  (rfl)
+  J.diagonalMap_apply r m
 
 /-- The involution commutes with the diagonal action. -/
 @[simp]
 theorem apply_diagonalAction (r : R) (m : M) :
-    J (J.diagonalAction r m) = J.diagonalAction r (J m) :=
-  J.apply_smul_secondAction r r m
+    J (J.diagonalAction r m) = J.diagonalAction r (J m) := by
+  rw [diagonalAction_apply, apply_smul_secondAction, diagonalAction_apply]
 
 /-- The norm `m ↦ m + J m` of a module with involution. -/
 def norm : M →+ M :=
@@ -453,30 +460,32 @@ theorem range_norm_le_invariants : J.norm.range ≤ J.invariants := by
 abbrev Coinvariants : Type _ :=
   M ⧸ (AddMonoidHom.id M - J.toAddMonoidHom).range
 
+namespace Coinvariants
+
 /-- The projection onto the coinvariants. -/
-def coinvariantsMk : M →+ J.Coinvariants :=
+def mk : M →+ J.Coinvariants :=
   QuotientAddGroup.mk' _
 
-theorem coinvariantsMk_surjective : Function.Surjective J.coinvariantsMk :=
+theorem mk_surjective : Function.Surjective (mk J) :=
   QuotientAddGroup.mk'_surjective _
 
-theorem coinvariantsMk_eq_zero_iff {m : M} : J.coinvariantsMk m = 0 ↔ ∃ n, n - J n = m :=
+theorem mk_eq_zero_iff {m : M} : mk J m = 0 ↔ ∃ n, n - J n = m :=
   QuotientAddGroup.eq_zero_iff m
 
 @[simp]
-theorem coinvariantsMk_involution (m : M) : J.coinvariantsMk (J m) = J.coinvariantsMk m := by
-  rw [eq_comm, ← sub_eq_zero, ← map_sub, coinvariantsMk_eq_zero_iff]
+theorem mk_involution (m : M) : mk J (J m) = mk J m := by
+  rw [eq_comm, ← sub_eq_zero, ← map_sub, mk_eq_zero_iff]
   exact ⟨m, rfl⟩
 
 variable {J} in
 /-- Additive maps out of the coinvariants agree when they agree on classes of elements. -/
-theorem coinvariants_hom_ext {A : Type*} [AddMonoid A] {f g : J.Coinvariants →+ A}
-    (h : f.comp J.coinvariantsMk = g.comp J.coinvariantsMk) : f = g :=
+theorem hom_ext {A : Type*} [AddMonoid A] {f g : J.Coinvariants →+ A}
+    (h : f.comp (mk J) = g.comp (mk J)) : f = g :=
   QuotientAddGroup.addMonoidHom_ext _ h
 
 /-- The map out of the coinvariants induced by an additive map which is constant on orbits of the
 involution. -/
-def coinvariantsLift {A : Type*} [AddMonoid A] (f : M →+ A) (hf : ∀ m, f (J m) = f m) :
+def lift {A : Type*} [AddMonoid A] (f : M →+ A) (hf : ∀ m, f (J m) = f m) :
     J.Coinvariants →+ A :=
   QuotientAddGroup.lift _ f <| by
     rintro _ ⟨m, rfl⟩
@@ -485,9 +494,11 @@ def coinvariantsLift {A : Type*} [AddMonoid A] (f : M →+ A) (hf : ∀ m, f (J 
     simpa using h
 
 @[simp]
-theorem coinvariantsLift_mk {A : Type*} [AddMonoid A] (f : M →+ A)
-    (hf : ∀ m, f (J m) = f m) (m : M) : J.coinvariantsLift f hf (J.coinvariantsMk m) = f m :=
+theorem lift_mk {A : Type*} [AddMonoid A] (f : M →+ A)
+    (hf : ∀ m, f (J m) = f m) (m : M) : lift J f hf (mk J m) = f m :=
   (rfl)
+
+end Coinvariants
 
 /-- Over a ring in which `2 = 0`, such as an `𝔽₂`-algebra, the sign twist of a module with
 involution is itself. -/
