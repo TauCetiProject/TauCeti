@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.Topology.MetricSpace.Lipschitz
 public import TauCeti.Analysis.PDE.CompressibleEuler.AcousticalFunction.Basic
@@ -16,6 +17,7 @@ import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Analysis.Calculus.MeanValue.CompLipschitz
+import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Local
 import TauCeti.Topology.EMetricSpace.Lipschitz
 
 /-!
@@ -125,6 +127,25 @@ theorem mem_futureDomainOfDependence : p ∈ futureDomainOfDependence κ D S ↔
 /-- A domain of dependence in `D` is contained in `D`. -/
 theorem futureDomainOfDependence_subset : futureDomainOfDependence κ D S ⊆ D := fun _ h ↦ h.1
 
+/-- A past causal curve in a subset of the half-space `[t₀, ∞) × E` which is defined at the time
+`t₀` is past-inextendible. -/
+theorem IsPastCausalCurve.isPastInextendible_of_left_mem (hD : D ⊆ Ici t₀ ×ˢ univ)
+    (hx : IsPastCausalCurve κ D p J x) (ht₀ : t₀ ∈ J) : IsPastInextendible κ D p J x :=
+  isPastInextendible_iff.2 fun _ _ hy hJ _ ↦ Subset.antisymm (fun _ ht ↦
+    hx.ordConnected.out ht₀ hx.isGreatest.1 ⟨(hD (hy.mem _ ht)).1, hy.isGreatest.2 ht⟩) hJ
+
+/-- Let `D ⊆ [t₀, ∞) × E` and let `p` depend on a subset `S` of the slice at the time `t₀`. Then
+every past-inextendible causal curve in `D` ending at `p` is defined on `[t₀, p.1]`, and it starts
+in `S`. -/
+theorem IsPastInextendible.eq_Icc_and_mem_of_mem_futureDomainOfDependence
+    (hinext : IsPastInextendible κ D p J x) (hx : IsPastCausalCurve κ D p J x)
+    (hD : D ⊆ Ici t₀ ×ˢ univ) (hS : S ⊆ {t₀} ×ˢ univ) (hp : p ∈ futureDomainOfDependence κ D S) :
+    J = Icc t₀ p.1 ∧ (t₀, x t₀) ∈ S := by
+  obtain ⟨t, ht, htS⟩ := (mem_futureDomainOfDependence.1 hp).2 J x hx hinext
+  obtain rfl : t = t₀ := (hS htS).1
+  exact ⟨Subset.antisymm (fun s hs ↦ ⟨(hD (hx.mem s hs)).1, hx.isGreatest.2 hs⟩)
+    (hx.ordConnected.out ht hx.isGreatest.1), htS⟩
+
 omit [NormedSpace ℝ E] in
 /-- Membership in the characteristic boundary. -/
 @[simp]
@@ -149,29 +170,41 @@ theorem IsCausalCurve.ae_hasDerivAt (hx : IsCausalCurve κ D J x) {a b : ℝ}
   obtain ⟨hd, hw⟩ := ht (hab htI)
   exact ⟨_, hd.hasDerivWithinAt.hasDerivAt hJ, hw⟩
 
+/-- **Comparison along a causal curve.** If a linear functional `g` is at most `φ t` on the
+velocities in the cone at `(t, x t)`, then `g` grows along the curve at most by the integral
+of `φ`. -/
+theorem IsCausalCurve.apply_sub_le_integral_of_forall_le (hx : IsCausalCurve κ D J x)
+    (g : StrongDual ℝ E) {φ : ℝ → ℝ} {a b : ℝ} (ha : a ∈ J) (hb : b ∈ J) (hab : a ≤ b)
+    (hφ : IntervalIntegrable φ volume a b)
+    (hgφ : ∀ t ∈ Icc a b, ∀ w, ‖w - (κ (t, x t)).2‖ ≤ (κ (t, x t)).1 → g w ≤ φ t) :
+    g (x b) - g (x a) ≤ ∫ t in a..b, φ t := by
+  have hac : AbsolutelyContinuousOnInterval (g ∘ x) a b :=
+    g.lipschitzWith.comp_absolutelyContinuousOnInterval
+      (hx.locallyLipschitzOn.locallyAbsolutelyContinuousOn.absolutelyContinuousOnInterval
+        hx.ordConnected ha hb)
+  refine hac.integral_deriv_eq_sub.symm.trans_le
+    (intervalIntegral.integral_mono_ae_restrict hab hac.intervalIntegrable_deriv hφ
+      ((ae_restrict_iff' measurableSet_Icc).2 ?_))
+  filter_upwards [hx.ae_hasDerivAt (hx.ordConnected.out ha hb)] with t ht htI
+  obtain ⟨w, hw, hwκ⟩ := ht htI
+  rw [(g.hasFDerivAt.comp_hasDerivAt t hw).deriv]
+  exact hgφ t htI w hwκ
+
 /-- **Causal curves are Lipschitz.** If `‖v‖ + c ≤ M` along a causal curve, then the curve is
 `M`-Lipschitz. -/
 theorem IsCausalCurve.norm_sub_le (hx : IsCausalCurve κ D J x) {M : ℝ}
     (hM : ∀ t ∈ J, ‖(κ (t, x t)).2‖ + (κ (t, x t)).1 ≤ M) {a b : ℝ} (ha : a ∈ J) (hb : b ∈ J)
     (hab : a ≤ b) : ‖x b - x a‖ ≤ M * (b - a) := by
   have hsub : Icc a b ⊆ J := hx.ordConnected.out ha hb
-  obtain ⟨K, hK⟩ := (hx.locallyLipschitzOn.mono hsub).exists_lipschitzOnWith_of_compact
-    isCompact_Icc
   obtain ⟨g, hg, hgx⟩ := exists_dual_vector'' ℝ (x b - x a)
-  have hac : AbsolutelyContinuousOnInterval (g ∘ x) a b :=
-    (g.lipschitzWith.comp_lipschitzOnWith (uIcc_of_le hab ▸ hK)).absolutelyContinuousOnInterval
-  have hle : ∫ t in a..b, deriv (g ∘ x) t ≤ ∫ _ in a..b, M := by
-    refine intervalIntegral.integral_mono_ae_restrict hab hac.intervalIntegrable_deriv
-      intervalIntegrable_const ((ae_restrict_iff' measurableSet_Icc).2 ?_)
-    filter_upwards [hx.ae_hasDerivAt hsub] with t ht htI
-    obtain ⟨w, hw, hwκ⟩ := ht htI
-    rw [(g.hasFDerivAt.comp_hasDerivAt t hw).deriv]
-    calc g w ≤ ‖g‖ * ‖w‖ := (le_abs_self _).trans (g.le_opNorm w)
-      _ ≤ 1 * ‖w‖ := by gcongr
-      _ ≤ ‖(κ (t, x t)).2‖ + ‖w - (κ (t, x t)).2‖ := by
-        rw [one_mul]; exact norm_le_insert' _ _
-      _ ≤ M := (by gcongr : _ ≤ ‖(κ (t, x t)).2‖ + (κ (t, x t)).1).trans (hM t (hsub htI))
-  rw [hac.integral_deriv_eq_sub, intervalIntegral.integral_const, smul_eq_mul, mul_comm] at hle
+  have hle := hx.apply_sub_le_integral_of_forall_le g ha hb hab (φ := fun _ ↦ M)
+    intervalIntegrable_const fun t ht w hw ↦
+      calc g w ≤ ‖g‖ * ‖w‖ := (le_abs_self _).trans (g.le_opNorm w)
+        _ ≤ 1 * ‖w‖ := by gcongr
+        _ ≤ ‖(κ (t, x t)).2‖ + ‖w - (κ (t, x t)).2‖ := by
+          rw [one_mul]; exact norm_le_insert' _ _
+        _ ≤ M := (by gcongr : _ ≤ ‖(κ (t, x t)).2‖ + (κ (t, x t)).1).trans (hM t (hsub ht))
+  rw [intervalIntegral.integral_const, smul_eq_mul, mul_comm] at hle
   simpa [← map_sub, hgx] using hle
 
 end Curves

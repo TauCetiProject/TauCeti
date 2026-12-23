@@ -173,10 +173,8 @@ theorem isPastInextendible_zero_puncturedHalfSpace :
     have hcl : (1 / 2 : ℝ) ∈ closure (Ioc (1 / 2 : ℝ) 1) := by
       rw [closure_Ioc (by norm_num)]
       norm_num
-    have := mem_closure_iff_nhdsWithin_neBot.1 hcl
-    have hy₀ : y (1 / 2) = 0 := tendsto_nhds_unique
-      ((hy.continuousOn _ hmem).mono hJ).tendsto
-      (tendsto_const_nhds.congr' (eventually_mem_nhdsWithin.mono fun t ht ↦ (hyx ht).symm))
+    have hy₀ : y (1 / 2) = 0 :=
+      ((hy.continuousOn _ hmem).mono hJ).eq_const_of_mem_closure hcl fun _ ht ↦ hyx ht
     exact (mem_puncturedHalfSpace.1 (hy.mem _ hmem)).2 (by rw [hy₀])
 
 end TauCeti.CompressibleEuler.Examples

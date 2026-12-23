@@ -26,10 +26,11 @@ jointly to `x` in a topological space and a jointly continuous `H`, the integral
 (`TauCeti.tendsto_intervalIntegral_intervalIntegral_of_tendsto_prod`), as used for the rectangle
 integrals of cylinders.
 
-The interval may also vary: for a function `f` continuous on a compact set `K ⊆ ℝ × X` and curves
-`γ i` on `[a i, b i]` with graphs in `K`, where `a i → α` and `b i → β`, pointwise convergence of
-`γ i` to `x` on `(α, β)` is enough for the integrals of `f (t, γ i t)` over `a i..b i` to tend to
-that of `f (t, x t)` over `α..β` (`TauCeti.tendsto_intervalIntegral_comp_of_tendsto_endpoints`).
+The interval may also vary, for a measure without atoms. Let `f` be continuous on a compact set
+`K ⊆ ℝ × X`, and let `γ i` be continuous curves on `[a i, b i]` with graphs in `K`, where `a i → α`
+and `b i → β`. If `γ i` converges pointwise on `(α, β)` to a curve `x` whose graph over `(α, β)`
+lies in `K`, then the integrals of `f (t, γ i t)` over `a i..b i` tend to that of `f (t, x t)` over
+`α..β` (`TauCeti.tendsto_intervalIntegral_comp_of_tendsto_endpoints`).
 
 Joint convergence along `l ×ˢ 𝓝[[[a, b]]] t₀` is how the loops `t ↦ u (s, t)` of a cylinder
 converge to a loop as `s → ±∞` when the target carries no uniform structure, such as a manifold or
@@ -107,10 +108,11 @@ theorem tendsto_intervalIntegral_intervalIntegral_of_tendsto_prod {ι E : Type*}
     exact tendsto_map
   exact (hlim (s, t) ⟨hs, ht⟩).comp hmap
 
-/-- **Integrals along convergent curves over intervals with convergent ends.** Let `f` be continuous
-on the compact set `K ⊆ ℝ × X`, and let the graphs of the curves `γ i` on `[a i, b i]` lie in `K`,
-where `a i → α` and `b i → β`. If `γ i t` tends to `x t` for every `t ∈ (α, β)`, and the graph of
-`x` on `(α, β)` lies in `K`, then `∫ t in a i..b i, f (t, γ i t) ∂μ` tends to
+/-- **Integrals along convergent curves over intervals with convergent ends.** Let `μ` be a locally
+finite measure without atoms, and `f` continuous on the compact set `K ⊆ ℝ × X`. Let `a i → α` and
+`b i → β`, and suppose that eventually `a i ≤ b i`, the curve `γ i` is continuous on `[a i, b i]`,
+and its graph over `[a i, b i]` lies in `K`. If `γ i t` tends to `x t` for every `t ∈ (α, β)`, and
+the graph of `x` over `(α, β)` lies in `K`, then `∫ t in a i..b i, f (t, γ i t) ∂μ` tends to
 `∫ t in α..β, f (t, x t) ∂μ`. -/
 theorem tendsto_intervalIntegral_comp_of_tendsto_endpoints {ι X E : Type*} [TopologicalSpace X]
     [NormedAddCommGroup E] [NormedSpace ℝ E] {μ : Measure ℝ} [IsLocallyFiniteMeasure μ]

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.CompressibleEuler.CausalCurve.Limit
 import Mathlib.Analysis.Normed.Module.HahnBanach
+import TauCeti.Order.Interval.Set.Piecewise
 
 /-!
 # Causal pasts of a sound-cone field
@@ -26,8 +27,9 @@ past in a larger set.
 * `TauCeti.CompressibleEuler.causalPast_eq_of_subset` and
   `TauCeti.CompressibleEuler.futureDomainOfDependence_inter_subset`: restriction to a subset which
   contains the causal pasts of its points.
-* `TauCeti.CompressibleEuler.isCompact_causalPast`: if `p` lies in the domain of dependence of a
-  subset of the initial slice, then `J⁻_D(p)` is compact.
+* `TauCeti.CompressibleEuler.isCompact_causalPast`: let `E` be finite-dimensional, `D` a locally
+  closed subset of the half-space `[t₀, ∞) × E`, and `κ` continuous on `D`. If `p` lies in the
+  domain of dependence in `D` of a subset of the slice at the time `t₀`, then `J⁻_D(p)` is compact.
 * `TauCeti.CompressibleEuler.causalPast_const`: the causal pasts of a constant cone field on a
   half-space.
 
@@ -115,10 +117,8 @@ theorem causalPast_subset_causalPast (hq : q ∈ causalPast κ D p) :
   -- Follow `y` up to the time of `q`, and `x` afterwards.
   set z : ℝ → E := fun t ↦ if t ≤ q.1 then y t else x t
   have hzy : EqOn z y (Icc r.1 q.1) := fun t ht ↦ ite_eq_left ht.2
-  have hzx : EqOn z x (Icc q.1 p.1) := fun t ht ↦ by
-    rcases ht.1.eq_or_lt with rfl | h
-    · simp [z, hyq, hxq]
-    · exact ite_eq_right h.not_ge
+  have hzx : EqOn z x (Icc q.1 p.1) :=
+    (eqOn_ite_le_Ici (hyq.trans hxq.symm)).mono Icc_subset_Ici_self
   have hz := (hy.congr hzy).union (hx.congr hzx) (isGreatest_Icc hrq) (isLeast_Icc hqp)
   rw [Icc_union_Icc_eq_Icc hrq hqp] at hz
   exact mem_causalPast_iff_exists_Icc.2 ⟨hrq.trans hqp, z, hz,
@@ -150,25 +150,6 @@ theorem futureDomainOfDependence_inter_subset (h : D' ⊆ D)
   exact ⟨t, ht, htS, hx.mem t ht⟩
 
 /-! ### Dependence on a subset of the initial slice -/
-
-/-- A past causal curve in a subset of the half-space `[t₀, ∞) × E` which is defined at the time
-`t₀` is past-inextendible. -/
-theorem IsPastCausalCurve.isPastInextendible_of_left_mem (hD : D ⊆ Ici t₀ ×ˢ univ)
-    (hx : IsPastCausalCurve κ D p J x) (ht₀ : t₀ ∈ J) : IsPastInextendible κ D p J x :=
-  isPastInextendible_iff.2 fun _ _ hy hJ _ ↦ Subset.antisymm (fun _ ht ↦
-    hx.ordConnected.out ht₀ hx.isGreatest.1 ⟨(hD (hy.mem _ ht)).1, hy.isGreatest.2 ht⟩) hJ
-
-/-- Let `D ⊆ [t₀, ∞) × E` and let `p` depend on a subset `S` of the slice at the time `t₀`. Then
-every past-inextendible causal curve in `D` ending at `p` is defined on `[t₀, p.1]`, and it starts
-in `S`. -/
-theorem IsPastInextendible.eq_Icc_and_mem_of_mem_futureDomainOfDependence
-    (hinext : IsPastInextendible κ D p J x) (hx : IsPastCausalCurve κ D p J x)
-    (hD : D ⊆ Ici t₀ ×ˢ univ) (hS : S ⊆ {t₀} ×ˢ univ) (hp : p ∈ futureDomainOfDependence κ D S) :
-    J = Icc t₀ p.1 ∧ (t₀, x t₀) ∈ S := by
-  obtain ⟨t, ht, htS⟩ := (mem_futureDomainOfDependence.1 hp).2 J x hx hinext
-  obtain rfl : t = t₀ := (hS htS).1
-  exact ⟨Subset.antisymm (fun s hs ↦ ⟨(hD (hx.mem s hs)).1, hx.isGreatest.2 hs⟩)
-    (hx.ordConnected.out ht hx.isGreatest.1), htS⟩
 
 /-- If `D ⊆ [t₀, ∞) × E` and `p` depends on a subset `S` of the slice at the time `t₀`, then the
 causal past of `p` meets this slice only in points of `S`. -/

@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Analysis.PDE.CompressibleEuler.DomainOfDependence
 import TauCeti.Analysis.Convex.Measure
+import TauCeti.Order.Interval.Set.OrdConnected
 import TauCeti.Topology.EMetricSpace.Lipschitz
 import TauCeti.Topology.EMetricSpace.Lipschitz.Union
+import TauCeti.Topology.Order.Interval.Basic
 
 /-!
 # Causal curves of a sound-cone field: restriction, localisation and straight segments
@@ -25,8 +27,10 @@ operations on them, and the existence of straight causal curves near a point.
 * `TauCeti.CompressibleEuler.isCausalCurve_of_forall_Icc`: a curve which is causal on every compact
   subinterval is causal.
 * `TauCeti.CompressibleEuler.exists_isPastCausalCurve_add_smul` and
-  `TauCeti.CompressibleEuler.exists_isCausalCurve_Icc_add_smul`: a velocity in the open cone at `p`
-  gives a causal segment which ends at `p`, and one which starts at `p`.
+  `TauCeti.CompressibleEuler.exists_isCausalCurve_Icc_add_smul`: let the cone field be continuous at
+  `p` within `D`. Then a velocity in the open cone at `p` gives a causal segment in `D` which ends
+  at `p` if `D` is a neighbourhood of `p` within the times up to that of `p`, and one which starts
+  at `p` if `D` is a neighbourhood of `p` within the times from that of `p` on.
 
 ## References
 
@@ -96,37 +100,17 @@ theorem isCausalCurve_of_forall_Icc (hJ : J.OrdConnected)
     (h : ∀ a ∈ J, ∀ b ∈ J, a ≤ b → IsCausalCurve κ D (Icc a b) x) : IsCausalCurve κ D J x := by
   refine ⟨hJ, fun t ht ↦ (h t ht t ht le_rfl).mem t ⟨le_rfl, le_rfl⟩, fun t ht ↦ ?_, ?_⟩
   · -- A compact subinterval which is a neighbourhood of `t` in `J`.
-    obtain ⟨a, haJ, hat, ha⟩ : ∃ a ∈ J, a ≤ t ∧ ∀ᶠ r in 𝓝[J] t, a ≤ r := by
-      by_cases hl : ∃ a ∈ J, a < t
-      · obtain ⟨a, haJ, hat⟩ := hl
-        exact ⟨a, haJ, hat.le, mem_nhdsWithin_of_mem_nhds (Ici_mem_nhds hat)⟩
-      · push Not at hl
-        exact ⟨t, ht, le_rfl, eventually_mem_nhdsWithin.mono hl⟩
-    obtain ⟨b, hbJ, htb, hb⟩ : ∃ b ∈ J, t ≤ b ∧ ∀ᶠ r in 𝓝[J] t, r ≤ b := by
-      by_cases hl : ∃ b ∈ J, t < b
-      · obtain ⟨b, hbJ, htb⟩ := hl
-        exact ⟨b, hbJ, htb.le, mem_nhdsWithin_of_mem_nhds (Iic_mem_nhds htb)⟩
-      · push Not at hl
-        exact ⟨t, ht, le_rfl, eventually_mem_nhdsWithin.mono hl⟩
-    obtain ⟨K, s, hs, hK⟩ := (h a haJ b hbJ (hat.trans htb)).locallyLipschitzOn ⟨hat, htb⟩
-    exact ⟨K, s, nhdsWithin_le_of_mem (ha.and hb) hs, hK⟩
-  · -- Almost every time lies in the interior of a compact subinterval with rational ends.
-    have hae : ∀ᵐ t, ∀ q r : ℚ, (q : ℝ) ∈ J → (r : ℝ) ∈ J → (q : ℝ) ≤ r → t ∈ Icc (q : ℝ) r →
-        DifferentiableWithinAt ℝ x (Icc (q : ℝ) r) t ∧
-          ‖derivWithin x (Icc (q : ℝ) r) t - (κ (t, x t)).2‖ ≤ (κ (t, x t)).1 := by
-      simp only [ae_all_iff]
-      exact fun q r hq hr hqr ↦ (h q hq r hr hqr).ae_norm_sub_le
-    filter_upwards [hae, hJ.convex.ae_mem_interior] with t ht hn htJ
-    obtain ⟨l, u, ⟨hlt, htu⟩, hlu⟩ :=
-      mem_nhds_iff_exists_Ioo_subset.1 (mem_interior_iff_mem_nhds.1 (hn htJ))
-    obtain ⟨q, hlq, hqt⟩ := exists_rat_btwn hlt
-    obtain ⟨r, htr, hru⟩ := exists_rat_btwn htu
-    have hq : (q : ℝ) ∈ J := hlu ⟨hlq, hqt.trans htu⟩
-    have hr : (r : ℝ) ∈ J := hlu ⟨hlt.trans htr, hru⟩
-    have hset : Icc (q : ℝ) r =ᶠ[𝓝 t] J := by
-      filter_upwards [Icc_mem_nhds hqt htr] with s hs using
-        ⟨fun _ ↦ hJ.out hq hr hs, fun _ ↦ hs⟩
-    obtain ⟨hd, hw⟩ := ht q r hq hr (hqt.trans htr).le ⟨hqt.le, htr.le⟩
+    obtain ⟨a, b, habJ, hat, -, hn⟩ := hJ.exists_Icc_mem_nhdsWithin ht ht
+    have hab : a ≤ b := hat.1.trans hat.2
+    obtain ⟨K, s, hs, hK⟩ :=
+      (h a (habJ ⟨le_rfl, hab⟩) b (habJ ⟨hab, le_rfl⟩) hab).locallyLipschitzOn hat
+    exact ⟨K, s, nhdsWithin_le_of_mem hn hs, hK⟩
+  · refine ae_of_mem_of_ae_of_mem_inter_Ioo fun a b ha hb hab ↦ ?_
+    filter_upwards [(h a ha b hb hab.le).ae_norm_sub_le] with t ht htJ
+    have hset : Icc a b =ᶠ[𝓝 t] J := by
+      filter_upwards [Icc_mem_nhds htJ.2.1 htJ.2.2] with s hs using
+        ⟨fun _ ↦ hJ.out ha hb hs, fun _ ↦ hs⟩
+    obtain ⟨hd, hw⟩ := ht (Ioo_subset_Icc_self htJ.2)
     exact ⟨(differentiableWithinAt_congr_set hset).1 hd, by rwa [← derivWithin_congr_set hset]⟩
 
 /-- **Concatenation.** A curve which is causal on an interval with greatest element `b` and on an
@@ -140,21 +124,16 @@ theorem IsCausalCurve.union (h₁ : IsCausalCurve κ D J₁ x) (h₂ : IsCausalC
   have hright {t : ℝ} (ht : b < t) : J₂ =ᶠ[𝓝 t] (J₁ ∪ J₂ : Set ℝ) := by
     filter_upwards [Ioi_mem_nhds ht] with r hr
     exact ⟨fun h ↦ .inr h, fun h ↦ h.resolve_left fun h' ↦ (hb₁.2 h').not_gt hr⟩
-  refine ⟨?_, fun t ht ↦ ht.elim (h₁.mem t) (h₂.mem t),
+  refine ⟨h₁.ordConnected.union h₂.ordConnected ⟨b, hb₁.1, hb₂.1⟩,
+    fun t ht ↦ ht.elim (h₁.mem t) (h₂.mem t),
     h₁.locallyLipschitzOn.union_of_isGreatest_of_isLeast h₂.locallyLipschitzOn hb₁ hb₂, ?_⟩
-  · refine ordConnected_iff.2 fun s hs t ht _ r hr ↦ ?_
-    rcases le_total r b with h | h
-    · refine .inl (hs.elim (fun hs ↦ h₁.ordConnected.out hs hb₁.1 ⟨hr.1, h⟩) fun hs ↦ ?_)
-      exact h.antisymm ((hb₂.2 hs).trans hr.1) ▸ hb₁.1
-    · refine .inr (ht.elim (fun ht ↦ ?_) fun ht ↦ h₂.ordConnected.out hb₂.1 ht ⟨h, hr.2⟩)
-      exact (hr.2.trans (hb₁.2 ht)).antisymm h ▸ hb₂.1
-  · filter_upwards [h₁.ae_norm_sub_le, h₂.ae_norm_sub_le, Measure.ae_ne volume b]
-      with t ht₁ ht₂ htb ht
-    rcases lt_or_gt_of_ne htb with h | h
-    · rw [← differentiableWithinAt_congr_set (hleft h), ← derivWithin_congr_set (hleft h)]
-      exact ht₁ (ht.resolve_right fun h' ↦ (hb₂.2 h').not_gt h)
-    · rw [← differentiableWithinAt_congr_set (hright h), ← derivWithin_congr_set (hright h)]
-      exact ht₂ (ht.resolve_left fun h' ↦ (hb₁.2 h').not_gt h)
+  filter_upwards [h₁.ae_norm_sub_le, h₂.ae_norm_sub_le, Measure.ae_ne volume b]
+    with t ht₁ ht₂ htb ht
+  rcases lt_or_gt_of_ne htb with h | h
+  · rw [← differentiableWithinAt_congr_set (hleft h), ← derivWithin_congr_set (hleft h)]
+    exact ht₁ (ht.resolve_right fun h' ↦ (hb₂.2 h').not_gt h)
+  · rw [← differentiableWithinAt_congr_set (hright h), ← derivWithin_congr_set (hright h)]
+    exact ht₂ (ht.resolve_left fun h' ↦ (hb₁.2 h').not_gt h)
 
 /-! ### Straight causal curves -/
 
@@ -196,7 +175,7 @@ theorem exists_isCausalCurve_add_smul {T : Set ℝ} (hT : T.OrdConnected)
 /-- **Causal segments into the past.** If `D` is a neighbourhood of `p` within the times up to that
 of `p`, and `u` lies in the open cone at `p`, then the segment of velocity `u` is a past causal
 curve in `D` ending at `p` on some interval `[p.1 - δ, p.1]`. The hypothesis on `D` holds when `D`
-is relatively open in `[t₀, ∞) × E` and `t₀ < p.1`. -/
+is relatively open in `[t₀, ∞) × E`, contains `p`, and `t₀ < p.1`. -/
 theorem exists_isPastCausalCurve_add_smul (hD : D ∈ 𝓝[Iic p.1 ×ˢ univ] p)
     (hκ : ContinuousWithinAt κ D p) {u : E} (hu : ‖u - (κ p).2‖ < (κ p).1) : ∃ δ > 0,
       IsPastCausalCurve κ D p (Icc (p.1 - δ) p.1) fun t ↦ p.2 + (t - p.1) • u := by

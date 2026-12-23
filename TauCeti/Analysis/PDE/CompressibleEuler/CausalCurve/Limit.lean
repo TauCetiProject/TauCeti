@@ -10,6 +10,8 @@ public import TauCeti.Analysis.PDE.CompressibleEuler.CausalCurve.Integral
 import Mathlib.Topology.MetricSpace.UniformConvergence
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.JointConvergence
 import TauCeti.Topology.ContinuousMap.Ascoli
+import TauCeti.Topology.Order.Interval.Basic
+import TauCeti.Topology.Order.ProjIcc
 
 /-!
 # Limits of causal curves
@@ -48,16 +50,6 @@ open scoped NNReal
 
 namespace TauCeti.CompressibleEuler
 
-/-- A time `s ∈ [α, β]` is the limit of its projections to intervals `[a m, b m]` whose ends
-converge to `α` and `β`. -/
-private theorem tendsto_max_min {a b : ℕ → ℝ} {α β s : ℝ} (ha : Tendsto a atTop (𝓝 α))
-    (hb : Tendsto b atTop (𝓝 β)) (hab : ∀ m, a m ≤ b m) (hs : s ∈ Icc α β) :
-    (∀ m, max (a m) (min (b m) s) ∈ Icc (a m) (b m)) ∧
-      Tendsto (fun m ↦ max (a m) (min (b m) s)) atTop (𝓝 s) := by
-  refine ⟨fun m ↦ ⟨le_max_left _ _, max_le (hab m) (min_le_left _ _)⟩, ?_⟩
-  have h := ha.max (hb.min (tendsto_const_nhds (x := s)))
-  rwa [min_eq_right hs.2, max_eq_right hs.1] at h
-
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {κ : ℝ × E → ℝ × E} {D K : Set (ℝ × E)}
 
@@ -74,26 +66,25 @@ theorem isCausalCurve_of_tendsto (hK : IsCompact K) (hκ : ContinuousOn κ K) {a
       Tendsto (fun m ↦ x m (u m)) atTop (𝓝 (y s))) : IsCausalCurve κ K (Icc α β) y := by
   have := FiniteDimensional.completeSpace ℝ E
   -- Each time `s` of the limit is the limit of the times `u s m` of the curves.
-  set u : ℝ → ℕ → ℝ := fun s m ↦ max (a m) (min (b m) s)
-  have hu (s : ℝ) (hs : s ∈ Icc α β) : ∀ m, u s m ∈ Icc (a m) (b m) :=
-    (tendsto_max_min ha hb hab hs).1
+  set u : ℝ → ℕ → ℝ := fun s m ↦ projIcc (a m) (b m) (hab m) s
+  have hu (s : ℝ) (m : ℕ) : u s m ∈ Icc (a m) (b m) := (projIcc _ _ (hab m) s).property
   have hut (s : ℝ) (hs : s ∈ Icc α β) : Tendsto (u s) atTop (𝓝 s) :=
-    (tendsto_max_min ha hb hab hs).2
-  have hlim (s : ℝ) (hs : s ∈ Icc α β) := hy s hs (u s) (hu s hs) (hut s hs)
+    tendsto_projIcc_of_tendsto ha hb hab hs tendsto_const_nhds
+  have hlim (s : ℝ) (hs : s ∈ Icc α β) := hy s hs (u s) (hu s) (hut s hs)
   have hyK (s : ℝ) (hs : s ∈ Icc α β) : (s, y s) ∈ K :=
     hK.isClosed.mem_of_tendsto ((hut s hs).prodMk_nhds (hlim s hs))
-      (.of_forall fun m ↦ (hx m).mem _ (hu s hs m))
+      (.of_forall fun m ↦ (hx m).mem _ (hu s m))
   refine (isCausalCurve_iff_norm_sub_sub_integral_le hκ ordConnected_Icc hyK).2
     fun s hs t ht hst ↦ ?_
-  have hmono (m : ℕ) : u s m ≤ u t m := max_le_max le_rfl (min_le_min le_rfl hst)
+  have hmono (m : ℕ) : u s m ≤ u t m := monotone_projIcc (hab m) hst
   have hsub (m : ℕ) : Icc (u s m) (u t m) ⊆ Icc (a m) (b m) :=
-    Icc_subset_Icc (hu s hs m).1 (hu t ht m).2
+    Icc_subset_Icc (hu s m).1 (hu t m).2
   have hsub' : Icc s t ⊆ Icc α β := Icc_subset_Icc hs.1 ht.2
   have hpt (r : ℝ) (hr : r ∈ Ioo s t) : Tendsto (fun m ↦ x m r) atTop (𝓝 (y r)) := by
     refine (hlim r (hsub' (Ioo_subset_Icc_self hr))).congr' ?_
     filter_upwards [ha.eventually_lt_const (hs.1.trans_lt hr.1),
       hb.eventually_const_lt (hr.2.trans_le ht.2)] with m h₁ h₂
-    simp only [u, min_eq_right h₂.le, max_eq_right h₁.le]
+    simp only [u, projIcc_of_mem (hab m) ⟨h₁.le, h₂.le⟩]
   -- The integral inequalities pass to the limit.
   have hcont := Eventually.of_forall (f := atTop) fun m ↦ (hx m).continuousOn.mono (hsub m)
   have hmem := Eventually.of_forall (f := atTop) fun m r hr ↦ (hx m).mem r (hsub m hr)
@@ -103,7 +94,7 @@ theorem isCausalCurve_of_tendsto (hK : IsCompact K) (hκ : ContinuousOn κ K) {a
   have hc := tendsto_intervalIntegral_comp_of_tendsto_endpoints (μ := volume) hK hκ.fst (hut s hs)
     (hut t ht) (.of_forall hmono) hcont hmem hmem' hpt
   exact le_of_tendsto_of_tendsto' (((hlim t ht).sub (hlim s hs)).sub hv).norm hc
-    fun m ↦ (hx m).norm_sub_sub_integral_le hκ (hu s hs m) (hu t ht m) (hmono m)
+    fun m ↦ (hx m).norm_sub_sub_integral_le hκ (hu s m) (hu t m) (hmono m)
 
 /-- Let `x m` be causal curves whose restrictions to `[a j m, b j m]` lie in a compact set `K j`,
 for each `j : ℕ`. Then a subsequence of the restrictions converges locally uniformly for every `j`,
@@ -112,8 +103,8 @@ private theorem exists_strictMono_tendstoLocallyUniformly {K : ℕ → Set (ℝ 
     (hK : ∀ j, IsCompact (K j)) (hκ : ∀ j, ContinuousOn κ (K j)) {a b : ℕ → ℕ → ℝ}
     (hab : ∀ j m, a j m ≤ b j m) {x : ℕ → ℝ → E}
     (hx : ∀ j m, IsCausalCurve κ (K j) (Icc (a j m) (b j m)) (x m)) :
-    ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ f : ℕ × ℝ → E, Continuous f ∧
-      TendstoLocallyUniformly (fun m q ↦ x (φ m) (projIcc _ _ (hab q.1 (φ m)) q.2)) f atTop := by
+    ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ f : ℕ → ℝ → E, ∀ j, Continuous (f j) ∧
+      TendstoLocallyUniformly (fun m t ↦ x (φ m) (projIcc _ _ (hab j (φ m)) t)) (f j) atTop := by
   choose M hM using fun j ↦ exists_lipschitzOnWith_of_isCausalCurve (hK j) (hκ j)
   have hLip (j m : ℕ) : LipschitzWith (M j) fun t ↦ x m (projIcc _ _ (hab j m) t) := by
     simpa [Function.comp_def] using
@@ -126,18 +117,8 @@ private theorem exists_strictMono_tendstoLocallyUniformly {K : ℕ → Set (ℝ 
     (f := fun m ↦ (⟨_, hequi.continuous m⟩ : C(ℕ × ℝ, E))) hequi fun q ↦
       ⟨Prod.snd '' K q.1, (hK q.1).image continuous_snd, fun m ↦
         ⟨_, (hx q.1 m).mem _ (projIcc _ _ (hab q.1 m) q.2).property, rfl⟩⟩
-  exact ⟨φ, hφ, f, f.continuous, ContinuousMap.tendsto_iff_tendstoLocallyUniformly.1 hf⟩
-
-omit [NormedSpace ℝ E] [FiniteDimensional ℝ E] in
-/-- Convergence along the times of the curves, from locally uniform convergence of their constant
-extensions. -/
-private theorem tendsto_apply_of_tendstoLocallyUniformly {a b : ℕ → ℕ → ℝ}
-    {hab : ∀ j m, a j m ≤ b j m} {x : ℕ → ℝ → E} {f : ℕ × ℝ → E} (hf : Continuous f)
-    (h : TendstoLocallyUniformly (fun m q ↦ x m (projIcc _ _ (hab q.1 m) q.2)) f atTop) {j : ℕ}
-    {s : ℝ} {u : ℕ → ℝ} (hu : ∀ᶠ m in atTop, u m ∈ Icc (a j m) (b j m))
-    (hus : Tendsto u atTop (𝓝 s)) : Tendsto (fun m ↦ x m (u m)) atTop (𝓝 (f (j, s))) := by
-  refine (h.tendsto_comp hf.continuousAt (tendsto_const_nhds.prodMk_nhds hus)).congr' ?_
-  exact hu.mono fun m hm ↦ congrArg (fun t : Icc _ _ ↦ x m t) (projIcc_of_mem (hab j m) hm)
+  exact ⟨φ, hφ, fun j t ↦ f (j, t), fun j ↦ ⟨f.continuous.comp (Continuous.prodMk_right j),
+    (ContinuousMap.tendsto_iff_tendstoLocallyUniformly.1 hf).comp _ (Continuous.prodMk_right j)⟩⟩
 
 /-- **Compactness of causal curves in a compact set.** Let the cone field be continuous on the
 compact set `K`. Every sequence of causal curves in `K` on a common interval `[a, b]` has a
@@ -149,59 +130,17 @@ theorem exists_strictMono_tendstoUniformlyOn_of_isCausalCurve (hK : IsCompact K)
       TendstoUniformlyOn (fun m ↦ x (φ m)) y atTop (Icc a b) := by
   rcases lt_or_ge b a with hba | hab
   · exact ⟨id, strictMono_id, x 0, hx 0, by simp [Icc_eq_empty hba.not_ge]⟩
-  obtain ⟨φ, hφ, f, hf, hlim⟩ := exists_strictMono_tendstoLocallyUniformly (fun _ ↦ hK)
+  obtain ⟨φ, hφ, f, h⟩ := exists_strictMono_tendstoLocallyUniformly (fun _ ↦ hK)
     (fun _ ↦ hκ) (a := fun _ _ ↦ a) (b := fun _ _ ↦ b) (fun _ _ ↦ hab) fun _ ↦ hx
-  refine ⟨φ, hφ, fun t ↦ f (0, t), isCausalCurve_of_tendsto hK hκ tendsto_const_nhds
+  obtain ⟨hf, hlim⟩ := h 0
+  refine ⟨φ, hφ, f 0, isCausalCurve_of_tendsto hK hκ tendsto_const_nhds
     tendsto_const_nhds (fun _ ↦ hab) (fun m ↦ hx (φ m)) fun s _ u hu hus ↦
-      tendsto_apply_of_tendstoLocallyUniformly (hab := fun _ _ ↦ hab) hf hlim (.of_forall hu) hus,
-    ?_⟩
-  have hu := (tendstoLocallyUniformlyOn_iff_tendstoUniformlyOn_of_compact
-    (isCompact_singleton.prod isCompact_Icc)).1
-      (hlim.tendstoLocallyUniformlyOn (s := {0} ×ˢ Icc a b))
-  have h := (hu.comp fun t : ℝ ↦ ((0 : ℕ), t)).mono (s' := Icc a b) fun t ht ↦ ⟨rfl, ht⟩
-  exact h.congr (.of_forall fun m t ht ↦ by simp [projIcc_of_mem _ ht])
+      tendsto_apply_of_tendstoLocallyUniformly_projIcc hf.continuousAt hlim (.of_forall hu) hus, ?_⟩
+  exact ((tendstoLocallyUniformlyOn_iff_tendstoUniformlyOn_of_compact isCompact_Icc).1
+    hlim.tendstoLocallyUniformlyOn).congr
+      (.of_forall fun m t ht ↦ by simp [projIcc_of_mem _ ht])
 
 /-! ### Limits in a locally closed set -/
-
-omit [NormedSpace ℝ E] [FiniteDimensional ℝ E] in
-/-- The first time from which a curve in `D` stays in the closed set `K`, given that it ends in `K`:
-if it is not the starting time, then the curve is there outside every set `K'` of which `K` is a
-neighbourhood within `D`. -/
-private theorem exists_first_time {x : ℝ → E} {a b : ℝ} (hx : ContinuousOn x (Icc a b))
-    (hab : a ≤ b) (hD : ∀ t ∈ Icc a b, (t, x t) ∈ D) (hK : IsClosed K) (hb : (b, x b) ∈ K) :
-    ∃ σ ∈ Icc a b, (∀ r ∈ Icc σ b, (r, x r) ∈ K) ∧
-      (∀ s ∈ Icc a b, (∀ r ∈ Icc s b, (r, x r) ∈ K) → σ ≤ s) ∧
-      ∀ K' : Set (ℝ × E), (∀ q ∈ K', K ∈ 𝓝[D] q) → a < σ → (σ, x σ) ∉ K' := by
-  have hgraph : ContinuousOn (fun t ↦ (t, x t)) (Icc a b) := continuousOn_id.prodMk hx
-  set T : Set ℝ := {s ∈ Icc a b | ∀ r ∈ Icc s b, (r, x r) ∈ K}
-  have hbT : b ∈ T := ⟨⟨hab, le_rfl⟩, fun r hr ↦ le_antisymm hr.2 hr.1 ▸ hb⟩
-  have hbdd : BddBelow T := ⟨a, fun s hs ↦ hs.1.1⟩
-  have hσ : sInf T ∈ Icc a b := ⟨le_csInf ⟨b, hbT⟩ fun s hs ↦ hs.1.1, csInf_le hbdd hbT⟩
-  have hgt (r : ℝ) (hr : sInf T < r) (hrb : r ≤ b) : (r, x r) ∈ K := by
-    obtain ⟨s, hs, hsr⟩ := exists_lt_of_csInf_lt ⟨b, hbT⟩ hr
-    exact hs.2 r ⟨hsr.le, hrb⟩
-  have hmem : ∀ r ∈ Icc (sInf T) b, (r, x r) ∈ K := by
-    rcases hσ.2.eq_or_lt with h | h
-    · rw [h]
-      exact hbT.2
-    · have hcl := hgraph.preimage_isClosed_of_isClosed isClosed_Icc hK
-      have hsub : Ioc (sInf T) b ⊆ Icc a b ∩ (fun t ↦ (t, x t)) ⁻¹' K := fun r hr ↦
-        ⟨⟨hσ.1.trans hr.1.le, hr.2⟩, hgt r hr.1 hr.2⟩
-      rw [← closure_Ioc h.ne]
-      exact fun r hr ↦ (closure_minimal hsub hcl hr).2
-  refine ⟨sInf T, hσ, hmem, fun s hs h ↦ csInf_le hbdd ⟨hs, h⟩, fun K' hK' haσ hσK ↦ ?_⟩
-  -- Otherwise the curve is in `K` for a short time before `sInf T`.
-  have hev : ∀ᶠ r in 𝓝[Icc a b] (sInf T), (r, x r) ∈ K :=
-    (tendsto_nhdsWithin_iff.2 ⟨hgraph _ hσ, eventually_mem_nhdsWithin.mono hD⟩).eventually
-      (hK' _ hσK)
-  have hev' : {r | (r, x r) ∈ K} ∈ 𝓝[≤] (sInf T) :=
-    nhdsWithin_le_of_mem (mem_of_superset (Icc_mem_nhdsLE haσ) (Icc_subset_Icc_right hσ.2)) hev
-  obtain ⟨l, hl, hlK⟩ := (mem_nhdsLE_iff_exists_mem_Ico_Ioc_subset haσ).1 hev'
-  obtain ⟨s, hls, hsσ⟩ := exists_between hl.2
-  refine hsσ.not_ge (csInf_le hbdd ⟨⟨hl.1.trans hls.le, hsσ.le.trans hσ.2⟩, fun r hr ↦ ?_⟩)
-  rcases le_or_gt r (sInf T) with h | h
-  · exact hlK ⟨hls.trans_le hr.1, h⟩
-  · exact hgt r h hr.2
 
 /-- The data of a convergent sequence of past causal curves, used in the proof of the limit curve
 theorem. The sets `K j` exhaust `D` by compact sets, and `σ j m` is the first time from which on the
@@ -245,8 +184,10 @@ omit [FiniteDimensional ℝ E] in
 /-- The limit curves extend each other. -/
 private theorem apply_eq_apply (h : ConvergentCurves κ D K a α p p' x σ τ f) {i j : ℕ}
     (hij : i ≤ j) {s : ℝ} (hs : s ∈ Icc (τ i) p'.1) : f i s = f j s := by
-  obtain ⟨hu, hus⟩ := tendsto_max_min (h.tendsto_time i) h.tendsto_end.fst_nhds
-    (fun m ↦ (h.mem_Icc i m).2) hs
+  have hle (m : ℕ) := (h.mem_Icc i m).2
+  have hu (m : ℕ) := (projIcc _ _ (hle m) s).property
+  have hus := tendsto_projIcc_of_tendsto (h.tendsto_time i) h.tendsto_end.fst_nhds hle hs
+    tendsto_const_nhds
   exact tendsto_nhds_unique (h.tendsto_apply i s _ (.of_forall hu) hus)
     (h.tendsto_apply j s _ (.of_forall fun m ↦ ⟨(h.anti i j hij _).trans (hu m).1, (hu m).2⟩) hus)
 
@@ -359,8 +300,9 @@ private theorem exists_convergentCurves (hκ : ContinuousOn κ D)
     rcases hij.eq_or_lt with rfl | h
     · exact Subset.rfl
     · exact fun q hq ↦ mem_of_mem_nhdsWithin (hKD i hq) (hKn i j h q hq)
-  choose σ hσI hσK hσle hσK' using fun j m ↦ exists_first_time (hx m).continuousOn
-    (hx m).isGreatest.1.1 (hx m).mem (hK j).isClosed (K := K j)
+  -- The first time from which on the curve `x m` stays in `K j`.
+  choose σ hσI hσK hσle hσK' using fun j m ↦ (hK j).isClosed.exists_last_entry
+    (γ := fun t ↦ (t, x m t)) (continuousOn_id.prodMk (hx m).continuousOn) (hx m).isGreatest.1.1
     (hKm 0 j j.zero_le ((hx m).apply_fst.symm ▸ hpK m))
   -- Along a subsequence the times converge, and then the curves from these times on.
   obtain ⟨A, hA⟩ := ha.bddBelow_range
@@ -368,13 +310,13 @@ private theorem exists_convergentCurves (hκ : ContinuousOn κ D)
   obtain ⟨τ, -, φ₁, hφ₁, hτ⟩ := (isCompact_univ_pi fun _ : ℕ ↦ isCompact_Icc (a := A)
     (b := B)).tendsto_subseq (x := fun m j ↦ σ j m) fun m j _ ↦
       ⟨(hA (mem_range_self m)).trans (hσI j m).1, (hσI j m).2.trans (hB (mem_range_self m))⟩
-  obtain ⟨φ₂, hφ₂, f, hf, hlim⟩ := exists_strictMono_tendstoLocallyUniformly hK
+  obtain ⟨φ₂, hφ₂, f, hf⟩ := exists_strictMono_tendstoLocallyUniformly hK
     (fun j ↦ hκ.mono (hKD j)) (a := fun j m ↦ σ j (φ₁ m)) (b := fun _ m ↦ (p (φ₁ m)).1)
     (fun j m ↦ (hσI j (φ₁ m)).2) (x := fun m ↦ x (φ₁ m)) fun j m ↦
       ((hx (φ₁ m)).toIsCausalCurve.restrict ordConnected_Icc
         (Icc_subset_Icc_left (hσI j (φ₁ m)).1)).of_mem (hσK j (φ₁ m))
   have hφ := hφ₁.comp hφ₂
-  exact ⟨φ₁ ∘ φ₂, hφ, fun j m ↦ σ j (φ₁ (φ₂ m)), τ, fun j s ↦ f (j, s),
+  exact ⟨φ₁ ∘ φ₂, hφ, fun j m ↦ σ j (φ₁ (φ₂ m)), τ, f,
     { continuousOn := hκ
       isCompact := hK
       subset := hKD
@@ -386,11 +328,11 @@ private theorem exists_convergentCurves (hκ : ContinuousOn κ D)
       mem_Icc := fun j m ↦ hσI j _
       mem := fun j m ↦ hσK j _
       anti := fun i j hij m ↦ hσle j _ _ (hσI i _) fun r hr ↦ hKm i j hij (hσK i _ r hr)
-      notMem := fun i j hij m ↦ hσK' j _ (K i) (hKn i j hij)
+      notMem := fun i j hij m ha hmem ↦ hσK' j _ ha
+        (nhdsWithin_mono _ (image_subset_iff.2 (hx _).mem) (hKn i j hij _ hmem))
       tendsto_time := fun j ↦ (tendsto_pi_nhds.1 hτ j).comp hφ₂.tendsto_atTop
       tendsto_apply := fun j s u hu hus ↦
-        tendsto_apply_of_tendstoLocallyUniformly (a := fun j m ↦ σ j (φ₁ (φ₂ m)))
-          (b := fun _ m ↦ (p (φ₁ (φ₂ m))).1) (hab := fun j m ↦ (hσI j _).2) hf hlim hu hus }⟩
+        tendsto_apply_of_tendstoLocallyUniformly_projIcc (hf j).1.continuousAt (hf j).2 hu hus }⟩
 
 /-- **The limit curve theorem for past causal curves.** Let `κ = (c, v)` be a continuous cone field
 on a locally closed set `D`, for example on a relatively open subset of a half-space `[t₀, ∞) × E`.
