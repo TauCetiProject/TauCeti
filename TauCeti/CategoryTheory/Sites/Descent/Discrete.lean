@@ -10,6 +10,7 @@ public import Mathlib.CategoryTheory.Bicategory.Modification.Pseudo
 public import Mathlib.CategoryTheory.Sites.Descent.IsStack
 public import TauCeti.CategoryTheory.Discrete.Basic
 import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Cat
+import TauCeti.CategoryTheory.Types.Basic
 
 /-!
 # The discrete pseudofunctor of a presheaf of types
@@ -40,6 +41,9 @@ in setoids.
   composites.
 * `CategoryTheory.Pseudofunctor.exists_eq_ofPresheafMap`: every strong transformation between
   discrete pseudofunctors of presheaves of types is induced by a morphism of presheaves.
+* `CategoryTheory.Pseudofunctor.isIso_iff_isEquivalence_ofPresheafMap_app`: a morphism of
+  presheaves is an isomorphism exactly when the strong transformation it induces has equivalence
+  components.
 * `CategoryTheory.Pseudofunctor.ofPresheafMapCompIsoOfEq`,
   `CategoryTheory.Pseudofunctor.eq_of_ofPresheafMap_modification`: a commutative square of
   presheaves gives an invertible modification between the composites of the induced strong
@@ -222,6 +226,14 @@ lemma isEquivalence_ofPresheafMap_app_iff {Q : Cᵒᵖ ⥤ Type w} (α : P ⟶ Q
     fun h ↦
       { full := (full_ofPresheafMap_app_iff α X).2 h.1
         essSurj := (essSurj_ofPresheafMap_app_iff α X).2 h.2 }⟩
+
+/-- A morphism of presheaves of types is an isomorphism exactly when the components of the strong
+transformation of discrete pseudofunctors it induces are equivalences. -/
+lemma isIso_iff_isEquivalence_ofPresheafMap_app {Q : Cᵒᵖ ⥤ Type w} (α : P ⟶ Q) :
+    IsIso α ↔ ∀ X, ((ofPresheafMap.{w'} α).app X).toFunctor.IsEquivalence :=
+  (FunctorToTypes.isIso_iff_bijective α).trans
+    ⟨fun h X ↦ (isEquivalence_ofPresheafMap_app_iff α X).2 (h X.as),
+      fun h X ↦ (isEquivalence_ofPresheafMap_app_iff α (.mk X)).1 (h _)⟩
 
 open scoped StrongTrans in
 /-- The strong transformation induced by the identity of `P` is isomorphic to the identity. -/

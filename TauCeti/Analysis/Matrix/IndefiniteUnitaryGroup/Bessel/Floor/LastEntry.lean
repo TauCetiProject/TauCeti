@@ -16,6 +16,7 @@ import TauCeti.MeasureTheory.Measure.Haar.DistribChar
 import TauCeti.MeasureTheory.Measure.HermitianPlace.OrthogonalSum
 import TauCeti.Probability.Kernel.Composition.IntegralCompProd
 import TauCeti.Probability.Kernel.Composition.MeasureCompProd
+import TauCeti.Topology.Algebra.Module.ExtendByZero
 import TauCeti.Topology.MetricSpace.Polish.LocallyCompact
 
 /-!
@@ -44,10 +45,13 @@ positive definite and has none, but the kernel exists when `#κ ≥ 2`
 
 ## Main results
 
-* `TauCeti.isClosedEmbedding_lastEntryVector`: for fixed `t` it is a closed embedding in `ω`.
+* `TauCeti.isClosedEmbedding_lastEntryVector`: for fixed `t` it is a closed embedding in `ω`;
+  `TauCeti.continuous_lastEntryVector_uncurry`: it is continuous in `t` and `ω`, and additive
+  (`TauCeti.lastEntryVector_add`).
 * `TauCeti.star_extend_dotProduct_splitGram_mulVec_lastEntryVector`: its last entry `⟨z, y⟩` is `t`.
 * `TauCeti.HermitianPlace.ae_star_lastEntryVector_dotProduct_splitGram_mulVec`: it has norm `-N` for
-  almost every `ω` on the sphere `⟨ω, ω⟩ = N⁻¹ t * star t - N`.
+  almost every `ω` on the sphere `⟨ω, ω⟩ = N⁻¹ t * star t - N`, so it lies on the quadric of the
+  top floor with norm `-N` (`TauCeti.HermitianPlace.ae_lastEntryVector_mem_floorQuadric`).
 * `TauCeti.HyperbolicBasis.lintegral_floorQuadricMeasure_top`,
   `TauCeti.HyperbolicBasis.integrable_and_integral_floorQuadricMeasure_top`: the integral over a
   quadric of the top floor, as an iterated integral over the last entry `t` and the sphere of `t`,
@@ -142,6 +146,47 @@ private theorem submatrix_mul_gram (ϱ : ℕ) (T : Matrix μ μ A) (E : Matrix �
   calc (I * E)ᴴ * splitGram ϱ T * (I * E) = Eᴴ * (Iᴴ * splitGram ϱ T * I) * E := by
         simp only [conjTranspose_mul, Matrix.mul_assoc]
     _ = Eᴴ * T * E := by rw [h]
+
+omit [TopologicalSpace A] [IsTopologicalRing A] [LocallyCompactSpace A] [MeasureSpace A]
+  [ContinuousStar A] [T2Space A] [SecondCountableTopology A] [BorelSpace A] [Fintype μ]
+  [DecidableEq μ] [DecidableEq κ] in
+/-- The vectors with a given last entry add up: `y(t, ω) + y(s, ω') = y(t + s, ω + ω')`. -/
+theorem lastEntryVector_add (ϱ : ℕ) (E : Matrix μ (κ ⊕ Unit) A) (π : Aˣ) (t s : A)
+    (ω ω' : κ → A) :
+    lastEntryVector ϱ E π t ω + lastEntryVector ϱ E π s ω' =
+      lastEntryVector ϱ E π (t + s) (ω + ω') := by
+  simp only [lastEntryVector_def]
+  rw [← Function.extend_add, add_zero, ← mulVec_add, ← Sum.elim_add_add]
+  congr 3
+  ext
+  simp [mul_add]
+
+omit [TopologicalSpace A] [IsTopologicalRing A] [LocallyCompactSpace A] [MeasureSpace A]
+  [ContinuousStar A] [T2Space A] [SecondCountableTopology A] [BorelSpace A] [Fintype μ]
+  [DecidableEq μ] [DecidableEq κ] in
+/-- The vector with last entry `0` and `ω = 0` is `0`. -/
+@[simp]
+theorem lastEntryVector_zero (ϱ : ℕ) (E : Matrix μ (κ ⊕ Unit) A) (π : Aˣ) :
+    lastEntryVector ϱ E π 0 (0 : κ → A) = 0 := by
+  have h := lastEntryVector_add ϱ E π (0 : A) 0 (0 : κ → A) 0
+  rw [add_zero, add_zero] at h
+  exact add_eq_left.1 h
+
+omit [LocallyCompactSpace A] [MeasureSpace A] [ContinuousStar A] [T2Space A]
+  [SecondCountableTopology A] [BorelSpace A] [Fintype μ] [DecidableEq μ] [DecidableEq κ] in
+/-- The vector with last entry `t` is a continuous function of `t` and `ω`. -/
+theorem continuous_lastEntryVector_uncurry (ϱ : ℕ) (E : Matrix μ (κ ⊕ Unit) A) (π : Aˣ) :
+    Continuous fun p : A × (κ → A) ↦ lastEntryVector ϱ E π p.1 p.2 := by
+  set v := fun p : A × (κ → A) ↦ Sum.elim p.2 fun _ : Unit ↦ ↑(-(star π)⁻¹ : Aˣ) * p.1
+  have hv : Continuous v := continuous_pi fun i ↦ by
+    rcases i with i | i <;> simp only [v, Sum.elim_inl, Sum.elim_inr] <;> fun_prop
+  have h_eq : (fun p : A × (κ → A) ↦ lastEntryVector ϱ E π p.1 p.2) =
+      Function.ExtendByZero.continuousLinearMap A A (Sum.inr ∘ Sum.inl : μ → SplitIndex ϱ μ) ∘
+        fun p ↦ E *ᵥ v p := by
+    funext p
+    simp [v, lastEntryVector_def]
+  rw [h_eq]
+  exact (ContinuousLinearMap.continuous _).comp (continuous_const.matrix_mulVec hv)
 
 namespace HyperbolicBasis
 
@@ -313,10 +358,7 @@ theorem isClosedEmbedding_lastEntryVector (ϱ : ℕ) {T : Matrix μ μ A}
       funext ((injective_inr_comp_inl ϱ).extend_apply _ _)
     ext i
     simp only [h, mulVec_mulVec, h_left, one_mulVec, Sum.elim_inl]
-  · change Continuous fun ω ↦ lastEntryVector ϱ E π t ω -- eta-expand for `simp`
-    simp only [lastEntryVector_def, ← submatrix_mul_mulVec]
-    refine continuous_const.matrix_mulVec (continuous_pi ?_)
-    rintro (i | i) <;> simp only [Sum.elim_inl, Sum.elim_inr] <;> fun_prop
+  · exact (continuous_lastEntryVector_uncurry ϱ E π).comp (Continuous.prodMk_right t)
 
 omit [TopologicalSpace A] [IsTopologicalRing A] [LocallyCompactSpace A] [MeasureSpace A]
   [ContinuousStar A] [T2Space A] [SecondCountableTopology A] [BorelSpace A] in
@@ -373,5 +415,20 @@ theorem HermitianPlace.ae_star_lastEntryVector_dotProduct_splitGram_mulVec (ϱ :
   filter_upwards [P.ae_normFiberMeasure_quadricIndex κ hr] with ω hω
   rw [star_lastEntryVector_dotProduct_splitGram_mulVec ϱ hE, hω]
   ring
+
+omit [DecidableEq μ] in
+/-- For almost every `ω` on the sphere `⟨ω, ω⟩ = N⁻¹ t * star t - N`, the vector `ω - N⁻¹ t z`
+lies on the quadric of the top floor `ϱ` with norm `-N`. -/
+theorem HermitianPlace.ae_lastEntryVector_mem_floorQuadric (ϱ : ℕ) {T : Matrix μ μ A}
+    {E : Matrix μ (κ ⊕ Unit) A} (hE : Eᴴ * T * E = fromBlocks 1 0 0 (-1)) (π : Aˣ) (t : A) :
+    ∀ᵐ ω ∂P.normFiberMeasure κ
+        (P.quadricIndex (↑(π * star π)⁻¹ * (t * star t) - ↑(π * star π))),
+      lastEntryVector ϱ E π t ω ∈ floorQuadric ϱ ϱ T (-↑(π * star π)) := by
+  filter_upwards [P.ae_star_lastEntryVector_dotProduct_splitGram_mulVec ϱ hE π t] with ω hω
+  refine mem_floorQuadric.2 ⟨fun i hi ↦ ?_, hω⟩
+  rw [lastEntryVector_def, Function.extend_apply']
+  · rfl
+  rintro ⟨a, rfl⟩
+  simp at hi
 
 end TauCeti

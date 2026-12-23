@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.MvPolynomial.Eval
+public import Mathlib.Algebra.Ring.Action.End
+import Mathlib.Algebra.MvPolynomial.Equiv
 import Mathlib.Algebra.BigOperators.Fin
 
 /-!
@@ -23,6 +25,10 @@ over `ℤ` they are the polynomials with nonnegative coefficients
 
 Evaluation at coefficient images simplifies to the coefficient image of evaluation, using
 Mathlib's `MvPolynomial.eval₂_comp` in reverse.
+
+An automorphism `e` of a `k`-algebra `L` acts on `MvPolynomial σ L` through
+`AddMonoidAlgebra.mapAlgAut`; as a ring automorphism it is `MvPolynomial.map e`
+(`MvPolynomial.toRingAut_mapAlgAut_apply`).
 -/
 
 public section
@@ -79,5 +85,18 @@ theorem mem_range_map_natCast_iff {p : MvPolynomial σ ℤ} :
       exact Int.natCast_nonneg n
   · obtain ⟨m, -, rfl⟩ := mem_coeffs_iff.mp hc
     exact ⟨(p.coeff m).toNat, Int.toNat_of_nonneg (hp m)⟩
+
+/-- An automorphism `e` of a `k`-algebra `L`, acting on the coefficients through
+`AddMonoidAlgebra.mapAlgAut`, is the ring automorphism `MvPolynomial.map e`. -/
+theorem toRingAut_mapAlgAut_apply {k L : Type*} [CommSemiring k] [CommSemiring L] [Algebra k L]
+    (e : L ≃ₐ[k] L) (p : MvPolynomial σ L) :
+    (MulSemiringAction.toRingAut (MvPolynomial σ L ≃ₐ[k] MvPolynomial σ L) _).comp
+      (AddMonoidAlgebra.mapAlgAut k (σ →₀ ℕ)) e p = map (e.toRingEquiv : L →+* L) p := by
+  rw [MonoidHom.comp_apply, MulSemiringAction.toRingAut_apply,
+    MulSemiringAction.toRingEquiv_apply_apply, AddMonoidAlgebra.mapAlgAut_apply, AlgEquiv.smul_def]
+  -- This step unfolds a definition: `MvPolynomial.mapAlgEquiv σ e` is defined as
+  -- `AddMonoidAlgebra.mapAlgEquiv _ _ e`, so the goal is `mapAlgEquiv_apply` after `change`.
+  change MvPolynomial.mapAlgEquiv σ e p = _
+  exact mapAlgEquiv_apply σ e p
 
 end MvPolynomial
