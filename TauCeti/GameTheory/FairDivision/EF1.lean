@@ -18,21 +18,19 @@ order, an EF1 allocation exists (`exists_isEF1_of_monotone`, Lipton–Markakis�
 Bouveret–Chevaleyre–Maudet, *Handbook of Computational Social Choice*, 2016, Theorem 12.8).
 -/
 public section
-
 namespace TauCeti.FairDivision
-
 variable {ι α R : Type*}
-
 /-- The bundle of player `i` under the allocation `a`: the goods `a` sends to `i`. -/
 def bundle [Fintype α] [DecidableEq ι] (a : α → ι) (i : ι) : Finset α :=
   Finset.univ.filter fun g => a g = i
 @[simp, grind =]
 theorem mem_bundle [Fintype α] [DecidableEq ι] {a : α → ι} {i : ι} {g : α} :
     g ∈ bundle a i ↔ a g = i := by simp [bundle]
-/-- Permuting the players by `σ` gives player `i` the bundle that `σ.symm i` had. -/
+/-- Relabelling players along `σ : ι ≃ κ` gives `k` the old bundle of `σ.symm k`. -/
 @[simp]
-theorem bundle_perm_comp [Fintype α] [DecidableEq ι] (σ : Equiv.Perm ι) (a : α → ι) (i : ι) :
-    bundle (σ ∘ a) i = bundle a (σ.symm i) := by ext g; simp [Equiv.eq_symm_apply]
+theorem bundle_equiv_comp [Fintype α] [DecidableEq ι] {κ : Type*} [DecidableEq κ] (σ : ι ≃ κ)
+    (a : α → ι) (k : κ) : bundle (σ ∘ a) k = bundle a (σ.symm k) :=
+  by ext g; simp [Equiv.eq_symm_apply]
 /-- Updating `a` at `g` to `i` adds `g` to the bundle of `i`, and removes `g` from the others. -/
 theorem bundle_update [Fintype α] [DecidableEq ι] [DecidableEq α] (a : α → ι) (g : α) (i j : ι) :
     bundle (Function.update a g i) j =
@@ -41,10 +39,11 @@ theorem bundle_update [Fintype α] [DecidableEq ι] [DecidableEq α] (a : α →
 /-- Bundles of distinct players are disjoint. -/
 theorem disjoint_bundle [Fintype α] [DecidableEq ι] (a : α → ι) {i j : ι} (h : i ≠ j) :
     Disjoint (bundle a i) (bundle a j) :=
-  Finset.disjoint_left.2 fun _ hi hj => h ((mem_bundle.1 hi).symm.trans (mem_bundle.1 hj))
+  Set.pairwiseDisjoint_filter a Set.univ Finset.univ (Set.mem_univ i) (Set.mem_univ j) h
 /-- The bundles of all players cover every good. -/
 theorem biUnion_bundle [Fintype α] [DecidableEq ι] [Fintype ι] [DecidableEq α] (a : α → ι) :
-    Finset.univ.biUnion (bundle a) = Finset.univ := by ext; simp
+    Finset.univ.biUnion (bundle a) = Finset.univ :=
+  Finset.biUnion_filter_eq_of_maps_to fun _ _ => Finset.mem_univ _
 section
 variable [DecidableEq ι] [DecidableEq α]
 /-- Envy-freeness up to one good: for all `i` and `j`, either
@@ -72,16 +71,16 @@ private theorem exists_unenvied_of_maximal [Fintype α] [Finite ι] [Nonempty ι
   obtain ⟨c, hc, hcs⟩ := (Set.mapsTo_univ f Set.univ).exists_isCycle
     (fun j _ heq => lt_irrefl _ (heq ▸ hf j)) Set.univ_nonempty
   have hge : ∀ k, u k (bundle a k) ≤ u k (bundle (c ∘ a) k) := fun k => by
-    rw [bundle_perm_comp]
+    rw [bundle_equiv_comp]
     by_cases hk : c.symm k ∈ c.supportFinset
     · have hck : f (c.symm k) = k := by rw [← (hcs _ hk).2, c.apply_symm_apply]
       simpa [hck] using (hf (c.symm k)).le
     · rw [Equiv.Perm.mem_supportFinset_iff, not_not, c.apply_symm_apply] at hk; rw [← hk]
-  have hef1 : IsEF1 u (c ∘ a) := fun i j => by rw [bundle_perm_comp]; exact hmax.1.transfer (hge i)
+  have hef1 : IsEF1 u (c ∘ a) := fun i j => by rw [bundle_equiv_comp]; exact hmax.1.transfer (hge i)
   obtain ⟨j₀, hj₀⟩ := hc.nonempty_supportFinset
   have hle0 := hmax.2 hef1 hge (f j₀)
   dsimp only at hle0
-  rw [bundle_perm_comp, show c.symm (f j₀) = j₀ by
+  rw [bundle_equiv_comp, show c.symm (f j₀) = j₀ by
     rw [← (hcs j₀ hj₀).2, c.symm_apply_apply]] at hle0
   exact not_le_of_gt (hf j₀) hle0
 private theorem isEF1_update_insert [Fintype α] [Preorder R] {S : Finset α} {g₀ : α} {i₀ : ι}
@@ -122,11 +121,11 @@ end
 private theorem isEF1_of_injective [Fintype α] [Preorder R] {u : ι → Finset α → R} {a : α → ι}
     (hu : ∀ i, Monotone (u i)) (ha : Function.Injective a) : IsEF1 u a := fun i j => by
   rcases (bundle a j).eq_empty_or_nonempty with h | ⟨g, hg⟩
-  · exact Or.inl (h ▸ hu i (Finset.empty_subset _))
-  · exact Or.inr ⟨g, hg, ((Finset.erase_eq_empty_iff _ _).mpr <| Or.inr <|
-      Finset.eq_singleton_iff_unique_mem.mpr
-        ⟨hg, fun g' hg' => ha ((mem_bundle.mp hg').trans (mem_bundle.mp hg).symm)⟩) ▸
-      hu i (Finset.empty_subset _)⟩
+  · rw [h]; exact Or.inl (hu i (Finset.empty_subset _))
+  · have hs : (bundle a j).erase g = ∅ := Finset.eq_empty_of_forall_notMem fun g' hg' =>
+      (Finset.mem_erase.1 hg').1 (ha ((mem_bundle.1 (Finset.mem_of_mem_erase hg')).trans
+        (mem_bundle.1 hg).symm))
+    rw [hs]; exact Or.inr ⟨g, hg, hu i (Finset.empty_subset _)⟩
 /-- EF1 allocations exist for monotone valuations (Lipton–Markakis–Mossel–Saberi): with at least
 one player, finitely many goods, and every valuation monotone under inclusion into a linear order,
 some allocation of all the goods is envy-free up to one good. -/
@@ -134,7 +133,8 @@ theorem exists_isEF1_of_monotone [Nonempty ι] [Fintype α] [LinearOrder R]
     (u : ι → Finset α → R) (hu : ∀ i, Monotone (u i)) : ∃ a : α → ι, IsEF1 u a := by
   by_cases hfin : Finite ι
   · suffices ∀ S : Finset α, ∃ a : α → ι, IsEF1 (fun i B => u i (B ∩ S)) a by
-      obtain ⟨a, ha⟩ := this Finset.univ; exact ⟨a, by simpa [IsEF1] using ha⟩
+      obtain ⟨a, ha⟩ := this Finset.univ
+      simp only [Finset.inter_univ] at ha; exact ⟨a, ha⟩
     intro S
     induction S using Finset.induction_on with
     | empty => exact ⟨fun _ => Classical.arbitrary ι, fun _ _ => Or.inl (by simp)⟩
