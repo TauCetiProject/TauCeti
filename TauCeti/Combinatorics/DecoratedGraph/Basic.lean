@@ -42,8 +42,8 @@ the labels into them, which vanish, are not stored. The diagonal labels are stor
 
 ## Main results
 
-* `TauCeti.DecoratedGraph.isReciprocity_iff`: at `ℓ = 2` the reciprocity law says that
-  `λ(v, w) + λ(w, v)` is odd exactly when `f(v) = f(w) = 1`.
+* `TauCeti.DecoratedGraph.isReciprocity_iff`: at `ℓ = 2` the reciprocity law says that, for
+  distinct finite vertices `v` and `w`, `λ(v, w) + λ(w, v)` is odd exactly when `f(v) = f(w) = 1`.
 * `TauCeti.DecoratedGraph.IsReciprocity.scale`: at `ℓ = 2` scaling preserves the reciprocity law.
 
 ## References
@@ -82,9 +82,9 @@ private theorem pow_padicUnitsDepth_dvd_one_add_mul_pow_sub_one {n : ℕ}
 
 /-- The label `log_ℓ(1 + α ℓ^n) mod ℓ^n` prescribed from the infinite vertex `v_ℓ(1)` to a vertex
 of level `n` and unit `α`. Here `α` is lifted to `ℤ_ℓ` through its representative in `[0, ℓ^n)`.
-The element `1 + α ℓ^n` is a principal unit `1 + qℤ_ℓ` exactly when `q ∣ ℓ^n`, that is, for `n ≥ 1`
-when `ℓ` is odd and for `n ≥ 2` when `ℓ = 2`; below that the label is not prescribed, and
-`logLabel` is `0`. -/
+For positive `n`, the element `1 + α ℓ^n` is a principal unit `1 + qℤ_ℓ` exactly when `q ∣ ℓ^n`,
+that is, for every `n ≥ 1` when `ℓ` is odd and for `n ≥ 2` when `ℓ = 2`; below that the label is
+not prescribed, and `logLabel` is `0`. At `n = 0` the label lies in the trivial ring `ℤ/1`. -/
 noncomputable def logLabel (L : LogNormalization ℓ) (n : ℕ) (α : (ZMod (ℓ ^ n))ˣ) :
     ZMod (ℓ ^ n) :=
   if h : padicUnitsDepth ℓ ≤ n then
@@ -131,6 +131,7 @@ theorem logLabel_eq_toZModPow (L : LogNormalization ℓ) {n : ℕ} (α : (ZMod (
   exact absurd hu2 (by decide)
 
 /-- Below the range where it is prescribed, `logLabel` is `0`. -/
+@[simp]
 theorem logLabel_eq_zero_of_lt (L : LogNormalization ℓ) {n : ℕ} (h : n < padicUnitsDepth ℓ)
     (α : (ZMod (ℓ ^ n))ˣ) : logLabel L n α = 0 := by
   simp only [logLabel, h.not_ge, ↓reduceDIte]
@@ -275,6 +276,12 @@ def IsReciprocity (Φ : DecoratedGraph ℓ L V level) : Prop :=
   ∀ v w, v ≠ w → ((Φ.label v w).cast : ZMod 2) =
     (Φ.label w v).cast + ((Φ.labelTwo v).cast : ZMod 2) * (Φ.labelTwo w).cast
 
+/-- The defining property of `TauCeti.DecoratedGraph.IsReciprocity`, at every prime `ℓ`. -/
+theorem isReciprocity_def (Φ : DecoratedGraph ℓ L V level) :
+    Φ.IsReciprocity ↔ ∀ v w, v ≠ w → ((Φ.label v w).cast : ZMod 2) =
+      (Φ.label w v).cast + ((Φ.labelTwo v).cast : ZMod 2) * (Φ.labelTwo w).cast :=
+  Iff.rfl
+
 /-- At `ℓ = 2` the parity of `λ(v₂(2), w)` is the indicator of `f(w) = 1`. -/
 theorem cast_labelTwo_of_eq_two (Φ : DecoratedGraph ℓ L V level) (h2 : ℓ = 2) (w : V) :
     ((Φ.labelTwo w).cast : ZMod 2) = if level w = 1 then 1 else 0 := by
@@ -282,8 +289,8 @@ theorem cast_labelTwo_of_eq_two (Φ : DecoratedGraph ℓ L V level) (h2 : ℓ = 
   · exact (Φ.cast_labelTwo_eq_one_iff h2 w).2 hw
   · exact not_not.1 fun h ↦ hw <| (Φ.cast_labelTwo_eq_one_iff h2 w).1 (ZMod.ne_zero_iff_eq_one.1 h)
 
-/-- At `ℓ = 2` the **reciprocity law** says that `λ(v, w) + λ(w, v)` is odd exactly when both
-`v` and `w` have level `1`. -/
+/-- At `ℓ = 2` the **reciprocity law** says that, for all distinct finite vertices `v` and `w`,
+`λ(v, w) + λ(w, v)` is odd exactly when both `v` and `w` have level `1`. -/
 theorem isReciprocity_iff (Φ : DecoratedGraph ℓ L V level) (h2 : ℓ = 2) :
     Φ.IsReciprocity ↔ ∀ v w, v ≠ w →
       ((Φ.label v w).cast : ZMod 2) + (Φ.label w v).cast =
@@ -362,8 +369,7 @@ theorem cast_scale_label_of_eq_two (Φ : DecoratedGraph ℓ L V level) (h2 : ℓ
   have h : 2 ∣ ℓ ^ min (level v) (level w) := by
     subst h2
     exact dvd_pow_self 2 (by omega)
-  rw [scale_label, ZMod.cast_mul h, ZMod.cast_cast_of_dvd h (pow_dvd_pow ℓ (min_le_left _ _)),
-    ZMod.cast_units_eq_one_of_two_dvd (h.trans (pow_dvd_pow ℓ (min_le_left _ _))), one_mul]
+  exact ZMod.cast_cast_units_mul_of_two_dvd h (pow_dvd_pow ℓ (min_le_left _ _)) _ _
 
 /-- At `ℓ = 2`, **scaling preserves the reciprocity law**, since units of `ℤ/2^m`, `m ≥ 1`, are
 odd. At odd `ℓ` the law is not preserved. -/
@@ -373,6 +379,7 @@ theorem IsReciprocity.scale (h2 : ℓ = 2) {Φ : DecoratedGraph ℓ L V level} (
   simpa only [cast_scale_label_of_eq_two Φ h2, scale_labelTwo] using hΦ v w hvw
 
 /-- At `ℓ = 2`, a decorated graph satisfies the reciprocity law exactly when its scalings do. -/
+@[simp]
 theorem isReciprocity_scale_iff (h2 : ℓ = 2) {Φ : DecoratedGraph ℓ L V level}
     (γ : (v : V) → (ZMod (ℓ ^ level v))ˣ) : (Φ.scale γ).IsReciprocity ↔ Φ.IsReciprocity := by
   refine ⟨fun h ↦ ?_, fun h ↦ h.scale h2 γ⟩

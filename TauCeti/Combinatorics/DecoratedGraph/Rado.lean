@@ -25,14 +25,18 @@ conditions includes the reciprocity law.
 
 These are the decorated analogues of the extension property of the random graph. For countable
 vertex sets, weakly Rado graphs are exactly the graphs that are Rado up to scaling; this file
-proves that graphs Rado up to scaling are weakly Rado. Weakly Rado graphs are what the extension
-classes of the two-step nilpotent pro-`ℓ` groups of Koymans and Pagano give.
+proves that graphs Rado up to scaling are weakly Rado. The extension classes of the two-step
+nilpotent pro-`ℓ` groups of Koymans and Pagano give decorated graphs; being weakly Rado is an
+additional condition on the decorated graph associated with such a group.
 
 ## Main definitions
 
 * `TauCeti.DecoratedGraph.Request Φ S`: extension requests over a finite set `S` of vertices.
 * `TauCeti.DecoratedGraph.Request.IsRealizedBy r v γ`: the vertex `v` realizes the request `r`
-  after scaling its outgoing labels by the unit `γ`.
+  up to the unit `γ`: its actual outgoing labels are `γ` times the requested ones.
+* `TauCeti.DecoratedGraph.Request.scaleInc`: rescaling the incoming labels of a request.
+* `TauCeti.DecoratedGraph.Request.ofLabelTwoEq`: a request for one graph as a request for another
+  with the same labels out of `v_ℓ(2)`.
 * `TauCeti.DecoratedGraph.IsRado`, `TauCeti.DecoratedGraph.IsWeaklyRado`,
   `TauCeti.DecoratedGraph.IsRadoUpToScaling`: the three Rado conditions.
 
@@ -127,6 +131,23 @@ scaling of it is Rado. -/
 def IsRadoUpToScaling (Φ : DecoratedGraph ℓ L V level) : Prop :=
   ∃ γ : (v : V) → (ZMod (ℓ ^ level v))ˣ, (Φ.scale γ).IsRado
 
+/-- The defining property of `TauCeti.DecoratedGraph.IsRado`. -/
+theorem isRado_def (Φ : DecoratedGraph ℓ L V level) :
+    Φ.IsRado ↔ (ℓ = 2 → Φ.IsReciprocity) ∧
+      ∀ (S : Finset V) (r : Request Φ S), ∃ v, r.IsRealizedBy v 1 :=
+  Iff.rfl
+
+/-- The defining property of `TauCeti.DecoratedGraph.IsWeaklyRado`. -/
+theorem isWeaklyRado_def (Φ : DecoratedGraph ℓ L V level) :
+    Φ.IsWeaklyRado ↔ (ℓ = 2 → Φ.IsReciprocity) ∧
+      ∀ (S : Finset V) (r : Request Φ S), ∃ v γ, r.IsRealizedBy v γ :=
+  Iff.rfl
+
+/-- The defining property of `TauCeti.DecoratedGraph.IsRadoUpToScaling`. -/
+theorem isRadoUpToScaling_def (Φ : DecoratedGraph ℓ L V level) :
+    Φ.IsRadoUpToScaling ↔ ∃ γ : (v : V) → (ZMod (ℓ ^ level v))ˣ, (Φ.scale γ).IsRado :=
+  Iff.rfl
+
 /-- A Rado graph is weakly Rado. -/
 theorem IsRado.isWeaklyRado {Φ : DecoratedGraph ℓ L V level} (h : Φ.IsRado) : Φ.IsWeaklyRado :=
   ⟨h.1, fun S r ↦ (h.2 S r).imp fun _ hv ↦ ⟨1, hv⟩⟩
@@ -136,10 +157,12 @@ theorem IsRado.isRadoUpToScaling {Φ : DecoratedGraph ℓ L V level} (h : Φ.IsR
     Φ.IsRadoUpToScaling :=
   ⟨1, by rwa [scale_one]⟩
 
-/-- The request for `Φ.scale γ` corresponding to a request `r` for `Φ`: the labels into the new
-vertex from `s ∈ S` are multiplied by `γ_s`, as they are in `Φ.scale γ`. -/
-private def Request.scaleInc {Φ : DecoratedGraph ℓ L V level} {S : Finset V} (r : Request Φ S)
-    (γ : (v : V) → (ZMod (ℓ ^ level v))ˣ) : Request (Φ.scale γ) S where
+/-- **Rescaling the incoming labels** of a request `r` by `γ`: the label into the new vertex from
+`s ∈ S` is multiplied by `γ_s`; everything else is unchanged. At `ℓ = 2` this keeps the
+reciprocity law, since a unit does not change the parity of a label. -/
+@[expose, simps]
+def Request.scaleInc {Φ : DecoratedGraph ℓ L V level} {S : Finset V} (r : Request Φ S)
+    (γ : (v : V) → (ZMod (ℓ ^ level v))ˣ) : Request Φ S where
   n := r.n
   one_le := r.one_le
   gen := r.gen
@@ -150,13 +173,30 @@ private def Request.scaleInc {Φ : DecoratedGraph ℓ L V level} {S : Finset V} 
   fromOne_eq := r.fromOne_eq
   cast_fromTwo_eq_one_iff := r.cast_fromTwo_eq_one_iff
   reciprocity h2 s := by
-    have hs : ℓ ^ min (level s) r.n ∣ ℓ ^ level s := pow_dvd_pow ℓ (min_le_left _ _)
     have h : 2 ∣ ℓ ^ min (level s) r.n := by
       subst h2
       have := le_min (Φ.level_pos s) r.one_le
       exact dvd_pow_self 2 (by omega)
-    rw [ZMod.cast_mul h, ZMod.cast_cast_of_dvd h hs,
-      ZMod.cast_units_eq_one_of_two_dvd (h.trans hs), one_mul, scale_labelTwo]
+    rw [ZMod.cast_cast_units_mul_of_two_dvd h (pow_dvd_pow ℓ (min_le_left _ _))]
+    exact r.reciprocity h2 s
+
+/-- A request `r` for `Φ` as a request for a graph `Ψ` on the same vertices and levels with the
+same labels out of `v_ℓ(2)`, the only labels of the graph that a request refers to. For instance
+`Ψ` may be a scaling of `Φ`. -/
+@[expose, simps]
+def Request.ofLabelTwoEq {Φ Ψ : DecoratedGraph ℓ L V level} {S : Finset V} (r : Request Φ S)
+    (h : Ψ.labelTwo = Φ.labelTwo) : Request Ψ S where
+  n := r.n
+  one_le := r.one_le
+  gen := r.gen
+  fromOne := r.fromOne
+  fromTwo := r.fromTwo
+  out := r.out
+  inc := r.inc
+  fromOne_eq := r.fromOne_eq
+  cast_fromTwo_eq_one_iff := r.cast_fromTwo_eq_one_iff
+  reciprocity h2 s := by
+    rw [h]
     exact r.reciprocity h2 s
 
 /-- **A graph that is Rado up to scaling is weakly Rado** (one half of Koymans–Pagano,
@@ -166,7 +206,7 @@ theorem IsRadoUpToScaling.isWeaklyRado {Φ : DecoratedGraph ℓ L V level}
     (h : Φ.IsRadoUpToScaling) : Φ.IsWeaklyRado := by
   obtain ⟨γ, hR⟩ := h
   refine ⟨fun h2 ↦ (isReciprocity_scale_iff h2 γ).1 (hR.1 h2), fun S r ↦ ?_⟩
-  obtain ⟨v, hv⟩ := hR.2 S (r.scaleInc γ)
+  obtain ⟨v, hv⟩ := hR.2 S ((r.scaleInc γ).ofLabelTwoEq (Φ.scale_labelTwo γ))
   have hl : level v = r.n := hv.level_eq
   have hn : ℓ ^ r.n ∣ ℓ ^ level v := by rw [hl]
   refine ⟨v, ZMod.unitsMap hn (γ v)⁻¹, hv.notMem, hl, ?_, ?_, ?_, fun s ↦ ?_, fun s ↦ ?_⟩
@@ -186,8 +226,10 @@ theorem IsRadoUpToScaling.isWeaklyRado {Φ : DecoratedGraph ℓ L V level}
       hv.cast_label_out_eq s
     rw [Units.val_one, ZMod.cast_one hn', one_mul, scale_label, ZMod.cast_mul hmin,
       ZMod.cast_cast_of_dvd hmin (pow_dvd_pow ℓ (min_le_left _ _))] at h
-    rw [ZMod.unitsMap_val, ZMod.cast_cast_of_dvd hn' hn, ← h, ← mul_assoc,
-      ← ZMod.cast_mul (hn'.trans hn), Units.inv_mul, ZMod.cast_one (hn'.trans hn), one_mul]
+    -- The reduction of `γ_v⁻¹` is the inverse of the reduction of `γ_v`.
+    change _ = (ZMod.unitsMap hn' (ZMod.unitsMap hn (γ v)⁻¹) : ZMod (ℓ ^ min r.n (level s))) * _
+    rw [← MonoidHom.comp_apply, ZMod.unitsMap_comp, map_inv, Units.eq_inv_mul_iff_mul_eq]
+    exact h
   · -- The label of `s` into `v` is the requested one, after cancelling the unit `γ_s`.
     have hmin : ℓ ^ min (level s) r.n ∣ ℓ ^ min (level s) (level v) := by rw [hl]
     have hs : ℓ ^ min (level s) r.n ∣ ℓ ^ level s := pow_dvd_pow ℓ (min_le_left _ _)

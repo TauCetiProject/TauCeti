@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Group.TypeTags.Finite
 public import Mathlib.Data.Fintype.BigOperators
 public import Mathlib.Data.ZMod.Basic
 import Mathlib.Algebra.CharP.Two
+import Mathlib.Data.ZMod.Units
 import Mathlib.Tactic.Ring
 import TauCeti.Data.ZMod.Nilpotent
 
@@ -42,6 +43,8 @@ and an isomorphism onto `C₂` is unique, since it must send every non-identity 
 * `ZMod.isUnit_two_mul_add`: `2c + u` is a unit in `ℤ/2^n` when `u` is.
 * `ZMod.not_isUnit_two_mul`: `2c` is not a unit in `ℤ/2^{k+1}`.
 * `ZMod.cast_units_eq_one_of_two_dvd`: a unit modulo an even `n` reduces to `1` modulo two.
+* `ZMod.cast_cast_units_mul_of_two_dvd`: multiplying by a unit does not change the parity of a
+  residue modulo an even number.
 * `ZMod.eq_two_mul_or_eq_two_mul_add_one`: every element of `ℤ/n` is even or odd.
 * `ZMod.even_val_add_one_of_odd_val`: for even `n`, the successor of a residue with odd value
   has even value.
@@ -112,9 +115,16 @@ theorem not_isUnit_two_mul {k : ℕ} (c : ZMod (2 ^ (k + 1))) : ¬ IsUnit (2 * c
   mod_cast not_isUnit_natCast_mul (p := 2) c
 
 /-- A unit modulo an even number `n` is odd: its reduction modulo two is `1`. -/
+@[simp]
 theorem cast_units_eq_one_of_two_dvd (h : 2 ∣ n) (u : (ZMod n)ˣ) :
     ((u : ZMod n).cast : ZMod 2) = 1 :=
   ne_zero_iff_eq_one.1 ((castHom h (ZMod 2)).isUnit_map u.isUnit).ne_zero
+
+/-- Multiplying a residue modulo an even number `k` by the reduction of a unit modulo a multiple
+`m` of `k` does not change its parity. -/
+theorem cast_cast_units_mul_of_two_dvd {m k : ℕ} (h2 : 2 ∣ k) (hk : k ∣ m) (u : (ZMod m)ˣ)
+    (x : ZMod k) : ((((u : ZMod m).cast : ZMod k) * x).cast : ZMod 2) = x.cast := by
+  rw [cast_mul h2, ← unitsMap_val hk, cast_units_eq_one_of_two_dvd h2, one_mul]
 
 /-- Every element of `ℤ/n` is even or odd, according to the parity of an integer lift. -/
 theorem eq_two_mul_or_eq_two_mul_add_one (x : ZMod n) :
