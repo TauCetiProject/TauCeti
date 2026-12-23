@@ -44,6 +44,8 @@ masses `f ω / Σ_{ω' ∈ S} f ω'`.
 ## Main results
 
 * `TauCeti.IsDegenerate.map` — an a.e.-measurable image of a degenerate measure is degenerate.
+* `TauCeti.lintegral_ofReal_sub_sq_eq_zero_iff` — a probability measure on `ℝ` has zero second
+  moment about `c` exactly when it is the Dirac measure at `c`.
 * `MeasureTheory.StronglyMeasurable.integrable_sum_dirac` — summability of weighted norms
   implies integrability against an arbitrarily indexed sum of finite Dirac masses.
 * `MeasureTheory.Measure.dirac_real_Iic` — the cumulative mass of a Dirac measure on a preorder.
@@ -297,6 +299,21 @@ theorem IsDegenerate.map {β : Type*} [MeasurableSpace β] {μ : Measure α} (h 
     {f : α → β} (hf : AEMeasurable f μ) : IsDegenerate (μ.map f) := by
   obtain ⟨c, rfl⟩ := h
   exact ⟨f c, Measure.map_dirac_of_aemeasurable hf⟩
+
+/-- A probability measure on `ℝ` has zero second moment about `c` exactly when it is the Dirac
+measure at `c`. -/
+theorem lintegral_ofReal_sub_sq_eq_zero_iff {μ : Measure ℝ} [IsProbabilityMeasure μ] {c : ℝ} :
+    ∫⁻ y, ENNReal.ofReal ((y - c) ^ 2) ∂μ = 0 ↔ μ = Measure.dirac c := by
+  refine ⟨fun h ↦ ?_, fun h ↦ by simp [h]⟩
+  rw [lintegral_eq_zero_iff (by fun_prop)] at h
+  have hc : μ {c}ᶜ = 0 := by
+    rw [← mem_ae_iff]
+    filter_upwards [h] with y hy
+    have hy : (y - c) ^ 2 ≤ 0 := ENNReal.ofReal_eq_zero.1 hy
+    rw [Set.mem_singleton_iff, ← sub_eq_zero]
+    exact (pow_eq_zero_iff two_ne_zero).1 (le_antisymm hy (sq_nonneg _))
+  exact Measure.eq_dirac_of_measure_singleton_eq_one
+    ((prob_compl_eq_zero_iff (measurableSet_singleton c)).1 hc)
 
 end Degenerate
 
