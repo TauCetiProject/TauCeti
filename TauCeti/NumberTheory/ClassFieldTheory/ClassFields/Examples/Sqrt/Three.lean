@@ -77,6 +77,13 @@ local instance instModuleSqrtThreeIntermediateField
     Module (candidateGenusFieldBase hd) F :=
   Algebra.toModule
 
+-- Inferring the scalar action via the algebra alone can time out when restricting
+-- an equivalence to a ring equivalence.
+/-- The action of `ℚ(√3)` on its narrow Hilbert class field induced by the canonical algebra. -/
+local instance instSMulSqrtThreeNarrowHilbertClassField :
+    SMul (candidateGenusFieldBase hd) (narrowHilbertClassField (candidateGenusFieldBase hd)) :=
+  (instAlgebraSqrtThreeIntermediateField hd _).toSMul
+
 /-- **The ordinary Hilbert class field of `ℚ(√3)` is trivial.** Every ideal class of the base
 is principal, and real places are required to remain unramified. -/
 @[simp]
@@ -110,20 +117,22 @@ theorem fieldRange_candidateGenusField_three_eq_narrowHilbertClassField
     genusPrimeDiscriminants_three]
   norm_num
 
+/-- The narrow Hilbert class field of `ℚ(√3)` admits an isomorphism from `ℚ(i, √3)`
+over `ℚ(√3)`. -/
+theorem nonempty_algEquiv_candidateGenusField_three_narrowHilbertClassField :
+    Nonempty (candidateGenusField hd ≃ₐ[candidateGenusFieldBase hd]
+      narrowHilbertClassField (candidateGenusFieldBase hd)) :=
+  ⟨IntermediateField.algHomFieldRangeEquiv _
+    ⟨_, fieldRange_candidateGenusField_three_eq_narrowHilbertClassField hd IsSepClosed.lift⟩⟩
+
 /-- **`H⁺(ℚ(√3)) ≃ ℚ(i, √3)`.** This identifies the canonical narrow Hilbert class field
 from global reciprocity with its concrete complex presentation. -/
 theorem nonempty_algEquiv_narrowHilbertClassField_sqrt_three :
     Nonempty (narrowHilbertClassField (candidateGenusFieldBase hd) ≃ₐ[ℚ]
       adjoin ℚ ({Complex.I, (Real.sqrt 3 : ℂ)} : Set ℂ)) := by
-  let ι : candidateGenusField hd →ₐ[candidateGenusFieldBase hd]
-      SeparableClosure (candidateGenusFieldBase hd) := IsSepClosed.lift
-  rw [← fieldRange_candidateGenusField_three_eq_narrowHilbertClassField hd ι,
-    ← candidateGenusField_three_eq hd]
-  -- The ring-level range equivalence avoids searching for the quadratic base action on the range.
-  -- `AlgHom.fieldRange_toSubfield` identifies its subfield with that of `ι.fieldRange`. The
-  -- resulting `ℚ`-algebra structure is the default one, as on every field of characteristic zero.
-  exact ⟨(ι.toRingHom.rangeRestrictFieldEquiv.trans
-    (RingEquiv.subfieldCongr (AlgHom.fieldRange_toSubfield ι).symm)).symm.toRatAlgEquiv⟩
+  obtain ⟨e⟩ := nonempty_algEquiv_candidateGenusField_three_narrowHilbertClassField hd
+  rw [← candidateGenusField_three_eq hd]
+  exact ⟨e.symm.toRingEquiv.toRatAlgEquiv⟩
 
 /-- The ordinary and narrow Hilbert class fields of `ℚ(√3)` differ: the former has degree one
 and the latter degree two. -/
@@ -151,26 +160,9 @@ open _root_.Int (prime_three)
 namespace SqrtThree
 
 attribute [scoped instance] instAlgebraSqrtThreeIntermediateField
-
--- Inferring the scalar action via the algebra alone can time out when restricting
--- an equivalence to a ring equivalence.
-/-- The action of `ℚ(√3)` on its narrow Hilbert class field induced by the canonical algebra. -/
-scoped instance instSMulNarrowHilbertClassField :
-    SMul (candidateGenusFieldBase prime_three.squarefree)
-      (narrowHilbertClassField (candidateGenusFieldBase prime_three.squarefree)) :=
-  (instAlgebraSqrtThreeIntermediateField prime_three.squarefree _).toSMul
+  instSMulSqrtThreeNarrowHilbertClassField
 
 end SqrtThree
-
-/-- The narrow Hilbert class field of `ℚ(√3)` admits an isomorphism from `ℚ(i, √3)`
-over `ℚ(√3)`. -/
-theorem nonempty_algEquiv_candidateGenusField_three_narrowHilbertClassField :
-    Nonempty (candidateGenusField prime_three.squarefree
-      ≃ₐ[candidateGenusFieldBase prime_three.squarefree]
-      narrowHilbertClassField (candidateGenusFieldBase prime_three.squarefree)) :=
-  ⟨IntermediateField.algHomFieldRangeEquiv _
-    ⟨_, fieldRange_candidateGenusField_three_eq_narrowHilbertClassField
-      prime_three.squarefree IsSepClosed.lift⟩⟩
 
 -- Simplify the index and the range before `ClassGroup.range_relNormToNarrow` changes the source
 -- to narrow classes.
@@ -180,8 +172,11 @@ theorem nonempty_algEquiv_candidateGenusField_three_narrowHilbertClassField :
 theorem range_relNormToNarrow_sqrt_three_eq_bot :
     (ClassGroup.relNormToNarrow (candidateGenusFieldBase prime_three.squarefree)
       (L := candidateGenusField prime_three.squarefree)).range = ⊥ := by
-  obtain ⟨e⟩ := nonempty_algEquiv_candidateGenusField_three_narrowHilbertClassField
-  rw [ClassGroup.range_relNormToNarrow, e.range_narrowClassGroup_relNorm_eq_bot]
+  let ι : candidateGenusField prime_three.squarefree
+      →ₐ[candidateGenusFieldBase prime_three.squarefree]
+      SeparableClosure (candidateGenusFieldBase prime_three.squarefree) := IsSepClosed.lift
+  rw [ClassGroup.range_relNormToNarrow, ι.range_narrowClassGroup_relNorm_eq_bot_iff,
+    fieldRange_candidateGenusField_three_eq_narrowHilbertClassField]
 
 /-- The norm from `ℚ(i, √3)` has index two on narrow classes of `ℚ(√3)`. -/
 @[simp↓]
