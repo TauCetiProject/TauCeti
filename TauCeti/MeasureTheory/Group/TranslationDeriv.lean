@@ -11,10 +11,11 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import TauCeti.MeasureTheory.Group.Integral
 import TauCeti.MeasureTheory.Integral.Prod.Basic
 
 /-!
-# Integrals of derivatives along right translations
+# Integrals of derivatives along translations
 
 Let `μ` be an s-finite right-invariant measure on a group `G` and `γ : ℝ → G` a measurable map.
 If `F` is integrable and, at almost every `g`, the function `t ↦ F (g * γ t)` has derivative
@@ -24,15 +25,22 @@ invariance. For
 `γ t = exp (t Y)` on a Lie group this says that the integral of a right derivative `R_Y F`
 vanishes.
 
+Inversion of `G` turns this into the statement for left translations and left-invariant measures:
+if `t ↦ F (γ t * g)` has derivative `F' (γ t * g)`, then `∫ F' dμ = 0`. When `γ` is a one-parameter
+subgroup this is the infinitesimal form of left invariance, from which the Schwinger–Dyson
+equations of a compact matrix group are derived.
+
 ## Main results
 
 * `MeasureTheory.integral_eq_zero_of_hasDerivAt_mul_right`: `∫ F' dμ = 0` for a derivative `F'`
   of `F` along the right translations by `γ t`, with the additive version
   `MeasureTheory.integral_eq_zero_of_hasDerivAt_add_right`.
+* `MeasureTheory.integral_eq_zero_of_hasDerivAt_mul_left`: the same along the left translations by
+  `γ t`, with the additive version `MeasureTheory.integral_eq_zero_of_hasDerivAt_add_left`.
 
 ## Provenance
 
-Adapted from `New.integral_eq_zero_of_hasDerivAt_expU` in
+The statement for right translations is adapted from `New.integral_eq_zero_of_hasDerivAt_expU` in
 `src/Lib/DiscreteSeries/Rigidity/KernelFixes.lean` of the community Riemann hypothesis repository
 (https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6`, Apache 2.0,
 Copyright 2026 Anthropic, PBC, descended from https://github.com/lsernau/grh-lean). The source
@@ -50,7 +58,7 @@ namespace MeasureTheory
 
 variable {G E : Type*} [Group G] [MeasurableSpace G] [MeasurableMul₂ G]
   [NormedAddCommGroup E] [NormedSpace ℝ E]
-  {μ : Measure G} [SFinite μ] [μ.IsMulRightInvariant]
+  {μ : Measure G} [SFinite μ]
 
 /-- The integral of a derivative along right translations vanishes: let `γ : ℝ → G` be
 measurable, and let `F` be integrable for a right-invariant s-finite measure `μ`. If, at almost
@@ -60,8 +68,8 @@ then `∫ F' dμ = 0`. -/
 `γ : ℝ → G` be measurable, and let `F` be integrable for a right-invariant s-finite measure `μ`.
 If, at almost every `g`, the function `t ↦ F (g + γ t)` has derivative `F' (g + γ t)` at every
 `t ∈ [0, 1]`, then `∫ F' dμ = 0`. -/]
-theorem integral_eq_zero_of_hasDerivAt_mul_right {γ : ℝ → G} (hγ : Measurable γ) {F F' : G → E}
-    (hF : Integrable F μ)
+theorem integral_eq_zero_of_hasDerivAt_mul_right [μ.IsMulRightInvariant] {γ : ℝ → G}
+    (hγ : Measurable γ) {F F' : G → E} (hF : Integrable F μ)
     (h_deriv : ∀ᵐ g ∂μ, ∀ t ∈ Icc (0 : ℝ) 1, HasDerivAt (fun s ↦ F (g * γ s)) (F' (g * γ t)) t) :
     ∫ g, F' g ∂μ = 0 := by
   -- without completeness or integrability the integral is `0` by definition
@@ -97,5 +105,24 @@ theorem integral_eq_zero_of_hasDerivAt_mul_right {γ : ℝ → G} (hγ : Measura
     _ = 0 := by
       rw [integral_sub (hF.comp_mul_right _) (hF.comp_mul_right _), integral_mul_right_eq_self,
         integral_mul_right_eq_self, sub_self]
+
+/-- The integral of a derivative along left translations vanishes: let `γ : ℝ → G` be measurable,
+and let `F` be integrable for a left-invariant s-finite measure `μ`. If, at almost every `g`, the
+function `t ↦ F (γ t * g)` has derivative `F' (γ t * g)` at every `t ∈ [0, 1]`, then
+`∫ F' dμ = 0`. -/
+@[to_additive /-- The integral of a derivative along additive left translations vanishes: let
+`γ : ℝ → G` be measurable, and let `F` be integrable for a left-invariant s-finite measure `μ`.
+If, at almost every `g`, the function `t ↦ F (γ t + g)` has derivative `F' (γ t + g)` at every
+`t ∈ [0, 1]`, then `∫ F' dμ = 0`. -/]
+theorem integral_eq_zero_of_hasDerivAt_mul_left [MeasurableInv G] [μ.IsMulLeftInvariant]
+    {γ : ℝ → G} (hγ : Measurable γ) {F F' : G → E} (hF : Integrable F μ)
+    (h_deriv : ∀ᵐ g ∂μ, ∀ t ∈ Icc (0 : ℝ) 1, HasDerivAt (fun s ↦ F (γ s * g)) (F' (γ t * g)) t) :
+    ∫ g, F' g ∂μ = 0 := by
+  have hinv : MeasurePreserving Inv.inv μ.inv μ := ⟨measurable_inv, μ.inv_inv⟩
+  -- `g ↦ F g⁻¹` has derivative `g ↦ F' g⁻¹` along the right translations by `(γ t)⁻¹`
+  rw [← μ.inv_inv, TauCeti.integral_inv_measure]
+  refine integral_eq_zero_of_hasDerivAt_mul_right (F := fun g ↦ F g⁻¹) hγ.inv
+    (hinv.integrable_comp_of_integrable hF) ?_
+  simpa only [mul_inv_rev, Pi.inv_apply, inv_inv] using hinv.quasiMeasurePreserving.ae h_deriv
 
 end MeasureTheory
