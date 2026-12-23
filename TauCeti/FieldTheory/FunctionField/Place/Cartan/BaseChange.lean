@@ -8,7 +8,6 @@ module
 public import TauCeti.FieldTheory.FunctionField.Place.Cartan.Basic
 public import TauCeti.FieldTheory.FunctionField.Place.Completion.Basic
 public import TauCeti.FieldTheory.FunctionField.Place.Extension.Basic
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 
 /-!
 # Smith type under extension of places
@@ -34,16 +33,19 @@ theorem cartanExponents_map_of_ord (f : F →+* E) {e : ℕ}
       fun i ↦ (e : ℤ) * g.cartanExponents P.integers i := by
   obtain ⟨t, ht⟩ := P.exists_isUniformizer
   obtain ⟨ϖ, hϖ, hπ⟩ := P.exists_irreducible_algebraMap_eq_mk0_of_isUniformizer ht
-  let φ : P.integers →+* Q.integers :=
-    (f.comp (algebraMap P.integers F)).codRestrict Q.integers.toSubring fun x ↦
-      Q.mem_integers_iff_ord_nonneg.mpr (by
-        rw [RingHom.comp_apply, hf]
-        exact mul_nonneg (by positivity) (P.mem_integers_iff_ord_nonneg.mp x.property))
+  have hf' : ∀ x ∈ P.integers, f x ∈ Q.integers := by
+    intro x hx
+    apply Q.mem_integers_iff_ord_nonneg.mpr
+    rw [hf]
+    exact mul_nonneg (by positivity) (P.mem_integers_iff_ord_nonneg.mp hx)
+  let φ := f.restrict P.integers Q.integers hf'
   have hmap (x : GL (Fin n) P.integers) :
       GeneralLinearGroup.map f (GeneralLinearGroup.map (algebraMap P.integers F) x) =
         GeneralLinearGroup.map (algebraMap Q.integers E) (GeneralLinearGroup.map φ x) := by
-    ext i j
-    simp [φ, RingHom.codRestrict_apply, RingHom.comp_apply]
+    have h : (algebraMap Q.integers E).comp φ = f.comp (algebraMap P.integers F) :=
+      f.comp_restrict P.integers Q.integers hf'
+    simpa only [GeneralLinearGroup.map_comp, MonoidHom.comp_apply] using
+      congrArg (fun r ↦ GeneralLinearGroup.map r x) h.symm
   obtain ⟨x, y, hg⟩ := g.exists_eq_map_mul_diagGL_zpow_cartanExponents_mul_map hϖ hπ
   conv_lhs => rw [hg, map_mul, map_mul, hmap, hmap, map_diagGL]
   rw [cartanExponents_mul_map_right, cartanExponents_mul_map_left]
@@ -56,7 +58,7 @@ theorem cartanExponents_map_of_ord (f : F →+* E) {e : ℕ}
   simp only [Units.coe_map, MonoidHom.coe_ofClass, hd]
   exact (g.monotone_cartanExponents (R := P.integers)).const_mul (Int.natCast_nonneg e)
 
-/-- Completion preserves the ordered Smith type of every rational matrix. -/
+/-- Completion preserves the ordered Smith type of every invertible matrix over `F`. -/
 @[simp] theorem cartanExponents_completionEmbedding (g : GL (Fin n) F) :
     (GeneralLinearGroup.map (P.completionEmbedding : F →+* P.Completion) g).cartanExponents
       P.completionPlace.integers = g.cartanExponents P.integers := by

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.FieldTheory.FunctionField.Place.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.Exponents
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ValuationSubring
 
 /-!
@@ -54,8 +53,8 @@ theorem cartanExponents_eq_zero_of_mem_integers_of_ord_det_eq_zero
 
 open Matrix.GeneralLinearGroup
 
-/-- The Smith exponents of a diagonal matrix with entries of nondecreasing
-order are the individual orders. -/
+/-- The Smith exponents of an invertible diagonal matrix with nondecreasing
+diagonal-entry orders are the individual orders. -/
 theorem cartanExponents_diagGL (P : Place K F) {d : Fin n → Fˣ}
     (hd : Monotone fun i ↦ P.ord (d i)) :
     (GeneralLinearGroup.diagonal d).cartanExponents P.integers = fun i ↦ P.ord (d i) := by
