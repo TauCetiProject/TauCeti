@@ -46,7 +46,9 @@ character `sgn ∘ det`, which `|det| ^ s` does not see.
 * `TauCeti.IsRationalRep.isCompatible_gkModule`: it is compatible with
   `TauCeti.orthogonalLieInclusion`.
 * `TauCeti.IsRationalRep.isIrreducible_gkModule_iff`: it is irreducible exactly when `ρ` is.
-* `TauCeti.IsRationalRep.isHarishChandraModule_gkModule`: it is a Harish-Chandra module.
+
+Being finite-dimensional, it is a Harish-Chandra module, by
+`TauCeti.GKModule.isHarishChandraModule_of_finiteDimensional`.
 -/
 
 public section
@@ -133,11 +135,6 @@ theorem gkSpaceEquiv_gkModule_ρ_apply (g : orthogonalGroup (Fin n) ℝ) (v : h�
     hρ.gkSpaceEquiv s ((hρ.gkModule s).ρ g v) =
       ρ (Unitary.toUnits (orthogonalComplexMatrix g)) (hρ.gkSpaceEquiv s v) := by
   simp [gkModule]
-
-/-- The `(𝔤𝔩ₙ(ℂ), O(n))`-module of a rational representation is a Harish-Chandra module, being
-finite-dimensional. -/
-theorem isHarishChandraModule_gkModule : (hρ.gkModule s).IsHarishChandraModule :=
-  GKModule.isHarishChandraModule_of_finiteDimensional _
 
 /-- **Compatibility**: the action of `O(n)` on the `(𝔤𝔩ₙ(ℂ), O(n))`-module of a rational
 representation is smooth, with differential the action of `Lie O(n) ⊆ 𝔤𝔩ₙ(ℂ)`. The twist does not

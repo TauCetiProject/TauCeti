@@ -95,7 +95,8 @@ private theorem coe_orthogonalComplexMatrix_eq_mapMatrix :
         (Complex.ofRealCLM.mapMatrix : Matrix n n ℝ →L[ℝ] Matrix n n ℂ) (g : Matrix n n ℝ) :=
   funext fun g ↦ by
     rw [coe_orthogonalComplexMatrix, ContinuousLinearMap.mapMatrix_apply]
-    exact Matrix.ext fun _ _ ↦ (Complex.ofRealCLM_apply _).symm
+    ext i j
+    simp
 
 /-- The inclusion of `O(n)` in the complex matrices, taking `g` to its complex matrix, is smooth. -/
 theorem contMDiff_orthogonalComplexMatrix :
@@ -113,12 +114,14 @@ theorem mfderiv_orthogonalComplexMatrix_one_apply
       (fun g : orthogonalGroup n ℝ ↦ (orthogonalComplexMatrix g : Matrix n n ℂ)) 1 ξ =
         orthogonalLieInclusion n ξ := by
   let L : Matrix n n ℝ →L[ℝ] Matrix n n ℂ := Complex.ofRealCLM.mapMatrix
+  have hL (A : Matrix n n ℝ) : L A = A.map Complex.ofRealCLM :=
+    ContinuousLinearMap.mapMatrix_apply _ A
   have h := mfderiv_congr (I := Unitary.model (Matrix n n ℝ)) (I' := 𝓘(ℝ, Matrix n n ℂ)) (x := 1)
     (coe_orthogonalComplexMatrix_eq_mapMatrix n)
   refine ((DFunLike.congr_fun h ξ).trans
     (Unitary.mfderiv_comp_val_one_apply L.differentiableAt ξ)).trans ?_
-  rw [L.fderiv, orthogonalLieInclusion_apply]
-  exact (ContinuousLinearMap.mapMatrix_apply _ _).trans
-    (Matrix.ext fun _ _ ↦ Complex.ofRealCLM_apply _)
+  rw [L.fderiv, hL, orthogonalLieInclusion_apply]
+  ext i j
+  simp
 
 end TauCeti

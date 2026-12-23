@@ -47,7 +47,10 @@ theorem contMDiff_map_real {k : ℕ∞ω} :
       (map (n := n) (algebraMap ℝ 𝕜)) := by
   apply ContMDiff.of_comp_isOpenEmbedding Units.isOpenEmbedding_val
   let c : Matrix n n ℝ →L[ℝ] Matrix n n 𝕜 := RCLike.ofRealCLM.mapMatrix
+  have hc (A : Matrix n n ℝ) : c A = A.map RCLike.ofRealCLM :=
+    ContinuousLinearMap.mapMatrix_apply _ A
   refine (c.contDiff.contMDiff.comp Units.contMDiff_val).congr fun g ↦ ?_
-  exact (ContinuousLinearMap.mapMatrix_apply (RCLike.ofRealCLM (K := 𝕜)) (g : Matrix n n ℝ)).symm
+  ext i j
+  simp [hc]
 
 end Matrix.GeneralLinearGroup
