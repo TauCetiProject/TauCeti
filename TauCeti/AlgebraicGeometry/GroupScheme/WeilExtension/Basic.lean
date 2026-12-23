@@ -20,11 +20,12 @@ import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Normal
 /-!
 # Weil's theorem on rational maps into group schemes
 
-Let `S` be a locally Noetherian normal scheme, `X` a smooth `S`-scheme and `G` a group scheme over
-`S`, separated and locally of finite type. An `S`-rational map from `X` to `G` whose domain of
-definition is dense in every fibre of `X` and contains the points of `X` of codimension at most one
-is defined everywhere. Neither smoothness nor commutativity of `G` is
-needed, and `X` need not be separated or quasi-compact.
+Let `S` be a scheme, `X` a smooth `S`-scheme which is locally Noetherian and normal, and `G` a group
+scheme over `S`, separated and locally of finite type. An `S`-rational map from `X` to `G` whose
+domain of definition is dense in every fibre of `X` and contains the points of `X` of codimension at
+most one is defined everywhere. Neither smoothness nor commutativity of `G` is needed, and `X` need
+not be separated or quasi-compact. The conditions on `X` hold when `S` is locally Noetherian and
+normal (`TauCeti.AlgebraicGeometry.IsNormalScheme.of_smooth`), but `S` itself need not be normal.
 
 The hypothesis on codimension one is automatic when `G` is proper, by the valuative criterion
 (`AlgebraicGeometry.Scheme.RationalMap.mem_domainOver_of_coheight_eq_one`), so the theorem applies
@@ -192,19 +193,18 @@ private theorem exists_hom_eq_fst_comp [IsSeparated G.hom] (sX : X ⟶ S)
   exact ⟨(e * b).left, Over.w (e * b),
     congr($(hw).left).trans ((Category.assoc _ _ _).symm.trans congr($hm ≫ u.hom))⟩
 
-/-- **Weil's theorem on rational maps into group schemes**, for partial maps. Let `S` be a locally
-Noetherian normal scheme, `X` a smooth `S`-scheme and `G` a group scheme separated and locally of
+/-- **Weil's theorem on rational maps into group schemes**, for partial maps. Let `X` be a smooth
+`S`-scheme which is locally Noetherian and normal, and `G` a group scheme separated and locally of
 finite type over `S`. An `S`-partial map `u` from `X` to `G` whose domain is dense in every fibre of
 `X` and contains every point of `X` of codimension at most one extends uniquely to an `S`-morphism
-`X ⟶ G`. Bosch–Lütkebohmert–Raynaud, *Néron Models*, §4.4, Theorem 1. -/
-theorem PartialMap.existsUnique_hom_of_grpObj [IsLocallyNoetherian S] [IsNormalScheme S]
+`X ⟶ G`. This generalizes Bosch–Lütkebohmert–Raynaud, *Néron Models*, §4.4, Theorem 1, where `S` is
+normal. -/
+theorem PartialMap.existsUnique_hom_of_grpObj [IsLocallyNoetherian X] [IsNormalScheme X]
     [IsSeparated G.hom] [LocallyOfFiniteType G.hom] (sX : X ⟶ S) [Smooth sX]
     (u : X.PartialMap G.left) [u.IsOver sX G.hom]
     (hfib : ∀ s : S, Dense (sX.fiberι s ⁻¹' (u.domain : Set X)))
     (h : ∀ y : X, Order.coheight y ≤ 1 → y ∈ u.domain) :
     ∃! g : X ⟶ G.left, g ≫ G.hom = sX ∧ u.domain.ι ≫ g = u.hom := by
-  have : IsNormalScheme X := .of_smooth sX
-  have : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian sX
   have : IsNormalScheme (pullback sX sX) := .of_smooth (pullback.fst sX sX)
   let N : (pullback sX sX).Opens :=
     (divPartialMap sX u).toRationalMap.domainOver (pullback.fst sX sX ≫ sX) G.hom ⊓
@@ -219,18 +219,17 @@ theorem PartialMap.existsUnique_hom_of_grpObj [IsLocallyNoetherian S] [IsNormalS
   exact ⟨g, ⟨hg, hgu⟩, fun g' ⟨hg', hgu'⟩ ↦ ext_of_isDominant_of_isSeparated G.hom
     (hg'.trans hg.symm) u.domain.ι (hgu'.trans hgu.symm)⟩
 
-/-- **Weil's theorem on rational maps into group schemes.** Let `S` be a locally Noetherian normal
-scheme, `X` a smooth `S`-scheme and `G` a group scheme separated and locally of finite type over
-`S`. If the domain of definition of an `S`-rational map `f : X ⤏ G` is dense in every fibre of `X`
-and contains every point of `X` of codimension at most one, then `f` is defined everywhere.
-Bosch–Lütkebohmert–Raynaud, *Néron Models*, §4.4, Theorem 1. -/
-theorem RationalMap.domainOver_eq_top_of_grpObj [IsLocallyNoetherian S] [IsNormalScheme S]
+/-- **Weil's theorem on rational maps into group schemes.** Let `X` be a smooth `S`-scheme which is
+locally Noetherian and normal, and `G` a group scheme separated and locally of finite type over `S`.
+If the domain of definition of an `S`-rational map `f : X ⤏ G` is dense in every fibre of `X` and
+contains every point of `X` of codimension at most one, then `f` is defined everywhere. This
+generalizes Bosch–Lütkebohmert–Raynaud, *Néron Models*, §4.4, Theorem 1, where `S` is normal. -/
+theorem RationalMap.domainOver_eq_top_of_grpObj [IsLocallyNoetherian X] [IsNormalScheme X]
     [IsSeparated G.hom] [LocallyOfFiniteType G.hom] (sX : X ⟶ S) [Smooth sX]
     (f : X ⤏ G.left) [f.IsOver sX G.hom]
     (hfib : ∀ s : S, Dense (sX.fiberι s ⁻¹' (f.domainOver sX G.hom : Set X)))
     (h : ∀ y : X, Order.coheight y ≤ 1 → y ∈ f.domainOver sX G.hom) :
     f.domainOver sX G.hom = ⊤ := by
-  have : IsNormalScheme X := .of_smooth sX
   let u := f.toPartialMapOver sX G.hom
   obtain ⟨g, ⟨hg, hgu⟩, -⟩ := u.existsUnique_hom_of_grpObj sX
     (by simpa only [u, RationalMap.toPartialMapOver_domain] using hfib)
