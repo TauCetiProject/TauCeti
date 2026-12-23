@@ -40,8 +40,8 @@ Gauss sums. It has the following properties, for `x` killed by `p - 1` where thi
   `M`-th roots of unity to the power `a`, if `M x = 0`;
 * `J x` is a unit at every valuation of `L` at which `p` is a unit;
 * `J x` has absolute value `1` under every embedding `L → ℂ`;
-* the *distribution relation*: for `r ∣ p - 1` prime to `c`, `∏_{b < r} J(x + b / r) / J(r x)` is a
-  root of unity;
+* the *distribution relation*: if `L` has characteristic zero, then for `r ∣ p - 1` prime to `c`,
+  `∏_{b < r} J(x + b / r) / J(r x)` is a root of unity;
 * the *congruence*: for a prime `q ∣ p - 1` and `q b = 0`, `J(x + b) / J(x)` is congruent to `1`
   at every valuation at which `q` is not a unit;
 * the *order at `𝔓`*: if `L = Ω` is algebraically closed of characteristic zero and `v` is a
@@ -70,7 +70,7 @@ both sides are `1` by `Valuation.map_jacobiTypeQuotient_eq_one`.
 * `TauCeti.map_jacobiFamily`: the Galois equivariance.
 * `Valuation.map_jacobiFamily_eq_one`: `J x` is a unit away from `p`.
 * `TauCeti.norm_jacobiFamily`: `J x` has absolute value `1` under every embedding into `ℂ`.
-* `TauCeti.isOfFinOrder_prod_jacobiFamily_div`: the distribution relation.
+* `TauCeti.isOfFinOrder_prod_jacobiFamily_div`: the distribution relation, in characteristic zero.
 * `Valuation.map_jacobiFamily_add_div_sub_one_lt_one`: the congruence at primes `q ∣ p - 1`.
 * `TauCeti.exists_addEquiv_valuation_jacobiTypeQuotient`: at a valuation `v` of an algebraically
   closed field of characteristic zero, some identification `S` of the characters with the
@@ -241,8 +241,9 @@ theorem norm_jacobiFamily (c : ℕ) {ψ : AddChar (ZMod p) L} (hψ : ψ ≠ 1) (
     exact (AddChar.IsPrimitive.of_ne_one hψ).compMulHom_of_isPrimitive φ.injective
   · simp
 
-/-- **The distribution relation of the Jacobi family.** If `r ∣ p - 1` is prime to `c` and
-`(p - 1) x = 0`, then `∏_{b < r} J(x + b / r) / J(r x)` is a root of unity. -/
+/-- **The distribution relation of the Jacobi family.** Let `L` have characteristic zero and `ψ` be
+nontrivial. If `r ∣ p - 1` is prime to `c` and `(p - 1) x = 0`, then
+`∏_{b < r} J(x + b / r) / J(r x)` is a root of unity. -/
 theorem isOfFinOrder_prod_jacobiFamily_div [CharZero L] {c : ℕ} {ψ : AddChar (ZMod p) L}
     (hψ : ψ ≠ 1) {r : ℕ} (hr : r ∣ p - 1) (hcr : c.Coprime r) {x : AddCircle (1 : ℚ)}
     (hx : (p - 1) • x = 0) :
@@ -257,14 +258,13 @@ theorem isOfFinOrder_prod_jacobiFamily_div [CharZero L] {c : ℕ} {ψ : AddChar 
       rw [← AddCircle.coe_nsmul, nsmul_eq_mul, mul_one_div_cancel (by exact_mod_cast hr0.ne'),
         AddCircle.coe_period])
   have hηr : orderOf η = r := by
-    rw [← addOrderOf_ofMul_eq_orderOf, ← addOrderOf_injective
-      ((AddSubgroup.subtype _).comp S.toAddMonoidHom) (Subtype.val_injective.comp S.injective),
-      AddMonoidHom.comp_apply, AddSubgroup.coe_subtype, AddEquiv.coe_toAddMonoidHom, hη]
-    exact AddCircle.addOrderOf_period_div hr0
+    have h : addOrderOf (S (Additive.ofMul η) : AddCircle (1 : ℚ)) = r :=
+      hη ▸ AddCircle.addOrderOf_period_div hr0
+    simpa using h
   have hb (b : ℕ) : (S (Additive.ofMul χ) : AddCircle (1 : ℚ)) + ((b / r : ℚ) : AddCircle (1 : ℚ)) =
       S (Additive.ofMul (χ * η ^ b)) := by
-    rw [ofMul_mul, ofMul_pow, map_add, map_nsmul, AddSubgroup.coe_add, AddSubgroup.coe_nsmul, hη,
-      ← AddCircle.coe_nsmul, nsmul_eq_mul, mul_one_div]
+    have hbr : (b / r : ℚ) = b • (1 / r : ℚ) := by simp [div_eq_mul_inv]
+    simp [hbr, hη]
   simp only [hb, ← AddSubgroup.coe_nsmul, ← map_nsmul, ← ofMul_pow, jacobiFamily_apply]
   exact isOfFinOrder_prod_jacobiTypeQuotient_div hψ hcr χ hηr
 
@@ -318,12 +318,15 @@ theorem exists_addEquiv_valuation_jacobiTypeQuotient {Ω : Type*} [Field Ω] [Is
     (hS₀.comp (MulEquiv.toAdditive e.symm).injective)
   refine ⟨S, fun c χ ↦ ?_⟩
   obtain ⟨χ₀, rfl⟩ := e.surjective χ
-  rw [hS, AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom, MulEquiv.toAdditive_apply_apply,
-    toMul_ofMul, e.symm_apply_apply]
+  have hSe : (S (Additive.ofMul (e χ₀)) : AddCircle (1 : ℚ)) = S₀ (Additive.ofMul χ₀) := by
+    simp [hS]
+  rw [hSe]
   rcases (v.map_natCast_le_one p).lt_or_eq with hv | hv
-  · rw [MulEquiv.ofBijective_apply, MulChar.ringHomCompHom_apply, ← map_jacobiTypeQuotient,
-      ← map_natCast σ p, ← Valuation.comap_apply, ← Valuation.comap_apply, ← map_zpow₀,
-      (hw hv).eq_iff, hval, map_zpow₀]
+  · -- Transfer `hval` along the equivalence of `v.comap σ` with the valuation of `w`.
+    have h : v.comap σ (jacobiTypeQuotient c χ₀ ψ₀) =
+        v.comap σ ((p : F) ^ AddCircle.floorDiff c (S₀ (Additive.ofMul χ₀))) :=
+      (hw hv).eq_iff.mpr (by rw [hval, map_zpow₀])
+    simpa [e, map_jacobiTypeQuotient] using h
   -- If `v p = 1`, both sides are `1`.
   rw [v.map_jacobiTypeQuotient_eq_one (by rwa [ZMod.ringChar_zmod_n]) _ _
     (AddChar.IsPrimitive.of_ne_one hψ), hv, one_zpow]
