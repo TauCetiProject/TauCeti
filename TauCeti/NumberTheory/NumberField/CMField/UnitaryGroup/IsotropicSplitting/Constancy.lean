@@ -232,10 +232,10 @@ for `V` and right invariant under the finite points supported on a nonempty conj
 theorem constantTerm_eq_apply_adelicLevi {p : Type*} [Fintype p] [DecidableEq p]
     (D : IsotropicSplitting V.gram V₀.gram p)
     (x : (GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E]) × adelicUnitaryGroup E s₀) :
-    D.constantTerm hj f x = f (D.adelicLevi x) := by
-  have h_inv := D.apply_adelicUnipotent_mul_eq hj hS hSne hf.continuous
-    (fun _ hγ ↦ hf.rationalPoint_mul hγ) hfS
-  simp only [constantTerm_def, h_inv, AddSubgroup.quotientMean_const]
+    D.constantTerm hj f x = f (D.adelicLevi x) :=
+  D.constantTerm_eq_apply_adelicLevi_of_forall hj
+    (D.apply_adelicUnipotent_mul_eq hj hS hSne hf.continuous
+      (fun _ hγ ↦ hf.rationalPoint_mul hγ) hfS) x
 
 /-- **Constancy from the constant term.** Let the CM field `E` contain a primitive fourth and a
 primitive seventh root of unity, and let `D` split a hyperbolic plane off `V` with complement `V₀`.
