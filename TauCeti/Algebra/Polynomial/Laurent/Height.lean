@@ -9,18 +9,20 @@ public import Mathlib.Algebra.Polynomial.Laurent
 public import Mathlib.RingTheory.Algebraic.Defs
 public import Mathlib.RingTheory.Ideal.Height
 import Mathlib.RingTheory.FiniteType
-import Mathlib.RingTheory.KrullDimension.PID
 import Mathlib.RingTheory.KrullDimension.Polynomial
 import Mathlib.RingTheory.Localization.Integral
 import TauCeti.Algebra.Polynomial.Laurent.Noetherian
+import TauCeti.RingTheory.Ideal.Height
 import TauCeti.RingTheory.Jacobson.Int
+import TauCeti.RingTheory.KrullDimension.Localization
 
 /-!
 # Heights of primes in Laurent polynomial rings
 
-Over a Noetherian ring `R` of Krull dimension at most one, the ring `R[T;T⁻¹]` has Krull dimension
-at most two, so its non-maximal primes have height at most one
-(`LaurentPolynomial.height_le_one_of_not_isMaximal`).
+Over a Noetherian ring `R`, the ring `R[T;T⁻¹]` has Krull dimension at most `dim R + 1`
+(`LaurentPolynomial.ringKrullDim_le`). If `R` has dimension at most one, then `R[T;T⁻¹]` has
+dimension at most two (`LaurentPolynomial.ringKrullDim_le_two`), so its non-maximal primes have
+height at most one (`LaurentPolynomial.height_le_one_of_not_isMaximal`).
 
 For `R = ℤ` this applies to the kernel of `ℤ[T;T⁻¹] → k` for many fields `k`. The residue fields
 of `ℤ[T;T⁻¹]` at maximal ideals are finite, so the kernel is not maximal when
@@ -37,23 +39,34 @@ open Polynomial
 
 namespace LaurentPolynomial
 
+section Noetherian
+
+variable (R : Type*) [CommRing R] [IsNoetherianRing R]
+
+/-- The Laurent polynomial ring over a Noetherian ring `R` has Krull dimension at most
+`dim R + 1`, as a localization of `R[X]`. -/
+theorem ringKrullDim_le : ringKrullDim R[T;T⁻¹] ≤ ringKrullDim R + 1 := by
+  rw [← ringKrullDim_of_isNoetherianRing,
+    TauCeti.ringKrullDim_localization_le_iff_height_le (Submonoid.powers (X : R[X]))]
+  exact fun p _ _ ↦ Ideal.height_le_ringKrullDim_of_isPrime
+
+variable [Ring.KrullDimLE 1 R]
+
+/-- The Laurent polynomial ring over a Noetherian ring of Krull dimension at most one has Krull
+dimension at most two. -/
+theorem ringKrullDim_le_two : ringKrullDim R[T;T⁻¹] ≤ 2 :=
+  (ringKrullDim_le R).trans <|
+    (add_le_add_left (Ring.krullDimLE_iff.mp ‹_›) 1).trans_eq (by norm_num)
+
+variable {R}
+
 /-- Over a Noetherian ring of Krull dimension at most one, a prime of the Laurent polynomial ring
 that is not maximal has height at most one. -/
-theorem height_le_one_of_not_isMaximal {R : Type*} [CommRing R] [IsNoetherianRing R]
-    [Ring.KrullDimLE 1 R] (p : Ideal R[T;T⁻¹]) [p.IsPrime] (hp : ¬ p.IsMaximal) :
-    p.height ≤ 1 := by
-  obtain ⟨m, hm, hpm⟩ := p.exists_le_maximal Ideal.IsPrime.ne_top'
-  have hlt : p < m := lt_of_le_of_ne hpm fun h ↦ hp (h ▸ hm)
-  have hdim : ringKrullDim R[X] ≤ ((2 : ℕ∞) : WithBot ℕ∞) := by
-    rw [ringKrullDim_of_isNoetherianRing]
-    exact (add_le_add_left (Ring.krullDimLE_iff.mp ‹_›) 1).trans_eq (by norm_num)
-  have h : ((m.under R[X]).height : WithBot ℕ∞) ≤ (2 : ℕ∞) :=
-    Ideal.height_le_ringKrullDim_of_isPrime.trans hdim
-  rw [IsLocalization.height_under (Submonoid.powers (X : R[X]))] at h
-  have h2 : p.height + 1 ≤ 1 + 1 :=
-    (Ideal.height_add_one_le_of_lt_of_isPrime hlt).trans
-      ((WithBot.coe_le_coe.mp h : m.height ≤ 2).trans_eq one_add_one_eq_two.symm)
-  exact (ENat.add_le_add_iff_right ENat.one_ne_top).mp h2
+theorem height_le_one_of_not_isMaximal (p : Ideal R[T;T⁻¹]) [p.IsPrime] (hp : ¬ p.IsMaximal) :
+    p.height ≤ 1 :=
+  p.height_le_one_of_not_isMaximal (ringKrullDim_le_two R) hp
+
+end Noetherian
 
 section Int
 
