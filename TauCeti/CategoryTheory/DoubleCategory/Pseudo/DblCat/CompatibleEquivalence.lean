@@ -678,17 +678,31 @@ theorem exists_equivalence_hom_eq_iff_nonempty_compatibleEquivalences (F : D ⟶
 
 /-! ### Compatible equivalences of the source–target fibrations -/
 
-/-- A morphism of loose arrows lies over a pair of tight arrows along `srcTgt` iff its frames are
-heterogeneously equal to them, once the endpoints agree. -/
-private theorem isHomLift_srcTgt_iff_heq {X Y : LooseArrow D} {a b c d : D} (f : a ⟶ c)
-    (g : b ⟶ d) (φ : X ⟶ Y) (ha : X.src = a) (hb : X.tgt = b) (hc : Y.src = c)
-    (hd : Y.tgt = d) :
-    (PseudoDoubleCategory.srcTgt D).IsHomLift (CategoryTheory.Prod.mkHom f g) φ ↔
-      φ.left ≍ f ∧ φ.right ≍ g := by
-  subst ha hb hc hd
-  rw [LooseArrow.isHomLift_srcTgt_iff, heq_iff_eq, heq_iff_eq]
-
 namespace CompatibleEquivalences
+
+/-- An endpoint of the loose-arrow round trip
+`C.looseArrow.inverse.obj (C.looseArrow.functor.obj X)` is the tight round trip of the
+corresponding endpoint of `X`. -/
+private theorem proj_inverse_obj_functor_obj {F : D ⟶ E} (C : CompatibleEquivalences F)
+    (P : LooseArrow D ⥤ D) (Q : LooseArrow E ⥤ E)
+    (hF : F.toPrelaxDoubleFunctor.mapLooseArrow ⋙ Q = P ⋙ F.toFunctor)
+    (hinv : C.looseArrow.inverse ⋙ P = Q ⋙ C.tight.inverse) (X : LooseArrow D) :
+    P.obj (C.looseArrow.inverse.obj (C.looseArrow.functor.obj X)) =
+      C.tight.inverse.obj (C.tight.functor.obj (P.obj X)) :=
+  (Functor.congr_obj hinv _).trans
+    (congrArg C.tight.inverse.obj (Functor.congr_obj (C.looseArrow_functor_comp_proj P Q hF) X))
+
+/-- An endpoint of the loose-arrow round trip
+`C.looseArrow.functor.obj (C.looseArrow.inverse.obj Y)` is the tight round trip of the
+corresponding endpoint of `Y`. -/
+private theorem proj_functor_obj_inverse_obj {F : D ⟶ E} (C : CompatibleEquivalences F)
+    (P : LooseArrow D ⥤ D) (Q : LooseArrow E ⥤ E)
+    (hF : F.toPrelaxDoubleFunctor.mapLooseArrow ⋙ Q = P ⋙ F.toFunctor)
+    (hinv : C.looseArrow.inverse ⋙ P = Q ⋙ C.tight.inverse) (Y : LooseArrow E) :
+    Q.obj (C.looseArrow.functor.obj (C.looseArrow.inverse.obj Y)) =
+      C.tight.functor.obj (C.tight.inverse.obj (Q.obj Y)) :=
+  (Functor.congr_obj (C.looseArrow_functor_comp_proj P Q hF) _).trans
+    (congrArg C.tight.functor.obj (Functor.congr_obj hinv Y))
 
 /-- Compatible equivalences for `F` as a compatible equivalence between the source–target
 fibrations `srcTgt D` and `srcTgt E` over the square of the tight equivalence. -/
@@ -702,22 +716,18 @@ def toFibered {F : D ⟶ E} (C : CompatibleEquivalences F) :
   -- Both sides are `Functor.prod'` of their composites with the source and target functors.
   inverse_comp := congrArg₂ Functor.prod' C.inverse_src C.inverse_tgt
   unit_isHomLift X :=
-    (isHomLift_srcTgt_iff_heq _ _ _ rfl rfl
-      ((Functor.congr_obj C.inverse_src _).trans (congrArg C.tight.inverse.obj
-        (Functor.congr_obj (C.looseArrow_functor_comp_proj _ _
-          F.toPrelaxDoubleFunctor.mapLooseArrow_comp_src) X)))
-      ((Functor.congr_obj C.inverse_tgt _).trans (congrArg C.tight.inverse.obj
-        (Functor.congr_obj (C.looseArrow_functor_comp_proj _ _
-          F.toPrelaxDoubleFunctor.mapLooseArrow_comp_tgt) X)))).mpr
+    (LooseArrow.isHomLift_srcTgt_iff_heq _ _ _ rfl rfl
+      (C.proj_inverse_obj_functor_obj _ _ F.toPrelaxDoubleFunctor.mapLooseArrow_comp_src
+        C.inverse_src X)
+      (C.proj_inverse_obj_functor_obj _ _ F.toPrelaxDoubleFunctor.mapLooseArrow_comp_tgt
+        C.inverse_tgt X)).mpr
       ⟨C.unitIso_hom_left X, C.unitIso_hom_right X⟩
   counit_isHomLift Y :=
-    (isHomLift_srcTgt_iff_heq _ _ _
-      ((Functor.congr_obj (C.looseArrow_functor_comp_proj _ _
-          F.toPrelaxDoubleFunctor.mapLooseArrow_comp_src) _).trans
-        (congrArg C.tight.functor.obj (Functor.congr_obj C.inverse_src Y)))
-      ((Functor.congr_obj (C.looseArrow_functor_comp_proj _ _
-          F.toPrelaxDoubleFunctor.mapLooseArrow_comp_tgt) _).trans
-        (congrArg C.tight.functor.obj (Functor.congr_obj C.inverse_tgt Y)))
+    (LooseArrow.isHomLift_srcTgt_iff_heq _ _ _
+      (C.proj_functor_obj_inverse_obj _ _ F.toPrelaxDoubleFunctor.mapLooseArrow_comp_src
+        C.inverse_src Y)
+      (C.proj_functor_obj_inverse_obj _ _ F.toPrelaxDoubleFunctor.mapLooseArrow_comp_tgt
+        C.inverse_tgt Y)
       rfl rfl).mpr
       ⟨C.counitIso_hom_left Y, C.counitIso_hom_right Y⟩
 
@@ -734,7 +744,7 @@ private theorem unit_heq_of_fibered (e₀ : CategoryTheory.Equivalence D E)
       (PseudoDoubleCategory.srcTgt E) (e₀.prod e₀)) (X : LooseArrow D) :
     (e.equiv.unit.app X).left ≍ e₀.unit.app X.src ∧
       (e.equiv.unit.app X).right ≍ e₀.unit.app X.tgt :=
-  (isHomLift_srcTgt_iff_heq _ _ _ rfl rfl
+  (LooseArrow.isHomLift_srcTgt_iff_heq _ _ _ rfl rfl
     ((congrArg Prod.fst (Functor.congr_obj e.inverse_comp (e.equiv.functor.obj X))).trans
       (congrArg (fun z : E × E => e₀.inverse.obj z.1) (Functor.congr_obj e.functor_comp X)))
     ((congrArg Prod.snd (Functor.congr_obj e.inverse_comp (e.equiv.functor.obj X))).trans

@@ -63,10 +63,6 @@ equivalence iff `F.mapHomFunctor a b` is. -/
 theorem isEquivalence_mapSquare_iff (F : PrelaxDoubleFunctor D E) (a b : D) :
     (Functor.Fiber.mapSquare F.mapLooseArrow_comp_srcTgt (a, b)).IsEquivalence ↔
       (F.mapHomFunctor a b).IsEquivalence := by
-  have : (LooseArrow.looseHomToFiber a b).IsEquivalence :=
-    LooseArrow.fiberEquivLooseHom_inverse a b ▸ inferInstance
-  have : (LooseArrow.looseHomToFiber (F.obj a) (F.obj b)).IsEquivalence :=
-    LooseArrow.fiberEquivLooseHom_inverse (F.obj a) (F.obj b) ▸ inferInstance
   have h := F.looseHomToFiber_comp_mapSquare a b
   constructor
   · intro _
@@ -74,9 +70,12 @@ theorem isEquivalence_mapSquare_iff (F : PrelaxDoubleFunctor D E) (a b : D) :
       h ▸ inferInstance
     exact Functor.isEquivalence_of_comp_right _ (LooseArrow.looseHomToFiber (F.obj a) (F.obj b))
   · intro _
+    -- `inferInstanceAs` states the codomain as the fiber over `(F.obj a, F.obj b)`, where the
+    -- `looseHomToFiber` instance is found, rather than over `(F.toFunctor.prod F.toFunctor).obj`.
     have : (LooseArrow.looseHomToFiber a b ⋙
         Functor.Fiber.mapSquare F.mapLooseArrow_comp_srcTgt (a, b)).IsEquivalence :=
-      h ▸ inferInstance
+      h ▸ inferInstanceAs
+        (F.mapHomFunctor a b ⋙ LooseArrow.looseHomToFiber (F.obj a) (F.obj b)).IsEquivalence
     exact Functor.isEquivalence_of_comp_left (LooseArrow.looseHomToFiber a b) _
 
 end TauCeti.PrelaxDoubleFunctor

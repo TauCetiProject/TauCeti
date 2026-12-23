@@ -151,15 +151,16 @@ theorem DblCat.exists_equivalence_hom_eq_iff_isEquivalence_toFunctor_and_mapHomF
     exact ⟨C.tight_functor ▸ C.tight.isEquivalence_functor,
       fun a b => (F.toPrelaxDoubleFunctor.isEquivalence_mapSquare_iff a b).mp (hfib (a, b))⟩
   · rintro ⟨hF, hhom⟩
-    let e₀ := F.toFunctor.asEquivalence
     obtain ⟨e, he⟩ := (Functor.CompatibleEquivalence.exists_compatibleEquivalence_over_iff
-      (e₀ := e₀.prod e₀) F.toPrelaxDoubleFunctor.mapLooseArrow_comp_srcTgt).mpr
-      ⟨fun u φ _ =>
+      (e₀ := F.toFunctor.asEquivalence.prod F.toFunctor.asEquivalence)
+      F.toPrelaxDoubleFunctor.mapLooseArrow_comp_srcTgt).mpr
+      ⟨fun u φ _ => by
         have := PseudoDoubleFunctor.isStronglyCartesian_mapLooseArrow_map (F := F) u φ
-        inferInstanceAs ((PseudoDoubleCategory.srcTgt E).IsCartesian
-          ((F.toFunctor.prod F.toFunctor).map u) (F.toPrelaxDoubleFunctor.mapLooseArrow.map φ)),
+        rw [Equivalence.prod_functor, Functor.asEquivalence_functor]
+        infer_instance,
         fun S => (F.toPrelaxDoubleFunctor.isEquivalence_mapSquare_iff S.1 S.2).mpr (hhom S.1 S.2)⟩
-    exact ⟨DblCat.CompatibleEquivalences.ofFibered e₀ rfl e he⟩
+    exact ⟨DblCat.CompatibleEquivalences.ofFibered F.toFunctor.asEquivalence
+      F.toFunctor.asEquivalence_functor e he⟩
 
 end Criterion
 
