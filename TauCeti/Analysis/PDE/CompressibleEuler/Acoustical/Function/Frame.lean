@@ -15,7 +15,9 @@ import TauCeti.LinearAlgebra.Prod
 # The frame of an acoustical function
 
 On a sound front the time-normalized generator `L` is tangent to the front and the spatial
-transversal `T` differentiates its label `u` at unit rate. The inverse foliation density `μ`
+transversal `T` differentiates its label `u` at unit rate. The material direction `B` is
+orthogonal to `T`, as shown by `Acoustical.acousticalForm_material_transversal`.
+The inverse foliation density `μ`
 relates the generator to the metric dual of the differential by `g(L, ·) = −μ du`.
 
 We use the differential within the given domain, so these identities also apply on the
@@ -120,6 +122,12 @@ end Complete
 end Regular
 
 variable [CompleteSpace E]
+
+/-- The material direction is orthogonal to the spatial transversal, `g(B, T) = 0`,
+even when the spatial differential vanishes. -/
+theorem acousticalForm_material_transversal :
+    acousticalForm (innerₗ E) (F p).1 (F p).2 (1, (F p).2) (transversal W u p) = 0 := by
+  simp
 
 /-- The generator and transversal satisfy `g(L, T) = −μ` without the eikonal equation,
 even when the spatial differential vanishes and hence `κ = 0`. -/

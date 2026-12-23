@@ -130,7 +130,7 @@ theorem frontSpacing_def (W : Set (ℝ × E)) (u : ℝ × E → ℝ) (p : ℝ ×
     ‖(fderivWithin ℝ u W p).comp (ContinuousLinearMap.inr ℝ ℝ E)‖⁻¹ := (rfl)
 
 /-- The spacing is positive wherever the spatial differential is nonzero. -/
-theorem Acoustical.frontSpacing_pos {p : ℝ × E}
+theorem frontSpacing_pos {p : ℝ × E}
     (hd : (fderivWithin ℝ u W p).comp (.inr ℝ ℝ E) ≠ 0) : 0 < frontSpacing W u p := by
   rw [frontSpacing_def]
   exact inv_pos.mpr (norm_pos_iff.mpr hd)
