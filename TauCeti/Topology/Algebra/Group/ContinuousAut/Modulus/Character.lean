@@ -36,7 +36,7 @@ is a character `P →* Aˣ`, written `Subgroup.modulusChar` here. There are two 
 
 ## Main results
 
-* `Subgroup.modulusChar_pow`, `Subgroup.modulusChar_sq_of_sq_eq`: the character for `u ^ n` is the
+* `Subgroup.modulusChar_pow`, `Subgroup.sq_modulusChar_of_sq_eq`: the character for `u ^ n` is the
   `n`-th power of the character for `u`. So the character for a square root of `q` is a square root
   of `δ_P`.
 * `Subgroup.val_modulusChar_eq_conjModulus`: over a division semiring, the character for `u = q`
@@ -165,7 +165,7 @@ theorem modulusChar_pow (u : Aˣ) (n : ℕ) :
 
 /-- **The square root of the modulus character.** If `r` is a square root of `u`, the character for
 `r` is a square root of the character for `u`. For `u = q` this is `(δ_P^{1/2})² = δ_P`. -/
-theorem modulusChar_sq_of_sq_eq {r u : Aˣ} (hr : r ^ 2 = u) :
+theorem sq_modulusChar_of_sq_eq {r u : Aˣ} (hr : r ^ 2 = u) :
     N.modulusChar hP hq h r ^ 2 = N.modulusChar hP hq h u := by
   rw [← modulusChar_pow, hr]
 

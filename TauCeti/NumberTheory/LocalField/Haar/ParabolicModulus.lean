@@ -44,7 +44,7 @@ For the upper triangular subgroup of `GL₂` this gives `δ_P(p) = |p₀| / |p�
 * `Units.blockModulusChar_apply`: `blockModulusChar F b u p = u ^ (-v(det(Ad(p) | 𝔫)))`.
 * `Units.blockModulusChar_mul`, `Units.blockModulusChar_inv`, `Units.blockModulusChar_pow`:
   the character is multiplicative in `u`.
-* `TauCeti.blockModulusChar_sq_of_sq_eq`: the character for a square root of `q` is a square root
+* `TauCeti.sq_blockModulusChar_of_sq_eq`: the character for a square root of `q` is a square root
   of `δ_P`.
 * `Units.blockModulusChar_id`: for the upper triangular subgroup the character is
   `TauCeti.borelModulusChar` of the diagonal entries.
@@ -245,7 +245,7 @@ namespace TauCeti
 /-- **The square root of the modulus character of a standard parabolic subgroup.** If `r` is a
 square root of `u`, the character for `r` is a square root of the character for `u`. For `u = q`
 this is `(δ_P^{1/2})² = δ_P`. -/
-theorem blockModulusChar_sq_of_sq_eq [CommMonoid A] {r u : Aˣ} (hr : r ^ 2 = u) :
+theorem sq_blockModulusChar_of_sq_eq [CommMonoid A] {r u : Aˣ} (hr : r ^ 2 = u) :
     blockModulusChar F b r ^ 2 = blockModulusChar F b u := by
   rw [← Units.blockModulusChar_pow, hr]
 
