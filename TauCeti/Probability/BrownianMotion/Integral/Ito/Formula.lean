@@ -124,14 +124,9 @@ theorem ito_formula (hW : IsFilteredPreBrownianReal ℱ W P)
     simpa only [h0] using hω t
   -- The time integral is continuous in its horizon along every continuous path.
   filter_upwards [hcont, hI.ae_continuous] with ω hω hIω
-  have hprim : (fun t : ℝ≥0 ↦ ∫ s, iteratedDeriv 2 f (W s ω) ∂timeMeasure t) =
-      fun t : ℝ≥0 ↦ ∫ r in (0 : ℝ)..t, iteratedDeriv 2 f (W r.toNNReal ω) :=
-    funext fun t ↦ integral_timeMeasure t _
-  have hc : Continuous fun t : ℝ≥0 ↦ ∫ s, iteratedDeriv 2 f (W s ω) ∂timeMeasure t := by
-    rw [hprim]
-    exact (intervalIntegral.continuous_primitive (fun a b ↦
-      (hf''.comp (hω.comp continuous_real_toNNReal)).intervalIntegrable a b) 0).comp
-        NNReal.continuous_coe
+  have hc : Continuous fun t : ℝ≥0 ↦ ∫ s, iteratedDeriv 2 f (W s ω) ∂timeMeasure t :=
+    continuous_integral_timeMeasure fun T ↦
+      memLp_one_iff_integrable.1 ((hf''.comp hω).memLp_timeMeasure 1 T)
   exact (continuous_const.add hIω).add (continuous_const.mul hc)
 
 end IsItoIntegral
