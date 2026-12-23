@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.Current.ResidueCocycle
 public import TauCeti.Algebra.Lie.Current.Topology
 
+import TauCeti.LinearAlgebra.BilinearForm.BaseChange
 import TauCeti.RingTheory.LaurentSeries.Substitution.Lattice
 
 /-!
@@ -148,12 +149,8 @@ theorem baseChange_substLieEquiv (φ : FormalCoordinate R) (Φ : LinearMap.Bilin
     (u v : currentAlgebra R L) :
     LinearMap.BilinForm.baseChange R⸨X⸩ Φ (substLieEquiv φ u) (substLieEquiv φ v) =
       LaurentSeries.substAlgEquiv φ (LinearMap.BilinForm.baseChange R⸨X⸩ Φ u v) := by
-  induction u using TensorProduct.inductionOn with
-  | tmul f x =>
-    induction v using TensorProduct.inductionOn with
-    | tmul g y => simp
-    | add v w hv hw => simp only [map_add, hv, hw]
-  | add u w hu hw => simp only [map_add, LinearMap.add_apply, hu, hw]
+  rw [substLieEquiv_apply, substLieEquiv_apply, LinearMap.BilinForm.baseChange_rTensor_rTensor,
+    AlgEquiv.coe_toAlgHom, LaurentSeries.substAlgEquivRestrictScalars_apply]
 
 /-- The residue product pairing `Res(f g dt) Φ(x, y)` pairs functions with differentials: it is
 invariant under coordinate changes when one argument is pulled back as a differential, that is
