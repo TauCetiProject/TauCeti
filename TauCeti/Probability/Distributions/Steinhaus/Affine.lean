@@ -43,9 +43,10 @@ two-point inequality for a random sign (`TauCeti.isLittleO_twoPointNorm_one_sub`
 At equal exponents the dilation contracts every `Lᵖ` norm, `0 < p ≤ ∞`, for `|ρ| ≤ 1`
 (`TauCeti.Probability.eLpNorm_add_mul_smul_phaseLaw_le`). Even for `p < 1` this follows from the
 domination of `‖x + w • y‖ ^ p` on the closed disc by the Poisson dilation of its boundary values
-(`TauCeti.norm_add_smul_rpow_le_poissonDilation`), because Poisson dilation contracts `L¹`.
-Together with the necessary threshold this gives
-`TauCeti.Probability.forall_eLpNorm_add_mul_smul_phaseLaw_le_iff`.
+(`TauCeti.norm_add_smul_rpow_le_poissonDilation`), because Poisson dilation contracts `L¹`
+(`TauCeti.eLpNorm_add_mul_toCircle_smul_rpow_le`). Conversely, testing `x = 0` and a unit vector
+`y` shows that `|ρ| ≤ 1` is necessary for every `p ≠ 0`
+(`TauCeti.Probability.forall_eLpNorm_add_mul_smul_phaseLaw_le_iff`).
 
 ## References
 
@@ -194,36 +195,6 @@ theorem sq_mul_le_of_eLpNorm_add_mul_smul_phaseLaw_le {E : Type*} [SeminormedAdd
     (isLittleO_eLpNorm_one_add_mul_phaseLaw_sub hq) (.of_forall hle)
   linarith
 
-/-- On the additive circle, the `r`-th power of the `L^(s r)` norm of `x + ρ z • y`, `s ≥ 1`, is at
-most that of `x + z • y`: the Poisson domination of `‖x + w • y‖ ^ r` and the `Lˢ` contractivity
-of Poisson dilation. -/
-private theorem eLpNorm_add_mul_toCircle_smul_rpow_le {E : Type*} [SeminormedAddCommGroup E]
-    [NormedSpace ℂ E] (x y : E) {s : ENNReal} (hs : 1 ≤ s) {r : ℝ} (hr : 0 < r) {ρ : ℝ}
-    (hρ0 : 0 ≤ ρ) (hρ1 : ρ ≤ 1) :
-    eLpNorm (fun t : UnitAddCircle ↦ x + ((ρ : ℂ) * AddCircle.toCircle t) • y)
-        (s * ENNReal.ofReal r) AddCircle.haarAddCircle ^ r ≤
-      eLpNorm (fun t : UnitAddCircle ↦ x + (AddCircle.toCircle t : ℂ) • y)
-        (s * ENNReal.ofReal r) AddCircle.haarAddCircle ^ r := by
-  rw [← eLpNorm_eNorm_rpow (fun t : UnitAddCircle ↦ x + ((ρ : ℂ) * AddCircle.toCircle t) • y)
-    (by fun_prop) hr,
-    ← eLpNorm_eNorm_rpow (fun t : UnitAddCircle ↦ x + (AddCircle.toCircle t : ℂ) • y)
-      (by fun_prop) hr]
-  calc
-    _ ≤ eLpNorm (TauCeti.poissonDilation ρ fun t ↦ ‖x + (AddCircle.toCircle t : ℂ) • y‖ ^ r)
-        s AddCircle.haarAddCircle :=
-      eLpNorm_mono_eNorm (by fun_prop) fun t ↦ by
-        rw [eNorm_eq_self, ← ofReal_norm, ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hr.le,
-          ← ofReal_norm, Real.norm_eq_abs]
-        exact ENNReal.ofReal_le_ofReal ((TauCeti.norm_add_smul_rpow_le_poissonDilation x y hr.le
-          hρ0 hρ1 t).trans (le_abs_self _))
-    _ ≤ eLpNorm (fun t ↦ ‖x + (AddCircle.toCircle t : ℂ) • y‖ ^ r) s AddCircle.haarAddCircle :=
-      TauCeti.eLpNorm_poissonDilation_le hρ0 hρ1
-        (Continuous.aestronglyMeasurable (by fun_prop (disch := exact fun _ ↦ Or.inr hr.le))) hs
-    _ = _ := by
-      refine eLpNorm_congr_eNorm_ae (by fun_prop) (by fun_prop) (.of_forall fun t ↦ ?_)
-      rw [Real.eNorm_eq_ofReal_abs, abs_of_nonneg (by positivity),
-        ← ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hr.le, ofReal_norm, eNorm_eq_self]
-
 /-- **Contractivity of the affine phase dilation at one exponent.** For vectors `x`, `y` of a
 complex seminormed space, `|ρ| ≤ 1` and every exponent `p`, replacing a uniform phase `z` by
 `ρ z` in `x + z • y` does not increase the `Lᵖ` norm. For `p < 1` this is the `Lᵖ` quasinorm. -/
@@ -248,24 +219,31 @@ theorem eLpNorm_add_mul_smul_phaseLaw_le {E : Type*} [SeminormedAddCommGroup E]
     eLpNorm_map_measure (by fun_prop) he.aemeasurable]
   simp only [Function.comp_def, AddCircle.fourier_one]
   rcases eq_or_ne p ⊤ with rfl | hp
-  · simpa using eLpNorm_add_mul_toCircle_smul_rpow_le x y le_top one_pos hρ0 hρ1
+  · simpa using TauCeti.eLpNorm_add_mul_toCircle_smul_rpow_le x y le_top one_pos hρ0 hρ1
   rcases eq_or_ne p 0 with rfl | hp0
   · rw [eLpNorm_exponent_zero (by fun_prop), eLpNorm_exponent_zero (by fun_prop)]
   have hq : 0 < p.toReal := ENNReal.toReal_pos hp0 hp
-  have := eLpNorm_add_mul_toCircle_smul_rpow_le x y le_rfl hq hρ0 hρ1
+  have := TauCeti.eLpNorm_add_mul_toCircle_smul_rpow_le x y le_rfl hq hρ0 hρ1
   rwa [one_mul, ENNReal.ofReal_toReal hp, ENNReal.rpow_le_rpow_iff hq] at this
 
 /-- **The affine phase threshold at equal exponents.** On a complex seminormed space with a vector
-of nonzero seminorm (for instance a nonzero normed space) and for `0 < p`, the dilation
-`x + z • y ↦ x + ρ z • y` of affine functions of a uniform phase `z` does not increase `Lᵖ` norms
-exactly when `|ρ| ≤ 1`. -/
+of nonzero seminorm (for instance a nonzero normed space) and for every exponent `p ≠ 0`, including
+`p = ∞`, the dilation `x + z • y ↦ x + ρ z • y` of affine functions of a uniform phase `z` does not
+increase `Lᵖ` norms exactly when `|ρ| ≤ 1`. -/
 theorem forall_eLpNorm_add_mul_smul_phaseLaw_le_iff {E : Type*} [SeminormedAddCommGroup E]
-    [NormedSpace ℂ E] [NontrivialTopology E] {p ρ : ℝ} (hp : 0 < p) :
-    (∀ x y : E, eLpNorm (fun z : ℂ ↦ x + ((ρ : ℂ) * z) • y) (ENNReal.ofReal p) phaseLaw ≤
-      eLpNorm (fun z : ℂ ↦ x + z • y) (ENNReal.ofReal p) phaseLaw) ↔ |ρ| ≤ 1 := by
-  refine ⟨fun h ↦ ?_, fun h x y ↦ eLpNorm_add_mul_smul_phaseLaw_le x y _ h⟩
-  have hsq := sq_mul_le_of_eLpNorm_add_mul_smul_phaseLaw_le hp h
-  rw [← sq_le_one_iff_abs_le_one]
-  nlinarith
+    [NormedSpace ℂ E] [NontrivialTopology E] {p : ENNReal} (hp : p ≠ 0) {ρ : ℝ} :
+    (∀ x y : E, eLpNorm (fun z : ℂ ↦ x + ((ρ : ℂ) * z) • y) p phaseLaw ≤
+      eLpNorm (fun z : ℂ ↦ x + z • y) p phaseLaw) ↔ |ρ| ≤ 1 := by
+  refine ⟨fun h ↦ ?_, fun h x y ↦ eLpNorm_add_mul_smul_phaseLaw_le x y p h⟩
+  -- Test `x = 0` and a unit vector `y`: on the unit circle both sides have constant norm.
+  obtain ⟨v, hv⟩ := exists_norm_eq E zero_le_one
+  have hc (c : ℂ) : eLpNorm (fun z : ℂ ↦ (c * z) • v) p phaseLaw = ENNReal.ofReal ‖c‖ := by
+    rw [eLpNorm_eq_ofReal_of_ae_norm_eq (by fun_prop)
+      (ae_norm_eq_one_phaseLaw.mono fun z hz ↦ by
+        rw [norm_smul, norm_mul, hz, hv, mul_one, mul_one])
+      hp (NeZero.ne _), measure_univ, ENNReal.one_rpow, mul_one]
+  have h1 := hc 1
+  simp only [one_mul] at h1
+  simpa [hc, h1] using h 0 v
 
 end TauCeti.Probability

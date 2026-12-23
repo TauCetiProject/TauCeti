@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Complex.Poisson.Integral
 public import TauCeti.Analysis.Convolution.Young
-import TauCeti.Analysis.Convolution.Basic
 import TauCeti.MeasureTheory.Function.Lp.Basic
 
 /-!
@@ -17,10 +16,10 @@ import TauCeti.MeasureTheory.Function.Lp.Basic
 Poisson kernel, using normalized Haar measure. At radius one it is the identity; at
 radius zero it is averaging. Constants are preserved for every radius in `[0, 1]`.
 
-The operator contracts every extended `Lᵖ` seminorm for `1 ≤ p ≤ ∞`. It is monotone on real
-functions, and its norm is dominated pointwise by the same operator applied to the norm. These
-facts allow scalar estimates for Poisson dilation to pass to Banach-valued functions, and include
-the averaging endpoint of hypercontractivity. On a nonzero Banach space the admissible
+The operator contracts every extended `Lᵖ` seminorm for `1 ≤ p ≤ ∞`. It is monotone on
+integrable real functions, and its norm is dominated pointwise by the same operator applied to the
+norm. These facts allow scalar estimates for Poisson dilation to pass to Banach-valued functions,
+and include the averaging endpoint of hypercontractivity. On a nonzero Banach space the admissible
 seminorm bounds are exactly the scalar ones. The contraction uses
 `MeasureTheory.eLpNorm_convolution_le` and the kernel normalization
 `integral_poissonKernel_toCircle`.
@@ -174,11 +173,9 @@ theorem continuous_poissonDilation {ρ : ℝ} (hρ0 : 0 ≤ ρ) (hρ1 : ρ < 1)
 private theorem convolutionExists_poissonKernel {ρ : ℝ} (hr : ‖(ρ : ℂ)‖ < 1)
     {u : UnitAddCircle → E} (hu : Integrable u AddCircle.haarAddCircle) :
     ConvolutionExists (fun t ↦ poissonKernel 0 (ρ : ℂ) (AddCircle.toCircle t)) u (lsmul ℝ ℝ)
-      AddCircle.haarAddCircle := by
-  have hk := continuous_poissonKernel_toCircle (T := 1) hr
-  obtain ⟨M, hM⟩ := (isCompact_range hk).isBounded.exists_norm_le
-  exact convolutionExists_of_ae_norm_le_of_integrable (lsmul ℝ ℝ) hk.aestronglyMeasurable
-    (.of_forall fun t ↦ hM _ ⟨t, rfl⟩) hu
+      AddCircle.haarAddCircle :=
+  (HasCompactSupport.of_compactSpace _).convolutionExists_left (lsmul ℝ ℝ)
+    (continuous_poissonKernel_toCircle hr) hu.locallyIntegrable
 
 /-- Poisson dilation is additive on integrable functions at radii in `[0, 1]`. -/
 theorem poissonDilation_add {ρ : ℝ} (hρ0 : 0 ≤ ρ) (hρ1 : ρ ≤ 1)

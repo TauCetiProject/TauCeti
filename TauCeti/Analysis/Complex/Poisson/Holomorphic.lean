@@ -22,13 +22,17 @@ The main consequence is a subharmonicity estimate for norms of affine maps. For 
 of a complex seminormed space and every exponent `r ≥ 0`, the function `w ↦ ‖x + w • y‖ ^ r` on
 the closed disc is dominated by the Poisson dilation of its boundary values
 (`TauCeti.norm_add_smul_rpow_le_poissonDilation`). After Hahn–Banach it suffices to treat a
-scalar affine function `a + w * b`. When `|b| ≤ |a|` this function has no zero in the open disc,
-so `(1 + (b / a) * w) ^ r` is holomorphic there and continuous on the closed disc, and its norm
-is `‖a + w * b‖ ^ r / ‖a‖ ^ r`. When `|a| ≤ |b|` the boundary values agree with those of
+scalar affine function `a + w * b`; the case `a = b = 0` is trivial. When `|b| ≤ |a|` and
+`a ≠ 0` this function has no zero in the open disc, so `(1 + (b / a) * w) ^ r` is holomorphic
+there and continuous on the closed disc, and its norm is `‖a + w * b‖ ^ r / ‖a‖ ^ r`. When
+`|a| ≤ |b|` and `b ≠ 0` the boundary values agree with those of
 `‖b‖ * ‖1 + conj (a / b) * w‖`, which dominates `‖a + w * b‖` inside the disc.
 
 This domination lets a scalar hypercontractivity bound for Poisson dilation control the moments of
-`x + ρ z • y` for a uniform phase `z`, applied to a small power `r` of the norm.
+`x + ρ z • y` for a uniform phase `z`, applied to a small power `r` of the norm. With the `Lˢ`
+contractivity of Poisson dilation, `s ≥ 1`, it shows that dilating the circle variable of
+`x + z • y` by `ρ ∈ [0, 1]` does not increase the `L^(s r)` norm
+(`TauCeti.eLpNorm_add_mul_toCircle_smul_rpow_le`).
 
 ## References
 
@@ -42,16 +46,6 @@ open Complex MeasureTheory Metric
 open scoped ComplexConjugate
 
 namespace TauCeti
-
-/-- Rotating the pole of the circle Poisson kernel by `toCircle x` rotates its argument. -/
-private theorem poissonKernel_ofReal_mul_toCircle (ρ : ℝ) (x s : UnitAddCircle) :
-    poissonKernel 0 ((ρ : ℂ) * AddCircle.toCircle x) (AddCircle.toCircle s) =
-      poissonKernel 0 (ρ : ℂ) (AddCircle.toCircle (x - s)) := by
-  have hsub : (AddCircle.toCircle s : ℂ) - ρ * AddCircle.toCircle x =
-      ((AddCircle.toCircle (s - x) : ℂ) - ρ) * AddCircle.toCircle x := by
-    rw [sub_mul, ← Circle.coe_mul, ← AddCircle.toCircle_add, sub_add_cancel]
-  rw [← Real.poissonKernel_toCircle_neg, neg_sub]
-  simp only [poissonKernel_def, sub_zero, hsub, norm_mul, Circle.norm_coe, mul_one]
 
 /-- **Poisson reproduction on the additive circle.** A function holomorphic on the open unit disc
 and continuous on its closure is the Poisson dilation of its boundary values. -/
@@ -68,7 +62,7 @@ theorem _root_.DiffContOnCl.poissonDilation_comp_toCircle {E : Type*} [NormedAdd
   rw [poissonDilation_apply hρ, ← hf.circleAverage_poissonKernel_smul hw,
     ← AddCircle.integral_haarAddCircle_comp_toCircle (T := 1),
     ← integral_sub_left_eq_self _ AddCircle.haarAddCircle x]
-  simp [poissonKernel_ofReal_mul_toCircle]
+  simp [Real.poissonKernel_ofReal_mul_toCircle]
 
 /-- The norm of `1 + c * w` to a power `r > 0` is dominated inside the disc by the Poisson
 dilation of its boundary values, when `‖c‖ ≤ 1`. -/
@@ -126,7 +120,7 @@ private theorem norm_add_mul_rpow_le_poissonDilation (a b : ℂ) {r : ℝ} (hr :
       poissonDilation ρ (fun t ↦ ‖a + AddCircle.toCircle t * b‖ ^ r) x := by
   have hg (w : ℂ) : 0 ≤ ‖a + w * b‖ := norm_nonneg _
   rcases le_total ‖b‖ ‖a‖ with hab | hab
-  · -- No zero inside the disc: `a + w * b = a * (1 + (b / a) * w)`.
+  · -- For `a ≠ 0` there is no zero inside the disc: `a + w * b = a * (1 + (b / a) * w)`.
     rcases eq_or_ne a 0 with rfl | ha
     · obtain rfl : b = 0 := norm_le_zero_iff.mp (by simpa using hab)
       exact rpow_le_poissonDilation_of_le_mul hg le_rfl (c := 0) (by simp)
@@ -192,5 +186,35 @@ theorem norm_add_smul_rpow_le_poissonDilation {E : Type*} [SeminormedAddCommGrou
       refine Real.rpow_le_rpow (norm_nonneg _) ?_ hr.le
       rw [hfw]
       exact (f.le_opNorm _).trans (mul_le_of_le_one_left (norm_nonneg _) hf1)
+
+/-- On the additive circle, the `r`-th power of the `L^(s r)` norm of `x + ρ z • y`, `s ≥ 1`, is at
+most that of `x + z • y`: the Poisson domination of `‖x + w • y‖ ^ r` and the `Lˢ` contractivity
+of Poisson dilation. -/
+theorem eLpNorm_add_mul_toCircle_smul_rpow_le {E : Type*} [SeminormedAddCommGroup E]
+    [NormedSpace ℂ E] (x y : E) {s : ENNReal} (hs : 1 ≤ s) {r : ℝ} (hr : 0 < r) {ρ : ℝ}
+    (hρ0 : 0 ≤ ρ) (hρ1 : ρ ≤ 1) :
+    eLpNorm (fun t : UnitAddCircle ↦ x + ((ρ : ℂ) * AddCircle.toCircle t) • y)
+        (s * ENNReal.ofReal r) AddCircle.haarAddCircle ^ r ≤
+      eLpNorm (fun t : UnitAddCircle ↦ x + (AddCircle.toCircle t : ℂ) • y)
+        (s * ENNReal.ofReal r) AddCircle.haarAddCircle ^ r := by
+  rw [← eLpNorm_eNorm_rpow (fun t : UnitAddCircle ↦ x + ((ρ : ℂ) * AddCircle.toCircle t) • y)
+    (by fun_prop) hr,
+    ← eLpNorm_eNorm_rpow (fun t : UnitAddCircle ↦ x + (AddCircle.toCircle t : ℂ) • y)
+      (by fun_prop) hr]
+  calc
+    _ ≤ eLpNorm (poissonDilation ρ fun t ↦ ‖x + (AddCircle.toCircle t : ℂ) • y‖ ^ r)
+        s AddCircle.haarAddCircle :=
+      eLpNorm_mono_eNorm (by fun_prop) fun t ↦ by
+        rw [eNorm_eq_self, ← ofReal_norm, ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hr.le,
+          ← ofReal_norm, Real.norm_eq_abs]
+        exact ENNReal.ofReal_le_ofReal ((norm_add_smul_rpow_le_poissonDilation x y hr.le
+          hρ0 hρ1 t).trans (le_abs_self _))
+    _ ≤ eLpNorm (fun t ↦ ‖x + (AddCircle.toCircle t : ℂ) • y‖ ^ r) s AddCircle.haarAddCircle :=
+      eLpNorm_poissonDilation_le hρ0 hρ1
+        (Continuous.aestronglyMeasurable (by fun_prop (disch := exact fun _ ↦ Or.inr hr.le))) hs
+    _ = _ := by
+      refine eLpNorm_congr_eNorm_ae (by fun_prop) (by fun_prop) (.of_forall fun t ↦ ?_)
+      rw [Real.eNorm_eq_ofReal_abs, abs_of_nonneg (by positivity),
+        ← ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hr.le, ofReal_norm, eNorm_eq_self]
 
 end TauCeti
