@@ -63,10 +63,16 @@ theorem exists_smul_mem_span_range_of_forall_eq_zero [Finite ι] (hp : Function.
   let z (w : N) : N :=
     ∑ b : Fin (n + 1), ((-1) ^ (b : ℕ) * ((B 0 w).submatrix Fin.succ b.succAbove).det) • c w b
   have hrow (u : M) (w : N) : (B u w).det = p u (z w) := by
+    have hentry (b : Fin (n + 1)) : B u w 0 b = p u (c w b) := by
+      simp only [B, r, Matrix.of_apply, Fin.cons_zero]
+    -- without its first row the matrix does not depend on `u`
+    have hminor (b : Fin (n + 1)) :
+        (B u w).submatrix Fin.succ b.succAbove = (B 0 w).submatrix Fin.succ b.succAbove := by
+      ext
+      simp only [B, r, Matrix.submatrix_apply, Matrix.of_apply, Fin.cons_succ]
     rw [Matrix.det_succ_row_zero, map_sum]
     refine Finset.sum_congr rfl fun b _ ↦ ?_
-    rw [map_smul, smul_eq_mul, mul_right_comm]
-    rfl
+    rw [hentry, hminor, map_smul, smul_eq_mul, mul_right_comm]
   -- all members of the family vanish at `z w`, so `x` does
   have hzero (w : N) : (B x w).det = 0 := by
     rw [hrow]
@@ -74,24 +80,38 @@ theorem exists_smul_mem_span_range_of_forall_eq_zero [Finite ι] (hp : Function.
     rw [← hrow, ← hmax (Fin.cons j i) (c w)]
     congr 1
     ext a b
-    refine Fin.cases ?_ (fun a ↦ ?_) a <;> rfl
+    refine Fin.cases ?_ (fun a ↦ ?_) a <;>
+      simp only [B, r, Matrix.of_apply, Fin.cons_zero, Fin.cons_succ, Function.comp_apply]
   -- expanding along the column `w` gives a relation between `x` and the `v (i a)`
   have hcol : ∑ a : Fin (n + 1),
       ((-1) ^ (a : ℕ) * ((B x 0).submatrix a.succAbove Fin.succ).det) • r x a = 0 := by
     refine hp (LinearMap.ext fun w ↦ ?_)
+    have hentry (a : Fin (n + 1)) : B x w a 0 = p (r x a) w := by
+      simp only [B, c, Matrix.of_apply, Fin.cons_zero]
+    -- without its first column the matrix does not depend on `w`
+    have hminor (a : Fin (n + 1)) :
+        (B x w).submatrix a.succAbove Fin.succ = (B x 0).submatrix a.succAbove Fin.succ := by
+      ext
+      simp only [B, c, Matrix.submatrix_apply, Matrix.of_apply, Fin.cons_succ]
     rw [map_zero, LinearMap.zero_apply, ← hzero w, Matrix.det_succ_column_zero, map_sum,
       LinearMap.sum_apply]
     refine Finset.sum_congr rfl fun a _ ↦ ?_
-    rw [map_smul, LinearMap.smul_apply, smul_eq_mul, mul_right_comm]
-    rfl
+    rw [hentry, hminor, map_smul, LinearMap.smul_apply, smul_eq_mul, mul_right_comm]
   rw [Fin.sum_univ_succ] at hcol
   refine ⟨_, hd, ?_⟩
   have h0 : (Matrix.of fun a b ↦ p (v (i a)) (y b)).det • x =
       -∑ a : Fin n, ((-1) ^ (a.succ : ℕ) *
         ((B x 0).submatrix a.succ.succAbove Fin.succ).det) • r x a.succ := by
-    rw [← add_eq_zero_iff_eq_neg, ← hcol, Fin.val_zero, pow_zero, one_mul]
-    rfl
+    have hminor : (B x 0).submatrix (Fin.succAbove 0) Fin.succ =
+        .of fun a b ↦ p (v (i a)) (y b) := by
+      ext
+      simp only [B, r, c, Matrix.submatrix_apply, Matrix.of_apply, Fin.succAbove_zero,
+        Fin.cons_succ, Function.comp_apply]
+    have hr : r x 0 = x := by simp only [r, Fin.cons_zero]
+    rw [← add_eq_zero_iff_eq_neg, ← hcol, hminor, hr, Fin.val_zero, pow_zero, one_mul]
   rw [h0]
-  exact neg_mem (sum_mem fun a _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨i a, rfl⟩))
+  have hr (a : Fin n) : v (i a) = r x a.succ := by
+    simp only [r, Fin.cons_succ, Function.comp_apply]
+  exact neg_mem (sum_mem fun a _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨i a, hr a⟩))
 
 end LinearMap

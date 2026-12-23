@@ -33,11 +33,11 @@ projection of `ℚ ⊗ X` along the span of the roots.
 
 ## Main results
 
-* `TauCeti.CartanDatum.simplyConnectedProdTorusHom_injective` and
+* `TauCeti.CartanDatum.simplyConnectedProdTorusHom_toLinearMap_injective` and
   `TauCeti.CartanDatum.weightMap_simplyConnectedProdTorusHom_injective`: the morphism is injective
   on coweights and on weights.
-* `TauCeti.CartanDatum.det_smul_mem_range_simplyConnectedProdTorusHom`: its cokernel on coweights is
-  killed by the determinant of the Cartan matrix.
+* `TauCeti.CartanDatum.det_smul_mem_range_simplyConnectedProdTorusHom_toLinearMap`: its cokernel
+  on coweights is killed by the determinant of the Cartan matrix.
 * `TauCeti.CartanDatum.exists_smul_mem_span_root_simplyConnectedProdTorus_iff`: `P` is the
   saturation of the root lattice in `P ⊕ Z^∨`.
 * `TauCeti.CartanDatum.mem_range_weightMap_simplyConnectedProdTorusHom_glTwo_iff`: for `GL₂` the
@@ -127,7 +127,7 @@ noncomputable def simplyConnectedProdTorusHom : Hom (D.simplyConnectedProdTorus 
   symmetrizer_eq := by simp
 
 @[simp]
-lemma simplyConnectedProdTorusHom_apply (y : (ι → ℤ) × D.centralCoweights) :
+lemma simplyConnectedProdTorusHom_toLinearMap_apply (y : (ι → ℤ) × D.centralCoweights) :
     (D.simplyConnectedProdTorusHom hdet).toLinearMap y = ∑ i, y.1 i • D.coroot i + y.2 := by
   simp [simplyConnectedProdTorusHom, Fintype.linearCombination_apply]
 
@@ -143,10 +143,10 @@ theorem weightMap_simplyConnectedProdTorusHom_apply (x : X) :
   simp [Fintype.linearCombination_apply]
 
 /-- The morphism from the simply connected cover times a torus is injective on coweights. -/
-theorem simplyConnectedProdTorusHom_injective :
+theorem simplyConnectedProdTorusHom_toLinearMap_injective :
     Injective (D.simplyConnectedProdTorusHom hdet).toLinearMap := by
   refine (injective_iff_map_eq_zero _).mpr fun y hy ↦ ?_
-  rw [simplyConnectedProdTorusHom_apply, add_eq_zero_iff_eq_neg] at hy
+  rw [simplyConnectedProdTorusHom_toLinearMap_apply, add_eq_zero_iff_eq_neg] at hy
   have h1 : y.1 = 0 := D.eq_zero_of_sum_smul_coroot_mem_centralCoweights hdet
     (hy ▸ neg_mem y.2.property)
   refine Prod.ext h1 (Subtype.ext ?_)
@@ -154,7 +154,8 @@ theorem simplyConnectedProdTorusHom_injective :
 
 omit hdet in
 /-- **The cokernel of the morphism on coweights is killed by `det A`.** -/
-theorem det_smul_mem_range_simplyConnectedProdTorusHom (hdet : D.cartan.det ≠ 0) (y : Y) :
+theorem det_smul_mem_range_simplyConnectedProdTorusHom_toLinearMap (hdet : D.cartan.det ≠ 0)
+    (y : Y) :
     D.cartan.det • y ∈ LinearMap.range (D.simplyConnectedProdTorusHom hdet).toLinearMap := by
   obtain ⟨c, z, hz, h⟩ := D.exists_det_smul_eq_sum_smul_coroot_add y
   exact ⟨(c, ⟨z, hz⟩), by simp [h]⟩
@@ -164,7 +165,7 @@ theorem det_smul_mem_range_simplyConnectedProdTorusHom (hdet : D.cartan.det ≠ 
 theorem weightMap_simplyConnectedProdTorusHom_injective :
     Injective (D.simplyConnectedProdTorusHom hdet).weightMap :=
   Hom.weightMap_injective_of_smul_mem_range _ hdet
-    (D.det_smul_mem_range_simplyConnectedProdTorusHom hdet)
+    (D.det_smul_mem_range_simplyConnectedProdTorusHom_toLinearMap hdet)
 
 /-- **`P` is the saturation of the root lattice in `P ⊕ Z^∨`**: a weight of the simply connected
 cover times a torus has a nonzero multiple in the root lattice exactly when its component in `Z^∨`
