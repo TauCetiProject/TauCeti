@@ -19,7 +19,7 @@ the big fpqc site of a scheme `S`, is a sheaf for every topology `J` coarser tha
 topology. This file records it as a sheaf of groups on the big `J`-site, the form in which it acts
 on torsors (`CategoryTheory.Sheaf.Torsor`), and identifies its sections over an `S`-scheme `T`
 with the units of `Γ(T, 𝒪_T)`, the restriction maps being the maps of units induced by pullback
-of functions.
+of functions. It also defines the `n`-th power endomorphism of this sheaf of groups.
 
 ## Main declarations
 
@@ -27,6 +27,8 @@ of functions.
   the fpqc topology.
 * `AlgebraicGeometry.Scheme.GmGrp S J hJ`: `𝔾_m` as a sheaf of groups on the big `J`-site of `S`.
 * `AlgebraicGeometry.Scheme.GmGrpObjEquiv`: its sections over `T` are the units of `Γ(T, 𝒪_T)`.
+* `AlgebraicGeometry.Scheme.gmGrpPowHom hJ n`: the `n`-th power endomorphism of `𝔾_m` as a sheaf
+  of groups.
 * `AlgebraicGeometry.Scheme.GmULift`: the multiplicative group as an abelian sheaf with coefficients
   in the object universe of the big site.
 -/
@@ -73,6 +75,28 @@ lemma GmGrp_map_GmGrpObjEquiv {T T' : Over S} (f : T ⟶ T') (a : Γ(T'.left, �
     (GmGrp S J hJ).obj.map f.op (GmGrpObjEquiv T' a) =
       GmGrpObjEquiv T (Units.map f.left.appTop.hom a) :=
   abelianSheafToGrpSheaf_map_abelianSheafToGrpSheafObjEquiv _ _ _
+
+variable (hJ) in
+/-- The nth-power endomorphism of the multiplicative group sheaf on the big site. -/
+noncomputable def gmGrpPowHom (n : ℕ) : GmGrp S J hJ ⟶ GmGrp S J hJ :=
+  (abelianSheafToGrpSheaf (J.over S)).map
+    (ObjectProperty.homMk (powHom S n).hom)
+
+variable (hJ) in
+@[simp]
+lemma gmGrpPowHom_hom_app (n : ℕ) (T : (Over S)ᵒᵖ) (g : (GmGrp S J hJ).obj.obj T) :
+    (gmGrpPowHom hJ n).hom.app T g = g ^ n := by
+  obtain ⟨a, rfl⟩ := (GmGrpObjEquiv (hJ := hJ) T.unop).surjective g
+  cases T with | op T =>
+  rw [← map_pow, GmGrpObjEquiv_apply, GmGrpObjEquiv_apply, gmGrpPowHom,
+    abelianSheafToGrpSheaf_map_hom_app_abelianSheafToGrpSheafObjEquiv, ObjectProperty.homMk_hom]
+  -- What remains is `powHom_app_apply` under the group equivalence. It cannot be used to rewrite:
+  -- `Multiplicative.ofAdd` tags the type `Additive Γ(T.left, ⊤)ˣ`, while `Multiplicative.toAdd`
+  -- removes the tag from the sections of `Gm S`, which are that type only after unfolding `Gm`,
+  -- so `toAdd_ofAdd` does not match syntactically.
+  exact congrArg (fun x ↦ abelianSheafToGrpSheafObjEquiv
+    ⟨(Gm S).obj, isSheaf_Gm_of_le S hJ⟩ (op T) (.ofAdd x))
+    (powHom_app_apply S n T (Additive.ofMul a))
 
 /-- The multiplicative group on the big `J`-site, with coefficients in the object universe. -/
 noncomputable def GmULift (S : Scheme.{u}) (J : GrothendieckTopology Scheme.{u})

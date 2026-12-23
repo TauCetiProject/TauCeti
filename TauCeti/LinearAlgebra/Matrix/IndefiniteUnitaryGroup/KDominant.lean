@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.PrincipalMinorProd
+import Mathlib.Data.Int.Interval
+import TauCeti.Order.Monotone.Basic
 
 /-!
 # K-dominant weights for indefinite unitary groups
@@ -21,9 +23,15 @@ triangular for the reversed ranking satisfies `m_w(b x) = (∏_a b_aa ^ w_a) · 
 These equivariance identities are used in the holomorphic extension of coefficients of highest
 vectors for `U(p, q)` and in Flensted-Jensen's integral formula for discrete series coefficients.
 
+For an injective ranking `l` let `δ a = TauCeti.lowerCount ε l a` be the number of the `b` with
+`ε b = ε a` and `l b < l a`. This is the half sum of the positive roots up to a constant on each
+label. A weight `ν` is `K`-dominant for the order opposite to `l` if and only if `ν + δ` is strictly
+increasing in `l` on each label (`TauCeti.isKDominant_toDual_iff_add_lowerCount`).
+
 ## Main definitions
 
 * `TauCeti.IsKDominant ε o w`: `w` is antitone along `o` on each fibre of `ε`.
+* `TauCeti.lowerCount ε l`: the weight `δ`.
 
 ## Main results
 
@@ -32,6 +40,8 @@ vectors for `U(p, q)` and in Flensted-Jensen's integral formula for discrete ser
 * `TauCeti.IsKDominant.principalMinorProd_mul_right`,
   `TauCeti.IsKDominant.principalMinorProd_mul_left`: equivariance under block diagonal triangular
   matrices.
+* `TauCeti.isKDominant_toDual_iff_add_lowerCount`: `ν` is dominant for the order opposite
+  to `l` if and only if `ν + δ` is strictly increasing in `l` on each label.
 
 ## References
 
@@ -43,6 +53,12 @@ vectors for `U(p, q)` and in Flensted-Jensen's integral formula for discrete ser
   `src/Lib/DiscreteSeries/FlenstedJensen/Defs.lean`, and the equivariance statements follow
   `New.IsKDominant.weightMinors_mul_borel` and `New.IsKDominant.weightMinors_oppBorel_mul` in
   `src/Lib/DiscreteSeries/Holomorphic/MaximalCompactMinors.lean`.
+* `TauCeti.lowerCount` and `TauCeti.isKDominant_toDual_iff_add_lowerCount` are adapted from
+  `New.HCParam.lowerCount` and `New.Orbital.isKDominant_sub_lowerCount` in
+  `src/Lib/DiscreteSeries/Character/WeylCharacterFormula.lean` of
+  https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+  Copyright 2026 Anthropic, PBC; descended from https://github.com/lsernau/grh-lean), where the
+  labels are signs and `l` is integral and injective.
 -/
 
 public section
@@ -64,6 +80,56 @@ def IsKDominant (ε : ι → β) (o : ι → α) (w : ι → ℤ) : Prop :=
 theorem isKDominant_iff {ε : ι → β} {o : ι → α} {w : ι → ℤ} :
     IsKDominant ε o w ↔ ∀ a b, ε a = ε b → o a < o b → w b ≤ w a :=
   Iff.rfl
+
+/-- The number of the indices `b` with the label of `a` and `l b < l a`, as an integral weight. For
+`l` injective on each label this is, up to a constant on each label, the half sum of the positive
+roots `e_a - e_b`, where `ε b = ε a` and `l b < l a`. It is denoted by `δ`. -/
+def lowerCount {ι α β : Type*} [Fintype ι] [DecidableEq β] [LT α] [DecidableLT α] (ε : ι → β)
+    (l : ι → α) (a : ι) : ℤ :=
+  #{b | ε b = ε a ∧ l b < l a}
+
+theorem lowerCount_apply {ι α β : Type*} [Fintype ι] [DecidableEq β] [LT α] [DecidableLT α]
+    (ε : ι → β) (l : ι → α) (a : ι) : lowerCount ε l a = #{b | ε b = ε a ∧ l b < l a} :=
+  (rfl)
+
+/-- Let `l` be injective on each label. A weight `ν` is dominant for the order opposite to `l`, that
+is increasing in `l` on each label, if and only if `ν + δ` is strictly increasing in `l` on each
+label, for `δ = TauCeti.lowerCount ε l`. -/
+theorem isKDominant_toDual_iff_add_lowerCount [Fintype ι] [DecidableEq β] {ε : ι → β} {l : ι → α}
+    (hl : Function.Injective fun a ↦ (ε a, l a)) {ν : ι → ℤ} :
+    IsKDominant ε (OrderDual.toDual ∘ l) ν ↔ ∀ a b, ε a = ε b → l a < l b →
+      (ν + lowerCount ε l) a < (ν + lowerCount ε l) b := by
+  classical
+  let below (a : ι) : Finset ι := {c | ε c = ε a ∧ l c < l a}
+  have hsub {a b : ι} (hε : ε a = ε b) (hab : l a < l b) : below a ⊂ below b := by
+    refine (ssubset_iff_of_subset fun c hc ↦ ?_).2 ⟨a, by simp [below, hε, hab], by simp [below]⟩
+    simp only [below, mem_filter_univ] at hc ⊢
+    exact ⟨hc.1.trans hε, hc.2.trans hab⟩
+  rw [isKDominant_iff]
+  have hδ (a : ι) : lowerCount ε l a = #(below a) := lowerCount_apply ε l a
+  simp only [Pi.add_apply, hδ]
+  refine ⟨fun hν a b hε hab ↦ ?_, fun h b a hε hab ↦ ?_⟩
+  · exact add_lt_add_of_le_of_lt (hν b a hε.symm (OrderDual.toDual_lt_toDual.2 hab))
+      (Int.ofNat_lt.2 (card_lt_card (hsub hε hab)))
+  · -- The indices `c` with `l a ≤ l c < l b` have distinct values `ν c + δ c` in an interval.
+    replace hab : l a < l b := OrderDual.toDual_lt_toDual.1 hab
+    let κ (c : ι) : ℤ := ν c + #(below c)
+    have hmem {c : ι} (hc : c ∈ below b \ below a) : ε c = ε b ∧ l c < l b ∧ l a ≤ l c := by
+      simp only [below, mem_sdiff, mem_filter_univ, not_and, not_lt] at hc
+      exact ⟨hc.1.1, hc.1.2, hc.2 (hc.1.1.trans hε)⟩
+    have hmaps : Set.MapsTo κ ↑(below b \ below a) ↑(Ico (κ a) (κ b)) := fun c hc ↦ by
+      obtain ⟨hcε, hcb, hac⟩ := hmem hc
+      refine coe_Ico (κ a) (κ b) ▸ ⟨?_, h c b hcε hcb⟩
+      rcases hac.lt_or_eq with hlt | heq
+      · exact (h a c (hε.symm.trans hcε.symm) hlt).le
+      · exact (congrArg κ (hl (Prod.ext (hε.symm.trans hcε.symm) heq))).le
+    have hinj : Set.InjOn κ ↑(below b \ below a) := fun c hc d hd hcd ↦
+      hl.prodMk_of_forall_lt_imp_lt h (Prod.ext ((hmem hc).1.trans (hmem hd).1.symm) hcd)
+    have hcard := card_le_card_of_injOn κ hmaps hinj
+    have hsdiff := card_sdiff_add_card_eq_card (hsub hε.symm hab).subset
+    have hIco := Int.card_Ico_of_le _ _ (h a b hε.symm hab).le
+    simp only [κ] at hcard hIco
+    omega
 
 namespace IsKDominant
 

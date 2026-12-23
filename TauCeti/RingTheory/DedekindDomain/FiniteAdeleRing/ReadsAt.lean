@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Circle
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Idempotent
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Decomposition
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Haar
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.SchwartzBruhat.Basic
@@ -46,8 +47,12 @@ every place outside `A`, to the product `μ^p` of any left invariant measure `μ
 
 ## Main results
 
+* `TauCeti.ReadsAt.apply_indicatorOne`: `π e_A = 1`, and
+  `TauCeti.ReadsAt.apply_eq_zero_of_indicatorOne_mul_eq_zero`: `π x = 0` if `e_A x = 0`.
 * `TauCeti.ReadsAt.addChar_apply_map`: `ψ_F (π z) = ψ₀ (e_A z)`.
 * `TauCeti.ReadsAt.map_mem_of_mem`: `π` maps `Ô` into `O`.
+* `TauCeti.ReadsAt.mem_integralAdeles_iff_mem_sIntegralAdeles`: a finite adele `x` is integral
+  exactly when it is integral outside `A` and `π x ∈ O`.
 * `TauCeti.ReadsAt.forall_addChar_mul_eq_one_iff`: if `Ô` is self-dual for `ψ₀`, then `ψ_F` has
   conductor `O`.
 * `TauCeti.ReadsAt.commute`: `F` is commutative.
@@ -59,6 +64,9 @@ every place outside `A`, to the product `μ^p` of any left invariant measure `μ
 * `TauCeti.ReadsAt.secondCountableTopology`: if `𝔸_f` is second countable, so is `F`.
 * `TauCeti.ReadsAt.sigmaFinite`: if `F` is second countable and translations of `F` are
   measurable, a left invariant measure `μ` on `F` with `μ O < ∞` is σ-finite.
+* `TauCeti.ReadsAt.exists_isAddHaarMeasure_eq_one`: if every local integer ring is compact,
+  `F` carries an additive Haar measure giving `O` mass one.
+* `TauCeti.ReadsAt.map_cutGL`: `π` does not see the components of an invertible matrix outside `A`.
 * `TauCeti.ReadsAt.isSchwartzBruhatAbove_comp`: `x ↦ Φ (π ∘ x)` is Schwartz–Bruhat above `A`.
 * `TauCeti.ReadsAt.measurePreserving_comp`: if the Dedekind domain has countably many maximal
   ideals, all with finite residue fields, and `p` is finite, then `π` carries the Haar measure on
@@ -135,6 +143,17 @@ theorem lift_apply_map (x : FiniteAdeleRing R K) : h.lift (π x) = indicatorOne 
   h.exists_section.choose_spec.2.2 x
 
 include h in
+/-- `π e_A = 1`, for `e_A` the indicator of `A`. -/
+theorem apply_indicatorOne : π (indicatorOne A) = 1 := by
+  rw [← h.apply_lift 1, ← map_one π, h.lift_apply_map, mul_one]
+
+include h in
+/-- `π` vanishes at the finite adeles whose components at `A` are zero. -/
+theorem apply_eq_zero_of_indicatorOne_mul_eq_zero {x : FiniteAdeleRing R K}
+    (hx : indicatorOne A * x = 0) : π x = 0 := by
+  rw [← one_mul (π x), ← h.apply_indicatorOne, ← map_mul, hx, map_zero]
+
+include h in
 /-- A map reading a set of places is surjective, since it has a section. -/
 theorem surjective : Function.Surjective π := fun y ↦ ⟨h.lift y, h.apply_lift y⟩
 
@@ -176,6 +195,16 @@ include h in
 theorem map_mem_of_mem {x : FiniteAdeleRing R K} (hx : x ∈ integralAdeles R K) : π x ∈ O :=
   (h.mem_iff x).2 (mul_mem (indicatorOne_mem_integralAdeles A) hx)
 
+include h in
+/-- **Integrality read in two parts**: if `π` reads `A`, a finite adele `x` is integral exactly when
+it is integral at every place outside `A` and `π x ∈ O`. -/
+theorem mem_integralAdeles_iff_mem_sIntegralAdeles {x : FiniteAdeleRing R K} :
+    x ∈ integralAdeles R K ↔ x ∈ sIntegralAdeles R K A ∧ π x ∈ O := by
+  rw [h.mem_iff, indicatorOne_mul_mem_integralAdeles_iff, mem_integralAdeles, mem_sIntegralAdeles]
+  refine ⟨fun hx ↦ ⟨fun v _ ↦ hx v, fun v _ ↦ hx v⟩, fun hx v ↦ ?_⟩
+  by_cases hv : v ∈ A
+  exacts [hx.2 v hv, hx.1 v hv]
+
 /-- **`ψ_F` has conductor `O`**: if `Ô` is self-dual for `ψ₀`, then `ψ_F (t s) = 1` for every
 `s ∈ O` exactly when `t ∈ O`. -/
 theorem forall_addChar_mul_eq_one_iff
@@ -214,6 +243,27 @@ theorem comp_projectPlaces {ι : Type*} (x : ι → FiniteAdeleRing R K) :
     π ∘ projectPlaces A x = π ∘ x := by
   rw [← h.lift_comp_comp]
   exact funext fun i ↦ h.apply_lift (π (x i))
+
+include h in
+/-- A map reading `A` sends the indicator `e_A` to `1`. -/
+theorem map_indicatorOne : π (indicatorOne A) = 1 := by
+  rw [← mul_one (indicatorOne A), ← h.lift_apply_map, h.apply_lift, map_one]
+
+include h in
+/-- A vector `x` is integral at every place of `A` exactly when `π ∘ x` has coordinates in `O`. -/
+theorem mem_integralBox_iff_forall_map_mem {ι : Type*} [Finite ι] {x : ι → FiniteAdeleRing R K} :
+    x ∈ integralBox (K := K) A ↔ ∀ i, π (x i) ∈ O := by
+  simp only [FiniteAdeleRing.mem_integralBox_iff, projectPlaces_eq_smul, Pi.smul_apply,
+    smul_eq_mul, h.mem_iff]
+
+/-- A map reading `A` takes the same value at an invertible matrix `g` and at the matrix equal to
+`g` at the places of `A` and to `1` elsewhere. -/
+theorem map_cutGL {ι F : Type*} [Fintype ι] [DecidableEq ι] [CommRing F] [TopologicalSpace F]
+    {O : Subring F} {π : FiniteAdeleRing R K →+* F} (h : ReadsAt O A π)
+    (g : Matrix.GeneralLinearGroup ι (FiniteAdeleRing R K)) :
+    Matrix.GeneralLinearGroup.map π ((isIdempotentElem_indicatorOne A).cutGL g) =
+      Matrix.GeneralLinearGroup.map π g := by
+  simp [h.map_indicatorOne]
 
 include h in
 /-- **Functions read through `π` are Schwartz–Bruhat above `A`.** If `Φ` on `F^ι` is locally
@@ -280,6 +330,18 @@ theorem sigmaFinite [SecondCountableTopology F] [MeasurableSpace F] [MeasurableC
   have : IsLocallyFiniteMeasure μ := isLocallyFiniteMeasure_of_vaddInvariant F h.isOpen
     ⟨0, O.zero_mem⟩ hμ
   infer_instance
+
+open MeasureTheory in
+include h in
+/-- If every local integer ring is compact, the Borel space `F` carries an additive Haar measure
+giving `O` mass one: `O` is a compact open neighbourhood of `0`. -/
+theorem exists_isAddHaarMeasure_eq_one
+    [∀ v : HeightOneSpectrum R, CompactSpace (v.adicCompletionIntegers K)] [MeasurableSpace F]
+    [BorelSpace F] : ∃ μ : Measure F, μ.IsAddHaarMeasure ∧ μ O = 1 := by
+  have := h.isTopologicalAddGroup
+  let O' : TopologicalSpace.PositiveCompacts F :=
+    ⟨⟨O, h.isCompact⟩, by rw [h.isOpen.interior_eq]; exact ⟨0, O.zero_mem⟩⟩
+  exact ⟨Measure.addHaarMeasure O', inferInstance, Measure.addHaarMeasure_self⟩
 
 open MeasureTheory in
 include h in

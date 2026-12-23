@@ -34,10 +34,13 @@ nonzerodivisor of `A[1/p]`; such an element is a nonzerodivisor of `B⁺_max` by
 
 ## Main results
 
+* `TauCeti.Perfectoid.exists_toAMax_cyclotomicLogarithm_eq_add_mul`: if the images of the partial
+  sums of `t` are `b + c * ∑ n < N, n! a n`, then `t = b + c w` with `w = ∑ n! a n`.
 * `TauCeti.Perfectoid.exists_toAMax_cyclotomicLogarithm_eq`: `t = μ + (ξ / p)² w` in `A_max`.
 * `TauCeti.Perfectoid.exists_toAMax_cyclotomicLogarithm_eq_xiDivP_mul`: the factorization
   `t = (ξ / p) (p φ⁻¹(μ) + (ξ / p) w)` in `A_max`.
-* `TauCeti.Perfectoid.frobenius_toBMaxPlus_bCrisPlusPeriod`: `φ(t) = p t` in `B⁺_max`.
+* `TauCeti.Perfectoid.frobenius_toAMax_cyclotomicLogarithm`,
+  `TauCeti.Perfectoid.frobenius_toBMaxPlus_bCrisPlusPeriod`: `φ(t) = p t` in `A_max` and `B⁺_max`.
 * `TauCeti.Perfectoid.toAMax_cyclotomicLogarithm_ne_zero`,
   `TauCeti.Perfectoid.toBMaxPlus_cyclotomicLogarithm_ne_zero`: `t ≠ 0` in `A_max` and `B⁺_max`.
 * `TauCeti.Perfectoid.toBMaxPlus_cyclotomicLogarithm_mem_nonZeroDivisors`: `t` is a nonzerodivisor
@@ -112,39 +115,54 @@ private theorem toAMax_cyclotomicLogarithm_partialSum (ε : S) (N : ℕ) :
     push_cast [AMax.cyclotomicLogarithmTailCoeff]
     ring
 
-/-- The image in `A_max` of the crystalline period `t = log[ε]` is `μ = [ε] - 1` plus a multiple
-of `(ξ / p)²`. -/
-theorem exists_toAMax_cyclotomicLogarithm_eq (ε : S) :
-    ∃ w : AMax p ε, toAMax p ε (cyclotomicLogarithm p ε) =
-      algebraMap W (AMax p ε) (mu p ε) + AMax.xiDivP p ε ^ 2 * w := by
+/-- Let `a : ℕ → A_max`, `b c : A_max` and `K : ℕ` be such that, for every `N`, the image in
+`A_max` of the partial sum up to index `N + K` of the series for `t = log[ε]` is
+`b + c * ∑ n < N, n! a n`. Then `t = b + c w` in `A_max`, for some `w` congruent modulo `p ^ k` to
+`∑ n < N, n! a n` whenever `p ^ k ≤ N` (`w` is the `p`-adic sum of `n! a n`). -/
+theorem exists_toAMax_cyclotomicLogarithm_eq_add_mul (ε : S) (a : ℕ → AMax p ε) (b c : AMax p ε)
+    (K : ℕ) (h : ∀ N, toAMax p ε (algebraMap (periodPDEnvelope p W (xi p ε))
+      (periodPDEnvelopeCompletion p W (xi p ε)) (∑ n ∈ Finset.range (N + K),
+        (-1) ^ n * (n.factorial : periodPDEnvelope p W (xi p ε)) *
+          (algebraMap W _ ((frobeniusEquiv p S).symm (mu p ε)) ^ (n + 1) *
+            periodPDEnvelope.dp p W (xi p ε) (n + 1)))) =
+      b + c * ∑ n ∈ Finset.range N, (n.factorial : AMax p ε) * a n) :
+    ∃ w : AMax p ε, toAMax p ε (cyclotomicLogarithm p ε) = b + c * w ∧
+      ∀ {k N : ℕ}, p ^ k ≤ N → w - ∑ n ∈ Finset.range N, (n.factorial : AMax p ε) * a n ∈
+        Ideal.span {(p : AMax p ε)} ^ k := by
   let : WithIdeal (AMax p ε) := ⟨Ideal.span {(p : AMax p ε)}⟩
   -- the topology just introduced is the `p`-adic one by definition
   have hI : IsAdic (Ideal.span {(p : AMax p ε)}) := rfl
   have : CompleteSpace (AMax p ε) := (hI.isAdicComplete_iff.mp inferInstance).1
   have : T2Space (AMax p ε) := (hI.isAdicComplete_iff.mp inferInstance).2
   have hp0 : p ≠ 0 := (Fact.out : p.Prime).ne_zero
-  have hs := hI.summable_natCast_factorial_mul hp0 (Ideal.mem_span_singleton_self _)
-    (AMax.cyclotomicLogarithmTailCoeff p ε)
-  refine ⟨∑' n, (n.factorial : AMax p ε) * AMax.cyclotomicLogarithmTailCoeff p ε n, ?_⟩
+  have hpI : (p : AMax p ε) ∈ Ideal.span {(p : AMax p ε)} := Ideal.mem_span_singleton_self _
+  have hs := hI.summable_natCast_factorial_mul hp0 hpI a
+  have hw {k N : ℕ} (hN : p ^ k ≤ N) := hI.tsum_natCast_factorial_mul_sub_sum_mem hp0 hpI a hs hN
+  refine ⟨∑' n, (n.factorial : AMax p ε) * a n, ?_, fun hN ↦ hw hN⟩
   rw [← sub_eq_zero]
   refine IsHausdorff.eq_zero_of_forall_pow_dvd (p : AMax p ε) fun k ↦ ?_
   have hpow (x : AMax p ε) (hx : x ∈ Ideal.span {(p : AMax p ε)} ^ k) : (p : AMax p ε) ^ k ∣ x := by
     rwa [Ideal.span_singleton_pow, Ideal.mem_span_singleton] at hx
   -- the series for `t` and for `w` are computed modulo `p ^ k` by their first terms
   have ht := periodPDEnvelopeCompletion.logOneAdd_sub_sum_mem p W (xi p ε) (muPD p ε)
-    (N := p ^ k + 1) (Nat.le_succ _)
+    (N := p ^ k + K) (Nat.le_add_right _ _)
   simp only [coe_muPD, dividedPowers_dpow_algebraMap_mu, ← cyclotomicLogarithm_eq_logOneAdd] at ht
   have ht' := hpow _ (by
     simpa only [map_sub, Ideal.map_pow, Ideal.map_span, Set.image_singleton, map_natCast,
       RingHom.coe_coe] using
       Ideal.mem_map_of_mem (toAMax p ε : periodPDEnvelopeCompletion p W (xi p ε) →+* AMax p ε) ht)
-  have hw := hpow _ (hI.tsum_natCast_factorial_mul_sub_sum_mem hp0
-    (Ideal.mem_span_singleton_self _) _ hs (N := p ^ k) le_rfl)
-  -- the partial sums agree by `toAMax_cyclotomicLogarithm_partialSum`
-  rw [toAMax_cyclotomicLogarithm_partialSum] at ht'
-  have := dvd_sub ht' (dvd_mul_of_dvd_right hw (AMax.xiDivP p ε ^ 2))
-  convert this using 1
+  rw [h] at ht'
+  convert dvd_sub ht' (dvd_mul_of_dvd_right (hpow _ (hw le_rfl)) c) using 1
   ring
+
+/-- The image in `A_max` of the crystalline period `t = log[ε]` is `μ = [ε] - 1` plus a multiple
+of `(ξ / p)²`. -/
+theorem exists_toAMax_cyclotomicLogarithm_eq (ε : S) :
+    ∃ w : AMax p ε, toAMax p ε (cyclotomicLogarithm p ε) =
+      algebraMap W (AMax p ε) (mu p ε) + AMax.xiDivP p ε ^ 2 * w := by
+  obtain ⟨w, hw, -⟩ := exists_toAMax_cyclotomicLogarithm_eq_add_mul p ε _ _ _ 1
+    (toAMax_cyclotomicLogarithm_partialSum p ε)
+  exact ⟨w, hw⟩
 
 /-- The image in `A_max` of the crystalline period `t = log[ε]` factors as
 `t = (ξ / p) (p φ⁻¹(μ) + (ξ / p) w)`, by `exists_toAMax_cyclotomicLogarithm_eq` and
@@ -156,6 +174,13 @@ theorem exists_toAMax_cyclotomicLogarithm_eq_xiDivP_mul (ε : S) :
   refine ⟨w, ?_⟩
   conv_lhs => rw [hw, mu_eq_xi_mul_frobeniusEquiv_symm, map_mul, ← AMax.natCast_mul_xiDivP]
   ring
+
+/-- Frobenius multiplies the period `t = log[ε]` of `A_max` by `p`. -/
+@[simp]
+theorem frobenius_toAMax_cyclotomicLogarithm (ε : S) :
+    AMax.frobenius p ε (toAMax p ε (cyclotomicLogarithm p ε)) =
+      p * toAMax p ε (cyclotomicLogarithm p ε) := by
+  simp [frobenius_toAMax]
 
 /-- Frobenius multiplies the period `t` of `B⁺_max` by `p`. -/
 @[simp]
@@ -220,9 +245,7 @@ theorem toBMaxPlus_cyclotomicLogarithm_mem_nonZeroDivisors [IsDomain A] (ε : Pr
     (hker : RingHom.ker (WittVector.fontaineTheta A p) = Ideal.span {xi p ε})
     (hε : PreTilt.untilt ((_root_.frobeniusEquiv (PreTilt A p) p).symm ε) ≠ 1) :
     toBMaxPlus p ε (algebraMap _ _ (cyclotomicLogarithm p ε)) ∈ nonZeroDivisors (BMaxPlus p ε) := by
-  have hθ : WittVector.fontaineTheta A p (xi p ε) = 0 := by
-    rw [← RingHom.mem_ker, hker]
-    exact Ideal.mem_span_singleton_self _
+  have hθ := PreTilt.fontaineTheta_xi_eq_zero_of_ker hker
   obtain ⟨w, hw⟩ := exists_toAMax_cyclotomicLogarithm_eq_xiDivP_mul p ε
   set τ := algebraMap (WittVector p (PreTilt A p)) (AMax p ε)
     ((frobeniusEquiv p (PreTilt A p)).symm (mu p ε))

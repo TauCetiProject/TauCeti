@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Data.Fin.Sum
 public import TauCeti.LinearAlgebra.CliffordAlgebra.Even.EquivEven
 public import TauCeti.LinearAlgebra.CliffordAlgebra.VolumeElement.Eigenspace
 import TauCeti.LinearAlgebra.CliffordAlgebra.Functoriality
@@ -126,21 +127,16 @@ theorem equivOfIsometry_toEven_complexVolume_of_cons (hn : Odd n)
     (b : OrthonormalBasis (Fin n) ℝ V) (hb : b.toBasis.orientation = o)
     (hQb : (QuadraticMap.associated Q).IsOrthoᵢ b.toBasis)
     (ho' : ((b.prod (OrthonormalBasis.singleton (Fin 1) ℝ)).reindex
-      (((Equiv.sumComm _ _).trans finSumFinEquiv).trans
-        (finCongr (add_comm 1 n)))).toBasis.orientation = o') :
+      ((Equiv.sumComm _ _).trans
+        (TauCeti.finOneSumEquivFinSucc n))).toBasis.orientation = o') :
     equivOfIsometry (complexProdIsometryEquiv hQ₁).symm
         (toEven (Q.baseChange ℂ) (complexVolume Q o)) = complexVolume Q₁ o' := by
-  set e : Fin n ⊕ Fin 1 ≃ Fin (n + 1) :=
-    ((Equiv.sumComm _ _).trans finSumFinEquiv).trans (finCongr (add_comm 1 n))
-  have he0 : e.symm 0 = Sum.inr 0 := (Equiv.symm_apply_eq _).2 (Fin.ext (by simp [e]))
-  have hes (i : Fin n) : e.symm i.succ = Sum.inl i :=
-    (Equiv.symm_apply_eq _).2 (Fin.ext (by simp [e]))
   have hexp : (n + 1 + 1) / 2 = (n + 1) / 2 := by obtain ⟨k, rfl⟩ := hn; omega
   rw [complexVolume_eq o b hb hQb,
     complexVolume_eq o' _ ho' (isOrthoᵢ_associated_prod_singleton hQ₁ b hQb _),
     hexp, map_smul, Subalgebra.coe_smul, map_smul,
     equivOfIsometry_toEven_prod_of_odd_length hQ₁ (by simpa using hn), List.finRange_succ]
-  simp [Function.comp_def, he0, hes]
+  simp [Function.comp_def]
 
 /-! ### Restricting modules along the dimension-raising map -/
 
@@ -220,8 +216,8 @@ theorem eigenspaceComplexVolumeAction_complexVolume_of_cons (hn : Odd n)
     (b : OrthonormalBasis (Fin n) ℝ V) (hb : b.toBasis.orientation = o)
     (hQb : (QuadraticMap.associated Q).IsOrthoᵢ b.toBasis)
     (ho' : ((b.prod (OrthonormalBasis.singleton (Fin 1) ℝ)).reindex
-      (((Equiv.sumComm _ _).trans finSumFinEquiv).trans
-        (finCongr (add_comm 1 n)))).toBasis.orientation = o') (μ : ℂ) :
+      ((Equiv.sumComm _ _).trans
+        (TauCeti.finOneSumEquivFinSucc n))).toBasis.orientation = o') (μ : ℂ) :
     eigenspaceComplexVolumeAction (E := E) hQ₁ o' μ (complexVolume Q o) = algebraMap ℂ _ μ := by
   ext ψ
   have hψ := ψ.property

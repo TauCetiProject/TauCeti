@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Semisimple
 public import Mathlib.RepresentationTheory.Intertwining
 public import Mathlib.Topology.Constructions
+import TauCeti.LinearAlgebra.Semisimple
 
 /-!
 # Raw Weil–Deligne parameters
@@ -51,7 +52,8 @@ are in `TauCeti.RepresentationTheory.WeilDeligne.Unramified`.
 * `TauCeti.WeilDeligneParameter.Iso.eq_transport`: an isomorphism `D ≅ D'` exhibits `D'` as the
   transport of `D` along its underlying linear equivalence.
 * `TauCeti.WeilDeligneParameter.Iso.isFrobeniusSemisimple_iff`: Frobenius semisimplicity is
-  invariant under isomorphism.
+  invariant under isomorphism, and
+  `TauCeti.WeilDeligneParameter.Hom.isFrobeniusSemisimple_of_injective`: it passes to subobjects.
 
 ## References
 
@@ -94,6 +96,13 @@ variable {E W V V' V'' V''' : Type*} [Field E] [Group W] [TopologicalSpace W]
   [AddCommGroup V] [Module E V] [AddCommGroup V'] [Module E V']
   [AddCommGroup V''] [Module E V''] [AddCommGroup V'''] [Module E V''']
   {deg : W →* Multiplicative ℤ} {q : ℕ}
+
+/-- Two parameters with the same Weil action, as homomorphisms to the general linear group, and the
+same monodromy are equal. -/
+theorem ext_toHomUnits {D D' : WeilDeligneParameter E W V deg q}
+    (hr : ∀ w, D.r.toHomUnits w = D'.r.toHomUnits w) (hN : D.N = D'.N) : D = D' :=
+  WeilDeligneParameter.ext (MonoidHom.ext fun w ↦ by
+    simpa only [MonoidHom.coe_toHomUnits] using congrArg Units.val (hr w)) hN
 
 /-- For a continuous degree map, a homomorphism factoring through the degree has open kernel,
 because `Multiplicative ℤ` is discrete. -/
@@ -238,6 +247,12 @@ theorem comp_assoc (f : Hom D'' D''') (g : Hom D' D'') (h : Hom D D') :
     (f.comp g).comp h = f.comp (g.comp h) := by
   ext1
   simp [LinearMap.comp_assoc]
+
+/-- **Frobenius semisimplicity passes to subobjects**: a parameter with an injective morphism to a
+Frobenius-semisimple parameter is Frobenius semisimple. -/
+theorem isFrobeniusSemisimple_of_injective (f : Hom D D') (hf : Function.Injective f)
+    (hD' : D'.IsFrobeniusSemisimple) : D.IsFrobeniusSemisimple :=
+  fun w hw ↦ (hD'.isSemisimple hw).of_injective f.toLinearMap hf (f.comp_r w)
 
 end Hom
 
