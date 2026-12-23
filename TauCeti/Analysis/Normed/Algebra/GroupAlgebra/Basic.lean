@@ -57,6 +57,9 @@ public section
 
 noncomputable section
 
+attribute [local instance] ContinuousConstSMul.smulCommClass_real
+attribute [local instance 100] SMulCommClass.symm
+
 open MeasureTheory MeasureTheory.Measure
 open scoped ENNReal
 
@@ -300,25 +303,22 @@ variable {G 𝕜 : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
 
 section NontriviallyNormedField
 
-variable [NontriviallyNormedField 𝕜] [NormedSpace ℝ 𝕜] [SMulCommClass ℝ 𝕜 𝕜]
+variable [NontriviallyNormedField 𝕜] [NormedSpace ℝ 𝕜]
 
 instance : Mul (L1GroupAlgebra 𝕜 μ) where
   mul f g := toConv (Lp.convolutionL μ 1 ENNReal.one_ne_top f.ofConv g.ofConv)
 
-omit [SMulCommClass ℝ 𝕜 𝕜] in
 @[simp]
 theorem ofConv_mul (f g : L1GroupAlgebra 𝕜 μ) :
     (f * g).ofConv = Lp.convolutionL μ 1 ENNReal.one_ne_top f.ofConv g.ofConv :=
   (rfl)
 
-omit [SMulCommClass ℝ 𝕜 𝕜] in
 @[simp]
 theorem toConv_convolutionL (f g : Lp 𝕜 1 μ) :
     (toConv (Lp.convolutionL μ 1 ENNReal.one_ne_top f g) : L1GroupAlgebra 𝕜 μ) =
       toConv f * toConv g :=
   (rfl)
 
-omit [SMulCommClass ℝ 𝕜 𝕜] in
 /-- **Submultiplicativity of group convolution** on `L1GroupAlgebra 𝕜 μ`: `‖f * g‖ ≤ ‖f‖ * ‖g‖`. -/
 theorem norm_mul_le (f g : L1GroupAlgebra 𝕜 μ) : ‖f * g‖ ≤ ‖f‖ * ‖g‖ :=
   Lp.norm_convolutionL_apply_le f.ofConv g.ofConv
@@ -384,9 +384,8 @@ section PointwiseConvolution
 variable {G 𝕜 : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [LocallyCompactSpace G] [T2Space G] [MeasurableSpace G] [BorelSpace G]
   {μ : Measure G} [μ.IsHaarMeasure] [μ.Regular]
-  [NontriviallyNormedField 𝕜] [NormedSpace ℝ 𝕜] [SMulCommClass ℝ 𝕜 𝕜]
+  [NontriviallyNormedField 𝕜] [NormedSpace ℝ 𝕜]
 
-omit [SMulCommClass ℝ 𝕜 𝕜] in
 /-- **Left-hand pointwise convolution formula.** On a locally compact Hausdorff group `G` with a
 regular left Haar measure `μ` (without σ-compactness or second countability), `(f * g).ofConv`
 agrees `μ`-almost everywhere with `x ↦ ∫ y, f.ofConv y * g.ofConv (y⁻¹ * x) ∂μ`. -/
@@ -395,7 +394,6 @@ theorem ofConv_mul_ae_eq (f g : L1GroupAlgebra 𝕜 μ) :
   simpa only [ofConv_mul, smul_eq_mul] using
     Lp.convolutionL_ae_eq (hp := ENNReal.one_ne_top) f.ofConv g.ofConv
 
-omit [SMulCommClass ℝ 𝕜 𝕜] in
 /-- **Right-hand modular pointwise convolution formula.** On a locally compact Hausdorff group `G`
 with regular left Haar measure `μ`, `(f * g).ofConv` agrees `μ`-almost everywhere with
 `x ↦ ∫ z, (Measure.modularCharacter z : ℝ) • (f.ofConv (x * z⁻¹) * g.ofConv z) ∂μ`. -/
@@ -453,9 +451,8 @@ end LeftTranslation
 section LeftTranslationMul
 
 variable [μ.IsMulLeftInvariant] [IsLocallyFiniteMeasure μ] [μ.InnerRegularCompactLTTop]
-  [NontriviallyNormedField 𝕜] [NormedSpace ℝ 𝕜] [SMulCommClass ℝ 𝕜 𝕜]
+  [NontriviallyNormedField 𝕜] [NormedSpace ℝ 𝕜]
 
-omit [SMulCommClass ℝ 𝕜 𝕜] in
 /-- Left translation acts on the left factor of a convolution product:
 `L_g (f * h) = L_g f * h`. -/
 theorem leftTranslation_mul (g : G) (f h : L1GroupAlgebra 𝕜 μ) :
@@ -468,7 +465,7 @@ end LeftTranslationMul
 section RightTranslation
 
 variable [LocallyCompactSpace G] [μ.IsHaarMeasure] [μ.Regular]
-  [NormedField 𝕜] [NormedSpace ℝ 𝕜] [SMulCommClass ℝ 𝕜 𝕜]
+  [NormedField 𝕜] [NormedSpace ℝ 𝕜]
 
 variable (𝕜 μ) in
 /-- Weighted right translation `g ↦ R_g` on `L1GroupAlgebra 𝕜 μ`, where
@@ -515,7 +512,7 @@ end RightTranslation
 section RightTranslationMul
 
 variable [LocallyCompactSpace G] [μ.IsHaarMeasure] [μ.Regular]
-  [NontriviallyNormedField 𝕜] [NormedSpace ℝ 𝕜] [SMulCommClass ℝ 𝕜 𝕜]
+  [NontriviallyNormedField 𝕜] [NormedSpace ℝ 𝕜]
 
 /-- Weighted right translation acts on the right factor of a convolution product:
 `R_g (f * h) = f * R_g h`. -/
@@ -538,7 +535,7 @@ variable {G 𝕜 : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
 
 section StarModule
 
-variable [NormedField 𝕜] [NormedSpace ℝ 𝕜] [SMulCommClass ℝ 𝕜 𝕜]
+variable [NormedField 𝕜] [NormedSpace ℝ 𝕜]
   [StarRing 𝕜] [NormedStarGroup 𝕜]
 
 /-- The **modular involution** on `L1GroupAlgebra 𝕜 μ`: `star f` corresponds to
@@ -644,7 +641,7 @@ variable {G 𝕜 : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
 
 section LinearIsometry
 
-variable [NormedField 𝕜] [NormedSpace ℝ 𝕜] [SMulCommClass ℝ 𝕜 𝕜]
+variable [NormedField 𝕜] [NormedSpace ℝ 𝕜]
 
 variable (𝕜 μ ν) in
 /-- Canonical linear isometry equivalence `L1GroupAlgebra 𝕜 μ ≃ₗᵢ[𝕜] L1GroupAlgebra 𝕜 ν` relating
