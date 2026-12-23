@@ -8,7 +8,7 @@ module
 public import Mathlib.NumberTheory.NumberField.Completion.FinitePlace
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Congruence.Kernel
 import Mathlib.RingTheory.Ideal.Int
-import TauCeti.NumberTheory.NumberField.Ideal.AdicCompletion
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.Ramification.Completion
 import TauCeti.RingTheory.DedekindDomain.AdicCompletionExtension
 
 /-!
@@ -41,7 +41,7 @@ theorem isMulTorsionFree_ker_map_residue {E : Type*} [Field E] [NumberField E]
   have hval : Valued.v (algebraMap R (w.adicCompletion E) (p : R)) =
       WithZero.exp (-(1 : ℤ)) := by
     simpa only [map_natCast, hw, Nat.cast_one] using
-      w.valued_natCast_eq_exp_neg_ramificationIdx (p := p)
+      w.valued_natCast_eq_exp_neg_ramificationIdx (K := E) (Nat.cast_ne_zero.mpr hprime.ne_zero)
   have hr : maximalIdeal R = Ideal.span {(p : R)} :=
     ((w.span_singleton_eq_maximalIdeal_pow (e := 1) hval).trans (pow_one _)).symm
   let : IsHausdorff (Ideal.span {(p : R)}) R :=

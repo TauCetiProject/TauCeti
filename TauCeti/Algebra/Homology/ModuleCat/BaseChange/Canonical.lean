@@ -12,7 +12,9 @@ public import TauCeti.LinearAlgebra.TensorProduct.Homology.Basic
 # The canonical homology base change map
 
 The canonical comparison takes scalar extension of homology to homology of the extended complex.
-The kernel-modulo-image model gives its action on classes and criteria for bijectivity.
+The kernel-modulo-image model gives its action on classes and criteria for bijectivity; in
+particular it is bijective when the coefficient algebra is flat
+(`HomologicalComplex.homologyBaseChange_bijective_of_flat`).
 -/
 
 public section
@@ -130,5 +132,12 @@ theorem homologyBaseChange_surjective_iff (S : Type v) [CommRing S] [Algebra R S
       Function.Surjective (LinearMap.homologyBaseChange S (K.d i' i).hom (K.d i j).hom) := by
   simp only [homologyBaseChange, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
     EquivLike.comp_surjective, EquivLike.surjective_comp]
+
+/-- **Homology commutes with flat base change**: for a flat `R`-algebra `S` the comparison
+`S ⊗[R] Hᵢ(K) → Hᵢ(S ⊗[R] K)` is bijective. -/
+theorem homologyBaseChange_bijective_of_flat (S : Type v) [CommRing S] [Algebra R S]
+    [Module.Flat R S] : Function.Bijective (K.homologyBaseChange hi' hij S) :=
+  (K.homologyBaseChange_bijective_iff hi' hij S).2
+    (LinearMap.homologyBaseChange_bijective_of_flat S)
 
 end HomologicalComplex

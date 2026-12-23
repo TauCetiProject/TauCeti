@@ -21,7 +21,7 @@ import TauCeti.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.ZSMul
 import TauCeti.AlgebraicGeometry.EllipticCurve.FrobeniusAngle
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Frobenius.Supersingular
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Velu.Isogeny
-import TauCeti.AlgebraicGeometry.EllipticCurve.LocalPolynomial
+import TauCeti.AlgebraicGeometry.EllipticCurve.LocalPolynomial.Basic
 
 /-!
 # Worked example: the curve `y² + y = x³ + x² + x`, Cremona's `19a3`

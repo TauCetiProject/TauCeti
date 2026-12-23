@@ -20,6 +20,9 @@ This file collects extensions to `Mathlib/FieldTheory/Galois/Basic.lean`:
   `IntermediateField.restrictScalars_fixingSubgroupEquiv`: `IntermediateField.fixingSubgroupEquiv`
   matches `Gal(E/K)` with the fixing subgroup of `K` in `Gal(E/F)` by restriction of scalars;
   in particular `IntermediateField.restrictScalars_mem_fixingSubgroup`.
+* `IntermediateField.relIndex_fixingSubgroup_eq_index_extendScalars` identifies the relative
+  index `[G_K : G_L]` for intermediate fields `K ≤ L` with the index of the fixing subgroup
+  of `L` in the group of `K`-automorphisms of `E`.
 * `AlgEquiv.mem_zpowers_iff_exists_lt_finrank_eq_pow`: an automorphism `τ` of a finite extension
   `L / K` is a power of `g` if and only if it is `g ^ p` for some `p < [L : K]`, since
   `orderOf g ≤ #Aut(L/K) ≤ [L : K]`.
@@ -107,6 +110,19 @@ defines by restricting scalars to `F`. -/
 theorem restrictScalars_fixingSubgroupEquiv (σ : K.fixingSubgroup) :
     (K.fixingSubgroupEquiv σ).restrictScalars F = σ :=
   AlgEquiv.ext fun y ↦ congrFun (coe_fixingSubgroupEquiv_apply K σ) y
+
+/-- The relative index of two fixing subgroups is the index of the upper field's
+fixing subgroup over the lower field. This holds without normality or separability. -/
+theorem relIndex_fixingSubgroup_eq_index_extendScalars {K L : IntermediateField F E}
+    (h : K ≤ L) :
+    L.fixingSubgroup.relIndex K.fixingSubgroup = (extendScalars h).fixingSubgroup.index := by
+  have heq : L.fixingSubgroup.subgroupOf K.fixingSubgroup =
+      (extendScalars h).fixingSubgroup.comap K.fixingSubgroupEquiv.toMonoidHom := by
+    ext σ
+    simp only [Subgroup.mem_subgroupOf, Subgroup.mem_comap, MulEquiv.coe_toMonoidHom,
+      mem_fixingSubgroup_iff, mem_extendScalars, coe_fixingSubgroupEquiv_apply]
+  rw [Subgroup.relIndex, heq]
+  exact Subgroup.index_comap_of_surjective _ K.fixingSubgroupEquiv.surjective
 
 end IntermediateField
 
