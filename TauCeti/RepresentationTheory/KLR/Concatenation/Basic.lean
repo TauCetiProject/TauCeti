@@ -300,46 +300,31 @@ theorem oneStrand_seq_eq_const_iff {m : ℕ} (s : Fin m → I) (a : ℕ)
   ⟨fun h ↦ by simpa using congrFun h 0, fun h ↦ funext fun r ↦ by
     rw [Fin.fin_one_eq_zero r]; simpa using h⟩
 
-/-- A one-strand idempotent moves through `ψₙ` between the strands `n` and `n + 1` that it
-exchanges. -/
-private theorem blockMap_e_mul_psi_of_swap {a b : ℕ} (ha : a + 1 ≤ n + 1 + 1)
-    (hb : b + 1 ≤ n + 1 + 1)
-    (hab : Equiv.swap (⟨n, by omega⟩ : Fin (n + 1 + 1)) ⟨n + 1, by omega⟩ ⟨b, by omega⟩ =
+/-- A one-strand idempotent moves through a crossing to the strand it exchanges with. -/
+theorem blockMap_e_mul_psi_of_swap {m a b : ℕ} (r : Fin (m - 1))
+    (ha : a + 1 ≤ m) (hb : b + 1 ≤ m)
+    (hab : Equiv.swap (⟨r, by omega⟩ : Fin m) ⟨r + 1, by omega⟩ ⟨b, by omega⟩ =
       ⟨a, by omega⟩) (l : Fin 1 → I) :
-    blockMap P a 1 (n + 1 + 1) ha (e l) * psi (P := P) (n := n + 1 + 1) ⟨n, by omega⟩ =
-      psi (P := P) (n := n + 1 + 1) ⟨n, by omega⟩ * blockMap P b 1 (n + 1 + 1) hb (e l) := by
+    blockMap P a 1 m ha (e l) * psi r = psi r * blockMap P b 1 m hb (e l) := by
   refine eq_of_forall_e_mul_eq fun s ↦ ?_
   rw [← mul_assoc, e_mul_blockMap_e, ← mul_assoc, e_mul_psi, mul_assoc, e_mul_blockMap_e]
-  have hs : (fun r : Fin 1 ↦ (s ∘ Equiv.swap (⟨n, by omega⟩ : Fin (n + 1 + 1)) ⟨n + 1, by omega⟩)
-      ⟨b + r, by omega⟩) = fun r : Fin 1 ↦ s ⟨a + r, by omega⟩ := funext fun r ↦ by
-    rw [Fin.fin_one_eq_zero r]
+  have hs : (fun t : Fin 1 ↦ (s ∘ Equiv.swap (⟨r, by omega⟩ : Fin m) ⟨r + 1, by omega⟩)
+      ⟨b + t, by omega⟩) = fun t : Fin 1 ↦ s ⟨a + t, by omega⟩ := funext fun t ↦ by
+    rw [Fin.fin_one_eq_zero t]
     simpa using congrArg s hab
   rw [hs]
   split_ifs <;> simp [e_mul_psi]
 
-/-- A one-strand idempotent on strand `n` moves through `ψₙ` to strand `n + 1`. -/
-theorem blockMap_e_mul_psi_last (l : Fin 1 → I) :
-    blockMap P n 1 (n + 1 + 1) (by omega) (e l) * psi (P := P) (n := n + 1 + 1) ⟨n, by omega⟩ =
-      psi (P := P) (n := n + 1 + 1) ⟨n, by omega⟩ *
-        blockMap P (n + 1) 1 (n + 1 + 1) (by omega) (e l) :=
-  blockMap_e_mul_psi_of_swap _ _ (Equiv.swap_apply_right _ _) l
-
-/-- A one-strand idempotent on strand `n + 1` moves through `ψₙ` to strand `n`. -/
-theorem blockMap_last_e_mul_psi (l : Fin 1 → I) :
-    blockMap P (n + 1) 1 (n + 1 + 1) (by omega) (e l) *
-        psi (P := P) (n := n + 1 + 1) ⟨n, by omega⟩ =
-      psi (P := P) (n := n + 1 + 1) ⟨n, by omega⟩ * blockMap P n 1 (n + 1 + 1) (by omega) (e l) :=
-  blockMap_e_mul_psi_of_swap _ _ (Equiv.swap_apply_left _ _) l
-
-/-- The placement of `Rₙ` on the first `n` strands of `Rₙ₊₂` commutes with the last crossing. -/
-theorem commute_blockMap_psi_last (z : QuiverHeckeAlgebra P n) :
-    Commute (blockMap P 0 n (n + 1 + 1) (by omega) z) (psi ⟨n, by omega⟩) := by
-  have h : psi (P := P) (n := n + 1 + 1) ⟨n, by omega⟩ =
-      blockMap P n 2 (n + 1 + 1) (by omega) (psi ⟨0, by omega⟩) := by
+/-- A block placement commutes with every crossing to the right of the block. -/
+theorem commute_blockMap_psi_of_le {a l m : ℕ} (h : a + l ≤ m)
+    (r : Fin (m - 1)) (hr : a + l ≤ r) (z : QuiverHeckeAlgebra P l) :
+    Commute (blockMap P a l m h z) (psi r) := by
+  have hpsi : psi (P := P) (n := m) r =
+      blockMap P r 2 m (by omega) (psi ⟨0, by omega⟩) := by
     rw [blockMap_psi]
-    rfl
-  rw [h]
-  exact commute_blockMap _ _ (by omega) z _
+    congr 1
+  rw [hpsi]
+  exact commute_blockMap h (by omega) hr z _
 
 end LastCrossing
 

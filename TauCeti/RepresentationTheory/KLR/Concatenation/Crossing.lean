@@ -54,30 +54,25 @@ private theorem lastColorIdempotent_mul_psi_mul_blockMap (a : QuiverHeckeAlgebra
   rw [map_mul, blockMap_lastColorIdempotent, blockMap_blockMap]
   rw [blockMap_blockMap] at hc
   simp only [Nat.zero_add] at hc ⊢
-  rw [mul_assoc (lastColorIdempotent P (n + 1) i), ← (commute_blockMap_psi_last a).eq, ← mul_assoc,
-    ← hc.eq]
+  rw [mul_assoc (lastColorIdempotent P (n + 1) i),
+    ← (commute_blockMap_psi_of_le (by omega) ⟨n, by omega⟩ (by simp) a).eq, ← mul_assoc, ← hc.eq]
   have h₁ : Commute (blockMap P n 1 (n + 1 + 1) (by omega) (e fun _ ↦ j))
       (lastColorIdempotent P (n + 1) i) := by
     rw [lastColorIdempotent_def]
     exact commute_blockMap (a := n) (b := n + 1) (n := 1) (n' := 1) (by omega) (by omega)
       (by omega) _ _
   simp only [mul_assoc]
-  rw [h₁.left_comm, ← mul_assoc (blockMap P n 1 (n + 1 + 1) _ _), blockMap_e_mul_psi_last,
+  rw [h₁.left_comm, ← mul_assoc (blockMap P n 1 (n + 1 + 1) _ _),
+    blockMap_e_mul_psi_of_swap ⟨n, by omega⟩ (by omega) (by omega) (Equiv.swap_apply_right _ _),
     mul_assoc, ← lastColorIdempotent_def, (isIdempotentElem_lastColorIdempotent P (n + 1) j).eq]
 
 variable (M : ModuleCat.{v} (QuiverHeckeAlgebra P (n + 1)))
 
-variable (j) in
-/-- `FⱼM = Rₙ₊₂ e(n + 1, j) ⊗_{Rₙ₊₁} M`, as a module. -/
-private abbrev IndM : ModuleCat.{max u₁ u₂ v} (QuiverHeckeAlgebra P (n + 1 + 1)) :=
-  ModuleCat.of _ (IsIdempotentElem.Induction (isIdempotentElem_lastColorIdempotent P (n + 1) j)
-    (lastColorMap P (n + 1) j).toRingHom M)
-
 variable (i j) in
 /-- The element `e(n + 1, i) ψₙ ⊗ v` of `EᵢFⱼM`, for `v ∈ EᵢM`. -/
 private def mackeyMapAux (v : (colorRestrictionFunctor P n i).obj M) :
-    (colorRestrictionFunctor P (n + 1) i).obj (IndM j M) :=
-  colorRestrictionMk (M := IndM j M)
+    (colorRestrictionFunctor P (n + 1) i).obj (colorInductionModule P (n + 1) j M) :=
+  colorRestrictionMk (M := colorInductionModule P (n + 1) j M)
     (IsIdempotentElem.Induction.tmul (isIdempotentElem_lastColorIdempotent P (n + 1) j)
       (lastColorMap P (n + 1) j).toRingHom
       (lastColorIdempotent P (n + 1) i * psi ⟨n, by omega⟩) (colorRestrictionInclusion P n i M v))
@@ -99,7 +94,8 @@ variable (i j) in
 private def mackeyMapGen :
     (colorRestrictionFunctor P n i).obj M →ₛₗ[(lastColorMap P n j).toRingHom]
       ↥(lastColorIdempotent P n j •
-        (⊤ : Submodule ℤ ((colorRestrictionFunctor P (n + 1) i).obj (IndM j M)))) where
+        (⊤ : Submodule ℤ ((colorRestrictionFunctor P (n + 1) i).obj
+          (colorInductionModule P (n + 1) j M)))) where
   toFun v := ⟨mackeyMapAux i j M v,
     (isIdempotentElem_lastColorIdempotent P n j).mem_smul_top_iff_smul_eq_self.mpr (by
       ext
@@ -133,7 +129,8 @@ variable (i j) in
 private def mackeyHom :
     IsIdempotentElem.Induction (isIdempotentElem_lastColorIdempotent P n j)
         (lastColorMap P n j).toRingHom ((colorRestrictionFunctor P n i).obj M) →ₗ[
-          QuiverHeckeAlgebra P (n + 1)] (colorRestrictionFunctor P (n + 1) i).obj (IndM j M) :=
+          QuiverHeckeAlgebra P (n + 1)]
+      (colorRestrictionFunctor P (n + 1) i).obj (colorInductionModule P (n + 1) j M) :=
   IsIdempotentElem.Induction.lift (mackeyMapGen i j M)
 
 private theorem colorRestrictionInclusion_mackeyHom_tmul (b : QuiverHeckeAlgebra P (n + 1))
@@ -158,27 +155,20 @@ def colorRestrictionCompColorInductionHom :
   app M := ModuleCat.ofHom (mackeyHom i j M)
   naturality := fun {M M'} f ↦ ModuleCat.hom_ext (IsIdempotentElem.Induction.hom_ext fun w ↦ by
       refine colorRestriction_ext ?_
-      -- Composites of module homomorphisms act by composition, and the components of the
-      -- crossing transformation act by the Mackey map.
-      change colorRestrictionInclusion P (n + 1) i (IndM j M') (mackeyHom i j M'
-          (((colorInductionFunctor P n j).map ((colorRestrictionFunctor P n i).map f)).hom
-            (IsIdempotentElem.Induction.tmul _ _ 1 w))) =
-        colorRestrictionInclusion P (n + 1) i (IndM j M')
-          (((colorRestrictionFunctor P (n + 1) i).map
-            ((colorInductionFunctor P (n + 1) j).map f)).hom
-              (mackeyHom i j M (IsIdempotentElem.Induction.tmul _ _ 1 w)))
-      rw [IsIdempotentElem.Induction.functor_map_tmul, colorRestrictionInclusion_mackeyHom_tmul,
-        colorRestrictionInclusion_map]
-      exact (((colorRestrictionInclusion_map ((colorInductionFunctor P (n + 1) j).map f) _).trans
-        (congrArg _ (colorRestrictionInclusion_mackeyHom_tmul M 1 w))).trans
-          (IsIdempotentElem.Induction.functor_map_tmul _ _ _ _ _)).symm)
+      dsimp only [Functor.comp_map, Functor.comp_obj]
+      erw [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_comp, LinearMap.comp_apply,
+        ModuleCat.hom_ofHom, ModuleCat.hom_ofHom]
+      erw [IsIdempotentElem.Induction.functor_map_tmul, colorRestrictionInclusion_mackeyHom_tmul,
+        colorRestrictionInclusion_map, colorRestrictionInclusion_map,
+        colorRestrictionInclusion_mackeyHom_tmul,
+        IsIdempotentElem.Induction.functor_map_tmul])
 
 /-- The crossing natural transformation sends `b ⊗ v` to `b e(n + 1, i) ψₙ ⊗ v`. -/
 @[simp↓]
 theorem colorRestrictionInclusion_colorRestrictionCompColorInductionHom_app_tmul
     (M : ModuleCat.{v} (QuiverHeckeAlgebra P (n + 1))) (b : QuiverHeckeAlgebra P (n + 1))
     (v : (colorRestrictionFunctor P n i).obj M) :
-    colorRestrictionInclusion P (n + 1) i ((colorInductionFunctor P (n + 1) j).obj M)
+    colorRestrictionInclusion P (n + 1) i (colorInductionModule P (n + 1) j M)
         (((colorRestrictionCompColorInductionHom P n i j).app M).hom
           (IsIdempotentElem.Induction.tmul (isIdempotentElem_lastColorIdempotent P n j)
             (lastColorMap P n j).toRingHom b v)) =

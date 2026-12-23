@@ -113,7 +113,9 @@ theorem blockMap_mul_psi_mul_concat_lastColorIdempotent_tmul_e {i j : I} (hij : 
       rw [concat_lastColorIdempotent_tmul_e]
       refine Commute.mul_left (commute_blockMap _ _ (by omega) _ _) ?_
       rw [commute_iff_eq, ← map_mul, ← map_mul, (commute_oneStrand _ _).eq]
-    rw [← mul_assoc, blockMap_e_mul_psi_last, mul_assoc, ← hc.eq, mul_assoc]
+    rw [← mul_assoc,
+      blockMap_e_mul_psi_of_swap ⟨n, by omega⟩ (by omega) (by omega) (Equiv.swap_apply_right _ _),
+      mul_assoc, ← hc.eq, mul_assoc]
   · rw [Fin.fin_one_eq_zero r, blockMap_y, blockMap_y]
     exact y_mul_psi_mul_concat hij
 
@@ -147,7 +149,7 @@ private theorem lastColorIdempotent_mul_blockMap_mul_concat {i j : I} (hij : i �
       (blockMap P n 1 (n + 1 + 1) (by omega) p * (psi ⟨n, by omega⟩ *
         concat P (n + 1) 1 (lastColorIdempotent P n i ⊗ₜ[k] e fun _ ↦ j))) := by
     refine (commute_blockMap _ _ (by omega) _ _).mul_right
-      ((commute_blockMap_psi_last r).mul_right ?_)
+      ((commute_blockMap_psi_of_le (by omega) ⟨n, by omega⟩ (by simp) r).mul_right ?_)
     rw [concat_lastColorIdempotent_tmul_e]
     exact (commute_blockMap _ _ (by omega) _ _).mul_right (commute_blockMap _ _ (by omega) _ _)
   calc _ = blockMap P 0 (n + 1) (n + 1 + 1) (by omega) (X * concat P n 1 (r ⊗ₜ[k] p)) *
@@ -223,20 +225,12 @@ section Mackey
 variable {n : ℕ} {i j : I}
 
 
--- Explicit module carriers let the coordinate proofs use the induction API without
--- unfolding categorical functor objects during rewriting.
-variable (j) in
-private abbrev inducedModule (M : ModuleCat.{v} (QuiverHeckeAlgebra P (n + 1))) :
-    ModuleCat.{max u₁ u₂ v} (QuiverHeckeAlgebra P (n + 1 + 1)) :=
-  ModuleCat.of _ (IsIdempotentElem.Induction (isIdempotentElem_lastColorIdempotent P (n + 1) j)
-    (lastColorMap P (n + 1) j).toRingHom M)
-
 variable (i j) in
 private abbrev crossingHom (M : ModuleCat.{v} (QuiverHeckeAlgebra P (n + 1))) :
     IsIdempotentElem.Induction (isIdempotentElem_lastColorIdempotent P n j)
         (lastColorMap P n j).toRingHom ((colorRestrictionFunctor P n i).obj M) →ₗ[
           QuiverHeckeAlgebra P (n + 1)]
-      (colorRestrictionFunctor P (n + 1) i).obj (inducedModule j M) :=
+      (colorRestrictionFunctor P (n + 1) i).obj (colorInductionModule P (n + 1) j M) :=
   ((colorRestrictionCompColorInductionHom P n i j).app M).hom
 
 section Inverse
@@ -278,7 +272,8 @@ private theorem lastColorIdempotent_mul_psi_prod_lastLetterShuffleWord {u : Perm
   · rw [psi_prod_lastLetterShuffleWord n h]
     simp only [concat_tmul, map_one, mul_one, blockMap_lastColorIdempotent, mul_assoc,
       (commute_blockMap_lastColorIdempotent (n := n + 1) _ i).symm.left_comm]
-    rw [lastColorIdempotent_def, blockMap_last_e_mul_psi]
+    rw [lastColorIdempotent_def,
+      blockMap_e_mul_psi_of_swap ⟨n, by omega⟩ (by omega) (by omega) (Equiv.swap_apply_left _ _)]
   · rw [lastLetterShuffleWord_of_not_isLastLetterCrossingShuffle n hu h]
     simp only [List.map_nil, List.prod_nil, one_mul, mul_one, concat_tmul, map_one,
       lastColorIdempotent_def]
@@ -339,13 +334,12 @@ private def mackeyInvAux (x : Perm (Fin (n + 1))) :
       IsIdempotentElem.Induction.tmul _ _
         ((((permCoxeterSystem (n + 1)).reducedWord x).map psi).prod *
           blockMap P n 1 (n + 1) (by omega) p)
-        (colorRestrictionMk (lastColorIdempotent P n i • r • m)
-          (by rw [smul_smul, (isIdempotentElem_lastColorIdempotent P n i).eq])))
+        (colorRestrictionProj (P := P) (i := i) (r • m)))
       (fun m m' ↦ by
         rw [← IsIdempotentElem.Induction.tmul_add]
         congr 1
         ext
-        simp only [colorRestrictionInclusion_colorRestrictionMk, map_add, smul_add]))
+        simp only [colorRestrictionInclusion_colorRestrictionProj, map_add, smul_add]))
     (fun p p' ↦ by
       ext m
       simp only [map_add, mul_add, IsIdempotentElem.Induction.add_tmul, AddMonoidHom.mk'_apply,
@@ -356,15 +350,14 @@ private def mackeyInvAux (x : Perm (Fin (n + 1))) :
     rw [← IsIdempotentElem.Induction.tmul_add]
     congr 1
     ext
-    simp only [colorRestrictionInclusion_colorRestrictionMk, map_add, add_smul, smul_add])
+    simp only [colorRestrictionInclusion_colorRestrictionProj, map_add, add_smul])
 
 private theorem mackeyInvAux_apply (x : Perm (Fin (n + 1))) (r : QuiverHeckeAlgebra P (n + 1))
     (p : QuiverHeckeAlgebra P 1) (m : M) :
     mackeyInvAux i j M x r p m = IsIdempotentElem.Induction.tmul _ _
       ((((permCoxeterSystem (n + 1)).reducedWord x).map psi).prod *
         blockMap P n 1 (n + 1) (by omega) p)
-      (colorRestrictionMk (lastColorIdempotent P n i • r • m)
-        (by rw [smul_smul, (isIdempotentElem_lastColorIdempotent P n i).eq])) :=
+      (colorRestrictionProj (P := P) (i := i) (r • m)) :=
   rfl
 
 variable (i j) in
@@ -375,14 +368,12 @@ private def mackeyInvPiece (x : Perm (Fin (n + 1))) :
         (lastColorMap P n j).toRingHom ((colorRestrictionFunctor P n i).obj M) :=
   TensorProduct.liftAddHom (mackeyInvAux i j M x) fun c r p ↦ by
     ext m
-    have hmk : colorRestrictionMk (lastColorIdempotent P n i • (c • r) • m)
-        (by rw [smul_smul, (isIdempotentElem_lastColorIdempotent P n i).eq]) =
-        algebraMap k (QuiverHeckeAlgebra P n) c • colorRestrictionMk
-          (lastColorIdempotent P n i • r • m)
-          (by rw [smul_smul, (isIdempotentElem_lastColorIdempotent P n i).eq]) := by
+    have hmk : colorRestrictionProj (P := P) (i := i) ((c • r) • m) =
+        algebraMap k (QuiverHeckeAlgebra P n) c • colorRestrictionProj (r • m) := by
       ext
       rw [colorRestrictionInclusion_smul, AlgHom.commutes,
-        colorRestrictionInclusion_colorRestrictionMk, colorRestrictionInclusion_colorRestrictionMk]
+        colorRestrictionInclusion_colorRestrictionProj,
+        colorRestrictionInclusion_colorRestrictionProj]
       simp only [Algebra.smul_def, smul_smul, ← mul_assoc]
       rw [Algebra.commutes]
     rw [mackeyInvAux_apply, mackeyInvAux_apply, hmk, IsIdempotentElem.Induction.tmul_smul]
@@ -395,8 +386,7 @@ private theorem mackeyInvPiece_tmul (x : Perm (Fin (n + 1)))
     mackeyInvPiece i j M x (r ⊗ₜ[k] p) m = IsIdempotentElem.Induction.tmul _ _
       ((((permCoxeterSystem (n + 1)).reducedWord x).map psi).prod *
         blockMap P n 1 (n + 1) (by omega) p)
-      (colorRestrictionMk (lastColorIdempotent P n i • r • m)
-        (by rw [smul_smul, (isIdempotentElem_lastColorIdempotent P n i).eq])) := by
+      (colorRestrictionProj (P := P) (i := i) (r • m)) := by
   rw [mackeyInvPiece, TensorProduct.liftAddHom_tmul, mackeyInvAux_apply]
 
 open Classical in
@@ -463,7 +453,7 @@ private theorem mackeyInvBilin_balanced (a : QuiverHeckeAlgebra P (n + 1))
 variable (i j) in
 /-- The inverse Mackey map on all of `FⱼM`; it factors through `e(n + 1, i)`. -/
 private def mackeyInvTensor :
-    (inducedModule j M) →+
+    (colorInductionModule P (n + 1) j M) →+
       IsIdempotentElem.Induction (isIdempotentElem_lastColorIdempotent P n j)
         (lastColorMap P n j).toRingHom ((colorRestrictionFunctor P n i).obj M) :=
   BalancedTensorProduct.liftAddHom (mackeyInvBilin i j M) (mackeyInvBilin_balanced M)
@@ -479,15 +469,17 @@ private theorem mackeyInvTensor_tmul (c : QuiverHeckeAlgebra P (n + 1 + 1)) (m :
 variable (i j) in
 /-- **The inverse Mackey map** `EᵢFⱼM → FⱼEᵢM`, through the shuffle coordinates of `Rₙ₊₂`. -/
 private def mackeyInv :
-    (colorRestrictionFunctor P (n + 1) i).obj (inducedModule j M) →+
+    (colorRestrictionFunctor P (n + 1) i).obj (colorInductionModule P (n + 1) j M) →+
       IsIdempotentElem.Induction (isIdempotentElem_lastColorIdempotent P n j)
         (lastColorMap P n j).toRingHom ((colorRestrictionFunctor P n i).obj M) :=
-  (mackeyInvTensor i j M).comp (colorRestrictionInclusion P (n + 1) i (inducedModule j M))
+  (mackeyInvTensor i j M).comp
+    (colorRestrictionInclusion P (n + 1) i (colorInductionModule P (n + 1) j M))
 
 /-! #### The two composites -/
 
 /-- `Ψ` on a pure tensor of `EᵢFⱼM`. -/
-private theorem mackeyInv_mk (y : (colorRestrictionFunctor P (n + 1) i).obj (inducedModule j M))
+private theorem mackeyInv_mk
+    (y : (colorRestrictionFunctor P (n + 1) i).obj (colorInductionModule P (n + 1) j M))
     {c : QuiverHeckeAlgebra P (n + 1 + 1)} {m : M}
     (hy : colorRestrictionInclusion P (n + 1) i _ y =
       IsIdempotentElem.Induction.tmul (isIdempotentElem_lastColorIdempotent P (n + 1) j)
@@ -546,21 +538,18 @@ private theorem mackeyInv_mackeyHom_tmul_psi_prod_mul_concat (hij : i ≠ j)
   have hf := colorRestrictionInclusion_colorRestrictionCompColorInductionHom_app_tmul
     (P := P) (n := n) (i := i) (j := j) M
     ((((permCoxeterSystem (n + 1)).reducedWord x).map psi).prod * concat P n 1 (r ⊗ₜ[k] p)) w
-  -- Present the public tensor formula on the explicit induction carriers used by the inverse.
-  change colorRestrictionInclusion P (n + 1) i (inducedModule j M)
-    (crossingHom i j M _) = _ at hf
-  rw [mackeyInv_mk M _ hf, mackeyInvBilin_apply,
+  erw [mackeyInv_mk M _ hf]
+  rw [mackeyInvBilin_apply,
     hcoords, Finset.sum_eq_single u₀ (fun u _ hu ↦ by
       rw [Pi.single_eq_of_ne hu, map_zero, zero_apply]) (by simp),
     Pi.single_eq_same, mackeyInvSummand, dite_eq_left_of_eq_true (eq_true h₀),
     isLastLetterCrossingShuffle_choose_eq n h₀]
   rw [mackeyInvPiece_tmul]
-  have hw : colorRestrictionMk (lastColorIdempotent P n i •
-      (blockMap P 0 n (n + 1) (by omega) r * lastColorIdempotent P n i) •
-        colorRestrictionInclusion P n i M w)
-      (by rw [smul_smul, (isIdempotentElem_lastColorIdempotent P n i).eq]) = r • w := by
+  have hw : colorRestrictionProj (P := P) (i := i)
+      ((blockMap P 0 n (n + 1) (by omega) r * lastColorIdempotent P n i) •
+        colorRestrictionInclusion P n i M w) = r • w := by
     ext
-    rw [colorRestrictionInclusion_colorRestrictionMk]
+    rw [colorRestrictionInclusion_colorRestrictionProj]
     simp only [mul_smul, lastColorIdempotent_smul_colorRestrictionInclusion,
       ← colorRestrictionInclusion_smul]
   have hφ : ((lastColorMap P n j).toRingHom r).val =
@@ -611,12 +600,9 @@ private theorem colorRestrictionInclusion_mackeyHom_mackeyInvPiece (hij : i ≠ 
       (P := P) (n := n) (i := i) (j := j) M
       ((((permCoxeterSystem (n + 1)).reducedWord h.choose).map psi).prod *
         blockMap P n 1 (n + 1) (by omega) p)
-      (colorRestrictionMk (lastColorIdempotent P n i • r • m)
-        (by rw [smul_smul, (isIdempotentElem_lastColorIdempotent P n i).eq]))
-    -- Present the public tensor formula on the explicit induction carriers used by the inverse.
-    change colorRestrictionInclusion P (n + 1) i (inducedModule j M)
-      (crossingHom i j M _) = _ at hf
-    rw [hf, colorRestrictionInclusion_colorRestrictionMk,
+      (colorRestrictionProj (P := P) (i := i) (r • m))
+    erw [hf]
+    rw [colorRestrictionInclusion_colorRestrictionProj,
       ← mul_smul, IsIdempotentElem.Induction.tmul_smul, hφ,
       blockMap_mul_lastColorIdempotent_mul_psi_mul_blockMap hij, psi_prod_lastLetterShuffleWord n h]
   | add c c' hc hc' =>
@@ -625,10 +611,10 @@ private theorem colorRestrictionInclusion_mackeyHom_mackeyInvPiece (hij : i ≠ 
 open scoped Classical in
 /-- **`Φ ∘ Ψ = id`.** -/
 private theorem mackeyHom_mackeyInv (hij : i ≠ j)
-    (y : (colorRestrictionFunctor P (n + 1) i).obj (inducedModule j M)) :
+    (y : (colorRestrictionFunctor P (n + 1) i).obj (colorInductionModule P (n + 1) j M)) :
     crossingHom i j M (mackeyInv i j M y) = y := by
   ext
-  suffices h : ∀ w : (inducedModule j M), colorRestrictionInclusion P (n + 1) i _
+  suffices h : ∀ w : (colorInductionModule P (n + 1) j M), colorRestrictionInclusion P (n + 1) i _
       (crossingHom i j M (mackeyInvTensor i j M w)) = lastColorIdempotent P (n + 1) i • w by
     rw [mackeyInv, AddMonoidHom.comp_apply, h, lastColorIdempotent_smul_colorRestrictionInclusion]
   intro w
@@ -660,7 +646,7 @@ private def mackeyEquiv (hij : i ≠ j) :
     IsIdempotentElem.Induction (isIdempotentElem_lastColorIdempotent P n j)
         (lastColorMap P n j).toRingHom ((colorRestrictionFunctor P n i).obj M) ≃ₗ[
           QuiverHeckeAlgebra P (n + 1)]
-      (colorRestrictionFunctor P (n + 1) i).obj (inducedModule j M) :=
+      (colorRestrictionFunctor P (n + 1) i).obj (colorInductionModule P (n + 1) j M) :=
   { crossingHom i j M with
     invFun := mackeyInv i j M
     left_inv := mackeyInv_mackeyHom M hij

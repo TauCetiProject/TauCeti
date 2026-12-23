@@ -106,7 +106,8 @@ theorem lastColorIdempotent_mul_psi_mul_lastColorIdempotent (i j : I) :
       psi (P := P) (n := n + 1 + 1) ⟨n, by omega⟩ *
         concat P (n + 1) 1 (lastColorIdempotent P n i ⊗ₜ[k] e fun _ ↦ j) := by
   rw [concat_lastColorIdempotent_tmul_e, lastColorIdempotent_def, lastColorIdempotent_def,
-    blockMap_last_e_mul_psi, mul_assoc]
+    blockMap_e_mul_psi_of_swap ⟨n, by omega⟩ (by omega) (by omega) (Equiv.swap_apply_left _ _),
+    mul_assoc]
 
 /-- Cutting a sequence idempotent by `e(n, i) ⊗ e(j)` keeps it exactly when the sequence reads
 `i` and `j` on the last two strands. -/
@@ -162,6 +163,12 @@ instance (i : I) : (colorRestrictionFunctor.{u₁, u₂, v} P n i).Additive := b
   rw [colorRestrictionFunctor_def]
   infer_instance
 
+/-- The induced module `Rₙ₊₁ e(n, i) ⊗_{Rₙ} M`, with its left `Rₙ₊₁`-action. -/
+abbrev colorInductionModule (i : I) (M : ModuleCat.{v} (QuiverHeckeAlgebra P n)) :
+    ModuleCat.{max u₁ u₂ v} (QuiverHeckeAlgebra P (n + 1)) :=
+  ModuleCat.of _ (IsIdempotentElem.Induction (isIdempotentElem_lastColorIdempotent P n i)
+    (lastColorMap P n i).toRingHom M)
+
 /-- **Induction with last colour `i`**, `N ↦ Rₙ₊₁ e(n, i) ⊗_{Rₙ} N`, from `Rₙ`-modules to
 `Rₙ₊₁`-modules. This is the functor `Fᵢ` on all colour sequences. -/
 abbrev colorInductionFunctor (i : I) :
@@ -169,6 +176,11 @@ abbrev colorInductionFunctor (i : I) :
       ModuleCat.{max u₁ u₂ v} (QuiverHeckeAlgebra P (n + 1)) :=
   IsIdempotentElem.Induction.functor (isIdempotentElem_lastColorIdempotent P n i)
     (lastColorMap P n i).toRingHom
+
+/-- The induction functor has the explicit tensor-product carrier. -/
+theorem colorInductionFunctor_obj (i : I) (M : ModuleCat.{v} (QuiverHeckeAlgebra P n)) :
+    (colorInductionFunctor P n i).obj M = colorInductionModule P n i M :=
+  (rfl)
 
 end LastColor
 
@@ -209,6 +221,20 @@ def colorRestrictionMk (x : M) (hx : lastColorIdempotent P n i • x = x) :
 theorem colorRestrictionInclusion_colorRestrictionMk (x : M)
     (hx : lastColorIdempotent P n i • x = x) :
     colorRestrictionInclusion P n i M (colorRestrictionMk x hx) = x :=
+  (rfl)
+
+/-- Projection onto the last-colour piece, given by the action of its idempotent. -/
+def colorRestrictionProj : M →+ (colorRestrictionFunctor P n i).obj M where
+  toFun x := colorRestrictionMk (lastColorIdempotent P n i • x)
+    (by rw [smul_smul, (isIdempotentElem_lastColorIdempotent P n i).eq])
+  map_zero' := by ext; simp
+  map_add' x y := by ext; simp [smul_add]
+
+/-- Including the last-colour projection gives the action of the last-colour idempotent. -/
+@[simp]
+theorem colorRestrictionInclusion_colorRestrictionProj (x : M) :
+    colorRestrictionInclusion P n i M (colorRestrictionProj x) =
+      lastColorIdempotent P n i • x :=
   (rfl)
 
 /-- The vectors of `e(n, i)M` are fixed by `e(n, i)`. -/
