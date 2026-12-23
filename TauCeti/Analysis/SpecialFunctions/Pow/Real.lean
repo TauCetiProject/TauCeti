@@ -256,6 +256,7 @@ with the corresponding integral of `q`-th powers.
   `f`.
 * `Real.finprod_rpow`: `(∏ᶠ i, f i) ^ r = ∏ᶠ i, f i ^ r` for nonnegative `f` with finite
   multiplicative support.
+* `Real.finsetProd_pow_rpow`: `(∏ i ∈ s, a i ^ n) ^ z = ∏ i ∈ s, a i ^ (n * z)` for `a i ≥ 0`.
 * `Real.le_sqrt_mul_rpow_sub_one_of_sq_le`: `x ≤ √B * d ^ (β - 1)` when
   `d ^ 2 * x ^ 2 ≤ B * d ^ (2 * β)` with `d > 0`, the step turning a mean-value bound on `d ^ 2 *
   x ^ 2` into a pointwise power bound on `x`.
@@ -1100,6 +1101,13 @@ theorem Real.finprod_rpow {α : Type*} {f : α → ℝ} (hf : f.HasFiniteMulSupp
     finprod_eq_prod_of_mulSupport_subset _ (s := hf.toFinset)
       fun i hi ↦ hf.mem_toFinset.mpr fun h ↦ hi (by simp [h]),
     Real.finsetProd_rpow _ _ fun i _ ↦ h0 i]
+
+/-- `(∏ i ∈ s, a i ^ n) ^ z = ∏ i ∈ s, a i ^ (n * z)` for a family `a` that is nonnegative on `s`,
+a natural number `n` and a real exponent `z`. -/
+theorem Real.finsetProd_pow_rpow {ι : Type*} (s : Finset ι) {a : ι → ℝ} (ha : ∀ i ∈ s, 0 ≤ a i)
+    (n : ℕ) (z : ℝ) : (∏ i ∈ s, a i ^ n) ^ z = ∏ i ∈ s, a i ^ (n * z) := by
+  rw [← Real.finsetProd_rpow s _ fun i hi ↦ pow_nonneg (ha i hi) n]
+  exact Finset.prod_congr rfl fun i hi ↦ (Real.rpow_natCast_mul (ha i hi) n z).symm
 
 /-- Raising a finitely supported product of natural powers `∏ᵢ cᵢ ^ μᵢ` of nonnegative reals to a
 real exponent `a` raises each base `cᵢ` to `a`. -/
