@@ -8,6 +8,7 @@ module
 public import Mathlib.RepresentationTheory.Rep.Res
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import TauCeti.RepresentationTheory.Smooth.Category
+import Mathlib.Topology.Algebra.IsUniformGroup.DiscreteSubgroup
 
 /-!
 # Restriction of smooth representations
@@ -42,6 +43,8 @@ linear group, converts smooth left representations into smooth right ones.
 * `TauCeti.SmoothRep.resFunctor_obj_obj`, `TauCeti.SmoothRep.resFunctor_map_hom`: on objects and
   morphisms, restriction is Mathlib's `Rep.res` and `Rep.resMap`.
 * `TauCeti.SmoothRep.resFunctor_obj_obj_ρ_apply`: in the restriction, `h` acts by `φ h`.
+* `Representation.instIsSmoothCompSubgroupOfEquivOfLeSymm`: for subgroups `K ≤ H`, a smooth
+  representation of `K.subgroupOf H` is smooth as a representation of `K`.
 -/
 
 @[expose] public section
@@ -49,6 +52,18 @@ linear group, converts smooth left representations into smooth right ones.
 open CategoryTheory Representation
 
 universe w u v₁ v₂
+
+namespace Representation
+
+/-- For subgroups `K ≤ H` of `G`, a smooth representation of `K`, seen as the subgroup
+`K.subgroupOf H` of `H`, is smooth as a representation of the subgroup `K` of `G`. -/
+instance instIsSmoothCompSubgroupOfEquivOfLeSymm {A G V : Type*} [Semiring A] [Group G]
+    [TopologicalSpace G] [AddCommMonoid V] [Module A V] {H K : Subgroup G}
+    (σ : Representation A (K.subgroupOf H) V) [IsSmooth σ] (hKH : K ≤ H) :
+    IsSmooth (σ.comp (Subgroup.subgroupOfEquivOfLe hKH).symm.toMonoidHom) :=
+  .comp (Subgroup.subgroupOfContinuousMulEquivOfLe hKH).symm.continuous
+
+end Representation
 
 namespace TauCeti
 

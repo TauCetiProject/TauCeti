@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RepresentationTheory.Coinduced
-public import Mathlib.RepresentationTheory.Intertwining
+public import TauCeti.RepresentationTheory.Coinduced.Precomp
 public import TauCeti.RepresentationTheory.Smooth.Basic
 import TauCeti.Algebra.Group.Subgroup.Pointwise
 
@@ -72,23 +71,13 @@ namespace Representation
 variable {A G W : Type*} [Semiring A] [Group G] [AddCommMonoid W] [Module A W]
   {H K : Subgroup G} (σ : Representation A H W) (τ : Representation A ↥(H ⊓ K) W)
 
-/-- The restriction to `K` of a function in the coinduction `σ.coind H.subtype` lies in the
-coinduction to `K` of a representation `τ` of `H ∩ K` acting through `σ`. -/
-theorem comp_subtype_mem_coindV (hτ : ∀ x, τ x = σ (Subgroup.inclusion inf_le_left x))
-    (f : σ.coindV H.subtype) :
-    f.val ∘ K.subtype ∈ τ.coindV (Subgroup.inclusion inf_le_right) := fun x k ↦ by
-  simpa [hτ] using f.property (Subgroup.inclusion inf_le_left x) k
-
 /-- **Restriction of coinduction to `K`.** For a representation `τ` of `H ∩ K` acting through `σ`,
 restricting functions on `G` to `K` is a `K`-equivariant map from the coinduction
 `σ.coind H.subtype`, restricted to `K`, to the coinduction of `τ` from `H ∩ K` to `K`. -/
 def coindRes (hτ : ∀ x, τ x = σ (Subgroup.inclusion inf_le_left x)) :
     Representation.IntertwiningMap ((σ.coind H.subtype).comp K.subtype)
-      (τ.coind (Subgroup.inclusion inf_le_right)) where
-  toFun f := ⟨f.val ∘ K.subtype, σ.comp_subtype_mem_coindV τ hτ f⟩
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
-  isIntertwining' _ := rfl
+      (τ.coind (Subgroup.inclusion inf_le_right)) :=
+  coindPrecomp (α := Subgroup.inclusion inf_le_left) (MonoidHom.ext fun _ ↦ rfl) hτ
 
 variable {σ τ}
 
@@ -97,7 +86,7 @@ variable {σ τ}
 theorem coindRes_apply (hτ : ∀ x, τ x = σ (Subgroup.inclusion inf_le_left x))
     (f : σ.coindV H.subtype) (k : K) :
     (coindRes σ τ hτ f).val k = f.val k :=
-  (rfl)
+  coindPrecomp_apply _ hτ f k
 
 /-- **A coinduced function is determined by its restriction to a supplement.** Under `G = H K`,
 two functions in the coinduction `σ.coind H.subtype` with the same values on `K` are equal. -/
@@ -166,7 +155,7 @@ noncomputable def coindResEquivOfMulEqUniv
 theorem coindResEquivOfMulEqUniv_apply (hτ : ∀ x, τ x = σ (Subgroup.inclusion inf_le_left x))
     (hHK : (H : Set G) * (K : Set G) = Set.univ) (f : σ.coindV H.subtype) (k : K) :
     (coindResEquivOfMulEqUniv σ τ hτ hHK f).val k = f.val k :=
-  (rfl)
+  coindRes_apply hτ f k
 
 /-- The isomorphism `coindResEquivOfMulEqUniv` is the restriction map `coindRes`. -/
 theorem coe_coindResEquivOfMulEqUniv (hτ : ∀ x, τ x = σ (Subgroup.inclusion inf_le_left x))
