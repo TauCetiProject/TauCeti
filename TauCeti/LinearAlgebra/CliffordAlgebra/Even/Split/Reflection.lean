@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.CliffordAlgebra.Even.Split.Dickson
-public import TauCeti.LinearAlgebra.CliffordAlgebra.Lipschitz.Basic
 public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Reflection
 import TauCeti.LinearAlgebra.CliffordAlgebra.Lipschitz.Action
 
@@ -19,14 +18,13 @@ Nothing is assumed of `2`; in characteristic two the reflection is a transvectio
 `1`, and the Dickson invariant still detects it.
 
 In the Clifford algebra, conjugation by `v` is the negative of the reflection on vectors. So it is
-the automorphism of the reflection on the even Clifford algebra, and it exchanges the two central
+the automorphism of the reflection on the even Clifford algebra
+(`CliffordAlgebra.equivOfIsometry_reflectionOrthogonal`), and it exchanges the two central
 idempotents `z` and `1 - z`, because every vector does
 (`TauCeti.ι_mul_splitEvenCentralIdempotent`).
 
 ## Main results
 
-* `CliffordAlgebra.equivOfIsometry_reflectionOrthogonal`: the automorphism of the Clifford algebra
-  of a reflection is the twisted conjugation by the vector.
 * `TauCeti.splitEvenDickson_reflectionOrthogonal`: reflections have Dickson invariant `1`.
 
 ## References
@@ -37,31 +35,6 @@ idempotents `z` and `1 - z`, because every vector does
 public section
 
 open CliffordAlgebra
-
-namespace CliffordAlgebra
-
-variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
-
-/-- **The automorphism of a reflection is a twisted conjugation**: the automorphism of the Clifford
-algebra induced by the reflection in a vector `v` of invertible norm is
-`x ↦ v (involute x) v⁻¹`. -/
-theorem equivOfIsometry_reflectionOrthogonal (Q : QuadraticForm R M) (v : M) [Invertible (Q v)]
-    (x : CliffordAlgebra Q) :
-    equivOfIsometry (TauCeti.QuadraticMap.orthogonalGroupEquivIsometryEquiv _
-        (TauCeti.QuadraticMap.reflectionOrthogonal Q v)) x =
-      (unitι Q v : CliffordAlgebra Q) * involute x *
-        (((unitι Q v)⁻¹ : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) := by
-  induction x using CliffordAlgebra.induction with
-  | algebraMap r =>
-    rw [AlgEquiv.commutes, AlgHom.commutes, ← Algebra.commutes, mul_assoc, Units.mul_inv, mul_one]
-  | ι m =>
-    rw [involute_ι, mul_neg, neg_mul, unitι_mul_ι_mul_inv_eq_neg_ι_reflection, neg_neg,
-      equivOfIsometry_ι, TauCeti.QuadraticMap.coe_orthogonalGroupEquivIsometryEquiv,
-      TauCeti.QuadraticMap.coe_reflectionOrthogonal]
-  | mul x y hx hy => simp only [map_mul, hx, hy, mul_assoc, Units.inv_mul_cancel_left]
-  | add x y hx hy => simp only [map_add, hx, hy, mul_add, add_mul]
-
-end CliffordAlgebra
 
 namespace TauCeti
 

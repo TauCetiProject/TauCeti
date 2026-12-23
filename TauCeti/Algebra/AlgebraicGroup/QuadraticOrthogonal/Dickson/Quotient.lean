@@ -10,8 +10,8 @@ public import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.Dickson.Special
 public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Reflection
 import TauCeti.LinearAlgebra.CliffordAlgebra.Even.Split.Reflection
 import TauCeti.LinearAlgebra.QuadraticForm.DiscrNondegenerate
+import TauCeti.LinearAlgebra.QuadraticForm.EtaleNormalForm
 import TauCeti.RingTheory.RingHom.FaithfullyFlat
-import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 
 /-!
 # The quotient `O(q) / SO(q)` is `ℤ/2ℤ`
@@ -72,23 +72,19 @@ section Reflection
 variable {R : Type u} [CommRing R] {n : ℕ} {q : QuadraticForm R (Fin (2 * n) → R)}
   {A : Type w} [CommRing A] [Algebra R A]
 
-private theorem matrixLinearEquiv_eq_mulVec (P : GL (Fin (2 * n)) A) (x : Fin (2 * n) → A) :
-    matrixLinearEquiv P x = (P : Matrix (Fin (2 * n)) (Fin (2 * n)) A) *ᵥ x := by
-  simp
-
 /-- The isometry from `q_A` to the split even form given by a splitting `P` of `q` over `A`. -/
 private noncomputable def splittingIsometryEquiv {P : GL (Fin (2 * n)) A} (hP : IsSplitting q P) :
     (baseChangeForm q A).IsometryEquiv (splitEvenForm A n) :=
   QuadraticMap.IsometryEquiv.trans
     { matrixLinearEquiv P with
-      map_app' := fun x ↦ (congrArg _ (matrixLinearEquiv_eq_mulVec P x)).trans
+      map_app' := fun x ↦ (congrArg _ (matrixGeneralLinearEquiv_apply P x)).trans
         (isSplitting_iff.mp hP x) }
     (splitFormIsometryEquiv A n)
 
 private theorem splittingIsometryEquiv_apply {P : GL (Fin (2 * n)) A} (hP : IsSplitting q P)
     (x : Fin (2 * n) → A) : splittingIsometryEquiv hP x =
       splitFormIsometryEquiv A n ((P : Matrix (Fin (2 * n)) (Fin (2 * n)) A) *ᵥ x) := by
-  rw [← matrixLinearEquiv_eq_mulVec]
+  rw [← matrixGeneralLinearEquiv_apply]
   rfl
 
 private theorem splitPointsMulEquiv_splitConj_reflectionOrthogonal {P : GL (Fin (2 * n)) A}
@@ -123,15 +119,12 @@ private theorem mapValue_pointsMulEquivOrthogonalGroup_symm_reflectionOrthogonal
   set p := (pointsMulEquivOrthogonalGroup R (2 * n) q A).symm
     (reflectionOrthogonal (baseChangeForm q A) v)
   have hq (x : Fin (2 * n) → A) : baseChangeForm q B (algebraMap A B ∘ x) =
-      algebraMap A B (baseChangeForm q A x) := by
-    rw [← baseChangeForm_algebraMap_comp, baseChangeForm_baseChangeForm]
+      algebraMap A B (baseChangeForm q A x) :=
+    _root_.QuadraticForm.baseChangeForm_algHom_comp q (IsScalarTower.toAlgHom R A B) x
   have hpolar (x : Fin (2 * n) → A) :
       QuadraticMap.polar (baseChangeForm q B) (algebraMap A B ∘ v) (algebraMap A B ∘ x) =
-        algebraMap A B (QuadraticMap.polar (baseChangeForm q A) v x) := by
-    have hadd : algebraMap A B ∘ v + algebraMap A B ∘ x = algebraMap A B ∘ (v + x) := by
-      ext i
-      simp
-    simp only [QuadraticMap.polar, hadd, hq, map_sub]
+        algebraMap A B (QuadraticMap.polar (baseChangeForm q A) v x) :=
+    _root_.QuadraticForm.polar_baseChangeForm_algHom_comp q (IsScalarTower.toAlgHom R A B) v x
   have hinv : ⅟(baseChangeForm q B (algebraMap A B ∘ v)) =
       algebraMap A B (⅟(baseChangeForm q A v)) := by
     refine invOf_eq_right_inv ?_
@@ -196,37 +189,6 @@ variable {R : Type u} [CommRing R] {n : ℕ} [NeZero n] {q : QuadraticForm R (Fi
   (hq : IsFlatLocallySplit q)
 
 include hq in
-/-- **The values of a flat-locally split form of positive rank generate the unit ideal.** -/
-private theorem span_range_eq_top : Ideal.span (Set.range q) = ⊤ := by
-  obtain ⟨S, _, _, P, _, hP⟩ := isFlatLocallySplit_iff.mp hq
-  set I := Ideal.span (Set.range q)
-  -- the values of `q_S` lie in `I S`, and the split form takes the value `1`
-  have hmem (x : Fin (2 * n) → S) : baseChangeForm q S x ∈ I.map (algebraMap R S) := by
-    simp only [_root_.QuadraticForm.baseChangeForm_apply, dotProduct, mulVec, Matrix.map_apply]
-    exact Ideal.sum_mem _ fun i _ ↦ Ideal.mul_mem_left _ _ (Ideal.sum_mem _ fun j _ ↦
-      Ideal.mul_mem_right _ _ (Ideal.mem_map_of_mem _
-        (_root_.QuadraticForm.coefficientMatrix_mem_span_range q (Pi.basisFun R _) i j)))
-  have hn : 0 < n := Nat.pos_of_neZero n
-  let k : Fin (2 * n) := ⟨0, by lia⟩
-  let y : Fin (2 * n) → S := fun i ↦ if i = k ∨ i = k.rev then 1 else 0
-  have hy : QuadraticForm.splitForm S (2 * n) y = 1 := by
-    rw [TauCeti.QuadraticForm.splitForm_apply, Finset.sum_eq_single k]
-    · simp [y, k, hn]
-    · intro i _ hi
-      split_ifs with h
-      · have hi' : i ≠ k.rev := fun h' ↦ by
-          have := congrArg Fin.val h'
-          simp only [Fin.val_rev, k] at this
-          lia
-        simp [y, hi, hi']
-      · rfl
-    · exact fun h ↦ (h (Finset.mem_univ k)).elim
-  rw [← Ideal.comap_map_eq_self_of_faithfullyFlat (B := S) I, Ideal.comap_eq_top_iff,
-    Ideal.eq_top_iff_one, ← hy]
-  have h := hmem ((P⁻¹ : GL (Fin (2 * n)) S) *ᵥ y)
-  rwa [← isSplitting_iff.mp hP, mulVec_mulVec, Units.mul_inv, one_mulVec] at h
-
-include hq in
 /-- For `e` in `A`, the element `1 - e` and the elements `q(v) e` generate the unit ideal. -/
 private theorem span_insert_range_mul_eq_top {A : Type u} [CommRing A] [Algebra R A] (e : A) :
     Ideal.span (insert (1 - e) (Set.range fun v ↦ baseChangeForm q A v * e)) = ⊤ := by
@@ -242,7 +204,9 @@ private theorem span_insert_range_mul_eq_top {A : Type u} [CommRing A] [Algebra 
     | add a b _ _ ha hb => rw [add_mul]; exact add_mem ha hb
     | smul c a _ ha => rw [smul_eq_mul, mul_assoc]; exact Ideal.mul_mem_left _ c ha
   rw [Ideal.eq_top_iff_one]
-  have h := add_mem h1 (h2 1 (span_range_eq_top (hq.baseChangeForm A) ▸ Submodule.mem_top))
+  have hA := _root_.QuadraticForm.span_range_eq_top_of_isDiscrNondegenerate (Pi.basisFun A _)
+    (_root_.QuadraticForm.isFlatLocallySplit_iff_isDiscrNondegenerate.mp (hq.baseChangeForm A))
+  have h := add_mem h1 (h2 1 (hA ▸ Submodule.mem_top))
   rwa [one_mul, sub_add_cancel] at h
 
 /-- **`D_q` is surjective for the Zariski topology**: a point `y` of `ℤ/2ℤ` with values in an

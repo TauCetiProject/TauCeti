@@ -70,20 +70,6 @@ section Coordinate
 variable {R : Type u} {S : Type max u v} [CommRing R] [CommRing S] [Algebra R S] {n : ℕ} [NeZero n]
   {q : QuadraticForm R (Fin (2 * n) → R)} {q' : QuadraticForm S (Fin (2 * n) → S)}
 
-omit [NeZero n] in
-variable (R S) in
-/-- The base-change isomorphism of the constant group `ℤ/2ℤ` sends `1 ⊗ δ` to `δ`, for `δ` the
-indicator function of the nontrivial element. -/
-private theorem baseChangeCoordinateBialgEquiv_one_tmul_delta :
-    ConstantGroup.baseChangeCoordinateBialgEquiv R S (Multiplicative (ZMod 2))
-        (1 ⊗ₜ[R] ConstantGroup.delta R (Multiplicative (ZMod 2)) τ) =
-      ConstantGroup.delta S (Multiplicative (ZMod 2)) τ := by
-  apply (ConstantGroup.functionAlgEquiv S _).injective
-  funext g
-  rw [ConstantGroup.functionAlgEquiv_baseChangeCoordinateBialgEquiv_tmul,
-    ConstantGroup.functionAlgEquiv_delta, ConstantGroup.functionAlgEquiv_delta, one_mul]
-  simp [Pi.single_apply, apply_ite (algebraMap R S)]
-
 /-- **Base change of the Dickson invariant.** If the coefficients of `q` map to those of `q'` along
 `R → S`, the base-change isomorphisms of `O(q)` and of the constant group `ℤ/2ℤ` carry the scalar
 extension of `D_q` to `D_{q'}`. -/
@@ -125,7 +111,8 @@ theorem baseChangeMap_dicksonMap_comp_baseChangeIso_hom
   have hδ : (ConstantGroup.baseChangeCoordinateBialgEquiv R S (Multiplicative (ZMod 2))).symm
       (ConstantGroup.delta S (Multiplicative (ZMod 2)) τ) =
         1 ⊗ₜ[R] ConstantGroup.delta R (Multiplicative (ZMod 2)) τ := by
-    rw [← baseChangeCoordinateBialgEquiv_one_tmul_delta R S, BialgEquiv.symm_apply_apply]
+    rw [← ConstantGroup.baseChangeCoordinateBialgEquiv_one_tmul_delta R S,
+      BialgEquiv.symm_apply_apply]
   rw [BialgHom.mapDomain_apply_apply, BialgHom.mapDomain_apply_apply, splitDicksonMap_delta,
     ← hsplit, ← hp₀, _root_.CommHopfAlgCat.comp_apply, _root_.CommHopfAlgCat.comp_apply]
   refine congrArg (fun x ↦ p.ofConv ((coordinateHopfAlgebraBaseChangeIso h).hom.hom
@@ -154,7 +141,8 @@ theorem dicksonMap_delta_baseChangePointsMulEquiv
     (1 ⊗ₜ[R] ConstantGroup.delta R (Multiplicative (ZMod 2)) τ)
   rw [_root_.CommHopfAlgCat.comp_apply, _root_.CommHopfAlgCat.comp_apply,
     CommHopfAlgCat.baseChangeMap_apply_tmul] at hd
-  exact hd.trans (congrArg (dicksonMap hq').hom (baseChangeCoordinateBialgEquiv_one_tmul_delta R S))
+  exact hd.trans (congrArg (dicksonMap hq').hom
+    (ConstantGroup.baseChangeCoordinateBialgEquiv_one_tmul_delta R S _ _))
 
 /-- **Base change of the Hopf ideal of `SO(q)`**: the base-change isomorphism of `O(q)` carries the
 base change of the Hopf ideal of `SO(q)` onto the Hopf ideal of `SO(q')`. -/
