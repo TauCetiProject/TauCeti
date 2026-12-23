@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.Torsion
-public import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.RayClassField
+public import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.PrimaryRay.Basic
 import TauCeti.Algebra.Algebra.Equiv
-import TauCeti.Algebra.Group.Primary.Card
 import TauCeti.Algebra.Group.Primary.Coprime
 import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.Conjugation
 
@@ -30,8 +29,11 @@ unramified at every place. For `K = ℚ(ζ_q)` with `q` a power of an odd prime 
 `H_q` of Feng, Galatius and Venkatesh, through which the action of `Aut(ℂ)` on the symplectic
 K-theory of `ℤ` with `ℤ/q`-coefficients factors.
 
-The value at `p = 0` is `H` and the value at `p = 1` is `K` (`pHilbertClassField_zero`,
-`pHilbertClassField_one`).
+For a prime `p` it is the primary subfield `primarySubfield K H p` of the abelian extension
+`H/K` (`pHilbertClassField_eq_primarySubfield`), from which its degree and maximality follow, and
+its image in `Kˢ` is the primary ray class field `primaryRayClassField (Modulus.one K) p` of the
+trivial modulus (`lift_pHilbertClassField`). The value at `p = 0` is `H` and the value at `p = 1`
+is `K` (`pHilbertClassField_zero`, `pHilbertClassField_one`).
 
 ## Main definitions
 
@@ -47,6 +49,9 @@ The value at `p = 0` is `H` and the value at `p = 1` is `K` (`pHilbertClassField
 * `TauCeti.ClassFieldTheory.hilbertClassArtinEquiv_mem_fixingSubgroup_pHilbertClassField_iff`:
   the Artin symbol of an ideal class acts trivially on `pHilbertClassField p K` exactly when the
   class has order prime to `p`.
+* `TauCeti.ClassFieldTheory.pHilbertClassField_eq_primarySubfield`: for a prime `p`, the
+  `p`-Hilbert class field is the primary subfield of `H/K`; `lift_pHilbertClassField` identifies
+  its image in `Kˢ` with `primaryRayClassField (Modulus.one K) p`.
 * `TauCeti.ClassFieldTheory.finrank_pHilbertClassField`: for a prime `p`, the degree is the
   largest power of `p` dividing the class number.
 * `TauCeti.ClassFieldTheory.pHilbertClassField_eq_bot_iff`: for a prime `p`,
@@ -64,12 +69,12 @@ subextension of `H/K` (`isUnramifiedAt_intermediateField_hilbertClassField`,
 ## References
 
 * T. Feng, S. Galatius, A. Venkatesh, *The Galois action on symplectic K-theory*, Invent. Math.
-  (2023), §1.4.
+  230 (2022), 225–319, §1.4.
 -/
 
 public noncomputable section
 
-open NumberField
+open NumberField TauCeti.GlobalNumberFields
 
 namespace TauCeti.ClassFieldTheory
 
@@ -155,23 +160,6 @@ theorem coe_pHilbertClassArtinEquiv_apply (c : CommGroup.primaryComponent (Class
     (pHilbertClassArtinEquiv p K c x : hilbertClassField K) = hilbertClassArtinEquiv K c x :=
   AlgEquiv.restrictNormal_commutes _ _ x
 
-variable (p K) in
-/-- **The degree of the `p`-Hilbert class field** over `K` is, for a prime `p`, the largest power
-of `p` dividing the class number of `K`. -/
-theorem finrank_pHilbertClassField (hp : p.Prime) :
-    Module.finrank K (pHilbertClassField p K) = p ^ (classNumber K).factorization p := by
-  rw [← IsGalois.card_aut_eq_finrank, ← Nat.card_congr (pHilbertClassArtinEquiv p K).toEquiv,
-    CommGroup.natCard_primaryComponent _ hp, classNumber, Nat.card_eq_fintype_card]
-
-variable (K) in
-/-- **The `p`-Hilbert class field is trivial exactly when `p` does not divide the class number**,
-for a prime `p`. -/
-theorem pHilbertClassField_eq_bot_iff (hp : p.Prime) :
-    pHilbertClassField p K = ⊥ ↔ ¬ p ∣ classNumber K := by
-  rw [← IntermediateField.finrank_eq_one_iff, finrank_pHilbertClassField p K hp, Nat.pow_eq_one,
-    Nat.factorization_eq_zero_iff]
-  simp [hp, hp.ne_one, (classNumber_pos K).ne']
-
 variable (K) in
 /-- At `p = 0` only the identity has order prime to `p`, so the `p`-Hilbert class field is the
 whole Hilbert class field. -/
@@ -201,17 +189,52 @@ theorem le_pHilbertClassField_of_finrank_eq_pow {E : IntermediateField K (hilber
   rw [← hE, ← IsGalois.card_aut_eq_finrank]
   exact orderOf_dvd_natCard _
 
+variable (p K) in
+/-- **For a prime `p`, the `p`-Hilbert class field is the primary subfield** of the abelian
+extension `H/K`: the fixed field of the `ordProj[p] [H : K]`-th powers. -/
+theorem pHilbertClassField_eq_primarySubfield (hp : p.Prime) :
+    pHilbertClassField p K = primarySubfield K (hilbertClassField K) p := by
+  refine le_antisymm (fun x hx ↦ ?_)
+    (le_pHilbertClassField_of_finrank_eq_pow (finrank_primarySubfield p))
+  rw [mem_pHilbertClassField_iff] at hx
+  refine mem_primarySubfield_iff.2 fun σ ↦ hx _ ?_
+  -- `σ ^ ordProj[p] [H : K]` has order dividing `ordCompl[p] [H : K]`, which is prime to `p`.
+  refine Nat.Coprime.coprime_dvd_left (orderOf_dvd_of_pow_eq_one ?_)
+    (Nat.coprime_ordCompl hp (Module.finrank_pos (R := K) (M := hilbertClassField K)).ne').symm
+  rw [← pow_mul, Nat.ordProj_mul_ordCompl_eq_self, ← IsGalois.card_aut_eq_finrank]
+  exact pow_card_eq_one'
+
+variable (p K) in
+/-- **The `p`-Hilbert class field in `Kˢ` is the primary ray class field of the trivial
+modulus**, for a prime `p`. -/
+theorem lift_pHilbertClassField (hp : p.Prime) :
+    IntermediateField.lift (pHilbertClassField p K) = primaryRayClassField (Modulus.one K) p := by
+  rw [pHilbertClassField_eq_primarySubfield p K hp, primaryRayClassField_def]
+
+variable (p K) in
+/-- **The degree of the `p`-Hilbert class field** over `K` is, for a prime `p`, the largest power
+of `p` dividing the class number of `K`. -/
+theorem finrank_pHilbertClassField (hp : p.Prime) :
+    Module.finrank K (pHilbertClassField p K) = p ^ (classNumber K).factorization p := by
+  rw [pHilbertClassField_eq_primarySubfield p K hp, finrank_primarySubfield,
+    finrank_hilbertClassField]
+
+variable (K) in
+/-- **The `p`-Hilbert class field is trivial exactly when `p` does not divide the class number**,
+for a prime `p`. -/
+theorem pHilbertClassField_eq_bot_iff (hp : p.Prime) :
+    pHilbertClassField p K = ⊥ ↔ ¬ p ∣ classNumber K := by
+  rw [pHilbertClassField_eq_primarySubfield p K hp, primarySubfield_eq_bot_iff,
+    finrank_hilbertClassField, Nat.pow_eq_one, Nat.factorization_eq_zero_iff]
+  simp [hp, hp.ne_one, (classNumber_pos K).ne']
+
 /-- **The `p`-Hilbert class field is the maximal subextension of the Hilbert class field of
 `p`-power degree**, for a prime `p`: a subextension lies in it exactly when its degree over `K` is
 a power of `p`. -/
 theorem le_pHilbertClassField_iff (hp : p.Prime) {E : IntermediateField K (hilbertClassField K)} :
     E ≤ pHilbertClassField p K ↔ ∃ k, Module.finrank K E = p ^ k := by
-  refine ⟨fun h ↦ ?_, fun ⟨k, hk⟩ ↦ le_pHilbertClassField_of_finrank_eq_pow hk⟩
-  have hdvd : Module.finrank K E ∣ p ^ (classNumber K).factorization p := by
-    rw [← finrank_pHilbertClassField p K hp]
-    exact IntermediateField.finrank_dvd_of_le_right h
-  obtain ⟨k, -, hk⟩ := (Nat.dvd_prime_pow hp).1 hdvd
-  exact ⟨k, hk⟩
+  rw [pHilbertClassField_eq_primarySubfield p K hp]
+  exact le_primarySubfield_iff hp
 
 end TauCeti.ClassFieldTheory
 
@@ -222,8 +245,7 @@ open TauCeti.ClassFieldTheory
 variable {p : ℕ} {K : Type} [Field K] [NumberField K]
 
 /-- A ring automorphism `τ` of the Hilbert class field restricting to a ring automorphism of `K`
-maps the `p`-Hilbert class field into itself: conjugation by `τ` preserves the orders of the
-elements of `Gal(H/K)`. -/
+maps the `p`-Hilbert class field into itself. -/
 private theorem apply_mem_pHilbertClassField_of_mem
     (τ : hilbertClassField K ≃+* hilbertClassField K) (σ : K ≃+* K)
     (hτ : ∀ x : K, τ (algebraMap K (hilbertClassField K) x) =
@@ -231,6 +253,7 @@ private theorem apply_mem_pHilbertClassField_of_mem
     {x : hilbertClassField K} (hx : x ∈ pHilbertClassField p K) : τ x ∈ pHilbertClassField p K := by
   rw [mem_pHilbertClassField_iff] at hx ⊢
   intro g hg
+  -- Conjugation by `τ` preserves the orders of the elements of `Gal(H/K)`.
   obtain ⟨g, rfl⟩ := (algAutCongr σ τ hτ).surjective g
   rw [MulEquiv.orderOf_eq] at hg
   rw [algAutCongr_apply, symm_apply_apply, hx g hg]

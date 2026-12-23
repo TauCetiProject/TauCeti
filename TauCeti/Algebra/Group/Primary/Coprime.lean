@@ -66,8 +66,8 @@ theorem IsMulTorsion.mk_primaryComponent_restrict_coprime_bijective {G : Type*} 
 
 open scoped IsMulCommutative in
 /-- **The elements of order prime to `n` form a subgroup** of a commutative group: the subgroup
-they generate consists of these elements. Commutativity is used to see that a product of two
-elements of order prime to `n` again has order prime to `n`. -/
+they generate consists of these elements. This fails without commutativity: in `S₃` with `n = 3`,
+the transpositions generate the 3-cycles. -/
 @[to_additive /-- **The elements of order prime to `n` form a subgroup** of a commutative group: the
 subgroup they generate consists of these elements. -/]
 theorem Subgroup.mem_closure_setOf_orderOf_coprime_iff {G : Type*} [Group G] [IsMulCommutative G]
