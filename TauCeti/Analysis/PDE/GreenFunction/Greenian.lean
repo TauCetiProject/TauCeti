@@ -78,6 +78,7 @@ it is `⊤` on the diagonal (`TauCeti.greenFunction_ball_self`).
   of a ball is the ball's Green kernel off the diagonal.
 * `TauCeti.greenFunction_ball_eq`, `TauCeti.greenFunction_ball_self`: for `n ≠ 0, 2` the Green
   function of a ball is `Φ(x - y)` minus the corrector on the whole ball, and `⊤` on its diagonal.
+* `TauCeti.greenFunction_ball_comm`: for `n ≠ 2` the Green function of a ball is symmetric.
 
 ## References
 
@@ -350,10 +351,21 @@ theorem greenFunction_ball_eq (hn : n ≠ 2) (hn0 : n ≠ 0) {c x y : EuclideanS
 
 /-- Outside dimensions zero and two, the Green function of a ball is `⊤` on the diagonal of the
 ball. -/
+@[simp]
 theorem greenFunction_ball_self (hn : n ≠ 2) (hn0 : n ≠ 0) {c x : EuclideanSpace ℝ (Fin n)}
     {R : ℝ} (hx : x ∈ ball c R) : greenFunction (ball c R) x x = ⊤ := by
   rw [greenFunction_ball_eq hn hn0 hx hx, sub_self, fundamentalSolution_zero, EReal.top_sub_coe,
     EReal.toENNReal_top]
+
+/-- **The Green function of a ball is symmetric**: outside dimension two,
+`G_{B(c,R)}(x, y) = G_{B(c,R)}(y, x)` for `x` and `y` in the ball. -/
+theorem greenFunction_ball_comm (hn : n ≠ 2) {c x y : EuclideanSpace ℝ (Fin n)} {R : ℝ}
+    (hx : x ∈ ball c R) (hy : y ∈ ball c R) :
+    greenFunction (ball c R) x y = greenFunction (ball c R) y x := by
+  rcases eq_or_ne x y with rfl | hxy
+  · rfl
+  rw [greenFunction_ball hn hx hy hxy, greenFunction_ball hn hy hx hxy.symm,
+    rescaledBallGreenKernel_comm]
 
 /-- **The Green function of the unit ball**: outside dimension two, `G_{B(0,1)}(x, y)` is the Green
 kernel `ballGreenKernel n x y` of the unit ball, for distinct `x` and `y` in the ball. -/

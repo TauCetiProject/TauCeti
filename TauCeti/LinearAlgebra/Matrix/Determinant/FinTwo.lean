@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Basic.Sign.Basic
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+public import TauCeti.LinearAlgebra.BilinearMap.Multilinear
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 
 /-!
@@ -19,6 +20,10 @@ rescaled, or are both moved by the same matrix, as for representatives of points
 line. The second statement is `Matrix.mulVec_area_fin_two` read through `Matrix.det_fin_two`.
 Over a linearly ordered ring, scaling a whole `2 × 2` matrix by the sign of a nonzero element keeps
 its determinant, since the sign squares to one.
+
+## Main definitions
+
+* `TauCeti.planeDetForm` is the alternating determinant bilinear form on `Fin 2 → R`.
 
 ## Main results
 
@@ -56,3 +61,23 @@ theorem det_sign_smul_fin_two [LinearOrder R] {a : R} (ha : a ≠ 0)
     SignType.mul_self_eq_one_iff.2 (sign_ne_zero.2 ha), SignType.coe_one, one_mul]
 
 end Matrix
+
+namespace TauCeti
+
+variable {R : Type*} [CommRing R]
+
+/-- The determinant bilinear form on `Fin 2 → R` sends `(a, b)` to `a₀ b₁ - a₁ b₀`. -/
+def planeDetForm : LinearMap.BilinForm R (Fin 2 → R) :=
+  (Matrix.detRowAlternating (R := R) (n := Fin 2)).toMultilinearMap.toBilinMap
+
+/-- Evaluation of the determinant bilinear form on two vectors of length two. -/
+@[simp]
+theorem planeDetForm_apply (a b : Fin 2 → R) :
+    planeDetForm a b = a 0 * b 1 - a 1 * b 0 :=
+  (MultilinearMap.toBilinMap_apply _ a b).trans (Matrix.detRowAlternating_fin_two a b)
+
+/-- The determinant bilinear form is alternating. -/
+theorem isAlt_planeDetForm : (planeDetForm (R := R)).IsAlt :=
+  Matrix.detRowAlternating.isAlt_toBilinMap
+
+end TauCeti

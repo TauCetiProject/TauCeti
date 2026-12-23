@@ -12,6 +12,7 @@ import TauCeti.Analysis.Calculus.PeriodicDeriv
 import TauCeti.Analysis.Fourier.Uniqueness
 import TauCeti.Analysis.Fourier.AddCircle
 import TauCeti.Analysis.Fourier.HausdorffYoung.AddCircle
+import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.Analysis.Fourier.SineCosineSeries
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 import TauCeti.MeasureTheory.Integral.Circle.Haar
@@ -457,6 +458,40 @@ open AddCircle Complex Metric
 open scoped Real
 
 local instance fourierCoeffOnTwoPiPos : Fact (0 < 2 * π) := ⟨Real.two_pi_pos⟩
+
+/-- The Fourier coefficients of `θ ↦ g (cos θ)` on a full period are cosine integrals
+over the half period `[0, π]`. -/
+theorem _root_.IntervalIntegrable.fourierCoeffOn_comp_cos {g : ℝ → E}
+    (hg : IntervalIntegrable (fun θ ↦ g (Real.cos θ)) volume 0 π) (n : ℤ) :
+    AddCircle.fourierCoeffOn Real.two_pi_pos (fun θ ↦ g (Real.cos θ)) n =
+      π⁻¹ • ∫ θ in (0 : ℝ)..π, Real.cos (n * θ) • g (Real.cos θ) := by
+  let G (θ : ℝ) := AddCircle.fourier (-n) (θ : AddCircle (2 * π)) • g (Real.cos θ)
+  have hG : IntervalIntegrable G volume 0 π := hg.fourier_smul _ _
+  have hπ : 2 * π - π = π := by ring
+  have hreflect : IntervalIntegrable G volume π (2 * π) := by
+    have h := (hg.comp_sub_left (2 * π)).symm
+    simp only [Real.cos_two_pi_sub, sub_zero, hπ] at h
+    exact h.fourier_smul _ _
+  have hsub : ∫ θ in π..2 * π, G θ = ∫ θ in (0 : ℝ)..π, G (2 * π - θ) := by
+    rw [intervalIntegral.integral_comp_sub_left, sub_zero, hπ]
+  have hpair (θ : ℝ) : G θ + G (2 * π - θ) =
+      (2 : ℝ) • (Real.cos (n * θ) • g (Real.cos θ)) := by
+    simp only [G, Real.cos_two_pi_sub, AddCircle.coe_sub, coe_period, zero_sub]
+    have hneg : AddCircle.fourier (-n) (-(θ : AddCircle (2 * π))) =
+        AddCircle.fourier n (θ : AddCircle (2 * π)) := by
+      simp only [AddCircle.fourier_apply, neg_smul, smul_neg, neg_neg]
+    rw [hneg, ← add_smul, add_comm, fourier_add_fourier_neg_two_pi, smul_smul, ← Complex.coe_smul]
+    simp
+  have hi : IntervalIntegrable (fun θ ↦ G (2 * π - θ)) volume 0 π := by
+    simpa only [sub_self, hπ] using
+      (hreflect.comp_sub_left (2 * π)).symm
+  rw [AddCircle.fourierCoeffOn_eq_integral, sub_zero,
+    ← intervalIntegral.integral_add_adjacent_intervals hG hreflect, hsub,
+    ← intervalIntegral.integral_add hG hi]
+  simp only [hpair, intervalIntegral.integral_smul]
+  rw [smul_smul]
+  congr 1
+  field_simp
 
 /-- The Fourier coefficients of `φ` restricted to the unit circle, as a function on
 `AddCircle (2 * π)`, are those of `θ ↦ φ(e^{iθ})` on `[0, 2π]`. -/

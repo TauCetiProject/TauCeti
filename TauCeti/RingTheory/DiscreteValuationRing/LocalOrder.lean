@@ -44,4 +44,16 @@ vanishing of `x`, the length of `S ⧸ (x)`. -/
 theorem localOrder_span_singleton_eq_ord (x : S) : (span {x}).localOrder = Ring.ord S x := by
   rw [localOrder_span_singleton_eq_addVal, Ring.ord_eq_addVal]
 
+/-- In a discrete valuation ring, the maximal ideal has local order `1`. -/
+@[simp]
+theorem localOrder_maximalIdeal_eq_one : (IsLocalRing.maximalIdeal S).localOrder = 1 :=
+  localOrder_maximalIdeal_eq_one_of_not_isField
+    (IsNoetherian.noetherian _) (IsDiscreteValuationRing.not_isField S)
+
+/-- The `n`th power of the maximal ideal of a discrete valuation ring has local order `n`. -/
+theorem localOrder_maximalIdeal_pow (n : ℕ) :
+    (IsLocalRing.maximalIdeal S ^ n).localOrder = n := by
+  exact localOrder_maximalIdeal_pow_of_ne_bot (IsNoetherian.noetherian _)
+    (pow_ne_zero n (IsDiscreteValuationRing.not_a_field S))
+
 end Ideal

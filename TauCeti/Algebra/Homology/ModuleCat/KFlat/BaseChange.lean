@@ -43,7 +43,9 @@ provides:
   `TauCeti.nonempty_derivedExtendRestrictScalarsAdj`), together with the compatibility of its unit
   and counit on complex models with the degreewise lift of `ModuleCat.extendRestrictScalarsAdj f`,
   and the canonical adjunction `TauCeti.derivedExtendScalarsAdj` with the K-flat object
-  isomorphism `TauCeti.derivedExtendScalarsKFlatIso`;
+  isomorphism `TauCeti.derivedExtendScalarsKFlatIso`; on a K-flat complex, the adjunction
+  transposes a morphism induced by a morphism of complexes into the morphism induced by its
+  degreewise transpose (`TauCeti.derivedExtendScalarsAdj_homEquiv_symm_Q_map_comp`);
 * on a flat module in degree zero, derived extension of scalars is the ordinary extension of
   scalars in degree zero (`TauCeti.derivedExtendScalarsSingleIso`).
 
@@ -405,6 +407,24 @@ lemma map_comp_derivedExtendScalarsAdj_counit_app (M : CochainComplex (ModuleCat
           (ComplexShape.up ℤ)).counit.app M) :=
   map_derivedExtendRestrictScalarsAdj_counit_app_Q f (derivedExtendScalars f)
     (derivedExtendScalarsCounit f) M
+
+/-- Let `g : K ⟶ f^* K'` be a morphism of complexes from a K-flat complex of `R`-modules to the
+restriction of scalars of a complex of `S`-modules. Under `derivedExtendScalarsAdj f`, the morphism
+of derived categories induced by `g` corresponds to the morphism induced by the degreewise adjoint
+`S ⊗_R K ⟶ K'` of `g`, through the identification `derivedExtendScalarsKFlatIso f K`. -/
+lemma derivedExtendScalarsAdj_homEquiv_symm_Q_map_comp {K : CochainComplex (ModuleCat.{u} R) ℤ}
+    [K.IsKFlat] {K' : CochainComplex (ModuleCat.{u} S) ℤ}
+    (g : K ⟶ ((ModuleCat.restrictScalars.{u} f).mapHomologicalComplex (ComplexShape.up ℤ)).obj K') :
+    ((derivedExtendScalarsAdj.{u, w, w'} f).homEquiv _ _).symm (DerivedCategory.Q.map g ≫
+        (ModuleCat.restrictScalars.{u} f).mapDerivedCategoryFactors.inv.app K') =
+      (derivedExtendScalarsKFlatIso f K).hom ≫ DerivedCategory.Q.map
+        ((((ModuleCat.extendRestrictScalarsAdj f).mapHomologicalComplex
+          (ComplexShape.up ℤ)).homEquiv _ _).symm g) := by
+  rw [Adjunction.homEquiv_counit, Adjunction.homEquiv_counit, Functor.map_comp,
+    Category.assoc, derivedExtendScalarsKFlatIso_hom]
+  have h := (derivedExtendScalarsCounit f).naturality g
+  dsimp only [Functor.comp_obj, Functor.comp_map] at h
+  rw [map_comp_derivedExtendScalarsAdj_counit_app, reassoc_of% h, Functor.map_comp]
 
 end Canonical
 
