@@ -13,9 +13,11 @@ public import TauCeti.Statistics.Learning.Risk.RegressionFunction
 
 A real score `h : X → ℝ` classifies a feature `x` as `true` exactly when `h x > 0`; this is
 `signClassifier h`, which predicts `false` at a score `0`. A margin-based surrogate loss
-`Φ : ℝ → ℝ` charges `Φ (-y h(x))` at a labelled point `(x, b)` with `y = labelSign b = ±1`; its
-expectation under a law `P` on `X × Bool` is the surrogate risk `surrogateRisk P Φ h`, a lower
-integral valued in `ℝ≥0∞`, so that a non-integrable loss has risk `⊤` rather than a junk value.
+`Φ : ℝ → ℝ` charges `Φ (-y h(x))` at a labelled point `(x, b)` with `y = labelSign b = ±1`. The
+surrogate risk `surrogateRisk P Φ h` under a law `P` on `X × Bool` is the lower integral of
+`ENNReal.ofReal (Φ (-y h(x)))`, valued in `ℝ≥0∞`: negative values of `Φ` count as `0`, so it is the
+expectation of `Φ (-Y h(X))` only for a nonnegative loss (such as the hinge loss), and then a
+non-integrable loss has risk `⊤` rather than a junk value.
 
 Given a regression function `η` of `P`, the surrogate risk of a measurable score is the integral,
 over the feature marginal, of the conditional surrogate risk
@@ -26,7 +28,8 @@ surrogate and misclassification risks to pointwise inequalities in `η(x)` and `
 ## Main definitions
 
 * `TauCeti.signClassifier h`: the classifier `x ↦ decide (0 < h x)` of a real score.
-* `TauCeti.surrogateRisk P Φ h`: the surrogate risk `E Φ(-Y h(X))`, with `Y = ±1`.
+* `TauCeti.surrogateRisk P Φ h`: the surrogate risk `E max(Φ(-Y h(X)), 0)`, with `Y = ±1`;
+  for a nonnegative loss this is `E Φ(-Y h(X))`.
 
 ## Main results
 
@@ -82,8 +85,10 @@ theorem _root_.Measurable.signClassifier (hh : Measurable h) :
   rw [this]
   exact measurableSet_lt measurable_const hh
 
-/-- The surrogate risk `E Φ(-Y h(X))` of a real score `h` under the margin loss `Φ`, with the
-label read as `Y = labelSign b = ±1`; it is a lower integral, valued in `ℝ≥0∞`. -/
+/-- The surrogate risk of a real score `h` under the margin loss `Φ`, with the label read as
+`Y = labelSign b = ±1`: the lower integral of `ENNReal.ofReal (Φ (-Y h(X)))`, valued in `ℝ≥0∞`.
+Negative values of `Φ` count as `0`, so this is `E max(Φ(-Y h(X)), 0)`, which equals
+`E Φ(-Y h(X))` when `Φ` is nonnegative (as the hinge loss is). -/
 noncomputable def surrogateRisk (P : Measure (X × Bool)) (Φ : ℝ → ℝ) (h : X → ℝ) : ℝ≥0∞ :=
   ∫⁻ z, ENNReal.ofReal (Φ (-(labelSign z.2 * h z.1))) ∂P
 
