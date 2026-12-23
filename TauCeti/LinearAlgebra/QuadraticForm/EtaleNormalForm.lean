@@ -172,11 +172,8 @@ private theorem exists_isBinaryFamily_of_isLocalRing {A W : Type*} [CommRing A] 
     fun i ↦ φ.symm (Pi.single i (Pi.single 1 1)),
     ⟨fun i ↦ ?_, fun i ↦ ?_, fun i j hij ↦ ?_, fun i j hij ↦ ?_, fun i j hij ↦ ?_⟩⟩
   · simp [hpol, Q, polar_pi_single_left, polar_binaryQuadraticForm, -Ring.polar_pi]
-  · have h (i : Fin n) (x : Fin 2 → A) :
-        Q (Pi.single i x) = binaryQuadraticForm A (a i) (c i) x := by
-      rw [QuadraticMap.pi_apply, Finset.sum_eq_single i (fun j _ hj ↦ by simp [hj]) (by simp),
-        Pi.single_eq_same]
-    simpa [φ.symm.map_app, h, mul_assoc] using hac i
+  · simpa [φ.symm.map_app, Q, QuadraticMap.pi_apply_single, mul_assoc, -QuadraticMap.pi_apply]
+      using hac i
   all_goals simp [hpol, Q, polar_pi_single_left, hij, -Ring.polar_pi]
 
 variable {R : Type u} [CommRing R] {n : ℕ} {q : QuadraticForm R (Fin (2 * n) → R)}
