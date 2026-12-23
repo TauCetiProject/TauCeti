@@ -23,7 +23,7 @@ indices.
 
 * `TauCeti.Fock.reindexMaxCompact`: the isomorphism `K_ε ≃ K_{ε ∘ e}`.
 * `TauCeti.Fock.measurePreserving_reindexMaxCompact`: it preserves the Haar probability measures.
-* `TauCeti.Fock.integral_reindexMaxCompact`: the resulting formula for integrals.
+* `TauCeti.Fock.integral_comp_reindexMaxCompact`: the resulting formula for integrals.
 -/
 
 public section
@@ -70,7 +70,7 @@ theorem measurePreserving_reindexMaxCompact (ε : ι → ℤˣ) (e : m ≃ ι) :
     (reindexMaxCompact ε e).continuous (reindexMaxCompact ε e).surjective (by simp)
 
 /-- Integrals over `K_{ε ∘ e}` are integrals over `K_ε` of the renumbered function. -/
-theorem integral_reindexMaxCompact {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+theorem integral_comp_reindexMaxCompact {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
     (ε : ι → ℤˣ) (e : m ≃ ι) (f : maxCompact (ε ∘ e) → F) :
     ∫ k, f (reindexMaxCompact ε e k) ∂haarProb (maxCompact ε) =
       ∫ k, f k ∂haarProb (maxCompact (ε ∘ e)) :=
