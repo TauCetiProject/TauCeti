@@ -30,15 +30,15 @@ truncation functors act on cohomology and identifies the objects of the heart wi
   This determines it, since morphisms from an object `≤ q` to an object placed in degree `q` are
   determined on `Hᵠ` (`DerivedCategory.hom_ext_of_isLE`), and it is natural in `Y`
   (`DerivedCategory.isoSingleFunctorHomology_hom_naturality`).
-* For a property `P` of objects of `C` invariant under isomorphism, an object `Y` is isomorphic to
-  an object with `P` placed in degree `q` exactly when its cohomology vanishes outside degree `q`
-  and `Hᵠ(Y)` has `P` (`DerivedCategory.exists_iso_singleFunctor_iff`).
 * Combining the two, `Hᵠ(τ_{≥q} τ_{<q+1} X) ≅ Hᵠ(X)` (`DerivedCategory.homologyTruncGETruncLTIso`),
   and the truncation `τ_{≥q} τ_{<q+1} X` is `Hᵠ(X)` placed in degree `q`
   (`DerivedCategory.truncGETruncLTIsoSingleFunctor`), naturally in `X`
   (`DerivedCategory.truncGETruncLTIsoSingleFunctor_hom_naturality`). This is the identification of
   the `t`-cohomology objects of `X` with its cohomology, which computes the first page of the
   spectral sequence of the truncations of `X`.
+* For a property `P` of objects of `C` invariant under isomorphism, an object `Y` is isomorphic to
+  an object with `P` placed in degree `q` exactly when its cohomology vanishes outside degree `q`
+  and `Hᵠ(Y)` has `P` (`DerivedCategory.exists_iso_singleFunctor_iff`).
 
 ## References
 
