@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Complex.Poisson.Energy
 public import TauCeti.Analysis.Complex.Poisson.Generator
+import TauCeti.Analysis.Fourier.AddCircle
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 
 /-!
@@ -45,7 +46,7 @@ and `q ≥ 1`, `4 (q - 1)` times the Fourier energy of `u ^ (q / 2)` is at most
 `q²` times the Fourier pairing of the generator of `u` with `u ^ (q - 1)`.
 One frequency weight of absolute Fourier summability for `u` and `u ^ (q / 2)`
 is sufficient; no finite Fourier support is assumed. -/
-theorem mul_tsum_fourier_energy_rpow_le
+theorem mul_tsum_natAbs_mul_sq_fourierCoeff_rpow_le
     (u : C(UnitAddCircle, ℝ)) (hu : ∀ x, 0 ≤ u x) {q : ℝ} (hq : 1 ≤ q)
     (huF : Summable (fun n : ℤ ↦ (1 + (n.natAbs : ℝ)) *
       ‖AddCircle.fourierCoeff (fun x ↦ (u x : ℂ)) n‖))
@@ -62,41 +63,39 @@ theorem mul_tsum_fourier_energy_rpow_le
     u.continuous.rpow_const (fun _ ↦ Or.inr (by linarith))
   have hright := u.tendsto_integral_sub_poissonDilation_div_mul_real huF
     hw.integrable_of_compactSpace
-  let V : C(UnitAddCircle, ℂ) := ⟨fun x ↦ (v x : ℂ), v.continuous.ofReal⟩
-  have hleft := V.tendsto_integral_sub_poissonDilation_div_mul_conj hvF
-  have hcomm (t : ℝ) (ht : 0 < t) :
-      poissonDilation (Real.exp (-t)) V = fun x ↦ ((poissonDilation (Real.exp (-t)) v x : ℝ) : ℂ) :=
-    Complex.ofRealCLM.poissonDilation_comp (Real.exp_pos _).le
-      (Real.exp_le_one_iff.mpr (by linarith)) (v.integrable _)
-  dsimp only [V, coe_mk] at hcomm
-  have hleft' : Tendsto (fun t : ℝ ↦ ∫ x,
-      (t⁻¹ * (v x - poissonDilation (Real.exp (-t)) v x)) * v x
-      ∂AddCircle.haarAddCircle) (𝓝[>] 0)
-      (𝓝 (∑' n : ℤ, (n.natAbs : ℝ) * ‖AddCircle.fourierCoeff V n‖ ^ 2)) := by
-    apply (Complex.continuous_re.tendsto _ |>.comp hleft).congr'
-    filter_upwards [self_mem_nhdsWithin] with t ht
-    simp only [Function.comp_apply, hcomm t ht, V, coe_mk, RCLike.star_def,
-      Complex.conj_ofReal, Complex.real_smul, ← Complex.ofReal_sub, ← Complex.ofReal_mul,
-      integral_complex_ofReal, Complex.ofReal_re]
+  have hleft := v.tendsto_integral_sub_poissonDilation_div_mul_real hvF (v.integrable _)
+  -- For the real function `v`, the coefficient at `-n` is the conjugate of the one at `n`.
+  have henergy : (∑' n : ℤ, (n.natAbs : ℂ) *
+      AddCircle.fourierCoeff (fun x ↦ (v x : ℂ)) n *
+      AddCircle.fourierCoeff (fun x ↦ (v x : ℂ)) (-n)).re =
+      ∑' n : ℤ, (n.natAbs : ℝ) * ‖AddCircle.fourierCoeff (fun x ↦ (v x : ℂ)) n‖ ^ 2 := by
+    rw [← Complex.ofReal_re (∑' n : ℤ, _), Complex.ofReal_tsum]
+    congr 1
+    refine tsum_congr fun n ↦ ?_
+    have hneg := fourierCoeff_star (fun x ↦ (v x : ℂ)) (-n)
+    simp only [RCLike.star_def, Complex.conj_ofReal, neg_neg] at hneg
+    rw [hneg, mul_assoc, Complex.mul_conj, Complex.normSq_eq_norm_sq]
+    norm_cast
+  rw [henergy] at hleft
   have hineq : ∀ᶠ t : ℝ in 𝓝[>] 0,
       4 * (q - 1) * (∫ x, (t⁻¹ * (v x - poissonDilation (Real.exp (-t)) v x)) * v x
         ∂AddCircle.haarAddCircle) ≤
       q ^ 2 * (∫ x, (t⁻¹ * (u x - poissonDilation (Real.exp (-t)) u x)) *
         u x ^ (q - 1) ∂AddCircle.haarAddCircle) := by
-    filter_upwards [self_mem_nhdsWithin] with t ht
-    have ht0 : 0 < t := ht
+    filter_upwards [self_mem_nhdsWithin] with t (ht : 0 < t)
     have h := mul_integral_rpow_sub_poissonDilation_le (Real.exp_pos (-t)).le
       (Real.exp_le_one_iff.mpr (by linarith)) u.continuous hu hq
-    have hq0 : 0 < q := by linarith
     -- Scale the difference-kernel inequality by the positive factor `q² / t`.
-    have h := mul_le_mul_of_nonneg_left h
-      (mul_nonneg (sq_nonneg q) (inv_nonneg.mpr ht0.le))
-    simp only [mul_assoc, integral_const_mul]
+    have h := mul_le_mul_of_nonneg_left h (by positivity : 0 ≤ q ^ 2 * t⁻¹)
+    have hq0 : q ≠ 0 := by positivity
+    have hswap (f g : UnitAddCircle → ℝ) : ∫ x, (t⁻¹ * f x) * g x ∂AddCircle.haarAddCircle =
+        t⁻¹ * ∫ x, g x * f x ∂AddCircle.haarAddCircle := by
+      rw [← integral_const_mul]
+      exact integral_congr_ae (.of_forall fun x ↦ by ring)
     dsimp only [v, coe_mk]
-    convert h using 1 <;> field_simp [ne_of_gt hq0]
-    congr 1
-    funext x
-    exact mul_comm _ _
-  exact le_of_tendsto_of_tendsto (hleft'.const_mul _) (hright.const_mul _) hineq
+    simp only [hswap]
+    refine Eq.trans_le ?_ (h.trans_eq (mul_assoc _ _ _))
+    field_simp
+  exact le_of_tendsto_of_tendsto (hleft.const_mul _) (hright.const_mul _) hineq
 
 end ContinuousMap
