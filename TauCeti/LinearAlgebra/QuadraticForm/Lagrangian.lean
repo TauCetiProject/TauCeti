@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.GroupWithZero.Action.Regular
 public import TauCeti.LinearAlgebra.BilinearForm.Lagrangian.Basic
+public import TauCeti.LinearAlgebra.QuadraticForm.MaxIsotropic.Basic
 public import TauCeti.LinearAlgebra.QuadraticForm.ScalarExtension
 
 /-!
@@ -29,34 +29,36 @@ namespace QuadraticMap
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
   {Q : QuadraticForm R M} {L : Submodule R M}
 
-/-- A quadratic Lagrangian is a Lagrangian for the full polar on which `Q` vanishes. -/
+/-- A quadratic Lagrangian is a maximal isotropic direct summand. -/
 structure IsLagrangian (Q : QuadraticForm R M) (L : Submodule R M) : Prop where
-  /-- Polarization takes a quadratic Lagrangian to a bilinear Lagrangian. -/
-  polarBilin : LinearMap.BilinForm.IsLagrangian Q.polarBilin L
-  /-- The quadratic refinement itself vanishes on the Lagrangian. -/
-  isTotallyIsotropic : Q.IsTotallyIsotropic L
+  /-- The submodule admits a complement. -/
+  isComplemented : IsComplemented L
+  /-- The form vanishes on the submodule, which equals its polar orthogonal complement. -/
+  isMaxIsotropic : Q.IsMaxIsotropic L
 
-/-- The polar and vanishing conditions for a quadratic Lagrangian. -/
-theorem isLagrangian_iff : Q.IsLagrangian L ↔
-    LinearMap.BilinForm.IsLagrangian Q.polarBilin L ∧ Q.IsTotallyIsotropic L :=
-  ⟨fun h ↦ ⟨h.polarBilin, h.isTotallyIsotropic⟩, fun h ↦ ⟨h.1, h.2⟩⟩
+/-- The two conditions defining a quadratic Lagrangian. -/
+theorem isLagrangian_iff : Q.IsLagrangian L ↔ IsComplemented L ∧ Q.IsMaxIsotropic L :=
+  ⟨fun h ↦ ⟨h.isComplemented, h.isMaxIsotropic⟩, fun h ↦ ⟨h.1, h.2⟩⟩
+
+/-- Polarization takes a quadratic Lagrangian to a bilinear Lagrangian. -/
+theorem IsLagrangian.polarBilin (h : Q.IsLagrangian L) :
+    LinearMap.BilinForm.IsLagrangian Q.polarBilin L :=
+  ⟨h.isComplemented, h.isMaxIsotropic.orthogonal_polarBilin_eq⟩
 
 /-- When doubling is injective, the full polar detects quadratic Lagrangians. This applies
 in particular to integral forms over a domain of characteristic different from two. -/
 theorem isLagrangian_iff_polarBilin (h2 : IsSMulRegular R (2 : R)) :
     Q.IsLagrangian L ↔ LinearMap.BilinForm.IsLagrangian Q.polarBilin L := by
-  refine ⟨IsLagrangian.polarBilin, fun h ↦ ⟨h, isTotallyIsotropic_iff.mpr fun x hx ↦ ?_⟩⟩
-  apply h2.right_eq_zero_of_smul
-  rw [ofNat_smul_eq_nsmul, ← polar_self, ← polarBilin_apply_apply]
-  exact h.apply_eq_zero hx hx
+  rw [isLagrangian_iff, isMaxIsotropic_iff_orthogonal_polarBilin_eq h2,
+    LinearMap.BilinForm.isLagrangian_iff]
 
 /-- Extension of scalars preserves Lagrangians of quadratic forms with perfect polar on
 finite projective modules. Neither flatness nor invertibility of two is required. -/
 theorem IsLagrangian.scalarExtension (A : Type*) [CommRing A] [Algebra R A]
     [Module.Finite R M] [Module.Projective R M] [Q.polarBilin.IsPerfPair]
     (h : Q.IsLagrangian L) : (Q.scalarExtension A).IsLagrangian (L.baseChange A) := by
-  refine ⟨?_, h.isTotallyIsotropic.scalarExtension A⟩
-  rw [QuadraticForm.polarBilin_scalarExtension]
-  exact h.polarBilin.baseChange A
+  have hB := h.polarBilin.baseChange A
+  rw [isLagrangian_iff, isMaxIsotropic_iff, QuadraticForm.polarBilin_scalarExtension]
+  exact ⟨hB.isComplemented, h.isMaxIsotropic.isTotallyIsotropic.scalarExtension A, hB.orthogonal_eq⟩
 
 end QuadraticMap
