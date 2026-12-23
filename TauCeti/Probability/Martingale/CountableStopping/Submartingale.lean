@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Function.UniformIntegrable
 public import Mathlib.Probability.Martingale.Basic
 public import TauCeti.Probability.Process.StopIndicator
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.Indicator
-import TauCeti.MeasureTheory.Function.ConditionalExpectation.Relative
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.UniformIntegrable
 import TauCeti.MeasureTheory.Function.UniformIntegrable
 import TauCeti.MeasureTheory.Integral.Bochner.Fatou
@@ -48,6 +46,8 @@ Values in an ordered Banach space:
   `MeasureTheory.Submartingale.expected_stoppedValue_mono_of_countable_range`: integrals of `X`
   over an event known at `σ`, and expected values, do not decrease from `σ` to `τ ≥ σ`, if the
   stopped values are integrable.
+* `MeasureTheory.Submartingale.integral_bot_le_integral_stoppedValue_of_mem_finset`:
+  `E[X_⊥] ≤ E[X_τ]` if the index has a least element and `τ` takes values in a finite set.
 * `MeasureTheory.Submartingale.stoppedProcess_of_countable_range_of_integrable`: the stopped process
   is a submartingale if it is integrable.
 
@@ -327,6 +327,28 @@ theorem Submartingale.stoppedProcess_of_countable_range_of_integrable
     (fun _ ↦ min_le_left _ _) (by simpa only [stoppedProcess_eq_stoppedValue] using hint j) i
   exact (EventuallyEq.of_eq (stoppedProcess_min_eq_stoppedProcess X τ hij).symm).trans_le h
 
+section OrderBot
+
+variable {ι : Type*} [LinearOrder ι] [OrderBot ι] {ℱ : Filtration ι m} [SigmaFiniteFiltration μ ℱ]
+  {X : ι → Ω → E} {τ : Ω → WithTop ι}
+
+/-- For a submartingale `X` on an index with a least element and a stopping time `τ` with values in
+a finite set of times, `E[X_⊥] ≤ E[X_τ]`. -/
+theorem Submartingale.integral_bot_le_integral_stoppedValue_of_mem_finset
+    (hX : Submartingale X ℱ μ) (hτ : IsStoppingTime ℱ τ) {s : Finset ι}
+    (hs : ∀ ω, τ ω ∈ WithTop.some '' (s : Set ι)) :
+    ∫ ω, X ⊥ ω ∂μ ≤ ∫ ω, stoppedValue X τ ω ∂μ := by
+  have hb (ω : Ω) : τ ω ≤ (s.sup id : ι) := by
+    obtain ⟨k, hk, hkω⟩ := hs ω
+    exact hkω ▸ WithTop.coe_le_coe.2 (s.le_sup (f := id) hk)
+  simpa only [stoppedValue_const] using hX.expected_stoppedValue_mono_of_countable_range
+    (isStoppingTime_const ℱ ⊥) hτ ((countable_singleton _).mono range_const_subset)
+    ((s.finite_toSet.image _).countable.mono (range_subset_iff.2 hs)) (ae_of_all _ hb)
+    (by simpa only [stoppedValue_const] using hX.integrable ⊥)
+    (integrable_stoppedValue_of_mem_finset hτ hX.integrable hs) (ae_of_all _ fun _ ↦ bot_le)
+
+end OrderBot
+
 /-! ### Discrete time -/
 
 section Nat
@@ -370,21 +392,19 @@ theorem Submartingale.setLIntegral_ofReal_stoppedValue_le_of_countable_range
     ∫⁻ ω in A, ENNReal.ofReal (stoppedValue X τ ω) ∂μ ≤ ∫⁻ ω in A, ENNReal.ofReal (X T ω) ∂μ := by
   have := hτ.sigmaFinite_stopping_time_of_countable_range (μ := μ) hc
   have hle := hX.pos.stoppedValue_ae_le_condExp_of_le_const_of_countable_range hτ hc hb
-  rw [show stoppedValue X⁺ τ = fun ω ↦ (stoppedValue X τ ω)⁺ from stoppedValue_comp (·⁺)] at hle
-  have hnonneg : 0 ≤ᵐ[μ] μ[X⁺ T | hτ.measurableSpace] :=
-    condExp_nonneg (ae_of_all _ fun ω ↦ posPart_nonneg (X T ω))
+  rw [stoppedValue_posPart] at hle
   calc ∫⁻ ω in A, ENNReal.ofReal (stoppedValue X τ ω) ∂μ
-      ≤ ∫⁻ ω in A, ENNReal.ofReal ((μ[X⁺ T | hτ.measurableSpace]) ω) ∂μ :=
+      ≤ ∫⁻ ω in A, ‖(μ[X⁺ T | hτ.measurableSpace]) ω‖ₑ ∂μ :=
         lintegral_mono_ae <| ae_restrict_of_ae <| hle.mono fun ω h ↦
-          ENNReal.ofReal_le_ofReal ((le_posPart (stoppedValue X τ ω)).trans h)
-    _ = ENNReal.ofReal (∫ ω in A, X⁺ T ω ∂μ) := by
-        rw [← ofReal_integral_eq_lintegral_ofReal integrable_condExp.integrableOn
-          (ae_restrict_of_ae hnonneg),
-          setIntegral_condExp hτ.measurableSpace_le (hX.pos.integrable T) hA]
+          (ENNReal.ofReal_le_ofReal ((le_posPart (stoppedValue X τ ω)).trans h)).trans
+            (Real.ofReal_le_eNorm _)
+    _ ≤ ∫⁻ ω in A, ‖X⁺ T ω‖ₑ ∂μ :=
+        ((hX.pos.integrable T).isRelativeCondExp_condExp
+          (hm := hτ.measurableSpace_le)).setLIntegral_eNorm_le hA
+            (hX.pos.integrable T).integrableOn.sigmaIntegrable
     _ = ∫⁻ ω in A, ENNReal.ofReal (X T ω) ∂μ := by
-        rw [ofReal_integral_eq_lintegral_ofReal (hX.pos.integrable T).integrableOn
-          (ae_of_all _ fun ω ↦ posPart_nonneg (X T ω))]
-        exact lintegral_congr fun ω ↦ by simp [posPart_def]
+        simp only [Pi.posPart_apply, Real.eNorm_of_nonneg (posPart_nonneg _)]
+        simp only [posPart_def, ENNReal.ofReal_max, ENNReal.ofReal_zero, max_zero]
 
 /-- For a real submartingale `X` and a countable-range stopping time `τ` almost surely bounded by
 `T`, `E[X_τ⁺] ≤ E[X_T⁺]`. -/
@@ -401,16 +421,16 @@ private theorem Submartingale.integral_abs_stoppedValue_le_of_integrable
     (hX : Submartingale X ℱ μ) (hτ : IsStoppingTime ℱ τ) (hc : (range τ).Countable) {r T : ι}
     (hr : ∀ᵐ ω ∂μ, r ≤ τ ω) (hb : ∀ᵐ ω ∂μ, τ ω ≤ T) (hint : Integrable (stoppedValue X τ) μ) :
     ∫ ω, |stoppedValue X τ ω| ∂μ ≤ 2 * ∫ ω, (X T ω)⁺ ∂μ - ∫ ω, X r ω ∂μ := by
-  have := hτ.sigmaFinite_stopping_time_of_countable_range (μ := μ) hc
   have hlow : ∫ ω, X r ω ∂μ ≤ ∫ ω, stoppedValue X τ ω ∂μ := by
     simpa only [stoppedValue_const] using hX.expected_stoppedValue_mono_of_countable_range
       (isStoppingTime_const ℱ r) hτ ((countable_singleton _).mono range_const_subset) hc hb
       (by simpa only [stoppedValue_const] using hX.integrable r) hint hr
-  have hle := hX.pos.stoppedValue_ae_le_condExp_of_le_const_of_countable_range hτ hc hb
-  rw [show stoppedValue X⁺ τ = fun ω ↦ (stoppedValue X τ ω)⁺ from stoppedValue_comp (·⁺)] at hle
-  have hhigh : ∫ ω, (stoppedValue X τ ω)⁺ ∂μ ≤ ∫ ω, (X T ω)⁺ ∂μ :=
-    (integral_mono_ae hint.pos_part integrable_condExp hle).trans_eq
-      (integral_condExp hτ.measurableSpace_le)
+  have hhigh : ∫ ω, (stoppedValue X τ ω)⁺ ∂μ ≤ ∫ ω, (X T ω)⁺ ∂μ := by
+    simpa only [stoppedValue_const, stoppedValue_posPart, Pi.posPart_apply] using
+      hX.pos.expected_stoppedValue_mono_of_countable_range hτ (isStoppingTime_const ℱ T) hc
+        ((countable_singleton _).mono range_const_subset) (ae_of_all _ fun _ ↦ le_rfl)
+        (by rw [stoppedValue_posPart, posPart_def]; exact hint.sup (integrable_zero Ω ℝ μ))
+        (by simpa only [stoppedValue_const] using hX.pos.integrable T) hb
   rw [integral_abs_eq_two_mul_integral_posPart_sub_integral hint]
   linarith
 
@@ -446,8 +466,8 @@ theorem Submartingale.integrable_stoppedValue_of_countable_range (hX : Submartin
         exact min_le_right _ _
   have hmeas := (hX.stronglyAdapted.stronglyMeasurable_stoppedValue_of_countable_range hcap
     hccap).mono hcap.measurableSpace_le
-  exact ((integrable_norm_iff hmeas.aestronglyMeasurable).1 habs).congr
-    (stoppedValue_min_const_ae_eq hb')
+  exact ((integrable_norm_iff hmeas.aestronglyMeasurable).1
+    (by simpa only [Real.norm_eq_abs] using habs)).congr (stoppedValue_min_const_ae_eq hb')
 
 /-- For a real submartingale `X` and a countable-range stopping time `τ` almost surely bounded
 below by `r` and above by `T`, `E|X_τ| ≤ 2 E[X_T⁺] - E[X_r]`. If the index has a least element,
@@ -493,7 +513,8 @@ theorem Submartingale.uniformIntegrable_stoppedValue_of_countable_range {κ : Ty
   filter_upwards [hlow, hb k, hX.stoppedValue_ae_le_condExp_of_le_const_of_countable_range (hτ k)
     (hc k) (hb k)] with ω h₁ h₂ h₃
   have h₁ : Z ω ≤ stoppedValue X (τ k) ω := h₁ _ (mem_range_self ω) h₂
-  rw [eNorm_le_iff_norm_le, Real.norm_of_nonneg (by positivity : 0 ≤ ‖Z ω‖ + _)]
+  rw [eNorm_le_iff_norm_le, Real.norm_of_nonneg (by positivity : 0 ≤ ‖Z ω‖ + _),
+    Real.norm_eq_abs (stoppedValue X (τ k) ω)]
   refine abs_le.2 ⟨?_, ?_⟩
   · linarith [neg_abs_le (Z ω), norm_nonneg ((μ[X T | (hτ k).measurableSpace]) ω),
       Real.norm_eq_abs (Z ω)]

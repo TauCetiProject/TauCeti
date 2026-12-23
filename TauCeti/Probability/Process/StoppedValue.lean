@@ -112,6 +112,14 @@ theorem stoppedValue_of_eq {i : ι} {ω : Ω} (h : τ ω = i) :
     stoppedValue u τ ω = u i ω := by
   simp [stoppedValue, h]
 
+/-- The stopped value of the positive part of a process is the positive part of its stopped
+value. -/
+@[simp]
+theorem stoppedValue_posPart [Lattice β] [AddGroup β] :
+    stoppedValue u⁺ τ = (stoppedValue u τ)⁺ := by
+  funext ω
+  simp only [stoppedValue, Pi.posPart_apply]
+
 /-- Capping a random time at a time `T` which almost surely bounds it does not change the stopped
 value, up to a null set. -/
 theorem stoppedValue_min_const_ae_eq [LinearOrder ι] {μ : Measure Ω} {T : ι}
