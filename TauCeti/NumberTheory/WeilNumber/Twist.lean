@@ -7,6 +7,8 @@ module
 
 public import TauCeti.NumberTheory.WeilNumber.Mixed
 
+import Mathlib.Algebra.Algebra.Hom.Rat
+import Mathlib.FieldTheory.RatFunc.AsPolynomial
 import TauCeti.LinearAlgebra.Charpoly.Inverse
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Smul
 
@@ -44,7 +46,8 @@ The algebraic compatibilities of twisting are already available: successive twis
 `TensorProduct.map_smul_right`, and the twist by `b⁻¹` of an inverse `G` of `F` is inverse to
 the twist of `F` by `b`, so that the contragredient of `V^{(b)}` is the twist by `b⁻¹` of the
 contragredient of `V`. The examples at the end of the file record these, the Tate lines, and the
-dependence of the half Tate twist on the choice of a square root of `q`.
+dependence of the half Tate twist on the choice of a square root of `q`, and a twist of
+non-integral `ι`-weight that is not pure in the sense of Weil numbers.
 
 ## Main results
 
@@ -231,6 +234,36 @@ example :
   rw [hu1 (√2)⁻¹] at h1
   have h0 : (√2)⁻¹ * u 1 = 0 := by linarith
   exact LinearMap.ext_ring (by simpa using h0)
+
+/- A twist of non-integral `ι`-weight. On the line `ℚ(t)`, let `ι` send `t` to a transcendental
+complex number of absolute value `2 ^ (1 / 4)`. Multiplication by `t` is `ι`-pure of weight `1 / 2`
+relative to `2`, and it is pure of no integer weight, since `t` is not algebraic. -/
+example (z : ℂ) (hz : Transcendental ℚ z) (hz2 : ‖z‖ = 2 ^ (1 / 4 : ℝ)) :
+    ∃ ι : RatFunc ℚ →+* ℂ,
+      (∀ μ ∈ ((RatFunc.X : RatFunc ℚ) • (1 : End (RatFunc ℚ) (RatFunc ℚ))).charpoly.aroots
+        (RatFunc ℚ), IsIotaPure ι 2 (1 / 2) μ) ∧
+      ∀ n : ℤ, ¬IsPure 2 n ((RatFunc.X : RatFunc ℚ) • (1 : End (RatFunc ℚ) (RatFunc ℚ))) := by
+  have hinj : Function.Injective (aeval z : ℚ[X] →ₐ[ℚ] ℂ) := transcendental_iff_injective.mp hz
+  let ι : RatFunc ℚ →+* ℂ := RatFunc.liftRingHom (aeval z).toRingHom
+    (nonZeroDivisors_le_comap_nonZeroDivisors_of_injective _ hinj)
+  have hb : IsIotaPure ι 2 (1 / 2) (algebraMap (RatFunc ℚ) (RatFunc ℚ) RatFunc.X) := by
+    rw [isIotaPure_iff_norm_apply_eq two_pos (by norm_num), Algebra.algebraMap_self,
+      RingHom.id_apply, RatFunc.liftRingHom_X]
+    simpa [ι] using hz2.trans (by norm_num)
+  refine ⟨ι, fun μ hμ ↦ ?_, fun n h ↦ ?_⟩
+  · -- The only characteristic root of the identity is `1`, of `ι`-weight `0`.
+    have h1 : ∀ μ ∈ (1 : End (RatFunc ℚ) (RatFunc ℚ)).charpoly.aroots (RatFunc ℚ),
+        IsIotaPure ι 2 0 μ := by
+      intro μ hμ
+      rw [LinearMap.charpoly_one, ← C_1, aroots_pow (S := RatFunc ℚ), aroots_X_sub_C,
+        map_one] at hμ
+      rw [show μ = 1 by simpa [Multiset.nsmul_singleton] using hμ]
+      exact isIotaPure_zero_of_pow_eq_one one_ne_zero (one_pow 1)
+    simpa using (forall_isIotaPure_aroots_charpoly_smul_iff (β := 0) hb).2 h1 μ hμ
+  · -- If `t` were algebraic over `ℚ`, so would be its image `z`.
+    have hint := (isPure_smul_one_iff.1 h).isIntegral.map ι.toRatAlgHom
+    rw [RingHom.toRatAlgHom_apply, RatFunc.liftRingHom_X] at hint
+    exact hz (by simpa using hint.isAlgebraic)
 
 end Examples
 
