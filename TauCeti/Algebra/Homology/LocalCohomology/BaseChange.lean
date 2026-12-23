@@ -164,7 +164,7 @@ theorem restrictScalarsDiagramIso_inv_app_app_apply (t : ℕᵒᵖᵒᵖ) (P : M
 `R` and an `S`-module `P`, the local cohomology `H^i_{J S}(P)` over `S`, viewed as an `R`-module,
 is the local cohomology `H^i_J(P)` over `R` of `P` viewed as an `R`-module, naturally in `P`. On the
 term of index `n` it is `Extⁱ_S(S ⧸ (J S)ⁿ, P) ≅ Extⁱ_R(R ⧸ Jⁿ, P)`
-(`localCohomology.restrictScalarsIso_hom_app_ι_app_apply`). -/
+(`localCohomology.restrictScalarsIso_hom_app_ιApp_apply`). -/
 def restrictScalarsIso :
     localCohomology (J.map (algebraMap R S)) i ⋙ ModuleCat.restrictScalars (algebraMap R S) ≅
       ModuleCat.restrictScalars (algebraMap R S) ⋙ localCohomology J i :=
@@ -200,7 +200,7 @@ theorem restrictScalars_map_ι_restrictScalarsIso_hom_app (t : ℕᵒᵖᵒᵖ) 
 
 /-- `localCohomology.restrictScalarsIso` sends the class of `x : Extⁱ_S(S ⧸ (J S)ⁿ, P)` to the
 class of its image in `Extⁱ_R(R ⧸ Jⁿ, P)`. -/
-theorem restrictScalarsIso_hom_app_ι_app_apply (t : ℕᵒᵖᵒᵖ) (P : ModuleCat.{u} S)
+theorem restrictScalarsIso_hom_app_ιApp_apply (t : ℕᵒᵖᵒᵖ) (P : ModuleCat.{u} S)
     (x : ((diagram (idealPowersDiagram (J.map (algebraMap R S))) i).obj t).obj P) :
     (restrictScalarsIso J i).hom.app P (ιApp (J.map (algebraMap R S)) i t P x) =
       ιApp J i t _ (((restrictScalarsDiagramIso J i).hom.app t).app P x) :=
@@ -208,7 +208,7 @@ theorem restrictScalarsIso_hom_app_ι_app_apply (t : ℕᵒᵖᵒᵖ) (P : Modul
 
 /-- The inverse of `localCohomology.restrictScalarsIso` sends the class of
 `z : Extⁱ_R(R ⧸ Jⁿ, P)` to the class of its image in `Extⁱ_S(S ⧸ (J S)ⁿ, P)`. -/
-theorem restrictScalarsIso_inv_app_ι_app_apply (t : ℕᵒᵖᵒᵖ) (P : ModuleCat.{u} S)
+theorem restrictScalarsIso_inv_app_ιApp_apply (t : ℕᵒᵖᵒᵖ) (P : ModuleCat.{u} S)
     (z : ((diagram (idealPowersDiagram J) i).obj t).obj
       ((ModuleCat.restrictScalars (algebraMap R S)).obj P)) :
     (restrictScalarsIso J i).inv.app P (ιApp J i t _ z) =
@@ -216,7 +216,7 @@ theorem restrictScalarsIso_inv_app_ι_app_apply (t : ℕᵒᵖᵒᵖ) (P : Modul
         (((restrictScalarsDiagramIso J i).inv.app t).app P z) := by
   apply (ConcreteCategory.bijective_of_isIso ((restrictScalarsIso J i).hom.app P)).1
   -- both sides are the class of `z`, by the computation of `restrictScalarsIso` on the legs
-  refine Eq.trans ?_ (restrictScalarsIso_hom_app_ι_app_apply J i t P _).symm
+  refine Eq.trans ?_ (restrictScalarsIso_hom_app_ιApp_apply J i t P _).symm
   simp only [Iso.inv_hom_id_app_apply]
   exact congrArg (ιApp J i t _)
     ((((restrictScalarsDiagramIso J i).app t).app P).inv_hom_id_apply z).symm
@@ -294,7 +294,7 @@ private theorem baseChangeIso_hom_one_tmul (t : ℕᵒᵖᵒᵖ)
   rw [baseChangeIso_hom_apply, baseChangeIsoAux, Iso.trans_hom, Iso.trans_hom,
     ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, tensorIso_hom_tmul,
     Functor.mapIso_hom, Iso.symm_hom, map_ιApp_apply, Iso.symm_hom, Iso.app_inv,
-    restrictScalarsIso_inv_app_ι_app_apply, restrictScalarsDiagramIso_inv_app_app_apply]
+    restrictScalarsIso_inv_app_ιApp_apply, restrictScalarsDiagramIso_inv_app_app_apply]
   -- the adjunction bijection sends `S ⊗[R] e` to `e` followed by `m ↦ 1 ⊗ m`
   exact congrArg (fun y ↦ ιApp _ i t _
       ((Ext.mk₀ ((extendScalarsRingModIdealsIso J).inv.app t.unop)).comp y (zero_add i)))
@@ -326,7 +326,7 @@ theorem baseChangeIso_hom_naturality {M' : ModuleCat.{u} R} (f : M ⟶ M') :
   induction x using TensorProduct.inductionOn with
   | add x y hx hy => rw [map_add, map_add, hx, hy]
   | tmul s h => ?_
-  obtain ⟨t, e, rfl⟩ := exists_ι_app_eq J i M h
+  obtain ⟨t, e, rfl⟩ := exists_ιApp_eq J i M h
   rw [ModuleCat.hom_comp, ModuleCat.hom_comp, LinearMap.comp_apply, LinearMap.comp_apply,
     ModuleCat.hom_ofHom, LinearMap.baseChange_tmul, map_ιApp_apply, baseChangeIso_hom_tmul,
     baseChangeIso_hom_tmul, map_smul, map_ιApp_apply]

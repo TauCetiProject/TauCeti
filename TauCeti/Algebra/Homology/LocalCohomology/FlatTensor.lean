@@ -123,7 +123,7 @@ theorem tensorIso_hom_naturality {N' : Type u} [AddCommGroup N'] [Module R N'] [
     ModuleCat.ofHom (g.rTensor _) ≫ (tensorIso N' J i M).hom =
       (tensorIso N J i M).hom ≫ (localCohomology J i).map (ModuleCat.ofHom (g.rTensor M)) := by
   refine ModuleCat.hom_ext (TensorProduct.ext' fun n h ↦ ?_)
-  obtain ⟨t, e, rfl⟩ := exists_ι_app_eq J i M h
+  obtain ⟨t, e, rfl⟩ := exists_ιApp_eq J i M h
   rw [ModuleCat.hom_comp, ModuleCat.hom_comp, LinearMap.comp_apply, LinearMap.comp_apply,
     ModuleCat.hom_ofHom, LinearMap.rTensor_tmul, tensorIso_hom_tmul, tensorIso_hom_tmul,
     map_ιApp_apply]

@@ -77,6 +77,7 @@ theorem mapExt_bijective_of_isIso_unit_app (adj : F ⊣ G) (X Y : C) (n : ℕ)
 
 /-- The adjunction bijection `Ext (F X) (F Y) n ≃ Ext X (G (F Y)) n` sends the image `F e` of a
 class `e : Ext X Y n` to `e` followed by the unit `Y ⟶ G (F Y)`. -/
+@[simp]
 theorem extEquiv_mapExactFunctor [G.Additive] [PreservesFiniteLimits G] (adj : F ⊣ G) {X Y : C}
     {n : ℕ} (e : Ext X Y n) :
     adj.extEquiv (e.mapExactFunctor F) = e.comp (Ext.mk₀ (adj.unit.app Y)) (add_zero n) := by

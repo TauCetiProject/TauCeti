@@ -204,8 +204,8 @@ theorem degreeZeroToModule_naturality {M N : ModuleCat.{u} R} (f : M ⟶ N) :
 ideal `J` and module `M`, the canonical map `H⁰_J(M) ⟶ M` is injective. -/
 theorem degreeZeroToModule_injective : Function.Injective (degreeZeroToModule J M) := by
   intro a b h
-  obtain ⟨i, x, rfl⟩ := exists_ι_app_eq J 0 M a
-  obtain ⟨j, y, rfl⟩ := exists_ι_app_eq J 0 M b
+  obtain ⟨i, x, rfl⟩ := exists_ιApp_eq J 0 M a
+  obtain ⟨j, y, rfl⟩ := exists_ιApp_eq J 0 M b
   -- Push both representatives to a common index, where the leg of the cocone is injective.
   refine Concrete.isColimit_rep_eq_of_exists _
     (D := ((evaluation _ _).obj M).mapCocone (colimit.cocone (diagram (idealPowersDiagram J) 0)))
@@ -229,7 +229,7 @@ theorem range_degreeZeroToModule :
   rw [SetLike.mem_coe, Ideal.primaryComponent_mem]
   constructor
   · rintro ⟨a, rfl⟩
-    obtain ⟨i, x, rfl⟩ := exists_ι_app_eq J 0 M a
+    obtain ⟨i, x, rfl⟩ := exists_ιApp_eq J 0 M a
     have hx : (degreeZeroCocone J M).ι.app i x ∈ Set.range ((degreeZeroCocone J M).ι.app i) :=
       Set.mem_range_self x
     rw [range_degreeZeroCocone_ι_app] at hx

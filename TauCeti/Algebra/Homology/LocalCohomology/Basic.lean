@@ -17,7 +17,7 @@ Mathlib defines the local cohomology module `H^i_I(M) = (localCohomology I i).ob
 `M` over a commutative ring `R` as the colimit over `n` of the `R`-modules `Extⁱ(R ⧸ Iⁿ, M)`, the
 values of the functor `CategoryTheory.Abelian.linearExtFunctor R (ModuleCat R) i`. The colimit is
 filtered, so every class of `H^i_I(M)` comes from a class of some `Extⁱ(R ⧸ Iⁿ, M)` under the leg
-`localCohomology.ιApp` of the colimit (`localCohomology.exists_ι_app_eq`); this reduces identities
+`localCohomology.ιApp` of the colimit (`localCohomology.exists_ιApp_eq`); this reduces identities
 between maps out of `H^i_I(M)` to computations with `Ext` classes. Also, `H^i_I(M)` vanishes as
 soon as each of these groups does. In particular the local cohomology of the zero module vanishes
 in every degree over any commutative ring, Noetherian or not: every `Extⁱ(R ⧸ Iⁿ, 0)` is an `Ext`
@@ -30,7 +30,7 @@ group into a zero object.
 
 ## Main results
 
-* `localCohomology.exists_ι_app_eq`: every class of `H^i_I(M)` is the image of a class of some
+* `localCohomology.exists_ιApp_eq`: every class of `H^i_I(M)` is the image of a class of some
   `Extⁱ(R ⧸ Iⁿ, M)`.
 * `localCohomology.isZero_obj_of_forall_subsingleton_ext`: `H^i_I(M) = 0` if every
   `Extⁱ(R ⧸ Iⁿ, M)` vanishes.
@@ -75,7 +75,7 @@ theorem map_ιApp_apply (I : Ideal R) (i : ℕ) (t : ℕᵒᵖᵒᵖ) {M N : Mod
 
 /-- Every class of `H^i_I(M)` is the image of a class of `Extⁱ(R ⧸ Iⁿ, M)` for some `n`, under the
 leg `localCohomology.ιApp` of the colimit defining `H^i_I(M)`: the colimit over `n` is filtered. -/
-theorem exists_ι_app_eq (I : Ideal R) (i : ℕ) (M : ModuleCat.{u} R)
+theorem exists_ιApp_eq (I : Ideal R) (i : ℕ) (M : ModuleCat.{u} R)
     (x : (localCohomology I i).obj M) :
     ∃ (t : ℕᵒᵖᵒᵖ) (e : ((diagram (idealPowersDiagram I) i).obj t).obj M), ιApp I i t M e = x :=
   IsColimit.exists_ι_apply_eq_of_cocone_objs
