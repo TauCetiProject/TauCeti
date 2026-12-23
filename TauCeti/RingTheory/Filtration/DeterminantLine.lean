@@ -384,7 +384,7 @@ theorem detLineEquivDetSubquotient_symm_apply {h : ℕ} (hh : I • F.N 0 ≤ F.
 tensor by `y`, and multiplies by the scalar corresponding to a general `x` in the line of no
 steps. -/
 @[simp]
-theorem detLineEquivDetSubquotient_detLineExtend_tmul {h : ℕ} (hh : I • F.N 0 ≤ F.N h)
+theorem detLineEquivDetSubquotient_detLineExtend_zero_tmul {h : ℕ} (hh : I • F.N 0 ≤ F.N h)
     (x : F.detLine 0) (y : F.detSubquotient hh) :
     detLineEquivDetSubquotient hh (detLineExtend h.zero_le hh (x ⊗ₜ y)) =
       PiTensorProduct.isEmptyEquiv (Fin 0) x • y := by
@@ -404,8 +404,8 @@ theorem detLineEquivDetSubquotient_detLineSuccEquiv_tmul {h : ℕ} (hh : I • F
 
 /-- If the line of `h` steps is that of `a` steps extended by `v`, its value in the determinant of
 `N 0 / N h` is the product of `v` and the value on the first `a` steps. This is not a `simp` lemma,
-as `Ideal.Filtration.detLineEquivDetSubquotient_detLineExtend_tmul` treats the case `a = 0`. -/
-theorem detLineEquivDetSubquotient_detLineExtend {h : ℕ} (hah : a ≤ h) (hh : I • F.N 0 ≤ F.N h)
+as `Ideal.Filtration.detLineEquivDetSubquotient_detLineExtend_zero_tmul` treats the case `a = 0`. -/
+theorem detLineEquivDetSubquotient_detLineExtend_tmul {h : ℕ} (hah : a ≤ h) (hh : I • F.N 0 ≤ F.N h)
     (x : F.detLine a)
     (v : F.detSubquotient ((smul_mono_right I (F.antitone a.zero_le)).trans hh)) :
     detLineEquivDetSubquotient hh
@@ -789,7 +789,7 @@ theorem detLineRefineOfEqZero_eq_detLineEquivOfSmulLe {h : ℕ} (hs : ∀ i < h,
   -- Compare the two sides in the determinant of `N 0 / N (s h)` of `G`.
   have hI' : I • G.N 0 ≤ G.N (s h) := by rwa [← hF₀, ← hF h le_rfl]
   apply (detLineEquivDetSubquotient hI').injective
-  rw [detLineEquivOfSmulLe_apply, detLineEquivDetSubquotient_detLineExtend_tmul,
+  rw [detLineEquivOfSmulLe_apply, detLineEquivDetSubquotient_detLineExtend_zero_tmul,
     PiTensorProduct.isEmptyEquiv_apply_tprod, one_smul]
   induction h with
   | zero =>
@@ -813,7 +813,7 @@ theorem detLineRefineOfEqZero_eq_detLineEquivOfSmulLe {h : ℕ} (hs : ∀ i < h,
         ← ih (fun i hi ↦ hs i (hi.trans h.lt_succ_self)) (fun i hi ↦ hF i (hi.trans h.le_succ)) hI₁
           y (hI'.trans (G.antitone hh)),
         detLineRefineOfEqZero_apply, detLineRefine_succ_tmul, detLineRefineOfEqZero_apply,
-        detLineEquivDetSubquotient_detLineExtend]
+        detLineEquivDetSubquotient_detLineExtend_tmul]
 
 /-- The comparison of the determinant line of a filtration with itself is the identity. -/
 @[simp]

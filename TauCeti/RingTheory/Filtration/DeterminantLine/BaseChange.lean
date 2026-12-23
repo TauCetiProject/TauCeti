@@ -177,9 +177,11 @@ theorem detLineBaseChangeEquiv_trans {B : Type*} [CommRing B] [Algebra A B] [Alg
   | add x y hx hy => simp only [tmul_add, map_add, hx, hy]
   | smul_tprod c x =>
     simp only [← smul_tmul, detLineBaseChangeEquiv_tmul_tprod, smul_assoc, one_smul]
-    exact congrArg (c • r • PiTensorProduct.tprod (B ⧸ K) ·) <| funext fun i ↦
-      projectiveDeterminantCongr_projectiveDeterminantBaseChangeEquiv_trans _ _ _ (fun m ↦
-        reducedSubquotientBaseChangeEquiv_trans e e' e'' he _ _ _ _ _ _ 1 m) (x i)
+    refine congrArg (c • r • PiTensorProduct.tprod (B ⧸ K) ·) (funext fun i ↦ ?_)
+    rw [detSubquotientBaseChangeEquiv_apply, detSubquotientBaseChangeEquiv_apply,
+      detSubquotientBaseChangeEquiv_apply]
+    exact projectiveDeterminantCongr_projectiveDeterminantBaseChangeEquiv_trans _ _ _ (fun m ↦
+      reducedSubquotientBaseChangeEquiv_trans e e' e'' he _ _ _ _ _ _ 1 m) (x i)
 
 /-- **Base change of the determinant line along the identity** of `A` is transport along
 `f : M ≃ M'`, if `e : A ⊗[A] M ≃ M'` sends `1 ⊗ x` to `f x`. -/
@@ -195,9 +197,10 @@ theorem detLineBaseChangeEquiv_self {M' : Type*} [AddCommGroup M'] [Module A M']
   | smul_tprod c x =>
     rw [← smul_tmul, detLineBaseChangeEquiv_tmul_tprod, map_smul, detLineCongr_tprod, smul_comm r,
       smul_assoc]
-    exact congrArg (c • r • PiTensorProduct.tprod (A ⧸ I) ·) <| funext fun i ↦
-      projectiveDeterminantCongr_projectiveDeterminantBaseChangeEquiv_self _ _
-        (reducedSubquotientBaseChangeEquiv_self e f he _ _) (x i)
+    refine congrArg (c • r • PiTensorProduct.tprod (A ⧸ I) ·) (funext fun i ↦ ?_)
+    rw [detSubquotientBaseChangeEquiv_apply]
+    exact projectiveDeterminantCongr_projectiveDeterminantBaseChangeEquiv_self _ _
+      (reducedSubquotientBaseChangeEquiv_self e f he _ _) (x i)
 
 /-- Appending the last factor of the determinant line commutes with base change. -/
 theorem detLineSuccEquiv_baseChange
@@ -445,8 +448,8 @@ theorem detLineEquivOfSmulLe_baseChange (hF₀ : F.N 0 = F₁.N 0) (hF : F.N h =
   apply (detLineEquivDetSubquotient hGJ₁).injective
   rw [detLineEquivDetSubquotient_baseChange e hFI₁ hGJ₁ (hF₀ ▸ hinj₀) hinj₁ hN₁,
     detLineEquivOfSmulLe_apply, detLineEquivOfSmulLe_apply,
-    detLineEquivDetSubquotient_detLineExtend_tmul,
-    detLineEquivDetSubquotient_detLineExtend_tmul, PiTensorProduct.isEmptyEquiv_apply_tprod,
+    detLineEquivDetSubquotient_detLineExtend_zero_tmul,
+    detLineEquivDetSubquotient_detLineExtend_zero_tmul, PiTensorProduct.isEmptyEquiv_apply_tprod,
     PiTensorProduct.isEmptyEquiv_apply_tprod, one_smul, one_smul,
     detLineEquivDetSubquotient_baseChange e hFI hGJ hinj₀ hinj hN]
   exact projectiveDeterminantCongr_detSubquotientBaseChangeEquiv e e (.refl A M) (.refl A' M')
