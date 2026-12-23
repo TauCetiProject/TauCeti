@@ -173,19 +173,6 @@ theorem isNontrivial_absVal : P.absVal.IsNontrivial := by
   exact ⟨t, ht0, ((absVal_eq_one_iff hF ht0).not).2 (by simp [ht])⟩
 
 variable (P) in
-/-- The absolute value of a place is discrete (`AbsoluteValue.IsDiscrete`): its values below `1`
-are at most `exp (- deg P)`. -/
-theorem isDiscrete_absVal : P.absVal.IsDiscrete := by
-  have hd : (1 : ℝ) ≤ P.degree := mod_cast P.one_le_degree_of_isFunctionField hF
-  refine AbsoluteValue.isDiscrete_iff.2
-    ⟨Real.exp (-P.degree), Real.exp_lt_one_iff.2 (by linarith), fun f hf ↦ ?_⟩
-  rcases eq_or_ne f 0 with rfl | hf0
-  · simpa using (Real.exp_pos _).le
-  have hord : (1 : ℝ) ≤ P.ord f := mod_cast (absVal_lt_one_iff hF hf0).1 hf
-  rw [absVal_apply hf0, Real.exp_le_exp, neg_le_neg_iff]
-  nlinarith
-
-variable (P) in
 /-- The valuation subring `{f | |f|_P ≤ 1}` of the absolute value of a place is the valuation ring
 of the place. -/
 @[simp]
@@ -193,6 +180,13 @@ theorem valuationSubring_absVal :
     P.absVal.valuationSubring (isNonarchimedean_absVal P) = P.integers := by
   ext
   rw [AbsoluteValue.mem_valuationSubring_iff, absVal_le_one_iff hF]
+
+variable (P) in
+/-- The absolute value of a place is discrete (`AbsoluteValue.IsDiscrete`): its valuation subring
+`P.integers` is a discrete valuation ring. -/
+theorem isDiscrete_absVal : P.absVal.IsDiscrete :=
+  (AbsoluteValue.isDiscrete_iff_isDiscreteValuationRing (isNonarchimedean_absVal P)
+    (P.isNontrivial_absVal hF)).2 (by rw [P.valuationSubring_absVal hF]; infer_instance)
 
 variable (P) in
 /-- Over a finite field `k`, the absolute value of a place has finite residue field
