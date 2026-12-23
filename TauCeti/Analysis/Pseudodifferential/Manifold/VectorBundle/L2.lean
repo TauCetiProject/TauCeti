@@ -878,11 +878,10 @@ theorem IsSectionClassicalElliptic.mem_graph_sectionChartSobolevRealization_iff_
   have hdom := (mem_domain_sectionChartSobolevRealization_iff hμ he' φ t' χ hχ b' hφ hχφ he ψ t ρ
     hρ b hψ hρψ Q hm).2 <| hQe.exists_sectionChartSobolevToLpSection_eq_of_forall_inner_eq hμ he' φ
       t' χ hχ b' hφ hχφ hm hE hQ hPQ hfg
-  refine (LinearPMap.mem_graph_iff _).2 ⟨⟨f, hdom⟩, rfl, ext_inner_right ℂ fun w ↦ ?_⟩
   -- Both sides have the same inner products with the classes of smooth sections, which are dense.
-  exact (ContMDiffSection.denseRange_toLp (I := 𝓘(ℝ, CoordinateSpace n)) 2 μ
-    ENNReal.ofNat_ne_top).induction_on w (isClosed_eq (by fun_prop) (by fun_prop))
-    fun u ↦ (hadj ⟨f, hdom⟩ u).trans (hfg u)
+  exact (LinearPMap.mem_graph_iff _).2 ⟨⟨f, hdom⟩, rfl,
+    (ContMDiffSection.denseRange_toLp (I := 𝓘(ℝ, CoordinateSpace n)) 2 μ
+      ENNReal.ofNat_ne_top).eq_of_inner_left ℂ fun u ↦ (hadj ⟨f, hdom⟩ u).trans (hfg u)⟩
 
 /-- **The adjoint of the realization is the realization of the formal adjoint.** Let `M` be a
 compact manifold modelled on `ℝⁿ`, `μ` a finite measure with a smooth positive
