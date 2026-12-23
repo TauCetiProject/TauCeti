@@ -20,8 +20,8 @@ fewer sets. It is the hypothesis of the Cauchy–Schwarz inequality for three me
 
 ## Main results
 
-* `MeasureTheory.Measure.sq_apply_le_mul_of_forall_two_smul_le`: if `2 ρ ≤ q μ + q⁻¹ ν` for all
-  `q > 0`, then `ρ s ^ 2 ≤ μ s * ν s` for every set `s`.
+* `MeasureTheory.Measure.sq_apply_le_mul_of_forall_two_smul_le`: for σ-finite `μ` and `ν`, if
+  `2 ρ ≤ q μ + q⁻¹ ν` for all `q > 0`, then `ρ s ^ 2 ≤ μ s * ν s` for every set `s`.
 -/
 
 public section

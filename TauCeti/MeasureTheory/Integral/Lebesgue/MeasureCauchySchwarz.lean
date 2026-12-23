@@ -19,8 +19,8 @@ all `H, K ≥ 0` with `H` a.e.-measurable for `μ` and `K` a.e.-measurable for `
 No measurability with respect to `ρ` is needed, since `ρ` is absolutely continuous with respect to
 `μ` and `ν`. For `ρ = μ = ν` this is the Cauchy–Schwarz inequality.
 
-The hypothesis on sets follows from a family of linear inequalities between the measures, by
-`MeasureTheory.Measure.sq_apply_le_mul_of_forall_two_smul_le`.
+For σ-finite `μ` and `ν`, the hypothesis on sets follows from the linear inequalities
+`2 ρ ≤ q μ + q⁻¹ ν`, `q > 0`, by `MeasureTheory.Measure.sq_apply_le_mul_of_forall_two_smul_le`.
 
 ## Main results
 

@@ -9,6 +9,7 @@ public import Mathlib.Topology.EMetricSpace.VariationOnFromTo
 
 import TauCeti.Analysis.MeanInequalities.Holder
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
+import TauCeti.Topology.MetricSpace.Pseudo.Defs
 
 /-!
 # Cauchy–Schwarz inequality for the variation of a function
@@ -71,7 +72,7 @@ theorem sq_eVariationOn_inter_Icc_le (hf : MonotoneOn f s) (hh : MonotoneOn h s)
     ← hh.eVariationOn_eq ha hb]
   refine eVariationOn.sq_le_mul fun x hx y hy hxy ↦ ?_
   have e {u : ι → ℝ} (hu : MonotoneOn u s) : edist (u x) (u y) = ENNReal.ofReal (u y - u x) := by
-    rw [edist_comm, edist_dist, Real.dist_eq, abs_of_nonneg (sub_nonneg.2 (hu hx.1 hy.1 hxy))]
+    rw [edist_comm, Real.edist_eq_ofReal_sub_of_le (hu hx.1 hy.1 hxy)]
   rw [e hf, e hh, edist_dist, ← ENNReal.ofReal_pow dist_nonneg,
     ← ENNReal.ofReal_mul (sub_nonneg.2 (hf hx.1 hy.1 hxy))]
   exact ENNReal.ofReal_le_ofReal (hg x hx.1 y hy.1 hxy)
