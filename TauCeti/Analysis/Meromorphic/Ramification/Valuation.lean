@@ -36,4 +36,10 @@ theorem addVal_apply (x : Ramified 𝕜 d) :
   rw [addVal_eq_addVal_toLaurentLevel, LaurentSeries.Level.addVal_apply,
     ringEquivLaurentSeries_toLaurentLevel, orderTop_laurentSeries]
 
+/-- The order of a base germ is multiplied by the ramification index. -/
+theorem addVal_algebraMap (f : meromorphicGerms 𝕜 0) :
+    addVal 𝕜 d (algebraMap (meromorphicGerms 𝕜 0) (Ramified 𝕜 d) f) = d.val • order f := by
+  rw [addVal_eq_addVal_toLaurentLevel, toLaurentLevel_algebraMap,
+    LaurentSeries.Level.addVal_algebraMap, orderTop_laurentSeries]
+
 end TauCeti.meromorphicGerms.Ramified
