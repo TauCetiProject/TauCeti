@@ -34,6 +34,11 @@ first kind `pₙ` and of the second kind `qₙ` satisfy
   `TauCeti.JacobiMatrix.firstKind_eq_monicThreeTerm`: `pₙ = (a₀ ⋯ aₙ₋₁)⁻¹ Pₙ` and
   `qₙ = (a₀ ⋯ aₙ₋₁)⁻¹ Qₙ`, where `Pₙ = Polynomial.monicThreeTerm b β n`,
   `Qₙ = Polynomial.corecursive b β n` and `βₖ = aₖ₋₁²`, for every real sequence `a`.
+* `TauCeti.JacobiMatrix.natDegree_firstKind_le`: `pₙ` has degree at most `n`.
+* `TauCeti.JacobiMatrix.X_mul_firstKind_zero`, `TauCeti.JacobiMatrix.X_mul_firstKind_succ`: the
+  three-term relation `X pₙ = aₙ pₙ₊₁ + bₙ pₙ + aₙ₋₁ pₙ₋₁` (with `a₋₁ p₋₁ = 0`) when `aₙ ≠ 0`.
+  `TauCeti.JacobiMatrix.X_pow_succ_mul_firstKind_zero` and
+  `TauCeti.JacobiMatrix.X_pow_succ_mul_firstKind_succ` multiply it by `Xᵏ`.
 * `TauCeti.JacobiMatrix.jacobiExpr_firstKindSeq`: `τ p_z = z p_z` and `τ q_z = e₀ + z q_z`
   when no `aₙ` vanishes; `TauCeti.JacobiMatrix.jacobiExpr_firstKindSeq_apply` and
   `TauCeti.JacobiMatrix.jacobiExpr_secondKindSeq_apply` give them at an index `k` with `aₖ ≠ 0`.
@@ -130,20 +135,6 @@ theorem firstKind_add_two (n : ℕ) :
       ((X - C (b (n + 1))) * firstKind a b (n + 1) - C (a n) * firstKind a b n) := by
   simp [firstKind]
 
-/-- The symmetric form of the recurrence at `0`: `x p₀ = a₀ p₁ + b₀ p₀` when `a₀ ≠ 0`. -/
-theorem X_mul_firstKind_zero (h : a 0 ≠ 0) :
-    X * firstKind a b 0 = C (a 0) * firstKind a b 1 + C (b 0) * firstKind a b 0 := by
-  rw [firstKind_one, firstKind_zero, ← mul_assoc, ← C_mul, mul_inv_cancel₀ h, C_1]
-  ring
-
-/-- The symmetric form of the recurrence, `x pₙ₊₁ = aₙ₊₁ pₙ₊₂ + bₙ₊₁ pₙ₊₁ + aₙ pₙ` when
-`aₙ₊₁ ≠ 0` (Schmüdgen 2017, Proposition 5.6). -/
-theorem X_mul_firstKind_succ {n : ℕ} (h : a (n + 1) ≠ 0) :
-    X * firstKind a b (n + 1) = C (a (n + 1)) * firstKind a b (n + 2) +
-      C (b (n + 1)) * firstKind a b (n + 1) + C (a n) * firstKind a b n := by
-  rw [firstKind_add_two, ← mul_assoc, ← C_mul, mul_inv_cancel₀ h, C_1]
-  ring
-
 @[simp]
 theorem secondKind_zero : secondKind a b 0 = 0 := by
   simp [secondKind]
@@ -234,19 +225,6 @@ theorem firstKind_eq_C_mul_monicThreeTerm (a b : ℕ → ℝ) (n : ℕ) :
     rw [firstKind_add_two, ih₁, ih₀, monicThreeTerm_add_two, C_inv_prod_mul_add_two]
     simp only [Nat.add_sub_cancel]
 
-/-- `pₙ` has degree at most `n`. -/
-theorem natDegree_firstKind_le (a b : ℕ → ℝ) (n : ℕ) : (firstKind a b n).natDegree ≤ n := by
-  rw [firstKind_eq_C_mul_monicThreeTerm]
-  exact (natDegree_C_mul_le _ _).trans (natDegree_monicThreeTerm _ _ n).le
-
-/-- The coefficient of `xⁿ` in `pₙ` is `(a₀ ⋯ aₙ₋₁)⁻¹`. -/
-@[simp]
-theorem coeff_firstKind_self (a b : ℕ → ℝ) (n : ℕ) :
-    (firstKind a b n).coeff n = (∏ k ∈ range n, a k)⁻¹ := by
-  have h := (monic_monicThreeTerm b (fun k ↦ a (k - 1) ^ 2) n).coeff_natDegree
-  rw [natDegree_monicThreeTerm] at h
-  rw [firstKind_eq_C_mul_monicThreeTerm, coeff_C_mul, h, mul_one]
-
 /-- The monic form of the second kind: `qₙ = (a₀ ⋯ aₙ₋₁)⁻¹ Qₙ`, where
 `Qₙ = Polynomial.corecursive b β n` and `βₖ = aₖ₋₁²`, for every real sequence `a`. -/
 theorem secondKind_eq_C_mul_corecursive (a b : ℕ → ℝ) (n : ℕ) :
@@ -267,6 +245,53 @@ theorem firstKind_eq_monicThreeTerm (a b : ℕ → ℝ) (n : ℕ) :
       secondKind a b n =
         C (∏ k ∈ range n, a k)⁻¹ * corecursive b (fun k ↦ a (k - 1) ^ 2) n :=
   ⟨firstKind_eq_C_mul_monicThreeTerm a b n, secondKind_eq_C_mul_corecursive a b n⟩
+
+/-- The polynomial of the first kind `pₙ` has degree at most `n`, for every real sequence `a`. -/
+theorem natDegree_firstKind_le (a b : ℕ → ℝ) (n : ℕ) : (firstKind a b n).natDegree ≤ n := by
+  rw [firstKind_eq_C_mul_monicThreeTerm]
+  exact (natDegree_C_mul_le _ _).trans (natDegree_monicThreeTerm _ _ n).le
+
+/-- The coefficient of `xⁿ` in `pₙ` is `(a₀ ⋯ aₙ₋₁)⁻¹`. -/
+@[simp]
+theorem coeff_firstKind_self (a b : ℕ → ℝ) (n : ℕ) :
+    (firstKind a b n).coeff n = (∏ k ∈ range n, a k)⁻¹ := by
+  have h := (monic_monicThreeTerm b (fun k ↦ a (k - 1) ^ 2) n).coeff_natDegree
+  rw [natDegree_monicThreeTerm] at h
+  rw [firstKind_eq_C_mul_monicThreeTerm, coeff_C_mul, h, mul_one]
+
+/-- The three-term relation of the first kind at the index `0`: `X p₀ = a₀ p₁ + b₀ p₀` when
+`a₀ ≠ 0` (Schmüdgen 2017, Proposition 5.6). -/
+theorem X_mul_firstKind_zero {a : ℕ → ℝ} (h : a 0 ≠ 0) (b : ℕ → ℝ) :
+    X * firstKind a b 0 = C (a 0) * firstKind a b 1 + C (b 0) * firstKind a b 0 := by
+  rw [firstKind_zero, firstKind_one, ← mul_assoc, ← C_mul, mul_inv_cancel₀ h, C_1]
+  ring
+
+/-- The three-term relation of the first kind, `X pₙ₊₁ = aₙ₊₁ pₙ₊₂ + bₙ₊₁ pₙ₊₁ + aₙ pₙ` when
+`aₙ₊₁ ≠ 0` (Schmüdgen 2017, Proposition 5.6). -/
+theorem X_mul_firstKind_succ {a : ℕ → ℝ} {n : ℕ} (h : a (n + 1) ≠ 0) (b : ℕ → ℝ) :
+    X * firstKind a b (n + 1) =
+      C (a (n + 1)) * firstKind a b (n + 2) + C (b (n + 1)) * firstKind a b (n + 1) +
+        C (a n) * firstKind a b n := by
+  rw [firstKind_add_two, ← mul_assoc, ← C_mul, mul_inv_cancel₀ h, C_1]
+  ring
+
+/-- The three-term relation of the first kind at the index `0`, multiplied by `Xᵏ`:
+`Xᵏ⁺¹ p₀ = a₀ Xᵏ p₁ + b₀ Xᵏ p₀` when `a₀ ≠ 0`. -/
+theorem X_pow_succ_mul_firstKind_zero {a : ℕ → ℝ} (h : a 0 ≠ 0) (b : ℕ → ℝ) (k : ℕ) :
+    X ^ (k + 1) * firstKind a b 0 =
+      C (a 0) * (X ^ k * firstKind a b 1) + C (b 0) * (X ^ k * firstKind a b 0) := by
+  rw [pow_succ, mul_assoc, X_mul_firstKind_zero h]
+  ring
+
+/-- The three-term relation of the first kind, multiplied by `Xᵏ`:
+`Xᵏ⁺¹ pₙ₊₁ = aₙ₊₁ Xᵏ pₙ₊₂ + bₙ₊₁ Xᵏ pₙ₊₁ + aₙ Xᵏ pₙ` when `aₙ₊₁ ≠ 0`. -/
+theorem X_pow_succ_mul_firstKind_succ {a : ℕ → ℝ} {n : ℕ} (h : a (n + 1) ≠ 0) (b : ℕ → ℝ)
+    (k : ℕ) :
+    X ^ (k + 1) * firstKind a b (n + 1) =
+      C (a (n + 1)) * (X ^ k * firstKind a b (n + 2)) +
+        C (b (n + 1)) * (X ^ k * firstKind a b (n + 1)) + C (a n) * (X ^ k * firstKind a b n) := by
+  rw [pow_succ, mul_assoc, X_mul_firstKind_succ h]
+  ring
 
 /-- If the off-diagonal entry at index `m` vanishes, both kinds vanish at every index
 `n + 1` with `m ≤ n`. -/
