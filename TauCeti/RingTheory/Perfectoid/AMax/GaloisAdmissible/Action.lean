@@ -69,32 +69,30 @@ theorem bMaxGaloisAction_apply (s : PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl 
 
 variable {ℓ} {Γ V : Type*} [Group Γ] [AddCommGroup V] [Module ℤ_[ℓ] V]
 
-/-- `Γ` acts on `B_max` through `j : Γ →* Gal(ℚ_ℓᵃˡᵍ/ℚ_ℓ)`. -/
-@[instance_reducible]
+/-- The scalar action through `j` for the chosen local period ring. -/
+@[expose, instance_reducible]
 def bMaxAction (j : Γ →* (PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ)) : MulSemiringAction Γ (BMax ℓ) :=
-  letI := BMaxAwayPeriod.mulSemiringAction (G := PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ) _
+  BMaxAwayPeriod.mulSemiringActionComp _
     (PadicComplexInt.isUnit_algebraMap_mapMonoidHom_period
-      (isPrimitiveRootSystem_periodRootSystem ℓ))
-  MulSemiringAction.compHom (BMax ℓ) j
+      (isPrimitiveRootSystem_periodRootSystem ℓ)) j
 
 /-- The pulled-back action on `B_max` is the local Galois action. -/
 theorem bMaxAction_smul_def (j : Γ →* (PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ))
     (g : Γ) (x : BMax ℓ) :
     letI := bMaxAction j
     g • x = bMaxGaloisAction ℓ (j g) x :=
-  (BMaxAwayPeriod.smul_def _ _ (j g) x).trans (bMaxGaloisAction_apply ℓ (j g) x).symm
+  (BMaxAwayPeriod.mulSemiringActionComp_smul_def _
+    (PadicComplexInt.isUnit_algebraMap_mapMonoidHom_period
+      (isPrimitiveRootSystem_periodRootSystem ℓ)) j g x).trans
+    (bMaxGaloisAction_apply ℓ (j g) x).symm
 
 /-- The action of `Γ` on `B_max` is `ℤ_ℓ`-linear. -/
 theorem smulCommClass_bMaxAction (j : Γ →* (PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ)) :
     letI := bMaxAction j
-    SMulCommClass Γ ℤ_[ℓ] (BMax ℓ) := by
-  let := BMaxAwayPeriod.mulSemiringAction (G := PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ) _
+    SMulCommClass Γ ℤ_[ℓ] (BMax ℓ) :=
+  BMaxAwayPeriod.smulCommClass_mulSemiringActionComp _
     (PadicComplexInt.isUnit_algebraMap_mapMonoidHom_period
-      (isPrimitiveRootSystem_periodRootSystem ℓ))
-  have := BMaxAwayPeriod.smulCommClass_padicInt (G := PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ) _
-    (PadicComplexInt.isUnit_algebraMap_mapMonoidHom_period
-      (isPrimitiveRootSystem_periodRootSystem ℓ))
-  exact SMul.comp.smulCommClass (α := BMax ℓ) (β := ℤ_[ℓ]) j
+      (isPrimitiveRootSystem_periodRootSystem ℓ)) j
 
 private def powCompAlgHom {R B : Type*} [CommRing R] [CommRing B] [Algebra R B]
     (φ σ : B →+* B) (m : ℕ)

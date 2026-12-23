@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.PeriodRing.Filter.Basic
+public import TauCeti.RingTheory.Perfectoid.AMax.AwayPeriod.Admissible
 public import TauCeti.RingTheory.Perfectoid.AMax.GaloisAdmissible.Action
 public import TauCeti.RepresentationTheory.RestrictScalars
 
@@ -30,28 +30,27 @@ noncomputable section
 
 namespace TauCeti.GaloisRep
 
-open TensorProduct Topology
+open Perfectoid TensorProduct Topology
 
 variable {ℓ : ℕ} [Fact ℓ.Prime] {Γ V : Type*} [Group Γ] [AddCommGroup V] [Module ℤ_[ℓ] V]
 
 attribute [local instance] tiltWittAlgebra
 
+local notation "ht[" p "]" => PadicComplexInt.isUnit_algebraMap_mapMonoidHom_period
+  (isPrimitiveRootSystem_periodRootSystem p)
+
 /-- `ρ`, read in `Gal(ℚ_ℓᵃˡᵍ/ℚ_ℓ)` through `j`, is **`B_max`-admissible**: the
 `B_max`-periods of `ρ`, the elements of `B_max ⊗ V` fixed by every `j g ⊗ ρ g`, span `B_max ⊗ V`
 over `B_max`, that is, the comparison map of `ρ` for `B_max` is surjective. -/
-def IsMaxAdmissible (j : Γ →* (PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ))
+abbrev IsMaxAdmissible (j : Γ →* (PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ))
     (ρ : Representation ℤ_[ℓ] Γ V) : Prop :=
-  letI := bMaxAction j
-  haveI := smulCommClass_bMaxAction j
-  Function.Surjective (ρ.periodComparison (BMax ℓ) ℤ_[ℓ])
+  Perfectoid.MaxAdmissible _ ht[ℓ] j ρ
 
 /-- The **potential periods** of `ρ`: the elements of `B_max ⊗ V` fixed by `j g ⊗ ρ g` for all `g`
 with `j g` near `1`. -/
-def potentialPeriods (j : Γ →* (PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ))
+abbrev potentialPeriods (j : Γ →* (PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ))
     (ρ : Representation ℤ_[ℓ] Γ V) : Submodule ℤ_[ℓ] (BMax ℓ ⊗[ℤ_[ℓ]] V) :=
-  letI := bMaxAction j
-  haveI := smulCommClass_bMaxAction j
-  ρ.periodInvariantsFilter (BMax ℓ) ℤ_[ℓ] ((𝓝 1).comap j)
+  Perfectoid.dPcris _ ht[ℓ] j ρ
 
 /-- The potential periods are the elements of `B_max ⊗ V` fixed by `j g ⊗ ρ g` for all `g` with
 `j g` near `1`. -/
@@ -60,18 +59,14 @@ theorem mem_potentialPeriods_iff {j : Γ →* (PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] 
     x ∈ potentialPeriods j ρ ↔ ∀ᶠ g in (𝓝 1).comap j,
       TensorProduct.map (frobGal ℓ 0 (j g)).toLinearMap (ρ g) x = x := by
   simp only [← periodAction_bMaxAction_apply]
-  let := bMaxAction j
-  have := smulCommClass_bMaxAction j
-  exact ρ.mem_periodInvariantsFilter_iff _
+  exact Perfectoid.mem_dPcris_iff _ ht[ℓ] j (ρ := ρ) (x := x)
 
 /-- `ρ` is **potentially `B_max`-admissible**: its potential periods span `B_max ⊗ V` over
 `B_max`, that is, the comparison map of `ρ` for `B_max` along the `g` with `j g` near `1` is
 surjective. -/
-def IsPotentiallyMaxAdmissible (j : Γ →* (PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ))
+abbrev IsPotentiallyMaxAdmissible (j : Γ →* (PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ))
     (ρ : Representation ℤ_[ℓ] Γ V) : Prop :=
-  letI := bMaxAction j
-  haveI := smulCommClass_bMaxAction j
-  Function.Surjective (ρ.periodComparisonFilter (BMax ℓ) ℤ_[ℓ] ((𝓝 1).comap j))
+  Perfectoid.PotentiallyMaxAdmissible _ ht[ℓ] j ρ
 
 /-- Express potential admissibility directly through period comparison near the identity. -/
 theorem isPotentiallyMaxAdmissible_iff_periodComparisonFilter
@@ -80,32 +75,31 @@ theorem isPotentiallyMaxAdmissible_iff_periodComparisonFilter
     have := smulCommClass_bMaxAction j
     IsPotentiallyMaxAdmissible j ρ ↔
       Function.Surjective (ρ.periodComparisonFilter (BMax ℓ) ℤ_[ℓ] ((𝓝 1).comap j)) :=
-  Iff.rfl
+  (Perfectoid.potentiallyMaxAdmissible_iff_maxAdmissibleAlong _ ht[ℓ] j).trans
+    (Perfectoid.maxAdmissibleAlong_iff_periodComparisonFilter_surjective _ ht[ℓ] j
+      (ρ := ρ) (l := (𝓝 1).comap j))
 
 /-- `ρ` is potentially `B_max`-admissible if and only if its potential periods span `B_max ⊗ V`. -/
 theorem isPotentiallyMaxAdmissible_iff_span_eq_top
     {j : Γ →* (PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ)} {ρ : Representation ℤ_[ℓ] Γ V} :
     IsPotentiallyMaxAdmissible j ρ ↔
       Submodule.span (BMax ℓ) (potentialPeriods j ρ : Set (BMax ℓ ⊗[ℤ_[ℓ]] V)) = ⊤ :=
-  letI := bMaxAction j
-  haveI := smulCommClass_bMaxAction j
-  ρ.periodComparisonFilter_surjective_iff_span_eq_top _
+  Perfectoid.potentiallyMaxAdmissible_iff_span_dPcris_eq_top _ ht[ℓ] j
 
 /-- A `B_max`-admissible representation is potentially `B_max`-admissible. -/
 theorem IsMaxAdmissible.isPotentiallyMaxAdmissible
     {j : Γ →* (PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ)} {ρ : Representation ℤ_[ℓ] Γ V}
     (h : IsMaxAdmissible j ρ) : IsPotentiallyMaxAdmissible j ρ :=
-  letI := bMaxAction j
-  haveI := smulCommClass_bMaxAction j
-  ρ.periodComparisonFilter_surjective_of_periodComparison_surjective _ h
+  Perfectoid.MaxAdmissible.potentiallyMaxAdmissible h
 
 /-- The trivial representation is `B_max`-admissible: the `1 ⊗ v` are periods, and they span. -/
 theorem isMaxAdmissible_trivial (j : Γ →* (PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ)) :
     IsMaxAdmissible j (Representation.trivial ℤ_[ℓ] Γ V) := by
   let := bMaxAction j
   have := smulCommClass_bMaxAction j
-  unfold IsMaxAdmissible
-  exact Representation.periodComparison_surjective_trivial (BMax ℓ) ℤ_[ℓ]
+  exact (Perfectoid.maxAdmissible_iff_periodComparison_surjective _ ht[ℓ] j
+    (ρ := Representation.trivial ℤ_[ℓ] Γ V)).2
+    (Representation.periodComparison_surjective_trivial (BMax ℓ) ℤ_[ℓ])
 
 /-- `ρ` is `B_max`-admissible if and only if the elements of `B_max ⊗ V` fixed by every
 `j g ⊗ ρ g` span it. -/
@@ -126,9 +120,9 @@ theorem isMaxAdmissible_iff_span_eq_top
     rw [Representation.mem_periodInvariants_iff]
     exact forall_congr' fun g ↦ Iff.of_eq
       (congrArg (· = x) (periodAction_bMaxAction_apply j ρ g x).symm)
-  unfold IsMaxAdmissible
   rw [h]
-  exact ρ.periodComparison_surjective_iff_span_eq_top (BMax ℓ) ℤ_[ℓ]
+  exact (Perfectoid.maxAdmissible_iff_periodComparison_surjective _ ht[ℓ] j (ρ := ρ)).trans
+    (ρ.periodComparison_surjective_iff_span_eq_top (BMax ℓ) ℤ_[ℓ])
 
 section Coefficients
 

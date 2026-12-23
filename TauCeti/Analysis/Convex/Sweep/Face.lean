@@ -122,7 +122,7 @@ theorem exists_eq_toExposed_of_transverse (hF : IsExposed ℝ P F) (hne : F.None
     (hn : n ∉ vectorSpan ℝ P) (a : ℝ) :
     ∃ g : StrongDual ℝ V, g n = a ∧ F = g.toExposed P := by
   obtain ⟨l, rfl⟩ := hF hne
-  obtain ⟨f, c, hfn, hf⟩ := Set.exists_sweep_height (hne.mono hF.subset) hn
+  obtain ⟨f, c, hfn, hf⟩ := Set.exists_sweep_height hn
   let height : StrongDual ℝ V := LinearMap.toContinuousLinearMap f
   refine ⟨l - (l n - a) • height, ?_, ?_⟩
   · simp [height, hfn]
@@ -160,14 +160,20 @@ theorem isExposed_sweep_iff (hn : n ∉ vectorSpan ℝ P) (hG : G.Nonempty) :
   · exact hF.in_sweep_of_transverse hn
   · exact hF.sweep_of_transverse hn
 
-/-- The exposed facets of a nonempty transverse sweep are the base and the sweeps
-of its exposed facets. Codimension is relative to each ambient set's affine span. -/
-theorem isExposed_sweep_codimension_one_iff (hP : P.Nonempty)
-    (hn : n ∉ vectorSpan ℝ P) (hG : G.Nonempty) :
+/-- The exposed facets of a transverse sweep are the base and the sweeps of its exposed facets.
+Codimension is relative to each ambient set's affine span. For an empty base there are no nonempty
+facets on either side. -/
+theorem isExposed_sweep_codimension_one_iff (hn : n ∉ vectorSpan ℝ P) (hG : G.Nonempty) :
     (IsExposed ℝ (sweep ℝ P n) G ∧
       finrank ℝ (vectorSpan ℝ G) + 1 = finrank ℝ (vectorSpan ℝ (sweep ℝ P n))) ↔
     G = P ∨ ∃ F, F.Nonempty ∧ IsExposed ℝ P F ∧
       finrank ℝ (vectorSpan ℝ F) + 1 = finrank ℝ (vectorSpan ℝ P) ∧ G = sweep ℝ F n := by
+  rcases P.eq_empty_or_nonempty with rfl | hP
+  · refine iff_of_false (fun h => ?_) ?_
+    · simpa using hG.mono h.1.subset
+    · rintro (rfl | ⟨F, hFne, hF, -⟩)
+      · exact not_nonempty_empty hG
+      · exact not_nonempty_empty (hFne.mono hF.subset)
   have hdimP := finrank_vectorSpan_sweep hP hn
   have hdimF {F : Set V} (hne : F.Nonempty) (hF : IsExposed ℝ P F) :=
     finrank_vectorSpan_sweep hne (fun hm => hn (vectorSpan_mono ℝ hF.subset hm))
@@ -190,9 +196,9 @@ noncomputable def sweepFacetsEquiv (P : Set V) (n : V) (hP : P.Nonempty)
     {G : Set V // G.Nonempty ∧ IsExposed ℝ (sweep ℝ P n) G ∧
       finrank ℝ (vectorSpan ℝ G) + 1 = finrank ℝ (vectorSpan ℝ (sweep ℝ P n))} := by
   refine Equiv.ofBijective (Sum.elim
-    (fun _ => ⟨P, hP, (isExposed_sweep_codimension_one_iff hP hn hP).2 (Or.inl rfl)⟩)
+    (fun _ => ⟨P, hP, (isExposed_sweep_codimension_one_iff hn hP).2 (Or.inl rfl)⟩)
     (fun F => ⟨sweep ℝ (F : Set V) n, F.property.1.sweep n,
-      (isExposed_sweep_codimension_one_iff hP hn (F.property.1.sweep n)).2
+      (isExposed_sweep_codimension_one_iff hn (F.property.1.sweep n)).2
         (Or.inr ⟨F, F.property.1, F.property.2.1, F.property.2.2, rfl⟩)⟩)) ⟨?_, ?_⟩
   · apply Function.Injective.sumElim (fun _ _ _ => Subsingleton.elim _ _)
     · intro F G he
@@ -205,7 +211,7 @@ noncomputable def sweepFacetsEquiv (P : Set V) (n : V) (hP : P.Nonempty)
       rw [he', vectorSpan_sweep F.property.1]
       exact Submodule.mem_sup_right (Submodule.mem_span_singleton_self n)
   · intro G
-    rcases (isExposed_sweep_codimension_one_iff hP hn G.property.1).mp G.property.2 with
+    rcases (isExposed_sweep_codimension_one_iff hn G.property.1).mp G.property.2 with
       he | ⟨F, hFne, hF, hdim, he⟩
     · exact ⟨Sum.inl (), Subtype.ext he.symm⟩
     · exact ⟨Sum.inr ⟨F, hFne, hF, hdim⟩, Subtype.ext he.symm⟩
