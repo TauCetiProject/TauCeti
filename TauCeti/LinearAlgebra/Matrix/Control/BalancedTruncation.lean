@@ -24,6 +24,7 @@ or a spectral gap. Taking `e = Fin.castLE hr` retains the first `r` singular dir
 
 ## Main results
 
+* `Matrix.balancingBasis_eq_submatrix`: a truncated basis is a column selection of the full one.
 * `Matrix.transpose_balancingBasis_mul_balancingBasis`: biorthogonality.
 * `Matrix.balancingBasis_lyapunov`: the projected controllability equation.
 * `Matrix.balancingBasis_lyapunov_transpose`: the projected observability equation.
@@ -57,6 +58,12 @@ theorem balancingBasis_apply (U Z : Matrix n n ℝ) (η : n → ℝ) (e : r → 
   simp only [balancingBasis_def, mul_submatrix_id_left, mul_diagonal, submatrix_apply, id_eq]
 
 variable [DecidableEq n] {U Z L Y : Matrix n n ℝ} {η : n → ℝ}
+
+/-- The truncated balancing basis consists of the selected columns of the full one. -/
+theorem balancingBasis_eq_submatrix (U Z : Matrix n n ℝ) (η : n → ℝ) (e : r → n) :
+    balancingBasis U Z η e = (balancingBasis U Z η id).submatrix id e := by
+  ext i j
+  simp only [balancingBasis_apply, submatrix_apply, id_eq]
 
 /-- A Gramian sends the dual basis to the primal basis scaled by the retained singular
 values. Neither positivity nor distinctness of the selected indices is needed. -/

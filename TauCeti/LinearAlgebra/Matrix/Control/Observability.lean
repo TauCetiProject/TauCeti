@@ -50,6 +50,8 @@ is controllable.
   if the first `Fintype.card n` free outputs determine the initial state.
 * `Matrix.isObservable_iff_isControllable_transpose`: over a field, `(A, C)` is observable if and
   only if `(Aᵀ, Cᵀ)` is controllable.
+* `RingHom.isControllable_map_iff`: extending scalars from a field to a field preserves and
+  reflects controllability.
 * `Matrix.isControllable_iff_forall_vecMul_pow_mul_eq_zero`: over a field, `(A, B)` is
   controllable if and only if no nonzero row vector annihilates every `A ^ k * B`.
 * `Matrix.IsControllable.isObservable_transpose`: controllability implies observability of the
@@ -302,6 +304,15 @@ theorem isObservable_iff_isControllable_transpose :
     LinearMap.ker_eq_bot, isControllable_iff_rank_ctrbMatrix, ← rank_transpose (ctrbMatrix Aᵀ Cᵀ),
     rank_eq_card_iff_mulVec_injective]
   rfl
+
+/-- Extending scalars from a field to a field preserves and reflects controllability; this is
+`RingHom.isObservable_map_iff` for the dual pair. -/
+theorem _root_.RingHom.isControllable_map_iff {L : Type*} [Field L] (f : K →+* L)
+    {m : Type*} [Fintype m] {A : Matrix n n K} {B : Matrix n m K} :
+    IsControllable (A.map f) (B.map f) ↔ IsControllable A B := by
+  have h := f.isObservable_map_iff (A := Aᵀ) (C := Bᵀ)
+  rw [isObservable_iff_isControllable_transpose, isObservable_iff_isControllable_transpose] at h
+  simpa only [transpose_map, transpose_transpose] using h
 
 /-- `(A, B)` is controllable if and only if the only row vector annihilating every `A ^ k * B` is
 zero; this is observability of the dual pair `(Aᵀ, Bᵀ)`. -/
