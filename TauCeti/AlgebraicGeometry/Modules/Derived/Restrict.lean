@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Homology.DerivedCategory.Functoriality
 public import TauCeti.Algebra.Homology.HomotopyCategory.Functor
 public import TauCeti.AlgebraicGeometry.Modules.Restriction.Coherence
+public import Mathlib.CategoryTheory.Triangulated.Adjunction
 
 /-!
 # Derived restriction to open subschemes
@@ -38,8 +39,10 @@ derived categories; the following comparisons identify iterated restrictions wit
 * `Scheme.Hom.derivedRestrictComp_id_comp`, `Scheme.Hom.derivedRestrictComp_comp_id`: for a
   composite with an identity, the comparison is induced by `Scheme.derivedRestrictId`.
 * `Scheme.Modules.derivedRestrictEquivalence`: derived restriction along an isomorphism of schemes
-  is an equivalence, with inverse the derived restriction along the inverse; for instance
-  restriction to the open `⊤` is.
+  is a triangulated equivalence, with inverse the derived restriction along the inverse; for
+  instance restriction to the open `⊤` is. Its unit and counit are the comparisons of the iterated
+  restrictions with the identity (`Scheme.Modules.derivedRestrictEquivalence_unitIso`,
+  `Scheme.Modules.derivedRestrictEquivalence_counitIso`).
 
 These comparisons are used to formulate the gluing of morphisms and objects of derived
 categories of module sheaves along open covers.
@@ -318,6 +321,11 @@ noncomputable def derivedRestrictEquivalence (e : X ≅ Y) :
     (e.inv.derivedRestrictComp e.hom (𝟙 Y) e.inv_hom_id ≪≫ derivedRestrictId Y).symm
     (e.hom.derivedRestrictComp e.inv (𝟙 X) e.hom_inv_id ≪≫ derivedRestrictId X)
 
+/-- Derived restriction along an isomorphism of schemes is an equivalence, the functor of
+`Scheme.Modules.derivedRestrictEquivalence`. -/
+instance (f : X ⟶ Y) [IsIso f] : f.derivedRestrict.IsEquivalence :=
+  (derivedRestrictEquivalence (asIso f)).isEquivalence_functor
+
 /-- The counit of `derivedRestrictEquivalence e` is the comparison of the restriction along `e.inv`
 and then `e.hom` with the restriction along the identity. -/
 lemma derivedRestrictEquivalence_counitIso (e : X ≅ Y) :
@@ -325,10 +333,51 @@ lemma derivedRestrictEquivalence_counitIso (e : X ≅ Y) :
       e.hom.derivedRestrictComp e.inv (𝟙 X) e.hom_inv_id ≪≫ derivedRestrictId X :=
   (rfl)
 
-/-- Derived restriction along an isomorphism of schemes is an equivalence, the functor of
-`Scheme.Modules.derivedRestrictEquivalence`. -/
-instance (f : X ⟶ Y) [IsIso f] : f.derivedRestrict.IsEquivalence :=
-  (derivedRestrictEquivalence (asIso f)).isEquivalence_functor
+/-- The unit of `derivedRestrictEquivalence e` is the inverse of the comparison of the restriction
+along `e.hom` and then `e.inv` with the restriction along the identity. -/
+lemma derivedRestrictEquivalence_unitIso (e : X ≅ Y) :
+    (derivedRestrictEquivalence e).unitIso =
+      (e.inv.derivedRestrictComp e.hom (𝟙 Y) e.inv_hom_id ≪≫ derivedRestrictId Y).symm := by
+  ext K
+  -- The two comparisons of the threefold restriction along `e.hom`, `e.inv`, `e.hom` agree, so
+  -- the triangle identity for the counit determines the unit.
+  have h : e.hom.derivedRestrict.map
+      ((e.inv.derivedRestrictComp e.hom (𝟙 Y) e.inv_hom_id ≪≫ derivedRestrictId Y).hom.app K) =
+      (derivedRestrictEquivalence e).counitIso.hom.app (e.hom.derivedRestrict.obj K) := by
+    rw [derivedRestrictEquivalence_counitIso]
+    simpa using congr_app (Hom.derivedRestrictComp_associativity e.hom e.inv e.hom (𝟙 X) (𝟙 Y)
+      e.hom e.hom_inv_id e.inv_hom_id (Category.id_comp _)) K
+  refine (Iso.comp_hom_eq_id ((e.inv.derivedRestrictComp e.hom (𝟙 Y) e.inv_hom_id ≪≫
+    derivedRestrictId Y).app K)).1 (e.hom.derivedRestrict.map_injective ?_)
+  exact (Functor.map_comp _ _ _).trans ((congrArg (_ ≫ ·) h).trans
+    (((derivedRestrictEquivalence e).functor_unitIso_comp K).trans
+      (CategoryTheory.Functor.map_id _ _).symm))
+
+/-- The functor of `derivedRestrictEquivalence e` carries the shift structure of derived
+restriction. -/
+noncomputable instance (e : X ≅ Y) : (derivedRestrictEquivalence e).functor.CommShift ℤ :=
+  inferInstanceAs (e.hom.derivedRestrict.CommShift ℤ)
+
+/-- The inverse of `derivedRestrictEquivalence e` carries the shift structure of derived
+restriction. -/
+noncomputable instance (e : X ≅ Y) : (derivedRestrictEquivalence e).inverse.CommShift ℤ :=
+  inferInstanceAs (e.inv.derivedRestrict.CommShift ℤ)
+
+/-- The unit and counit of `derivedRestrictEquivalence e` commute with shifts. -/
+instance (e : X ≅ Y) : (derivedRestrictEquivalence e).CommShift ℤ :=
+  .mk'' _ _ (inferInstanceAs (NatTrans.CommShift
+    ((e.hom.derivedRestrictComp e.inv (𝟙 X) e.hom_inv_id).hom ≫ (derivedRestrictId X).hom) ℤ))
+
+/-- The functor of `derivedRestrictEquivalence e` is triangulated. -/
+instance (e : X ≅ Y) : (derivedRestrictEquivalence e).functor.IsTriangulated :=
+  inferInstanceAs e.hom.derivedRestrict.IsTriangulated
+
+/-- The inverse of `derivedRestrictEquivalence e` is triangulated. -/
+instance (e : X ≅ Y) : (derivedRestrictEquivalence e).inverse.IsTriangulated :=
+  inferInstanceAs e.inv.derivedRestrict.IsTriangulated
+
+/-- Both directions of `derivedRestrictEquivalence e` preserve distinguished triangles. -/
+instance (e : X ≅ Y) : (derivedRestrictEquivalence e).IsTriangulated where
 
 end AlgebraicGeometry.Scheme.Modules
 

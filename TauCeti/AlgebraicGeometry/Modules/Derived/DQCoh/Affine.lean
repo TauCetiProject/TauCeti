@@ -52,7 +52,8 @@ on unbounded complexes.
   (`DQCoh.affineEquivOfIsAffineInverseIso`), and its unit and counit are those of the derived
   adjunction and of the restriction equivalence (`DQCoh.affineEquivOfIsAffine_unitIso_hom_app`,
   `DQCoh.affineEquivOfIsAffine_counitIso_hom_app_hom`). It sends `Γ(X, ⊤)` in degree `n` to `𝒪_X`
-  in degree `n` (`DQCoh.affineEquivOfIsAffineFunctorObjSingleUnitIso`).
+  in degree `n` (`DQCoh.affineEquivOfIsAffineFunctorObjSingleUnitIso`), through the comparison of
+  `Γ(X, ⊤)~` with the structure sheaf (`DQCoh.affineEquivOfIsAffineFunctorObjSingleUnitIso_hom`).
 
 The input is the computation of global sections of K-injective complexes with quasi-coherent
 cohomology in `TauCeti.AlgebraicGeometry.Modules.Derived.Affine.Sections`, which rests on the
@@ -667,6 +668,22 @@ noncomputable def DQCoh.affineEquivOfIsAffineFunctorObjSingleUnitIso (n : ℤ) :
     (singleFunctor X.Modules n).mapIso
       ((Scheme.Modules.restrictFunctor X.isoSpec.hom).mapIso tildeSelf ≪≫
         Scheme.Modules.restrictUnitIso X.isoSpec.hom)
+
+/-- The isomorphism `DQCoh.affineEquivOfIsAffineFunctorObjSingleUnitIso` is the identification
+`DQCoh.affineEquivOfIsAffineFunctorIso` of the functor, followed by the commutation of `M ↦ M~` and
+restriction with modules placed in degree `n`, and by the identifications of `Γ(X, ⊤)~` with the
+structure sheaf of `Spec Γ(X, ⊤)` and of the restriction of that sheaf with `𝒪_X`. -/
+@[reassoc]
+lemma DQCoh.affineEquivOfIsAffineFunctorObjSingleUnitIso_hom (n : ℤ) :
+    (DQCoh.affineEquivOfIsAffineFunctorObjSingleUnitIso X n).hom =
+      (DQCoh.affineEquivOfIsAffineFunctorIso X).hom.app _ ≫
+        ((tilde.functor Γ(X, ⊤) ⋙
+          Scheme.Modules.restrictFunctor X.isoSpec.hom).mapDerivedCategorySingleFunctor n).hom.app
+            (ModuleCat.of Γ(X, ⊤) Γ(X, ⊤)) ≫
+        (singleFunctor X.Modules n).map
+          ((Scheme.Modules.restrictFunctor X.isoSpec.hom).map tildeSelf.hom ≫
+            (Scheme.Modules.restrictUnitIso X.isoSpec.hom).hom) :=
+  (rfl)
 
 end AffineScheme
 

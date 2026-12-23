@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.Modules.Sheaf
 public import Mathlib.CategoryTheory.Preadditive.Biproducts
 public import TauCeti.AlgebraicGeometry.Modules.DisjointGlue
 import TauCeti.AlgebraicGeometry.Modules.Pullback.Basic
+import TauCeti.AlgebraicGeometry.Modules.Restriction.Pushforward
 import TauCeti.CategoryTheory.Discrete.Basic
 import TauCeti.CategoryTheory.Limits.Shapes.Products
 
@@ -22,8 +23,10 @@ For a finite cover this also gives the finite direct-sum decomposition.
 
 For modules prescribed on the members of the cover, the product of their pushforwards is also
 their coproduct (`TauCeti.AlgebraicGeometry.Scheme.Modules.disjointGlue.coproductIso`), with no
-finiteness hypothesis. In particular every module is the coproduct of the pushforwards of its
-restrictions (`TauCeti.AlgebraicGeometry.Scheme.Modules.clopenCoverCoproductIso`).
+finiteness hypothesis: on each member, the inclusion of its own summand is an isomorphism
+(`TauCeti.AlgebraicGeometry.Scheme.Modules.isIso_restrictFunctor_map_sigmaι`). In particular every
+module is the coproduct of the pushforwards of its restrictions
+(`TauCeti.AlgebraicGeometry.Scheme.Modules.clopenCoverCoproductIso`).
 -/
 
 public section
@@ -179,17 +182,10 @@ theorem TauCeti.AlgebraicGeometry.Scheme.Modules.restrictFunctor_map_isoOfClopen
     disjointGlue.mapIso_hom_π, Functor.map_comp_assoc,
     (restrictAdjunction (U j).ι).counit_naturality, reassoc_of% (key M)]
 
-/-- A module pushed forward from a member of a family of disjoint opens restricts to zero on the
-other members. -/
-private theorem TauCeti.AlgebraicGeometry.Scheme.Modules.isZero_restrictFunctor_obj_pushforward
-    (F : ∀ j, (U j).toScheme.Modules) (hdisj : Pairwise (Disjoint on U)) {i j : J} (hij : i ≠ j) :
-    IsZero ((restrictFunctor (U i).ι).obj ((pushforward (U j).ι).obj (F j))) :=
-  (isZero_restrict_iff _ (U i)).2 fun _ hV ↦
-    subsingleton_sections_pushforward_of_disjoint _ ((hdisj hij).mono_left hV)
-
+variable {U} in
 /-- On a member of a family of disjoint opens, the inclusion of its summand into the coproduct of
 the pushforwards is an isomorphism, since the other summands restrict to zero. -/
-private theorem TauCeti.AlgebraicGeometry.Scheme.Modules.isIso_restrictFunctor_map_sigmaι
+theorem TauCeti.AlgebraicGeometry.Scheme.Modules.isIso_restrictFunctor_map_sigmaι
     (F : ∀ j, (U j).toScheme.Modules) (hdisj : Pairwise (Disjoint on U)) (j : J) :
     IsIso ((restrictFunctor (U j).ι).map
       (Sigma.ι (fun i ↦ (pushforward (U i).ι).obj (F i)) j)) :=
@@ -197,7 +193,7 @@ private theorem TauCeti.AlgebraicGeometry.Scheme.Modules.isIso_restrictFunctor_m
     (restrictAdjunction (U j).ι).leftAdjoint_preservesColimits.preservesColimitsOfShape
   Cofan.IsColimit.isIso_inj_of_isInitial
     (isColimitOfHasCoproductOfPreservesColimit (restrictFunctor (U j).ι) _) j fun _ hi ↦
-      (isZero_restrictFunctor_obj_pushforward U F hdisj hi.symm).isInitial
+      (isZero_restrict_pushforward_of_disjoint (hdisj hi.symm) (F _)).isInitial
 
 variable (F : ∀ j, (U j).toScheme.Modules)
 
@@ -209,7 +205,7 @@ def TauCeti.AlgebraicGeometry.Scheme.Modules.disjointGlue.coproductIso
     disjointGlue U F ≅ ∐ fun j ↦ (pushforward (U j).ι).obj (F j) :=
   isoOfClopenCover U hcover hdisj fun j ↦
     have := isIso_restrictFunctor_map_π_disjointGlue F hdisj j
-    have := isIso_restrictFunctor_map_sigmaι U F hdisj j
+    have := isIso_restrictFunctor_map_sigmaι F hdisj j
     asIso ((restrictFunctor (U j).ι).map (disjointGlue.π U F j)) ≪≫
       asIso ((restrictFunctor (U j).ι).map (Sigma.ι (fun i ↦ (pushforward (U i).ι).obj (F i)) j))
 
@@ -238,7 +234,7 @@ theorem TauCeti.AlgebraicGeometry.Scheme.Modules.disjointGlue.coproductIso_hom_�
   by_cases hij : i = j
   · subst hij
     simp
-  · exact (isZero_restrictFunctor_obj_pushforward U F hdisj hij).eq_of_tgt _ _
+  · exact (isZero_restrict_pushforward_of_disjoint (hdisj hij) (F j)).eq_of_tgt _ _
 
 /-- The coproduct of the pushforwards of a module's restrictions to a disjoint open cover is
 isomorphic to the original module, including for infinite covers. -/
