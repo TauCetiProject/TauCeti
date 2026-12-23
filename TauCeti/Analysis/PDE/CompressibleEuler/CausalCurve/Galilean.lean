@@ -204,15 +204,24 @@ theorem futureDomainOfDependence_galilean (R : E ≃ₗᵢ[ℝ] E) (w : E) (a : 
     (galileanCurve_surjective R w a).forall.trans (forall_congr' fun x ↦ ?_)
   rw [isPastCausalCurve_galilean_iff, isPastInextendible_galilean_iff, hmeets]
 
-/-- **Domains of dependence of periodic cone fields.** If the cone field and the sets `D` and `S`
-are invariant under the translation by `b`, for example by an element of a period lattice, then so
-is the domain of dependence of `S` in `D`. -/
-theorem add_mem_futureDomainOfDependence_iff {b q : ℝ × E} (hκ : ∀ q, κ (q + b) = κ q)
+/-- **Domains of dependence of periodic cone fields.** If the sets `D` and `S` are invariant under
+the translation by `b`, for example by an element of a period lattice, and the cone field is
+invariant under it on `D`, then the domain of dependence of `S` in `D` is invariant under it. The
+values of the field outside `D` do not matter. -/
+theorem add_mem_futureDomainOfDependence_iff {b q : ℝ × E} (hκ : ∀ q ∈ D, κ (q + b) = κ q)
     (hD : ∀ q, q + b ∈ D ↔ q ∈ D) (hS : ∀ q, q + b ∈ S ↔ q ∈ S) :
     q + b ∈ futureDomainOfDependence κ D S ↔ q ∈ futureDomainOfDependence κ D S := by
   have h := futureDomainOfDependence_comp_smul_add (κ := κ) (D := D) (S := S) one_pos b
-  simp only [one_smul, hκ] at h
+  simp only [one_smul] at h
   rw [show (· + b) ⁻¹' D = D from ext hD, show (· + b) ⁻¹' S = S from ext hS] at h
-  exact (Set.ext_iff.1 h q).symm
+  -- The translated field and `κ` agree on `D`, so they have the same past causal curves in `D`.
+  have hcurve (p : ℝ × E) (J : Set ℝ) (x : ℝ → E) :
+      IsPastCausalCurve (fun q ↦ κ (q + b)) D p J x ↔ IsPastCausalCurve κ D p J x := by
+    constructor <;> refine fun hx ↦ ⟨⟨hx.ordConnected, hx.mem, hx.locallyLipschitzOn, ?_⟩,
+      hx.isGreatest, hx.apply_fst⟩ <;>
+    · filter_upwards [hx.ae_norm_sub_le] with t ht htJ
+      simpa only [hκ _ (hx.mem t htJ)] using ht htJ
+  rw [← mem_preimage (f := (· + b)), ← h]
+  simp only [mem_futureDomainOfDependence, isPastInextendible_iff, hcurve]
 
 end TauCeti.CompressibleEuler
