@@ -39,6 +39,8 @@ over `S` to a homomorphism of group schemes `G ⟶ G^{(p)}`
   `F_{X/S} : X ⟶ X ×_{S, F_S} S` of `π : X ⟶ S`.
 * `AlgebraicGeometry.Scheme.Hom.frobeniusTwistMap π p hS f`: the projection from the Frobenius
   twist of the base change of `X` along `f : T ⟶ S` to the Frobenius twist of `X`.
+* `AlgebraicGeometry.Scheme.frobeniusOver hS T`: the absolute Frobenius `F_T` of an `S`-scheme
+  `h : T ⟶ S`, as a morphism over `S` from `T` over `h ≫ F_S` to `T`.
 * `AlgebraicGeometry.Scheme.relativeFrobeniusNatTrans S p hS`: the relative Frobenius as a
   natural transformation `𝟭 (Over S) ⟶ Over.pullback F_S`.
 * `AlgebraicGeometry.Scheme.relativeFrobeniusGrpHom S p hS G` and
@@ -196,6 +198,23 @@ theorem isPullback_relativeFrobenius (f : T ⟶ S) :
   isPullback_relativeFrobenius_of_isPullback hS (IsPullback.of_hasPullback π f)
 
 end Hom
+
+section FrobeniusOver
+
+variable {S : Scheme.{u}} {p : ℕ} [Fact p.Prime] (hS : (p : Γ(S, ⊤)) = 0)
+
+/-- The absolute Frobenius `F_T` of an `S`-scheme `h : T ⟶ S`, as a morphism over `S` from `T`
+over `h ≫ F_S` to `T`. -/
+noncomputable def frobeniusOver (T : Over S) : Over.mk (T.hom ≫ S.frobenius p hS) ⟶ T :=
+  Over.homMk (T.left.frobenius p (natCast_eq_zero_of_hom T.hom hS))
+    (frobenius_naturality _ hS T.hom)
+
+@[simp]
+lemma frobeniusOver_left (T : Over S) :
+    (frobeniusOver hS T).left = T.left.frobenius p (natCast_eq_zero_of_hom T.hom hS) :=
+  (rfl)
+
+end FrobeniusOver
 
 variable (S : Scheme.{u}) (p : ℕ) [Fact p.Prime] (hS : (p : Γ(S, ⊤)) = 0)
 
