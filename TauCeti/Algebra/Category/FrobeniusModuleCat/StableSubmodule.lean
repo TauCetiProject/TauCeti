@@ -343,7 +343,7 @@ omit [Algebra R K] in
 
 omit [Algebra R K] in
 /-- Extending scalars and composing with the comparison into the ambient module
-distinguishes maps into a stable submodule. Evaluate on `1 ⊗ v` to recover each map. -/
+distinguishes maps into a stable submodule. -/
 theorem injective_extendScalars_map_comp_restrictToSubmoduleComparison
     {N : FrobeniusModuleCat (τ : K →+* K)}
     (f : R →+* K) (hf : f.comp (ρ : R →+* R) = (τ : K →+* K).comp f)
