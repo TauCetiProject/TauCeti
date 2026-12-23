@@ -42,7 +42,7 @@ map lying over `F` from an `R`-algebra to an `R'`-algebra extends to the complet
 `I'` (`CommAlgCat.adicCompletionTwistMap`, the map `AdicCompletion.mapₐ` over `ℤ`), and so does a
 natural transformation between the underlying ring functors of `Θ : C ⥤ CommAlgCat R` and
 `Θ' : C ⥤ CommAlgCat R'` lying over `F` (`CommAlgCat.adicCompletionTwist`), sending the class of
-`x` to the class of its image. For finitely generated `I` and `I'` the extension is unique
+`x` to the class of its image. For finitely generated `I` the extension is unique
 (`CommAlgCat.adicCompletionTwistMap_unique`).
 
 ## Provenance
@@ -477,14 +477,14 @@ variable (A : CommAlgCat.{w} R) (A' : CommAlgCat.{w} R') (f : A →+* A')
 completions `AdicCompletion.mapₐ` of `f`, viewed as a `ℤ`-algebra map. -/
 noncomputable def adicCompletionTwistMap :
     (adicCompletion R I).obj A →+* (adicCompletion R' I').obj A' :=
-  (AdicCompletion.mapₐ f.toIntAlgHom
-    (I.map_le_comap_toIntAlgHom_of_comp_algebraMap hIF f hf)).toRingHom
+  (AdicCompletion.mapₐ f.toIntAlgHom (I.map_le_comap_of_apply_algebraMap hIF _ fun r ↦ by
+    rw [RingHom.toIntAlgHom_apply, ← RingHom.comp_apply, hf, RingHom.comp_apply])).toRingHom
 
 /-- `adicCompletionTwistMap` is the map of completions `AdicCompletion.mapₐ` of `f` over `ℤ`. -/
 theorem adicCompletionTwistMap_apply (z : (adicCompletion R I).obj A) :
     adicCompletionTwistMap hIF A A' f hf z =
-      AdicCompletion.mapₐ f.toIntAlgHom
-        (I.map_le_comap_toIntAlgHom_of_comp_algebraMap hIF f hf) z :=
+      AdicCompletion.mapₐ f.toIntAlgHom (I.map_le_comap_of_apply_algebraMap hIF _ fun r ↦ by
+        rw [RingHom.toIntAlgHom_apply, ← RingHom.comp_apply, hf, RingHom.comp_apply]) z :=
   (rfl)
 
 /-- `adicCompletionTwistMap` sends the class of `x` to the class of `f x`. -/
@@ -495,7 +495,8 @@ theorem adicCompletionTwistMap_of (x : A) :
   rw [adicCompletionTwistMap_apply, AdicCompletion.mapₐ_of, RingHom.toIntAlgHom_apply]
 
 include hf in
-/-- A ring map `A^∧ → A'^∧` sending the class of each `x` to the class of `f x` lies over `F`. -/
+/-- If `f : A → A'` lies over `F`, then so does every ring map `A^∧ → A'^∧` sending the class of
+each `x` to the class of `f x`. -/
 theorem comp_algebraMap_of_apply_of
     (g : (adicCompletion R I).obj A →+* (adicCompletion R' I').obj A')
     (hg : ∀ x : A, g (AdicCompletion.of (I.map (algebraMap R A)) A x) =
@@ -512,32 +513,49 @@ theorem adicCompletionTwistMap_comp_algebraMap :
       (algebraMap R' ((adicCompletion R' I').obj A')).comp F :=
   comp_algebraMap_of_apply_of A A' f hf _ (adicCompletionTwistMap_of hIF A A' f hf)
 
-/-- For finitely generated `I` and `I'`, `adicCompletionTwistMap` is the only ring map
-`A^∧ → A'^∧` sending the class of each `x` to the class of `f x`. -/
-theorem adicCompletionTwistMap_unique (hI : I.FG) (hI' : I'.FG)
+/-- `adicCompletionTwistMap` sends the image of `r : R` to the image of `F r`. -/
+@[simp]
+theorem adicCompletionTwistMap_algebraMap (r : R) :
+    adicCompletionTwistMap hIF A A' f hf (algebraMap R ((adicCompletion R I).obj A) r) =
+      algebraMap R' ((adicCompletion R' I').obj A') (F r) :=
+  RingHom.congr_fun (adicCompletionTwistMap_comp_algebraMap hIF A A' f hf) r
+
+/-- For finitely generated `I`, `adicCompletionTwistMap` is the only ring map `A^∧ → A'^∧` sending
+the class of each `x` to the class of `f x`. -/
+theorem adicCompletionTwistMap_unique (hI : I.FG)
     (g : (adicCompletion R I).obj A →+* (adicCompletion R' I').obj A')
     (hg : ∀ x : A, g (AdicCompletion.of (I.map (algebraMap R A)) A x) =
       AdicCompletion.of (I'.map (algebraMap R' A')) A' (f x)) :
     g = adicCompletionTwistMap hIF A A' f hf := by
-  have := isAdicComplete_adicCompletion R' I' hI' A'
+  have : IsHausdorff (I'.map (algebraMap R' ((adicCompletion R' I').obj A')))
+      ((adicCompletion R' I').obj A') := by
+    have h : IsHausdorff ((I'.map (algebraMap R' A')).map
+        (algebraMap A' ((adicCompletion R' I').obj A'))) ((adicCompletion R' I').obj A') :=
+      IsHausdorff.map_algebraMap_iff.mpr
+        (inferInstanceAs (IsHausdorff _ (AdicCompletion (I'.map (algebraMap R' A')) A')))
+    rwa [Ideal.map_algebraMap_map_algebraMap] at h
   refine AdicCompletion.ringHom_ext
     (J := I'.map (algebraMap R' ((adicCompletion R' I').obj A'))) (hI.map _) ?_ ?_ ?_
   · rw [Ideal.map_algebraMap_map_algebraMap]
-    exact I.map_le_comap_of_comp_algebraMap hIF g (comp_algebraMap_of_apply_of A A' f hf g hg)
+    exact I.map_le_comap_of_apply_algebraMap hIF g fun r ↦ by
+      rw [← RingHom.comp_apply, comp_algebraMap_of_apply_of A A' f hf g hg, RingHom.comp_apply]
   · rw [Ideal.map_algebraMap_map_algebraMap]
-    exact I.map_le_comap_of_comp_algebraMap hIF _ (adicCompletionTwistMap_comp_algebraMap ..)
+    exact I.map_le_comap_of_apply_algebraMap hIF _ (adicCompletionTwistMap_algebraMap hIF A A' f hf)
   · refine RingHom.ext fun x ↦ ?_
     rw [RingHom.comp_apply, RingHom.comp_apply, AdicCompletion.algebraMap_apply,
       Algebra.algebraMap_self_apply, hg, adicCompletionTwistMap_of]
 
 /-- The identity of `A`, over the identity of `R`, extends to the identity of `A^∧`. -/
+@[simp]
 theorem adicCompletionTwistMap_id :
     adicCompletionTwistMap (Ideal.map_id I).le A A (RingHom.id A)
       ((RingHom.id_comp _).trans (RingHom.comp_id _).symm) = RingHom.id _ :=
-  RingHom.ext fun z ↦ AdicCompletion.ext_evalₐ fun n ↦ by
-    obtain ⟨y, hy⟩ := Ideal.Quotient.mk_surjective (AdicCompletion.evalₐ _ n z)
-    rw [adicCompletionTwistMap_apply]
-    simp [← hy]
+  RingHom.ext fun z ↦ by
+    rw [adicCompletionTwistMap_apply, RingHom.id_apply,
+      AdicCompletion.mapₐ_congr (I := I.map (algebraMap R A)) (I' := I.map (algebraMap R A))
+        (f₁ := (RingHom.id A).toIntAlgHom) (f₂ := AlgHom.id R A)
+        (hf₂ := fun x hx ↦ by rwa [Ideal.mem_comap, RingHom.coe_coe, AlgHom.id_apply]) fun _ ↦ rfl,
+      AdicCompletion.mapₐ_id, AlgHom.id_apply]
 
 /-- For `f` over `F` and `f'` over `G`, the extension of `f' ∘ f` is the composite of the
 extensions of `f` and `f'`. -/
@@ -547,11 +565,10 @@ theorem adicCompletionTwistMap_comp (hGI : I'.map G ≤ I'') (A'' : CommAlgCat.{
         (by rw [← Ideal.map_map]; exact (Ideal.map_mono hIF).trans hGI) A A'' (f'.comp f)
         (by rw [RingHom.comp_assoc, hf, ← RingHom.comp_assoc, hf', RingHom.comp_assoc]) =
       (adicCompletionTwistMap hGI A' A'' f' hf').comp (adicCompletionTwistMap hIF A A' f hf) :=
-  RingHom.ext fun z ↦ AdicCompletion.ext_evalₐ fun n ↦ by
-    obtain ⟨y, hy⟩ := Ideal.Quotient.mk_surjective (AdicCompletion.evalₐ _ n z)
+  RingHom.ext fun z ↦ by
     rw [RingHom.comp_apply, adicCompletionTwistMap_apply, adicCompletionTwistMap_apply,
-      adicCompletionTwistMap_apply]
-    simp [← hy]
+      adicCompletionTwistMap_apply, AdicCompletion.mapₐ_mapₐ]
+    exact AdicCompletion.mapₐ_congr (fun _ ↦ rfl) z
 
 end Map
 
@@ -605,17 +622,23 @@ theorem adicCompletionTwist_app_of (c : C) (x : Θ.obj c) :
         AdicCompletion.of (I'.map (algebraMap R' (Θ'.obj c))) (Θ'.obj c) ((s.app c).hom x)) := by
   rw [adicCompletionTwist_app_hom, adicCompletionTwistMap_of]
 
+/-- `adicCompletionTwist` sends the image of `r : R` to the image of `F r`. -/
+@[simp]
+theorem adicCompletionTwist_app_algebraMap (c : C) (r : R) :
+    dsimp% only [Functor.comp_obj, adicCompletion_obj, forget₂_commRingCat_obj]
+      (((adicCompletionTwist hIF s hs).app c).hom
+          (algebraMap R ((adicCompletion R I).obj (Θ.obj c)) r) =
+        algebraMap R' ((adicCompletion R' I').obj (Θ'.obj c)) (F r)) := by
+  rw [adicCompletionTwist_app_hom, adicCompletionTwistMap_algebraMap]
+
 /-- The identity transformation, over the identity of `R`, extends to the identity. -/
+@[simp]
 theorem adicCompletionTwist_id :
     adicCompletionTwist (Ideal.map_id I).le (𝟙 (Θ ⋙ forget₂ (CommAlgCat.{w} R) CommRingCat.{w}))
       (fun c ↦ by rw [NatTrans.id_app, CommRingCat.hom_id, RingHom.id_comp, RingHom.comp_id]) =
-        𝟙 _ := by
-  ext c z
-  refine AdicCompletion.ext_evalₐ fun n ↦ ?_
-  obtain ⟨y, hy⟩ := Ideal.Quotient.mk_surjective (AdicCompletion.evalₐ _ n z)
-  rw [NatTrans.id_app, CommRingCat.hom_id, RingHom.id_apply, adicCompletionTwist_app_hom,
-    adicCompletionTwistMap_apply]
-  simp [← hy]
+        𝟙 _ :=
+  NatTrans.ext <| funext fun c ↦ CommRingCat.hom_ext <| by
+    exact adicCompletionTwistMap_id (Θ.obj c)
 
 /-- For `s` over `F` and `t` over `G`, the extension of `s ≫ t` is the composite of the
 extensions of `s` and `t`. -/
@@ -628,14 +651,11 @@ theorem adicCompletionTwist_comp (hGI : I'.map G ≤ I'')
         (by rw [← Ideal.map_map]; exact (Ideal.map_mono hIF).trans hGI) (s ≫ t)
         (fun c ↦ by rw [NatTrans.comp_app, CommRingCat.hom_comp, RingHom.comp_assoc, hs,
           ← RingHom.comp_assoc, ht, RingHom.comp_assoc]) =
-      adicCompletionTwist hIF s hs ≫ adicCompletionTwist hGI t ht := by
-  ext c z
-  refine AdicCompletion.ext_evalₐ fun n ↦ ?_
-  obtain ⟨y, hy⟩ := Ideal.Quotient.mk_surjective (AdicCompletion.evalₐ _ n z)
-  rw [NatTrans.comp_app, CommRingCat.hom_comp, RingHom.comp_apply, adicCompletionTwist_app_hom,
-    adicCompletionTwist_app_hom, adicCompletionTwist_app_hom, adicCompletionTwistMap_apply,
-    adicCompletionTwistMap_apply, adicCompletionTwistMap_apply]
-  simp [← hy]
+      adicCompletionTwist hIF s hs ≫ adicCompletionTwist hGI t ht :=
+  NatTrans.ext <| funext fun c ↦ CommRingCat.hom_ext <| by
+    rw [NatTrans.comp_app, CommRingCat.hom_comp, adicCompletionTwist_app_hom,
+      adicCompletionTwist_app_hom, adicCompletionTwist_app_hom]
+    exact adicCompletionTwistMap_comp hIF (Θ.obj c) (Θ'.obj c) _ (hs c) hGI (Θ''.obj c) _ (ht c)
 
 end AdicCompletionTwist
 
