@@ -18,10 +18,10 @@ it passes to submodules, quotients and extensions.
 
 For linear endomorphisms over a noetherian ring this is the case of the zero ideal of
 `Module.End.IsLocallyFinite`, which is local finiteness modulo the powers of an ideal, by
-`Module.End.isLocallyFinite_bot_iff_linearMap`. That notion is stated for elements of the
-endomorphism ring and polynomials in them. The iterates of a `σ`-semilinear `f` are semilinear over
-the different maps `σ ^ n`, so they do not lie in one endomorphism ring, and the semilinear notion
-is separate.
+`Module.End.isLocallyFinite_bot_iff_linearMapIsLocallyFinite`. That notion is stated for elements of
+the endomorphism ring and polynomials in them. The iterates of a `σ`-semilinear `f` are semilinear
+over the different maps `σ ^ n`, so they do not lie in one endomorphism ring, and the semilinear
+notion is separate.
 
 ## Main definitions
 
@@ -33,7 +33,8 @@ is separate.
   finite exactly when the iterates of every vector span a finitely generated submodule.
 * `LinearMap.IsLocallyFinite.of_surjective`, `LinearMap.IsLocallyFinite.of_injective`,
   `LinearMap.IsLocallyFinite.of_exact`: quotients, submodules and extensions.
-* `Module.End.isLocallyFinite_bot_iff_linearMap`: comparison with `Module.End.IsLocallyFinite`.
+* `Module.End.isLocallyFinite_bot_iff_linearMapIsLocallyFinite`: comparison with
+  `Module.End.IsLocallyFinite`.
 -/
 
 public section
@@ -72,8 +73,8 @@ theorem isLocallyFinite_of_forall_fg_span_iterate
 
 /-- Under a locally finite endomorphism every finitely generated submodule lies in a finitely
 generated stable submodule. -/
-theorem IsLocallyFinite.exists_fg_le (hf : f.IsLocallyFinite) {N : Submodule R M} (hN : N.FG) :
-    ∃ W : Submodule R M, W.FG ∧ W ≤ W.comap f ∧ N ≤ W := by
+theorem IsLocallyFinite.exists_fg_le_comap (hf : f.IsLocallyFinite) {N : Submodule R M}
+    (hN : N.FG) : ∃ W : Submodule R M, W.FG ∧ W ≤ W.comap f ∧ N ≤ W := by
   induction N, hN using Submodule.fg_induction with
   | singleton v =>
     obtain ⟨W, hW, hWf, hv⟩ := hf v
@@ -143,7 +144,7 @@ theorem IsLocallyFinite.of_exact {g : M₁ →ₗ[R] M₂} {g' : M₂ →ₗ[R] 
   have hsU {u : M₂} (hu : u ∈ s) : u ∈ U := hs ▸ subset_span hu
   choose! a ha b hb using hlift
   -- `f₂` maps the generators of `U` into `U` up to elements of a stable submodule `W₁` of `M₁`
-  obtain ⟨W₁, hW₁, hWf₁, hsW₁⟩ := h₁.exists_fg_le
+  obtain ⟨W₁, hW₁, hWf₁, hsW₁⟩ := h₁.exists_fg_le_comap
     (N := span R (b '' insert v (f₂ '' s))) (fg_span (((s.finite_toSet.image _).insert v).image b))
   have hb₁ {x : M₂} (hx : x ∈ insert v (f₂ '' s)) : g (b x) ∈ W₁.map g :=
     mem_map_of_mem (hsW₁ (subset_span (Set.mem_image_of_mem b hx)))
@@ -164,8 +165,8 @@ end Ring
 /-- Over a noetherian ring, a linear endomorphism `T` is locally finite for the zero ideal in the
 sense of `Module.End.IsLocallyFinite` exactly when it is locally finite in the sense of
 `LinearMap.IsLocallyFinite`. -/
-theorem _root_.Module.End.isLocallyFinite_bot_iff_linearMap {R M : Type*} [CommRing R]
-    [IsNoetherianRing R] [AddCommGroup M] [Module R M] {T : Module.End R M} :
+theorem _root_.Module.End.isLocallyFinite_bot_iff_linearMapIsLocallyFinite {R M : Type*}
+    [CommRing R] [IsNoetherianRing R] [AddCommGroup M] [Module R M] {T : Module.End R M} :
     T.IsLocallyFinite ⊥ ↔ LinearMap.IsLocallyFinite T := by
   rw [Module.End.isLocallyFinite_bot_iff, isLocallyFinite_iff]
   refine forall_congr' fun v ↦ exists_congr fun W ↦ ?_

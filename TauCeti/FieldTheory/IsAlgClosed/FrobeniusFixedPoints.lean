@@ -52,7 +52,7 @@ If `K` is a finite subfield of `k` with `q` elements, the fixed vectors form a `
 `V`, and `V` is the base change `k ⊗[K] W`. In this form the result gives Drinfeld's lemma for
 finite étale covers of `X × Spec k`, in `TauCeti.RingTheory.Etale.PartialFrobenius.Descent`.
 
-This is the residue-field step of the Dieudonné–Manin classification: over `k⟦π⟧` with the
+Lang's lemma is the residue-field step of the Dieudonné–Manin classification: over `k⟦π⟧` with the
 coefficientwise Frobenius, an invertible matrix `A` is likewise `B σ(B)⁻¹`, by lifting the
 solution modulo `π` through successive approximation, so that unit-root Frobenius modules are
 trivial.
@@ -231,8 +231,7 @@ theorem IsLocallyFinite.span_fixedPoints_eq_top_of_injective_iterateFrobenius
   have : FiniteDimensional k W := Module.Finite.iff_fg.2 hW
   let F' : W →ₛₗ[_root_.iterateFrobenius k p f] W := F.restrict hWF
   have hF'_apply (x : W) : (F' x : V) = F x := coe_restrict_apply hWF x
-  have hF' : Injective F' := fun x y h ↦ Subtype.ext <| hF <| by
-    rw [← hF'_apply, ← hF'_apply, h]
+  have hF' : Injective F' := (injective_restrict_iff hWF).2 (by simp [ker_eq_bot.2 hF])
   have h := LinearMap.span_fixedPoints_eq_top_of_injective_iterateFrobenius hf hF'
   have hle : (span k (fixedPoints F')).map W.subtype ≤ span k (fixedPoints F) := by
     rw [map_span]

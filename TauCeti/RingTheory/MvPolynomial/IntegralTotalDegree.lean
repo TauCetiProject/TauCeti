@@ -120,8 +120,8 @@ theorem exists_totalDegree_le_algebraMap_eq_trace_mul [Field F] [Algebra (MvPoly
       neg_le_weightValuation_iff_totalDegree_le hw]
   let t : F := (algebraMap (MvPolynomial ι k) F (X i₀))⁻¹
   have ht : v t = 1 := by
-    rw [AddValuation.map_inv, AddMonoidAlgebra.fractionWeightValuation_algebraMap, X, monomial,
-      AddMonoidAlgebra.lsingle_apply, AddMonoidAlgebra.weightValuation_single w _ one_ne_zero, hw]
+    rw [AddValuation.map_inv, AddMonoidAlgebra.fractionWeightValuation_algebraMap, X,
+      ← single_eq_monomial, AddMonoidAlgebra.weightValuation_single w _ one_ne_zero, hw]
     simp
   have hxy : IsIntegral v.toValuation.integer
       (Algebra.trace F L (algebraMap F L (t ^ (m + n)) * (x * y))) := by
@@ -163,7 +163,8 @@ theorem fg_span_of_forall_exists_monic_of_isSeparable [Finite ι] [Field F]
   -- polynomials of bounded total degree
   let Φ : L →ₗ[k] s → F :=
     LinearMap.pi fun j ↦ ((Algebra.traceForm F L).flip (b j)).restrictScalars k
-  have hΦ (x : L) (j : s) : Φ x j = Algebra.trace F L (x * b j) := rfl
+  have hΦ (x : L) (j : s) : Φ x j = Algebra.trace F L (x * b j) := by
+    simp [Φ, Algebra.traceForm_apply]
   have hinj : Function.Injective Φ := by
     rw [injective_iff_map_eq_zero]
     intro x hx
@@ -182,7 +183,7 @@ theorem fg_span_of_forall_exists_monic_of_isSeparable [Finite ι] [Field F]
   obtain ⟨Q, hQ, hQm, hQx⟩ := hS x hx
   obtain ⟨p, hp, hpt⟩ := exists_totalDegree_le_algebraMap_eq_trace_mul (F := F) hQ (hR j) hQm
     (fun i ↦ (hd j i).trans (hn j)) hQx (hRb j)
-  exact ⟨p, (mem_restrictTotalDegree _ _ _).2 hp, hpt⟩
+  exact ⟨p, (mem_restrictTotalDegree _ _ _).2 hp, by simpa [hΦ] using hpt⟩
 
 /-- Let `k` be a perfect field and `L` a finite extension of the fraction field of `k[X]`, for
 finitely many variables. A set of elements of `L` that are roots of monic polynomials over `k[X]`
@@ -224,8 +225,9 @@ theorem fg_span_of_forall_exists_monic_of_isFractionRing [Finite ι] [PerfectFie
       rw [← hyx] at h
       exact (Polynomial.aeval_algebraMap_apply L y _).symm.trans h
   have : RingHomSurjective (iterateFrobenius k p e) := ⟨(iterateFrobeniusEquiv k p e).surjective⟩
-  have hpow : Function.Injective (LinearMap.iterateFrobenius k L p e) :=
-    iterateFrobenius_inj L p e
+  have hpow : Function.Injective (LinearMap.iterateFrobenius k L p e) := fun x y h ↦
+    iterateFrobenius_inj L p e <| by
+      simpa only [LinearMap.iterateFrobenius_def, iterateFrobenius_def] using h
   refine Submodule.fg_of_fg_map_injective (LinearMap.iterateFrobenius k L p e) hpow ?_
   convert hT.map (E.val.toLinearMap.restrictScalars k) using 1
   rw [Submodule.map_span, Submodule.map_span]
@@ -234,9 +236,9 @@ theorem fg_span_of_forall_exists_monic_of_isFractionRing [Finite ι] [PerfectFie
   constructor
   · rintro ⟨x, hx, rfl⟩
     obtain ⟨y, hy⟩ := he x
-    exact ⟨y, ⟨x, hx, hy⟩, hy⟩
+    exact ⟨y, ⟨x, hx, hy⟩, by simpa [LinearMap.iterateFrobenius_def] using hy⟩
   · rintro ⟨y, ⟨x, hx, hy⟩, rfl⟩
-    exact ⟨x, hx, hy.symm⟩
+    exact ⟨x, hx, by simpa [LinearMap.iterateFrobenius_def] using hy.symm⟩
 
 open Submodule in
 /-- **Integral elements of bounded degree.** Let `k` be a perfect field and `B` a reduced ring,
@@ -274,12 +276,14 @@ theorem fg_span_of_forall_exists_monic [Finite ι] [PerfectField k] [CommRing B]
     have : FiniteDimensional (FractionRing P) L := .of_isLocalization P (B ⧸ 𝔮.val) P⁰
     refine Submodule.fg_of_fg_map_injective
       (IsScalarTower.toAlgHom k (B ⧸ 𝔮.val) L).toLinearMap
-      (IsFractionRing.injective (B ⧸ 𝔮.val) L) ?_
+      (by simpa using IsFractionRing.injective (B ⧸ 𝔮.val) L) ?_
     rw [map_span, map_span]
     refine fg_span_of_forall_exists_monic_of_isFractionRing (ι := ι) (F := FractionRing P) m ?_
     rintro _ ⟨_, ⟨x, hx, rfl⟩, rfl⟩
     obtain ⟨Q, hQ, hQm, hQx⟩ := hS x hx
     refine ⟨Q, hQ, hQm, ?_⟩
+    -- the `P`-algebra homomorphism `B → L` has by definition the same underlying function as the
+    -- composite of the two `k`-linear maps
     have h := congrArg
       ((IsScalarTower.toAlgHom P (B ⧸ 𝔮.val) L).comp (Ideal.Quotient.mkₐ P 𝔮.val)) hQx
     rwa [← Polynomial.aeval_algHom_apply, map_zero] at h
@@ -287,6 +291,6 @@ theorem fg_span_of_forall_exists_monic [Finite ι] [PerfectField k] [CommRing B]
   refine FG.of_le_of_isNoetherian (T := pi Set.univ fun 𝔮 : minimalPrimes B ↦
     (span k S).map (Ideal.Quotient.mkₐ k 𝔮.val).toLinearMap) ?_
   rintro _ ⟨x, hx, rfl⟩ 𝔮 -
-  exact ⟨x, hx, rfl⟩
+  exact ⟨x, hx, by simp [Φ]⟩
 
 end MvPolynomial

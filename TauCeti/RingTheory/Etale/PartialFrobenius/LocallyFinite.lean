@@ -211,6 +211,7 @@ private theorem isLocallyFinite_of_finiteType [Algebra.IsPushout K Ω A R] [Alge
         induction x with
         | add x y hx hy => simp only [map_add, hx, hy]
         | tmul b a => simp [hF]
+  -- below, `g.baseChange B` has by definition the same underlying function as `g.lTensor B`
   refine IsNoetherianRing.induction_on_isQuotientEquivQuotientPrime (M := A) A
     (motive := fun N _ _ _ ↦ (twist F φ hF N).IsLocallyFinite) inferInstance ?_ ?_ ?_
   · intro N _ _ _ _

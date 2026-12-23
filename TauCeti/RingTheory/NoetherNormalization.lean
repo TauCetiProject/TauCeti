@@ -447,5 +447,5 @@ theorem Algebra.FiniteType.exists_finite_isTorsionFree_mvPolynomial_of_isPushout
   have := Module.IsTorsionFree.tensorProduct_of_flat P P' A
   have : Algebra.IsPushout P P' A R := .symm inferInstance
   let e := Algebra.IsPushout.equiv P P' A R
-  exact ⟨n, g, f, hg, hgf, RingHom.finite_algebraMap.2 (.of_isPushout P A P' R), fun i ↦ by simp [f],
-    e.symm.injective.moduleIsTorsionFree _ (map_smul e.symm)⟩
+  exact ⟨n, g, f, hg, hgf, RingHom.finite_algebraMap.2 (.of_isPushout P A P' R),
+    fun i ↦ by simp [f], e.symm.injective.moduleIsTorsionFree _ (map_smul e.symm)⟩

@@ -153,6 +153,6 @@ theorem MvPolynomial.neg_le_weightValuation_iff_totalDegree_le {σ R : Type*} [C
     {p : MvPolynomial σ R} {n : ℕ} :
     ((-n : ℤ) : WithTop ℤ) ≤ AddMonoidAlgebra.weightValuation w p ↔ p.totalDegree ≤ n := by
   rw [AddMonoidAlgebra.weightValuation_apply, AddMonoidAlgebra.infDegree, Finset.le_inf_iff,
-    totalDegree, Finset.sup_le_iff]
+    totalDegree, Finset.sup_le_iff, support]
   refine forall₂_congr fun s _ ↦ ?_
   rw [WithTop.coe_le_coe, hw, neg_le_neg_iff, Nat.cast_le, Finsupp.degree_apply, Finsupp.sum]

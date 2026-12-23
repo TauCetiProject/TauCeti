@@ -142,7 +142,7 @@ theorem finite_equalizer (hφ : ∀ c : Ω, φ (algebraMap Ω B c) = algebraMap 
 Frobenius `φ`, and `B'` an `R`-algebra with an endomorphism `φ'` that is also semilinear over
 `c ↦ c ^ q`. Every `A`-algebra homomorphism `B ^ φ → B' ^ φ'` extends uniquely to an `R`-algebra
 homomorphism `f : B → B'` with `f ∘ φ = φ' ∘ f`. -/
-theorem existsUnique_algHom {B' : Type*} [CommRing B'] [Algebra R B'] [Algebra Ω B']
+theorem existsUnique_algHom {B' : Type*} [Semiring B'] [Algebra R B'] [Algebra Ω B']
     [IsScalarTower Ω R B'] [Algebra A B'] [IsScalarTower A R B'] {φ' : B' →ₐ[A] B'}
     (hφ : ∀ c : Ω, φ (algebraMap Ω B c) = algebraMap Ω B (c ^ Nat.card K))
     (hinj : Function.Injective φ)
