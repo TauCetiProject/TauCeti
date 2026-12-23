@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.ModularForms.ArithmeticSubgroups
 public import TauCeti.NumberTheory.ModularForms.UnboundedDenominators.CongruenceSpan.Basic
 import Mathlib.Analysis.Real.Pi.Bounds
-import Mathlib.FieldTheory.PrimeField
 import TauCeti.Algebra.Field.Subfield.Basic
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Defs
 import TauCeti.FieldTheory.IntermediateField.ScalarTower
