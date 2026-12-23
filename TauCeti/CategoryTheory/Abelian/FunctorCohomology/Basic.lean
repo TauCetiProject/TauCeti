@@ -225,14 +225,6 @@ lemma Subfunctor.whiskerLeftCokernelFreeIso_hom_app_freeMk {D : Type*} [Category
   (NatTrans.comp_app_apply _ _ Z _).symm.trans (ConcreteCategory.congr_hom
     (NatTrans.congr_app (Subfunctor.whiskerLeft_cokernel_π_whiskerLeftCokernelFreeIso_hom G U) Z) _)
 
-/-- Restriction along `G` preserves an inclusion `U' ≤ U.preimage u` into a preimage. -/
-lemma Subfunctor.whiskerLeft_le_preimage_whiskerLeft {D : Type*} [Category* D] (G : D ⥤ C)
-    {V' V : C ⥤ Type w} {U' : Subfunctor V'} {U : Subfunctor V} {u : V' ⟶ V}
-    (h : U' ≤ U.preimage u) :
-    U'.whiskerLeft G ≤ (U.whiskerLeft G).preimage (Functor.whiskerLeft G u) :=
-  fun X _ hx ↦ (Subfunctor.mem_whiskerLeft_obj_iff _ _ _).2
-    (h (G.obj X) ((Subfunctor.mem_whiskerLeft_obj_iff _ _ _).1 hx))
-
 /-- `Subfunctor.whiskerLeftCokernelFreeIso` is natural in maps of pairs: restricting
 `U'.relativeFreeMap U u h` along `G` is the relative map of the restricted pairs. -/
 @[reassoc]

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Subfunctor.Image
+public import TauCeti.CategoryTheory.Subfunctor.Basic
 
 /-!
 # Ranges and preimages of subfunctors
@@ -23,6 +24,9 @@ preimage of a subfunctor under its own inclusion is everything
 is the preimage of `B` (`CategoryTheory.Subfunctor.preimage_ι_inf`), so the preimage of `U` in `A`
 depends only on `U ⊓ A` (`CategoryTheory.Subfunctor.preimage_ι_eq_of_inf_eq`); inclusions
 `A ⟶ B` respect these preimages (`CategoryTheory.Subfunctor.preimage_ι_le_preimage_homOfLe`).
+Restriction along a functor `G` preserves inclusions into a preimage and into a union of two
+preimages (`CategoryTheory.Subfunctor.whiskerLeft_le_preimage_whiskerLeft`,
+`CategoryTheory.Subfunctor.whiskerLeft_le_preimage_sup_preimage`).
 
 Maps out of a union of ranges `⨆ i, range (f i)` are glued from maps on the sources of the `f i`
 which agree on elements with the same image (`CategoryTheory.Subfunctor.exists_desc_iSup_range`),
@@ -136,6 +140,23 @@ theorem preimage_ι_eq_of_inf_eq (U U' A : Subfunctor F) (h : U' ⊓ A = U ⊓ A
 theorem preimage_ι_le_preimage_homOfLe (U : Subfunctor F) {A B : Subfunctor F} (h : A ≤ B) :
     U.preimage A.ι ≤ (U.preimage B.ι).preimage (homOfLe h) :=
   fun _ _ hx ↦ hx
+
+/-- Restriction along `G` preserves an inclusion `U' ≤ U.preimage u` into a preimage. -/
+lemma whiskerLeft_le_preimage_whiskerLeft {D : Type*} [Category* D] (G : D ⥤ C)
+    {V' V : C ⥤ Type w} {U' : Subfunctor V'} {U : Subfunctor V} {u : V' ⟶ V}
+    (h : U' ≤ U.preimage u) :
+    U'.whiskerLeft G ≤ (U.whiskerLeft G).preimage (Functor.whiskerLeft G u) :=
+  fun X _ hx ↦ (mem_whiskerLeft_obj_iff _ _ _).2
+    (h (G.obj X) ((mem_whiskerLeft_obj_iff _ _ _).1 hx))
+
+/-- Restriction along `G` preserves an inclusion `U' ≤ U.preimage a ⊔ W.preimage b`. -/
+lemma whiskerLeft_le_preimage_sup_preimage {D : Type*} [Category* D] (G : D ⥤ C)
+    {V' V X : C ⥤ Type w} {U' : Subfunctor V'} {U : Subfunctor V} {W : Subfunctor X}
+    {a : V' ⟶ V} {b : V' ⟶ X} (h : U' ≤ U.preimage a ⊔ W.preimage b) :
+    U'.whiskerLeft G ≤ (U.whiskerLeft G).preimage (Functor.whiskerLeft G a) ⊔
+      (W.whiskerLeft G).preimage (Functor.whiskerLeft G b) :=
+  fun Z _ hp ↦ Or.imp (mem_whiskerLeft_obj_iff _ _ _).2 (mem_whiskerLeft_obj_iff _ _ _).2
+    (h (G.obj Z) ((mem_whiskerLeft_obj_iff _ _ _).1 hp))
 
 end Range
 

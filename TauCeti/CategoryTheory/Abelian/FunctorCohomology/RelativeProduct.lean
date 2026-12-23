@@ -197,15 +197,6 @@ section WhiskerLeft
 
 variable {D : Type*} [Category* D] (G : D ⥤ C)
 
-/-- Restriction along `G` preserves an inclusion `U' ≤ U.preimage a ⊔ W.preimage b`. -/
-lemma whiskerLeft_le_preimage_sup_preimage {V' V X : C ⥤ Type w} {U' : Subfunctor V'}
-    {U : Subfunctor V} {W : Subfunctor X} {a : V' ⟶ V} {b : V' ⟶ X}
-    (h : U' ≤ U.preimage a ⊔ W.preimage b) :
-    U'.whiskerLeft G ≤ (U.whiskerLeft G).preimage (Functor.whiskerLeft G a) ⊔
-      (W.whiskerLeft G).preimage (Functor.whiskerLeft G b) :=
-  fun Z _ hp ↦ Or.imp (mem_whiskerLeft_obj_iff _ _ _).2 (mem_whiskerLeft_obj_iff _ _ _).2
-    (h (G.obj Z) ((mem_whiskerLeft_obj_iff _ _ _).1 hp))
-
 /-- Restricting `relFreeToTensor U W a b h` along `G` is `relFreeToTensor` of the restricted
 pairs, up to `Subfunctor.whiskerLeftCokernelFreeIso` on each relative chain functor and the
 equality `objectwiseTensor.comp_obj_obj`. -/
