@@ -43,7 +43,9 @@ of `E`, and only for the description of the sheaves as biproducts.
 * `CategoryTheory.PreZeroHypercover.cechPresheaf`: the presheaf of morphisms to `U` with `n` lifts.
 * `CategoryTheory.PreZeroHypercover.cechFreeSheaf`: the free abelian sheaf on `cechPresheaf E n`.
 * `CategoryTheory.PreZeroHypercover.cechFreeSheafπ`: the augmentation, from the sheaf with one
-  lift to the free abelian sheaf on `U`.
+  lift to the free abelian sheaf on `U`. `cechFreeSheafπ_eq` describes it by the presheaves of
+  sets, and `freeSheafFunctor_map_comp_cechFreeSheafπ` computes its composite with the map from
+  the free abelian sheaf on `V` given by a lift of `V ⟶ U`.
 
 ## Main results
 
@@ -211,6 +213,24 @@ of `E` to the free abelian sheaf on `U`. It forgets the lift. -/
 def cechFreeSheafπ : cechFreeSheaf E J 1 ⟶ (freeYonedaSheafFunctor J).obj U :=
   (freeSheafFunctor J).map (Witnessed.fst _ 1)
 
+/-- The augmentation is induced by the morphism of presheaves of sets which forgets the lift. -/
+lemma cechFreeSheafπ_eq :
+    cechFreeSheafπ E J =
+      (freeSheafFunctor J).map (Witnessed.fst (Subfunctor.graph (cechLiftsπ E)) 1) :=
+  (rfl)
+
+/-- If a morphism `j` from the presheaf represented by `V` to `cechPresheaf E 1` lies over
+`i : V ⟶ U`, then the map which it induces from the free abelian sheaf on `V` lifts the map
+`ℤ[V] ⟶ ℤ[U]` along the augmentation. No fibre products are needed. -/
+lemma freeSheafFunctor_map_comp_cechFreeSheafπ {V : C} {i : V ⟶ U}
+    {j : yoneda.obj V ⟶ cechPresheaf E 1} (hj : j ≫ Witnessed.fst _ 1 = yoneda.map i) :
+    (freeSheafFunctor J).map j ≫ cechFreeSheafπ E J = (freeYonedaSheafFunctor J).map i :=
+  -- By `freeYonedaSheafFunctor_eq`, which holds by definition, `freeYonedaSheafFunctor J` sends `i`
+  -- to the image of `yoneda.map i` under `freeSheafFunctor J`, so this is functoriality of the
+  -- latter.
+  ((freeSheafFunctor J).map_comp j (Witnessed.fst _ 1)).symm.trans
+    (congrArg (freeSheafFunctor J).map hj)
+
 section
 
 variable {n : ℕ} [∀ a : Fin n → E.I₀, HasWidePullback U (fun k ↦ E.X (a k)) fun k ↦ E.f (a k)]
@@ -250,23 +270,6 @@ def isBilimitCechFreeSheafBicone [Finite E.I₀] : (cechFreeSheafBicone E J (n :
 
 end
 
-/-- The map from the free abelian sheaf on `V` to `cechFreeSheaf E J 1` which is induced by a
-morphism `j` of presheaves of sets. -/
-private def cechFreeSheafLift {V : C} (j : yoneda.obj V ⟶ cechPresheaf E 1) :
-    (freeYonedaSheafFunctor J).obj V ⟶ cechFreeSheaf E J 1 :=
-  (freeSheafFunctor J).map j
-
-/-- If `j` lies over `i : V ⟶ U`, then `cechFreeSheafLift E J j` lifts the map `ℤ[V] ⟶ ℤ[U]`
-along the augmentation. -/
-private lemma cechFreeSheafLift_comp_cechFreeSheafπ {V : C} {i : V ⟶ U}
-    {j : yoneda.obj V ⟶ cechPresheaf E 1} (hj : j ≫ Witnessed.fst _ 1 = yoneda.map i) :
-    cechFreeSheafLift E J j ≫ cechFreeSheafπ E J = (freeYonedaSheafFunctor J).map i :=
-  -- By `freeYonedaSheafFunctor_eq`, which holds by definition, `freeYonedaSheafFunctor J` sends `i`
-  -- to the image of `yoneda.map i` under `freeSheafFunctor J`, so this is functoriality of the
-  -- latter.
-  ((freeSheafFunctor J).map_comp j (Witnessed.fst _ 1)).symm.trans
-    (congrArg (freeSheafFunctor J).map hj)
-
 /-- On the summand of a member of the family, the augmentation is the map induced by the structure
 morphism to `U`. -/
 @[reassoc]
@@ -276,7 +279,7 @@ lemma cechFreeSheafBicone_ι_comp_cechFreeSheafπ
     (cechFreeSheafBicone E J).ι a ≫ cechFreeSheafπ E J =
       (freeYonedaSheafFunctor J).map (WidePullback.base _) := by
   rw [cechFreeSheafBicone_ι]
-  exact cechFreeSheafLift_comp_cechFreeSheafπ E J (cechι_comp_fst E a)
+  exact freeSheafFunctor_map_comp_cechFreeSheafπ E J (cechι_comp_fst E a)
 
 /-- For a covering family, the augmentation `cechFreeSheafπ` is an epimorphism. -/
 lemma epi_cechFreeSheafπ (hE : E.sieve₀ ∈ J U) : Epi (cechFreeSheafπ E J) := by
@@ -293,8 +296,10 @@ lemma epi_cechFreeSheafπ (hE : E.sieve₀ ∈ J U) : Epi (cechFreeSheafπ E J) 
     rw [yonedaEquiv_comp, Equiv.apply_symm_apply, Witnessed.fst_app, yonedaEquiv_yoneda_map]
     exact (Witnessed.functorOneGraphIso_inv_app_val_fst (cechLiftsπ E) _ _).trans
       (Category.id_comp _)
-  rw [← freeYonedaSheafSectionsEquiv_naturality_left,
-    ← cechFreeSheafLift_comp_cechFreeSheafπ E J hj, Category.assoc, hh, comp_zero, map_zero,
+  let l : (freeYonedaSheafFunctor J).obj (E.X i) ⟶ cechFreeSheaf E J 1 := (freeSheafFunctor J).map j
+  have hl : l ≫ cechFreeSheafπ E J = (freeYonedaSheafFunctor J).map (E.f i) :=
+    freeSheafFunctor_map_comp_cechFreeSheafπ E J hj
+  rw [← freeYonedaSheafSectionsEquiv_naturality_left, ← hl, Category.assoc, hh, comp_zero, map_zero,
     map_zero, map_zero]
 
 /-- **The free resolution of a covering family.** For a covering family `E` of `U`, the free
