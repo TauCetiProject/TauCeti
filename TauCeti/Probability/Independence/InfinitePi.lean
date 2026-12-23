@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.IdentDistrib
 public import Mathlib.Probability.Independence.InfinitePi
 import Mathlib.MeasureTheory.Measure.WithDensityFinite
+import TauCeti.Data.Set.Pi
 import TauCeti.MeasureTheory.Measure.PiWithDensity
 import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 import TauCeti.Probability.Independence.DisjointBlocks
@@ -35,7 +36,9 @@ For a finite product of σ-finite measures with null singletons, almost every sa
 distinct coordinates (`TauCeti.Probability.ae_injective_pi`).
 A product law pushed forward coordinatewise by measurable maps gives the product of the
 pushed-forward marginal laws, and independent random variables with a common law keep their joint
-law when they are reindexed along an injective map.
+law when they are reindexed along an injective map. For values in a countable space, an event about
+finitely many of the variables then keeps its probability
+(`ProbabilityTheory.iIndepFun.measure_setOf_comp_eq`).
 
 On the product of a probability space with an infinite product of probability measures, the first
 factor and the coordinates of the second factor are independent
@@ -84,6 +87,27 @@ theorem iIndepFun.map_fun_comp_eq_map_fun {Ω ι β : Type*} [MeasurableSpace Ω
   rw [((h.precomp hg).hasLaw_infinitePi (fun i => hlaw (g i))
       ((measurable_pi_iff.mpr fun i => measurable_pi_apply (g i)).comp_aemeasurable hX)).map_eq,
     (h.hasLaw_infinitePi hlaw hX).map_eq]
+
+/-- For independent and identically distributed variables `X 0, X 1, …` with values in a countable
+space, an event about the first `m` variables keeps its probability when the sequence is reindexed
+along an injective map, for instance when it is shifted. -/
+theorem iIndepFun.measure_setOf_comp_eq {Ω β : Type*} [MeasurableSpace Ω] [MeasurableSpace β]
+    [MeasurableSingletonClass β] [Countable β] {P : Measure Ω} {X : ℕ → Ω → β}
+    (h : iIndepFun X P) (hident : ∀ i, IdentDistrib (X i) (X 0) P P) {g : ℕ → ℕ}
+    (hg : Function.Injective g) {m : ℕ} {q : (ℕ → β) → Prop}
+    (hq : ∀ x y, (∀ i < m, x i = y i) → q x → q y) :
+    P {ω | q fun i ↦ X (g i) ω} = P {ω | q (X · ω)} := by
+  have hmeas : MeasurableSet {x : ℕ → β | q x} := by
+    rw [Set.setOf_eq_preimage_restrict hq]
+    exact (by fun_prop : Measurable fun (x : ℕ → β) (i : Fin m) ↦ x i)
+      (Set.to_countable _).measurableSet
+  have hX : AEMeasurable (fun ω i ↦ X i ω) P :=
+    aemeasurable_pi_iff.2 fun i ↦ (hident i).aemeasurable_fst
+  have hXg : AEMeasurable (fun ω i ↦ X (g i) ω) P :=
+    aemeasurable_pi_iff.2 fun i ↦ (hident (g i)).aemeasurable_fst
+  have hmap := h.map_fun_comp_eq_map_fun hX
+    (fun i ↦ ⟨(hident i).aemeasurable_fst, (hident i).map_eq⟩) hg
+  exact IdentDistrib.measure_mem_eq ⟨hXg, hX, hmap⟩ hmeas
 
 /-- The probability that independent random variables with a common law `μ` lie jointly in a set
 `A` is the measure of `A` under the product of copies of `μ`, for a set `A` that is null
