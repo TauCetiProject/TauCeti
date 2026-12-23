@@ -10,7 +10,6 @@ public import TauCeti.FieldTheory.GaloisCohomology.Hilbert90
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.CohomologyComparison
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Corestriction.Basic
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.LongExact
-import TauCeti.Algebra.Group.Subgroup.Ker
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Corestriction.Naturality
 
 /-!
