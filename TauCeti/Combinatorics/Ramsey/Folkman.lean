@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Ramsey.Deuber
-public import TauCeti.Combinatorics.VanDerWaerden
 
 import TauCeti.Algebra.Order.BigOperators.Superincreasing
 
@@ -40,7 +39,6 @@ hence distinct.
 * `TauCeti.isFolkmanBound_iff_folkmanNumber_le`, `TauCeti.folkmanNumber_le_mpcNumber`.
 * `TauCeti.exists_injective_finsetProd_mono`: the product form, with powers of `2`.
 * Checks: `TauCeti.folkmanNumber_one`, `TauCeti.folkmanNumber_two_fin_one`,
-  `TauCeti.mpcRowMonoNumber_two_one_one_fin_two_le`,
   `TauCeti.eq_two_of_one_lt_of_prod_le_two_pow_folkmanNumber_one`.
 
 ## References
@@ -254,11 +252,6 @@ theorem folkmanNumber_two_fin_one : folkmanNumber 2 (Fin 1) = 3 := by
   have := hpos 0
   have := hpos 1
   omega
-
-/-- Check: with two colours, the row-monochromatic `(2, 1, 1)` number is at most `vdWNumber 3`. -/
-theorem mpcRowMonoNumber_two_one_one_fin_two_le :
-    mpcRowMonoNumber 2 1 1 (Fin 2) ≤ vdWNumber 3 (Fin 2) := by
-  simpa [mpcRowMonoNumber_one] using mpcRowMonoNumber_succ_le (κ := Fin 2) 1 1 1
 
 /-- Check: for `m = 1` the single product is `2`, since `2 ^ folkmanNumber 1 κ ≤ 2`. -/
 theorem eq_two_of_one_lt_of_prod_le_two_pow_folkmanNumber_one {x : Fin 1 → ℕ}
