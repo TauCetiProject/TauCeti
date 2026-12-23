@@ -26,9 +26,10 @@ definite unitary group. The coefficient formula computes, along the first group,
 coefficient of a polynomial in the variables of sign `1` that the sign-block-diagonal substitutions
 `X_w ↦ X_w * B w` on the side of the first group scale, as a constant times one quotient of minors
 `holMinorsPi` and the conjugate of another, the form in which the reproducing formula uses it. The
-span statement shows that the translates of such vectors by the definite second group stay among
-products of minors of `Y w * X_w`, for any choice of invertible `Y w`, so that a spanning family of
-these products reaches all of them.
+span statement shows that the translates by the definite second group of the vector of
+`∏ w, M_w ^ d w`, for `M_w` one minor of `X_w` in fixed rows and in fixed columns of sign `1`, are
+combinations of the vectors of products of minors of `Y w * X_w`, for every choice of invertible
+`Y w`.
 
 When `P` is a polynomial in the variables of sign `1` that the substitutions `X_w ↦ X_w * B w`
 by matrices not mixing the signs of `s` only scale, by powers of the determinants of the two
@@ -52,8 +53,9 @@ products of minors of `Y w * X_w`, for any invertible matrices `Y w`.
 * `TauCeti.polyMatrixCoeff_mk_one_eq`: the coefficient on the first group, as a product of powers
   of determinants.
 * `TauCeti.polyMatrixCoeff_mk_one_eq_holMinorsPi_mul_conj`: the same through `holMinorsPi`.
-* `TauCeti.realPairWeil_one_mk_polyVector_prod_variableMinor_pow_mem_span`: translates by the
-  definite group lie in the span of products of minors of `Y w * X_w`.
+* `TauCeti.realPairWeil_one_mk_polyVector_prod_variableMinor_pow_mem_span`: the translates by the
+  definite group of the vector of `∏ w, M_w ^ d w` (`M_w` one minor in columns of sign `1`) lie in
+  the span of the vectors of products of minors of `Y w * X_w`.
 
 ## Attribution
 

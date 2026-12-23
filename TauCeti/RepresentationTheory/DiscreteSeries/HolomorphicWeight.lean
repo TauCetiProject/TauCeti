@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.KDominant
 public import TauCeti.LinearAlgebra.Matrix.PrincipalMinorProd
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 import Mathlib.Order.Prod.Lex.Basic
+import TauCeti.Algebra.Order.BigOperators.Group.Finset
 import TauCeti.Analysis.Matrix.PrincipalMinorProd
 import TauCeti.Analysis.HeisenbergModel.Fock.NegBlock
 import TauCeti.Order.Preorder.Finite
@@ -400,15 +401,6 @@ theorem holMinorsPi_eq_div (ε : n → ℤˣ) (u : Φ → n → ℤ) (h : Φ →
         ∏ τ : Φ, ((h τ : GL n ℂ) : Matrix n n ℂ).principalMinorProd (c τ) := by
   simp [holMinorsPi_def, holMinors_def, Pi.add_def, Finset.prod_div_distrib]
 
-omit [DecidableEq n] in
-/-- Adding `2 * ∑ m, |w m|` to any value of a weight `w` gives at least every other value. This is
-why the shift of the positive sign block in `holMinors` makes the weight dominant. -/
-private theorem le_add_two_mul_sum_abs (w : n → ℤ) (i j : n) :
-    w j ≤ w i + 2 * ∑ m : n, |w m| := by
-  have h_abs (k : n) : |w k| ≤ ∑ m : n, |w m| :=
-    Finset.single_le_sum (fun m _ ↦ abs_nonneg (w m)) (Finset.mem_univ k)
-  linarith [h_abs i, h_abs j, neg_abs_le (w i), le_abs_self (w j)]
-
 /-- For the weight equal to `a` on the indices of sign `1` and to `b` elsewhere, the quotient of
 minors `holMinors` at `h ∈ U(ε)` is `det h ^ b` divided by the `(b - a)`-th power of the
 determinant of the block of `h` of sign `1`. -/
@@ -422,7 +414,10 @@ theorem holMinors_ite_sign (ε : n → ℤˣ) (a b : ℤ) (h : Fock.unitaryGroup
   have hP := Fock.det_toSquareBlock_ne_zero h 1
   have hc : 0 ≤ c := by positivity
   have h_top (i j : n) (hi : ε i = 1) (hj : ¬ε j = 1) : b ≤ a + c := by
-    simpa [hi, hj, c] using le_add_two_mul_sum_abs (fun k ↦ if ε k = 1 then a else b) i j
+    have h := (le_abs_self _).trans <| Finset.abs_sub_le_sum_abs
+      (fun k ↦ if ε k = 1 then a else b) (Finset.mem_univ j) (Finset.mem_univ i)
+    simp only [hi, hj, ↓reduceIte] at h
+    lia
   have h_num : (fun i ↦ (if ε i = 1 then a else b) + if ε i = 1 then c else 0) =
       fun i ↦ if ε i = 1 then a + c else b := by
     funext i
@@ -481,7 +476,11 @@ theorem IsPosFirstOrder.isKDominant_shift {ε : n → ℤˣ} {o : n → ℤ} (ho
   rw [TauCeti.isKDominant_iff, TauCeti.isKDominant_iff]
   refine ⟨fun i j _ hij ↦ ?_, fun i j _ hij ↦ ?_⟩ <;> rcases h_signs hij with h_same | ⟨hi, hj⟩
   · simpa [h_same] using (TauCeti.isKDominant_iff.1 hw) i j h_same hij
-  · simpa [hi, hj] using le_add_two_mul_sum_abs w i j
+  · have h := (le_abs_self _).trans <|
+      Finset.abs_sub_le_sum_abs w (Finset.mem_univ j) (Finset.mem_univ i)
+    have h_nonneg : 0 ≤ ∑ k : n, |w k| := Finset.sum_nonneg fun k _ ↦ abs_nonneg (w k)
+    have h_le : w j ≤ w i + 2 * ∑ k : n, |w k| := by linarith
+    simpa [hi, hj] using h_le
   · simp [h_same]
   · simpa [hi, hj] using Finset.sum_nonneg fun k _ ↦ abs_nonneg (w k)
 

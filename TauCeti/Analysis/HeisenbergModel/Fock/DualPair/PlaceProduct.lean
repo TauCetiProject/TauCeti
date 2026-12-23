@@ -331,13 +331,16 @@ theorem det_negBlock_piPairHom_one_left (g : T → unitaryGroup ε') :
   simp only [multiplier_apply, Complex.conj_conj, map_prod] at h
   rw [piPairHom_apply]
   refine h.trans (Finset.prod_congr rfl fun τ _ ↦ ?_)
-  rw [pairHom_val, OneMemClass.coe_one, Units.val_one, det_negBlock_one_kronecker ε ε']
+  rw [pairHom_val, OneMemClass.coe_one, Units.val_one,
+    det_negBlock_kronecker_of_signBlocks_left ε ε' 1 _
+      fun i j hij ↦ one_apply_ne fun h ↦ hij (congrArg ε h)]
   refine Finset.prod_congr rfl fun σ _ ↦ ?_
   have h_tr (M : Matrix C C ℂ) : Mᵀ.toSquareBlock ε' σ = (M.toSquareBlock ε' σ)ᵀ := by
     ext i j
     simp [toSquareBlock_def]
-  rw [h_tr, det_transpose, ← InvMemClass.coe_inv, toSquareBlock_inv, det_conjTranspose,
-    Complex.star_def]
+  have h_one : (1 : Matrix R R ℂ).toSquareBlock ε σ = 1 := by simp
+  rw [h_one, det_one, one_pow, one_mul, h_tr, det_transpose, ← InvMemClass.coe_inv,
+    toSquareBlock_inv, det_conjTranspose, Complex.star_def]
 
 /-- On polynomials in the variables of sign `1`, the substitution by the complex-linear part of
 the element `(x_τ ↦ x_τ g_τ⁻¹)_τ` is `X_τ ↦ X_τ * B τ`, where `B τ` keeps the entries of
