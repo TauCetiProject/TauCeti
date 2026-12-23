@@ -16,9 +16,9 @@ third of a full turn into a morphism `Y ⊗ Z' ⟶ X'`, and a morphism `g : Z �
 `Z'`, the second one pairings in which they are the left duals.
 
 The two rotations are compatible with closing up: `g ≫ f`, closed up along `Z`, is
-`corotate g ≫ rotate f`, closed up along `X'`. Three rotations of `g` are a full turn, and give the
-double right adjoint mate of `g` for the tensor product pairings. No pivotal structure is assumed,
-so a full turn need not be the identity.
+`corotate g ≫ rotate f`, closed up along `X'`. Three rotations are a full turn, and give the double
+right adjoint mate of `g` and the double left adjoint mate of `f` for the tensor product pairings.
+No pivotal structure is assumed, so a full turn need not be the identity.
 
 ## Main definitions
 
@@ -29,7 +29,8 @@ so a full turn need not be the identity.
 
 * `CategoryTheory.ExactPairing.coevaluation_comp_corotate_comp_rotate_evaluation`: the
   compatibility with closing up.
-* `CategoryTheory.ExactPairing.corotate_corotate_corotate`: three rotations are the double mate.
+* `CategoryTheory.ExactPairing.corotate_corotate_corotate` and
+  `CategoryTheory.ExactPairing.rotate_rotate_rotate`: three rotations are the double mate.
 
 ## References
 
@@ -64,12 +65,10 @@ of `f` against `Z'`. -/
 theorem whiskerLeft_rotate_comp_evaluation (pX : ExactPairing X' X) (pZ : ExactPairing Z' Z)
     (f : X ⊗ Y ⟶ Z) :
     X ◁ rotate pX pZ f ≫ ε_ X' X = (α_ X Y Z').inv ≫ f ▷ Z' ≫ ε_ Z' Z := by
-  have h := (tensorLeftHomEquiv (Y ⊗ Z') X' X (𝟙_ C)).symm_apply_apply
-    ((α_ X Y Z').inv ≫ f ▷ Z' ≫ ε_ Z' Z)
-  rw [← h, rotate]
-  generalize tensorLeftHomEquiv (Y ⊗ Z') X' X (𝟙_ C) _ = k
-  dsimp only [tensorLeftHomEquiv, Equiv.coe_fn_symm_mk]
-  monoidal
+  -- Mathlib states the transposition formula for an ambient left dual; `⟨X'⟩` makes the given
+  -- pairing the ambient one, and its left dual is `X'` by definition.
+  have h := @tensorLeftHomEquiv_whiskerLeft_comp_evaluation C _ _ (Y ⊗ Z') X ⟨X'⟩ (rotate pX pZ f)
+  exact (tensorLeftHomEquiv (Y ⊗ Z') X' X (𝟙_ C)).injective (h.trans (by simp [rotate]))
 
 /-- The rotation `X' ⟶ Y ⊗ Z'` of a morphism `g : Z ⟶ X ⊗ Y`: the coevaluation `𝟙 ⟶ Z ⊗ Z'`,
 followed by `g` and by the evaluation `X' ⊗ X ⟶ 𝟙`. -/
@@ -89,12 +88,17 @@ is applying `g` after the coevaluation of `Z`. -/
 theorem coevaluation_comp_whiskerLeft_corotate (pX : ExactPairing X X') (pZ : ExactPairing Z Z')
     (g : Z ⟶ X ⊗ Y) :
     η_ X X' ≫ X ◁ corotate pX pZ g = η_ Z Z' ≫ g ▷ Z' ≫ (α_ X Y Z').hom := by
-  have h := (tensorLeftHomEquiv (𝟙_ C) X X' (Y ⊗ Z')).apply_symm_apply
-    (η_ Z Z' ≫ g ▷ Z' ≫ (α_ X Y Z').hom)
-  rw [← h, corotate]
-  generalize (tensorLeftHomEquiv (𝟙_ C) X X' (Y ⊗ Z')).symm _ = k
-  dsimp only [tensorLeftHomEquiv, Equiv.coe_fn_mk]
-  monoidal
+  apply (tensorLeftHomEquiv (𝟙_ C) X X' (Y ⊗ Z')).symm.injective
+  rw [tensorLeftHomEquiv_symm_coevaluation_comp_whiskerLeft, corotate, Iso.hom_inv_id_assoc]
+
+/-- The rotation of `g`, as a composite of two Frobenius reciprocities: `X` is moved from the target
+to the source, and then `Z` from the source to the target. -/
+theorem corotate_eq_tensorRightHomEquiv (pX : ExactPairing X X') (pZ : ExactPairing Z Z')
+    (g : Z ⟶ X ⊗ Y) :
+    corotate pX pZ g = tensorRightHomEquiv X' Z Z' Y ((tensorLeftHomEquiv Z X X' Y).symm g) := by
+  refine rightDualHom_ext (X := X) ?_
+  rw [coevaluation_comp_whiskerLeft_corotate,
+    ← TauCeti.coevaluation_whiskerRight_tensorLeftHomEquiv, Equiv.apply_symm_apply]
 
 /-- Evaluating the rotation of `g` against `Z` is evaluating `g` against `X'`. -/
 @[reassoc]
@@ -102,15 +106,30 @@ theorem corotate_whiskerRight_comp_evaluation (pX : ExactPairing X X') (pZ : Exa
     (g : Z ⟶ X ⊗ Y) :
     corotate pX pZ g ▷ Z ≫ (α_ Y Z' Z).hom ≫ Y ◁ ε_ Z Z' =
       X' ◁ g ≫ (α_ X' X Y).inv ≫ ε_ X X' ▷ Y ≫ (λ_ Y).hom ≫ (ρ_ Y).inv := by
-  rw [corotate_eq]
-  calc
-    _ = 𝟙 _ ⊗≫ X' ◁ η_ Z Z' ▷ Z ⊗≫ X' ◁ g ▷ (Z' ⊗ Z) ⊗≫
-          (ε_ X X' ▷ (Y ⊗ Z' ⊗ Z) ≫ 𝟙_ C ◁ (Y ◁ ε_ Z Z')) ⊗≫ 𝟙 _ := by monoidal
-    _ = 𝟙 _ ⊗≫ X' ◁ η_ Z Z' ▷ Z ⊗≫ X' ◁ (g ▷ (Z' ⊗ Z) ≫ (X ⊗ Y) ◁ ε_ Z Z') ⊗≫
-          ε_ X X' ▷ Y ⊗≫ 𝟙 _ := by rw [← whisker_exchange]; monoidal
-    _ = 𝟙 _ ⊗≫ X' ◁ (η_ Z Z' ▷ Z ⊗≫ Z ◁ ε_ Z Z') ⊗≫ X' ◁ g ⊗≫ ε_ X X' ▷ Y ⊗≫ 𝟙 _ := by
-      rw [← whisker_exchange]; monoidal
-    _ = _ := by rw [evaluation_coevaluation'']; monoidal
+  have h := (tensorRightHomEquiv X' Z Z' Y).symm_apply_apply ((tensorLeftHomEquiv Z X X' Y).symm g)
+  rw [← corotate_eq_tensorRightHomEquiv pX pZ] at h
+  rw [← cancel_mono (ρ_ Y).hom]
+  simpa [tensorRightHomEquiv, tensorLeftHomEquiv] using h
+
+/-- The rotation of `f`, as a composite of two Frobenius reciprocities: `X` is moved from the source
+to the target, and then `Z` from the target to the source. -/
+theorem rotate_eq_tensorRightHomEquiv_symm (pX : ExactPairing X' X) (pZ : ExactPairing Z' Z)
+    (f : X ⊗ Y ⟶ Z) :
+    rotate pX pZ f = (tensorRightHomEquiv Y Z' Z X').symm (tensorLeftHomEquiv Y X' X Z f) := by
+  rw [rotate_eq]
+  simp [tensorRightHomEquiv, tensorLeftHomEquiv]
+
+/-- Applying the rotation of `f` after the coevaluation of `Z'` is applying `f` after the
+coevaluation of `X'`. -/
+@[reassoc]
+theorem whiskerLeft_coevaluation_comp_rotate_whiskerRight (pX : ExactPairing X' X)
+    (pZ : ExactPairing Z' Z) (f : X ⊗ Y ⟶ Z) :
+    Y ◁ η_ Z' Z ≫ (α_ Y Z' Z).inv ≫ rotate pX pZ f ▷ Z =
+      (ρ_ Y).hom ≫ (λ_ Y).inv ≫ η_ X' X ▷ Y ≫ (α_ X' X Y).hom ≫ X' ◁ f := by
+  have h := (tensorRightHomEquiv Y Z' Z X').apply_symm_apply (tensorLeftHomEquiv Y X' X Z f)
+  rw [← rotate_eq_tensorRightHomEquiv_symm pX pZ] at h
+  rw [← cancel_epi (ρ_ Y).inv]
+  simpa [tensorRightHomEquiv, tensorLeftHomEquiv] using h
 
 /-- **Rotation and closing up.** The composite `g ≫ f`, closed up along `Z`, is the composite of the
 rotations of `g` and `f`, closed up along `X'`. -/
@@ -160,6 +179,49 @@ theorem corotate_corotate_corotate (pX : ExactPairing X X') (pY : ExactPairing Y
       rw [h₃]; monoidal
     _ = 𝟙 _ ⊗≫ Z'' ◁ (g₂ ▷ X' ≫ (α_ Z' X'' X').hom ≫ Z' ◁ ε_ X' X'') ⊗≫ ε_ Z' Z'' ⊗≫ 𝟙 _ := by
       rw [← whisker_exchange]; monoidal
+    _ = _ := by rw [h₂]; monoidal
+
+/-- The left adjoint mate of `f : X ⊗ Y ⟶ Z` for the tensor product pairing, in terms of the
+rotation of `f`. -/
+theorem leftMate_tensor_eq_rotate (pX : ExactPairing X' X) (pY : ExactPairing Y' Y)
+    (pZ : ExactPairing Z' Z) (f : X ⊗ Y ⟶ Z) :
+    leftMate (tensor : ExactPairing (Y' ⊗ X') (X ⊗ Y)) pZ f =
+      (λ_ Z').inv ≫ η_ Y' Y ▷ Z' ≫ (α_ Y' Y Z').hom ≫ Y' ◁ rotate pX pZ f := by
+  refine leftHom_ext (Y := Z) ?_
+  rw [coevaluation_comp_leftMate, tensor_coevaluation_eq_comp]
+  symm
+  calc
+    _ = 𝟙 _ ⊗≫ (𝟙_ C ◁ η_ Z' Z ≫ η_ Y' Y ▷ (Z' ⊗ Z)) ⊗≫ Y' ◁ rotate pX pZ f ▷ Z ⊗≫ 𝟙 _ := by
+      monoidal
+    _ = 𝟙 _ ⊗≫ η_ Y' Y ⊗≫
+          Y' ◁ (Y ◁ η_ Z' Z ≫ (α_ Y Z' Z).inv ≫ rotate pX pZ f ▷ Z) ⊗≫ 𝟙 _ := by
+      rw [whisker_exchange]; monoidal
+    _ = _ := by rw [whiskerLeft_coevaluation_comp_rotate_whiskerRight]; monoidal
+
+/-- **Three rotations are a full turn**: applied three times to `f : X ⊗ Y ⟶ Z`, the rotation gives
+the double left adjoint mate of `f`, for the tensor product pairings of `Y' ⊗ X'` with `X ⊗ Y` and
+of `X'' ⊗ Y''` with `Y' ⊗ X'`. -/
+theorem rotate_rotate_rotate (pX : ExactPairing X' X) (pY : ExactPairing Y' Y)
+    (pZ : ExactPairing Z' Z) (pX' : ExactPairing X'' X') (pY' : ExactPairing Y'' Y')
+    (pZ' : ExactPairing Z'' Z') (f : X ⊗ Y ⟶ Z) :
+    rotate pZ' pY' (rotate pY pX' (rotate pX pZ f)) =
+      leftMate pZ' (tensor : ExactPairing (X'' ⊗ Y'') (Y' ⊗ X'))
+        (leftMate (tensor : ExactPairing (Y' ⊗ X') (X ⊗ Y)) pZ f) := by
+  refine leftHom_ext (Y := Y' ⊗ X') ?_
+  rw [coevaluation_comp_leftMate, tensor_coevaluation_eq_comp, leftMate_tensor_eq_rotate]
+  set f₁ := rotate pX pZ f
+  have h₂ := whiskerLeft_coevaluation_comp_rotate_whiskerRight pY pX' f₁
+  have h₃ := whiskerLeft_coevaluation_comp_rotate_whiskerRight pZ' pY' (rotate pY pX' f₁)
+  set f₂ := rotate pY pX' f₁
+  calc
+    _ = 𝟙 _ ⊗≫ η_ X'' X' ⊗≫
+          (X'' ◁ η_ Y'' Y' ≫ (α_ X'' Y'' Y').inv ≫ rotate pZ' pY' f₂ ▷ Y') ▷ X' ⊗≫ 𝟙 _ := by
+      monoidal
+    _ = 𝟙 _ ⊗≫ (𝟙_ C ◁ η_ X'' X' ≫ η_ Z'' Z' ▷ (X'' ⊗ X')) ⊗≫ Z'' ◁ f₂ ▷ X' ⊗≫ 𝟙 _ := by
+      rw [h₃]; monoidal
+    _ = 𝟙 _ ⊗≫ η_ Z'' Z' ⊗≫
+          Z'' ◁ (Z' ◁ η_ X'' X' ≫ (α_ Z' X'' X').inv ≫ f₂ ▷ X') ⊗≫ 𝟙 _ := by
+      rw [whisker_exchange]; monoidal
     _ = _ := by rw [h₂]; monoidal
 
 end CategoryTheory.ExactPairing
