@@ -59,6 +59,8 @@ function with values in a subring `R ⊆ ℂ` containing them again has its valu
   `[0, 1]`.
 * `ZMod.stdAddChar_mul_intCast`: the same identity read from the character,
   `stdAddChar (j * n) = e(n * (j.val / N))` with `e = Real.fourierChar`.
+* `ZMod.cexp_mul_val_div_eq_stdAddChar`: the same identity for the complex exponential at the
+  node `2π j.val / N`.
 * `ZMod.fourier_mul_val_div_eq_stdAddChar`: the same identity on `AddCircle T` at the node
   `T * j.val / N`.
 * `ZMod.sum_inv_mul_stdAddChar_mul`: the averaged orthogonality of the characters, which keeps
@@ -135,6 +137,17 @@ is `fourier_val_div_eq_stdAddChar` with the Fourier mode written as a value of
 theorem stdAddChar_mul_intCast (j : ZMod N) (n : ℤ) :
     stdAddChar (j * (n : ZMod N)) = (Real.fourierChar ((n : ℝ) * ((j.val : ℝ) / N)) : ℂ) := by
   rw [← fourier_val_div_eq_stdAddChar, AddCircle.fourier_coe_apply, Real.fourierChar_apply]
+  congr 1
+  push_cast
+  ring
+
+/-- The exponential `e^{i n x}` at the node `x = 2π j.val / N` is the standard additive
+character at `j * n`. This is `stdAddChar_mul_intCast` with `Real.fourierChar` written as the
+complex exponential. -/
+theorem cexp_mul_val_div_eq_stdAddChar (j : ZMod N) (n : ℤ) :
+    Complex.exp (n * (2 * Real.pi * j.val / N : ℝ) * Complex.I) =
+      stdAddChar (j * (n : ZMod N)) := by
+  rw [stdAddChar_mul_intCast, Real.fourierChar_apply]
   congr 1
   push_cast
   ring

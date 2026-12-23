@@ -90,16 +90,18 @@ theorem trigInterpCoeff_congr {N : ℕ} {u v : ℝ → ℂ}
   congr 1
   exact sum_congr rfl fun j hj ↦ by rw [h j (mem_range.1 hj)]
 
-/-- At the node `πj/N`, `j < 2N`, the exponential `e^{imx}` is the standard additive character
-of `ZMod (2N)` at `jm`. -/
-private theorem cexp_mul_node (N : ℕ) [NeZero N] (j : ZMod (2 * N)) (m : ℤ) :
-    cexp (m * (π * j.val / N : ℝ) * I) = ZMod.stdAddChar (j * (m : ZMod (2 * N))) := by
-  have hN : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne N)
-  rw [show j * (m : ZMod (2 * N)) = ((j.val * m : ℤ) : ZMod (2 * N)) by
-    push_cast [ZMod.natCast_zmod_val]; rfl, ZMod.stdAddChar_coe]
-  congr 1
+/-- The node `πx/N` written as `2πx/(2N)`, the node of `ZMod (2N)`. -/
+private theorem pi_mul_div_eq (N : ℕ) [NeZero N] (x : ℝ) :
+    π * x / N = 2 * π * x / (2 * N : ℕ) := by
+  have hN : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne N)
   push_cast
   field_simp
+
+/-- At the node `πj/N`, `j < 2N`, the exponential `e^{imx}` is the standard additive character
+of `ZMod (2N)` at `jm`: `ZMod.cexp_mul_val_div_eq_stdAddChar` at modulus `2N`. -/
+private theorem cexp_mul_node (N : ℕ) [NeZero N] (j : ZMod (2 * N)) (m : ℤ) :
+    cexp (m * (π * j.val / N : ℝ) * I) = ZMod.stdAddChar (j * (m : ZMod (2 * N))) := by
+  rw [pi_mul_div_eq, ZMod.cexp_mul_val_div_eq_stdAddChar]
 
 /-- The discrete coefficients are the normalized discrete Fourier transform of the node
 values. -/
@@ -117,14 +119,13 @@ private theorem trigInterpCoeff_eq_dft (N : ℕ) [NeZero N] (u : ℝ → ℂ) (k
 `[0, 2π]` from the `2N` samples `u (2πj/(2N))`. -/
 theorem trigInterpCoeff_eq_sampleDFT (N : ℕ) [NeZero N] (u : ℝ → ℂ) (k : ℤ) :
     trigInterpCoeff N u k = sampleDFT (2 * N) u k := by
-  have hN : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne N)
-  have hnode : (fun j : ZMod (2 * N) ↦ u (π * j.val / N)) =
-      fun j ↦ u (2 * π * j.val / (2 * N : ℕ)) := by
-    funext j
-    congr 1
-    push_cast
-    field_simp
-  rw [trigInterpCoeff_eq_dft, sampleDFT_def, hnode]
+  simp_rw [trigInterpCoeff_eq_dft, sampleDFT_def, pi_mul_div_eq]
+
+/-- The interpolant depends on `u` only through its values at the nodes. -/
+theorem trigInterp_congr {N : ℕ} {u v : ℝ → ℂ}
+    (h : ∀ j < 2 * N, u (π * j / N) = v (π * j / N)) :
+    trigInterp N u = trigInterp N v := by
+  rw [trigInterp_def, trigInterp_def, funext (trigInterpCoeff_congr h)]
 
 /-! ### Interpolation and uniqueness -/
 
