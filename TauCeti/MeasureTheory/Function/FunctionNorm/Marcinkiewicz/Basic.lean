@@ -143,7 +143,8 @@ theorem marcinkiewicz_le_mul_of_le_on_Ioc {φ : ℝ → ℝ} {b C : ℝ}
     · rw [min_eq_left htb]
     rw [min_eq_right hbt, μ.integratedDecreasingRearrangement_eq_lintegral_sub f.aemeasurable t,
       μ.integratedDecreasingRearrangement_eq_lintegral_sub f.aemeasurable b,
-      μ.decreasingRearrangement_eq_zero_of_measure_univ_le f (hμ.trans (ENNReal.ofReal_le_ofReal hbt)),
+      μ.decreasingRearrangement_eq_zero_of_measure_univ_le f
+        (hμ.trans (ENNReal.ofReal_le_ofReal hbt)),
       μ.decreasingRearrangement_eq_zero_of_measure_univ_le f hμ, mul_zero, mul_zero]
   rw [heq, mul_comm (ENNReal.ofReal C), mul_assoc, ← ENNReal.ofReal_mul hC.le]
   exact ((marcinkiewicz_le_iff htop).1 le_rfl (min t b) hs.1).trans
