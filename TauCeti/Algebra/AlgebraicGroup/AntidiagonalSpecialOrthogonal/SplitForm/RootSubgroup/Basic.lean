@@ -199,22 +199,15 @@ theorem pointToGeneralLinear_mkQuotient_comp_splitFormRootSubgroupCoordinateMap 
             splitFormRootSubgroupCoordinateMap α R).hom.toAlgHom) =
       splitFormRootHom α (AdditiveGroup.coordinateHopfAlgebra R)
         (Multiplicative.ofAdd (SymmetricAlgebra.ι R R 1)) := by
-  let p₀ : WithConv (AdditiveGroup.coordinateHopfAlgebra R →ₐ[R]
-      AdditiveGroup.coordinateHopfAlgebra R) := toConv (AlgHom.id R _)
-  have happ := mapPointsFunctor_splitFormRootSubgroupCoordinateMap_app α R
-    (CommAlgCat.of R (AdditiveGroup.coordinateHopfAlgebra R)) p₀
-  rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply, AlgHom.id_comp] at happ
-  have hpt : GeneralLinear.pointToGeneralLinear l
-      (toConv (CommHopfAlgCat.mkQuotient (GeneralLinear.coordinateHopfAlgebra R l)
-        (QuadraticOrthogonal.detKernelHopfIdeal R l (splitForm R l)) ≫
-          splitFormRootSubgroupCoordinateMap α R).hom.toAlgHom) =
-      (QuadraticOrthogonal.detKernelPointsMulEquiv R l (splitForm R l)
-        (AdditiveGroup.coordinateHopfAlgebra R) (splitFormRootSubgroupPoints α R p₀) :
-          GL (Fin l) _) := by
-    rw [← QuadraticOrthogonal.detKernelPointsMulEquiv_coe, ← happ,
-      CommHopfAlgCat.quotientPointsHom_apply, ← GeneralLinear.pointsMulEquiv_apply,
-      CommHopfAlgCat.hom_comp, BialgHom.comp_toAlgHom, WithConv.ofConv_toConv]
-  rw [hpt, detKernelPointsMulEquiv_splitFormRootSubgroupPoints, coe_splitFormRootPoints,
+  -- Evaluate the point map of the composite at the identity point.
+  have hquot := CommHopfAlgCat.mapPointsFunctor_eq_quotientPointsHom_of_mkQuotient_comp
+    (QuadraticOrthogonal.detKernelHopfIdeal R l (splitForm R l))
+    (splitFormRootSubgroupCoordinateMap α R) _ rfl
+    (CommAlgCat.of R (AdditiveGroup.coordinateHopfAlgebra R)) (toConv (AlgHom.id R _))
+  rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply, AlgHom.id_comp,
+    mapPointsFunctor_splitFormRootSubgroupCoordinateMap_app] at hquot
+  rw [← GeneralLinear.pointsMulEquiv_apply, hquot, QuadraticOrthogonal.detKernelPointsMulEquiv_coe,
+    detKernelPointsMulEquiv_splitFormRootSubgroupPoints, coe_splitFormRootPoints,
     AdditiveGroup.gaPointsMulEquiv_toConv_id]
 
 /-- The root coordinate morphism sends the coordinate at `(a, b)` to the `(a, b)` entry of the root
@@ -226,11 +219,13 @@ theorem splitFormRootSubgroupCoordinateMap_mkQuotient_genericMatrix (a b : Fin l
           (QuadraticOrthogonal.detKernelHopfIdeal R l (splitForm R l))).hom
             (GeneralLinear.genericMatrix R l a b)) =
       splitFormRootMatrix α (SymmetricAlgebra.ι R R 1) a b := by
-  rw [← toAdd_ofAdd (SymmetricAlgebra.ι R R 1), ← coe_splitFormRootHom,
-    ← pointToGeneralLinear_mkQuotient_comp_splitFormRootSubgroupCoordinateMap,
-    GeneralLinear.pointToGeneralLinear_apply, GeneralLinear.genericMatrix_apply,
-    WithConv.ofConv_toConv, CommHopfAlgCat.hom_comp, BialgHom.comp_toAlgHom, AlgHom.comp_apply,
-    BialgHom.coe_toAlgHom, BialgHom.coe_toAlgHom]
+  have h := congrFun₂ (GeneralLinear.map_genericMatrix_eq_coe_pointToGeneralLinear l
+    (CommHopfAlgCat.mkQuotient (GeneralLinear.coordinateHopfAlgebra R l)
+      (QuadraticOrthogonal.detKernelHopfIdeal R l (splitForm R l)) ≫
+        splitFormRootSubgroupCoordinateMap α R).hom.toAlgHom) a b
+  rw [pointToGeneralLinear_mkQuotient_comp_splitFormRootSubgroupCoordinateMap] at h
+  simpa only [Matrix.map_apply, CommHopfAlgCat.hom_comp, BialgHom.comp_toAlgHom,
+    AlgHom.comp_apply, BialgHom.coe_toAlgHom, coe_splitFormRootHom, toAdd_ofAdd] using h
 
 /-- The root coordinate morphism is surjective: the entry at `(j', i')` restricts to the negative of
 the coordinate of `𝔾ₐ`. -/
@@ -310,20 +305,32 @@ theorem splitFormDiagonalTorusPoints_mul_splitFormRootSubgroupPoints_mul_inv
             (((DiagonalizableGroup.charOfPoint t.ofConv
                 (SplitTorus.weightCharacter α.root.{u}) : Aˣ) : A) *
               Multiplicative.toAdd (AdditiveGroup.gaPointsMulEquiv c))) := by
+  let d : Fin l → Aˣ := fun k ↦
+    torusCharacter (SplitTorus.pointsMulEquiv t) (diagonalTorusWeight.{u} l k)
+  -- The matrices of the torus point, of its inverse and of a root point.
+  have ht : (QuadraticOrthogonal.detKernelPointsMulEquiv R l (splitForm R l) A
+      (splitFormDiagonalTorusPoints R l A t) : GL (Fin l) A) = GeneralLinearGroup.diagonal d :=
+    detKernelPointsMulEquiv_splitFormDiagonalTorusPoints R l A t
+  have hinv : (((GeneralLinearGroup.diagonal d)⁻¹ : GL (Fin l) A) : Matrix (Fin l) (Fin l) A) =
+      diagonal fun k ↦ (((d k)⁻¹ : Aˣ) : A) := by
+    simp only [← map_inv, GeneralLinearGroup.coe_diagonal_apply, Pi.inv_apply]
+  have hroot (p : WithConv (AdditiveGroup.coordinateHopfAlgebra R →ₐ[R] A)) :
+      ((QuadraticOrthogonal.detKernelPointsMulEquiv R l (splitForm R l) A
+        (splitFormRootSubgroupPoints α R p) : GL (Fin l) A) : Matrix (Fin l) (Fin l) A) =
+        splitFormRootMatrix α (AdditiveGroup.gaPointsMulEquiv p).toAdd := by
+    rw [detKernelPointsMulEquiv_splitFormRootSubgroupPoints, coe_splitFormRootPoints,
+      coe_splitFormRootHom]
+  have hchar : DiagonalizableGroup.charOfPoint t.ofConv (SplitTorus.weightCharacter α.root.{u}) =
+      d α.i * (d α.j)⁻¹ := by
+    rw [SplitTorus.charOfPoint_weightCharacter, SplitFormRootIndex.root_def, torusCharacter_sub,
+      div_eq_mul_inv]
   apply (QuadraticOrthogonal.detKernelPointsMulEquiv R l (splitForm R l) A).injective
-  rw [map_mul, map_mul, map_inv, detKernelPointsMulEquiv_splitFormRootSubgroupPoints,
-    detKernelPointsMulEquiv_splitFormRootSubgroupPoints, MulEquiv.apply_symm_apply,
-    SplitTorus.charOfPoint_weightCharacter, SplitFormRootIndex.root_def, torusCharacter_sub]
   apply Subtype.ext
-  rw [Subgroup.coe_mul, Subgroup.coe_mul, Subgroup.coe_inv,
-    detKernelPointsMulEquiv_splitFormDiagonalTorusPoints, coe_splitFormRootPoints,
-    coe_splitFormRootPoints]
   apply Units.ext
-  rw [Units.val_mul, Units.val_mul, ← map_inv, GeneralLinearGroup.coe_diagonal_apply,
-    GeneralLinearGroup.coe_diagonal_apply, coe_splitFormRootHom, coe_splitFormRootHom, toAdd_ofAdd,
-    div_eq_mul_inv, Units.val_mul]
-  exact diagonal_mul_splitFormRootMatrix_mul_diagonal_inv α _
-    (fun k ↦ by rw [diagonalTorusWeight_rev, torusCharacter_neg]) _
+  simp only [map_mul, map_inv, Subgroup.coe_mul, Subgroup.coe_inv, Units.val_mul, ht, hinv, hroot,
+    hchar, GeneralLinearGroup.coe_diagonal_apply, MulEquiv.apply_symm_apply, toAdd_ofAdd]
+  exact diagonal_mul_splitFormRootMatrix_mul_diagonal_inv α d
+    (fun k ↦ by simp only [d, diagonalTorusWeight_rev, torusCharacter_neg]) _
 
 end Torus
 

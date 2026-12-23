@@ -88,16 +88,20 @@ theorem splitDicksonKernelHopfIdeal_toIdeal_le_ker_splitFormRootSubgroupCoordina
         splitFormRootSubgroupCoordinateMap α R).hom.toAlgHom.toRingHom := by
   set f := CommHopfAlgCat.quotientMapOfLe (GeneralLinear.coordinateHopfAlgebra R (2 * n))
     (QuadraticOrthogonal.definingHopfIdeal_le_detKernelHopfIdeal R (2 * n) (splitForm R (2 * n))) ≫
-      splitFormRootSubgroupCoordinateMap α R with hf
+      splitFormRootSubgroupCoordinateMap α R
   refine (CommHopfAlgCat.mem_quotientPointsSubgroup_iff_toIdeal_le_ker _ _
     (CommAlgCat.of R (AdditiveGroup.coordinateHopfAlgebra R)) (toConv f.hom.toAlgHom)).mp ?_
   refine (QuadraticOrthogonal.mem_quotientPointsSubgroup_splitDicksonKernelHopfIdeal_iff _).mpr ?_
   -- The point of `O(q_{2n})` in question is the generic point of the root subgroup.
   refine splitEvenDickson_splitPointsMulEquiv_eq_zero_of_eq_splitFormRootHom α R
     (toConv f.hom.toAlgHom) (a := Multiplicative.ofAdd (SymmetricAlgebra.ι R R 1)) ?_
-  rw [← QuadraticOrthogonal.pointsMulEquiv_coe, GeneralLinear.pointsMulEquiv_apply,
-    CommHopfAlgCat.quotientPointsHom_apply, WithConv.ofConv_toConv, ← BialgHom.comp_toAlgHom,
-    ← CommHopfAlgCat.hom_comp, hf, ← Category.assoc, CommHopfAlgCat.mkQuotient_comp_liftQuotient]
+  have hquot := CommHopfAlgCat.mapPointsFunctor_eq_quotientPointsHom_of_mkQuotient_comp
+    (QuadraticOrthogonal.definingHopfIdeal R (2 * n) (splitForm R (2 * n))) f _
+    (CommHopfAlgCat.mkQuotient_comp_quotientMapOfLe_assoc _ _ _)
+    (CommAlgCat.of R (AdditiveGroup.coordinateHopfAlgebra R)) (toConv (AlgHom.id R _))
+  rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply,
+    CommHopfAlgCat.Hom.mapPointsFunctor_app_apply f, AlgHom.id_comp, AlgHom.id_comp] at hquot
+  rw [← QuadraticOrthogonal.pointsMulEquiv_coe, ← hquot, GeneralLinear.pointsMulEquiv_apply]
   exact pointToGeneralLinear_mkQuotient_comp_splitFormRootSubgroupCoordinateMap α R
 
 /-- **The coordinate morphism of the root subgroup** `x_α : 𝔾ₐ → SO(q_{2n})`: that of
