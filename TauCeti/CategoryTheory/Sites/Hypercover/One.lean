@@ -12,6 +12,7 @@ public import TauCeti.CategoryTheory.Sites.Hypercover.Zero
 import Mathlib.Basic.Finite.Sigma
 import Mathlib.Basic.Finite.Prod
 import Mathlib.Data.Fintype.Shrink
+import TauCeti.CategoryTheory.Sites.Whiskering
 
 /-!
 # Basic properties of `PreOneHypercover` and `OneHypercover`
@@ -182,9 +183,8 @@ lemma ext_of_sieve₀_mem {C : Type*} [Category* C] {J : GrothendieckTopology C}
     [ConcreteCategory A FA] [J.HasSheafCompose (forget A)] (F : Sheaf J A) {U : C}
     (E : PreZeroHypercover.{w} U) (hE : E.sieve₀ ∈ J U) {s t : ToType (F.obj.obj (op U))}
     (h : ∀ i, F.obj.map (E.f i).op s = F.obj.map (E.f i).op t) : s = t :=
-  have hF := (isSheaf_iff_isSheaf_of_type _ _).1 ((sheafCompose J (forget A)).obj F).property
   E.ext_of_isSeparatedFor (P := F.obj ⋙ forget A)
-    (Presieve.isSeparatedFor_iff_generate.2 (hF.isSeparated _ hE)) h
+    (Presieve.isSeparatedFor_iff_generate.2 ((F.isSheaf_obj_comp (forget A)).isSeparated _ hE)) h
 
 end CategoryTheory.PreZeroHypercover
 

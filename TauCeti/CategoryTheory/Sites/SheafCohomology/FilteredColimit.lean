@@ -11,6 +11,7 @@ import TauCeti.CategoryTheory.Sites.FilteredColimit
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.FreeResolution
 import TauCeti.CategoryTheory.Sites.SheafCohomology.LocalVanishing
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Terminal
+import TauCeti.CategoryTheory.Sites.Whiskering
 public import Mathlib.Algebra.Category.Grp.FilteredColimits
 public import Mathlib.CategoryTheory.Sites.LocallyBijective
 
@@ -168,9 +169,7 @@ private lemma exists_ι_app_eq (h : IsFiniteCechBasis J B Cov) (hc : IsColimit c
   choose j ψ hψ using fun a : E.I₀ × E.I₀ ↦
     h.exists_restrict_eq hc hU hE s (t' a.1) (t' a.2) (ht' a.1) (ht' a.2)
   obtain ⟨m, χ, θ, hθ⟩ := IsFiltered.wideSpan ψ
-  have hF : Presieve.IsSheaf J ((K.obj m).obj ⋙ forget AddCommGrpCat.{v}) :=
-    (isSheaf_iff_isSheaf_of_type _ _).1
-      ((sheafCompose J (forget AddCommGrpCat.{v})).obj (K.obj m)).property
+  have hF := (K.obj m).isSheaf_obj_comp (forget AddCommGrpCat.{v})
   obtain ⟨r, hr, -⟩ := (Presieve.isSheafFor_arrows_iff _ _).1
     ((Presieve.isSheafFor_iff_generate _).2 (hF _ (h.sieve₀_mem hU hE)))
     (fun a ↦ (K.map χ).hom.app _ (t' a)) (by
@@ -317,11 +316,13 @@ theorem preservesColimitsOfShape_cohomologyPresheafFunctor_comp_evaluation
   exact preservesColimitsOfShape_of_natIso
     (Sheaf.cohomologyPresheafEvaluationIsoExtFunctorObj J n U).symm
 
-/-- For `U` in `B` and a small filtered diagram `K` of abelian sheaves, the comparison map
-`colim Hⁿ(U, K_i) ⟶ Hⁿ(U, colim K_i)` is an isomorphism, the colimit on the right being taken in
+/-- For `U` in `B` and an essentially small filtered diagram `K` of abelian sheaves, the comparison
+map `colim Hⁿ(U, K_i) ⟶ Hⁿ(U, colim K_i)` is an isomorphism, the colimit on the right being taken in
 abelian sheaves. -/
 theorem isIso_colimit_post_cohomologyPresheafFunctor_comp_evaluation
-    (h : IsFiniteCechBasis J B Cov) {U : C} (hU : B U) (n : ℕ) (K : I ⥤ Sheaf J AddCommGrpCat.{v}) :
+    (h : IsFiniteCechBasis J B Cov) {U : C} (hU : B U) (n : ℕ) {I : Type w} [Category.{w'} I]
+    [EssentiallySmall.{v} I] [IsFiltered I] [HasColimitsOfShape I AddCommGrpCat.{v}]
+    (K : I ⥤ Sheaf J AddCommGrpCat.{v}) :
     IsIso (colimit.post K (Sheaf.cohomologyPresheafFunctor J n ⋙
       (evaluation Cᵒᵖ AddCommGrpCat.{v}).obj (op U))) := by
   have := h.preservesColimitsOfShape_cohomologyPresheafFunctor_comp_evaluation hU n I
