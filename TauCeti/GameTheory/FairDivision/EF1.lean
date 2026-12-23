@@ -6,9 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Fintype.Basic
-import Mathlib.Basic.Finite.Prod
-import Mathlib.Data.Fintype.EquivFin
-import Mathlib.Order.Preorder.Finite
 import TauCeti.GroupTheory.Perm.Cycle.MapsTo
 
 /-!
@@ -23,13 +20,11 @@ For any nonempty `ι`, finite `α`, linear order `R`, and monotone `u : ι → F
 allocation exists (`TauCeti.FairDivision.exists_isEF1_of_monotone`, Lipton–Markakis–Mossel–Saberi,
 EC 2004, pp. 125–131; Bouveret–Chevaleyre–Maudet, *Handbook of Computational Social Choice*, 2016,
 Theorem 12.8). For finite `ι`, we induct on `S : Finset α`, maximize the value vector among EF1
-allocations on `S`, rule out every player being envied via `Set.MapsTo.exists_isCycle`, and give
-the next good to an unenvied player; for infinite `ι`, an injective allocation suffices.
+allocations on `S`, and use `Set.MapsTo.exists_isCycle` to find an unenvied player for the next
+good; for infinite `ι`, an injective allocation suffices.
 
 ## Main definitions and results
-
-* `TauCeti.FairDivision.bundle`, `TauCeti.FairDivision.IsEF1`, `TauCeti.FairDivision.isEF1_iff`.
-* `TauCeti.FairDivision.exists_isEF1_of_monotone`: EF1 existence for monotone valuations.
+* `TauCeti.FairDivision.bundle`, `IsEF1`, `isEF1_iff`, `exists_isEF1_of_monotone`.
 -/
 
 public section
@@ -56,6 +51,7 @@ def IsEF1 [Fintype α] [LE R] (u : ι → Finset α → R) (a : α → ι) : Pro
   ∀ i j, u i (bundle a j) ≤ u i (bundle a i) ∨
     ∃ g ∈ bundle a j, u i ((bundle a j).erase g) ≤ u i (bundle a i)
 
+/-- Characterization of `IsEF1` in terms of player bundles. -/
 theorem isEF1_iff [Fintype α] [LE R] {u : ι → Finset α → R} {a : α → ι} :
     IsEF1 u a ↔ ∀ i j, u i (bundle a j) ≤ u i (bundle a i) ∨
       ∃ g ∈ bundle a j, u i ((bundle a j).erase g) ≤ u i (bundle a i) := .rfl
@@ -64,9 +60,6 @@ theorem isEF1_iff [Fintype α] [LE R] {u : ι → Finset α → R} {a : α → �
 private def IsEF1On [LE R] (u : ι → Finset α → R) (S : Finset α) (a : α → ι) : Prop :=
   ∀ i j, u i (S.filter (a · = j)) ≤ u i (S.filter (a · = i)) ∨
     ∃ g ∈ S.filter (a · = j), u i ((S.filter (a · = j)).erase g) ≤ u i (S.filter (a · = i))
-
-private theorem isEF1On_univ_iff [Fintype α] [LE R] {u : ι → Finset α → R} {a : α → ι} :
-    IsEF1On u Finset.univ a ↔ IsEF1 u a := by simp [IsEF1, IsEF1On, bundle]
 
 section
 variable {u : ι → Finset α → R} {S : Finset α} {a : α → ι}
@@ -112,28 +105,24 @@ private theorem IsEF1On.update_insert [Preorder R] {g₀ : α} {i₀ : ι} (ha :
   have hmono : ∀ i, u i (S.filter (a · = i)) ≤ u i ((insert g₀ S).filter (a' · = i)) := fun i =>
     by rw [hins]; split_ifs <;> [exact hu i (Finset.subset_insert _ _); exact le_rfl]
   intro i j
-  by_cases hij : i = j
-  · exact Or.inl (hij ▸ le_rfl)
   by_cases hj : j = i₀
   · subst hj
     have hjeq : (insert g₀ S).filter (a' · = j) = insert g₀ (S.filter (a · = j)) := by simp [hins]
-    refine Or.inr ⟨g₀, hjeq ▸ Finset.mem_insert_self _ _, ?_⟩
-    rw [hjeq, Finset.erase_insert (fun h => hg₀ (Finset.mem_filter.mp h).1)]
-    exact (hi₀ i).trans (hmono i)
+    have her : ((insert g₀ S).filter (a' · = j)).erase g₀ = S.filter (a · = j) := by
+      rw [hjeq, Finset.erase_insert (fun h => hg₀ (Finset.mem_filter.mp h).1)]
+    exact Or.inr ⟨g₀, hjeq ▸ Finset.mem_insert_self _ _, her ▸ (hi₀ i).trans (hmono i)⟩
   · have hjeq : (insert g₀ S).filter (a' · = j) = S.filter (a · = j) := by simp [hins, Ne.symm hj]
-    rw [hjeq]; exact ha.transfer (hmono i)
-
+    have h := ha.transfer (k := j) (hmono i); rwa [← hjeq] at h
 end
 
 private theorem isEF1_of_injective [Fintype α] [LE R] {u : ι → Finset α → R} {a : α → ι}
     (hu : ∀ i, Monotone (u i)) (ha : Function.Injective a) : IsEF1 u a := fun i j => by
   rcases (bundle a j).eq_empty_or_nonempty with h | ⟨g, hg⟩
   · exact Or.inl (h ▸ hu i (Finset.empty_subset _))
-  · refine Or.inr ⟨g, hg, ?_⟩
-    have herase : (bundle a j).erase g = ∅ := by
-      ext g'; simp only [Finset.mem_erase, mem_bundle, Finset.notMem_empty, iff_false, not_and]
-      exact fun hne h' => hne (ha (h'.trans (mem_bundle.mp hg).symm))
-    exact herase ▸ hu i (Finset.empty_subset _)
+  · exact Or.inr ⟨g, hg, (Finset.erase_eq_empty_iff.mpr <| Or.inr <|
+      Finset.eq_singleton_iff_unique_mem.mpr
+        ⟨hg, fun g' hg' => ha ((mem_bundle.mp hg').trans (mem_bundle.mp hg).symm)⟩) ▸
+      hu i (Finset.empty_subset _)⟩
 
 /-- EF1 allocations exist for monotone valuations (Lipton–Markakis–Mossel–Saberi): with at least
 one player, finitely many goods, and every valuation monotone under inclusion into a linear order,
@@ -143,7 +132,7 @@ theorem exists_isEF1_of_monotone [Nonempty ι] [Fintype α] [LinearOrder R]
   by_cases hfin : Finite ι
   · have : Fintype ι := Fintype.ofFinite ι
     suffices ∀ S : Finset α, ∃ a : α → ι, IsEF1On u S a by
-      obtain ⟨a, ha⟩ := this Finset.univ; exact ⟨a, isEF1On_univ_iff.mp ha⟩
+      obtain ⟨a, ha⟩ := this Finset.univ; exact ⟨a, by simpa [IsEF1, IsEF1On, bundle] using ha⟩
     intro S
     induction S using Finset.induction_on with
     | empty => exact ⟨fun _ => Classical.arbitrary ι, fun _ _ => Or.inl le_rfl⟩
@@ -153,9 +142,8 @@ theorem exists_isEF1_of_monotone [Nonempty ι] [Fintype α] [LinearOrder R]
       obtain ⟨i₀, hi₀⟩ := exists_unenvied_of_maximal hmax
       exact ⟨Function.update a g₀ i₀, hmax.1.update_insert hu hg₀ hi₀⟩
   · have : Infinite ι := ⟨hfin⟩
-    exact ⟨fun g => Infinite.natEmbedding ι (Fintype.equivFin α g),
-      isEF1_of_injective hu ((Infinite.natEmbedding ι).injective.comp
-        (Fin.val_injective.comp (Fintype.equivFin α).injective))⟩
-
+    refine ⟨fun g => Infinite.natEmbedding ι (Fintype.equivFin α g), isEF1_of_injective hu ?_⟩
+    exact (Infinite.natEmbedding ι).injective.comp
+      (Fin.val_injective.comp (Fintype.equivFin α).injective)
 end
 end TauCeti.FairDivision
