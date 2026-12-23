@@ -39,8 +39,8 @@ when `n ≥ 2` and the characteristic of `k` divides `q`. In that case the root 
 
 * `HeckeRing.GLn.zero_mem_roots_map_glnHeckePolynomial_iff`: `0` is a root of `P` under `χ`
   exactly when `q^{n-1} = 0` in `k`.
-* `HeckeRing.GLn.roots_map_comp_heckeRingEquivOfMulComm_glnHeckePolynomial`: the roots of `P`
-  under `χ ∘ ι` are the images of those under `χ` by `λ ↦ q^{n-1} λ⁻¹`.
+* `HeckeRing.GLn.roots_map_comp_heckeRingEquivOfMulComm_glnHeckePolynomial`: if `q^{n-1} ≠ 0`
+  in `k`, the roots of `P` under `χ ∘ ι` are the images of those under `χ` by `λ ↦ q^{n-1} λ⁻¹`.
 
 ## References
 

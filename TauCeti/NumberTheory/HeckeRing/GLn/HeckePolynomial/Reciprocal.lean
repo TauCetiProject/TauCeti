@@ -23,8 +23,9 @@ factorization of reciprocal Hecke polynomials translates via polynomial reflecti
 
 Over a field, reflection turns the inversion formula
 `TauCeti.C_coeff_zero_mul_glnHeckePolynomial_comp_C_mul_X` into a statement about roots: if
-`T'ᵢ Tₙ = T_{n-i}`, as for the images of the Hecke operators under `[K g K] ↦ [K g⁻¹ K]`, the
-roots of the Hecke polynomial of `T'` are the `q^{n-1} λ⁻¹` for the roots `λ` of that of `T`.
+`T₀ ≠ 0`, `q^{n-1} ≠ 0` and `T'ᵢ Tₙ = T_{n-i}`, as for the images of the Hecke operators under
+`[K g K] ↦ [K g⁻¹ K]`, the roots of the Hecke polynomial of `T'` are the `q^{n-1} λ⁻¹` for the
+roots `λ` of that of `T`.
 This is the root rule relating a Hecke eigensystem to its dual.
 
 ## Main results
@@ -36,8 +37,8 @@ This is the root rule relating a Hecke eigensystem to its dual.
   polynomials.
 * `TauCeti.zero_mem_roots_glnHeckePolynomial_iff`: over an integral domain, if `T₀ ≠ 0`, then `0`
   is a root of the Hecke polynomial exactly when `q^{n-1} Tₙ = 0`.
-* `TauCeti.roots_glnHeckePolynomial_of_mul_eq_rev`: the root rule `λ ↦ q^{n-1} λ⁻¹` for the
-  inverted Hecke operators.
+* `TauCeti.roots_glnHeckePolynomial_of_mul_eq_rev`: over a field, if `T₀ ≠ 0` and
+  `q^{n-1} ≠ 0`, the root rule `λ ↦ q^{n-1} λ⁻¹` for the inverted Hecke operators.
 
 ## References
 
