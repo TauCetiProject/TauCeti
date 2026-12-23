@@ -73,9 +73,8 @@ lemma Edge.IsCoCartesian.map_fullEnhancedSubcategory_ι {S : SSet.{u}} {q : X �
     (hg : g.IsCoCartesian q) (hz : P z)
     (hge : (g.map q).edge = (f.map ((X.fullEnhancedSubcategory P).ι ≫ q)).edge) :
     (f.map (X.fullEnhancedSubcategory P).ι).IsCoCartesian q := by
-  obtain ⟨y', f', hf', hf'e⟩ := hg.exists_lift_fullEnhancedSubcategory hz
-  refine hf.map_of_same_base hf' (hg.of_edge_eq hf'e.symm) (Eq.trans ?_ hge)
-  rw [← f'.map_map_edge_of_comp_eq rfl, Edge.map_edge, hf'e, ← Edge.map_edge]
+  obtain ⟨y', f', hf', hf'q, hf'e⟩ := hg.exists_lift_fullEnhancedSubcategory hz
+  exact hf.map_of_same_base hf' (hg.of_edge_eq hf'e.symm) (hf'q.trans hge)
 
 /-- **Comparison of coCartesian edges along a composite.** Let `q : Y ⟶ Z` be an inner fibration
 over a quasicategory and let `e` be a `(p ≫ q)`-coCartesian edge of `X`. If some `p`-coCartesian

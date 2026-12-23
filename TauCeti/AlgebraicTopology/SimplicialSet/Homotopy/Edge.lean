@@ -43,7 +43,7 @@ the cylinder. -/
 lemma ofSimplicialObjectHomotopy_edge_eq (H : SSet.Homotopy f g) (x : X _⦋0⦌) :
     (Edge.ofSimplicialObjectHomotopy H.toSimplicialObjectHomotopy x).edge =
       H.h.app _ (verticalEdge x) := by
-  rw [Edge.ofSimplicialObjectHomotopy_edge]
+  rw [Edge.ofSimplicialObjectHomotopy_edge, toSimplicialObjectHomotopy_h_apply]
   refine congrArg (H.h.app _) (Prod.ext (verticalEdge_fst x).symm ?_)
   rw [verticalEdge_snd]
   -- Both sides are the edge `0 ⟶ 1` of `Δ[1]`: compare them at its two vertices.

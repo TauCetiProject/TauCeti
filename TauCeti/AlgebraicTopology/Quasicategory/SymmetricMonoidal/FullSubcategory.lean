@@ -290,6 +290,7 @@ lemma isClosedUnderEquivalences_mem_fullSubcategory [InnerFibration q] :
 variable (q P) in
 /-- `C^⊗_P` only depends on the objects of `C_⟨1⟩` which it contains. As membership is closed under
 equivalences, this reduces statements about `C^⊗_P` to properties closed under equivalences. -/
+@[simp↓]
 lemma fullSubcategory_mem_fullSubcategory [InnerFibration q] :
     fullSubcategory q (fun x ↦ x.val ∈ (fullSubcategory q P).obj (op ⦋0⦌)) =
       fullSubcategory q P := by
@@ -570,10 +571,10 @@ instance hasInertCoCartesianLifts_fullSubcategory_ι_comp [InnerFibration q]
   exists_isCoCartesian_lift_of_inert {x _} e he := by
     obtain ⟨z, g, hg, hge⟩ := HasInertCoCartesianLifts.exists_isCoCartesian_lift_of_inert (p := q)
       (x := x.val) e he
-    obtain ⟨y, f, hf, hfe⟩ := hg.exists_lift_fullEnhancedSubcategory
+    obtain ⟨y, f, hf, hfq, -⟩ := hg.exists_lift_fullEnhancedSubcategory
       ((mem_fullSubcategory_obj_zero_iff _).1
         (mem_fullSubcategory_of_isCoCartesian_of_inert x.property g hg (by rwa [hge])))
-    exact ⟨y, f, hf, (congrArg (q.app _) hfe).trans hge⟩
+    exact ⟨y, f, hf, hfq.trans hge⟩
 
 /-- **The restriction of `q` to `C^⊗_P` is a coCartesian fibration** when `P` is closed under the
 tensor product. -/
@@ -582,9 +583,9 @@ theorem IsTensorClosed.coCartesianFibration [CoCartesianFibration q] (hT : IsTen
   exists_isCoCartesian_lift {x t} e := by
     obtain ⟨z, g, hg, hge⟩ :=
       CoCartesianFibration.exists_isCoCartesian_lift (p := q) (x := x.val) e
-    obtain ⟨y, f, hf, hfe⟩ := hg.exists_lift_fullEnhancedSubcategory
+    obtain ⟨y, f, hf, hfq, -⟩ := hg.exists_lift_fullEnhancedSubcategory
       ((mem_fullSubcategory_obj_zero_iff _).1 (hT.mem_of_isCoCartesian x.property g hg))
-    exact ⟨y, f, hf, (congrArg (q.app _) hfe).trans hge⟩
+    exact ⟨y, f, hf, hfq.trans hge⟩
 
 /-- **The coCartesian edges of `C^⊗_P` are the `q`-coCartesian edges** between its vertices, when
 `P` is closed under the tensor product. -/
@@ -1162,16 +1163,17 @@ lemma commAlgebrasFullSubcategoryIso_inv_map (hP : IsClosedUnderEquivalences P) 
       Subcomplex.ι _ :=
   Subcomplex.isoOfRangeEq_inv_comp _ _ _
 
-/-- Evaluation at the unique color agrees with the identification of the underlying full
-subcategory. -/
-@[reassoc]
+/-- The identification of commutative algebras commutes with the forgetful functors: on underlying
+objects it is the identification of the fibre of `C^⊗_P` over `⟨1⟩` with the full subcategory of
+`C_⟨1⟩` on `P`. -/
+@[reassoc (attr := simp)]
 lemma commAlgebrasFullSubcategoryIso_hom_forget (hP : IsClosedUnderEquivalences P) :
     (commAlgebrasFullSubcategoryIso hP).hom ≫
-        Subcomplex.ι _ ≫ InfinityOperad.commAlgebras.forget q =
+        fullEnhancedSubcategory.map (InfinityOperad.commAlgebras.forget q) (fun _ h ↦ h) =
       InfinityOperad.commAlgebras.forget ((fullSubcategory q P).ι ≫ q) ≫
-        (fiberFullSubcategoryIso q P hP).hom ≫ Subcomplex.ι _ := by
-  rw [commAlgebrasFullSubcategoryIso_hom_ι_assoc, InfinityOperad.commAlgebras.map_forget,
-    fullSubcategoryInclusion_underlying, fiberFullSubcategoryIso_hom_ι]
+        (fiberFullSubcategoryIso q P hP).hom := by
+  rw [← cancel_mono (Subcomplex.ι _)]
+  simp
 
 end AlgebraComparison
 
