@@ -369,7 +369,8 @@ theorem cast_scale_label_of_eq_two (Φ : DecoratedGraph ℓ L V level) (h2 : ℓ
   have h : 2 ∣ ℓ ^ min (level v) (level w) := by
     subst h2
     exact dvd_pow_self 2 (by omega)
-  exact ZMod.cast_cast_units_mul_of_two_dvd h (pow_dvd_pow ℓ (min_le_left _ _)) _ _
+  exact ZMod.cast_mul_of_isUnit_of_two_dvd h
+    (ZMod.isUnit_cast_of_dvd (pow_dvd_pow ℓ (min_le_left _ _)) _) _
 
 /-- At `ℓ = 2`, **scaling preserves the reciprocity law**, since units of `ℤ/2^m`, `m ≥ 1`, are
 odd. At odd `ℓ` the law is not preserved. -/

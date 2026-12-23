@@ -44,6 +44,9 @@ additional condition on the decorated graph associated with such a group.
 
 * `TauCeti.DecoratedGraph.IsRado.isWeaklyRado`, `TauCeti.DecoratedGraph.IsRado.isRadoUpToScaling`:
   a Rado graph is weakly Rado and Rado up to scaling.
+* `TauCeti.DecoratedGraph.Request.isRealizedBy_scale_iff`: a vertex realizes a request with
+  rescaled incoming labels in a scaled graph exactly when it realizes the original request, up to
+  a correspondingly rescaled unit, in the original graph.
 * `TauCeti.DecoratedGraph.IsRadoUpToScaling.isWeaklyRado`: a graph that is Rado up to scaling is
   weakly Rado.
 * `TauCeti.DecoratedGraph.not_isWeaklyRado_of_label_eq_zero`: a graph all of whose labels between
@@ -177,7 +180,8 @@ def Request.scaleInc {Φ : DecoratedGraph ℓ L V level} {S : Finset V} (r : Req
       subst h2
       have := le_min (Φ.level_pos s) r.one_le
       exact dvd_pow_self 2 (by omega)
-    rw [ZMod.cast_cast_units_mul_of_two_dvd h (pow_dvd_pow ℓ (min_le_left _ _))]
+    rw [ZMod.cast_mul_of_isUnit_of_two_dvd h
+      (ZMod.isUnit_cast_of_dvd (pow_dvd_pow ℓ (min_le_left _ _)) _)]
     exact r.reciprocity h2 s
 
 /-- A request `r` for `Φ` as a request for a graph `Ψ` on the same vertices and levels with the
@@ -199,6 +203,46 @@ def Request.ofLabelTwoEq {Φ Ψ : DecoratedGraph ℓ L V level} {S : Finset V} (
     rw [h]
     exact r.reciprocity h2 s
 
+/-- **Realizing a request in a scaled graph.** A vertex `v` of the requested level realizes, in
+`Φ.scale γ` and up to `γ'`, the request `r` with its incoming labels rescaled by `γ` exactly when it
+realizes `r` in `Φ` up to `γ_v⁻¹ γ'`. -/
+theorem Request.isRealizedBy_scale_iff {Φ : DecoratedGraph ℓ L V level} {S : Finset V}
+    (r : Request Φ S) (γ : (v : V) → (ZMod (ℓ ^ level v))ˣ) {v : V} (hl : level v = r.n)
+    (γ' : (ZMod (ℓ ^ r.n))ˣ) :
+    ((r.scaleInc γ).ofLabelTwoEq (Φ.scale_labelTwo γ)).IsRealizedBy v γ' ↔
+      r.IsRealizedBy v (ZMod.unitsMap (pow_dvd_pow ℓ hl.ge) (γ v)⁻¹ * γ') := by
+  have hn : ℓ ^ r.n ∣ ℓ ^ level v := pow_dvd_pow ℓ hl.ge
+  -- The labels out of `v`: cancel the reduction of `γ_v` against that of its inverse.
+  have hout (s : S) : (((Φ.scale γ).label v s).cast : ZMod (ℓ ^ min r.n (level s))) =
+        ((γ' : ZMod (ℓ ^ r.n)).cast : ZMod (ℓ ^ min r.n (level s))) * r.out s ↔
+      ((Φ.label v s).cast : ZMod (ℓ ^ min r.n (level s))) =
+        (((ZMod.unitsMap hn (γ v)⁻¹ * γ' : (ZMod (ℓ ^ r.n))ˣ) : ZMod (ℓ ^ r.n)).cast :
+          ZMod (ℓ ^ min r.n (level s))) * r.out s := by
+    have hmin : ℓ ^ min r.n (level s) ∣ ℓ ^ min (level v) (level s) := by rw [hl]
+    have hn' : ℓ ^ min r.n (level s) ∣ ℓ ^ r.n := pow_dvd_pow ℓ (min_le_left _ _)
+    rw [scale_label, ZMod.cast_mul hmin,
+      ZMod.cast_cast_of_dvd hmin (pow_dvd_pow ℓ (min_le_left _ _)), ← ZMod.unitsMap_val hn',
+      ← ZMod.unitsMap_val hn', ← ZMod.unitsMap_val (hn'.trans hn), map_mul, map_inv, map_inv,
+      ← MonoidHom.comp_apply, ZMod.unitsMap_comp, Units.val_mul, mul_assoc,
+      Units.eq_inv_mul_iff_mul_eq]
+  -- The labels into `v`: cancel the unit `γ_s` on both sides.
+  have hinc (s : S) : (((Φ.scale γ).label s v).cast : ZMod (ℓ ^ min (level s) r.n)) =
+        ((γ s : ZMod (ℓ ^ level s)).cast : ZMod (ℓ ^ min (level s) r.n)) * r.inc s ↔
+      ((Φ.label s v).cast : ZMod (ℓ ^ min (level s) r.n)) = r.inc s := by
+    have hmin : ℓ ^ min (level s) r.n ∣ ℓ ^ min (level s) (level v) := by rw [hl]
+    rw [scale_label, ZMod.cast_mul hmin,
+      ZMod.cast_cast_of_dvd hmin (pow_dvd_pow ℓ (min_le_left _ _))]
+    exact (ZMod.isUnit_cast_of_dvd (pow_dvd_pow ℓ (min_le_left _ _)) (γ s)).mul_right_inj
+  constructor
+  · intro h
+    exact ⟨h.notMem, hl, scale_gen Φ γ ▸ h.cast_gen_eq,
+      scale_labelOne Φ γ ▸ h.cast_labelOne_eq, scale_labelTwo Φ γ ▸ h.cast_labelTwo_eq,
+      fun s ↦ (hout s).1 (h.cast_label_out_eq s), fun s ↦ (hinc s).1 (h.cast_label_inc_eq s)⟩
+  · intro h
+    exact ⟨h.notMem, hl, scale_gen Φ γ ▸ h.cast_gen_eq,
+      scale_labelOne Φ γ ▸ h.cast_labelOne_eq, scale_labelTwo Φ γ ▸ h.cast_labelTwo_eq,
+      fun s ↦ (hout s).2 (h.cast_label_out_eq s), fun s ↦ (hinc s).2 (h.cast_label_inc_eq s)⟩
+
 /-- **A graph that is Rado up to scaling is weakly Rado** (one half of Koymans–Pagano,
 Propositions 2.5 and 3.7). If `Φ.scale γ` realizes a request with its incoming labels multiplied
 by `γ`, the same vertex realizes the original request in `Φ` up to `γ_v⁻¹`. -/
@@ -207,38 +251,7 @@ theorem IsRadoUpToScaling.isWeaklyRado {Φ : DecoratedGraph ℓ L V level}
   obtain ⟨γ, hR⟩ := h
   refine ⟨fun h2 ↦ (isReciprocity_scale_iff h2 γ).1 (hR.1 h2), fun S r ↦ ?_⟩
   obtain ⟨v, hv⟩ := hR.2 S ((r.scaleInc γ).ofLabelTwoEq (Φ.scale_labelTwo γ))
-  have hl : level v = r.n := hv.level_eq
-  have hn : ℓ ^ r.n ∣ ℓ ^ level v := by rw [hl]
-  refine ⟨v, ZMod.unitsMap hn (γ v)⁻¹, hv.notMem, hl, ?_, ?_, ?_, fun s ↦ ?_, fun s ↦ ?_⟩
-  · have h : ((((Φ.scale γ).gen v : ZMod (ℓ ^ level v))).cast : ZMod (ℓ ^ r.n)) = r.gen :=
-      hv.cast_gen_eq
-    rwa [scale_gen] at h
-  · have h : (((Φ.scale γ).labelOne v).cast : ZMod (ℓ ^ r.n)) = r.fromOne := hv.cast_labelOne_eq
-    rwa [scale_labelOne] at h
-  · have h : (((Φ.scale γ).labelTwo v).cast : ZMod (ℓ ^ r.n)) = r.fromTwo := hv.cast_labelTwo_eq
-    rwa [scale_labelTwo] at h
-  · -- `γ_v` times the label of `v` into `s` is the requested label.
-    have hmin : ℓ ^ min r.n (level s) ∣ ℓ ^ min (level v) (level s) := by rw [hl]
-    have hn' : ℓ ^ min r.n (level s) ∣ ℓ ^ r.n := pow_dvd_pow ℓ (min_le_left _ _)
-    have h : (((Φ.scale γ).label v s).cast : ZMod (ℓ ^ min r.n (level s))) =
-        (((1 : (ZMod (ℓ ^ r.n))ˣ) : ZMod (ℓ ^ r.n)).cast : ZMod (ℓ ^ min r.n (level s))) *
-          r.out s :=
-      hv.cast_label_out_eq s
-    rw [Units.val_one, ZMod.cast_one hn', one_mul, scale_label, ZMod.cast_mul hmin,
-      ZMod.cast_cast_of_dvd hmin (pow_dvd_pow ℓ (min_le_left _ _))] at h
-    -- The reduction of `γ_v⁻¹` is the inverse of the reduction of `γ_v`.
-    change _ = (ZMod.unitsMap hn' (ZMod.unitsMap hn (γ v)⁻¹) : ZMod (ℓ ^ min r.n (level s))) * _
-    rw [← MonoidHom.comp_apply, ZMod.unitsMap_comp, map_inv, Units.eq_inv_mul_iff_mul_eq]
-    exact h
-  · -- The label of `s` into `v` is the requested one, after cancelling the unit `γ_s`.
-    have hmin : ℓ ^ min (level s) r.n ∣ ℓ ^ min (level s) (level v) := by rw [hl]
-    have hs : ℓ ^ min (level s) r.n ∣ ℓ ^ level s := pow_dvd_pow ℓ (min_le_left _ _)
-    have h : (((Φ.scale γ).label s v).cast : ZMod (ℓ ^ min (level s) r.n)) =
-        ((γ s : ZMod (ℓ ^ level s)).cast : ZMod (ℓ ^ min (level s) r.n)) * r.inc s :=
-      hv.cast_label_inc_eq s
-    rw [scale_label, ZMod.cast_mul hmin,
-      ZMod.cast_cast_of_dvd hmin (pow_dvd_pow ℓ (min_le_left _ _))] at h
-    exact (ZMod.isUnit_cast_of_dvd hs (γ s)).mul_left_cancel h
+  exact ⟨v, _, (r.isRealizedBy_scale_iff γ hv.level_eq 1).1 hv⟩
 
 /-- A graph all of whose labels between distinct finite vertices vanish is not weakly Rado: the
 request for a vertex of level `1` with label `1` into a vertex `s` cannot be met even up to a
