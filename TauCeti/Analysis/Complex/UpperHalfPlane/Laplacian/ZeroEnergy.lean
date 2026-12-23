@@ -84,9 +84,10 @@ private theorem hasWeakLineDerivOn_zero_of_tendsto_dirichletIntegrand {ι : Type
     hvi.locallyIntegrableOn locallyIntegrableOn_zero
     (fun i ↦ (((hu i).mono hVU').hasWeakFDerivOn_fderiv).hasWeakLineDerivOn _) ?_ ?_
   -- The `u i` converge to `v` in `L¹(V)`.
-  · refine MeasureTheory.tendsto_setLIntegral_enorm_of_tendsto_setLIntegral_enorm_sq hVfin
+  · refine MeasureTheory.tendsto_setLIntegral_enorm_of_tendsto_setLIntegral_ofReal_norm_sq hVfin
       (.of_forall fun _ ↦ le_rfl) (.of_forall fun i ↦
         (((hu i).continuousOn.mono hVU').aestronglyMeasurable hVm).sub hvm) ?_
+    simp only [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
     have h0 := ENNReal.Tendsto.const_mul (hL2 _ hK)
       (Or.inr (ENNReal.ofReal_ne_top (r := M ^ 2)))
     rw [mul_zero] at h0
@@ -95,10 +96,11 @@ private theorem hasWeakLineDerivOn_zero_of_tendsto_dirichletIntegrand {ι : Type
         (mul_le_mul_right (lintegral_mono_set hVK) _)
   -- The derivatives of the `u i` tend to `0` in `L¹(V)`, being bounded by the energies.
   · simp only [Pi.zero_apply, sub_zero]
-    refine MeasureTheory.tendsto_setLIntegral_enorm_of_tendsto_setLIntegral_enorm_sq hVfin
+    refine MeasureTheory.tendsto_setLIntegral_enorm_of_tendsto_setLIntegral_ofReal_norm_sq hVfin
       (.of_forall fun _ ↦ le_rfl) (.of_forall fun i ↦
         ((((hu i).continuousOn_fderiv_of_isOpen isOpen_upperHalfPlaneSet le_rfl).clm_apply
           continuousOn_const).mono hVU').aestronglyMeasurable hVm) ?_
+    simp only [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds (hE _ hK)
       (fun _ ↦ zero_le) fun i ↦ ?_
     refine (setLIntegral_mono' hVm fun w hw ↦
