@@ -38,6 +38,8 @@ pairwise orthogonal vectors span an isotropic subspace.
 * `TauCeti.FramedHermitianSpace.rationalVectors_hom_rankOneMap_fst`,
   `TauCeti.FramedHermitianSpace.rationalVectors_hom_rankOneMap_snd`: the frame coordinates of a
   rank-one map.
+* `TauCeti.FramedHermitianSpace.rationalVectors_hom_vec`: the frame coordinates `x_T⁻¹ ξ x_S` of
+  the rational map given by a matrix `ξ`.
 * `TauCeti.FramedHermitianSpace.rationalVectors_hom_vec_mul_conjTranspose_mul_gram`: the frame
   coordinates of the vector `ξ q* J_S` of `Hom(S, T)`, for rational matrices `ξ` and `q`.
 * `TauCeti.FramedHermitianSpace.adelicHeisenbergDatum_adelicMulConjTransposeGram_eq_one`: for
@@ -277,6 +279,19 @@ theorem gramForm_hom_eq_zero_of_mem_span_rankOneMap {p q : Type*} {d : p → n' 
   refine LinearMap.mem_ker.1 (Submodule.span_le.2 (Set.range_subset_iff.2 fun ij' ↦ ?_) hη)
   rw [SetLike.mem_coe, LinearMap.mem_ker, ← LinearMap.flip_apply]
   exact LinearMap.mem_ker.1 (h_left ij')
+
+/-- **Frame coordinates of a rational map**: the rational vector of `Hom(S, T)` given by a rational
+matrix `ξ ∈ M_{n′ × n}(E)` has frame coordinates `x_T⁻¹ ξ x_S`, at the infinite and at the finite
+places. -/
+theorem rationalVectors_hom_vec (ξ : Matrix n' n E) :
+    (S.hom T).rationalVectors (vec ξᵀ) = adelicUncurry E n' n
+      (((T.frame.1⁻¹ : GL n' (InfiniteAdeleRing E)) : Matrix n' n' (InfiniteAdeleRing E)) *
+          ξ.map (algebraMap E (InfiniteAdeleRing E)) * (S.frame.1 : Matrix n n _),
+        ((T.frame.2⁻¹ : GL n' 𝔸ᶠ[E]) : Matrix n' n' 𝔸ᶠ[E]) * ξ.map (algebraMap E 𝔸ᶠ[E]) *
+          (S.frame.2 : Matrix n n _)) := by
+  have h := mulVec_inv_frame_hom_mul_map_kronecker S T 1 1
+    (ξ.map (algebraMap E (InfiniteAdeleRing E)), ξ.map (algebraMap E 𝔸ᶠ[E]))
+  simpa [rationalVectors_apply, adelicUncurry_map, -adelicUncurry_apply] using h
 
 /-- **Frame coordinates of `ξ q* J_S`.** For rational matrices `ξ ∈ M_{n′ × p}(E)` and
 `q ∈ M_{n × p}(E)`, the rational vector of `Hom(S, T)` given by the matrix `ξ q* J_S` has frame
