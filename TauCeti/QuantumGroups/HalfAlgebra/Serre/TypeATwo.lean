@@ -10,7 +10,6 @@ public import TauCeti.QuantumGroups.QuantumInteger.Straightening
 
 import Mathlib.Tactic.Abel
 import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Symmetrizable
-import TauCeti.LinearAlgebra.Matrix.Cartan.EqualSymmetrizer
 
 /-!
 # Divided powers in the half quantum algebra for a pair of roots of type `A₂`
