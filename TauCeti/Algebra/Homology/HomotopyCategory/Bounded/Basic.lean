@@ -144,6 +144,10 @@ instance [HasZeroMorphisms C] : (CochainComplex.bounded C).IsStableUnderRetracts
     exact (bounded_iff_exists_finset_isZero_X C E).mpr ⟨s, fun i hi ↦
       ObjectProperty.prop_of_retract IsZero (r.map (eval C (.up ℤ) i)) (hs i hi)⟩
 
+instance [HasZeroMorphisms C] [HasZeroObject C] : (CochainComplex.bounded C).ContainsZero where
+  exists_zero := ⟨0, Limits.isZero_zero _,
+    (bounded_iff C _).2 ⟨0, 0, inferInstance, inferInstance⟩⟩
+
 instance [Preadditive C] : (CochainComplex.bounded C).IsStableUnderShift ℤ :=
   inferInstanceAs ((CochainComplex.plus C ⊓ CochainComplex.minus C).IsStableUnderShift ℤ)
 
@@ -254,8 +258,7 @@ instance [HasZeroObject C] : (HomotopyCategory.bounded C).ContainsZero where
     ⟨(HomotopyCategory.quotient C (.up ℤ)).obj 0,
       Functor.map_isZero _ (isZero_zero _), by
         rw [HomotopyCategory.bounded_quotient_obj_iff]
-        rw [CochainComplex.bounded_iff]
-        exact ⟨0, 0, inferInstance, inferInstance⟩⟩
+        exact (CochainComplex.bounded C).prop_of_isZero (isZero_zero _)⟩
 
 instance : (HomotopyCategory.bounded C).IsStableUnderShift ℤ where
   isStableUnderShiftBy n :=
