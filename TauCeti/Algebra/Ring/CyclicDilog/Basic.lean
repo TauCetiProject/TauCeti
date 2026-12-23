@@ -52,8 +52,8 @@ cyclotomic laws of the Kummer values in `TauCeti.Algebra.Ring.CyclicDilog.Kummer
   homogeneous form is `u ^ (n (n - 1) / 2) * D_ζ(v / u)`.
 * `TauCeti.pow_sub_pow_mul_cyclicDilogHomogenized_mul`: for a primitive `n`-th root `ζ`, the
   homogeneous form `H` satisfies `(u ^ n - v ^ n) * H(u, ζ * v) = H(u, v) * (u - v) ^ n`.
-* `TauCeti.cyclicDilog_ne_zero`: `D_ζ(x) ≠ 0` when `ζ ^ n = 1` and `x ^ n ≠ 1`, in a ring
-  without zero divisors.
+* `TauCeti.cyclicDilogHomogenized_ne_zero`, `TauCeti.cyclicDilog_ne_zero`: when `ζ ^ n = 1` in a
+  ring without zero divisors, `H(u, v) ≠ 0` for `u ^ n ≠ v ^ n`, and `D_ζ(x) ≠ 0` for `x ^ n ≠ 1`.
 * `TauCeti.cyclicDilog_quasiPeriodicity`: for a primitive `n`-th root `ζ` and every `s`,
   `(1 - x ^ n) ^ s * D_ζ(ζ ^ s * x) = D_ζ(x) * (∏ k ∈ Finset.range s, (1 - ζ ^ k * x)) ^ n`.
 * `TauCeti.cyclicDilog_mul_prod_sub_pow_pow`, `TauCeti.cyclicDilog_mul_cyclicDilog_inv`: the
@@ -112,8 +112,8 @@ theorem cyclicDilogPolynomial_succ (n : ℕ) (ζ : R) :
 @[simp] theorem cyclicDilogPolynomial_one (ζ : R) : cyclicDilogPolynomial 1 ζ = 1 := by
   simp only [cyclicDilogPolynomial_succ, cyclicDilogPolynomial_zero, pow_zero, mul_one]
 
-/-- Over a ring without zero divisors and for `ζ ≠ 0`, the polynomial `cyclicDilogPolynomial n ζ` has
-degree `n (n - 1) / 2`. -/
+/-- Over a ring without zero divisors and for `ζ ≠ 0`, the degree of `cyclicDilogPolynomial n ζ` is
+`n (n - 1) / 2`. -/
 theorem natDegree_cyclicDilogPolynomial [NoZeroDivisors R] (n : ℕ) {ζ : R} (hζ : ζ ≠ 0) :
     (cyclicDilogPolynomial n ζ).natDegree = n * (n - 1) / 2 := by
   have : Nontrivial R := nontrivial_of_ne _ _ hζ
@@ -226,16 +226,21 @@ open Finset
 
 variable {n : ℕ} {ζ : R}
 
+/-- At an `n`-th root of unity `ζ`, in a ring without zero divisors, the homogeneous form
+`∏ k < n, (u - ζ ^ k * v) ^ k` has no zero `(u, v)` with `u ^ n ≠ v ^ n`. -/
+theorem cyclicDilogHomogenized_ne_zero [NoZeroDivisors R] {u v : R} (hζ : ζ ^ n = 1)
+    (h : u ^ n ≠ v ^ n) : cyclicDilogHomogenized n ζ u v ≠ 0 := by
+  have : Nontrivial R := nontrivial_of_ne _ _ h
+  rw [cyclicDilogHomogenized_eq_prod]
+  refine prod_ne_zero_iff.mpr fun k _ ↦ pow_ne_zero _ fun h0 ↦ h ?_
+  rw [sub_eq_zero.mp h0, pow_mul_pow_eq_pow_of_pow_eq_one hζ]
+
 /-- At an `n`-th root of unity `ζ`, the cyclic dilogarithm has no zero `x` with `x ^ n ≠ 1` in a
 ring without zero divisors. -/
 theorem cyclicDilog_ne_zero [NoZeroDivisors R] {x : R} (hζ : ζ ^ n = 1) (hx : x ^ n ≠ 1) :
     cyclicDilog n ζ x ≠ 0 := by
-  have : Nontrivial R := nontrivial_of_ne _ _ hx
-  rw [cyclicDilog_eq_prod]
-  refine prod_ne_zero_iff.mpr fun k _ ↦ pow_ne_zero _ fun h ↦ hx ?_
-  calc x ^ n = (ζ ^ n) ^ k * x ^ n := by rw [hζ, one_pow, one_mul]
-    _ = (ζ ^ k * x) ^ n := by ring
-    _ = 1 := by rw [← sub_eq_zero.mp h, one_pow]
+  rw [← cyclicDilogHomogenized_one_left]
+  exact cyclicDilogHomogenized_ne_zero hζ (by rwa [one_pow, ne_comm])
 
 /-- **Quasi-periodicity of the homogeneous form.** For a primitive `n`-th root of unity `ζ` in a
 domain, `(u ^ n - v ^ n) * H(u, ζ v) = H(u, v) * (u - v) ^ n` for the homogeneous form
@@ -266,8 +271,8 @@ theorem cyclicDilog_quasiPeriodicity [IsDomain R] (hζ : IsPrimitiveRoot ζ n) (
   | zero => simp
   | succ s ih =>
     have h := pow_sub_pow_mul_cyclicDilogHomogenized_mul hζ hn 1 (ζ ^ s * x)
-    rw [cyclicDilogHomogenized_one_left, cyclicDilogHomogenized_one_left, one_pow, mul_pow, ← pow_mul, mul_comm s n, pow_mul, hζ.pow_eq_one, one_pow, one_mul,
-      ← mul_assoc, ← pow_succ'] at h
+    rw [cyclicDilogHomogenized_one_left, cyclicDilogHomogenized_one_left, one_pow,
+      pow_mul_pow_eq_pow_of_pow_eq_one hζ.pow_eq_one, ← mul_assoc, ← pow_succ'] at h
     calc (1 - x ^ n) ^ (s + 1) * cyclicDilog n ζ (ζ ^ (s + 1) * x)
         = (1 - x ^ n) ^ s * ((1 - x ^ n) * cyclicDilog n ζ (ζ ^ (s + 1) * x)) := by ring
       _ = (1 - x ^ n) ^ s * cyclicDilog n ζ (ζ ^ s * x) * (1 - ζ ^ s * x) ^ n := by

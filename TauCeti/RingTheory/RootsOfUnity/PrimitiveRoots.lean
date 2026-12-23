@@ -120,6 +120,7 @@ if `X ^ n - 1` splits over `K`.
   `μ ^ l = 1` forces `g ^ l = 1`, then `μ` is a primitive root of unity of order `orderOf g`.
 * `IsPrimitiveRoot.prod_one_sub_pow_mul_X`: for a primitive `n`-th root of unity `ζ` in a domain
   with `0 < n`, `∏ i ∈ range n, (1 - C (ζ ^ i) * X) = 1 - X ^ n` in `R[X]`.
+* `TauCeti.pow_mul_pow_eq_pow_of_pow_eq_one`: `(ζ ^ j * z) ^ n = z ^ n` when `ζ ^ n = 1`.
 * `IsPrimitiveRoot.prod_sub_pow_mul`: for a primitive `n`-th root of unity `ζ` in a domain and
   `0 < n`, `∏ i < n, (u - ζ ^ i * v) = u ^ n - v ^ n`.
 * `IsPrimitiveRoot.prod_one_sub_pow_mul`: the evaluated form
@@ -403,34 +404,10 @@ theorem _root_.IsPrimitiveRoot.prod_range_pow_eq_neg_one_pow {n : ℕ} {ζ : R}
         rw [← mul_pow, neg_one_mul, neg_neg, one_pow, one_mul]
     _ = (-1) ^ (n + 1) := by rw [mul_assoc, ← h0, pow_succ]
 
-open Polynomial in
-/-- **Reciprocal cyclotomic factorization of `1 - X ^ n`.** If `ζ` is a primitive `n`-th root of
-unity in an integral domain `R` and `0 < n`, then `1 - X ^ n` is the product over `i < n` of the
-linear Euler factors `1 - C (ζ ^ i) * X` in `R[X]`. The positivity hypothesis `0 < n` is needed
-because at `n = 0` the empty product is `1` while `1 - X ^ 0 = 0`. -/
-theorem _root_.IsPrimitiveRoot.prod_one_sub_pow_mul_X {n : ℕ} {ζ : R} (hζ : IsPrimitiveRoot ζ n)
-    (hn : 0 < n) : ∏ i ∈ Finset.range n, (1 - C (ζ ^ i) * X) = 1 - X ^ n := by
-  let u : Rˣ := (hζ.isUnit hn.ne').unit
-  have hu : IsPrimitiveRoot u n := IsPrimitiveRoot.coe_units_iff.mp (by simpa [u] using hζ)
-  have hη : IsPrimitiveRoot ((u⁻¹ : Rˣ) : R) n := IsPrimitiveRoot.coe_units_iff.mpr hu.inv
-  -- Evaluating `X ^ n - 1 = ∏ (X - ζ ^ i)` at `0` pins down the product of `-ζ ^ i` as `-1`.
-  have hprod_ζ := X_pow_sub_C_eq_prod hζ hn (one_pow n)
-  have hprod_η := X_pow_sub_C_eq_prod hη hn (one_pow n)
-  simp only [mul_one, C_1] at hprod_ζ hprod_η
-  have hzero : ∏ i ∈ Finset.range n, -(ζ ^ i) = -1 := by
-    have h0 := congrArg (Polynomial.eval 0) hprod_ζ
-    simpa [hn.ne', eval_prod] using h0.symm
-  -- Each factor `1 - ζ ^ i X` is `(-ζ ^ i) * (X - (u⁻¹) ^ i)`.
-  have hterm (i : ℕ) :
-      (1 : R[X]) - C (ζ ^ i) * X = C (-(ζ ^ i)) * (X - C (((u⁻¹ : Rˣ) : R) ^ i)) := by
-    have hmul : ζ ^ i * ((u⁻¹ : Rˣ) : R) ^ i = 1 := by
-      have hu1 : ζ * ((u⁻¹ : Rˣ) : R) = 1 := by
-        simp [u]
-      rw [← mul_pow, hu1, one_pow]
-    rw [mul_sub, ← C_mul, neg_mul, hmul]
-    simp [sub_eq_add_neg, add_comm]
-  simp_rw [hterm, Finset.prod_mul_distrib, ← map_prod, hzero, ← hprod_η]
-  simp [sub_eq_add_neg, add_comm]
+/-- Multiplying by a power of an `n`-th root of unity does not change the `n`-th power. -/
+theorem pow_mul_pow_eq_pow_of_pow_eq_one {M : Type*} [CommMonoid M] {n : ℕ} {ζ : M}
+    (hζ : ζ ^ n = 1) (j : ℕ) (z : M) : (ζ ^ j * z) ^ n = z ^ n := by
+  rw [mul_pow, pow_right_comm, hζ, one_pow, one_mul]
 
 open Polynomial in
 /-- **Factorization of `u ^ n - v ^ n` over the powers of a primitive root.** For `0 < n` and a
@@ -440,6 +417,15 @@ theorem _root_.IsPrimitiveRoot.prod_sub_pow_mul {n : ℕ} {ζ : R} (hζ : IsPrim
     (hn : 0 < n) (u v : R) : ∏ i ∈ Finset.range n, (u - ζ ^ i * v) = u ^ n - v ^ n := by
   have h := congrArg (eval u) (X_pow_sub_C_eq_prod hζ hn (rfl : v ^ n = v ^ n))
   simpa [eval_prod] using h.symm
+
+open Polynomial in
+/-- **Reciprocal cyclotomic factorization of `1 - X ^ n`.** If `ζ` is a primitive `n`-th root of
+unity in an integral domain `R` and `0 < n`, then `1 - X ^ n` is the product over `i < n` of the
+linear Euler factors `1 - C (ζ ^ i) * X` in `R[X]`. The positivity hypothesis `0 < n` is needed
+because at `n = 0` the empty product is `1` while `1 - X ^ 0 = 0`. -/
+theorem _root_.IsPrimitiveRoot.prod_one_sub_pow_mul_X {n : ℕ} {ζ : R} (hζ : IsPrimitiveRoot ζ n)
+    (hn : 0 < n) : ∏ i ∈ Finset.range n, (1 - C (ζ ^ i) * X) = 1 - X ^ n := by
+  simpa using (hζ.map_of_injective C_injective).prod_sub_pow_mul hn 1 X
 
 /-- **Scalar product of `1 - ζ ^ i * z` over the powers of a primitive root.** For `0 < n` and a
 primitive `n`-th root of unity `ζ` in an integral domain `R`, the product of `1 - ζ ^ i * z` over

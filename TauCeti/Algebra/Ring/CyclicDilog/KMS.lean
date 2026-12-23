@@ -10,8 +10,8 @@ public import TauCeti.Algebra.Ring.QPochhammer.CyclicHypergeom
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.RingTheory.RootsOfUnity.Lemmas
 import Mathlib.Tactic.LinearCombination
-import TauCeti.Algebra.Polynomial.Degree.Operations
 import TauCeti.Algebra.Polynomial.Splits
+import TauCeti.Algebra.Ring.QPochhammer.Polynomial
 import TauCeti.RingTheory.Polynomial.Primitive
 import TauCeti.RingTheory.RootsOfUnity.PolynomialNorm
 import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
@@ -257,35 +257,32 @@ private theorem natDegree_normPolynomial (n : ℕ) (hζ : ζ ≠ 0) (y : K) :
 
 /-- Every orbit of multiplication by `ζ` contains a point at which `normPolynomial` does not
 vanish: the zeros `a` satisfy `a ^ n = 1` or `a ^ n = y ^ n`, and neither `1` nor `ζ y` is one. -/
-private theorem exists_eval_normPolynomial_ne_zero (hζ : IsPrimitiveRoot ζ n) (hn : 0 < n)
-    (hy : y ≠ 0) (hyn : y ^ n ≠ 1) (a : K) : ∃ s : ℕ, (normPolynomial n ζ y).eval (ζ ^ s * a) ≠ 0 := by
-  have : NeZero n := ⟨hn.ne'⟩
+private theorem exists_eval_normPolynomial_ne_zero (hζ : IsPrimitiveRoot ζ n) (hy : y ≠ 0)
+    (hyn : y ^ n ≠ 1) (a : K) : ∃ s : ℕ, (normPolynomial n ζ y).eval (ζ ^ s * a) ≠ 0 := by
+  have hn : 0 < n := Nat.pos_of_ne_zero fun h ↦ hyn (by rw [h, pow_zero])
   have hζy : ζ * y ≠ 0 := mul_ne_zero (hζ.ne_zero hn.ne') hy
   have hD : cyclicDilog n ζ (ζ * y) ≠ 0 :=
     cyclicDilog_ne_zero hζ.pow_eq_one (by rwa [mul_pow, hζ.pow_eq_one, one_mul])
   have hD1 := cyclicDilog_one_ne_zero hζ
-  have horb (b : K) (hb : b ≠ 0) (hab : a ^ n = b ^ n) : ∃ s : ℕ, ζ ^ s * a = b := by
-    have ha : a ≠ 0 := by
-      rintro rfl
-      exact pow_ne_zero n hb (by rw [← hab, zero_pow hn.ne'])
-    obtain ⟨s, -, hs⟩ := hζ.eq_pow_of_pow_eq_one (ξ := b / a)
-      (by rw [div_pow, hab, div_self (pow_ne_zero _ hb)])
-    exact ⟨s, by rw [hs, div_mul_cancel₀ _ ha]⟩
+  have horb {b : K} (hab : b ^ n = a ^ n) : ∃ s : ℕ, ζ ^ s * a = b := by
+    have h := (mem_nthRoots hn).mpr hab
+    rw [hζ.nthRoots_eq rfl, Multiset.mem_map] at h
+    obtain ⟨s, -, hs⟩ := h
+    exact ⟨s, hs⟩
   simp only [eval_normPolynomial]
   by_cases ha1 : a ^ n = 1
-  · obtain ⟨s, hs⟩ := horb 1 one_ne_zero (by rw [ha1, one_pow])
+  · obtain ⟨s, hs⟩ := horb (b := 1) (by rw [ha1, one_pow])
     exact ⟨s, by rw [hs, cyclicDilogHomogenized_one_left]; exact mul_ne_zero hD1 hD⟩
   by_cases hay : a ^ n = y ^ n
-  · obtain ⟨s, hs⟩ := horb (ζ * y) hζy (by rw [mul_pow, hζ.pow_eq_one, one_mul, hay])
+  · obtain ⟨s, hs⟩ := horb (b := ζ * y) (by rw [mul_pow, hζ.pow_eq_one, one_mul, hay])
     refine ⟨s, ?_⟩
     rw [hs, cyclicDilogHomogenized_eq_pow_mul_cyclicDilog n ζ hζy, div_self hζy]
     exact mul_ne_zero hD (mul_ne_zero (pow_ne_zero _ hζy) hD1)
   · refine ⟨0, ?_⟩
-    rw [pow_zero, one_mul, cyclicDilogHomogenized_eq_prod]
-    refine mul_ne_zero (cyclicDilog_ne_zero hζ.pow_eq_one ha1)
-      (prod_ne_zero_iff.mpr fun k _ ↦ pow_ne_zero _ fun h ↦ hay ?_)
-    rw [sub_eq_zero.mp h, mul_pow, mul_pow, ← pow_mul, mul_comm k, pow_mul, hζ.pow_eq_one, one_pow,
-      one_mul, one_mul]
+    rw [pow_zero, one_mul]
+    exact mul_ne_zero (cyclicDilog_ne_zero hζ.pow_eq_one ha1)
+      (cyclicDilogHomogenized_ne_zero hζ.pow_eq_one
+        (by rwa [mul_pow, hζ.pow_eq_one, one_mul]))
 
 /-- The difference equation of `normPolynomial` under `x ↦ ζ x`. -/
 private theorem mul_eval_normPolynomial_mul (hζ : IsPrimitiveRoot ζ n) (hn : 0 < n) (x y : K) :
@@ -308,10 +305,9 @@ private theorem mul_prod_reducedNumerator_mul_left (hζ : IsPrimitiveRoot ζ n) 
     ζ ^ (n * (n - 1) / 2) * ((1 - x ^ n) * (x - y) ^ n) *
         ∏ j ∈ range n, reducedNumerator n ζ (ζ * x) y (ζ ^ j * z) =
       (1 - x) ^ n * (x ^ n - y ^ n) * ∏ j ∈ range n, reducedNumerator n ζ x y (ζ ^ j * z) := by
-  have hzn (j : ℕ) : (ζ ^ j * z) ^ n = z ^ n := by
-    rw [mul_pow, ← pow_mul, mul_comm j, pow_mul, hζ.pow_eq_one, one_pow, one_mul]
   have h := prod_congr (rfl : range n = range n) fun j _ ↦
-    mul_reducedNumerator_mul_left (x := x) (y := y) (z := ζ ^ j * z) hζ hn (by rw [hzn, hrel])
+    mul_reducedNumerator_mul_left (x := x) (y := y) (z := ζ ^ j * z) hζ hn 
+    (by rw [pow_mul_pow_eq_pow_of_pow_eq_one hζ.pow_eq_one, hrel])
   have hprod : ∏ j ∈ range n, (x - y * (ζ ^ j * z)) = x ^ n - (y * z) ^ n := by
     rw [← hζ.prod_sub_pow_mul hn]
     exact prod_congr rfl fun j _ ↦ by ring
@@ -334,10 +330,8 @@ private theorem degree_coeff_reducedNumerator_add_le (n : ℕ) (ζ y : K) (k : �
     have h1 : (qPochhammer (C ζ * C y) (C ζ) i).natDegree = 0 := by
       rw [← C_mul, ← map_qPochhammer (C : K →+* K[X]), natDegree_C]
     refine natDegree_mul_le.trans ?_
-    rw [h1, zero_add, qPochhammer_def]
-    refine (natDegree_prod_le _ _).trans ((sum_le_card_nsmul _ _ 1 fun j _ ↦ ?_).trans (by simp))
-    rw [mul_right_comm, ← pow_add, ← C_pow]
-    exact natDegree_one_sub_C_mul_X_le _
+    rw [h1, zero_add, ← C_pow]
+    exact natDegree_qPochhammer_le _ _ _
   have hsum : reducedNumerator n (C (C ζ)) (C X) (C (C y)) (X : K[X][X]) =
       ∑ i ∈ range n, C (q i) * X ^ i := by
     simp [reducedNumerator, q, map_qPochhammer (C : K[X] →+* K[X][X])]
@@ -354,15 +348,17 @@ private theorem degree_coeff_reducedNumerator_add_le (n : ℕ) (ζ y : K) (k : �
 private theorem reducedNumerator_one_zero (hζ : IsPrimitiveRoot ζ n) (hn : 0 < n) (y : K) :
     reducedNumerator n ζ 1 y 0 = n := by
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
-  rw [reducedNumerator, sum_range_succ', sum_eq_zero fun k _ ↦ by rw [zero_pow k.succ_ne_zero, mul_zero]]
+  rw [reducedNumerator, sum_range_succ',
+    sum_eq_zero fun k _ ↦ by rw [zero_pow k.succ_ne_zero, mul_zero]]
   simp [qPochhammer_self, hζ.prod_one_sub_pow_eq_order]
 
 /-- `prod_reducedNumerator` over an algebraically closed field. -/
 private theorem prod_reducedNumerator_of_isAlgClosed [IsAlgClosed K] (hζ : IsPrimitiveRoot ζ n)
-    (hn : 0 < n) (hy : y ≠ 0) (hyn : y ^ n ≠ 1) (hrel : (1 - y ^ n) * z ^ n = 1 - x ^ n) :
+    (hy : y ≠ 0) (hyn : y ^ n ≠ 1) (hrel : (1 - y ^ n) * z ^ n = 1 - x ^ n) :
     cyclicDilog n ζ 1 * cyclicDilog n ζ (ζ * y) *
         ∏ j ∈ range n, reducedNumerator n ζ x y (ζ ^ j * z) =
       (n : K) ^ n * (cyclicDilog n ζ x * cyclicDilogHomogenized n ζ x (ζ * y)) := by
+  have hn : 0 < n := Nat.pos_of_ne_zero fun h ↦ hyn (by rw [h, pow_zero])
   have hY : 1 - y ^ n ≠ 0 := sub_ne_zero.mpr hyn.symm
   set w : K[X] := C (1 - y ^ n)⁻¹ * (1 - X ^ n) with hw
   have hwx (x z : K) : z ^ n = w.eval x ↔ (1 - y ^ n) * z ^ n = 1 - x ^ n := by
@@ -399,7 +395,7 @@ private theorem prod_reducedNumerator_of_isAlgClosed [IsAlgClosed K] (hζ : IsPr
   have hζ0 := hζ.ne_zero hn.ne'
   have hdvd : normPolynomial n ζ y ∣ P := by
     refine (IsAlgClosed.splits _).dvd_of_comp_mul_eq_comp_mul hinv fun a _ ↦ ?_
-    obtain ⟨s, hs⟩ := exists_eval_normPolynomial_ne_zero hζ hn hy hyn a
+    obtain ⟨s, hs⟩ := exists_eval_normPolynomial_ne_zero hζ hy hyn a
     refine ⟨s, ?_⟩
     simpa [IsRoot, mul_left_iterate] using hs
   obtain ⟨c, hc, -⟩ := exists_eq_mul_C_of_dvd_of_natDegree_le hdvd
@@ -415,14 +411,14 @@ private theorem prod_reducedNumerator_of_isAlgClosed [IsAlgClosed K] (hζ : IsPr
 `(1 - y ^ n) z ^ n = 1 - x ^ n`, the product over the `n`-th roots of unity `ζ ^ j` of the
 numerators `N(x, y, ζ ^ j z)` is
 `n ^ n * (1 - x) ^ n * D_ζ(x) * H(x, ζ y) / (D_ζ(1) * D_ζ(ζ y))`. -/
-private theorem prod_cyclicHypergeomNumerator (hζ : IsPrimitiveRoot ζ n) (hn : 0 < n)
-    (hy : y ≠ 0) (hyn : y ^ n ≠ 1) (hrel : (1 - y ^ n) * z ^ n = 1 - x ^ n) :
+private theorem prod_cyclicHypergeomNumerator (hζ : IsPrimitiveRoot ζ n) (hy : y ≠ 0)
+    (hyn : y ^ n ≠ 1) (hrel : (1 - y ^ n) * z ^ n = 1 - x ^ n) :
     cyclicDilog n ζ 1 * cyclicDilog n ζ (ζ * y) *
         ∏ j ∈ range n, cyclicHypergeomNumerator n ζ x y (ζ ^ j * z) =
       (n : K) ^ n * (1 - x) ^ n * (cyclicDilog n ζ x * cyclicDilogHomogenized n ζ x (ζ * y)) := by
   let φ := algebraMap K (AlgebraicClosure K)
   have hφ : Function.Injective φ := φ.injective
-  have h := prod_reducedNumerator_of_isAlgClosed (hζ.map_of_injective hφ) hn
+  have h := prod_reducedNumerator_of_isAlgClosed (hζ.map_of_injective hφ)
     ((map_ne_zero φ).mpr hy) (x := φ x) (y := φ y) (z := φ z)
     (by rw [← map_pow]; exact (map_ne_one_iff φ hφ).mpr hyn)
     (by simpa using congrArg φ hrel)
@@ -454,19 +450,18 @@ theorem kms (hζ : IsPrimitiveRoot ζ n) (hx : x ≠ 0) (hy : y ≠ 0) (hxn : x 
     rw [h, sub_self, zero_mul] at hrel
     exact (sub_eq_zero.mp hrel.symm).symm)
   rw [kms_iff_cleared hζ.pow_eq_one hx hy (ne_zero_of_one_sub_pow_mul_pow_eq hxn hrel) hxn]
-  have hzn (j : ℕ) : (ζ ^ j * z) ^ n = z ^ n := by
-    rw [mul_pow, ← pow_mul, mul_comm j, pow_mul, hζ.pow_eq_one, one_pow, one_mul]
   -- The product over the orbit of `z` in terms of its first factor.
   have hN (w : K) := cyclicHypergeomNumerator_eq_mul_cyclicHypergeom (n := n) (x := x)
     (fun k _ ↦ qPochhammer_ne_zero_of_pow_ne_one (x := ζ * x) hζ.pow_eq_one
       (by rwa [mul_pow, hζ.pow_eq_one, one_mul]) k) y w
   have horbit := pow_mul_cyclicDilogHomogenized_eq (x := x) (y := y) (z := z) hζ.pow_eq_one
     (f := fun j ↦ cyclicHypergeomNumerator n ζ x y (ζ ^ j * z)) fun j ↦ by
-      have h := cyclicHypergeom_shift hζ hxn (z := ζ ^ j * z) (y := y) (by rw [hzn, hrel])
+      have h := cyclicHypergeom_shift hζ hxn (z := ζ ^ j * z) (y := y) 
+        (by rw [pow_mul_pow_eq_pow_of_pow_eq_one hζ.pow_eq_one, hrel])
       rw [← mul_assoc ζ, ← pow_succ'] at h
       simp only [hN]
       linear_combination qPochhammer (ζ * x) ζ n * h
-  have hnorm := prod_cyclicHypergeomNumerator hζ hn hy hyn hrel
+  have hnorm := prod_cyclicHypergeomNumerator hζ hy hyn hrel
   -- The inversion law and the value at one eliminate `D_ζ(x) * H(x, 1)`.
   have hinv := cyclicDilog_mul_prod_sub_pow_pow hζ.pow_eq_one x
   have hsq := cyclicDilog_one_sq hζ
