@@ -274,8 +274,10 @@ theorem trivializationAt_quotientMk {b : B}
     {v : TangentBundle (IB.prod IG) (ManifoldTotalSpace G P)}
     (hv : proj G P v.proj ∈ (trivializationAt G P b).baseSet) :
     trivializationAt (EB × AdjointModule IG G) (AtiyahBundle IB IG G P) b
-        (quotientMk IB IG G P v) = (proj G P v.proj, invariantCoord IB IG b v.proj v.snd) :=
-  trivializationAt_mk hv v.snd
+        (quotientMk IB IG G P v) = (proj G P v.proj, invariantCoord IB IG b v.proj v.snd) := by
+  obtain ⟨x, v⟩ := v
+  rw [quotientMk_mk]
+  exact trivializationAt_mk hv v
 
 /-- **The class of a tangent vector is invariant under the right action.** It is a `simp↓` lemma so
 that it fires before the action on an explicit tangent vector is unfolded. -/
@@ -289,7 +291,7 @@ theorem quotientMk_smul (g : Gᵐᵒᵖ) (v : TangentBundle (IB.prod IG) (Manifo
   have hgx : proj G P (op g • x) = proj G P x := ManifoldTotalSpace.proj_smul (op g) x
   have hxe : proj G P x ∈ e.baseSet :=
     mem_baseSet_trivializationAt _ _ _
-  refine e.injOn (e.mem_source.2 ?_) (e.mem_source.2 hxe) ?_
+  refine e.injOn (e.mem_source.2 ?_) (e.mem_source.2 (by rwa [proj_quotientMk])) ?_
   · rwa [proj_quotientMk, TangentBundle.proj_smul, hgx]
   · rw [e.coe_coe, TangentBundle.smul_mk, trivializationAt_quotientMk (by rwa [hgx]),
       trivializationAt_quotientMk hx]
@@ -309,7 +311,7 @@ theorem quotientMk_eq_iff {v w : TangentBundle (IB.prod IG) (ManifoldTotalSpace 
     quotientMk IB IG G P v = quotientMk IB IG G P w ↔ ∃ g : Gᵐᵒᵖ, g • v = w := by
   refine ⟨fun h ↦ ?_, ?_⟩
   · obtain ⟨g, hg⟩ := exists_op_smul_eq_of_proj_eq
-      (x := v.proj) (y := w.proj) (congrArg (fun z ↦ z.proj) h :)
+      (x := v.proj) (y := w.proj) (by simpa only [proj_quotientMk] using congrArg TotalSpace.proj h)
     obtain ⟨u, rfl⟩ : ∃ u, op g • u = w := ⟨(op g)⁻¹ • w, smul_inv_smul _ _⟩
     refine ⟨op g, congrArg _ ?_⟩
     rw [quotientMk_smul] at h
@@ -328,7 +330,8 @@ theorem contMDiff_quotientMk :
   have hproj : ContMDiff (IB.prod IG).tangent IB ∞
       (fun w : TangentBundle (IB.prod IG) (ManifoldTotalSpace G P) ↦ proj G P w.proj) :=
     (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG).comp (contMDiff_proj _)
-  refine contMDiffAt_totalSpace_iff.2 ⟨hproj v, ?_⟩
+  refine contMDiffAt_totalSpace_iff.2 ⟨by simpa only [proj_quotientMk] using hproj v, ?_⟩
+  simp only [proj_quotientMk]
   refine (contMDiffAt_invariantCoord hv (mem_chart_source HB _)).congr_of_eventuallyEq ?_
   filter_upwards [hproj.continuous.continuousAt.preimage_mem_nhds
     ((trivializationAt G P (proj G P v.proj)).open_baseSet.mem_nhds hv)] with w hw
@@ -364,7 +367,8 @@ theorem exists_contMDiffAt_quotientMk_eq
   set e := trivializationAt (EB × AdjointModule IG G) (AtiyahBundle IB IG G P) b
   have hbP := mem_baseSet_trivializationAt G P b
   have hbe : b ∈ e.baseSet := mem_baseSet_trivializationAt _ _ _
-  have hve : quotientMk IB IG G P v ∈ e.source := e.mem_source.2 hbe
+  have hve : quotientMk IB IG G P v ∈ e.source :=
+    e.mem_source.2 (by rwa [proj_quotientMk])
   -- The lift along the preferred section at `b`, whose value at the class of `v` is a translate
   -- `h⁻¹ • v` of `v`.
   set τ : TotalSpace (EB × AdjointModule IG G) (AtiyahBundle IB IG G P) →
@@ -372,7 +376,8 @@ theorem exists_contMDiffAt_quotientMk_eq
     ⟨preferredSection G P b (e y).1, invariantLift IB IG G P b (e y).1 (e y).2⟩
   have hτ : ContMDiffAt (IB.prod 𝓘(ℝ, EB × AdjointModule IG G)) (IB.prod IG).tangent ∞ τ
       (quotientMk IB IG G P v) := by
-    have h₁ : (e (quotientMk IB IG G P v)).1 = b := e.coe_fst' hbe
+    have h₁ : (e (quotientMk IB IG G P v)).1 = b := by
+      rw [e.coe_fst hve, proj_quotientMk]
     have h₂ : (e (quotientMk IB IG G P v)).1 ∈ (trivializationAt G P b).baseSet := by rwa [h₁]
     have h₃ : (e (quotientMk IB IG G P v)).1 ∈ (chartAt HB b).source := by
       rw [h₁]
@@ -410,7 +415,8 @@ theorem induction_on {motive : ∀ b, AtiyahBundle IB IG G P b → Prop} {b : B}
     (h : ∀ (x : ManifoldTotalSpace G P) (v : TangentSpace (IB.prod IG) x),
       motive (proj G P x) (mk IB IG x v)) : motive b w := by
   obtain ⟨⟨x, v⟩, hv⟩ := quotientMk_surjective IB IG G P ⟨b, w⟩
-  obtain rfl : proj G P x = b := congrArg TotalSpace.proj hv
+  obtain rfl : proj G P x = b := by
+    simpa only [proj_quotientMk] using congrArg TotalSpace.proj hv
   rw [quotientMk_mk, TotalSpace.mk_inj] at hv
   exact hv ▸ h x v
 
@@ -451,8 +457,8 @@ theorem quotientHomeomorph_symm_quotientMk
 `simp` form for an explicit tangent vector, whose class `quotientMk_mk` rewrites. -/
 @[simp]
 theorem quotientHomeomorph_symm_mk (x : ManifoldTotalSpace G P) (v : TangentSpace (IB.prod IG) x) :
-    (quotientHomeomorph IB IG G P).symm ⟨proj G P x, mk IB IG x v⟩ = Quotient.mk _ ⟨x, v⟩ :=
-  quotientHomeomorph_symm_quotientMk ⟨x, v⟩
+    (quotientHomeomorph IB IG G P).symm ⟨proj G P x, mk IB IG x v⟩ = Quotient.mk _ ⟨x, v⟩ := by
+  rw [← quotientMk_mk, quotientHomeomorph_symm_quotientMk]
 
 /-- **Smooth descent.** A map out of the Atiyah bundle is smooth exactly when its composite with
 the quotient map from the tangent bundle is. -/
