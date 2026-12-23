@@ -10,6 +10,8 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.Subspace
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData
 import TauCeti.GroupTheory.Coset.Basic
+import TauCeti.MeasureTheory.Group.InvariantProbabilityMeasure
+import TauCeti.Topology.Algebra.Group.Quotient.Basic
 
 /-!
 # Means of invariant forms over the adelic points of an isotropic subspace
@@ -41,6 +43,8 @@ Haar probability), `Λ₀` is invariant under the operators `ϱ (x⁻¹ a)` for 
 * `TauCeti.FramedHermitianSpace.norm_subspaceMean_le`: `‖Λ₀‖ ≤ ν(Z(𝔸) / Z(E)) ‖Λ‖`.
 * `TauCeti.FramedHermitianSpace.subspaceMean_apply_dataHeisenbergRep`: for measurable
   translations and a right-invariant measure, `Λ₀ (ϱ (x⁻¹ a) f) = Λ₀ f` for `a ∈ Z(𝔸)`.
+* `TauCeti.FramedHermitianSpace.subspaceMean_eq_integral_comp`: for a homomorphism `g` from `A` onto
+  `Z(𝔸)` that maps `N` into `Z(E)`, `Λ₀ f` is the mean of `Λ (ϱ (x⁻¹ g(b)) f)` over `b ∈ A / N`.
 * `TauCeti.FramedHermitianSpace.norm_sub_subspaceMean_apply_le`: for a probability measure,
   `|(Λ - Λ₀) f|` is at most any bound of the differences `|Λ f - Λ (ϱ (x⁻¹ a) f)|`, `a ∈ Z(𝔸)`.
 
@@ -171,6 +175,32 @@ theorem subspaceMean_apply_dataHeisenbergRep [MeasurableAdd (Z.adelicPoints ⧸ 
   exact HeisenbergDatum.Representation.isotropicMean_apply_map _ _ _ _ _ f
 
 end IsFiniteMeasure
+
+/-- **Changing variables in the mean.** Let `g` be a continuous homomorphism from a topological
+group `A` onto `Z(𝔸)` that maps a subgroup `N` into `Z(E)`. For right-invariant probability measures
+on `Z(𝔸) / Z(E)` and on `A / N`, the mean of `Λ (ϱ (x⁻¹ a) f)` over `a ∈ Z(𝔸) / Z(E)` is the mean of
+`Λ (ϱ (x⁻¹ g(b)) f)` over `b ∈ A / N`, the integrand being evaluated at a representative `b` of each
+class. -/
+theorem subspaceMean_eq_integral_comp {A : Type*} [AddCommGroup A] [TopologicalSpace A]
+    [IsTopologicalAddGroup A] {N : AddSubgroup A} [MeasurableSpace (A ⧸ N)] [BorelSpace (A ⧸ N)]
+    [BorelSpace (Z.adelicPoints ⧸ Z.rationalPoints)] [IsProbabilityMeasure ν]
+    [ν.IsAddRightInvariant] (μ : Measure (A ⧸ N)) [IsProbabilityMeasure μ] [μ.IsAddRightInvariant]
+    {g : A →+ Z.adelicPoints} (hg : Continuous g) (hsurj : Function.Surjective g)
+    (hN : N ≤ Z.rationalPoints.comap g) (f : W.spaceOfData s) :
+    V.subspaceMean W hZ hℓ ν f =
+      ∫ q : A ⧸ N, ℓ (W.dataHeisenbergRep s (V.frameCoords.symm (g q.out)) f) ∂μ := by
+  -- `φ : A / N → Z(𝔸) / Z(E)` is the homomorphism induced by `g`.
+  let φ := QuotientAddGroup.map N Z.rationalPoints g hN
+  have hφ : Continuous φ := QuotientAddGroup.continuous_map N Z.rationalPoints g hg hN
+  have hφs : Function.Surjective φ := QuotientAddGroup.map_surjective_of_surjective _ _ _
+    (QuotientAddGroup.mk_surjective.comp hsurj) hN
+  rw [subspaceMean_apply, ← Measure.integral_comp_eq_of_isAddRightInvariant μ ν φ hφ.measurable hφs
+    (V.integrable_apply_dataHeisenbergRep_out W hZ hℓ ν f).aestronglyMeasurable]
+  congr with q
+  have hq : φ q = (g q.out : Z.adelicPoints ⧸ Z.rationalPoints) := by
+    conv_lhs => rw [← QuotientAddGroup.out_eq' q]
+    exact QuotientAddGroup.map_mk _ _ _ hN _
+  rw [hq, V.apply_dataHeisenbergRep_out_mk W hZ hℓ]
 
 /-- For a probability measure, the difference `Λ - Λ₀` between an invariant form and its mean is
 bounded at `f` by any bound `B` of the norms `‖Λ f - Λ (ϱ (x⁻¹ a) f)‖`, `a ∈ Z(𝔸)`: the complex

@@ -109,13 +109,8 @@ theorem nonempty_equiv_ofGL_schurRep_comp_glBlockSucc (hμ : μ.colLen 0 ≤ N +
     inferInstance
   obtain ⟨eqμ⟩ := nonempty_equiv_ofGL_schurRep_rationalWeylRep (N + 1) μ hμ e
   obtain ⟨br⟩ := nonempty_equiv_rationalWeylRep_comp_glBlockSucc N l
-  have h (m : DominantWeight N) : Nonempty
-      ((ofGL (schurRep (R := ℂ) m.detShiftShape m.detShift)).Equiv (rationalWeylRep ℂ N m)) := by
-    have hw := nonempty_equiv_ofGL_schurRep_rationalWeylRep
-      N m.detShiftShape m.colLen_zero_detShiftShape_le m.detShift
-    rwa [m.shift_weightOfShape_detShiftShape] at hw
-  exact ⟨((eqμ.res (glBlockSucc ℂ N)).trans br).trans
-    (directSumEquivCongr fun m ↦ (h m).some.symm)⟩
+  exact ⟨((eqμ.res (glBlockSucc ℂ N)).trans br).trans (directSumEquivCongr fun m ↦
+    (m : DominantWeight N).nonempty_equiv_ofGL_schurRep_rationalWeylRep.some.symm)⟩
 
 private theorem isIntertwiningMap_schurRep_glBlockSucc_iff
     (T : Matrix (BoundedSSYT N μ₀) (BoundedSSYT (N + 1) μ) ℂ) :

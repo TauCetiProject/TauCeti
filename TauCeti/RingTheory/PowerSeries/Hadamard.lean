@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.BilinearMap
-public import Mathlib.RingTheory.PowerSeries.Derivative
 public import Mathlib.RingTheory.PowerSeries.Substitution
 public import TauCeti.RingTheory.MvPowerSeries.Equiv
+public import TauCeti.RingTheory.PowerSeries.HasseDeriv.Basic
 
 /-!
 # Hadamard products and diagonals of power series
@@ -24,7 +24,8 @@ linked: the diagonal of `f(x) g(y)` is `hadamard f g`.
 The Hadamard product is associative, with identity the geometric series `mk 1 = ∑ Xⁿ = (1 - X)⁻¹`
 rather than `1`, and over a commutative semiring it is commutative and bilinear. Hadamard
 products with the series `∑ cⁿ Xⁿ` and `∑ n Xⁿ` are the rescaling `f(c X)` and the Euler operator
-`X d/dX`.
+`X d/dX`. The Hadamard product with `∑ (m + n).choose m cⁿ Xⁿ`, the expansion of
+`(1 - c X)⁻⁽ᵐ⁺¹⁾`, is the `m`th Hasse derivative of `Xᵐ f(c X)`.
 
 ## Main definitions
 
@@ -44,6 +45,10 @@ products with the series `∑ cⁿ Xⁿ` and `∑ n Xⁿ` are the rescaling `f(c
   `PowerSeries.hadamard_C`, `PowerSeries.hadamard_monomial`, `PowerSeries.hadamard_X`).
 * `PowerSeries.mk_pow_hadamard`, `PowerSeries.mk_natCast_hadamard`: rescaling and the Euler
   operator as Hadamard products.
+* `PowerSeries.mk_choose_mul_pow_hadamard`, `PowerSeries.factorial_smul_hadamard_mk_choose`: the
+  Hadamard product with `∑ (m + n).choose m cⁿ Xⁿ` as a Hasse derivative, and `m!` times it as an
+  iterated derivative; `PowerSeries.hadamard_mk_choose_mul_pow` and
+  `PowerSeries.factorial_smul_hadamard_mk_choose_right` with the binomial series on the right.
 * `PowerSeries.map_hadamard`, `MvPowerSeries.map_diagonal`: coefficient ring homomorphisms commute
   with Hadamard products and diagonals.
 * `MvPowerSeries.diagonal_one`, `MvPowerSeries.diagonal_powerSeries`: the diagonal of `1` is `1`
@@ -221,6 +226,36 @@ left. -/
 theorem hadamard_mk_natCast (f : R⟦X⟧) :
     hadamard f (mk fun n ↦ (n : R)) = X * d⁄dX f := by
   rw [hadamard_comm, mk_natCast_hadamard]
+
+/-- The Hadamard product with `∑ (m + n).choose m cⁿ Xⁿ` is the `m`th Hasse derivative of
+`Xᵐ f(c X)`. -/
+theorem mk_choose_mul_pow_hadamard (m : ℕ) (c : R) (f : R⟦X⟧) :
+    hadamard (mk fun n ↦ ((m + n).choose m : R) * c ^ n) f =
+      hasseDeriv m (X ^ m * rescale c f) := by
+  ext n
+  simp [coeff_X_pow_mul, add_comm m n, mul_assoc]
+
+/-- The **binomial identity** `m! (∑ (m + n).choose m cⁿ Xⁿ ⊙ f) = (d/dX)ᵐ (Xᵐ f(c X))`, where `⊙`
+is the Hadamard product. `PowerSeries.mk_choose_mul_pow_hadamard` is the form without the factor
+`m!`, with a Hasse derivative on the right. -/
+theorem factorial_smul_hadamard_mk_choose (m : ℕ) (c : R) (f : R⟦X⟧) :
+    (m.factorial : R) • hadamard (mk fun n ↦ ((m + n).choose m : R) * c ^ n) f =
+      (d⁄dX)^[m] (X ^ m * rescale c f) := by
+  rw [mk_choose_mul_pow_hadamard, Nat.cast_smul_eq_nsmul, factorial_smul_hasseDeriv]
+
+/-- The Hadamard product with `∑ (m + n).choose m cⁿ Xⁿ` is the `m`th Hasse derivative of
+`Xᵐ f(c X)`, on the right as on the left. -/
+theorem hadamard_mk_choose_mul_pow (m : ℕ) (c : R) (f : R⟦X⟧) :
+    hadamard f (mk fun n ↦ ((m + n).choose m : R) * c ^ n) =
+      hasseDeriv m (X ^ m * rescale c f) := by
+  rw [hadamard_comm, mk_choose_mul_pow_hadamard]
+
+/-- The binomial identity `m! (f ⊙ ∑ (m + n).choose m cⁿ Xⁿ) = (d/dX)ᵐ (Xᵐ f(c X))`, with the
+binomial series on the right of the Hadamard product `⊙`. -/
+theorem factorial_smul_hadamard_mk_choose_right (m : ℕ) (c : R) (f : R⟦X⟧) :
+    (m.factorial : R) • hadamard f (mk fun n ↦ ((m + n).choose m : R) * c ^ n) =
+      (d⁄dX)^[m] (X ^ m * rescale c f) := by
+  rw [hadamard_comm, factorial_smul_hadamard_mk_choose]
 
 end CommSemiring
 
