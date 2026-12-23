@@ -530,10 +530,10 @@ theorem map_jet (φ : M →ₗ[A] M') (m : ℕ) (x : M) :
 /-- `map R φ m` is induced by the base change `a ⊗ₜ x ↦ a ⊗ₜ φ x` of `φ`. -/
 @[simp]
 theorem map_mkQ (φ : M →ₗ[A] M') (m : ℕ) (z : A ⊗[R] M) :
-    map R φ m (mkQ R A M m z) = mkQ R A M' m ((φ.restrictScalars R).baseChange A z) := by
-  induction z using TensorProduct.inductionOn with
-  | tmul a x => simp
-  | add y z hy hz => simp only [map_add, hy, hz]
+    map R φ m (mkQ R A M m z) = mkQ R A M' m ((φ.restrictScalars R).baseChange A z) :=
+  -- The case `B = A`, where `Algebra.linearMap A A` is the identity by definition, and
+  -- `LinearMap.baseChange` is by definition `AlgebraTensorModule.map` of the identity.
+  mapAlgebra_mkQ (R := R) (B := A) φ m z
 
 @[simp]
 protected theorem map_zero (m : ℕ) : map R (0 : M →ₗ[A] M') m = 0 :=
