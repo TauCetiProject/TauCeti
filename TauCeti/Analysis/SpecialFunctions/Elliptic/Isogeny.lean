@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Dual.Basic
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.Differential
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.VariableChange
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Endomorphism
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.FunctionField.ScalarMap
@@ -192,7 +193,7 @@ theorem dual_scalarIsogeny :
   obtain ⟨P, rfl⟩ := Hom.pointMap_surjective (Hom.ofIsogeny_ne_zero (scalarIsogeny c h)) Q
   rw [pointMap_dual_pointMap, degree_scalarIsogeny, pointMap_ofIsogeny_scalarIsogeny,
     pointMap_ofIsogeny_scalarIsogeny]
-  simpa only [Units.val_mk0, AddMonoidHom.comp_apply, AddMonoidHom.nsmul_apply,
+  simpa only [Units.val_mk0, AddMonoidHom.comp_apply, smul_apply,
     AddMonoidHom.id_apply] using (DFunLike.congr_fun (scalarPointHom_dual_comp c h) P).symm
 
 /-- For a lattice inclusion of index `n`, the dual sends `P'(z)` to `P(n z)`. -/
@@ -392,7 +393,7 @@ theorem pointMap_scalarHom (α : ℂ) (h : ∀ z ∈ L.lattice, α * z ∈ L'.la
     (P : L.weierstrassCurve.toAffine.Point) :
     (scalarHom α h).pointMap P = scalarPointHom α h P := by
   obtain rfl | hα := eq_or_ne α 0
-  · rw [scalarHom_zero, Hom.zero_pointMap, scalarPointHom_zero, AddMonoidHom.zero_apply]
+  · rw [scalarHom_zero, Hom.zero_pointMap, scalarPointHom_zero, zero_apply]
   · rw [scalarHom_of_ne_zero hα]
     exact pointMap_ofIsogeny_scalarIsogeny (Units.mk0 α hα) h P
 
@@ -446,7 +447,7 @@ theorem scalarHom_add {α β : ℂ} (hα : ∀ z ∈ L.lattice, α * z ∈ L'.la
       scalarHom α hα + scalarHom β hβ :=
   Hom.ext_pointMap fun P ↦ by
     rw [Hom.add_pointMap, pointMap_scalarHom, pointMap_scalarHom, pointMap_scalarHom,
-      scalarPointHom_add hα hβ, AddMonoidHom.add_apply]
+      scalarPointHom_add hα hβ, add_apply]
 
 /-- The morphism of a product of scalars is the composite of their morphisms. -/
 @[simp]
@@ -501,6 +502,20 @@ theorem pointMapHom_leftOrderEquivHom (α : L.lattice.leftOrder) :
   L.pointHom_ext fun z ↦ by
     rw [Hom.pointMapHom_apply, pointMap_leftOrderEquivHom_weierstrassPoint]
     exact (L.endRingHom_weierstrassPoint α z).symm
+
+/-- The endomorphism associated to a lattice multiplier acts on the invariant differential
+by that complex multiplier. -/
+@[simp]
+theorem pullbackDifferential_leftOrderEquivHom_invariantDifferential (L : PeriodPair)
+    (α : L.lattice.leftOrder) :
+    (L.leftOrderEquivHom α).pullbackDifferential
+        (invariantDifferential L.weierstrassCurve.toAffine) =
+      (α : ℂ) • invariantDifferential L.weierstrassCurve.toAffine := by
+  obtain rfl | hα := eq_or_ne α 0
+  · simp
+  · have hα' : (α : ℂ) ≠ 0 := fun h ↦ hα (Subtype.ext h)
+    rw [leftOrderEquivHom_apply, scalarHom_of_ne_zero hα', Hom.pullbackDifferential_ofIsogeny]
+    exact pullbackDifferential_scalarIsogeny_invariantDifferential _ _
 
 /-- **The degree of an endomorphism is the norm**: the endomorphism of a multiplier `α` has degree
 `|α|²`. -/

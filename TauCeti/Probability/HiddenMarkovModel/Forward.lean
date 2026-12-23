@@ -38,6 +38,8 @@ space the recursion is a product of matrices (`forward_eq_vecMul`, `likelihood_e
   state paths ending in the given state.
 * `TauCeti.HMM.likelihood_eq_tsum`: the likelihood is the sum of the joint density over all state
   paths.
+* `TauCeti.HMM.forward_eq_of_jointDensity_eq`, `TauCeti.HMM.likelihood_eq_of_jointDensity_eq`:
+  models with the same joint density have the same forward variable and likelihood.
 * `TauCeti.HMM.forward_le_likelihood`: the forward variable at a time is at most the likelihood
   at that time.
 * `TauCeti.HMM.forward_succ_le`: the forward variable at time `t + 1` is at most the likelihood at
@@ -142,6 +144,18 @@ theorem likelihood_eq_tsum (y : ℕ → Y) (n : ℕ) :
     M.likelihood y n = ∑' x : Fin (n + 1) → S, M.jointDensity (fun i ↦ x (Fin.clamp i n)) y n := by
   conv_rhs => rw [← (Fin.snocEquiv fun _ ↦ S).tsum_eq, tsum_prod']
   simp [likelihood, M.forward_eq_tsum]
+
+/-- Models with the same joint density have the same forward variable. -/
+theorem forward_eq_of_jointDensity_eq {N : HMM S Y} (h : M.jointDensity = N.jointDensity) :
+    M.forward = N.forward := by
+  funext y t s
+  rw [M.forward_eq_tsum, N.forward_eq_tsum, h]
+
+/-- Models with the same joint density have the same likelihood. -/
+theorem likelihood_eq_of_jointDensity_eq {N : HMM S Y} (h : M.jointDensity = N.jointDensity) :
+    M.likelihood = N.likelihood := by
+  funext y n
+  rw [M.likelihood_def, N.likelihood_def, M.forward_eq_of_jointDensity_eq h]
 
 /-! ### Bounds and finiteness -/
 

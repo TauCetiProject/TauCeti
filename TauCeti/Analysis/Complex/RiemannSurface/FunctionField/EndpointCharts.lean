@@ -344,4 +344,10 @@ theorem existsUnique_ratFunc_of_restrict_eq
   · simpa [G, g] using gluePlaneComplZero_compl h x
   · exact restrictRatFuncPlane.toRingHom.injective (hr₀.trans (ext fun z ↦ by simp [G, g]).symm)
 
+theorem restrictRatFuncPlane_X_ne_zero : restrictRatFuncPlane RatFunc.X ≠ 0 :=
+  (map_ne_zero _).mpr RatFunc.X_ne_zero
+
+theorem restrictRatFuncComplZero_X_ne_zero : restrictRatFuncComplZero RatFunc.X ≠ 0 :=
+  (map_ne_zero _).mpr RatFunc.X_ne_zero
+
 end TauCeti.RiemannSurface.MeromorphicFunction
