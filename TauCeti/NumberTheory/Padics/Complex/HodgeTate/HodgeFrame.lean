@@ -90,15 +90,6 @@ theorem mem_integralFixedSL {F : Filter G} {Y : SpecialLinearGroup ι (PadicAlgC
       ∀ᶠ g : G in F, (Y : Matrix ι ι (PadicAlgCl p)).map g = Y :=
   and_congr_left' (forall₂_congr fun _ _ ↦ Valued.integer.mem_iff)
 
-/-- A property that holds for `F`-almost all `g` at `(j g, N g)` holds for `map j F`-almost all
-elements of `G` at some choice of `N` over the fibres of `j`. -/
-private theorem exists_eventually_map {Γ X : Type*} [Nonempty X] {j : Γ → G} {F : Filter Γ}
-    {N : Γ → X} {P : G → X → Prop} (h : ∀ᶠ g in F, P (j g) (N g)) :
-    ∃ N' : G → X, ∀ᶠ g in map j F, P g (N' g) := by
-  refine ⟨fun g ↦ Classical.epsilon (P g), ?_⟩
-  filter_upwards [image_mem_map h] with g ⟨γ, hγ, hg⟩
-  exact Classical.epsilon_spec ⟨N γ, hg ▸ hγ⟩
-
 variable {θ : R →+* ℂ_[p]} {s : PadicAlgCl p →+* R}
   {φR : (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) → R →+* R}
   {φK : (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) → K →+* K}
@@ -213,8 +204,8 @@ theorem exists_hodge_frame (hθ : ∀ x, θ x = 0 ↔ x ∈ IsLocalRing.maximalI
       ∀ᶠ g in F, ∀ l, (N g).map θ *ᵥ (j g • (W.map θ).col l) =
         twist (-k l) (j g).toRingEquiv • (W.map θ).col l := by
   -- move the invariance to `map j F` on `G`, choosing the matrices over the fibres of `j`
-  obtain ⟨N', hinv'⟩ := exists_eventually_map (P := fun g (X : Matrix ι ι R) ↦
-    X.map (algebraMap R K) * U.map (φK g) = U) hinv
+  obtain ⟨N', hinv'⟩ := Filter.skolem.mp (eventually_map.mpr (hinv.mono fun g hg ↦ ⟨N g, hg⟩) :
+    ∀ᶠ g in map j F, ∃ X : Matrix ι ι R, X.map (algebraMap R K) * U.map (φK g) = U)
   have hYs (Y₀ : SpecialLinearGroup ι (PadicAlgCl p)) :
       ((SpecialLinearGroup.map s Y₀ : SpecialLinearGroup ι R) : Matrix ι ι R).map
         (algebraMap R K) = (Y₀ : Matrix ι ι (PadicAlgCl p)).map (algebraMap R K ∘ s) := by
