@@ -105,28 +105,38 @@ noncomputable def restrictSmallEtaleGmGrpIso :
   ((abelianSheafToGrpSheafPushforwardIso (smallEtaleTopology S) (etaleTopology.over S)
     (Etale.forget S)).app bigEtaleGm(S)).symm
 
-/-- The comparison of group sheaves is the identity on sections. -/
-@[simp]
-lemma restrictSmallEtaleGmGrpIso_hom_hom_app (U : S.Etaleᵒᵖ) :
-    (restrictSmallEtaleGmGrpIso S).hom.hom.app U = 𝟙 _ := by
-  ext x
-  obtain ⟨a, rfl⟩ := (abelianSheafToGrpSheafObjEquiv bigEtaleGm(S)
-    ((Etale.forget S).op.obj U)).surjective x
-  rw [restrictSmallEtaleGmGrpIso, Iso.symm_hom, Iso.app_inv]
+/-- The comparison sends a unit on the big étale site to the same unit on the small étale
+site. -/
+@[simp↓]
+lemma restrictSmallEtaleGmGrpIso_hom_app (U : S.Etaleᵒᵖ)
+    (r : Γ(((Etale.forget S).obj U.unop).left, ⊤)ˣ) :
+    (restrictSmallEtaleGmGrpIso S).hom.hom.app U
+        (GmGrpObjEquiv
+          (hJ := etaleTopology_le_proetaleTopology.trans proetaleTopology_le_fpqcTopology)
+          ((Etale.forget S).obj U.unop) r) =
+      abelianSheafToGrpSheafObjEquiv (GmEtale S) U (.ofAdd (.ofMul r)) := by
+  rw [GmGrpObjEquiv_apply, restrictSmallEtaleGmGrpIso, Iso.symm_hom, Iso.app_inv]
+  -- The cited formula ends in the restriction of `Gm S` from the étale site, and the goal in
+  -- `GmEtale S`, its restriction from the fpqc site. As in the definition, unfolding both
+  -- pushforwards gives the same sheaf, so the two section equivalences are definitionally equal.
   exact abelianSheafToGrpSheafPushforwardIso_inv_app_hom_app (smallEtaleTopology S)
-    (etaleTopology.over S) (Etale.forget S) bigEtaleGm(S) U a
+    (etaleTopology.over S) (Etale.forget S) bigEtaleGm(S) U (.ofAdd (.ofMul r))
 
-/-- The inverse comparison of group sheaves is the identity on sections. -/
-@[simp]
-lemma restrictSmallEtaleGmGrpIso_inv_hom_app (U : S.Etaleᵒᵖ) :
-    (restrictSmallEtaleGmGrpIso S).inv.hom.app U = 𝟙 _ := by
-  ext x
-  obtain ⟨a, rfl⟩ := (abelianSheafToGrpSheafObjEquiv
-    (((Etale.forget S).sheafPushforwardContinuous _ (smallEtaleTopology S)
-      (etaleTopology.over S)).obj bigEtaleGm(S)) U).surjective x
-  rw [restrictSmallEtaleGmGrpIso, Iso.symm_inv, Iso.app_hom]
+/-- The inverse comparison sends a unit on the small étale site to the same unit on the big
+étale site. -/
+@[simp↓]
+lemma restrictSmallEtaleGmGrpIso_inv_app (U : S.Etaleᵒᵖ)
+    (r : Γ(((Etale.forget S).obj U.unop).left, ⊤)ˣ) :
+    (restrictSmallEtaleGmGrpIso S).inv.hom.app U
+        (abelianSheafToGrpSheafObjEquiv (GmEtale S) U (.ofAdd (.ofMul r))) =
+      GmGrpObjEquiv
+        (hJ := etaleTopology_le_proetaleTopology.trans proetaleTopology_le_fpqcTopology)
+        ((Etale.forget S).obj U.unop) r := by
+  rw [GmGrpObjEquiv_apply, restrictSmallEtaleGmGrpIso, Iso.symm_inv, Iso.app_hom]
+  -- The cited formula starts from the restriction of `Gm S` from the étale site, which is
+  -- `GmEtale S` by the same unfolding as in the forward formula.
   exact abelianSheafToGrpSheafPushforwardIso_hom_app_hom_app (smallEtaleTopology S)
-    (etaleTopology.over S) (Etale.forget S) bigEtaleGm(S) U a
+    (etaleTopology.over S) (Etale.forget S) bigEtaleGm(S) U (.ofAdd (.ofMul r))
 
 /-- The restriction map of `μ_n` along a morphism `f : U ⟶ V` of étale `S`-schemes is the map of
 `n`-th roots of unity induced by `f`. -/
