@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
 public import Mathlib.Algebra.Homology.AlternatingConst
-public import Mathlib.Algebra.Homology.Embedding.ExtendHomology
 public import Mathlib.RingTheory.PiTensorProduct
 public import TauCeti.AlgebraicTopology.CyclicObject.MixedCone
 public import TauCeti.Data.Matrix.Basis
@@ -23,8 +22,8 @@ Examples for the mixed cone of a precyclic module.
   and vanishes in the other degrees.
 * The mixed cone of the zero algebra is zero in every degree.
 * The corner embedding `x ↦ E_{rr} x` of an algebra `A` in a matrix algebra over `A` induces a map
-  of mixed cones. If there is more than one index then it does not commute with the degeneracies
-  which insert the unit.
+  of mixed cones. If `A` is nontrivial and there is more than one index, then it does not commute
+  with the degeneracy which inserts the unit in front of a tensor of degree zero.
 -/
 
 public section
@@ -34,52 +33,39 @@ open scoped TensorProduct Simplicial
 
 namespace TauCeti.Examples.PrecyclicCone
 
-section Const
-
-variable {C : Type*} [Category* C]
-
-/-- The constant cyclic object, with all structure maps the identity. -/
-@[expose, implicit_reducible]
-def constCyclicObject (X : C) : CyclicObject C where
-  toSimplicial := (SimplicialObject.const C).obj X
-  t _ := 1
-  t_pow _ := one_pow _
-  t_comp_δ_zero _ := by simp [SimplicialObject.δ]
-  t_comp_δ_succ _ := by simp [SimplicialObject.δ]
-  t_comp_σ_zero _ := by simp [SimplicialObject.σ]
-  t_comp_σ_succ _ := by simp [SimplicialObject.σ]
-
-/-- The faces of the constant cyclic object are the identity. -/
-lemma constCyclicObject_toPrecyclic_δ (X : C) {n : ℕ} (i : Fin (n + 2)) :
-    (constCyclicObject X).toPrecyclic.δ i = 𝟙 X := by
-  simp [constCyclicObject, SimplicialObject.δ]
-
-end Const
-
 section GroundRing
 
 variable (R : Type*) [CommRing R]
 
+private lemma toModuleIso_constantBaseRingEquiv_hom_tprod (n : ℕ) (a : Fin (n + 1) → R) :
+    (constantBaseRingEquiv (Fin (n + 1)) R).toLinearEquiv.toModuleIso.hom.hom (tprod R a) =
+      ∏ i, a i :=
+  constantBaseRingEquiv_tprod a
+
 /-- Multiplying the tensor factors identifies the precyclic bar construction of `R` over itself with
 the constant cyclic module `R`. -/
 noncomputable def precyclicBarSelfIso :
-    precyclicBar R R ≅ (constCyclicObject (ModuleCat.of R R)).toPrecyclic :=
+    precyclicBar R R ≅ (CyclicObject.const (ModuleCat.of R R)).toPrecyclic :=
   PrecyclicObject.isoMk
     (fun n ↦ (constantBaseRingEquiv (Fin (n + 1)) R).toLinearEquiv.toModuleIso)
     (fun n i ↦ precyclicBar.hom_ext fun a ↦ by
-      have h (m : ℕ) (x : Fin m → R) := constantBaseRingEquiv_tprod x
       rw [ModuleCat.hom_comp, LinearMap.comp_apply, precyclicBar.δ_tprod,
-        constCyclicObject_toPrecyclic_δ]
-      exact (h _ _).trans ((prod_hochschildFace i a).trans (h _ _).symm))
+        CyclicObject.const_toPrecyclic_δ]
+      refine (toModuleIso_constantBaseRingEquiv_hom_tprod R n _).trans ?_
+      rw [prod_hochschildFace]
+      exact (toModuleIso_constantBaseRingEquiv_hom_tprod R (n + 1) a).symm)
     (fun n ↦ precyclicBar.hom_ext fun a ↦ by
-      have h (m : ℕ) (x : Fin m → R) := constantBaseRingEquiv_tprod x
-      rw [ModuleCat.hom_comp, LinearMap.comp_apply, precyclicBar.t_tprod]
-      exact (h _ _).trans ((Equiv.prod_comp (finRotate (n + 1)).symm a).trans (h _ _).symm))
+      rw [ModuleCat.hom_comp, LinearMap.comp_apply, precyclicBar.t_tprod,
+        CyclicObject.const_toPrecyclic_t]
+      refine (toModuleIso_constantBaseRingEquiv_hom_tprod R n _).trans ?_
+      refine (Equiv.prod_comp (finRotate (n + 1)).symm a).trans ?_
+      exact (toModuleIso_constantBaseRingEquiv_hom_tprod R n a).symm)
 
 /-- `precyclicBarSelfIso` multiplies the entries of a pure tensor. -/
 lemma precyclicBarSelfIso_hom_app_tprod (n : ℕ) (a : Fin (n + 1) → R) :
-    ((precyclicBarSelfIso R).hom.app n).hom (tprod R a) = ∏ i, a i :=
-  constantBaseRingEquiv_tprod a
+    ((precyclicBarSelfIso R).hom.app n).hom (tprod R a) = ∏ i, a i := by
+  rw [precyclicBarSelfIso, PrecyclicObject.isoMk_hom_app]
+  exact toModuleIso_constantBaseRingEquiv_hom_tprod R n a
 
 /-- In natural degrees, the `b`-homology of the mixed cone of the precyclic bar construction of `R`
 over itself is that of the alternating constant complex, through the comparison from the mixed cone
@@ -90,7 +76,7 @@ noncomputable def homologyIso (n : ℕ) :
   (HomologicalComplex.homologyFunctor _ _ (n : ℤ)).mapIso
       ((PrecyclicObject.mixedConeFunctor _ ⋙ MixedComplex.forget _).mapIso
         (precyclicBarSelfIso R)) ≪≫
-    (constCyclicObject (ModuleCat.of R R)).mixedConeHomologyIso n ≪≫
+    (CyclicObject.const (ModuleCat.of R R)).mixedConeHomologyIso n ≪≫
     (HomologicalComplex.homologyFunctor _ _ n).mapIso
       (eqToIso (CyclicObject.toPrecyclic_hochschildComplex _) ≪≫
         AlgebraicTopology.alternatingFaceMapComplexConst.app (ModuleCat.of R R))
@@ -126,18 +112,19 @@ end Zero
 
 section Corner
 
-variable (R : Type*) [CommRing R] {A : Type*} [Ring A] [Algebra R A] {ι : Type} [Fintype ι]
-  [DecidableEq ι]
+variable (R : Type*) [CommRing R] {ι : Type} [Fintype ι] [DecidableEq ι]
 
 /-- The map of mixed cones induced by the corner embedding `x ↦ E_{rr} x`. -/
-noncomputable def cornerMap (r : ι) :
+noncomputable def cornerMap {A : Type*} [NonUnitalRing A] [Module R A] [IsScalarTower R A A]
+    [SMulCommClass R A A] (r : ι) :
     (precyclicBar R A).mixedCone ⟶ (precyclicBar R (Matrix ι ι A)).mixedCone :=
   PrecyclicObject.mixedConeMap (precyclicBarMap (Matrix.singleNonUnitalAlgHom R r))
 
-/-- If there is an index `q ≠ r`, the corner embedding does not commute with the degeneracy which
-inserts the unit in front of a tensor: the image of `1 ⊗ 1` is `E_{rr} ⊗ E_{rr}`, not
-`1 ⊗ E_{rr}`. -/
-theorem precyclicBarMap_corner_tprod_cons_one_ne [Nontrivial A] {q r : ι} (hqr : q ≠ r) :
+/-- If `A` is nontrivial and there is an index `q ≠ r`, the corner embedding does not commute with
+the degeneracy which inserts the unit in front of a tensor of degree zero: the image of `1 ⊗ 1` is
+`E_{rr} ⊗ E_{rr}`, not `1 ⊗ E_{rr}`. -/
+theorem precyclicBarMap_corner_tprod_cons_one_ne {A : Type*} [Ring A] [Algebra R A]
+    [Nontrivial A] {q r : ι} (hqr : q ≠ r) :
     ((precyclicBarMap (Matrix.singleNonUnitalAlgHom R (A := A) r)).app 1).hom
         (tprod R (Fin.cons 1 fun _ ↦ 1)) ≠
       tprod R (Fin.cons 1 fun _ ↦ Matrix.single r r 1) := by

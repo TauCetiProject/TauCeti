@@ -50,6 +50,8 @@ and `[n]_x ∣ [n]_{x ^ c}` for `c` coprime to `n`.
 * `TauCeti.geom_sum_range_mul`: `[m n]_x = [m]_x [n]_{x ^ m}` in any semiring.
 * `TauCeti.geom_sum_eq_one_add_mul_of_pow_eq_zero`: if `x ^ n = 0`, then `S = 1 + x S` for
   `S = ∑_{i < n} x ^ i`, in any semiring.
+* `TauCeti.pow_mul_geom_sum_of_pow_eq_one`, `TauCeti.geom_sum_mul_pow_of_pow_eq_one`: if
+  `x ^ n = 1`, then `∑_{i < n} x ^ i` absorbs the powers of `x` on both sides, in any semiring.
 * `TauCeti.geom_sum_dvd_geom_sum_pow_sub`: `[m]_x` divides `[n]_{x ^ m} - n` in any ring.
 * `TauCeti.sq_geom_sum_dvd_geom_sum_range_mul_sub`: `[m]_x ^ 2` divides `[m n]_x - n [m]_x` in
   any ring.
@@ -265,5 +267,25 @@ theorem mul_pow_sub_one_dvd_pow_sub_one {R : Type*} [CommRing R] {c x : R} {m l 
     (hc : c ∣ ∑ i ∈ range l, x ^ i) (hu : IsUnit (∑ i ∈ range m, x ^ i)) :
     c * (x ^ m - 1) ∣ x ^ l - 1 := by
   simpa only [geom_sum_mul] using mul_dvd_mul hc (hu.mul_left_dvd.mpr (dvd_refl (x - 1)))
+
+/-- If `x ^ n = 1`, then `∑ i < n, x ^ i` absorbs the powers of `x` on the left. -/
+theorem pow_mul_geom_sum_of_pow_eq_one {R : Type*} [Semiring R] {x : R} {n : ℕ} (hx : x ^ n = 1)
+    (k : ℕ) : x ^ k * ∑ i ∈ range n, x ^ i = ∑ i ∈ range n, x ^ i := by
+  have h : x * ∑ i ∈ range n, x ^ i = ∑ i ∈ range n, x ^ i := by
+    cases n with
+    | zero => simp
+    | succ n =>
+      conv_rhs => rw [sum_range_succ', pow_zero, ← hx]
+      simp_rw [mul_sum, ← pow_succ', sum_range_succ]
+  induction k with
+  | zero => rw [pow_zero, one_mul]
+  | succ k ih => rw [pow_succ, mul_assoc, h, ih]
+
+/-- If `x ^ n = 1`, then `∑ i < n, x ^ i` absorbs the powers of `x` on the right. -/
+theorem geom_sum_mul_pow_of_pow_eq_one {R : Type*} [Semiring R] {x : R} {n : ℕ} (hx : x ^ n = 1)
+    (k : ℕ) : (∑ i ∈ range n, x ^ i) * x ^ k = ∑ i ∈ range n, x ^ i := by
+  have h : Commute (x ^ k) (∑ i ∈ range n, x ^ i) :=
+    Commute.sum_right _ _ _ fun i _ ↦ Commute.pow_pow_self x k i
+  rw [← h.eq, pow_mul_geom_sum_of_pow_eq_one hx]
 
 end TauCeti

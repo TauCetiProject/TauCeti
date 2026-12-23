@@ -17,6 +17,7 @@ using the convention `d₀ ∘ τₙ = dₙ` for `n ≥ 1`. The cyclic bar const
 gives cyclic data of this kind for cyclic homology. We do not construct Connes’ cyclic category
 `Λ` or prove the equivalence with functors `Λᵒᵖ ⥤ C`.
 
+`TauCeti.CyclicObject.const` is the constant cyclic object on an object of `C`.
 `TauCeti.CyclicObject.map` postcomposes a cyclic object with a functor;
 `TauCeti.CyclicObject.map_id` and `TauCeti.CyclicObject.map_comp` give the identity and
 composition laws.
@@ -69,6 +70,17 @@ theorem ext {X Y : CyclicObject C} (h : X.toSimplicial = Y.toSimplicial)
   cases h
   cases eq_of_heq ht
   rfl
+
+/-- The constant cyclic object on `A`, with all structure maps the identity. -/
+@[expose, implicit_reducible, simps]
+def const (A : C) : CyclicObject C where
+  toSimplicial := (SimplicialObject.const C).obj A
+  t _ := 1
+  t_pow _ := one_pow _
+  t_comp_δ_zero _ := by simp [SimplicialObject.δ]
+  t_comp_δ_succ _ := by simp [SimplicialObject.δ]
+  t_comp_σ_zero _ := by simp [SimplicialObject.σ]
+  t_comp_σ_succ _ := by simp [SimplicialObject.σ]
 
 variable {D : Type u'} [Category.{v'} D]
 

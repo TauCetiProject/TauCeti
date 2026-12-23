@@ -362,7 +362,8 @@ lemma inr_descOfContraction : inr φ ≫ descOfContraction φ s = 𝟙 G := by
 
 /-- **The mapping cone of a morphism from a contractible complex.** If `F` has a contraction `s`,
 the mapping cone of `φ : F ⟶ G` is homotopy equivalent to `G`, through `descOfContraction` and the
-inclusion `inr` of `G`. -/
+inclusion `inr` of `G`. As in Mathlib's `homotopyCofiber.inrCompHomotopy`, every index of the
+complex shape has to be the target of some relation. -/
 noncomputable def homotopyEquivOfContraction (hc : ∀ j, ∃ i, c.Rel i j) :
     HomotopyEquiv (homotopyCofiber φ) G where
   hom := descOfContraction φ s

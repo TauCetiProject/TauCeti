@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.CyclicCohomology.Cochain
 import Mathlib.Algebra.BigOperators.Intervals
 import TauCeti.Algebra.BigOperators.AlternatingSum
+import TauCeti.Algebra.Ring.GeomSum
 import TauCeti.Logic.Equiv.Fin.Rotate
 
 /-!
@@ -159,35 +160,29 @@ theorem cyclicNorm_apply (φ : MultilinearMap (RingHom.id R) (fun _ : Fin (n + 1
 @[simp]
 theorem cyclicOperator_mul_cyclicNorm :
     cyclicOperator R A M n * cyclicNorm R A M n = cyclicNorm R A M n := by
-  have h := (Finset.sum_range_succ' (fun k ↦ cyclicOperator R A M n ^ k) (n + 1)).symm.trans
-    (Finset.sum_range_succ (fun k ↦ cyclicOperator R A M n ^ k) (n + 1))
-  rw [cyclicOperator_pow_eq_one, pow_zero, add_left_inj] at h
-  rw [cyclicNorm_def, Finset.mul_sum]
-  simp_rw [← pow_succ']
-  exact h
+  simpa only [pow_one, cyclicNorm_def] using
+    pow_mul_geom_sum_of_pow_eq_one (cyclicOperator_pow_eq_one (R := R) (A := A) (M := M) n) 1
 
 /-- The cyclic norm absorbs the cyclic operator on the right: `N λ = N`. -/
 @[simp]
 theorem cyclicNorm_mul_cyclicOperator :
     cyclicNorm R A M n * cyclicOperator R A M n = cyclicNorm R A M n := by
-  refine (Commute.sum_left _ _ _ fun k _ ↦ (Commute.self_pow _ k).symm).eq.trans ?_
-  exact cyclicOperator_mul_cyclicNorm
+  simpa only [pow_one, cyclicNorm_def] using
+    geom_sum_mul_pow_of_pow_eq_one (cyclicOperator_pow_eq_one (R := R) (A := A) (M := M) n) 1
 
 /-- The cyclic norm absorbs every power of the cyclic operator on the left. -/
 @[simp]
 theorem cyclicOperator_pow_mul_cyclicNorm (k : ℕ) :
     cyclicOperator R A M n ^ k * cyclicNorm R A M n = cyclicNorm R A M n := by
-  induction k with
-  | zero => rw [pow_zero, one_mul]
-  | succ k ih => rw [pow_succ, mul_assoc, cyclicOperator_mul_cyclicNorm, ih]
+  rw [cyclicNorm_def]
+  exact pow_mul_geom_sum_of_pow_eq_one (cyclicOperator_pow_eq_one n) k
 
 /-- The cyclic norm absorbs every power of the cyclic operator on the right. -/
 @[simp]
 theorem cyclicNorm_mul_cyclicOperator_pow (k : ℕ) :
     cyclicNorm R A M n * cyclicOperator R A M n ^ k = cyclicNorm R A M n := by
-  induction k with
-  | zero => rw [pow_zero, mul_one]
-  | succ k ih => rw [pow_succ', ← mul_assoc, cyclicNorm_mul_cyclicOperator, ih]
+  rw [cyclicNorm_def]
+  exact geom_sum_mul_pow_of_pow_eq_one (cyclicOperator_pow_eq_one n) k
 
 /-- The cyclic norm of any cochain is a cyclic cochain. -/
 theorem cyclicNorm_mem_cyclicCochains (φ : MultilinearMap (RingHom.id R) (fun _ : Fin (n + 1) ↦ A)

@@ -23,8 +23,9 @@ The construction is natural in `(F, G, φ, ν)`. If `F` has a contraction `s`, t
 mixed complex, with `B = φ ∘ s ∘ ν`, and the retraction `(x, y) ↦ y + φ (s x)` of the cone onto `G`
 is a map of mixed complexes and a homotopy equivalence of the underlying complexes.
 
-For the cyclic operator `t`, the norm `N` and the two boundaries `b`, `b'` of a cyclic module, the
-maps `φ = 1 - t : (C, b') ⟶ (C, b)` and `ν = N` give Connes' operator `B = (1 - t) s N`.
+For the signed cyclic operator `T = (-1)ⁿ t`, the norm `N` and the two boundaries `b`, `b'` of a
+cyclic module, the maps `φ = 1 - T : (C, b') ⟶ (C, b)` and `ν = N` give Connes' operator
+`B = (1 - T) s N`.
 
 ## Main definitions
 
@@ -86,13 +87,13 @@ lemma cofiber_B {i j : ℤ} (hij : i + 1 = j) :
   dite_eq_left hij
 
 /-- On the summand `G` of the cone, `B` is `ν`. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 lemma inrX_cofiber_B {i j : ℤ} (hij : i + 1 = j) :
     inrX φ i ≫ (cofiber φ ν hφν hνφ).B i j = ν.f i ≫ inlX φ i j hij := by
   simp [cofiber_B φ ν hφν hνφ hij]
 
 /-- On the summand `F` of the cone, `B` vanishes. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 lemma inlX_cofiber_B {i j : ℤ} (hij : i + 1 = j) (k : ℤ) :
     inlX φ i j hij ≫ (cofiber φ ν hφν hνφ).B j k = 0 := by
   by_cases hjk : j + 1 = k
@@ -208,6 +209,27 @@ lemma ofContractionMap_hom {F' G' : ChainComplex C ℤ} {φ' : F' ⟶ G'} {ν' :
     (hs : ∀ i j, α.f i ≫ s'.hom i j = s.hom i j ≫ α.f j) :
     (ofContractionMap φ ν hφν hνφ s hφν' hνφ' α β hφ hν hs).hom = β :=
   (rfl)
+
+@[simp]
+lemma ofContractionMap_id :
+    ofContractionMap φ ν hφν hνφ s hφν hνφ (𝟙 F) (𝟙 G) (by simp) (by simp) (by simp) = 𝟙 _ :=
+  hom_ext (ofContractionMap_hom ..)
+
+@[reassoc]
+lemma ofContractionMap_comp {F' G' F'' G'' : ChainComplex C ℤ} {φ' : F' ⟶ G'} {ν' : G' ⟶ F'}
+    {φ'' : F'' ⟶ G''} {ν'' : G'' ⟶ F''} (hφν' : φ' ≫ ν' = 0) (hνφ' : ν' ≫ φ' = 0)
+    (hφν'' : φ'' ≫ ν'' = 0) (hνφ'' : ν'' ≫ φ'' = 0) {s' : Homotopy (𝟙 F') 0}
+    {s'' : Homotopy (𝟙 F'') 0} (α : F ⟶ F') (β : G ⟶ G') (hφ : α ≫ φ' = φ ≫ β)
+    (hν : β ≫ ν' = ν ≫ α) (hs : ∀ i j, α.f i ≫ s'.hom i j = s.hom i j ≫ α.f j)
+    (α' : F' ⟶ F'') (β' : G' ⟶ G'') (hφ' : α' ≫ φ'' = φ' ≫ β') (hν' : β' ≫ ν'' = ν' ≫ α')
+    (hs' : ∀ i j, α'.f i ≫ s''.hom i j = s'.hom i j ≫ α'.f j) :
+    ofContractionMap φ ν hφν hνφ s hφν'' hνφ'' (α ≫ α') (β ≫ β')
+        (by rw [Category.assoc, hφ', reassoc_of% hφ])
+        (by rw [Category.assoc, hν', reassoc_of% hν])
+        (fun i j ↦ by simp [hs', reassoc_of% hs i j]) =
+      ofContractionMap φ ν hφν hνφ s hφν' hνφ' α β hφ hν hs ≫
+        ofContractionMap φ' ν' hφν' hνφ' s' hφν'' hνφ'' α' β' hφ' hν' hs' :=
+  hom_ext (by simp only [comp_hom, ofContractionMap_hom])
 
 variable [HasHomotopyCofiber φ]
 

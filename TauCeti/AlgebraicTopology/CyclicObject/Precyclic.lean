@@ -8,8 +8,8 @@ module
 public import Mathlib.Algebra.Homology.Homotopy
 public import Mathlib.AlgebraicTopology.AlternatingFaceMapComplex
 public import TauCeti.AlgebraicTopology.CyclicObject.Basic
-import Mathlib.Algebra.Ring.GeomSum
 import TauCeti.Algebra.BigOperators.AlternatingSum
+import TauCeti.Algebra.Ring.GeomSum
 
 /-!
 # Precyclic objects and their operators
@@ -117,7 +117,6 @@ lemma comp_app {X Y Z : PrecyclicObject C} (f : X ⟶ Y) (g : Y ⟶ Z) (n : ℕ)
 
 /-- An isomorphism of precyclic objects from isomorphisms in every degree commuting with the faces
 and with the cyclic operators. -/
-@[expose, simps]
 def isoMk {X Y : PrecyclicObject C} (e : ∀ n, X.obj n ≅ Y.obj n)
     (hδ : ∀ (n : ℕ) (i : Fin (n + 2)), X.δ i ≫ (e n).hom = (e (n + 1)).hom ≫ Y.δ i)
     (ht : ∀ n, (X.t n).asHom ≫ (e n).hom = (e n).hom ≫ (Y.t n).asHom) : X ≅ Y where
@@ -126,6 +125,20 @@ def isoMk {X Y : PrecyclicObject C} (e : ∀ n, X.obj n ≅ Y.obj n)
     { app n := (e n).inv
       comm_δ i := by rw [Iso.eq_inv_comp, ← reassoc_of% hδ, Iso.hom_inv_id, Category.comp_id]
       comm_t n := by rw [Iso.eq_inv_comp, ← reassoc_of% ht, Iso.hom_inv_id, Category.comp_id] }
+
+@[simp]
+lemma isoMk_hom_app {X Y : PrecyclicObject C} (e : ∀ n, X.obj n ≅ Y.obj n)
+    (hδ : ∀ (n : ℕ) (i : Fin (n + 2)), X.δ i ≫ (e n).hom = (e (n + 1)).hom ≫ Y.δ i)
+    (ht : ∀ n, (X.t n).asHom ≫ (e n).hom = (e n).hom ≫ (Y.t n).asHom) (n : ℕ) :
+    (isoMk e hδ ht).hom.app n = (e n).hom :=
+  (rfl)
+
+@[simp]
+lemma isoMk_inv_app {X Y : PrecyclicObject C} (e : ∀ n, X.obj n ≅ Y.obj n)
+    (hδ : ∀ (n : ℕ) (i : Fin (n + 2)), X.δ i ≫ (e n).hom = (e (n + 1)).hom ≫ Y.δ i)
+    (ht : ∀ n, (X.t n).asHom ≫ (e n).hom = (e n).hom ≫ (Y.t n).asHom) (n : ℕ) :
+    (isoMk e hδ ht).inv.app n = (e n).inv :=
+  (rfl)
 
 end Category
 
@@ -171,19 +184,15 @@ lemma one_sub_cyclicOperator_mul_cyclicNorm :
 @[simp]
 lemma cyclicOperator_pow_mul_cyclicNorm (k : ℕ) :
     X.cyclicOperator n ^ k * X.cyclicNorm n = X.cyclicNorm n := by
-  have h : X.cyclicOperator n * X.cyclicNorm n = X.cyclicNorm n := by
-    simpa [sub_mul, sub_eq_zero, eq_comm] using X.one_sub_cyclicOperator_mul_cyclicNorm n
-  induction k with
-  | zero => rw [pow_zero, one_mul]
-  | succ k ih => rw [pow_succ, mul_assoc, h, ih]
+  rw [cyclicNorm]
+  exact pow_mul_geom_sum_of_pow_eq_one (X.cyclicOperator_pow_eq_one n) k
 
 /-- The cyclic norm absorbs the powers of the signed cyclic operator on the right: `N Tᵏ = N`. -/
 @[simp]
 lemma cyclicNorm_mul_cyclicOperator_pow (k : ℕ) :
     X.cyclicNorm n * X.cyclicOperator n ^ k = X.cyclicNorm n := by
-  have h : Commute (X.cyclicOperator n ^ k) (X.cyclicNorm n) :=
-    Commute.sum_right _ _ _ fun i _ ↦ Commute.pow_pow_self (X.cyclicOperator n) k i
-  rw [← h.eq, cyclicOperator_pow_mul_cyclicNorm]
+  rw [cyclicNorm]
+  exact geom_sum_mul_pow_of_pow_eq_one (X.cyclicOperator_pow_eq_one n) k
 
 /-- The zeroth face after the signed rotation is the last face, up to sign. -/
 @[reassoc]
@@ -213,6 +222,15 @@ lemma cyclicOperator_pow_comp_δ (i : Fin (n + 2)) :
     rw [Fin.val_succ, pow_succ', End.mul_asHom, Category.assoc, cyclicOperator_comp_δ_succ,
       Preadditive.comp_neg, reassoc_of% ih, pow_succ' (X.cyclicOperator n), End.mul_asHom,
       Preadditive.zsmul_comp, Category.assoc, pow_succ, mul_neg_one, neg_smul]
+
+variable {n} in
+/-- The signed `i`-th face after `i` signed rotations is the zeroth face followed by `i` signed
+rotations. -/
+private lemma cyclicOperator_pow_comp_signed_δ (i : Fin (n + 2)) :
+    (X.cyclicOperator (n + 1) ^ (i : ℕ)).asHom ≫ ((-1 : ℤ) ^ (i : ℕ) • X.δ i) =
+      X.δ 0 ≫ (X.cyclicOperator n ^ (i : ℕ)).asHom := by
+  rw [Preadditive.comp_zsmul, cyclicOperator_pow_comp_δ, smul_smul, ← mul_pow, neg_one_mul,
+    neg_neg, one_pow, one_smul]
 
 /-! ### The two boundaries -/
 
@@ -278,8 +296,7 @@ private lemma cyclicNorm_comp_barBoundary_eq :
       (X.cyclicNorm (n + 1)).asHom ≫ ((-1 : ℤ) ^ (i : ℕ) • X.δ i.castSucc) =
         (X.cyclicNorm (n + 1)).asHom ≫ X.δ 0 ≫ (X.cyclicOperator n ^ (i : ℕ)).asHom := by
     conv_lhs => rw [← X.cyclicOperator_pow_mul_cyclicNorm (n + 1) i, End.mul_asHom]
-    rw [Category.assoc, Preadditive.comp_zsmul, ← Fin.val_castSucc i, cyclicOperator_pow_comp_δ,
-      smul_smul, ← mul_pow, neg_one_mul, neg_neg, one_pow, one_smul]
+    rw [Category.assoc, ← Fin.val_castSucc i, cyclicOperator_pow_comp_signed_δ]
   rw [barBoundary, Preadditive.comp_sum, Finset.sum_congr rfl fun i _ ↦ h i, cyclicNorm_def _ n,
     End.sum_asHom, Preadditive.comp_sum, Preadditive.comp_sum,
     Fin.sum_univ_eq_sum_range fun i ↦
@@ -297,12 +314,15 @@ private lemma hochschildBoundary_comp_cyclicNorm_eq :
       rw [← pow_succ', ← pow_add, ← X.cyclicOperator_pow_eq_one (n + 1)]
       congr 1
       omega
-    have h₀ : X.δ i = (X.cyclicOperator (n + 1) * X.cyclicOperator (n + 1) ^ (n + 1 - i)).asHom ≫
-        (X.cyclicOperator (n + 1) ^ (i : ℕ)).asHom ≫ X.δ i := by
-      rw [← Category.assoc, ← End.mul_asHom, hi, End.one_asHom, Category.id_comp]
-    rw [h₀, cyclicOperator_pow_comp_δ, Preadditive.comp_zsmul, smul_smul, ← mul_pow, neg_one_mul,
-      neg_neg, one_pow, one_smul, Category.assoc, Category.assoc, ← End.mul_asHom,
-      cyclicNorm_mul_cyclicOperator_pow]
+    calc
+      _ = (X.cyclicOperator (n + 1) * X.cyclicOperator (n + 1) ^ (n + 1 - i)).asHom ≫
+          ((X.cyclicOperator (n + 1) ^ (i : ℕ)).asHom ≫ ((-1 : ℤ) ^ (i : ℕ) • X.δ i)) ≫
+            (X.cyclicNorm n).asHom := by
+        rw [Category.assoc, ← Category.assoc, ← End.mul_asHom, hi, End.one_asHom,
+          Category.id_comp]
+      _ = _ := by
+        rw [cyclicOperator_pow_comp_signed_δ, Category.assoc, ← End.mul_asHom,
+          cyclicNorm_mul_cyclicOperator_pow]
   rw [hochschildBoundary, Preadditive.sum_comp, Finset.sum_congr rfl fun i _ ↦ h i,
     ← Preadditive.sum_comp, ← End.sum_asHom, ← Finset.mul_sum,
     Fin.sum_univ_eq_sum_range fun i ↦ X.cyclicOperator (n + 1) ^ (n + 1 - i)]
@@ -492,13 +512,44 @@ def toPrecyclic (X : CyclicObject C) : PrecyclicObject C where
 
 /-- A map of the simplicial objects underlying two cyclic objects which commutes with the cyclic
 operators induces a map of precyclic objects. -/
-@[expose, simps]
 def toPrecyclicMap {X Y : CyclicObject C} (f : X.toSimplicial ⟶ Y.toSimplicial)
     (hf : ∀ n, (X.t n).asHom ≫ f.app (.op ⦋n⦌) = f.app (.op ⦋n⦌) ≫ (Y.t n).asHom) :
     X.toPrecyclic ⟶ Y.toPrecyclic where
   app n := f.app (.op ⦋n⦌)
   comm_δ i := SimplicialObject.δ_naturality f i
   comm_t := hf
+
+/-- The components of `toPrecyclicMap` are those of the map of simplicial objects. -/
+@[simp]
+lemma toPrecyclicMap_app {X Y : CyclicObject C} (f : X.toSimplicial ⟶ Y.toSimplicial)
+    (hf : ∀ n, (X.t n).asHom ≫ f.app (.op ⦋n⦌) = f.app (.op ⦋n⦌) ≫ (Y.t n).asHom) (n : ℕ) :
+    (toPrecyclicMap f hf).app n = f.app (.op ⦋n⦌) :=
+  (rfl)
+
+@[simp]
+lemma toPrecyclicMap_id (X : CyclicObject C) :
+    toPrecyclicMap (𝟙 X.toSimplicial) (by simp) = 𝟙 X.toPrecyclic := by
+  ext n
+  simp
+
+@[reassoc]
+lemma toPrecyclicMap_comp {X Y Z : CyclicObject C} (f : X.toSimplicial ⟶ Y.toSimplicial)
+    (hf : ∀ n, (X.t n).asHom ≫ f.app (.op ⦋n⦌) = f.app (.op ⦋n⦌) ≫ (Y.t n).asHom)
+    (g : Y.toSimplicial ⟶ Z.toSimplicial)
+    (hg : ∀ n, (Y.t n).asHom ≫ g.app (.op ⦋n⦌) = g.app (.op ⦋n⦌) ≫ (Z.t n).asHom) :
+    toPrecyclicMap (f ≫ g) (fun n ↦ by simp [reassoc_of% hf n, hg n]) =
+      toPrecyclicMap f hf ≫ toPrecyclicMap g hg := by
+  ext n
+  simp
+
+/-- The faces of the constant cyclic object are the identity. -/
+lemma const_toPrecyclic_δ (A : C) {n : ℕ} (i : Fin (n + 2)) :
+    (const A).toPrecyclic.δ i = 𝟙 A := by
+  simp [SimplicialObject.δ]
+
+/-- The cyclic operators of the constant cyclic object are the identity. -/
+lemma const_toPrecyclic_t (A : C) (n : ℕ) : ((const A).toPrecyclic.t n).asHom = 𝟙 A :=
+  (rfl)
 
 /-! ### The extra degeneracy -/
 
@@ -522,7 +573,7 @@ lemma extraDegeneracy_comp_δ_zero : X.extraDegeneracy n ≫ X.toSimplicial.δ 0
 
 /-- The extra degeneracy commutes with the inner faces, up to a shift of the index. -/
 @[reassoc]
-lemma extraDegeneracy_comp_δ_succ (i : Fin (n + 1)) :
+lemma extraDegeneracy_comp_δ_castSucc_succ (i : Fin (n + 1)) :
     X.extraDegeneracy (n + 1) ≫ X.toSimplicial.δ i.castSucc.succ =
       X.toSimplicial.δ i.castSucc ≫ X.extraDegeneracy n := by
   rw [extraDegeneracy, Category.assoc, t_comp_δ_succ, ← Fin.succ_last,
@@ -566,7 +617,7 @@ lemma extraDegeneracy_comp_barBoundary_add :
     ← Finset.sum_add_distrib, Finset.sum_eq_zero, add_zero]
   · simp
   · intro i _
-    simp [extraDegeneracy_comp_δ_succ, pow_succ]
+    simp [extraDegeneracy_comp_δ_castSucc_succ, pow_succ]
 
 /-- The bar complex of a cyclic object is contractible, through the extra degeneracy. -/
 def barContraction : Homotopy (𝟙 X.toPrecyclic.barComplex) 0 where

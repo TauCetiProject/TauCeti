@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Category.ModuleCat.Basic
 public import Mathlib.LinearAlgebra.PiTensorProduct.Basic
 public import TauCeti.AlgebraicTopology.CyclicObject.Precyclic
+public import TauCeti.LinearAlgebra.PiTensorProduct.Basic
 public import TauCeti.Logic.Equiv.Fin.Rotate
 public import TauCeti.RingTheory.CyclicCohomology.Cochain
 
@@ -44,18 +45,6 @@ universe v u
 variable (R : Type u) [CommRing R] (A : Type v) [NonUnitalRing A] [Module R A]
   [IsScalarTower R A A] [SMulCommClass R A A]
 
-omit [IsScalarTower R A A] [SMulCommClass R A A] in
-private lemma hom_asHom_pow_tprod {n : ℕ} (k : ℕ) (a : Fin (n + 1) → A) :
-    (End.of (ModuleCat.ofHom (reindex R (fun _ ↦ A) (finRotate (n + 1))).toLinearMap) ^ k).asHom.hom
-      (tprod R a) = tprod R (a ∘ (finRotate (n + 1) ^ k).symm) := by
-  induction k with
-  | zero => simp [Equiv.Perm.one_def]
-  | succ k ih =>
-    rw [pow_succ', End.mul_asHom, ModuleCat.hom_comp, LinearMap.comp_apply, ih,
-      pow_succ' (finRotate _), Equiv.Perm.mul_def, Equiv.symm_trans, Equiv.coe_trans,
-      ← Function.comp_assoc]
-    exact reindex_tprod (R := R) (s := fun _ ↦ A) _ _
-
 /-- The precyclic `R`-module of a nonunital associative `R`-algebra `A`, with term `A^{⊗(n+1)}` in
 degree `n`, the Hochschild faces and the rotations. -/
 -- The body is exposed so that the terms are the tensor powers.
@@ -68,9 +57,12 @@ def precyclicBar : PrecyclicObject (ModuleCat.{max u v} R) where
     ext a
     simp [hochschildFace_hochschildFace h]
   t_pow n := by
-    ext a
-    refine (hom_asHom_pow_tprod R A (n + 1) a).trans ?_
-    simp [Equiv.Perm.one_def, Fin.finRotate_pow_self]
+    -- Compute the power in `Module.End`, where it is the reindexing by a power of the rotation.
+    apply (ModuleCat.endRingEquiv _).injective
+    rw [map_pow, map_one]
+    refine (reindex_perm_pow R A _ (n + 1)).trans ?_
+    rw [Fin.finRotate_pow_self, Equiv.Perm.one_def, reindex_refl]
+    rfl
   t_comp_δ_zero n := by
     ext a
     have h := hochschildFace_zero_comp_finRotate_symm a
