@@ -15,8 +15,9 @@ public import TauCeti.QuantumGroups.QuantumInteger.Laurent.Parameter
 
 Let `R` be a commutative `ℤ[v, v⁻¹]`-algebra and `U_R` the specialization of Lusztig's integral
 form. A vector of a `U_R`-module has weight `μ ∈ X` if every `K_y` acts on it by `v^⟨μ, y⟩` and
-every `[K_y; c choose n]` by `[⟨μ, y⟩ + c choose n]`. Over a general `R`, different weights need
-not have independent weight spaces.
+every `[K_y; c choose n]` by `[⟨μ, y⟩ + c choose n]`. Over every `R` the weight spaces of different
+weights are independent, because the toral binomials separate the weights by the values `0` and `1`.
+This fails for the conditions on the `K_y` alone, which do not depend on `μ` if `v = 1` in `R`.
 
 ## Main definitions
 
@@ -24,6 +25,8 @@ not have independent weight spaces.
 
 ## Main results
 
+* `TauCeti.QuantizedEnvelopingAlgebra.iSupIndep_toralWeightSpace`: the weight spaces are
+  independent, over every `R`.
 * `TauCeti.QuantizedEnvelopingAlgebra.smul_mem_toralWeightSpace`: an element of `U_R` of degree `ν`
   maps weight `μ` to weight `μ + ν`.
 * `exists_smul_eq_of_mem_integralToralSubalgebra` (same namespace): toral elements act on vectors of
@@ -79,6 +82,72 @@ theorem _root_.LinearMap.map_mem_toralWeightSpace {M' : Type*} [AddCommGroup M']
     g m ∈ toralWeightSpace D R M' μ :=
   ⟨fun y => by rw [← map_smul, hm.1, LinearMap.map_smul_of_tower],
     fun y c n => by rw [← map_smul, hm.2, LinearMap.map_smul_of_tower]⟩
+
+/-- Some toral element fixes the vectors of weight `μ`, annihilates those of weight `ν ≠ μ`, and
+preserves every weight space. -/
+private theorem exists_smul_eq_self_and_smul_eq_zero {μ ν : X} (h : μ ≠ ν) :
+    ∃ u : IntegralFormBaseChange D R, (∀ m ∈ toralWeightSpace D R M μ, u • m = m) ∧
+      (∀ m ∈ toralWeightSpace D R M ν, u • m = 0) ∧
+      ∀ ρ, ∀ m ∈ toralWeightSpace D R M ρ, u • m ∈ toralWeightSpace D R M ρ := by
+  obtain ⟨y, hy⟩ : ∃ y, D.pairing μ y ≠ D.pairing ν y := by
+    by_contra! hc
+    exact h ((LinearMap.IsPerfPair.bijective_left D.pairing).injective (LinearMap.ext hc))
+  -- If `⟨ρ, y⟩ < ⟨σ, y⟩`, then `[K_y; -⟨ρ, y⟩ choose ⟨σ, y⟩ - ⟨ρ, y⟩]` is `0` on weight `ρ` and `1`
+  -- on weight `σ`.
+  have key {ρ σ : X} (hlt : D.pairing ρ y < D.pairing σ y) : ∃ u : IntegralFormBaseChange D R,
+      (∀ m ∈ toralWeightSpace D R M ρ, u • m = 0) ∧ (∀ m ∈ toralWeightSpace D R M σ, u • m = m) ∧
+      ∀ τ, ∀ m ∈ toralWeightSpace D R M τ, u • m ∈ toralWeightSpace D R M τ := by
+    obtain ⟨n, hn⟩ := Int.eq_ofNat_of_zero_le (sub_nonneg.2 hlt.le)
+    have h0 : 0 < n := by omega
+    refine ⟨specializedToralBinomial D R y (-D.pairing ρ y) n, fun m hm => ?_, fun m hm => ?_,
+      fun τ m hm => ?_⟩
+    · rw [hm.2, add_neg_cancel, ← Nat.cast_zero, signedLaurentQuantumBinomial_natCast,
+        laurentQuantumBinomial_eq_zero_of_lt h0, map_zero, zero_smul]
+    · rw [hm.2, ← sub_eq_add_neg, hn, signedLaurentQuantumBinomial_natCast,
+        laurentQuantumBinomial_self, map_one, one_smul]
+    · rw [hm.2]
+      exact Submodule.smul_mem _ _ hm
+  rcases hy.lt_or_gt with hlt | hlt
+  · obtain ⟨u, h0, h1, hu⟩ := key hlt
+    refine ⟨1 - u, fun m hm => ?_, fun m hm => ?_, fun ρ m hm => ?_⟩
+    · rw [sub_smul, one_smul, h0 m hm, sub_zero]
+    · rw [sub_smul, one_smul, h1 m hm, sub_self]
+    · rw [sub_smul, one_smul]
+      exact sub_mem hm (hu ρ m hm)
+  · obtain ⟨u, h0, h1, hu⟩ := key hlt
+    exact ⟨u, h1, h0, hu⟩
+
+variable (D R M) in
+/-- **The weight spaces of different weights are independent**, over every commutative
+`ℤ[v, v⁻¹]`-algebra `R` and for every `U_R`-module `M`. -/
+theorem iSupIndep_toralWeightSpace : iSupIndep (toralWeightSpace D R M) := by
+  classical
+  -- For finitely many weights `ν ≠ μ`, a product of the elements above fixes weight `μ` and
+  -- annihilates every `ν`.
+  have key (μ : X) (s : Finset X) (hs : μ ∉ s) : ∃ u : IntegralFormBaseChange D R,
+      (∀ m ∈ toralWeightSpace D R M μ, u • m = m) ∧
+        ∀ ν ∈ s, ∀ m ∈ toralWeightSpace D R M ν, u • m = 0 := by
+    induction s using Finset.induction_on with
+    | empty => exact ⟨1, fun m _ => one_smul _ m, by simp⟩
+    | insert ν s _ ih =>
+      rw [Finset.mem_insert, not_or] at hs
+      obtain ⟨u, h1, h0⟩ := ih hs.2
+      obtain ⟨u', h1', h0', hu'⟩ := exists_smul_eq_self_and_smul_eq_zero (D := D) (R := R)
+        (M := M) hs.1
+      refine ⟨u * u', fun m hm => by rw [mul_smul, h1' m hm, h1 m hm], fun ρ hρ m hm => ?_⟩
+      rw [mul_smul]
+      rcases Finset.mem_insert.1 hρ with rfl | hρ
+      · rw [h0' m hm, smul_zero]
+      · exact h0 ρ hρ _ (hu' ρ m hm)
+  refine iSupIndep_def.2 fun μ => Submodule.disjoint_def.2 fun x hx hx' => ?_
+  obtain ⟨g, hg, rfl⟩ := (Submodule.mem_iSup_iff_exists_finsupp _ _).1 hx'
+  obtain ⟨u, h1, h0⟩ := key μ (g.support.erase μ) (Finset.notMem_erase _ _)
+  rw [← h1 _ hx, Finsupp.sum, Finset.smul_sum]
+  refine Finset.sum_eq_zero fun ν hν => ?_
+  have hne : ν ≠ μ := by
+    rintro rfl
+    simpa [Finsupp.mem_support_iff.1 hν] using hg ν
+  exact h0 ν (Finset.mem_erase.2 ⟨hne, hν⟩) _ (by simpa [hne] using hg ν)
 
 private theorem one_tmul_smul_smul (a : ℤ[T;T⁻¹]) (x : integralForm D K₀) (m : M) :
     ((1 : R) ⊗ₜ[ℤ[T;T⁻¹]] (a • x) : IntegralFormBaseChange D R) • m =
