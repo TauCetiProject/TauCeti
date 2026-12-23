@@ -36,9 +36,9 @@ from `0` to `K ⊗ E` whose subquotient bundles are semistable with strictly dec
 
 ## Main results
 
-* `TauCeti.HermitianBundle.baseChange_submoduleOfSubspace`,
-  `TauCeti.HermitianBundle.submoduleOfSubspace_baseChange`: `V ↦ E ∩ V` and `F ↦ K ⊗ F` are inverse
-  to each other on the subspaces of `K ⊗ E` and the saturated submodules of `E`.
+* `TauCeti.HermitianBundle.submoduleBaseChange_submoduleOfSubspace`,
+  `TauCeti.HermitianBundle.submoduleOfSubspace_submoduleBaseChange`: `V ↦ E ∩ V` and `F ↦ K ⊗ F` are
+  inverse to each other on the subspaces of `K ⊗ E` and the saturated submodules of `E`.
 * `TauCeti.HermitianBundle.slope_rankDegree_of_le`: for `V ≤ W`, the abstract slope is the
   normalized slope of the subquotient bundle.
 * `TauCeti.HermitianBundle.isSemistable_iff_slope_le`: semistability in terms of
@@ -150,7 +150,7 @@ instance isTorsionFree_quotient_submoduleOfSubspace (V : Submodule K (K ⊗[𝓞
 omit [NumberField K] in
 /-- The subspace of `K ⊗ E` spanned by a submodule `G` of `E` lies in `V` if and only if `G` lies in
 `E ∩ V`. -/
-theorem baseChange_le_iff_le_submoduleOfSubspace {G : Submodule (𝓞 K) Ē}
+theorem submoduleBaseChange_le_iff_le_submoduleOfSubspace {G : Submodule (𝓞 K) Ē}
     {V : Submodule K (K ⊗[𝓞 K] Ē)} : G.baseChange K ≤ V ↔ G ≤ Ē.submoduleOfSubspace V := by
   rw [submoduleOfSubspace_def, Submodule.baseChange_le_iff_le_comap]
 
@@ -162,14 +162,15 @@ theorem finrank_submoduleBaseChange (G : Submodule (𝓞 K) Ē) :
 
 /-- The submodule `E ∩ V` spans `V`. -/
 @[simp]
-theorem baseChange_submoduleOfSubspace (V : Submodule K (K ⊗[𝓞 K] Ē)) :
+theorem submoduleBaseChange_submoduleOfSubspace (V : Submodule K (K ⊗[𝓞 K] Ē)) :
     (Ē.submoduleOfSubspace V).baseChange K = V := by
   rw [submoduleOfSubspace_def, Submodule.baseChange_comap_mk (𝓞 K)⁰]
 
 /-- A saturated submodule `F` of `E` (`E ⧸ F` torsion-free) is the intersection of `E` with the
 subspace of `K ⊗ E` that it spans. -/
 @[simp]
-theorem submoduleOfSubspace_baseChange (F : Submodule (𝓞 K) Ē) [IsTorsionFree (𝓞 K) (Ē ⧸ F)] :
+theorem submoduleOfSubspace_submoduleBaseChange (F : Submodule (𝓞 K) Ē)
+    [IsTorsionFree (𝓞 K) (Ē ⧸ F)] :
     Ē.submoduleOfSubspace (F.baseChange K) = F := by
   rw [submoduleOfSubspace_def, Submodule.comap_mk_baseChange K (𝓞 K)⁰]
   exact (Submodule.isClosed_saturation_nonZeroDivisors_iff.2 ‹_›).closure_eq
@@ -178,7 +179,7 @@ theorem submoduleOfSubspace_baseChange (F : Submodule (𝓞 K) Ē) [IsTorsionFre
 @[simp]
 theorem submoduleOfSubspace_le_submoduleOfSubspace_iff {V W : Submodule K (K ⊗[𝓞 K] Ē)} :
     Ē.submoduleOfSubspace V ≤ Ē.submoduleOfSubspace W ↔ V ≤ W := by
-  rw [← baseChange_le_iff_le_submoduleOfSubspace, baseChange_submoduleOfSubspace]
+  rw [← submoduleBaseChange_le_iff_le_submoduleOfSubspace, submoduleBaseChange_submoduleOfSubspace]
 
 /-- `E ∩ V` lies strictly in `E ∩ W` if and only if `V` lies strictly in `W`. -/
 @[simp]
@@ -194,12 +195,13 @@ theorem submoduleOfSubspace_inj {V W : Submodule K (K ⊗[𝓞 K] Ē)} :
 
 /-- Passing from a submodule `G` of `E` to the saturated submodule `E ∩ (K ⊗ G)` that it generates
 does not lower the normalized degree. -/
-theorem normalizedDegree_ofSubmodule_le_submoduleOfSubspace_baseChange (G : Submodule (𝓞 K) Ē) :
+theorem normalizedDegree_ofSubmodule_le_submoduleOfSubspace_submoduleBaseChange
+    (G : Submodule (𝓞 K) Ē) :
     (Ē.ofSubmodule G).normalizedDegree ≤
       (Ē.ofSubmodule (Ē.submoduleOfSubspace (G.baseChange K))).normalizedDegree := by
   rw [normalizedDegree_def, normalizedDegree_def]
   refine div_le_div_of_nonneg_right (Ē.degree_ofSubmodule_le_of_le ?_ ?_) (Nat.cast_nonneg _)
-  · exact Ē.baseChange_le_iff_le_submoduleOfSubspace.1 le_rfl
+  · exact Ē.submoduleBaseChange_le_iff_le_submoduleOfSubspace.1 le_rfl
   · rw [rank_ofSubmodule_submoduleOfSubspace, finrank_submoduleBaseChange]
 
 /-- The rank of the sum of `E ∩ V` and `E ∩ W` is that of `E ∩ (V + W)`, although the latter
@@ -208,7 +210,8 @@ theorem rank_ofSubmodule_sup_submoduleOfSubspace (V W : Submodule K (K ⊗[𝓞 
     (Ē.ofSubmodule (Ē.submoduleOfSubspace V ⊔ Ē.submoduleOfSubspace W)).rank =
       (Ē.ofSubmodule (Ē.submoduleOfSubspace (V ⊔ W))).rank := by
   rw [rank_ofSubmodule_submoduleOfSubspace, ← finrank_submoduleBaseChange,
-    Submodule.baseChange_sup, baseChange_submoduleOfSubspace, baseChange_submoduleOfSubspace]
+    Submodule.baseChange_sup, submoduleBaseChange_submoduleOfSubspace,
+    submoduleBaseChange_submoduleOfSubspace]
 
 /-! ### Rank and degree on the subspaces -/
 
@@ -304,11 +307,11 @@ theorem forall_slope_rankDegree_le_iff {V W : Submodule K (K ⊗[𝓞 K] Ē)} {�
   refine ⟨fun h G hVG hGW ↦ ?_, fun h U hVU hUW ↦ ?_⟩
   · -- Compare `G` with the subspace `K ⊗ G`.
     have hlt : V < G.baseChange K := Ē.submoduleOfSubspace_lt_submoduleOfSubspace_iff.1 <|
-      hVG.trans_le (Ē.baseChange_le_iff_le_submoduleOfSubspace.1 le_rfl)
-    refine le_trans ?_ (h _ hlt (Ē.baseChange_le_iff_le_submoduleOfSubspace.2 hGW))
+      hVG.trans_le (Ē.submoduleBaseChange_le_iff_le_submoduleOfSubspace.1 le_rfl)
+    refine le_trans ?_ (h _ hlt (Ē.submoduleBaseChange_le_iff_le_submoduleOfSubspace.2 hGW))
     rw [RankDegree.slope_def, rankDegree_rank, rankDegree_rank, finrank_submoduleBaseChange]
     refine div_le_div_of_nonneg_right (sub_le_sub_right
-      (Ē.normalizedDegree_ofSubmodule_le_submoduleOfSubspace_baseChange G) _) ?_
+      (Ē.normalizedDegree_ofSubmodule_le_submoduleOfSubspace_submoduleBaseChange G) _) ?_
     simpa using Ē.rankDegree.cast_rank_sub_cast_rank_nonneg hlt.le
   · simpa [RankDegree.slope_def] using h _
       (Ē.submoduleOfSubspace_lt_submoduleOfSubspace_iff.2 hVU) (Ē.submoduleOfSubspace_mono hUW)
@@ -386,19 +389,6 @@ theorem isSemistable_iff_semistable_rankDegree :
   rw [isSemistable_iff, RankDegree.semistable_iff, htop, forall_slope_rankDegree_le_iff]
   simp [bot_lt_iff_ne_bot]
 
-/-- Every submodule of `F` is the intersection with `F` of a submodule `G ≤ F`. -/
-private theorem exists_submoduleOf_eq {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
-    {F : Submodule R M} (G' : Submodule R F) : ∃ G ≤ F, G.submoduleOf F = G' := by
-  refine ⟨G'.map F.subtype, Submodule.map_subtype_le _ _, ?_⟩
-  rw [Submodule.submoduleOf, Submodule.comap_map_eq_of_injective F.injective_subtype]
-
-/-- A submodule `G ≤ F` is zero as a submodule of the sub-bundle on `F` if and only if it is
-zero. -/
-private theorem submoduleOf_eq_bot_iff {F G : Submodule (𝓞 K) Ē} (hG : G ≤ F) :
-    (G.submoduleOf F : Submodule (𝓞 K) (Ē.ofSubmodule F)) = ⊥ ↔ G = ⊥ :=
-  (Ē.ofSubmodule F).rank_ofSubmodule_eq_zero.symm.trans <| by
-    rw [rank_ofSubmodule_submoduleOf, inf_eq_left.2 hG, rank_ofSubmodule_eq_zero]
-
 /-- **Semistability of a sub-bundle**: the sub-bundle on a submodule `F` of `Ē` is semistable if and
 only if every nonzero submodule `G` of `F` has normalized slope at most that of `F`, as sub-bundles
 of `Ē`. -/
@@ -412,18 +402,13 @@ theorem isSemistable_ofSubmodule_iff (F : Submodule (𝓞 K) Ē) :
         (Ē.ofSubmodule G).normalizedDegree / (Ē.ofSubmodule G).rank := by
     simp [inf_eq_left.2 hG]
   rw [isSemistable_iff]
+  -- The module of `Ē.ofSubmodule F` is `F` by definition.
   refine ⟨fun h G hG hGF ↦ ?_, fun h G' hG' ↦ ?_⟩
   · rw [← hslope hGF]
-    exact h _ ((Ē.submoduleOf_eq_bot_iff hGF).not.2 hG)
-  · -- The module of `Ē.ofSubmodule F` is `F` by definition.
-    obtain ⟨G, hGF, rfl⟩ := exists_submoduleOf_eq (F := F) G'
+    exact h _ ((Submodule.submoduleOf_eq_bot_iff hGF).not.2 hG)
+  · obtain ⟨G, hGF, rfl⟩ := Submodule.exists_submoduleOf_eq (F := F) G'
     rw [hslope hGF]
-    exact h G ((Ē.submoduleOf_eq_bot_iff hGF).not.1 hG') hGF
-
-/-- The image of `G` in the quotient by `F` is zero if and only if `G ≤ F`. -/
-private theorem map_mkQ_eq_bot_iff {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
-    {F G : Submodule R M} : G.map F.mkQ = ⊥ ↔ G ≤ F := by
-  rw [← LinearMap.le_ker_iff_map, Submodule.ker_mkQ]
+    exact h G ((Submodule.submoduleOf_eq_bot_iff hGF).not.1 hG') hGF
 
 /-- **Semistability of a quotient bundle**: for a saturated submodule `F` of `Ē`, the quotient
 bundle `Ē ⧸ F` is semistable if and only if, for every submodule `G` of `Ē` that strictly contains
@@ -445,20 +430,10 @@ theorem isSemistable_quotient_iff (F : Submodule (𝓞 K) Ē) [IsTorsionFree (�
   -- The module of `Ē.quotient F` is `Ē ⧸ F` by definition.
   refine ⟨fun h G hFG ↦ ?_, fun h G' hG' ↦ ?_⟩
   · rw [← hslope hFG.le]
-    exact h (G.map F.mkQ) (map_mkQ_eq_bot_iff.not.2 hFG.not_ge)
+    exact h (G.map F.mkQ) (Submodule.map_mkQ_eq_bot_iff.not.2 hFG.not_ge)
   · obtain ⟨G, hFG, rfl⟩ : ∃ G, F ≤ G ∧ G.map F.mkQ = G' :=
       ⟨G'.comap F.mkQ, F.le_comap_mkQ G', Submodule.map_comap_eq_of_surjective F.mkQ_surjective G'⟩
-    exact (hslope hFG).trans_le (h G (hFG.lt_of_not_ge (map_mkQ_eq_bot_iff.not.1 hG')))
-
-/-- For submodules `A` and `B` of `F`, strict inclusion is the same in `F` and in the whole
-module. -/
-private theorem submoduleOf_lt_submoduleOf_iff {R M : Type*} [Semiring R] [AddCommMonoid M]
-    [Module R M] {A B F : Submodule R M} (hA : A ≤ F) (hB : B ≤ F) :
-    A.submoduleOf F < B.submoduleOf F ↔ A < B := by
-  have hle {A B : Submodule R M} (hA : A ≤ F) : A.submoduleOf F ≤ B.submoduleOf F ↔ A ≤ B := by
-    rw [Submodule.submoduleOf, Submodule.submoduleOf, Submodule.comap_subtype_le_iff,
-      inf_eq_right.2 hA, le_inf_iff, and_iff_right hA]
-  rw [lt_iff_le_not_ge, lt_iff_le_not_ge, hle hA, hle hB]
+    exact (hslope hFG).trans_le (h G (hFG.lt_of_not_ge (Submodule.map_mkQ_eq_bot_iff.not.1 hG')))
 
 /-- **Semistable subquotients**: for `V ≤ W`, the subquotient bundle `(E ∩ W) ⧸ (E ∩ V)` is
 semistable if and only if `Ē.rankDegree` is semistable from `V` to `W`. -/
@@ -485,12 +460,12 @@ theorem isSemistable_subquotient_iff {V W : Submodule K (K ⊗[𝓞 K] Ē)} (h :
     ((Ē.submoduleOfSubspace V).submoduleOf (Ē.submoduleOfSubspace W))).trans
     ⟨fun hs G hVG hGW ↦ ?_, fun hs G' hG' ↦ ?_⟩
   · rw [← hslope hGW]
-    exact hs _ ((submoduleOf_lt_submoduleOf_iff hVW hGW).2 hVG)
+    exact hs _ ((Submodule.submoduleOf_lt_submoduleOf_iff hVW hGW).2 hVG)
   · -- `G'` comes from a submodule `G` of `E` with `E ∩ V < G ≤ E ∩ W`. The module of the
     -- sub-bundle on `E ∩ W` is `E ∩ W` by definition.
-    obtain ⟨G, hGW, rfl⟩ := exists_submoduleOf_eq (F := Ē.submoduleOfSubspace W) G'
+    obtain ⟨G, hGW, rfl⟩ := Submodule.exists_submoduleOf_eq (F := Ē.submoduleOfSubspace W) G'
     rw [hslope hGW]
-    exact hs G ((submoduleOf_lt_submoduleOf_iff hVW hGW).1 hG') hGW
+    exact hs G ((Submodule.submoduleOf_lt_submoduleOf_iff hVW hGW).1 hG') hGW
 
 /-- The sub-bundle on `E ∩ W` is semistable if and only if `Ē.rankDegree` is semistable from `0` to
 `W`. For the first step `W` of a Harder–Narasimhan series this says that `E ∩ W` is semistable. -/

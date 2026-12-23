@@ -87,17 +87,16 @@ theorem degree_ofSubmodule_bot : (Ē.ofSubmodule ⊥).degree = 0 :=
 
 /-- The sub-bundle on all of `Ē` has the degree of `Ē`. -/
 @[simp]
-theorem degree_ofSubmodule_top : (Ē.ofSubmodule ⊤).degree = Ē.degree := by
-  -- The metric of the sub-bundle on `⊤` is the pullback along the isomorphism `⊤ ≃ E`.
-  have htop : (Submodule.topEquiv : (⊤ : Submodule (𝓞 K) Ē) ≃ₗ[𝓞 K] Ē).toLinearMap =
-      (⊤ : Submodule (𝓞 K) Ē).subtype :=
-    LinearMap.ext Submodule.topEquiv_apply
-  have hmetric :
-      Ē.metric.comap (Submodule.topEquiv : (⊤ : Submodule (𝓞 K) Ē) ≃ₗ[𝓞 K] Ē).toLinearMap
-        Submodule.topEquiv.injective = (Ē.ofSubmodule ⊤).metric := by
-    simp only [ofSubmodule_metric, htop]
-  exact (HermitianMetric.IsometryEquiv.degree_eq (Ē := Ē) (F := Ē.ofSubmodule ⊤)
-    (hmetric ▸ Ē.metric.isometryEquivComap Submodule.topEquiv)).symm
+theorem degree_ofSubmodule_top : (Ē.ofSubmodule ⊤).degree = Ē.degree :=
+  -- The module of `Ē.ofSubmodule ⊤` is `↥⊤` by definition.
+  let e : HermitianMetric.IsometryEquiv (Ē.ofSubmodule ⊤).metric Ē.metric :=
+    { toLinearEquiv := Submodule.topEquiv
+      form_tmul σ (x y : (⊤ : Submodule (𝓞 K) Ē)) := by
+        have hv (z : (⊤ : Submodule (𝓞 K) Ē)) : Submodule.topEquiv z = (z : Ē) :=
+          Submodule.topEquiv_apply z
+        exact (congrArg₂ (fun a b : Ē ↦ Ē.metric.form σ (1 ⊗ₜ a) (1 ⊗ₜ b)) (hv x) (hv y)).trans
+          (Ē.ofSubmodule_form_tmul ⊤ σ x y).symm }
+  e.degree_eq
 
 /-- The sub-bundle on the zero submodule has normalized degree zero. -/
 @[simp]
