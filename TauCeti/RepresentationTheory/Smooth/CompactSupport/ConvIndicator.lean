@@ -47,7 +47,8 @@ function is of the form `a ⋆ 1_U` for some compact open subgroup `U`.
   `x ∈ R[G ⧸ U]` at `y` is the coefficient of `x` at `yU`, so `R[G ⧸ U]` embeds into the test
   functions.
 * `TauCeti.mem_range_convIndicator_iff`: the test functions of the form `a ⋆ 1_U` are those
-  invariant under right translation by `U`.
+  invariant under right translation by `U`; `TauCeti.mem_range_cosetIndicator_iff` is the same
+  description of the image of `R[G ⧸ U]`.
 * `TauCeti.exists_convIndicator_eq`: on a weakly locally compact nonarchimedean group, every test
   function is `a ⋆ 1_U` for some compact open subgroup `U` and some `a ∈ R[G]`.
 * `TauCeti.convIndicator_mapDomain_eq_indicator`: if `q` sends each supported `b` into the
@@ -292,6 +293,30 @@ theorem cosetIndicator_injective : Function.Injective (cosetIndicator R U hU) :=
   ext q
   obtain ⟨y, rfl⟩ := QuotientGroup.mk_surjective q
   rw [← cosetIndicator_apply (hU := hU), ← cosetIndicator_apply (hU := hU), h]
+
+/-- The coset function `∑ c_b [bU]` of `a = ∑ c_b b` goes to the test function `a ⋆ 1_U`. -/
+@[simp]
+theorem cosetIndicator_mapDomain (a : R[G]) :
+    cosetIndicator R U hU (mapDomain (QuotientGroup.mk : G → G ⧸ (U : Subgroup G)) a) =
+      convIndicator R U hU a :=
+  compactlySupported.ext fun x ↦ by
+    rw [cosetIndicator_apply, convIndicator_apply, coeff_mapDomain]
+
+/-- **The image of `R[G ⧸ U]` in the test functions** is the space of test functions fixed by right
+translation by `U`. -/
+theorem mem_range_cosetIndicator_iff {f : compactlySupported R G R} :
+    f ∈ LinearMap.range (cosetIndicator R U hU).toLinearMap ↔
+      ∀ u ∈ U, compactlySupportedRightRep R G R u f = f := by
+  have h (u : G) : compactlySupportedRightRep R G R u f = f ↔
+      ∀ x, (f : LocallyConstant G R) (x * u) = (f : LocallyConstant G R) x := by
+    simp only [Subtype.ext_iff, LocallyConstant.ext_iff, compactlySupportedRightRep_apply_coe]
+  simp only [h]
+  refine ⟨?_, fun hf ↦ ?_⟩
+  · rintro ⟨x, rfl⟩ u hu y
+    rw [Representation.IntertwiningMap.toLinearMap_apply, cosetIndicator_apply,
+      cosetIndicator_apply, QuotientGroup.mk_mul_of_mem y hu]
+  · obtain ⟨a, rfl⟩ := (mem_range_convIndicator_iff (hU := hU)).2 hf
+    exact ⟨_, cosetIndicator_mapDomain a⟩
 
 end CommSemiring
 
