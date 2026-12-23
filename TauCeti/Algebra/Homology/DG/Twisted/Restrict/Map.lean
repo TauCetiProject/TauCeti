@@ -32,9 +32,11 @@ that is a continuation map followed by such an identification of pulled-back coe
   `TauCeti.TwistingCocycle.map_m_eq_zero_of_forall_eq_zero'`: if `m` never leaves a set of
   generators, or never enters it from outside, neither does `f ∘ m`.
 * `TauCeti.TwistingCocycle.restrict_map`: restriction commutes with pushing forward.
-* `TauCeti.ContinuationCocycle.ofRestrict_continuationHom_comp_twistedCochainComplexRestrictScalarsObjIso_inv`:
+* In namespace `TauCeti.ContinuationCocycle`,
+  `ofRestrict_continuationHom_comp_twistedCochainComplexRestrictScalarsObjIso_inv`:
   the identifications of restricted coefficients commute with the inclusions of subcomplexes.
-* `TauCeti.ContinuationCocycle.toRestrict_continuationHom_comp_twistedCochainComplexRestrictScalarsObjIso_inv`:
+* In the same namespace,
+  `toRestrict_continuationHom_comp_twistedCochainComplexRestrictScalarsObjIso_inv`:
   they commute with the projections onto quotient complexes.
 -/
 
