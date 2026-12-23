@@ -9,8 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.GramSchmidtOrtho
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 public import TauCeti.Topology.VectorBundle.Riemannian.Hermitian
 public import TauCeti.Topology.VectorBundle.Subbundle
-import Mathlib.Analysis.InnerProductSpace.PiL2
-import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Family
 import TauCeti.Analysis.InnerProductSpace.Projection.Nested
 import TauCeti.Topology.VectorBundle.ConstantRank
 import TauCeti.Topology.VectorBundle.GramSchmidt
@@ -68,8 +67,7 @@ theorem continuousFiberNorm_subbundle (F' : Type*) [ContinuousFiberNorm F E]
     letI := subbundleTopology F (F' := F') W
     ContinuousFiberNorm F' fun x ↦ W x :=
   letI := subbundleTopology F (F' := F') W
-  ⟨(ContinuousFiberNorm.continuous_norm (F := F) (E := E)).comp
-    (isEmbedding_totalSpace_subbundle F F' W).continuous⟩
+  ⟨continuous_norm_subbundle (ContinuousFiberNorm.continuous_norm (F := F) (E := E)) F' W⟩
 
 namespace IsSubbundleFrameOn
 
@@ -120,16 +118,7 @@ theorem continuous_starProjection (hW : HasLocalSubbundleFrames F (Fin n) W)
       (FiberBundle.mem_baseSet_trivializationAt' p₀.proj))] with p hp hpb
   have hon : Orthonormal 𝕜 (u · p.proj) :=
     gramSchmidtNormed_orthonormal (hX.linearIndependent hp)
-  let b : OrthonormalBasis (Fin n) 𝕜 (W p.proj) :=
-    (hu'.basis hp).toOrthonormalBasis (by
-      rw [← (W p.proj).subtypeₗᵢ.orthonormal_comp_iff]
-      simpa [Function.comp_def] using hon)
-  rw [IsSubbundleFrameOn.trivOperator_apply hpb, b.starProjection_eq_sum_rankOne]
-  -- The vectors of `b` are those of the frame `u` at `p.proj`, so both sides are
-  -- `∑ i, ⟪u i, v⟫ • u i` read in the trivialization.
-  have hb (i : Fin n) : ((b i : W p.proj) : E p.proj) = u i p.proj := by
-    simp only [b, Basis.coe_toOrthonormalBasis, IsSubbundleFrameOn.coe_basis]
-  simp only [hb, sum_apply, InnerProductSpace.rankOne_apply]
+  rw [IsSubbundleFrameOn.trivOperator_apply hpb, hon.starProjection_apply_eq_sum (hu'.span_eq hp)]
 
 /-- **The orthogonal complement of a subbundle in a larger one is a subbundle.** For subbundles
 `L ≤ W` of ranks `m` and `n`, the orthogonal complements `Lᗮ ⊓ W` have continuous local frames with
