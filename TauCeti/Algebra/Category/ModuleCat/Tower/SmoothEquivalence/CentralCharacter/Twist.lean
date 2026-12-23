@@ -33,8 +33,9 @@ character and their twists may be computed in either presentation.
   `TauCeti.ModuleTower.discreteModulesToSmoothRestrictScalarsIso` for all smooth modules. The twist
   preserves finite limits, finite colimits and direct sums.
 * **An action preserving the character.** If a monoid `H` acts on `A` and `Â` by such automorphisms
-  and preserves `χ`, for instance because it fixes the center of `Â` pointwise, then it acts
-  coherently on the smooth modules with central character `χ`
+  and preserves `χ`, for instance because it fixes the center of `Â` pointwise
+  (`Subalgebra.comp_centerCongr_symm_of_forall_apply_eq`), then it acts coherently on the smooth
+  modules with central character `χ`
   (`TauCeti.ModuleTower.smoothCentralCharacterMonoidalLeftAction`), and the equivalence is
   equivariant for this action and `MonoidHom.discreteCentralCharacterMonoidalLeftAction`, in both
   directions, with identity lineators
@@ -227,6 +228,9 @@ theorem smoothCentralCharacterTwistFunctorIso_hom_app_hom_apply
       show M.obj from m :=
   letI := limRing (hJ := hJ) hJr; letI := limAlgebra (hJ := hJ) hJr R
   letI := limRing (hJ := hI) hIr; letI := limAlgebra (hJ := hI) hIr R
+  -- By definition (`Functor.fullyFaithfulCancelRight_hom_app`), the component at `M` is the
+  -- preimage under `ιOfLE` of that of `smoothModulesToDiscreteRestrictScalarsIso`.
+  -- Rewriting with that lemma fails, as the types involved agree only after unfolding.
   (ConcreteCategory.congr_hom (ObjectProperty.ιOfLE_preimage_hom _ _) m).trans <|
     smoothModulesToDiscreteRestrictScalarsIso_hom_app_hom_apply hJr hIr
       α.symm.toRingHom β.symm.toRingHom hβ
@@ -247,6 +251,9 @@ theorem smoothCentralCharacterTwistFunctorIso_inv_app_hom_apply :
   letI := limRing (hJ := hJ) hJr; letI := limAlgebra (hJ := hJ) hJr R
   letI := limRing (hJ := hI) hIr; letI := limAlgebra (hJ := hI) hIr R
   fun M m ↦
+    -- By definition (`Functor.fullyFaithfulCancelRight_inv_app`), the component at `M` is the
+    -- preimage under `ιOfLE` of that of `smoothModulesToDiscreteRestrictScalarsIso`.
+    -- Rewriting with that lemma fails, as the types involved agree only after unfolding.
     (ConcreteCategory.congr_hom (ObjectProperty.ιOfLE_preimage_hom _ _) m).trans <|
     smoothModulesToDiscreteRestrictScalarsIso_inv_app_hom_apply hJr hIr
       α.symm.toRingHom β.symm.toRingHom hβ
@@ -267,6 +274,9 @@ theorem smoothCentralCharacterTwistInverseIso_hom_app_hom_apply :
   letI := limRing (hJ := hJ) hJr; letI := limAlgebra (hJ := hJ) hJr R
   letI := limRing (hJ := hI) hIr; letI := limAlgebra (hJ := hI) hIr R
   fun M m ↦
+    -- By definition (`Functor.fullyFaithfulCancelRight_hom_app`), the component at `M` is the
+    -- preimage under `ιOfLE` of that of `discreteModulesToSmoothRestrictScalarsIso`.
+    -- Rewriting with that lemma fails, as the types involved agree only after unfolding.
     (ConcreteCategory.congr_hom (ObjectProperty.ιOfLE_preimage_hom _ _) m).trans <|
     discreteModulesToSmoothRestrictScalarsIso_hom_app_hom_apply hJr hIr
       α.symm.toRingHom β.symm.toRingHom hβ
@@ -287,6 +297,9 @@ theorem smoothCentralCharacterTwistInverseIso_inv_app_hom_apply :
   letI := limRing (hJ := hJ) hJr; letI := limAlgebra (hJ := hJ) hJr R
   letI := limRing (hJ := hI) hIr; letI := limAlgebra (hJ := hI) hIr R
   fun M m ↦
+    -- By definition (`Functor.fullyFaithfulCancelRight_inv_app`), the component at `M` is the
+    -- preimage under `ιOfLE` of that of `discreteModulesToSmoothRestrictScalarsIso`.
+    -- Rewriting with that lemma fails, as the types involved agree only after unfolding.
     (ConcreteCategory.congr_hom (ObjectProperty.ιOfLE_preimage_hom _ _) m).trans <|
     discreteModulesToSmoothRestrictScalarsIso_inv_app_hom_apply hJr hIr
       α.symm.toRingHom β.symm.toRingHom hβ
@@ -435,6 +448,9 @@ def leftLinearSmoothCentralCharacterModulesEquivalenceFunctor :
     (exists_le_comap_symm hJr (αR) (βR) hαβ hβ)
   letI := (βR).isStableUnderLeftAction_discreteModules.{w} hβ
   letI := leftLinearSmoothModulesToDiscrete.{u, w} hJr (αR) (βR) hαβ hβ
+  -- `smoothCentralCharacterModulesEquivalence` is a composite of comparisons of full subcategories
+  -- with `smoothModulesEquivalence`. By definition, its functor is the lift of the composite below
+  -- through `discreteCentralCharacterModules χ`, so linearity of the lift is linearity of the functor.
   ObjectProperty.leftLinearLift _
     (ObjectProperty.ιOfLE (smoothCentralCharacterModules_le_smoothModules.{w} hJr χ) ⋙
       smoothModulesToDiscrete hJr ⋙ (discreteModules _).ι)
@@ -460,6 +476,9 @@ def leftLinearSmoothCentralCharacterModulesEquivalenceInverse :
     (exists_le_comap_symm hJr (αR) (βR) hαβ hβ)
   letI := (βR).isStableUnderLeftAction_discreteModules.{w} hβ
   letI := leftLinearDiscreteModulesToSmooth.{u, w} hJr (αR) (βR) hαβ hβ
+  -- `smoothCentralCharacterModulesEquivalence` is a composite of comparisons of full subcategories
+  -- with `smoothModulesEquivalence`. By definition, its inverse is the lift of the composite below
+  -- through `smoothCentralCharacterModules hJr χ`, so linearity of the lift is linearity of the inverse.
   ObjectProperty.leftLinearLift _
     (ObjectProperty.ιOfLE (discreteCentralCharacterModules_le_discreteModules.{w} χ) ⋙
       discreteModulesToSmooth hJr ⋙ (smoothModules _).ι)

@@ -249,6 +249,9 @@ theorem smoothCentralCharacterModulesEquivalence_functor_comp_ιOfLE :
         ObjectProperty.ιOfLE (discreteCentralCharacterModules_le_discreteModules χ) =
       ObjectProperty.ιOfLE (smoothCentralCharacterModules_le_smoothModules hJr χ) ⋙
         smoothModulesToDiscrete hJr :=
+  -- `smoothCentralCharacterModulesEquivalence` is a composite of comparisons of full subcategories,
+  -- which do not change the underlying modules and maps, with `smoothModulesEquivalence`. So by
+  -- definition both sides are `smoothModulesToDiscrete` on underlying modules and maps.
   (rfl)
 
 /-- The inverse equivalence of character fibers restricts the inverse of the equivalence between
@@ -260,7 +263,14 @@ theorem smoothCentralCharacterModulesEquivalence_inverse_comp_ιOfLE :
         ObjectProperty.ιOfLE (smoothCentralCharacterModules_le_smoothModules hJr χ) =
       ObjectProperty.ιOfLE (discreteCentralCharacterModules_le_discreteModules χ) ⋙
         discreteModulesToSmooth hJr :=
+  -- `smoothCentralCharacterModulesEquivalence` is a composite of comparisons of full subcategories,
+  -- which do not change the underlying modules and maps, with `smoothModulesEquivalence`. So by
+  -- definition both sides are `discreteModulesToSmooth` on underlying modules and maps.
   (rfl)
+
+/-! The formulas below for the module structures, the morphisms, the unit and the counit hold by
+definition for the same reason: apart from `TauCeti.ModuleTower.smoothModulesEquivalence`, every
+factor of the equivalence is the identity on underlying modules and maps. -/
 
 /-- The completion acts on the image of a smooth module with central character `χ` through
 `TauCeti.ModuleTower.limSmul`. -/

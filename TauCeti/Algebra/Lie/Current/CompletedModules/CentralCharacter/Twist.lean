@@ -32,8 +32,9 @@ compatibility of the twists stated through `ι`.
   `TauCeti.CurrentAlgebra.smoothCentralCharacterTwistInverseIso`). Coordinate changes and the
   comparison of the levels `k • Φ` and `Φ` move the characters in this way.
 * **An action preserving the character.** If a monoid `H` acts on `U` and `Û` by such automorphisms
-  and preserves `χ`, for instance because it fixes the center of `Û` pointwise, then it acts
-  coherently on the smooth modules with central character `χ`
+  and preserves `χ`, for instance because it fixes the center of `Û` pointwise
+  (`Subalgebra.comp_centerCongr_symm_of_forall_apply_eq`), then it acts coherently on the smooth
+  modules with central character `χ`
   (`TauCeti.CurrentAlgebra.smoothCentralCharacterMonoidalLeftAction`), and the equivalence is
   equivariant for this action and `MonoidHom.discreteCentralCharacterMonoidalLeftAction`, in both
   directions, with identity lineators

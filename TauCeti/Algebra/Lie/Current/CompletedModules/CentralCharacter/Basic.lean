@@ -107,6 +107,9 @@ theorem discreteCentralCharacterModules_smoothModulesEquivalence_functor_obj_iff
     (M : (smoothModules.{v} (orderLeftIdeal Φ hΦ hΦs a)).FullSubcategory) :
     discreteCentralCharacterModules χ ((smoothModulesEquivalence Φ hΦ hΦs a).functor.obj M).obj ↔
       smoothCentralCharacterModules χ M.obj :=
+  -- `smoothModulesEquivalence` is by definition `congrFullSubcategory refl` followed by
+  -- `ModuleTower.smoothModulesEquivalence`, so its functor sends `M` to the image of the same
+  -- module under `ModuleTower.smoothModulesToDiscrete`.
   ModuleTower.discreteCentralCharacterModules_smoothModulesToDiscrete_obj_iff _ χ
     ⟨M.obj, (smoothModules_orderLeftIdeal_natCast Φ hΦ hΦs a).ge _ M.property⟩
 
@@ -117,6 +120,9 @@ theorem smoothCentralCharacterModules_smoothModulesEquivalence_inverse_obj_iff
     (M : (discreteModules.{v} Û).FullSubcategory) :
     smoothCentralCharacterModules χ ((smoothModulesEquivalence Φ hΦ hΦs a).inverse.obj M).obj ↔
       discreteCentralCharacterModules χ M.obj :=
+  -- `smoothModulesEquivalence` is by definition `congrFullSubcategory refl` followed by
+  -- `ModuleTower.smoothModulesEquivalence`, so its inverse sends `M` to a module which is
+  -- definitionally its image under `ModuleTower.discreteModulesToSmooth`.
   ModuleTower.smoothCentralCharacterModules_discreteModulesToSmooth_obj_iff _ χ M
 
 /-- **Smooth `U`-modules with a central character of `Û` are the discrete `Û`-modules with that
@@ -135,6 +141,9 @@ theorem smoothCentralCharacterModulesEquivalence_functor_comp_ιOfLE :
         ObjectProperty.ιOfLE (discreteCentralCharacterModules_le_discreteModules χ) =
       ObjectProperty.ιOfLE (smoothCentralCharacterModules_le_smoothModules χ) ⋙
         (smoothModulesEquivalence Φ hΦ hΦs a).functor :=
+  -- Both equivalences are composites of comparisons of full subcategories, which do not change the
+  -- underlying modules and maps, with `ModuleTower.smoothModulesEquivalence`. So by definition both
+  -- sides are `ModuleTower.smoothModulesToDiscrete` on underlying modules and maps.
   (rfl)
 
 /-- The inverse equivalence of character fibers restricts the inverse of the equivalence between
@@ -144,6 +153,9 @@ theorem smoothCentralCharacterModulesEquivalence_inverse_comp_ιOfLE :
         ObjectProperty.ιOfLE (smoothCentralCharacterModules_le_smoothModules χ) =
       ObjectProperty.ιOfLE (discreteCentralCharacterModules_le_discreteModules χ) ⋙
         (smoothModulesEquivalence Φ hΦ hΦs a).inverse :=
+  -- Both equivalences are composites of comparisons of full subcategories, which do not change the
+  -- underlying modules and maps, with `ModuleTower.smoothModulesEquivalence`. So by definition both
+  -- sides are `ModuleTower.discreteModulesToSmooth` on underlying modules and maps.
   (rfl)
 
 /-- The level enveloping algebra acts on the restriction of a discrete module with strict central
