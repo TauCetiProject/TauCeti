@@ -351,9 +351,7 @@ theorem epi_rightAdjointMate [LeftRigidCategory C] {X Y : C} [HasRightDual X] [H
   obtain ⟨a, rfl⟩ : ∃ a' : (ᘁZ : C) ⟶ X, a'ᘁ = a := ⟨ᘁa, rightAdjointMate_leftAdjointMate a⟩
   obtain ⟨b, rfl⟩ : ∃ b' : (ᘁZ : C) ⟶ X, b'ᘁ = b := ⟨ᘁb, rightAdjointMate_leftAdjointMate b⟩
   rw [← comp_rightAdjointMate, ← comp_rightAdjointMate] at h
-  have h' : a ≫ f = b ≫ f := by
-    rw [← leftAdjointMate_rightAdjointMate (a ≫ f), h, leftAdjointMate_rightAdjointMate]
-  rw [(cancel_mono f).mp h']
+  rw [(cancel_mono f).mp (rightAdjointMate_injective h)]
 
 end TauCeti
 

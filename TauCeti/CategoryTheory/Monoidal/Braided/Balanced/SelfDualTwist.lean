@@ -148,11 +148,10 @@ theorem hasSelfDualTwist_of_forall_comp {X : C}
   rw [tensorLeftHomEquiv_symm_naturality, tensorLeftHomEquiv_symm_naturality,
     Equiv.symm_apply_apply, Equiv.symm_apply_apply]
   calc
-    _ = twist.hom.app (Xᘁ : C) ▷ G ≫ (Xᘁ : C) ◁ a ≫ ε_ X Xᘁ := by
-      simpa only [Functor.id_obj] using whisker_exchange_assoc _ _ _
     _ = (twist.hom.app (Xᘁ : C) ≫ aᘁ) ▷ G ≫ ε_ G Gᘁ := by
-      rw [← rightAdjointMate_comp_evaluation]
-      simp only [Functor.id_obj, comp_whiskerRight, Category.assoc]
+      simpa only [Functor.id_obj, comp_whiskerRight, Category.assoc, rightAdjointMate_eq_rightMate]
+        using (whiskerRight_rightMate_evaluation HasRightDual.exact HasRightDual.exact
+          (twist.hom.app (Xᘁ : C)) a).symm
     _ = (Xᘁ : C) ◁ (twist.hom.app G ≫ a) ≫ ε_ X Xᘁ := by
       rw [twist_hom_app_comp, hasSelfDualTwist_iff.mp hG, ← comp_rightAdjointMate]
       simpa only [Functor.id_obj] using rightAdjointMate_comp_evaluation (twist.hom.app G ≫ a)
