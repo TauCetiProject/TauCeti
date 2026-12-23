@@ -28,8 +28,10 @@ the term that lands as `k/12` on the divisor side of the valence formula.
 * `TauCeti.ModularForm.logDeriv_comp_ofComplex_fdBoundary_arc_add_four_sub_eq_neg`: the
   direct and reflected arc contour integrands sum to the negated weight term.
 * `TauCeti.ModularForm.intervalIntegral_deriv_smul_logDeriv_comp_ofComplex_fdBoundary_arc`:
-  the arc contour integral of the form's logarithmic derivative evaluates to
-  `-(k * (π/6 * I))`, the arc's `-k/12` contribution to the normalized valence contour.
+  when the weight-`k` form is slash-invariant under a subgroup containing `S`, is differentiable
+  and nonzero on the open half-arc, and the integrand is integrable on the half-arc, the arc
+  contour integral of the form's logarithmic derivative is `-(k * (π/6 * I))`, the arc's `-k/12`
+  contribution to the normalized valence contour.
 
 The same pairing survives `ε`-excision, which is what the principal-value assembly needs:
 when the form vanishes at a point *on* the arc the unexcised integrand is not
@@ -325,11 +327,17 @@ theorem intervalIntegrable_deriv_smul_logDeriv_comp_ofComplex_fdBoundarySegment3
     f hS (S := ∅) (ε := 0) (by simp) (by simp) (fun t ht _ ↦ hd t ht) (fun t ht _ ↦ hne t ht)
     (by simpa using hint)
 
-/-- The arc contour integral of a slash-invariant form's logarithmic derivative is
-`-(k * (π/6 * I))` — the arc's `-k/12` contribution to the `(2πi)⁻¹`-normalized valence
-contour. The two halves of the arc pair through the `S`-transformation under the
-substitution `t ↦ 4 - t`, leaving `-k` times the constant arc integral of the contour's
-own logarithmic derivative. -/
+/-- For a weight-`k` form that is slash-invariant under a subgroup `Γ` containing `S`, is
+differentiable and nonzero on the open half-arc `t ∈ (1, 2)`, and whose logarithmic-derivative
+contour integrand is interval integrable on `[1, 2]`, the arc contour integral of the
+logarithmic derivative is `-(k * (π/6 * I))` — the arc's `-k/12` contribution to the
+`(2πi)⁻¹`-normalized valence contour. The two halves of the arc pair through the
+`S`-transformation under the substitution `t ↦ 4 - t`, leaving `-k` times the constant arc
+integral of the contour's own logarithmic derivative.
+
+If a holomorphic form that is not identically zero vanishes at an endpoint of the half-arc, the
+integrand has a simple pole there and the integrability hypothesis fails. For zeros on the arc see
+`two_mul_intervalIntegral_excised_deriv_smul_logDeriv_comp_ofComplex_fdBoundary_arc`. -/
 theorem intervalIntegral_deriv_smul_logDeriv_comp_ofComplex_fdBoundary_arc
     [SlashInvariantFormClass F Γ k] (f : F)
     (hS : ModularGroup.S ∈ Γ) {H : ℝ}

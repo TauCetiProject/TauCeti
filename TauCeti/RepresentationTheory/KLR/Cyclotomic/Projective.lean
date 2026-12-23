@@ -9,7 +9,7 @@ public import TauCeti.Algebra.Category.GradedModuleCat.CartanMap.Idempotent.Proj
 public import TauCeti.Algebra.Category.GradedModuleCat.CartanMap.Induction
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Finite
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.IdempotentLift
-public import TauCeti.RepresentationTheory.KLR.GradedFinite
+public import TauCeti.RepresentationTheory.KLR.Graded.Finite
 
 /-!
 # Graded indecomposable projectives of cyclotomic quiver Hecke algebras

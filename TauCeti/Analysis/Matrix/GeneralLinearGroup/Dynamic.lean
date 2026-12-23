@@ -11,11 +11,10 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 import Mathlib.Analysis.SpecialFunctions.Exponential
-import Mathlib.Analysis.Normed.Ring.Units
 import TauCeti.Analysis.Matrix.Normed
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Analysis.Normed.Algebra.MatrixExponential
-import TauCeti.Analysis.Normed.Group.Basic
+import TauCeti.Analysis.Normed.Group.Bounded
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.LinearAlgebra.Matrix.AbsoluteValue
 import TauCeti.LinearAlgebra.Matrix.Diagonal
@@ -186,7 +185,7 @@ open scoped Matrix.Norms.Operator
 private lemma bddFlow_of_tendsto {X A L : Matrix m m ℝ} (h : Tendsto (flow X A) atTop (𝓝 L)) :
     BddFlow X A := by
   obtain ⟨C, hC⟩ :=
-    TauCeti.exists_forall_ge_norm_le_of_tendsto (continuous_flow X A).continuousOn h
+    (continuous_flow X A).continuousOn.exists_forall_ge_norm_le_of_tendsto h
   exact ⟨C, fun t ht i j ↦ (norm_apply_le_linfty_opNorm (flow X A t) i j).trans (hC t ht)⟩
 
 end Norm
@@ -615,10 +614,8 @@ private lemma exists_mem_dynamicLevi_tendsto_flow (hG : IsClosed (G : Set (GL m 
   refine ⟨hunit.unit, ⟨?_, ?_⟩, by rwa [IsUnit.unit_spec]⟩
   · -- The conjugates lie in the closed subgroup `G`, so their limit does too.
     let F : ℝ → GL m ℝ := fun t ↦ (isUnit_exp ((-t) • X)).unit * g * (isUnit_exp (t • X)).unit
-    have hemb : IsOpenEmbedding (Units.val : GL m ℝ → Matrix m m ℝ) := by
-      open scoped Matrix.Norms.Operator in exact Units.isOpenEmbedding_val
     have hF : Tendsto F atTop (𝓝 hunit.unit) := by
-      rw [hemb.isEmbedding.tendsto_nhds_iff]
+      rw [(IsOpenUnits.isOpenEmbedding_unitsVal (M := Matrix m m ℝ)).isEmbedding.tendsto_nhds_iff]
       simp only [F, Function.comp_def, Units.val_mul, IsUnit.unit_spec]
       exact hlim
     refine hG.mem_of_tendsto hF (Eventually.of_forall fun t ↦ ?_)

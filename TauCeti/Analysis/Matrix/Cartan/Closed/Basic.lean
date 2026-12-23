@@ -20,6 +20,7 @@ import TauCeti.Analysis.Normed.Algebra.Exponential
 import TauCeti.Geometry.Lie.Exponential.Units.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.Topology.Algebra.Group.Connected
+import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Algebra.Star.Unitary
 
 /-!
@@ -73,6 +74,8 @@ subgroup of `GL(2, ℝ)` stable under transpose, which contains no other point o
 * `Subgroup.hermitianLieSubmodule`: the Hermitian part `𝔭_H` of the Lie algebra of `H`, a real
   subspace of the matrices, with `Subgroup.mem_hermitianLieSubmodule_iff` describing it for closed
   `H` as the Hermitian `X` with `exp (t X) ∈ H` for every real `t`.
+* `Subgroup.one_mem_hermitianLieSubmodule_iff`: the identity matrix lies in `𝔭_H` exactly when a
+  closed `H` contains the positive real scalar matrices.
 * `Subgroup.cartanHomeomorphOfIsClosed`: the homeomorphism `K_H × 𝔭_H ≃ₜ H`,
   `(k, X) ↦ k * exp X`, with `val_cartanHomeomorphOfIsClosed_apply`.
 * `Subgroup.existsUnique_unitary_mul_exp_of_isClosed`: every `g ∈ H` is uniquely `k * exp X` with
@@ -196,13 +199,10 @@ private theorem mem_charSubgroup {g : GL n 𝕜} :
   exact ⟨Submonoid.mem_units_centralizer_singleton_iff.1 x.property, hx⟩
 
 private theorem isClosed_charSubgroup : IsClosed (charSubgroup hZ : Set (GL n 𝕜)) := by
-  -- Commuting with `Z` is the preimage of the centralizer of `{Z}`, which is closed.
   have hC : IsClosed {g : GL n 𝕜 | Commute (g : Matrix n n 𝕜) Z} := by
-    convert (Set.isClosed_centralizer {Z}).preimage Units.continuous_val using 1
+    convert Submonoid.isClosed_units_centralizer {Z} using 1
     ext g
-    simp only [Set.mem_ofPred_eq, Set.mem_preimage, Set.mem_centralizer_iff,
-      Set.mem_singleton_iff, forall_eq]
-    exact ⟨fun h ↦ h.symm, fun h ↦ h.symm⟩
+    exact Submonoid.mem_units_centralizer_singleton_iff.symm
   have hcont : ContinuousOn (fun g : GL n 𝕜 ↦ charFun hZ g)
       {g : GL n 𝕜 | Commute (g : Matrix n n 𝕜) Z} := by
     simp only [charFun]
@@ -415,6 +415,20 @@ theorem mem_hermitianLieSubmodule_iff (hH : IsClosed (H : Set (GL n 𝕜))) {X :
       X.IsHermitian ∧ ∀ t : ℝ, ∃ h ∈ H, (h : Matrix n n 𝕜) = NormedSpace.exp (t • X) := by
   rw [mem_hermitianLieSubmodule, forall_exists_mem_coe_eq_exp_smul_iff_mem_linearLieSubalgebra hH,
     ← Matrix.isHermitian_iff_isSelfAdjoint]
+
+/-- **The positive scalars and `𝔭_H`.** A closed subgroup `H` of `GL n 𝕜` contains the positive
+real scalar matrices exactly when the identity matrix lies in the Hermitian part `𝔭_H` of its Lie
+algebra. -/
+theorem one_mem_hermitianLieSubmodule_iff (hH : IsClosed (H : Set (GL n 𝕜))) :
+    (1 : Matrix n n 𝕜) ∈ H.hermitianLieSubmodule ↔
+      ∀ c : ℝ, 0 < c → ∃ h ∈ H, (h : Matrix n n 𝕜) = c • 1 := by
+  rw [mem_hermitianLieSubmodule_iff hH]
+  refine ⟨fun h c hc ↦ ?_, fun h ↦ ⟨isHermitian_one, fun t ↦ ?_⟩⟩
+  · obtain ⟨g, hg, he⟩ := h.2 (Real.log c)
+    rw [← Real.exp_log hc]
+    exact ⟨g, hg, he.trans (NormedSpace.exp_real_smul_one _)⟩
+  · obtain ⟨g, hg, he⟩ := h (Real.exp t) (Real.exp_pos t)
+    exact ⟨g, hg, he.trans (NormedSpace.exp_real_smul_one t).symm⟩
 
 /-- For a closed subgroup `H` of `GL n 𝕜`, a matrix lies in the Hermitian part `𝔭_H` of the Lie
 algebra of `H` exactly when it is Hermitian and the unit exponentials of its real multiples lie in

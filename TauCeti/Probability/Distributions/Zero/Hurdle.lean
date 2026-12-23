@@ -76,7 +76,7 @@ theorem isProbabilityMeasure_cond_compl_zero_atomMixture_zero_iff :
       atomMixture_apply _ _ _ MeasurableSet.univ] at huniv
     simpa using huniv
   · rintro (h0 | rfl)
-    · have := isProbabilityMeasure_cond_compl_singleton h0
+    · have := isProbabilityMeasure_cond_compl_of_ne_one h0
       infer_instance
     · rw [atomMixture_one]
       infer_instance
@@ -143,7 +143,7 @@ theorem variance_id_map_natCast_cond_compl_zero_atomMixture_zero
       Measure.map_zero, Measure.atomMixture_def, smul_zero, add_zero, hreal]
     rw [variance_eq_integral (by fun_prop)]
     simp
-  have := isProbabilityMeasure_cond_compl_singleton h0
+  have := isProbabilityMeasure_cond_compl_of_ne_one h0
   have hmem' : MemLp id 2 (((ν[|{0}ᶜ]).atomMixture 0 w).map (Nat.cast : ℕ → ℝ)) := by
     refine (memLp_two_iff_integrable_sq measurable_id.aestronglyMeasurable).2 ?_
     rw [map_natCast_atomMixture_zero]
@@ -159,7 +159,7 @@ theorem cdf_map_natCast_cond_compl_zero_atomMixture_zero (h : ν {0} ≠ 1) {x :
     cdf (((ν[|{0}ᶜ]).atomMixture 0 w).map (Nat.cast : ℕ → ℝ)) x =
       (w : ℝ) + (1 - (w : ℝ)) * (cdf (ν.map (Nat.cast : ℕ → ℝ)) x - ν.real {0}) /
         (1 - ν.real {0}) := by
-  have := isProbabilityMeasure_cond_compl_singleton h
+  have := isProbabilityMeasure_cond_compl_of_ne_one h
   rw [cdf_map_natCast _ hx, cdf_map_natCast _ hx, cond_compl_zero_atomMixture_zero_real_Iic]
 
 /-- A natural number is the quantile of the real cast of the hurdle law at an interior level
@@ -169,7 +169,7 @@ theorem quantile_map_natCast_cond_compl_zero_atomMixture_zero_eq_iff (h : ν {0}
     (((ν[|{0}ᶜ]).atomMixture 0 w).map (Nat.cast : ℕ → ℝ)).quantile u = k ↔
       IsLeast {j : ℕ | u ≤ (w : ℝ) + (1 - (w : ℝ)) * (ν.real (Iic j) - ν.real {0}) /
         (1 - ν.real {0})} k := by
-  have := isProbabilityMeasure_cond_compl_singleton h
+  have := isProbabilityMeasure_cond_compl_of_ne_one h
   simp_rw [quantile_map_natCast_eq_iff _ hu, cond_compl_zero_atomMixture_zero_real_Iic]
 
 /-- At an interior level, the quantile of the real cast of the hurdle law is zero exactly up to
@@ -178,7 +178,7 @@ the level `w`. -/
 theorem quantile_map_natCast_cond_compl_zero_atomMixture_zero_eq_zero_iff (h : ν {0} ≠ 1)
     {u : ℝ} (hu : u ∈ Ioo 0 1) :
     (((ν[|{0}ᶜ]).atomMixture 0 w).map (Nat.cast : ℕ → ℝ)).quantile u = 0 ↔ u ≤ w := by
-  have := isProbabilityMeasure_cond_compl_singleton h
+  have := isProbabilityMeasure_cond_compl_of_ne_one h
   rw [quantile_map_natCast_atomMixture_zero_eq_zero_iff _ _ hu]
   simp [measureReal_def]
 
@@ -191,7 +191,7 @@ theorem quantile_map_natCast_cond_compl_zero_atomMixture_zero (h : ν {0} ≠ 1)
       if u ≤ w then 0
       else (ν.map (Nat.cast : ℕ → ℝ)).quantile
         (ν.real {0} + (u - (w : ℝ)) / (1 - (w : ℝ)) * (1 - ν.real {0})) := by
-  have := isProbabilityMeasure_cond_compl_singleton h
+  have := isProbabilityMeasure_cond_compl_of_ne_one h
   have hzero : (ν[|{0}ᶜ]).real {0} = 0 := by simp [measureReal_def]
   rw [quantile_map_natCast_atomMixture_zero _ _ ⟨hu.1, hu.2.le⟩, hzero, mul_zero, add_zero]
   split_ifs with hle

@@ -127,15 +127,13 @@ theorem exists_sub_selfAdjointAdeleEmbedding_snd_mem_selfAdjointFiniteAdeleDual
   refine ⟨Algebra.trace E⁺ E x, mem_selfAdjointFiniteAdeleDual_iff.mpr fun u hu ↦
     finiteAdeleAddChar_apply_of_mem_integralAdeles (mul_mem ?_ hu)⟩
   have hz : star (z : 𝔸ᶠ[E]) = z := z.property
-  have h_half : algebraMap E 𝔸ᶠ[E] 2⁻¹ + star (algebraMap E 𝔸ᶠ[E] 2⁻¹) = 1 := by
-    have h : (2⁻¹ : E) + complexConj E 2⁻¹ = 1 := by rw [map_inv₀, map_ofNat]; norm_num
-    rw [← algebraMap_complexConj, ← map_add, h, map_one]
   have h_eq : (z - (selfAdjointAdeleEmbedding E (Algebra.trace E⁺ E x)).2 : 𝔸ᶠ[E]) =
       -((algebraMap E 𝔸ᶠ[E] x - algebraMap E 𝔸ᶠ[E] 2⁻¹ * z) +
         star (algebraMap E 𝔸ᶠ[E] x - algebraMap E 𝔸ᶠ[E] 2⁻¹ * z)) := by
     rw [coe_selfAdjointAdeleEmbedding_snd, coe_trace_maximalRealSubfield_eq_add_complexConj,
       map_add, algebraMap_complexConj, star_sub, star_mul, hz]
-    linear_combination (-(z : 𝔸ᶠ[E])) * h_half
+    linear_combination
+      (-(z : 𝔸ᶠ[E])) * FiniteAdeleRing.algebraMap_inv_two_add_star_algebraMap_inv_two (E := E)
   rw [AddSubgroupClass.coe_sub, h_eq]
   exact neg_mem (add_mem hx (star_mem_integralAdeles_iff.mpr hx))
 
