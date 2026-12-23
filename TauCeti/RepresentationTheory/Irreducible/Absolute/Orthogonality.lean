@@ -132,16 +132,9 @@ theorem IsMatrixCoefficientOrthogonal.sum_smul_eq_toLin_single
 /-- A representation satisfying the orthogonality relations spans the endomorphisms. -/
 theorem IsMatrixCoefficientOrthogonal.span_range_eq_top (h : ρ.IsMatrixCoefficientOrthogonal β c) :
     Submodule.span R (Set.range ρ) = ⊤ := by
-  refine eq_top_iff.2 fun X _ ↦ ?_
-  have hX : X = ∑ j, ∑ i, toMatrix β β X j i •
-      Matrix.toLin β β (Matrix.single j i 1) := by
-    apply (toMatrix β β).injective
-    simp only [map_sum, map_smul, LinearMap.toMatrix_toLin, Matrix.smul_single, smul_eq_mul,
-      mul_one]
-    exact Matrix.matrix_eq_sum_single _
-  rw [hX]
-  refine Submodule.sum_mem _ fun j _ ↦ Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ _ ?_
-  rw [← h.sum_smul_eq_toLin_single i j]
+  rw [eq_top_iff, ← β.end.span_eq, Submodule.span_le]
+  rintro _ ⟨⟨j, i⟩, rfl⟩
+  rw [SetLike.mem_coe, Basis.end_apply, Matrix.stdBasis_eq_single, ← h.sum_smul_eq_toLin_single i j]
   exact Submodule.sum_mem _ fun g _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨g, rfl⟩)
 
 /-- Over a field, a representation on a nonzero space (one with a nonempty basis) satisfying the

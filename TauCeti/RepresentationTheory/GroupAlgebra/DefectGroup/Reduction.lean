@@ -191,14 +191,8 @@ theorem IsBlockIdempotent.isDefectGroup_centerMapRingHom_bot_iff [Fintype G] [Is
     hb.isPrimitiveIdempotent_conjInvariants.isIdempotentElem
     (hzb ▸ hblock.isPrimitiveIdempotent_conjInvariants) (D := ⊥)
   rw [hzb] at h
-  refine h.trans ⟨fun hD => ?_, fun ⟨a, ha⟩ =>
-    ⟨(mem_relTraceIdeal_iff le_top).2 ⟨⟨a, ?_⟩, Subtype.ext ?_⟩, fun _ _ _ => bot_le⟩⟩
-  · obtain ⟨a, ha⟩ := (mem_relTraceIdeal_iff le_top).1 hD.prop
-    exact ⟨a, (coe_relTrace_bot_top a).symm.trans (congrArg Subtype.val ha)⟩
-  · rw [conjInvariants_bot]
-    exact Algebra.mem_top
-  · rw [coe_relTrace_bot_top]
-    exact ha
+  exact h.trans <|
+    Iff.trans ⟨fun h => h.prop, fun h => ⟨h, fun _ _ _ => bot_le⟩⟩ mem_relTraceIdeal_bot_top_iff
 
 end BlockReduction
 
