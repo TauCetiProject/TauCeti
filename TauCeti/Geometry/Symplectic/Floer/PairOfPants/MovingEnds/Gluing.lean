@@ -13,6 +13,7 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Sobolev
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Transfer
 import TauCeti.Analysis.Complex.RealChart.Mul
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Affine
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Output
 import TauCeti.MeasureTheory.Measure.Lebesgue.Complex.EquivRealProd
 
 /-!
@@ -43,7 +44,15 @@ the two inputs of the gluing estimate on a domain with a conformal band chart,
   `2π |w - c_e|` at the point `w` it reaches (`TauCeti.Floer.movingEndBandChart_scale`). If the
   discs `|w - c i| < |a i| / 2` are disjoint and inside the disc `|w| ≤ 2 exp (2π)`, the weighted
   conformal scale `r √ρ` is bounded beyond the height `2` of every end
-  (`TauCeti.Floer.exists_forall_movingEndBandChart_scale_mul_sqrt_le`).
+  (`TauCeti.Floer.exists_forall_movingEndBandChart_scale_mul_sqrt_le`). It is at least `1` beyond
+  the height `0` of every end (`TauCeti.Floer.one_le_movingEndBandChart_scale_mul_sqrt`), and the
+  chart of an end leaves every compact subset of the sphere minus the centers
+  (`TauCeti.Floer.exists_forall_le_fst_movingEndBandChart_chart_notMem`): the further inputs of
+  the index of glued operators, in
+  `TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Gluing.Index`. Far out on an input end
+  whose center is distinct from the others, `r √ρ` tends to `2π`
+  (`TauCeti.Floer.tendsto_movingEndBandChart_some_scale_mul_sqrt_movingEndsWeight`), the factor
+  that relates the jet coefficients of the transfer on `W^{1,2}` and on `W^{1,p}` there.
 * **The far-end transfer.** The cutoff of the end `e` at the height `3`
   (`TauCeti.Floer.movingEndFarCutoff`) is the end cutoff `TauCeti.Floer.endCutoff` of the pair of
   pants, read on an input end `i` through `w ↦ (w - c i) / a i`. It is radial about the center of
@@ -51,7 +60,8 @@ the two inputs of the gluing estimate on a domain with a conformal band chart,
   derivative decays like the inverse distance to the center, and its support avoids the other
   centers. So the jet coefficient of the
   transfer along the end chart with this cutoff is bounded
-  (`TauCeti.Floer.exists_forall_norm_transferCoeff_movingEndFarCutoff_le`) and, beyond the height
+  (`TauCeti.Floer.exists_forall_norm_transferCoeff_movingEndFarCutoff_le`), vanishes below the
+  height `2` (`TauCeti.Floer.transferCoeff_movingEndFarCutoff_of_le_two`) and, beyond the height
   `4`, is that of the cutoff `1` (`TauCeti.Floer.transferCoeff_movingEndFarCutoff_of_four_le`),
   and the transfer is a bounded operator `TauCeti.Floer.movingEndFarTransfer` from
   `W^{1,2}(ℝ × S¹, V)` to `W^{1,2}_0` of the sphere minus the centers.
@@ -114,6 +124,15 @@ def movingEndBandChart (c a : ι → ℂ) :
   | none, _ => (positiveEndBandChart inf).ofAeMem (Complex.ae_forall_equivRealProdCLM_symm_ne c)
   | some i, ha => (((positiveEndBandChart zero).mulLeft (ha i rfl)).translate
       (Complex.equivRealProdCLM (c i))).ofAeMem (Complex.ae_forall_equivRealProdCLM_symm_ne c)
+
+/-- The transfer along the band chart of the output end has the jet coefficient of the transfer
+along the positive end chart `φ'_∞` of the pair of pants. -/
+@[simp]
+theorem transferCoeff_movingEndBandChart_none {V : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℝ V] (ha : ∀ i, (none : Option ι) = some i → a i ≠ 0) (ρ β : ℝ × ℝ → ℝ) :
+    (movingEndBandChart c a none ha).transferCoeff (V := V) ρ β =
+      (positiveEndBandChart inf).transferCoeff (V := V) ρ β :=
+  ConformalBandChart.transferCoeff_ofAeMem _ _ _ _
 
 /-- The chart of the band chart of an end is the chart of the end. -/
 @[simp]
@@ -200,6 +219,26 @@ theorem contDiffAt_comp_movingEndBandChart_bandCoord {E : Type*} [NormedAddCommG
     rw [hb, ← comp_assoc]
     exact (contDiffAt_comp_endBandCoord zero hF hFp hAz).comp z hA.contDiffAt
 
+/-- **The chart of an end leaves every compact subset of the sphere minus the centers** far out
+on the end: for such a compact set `K` there is an `N` such that the chart of the end misses `K`
+wherever `s ≥ N`. -/
+theorem exists_forall_le_fst_movingEndBandChart_chart_notMem (e : Option ι)
+    (ha : ∀ i, e = some i → a i ≠ 0) {K : Set (ℝ × ℝ)}
+    (hKU : K ⊆ {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i}) (hK : IsCompact K) :
+    ∃ N, ∀ ζ : ℝ × ℝ, N ≤ ζ.1 → (movingEndBandChart c a e ha).chart ζ ∉ K := by
+  rw [movingEndBandChart_chart]
+  cases e with
+  | none => simpa using exists_forall_le_fst_positiveEndChart_inf_add_notMem 0 hK
+  | some i =>
+    -- The longitudinal coordinate of the end is continuous on `K`, which avoids `c i`.
+    obtain ⟨N, hN⟩ := hK.exists_bound_of_continuousOn fun z hz ↦
+      (contDiffAt_movingEndCoord (c := c) (a := a) (e := some i) (n := 0)
+        (fun j _ _ ↦ hKU hz j) nofun).continuousAt.continuousWithinAt
+    refine ⟨N + 1, fun ζ hζ hmem ↦ ?_⟩
+    have h := hN _ hmem
+    rw [movingEndCoord_movingEndChart ha, Real.norm_eq_abs] at h
+    linarith [le_abs_self ζ.1]
+
 variable [Fintype ι]
 
 /-- **The weighted conformal scale is bounded far out on every end.** If the discs
@@ -239,6 +278,96 @@ theorem exists_forall_movingEndBandChart_scale_mul_sqrt_le (ha : ∀ i, a i ≠ 
     rw [movingEndCenter_some]
     exact norm_sub_sq_le_mul_inv_movingEndsWeight_of_pos_movingEndCoord_some ha hsep
       ((zero_lt_two.trans hζ).trans_eq (hcoord ζ).symm)
+
+/-- **The weighted conformal scale is at least `1` far out on every end.** Beyond the height `0` of
+every end, the conformal scale `r` of its band chart and the cylindrical weight `ρ` of the sphere
+satisfy `1 ≤ r √ρ`. -/
+theorem one_le_movingEndBandChart_scale_mul_sqrt (e : Option ι)
+    (ha : ∀ i, e = some i → a i ≠ 0) {ζ : ℝ × ℝ} (hζ : 0 < ζ.1) :
+    1 ≤ (movingEndBandChart c a e ha).scale ζ *
+      √(movingEndsWeight c (movingEndChart c a e ζ)) := by
+  have hcoord := movingEndCoord_movingEndChart (c := c) ha ζ
+  have hs := Real.sqrt_pos.2 (movingEndsWeight_pos c (movingEndChart c a e ζ))
+  rw [movingEndBandChart_scale]
+  cases e with
+  | none =>
+    -- On the output end `r = 2π |w|`, `ρ ≥ (1 + |w|²)⁻¹` and `|w| > 2`.
+    rw [movingEndCenter_none, sub_zero]
+    set d := ‖Complex.equivRealProdCLM.symm (movingEndChart c a none ζ)‖
+    -- Beyond the height `0` of the output end, `|w| > 2`.
+    have hd : 2 < d := by
+      by_contra! h
+      have := movingEndCoord_none_le (c := c) (a := a) le_rfl
+        (z := movingEndChart c a none ζ) (by rwa [mul_zero, Real.exp_zero, mul_one])
+      linarith
+    have h1 : 1 ≤ (1 + d) * √(movingEndsWeight c (movingEndChart c a none ζ)) :=
+      (inv_le_iff_one_le_mul₀ hs).1 (inv_sqrt_movingEndsWeight_le c (movingEndChart c a none ζ))
+    have h2 : 1 + d ≤ 2 * π * d := by nlinarith [Real.two_le_pi]
+    nlinarith [mul_le_mul_of_nonneg_right h2 hs.le]
+  | some i =>
+    -- On the input end `i`, `r = 2π |w - c i|` and `ρ ≥ |w - c i|⁻²`, so `r √ρ ≥ 2π`.
+    rw [movingEndCenter_some]
+    have hne : Complex.equivRealProdCLM.symm (movingEndChart c a (some i) ζ) ≠ c i := fun h ↦ by
+      have := movingEndCoord_some_eq_zero (c := c) (a := a) (.inr h)
+      linarith
+    have h1 := (inv_le_iff_one_le_mul₀ hs).1 (inv_sqrt_movingEndsWeight_le_norm_sub i hne)
+    nlinarith [Real.two_le_pi]
+
+/-- **The conformal factor of a sphere with moving input ends at an input end.** If no other
+center coincides with the center `c i`, then read along the chart of the input end `i`, of nonzero
+scale, the conformal factor `r √ρ` of the cylindrical metric tends to `2π` as the height `s → ∞`:
+with `d = |w - c i|` at the point `w` of the chart it is `2π √(d² ρ(w))`, and
+`d² ρ(w) = 1 + ∑_{j ≠ i} d² / |w - c j|² + d² / (1 + |w|²)` tends to `1` as `w → c i`. -/
+theorem tendsto_movingEndBandChart_some_scale_mul_sqrt_movingEndsWeight {i : ι}
+    (ha : ∀ j, some i = some j → a j ≠ 0) (hc : ∀ j, j ≠ i → c j ≠ c i) :
+    Tendsto (fun ζ ↦ (movingEndBandChart c a (some i) ha).scale ζ *
+      √(movingEndsWeight c ((movingEndBandChart c a (some i) ha).chart ζ)))
+        (comap Prod.fst atTop) (𝓝 (2 * π)) := by
+  classical
+  -- The distance `d = |a i| exp (-2π s) / 2` of the point of the chart to `c i` tends to `0`.
+  have hd (ζ : ℝ × ℝ) : ‖Complex.equivRealProdCLM.symm (movingEndChart c a (some i) ζ) - c i‖ =
+      ‖a i‖ * Real.exp (-(2 * π * ζ.1)) / 2 := by
+    rw [movingEndChart_some]
+    exact norm_equivRealProdCLM_symm_realChart_add_mul_cylindricalEndLift_sub _ _ _
+  have hd0 (ζ : ℝ × ℝ) :
+      ‖Complex.equivRealProdCLM.symm (movingEndChart c a (some i) ζ) - c i‖ ^ 2 ≠ 0 := by
+    have := norm_pos_iff.2 (ha i rfl)
+    rw [hd]
+    positivity
+  have hdt : Tendsto (fun ζ ↦ ‖Complex.equivRealProdCLM.symm (movingEndChart c a (some i) ζ) -
+      c i‖) (comap Prod.fst atTop) (𝓝 0) := by
+    have he := Real.tendsto_exp_neg_atTop_nhds_zero.comp
+      ((tendsto_comap (f := Prod.fst (α := ℝ) (β := ℝ)) (x := atTop)).const_mul_atTop
+        Real.two_pi_pos)
+    simpa only [hd, Function.comp_def, mul_zero, zero_div] using (he.const_mul ‖a i‖).div_const 2
+  have hw : Tendsto (fun ζ ↦ Complex.equivRealProdCLM.symm (movingEndChart c a (some i) ζ))
+      (comap Prod.fst atTop) (𝓝 (c i)) :=
+    tendsto_iff_norm_sub_tendsto_zero.2 hdt
+  -- The term of `c i` in `d² ρ(w)` is `1`, the others tend to `0`.
+  have hterm (j : ι) : Tendsto (fun ζ ↦
+      ‖Complex.equivRealProdCLM.symm (movingEndChart c a (some i) ζ) - c i‖ ^ 2 *
+        (‖Complex.equivRealProdCLM.symm (movingEndChart c a (some i) ζ) - c j‖ ^ 2)⁻¹)
+      (comap Prod.fst atTop) (𝓝 (if j = i then 1 else 0)) := by
+    split_ifs with hj
+    · subst hj
+      exact tendsto_const_nhds.congr fun ζ ↦ (mul_inv_cancel₀ (hd0 ζ)).symm
+    · have hcj : ‖c i - c j‖ ^ 2 ≠ 0 :=
+        pow_ne_zero 2 (norm_ne_zero_iff.2 (sub_ne_zero.2 (hc j hj).symm))
+      simpa using (hdt.pow 2).mul (((hw.sub_const (c j)).norm.pow 2).inv₀ hcj)
+  have hsum := tendsto_finsetSum Finset.univ fun j (_ : j ∈ Finset.univ) ↦ hterm j
+  have hlast : Tendsto (fun ζ ↦
+      ‖Complex.equivRealProdCLM.symm (movingEndChart c a (some i) ζ) - c i‖ ^ 2 *
+        (1 + ‖Complex.equivRealProdCLM.symm (movingEndChart c a (some i) ζ)‖ ^ 2)⁻¹)
+      (comap Prod.fst atTop) (𝓝 0) := by
+    simpa using (hdt.pow 2).mul ((tendsto_const_nhds.add (hw.norm.pow 2)).inv₀
+      (by positivity : (1 : ℝ) + ‖c i‖ ^ 2 ≠ 0))
+  have h := ((hsum.add hlast).sqrt.const_mul (2 * π))
+  simp only [Finset.sum_ite_eq', Finset.mem_univ, ite_true, add_zero, Real.sqrt_one, mul_one] at h
+  refine h.congr fun ζ ↦ ?_
+  rw [movingEndBandChart_scale, movingEndBandChart_chart, movingEndCenter_some,
+    movingEndsWeight_apply, ← Finset.mul_sum, ← mul_add, Real.sqrt_mul (sq_nonneg _),
+    Real.sqrt_sq (norm_nonneg _)]
+  ring
 
 end BandChart
 
@@ -330,18 +459,20 @@ theorem movingEndFarCutoff_movingEndChart_eq_one {e : Option ι}
     rw [movingEndFarCutoff_some_movingEndChart_some (ha i rfl)]
     exact endCutoff_positiveEndChart_eq_one zero (by linarith)
 
-/-- The derivative of the cutoff of an end vanishes beyond the height `4` of the end. -/
+/-- The derivative of the cutoff of an end vanishes below the height `2` and beyond the height `4`
+of the end. -/
 theorem fderiv_movingEndFarCutoff_movingEndChart_eq_zero {e : Option ι}
-    (ha : ∀ i, e = some i → a i ≠ 0) {ζ : ℝ × ℝ} (hζ : 4 ≤ ζ.1) :
+    (ha : ∀ i, e = some i → a i ≠ 0) {ζ : ℝ × ℝ} (hζ : ζ.1 ≤ 2 ∨ 4 ≤ ζ.1) :
     fderiv ℝ (movingEndFarCutoff c a e) (movingEndChart c a e ζ) = 0 := by
+  have hζ' : ζ.1 ≤ 3 - 1 ∨ 3 + 1 ≤ ζ.1 := hζ.imp (fun h ↦ by linarith) fun h ↦ by linarith
   cases e with
   | none =>
     rw [movingEndFarCutoff_none, movingEndChart_none]
-    exact fderiv_endCutoff_positiveEndChart_eq_zero inf (Or.inr (by linarith))
+    exact fderiv_endCutoff_positiveEndChart_eq_zero inf hζ'
   | some i =>
     rw [fderiv_movingEndFarCutoff_some, movingEndChart_some,
       ← realChart_add_mul_positiveEndChart_zero, realChart_sub_div_realChart_add_mul (ha i rfl),
-      fderiv_endCutoff_positiveEndChart_eq_zero zero (T := 3) (ζ := ζ) (Or.inr (by linarith)),
+      fderiv_endCutoff_positiveEndChart_eq_zero zero (T := 3) (ζ := ζ) hζ',
       ContinuousLinearMap.zero_comp]
 
 /-- **The derivative of the cutoff of an end decays like the inverse distance to its center**:
@@ -457,7 +588,18 @@ theorem transferCoeff_movingEndFarCutoff_of_four_le {e : Option ι}
   · rw [movingEndBandChart_chart]
     exact movingEndFarCutoff_movingEndChart_eq_one ha hζ
   · rw [movingEndBandChart_chart]
-    exact fderiv_movingEndFarCutoff_movingEndChart_eq_zero ha hζ
+    exact fderiv_movingEndFarCutoff_movingEndChart_eq_zero ha (.inr hζ)
+
+/-- Below the height `2` of an end, where its cutoff vanishes to first order, the transfer with the
+cutoff has zero jet coefficient, for every weight `ρ`. -/
+theorem transferCoeff_movingEndFarCutoff_of_le_two {e : Option ι}
+    (ha : ∀ i, e = some i → a i ≠ 0) (ρ : ℝ × ℝ → ℝ) {ζ : ℝ × ℝ} (hζ : ζ.1 ≤ 2) :
+    (movingEndBandChart c a e ha).transferCoeff (V := V) ρ (movingEndFarCutoff c a e) ζ = 0 := by
+  refine (movingEndBandChart c a e ha).transferCoeff_eq_zero_of_eq_zero ?_ ?_
+  · rw [movingEndBandChart_chart]
+    exact movingEndFarCutoff_movingEndChart_eq_zero ha hζ
+  · rw [movingEndBandChart_chart]
+    exact fderiv_movingEndFarCutoff_movingEndChart_eq_zero ha (.inl hζ)
 
 /-- If the discs `|w - c i| < |a i| / 2` are pairwise disjoint and contained in the disc
 `|w| ≤ 2 exp (2π)`, the cutoff of an end is supported on the sphere minus the centers away from

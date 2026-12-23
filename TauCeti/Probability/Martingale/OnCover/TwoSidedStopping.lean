@@ -158,19 +158,14 @@ theorem exists_ae_eq_window (hf : MartingaleOnCover f ℱ μ) {a b : ι} (hab : 
   -- Take a version `g` whose value at `a` is tail-measurable and use
   -- `j ↦ g (min j b) - g (min j a) + g a`.
   obtain ⟨g, hg, hfg, hga⟩ := exists_ae_eq_stronglyMeasurable_iInf hf hfa
-  have hstop (c : ι) : MartingaleOnCover (fun j ↦ g (min j c)) ℱ μ := by
-    have hsp : MeasureTheory.stoppedProcess g (fun _ ↦ (c : WithTop ι)) =
-        fun j ↦ g (min j c) := by
-      funext j ω
-      simp [MeasureTheory.stoppedProcess, ← WithTop.coe_inf]
-    exact hsp ▸ hg.stoppedProcess (isStoppingTime_const ℱ c)
   have hconst : MartingaleOnCover (fun _ ↦ g a) ℱ μ := by
     have hsp : stoppedPath (fun _ ↦ ⊥) (g a) g = fun _ ↦ g a := by
       funext j ω
       exact stoppedPath_of_eq_bot rfl
     exact hsp ▸ hg.stoppedPath (isTwoSidedStoppingTime_const ℱ ⊥) hga
-  refine ⟨fun j ↦ g (min j b) - g (min j a) + g a, ((hstop b).sub (hstop a)).add hconst,
-    fun j hj ↦ ?_, fun j hj ↦ ?_, fun j haj hjb ↦ ?_⟩
+  refine ⟨fun j ↦ g (min j b) - g (min j a) + g a,
+    ((hg.min_const b).sub (hg.min_const a)).add hconst, fun j hj ↦ ?_, fun j hj ↦ ?_,
+    fun j haj hjb ↦ ?_⟩
   · simp only [min_eq_left (hj.trans hab), min_eq_left hj, min_eq_left hab, min_self, sub_self]
   · simp only [min_eq_right hj, min_eq_right (hab.trans hj), min_eq_right hab, min_self]
   · simpa only [min_eq_left hjb, min_eq_right haj, sub_add_cancel] using hfg j

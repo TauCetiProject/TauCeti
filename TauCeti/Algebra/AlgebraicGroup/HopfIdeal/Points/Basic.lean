@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Nilpotent.Lemmas
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Basic
 public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Augmentation
 
@@ -37,7 +38,8 @@ the point factors uniquely through the quotient algebra.
 * `CommHopfAlgCat.instIsMulCommutativeQuotientPointsSubgroup`: when the quotient Hopf algebra is
   cocommutative, the cut-out point subgroup is commutative.
 * `CommHopfAlgCat.mem_quotientPointsSubgroup_map_iff`: membership in the point subgroup cut out
-  by an ideal mapped along a morphism is detected after pullback.
+  by an ideal mapped along a morphism is detected after pullback, and
+  `CommHopfAlgCat.quotientPointsSubgroup_map_eq_comap` its form for subgroups.
 * `CommHopfAlgCat.Hom.mem_quotientPointsSubgroup_map_iff_of_eq_mkQuotient`: the same along a
   quotient morphism, with the pullback written through `quotientPointsHom`.
 * `BialgHom.mapDomain_mem_quotientPointsSubgroup_comapOfSurjective_iff`: transport of
@@ -201,6 +203,15 @@ lemma mem_range_quotientPointsHom_iff (H : _root_.CommHopfAlgCat.{v} R)
   · intro hg
     exact ⟨liftQuotientPoint H I A g hg, quotientPointsHom_liftQuotientPoint H I A g hg⟩
 
+/-- A Hopf ideal consisting of nilpotents imposes no conditions on reduced-algebra points. -/
+theorem _root_.CommHopfAlgCat.quotientPointsHom_bijective_of_le_nilradical
+    (H : _root_.CommHopfAlgCat.{v} R) (I : HopfIdeal R H)
+    (hI : I.toIdeal ≤ nilradical H) (A : CommAlgCat.{w} R) [IsReduced A] :
+    Function.Bijective (quotientPointsHom H I A) := by
+  refine ⟨quotientPointsHom_injective H I A, fun g ↦ ?_⟩
+  exact (mem_range_quotientPointsHom_iff H I A g).mpr fun x hx ↦
+    ((mem_nilradical.mp (hI (HopfIdeal.mem_toIdeal.mpr hx))).map g.ofConv).eq_zero
+
 /-- The subgroup of ambient `A`-points cut out by a Hopf ideal `I`.
 
 Its elements are exactly those algebra maps `H →ₐ[R] A` that vanish on `I`; this is the
@@ -283,6 +294,14 @@ theorem mem_quotientPointsSubgroup_map_iff
       rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply_apply] at hx'
       exact Ideal.mem_comap.mpr (RingHom.mem_ker.mpr hx')
     exact fun y hy ↦ RingHom.mem_ker.mp (hle (HopfIdeal.mem_toIdeal.mpr hy))
+
+/-- The points of the inverse image of a closed subgroup under a homomorphism are the inverse image
+of its points. -/
+theorem quotientPointsSubgroup_map_eq_comap {H K : _root_.CommHopfAlgCat.{v} R} (φ : H ⟶ K)
+    (J : HopfIdeal R H) (A : CommAlgCat.{w} R) :
+    quotientPointsSubgroup K (J.map φ.hom) A =
+      (quotientPointsSubgroup H J A).comap (BialgHom.mapDomain (A := A) φ.hom) :=
+  Subgroup.ext fun g ↦ mem_quotientPointsSubgroup_map_iff φ J A g
 
 /-- If a morphism `phi` maps the Hopf ideal `I` into `J`, then pulling back along `phi` carries
 the points of `J` into the points of `I`. -/

@@ -38,7 +38,8 @@ The closed upper branch is intentionally exposed through the pointwise simplifie
 differentiability transfer.  The continuity lemmas record the topological gluing input for
 the later Morera-based reflection theorem: the reflected branch is continuous on reflected
 sets, and the explicit Schwarz-reflection extension is continuous across the real axis when
-the boundary values are real.
+the boundary values are real, and at a single real point where the function is continuous with
+a real value (`TauCeti.continuousAt_schwarzReflection_of_im_eq_zero`).
 
 `starSchwarzReflection` is the same extension for functions valued in any additive monoid with a
 `star` operation, whose fixed points play the role of the real values: it is `ξ z` on the closed
@@ -615,6 +616,22 @@ lemma continuous_schwarzReflection (hf : ContinuousOn f {z : ℂ | 0 ≤ z.im})
   refine continuousOn_schwarzReflection_of_symmetric (Ω := Set.univ)
     (Set.mapsTo_univ _ _) ?_ (fun z _ => hreal z)
   rwa [Set.univ_inter]
+
+/--
+At a point `z` of the real axis where `f` is continuous and takes a real value, the explicit
+Schwarz-reflection extension is continuous.
+-/
+lemma continuousAt_schwarzReflection_of_im_eq_zero {z : ℂ} (hz : z.im = 0) (hf : ContinuousAt f z)
+    (hreal : (f z).im = 0) : ContinuousAt (schwarzReflection f) z := by
+  have hzc : (starRingEnd ℂ) z = z := Complex.conj_eq_iff_im.2 hz
+  have hlower : ContinuousAt (fun w ↦ (starRingEnd ℂ) (f ((starRingEnd ℂ) w))) z :=
+    Complex.continuous_conj.continuousAt.comp
+      (hf.comp_of_eq Complex.continuous_conj.continuousAt hzc)
+  rw [← continuousWithinAt_univ, ← union_compl_self {w : ℂ | 0 ≤ w.im}]
+  refine (hf.continuousWithinAt.congr (fun w hw ↦ schwarzReflection_of_im_nonneg hw)
+    (schwarzReflection_of_im_zero hz)).union (hlower.continuousWithinAt.congr
+      (fun w hw ↦ schwarzReflection_of_im_neg (not_le.1 hw)) ?_)
+  rw [schwarzReflection_of_im_zero hz, hzc, Complex.conj_eq_iff_im.2 hreal]
 
 @[simp]
 theorem starSchwarzReflection_zero {F : Type*} [AddMonoid F] [StarAddMonoid F] :

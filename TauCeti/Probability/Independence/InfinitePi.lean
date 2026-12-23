@@ -21,7 +21,13 @@ probability law are moreover identically distributed: they realize an i.i.d. seq
 
 The restrictions of a product sample to disjoint index sets are independent, and so are its
 selections along maps with disjoint ranges.  The resulting joint-law identities are useful when a
-conditionally independent process is split into observed and unobserved coordinates.
+conditionally independent process is split into observed and unobserved coordinates. In particular,
+a coordinate outside a finite set of indices is independent of the restriction to that set, and
+together they have the product law
+(`TauCeti.Probability.measurePreserving_eval_restrict_infinitePi`). For a field indexed by words,
+the subfields below the words of a prefix-free family are independent of each other and of the
+field at the words that have no prefix in the family
+(`TauCeti.Probability.infinitePi_map_pair_append`).
 
 When one of two factors has no atoms, the two corresponding coordinates of a product sample are
 moreover almost surely different, so a sample can be used to order the indices it is attached to.
@@ -33,7 +39,18 @@ law when they are reindexed along an injective map.
 
 On the product of a probability space with an infinite product of probability measures, the first
 factor and the coordinates of the second factor are independent
-(`TauCeti.Probability.iIndep_comap_fst_comap_eval_prod_infinitePi`).
+(`TauCeti.Probability.iIndep_comap_fst_comap_eval_prod_infinitePi`). The first factor may carry any
+σ-algebra, so an arbitrary, possibly non-measurable, random object on the first factor and the
+coordinates of the second factor are mutually independent
+(`TauCeti.Probability.iIndepFun_option_rec_prod_infinitePi`). This extends a probability space by a
+whole family of new independent coordinates at once (Tao, *Topics in random matrix theory*,
+§1.1.2); Mathlib's `ProbabilityTheory.indepFun_prod₀` and Tau Ceti's
+`ProbabilityTheory.HasLaw.prod_extension` handle one new coordinate.
+
+## References
+
+* T. Tao, *Topics in random matrix theory*, Graduate Studies in Mathematics 132, AMS, 2012,
+  §1.1.2 (extension of the sample space).
 -/
 
 public section
@@ -165,6 +182,51 @@ theorem infinitePi_map_pair_comp {ι κ₁ κ₂ β : Type*} [MeasurableSpace β
     (Measurable.of_eval fun b => measurable_pi_apply _).aemeasurable,
     Measure.map_infinitePi_infinitePi_of_inj hg]
 
+/-- **Splitting a field of independent variables indexed by words.** Let `g` be a prefix-free
+family of words, and let `e` be a family of words none of which has a prefix in `g`. Under a product
+law, the field at the words `e a` is independent of the subfields `v ↦ x (g b ++ v)` below the words
+`g b`, and these subfields are independent, each with the product of its factors as its law. The
+family `e` need not be injective. -/
+theorem infinitePi_map_pair_append {ι κ₁ κ₂ β : Type*} [MeasurableSpace β]
+    (P : List ι → Measure β) [∀ u, IsProbabilityMeasure (P u)] {e : κ₁ → List ι}
+    {g : κ₂ → List ι} (hg : ∀ b b', g b <+: g b' → b = b') (heg : ∀ a b, ¬g b <+: e a) :
+    (Measure.infinitePi P).map (fun x => (fun a => x (e a), fun b v => x (g b ++ v))) =
+      ((Measure.infinitePi P).map fun x a => x (e a)).prod
+        (Measure.infinitePi fun b => Measure.infinitePi fun v => P (g b ++ v)) := by
+  let f : κ₂ × List ι → List ι := fun p => g p.1 ++ p.2
+  have hf : Function.Injective f := by
+    rintro ⟨b, v⟩ ⟨b', v'⟩ (h : g b ++ v = g b' ++ v')
+    obtain rfl : b = b' := (List.prefix_or_prefix_of_prefix (List.prefix_append (g b) v)
+      (h ▸ List.prefix_append (g b') v')).elim (hg b b') fun h' => (hg b' b h').symm
+    rw [List.append_cancel_left h]
+  have hdisj : Disjoint (Set.range e) (Set.range f) := by
+    refine Set.disjoint_left.2 ?_
+    rintro _ ⟨a, rfl⟩ ⟨⟨b, v⟩, h⟩
+    exact heg a b ⟨v, h⟩
+  have hcurry : (fun x : List ι → β => (fun a => x (e a), fun b v => x (g b ++ v))) =
+      Prod.map id (MeasurableEquiv.curry κ₂ (List ι) β) ∘
+        fun x => (fun a => x (e a), fun p => x (f p)) := by
+    ext <;> simp [MeasurableEquiv.coe_curry, f]
+  rw [hcurry, ← Measure.map_map (by fun_prop) (by fun_prop), infinitePi_map_pair_comp P hf hdisj,
+    ← Measure.map_prod_map _ _ measurable_id (MeasurableEquiv.measurable _), Measure.map_id,
+    Measure.infinitePi_map_curry fun b v => P (g b ++ v)]
+
+/-- Under a product probability law, a coordinate `i` outside a finite set `s` of indices is
+independent of the restriction to `s`. The pair of the coordinate and the restriction therefore
+has the product of `P i` and the finite product of the laws on `s` as its law. -/
+theorem measurePreserving_eval_restrict_infinitePi (P : ∀ i, Measure (α i))
+    [∀ i, IsProbabilityMeasure (P i)] {s : Finset ι} {i : ι} (hi : i ∉ s) :
+    MeasurePreserving (fun x : ∀ k, α k => (x i, s.restrict x))
+      (Measure.infinitePi P) ((P i).prod (Measure.pi fun k : s => P k)) := by
+  have hind : IndepFun (fun x : ∀ k, α k => x i) s.restrict (Measure.infinitePi P) := by
+    have h := (iIndepFun_eval_infinitePi P).indepFun_finset {i} s
+      (by simpa using hi) fun k => measurable_pi_apply k
+    exact h.comp (measurable_pi_apply ⟨i, Finset.mem_singleton_self i⟩) measurable_id
+  refine ⟨(measurable_pi_apply i).prodMk (Finset.measurable_restrict s), ?_⟩
+  rw [(indepFun_iff_map_prod_eq_prod_map_map (measurable_pi_apply i).aemeasurable
+    (Finset.measurable_restrict s).aemeasurable).1 hind, Measure.infinitePi_map_eval,
+    Measure.infinitePi_map_restrict]
+
 /-- **Two coordinates of a product are almost surely distinct when one law is atomless.** Under a
 product of probability laws on a space with a measurable diagonal, two distinct coordinates `i` and
 `j` of a sample almost surely take different values as soon as the law at `j` has no atoms. -/
@@ -219,27 +281,28 @@ section ProdInfinitePi
 open Finset
 open scoped ENNReal
 
-variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
+variable {Ω : Type*} {m mΩ : MeasurableSpace Ω} {μ : Measure Ω}
 
 /-- On the product of a probability space with an infinite product `P` of probability measures,
-the first factor and the coordinates of the second factor are independent. -/
+the first factor and the coordinates of the second factor are independent. The first factor may
+carry any σ-algebra `m`, not necessarily contained in the one on which `μ` is defined, because
+`MeasureTheory.Measure.prod_prod` holds for arbitrary rectangles. -/
 theorem iIndep_comap_fst_comap_eval_prod_infinitePi {ι : Type*} {X : ι → Type*}
     [mX : ∀ i, MeasurableSpace (X i)] [IsProbabilityMeasure μ] (P : ∀ i, Measure (X i))
     [∀ i, IsProbabilityMeasure (P i)] :
-    iIndep (fun o : Option ι => o.elim (mΩ.comap Prod.fst)
+    iIndep (fun o : Option ι => o.elim (m.comap Prod.fst)
       fun i => (mX i).comap fun p : Ω × (∀ i, X i) => p.2 i)
       (μ.prod (Measure.infinitePi P)) := by
   classical
   refine (iIndep_iff _ _).2 fun s {f} hf => ?_
   -- Write each set as a preimage, using the whole space for the indices outside `s`.
-  have hA : ∃ A : Set Ω, MeasurableSet A ∧ (none ∈ s → Prod.fst ⁻¹' A = f none) ∧
-      (none ∉ s → A = Set.univ) := by
+  have hA : ∃ A : Set Ω, (none ∈ s → Prod.fst ⁻¹' A = f none) ∧ (none ∉ s → A = Set.univ) := by
     by_cases h : none ∈ s
-    · -- The `none` member of the family is `mΩ.comap Prod.fst`.
-      have hfA : MeasurableSet[mΩ.comap Prod.fst] (f none) := hf none h
-      obtain ⟨A, hA, hA'⟩ := MeasurableSpace.measurableSet_comap.mp hfA
-      exact ⟨A, hA, fun _ => hA', fun h' => absurd h h'⟩
-    · exact ⟨Set.univ, MeasurableSet.univ, fun h' => absurd h' h, fun _ => rfl⟩
+    · -- The `none` member of the family is `m.comap Prod.fst`.
+      have hfA : MeasurableSet[m.comap Prod.fst] (f none) := hf none h
+      obtain ⟨A, -, hA'⟩ := MeasurableSpace.measurableSet_comap.mp hfA
+      exact ⟨A, fun _ => hA', fun h' => absurd h h'⟩
+    · exact ⟨Set.univ, fun h' => absurd h' h, fun _ => rfl⟩
   have hB (i : ι) : ∃ B : Set (X i), MeasurableSet B ∧
       (some i ∈ s → (fun p : Ω × (∀ i, X i) => p.2 i) ⁻¹' B = f (some i)) := by
     by_cases h : some i ∈ s
@@ -249,9 +312,9 @@ theorem iIndep_comap_fst_comap_eval_prod_infinitePi {ι : Type*} {X : ι → Typ
       obtain ⟨B, hB, hB'⟩ := MeasurableSpace.measurableSet_comap.mp hfB
       exact ⟨B, hB, fun _ => hB'⟩
     · exact ⟨Set.univ, MeasurableSet.univ, fun h' => absurd h' h⟩
-  obtain ⟨A, hAm, hAf, hAu⟩ := hA
+  obtain ⟨A, hAf, hAu⟩ := hA
   choose B hBm hBf using hB
-  -- The intersection is a measurable rectangle with a cylinder as second side.
+  -- The intersection is a rectangle with a measurable cylinder as second side.
   have hinter : ⋂ o ∈ s, f o = A ×ˢ Set.pi (eraseNone s : Set ι) B := by
     ext p
     simp only [Set.mem_iInter, Set.mem_prod, Set.mem_pi, mem_coe, mem_eraseNone]
@@ -268,7 +331,7 @@ theorem iIndep_comap_fst_comap_eval_prod_infinitePi {ι : Type*} {X : ι → Typ
   have hg (o : Option ι) (ho : o ∈ s) :
       μ.prod (Measure.infinitePi P) (f o) = g o := by
     cases o with
-    | none => rw [← hAf ho]; exact measurePreserving_fst.measure_preimage hAm.nullMeasurableSet
+    | none => rw [← hAf ho, ← Set.prod_univ, Measure.prod_prod, measure_univ, mul_one]; rfl
     | some i =>
       rw [← hBf i ho]
       exact (measurePreserving_eval_snd_prod_infinitePi P i).measure_preimage
@@ -277,6 +340,23 @@ theorem iIndep_comap_fst_comap_eval_prod_infinitePi {ι : Type*} {X : ι → Typ
     ← prod_insert_of_eq_one_if_notMem (a := none) fun h => by simp [hAu h],
     ← insertNone_eraseNone]
   simp only [prod_insertNone, Option.elim_none, Option.elim_some]
+
+/-- **Extension by a family of new coordinates.** On `Ω × ∀ i, β (some i)` with the measure
+`μ.prod (Measure.infinitePi ν)`, the old random object `X ∘ Prod.fst`, indexed by `none`, and the
+new coordinates `z.2 i`, indexed by `some i`, are mutually independent. The function `X` need not
+be measurable. The index type `ι` is arbitrary, so this adds countably many (or more) independent
+coordinates in one step. -/
+theorem iIndepFun_option_rec_prod_infinitePi [IsProbabilityMeasure μ] {ι : Type*}
+    {β : Option ι → Type*} [mβ : ∀ o, MeasurableSpace (β o)] {X : Ω → β none}
+    (ν : ∀ i, Measure (β (some i))) [∀ i, IsProbabilityMeasure (ν i)] :
+    iIndepFun (fun o (z : Ω × ∀ i, β (some i)) => (Option.rec (X z.1) z.2 o : β o))
+      (μ.prod (Measure.infinitePi ν)) := by
+  rw [iIndepFun_iff_iIndep]
+  convert iIndep_comap_fst_comap_eval_prod_infinitePi (μ := μ) (m := (mβ none).comap X) ν
+    using 2 with o
+  cases o
+  · exact MeasurableSpace.comap_comp.symm
+  · rfl
 
 end ProdInfinitePi
 

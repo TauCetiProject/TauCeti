@@ -48,7 +48,8 @@ cyclic of order `n` with a distinguished generator, the one of invariant `1 / n`
   a class in `AddCircle p`.
 * `AddCircle.coe_eq_coe_iff_exists_zsmul`: two elements have the same class in `AddCircle p`
   exactly when they differ by an integer multiple of `p`, and
-  `AddCircle.eq_of_coe_eq_of_abs_sub_lt`: two such elements closer than `p` are equal.
+  `AddCircle.eq_of_coe_eq_of_abs_sub_lt`: two such elements closer than `p` are equal, so that
+  `AddCircle.coe_ne_coe_of_lt_of_lt_add`: `a < b < a + p` have distinct classes.
 * `AddCircle.exists_pi_coe_eq`: every point of a torus `(𝕜 / pℤ)^ι` lifts to `𝕜^ι`, and
   `AddCircle.pi_coe_eq_zero_iff`: a lift of `0` is a family of integer multiples of `p`.
 * `AddCircle.intCast_floor_equivIco_add`: the floor of the sum of two representatives in
@@ -72,6 +73,9 @@ cyclic of order `n` with a distinguished generator, the one of invariant `1 / n`
   torsion subgroup, and `AddCircle.isAddCyclic_of_finite` shows that it is cyclic.
 * `AddCircle.exists_isCoprime_zsmul_eq_of_addOrderOf_eq`: two points of the same positive
   additive order are multiples of each other by an integer prime to that order.
+* `AddCircle.exists_apply_ofMul_eq_and_pow_eq_one_of_nsmul_eq_zero`: if a group `G` with an
+  injective homomorphism `S` to `AddCircle p` has an element of finite order divisible by `n`,
+  every point killed by `n` is `S h` for some `h` with `h ^ n = 1`.
 * `AddCircle.isCyclic_of_finite_multiplicative`: a finite subgroup of the multiplicative copy of a
   circle `𝕜 ⧸ p ℤ` over a characteristic-zero division ring is cyclic.
 * `AddCircle.torsionBy_le_torsionBy_iff` and `AddCircle.torsionBy_inj`: the torsion subgroups
@@ -177,6 +181,14 @@ theorem eq_of_coe_eq_of_abs_sub_lt {𝕜 : Type*} [AddCommGroup 𝕜] [LinearOrd
     exact hd
   exact injOn_coe_Ico p (min a b) ⟨min_le_left a b, (le_max_left a b).trans_lt hd'⟩
     ⟨min_le_right a b, (le_max_right a b).trans_lt hd'⟩ hab
+
+/-- Two elements `a < b < a + p` have distinct classes in `AddCircle p`. -/
+theorem coe_ne_coe_of_lt_of_lt_add {𝕜 : Type*} [AddCommGroup 𝕜] [LinearOrder 𝕜]
+    [IsOrderedAddMonoid 𝕜] {p a b : 𝕜} (hab : a < b) (hb : b < a + p) :
+    (a : AddCircle p) ≠ b := fun h ↦
+  hab.ne (eq_of_coe_eq_of_abs_sub_lt h (by
+    rw [abs_sub_comm, abs_of_pos (sub_pos.2 hab)]
+    exact sub_lt_iff_lt_add'.2 hb))
 
 /-- Every point of a torus `(𝕜 / pℤ)^ι` is the class of a family of representatives in `𝕜^ι`.
 This is `Function.Surjective.comp_left` for the quotient map, stated with the coordinatewise
@@ -374,6 +386,23 @@ theorem exists_isCoprime_zsmul_eq_of_addOrderOf_eq {u v : AddCircle p} (hu : 0 <
   obtain ⟨k, rfl⟩ := mem_zmultiples_iff.mp (huv ▸ mem_zmultiples v)
   exact ⟨k, Int.isCoprime_iff_gcd_eq_one.mpr
     (mem_zmultiples_zsmul_iff.mp (huv.symm ▸ mem_zmultiples u)), rfl⟩
+
+/-- Let `S` be an injective homomorphism from a group `G` to `AddCircle p`, and `g` an element of
+`G` of finite order divisible by `n`. Every point of `AddCircle p` killed by `n` is `S h` for some
+`h` with `h ^ n = 1`: a power `g'` of `g` has order `n`, so the multiples of `S g'` are the
+`n`-torsion (`AddCircle.eq_torsionBy_of_natCard_eq`). -/
+theorem exists_apply_ofMul_eq_and_pow_eq_one_of_nsmul_eq_zero {G : Type*} [Group G]
+    {S : Additive G →+ AddCircle p} (hS : Function.Injective S) {g : G} (hg : IsOfFinOrder g)
+    {n : ℕ} (hn : n ∣ orderOf g) {x : AddCircle p} (hx : n • x = 0) :
+    ∃ h : G, S (.ofMul h) = x ∧ h ^ n = 1 := by
+  have hg' : orderOf (g ^ (orderOf g / n)) = n := orderOf_pow_orderOf_div hg.orderOf_pos.ne' hn
+  have hH := eq_torsionBy_of_natCard_eq p
+    (Nat.cast_ne_zero.mpr (Nat.pos_of_dvd_of_pos hn hg.orderOf_pos).ne')
+    (H := zmultiples (S (.ofMul (g ^ (orderOf g / n)))))
+    (by rw [Nat.card_zmultiples, addOrderOf_injective S hS, addOrderOf_ofMul_eq_orderOf, hg'])
+  obtain ⟨k, rfl⟩ := mem_zmultiples_iff.mp (hH ▸ torsionBy.nsmul_iff.mpr hx)
+  refine ⟨(g ^ (orderOf g / n)) ^ k, by rw [ofMul_zpow, map_zsmul], ?_⟩
+  rw [← zpow_natCast, zpow_comm, zpow_natCast, orderOf_dvd_iff_pow_eq_one.mp hg'.dvd, one_zpow]
 
 end FiniteSubgroups
 
