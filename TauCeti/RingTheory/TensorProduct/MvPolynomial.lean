@@ -14,6 +14,7 @@ public import Mathlib.RingTheory.MvPolynomial.Basic
 public import Mathlib.RingTheory.TensorProduct.MvPolynomial
 import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
 import Mathlib.RingTheory.TensorProduct.Finite
+import TauCeti.RingTheory.MvPolynomial.Basic
 import TauCeti.RingTheory.TensorProduct.IsIntegral
 
 /-!
@@ -44,6 +45,8 @@ and integrality of `MvPolynomial.aeval y` are preserved under arbitrary base cha
 * `MvPolynomial.isBaseChange_mapAlgHom` identifies extension of coefficients with base change.
 * `MvPolynomial.apply_algebraTensorAlgEquiv_eq` compares linear coordinate equations and their
   scalar extensions on arbitrary tensors.
+* `MvPolynomial.coeff_algebraTensorAlgEquiv`: the coefficients of the image of a tensor in
+  `A[X_σ]` are its coordinates in the base-changed monomial basis.
 * `MvPolynomial.algebraTensorAlgEquiv_sum_tmul_pow_mul_pow`: the binomial expansion of
   `(u + a v) ^ i` on the tensor side.
 * `MvPolynomial.ext_lid_rTensor_lcoeff`: elements of `R[X_σ] ⊗[R] N` with the same coefficients
@@ -100,6 +103,20 @@ theorem apply_algebraTensorAlgEquiv_eq (x : S ⊗[R] MvPolynomial σ R) (i : δ)
     simp only [map_add, Pi.add_apply, hx, hy]
 
 end LinearMap
+
+section Coeff
+
+variable {R A σ : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
+
+/-- The coefficients of the image of a tensor under `A ⊗[R] R[X_σ] ≃ A[X_σ]` are its coordinates
+in the base change of the monomial basis. -/
+theorem coeff_algebraTensorAlgEquiv (x : A ⊗[R] MvPolynomial σ R) (m : σ →₀ ℕ) :
+    (algebraTensorAlgEquiv R A x).coeff m = ((basisMonomials σ R).baseChange A).repr x m := by
+  induction x using TensorProduct.inductionOn with
+  | tmul a p => simp [Module.Basis.baseChange_repr_tmul, coeff_map, Algebra.smul_def, mul_comm]
+  | add x y hx hy => simp [hx, hy]
+
+end Coeff
 
 section Binomial
 
