@@ -15,8 +15,10 @@ import Mathlib.Tactic.Linarith
 
 A sequence of forward paths in `𝕜 × V` (`TauCeti.PLPath.IsForward`) with the same final time
 converges to a forward path if its values converge uniformly in time under every linear form on `V`
-(`TauCeti.PLPath.IsUniformLimit`). The limit is unique. Lowering operators and concatenation are
-compatible with limits.
+(`TauCeti.PLPath.IsUniformLimit`). The limit is unique. Minimal heights and concatenation are
+compatible with limits, and so is the lowering operator for the form `(t, v) ↦ F v` and the vector
+`(0, x)`, where `F` is a linear form on `V` and `x` is a vector of `V`. This operator keeps the
+time; other lowering operators on paths in `𝕜 × V` are not treated.
 
 For an archimedean field, the straight path along `y - x` is the limit of the zigzag paths whose
 steps are in turn `y / (n + 1)` and `-x / (n + 1)`, each taken `n + 1` times
@@ -29,8 +31,10 @@ steps are in turn `y / (n + 1)` and `-x / (n + 1)`, each taken `n + 1` times
 ## Main results
 
 * `TauCeti.PLPath.IsUniformLimit.eq`: limits are unique.
-* `TauCeti.PLPath.IsUniformLimit.exists_lower_eq_some`: a lowering operator that applies to all
-  members of a sequence applies to the limit, and the images converge.
+* `TauCeti.PLPath.IsUniformLimit.exists_forall_abs_minHeight_sub_le`: minimal heights converge.
+* `TauCeti.PLPath.IsUniformLimit.exists_lower_eq_some`: if the lowering operator for the form
+  `(t, v) ↦ F v` and the vector `(0, x)` applies to all members of a sequence, then it applies to
+  the limit, and the images converge.
 * `TauCeti.PLPath.isUniformLimit_zigzag`: zigzag paths converge to a straight path.
 -/
 
@@ -72,6 +76,13 @@ theorem eq (hp : IsUniformLimit u p) (hq : IsUniformLimit u q) : p = q := by
   rw [map_sub, zero_add, abs_le]
   constructor <;> linarith
 
+/-- The minimal heights of the members of a sequence converge to that of the limit. -/
+theorem exists_forall_abs_minHeight_sub_le (hp : IsUniformLimit u p) (F : Dual 𝕜 V) {ε : 𝕜}
+    (hε : 0 < ε) : ∃ N, ∀ n, N ≤ n →
+      |(u n).minHeight (F ∘ₗ LinearMap.snd 𝕜 𝕜 V) - p.minHeight (F ∘ₗ LinearMap.snd 𝕜 𝕜 V)| ≤ ε :=
+  (hp.exists_forall_le F hε).imp fun _ hN n hn =>
+    (hp.isForward_apply n).abs_minHeight_sub_le hp.isForward (hN n hn)
+
 /-- If the minimal heights of the members of a sequence are all `c`, then so is that of the
 limit. -/
 theorem minHeight_eq (hp : IsUniformLimit u p) {F : Dual 𝕜 V} {c : 𝕜}
@@ -79,12 +90,13 @@ theorem minHeight_eq (hp : IsUniformLimit u p) {F : Dual 𝕜 V} {c : 𝕜}
     p.minHeight (F ∘ₗ LinearMap.snd 𝕜 𝕜 V) = c := by
   refine sub_eq_zero.1 (abs_eq_zero.1
     (le_antisymm (le_of_forall_pos_le_add fun ε hε => ?_) (abs_nonneg _)))
-  obtain ⟨N, hN⟩ := hp.exists_forall_le F hε
-  have h := (hp.isForward_apply N).abs_minHeight_sub_le hp.isForward (hN N le_rfl)
+  obtain ⟨N, hN⟩ := hp.exists_forall_abs_minHeight_sub_le F hε
+  have h := hN N le_rfl
   rwa [hc, abs_sub_comm, ← zero_add ε] at h
 
-/-- **Lowering and limits.** If a lowering operator applies to all members of a convergent sequence,
-then it applies to the limit, and the images converge to the image of the limit. -/
+/-- **Lowering and limits.** If the lowering operator for the form `(t, v) ↦ F v` and the vector
+`(0, x)`, which keeps the time, applies to all members of a convergent sequence, then it applies to
+the limit, and the images converge to the image of the limit. -/
 theorem exists_lower_eq_some (hp : IsUniformLimit u p) {F : Dual 𝕜 V} {x : V}
     (hu : ∀ n, lower (F ∘ₗ LinearMap.snd 𝕜 𝕜 V) ((0 : 𝕜), x) (u n) = some (u' n)) :
     ∃ p', lower (F ∘ₗ LinearMap.snd 𝕜 𝕜 V) ((0 : 𝕜), x) p = some p' ∧
@@ -92,9 +104,12 @@ theorem exists_lower_eq_some (hp : IsUniformLimit u p) {F : Dual 𝕜 V} {x : V}
   obtain ⟨p', hp'⟩ : ∃ p', lower (F ∘ₗ LinearMap.snd 𝕜 𝕜 V) ((0 : 𝕜), x) p = some p' := by
     refine Option.ne_none_iff_exists'.1 fun h => ?_
     rw [lower_eq_none_iff] at h
-    obtain ⟨N, hN⟩ := hp.exists_forall_le F (half_pos (half_pos (sub_pos.2 h)))
-    have h₁ := abs_le.1 ((hp.isForward_apply N).abs_minHeight_sub_le hp.isForward (hN N le_rfl))
-    have h₂ := abs_le.1 (hN N le_rfl p.endpoint.1)
+    have hε := half_pos (half_pos (sub_pos.2 h))
+    obtain ⟨M, hM⟩ := hp.exists_forall_abs_minHeight_sub_le F hε
+    obtain ⟨N', hN'⟩ := hp.exists_forall_le F hε
+    obtain ⟨N, hMN, hN⟩ : ∃ N, M ≤ N ∧ N' ≤ N := ⟨max M N', le_max_left _ _, le_max_right _ _⟩
+    have h₁ := abs_le.1 (hM N hMN)
+    have h₂ := abs_le.1 (hN' N hN p.endpoint.1)
     rw [hp.isForward.evalAt_of_le le_rfl,
       (hp.isForward_apply N).evalAt_of_le (hp.endpoint_fst N).le] at h₂
     have h₃ : ¬ (F ∘ₗ LinearMap.snd 𝕜 𝕜 V) (u N).endpoint -
@@ -133,21 +148,13 @@ theorem mul {v : ℕ → PLPath 𝕜 (𝕜 × V)} (hp : IsUniformLimit u p) (hq 
     rw [evalAt_mul, evalAt_mul, hp.endpoint_fst n, map_add, map_add, abs_le]
     constructor <;> linarith
 
-variable (𝕜 V) in
-/-- The constant sequence of constant paths. -/
-protected theorem one : IsUniformLimit (fun _ => (1 : PLPath 𝕜 (𝕜 × V))) 1 :=
-  ⟨fun _ => isForward_one, isForward_one, fun _ => rfl, fun _ _ hε => ⟨0, by simp [hε.le]⟩⟩
+/-- The constant sequence with value a forward path `p` converges uniformly to `p`. -/
+protected theorem const (hp : p.IsForward) : IsUniformLimit (fun _ => p) p :=
+  ⟨fun _ => hp, hp, fun _ => rfl, fun _ _ hε => ⟨0, by simp [hε.le]⟩⟩
 
 end IsUniformLimit
 
 /-! ### Straight paths and zigzags -/
-
-private theorem abs_evalAt_straight_le {d : 𝕜} (hd : 0 < d) (v : V) (l : Dual 𝕜 V) (t : 𝕜) :
-    |l ((straight 𝕜 (d, v)).evalAt t)| ≤ |l v| := by
-  rw [evalAt_straight, map_smul, smul_eq_mul, abs_mul]
-  refine mul_le_of_le_one_left (abs_nonneg _) ?_
-  rw [abs_of_nonneg (div_nonneg (le_max_left _ _) hd.le)]
-  exact (div_le_one hd).2 (max_le hd.le (min_le_right _ _))
 
 /-- Straight paths along converging vectors converge. -/
 theorem isUniformLimit_straight {d : 𝕜} (hd : 0 < d) {v : ℕ → V} {w : V}
@@ -159,32 +166,20 @@ theorem isUniformLimit_straight {d : 𝕜} (hd : 0 < d) {v : ℕ → V} {w : V}
   exists_forall_le l ε hε := by
     obtain ⟨N, hN⟩ := h l ε hε
     refine ⟨N, fun n hn t => ?_⟩
-    have := abs_evalAt_straight_le hd (v n - w) l t
+    have := abs_evalAt_straight_le d (v n - w) l t
     rw [evalAt_straight, smul_sub, map_sub, ← evalAt_straight, ← evalAt_straight,
       map_sub] at this
     exact this.trans (hN n hn)
 
-private theorem abs_evalAt_pow_sub_le {p q : PLPath 𝕜 (𝕜 × V)} (hp : p.IsForward)
-    (hq : q.IsForward) (he : p.endpoint = q.endpoint) {l : Dual 𝕜 V} {δ : 𝕜}
-    (h : ∀ t, |l (p.evalAt t) - l (q.evalAt t)| ≤ δ) (n : ℕ) (t : 𝕜) :
-    |l ((p ^ n).evalAt t) - l ((q ^ n).evalAt t)| ≤ δ := by
-  induction n generalizing t with
-  | zero => simpa using (abs_nonneg _).trans (h 0)
-  | succ n ih =>
-    rw [pow_succ, pow_succ]
-    exact abs_evalAt_mul_sub_le (hp.pow n) hp (hq.pow n) hq
-      (by rw [endpoint_pow, endpoint_pow, he]) ih h t
-
 /-- One period of the zigzag of `isUniformLimit_zigzag` stays close to the straight path. -/
-private theorem abs_evalAt_step_sub_le {N : 𝕜} (hN : 0 < N) (x y : V) (l : Dual 𝕜 V) (s : 𝕜) :
+private theorem abs_evalAt_step_sub_le {N : 𝕜} (hN : 0 ≤ N) (x y : V) (l : Dual 𝕜 V) (s : 𝕜) :
     |l ((straight 𝕜 ((2 * N)⁻¹, N⁻¹ • y) * straight 𝕜 ((2 * N)⁻¹, -(N⁻¹ • x))).evalAt s) -
       l ((straight 𝕜 (N⁻¹, N⁻¹ • (y - x))).evalAt s)| ≤ N⁻¹ * (|l y| + |l x| + |l (y - x)|) := by
-  have hd : 0 < (2 * N)⁻¹ := by positivity
-  have h₁ := abs_le.1 (abs_evalAt_straight_le hd (N⁻¹ • y) l s)
-  have h₂ := abs_le.1 (abs_evalAt_straight_le hd (-(N⁻¹ • x)) l (s - (2 * N)⁻¹))
-  have h₃ := abs_le.1 (abs_evalAt_straight_le (inv_pos.2 hN) (N⁻¹ • (y - x)) l s)
+  have h₁ := abs_le.1 (abs_evalAt_straight_le (2 * N)⁻¹ (N⁻¹ • y) l s)
+  have h₂ := abs_le.1 (abs_evalAt_straight_le (2 * N)⁻¹ (-(N⁻¹ • x)) l (s - (2 * N)⁻¹))
+  have h₃ := abs_le.1 (abs_evalAt_straight_le N⁻¹ (N⁻¹ • (y - x)) l s)
   have hs (v : V) : |l (N⁻¹ • v)| = N⁻¹ * |l v| := by
-    rw [map_smul, smul_eq_mul, abs_mul, abs_of_pos (inv_pos.2 hN)]
+    rw [map_smul, smul_eq_mul, abs_mul, abs_of_nonneg (inv_nonneg.2 hN)]
   rw [map_neg, abs_neg] at h₂
   rw [hs] at h₁ h₂ h₃
   rw [evalAt_mul, endpoint_straight, map_add, abs_le, mul_add, mul_add]
@@ -221,7 +216,7 @@ theorem isUniformLimit_zigzag [Archimedean 𝕜] (x y : V) :
     refine ⟨N, fun n hNn t => ?_⟩
     rw [hpow n]
     refine (abs_evalAt_pow_sub_le (hf n) (isForward_straight (inv_pos.2 (hn n)) _) ?_
-      (δ := (n + 1 : 𝕜)⁻¹ * K) (abs_evalAt_step_sub_le (hn n) x y l) (n + 1) t).trans ?_
+      (δ := (n + 1 : 𝕜)⁻¹ * K) (abs_evalAt_step_sub_le (hn n).le x y l) (n + 1) t).trans ?_
     · rw [endpoint_mul, endpoint_straight, endpoint_straight, endpoint_straight, Prod.mk_add_mk,
         hhalf, smul_sub, sub_eq_add_neg]
     · rw [inv_mul_le_iff₀ (hn n)]

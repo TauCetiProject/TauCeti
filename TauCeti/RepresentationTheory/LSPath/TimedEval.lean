@@ -9,10 +9,11 @@ public import TauCeti.RepresentationTheory.LSPath.CappedReflection
 public import TauCeti.RepresentationTheory.LSPath.Reparametrization
 import Mathlib.Algebra.Order.Group.MinMax
 import Mathlib.Tactic.Linarith
-import TauCeti.Algebra.Order.Group.MinMax
+import TauCeti.Algebra.BigOperators.Group.List
+import TauCeti.RepresentationTheory.LSPath.Height
 
 /-!
-# The root operators as operators on functions
+# Values of forward paths and the lowering operator on functions
 
 A `TauCeti.PLPath` is a path up to reparametrization, so it has no value at a time. A path in
 `𝕜 × V` all of whose segments have positive first coordinate is the graph of a parametrized path in
@@ -44,10 +45,6 @@ variable {𝕜 V : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing �
 
 /-! ### Values of forward paths -/
 
-omit [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [Module 𝕜 V] in
-private theorem snd_sum (l : List (𝕜 × V)) : l.sum.2 = (l.map Prod.snd).sum :=
-  map_list_sum (AddMonoidHom.snd 𝕜 V) l
-
 /-- A path in `𝕜 × V` is *forward* if every segment has positive first coordinate. It is then the
 graph of a parametrized path in `V`. -/
 def IsForward (p : PLPath 𝕜 (𝕜 × V)) : Prop :=
@@ -57,30 +54,11 @@ def IsForward (p : PLPath 𝕜 (𝕜 × V)) : Prop :=
 def evalAt (p : PLPath 𝕜 (𝕜 × V)) (t : 𝕜) : V :=
   evalTimed p.segments t
 
+theorem evalAt_def (p : PLPath 𝕜 (𝕜 × V)) (t : 𝕜) : p.evalAt t = evalTimed p.segments t :=
+  (rfl)
+
 theorem isForward_iff {p : PLPath 𝕜 (𝕜 × V)} : p.IsForward ↔ ∀ x ∈ p.segments, 0 < x.1 :=
   isTimed_iff
-
-private theorem isTimed_consMerge {v : 𝕜 × V} {l : List (𝕜 × V)} (hv : 0 < v.1 ∨ v = 0)
-    (hl : IsTimed l) : IsTimed (consMerge 𝕜 v l) := by
-  rcases hv with hv | rfl
-  · have hv0 : v ≠ 0 := by rintro rfl; simp at hv
-    cases l with
-    | nil => simp [consMerge_nil_of_ne_zero hv0, hv]
-    | cons w l =>
-      obtain ⟨hw, hl⟩ := isTimed_cons.1 hl
-      by_cases h : SameRay 𝕜 v w
-      · rw [consMerge_cons_of_sameRay h]
-        exact isTimed_cons.2 ⟨add_pos hv hw, hl⟩
-      · rw [consMerge_cons_of_not_sameRay h]
-        exact isTimed_cons.2 ⟨hv, isTimed_cons.2 ⟨hw, hl⟩⟩
-  · rwa [consMerge_zero]
-
-omit [IsStrictOrderedRing 𝕜] in
-/-- A segment of nonpositive duration contributes nothing. -/
-private theorem evalTimed_cons_of_duration_nonpos {v : 𝕜 × V} (hv : v.1 ≤ 0) (l : List (𝕜 × V))
-    (t : 𝕜) : evalTimed (v :: l) t = evalTimed l (t - v.1) := by
-  obtain ⟨d, v⟩ := v
-  rw [evalTimed_cons, max_eq_left ((min_le_right _ _).trans hv), zero_div, zero_smul, zero_add]
 
 private theorem evalTimed_consMerge (v : 𝕜 × V) (l : List (𝕜 × V)) (t : 𝕜) :
     evalTimed (consMerge 𝕜 v l) t = evalTimed (v :: l) t := by
@@ -111,18 +89,16 @@ private theorem evalTimed_consMerge (v : 𝕜 × V) (l : List (𝕜 × V)) (t : 
 /-- A list of segments that have positive duration or vanish presents a forward path. -/
 theorem isForward_ofSegments {l : List (𝕜 × V)} (hl : ∀ x ∈ l, 0 < x.1 ∨ x = 0) :
     (ofSegments 𝕜 l).IsForward := by
-  rw [IsForward, segments_ofSegments]
-  induction l with
-  | nil => simp
-  | cons v l ih =>
-    obtain ⟨hv, hl⟩ := List.forall_mem_cons.1 hl
-    rw [normalize_cons]
-    exact isTimed_consMerge hv (ih hl)
+  refine isForward_iff.2 fun v hv => ?_
+  rw [segments_ofSegments] at hv
+  exact mem_of_mem_normalize (T := {v : 𝕜 × V | 0 < v.1}) (fun _ ha _ hb _ => add_pos ha hb)
+    (fun v hv h0 => (hl v hv).resolve_right h0) hv
 
 /-- The values of a path in `𝕜 × V` may be computed on any presentation. -/
+@[simp]
 theorem evalAt_ofSegments (l : List (𝕜 × V)) (t : 𝕜) :
     (ofSegments 𝕜 l).evalAt t = evalTimed l t := by
-  rw [evalAt, segments_ofSegments]
+  rw [evalAt_def, segments_ofSegments]
   induction l generalizing t with
   | nil => simp
   | cons v l ih => rw [normalize_cons, evalTimed_consMerge, evalTimed_cons, evalTimed_cons, ih]
@@ -139,10 +115,21 @@ theorem isForward_straight {d : 𝕜} (hd : 0 < d) (v : V) : (straight 𝕜 (d, 
   rw [straight_def]
   exact isForward_ofSegments (by simp [hd])
 
+@[simp]
 theorem evalAt_straight (d : 𝕜) (v : V) (t : 𝕜) :
     (straight 𝕜 (d, v)).evalAt t = (max 0 (min t d) / d) • v := by
   rw [straight_def, evalAt_ofSegments]
   simp
+
+/-- The values of a straight path are bounded, under a linear form, by that of its vector. -/
+theorem abs_evalAt_straight_le (d : 𝕜) (v : V) (l : Dual 𝕜 V) (t : 𝕜) :
+    |l ((straight 𝕜 (d, v)).evalAt t)| ≤ |l v| := by
+  rw [evalAt_straight, map_smul, smul_eq_mul, abs_mul]
+  refine mul_le_of_le_one_left (abs_nonneg _) ?_
+  rcases le_or_gt d 0 with hd | hd
+  · simp [max_eq_left ((min_le_right t d).trans hd)]
+  · rw [abs_of_nonneg (div_nonneg (le_max_left _ _) hd.le)]
+    exact (div_le_one hd).2 (max_le hd.le (min_le_right _ _))
 
 variable {p q p₁ p₂ q₁ q₂ : PLPath 𝕜 (𝕜 × V)} {t : 𝕜}
 
@@ -161,8 +148,8 @@ second. -/
 theorem evalAt_mul (p q : PLPath 𝕜 (𝕜 × V)) (t : 𝕜) :
     (p * q).evalAt t = p.evalAt t + q.evalAt (t - p.endpoint.1) := by
   conv_lhs => rw [← ofSegments_segments p, ← ofSegments_segments q, ← ofSegments_append]
-  rw [evalAt_ofSegments, evalTimed_append, duration_eq_fst_sum, ← endpoint_def]
-  rfl
+  rw [evalAt_ofSegments, evalTimed_append, duration_eq_fst_sum, ← endpoint_def,
+    evalAt_def, evalAt_def]
 
 theorem IsForward.endpoint_fst_nonneg (hp : p.IsForward) : 0 ≤ p.endpoint.1 := by
   rw [endpoint_def, ← duration_eq_fst_sum]
@@ -174,7 +161,7 @@ theorem IsForward.evalAt_of_nonpos (hp : p.IsForward) (ht : t ≤ 0) : p.evalAt 
 theorem IsForward.evalAt_of_le (hp : p.IsForward) (ht : p.endpoint.1 ≤ t) :
     p.evalAt t = p.endpoint.2 := by
   rw [endpoint_def, ← duration_eq_fst_sum] at ht
-  rw [evalAt, evalTimed_of_duration_le hp ht, endpoint_def, snd_sum]
+  rw [evalAt_def, evalTimed_of_duration_le hp ht, endpoint_def, Prod.snd_list_sum]
 
 /-- A forward path is constant before time `0` and after its final time. -/
 theorem IsForward.evalAt_clamp (hp : p.IsForward) (t : 𝕜) :
@@ -192,7 +179,7 @@ private theorem exists_cut {l : List (𝕜 × V)} (hl : IsTimed l) (h0 : 0 ≤ t
   induction l generalizing t with
   | nil =>
     obtain rfl : t = 0 := le_antisymm (by simpa using ht) h0
-    exact ⟨[], [], by simp, by simp, by simp, by simp; rfl⟩
+    exact ⟨[], [], by simp, by simp, by simp, by simp [← Prod.mk_zero_zero]⟩
   | cons x l ih =>
     obtain ⟨d, v⟩ := x
     obtain ⟨hd, hl⟩ := isTimed_cons.1 hl
@@ -206,8 +193,8 @@ private theorem exists_cut {l : List (𝕜 × V)} (hl : IsTimed l) (h0 : 0 ≤ t
         simp
     · rcases h0.eq_or_lt with rfl | h0
       · exact ⟨[], (d, v) :: l, isTimed_nil, isTimed_cons.2 ⟨hd, hl⟩, by simp, by
-          rw [evalTimed_zero (IsTimed.nonneg (isTimed_cons.2 ⟨hd, hl⟩)), List.sum_nil]
-          rfl⟩
+          rw [evalTimed_zero (IsTimed.nonneg (isTimed_cons.2 ⟨hd, hl⟩)), List.sum_nil,
+            Prod.mk_zero_zero]⟩
       · refine ⟨[(t, (t / d) • v)], (d - t, ((d - t) / d) • v) :: l, by simpa using h0,
           isTimed_cons.2 ⟨sub_pos.2 h, hl⟩, ?_, ?_⟩
         · have h₁ : (t, (t / d) • v) = (t / d) • (d, v) := by
@@ -215,9 +202,7 @@ private theorem exists_cut {l : List (𝕜 × V)} (hl : IsTimed l) (h0 : 0 ≤ t
           have h₂ : (d - t, ((d - t) / d) • v) = ((d - t) / d) • (d, v) := by
             simp [Prod.smul_mk, div_mul_cancel₀ _ hd.ne']
           rw [List.singleton_append, h₁, h₂,
-            ofSegments_smul_cons_smul_cons (div_nonneg h0.le hd.le)
-              (div_nonneg (sub_nonneg.2 h.le) hd.le), ← add_div, add_sub_cancel, div_self hd.ne',
-            one_smul]
+            ofSegments_div_smul_cons_sub_div_smul_cons h0.le h.le hd]
         · rw [evalTimed_cons, evalTimed_of_nonpos hl.nonneg (sub_nonpos.2 h.le), min_eq_left h.le,
             max_eq_right h0.le]
           simp
@@ -230,26 +215,16 @@ theorem IsForward.exists_mul_eq (hp : p.IsForward) (h0 : 0 ≤ t) (ht : t ≤ p.
   exact ⟨ofSegments 𝕜 l₁, ofSegments 𝕜 l₂,
     isForward_ofSegments fun x hx => Or.inl (isTimed_iff.1 h₁ x hx),
     isForward_ofSegments fun x hx => Or.inl (isTimed_iff.1 h₂ x hx),
-    by rw [← ofSegments_append, h₃, ofSegments_segments], by rw [endpoint_ofSegments, h₄, evalAt]⟩
+    by rw [← ofSegments_append, h₃, ofSegments_segments],
+    by rw [endpoint_ofSegments, h₄, evalAt_def]⟩
 
 /-- Forward paths with the same values project to the same path in `V`. -/
 theorem IsForward.map_snd_eq (hp : p.IsForward) (hq : q.IsForward)
     (h : ∀ t, p.evalAt t = q.evalAt t) :
     p.map (LinearMap.snd 𝕜 𝕜 V) = q.map (LinearMap.snd 𝕜 𝕜 V) := by
+  simp only [evalAt_def] at h
   rw [map_def, map_def]
   exact ofSegments_map_snd_eq_of_evalTimed_eq hp hq h
-
-private theorem evalTimed_map_fst {l : List (𝕜 × V)} (hl : IsTimed l) (t : 𝕜) :
-    evalTimed (l.map fun x => (x.1, x)) t = (max 0 (min t (duration l)), evalTimed l t) := by
-  induction l generalizing t with
-  | nil => simp; rfl
-  | cons x l ih =>
-    obtain ⟨d, v⟩ := x
-    obtain ⟨hd, hl⟩ := isTimed_cons.1 hl
-    dsimp only at hd
-    rw [List.map_cons, evalTimed_cons, ih hl, evalTimed_cons, duration_cons, Prod.smul_mk,
-      Prod.mk_add_mk, smul_eq_mul, div_mul_cancel₀ _ hd.ne',
-      max_zero_min_add hd.le (duration_nonneg hl.nonneg)]
 
 /-- A forward path is determined by its values and its final time. -/
 theorem IsForward.ext (hp : p.IsForward) (hq : q.IsForward) (he : p.endpoint.1 = q.endpoint.1)
@@ -259,12 +234,13 @@ theorem IsForward.ext (hp : p.IsForward) (hq : q.IsForward) (he : p.endpoint.1 =
     simpa only [List.forall_mem_map] using isForward_iff.1 hp)
   rw [endpoint_def, endpoint_def, ← duration_eq_fst_sum, ← duration_eq_fst_sum] at he
   have := ofSegments_map_snd_eq_of_evalTimed_eq (key hp) (key hq) fun t => by
-    rw [evalTimed_map_fst hp, evalTimed_map_fst hq, he]
-    exact congrArg (Prod.mk _) (h t)
+    rw [evalTimed_map_prodMk_fst hp.nonneg, evalTimed_map_prodMk_fst hq.nonneg, he,
+      ← evalAt_def, ← evalAt_def, h]
   simpa [List.map_map, Function.comp_def] using this
 
-/-- If two pairs of forward paths with the same endpoints have values within `δ` of each other under
-a linear form, then so do their concatenations. -/
+/-- Let `p₁` and `q₁` be forward paths with the same endpoint, and let `p₂` and `q₂` be forward
+paths. If the values of `p₁` and `q₁` and those of `p₂` and `q₂` are within `δ` of each other under
+a linear form, then so are those of `p₁ * p₂` and `q₁ * q₂`. -/
 theorem abs_evalAt_mul_sub_le (hp₁ : p₁.IsForward) (hp₂ : p₂.IsForward) (hq₁ : q₁.IsForward)
     (hq₂ : q₂.IsForward) (he : p₁.endpoint = q₁.endpoint) {l : Dual 𝕜 V} {δ : 𝕜}
     (h₁ : ∀ t, |l (p₁.evalAt t) - l (q₁.evalAt t)| ≤ δ)
@@ -279,6 +255,18 @@ theorem abs_evalAt_mul_sub_le (hp₁ : p₁.IsForward) (hp₂ : p₂.IsForward) 
       add_sub_add_left_eq_sub]
     exact h₂ _
 
+/-- If the values of two forward paths with the same endpoint are within `δ` of each other under a
+linear form, then so are those of their `n`-th powers, for every `n`. -/
+theorem abs_evalAt_pow_sub_le (hp : p.IsForward) (hq : q.IsForward) (he : p.endpoint = q.endpoint)
+    {l : Dual 𝕜 V} {δ : 𝕜} (h : ∀ t, |l (p.evalAt t) - l (q.evalAt t)| ≤ δ) (n : ℕ) (t : 𝕜) :
+    |l ((p ^ n).evalAt t) - l ((q ^ n).evalAt t)| ≤ δ := by
+  induction n generalizing t with
+  | zero => simpa using (abs_nonneg _).trans (h 0)
+  | succ n ih =>
+    rw [pow_succ, pow_succ]
+    exact abs_evalAt_mul_sub_le (hp.pow n) hp (hq.pow n) hq
+      (by rw [endpoint_pow, endpoint_pow, he]) ih h t
+
 /-! ### Heights -/
 
 variable (F : Dual 𝕜 V)
@@ -286,44 +274,17 @@ variable (F : Dual 𝕜 V)
 /-- The minimal height of a forward path is a lower bound for the height at every time. -/
 theorem IsForward.minHeight_le (hp : p.IsForward) (t : 𝕜) :
     p.minHeight (F ∘ₗ LinearMap.snd 𝕜 𝕜 V) ≤ F (p.evalAt t) := by
-  have h0 := hp.endpoint_fst_nonneg
-  rw [← hp.evalAt_clamp t]
-  obtain ⟨p₁, p₂, -, -, h, he⟩ := hp.exists_mul_eq (t := max 0 (min t p.endpoint.1))
-    (le_max_left _ _) (max_le h0 (min_le_right _ _))
-  have := minHeight_le_apply_endpoint (f := F ∘ₗ LinearMap.snd 𝕜 𝕜 V) p₁
-  rw [he] at this
-  conv_lhs => rw [← h, minHeight_mul]
-  exact (min_le_left _ _).trans this
+  rw [minHeight_def, ← listMinHeight_map, LinearMap.coe_snd, evalAt_def]
+  exact listMinHeight_le_apply_evalTimed hp t
 
 /-- The minimal height of a forward path is attained at some time. -/
 theorem IsForward.exists_minHeight_eq (hp : p.IsForward) :
     ∃ t, 0 ≤ t ∧ p.minHeight (F ∘ₗ LinearMap.snd 𝕜 𝕜 V) = F (p.evalAt t) := by
-  obtain ⟨n, hn⟩ := exists_listMinHeight_eq (f := F ∘ₗ LinearMap.snd 𝕜 𝕜 V) p.segments
-  have h₁ : IsTimed (p.segments.take n) :=
-    isTimed_iff.2 fun x hx => isForward_iff.1 hp x (List.mem_of_mem_take hx)
-  have h₂ : IsTimed (p.segments.drop n) :=
-    isTimed_iff.2 fun x hx => isForward_iff.1 hp x (List.mem_of_mem_drop hx)
-  refine ⟨duration (p.segments.take n), duration_nonneg h₁.nonneg, ?_⟩
-  have h : p.evalAt (duration (p.segments.take n)) =
-      evalTimed (p.segments.take n ++ p.segments.drop n) (duration (p.segments.take n)) := by
-    rw [List.take_append_drop, evalAt]
-  rw [minHeight_def, hn, h, evalTimed_append, sub_self, evalTimed_zero h₂.nonneg, add_zero,
-    evalTimed_of_duration_le h₁ le_rfl, LinearMap.comp_apply, LinearMap.snd_apply,
-    snd_sum]
+  obtain ⟨t, ht, he⟩ := exists_apply_evalTimed_eq_listMinHeight (f := F) hp
+  refine ⟨t, ht.1, ?_⟩
+  rw [minHeight_def, ← listMinHeight_map, LinearMap.coe_snd, evalAt_def, he]
 
 variable {F} {δ : 𝕜}
-
-/-- Forward paths with uniformly close heights have close minimal heights. -/
-theorem IsForward.abs_minHeight_sub_le (hp : p.IsForward) (hq : q.IsForward)
-    (h : ∀ t, |F (p.evalAt t) - F (q.evalAt t)| ≤ δ) :
-    |p.minHeight (F ∘ₗ LinearMap.snd 𝕜 𝕜 V) - q.minHeight (F ∘ₗ LinearMap.snd 𝕜 𝕜 V)| ≤ δ := by
-  obtain ⟨s, -, hs⟩ := hp.exists_minHeight_eq F
-  obtain ⟨t, -, ht⟩ := hq.exists_minHeight_eq F
-  have h₁ := abs_le.1 (h s)
-  have h₂ := abs_le.1 (h t)
-  have h₃ := hp.minHeight_le F t
-  have h₄ := hq.minHeight_le F s
-  exact abs_le.2 ⟨by linarith, by linarith⟩
 
 /-- If two forward paths with uniformly close heights are cut at the same time, then the minimal
 heights after the cut are close. -/
@@ -347,6 +308,12 @@ private theorem abs_tail_sub_le (hp₁ : p₁.IsForward) (hp₂ : p₂.IsForward
   have h₄ := hq₂.minHeight_le F s
   exact abs_le.2 ⟨by linarith, by linarith⟩
 
+/-- Forward paths with uniformly close heights have close minimal heights. -/
+theorem IsForward.abs_minHeight_sub_le (hp : p.IsForward) (hq : q.IsForward)
+    (h : ∀ t, |F (p.evalAt t) - F (q.evalAt t)| ≤ δ) :
+    |p.minHeight (F ∘ₗ LinearMap.snd 𝕜 𝕜 V) - q.minHeight (F ∘ₗ LinearMap.snd 𝕜 𝕜 V)| ≤ δ := by
+  simpa using abs_tail_sub_le isForward_one hp isForward_one hq rfl (by simpa using h)
+
 /-! ### Lowering -/
 
 variable {x : V}
@@ -360,22 +327,25 @@ theorem IsForward.cappedReflection (hp : p.IsForward) (c : 𝕜) :
   · exact mul_pos ha hv
   · simpa [preReflection_apply] using hv
 
-/-- Lowering keeps forward paths forward. -/
+/-- The lowering operator for the form `(t, v) ↦ F v` and the vector `(0, x)` keeps forward paths
+forward. -/
 theorem IsForward.of_lower_eq_some (hp : p.IsForward)
     (h : lower (F ∘ₗ LinearMap.snd 𝕜 𝕜 V) ((0 : 𝕜), x) p = some q) : q.IsForward := by
   rw [lower_eq_ite_cappedReflection] at h
   split_ifs at h
   exact Option.some_injective _ h ▸ hp.cappedReflection _
 
-/-- Lowering keeps the final time. -/
+/-- The lowering operator for the form `(t, v) ↦ F v` and the vector `(0, x)` keeps the final
+time. -/
 theorem endpoint_fst_of_lower_eq_some
     (h : lower (F ∘ₗ LinearMap.snd 𝕜 𝕜 V) ((0 : 𝕜), x) p = some q) :
     q.endpoint.1 = p.endpoint.1 := by
   simp [endpoint_of_lower_eq_some h]
 
-/-- **The lowering operator as an operator on functions**:
-`f π (t) = π (t) - min 1 (S (t) - m) • x`. Here `p₁ * p₂` is the path `π`, cut at the time `t`,
-`S (t)` is the minimal height from the time `t` on, and `m` is the minimal height of `π`. -/
+/-- **The lowering operator as an operator on functions**, for the form `(t, v) ↦ F v` and the
+vector `(0, x)`: `f π (t) = π (t) - min 1 (S (t) - m) • x`. Here `p₁ * p₂` is the path `π`, cut at
+the time `t`, `S (t)` is the minimal height from the time `t` on, and `m` is the minimal height of
+`π`. -/
 theorem evalAt_of_lower_eq_some (hp₁ : p₁.IsForward) (hp₂ : p₂.IsForward)
     (h : lower (F ∘ₗ LinearMap.snd 𝕜 𝕜 V) ((0 : 𝕜), x) (p₁ * p₂) = some q) :
     q.evalAt p₁.endpoint.1 = p₁.endpoint.2 -
@@ -401,9 +371,9 @@ theorem evalAt_of_lower_eq_some (hp₁ : p₁.IsForward) (hp₂ : p₂.IsForward
   split_ifs <;> linarith
 
 /-- **Lowering is continuous.** Let `p` and `q` be forward paths with the same final time to which
-the lowering operator applies. If their heights differ by at most `δ` and their values under a
-linear form `l` by at most `ε`, then the values under `l` of their images differ by at most
-`ε + 2 * δ * |l x|`. -/
+the lowering operator for the form `(t, v) ↦ F v` and the vector `(0, x)` applies. If their heights
+differ by at most `δ` and their values under a linear form `l` by at most `ε`, then the values
+under `l` of their images differ by at most `ε + 2 * δ * |l x|`. -/
 theorem abs_evalAt_sub_le_of_lower_eq_some (hp : p.IsForward) (hq : q.IsForward)
     (he : p.endpoint.1 = q.endpoint.1) {p' q' : PLPath 𝕜 (𝕜 × V)}
     (hp' : lower (F ∘ₗ LinearMap.snd 𝕜 𝕜 V) ((0 : 𝕜), x) p = some p')
