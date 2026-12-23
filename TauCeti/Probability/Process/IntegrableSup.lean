@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Constructions.BorelSpace.WithTop
 public import Mathlib.MeasureTheory.Function.L1Space.Integrable
 public import Mathlib.Probability.Process.LocalProperty
 import TauCeti.Algebra.Notation.Indicator
+import TauCeti.Probability.Process.StopIndicator
 import TauCeti.Probability.Process.Stopping
 
 /-!
@@ -36,6 +37,8 @@ increasing process of the Doob–Meyer decomposition of a local submartingale.
   nondecreasing paths and integrable values has integrable supremum.
 * `TauCeti.HasIntegrableSup.integrable`: a process with integrable supremum and almost everywhere
   strongly measurable values is integrable at each time.
+* `TauCeti.HasIntegrableSup.neg`, `TauCeti.HasIntegrableSup.const_smul`, and the same for the two
+  other conditions: they are preserved by negation and by scalar multiplication.
 * `MeasureTheory.Filtration.isStable_hasStronglyMeasurableSupProcess`,
   `MeasureTheory.Filtration.isStable_hasIntegrableSup`,
   `MeasureTheory.Filtration.isStable_hasLocallyIntegrableSup`: these properties are stable under
@@ -65,6 +68,7 @@ namespace TauCeti
 
 variable {ι Ω E : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} [LinearOrder ι]
   [NormedAddCommGroup E] {X : ι → Ω → E}
+  {𝕜 : Type*} [NormedRing 𝕜] [Module 𝕜 E] [NormSMulClass 𝕜 E]
 
 /-- The running supremum at time `t` of the process stopped at `τ` is the running supremum of the
 process at time `min t τ`. -/
@@ -126,6 +130,19 @@ theorem const {ξ : Ω → E} (hξ : StronglyMeasurable ξ) :
 theorem measurable_biSup (hX : HasStronglyMeasurableSupProcess X) (t : ι) :
     Measurable fun ω ↦ ⨆ s ≤ t, ‖X s ω‖ₑ :=
   StronglyMeasurable.measurable hX |>.comp measurable_prodMk_left
+
+/-- The opposite of a process with strongly measurable running supremum has strongly measurable
+running supremum. -/
+protected theorem neg (hX : HasStronglyMeasurableSupProcess X) :
+    HasStronglyMeasurableSupProcess (-X) := by
+  simpa only [hasStronglyMeasurableSupProcess_iff, Pi.neg_apply, eNorm_neg] using hX
+
+/-- A scalar multiple of a process with strongly measurable running supremum has strongly
+measurable running supremum. -/
+protected theorem const_smul (hX : HasStronglyMeasurableSupProcess X) (c : 𝕜) :
+    HasStronglyMeasurableSupProcess (c • X) := by
+  simp only [hasStronglyMeasurableSupProcess_iff, Pi.smul_apply, eNorm_smul, ← ENNReal.mul_iSup]
+  exact (StronglyMeasurable.measurable hX |>.const_mul _).stronglyMeasurable
 
 /-- Restricting a process to a measurable set of sample points preserves the strong measurability
 of its running supremum. -/
@@ -196,6 +213,18 @@ theorem of_monotone {A : ι → Ω → ℝ} (hA : StronglyMeasurable (Function.u
   of_monotone_norm hA (fun ω ↦ by
     simpa only [Real.norm_of_nonneg (hA_nonneg _ ω)] using hA_mono ω) hA_int
 
+/-- The opposite of a process with integrable supremum has integrable supremum. -/
+protected theorem neg (hX : HasIntegrableSup X P) : HasIntegrableSup (-X) P :=
+  ⟨hX.hasStronglyMeasurableSupProcess.neg, fun t ↦ by
+    simpa only [Pi.neg_apply, eNorm_neg] using hX.integrable_biSup t⟩
+
+/-- A scalar multiple of a process with integrable supremum has integrable supremum. -/
+protected theorem const_smul (hX : HasIntegrableSup X P) (c : 𝕜) : HasIntegrableSup (c • X) P :=
+  .of_lintegral_biSup_lt_top (hX.hasStronglyMeasurableSupProcess.const_smul c) fun t ↦ by
+    simp only [Pi.smul_apply, eNorm_smul, ← ENNReal.mul_iSup]
+    rw [lintegral_const_mul' _ _ eNorm_ne_top]
+    exact ENNReal.mul_lt_top eNorm_lt_top (hX.lintegral_biSup_lt_top t)
+
 /-- Restricting a process with integrable supremum to a measurable set of sample points gives a
 process with integrable supremum. -/
 theorem indicator (hX : HasIntegrableSup X P) {A : Set Ω} (hA : MeasurableSet A) :
@@ -220,6 +249,27 @@ theorem hasLocallyIntegrableSup [OrderBot ι] [TopologicalSpace ι] [OrderTopolo
   Locally.of_prop hX
 
 end HasIntegrableSup
+
+namespace HasLocallyIntegrableSup
+
+variable [OrderBot ι] [TopologicalSpace ι] [OrderTopology ι] {ℱ : Filtration ι mΩ}
+
+/-- The opposite of a process with locally integrable supremum has locally integrable supremum. -/
+protected theorem neg (hX : HasLocallyIntegrableSup X ℱ P) :
+    HasLocallyIntegrableSup (-X) ℱ P := by
+  obtain ⟨τ, hτ, h⟩ := locally_iff_stopIndicator.1 (hasLocallyIntegrableSup_iff.1 hX)
+  refine hasLocallyIntegrableSup_iff.2 (locally_iff_stopIndicator.2 ⟨τ, hτ, fun n ↦ ?_⟩)
+  simpa only [stopIndicator_neg] using (h n).neg
+
+/-- A scalar multiple of a process with locally integrable supremum has locally integrable
+supremum. -/
+protected theorem const_smul (hX : HasLocallyIntegrableSup X ℱ P) (c : 𝕜) :
+    HasLocallyIntegrableSup (c • X) ℱ P := by
+  obtain ⟨τ, hτ, h⟩ := locally_iff_stopIndicator.1 (hasLocallyIntegrableSup_iff.1 hX)
+  refine hasLocallyIntegrableSup_iff.2 (locally_iff_stopIndicator.2 ⟨τ, hτ, fun n ↦ ?_⟩)
+  simpa only [stopIndicator_const_smul] using (h n).const_smul c
+
+end HasLocallyIntegrableSup
 
 end TauCeti
 

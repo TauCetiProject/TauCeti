@@ -59,8 +59,8 @@ stopping times give the same class (`TauCeti.isClassD_iff_uniformIntegrable_fini
   classes agree
   (`TauCeti.locally_isClassD_iff_locally_isClassDL`).
 * `TauCeti.HasIntegrableSup.isClassDL`, `TauCeti.HasLocallyIntegrableSup.locally_isClassDL`: a
-  progressive process with integrable supremum is of class DL, and locally so when its supremum is
-  locally integrable.
+  progressive process with integrable supremum is of class DL, and a locally progressive process
+  with locally integrable supremum is locally of class DL.
 * `MeasureTheory.Martingale.isClassDL_of_ae_isRightContinuous`: a strongly progressive martingale
   indexed by `ℝ≥0` with almost surely right-continuous paths is of class DL.
 * `TauCeti.isClassD_of_ae_eq_condExp`: a strongly progressive process with almost surely
@@ -433,16 +433,16 @@ theorem IsClassDL.locally_isClassD [(atTop : Filter ι).IsCountablyGenerated]
 
 variable [SecondCountableTopology ι] [MeasurableSpace ι] [BorelSpace ι]
 
-/-- A progressive process with locally integrable supremum is locally of class DL. -/
+/-- A locally progressive process with locally integrable supremum is locally of class DL. -/
 theorem HasLocallyIntegrableSup.locally_isClassDL (hX : HasLocallyIntegrableSup X ℱ μ)
-    (hX_prog : IsStronglyProgressive ℱ X) :
+    (hX_prog : Locally (IsStronglyProgressive ℱ) ℱ X μ) :
     Locally (IsClassDL · ℱ μ) ℱ X μ :=
-  ((ℱ.isStable_isStronglyProgressive.locally_and_iff_of_prop hX_prog).2
-    (hasLocallyIntegrableSup_iff.1 hX)).mono fun _ h ↦ h.1.isClassDL h.2
+  ((ℱ.isStable_isStronglyProgressive.locally_and_iff (ℱ.isStable_hasIntegrableSup μ)).2
+    ⟨hX_prog, hasLocallyIntegrableSup_iff.1 hX⟩).mono fun _ h ↦ h.2.isClassDL h.1
 
-/-- A progressive process with locally integrable supremum is locally of class D. -/
+/-- A locally progressive process with locally integrable supremum is locally of class D. -/
 theorem HasLocallyIntegrableSup.locally_isClassD (hX : HasLocallyIntegrableSup X ℱ μ)
-    (hX_prog : IsStronglyProgressive ℱ X) :
+    (hX_prog : Locally (IsStronglyProgressive ℱ) ℱ X μ) :
     Locally (IsClassD · ℱ μ) ℱ X μ :=
   locally_isClassD_iff_locally_isClassDL.2 (hX.locally_isClassDL hX_prog)
 
