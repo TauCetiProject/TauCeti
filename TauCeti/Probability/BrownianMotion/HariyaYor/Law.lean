@@ -40,12 +40,12 @@ Paths are defined on all of `ℝ≥0`, so a drift that is only seen on `[0, L]` 
 * `TauCeti.isProbabilityMeasure_hariyaYorMeasure`, `TauCeti.isProbabilityMeasure_hariyaYorLaw`: for
   `0 < L` these are probability measures.
 * `TauCeti.hariyaYorMeasure_eq_withDensity_drift`: the drift form of the reweighted law.
-* `TauCeti.hariyaYorMeasure_neg_right`, `TauCeti.hariyaYorLaw_neg_right`: for `u + v = 0` the two
-  paths are independent Brownian motions with drifts `u` and `-u`, and the Hariya–Yor law is
-  Brownian motion with drift `u`.
-* `TauCeti.ae_hariyaYorLaw_apply_zero`: the paths start at `0`.
-* `TauCeti.integral_exp_mul_hariyaYorLaw_le`: a bound on the exponential moments of the values of
-  the path, uniform over `[0, L]`.
+* `TauCeti.hariyaYorMeasure_of_add_eq_zero`, `TauCeti.hariyaYorLaw_of_add_eq_zero`: for `u + v = 0`
+  the two paths are independent Brownian motions with drifts `u` and `-u`, and the Hariya–Yor law
+  is Brownian motion with drift `u`.
+* `TauCeti.ae_eval_zero_hariyaYorLaw`: the paths start at `0`.
+* `TauCeti.integral_exp_mul_eval_hariyaYorLaw_le`: a bound on the exponential moments of the values
+  of the path, uniform over `[0, L]`.
 
 ## References
 
@@ -184,14 +184,14 @@ theorem integral_hariyaYorWeight_eq_exp_mul_integral_drift (hL : 0 ≤ L) (u v :
 
 /-- For `u + v = 0` the reweighted law is that of two independent Brownian motions with drifts `u`
 and `-u`. -/
-theorem hariyaYorMeasure_neg_right (L u : ℝ) :
-    hariyaYorMeasure L u (-u) =
+theorem hariyaYorMeasure_of_add_eq_zero (L : ℝ) {u v : ℝ} (h : u + v = 0) :
+    hariyaYorMeasure L u v =
       (wienerMeasure.map (· + stoppedDrift u L.toNNReal)).prod
         (wienerMeasure.map (· + stoppedDrift (-u) L.toNNReal)) := by
-  have h := prod_tilted_neg_mul_sub L (-u)
-  rw [neg_neg] at h
-  rw [← h, hariyaYorMeasure_def, Measure.tilted]
-  simp_rw [hariyaYorWeight_neg_right, neg_mul, neg_neg]
+  have ht := prod_tilted_neg_mul_sub L (-u)
+  rw [neg_neg] at ht
+  rw [← ht, hariyaYorMeasure_def, Measure.tilted]
+  simp_rw [hariyaYorWeight_of_add_eq_zero L h, neg_mul, neg_neg]
 
 /-- For `u = v = 0` the reweighted law is that of two independent Brownian motions. -/
 @[simp]
@@ -210,11 +210,6 @@ theorem hariyaYorLaw_def (L u v : ℝ) :
     hariyaYorLaw L u v =
       (hariyaYorMeasure L u v).map fun ω ↦ (ω.1.comp .realToNNReal).restrict (Icc 0 L) := (rfl)
 
-private theorem restrict_comp_realToNNReal_apply (ω : C(ℝ≥0, ℝ)) (x : Icc 0 L) :
-    (ω.comp .realToNNReal).restrict (Icc 0 L) x = ω x.val.toNNReal :=
-  -- `ContinuousMap.realToNNReal` bundles `Real.toNNReal` and has no evaluation lemma in Mathlib.
-  rfl
-
 private theorem measurable_restrict_comp_realToNNReal (L : ℝ) :
     Measurable fun ω : C(ℝ≥0, ℝ) ↦ (ω.comp .realToNNReal).restrict (Icc 0 L) :=
   ((ContinuousMap.continuous_restrict _).comp (ContinuousMap.continuous_precomp _)).measurable
@@ -230,7 +225,7 @@ theorem isProbabilityMeasure_hariyaYorLaw (hL : 0 < L) (u v : ℝ) :
   (Measure.isProbabilityMeasure_map_iff (measurable_fst_restrict L).aemeasurable).2 this
 
 /-- The paths of the Hariya–Yor law start at `0`. -/
-theorem ae_hariyaYorLaw_apply_zero (hL : 0 ≤ L) (u v : ℝ) :
+theorem ae_eval_zero_hariyaYorLaw (hL : 0 ≤ L) (u v : ℝ) :
     ∀ᵐ h ∂hariyaYorLaw L u v, h ⟨0, left_mem_Icc.2 hL⟩ = 0 := by
   rw [hariyaYorLaw_def, ae_map_iff (measurable_fst_restrict L).aemeasurable
     (measurableSet_eq_fun (ContinuousMap.measurable_eval _) measurable_const)]
@@ -239,28 +234,27 @@ theorem ae_hariyaYorLaw_apply_zero (hL : 0 ≤ L) (u v : ℝ) :
   simpa using hω
 
 /-- For `u + v = 0` the Hariya–Yor law is the law of Brownian motion with drift `u` on `[0, L]`. -/
-theorem hariyaYorLaw_neg_right (L u : ℝ) :
-    hariyaYorLaw L u (-u) = wienerMeasure.map fun ω ↦
+theorem hariyaYorLaw_of_add_eq_zero (L : ℝ) {u v : ℝ} (h : u + v = 0) :
+    hariyaYorLaw L u v = wienerMeasure.map fun ω ↦
       (ω.comp .realToNNReal).restrict (Icc 0 L) + ⟨fun t ↦ u * t, by fun_prop⟩ := by
   have hd (θ : ℝ) : Measurable fun ω : C(ℝ≥0, ℝ) ↦ ω + stoppedDrift θ L.toNNReal := by fun_prop
   have : IsProbabilityMeasure (wienerMeasure.map (· + stoppedDrift (-u) L.toNNReal)) :=
     (Measure.isProbabilityMeasure_map_iff (hd (-u)).aemeasurable).2 inferInstance
-  have hfst : hariyaYorLaw L u (-u) = ((hariyaYorMeasure L u (-u)).map Prod.fst).map
+  have hfst : hariyaYorLaw L u v = ((hariyaYorMeasure L u v).map Prod.fst).map
       fun ω ↦ (ω.comp .realToNNReal).restrict (Icc 0 L) := by
     rw [Measure.map_map (measurable_restrict_comp_realToNNReal L) measurable_fst, hariyaYorLaw_def,
       Function.comp_def]
-  rw [hfst, hariyaYorMeasure_neg_right, Measure.map_fst_prod, measure_univ, one_smul,
+  rw [hfst, hariyaYorMeasure_of_add_eq_zero L h, Measure.map_fst_prod, measure_univ, one_smul,
     Measure.map_map (measurable_restrict_comp_realToNNReal L) (hd u)]
   congr with ω t
   simp [min_eq_left (toNNReal_le_toNNReal t.property.2), coe_toNNReal _ t.property.1]
 
 /-- For `u = v = 0` the Hariya–Yor law is the law of standard Brownian motion on `[0, L]`. -/
+@[simp]
 theorem hariyaYorLaw_zero_zero (L : ℝ) :
     hariyaYorLaw L 0 0 =
       wienerMeasure.map fun ω ↦ (ω.comp .realToNNReal).restrict (Icc 0 L) := by
-  have h := hariyaYorLaw_neg_right L 0
-  rw [neg_zero] at h
-  rw [h]
+  rw [hariyaYorLaw_of_add_eq_zero L (add_zero 0)]
   congr with ω t
   simp
 
@@ -272,21 +266,8 @@ private theorem memLp_two_hariyaYorWeight (hL : 0 ≤ L) (u v : ℝ) :
   simp_rw [← rpow_two, rpow_hariyaYorWeight hL]
   exact integrable_hariyaYorWeight _ _ _
 
-private theorem memLp_two_exp_mul_fst (p : ℝ) (t : ℝ≥0) :
-    MemLp (fun ω : C(ℝ≥0, ℝ) × C(ℝ≥0, ℝ) ↦ exp (p * ω.1 t)) 2
-      (wienerMeasure.prod wienerMeasure) := by
-  have h : MemLp (fun ω : C(ℝ≥0, ℝ) ↦ exp (p * ω t)) 2 wienerMeasure := by
-    have hW := isPreBrownianReal_eval_wienerMeasure
-    rw [memLp_two_iff_integrable_sq (hW.integrable_exp_mul_eval p t).aestronglyMeasurable]
-    refine (hW.integrable_exp_mul_eval (2 * p) t).congr (.of_forall fun ω ↦ ?_)
-    dsimp only
-    rw [← exp_natCast_mul]
-    push_cast
-    ring_nf
-  exact h.comp_fst _
-
 /-- The values of the path have finite exponential moments under the Hariya–Yor law. -/
-theorem integrable_exp_mul_hariyaYorLaw (u v p : ℝ) (x : Icc 0 L) :
+theorem integrable_exp_mul_eval_hariyaYorLaw (u v p : ℝ) (x : Icc 0 L) :
     Integrable (fun h ↦ exp (p * h x)) (hariyaYorLaw L u v) := by
   have hm : Measurable fun h : C(Icc 0 L, ℝ) ↦ exp (p * h x) :=
     ((ContinuousMap.measurable_eval x).const_mul p).exp
@@ -296,16 +277,18 @@ theorem integrable_exp_mul_hariyaYorLaw (u v p : ℝ) (x : Icc 0 L) :
       ((measurable_hariyaYorWeight L u v).div_const _).aemeasurable
       (ae_nonneg_hariyaYorWeight_div L u v)]
   refine (((memLp_two_hariyaYorWeight (x.property.1.trans x.property.2) u v).integrable_mul
-    (memLp_two_exp_mul_fst p x.val.toNNReal)).div_const
+    ((isPreBrownianReal_eval_wienerMeasure.memLp_exp_mul_eval p x.val.toNNReal
+      (p := 2) ENNReal.ofNat_ne_top).comp_fst _)).div_const
       (∫ ω, hariyaYorWeight L u v ω ∂(wienerMeasure.prod wienerMeasure))).congr
     (.of_forall fun ω ↦ ?_)
-  simp only [Pi.mul_apply, Function.comp_apply, restrict_comp_realToNNReal_apply, smul_eq_mul]
+  simp only [Pi.mul_apply, Function.comp_apply, ContinuousMap.restrict_apply,
+    ContinuousMap.comp_apply, ContinuousMap.realToNNReal_apply, smul_eq_mul]
   ring
 
 /-- **Exponential moments of the Hariya–Yor law.** The bound depends on the time `x` only through
 `exp (p² x) ≤ exp (p² L)`, so the exponential moments of the values of the path are bounded
 uniformly over `[0, L]`. The second moment of the weight is its mean at the doubled parameters. -/
-theorem integral_exp_mul_hariyaYorLaw_le (u v p : ℝ) (x : Icc 0 L) :
+theorem integral_exp_mul_eval_hariyaYorLaw_le (u v p : ℝ) (x : Icc 0 L) :
     ∫ h, exp (p * h x) ∂hariyaYorLaw L u v ≤
       exp (p ^ 2 * x) * √(∫ ω, hariyaYorWeight L (2 * u) (2 * v) ω
         ∂(wienerMeasure.prod wienerMeasure)) /
@@ -314,7 +297,8 @@ theorem integral_exp_mul_hariyaYorLaw_le (u v p : ℝ) (x : Icc 0 L) :
     ((ContinuousMap.measurable_eval x).const_mul p).exp
   have hL : 0 ≤ L := x.property.1.trans x.property.2
   have hCS := sq_integral_mul_le_integral_sq_mul_integral_sq (memLp_two_hariyaYorWeight hL u v)
-    (memLp_two_exp_mul_fst p x.val.toNNReal)
+    ((isPreBrownianReal_eval_wienerMeasure.memLp_exp_mul_eval p x.val.toNNReal
+      (p := 2) ENNReal.ofNat_ne_top).comp_fst _)
   have hE : ∫ ω : C(ℝ≥0, ℝ) × C(ℝ≥0, ℝ), exp (p * ω.1 x.val.toNNReal) ^ 2
       ∂(wienerMeasure.prod wienerMeasure) = exp (p ^ 2 * x) ^ 2 := by
     have h2 := isPreBrownianReal_eval_wienerMeasure.integral_exp_mul_eval (2 * p) x.val.toNNReal
@@ -330,6 +314,7 @@ theorem integral_exp_mul_hariyaYorLaw_le (u v p : ℝ) (x : Icc 0 L) :
   refine div_le_div_of_nonneg_right ?_ (integral_nonneg (hariyaYorWeight_nonneg hL u v))
   rw [← sqrt_sq (exp_pos (p ^ 2 * (x : ℝ))).le, ← sqrt_mul (sq_nonneg _), mul_comm (_ ^ 2)]
   refine (le_abs_self _).trans (abs_le_sqrt ?_)
-  simpa only [restrict_comp_realToNNReal_apply, smul_eq_mul] using hCS
+  simpa only [ContinuousMap.restrict_apply, ContinuousMap.comp_apply,
+    ContinuousMap.realToNNReal_apply, smul_eq_mul] using hCS
 
 end TauCeti

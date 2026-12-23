@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Convex.Integral
-public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.MeasureTheory.Measure.Haar.Basic
 public import Mathlib.Topology.Semicontinuity.Basic
 
@@ -89,8 +88,7 @@ semicontinuity through `lowerSemicontinuousOn_iff_isClosed_epigraph` and
   inequality for integrals against a probability measure, for functions convex (or concave) and
   continuous on an open convex set.
 * `Real.rpow_average_le_average_rpow`: Jensen's inequality for the powers `x ↦ x ^ p` with `p ≤ 0`
-  or `1 ≤ p`, and `MeasureTheory.Integrable.integral_prod_left_rpow`: integrability of real powers
-  of a partial integral of a positive function on a product.
+  or `1 ≤ p`.
 * `ConvexOn.map_integral_eq_integral_comp_iff_of_continuousAt`,
   `ConvexOn.map_integral_eq_integral_comp_iff`: the equality case of Jensen's inequality on an
   open convex set of a real Banach space, for a convex function continuous at the mean, and on an
@@ -285,42 +283,6 @@ theorem Real.rpow_average_le_average_rpow {α : Type*} {m0 : MeasurableSpace α}
       isOpen_Ioi (Measure.ae_smul_measure hf _) hfi.to_average hfp.to_average
   · have h0 : ⨍ x, f x ∂μ = 0 := by rw [average_eq, integral_undef hfi, smul_zero]
     rwa [h0, zero_rpow hp0]
-
-/-- Let `F` be positive and integrable on a product of finite measures. If `F ^ p` is integrable,
-for a real exponent `p` of any sign, then so is the `p`-th power `x ↦ (∫ y, F (x, y) ∂ν) ^ p` of the
-partial integral. -/
-theorem MeasureTheory.Integrable.integral_prod_left_rpow {α β : Type*} {mα : MeasurableSpace α}
-    {mβ : MeasurableSpace β} {μ : Measure α} {ν : Measure β} [IsFiniteMeasure μ]
-    [IsFiniteMeasure ν] {F : α × β → ℝ} {p : ℝ} (hF : Integrable F (μ.prod ν))
-    (hF0 : ∀ᵐ z ∂μ.prod ν, 0 < F z) (hFp : Integrable (fun z ↦ F z ^ p) (μ.prod ν)) :
-    Integrable (fun x ↦ (∫ y, F (x, y) ∂ν) ^ p) μ := by
-  rcases eq_zero_or_neZero ν with rfl | _
-  · simp
-  have hm : AEStronglyMeasurable (fun x ↦ (∫ y, F (x, y) ∂ν) ^ p) μ :=
-    (hF.integral_prod_left.aemeasurable.pow_const p).aestronglyMeasurable
-  have hF0' : ∀ᵐ x ∂μ, ∀ᵐ y ∂ν, 0 < F (x, y) := Measure.ae_ae_of_ae_prod hF0
-  by_cases hp : p ≤ 0 ∨ 1 ≤ p
-  · -- Jensen's inequality, with `ν` normalised
-    refine (hFp.integral_prod_left.const_mul (ν.real univ ^ p * (ν.real univ)⁻¹)).mono' hm ?_
-    filter_upwards [hF0', hFp.prod_right_ae] with x hx hxp
-    have hJ := Real.rpow_average_le_average_rpow hp hx hxp
-    have hν : 0 < ν.real univ := measureReal_univ_pos
-    have hint : 0 ≤ ∫ y, F (x, y) ∂ν := integral_nonneg_of_ae (hx.mono fun _ h ↦ h.le)
-    rw [average_eq, average_eq, smul_eq_mul, smul_eq_mul,
-      Real.mul_rpow (by positivity) hint, Real.inv_rpow hν.le] at hJ
-    rw [Real.norm_of_nonneg (by positivity), mul_assoc]
-    exact (inv_mul_le_iff₀ (by positivity)).1 hJ
-  · -- for `0 < p < 1` the power is at most `1` plus the base
-    rw [not_or, not_le, not_le] at hp
-    refine ((integrable_const 1).add hF.integral_prod_left).mono' hm ?_
-    filter_upwards [hF0'] with x hx
-    have hint : 0 ≤ ∫ y, F (x, y) ∂ν := integral_nonneg_of_ae (hx.mono fun _ h ↦ h.le)
-    rw [Real.norm_of_nonneg (by positivity)]
-    calc (∫ y, F (x, y) ∂ν) ^ p ≤ (1 + ∫ y, F (x, y) ∂ν) ^ p :=
-          Real.rpow_le_rpow hint (by linarith) hp.1.le
-      _ ≤ (1 + ∫ y, F (x, y) ∂ν) ^ (1 : ℝ) :=
-          Real.rpow_le_rpow_of_exponent_le (by linarith) hp.2.le
-      _ = _ := Real.rpow_one _
 
 /-! ### The equality case of Jensen's inequality on open convex sets -/
 

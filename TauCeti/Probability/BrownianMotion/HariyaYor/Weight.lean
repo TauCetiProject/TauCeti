@@ -8,7 +8,7 @@ module
 public import TauCeti.Probability.BrownianMotion.WienerMeasure
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Topology.ContinuousMap.SecondCountableSpace
-import TauCeti.Analysis.Convex.Integral
+import TauCeti.MeasureTheory.Integral.Prod.Rpow
 import TauCeti.Probability.BrownianMotion.ExponentialMartingale
 
 /-!
@@ -19,9 +19,10 @@ For two paths `ω₁`, `ω₂` on `[0, L]` and real parameters `u`, `v`, the **H
 `(∫₀ᴸ e^{-(ω₁(s) - ω₂(s))} ds)^{-(u+v)} · e^{-v (ω₁(L) - ω₂(L))}`.
 
 Normalised to have mean one under two independent standard Brownian motions, it is the density that
-defines the Hariya–Yor law, the stationary law of the open KPZ equation on `[0, L]` with boundary
-parameters `u` and `v`. This file defines the weight and shows that its mean is finite and positive
-for all real `u` and `v`, so that the normalisation makes sense.
+defines the Hariya–Yor law, the candidate for the stationary law, up to a height shift, of the open
+KPZ equation on `[0, L]` with boundary parameters `u` and `v`; stationarity itself is not treated
+here. This file defines the weight and shows that its mean is finite and positive for all real `u`
+and `v`, so that the normalisation makes sense.
 
 The mean is finite because every real power of the exponential functional
 `A = ∫₀ᴸ e^{-(ω₁(s) - ω₂(s))} ds`, positive or negative, is integrable: this follows from Jensen's
@@ -39,7 +40,7 @@ Cauchy–Schwarz inequality then combines `A` with the exponential of the endpoi
 * `TauCeti.rpow_hariyaYorWeight`: its `p`-th power is the weight with parameters `p u` and `p v`.
 * `TauCeti.integrable_hariyaYorWeight`, `TauCeti.integral_hariyaYorWeight_pos`: it is integrable
   under two independent Brownian motions, with positive mean for `0 < L`.
-* `TauCeti.integral_hariyaYorWeight_neg_right`: for `u + v = 0` the mean is `exp (u² L)`.
+* `TauCeti.integral_hariyaYorWeight_of_add_eq_zero`: for `u + v = 0` the mean is `exp (u² L)`.
 * `TauCeti.integral_hariyaYorWeight_neg_one_zero`: the mean of the exponential functional `A`, which
   is the weight with parameters `-1` and `0`, is `exp L - 1`.
 
@@ -123,9 +124,10 @@ theorem hariyaYorWeight_eq_mul (L u v : ℝ) (ω : C(ℝ≥0, ℝ) × C(ℝ≥0,
   simp [hariyaYorWeight_def]
 
 /-- For `u + v = 0` the weight is the exponential of the endpoint. -/
-theorem hariyaYorWeight_neg_right (L u : ℝ) (ω : C(ℝ≥0, ℝ) × C(ℝ≥0, ℝ)) :
-    hariyaYorWeight L u (-u) ω = exp (u * (ω.1 L.toNNReal - ω.2 L.toNNReal)) := by
-  simp [hariyaYorWeight_def]
+theorem hariyaYorWeight_of_add_eq_zero (L : ℝ) {u v : ℝ} (h : u + v = 0)
+    (ω : C(ℝ≥0, ℝ) × C(ℝ≥0, ℝ)) :
+    hariyaYorWeight L u v ω = exp (u * (ω.1 L.toNNReal - ω.2 L.toNNReal)) := by
+  simp [hariyaYorWeight_def, eq_neg_of_add_eq_zero_right h]
 
 /-- For `u = v = 0` the weight is constantly `1`. -/
 @[simp]
@@ -198,17 +200,8 @@ theorem integrable_hariyaYorWeight (L u v : ℝ) :
   rcases le_or_gt L 0 with hL | hL
   · exact (integrable_const _).congr (hariyaYorWeight_ae_eq_const hL u v).symm
   have hW := isPreBrownianReal_eval_wienerMeasure
-  have hE : MemLp (fun ω : C(ℝ≥0, ℝ) × C(ℝ≥0, ℝ) ↦ exp (-v * (ω.1 L.toNNReal - ω.2 L.toNNReal))) 2
-      (wienerMeasure.prod wienerMeasure) := by
-    rw [memLp_two_iff_integrable_sq
-      (hW.integrable_exp_mul_eval_sub_eval_prod hW (-v) L.toNNReal).aestronglyMeasurable]
-    refine (hW.integrable_exp_mul_eval_sub_eval_prod hW (2 * -v) L.toNNReal).congr
-      (.of_forall fun ω ↦ ?_)
-    dsimp only
-    rw [← exp_natCast_mul]
-    push_cast
-    ring_nf
-  refine ((memLp_two_hariyaYorWeight_zero_right hL (u + v)).integrable_mul hE).congr
+  refine ((memLp_two_hariyaYorWeight_zero_right hL (u + v)).integrable_mul
+    (hW.memLp_exp_mul_eval_sub_eval_prod hW (-v) L.toNNReal (p := 2) ENNReal.ofNat_ne_top)).congr
     (.of_forall fun ω ↦ ?_)
   rw [hariyaYorWeight_eq_mul L u v, Pi.mul_apply, neg_mul]
 
@@ -222,10 +215,10 @@ theorem integral_hariyaYorWeight_pos (hL : 0 < L) (u v : ℝ) :
   rwa [hexp] at h
 
 /-- For `u + v = 0` the Hariya–Yor weight has mean `exp (u² L)`. -/
-theorem integral_hariyaYorWeight_neg_right (hL : 0 ≤ L) (u : ℝ) :
-    ∫ ω, hariyaYorWeight L u (-u) ω ∂(wienerMeasure.prod wienerMeasure) = exp (u ^ 2 * L) := by
+theorem integral_hariyaYorWeight_of_add_eq_zero (hL : 0 ≤ L) {u v : ℝ} (h : u + v = 0) :
+    ∫ ω, hariyaYorWeight L u v ω ∂(wienerMeasure.prod wienerMeasure) = exp (u ^ 2 * L) := by
   have hW := isPreBrownianReal_eval_wienerMeasure
-  simp_rw [hariyaYorWeight_neg_right]
+  simp_rw [hariyaYorWeight_of_add_eq_zero L h]
   rw [hW.integral_exp_mul_eval_sub_eval_prod hW, coe_toNNReal L hL]
 
 /-- The exponential functional `∫₀ᴸ e^{-(ω₁(s) - ω₂(s))} ds`, which is the Hariya–Yor weight with
