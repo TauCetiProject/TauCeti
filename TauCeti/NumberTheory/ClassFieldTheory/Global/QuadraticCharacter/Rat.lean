@@ -10,11 +10,11 @@ import TauCeti.NumberTheory.ClassFieldTheory.Global.QuadraticCharacter.Principal
 import TauCeti.NumberTheory.Chebotarev.RationalRamifiedPrimes
 import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
 import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Norm
-/-! # Finite signs for a quadratic field `L/ℚ` of discriminant `D`
+/-! # Local signs for a quadratic field `L/ℚ` of discriminant `D`
 
 At a place of norm `p` with `p ∤ D`, the prime idele class and each uniformizer give `χ_D(p)`.
-Other rational primes have sign one there. For negative prime discriminant the unique ramified
-prime contributes sign `-1` at `-1`. -/
+Other rational primes have sign one there. For negative discriminant the real sign of `-1`
+is `-1`. For negative prime discriminant the unique ramified prime also contributes `-1`. -/
 public section
 open IsDedekindDomain NumberField
 open NumberField.QuadraticField (isFundamentalDiscr_discr)
@@ -23,7 +23,7 @@ open GlobalNumberFields Algebra.IsQuadraticExtension Multiquadratic Rat.HeightOn
 variable (L : Type*) [Field L] [CharZero L] [Algebra.IsQuadraticExtension ℚ L]
   (v : HeightOneSpectrum (𝓞 ℚ))
 /-- At an unramified rational prime the prime idele has value `χ_D(p)`. -/
-theorem sign_primeIdeleClass_rat_eq_fundamentalDiscriminantChar_of_absNorm_not_dvd_discr
+theorem coe_quadraticIdeleClassCharacter_primeIdeleClass_eq_fundamentalDiscriminantChar
     (hv : ¬ (Ideal.absNorm v.asIdeal : ℤ) ∣ discr L) :
     (quadraticIdeleClassCharacter ℚ L (primeIdeleClass ℚ v) : ℤ) =
       fundamentalDiscriminantChar (discr L) (isFundamentalDiscr_discr L)
@@ -53,9 +53,9 @@ theorem finiteNormCharacter_eq_fundamentalDiscriminantChar_of_absNorm_not_dvd_di
     (finiteNormCharacter ℚ L v π : ℤ) =
       fundamentalDiscriminantChar (discr L) (isFundamentalDiscr_discr L)
         (Ideal.absNorm v.asIdeal) := by
-  rw [finiteNormCharacter_eq_sign_primeIdeleClass_of_notMem_ramifiedPrimes_of_isUniformizer
+  rw [finiteNormCharacter_eq_quadraticIdeleClassCharacter_primeIdeleClass_of_isUniformizer
     L v (mt (Chebotarev.mem_ramifiedPrimes_rat_iff_dvd_discr L v).mp hv) hπ,
-    sign_primeIdeleClass_rat_eq_fundamentalDiscriminantChar_of_absNorm_not_dvd_discr L v hv]
+    coe_quadraticIdeleClassCharacter_primeIdeleClass_eq_fundamentalDiscriminantChar L v hv]
 /-- When the discriminant is five modulo eight, two has negative sign at the dyadic place. -/
 theorem finiteNormCharacter_two_eq_neg_one_of_discr_mod_eight_eq_five_of_absNorm_eq_two
     (hD : discr L % 8 = 5) (hv : Ideal.absNorm v.asIdeal = 2) :
@@ -91,6 +91,11 @@ theorem finiteNormCharacter_neg_one_of_isPrimeDiscriminant_of_absNorm_ne
   finiteNormCharacter_neg_one_of_notMem_ramifiedPrimes ℚ L v
     ((Chebotarev.mem_ramifiedPrimes_rat_iff_dvd_discr L v).not.mpr
       (absNorm_not_dvd_of_isPrimeDiscriminant_of_ne_primeDiscriminantPrime v hD hv))
+/-- For negative discriminant the real character sends minus one to minus one. -/
+theorem infiniteNormCharacter_neg_one_of_discr_neg (h : discr L < 0) (w : InfinitePlace ℚ) :
+    infiniteNormCharacter ℚ L w (-1) = -1 := by
+  have := IsTotallyComplex.of_discr_lt_zero h (finrank_eq_two ℚ L)
+  exact infiniteNormCharacter_neg_one_of_isTotallyComplex ℚ L w (IsTotallyReal.isReal w)
 /-- For negative prime discriminant the unique ramified finite place has sign −1 at −1. -/
 theorem finiteNormCharacter_neg_one_of_isPrimeDiscriminant_of_discr_neg_of_absNorm_eq
     (hD : IsPrimeDiscriminant (discr L)) (hn : discr L < 0)

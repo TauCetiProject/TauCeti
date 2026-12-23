@@ -94,13 +94,13 @@ def quadraticIdeleClassCharacterContinuous : IdeleClassGroup (𝓞 K) K →ₜ* 
 /-- Arithmetic reciprocity sends the quadratic Galois character to the idele class sign. -/
 theorem quadraticIdeleClassCharacter_eq_ideleClassCharacter (ι : L →ₐ[K] SeparableClosure K) :
     quadraticIdeleClassCharacterContinuous K L =
-      ((⟨ι.quadraticGaloisCharacter, ι.continuous_quadraticGaloisCharacter⟩ :
-        AbsoluteGaloisGroup K →ₜ* ℤˣ).comp
-          (absoluteGaloisGroupRestrictEquiv K).toContinuousMonoidHom).ideleClassCharacter := by
+      (ι.quadraticGaloisCharacterContinuous.comp
+        (absoluteGaloisGroupRestrictEquiv K).toContinuousMonoidHom).ideleClassCharacter := by
   have := NumberField.of_module_finite K L
   apply ContinuousMonoidHom.eq_ideleClassCharacter
   intro c σ hσ
-  simp only [ContinuousMonoidHom.coe_comp, Function.comp_apply, ContinuousMonoidHom.coe_mk,
+  simp only [ContinuousMonoidHom.coe_comp, Function.comp_apply,
+    AlgHom.quadraticGaloisCharacterContinuous_apply,
     ContinuousMulEquiv.coe_toContinuousMonoidHom, AlgHom.quadraticGaloisCharacter_apply,
     quadraticIdeleClassCharacterContinuous_apply, quadraticIdeleClassCharacter_apply,
     ideleClassArtinMap_eq_of_mk_eq_absoluteGlobalArtinMap K L ι hσ]
@@ -118,7 +118,7 @@ theorem _root_.AlgEquiv.quadraticIdeleClassCharacter_eq (e : L ≃ₐ[K] M) :
 theorem hasFiniteMulSupport_finiteNormCharacter (x : IdeleGroup (𝓞 K) K) :
     Function.HasFiniteMulSupport fun v : HeightOneSpectrum (𝓞 K) ↦
       finiteNormCharacter K L v (v.ideleFiniteCoord x) := by
-  obtain ⟨E, _, ⟨e⟩⟩ := exists_equiv_separableClosure K L
+  obtain ⟨E, _, ⟨e⟩⟩ := exists_intermediateField_algEquiv K L
   have := NumberField.of_module_finite K E
   simp only [e.finiteNormCharacter_eq, finiteNormCharacter_apply]
   exact Function.HasFiniteMulSupport.fun_comp (hasFiniteMulSupport_localArtinAt K E x)
@@ -128,7 +128,7 @@ theorem quadraticIdeleClassCharacter_eq_finprod_mul_prod (x : IdeleGroup (𝓞 K
     quadraticIdeleClassCharacter K L x =
       (∏ᶠ v : HeightOneSpectrum (𝓞 K), finiteNormCharacter K L v (v.ideleFiniteCoord x)) *
         ∏ w : InfinitePlace K, infiniteNormCharacter K L w (w.ideleInfiniteCoord x) := by
-  obtain ⟨E, _, ⟨e⟩⟩ := exists_equiv_separableClosure K L
+  obtain ⟨E, _, ⟨e⟩⟩ := exists_intermediateField_algEquiv K L
   have := NumberField.of_module_finite K E
   rw [e.quadraticIdeleClassCharacter_eq, e.finiteNormCharacter_eq, e.infiniteNormCharacter_eq,
     quadraticIdeleClassCharacter_eq_quadraticSign_globalArtinMap K E IsSepClosed.lift,
@@ -139,7 +139,7 @@ theorem quadraticIdeleClassCharacter_eq_finprod_mul_prod (x : IdeleGroup (𝓞 K
     (x : (v.adicCompletion K)ˣ) :
     quadraticIdeleClassCharacter K L (IdeleClassGroup.ofAdicCompletion (𝓞 K) K v x) =
       finiteNormCharacter K L v x := by
-  obtain ⟨E, _, ⟨e⟩⟩ := exists_equiv_separableClosure K L
+  obtain ⟨E, _, ⟨e⟩⟩ := exists_intermediateField_algEquiv K L
   have := NumberField.of_module_finite K E
   rw [e.quadraticIdeleClassCharacter_eq, e.finiteNormCharacter_eq,
     quadraticIdeleClassCharacter_eq_quadraticSign_globalArtinMap K E IsSepClosed.lift,
@@ -150,7 +150,7 @@ theorem quadraticIdeleClassCharacter_eq_finprod_mul_prod (x : IdeleGroup (𝓞 K
 theorem quadraticIdeleClassCharacter_ofCompletion (v : InfinitePlace K) (x : v.Completionˣ) :
     quadraticIdeleClassCharacter K L (IdeleClassGroup.ofCompletion (𝓞 K) K v x) =
       infiniteNormCharacter K L v x := by
-  obtain ⟨E, _, ⟨e⟩⟩ := exists_equiv_separableClosure K L
+  obtain ⟨E, _, ⟨e⟩⟩ := exists_intermediateField_algEquiv K L
   have := NumberField.of_module_finite K E
   rw [e.quadraticIdeleClassCharacter_eq, e.infiniteNormCharacter_eq,
     quadraticIdeleClassCharacter_eq_quadraticSign_globalArtinMap K E IsSepClosed.lift,

@@ -9,7 +9,6 @@ public import Mathlib.Topology.Algebra.Group.Units
 public import Mathlib.Topology.Instances.Int
 public import TauCeti.GroupTheory.Index.Indicator
 public import TauCeti.RingTheory.Norm.Equiv
-import TauCeti.RingTheory.NormTrace.Prod
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
@@ -34,9 +33,7 @@ family of proofs.
 The characteristic facts are that its kernel is `N_{L/K}(Lˣ)` (`TauCeti.ker_normCharacter`), that
 it is onto when this subgroup has index two (`TauCeti.normCharacter_surjective_of_index_eq_two`),
 that it depends on `L` only up to `K`-isomorphism (`AlgEquiv.normCharacter_eq`), and that it is
-continuous as soon as the norm group is open (`TauCeti.continuous_normCharacter`). The split case
-is computed here: for `K × K` the norm `(x, y) ↦ x y` is onto, so `η_{K × K / K} = 1`
-(`TauCeti.normCharacter_prod_self`).
+continuous as soon as the norm group is open (`TauCeti.continuous_normCharacter_of_isOpen`).
 
 ## Main definitions
 
@@ -154,31 +151,15 @@ theorem _root_.AlgEquiv.normCharacter_eq {L' : Type*} [Ring L'] [Algebra K L'] (
 /-- **The norm character is continuous when the norm group is open.** The values lie in the
 discrete group `ℤˣ`, and the kernel is either the norm group or, when the index does not divide
 two, everything. -/
-theorem continuous_normCharacter [TopologicalSpace K] [ContinuousMul K]
-    (h : IsOpen ((Algebra.normUnits K : Lˣ →* Kˣ).range : Set Kˣ)) :
+theorem continuous_normCharacter_of_isOpen [TopologicalSpace Kˣ] [ContinuousConstSMul Kˣ Kˣ]
+    (ho : IsOpen (normGroup K L : Set Kˣ)) :
     Continuous (normCharacter K L) := by
+  rw [normGroup_def] at ho
   by_cases h2 : (Algebra.normUnits K : Lˣ →* Kˣ).range.index ∣ 2
   · exact (normCharacter K L).continuous_of_isOpen_ker (by rwa [ker_normCharacter h2])
   · rw [normCharacter_of_not_index_dvd_two h2]
     exact continuous_const
 
 end Defs
-
-section Split
-
-variable (K : Type*) [CommRing K]
-
-/-- **The norm of the split algebra `K × K` is onto**: `(a, 1)` has norm `a`. -/
-theorem range_normUnits_prod_self : (Algebra.normUnits K : (K × K)ˣ →* Kˣ).range = ⊤ := by
-  refine eq_top_iff.2 fun a _ ↦ ?_
-  have ha : IsUnit ((a : K), (1 : K)) := Prod.isUnit_iff.2 ⟨a.isUnit, isUnit_one⟩
-  exact ⟨ha.unit, Units.ext (by simp [Algebra.norm_prod])⟩
-
-/-- **The norm character of the split quadratic algebra is trivial.** -/
-@[simp]
-theorem normCharacter_prod_self : normCharacter K (K × K) = 1 :=
-  normCharacter_eq_one_of_range_eq_top (range_normUnits_prod_self K)
-
-end Split
 
 end TauCeti

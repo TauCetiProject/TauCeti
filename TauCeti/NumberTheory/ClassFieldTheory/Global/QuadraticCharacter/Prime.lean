@@ -23,7 +23,7 @@ open scoped nonZeroDivisors
 variable (v : HeightOneSpectrum (𝓞 K)) (Q : Ideal (𝓞 L)) [Q.IsPrime] [Q.LiesOver v.asIdeal]
   [Algebra.IsUnramifiedAt (𝓞 K) Q]
 /-- At an unramified place every uniformizer has the sign of the prime idele class. -/
-theorem finiteNormCharacter_eq_sign_primeIdeleClass_of_notMem_ramifiedPrimes_of_isUniformizer
+theorem finiteNormCharacter_eq_quadraticIdeleClassCharacter_primeIdeleClass_of_isUniformizer
     (hv : haveI := NumberField.of_module_finite K L
           v ∉ Chebotarev.ramifiedPrimes K L) {π : (v.adicCompletion K)ˣ}
     (hπ : IsUniformizer (v.adicCompletion K) π) :
@@ -36,7 +36,7 @@ theorem finiteNormCharacter_eq_sign_primeIdeleClass_of_notMem_ramifiedPrimes_of_
 theorem quadraticIdeleClassCharacter_primeIdeleClass_eq_of_isArithFrobAt
     {σ : Gal(L/K)} (hσ : IsArithFrobAt (𝓞 K) σ Q) :
     quadraticIdeleClassCharacter K L (primeIdeleClass K v) = quadraticCharacter K L σ := by
-  obtain ⟨E, _, ⟨e⟩⟩ := exists_equiv_separableClosure K L
+  obtain ⟨E, _, ⟨e⟩⟩ := exists_intermediateField_algEquiv K L
   have := NumberField.of_module_finite K E
   let f := (RingOfIntegers.mapAlgEquiv e).symm
   let P := Q.comap (f : 𝓞 E →+* 𝓞 L)

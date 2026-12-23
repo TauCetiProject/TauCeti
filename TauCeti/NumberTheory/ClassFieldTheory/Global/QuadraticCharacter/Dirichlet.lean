@@ -35,7 +35,7 @@ theorem quadraticHeckeCharacter_eq_ofDirichletCharacter :
     rw [← Int.natAbs_dvd_natAbs, Int.natAbs_natCast]
     exact Nat.not_dvd_of_pos_of_lt (Nat.pos_of_ne_zero hd) hd'
   rw [quadraticHeckeCharacter_apply, Int.coe_unitsCast, fundamentalDiscriminantCharCast_apply,
-    ← sign_primeIdeleClass_rat_eq_fundamentalDiscriminantChar_of_absNorm_not_dvd_discr L v hv]
+    ← coe_quadraticIdeleClassCharacter_primeIdeleClass_eq_fundamentalDiscriminantChar L v hv]
 /-- At the real place the local sign of `-1` is the sign of the discriminant. -/
 theorem infiniteNormCharacter_neg_one_rat (w : InfinitePlace ℚ) :
     (infiniteNormCharacter ℚ L w (-1) : ℤ) = (discr L).sign := by

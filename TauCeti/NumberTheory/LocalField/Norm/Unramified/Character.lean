@@ -4,9 +4,12 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: The Tau Ceti contributors
 -/
 module
-public import TauCeti.NumberTheory.LocalField.Norm.Unramified.Basic
-public import TauCeti.NumberTheory.LocalField.Unramified.Character
-/-! # Norm indices and character kernels for unramified local extensions -/
+public import TauCeti.NumberTheory.LocalField.Norm.Character
+public import TauCeti.NumberTheory.LocalField.Unramified.Restriction
+public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Determinant
+/-! # Norm indices and character kernels for unramified local extensions
+
+In degree two, valuation parity restricts to the norm sign, also after determinant pullback. -/
 public section
 namespace TauCeti
 variable (K : Type*) [Field K] [ValuativeRel K] [TopologicalSpace K]
@@ -42,4 +45,21 @@ theorem normGroup_eq_ker_unramifiedCharacter_neg_one_of_isUnramified_of_isQuadra
     normGroup K L = (unramifiedCharacter K (-1 : ℤˣ) : Kˣ →* ℤˣ).ker :=
   normGroup_eq_ker_unramifiedCharacter_of_orderOf_eq_finrank K L _ (by
     simp [Algebra.IsQuadraticExtension.finrank_eq_two, ringChar.eq_zero])
+open Matrix
+/-- For an unramified quadratic extension of nonarchimedean local fields, valuation parity
+upstairs restricts to the norm character downstairs. -/
+theorem unramifiedCharacter_neg_one_algebraMap_eq_normCharacter_of_isUnramified
+    (a : Kˣ) :
+    unramifiedCharacter L (-1 : ℤˣ) (Units.map (algebraMap K L : K →* L) a) =
+      normCharacter K L a := by
+  rw [unramifiedCharacter_algebraMap, IsUnramified.ramificationIndex_eq_one, pow_one,
+    unramifiedCharacter_apply, normCharacter_eq_neg_one_zpow_normalizedValuation]
+variable (n : Type*) [Fintype n] [DecidableEq n] in
+/-- For an unramified quadratic extension, restriction commutes with determinant pullback. -/
+theorem unramifiedCharacter_neg_one_compDet_map_eq_normCharacter_det_of_isUnramified
+    (g : GL n K) :
+    (unramifiedCharacter L (-1 : ℤˣ)).compDet n (GeneralLinearGroup.map (algebraMap K L) g) =
+      normCharacter K L (GeneralLinearGroup.det g) := by
+  rw [ContinuousMonoidHom.compDet_apply, GeneralLinearGroup.map_det,
+    unramifiedCharacter_neg_one_algebraMap_eq_normCharacter_of_isUnramified K L]
 end TauCeti

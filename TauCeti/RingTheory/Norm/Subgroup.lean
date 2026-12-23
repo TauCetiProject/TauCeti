@@ -14,7 +14,8 @@ import Mathlib.RingTheory.TensorProduct.Pi
 A finite product of finite free algebras has norm group the supremum of the factor
 groups. A nonempty family with a common norm group preserves that group.
 A product with the base as first factor and a finite free second factor has
-surjective norm on units, even after base change. -/
+surjective norm on units, even after base change. In particular, the split quadratic
+algebra has trivial norm character. -/
 public section
 namespace TauCeti
 variable (K : Type*) [CommRing K] {A : Type*} [Ring A] [Algebra K A]
@@ -23,6 +24,10 @@ variable (K : Type*) [CommRing K] {A : Type*} [Ring A] [Algebra K A]
 @[simp] theorem normGroup_prod_self_left : normGroup K (K × A) = ⊤ := by
   refine top_unique fun a _ ↦ mem_normGroup_of_norm_eq (x := ((a : K), (1 : A))) ?_
   simp [Algebra.norm_prod, Algebra.norm_self]
+/-- The norm character of the split quadratic algebra is trivial. -/
+@[simp] theorem normCharacter_prod_self : normCharacter K (K × K) = 1 := by
+  apply normCharacter_eq_one_of_range_eq_top
+  rw [← normGroup_def, normGroup_prod_self_left]
 /-- Every unit is a norm from a product of at least two nonzero free factors of total rank two. -/
 theorem _root_.AlgEquiv.normGroup_eq_top_of_pi_of_finrank_eq_two
     {K A I : Type*} [CommRing K] [Ring A] [Algebra K A] [Nontrivial I]
@@ -31,7 +36,7 @@ theorem _root_.AlgEquiv.normGroup_eq_top_of_pi_of_finrank_eq_two
     normGroup K A = ⊤ := by
   have : Nontrivial K := Module.nontrivial K (B (Classical.arbitrary I))
   obtain ⟨f⟩ := e.nonempty_algEquiv_prod_of_pi_of_finrank_eq_two hr
-  rw [normGroup_def, f.range_normUnits_eq, range_normUnits_prod_self]
+  rw [f.normGroup_eq, normGroup_prod_self_left]
 open scoped TensorProduct
 variable (F : Type*) [CommRing F] [Algebra K F]
 /-- For finite free `A`, the norm on units from `K × A` stays surjective after base change. -/

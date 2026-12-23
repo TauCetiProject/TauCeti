@@ -40,7 +40,6 @@ theorem index_ker_dvd_card {G H : Type*} [Group G] [Group H] (f : G →* H) :
 /-- The kernel index divides the order of any group into which the target embeds. -/
 theorem index_ker_dvd_card_of_injective {G H J : Type*} [Group G] [MulOneClass H] [Group J]
     (f : G →* H) (g : H →* J) (hg : Function.Injective g) : f.ker.index ∣ Nat.card J := by
-  let : Monoid H := { ‹MulOneClass H›, hg.semigroup g (map_mul g) with }
   rw [← f.ker_comp_of_injective_of_monoid g hg]
   exact (g.comp f).index_ker_dvd_card
 

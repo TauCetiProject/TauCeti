@@ -11,9 +11,9 @@ import TauCeti.NumberTheory.LocalField.Quaternion.Examples
 /-! # Gaussian norm signs over the p-adics
 
 At primes congruent to three modulo four the prime has negative sign, while −1 has
-positive sign at every odd prime. At two the signs of two and −1 are +1 and −1. -/
+positive sign at every odd prime. At two the sign of −1 is −1. -/
 public section
-namespace TauCeti.ClassFieldTheory
+namespace TauCeti
 variable (p : ℕ) [Fact p.Prime]
 /-- For a prime congruent to three modulo four, the prime is not a Gaussian norm in `ℚ_[p]`. -/
 theorem normCharacter_neg_one_padicPrimeUnit_of_mod_four_eq_three (hp : p % 4 = 3) :
@@ -33,4 +33,4 @@ theorem normCharacter_neg_one_neg_one_padicTwo :
       (-1) = -1 := by
   rw [normCharacter_quadraticAlgebra_apply_of_two_ne_zero two_ne_zero,
     hilbertSymbol_neg_one_neg_one_padicTwo]
-end TauCeti.ClassFieldTheory
+end TauCeti

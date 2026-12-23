@@ -24,7 +24,9 @@ theorem unramifiedCharacter_algebraMap [ValuativeRel K] [TopologicalSpace K]
       unramifiedCharacter K (a ^ ramificationIndex K L) x := by
   rw [unramifiedCharacter_apply, unramifiedCharacter_apply,
     toAdd_normalizedValuation_algebraMap, zpow_mul, zpow_natCast]
-private theorem unramifiedCharacter_algebraMap_eq_one_of_orderOf_dvd_ramificationIndex
+/-- An unramified character restricts trivially if its parameter has order dividing the
+ramification index. No valuation on the base field is required. -/
+theorem unramifiedCharacter_algebraMap_eq_one_of_orderOf_dvd_ramificationIndex
     (a : G) (ha : orderOf a ∣ ramificationIndex K L) (x : Kˣ) :
     unramifiedCharacter L a (Units.map (algebraMap K L : K →* L) x) = 1 := by
   have h : ((normalizedValuation L).comp (Units.map (algebraMap K L : K →* L))).range ≤

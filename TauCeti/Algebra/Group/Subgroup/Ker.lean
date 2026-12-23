@@ -198,13 +198,13 @@ theorem ker_inv {H : Type*} [CommGroup H] (f : G →* H) : f⁻¹.ker = f.ker :=
   simp
 
 /-- Postcomposing a homomorphism out of a group with an injective homomorphism of monoids does not
-change the kernel. Unlike `MonoidHom.ker_comp_of_injective`, the middle monoid need not be a
-group. -/
+change the kernel. Unlike `MonoidHom.ker_comp_of_injective`, the middle type needs only
+`MulOneClass`. -/
 @[to_additive /-- Postcomposing a homomorphism out of an additive group with an injective
 homomorphism of additive monoids does not change the kernel. Unlike
-`AddMonoidHom.ker_comp_of_injective`, the middle additive monoid need not be an additive group. -/]
-theorem ker_comp_of_injective_of_monoid {N : Type*} [MulOneClass N] (f : G →* M) (g : M →* N)
-    (hg : Function.Injective g) : (g.comp f).ker = f.ker := by
+`AddMonoidHom.ker_comp_of_injective`, the middle type needs only `AddZeroClass`. -/]
+theorem ker_comp_of_injective_of_monoid {M N : Type*} [MulOneClass M] [MulOneClass N]
+    (f : G →* M) (g : M →* N) (hg : Function.Injective g) : (g.comp f).ker = f.ker := by
   ext x
   simp [hg.eq_iff' (map_one g)]
 

@@ -82,5 +82,5 @@ theorem finiteNormCharacter_eq_one_iff_isSquare_residue_of_discr_eq_five_of_absN
     rw [MonoidHom.comp_apply, he, h]
     decide
   simpa only [χ, f, MonoidHom.comp_apply] using χ.eq_one_iff_isSquare_residue_of_map_ne_one
-    (MonoidHom.intUnits_map_eq_one_of_isSquare χ) h2 hχ a
+    (fun h ↦ h.map_intUnits_eq_one χ) h2 hχ a
 end TauCeti.ClassFieldTheory

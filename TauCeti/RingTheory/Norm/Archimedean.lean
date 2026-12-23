@@ -42,13 +42,6 @@ theorem normGroup_real_eq (L : Type*) [Field L] [Algebra ℝ L] [FiniteDimension
     rw [e.normGroup_eq, e.toLinearEquiv.finrank_eq, Complex.finrank_real_complex,
       ite_eq_right (by decide), normGroup_real_complex]
 
-/-- Norms from a quadratic field over the reals are exactly the positive units. -/
-theorem normGroup_real_of_isQuadraticExtension (L : Type*) [Field L] [Algebra ℝ L]
-    [Algebra.IsQuadraticExtension ℝ L] :
-    normGroup ℝ L = Units.posSubgroup ℝ := by
-  rw [normGroup_real_eq,
-    Algebra.IsQuadraticExtension.finrank_eq_two, ite_eq_right (by decide)]
-
 /-- The norm index of every finite extension of the reals equals its degree. -/
 @[simp]
 theorem index_normGroup_real (L : Type*) [Field L] [Algebra ℝ L] [FiniteDimensional ℝ L] :
@@ -79,8 +72,8 @@ theorem normCharacter_real_complex_eq_neg_one_iff (a : ℝˣ) :
 
 /-- The norm character of `ℂ/ℝ` is continuous: its kernel, the positive reals, is open. -/
 theorem continuous_normCharacter_real_complex : Continuous (normCharacter ℝ ℂ) := by
-  refine continuous_normCharacter ?_
-  rw [← normGroup_def, normGroup_real_complex, Units.coe_posSubgroup]
+  refine continuous_normCharacter_of_isOpen ?_
+  rw [normGroup_real_complex, Units.coe_posSubgroup]
   exact isOpen_Ioi.preimage Units.continuous_val
 
 end Real

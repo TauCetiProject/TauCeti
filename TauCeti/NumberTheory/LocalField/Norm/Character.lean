@@ -45,7 +45,7 @@ variable (K) in
 of a finite separable extension of a nonarchimedean local field is open (`isOpen_normGroup`). -/
 theorem continuous_normCharacter_of_isSeparable (L : Type*) [Field L] [Algebra K L]
     [FiniteDimensional K L] [Algebra.IsSeparable K L] : Continuous (normCharacter K L) :=
-  continuous_normCharacter (normGroup_def K L ▸ isOpen_normGroup)
+  continuous_normCharacter_of_isOpen isOpen_normGroup
 
 section Unramified
 

@@ -159,7 +159,8 @@ theorem pow_mem_range_normUnits_completion [IsGalois K L] {n : ℕ}
     (MonoidHom.mem_range.mpr ⟨a, powMonoidHom_apply n a⟩)
 
 /-- At infinity a nonzero finite algebra has norm index dividing two after base change.
-At a real place one of a unit and its negative is positive, hence a power of the rank. -/
+At a real place one of a unit and its negative is positive. Every positive unit is an
+`n`-th power, where `n` is the rank of the algebra. -/
 theorem ClassFieldTheory.index_normGroup_completion_baseChange_dvd_two
     (K L : Type*) [Field K] [Ring L] [Algebra K L] [Module.Finite K L] [Nontrivial L]
     (v : InfinitePlace K) : (normGroup v.Completion (v.Completion ⊗[K] L)).index ∣ 2 := by

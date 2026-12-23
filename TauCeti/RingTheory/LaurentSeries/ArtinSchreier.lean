@@ -161,7 +161,8 @@ theorem eq_of_mem_artinSchreierReduced_of_sub_eq_pow_sub_self (hp : p ≠ 0) {u 
 
 end Uniqueness
 
-private theorem pow_sub_self_ne_inv_unitX {k : Type*} [Field k] {p : ℕ} (hp : 1 < p)
+/-- Over any Laurent series field, `x ^ p - x` cannot equal the simple pole `X⁻¹` for `p > 1`. -/
+theorem pow_sub_self_ne_inv_unitX {k : Type*} [Field k] {p : ℕ} (hp : 1 < p)
     (x : k⸨X⸩) : x ^ p - x ≠ ((unitX : k⸨X⸩ˣ) : k⸨X⸩)⁻¹ := by
   intro he
   apply inv_ne_zero (unitX : k⸨X⸩ˣ).ne_zero

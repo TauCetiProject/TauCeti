@@ -33,7 +33,7 @@ counts; they are the summand bounds behind the weight counts of matchings in `Di
 ## Main results
 
 * `Int.not_isUnit_iff_one_lt_natAbs` detects nonunit Smith entries by their absolute values.
-* `MonoidHom.intUnits_map_eq_one_of_isSquare`: every sign character kills squares.
+* `IsSquare.map_intUnits_eq_one`: every sign character kills squares.
 * `Int.units_eq_iff_mul_eq_one`: `u = v ↔ u * v = 1` for signs `u v : ℤˣ`.
 * `Int.units_ne_iff_mul_eq_neg_one`: `u ≠ v ↔ u * v = -1` for signs `u v : ℤˣ`.
 * `Int.units_eq_one_iff_eq_one_iff_eq`: `(u = 1 ↔ v = 1) ↔ u = v` for signs `u v : ℤˣ`.
@@ -287,13 +287,13 @@ theorem neg_one_smul_eq_self_iff {G : Type*} [AddCommGroup G] (y : G) :
 
 end TauCeti
 
-namespace MonoidHom
-
 /-- Every homomorphism to the integer units kills squares. -/
-theorem intUnits_map_eq_one_of_isSquare {M F : Type*} [Mul M] [FunLike F M ℤˣ]
-    [MulHomClass F M ℤˣ] (χ : F) {x : M} (h : IsSquare x) : χ x = 1 := by
+theorem IsSquare.map_intUnits_eq_one {M F : Type*} [Mul M] [FunLike F M ℤˣ]
+    [MulHomClass F M ℤˣ] {x : M} (h : IsSquare x) (χ : F) : χ x = 1 := by
   obtain ⟨c, rfl⟩ := h
   rw [map_mul, Int.units_mul_self]
+
+namespace MonoidHom
 
 /-- If a subgroup `H` of `G` contains `σ` and `φ σ` with `φ (φ σ) = σ`, and a sign character
 `s : G →* ℤˣ` satisfies `s σ ≠ s (φ σ)`, then the pair homomorphism `(s, s ∘ φ) : G →* ℤˣ × ℤˣ`

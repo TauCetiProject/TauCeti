@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: The Tau Ceti contributors
 -/
 module
-public import TauCeti.NumberTheory.ClassFieldTheory.Local.NormCharacter
+public import TauCeti.NumberTheory.ClassFieldTheory.Local.NormCharacter.Basic
 public import TauCeti.NumberTheory.LocalField.WorkedExamples.ArtinSchreierSimplePole.Basic
 public import TauCeti.NumberTheory.LocalField.UnitFiltration.OneAdd
 import TauCeti.NumberTheory.LocalField.Units.Decomposition

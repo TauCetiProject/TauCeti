@@ -73,5 +73,5 @@ from two is continuous. -/
 theorem MonoidHom.continuous_intUnits_of_two_ne_zero {K : Type*} [NormedField K] [CompleteSpace K]
     (χ : Kˣ →* ℤˣ) (h2 : (2 : K) ≠ 0) : Continuous χ :=
   χ.continuous_of_isOpen_ker (Subgroup.isOpen_mono (fun _ hx ↦ MonoidHom.mem_ker.mpr
-    (MonoidHom.intUnits_map_eq_one_of_isSquare χ (Subgroup.mem_square.mp hx)))
+    ((Subgroup.mem_square.mp hx).map_intUnits_eq_one χ))
       (TauCeti.isOpen_square_units h2))

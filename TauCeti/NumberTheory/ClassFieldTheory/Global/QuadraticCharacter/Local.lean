@@ -18,10 +18,11 @@ import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Norm
 Finite signs cover split quadratic algebras. The infinite kernel formula covers
 all nonzero finite algebras.
 For a quadratic extension of number fields the local signs are the quadratic signs of the
-local Artin symbols. Their kernels are the norm images of the completed algebras, equivalently
-of any one completion above the place. They are trivial at split places, at unramified
-infinite places and on integral units at unramified finite places. At a real place becoming
-complex they detect positivity. A quadratic field of negative discriminant has sign `-1` at `-1`.
+local Artin symbols. Their kernels are the norm images of the completed algebras. At infinity
+any single completion above the place gives the same kernel. The signs are trivial at split
+places and on integral units at unramified finite places. At a real place becoming complex
+they detect positivity. For any finite extension an unramified place above an infinite place
+makes its sign trivial.
 See Milne, *Class Field Theory*, V, Proposition 5.2. -/
 public noncomputable section
 namespace TauCeti.ClassFieldTheory
@@ -177,6 +178,7 @@ theorem finiteNormCharacter_neg_one_of_notMem_ramifiedPrimes (v : HeightOneSpect
   apply finiteNormCharacter_eq_one_of_notMem_ramifiedPrimes_of_mem_unitFiltration_zero K L v hv
   simp
 open InfinitePlace
+variable (L : Type*) [Field L] [Algebra K L] [FiniteDimensional K L]
 /-- The infinite norm character is trivial at an unramified place. -/
 theorem infiniteNormCharacter_eq_one_of_isUnramified (v : InfinitePlace K)
     (w : InfinitePlace L) [w.LiesOver v] (hw : w.IsUnramified K) :
@@ -244,15 +246,9 @@ variable (L : Type*) [Field L] [Algebra K L] [Algebra.IsQuadraticExtension K L] 
 /-- For a totally complex upper field the sign of minus one is negative at every real place. -/
 theorem infiniteNormCharacter_neg_one_of_isTotallyComplex [IsTotallyComplex L]
     (w : InfinitePlace K) (hw : w.IsReal) : infiniteNormCharacter K L w (-1) = -1 := by
-  obtain ⟨E, _, ⟨e⟩⟩ := exists_equiv_separableClosure K L
+  obtain ⟨E, _, ⟨e⟩⟩ := exists_intermediateField_algEquiv K L
   rw [e.infiniteNormCharacter_eq]
   obtain ⟨v, rfl⟩ := InfinitePlace.comap_surjective (K := E) w
   exact infiniteNormCharacter_neg_one_of_isRamified K E _ v
     (isRamified_iff.mpr ⟨IsComplex.of_comap e.toRingHom (IsTotallyComplex.isComplex _), hw⟩)
-variable (L : Type*) [Field L] [CharZero L] [Algebra.IsQuadraticExtension ℚ L] in
-/-- For negative discriminant the real character sends minus one to minus one. -/
-theorem infiniteNormCharacter_neg_one_of_discr_neg (h : discr L < 0) (w : InfinitePlace ℚ) :
-    infiniteNormCharacter ℚ L w (-1) = -1 := by
-  have := IsTotallyComplex.of_discr_lt_zero h (finrank_eq_two ℚ L)
-  exact infiniteNormCharacter_neg_one_of_isTotallyComplex ℚ L w (IsTotallyReal.isReal w)
 end TauCeti.ClassFieldTheory

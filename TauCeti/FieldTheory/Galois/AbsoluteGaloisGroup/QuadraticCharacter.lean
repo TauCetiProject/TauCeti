@@ -13,13 +13,14 @@ public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.FiniteExtension
 For a quadratic field extension `L/K`, an embedding `ι` into the separable closure gives
 separability. Restriction along `ι` followed by the quadratic sign gives
 `AlgHom.quadraticGaloisCharacter`. It is continuous (`AlgHom.continuous_quadraticGaloisCharacter`)
-and its kernel fixes `ι(L)` pointwise (`AlgHom.ker_quadraticGaloisCharacter`).
+and bundled as `AlgHom.quadraticGaloisCharacterContinuous`. Its kernel fixes `ι(L)` pointwise
+(`AlgHom.ker_quadraticGaloisCharacter`).
 -/
 
 public noncomputable section
 
 /-- A separable quadratic extension has an isomorphic copy inside the separable closure. -/
-theorem Algebra.IsQuadraticExtension.exists_equiv_separableClosure
+theorem Algebra.IsQuadraticExtension.exists_intermediateField_algEquiv
     (K L : Type*) [Field K] [Field L] [Algebra K L] [Algebra.IsQuadraticExtension K L]
     [Algebra.IsSeparable K L] :
     ∃ E : IntermediateField K (SeparableClosure K), Algebra.IsQuadraticExtension K E ∧
@@ -62,4 +63,12 @@ theorem continuous_quadraticGaloisCharacter : Continuous (quadraticGaloisCharact
   MonoidHom.continuous_of_isOpen_ker _ (by
     rw [ker_quadraticGaloisCharacter]
     exact isOpen_fixingSubgroup_fieldRange K L ι)
+/-- The quadratic sign on the absolute Galois group as a continuous homomorphism. -/
+def quadraticGaloisCharacterContinuous : AbsoluteGaloisGroup K →ₜ* ℤˣ :=
+  ⟨ι.quadraticGaloisCharacter, ι.continuous_quadraticGaloisCharacter⟩
+@[simp] theorem coe_quadraticGaloisCharacterContinuous :
+    (ι.quadraticGaloisCharacterContinuous : AbsoluteGaloisGroup K →* ℤˣ) =
+      ι.quadraticGaloisCharacter := (rfl)
+@[simp] theorem quadraticGaloisCharacterContinuous_apply (σ : AbsoluteGaloisGroup K) :
+    ι.quadraticGaloisCharacterContinuous σ = ι.quadraticGaloisCharacter σ := (rfl)
 end AlgHom

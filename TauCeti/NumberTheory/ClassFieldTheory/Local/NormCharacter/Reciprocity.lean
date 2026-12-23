@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 public import TauCeti.NumberTheory.ClassFieldTheory.Local.NormCharacter.Basic
-public import TauCeti.NumberTheory.ClassFieldTheory.Local.NormCharacter
+public import TauCeti.RingTheory.Norm.Continuous
 import TauCeti.NumberTheory.LocalField.Norm.Etale
 import TauCeti.RingTheory.Artinian.EquivPi
 import TauCeti.NumberTheory.LocalField.Topology
@@ -13,8 +13,8 @@ import Mathlib.Topology.Metrizable.Urysohn
 /-! # The continuous norm character of a quadratic étale algebra
 
 Over a nonarchimedean local field, `localNormCharacter` has kernel the norm group.
-To compute its index for a base in any universe, transport the field case to a small
-copy of the base and apply `index_normGroup_eq_two`. The split norm is surjective.
+The norm index is two in the field case and one in the split case, with the base and
+the algebra in arbitrary universes.
 See Milne, *Class Field Theory*, III, Theorem 3.1. -/
 public noncomputable section
 namespace TauCeti.ClassFieldTheory
@@ -60,7 +60,7 @@ theorem index_normGroup_of_etale_of_finrank_eq_two [Decidable (IsField A)] :
     have := Algebra.FormallyUnramified.isReduced_of_field K A
     have hs := Algebra.isField_or_nonempty_algEquiv_prod_of_isReduced_of_finrank_eq_two K A hr
     obtain ⟨e⟩ := hs.resolve_left hf
-    rw [e.normGroup_eq, normGroup_def, range_normUnits_prod_self, Subgroup.index_top]
+    rw [e.normGroup_eq, normGroup_prod_self_left, Subgroup.index_top]
 /-- Over a nonarchimedean local field the norm index of a quadratic étale algebra divides two. -/
 theorem index_normGroup_dvd_two_of_etale_of_finrank_eq_two : (normGroup K A).index ∣ 2 := by
   classical
@@ -73,12 +73,13 @@ variable (K : Type*) [Field K] [ValuativeRel K] [TopologicalSpace K]
 /-- The continuous sign of a quadratic étale algebra over a nonarchimedean local field. -/
 def localNormCharacter : Kˣ →ₜ* ℤˣ :=
   have := Module.nontrivial_of_finrank_eq_succ hr
-  normCharacterContinuous K A (index_normGroup_dvd_two_of_etale_of_finrank_eq_two K A hr)
-    (isOpen_normGroup_of_etale K A)
+  normCharacterContinuous K A (isOpen_normGroup_of_etale K A)
 @[simp] theorem coe_localNormCharacter :
-    (localNormCharacter K A hr : Kˣ →* ℤˣ) = normCharacter K A := (rfl)
+    (localNormCharacter K A hr : Kˣ →* ℤˣ) = normCharacter K A := by
+  rw [localNormCharacter, coe_normCharacterContinuous]
 @[simp] theorem localNormCharacter_apply (a : Kˣ) :
-    localNormCharacter K A hr a = normCharacter K A a := (rfl)
+    localNormCharacter K A hr a = normCharacter K A a := by
+  rw [localNormCharacter, normCharacterContinuous_apply]
 /-- The continuous quadratic sign has the norm group as its kernel. -/
 theorem ker_localNormCharacter :
     (localNormCharacter K A hr : Kˣ →* ℤˣ).ker = normGroup K A := by
