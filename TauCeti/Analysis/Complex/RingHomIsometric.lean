@@ -13,7 +13,7 @@ public import Mathlib.Analysis.Complex.Basic
 
 An isometric ring endomorphism `σ : ℂ →+* ℂ` is continuous, so it is the identity or complex
 conjugation (Mathlib's `Complex.ringHom_eq_id_or_conj_of_continuous`). Hence `σ` is an involution
-(`Complex.map_map_of_isometric`), commutes with complex conjugation
+(`Complex.map_map_of_isometric`), in particular surjective, commutes with complex conjugation
 (`Complex.map_conj_of_isometric`) and commutes with Bochner integrals
 (`Complex.map_integral_of_isometric`). These are the scalar facts needed for `σ`-semilinear maps
 such as the transport of reproducing models.
@@ -32,6 +32,11 @@ involution. -/
 theorem map_map_of_isometric (σ : ℂ →+* ℂ) [RingHomIsometric σ] (z : ℂ) :
     σ (σ z) = z := by
   rcases ringHom_eq_id_or_conj_of_continuous σ.isometry.continuous with rfl | rfl <;> simp
+
+/-- An isometric ring endomorphism of `ℂ` (the identity or complex conjugation) is surjective, being
+an involution. So `σ`-semilinear maps have images of subspaces. -/
+instance ringHomSurjective_of_isometric (σ : ℂ →+* ℂ) [RingHomIsometric σ] : RingHomSurjective σ :=
+  ⟨fun z ↦ ⟨σ z, map_map_of_isometric σ z⟩⟩
 
 /-- An isometric ring endomorphism of `ℂ` (the identity or complex conjugation) commutes with
 complex conjugation. -/

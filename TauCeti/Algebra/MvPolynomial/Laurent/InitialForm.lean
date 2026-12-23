@@ -1,0 +1,190 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Data.Finsupp.Weight
+public import TauCeti.Algebra.MonoidAlgebra.Grading
+public import TauCeti.Algebra.MvPolynomial.Laurent.Basic
+
+/-!
+# Initial forms of Laurent polynomials
+
+An integer weight vector `ν : K → ℤ` gives each exponent `α : K →₀ ℤ` of the Laurent ring
+`TauCeti.LaurentRing R K` the weight `⟨ν, α⟩ = ∑ᵢ νᵢ αᵢ`, which is `Finsupp.weight ν α`. The
+**initial form** `TauCeti.LaurentRing.initialForm ν f` of a Laurent polynomial `f` keeps the terms
+of `f` of least weight. It is the least homogeneous component of `f` for the grading of the Laurent
+ring by `ν`-weight (`AddMonoidAlgebra.gradeBy R (Finsupp.weight ν)`), and is defined as such through
+`TauCeti.GradedAlgebra.minHomogPart`; for `ν = 0` it is `f`, and it is `0` only for `f = 0`.
+Replacing `ν` by `-ν` gives the terms of greatest weight instead.
+
+Initial forms are the face systems of Bernstein's theorem: the zeros of a system of Laurent
+polynomials that escape to infinity along a curve in the torus are detected by a common zero of
+the initial forms for the weight of that curve, and Bernstein's non-degeneracy condition asks that
+for no nonzero weight the initial forms have a common zero on the torus. Over a coefficient ring
+without zero divisors the initial form of a product is the product of the initial forms
+(`TauCeti.LaurentRing.initialForm_mul`), which is how non-degeneracy passes to products.
+
+## Main definitions
+
+* `TauCeti.LaurentRing.initialForm ν f`: the terms of `f` of least `ν`-weight.
+
+## Main results
+
+* `TauCeti.LaurentRing.mem_support_initialForm_iff`: the exponents of the initial form are the
+  exponents of `f` of least weight.
+* `TauCeti.LaurentRing.coeff_initialForm`: the coefficients of the initial form.
+* `TauCeti.LaurentRing.initialForm_eq_zero_iff`: the initial form vanishes only for `f = 0`.
+* `TauCeti.LaurentRing.initialForm_mul`: over a semiring without zero divisors, the initial form of
+  a product is the product of the initial forms.
+
+## References
+
+* D. N. Bernstein, *The number of roots of a system of equations*, Funct. Anal. Appl. 9 (1975),
+  §3, for the initial (face) systems of a system of Laurent polynomials.
+* P. Mondal, *How many zeroes? Counting the number of solutions of systems of polynomials via
+  geometry at infinity*, CMS/CAIMS Books in Mathematics 2, Springer, 2021 (arXiv:1806.05346),
+  §2.4, for initial forms for weighted orders.
+-/
+
+public section
+
+open AddMonoidAlgebra TauCeti.GradedAlgebra
+
+namespace TauCeti.LaurentRing
+
+variable {R K : Type*} [CommSemiring R]
+
+/-- The **initial form** of a Laurent polynomial `f` for the integer weight vector `ν : K → ℤ`:
+the sum of the terms of `f` whose exponent `α` has least weight `⟨ν, α⟩ = Finsupp.weight ν α`. It
+is the homogeneous component of least degree of `f` for the grading of the Laurent ring by
+`ν`-weight. -/
+noncomputable def initialForm (ν : K → ℤ) (f : LaurentRing R K) : LaurentRing R K :=
+  minHomogPart (gradeBy R (Finsupp.weight ν)) f
+
+theorem initialForm_def (ν : K → ℤ) (f : LaurentRing R K) :
+    initialForm ν f = minHomogPart (gradeBy R (Finsupp.weight ν)) f :=
+  (rfl)
+
+variable {ν : K → ℤ} {f g : LaurentRing R K} {α : K →₀ ℤ}
+
+/-- The coefficient of the initial form at an exponent `α` is the coefficient of `f` if no exponent
+of `f` has smaller weight than `α`, and `0` otherwise. -/
+theorem coeff_initialForm [Decidable (∀ β ∈ f.coeff.support,
+      Finsupp.weight ν α ≤ Finsupp.weight ν β)] :
+    (initialForm ν f).coeff α =
+      if ∀ β ∈ f.coeff.support, Finsupp.weight ν α ≤ Finsupp.weight ν β then f.coeff α
+      else 0 := by
+  rw [initialForm, minHomogPart_def, coeff_decompose_gradeBy]
+  by_cases hα : α ∈ f.coeff.support
+  · exact if_congr (eq_minDeg_gradeBy_iff_forall_le _ hα) rfl rfl
+  · rw [Finsupp.notMem_support_iff.1 hα]
+    simp
+
+/-- The coefficients of the initial form at the exponents of least weight are those of `f`. -/
+@[simp]
+theorem coeff_initialForm_of_forall_le
+    (h : ∀ β ∈ f.coeff.support, Finsupp.weight ν α ≤ Finsupp.weight ν β) :
+    (initialForm ν f).coeff α = f.coeff α := by
+  classical
+  rw [coeff_initialForm]
+  split_ifs with h'
+  · rfl
+  · exact absurd h h'
+
+/-- The coefficient of the initial form at an exponent of larger weight than some exponent of `f`
+is `0`. -/
+theorem coeff_initialForm_eq_zero_of_lt {β : K →₀ ℤ} (hβ : β ∈ f.coeff.support)
+    (h : Finsupp.weight ν β < Finsupp.weight ν α) : (initialForm ν f).coeff α = 0 := by
+  classical
+  rw [coeff_initialForm]
+  split_ifs with h'
+  · exact absurd (h' β hβ) h.not_ge
+  · rfl
+
+/-- The exponents of the initial form are the exponents of `f` of least weight. -/
+theorem mem_support_initialForm_iff :
+    α ∈ (initialForm ν f).coeff.support ↔
+      α ∈ f.coeff.support ∧ ∀ β ∈ f.coeff.support, Finsupp.weight ν α ≤ Finsupp.weight ν β := by
+  by_cases h : ∀ β ∈ f.coeff.support, Finsupp.weight ν α ≤ Finsupp.weight ν β
+  · rw [Finsupp.mem_support_iff, coeff_initialForm_of_forall_le h, ← Finsupp.mem_support_iff]
+    exact (and_iff_left h).symm
+  · refine iff_of_false ?_ fun h' ↦ h h'.2
+    push Not at h
+    obtain ⟨β, hβ, hlt⟩ := h
+    rw [Finsupp.mem_support_iff, not_not]
+    exact coeff_initialForm_eq_zero_of_lt hβ hlt
+
+theorem support_initialForm_subset : (initialForm ν f).coeff.support ⊆ f.coeff.support :=
+  fun _ h ↦ (mem_support_initialForm_iff.1 h).1
+
+/-- All exponents of the initial form have the same weight. -/
+theorem weight_eq_of_mem_support_initialForm {β : K →₀ ℤ}
+    (hα : α ∈ (initialForm ν f).coeff.support) (hβ : β ∈ (initialForm ν f).coeff.support) :
+    Finsupp.weight ν α = Finsupp.weight ν β := by
+  rw [mem_support_initialForm_iff] at hα hβ
+  exact le_antisymm (hα.2 β hβ.1) (hβ.2 α hα.1)
+
+@[simp]
+theorem initialForm_zero : initialForm ν (0 : LaurentRing R K) = 0 :=
+  minHomogPart_zero _
+
+@[simp]
+theorem initialForm_eq_zero_iff : initialForm ν f = 0 ↔ f = 0 :=
+  minHomogPart_eq_zero _
+
+theorem initialForm_ne_zero (hf : f ≠ 0) : initialForm ν f ≠ 0 :=
+  minHomogPart_ne_zero _ hf
+
+/-- For the zero weight every exponent has least weight, so the initial form is `f` itself. -/
+@[simp]
+theorem initialForm_zero_left (f : LaurentRing R K) : initialForm (0 : K → ℤ) f = f := by
+  ext α
+  rw [coeff_initialForm_of_forall_le fun β _ ↦ by simp [Finsupp.weight_apply]]
+
+/-- The initial form of a Laurent polynomial all of whose exponents have the same weight is the
+polynomial itself. -/
+theorem initialForm_eq_self_of_forall_weight_eq {d : ℤ}
+    (h : ∀ β ∈ f.coeff.support, Finsupp.weight ν β = d) : initialForm ν f = f :=
+  minHomogPart_of_mem _ ((mem_gradeBy_iff ..).2 fun β hβ ↦ h β (Finset.mem_coe.1 hβ))
+
+@[simp]
+theorem initialForm_single (m : K →₀ ℤ) (r : R) :
+    initialForm ν (single m r : LaurentRing R K) = single m r :=
+  minHomogPart_of_mem _ (single_mem_gradeBy _ m r)
+
+@[simp]
+theorem initialForm_X (i : K) : initialForm ν (X i : LaurentRing R K) = X i := by
+  simp [X_def]
+
+@[simp]
+theorem initialForm_initialForm (f : LaurentRing R K) :
+    initialForm ν (initialForm ν f) = initialForm ν f :=
+  minHomogPart_of_mem _ (minHomogPart_mem _ f)
+
+/-- Over a semiring without zero divisors, the initial form of a product is the product of the
+initial forms. -/
+@[simp]
+theorem initialForm_mul [NoZeroDivisors R] (f g : LaurentRing R K) :
+    initialForm ν (f * g) = initialForm ν f * initialForm ν g :=
+  minHomogPart_mul _ f g
+
+@[simp]
+theorem initialForm_one : initialForm ν (1 : LaurentRing R K) = 1 :=
+  minHomogPart_one _
+
+/-- Over a semiring without zero divisors, the initial form of a power is the power of the initial
+form. -/
+@[simp]
+theorem initialForm_pow [NoZeroDivisors R] (f : LaurentRing R K) (n : ℕ) :
+    initialForm ν (f ^ n) = initialForm ν f ^ n :=
+  minHomogPart_pow _ f n
+
+@[simp]
+theorem initialForm_neg {S : Type*} [CommRing S] (f : LaurentRing S K) :
+    initialForm ν (-f) = -initialForm ν f :=
+  minHomogPart_neg _ f
+
+end TauCeti.LaurentRing

@@ -396,7 +396,7 @@ theorem isSimple_of_isSimple_insertVertex (hq : (poly.insertVertex i c).IsSimple
 theorem isSimple_insertVertex (hp : poly.IsSimple R) :
     (poly.insertVertex i c).IsSimple R := by
   have := AddTorsor.nontrivial_of_ne R V (hp.hasNondegenerateEdges i)
-  exact hp.insertVertex h.left_ne_apex h.apex_ne_right h.affineSegment_inter_affineSegment
+  exact hp.insertVertex h.left_ne_apex h.apex_ne_right h.affineSegment_inter_affineSegment.subset
     (fun _ hk _ hx ↦ h.edgeSet_inter_closedInterior_subset hk
       ⟨hx.1, hx.2.elim (fun hx ↦ h.affineSegment_left_subset_closedInterior hx)
         (fun hx ↦ h.affineSegment_right_subset_closedInterior hx)⟩)

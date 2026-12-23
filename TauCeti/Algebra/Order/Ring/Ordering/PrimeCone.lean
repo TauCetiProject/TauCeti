@@ -199,6 +199,16 @@ end TauCeti
 
 namespace Subsemiring
 
+private theorem IsOrdering.sq_add_notMem_supportIdeal {A : Type*} [CommRing A]
+    {P : Subsemiring A} (hP : P.IsOrdering) (t : A) (ht : t ∈ P)
+    (u : A) (hu : u ∉ P.supportIdeal hP.isSpanning) :
+    u ^ 2 + t ∉ P.supportIdeal hP.isSpanning := by
+  intro hut
+  refine hu (hP.isPrime_supportIdeal.mem_of_pow_mem 2 ((mem_supportIdeal hP.isSpanning).2
+    (mem_support.2 ⟨hP.isPreordering.pow_two_mem u, ?_⟩)))
+  rw [show -u ^ 2 = -(u ^ 2 + t) + t by ring]
+  exact P.add_mem (mem_support.1 ((mem_supportIdeal hP.isSpanning).1 hut)).2 ht
+
 /-- **Prime cones are the pullbacks of nonnegative cones.** A subsemiring `P` of a commutative
 ring `A` is an ordering exactly when there are an ordered real closed field `F`, in the universe
 of `A`, and a ring homomorphism `φ : A →+* F` with `P = {a | 0 ≤ φ a}`. -/
@@ -208,14 +218,8 @@ theorem isOrdering_iff_exists_ringHom {A : Type u} [CommRing A] (P : Subsemiring
   refine ⟨fun hP ↦ ?_, ?_⟩
   · set 𝔭 := P.supportIdeal hP.isSpanning
     have h𝔭 := hP.isPrime_supportIdeal
-    -- `u² + t` in the support with `t ∈ P` puts `u²`, hence `u`, in the support
-    have hrel (t : A) (ht : t ∈ P) (u : A) (hu : u ∉ 𝔭) : u ^ 2 + t ∉ 𝔭 := fun hut ↦ by
-      refine hu (h𝔭.mem_of_pow_mem 2 ((mem_supportIdeal hP.isSpanning).2
-        (mem_support.2 ⟨hP.isPreordering.pow_two_mem u, ?_⟩)))
-      rw [show -u ^ 2 = -(u ^ 2 + t) + t by ring]
-      exact P.add_mem (mem_support.1 ((mem_supportIdeal hP.isSpanning).1 hut)).2 ht
     obtain ⟨F, _, _, _, hF, φ, hφ, hker⟩ := TauCeti.exists_ringHom_isRealClosed_ker_eq
-      (fun _ hx ↦ hP.isPreordering.mem_of_isSquare hx) 𝔭 hrel
+      (fun _ hx ↦ hP.isPreordering.mem_of_isSquare hx) 𝔭 hP.sq_add_notMem_supportIdeal
     refine ⟨F, _, _, ‹_›, hF, φ, fun a ↦ ⟨hφ a, fun ha ↦ by_contra fun haP ↦ ?_⟩⟩
     have hneg := hφ _ ((isSpanning_def.1 hP.isSpanning a).resolve_left haP)
     rw [map_neg, neg_nonneg] at hneg
@@ -249,12 +253,11 @@ theorem exists_add_sq_add_eq_zero_iff (f : ι → A) (g : κ → A) (h : ν → 
       fun l ↦ (Subsemiring.mem_supportIdeal hP.isSpanning).2 (hh l))) hc
     have hb𝔮 : b ∉ 𝔮 := Submonoid.closure_le (S := 𝔮.primeCompl).2
       (Set.range_subset_iff.2 fun k ↦ mt (Subsemiring.mem_supportIdeal hP.isSpanning).1 (hg k)) hb
-    refine hb𝔮 (h𝔮.mem_of_pow_mem 2 ((Subsemiring.mem_supportIdeal hP.isSpanning).2
-      (Subsemiring.mem_support.2 ⟨hP.isPreordering.pow_two_mem b, ?_⟩)))
-    rw [show -b ^ 2 = p + c by linear_combination -hpbc]
-    exact P.add_mem (preorderingClosure_le_iff.2
-      ⟨fun _ hx ↦ hP.isPreordering.mem_of_isSquare hx, hf⟩ hp)
-      (Subsemiring.mem_support.1 ((Subsemiring.mem_supportIdeal hP.isSpanning).1 hc𝔮)).1
+    have hpP : p ∈ P := preorderingClosure_le_iff.2
+      ⟨fun _ hx ↦ hP.isPreordering.mem_of_isSquare hx, hf⟩ hp
+    apply hP.sq_add_notMem_supportIdeal p hpP b hb𝔮
+    rw [add_comm, eq_neg_of_add_eq_zero_left hpbc]
+    exact 𝔮.neg_mem hc𝔮
   · intro hn
     by_contra! hrel
     obtain ⟨𝔭, h𝔭, hI, hM, hT⟩ := exists_isPrime_of_add_sq_add_ne_zero
