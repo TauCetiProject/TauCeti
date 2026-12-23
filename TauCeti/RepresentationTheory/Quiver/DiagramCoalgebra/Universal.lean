@@ -609,24 +609,19 @@ Its component at `M` is the morphism `L' M ⟶ diagramUniversalFunctor e he M` w
 is the fibre marking of `L'` followed by the inverse of the fibre marking of
 `diagramUniversalFunctor e he`. -/
 noncomputable def isoDiagramUniversalFunctor : L' ≅ diagramUniversalFunctor e he :=
-  NatIso.ofComponents
-    (fun M ↦ U.toReconstructionComodule.preimageIso
-      ((FGComoduleCat.isoOfFiberCoactEq _ _
-        (fiberCoactEq_reconstructionFiberIso e he α β hαβ)).app M))
-    fun f ↦ U.toReconstructionComodule.map_injective (by
-      simp only [Functor.map_comp, Functor.preimageIso_hom, Functor.map_preimage, Iso.app_hom]
-      exact (FGComoduleCat.isoOfFiberCoactEq _ _ _).hom.naturality f)
+  Functor.fullyFaithfulCancelRight U.toReconstructionComodule
+    (FGComoduleCat.isoOfFiberCoactEq _ _ (fiberCoactEq_reconstructionFiberIso e he α β hαβ))
 
 /-- On the fibres, the component of `isoDiagramUniversalFunctor` at `M` is the fibre marking of
 `L'` followed by the inverse of the fibre marking of `diagramUniversalFunctor e he`. -/
 @[simp]
-theorem isoDiagramUniversalFunctor_hom_app_hom_apply
+theorem map_isoDiagramUniversalFunctor_hom_app_hom_apply
     (M : FGComoduleCat.{u, max u₁ u, u} K T.DiagramCoalgebra) (y : U.obj (L'.obj M)) :
     (U.map ((isoDiagramUniversalFunctor e he α β hαβ).hom.app M)).hom y =
       ((diagramUniversalFunctorCompIso e he).inv.app M).hom ((α.hom.app M).hom y) := by
   refine (U.toReconstructionComodule_map_apply _ y).symm.trans ?_
-  simp only [isoDiagramUniversalFunctor, NatIso.ofComponents_hom_app, Functor.preimageIso_hom,
-    Functor.map_preimage, Iso.app_hom]
+  simp only [isoDiagramUniversalFunctor, Functor.fullyFaithfulCancelRight_hom_app,
+    Functor.map_preimage]
   exact (FGComoduleCat.isoOfFiberCoactEq_hom_app_apply (reconstructionFiberIso α)
     (reconstructionFiberIso (diagramUniversalFunctorCompIso e he))
     (fiberCoactEq_reconstructionFiberIso e he α β hαβ) M y).trans
@@ -635,6 +630,25 @@ theorem isoDiagramUniversalFunctor_hom_app_hom_apply
       (congrArg ((diagramUniversalFunctorCompIso e he).inv.app M).hom
         (reconstructionFiberIso_hom_app_hom_apply α M y)))
 
+/-- On the fibres, the inverse component of `isoDiagramUniversalFunctor` at `M` is the fibre
+marking of `diagramUniversalFunctor e he` followed by the inverse of the fibre marking of `L'`. -/
+@[simp]
+theorem map_isoDiagramUniversalFunctor_inv_app_hom_apply
+    (M : FGComoduleCat.{u, max u₁ u, u} K T.DiagramCoalgebra)
+    (y : U.obj ((diagramUniversalFunctor e he).obj M)) :
+    (U.map ((isoDiagramUniversalFunctor e he α β hαβ).inv.app M)).hom y =
+      (α.inv.app M).hom (((diagramUniversalFunctorCompIso e he).hom.app M).hom y) := by
+  refine (U.toReconstructionComodule_map_apply _ y).symm.trans ?_
+  simp only [isoDiagramUniversalFunctor, Functor.fullyFaithfulCancelRight_inv_app,
+    Functor.map_preimage]
+  exact (FGComoduleCat.isoOfFiberCoactEq_inv_app_apply (reconstructionFiberIso α)
+    (reconstructionFiberIso (diagramUniversalFunctorCompIso e he))
+    (fiberCoactEq_reconstructionFiberIso e he α β hαβ) M y).trans
+    ((reconstructionFiberIso_inv_app_hom_apply α M
+      (((reconstructionFiberIso (diagramUniversalFunctorCompIso e he)).hom.app M).hom y)).trans
+      (congrArg (α.inv.app M).hom
+        (reconstructionFiberIso_hom_app_hom_apply (diagramUniversalFunctorCompIso e he) M y)))
+
 /-- **Compatibility with the fibre markings.** `U` of `isoDiagramUniversalFunctor`, followed by the
 fibre marking of `diagramUniversalFunctor e he`, is the fibre marking `α` of `L'`. -/
 theorem isoWhiskerRight_isoDiagramUniversalFunctor_trans :
@@ -642,12 +656,13 @@ theorem isoWhiskerRight_isoDiagramUniversalFunctor_trans :
       diagramUniversalFunctorCompIso e he = α := by
   ext M y
   exact (congrArg ((diagramUniversalFunctorCompIso e he).hom.app M).hom
-    (isoDiagramUniversalFunctor_hom_app_hom_apply e he α β hαβ M y)).trans
+    (map_isoDiagramUniversalFunctor_hom_app_hom_apply e he α β hαβ M y)).trans
     (ModuleCat.hom_inv_apply ((diagramUniversalFunctorCompIso e he).app M) _)
 
 /-- **Compatibility with the diagram markings.** On the lift of a vertex `v`,
 `isoDiagramUniversalFunctor` followed by the diagram marking of `diagramUniversalFunctor e he` is
 the diagram marking `β v` of `L'`. -/
+@[reassoc (attr := simp)]
 theorem isoDiagramUniversalFunctor_hom_app_diagramLift_obj_comp (v : D) :
     (isoDiagramUniversalFunctor e he α β hαβ).hom.app (T.diagramLift.obj v) ≫
       (diagramUniversalFunctorObjIso e he v).hom = (β v).hom := by

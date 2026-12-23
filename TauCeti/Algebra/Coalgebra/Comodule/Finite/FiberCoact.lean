@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Abelian
 public import TauCeti.Algebra.Coalgebra.Comodule.Transport
+public import TauCeti.CategoryTheory.ObjectProperty.Biproducts
 
 /-!
 # Functors into finite comodules over the forgetful functor
@@ -103,23 +104,25 @@ private theorem fiberCoact_fiberEquiv (M : FGComoduleCat.{u, v, w} R C) (x : G.o
   rw [fiberCoact, Comodule.transportCoact_apply, LinearEquiv.symm_apply_apply,
     LinearMap.rTensor_def]
 
-/-- **Naturality of the transported coaction.** Every morphism `f : M ⟶ N` of finite comodules
-intertwines the transported coactions on `M` and `N`, because `G f` is a comodule morphism and
-`ε` is natural. -/
-theorem fiberCoact_comp {M N : FGComoduleCat.{u, v, w} R C} (f : M ⟶ N) :
-    fiberCoact ε N ∘ₗ f.hom.toLinearMap = f.hom.toLinearMap.rTensor D ∘ₗ fiberCoact ε M := by
-  refine LinearMap.ext fun m ↦ ?_
+/-- **Naturality of the transported coaction**, evaluated at an element: every morphism
+`f : M ⟶ N` of finite comodules intertwines the transported coactions on `M` and `N`, because
+`G f` is a comodule morphism and `ε` is natural. -/
+theorem fiberCoact_comp_apply {M N : FGComoduleCat.{u, v, w} R C} (f : M ⟶ N) (m : M) :
+    fiberCoact ε N (f m) = f.hom.toLinearMap.rTensor D (fiberCoact ε M m) := by
   obtain ⟨x, rfl⟩ := (fiberEquiv ε M).surjective m
-  have hf : f.hom.toLinearMap ∘ₗ (fiberEquiv ε M).toLinearMap =
-      (fiberEquiv ε N).toLinearMap ∘ₗ (G.map f).hom.toLinearMap :=
-    LinearMap.ext fun x ↦ (fiberEquiv_map ε f x).symm
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, fiberCoact_fiberEquiv,
-    FGComoduleCat.hom_toLinearMap_apply, ← fiberEquiv_map, fiberCoact_fiberEquiv,
-    ← Comodule.Hom.map_coact_apply, ← LinearMap.rTensor_comp_apply, ← LinearMap.rTensor_def,
-    ← LinearMap.rTensor_comp_apply, hf]
-  -- The two sides differ only in writing the comodule morphism underlying `G.map f` through the
-  -- concrete-category coercion or through `ObjectProperty.FullSubcategory.Hom.hom`.
-  rfl
+  have hf : (fiberEquiv ε N).toLinearMap ∘ₗ (G.map f).hom.toLinearMap =
+      f.hom.toLinearMap ∘ₗ (fiberEquiv ε M).toLinearMap :=
+    LinearMap.ext (fiberEquiv_map ε f)
+  rw [← fiberEquiv_map, fiberCoact_fiberEquiv, fiberCoact_fiberEquiv,
+    ← hom_toLinearMap_apply (G.map f), Comodule.Hom.coe_toLinearMap,
+    ← Comodule.Hom.map_coact_apply, ← LinearMap.rTensor_def, ← LinearMap.rTensor_comp_apply, hf,
+    LinearMap.rTensor_comp_apply]
+
+/-- **Naturality of the transported coaction.** Every morphism `f : M ⟶ N` of finite comodules
+intertwines the transported coactions on `M` and `N`. -/
+theorem fiberCoact_comp {M N : FGComoduleCat.{u, v, w} R C} (f : M ⟶ N) :
+    fiberCoact ε N ∘ₗ f.hom.toLinearMap = f.hom.toLinearMap.rTensor D ∘ₗ fiberCoact ε M :=
+  LinearMap.ext (fiberCoact_comp_apply ε f)
 
 variable {G₁ G₂ : FGComoduleCat.{u, v, w} R C ⥤ FGComoduleCat.{u, v', w} R D}
   (ε₁ : G₁ ⋙ forget₂ (FGComoduleCat.{u, v', w} R D) (ModuleCat.{w} R) ≅
@@ -194,20 +197,14 @@ theorem fiberCoactEq_biproduct {J : Type*} [Finite J] (g : J → FGComoduleCat.{
     congr($(biproduct.total (f := g)) x).symm.trans (FGComoduleCat.sum_apply Finset.univ _ x)
   rw [hx, map_sum, map_sum]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  have h₁ := LinearMap.congr_fun (fiberCoact_comp ε₁ (biproduct.ι g j)) (biproduct.π g j x)
-  have h₂ := LinearMap.congr_fun (fiberCoact_comp ε₂ (biproduct.ι g j)) (biproduct.π g j x)
-  simp only [LinearMap.comp_apply] at h₁ h₂
-  exact h₁.trans ((congrArg _ (LinearMap.congr_fun (h j) _)).trans h₂.symm)
+  rw [fiberCoact_comp_apply ε₁ (biproduct.ι g j), fiberCoact_comp_apply ε₂ (biproduct.ι g j), h j]
 
 /-- The transported coactions agree on a quotient of a comodule on which they agree. -/
 instance : (fiberCoactEq ε₁ ε₂).IsClosedUnderQuotients where
   prop_of_epi {M N} f _ hM := by
     refine LinearMap.ext fun n ↦ ?_
     obtain ⟨m, rfl⟩ := surjective_of_epi f n
-    have h₁ := LinearMap.congr_fun (fiberCoact_comp ε₁ f) m
-    have h₂ := LinearMap.congr_fun (fiberCoact_comp ε₂ f) m
-    simp only [LinearMap.comp_apply] at h₁ h₂
-    exact h₁.trans ((congrArg _ (LinearMap.congr_fun hM m)).trans h₂.symm)
+    rw [fiberCoact_comp_apply, fiberCoact_comp_apply, hM]
 
 /-- The transported coactions agree on a subobject of a comodule on which they agree, when the
 coalgebras are flat over a Noetherian ring: a monomorphism `f` of finite comodules is injective,
@@ -217,21 +214,12 @@ instance [IsNoetherianRing R] [Module.Flat R C] [Module.Flat R D] :
   prop_of_mono {M N} f _ hN := by
     refine LinearMap.ext fun m ↦ Module.Flat.rTensor_preserves_injective_linearMap (M := D)
       f.hom.toLinearMap (injective_of_mono f) ?_
-    have h₁ := LinearMap.congr_fun (fiberCoact_comp ε₁ f) m
-    have h₂ := LinearMap.congr_fun (fiberCoact_comp ε₂ f) m
-    simp only [LinearMap.comp_apply] at h₁ h₂
-    exact h₁.symm.trans ((LinearMap.congr_fun hN _).trans h₂)
+    rw [← fiberCoact_comp_apply, ← fiberCoact_comp_apply, hN]
 
 /-- The transported coactions agree on a finite product of comodules on which they agree. -/
-instance : (fiberCoactEq ε₁ ε₂).IsClosedUnderFiniteProducts where
-  isClosedUnderLimitsOfShape J _ :=
-    { limitsOfShape_le := by
-        rintro W ⟨p⟩
-        exact (fiberCoactEq ε₁ ε₂).prop_of_iso
-          (IsLimit.conePointUniqueUpToIso (biproduct.isLimit _)
-            ((IsLimit.postcomposeHomEquiv (Discrete.natIsoFunctor (F := p.diag)) _).invFun
-              p.isLimit))
-          (fiberCoactEq_biproduct ε₁ ε₂ _ fun j ↦ p.prop_diag_obj ⟨j⟩) }
+instance : (fiberCoactEq ε₁ ε₂).IsClosedUnderFiniteProducts :=
+  ObjectProperty.isClosedUnderFiniteProducts_of_prop_biproduct _ fun _ _ ↦
+    fiberCoactEq_biproduct ε₁ ε₂
 
 /-- **Functors over the forgetful functor with the same transported coactions are isomorphic.**
 If the coactions of `G₁ M` and `G₂ M`, transported to `M` along `ε₁` and `ε₂`, agree for every
@@ -247,6 +235,13 @@ noncomputable def isoOfFiberCoactEq (h : ∀ M, fiberCoactEq ε₁ ε₂ M) : G�
 theorem isoOfFiberCoactEq_hom_app_apply (h : ∀ M, fiberCoactEq ε₁ ε₂ M)
     (M : FGComoduleCat.{u, v, w} R C) (x : G₁.obj M) :
     (isoOfFiberCoactEq ε₁ ε₂ h).hom.app M x = (ε₂.inv.app M).hom ((ε₁.hom.app M).hom x) :=
+  (rfl)
+
+/-- The inverse components of `isoOfFiberCoactEq` are `ε₁⁻¹ ∘ ε₂` on elements. -/
+@[simp]
+theorem isoOfFiberCoactEq_inv_app_apply (h : ∀ M, fiberCoactEq ε₁ ε₂ M)
+    (M : FGComoduleCat.{u, v, w} R C) (y : G₂.obj M) :
+    (isoOfFiberCoactEq ε₁ ε₂ h).inv.app M y = (ε₁.inv.app M).hom ((ε₂.hom.app M).hom y) :=
   (rfl)
 
 /-- **Compatibility with the fibre comparisons.** Under the forgetful functor, `isoOfFiberCoactEq`
