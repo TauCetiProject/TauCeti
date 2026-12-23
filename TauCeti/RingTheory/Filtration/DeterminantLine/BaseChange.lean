@@ -176,7 +176,7 @@ theorem detLineBaseChangeEquiv_trans {B : Type*} [CommRing B] [Algebra A B] [Alg
   | smul_tprod c x =>
     simp only [← smul_tmul, detLineBaseChangeEquiv_tmul_tprod, smul_assoc, one_smul]
     exact congrArg (c • r • PiTensorProduct.tprod (B ⧸ K) ·) <| funext fun i ↦
-      projectiveDeterminantCongr_baseChangeEquiv_trans _ _ _ (fun m ↦
+      projectiveDeterminantCongr_projectiveDeterminantBaseChangeEquiv_trans _ _ _ (fun m ↦
         reducedSubquotientBaseChangeEquiv_trans e e' e'' he _ _ _ _ _ _ 1 m) (x i)
 
 /-- **Base change of the determinant line along the identity** of `A` is transport along
@@ -194,7 +194,7 @@ theorem detLineBaseChangeEquiv_self {M' : Type*} [AddCommGroup M'] [Module A M']
     rw [← smul_tmul, detLineBaseChangeEquiv_tmul_tprod, map_smul, detLineCongr_tprod, smul_comm r,
       smul_assoc]
     exact congrArg (c • r • PiTensorProduct.tprod (A ⧸ I) ·) <| funext fun i ↦
-      projectiveDeterminantCongr_baseChangeEquiv_self _ _
+      projectiveDeterminantCongr_projectiveDeterminantBaseChangeEquiv_self _ _
         (reducedSubquotientBaseChangeEquiv_self e f he _ _) (x i)
 
 /-- Appending the last factor of the determinant line commutes with base change. -/
@@ -235,7 +235,7 @@ theorem detLineExtend_baseChange (hab : a ≤ b) (hF : I • F.N a ≤ F.N b) (h
     obtain ⟨r, rfl⟩ := (projectiveDeterminantEquivOfSubsingleton (A ⧸ I)
       (F.ReducedSubquotient a a)).symm.surjective v
     rw [detSubquotientBaseChangeEquiv_apply,
-      projectiveDeterminantCongr_baseChangeEquiv_equivOfSubsingleton_symm]
+      projectiveDeterminantBaseChangeEquiv_projectiveDeterminantEquivOfSubsingleton_symm]
     simp only [detLineExtend_self_tmul, LinearEquiv.apply_symm_apply, tmul_smul,
       ← algebraMap_smul (A' ⧸ J) r, map_smul]
   | succ b hab ih =>
@@ -278,7 +278,7 @@ theorem detLineEquivOfLe_baseChange (hab : a ≤ b) (hF : F.N a ≤ F.N b) (hG :
   rw [detLineEquivOfLe_apply, detLineEquivOfLe_apply,
     ← detLineExtend_baseChange e hab (Submodule.smul_le_right.trans hF)
       (Submodule.smul_le_right.trans hG) (hinj a hlt) hinj hN, detSubquotientBaseChangeEquiv_apply,
-    projectiveDeterminantCongr_baseChangeEquiv_equivOfSubsingleton_symm,
+    projectiveDeterminantBaseChangeEquiv_projectiveDeterminantEquivOfSubsingleton_symm,
     map_one (algebraMap (A ⧸ I) (A' ⧸ J))]
 
 section Congr
@@ -315,7 +315,7 @@ private theorem projectiveDeterminantCongr_reducedSubquotientCongr_baseChange {i
   have := projective_reducedSubquotient hF₁
   have := projective_reducedSubquotient hG₁
   rw [detSubquotientBaseChangeEquiv_apply, detSubquotientBaseChangeEquiv_apply]
-  exact projectiveDeterminantCongr_baseChangeEquiv_congr _ _ _ _
+  exact projectiveDeterminantCongr_projectiveDeterminantBaseChangeEquiv_congr _ _ _ _
     (reducedSubquotientCongr_baseChange e e₁ f f' hf hinj hi hj hinj₁ hk hl hik hjl hik' hjl' 1) u
 
 /-- **Transport along isomorphisms commutes with base change**: if `f : M ≃ M₁` carries the steps of

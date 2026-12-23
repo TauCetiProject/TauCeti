@@ -17,9 +17,10 @@ linear maps between modules of equal local rank (`LinearMap.projectiveDeterminan
 In particular one can test the action on the line after localization. The scalar on the line
 agrees with `LinearMap.projectiveDet`, defined via a free complement, even when the rank varies.
 The comparison is compatible with base change along towers of algebras
-(`TauCeti.projectiveDeterminantCongr_baseChangeEquiv_trans`) and along the identity
-(`TauCeti.projectiveDeterminantCongr_baseChangeEquiv_self`), and it is natural for isomorphisms of
-modules (`TauCeti.projectiveDeterminantCongr_baseChangeEquiv_congr`).
+(`TauCeti.projectiveDeterminantCongr_projectiveDeterminantBaseChangeEquiv_trans`) and along the
+identity (`TauCeti.projectiveDeterminantCongr_projectiveDeterminantBaseChangeEquiv_self`), and it is
+natural for isomorphisms of modules
+(`TauCeti.projectiveDeterminantCongr_projectiveDeterminantBaseChangeEquiv_congr`).
 
 The construction uses `ExteriorAlgebra.baseChangeEquiv` and the rank decomposition of
 `TauCeti.projectiveDeterminant`. See also the Stacks Project, Tag 0FJ9.
@@ -103,9 +104,9 @@ variable {A B N P : Type*} [CommRing A] [Algebra R A] [AddCommGroup N] [Module A
 /-- **Base change of determinant lines along a tower** `R → A → B`: if `f : A ⊗[R] M ≃ N`,
 `g : B ⊗[A] N ≃ P` and `k : B ⊗[R] M ≃ P` satisfy `g (1 ⊗ f (1 ⊗ m)) = k (1 ⊗ m)`, the same holds
 for the isomorphisms of determinants they induce. -/
-theorem projectiveDeterminantCongr_baseChangeEquiv_trans (f : A ⊗[R] M ≃ₗ[A] N)
-    (g : B ⊗[A] N ≃ₗ[B] P) (k : B ⊗[R] M ≃ₗ[B] P) (h : ∀ m, g (1 ⊗ₜ f (1 ⊗ₜ m)) = k (1 ⊗ₜ m))
-    (x : projectiveDeterminant R M) :
+theorem projectiveDeterminantCongr_projectiveDeterminantBaseChangeEquiv_trans
+    (f : A ⊗[R] M ≃ₗ[A] N) (g : B ⊗[A] N ≃ₗ[B] P) (k : B ⊗[R] M ≃ₗ[B] P)
+    (h : ∀ m, g (1 ⊗ₜ f (1 ⊗ₜ m)) = k (1 ⊗ₜ m)) (x : projectiveDeterminant R M) :
     g.projectiveDeterminantCongr (projectiveDeterminantBaseChangeEquiv A N B
         (1 ⊗ₜ f.projectiveDeterminantCongr (projectiveDeterminantBaseChangeEquiv R M A
           (1 ⊗ₜ x)))) =
@@ -119,10 +120,11 @@ end Tower
 /-- **Base change of determinant lines is natural for isomorphisms**: if `e : A ⊗[R] M ≃ N` and
 `e₁ : A ⊗[R] M₁ ≃ N₁` carry `f : M ≃ M₁` to `g : N ≃ N₁`, that is, `g (e (1 ⊗ m)) = e₁ (1 ⊗ f m)`,
 the same holds for the isomorphisms of determinants they induce. -/
-theorem projectiveDeterminantCongr_baseChangeEquiv_congr {A M₁ N N₁ : Type*} [CommRing A]
-    [Algebra R A] [AddCommGroup M₁] [Module R M₁] [Module.Finite R M₁] [Module.Projective R M₁]
-    [AddCommGroup N] [Module A N] [Module.Finite A N] [Module.Projective A N] [AddCommGroup N₁]
-    [Module A N₁] [Module.Finite A N₁] [Module.Projective A N₁] (e : A ⊗[R] M ≃ₗ[A] N)
+theorem projectiveDeterminantCongr_projectiveDeterminantBaseChangeEquiv_congr {A M₁ N N₁ : Type*}
+    [CommRing A] [Algebra R A] [AddCommGroup M₁] [Module R M₁] [Module.Finite R M₁]
+    [Module.Projective R M₁] [AddCommGroup N] [Module A N] [Module.Finite A N]
+    [Module.Projective A N] [AddCommGroup N₁] [Module A N₁] [Module.Finite A N₁]
+    [Module.Projective A N₁] (e : A ⊗[R] M ≃ₗ[A] N)
     (e₁ : A ⊗[R] M₁ ≃ₗ[A] N₁) (f : M ≃ₗ[R] M₁) (g : N ≃ₗ[A] N₁)
     (h : ∀ m, g (e (1 ⊗ₜ m)) = e₁ (1 ⊗ₜ f m)) (x : projectiveDeterminant R M) :
     g.projectiveDeterminantCongr
@@ -142,9 +144,9 @@ theorem projectiveDeterminantCongr_baseChangeEquiv_congr {A M₁ N N₁ : Type*}
 /-- Base change of the determinant of a zero module carries the constant `r` to the constant `r`,
 under the trivialisations `TauCeti.projectiveDeterminantEquivOfSubsingleton`. -/
 @[simp]
-theorem projectiveDeterminantCongr_baseChangeEquiv_equivOfSubsingleton_symm {A N : Type*}
-    [CommRing A] [Algebra R A] [AddCommGroup N] [Module A N] [Subsingleton M] [Subsingleton N]
-    (e : A ⊗[R] M ≃ₗ[A] N) (r : R) :
+theorem projectiveDeterminantBaseChangeEquiv_projectiveDeterminantEquivOfSubsingleton_symm
+    {A N : Type*} [CommRing A] [Algebra R A] [AddCommGroup N] [Module A N] [Subsingleton M]
+    [Subsingleton N] (e : A ⊗[R] M ≃ₗ[A] N) (r : R) :
     e.projectiveDeterminantCongr (projectiveDeterminantBaseChangeEquiv R M A
         (1 ⊗ₜ (projectiveDeterminantEquivOfSubsingleton R M).symm r)) =
       (projectiveDeterminantEquivOfSubsingleton A N).symm (algebraMap R A r) := by
@@ -153,9 +155,10 @@ theorem projectiveDeterminantCongr_baseChangeEquiv_equivOfSubsingleton_symm {A N
 
 /-- **Base change of determinant lines along the identity**: if `f : R ⊗[R] M ≃ N` sends `1 ⊗ m` to
 `g m`, the same holds for the isomorphisms of determinants they induce. -/
-theorem projectiveDeterminantCongr_baseChangeEquiv_self {N : Type*} [AddCommGroup N] [Module R N]
-    [Module.Finite R N] [Module.Projective R N] (f : R ⊗[R] M ≃ₗ[R] N) (g : M ≃ₗ[R] N)
-    (h : ∀ m, f (1 ⊗ₜ m) = g m) (x : projectiveDeterminant R M) :
+theorem projectiveDeterminantCongr_projectiveDeterminantBaseChangeEquiv_self {N : Type*}
+    [AddCommGroup N] [Module R N] [Module.Finite R N] [Module.Projective R N]
+    (f : R ⊗[R] M ≃ₗ[R] N) (g : M ≃ₗ[R] N) (h : ∀ m, f (1 ⊗ₜ m) = g m)
+    (x : projectiveDeterminant R M) :
     f.projectiveDeterminantCongr (projectiveDeterminantBaseChangeEquiv R M R (1 ⊗ₜ x)) =
       g.projectiveDeterminantCongr x := by
   refine Subtype.ext ?_
