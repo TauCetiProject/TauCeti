@@ -129,7 +129,10 @@ theorem faceOf_mirror_eq_iff {d d' : D} :
 
 /-- The vertices of a map are the vertices of its mirror image. -/
 def mirrorVertexEquiv : M.Vertex ≃ M.mirror.Vertex :=
-  Quotient.congrRight fun _ _ ↦ Equiv.Perm.sameCycle_inv.symm
+  Quotient.congr (Equiv.refl D) fun d d' ↦ by
+    -- The relation of the setoid `SameCycle.setoid` is `SameCycle` by definition.
+    change M.σ.SameCycle d d' ↔ M.mirror.σ.SameCycle (Equiv.refl D d) (Equiv.refl D d')
+    rw [mirror_σ, Equiv.Perm.sameCycle_inv, Equiv.refl_apply, Equiv.refl_apply]
 
 /-- The edges of a map are the edges of its mirror image. -/
 def mirrorEdgeEquiv : M.Edge ≃ M.mirror.Edge :=
@@ -147,8 +150,7 @@ def mirrorFaceEquiv : M.Face ≃ M.mirror.Face :=
 @[simp]
 theorem mirrorVertexEquiv_vertexOf (d : D) :
     M.mirrorVertexEquiv (M.vertexOf d) = M.mirror.vertexOf d := by
-  rw [vertexOf_def, vertexOf_def, mirrorVertexEquiv]
-  exact Quotient.congr_mk _ _ d
+  rw [vertexOf_def, vertexOf_def, mirrorVertexEquiv, Quotient.congr_mk, Equiv.refl_apply]
 
 /-- The edge of a dart corresponds to the edge of the dart in the mirror image. -/
 @[simp]
