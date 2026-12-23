@@ -82,9 +82,10 @@ private theorem rpow_mul_withDensity_lt_uncenteredMaximalFunction_le (hD : IsDou
       ext z; by_cases hz : z ∈ ball y r <;> simp [hz, ENNReal.zero_rpow_of_pos hp]
     rw [hind, setLIntegral_indicator measurableSet_ball,
       inter_eq_left.2 (ball_subset_ball (by linarith))]
-  have hpow := ENNReal.rpow_le_rpow hle hp.le
-  rw [ENNReal.mul_rpow_of_nonneg _ _ hp.le, ← ENNReal.rpow_natCast, ← ENNReal.rpow_mul,
-    Nat.cast_ofNat] at hpow
+  have hpow : t ^ p ≤ (D : ℝ≥0∞) ^ (2 * p) *
+      (⨍⁻ z in ball y (4 * r), (ball y r).indicator (‖f ·‖ₑ) z ∂μ) ^ p := by
+    rw [ENNReal.rpow_mul, ENNReal.rpow_two, ← ENNReal.mul_rpow_of_nonneg _ _ hp.le]
+    exact ENNReal.rpow_le_rpow hle hp.le
   calc t ^ p * (μ.withDensity w) (ball y (4 * r))
       ≤ ((D : ℝ≥0∞) ^ (2 * p) *
           (⨍⁻ z in ball y (4 * r), (ball y r).indicator (‖f ·‖ₑ) z ∂μ) ^ p) *
