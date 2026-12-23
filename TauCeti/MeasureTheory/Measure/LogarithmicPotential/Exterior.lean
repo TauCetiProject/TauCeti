@@ -75,9 +75,8 @@ theorem tendsto_logarithmicPotential_sub_mul_log_norm (hK : IsBounded K) (hμ : 
     simpa only [sub_eq_add_neg] using tendsto_atTop_add_const_right _ (-R) hnorm
   have hlim := (hsub.const_div_atTop R).mul_const (μ.real univ)
   rw [zero_mul] at hlim
-  refine tendsto_zero_iff_norm_tendsto_zero.mpr (squeeze_zero'
-    (.of_forall fun _ ↦ norm_nonneg _) ?_ hlim)
-  filter_upwards [hnorm.eventually (eventually_gt_atTop R)] with z hz
+  refine squeeze_zero_norm' ?_ hlim
+  filter_upwards [hnorm.eventually_gt_atTop R] with z hz
   rw [Real.norm_eq_abs]
   exact abs_logarithmicPotential_sub_mul_log_norm_le hR hz
 
