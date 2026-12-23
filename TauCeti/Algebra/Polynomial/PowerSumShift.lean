@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Polynomial.HasseDeriv
 public import Mathlib.Algebra.Polynomial.Taylor
-import Mathlib.Algebra.Polynomial.Roots
 
 /-!
 # Shifts of a polynomial summed over a finite set, and power sums
