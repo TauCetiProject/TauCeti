@@ -103,8 +103,9 @@ private theorem isSArithmetic_globalPointsSL2 :
 
 private theorem map_globalPointsSL2 :
     globalPointsSL2.map (rationalPointsSL2 : _ →* SL(2, ℚ)) =
-      (Matrix.SpecialLinearGroup.map (Int.castRingHom ℚ)).range :=
-  SIntegerModel.map_globalPoints_specialLinear_empty ..
+      (Matrix.SpecialLinearGroup.map (Int.castRingHom ℚ)).range := by
+  rw [globalPointsSL2, ← algebraMap_int_eq]
+  exact SIntegerModel.map_globalPoints_specialLinear_empty
 
 /-- The image of `SL₂(ℤ)` in `PSL(2, ℝ)` is `PSL(2, ℤ)`. -/
 private theorem map_globalPointsSL2_realPointsToPSL2 :

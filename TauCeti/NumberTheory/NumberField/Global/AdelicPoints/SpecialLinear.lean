@@ -132,7 +132,8 @@ theorem pointsMulEquiv_rationalToReal [Algebra K ℝ]
       Matrix.SpecialLinearGroup.map (algebraMap K ℝ)
         (SpecialLinear.pointsMulEquiv (A := K) K n g) := by
   rw [rationalToReal_def]
-  exact SpecialLinear.pointsMulEquiv_mapValue K n (Algebra.ofId K ℝ) g
+  simpa only [AlgHom.toRingHom_eq_coe, Algebra.toRingHom_ofId] using
+    SpecialLinear.pointsMulEquiv_mapValue K n (Algebra.ofId K ℝ) g
 
 variable {K n}
 
