@@ -138,11 +138,26 @@ theorem _root_.IsCoprime.exists_mem_Gamma_smul_eq_iff {v w : Fin 2 → ℤ}
   refine ⟨B * γ' * B⁻¹, (Gamma_normal N).conj_mem _ hγ' B, ?_⟩
   rw [← hBv, mul_smul, mul_smul, inv_smul_smul, hγ'e, hw', smul_inv_smul]
 
+/-- The action of `g ∈ SL(2, ℤ)` on column vectors is the right action of its transpose on row
+vectors. -/
+private lemma smul_eq_vecMul_transpose (g : SL(2, ℤ)) (v : Fin 2 → ℤ) :
+    g • v = v ᵥ* (g : Matrix _ _ ℤ)ᵀ := by
+  rw [SpecialLinearGroup.smul_def, smul_eq_mulVec, vecMul_transpose]
+
 /-- A lattice point is `gcd` of its coordinates times a vector of quotients. -/
 private lemma eq_gcd_smul_div (v : Fin 2 → ℤ) :
     v = ((Int.gcd (v 0) (v 1) : ℕ) : ℤ) • fun i ↦ v i / Int.gcd (v 0) (v 1) := by
+  -- Mathlib states this with `divIntMap`, the quotient `v / ↑r` by a constant function
+  have h := gammaSet_eq_gcd_mul_divIntMap ((gammaSet_one_mem_iff _ v).mpr rfl)
   rw [natCast_zsmul]
-  exact gammaSet_eq_gcd_mul_divIntMap ((gammaSet_one_mem_iff _ _).mpr rfl)
+  simpa only [divIntMap, Pi.div_def, Pi.natCast_apply, Int.cast_natCast] using h
+
+/-- Dividing a nonzero lattice point by the `gcd` of its coordinates gives a primitive vector. -/
+private lemma isCoprime_div_gcd (v : Fin 2 → ℤ) (hv : Int.gcd (v 0) (v 1) ≠ 0) :
+    IsCoprime (v 0 / Int.gcd (v 0) (v 1)) (v 1 / Int.gcd (v 0) (v 1)) := by
+  -- Mathlib states this for `v / ↑r`, the quotient by a constant function
+  have : NeZero (Int.gcd (v 0) (v 1)) := ⟨hv⟩
+  simpa only [Pi.div_apply, Pi.natCast_apply] using finGcdMap_div v rfl
 
 /-- A lattice point whose coordinates have `gcd` zero is zero. -/
 private lemma eq_zero_of_gcd_eq_zero {v : Fin 2 → ℤ} (hv : Int.gcd (v 0) (v 1) = 0) : v = 0 := by
@@ -163,14 +178,14 @@ theorem exists_mem_Gamma_smul_eq_iff {v w : Fin 2 → ℤ} :
     · rintro ⟨γ, -, rfl⟩
       simp [hv0, ht0]
     · rw [hv0, eq_zero_of_gcd_eq_zero (hgcd.symm.trans ht0), smul_zero]
-  have : NeZero t := ⟨ht0⟩
-  have hv₀ : IsCoprime (v₀ 0) (v₀ 1) := finGcdMap_div v rfl
+  have hv₀ : IsCoprime (v₀ 0) (v₀ 1) := isCoprime_div_gcd v ht0
   refine ⟨?_, fun ⟨hgcd, hred⟩ ↦ ?_⟩
   · rintro ⟨γ, hγ, rfl⟩
     have hγv : γ • v = (t : ℤ) • (γ • v₀) := by rw [hv, smul_comm]
     have hgcd : Int.gcd ((γ • v) 0) ((γ • v) 1) = t := by
-      simpa [SpecialLinearGroup.smul_def, smul_eq_mulVec, ← vecMul_transpose,
-        SpecialLinearGroup.coe_transpose] using vecMulSL_gcd (v := v) rfl γ.transpose
+      have := NeZero.mk ht0
+      rw [smul_eq_vecMul_transpose, ← SpecialLinearGroup.coe_transpose]
+      exact vecMulSL_gcd rfl γ.transpose
     refine ⟨hgcd.symm, fun i ↦ ?_⟩
     rw [hgcd, hγv, Pi.smul_apply, smul_eq_mul,
       Int.mul_ediv_cancel_left _ (Int.natCast_ne_zero.mpr ht0)]
@@ -179,7 +194,8 @@ theorem exists_mem_Gamma_smul_eq_iff {v w : Fin 2 → ℤ} :
     have hw : w = (t : ℤ) • w₀ := by
       have h := eq_gcd_smul_div w
       rwa [← hgcd] at h
-    have hw₀ : IsCoprime (w₀ 0) (w₀ 1) := finGcdMap_div w hgcd.symm
+    have hw₀ : IsCoprime (w₀ 0) (w₀ 1) := by
+      simpa only [w₀, t, hgcd] using isCoprime_div_gcd w (hgcd ▸ ht0)
     obtain ⟨γ, hγ, hγv⟩ := hv₀.exists_mem_Gamma_smul_eq_iff.mpr
       ⟨hw₀, fun i ↦ by simpa only [v₀, w₀, ← hgcd] using hred i⟩
     exact ⟨γ, hγ, by rw [hv, smul_comm, hγv, ← hw]⟩
@@ -274,9 +290,8 @@ theorem rel_smul (hR : IsLatticeCongruence N R) {γ : SL(2, ℤ)} (hγ : γ ∈ 
   · rw [eq_zero_of_gcd_eq_zero ht, smul_zero]
     exact hR.equivalence.refl _
   -- reduce to the primitive vector `v / t`, for the relation pulled back along scaling by `t`
-  have : NeZero t := ⟨ht⟩
   have h := (hR.comap_smul t).rel_smul_of_isCoprime hγ (v := fun i ↦ v i / t)
-    (finGcdMap_div v rfl)
+    (isCoprime_div_gcd v ht)
   rwa [smul_comm, ← eq_gcd_smul_div] at h
 
 /-- An equivalence relation on row vectors `ℤ²` compatible with the *right* action `v ↦ v γ` of
@@ -290,23 +305,22 @@ theorem of_vecMul (hequiv : Equivalence R)
     IsLatticeCongruence N R where
   equivalence := hequiv
   smul {g v w} h := by
-    simpa [SpecialLinearGroup.smul_def, Matrix.smul_eq_mulVec, ← Matrix.vecMul_transpose,
-      SpecialLinearGroup.coe_transpose] using hsmul g.transpose h
+    simpa only [smul_eq_vecMul_transpose, SpecialLinearGroup.coe_transpose] using
+      hsmul g.transpose h
   scale := hscale
 
 /-- A congruence relation of level `N` is compatible with the right action `v ↦ v g` of
 `SL(2, ℤ)` on row vectors: the right action of `g` is the left action of its transpose. -/
 theorem vecMul (hR : IsLatticeCongruence N R) (g : SL(2, ℤ)) {v w : Fin 2 → ℤ} (h : R v w) :
     R (v ᵥ* (g : Matrix _ _ ℤ)) (w ᵥ* (g : Matrix _ _ ℤ)) := by
-  simpa [SpecialLinearGroup.smul_def, Matrix.smul_eq_mulVec, ← Matrix.vecMul_transpose,
-    SpecialLinearGroup.coe_transpose] using hR.smul (g := g.transpose) h
+  simpa only [smul_eq_vecMul_transpose, SpecialLinearGroup.coe_transpose, transpose_transpose] using
+    hR.smul (g := g.transpose) h
 
 /-- **The orbit criterion for row vectors.** A congruence relation of level `N` relates every row
 vector `v` to `v γ` for `γ ∈ Γ(N)`. -/
 theorem rel_vecMul (hR : IsLatticeCongruence N R) {γ : SL(2, ℤ)} (hγ : γ ∈ Gamma N)
     (v : Fin 2 → ℤ) : R v (v ᵥ* (γ : Matrix _ _ ℤ)) := by
-  simpa [SpecialLinearGroup.smul_def, Matrix.smul_eq_mulVec, ← Matrix.vecMul_transpose,
-    SpecialLinearGroup.coe_transpose] using
+  simpa only [smul_eq_vecMul_transpose, SpecialLinearGroup.coe_transpose, transpose_transpose] using
     hR.rel_smul (transpose_mem_Gamma_iff.mpr hγ) v
 
 end IsLatticeCongruence
