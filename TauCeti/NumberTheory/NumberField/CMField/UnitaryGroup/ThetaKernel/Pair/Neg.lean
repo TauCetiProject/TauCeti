@@ -184,7 +184,7 @@ theorem exists_norm_eq_one_conj_doubleCosetClassSum_modKernel_eq_mul
   refine ⟨c, hc, fun a b 𝔪 h𝔪 Ψ P Γ K g ↦ ?_⟩
   -- Conjugation is injective and additive, so it commutes with class sums.
   rw [← smul_eq_mul, ← doubleCosetClassSum_smul]
-  refine (map_doubleCosetClassSum_of_injective _ _ (starAddEquiv : ℂ ≃+ ℂ).toAddMonoidHom
+  refine (map_doubleCosetClassSum_of_injective (starAddEquiv : ℂ ≃+ ℂ).toAddMonoidHom
     (starAddEquiv : ℂ ≃+ ℂ).injective _).trans
       (congrArg (doubleCosetClassSum _ _) (funext fun k ↦ ?_))
   rw [Function.comp_apply, AddEquiv.coe_toAddMonoidHom, starAddEquiv_apply, ← starRingEnd_apply,
