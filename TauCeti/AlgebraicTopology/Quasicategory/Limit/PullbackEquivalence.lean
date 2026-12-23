@@ -5,12 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Quasicategory.EquivalenceCartesian
 public import TauCeti.AlgebraicTopology.Quasicategory.Limit.Edge
 public import TauCeti.AlgebraicTopology.Quasicategory.Stable
-import TauCeti.AlgebraicTopology.Quasicategory.Slice
-import TauCeti.AlgebraicTopology.SimplicialSet.Join.Pushout
-import TauCeti.AlgebraicTopology.SimplicialSet.TrivialFibration
 
 /-!
 # Pullbacks along equivalences in a quasicategory
@@ -47,19 +43,6 @@ open CategoryTheory Limits MonoidalCategory MorphismProperty Simplicial
 namespace SSet
 
 variable {C : SSet.{u}} [Quasicategory C]
-
-namespace horn₂₂
-
-/-- The vertex `0` of the cospan `Λ[2, 2]`, the source of its edge from `0` to `2`. -/
-noncomputable def vertex₀ : (Λ[2, 2] : SSet.{u}) _⦋0⦌ :=
-  yonedaEquiv (stdSimplex.δ 1 ≫ ι₀₂)
-
-/-- The vertex `0` of `Λ[2, 2]` is the source of its edge from `0` to `2`. -/
-lemma const_vertex₀ :
-    (const vertex₀.{u} : Δ[0] ⟶ (Λ[2, 2] : SSet.{u})) = stdSimplex.δ 1 ≫ ι₀₂ := by
-  rw [← yonedaEquiv_symm_zero, vertex₀, Equiv.symm_apply_apply]
-
-end horn₂₂
 
 namespace slice
 
@@ -120,52 +103,6 @@ theorem exists_isLimit_horn₂₂_of_isEquivalence (q : (Λ[2, 2] : SSet.{u}) �
 end slice
 
 namespace square
-
-/-- Maps from `Δ[1]` to `Δ[1] ⊗ Δ[1]` are determined by their two vertices. -/
-private lemma hom_ext_stdSimplex_one {f g : (Δ[1] : SSet.{u}) ⟶ Δ[1] ⊗ Δ[1]}
-    (h₀ : stdSimplex.δ 0 ≫ f = stdSimplex.δ 0 ≫ g) (h₁ : stdSimplex.δ 1 ≫ f = stdSimplex.δ 1 ≫ g) :
-    f = g := by
-  have key (a b : (Δ[1] : SSet.{u}) ⟶ Δ[1]) (h₀ : stdSimplex.δ 0 ≫ a = stdSimplex.δ 0 ≫ b)
-      (h₁ : stdSimplex.δ 1 ≫ a = stdSimplex.δ 1 ≫ b) : a = b := by
-    refine stdSimplex.hom_ext fun y ↦ ?_
-    obtain ⟨i, rfl⟩ := stdSimplex.obj₀Equiv.symm.surjective y
-    have e : yonedaEquiv.symm (stdSimplex.obj₀Equiv.symm i) = stdSimplex.δ i.rev := by
-      rw [yonedaEquiv_symm_zero]
-      exact stdSimplex.const_const_eq_δ_rev i
-    rw [← yonedaEquiv.apply_symm_apply (stdSimplex.obj₀Equiv.symm i), ← yonedaEquiv_comp,
-      ← yonedaEquiv_comp, e]
-    fin_cases i
-    · exact congrArg yonedaEquiv h₁
-    · exact congrArg yonedaEquiv h₀
-  refine CartesianMonoidalCategory.hom_ext _ _ (key _ _ ?_ ?_) (key _ _ ?_ ?_) <;>
-    simp only [← Category.assoc, h₀, h₁]
-
-/-- The cone point of the cone of a square, joined to the vertex `0` of the cospan, is the edge of
-the square from `(0, 0)` to `(1, 0)`. -/
-private lemma stdSimplexIso_inv_comp_map_const_vertex₀_comp_coneIso_hom :
-    (join.stdSimplexIso 0 0).inv ≫ join.map (𝟙 Δ[0]) (const horn₂₂.vertex₀) ≫
-      coneIso.{u}.hom =
-    CartesianMonoidalCategory.lift (𝟙 Δ[1]) (const (stdSimplex.const 1 0 _)) := by
-  have e₀ : (const (stdSimplex.const 1 0 _) : (Δ[0] : SSet.{u}) ⟶ Δ[1]) = stdSimplex.δ 1 :=
-    stdSimplex.const_const_eq_δ_rev 0
-  have e₁ : (const (stdSimplex.const 1 1 _) : (Δ[0] : SSet.{u}) ⟶ Δ[1]) = stdSimplex.δ 0 :=
-    stdSimplex.const_const_eq_δ_rev 1
-  refine hom_ext_stdSimplex_one ?_ ?_
-  · rw [reassoc_of% join.δ_zero_comp_stdSimplexIso_inv, join.inr_map_assoc,
-      horn₂₂.const_vertex₀, Category.assoc, ι_one_comp_inr_comp_coneIso_hom,
-      CartesianMonoidalCategory.comp_lift, CartesianMonoidalCategory.comp_lift, comp_const,
-      comp_const, Category.comp_id, Category.comp_id, e₀, e₁]
-  · rw [reassoc_of% join.δ_one_comp_stdSimplexIso_inv, join.inl_map_assoc, Category.id_comp,
-      inl_comp_coneIso_hom, CartesianMonoidalCategory.comp_lift, comp_const, Category.comp_id, e₀]
-
-omit [Quasicategory C] in
-/-- The leg of the cone of a square `σ` at the vertex `0` of its cospan is the edge of `σ` from
-`(0, 0)` to `(1, 0)`. -/
-lemma edge_cone_horn₂₂_vertex₀ (σ : Δ[1] ⊗ Δ[1] ⟶ C) :
-    (slice.edge (cone σ) horn₂₂.vertex₀).edge = (edgeFst σ 0).edge := by
-  rw [slice.edge_edge, objEquiv_cone, edgeFst_edge,
-    ← stdSimplexIso_inv_comp_map_const_vertex₀_comp_coneIso_hom]
-  simp only [Category.assoc]
 
 /-- **Pullback squares along an equivalence.** A square whose edge from `(0, 1)` to `(1, 1)` is an
 equivalence is a pullback square exactly when its edge from `(0, 0)` to `(1, 0)` is an

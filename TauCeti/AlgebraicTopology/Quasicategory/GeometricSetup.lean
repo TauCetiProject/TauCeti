@@ -5,8 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Quasicategory.HomotopyCategory
-public import TauCeti.AlgebraicTopology.Quasicategory.Limit.Leg
 public import TauCeti.AlgebraicTopology.Quasicategory.Limit.PullbackEquivalence
 
 /-!
@@ -29,10 +27,12 @@ The diagonal is a morphism of cones. The *diagonal square* `SSet.square.diagonal
 `f : y ⟶ x` is the square `(a, b) ↦ f (a ⊓ b)`, the composite of `f` with the contraction
 `SSet.stdSimplex.contraction 1` of `Δ[1]`: its cospan is `y ⟶ x ⟵ y` with both edges `f`
 (`SSet.square.edgeFst_diagonal_one_edge`, `SSet.square.edgeSnd_diagonal_one_edge`), and its other
-two edges are the identity of `y`. Read as a cone over this cospan, it is the cone `(id, id)`, and
-the diagonal of `f` is the image in `C` of a morphism of cones from it to a limit cone, a
-pullback `y ×_x y`. Since a limit cone is a terminal cone, such morphisms exist and are unique up to
-homotopy; the axiom asks for all of them to lie in `E` (`SSet.IsGeometricSetup.diagonal_mem`).
+two edges are the identity of `y` (`SSet.square.edgeFst_diagonal_zero_edge`,
+`SSet.square.edgeSnd_diagonal_zero_edge`). Read as a cone over this cospan, it is the cone
+`(id, id)`, and the diagonal of `f` is the image in `C` of a morphism of cones from it to a limit
+cone, a pullback `y ×_x y`. Since a limit cone is a terminal cone, such morphisms exist and are
+unique up to homotopy; the axiom asks for all of them to lie in `E`
+(`SSet.IsGeometricSetup.diagonal_mem`).
 
 Membership in `E` only depends on the class of an edge in the homotopy category
 (`SSet.IsGeometricSetup.mem_of_homMk_eq`), and `E` is stable under base change along both edges
@@ -42,10 +42,11 @@ of its edges is a geometric setup exactly when every cospan has a pullback
 of edges, containing the equivalences and closed under composition, base change and diagonals, is
 a geometric setup as soon as a larger one is (`SSet.IsGeometricSetup.of_subset`), and so is the
 intersection of two geometric setups (`SSet.IsGeometricSetup.inter`). The equivalences of any
-quasicategory form a geometric setup (`SSet.isGeometricSetup_equivalenceEdges`), the smallest one
-(`SSet.IsGeometricSetup.equivalenceEdges_subset`): pullbacks along equivalences exist and are
-equivalences, and the diagonal of an equivalence is an equivalence, as a section of the projection
-`y ×_x y ⟶ y`, which is an equivalence.
+quasicategory, the edges of its core `SSet.core`, form a geometric setup
+(`SSet.isGeometricSetup_core`), the smallest one (`SSet.IsGeometricSetup.core_obj_subset`):
+pullbacks along equivalences exist and are equivalences, and the diagonal of an equivalence is an
+equivalence, since the diagonal square of an equivalence is itself a pullback square, so that the
+diagonal is a morphism between limit cones.
 
 ## References
 
@@ -62,63 +63,6 @@ universe u
 open CategoryTheory Limits MonoidalCategory Simplicial
 
 namespace SSet
-
-namespace square
-
-/-! ### The diagonal square of an edge -/
-
--- The contraction of `Δ[1]` is the minimum `a ⊓ b` of the two coordinates; its sides `b = 0` and
--- `b = 1` are the two ends of the homotopy, and this is its side `a = 1`.
-/-- On the side `a = 1` of the square, the minimum is the second coordinate. -/
-@[reassoc]
-private lemma lift_const_one_id_comp_contraction_h :
-    CartesianMonoidalCategory.lift (const (stdSimplex.const 1 1 _)) (𝟙 Δ[1]) ≫
-      (stdSimplex.contraction.{u} 1).h = 𝟙 _ := by
-  -- Checked on the two vertices of `Δ[1]`, where the minimum with `1` is the identity.
-  refine stdSimplex.hom_ext fun y ↦ ?_
-  obtain ⟨i, rfl⟩ := stdSimplex.obj₀Equiv.symm.surjective y
-  ext k
-  refine congrArg Fin.val ((stdSimplex.contraction_h_app_apply _ k).trans ?_)
-  fin_cases i <;> rfl
-
-variable {C : SSet.{u}}
-
-/-- The *diagonal square* `(a, b) ↦ f (a ⊓ b)` of an edge `f : y ⟶ x`. Its cospan is
-`y ⟶ x ⟵ y`, with both edges `f`, and its edges out of `(0, 0)` are the identity of `y`: as a cone
-over its cospan it is the cone `(id, id)` inducing the diagonal `y ⟶ y ×_x y`. -/
-noncomputable def diagonal (f : Δ[1] ⟶ C) : Δ[1] ⊗ Δ[1] ⟶ C :=
-  (stdSimplex.contraction 1).h ≫ f
-
-lemma diagonal_def (f : Δ[1] ⟶ C) : diagonal f = (stdSimplex.contraction 1).h ≫ f :=
-  (rfl)
-
-/-- The edge of the diagonal square of `f` from `(0, 1)` to `(1, 1)` is `f`. -/
-@[simp]
-lemma edgeFst_diagonal_one_edge (f : Δ[1] ⟶ C) : (edgeFst (diagonal f) 1).edge = yonedaEquiv f := by
-  rw [edgeFst_edge, diagonal_def]
-  exact congrArg yonedaEquiv ((stdSimplex.contraction 1).h₁_assoc f)
-
-/-- The edge of the diagonal square of `f` from `(1, 0)` to `(1, 1)` is `f`. -/
-@[simp]
-lemma edgeSnd_diagonal_one_edge (f : Δ[1] ⟶ C) : (edgeSnd (diagonal f) 1).edge = yonedaEquiv f := by
-  rw [edgeSnd_edge, diagonal_def, lift_const_one_id_comp_contraction_h_assoc]
-
-/-- The edge of the diagonal square of `f` from `(0, 0)` to `(1, 0)` is degenerate, and hence an
-equivalence. -/
-lemma isEquivalence_edgeFst_diagonal_zero (f : Δ[1] ⟶ C) :
-    (edgeFst (diagonal f) 0).IsEquivalence := by
-  let x : (Δ[0] : SSet.{u}) _⦋0⦌ := stdSimplex.obj₀Equiv.symm 0
-  refine (Edge.isEquivalence_iff_of_edge_eq ?_).1 ((Edge.isEquivalence_id x).map
-    (stdSimplex.δ 1 ≫ f))
-  have e : (const (stdSimplex.const 1 0 _) : (Δ[0] : SSet.{u}) ⟶ Δ[1]) = stdSimplex.δ 1 :=
-    stdSimplex.const_const_eq_δ_rev 0
-  rw [Edge.map_edge, Edge.id_edge, ← yonedaEquiv.apply_symm_apply ((Δ[0] : SSet.{u}).σ 0 x),
-    ← yonedaEquiv_comp, edgeFst_edge, diagonal_def,
-    show CartesianMonoidalCategory.lift (𝟙 Δ[1]) (const (stdSimplex.const 1 0 _)) ≫
-      (stdSimplex.contraction 1).h ≫ f = const (stdSimplex.const 1 0 _) ≫ f from
-      (stdSimplex.contraction 1).h₀_assoc f, ← e, ← Category.assoc, comp_const]
-
-end square
 
 /-! ### Geometric setups -/
 
@@ -216,53 +160,32 @@ theorem isGeometricSetup_univ_iff :
       mem_of_isPullbackSquare _ _ := Set.mem_univ _
       diagonal_mem {_} _ {_} _ _ := Set.mem_univ _ }⟩
 
-variable (C) in
-/-- The edges of `C` that are equivalences. -/
-def equivalenceEdges : Set (C _⦋1⦌) :=
-  {s | (Edge.mk' s).IsEquivalence}
-
-@[simp]
-lemma edge_mem_equivalenceEdges_iff {x y : C _⦋0⦌} (e : C.Edge x y) :
-    e.edge ∈ equivalenceEdges C ↔ e.IsEquivalence :=
-  Edge.isEquivalence_mk'_edge_iff e
-
-/-- Every geometric setup contains the equivalences. -/
-lemma IsGeometricSetup.equivalenceEdges_subset (hE : IsGeometricSetup C E) :
-    equivalenceEdges C ⊆ E :=
-  fun s hs ↦ hE.mem_of_isEquivalence (Edge.mk' s) hs
+/-- Every geometric setup contains the equivalences, the edges of the core of `C`. -/
+lemma IsGeometricSetup.core_obj_subset (hE : IsGeometricSetup C E) :
+    C.core.obj (Opposite.op ⦋1⦌) ⊆ E :=
+  fun s hs ↦ hE.mem_of_isEquivalence (Edge.mk' s) ((Edge.edge_mem_core_iff (Edge.mk' s)).1 hs)
 
 /-- **The equivalences of a quasicategory form a geometric setup**, the smallest one: pullbacks
 along equivalences exist and are equivalences, and the diagonal of an equivalence is an
 equivalence. -/
-theorem isGeometricSetup_equivalenceEdges [Quasicategory C] :
-    IsGeometricSetup C (equivalenceEdges C) where
-  mem_of_isEquivalence e he := (edge_mem_equivalenceEdges_iff e).2 he
-  mem_of_compStruct hfg hf hg := (edge_mem_equivalenceEdges_iff _).2
-    (hfg.isEquivalence₀₂ ((edge_mem_equivalenceEdges_iff _).1 hf)
-      ((edge_mem_equivalenceEdges_iff _).1 hg))
-  exists_isPullbackSquare q hq := exists_isPullbackSquare_of_isEquivalence q hq
-  mem_of_isPullbackSquare {σ} hσ h := (edge_mem_equivalenceEdges_iff _).2
-    ((square.isPullbackSquare_iff_isEquivalence σ ((edge_mem_equivalenceEdges_iff _).1 h)).1 hσ)
+theorem isGeometricSetup_core [Quasicategory C] :
+    IsGeometricSetup C (C.core.obj (Opposite.op ⦋1⦌)) where
+  mem_of_isEquivalence e he := (Edge.edge_mem_core_iff e).2 he
+  mem_of_compStruct hfg hf hg := (Edge.edge_mem_core_iff _).2
+    (hfg.isEquivalence₀₂ ((Edge.edge_mem_core_iff _).1 hf) ((Edge.edge_mem_core_iff _).1 hg))
+  exists_isPullbackSquare q hq :=
+    exists_isPullbackSquare_of_isEquivalence q ((Edge.edge_mem_core_iff (Edge.mk' _)).1 hq)
+  mem_of_isPullbackSquare {σ} hσ h := (Edge.edge_mem_core_iff _).2
+    ((square.isPullbackSquare_iff_isEquivalence σ ((Edge.edge_mem_core_iff _).1 h)).1 hσ)
   diagonal_mem {f} hf c hc η := by
-    -- The edge of the cospan of `D` from `1` to `2` is `f`, an equivalence.
-    have hq : (Edge.mk' (yonedaEquiv (horn₂₂.ι₁₂ ≫
-        square.cospan (square.diagonal (yonedaEquiv.symm f))))).IsEquivalence := by
-      refine (Edge.isEquivalence_iff_of_edge_eq ?_).1 hf
-      rw [Edge.mk'_edge, Edge.mk'_edge, square.ι_zero_comp_cospan, ← square.edgeFst_edge,
-        square.edgeFst_diagonal_one_edge, Equiv.apply_symm_apply]
-    have hleg (x : (slice (square.cospan (square.diagonal (yonedaEquiv.symm f)))) _⦋0⦌) :
-        (slice.leg x horn₂₂.vertex₀).edge = (slice.edge x horn₂₂.vertex₀).edge := by
-      rw [slice.leg_edge, slice.edge_edge, yonedaEquiv_symm_zero]
-    -- The legs of both cones at `y` are equivalences, so the diagonal is one by two out of three.
-    have hc' : (slice.leg c horn₂₂.vertex₀).IsEquivalence :=
-      (Edge.isEquivalence_iff_of_edge_eq (hleg c)).2
-        ((slice.isLimit_iff_isEquivalence_edge_of_isEquivalence _ hq c).1 hc)
-    have hD : (slice.leg (square.cone (square.diagonal (yonedaEquiv.symm f)))
-        horn₂₂.vertex₀).IsEquivalence :=
-      (Edge.isEquivalence_iff_of_edge_eq
-        ((hleg _).trans (square.edge_cone_horn₂₂_vertex₀ _))).2
-        (square.isEquivalence_edgeFst_diagonal_zero _)
-    exact (edge_mem_equivalenceEdges_iff _).2
-      ((slice.legCompStruct η horn₂₂.vertex₀).isEquivalence₀₁ hc' hD)
+    -- The diagonal square of an equivalence `f` is a pullback square: its edge from `(0, 1)` to
+    -- `(1, 1)` is `f` and its edge from `(0, 0)` to `(1, 0)` is an identity.
+    have hD : IsPullbackSquare (square.diagonal (yonedaEquiv.symm f)) :=
+      (square.isPullbackSquare_iff_isEquivalence _ ((Edge.isEquivalence_iff_of_edge_eq
+        (by simp)).2 ((Edge.edge_mem_core_iff (Edge.mk' f)).1 hf))).2
+        ((Edge.isEquivalence_iff_of_edge_eq (by simp)).2 (Edge.isEquivalence_id (C.δ 1 f)))
+    -- So the diagonal is a morphism between limit cones, an equivalence.
+    exact (Edge.edge_mem_core_iff _).2
+      ((((isPullbackSquare_iff _).1 hD).isEquivalence hc η).map _)
 
 end SSet

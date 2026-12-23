@@ -40,7 +40,8 @@ the `0`th are constant at a vertex is compatible on the horn `Λ[n + 2, 0]`
 of their last faces (`SSet.horn.edge_two_zero_eq_ι_app`, `SSet.horn.edge_three_zero_eq_ι_app`).
 The two targets of the span `Λ[2, 0]` and the two sources of the cospan `Λ[2, 2]` include into
 these horns through `SSet.horn₂₀.ιTargets` and `SSet.horn₂₂.ιSources`, which horn reversal
-exchanges (`SSet.horn₂₂.ιSources_comp_opIso_inv`).
+exchanges (`SSet.horn₂₂.ιSources_comp_opIso_inv`). The first source of `Λ[2, 2]` is the vertex
+`SSet.horn₂₂.vertex₀`, the source of its edge from `0` to `2` (`SSet.horn₂₂.const_vertex₀`).
 -/
 
 public section
@@ -238,6 +239,15 @@ lemma inl_ιSources : coprod.inl ≫ ιSources.{u} = stdSimplex.δ 1 ≫ ι₀�
 @[reassoc (attr := simp)]
 lemma inr_ιSources : coprod.inr ≫ ιSources.{u} = stdSimplex.δ 1 ≫ ι₁₂ :=
   coprod.inr_desc _ _
+
+/-- The vertex `0` of the cospan `Λ[2, 2]`, the source of its edge from `0` to `2`. -/
+noncomputable def vertex₀ : (Λ[2, 2] : SSet.{u}) _⦋0⦌ :=
+  yonedaEquiv (stdSimplex.δ 1 ≫ ι₀₂)
+
+/-- The vertex `0` of `Λ[2, 2]` is the source of its edge from `0` to `2`. -/
+lemma const_vertex₀ :
+    (const vertex₀.{u} : Δ[0] ⟶ (Λ[2, 2] : SSet.{u})) = stdSimplex.δ 1 ≫ ι₀₂ := by
+  rw [← yonedaEquiv_symm_zero, vertex₀, Equiv.symm_apply_apply]
 
 /-- Reversal exchanges the vertices `0` and `2` and fixes the vertex `1`, so through
 `SSet.horn.opIso` it carries the two sources of the cospan `Λ[2, 2]` to the two targets of the
