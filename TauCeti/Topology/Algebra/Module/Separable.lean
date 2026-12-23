@@ -9,7 +9,7 @@ public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
 import Mathlib.Data.Set.FiniteExhaustion
 import Mathlib.RingTheory.Finiteness.Basic
-import TauCeti.Topology.MetricSpace.HausdorffDistance
+import TauCeti.Topology.MetricSpace.SetConvergence
 
 /-!
 # Separable sets and increasing sequences of finitely generated submodules

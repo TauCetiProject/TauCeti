@@ -26,6 +26,9 @@ distance `⊤` from every point and empty sets and empty limits need no separate
   `TauCeti.mem_outerLimit_iff_liminf_infEDist_eq_zero`).
   The upper limit of `infEDist x (C i)` is at most the distance from `x` to the inner limit
   (`TauCeti.limsup_infEDist_le_infEDist_innerLimit`).
+  Along an increasing family of sets in a pseudometric space, the real distance `infDist x (C i)`
+  from any point `x` of the closure of the union tends to `0`
+  (`Monotone.tendsto_infDist_of_mem_closure_iUnion`).
 * **Distance functions.** In a proper metric space, the sets `C i` converge to a closed set `D`
   exactly when `infEDist x (C i)` tends to `infEDist x D` for every `x`
   (`TauCeti.isKuratowskiLimit_iff_tendsto_infEDist`). The converse half holds in every extended
@@ -50,6 +53,14 @@ The criterion for closed subsets of a compact space, stated for the type
 
 * R. T. Rockafellar and R. J.-B. Wets, *Variational Analysis*, Grundlehren 317, Springer, 1998,
   Chapter 4: Corollary 4.7 (p. 113), Proposition 4.9 (p. 114) and Example 4.13 (p. 117), in `ℝⁿ`.
+
+## Provenance
+
+`Monotone.tendsto_infDist_of_mem_closure_iUnion` generalizes a step of the proof of
+`exists_finiteDimensional_tendsto_starProjection` in brownian-motion
+(https://github.com/RemyDegenne/brownian-motion), commit
+`3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2026 Rémy Degenne: file
+`BrownianMotion/Ito/TraceQuadVariation.lean` by Rémy Degenne.
 -/
 
 public section
@@ -185,6 +196,14 @@ theorem isKuratowskiLimit_iff_tendsto_hausdorffEDist {K : Set X} (hK : IsCompact
   ⟨fun h => h.tendsto_hausdorffEDist hK hCK, isKuratowskiLimit_of_tendsto_hausdorffEDist hD⟩
 
 end PseudoEMetricSpace
+
+/-- Along an increasing family of sets `C i`, the distance to `C i` from any point of the closure
+of the union `⋃ i, C i` tends to `0`. -/
+theorem _root_.Monotone.tendsto_infDist_of_mem_closure_iUnion [PseudoMetricSpace X] [Preorder ι]
+    (hC : Monotone C) {x : X} (hx : x ∈ closure (⋃ i, C i)) :
+    Tendsto (fun i ↦ infDist x (C i)) atTop (𝓝 0) :=
+  (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp <| mem_innerLimit_iff_tendsto_infEDist.1 <|
+    mem_innerLimit_iff.2 <| hC.isKuratowskiLimit_closure_iUnion.eventually_inter_nonempty x hx
 
 /-- If for each `x` some choice of nearest points in `C i` converges to a nearest point in the
 closed set `D`, then the sets converge to `D` in the sense of Kuratowski. -/

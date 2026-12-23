@@ -68,8 +68,8 @@ variable (F F' : Type*) [SeminormedAddCommGroup F] [NormedSpace ℝ F] [Seminorm
   [NormedSpace ℝ F']
 
 /-- The Banach space of continuous bilinear forms on `F × F'`. It is a type synonym for
-`F →L[ℝ] F' →L[ℝ] ℝ`, for which instance search finds the normed structure of the continuous
-dual. -/
+`F →L[ℝ] F' →L[ℝ] ℝ`, introduced so that instance search finds the norm and topology of its
+continuous dual `BilinFormSpace₂ F F' →L[ℝ] ℝ`, which it does not find for the underlying type. -/
 def BilinFormSpace₂ : Type _ := F →L[ℝ] F' →L[ℝ] ℝ
 
 instance : NormedAddCommGroup (BilinFormSpace₂ F F') :=
