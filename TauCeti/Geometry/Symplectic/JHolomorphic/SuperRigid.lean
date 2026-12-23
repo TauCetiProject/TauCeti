@@ -11,7 +11,9 @@ public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Generalized.Kernel
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Generalized.FirstChernClass
 public import TauCeti.Geometry.Manifold.MFDeriv.InjectivePoint
 import TauCeti.Geometry.Manifold.Connected
+import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 import TauCeti.Geometry.Manifold.Diffeomorph.RestrictScalars
+import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Generalized.Kernel.Vanishing
 import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Generalized.MultipleCover
 
@@ -154,11 +156,9 @@ theorem comp_diffeomorph (h : IsSuperRigid G J u) (ψ : T ≃ₘ⟮𝓘(ℂ), �
     (curveUnmarkedVirtualDimension_comp_diffeomorph G J ψ u).trans
       h.curveUnmarkedVirtualDimension_eq_zero,
     fun φ hJφ hφne ↦ ?_⟩
-  · have hc := mfderiv_comp x (u.contMDiff.mdifferentiable (by simp) (Ψ x))
-      (Ψ.contMDiff.mdifferentiable (by simp) x)
-    rw [hΨ]
-    refine (congrArg (fun L : ℂ →L[ℝ] E ↦ Injective L) hc).mpr ?_
-    exact (h.injective_mfderiv _).comp (Ψ.isInvertible_mfderiv (by simp)).injective
+  · rw [hΨ]
+    exact injective_mfderiv_comp (h.injective_mfderiv _)
+      (Ψ.isInvertible_mfderiv (by simp)).injective
   · -- The multiple cover `(u ∘ ψ) ∘ φ` of `u ∘ ψ` is the multiple cover `u ∘ (ψ ∘ φ)` of `u`.
     let χ := (ψ.toFiniteHolomorphicMap (by simp)).comp φ
     have hu : (u.comp (realContMDiffMap ψ hψ)).comp (realContMDiffMap φ φ.holomorphic) =
@@ -177,10 +177,9 @@ theorem diffeomorph_comp (h : IsSuperRigid G J u) {Φ : N ≃ₘ⟮I, I'⟯ N'}
     (curveUnmarkedVirtualDimension_diffeomorph_comp G G' hΦ u).trans
       h.curveUnmarkedVirtualDimension_eq_zero,
     fun φ hJφ hφne ↦ ?_⟩
-  · have hc := mfderiv_comp x (Φ.contMDiff.mdifferentiable (by simp) (u x))
-      (u.contMDiff.mdifferentiable (by simp) x)
-    refine (congrArg (fun L : ℂ →L[ℝ] E' ↦ Injective L) hc).mpr ?_
-    exact (Φ.isInvertible_mfderiv (by simp)).injective.comp (h.injective_mfderiv x)
+  · rw [ContMDiffMap.coe_comp]
+    exact injective_mfderiv_comp (Φ.isInvertible_mfderiv (by simp)).injective
+      (h.injective_mfderiv x)
   · have hJu := h.isPseudoholomorphic.comp_realContMDiffMap φ φ.holomorphic
     have hne := exists_comp_finiteHolomorphicMap_ne h.exists_apply_ne φ
     exact (generalizedNormalKernel_diffeomorph_comp_eq_bot_iff hJu hne hΦ hJφ hφne).2
