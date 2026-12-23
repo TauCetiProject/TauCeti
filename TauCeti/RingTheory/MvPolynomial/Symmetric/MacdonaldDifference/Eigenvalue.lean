@@ -82,6 +82,7 @@ theorem eigenvalue_eq_zero_of_lt {R : Type*} [CommSemiring R] (q t : R) {N r : �
   rw [eigenvalue_def, Multiset.esymm_of_card_lt (by simpa using hr)]
 
 /-- The eigenvalues are compatible with specialization of the parameters. -/
+@[simp]
 theorem map_eigenvalue {R S G : Type*} [CommSemiring R] [CommSemiring S] [FunLike G R S]
     [RingHomClass G R S] (f : G) (q t : R) (N r : ℕ) (μ : n.Partition) :
     f (eigenvalue q t N r μ) = eigenvalue (f q) (f t) N r μ := by

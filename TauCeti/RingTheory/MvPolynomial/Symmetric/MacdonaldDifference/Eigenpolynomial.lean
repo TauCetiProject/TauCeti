@@ -114,17 +114,6 @@ theorem eq_eigenvalue_of_difference_sum_smul_msymm_eq_mul {q t e : R} {r : ℕ} 
   simpa [hclam, l] using hmv.symm
 
 omit [IsDomain R] in
-/-- A combination of the `m_ν` in `N` variables depends only on the coefficients of the partitions
-with at most `N` parts, since the other `m_ν` vanish. -/
-private theorem sum_smul_msymm_congr {c c' : n.Partition → R}
-    (h : ∀ ν, ν.parts.card ≤ Fintype.card (Fin N) → c ν = c' ν) :
-    ∑ ν, c ν • msymm (Fin N) R ν = ∑ ν, c' ν • msymm (Fin N) R ν := by
-  refine sum_congr rfl fun ν _ ↦ ?_
-  by_cases hν : ν.parts.card ≤ Fintype.card (Fin N)
-  · rw [h ν hν]
-  · rw [msymm_eq_zero_of_card_lt R ν (not_le.1 hν), smul_zero, smul_zero]
-
-omit [IsDomain R] in
 /-- With more than `N` parts, the only polynomial `∑_ν c_ν m_ν` with `c_ν = 0` unless `λ`
 dominates `ν` is zero: every such `ν` has more than `N` parts too. -/
 private theorem sum_smul_msymm_eq_zero {lam : n.Partition} (hlam : ¬ lam.parts.card ≤ N)

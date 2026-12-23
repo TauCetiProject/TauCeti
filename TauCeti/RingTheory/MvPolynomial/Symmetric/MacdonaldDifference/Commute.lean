@@ -11,6 +11,7 @@ import Mathlib.Algebra.Polynomial.Bivariate
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 import Mathlib.RingTheory.AlgebraicIndependent.Basic
 import TauCeti.Algebra.BigOperators.Finset.Powerset
+import TauCeti.Algebra.Polynomial.Bivariate.AlgebraicIndependent
 import TauCeti.LinearAlgebra.End.Regular
 import TauCeti.RingTheory.MvPolynomial.Symmetric.MacdonaldDifference.BaseChange
 import TauCeti.RingTheory.MvPolynomial.Symmetric.MacdonaldDifference.PartialFractions
@@ -258,16 +259,6 @@ private theorem difference_one_commutes_of_unit {q : Rˣ} (hq : q ≠ 1) (t : R)
 
 /-! ### The operators commute for generic parameters -/
 
-omit [IsDomain R] in
-/-- The indeterminates `q = X` and `t = Y` of `R[X][Y]` are algebraically independent over `R`. -/
-private theorem algebraicIndependent_C_X_X :
-    AlgebraicIndependent R ![(.C .X : R[X][X]), .X] := by
-  convert (algebraicIndependent_X (Fin 2) R).map' (f := ((Polynomial.Bivariate.equivMvPolynomial
-    R).symm : MvPolynomial (Fin 2) R →ₐ[R] R[X][X]))
-    (Polynomial.Bivariate.equivMvPolynomial R).symm.injective using 1
-  ext i : 1
-  fin_cases i <;> simp
-
 /-- Over a field, if `q ∉ {0, 1}` and the diagonal coefficients of `D_N^1` separate the partitions
 of `n` with at most `N` parts, then the operators `D_N^r` commute on the symmetric polynomials of
 degree `n`: they all commute with `D_N^1`, whose characteristic polynomial is squarefree. -/
@@ -355,7 +346,8 @@ theorem difference_commutes (q t : R) (r s : ℕ) {f g h : MvPolynomial (Fin N) 
       (FractionRing (MvPolynomial (Fin N) F)) ?_)
     rw [algebraMap_map_eq_difference_map _ hu, algebraMap_map_eq_difference_map _ hv]
     have hindep : AlgebraicIndependent R ![(ξ : F), algebraMap R[X][X] F .X] := by
-      convert algebraicIndependent_C_X_X.map' (f := IsScalarTower.toAlgHom R R[X][X] F) hinj using 1
+      convert (Polynomial.Bivariate.algebraicIndependent_C_X_X R).map'
+        (f := IsScalarTower.toAlgHom R R[X][X] F) hinj using 1
       ext i : 1
       fin_cases i <;> simp [ξ, Q]
     exact difference_commutes_of_injOn hξ (fun _ ↦ eigenvalue_one_injOn hindep) r s (hfs.map _)
