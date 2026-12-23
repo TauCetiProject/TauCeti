@@ -310,6 +310,7 @@ theorem galoisSymbolMod_mk {h : ℕ} (hh : h ≠ 0) (x : MilnorK.degree K h) :
 /-- **The Galois symbol on `K₂` is the ordered cup product**: read on the Matsumoto presentation
 `SymbolGroup K` of `K₂(K)`, the degree-two Galois symbol sends `{a, b}` to `(a) ⌣ (b)`, the cup
 product of the Kummer classes along `μₙ × μₙ → μₙ^{⊗2}`, `(x, y) ↦ x ⊗ y`. -/
+@[simp]
 theorem galoisSymbol_degreeTwoEquiv_symm_symbol (a b : Kˣ) :
     galoisSymbol hn 2 ((MilnorK.degreeTwoEquiv K).symm (SymbolGroup.symbol a b)) =
       (tmulTopPairing (AbsoluteGaloisGroup K) (KummerCoeff K n)).cup 1 1

@@ -57,6 +57,8 @@ Galois symbol; the contraction `kummerContraction ζ hζ` is the same map on the
 * `TauCeti.ClassFieldTheory.h2MuTensorToBr_injective`,
   `TauCeti.ClassFieldTheory.h2MuTensorToBr_range`: `H²(G_K, μₙ^{⊗2}) → Br K` is injective with image
   the `n`-torsion.
+* `TauCeti.ClassFieldTheory.h2MuTensorToBr_cup_kummerMapCanonical`: it sends `(a) ⌣ (b)` to the
+  Kummer-cup Brauer class of `(a, b)`.
 * `TauCeti.ClassFieldTheory.brauerSymbol_eq_h2MuTensorToBr_galoisSymbol`,
   `TauCeti.ClassFieldTheory.brauerSymbolMod_eq_h2MuTensorToBr_galoisSymbolMod`: the Brauer symbol is
   the contracted Galois symbol, on `K₂(K)` and on `K₂(K)/n`.
@@ -225,6 +227,21 @@ theorem h2MuTensorToBr_range (x : Br K) : (∃ y, h2MuTensorToBr ζ hζ y = x) �
     obtain ⟨y, rfl⟩ := (bijective_map_kummerTensorIso_hom ζ hζ).surjective z
     exact ⟨y, h2MuTensorToBr_apply ζ hζ y⟩
 
+/-- **The Brauer class of a cup product of Kummer classes**: the map `H²(G_K, μₙ^{⊗2}) → Br K` of
+`ζ` sends `(a) ⌣ (b)` to the Kummer-cup Brauer class `kummerBrauerClass ζ hζ a b`. -/
+-- Not `@[simp]`: `explicitIso_kummerMap` rewrites the canonical Kummer classes in the left-hand side.
+theorem h2MuTensorToBr_cup_kummerMapCanonical (a b : Kˣ) :
+    h2MuTensorToBr ζ hζ ((tmulTopPairing (AbsoluteGaloisGroup K) (KummerCoeff K n)).cup 1 1
+        (kummerMapCanonical K n hζ.neZero'.out.isUnit a).toAdd
+        (kummerMapCanonical K n hζ.neZero'.out.isUnit b).toAdd) =
+      kummerBrauerClass ζ hζ a b := by
+  -- both sides are the explicit cup product of the Kummer classes along the pairing of `ζ`
+  rw [← galoisSymbol_degreeTwoEquiv_symm_symbol, h2MuTensorToBr_apply, kummerTensorIso_hom,
+    map_tmulLiftHom_galoisSymbol_degreeTwoEquiv_symm_symbol, explicitIso_kummerMap,
+    explicitIso_kummerMap, explicitAddEquiv_cup11, AddEquiv.symm_apply_apply,
+    ← cup_galRepOfModuleH1Equiv, ← kummerClass_eq_galRepOfModuleH1Equiv_kummerMap,
+    ← kummerClass_eq_galRepOfModuleH1Equiv_kummerMap, kummerBrauerClass_def]
+
 /-! ### The Brauer symbol and the Galois symbol -/
 
 /-- **The Brauer symbol is the contracted Galois symbol**: on `K₂(K)`, the Brauer symbol `β_ζ` is
@@ -235,12 +252,8 @@ theorem brauerSymbol_eq_h2MuTensorToBr_galoisSymbol (x : SymbolGroup K) :
       (galoisSymbol hζ.neZero'.out.isUnit 2 ((MilnorK.degreeTwoEquiv K).symm x)) := by
   induction x using SymbolGroup.induction_on with
   | symbol a b =>
-    -- both sides are the explicit cup product of the Kummer classes along the pairing of `ζ`
-    rw [h2MuTensorToBr_apply, kummerTensorIso_hom,
-      map_tmulLiftHom_galoisSymbol_degreeTwoEquiv_symm_symbol, explicitIso_kummerMap,
-      explicitIso_kummerMap, explicitAddEquiv_cup11, AddEquiv.symm_apply_apply,
-      ← cup_galRepOfModuleH1Equiv, ← kummerClass_eq_galRepOfModuleH1Equiv_kummerMap,
-      ← kummerClass_eq_galRepOfModuleH1Equiv_kummerMap, brauerSymbol_symbol, kummerBrauerClass_def]
+    rw [galoisSymbol_degreeTwoEquiv_symm_symbol, h2MuTensorToBr_cup_kummerMapCanonical,
+      brauerSymbol_symbol]
   | add x y hx hy => simp only [map_add, hx, hy]
 
 /-- **The Brauer symbol on `K₂(K)/n` is the contracted Galois symbol on `K₂(K)/n`.** -/
@@ -277,8 +290,7 @@ theorem brauerClass_eq_one_iff_cup_kummerMapCanonical_eq_zero (a b : Kˣ) :
       (tmulTopPairing (AbsoluteGaloisGroup K) (KummerCoeff K n)).cup 1 1
         (kummerMapCanonical K n hζ.neZero'.out.isUnit a).toAdd
         (kummerMapCanonical K n hζ.neZero'.out.isUnit b).toAdd = 0 := by
-  rw [← galoisSymbol_degreeTwoEquiv_symm_symbol, ← brauerSymbol_eq_zero_iff_galoisSymbol_eq_zero,
-    brauerSymbol_symbol, ← brauerGroupEquivBr_brauerClass, EmbeddingLike.map_eq_zero_iff,
-    ofMul_eq_zero]
+  rw [← map_eq_zero_iff _ (h2MuTensorToBr_injective ζ hζ), h2MuTensorToBr_cup_kummerMapCanonical,
+    ← brauerGroupEquivBr_brauerClass, EmbeddingLike.map_eq_zero_iff, ofMul_eq_zero]
 
 end TauCeti.ClassFieldTheory
