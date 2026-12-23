@@ -24,9 +24,10 @@ coherent subsheaves of a coherent sheaf `F` is eventually constant
 
 Coherent subsheaves `A` of `F` compare by their submodules of sections `Γ(A, Uᵢ) ⊆ Γ(F, Uᵢ)`
 (`AlgebraicGeometry.Scheme.Modules.Hom.affineRange`) over the members of an affine open cover
-(`CategoryTheory.Subobject.le_iff_forall_affineRange_submodule_le`). For a finite cover, this embeds
-the ordered set of coherent subsheaves of `F` in a finite product of lattices of submodules of the
-finitely generated modules `Γ(F, Uᵢ)` over the Noetherian rings `Γ(X, Uᵢ)`.
+(`FinitelyPresentedSheaf.subobject_le_iff_forall_affineRange_submodule_le`).
+For a finite cover, this embeds the ordered set of coherent subsheaves of `F` in a finite product of
+lattices of submodules of the finitely generated modules `Γ(F, Uᵢ)` over the Noetherian rings
+`Γ(X, Uᵢ)`.
 
 The objects are not Artinian in general: on an integral curve, `𝒪_X` contains the infinite
 descending chain of the powers of the ideal sheaf of a closed point.
@@ -60,7 +61,7 @@ instance : PreservesFiniteColimits (toModules X) :=
 
 /-- **Coherent subsheaves compare by their sections over an affine open cover**: `A ≤ B` exactly
 when the sections of `A` over each member of the cover are sections of `B`. -/
-theorem _root_.CategoryTheory.Subobject.le_iff_forall_affineRange_submodule_le {ι : Type*}
+theorem subobject_le_iff_forall_affineRange_submodule_le {ι : Type*}
     {U : ι → X.affineOpens} (hcover : ⨆ i, (U i).val = ⊤) {A B : Subobject F} :
     A ≤ B ↔ ∀ i, ((toModules X).map A.arrow).affineRange.submodule (U i) ≤
       ((toModules X).map B.arrow).affineRange.submodule (U i) := by
@@ -91,7 +92,7 @@ instance isNoetherianObject [CompactSpace X] (F : FinitelyPresentedSheaf X) :
   let f (A : Subobject F) (U : s) : (Submodule Γ(X, U.val) Γ((toModules X).obj F, U.val))ᵒᵈ :=
     OrderDual.toDual (((toModules X).map A.arrow).affineRange.submodule U.val)
   have hle {A B : Subobject F} : A ≤ B ↔ f B ≤ f A :=
-    Subobject.le_iff_forall_affineRange_submodule_le (U := fun U : s ↦ U.val)
+    subobject_le_iff_forall_affineRange_submodule_le (U := fun U : s ↦ U.val)
       (by rw [hcover, iSup_subtype])
   have hf : StrictAnti f := fun _ _ hAB ↦ lt_of_le_not_ge (hle.1 hAB.le) (hAB.not_ge ∘ hle.2)
   exact ⟨hf.wellFoundedGT⟩

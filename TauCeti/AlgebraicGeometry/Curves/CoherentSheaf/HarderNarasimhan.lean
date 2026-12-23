@@ -59,7 +59,8 @@ since `k` is not determined by `X`, so the statements take it as an instance arg
   type of an extension of `F₃` by `F₁` is the concatenation of their types when all the slopes of
   `F₁` are larger than those of `F₃`.
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.isSemistable_toFinitelyPresented_obj`: line bundles
-  are semistable.
+  are semistable. The slope of a line bundle is its degree
+  (`TauCeti.AlgebraicGeometry.InvertibleSheaf.slope_toFinitelyPresented_obj`).
 
 ## References
 
@@ -95,6 +96,11 @@ noncomputable def slope (F : FinitelyPresentedSheaf X) : WithTop ℚ :=
 /-- The slope of a coherent sheaf is the slope of its class. -/
 lemma slope_def (F : FinitelyPresentedSheaf X) : slope k F = (curveSheafClass k F).slope :=
   (rfl)
+
+/-- The slope of a coherent sheaf is `⊤` exactly when its rank is zero. -/
+@[simp]
+theorem slope_eq_top_iff : slope k F = ⊤ ↔ ((toModules X).obj F).genericRank = 0 := by
+  rw [slope_def, CurveSheafClass.slope_eq_top_iff, rank_curveSheafClass]
 
 /-- Isomorphic coherent sheaves have the same slope. -/
 theorem slope_congr (e : F ≅ G) : slope k F = slope k G := by
@@ -359,8 +365,29 @@ namespace TauCeti.AlgebraicGeometry
 
 open FinitelyPresentedSheaf
 
-variable (k : Type u) [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))] [X.IsCurveOver k]
-  [IsLocallyNoetherian X]
+variable (k : Type u) [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
+
+section Slope
+
+variable [IsIntegral X]
+
+/-- The slope of a line bundle `L` is its degree. -/
+@[simp]
+theorem InvertibleSheaf.slope_toFinitelyPresented_obj (L : InvertibleSheaf X) :
+    slope k ((InvertibleSheaf.toFinitelyPresented X).obj L) =
+      ((L.eulerDegree k : ℚ) : WithTop ℚ) := by
+  simp [slope_def]
+
+/-- The slope of a vector bundle `E` of constant rank `r ≠ 0` is `deg E / r`. -/
+@[simp]
+theorem FiniteLocallyFreeSheaf.FixedRank.slope_toFinitelyPresented_obj {r : ℕ} (hr : r ≠ 0)
+    (E : FixedRank X r) : slope k ((FiniteLocallyFreeSheaf.toFinitelyPresented X).obj E.obj) =
+      ((E.vectorBundleDegree k / r : ℚ) : WithTop ℚ) := by
+  simp [slope_def, hr]
+
+end Slope
+
+variable [X.IsCurveOver k] [IsLocallyNoetherian X]
 
 /-- **Line bundles are semistable.** -/
 theorem InvertibleSheaf.isSemistable_toFinitelyPresented_obj (L : InvertibleSheaf X) :
@@ -387,7 +414,7 @@ theorem InvertibleSheaf.classes_hnType_biprod_toFinitelyPresented_obj
         [⟨1, L.eulerDegree k⟩, ⟨1, M.eulerDegree k⟩] := by
   rw [classes_hnType_biprod_of_isSemistable k (L.isSemistable_toFinitelyPresented_obj k)
     (M.isSemistable_toFinitelyPresented_obj k)
-    (by simpa [slope_def, CurveSheafClass.slope_def] using h),
+    (by simpa using h),
     InvertibleSheaf.curveSheafClass_toFinitelyPresented_obj,
     InvertibleSheaf.curveSheafClass_toFinitelyPresented_obj]
 
