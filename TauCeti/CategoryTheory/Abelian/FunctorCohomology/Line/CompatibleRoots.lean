@@ -56,7 +56,7 @@ open CategoryTheory
 
 namespace CategoryTheory.TimesBNat
 
-variable {R : Type u} [CommRing R] (ω : Multiplicative ℚ≥0 →* R)
+variable {R : Type*} [CommRing R] (ω : Multiplicative ℚ≥0 →* R)
 
 /-- The functor on `CommAlgCat R × Bℕ` sending an `R`-algebra `A` to its root systems, the monoid
 maps `(ℚ≥0, +) → (A, ·)`. A morphism `(f, k)` sends `w` to `ω ^ k * (f ∘ w)`, with `ω` read in the
@@ -71,15 +71,17 @@ def compatibleRoots : TimesBNat (CommAlgCat.{u} R) ⥤ Type u where
     simp [SingleObj.id_as_one]
   map_comp {_ _ D} f g := by
     ext w a
-    -- Composition in `Bℕ` adds the exponents of `ω`, and `g` fixes `ω`.
-    simp only [prod_comp, SingleObj.comp_as_mul, CommAlgCat.hom_comp, AlgHom.toRingHom_eq_coe,
-      RingHom.toMonoidHom_eq_coe, AlgHom.toRingHom_toMonoidHom, TypeCat.hom_ofHom,
-      TypeCat.Fun.toFun_apply, TypeCat.Fun.coe_mk, MonoidHom.toAdditiveRight_apply_apply,
-      mul_apply, pow_apply, MonoidHom.coe_comp, MonoidHom.coe_ofClass,
-      Function.comp_apply, AlgHom.coe_comp, ofMul_mul, ofMul_pow, toMul_add, toMul_nsmul,
-      toMul_ofMul, comp_apply, map_mul, map_pow, AlgHom.commutes]
+    -- Composition in `Bℕ` adds the exponents of `ω`, and `g` fixes `ω`. (`simp` does not use
+    -- `toAdd_mul` here, since the product comes from composition in `SingleObj`, so it is
+    -- rewritten first.)
+    simp only [prod_comp, SingleObj.comp_as_mul]
     rw [toAdd_mul, pow_add]
-    ring
+    simp [mul_assoc]
+
+/-- The value of `compatibleRoots ω` at `A` is the type of root systems in `A`. -/
+theorem compatibleRoots_obj (A : TimesBNat (CommAlgCat.{u} R)) :
+    (compatibleRoots ω).obj A = (Multiplicative ℚ≥0 →* A.1) :=
+  (rfl)
 
 @[simp]
 theorem compatibleRoots_map_apply {A B : TimesBNat (CommAlgCat.{u} R)} (f : A ⟶ B)
@@ -114,23 +116,21 @@ def compatibleRootsAt : TimesBNat C ⥤ Type u where
       rw [compatibleRoots_map_apply_ofAdd_one ω hω, p.property, ψ.map_comp]
       rfl⟩
   map_id B := ConcreteCategory.hom_ext _ _ fun p ↦ Subtype.ext <| Prod.ext
-    (by
-      -- The first component is the composite functor applied to `𝟙 B`.
-      change (ψ.prod (𝟭 _) ⋙ compatibleRoots ω).map (𝟙 B) p.val.fst = p.val.fst -- composite
-      rw [Functor.map_id]
-      -- The identity of a type is the identity function.
-      rfl)
+    -- the first component is the composite `ψ × 𝟭 ⋙ compatibleRoots ω` applied to `𝟙 B`
+    ((ConcreteCategory.congr_hom ((ψ.prod (𝟭 _) ⋙ compatibleRoots ω).map_id B) p.val.fst).trans
+      (ConcreteCategory.id_apply _))
     (Category.comp_id _)
   map_comp g g' := ConcreteCategory.hom_ext _ _ fun p ↦ Subtype.ext <| Prod.ext
-    (by
-      -- The first component is the composite functor applied to `g ≫ g'`.
-      change (ψ.prod (𝟭 _) ⋙ compatibleRoots ω).map (g ≫ g') p.val.fst = -- composite
-        (ψ.prod (𝟭 _) ⋙ compatibleRoots ω).map g'
-          ((ψ.prod (𝟭 _) ⋙ compatibleRoots ω).map g p.val.fst)
-      rw [Functor.map_comp]
-      -- Composition of maps of types is composition of functions.
-      rfl)
+    ((ConcreteCategory.congr_hom ((ψ.prod (𝟭 _) ⋙ compatibleRoots ω).map_comp g g')
+      p.val.fst).trans (ConcreteCategory.comp_apply _ _ _))
     (Category.assoc _ _ _).symm
+
+/-- The value of `compatibleRootsAt ω ψ hω y` at `B` is the type of pairs `(w, f)` of a root
+system `w` in `ψ(B)` and a map `f : A ⟶ B` with `w 1 = ψ(f)(y)`. -/
+theorem compatibleRootsAt_obj (B : TimesBNat C) :
+    (compatibleRootsAt ω ψ hω y).obj B = { p : (Multiplicative ℚ≥0 →* ψ.obj B.1) × (A ⟶ B.1) //
+      p.fst (Multiplicative.ofAdd 1) = ψ.map p.snd y } :=
+  (rfl)
 
 @[simp]
 theorem compatibleRootsAt_map_fst {B B' : TimesBNat C} (g : B ⟶ B')
@@ -161,13 +161,12 @@ theorem compatibleRootsAt_actionOne_app_snd (c : C) (p : (compatibleRootsAt ω �
   simp [shiftHom_fst]
 
 /-- The projection `(w, f) ↦ f` from the root systems of `y ∈ ψ(A)` to `Hom(A, -)`. -/
-@[expose]
 def compatibleRootsAtProj : compatibleRootsAt ω ψ hω y ⟶ proj C ⋙ coyoneda.obj (Opposite.op A) where
   app _ := ↾fun p ↦ p.val.snd
 
 theorem compatibleRootsAtProj_app_apply (B : TimesBNat C) (p : (compatibleRootsAt ω ψ hω y).obj B) :
     (compatibleRootsAtProj ω ψ hω y).app B p = p.val.snd :=
   -- The projection forgets the root system by definition.
-  rfl
+  (rfl)
 
 end CategoryTheory.TimesBNat
