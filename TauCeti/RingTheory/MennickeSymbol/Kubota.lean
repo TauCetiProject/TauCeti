@@ -43,10 +43,16 @@ For `g = [[a, b], [c, d]]` and `g' = [[a', b'], [c', d']]` write `(p, r)` for th
 * The value `[b/a]` does not change when `g` is multiplied on the left by a matrix `e k e⁻¹`, for
   `k` an elementary matrix at level `I` and `e` a product of elementary matrices over `A`. Since the
   quotients of `A` by nonzero ideals have stable range one, such multiplications suffice to arrange
-  the hypotheses of the first step, with `q = a' - 1` when `a' ≠ 1`.
+  the hypotheses of the first step when `a' ≠ 0`, with `q = a' - 1` when `a' ≠ 1`: the first makes
+  `p ≡ 1` modulo `q`, and the second adds a multiple of `q` times the second row of `g` to the first
+  one, which keeps `p ≡ 1` and makes `b` coprime to `a'`.
+* If `a' = 0`, then `I = A`, and `g'` is first replaced by its product on the right with the
+  elementary matrix `e₁₀(1)`. This changes neither symbol, and the new upper-left entry is
+  `b' ≠ 0`.
 
 Bass, Milnor and Serre also start from a product formula under coprimality. They reduce to it by
-passing to a deeper principal level; here only the first column of `g g'` is adjusted.
+passing to a deeper principal level; here the level is kept, and row operations on `g` arrange
+`p ≡ 1` and the coprimality of `b` and `a'`.
 
 ## Main definitions
 
@@ -149,14 +155,21 @@ private theorem map_ofGL_conj [IsDedekindDomain A] (hs : IsMennickeSymbol s) {e 
         hs.exists_map_ofGL_eq (MulAut.conjNormal (transvectionUnit hij c) x)
       rw [hp, hq]
       refine hs.map_eq_of_fst_eq (-c) ?_ ?_
-      · rw [hq₁, hp₁, hp₀]
-        simp [Matrix.mul_apply, Matrix.transvection, Matrix.one_apply, Matrix.single_apply]
-        ring
-      · rw [hq₀, hp₀]
-        simp [Matrix.mul_apply, Matrix.transvection, Matrix.one_apply]
-    · refine hs.map_eq_of_fst_eq (-c) ?_ ?_ <;>
-        simp [Matrix.mul_apply, Matrix.transvection, Matrix.one_apply, Matrix.single_apply,
-          mul_comm]
+      · rw [hq₁, hp₁, hp₀, MulAut.conjNormal_apply, transvectionUnit_inv,
+          coe_mul_transvectionUnit_apply, ite_eq_left rfl, Units.val_mul, coe_transvectionUnit,
+          Matrix.transvection_mul_apply_of_ne _ _ _ _ one_ne_zero,
+          Matrix.transvection_mul_apply_of_ne _ _ _ _ one_ne_zero, mul_comm]
+      · rw [hq₀, hp₀, MulAut.conjNormal_apply, transvectionUnit_inv,
+          coe_mul_transvectionUnit_apply, ite_eq_right zero_ne_one, add_zero, Units.val_mul,
+          coe_transvectionUnit, Matrix.transvection_mul_apply_of_ne _ _ _ _ one_ne_zero]
+    · refine hs.map_eq_of_fst_eq (-c) ?_ ?_
+      · rw [ofGL_fst, ofGL_fst, ofGL_snd, MulAut.conjNormal_apply, transvectionUnit_inv,
+          coe_mul_transvectionUnit_apply, ite_eq_left rfl, Units.val_mul, coe_transvectionUnit,
+          Matrix.transvection_mul_apply_of_ne _ _ _ _ zero_ne_one,
+          Matrix.transvection_mul_apply_of_ne _ _ _ _ zero_ne_one, mul_comm]
+      · rw [ofGL_snd, ofGL_snd, MulAut.conjNormal_apply, transvectionUnit_inv,
+          coe_mul_transvectionUnit_apply, ite_eq_right one_ne_zero, add_zero, Units.val_mul,
+          coe_transvectionUnit, Matrix.transvection_mul_apply_of_ne _ _ _ _ zero_ne_one]
   | one => simp
   | mul e e' _ _ h h' => intro x; rw [_root_.map_mul, MulAut.mul_apply, h, h']
   | inv e _ h => intro x; rw [← h, ← MulAut.mul_apply, ← _root_.map_mul, mul_inv_cancel,
@@ -205,7 +218,9 @@ private theorem exists_mul_apply_zero_zero_modEq_one [IsDedekindDomain A]
         (Ideal.Quotient.mk I)).ker) : GL (Fin 2) A) 0 0 = (h : GL (Fin 2) A) 0 0 -
       ((h : GL (Fin 2) A) 0 0 - 1) * w *
         ((h : GL (Fin 2) A) 1 0 + z * (h : GL (Fin 2) A) 0 0) := by
-    simp [e, k, Matrix.mul_apply, Matrix.transvection, Matrix.one_apply, Matrix.single_apply]
+    simp only [Subgroup.coe_mul, e, k, transvectionUnit_inv, mul_assoc, Units.val_mul,
+      coe_transvectionUnit, Matrix.transvection_mul_apply_same,
+      Matrix.transvection_mul_apply_of_ne _ _ _ _ (zero_ne_one : (0 : Fin 2) ≠ 1)]
     ring
   rw [hent]
   linear_combination -((h : GL (Fin 2) A) 0 0 - 1) * hwv
@@ -301,8 +316,9 @@ private theorem map_ofGL_mul_of_ne_zero [IsDedekindDomain A] (hs : IsMennickeSym
     · exact ⟨_, ha', h, dvd_rfl⟩
   -- First make the upper-left entry of `g g'` congruent to `1` modulo `q`.
   obtain ⟨y, hy, hyq⟩ := hs.exists_mul_apply_zero_zero_modEq_one hq₀ (g * g')
-  -- Then make the upper-right entry of `y g` coprime to that of `g'`, adding to the first row of
-  -- `y g` a multiple of `q` times the second one; this is possible as `q` is a unit modulo `a'`.
+  -- Then make the upper-right entry of `y g` coprime to the upper-left entry of `g'`, adding to
+  -- the first row of `y g` a multiple of `q` times the second one; this is possible as `q` is a
+  -- unit modulo `a'`.
   obtain ⟨t, ht⟩ := (GeneralLinearGroup.isCoprime_col ((y * g : _) : GL (Fin 2) A)
     1).exists_isCoprime_add_mul hg'
   obtain ⟨e, he⟩ := hq'
@@ -316,7 +332,7 @@ private theorem map_ofGL_mul_of_ne_zero [IsDedekindDomain A] (hs : IsMennickeSym
   have hk₀ (x : (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker) (j : Fin 2) :
       ((k * x : _) : GL (Fin 2) A) 0 j =
         (x : GL (Fin 2) A) 0 j + q * -(e * t) * (x : GL (Fin 2) A) 1 j := by
-    simp [k, Matrix.mul_apply, Matrix.transvection, Matrix.one_apply, Matrix.single_apply]
+    rw [Subgroup.coe_mul, Units.val_mul, coe_transvectionUnit, Matrix.transvection_mul_apply_same]
   have key := hs.map_eq_mul_of_isCoprime (P := ofGL (k * (y * g) * g')) (G := ofGL (k * (y * g)))
     (G' := ofGL g') (c' := (g' : GL (Fin 2) A) 1 0) (d' := (g' : GL (Fin 2) A) 1 1) (q := q)
     (by simpa using (GeneralLinearGroup.mem_ker_map_quotientMk_iff I).1 g'.property 1 0)
@@ -368,7 +384,7 @@ def kubotaGL : (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker �
   map_one' := by rw [ofGL_one, hs.map_one]
   map_mul' := hs.map_ofGL_mul
 
-@[simp]
+@[simp low]
 theorem kubotaGL_apply (g : (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker) :
     hs.kubotaGL g = s (ofGL g) :=
   (rfl)
@@ -378,7 +394,7 @@ theorem kubotaGL_apply (g : (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient
 def kubotaSL : (SpecialLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker →* C :=
   hs.kubotaGL.comp (SpecialLinearGroup.kerMapToGL _)
 
-@[simp]
+@[simp low]
 theorem kubotaSL_apply (g : (SpecialLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker) :
     hs.kubotaSL g = s (ofSL g) := by
   rw [kubotaSL, MonoidHom.comp_apply, kubotaGL_apply, ofGL_kerMapToGL]
@@ -391,6 +407,7 @@ theorem kubotaGL_comp_kerMapToGL :
 
 /-- Transposition inverts Kubota's homomorphism: `κ gᵀ = (κ g)⁻¹`. In particular the kernel is
 stable under transposition. -/
+@[simp]
 theorem kubotaGL_unop_transpose
     (g : (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker) :
     hs.kubotaGL (GeneralLinearGroup.transposeMulEquivKerMap (Fin 2) (Ideal.Quotient.mk I) g).unop =
@@ -442,22 +459,13 @@ theorem kubotaGL_eq_of_orientedRel {t : A}
     (x x' : (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker)
     (h : I.OrientedRel 0 t ((x : GL (Fin 2) A) : Matrix (Fin 2) (Fin 2) A)
       ((x' : GL (Fin 2) A) : Matrix (Fin 2) (Fin 2) A)) : hs.kubotaGL x = hs.kubotaGL x' := by
-  -- The first rows are `(a, b)` and `(a, t b)` with `a = 1 + t r` and `r ∈ I`, so that
-  -- `[t b/a] = [t b/a] [r/a] = [b (a - 1)/a] = [-b/a] = [b/a]`.
+  -- The first rows are `(a, b)` and `(a, t b)` with `a = 1 + t r` and `r ∈ I`.
   obtain ⟨⟨r, hr, hx, hx'⟩, -, hrow, -⟩ := orientedRel_iff.1 h
-  have hfst : (ofGL x').fst = (ofGL x).fst := by rw [ofGL_fst, ofGL_fst, hx, hx']
-  let p : MennickePair I := ⟨(ofGL x').fst, r, (ofGL x').fst_sub_one_mem, hr, 1, -t, by
-    rw [ofGL_fst, hx']; ring⟩
-  let n : MennickePair I := ⟨(ofGL x).fst, -(ofGL x).snd, (ofGL x).fst_sub_one_mem,
-    I.neg_mem (ofGL x).snd_mem, (ofGL x).isCoprime.neg_right⟩
-  rw [kubotaGL_apply, kubotaGL_apply, ← hs.map_eq_of_snd_eq_neg (p := ofGL x) (q := n) rfl rfl,
-    ← mul_one (s (ofGL x')),
-    ← hs.map_eq_one_of_dvd_fst_sub (p := p) isUnit_one ⟨t, by simp [p, hx', mul_comm]⟩,
-    ← hs.map_mulSnd (ofGL x') p rfl]
-  refine (hs.map_eq_of_snd_eq (p := n) (q := (ofGL x').mulSnd p rfl) (t := (ofGL x).snd)
-    ((MennickePair.mulSnd_fst ..).trans hfst) (ofGL x).snd_mem ?_).symm
-  simp only [MennickePair.mulSnd_snd, p, n, ofGL_snd, ofGL_fst, hrow 1 one_ne_zero, hx]
-  ring
+  refine (hs.map_eq_of_snd_eq_mul_of_one_sub_eq_mul (t := t) (I.neg_mem hr) ?_ ?_ ?_).symm
+  · rw [ofGL_fst, hx]
+    ring
+  · rw [ofGL_fst, ofGL_fst, hx, hx']
+  · rw [ofGL_snd, ofGL_snd, hrow 1 one_ne_zero, mul_comm]
 
 /-! ### Naturality -/
 

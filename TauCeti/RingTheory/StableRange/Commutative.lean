@@ -8,10 +8,8 @@ module
 public import TauCeti.RingTheory.LocalRing.RingHom.Basic
 public import TauCeti.RingTheory.StableRange
 public import Mathlib.RingTheory.DedekindDomain.Basic
-public import Mathlib.RingTheory.KrullDimension.Basic
 
 import TauCeti.RingTheory.Ideal.PrimeAvoidance
-import TauCeti.RingTheory.Ideal.Quotient.Coprime
 import TauCeti.RingTheory.Ideal.Quotient.DedekindDomain
 import TauCeti.RingTheory.KrullDimension.Zero
 import TauCeti.RingTheory.KrullDimension.Regular

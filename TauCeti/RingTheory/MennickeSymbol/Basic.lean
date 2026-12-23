@@ -72,6 +72,8 @@ of the unit ideal of a Euclidean domain, by the Euclidean algorithm.
 * `Ideal.IsMennickeSymbol.map_eq_of_snd_eq_mul_one_sub`: `[b (1 - a) / a] = [b/a]`.
 * `Ideal.IsMennickeSymbol.map_eq_of_snd_eq_mul_of_dvd`: `[b c / a] = [b/a]` for `c ∈ I` with
   `a ≡ 1` modulo `c`.
+* `Ideal.IsMennickeSymbol.map_eq_of_snd_eq_mul_of_one_sub_eq_mul`: `[b t / a] = [b/a]` when
+  `1 - a = t r` with `r ∈ I`.
 * `Ideal.IsMennickeSymbol.map_eq_of_snd_eq_mul_of_isUnit`: `[b u / a] = [b/a]` for a unit `u`; in
   particular `[-b/a] = [b/a]` (`Ideal.IsMennickeSymbol.map_eq_of_snd_eq_neg`).
 * `Ideal.MennickeGroup.subsingleton_iff`: `C_I` is trivial exactly when every generator is.
@@ -364,19 +366,24 @@ theorem map_eq_of_snd_eq_mul_of_dvd (hs : IsMennickeSymbol s) {p q : MennickePai
   rw [hs.map_eq_mul_of_snd_eq_mul (p₁ := p) (p₂ := r) hfst.symm hfst.symm hsnd,
     hs.map_eq_one_of_dvd_fst_sub (p := r) isUnit_one ⟨k, hk⟩, mul_one]
 
+/-- Multiplying the second entry by an element `t` of `A`, not necessarily in `I`, such that
+`1 - a = t r` for some `r ∈ I` does not change the symbol: `[b t / a] = [b/a]`. -/
+theorem map_eq_of_snd_eq_mul_of_one_sub_eq_mul (hs : IsMennickeSymbol s) {p q : MennickePair I}
+    {t r : A} (hr : r ∈ I) (htr : 1 - p.fst = t * r) (hfst : q.fst = p.fst)
+    (hsnd : q.snd = p.snd * t) : s q = s p := by
+  -- `[b t/a] = [b t r/a] = [b (1 - a)/a] = [b/a]`, since `a ≡ 1` modulo `r`.
+  let m : MennickePair I := .mulOneSub p.fst_sub_one_mem p.isCoprime
+  rw [← hs.map_eq_of_snd_eq_mul_one_sub (p := p) (q := m) (by simp [m]) (by simp [m])]
+  exact (hs.map_eq_of_snd_eq_mul_of_dvd hr ⟨-t, by rw [hfst]; linear_combination -htr⟩
+    (by simp [m, hfst]) (by simp [m, hsnd, htr, mul_assoc])).symm
+
 /-- Multiplying the second entry by a unit of `A` does not change the symbol:
 `[b u / a] = [b/a]`. -/
 theorem map_eq_of_snd_eq_mul_of_isUnit (hs : IsMennickeSymbol s) {p q : MennickePair I} {u : A}
     (hu : IsUnit u) (hfst : q.fst = p.fst) (hsnd : q.snd = p.snd * u) : s q = s p := by
-  -- `[b u/a] = [b u (1 - a)/a] = [b/a] [u (1 - a)/a]`, where `u (1 - a)` is `u` modulo `a`.
-  have hc : IsCoprime p.fst u := by
-    simpa using (isCoprime_mul_unit_right_right hu p.fst 1).2 isCoprime_one_right
-  let r : MennickePair I := .mulOneSub p.fst_sub_one_mem hc
-  rw [← hs.map_eq_of_snd_eq_mul_one_sub (p := q) (q := .mulOneSub q.fst_sub_one_mem q.isCoprime)
-      (by simp) (by simp),
-    hs.map_eq_mul_of_snd_eq_mul (p₁ := p) (p₂ := r) (by simp [hfst]) (by simp [r, hfst])
-      (by simp [r, hfst, hsnd, mul_assoc]),
-    hs.map_eq_one_of_dvd_snd_sub (p := r) hu ⟨-u, by simp [r]; ring⟩, mul_one]
+  obtain ⟨u, rfl⟩ := hu
+  exact hs.map_eq_of_snd_eq_mul_of_one_sub_eq_mul (r := ↑u⁻¹ * (1 - p.fst))
+    (I.mul_mem_left _ (by simpa using I.neg_mem p.fst_sub_one_mem)) (by simp) hfst hsnd
 
 /-- The sign of the second entry does not matter: `[-b/a] = [b/a]`. -/
 theorem map_eq_of_snd_eq_neg (hs : IsMennickeSymbol s) {p q : MennickePair I}

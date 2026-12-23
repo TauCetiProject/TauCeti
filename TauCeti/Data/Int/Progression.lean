@@ -11,7 +11,6 @@ public import Mathlib.Algebra.Ring.Int.Parity
 public import Mathlib.Data.Finset.Card
 public import Mathlib.Data.Nat.Dist
 public import Mathlib.Data.Nat.ModEq
-public import Mathlib.RingTheory.Coprime.Basic
 import Mathlib.Algebra.Order.Archimedean.Basic
 import Mathlib.Data.Int.CardIntervalMod
 import Mathlib.Data.Int.Order.Units
