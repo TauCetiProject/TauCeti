@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Period.GaloisConjugate
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Torsion.Endomorphism
+import TauCeti.Algebra.Field.Subfield.Basic
 
 /-!
 # Galois conjugates of division values of `℘`
@@ -80,10 +81,6 @@ private theorem isElliptic_fixedCurve (h₂ : σ L.g₂ = L.g₂) (h₃ : σ L.g
   rw [← L.baseChange_fixedCurve σ h₂ h₃]
   exact (map_Δ (L.fixedCurve σ h₂ h₃) (algebraMap _ ℂ)).trans (by rw [h, map_zero])
 
-/-- `σ` as an algebra homomorphism over its fixed field. -/
-private def fixedAlgHom : ℂ →ₐ[σ.eqLocusField (RingHom.id ℂ)] ℂ :=
-  { σ with commutes' := fun r ↦ r.property }
-
 /-- Transport of the endomorphism of a multiplier along an equality with the curve of `L`. -/
 private theorem cast_pointMap_periodLatticeEquivHom {E : WeierstrassCurve ℂ} [E.IsElliptic]
     (hE : E = L.weierstrassCurve) (α : E.periodLattice.leftOrder)
@@ -93,9 +90,8 @@ private theorem cast_pointMap_periodLatticeEquivHom {E : WeierstrassCurve ℂ} [
       (L.leftOrderEquivHom ⟨α, hα⟩).pointMap
         (AddEquiv.cast (M := fun V : WeierstrassCurve ℂ ↦ V.toAffine.Point) hE P) := by
   subst hE
-  have h : L.weierstrassCurve.periodLatticeEquivHom α = L.leftOrderEquivHom ⟨α, hα⟩ :=
-    L.weierstrassCurve.endomorphism_ext (by simp)
-  rw [h, AddEquiv.cast_apply, AddEquiv.cast_apply, cast_eq, cast_eq]
+  rw [L.periodLatticeEquivHom_eq_leftOrderEquivHom α hα, AddEquiv.cast_apply, AddEquiv.cast_apply,
+    cast_eq, cast_eq]
 
 /-- **The coordinatewise action of `σ` on `E_Λ(ℂ)`.** If `σ` fixes `g₂` and `g₃`, applying `σ` to
 the coordinates of points is an injective additive endomorphism of `E_Λ(ℂ)` which commutes with
@@ -112,7 +108,7 @@ private theorem exists_pointHom (h₂ : σ L.g₂ = L.g₂) (h₃ : σ L.g₃ = 
   have hW := L.baseChange_fixedCurve σ h₂ h₃
   set W := L.fixedCurve σ h₂ h₃
   set e := AddEquiv.cast (M := fun V : WeierstrassCurve ℂ ↦ V.toAffine.Point) hW
-  set σ' := fixedAlgHom σ
+  set σ' := σ.toAlgHomEqLocusField
   have hΦ (P : (W⁄ℂ).toAffine.Point) :
       (e.toAddMonoidHom.comp ((Point.map σ').comp e.symm.toAddMonoidHom)) (e P) =
         e (Point.map σ' P) := by
