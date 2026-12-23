@@ -40,9 +40,6 @@ elements of the full completion, while for `Δ = 1` it does
 
 * `TauCeti.CycloCompletion.taylorAt_valuationOrdersEquiv_symm`: the expansion at an order of `S_a`
   of the element with components `y` is the expansion of `y a`.
-* `TauCeti.CycloCompletion.taylorAt_eq_zero_iff_restrict_valuationOrders_eq_zero`: if `S_a`
-  is connected over `R`, the expansion of an element of the full completion at an order `n` of
-  `S_a` with `Φ_n` irreducible vanishes exactly when its component at `S_a` does.
 * `TauCeti.CycloCompletion.taylorAt_pos_not_injective_of_isUnit`: if `Δ ≠ 1` is a unit of a
   nontrivial ring, the expansion of the full completion at one root is not injective.
 * `TauCeti.CycloCompletion.taylorAt_localizationAway_injective`: over `ℤ[1/Δ]`, the expansion of
@@ -81,22 +78,6 @@ theorem taylorAt_valuationOrdersEquiv_symm (hΔ : IsUnit (Δ : R)) (hn : n ∈ v
       taylorAt hn ζ hζ (y a) := by
   rw [← taylorAt_restrict (hn := hn) (hTS := valuationOrders_subset a),
     restrict_valuationOrdersEquiv_symm]
-
-/-- Let the valuation class of `a` be connected over `R`, and let `n` be an order of that class such
-that `Φ_n` is irreducible over a field containing `R`. An element of `R[q]^{n > 0}` has zero Taylor
-expansion at a root of `Φ_n`, in an algebra on which `R` acts faithfully, exactly when it restricts
-to `0` on the class of `a`. For `Δ ≠ 0` the class is connected exactly when `R` is `p`-adically
-separated for every prime `p` not dividing `Δ` (`TauCeti.isCycloAdjConnected_valuationOrders_iff`).
--/
-theorem taylorAt_eq_zero_iff_restrict_valuationOrders_eq_zero [FaithfulSMul R B] {F : Type*}
-    [Field F] [Algebra R F] [FaithfulSMul R F]
-    (hS : IsCycloAdjConnected R (valuationOrders Δ a))
-    (hn : n ∈ valuationOrders Δ a) (hirr : Irreducible (cyclotomic n F))
-    (hζ : aeval ζ (cyclotomic n R) = 0) {x : CycloCompletion R {n | 0 < n}} :
-    taylorAt (valuationOrders_subset a hn) ζ hζ x = 0 ↔
-      restrict R (valuationOrders_subset a) x = 0 := by
-  rw [← taylorAt_restrict (hn := hn) (hTS := valuationOrders_subset a),
-    map_eq_zero_iff _ (taylorAt_injective_of_irreducible hS hn hirr hζ)]
 
 /-- Let `Δ ≠ 1` be a unit of a nontrivial ring `R`. The Taylor expansion of `R[q]^{n > 0}` at one
 root of a cyclotomic polynomial is not injective: it kills the idempotents of the classes not
@@ -143,9 +124,8 @@ theorem taylorAt_localizationAway_eq_zero_iff (hn : n ∈ valuationOrders Δ a)
     (hζ : aeval ζ (cyclotomic n (Localization.Away (Δ : ℤ))) = 0)
     {x : CycloCompletion (Localization.Away (Δ : ℤ)) {n | 0 < n}} :
     taylorAt (valuationOrders_subset a hn) ζ hζ x = 0 ↔
-      restrict _ (valuationOrders_subset a) x = 0 := by
-  rw [← taylorAt_restrict (hn := hn) (hTS := valuationOrders_subset a),
-    map_eq_zero_iff _ (taylorAt_localizationAway_injective hn hζ)]
+      restrict _ (valuationOrders_subset a) x = 0 :=
+  taylorAt_eq_zero_iff_restrict_eq_zero _ (taylorAt_localizationAway_injective hn hζ)
 
 /-- **The factors over `ℤ[1/Δ]` are domains.** For `Δ ≠ 0`, the completion of `ℤ[1/Δ][q]` at a
 valuation class is a domain. -/

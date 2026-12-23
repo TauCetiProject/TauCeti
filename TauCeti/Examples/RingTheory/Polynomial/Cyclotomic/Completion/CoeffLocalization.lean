@@ -14,8 +14,8 @@ import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Taylor.Injective
 # Checks for localizing the coefficients of a cyclotomic completion
 
 Let `H = ℤ[q]^{n > 0}`. For `Δ > 1` the comparison `H[1/Δ] → ℤ[1/Δ][q]^{n > 0}` is injective and not
-surjective, and so is the comparison `M⁻¹H → ℚ[q]^{n > 0}` for `M` the nonzero integers. Inverting
-nothing gives a bijective comparison.
+surjective, and so is the comparison `M⁻¹H → ℚ[q]^{n > 0}` for `M` the nonzero integers. Over any
+ring, inverting a submonoid of units gives a bijective comparison.
 -/
 
 public section
@@ -49,13 +49,13 @@ example :
     coeffLocalizationMap_not_surjective _ _ (Δ := 2) (isUnit_iff_ne_zero.2 (by norm_num))
       (by norm_num) _⟩
 
-/-- *test_trivial*: if `R' = R`, for instance when `M` consists of units, every element of the
-completion is in the image of the comparison. -/
-example {R : Type*} [CommRing R] (M : Submonoid R) [IsLocalization M R] (S : Set ℕ)
-    (x : CycloCompletion R S) :
-    x ∈ Set.range (coeffLocalizationMap M R S
+/-- *test_trivial*: if `R` is its own localization at `M`, that is, if `M` consists of units, the
+comparison is bijective. -/
+example {R : Type*} [CommRing R] (M : Submonoid R) [IsLocalization M R] (S : Set ℕ) :
+    Function.Bijective (coeffLocalizationMap M R S
       (Localization (algebraMapSubmonoid (CycloCompletion R S) M))) :=
-  (mem_range_coeffLocalizationMap_iff M R S _).2 ⟨1, M.one_mem, x, by
-    rw [map_one, one_smul, algebraMap_self, map_id_apply]⟩
+  ⟨coeffLocalizationMap_injective _ _ _ _ (FaithfulSMul.algebraMap_injective R R),
+    fun x ↦ (mem_range_coeffLocalizationMap_iff M R S _).2 ⟨1, M.one_mem, x, by
+      rw [map_one, one_smul, algebraMap_self, map_id_apply]⟩⟩
 
 end TauCeti.Examples
