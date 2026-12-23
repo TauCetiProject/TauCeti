@@ -156,14 +156,10 @@ public theorem Prime.not_highPowered {p : ℕ} (hp : p.Prime) : ¬ p.HighPowered
 /-- The product of two coprime integers is high-powered exactly when both factors are. -/
 public theorem Coprime.highPowered_mul_iff {m n : ℕ} (hmn : m.Coprime n) :
     (m * n).HighPowered ↔ m.HighPowered ∧ n.HighPowered := by
-  have hm : ∀ p ∈ m.primeFactors, (m * n).factorization p = m.factorization p := fun p hp ↦ by
-    have hpn : p ∉ n.primeFactors := hmn.disjoint_primeFactors.notMem_of_mem_left_finset hp
-    rw [← support_factorization, Finsupp.notMem_support_iff] at hpn
-    rw [factorization_mul_apply_of_coprime hmn, hpn, add_zero]
-  have hn : ∀ p ∈ n.primeFactors, (m * n).factorization p = n.factorization p := fun p hp ↦ by
-    have hpm : p ∉ m.primeFactors := hmn.disjoint_primeFactors.notMem_of_mem_right_finset hp
-    rw [← support_factorization, Finsupp.notMem_support_iff] at hpm
-    rw [factorization_mul_apply_of_coprime hmn, hpm, zero_add]
+  have hm : ∀ p ∈ m.primeFactors, (m * n).factorization p = m.factorization p := fun _ hp ↦
+    factorization_eq_of_coprime_left hmn (mem_primeFactors_iff_mem_primeFactorsList.mp hp)
+  have hn : ∀ p ∈ n.primeFactors, (m * n).factorization p = n.factorization p := fun _ hp ↦
+    factorization_eq_of_coprime_right hmn (mem_primeFactors_iff_mem_primeFactorsList.mp hp)
   simp only [highPowered_def, hmn.primeFactors_mul, Finset.forall_mem_union,
     CanonicallyOrderedAdd.mul_pos]
   constructor
