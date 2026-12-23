@@ -563,7 +563,7 @@ theorem linearLieSubalgebra_le_sup_minimalParabolic (hstar : ∀ g ∈ G, star g
   rcases lt_trichotomy c 0 with hc | rfl | hc
   · -- `Z = (Z - Zᵀ) + Zᵀ`, and `Zᵀ` is an eigenvector of eigenvalue `-c > 0`.
     have hZT : H₀ * Zᵀ - Zᵀ * H₀ = (-c) • Zᵀ := by
-      rw [neg_smul, (h𝔞.isSymm H₀ hH₀.mem).mul_transpose_sub_transpose_mul hZc]
+      rw [neg_smul, (h𝔞.isSymm H₀ hH₀.mem).mul_transpose_sub_transpose_mul_eq_neg_smul hZc]
     exact Submodule.mem_sup.2 ⟨Z - Zᵀ, hskew _ (V.sub_mem hZ (hVT Z hZ)) (by simp), Zᵀ,
       hpos _ (hVT Z hZ) (-c) (neg_pos.2 hc) hZT, sub_add_cancel _ _⟩
   · -- `Z` commutes with `H₀`, so with `𝔞`; its symmetric part lies in `𝔞`.

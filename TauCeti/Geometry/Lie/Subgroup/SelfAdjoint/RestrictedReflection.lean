@@ -156,7 +156,7 @@ private theorem mul_transpose_sub_mem {μ : Dual ℝ 𝔞} {X : Matrix m m ℝ}
     rw [LieRing.of_associative_ring_bracket, hXμ]
   have h2 : Xᵀ ∈ 𝔞.restrictedRootSpace (-μ) := Submodule.mem_restrictedRootSpace.2 fun H ↦ by
     rw [LieRing.of_associative_ring_bracket, LinearMap.neg_apply, neg_smul,
-      (h𝔞.isSymm H H.property).mul_transpose_sub_transpose_mul (hXμ H)]
+      (h𝔞.isSymm H H.property).mul_transpose_sub_transpose_mul_eq_neg_smul (hXμ H)]
   have h3 := Submodule.lie_mem_restrictedRootSpace h1 h2
   rw [add_neg_cancel, Submodule.mem_restrictedRootSpace_zero] at h3
   refine h𝔞.mem_of_forall_commute _ (commutator_mem_linearLieAlgebra hX hXT)
@@ -194,7 +194,7 @@ theorem exists_mem_orthogonalNormalizer_eq_reflection {μ : Dual ℝ 𝔞} (hμ 
     exact h hXT
   -- `ad Z` kills the kernel of `μ`, and rotates the plane of `T` and `X + Xᵀ`.
   have hZH (H : 𝔞) : Z * H - H * Z = -μ H • (X + Xᵀ) := by
-    have h := (h𝔞.isSymm H H.property).mul_transpose_sub_transpose_mul (hXμ H)
+    have h := (h𝔞.isSymm H H.property).mul_transpose_sub_transpose_mul_eq_neg_smul (hXμ H)
     calc Z * H - H * Z = (H * Xᵀ - Xᵀ * H) - (H * X - X * H) := by
           simp only [Z, sub_mul, mul_sub]; abel
       _ = _ := by rw [h, hXμ]; module
