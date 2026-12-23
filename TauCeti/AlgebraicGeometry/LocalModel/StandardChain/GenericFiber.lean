@@ -23,8 +23,10 @@ becomes an isomorphism after any base change that inverts the parameter; in part
 identifies the generic fibre over a discrete valuation ring with the Grassmannian.
 
 The coordinate identification scales the basis vectors below the lattice index by the period
-parameter. At the last transition there is an extra factor of that parameter, which is harmless
-only because it is a unit. Quotient ranks are used throughout.
+parameter. At every transition that does not decrease the lattice index there is an extra factor of
+that parameter, which is harmless only because it is a unit. For a strictly increasing sequence of
+lattice indices this happens only at the last transition, but the results hold for an arbitrary
+sequence. Quotient ranks are used throughout.
 
 ## References
 
