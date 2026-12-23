@@ -25,8 +25,10 @@ abelianization is `ℤ_ℓ² × ∏_{v ∈ V} ℤ/ℓ^{f(v)}`; the Rado conditio
 two such groups are isomorphic, are in `TauCeti.Combinatorics.DecoratedGraph.Rado`.
 
 In Lean the vertex type `V` holds only the finite vertices and the levels are a function
-`level : V → ℕ`. The labels out of the infinite vertices are the fields `labelOne` and `labelTwo`;
-the labels into them, which vanish, are not stored. The diagonal labels are stored and vanish.
+`level : V → ℕ`. `V` is an arbitrary type: countability is not part of the structure, and is
+assumed only by the results that need it. The labels out of the infinite vertices are the fields
+`labelOne` and `labelTwo`; the labels into them, which vanish, are not stored. The diagonal labels
+are stored and vanish.
 
 ## Main definitions
 
@@ -370,7 +372,7 @@ theorem cast_scale_label_of_eq_two (Φ : DecoratedGraph ℓ L V level) (h2 : ℓ
   have h : 2 ∣ ℓ ^ min (level v) (level w) := by
     subst h2
     exact dvd_pow_self 2 (by omega)
-  exact ZMod.cast_mul_of_isUnit_of_two_dvd h
+  exact ZMod.cast_mul_eq_cast_right_of_two_dvd_of_isUnit h
     (ZMod.isUnit_cast_of_dvd (pow_dvd_pow ℓ (min_le_left _ _)) _) _
 
 /-- At `ℓ = 2`, **scaling preserves the reciprocity law**, since units of `ℤ/2^m`, `m ≥ 1`, are

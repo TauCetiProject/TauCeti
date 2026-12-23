@@ -180,7 +180,7 @@ def Request.scaleInc {Φ : DecoratedGraph ℓ L V level} {S : Finset V} (r : Req
       subst h2
       have := le_min (Φ.level_pos s) r.one_le
       exact dvd_pow_self 2 (by omega)
-    rw [ZMod.cast_mul_of_isUnit_of_two_dvd h
+    rw [ZMod.cast_mul_eq_cast_right_of_two_dvd_of_isUnit h
       (ZMod.isUnit_cast_of_dvd (pow_dvd_pow ℓ (min_le_left _ _)) _)]
     exact r.reciprocity h2 s
 
