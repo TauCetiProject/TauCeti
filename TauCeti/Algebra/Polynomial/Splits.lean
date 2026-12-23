@@ -10,7 +10,7 @@ public import Mathlib.Algebra.Squarefree.Basic
 import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Multiset
 import Mathlib.RingTheory.Polynomial.UniqueFactorization
 import Mathlib.RingTheory.Prime
-import TauCeti.Data.Fintype.Fiber
+import TauCeti.Data.Fintype.Fiber.Basic
 
 /-!
 # Splitting from the degrees of irreducible factors, and evaluating split polynomials

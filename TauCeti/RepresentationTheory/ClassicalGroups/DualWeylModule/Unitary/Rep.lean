@@ -1,0 +1,224 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.LinearAlgebra.Matrix.Permutation
+public import Mathlib.RepresentationTheory.Irreducible
+public import TauCeti.LinearAlgebra.Matrix.PrincipalMinorProd
+public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.DominantWeight
+public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.InnerProduct
+public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Product.Rep
+public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Tensor.Product
+public import TauCeti.RepresentationTheory.ClassicalGroups.WeylDimension.Basic
+public import TauCeti.RepresentationTheory.Continuous.Unitary.Basic
+import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Adjoint
+import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Highest.Coefficient
+import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.SchurOrthogonality
+import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Unitary.Irreducible
+import TauCeti.RepresentationTheory.Continuous.Intertwining
+import TauCeti.RepresentationTheory.Intertwining.Transport
+import TauCeti.RepresentationTheory.Irreducible
+
+/-!
+# The irreducible unitary representations of a product of unitary groups
+
+Let `Φ` be a finite type, `N : Φ → ℕ`, `μ : Φ → YoungDiagram` with at most `N τ` rows in `μ τ`, and
+`e : Φ → ℤ`. The product `∏ τ, U(N τ)` acts on the tensor product over `τ` of the Weyl modules of
+highest weights `μ τ`, twisted by the powers `det ^ e τ`. In the coordinates of
+`TauCeti.DualWeylModule.WeylCoord N μ` this action preserves the inner product `⟪x, y⟫ = xᴴ G y`
+given by the Gram matrix `G`, so it is a unitary representation. It is irreducible, and its
+coefficient at the unit vector `extremeVector`, whose coordinates are the product evaluation vector
+at a family of permutation matrices, is a product of principal minors.
+
+## Main definitions and results
+
+* `TauCeti.DualWeylModule.WeylCoord.unitaryRep`: the representation of `∏ τ, U(N τ)` on
+  `WeylCoord N μ`.
+* `TauCeti.DualWeylModule.WeylCoord.isUnitary_unitaryRep`,
+  `TauCeti.DualWeylModule.WeylCoord.continuous_unitaryRep` and
+  `TauCeti.DualWeylModule.WeylCoord.isIrreducible_unitaryRep`: it is unitary, strongly continuous
+  and irreducible.
+* `TauCeti.DualWeylModule.WeylCoord.extremeVector`: the unit vector whose coordinates are the
+  product evaluation vector at a family of permutation matrices.
+* `TauCeti.DualWeylModule.WeylCoord.inner_extremeVector_unitaryRep`: its coefficient is a product of
+  principal minors.
+* `TauCeti.DualWeylModule.WeylCoord.unitaryRep_extremeVector_of_diagonal`: it is a weight vector
+  of the diagonal unitary matrices.
+* `TauCeti.DualWeylModule.WeylCoord.prodGramMatrix_mulVec_coords_unitaryRep`: the Gram matrix
+  carries the representation to the transposes of the matrices of the transposed elements.
+* `TauCeti.DualWeylModule.WeylCoord.finrank_detShiftShape`: its dimension, for dominant weights, is
+  the product of Weyl's dimensions.
+
+## Provenance
+
+Adapted from `New.Data.exists_unitary_schur_rep` in `src/New/Spanning/Bessel/FillingData.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+Copyright 2026 Anthropic, PBC; descended from https://github.com/lsernau/grh-lean). There the
+representation of one group `U(κ)` is made unitary by a square root of the Gram matrix; here the
+Gram matrix is the inner product.
+-/
+
+public section
+
+open Matrix Finset
+open scoped InnerProductSpace
+
+namespace TauCeti.DualWeylModule.WeylCoord
+
+variable {Φ : Type*} [Fintype Φ] [DecidableEq Φ] {N : Φ → ℕ} {μ : Φ → YoungDiagram}
+  [∀ τ, DecidableEq (BoundedSSYT (N τ) (μ τ))]
+
+variable (N μ) in
+/-- The representation of `∏ τ, U(N τ)` on the coordinate space `WeylCoord N μ` of the tensor
+product of the Weyl modules of highest weights `μ τ`, twisted by the powers `det ^ e τ`. -/
+noncomputable def unitaryRep (e : Φ → ℤ) :
+    ContRepresentation ℂ (∀ τ, unitaryGroup (Fin (N τ)) ℂ) (WeylCoord N μ) :=
+  Representation.toContRepresentation
+    ((kroneckerPiSchurRep N μ e).transport (toCoords N μ).symm)
+
+/-- `unitaryRep N μ e u` multiplies the coordinates by the matrix `prodSchurRep μ e u`. -/
+@[simp]
+theorem coords_unitaryRep (e : Φ → ℤ) (u : ∀ τ, unitaryGroup (Fin (N τ)) ℂ) (x : WeylCoord N μ) :
+    (unitaryRep N μ e u x).coords =
+      (prodSchurRep μ e fun τ ↦ Unitary.toUnits (u τ)).val *ᵥ x.coords := by
+  rw [unitaryRep, Representation.toContRepresentation_apply, Representation.transport_apply,
+    kroneckerPiSchurRep_apply, coe_prodSchurRep_eq_kroneckerPi]
+  simp
+
+/-- The representation `unitaryRep N μ e` preserves the inner product. -/
+theorem isUnitary_unitaryRep (e : Φ → ℤ) : (unitaryRep N μ e).IsUnitary := by
+  refine (ContRepresentation.isUnitary_iff_norm_map _).2 fun u x ↦ ?_
+  rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), norm_sq_eq, norm_sq_eq, toCoords_apply,
+    toCoords_apply, coords_unitaryRep, coe_prodSchurRep_eq_kroneckerPi]
+  exact congrArg Complex.re (star_dotProduct_prodGramMatrix_mulVec_schurRep e u _ _)
+
+/-- The orbit maps of `unitaryRep N μ e` are continuous. -/
+@[fun_prop]
+theorem continuous_unitaryRep (e : Φ → ℤ) (x : WeylCoord N μ) :
+    Continuous fun u ↦ unitaryRep N μ e u x := by
+  have h := (toCoords N μ).symm.toLinearMap.continuous_of_finiteDimensional.comp
+    (continuous_kroneckerPiSchurRep N μ e (toCoords N μ x))
+  refine h.congr fun u ↦ ?_
+  simp [unitaryRep, Representation.transport_apply]
+
+/-- If every `μ τ` has at most `N τ` rows, the representation `unitaryRep N μ e` is irreducible. -/
+theorem isIrreducible_unitaryRep (hμ : ∀ τ, (μ τ).colLen 0 ≤ N τ) (e : Φ → ℤ) :
+    (unitaryRep N μ e).toRepresentation.IsIrreducible := by
+  rw [unitaryRep, Representation.toContRepresentation_toRepresentation]
+  exact ((kroneckerPiSchurRep N μ e).transportEquiv (toCoords N μ).symm).isIrreducible
+    (isIrreducible_kroneckerPiSchurRep hμ e)
+
+/-- **Transposed matrices.** Multiplication by the Gram matrix carries the action of `u` on
+coordinates to the transpose of the matrix of the transposed element `uᵀ`. Since the Gram matrix is
+invertible, `unitaryRep N μ e` is equivalent to `u ↦ (prodSchurRep μ e uᵀ)ᵀ`. -/
+theorem prodGramMatrix_mulVec_coords_unitaryRep (e : Φ → ℤ) (u : ∀ τ, unitaryGroup (Fin (N τ)) ℂ)
+    {b : ∀ τ, GL (Fin (N τ)) ℂ} (hb : ∀ τ, (b τ).val = (u τ : Matrix (Fin (N τ)) (Fin (N τ)) ℂ)ᵀ)
+    (x : WeylCoord N μ) :
+    prodGramMatrix ℂ N μ *ᵥ (unitaryRep N μ e u x).coords =
+      (prodSchurRep μ e b).valᵀ *ᵥ (prodGramMatrix ℂ N μ *ᵥ x.coords) := by
+  rw [coords_unitaryRep, mulVec_mulVec, mulVec_mulVec,
+    prodGramMatrix_mul_prodSchurRep fun τ ↦ by rw [hb, Unitary.val_toUnits_apply]]
+
+omit [DecidableEq Φ] [∀ τ, DecidableEq (BoundedSSYT (N τ) (μ τ))] in
+/-- For dominant weights `κ τ` of `GL (N τ)`, the dimension of the Weyl module of the shapes
+`(κ τ).detShiftShape` is the product of Weyl's dimensions of the `κ τ`. -/
+theorem finrank_detShiftShape (κ : ∀ τ, DominantWeight (N τ)) :
+    Module.finrank ℂ (WeylCoord N fun τ ↦ (κ τ).detShiftShape) = ∏ τ, weylDimension (κ τ) := by
+  classical
+  rw [(toCoords _ _).finrank_eq, Module.finrank_fintype_fun_eq_card, Fintype.card_pi]
+  refine prod_congr rfl fun τ _ ↦ ?_
+  rw [← dualWeylLattice.finrank_eq_weylDimension (R := ℂ),
+    Module.finrank_eq_card_basis (dualWeylLattice.standardBasis ℂ (κ τ))]
+
+/-! ### The vectors `extremeVector` -/
+
+section ExtremeVector
+
+variable (hμ : ∀ τ, (μ τ).colLen 0 ≤ N τ) (p : ∀ τ, Equiv.Perm (Fin (N τ)))
+
+omit [∀ τ, DecidableEq (BoundedSSYT (N τ) (μ τ))]
+
+/-- The vector of `WeylCoord N μ` whose coordinates are the product evaluation vector
+`TauCeti.DualWeylModule.prodEvalVector` at the permutation matrices of the `p τ`: its coordinate
+at a family of tableaux is the product of the standard minor products evaluated at these matrices.
+For `p = 1` its coordinates are those of the family of highest weight tableaux
+(`TauCeti.DualWeylModule.prodEvalVector_one`). -/
+noncomputable def extremeVector : WeylCoord N μ :=
+  ofCoords (prodEvalVector μ hμ fun τ ↦ (p τ).permMatrix ℂ)
+
+omit [DecidableEq Φ] in
+/-- The coordinates of `extremeVector`. -/
+@[simp]
+theorem coords_extremeVector :
+    (extremeVector hμ p).coords = prodEvalVector μ hμ fun τ ↦ (p τ).permMatrix ℂ :=
+  (rfl)
+
+/-- The vectors `extremeVector hμ p` are unit vectors. -/
+@[simp]
+theorem norm_extremeVector : ‖extremeVector hμ p‖ = 1 := by
+  have h := norm_sq_eq (extremeVector hμ p)
+  rw [toCoords_apply, coords_extremeVector, prodEvalVector_def, prodGramMatrix_def,
+    star_prod_evalVector_permMatrix_dotProduct_kroneckerPi_gramMatrix_mulVec_self hμ p,
+    Complex.one_re] at h
+  exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1 h
+
+/-- **Coefficients at `extremeVector`.** The coefficient of `unitaryRep N μ e` at the unit
+vector `extremeVector hμ p` is the product over `τ` of the products of principal minors of `u τ` of
+the weight `a ↦ e τ + (μ τ).rowLen (p τ a)`. -/
+theorem inner_extremeVector_unitaryRep [∀ τ, DecidableEq (BoundedSSYT (N τ) (μ τ))] (e : Φ → ℤ)
+    (u : ∀ τ, unitaryGroup (Fin (N τ)) ℂ) :
+    ⟪extremeVector hμ p, unitaryRep N μ e u (extremeVector hμ p)⟫_ℂ =
+      ∏ τ, (u τ : Matrix (Fin (N τ)) (Fin (N τ)) ℂ).principalMinorProd
+        fun a ↦ e τ + ((μ τ).rowLen (p τ a) : ℤ) := by
+  -- `star` fixes each factor of the coordinates of `extremeVector`.
+  have hstar : star (extremeVector hμ p).coords = (extremeVector hμ p).coords := by
+    funext j
+    rw [Pi.star_apply, coords_extremeVector, prodEvalVector_apply, star_prod]
+    exact prod_congr rfl fun τ _ ↦ by
+      simpa only [Pi.star_apply] using congrFun (star_evalVector_permMatrix (hμ τ) (p τ)) (j τ)
+  rw [inner_eq, toCoords_apply, toCoords_apply, coords_unitaryRep, hstar, coords_extremeVector,
+    prodEvalVector_def, prodGramMatrix_def, coe_prodSchurRep_eq_kroneckerPi]
+  exact prod_evalVector_permMatrix_dotProduct_kroneckerPi_gramMatrix_mulVec_kroneckerPi_schurRep
+    hμ p e fun τ ↦ Unitary.toUnits (u τ)
+
+/-- **Torus weights of `extremeVector`.** If every `u τ` is the diagonal matrix of `d τ`, then
+`unitaryRep N μ e u` multiplies `extremeVector hμ p` by
+`∏ τ, ∏ a, d τ a ^ (e τ + (μ τ).rowLen (p τ a))`. The coefficient at the unit vector
+`extremeVector hμ p` is this number, of modulus one, so the equality case of the Cauchy–Schwarz
+inequality applies. -/
+theorem unitaryRep_extremeVector_of_diagonal [∀ τ, DecidableEq (BoundedSSYT (N τ) (μ τ))]
+    (e : Φ → ℤ) (u : ∀ τ, unitaryGroup (Fin (N τ)) ℂ) {d : ∀ τ, Fin (N τ) → ℂ}
+    (hd : ∀ τ, (u τ : Matrix (Fin (N τ)) (Fin (N τ)) ℂ) = diagonal (d τ)) :
+    unitaryRep N μ e u (extremeVector hμ p) =
+      (∏ τ, ∏ a, d τ a ^ (e τ + ((μ τ).rowLen (p τ a) : ℤ))) • extremeVector hμ p := by
+  -- the diagonal entries of a unitary matrix have modulus one
+  have hd1 (τ : Φ) (a : Fin (N τ)) : ‖d τ a‖ = 1 := by
+    have h := congrFun (congrFun (mem_unitaryGroup_iff.1 (u τ).property) a) a
+    rw [hd, star_eq_conjTranspose, diagonal_conjTranspose, diagonal_mul_diagonal,
+      diagonal_apply_eq, one_apply_eq, Pi.star_apply, RCLike.star_def, RCLike.mul_conj] at h
+    rw [← RCLike.ofReal_pow, ← RCLike.ofReal_one, RCLike.ofReal_inj] at h
+    exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1 h
+  have hc : ⟪extremeVector hμ p, unitaryRep N μ e u (extremeVector hμ p)⟫_ℂ =
+      ∏ τ, ∏ a, d τ a ^ (e τ + ((μ τ).rowLen (p τ a) : ℤ)) := by
+    rw [inner_extremeVector_unitaryRep]
+    refine prod_congr rfl fun τ _ ↦ ?_
+    rw [hd, principalMinorProd_diagonal fun a ↦ norm_ne_zero_iff.1 (by rw [hd1]; exact one_ne_zero)]
+  have hnorm : ‖unitaryRep N μ e u (extremeVector hμ p)‖ = 1 := by
+    rw [(ContRepresentation.isUnitary_iff_norm_map _).1 (isUnitary_unitaryRep e),
+      norm_extremeVector]
+  have hv : extremeVector hμ p ≠ 0 := norm_ne_zero_iff.1 (by simp)
+  obtain ⟨r, -, hr⟩ := (norm_inner_eq_norm_iff (𝕜 := ℂ) hv
+    (norm_ne_zero_iff.1 (by rw [hnorm]; exact one_ne_zero))).1 (by
+      rw [hc, hnorm, norm_extremeVector, one_mul]
+      simp only [norm_prod, norm_zpow, hd1, _root_.one_zpow, prod_const_one])
+  have hrc : r = ∏ τ, ∏ a, d τ a ^ (e τ + ((μ τ).rowLen (p τ a) : ℤ)) := by
+    rw [← hc, hr, inner_smul_right, inner_self_eq_norm_sq_to_K, norm_extremeVector]
+    simp
+  rw [hr, hrc]
+
+end ExtremeVector
+
+end TauCeti.DualWeylModule.WeylCoord

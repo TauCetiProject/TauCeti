@@ -19,7 +19,7 @@ import Mathlib.Data.List.FinRange
 import Mathlib.Data.Multiset.Sort
 import Mathlib.Logic.Equiv.Fin.Basic
 import TauCeti.Data.Finsupp.Multiset
-import TauCeti.Data.Fintype.Fiber
+import TauCeti.Data.Fintype.Fiber.Basic
 
 /-!
 # Basic lemmas for symmetric powers

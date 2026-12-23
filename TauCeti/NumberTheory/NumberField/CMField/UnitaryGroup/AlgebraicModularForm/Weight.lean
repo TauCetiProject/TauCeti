@@ -12,7 +12,7 @@ public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Produc
 public import TauCeti.RepresentationTheory.DiscreteSeries.RegularParameter.Basic
 public import TauCeti.RepresentationTheory.Intertwining.Transport
 public import TauCeti.RepresentationTheory.OfGL
-import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.UnitaryIrreducible
+import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Unitary.Irreducible
 
 /-!
 # Weight representations of the infinite unitary group

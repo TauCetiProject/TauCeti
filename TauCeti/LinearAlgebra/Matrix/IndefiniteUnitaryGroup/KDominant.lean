@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.PrincipalMinorProd
 import Mathlib.Data.Int.Interval
-import TauCeti.Data.Fintype.FiberNumbering
+import TauCeti.Data.Fintype.Fiber.Numbering
 import TauCeti.Order.Monotone.Basic
 
 /-!

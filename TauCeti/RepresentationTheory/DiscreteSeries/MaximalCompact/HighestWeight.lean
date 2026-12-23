@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.UnitaryRep
+public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Unitary.Rep
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.DominantWeight
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.WeylCharacter.Product
 public import TauCeti.RepresentationTheory.ClassicalGroups.WeylDimension.Basic
@@ -86,9 +86,7 @@ theorem coords_kTypeRep (k : maxCompact ε) (x : WeylCoord N fun τ ↦ (κ τ).
 /-- The representation `kTypeRep e κ` preserves the inner product. -/
 theorem isUnitary_kTypeRep : (kTypeRep e κ).IsUnitary := by
   classical
-  exact (ContRepresentation.isUnitary_iff_norm_map _).2 fun k x ↦
-    (ContRepresentation.isUnitary_iff_norm_map _).1 (WeylCoord.isUnitary_unitaryRep _)
-      (signBlocksHom e k) x
+  exact (WeylCoord.isUnitary_unitaryRep _).restrict (signBlocksHom e)
 
 /-- The orbit maps of `kTypeRep e κ` are continuous. -/
 @[fun_prop]
@@ -136,6 +134,29 @@ theorem inner_extremeVector_kTypeRep (k : maxCompact ε) :
   congr 1
   ext a
   rw [Equiv.Perm.one_apply, add_comm, DominantWeight.natCast_rowLen_detShiftShape_add_detShift]
+
+/-- **`extremeVector _ 1` has weight `ν`.** If `ν` is given on the block of each sign `τ` by the
+dominant weight `κ τ`, then the diagonal torus acts on the unit vector `extremeVector _ 1` of
+`kTypeRep e κ` by the character `x ↦ ∏ a, x a ^ ν a`. -/
+theorem kTypeRep_diagTorusK_extremeVector (x : ι → Circle) :
+    kTypeRep e κ (diagTorusK ε x)
+        (WeylCoord.extremeVector (fun τ ↦ (κ τ).colLen_zero_detShiftShape_le) fun _ ↦ 1) =
+      (∏ a, (x a : ℂ) ^ ν a) •
+        WeylCoord.extremeVector (fun τ ↦ (κ τ).colLen_zero_detShiftShape_le) fun _ ↦ 1 := by
+  classical
+  -- the blocks of `diag(x)` are the diagonal matrices of the entries of `x` of each sign
+  have hblock (τ : ℤˣ) : (signBlocksHom e (diagTorusK ε x) τ : Matrix (Fin (N τ)) (Fin (N τ)) ℂ) =
+      diagonal fun a ↦ (x (e τ a) : ℂ) := by
+    ext a b
+    simp [diagonal_apply]
+  refine (WeylCoord.unitaryRep_extremeVector_of_diagonal _ _ _ _ hblock).trans ?_
+  congr 1
+  rw [← Fintype.prod_fiberwise (fun i ↦ ε i) fun i ↦ (x i : ℂ) ^ ν i]
+  refine prod_congr rfl fun τ _ ↦ ?_
+  rw [← (e τ).prod_comp]
+  refine prod_congr rfl fun a _ ↦ ?_
+  rw [Equiv.Perm.one_apply, add_comm, DominantWeight.natCast_rowLen_detShiftShape_add_detShift,
+    ← hν]
 
 /-- **The squared L² norm of `m_ν` is the reciprocal of the dimension of its `K`-type.** If `ν` is
 given on the block of each sign `τ` by the dominant weight `κ τ`, then

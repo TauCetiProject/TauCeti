@@ -9,7 +9,7 @@ public import TauCeti.Algebra.MonoidAlgebra.SignedAlternant.Dominant
 public import TauCeti.RepresentationTheory.DiscreteSeries.MaximalCompact
 public import TauCeti.Analysis.Fourier.Torus.LaurentPolynomial
 import TauCeti.Algebra.MonoidAlgebra.SignedAlternant.Denominator
-import TauCeti.Data.Fintype.FiberNumbering
+import TauCeti.Data.Fintype.Fiber.Numbering
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.KDominant
 import TauCeti.LinearAlgebra.Vandermonde
 import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.SchurMatrix

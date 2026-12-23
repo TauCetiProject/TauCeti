@@ -7,7 +7,7 @@ module
 
 public import TauCeti.GroupTheory.Perm.FiberSubgroup
 public import TauCeti.RepresentationTheory.DiscreteSeries.MaximalCompact
-import TauCeti.Data.Fintype.FiberNumbering
+import TauCeti.Data.Fintype.Fiber.Numbering
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.PermutationGL
