@@ -23,8 +23,8 @@ circle is a homotopy equivalence of `(ℂ*)ⁿ` with the real torus `Tⁿ = (S¹
 (`TauCeti.algebraicTorusHomotopyEquiv`). Hence its singular homology is that of `Tⁿ`: over a
 nontrivial commutative ring, with coefficients in a free module `M` of finite rank, it is free, of
 rank `(n choose q) · rank M` in degree `q`
-(`TauCeti.finrank_singularHomology_affineZeroLocus_algebraicTorusEquations`), and isomorphic to
-`M` in the top degree `n`
+(`TauCeti.finrank_singularHomology_affineZeroLocus_algebraicTorusEquations`). Over any commutative
+ring, with such coefficients, it is isomorphic to `M` in the top degree `n`
 (`TauCeti.nonempty_singularHomology_affineZeroLocus_algebraicTorusEquations_linearEquiv`); in
 particular `Hₙ((ℂ*)ⁿ; ℤ)` is `ℤ`
 (`TauCeti.nonempty_singularHomology_affineZeroLocus_algebraicTorusEquations_linearEquiv_int`).
@@ -194,14 +194,20 @@ theorem finrank_singularHomology_affineZeroLocus_algebraicTorusEquations [Finite
   rw [((algebraicTorusHomotopyEquiv ι).singularHomologyIso M q).toLinearEquiv.finrank_eq,
     finrank_singularHomology_pi_circle]
 
-/-- **The top homology of `(ℂ*)ⁿ`.** Over a nontrivial commutative ring `k`, for a finite type
-`ι` and a free coefficient module `M` of finite rank, the singular homology of `(ℂ*)^ι` with
-coefficients in `M` in degree `card ι` is isomorphic to `M`. -/
+/-- **The top homology of `(ℂ*)ⁿ`.** For a finite type `ι` and a free coefficient module `M` of
+finite rank, the singular homology of `(ℂ*)^ι` with coefficients in `M` in degree `card ι` is
+isomorphic to `M`. -/
 theorem nonempty_singularHomology_affineZeroLocus_algebraicTorusEquations_linearEquiv [Finite ι]
-    [Nontrivial k] [Free k M] [Module.Finite k M] :
+    [Free k M] [Module.Finite k M] :
     Nonempty ((((singularHomologyFunctor (ModuleCat.{u} k) (Nat.card ι)).obj M).obj
-      (TopCat.of (affineZeroLocus (algebraicTorusEquations ℂ ι)))) ≃ₗ[k] M) :=
-  FiniteDimensional.nonempty_linearEquiv_of_finrank_eq (by simp)
+      (TopCat.of (affineZeroLocus (algebraicTorusEquations ℂ ι)))) ≃ₗ[k] M) := by
+  -- Over the zero ring every module is trivial; otherwise both sides have rank `rank M`.
+  cases subsingleton_or_nontrivial k
+  · have := Module.subsingleton k M
+    have := Module.subsingleton k (((singularHomologyFunctor (ModuleCat.{u} k) (Nat.card ι)).obj
+      M).obj (TopCat.of (affineZeroLocus (algebraicTorusEquations ℂ ι))))
+    exact ⟨.ofSubsingleton _ _⟩
+  · exact FiniteDimensional.nonempty_linearEquiv_of_finrank_eq (by simp)
 
 /-- **The top homology of `(ℂ*)ⁿ` is `ℤ`.** For a finite type `ι`, the integral singular homology
 of `(ℂ*)^ι` in degree `card ι` is free of rank one. -/
