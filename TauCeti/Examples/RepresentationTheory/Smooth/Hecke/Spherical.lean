@@ -14,9 +14,9 @@ public import TauCeti.RepresentationTheory.Smooth.Hecke.Spherical.GeneralLinear
 # Examples for the spherical line of `GL_n`
 
 Let `F` be a nonarchimedean local field. The `GL_n(𝒪[F])`-invariants of an irreducible smooth
-representation of `GL_n(F)` over `ℂ` have dimension at most one. Both values occur: the trivial
-representation has a line of invariants, and a one-dimensional representation that is nontrivial on
-`GL_n(𝒪[F])`, that is, a ramified character, has none. So the bound is not an equality.
+representation of `GL_n(F)` over `ℂ` have dimension at most one. The trivial representation has a
+line of invariants, and a one-dimensional representation that is nontrivial on `GL_n(𝒪[F])` has
+none.
 -/
 
 public section
@@ -30,13 +30,13 @@ variable {F : Type*} [Field F] [ValuativeRel F] [TopologicalSpace F] [IsNonarchi
 example {k V : Type*} [Field k] [IsAlgClosed k] [CharZero k] [AddCommGroup V] [Module k V]
     (ρ : Representation k (GL (Fin n) F) V) [ρ.IsIrreducible] [IsAdmissible ρ] :
     Module.finrank k (invariants (ρ.comp (integralGL 𝒪[F] F (Fin n)).subtype)) ≤ 1 :=
-  finrank_spherical_le_one ρ
+  ρ.finrank_spherical_le_one
 
 -- Complex coefficients need no admissibility hypothesis.
 example {V : Type*} [AddCommGroup V] [Module ℂ V] (ρ : Representation ℂ (GL (Fin n) F) V)
     [ρ.IsIrreducible] [IsSmooth ρ] :
     Module.rank ℂ (invariants (ρ.comp (integralGL 𝒪[F] F (Fin n)).subtype)) ≤ 1 :=
-  rank_spherical_le_one_of_uncountable ρ
+  ρ.rank_spherical_le_one_of_uncountable
 
 -- The trivial representation has a spherical line.
 example : Module.finrank ℂ (invariants ((trivial ℂ (GL (Fin n) F) ℂ).comp

@@ -90,15 +90,15 @@ theorem existsUnique_algHom_smul_eq_smul_of_finrank_eq_one {K A V : Type*} [Fiel
     (hV : finrank K V = 1) : ∃! χ : A →ₐ[K] K, ∀ (a : A) (v : V), a • v = χ a • v := by
   -- Every endomorphism of `V` is a unique scalar.
   have hbij : Function.Bijective (algebraMap K (Module.End K V)) :=
-    (Function.bijective_iff_existsUnique _).2 fun f ↦ by
-      simpa only [Module.algebraMap_end_eq_smul_id, eq_comm] using
-        f.existsUnique_eq_smul_id_of_finrank_eq_one hV
+    bijective_algebraMap_of_linearEquiv (LinearEquiv.smul_id_of_finrank_eq_one hV)
   let e : K ≃ₐ[K] Module.End K V := AlgEquiv.ofBijective (Algebra.ofId K _) hbij
-  refine ⟨e.symm.toAlgHom.comp (Algebra.lsmul K K V), fun a v ↦ ?_, fun χ hχ ↦
-    AlgHom.ext fun a ↦ hbij.injective (LinearMap.ext fun v ↦ ?_)⟩
-  · exact (DFunLike.congr_fun (e.apply_symm_apply (Algebra.lsmul K K V a)) v).symm
-  · exact (hχ a v).symm.trans
-      (DFunLike.congr_fun (e.apply_symm_apply (Algebra.lsmul K K V a)) v).symm
+  let χ₀ : A →ₐ[K] K := e.symm.toAlgHom.comp (Algebra.lsmul K K V)
+  have key (a : A) (v : V) : a • v = χ₀ a • v := by
+    have h : algebraMap K (Module.End K V) (χ₀ a) = Algebra.lsmul K K V a :=
+      e.apply_symm_apply (Algebra.lsmul K K V a)
+    rw [← Module.algebraMap_end_apply (S := K), h, Algebra.lsmul_apply]
+  refine ⟨χ₀, key, fun χ hχ ↦ AlgHom.ext fun a ↦ hbij.injective (LinearMap.ext fun v ↦ ?_)⟩
+  rw [Module.algebraMap_end_apply, Module.algebraMap_end_apply, ← hχ, key]
 
 section HalfLine
 

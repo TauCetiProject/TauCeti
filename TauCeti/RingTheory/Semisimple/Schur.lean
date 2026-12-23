@@ -58,8 +58,9 @@ computation to an arbitrary equivalent target.
 * `IsSimpleModule.algebraMap_end_bijective_of_lift_rank_lt`: consequently every endomorphism of
   a simple module of rank less than `#k` is a scalar. This is Schur's lemma for modules of
   countable dimension over `ℂ`, which need not be finite-dimensional.
-* `IsSimpleModule.finrank_eq_one_of_isMulCommutative_of_lift_rank_lt`: a simple module of rank less
-  than `#k` over a commutative `k`-algebra is one-dimensional.
+* `IsSimpleModule.finrank_eq_one_of_isMulCommutative_of_lift_rank_lt`: over an algebraically
+  closed field `k`, a simple module of rank less than `#k` over a commutative `k`-algebra is
+  one-dimensional.
 * `TauCeti.endAlgEquivSelfOfIsSimpleModule`: the endomorphism ring of a finite-dimensional simple
   module over an algebraically closed field collapses to that field, canonically, as the inverse
   of the structure map; `TauCeti.nonempty_end_algEquiv_self_of_isSimpleModule` is its existence
@@ -262,10 +263,11 @@ theorem _root_.IsSimpleModule.algebraMap_end_bijective_of_lift_rank_lt
   simpa using Cardinal.lift_le.{u}.2 (LinearMap.lift_rank_le_of_injective ev hev)
 
 open scoped IsMulCommutative in
-/-- **Simple modules of rank less than the cardinality of the field over a commutative algebra are
-lines.** This replaces the finite dimensionality assumed by Mathlib's
-`IsSimpleModule.finrank_eq_one_of_isMulCommutative` by a cardinality bound, which covers modules of
-countable dimension over `ℂ`. -/
+/-- **Simple modules of small rank over a commutative algebra are lines.** Over an algebraically
+closed field `k`, a simple module over a commutative `k`-algebra whose rank over `k` is less than
+the cardinality of `k` is one-dimensional over `k`. This replaces the finite dimensionality assumed
+by Mathlib's `IsSimpleModule.finrank_eq_one_of_isMulCommutative` by a cardinality bound, which
+covers modules of countable dimension over `ℂ`. -/
 theorem _root_.IsSimpleModule.finrank_eq_one_of_isMulCommutative_of_lift_rank_lt
     [IsMulCommutative A]
     (h : Cardinal.lift.{u} (Module.rank k S) < Cardinal.lift.{w} (Cardinal.mk k)) :
@@ -277,7 +279,9 @@ theorem _root_.IsSimpleModule.finrank_eq_one_of_isMulCommutative_of_lift_rank_lt
   obtain ⟨a, rfl⟩ := IsSimpleModule.toSpanSingleton_surjective A hs t
   obtain ⟨c, hc⟩ := (IsSimpleModule.algebraMap_end_bijective_of_lift_rank_lt k h).surjective
     (Module.toModuleEnd A S a)
-  exact ⟨c, DFunLike.congr_fun hc s⟩
+  refine ⟨c, ?_⟩
+  rw [LinearMap.toSpanSingleton_apply, ← Module.algebraMap_end_apply (S := A), hc,
+    Module.toModuleEnd_apply, DistribSMul.toLinearMap_apply]
 
 end SimpleEndRank
 

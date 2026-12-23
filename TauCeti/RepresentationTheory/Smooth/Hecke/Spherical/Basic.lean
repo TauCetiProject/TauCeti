@@ -128,9 +128,10 @@ theorem invariants_eq_span_singleton (hUo : IsOpen (U : Set G)) (hU : HasUnitPro
     [Module.Finite k (invariants (ρ.comp U.subtype))] {v : V}
     (hv : v ∈ invariants (ρ.comp U.subtype)) (hv0 : v ≠ 0) :
     invariants (ρ.comp U.subtype) = Submodule.span k {v} :=
-  (Submodule.eq_of_le_of_finrank_le ((Submodule.span_singleton_le_iff_mem _ _).2 hv) <| by
-    rw [finrank_span_singleton hv0]
-    exact finrank_invariants_le_one hUo hU).symm
+  have : Nontrivial (invariants (ρ.comp U.subtype)) :=
+    Submodule.nontrivial_iff_ne_bot.2 ((Submodule.ne_bot_iff _).2 ⟨v, hv, hv0⟩)
+  eq_span_singleton_of_mem_of_finrank_eq_one
+    ((finrank_invariants_eq_one_iff hUo hU).2 this) hv hv0
 
 /-- **The Hecke character of the spherical line.** At a level with commutative Hecke algebra, the
 right action of `H(G, U; k)` on the nonzero finite-dimensional `U`-invariants of an irreducible

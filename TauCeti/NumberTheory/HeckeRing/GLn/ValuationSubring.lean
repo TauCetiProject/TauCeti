@@ -11,7 +11,9 @@ public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
 public import TauCeti.RepresentationTheory.HeckeAlgebra.FunctionAlgebra
 public import TauCeti.RepresentationTheory.HeckeAlgebra.Level
 public import TauCeti.RepresentationTheory.HeckeOperator.Basic
+public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.ValuationSubring
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.Symmetric
+import TauCeti.NumberTheory.HeckeRing.Commensurated
 
 /-!
 # Gelfand's trick for `GL_n` over a valuation subring
@@ -38,9 +40,13 @@ Combining the symmetrizing right factor over a valuation pair
   operators of `integralGL O F n` on `integralGL O F n`-fixed vectors.
 * `Subgroup.HeckeFunctionAlgebra.instCommSemiringIntegralGL`: the algebra of Hecke functions of
   `(GL n F, integralGL O F n)` over a commutative semiring is commutative.
-* `HeckeRing.GLn.isMulCommutative_heckeAlgebraLevel_integralGL`: the Hecke algebra of level
+* `ValuationSubring.isMulCommutative_heckeAlgebraLevel_integralGL`: the Hecke algebra of level
   `integralGL O F n` over a commutative ring is commutative.
-* `HeckeRing.GLn.integralGL_integer_eq`: the integral points over the ring of integers of a
+* `ValuationSubring.isOpen_integralGL`, `ValuationSubring.compactSpace_integralGL`,
+  `ValuationSubring.isHeckeTriple_integralGL`: for a compact open valuation subring `O` of a
+  topological field `F`, the subgroup `integralGL O F n` is open, compact and commensurated by
+  `GL n F`.
+* `Valuation.integralGL_integer_eq`: the integral points over the ring of integers of a
   valuation are those over its valuation subring.
 
 ## References
@@ -170,7 +176,7 @@ instance Subgroup.HeckeFunctionAlgebra.instCommSemiringIntegralGL {A F : Type*} 
 /-- **The Hecke algebra of level `GL_n(O)` is commutative**, for a valuation subring `O` of a
 field `F` such that every double coset of `GL_n(O)` in `GL_n(F)` is a finite union of left
 cosets. -/
-theorem HeckeRing.GLn.isMulCommutative_heckeAlgebraLevel_integralGL {A F : Type*} [CommRing A]
+instance ValuationSubring.isMulCommutative_heckeAlgebraLevel_integralGL {A F : Type*} [CommRing A]
     [Field F] (O : ValuationSubring F)
     [TauCeti.FiniteStabilizerOrbits (GL n F) (GL n F ⧸ integralGL O F n)] :
     IsMulCommutative (TauCeti.HeckeAlgebraLevel (GL n F) (integralGL O F n) A) :=
@@ -179,11 +185,49 @@ theorem HeckeRing.GLn.isMulCommutative_heckeAlgebraLevel_integralGL {A F : Type*
 
 /-- The integral points over the ring of integers `v.integer` of a valuation are the integral
 points over its valuation subring, which has the same elements. -/
-theorem HeckeRing.GLn.integralGL_integer_eq {F Γ₀ : Type*} [Field F]
+theorem Valuation.integralGL_integer_eq {F Γ₀ : Type*} [Field F]
     [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation F Γ₀) :
     integralGL v.integer F n = integralGL v.valuationSubring F n :=
   (rfl)
 
 end GLnValuation
+
+/-! ### The integral points over a compact open valuation subring -/
+
+namespace ValuationSubring
+
+variable {F : Type*} [Field F] (O : ValuationSubring F) (n : Type u) [Fintype n] [DecidableEq n]
+
+/-- The integral points `integralGL O F n` are the range of the entrywise inclusion
+`GL_n(O) → GL_n(F)`. -/
+theorem coe_integralGL :
+    (integralGL O F n : Set (GL n F)) = Set.range (GeneralLinearGroup.map (n := n) O.subtype) := by
+  have h : algebraMap O F = O.subtype := RingHom.ext O.algebraMap_apply
+  rw [MonoidHom.coe_range, h]
+
+variable [TopologicalSpace F]
+
+/-- `GL_n(O)` is open in `GL_n(F)` when `O` is an open valuation subring of `F`. -/
+theorem isOpen_integralGL (hO : IsOpen (O : Set F)) :
+    IsOpen (integralGL O F n : Set (GL n F)) := by
+  rw [coe_integralGL]
+  exact O.isOpen_range_generalLinearGroup_map n hO
+
+variable [IsTopologicalRing F] [T2Space F] [CompactSpace O]
+
+/-- `GL_n(O)` is a compact group when `O` is a compact open valuation subring of `F`. -/
+theorem compactSpace_integralGL (hO : IsOpen (O : Set F)) : CompactSpace (integralGL O F n) := by
+  refine isCompact_iff_compactSpace.1 ?_
+  rw [coe_integralGL]
+  exact O.isCompact_range_generalLinearGroup_map n hO
+
+/-- `GL_n(O)` is commensurated by `GL_n(F)` when `O` is a compact open valuation subring of `F`, so
+every double coset of it is a finite union of left cosets. -/
+theorem isHeckeTriple_integralGL (hO : IsOpen (O : Set F)) :
+    IsHeckeTriple (⊤ : Submonoid (GL n F)) (integralGL O F n) (integralGL O F n) :=
+  have := O.compactSpace_integralGL n hO
+  .top_of_isCompact_of_isOpen (isCompact_iff_compactSpace.2 this) (O.isOpen_integralGL n hO)
+
+end ValuationSubring
 
 end
