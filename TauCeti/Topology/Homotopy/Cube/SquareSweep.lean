@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Singular.Cubical.Basic
 public import TauCeti.Topology.Homotopy.Cube.Concatenation
 
 /-!
@@ -338,19 +337,6 @@ theorem squareSweep_homotopicWith_prodSwap :
 theorem mapsTo_squareSweep : MapsTo squareSweep squareBoundary squareBoundary := by
   obtain ⟨F⟩ := squareSweep_homotopicWith_prodSwap
   simpa using F.prop 0
-
-/-- Applying the reflection `(s, t) ↦ (1 - s, t)` of the square to two coordinates of the cube
-reflects the first of them. -/
-@[simp]
-theorem cubeOnSquare_prodMap_symm {m : ℕ} {i j : Fin m} (hij : i ≠ j) :
-    cubeOnSquare i j (.prodMap ⟨σ, unitInterval.continuous_symm⟩ (.id I)) =
-      SingularCube.reflectMap i := by
-  ext z k
-  rcases eq_or_ne k j with rfl | hkj
-  · simp [SingularCube.reflectMap_apply, hij.symm]
-  rcases eq_or_ne k i with rfl | hki
-  · simp [cubeOnSquare_apply_left hij, SingularCube.reflectMap_apply]
-  · simp [cubeOnSquare_apply_of_ne hki hkj, SingularCube.reflectMap_apply, hki]
 
 /-- **The sweep is homotopic to the reflection** `(s, t) ↦ (1 - s, t)` through self-maps of the pair
 `(I², ∂I²)`. -/

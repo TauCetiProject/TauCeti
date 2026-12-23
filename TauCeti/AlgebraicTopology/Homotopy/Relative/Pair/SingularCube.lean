@@ -164,6 +164,18 @@ private lemma relClass_comp_reflectMap_succ (c : SingularCube Y (n + 2)) (j : Fi
   · simp
   · simp [hk]
 
+/-- Applying the reflection `(s, t) ↦ (1 - s, t)` of the square to two coordinates of the cube
+reflects the first of them. -/
+@[simp]
+theorem _root_.TauCeti.cubeOnSquare_prodMap_symm {m : ℕ} {i j : Fin m} (hij : i ≠ j) :
+    cubeOnSquare i j (.prodMap ⟨σ, unitInterval.continuous_symm⟩ (.id I)) = reflectMap i := by
+  ext z k
+  rcases eq_or_ne k j with rfl | hkj
+  · simp [reflectMap_apply, hij.symm]
+  rcases eq_or_ne k i with rfl | hki
+  · simp [cubeOnSquare_apply_left hij, reflectMap_apply]
+  · simp [cubeOnSquare_apply_of_ne hki hkj, reflectMap_apply, hki]
+
 /-- Transposing two coordinates has the same effect on classes as reflecting the first. -/
 private lemma relClass_comp_cubeOnSquare_prodSwap_eq (c : SingularCube Y (n + 2))
     {i j : Fin (n + 2)} (hij : i ≠ j) :
