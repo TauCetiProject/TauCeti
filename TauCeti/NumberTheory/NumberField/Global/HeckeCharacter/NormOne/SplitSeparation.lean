@@ -228,20 +228,19 @@ theorem exists_pair_finiteComponent_ne (Φ : CMType E) (υ : HeckeCharacter E)
   let ν : Fin 2 → normOneAutomorphicCharacters E := fun i ↦
     circleNormOneAutomorphicCharacter (μ i) (hμ i)
   -- Cancel the common factor `υ^{-k}`.
-  have h' : ofNormOneHom (ν 0) (QuotientGroup.mk y) *
+  have h' : (ν 0).val (ideleDivConj y) *
         normPow E ((j : ℂ) - (k : ℂ) / 2) (QuotientGroup.mk y) =
-      ofNormOneHom (ν 1) (QuotientGroup.mk y) *
+      (ν 1).val (ideleDivConj y) *
         normPow E ((j' : ℂ) - (k : ℂ) / 2) (QuotientGroup.mk y) := by
-    simp only [normOneTwist_def, finiteComponent_apply, IdeleClassGroup.ofAdicCompletion_apply,
-      mul_apply] at h
+    simp only [finiteComponent_apply, IdeleClassGroup.ofAdicCompletion_apply,
+      normOneTwist_apply_mk] at h
     have key (a b c a' c' : ℂˣ) (hh : a * b * c = a' * b * c') : a * c = a' * c' := by
       rw [mul_right_comm a b c, mul_right_comm a' b c'] at hh
       exact mul_right_cancel hh
     exact key _ _ _ _ _ h
   -- The base changes have absolute value `1` and `‖x‖ ≠ 1`, so `j = j'`.
-  have hnorm (i : Fin 2) : ‖((ofNormOneHom (ν i) (QuotientGroup.mk y) : ℂˣ) : ℂ)‖ = 1 := by
-    rw [ofNormOneHom_apply_mk]
-    exact norm_val_apply_normOneAutomorphicCharacters _ _
+  have hnorm (i : Fin 2) : ‖((ν i).val (ideleDivConj y) : ℂ)‖ = 1 :=
+    norm_val_apply_normOneAutomorphicCharacters _ _
   have hpow (s : ℂ) : ‖((normPow E s (QuotientGroup.mk y) : ℂˣ) : ℂ)‖ =
       ‖(x : w.adicCompletion E)‖ ^ s.re := by
     rw [norm_normPow_apply, ideleClassNorm_mk, coe_ideleNorm_ofAdicCompletion]
@@ -255,7 +254,6 @@ theorem exists_pair_finiteComponent_ne (Φ : CMType E) (υ : HeckeCharacter E)
     exact_mod_cast (by linarith : (j : ℝ) = j')
   subst hjj
   have h0 := mul_right_cancel h'
-  rw [ofNormOneHom_apply_mk, ofNormOneHom_apply_mk] at h0
   refine hsep hw x hx (Circle.ext ?_)
   simpa [ν, coe_circleNormOneAutomorphicCharacter_apply] using congrArg Units.val h0
 

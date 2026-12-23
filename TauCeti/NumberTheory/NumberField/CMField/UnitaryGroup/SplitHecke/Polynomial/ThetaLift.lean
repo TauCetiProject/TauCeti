@@ -67,26 +67,6 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (D :
   (n s : ℕ) (w : HeightOneSpectrum (𝓞 E)) (ϖ : {u : (w.adicCompletion E)ˣ //
     (Valued.v : Valuation (w.adicCompletion E) ℤᵐ⁰).IsUniformizer (u : w.adicCompletion E)})
 
-omit [IsCMField E] in
-/-- The square root of the residue cardinality of a finite place is nonzero. -/
-private theorem sqrt_natCard_ne_zero : (Real.sqrt (Nat.card (𝓞 E ⧸ w.asIdeal)) : ℂ) ≠ 0 :=
-  Complex.ofReal_ne_zero.mpr (Real.sqrt_ne_zero'.mpr
-    (Nat.cast_pos.mpr (Nat.pos_of_ne_zero w.natCard_quotient_ne_zero)))
-
-omit [NumberField E] [IsCMField E] in
-/-- The residue cardinality of a finite place is the square of its square root. -/
-private theorem natCard_eq_sqrt_sq :
-    (Nat.card (𝓞 E ⧸ w.asIdeal) : ℂ) = (Real.sqrt (Nat.card (𝓞 E ⧸ w.asIdeal)) : ℂ) ^ 2 := by
-  rw [← Complex.ofReal_pow, Real.sq_sqrt (Nat.cast_nonneg _), Complex.ofReal_natCast]
-
-/-- The Frobenius value of the trivial character in rank `n` is `υ_w(ϖ)^{-n} q^{n/2}`. -/
-private theorem frobeniusValue_one : D.frobeniusValue 1 n w ϖ =
-    ((D.υ.finiteComponent w ϖ.val : ℂˣ) : ℂ)⁻¹ ^ n *
-      (Real.sqrt (Nat.card (𝓞 E ⧸ w.asIdeal)) : ℂ) ^ n := by
-  have h : (1 : normOneIdeles (maximalRealSubfield E) E →ₜ* Circle)
-      (ideleDivConj (IdeleGroup.ofAdicCompletion (𝓞 E) E w ϖ.val)) = 1 := rfl
-  rw [D.frobeniusValue_def, h, Circle.coe_one, one_mul]
-
 /-- `q^s ν / ν' · θ_{s,s}(μ)(ϖ) = 1`, where `ν` is the Frobenius value of the trivial character in
 rank `n` and `ν'` that of `μ` in rank `n + s`. -/
 theorem pow_mul_frobeniusValue_div_mul_eq_one :
@@ -94,11 +74,12 @@ theorem pow_mul_frobeniusValue_div_mul_eq_one :
         D.frobeniusValue μ (n + s) w ϖ *
       ((normOneTwist D.υ (circleNormOneAutomorphicCharacter μ hμ) s s).finiteComponent w ϖ.val : ℂ)
       = 1 := by
-  rw [coe_finiteComponent_normOneTwist _ _ _ _ _ (isUniformizer_adicCompletion_iff.mp ϖ.prop),
+  rw [coe_finiteComponent_normOneTwist_of_valued_eq_exp_neg_one
+      _ _ _ _ _ (isUniformizer_adicCompletion_iff.mp ϖ.prop),
     coe_circleNormOneAutomorphicCharacter_apply, frobeniusValue_one, D.frobeniusValue_def,
-    natCard_eq_sqrt_sq w, zpow_neg, zpow_natCast,
+    w.natCard_quotient_eq_sqrt_sq, zpow_neg, zpow_natCast,
     show (s : ℤ) - 2 * s = -s by ring, zpow_neg, zpow_natCast]
-  have hr := sqrt_natCard_ne_zero w
+  have hr := w.sqrt_natCard_quotient_ne_zero
   have hu : (D.υ.finiteComponent w ϖ.val : ℂ) ≠ 0 := Units.ne_zero _
   have hm := Circle.coe_ne_zero (μ (ideleDivConj (IdeleGroup.ofAdicCompletion (𝓞 E) E w ϖ.val)))
   simp only [inv_pow]
@@ -114,10 +95,11 @@ theorem frobeniusValue_mul_mul_pow_eq (l : ℕ) :
       ((normOneTwist D.υ (circleNormOneAutomorphicCharacter μ hμ) (n + s)
         (s - l)).finiteComponent w ϖ.val : ℂ) := by
   have hϖ := isUniformizer_adicCompletion_iff.mp ϖ.prop
-  have hr := sqrt_natCard_ne_zero w
+  have hr := w.sqrt_natCard_quotient_ne_zero
   have hu : (D.υ.finiteComponent w ϖ.val : ℂ) ≠ 0 := Units.ne_zero _
-  rw [coe_finiteComponent_normOneTwist _ _ _ _ _ hϖ, coe_finiteComponent_normOneTwist _ _ _ _ _ hϖ,
-    coe_circleNormOneAutomorphicCharacter_apply, frobeniusValue_one, natCard_eq_sqrt_sq w,
+  rw [coe_finiteComponent_normOneTwist_of_valued_eq_exp_neg_one _ _ _ _ _ hϖ,
+    coe_finiteComponent_normOneTwist_of_valued_eq_exp_neg_one _ _ _ _ _ hϖ,
+    coe_circleNormOneAutomorphicCharacter_apply, frobeniusValue_one, w.natCard_quotient_eq_sqrt_sq,
     show (s : ℤ) - 2 * s = -s by ring, show (n + s : ℤ) - 2 * (s - l) = n + -s + (2 * l : ℕ) by
       push_cast; ring, zpow_add₀ hr, zpow_add₀ hr, neg_add, zpow_add₀ hu]
   simp only [zpow_neg, zpow_natCast, pow_mul, inv_pow]
@@ -171,13 +153,10 @@ theorem exists_hasSplitHeckePolynomialAt_scaleRoots_eq (D : WeilData Φ)
         (p := Submodule.span ℂ {v}) (v := v)
         (fun T ↦ h T ▸ Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self v)) i)
     exact ⟨a, ha.symm⟩
-  choose t' ht' using h_eig
-  have hQ := hasSplitHeckePolynomialAt_glnHeckePolynomial h_sph ht'
-  have ht'0 : t' 0 = 1 := h_inj (by
-    have h0 := ht' 0
-    rw [Fin.val_zero, splitHeckeOperator_zero_apply hw h_sph] at h0
-    simpa using h0.symm)
-  refine ⟨_, hQ, ?_⟩
+  choose t₀ ht₀ using h_eig
+  obtain ⟨t', ht'0, -, ht'⟩ :=
+    (hasSplitHeckePolynomialAt_glnHeckePolynomial h_sph ht₀).exists_eigenvalues_zero_eq_one h_inj
+  refine ⟨_, hasSplitHeckePolynomialAt_glnHeckePolynomial h_sph ht', ?_⟩
   -- Two expressions for the eigenvalue of the Hecke polynomial operator on `v ≠ 0`.
   have h_eval (T : ℂ) : ((glnHeckePolynomial (n + s) q t').reflect (n + s)).eval T =
       ((glnHeckePolynomial n q t).reflect n).eval

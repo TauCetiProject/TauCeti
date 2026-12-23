@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Bas
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Weight
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Splitting.Basic
 import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
+import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.FiniteComponent
 import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Conductor
 import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.InfinityType
 import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Splitting.Normalization
@@ -21,8 +22,9 @@ character of `E`, and `k`, `j` integers. This file names the Hecke character
 `θ_{k,j}(ν) : x ↦ ν(x / conj x) υ(x)^{-k} ‖x‖^{j - k/2}`
 (`TauCeti.GlobalNumberFields.HeckeCharacter.normOneTwist`). If `υ` is a splitting character for the
 CM type `Φ` and `ν` has weight `e`, then `θ_{k,j}(ν)` is algebraic, with exponent `j + e(w) - k` at
-the embedding of `w` in `Φ` and `j - e(w)` at its conjugate, and it is unramified wherever the tame
-part of `ν` is trivial. Its value at a uniformiser `ϖ` of `E_w` is
+the embedding of `w` in `Φ` and `j - e(w)` at its conjugate, and it is unramified at a finite place
+when the tame part of `ν` is trivial at both that place and its conjugate.
+At a uniformiser `ϖ` of `E_w` its value is
 `ν(ϖ / conj ϖ) υ_w(ϖ)^{-k} (√q_w)^{k - 2j}`, where `q_w` is the norm of `w`.
 
 These characters describe the Hecke polynomials of theta lifts between unitary groups: the roots
@@ -37,8 +39,8 @@ which a lift to a larger group adds are their values at uniformisers.
 * `TauCeti.CMType.HasWeightTamePart.infinityType_normOneTwist`: the infinity type of `θ_{k,j}(ν)`.
 * `TauCeti.CMType.HasWeightTamePart.conductorExponent_normOneTwist_eq_zero`: `θ_{k,j}(ν)` is
   unramified at every place where, as at its conjugate, `ν` has no tame part.
-* `TauCeti.GlobalNumberFields.HeckeCharacter.coe_finiteComponent_normOneTwist`: its value at a
-  uniformiser.
+* `HeckeCharacter.coe_finiteComponent_normOneTwist_of_valued_eq_exp_neg_one`:
+  its value at a uniformiser.
 
 ## References
 
@@ -70,9 +72,19 @@ theorem normOneTwist_def (υ : HeckeCharacter E) (ν : normOneAutomorphicCharact
       ofNormOneHom ν * υ ^ (-k) * normPow E ((j : ℂ) - (k : ℂ) / 2) :=
   (rfl)
 
+/-- On an idele representative, the twist is the base change times the two power factors. -/
+@[simp]
+theorem normOneTwist_apply_mk (υ : HeckeCharacter E) (ν : normOneAutomorphicCharacters E)
+    (k j : ℤ) (x : IdeleGroup (𝓞 E) E) :
+    normOneTwist υ ν k j (QuotientGroup.mk x) =
+      ν.val (ideleDivConj x) * υ (QuotientGroup.mk x) ^ (-k) *
+        normPow E ((j : ℂ) - (k : ℂ) / 2) (QuotientGroup.mk x) := by
+  rw [normOneTwist_def, mul_apply, mul_apply, ofNormOneHom_apply_mk]
+  simp
+
 /-- **The value of `θ_{k,j}(ν)` at a uniformiser** `ϖ` of `E_w` is
 `ν(ϖ / conj ϖ) υ_w(ϖ)^{-k} (√q_w)^{k - 2j}`, where `q_w` is the norm of `w`. -/
-theorem coe_finiteComponent_normOneTwist (υ : HeckeCharacter E)
+theorem coe_finiteComponent_normOneTwist_of_valued_eq_exp_neg_one (υ : HeckeCharacter E)
     (ν : normOneAutomorphicCharacters E) (k j : ℤ) (w : HeightOneSpectrum (𝓞 E))
     {ϖ : (w.adicCompletion E)ˣ} (hϖ : Valued.v (ϖ : w.adicCompletion E) = WithZero.exp (-1)) :
     ((normOneTwist υ ν k j).finiteComponent w ϖ : ℂ) =
@@ -81,24 +93,23 @@ theorem coe_finiteComponent_normOneTwist (υ : HeckeCharacter E)
           (Real.sqrt (Nat.card (𝓞 E ⧸ w.asIdeal)) : ℂ) ^ (k - 2 * j) := by
   have hq : (0 : ℝ) < Nat.card (𝓞 E ⧸ w.asIdeal) :=
     Nat.cast_pos.mpr (Nat.pos_of_ne_zero w.natCard_quotient_ne_zero)
-  -- The norm of the idele of `ϖ` is `q⁻¹`, and `(q⁻¹) ^ (j - k/2) = (√q) ^ (k - 2j)`.
   have h_norm : ((normPow E ((j : ℂ) - (k : ℂ) / 2)).finiteComponent w ϖ : ℂ) =
       (Real.sqrt (Nat.card (𝓞 E ⧸ w.asIdeal)) : ℂ) ^ (k - 2 * j) := by
-    rw [finiteComponent_apply, IdeleClassGroup.ofAdicCompletion_apply, normPow_apply,
-      ideleClassNorm_mk, coe_ideleNorm_ofAdicCompletion_of_valued_eq_exp_neg_one w hϖ,
+    rw [coe_finiteComponent_normPow_of_valued_eq_exp_neg_one _ w hϖ,
       Ideal.absNorm_apply, Submodule.cardQuot_apply]
-    have h_exp : (j : ℂ) - (k : ℂ) / 2 = (((j : ℝ) - k / 2 : ℝ) : ℂ) := by push_cast; ring
-    rw [h_exp, ← Complex.ofReal_cpow (by positivity), ← Complex.ofReal_zpow, Real.sqrt_eq_rpow,
-      ← Real.rpow_intCast, ← Real.rpow_mul hq.le, Real.inv_rpow hq.le, ← Real.rpow_neg hq.le]
+    have h_exp : -((j : ℂ) - (k : ℂ) / 2) = (((k / 2 : ℝ) - j : ℝ) : ℂ) := by
+      push_cast
+      ring
+    rw [h_exp, ← Complex.ofReal_natCast, ← Complex.ofReal_cpow (by positivity),
+      ← Complex.ofReal_zpow, Real.sqrt_eq_rpow, ← Real.rpow_intCast, ← Real.rpow_mul hq.le]
     congr 2
     push_cast
     ring
-  rw [normOneTwist_def, finiteComponent_mul, finiteComponent_mul, mul_apply, mul_apply,
-    Units.val_mul, Units.val_mul, h_norm]
-  congr 2
-  · rw [finiteComponent_apply, IdeleClassGroup.ofAdicCompletion_apply, ofNormOneHom_apply_mk]
-  · rw [← Units.val_zpow_eq_zpow_val]
-    simp [finiteComponent_apply]
+  rw [finiteComponent_apply, IdeleClassGroup.ofAdicCompletion_apply, normOneTwist_apply_mk,
+    Units.val_mul, Units.val_mul, Units.val_zpow_eq_zpow_val]
+  simpa only [finiteComponent_apply, IdeleClassGroup.ofAdicCompletion_apply] using
+    congrArg (ν.val (ideleDivConj (IdeleGroup.ofAdicCompletion (𝓞 E) E w ϖ)) *
+      (υ.finiteComponent w ϖ : ℂ) ^ (-k) * ·) h_norm
 
 end TauCeti.GlobalNumberFields.HeckeCharacter
 
@@ -130,20 +141,16 @@ theorem infinityType_normOneTwist (h : Φ.HasWeightTamePart e ψ ν) (hυ : υ.I
   rw [normOneTwist_def, hυ.infinityType_mul_zpow_mul_normPow hν]
   congr 1
   funext φ
-  -- Every embedding is the default embedding of its place or the conjugate of that.
-  obtain ⟨w, rfl | rfl⟩ : ∃ w : InfinitePlace E,
-      φ = w.embedding ∨ φ = ComplexEmbedding.conjugate w.embedding :=
-    ⟨InfinitePlace.mk φ, (embedding_mk_eq φ).imp Eq.symm fun h ↦ by
-      rw [h, ComplexEmbedding.involutive_conjugate E φ]⟩
+  obtain ⟨w, rfl | rfl⟩ := exists_eq_embedding_or_conjugate φ
   · by_cases hw : w.embedding ∈ Φ <;> simp [weightToDefault_apply, hw] <;> ring
   · have hc : ComplexEmbedding.conjugate w.embedding ∈ Φ ↔ w.embedding ∉ Φ :=
       Φ.star_mem_iff w.embedding
     by_cases hw : w.embedding ∈ Φ <;>
       simp [weightToDefault_apply, hw, hc, mk_conjugate_eq] <;> ring
 
-/-- **`θ_{k,j}(ν)` is unramified where `ν` has no tame part.** If `ν` has a tame part on `Q` and `υ`
-is a splitting character, `θ_{k,j}(ν)` is unramified at every finite place `v` such that neither `v`
-nor its conjugate is in `Q`. -/
+/-- **`θ_{k,j}(ν)` is unramified outside `Q ∪ conj Q`.** If `ν` has a tame part on `Q` and `υ`
+is a splitting character, the conductor exponent vanishes when both `v` and its conjugate lie
+outside `Q`. -/
 theorem conductorExponent_normOneTwist_eq_zero (h : Φ.HasWeightTamePart e ψ ν)
     (hυ : υ.IsSplitting Φ)
     (hprin : ∀ x : normOneIdeles (maximalRealSubfield E) E,
