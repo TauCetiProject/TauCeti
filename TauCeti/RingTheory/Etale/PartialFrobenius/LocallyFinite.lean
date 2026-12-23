@@ -14,6 +14,7 @@ import Mathlib.RingTheory.NoetherNormalization
 import Mathlib.RingTheory.Smooth.Flat
 import TauCeti.Algebra.Module.LinearMap.Semilinear.Tower
 import TauCeti.Algebra.MvPolynomial.Degrees
+import TauCeti.LinearAlgebra.TensorProduct.Basic
 import TauCeti.RingTheory.Etale.NoetherianDescent
 import TauCeti.RingTheory.Flat.Models
 import TauCeti.RingTheory.Flat.TorsionFree
@@ -195,10 +196,9 @@ private theorem twist_tmul {σ : Ω →+* Ω} (F : B →ₛₗ[σ] B) (φ : B �
 private theorem baseChange_twist {σ : Ω →+* Ω} (F : B →ₛₗ[σ] B) (φ : B →ₐ[A] B)
     (hF : ∀ b, F b = φ b) {N N' : Type*} [AddCommGroup N] [Module A N] [AddCommGroup N']
     [Module A N'] (g : N →ₗ[A] N') (x : B ⊗[A] N) :
-    g.baseChange B (twist F φ hF N x) = twist F φ hF N' (g.baseChange B x) := by
-  induction x with
-  | add x y hx hy => simp only [map_add, hx, hy]
-  | tmul b n => simp
+    g.baseChange B (twist F φ hF N x) = twist F φ hF N' (g.baseChange B x) :=
+  -- by definition `twist F φ hF N` is `φ ⊗ N` and `g.baseChange B` is `B ⊗ g` as a function
+  LinearMap.lTensor_rTensor_comm φ.toLinearMap g x
 
 variable (K A R) in
 attribute [local instance] Algebra.TensorProduct.rightAlgebra in

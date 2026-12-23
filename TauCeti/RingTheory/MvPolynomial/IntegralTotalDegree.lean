@@ -44,8 +44,10 @@ ring embeds in the product of the fraction fields of its quotients by the minima
 
 * `MvPolynomial.exists_totalDegree_le_algebraMap_eq_trace_mul`: the trace of a product of two
   integral elements of bounded degree is a polynomial of bounded total degree.
-* `MvPolynomial.fg_span_of_forall_exists_monic_of_isFractionRing`: finiteness in a finite extension
-  of the fraction field.
+* `MvPolynomial.fg_span_of_forall_exists_monic_of_isSeparable`: finiteness in a finite separable
+  extension of the fraction field, over any field `k`.
+* `MvPolynomial.fg_span_of_forall_exists_monic_of_isFractionRing`: finiteness in any finite
+  extension of the fraction field, when `k` is perfect.
 * `MvPolynomial.fg_span_of_forall_exists_monic`: finiteness in a reduced ring, finite and
   torsion-free over the polynomial ring.
 -/
@@ -139,10 +141,10 @@ theorem exists_totalDegree_le_algebraMap_eq_trace_mul [Field F] [Algebra (MvPoly
     norm_cast at hle ⊢
     lia
 
-/-- The separable case of `fg_span_of_forall_exists_monic_of_isFractionRing`: the coordinates of the
-elements of `S` in the basis dual to an integral basis for the trace form are polynomials of bounded
-total degree. -/
-private theorem fg_span_of_isSeparable [Finite ι] [Field F] [Algebra (MvPolynomial ι k) F]
+/-- Let `k` be a field and `L` a finite separable extension of the fraction field of `k[X]`, for
+finitely many variables. A set of elements of `L` that are roots of monic polynomials over `k[X]`
+with coefficients of bounded total degree spans a finite-dimensional `k`-subspace. -/
+theorem fg_span_of_forall_exists_monic_of_isSeparable [Finite ι] [Field F] [Algebra (MvPolynomial ι k) F]
     [IsFractionRing (MvPolynomial ι k) F] [Field L] [Algebra F L] [FiniteDimensional F L]
     [Algebra.IsSeparable F L]
     [Algebra (MvPolynomial ι k) L] [IsScalarTower (MvPolynomial ι k) F L]
@@ -157,7 +159,8 @@ private theorem fg_span_of_isSeparable [Finite ι] [Field F] [Algebra (MvPolynom
   choose R hR hRb using hb
   choose d hd using fun j ↦ exists_forall_totalDegree_coeff_le (R j)
   obtain ⟨n, hn⟩ := Finite.exists_le d
-  -- the coordinates `x ↦ tr (x * b j)`
+  -- the coordinates `x ↦ tr (x * b j)` in the basis dual to `b` for the trace form; on `S` they are
+  -- polynomials of bounded total degree
   let Φ : L →ₗ[k] s → F :=
     LinearMap.pi fun j ↦ ((Algebra.traceForm F L).flip (b j)).restrictScalars k
   have hΦ (x : L) (j : s) : Φ x j = Algebra.trace F L (x * b j) := rfl
@@ -208,7 +211,8 @@ theorem fg_span_of_forall_exists_monic_of_isFractionRing [Finite ι] [PerfectFie
   -- the `p ^ e`-th powers of the elements of `S` lie in the separable closure
   let T : Set E := {y | ∃ x ∈ S, (y : L) = x ^ p ^ e}
   have hT : (Submodule.span k T).FG := by
-    refine fg_span_of_isSeparable (ι := ι) (F := F) (p ^ e * m) fun y ⟨x, hx, hyx⟩ ↦ ?_
+    refine fg_span_of_forall_exists_monic_of_isSeparable (ι := ι) (F := F) (p ^ e * m)
+      fun y ⟨x, hx, hyx⟩ ↦ ?_
     obtain ⟨Q, hQ, hQm, hQx⟩ := hS x hx
     refine ⟨Q.map (iterateFrobenius _ p e), hQ.map _, fun i ↦ ?_, Subtype.val_injective ?_⟩
     · rw [Polynomial.coeff_map, iterateFrobenius_def]
