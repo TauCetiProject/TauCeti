@@ -10,6 +10,7 @@ public import Mathlib.CategoryTheory.ObjectProperty.FiniteLimits
 public import Mathlib.CategoryTheory.ObjectProperty.FiniteProducts
 public import Mathlib.CategoryTheory.ObjectProperty.Kernels
 public import Mathlib.CategoryTheory.Preadditive.LeftExact
+import TauCeti.CategoryTheory.Exact.KernelCokernelPair
 
 /-!
 # Full subcategories closed under kernels or cokernels
@@ -19,6 +20,11 @@ closed under kernels (or under cokernels), then `P` is closed under isomorphisms
 (`CategoryTheory.ObjectProperty.isClosedUnderIsomorphisms_of_isClosedUnderKernels`,
 `CategoryTheory.ObjectProperty.isClosedUnderIsomorphisms_of_isClosedUnderCokernels`), since any
 isomorphic object is a kernel (resp. cokernel) of a zero morphism.
+
+If `C` has a zero object, a weaker closure is enough: that `P` holds for the last term of a short
+exact sequence whose first two terms satisfy `P`. Then `P` is closed under isomorphisms
+(`CategoryTheory.ObjectProperty.isClosedUnderIsomorphisms_of_prop_X₃`), and it holds for `0` as soon
+as it holds for some object (`CategoryTheory.ObjectProperty.prop_zero_of_prop_X₃`).
 
 When `C` is preadditive with a zero object and finite products and `P` contains zero and is closed
 under finite products, closure under kernels implies that `P.ι : P.FullSubcategory ⥤ C` preserves
@@ -68,6 +74,31 @@ instance (priority := 100) isClosedUnderIsomorphisms_of_isClosedUnderCokernels
       (IsCokernel.cokernelIso (0 : X ⟶ X) e.hom (CokernelCofork.IsColimit.ofId (0 : X ⟶ X) rfl) e
         (by simp))
       hX hX
+
+variable [HasZeroObject C] (prop_X₃ : ∀ S : ShortComplex C, S.ShortExact → P S.X₁ → P S.X₂ → P S.X₃)
+
+open scoped ZeroObject
+
+include prop_X₃
+
+/-- Let `P` be a property of objects such that the last term of a short exact sequence satisfies
+`P` whenever the first two terms do. If `P` holds for some object `X`, then it holds for the zero
+object, by the short exact sequence `0 ⟶ X ⟶ X ⟶ 0 ⟶ 0`. -/
+theorem prop_zero_of_prop_X₃ {X : C} (hX : P X) : P 0 := by
+  let S := ShortComplex.mk (𝟙 X) (0 : X ⟶ 0) (by simp)
+  have h := TauCeti.IsKernelCokernelPair.of_isIso_f_of_isZero S (isZero_zero C)
+  have := h.hasHomology
+  exact prop_X₃ S h.shortExact hX hX
+
+/-- A property of objects is closed under isomorphisms if the last term of a short exact sequence
+satisfies it whenever the first two terms do: if `X` lies in `P` and `e : X ≅ Y`, then
+`0 ⟶ 0 ⟶ X ⟶ Y ⟶ 0` is short exact. -/
+theorem isClosedUnderIsomorphisms_of_prop_X₃ : P.IsClosedUnderIsomorphisms where
+  of_iso {X Y} e hX := by
+    let S := ShortComplex.mk (0 : 0 ⟶ X) e.hom (by simp)
+    have h := TauCeti.IsKernelCokernelPair.of_isIso_g_of_isZero S (isZero_zero C)
+    have := h.hasHomology
+    exact prop_X₃ S h.shortExact (P.prop_zero_of_prop_X₃ prop_X₃ hX) hX
 
 end IsClosedUnderIsomorphisms
 
