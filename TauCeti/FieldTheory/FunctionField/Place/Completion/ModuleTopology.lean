@@ -44,59 +44,7 @@ variable {k k' F F' : Type*} [Field k] [Field k'] [Field F] [Field F']
   [Algebra k F] [Algebra k k'] [Algebra k' F'] [Algebra k F'] [Algebra F F']
   [IsScalarTower k k' F'] [IsScalarTower k F F']
   [Algebra.IsIntegral F F'] (P : Place k F) (P' : Place k' F')
-  (hP : P'.restrict k F = P)
-
-/-- If `s` generates `𝒪̂_{P'}` over `𝒪̂_P` and `y / a ∈ 𝒪̂_{P'}` for a nonzero `a ∈ F̂_P`, then
-`y = ∑ a d_j s_j` with every `d_j ∈ 𝒪̂_P`. -/
-private theorem exists_eq_linearCombination_of_div_mem_integers {m : ℕ}
-    (s : Fin m → P'.completionPlace.integers)
-    (hs : letI := P.completionIntegersExtensionAlgebra P' hP
-      Submodule.span P.completionPlace.integers (Set.range s) = ⊤)
-    {a : P.Completion} (ha : a ≠ 0) {y : P'.Completion}
-    (hy : y / P.completionExtension P' hP a ∈ P'.completionPlace.integers) :
-    letI := P.completionExtensionAlgebra P' hP
-    ∃ d : Fin m → P.completionPlace.integers,
-      y = Fintype.linearCombination P.Completion (fun j ↦ (s j : P'.Completion))
-        fun j ↦ a * d j := by
-  let _ := P.completionExtensionAlgebra P' hP
-  let _ := P.completionIntegersExtensionAlgebra P' hP
-  have hmem : (⟨_, hy⟩ : P'.completionPlace.integers) ∈
-      Submodule.span P.completionPlace.integers (Set.range s) := hs ▸ Submodule.mem_top
-  obtain ⟨d, hd⟩ := (Submodule.mem_span_range_iff_exists_fun _).mp hmem
-  have hd' := congrArg (fun z : P'.completionPlace.integers ↦ (z : P'.Completion)) hd
-  push_cast [Algebra.smul_def, coe_algebraMap_completionIntegersExtensionAlgebra] at hd'
-  have ha' : P.completionExtension P' hP a ≠ 0 := (map_ne_zero _).mpr ha
-  refine ⟨d, ?_⟩
-  calc y = P.completionExtension P' hP a * (y / P.completionExtension P' hP a) := by
-        field_simp
-    _ = _ := by
-        rw [← hd', Finset.mul_sum, Fintype.linearCombination_apply]
-        refine Finset.sum_congr rfl fun j _ ↦ ?_
-        rw [Algebra.smul_def, algebraMap_completionExtensionAlgebra, map_mul, mul_assoc]
-
-/-- Every element `y` of `F̂'_{P'}` becomes integral after division by the image of a suitable
-nonzero element of `F̂_P`, namely a negative power of a uniformizer. -/
-private theorem exists_ne_zero_div_completionExtension_mem_integers (y : P'.Completion) :
-    ∃ a : P.Completion, a ≠ 0 ∧
-      y / P.completionExtension P' hP a ∈ P'.completionPlace.integers := by
-  obtain ⟨ϖ, hϖ0, hϖ⟩ := P.completionPlace.exists_ne_zero_ord_eq 1
-  set E := P.completionExtension P' hP ϖ
-  have hE0 : E ≠ 0 := (map_ne_zero _).mpr hϖ0
-  have hE : P'.completionPlace.ord E = ramificationIdx F P' := by
-    simp [E, hϖ]
-  obtain ⟨N, hN⟩ : ∃ N : ℕ, y * E ^ N ∈ P'.completionPlace.integers := by
-    rcases eq_or_ne y 0 with rfl | hy
-    · exact ⟨0, by simp⟩
-    refine ⟨(P'.completionPlace.ord y).natAbs, ?_⟩
-    rw [mem_integers_iff_ord_nonneg, P'.completionPlace.ord_mul hy (pow_ne_zero _ hE0),
-      P'.completionPlace.ord_pow, hE]
-    have he : (1 : ℤ) ≤ ramificationIdx F P' := by exact_mod_cast ramificationIdx_pos F P'
-    rw [Int.natCast_natAbs]
-    nlinarith [neg_abs_le (P'.completionPlace.ord y), abs_nonneg (P'.completionPlace.ord y)]
-  exact ⟨(ϖ ^ N)⁻¹, inv_ne_zero (pow_ne_zero N hϖ0), by
-    rwa [map_inv₀, map_pow, div_inv_eq_mul]⟩
-
-variable [FiniteDimensional (P'.restrict k F).ResidueField P'.ResidueField]
+  (hP : P'.restrict k F = P) [FiniteDimensional (P'.restrict k F).ResidueField P'.ResidueField]
 
 /-- **The completed extension carries the module topology.** For an integral extension `F' / F`
 with finite residue extension at `P' ∣ P`, the valuation topology of `F̂'_{P'}` is its module

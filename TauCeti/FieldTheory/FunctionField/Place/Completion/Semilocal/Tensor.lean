@@ -10,6 +10,7 @@ public import TauCeti.FieldTheory.FunctionField.Place.Completion.ModuleTopology
 public import TauCeti.FieldTheory.FunctionField.Place.Completion.Semilocal.Basic
 import Mathlib.RingTheory.DedekindDomain.IntegralClosure
 import Mathlib.RingTheory.Localization.BaseChange
+import Mathlib.Topology.Algebra.Group.Units
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Independence
 import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
 
@@ -63,8 +64,10 @@ The units of the boundary algebra over a holomorphy ring are described in
 * `TauCeti.piCompletionTensorHom_bijective`: the map `K_T ⊗[R] R' → ∏_{P' ∣ T} F'_{P'}` is
   bijective.
 * `TauCeti.continuous_piCompletionTensorPiEquiv_symm` and
-  `TauCeti.continuous_piCompletionTensorPiUnitsEquiv_symm`: the inverse isomorphisms are
-  continuous.
+  `TauCeti.continuous_piCompletionTensorPiUnitsEquiv_symm`, with their function-field forms
+  `TauCeti.continuous_piCompletionTensorPiEquivOfIsFunctionField_symm` and
+  `TauCeti.continuous_piCompletionTensorPiUnitsEquivOfIsFunctionField_symm`: the inverse
+  isomorphisms are continuous.
 
 ## References
 
@@ -388,26 +391,10 @@ theorem continuous_piCompletionTensorPiUnitsEquiv_symm (hT : T.Finite)
     [ContinuousAdd ((∀ P : T, P.val.Completion) ⊗[R] (∀ i, integralClosure R (F' i)))]
     [ContinuousSMul (∀ P : T, P.val.Completion)
       ((∀ P : T, P.val.Completion) ⊗[R] (∀ i, integralClosure R (F' i)))] :
-    Continuous (piCompletionTensorPiUnitsEquiv k' F' R hT).symm := by
-  have hc := continuous_piCompletionTensorPiEquiv_symm (k' := k') (F' := F') (R := R) hT
-  have hval (u : ∀ i, ∀ P' : {P' : Place (k' i) (F' i) | P'.restrict k F ∈ T},
-      P'.val.Completionˣ) : ((piCompletionTensorPiUnitsEquiv k' F' R hT).symm u :
-        (∀ P : T, P.val.Completion) ⊗[R] (∀ i, integralClosure R (F' i))) =
-      (piCompletionTensorPiEquiv k' F' R hT).symm fun i P' ↦ (u i P' : P'.val.Completion) := by
-    refine (piCompletionTensorPiEquiv k' F' R hT).injective (funext fun i ↦ funext fun P' ↦ ?_)
-    rw [RingEquiv.apply_symm_apply, ← coe_piCompletionTensorPiUnitsEquiv_apply,
-      MulEquiv.apply_symm_apply]
-  have hcoe : Continuous fun (u : ∀ i, ∀ P' : {P' : Place (k' i) (F' i) | P'.restrict k F ∈ T},
-      P'.val.Completionˣ) (i : ι) P' ↦ (u i P' : P'.val.Completion) :=
-    continuous_pi fun i ↦ continuous_pi fun P' ↦
-      Units.continuous_val.comp ((continuous_apply P').comp (continuous_apply i))
-  have hcoe' : Continuous fun (u : ∀ i, ∀ P' : {P' : Place (k' i) (F' i) | P'.restrict k F ∈ T},
-      P'.val.Completionˣ) (i : ι) P' ↦ (↑(u i P')⁻¹ : P'.val.Completion) :=
-    continuous_pi fun i ↦ continuous_pi fun P' ↦
-      Units.continuous_coe_inv.comp ((continuous_apply P').comp (continuous_apply i))
-  refine Units.continuous_iff.mpr ⟨?_, ?_⟩
-  · simpa only [Function.comp_def, hval] using hc.comp hcoe
-  · simpa only [← map_inv, hval, Pi.inv_apply, Function.comp_def] using hc.comp hcoe'
+    Continuous (piCompletionTensorPiUnitsEquiv k' F' R hT).symm :=
+  (continuous_piCompletionTensorPiEquiv_symm hT).units_map _ |>.comp <|
+    (ContinuousMulEquiv.piUnits).symm.continuous.comp <|
+      continuous_pi fun i ↦ (ContinuousMulEquiv.piUnits).symm.continuous.comp (continuous_apply i)
 
 end Equiv
 
@@ -438,6 +425,32 @@ theorem piCompletionTensorPiEquivOfIsFunctionField_tmul (hF : IsFunctionField k 
         P'.val.completionEmbedding (b i : F' i) :=
   haveI (i : ι) (P : T) := Place.moduleFinite_integralClosure_of_isFunctionField (F' i) P.val hF
   piCompletionTensorPiEquiv_tmul hT a b i P'
+
+/-- `TauCeti.piCompletionTensorPiEquivOfIsFunctionField` is semilinear over `∏_{P ∈ T} F_P`:
+scaling by `c` multiplies the component at a place `P' ∣ P` by the image of `c_P`. -/
+@[simp]
+theorem piCompletionTensorPiEquivOfIsFunctionField_smul (hF : IsFunctionField k F)
+    (hT : T.Finite) (c : ∀ P : T, P.val.Completion)
+    (x : (∀ P : T, P.val.Completion) ⊗[R] (∀ i, integralClosure R (F' i))) (i : ι)
+    (P' : {P' : Place (k' i) (F' i) | P'.restrict k F ∈ T}) :
+    piCompletionTensorPiEquivOfIsFunctionField k' F' R hF hT (c • x) i P' =
+      (P'.val.restrict k F).completionExtension P'.val rfl (c ⟨_, P'.prop⟩) *
+        piCompletionTensorPiEquivOfIsFunctionField k' F' R hF hT x i P' :=
+  haveI (i : ι) (P : T) := Place.moduleFinite_integralClosure_of_isFunctionField (F' i) P.val hF
+  piCompletionTensorPiEquiv_smul hT c x i P'
+
+/-- The inverse of `TauCeti.piCompletionTensorPiEquivOfIsFunctionField` is continuous for any
+topology on the boundary algebra `(∏_{P ∈ T} F_P) ⊗[R] ∏ᵢ R'ᵢ` making addition and the scalar
+multiplication by `∏_{P ∈ T} F_P` continuous, such as its module topology over `∏_{P ∈ T} F_P`. -/
+theorem continuous_piCompletionTensorPiEquivOfIsFunctionField_symm
+    (hF : IsFunctionField k F) (hT : T.Finite)
+    [TopologicalSpace ((∀ P : T, P.val.Completion) ⊗[R] (∀ i, integralClosure R (F' i)))]
+    [ContinuousAdd ((∀ P : T, P.val.Completion) ⊗[R] (∀ i, integralClosure R (F' i)))]
+    [ContinuousSMul (∀ P : T, P.val.Completion)
+      ((∀ P : T, P.val.Completion) ⊗[R] (∀ i, integralClosure R (F' i)))] :
+    Continuous (piCompletionTensorPiEquivOfIsFunctionField k' F' R hF hT).symm :=
+  haveI (i : ι) (P : T) := Place.moduleFinite_integralClosure_of_isFunctionField (F' i) P.val hF
+  continuous_piCompletionTensorPiEquiv_symm hT
 
 variable (k' F') in
 /-- `TauCeti.piCompletionTensorPiUnitsEquiv` for an algebraic function field `F / k`, where the
