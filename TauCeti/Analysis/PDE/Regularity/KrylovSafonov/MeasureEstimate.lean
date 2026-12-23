@@ -494,7 +494,7 @@ private theorem exists_mul_volume_ball_le_volume_setOf_lt_inter_ball_of_volume_b
   have hvcl : ContinuousOn v (closure (ball c R ∩ v ⁻¹' Ioi 0)) :=
     hvc.mono ((closure_mono inter_subset_left).trans closure_ball_subset_closedBall)
   have hfront (z : EuclideanSpace ℝ ι) (hz : z ∈ frontier (ball c R ∩ v ⁻¹' Ioi 0)) : v z ≤ 0 :=
-    le_of_mem_frontier_inter_preimage_Ioi isOpen_ball (hvc.mono ball_subset_closedBall)
+    le_of_mem_frontier_inter_preimage_Ioi (hvc.mono ball_subset_closedBall)
       (fun y hy ↦ hvs y (frontier_ball_subset_sphere hy)) hz
   -- The barrier has risen by `2 / A` at `x₀`, so `v x₀ ≥ 1`.
   have hgx₀ : (τ ^ 2 + θ ^ 2) ^ (-β) ≤ g x₀ := by

@@ -223,7 +223,7 @@ private theorem exists_le_and_mem_and_le_frontier_and_mul_value_nonpos
     (hcont.mono subset_closure).isOpen_inter_preimage Ω.isOpen isOpen_Ioi⟩
   have hVΩ : V ≤ Ω := fun _ hy => hy.1
   refine ⟨V, hVΩ, ⟨hx, hxm⟩,
-    fun z hz => le_of_mem_frontier_inter_preimage_Ioi Ω.isOpen (hcont.mono subset_closure) hm hz,
+    fun z hz => le_of_mem_frontier_inter_preimage_Ioi (hcont.mono subset_closure) hm hz,
     ?_⟩
   filter_upwards [ae_restrict_of_ae_restrict_of_subset hVΩ hc,
     ae_restrict_of_ae_restrict_of_subset hVΩ hū, ae_restrict_mem V.isOpen.measurableSet]
