@@ -67,6 +67,9 @@ estimate** `‖K x y‖ ≤ C₀ dist x y ^ (-n)` it then holds with the factor 
   space with an additive Haar measure and `n` its dimension (`integrable_smul_of_isOpen`), and
   Hörmander estimates
   (`setLIntegral_enorm_sub_le`, `setLIntegral_enorm_sub_left_le`).
+* `TauCeti.integrable_kernel_mul_mul_of_continuousOn_of_disjoint`: integrability of
+  `(x, y) ↦ K x y * f y * g x` for a kernel continuous off the diagonal and continuous compactly
+  supported `f, g` with disjoint supports.
 * `TauCeti.norm_sub_add_norm_sub_le_of_norm_sub_le`: a one-variable smoothness estimate for `k`
   gives the two-variable smoothness estimate for the difference kernel `(x, y) ↦ k (x - y)`.
 * `TauCeti.setLIntegral_enorm_sub_le_of_norm_sub_le_mul_rpow`: the standard smoothness estimate
@@ -503,6 +506,38 @@ theorem norm_sub_add_norm_sub_le_of_norm_sub_le {X E : Type*} [SeminormedAddComm
   exact (add_le_add b₁ b₂).trans_eq (by ring)
 
 end IsStandardKernel
+
+section Integrable
+
+variable {X R : Type*} [TopologicalSpace X] [T2Space X] [MeasurableSpace X]
+  [OpensMeasurableSpace X] [SecondCountableTopology X] [NormedRing R]
+
+/-- For a kernel `K` continuous off the diagonal and continuous compactly supported functions
+`f, g` with disjoint supports, the product `(x, y) ↦ K x y * f y * g x` is integrable on
+`X × X` with respect to `μ.prod μ`. -/
+theorem integrable_kernel_mul_mul_of_continuousOn_of_disjoint
+    {K : X → X → R} (μ : Measure X) [IsFiniteMeasureOnCompacts μ] [SFinite μ]
+    (hK : ContinuousOn (Function.uncurry K) {p : X × X | p.1 ≠ p.2})
+    {f g : X → R} (hfc : Continuous f) (hgc : Continuous g)
+    (hf : HasCompactSupport f) (hg : HasCompactSupport g)
+    (hdisj : Disjoint (tsupport f) (tsupport g)) :
+    Integrable (fun p : X × X ↦ K p.1 p.2 * f p.2 * g p.1) (μ.prod μ) := by
+  have hcont : ContinuousOn (fun p : X × X ↦ K p.1 p.2 * f p.2 * g p.1)
+      (tsupport g ×ˢ tsupport f) := by
+    have hsub : tsupport g ×ˢ tsupport f ⊆ {p : X × X | p.1 ≠ p.2} := by
+      rintro ⟨x, y⟩ ⟨hx, hy⟩ hxy
+      exact hdisj.le_bot ⟨hxy ▸ hy, hx⟩
+    exact ((hK.mono hsub).mul (hfc.comp continuous_snd).continuousOn).mul
+      (hgc.comp continuous_fst).continuousOn
+  have hsupp : Function.support (fun p : X × X ↦ K p.1 p.2 * f p.2 * g p.1) ⊆
+      tsupport g ×ˢ tsupport f := by
+    rintro ⟨x, y⟩ hne
+    exact ⟨subset_tsupport g fun h ↦ hne (by simp [h]),
+      subset_tsupport f fun h ↦ hne (by simp [h])⟩
+  exact (integrableOn_iff_integrable_of_support_subset hsupp).1
+    (hcont.integrableOn_compact (hg.prod hf))
+
+end Integrable
 
 section Pi
 

@@ -10,6 +10,7 @@ import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
+import TauCeti.MeasureTheory.Integral.CalderonZygmund.StandardKernel
 import TauCeti.MeasureTheory.Function.LpSeminorm.Support
 import TauCeti.Topology.Algebra.Support
 
@@ -228,31 +229,6 @@ theorem hasOffDiagKernel_iff [MeasurableSpace V] {B : 𝓢(V, ℂ) →ₗ[ℂ] �
       Disjoint (tsupport f) (tsupport g) → B f g = ∫ x, ∫ y, K x y * f y * g x ∂μ ∂μ :=
   ⟨fun h ↦ h.eq_integral, fun h ↦ ⟨h⟩⟩
 
-/-- For a kernel `K` continuous off the diagonal and compactly supported Schwartz functions
-`f, g` with disjoint supports, the product `(x, y) ↦ K x y * f y * g x` is integrable on
-`V × V` with respect to `μ.prod μ`. -/
-theorem integrable_kernel_mul_mul_of_continuousOn_of_disjoint [MeasurableSpace V]
-    [OpensMeasurableSpace V] [SecondCountableTopology V]
-    {K : V → V → ℂ} (μ : Measure V) [IsFiniteMeasureOnCompacts μ] [SFinite μ]
-    (hK : ContinuousOn (Function.uncurry K) {p : V × V | p.1 ≠ p.2})
-    {f g : 𝓢(V, ℂ)} (hf : HasCompactSupport f) (hg : HasCompactSupport g)
-    (hdisj : Disjoint (tsupport f) (tsupport g)) :
-    Integrable (fun p : V × V ↦ K p.1 p.2 * f p.2 * g p.1) (μ.prod μ) := by
-  have hcont : ContinuousOn (fun p : V × V ↦ K p.1 p.2 * f p.2 * g p.1)
-      (tsupport g ×ˢ tsupport f) := by
-    have hsub : tsupport g ×ˢ tsupport f ⊆ {p : V × V | p.1 ≠ p.2} := by
-      rintro ⟨x, y⟩ ⟨hx, hy⟩ hxy
-      exact hdisj.le_bot ⟨hxy ▸ hy, hx⟩
-    exact ((hK.mono hsub).mul (f.continuous.comp continuous_snd).continuousOn).mul
-      (g.continuous.comp continuous_fst).continuousOn
-  have hsupp : Function.support (fun p : V × V ↦ K p.1 p.2 * f p.2 * g p.1) ⊆
-      tsupport g ×ˢ tsupport f := by
-    rintro ⟨x, y⟩ hne
-    exact ⟨subset_tsupport g fun h ↦ hne (by simp [h]),
-      subset_tsupport f fun h ↦ hne (by simp [h])⟩
-  exact (integrableOn_iff_integrable_of_support_subset hsupp).1
-    (hcont.integrableOn_compact (hg.prod hf))
-
 namespace HasOffDiagKernel
 
 variable [MeasurableSpace V] {B B₁ B₂ : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[ℂ] ℂ}
@@ -289,7 +265,8 @@ theorem flip [OpensMeasurableSpace V] [SecondCountableTopology V]
     HasOffDiagKernel B.flip (fun x y ↦ K y x) μ := by
   refine ⟨fun f g hf hg hdisj ↦ ?_⟩
   rw [LinearMap.flip_apply, h.eq_integral g f hg hf hdisj.symm]
-  have hint := integrable_kernel_mul_mul_of_continuousOn_of_disjoint μ hK hg hf hdisj.symm
+  have hint := integrable_kernel_mul_mul_of_continuousOn_of_disjoint μ hK g.continuous
+    f.continuous hg hf hdisj.symm
   rw [integral_integral_swap hint]
   refine integral_congr_ae (ae_of_all _ fun x ↦ integral_congr_ae (ae_of_all _ fun y ↦ ?_))
   ring
@@ -305,8 +282,10 @@ theorem add [OpensMeasurableSpace V] [SecondCountableTopology V]
   refine ⟨fun f g hf hg hdisj ↦ ?_⟩
   rw [LinearMap.add_apply, LinearMap.add_apply, h₁.eq_integral f g hf hg hdisj,
     h₂.eq_integral f g hf hg hdisj]
-  have hint₁ := integrable_kernel_mul_mul_of_continuousOn_of_disjoint μ hK₁ hf hg hdisj
-  have hint₂ := integrable_kernel_mul_mul_of_continuousOn_of_disjoint μ hK₂ hf hg hdisj
+  have hint₁ := integrable_kernel_mul_mul_of_continuousOn_of_disjoint μ hK₁
+    f.continuous g.continuous hf hg hdisj
+  have hint₂ := integrable_kernel_mul_mul_of_continuousOn_of_disjoint μ hK₂
+    f.continuous g.continuous hf hg hdisj
   rw [← integral_add hint₁.integral_prod_left hint₂.integral_prod_left]
   refine integral_congr_ae ?_
   filter_upwards [hint₁.prod_right_ae, hint₂.prod_right_ae] with x hx₁ hx₂
