@@ -134,7 +134,7 @@ theorem relativeProjVeroneseChartTwistingSheafIso_hom_app (U : X.Opens) (n : ℤ
           (A.irrelevant_le_map_veroneseSectionsGradedHom d U) (fun _ h ↦ h) s) :=
   -- The general formula is applied to the comparison through its defining equation, so that the
   -- kernel does not compare the comparison with its unfolding inside the map on sections.
-  TauCeti.AlgebraicGeometry.hom_app_eq_of_eq_mapIso_trans
+  TauCeti.AlgebraicGeometry.pushforward_mapIso_trans_hom_app_apply
     (relativeProjVeroneseChartTwistingSheafIso.eq_def A d U n) (homOfLE hW)
     (ConcreteCategory.congr_hom (Proj.twistingSheafMap_app _
       (A.irrelevant_le_map_veroneseSectionsGradedHom d U) _) s)

@@ -57,7 +57,7 @@ variable {X Y : Scheme.{u}}
 /-- Let `c : P' ≅ P` be an isomorphism of schemes with `c⁻¹ = v ≫ m`, and `E : c_* N' ≅ N` the
 isomorphism given by isomorphisms `α : N' ⟶ m_* K` and `β : K ⟶ v_* N`. On sections over `W`, `E`
 applies `α`, then `β`, then restricts to `W`. -/
-theorem hom_app_eq_of_eq_mapIso_trans {P P' V : Scheme.{u}} {c : P' ≅ P} {v : P ⟶ V}
+theorem pushforward_mapIso_trans_hom_app_apply {P P' V : Scheme.{u}} {c : P' ≅ P} {v : P ⟶ V}
     {m : V ⟶ P'} {hc : v ≫ m = c.inv} {N' : P'.Modules} {K : V.Modules} {N : P.Modules}
     {α : N' ⟶ (pushforward m).obj K} {_ : IsIso α}
     {β : K ⟶ (pushforward v).obj N} {_ : IsIso β}
