@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Field.Defs
 public import TauCeti.RepresentationTheory.DiscreteSeries.LowestKType.Basic
 import TauCeti.Algebra.Ring.Int.Units
+import TauCeti.Data.Int.Sign
+import TauCeti.RepresentationTheory.DiscreteSeries.LowestKType.Order
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Data.Fintype.BigOperators
@@ -29,7 +32,10 @@ columns as first space), matched rows and columns have equal relative weights. W
 least `n - n'`, a row whose shifted entry `L` satisfies `n' - n < s L` for a sign `s` has relative
 weight of sign `s` or zero.
 These weight counts are used for the uniqueness of joint harmonics
-(`TauCeti/RepresentationTheory/DiscreteSeries/JointHarmonic/Uniqueness.lean`).
+(`TauCeti/RepresentationTheory/DiscreteSeries/JointHarmonic/Uniqueness.lean`), and they also give
+the existence of joint harmonics
+(`TauCeti.DiscreteSeries.IsMatching.exists_isJointHarmonic_of_gap_bounds`,
+`TauCeti/RepresentationTheory/DiscreteSeries/JointHarmonic/Exists.lean`).
 
 The signs are units of `ℤ`, as in `TauCeti.DiscreteSeries.IsMatching`, while the Fock module
 records them as Booleans. The vacuum weight above is meant for the signs `true ↦ 1`,
@@ -42,13 +48,25 @@ and `ε r = ε' c` (see `TauCeti.lowestKType_def`), which this relabelling prese
 
 ## Main results
 
+* `TauCeti.lowestKType_cast_eq_add_fockRelWeight`: the lowest `K`-type weight for the
+  Boolean signs of the Fock module is the vacuum weight plus the relative weight.
 * `TauCeti.two_mul_fockRelWeight`, `TauCeti.DiscreteSeries.HasGap.two_mul_fockRelWeight`: twice
   the relative weight as the shifted entry plus sums of signs.
+* `TauCeti.fockRelWeight_le_of_sign_eq`,
+  `TauCeti.DiscreteSeries.HasGap.fockRelWeight_le_of_sign_eq`: on rows of one sign, the
+  relative weight is monotone in `l`.
 * `TauCeti.DiscreteSeries.IsMatching.fockRelWeight_eq`: matched rows and columns have equal
   relative weights.
 * `TauCeti.DiscreteSeries.IsMatching.units_mul_fockRelWeight_nonneg`: when the gap is at least
   `n - n'`, a row whose shifted entry `L` satisfies `n' - n < s L` for a sign `s` has relative
   weight of sign `s` or zero.
+* `TauCeti.DiscreteSeries.IsMatching.exists_isMatchedPair_of_fockRelWeight_ne_zero`: a row of
+  nonzero relative weight is matched, and the sign of its relative weight is the product of the
+  signs of the row and of its matched column.
+* `TauCeti.DiscreteSeries.IsMatching.exists_isMatchedPair_of_outer`: let `r` be matched with `c`.
+  A row of the sign of `r` further out in the order of `l`, in the direction of the product of the
+  signs of `r` and `c`, is matched with a column of the sign of `c`, and its relative weight is at
+  least as large in absolute value.
 
 ## Attribution
 
@@ -58,6 +76,9 @@ Adapted from grh-lean (https://github.com/lsernau/grh-lean at commit
 `New.HCParam.HasGap.two_mul_relWeight`, `New.IsMatch.sum_cols_le_sum_rows`,
 `New.IsMatch.relWeight_eq_neg` and `New.IsMatch.sign_mul_relWeight_nonneg`. There the column
 action is the contragredient of the one here, so matched relative weights are opposite.
+From the same commit, file `grh/src/Lib/DiscreteSeries/Theta/LocalCorrespondence.lean`,
+declarations `New.IsMatch.exists_isMatchedPair_of_relWeight_ne_zero` and
+`New.IsMatch.exists_isMatchedPair_of_outer`.
 
 Also adapted from the second half of the closed Tau Ceti pull request
 [#56122](https://github.com/TauCetiProject/TauCeti/pull/56122) by tauceti-ai-for-science:
@@ -83,6 +104,34 @@ def fockRelWeight (ε : I → ℤˣ) (ε' : I' → ℤˣ) (γ : ℤ) (l : I → 
 theorem fockRelWeight_def (ε : I → ℤˣ) (ε' : I' → ℤˣ) (γ : ℤ) (l : I → ℤ) (r : I) :
     fockRelWeight ε ε' γ l r = lowestKType ε l r - γ + #{c | ε r ≠ ε' c} :=
   (rfl)
+
+/-- **The lowest `K`-type weight is the vacuum weight plus the relative weight.** For
+the Boolean signs `decide (s a = 1)`, `decide (t c = 1)` recorded by the Fock module,
+the weight of the lowest `K`-type at the row `a`, shifted by `-γ + card I' / 2`, is the
+vacuum weight `(#{c | decide (s a = 1) = decide (t c = 1)} - #{c | decide (s a = 1) ≠
+decide (t c = 1)}) / 2` plus the relative weight `fockRelWeight s t γ l a`. -/
+theorem lowestKType_cast_eq_add_fockRelWeight {K : Type*} [Field K] [NeZero (2 : K)]
+    (s : I → ℤˣ) (t : I' → ℤˣ) (γ : ℤ) (l : I → ℤ) (a : I) :
+    (lowestKType (fun a ↦ decide (s a = 1)) l a : K) - γ + card I' / 2 =
+      ((#{c | decide (s a = 1) = decide (t c = 1)} : K) -
+        #{c | decide (s a = 1) ≠ decide (t c = 1)}) / 2 +
+        (fockRelWeight s t γ l a : K) := by
+  have hcard : (#{c | s a = t c} : K) + (#{c | s a ≠ t c} : K) = (card I' : K) := by
+    have h := Finset.card_filter_add_card_filter_not (s := (Finset.univ : Finset I'))
+      (p := fun c ↦ s a = t c)
+    rw [Finset.card_univ] at h
+    have h2 : ((#{c | s a = t c} + #{c | s a ≠ t c} : ℕ) : K) = (card I' : K) :=
+      congrArg (Nat.cast (R := K)) h
+    push_cast at h2
+    exact h2
+  rw [lowestKType_congr_sign (s := fun a ↦ decide (s a = 1)) (s' := s) l
+    (fun _ ↦ decide_eq_decide.trans Int.units_eq_one_iff_eq_one_iff_eq)]
+  simp only [fockRelWeight_def, ne_eq, decide_eq_decide, Int.units_eq_one_iff_eq_one_iff_eq]
+    at hcard ⊢
+  push_cast
+  rw [← hcard]
+  field_simp
+  ring
 
 variable {gap : ℕ} {ε : I → ℤˣ} {ε' : I' → ℤˣ} {γ γ' : ℤ} {l : I → ℤ} {m : I' → ℤ}
 
@@ -115,6 +164,31 @@ theorem DiscreteSeries.HasGap.two_mul_fockRelWeight (hg : HasGap gap ε l) (r : 
     2 * fockRelWeight ε ε' γ l r = shiftedEntry γ (card I') l r +
       ∑ j, (ε r : ℤ) * ε j * (l j - l r).sign - ∑ c, (ε r : ℤ) * ε' c :=
   TauCeti.two_mul_fockRelWeight hg.injective r (hg.parity r)
+
+/-- **The relative weight is monotone in `l` on rows of one sign.** If the rows `a` and
+`b` carry the same sign and `l b < l a`, then the relative weight at `b` is at most the
+relative weight at `a`: the lowest `K`-type is dominant. Only the injectivity of `l` and
+the parity of the differences `l x - l y` are needed, as for
+`TauCeti.isKDominant_lowestKType`. -/
+theorem fockRelWeight_le_of_sign_eq (hl : Function.Injective l)
+    (hpar : ∀ x y, Even (l x - l y)) {a b : I} (hab : ε a = ε b) (hlt : l b < l a) :
+    fockRelWeight ε ε' γ l b ≤ fockRelWeight ε ε' γ l a := by
+  have h := isKDominant_iff.1 (isKDominant_lowestKType ε hl hpar) a b hab
+    (by simpa using hlt)
+  have hcard : #{c : I' | ε b ≠ ε' c} = #{c : I' | ε a ≠ ε' c} := by rw [hab]
+  simp only [fockRelWeight_def]
+  omega
+
+/-- **The relative weight is monotone in `l` on rows of one sign**, for a `HasGap`
+parameter, as in `TauCeti.fockRelWeight_le_of_sign_eq`. -/
+theorem DiscreteSeries.HasGap.fockRelWeight_le_of_sign_eq (hg : HasGap gap ε l)
+    {a b : I} (hab : ε a = ε b) (hlt : l b < l a) :
+    fockRelWeight ε ε' γ l b ≤ fockRelWeight ε ε' γ l a := by
+  refine TauCeti.fockRelWeight_le_of_sign_eq hg.injective ?_ hab hlt
+  intro x y
+  obtain ⟨k, hk⟩ := hg.parity x
+  obtain ⟨k', hk'⟩ := hg.parity y
+  exact ⟨k - k', by omega⟩
 
 namespace DiscreteSeries.IsMatching
 
@@ -212,6 +286,88 @@ theorem units_mul_fockRelWeight_nonneg (r : I) (s : ℤˣ) (hgap : card I - card
   have h_s := congrArg ((s : ℤ) * ·) h_two
   simp only [mul_add, mul_sub, mul_left_comm (s : ℤ) 2] at h_s
   have := h_odd r; omega
+
+omit hm
+
+/-- **A row of nonzero relative weight is matched.** Let the parameters `l` of the rows and
+`m` of the columns match, with gap at least `card I - card I'` in the sense that
+`card I - card I' ≤ gap`. If the relative weight `TauCeti.fockRelWeight ε ε' γ l r` of a row
+`r` is nonzero, then `r` is matched with a column `c`, and the sign of its relative weight
+is the product `ε r * ε' c` of the signs of the row and the column. -/
+theorem exists_isMatchedPair_of_fockRelWeight_ne_zero
+    (hm : IsMatching gap ε ε' γ' γ l m) (hgap : card I - card I' ≤ gap)
+    {r : I} (h_ne : fockRelWeight ε ε' γ l r ≠ 0) :
+    ∃ c : I', IsMatchedPair ε ε' γ' γ l m r c ∧
+      ((ε r * ε' c : ℤˣ) : ℤ) = (fockRelWeight ε ε' γ l r).sign := by
+  classical
+  obtain ⟨c, h_pair⟩ | h_free := hm.left_matched_or_central r
+  · refine ⟨c, h_pair, ?_⟩
+    have h_large : (card I' : ℤ) - card I <
+        ((ε r * ε' c : ℤˣ) : ℤ) * shiftedEntry γ (card I') l r := by
+      have h2 := (isMatchedPair_iff.1 h_pair).2
+      rw [(isMatchedPair_iff.1 h_pair).1] at h2
+      have h3 := lt_of_le_of_lt (le_abs_self ((card I' : ℤ) - card I)) h2
+      rw [Units.val_mul] at h3 ⊢
+      rwa [mul_comm ((ε' c : ℤˣ) : ℤ) ((ε r : ℤˣ) : ℤ)] at h3
+    have h_sign : 0 ≤ ((ε r * ε' c : ℤˣ) : ℤ) * fockRelWeight ε ε' γ l r :=
+      hm.symm.units_mul_fockRelWeight_nonneg r (ε r * ε' c) hgap h_large
+    exact ((Int.sign_eq_units_iff h_ne).2 h_sign).symm
+  · -- A central row has relative weight of both signs, hence zero.
+    have h1 : (card I' : ℤ) - card I < (1 : ℤˣ) * shiftedEntry γ (card I') l r := by
+      simp only [Units.val_one, one_mul]
+      have h := abs_lt.1 h_free
+      linarith [h.1]
+    have h_nonneg : 0 ≤ fockRelWeight ε ε' γ l r := by
+      have h := hm.symm.units_mul_fockRelWeight_nonneg r 1 hgap h1
+      simpa using h
+    have h2 : (card I' : ℤ) - card I < (-1 : ℤˣ) * shiftedEntry γ (card I') l r := by
+      simp only [Units.val_neg, Units.val_one, neg_mul, one_mul]
+      have h := abs_lt.1 h_free
+      linarith [h.2]
+    have h_nonpos : fockRelWeight ε ε' γ l r ≤ 0 := by
+      have h := hm.symm.units_mul_fockRelWeight_nonneg r (-1) hgap h2
+      simpa using h
+    exact absurd (le_antisymm h_nonpos h_nonneg) h_ne
+
+/-- **Rows further out are matched.** Let the parameters `l` of the rows and `m` of the
+columns match, with `card I - card I' ≤ gap`, and let the row `r` be matched with the column
+`c`. A row `r'` of the same sign that lies further out in `l`, in the direction of the sign
+`ε r * ε' c` of the variable `(r, c)`, is matched with a column of the sign of `c`, and its
+relative weight is at least as large in absolute value. -/
+theorem exists_isMatchedPair_of_outer
+    (hm : IsMatching gap ε ε' γ' γ l m) (hgap : card I - card I' ≤ gap)
+    {r r' : I} {c : I'} (h_pair : IsMatchedPair ε ε' γ' γ l m r c) (h_row : ε r' = ε r)
+    (h_out : 0 < ((ε r * ε' c : ℤˣ) : ℤ) * (l r' - l r)) :
+    ∃ c' : I', IsMatchedPair ε ε' γ' γ l m r' c' ∧ ε' c' = ε' c ∧
+      (fockRelWeight ε ε' γ l r).natAbs ≤ (fockRelWeight ε ε' γ l r').natAbs := by
+  -- The shifted entry of `r` is not central, so that of `r'`, which lies further out, is not
+  -- central either and has the same sign.
+  obtain ⟨h_eq, h_lt⟩ := isMatchedPair_iff.1 h_pair
+  rw [h_eq, mul_comm (ε' c)] at h_lt
+  have h_far : |(card I' : ℤ) - card I| <
+      ((ε r * ε' c : ℤˣ) : ℤ) * shiftedEntry γ (card I') l r' := by
+    rw [← shiftedEntry_sub_shiftedEntry γ (card I') l r' r, mul_sub] at h_out
+    linarith
+  obtain ⟨c', h_pair'⟩ | h_free := hm.left_matched_or_central r'
+  · refine ⟨c', h_pair', ?_, ?_⟩
+    · have h_sign : ε' c' * ε r' = ε r * ε' c := h_pair'.mul_eq_iff_pos.2 <| by
+        rw [(isMatchedPair_iff.1 h_pair').1]
+        exact (abs_nonneg _).trans_lt h_far
+      rw [h_row, mul_comm] at h_sign
+      exact mul_left_cancel h_sign
+    · -- The relative weight of `r` has the sign `ε r * ε' c` or vanishes, and the relative weight
+      -- is monotone in `l`.
+      have h_nonneg := hm.symm.units_mul_fockRelWeight_nonneg r (ε r * ε' c) hgap
+        ((le_abs_self _).trans_lt h_lt)
+      rcases Int.units_eq_one_or (ε r * ε' c) with h | h <;>
+        simp only [h, Units.val_one, Units.val_neg, neg_mul, one_mul] at h_out h_nonneg
+      · have := hm.left.fockRelWeight_le_of_sign_eq (ε' := ε') (γ := γ) h_row (by omega)
+        omega
+      · have := hm.left.fockRelWeight_le_of_sign_eq (ε' := ε') (γ := γ) h_row.symm (by omega)
+        omega
+  · rw [abs_sub_comm] at h_far
+    have := h_far.trans_le ((le_abs_self _).trans_eq (Int.abs_units_mul _ _))
+    exact absurd (h_free.trans_le (le_abs_self _)) this.not_gt
 
 end DiscreteSeries.IsMatching
 

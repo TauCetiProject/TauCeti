@@ -10,6 +10,7 @@ public import Mathlib.Topology.Algebra.Group.Quotient
 public import TauCeti.RepresentationTheory.Coinvariants
 public import TauCeti.RepresentationTheory.Smooth.Res
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
+import TauCeti.CategoryTheory.Linear.LinearFunctor
 
 /-!
 # Coinvariants of smooth representations
@@ -37,6 +38,8 @@ unnormalised Jacquet functor.
   `TauCeti.SmoothRep.quotientToCoinvariantsFunctor_comp_ι`,
   `TauCeti.SmoothRep.quotientToCoinvariantsFunctor_map_hom_hom_apply_mk`: the functor agrees with
   Mathlib's `Rep.quotientToCoinvariantsFunctor`.
+* `TauCeti.SmoothRep.additive_quotientToCoinvariantsFunctor`,
+  `TauCeti.SmoothRep.linear_quotientToCoinvariantsFunctor`: the functor is additive and `A`-linear.
 * `TauCeti.SmoothRep.quotientToCoinvariantsMkQ_hom_hom_apply`,
   `TauCeti.SmoothRep.quotientToCoinvariantsMkQ_naturality`: the projection sends `v` to its class
   and is natural in `V`.
@@ -103,6 +106,22 @@ theorem quotientToCoinvariantsFunctor_comp_ι :
     quotientToCoinvariantsFunctor.{w} A N ⋙ ι A (G ⧸ N) =
       ι A G ⋙ Rep.quotientToCoinvariantsFunctor A N :=
   (rfl)
+
+/-- **Taking coinvariants of smooth representations is additive.** -/
+instance additive_quotientToCoinvariantsFunctor :
+    (quotientToCoinvariantsFunctor.{w} A N).Additive :=
+  have : (quotientToCoinvariantsFunctor.{w} A N ⋙ ι A (G ⧸ N)).Additive := by
+    rw [quotientToCoinvariantsFunctor_comp_ι]
+    infer_instance
+  Functor.additive_of_comp_faithful _ (ι A (G ⧸ N))
+
+/-- **Taking coinvariants of smooth representations is `A`-linear.** -/
+instance linear_quotientToCoinvariantsFunctor :
+    (quotientToCoinvariantsFunctor.{w} A N).Linear A :=
+  have : (quotientToCoinvariantsFunctor.{w} A N ⋙ ι A (G ⧸ N)).Linear A := by
+    rw [quotientToCoinvariantsFunctor_comp_ι]
+    infer_instance
+  Functor.linear_of_comp_faithful A _ (ι A (G ⧸ N))
 
 /-- On the class of `v`, the functor of coinvariants applies the underlying map of `f` to `v`. -/
 @[simp]
