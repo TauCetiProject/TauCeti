@@ -82,21 +82,18 @@ noncomputable def conjIso (g : GaloisPoints k H L) :
 /-- Conjugation by the identity is the identity. -/
 @[simp]
 theorem conjIso_one : conjIso (1 : GaloisPoints k H L) = Iso.refl _ := by
-  rw [conjIso, map_one]
-  exact CommHopfAlgCat.innerConjugationIso_one _
+  rw [conjIso, map_one, CommHopfAlgCat.innerConjugationIso_one]
 
 /-- Pullback of coordinates reverses composition: the coordinate map of `Ad(gh)` is the one of
 `Ad(g)` followed by the one of `Ad(h)`. -/
 @[simp]
 theorem conjIso_mul (g h : GaloisPoints k H L) : conjIso (g * h) = conjIso g ≪≫ conjIso h := by
-  rw [conjIso, map_mul]
-  exact CommHopfAlgCat.innerConjugationIso_mul _ _ _
+  rw [conjIso, conjIso, conjIso, map_mul, CommHopfAlgCat.innerConjugationIso_mul]
 
 /-- Conjugation by the inverse is the inverse. -/
 @[simp]
 theorem conjIso_inv (g : GaloisPoints k H L) : conjIso g⁻¹ = (conjIso g).symm := by
-  rw [conjIso, map_inv]
-  exact CommHopfAlgCat.innerConjugationIso_inv_point _ _
+  rw [conjIso, conjIso, map_inv, CommHopfAlgCat.innerConjugationIso_inv_point]
 
 /-- The extension to `G_L` of `σ g` takes the value at `σ x` that `σ` gives to the value of the
 extension of `g` at `x`. -/
@@ -124,16 +121,17 @@ theorem scalarConj_conjIso (σ : L ≃ₐ[k] L) (g : GaloisPoints k H L) :
   have hid : (_root_.CommHopfAlgCat.Hom.hom (𝟙 (baseChange (K := L) H))).scalarConj σ =
       _root_.CommHopfAlgCat.Hom.hom (𝟙 (baseChange (K := L) H)) := BialgHom.scalarConj_id σ
   have h := scalarConj_innerConjugation σ (baseChangeEquiv k L H g) (𝟙 (baseChange (K := L) H))
-  rwa [Category.comp_id, scalarConjGroundPoint_baseChangeEquiv, hid,
+  rw [Category.comp_id, scalarConjGroundPoint_baseChangeEquiv, hid,
     _root_.CommHopfAlgCat.ofHom_hom, Category.comp_id] at h
+  rw [conjIso, conjIso, h]
 
 /-- In a commutative affine group, conjugation is trivial. -/
 theorem conjIso_of_isCocomm [Coalgebra.IsCocomm k H] (g : GaloisPoints k H L) :
     conjIso g = Iso.refl _ := by
   apply Iso.ext
-  exact (Category.comp_id _).symm.trans <|
-    (_root_.CommHopfAlgCat.smul_hom_def _ _).symm.trans <|
-      _root_.CommHopfAlgCat.smul_hom_of_isCocomm _ _
+  rw [conjIso, Iso.refl_hom, ← Category.comp_id (Iso.hom _),
+    ← _root_.CommHopfAlgCat.smul_hom_def]
+  exact _root_.CommHopfAlgCat.smul_hom_of_isCocomm _ _
 
 /-- The homomorphism `G(L) → G'(L)` of a homomorphism `G_L → G'_L` of affine groups over `L`, given
 by its coordinate map. For a homomorphism defined over `k` it is `TauCeti.GaloisPoints.map`; in
@@ -175,6 +173,18 @@ theorem mapOver_comp {H'' : _root_.CommHopfAlgCat.{u} k}
   rw [baseChangeEquiv_mapOver, baseChangeEquiv_mapOver, baseChangeEquiv_mapOver,
     _root_.CommHopfAlgCat.hom_comp, BialgHom.mapDomain_comp, MonoidHom.comp_apply]
 
+/-- The map on points of an isomorphism over `L` is a left inverse of the one of its inverse. -/
+@[simp]
+theorem mapOver_hom_mapOver_inv (e : baseChange (K := L) H' ≅ baseChange (K := L) H)
+    (g : GaloisPoints k H' L) : mapOver e.hom (mapOver e.inv g) = g := by
+  rw [← mapOver_comp, Iso.hom_inv_id, mapOver_id, MonoidHom.id_apply]
+
+/-- The map on points of an isomorphism over `L` is a right inverse of the one of its inverse. -/
+@[simp]
+theorem mapOver_inv_mapOver_hom (e : baseChange (K := L) H' ≅ baseChange (K := L) H)
+    (g : GaloisPoints k H L) : mapOver e.inv (mapOver e.hom g) = g :=
+  mapOver_hom_mapOver_inv e.symm g
+
 /-- For a homomorphism defined over `k`, the map on points is `TauCeti.GaloisPoints.map`. -/
 @[simp]
 theorem mapOver_baseChangeMap (f : H' ⟶ H) (g : GaloisPoints k H L) :
@@ -189,7 +199,7 @@ theorem mapOver_baseChangeMap (f : H' ⟶ H) (g : GaloisPoints k H L) :
 theorem mapOver_conjIso_hom (h g : GaloisPoints k H L) :
     mapOver (conjIso h).hom g = h * g * h⁻¹ := by
   apply (baseChangeEquiv k L H).injective
-  rw [baseChangeEquiv_mapOver, map_mul, map_mul, map_inv, BialgHom.mapDomain_apply,
+  rw [conjIso, baseChangeEquiv_mapOver, map_mul, map_mul, map_inv, BialgHom.mapDomain_apply,
     ← HopfAlgebra.comp_pointConjugationAlgHom_self]
   exact congrArg (fun φ ↦ toConv ((baseChangeEquiv k L H g).ofConv.comp φ))
     (_root_.CommHopfAlgCat.innerConjugationIso_hom_toAlgHom _ _)

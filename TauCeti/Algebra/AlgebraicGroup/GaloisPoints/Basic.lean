@@ -187,43 +187,50 @@ theorem smul_ofRational (σ : L ≃ₐ[k] L) (x : WithConv (A →ₐ[k] k)) :
   refine smul_eq_self_iff.mpr (AlgEquiv.smul_algHom_eq_self_iff.mpr fun a ↦ ?_)
   rw [equiv_symm_ofRational_apply, AlgEquiv.commutes]
 
+/-- Homomorphisms of affine groups over `k` commute with extension of scalars on rational points. -/
+@[simp]
+theorem map_ofRational {B : Type*} [Semiring B] [_root_.HopfAlgebra k B] (φ : A →ₐc[k] B)
+    (x : WithConv (B →ₐ[k] k)) :
+    map L φ (ofRational k B L x) = ofRational k A L (BialgHom.mapDomain φ x) := by
+  rw [ofRational_apply, map_equiv, BialgHom.mapDomain_mapValue_apply, ofRational_apply]
+
 variable [FaithfulSMul k L]
 
 variable (k A L) in
 /-- Extension of scalars is injective on rational points. -/
-theorem ofRational_injective : Function.Injective (ofRational k A L) := fun x y h ↦
-  WithConv.ext <| AlgHom.ext fun a ↦ FaithfulSMul.algebraMap_injective k L <| by
-    simpa using congrArg (fun z ↦ ((equiv k A L).symm z).ofConv a) h
+theorem ofRational_injective : Function.Injective (ofRational k A L) :=
+  (equiv k A L).injective.comp
+    (AlgHom.mapValue_injective (FaithfulSMul.algebraMap_injective k L))
 
 /-- If `k` is the ring of invariants of `L`, for instance if `L/k` is a Galois extension of fields,
 a point is rational exactly when it is fixed by the Galois action. -/
 theorem mem_range_ofRational_iff [Algebra.IsInvariant k L (L ≃ₐ[k] L)] {x : GaloisPoints k A L} :
     x ∈ (ofRational k A L).range ↔ ∀ σ : L ≃ₐ[k] L, σ • x = x := by
   refine ⟨by rintro ⟨y, rfl⟩ σ; exact smul_ofRational σ y, fun hx ↦ ?_⟩
-  have hi : Function.Injective (Algebra.ofId k L) := FaithfulSMul.algebraMap_injective k L
-  have hmem (a : A) : ((equiv k A L).symm x).ofConv a ∈ (Algebra.ofId k L).range :=
+  obtain ⟨x, rfl⟩ := (equiv k A L).surjective x
+  have hx' (a : A) : x.ofConv a ∈ (Algebra.ofId k L).range :=
     Algebra.IsInvariant.isInvariant (G := L ≃ₐ[k] L) _ fun σ ↦ by
-      rw [AlgEquiv.smul_def]
-      exact AlgEquiv.smul_algHom_eq_self_iff.mp (smul_eq_self_iff.mp (hx σ)) a
-  refine ⟨toConv ((AlgEquiv.ofInjective _ hi).symm.toAlgHom.comp
-    (((equiv k A L).symm x).ofConv.codRestrict _ hmem)), ext fun a ↦ ?_⟩
-  rw [equiv_symm_ofRational_apply]
-  exact congrArg Subtype.val ((AlgEquiv.ofInjective _ hi).apply_symm_apply ⟨_, hmem a⟩)
+      rw [AlgEquiv.smul_def, ← MulEquiv.symm_apply_apply (equiv k A L) x, ← equiv_symm_smul_apply,
+        hx σ]
+  obtain ⟨y, rfl⟩ :=
+    (AlgHom.mem_mrange_mapValue_iff (FaithfulSMul.algebraMap_injective k L)).mpr hx'
+  exact ⟨y, ofRational_apply y⟩
 
 variable (k A L) in
 /-- If `k` is the ring of invariants of `L`, for instance if `L/k` is a Galois extension of fields,
 the rational points `G(k)` are the Galois-fixed points of `G(L)`. -/
 noncomputable def fixedPointsEquiv [Algebra.IsInvariant k L (L ≃ₐ[k] L)] :
     WithConv (A →ₐ[k] k) ≃* FixedPoints.subgroup (L ≃ₐ[k] L) (GaloisPoints k A L) :=
-  .ofBijective ((ofRational k A L).codRestrict _ fun x σ ↦ smul_ofRational σ x)
-    ⟨fun _ _ h ↦ ofRational_injective k A L (congrArg Subtype.val h), fun ⟨_, hx⟩ ↦
-      (mem_range_ofRational_iff.mpr hx).imp fun _ ↦ Subtype.ext⟩
+  (MonoidHom.ofInjective (ofRational_injective k A L)).trans <|
+    MulEquiv.subgroupCongr <| Subgroup.ext fun _ ↦
+      mem_range_ofRational_iff.trans (FixedPoints.mem_subgroup ..).symm
 
 /-- The Galois-fixed point of a rational point is its extension of scalars. -/
 @[simp]
 theorem coe_fixedPointsEquiv [Algebra.IsInvariant k L (L ≃ₐ[k] L)] (x : WithConv (A →ₐ[k] k)) :
-    (fixedPointsEquiv k A L x : GaloisPoints k A L) = ofRational k A L x :=
-  (rfl)
+    (fixedPointsEquiv k A L x : GaloisPoints k A L) = ofRational k A L x := by
+  rw [fixedPointsEquiv, MulEquiv.trans_apply, MulEquiv.subgroupCongr_apply,
+    MonoidHom.ofInjective_apply]
 
 /-- The rational point of a Galois-fixed point extends to that point. -/
 @[simp]

@@ -60,12 +60,10 @@ noncomputable def pointsEquiv : NonabelianH1.Twist P.cocycle ≃* GaloisPoints k
   invFun h := .ofOriginal (mapOver P.iso.inv h)
   left_inv g := by
     beta_reduce
-    rw [← mapOver_comp, Iso.inv_hom_id, mapOver_id, MonoidHom.id_apply,
-      NonabelianH1.Twist.ofOriginal_toOriginal]
+    rw [mapOver_inv_mapOver_hom, NonabelianH1.Twist.ofOriginal_toOriginal]
   right_inv h := by
     beta_reduce
-    rw [NonabelianH1.Twist.toOriginal_ofOriginal, ← mapOver_comp, Iso.hom_inv_id, mapOver_id,
-      MonoidHom.id_apply]
+    rw [NonabelianH1.Twist.toOriginal_ofOriginal, mapOver_hom_mapOver_inv]
   map_mul' g h := by rw [NonabelianH1.Twist.toOriginal_mul, map_mul]
 
 /-- The isomorphism `G(L) ≃* G'(L)` is `ψ` on points. -/
@@ -112,16 +110,14 @@ private noncomputable def autEquivFixedPoints :
     (P.cocycle_eq_iff _).mp (Hom.cocycle_eq e.asIso.hom)⟩
   invFun x := .of ((Groupoid.isoEquivHom P P).symm (homOfPoint (mapOver P.iso.inv x.val)
     ((P.cocycle_eq_iff _).mpr (by
-      rw [← mapOver_comp, Iso.hom_inv_id, mapOver_id]
+      rw [mapOver_hom_mapOver_inv]
       exact x.property))))
   left_inv e := by
     ext
-    simp only [Groupoid.isoEquivHom_symm_apply_hom, homOfPoint_point]
-    rw [← mapOver_comp, Iso.inv_hom_id, mapOver_id, MonoidHom.id_apply]
+    simp only [Groupoid.isoEquivHom_symm_apply_hom, homOfPoint_point, mapOver_inv_mapOver_hom]
   right_inv x := by
     ext1
-    simp only [Groupoid.isoEquivHom_symm_apply_hom, homOfPoint_point]
-    rw [← mapOver_comp, Iso.hom_inv_id, mapOver_id, MonoidHom.id_apply]
+    simp only [Groupoid.isoEquivHom_symm_apply_hom, homOfPoint_point, mapOver_hom_mapOver_inv]
   map_mul' a b := by
     ext1
     simp only [Aut.mul_asIso, Iso.trans_hom, comp_point, map_mul, Subgroup.coe_mul]
@@ -151,8 +147,7 @@ theorem ofRational_autEquiv (e : Aut P) :
 theorem point_autEquiv_symm (x : WithConv (P.form →ₐ[k] k)) :
     Hom.point (P.autEquiv.symm x).asIso.hom = mapOver P.iso.inv (ofRational k P.form L x) := by
   obtain ⟨e, rfl⟩ := P.autEquiv.surjective x
-  rw [MulEquiv.symm_apply_apply, ofRational_autEquiv, ← mapOver_comp, Iso.inv_hom_id, mapOver_id,
-    MonoidHom.id_apply]
+  rw [MulEquiv.symm_apply_apply, ofRational_autEquiv, mapOver_inv_mapOver_hom]
 
 /-- An automorphism `(f, g)` of a pure inner twist `(G', ψ, z)` acts on `G'` as conjugation by the
 corresponding element `ψ(g)` of `G'(k)`. -/
