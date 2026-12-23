@@ -10,34 +10,39 @@ public import TauCeti.RepresentationTheory.NormSplit.Symbols
 
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.LinearAlgebra.Basis.VectorSpace
+import TauCeti.GroupTheory.GroupAction.Hom
+import TauCeti.GroupTheory.GroupAction.Quotient.Basic
+import TauCeti.GroupTheory.Index.Exact
 
 /-!
 # Counting trivialised cocycles through symbols
 
-Let `U` be an open normal subgroup of finite index of a topological group `G` containing `I`,
-acting trivially on a finite module `V` killed by a prime `ℓ` that has a Higman trace for
-`G ⧸ U`. Let `E` be a `G ⧸ U`-module with symbols `b : E →+ ι → 𝔽_ℓ`, and let `γ i ∈ U`. Suppose
-that the values at the `γ i` of a trivialised cocycle satisfy the relations given by the symbols
-and determine its restriction to `U`. Evaluating at the `γ i` and taking the cocycle on the kernel
-compares the trivialised cocycles with the equivariant maps `E × ℤ → V`, and gives at most
-`#V ^ (#ι + 1)` trivialised cocycles once the equivariant functions on `X` are at most the
-equivariant maps `E × ℤ → V`; exactly that many if moreover every family of values satisfying
-the relations is realised and the two counts agree.
+Let `U` be an open normal subgroup of finite index of a topological group `G` containing `I`, acting
+trivially on a finite module `V` killed by a prime `ℓ` that has a Higman trace for `G ⧸ U`. Let `E`
+be a `G ⧸ U`-module with symbols `b : E →+ ι → 𝔽_ℓ`, and let `γ i ∈ U`. Suppose that the values at
+the `γ i` of a trivialised cocycle satisfy the relations given by the symbols and determine its
+restriction to `U`, that `X` is nonempty, and that every equivariant map `E × ℤ → V` kills `(y, 0)`
+when the symbols of all translates of `y` vanish. Evaluating at the `γ i` and taking the cocycle on
+the kernel compares the trivialised cocycles with the equivariant maps `E × ℤ → V`, and gives at
+most `#V ^ (#ι + 1)` trivialised cocycles once the equivariant functions on `X` are at most the
+equivariant maps `E × ℤ → V`; exactly that many if moreover every family of values satisfying the
+relations is realised and the two counts agree.
 
 For a Higman-projective `V`, the equivariant functions on `X` are counted by the equivariant maps
-from a lattice with independent forms permuted like the `U`-orbits of `X`
-(`TauCeti.natCard_equivariantHoms_torsion_eq`), which gives
-`TauCeti.ContCohomology.TrivializedCocycles.natCard_le_pow_of_isHigmanProjective`. In the
-application to Galois cohomology, the relations come from power residue reciprocity at split
-primes and the forms from Dirichlet's unit theorem.
+`E × ℤ → V` killing torsion, when `E × ℤ` has rank at most the number of `U`-orbits of `X` and
+carries independent forms permuted like them
+(`TauCeti.natCard_equivariantHoms_torsion_le_ker_eq_natCard_equivariant`). This gives the upper
+bound in `TauCeti.ContCohomology.TrivializedCocycles.natCard_le_pow_of_isHigmanProjective`; equality
+there also needs the realisation of values, and an element of `G ⧸ U` acting on the torsion of `E`
+by suitable natural numbers, so that every equivariant map kills torsion. In the application to
+Galois cohomology, the relations come from power residue reciprocity at split primes and the forms
+from Dirichlet's unit theorem.
 
 ## Main results
 
 * `TauCeti.ContCohomology.TrivializedCocycles.natCard_le_pow_of_symbols`: the count from symbols.
 * `TauCeti.ContCohomology.TrivializedCocycles.exists_snd_eq_of_relations`: realising a family of
   values from realisations of one vector at a time.
-* `TauCeti.ContCohomology.TrivializedCocycles.natCard_equivariant_eq_of_orbits`: equivariant
-  functions on `X` and on its `U`-orbits.
 * `TauCeti.ContCohomology.TrivializedCocycles.natCard_le_pow_of_isHigmanProjective`: the count
   for a Higman-projective module.
 
@@ -46,35 +51,15 @@ primes and the forms from Dirichlet's unit theorem.
 The count follows `New.IsLargeLevel.SplitPlaces.card_trivialized_of_isHigmanProjective` in
 `src/Lib/ClassField/GreenbergWiles/CocycleCounts.lean`, folder `grh` of
 leanprover-community/riemann-hypothesis at bc0e48a9c6 (Apache 2.0, descended from
-https://github.com/lsernau/grh-lean). There the symbols are power residue symbols of the
-`N`-units of a number field; here they are arbitrary.
+https://github.com/lsernau/grh-lean). In the same file, `natCard_le_pow_of_symbols` follows
+`New.IsLargeLevel.SplitPlaces.card_trivializedCocycles_eq_mul_card_range`, and
+`exists_snd_eq_of_relations` follows `exists_mem_trivializedCocycles_of_mem_ker`. There the symbols
+are power residue symbols of the `N`-units of a number field; here they are arbitrary.
 -/
 
 public noncomputable section
 
 open TauCeti.ContCohomology
-
-namespace TauCeti
-
-/-- **Orders along a map and a surjection from its kernel**: for `r : T →+ J` and a surjection
-`p : ker r →+ D`, `#T = #(ker p) * #D * #(range r)`. -/
-theorem natCard_eq_natCard_ker_mul_natCard_mul_natCard_range {T J D : Type*}
-    [AddGroup T] [AddGroup J] [AddGroup D] (r : T →+ J) (p : r.ker →+ D)
-    (hp : Function.Surjective p) :
-    Nat.card T = Nat.card p.ker * Nat.card D * Nat.card r.range := by
-  rw [← AddSubgroup.card_ker_mul_card_range r, ← AddSubgroup.card_ker_mul_card_of_surjective hp]
-
-/-- **Orders along a surjection from `(ι → A) × ker d`**: for `d : A →+ B` and a surjection
-`j : (ι → A) × ker d →+ H`, `#A ^ (#ι + 1) = #H * #(range d) * #(ker j)`. -/
-theorem natCard_pow_succ_eq_natCard_mul_natCard_range_mul_natCard_ker {ι A B H : Type*}
-    [Fintype ι] [AddGroup A] [AddGroup B] [AddGroup H] (d : A →+ B) (j : (ι → A) × d.ker →+ H)
-    (hj : Function.Surjective j) :
-    Nat.card A ^ (Fintype.card ι + 1) = Nat.card H * Nat.card d.range * Nat.card j.ker := by
-  rw [pow_succ, ← Nat.card_eq_fintype_card, ← Nat.card_fun,
-    ← AddSubgroup.card_ker_mul_card_range d, ← mul_assoc, ← Nat.card_prod,
-    ← AddSubgroup.card_ker_mul_card_of_surjective hj, mul_rotate]
-
-end TauCeti
 
 namespace TauCeti.ContCohomology.TrivializedCocycles
 
@@ -84,30 +69,22 @@ variable {G : Type*} [Group G] [TopologicalSpace G] {X : Type*} [MulAction G X] 
   {ℓ : ℕ} [Module (ZMod ℓ) V] {E : Type*} [AddCommGroup E] [DistribMulAction (G ⧸ U) E]
   {ι : Type*} [Fintype ι] [Fintype (G ⧸ U)]
 
-omit [TopologicalSpace V] [IsTopologicalAddGroup V] in
-/-- The symbol map whose fixed vectors are taken in `ker d0`, the vectors fixed by `G`. -/
-abbrev symbolsToEquivariantHomsD0 (hW : ∀ (g : G) (a : V), (g : G ⧸ U) • a = g • a)
-    (b : E →+ ι → ZMod ℓ) :
-    (ι → V) × (d0 G V).ker →+ equivariantHoms (G ⧸ U) E V :=
-  symbolsToEquivariantHoms b (d0 G V).ker fun _ hc ↦ (mem_ker_d0_iff_of_mk_smul_eq hW).1 hc
-
 /-- Evaluation of the cocycle at the `γ i`, as a map into the kernel of the symbol map: it lands
 there when the values satisfy the relations given by the symbols. -/
-def evalSndHom (hW : ∀ (g : G) (a : V), (g : G ⧸ U) • a = g • a) (b : E →+ ι → ZMod ℓ)
+private def evalSndHom (hW : ∀ (g : G) (a : V), (g : G ⧸ U) • a = g • a) (b : E →+ ι → ZMod ℓ)
     (γ : ι → G)
     (hsum : ∀ (P : trivializedCocycles X I V) (y : E),
       ∑ θ : ι × G ⧸ U, b (θ.2 • y) θ.1 • θ.2⁻¹ • P.val.2 (γ θ.1) = 0) :
-    trivializedCocycles X I V →+ (symbolsToEquivariantHomsD0 hW b).ker where
-  toFun P := ⟨(fun i ↦ P.val.2 (γ i), 0), by
-    rw [AddMonoidHom.mem_ker]
-    refine Subtype.ext (AddMonoidHom.ext fun p ↦ ?_)
-    simp [coe_symbolsToEquivariantHoms_apply, symbolHom_apply, hsum]⟩
+    trivializedCocycles X I V →+ (symbolsToEquivariantHoms b (d0 G V).ker
+      fun _ hc ↦ (mem_ker_d0_iff_of_mk_smul_eq hW).1 hc).ker where
+  toFun P := ⟨(fun i ↦ P.val.2 (γ i), 0), mem_ker_symbolsToEquivariantHoms_iff.2 ⟨rfl, hsum P⟩⟩
   -- the zero trivialised cocycle has zero values
   map_zero' := rfl
   map_add' _ _ := by ext <;> simp
 
 /-- `evalSndHom` sends `(f, z)` to `(i ↦ z (γ i), 0)`. -/
-theorem coe_evalSndHom_apply (hW : ∀ (g : G) (a : V), (g : G ⧸ U) • a = g • a)
+@[simp]
+private theorem coe_evalSndHom_apply (hW : ∀ (g : G) (a : V), (g : G ⧸ U) • a = g • a)
     (b : E →+ ι → ZMod ℓ) (γ : ι → G)
     (hsum : ∀ (P : trivializedCocycles X I V) (y : E),
       ∑ θ : ι × G ⧸ U, b (θ.2 • y) θ.1 • θ.2⁻¹ • P.val.2 (γ θ.1) = 0)
@@ -115,12 +92,12 @@ theorem coe_evalSndHom_apply (hW : ∀ (g : G) (a : V), (g : G ⧸ U) • a = g 
     (evalSndHom hW b γ hsum P : (ι → V) × (d0 G V).ker) = (fun i ↦ P.val.2 (γ i), 0) := by
   simp [evalSndHom]
 
-/-- **The count of trivialised cocycles from symbols.** Let `U` be an open normal subgroup of
-finite index containing `I` and `γ i`, acting on the finite module `V` through `G ⧸ U`, with a
-Higman trace `τ`, and let a prime `ℓ` kill `V`. Let `b` be symbols on a `G ⧸ U`-module `E` such
-that every equivariant map `E × ℤ → V` kills `(y, 0)` when the symbols of the translates of `y`
-vanish. Suppose that a trivialised cocycle vanishing at every `γ i` vanishes on `U`, and that the
-values at the `γ i` satisfy the relations of the symbols. Then
+/-- **The count of trivialised cocycles from symbols.** Let `U` be an open normal subgroup of finite
+index containing `I` and `γ i`, let `X` be nonempty, let `G` act on the finite module `V` through
+`G ⧸ U`, with a Higman trace `τ`, and let a prime `ℓ` kill `V`. Let `b` be symbols on a
+`G ⧸ U`-module `E` such that every equivariant map `E × ℤ → V` kills `(y, 0)` when the symbols of
+the translates of `y` vanish. Suppose that a trivialised cocycle vanishing at every `γ i` vanishes
+on `U`, and that the values at the `γ i` satisfy the relations of the symbols. Then
 
 * if the equivariant functions on `X` are at most the equivariant maps `E × ℤ → V`, there are at
   most `#V ^ (#ι + 1)` trivialised cocycles;
@@ -145,20 +122,20 @@ theorem natCard_le_pow_of_symbols [IsTopologicalGroup G] [Nonempty X] [Finite V]
         ∃ P : trivializedCocycles X I V, ∀ i, P.val.2 (γ i) = a i) →
       Nat.card (trivializedCocycles X I V) = Nat.card V ^ (Fintype.card ι + 1)) := by
   have hUV := fun u (hu : u ∈ U) a ↦ smul_eq_self_of_mem_of_mk_smul_eq (U := U) hW hu a
-  set j := symbolsToEquivariantHomsD0 hW b
+  set j := symbolsToEquivariantHoms (E := E) b (d0 G V).ker
+    fun _ hc ↦ (mem_ker_d0_iff_of_mk_smul_eq hW).1 hc
   have hj : Function.Surjective j :=
     symbolsToEquivariantHoms_surjective b _ _ (fun _ hc ↦ (mem_ker_d0_iff_of_mk_smul_eq hW).2 hc)
       τ hτ hkill
   set r := evalSndHom (X := X) (I := I) hW b γ hsum
   obtain ⟨p, -, hp, hpcard⟩ := exists_surjective_ker_natCard_eq hU hI hW τ hτ r
     (fun P hP ↦ hsnd P fun i ↦ by
-      have := congrArg (fun q : j.ker ↦ (q : (ι → V) × (d0 G V).ker).1 i) hP
-      simpa [r, coe_evalSndHom_apply] using this)
-    (fun P hP ↦ Subtype.ext (by simp [r, coe_evalSndHom_apply, hP, Pi.zero_def]))
-    (fun P a hP ↦ Subtype.ext (by
-      simp [r, coe_evalSndHom_apply, hP, d0_apply, hUV _ (hγ _), Pi.zero_def]))
-  have hleft := natCard_eq_natCard_ker_mul_natCard_mul_natCard_range r p hp
-  have hright := natCard_pow_succ_eq_natCard_mul_natCard_range_mul_natCard_ker (d0 G V) j hj
+      have := congrArg (fun q ↦ (Subtype.val q).1 i) (AddMonoidHom.mem_ker.1 hP)
+      simpa [r] using this)
+    (fun P hP ↦ Subtype.ext (by simp [r, hP, Pi.zero_def]))
+    (fun P a hP ↦ Subtype.ext (by simp [r, hP, hUV _ (hγ _), Pi.zero_def]))
+  have hleft := r.natCard_eq_natCard_ker_mul_natCard_mul_natCard_range p hp
+  have hright := (d0 G V).natCard_pow_succ_eq_natCard_mul_natCard_range_mul_natCard_ker j hj
   rw [hpcard] at hleft
   refine ⟨fun hcount ↦ ?_, fun hcount hconv ↦ ?_⟩
   · rw [hleft, hright]
@@ -166,15 +143,10 @@ theorem natCard_le_pow_of_symbols [IsTopologicalGroup G] [Nonempty X] [Finite V]
   · -- `r` is onto `ker j`: a pair in the kernel has `c = 0` and values satisfying the relations
     have hr : Function.Surjective r := by
       rintro ⟨⟨a, c⟩, hac⟩
-      simp only [AddMonoidHom.mem_ker] at hac
-      have hc : c = 0 := by
-        have := DFunLike.congr_fun (congrArg Subtype.val hac) (0, 1)
-        exact Subtype.ext (by
-          simpa [j, coe_symbolsToEquivariantHoms_apply, symbolHom_apply] using this)
-      obtain ⟨P, hP⟩ := hconv a fun y ↦ by
-        have := DFunLike.congr_fun (congrArg Subtype.val hac) (y, 0)
-        simpa [j, coe_symbolsToEquivariantHoms_apply, symbolHom_apply] using this
-      exact ⟨P, Subtype.ext (by simp [r, coe_evalSndHom_apply, hP, hc])⟩
+      obtain ⟨hc, hrel⟩ := mem_ker_symbolsToEquivariantHoms_iff.1 hac
+      dsimp only at hc hrel
+      obtain ⟨P, hP⟩ := hconv a hrel
+      exact ⟨P, Subtype.ext (by simp [r, hP, hc])⟩
     rw [hleft, hright, hcount, AddMonoidHom.range_eq_top.2 hr, AddSubgroup.card_top]
 
 /-- **Realising values from one vector at a time.** Let `τ` be a Higman trace for `V`, an
@@ -206,49 +178,21 @@ theorem exists_snd_eq_of_relations [Fact ℓ.Prime] [Module.Finite (ZMod ℓ) V]
   refine Finset.sum_congr rfl fun δ _ ↦ ?_
   rw [← Finset.smul_sum, e.sum_repr]
 
-omit [TopologicalSpace G] [TopologicalSpace V] [IsTopologicalAddGroup V] [Module (ZMod ℓ) V]
-  [Fintype (G ⧸ U)] in
-/-- **Equivariant functions on the orbits of `U`.** Let `π : X → Z` be a surjection onto a
-`G ⧸ U`-set, compatible with the actions, whose fibres are the orbits of `U`, and let `G` act on
-`V` through `G ⧸ U`. Then the equivariant functions on `X` are as many as those on `Z`. -/
-theorem natCard_equivariant_eq_of_orbits (hW : ∀ (g : G) (a : V), (g : G ⧸ U) • a = g • a)
-    {Z : Type*} [MulAction (G ⧸ U) Z] (π : X → Z) (hπ : ∀ (g : G) x, π (g • x) = (g : G ⧸ U) • π x)
-    (hsurj : Function.Surjective π) (hfib : ∀ x x', π x = π x' → ∃ u ∈ U, u • x = x') :
-    Nat.card {f : X → V // ∀ (g : G) x, g • f x = f (g • x)} =
-      Nat.card {f : Z → V // ∀ (δ : G ⧸ U) z, f (δ • z) = δ • f z} := by
-  have hUV := fun u (hu : u ∈ U) a ↦ smul_eq_self_of_mem_of_mk_smul_eq (U := U) hW hu a
-  -- an equivariant function is constant on the fibres of `π`
-  have hconst (f : {f : X → V // ∀ (g : G) x, g • f x = f (g • x)}) {x x' : X}
-      (h : π x = π x') : f.val x = f.val x' := by
-    obtain ⟨u, hu, rfl⟩ := hfib x x' h
-    rw [← f.property, hUV u hu]
-  refine Nat.card_congr
-    { toFun f := ⟨fun z ↦ f.val (Function.surjInv hsurj z), fun δ z ↦ ?_⟩
-      invFun F := ⟨fun x ↦ F.val (π x), fun g x ↦ by dsimp only; rw [hπ, F.property, hW]⟩
-      left_inv f := Subtype.ext (funext fun x ↦ hconst f (Function.surjInv_eq hsurj (π x)))
-      right_inv F := Subtype.ext (funext fun z ↦ by
-        simp only [Function.surjInv_eq hsurj z]) }
-  obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective δ
-  rw [hW, f.property]
-  refine hconst f ?_
-  rw [hπ, Function.surjInv_eq hsurj, Function.surjInv_eq hsurj]
-
 open scoped MonoidAlgebra in
-/-- **The count of trivialised cocycles in a Higman-projective module.** Let `U` be an open
-normal subgroup of finite index containing `I`, and let `V` be a finite `R[G ⧸ U]`-module, `G`
-acting through `G ⧸ U`, Higman-projective and killed by a prime `ℓ`. Let `π : X → Z` identify the
-`U`-orbits of `X` with a finite `G ⧸ U`-set `Z`, and let `E` be a finitely generated
-`G ⧸ U`-module such that `E × ℤ` has `#Z` linearly independent forms `Λ z` with values in a
-domain of characteristic zero, permuted by `G ⧸ U` as `Z` is, and rank at most `#Z`. Let
-`b : E →+ ι → 𝔽_ℓ` be symbols and `γ i ∈ U` such that a trivialised cocycle vanishing at every
-`γ i` vanishes on `U`, and the values at the `γ i` satisfy the relations
-`∑ (i, δ), b (δ • y) i • δ⁻¹ • P (γ i) = 0`. Let `z ∈ G ⧸ U` and `n` be such that
+/-- **The count of trivialised cocycles in a Higman-projective module.** Let `U` be an open normal
+subgroup of finite index containing `I`, let `X` be nonempty, and let `V` be a finite
+`R[G ⧸ U]`-module, `G` acting through `G ⧸ U`, Higman-projective and killed by a prime `ℓ`. Let
+`π : X → Z` identify the `U`-orbits of `X` with a finite `G ⧸ U`-set `Z`, and let `E` be a finitely
+generated `G ⧸ U`-module such that `E × ℤ` has `#Z` linearly independent forms `Λ z` with values in
+a domain of characteristic zero, permuted by `G ⧸ U` as `Z` is, and rank at most `#Z`. Let
+`b : E →+ ι → 𝔽_ℓ` be symbols and `γ i ∈ U` such that, for every trivialised cocycle `(f, c)`, the
+cocycle `c` vanishes on `U` if it vanishes at every `γ i`, and its values satisfy the relations
+`∑ (i, δ), b (δ • y) i • δ⁻¹ • c (γ i) = 0`. Let `z ∈ G ⧸ U` and `n` be such that
 `a ↦ z • a - n • a` is injective on `V` and `z • y - n • y ∈ ℓ • E` whenever all symbols of the
 translates of `y` vanish. Then there are at most `#V ^ (#ι + 1)` trivialised cocycles. There are
-exactly that many if moreover `z` acts on each torsion element of `E` as a natural number
-congruent to `n` modulo `ℓ`, and for every `f : ι × G ⧸ U → 𝔽_ℓ` satisfying the relations of the
-symbols and every `a : V` some trivialised cocycle takes the value `∑ δ, δ • f (i, δ) • a` at each
-`γ i`. -/
+exactly that many if moreover `z` acts on each torsion element of `E` as a natural number congruent
+to `n` modulo `ℓ`, and for every `f : ι × G ⧸ U → 𝔽_ℓ` satisfying the relations of the symbols and
+every `a : V` some trivialised cocycle takes the value `∑ δ, δ • f (i, δ) • a` at each `γ i`. -/
 theorem natCard_le_pow_of_isHigmanProjective [IsTopologicalGroup G] [Nonempty X] [Finite V]
     [Fact ℓ.Prime] {R : Type*} [Semiring R] [Module R[G ⧸ U] V]
     (hR : ∀ (δ : G ⧸ U) (a : V), MonoidAlgebra.of R (G ⧸ U) δ • a = δ • a)
@@ -278,19 +222,19 @@ theorem natCard_le_pow_of_isHigmanProjective [IsTopologicalGroup G] [Nonempty X]
   have hτ (a : V) : ∑ δ : G ⧸ U, δ • τ (δ⁻¹ • a) = a := by simpa only [hR] using hτ₀ a
   have hkill : ∀ x ∈ equivariantHoms (G ⧸ U) E V, ∀ y : E,
       shiftedSymbols (G ⧸ U) b y = 0 → x (y, 0) = 0 :=
-    fun _ hx _ hy ↦ apply_eq_zero_of_shiftedSymbols_eq_zero b hinj hzy hx hy
+    fun _ hx _ hy ↦ apply_eq_zero_of_mem_equivariantHoms_of_shiftedSymbols_eq_zero b hinj hzy hx hy
   have hcount := natCard_le_pow_of_symbols hU hI hW τ hτ b hkill γ hγ hsnd hsum
   have : Finite (equivariantHoms (G ⧸ U) E V) := .of_surjective _
     (symbolsToEquivariantHoms_surjective b _ (fun _ hc ↦ (mem_ker_d0_iff_of_mk_smul_eq hW).1 hc)
       (fun _ hc ↦ (mem_ker_d0_iff_of_mk_smul_eq hW).2 hc) τ hτ hkill)
-  have hX := natCard_equivariant_eq_of_orbits hW π hπ hsurj hfib
-  have hT := natCard_equivariantHoms_torsion_eq hR hℓ hV hE Λ hΛ hΛg
+  have hX := MulAction.natCard_equivariant_eq_of_orbits hW π hπ hsurj hfib
+  have hT := natCard_equivariantHoms_torsion_le_ker_eq_natCard_equivariant hR hℓ hV hE Λ hΛ hΛg
   refine ⟨hcount.1 ?_, fun htors hex ↦ hcount.2 ?_ fun a ha ↦
     exists_snd_eq_of_relations τ hτ b γ hex a ha⟩
   · rw [hX, ← hT]
     exact Finite.card_subtype_le _
   · rw [hX, ← hT]
     exact Nat.card_congr (Equiv.subtypeUnivEquiv fun x p hp ↦
-      apply_eq_zero_of_isOfFinAddOrder hinj htors x.property hp)
+      apply_eq_zero_of_mem_equivariantHoms_of_isOfFinAddOrder hinj htors x.property hp)
 
 end TauCeti.ContCohomology.TrivializedCocycles

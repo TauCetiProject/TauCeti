@@ -13,10 +13,13 @@ public import Mathlib.GroupTheory.GroupAction.Hom
 public import Mathlib.GroupTheory.GroupAction.Pointwise
 public import Mathlib.GroupTheory.GroupAction.SubMulAction
 public import Mathlib.GroupTheory.Perm.ViaEmbedding
+public import Mathlib.GroupTheory.QuotientGroup.Defs
+public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.Algebra.Group.Action.Sum
 import Mathlib.GroupTheory.GroupAction.Blocks
 import Mathlib.GroupTheory.GroupAction.Quotient
 import Mathlib.Logic.Embedding.Set
+import TauCeti.GroupTheory.GroupAction.Quotient.Basic
 
 /-!
 # Elementary equivariant maps and the existence of equivariant maps
@@ -51,6 +54,9 @@ Two points have the same stabilizer exactly when an equivariant permutation of t
 carries one to the other: `g • a ↦ g • b` is then a bijection between the two orbits, which is
 extended by its inverse on the orbit of `b` when the orbits differ, and by the identity elsewhere.
 
+When `G` acts on `Y` through `G ⧸ U`, the equivariant functions from `X` to `Y` are as many as the
+equivariant functions on the `G ⧸ U`-set of `U`-orbits of `X`.
+
 ## Main declarations
 
 * `MulActionHom.toPUnit`: the equivariant map from any space to the point.
@@ -77,6 +83,8 @@ extended by its inverse on the orbit of `b` when the orbits differ, and by the i
   the equivariant bijection `g • a ↦ g • b` between their orbits.
 * `TauCeti.MulAction.exists_perm_map_smul_apply_eq_iff`: an equivariant permutation carries `a` to
   `b` exactly when `a` and `b` have the same stabilizer.
+* `TauCeti.MulAction.natCard_equivariant_eq_of_orbits`: equivariant functions on `X` and on its
+  `U`-orbits.
 -/
 
 public section
@@ -523,5 +531,32 @@ theorem stabilizer_orbit_coe {G : Type*} {X : Type*} [Group G] [MulAction G X] {
     (y : orbit G x) : stabilizer G y = stabilizer G (y : X) :=
   (MulAction.stabilizer_eq_of_injective (Subtype.val : orbit G x → X) Subtype.val_injective
     fun _ ↦ MulAction.orbit.coe_smul).symm
+
+/-- **Equivariant functions on the orbits of `U`.** Let `π : X → Z` be a surjection onto a
+`G ⧸ U`-set, compatible with the actions, whose fibres are the orbits of `U`, and let `G` act
+on `Y` through `G ⧸ U`. Then the equivariant functions on `X` are as many as those on
+`Z`. -/
+theorem MulAction.natCard_equivariant_eq_of_orbits {G X Y Z : Type*} [Group G] [MulAction G X]
+    [MulAction G Y] {U : Subgroup G} [U.Normal] [MulAction (G ⧸ U) Y] [MulAction (G ⧸ U) Z]
+    (hW : ∀ (g : G) (y : Y), (g : G ⧸ U) • y = g • y) (π : X → Z)
+    (hπ : ∀ (g : G) x, π (g • x) = (g : G ⧸ U) • π x) (hsurj : Function.Surjective π)
+    (hfib : ∀ x x', π x = π x' → ∃ u ∈ U, u • x = x') :
+    Nat.card {f : X → Y // ∀ (g : G) x, g • f x = f (g • x)} =
+      Nat.card {f : Z → Y // ∀ (δ : G ⧸ U) z, f (δ • z) = δ • f z} := by
+  -- an equivariant function is constant on the fibres of `π`
+  have hconst (f : {f : X → Y // ∀ (g : G) x, g • f x = f (g • x)}) {x x' : X}
+      (h : π x = π x') : f.val x = f.val x' := by
+    obtain ⟨u, hu, rfl⟩ := hfib x x' h
+    rw [← f.property, smul_eq_self_of_mem_of_mk_smul_eq hW hu]
+  refine Nat.card_congr
+    { toFun f := ⟨fun z ↦ f.val (Function.surjInv hsurj z), fun δ z ↦ ?_⟩
+      invFun F := ⟨fun x ↦ F.val (π x), fun g x ↦ by dsimp only; rw [hπ, F.property, hW]⟩
+      left_inv f := Subtype.ext (funext fun x ↦ hconst f (Function.surjInv_eq hsurj (π x)))
+      right_inv F := Subtype.ext (funext fun z ↦ by
+        simp only [Function.surjInv_eq hsurj z]) }
+  obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective δ
+  rw [hW, f.property]
+  refine hconst f ?_
+  rw [hπ, Function.surjInv_eq hsurj, Function.surjInv_eq hsurj]
 
 end TauCeti

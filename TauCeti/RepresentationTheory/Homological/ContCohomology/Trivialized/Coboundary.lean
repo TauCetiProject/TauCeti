@@ -8,7 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Trivialized
 
 import TauCeti.RepresentationTheory.NormSplit.Higman
-import Mathlib.Topology.LocallyConstant.Basic
+import TauCeti.GroupTheory.GroupAction.Quotient.Basic
 
 /-!
 # Trivialised cocycles whose cocycle vanishes on a subgroup of finite index
@@ -17,8 +17,8 @@ Let `U` be a normal subgroup of finite index of `G` such that the action of `G` 
 through `G ⧸ U`, and let `τ` be a Higman trace for `M`: `∑ δ, δ • τ (δ⁻¹ • a) = a`. If the cocycle
 `z` of a trivialised cocycle `(f, z)` vanishes on `U`, it is the coboundary of the average
 `∑ δ, δ • τ (δ⁻¹ • f (δ.out • x₀))` along the orbit of any `x₀`. Hence taking the cocycle maps the
-trivialised cocycles whose cocycle vanishes on `U` onto the coboundaries, with kernel the
-equivariant functions on `X`.
+trivialised cocycles whose cocycle vanishes on `U` onto the coboundaries, and the
+kernel corresponds to the equivariant functions on `X`.
 
 ## Main results
 
@@ -38,36 +38,6 @@ https://github.com/lsernau/grh-lean).
 public section
 
 open TauCeti.ContCohomology
-
-namespace TauCeti.ContCohomology
-
-variable {G : Type*} [Group G] {M : Type*} [AddCommGroup M] [DistribMulAction G M]
-  {U : Subgroup G} [U.Normal] [DistribMulAction (G ⧸ U) M]
-
-/-- If the action of `G` on `M` factors through `G ⧸ U`, then `U` acts trivially. -/
-theorem smul_eq_self_of_mem_of_mk_smul_eq (hW : ∀ (g : G) (a : M), (g : G ⧸ U) • a = g • a)
-    {u : G} (hu : u ∈ U) (a : M) : u • a = a := by
-  rw [← hW, (QuotientGroup.eq_one_iff u).2 hu, one_smul]
-
-/-- If the action of `G` on `M` factors through `G ⧸ U`, a vector is killed by `d0` exactly when
-it is fixed by `G ⧸ U`. -/
-theorem mem_ker_d0_iff_of_mk_smul_eq (hW : ∀ (g : G) (a : M), (g : G ⧸ U) • a = g • a)
-    {c : M} : c ∈ (d0 G M).ker ↔ ∀ δ : G ⧸ U, δ • c = c := by
-  rw [ker_d0, FixedPoints.mem_addSubgroup, QuotientGroup.mk_surjective.forall]
-  simp only [hW]
-
-omit [U.Normal] [DistribMulAction (G ⧸ U) M] in
-/-- A coboundary is continuous when an open subgroup acts trivially. -/
-theorem continuous_d0_of_isOpen [TopologicalSpace G] [IsTopologicalGroup G] [TopologicalSpace M]
-    (hU : IsOpen (U : Set G)) (hUM : ∀ u ∈ U, ∀ a : M, u • a = a) (a : M) :
-    Continuous (d0 G M a) := by
-  refine ((IsLocallyConstant.iff_eventually_eq _).2 fun g ↦ ?_).continuous
-  have h : ∀ᶠ h in nhds g, g⁻¹ * h ∈ U :=
-    (continuous_const_mul g⁻¹).continuousAt.eventually_mem (hU.mem_nhds (by simp [one_mem]))
-  filter_upwards [h] with h hh
-  rw [d0_apply, d0_apply, ← mul_inv_cancel_left g h, mul_smul, hUM _ hh]
-
-end TauCeti.ContCohomology
 
 namespace TauCeti.ContCohomology.TrivializedCocycles
 
@@ -113,12 +83,12 @@ theorem snd_eq_d0 [Fintype (G ⧸ U)] (hW : ∀ (g : G) (a : M), (g : G ⧸ U) �
   simp only [smul_eq_mul, mul_one] at h
   rw [d0_apply, ← hW, h, add_sub_cancel_left]
 
-/-- **Projection onto the coboundaries**: let `U` be an open normal subgroup of finite index
-containing `I`, whose quotient acts on `M` compatibly and has a Higman trace
-`τ`. Let `r` be an additive map on the trivialised cocycles whose kernel consists of cocycles
-vanishing on `U` and contains those with zero cocycle and the constant trivialisations of
-coboundaries. Then taking the cocycle maps `ker r` onto the coboundaries, with kernel the
-equivariant functions on `X`. -/
+/-- **Projection onto the coboundaries**, for nonempty `X`: let `U` be an open normal subgroup of
+finite index containing `I`, whose quotient acts on `M` compatibly and has a Higman trace `τ`. Let
+`r` be an additive map on the trivialised cocycles whose kernel consists of cocycles vanishing on
+`U` and contains those with zero cocycle and the constant trivialisations of coboundaries. Then
+taking the cocycle maps `ker r` onto the coboundaries, and its kernel has as many elements
+(`Nat.card`) as there are equivariant functions on `X`. -/
 theorem exists_surjective_ker_natCard_eq [IsTopologicalGroup G] [Nonempty X]
     [Fintype (G ⧸ U)] (hU : IsOpen (U : Set G)) (hI : I ⊆ U)
     (hW : ∀ (g : G) (a : M), (g : G ⧸ U) • a = g • a)
@@ -136,10 +106,14 @@ theorem exists_surjective_ker_natCard_eq [IsTopologicalGroup G] [Nonempty X]
     (fun P ↦ ⟨P.val.val.2, by
       rw [snd_eq_d0 hW τ hτ P.val (h_vanish P.val P.property) x₀]
       exact ⟨_, rfl⟩⟩) fun _ _ ↦ rfl
-  refine ⟨p, fun _ ↦ rfl, ?_, ?_⟩
+  have hp_coe (P : r.ker) : (p P : G → M) = P.val.val.2 := rfl
+  -- on the kernel of `p` the cocycle is zero
+  have h0 (P : p.ker) : P.val.val.val.2 = 0 := by
+    rw [← hp_coe, AddMonoidHom.mem_ker.1 P.property, ZeroMemClass.coe_zero]
+  refine ⟨p, hp_coe, ?_, ?_⟩
   · rintro ⟨_, a, rfl⟩
     have hP : ((fun _ ↦ a, d0 G M a) : (X → M) × (G → M)) ∈ trivializedCocycles X I M :=
-      mem_trivializedCocycles_iff.2 ⟨continuous_d0_of_isOpen hU hUM a,
+      mem_trivializedCocycles_iff.2 ⟨continuous_d0_of_isOpen hU fun u hu ↦ hUM u hu a,
         fun g hg ↦ by simp only [d0_apply, hUM g (hI hg), sub_self],
         fun g _ ↦ by simp only [d0_apply, add_sub_cancel]⟩
     exact ⟨⟨⟨_, hP⟩, h_cob ⟨_, hP⟩ a rfl⟩, rfl⟩
@@ -149,10 +123,8 @@ theorem exists_surjective_ker_natCard_eq [IsTopologicalGroup G] [Nonempty X]
             fun _ _ ↦ rfl, fun g x ↦ by simp [f.property]⟩⟩, h_zero _ rfl⟩, ?_⟩
         left_inv P := ?_
         right_inv f := rfl }
-    · have h0 : P.val.val.val.2 = 0 := congrArg Subtype.val P.property
-      simpa [h0] using smul_fst P.val.val g x
+    · simpa [h0] using smul_fst P.val.val g x
     · exact Subtype.ext rfl
-    · have h0 : P.val.val.val.2 = 0 := congrArg Subtype.val P.property
-      exact Subtype.ext (Subtype.ext (Subtype.ext (Prod.ext rfl h0.symm)))
+    · exact Subtype.ext (Subtype.ext (Subtype.ext (Prod.ext rfl (h0 P).symm)))
 
 end TauCeti.ContCohomology.TrivializedCocycles

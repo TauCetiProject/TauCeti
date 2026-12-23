@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Module.ZMod
 public import TauCeti.RepresentationTheory.NormSplit.EquivariantCount
 
 import Mathlib.FieldTheory.Finite.Basic
-import Mathlib.LinearAlgebra.Basis.VectorSpace
+import TauCeti.Algebra.Module.ZMod.Extend
 
 /-!
 # Equivariant maps given by symbols
@@ -26,41 +26,29 @@ translates have zero symbols, then every equivariant map arises in this way.
 * `TauCeti.symbolsToEquivariantHoms`: the map
   `(a, c) ↦ ((y, k) ↦ ∑ (i, δ), b (δ • y) i • δ⁻¹ • a i + k • c)`.
 * `TauCeti.symbolsToEquivariantHoms_surjective`: every equivariant map is given by symbols.
-* `TauCeti.apply_eq_zero_of_shiftedSymbols_eq_zero`, `TauCeti.apply_eq_zero_of_isOfFinAddOrder`:
-  conditions under which equivariant maps kill the elements with zero symbols, or the torsion.
-* `TauCeti.natCard_equivariantHoms_torsion_eq`: for a Higman-projective `V` and a lattice with
-  independent forms permuted like a finite `Δ`-set `Z`, the equivariant maps killing torsion are
-  as many as the equivariant maps `Z → V`.
+* `TauCeti.mem_ker_symbolsToEquivariantHoms_iff`: the kernel consists of the `(a, 0)` with
+  `∑ (i, δ), b (δ • y) i • δ⁻¹ • a i = 0` for all `y`.
+* `TauCeti.apply_eq_zero_of_map_smul_of_shiftedSymbols_eq_zero`,
+  `TauCeti.apply_eq_zero_of_map_smul_of_isOfFinAddOrder`: conditions under which equivariant maps
+  `E → V` kill the elements with zero symbols, or the torsion;
+  `TauCeti.apply_eq_zero_of_mem_equivariantHoms_of_shiftedSymbols_eq_zero`,
+  `TauCeti.apply_eq_zero_of_mem_equivariantHoms_of_isOfFinAddOrder`: the same on `E × ℤ`.
+* `TauCeti.natCard_equivariantHoms_torsion_le_ker_eq_natCard_equivariant`: for a Higman-projective
+  `V`, when `E × ℤ` has rank at most `#Z` and carries independent forms permuted like a finite
+  `Δ`-set `Z`, the equivariant maps killing torsion are as many as the equivariant maps `Z → V`.
 
 ## References
 
 The symbol map and its surjectivity follow `symbolIntertwiningMap` and
 `mem_range_symbolIntertwiningMap` in `src/Lib/ClassField/GreenbergWiles/CocycleCounts.lean`,
 folder `grh` of leanprover-community/riemann-hypothesis at bc0e48a9c6 (Apache 2.0, descended from
-https://github.com/lsernau/grh-lean).
+https://github.com/lsernau/grh-lean). `apply_eq_zero_of_map_smul_of_isOfFinAddOrder` follows
+`torsion_le_ker_of_map_act_eq` in the same file.
 -/
 
 public noncomputable section
 
 namespace TauCeti
-
-/-- **Factoring through a map with a smaller kernel**: if `f : A →+ V` vanishes wherever
-`β : A →+ B` does, `B` and `V` being vector spaces over `𝔽_ℓ`, then `f = v ∘ β` for an
-`𝔽_ℓ`-linear `v`. -/
-theorem exists_linearMap_comp_eq_of_ker_le {ℓ : ℕ} [Fact ℓ.Prime] {A B V : Type*}
-    [AddCommGroup A] [AddCommGroup B] [AddCommGroup V] [Module (ZMod ℓ) B] [Module (ZMod ℓ) V]
-    (β : A →+ B) (f : A →+ V) (h : ∀ y, β y = 0 → f y = 0) :
-    ∃ v : B →ₗ[ZMod ℓ] V, ∀ y, v (β y) = f y := by
-  have h_vanish : β.rangeRestrict.ker ≤ f.ker := fun y hy ↦
-    h y (by simpa [AddMonoidHom.mem_ker, Subtype.ext_iff] using hy)
-  let v₀ : β.range →+ V :=
-    β.rangeRestrict.liftOfSurjective β.rangeRestrict_surjective ⟨f, h_vanish⟩
-  obtain ⟨v, hv⟩ :=
-    LinearMap.exists_extend (K := ZMod ℓ) (p := β.range.toZModSubmodule ℓ) (v₀.toZModLinearMap ℓ)
-  refine ⟨v, fun y ↦ ?_⟩
-  -- `v` extends `v₀` from the range of `β`
-  rw [show v (β y) = v₀ (β.rangeRestrict y) from LinearMap.congr_fun hv (β.rangeRestrict y)]
-  exact β.rangeRestrict.liftOfRightInverse_comp_apply _ _ _ y
 
 variable {Δ : Type*} [Group Δ] {E : Type*} [AddCommGroup E] [DistribMulAction Δ E]
   {V : Type*} [AddCommGroup V] [DistribMulAction Δ V] {ℓ : ℕ} [Module (ZMod ℓ) V]
@@ -93,6 +81,7 @@ def symbolHom (b : E →+ ι → ZMod ℓ) (a : ι → V) (c : V) : E × ℤ →
     abel
 
 /-- The value of `symbolHom`. -/
+@[simp]
 theorem symbolHom_apply (b : E →+ ι → ZMod ℓ) (a : ι → V) (c : V) (p : E × ℤ) :
     symbolHom Δ b a c p = ∑ θ : ι × Δ, b (θ.2 • p.1) θ.1 • θ.2⁻¹ • a θ.1 + p.2 • c := by
   simp [symbolHom]
@@ -108,6 +97,7 @@ def equivariantHoms : AddSubgroup (E × ℤ →+ V) where
 
 omit [Module (ZMod ℓ) V] [Fintype Δ] [Fintype ι] in
 /-- Membership in `equivariantHoms`. -/
+@[simp]
 theorem mem_equivariantHoms_iff {x : E × ℤ →+ V} :
     x ∈ equivariantHoms Δ E V ↔ ∀ (δ : Δ) (y : E) (k : ℤ), x (δ • y, k) = δ • x (y, k) :=
   Iff.rfl
@@ -115,7 +105,7 @@ theorem mem_equivariantHoms_iff {x : E × ℤ →+ V} :
 /-- The map `symbolHom` is equivariant when `c` is fixed. -/
 theorem symbolHom_mem_equivariantHoms (b : E →+ ι → ZMod ℓ) (a : ι → V) {c : V}
     (hc : ∀ δ : Δ, δ • c = c) : symbolHom Δ b a c ∈ equivariantHoms Δ E V := by
-  intro δ y k
+  refine mem_equivariantHoms_iff.2 fun δ y k ↦ ?_
   simp only [symbolHom_apply, smul_add, Finset.smul_sum,
     fun (r : ZMod ℓ) (a : V) ↦ smul_comm δ r a, ← mul_smul,
     smul_comm δ k c, hc]
@@ -130,17 +120,29 @@ def symbolsToEquivariantHoms (b : E →+ ι → ZMod ℓ) (K : AddSubgroup V)
     (hK : ∀ c ∈ K, ∀ δ : Δ, δ • c = c) :
     (ι → V) × K →+ equivariantHoms Δ E V where
   toFun p := ⟨symbolHom Δ b p.1 p.2, symbolHom_mem_equivariantHoms b p.1 (hK _ p.2.property)⟩
-  map_zero' := by ext p; simp [symbolHom_apply]
+  map_zero' := by ext p; simp
   map_add' p q := by
     ext y
-    simp [symbolHom_apply, smul_add, Finset.sum_add_distrib]
+    simp [smul_add, Finset.sum_add_distrib]
     abel
 
 /-- The map underlying the value of `symbolsToEquivariantHoms`. -/
+@[simp]
 theorem coe_symbolsToEquivariantHoms_apply (b : E →+ ι → ZMod ℓ) (K : AddSubgroup V)
     (hK : ∀ c ∈ K, ∀ δ : Δ, δ • c = c) (p : (ι → V) × K) :
     (symbolsToEquivariantHoms b K hK p : E × ℤ →+ V) = symbolHom Δ b p.1 p.2 := by
   simp [symbolsToEquivariantHoms]
+
+/-- The kernel of the symbol map: `(a, c)` is in it exactly when `c = 0` and `a` satisfies the
+relations `∑ (i, δ), b (δ • y) i • δ⁻¹ • a i = 0` for all `y : E`. -/
+theorem mem_ker_symbolsToEquivariantHoms_iff {b : E →+ ι → ZMod ℓ} {K : AddSubgroup V}
+    {hK : ∀ c ∈ K, ∀ δ : Δ, δ • c = c} {p : (ι → V) × K} :
+    p ∈ (symbolsToEquivariantHoms b K hK).ker ↔
+      p.2 = 0 ∧ ∀ y : E, ∑ θ : ι × Δ, b (θ.2 • y) θ.1 • θ.2⁻¹ • p.1 θ.1 = 0 := by
+  rw [AddMonoidHom.mem_ker, Subtype.ext_iff, coe_symbolsToEquivariantHoms_apply,
+    ZeroMemClass.coe_zero, DFunLike.ext_iff]
+  refine ⟨fun h ↦ ⟨Subtype.ext (by simpa using h (0, 1)), fun y ↦ by simpa using h (y, 0)⟩,
+    fun ⟨hc, h⟩ q ↦ by simp [hc, h]⟩
 
 /-- **Every equivariant map is given by symbols.** Let `ℓ` be prime, `τ` a Higman trace for `V`
 (`∑ δ, δ • τ (δ⁻¹ • a) = a`), and `K` a subgroup of fixed vectors containing all fixed vectors.
@@ -153,8 +155,9 @@ theorem symbolsToEquivariantHoms_surjective [Fact ℓ.Prime] (b : E →+ ι → 
     Function.Surjective (symbolsToEquivariantHoms b K hK) := by
   classical
   rintro ⟨x, hx⟩
-  obtain ⟨v, hv⟩ := exists_linearMap_comp_eq_of_ker_le (ℓ := ℓ) (shiftedSymbols Δ b)
+  obtain ⟨v, hv⟩ := (shiftedSymbols Δ b).exists_linearMap_comp_eq_of_ker_le (p := ℓ)
     (x.comp (AddMonoidHom.inl E ℤ)) (hkill x hx)
+  rw [mem_equivariantHoms_iff] at hx
   -- the value of `τ ∘ v` at the basis vector of `θ`
   set T : ι × Δ → V := fun θ ↦ τ (v (Pi.single θ 1))
   have hc : x (0, 1) ∈ K := hK' _ fun δ ↦ by simpa using (hx δ 0 1).symm
@@ -192,27 +195,46 @@ theorem symbolsToEquivariantHoms_surjective [Fact ℓ.Prime] (b : E →+ ι → 
 omit [Fintype Δ] [Fintype ι] in
 /-- **Maps killed by an eigenvalue condition.** Let `ℓ` kill `V`, let `a ↦ z • a - n • a` be
 injective on `V`, and suppose that `z • y - n • y ∈ ℓ • E` whenever all symbols of the translates
-of `y` vanish. Then every equivariant `x : E × ℤ →+ V` kills such `(y, 0)`. -/
-theorem apply_eq_zero_of_shiftedSymbols_eq_zero (b : E →+ ι → ZMod ℓ) {z : Δ} {n : ℕ}
+of `y` vanish. Then every equivariant `x : E →+ V` kills such `y`. -/
+theorem apply_eq_zero_of_map_smul_of_shiftedSymbols_eq_zero (b : E →+ ι → ZMod ℓ) {z : Δ} {n : ℕ}
     (hinj : ∀ a : V, z • a - n • a = 0 → a = 0)
     (hzy : ∀ y : E, shiftedSymbols Δ b y = 0 → ∃ c : E, z • y - n • y = ℓ • c)
-    {x : E × ℤ →+ V} (hx : x ∈ equivariantHoms Δ E V) {y : E} (hy : shiftedSymbols Δ b y = 0) :
-    x (y, 0) = 0 := by
+    {x : E →+ V} (hx : ∀ (δ : Δ) (y : E), x (δ • y) = δ • x y) {y : E}
+    (hy : shiftedSymbols Δ b y = 0) : x y = 0 := by
   obtain ⟨c, hc⟩ := hzy y hy
   refine hinj _ ?_
-  have h : x (z • y - n • y, 0) = x (ℓ • c, 0) := by rw [hc]
-  have hℓ : ℓ • x (c, 0) = 0 := ZModModule.char_nsmul_eq_zero ℓ _
-  -- move the scalars out of the pairs
-  rw [show ((z • y - n • y, 0) : E × ℤ) = (z • y, 0) - n • (y, 0) by ext <;> simp,
-    show ((ℓ • c, 0) : E × ℤ) = ℓ • (c, 0) by ext <;> simp, map_sub, map_nsmul, map_nsmul,
-    hℓ, hx] at h
-  exact h
+  rw [← hx, ← map_nsmul, ← map_sub, hc, map_nsmul]
+  exact ZModModule.char_nsmul_eq_zero ℓ _
+
+omit [Fintype Δ] [Fintype ι] in
+/-- **Equivariant maps on `E × ℤ` killed by an eigenvalue condition**: the form of
+`apply_eq_zero_of_map_smul_of_shiftedSymbols_eq_zero` for `x : E × ℤ →+ V` and `(y, 0)`. -/
+theorem apply_eq_zero_of_mem_equivariantHoms_of_shiftedSymbols_eq_zero (b : E →+ ι → ZMod ℓ)
+    {z : Δ} {n : ℕ} (hinj : ∀ a : V, z • a - n • a = 0 → a = 0)
+    (hzy : ∀ y : E, shiftedSymbols Δ b y = 0 → ∃ c : E, z • y - n • y = ℓ • c)
+    {x : E × ℤ →+ V} (hx : x ∈ equivariantHoms Δ E V) {y : E} (hy : shiftedSymbols Δ b y = 0) :
+    x (y, 0) = 0 :=
+  apply_eq_zero_of_map_smul_of_shiftedSymbols_eq_zero (x := x.comp (AddMonoidHom.inl E ℤ)) b hinj
+    hzy (fun δ y ↦ by simpa using mem_equivariantHoms_iff.1 hx δ y 0) hy
 
 omit [Fintype Δ] [Fintype ι] in
 /-- **Equivariant maps kill torsion.** Let `ℓ` kill `V`, let `a ↦ z • a - n • a` be injective on
 `V`, and suppose that `z` acts on each torsion element of `E` as a natural number congruent to `n`
-modulo `ℓ`. Then every equivariant `x : E × ℤ →+ V` kills the torsion of `E × ℤ`. -/
-theorem apply_eq_zero_of_isOfFinAddOrder {z : Δ} {n : ℕ}
+modulo `ℓ`. Then every equivariant `x : E →+ V` kills the torsion of `E`. -/
+theorem apply_eq_zero_of_map_smul_of_isOfFinAddOrder {z : Δ} {n : ℕ}
+    (hinj : ∀ a : V, z • a - n • a = 0 → a = 0)
+    (htors : ∀ y : E, IsOfFinAddOrder y → ∃ m : ℕ, (m : ZMod ℓ) = n ∧ z • y = m • y)
+    {x : E →+ V} (hx : ∀ (δ : Δ) (y : E), x (δ • y) = δ • x y) {y : E} (hy : IsOfFinAddOrder y) :
+    x y = 0 := by
+  obtain ⟨m, hm, hzy⟩ := htors y hy
+  refine hinj _ ?_
+  rw [← hx, hzy, map_nsmul, ← Nat.cast_smul_eq_nsmul (ZMod ℓ), hm, Nat.cast_smul_eq_nsmul,
+    sub_self]
+
+omit [Fintype Δ] [Fintype ι] in
+/-- **Equivariant maps on `E × ℤ` kill torsion**: the form of
+`apply_eq_zero_of_map_smul_of_isOfFinAddOrder` for `x : E × ℤ →+ V`. -/
+theorem apply_eq_zero_of_mem_equivariantHoms_of_isOfFinAddOrder {z : Δ} {n : ℕ}
     (hinj : ∀ a : V, z • a - n • a = 0 → a = 0)
     (htors : ∀ y : E, IsOfFinAddOrder y → ∃ m : ℕ, (m : ZMod ℓ) = n ∧ z • y = m • y)
     {x : E × ℤ →+ V} (hx : x ∈ equivariantHoms Δ E V) {p : E × ℤ} (hp : IsOfFinAddOrder p) :
@@ -220,12 +242,8 @@ theorem apply_eq_zero_of_isOfFinAddOrder {z : Δ} {n : ℕ}
   obtain ⟨y, k⟩ := p
   have hk : k = 0 := hp.snd.eq_zero'
   subst hk
-  have hy : IsOfFinAddOrder y := hp.fst
-  obtain ⟨m, hm, hzy⟩ := htors y hy
-  refine hinj _ ?_
-  -- move the scalar out of the pair
-  rw [← hx, hzy, show ((m • y, 0) : E × ℤ) = m • (y, 0) by ext <;> simp, map_nsmul,
-    ← Nat.cast_smul_eq_nsmul (ZMod ℓ), hm, Nat.cast_smul_eq_nsmul, sub_self]
+  exact apply_eq_zero_of_map_smul_of_isOfFinAddOrder (x := x.comp (AddMonoidHom.inl E ℤ)) hinj
+    htors (fun δ y ↦ by simpa using mem_equivariantHoms_iff.1 hx δ y 0) hp.fst
 
 open scoped MonoidAlgebra in
 /-- **Equivariant maps killing torsion, by Dirichlet-type data.** Let `V` be a finite
@@ -235,7 +253,8 @@ by a prime `ℓ`. Let `Z` be a finite `Δ`-set and `E` a finitely generated `Δ`
 `Λ z`, for `z ∈ Z`, with values in a domain of characteristic zero, permuted by `Δ` as `Z` is
 (`Δ` acting trivially on `ℤ`). Then the equivariant maps `E × ℤ → V` killing torsion are as many
 as the equivariant maps `Z → V`. -/
-theorem natCard_equivariantHoms_torsion_eq {R : Type*} [Semiring R] [Module R[Δ] V]
+theorem natCard_equivariantHoms_torsion_le_ker_eq_natCard_equivariant
+    {R : Type*} [Semiring R] [Module R[Δ] V]
     (hR : ∀ (δ : Δ) (a : V), MonoidAlgebra.of R Δ δ • a = δ • a) {ℓ : ℕ} [Fact ℓ.Prime]
     [Finite V] (hℓ : ∀ a : V, ℓ • a = 0) (hV : IsHigmanProjective R Δ V)
     {Z : Type*} [Fintype Z] [MulAction Δ Z] [Module.Finite ℤ E]
@@ -248,13 +267,8 @@ theorem natCard_equivariantHoms_torsion_eq {R : Type*} [Semiring R] [Module R[Δ
   let : DistribMulAction Δ ℤ := DistribMulAction.compHom ℤ (1 : Δ →* ℤ)
   have hsmulℤ (δ : Δ) (k : ℤ) : δ • k = k := by
     -- the action of `δ` is multiplication by `1`
-    change (1 : Δ →* ℤ) δ • k = k
-    simp
-  have hsmul (δ : Δ) (p : E × ℤ) : δ • p = (δ • p.1, p.2) := by
-    ext
-    · -- `Δ` acts on `E × ℤ` componentwise
-      rfl
-    · exact hsmulℤ δ p.2
+    exact (MulAction.compHom_smul_def (1 : Δ →* ℤ) δ k).trans (by simp)
+  have hsmul (δ : Δ) (p : E × ℤ) : δ • p = (δ • p.1, p.2) := by rw [Prod.smul_def, hsmulℤ]
   have hZ : Nat.card {f : Z → V // ∀ (δ : Δ) z, f (δ • z) = δ • f z} =
       Nat.card {f : Z → V // ∀ (δ : Δ) z, f (δ • z) = MonoidAlgebra.of R Δ δ • f z} :=
     Nat.card_congr (Equiv.subtypeEquivRight fun f ↦ by simp only [hR])
