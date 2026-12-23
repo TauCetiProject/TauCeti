@@ -10,11 +10,12 @@ import Mathlib.Analysis.Convex.SpecificFunctions.Deriv
 import TauCeti.Examples.Dynamics.Billiard.ConvexTable.ChordLength
 
 /-!
-# Periodic configurations of the circle: checks
+# Periodic configurations: checks
 
 Checks for `TauCeti.ConvexTable.IsPeriodicConfiguration` and
-`TauCeti.ConvexTable.configurationPerimeter` on the circle `TauCeti.ConvexTable.circle R` of radius
-`R`, for `0 < p < q`:
+`TauCeti.ConvexTable.configurationPerimeter`.
+
+On the circle `TauCeti.ConvexTable.circle R` of radius `R`, for `0 < p < q`:
 
 * the periodic configurations of type `(p, q)` are exactly the configurations with equal gaps
   `2πRp/q`, a circle of configurations modulo translation;
@@ -22,13 +23,17 @@ Checks for `TauCeti.ConvexTable.IsPeriodicConfiguration` and
   configurations of type `(p, q)`. On the unit circle it is `4` for `(1, 2)` (the diameters), `3√3`
   for `(1, 3)` and `(2, 3)` (the two orientations of the equilateral triangles), `4√2` for `(1, 4)`
   (the squares) and `8` for `(2, 4)` (the doubled diameters);
-* the triangle with vertices at `0`, `π/2`, `π` is not a periodic configuration of the unit circle.
+* the triangle with vertices at `0`, `π/2`, `π` is not a periodic configuration of the unit circle;
+* the condition `q ≥ 1` is not a consequence of the other conditions: the sequence `s_j = jπ√2` of
+  the unit circle satisfies them with `p = q = 0`.
 
-The requirement that the gaps lie in the open interval `(0, ℓ)`, which excludes collapsed chords,
-and the condition `q ≥ 1` are not consequences of the other conditions: the collapsed sequence of
-type `(1, 3)` with `s₀ = s₁ = s₂ = 0`, whose gaps are `0`, `0`, `ℓ`, satisfies the reflection law,
-since all its chords vanish, and so does the sequence `s_j = jπ√2` of the unit circle, with
-`p = q = 0`.
+On an arbitrary table of perimeter `ℓ`:
+
+* the perimeter of a sequence of type `(p, 2)` is `2 L(s₀, s₁)`, where `L` is the chord length;
+* the requirement that the gaps lie in the open interval `(0, ℓ)`, which excludes collapsed chords,
+  is not a consequence of the other conditions: the collapsed sequence of type `(1, 3)` with
+  `s₀ = s₁ = s₂ = 0`, whose gaps are `0`, `0`, `ℓ`, satisfies the reflection law, since all its
+  chords vanish.
 -/
 
 public section
@@ -195,8 +200,7 @@ example (c : ℝ) : (circle 1).configurationPerimeter 3
   push_cast
   ring
 
-/-- Type `(1, 4)`: the squares have perimeter `4√2`, less than the doubled diameters of type
-`(2, 4)`. -/
+/-- Type `(1, 4)`: the squares have perimeter `4√2`. -/
 example (c : ℝ) : (circle 1).configurationPerimeter 4
     (equalGapConfiguration (2 * Real.pi * 1) 1 4 c) = 4 * √2 := by
   rw [configurationPerimeter_circle_equalGapConfiguration 1 one_pos (by norm_num)]
@@ -253,7 +257,7 @@ section Table
 
 variable {k : ℕ∞} {ℓ : ℝ} [Fact (0 < ℓ)] (T : ConvexTable k ℓ)
 
-/-- Type `(1, 2)`: the perimeter is `W = 2 L(s₀, s₁)`. -/
+/-- Type `(p, 2)`, in particular `(1, 2)`: the perimeter is `W = 2 L(s₀, s₁)`. -/
 example (hs : s ∈ quasiPeriodicSequences ℓ p 2) :
     T.configurationPerimeter 2 s = 2 * T.chordLength (s 0) (s 1) := by
   have h₀ : s 2 = s 0 + p * ℓ := by simpa using mem_quasiPeriodicSequences.1 hs 0

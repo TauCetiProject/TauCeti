@@ -278,11 +278,10 @@ theorem eq_of_configurationState_zero_eq (h : T.IsPeriodicConfiguration p q s)
     rw [h.iterate_billiardLift_configurationState, h'.iterate_billiardLift_configurationState,
       zero_add] at this
     exact congrArg Prod.fst this
-  ext j
-  obtain ⟨i, -, hij⟩ := Int.existsUnique_equiv_nat j (by exact_mod_cast h.q_pos : (0 : ℤ) < q)
-  obtain ⟨a, rfl⟩ := Int.modEq_iff_add_fac.1 hij
-  rw [mul_comm, apply_add_mul_of_mem_quasiPeriodicSequences h.mem_quasiPeriodicSequences,
-    apply_add_mul_of_mem_quasiPeriodicSequences h'.mem_quasiPeriodicSequences, hn]
+  have : NeZero q := ⟨h.q_pos.ne'⟩
+  rw [← quasiPeriodicExtend_restrict h.mem_quasiPeriodicSequences,
+    ← quasiPeriodicExtend_restrict h'.mem_quasiPeriodicSequences]
+  exact congrArg _ (funext fun i => hn i)
 
 /-- If the `m`-th state of `s` is the first state of `s'` on the phase cylinder, then `s'` is the
 shift of `s` by `m` followed by a translation. -/

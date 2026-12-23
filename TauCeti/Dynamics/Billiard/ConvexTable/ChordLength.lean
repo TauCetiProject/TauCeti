@@ -315,7 +315,8 @@ theorem sin_mul_sin_div_chordLength_pos {s δ : ℝ} (hδ : δ ∈ Ioo 0 Real.pi
 
 /-! ### The angle of a chord -/
 
-/-- The angle in `(0, π)` from the unit tangent at `γ(s)` to the chord from `γ(s)` to `γ(t)`. -/
+/-- The angle in `(0, π)` from the unit tangent at `γ(s)` to the chord from `γ(s)` to `γ(t)`. If
+the two points coincide there is no chord: then `chordDir` is `0` and the value is `π/2`. -/
 def chordAngle (s t : ℝ) : ℝ := Real.arccos ⟪deriv T s, T.chordDir s t⟫
 
 theorem chordAngle_def (s t : ℝ) :
