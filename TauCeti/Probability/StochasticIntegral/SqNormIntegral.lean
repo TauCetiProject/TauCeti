@@ -72,18 +72,25 @@ theorem sqNormIntegral_def (A : ι → Ω → ℝ) (V : ι → Ω → E) (t : ι
       (∫⁻ s in Ioc ⊥ t, ‖V s ω‖ₑ ^ 2 ∂(stieltjesMeasureOfMono (A · ω))).toReal := (rfl)
 
 /-- Where the integral of `‖V‖²` is finite, `sqNormIntegral` is its value. -/
+@[simp]
 theorem ofReal_sqNormIntegral
     (hV : ∫⁻ s in Ioc ⊥ t, ‖V s ω‖ₑ ^ 2 ∂(stieltjesMeasureOfMono (A · ω)) ≠ ∞) :
     ENNReal.ofReal (sqNormIntegral A V t ω) =
       ∫⁻ s in Ioc ⊥ t, ‖V s ω‖ₑ ^ 2 ∂(stieltjesMeasureOfMono (A · ω)) := by
   rw [sqNormIntegral_def, ENNReal.ofReal_toReal hV]
 
+@[simp]
 theorem sqNormIntegral_nonneg (A : ι → Ω → ℝ) (V : ι → Ω → E) (t : ι) (ω : Ω) :
     0 ≤ sqNormIntegral A V t ω := ENNReal.toReal_nonneg
 
 @[simp]
 theorem sqNormIntegral_bot (A : ι → Ω → ℝ) (V : ι → Ω → E) (ω : Ω) :
     sqNormIntegral A V ⊥ ω = 0 := by
+  simp [sqNormIntegral_def]
+
+@[simp]
+theorem sqNormIntegral_zero_right (A : ι → Ω → ℝ) (t : ι) (ω : Ω) :
+    sqNormIntegral A (0 : ι → Ω → E) t ω = 0 := by
   simp [sqNormIntegral_def]
 
 /-- The process `t ↦ ∫_{(⊥, t]} ‖V‖² dA` only depends on the norm of `V`. -/

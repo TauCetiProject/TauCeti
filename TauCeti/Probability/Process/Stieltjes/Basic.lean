@@ -48,22 +48,9 @@ variable {Ω R : Type*} {mΩ : MeasurableSpace Ω}
 of the Stieltjes measure of its paths is measurable in the σ-algebra at time `t`. -/
 theorem Adapted.measurable_restrict_stieltjesMeasureOfMono_Ioc (hA : Adapted ℱ A)
     (hA_mono : ∀ ω, Monotone (A · ω)) (hA_rc : ∀ ω, IsRightContinuous (A · ω)) (a t : R) :
-    Measurable[ℱ t] fun ω ↦ (stieltjesMeasureOfMono (A · ω)).restrict (Ioc a t) := by
-  let : MeasurableSpace Ω := ℱ t
-  have h_Ioc (c : R) (hc : c ≤ t) :
-      Measurable fun ω ↦ stieltjesMeasureOfMono (A · ω) (Ioc a c) := by
-    rcases le_or_gt a c with hac | hca
-    · simp_rw [(hA_mono _).stieltjesMeasureOfMono_Ioc (hA_rc _)]
-      exact ((hA.measurable_le hc).sub (hA.measurable_le (hac.trans hc))).ennreal_ofReal
-    · simp [Ioc_eq_empty_of_le hca.le]
-  have (ω : Ω) : IsFiniteMeasure ((stieltjesMeasureOfMono (A · ω)).restrict (Ioc a t)) :=
-    isFiniteMeasure_restrict.2 measure_Ioc_lt_top.ne
-  refine Measurable.measure_of_isPiSystem
-    (BorelSpace.measurable_eq.trans (borel_eq_generateFrom_Iic R)) isPiSystem_Iic ?_ ?_
-  · rintro _ ⟨c, rfl⟩
-    simpa only [Measure.restrict_apply measurableSet_Iic, inter_comm (Iic c), Ioc_inter_Iic]
-      using h_Ioc _ (min_le_left t c)
-  · simpa only [Measure.restrict_apply_univ] using h_Ioc t le_rfl
+    Measurable[ℱ t] fun ω ↦ (stieltjesMeasureOfMono (A · ω)).restrict (Ioc a t) :=
+  TauCeti.measurable_restrict_stieltjesMeasureOfMono_Ioc hA_mono hA_rc
+    fun _ hu ↦ hA.measurable_le hu.2
 
 /-- The lower integral over `(a, t]` of a progressive process against the Stieltjes measures of an
 adapted process with increasing right-continuous paths is adapted. The time order may have gaps,

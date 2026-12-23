@@ -14,15 +14,17 @@ import TauCeti.Probability.Process.HittingTime.Monotone
 # Localizing times of a control process
 
 In Métivier's construction of the stochastic integral, an increasing right-continuous process `A`
-controls the elementary integrals against a semimartingale, and a process `V` is integrable when
-`∫_{(⊥, t]} ‖V‖² dA` is finite for every `t`. The integral is built separately before each of the
-times
+controls the elementary integrals against a semimartingale, and a strongly predictable process `V`
+is integrable when `∫_{(⊥, t]} ‖V‖² dA` is finite for every `t`. The integral is built separately
+before each of the times
 
 `τ_k = inf {t | k ≤ max (A_t) (∫_{(⊥, t]} ‖V‖² dA)}`,
 
 strictly before which both `A` and the integral of `‖V‖²` are less than `k`. This file defines these
-times and proves that they localize: they are stopping times for the original filtration, they
-increase with `k`, and every time is strictly before `τ_k` for `k` large enough.
+times and proves that they localize. They increase with `k`. If `A` has increasing paths and the
+integrals above are finite, every time is strictly before `τ_k` for `k` large enough. If moreover
+`A` is adapted with right-continuous paths and `V` is strongly progressive, which is weaker than
+strongly predictable, the `τ_k` are stopping times for the original filtration.
 
 The bounds may fail at `τ_k` itself, where `A` and the integral can jump above `k`. This is
 why the inequality defining control processes, and `TauCeti.setLIntegral_controlTime_le` here,
@@ -96,6 +98,7 @@ theorem setLIntegral_le_controlBound (A : ι → Ω → ℝ) (V : ι → Ω → 
   le_max_right _ _
 
 /-- The value of `controlBound` is finite exactly when the integral of `‖V‖²` is. -/
+@[simp]
 theorem controlBound_ne_top_iff :
     controlBound A V t ω ≠ ∞ ↔
       ∫⁻ s in Ioc ⊥ t, ‖V s ω‖ₑ ^ 2 ∂(stieltjesMeasureOfMono (A · ω)) ≠ ∞ := by
@@ -111,6 +114,11 @@ theorem controlBound_eq_ofReal_max
 @[simp]
 theorem controlBound_bot (A : ι → Ω → ℝ) (V : ι → Ω → E) (ω : Ω) :
     controlBound A V ⊥ ω = ENNReal.ofReal (A ⊥ ω) := by
+  simp [controlBound_def]
+
+@[simp]
+theorem controlBound_zero_right (A : ι → Ω → ℝ) (t : ι) (ω : Ω) :
+    controlBound A (0 : ι → Ω → E) t ω = ENNReal.ofReal (A t ω) := by
   simp [controlBound_def]
 
 /-- `controlBound A V` increases with the norm of `V`. -/
@@ -224,13 +232,27 @@ theorem controlTime_le_iff : controlTime A V k ω ≤ t ↔ k ≤ controlBound A
 theorem lt_controlTime_iff : t < controlTime A V k ω ↔ controlBound A V t ω < k := by
   rw [← not_le, controlTime_le_iff hA_mono hA_rc hV, not_le]
 
-/-- Every time is strictly before `τ_k` for `k` large enough. -/
-theorem eventually_lt_controlTime (t : ι) : ∀ᶠ k in atTop, t < controlTime A V k ω :=
-  (monotone_controlBound hA_mono).eventually_lt_hittingAfter_Ici
-    (isRightContinuous_iff_continuousWithinAt_Ici.1 (isRightContinuous_controlBound hA_rc hV))
-    (controlBound_ne_top_iff.2 (hV t)) ENNReal.tendsto_nat_nhds_top
-
 end Paths
+
+/-- Every time is strictly before `τ_k` for `k` large enough. The path of `A` need not be
+right-continuous. -/
+theorem eventually_lt_controlTime (hA_mono : Monotone (A · ω))
+    (hV : ∀ t, ∫⁻ s in Ioc ⊥ t, ‖V s ω‖ₑ ^ 2 ∂(stieltjesMeasureOfMono (A · ω)) ≠ ∞) (t : ι) :
+    ∀ᶠ k in atTop, t < controlTime A V k ω := by
+  -- it suffices that the path is less than `k` at a time `b > t`, or at `t` if `t` is maximal
+  obtain ⟨b, hb⟩ : ∃ b, t < b ∨ b = t ∧ IsMax t := by
+    by_cases ht : IsMax t
+    · exact ⟨t, .inr ⟨rfl, ht⟩⟩
+    · exact (not_isMax_iff.1 ht).imp fun _ ↦ .inl
+  filter_upwards [ENNReal.tendsto_nat_nhds_top.eventually
+    (eventually_gt_nhds (controlBound_ne_top_iff.2 (hV b)).lt_top)] with k hk
+  have h_lt {s : ι} (hs : (k : ℝ≥0∞) ≤ controlBound A V s ω) : b < s :=
+    (monotone_controlBound hA_mono).reflect_lt (hk.trans_le hs)
+  rcases hb with hb | ⟨rfl, hb⟩
+  · exact (WithTop.coe_lt_coe.2 hb).trans_le
+      (Function.le_hittingAfter fun s _ hs ↦ WithTop.coe_le_coe.2 (h_lt hs).le)
+  · rw [controlTime_def, Function.hittingAfter_eq_top_iff.2 fun s _ hs ↦ hb.not_lt (h_lt hs)]
+    exact WithTop.coe_lt_top b
 
 section Stopping
 
