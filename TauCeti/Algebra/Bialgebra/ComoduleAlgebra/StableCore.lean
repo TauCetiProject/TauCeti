@@ -99,8 +99,8 @@ theorem mem_stableCore {I : Ideal A} {a : A} :
 
 /-- The stable core is monotone in the ideal. -/
 @[gcongr]
-theorem stableCore_mono {I J : Ideal A} (h : I ≤ J) : stableCore R H I ≤ stableCore R H J :=
-  by
+theorem stableCore_mono {I J : Ideal A} (h : I ≤ J) :
+    stableCore R H I ≤ stableCore R H J := by
   rw [stableCore, stableCore]
   exact Ideal.comap_mono (Ideal.map_mono h)
 

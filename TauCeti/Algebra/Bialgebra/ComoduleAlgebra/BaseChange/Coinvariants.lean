@@ -82,20 +82,12 @@ private theorem bijective_codRestrict_algebraMap
   have hB : ∀ a : coinvariants k H A, algebraMap (coinvariants k H A) A a ∈ coinvariants k H A :=
     fun a ↦ a.property
   let := baseChange (R := k) (H := H) (A := A) B hB
-  -- The Reynolds operator is a retraction `r : A → A₀` over `A₀`; `ρ` is its base change to `B`.
-  let r : A →ₗ[coinvariants k H A] coinvariants k H A :=
-    { toFun a := ⟨hH.reynolds A a, hH.reynolds_mem_coinvariants a⟩
-      map_add' a b := Subtype.ext <| by simp only [AddMemClass.coe_add, map_add]
-      map_smul' a b := Subtype.ext <| by
-        simpa only [RingHom.id_apply, Subalgebra.smul_def, smul_eq_mul, MulMemClass.coe_mul] using
-          hH.reynolds_mul_of_mem_coinvariants a.property (b : A) }
-  have hrA (a : A) : (r a : A) = hH.reynolds A a := by
-    simp only [r, LinearMap.coe_mk, AddHom.coe_mk]
+  -- `ρ` is the base change to `B` of the Reynolds retraction `A → A₀`.
   let ρ : B ⊗[coinvariants k H A] A →ₗ[coinvariants k H A] B :=
-    (TensorProduct.rid _ B).toLinearMap ∘ₗ r.lTensor B
-  have hρ (b : B) (a : A) : ρ (b ⊗ₜ a) = r a • b := by
-    simp [ρ]
-  have hr : r 1 = 1 := Subtype.ext <| by rw [hrA, hH.reynolds_one, OneMemClass.coe_one]
+    (TensorProduct.rid _ B).toLinearMap ∘ₗ (hH.reynoldsCoinvariants A).lTensor B
+  have hρ (b : B) (a : A) : ρ (b ⊗ₜ a) = hH.reynoldsCoinvariants A a • b := by
+    simp only [ρ, LinearMap.comp_apply, LinearMap.lTensor_tmul, LinearEquiv.coe_toLinearMap,
+      TensorProduct.rid_tmul]
   have hal (b : B) : algebraMap B (B ⊗[coinvariants k H A] A) b = b ⊗ₜ 1 := by
     rw [Algebra.TensorProduct.algebraMap_apply, Algebra.algebraMap_self_apply]
   -- The Reynolds operator of `B ⊗ A` is `ρ`.
@@ -103,15 +95,15 @@ private theorem bijective_codRestrict_algebraMap
       hH.reynolds (B ⊗[coinvariants k H A] A) z = algebraMap B _ (ρ z) := by
     induction z with
     | tmul b a =>
-      have ha : hH.reynolds A a = r a • (1 : A) := by
-        rw [Subalgebra.smul_def, smul_eq_mul, mul_one, hrA]
+      have ha : hH.reynolds A a = hH.reynoldsCoinvariants A a • (1 : A) := by
+        rw [Subalgebra.smul_def, smul_eq_mul, mul_one, hH.coe_reynoldsCoinvariants_apply]
       rw [hH.reynolds_baseChange_tmul hB, ha, ← TensorProduct.smul_tmul, hρ, hal]
     | add x y hx hy => rw [map_add, map_add, map_add, hx, hy]
   refine ⟨fun b c hbc ↦ ?_, fun z ↦ ⟨ρ z, Subtype.ext ?_⟩⟩
   swap
   · rw [coe_codRestrict_toAlgHom, ← hal, ← hR, hH.reynolds_apply_of_mem_coinvariants z.property]
   have h (b : B) : ρ (algebraMap B _ b) = b := by
-    rw [hal, hρ, hr, one_smul]
+    rw [hal, hρ, hH.reynoldsCoinvariants_one, one_smul]
   have hv := congrArg Subtype.val hbc
   rw [coe_codRestrict_toAlgHom, coe_codRestrict_toAlgHom, ← hal, ← hal] at hv
   rw [← h b, ← h c, hv]
