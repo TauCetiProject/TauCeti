@@ -13,7 +13,6 @@ import Mathlib.Probability.HasLawExists
 import Mathlib.Probability.Independence.CharacteristicFunction
 import TauCeti.Algebra.Order.BigOperators.Sum.Spacings
 import TauCeti.MeasureTheory.Function.TendstoInDistribution
-import TauCeti.Probability.Independence.InfinitePi
 import TauCeti.Probability.Independence.Process.HasIndepIncrements
 import TauCeti.Probability.Independence.Process.PartialSums
 import TauCeti.Probability.InfinitelyDivisible.Existence
@@ -217,10 +216,8 @@ public theorem exists_isLevyProcessInLaw (T : LevyTriplet) :
     intro n t ht
     let I := univ.image t
     obtain ⟨Ω, m, P, X, h, _, hind, _⟩ := hgrid I
-    let k (i) : I := ⟨t i, mem_image_of_mem t (mem_univ _)⟩
-    let D (i : Fin n) (f : I → ℝ) := f (k i.succ) - f (k i.castSucc)
-    have hm (i) : Measurable (D i) := (measurable_pi_apply _).sub (measurable_pi_apply _)
-    exact (hind n t ht).of_identDistrib (h.comp (Measurable.of_eval hm))
+    exact (hind.comp_monotone (Subtype.val_monotone (· ∈ I))).of_identDistrib h n
+      (fun i ↦ ⟨t i, mem_image_of_mem t (mem_univ _)⟩) ht
   · intro s t
     have h := hsub s (s + t) le_self_add
     rw [add_tsub_cancel_left] at h

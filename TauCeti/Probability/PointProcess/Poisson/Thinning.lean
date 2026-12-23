@@ -129,18 +129,19 @@ theorem IsPoissonRandomMeasure.exists_categorical_thinning {ι : Type*} [Countab
     (fun i : ι ↦ measurableSet_singleton i) (fun _ _ hij ↦ Set.disjoint_singleton.mpr hij)
   have hcoord (i : ι) : Measurable (fun z : Ω × (ι → Measure X) ↦ z.2 i) :=
     (measurable_pi_apply i).comp measurable_snd
-  -- Push the marked Poisson law, slice independence, and ground recovery forward via `hmap`.
-  refine ⟨η₀.map sliceFamily, hη, fun i ↦ ?_, ?_, ?_⟩
-  · refine (hslice i).of_identDistrib (hcoord i)
-      ⟨(hslice i).measurable.aemeasurable, (hcoord i).aemeasurable, ?_⟩
-    rw [hmap, Measure.map_map (hcoord i) hΦ]
-    simp only [Function.comp_def, Prod.map_snd, sliceFamily]
-  · refine hind₀.of_identDistrib
-      ⟨(Measurable.of_eval fun i ↦ (hslice i).measurable).aemeasurable,
-        (Measurable.of_eval hcoord).aemeasurable, ?_⟩
+  have hd : IdentDistrib
+      (fun (w : Ω × Measure (X × ι)) (i : ι) ↦ (w.2.restrict (univ ×ˢ {i})).map Prod.fst)
+      (fun z i ↦ z.2 i) (P ⊗ₘ η₀.comap N hN.measurable)
+      (P ⊗ₘ (η₀.map sliceFamily).comap N hN.measurable) := by
+    refine ⟨(Measurable.of_eval fun i ↦ (hslice i).measurable).aemeasurable,
+      (Measurable.of_eval hcoord).aemeasurable, ?_⟩
     rw [hmap, Measure.map_map (Measurable.of_eval hcoord) hΦ]
     -- The coordinates of `sliceFamily` are by definition the projected slices.
     rfl
+  -- Push the marked Poisson law, slice independence, and ground recovery forward via `hmap`.
+  refine ⟨η₀.map sliceFamily, hη,
+    fun i ↦ (hslice i).of_identDistrib (hcoord i) (hd.comp (measurable_pi_apply i)),
+    hind₀.of_identDistrib hd, ?_⟩
   · refine (hN.compProd_fst _).ae_eq_of_forall_ae_eq fun A hA ↦ ?_
     have hEA : MeasurableSet {z : Ω × (ι → Measure X) | Measure.sum z.2 A = N z.1 A} :=
       measurableSet_eq_fun

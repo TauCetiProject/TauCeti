@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 public import Mathlib.Probability.BrownianMotion.Basic
 public import Mathlib.Topology.Order.Cadlag
+import Mathlib.Probability.Process.FiniteDimensionalLaws
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.LeftLim
 import TauCeti.MeasureTheory.Measure.Update
@@ -38,14 +39,14 @@ process in law with the same finite-dimensional laws, whose paths are not right-
   same length have the same law.
 * `TauCeti.IsLevyProcessInLaw.ae_leftLim_eq`: a Lévy process in law has no fixed jump times, as
   does every process continuous in probability (`MeasureTheory.TendstoInMeasure.ae_leftLim_eq`).
+* `TauCeti.IsLevyProcessInLaw.of_identDistrib`: a process with measurable coordinates and the path
+  law of a Lévy process in law is a Lévy process in law.
 * `TauCeti.IsLevyProcessInLaw.congr`: a process with measurable coordinates that agrees almost
   surely at every time with a Lévy process in law is one.
 * `TauCeti.IsLevyProcessInLaw.update`: changing a Lévy process in law at an atomless random time
   gives a Lévy process in law.
 * `TauCeti.IsLevyProcessInLaw.affine`, `TauCeti.IsLevyProcess.affine`: `t ↦ b t + c X t` is again
   a Lévy process (in law).
-* `TauCeti.IsLevyProcessInLaw.of_identDistrib`: a process with measurable coordinates and the path
-  law of a Lévy process in law is a Lévy process in law.
 * `TauCeti.IsLevyProcessInLaw.shift`, `TauCeti.IsLevyProcess.shift`: restarted at a fixed time
   `s`, `t ↦ X (s + t) - X s` is again a Lévy process (in law), and it keeps the path law of `X`
   (`TauCeti.IsLevyProcessInLaw.hasLaw_shift`).
@@ -133,21 +134,32 @@ theorem ae_leftLim_eq (hX : IsLevyProcessInLaw X P) (u : ℝ≥0) :
     ∀ᵐ ω ∂P, Function.leftLim (fun t ↦ X t ω) u = X u ω :=
   ((hX.tendstoInMeasure u).mono nhdsWithin_le_nhds).ae_leftLim_eq
 
+/-- **Being a Lévy process in law is a property of the path law.** A process with measurable
+coordinates that has the path law of a Lévy process in law is a Lévy process in law. -/
+theorem of_identDistrib (hX : IsLevyProcessInLaw X P) {Ω' : Type*} {mΩ' : MeasurableSpace Ω'}
+    {P' : Measure Ω'} {X' : ℝ≥0 → Ω' → ℝ} (hX' : ∀ t, Measurable (X' t))
+    (h : IdentDistrib (fun ω t ↦ X t ω) (fun ω t ↦ X' t ω) P P') : IsLevyProcessInLaw X' P' where
+  measurable := hX'
+  ae_eval_zero := h.ae_snd (p := fun x ↦ x 0 = 0)
+    (measurable_pi_apply 0 (measurableSet_singleton 0)) hX.ae_eval_zero
+  hasIndepIncrements := hX.hasIndepIncrements.of_identDistrib h
+  identDistrib_eval_add_sub s t :=
+    ((h.comp (u := fun x : ℝ≥0 → ℝ ↦ x (s + t) - x s) (by fun_prop)).symm.trans
+      (hX.identDistrib_eval_add_sub s t)).trans (h.comp (measurable_pi_apply t))
+  tendstoInMeasure t := by
+    refine tendstoInMeasure_iff_dist.2 fun ε hε ↦
+      (tendstoInMeasure_iff_dist.1 (hX.tendstoInMeasure t) ε hε).congr fun s ↦ ?_
+    exact h.measure_mem_eq (s := {x | ε ≤ dist (x s) (x t)})
+      (measurableSet_le measurable_const (by fun_prop))
+
 /-- **Modifications.** A process with measurable coordinates that agrees almost surely at every
 time with a Lévy process in law is a Lévy process in law. Nothing is assumed of its paths. -/
 theorem congr (hX : IsLevyProcessInLaw X P) {Y : ℝ≥0 → Ω → ℝ} (hY : ∀ t, Measurable (Y t))
-    (hXY : ∀ t, X t =ᵐ[P] Y t) : IsLevyProcessInLaw Y P where
-  measurable := hY
-  ae_eval_zero := by
-    filter_upwards [hX.ae_eval_zero, hXY 0] with ω h₀ h
-    rw [← h, h₀]
-  hasIndepIncrements n t ht := (hX.hasIndepIncrements n t ht).congr fun i ↦
-    (hXY (t i.succ)).sub (hXY (t i.castSucc))
-  identDistrib_eval_add_sub s t :=
-    ((IdentDistrib.of_ae_eq ((hX.measurable _).sub (hX.measurable s)).aemeasurable
-      ((hXY (s + t)).sub (hXY s))).symm.trans (hX.identDistrib_eval_add_sub s t)).trans
-      (IdentDistrib.of_ae_eq (hX.aemeasurable t) (hXY t))
-  tendstoInMeasure t := (hX.tendstoInMeasure t).congr hXY (hXY t)
+    (hXY : ∀ t, X t =ᵐ[P] Y t) : IsLevyProcessInLaw Y P :=
+  have := hX.isProbabilityMeasure
+  have hmX := (Measurable.of_eval hX.measurable).aemeasurable
+  have hmY := (Measurable.of_eval hY).aemeasurable
+  hX.of_identDistrib hY ⟨hmX, hmY, map_eq_of_forall_ae_eq hmX hmY hXY⟩
 
 /-- **Changing a Lévy process in law at a random time.** If `U` is a random time whose law has no
 atoms and `V` is a random variable, then the process equal to `X` except at the time `U`, where it
@@ -190,24 +202,6 @@ theorem affine (hX : IsLevyProcessInLaw X P) (b c : ℝ) :
       (continuous_const.mul NNReal.continuous_coe).tendsto t
     simpa only [smul_eq_mul] using
       hb.tendstoInMeasure_const.add ((hX.tendstoInMeasure t).const_smul c)
-
-/-- **Being a Lévy process in law is a property of the path law.** A process with measurable
-coordinates that has the path law of a Lévy process in law is a Lévy process in law. -/
-theorem of_identDistrib (hX : IsLevyProcessInLaw X P) {Ω' : Type*} {mΩ' : MeasurableSpace Ω'}
-    {P' : Measure Ω'} {X' : ℝ≥0 → Ω' → ℝ} (hX' : ∀ t, Measurable (X' t))
-    (h : IdentDistrib (fun ω t ↦ X t ω) (fun ω t ↦ X' t ω) P P') : IsLevyProcessInLaw X' P' where
-  measurable := hX'
-  ae_eval_zero := h.ae_snd (p := fun x ↦ x 0 = 0)
-    (measurable_pi_apply 0 (measurableSet_singleton 0)) hX.ae_eval_zero
-  hasIndepIncrements := hX.hasIndepIncrements.of_identDistrib h
-  identDistrib_eval_add_sub s t :=
-    ((h.comp (u := fun x : ℝ≥0 → ℝ ↦ x (s + t) - x s) (by fun_prop)).symm.trans
-      (hX.identDistrib_eval_add_sub s t)).trans (h.comp (measurable_pi_apply t))
-  tendstoInMeasure t := by
-    refine tendstoInMeasure_iff_dist.2 fun ε hε ↦
-      (tendstoInMeasure_iff_dist.1 (hX.tendstoInMeasure t) ε hε).congr fun s ↦ ?_
-    exact h.measure_mem_eq (s := {x | ε ≤ dist (x s) (x t)})
-      (measurableSet_le measurable_const (by fun_prop))
 
 /-- Restarted at a fixed time `s`, a Lévy process in law keeps its path law. -/
 theorem hasLaw_shift (hX : IsLevyProcessInLaw X P) (s : ℝ≥0) :
