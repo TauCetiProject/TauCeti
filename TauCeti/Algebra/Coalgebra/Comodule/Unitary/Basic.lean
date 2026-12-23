@@ -264,8 +264,7 @@ theorem isUnitary_comodule_iff_map_antipode_eq_conjTranspose
   classical
   rw [b.isUnitary_comodule_iff]
   constructor
-  · intro h
-    exact left_inv_eq_right_inv (map_antipode_mul_coefficientMatrix b.toBasis) h.2
+  · exact map_antipode_coefficientMatrix_of_mem_unitary b.toBasis
   · intro h
     rw [Unitary.mem_iff, Matrix.star_eq_conjTranspose, ← h]
     exact ⟨map_antipode_mul_coefficientMatrix b.toBasis,
@@ -283,7 +282,7 @@ theorem IsUnitary.antipode_coefficientMatrix (h : IsUnitary 𝕜 A M)
     HopfAlgebra.antipode 𝕜 (coefficientMatrix (C := A) b.toBasis i j) =
       star (coefficientMatrix (C := A) b.toBasis j i) := by
   classical
-  exact congrFun (congrFun (b.isUnitary_comodule_iff_map_antipode_eq_conjTranspose.mp h) i) j
+  exact antipode_coefficientMatrix_of_mem_unitary b.toBasis (h.coefficientMatrix_mem_unitary b) i j
 
 attribute [local instance] Comodule.dual in
 /-- For a finite-dimensional unitary comodule in an orthonormal basis `b`, the dual basis
