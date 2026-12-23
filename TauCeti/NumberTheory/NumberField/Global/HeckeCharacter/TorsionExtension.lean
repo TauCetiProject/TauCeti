@@ -10,7 +10,6 @@ public import Mathlib.RingTheory.RootsOfUnity.Basic
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Basic
 import Mathlib.GroupTheory.FiniteAbelian.Basic
 import Mathlib.NumberTheory.NumberField.Units.DirichletTheorem
-import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 import TauCeti.FieldTheory.IsAlgClosed.Units
 import TauCeti.GroupTheory.Divisible.Extension
 import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.FiniteOrder
@@ -64,15 +63,14 @@ namespace TauCeti.GlobalNumberFields.HeckeCharacter
 
 variable {K : Type*} [Field K] [NumberField K]
 
-/-- An open subgroup of the idele group contains an idele that is positive at the real places as
-soon as it contains the finite part of that idele. -/
-private theorem mem_of_isOpen_of_ofFiniteIdele_mem {V : Subgroup (IdeleGroup (𝓞 K) K)}
-    (hV : IsOpen (V : Set (IdeleGroup (𝓞 K) K))) {b : IdeleGroup (𝓞 K) K}
-    (hpos : ∀ (w : InfinitePlace K) (hw : w.IsReal),
-      0 < InfinitePlace.Completion.extensionEmbeddingOfIsReal hw (w.ideleInfiniteCoord b))
-    (hf : IdeleGroup.ofFiniteIdele (𝓞 K) K (IdeleGroup.toFiniteIdele (𝓞 K) K b) ∈ V) : b ∈ V := by
-  rw [← IdeleGroup.prod_ofCompletion_mul_ofFiniteIdele b]
-  exact V.mul_mem (V.prod_mem fun w _ ↦ ofCompletion_mem_of_isOpen hV w _ (hpos w)) hf
+/-- The idele that an `n`-th root of unity `u` of the completion at `w` defines is the idele with
+component `u` at `w`. -/
+private theorem coe_restrictRootsOfUnity_ofCompletion {n : ℕ} (w : InfinitePlace K)
+    (u : rootsOfUnity n w.Completion) :
+    (restrictRootsOfUnity (AdeleRing.ofCompletion (𝓞 K) K w) n u : IdeleGroup (𝓞 K) K) =
+      IdeleGroup.ofCompletion (𝓞 K) K w u :=
+  Units.ext <| by
+    rw [restrictRootsOfUnity_coe_apply, IdeleGroup.ofCompletion, Units.coe_map]
 
 /-- A continuous character of the `n`-torsion ideles that is trivial at the complex places is
 trivial on the `n`-torsion ideles in some idele congruence subgroup. -/
@@ -85,20 +83,20 @@ private theorem exists_modulus_forall_apply_eq_one {n : ℕ} [NeZero n]
   classical
   have hpow (ζ : rootsOfUnity n 𝔸[K]) : ω ζ ^ n = 1 := by
     rw [← map_pow, show ζ ^ n = 1 from Subtype.ext ζ.property, map_one]
-  -- the values of `ω` are `n`-th roots of unity, so the kernel of `ω` is open
-  have hfin : {z : Circle | z ^ n = 1 ∧ z ≠ 1}.Finite :=
-    ((Polynomial.nthRootsFinset n (1 : ℂ)).finite_toSet.preimage
-      Circle.coe_injective.injOn).subset fun z hz ↦ by
-        have h : (z : ℂ) ^ n = 1 := (Circle.coe_pow z n).symm.trans <|
-          (congrArg (fun z : Circle ↦ (z : ℂ)) hz.1).trans Circle.coe_one
-        simpa [Polynomial.mem_nthRootsFinset (NeZero.pos n)] using h
-  obtain ⟨O, hO, hOω⟩ :=
-    isOpen_induced_iff.1 (hfin.isClosed.isOpen_compl.preimage ω.continuous_toFun)
+  -- as a character into `ℂˣ`, `ω` has finite order, so its kernel is open
+  let ω' : rootsOfUnity n 𝔸[K] →ₜ* ℂˣ :=
+    ⟨Circle.toUnits.comp (ω : rootsOfUnity n 𝔸[K] →* Circle),
+      Units.isEmbedding_val₀.continuous_iff.2 (continuous_subtypeVal.comp ω.continuous_toFun)⟩
+  have hω' (ζ : rootsOfUnity n 𝔸[K]) : ω' ζ = Circle.toUnits (ω ζ) := rfl
+  have hker : IsOpen (ω' ⁻¹' {1}) := ContinuousMonoidHom.isOpen_ker_of_isOfFinOrder <|
+    (MonoidHom.isOfFinOrder_iff_exists_pow_apply_eq_one _).2 ⟨n, NeZero.pos n, fun ζ ↦ by
+      rw [MonoidHom.coe_ofClass, hω', ← map_pow, hpow, map_one]⟩
+  obtain ⟨O, hO, hOω⟩ := isOpen_induced_iff.1 hker
   have hO_apply (ζ : rootsOfUnity n 𝔸[K]) (hζ : (ζ : IdeleGroup (𝓞 K) K) ∈ O) : ω ζ = 1 := by
-    by_contra h
-    exact (hOω.le hζ : ω ζ ∉ {z : Circle | z ^ n = 1 ∧ z ≠ 1}) ⟨hpow ζ, h⟩
-  have hO_one : (1 : IdeleGroup (𝓞 K) K) ∈ O :=
-    hOω.ge (show ω 1 ∉ {z : Circle | z ^ n = 1 ∧ z ≠ 1} from fun h ↦ h.2 (map_one ω))
+    have h : ω' ζ = 1 := hOω.le hζ
+    rw [hω'] at h
+    exact Circle.ext (by simpa using congrArg Units.val h)
+  have hO_one : (1 : IdeleGroup (𝓞 K) K) ∈ O := hOω.ge (map_one ω')
   obtain ⟨𝔪₀, h𝔪₀⟩ :=
     exists_ideleCongruenceSubgroup_ofFiniteIdele_mem_of_mem_nhds (hO.mem_nhds hO_one)
   let 𝔪 : Modulus K := ⟨𝔪₀.finitePart, 𝔪₀.finitePart_ne_bot, Finset.univ⟩
@@ -113,7 +111,7 @@ private theorem exists_modulus_forall_apply_eq_one {n : ℕ} [NeZero n]
       rw [mem_rootsOfUnity, ← map_pow, ← map_pow, ζ.property, map_one, map_one]⟩
   have hprod : ζ = (∏ w, restrictRootsOfUnity (AdeleRing.ofCompletion (𝓞 K) K w) n (c w)) * f :=
     Subtype.ext <| by
-      rw [Subgroup.coe_mul, Subgroup.val_finsetProd]
+      simp only [Subgroup.coe_mul, Subgroup.val_finsetProd, coe_restrictRootsOfUnity_ofCompletion]
       exact (IdeleGroup.prod_ofCompletion_mul_ofFiniteIdele (ζ : IdeleGroup (𝓞 K) K)).symm
   rw [hprod, map_mul, map_prod, hO_apply f (h𝔪₀ _ (ideleCongruenceSubgroup_antitone h𝔪 hζ)),
     mul_one]
@@ -127,8 +125,7 @@ private theorem exists_modulus_forall_apply_eq_one {n : ℕ} [NeZero n]
     have hc : c w = 1 := Subtype.ext <| Units.ext <|
       (InfinitePlace.Completion.extensionEmbeddingOfIsReal hw).injective <| by
         rw [Subgroup.coe_one, Units.val_one, map_one]
-        exact (pow_eq_one_iff_of_nonneg hpos.le (NeZero.ne n)).1
-          ((map_pow _ _ n).symm.trans ((congrArg _ hcn).trans (map_one _)))
+        exact (pow_eq_one_iff_of_nonneg hpos.le (NeZero.ne n)).1 (by rw [← map_pow, hcn, map_one])
     rw [hc, map_one, map_one]
   · exact hω w (InfinitePlace.not_isReal_iff_isComplex.1 hw) (c w)
 
@@ -223,9 +220,9 @@ theorem exists_isFiniteOrder_forall_apply_mk_eq_iff {n : ℕ} [NeZero n]
           (QuotientGroup.mk' (IdeleGroup.principalSubgroup (𝓞 K) K)) :=
       ofCompletion_mem_of_isOpen hker w _
         fun hw' ↦ absurd hw (InfinitePlace.not_isComplex_iff_isReal.2 hw')
+    rw [Subgroup.mem_comap, MonoidHom.mem_ker, QuotientGroup.mk'_apply, MonoidHom.coe_ofClass] at hu
     refine Circle.ext ?_
-    rw [← hχω]
-    exact congrArg Units.val hu
+    rw [← hχω, coe_restrictRootsOfUnity_ofCompletion, hu, Units.val_one, Circle.coe_one]
   obtain ⟨𝔪, h𝔪⟩ := exists_modulus_forall_apply_eq_one ω hcomplex
   obtain ⟨V, hV, hωV⟩ := exists_isOpen_forall_mem_principalSubgroup_sup_apply_eq_one
     (ω : rootsOfUnity n 𝔸[K] →* Circle) hω h𝔪
@@ -233,8 +230,8 @@ theorem exists_isFiniteOrder_forall_apply_mk_eq_iff {n : ℕ} [NeZero n]
     (rootsOfUnity n 𝔸[K]).subtype_injective (Circle.toUnits.comp (ω : _ →* Circle))
   have hψω (ζ : rootsOfUnity n 𝔸[K]) : ψ ζ = Circle.toUnits (ω ζ) := DFunLike.congr_fun hψ ζ
   have hker : (IdeleGroup.principalSubgroup (𝓞 K) K ⊔ V) ⊓ rootsOfUnity n 𝔸[K] ≤ ψ.ker :=
-    fun b hb ↦ (hψω ⟨b, hb.2⟩).trans <|
-      (congrArg Circle.toUnits (hωV b hb.2 hb.1)).trans (map_one Circle.toUnits)
+    fun b hb ↦ by
+      rw [MonoidHom.mem_ker, hψω ⟨b, hb.2⟩, ← MonoidHom.coe_ofClass ω, hωV b hb.2 hb.1, map_one]
   -- extend `ω` to a character of the idele class group with open kernel
   obtain ⟨θ, hθ, hθψ⟩ := MonoidHom.exists_le_ker_and_eqOn_of_inf_le_ker ψ hker
   let χ₀ : IdeleClassGroup (𝓞 K) K →* ℂˣ :=
@@ -247,7 +244,9 @@ theorem exists_isFiniteOrder_forall_apply_mk_eq_iff {n : ℕ} [NeZero n]
         exact hθ (Subgroup.mem_sup_right hu))
       (QuotientGroup.isOpenMap_coe _ hV)
   let χ : HeckeCharacter K := ⟨χ₀, χ₀.continuous_of_isOpen_ker hχ₀⟩
+  have hχ (b : IdeleGroup (𝓞 K) K) : χ (QuotientGroup.mk b) = θ b := by
+    simp only [χ, χ₀, ContinuousMonoidHom.coe_mk, QuotientGroup.lift_mk]
   refine ⟨χ, (isFiniteOrder_iff_isOpen_ker χ).2 hχ₀, fun ζ ↦ ?_⟩
-  exact congrArg Units.val ((hθψ ζ.property).trans (hψω ζ))
+  rw [hχ, hθψ ζ.property, hψω, Circle.toUnits_apply, Units.val_mk0]
 
 end TauCeti.GlobalNumberFields.HeckeCharacter
