@@ -94,7 +94,7 @@ private theorem exists_aeval_funLeft_succ_eq_zero (k : ℕ) (u : Rˣ) :
   | zero =>
     refine ⟨X - Polynomial.C (u : R), by simp, funext fun n => ?_⟩
     rw [aeval_funLeft_succ_X_sub_C]
-    simp only [laurentQuantumBinomial_zero_right, Pi.zero_apply]
+    simp only [laurentQuantumBinomial_zero_right, Pi.zero_apply, smul_eq_mul]
     ring
   | succ k ih =>
     obtain ⟨p, hp, h⟩ := ih (u * w (-1))
@@ -131,8 +131,9 @@ theorem eq_zero_of_sum_mul_algebraMap_laurentQuantumBinomial_eq_zero {M n₀ : �
   have hall : ∑ k ∈ range M, φ k • b k = 0 := by
     refine eq_zero_of_aeval_funLeft_succ_eq_zero (p := ∏ k ∈ range M, p k) (n₀ := n₀) ?_
       (fun n hn => by simpa [b] using h n hn) ?_
-    · rw [Polynomial.coeff_zero_prod]
-      exact IsUnit.prod_iff.2 fun k _ => hp k
+    · intro x hx
+      rw [Polynomial.coeff_zero_prod, smul_eq_mul] at hx
+      exact (IsUnit.prod_iff.2 fun k _ => hp k).mul_right_eq_zero.1 hx
     rw [map_sum]
     refine sum_eq_zero fun k hk => ?_
     rw [map_smul, ← prod_erase_mul _ _ hk, map_mul, mul_apply_eq_comp, hb k, map_zero,
