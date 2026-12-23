@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.GaloisRepresentation.Selmer.AuxiliaryPrime
-public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle.Selmer.TieDefect
+public import TauCeti.RingTheory.Ideal.Prime
 
 import TauCeti.NumberTheory.GaloisRepresentation.FromU1.Decomposition
 
@@ -33,17 +33,14 @@ with auxiliary prime data `(Q', φ', γ', χ')` relative to every set of places 
 `(J ∖ {P₀}) ∪ {w ∣ ℓ}`, such that `χ' φ' = 0`, `χ v φ'` is `1` for `v = P₀` and `0` for the other
 `v ∈ J`, and `U i` holds at `φ'` and `(c φ')⁻¹`.
 
-The **tie relations** of the index `i` at the primes of `J' ⊆ J`
-(`TauCeti.GaloisRep.tieRelations`) are the relations `z(γ v) = s v i • z(φ v)` and
-`z((c (γ v))⁻¹) = s v i • z((c (φ v))⁻¹)` on cocycles `z`, as members of
-`TauCeti.cocycleTieRelation`; with `TauCeti.cocycleSelmerModule` they cut out the tied Selmer
-modules.
+The elements `φ v`, `γ v` and slopes `s v i` of a set of tied primes are the input of the tie
+relations `TauCeti.tieRelations`, which cut the tied Selmer modules out of
+`TauCeti.cocycleSelmerModule`.
 
 ## Main definitions
 
 * `TauCeti.GaloisRep.IsTiedPrimes`: a set of tied primes.
 * `TauCeti.GaloisRep.IsNewAuxiliaryPrime`: a new auxiliary prime.
-* `TauCeti.GaloisRep.tieRelations`: the tie relations at a set of primes.
 
 ## Main statements
 
@@ -55,12 +52,15 @@ modules.
 ## Provenance
 
 Adapted from leanprover-community/riemann-hypothesis at `bc0e48a9c6` (Apache 2.0; descends from
-lsernau/grh-lean, Copyright 2026 Anthropic, PBC): `New.Selmer.IsTiedPrimes` and
-`New.Selmer.tieRelations` in `src/New/Congruences/Selmer/AuxiliaryPrimes.lean`, and
-`New.Selmer.IsNewAuxiliaryPrime` in `src/New/Congruences/Selmer/SelmerData.lean`. There the data at
-a prime are bundled in a structure with a chosen place of `Eᵃˡᵍ`, and complex conjugation is fixed;
-here they are families `Q`, `φ`, `γ`, `χ` indexed by the places, read through the predicate
-`IsAuxPrimeData` of main, and `c` is a parameter.
+lsernau/grh-lean, Copyright 2026 Anthropic, PBC): `New.Selmer.IsTiedPrimes` in
+`src/New/Congruences/Selmer/AuxiliaryPrimes.lean`, and `New.Selmer.IsNewAuxiliaryPrime` and
+`New.Selmer.IsTiedPrimes.insert_of_isNewAuxiliaryPrime` (statement and proof) in
+`src/New/Congruences/Selmer/SelmerData.lean`. `TauCeti.GaloisRep.IsTiedPrimes.singleton` is adapted
+from the last step of `New.Selmer.exists_isTiedPrimes_singleton` in
+`src/New/Congruences/Selmer/Descent.lean`, which also proves that such a prime exists. There the
+data at a prime are bundled in a structure with a chosen place of `Eᵃˡᵍ`, and complex conjugation is
+fixed; here they are families `Q`, `φ`, `γ`, `χ` indexed by the places, read through the predicate
+`TauCeti.GaloisRep.IsAuxPrimeData`, and `c` is a parameter.
 -/
 
 public section
@@ -153,52 +153,6 @@ structure IsNewAuxiliaryPrime (ℓ : ℕ) (S₀ : Set (HeightOneSpectrum (𝓞 E
   /-- `U i` holds at `φ'` and at `(c φ')⁻¹`. -/
   U_φ' : U i φ' ∧ U i (c φ')⁻¹
 
-variable (A : Type*) [CommSemiring O] [Ring A] [Algebra O A] in
-/-- The **tie relations** of the index `i` at the primes of `J'`: for `v ∈ J'` the relations
-`z(γ v) = s v i • z(φ v)` and `z((c (γ v))⁻¹) = s v i • z((c (φ v))⁻¹)` on cocycles `z`, as
-`TauCeti.cocycleTieRelation`s with coefficients in `A`. -/
-def tieRelations {G V : Type*} [Group G] (c : G →* G) (J' : Finset V) (γ φ : V → G)
-    (s : V → ι → O) (i : ι) :
-    Set (G →₀ A) :=
-  {R | ∃ v ∈ J', R = cocycleTieRelation A (γ v) (φ v) (s v i) ∨
-    R = cocycleTieRelation A (c (γ v))⁻¹ (c (φ v))⁻¹ (s v i)}
-
-section tieRelations
-
-variable {A : Type*} [CommSemiring O] [Ring A] [Algebra O A] {G V : Type*} [Group G]
-  {c : G →* G} {J' : Finset V} {γ φ : V → G} {s : V → ι → O} {i : ι}
-
-/-- Membership in the tie relations: a tie relation at `v ∈ J'` or at its conjugate. -/
-theorem mem_tieRelations_iff {R : G →₀ A} :
-    R ∈ tieRelations A c J' γ φ s i ↔ ∃ v ∈ J', R = cocycleTieRelation A (γ v) (φ v) (s v i) ∨
-      R = cocycleTieRelation A (c (γ v))⁻¹ (c (φ v))⁻¹ (s v i) :=
-  Iff.rfl
-
-/-- The tie relation at `v ∈ J'` is a tie relation. -/
-theorem cocycleTieRelation_mem_tieRelations {v : V} (hv : v ∈ J') :
-    cocycleTieRelation A (γ v) (φ v) (s v i) ∈ tieRelations A c J' γ φ s i :=
-  ⟨v, hv, .inl rfl⟩
-
-/-- The tie relation at the conjugate of `v ∈ J'` is a tie relation. -/
-theorem cocycleTieRelation_inv_mem_tieRelations {v : V} (hv : v ∈ J') :
-    cocycleTieRelation A (c (γ v))⁻¹ (c (φ v))⁻¹ (s v i) ∈ tieRelations A c J' γ φ s i :=
-  ⟨v, hv, .inr rfl⟩
-
-/-- The tie relations grow with the set of primes. -/
-theorem tieRelations_mono {J'' : Finset V} (h : J' ⊆ J'') :
-    tieRelations A c J' γ φ s i ⊆ tieRelations A c J'' γ φ s i :=
-  fun _ ⟨v, hv, hR⟩ ↦ ⟨v, h hv, hR⟩
-
-end tieRelations
-
-/-- Updating a family of prime ideals at one point by a prime ideal gives prime ideals. -/
-instance _root_.Ideal.isPrime_update {V R : Type*} [CommSemiring R] [DecidableEq V]
-    (Q : V → Ideal R) [∀ v, (Q v).IsPrime] (P : V) (Q' : Ideal R) [Q'.IsPrime] (v : V) :
-    (Function.update Q P Q' v).IsPrime := by
-  by_cases h : v = P
-  · rw [h, Function.update_self]; infer_instance
-  · rw [Function.update_of_ne h]; infer_instance
-
 namespace IsTiedPrimes
 
 variable [Zero O] {ℓ : ℕ} {S₀ : Set (HeightOneSpectrum (𝓞 E))}
@@ -237,14 +191,11 @@ theorem singleton {Q : Ideal (integralClosure (𝓞 E) (AlgebraicClosure E))} [Q
   natCard_notMem v hv := hv.elim (hS₀ v) fun h ↦ absurd (Finset.mem_singleton.1 h.1) h.2
   U_of_slope_ne_zero _ _ _ hs := absurd rfl hs
 
-open scoped Classical in
 /-- **Adding a new auxiliary prime to a set of tied primes.** Let `P` be a new auxiliary prime for
 the index `i`, with data `(Q', φ', γ', χ')`. Adding `P` with slopes `s'` that vanish away from `i`
-gives a set of tied primes `insert P J`. The character `χ'` vanishes at the Frobenius element of
-each prime `v ≠ P₀` of `J`, since it comes from `U(1)` for `{v}` and so is trivial on the
-decomposition group at `v`. -/
-theorem insert_of_isNewAuxiliaryPrime (hp : IsTiedPrimes ℓ S₀ c U W N P₀ J Q φ γ χ s) {i : ι}
-    {P : HeightOneSpectrum (𝓞 E)} {Q' : Ideal (integralClosure (𝓞 E) (AlgebraicClosure E))}
+gives a set of tied primes `insert P J`. -/
+theorem insert_of_isNewAuxiliaryPrime [DecidableEq (HeightOneSpectrum (𝓞 E))]
+    (hp : IsTiedPrimes ℓ S₀ c U W N P₀ J Q φ γ χ s) {i : ι} {P : HeightOneSpectrum (𝓞 E)} {Q' : Ideal (integralClosure (𝓞 E) (AlgebraicClosure E))}
     [Q'.IsPrime] {φ' γ' : Field.absoluteGaloisGroup E}
     {χ' : Field.absoluteGaloisGroup E →* Multiplicative (ZMod (ℓ ^ N))}
     (hl : IsNewAuxiliaryPrime ℓ S₀ c U N P₀ J φ χ i P Q' φ' γ' χ')
