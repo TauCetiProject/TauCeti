@@ -302,6 +302,16 @@ theorem range_monoidHomSubgroup (hLE : K ≤ Subgroup.normalizer (H : Set G)) :
     (monoidHomSubgroup hLE).range = H ⊔ K := by
   rw [monoidHomSubgroup, range_lift, Subgroup.range_subtype, Subgroup.range_subtype]
 
+/-- A semidirect product map fixing the normal factor has kernel equal to the image
+of the acting homomorphism's kernel under the canonical section. -/
+theorem ker_map_id_left {N Q Q' : Type*} [Group N] [Group Q] [Group Q']
+    {φ : Q →* MulAut N} {φ' : Q' →* MulAut N} (f : Q →* Q')
+    (h : ∀ q, (MonoidHom.id N).comp (φ q).toMonoidHom =
+      (φ' (f q)).toMonoidHom.comp (MonoidHom.id N)) :
+    (map (MonoidHom.id N) f h).ker = f.ker.map inr := by
+  ext x
+  simp [MonoidHom.mem_ker, Subgroup.mem_map, SemidirectProduct.ext_iff, eq_comm, and_comm]
+
 /-- The kernel of the projection of a semidirect product to the acting group, together with the
 image of the acting group, generates the semidirect product. -/
 @[simp]
