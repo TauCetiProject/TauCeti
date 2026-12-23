@@ -257,14 +257,6 @@ theorem ext_X₃_eq_zero_of_ext_X₁_eq_zero (hS : S.ShortExact) [Projective S.X
   obtain ⟨x, rfl⟩ := (TauCeti.precomp_extClass_bijective hS Y n).2 e
   rw [h x, map_zero]
 
-/-- **`Ext` vanishing on the kernel**: if `S` is short exact, then `Extⁿ(S.X₁, Y) = 0` as soon as
-`Extⁿ(S.X₂, Y) = 0` and `Extⁿ⁺¹(S.X₃, Y) = 0`. -/
-theorem ext_X₁_eq_zero (hS : S.ShortExact) {Y : C} {n : ℕ}
-    (h₂ : ∀ x : Ext.{w} S.X₂ Y n, x = 0) (h₃ : ∀ x : Ext.{w} S.X₃ Y (n + 1), x = 0)
-    (x : Ext.{w} S.X₁ Y n) : x = 0 := by
-  obtain ⟨y, rfl⟩ := Ext.contravariant_sequence_exact₁ hS Y x (add_comm 1 n) (h₃ _)
-  rw [h₂ y, Ext.comp_zero]
-
 /-- **Dimension shifting to the kernel**: if `S` is short exact with projective middle term,
 then `Ext^{n+1}(S.X₁, Y) = 0` as soon as `Ext^{n+2}(S.X₃, Y) = 0`. -/
 theorem ext_X₁_eq_zero_of_ext_X₃_eq_zero (hS : S.ShortExact) [Projective S.X₂] {Y : C} {n : ℕ}

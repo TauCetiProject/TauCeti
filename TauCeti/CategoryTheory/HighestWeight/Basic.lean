@@ -15,6 +15,7 @@ public import TauCeti.CategoryTheory.Subobject.Length
 import Mathlib.RingTheory.Noetherian.Basic
 import TauCeti.CategoryTheory.Abelian.Injective.SimpleSocle
 import TauCeti.CategoryTheory.Filtration.FiniteFlag.Ext
+import TauCeti.CategoryTheory.Filtration.FiniteFlag.Labeling
 import TauCeti.CategoryTheory.Filtration.FiniteFlag.Length
 import TauCeti.CategoryTheory.Filtration.FiniteFlag.Orthogonal
 import TauCeti.CategoryTheory.ObjectProperty.OfObj
@@ -51,6 +52,10 @@ for all `ν ∈ S`, for example zero, and `Ext¹(M, ∇(λ))` if `Ext¹(Δ(ν), 
 * `TauCeti.HighestWeightSystem.hasLabelsIn_of_mono` and
   `TauCeti.HighestWeightSystem.HasLabelsIn.length_ne_top`: objects with labels in `S` are closed
   under subobjects and have finite length.
+* `TauCeti.HighestWeightSystem.exists_finite_labels`: an object with labels in `S` has labels in a
+  finite subset of `S`.
+* `TauCeti.HighestWeightSystem.exists_hom_simple_ne_zero`: a nonzero map to an object with labels in
+  `S` gives a nonzero map to some `L(ν)` with `ν ∈ S`.
 * `TauCeti.HighestWeightSystem.endSimpleEquiv`: `End(L(λ)) ≃ Hom(Δ(λ), ∇(λ))`.
 * `TauCeti.HighestWeightSystem.lt_of_ext_standard_simple_ne_zero`: `Ext¹(Δ(λ), L(μ)) ≠ 0` implies
   `λ < μ`, if `Ext¹(Δ(λ), ∇(μ)) = 0`.
@@ -211,6 +216,27 @@ theorem HasLabelsIn.length_ne_top (hM : H.HasLabelsIn S M) : length M ≠ ⊤ :=
   hM.length_ne_top_of_simple fun _ hX => by
     obtain ⟨_, ⟨nu⟩, ⟨e⟩⟩ := hX
     exact Simple.of_iso e
+
+/-- An object with composition factors `L(ν)`, `ν ∈ S`, has labels in a finite subset of `S`. -/
+theorem exists_finite_labels (hM : H.HasLabelsIn S M) :
+    ∃ T ⊆ S, T.Finite ∧ H.HasLabelsIn T M := by
+  obtain ⟨n, ⟨F⟩⟩ := (ExactStructure.prop_hasFiniteFlag_iff _ _ _).mp hM
+  obtain ⟨l, hl⟩ := F.exists_labeling
+  let a : Fin n → Λ := fun i => l i
+  refine ⟨Set.range a, Set.range_subset_iff.mpr fun i => (l i).property, Set.finite_range a, ?_⟩
+  have ha : F.IsLabeling (fun nu : Set.range a => H.simple nu) (Set.rangeFactorization a) :=
+    (F.isLabeling_iff _ _).mpr fun i => (F.isLabeling_iff _ _).mp hl i
+  exact ha.hasFiniteFlag
+
+/-- A nonzero map to an object with composition factors `L(ν)`, `ν ∈ S`, gives a nonzero map to
+one of these `L(ν)`. -/
+theorem exists_hom_simple_ne_zero (hN : H.HasLabelsIn S N) {f : M ⟶ N} (hf : f ≠ 0) :
+    ∃ nu ∈ S, ∃ g : M ⟶ H.simple nu, g ≠ 0 := by
+  by_contra! h
+  refine hf (hN.hom_eq_zero_of_tgt (fun Z hZ g => ?_) f)
+  obtain ⟨_, ⟨nu⟩, ⟨e⟩⟩ := hZ
+  rw [← cancel_mono e.hom, zero_comp]
+  exact h nu nu.property _
 
 /-! ### Maps from standard and to costandard objects -/
 

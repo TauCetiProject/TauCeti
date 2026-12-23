@@ -81,6 +81,8 @@ This file collects general `Ext` API that Mathlib does not state in this form:
   (`CategoryTheory.ShortComplex.ShortExact.mk₀_τ₃_comp_extClass_comp`);
 * precomposition with `S.g` is injective on `Extⁿ(-, Y)` when precomposition with `S.f` is onto
   `Extⁿ⁻¹(S.X₁, Y)` (`CategoryTheory.ShortComplex.ShortExact.precomp_mk₀_g_injective`);
+* `Extⁿ(S.X₁, Y) = 0` when `Extⁿ(S.X₂, Y)` and `Extⁿ⁺¹(S.X₃, Y)` vanish
+  (`CategoryTheory.ShortComplex.ShortExact.ext_X₁_eq_zero`);
 * extension of morphisms along a short exact sequence `S` whose cokernel `S.X₃` has
   `Ext¹(S.X₃, Y) = 0` (`CategoryTheory.ShortComplex.ShortExact.exists_f_comp_eq_of_ext_eq_zero`),
   and conversely when `S.X₂` is projective
@@ -595,6 +597,14 @@ theorem precomp_mk₀_g_injective (Y : C) {n : ℕ}
     obtain ⟨y, rfl⟩ := Ext.contravariant_sequence_exact₃ hS Y x hx (add_comm 1 n)
     obtain ⟨z, rfl⟩ := h n rfl y
     simp
+
+/-- **`Ext` vanishing on the kernel**: if `S` is short exact, then `Extⁿ(S.X₁, Y) = 0` as soon as
+`Extⁿ(S.X₂, Y) = 0` and `Extⁿ⁺¹(S.X₃, Y) = 0`. -/
+theorem ext_X₁_eq_zero {Y : C} {n : ℕ}
+    (h₂ : ∀ x : Ext.{w} S.X₂ Y n, x = 0) (h₃ : ∀ x : Ext.{w} S.X₃ Y (n + 1), x = 0)
+    (x : Ext.{w} S.X₁ Y n) : x = 0 := by
+  obtain ⟨y, rfl⟩ := Ext.contravariant_sequence_exact₁ hS Y x (add_comm 1 n) (h₃ _)
+  rw [h₂ y, Ext.comp_zero]
 
 /-- **Extension along a monomorphism with orthogonal cokernel**: if `S` is short exact and
 `Ext¹(S.X₃, Y) = 0`, every morphism `S.X₁ ⟶ Y` extends along `S.f`. -/

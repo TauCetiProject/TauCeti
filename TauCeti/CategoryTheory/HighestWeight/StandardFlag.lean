@@ -7,12 +7,11 @@ module
 
 public import TauCeti.CategoryTheory.HighestWeight.Basic
 import Mathlib.Algebra.Homology.DerivedCategory.Ext.ExactSequences
+import TauCeti.Algebra.Homology.Ext.Basic
 import TauCeti.Algebra.Homology.Ext.Efface
-import TauCeti.Algebra.Homology.Ext.Presentation
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 import TauCeti.CategoryTheory.Abelian.Length
 import TauCeti.CategoryTheory.Filtration.FiniteFlag.Ext
-import TauCeti.CategoryTheory.Filtration.FiniteFlag.Orthogonal
 import TauCeti.CategoryTheory.ObjectProperty.OfObjOn
 
 /-!
@@ -67,27 +66,6 @@ abbrev HasStandardFlag : ObjectProperty C :=
 
 /-! ### Labels of filtered objects -/
 
-/-- Only finitely many labels occur in an object of finite length. -/
-private theorem exists_finite_labels (hM : H.HasLabelsIn S M) :
-    ∃ T : Set Λ, T.Finite ∧ H.HasLabelsIn T M := by
-  refine hM.induction_on (motive := fun Z => ∃ T : Set Λ, T.Finite ∧ H.HasLabelsIn T Z) ?_ ?_
-  · exact fun hZ => ⟨∅, Set.finite_empty, ObjectProperty.prop_of_isZero _ hZ⟩
-  · rintro R hR ⟨T, hT, ih⟩ ⟨_, ⟨nu⟩, ⟨e⟩⟩
-    refine ⟨insert (nu : Λ) T, hT.insert _,
-      (ExactStructure.isExtensionClosed_hasFiniteFlag _ _).prop_X₂ hR
-        (H.hasLabelsIn_mono (Set.subset_insert _ _) _ ih)
-        (ObjectProperty.prop_of_iso _ e.symm (H.hasLabelsIn_simple (Set.mem_insert _ _)))⟩
-
-/-- A nonzero map to an object with composition factors `L(ν)`, `ν ∈ S`, gives a nonzero map to
-one of these `L(ν)`. -/
-private theorem exists_hom_simple_ne_zero (hN : H.HasLabelsIn S N) {f : M ⟶ N} (hf : f ≠ 0) :
-    ∃ nu ∈ S, ∃ g : M ⟶ H.simple nu, g ≠ 0 := by
-  by_contra! h
-  refine hf (hN.hom_eq_zero_of_tgt (fun Z hZ g => ?_) f)
-  obtain ⟨nu, hnu, ⟨e⟩⟩ := (ObjectProperty.ofObjOn_iff H.simple).mp hZ
-  rw [← cancel_mono e.hom, zero_comp]
-  exact h nu hnu _
-
 /-- The standard object `Δ(λ)` has a finite filtration with factors `Δ(ν)`. -/
 theorem hasStandardFlag_standard (lam : Λ) : H.HasStandardFlag (H.standard lam) :=
   ExactStructure.hasFiniteFlag.of_label _ H.standard lam
@@ -135,10 +113,7 @@ private theorem exists_epi_standard (h : ∀ nu, ∀ x : Ext.{t} M (H.costandard
       (H.ext_simple_eq_zero (h nu) fun kap hkap => hlt kap (hkap.trans hnu))
   have hS : (ShortComplex.mk (kernel.ι (H.head lam)) (H.head lam)
       (kernel.condition _)).ShortExact := kernelSequence_shortExact _
-  obtain ⟨y, hy⟩ := Ext.covariant_sequence_exact₃ _ hS (Ext.mk₀ p) (zero_add 1) (hrad _)
-  obtain ⟨q, rfl⟩ := Ext.homEquiv₀.symm.surjective y
-  have hq : q ≫ H.head lam = p :=
-    Ext.homEquiv₀.symm.injective ((Ext.mk₀_comp_mk₀ _ _).symm.trans hy)
+  obtain ⟨q, hq : q ≫ H.head lam = p⟩ := (hS.mk₀_comp_extClass_eq_zero_iff p).mp (hrad _)
   have := epi_of_ne_zero_to_simple hp
   exact ⟨q, (H.isEssentialEpi_head lam).epi_of_epi_comp q (hq ▸ this)⟩
 
@@ -157,7 +132,7 @@ theorem hasStandardFlag_of_ext_eq_zero
   | ind n ih =>
     by_cases hM₀ : IsZero M
     · exact ObjectProperty.prop_of_isZero _ hM₀
-    obtain ⟨T, hT, hMT⟩ := H.exists_finite_labels hM
+    obtain ⟨T, -, hT, hMT⟩ := H.exists_finite_labels hM
     -- The labels `ν` with `Hom(M, L(ν)) ≠ 0` form a finite nonempty set.
     let U : Set Λ := {nu | ∃ f : M ⟶ H.simple nu, f ≠ 0}
     have hU : U.Finite := hT.subset fun nu ⟨f, hf⟩ =>
