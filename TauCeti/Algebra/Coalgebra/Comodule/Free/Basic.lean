@@ -73,8 +73,9 @@ def free : Comodule R C (WithConv (Module.Dual R C) ⊗[R] M) :=
 attribute [local instance] free
 
 /-- Contracting the coaction of a free comodule with a functional is multiplication by that
-functional. -/
-@[simp]
+functional. As a simp lemma it has priority over `tensorComponent_ofConvolutionAction`, which also
+applies in this file, where `free` unfolds. -/
+@[simp high]
 theorem tensorComponent_free_coact (φ : Module.Dual R C)
     (z : WithConv (Module.Dual R C) ⊗[R] M) :
     LinearMap.tensorComponent φ (coact (R := R) (C := C) z) = toConv φ • z :=

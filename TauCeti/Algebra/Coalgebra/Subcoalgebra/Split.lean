@@ -77,7 +77,7 @@ instance (priority := low) HasSplitFiniteSubcoalgebras.of_finite_of_projective (
 
 section Free
 
-variable (R : Type u) (B : Type v) [CommRing R] [AddCommGroup B] [Module R B] [Coalgebra R B]
+variable (R : Type u) (B : Type v) [CommRing R] [AddCommMonoid B] [Module R B] [Coalgebra R B]
 
 /-- A coalgebra over a principal ideal domain which is free as a module has split finite
 subcoalgebras. -/
@@ -85,19 +85,21 @@ instance (priority := low) HasSplitFiniteSubcoalgebras.of_free [IsDomain R]
     [IsPrincipalIdealRing R] [Module.Free R B] :
     HasSplitFiniteSubcoalgebras R B where
   exists_split_of_fg N hN := by
+    -- Saturations are available for additive groups.
+    let := Module.addCommMonoidToAddCommGroup R (M := B)
     have : Module.Finite R N := Module.Finite.iff_fg.mpr hN
     obtain ⟨D, hD, hND⟩ := Subcoalgebra.exists_finite_subcoalgebra_of_finite_submodule N
     have hD' : D.toSubmodule.FG := Module.Finite.iff_fg.mp hD
-    let T := D.saturation hD'
-    obtain ⟨r, hr⟩ := D.exists_leftInverse_subtype_saturation hD'
+    let T := D.saturation
+    obtain ⟨r, hr⟩ := Subcoalgebra.exists_leftInverse_subtype_saturation hD'
     have : Module.Finite R T.toSubmodule :=
-      Module.Finite.iff_fg.mpr (D.saturation_toSubmodule_fg hD')
+      Module.Finite.iff_fg.mpr (Subcoalgebra.saturation_toSubmodule_fg hD')
     let := T.coalgebra
     exact ⟨T.toSubmodule, inferInstance, inferInstance, T.coalgebra, T.subtypeCoalgHom, r,
       inferInstance, inferInstance,
       fun x ↦ (congrArg r (T.subtypeCoalgHom_apply x)).trans (LinearMap.congr_fun hr x),
       fun x hx ↦ LinearMap.mem_range.mpr
-        ⟨⟨x, D.le_saturation hD' (hND hx)⟩, T.subtypeCoalgHom_apply _⟩⟩
+        ⟨⟨x, D.le_saturation (hND hx)⟩, T.subtypeCoalgHom_apply _⟩⟩
 
 end Free
 
