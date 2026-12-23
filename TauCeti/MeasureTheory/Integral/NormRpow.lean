@@ -460,11 +460,7 @@ private theorem ae_rpow_div_add_norm_sub_rpow_le {δ r : ℝ} (hδ : 0 < δ) (hr
           (closedBall x r)ᶜ.indicator
             (fun y ↦ r ^ δ * ‖x - y‖ ^ (-((Module.finrank ℝ E : ℝ) + δ))) y := by
   set n : ℝ := (Module.finrank ℝ E : ℝ)
-  have hsphere : mu (sphere x r) = 0 := by
-    rcases subsingleton_or_nontrivial E with _hE | _hE
-    · have hempty : sphere x r = ∅ := by ext y; simp [Subsingleton.elim y x, hr.ne]
-      simp [hempty]
-    · exact Measure.addHaar_sphere_of_ne_zero mu x hr.ne'
+  have hsphere : mu (sphere x r) = 0 := Measure.addHaar_sphere_of_ne_zero mu x hr.ne'
   filter_upwards [compl_mem_ae_iff.2 hsphere] with y hy
   by_cases hball : y ∈ ball x r
   -- Inside the ball: bound the kernel by the constant `r ^ (-n)`.
@@ -539,8 +535,7 @@ theorem integral_rpow_div_add_norm_sub_rpow_le {δ r : ℝ} (hδ : 0 < δ) (hr :
   have hI₂ : ∫ y, g₂ y ∂mu = mu.real (ball (0 : E) 1) * (n / δ) := by
     rw [integral_indicator isClosed_closedBall.measurableSet.compl, integral_const_mul,
       integral_norm_sub_rpow_compl_closedBall (mu := mu) (by linarith) hr.le x]
-    have h1 : n + -(n + δ) = -δ := by ring
-    rw [h1, neg_neg]
+    rw [show n + -(n + δ) = -δ by ring, neg_neg]
     calc r ^ δ * (n * mu.real (ball (0 : E) 1) * (r ^ (-δ) / δ))
         = mu.real (ball (0 : E) 1) * (n / δ) * (r ^ δ * r ^ (-δ)) := by ring
       _ = mu.real (ball (0 : E) 1) * (n / δ) := by
