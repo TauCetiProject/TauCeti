@@ -40,6 +40,8 @@ The hypothesis `m ≤ 1` cannot be dropped: for `ν = ½ δ_1 + ½ δ_2` there i
   `MeasureTheory.Measure.IsGaltonWatson.tendsto_measureReal_pos_add_div`,
   `MeasureTheory.Measure.IsGaltonWatson.tendsto_measureReal_pos_div_add`: the same limits
   for the survival probabilities `P(Z n > 0)` of a BGW process.
+* `MeasureTheory.Measure.IsGaltonWatson.tendsto_measure_pos_div_add`: the last of these limits
+  in `ℝ≥0∞`.
 
 ## References
 
@@ -164,5 +166,17 @@ theorem IsGaltonWatson.tendsto_measureReal_pos_div_add (h : IsGaltonWatson ν Z 
   have hlim := (h.tendsto_measureReal_pos_add_div hm0 hm k).inv₀
     (pow_ne_zero k hm_toReal.ne')
   simpa only [inv_div] using hlim
+
+/-- The limit `IsGaltonWatson.tendsto_measureReal_pos_div_add` in `ℝ≥0∞`: if the offspring mean `m`
+of a BGW process satisfies `0 < m ≤ 1`, then `P(Z n > 0) / P(Z (n + k) > 0)` tends to `m ^ (-k)`. -/
+theorem IsGaltonWatson.tendsto_measure_pos_div_add (h : IsGaltonWatson ν Z μ)
+    (hm0 : ν.offspringMean ≠ 0) (hm : ν.offspringMean ≤ 1) (k : ℕ) :
+    Tendsto (fun n ↦ μ {ω | 0 < Z n ω} / μ {ω | 0 < Z (n + k) ω}) atTop
+      (𝓝 (ν.offspringMean ^ k)⁻¹) := by
+  have := h.isProbabilityMeasure
+  have hpos (n : ℕ) : μ {ω | 0 < Z n ω} ≠ 0 := by simp [h.measure_pos_eq_zero_iff, hm0]
+  refine (ENNReal.tendsto_toReal_iff (fun n ↦ ENNReal.div_ne_top (measure_ne_top _ _) (hpos _))
+    (ENNReal.inv_ne_top.2 (pow_ne_zero k hm0))).1 ?_
+  simpa [measureReal_def, ENNReal.toReal_div] using h.tendsto_measureReal_pos_div_add hm0 hm k
 
 end MeasureTheory.Measure

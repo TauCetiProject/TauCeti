@@ -31,6 +31,8 @@ process: the least fixed point in `[0, 1]` of the generating function of `ν`.
   form of this transition law, on any event determined by the truncation at height `n`.
 * `MeasureTheory.Measure.isGaltonWatson_generationSize`: under `bgwLaw ν`, the generation sizes
   are a BGW process with offspring law `ν`.
+* `MeasureTheory.Measure.bgwLaw_generationSize_ne_zero_eq_zero_iff`: generation `n` is almost
+  surely empty exactly when `n ≠ 0` and the offspring mean is `0`.
 * `MeasureTheory.Measure.bgwLaw_isFinite`: the BGW tree is finite with probability
   `ν.extinctionProb`.
 * `MeasureTheory.Measure.ae_isFinite_bgwLaw_iff`: the BGW tree is almost surely finite exactly
@@ -145,6 +147,14 @@ theorem isGaltonWatson_generationSize :
   rw [prefixLaw_compProd_apply_prod _ measurable_generationSize n hA hC,
     map_apply (hpre.prodMk (measurable_generationSize (n + 1))) (hA.prod hC),
     Set.mk_preimage_prod, hhist, bgwLaw_setOf_truncate_mem_and_generationSize_succ_mem]
+
+/-- The BGW tree has probability zero of reaching generation `n` exactly when `n ≠ 0` and the
+offspring mean is zero. -/
+theorem bgwLaw_generationSize_ne_zero_eq_zero_iff {n : ℕ} :
+    bgwLaw ν {T : LocallyFiniteTree | T.generationSize n ≠ 0} = 0 ↔
+      n ≠ 0 ∧ ν.offspringMean = 0 := by
+  simpa only [Nat.pos_iff_ne_zero] using
+    (isGaltonWatson_generationSize ν).measure_pos_eq_zero_iff (n := n)
 
 /-- The BGW tree with offspring law `ν` is finite with the extinction probability of `ν`, the least
 fixed point in `[0, 1]` of the generating function of `ν`
