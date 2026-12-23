@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Ring.IsFormallyReal
 public import Mathlib.RingTheory.Valuation.ValuationSubring
+import Mathlib.Algebra.BigOperators.Field
 import TauCeti.RingTheory.Ideal.RealRadical
 
 /-!
