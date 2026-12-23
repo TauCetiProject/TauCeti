@@ -62,9 +62,9 @@ variable (K L k : Type*) [Field K] [Field L] [NumberField L] [Algebra K L] [Fiel
 vector of the permutation module `k[S_∞(L)]`. -/
 private def logVector : Additive (𝓞 L)ˣ →ₗ[ℤ] k[InfinitePlace L] :=
   (coeffFunLinearEquiv ℤ).symm.toLinearMap ∘ₗ AddMonoidHom.toIntLinearMap
-    { toFun x w := algebraMap ℝ k ((unitLogEmbedding L x).val w)
-      map_zero' := by ext; simp only [map_zero, ZeroMemClass.coe_zero, Pi.zero_apply]
-      map_add' x y := by ext; simp only [map_add, Submodule.coe_add, Pi.add_apply] }
+    (((algebraMap ℝ k).toAddMonoidHom.compLeft (InfinitePlace L)).comp
+      ((singleParityCheckCode ℝ (InfinitePlace L)).subtype.toAddMonoidHom.comp
+        (unitLogEmbedding L)))
 
 variable {L k} in
 private theorem coeff_logVector (x : Additive (𝓞 L)ˣ) (w : InfinitePlace L) :
