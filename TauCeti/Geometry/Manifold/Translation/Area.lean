@@ -174,10 +174,11 @@ variable {T} in
 /-- **The flat area in a cone chart.** In a cone chart `φ` of multiplicity `k` the flat area is
 `|w| ^ (2 * (k - 1))` times Lebesgue measure in the coordinate `w = φ`: off the centre `w ^ k / k`
 is a translation coordinate, with derivative `w ^ (k - 1)`. -/
-theorem area_restrict_source_of_isConeChart {k : ℕ} (hk : k ≠ 0) {p : X}
+theorem area_restrict_source_of_isConeChart {k : ℕ} {p : X}
     {φ : OpenPartialHomeomorph X ℂ} (hφ : IsConeChart T.conePoints k p φ) :
     T.area.restrict φ.source =
       φ.comapMeasure (volume.withDensity fun w ↦ ‖w‖ₑ ^ (2 * (k - 1))) := by
+  have hk := hφ.multiplicity_ne_zero
   have := T.secondCountableTopology
   set ρ : Measure ℂ := volume.withDensity fun w ↦ ‖w‖ₑ ^ (2 * (k - 1)) with hρ
   have hp : φ.comapMeasure ρ {p} = 0 := by
@@ -219,10 +220,10 @@ theorem area_restrict_source_of_isConeChart {k : ℕ} (hk : k ≠ 0) {p : X}
 
 variable {T} in
 /-- The flat area of a measurable subset of the source of a cone chart. -/
-theorem area_apply_of_isConeChart {k : ℕ} (hk : k ≠ 0) {p : X} {φ : OpenPartialHomeomorph X ℂ}
+theorem area_apply_of_isConeChart {k : ℕ} {p : X} {φ : OpenPartialHomeomorph X ℂ}
     (hφ : IsConeChart T.conePoints k p φ) {s : Set X} (hs : MeasurableSet s) (hsφ : s ⊆ φ.source) :
     T.area s = ∫⁻ w in φ '' s, ‖w‖ₑ ^ (2 * (k - 1)) := by
-  rw [← Measure.restrict_eq_self _ hsφ, area_restrict_source_of_isConeChart hk hφ,
+  rw [← Measure.restrict_eq_self _ hsφ, area_restrict_source_of_isConeChart hφ,
     φ.comapMeasure_apply_of_subset _ hs hsφ,
     withDensity_apply _ (φ.measurableSet_image_of_subset_source hs hsφ)]
 
@@ -258,7 +259,7 @@ variable {T} in
 target is the disc of radius `R`. For `0 ≤ r ≤ R` the part of the source where `|φ| < r` has flat
 area `π * r ^ (2 * k) / k`. The radius `r` is measured in the coordinate `φ`, not in the translation
 coordinate `φ ^ k / k`. -/
-theorem area_coneDisc {k : ℕ} (hk : k ≠ 0) {p : X} {φ : OpenPartialHomeomorph X ℂ}
+theorem area_coneDisc {k : ℕ} {p : X} {φ : OpenPartialHomeomorph X ℂ}
     (hφ : IsConeChart T.conePoints k p φ) {r R : ℝ} (hR : φ.target = Metric.ball 0 R)
     (hr : 0 ≤ r) (hrR : r ≤ R) :
     T.area {x ∈ φ.source | ‖φ x‖ < r} = ENNReal.ofReal (Real.pi * r ^ (2 * k) / k) := by
@@ -268,9 +269,9 @@ theorem area_coneDisc {k : ℕ} (hk : k ≠ 0) {p : X} {φ : OpenPartialHomeomor
   have himage : φ '' (φ.source ∩ φ ⁻¹' Metric.ball 0 r) = Metric.ball 0 r := by
     rw [image_inter_preimage, φ.image_source_eq_target, hR,
       inter_eq_right.2 (Metric.ball_subset_ball hrR)]
-  rw [hset, area_apply_of_isConeChart hk hφ
+  rw [hset, area_apply_of_isConeChart hφ
     (φ.isOpen_inter_preimage Metric.isOpen_ball).measurableSet inter_subset_left, himage,
-    setLIntegral_ball_enorm_pow hk hr]
+    setLIntegral_ball_enorm_pow hφ.multiplicity_ne_zero hr]
 
 /-- The flat area of a translation surface is finite. -/
 instance instIsFiniteMeasureArea : IsFiniteMeasure T.area := by
@@ -283,7 +284,7 @@ instance instIsFiniteMeasureArea : IsFiniteMeasure T.area := by
       refine sep_eq_self_iff_mem_true.2 fun y hy ↦ ?_
       simpa [hball] using φ.map_source hy
     refine ⟨φ.source, φ.open_source.mem_nhds hφ.mem_source, ?_⟩
-    rw [← hsource, area_coneDisc (T.multiplicity_pos _).ne' hφ hball hR.le le_rfl]
+    rw [← hsource, area_coneDisc hφ hball hR.le le_rfl]
     exact ENNReal.ofReal_lt_top
   · have hemb := T.isOpen_compl_conePoints.isOpenEmbedding_subtypeVal
     obtain ⟨u, hu, hfin⟩ := (smulGroupoidMeasure (Multiplicative ℂ) (volume : Measure ℂ)

@@ -121,6 +121,24 @@ theorem IsConeChart.apply_eq_zero_iff (hφ : IsConeChart S k p φ) {x : X} (hx :
     φ x = 0 ↔ x = p :=
   ⟨fun h ↦ φ.injOn hx hφ.mem_source (h.trans hφ.map_center.symm), fun h ↦ h ▸ hφ.map_center⟩
 
+omit [HasGroupoid ↥Sᶜ (translationGroupoid ℂ)] in
+/-- The multiplicity of a cone chart is not zero: `φ ^ 0 / 0` is constant, so it is not a chart. -/
+theorem IsConeChart.multiplicity_ne_zero (hφ : IsConeChart S k p φ) : k ≠ 0 := by
+  rintro rfl
+  obtain ⟨r, hr, hball⟩ := hφ.exists_target_eq_ball
+  obtain ⟨w, hw, hw₀⟩ :=
+    (infinite_of_mem_nhds (0 : ℂ) (Metric.ball_mem_nhds 0 hr)).nontrivial.exists_ne 0
+  rw [← hball] at hw
+  have hq : φ.symm w ∉ S := fun h ↦ hw₀ <| by
+    rw [← φ.right_inv hw, hφ.eq_center_of_mem _ (φ.map_target hw) h, hφ.map_center]
+  obtain ⟨e, -, hqe, hey⟩ := hφ.exists_mem_maximalAtlas ⟨_, hq⟩ (φ.map_target hw)
+  have htarget : e.target ⊆ {0} := by
+    rw [← e.image_source_eq_target]
+    rintro _ ⟨y, hy, rfl⟩
+    simp [(hey y hy).2]
+  exact infinite_of_mem_nhds _ (e.open_target.mem_nhds (e.map_source hqe))
+    ((finite_singleton 0).subset htarget)
+
 end IsConeChart
 
 /-! ### Charts that are conformal off a countable set -/

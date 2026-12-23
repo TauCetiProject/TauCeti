@@ -76,7 +76,7 @@ theorem area_markedTorus_disc (p : AddAction.orbitRel.Quotient L ℂ)
     (hφ : IsConeChart (markedTorus L p).conePoints 1 p φ) {r R : ℝ}
     (hR : φ.target = Metric.ball 0 R) (hr : 0 ≤ r) (hrR : r ≤ R) :
     (markedTorus L p).area {x ∈ φ.source | ‖φ x‖ < r} = ENNReal.ofReal (Real.pi * r ^ 2) := by
-  simpa using TranslationSurface.area_coneDisc one_ne_zero hφ hR hr hrR
+  simpa using TranslationSurface.area_coneDisc hφ hR hr hrR
 
 /-- For `r > R` the formula `π * r ^ 2` is wrong: the part `|φ| < r` of a cone chart onto the disc
 of radius `R` is then the whole source, of area `π * R ^ 2`. -/
