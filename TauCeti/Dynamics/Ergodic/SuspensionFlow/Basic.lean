@@ -101,7 +101,7 @@ namespace IsSuspensionRoof
 theorem strictMono_birkhoffSumInt (h : IsSuspensionRoof T r) (x : X) :
     StrictMono fun n : ℤ ↦ birkhoffSumInt T.toEquiv r n x :=
   strictMono_int_of_lt_succ fun n ↦ by
-    simpa [birkhoffSumInt_add_one] using h.pos _
+    simpa [birkhoffSumInt_add_one_apply] using h.pos _
 
 /-- Every height `s` over `x` lies between exactly one pair of consecutive Birkhoff sums. -/
 theorem existsUnique_int (h : IsSuspensionRoof T r) (p : X × ℝ) :
@@ -210,7 +210,7 @@ variable (h) in
 def proj (p : X × ℝ) : SuspensionSpace h :=
   mk ((T.toEquiv ^ h.crossings p) p.1) (p.2 - birkhoffSumInt T.toEquiv r (h.crossings p) p.1) <| by
     have hp := h.crossings_eq_iff.1 (rfl : h.crossings p = _)
-    rw [birkhoffSumInt_add_one] at hp
+    rw [birkhoffSumInt_add_one_apply] at hp
     constructor <;> linarith [hp.1, hp.2]
 
 theorem toProd_proj (p : X × ℝ) : (proj h p).toProd =
@@ -224,7 +224,7 @@ theorem proj_eq_mk {x : X} {s : ℝ} {n : ℤ}
       s - birkhoffSumInt T.toEquiv r n x < r ((T.toEquiv ^ n) x)) :
     proj h (x, s) = mk ((T.toEquiv ^ n) x) (s - birkhoffSumInt T.toEquiv r n x) hs := by
   have hn : h.crossings (x, s) = n := by
-    rw [h.crossings_eq_iff, birkhoffSumInt_add_one]
+    rw [h.crossings_eq_iff, birkhoffSumInt_add_one_apply]
     constructor <;> linarith [hs.1, hs.2]
   apply toProd_injective
   rw [toProd_proj, hn, toProd_mk]
@@ -250,7 +250,7 @@ theorem proj_zpow (n : ℤ) (x : X) (s : ℝ) :
   have hS : birkhoffSumInt T.toEquiv r (m - n) ((T.toEquiv ^ n) x) =
       birkhoffSumInt T.toEquiv r m x - birkhoffSumInt T.toEquiv r n x := by
     rw [eq_sub_iff_add_eq', ← birkhoffSumInt_add_right_apply, add_sub_cancel]
-  rw [birkhoffSumInt_add_one] at hm'
+  rw [birkhoffSumInt_add_one_apply] at hm'
   rw [proj_eq_mk (n := m - n) (by rw [hz, hS]; constructor <;> linarith [hm'.1, hm'.2])]
   ext
   · simp [toProd_proj, hz, ← hm]

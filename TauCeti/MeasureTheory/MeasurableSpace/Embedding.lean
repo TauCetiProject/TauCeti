@@ -226,14 +226,14 @@ end MeasurableEquiv
 @[fun_prop]
 theorem MeasurableEquiv.measurable_toEquiv_zpow {α : Type*} [MeasurableSpace α] (e : α ≃ᵐ α)
     (n : ℤ) : Measurable ⇑(e.toEquiv ^ n) := by
-  induction n using Int.induction_on with
-  | zero => exact measurable_id
-  | succ n ih =>
-    rw [zpow_add_one, Equiv.Perm.coe_mul]
-    exact ih.comp e.measurable
-  | pred n ih =>
-    rw [zpow_sub_one, Equiv.Perm.coe_mul]
-    exact ih.comp e.symm.measurable
+  refine zpow_induction_right (P := fun σ : Equiv.Perm α ↦ Measurable ⇑σ) ?_ (fun σ hσ ↦ ?_)
+    (fun σ hσ ↦ ?_) n
+  · rw [Equiv.Perm.coe_one]
+    exact measurable_id
+  · rw [Equiv.Perm.coe_mul, MeasurableEquiv.coe_toEquiv]
+    exact hσ.comp e.measurable
+  · rw [Equiv.Perm.coe_mul, Equiv.Perm.coe_inv, MeasurableEquiv.coe_toEquiv_symm]
+    exact hσ.comp e.symm.measurable
 
 /-- The restriction of a measurable automorphism to an invariant set, which need not be measurable.
 This is `Equiv.Perm.subtypePerm` for measurable equivalences. -/

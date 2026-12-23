@@ -106,7 +106,7 @@ theorem apply_mem_suspensionCarrier_iff {x : X} :
         (OrderIso.addRight (1 : ℤ)) := by
     ext n
     have := birkhoffSumInt_add_right_apply T.toEquiv r 1 n x
-    rw [birkhoffSumInt_one, zpow_one, MeasurableEquiv.coe_toEquiv, add_comm 1 n] at this
+    rw [birkhoffSumInt_one_apply, zpow_one, MeasurableEquiv.coe_toEquiv, add_comm 1 n] at this
     simp only [comp_apply, OrderIso.addRight_apply, this]
     ring
   rw [mem_suspensionCarrier_iff, mem_suspensionCarrier_iff, hS]
@@ -183,7 +183,7 @@ theorem isSuspensionRoof_suspensionCarrierEquiv (T : X ≃ᵐ X) (hr : Measurabl
 theorem measurePreserving_suspensionCarrierEquiv (hT : MeasurePreserving T μ μ)
     (hr : Measurable r) :
     MeasurePreserving (suspensionCarrierEquiv T r) (μ.comap Subtype.val) (μ.comap Subtype.val) :=
-  measurePreserving_subtypePerm hT (measurableSet_suspensionCarrier T hr) _
+  hT.subtypePerm (measurableSet_suspensionCarrier T hr) _
 
 /-- If the carrier is conull, its inclusion is a factor map onto the original system. -/
 theorem isFactorMap_subtypeVal_suspensionCarrier (hr : Measurable r)
@@ -196,7 +196,7 @@ theorem isFactorMap_subtypeVal_suspensionCarrier (hr : Measurable r)
 theorem ergodic_suspensionCarrierEquiv_iff (hr : Measurable r)
     (hae : ∀ᵐ x ∂μ, x ∈ suspensionCarrier T r) :
     Ergodic (suspensionCarrierEquiv T r) (μ.comap Subtype.val) ↔ Ergodic T μ :=
-  ergodic_subtypePerm_iff T (measurableSet_suspensionCarrier T hr) hae _
+  T.ergodic_subtypePerm_iff (measurableSet_suspensionCarrier T hr) hae _
 
 /-! ### The suspension flow -/
 

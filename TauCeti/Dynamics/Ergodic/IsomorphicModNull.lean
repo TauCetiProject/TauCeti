@@ -70,8 +70,8 @@ isomorphic mod 0 in the sense of `IsIsomorphicModNull`.
   measure. The left inverse of the inclusion is the factor map
   (`TauCeti.isFactorMap_invFun_restrict_of_ae_mem`), and the restriction of a measure-preserving
   system preserves the pulled-back measure (`TauCeti.measurePreserving_restrict_of_ae_mem`).
-* `TauCeti.measurePreserving_subtypePerm`, `TauCeti.isFactorMap_subtypeVal_subtypePerm`,
-  `TauCeti.ergodic_subtypePerm_iff`: the restriction of a measure-preserving automorphism to
+* `MeasureTheory.MeasurePreserving.subtypePerm`, `TauCeti.isFactorMap_subtypeVal_subtypePerm`,
+  `MeasurableEquiv.ergodic_subtypePerm_iff`: the restriction of a measure-preserving automorphism to
   an invariant measurable set preserves the pulled-back measure; if the set is conull, its inclusion
   is a factor map, and the restriction is ergodic exactly when the automorphism is.
 * `TauCeti.not_isIsomorphicModNull_id_not`: on two points of equal mass the identity and the
@@ -579,8 +579,8 @@ theorem isIsomorphicModNull_restrict_of_ae_mem [Nonempty s]
 
 /-- The restriction of a measure-preserving automorphism to an invariant measurable set preserves
 the pulled-back measure. The set need not have full measure. -/
-theorem measurePreserving_subtypePerm {e : X ≃ᵐ X} (he : MeasurePreserving e μ μ)
-    (hs : MeasurableSet s) (hes : ∀ x, e x ∈ s ↔ x ∈ s) :
+theorem _root_.MeasureTheory.MeasurePreserving.subtypePerm {e : X ≃ᵐ X}
+    (he : MeasurePreserving e μ μ) (hs : MeasurableSet s) (hes : ∀ x, e x ∈ s ↔ x ∈ s) :
     MeasurePreserving (e.subtypePerm hes) (μ.comap Subtype.val) (μ.comap Subtype.val) := by
   refine MeasurePreserving.of_comp_eq_comp (F := e) measurable_subtypeVal (.subtypeVal hs) ?_
     (funext fun x ↦ e.coe_subtypePerm_apply hes x)
@@ -597,7 +597,7 @@ theorem isFactorMap_subtypeVal_subtypePerm (e : X ≃ᵐ X) (hs : MeasurableSet 
 
 /-- The restriction of an automorphism to an invariant measurable set of full measure is ergodic if
 and only if the automorphism is. -/
-theorem ergodic_subtypePerm_iff (e : X ≃ᵐ X) (hs : MeasurableSet s)
+theorem _root_.MeasurableEquiv.ergodic_subtypePerm_iff (e : X ≃ᵐ X) (hs : MeasurableSet s)
     (hae : ∀ᵐ x ∂μ, x ∈ s) (hes : ∀ x, e x ∈ s ↔ x ∈ s) :
     Ergodic (e.subtypePerm hes) (μ.comap Subtype.val) ↔ Ergodic e μ := by
   rcases eq_zero_or_neZero μ with rfl | _

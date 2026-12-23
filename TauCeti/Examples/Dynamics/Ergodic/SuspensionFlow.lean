@@ -54,7 +54,7 @@ variable {T : X ≃ᵐ X} {μ : Measure X}
 theorem exists_snd_vadd_eq (hc : 0 < c) (t : ℝ)
     (q : SuspensionSpace (isSuspensionRoof_const T hc)) :
     ∃ n : ℤ, (t +ᵥ q).toProd.2 = q.toProd.2 + t - n * c :=
-  ⟨_, by rw [vadd_def, toProd_proj, birkhoffSumInt_const, zsmul_eq_mul]⟩
+  ⟨_, by rw [vadd_def, toProd_proj, birkhoffSumInt_const_apply, zsmul_eq_mul]⟩
 
 /-! ### The eigenfunction of a constant roof -/
 
@@ -78,7 +78,8 @@ theorem measurable_phase (hc : 0 < c) :
   unfold phase
   fun_prop
 
-/-- **A suspension flow with a constant roof is not weakly mixing**, whatever its base. -/
+/-- **A suspension flow with a constant roof is not weakly mixing**, for every nonzero finite
+invariant measure of the base. -/
 theorem not_isWeaklyMixing [IsFiniteMeasure μ] [NeZero μ] (hT : MeasurePreserving T μ μ)
     (hc : 0 < c) :
     ¬ (suspensionProbability (isSuspensionRoof_const T hc) μ).IsWeaklyMixing := by
@@ -152,7 +153,7 @@ theorem isSuspensionRoof_swap : IsSuspensionRoof swap fun _ ↦ 1 :=
 theorem one_vadd_swap (q : SuspensionSpace isSuspensionRoof_swap) :
     ((1 : ℝ) +ᵥ q).toProd = (!q.toProd.1, q.toProd.2) := by
   rw [vadd_eq_mk (n := 1) (by simpa using ⟨q.snd_nonneg, q.snd_lt⟩)]
-  simp only [toProd_mk, birkhoffSumInt_one, zpow_one, add_sub_cancel_right,
+  simp only [toProd_mk, birkhoffSumInt_one_apply, zpow_one, add_sub_cancel_right,
     MeasurableEquiv.coe_toEquiv, swap_apply]
 
 /-- Every point has period `2`. -/
@@ -224,7 +225,7 @@ theorem swapPhase_vadd (t : ℝ) (q : SuspensionSpace isSuspensionRoof_swap) :
     congr 1
     push_cast
     ring
-  rw [swapPhase, swapPhase, vadd_def, toProd_proj, hsign, birkhoffSumInt_const, zsmul_eq_mul]
+  rw [swapPhase, swapPhase, vadd_def, toProd_proj, hsign, birkhoffSumInt_const_apply, zsmul_eq_mul]
   linear_combination (if q.toProd.1 then 1 else -1) * hexp _
 
 /-- The least period of every point is `2`, so the closed orbit has length `2`. -/

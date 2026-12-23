@@ -125,7 +125,7 @@ private theorem deck_zpow (n : ℤ) (p : X × ℝ) :
   -- one more application of the deck transformation advances the formula from `n` to `n + 1`
   have step (n : ℤ) : deck T r ((T.toEquiv ^ n) p.1, p.2 - birkhoffSumInt T.toEquiv r n p.1) =
       ((T.toEquiv ^ (n + 1)) p.1, p.2 - birkhoffSumInt T.toEquiv r (n + 1) p.1) := by
-    rw [deck_apply, Equiv.Perm.zpow_add_one_apply, birkhoffSumInt_add_one, sub_sub,
+    rw [deck_apply, Equiv.Perm.zpow_add_one_apply, birkhoffSumInt_add_one_apply, sub_sub,
       MeasurableEquiv.coe_toEquiv]
   induction n using Int.induction_on with
   | zero => simp
@@ -162,7 +162,7 @@ private theorem measure_proj_preimage_inter [SFinite μ] (hT : MeasurePreserving
     refine .mk' (h.measurableSet_setOf_snd_add t).nullMeasurableSet fun p ↦ ?_
     have key (n : ℤ) : (deck T r ^ n) p ∈ {p : X × ℝ | 0 ≤ p.2 + t ∧ p.2 + t < r p.1} ↔
         h.crossings (p.1, p.2 + t) = n := by
-      rw [h.crossings_eq_iff, deck_zpow, birkhoffSumInt_add_one, mem_ofPred_eq]
+      rw [h.crossings_eq_iff, deck_zpow, birkhoffSumInt_add_one_apply, mem_ofPred_eq]
       constructor <;> rintro ⟨h₁, h₂⟩ <;> constructor <;> dsimp only at h₁ h₂ ⊢ <;> linarith
     refine ⟨⟨_, _, rfl⟩, (key _).2 rfl, ?_⟩
     rintro ⟨_, n, rfl⟩ hn
@@ -198,9 +198,10 @@ theorem vaddInvariantMeasure_suspensionMeasure [SFinite μ] (h : IsSuspensionRoo
     hshift.measure_preimage ?_, measure_proj_preimage_inter hT hA]
   exact ((measurable_proj hA).inter (h.measurableSet_setOf_snd_add (-t))).nullMeasurableSet
 
-/-- The projection of `X × ℝ` onto the suspension space sends `μ × Lebesgue` to a measure
-absolutely continuous with respect to the suspension measure: a property that holds almost
-everywhere on the suspension space holds at the projection of almost every point. -/
+/-- If `T` preserves the s-finite measure `μ`, the projection of `X × ℝ` onto the suspension space
+sends `μ × Lebesgue` to a measure absolutely continuous with respect to the suspension measure: a
+property that holds almost everywhere on the suspension space holds at the projection of almost
+every point. -/
 theorem quasiMeasurePreserving_proj [SFinite μ] (h : IsSuspensionRoof T r)
     (hT : MeasurePreserving T μ μ) :
     QuasiMeasurePreserving (proj h) (μ.prod volume) (suspensionMeasure h μ) := by
@@ -226,16 +227,17 @@ theorem quasiMeasurePreserving_toProd :
     rw [map_toProd_suspensionMeasure]
     exact Measure.absolutelyContinuous_of_le Measure.restrict_le_self⟩
 
-/-- A property of points of the suspension space holds almost everywhere exactly when it holds at
-the projection of almost every point of `X × ℝ`. -/
+/-- If `T` preserves the s-finite measure `μ`, a property of points of the suspension space holds
+almost everywhere exactly when it holds at the projection of almost every point of `X × ℝ`. -/
 theorem ae_suspensionMeasure_iff [SFinite μ] (hT : MeasurePreserving T μ μ)
     {P : SuspensionSpace h → Prop} :
     (∀ᵐ q ∂suspensionMeasure h μ, P q) ↔ ∀ᵐ p ∂μ.prod volume, P (proj h p) :=
   ⟨(quasiMeasurePreserving_proj h hT).ae, fun hP ↦ by
     simpa only [proj_toProd] using (quasiMeasurePreserving_toProd (h := h)).ae hP⟩
 
-/-- A property of the base coordinate that is invariant under `T` holds almost everywhere on the
-suspension space exactly when it holds almost everywhere on the base. -/
+/-- If `T` preserves the s-finite measure `μ`, a property of the base coordinate that is invariant
+under `T` holds almost everywhere on the suspension space exactly when it holds almost everywhere on
+the base. -/
 theorem ae_suspensionMeasure_fst_iff [SFinite μ] (hT : MeasurePreserving T μ μ) {P : X → Prop}
     (hP : ∀ x, P (T x) ↔ P x) :
     (∀ᵐ q ∂suspensionMeasure h μ, P q.toProd.1) ↔ ∀ᵐ x ∂μ, P x := by
@@ -284,7 +286,7 @@ private theorem aeconst_of_ergodic [SFinite μ] (hT : Ergodic T μ) {B : Set (Su
       ← eventually_sub_right_iff volume (r x) (p := fun s ↦ proj h (T x, s) ∈ B)]
     refine eventually_congr (.of_forall fun s ↦ ?_)
     have := proj_zpow (h := h) 1 x s
-    simp only [zpow_one, birkhoffSumInt_one, MeasurableEquiv.coe_toEquiv] at this
+    simp only [zpow_one, birkhoffSumInt_one_apply, MeasurableEquiv.coe_toEquiv] at this
     rw [← this]
   rw [eventuallyEmptyOrUniv_iff, ae_suspensionMeasure_iff hTm, ae_suspensionMeasure_iff hTm]
   refine (hT.toPreErgodic.ae_mem_or_ae_notMem hA.nullMeasurableSet (by rw [hTA])).imp

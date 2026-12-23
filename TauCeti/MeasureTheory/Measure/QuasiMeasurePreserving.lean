@@ -86,14 +86,14 @@ integer powers. -/
 theorem QuasiMeasurePreserving.toEquiv_zpow {e : α ≃ᵐ α} (he : QuasiMeasurePreserving e μ μ)
     (he' : QuasiMeasurePreserving e.symm μ μ) (n : ℤ) :
     QuasiMeasurePreserving ⇑(e.toEquiv ^ n) μ μ := by
-  induction n using Int.induction_on with
-  | zero => exact .id μ
-  | succ n ih =>
-    rw [zpow_add_one, Equiv.Perm.coe_mul]
-    exact ih.comp he
-  | pred n ih =>
-    rw [zpow_sub_one, Equiv.Perm.coe_mul]
-    exact ih.comp he'
+  refine zpow_induction_right (P := fun σ : Equiv.Perm α ↦ QuasiMeasurePreserving ⇑σ μ μ) ?_
+    (fun σ hσ ↦ ?_) (fun σ hσ ↦ ?_) n
+  · rw [Equiv.Perm.coe_one]
+    exact .id μ
+  · rw [Equiv.Perm.coe_mul, MeasurableEquiv.coe_toEquiv]
+    exact hσ.comp he
+  · rw [Equiv.Perm.coe_mul, Equiv.Perm.coe_inv, MeasurableEquiv.coe_toEquiv_symm]
+    exact hσ.comp he'
 
 /-- If `T` is quasi-measure preserving and `π ∘ T = S ∘ π` almost everywhere, then
 `π ∘ T^[k] = S^[k] ∘ π` almost everywhere for every `k`. -/

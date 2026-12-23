@@ -110,14 +110,14 @@ theorem comp_ae_eq_comp_iff {γ : Type*} {e : α ≃ᵐ β} (he : MeasurePreserv
 /-- Integer powers of a measure-preserving automorphism preserve the measure. -/
 theorem toEquiv_zpow {e : α ≃ᵐ α} (he : MeasurePreserving e μ μ) (n : ℤ) :
     MeasurePreserving ⇑(e.toEquiv ^ n) μ μ := by
-  induction n using Int.induction_on with
-  | zero => exact .id μ
-  | succ n ih =>
-    rw [zpow_add_one, Equiv.Perm.coe_mul]
-    exact ih.comp he
-  | pred n ih =>
-    rw [zpow_sub_one, Equiv.Perm.coe_mul]
-    exact ih.comp (he.symm e)
+  refine zpow_induction_right (P := fun σ : Equiv.Perm α ↦ MeasurePreserving ⇑σ μ μ) ?_
+    (fun σ hσ ↦ ?_) (fun σ hσ ↦ ?_) n
+  · rw [Equiv.Perm.coe_one]
+    exact .id μ
+  · rw [Equiv.Perm.coe_mul, MeasurableEquiv.coe_toEquiv]
+    exact hσ.comp he
+  · rw [Equiv.Perm.coe_mul, Equiv.Perm.coe_inv, MeasurableEquiv.coe_toEquiv_symm]
+    exact hσ.comp (he.symm e)
 
 /-- Gluing two measure-preserving maps along a set preserves the measure when both maps pull the
 same measurable set `t` back to the gluing set `s`: on `s` the map `f` sends `μ` to `ν` restricted

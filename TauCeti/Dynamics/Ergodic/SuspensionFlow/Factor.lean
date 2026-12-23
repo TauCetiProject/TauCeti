@@ -22,8 +22,8 @@ induces the factor map `(x, s) ↦ (π x, s)` of suspension flows
 (`TauCeti.isFactorMapVAdd_suspensionMap`). If `π` has an almost-everywhere inverse which is also a
 factor map, so does the induced map (`TauCeti.isIsomorphismModNullVAdd_suspensionMap`).
 
-Consequently the suspension flow depends, up to isomorphism mod null sets, only on the base system
-and on the roof modulo null sets
+Consequently, for a nonzero s-finite invariant measure, the suspension flow depends, up to
+isomorphism mod null sets, only on the base system and on the roof modulo null sets
 (`TauCeti.isIsomorphicModNullVAdd_suspensionMeasure_of_measurableEmbedding`): any two
 realizations of the base on which a given almost-everywhere defined roof satisfies the hypotheses of
 the construction give isomorphic flows.
@@ -212,11 +212,12 @@ theorem isIsomorphicModNullVAdd_suspensionProbability
   rw [suspensionProbability_def, suspensionProbability_def, hu]
   exact e.smul_measure _
 
-/-- **Independence of the realization.** Let `X` and `Y` be two realizations, through measurable
-embeddings with conull image, of the same system `(Z, R, m)`, and let `r` and `r'` be suspension
-roofs over them that both represent the function `f` on `Z` almost everywhere. Then the suspension
-flows are isomorphic mod 0. This covers the choice of an invariant conull set, changes of the roof
-on a null set, and the comparison with the construction over the whole base. -/
+/-- **Independence of the realization.** Let `(X, T, μ)` and `(Y, S, ν)` be two realizations,
+through measurable embeddings with conull image, of the same system `(Z, R, m)`, where `m` is a
+nonzero s-finite measure and `T` preserves `μ`. Let `r` and `r'` be suspension roofs over them that
+both represent the function `f` on `Z` almost everywhere. Then the suspension flows are isomorphic
+mod 0. This covers the choice of an invariant conull set, changes of the roof on a null set, and the
+comparison with the construction over the whole base. -/
 theorem isIsomorphicModNullVAdd_suspensionMeasure_of_measurableEmbedding {Z : Type*}
     [MeasurableSpace Z] {m : Measure Z} [SFinite m] [NeZero m] {R : Z → Z}
     {f : Z → ℝ} {i : X → Z} {j : Y → Z} (h : IsSuspensionRoof T r) (h' : IsSuspensionRoof S r')
