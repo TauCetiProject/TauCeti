@@ -7,10 +7,13 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Laplacian
 public import TauCeti.Analysis.Holder.OpenSet.Const
+import TauCeti.Analysis.Holder.OpenSet.Comp.Left
+public import TauCeti.Analysis.Holder.OpenSet.FDeriv
 public import TauCeti.Analysis.Holder.OpenSet.Zero
+import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 
 /-!
-# The Laplacian on the Hölder space `C^{2,α}(Ω)`
+# The Laplacian on Hölder spaces
 
 Let `Ω` be an open set of a finite-dimensional real inner product space `E`. The Laplacian
 `Δu = ∑ᵢ D²u(eᵢ, eᵢ)`, for an orthonormal basis `(eᵢ)`, is a fixed continuous linear function of
@@ -18,7 +21,8 @@ the second derivative. Applied to the Hölder field `D²u` of an element `u ∈ 
 a bounded `α`-Hölder function on `Ω`. This file packages the Laplacian as a continuous linear map
 `C^{2,α}(Ω, F) → C^{0,α}(Ω, F)`, the second space being the bounded `α`-Hölder functions on the
 subtype `Ω`, and identifies it with Mathlib's Laplacian of any function on `E` agreeing with `u`
-near the evaluation point. The operator norm is at most `dim E`.
+near the evaluation point. The operator norm is at most `dim E`. More generally, the Laplacian
+maps `C^{k+2,α}(Ω, F)` into `C^{k,α}(Ω, F)` for every `k`.
 
 This is the principal part of the linearization at `0` of the minimal graph operator, which the
 implicit-function argument for the small-data Dirichlet problem inverts together with the
@@ -65,22 +69,24 @@ theorem laplacianL_apply (u : CkHolderSpaceOn 2 α Ω F) (x : Ω) {g : E → F}
   (laplacianL_apply_eq_laplacian_extend u x).trans (laplacian_congr_nhds hg).eq_of_nhds
 
 variable (α Ω F) in
-/-- The Laplacian with values in the order-zero Hölder space. -/
-def laplacianC0L : CkHolderSpaceOn 2 α Ω F →L[ℝ] CkHolderSpaceOn 0 α Ω F :=
-  zeroEquivHolderSpace.symm.toLinearIsometry.toContinuousLinearMap ∘L laplacianL α Ω F
+/-- The Laplacian from `C^{k+2,α}(Ω, F)` to `C^{k,α}(Ω, F)`, obtained by taking the trace of
+its continuous second derivative in the standard orthonormal basis. -/
+def laplacianCkL (k : ℕ) : CkHolderSpaceOn (k + 2) α Ω F →L[ℝ] CkHolderSpaceOn k α Ω F :=
+  compLeftL TauCeti.traceL ∘L secondFDerivL k α Ω F
+
+/-- The Hölder Laplacian acts pointwise by the Laplacian of the extension. -/
+@[simp]
+theorem laplacianCkL_apply {k : ℕ} (u : CkHolderSpaceOn (k + 2) α Ω F) (x : Ω) :
+    laplacianCkL α Ω F k u x = Δ u.extend x := by
+  rw [TauCeti.laplacian_eq_traceL]
+  simp only [laplacianCkL, ContinuousLinearMap.comp_apply, compLeftL_apply, secondFDerivL_apply]
 
 /-- The order-zero identification recovers the bounded Hölder Laplacian. -/
 @[simp]
-theorem zeroEquivHolderSpace_laplacianC0L (u : CkHolderSpaceOn 2 α Ω F) :
-    zeroEquivHolderSpace (laplacianC0L α Ω F u) = laplacianL α Ω F u :=
-  zeroEquivHolderSpace.apply_symm_apply _
-
-/-- The order-zero Laplacian acts pointwise by the Laplacian of the extension. -/
-@[simp]
-theorem laplacianC0L_apply (u : CkHolderSpaceOn 2 α Ω F) (x : Ω) :
-    laplacianC0L α Ω F u x = Δ u.extend x := by
-  exact (zeroEquivHolderSpace_symm_apply (laplacianL α Ω F u) x).trans
-    (laplacianL_apply_eq_laplacian_extend u x)
+theorem zeroEquivHolderSpace_laplacianCkL (u : CkHolderSpaceOn 2 α Ω F) :
+    zeroEquivHolderSpace (laplacianCkL α Ω F 0 u) = laplacianL α Ω F u := by
+  ext x
+  rw [zeroEquivHolderSpace_apply, laplacianCkL_apply, laplacianL_apply_eq_laplacian_extend]
 
 /-- The Laplacian `C^{2,α}(Ω) → C^{0,α}(Ω)` has operator norm at most `dim E`. -/
 theorem norm_laplacianL_le : ‖laplacianL α Ω F‖ ≤ Module.finrank ℝ E := by
