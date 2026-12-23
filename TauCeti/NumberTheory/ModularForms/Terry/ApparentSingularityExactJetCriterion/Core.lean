@@ -19,6 +19,7 @@ public import Mathlib.LinearAlgebra.Vandermonde
 public import Mathlib.NumberTheory.ModularForms.Derivative
 public import Mathlib.Order.Filter.Finite
 public import TauCeti.Analysis.Calculus.ContDiff.Matrix
+import TauCeti.Analysis.Calculus.IteratedDeriv.Leibniz
 public import TauCeti.Analysis.Calculus.IteratedDeriv.Wronskian
 
 /-!
@@ -105,22 +106,14 @@ theorem leadingFactor_center (i : Fin s) :
   have hder := (B.eventuallyEq_pow_mul_leadingFactor i).iteratedDeriv_eq (B.order i)
   change iteratedDeriv (B.order i) (B.basis i) B.center =
     iteratedDeriv (B.order i)
-      ((fun z ↦ (z - B.center) ^ B.order i) * B.leadingFactor i) B.center at hder
-  have hpow (j : ℕ) :
-      iteratedDeriv j (fun z : ℂ ↦ (z - B.center) ^ B.order i) B.center =
-        if j = B.order i then (B.order i).factorial else 0 := by
-    rw [congrFun (iteratedDeriv_comp_sub_const (n := j)
-      (f := fun z : ℂ ↦ z ^ B.order i) (s := B.center)) B.center]
-    rw [iteratedDeriv_pow]
-    obtain hj | rfl | hj := lt_trichotomy j (B.order i)
-    · simp only [hj.ne, reduceIte]
-      rw [sub_self, zero_pow (Nat.ne_of_gt (Nat.sub_pos_of_lt hj)), mul_zero]
-      norm_num
-    · simp [Nat.descFactorial_self]
-    · simp [hj.ne', Nat.descFactorial_eq_zero_iff_lt.mpr hj]
-  rw [iteratedDeriv_mul (x := B.center) (n := B.order i) (by fun_prop)
-    (B.leadingFactor_analyticAt i).contDiffAt] at hder
-  simp [hpow] at hder
+      (fun z ↦ (z - B.center) ^ B.order i * B.leadingFactor i z) B.center at hder
+  have hleading :
+      iteratedDeriv (B.order i)
+          (fun z ↦ (z - B.center) ^ B.order i * B.leadingFactor i z) B.center =
+        (B.order i).factorial * B.leadingFactor i B.center := by
+    simpa only [smul_eq_mul, nsmul_eq_mul] using
+      TauCeti.iteratedDeriv_pow_sub_smul_self (B.leadingFactor_analyticAt i).contDiffAt
+  rw [hleading] at hder
   exact (eq_div_iff (by exact_mod_cast Nat.factorial_ne_zero (B.order i))).2
     (by simpa [mul_comm] using hder.symm)
 
@@ -559,6 +552,19 @@ theorem monicCoefficient_analyticAt_of_mem_disc_of_det_ne_zero {s : ℕ}
   exact (cramerNumerator_analyticAt_of_mem_disc B j hz_disc).div
     (B.derivWronskian_analyticAt_of_mem_disc hz_disc) hz_regular
 
+/-- Cramer's determinant quotients solve the corresponding nonsingular linear system. -/
+theorem Matrix.sum_mul_updateCol_det_div_det {s : ℕ} (A : Matrix (Fin s) (Fin s) ℂ)
+    (b : Fin s → ℂ) (hA : A.det ≠ 0) (i : Fin s) :
+    ∑ j, A i j * ((A.updateCol j b).det / A.det) = b i := by
+  have hcramer := congrFun (Matrix.mulVec_cramer A b) i
+  have hdiv : (∑ j, A i j * Matrix.cramer A b j) / A.det = b i := by
+    apply (div_eq_iff hA).2
+    simpa [Matrix.mulVec, dotProduct, mul_comm] using hcramer
+  rw [← hdiv, Finset.sum_div]
+  apply Finset.sum_congr rfl
+  intro j _
+  rw [Matrix.cramer_apply, mul_div_assoc]
+
 /-- At every regular point, each basis vector satisfies the monic scalar equation produced by
 Cramer's rule. -/
 theorem basis_satisfies_monicEquation_of_det_ne_zero {s : ℕ} (B : AdaptedBasis s)
@@ -568,19 +574,15 @@ theorem basis_satisfies_monicEquation_of_det_ne_zero {s : ℕ} (B : AdaptedBasis
   rw [← det_wronskianMatrix] at hz
   let W := wronskianMatrix B.basis z
   let b : Fin s → ℂ := fun r ↦ -iteratedDeriv s (B.basis r) z
-  have hcramer := congrFun (Matrix.mulVec_cramer W b) i
-  have hdiv : (∑ j, W i j * Matrix.cramer W b j) / W.det = b i := by
-    apply (div_eq_iff hz).2
-    simpa [Matrix.mulVec, dotProduct, mul_comm] using hcramer
+  have hcramer := Matrix.sum_mul_updateCol_det_div_det W b hz i
   have hsum :
       ∑ j, monicCoefficient B.basis j z * iteratedDeriv (j : ℕ) (B.basis i) z = b i := by
-    rw [← hdiv, Finset.sum_div]
+    rw [← hcramer]
     apply Finset.sum_congr rfl
     intro j _hj
     rw [monicCoefficient, cramerNumerator, ← det_wronskianMatrix]
     change ((W.updateCol j b).det / W.det) * W i j =
-      (W i j * Matrix.cramer W b j) / W.det
-    rw [Matrix.cramer_apply]
+      W i j * ((W.updateCol j b).det / W.det)
     ring
   rw [hsum]
   simp [b]

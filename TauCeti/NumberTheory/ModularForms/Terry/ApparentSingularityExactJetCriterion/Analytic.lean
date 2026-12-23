@@ -131,17 +131,8 @@ theorem monicCoefficientExtension_center_equation {s : ℕ} (B : AdaptedBasis s)
   let R := regularizedWronskianMatrix B B.center
   let b : Fin s → ℂ := fun r ↦ -regularizedDerivative B r s B.center
   have hdet : R.det ≠ 0 := det_regularizedWronskianMatrix_center_ne_zero B
-  have hcramer := congrFun (Matrix.mulVec_cramer R b) i
-  have hdiv : (∑ j, R i j * Matrix.cramer R b j) / R.det = b i := by
-    apply (div_eq_iff hdet).2
-    simpa [Matrix.mulVec, dotProduct, mul_comm] using hcramer
-  change (∑ j, R i j *
-      (regularizedCramerNumerator B j B.center / R.det)) = b i
-  rw [← hdiv, Finset.sum_div]
-  apply Finset.sum_congr rfl
-  intro j _
-  rw [mul_div_assoc]
-  rfl
+  simpa only [R, b, monicCoefficientExtension, regularizedCramerNumerator] using
+    Matrix.sum_mul_updateCol_det_div_det R b hdet i
 
 /-- The centre coefficients annihilate the falling-factorial jet at every adapted order. -/
 theorem monicCoefficientExtension_center_root_equation {s : ℕ} (B : AdaptedBasis s)
@@ -256,7 +247,8 @@ theorem eventually_pow_mul_monicCoefficient_eq_extension {s : ℕ}
   filter_upwards [
     (eventually_cramerNumerator_factorization B j).filter_mono nhdsWithin_le_nhds,
     (eventually_derivWronskian_factorization B).filter_mono nhdsWithin_le_nhds,
-    hR.filter_mono nhdsWithin_le_nhds, self_mem_nhdsWithin] with z hc hw hRz hz
+    eventually_derivWronskian_ne_zero B,
+    hR.filter_mono nhdsWithin_le_nhds, self_mem_nhdsWithin] with z hc hw hW hRz hz
   have ht : z - B.center ≠ 0 := sub_ne_zero.mpr hz
   let T := ∑ k : Fin s, (k : ℕ)
   let S := ∑ i, B.order i
@@ -266,12 +258,6 @@ theorem eventually_pow_mul_monicCoefficient_eq_extension {s : ℕ}
         (z - B.center) ^ S * regularizedCramerNumerator B j z := by
     rw [cramerColumnOrder_eq] at hc
     simpa only [T, S, d, pow_add, mul_assoc] using hc
-  have hW : derivWronskian B.basis z ≠ 0 := by
-    intro hzero
-    have hright : (z - B.center) ^ S * (regularizedWronskianMatrix B z).det ≠ 0 :=
-      mul_ne_zero (pow_ne_zero _ ht) hRz
-    apply hright
-    rw [← hw, hzero, mul_zero]
   have hcrossScaled :
       (z - B.center) ^ (T + S) *
           (((z - B.center) ^ d * cramerNumerator B.basis j z) *
@@ -397,18 +383,6 @@ theorem all_monicCoefficient_analyticAt_iff {s : ℕ} (B : AdaptedBasis s) :
     have hdet : derivWronskian B.basis B.center ≠ 0 :=
       B.derivWronskian_center_ne_zero_iff.mpr horder
     exact (cramerNumerator_analyticAt B j).div B.derivWronskian_analyticAt hdet
-
-/-- A nonconsecutive adapted order sequence prevents pointwise coefficient analyticity. -/
-theorem exists_monicCoefficient_not_analyticAt_of_nonconsecutive {s : ℕ}
-    (B : AdaptedBasis s) (horder : ∃ i, B.order i ≠ i) :
-    ∃ j, ¬AnalyticAt ℂ (monicCoefficient B.basis j) B.center := by
-  by_contra h
-  have hall : ∀ j, AnalyticAt ℂ (monicCoefficient B.basis j) B.center := by
-    intro j
-    by_contra hj
-    exact h ⟨j, hj⟩
-  obtain ⟨i, hi⟩ := horder
-  exact hi ((all_monicCoefficient_analyticAt_iff B).mp hall i)
 
 /-- All coefficient germs have nonnegative order exactly for consecutive adapted orders. -/
 theorem all_monicCoefficient_order_nonneg_iff {s : ℕ} (B : AdaptedBasis s) :
