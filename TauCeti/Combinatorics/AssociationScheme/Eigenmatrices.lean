@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import TauCeti.Combinatorics.AssociationScheme.Delsarte
 public import TauCeti.Combinatorics.AssociationScheme.Idempotents
+public import TauCeti.Combinatorics.AssociationScheme.InnerDistribution
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Tactic.FieldSimp
 
@@ -32,6 +33,8 @@ The intersection matrix `L_i`, with entries `p^k_(i,j)`, is defined in
 
 * `TauCeti.adjMat_eq_sum_and_eq_sum_adjMat`: the two expansions
   `A_j = ∑_i P_ij E_i` and `E_j = |X|⁻¹ ∑_i Q_ij A_i`.
+* `TauCeti.card_mul_sum_innerDistribution_mul_dualEigenmatrix`:
+  `|Y| (aQ)_j = |X| χᵀ E_j χ` for the characteristic vector `χ` of `Y`.
 * `TauCeti.eigenmatrix_mul_dualEigenmatrix`: `P Q = Q P = |X| I` and the weighted orthogonality
   relations `∑_i m_i P_ij P_ik = |X| v_j δ_jk`, with the multiplicities `m_i = tr E_i`.
 * `TauCeti.charpoly_intersectionMatrix`: the characteristic polynomial of `L_j` is
@@ -93,50 +96,58 @@ theorem eigenmatrix_eq_of_adjMat_mul_eq_smul {rel : X → X → Fin (d + 1)}
   rw [eigenmatrix_apply, hc, Matrix.trace_smul, smul_eq_mul,
     mul_div_cancel_right₀ _ (hE.trace_ne_zero i)]
 
+/-- The adjacency matrix `A_j` acts on the primitive idempotent `E_i` by the eigenvalue
+`P_ij`: `A_j E_i = P_ij E_i`. -/
+theorem adjMat_mul_eq_eigenmatrix_smul {rel : X → X → Fin (d + 1)}
+    {E : Fin (d + 1) → Matrix X X ℝ} (hE : IsPrimitiveIdempotents rel E)
+    (j i : Fin (d + 1)) : adjMat rel j * E i = eigenmatrix rel E i j • E i := by
+  obtain ⟨c, hc⟩ := hE.exists_mul_eq_smul (adjMat_mem_bmAlgebra rel j) i
+  rw [eigenmatrix_eq_of_adjMat_mul_eq_smul hE hc, hc]
+
+omit [DecidableEq X] in
+/-- A matrix in the adjacency span equals its expansion in the corresponding column of `Q`. -/
+theorem eq_sum_dualEigenmatrix_smul_adjMat {rel : X → X → Fin (d + 1)}
+    {E : Fin (d + 1) → Matrix X X ℝ} (j : Fin (d + 1)) (hEj : E j ∈ bmAlgebra rel) :
+    E j = (Fintype.card X : ℝ)⁻¹ • ∑ i, dualEigenmatrix rel E i j • adjMat rel i := by
+  rw [← Submodule.starProjection_eq_self_iff.2 hEj, starProjection_bmAlgebra_eq_sum,
+    Finset.smul_sum]
+  refine sum_congr rfl fun i _ ↦ ?_
+  rw [dualEigenmatrix_apply, Matrix.frobenius_real_inner_eq_sum_mul, smul_smul,
+    div_mul_eq_div_div_swap, inv_mul_eq_div]
+
 /-- The two basis expansions defining the eigenmatrices. -/
-theorem adjMat_eq_sum_and_eq_sum_adjMat {rel : X → X → Fin (d + 1)} (h : IsAssocScheme rel)
+theorem adjMat_eq_sum_and_eq_sum_adjMat {rel : X → X → Fin (d + 1)}
     {E : Fin (d + 1) → Matrix X X ℝ} (hE : IsPrimitiveIdempotents rel E) (j : Fin (d + 1)) :
     adjMat rel j = ∑ i, eigenmatrix rel E i j • E i ∧
       E j = (Fintype.card X : ℝ)⁻¹ • ∑ i, dualEigenmatrix rel E i j • adjMat rel i := by
-  classical
-  constructor
-  · obtain ⟨c, hc⟩ := (Submodule.mem_span_range_iff_exists_fun ℝ).1
-      (hE.span_eq_bmAlgebra.symm ▸ adjMat_mem_bmAlgebra rel j)
-    have hcoeff (i : Fin (d + 1)) : c i = eigenmatrix rel E i j := by
-      have hmul : adjMat rel j * E i = c i • E i := by
-        rw [← hc, Finset.sum_mul]
-        simp [hE.complete.toOrthogonalIdempotents.mul_eq]
-      exact (eigenmatrix_eq_of_adjMat_mul_eq_smul hE hmul).symm
-    rw [← hc]
-    exact Finset.sum_congr rfl fun i _ => by rw [hcoeff i]
-  · -- `E j` lies in the Bose–Mesner algebra, so it equals its Frobenius projection onto it,
-    -- and the projection formula `starProjection_bmAlgebra_eq_sum` gives the second expansion.
-    have hcard : (Fintype.card X : ℝ) ≠ 0 := h.natCast_card_ne_zero
-    have hproj : (bmAlgebra rel).starProjection (E j) = E j :=
-      Submodule.starProjection_eq_self_iff.2 (hE.mem_bmAlgebra j)
-    rw [← hproj, starProjection_bmAlgebra_eq_sum, Finset.smul_sum]
-    apply Finset.sum_congr rfl
-    intro i _
-    rw [dualEigenmatrix_apply, Matrix.frobenius_real_inner_eq_sum_mul, smul_smul]
-    congr 1
-    field_simp [hcard, h.valency_ne_zero i]
+  refine ⟨?_, eq_sum_dualEigenmatrix_smul_adjMat j (hE.mem_bmAlgebra j)⟩
+  simp_rw [← adjMat_mul_eq_eigenmatrix_smul hE, ← Finset.mul_sum, hE.complete.complete,
+    Matrix.mul_one]
 
-/-- The adjacency matrix `A_j` acts on the primitive idempotent `E_i` by the eigenvalue
-`P_ij`: `A_j E_i = P_ij E_i`. -/
-theorem adjMat_mul_eq_eigenmatrix_smul {rel : X → X → Fin (d + 1)} (h : IsAssocScheme rel)
-    {E : Fin (d + 1) → Matrix X X ℝ} (hE : IsPrimitiveIdempotents rel E)
-    (j i : Fin (d + 1)) : adjMat rel j * E i = eigenmatrix rel E i j • E i := by
-  rw [(adjMat_eq_sum_and_eq_sum_adjMat h hE j).1, Finset.sum_mul]
-  simp [hE.complete.toOrthogonalIdempotents.mul_eq]
+/-- The transform `aQ` of the inner distribution `a` of a set `Y` by the second eigenmatrix `Q`,
+as a quadratic form in the characteristic vector `χ` of `Y`: `|Y| (aQ)_j = |X| χᵀ E_j χ`. -/
+theorem card_mul_sum_innerDistribution_mul_dualEigenmatrix
+    {rel : X → X → Fin (d + 1)} {E : Fin (d + 1) → Matrix X X ℝ}
+    (Y : Finset X) (j : Fin (d + 1)) (hEj : E j ∈ bmAlgebra rel) :
+    (#Y : ℝ) * ∑ i, innerDistribution rel Y i * dualEigenmatrix rel E i j =
+      Fintype.card X * ((fun x ↦ if x ∈ Y then (1 : ℝ) else 0) ⬝ᵥ
+        (E j *ᵥ (fun x ↦ if x ∈ Y then 1 else 0))) := by
+  obtain hX | hX := isEmpty_or_nonempty X
+  · simp [Y.eq_empty_of_isEmpty]
+  conv_rhs => rw [eq_sum_dualEigenmatrix_smul_adjMat j hEj, Finset.smul_sum]
+  simp only [smul_smul, sum_mulVec, dotProduct_sum, smul_mulVec, dotProduct_smul, smul_eq_mul,
+    dotProduct_adjMat_mulVec_indicator, mul_sum]
+  refine sum_congr rfl fun i _ ↦ ?_
+  field_simp
 
 /-- The eigenvalue property characterises the entries of the first eigenmatrix:
 `A_j E_i = c • E_i` if and only if `c = P_ij`. -/
-theorem adjMat_mul_eq_smul_iff {rel : X → X → Fin (d + 1)} (h : IsAssocScheme rel)
+theorem adjMat_mul_eq_smul_iff {rel : X → X → Fin (d + 1)}
     {E : Fin (d + 1) → Matrix X X ℝ} (hE : IsPrimitiveIdempotents rel E)
     (i j : Fin (d + 1)) (c : ℝ) :
     adjMat rel j * E i = c • E i ↔ eigenmatrix rel E i j = c :=
   ⟨eigenmatrix_eq_of_adjMat_mul_eq_smul hE, fun hc => by
-    rw [← hc]; exact adjMat_mul_eq_eigenmatrix_smul h hE j i⟩
+    rw [← hc]; exact adjMat_mul_eq_eigenmatrix_smul hE j i⟩
 
 omit [DecidableEq X] in
 /-- For any family of matrices `E`, the trace identity is `tr (A_j E_i) = v_j Q_ji`. -/
@@ -208,7 +219,7 @@ theorem eigenmatrix_mul_dualEigenmatrix_eq_card_smul_one {rel : X → X → Fin 
   have hcard := h.natCast_card_ne_zero
   ext k j
   have hscale := congrArg (fun M : Matrix X X ℝ => (Fintype.card X : ℝ) • M)
-    (adjMat_eq_sum_and_eq_sum_adjMat h hE j).2
+    (adjMat_eq_sum_and_eq_sum_adjMat hE j).2
   have hEj : (∑ i, dualEigenmatrix rel E i j • adjMat rel i) =
       (Fintype.card X : ℝ) • E j := by
     have hs := hscale.symm
@@ -226,7 +237,7 @@ theorem eigenmatrix_mul_dualEigenmatrix_eq_card_smul_one {rel : X → X → Fin 
         intro l _
         rw [mul_comm]
       _ = ∑ i, dualEigenmatrix rel E i j • adjMat rel i := by
-        simp_rw [← (adjMat_eq_sum_and_eq_sum_adjMat h hE _).1]
+        simp_rw [← (adjMat_eq_sum_and_eq_sum_adjMat hE _).1]
       _ = _ := hEj
   have hc := funext fun l => hE.linearIndependent.eq_coords_of_eq
     (f := fun l => ∑ i, eigenmatrix rel E l i * dualEigenmatrix rel E i j)
@@ -310,14 +321,14 @@ theorem eigenmatrix_apply_mul_eigenmatrix_apply {rel : X → X → Fin (d + 1)}
       ∑ l, intersectionNumber rel j k l * eigenmatrix rel E i l := by
   have h₁ : adjMat rel j * adjMat rel k * E i =
       (eigenmatrix rel E i j * eigenmatrix rel E i k) • E i := by
-    rw [Matrix.mul_assoc, adjMat_mul_eq_eigenmatrix_smul h hE k i, mul_smul_comm,
-      adjMat_mul_eq_eigenmatrix_smul h hE j i, smul_smul, mul_comm]
+    rw [Matrix.mul_assoc, adjMat_mul_eq_eigenmatrix_smul hE k i, mul_smul_comm,
+      adjMat_mul_eq_eigenmatrix_smul hE j i, smul_smul, mul_comm]
   have h₂ : adjMat rel j * adjMat rel k * E i =
       (∑ l, intersectionNumber rel j k l * eigenmatrix rel E i l) • E i := by
     rw [h.adjMat_mul_adjMat, Finset.sum_mul, Finset.sum_smul]
     apply Finset.sum_congr rfl
     intro l _
-    rw [smul_mul_assoc, adjMat_mul_eq_eigenmatrix_smul h hE l i, smul_smul]
+    rw [smul_mul_assoc, adjMat_mul_eq_eigenmatrix_smul hE l i, smul_smul]
   exact smul_left_injective ℝ (hE.ne_zero i) (h₁.symm.trans h₂)
 
 /-- The matrix form of the spectral identity: `P L_j = diag(P_·j) P`. -/
@@ -355,11 +366,11 @@ theorem charpoly_intersectionMatrix {rel : X → X → Fin (d + 1)} (h : IsAssoc
 /-- The entrywise meaning of the second eigenmatrix: `E j` takes the value
 `|X|⁻¹ Q_(rel x y, j)` on the pairs `(x, y)` of class `rel x y`. -/
 theorem IsPrimitiveIdempotents.apply_eq_dualEigenmatrix {rel : X → X → Fin (d + 1)}
-    (h : IsAssocScheme rel) {E : Fin (d + 1) → Matrix X X ℝ}
+    {E : Fin (d + 1) → Matrix X X ℝ}
     (hE : IsPrimitiveIdempotents rel E) (j : Fin (d + 1)) (x y : X) :
     E j x y = (Fintype.card X : ℝ)⁻¹ * dualEigenmatrix rel E (rel x y) j := by
   have h2 := congrArg (fun M : Matrix X X ℝ => M x y)
-    (adjMat_eq_sum_and_eq_sum_adjMat h hE j).2
+    (eq_sum_dualEigenmatrix_smul_adjMat j (hE.mem_bmAlgebra j))
   simp only [Matrix.smul_apply, Matrix.sum_apply, Matrix.smul_apply, smul_eq_mul,
     adjMat_apply] at h2
   rw [h2, Finset.sum_eq_single (rel x y)]
