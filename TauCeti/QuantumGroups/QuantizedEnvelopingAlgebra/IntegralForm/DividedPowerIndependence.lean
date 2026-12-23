@@ -107,13 +107,11 @@ private theorem factorial_mul_coeff_dividedPower_mul_mem (hv : IsGenericQuantumP
   · rw [halfPowerCoeff_generator_pow_mul χ hχ (norm_ne_zero hv j n)]
     split_ifs with hmn
     · obtain ⟨a, ha⟩ := hz (n - m)
-      refine ⟨laurentEval (genericUnit ℤ ^ D.symmetrizer j)
-        (laurentQuantumBinomial n m) * a, ?_⟩
+      refine ⟨laurentQuantumBinomialAt D j n m * a, ?_⟩
       have hd := hv.pow (D.symmetrizer_pos j)
       have := quantumFactorial_ne_zero hd m
       have := quantumFactorial_ne_zero hd (n - m)
-      rw [map_mul, ha, algebraMap_laurentEval_genericUnit_pow, laurentEval_laurentQuantumBinomial,
-        Units.val_pow_eq_pow_val, val_laurentParameterUnit,
+      rw [map_mul, ha, algebraMap_laurentQuantumBinomialAt,
         quantumBinomial_eq_div (quantumFactorial_ne_zero hd n) hmn]
       field_simp
     · simp [zero_mem]
