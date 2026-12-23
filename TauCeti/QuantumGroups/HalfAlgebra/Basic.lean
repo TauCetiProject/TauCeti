@@ -10,6 +10,7 @@ public import TauCeti.QuantumGroups.HalfAlgebra.Pairing
 public import TauCeti.QuantumGroups.HalfAlgebra.Quotient
 
 import Mathlib.LinearAlgebra.Quotient.Bilinear
+import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.FreeAlgebra
 
 /-!
@@ -325,6 +326,47 @@ theorem halfPairing_mul_generator_left (i : I) (x y : Half χ hχ) :
   obtain ⟨y, rfl⟩ := halfMk_surjective χ hχ y
   simpa only [halfGenerator, ← map_mul, halfPairing_halfMk, halfRemoveRight_halfMk]
     using freePairing_mul_ι_left χ (hχ i) x y
+
+/-- The form on two products of two generators. For words of any length on the free algebra see
+`TauCeti.freePairing_prod_ofFn_prod_ofFn`. -/
+@[simp]
+theorem halfPairing_generator_mul_generator (i j k l : I) :
+    halfPairing χ hχ (halfGenerator χ hχ i * halfGenerator χ hχ j)
+        (halfGenerator χ hχ k * halfGenerator χ hχ l) =
+      (if i = k then if j = l then 1 else 0 else 0) +
+        if i = l then if j = k then χ i k else 0 else 0 := by
+  rw [halfPairing_generator_mul_left, SigmaDerivation.leibniz, halfScale_generator,
+    halfRemove_generator, halfRemove_generator]
+  split_ifs <;> simp_all [add_comm]
+
+/-- For `i ≠ j` the norm of `α θᵢ θⱼ + β θⱼ θᵢ` is `α² + β² + 2 α β χ i j`. -/
+theorem halfPairing_smul_add_smul_self {i j : I} (h : i ≠ j) (α β : R) :
+    halfPairing χ hχ
+        (α • (halfGenerator χ hχ i * halfGenerator χ hχ j) +
+          β • (halfGenerator χ hχ j * halfGenerator χ hχ i))
+        (α • (halfGenerator χ hχ i * halfGenerator χ hχ j) +
+          β • (halfGenerator χ hχ j * halfGenerator χ hχ i)) =
+      α ^ 2 + β ^ 2 + 2 * α * β * χ i j := by
+  simp only [map_add, LinearMap.add_apply, map_smul, LinearMap.smul_apply, smul_eq_mul,
+    halfPairing_generator_mul_generator, h, h.symm, hχ j i, ite_true, ite_false]
+  ring
+
+/-- Let `i ≠ j` and `α² + β² = c²`. If `2 α β² ≠ 0`, which over a domain means `2 α β ≠ 0`, then
+`α θᵢ θⱼ + β θⱼ θᵢ` is not `c θᵢ θⱼ`. -/
+theorem smul_halfGenerator_mul_add_smul_ne_smul {i j : I} (h : i ≠ j) {α β c : R}
+    (hc : α ^ 2 + β ^ 2 = c ^ 2) (h0 : 2 * α * β ^ 2 ≠ 0) :
+    α • (halfGenerator χ hχ i * halfGenerator χ hχ j) +
+        β • (halfGenerator χ hχ j * halfGenerator χ hχ i) ≠
+      c • (halfGenerator χ hχ i * halfGenerator χ hχ j) := by
+  intro e
+  -- Compare the norms, and the pairings with `θⱼ θᵢ`.
+  have h1 : c ^ 2 = α ^ 2 + β ^ 2 + 2 * α * β * χ i j := by
+    rw [← halfPairing_smul_add_smul_self χ hχ h α β, e]
+    simp [h, sq]
+  have h2 : α * χ i j + β = c * χ i j := by
+    simpa [h, h.symm] using
+      congrArg (halfPairing χ hχ · (halfGenerator χ hχ j * halfGenerator χ hχ i)) e
+  exact h0 (by linear_combination 2 * α * β * h2 - (c - α) * (h1 + hc))
 
 /-- Left and right skew derivatives commute. -/
 theorem halfRemove_halfRemoveRight (i j : I) (x : Half χ hχ) :
