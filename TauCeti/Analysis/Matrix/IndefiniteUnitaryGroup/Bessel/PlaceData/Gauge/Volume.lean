@@ -22,11 +22,12 @@ the pairs `e_a`, `e*_a` with `b ≤ a`. A measure `ρ` on the vectors is **solve
 floor `b`** if in these coordinates it can be solved for any block of `p` orthonormal coordinates,
 `p = hyperbolicBlockRank m`, by kernels whose measures give mass at most `Λ^{p (j + 1)}` to the
 vectors of size `j`. The volume of the vectors orthogonal to the first `b` pairs and the measures of
-the quadrics on floor `b` are solved. For a solved measure the integral of a function of the
-products with the free vectors is at most a power of `Λ` times its integral over the coordinates of
-the free vectors. Between two solved measures, the Fourier transform of a measurable integrable
-function vanishing outside the vectors of size `j` has squared norm on the vectors of size `i` at
-most a constant times the squared norm of the function.
+the quadrics on floor `b` are solved. For a solved measure the integral over the vectors of size
+`j` of a function of the products with the free vectors is at most a power of `Λ`, depending on `j`,
+times its integral over the coordinates of the free vectors of size `j + 4`. Between two solved
+measures, the Fourier transform of a measurable integrable function vanishing outside the vectors of
+size `j` has squared norm on the vectors of size `i` at most a constant times the squared norm of
+the function.
 
 ## Main definitions
 

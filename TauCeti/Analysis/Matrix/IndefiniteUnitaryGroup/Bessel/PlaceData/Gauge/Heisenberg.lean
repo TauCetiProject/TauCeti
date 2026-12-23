@@ -27,8 +27,9 @@ times the integral of a bound for `Φ` over the vectors of size `j`.
   small differences.
 * `TauCeti.PlaceData.Gauge.lintegral_floorHeisenbergMeasure_le`: the bound for integrals over the
   Heisenberg group.
-* `TauCeti.PlaceData.Gauge.floorSectionPoint_mem_vecsOfSize_of_isFloorNear`: over a head `p` the
-  points `(star p_a) n⁻¹ e*_a` have bounded size.
+* `TauCeti.PlaceData.Gauge.floorSectionPoint_mem_vecsOfSize_of_isFloorNear`: for a head `p` of
+  length `a + 1`, `y` in the box, `n` in the Heisenberg group of floor `a` and `ν ∈ 𝒩_{<a}`, if
+  `w_p n ν y` is near the box at `a + 1`, the point `(star p_a) n⁻¹ e*_a` has size `20 (ϱ + 1)`.
 * `TauCeti.PlaceData.Gauge.lintegral_indicator_floorSectionPoint_le`: the bound for integrals over
   the points `c n⁻¹ e*_a`.
 
