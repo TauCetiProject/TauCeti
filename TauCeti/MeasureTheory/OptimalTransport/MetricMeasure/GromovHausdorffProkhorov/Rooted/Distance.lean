@@ -33,7 +33,7 @@ Lévy–Prokhorov edistance of the two measures, in the disjoint union `X ⊕ Y`
   it is at most the distance of the roots plus the Lévy–Prokhorov edistance of the measures
   (`TauCeti.rootedGHPEDist_le_edist_add_levyProkhorovEDist`), and between spaces carrying measures
   of equal mass it is at most `3 / 2` times the larger diameter
-  (`TauCeti.rootedGHPEDist_le_max_ediam`).
+  (`TauCeti.rootedGHPEDist_le_mul_max_ediam`).
 * The radius `⨆ x, edist x₀ x` of a space about its root changes by at most the rooted distance
   (`TauCeti.iSup_edist_le_iSup_edist_add_rootedGHPEDist`). This computes the distance from a space
   with a unit mass at its root to a one-point space with unit mass
@@ -179,7 +179,7 @@ theorem rootedGHPDist_self (μ : Measure X) (x₀ : X) : rootedGHPDist μ μ x�
 /-- **The diameter bound.** Two rooted spaces carrying measures of equal total mass are at distance
 at most `3 / 2` times the larger of their extended diameters: place them at the constant distance
 half that diameter. -/
-theorem rootedGHPEDist_le_max_ediam {μ : Measure X} {ν : Measure Y} (h : μ univ = ν univ)
+theorem rootedGHPEDist_le_mul_max_ediam {μ : Measure X} {ν : Measure Y} (h : μ univ = ν univ)
     (x₀ : X) (y₀ : Y) :
     rootedGHPEDist μ ν x₀ y₀ ≤ 3 / 2 * max (ediam (univ : Set X)) (ediam (univ : Set Y)) := by
   have : Nonempty X := ⟨x₀⟩
@@ -257,7 +257,7 @@ theorem rootedGHPEDist_ne_top [BoundedSpace X] [BoundedSpace Y] {μ : Measure X}
     (h : μ univ = ν univ) (x₀ : X) (y₀ : Y) : rootedGHPEDist μ ν x₀ y₀ ≠ ∞ :=
   ne_top_of_le_ne_top (ENNReal.mul_ne_top (by finiteness)
     (max_ne_top BoundedSpace.bounded_univ.ediam_ne_top BoundedSpace.bounded_univ.ediam_ne_top))
-    (rootedGHPEDist_le_max_ediam h x₀ y₀)
+    (rootedGHPEDist_le_mul_max_ediam h x₀ y₀)
 
 /-- **Compact common spaces approach the rooted distance.** For compact spaces whose open sets are
 measurable, every bound `r` above the rooted distance is beaten by isometric embeddings into some
@@ -299,10 +299,8 @@ theorem rootedGHPEDist_congr_left [OpensMeasurableSpace X'] {μ : Measure X} {μ
     (ρ : Measure Y) (y₀ : Y) :
     rootedGHPEDist μ ρ x₀ y₀ = rootedGHPEDist μ' ρ x₀' y₀ := by
   obtain ⟨e, he, rfl⟩ := h
-  -- The open sets of `X` are the preimages under `e` of those of `X'`, hence measurable.
   have : OpensMeasurableSpace X :=
-    ⟨e.isometry.isUniformInducing.isInducing.comap_borel ▸
-      (MeasurableSpace.comap_mono OpensMeasurableSpace.borel_le).trans he.measurable.comap_le⟩
+    e.isometry.isUniformInducing.isInducing.opensMeasurableSpace he.measurable
   have h0 := e.rootedGHPEDist_eq_zero he x₀
   refine le_antisymm ?_ ?_
   · calc rootedGHPEDist μ ρ x₀ y₀
