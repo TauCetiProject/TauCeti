@@ -12,9 +12,10 @@ public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.ExpGroup
 /-!
 # Borel phase of a regularized unitary group
 
-The bounded Borel calculus recovers the unitary group from the continuous
-multiplier on the dense range of `P (1 - P)`. Multiplication by the regularizer
-removes the dependence on the phase values at zero and one.
+For every bounded normal operator `P`, multiplying the Borel calculus of the phase
+by `P * (1 - P)` gives the continuous calculus of the regularized multiplier,
+regardless of the phase values at zero and one. If `P * (1 - P)` has dense range,
+this identity determines the operator given by the Borel calculus uniquely.
 -/
 
 open TauCeti TauCeti.Modular TauCeti.BoundedBorelFunction
@@ -38,6 +39,20 @@ public noncomputable def borelPhase (P : H →L[ℂ] H) (t : ℝ) :
       (((t * Real.log ‖(1 - (z : ℂ)) / (z : ℂ)‖ : ℝ) : ℂ) * Complex.I) := by
   rw [borelPhase, compStarAlgHom'_apply, expSymbol_apply, Complex.ofReal_mul, mul_comm]
 
+/-- At time zero the Borel phase is the constant one. -/
+@[simp] public theorem borelPhase_zero (P : H →L[ℂ] H) : P.borelPhase 0 = 1 := by
+  simp only [borelPhase, expSymbol_zero, map_one]
+
+/-- Addition of times corresponds to multiplication of the Borel phases. -/
+public theorem borelPhase_add (P : H →L[ℂ] H) (s t : ℝ) :
+    P.borelPhase (s + t) = P.borelPhase s * P.borelPhase t := by
+  simp only [borelPhase, expSymbol_add, map_mul]
+
+/-- Taking the adjoint of the Borel phase reverses time. -/
+@[simp] public theorem star_borelPhase (P : H →L[ℂ] H) (t : ℝ) :
+    star (P.borelPhase t) = P.borelPhase (-t) := by
+  simp only [borelPhase, ← map_star, star_expSymbol]
+
 end Phase
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
@@ -56,11 +71,9 @@ public theorem borelCalculus_mul_regularizer (P : H →L[ℂ] H) [IsStarNormal P
         ⟨(spectrum ℂ P).domRestrict (regularizedMultiplier t), hc.domRestrict⟩ := by
     refine BoundedBorelFunction.ext fun z => ?_
     simp only [FunLike.coe_mul, FunLike.coe_sub, FunLike.coe_one, Pi.mul_apply, Pi.sub_apply,
-      Pi.one_apply, BoundedBorelFunction.ofContinuousMap_apply]
-    -- Evaluate the product of Borel functions before using the coordinate formula.
-    change f z * (P.spectrumId z * (1 - P.spectrumId z)) = regularizedMultiplier t (z : ℂ)
-    rw [P.spectrumId_apply]
-    rw [regularizedMultiplier_apply]
+      Pi.one_apply, BoundedBorelFunction.ofContinuousMap_apply, ContinuousMap.coe_mk,
+      Set.domRestrict_apply]
+    rw [P.spectrumId_apply, regularizedMultiplier_apply]
     by_cases hz : (z : ℂ) = 0
     · simp [hz]
     by_cases hz' : (z : ℂ) = 1
@@ -82,10 +95,8 @@ public theorem eq_borelCalculus_of_regularized (P : H →L[ℂ] H) [IsStarNormal
     U = P.borelCalculus f := by
   let _ : CStarAlgebra (H →L[ℂ] H) := CStarAlgebra.mk
   have hreg := P.borelCalculus_mul_regularizer t f hf
-  ext v
-  refine hdense.induction_on (p := fun x => U x = P.borelCalculus f x) v
-    (isClosed_eq U.continuous (P.borelCalculus f).continuous) ?_
-  intro x
-  rw [hg, ← hreg, mul_apply_eq_comp, mul_apply_eq_comp, sub_apply, one_apply_eq_self]
+  refine DFunLike.coe_injective (hdense.equalizer U.continuous (P.borelCalculus f).continuous
+    (funext fun x => ?_))
+  simp only [Function.comp_apply, hg, ← hreg, mul_apply_eq_comp, sub_apply, one_apply_eq_self]
 
 end ContinuousLinearMap

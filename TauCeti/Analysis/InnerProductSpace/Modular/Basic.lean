@@ -20,7 +20,7 @@ Adapted from Bora Basa’s `OperatorTheory.SpectralTheory.RegularizedMultiplier`
 
 namespace TauCeti.Modular
 
-/-- The scalar multiplier of the modular group regularized by the resolvent. -/
+/-- The modular phase regularized by the polynomial `z * (1 - z)`. -/
 public noncomputable def regularizedMultiplier (t : ℝ) (z : ℂ) : ℂ :=
   z * (1 - z) * Complex.exp (((t * Real.log ‖(1 - z) / z‖ : ℝ) : ℂ) * Complex.I)
 

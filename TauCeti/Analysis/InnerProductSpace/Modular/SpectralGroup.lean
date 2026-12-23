@@ -6,7 +6,6 @@ Authors: Bora Basa
 module
 
 public import TauCeti.Analysis.InnerProductSpace.Modular.BorelPhase
-import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.Map
 
 /-!
 # The spectral group of the modular ratio
@@ -46,10 +45,8 @@ public theorem exists_unitaryGroup_regularized (P : H →L[ℂ] H) [IsStarNormal
       (∀ t x, U t x = P.borelCalculus (P.borelPhase t) x) := by
   intro inst
   let Q := P.spectralPVM.map (fun z => Real.log ‖(1 - (z : ℂ)) / (z : ℂ)‖) (by fun_prop)
-  have hu (t : ℝ) : Q.integral (expSymbol t) ∈ unitary (H →L[ℂ] H) := by
-    constructor
-    · rw [← map_star, ← map_mul, star_expSymbol, expSymbol_neg_mul_self, map_one]
-    · rw [← map_star, ← map_mul, star_expSymbol, mul_comm, expSymbol_neg_mul_self, map_one]
+  have hu (t : ℝ) : Q.integral (expSymbol t) ∈ unitary (H →L[ℂ] H) :=
+    Unitary.map_mem Q.integral (Unitary.mem_iff_star_mul_self.mpr (by simp))
   let U (t : ℝ) := Unitary.linearIsometryEquiv ⟨Q.integral (expSymbol t), hu t⟩
   have hU (t : ℝ) (x : H) : U t x = Q.expGroup t x := by
     rw [ProjValMeasure.expGroup_apply]
