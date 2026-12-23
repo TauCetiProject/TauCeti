@@ -88,21 +88,19 @@ instance : MulAction CircleDeg1Liftˣ (Slicing C) where
 
 /-- For nonzero `E`, `φ⁺(E)` for `f • s` is the image under `f` of `φ⁺(E)` for `s`. -/
 theorem phiPlus_smul (hE : ¬ IsZero E) : (f • s).phiPlus E = f (s.phiPlus E) := by
-  obtain ⟨A, g, hA, hg⟩ := (s.isGreatest_phiPlus hE).1
-  refine ((f • s).isGreatest_phiPlus hE).unique
-    ⟨⟨A, g, by rwa [P_smul_apply_apply], hg⟩, fun φ ⟨B, k, hB, hk⟩ ↦ ?_⟩
-  rw [P_smul] at hB
-  simpa only [CircleDeg1Lift.units_apply_inv_apply] using
-    (f : CircleDeg1Lift).monotone (s.le_phiPlus_of_hom_ne_zero hB hk)
+  have h := (CircleDeg1Lift.toOrderIso f).monotone.map_isGreatest (s.isGreatest_phiPlus hE)
+  rw [OrderIso.image_eq_preimage_symm] at h
+  exact ((f • s).isGreatest_phiPlus hE).unique (by
+    simpa only [Set.preimage_ofPred_eq, CircleDeg1Lift.coe_toOrderIso_symm,
+      CircleDeg1Lift.coe_toOrderIso, P_smul] using h)
 
 /-- For nonzero `E`, `φ⁻(E)` for `f • s` is the image under `f` of `φ⁻(E)` for `s`. -/
 theorem phiMinus_smul (hE : ¬ IsZero E) : (f • s).phiMinus E = f (s.phiMinus E) := by
-  obtain ⟨B, g, hB, hg⟩ := (s.isLeast_phiMinus hE).1
-  refine ((f • s).isLeast_phiMinus hE).unique
-    ⟨⟨B, g, by rwa [P_smul_apply_apply], hg⟩, fun φ ⟨A, k, hA, hk⟩ ↦ ?_⟩
-  rw [P_smul] at hA
-  simpa only [CircleDeg1Lift.units_apply_inv_apply] using
-    (f : CircleDeg1Lift).monotone (s.phiMinus_le_of_hom_ne_zero hA hk)
+  have h := (CircleDeg1Lift.toOrderIso f).monotone.map_isLeast (s.isLeast_phiMinus hE)
+  rw [OrderIso.image_eq_preimage_symm] at h
+  exact ((f • s).isLeast_phiMinus hE).unique (by
+    simpa only [Set.preimage_ofPred_eq, CircleDeg1Lift.coe_toOrderIso_symm,
+      CircleDeg1Lift.coe_toOrderIso, P_smul] using h)
 
 end Slicing
 
