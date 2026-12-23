@@ -258,6 +258,15 @@ def immersionPrincipalCurvatures (ht : cov.IsTorsionFree) {m : ℕ} (hm : finran
   (isSymmetric_immersionShapeOperatorAt (I := I) (x := x) ht ν).eigenvalues
     (hm : finrank ℝ (TangentSpace I x) = m)
 
+/-- The principal curvatures are the eigenvalues of the self-adjoint shape operator, in decreasing
+order. -/
+theorem immersionPrincipalCurvatures_def (ht : cov.IsTorsionFree) {m : ℕ}
+    (hm : finrank ℝ E = m) (ν : TangentSpace J (f x)) :
+    immersionPrincipalCurvatures I f x ht hm ν =
+      (isSymmetric_immersionShapeOperatorAt (I := I) (x := x) ht ν).eigenvalues
+        (hm : finrank ℝ (TangentSpace I x) = m) :=
+  (rfl)
+
 /-- The principal curvatures are listed in decreasing order. -/
 theorem immersionPrincipalCurvatures_antitone (ht : cov.IsTorsionFree) {m : ℕ}
     (hm : finrank ℝ E = m) (ν : TangentSpace J (f x)) :
@@ -300,6 +309,22 @@ theorem immersionPrincipalCurvatures_neg (ht : cov.IsTorsionFree) {m : ℕ} (hm 
   exact (congrFun (LinearMap.IsSymmetric.eigenvalues_congr (immersionShapeOperatorAt_neg ν) _
     (isSymmetric_immersionShapeOperatorAt ht ν).neg _) i).trans
       (LinearMap.IsSymmetric.eigenvalues_neg _ _ i)
+
+/-- **Scaling the normal direction by `c ≥ 0` scales the principal curvatures by `c`**, in the same
+order. For `c = -1` see `TauCeti.immersionPrincipalCurvatures_neg`. -/
+theorem immersionPrincipalCurvatures_smul (ht : cov.IsTorsionFree) {m : ℕ} (hm : finrank ℝ E = m)
+    {c : ℝ} (hc : 0 ≤ c) (ν : TangentSpace J (f x)) :
+    immersionPrincipalCurvatures I f x ht hm (c • ν) =
+      c • immersionPrincipalCurvatures I f x ht hm ν := by
+  have hS := isSymmetric_immersionShapeOperatorAt (I := I) (x := x) ht ν
+  have hm' : finrank ℝ (TangentSpace I x) = m := hm
+  refine immersionPrincipalCurvatures_eq_of_eigenbasis ht hm (c • ν)
+    (hS.eigenvectorBasis hm').toBasis
+    (fun _ _ hij ↦ mul_le_mul_of_nonneg_left
+      (immersionPrincipalCurvatures_antitone ht hm ν hij) hc) fun i ↦ ?_
+  rw [immersionShapeOperatorAt_smul, LinearMap.smul_apply, OrthonormalBasis.coe_toBasis,
+    hS.apply_eigenvectorBasis hm' i, Pi.smul_apply, smul_assoc]
+  rfl
 
 /-- The trace of the shape operator is the sum of the principal curvatures. -/
 theorem trace_immersionShapeOperatorAt (ht : cov.IsTorsionFree) {m : ℕ} (hm : finrank ℝ E = m)

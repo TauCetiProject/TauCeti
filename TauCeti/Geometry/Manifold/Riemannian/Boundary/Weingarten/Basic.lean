@@ -207,6 +207,13 @@ Weingarten map `S_q`, which is self-adjoint for the induced metric, in decreasin
 def boundaryPrincipalCurvatures (q : (𝓡∂ (n + 1)).boundary M) : Fin n → ℝ :=
   (isSymmetric_boundaryWeingartenTangent q).eigenvalues (finrank_boundaryTangentSpace q)
 
+/-- The principal curvatures are the eigenvalues, in decreasing order, of the Weingarten map read
+on `T_q∂M ⊆ T_qM`. -/
+theorem boundaryPrincipalCurvatures_def (q : (𝓡∂ (n + 1)).boundary M) :
+    boundaryPrincipalCurvatures q =
+      (isSymmetric_boundaryWeingartenTangent q).eigenvalues (finrank_boundaryTangentSpace q) :=
+  (rfl)
+
 /-- The **principal directions** of the boundary at `q ∈ ∂M`: a basis of the tangent space of the
 boundary, orthonormal for the induced metric, of eigenvectors of the Weingarten map `S_q`, the
 `i`-th with eigenvalue the `i`-th principal curvature. As a `Module.Basis`, it is
