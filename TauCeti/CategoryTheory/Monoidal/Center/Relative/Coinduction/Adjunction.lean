@@ -120,25 +120,6 @@ private theorem unitSummand_naturality {R : C} (u : R ≅ 𝟙_ C) {V V' : D} (h
       rw [whisker_exchange]; monoidal
     _ = _ := by rw [← whisker_exchange]; simp only [unitSummand]; monoidal
 
-/-- The unit summand of `𝟙_ D` followed by the image of the evaluation of `(ᘁR, R)` is the
-identity: the image under `F` of
-`CategoryTheory.Iso.hom_tensorHom_leftAdjointMate_inv_comp_evaluation` for `u.symm`. -/
-private theorem unit_comp_counit_map {R : C} (u : R ≅ 𝟙_ C) :
-    (λ_ (𝟙_ D)).inv ≫ (ε F ≫ F.map u.inv) ▷ 𝟙_ D ≫ F.obj R ◁ (ε F ≫ F.map (ᘁu.hom)) ≫
-      μ F R (ᘁR : C) ≫ F.map (ε_ (ᘁR : C) R) ≫ η F = 𝟙 (𝟙_ D) := by
-  calc
-    _ = ε F ≫ F.map ((λ_ (𝟙_ C)).inv ≫ u.inv ▷ 𝟙_ C ≫ R ◁ (ᘁu.hom) ≫ ε_ (ᘁR : C) R) ≫ η F := by
-      simp only [Functor.map_comp, map_leftUnitor_inv, map_whiskerRight, map_whiskerLeft,
-        Category.assoc, μ_δ_assoc, comp_whiskerRight, MonoidalCategory.whiskerLeft_comp]
-      rw [leftUnitor_inv_naturality_assoc, whisker_exchange_assoc, whisker_exchange_assoc]
-    _ = _ := by
-      rw [← tensorHom_def_assoc, ← u.symm_hom, ← u.symm_inv,
-        u.symm.hom_tensorHom_leftAdjointMate_inv_comp_evaluation]
-      -- The chosen left dual of the unit is the unit itself.
-      dsimp only [HasLeftDual.leftDual]
-      rw [ExactPairing.unit_evaluation]
-      simp [unitors_inv_equal]
-
 /-- The unit followed by the counit, at the summand of an object `R ≅ 𝟙_ C`, is the identity. -/
 private theorem unitSummand_comp_counitSummand {R : C} (u : R ≅ 𝟙_ C) {X : D}
     (b : F.RelativeHalfBraiding X) : unitSummand F u X ≫ counitSummand b R = 𝟙 X := by
@@ -156,7 +137,9 @@ private theorem unitSummand_comp_counitSummand {R : C} (u : R ≅ 𝟙_ C) {X : 
           μ F R (ᘁR : C) ≫ F.map (ε_ (ᘁR : C) R) ≫ η F) ⊗≫ 𝟙 _ := by
       rw [b.naturality_inv, b.unit_inv_assoc]
       monoidal
-    _ = _ := by rw [unit_comp_counit_map]; monoidal
+    _ = _ := by
+      rw [← tensorHom_def_assoc, map_inv_tensorHom_map_leftAdjointMate_hom_comp_evaluation]
+      monoidal
 
 /-- The morphism `F U ⊗ F T ⊗ X ⊗ F (ᘁT) ⟶ X ⊗ F U` which applies the image of
 `h : U ⊗ T ⟶ U ⊗ T`, moves `X` back past it, and evaluates `F T` against `F (ᘁT)`. For `h` the
