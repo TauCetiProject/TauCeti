@@ -27,6 +27,8 @@ Nothing is assumed of `2`. The flat-locally split forms are exactly the nondegen
 * `QuadraticForm.IsSplitting`: `P` carries `q_A` to the split form.
 * `QuadraticForm.IsFlatLocallySplit`: `q` is split by a matrix over a faithfully flat
   `R`-algebra.
+* `QuadraticForm.IsSplitting.isometryEquiv`: the isometry `x ↦ P x` from `q_A` to the split form
+  given by a splitting `P`.
 
 ## Main results
 
@@ -94,6 +96,20 @@ theorem IsSplitting.baseChangeForm_splitForm_mulVec {P : GL (Fin (2 * n)) A}
       baseChangeForm q A x := by
   rw [baseChangeForm_splitForm, isSplitting_iff.mp hP]
 
+/-- **The isometry given by a splitting**: a splitting `P` of `q` over `A` is the isometry `x ↦ P x`
+from `q_A` to the split form. -/
+noncomputable def IsSplitting.isometryEquiv {P : GL (Fin (2 * n)) A} (hP : IsSplitting q P) :
+    (QuadraticForm.baseChangeForm q A).IsometryEquiv (splitForm A (2 * n)) where
+  toLinearEquiv := (GeneralLinearGroup.toLin P).toLinearEquiv
+  map_app' x := by simpa using hP x
+
+/-- The isometry given by a splitting `P` is `x ↦ P x`. -/
+@[simp]
+theorem IsSplitting.isometryEquiv_apply {P : GL (Fin (2 * n)) A} (hP : IsSplitting q P)
+    (x : Fin (2 * n) → A) :
+    hP.isometryEquiv x = (P : Matrix (Fin (2 * n)) (Fin (2 * n)) A) *ᵥ x :=
+  Matrix.mulVecLin_apply _ _
+
 /-- A splitting over `A` gives one over every algebra receiving a map from `A`. -/
 theorem IsSplitting.map {B : Type*} [CommRing B] [Algebra R B] {P : GL (Fin (2 * n)) A}
     (hP : IsSplitting q P) (φ : A →ₐ[R] B) :
@@ -132,10 +148,9 @@ protected theorem IsFlatLocallySplit.baseChangeForm (hq : IsFlatLocallySplit q) 
 theorem exists_isSplitting_iff_equivalent :
     (∃ P : GL (Fin (2 * n)) A, IsSplitting q P) ↔
       (QuadraticForm.baseChangeForm q A).Equivalent (splitForm A (2 * n)) := by
-  refine ⟨fun ⟨P, hP⟩ ↦ ⟨⟨(GeneralLinearGroup.toLin P).toLinearEquiv, fun x ↦ ?_⟩⟩,
+  refine ⟨fun ⟨_, hP⟩ ↦ ⟨hP.isometryEquiv⟩,
     fun ⟨e⟩ ↦ ⟨e.toLinearEquiv.toMatrixGL (Pi.basisFun A _) (Pi.basisFun A _), fun x ↦ ?_⟩⟩
-  · simpa using hP x
-  · rw [LinearEquiv.coe_toMatrixGL, LinearMap.toMatrix_eq_toMatrix', LinearMap.toMatrix'_mulVec]
-    exact e.map_app x
+  rw [LinearEquiv.coe_toMatrixGL, LinearMap.toMatrix_eq_toMatrix', LinearMap.toMatrix'_mulVec]
+  exact e.map_app x
 
 end QuadraticForm

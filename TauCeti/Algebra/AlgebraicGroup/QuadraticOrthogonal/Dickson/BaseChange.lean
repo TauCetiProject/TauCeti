@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.Dickson.SpecialOrthogonal
 public import TauCeti.LinearAlgebra.QuadraticForm.EtaleNormalForm
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.BaseChange
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.BaseChange.Coordinate
 
 /-!
@@ -160,15 +160,10 @@ theorem map_baseChangeHopfIdeal_dicksonKernelHopfIdeal
     (CommHopfAlgCat.baseChangeHopfIdeal (K := S) (dicksonKernelHopfIdeal hq)).map
         (coordinateHopfAlgebraBaseChangeIso h).hom.hom =
       dicksonKernelHopfIdeal (hq.of_coefficientMatrix_map h) := by
-  refine HopfIdeal.eq_of_forall_quotientPointsSubgroup_eq fun A ↦ ?_
-  ext p
-  rw [CommHopfAlgCat.mem_quotientPointsSubgroup_map_iff,
-    CommHopfAlgCat.mem_quotientPointsSubgroup_baseChangeHopfIdeal_iff]
-  refine (mem_quotientPointsSubgroup_dicksonKernelHopfIdeal_iff hq
-    (A := CommAlgCat.restrictScalarsObj (algebraMap R S) A) _).trans ?_
-  rw [dicksonMap_delta_baseChangePointsMulEquiv hq h]
-  exact (mem_quotientPointsSubgroup_dicksonKernelHopfIdeal_iff (hq.of_coefficientMatrix_map h)
-    (A := A) p).symm
+  rw [dicksonKernelHopfIdeal, dicksonKernelHopfIdeal,
+    CommHopfAlgCat.baseChangeHopfIdeal_kernelHopfIdeal, ← CommHopfAlgCat.kernelHopfIdeal_comp,
+    baseChangeMap_dicksonMap_comp_baseChangeIso_hom hq h,
+    CommHopfAlgCat.kernelHopfIdeal_comp_of_surjective _ (ConcreteCategory.bijective_of_isIso _).2]
 
 /-- **Base change of the coordinate Hopf algebra of `SO(q)`**: its scalar extension along `R → S`
 is the coordinate Hopf algebra of `SO(q')`. -/

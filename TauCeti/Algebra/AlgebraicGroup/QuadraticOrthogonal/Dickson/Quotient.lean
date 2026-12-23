@@ -54,8 +54,8 @@ quotient `O(q) / SO(q)` with the constant group `ℤ/2ℤ`.
 public section
 
 open CategoryTheory Matrix WithConv
-open QuadraticForm (IsFlatLocallySplit IsSplitting isFlatLocallySplit_iff isSplitting_iff
-  baseChangeForm baseChangeForm_baseChangeForm baseChangeForm_algebraMap_comp)
+open QuadraticForm (IsFlatLocallySplit IsSplitting isFlatLocallySplit_iff
+  baseChangeForm baseChangeForm_algHom_comp)
 open TauCeti.QuadraticMap (reflection reflectionOrthogonal coe_reflectionOrthogonal)
 open scoped TensorProduct
 
@@ -75,16 +75,12 @@ variable {R : Type u} [CommRing R] {n : ℕ} {q : QuadraticForm R (Fin (2 * n) �
 /-- The isometry from `q_A` to the split even form given by a splitting `P` of `q` over `A`. -/
 private noncomputable def splittingIsometryEquiv {P : GL (Fin (2 * n)) A} (hP : IsSplitting q P) :
     (baseChangeForm q A).IsometryEquiv (splitEvenForm A n) :=
-  QuadraticMap.IsometryEquiv.trans
-    { matrixLinearEquiv P with
-      map_app' := fun x ↦ (congrArg _ (matrixGeneralLinearEquiv_apply P x)).trans
-        (isSplitting_iff.mp hP x) }
-    (splitFormIsometryEquiv A n)
+  hP.isometryEquiv.trans (splitFormIsometryEquiv A n)
 
 private theorem splittingIsometryEquiv_apply {P : GL (Fin (2 * n)) A} (hP : IsSplitting q P)
     (x : Fin (2 * n) → A) : splittingIsometryEquiv hP x =
       splitFormIsometryEquiv A n ((P : Matrix (Fin (2 * n)) (Fin (2 * n)) A) *ᵥ x) := by
-  rw [← matrixGeneralLinearEquiv_apply]
+  rw [← hP.isometryEquiv_apply]
   rfl
 
 private theorem splitPointsMulEquiv_splitConj_reflectionOrthogonal {P : GL (Fin (2 * n)) A}
@@ -122,22 +118,19 @@ theorem dicksonMap_delta_reflectionOrthogonal (hq : IsFlatLocallySplit q) (v : F
   obtain ⟨S, _, _, P₀, _, hP₀⟩ := isFlatLocallySplit_iff.mp hq
   obtain ⟨P, hP⟩ : ∃ P : GL (Fin (2 * n)) (A ⊗[R] S), IsSplitting q P :=
     ⟨_, hP₀.map Algebra.TensorProduct.includeRight⟩
-  have hv : baseChangeForm q (A ⊗[R] S) (algebraMap A (A ⊗[R] S) ∘ v) =
-      algebraMap A (A ⊗[R] S) (baseChangeForm q A v) := by
-    rw [← baseChangeForm_algebraMap_comp, baseChangeForm_baseChangeForm]
-  let _ : Invertible (baseChangeForm q (A ⊗[R] S) (algebraMap A (A ⊗[R] S) ∘ v)) :=
-    (Invertible.map (algebraMap A (A ⊗[R] S)) (baseChangeForm q A v)).copy _ hv
-  let _ : Invertible (splitEvenForm (A ⊗[R] S) n
-      (splittingIsometryEquiv hP (algebraMap A (A ⊗[R] S) ∘ v))) :=
+  let φ : A →ₐ[R] A ⊗[R] S := IsScalarTower.toAlgHom R A (A ⊗[R] S)
+  let _ : Invertible (baseChangeForm q (A ⊗[R] S) (φ ∘ v)) :=
+    (Invertible.map φ (baseChangeForm q A v)).copy _ (baseChangeForm_algHom_comp q φ v)
+  let _ : Invertible (splitEvenForm (A ⊗[R] S) n (splittingIsometryEquiv hP (φ ∘ v))) :=
     Invertible.copy ‹_› _ ((splittingIsometryEquiv hP).map_app _)
   apply FaithfulSMul.algebraMap_injective A (A ⊗[R] S)
   have h := dicksonMap_delta_eq_splitEvenDickson hq hP
     ((pointsMulEquivOrthogonalGroup R (2 * n) q (A ⊗[R] S)).symm
-      (reflectionOrthogonal (baseChangeForm q (A ⊗[R] S)) (algebraMap A (A ⊗[R] S) ∘ v)))
+      (reflectionOrthogonal (baseChangeForm q (A ⊗[R] S)) (φ ∘ v)))
   rw [splitPointsMulEquiv_splitConj_reflectionOrthogonal,
     splitEvenDickson_reflectionOrthogonal,
-    ← mapValue_pointsMulEquivOrthogonalGroup_symm_reflectionOrthogonal] at h
-  rw [AlgHom.mapValue_apply] at h
+    ← mapValue_pointsMulEquivOrthogonalGroup_symm_reflectionOrthogonal,
+    AlgHom.mapValue_apply] at h
   exact h.trans (map_one (algebraMap A (A ⊗[R] S))).symm
 
 end Reflection
@@ -201,9 +194,9 @@ theorem exists_span_eq_top_and_forall_exists_comp_dicksonMap {A : Type w} [CommR
       refine hunit.mul_left_cancel ?_
       rw [← map_mul, mul_assoc, he, mul_one]
     have hv : IsUnit (baseChangeForm q B (algebraMap A B ∘ v)) := by
-      rw [← baseChangeForm_baseChangeForm q A B, baseChangeForm_algebraMap_comp]
       rw [map_mul] at hunit
-      exact isUnit_of_mul_isUnit_left hunit
+      exact (baseChangeForm_algHom_comp q (IsScalarTower.toAlgHom R A B) v).symm ▸
+        isUnit_of_mul_isUnit_left hunit
     let _ := hv.invertible
     exact key _ ((dicksonMap_delta_reflectionOrthogonal hq (algebraMap A B ∘ v)).trans he1.symm)
 

@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.Basic
 public import Mathlib.RingTheory.TensorProduct.Pi
+import TauCeti.Algebra.Algebra.Pi
 
 /-!
 # Base change of the coordinate ring of a finite constant group
@@ -203,7 +204,7 @@ theorem baseChangeCoordinateBialgEquiv_one_tmul_delta (g : G) :
   funext h
   rw [functionAlgEquiv_baseChangeCoordinateBialgEquiv_tmul, functionAlgEquiv_delta,
     functionAlgEquiv_delta, one_mul]
-  simp [Pi.single_apply, apply_ite (algebraMap k K)]
+  exact congrFun (Pi.single_one_eq_algebraMap_comp k (A := K) g).symm h
 
 end BialgEquiv
 
