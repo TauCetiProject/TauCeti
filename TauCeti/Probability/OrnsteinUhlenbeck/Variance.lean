@@ -83,12 +83,11 @@ private theorem inner_stdGaussianHermiteBasis_toLp {f : EuclideanSpace ℝ ι �
     ⟪stdGaussianHermiteBasis ℝ ι α, hf.toLp f⟫ =
       (∫ x, hermiteProd α x * f x ∂stdGaussian (EuclideanSpace ℝ ι)) /
         √(∏ i, ((α i).factorial : ℝ)) := by
-  rw [← HilbertBasis.repr_apply_apply, stdGaussianHermiteBasis_repr_apply, ← integral_div]
+  rw [L2.inner_def, ← integral_div]
   refine integral_congr_ae ?_
-  filter_upwards [hf.coeFn_toLp] with x hx
-  rw [hx, hermiteProd_def, Real.sqrt_prod _ fun i _ ↦ by positivity]
-  simp only [Algebra.algebraMap_self, RingHom.id_apply, Finset.prod_div_distrib]
-  ring
+  filter_upwards [coeFn_stdGaussianHermiteBasis_eq_hermiteProd ℝ α, hf.coeFn_toLp] with x h1 h2
+  rw [RCLike.inner_apply, conj_trivial, h1, h2, Algebra.algebraMap_self, RingHom.id_apply,
+    mul_comm, mul_div_right_comm]
 
 /-- **Parseval's identity for the Hermite expansion**: for `f` square integrable under the
 standard Gaussian law, `∫ f² dγ` is the sum over all multi-indices `α` of
