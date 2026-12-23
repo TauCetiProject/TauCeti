@@ -107,9 +107,7 @@ theorem detKernelInclusionToConstantForm_comp_inclusion :
 /-- The determinant-one coordinate algebra bundled with its finite-type property. -/
 noncomputable def finiteTypeDetKernelCoordinateHopfAlgebra : FiniteTypeCommHopfAlgCat R :=
   FiniteTypeCommHopfAlgCat.quotient
-    (⟨GeneralLinear.coordinateHopfAlgebra R n,
-      inferInstanceAs (Algebra.FiniteType R (GeneralLinear.coordinateHopfAlgebra R n))⟩ :
-      FiniteTypeCommHopfAlgCat R)
+    (FiniteTypeCommHopfAlgCat.of R (GeneralLinear.coordinateHopfAlgebra R n))
     (detKernelHopfIdeal R n C)
 
 /-- The underlying Hopf algebra of the finite-type object is the defining quotient. -/
@@ -131,6 +129,7 @@ theorem hopfIdealPointsSubgroup_detKernelHopfIdeal (A : Type*) [CommRing A] [Alg
 
 variable {R n C} in
 /-- Matrix equations for membership in the determinant-one group of `C`. -/
+@[simp↓]
 theorem mem_hopfIdealPointsSubgroup_detKernelHopfIdeal_iff {A : Type*} [CommRing A]
     [Algebra R A] (g : GL (Fin n) A) :
     g ∈ GeneralLinear.hopfIdealPointsSubgroup n (detKernelHopfIdeal R n C) A ↔
@@ -172,8 +171,9 @@ theorem mkQuotient_comp_detKernelCoordinateHopfAlgebraCongr_inv :
         (detKernelCoordinateHopfAlgebraCongr P hP).inv =
       (GeneralLinear.conjCoordinateIso P).hom ≫
         CommHopfAlgCat.mkQuotient _ (detKernelHopfIdeal R n C) := by
-  rw [Iso.comp_inv_eq, Category.assoc, mkQuotient_comp_detKernelCoordinateHopfAlgebraCongr_hom,
-    GeneralLinear.conjCoordinateIso_inv, Iso.symm_hom, Iso.hom_inv_id_assoc]
+  rw [detKernelCoordinateHopfAlgebraCongr,
+    CommHopfAlgCat.mkQuotient_comp_quotientIsoOfComapEq_inv,
+    GeneralLinear.conjCoordinateIso_inv, Iso.symm_inv]
 
 end Congruence
 

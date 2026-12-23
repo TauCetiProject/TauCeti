@@ -7,8 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.QuadraticForm.Radical
 public import TauCeti.Algebra.AlgebraicGroup.ConstantForm.DetKernel.Reductive
-public import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.DetKernel
-import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.Polar
+public import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.Polar
 import TauCeti.LinearAlgebra.QuadraticForm.Basic
 
 /-!
@@ -26,56 +25,9 @@ over a field of characteristic different from two.
 
 public section
 
-open CategoryTheory Matrix
+open Matrix
 
 namespace TauCeti.QuadraticOrthogonal
-
-variable (R : Type*) [CommRing R] (n : ℕ) (q : QuadraticForm R (Fin n → R))
-
-/-- The finite-type coordinate Hopf algebra of the determinant kernel of `O(q)`. -/
-noncomputable def finiteTypeDetKernelCoordinateHopfAlgebra : FiniteTypeCommHopfAlgCat R :=
-  FiniteTypeCommHopfAlgCat.quotient
-    (⟨GeneralLinear.coordinateHopfAlgebra R n,
-      inferInstanceAs (Algebra.FiniteType R (GeneralLinear.coordinateHopfAlgebra R n))⟩ :
-      FiniteTypeCommHopfAlgCat R)
-    (detKernelHopfIdeal R n q)
-
-/-- The finite-type object has the determinant kernel quotient as its underlying algebra. -/
-@[simp]
-theorem finiteTypeDetKernelCoordinateHopfAlgebra_obj :
-    (finiteTypeDetKernelCoordinateHopfAlgebra R n q).obj =
-      detKernelCoordinateHopfAlgebra R n q := by
-  rw [finiteTypeDetKernelCoordinateHopfAlgebra]
-
-section Comparison
-
-variable {R n} [Invertible (2 : R)] {C : Matrix (Fin n) (Fin n) R}
-
-/-- The determinant-one ideals agree for the quadratic form and its inverse polar matrix. -/
-theorem detKernelHopfIdeal_eq_constantForm
-    (hC : C * LinearMap.BilinForm.toMatrix (Pi.basisFun R (Fin n)) q.polarBilin = 1) :
-    detKernelHopfIdeal R n q = ConstantForm.detKernelHopfIdeal R n C := by
-  rw [detKernelHopfIdeal_def, definingHopfIdeal_eq_constantForm q hC,
-    ConstantForm.detKernelHopfIdeal_def]
-
-/-- Equality as closed subgroups of the same general linear group. -/
-theorem detKernelGroupScheme_eq_constantForm
-    (hC : C * LinearMap.BilinForm.toMatrix (Pi.basisFun R (Fin n)) q.polarBilin = 1) :
-    detKernelGroupScheme R n q = ConstantForm.detKernelGroupScheme R n C := by
-  rw [detKernelGroupScheme, ConstantForm.detKernelGroupScheme,
-    detKernelHopfIdeal_eq_constantForm q hC]
-
-/-- The inverse polar matrix comparison on finite-type coordinate Hopf algebras. -/
-theorem finiteTypeDetKernelCoordinateHopfAlgebra_eq_constantForm
-    (hC : C * LinearMap.BilinForm.toMatrix (Pi.basisFun R (Fin n)) q.polarBilin = 1) :
-    finiteTypeDetKernelCoordinateHopfAlgebra R n q =
-      ConstantForm.finiteTypeDetKernelCoordinateHopfAlgebra R n C := by
-  apply ObjectProperty.FullSubcategory.ext
-  rw [finiteTypeDetKernelCoordinateHopfAlgebra_obj,
-    ConstantForm.finiteTypeDetKernelCoordinateHopfAlgebra_obj, detKernelCoordinateHopfAlgebra,
-    ConstantForm.detKernelCoordinateHopfAlgebra, detKernelHopfIdeal_eq_constantForm q hC]
-
-end Comparison
 
 /-- Over a field of characteristic different from two the special orthogonal group of
 a nondegenerate quadratic form is reductive, hence smooth and geometrically connected. -/

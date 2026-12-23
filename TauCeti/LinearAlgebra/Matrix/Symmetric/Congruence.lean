@@ -6,16 +6,15 @@ Authors: Codex
 module
 
 public import TauCeti.LinearAlgebra.BilinearForm.Diagonalization
-import TauCeti.LinearAlgebra.BilinearForm.Basic
 import TauCeti.LinearAlgebra.Matrix.BilinearForm
 
 /-!
 # Congruence of nonsingular symmetric matrices to the identity
 
-Over a field of characteristic different from two in which every element is a square,
-a symmetric invertible matrix admits a change of coordinates to the identity. We give the
-row convention used to conjugate matrix groups preserving a constant form. The columns of
-the transposed change of coordinates are the orthonormal basis supplied by
+Over a field in which every element is a square, a symmetric invertible matrix is congruent
+to the identity unless its form is nonzero and alternating. This exception can occur only
+in characteristic two. We use the row convention for groups preserving a constant form.
+The rows of the change-of-coordinates matrix form the orthonormal basis supplied by
 `LinearMap.BilinForm.IsSymm.exists_basis_toMatrix_eq_one`.
 -/
 
@@ -25,17 +24,15 @@ namespace Matrix
 
 open LinearMap.BilinForm
 
-/-- Over a field of characteristic different from two in which all elements are squares,
-every nonsingular symmetric matrix is congruent to the identity in the row convention. -/
-theorem IsSymm.exists_mul_mul_transpose_eq_one {K ι : Type*} [Field K] [NeZero (2 : K)]
+/-- Over a field in which every element is a square, a nonsingular symmetric matrix whose
+form is zero or nonalternating is congruent to the identity in the row convention. -/
+theorem IsSymm.exists_mul_mul_transpose_eq_one {K ι : Type*} [Field K]
     [Fintype ι] [DecidableEq ι] {A : Matrix ι ι K} (hA : A.IsSymm) (hdet : A.det ≠ 0)
-    (hsq : ∀ a : K, IsSquare a) :
+    (hsq : ∀ a : K, IsSquare a) (h : A.toBilin'.IsAlt → A.toBilin' = 0) :
     ∃ P : GL ι K, (P : Matrix ι ι K) * A * (P : Matrix ι ι K)ᵀ = 1 := by
   have hs := isSymm_toBilin'_iff_isSymm.mpr hA
   obtain ⟨v, hv⟩ := hs.exists_basis_toMatrix_eq_one hsq
-    (nondegenerate_toBilin'_iff_det_ne_zero.mpr hdet)
-    (TauCeti.BilinForm.eq_zero_of_isSymm_of_isAlt
-      (mul_right_injective₀ (NeZero.ne (2 : K))) hs)
+    (nondegenerate_toBilin'_iff_det_ne_zero.mpr hdet) h
   let b := Pi.basisFun K ι
   let w := v.reindex (v.indexEquiv b)
   have hw : A.toBilin'.toMatrix w = 1 := by
