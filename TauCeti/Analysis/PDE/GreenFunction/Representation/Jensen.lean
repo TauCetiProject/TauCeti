@@ -348,15 +348,13 @@ theorem log_div_mul_setIntegral_laplacian_le {R' R : ℝ} (hR' : 0 ≤ R') (hR'R
   have hR : 0 ≤ R := hR'.trans hR'R
   have hΔc : ContinuousOn (Δ v) (closedBall c R) := fun x hx ↦
     (hv x hx).continuousAt_laplacian.continuousWithinAt
-  obtain ⟨B, hB⟩ := (isCompact_closedBall c R).exists_bound_of_continuousOn hΔc
   -- The logarithmic weight is `2π` times the Green kernel with pole at the centre.
   have hint : IntegrableOn (fun w ↦ Real.log (R / ‖w - c‖) * Δ v w) (ball c R) := by
-    have h := (integrableOn_planarGreenKernelDisk_mul (c := c) (ρ := R)
-      ((hΔc.mono ball_subset_closedBall).aestronglyMeasurable measurableSet_ball)
-      (fun w hw ↦ hB w (ball_subset_closedBall hw)) (mem_closedBall_self hR)).const_mul
-      (2 * Real.pi)
+    have h := IntegrableOn.mul_continuousOn_of_subset
+      ((integrableOn_planarGreenKernelDisk (c := c) (mem_closedBall_self hR)).const_mul
+        (2 * Real.pi)) hΔc measurableSet_ball (isCompact_closedBall c R) ball_subset_closedBall
     refine IntegrableOn.congr_fun h (fun w _ ↦ ?_) measurableSet_ball
-    simp only [planarGreenKernelDisk_center_right]
+    simp only [planarGreenKernelDisk_center_left]
     field_simp
   have hΔint : IntegrableOn (Δ v) (ball c R') :=
     (hΔc.integrableOn_compact (isCompact_closedBall c R)).mono_set

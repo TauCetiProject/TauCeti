@@ -165,13 +165,11 @@ private theorem ofReal_mul_exp_mul_setIntegral_le {R' α : ℝ} {g : ℂ → ℝ
         ∫⁻ w in ball c R', ENNReal.ofReal ‖t - w‖⁻¹ * ENNReal.ofReal (g w) := by
   set M := ∫ w in ball c R', g w
   have hM0 : 0 ≤ M := setIntegral_nonneg measurableSet_ball hg
-  obtain ⟨B, hB⟩ := (isCompact_closedBall c R').exists_bound_of_continuousOn hgc
-  have hgm : AEStronglyMeasurable g (volume.restrict (ball c R')) :=
-    (hgc.mono ball_subset_closedBall).aestronglyMeasurable measurableSet_ball
-  have hGg : IntegrableOn (fun w ↦ α * M * planarGreenKernelDisk c R' w t * g w) (ball c R') :=
-    IntegrableOn.congr_fun ((integrableOn_planarGreenKernelDisk_mul hgm
-      (fun w hw ↦ hB w (ball_subset_closedBall hw)) ht).const_mul (α * M))
-      (fun w _ ↦ by simp only [mul_assoc]) measurableSet_ball
+  have hGg : IntegrableOn (fun w ↦ α * M * planarGreenKernelDisk c R' w t * g w) (ball c R') := by
+    simpa only [planarGreenKernelDisk_comm c R' t] using
+      IntegrableOn.mul_continuousOn_of_subset
+        ((integrableOn_planarGreenKernelDisk ht).const_mul (α * M)) hgc measurableSet_ball
+        (isCompact_closedBall c R') ball_subset_closedBall
   have hJ := ofReal_mul_exp_integral_mul_div_le_lintegral (μ := volume.restrict (ball c R'))
     (f := fun w ↦ α * M * planarGreenKernelDisk c R' w t)
     (ae_restrict_of_forall_mem measurableSet_ball hg) hGg
