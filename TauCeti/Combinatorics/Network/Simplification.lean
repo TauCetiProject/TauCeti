@@ -70,7 +70,7 @@ theorem supportDigraph_adj {v w : V} : (supportDigraph Q).Adj v w ↔ Nonempty (
 
 /-- The support digraph of the adjacency arrow family of a digraph is the digraph itself. -/
 @[simp]
-theorem supportDigraph_adjHom (D : Digraph V) : supportDigraph D.AdjHom = D := by
+theorem _root_.Digraph.supportDigraph_adjHom (D : Digraph V) : supportDigraph D.AdjHom = D := by
   ext v w
   simp
 
@@ -148,6 +148,7 @@ theorem length_ofSupportDigraph (p : ArrowWalk (supportDigraph Q).AdjHom s t) :
 
 /-- Two walks have the same projection exactly when they visit the same vertices in the same
 order. -/
+@[simp]
 theorem toSupportDigraph_eq_toSupportDigraph_iff {p q : ArrowWalk Q s t} :
     p.toSupportDigraph = q.toSupportDigraph ↔ p.vertices = q.vertices := by
   rw [← vertices_toSupportDigraph p, ← vertices_toSupportDigraph q]
@@ -168,6 +169,11 @@ theorem ofSupportDigraph_injective :
     Function.Injective
       (ofSupportDigraph : ArrowWalk (supportDigraph Q).AdjHom s t → ArrowWalk Q s t) :=
   Function.LeftInverse.injective toSupportDigraph_ofSupportDigraph
+
+@[simp]
+theorem ofSupportDigraph_inj {p q : ArrowWalk (supportDigraph Q).AdjHom s t} :
+    p.ofSupportDigraph = q.ofSupportDigraph ↔ p = q :=
+  ofSupportDigraph_injective.eq_iff
 
 @[simp]
 theorem isPath_toSupportDigraph_iff {p : ArrowWalk Q s t} :
