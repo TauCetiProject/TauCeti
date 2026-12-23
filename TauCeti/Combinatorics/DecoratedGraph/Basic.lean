@@ -123,10 +123,8 @@ theorem logLabel_eq_toZModPow (L : LogNormalization ℓ) {n : ℕ} (α : (ZMod (
     rw [padicUnitsDepth_two] at h
     omega
   have : Fact (1 < 2 ^ 1) := ⟨by norm_num⟩
-  have hα : (α : ZMod (2 ^ 1)).val = 1 := by
-    have := (α : ZMod (2 ^ 1)).val_lt
-    have := (ZMod.val_ne_zero _).2 α.ne_zero
-    omega
+  have hα : (α : ZMod (2 ^ 1)).val = 1 :=
+    (ZMod.val_eq_one (by norm_num) _).2 (ZMod.ne_zero_iff_eq_one.1 α.ne_zero)
   have hu2 := u.prop
   rw [mem_unitsPrincipal_iff_toZModPow, hu, hα, padicUnitsDepth_two] at hu2
   simp only [map_add, map_one, map_mul, map_natCast, pow_one] at hu2
@@ -202,12 +200,6 @@ namespace Iso
 variable {Φ : DecoratedGraph ℓ L V level} {Ψ : DecoratedGraph ℓ L W level'}
   {Ξ : DecoratedGraph ℓ L X level''}
 
-/-- Casting along an equality of moduli and back is the identity. -/
-private theorem cast_cast_of_eq {a b : ℕ} (h : a = b) (x : ZMod a) :
-    ((x.cast : ZMod b).cast : ZMod a) = x := by
-  subst h
-  simp [ZMod.cast_id]
-
 /-- The identity isomorphism of a decorated graph. -/
 def refl (Φ : DecoratedGraph ℓ L V level) : Φ.Iso Φ where
   toEquiv := Equiv.refl V
@@ -225,18 +217,20 @@ def symm (e : Φ.Iso Ψ) : Ψ.Iso Φ where
     rw [Equiv.symm_apply_apply, e.level_apply]
   gen_apply w := by
     obtain ⟨v, rfl⟩ := e.toEquiv.surjective w
-    rw [Equiv.symm_apply_apply, ← e.gen_apply, cast_cast_of_eq (by rw [e.level_apply])]
+    rw [Equiv.symm_apply_apply, ← e.gen_apply, ZMod.cast_cast_zmod_of_le (by rw [e.level_apply])]
   label_apply w w' := by
     obtain ⟨v, rfl⟩ := e.toEquiv.surjective w
     obtain ⟨v', rfl⟩ := e.toEquiv.surjective w'
     rw [Equiv.symm_apply_apply, Equiv.symm_apply_apply, ← e.label_apply,
-      cast_cast_of_eq (by rw [e.level_apply, e.level_apply])]
+      ZMod.cast_cast_zmod_of_le (by rw [e.level_apply, e.level_apply])]
   labelOne_apply w := by
     obtain ⟨v, rfl⟩ := e.toEquiv.surjective w
-    rw [Equiv.symm_apply_apply, ← e.labelOne_apply, cast_cast_of_eq (by rw [e.level_apply])]
+    rw [Equiv.symm_apply_apply, ← e.labelOne_apply,
+      ZMod.cast_cast_zmod_of_le (by rw [e.level_apply])]
   labelTwo_apply w := by
     obtain ⟨v, rfl⟩ := e.toEquiv.surjective w
-    rw [Equiv.symm_apply_apply, ← e.labelTwo_apply, cast_cast_of_eq (by rw [e.level_apply])]
+    rw [Equiv.symm_apply_apply, ← e.labelTwo_apply,
+      ZMod.cast_cast_zmod_of_le (by rw [e.level_apply])]
 
 /-- The composition of two isomorphisms of decorated graphs. -/
 def trans (e : Φ.Iso Ψ) (f : Ψ.Iso Ξ) : Φ.Iso Ξ where
@@ -295,10 +289,8 @@ theorem isReciprocity_iff (Φ : DecoratedGraph ℓ L V level) (h2 : ℓ = 2) :
       ((Φ.label v w).cast : ZMod 2) + (Φ.label w v).cast =
         if level v = 1 ∧ level w = 1 then 1 else 0 := by
   refine forall₂_congr fun v w ↦ imp_congr_right fun _ ↦ ?_
-  rw [Φ.cast_labelTwo_of_eq_two h2, Φ.cast_labelTwo_of_eq_two h2, ite_and]
-  generalize ((Φ.label v w).cast : ZMod 2) = a
-  generalize ((Φ.label w v).cast : ZMod 2) = b
-  split_ifs <;> revert a b <;> decide
+  rw [Φ.cast_labelTwo_of_eq_two h2, Φ.cast_labelTwo_of_eq_two h2, ite_zero_mul_ite_zero, one_mul,
+    add_comm, CharTwo.eq_add_iff_add_eq]
 
 /-! ### Scaling -/
 
