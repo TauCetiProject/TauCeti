@@ -58,9 +58,9 @@ The arrow comparisons also identify successive base changes and base-changed dia
 * `CategoryTheory.MorphismProperty.diagonal_mem_of_hasOfPostcompProperty`: right cancellation gives
   the condition on diagonals, for a class that contains the identities.
 * `CategoryTheory.MorphismProperty.hasOfPostcompProperty_iff_forall_diagonal`: if `P` is moreover
-  multiplicative, `Q` is stable under base change, and the pullbacks of morphisms of `Q` exist,
-  right cancellation of `P` along `Q` means that `P` contains the diagonals of the morphisms of
-  `Q`.
+  multiplicative, `Q` is stable under base change along its own morphisms, and the pullbacks of
+  morphisms of `Q` along morphisms of `Q` and of `P` exist, right cancellation of `P` along `Q`
+  means that `P` contains the diagonals of the morphisms of `Q`.
 -/
 
 public section
@@ -248,9 +248,9 @@ theorem comp_diagonal [P.IsStableUnderComposition] [HasPullbacks C] {Z : C} (f :
 
 omit [P.IsStableUnderBaseChange] in
 /-- If `P` contains the identities and has the of-postcomp property with respect to `Q`, and `Q` is
-stable under base change, then the diagonal of a morphism of `Q` is in `P`. -/
+stable under base change along `f`, then the diagonal of a morphism `f` of `Q` is in `P`. -/
 theorem diagonal_mem_of_hasOfPostcompProperty [P.ContainsIdentities] {Q : MorphismProperty C}
-    [Q.IsStableUnderBaseChange] [P.HasOfPostcompProperty Q] (f : X ⟶ Y) [HasPullback f f]
+    [P.HasOfPostcompProperty Q] (f : X ⟶ Y) [Q.IsStableUnderBaseChangeAlong f] [HasPullback f f]
     (hf : Q f) : P (pullback.diagonal f) :=
   P.of_postcomp (W' := Q) _ _ (Q.pullback_fst f f hf) (by simpa using P.id_mem X)
 
@@ -271,19 +271,22 @@ private theorem isPullback_graph_diagonal {Z : C} (g : Z ⟶ X) (f : X ⟶ Y) [H
     ext <;> simp [← h₁, h₂]
   · simp [← hm]
 
-/-- Let `P` be multiplicative and stable under base change, and let `Q` be stable under base change.
-If the pullbacks of morphisms of `Q` exist, then `P` has the of-postcomp property with respect to
+/-- Let `P` be multiplicative and stable under base change, and let `Q` be stable under base change
+along its own morphisms. If the pullbacks of morphisms of `Q` along morphisms of `Q` and of `P`
+exist, then `P` has the of-postcomp property with respect to
 `Q` exactly when the diagonal of every morphism of `Q` is in `P`. Mathlib's
 `CategoryTheory.MorphismProperty.hasOfPostcompProperty_iff_le_diagonal` is the case where `C` has
 all pullbacks. -/
 theorem hasOfPostcompProperty_iff_forall_diagonal {P Q : MorphismProperty C} [P.IsMultiplicative]
-    [P.IsStableUnderBaseChange] [Q.IsStableUnderBaseChange] [Q.HasPullbacks] :
+    [P.IsStableUnderBaseChange] [Q.IsStableUnderBaseChangeAgainst Q] [Q.HasPullbacksAgainst Q]
+    [Q.HasPullbacksAgainst P] :
     P.HasOfPostcompProperty Q ↔
       ∀ ⦃X Y : C⦄ (f : X ⟶ Y) [HasPullback f f], Q f → P (pullback.diagonal f) := by
-  refine ⟨fun _ _ _ f _ hf ↦ diagonal_mem_of_hasOfPostcompProperty f hf,
-    fun h ↦ ⟨fun {_ _ _} g f hf hgf ↦ ?_⟩⟩
-  have : HasPullback f f := Q.hasPullback f hf
-  have : HasPullback f (g ≫ f) := Q.hasPullback (g ≫ f) hf
+  refine ⟨fun _ _ _ f _ hf ↦ ?_, fun h ↦ ⟨fun {_ _ _} g f hf hgf ↦ ?_⟩⟩
+  · have := IsStableUnderBaseChangeAgainst.isStableUnderBaseChangeAlong (P := Q) f hf
+    exact diagonal_mem_of_hasOfPostcompProperty f hf
+  have : HasPullback f f := hasPullback_ofHasPullbacksAgainst (P := Q) (P' := Q) hf hf
+  have : HasPullback f (g ≫ f) := hasPullback_ofHasPullbacksAgainst (P := Q) (P' := P) hf hgf
   have : HasPullback (g ≫ f) f := hasPullback_symmetry f (g ≫ f)
   -- `g` is its graph followed by a projection, and the graph is a base change of the diagonal.
   simpa using P.comp_mem _ _ (P.of_isPullback (isPullback_graph_diagonal g f) (h f hf))

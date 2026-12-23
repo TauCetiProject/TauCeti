@@ -7,6 +7,9 @@ module
 
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
 public import Mathlib.CategoryTheory.MorphismProperty.Comma
+public import Mathlib.CategoryTheory.MorphismProperty.OverAdjunction
+public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
+import Mathlib.CategoryTheory.Limits.Constructions.Over.Connected
 public import Mathlib.CategoryTheory.Widesubcategory
 
 /-!
@@ -30,6 +33,9 @@ which functors restrict to wide subcategories, and what the slices of `WideSubca
 * `CategoryTheory.WideSubcategory.isPullback_of_isPullback_hom`: if `P` has right cancellation, a
   square in `WideSubcategory P` is a pullback square when it is one in `C`. Thus the inclusion
   reflects pullbacks.
+* `CategoryTheory.WideSubcategory.exists_isPullback`: if moreover pullbacks of morphisms of `P`
+  along each other exist and are in `P`, then `WideSubcategory P` has pullbacks and the inclusion
+  preserves them. The same holds for `P.Over ⊤ S` and its functor to `C`.
 -/
 
 public section
@@ -76,6 +82,43 @@ instance : ReflectsLimitsOfShape WalkingCospan (wideSubcategoryInclusion P) := b
   exact ⟨(isPullback_of_isPullback_hom h).isLimit.ofIsoLimit (PullbackCone.eta c).symm⟩
 
 end Pullback
+
+section HasPullbacks
+
+variable {P : MorphismProperty C} [P.IsMultiplicative] [P.HasOfPostcompProperty P]
+  [P.HasPullbacksAgainst P] [P.IsStableUnderBaseChangeAgainst P]
+
+/-- Let `P` have right cancellation, and let pullbacks of morphisms of `P` along each other exist
+and be in `P`. Then each cospan of the wide subcategory has a pullback square which is also a
+pullback square of `C`. -/
+theorem exists_isPullback {X Y Z : WideSubcategory P} (f : X ⟶ Z) (g : Y ⟶ Z) :
+    ∃ (W : WideSubcategory P) (fst : W ⟶ X) (snd : W ⟶ Y), IsPullback fst snd f g ∧
+      IsPullback fst.hom snd.hom f.hom g.hom := by
+  have := hasPullback_ofHasPullbacksAgainst (P := P) (P' := P) f.property g.property
+  have := IsStableUnderBaseChangeAgainst.isStableUnderBaseChangeAlong (P := P) f.hom f.property
+  have := IsStableUnderBaseChangeAgainst.isStableUnderBaseChangeAlong (P := P) g.hom g.property
+  have h := IsPullback.of_hasPullback f.hom g.hom
+  let fst : (⟨pullback f.hom g.hom⟩ : WideSubcategory P) ⟶ X :=
+    ⟨pullback.fst f.hom g.hom, P.pullback_fst _ _ g.property⟩
+  let snd : (⟨pullback f.hom g.hom⟩ : WideSubcategory P) ⟶ Y :=
+    ⟨pullback.snd f.hom g.hom, P.pullback_snd _ _ f.property⟩
+  exact ⟨_, fst, snd, isPullback_of_isPullback_hom h, h⟩
+
+/-- Under the conditions of `CategoryTheory.WideSubcategory.exists_isPullback`, the wide subcategory
+has pullbacks. -/
+instance : Limits.HasPullbacks (WideSubcategory P) :=
+  have {X Y Z : WideSubcategory P} {f : X ⟶ Z} {g : Y ⟶ Z} : HasLimit (cospan f g) :=
+    have ⟨_, _, _, h, _⟩ := exists_isPullback f g
+    h.hasPullback
+  hasPullbacks_of_hasLimit_cospan _
+
+/-- Under the same conditions, the inclusion of the wide subcategory preserves pullbacks. -/
+instance : PreservesLimitsOfShape WalkingCospan (wideSubcategoryInclusion P) :=
+  -- The inclusion sends a morphism of the wide subcategory to its underlying morphism `.hom`.
+  preservesLimitsOfShape_walkingCospan_of_forall_isPullback fun _ _ _ f g _ ↦
+    exists_isPullback f g
+
+end HasPullbacks
 
 section Map
 
@@ -140,6 +183,22 @@ def overEquivalenceFunctorCompForget (S : WideSubcategory P) :
   -- The maps agree by definition, as in `mapCompInclusion`.
   NatIso.ofComponents (fun _ ↦ Iso.refl _)
     fun _ ↦ (Category.comp_id _).trans (Category.id_comp _).symm
+
+section HasPullbacks
+
+variable (P) [P.HasPullbacksAgainst P] [P.IsStableUnderBaseChangeAgainst P] (S : C)
+
+/-- Let pullbacks of morphisms of `P` along each other exist and be in `P`, and let `P` have right
+cancellation. Then `P.Over ⊤ S` has pullbacks. The category `C` need not have pullbacks. -/
+instance : Limits.HasPullbacks (P.Over ⊤ S) :=
+  Adjunction.hasLimitsOfShape_of_equivalence (overEquivalence (P := P) ⟨S⟩).functor
+
+/-- Under the same conditions, the functor from `P.Over ⊤ S` to `C` preserves pullbacks. -/
+instance : PreservesLimitsOfShape WalkingCospan
+    (MorphismProperty.Over.forget P ⊤ S ⋙ Over.forget S) :=
+  preservesLimitsOfShape_of_natIso (overEquivalenceFunctorCompForget (P := P) ⟨S⟩)
+
+end HasPullbacks
 
 end Over
 

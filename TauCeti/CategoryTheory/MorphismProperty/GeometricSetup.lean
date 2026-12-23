@@ -8,7 +8,6 @@ module
 public import TauCeti.CategoryTheory.MorphismProperty.Limits
 public import TauCeti.CategoryTheory.MorphismProperty.Over
 public import TauCeti.CategoryTheory.MorphismProperty.WideSubcategory
-import Mathlib.CategoryTheory.Limits.Constructions.Over.Connected
 
 /-!
 # Geometric setups
@@ -33,13 +32,15 @@ have all pullbacks. This file treats ordinary categories.
   preserves them.
 * `CategoryTheory.MorphismProperty.isGeometricSetup_top_iff`: all morphisms form a geometric setup
   exactly when `C` has pullbacks.
-* `CategoryTheory.MorphismProperty.IsGeometricSetup.of_le`: a smaller class with the same closure
-  properties is a geometric setup.
+* `CategoryTheory.MorphismProperty.IsGeometricSetup.of_le`: a smaller class than one with
+  pullbacks is a geometric setup if it is multiplicative, stable under base change and contains the
+  diagonals of its morphisms.
 * `CategoryTheory.MorphismProperty.IsGeometricSetup.inf`: the intersection of a geometric setup with
   a multiplicative class that is stable under base change and contains the diagonals of its
   morphisms is a geometric setup.
 * `CategoryTheory.MorphismProperty.isGeometricSetup_top_over`: in the slice of the wide subcategory
-  of `E` over `S`, all morphisms form a geometric setup.
+  of `E` over `S`, all morphisms form a geometric setup. It suffices that `E` is multiplicative with
+  right cancellation and that pullbacks of morphisms of `E` along each other exist and are in `E`.
 * `CategoryTheory.MorphismProperty.isGeometricSetupHom_overPullback`: base change along a morphism
   `S' ⟶ S` of `C` is a morphism of geometric setups between the slices.
 * `CategoryTheory.MorphismProperty.IsGeometricSetupHom.preservesLimitsOfShape_wideSubcategoryMap`: a
@@ -90,34 +91,6 @@ theorem IsGeometricSetup.of_hasOfPostcompProperty [E.IsMultiplicative] [E.IsStab
 
 section WideSubcategory
 
-/-- In a geometric setup, each cospan of the wide subcategory has a pullback square which is also a
-pullback square of `C`. -/
-theorem IsGeometricSetup.exists_isPullback [E.IsGeometricSetup] {X Y Z : WideSubcategory E}
-    (f : X ⟶ Z) (g : Y ⟶ Z) :
-    ∃ (W : WideSubcategory E) (fst : W ⟶ X) (snd : W ⟶ Y), IsPullback fst snd f g ∧
-      IsPullback fst.hom snd.hom f.hom g.hom := by
-  have := E.hasPullback g.hom f.property
-  have h := IsPullback.of_hasPullback f.hom g.hom
-  let fst : (⟨pullback f.hom g.hom⟩ : WideSubcategory E) ⟶ X :=
-    ⟨pullback.fst f.hom g.hom, E.pullback_fst _ _ g.property⟩
-  let snd : (⟨pullback f.hom g.hom⟩ : WideSubcategory E) ⟶ Y :=
-    ⟨pullback.snd f.hom g.hom, E.pullback_snd _ _ f.property⟩
-  exact ⟨_, fst, snd, WideSubcategory.isPullback_of_isPullback_hom h, h⟩
-
-/-- The wide subcategory of a geometric setup has pullbacks. -/
-instance [E.IsGeometricSetup] : HasPullbacks (WideSubcategory E) :=
-  have {X Y Z : WideSubcategory E} {f : X ⟶ Z} {g : Y ⟶ Z} : HasLimit (cospan f g) :=
-    have ⟨_, _, _, h, _⟩ := IsGeometricSetup.exists_isPullback f g
-    h.hasPullback
-  hasPullbacks_of_hasLimit_cospan _
-
-/-- The inclusion of the wide subcategory of a geometric setup preserves pullbacks. -/
-instance [E.IsGeometricSetup] :
-    PreservesLimitsOfShape WalkingCospan (wideSubcategoryInclusion E) :=
-  -- The inclusion sends a morphism of the wide subcategory to its underlying morphism `.hom`.
-  preservesLimitsOfShape_walkingCospan_of_forall_isPullback fun _ _ _ f g _ ↦
-    IsGeometricSetup.exists_isPullback f g
-
 /-- Let the pullbacks of the morphisms of a multiplicative class `E` exist and be in `E`. Then `E`
 is a geometric setup if and only if its wide subcategory has pullbacks and the inclusion into `C`
 preserves them. -/
@@ -158,9 +131,9 @@ theorem isGeometricSetup_top_iff : (⊤ : MorphismProperty C).IsGeometricSetup �
       (⊤ : MorphismProperty C).hasPullback g hf
     hasPullbacks_of_hasLimit_cospan C, fun _ ↦ .of_hasOfPostcompProperty⟩
 
-/-- Let `E` be a geometric setup. A smaller class is a geometric setup if it is multiplicative,
-stable under base change, and contains the diagonals of its morphisms. -/
-theorem IsGeometricSetup.of_le {E₀ : MorphismProperty C} [E.IsGeometricSetup] [E₀.IsMultiplicative]
+/-- Let the pullbacks of the morphisms of `E` exist. A smaller class is a geometric setup if it is
+multiplicative, stable under base change, and contains the diagonals of its morphisms. -/
+theorem IsGeometricSetup.of_le {E₀ : MorphismProperty C} [E.HasPullbacks] [E₀.IsMultiplicative]
     [E₀.IsStableUnderBaseChange] (hle : E₀ ≤ E)
     (diagonal_mem : ∀ ⦃X Y : C⦄ (f : X ⟶ Y) [HasPullback f f], E₀ f → E₀ (pullback.diagonal f)) :
     E₀.IsGeometricSetup where
@@ -237,12 +210,13 @@ theorem comp (E' : MorphismProperty D) (F : C ⥤ D) (G : D ⥤ B) [hF : IsGeome
 
 /-- A morphism of geometric setups restricts to a functor between the wide subcategories that
 preserves pullbacks. -/
-theorem preservesLimitsOfShape_wideSubcategoryMap [E.IsGeometricSetup] [E'.IsMultiplicative]
+theorem preservesLimitsOfShape_wideSubcategoryMap [E.IsMultiplicative] [E.HasOfPostcompProperty E]
+    [E.HasPullbacksAgainst E] [E.IsStableUnderBaseChangeAgainst E] [E'.IsMultiplicative]
     [E'.HasOfPostcompProperty E'] (F : C ⥤ D) [hF : IsGeometricSetupHom E E' F] :
     PreservesLimitsOfShape WalkingCospan (WideSubcategory.map F hF.le_inverseImage) :=
   -- The underlying morphism of the image of `k` is `F.map k.hom`.
   preservesLimitsOfShape_walkingCospan_of_forall_isPullback fun _ _ _ f g _ ↦
-    have ⟨W, fst, snd, h, h'⟩ := IsGeometricSetup.exists_isPullback f g
+    have ⟨W, fst, snd, h, h'⟩ := WideSubcategory.exists_isPullback f g
     ⟨W, fst, snd, h, WideSubcategory.isPullback_of_isPullback_hom
       (map_isPullback E E' F h' f.property)⟩
 
@@ -271,21 +245,11 @@ theorem isGeometricSetupHom_top_iff (F : C ⥤ D) :
 
 section Slice
 
-variable (E) [E.IsGeometricSetup] (S : C)
+variable (E) [E.IsMultiplicative] [E.HasOfPostcompProperty E] [E.HasPullbacksAgainst E]
+  [E.IsStableUnderBaseChangeAgainst E] (S : C)
 
-/-- For a geometric setup `E`, the category `E.Over ⊤ S` has pullbacks. The category `C` need not
-have pullbacks. -/
-instance : HasPullbacks (E.Over ⊤ S) :=
-  Adjunction.hasLimitsOfShape_of_equivalence
-    (WideSubcategory.overEquivalence (P := E) ⟨S⟩).functor
-
-/-- For a geometric setup `E`, the functor from `E.Over ⊤ S` to `C` preserves pullbacks. -/
-instance : PreservesLimitsOfShape WalkingCospan
-    (Over.forget E ⊤ S ⋙ CategoryTheory.Over.forget S) :=
-  preservesLimitsOfShape_of_natIso
-    (WideSubcategory.overEquivalenceFunctorCompForget (P := E) ⟨S⟩)
-
-/-- Let `E` be a geometric setup. All morphisms of the slice over `S` of the wide subcategory of `E`
+/-- Let `E` be multiplicative with right cancellation, and let pullbacks of morphisms of `E` along
+each other exist and be in `E`. All morphisms of the slice over `S` of the wide subcategory of `E`
 form a geometric setup. By `CategoryTheory.WideSubcategory.overEquivalence`, this slice is
 `E.Over ⊤ S`. -/
 instance isGeometricSetup_top_over : (⊤ : MorphismProperty (E.Over ⊤ S)).IsGeometricSetup :=
@@ -298,10 +262,11 @@ instance isGeometricSetupHom_overForget :
     E.of_postcomp (W' := E) f.left A'.hom A'.prop (by simpa using A.prop)
   preservesLimit_cospan _ _ _ _ _ _ := inferInstance
 
-variable {S} {S' : C} (u : S' ⟶ S)
+variable {S} {S' : C} (u : S' ⟶ S) [E.HasPullbacksAlong u] [E.IsStableUnderBaseChangeAlong u]
 
-/-- Let `E` be a geometric setup on `C`. Base change along any morphism `u : S' ⟶ S` of `C` is a
-morphism of geometric setups from the slice over `S` to the slice over `S'`. Mathlib's
+/-- Let pullbacks of morphisms of `E` along `u : S' ⟶ S` exist and be in `E`. Then base change along
+`u` is a morphism of geometric setups from the slice over `S` to the slice over `S'`. A geometric
+setup satisfies these conditions for every morphism `u` of `C`. Mathlib's
 `CategoryTheory.MorphismProperty.Over.pullbackComp` compares the base change along a composite
 with the composite of the base changes. -/
 instance isGeometricSetupHom_overPullback : IsGeometricSetupHom ⊤ ⊤ (Over.pullback E ⊤ u) := by
