@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.Topology.Algebra.Constructions
 public import Mathlib.Topology.Instances.Matrix
@@ -61,6 +62,11 @@ trivial at complementary sets of places
   `GL_n(𝔸ᶠ)` commute when their components commute at every place.
 * `IsDedekindDomain.FiniteAdeleRing.commute_of_forall_map_proj_eq_one_or`: two elements of
   `GL_n(𝔸ᶠ)` commute when at every place one of them has component `1`.
+* `IsDedekindDomain.FiniteAdeleRing.polynomial_ext`: polynomials over `𝔸ᶠ` are determined by
+  their components; `IsDedekindDomain.FiniteAdeleRing.indicatorOne_smul_eq_iff`: two of them agree
+  after multiplication by the indicator of `S` exactly when their components agree on `S`.
+* `IsDedekindDomain.FiniteAdeleRing.mapMatrix_proj_aeval`: the component of `q(B)` at `v` is the
+  value of the component of `q` at the component of `B`.
 
 ## References
 
@@ -302,5 +308,65 @@ theorem continuous_ofAdicCompletionMatrix (v : HeightOneSpectrum R) :
 theorem continuous_ofAdicCompletionGL (v : HeightOneSpectrum R) :
     Continuous (ofAdicCompletionGL (ι := ι) K v) :=
   Continuous.units_map _ (continuous_ofAdicCompletionMatrix v)
+
+
+/-! ### Polynomials and polynomial values of matrices, place by place -/
+
+open Polynomial
+
+/-- **Polynomials over the finite adeles are determined by their components**: two polynomials
+whose images under the projection to `K_v` agree at every finite place `v` are equal. -/
+theorem polynomial_ext {p q : 𝔸ᶠ[R, K][X]}
+    (h : ∀ v, p.map (proj K v).toRingHom = q.map (proj K v).toRingHom) : p = q :=
+  AddMonoidAlgebra.ext (DFunLike.ext _ _ fun k ↦ ext K fun v ↦ by
+    simpa using congrArg (fun p ↦ p.coeff k) (h v))
+
+open Classical in
+/-- At a place `v`, multiplying a polynomial by the indicator of `S` keeps it when `v ∈ S` and
+kills it otherwise. -/
+theorem map_proj_indicatorOne_smul (S : Set (HeightOneSpectrum R)) (p : 𝔸ᶠ[R, K][X])
+    (v : HeightOneSpectrum R) :
+    (indicatorOne (K := K) S • p).map (proj K v).toRingHom =
+      if v ∈ S then p.map (proj K v).toRingHom else 0 := by
+  rw [Polynomial.map_smul]
+  by_cases hv : v ∈ S <;> simp [hv]
+
+open Classical in
+/-- At a place `v`, multiplying a matrix by the indicator of `S` keeps it when `v ∈ S` and kills
+it otherwise. -/
+theorem mapMatrix_proj_indicatorOne_smul (S : Set (HeightOneSpectrum R))
+    (M : Matrix ι ι 𝔸ᶠ[R, K]) (v : HeightOneSpectrum R) :
+    (proj K v).toRingHom.mapMatrix (indicatorOne (K := K) S • M) =
+      if v ∈ S then (proj K v).toRingHom.mapMatrix M else 0 := by
+  ext i j
+  by_cases hv : v ∈ S <;> simp [hv]
+
+/-- Two polynomials over the finite adeles satisfy `indicatorOne S • p = indicatorOne S • q`
+exactly when they have the same image at every place of `S`. -/
+theorem indicatorOne_smul_eq_iff {S : Set (HeightOneSpectrum R)} {p q : 𝔸ᶠ[R, K][X]} :
+    indicatorOne (K := K) S • p = indicatorOne (K := K) S • q ↔
+      ∀ v ∈ S, p.map (proj K v).toRingHom = q.map (proj K v).toRingHom := by
+  classical
+  refine ⟨fun h v hv ↦ ?_, fun h ↦ polynomial_ext fun v ↦ ?_⟩
+  · simpa only [map_proj_indicatorOne_smul, hv, ↓reduceIte] using
+      congrArg (Polynomial.map (proj K v).toRingHom) h
+  · simp only [map_proj_indicatorOne_smul]
+    split_ifs with hv
+    exacts [h v hv, rfl]
+
+/-- The scalar matrices commute with taking components at a place. -/
+theorem algebraMap_comp_proj_eq (v : HeightOneSpectrum R) :
+    (algebraMap (v.adicCompletion K) (Matrix ι ι (v.adicCompletion K))).comp (proj K v).toRingHom =
+      (proj K v).toRingHom.mapMatrix.comp (algebraMap 𝔸ᶠ[R, K] (Matrix ι ι 𝔸ᶠ[R, K])) := by
+  ext x i j
+  by_cases h : i = j <;> simp [Matrix.algebraMap_matrix_apply, h]
+
+/-- The component at `v` of the value `q(B)` of a polynomial at a matrix over the finite adeles is
+the value of the component of `q` at the component of `B`. -/
+theorem mapMatrix_proj_aeval (v : HeightOneSpectrum R) (B : Matrix ι ι 𝔸ᶠ[R, K])
+    (q : 𝔸ᶠ[R, K][X]) :
+    (proj K v).toRingHom.mapMatrix (aeval B q) =
+      aeval ((proj K v).toRingHom.mapMatrix B) (q.map (proj K v).toRingHom) :=
+  map_aeval_eq_aeval_map (algebraMap_comp_proj_eq v) q B
 
 end IsDedekindDomain.FiniteAdeleRing

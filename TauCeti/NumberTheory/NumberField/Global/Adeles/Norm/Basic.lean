@@ -8,6 +8,8 @@ module
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Extension
 public import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Extension
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.IntegralClosure
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.LocalUnits
+public import TauCeti.RingTheory.DedekindDomain.PrimesAbove
 public import TauCeti.RingTheory.Ideal.PrimesOver
 public import TauCeti.RingTheory.Norm.Units
 
@@ -15,7 +17,6 @@ import TauCeti.NumberTheory.NumberField.Global.Places.Semilocal
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Tower
 import TauCeti.NumberTheory.NumberField.LocalGlobal.Completion
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Semilocal
-import TauCeti.RingTheory.DedekindDomain.PrimesAbove
 import Mathlib.RingTheory.Norm.Transitivity
 
 /-!
@@ -55,6 +56,8 @@ over a fixed place `v` add up to `[L : K]`. The induced maps on ideles and idele
   principal adele of the global norm.
 * `TauCeti.GlobalNumberFields.unitsMap_finiteAdeleNorm_unitEmbedding`: the norm of a principal
   finite idele is the principal finite idele of the global norm.
+* `TauCeti.GlobalNumberFields.unitsMap_finiteAdeleNorm_unitsOfAdicCompletion_mem_range`: the norm
+  of a finite idele concentrated at a place is concentrated at the place below.
 * `TauCeti.GlobalNumberFields.adeleNorm_adeleExtension`: the adele norm of an adele extended from
   `K` is its `[L : K]`-th power.
 * `TauCeti.GlobalNumberFields.adeleNorm_comp`: norm maps compose in towers of number fields.
@@ -160,6 +163,27 @@ theorem unitsMap_finiteAdeleNorm_unitEmbedding (a : Lˣ) :
       FiniteAdeleRing.unitEmbedding (𝓞 K) K (Algebra.normUnits K a) := by
   ext1
   simp [finiteAdeleNorm_algebraMap]
+
+variable {K L} in
+/-- The norm of a finite idele of `L` concentrated at the place `u` is concentrated at the place of
+`K` below `u`. -/
+theorem unitsMap_finiteAdeleNorm_unitsOfAdicCompletion_mem_range (u : HeightOneSpectrum (𝓞 L))
+    (x : (u.adicCompletion L)ˣ) :
+    Units.map (finiteAdeleNorm K L) (FiniteAdeleRing.unitsOfAdicCompletion L u x) ∈
+      (FiniteAdeleRing.unitsOfAdicCompletion K (u.under (𝓞 K))).range := by
+  rw [FiniteAdeleRing.mem_range_unitsOfAdicCompletion_iff]
+  intro w hw
+  refine Units.ext ?_
+  rw [FiniteAdeleRing.coe_unitsProj_apply, Units.coe_map,
+    FiniteAdeleRing.coe_unitsOfAdicCompletion_apply, finiteAdeleNorm_apply, Units.val_one]
+  -- every place `w'` above `w` differs from `u`, so the component of the idele at `w'` is `1`
+  refine (finprod_congr fun w' ↦ ?_).trans finprod_one
+  have hw' : w'.val ≠ u := by
+    rintro h
+    have := w'.prop
+    rw [h, ← HeightOneSpectrum.under_eq_iff_liesOver] at this
+    exact hw this.symm
+  rw [FiniteAdeleRing.ofAdicCompletion_apply_of_ne L hw' x, map_one]
 
 attribute [local instance] Fintype.ofFinite in
 /-- The norm of a finite adele extended from `K` is its `[L : K]`-th power. -/
