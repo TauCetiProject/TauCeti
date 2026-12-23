@@ -21,8 +21,7 @@ The transformation `q` factors through the discrete pseudofunctor of its essenti
 transformation whose components are essentially surjective, and which are full or faithful
 whenever those of `q` are. So when `q` is fully faithful on every fibre, `X` is equivalent to the
 discrete pseudofunctor of a subpresheaf of `E`: a category fibred in groupoids which is fully
-faithful over a category fibred in sets is itself fibred in sets, up to equivalence. This is how
-a base change of a monomorphism of stacks along a sheaf is identified with a subsheaf of it.
+faithful over a category fibred in sets is itself fibred in sets, up to equivalence.
 
 The essential image is unchanged by isomorphisms of transformations and by precomposition with
 essentially surjective transformations, it is the image presheaf for the transformation induced

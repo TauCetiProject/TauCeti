@@ -53,6 +53,10 @@ used.
   transform for `ψ⁻¹` has the positive kernel `ψ (x · y)`.
 * `Fourier.fourierIntegral_eq_vectorFourierIntegral`: the transform `Fourier.fourierIntegral` on
   the ring `R` itself is the case `L = LinearMap.mul R R`, so the results above apply to it.
+* `TauCeti.integral_indicator_mul_addChar_star_mul`,
+  `TauCeti.lintegral_enorm_integral_indicator_mul_addChar_star_mul`: in a ring with involution, the
+  indicator of a self-dual subring `O` is, up to the factor `μ(O)`, its own transform for the kernel
+  `ψ (star v * w)`, and its transform has `L¹` norm one when `μ(O) = 1`.
 
 ## References
 
@@ -286,3 +290,47 @@ theorem fourierIntegral_eq_vectorFourierIntegral (ψ : AddChar R Circle) (μ : M
   rfl
 
 end Fourier
+
+namespace TauCeti
+
+variable {A : Type*} [CommRing A] [StarRing A] [MeasurableSpace A] [MeasurableAdd A]
+
+/-- **The indicator function of a self-dual subring is its own transform.** Let `O` be a measurable
+subring of `A`, stable under the involution and self-dual for the additive character `ψ`: `ψ` is
+trivial on `O a` exactly when `a ∈ O`. For an invariant measure `μ` on `A`, the transform
+`w ↦ ∫ 1_O(v) ψ(star v * w) dμ(v)` is `μ(O)` times the indicator function of `O`. -/
+theorem integral_indicator_mul_addChar_star_mul {O : Subring A} (hO : MeasurableSet (O : Set A))
+    (hstar : ∀ a ∈ O, star a ∈ O) {ψ : AddChar A Circle}
+    (hψ : ∀ a, (∀ r ∈ O, ψ (r * a) = 1) ↔ a ∈ O) (μ : Measure A) [μ.IsAddRightInvariant] (w : A) :
+    ∫ v, (((O : Set A).indicator 1 v : ℝ) : ℂ) * ψ (star v * w) ∂μ =
+      (O : Set A).indicator (fun _ ↦ (μ.real O : ℂ)) w := by
+  have hstar_iff {a : A} : star a ∈ O ↔ a ∈ O := ⟨fun h ↦ star_star a ▸ hstar _ h, hstar a⟩
+  -- For the character `ψ ∘ star` the kernel is bilinear in `v` and `star w`.
+  let ψ' : AddChar A Circle := ψ.compAddMonoidHom (starAddEquiv : A ≃+ A).toAddMonoidHom
+  have hψ' (a : A) : ψ' a = ψ (star a) := rfl
+  have hann : O.toAddSubgroup.characterAnnihilator ψ' (LinearMap.mul A A) = O.toAddSubgroup := by
+    ext a
+    rw [AddSubgroup.mem_characterAnnihilator, Subring.mem_toAddSubgroup, ← hstar_iff, ← hψ]
+    refine ⟨fun h r hr ↦ ?_, fun h r hr ↦ ?_⟩
+    · simpa [hψ', mul_comm] using h (star r) (hstar r hr)
+    · simpa [hψ', mul_comm] using h (star r) (hstar r hr)
+  have h := congrFun (VectorFourier.fourierIntegral_indicator_addSubgroup ψ' μ (LinearMap.mul A A)
+    (U := O.toAddSubgroup) hO (1 : ℂ)) (-star w)
+  rw [hann] at h
+  refine .trans (integral_congr_ae (.of_forall fun v ↦ ?_)) (h.trans ?_)
+  · by_cases hv : v ∈ O <;> simp [hψ', hv, Circle.smul_def, mul_comm]
+  · by_cases hw : w ∈ O <;> simp [hstar_iff, hw]
+
+/-- The transform of the indicator function of a self-dual subring `O` with `μ(O) = 1` has
+`L¹` norm one. -/
+theorem lintegral_enorm_integral_indicator_mul_addChar_star_mul {O : Subring A}
+    (hO : MeasurableSet (O : Set A)) (hstar : ∀ a ∈ O, star a ∈ O) {ψ : AddChar A Circle}
+    (hψ : ∀ a, (∀ r ∈ O, ψ (r * a) = 1) ↔ a ∈ O) (μ : Measure A) [μ.IsAddRightInvariant]
+    (hμ : μ O = 1) :
+    ∫⁻ w, ‖∫ v, (((O : Set A).indicator 1 v : ℝ) : ℂ) * ψ (star v * w) ∂μ‖ₑ ∂μ = 1 := by
+  simp_rw [integral_indicator_mul_addChar_star_mul hO hstar hψ μ,
+    eNorm_indicator_eq_indicator_eNorm]
+  rw [lintegral_indicator_const hO]
+  simp [Measure.real, hμ]
+
+end TauCeti

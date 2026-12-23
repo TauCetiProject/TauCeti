@@ -68,7 +68,8 @@ of a classical operator between the even and odd bundles is taken.
 
 * `TauCeti.IsSectionClassicalElliptic.evenToOddEquivariantIndex_gradedTensorSum_hermitianDilation`:
   `ind_{G × H} D⁺ = ind_G P ⊠ ind_H Q`.
-* `TauCeti.IsSectionClassicalElliptic.equivariantIndex_graphSndIntertwiningMap_lpSectionExternalProductBlock`:
+*
+  `TauCeti.IsSectionClassicalElliptic.equivariantIndex_graphSndIntertwiningMap_lpSectionExternalProductBlock`:
   `ind_{G × H} K = ind_G P ⊠ ind_H Q` for the external product block on `L²` sections.
 
 ## References

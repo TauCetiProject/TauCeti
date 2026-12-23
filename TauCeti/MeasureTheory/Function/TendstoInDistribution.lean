@@ -254,17 +254,11 @@ theorem TendstoInDistribution.comp_of_ae_continuousAt [HasOuterApproxClosed E] {
   have hmeasZ : AEMeasurable g (μ'.map Z) := TauCeti.aemeasurable_of_ae_continuousAt hcont
   refine ⟨fun i ↦ (hmeas i).comp_aemeasurable (h.forall_aemeasurable i),
     hmeasZ.comp_aemeasurable h.aemeasurable_limit, ?_⟩
-  have hX (i : ι) : ((μ i).map (X i)).toProbabilityMeasure.map g =
-      ((μ i).map (g ∘ X i)).toProbabilityMeasure := by
-    rw [← Measure.toProbabilityMeasure_map, Measure.toProbabilityMeasure_inj]
-    exact AEMeasurable.map_map_of_aemeasurable (hmeas i) (h.forall_aemeasurable i)
-  have hZ : (μ'.map Z).toProbabilityMeasure.map g = (μ'.map (g ∘ Z)).toProbabilityMeasure := by
-    rw [← Measure.toProbabilityMeasure_map, Measure.toProbabilityMeasure_inj]
-    exact AEMeasurable.map_map_of_aemeasurable hmeasZ h.aemeasurable_limit
   have hlim := ProbabilityMeasure.tendsto_map_of_ae_continuousAt h.tendsto
     (fun i ↦ by simpa using hmeas i) (by simpa using hcont)
-  rw [hZ] at hlim
-  exact hlim.congr hX
+  rw [Measure.toProbabilityMeasure_map_map hmeasZ h.aemeasurable_limit] at hlim
+  exact hlim.congr fun i ↦
+    Measure.toProbabilityMeasure_map_map (hmeas i) (h.forall_aemeasurable i)
 
 /-- **The portmanteau theorem for convergence in distribution.** If `X i` converges in distribution
 to `Z` and the limit almost surely avoids the frontier of a set `s`, then the probability that
