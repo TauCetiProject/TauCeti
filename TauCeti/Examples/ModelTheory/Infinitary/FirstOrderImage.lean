@@ -74,7 +74,7 @@ example [Uncountable (Σ l, L.Relations l)] :
 
 -- The language with a unary relation symbol for every real number is an instance.
 example :
-    let L : Language := ⟨fun _ => Empty, fun _ => ℝ⟩
+    let L : Language := ⟨fun _ => Empty, fun | 1 => ℝ | _ => Empty⟩
     ¬(firstOrder L : Set (Σ n, L.BoundedFormulaω Empty n)).Countable := by
   intro L h
   have := formationClosed_firstOrder.countable_relations h
