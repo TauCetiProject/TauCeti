@@ -44,6 +44,8 @@ at time `a + 1 / (2 (n - 1) κ₀)`, the lifetime of the round sphere of curvatu
 * `TauCeti.FourTensor.isReactionInvariant_iff_forall_mem_posTangentConeAt`: Nagumo's criterion
   for `Q`: a closed convex set is invariant exactly when `Q` is a positive tangent vector of the set
   at each of its points.
+* `TauCeti.FourTensor.isReactionInvariant_of_forall_add_reactionTensor_mem`: a closed convex set
+  containing `r + Q(r)` for each of its points `r` is invariant.
 * `TauCeti.FourTensor.isReactionInvariant_algebraicCurvatureSubmodule`: solutions starting at an
   algebraic curvature tensor remain algebraic curvature tensors.
 * `TauCeti.FourTensor.IsReactionInvariant.smul`: invariance is preserved by nonnegative scaling.
@@ -294,6 +296,15 @@ theorem isReactionInvariant_iff_forall_mem_posTangentConeAt {K : Set (FourTensor
     IsReactionInvariant K ↔ ∀ r ∈ K, reactionTensor r ∈ posTangentConeAt K r :=
   (hKc.forall_mem_posTangentConeAt_iff_forall_mapsTo_Icc_of_finiteDimensional hK
     locallyLipschitz_reactionTensor).symm
+
+/-- A closed convex set `K` of four-tensors with `r + Q(r) ∈ K` for every `r ∈ K` is invariant
+under the reaction ODE `R' = Q(R)`. This applies to every closed convex cone that `Q` maps into
+itself. -/
+theorem isReactionInvariant_of_forall_add_reactionTensor_mem {K : Set (FourTensor V)}
+    (hKc : Convex ℝ K) (hK : IsClosed K) (hQ : ∀ r ∈ K, r + reactionTensor r ∈ K) :
+    IsReactionInvariant K :=
+  (isReactionInvariant_iff_forall_mem_posTangentConeAt hKc hK).2 fun r hr ↦
+    mem_posTangentConeAt_of_segment_subset (hKc.segment_subset hr (hQ r hr))
 
 /-- The algebraic curvature tensors are invariant under the reaction ODE: a solution which starts
 as an algebraic curvature tensor remains one. -/
