@@ -362,7 +362,8 @@ theorem maximalIntegralCurve_neg_mgradient_sq_eq_iff {x₀ : ℝ} (hx₀ : x₀ 
 shifted in time, from that time on. -/
 theorem tendsto_mul_exp_neg_two_mul_max_zero (x₀ : ℝ) :
     Tendsto (fun t ↦ x₀ * Real.exp (-(2 * max t 0))) atTop (𝓝 0) :=
-  ((isMIntegralCurveOn_Ici_neg_mgradient_sq x₀).tendsto_maximalIntegralCurve_iff
+  (((isMIntegralCurveOn_Ici_neg_mgradient_sq x₀).mono
+    Ioi_subset_Ici_self).tendsto_maximalIntegralCurve_iff
     (fun _ _ ↦ (isMorse_sq_real.contMDiff.of_le (by norm_num)).contMDiffAt.neg_mgradient_one)
     one_pos).1
     (tendsto_maximalIntegralCurve_neg_mgradient_sq _)
