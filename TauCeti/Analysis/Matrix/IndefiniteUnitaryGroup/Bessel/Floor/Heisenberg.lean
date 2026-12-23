@@ -444,8 +444,9 @@ instance sigmaFinite_floorHeisenbergMeasureAt [ContinuousStar A] [PolishSpace A]
 theorem floorHeisenbergMeasureAt_ne_zero [ContinuousStar A] [PolishSpace A] [BorelSpace A]
     (ϱ : ℕ) (hT : T.IsHermitian) (l : ℕ) : P.floorHeisenbergMeasureAt ϱ hT l ≠ 0 := by
   by_cases hl : l < ϱ
-  · have h_pi := Measure.measure_univ_ne_zero.2
-      (P.volume_pi_ne_zero {i : SplitIndex ϱ μ // l + 1 ≤ splitFloor i})
+  · have := P.isAddHaarMeasure_volume
+    have h_pi := Measure.measure_univ_ne_zero.2
+      (NeZero.ne (volume : Measure ({i : SplitIndex ϱ μ // l + 1 ≤ splitFloor i} → A)))
     rw [P.floorHeisenbergMeasureAt_of_lt ϱ hT hl, floorHeisenbergMeasure_def, Ne,
       Measure.map_eq_zero_iff (by fun_prop), ← Measure.measure_univ_eq_zero, ← Set.univ_prod_univ,
       Measure.prod_prod]

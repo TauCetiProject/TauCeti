@@ -203,7 +203,7 @@ theorem quadricMeasure_ne_zero : P.quadricMeasure T β ≠ 0 := by
     ← Measure.measure_univ_eq_zero, ← Set.univ_prod_univ, Measure.prod_prod, ← Set.univ_prod_univ,
     Measure.prod_prod]
   exact mul_ne_zero (Measure.measure_univ_ne_zero.2 (NeZero.ne _))
-    (mul_ne_zero (Measure.measure_univ_ne_zero.2 (P.volume_pi_ne_zero ι))
+    (mul_ne_zero (Measure.measure_univ_ne_zero.2 (NeZero.ne (volume : Measure (ι → A))))
       (Measure.measure_univ_ne_zero.2 (NeZero.ne _)))
 
 open ProbabilityTheory in

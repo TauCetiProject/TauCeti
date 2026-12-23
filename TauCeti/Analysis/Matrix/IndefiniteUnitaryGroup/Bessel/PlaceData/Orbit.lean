@@ -32,7 +32,7 @@ the Heisenberg group `N_a`, the vector `(w_a(c)⁻¹ n)⁻¹ e_a` is `n⁻¹ (c 
 
 * `TauCeti.HermitianPlace.map_frameOrbitPoint_lowerFloorMeasure`: the image of `θ_a`, `a < ϱ`.
 * `TauCeti.PlaceData.map_frameOrbitPoint_floorMeasure`: the image of `θ_b`, `b ≤ ϱ`.
-* `TauCeti.PlaceData.floorMeasure_ne_zero`: the floor measures are nonzero if `μ_H` is.
+* `TauCeti.PlaceData.floorMeasure_ne_zero`: the floor measures are nonzero.
 
 ## Attribution
 
@@ -43,7 +43,7 @@ Adapted from grh-lean (https://github.com/lsernau/grh-lean at commit
 `New.Floors.PlaceData.measurePreserving_orbitPoint`. `TauCeti.PlaceData.floorMeasure_ne_zero` is
 adapted from leanprover-community/riemann-hypothesis at commit bc0e48a9c6 (Apache 2.0, descended
 from grh-lean), same file, `New.Floors.PlaceData.floorMeasure_ne_zero`; there `μ_H` is a
-probability measure, here its nonvanishing is a hypothesis.
+probability measure, here it is nonzero by the field `neZero_measureH` of the place datum.
 -/
 
 public section
@@ -157,20 +157,22 @@ theorem PlaceData.map_frameOrbitPoint_floorMeasure {A : Type*} [CommRing A] [Sta
     rw [P.frameSkew_castSucc, Fin.val_castSucc, F.floorMeasure_of_lt a.isLt]
     exact P.map_frameOrbitPoint_lowerFloorMeasure hT a F.toHyperbolicBasis hu h_mod
 
-/-- **The floor measures are nonzero** if the measure `μ_H` of `H` is: for `l ≤ ϱ` the image of
-`θ_l` is a nonzero quadric measure, `θ_{ϱ+1} = μ_H`, and above that `θ_l` is the unit mass. -/
+/-- **The floor measures are nonzero**: for `l ≤ ϱ` the image of `θ_l` is a nonzero quadric
+measure, `θ_{ϱ+1} = μ_H` is nonzero by a field of the place datum, and above that `θ_l` is the
+unit mass. -/
 theorem PlaceData.floorMeasure_ne_zero {A : Type*} [CommRing A] [StarRing A]
     [TopologicalSpace A] [IsTopologicalRing A] [LocallyCompactSpace A] [MeasureSpace A]
     {P : HermitianPlace A} {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]
     {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) A} {hT : T.IsHermitian} {ι : Type*} [Fintype ι]
     [DecidableEq ι] {m : ℕ} [ContinuousStar A] [PolishSpace A] [BorelSpace A]
-    (F : PlaceData P ϱ hT ι m) (hH : F.measureH ≠ 0) (l : ℕ) : F.floorMeasure l ≠ 0 := by
+    (F : PlaceData P ϱ hT ι m) (l : ℕ) : F.floorMeasure l ≠ 0 := by
   obtain hl | rfl | hl := lt_trichotomy l (ϱ + 1)
   · intro h
     have h_map := F.map_frameOrbitPoint_floorMeasure ⟨l, hl⟩
     rw [Fin.val_mk, h, Measure.map_zero] at h_map
     exact F.toHyperbolicBasis.floorQuadricMeasure_ne_zero P ϱ l _ h_map.symm
-  · rwa [F.floorMeasure_succ_top]
+  · rw [F.floorMeasure_succ_top]
+    exact NeZero.ne _
   · rw [F.floorMeasure_of_gt hl]
     exact Measure.dirac_ne_zero
 

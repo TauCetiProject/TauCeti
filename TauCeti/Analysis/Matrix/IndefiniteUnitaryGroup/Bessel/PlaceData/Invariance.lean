@@ -42,7 +42,7 @@ an integral over a quadric of floor `b`, whose measure `G_b` preserves.
   from `l` on is invariant under right translation by `G_l`.
 * `TauCeti.PlaceData.isMulRightInvariant_groupMeasure`: the measure of the group is right invariant.
 * `TauCeti.PlaceData.partialGroupMeasure_ne_zero`, `TauCeti.PlaceData.groupMeasure_ne_zero`: the
-  convolutions over the floors, and the measure of the group, are nonzero if `μ_H` is.
+  convolutions over the floors, and the measure of the group, are nonzero.
 
 ## Attribution
 
@@ -57,7 +57,7 @@ Adapted from grh-lean (https://github.com/lsernau/grh-lean at commit
 `TauCeti.PlaceData.partialGroupMeasure_ne_zero` is adapted from
 leanprover-community/riemann-hypothesis at commit bc0e48a9c6 (Apache 2.0, descended from
 grh-lean), same file, `New.Floors.PlaceData.partialGroupMeasure_ne_zero`; there `μ_H` is a
-probability measure, here its nonvanishing is a hypothesis.
+probability measure, here it is nonzero by the field `neZero_measureH` of the place datum.
 -/
 
 public section
@@ -217,9 +217,9 @@ instance isMulRightInvariant_groupMeasure : F.groupMeasure.IsMulRightInvariant w
     rw [← Measure.mconv_dirac, groupMeasure_eq_partialGroupMeasure]
     exact F.partialGroupMeasure_mconv_dirac (by omega) (by simp)
 
-/-- The convolution of the factors `η_a ∗ θ_a` of any floors is nonzero if the measure `μ_H` of
-`H` is: its total mass is the product of the total masses of the factors. -/
-theorem partialGroupMeasure_ne_zero (hH : F.measureH ≠ 0) (l i : ℕ) :
+/-- The convolution of the factors `η_a ∗ θ_a` of any floors is nonzero: its total mass is the
+product of the total masses of the factors. -/
+theorem partialGroupMeasure_ne_zero (l i : ℕ) :
     F.partialGroupMeasure l i ≠ 0 := by
   rw [← Measure.measure_univ_ne_zero]
   induction i generalizing l with
@@ -228,12 +228,12 @@ theorem partialGroupMeasure_ne_zero (hH : F.measureH ≠ 0) (l i : ℕ) :
     rw [partialGroupMeasure_succ, Measure.mconv_apply_univ, Measure.mconv_apply_univ]
     exact mul_ne_zero (ih (l + 1)) (mul_ne_zero
       (Measure.measure_univ_ne_zero.2 (P.floorHeisenbergMeasureAt_ne_zero ϱ hT l))
-      (Measure.measure_univ_ne_zero.2 (F.floorMeasure_ne_zero hH l)))
+      (Measure.measure_univ_ne_zero.2 (F.floorMeasure_ne_zero l)))
 
-/-- The measure of the group is nonzero if the measure `μ_H` of `H` is. -/
-theorem groupMeasure_ne_zero (hH : F.measureH ≠ 0) : F.groupMeasure ≠ 0 := by
+/-- The measure of the group is nonzero. -/
+theorem groupMeasure_ne_zero : F.groupMeasure ≠ 0 := by
   rw [groupMeasure_eq_partialGroupMeasure]
-  exact F.partialGroupMeasure_ne_zero hH 0 (ϱ + 2)
+  exact F.partialGroupMeasure_ne_zero 0 (ϱ + 2)
 
 end PlaceData
 

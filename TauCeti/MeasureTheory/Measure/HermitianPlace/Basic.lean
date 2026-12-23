@@ -73,7 +73,6 @@ measure by `TauCeti.HermitianPlace.isAddHaarMeasure_volume`.
 * `TauCeti.HermitianPlace.exists_isAddHaarMeasure_map_prod_eq_volume`: conversely, when `volume` is
   a Haar measure, the measure `ν` of a place exists for every `τ` of trace one and skew unit `δ`.
 * `TauCeti.HermitianPlace.sigmaFinite_volume`: `volume` is σ-finite.
-* `TauCeti.HermitianPlace.volume_pi_ne_zero`: the product measure `volume` on `A^ι` is nonzero.
 * `TauCeti.HermitianPlace.map_mulVec_volume`: a matrix with unit determinant, on `A^ι` for any
   finite type `ι`, scales Haar measure by the inverse modulus of its determinant.
 * `TauCeti.HermitianPlace.measurePreserving_mulVec_of_gram_mul_self_eq_one`: a basis whose Gram
@@ -306,15 +305,6 @@ theorem sigmaFinite_volume [ContinuousStar A] [SecondCountableTopology A] [Borel
       isSigmaCompact_range (continuous_fst.comp P.skewSplitEquiv.symm.continuous)⟩
   rw [← P.measurePreserving_skewSplitEquiv.map_eq]
   exact P.skewSplitEquiv.toHomeomorph.toMeasurableEquiv.sigmaFinite_map
-
-include P in
-/-- On a Polish Borel space with continuous `star`, the product measure `volume` on `A^ι` is
-nonzero for every finite type `ι`, as `volume` is an additive Haar measure on `A`. -/
-theorem volume_pi_ne_zero [ContinuousStar A] [PolishSpace A] [BorelSpace A] (ι : Type*)
-    [Fintype ι] : (volume : Measure (ι → A)) ≠ 0 := by
-  have := P.isAddHaarMeasure_volume
-  rw [Ne, ← Measure.measure_univ_eq_zero, volume_pi, ← Set.pi_univ, Measure.pi_pi]
-  exact Finset.prod_ne_zero_iff.2 fun _ _ ↦ Measure.measure_univ_ne_zero.2 (NeZero.ne _)
 
 include P in
 /-- If the columns of `E` form a basis whose Gram matrix `G` for `T` has square one, and `det T` is
