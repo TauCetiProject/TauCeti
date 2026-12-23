@@ -14,8 +14,7 @@ public import TauCeti.RingTheory.RamificationInertia.DiscreteValuationRing
 public import TauCeti.RingTheory.Valuation.Discrete.Order
 import TauCeti.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 import Mathlib.RingTheory.HahnSeries.Valuation
-import Mathlib.Tactic.LinearCombination
-import TauCeti.Data.Int.LinearCongruence
+import Mathlib.Algebra.Ring.Fin
 import TauCeti.RingTheory.Valuation.Orthogonality
 
 /-!
@@ -111,12 +110,8 @@ theorem orderTop_ringEquivLaurentSeries_basis_equivFun_symm (x : Fin r → k⸨X
   simp only [← hs, ← ht, ← WithTop.coe_nsmul, ← WithTop.coe_add, WithTop.coe_eq_coe,
     nsmul_eq_mul] at he
   apply hij
-  apply Fin.ext
-  apply Int.eq_of_add_mul_modEq 1 (by simp) (c := 0) i.isLt j.isLt
-  apply Int.modEq_iff_dvd.mpr
-  refine ⟨s - t, ?_⟩
-  simp only [zero_add, mul_one]
-  linear_combination -he
+  open scoped Fin.CommRing in
+    simpa using congrArg (fun z : ℤ => (z : Fin r)) he
 
 end Order
 

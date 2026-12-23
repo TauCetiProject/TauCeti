@@ -75,12 +75,11 @@ theorem isCyclicVector_of_rescale_shift (a : ℤ) (hcop : Nat.Coprime a.natAbs r
     (x : Fin r → k⸨X⸩) (hx : x ≠ 0) : IsCyclicVector k⸨X⸩ D r.val x := by
   refine isCyclicVector_of_orderTop_shift r a hcop D (Equiv.addRight (a : Fin r)) ?_ x hx
   intro y i
-  have ha := Int.emod_nonneg a (Int.natCast_ne_zero.mpr r.ne_zero)
   have he : (r : ℤ) * ((a + (i : ℤ)) / (r : ℤ)) +
       ((i + (a : Fin r) : Fin r) : ℤ) = a + (i : ℤ) := by
-    rw [add_comm i]
-    simp [Fin.val_add, Fin.val_intCast, Int.natCast_emod, Int.toNat_of_nonneg ha,
-      Int.emod_add_emod, Int.mul_ediv_add_emod]
+    have hc : i + (a : Fin r) = ((a + (i : ℤ) : ℤ) : Fin r) := by simp [add_comm]
+    rw [hc, Fin.val_intCast, Int.toNat_of_nonneg (Int.emod_nonneg _
+      (Int.natCast_ne_zero.mpr r.ne_zero)), Int.mul_ediv_add_emod]
   simp only [Equiv.coe_addRight, hD, orderTop_mul, hu, orderTop_rescale, smul_add,
     ← WithTop.coe_nsmul, nsmul_eq_mul]
   rw [add_right_comm, ← WithTop.coe_add, he, WithTop.coe_add, add_assoc, add_comm _ (_ • _)]

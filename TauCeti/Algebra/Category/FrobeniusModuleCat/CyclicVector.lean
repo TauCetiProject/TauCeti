@@ -5,11 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Simple
-public import TauCeti.Algebra.Category.FrobeniusModuleCat.Abelian
-public import TauCeti.Algebra.Category.FrobeniusModuleCat.SemilinearEquiv
+public import TauCeti.Algebra.Category.FrobeniusModuleCat.StableSubmodule
 public import TauCeti.LinearAlgebra.LinearEquiv.CyclicVector
-import TauCeti.LinearAlgebra.Basis.Semilinear
 
 /-!
 # Cyclic bases of difference modules
@@ -62,16 +59,13 @@ public theorem simple_of_forall_isCyclicVector
   · intro hi he
     exact hM (Limits.IsZero.of_epi_eq_zero f he)
   · intro hn
-    obtain ⟨x, hx⟩ : ∃ x : N.carrier, f.hom.f x ≠ 0 := by
-      by_contra! h
-      apply hn
-      apply FrobeniusModuleCat.hom_ext
-      exact ModuleCat.hom_ext (LinearMap.ext h)
-    obtain ⟨_, hc⟩ := h _ hx
     have hr : LinearMap.range f.hom.f.hom = ⊤ := by
-      apply hc.eq_top_of_mem (LinearMap.mem_range_self _ x)
-      rintro _ ⟨y, rfl⟩
-      exact ⟨N.frobenius y, map_frobenius f y⟩
+      refine (eq_bot_or_eq_top_of_forall_isCyclicVector h _ ?_).resolve_left ?_
+      · rintro _ ⟨y, rfl⟩
+        exact ⟨N.frobenius y, map_frobenius f y⟩
+      · intro hz
+        exact hn (FrobeniusModuleCat.hom_ext (ModuleCat.hom_ext
+          (LinearMap.range_eq_bot.mp hz)))
     have : Epi (F.map f) := (ModuleCat.epi_iff_range_eq_top _).mpr hr
     have := isIso_of_mono_of_epi (F.map f)
     exact isIso_of_reflects_iso f F
@@ -80,48 +74,11 @@ attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEqu
 
 variable (M : FrobeniusModuleCat (σ : K →+* K)) [FiniteDimensional K M.carrier]
 
-/-- A nonzero forward-invariant subspace of a finite-dimensional simple module is full. -/
-public theorem eq_top_of_mapsTo_frobenius [Simple M] (W : Submodule K M.carrier)
-    (hW : Set.MapsTo M.frobenius W W) (hn : W ≠ ⊥) : W = ⊤ := by
-  have hw : W.map M.frobeniusEquiv.toLinearMap = W := by
-    refine Submodule.eq_of_le_of_finrank_le ?_ (M.frobeniusEquiv.submoduleMap W).finrank_eqₛₗ.le
-    rw [M.toLinearMap_frobeniusEquiv, Submodule.map_le_iff_le_comap]
-    exact hW
-  let e := M.frobeniusEquiv.ofSubmodules W W hw
-  have := ModuleCat.isIso_extendScalarsHomEquivSemilinearMap_symm_toLinearMap σ
-    (M := ModuleCat.of K W) (N := ModuleCat.of K W) e
-  let N := ofFrobenius (ModuleCat.of K W) e.toLinearMap
-  let i : N ⟶ M := homMkOfFrobenius (ModuleCat.ofHom W.subtype) (by
-    intro w
-    dsimp [N]
-    rw [frobenius_ofFrobenius]
-    -- The carrier of ofFrobenius hides the subtype from simp, so expose it first.
-    change (e w).val = M.frobenius w.val
-    -- ofSubmodules uses the underlying semilinear map through its coercion.
-    erw [LinearEquiv.ofSubmodules_apply]
-    exact M.frobeniusEquiv_apply _)
-  have hi' : ((FrobeniusModuleCat.forget (σ : K →+* K)).map i).hom = W.subtype := by
-    simp only [i, FrobeniusModuleCat.forget_map]
-    -- The source carrier is definitionally ModuleCat.of K W through ofFrobenius.
-    erw [homMkOfFrobenius_hom_f, ModuleCat.hom_ofHom]
-  have hi : Mono ((FrobeniusModuleCat.forget (σ : K →+* K)).map i) := by
-    rw [← ModuleCat.ofHom_hom ((FrobeniusModuleCat.forget (σ : K →+* K)).map i), hi']
-    exact ModuleCat.mono_as_hom'_subtype W
-  have := (FrobeniusModuleCat.forget (σ : K →+* K)).mono_of_mono_map hi
-  have : IsIso i := isIso_of_mono_of_ne_zero (by
-    intro he
-    obtain ⟨w, hw, hne⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hn
-    have hh := congrArg (fun f : N ⟶ M => ((FrobeniusModuleCat.forget (σ : K →+* K)).map f).hom) he
-    rw [hi', (FrobeniusModuleCat.forget (σ : K →+* K)).map_zero, ModuleCat.hom_zero] at hh
-    exact hne (LinearMap.congr_fun hh ⟨w, hw⟩))
-  have hs := ModuleCat.range_eq_top_of_epi ((FrobeniusModuleCat.forget (σ : K →+* K)).map i)
-  rw [hi'] at hs
-  exact Submodule.range_subtype W |>.symm.trans hs
-
 /-- Every nonzero vector of a finite-dimensional simple difference module is cyclic. -/
 public theorem isCyclicVector_of_simple [Simple M] (x : M.carrier) (hx : x ≠ 0) :
     IsCyclicVector K M.frobenius.toAddMonoidHom (finrank K M.carrier) x := by
-  exact M.frobenius.isCyclicVector_of_eq_top_of_mapsTo M.eq_top_of_mapsTo_frobenius x hx
+  exact M.frobenius.isCyclicVector_of_eq_top_of_mapsTo
+    (fun W => M.eq_top_of_mapsTo_frobenius W) x hx
 
 omit [FiniteDimensional K M.carrier] in
 /-- Simplicity is equivalent to nonvanishing of the cyclic determinant at every

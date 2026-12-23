@@ -176,8 +176,7 @@ theorem ringEquivGerm_algebraMap (f : meromorphicGerms 𝕜 0) :
 /-- Pulling a base germ back to the ramified coordinate multiplies its order by the degree. -/
 theorem addVal_algebraMap (f : meromorphicGerms 𝕜 0) :
     addVal 𝕜 d (algebraMap (meromorphicGerms 𝕜 0) (Ramified 𝕜 d) f) = d.val • order f := by
-  rw [addVal_apply, ringEquivGerm_algebraMap, ← orderTop_laurentSeries, laurentSeries_pullbackPow,
-    LaurentSeries.orderTop_expand, orderTop_laurentSeries]
+  simp
 
 /-- For degree `1`, viewing a base germ in the ramified coordinate returns the same germ. -/
 theorem ringEquivGerm_one_algebraMap (f : meromorphicGerms 𝕜 0) :

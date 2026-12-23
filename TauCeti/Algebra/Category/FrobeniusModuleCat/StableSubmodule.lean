@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Simple
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.SemilinearEquiv
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.RestrictScalars
+import TauCeti.LinearAlgebra.Basis.Semilinear
 
 /-!
 # Restriction of difference modules to stable submodules
@@ -342,5 +344,47 @@ omit [Algebra R K] in
     restrictToSubmoduleMap_val]
 
 end StableSubmodule
+
+attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEquiv_symm
+
+/-- A nonzero finite-dimensional forward-invariant subspace of a simple module is full. -/
+theorem eq_top_of_mapsTo_frobenius {K : Type*} [Field K] {σ : K ≃+* K}
+    (M : FrobeniusModuleCat (σ : K →+* K)) [Simple M] (W : Submodule K M.carrier)
+    [FiniteDimensional K W]
+    (hW : Set.MapsTo M.frobenius W W) (hn : W ≠ ⊥) : W = ⊤ := by
+  have hw : W.map M.frobeniusEquiv.toLinearMap = W := by
+    refine Submodule.eq_of_le_of_finrank_le ?_ (M.frobeniusEquiv.submoduleMap W).finrank_eqₛₗ.le
+    rw [M.toLinearMap_frobeniusEquiv, Submodule.map_le_iff_le_comap]
+    exact hW
+  let e := M.frobeniusEquiv.ofSubmodules W W hw
+  have := ModuleCat.isIso_extendScalarsHomEquivSemilinearMap_symm_toLinearMap σ
+    (M := ModuleCat.of K W) (N := ModuleCat.of K W) e
+  let N := ofFrobenius (ModuleCat.of K W) e.toLinearMap
+  let i : N ⟶ M := homMkOfFrobenius (ModuleCat.ofHom W.subtype) (by
+    intro w
+    dsimp [N]
+    rw [frobenius_ofFrobenius]
+    -- The carrier of ofFrobenius hides the subtype from simp, so expose it first.
+    change (e w).val = M.frobenius w.val
+    -- ofSubmodules uses the underlying semilinear map through its coercion.
+    erw [LinearEquiv.ofSubmodules_apply]
+    exact M.frobeniusEquiv_apply _)
+  have hi' : ((FrobeniusModuleCat.forget (σ : K →+* K)).map i).hom = W.subtype := by
+    simp only [i, FrobeniusModuleCat.forget_map]
+    -- The source carrier is definitionally ModuleCat.of K W through ofFrobenius.
+    erw [homMkOfFrobenius_hom_f, ModuleCat.hom_ofHom]
+  have hi : Mono ((FrobeniusModuleCat.forget (σ : K →+* K)).map i) := by
+    rw [← ModuleCat.ofHom_hom ((FrobeniusModuleCat.forget (σ : K →+* K)).map i), hi']
+    exact ModuleCat.mono_as_hom'_subtype W
+  have := (FrobeniusModuleCat.forget (σ : K →+* K)).mono_of_mono_map hi
+  have : IsIso i := isIso_of_mono_of_ne_zero (by
+    intro he
+    obtain ⟨w, hw, hne⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hn
+    have hh := congrArg (fun f : N ⟶ M => ((FrobeniusModuleCat.forget (σ : K →+* K)).map f).hom) he
+    rw [hi', (FrobeniusModuleCat.forget (σ : K →+* K)).map_zero, ModuleCat.hom_zero] at hh
+    exact hne (LinearMap.congr_fun hh ⟨w, hw⟩))
+  have hs := ModuleCat.range_eq_top_of_epi ((FrobeniusModuleCat.forget (σ : K →+* K)).map i)
+  rw [hi'] at hs
+  exact Submodule.range_subtype W |>.symm.trans hs
 
 end TauCeti.FrobeniusModuleCat
