@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Submodule.Relation.Regular.Prod
 public import TauCeti.LinearAlgebra.Submodule.Relation.Regular.Shift
 public import TauCeti.Algebra.Polynomial.Laurent.Basic
+public import TauCeti.Algebra.Polynomial.Laurent.Invert
 public import Mathlib.LinearAlgebra.GeneralLinearGroup.Basic
 
 /-!
@@ -16,8 +17,9 @@ public import Mathlib.LinearAlgebra.GeneralLinearGroup.Basic
 For a periodic word the regular quotient C♯/C♭ remembers the monodromy of one period.
 We make the quotient itself a Laurent module by evaluating at `Submodule.relRegularEquiv`.
 Thus the variable acts in the direction of the relation. Maps of relations, the binary
-direct sum comparison and cyclic shifts are Laurent-linear. Reversing the relation is
-semilinear for the substitution T ↦ T⁻¹.
+direct sum comparison and cyclic shifts are Laurent-linear. Moving the cut through both
+pieces acts by the Laurent variable. Reversing the relation is semilinear for the
+substitution T ↦ T⁻¹.
 
 This gives the linear relation part of the periodic filtration functor in
 W. Crawley-Boevey, *Classification of modules for infinite-dimensional string algebras*,
@@ -35,16 +37,15 @@ variable {R M N P : Type*} [CommRing R] [AddCommGroup M] [Module R M]
   [AddCommGroup N] [Module R N] [AddCommGroup P] [Module R P]
   (C : Submodule R (M × M)) (D : Submodule R (N × N))
 
-private noncomputable def relRegularUnit : (Module.End R C.RelRegular)ˣ :=
-  LinearMap.GeneralLinearGroup.ofLinearEquiv C.relRegularEquiv
-
 /-- The Laurent variable acts on the regular quotient by one forward step. -/
 noncomputable instance : Module R[T;T⁻¹] C.RelRegular :=
   Module.compHom _
     (laurentEval (LinearMap.GeneralLinearGroup.ofLinearEquiv C.relRegularEquiv)).toRingHom
 
-private theorem relRegular_smul_def (p : R[T;T⁻¹]) (x : C.RelRegular) :
-    p • x = laurentEval C.relRegularUnit p x := (rfl)
+/-- Evaluate any Laurent polynomial at the monodromy of the relation. -/
+theorem relRegular_smul_def (p : R[T;T⁻¹]) (x : C.RelRegular) :
+    p • x = laurentEval (LinearMap.GeneralLinearGroup.ofLinearEquiv C.relRegularEquiv) p x :=
+  (rfl)
 
 instance : IsScalarTower R R[T;T⁻¹] C.RelRegular :=
   IsScalarTower.of_algebraMap_smul fun r x => by
@@ -55,14 +56,15 @@ instance : IsScalarTower R R[T;T⁻¹] C.RelRegular :=
 theorem T_one_smul_relRegular (x : C.RelRegular) :
     (T 1 : R[T;T⁻¹]) • x = C.relRegularEquiv x := by
   rw [relRegular_smul_def, laurentEval_T_one]
-  rfl
+  exact congrFun (LinearMap.GeneralLinearGroup.coe_ofLinearEquiv C.relRegularEquiv) x
 
 /-- The inverse variable takes one backward step. -/
 @[simp]
 theorem T_neg_one_smul_relRegular (x : C.RelRegular) :
     (T (-1) : R[T;T⁻¹]) • x = C.relRegularEquiv.symm x := by
-  rw [relRegular_smul_def, laurentEval_T, zpow_neg_one]
-  rfl
+  rw [relRegular_smul_def, laurentEval_T, zpow_neg_one,
+    ← LinearMap.GeneralLinearGroup.ofLinearEquiv_inv]
+  exact congrFun (LinearMap.GeneralLinearGroup.coe_ofLinearEquiv C.relRegularEquiv.symm) x
 
 /-- A map from the regular quotient respects Laurent scalars through a substitution
 as soon as it intertwines the monodromy with the substituted variable. -/
@@ -72,7 +74,7 @@ theorem relRegular_map_smul {V : Type*} [AddCommMonoid V] [Module R V]
     (hf : ∀ x, f (C.relRegularEquiv x) = φ (T 1) • f x) (p : R[T;T⁻¹]) (x : C.RelRegular) :
     f (p • x) = φ p • f x := by
   let u := ((isUnit_T (R := R) 1).map φ).unit
-  have hu : φ (T 1) = ↑u := (rfl)
+  have hu : φ (T 1) = ↑u := ((isUnit_T 1).map φ).unit_spec.symm
   rw [map_smul_eq_laurentEval_smul u f (fun y => by rw [T_one_smul_relRegular, hf, hu]),
     ← laurentEval_unique u φ hu]
 
@@ -123,10 +125,6 @@ theorem relProdRegularLaurentEquiv_apply (x : (C.relProd D).RelRegular) :
 theorem relProdRegularLaurentEquiv_symm_apply (x : C.RelRegular × D.RelRegular) :
     (C.relProdRegularLaurentEquiv D).symm x = (C.relProdRegularEquiv D).symm x := (rfl)
 
-local instance : RingHomInvPair (invert (R := R)).toRingEquiv.toRingHom
-    (invert (R := R)).toRingEquiv.toRingHom :=
-  RingHomInvPair.of_ringEquiv (invert (R := R)).toRingEquiv
-
 /-- Reversing the relation twists scalars by Laurent inversion. -/
 noncomputable def relInvRegularLaurentEquiv :
     C.relInv.RelRegular ≃ₛₗ[(invert (R := R)).toRingEquiv.toRingHom] C.RelRegular where
@@ -162,10 +160,5 @@ theorem relRegularLaurentShift_apply (x : (A.relComp B).RelRegular) :
 @[simp]
 theorem relRegularLaurentShift_symm_apply (x : (B.relComp A).RelRegular) :
     (A.relRegularLaurentShift B).symm x = (A.relRegularShift B).symm x := (rfl)
-
-/-- Moving the cut through both pieces acts by the Laurent variable. -/
-theorem relRegularLaurentShift_relRegularLaurentShift (x : (A.relComp B).RelRegular) :
-    B.relRegularLaurentShift A (A.relRegularLaurentShift B x) = (T 1 : R[T;T⁻¹]) • x := by
-  simp
 
 end Submodule
