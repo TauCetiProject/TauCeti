@@ -30,7 +30,8 @@ nonvanishing factor, not to a quotient involving possible zeros of `f`.
 
 `cuspPhase` records the numerator `r` of the phase `r/4`. The expansion `hasSum_cuspTransform`
 has only exponents `n + r/4`, `n ≥ 0`, in the parameter of width `h`. In particular only cusps
-of phase zero contribute a constant-term condition to `isCuspForm_iff_cuspTransform`.
+of phase zero contribute a constant-term condition to
+`isCuspForm_iff_qExpansion_coeff_zero_cuspTransform_eq_zero`.
 
 ## References
 
@@ -93,13 +94,6 @@ theorem zeroAtCusps_iff_cuspTransform {f : ℍ → ℂ} :
 
 /-! ### The phase of a cusp stabilizer -/
 
-private theorem apply_smul_of_mem_adjoinNegOne (f : HalfIntegralForm k Γ) {γ : SL(2, ℤ)}
-    (hγ : γ ∈ Γ.adjoinNegOne) (z : ℍ) :
-    f (γ • z) = thetaAutomorphy γ z ^ (2 * k + 1) * f z := by
-  rcases Subgroup.mem_adjoinNegOne_iff.mp hγ with h | h
-  · exact f.apply_smul h z
-  · simpa only [ModularGroup.SL_neg_smul, thetaAutomorphy_neg] using f.apply_smul h z
-
 private theorem exists_cusp_multiplier (A γ : SL(2, ℤ)) (hγ : γ ∈ Gamma0 4) (n : ℕ)
     (he : γ * A = A * ModularGroup.T ^ n) :
     ∃ u : ℂ, u ^ 4 = 1 ∧ ∀ z : ℍ, thetaAutomorphy γ (A • z) * Complex.sqrt (denom A z) /
@@ -151,7 +145,7 @@ private theorem exists_cuspPhase (k : ℕ) (hΓ : Γ ≤ Gamma0 4) (A : SL(2, �
     rw [← zpow_natCast, modular_T_zpow_smul, Int.cast_natCast]
   have hAz : A • ((Γ.signedWidth A : ℝ) +ᵥ z) = γ • A • z := by
     rw [ht, ← mul_smul, ← he, mul_smul]
-  rw [cuspTransform_apply, hAz, apply_smul_of_mem_adjoinNegOne f hγ, ht, cuspTransform_apply]
+  rw [cuspTransform_apply, hAz, f.apply_smul_of_mem_adjoinNegOne hγ, ht, cuspTransform_apply]
   rw [Fin.val_mk, hr', ← hu' z, div_pow, mul_pow]
   have hD : Complex.sqrt (denom A z) ≠ 0 := sqrt_denom_ne_zero A z
   field_simp
@@ -223,8 +217,9 @@ theorem isZeroAtImInfty_cuspTransform_iff (f : HalfIntegralForm k Γ) (hΓ : Γ 
 
 /-- A form on a finite-index subgroup is cuspidal exactly when the constant terms at
 all phase-zero cusps vanish. -/
-theorem isCuspForm_iff_cuspTransform [Γ.FiniteIndex] (hΓ : Γ ≤ Gamma0 4)
-    {f : HalfIntegralForm k Γ} : IsCuspForm f ↔ ∀ A : SL(2, ℤ), cuspPhase k hΓ A = 0 →
+theorem isCuspForm_iff_qExpansion_coeff_zero_cuspTransform_eq_zero [Γ.FiniteIndex]
+    (hΓ : Γ ≤ Gamma0 4) {f : HalfIntegralForm k Γ} :
+    IsCuspForm f ↔ ∀ A : SL(2, ℤ), cuspPhase k hΓ A = 0 →
       (qExpansion (4 * Γ.signedWidth A) (cuspTransform k A f)).coeff 0 = 0 := by
   rw [isCuspForm_iff, zeroAtCusps_iff_cuspTransform]
   exact forall_congr' fun A ↦ f.isZeroAtImInfty_cuspTransform_iff hΓ A (Subgroup.signedWidth_pos A)

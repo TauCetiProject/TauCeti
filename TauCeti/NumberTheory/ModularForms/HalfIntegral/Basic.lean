@@ -214,6 +214,15 @@ theorem apply_smul (f : HalfIntegralForm k Γ) {γ : SL(2, ℤ)} (hγ : γ ∈ �
   rw [h]
   ring
 
+/-- The transformation law extends to `±Γ` because `γ` and `-γ` act identically on `ℍ`
+and have the same theta automorphy factor. -/
+theorem apply_smul_of_mem_adjoinNegOne (f : HalfIntegralForm k Γ) {γ : SL(2, ℤ)}
+    (hγ : γ ∈ Γ.adjoinNegOne) (z : ℍ) :
+    f (γ • z) = thetaAutomorphy γ z ^ (2 * k + 1) * f z := by
+  rcases Subgroup.mem_adjoinNegOne_iff.mp hγ with h | h
+  · exact f.apply_smul h z
+  · simpa only [ModularGroup.SL_neg_smul, thetaAutomorphy_neg] using f.apply_smul h z
+
 /-! ### The vector space structure -/
 
 instance : Zero (HalfIntegralForm k Γ) :=
