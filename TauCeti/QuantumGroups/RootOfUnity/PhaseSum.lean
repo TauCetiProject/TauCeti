@@ -213,13 +213,8 @@ theorem det_weylPhaseSum_ne_zero_of_phaseRadical_eq [Finite ι] [Fintype P.weylG
       right
       push Not at hreg
       obtain ⟨j, n, hn⟩ := hreg
-      refine fun x hx ↦ b.weylPhaseSum_eq_zero_of_sub_smul_mem_phaseRadical hΛ
-        (weylSign_ofIdx P b j) hx ?_
-      have h : y - weylGroup.ofIdx P j • y = n • ((rootLevel d ℓ j : K) • P.root j) := by
-        have hs : weylGroup.ofIdx P j • y = P.reflection j y := by simp
-        rw [hs, reflection_apply, hn, sub_sub_cancel, mul_smul, Int.cast_smul_eq_zsmul]
-      rw [h, hrad]
-      exact zsmul_mem (subset_span (mem_range_self j)) n
+      exact fun x hx ↦ b.weylPhaseSum_eq_zero_of_smul_root_mem_phaseRadical hΛ hx
+        (hrad ▸ subset_span (mem_range_self j)) hn
 
 include hd in
 /-- **The Weyl phase sums on `C_ℓ` form a nonsingular matrix, when the lacing number does not divide

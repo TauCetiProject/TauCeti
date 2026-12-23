@@ -33,7 +33,9 @@ the classes of the `w σ(s)` are pairwise distinct and every `y ∈ Λ` in none 
 `(B_e(σ(a), σ(c)))` is nonsingular (`RootPairing.Base.det_weylPhaseSum_ne_zero`).
 
 The vanishing hypothesis holds for `y` as soon as `y - v y ∈ T` for some `v ∈ W` of sign `-1`, for
-instance a reflection (`RootPairing.Base.weylPhaseSum_eq_zero_of_sub_smul_mem_phaseRadical`).
+instance a reflection (`RootPairing.Base.weylPhaseSum_eq_zero_of_sub_smul_mem_phaseRadical`). In
+particular it holds when `c β ∈ T` and `⟨y, β^∨⟩ ∈ c ℤ` for some root `β`
+(`RootPairing.Base.weylPhaseSum_eq_zero_of_smul_root_mem_phaseRadical`).
 
 For the quantum group at a root of unity, `Λ` is the weight lattice and the `σ(s)` are the weights
 `λ + ρ`, for `λ` dominant integral, in the fundamental alcove of the level-`ℓ` affine Weyl group.
@@ -152,6 +154,18 @@ theorem weylPhaseSum_eq_zero_of_sub_smul_mem_phaseRadical
   have hsymm (u v : M) : B.form u v = B.form v u := by simpa using B.symm.eq u v
   rw [mul_smul, hsymm y, B.apply_weylGroup_smul_left, inv_inv, hsymm y]
   exact (InvariantForm.apply_form_eq_of_sub_mem_phaseRadical (hΛ w x hx) hy).symm
+
+/-- **The Weyl phase sum vanishes at the weights on a wall**, up to the phase radical: if a multiple
+`c β_j` of a root lies in the phase radical and `⟨y, β_j^∨⟩` is an integral multiple of `c`, then
+`B(x, y) = 0` for every `x ∈ Λ`. -/
+theorem weylPhaseSum_eq_zero_of_smul_root_mem_phaseRadical
+    (hΛ : ∀ (w : P.weylGroup), ∀ x ∈ Λ, w • x ∈ Λ) {j : ι} {c : R} {n : ℤ} {x y : M} (hx : x ∈ Λ)
+    (hc : c • P.root j ∈ B.phaseRadical e Λ) (hy : P.coroot' j y = n * c) :
+    weylPhaseSum P b B e x y = 0 := by
+  refine b.weylPhaseSum_eq_zero_of_sub_smul_mem_phaseRadical hΛ (weylSign_ofIdx P b j) hx ?_
+  have hs : weylGroup.ofIdx P j • y = P.reflection j y := by simp
+  rw [hs, reflection_apply, hy, sub_sub_cancel, mul_smul, Int.cast_smul_eq_zsmul]
+  exact zsmul_mem hc n
 
 variable [IsDomain A] {S : Type*} [Fintype S] {σ : S → M}
 
