@@ -30,7 +30,7 @@ coordinate of any preferred chart increases along outward vectors
 manifold on the chart source (`contMDiffAt_neg_chartAt_normal`, a case of
 `contMDiffAt_normal` for every chart of the maximal atlas). This is the interface used by
 boundary orientation and Stokes constructions. When the inward coordinate of the preferred chart
-is a nonzero multiple of `g - c` for a real function `g`, outwardness is the sign of the
+is a multiple of `g - c` for a real function `g`, outwardness is the sign of the
 derivative of `g` (`isOutwardPointing_iff_mul_mvfderiv_neg`); this is how a boundary defining
 function, such as the function cutting out a sublevel, detects the outward direction.
 
@@ -225,18 +225,37 @@ theorem isOutwardPointing_iff_mvfderiv_neg_chartAt_normal_pos [IsManifold (𝓡�
   rw [isOutwardPointing_iff_tangentCoordChange hqb (by rwa [extChartAt_source]),
     mvfderiv_neg_chartAt_normal_apply hq, neg_pos]
 
+/-- The differential at `x` of the normal coordinate of the preferred chart at `x` takes the value
+`1` on the first standard basis vector. -/
+private theorem mvfderiv_chartAt_normal_single (x : M) :
+    mvfderiv (𝓡∂ (n + 1)) (fun y ↦ (chartAt (EuclideanHalfSpace (n + 1)) x y).val 0) x
+      (EuclideanSpace.single 0 1 : TangentSpace (𝓡∂ (n + 1)) x) = 1 := by
+  refine (mvfderiv_chartAt_normal_apply x _).trans ?_
+  rw [mfderiv_extChartAt_eq_id]
+  -- The preferred tangent fibre is the model space, and both identifications with it are the
+  -- identity.
+  change (EuclideanSpace.single (𝕜 := ℝ) (0 : Fin (n + 1)) 1) 0 = 1
+  simp
+
 /-- Suppose that, near a boundary point `x`, the inward coordinate (slot `0`) of the preferred
-chart at `x` is `s * (g - c)` for a real function `g` and constants `c` and `s ≠ 0`. Then a
-tangent vector `v` at `x` points outward exactly when `s` times the derivative of `g` is negative
-on it. For `s = -1` this says that `g` increases along outward vectors. -/
+chart at `x` is `s * (g - c)` for a real function `g` and constants `c` and `s`. Then a tangent
+vector `v` at `x` points outward exactly when `s` times the derivative of `g` is negative on it. For
+`s = -1` this says that `g` increases along outward vectors. The constant `s` cannot be `0`, since
+the inward coordinate has nonzero derivative. -/
 theorem isOutwardPointing_iff_mul_mvfderiv_neg {x : M}
-    (hx : x ∈ (𝓡∂ (n + 1)).boundary M) {g : M → ℝ} {c s : ℝ} (hs : s ≠ 0)
+    (hx : x ∈ (𝓡∂ (n + 1)).boundary M) {g : M → ℝ} {c s : ℝ}
     (hchart : ∀ᶠ w in 𝓝 x, (chartAt (EuclideanHalfSpace (n + 1)) x w).val 0 = s * (g w - c))
     (v : TangentSpace (𝓡∂ (n + 1)) x) :
     IsOutwardPointing x v ↔ s * mvfderiv (𝓡∂ (n + 1)) g x v < 0 := by
   -- The inward coordinate `t` of the preferred chart, and its derivative at `x`.
   set t : M → ℝ := fun y ↦ (chartAt (EuclideanHalfSpace (n + 1)) x y).val 0 with ht
   have hd : MDifferentiableAt (𝓡∂ (n + 1)) 𝓘(ℝ) t x := mdifferentiableAt_chartAt_normal x
+  have hs : s ≠ 0 := by
+    rintro rfl
+    have h0 : t =ᶠ[𝓝 x] fun _ ↦ 0 := hchart.mono fun w hw ↦ hw.trans (zero_mul _)
+    have h1 := mvfderiv_chartAt_normal_single (n := n) x
+    rw [h0.mvfderiv_eq, mvfderiv_const] at h1
+    exact zero_ne_one h1
   -- Near `x`, `g` is the affine function `c + s⁻¹ * t`.
   have hg : g =ᶠ[𝓝 x] (fun r : ℝ ↦ c + s⁻¹ * r) ∘ t := by
     filter_upwards [hchart] with w hw
@@ -455,18 +474,6 @@ end PreferredChart
 /-! ### Functions with a local minimum at a boundary point -/
 
 section LocalMin
-
-/-- The differential at `x` of the normal coordinate of the preferred chart at `x` takes the value
-`1` on the first standard basis vector. -/
-private theorem mvfderiv_chartAt_normal_single (x : M) :
-    mvfderiv (𝓡∂ (n + 1)) (fun y ↦ (chartAt (EuclideanHalfSpace (n + 1)) x y).val 0) x
-      (EuclideanSpace.single 0 1 : TangentSpace (𝓡∂ (n + 1)) x) = 1 := by
-  refine (mvfderiv_chartAt_normal_apply x _).trans ?_
-  rw [mfderiv_extChartAt_eq_id]
-  -- The preferred tangent fibre is the model space, and both identifications with it are the
-  -- identity.
-  change (EuclideanSpace.single (𝕜 := ℝ) (0 : Fin (n + 1)) 1) 0 = 1
-  simp
 
 /-- At a boundary point `x`, a vector is outward exactly when the differential at `x` of the
 normal coordinate of the preferred chart at `x` is negative on it. -/
