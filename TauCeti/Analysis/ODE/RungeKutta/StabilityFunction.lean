@@ -57,6 +57,8 @@ at the constant vector `(z, …, z)`, that is, for an autonomous test equation.
   the test equation multiplies by `R (h λ)`;
   `TauCeti.ButcherTableau.add_smul_sum_eq_stabilityFunction_mul` is the form on `ℂ`.
 * `TauCeti.ButcherTableau.stabilityFunction_eq_det_div`: the determinant quotient.
+* `TauCeti.ButcherTableau.stabilityFunction_of_stages_one`: a one-stage tableau `A = (a)`,
+  `b = (β)` has `R z = 1 + z β / (1 - z a)`.
 * `TauCeti.ButcherTableau.det_one_sub_smul_eq_one_of_isExplicit`,
   `TauCeti.ButcherTableau.stabilityFunction_eq_of_isExplicit`: for an explicit tableau,
   `det (1 - z A) = 1` and `R` is the polynomial above.
@@ -257,6 +259,25 @@ theorem stabilityFunction_eq_det_div {z : ℂ} (hz : (1 - z • T.A.map ((↑) :
     mul_one, mul_sum, sum_mul]
   rw [sum_comm]
   exact congrArg _ (sum_congr rfl fun _ _ ↦ sum_congr rfl fun _ _ ↦ by ring)
+
+/-! ### One-stage tableaux -/
+
+/-- A one-stage tableau `A = (a)` has `det (1 - z A) = 1 - z a`. -/
+theorem det_one_sub_smul_of_stages_one (T : ButcherTableau 1) (z : ℂ) :
+    (1 - z • T.A.map ((↑) : ℝ → ℂ)).det = 1 - z * T.A 0 0 := by
+  simp [det_unique]
+
+/-- **The stability function of a one-stage tableau** `A = (a)`, `b = (β)`:
+`R z = 1 + z β / (1 - z a)` where `1 - z a ≠ 0`. -/
+theorem stabilityFunction_of_stages_one (T : ButcherTableau 1) {z : ℂ}
+    (hz : 1 - z * T.A 0 0 ≠ 0) :
+    T.stabilityFunction z = 1 + z * T.b 0 / (1 - z * T.A 0 0) := by
+  rw [stabilityFunction_eq_of_forall_eq (u := fun _ ↦ (1 - z * T.A 0 0)⁻¹)
+    (by rwa [det_one_sub_smul_of_stages_one]) fun i ↦ ?_]
+  · simp [div_eq_mul_inv, mul_assoc]
+  · rw [Subsingleton.elim i 0, Fin.sum_univ_one]
+    field_simp
+    ring
 
 /-! ### Explicit tableaux -/
 
