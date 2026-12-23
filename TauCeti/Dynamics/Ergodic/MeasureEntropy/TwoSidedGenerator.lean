@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Dynamics.Ergodic.MeasureEntropy.Generator
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.Factor
+import TauCeti.MeasureTheory.MeasurableSpace.Embedding
 
 /-!
 # The Kolmogorov–Sinai theorem for two-sided generators
@@ -29,6 +30,9 @@ most `h_μ(e, ξ)`, since `e.symm^[N]` is a factor map from `e` to itself
 
 ## Main definitions
 
+* `MeasurableEquiv.twoSidedLabel` records a label at all integer times.
+  `MeasurableEquiv.measurable_twoSidedLabel` proves that the resulting map is measurable
+  if the label is measurable.
 * `TauCeti.windowLabel e ξ N`: the labels `ξ (e^[j] (e.symm^[N] x))`, `j < 2 N + 1`, of a
   point `x`.
 
@@ -198,13 +202,6 @@ theorem twoSidedLabel_shift (b : X → Z) (x : X) (k : ℤ) :
     T.twoSidedLabel b (T x) k = T.twoSidedLabel b x (k + 1) := by
   simp only [twoSidedLabel_apply, zpow_add, zpow_one, Equiv.Perm.mul_apply,
     MeasurableEquiv.coe_toEquiv]
-
-/-- Every integer iterate of a measurable equivalence is measurable. -/
-theorem measurable_toEquiv_zpow (k : ℤ) : Measurable (fun x ↦ (T.toEquiv ^ k) x) := by
-  obtain ⟨n, rfl | rfl⟩ := Int.eq_nat_or_neg k
-  · simpa [Equiv.Perm.coe_pow] using T.measurable.iterate n
-  · simpa [zpow_neg, ← inv_pow, Equiv.Perm.coe_pow, Equiv.Perm.inv_def] using
-      T.symm.measurable.iterate n
 
 /-- The two-sided itinerary of a measurable label is measurable. -/
 theorem measurable_twoSidedLabel [MeasurableSpace Z] {b : X → Z} (hb : Measurable b) :

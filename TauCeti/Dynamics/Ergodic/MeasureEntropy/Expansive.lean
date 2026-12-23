@@ -9,6 +9,7 @@ public import TauCeti.Dynamics.Ergodic.MeasureEntropy.TwoSidedGenerator
 public import TauCeti.Dynamics.Expansive
 public import Mathlib.MeasureTheory.Constructions.Polish.Basic
 import TauCeti.MeasureTheory.Constructions.Polish.SeparatesPoints
+import TauCeti.MeasureTheory.MeasurableSpace.Embedding
 
 /-!
 # Small generating partitions for expansive dynamics

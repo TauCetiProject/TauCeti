@@ -52,11 +52,11 @@ include hi ha hfree in
 theorem log_haarChar_le_measureEntropy_of_embedding (hinc : η.Increasing A.T)
     (h : SMulInvariantMeasure V X μ) :
     ENNReal.ofReal (Real.log A.haarChar.toReal) ≤ TauCeti.measureEntropy μ A.T.symm := by
-  obtain ⟨ξ, hξ, -⟩ := MonoidHom.contracting_leaf_support_reduction ι hi ha A η hfree hinc
-  have hf : ∀ᵐ x ∂μ, Function.Injective (fun v : V ↦ v • x) := by
-    filter_upwards [hfree] with x hx
-    simpa only [Function.comp_def, ha] using hx.comp hi.injective
-  exact log_haarChar_le_measureEntropy_of_invariant A hf ξ hξ h
+  obtain ⟨ξ, hξ, -, -, -, hiff, -⟩ :=
+    MonoidHom.contracting_leaf_support_reduction ι hi ha A η hfree hinc
+  rw [← hiff.mpr h]
+  exact conditionalLabelEntropy_le_measureEntropy A.T.symm A.preserving_symm ξ.measurable_label
+    (SubordinatePartition.increasing_iff.mp hξ)
 
 include hi ha hfree in
 /-- Under the support condition the entropy bound uses the smaller

@@ -38,14 +38,14 @@ theorem relativeSelfJoining_eq_compProd (ha : Measurable a) :
   rw [relativeSelfJoining_def, relativeIndependentJoining_def,
     Measure.bind_apply (hs.prod ht) (κ ×ₖ κ).aemeasurable,
     lintegral_map ((κ ×ₖ κ).measurable_coe (hs.prod ht)) ha,
-    compProd_rectangle (ha.invariant_factorDisintegration_comap μ).def
+    compProd_apply_prod_eq_lintegral_of_bind_eq (ha.invariant_factorDisintegration_comap μ).def
       (ha.ae_ae_factorDisintegration_comap_eq μ) hs ht]
   apply lintegral_congr
   intro x
   rw [Kernel.prod_apply_prod, Kernel.comap_apply, mul_comm]
 
 /-- The relative product over an invariant partition is invariant. -/
-theorem _root_.MeasureTheory.MeasurePreserving.measurePreserving_relativeProduct
+theorem _root_.MeasureTheory.MeasurePreserving.relativeSelfJoining_measurePreserving
     (hT : MeasurePreserving T μ μ) (ha : Measurable a)
     (hi : ∀ x y, a (T y) = a (T x) ↔ a y = a x) :
     MeasurePreserving (Prod.map T T) (relativeSelfJoining a μ) (relativeSelfJoining a μ) := by
@@ -56,7 +56,7 @@ theorem _root_.MeasureTheory.MeasurePreserving.measurePreserving_relativeProduct
   have he : κ.map T =ᵐ[μ] κ.comap T T.measurable := by
     filter_upwards [MeasurePreserving.conditionalMeasure_equivariant hT ha hi] with x hx
     rw [conditionalMeasure_def, conditionalMeasure_def] at hx
-    rw [Kernel.map_apply _ T.measurable]
+    simp only [κ, Kernel.map_apply _ T.measurable, Kernel.comap_apply]
     exact hx
   have hf : Prod.map T T = (Prod.map T id) ∘ (Prod.map id T) := rfl
   rw [hf, ← Measure.map_map (T.measurable.prodMap measurable_id)

@@ -46,7 +46,7 @@ theorem ExpandingAction.eq_of_orbit_coupling (A : ExpandingAction μ V)
   have ht := H.hasCompactSupport.tendstoUniformly_comp_smul H.continuous (1 : V)
   filter_upwards [(A.contracting v).eventually (Metric.tendstoUniformly_iff.mp ht ε hε)]
     with n hn
-  simpa [iterate_smul_of_equivariant A.equivariant_symm, Real.dist_eq, abs_sub_comm] using
-    hn (A.T.symm^[n] (f p))
+  rw [iterate_smul_of_equivariant A.equivariant_symm]
+  simpa only [Real.dist_eq, sub_zero, one_smul, abs_sub_comm] using hn (A.T.symm^[n] (f p))
 
 end TauCeti

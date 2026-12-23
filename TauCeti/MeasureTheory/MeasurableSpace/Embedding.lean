@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.End
 public import Mathlib.MeasureTheory.MeasurableSpace.Embedding
 
 /-!
@@ -34,6 +35,7 @@ Application lemmas unfold Mathlib's `MeasurableEquiv.arrowProdEquivProdArrow` an
 
 ## Main declarations
 
+* `MeasurableEquiv.measurable_toEquiv_zpow` gives measurability of all integer iterates.
 * `TauCeti.measurableEmbedding_iff_measurable_injective` and
   `TauCeti.measurableEmbedding_iff_injective`
 * `MeasurableEmbedding.inl` and `MeasurableEmbedding.inr`
@@ -215,5 +217,13 @@ theorem arrowProdEquivProdArrow_symm_apply {α β γ : Type*} [MeasurableSpace �
     [MeasurableSpace β] (p : (γ → α) × (γ → β)) (c : γ) :
     (arrowProdEquivProdArrow α β γ).symm p c = (p.1 c, p.2 c) :=
   (rfl)
+
+/-- Every integer iterate of a measurable equivalence is measurable. -/
+theorem measurable_toEquiv_zpow {X : Type*} [MeasurableSpace X] (T : X ≃ᵐ X)
+    (k : ℤ) : Measurable (fun x ↦ (T.toEquiv ^ k) x) := by
+  obtain ⟨n, rfl | rfl⟩ := Int.eq_nat_or_neg k
+  · simpa [Equiv.Perm.coe_pow] using T.measurable.iterate n
+  · simpa [zpow_neg, ← inv_pow, Equiv.Perm.coe_pow, Equiv.Perm.inv_def] using
+      T.symm.measurable.iterate n
 
 end MeasurableEquiv

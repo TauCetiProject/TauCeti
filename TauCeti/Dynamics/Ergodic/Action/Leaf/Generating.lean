@@ -56,7 +56,7 @@ theorem ExpandingAction.ae_eq_conditional_of_orbit (ha : Measurable a)
     (hi : ∀ x y, a (A.T.symm y) = a (A.T.symm x) ↔ a y = a x) {u : Set X} (hu : ∀ᵐ x ∂μ, x ∈ u)
     (ho : ∀ x ∈ u, ∀ y ∈ u, a y = a x → y ∈ orbit V x) :
     ∀ᵐ x ∂μ, ∀ᵐ y ∂conditionalMeasure μ a x, x = y := by
-  have hp := MeasurePreserving.measurePreserving_relativeProduct A.preserving_symm ha hi
+  have hp := MeasurePreserving.relativeSelfJoining_measurePreserving A.preserving_symm ha hi
   rw [relativeSelfJoining_eq_compProd ha] at hp
   have hr := Measure.ae_ae_of_ae_compProd hp.conservative.ae_frequently_mem_of_mem_nhds
   simp_rw [conditionalMeasure_def]

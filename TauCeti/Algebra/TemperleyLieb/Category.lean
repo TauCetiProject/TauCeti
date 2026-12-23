@@ -677,6 +677,14 @@ theorem cup_eq_diagBasis :
 theorem cap_eq_diagBasis :
     (cap : (of 2 : TLCat R δ) ⟶ of 0) = diagBasis (of 2) (of 0) TLDiagram.cap.matching := (rfl)
 
+/-- Every morphism `of 2 ⟶ of 0` is a multiple of the cap. -/
+theorem span_cap : Submodule.span R {(cap : (of 2 : TLCat R δ) ⟶ of 0)} = ⊤ := by
+  have : Subsingleton (PlanarMatching (2 + 0)) := PlanarMatching.subsingleton_of_le_two le_rfl
+  have h : Set.range (diagBasis (of 2 : TLCat R δ) (of 0)) = {cap} :=
+    (Set.subsingleton_range _).eq_singleton_of_mem ⟨TLDiagram.cap.matching, cap_eq_diagBasis.symm⟩
+  rw [← h]
+  exact (diagBasis (of 2 : TLCat R δ) (of 0)).span_eq
+
 @[simp]
 theorem linearize_map_cup :
     (linearize R δ).map TLDiagCat.cup = (cup : (of 0 : TLCat R δ) ⟶ of 2) := by

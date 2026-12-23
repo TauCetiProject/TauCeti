@@ -32,7 +32,7 @@ variable [MeasurableSpace V] [MeasurableMul V] [MeasurableSMul₂ V X]
   (m : Measure V) [m.IsMulLeftInvariant] [SFinite m] {a : X → Y}
 
 omit [SFinite m] in
-private theorem normalizedLeaf_translate_le (ha : Measurable a) (v : V) (x : X)
+private theorem normalizedLeaf_smul_le (ha : Measurable a) (v : V) (x : X)
     {s : Set X} (hs : MeasurableSet s) :
     normalizedLeaf m a x {y | v • y ∈ s ∧ a (v • y) = a y} ≤ normalizedLeaf m a x s := by
   have hv : Measurable (fun y : X ↦ v • y) := measurable_id.const_smul v
@@ -49,7 +49,7 @@ private theorem normalizedLeaf_translate_le (ha : Measurable a) (v : V) (x : X)
 omit [IsFiniteMeasure μ] in
 /-- The mass gained by translating a set is bounded by the probability
 of leaving the current atom, uniformly over all measurable sets. -/
-theorem _root_.MeasureTheory.Measure.measure_translate_le_add (ha : Measurable a)
+theorem _root_.MeasureTheory.Measure.measure_preimage_smul_le_add (ha : Measurable a)
     (he : Measure.leafAverage μ m a = μ) (v : V) {s : Set X} (hs : MeasurableSet s) :
     μ ((fun y : X ↦ v • y) ⁻¹' s) ≤ μ s + μ {y | a (v • y) ≠ a y} := by
   have hv : Measurable (fun y : X ↦ v • y) := measurable_id.const_smul v
@@ -60,7 +60,7 @@ theorem _root_.MeasureTheory.Measure.measure_translate_le_add (ha : Measurable a
     conv_rhs => rw [← he]
     have hm := (measurable_normalizedLeaf m ha).aemeasurable (μ := μ)
     rw [Measure.leafAverage_def, Measure.bind_apply hE hm, Measure.bind_apply hs hm]
-    exact lintegral_mono fun x ↦ normalizedLeaf_translate_le m ha v x hs
+    exact lintegral_mono fun x ↦ normalizedLeaf_smul_le m ha v x hs
   have hsub : (fun y : X ↦ v • y) ⁻¹' s ⊆ E ∪ {y | a (v • y) ≠ a y} := by
     intro y hy
     by_cases h : a (v • y) = a y
@@ -108,7 +108,7 @@ theorem smulInvariantMeasure_of_leafAverage_eq (he : Measure.leafAverage μ m η
       simp only [W, w, Set.mem_preimage]
       have hinv : Function.LeftInverse A.T A.T.symm := A.T.apply_symm_apply
       rw [← iterate_smul_of_equivariant A.equivariant_symm, hinv.iterate n (v • x)]
-    have h := Measure.measure_translate_le_add m η.measurable_label he w hW
+    have h := Measure.measure_preimage_smul_le_add m η.measurable_label he w hW
     rw [h₁, h₂] at h
     exact h
   rw [← Measure.map_apply hv hs, hinv]

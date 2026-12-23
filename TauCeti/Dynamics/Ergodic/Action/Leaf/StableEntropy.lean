@@ -16,6 +16,7 @@ import Mathlib.Topology.Baire.LocallyCompactRegular
 /-!
 # Entropy on a split contracting group
 
+Suppose the contracting transformation is ergodic and no split scale is `-1`.
 The full contracting group has an increasing subordinate partition
 whose conditional entropy is the total entropy. The construction uses
 a compact box, an integrable mesh based on returns, and recurrence of
@@ -45,9 +46,10 @@ variable {X H G E ι : Type*} [TopologicalSpace X] [T2Space X] [LocallyCompactSp
 
 omit [T2Space G] in
 include C hscale in
-/-- **Full stable entropy.** A split linear action on a transitive
-space with discrete stabilizers admits an increasing partition on
-the full contracting leaves which computes the total entropy. -/
+/-- **Full stable entropy.** Suppose the contracting transformation is ergodic
+and no split scale is `-1`. A split linear action on a transitive space with
+discrete stabilizers admits an increasing partition on the full contracting
+leaves that computes the total entropy. -/
 theorem FullStableAction.contracting_subordinate_entropy (hT : Ergodic A.T.symm μ) :
     ∃ η : SubordinatePartition H μ V StableLabel, η.Increasing A.T ∧
       conditionalLabelEntropy μ (η.label ∘ A.T) η.label = TauCeti.measureEntropy μ A.T.symm := by
@@ -67,7 +69,8 @@ theorem FullStableAction.contracting_subordinate_entropy (hT : Ergodic A.T.symm 
 
 omit [T2Space G] in
 include C hscale in
-/-- On the full stable group, the log Haar factor bounds total entropy.
+/-- Suppose the contracting transformation is ergodic and no split scale is `-1`.
+The log Haar factor of the full stable group bounds the total entropy.
 Equality is equivalent to invariance under this group. -/
 theorem FullStableAction.measureEntropy_bound_and_equality [T2Space V]
     (hT : Ergodic A.T.symm μ) :

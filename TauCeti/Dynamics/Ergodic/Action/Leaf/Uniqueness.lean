@@ -11,9 +11,10 @@ public import TauCeti.Dynamics.Ergodic.Action.Leaf.Entropy
 /-!
 # Identifying the conditional Haar law
 
-Two kernels that preserve a probability have the same joint law with
-the base point if both are constant on the same atoms and supported
-there. Equality of the kernels follows by uniqueness of disintegration.
+`Measure.HasNormalizedLeafConditionals` states that almost every conditional law
+equals the normalized leaf law. For a right invariant measure `m`, this is
+equivalent to `Measure.leafAverage μ m η.label = μ`. The converse uses
+`ProbabilityTheory.Kernel.ae_eq_of_invariant` to identify the two kernels.
 -/
 
 public section
@@ -48,9 +49,10 @@ omit [MeasurableMul V] [MeasurableSMul₂ V X] [SFinite m] in
 theorem HasNormalizedLeafConditionals.leafAverage_eq (h : HasNormalizedLeafConditionals m η) :
     Measure.leafAverage μ m η.label = μ := by
   rw [Measure.leafAverage_def]
-  exact (Measure.bind_congr_right (Filter.EventuallyEq.symm
-    ((hasNormalizedLeafConditionals_iff m η).mp h))).trans
-    (Measurable.bind_conditionalMeasure η.measurable_label)
+  rw [Measure.bind_congr_right (Filter.EventuallyEq.symm
+    ((hasNormalizedLeafConditionals_iff m η).mp h)), funext (conditionalMeasure_def μ η.label)]
+  simpa only [Kernel.coe_comap, Function.comp_def] using
+    (η.measurable_label.invariant_factorDisintegration_comap μ).def
 
 /-- If averaging over leaves returns the original measure, the conditional
 laws themselves are normalized leaf laws. -/
@@ -69,10 +71,13 @@ theorem hasNormalizedLeafConditionals_of_leafAverage_eq
   · simp only [ρ, Measure.leafKernel_apply]
     refine Filter.Eventually.of_forall fun x ↦ ?_
     filter_upwards [ae_normalizedLeaf_eq m η.measurable_label x] with y hy
+    simp only [κ, Kernel.comap_apply]
     exact congrArg (factorDisintegration η.label μ) hy
-  · filter_upwards [η.ae_atom_subset_orbit, η.measurable_label.ae_ae_comap_label_eq μ]
+  · filter_upwards [η.ae_atom_subset_orbit, ae_ae_conditionalMeasure_eq η.measurable_label μ]
       with x ho hmem
     simp only [ρ, Measure.leafKernel_apply]
+    rw [conditionalMeasure_def] at hmem
+    simp only [κ, Kernel.comap_apply]
     filter_upwards [hmem] with y hy using normalizedLeaf_eq_of_mem m hy (ho hy)
   · exact η.measurable_label.ae_ae_factorDisintegration_comap_eq μ
 

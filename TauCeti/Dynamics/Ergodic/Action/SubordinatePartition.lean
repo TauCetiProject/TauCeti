@@ -26,6 +26,10 @@ for the atom, which matters when the orbit map has a noncompact stabilizer.
 
 ## Main results
 
+* `TauCeti.SubordinatePartition.Increasing` requires the transformed label to refine
+  the original label almost everywhere.
+* `TauCeti.SubordinatePartition.tendsto_measure_change` shows that as translations tend
+  to the identity, the measure of points that change their label tends to zero.
 * `TauCeti.SubordinatePartition.ae_atom_subset_orbit`: almost every atom lies in one `V`-orbit.
 * `TauCeti.SubordinatePartition.relabel`: relabeling by a measurable equivalence of standard Borel
   spaces.

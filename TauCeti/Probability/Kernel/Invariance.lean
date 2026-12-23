@@ -9,6 +9,7 @@ public import TauCeti.Probability.Kernel.PMF
 public import Mathlib.Probability.Kernel.Invariance
 public import Mathlib.Probability.Kernel.Composition.MeasureCompProd
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Defs
+import Mathlib.Probability.Kernel.CompProdEqIff
 import TauCeti.MeasureTheory.Integral.Bind
 import TauCeti.Probability.Kernel.Composition.Power
 
@@ -56,6 +57,10 @@ row-vector and symmetric-matrix forms are in `TauCeti.Probability.Kernel.Matrix.
 
 ## Main statements
 
+* `TauCeti.compProd_apply_prod_eq_lintegral_of_bind_eq` gives an integral formula
+  for the mass of a rectangle under a composition-product measure.
+* `ProbabilityTheory.Kernel.ae_eq_of_invariant` identifies two kernels that preserve
+  the same finite measure and are constant on the same atoms.
 * `ProbabilityTheory.Kernel.Invariant.id`, `ProbabilityTheory.Kernel.Invariant.zero`,
   `ProbabilityTheory.Kernel.Invariant.smul`, `ProbabilityTheory.Kernel.Invariant.add`:
   invariance under `Kernel.id` and closure of `κ`-invariant measures under `0`, scalar
@@ -344,8 +349,9 @@ theorem IsReversible.withDensity_ofReal_bind {κ : Kernel α α} [IsMarkovKernel
       (by rwa [hinv])).1
   have hae' : (fun x ↦ ENNReal.ofReal (f x)) =ᵐ[π] fun x ↦ ENNReal.ofReal (f' x) :=
     hae.mono fun x hx ↦ by simp only [hx]
-  rw [withDensity_congr_ae hae', h.withDensity_bind hf'.measurable.ennreal_ofReal]
-  refine withDensity_congr_ae ?_
+  rw [MeasureTheory.withDensity_congr_ae hae',
+    h.withDensity_bind hf'.measurable.ennreal_ofReal]
+  refine MeasureTheory.withDensity_congr_ae ?_
   filter_upwards [hrows, hrows0, hint] with x hx hx0 hxi
   rw [ofReal_integral_eq_lintegral_ofReal hxi hx0]
   exact lintegral_congr_ae (hx.mono fun y hy ↦ by simp only [hy])
@@ -539,3 +545,62 @@ theorem sum_sum_mul_measureReal_left {T : Type*} [Fintype T] [MeasurableSpace T]
 end Fintype
 
 end ProbabilityTheory.Kernel
+
+open MeasureTheory ProbabilityTheory Set
+
+namespace TauCeti
+
+section Kernel
+
+variable {X : Type*} [MeasurableSpace X] {μ : Measure X} {κ ρ : Kernel X X}
+
+section
+
+variable [SFinite μ] [IsSFiniteKernel κ]
+
+/-- A stationary kernel gives an integral formula for a rectangle. -/
+theorem compProd_apply_prod_eq_lintegral_of_bind_eq (hρ : μ.bind ρ = μ)
+    (hκ : ∀ᵐ x ∂μ, ∀ᵐ y ∂ρ x, κ y = κ x)
+    {s t : Set X} (hs : MeasurableSet s) (ht : MeasurableSet t) :
+    (μ ⊗ₘ κ) (s ×ˢ t) = ∫⁻ x, κ x t * ρ x s ∂μ := by
+  have hm := (κ.measurable_coe ht).indicator hs
+  rw [Measure.compProd_apply_prod hs ht, ← lintegral_indicator hs]
+  conv_lhs => arg 1; rw [← hρ]
+  rw [Measure.lintegral_bind ρ.measurable.aemeasurable hm.aemeasurable]
+  apply lintegral_congr_ae
+  filter_upwards [hκ] with x hx
+  rw [← lintegral_indicator_const hs]
+  apply lintegral_congr_ae
+  filter_upwards [hx] with y hy
+  simp [indicator, hy]
+
+/-- If each kernel is constant on the atoms of the other, the two laws agree
+after the coordinates are exchanged. -/
+private theorem compProd_apply_prod_swap_of_bind_eq [IsSFiniteKernel ρ]
+    (hρ : μ.bind ρ = μ) (hκ : μ.bind κ = μ)
+    (hκρ : ∀ᵐ x ∂μ, ∀ᵐ y ∂ρ x, κ y = κ x) (hρκ : ∀ᵐ x ∂μ, ∀ᵐ y ∂κ x, ρ y = ρ x)
+    {s t : Set X} (hs : MeasurableSet s) (ht : MeasurableSet t) :
+    (μ ⊗ₘ κ) (s ×ˢ t) = (μ ⊗ₘ ρ) (t ×ˢ s) := by
+  rw [compProd_apply_prod_eq_lintegral_of_bind_eq hρ hκρ hs ht,
+    compProd_apply_prod_eq_lintegral_of_bind_eq hκ hρκ ht hs]
+  exact lintegral_congr fun x ↦ mul_comm _ _
+
+end
+
+variable [IsFiniteMeasure μ] [IsFiniteKernel κ] [IsFiniteKernel ρ]
+
+/-- Two stationary kernels with the same atoms agree almost surely.
+Only one of the kernels needs a separate constancy hypothesis on its own atoms. -/
+theorem _root_.ProbabilityTheory.Kernel.ae_eq_of_invariant
+    [MeasurableSpace.CountablyGenerated X] (hκ : κ.Invariant μ) (hρ : ρ.Invariant μ)
+    (hκρ : ∀ᵐ x ∂μ, ∀ᵐ y ∂ρ x, κ y = κ x) (hρκ : ∀ᵐ x ∂μ, ∀ᵐ y ∂κ x, ρ y = ρ x)
+    (hκκ : ∀ᵐ x ∂μ, ∀ᵐ y ∂κ x, κ y = κ x) : κ =ᵐ[μ] ρ := by
+  apply Kernel.ae_eq_of_compProd_eq
+  apply Measure.ext_prod
+  intro s t hs ht
+  exact (compProd_apply_prod_swap_of_bind_eq hκ.def hκ.def hκκ hκκ hs ht).trans
+    (compProd_apply_prod_swap_of_bind_eq hρ.def hκ.def hκρ hρκ ht hs)
+
+end Kernel
+
+end TauCeti

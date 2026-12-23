@@ -77,7 +77,9 @@ theorem haarChar_def : A.haarChar = mulEquivHaarChar A.D := (rfl)
   unfold haarChar
   exact_mod_cast (mulEquivHaarChar_pos A.D).ne'
 
-@[simp] theorem haarChar_ne_top : A.haarChar ≠ ∞ := ENNReal.coe_ne_top
+@[simp] theorem haarChar_ne_top : A.haarChar ≠ ∞ := by
+  rw [haarChar_def]
+  exact ENNReal.coe_ne_top
 
 theorem one_le_haarChar : 1 ≤ A.haarChar :=
   TauCeti.one_le_mulEquivHaarChar_of_tendsto_iterate_symm (D := A.D) A.contracting
