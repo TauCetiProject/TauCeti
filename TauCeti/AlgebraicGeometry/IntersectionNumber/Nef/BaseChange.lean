@@ -19,7 +19,6 @@ import TauCeti.AlgebraicGeometry.LineBundle.Limit.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.ContractedCurve
 import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Basic
-import TauCeti.AlgebraicGeometry.ResidueDegree
 
 /-!
 # Numerical triviality and nefness under field extension
@@ -34,16 +33,18 @@ For ascent, spread a proper test scheme, its map to the ambient scheme and ample
 the inverse class out to a finitely generated subalgebra. A nonfinite proper morphism
 contracts a curve over a closed point. That curve is proper over the original field, so
 nefness rules it out. Applying the result to both a class and its inverse gives invariance
-of numerical triviality. The resulting injection `numericalBaseChange` on integral
-numerical classes respects field towers. On the fibres of a proper morphism this gives
+of numerical triviality. The induced map `numericalBaseChange` on integral
+numerical classes respects field towers and is injective for cartesian squares.
+On the fibres of a proper morphism this gives
 tests for relative numerical triviality and nefness after base change.
 
 The proof uses the curve ampleness criterion (`isAmple_of_eulerDegree_pos` and
 `IsAmple.intersectionNumber_pos`, Stacks Project, §33.44) and the limit theorems
 `IsLimit.exists_isPullback_of_isProper`,
 `Scheme.exists_π_app_comp_eq_of_locallyOfFinitePresentation`
-and `IsLimit.exists_isAmple_pullback`. The construction of the limit of the models follows
-`TauCeti.AlgebraicGeometry.Limits.Descent`. The residue-field comparison follows
+and `IsLimit.exists_isAmple_pullback`. The limit of the models uses
+`IsLimit.pullbackOverOfIsPullback`, shared with `TauCeti.AlgebraicGeometry.Limits.Descent`.
+The residue-field comparison follows
 `isAmple_pullback_fiberι_iff_of_isPullback` in `LineBundle.RelativelyAmple.AmpleLocus`.
 -/
 
@@ -68,11 +69,9 @@ theorem IsNef.isFinite_of_isAmple_pullback_inv [IsSeparated x] [LocallyOfFiniteT
   obtain ⟨z, hz, C, i, hi, hC, hdim⟩ := p.exists_curve_in_fiber_of_not_isFinite hp
   have : IsClosedImmersion (p.fiberι z) := p.isClosedImmersion_fiberι hz
   -- The residue field of the closed point is finite over the ground field.
-  have : IsFinite (S.fromSpecResidueField z ≫ s) := by
-    have : IsFinite (Spec.map (s.residueFieldMap z)) :=
-      (IsFinite.SpecMap_iff _).mpr (s.finite_residueFieldMap_of_isClosed hz)
-    rw [← s.SpecMap_residueFieldMap_fromSpecResidueField z]
-    infer_instance
+  have := isClosed_singleton_iff_isClosedImmersion.mp hz
+  have : IsFinite (S.fromSpecResidueField z ≫ s) :=
+    isFinite_iff_locallyOfFiniteType_of_jacobsonSpace.mpr inferInstance
   let j := i ≫ p.fiberι z
   let : C.Over (Spec (.of k)) := ⟨(j ≫ g) ≫ x⟩
   have : IsProper (C ↘ Spec (.of k)) := by
@@ -125,9 +124,8 @@ private theorem isFinite_of_isAmple_pullback_inv_of_limit
     (Classical.choice IsCofiltered.nonempty) q
   -- Work over the stages mapping to i, with the given test scheme as the limit.
   let E := D.pullbackOver p
-  let d := (c.pullbackOver p).extend sq.flip.isoPullback.hom
-  have hd : IsLimit d := (hc.pullbackOver p).ofIsoLimit
-    (Cone.ext sq.flip.isoPullback.symm (fun j ↦ by simp [d]))
+  let d := c.pullbackOverOfIsPullback sq
+  have hd := hc.pullbackOverOfIsPullback sq
   let t : E ⟶ (Functor.const _).obj (Spec (.of k)) :=
     { app j := pullback.fst (D.map j.hom) p ≫ s.app j.left
       naturality j l f := by
@@ -136,7 +134,10 @@ private theorem isFinite_of_isAmple_pullback_inv_of_limit
   have : LocallyOfFinitePresentation x :=
     LocallyOfFinitePresentation.iff_locallyOfFiniteType.mpr inferInstance
   obtain ⟨j, u, hu, hu'⟩ := Scheme.exists_π_app_comp_eq_of_locallyOfFinitePresentation
-    E t x d hd g (by ext l; simpa [d, t] using hg l.left)
+    E t x d hd g (by
+      ext l
+      exact ((c.isPullback_pullbackOverOfIsPullback_π_app sq l).w_assoc
+        (s.app l.left)).trans (hg l.left))
   rw [← hu, ← pullback_comp] at h
   obtain ⟨l, f, hf⟩ := hd.exists_isAmple_pullback h
   rw [pullback_comp] at hf
@@ -147,10 +148,7 @@ private theorem isFinite_of_isAmple_pullback_inv_of_limit
     simp only [Category.assoc, hu', t.naturality, Functor.const_obj_map,
       Functor.const_obj_obj, Category.comp_id]
     rfl
-  have hl : IsPullback (d.π.app l) q (pullback.fst (D.map l.hom) p) (c.π.app l.left) := by
-    refine IsPullback.of_right ?_ (by simp [d]) (IsPullback.of_hasPullback (D.map l.hom) p).flip
-    simpa [d] using sq
-  exact MorphismProperty.of_isPullback hl hfin
+  exact MorphismProperty.of_isPullback (c.isPullback_pullbackOverOfIsPullback_π_app sq l) hfin
 
 variable [Algebra k K] {π : Y ⟶ X} {y : Y ⟶ Spec (.of K)}
 
@@ -208,6 +206,14 @@ theorem isNef_pullback_iff_of_isPullback [IsSeparated x] [LocallyOfFiniteType x]
   have : IsAffineHom b := MorphismProperty.of_isPullback (IsPullback.of_hasPullback p r).flip this
   exact h.pullback b
 
+/-- Pullback along a morphism of proper schemes over a field extension preserves numerical
+triviality. -/
+theorem NumericallyTrivial.pullback_of_comp_eq [IsProper x] [IsProper y]
+    (ha : NumericallyTrivial k x a) (hπ : π ≫ x = y ≫ Spec.algebraMap k K) :
+    NumericallyTrivial K y (pullback π a) := by
+  rw [numericallyTrivial_iff_isNef_and_isNef_inv, ← pullback_inv]
+  exact ⟨ha.isNef.pullback_of_comp_eq hπ, ha.inv.isNef.pullback_of_comp_eq hπ⟩
+
 /-- **Numerical triviality is invariant under extension of the ground field** for every
 proper scheme, including those with nonreduced or reducible geometric fibres. -/
 theorem numericallyTrivial_pullback_iff_of_isPullback [IsProper x]
@@ -222,27 +228,25 @@ section NumericalClasses
 
 variable [IsProper x] [IsProper y]
 
-/-- Base change of integral numerical classes along a field extension, computed on the
-specified cartesian square. -/
-noncomputable def numericalBaseChange (sq : IsPullback π y x (Spec.algebraMap k K)) :
+/-- Pullback of integral numerical classes along a morphism over a field extension. -/
+noncomputable def numericalBaseChange (sq : CommSq π y x (Spec.algebraMap k K)) :
     LineBundleClass X ⧸ numericallyTrivialClasses k x →*
       LineBundleClass Y ⧸ numericallyTrivialClasses K y :=
   QuotientGroup.map _ _ (pullbackHom π) fun _ ha ↦ by
-    rw [Subgroup.mem_comap, pullbackHom_apply, mem_numericallyTrivialClasses,
-      numericallyTrivial_pullback_iff_of_isPullback sq]
-    exact mem_numericallyTrivialClasses.mp ha
+    rw [Subgroup.mem_comap, pullbackHom_apply, mem_numericallyTrivialClasses]
+    exact (mem_numericallyTrivialClasses.mp ha).pullback_of_comp_eq sq.w
 
 /-- The numerical class of a line bundle extends to the class of its pullback. -/
 @[simp]
-theorem numericalBaseChange_mk (sq : IsPullback π y x (Spec.algebraMap k K))
+theorem numericalBaseChange_mk (sq : CommSq π y x (Spec.algebraMap k K))
     (a : LineBundleClass X) :
     numericalBaseChange sq a =
       (pullback π a : LineBundleClass Y ⧸ numericallyTrivialClasses K y) := by
   rw [numericalBaseChange, QuotientGroup.map_mk, pullbackHom_apply]
 
-/-- The map on integral numerical classes is injective over every field extension. -/
+/-- For a cartesian square the map on integral numerical classes is injective. -/
 theorem numericalBaseChange_injective (sq : IsPullback π y x (Spec.algebraMap k K)) :
-    Function.Injective (numericalBaseChange sq) := by
+    Function.Injective (numericalBaseChange sq.toCommSq) := by
   refine (QuotientGroup.map_injective_iff _ _ _ _).mpr fun a ha ↦ ?_
   rw [Subgroup.mem_comap, pullbackHom_apply, mem_numericallyTrivialClasses,
     numericallyTrivial_pullback_iff_of_isPullback sq] at ha
@@ -253,17 +257,17 @@ variable (x) in
 @[simp]
 theorem numericalBaseChange_id :
     numericalBaseChange (π := 𝟙 X) (y := x) (x := x)
-      (by simpa [Spec.algebraMap] using IsPullback.id_horiz x) = MonoidHom.id _ := by
+      ⟨by simp [Spec.algebraMap]⟩ = MonoidHom.id _ := by
   ext a
   simp [pullback_id]
 
 /-- Numerical base change is functorial in towers of field extensions. -/
 theorem numericalBaseChange_comp {F : Type u} [Field F] [Algebra K F] [Algebra k F]
     [IsScalarTower k K F] {Z : Scheme.{u}} {z : Z ⟶ Spec (.of F)} [IsProper z] {ρ : Z ⟶ Y}
-    (sq : IsPullback π y x (Spec.algebraMap k K))
-    (sq' : IsPullback ρ z y (Spec.algebraMap K F)) :
+    (sq : CommSq π y x (Spec.algebraMap k K))
+    (sq' : CommSq ρ z y (Spec.algebraMap K F)) :
     numericalBaseChange (π := ρ ≫ π) (y := z) (x := x)
-        (by simpa only [Spec.algebraMap_comp_algebraMap] using sq'.paste_horiz sq) =
+        (by simpa only [Spec.algebraMap_comp_algebraMap] using sq'.horiz_comp sq) =
       (numericalBaseChange sq').comp (numericalBaseChange sq) := by
   ext a
   simp
@@ -284,19 +288,32 @@ theorem isNef_pullback_fiberι_iff_of_isPullback [IsSeparated f] [LocallyOfFinit
         (pullback (f.fiberι (g s')) a) := by
   let _ : Algebra (S.residueField (g s')) (S'.residueField s') :=
     (g.residueFieldMap s').hom.toAlgebra
-  have : IsSeparated (f.fiberToSpecResidueField (g s')) :=
-    MorphismProperty.of_isPullback (.of_hasPullback _ _) ‹_›
-  have : LocallyOfFiniteType (f.fiberToSpecResidueField (g s')) :=
-    MorphismProperty.of_isPullback (.of_hasPullback _ _) ‹_›
   rw [pullback_comp, ← sq.toCommSq.fiberBaseChangeMap_comp_fiberι s', ← pullback_comp]
   exact isNef_pullback_iff_of_isPullback (k := S.residueField (g s')) (K := S'.residueField s')
     (sq.isPullback_fiberBaseChangeMap s')
 
-/-- Relative nefness is preserved by arbitrary base change. -/
-theorem IsRelNef.of_isPullback [IsSeparated f] [LocallyOfFiniteType f] (ha : IsRelNef f a)
-    (sq : IsPullback π f' f g) : IsRelNef f' (LineBundleClass.pullback π a) :=
-  (isRelNef_iff _ _).mpr fun s' ↦
-    (isNef_pullback_fiberι_iff_of_isPullback sq s').mpr ((isRelNef_iff _ _).mp ha (g s'))
+/-- Numerical triviality on a single fibre is invariant under base change to the residue
+field of a point above it. -/
+theorem numericallyTrivial_pullback_fiberι_iff_of_isPullback [IsProper f]
+    (sq : IsPullback π f' f g) (s' : S') :
+    NumericallyTrivial (S'.residueField s') (f'.fiberToSpecResidueField s')
+        (pullback (f'.fiberι s') (pullback π a)) ↔
+      NumericallyTrivial (S.residueField (g s')) (f.fiberToSpecResidueField (g s'))
+        (pullback (f.fiberι (g s')) a) := by
+  have : IsProper f' := MorphismProperty.of_isPullback sq inferInstance
+  rw [numericallyTrivial_iff_isNef_and_isNef_inv, ← pullback_inv, ← pullback_inv,
+    isNef_pullback_fiberι_iff_of_isPullback sq, isNef_pullback_fiberι_iff_of_isPullback sq,
+    numericallyTrivial_iff_isNef_and_isNef_inv, pullback_inv]
+
+/-- Pullback along a morphism of families preserves relative nefness. -/
+theorem IsRelNef.of_commSq [IsSeparated f] [LocallyOfFiniteType f] (ha : IsRelNef f a)
+    (sq : CommSq π f' f g) : IsRelNef f' (LineBundleClass.pullback π a) := by
+  refine (isRelNef_iff _ _).mpr fun s' ↦ ?_
+  let _ : Algebra (S.residueField (g s')) (S'.residueField s') :=
+    (g.residueFieldMap s').hom.toAlgebra
+  rw [pullback_comp, ← sq.fiberBaseChangeMap_comp_fiberι s', ← pullback_comp]
+  exact ((isRelNef_iff _ _).mp ha (g s')).pullback_of_comp_eq
+    (sq.fiberBaseChangeMap_comp_fiberToSpecResidueField s')
 
 /-- Surjective base change detects relative nefness. -/
 theorem isRelNef_pullback_iff_of_isPullback [IsSeparated f] [LocallyOfFiniteType f]
@@ -304,22 +321,20 @@ theorem isRelNef_pullback_iff_of_isPullback [IsSeparated f] [LocallyOfFiniteType
   rw [isRelNef_iff, isRelNef_iff f, g.surjective.forall]
   exact forall_congr' (isNef_pullback_fiberι_iff_of_isPullback sq)
 
-/-- Relative numerical triviality is preserved by arbitrary base change. -/
-theorem RelNumericallyTrivial.of_isPullback [IsProper f] (ha : RelNumericallyTrivial f a)
-    (sq : IsPullback π f' f g) : RelNumericallyTrivial f' (LineBundleClass.pullback π a) := by
-  have : IsProper f' := MorphismProperty.of_isPullback sq inferInstance
+/-- Pullback along a morphism of proper families preserves relative numerical triviality. -/
+theorem RelNumericallyTrivial.of_commSq [IsProper f] [IsProper f']
+    (ha : RelNumericallyTrivial f a) (sq : CommSq π f' f g) :
+    RelNumericallyTrivial f' (LineBundleClass.pullback π a) := by
   rw [relNumericallyTrivial_iff_isRelNef_and_isRelNef_inv] at ha ⊢
   rw [← pullback_inv]
-  exact ⟨ha.1.of_isPullback sq, ha.2.of_isPullback sq⟩
+  exact ⟨ha.1.of_commSq sq, ha.2.of_commSq sq⟩
 
 /-- Surjective base change detects relative numerical triviality. -/
 theorem relNumericallyTrivial_pullback_iff_of_isPullback [IsProper f] [Surjective g]
     (sq : IsPullback π f' f g) : RelNumericallyTrivial f' (pullback π a) ↔
       RelNumericallyTrivial f a := by
-  have : IsProper f' := MorphismProperty.of_isPullback sq inferInstance
-  rw [relNumericallyTrivial_iff_isRelNef_and_isRelNef_inv, ← pullback_inv,
-    isRelNef_pullback_iff_of_isPullback sq, isRelNef_pullback_iff_of_isPullback sq,
-    relNumericallyTrivial_iff_isRelNef_and_isRelNef_inv]
+  rw [relNumericallyTrivial_iff, relNumericallyTrivial_iff f, g.surjective.forall]
+  exact forall_congr' (numericallyTrivial_pullback_fiberι_iff_of_isPullback sq)
 
 variable (Ω : S → Type u) [∀ s, Field (Ω s)] [∀ s, Algebra (S.residueField s) (Ω s)]
 
@@ -332,10 +347,6 @@ theorem isRelNef_iff_forall_isNef_fiber_baseChange [IsSeparated f] [LocallyOfFin
       IsNef (Ω s) (pullback.snd p r) (pullback (pullback.fst p r ≫ f.fiberι s) a) := by
   rw [isRelNef_iff]
   refine forall_congr' fun s ↦ ?_
-  have : IsSeparated (f.fiberToSpecResidueField s) :=
-    MorphismProperty.of_isPullback (.of_hasPullback _ _) ‹_›
-  have : LocallyOfFiniteType (f.fiberToSpecResidueField s) :=
-    MorphismProperty.of_isPullback (.of_hasPullback _ _) ‹_›
   dsimp only
   rw [← pullback_comp, isNef_pullback_iff_of_isPullback (.of_hasPullback _ _)]
 
