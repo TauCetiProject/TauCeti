@@ -13,6 +13,7 @@ import TauCeti.Analysis.Calculus.FDeriv.Measurable
 import TauCeti.Analysis.Normed.Operator.Prod
 import TauCeti.Analysis.Sobolev.Morrey.Basic
 import TauCeti.MeasureTheory.Function.Lp.ContinuousRepresentative
+import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Measure.Haar.Prod.Basic
 import TauCeti.MeasureTheory.Measure.WithDensity
@@ -424,7 +425,7 @@ theorem memLp_areaMeasure_of_continuousOn (hρ : IsWeight U ρ) {E : Type*}
   obtain ⟨M, hM⟩ := hK.exists_bound_of_continuousOn (hg.mono hKU)
   have hsupp : Function.support g ⊆ K := fun z hz ↦ by_contra fun h ↦ hz (hgK z h)
   rw [← Set.indicator_eq_self.2 hsupp]
-  exact memLp_indicator_of_continuousOn_of_norm_le hK.measurableSet
+  exact memLp_indicator_of_continuousOn_of_norm_le hK.measurableSet.nullMeasurableSet
     (hρ.areaMeasure_lt_top hK hKU).ne (hg.mono hKU) hM
 
 /-! ### Weights of bounded geometry and Morrey's estimate -/

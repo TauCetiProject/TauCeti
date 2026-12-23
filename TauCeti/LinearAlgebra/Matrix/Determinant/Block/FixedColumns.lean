@@ -11,7 +11,7 @@ import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.Tactic.LinearCombination
 
 /-!
-# Determinants of block-column matrices with fixed columns
+# Determinants of block matrices with fixed columns or rows
 
 Let `Z : Matrix L N R` be a block of fixed columns and `e : L ≃ a ⊕ N` an ordering of the columns
 of the square matrix `(X | Z)`, with variable columns `X : Matrix L a R`. If a square matrix `U`
@@ -19,7 +19,8 @@ reordered by `e` has a first row block annihilating `Z`, then `U * (X | Z)` is b
 `det U * det (X | Z)` is the product of the two diagonal block determinants; when `U * V = 1`,
 `det (X | Z)` is `det V` times that product. Over a field, choosing
 `U` as the inverse of one nonsingular completion `(X₀ | Z)` shows that `X ↦ det (X | Z)` is a
-constant multiple of a single determinant `det (Y * X)`.
+constant multiple of a single determinant `det (Y * X)`. Transposing gives the same for a matrix `X`
+stacked over fixed rows.
 
 ## Main results
 
@@ -29,6 +30,8 @@ constant multiple of a single determinant `det (Y * X)`.
   `det (X | Z)`.
 * `Matrix.exists_det_fromCols_submatrix_eq_mul_det`: over a field there are `γ` and `Y` with
   `det (X | Z) = γ * det (Y * X)` for every `X`.
+* `Matrix.exists_det_fromRows_submatrix_eq_mul_det`: the version for a matrix stacked over fixed
+  rows, with columns selected by any map.
 
 ## References
 
@@ -38,6 +41,11 @@ Adapted from `New.det_mul_det_fromCols` and `New.exists_det_fromCols_eq_mul_det`
 which descends from <https://github.com/lsernau/grh-lean>. There the field version clears the
 columns of `Z` with a unimodular matrix; here it inverts one nonsingular completion of `Z`, and
 the factorisation is stated without the transpose.
+
+`Matrix.exists_det_fromRows_submatrix_eq_mul_det` is adapted from
+`New.Rows.exists_eval_stackedDet_eq` in `src/New/Determinant/Exchange/ExplicitMatching.lean` of the
+same repository at the same commit. There the rows are the values of a matrix of variables and the
+columns are ordered by a bijection.
 -/
 
 public section
@@ -102,5 +110,23 @@ theorem exists_det_fromCols_submatrix_eq_mul_det {K : Type*} [Field K] (e : L �
   rw [det_fromCols_submatrix_eq_of_mul_eq_one e
     (nonsing_inv_mul _ (isUnit_iff_ne_zero.mpr hX₀)) X Z hQ₁]
   ring
+
+omit [DecidableEq L] in
+/-- Over a field, the determinant of `X` stacked over fixed rows `Z`, columns selected by `e`, is
+`γ * det (X * Y)` for one scalar `γ` and one matrix `Y` independent of `X`. -/
+theorem exists_det_fromRows_submatrix_eq_mul_det {K : Type*} [Field K] [Fintype N]
+    [DecidableEq N] (e : a ⊕ N → L) (Z : Matrix N L K) :
+    ∃ (γ : K) (Y : Matrix L a K), ∀ X : Matrix a L K,
+      ((fromRows X Z).submatrix id e).det = γ * (X * Y).det := by
+  classical
+  obtain ⟨γ, Y, hY⟩ := exists_det_fromCols_submatrix_eq_mul_det (.refl _) (Z.submatrix id e)ᵀ
+  refine ⟨γ, (1 : Matrix L L K).submatrix id e * Yᵀ, fun X ↦ ?_⟩
+  have h_cols : X * (1 : Matrix L L K).submatrix id e = X.submatrix id e :=
+    Matrix.mul_submatrix_one (.refl L) e X
+  have h_stack : ((fromRows X Z).submatrix id e)ᵀ =
+      (fromCols (X.submatrix id e)ᵀ (Z.submatrix id e)ᵀ).submatrix id (Equiv.refl _) := by
+    ext i (k | k) <;> simp
+  rw [← det_transpose, h_stack, hY, ← det_transpose, transpose_mul, transpose_transpose,
+    ← Matrix.mul_assoc, h_cols]
 
 end Matrix

@@ -20,7 +20,7 @@ resolution of the localization used to compute derived Hom in Habiro completion.
 The localization has its antecedent in Manin's localization of `ℤ[X]` at `X` and the cyclotomic
 polynomials. The telescope follows the free resolution in the proof of Wagner's Lemma B.2.
 To express a cocone leg as a ring fraction, rewrite with
-`LinearMap.localizationSequentialCocone_ι_app` and `IsLocalization.mk'_eq_mk'`.
+`LinearMap.localizationSequentialCocone_algebraLinearMap_ι_app`.
 
 ## References
 

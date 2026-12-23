@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Conformity
-import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.ScottZhang
+import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.ScottZhang.Basic
 
 /-!
 # Zero boundary values of Lagrange functions

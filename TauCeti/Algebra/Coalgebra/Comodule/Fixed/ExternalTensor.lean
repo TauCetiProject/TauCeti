@@ -56,30 +56,20 @@ variable {k B C M N : Type*} [CommRing k] [Semiring B] [Bialgebra k B] [Semiring
 variable [AddCommGroup M] [Module k M] [Comodule k B M]
 variable [AddCommGroup N] [Module k N] [Comodule k C N]
 
-/-- The difference of the coaction and the trivial coaction. Its kernel is the fixed submodule. -/
-private noncomputable def defect (k B M : Type*) [CommRing k] [Semiring B] [Bialgebra k B]
-    [AddCommGroup M] [Module k M] [Comodule k B M] : M →ₗ[k] M ⊗[k] B :=
-  coact (R := k) (C := B) (M := M) - (TensorProduct.mk k M B).flip 1
-
-private theorem ker_defect :
-    LinearMap.ker (defect k B M) = (fixedSubcomodule k B M).toSubmodule := by
-  ext m
-  simp [defect, sub_eq_zero]
-
-private theorem rTensor_defect_eq_zero {v : M ⊗[k] N}
+private theorem rTensor_coactSubTmulOne_eq_zero {v : M ⊗[k] N}
     (hv : externalCoact (R := k) (B := B) (C := C) v = v ⊗ₜ 1) :
-    (defect k B M).rTensor N v = 0 := by
-  rw [defect, LinearMap.rTensor_sub, LinearMap.sub_apply,
+    (coactSubTmulOne k B M).rTensor N v = 0 := by
+  rw [coactSubTmulOne_def, LinearMap.rTensor_sub, LinearMap.sub_apply,
     rTensor_coact_eq_lTensor_counit_externalCoact (C := C), hv, sub_eq_zero]
   clear hv
   induction v with
   | add v v' h h' => simp only [add_tmul, map_add, h, h']
   | tmul m n => simp [Algebra.TensorProduct.one_def]
 
-private theorem lTensor_defect_eq_zero {v : M ⊗[k] N}
+private theorem lTensor_coactSubTmulOne_eq_zero {v : M ⊗[k] N}
     (hv : externalCoact (R := k) (B := B) (C := C) v = v ⊗ₜ 1) :
-    (defect k C N).lTensor M v = 0 := by
-  rw [defect, LinearMap.lTensor_sub, LinearMap.sub_apply,
+    (coactSubTmulOne k C N).lTensor M v = 0 := by
+  rw [coactSubTmulOne_def, LinearMap.lTensor_sub, LinearMap.sub_apply,
     lTensor_coact_eq_lTensor_counit_externalCoact (B := B), hv, sub_eq_zero]
   clear hv
   induction v with
@@ -101,9 +91,10 @@ theorem toSubmodule_fixedSubcomodule_externalTensor :
   apply le_antisymm
   · intro v hv
     have hv' : externalCoact (R := k) (B := B) (C := C) v = v ⊗ₜ 1 := by simpa using hv
-    have : Module.Flat k (M ⧸ LinearMap.ker (defect k B M)) := by rwa [ker_defect]
-    rw [← ker_defect, ← ker_defect, mapIncl, ← LinearMap.ker_rTensor_inf_ker_lTensor]
-    exact ⟨rTensor_defect_eq_zero hv', lTensor_defect_eq_zero hv'⟩
+    have : Module.Flat k (M ⧸ LinearMap.ker (coactSubTmulOne k B M)) := by rwa [ker_coactSubTmulOne]
+    rw [← ker_coactSubTmulOne, ← ker_coactSubTmulOne, mapIncl,
+      ← LinearMap.ker_rTensor_inf_ker_lTensor]
+    exact ⟨rTensor_coactSubTmulOne_eq_zero hv', lTensor_coactSubTmulOne_eq_zero hv'⟩
   · rw [TensorProduct.range_mapIncl, Submodule.map₂_le]
     intro m hm n hn
     have hm' := mem_fixedSubcomodule.mp hm

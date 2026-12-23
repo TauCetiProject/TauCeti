@@ -482,7 +482,7 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglueComposition
       ({z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
         ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter] i} ×ˢ univ) := by
     filter_upwards [eventually_gt_atTop 2] with R hR
-    rw [setOf_forall_ne_endCenter_plumbingMap_endCenter hq hrq hr]
+    rw [← Puncture.plumbedCenters_def, setOf_forall_ne_endCenter_plumbingMap_endCenter hq hrq hr]
     exact contDiffOn_uncurry_plumbedPerturbation hq hHa hHb hHas hHbs hab (by linarith) v
   exact ω.exists_eventually_exists_floerOperator_eq_zero_of_forall_hasBoundedGeometry
     (w := fun R ↦ preglueComposition q x u u' R)
