@@ -56,6 +56,8 @@ Kan–Quillen model structure and is not proved here.
   a homotopy, and `SSet.ihomObj₀Equiv_constMaps_app` identifies the vertices of the constant maps.
   Evaluation `Fun(K, Z) ⟶ Z` is an isomorphism when `K` is terminal
   (`SSet.isIso_evalAt_of_isTerminal`), for instance when `K = Δ[0]`.
+* `SSet.Homotopy.component_eq_ofEq_map_evalAt`: the component edge of a homotopy at a vertex is the
+  evaluation at that vertex of the corresponding edge of the internal hom.
 * `SSet.IsWeaklyContractible`: weakly contractible simplicial sets.
 * `SSet.IsWeaklyContractible.of_homotopy`: contractible simplicial sets are weakly contractible;
   in particular every standard simplex `Δ[n]` is.
@@ -146,6 +148,14 @@ lemma ihomEdgeEquiv_symm_map_evalAt_edge {Z : SSet.{u}} {f g : K ⟶ Z} (H : Hom
     (((ihomEdgeEquiv f g).symm H).map (evalAt x Z)).edge =
       yonedaEquiv (lift (const x) (𝟙 Δ[1]) ≫ H.h) := by
   rw [Edge.map_edge, ihomEdgeEquiv_symm_apply_edge, ← yonedaEquiv_comp, curry_evalAt]
+
+variable {K} in
+/-- The component is the evaluation of the internal-hom edge with its endpoints identified. -/
+lemma Homotopy.component_eq_ofEq_map_evalAt {Z : SSet.{u}} {f g : K ⟶ Z} (H : Homotopy f g)
+    (x : K _⦋0⦌) :
+    H.component x = (((ihomEdgeEquiv f g).symm H).map (evalAt x Z)).ofEq
+      (evalAt_app_ihomObj₀Equiv_symm x f) (evalAt_app_ihomObj₀Equiv_symm x g) :=
+  Edge.ext ((H.component_edge x).trans (ihomEdgeEquiv_symm_map_evalAt_edge K H x).symm)
 
 variable {K} in
 /-- Restricting the uncurried form `K ⊗ Y ⟶ Z` of `f : Y ⟶ Fun(K, Z)` to a vertex `v` of `K` is
@@ -311,7 +321,7 @@ lemma exists_homotopy_const {Z : SSet.{u}} [KanComplex Z] (f : K ⟶ Z) :
   -- the vertex `f` to that vertex, which is a homotopy from a constant map to `f`.
   let v := (ihomObj₀Equiv K Z).symm f
   refine ⟨g.app _ v, ⟨ihomEdgeEquiv _ _
-    ((Edge.ofSimplicialObjectHomotopy H.toSimplicialObjectHomotopy v).ofEq ?_ rfl)⟩⟩
+    ((H.component v).ofEq ?_ rfl)⟩⟩
   rw [Equiv.eq_symm_apply, NatTrans.comp_app, types_comp_apply, ihomObj₀Equiv_constMaps_app]
 
 /-- A weakly contractible simplicial set is connected. -/
