@@ -15,12 +15,12 @@ import TauCeti.Algebra.Module.ProjectiveCover.Multiplicity
 import TauCeti.RepresentationTheory.AsModule
 import TauCeti.RepresentationTheory.AsModule.Projective
 import TauCeti.RepresentationTheory.AsModule.Projective.Character
+import TauCeti.RepresentationTheory.BaseChange
 import TauCeti.RepresentationTheory.BaseChange.Intertwiner
 import TauCeti.RepresentationTheory.BrauerCharacter.Lattice
 import TauCeti.RepresentationTheory.Dual
 import TauCeti.RepresentationTheory.GroupAlgebra.ProjectiveLift
 import TauCeti.RepresentationTheory.Intertwining
-import TauCeti.RepresentationTheory.Invariants
 import TauCeti.RepresentationTheory.LinHom.Basic
 import TauCeti.RepresentationTheory.OfModule
 import TauCeti.RingTheory.Henselian.Basic
@@ -92,11 +92,13 @@ variable {O k L G M : Type*} [CommRing O] [IsDomain O] [IsLocalRing O] [Field k]
   [Module.Finite O M] [Group G] [Finite G] (p : ℕ) [Fact p.Prime]
   (τ : rootsOfUnity m k ≃* rootsOfUnity m L)
 
-/-- **Projective characters.** Let `ξ` be a representation of a finite group on a finitely
-generated module over a local ring `O` in which `p` is not a unit, projective over `O[G]`. The
-module is then free over `O`, and its ordinary character, read through a ring homomorphism `ι`
-compatible with the identification `τ` of roots of unity, is the Brauer character of its reduction
-at every element of `G`: at the `p`-singular elements both vanish. -/
+/-- **Projective characters.** Let `G` be a finite group and let `O` be a local domain in which `p`
+is not a unit, containing a primitive `m`-th root of unity, where `m` is divisible by the order of
+every `p`-regular element of `G`. Let `ξ` be a representation of `G` on a finitely generated
+`O`-module, projective over `O[G]`. The module is then free over `O`, and its ordinary character,
+read through a ring homomorphism `ι` compatible with the identification `τ` of roots of unity, is
+the Brauer character of its reduction at every element of `G`: at the `p`-singular elements both
+vanish. -/
 theorem brauerCharacter_baseChange_eq_character_of_projective (hp : ¬IsUnit (p : O))
     (ξ : Representation O G M) [Module.Projective O[G] ξ.asModule] (ι : O →+* L)
     (hι : ∀ x : O, x ^ m = 1 → rootsOfUnityLift τ (algebraMap O k x) = ι x)
@@ -162,12 +164,11 @@ private theorem sum_brauerCharacter_inv_mul_brauerCharacter_eq_aux [HasEnoughRoo
     · rw [brauerCharacter_of_not_coprime p τ _ hg] at h
       rw [brauerCharacter_of_not_coprime p τ σ hg, mul_zero, h, RingHom.id_apply]
   -- `Hom_G(D, k)` has the dimension of `Hom_G(K ⊗ δ, K)`, the average of the character of `δ`.
-  let triv : (trivial k G k).Equiv (baseChange k (trivial O G O)) :=
-    .mk (TensorProduct.AlgebraTensorModule.rid O k k).symm fun g ↦ by ext; simp
   rw [Finset.sum_congr rfl fun g _ ↦ hδ g,
     sum_character_mul_character_inv_eq_card_mul_finrank_baseChange (FractionRing O),
     ← finrank_intertwiningMap_baseChange_eq_of_projective k _ δ (trivial O G O),
-    (Equiv.intertwiningMapCongr e' triv.symm).finrank_eq, finrank_intertwiningMap_dual_linHom]
+    (Equiv.intertwiningMapCongr e' (baseChangeTrivialEquiv G O k)).finrank_eq,
+    finrank_intertwiningMap_dual_linHom]
 
 variable {L : Type*} [CommRing L] [IsDomain L]
   (τ : rootsOfUnity m (ResidueField O) ≃* rootsOfUnity m L)

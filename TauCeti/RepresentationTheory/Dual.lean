@@ -70,8 +70,9 @@ the tensor product of the duals is the dual of the tensor product, through
   fixing `ker ℓ` pointwise.
 * `Representation.dualDualEquiv`: a representation on a reflexive module is isomorphic to its double
   dual, by evaluation.
-* `Representation.finrank_intertwiningMap_dual_linHom`: the intertwiners `ρ → σ` have the same rank
-  as the intertwiners from the dual of `Hom_k(ρ, σ)` to the trivial representation on `k`.
+* `Representation.finrank_intertwiningMap_dual_linHom`: if the `k`-module `Hom_k(V, W)` is
+  reflexive, for instance finitely generated and projective, the intertwiners `ρ → σ` have the same
+  rank as the intertwiners from the dual of `Hom_k(ρ, σ)` to the trivial representation on `k`.
 * `Representation.dual_comp`: restricting along a group homomorphism commutes with taking duals.
 * `Representation.dual_apply_eq_one_iff`: over a field, `g` acts trivially on the dual exactly
   when it acts trivially on the space, so `Representation.dual_injective_iff`: the dual is
@@ -138,11 +139,20 @@ noncomputable def dualDualEquiv {R G V : Type*} [CommSemiring R] [Group G] [AddC
     ext v f
     simp [dual_apply, Module.Dual.transpose_apply]
 
+/-- The double dual identification sends `v` to evaluation at `v`. -/
 @[simp]
 theorem dualDualEquiv_apply {R G V : Type*} [CommSemiring R] [Group G] [AddCommMonoid V]
     [Module R V] [Module.IsReflexive R V] (ρ : Representation R G V) (v : V)
     (f : Module.Dual R V) : ρ.dualDualEquiv v f = f v :=
   (rfl)
+
+/-- The inverse of the double dual identification sends `φ` to the vector at which every linear form
+`f` takes the value `φ f`. -/
+@[simp]
+theorem apply_dualDualEquiv_symm {R G V : Type*} [CommSemiring R] [Group G] [AddCommMonoid V]
+    [Module R V] [Module.IsReflexive R V] (ρ : Representation R G V) (f : Module.Dual R V)
+    (φ : Module.Dual R (Module.Dual R V)) : f (ρ.dualDualEquiv.symm φ) = φ f :=
+  Module.apply_evalEquiv_symm_apply R V f φ
 
 section Field
 
@@ -374,7 +384,8 @@ end Representation
 
 namespace Representation
 
-/-- Intertwining maps from `ρ` to `σ` and from the dual of `Hom_k(ρ, σ)` to the trivial
+/-- If the `k`-module `Hom_k(V, W)` is reflexive (for instance, finitely generated and projective),
+then the intertwining maps from `ρ` to `σ` and those from the dual of `Hom_k(ρ, σ)` to the trivial
 representation on `k` have the same rank: both spaces are the invariants of `Hom_k(ρ, σ)`. -/
 theorem finrank_intertwiningMap_dual_linHom {k G V W : Type*} [CommRing k] [Group G]
     [AddCommGroup V] [Module k V] [AddCommGroup W] [Module k W]
