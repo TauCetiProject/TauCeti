@@ -34,8 +34,9 @@ trace-class operators on `ℓ²`.
 * `TauCeti.norm_toEuclideanCLM_inv_sub_le`: the finite section has norm at most `π`.
 * `TauCeti.harmonic_sub_one_le_norm_toEuclideanCLM_lower_inv_sub`: its lower triangle has norm
   at least `H_n - 1`.
-* `TauCeti.exists_norm_le_pi_and_log_sub_one_le_norm_lowerTriangle`: some operator of norm at
-  most `π` on `EuclideanSpace 𝕜 (Fin n)` has a lower triangle of norm at least `log n - 1`.
+* `TauCeti.exists_norm_le_pi_and_log_sub_one_le_norm_triangularTruncation`: some operator of
+  norm at most `π` on `EuclideanSpace 𝕜 (Fin n)` has a lower triangle of norm at least
+  `log n - 1`.
 
 ## References
 
@@ -99,10 +100,11 @@ theorem harmonic_sub_one_le_norm_toEuclideanCLM_lower_inv_sub (n : ℕ) :
   have hn' : (0 : ℝ) < n := by exact_mod_cast hn
   nlinarith
 
+variable (𝕜) in
 /-- **Triangular truncation is unbounded on operator matrices.** On `EuclideanSpace 𝕜 (Fin n)`
 there is an operator `B` of norm at most `π` whose lower triangular part `T`, the matrix entries
 of `B` with `j ≤ i` and zeros elsewhere, has norm at least `log n - 1`. -/
-theorem exists_norm_le_pi_and_log_sub_one_le_norm_lowerTriangle (n : ℕ) :
+theorem exists_norm_le_pi_and_log_sub_one_le_norm_triangularTruncation (n : ℕ) :
     ∃ B T : EuclideanSpace 𝕜 (Fin n) →L[𝕜] EuclideanSpace 𝕜 (Fin n),
       ‖B‖ ≤ π ∧ Real.log n - 1 ≤ ‖T‖ ∧
       ∀ i j, T (EuclideanSpace.single j 1) i =
