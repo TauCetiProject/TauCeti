@@ -430,7 +430,8 @@ theorem baseChangePointsMulEquiv_comp_baseChangeIso_hom (A : Type w) [CommRing A
       pointsMulEquiv K (K ⊗[R] V) A p := by
   unfold baseChangeIso
   exact CommHopfAlgCat.apply_comp_isoOfPointsTower_hom _ _ _
-    baseChangePointsMulEquiv_mapValue_congr (pointsMulEquiv K (K ⊗[R] V) A) (baseChangePointsMulEquiv R V K A)
+    baseChangePointsMulEquiv_mapValue_congr (pointsMulEquiv K (K ⊗[R] V) A)
+    (baseChangePointsMulEquiv R V K A)
     (fun _ ↦ baseChangePointsMulEquiv_mapValue_congr) p
 
 end BaseChange

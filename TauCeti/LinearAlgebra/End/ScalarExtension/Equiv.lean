@@ -14,10 +14,10 @@ public import TauCeti.LinearAlgebra.End.ScalarExtension
 Let `M` be a module over a commutative semiring `R` and `φ : A →ₐ[R] B` a homomorphism of
 commutative `R`-algebras, with the induced map `φ_M : A ⊗[R] M → B ⊗[R] M`. A `B`-linear
 automorphism `g'` of `B ⊗[R] M` *extends* an `A`-linear automorphism `g` of `A ⊗[R] M` when
-`g' ∘ φ_M = φ_M ∘ g`. The extension is unique, since `M` spans `B ⊗[R] M` over `B`. This file shows that extension is
-compatible with conjugation by the scalar extension of an equivalence of modules `M ≃ N`, and with
-the canonical equivalences `A ⊗[K] (K ⊗[R] M) ≃ A ⊗[R] M` for `K`-algebras `A`. These facts identify
-functors of points given by automorphisms of scalar extensions.
+`g' ∘ φ_M = φ_M ∘ g`. The extension is unique, since `M` spans `B ⊗[R] M` over `B`. This file
+shows that extension is compatible with conjugation by the scalar extension of an equivalence of
+modules `M ≃ N`, and with the canonical equivalences `A ⊗[K] (K ⊗[R] M) ≃ A ⊗[R] M` for `K`-algebras
+`A`. These facts identify functors of points given by automorphisms of scalar extensions.
 
 ## Main results
 

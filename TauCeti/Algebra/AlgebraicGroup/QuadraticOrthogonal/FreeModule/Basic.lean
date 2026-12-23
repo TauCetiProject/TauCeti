@@ -403,7 +403,8 @@ theorem map_baseChangeHopfIdeal_definingHopfIdeal :
     (CommHopfAlgCat.baseChangeHopfIdeal (K := K) (definingHopfIdeal q)).map
         (GeneralLinear.FreeModule.baseChangeIso.{u, v, t} R V K).hom.hom =
       definingHopfIdeal (q.scalarExtension K) :=
-  CommHopfAlgCat.map_baseChangeHopfIdeal_eq_of_forall_mem_iff.{u, u, max u t} _ _ fun A _ _ _ _ p ↦ by
+  CommHopfAlgCat.map_baseChangeHopfIdeal_eq_of_forall_mem_iff.{u, u, max u t} _ _
+    fun A _ _ _ _ p ↦ by
     rw [mem_quotientPointsSubgroup_definingHopfIdeal_iff,
       mem_quotientPointsSubgroup_definingHopfIdeal_iff,
       ← GeneralLinear.FreeModule.baseChangePointsMulEquiv_comp_baseChangeIso_hom R V K A p,
