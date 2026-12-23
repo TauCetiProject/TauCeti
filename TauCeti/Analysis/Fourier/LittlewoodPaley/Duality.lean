@@ -52,29 +52,6 @@ namespace TauCeti
 variable {V X : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   [MeasurableSpace V] [BorelSpace V] [NormedAddCommGroup X] [NormedSpace ℂ X] [CompleteSpace X]
 
-/-- Restricting integrable frequency data of an inverse Fourier test to the reflected band `-B`
-does not change its pairing with the inverse transform of data supported in `B`. -/
-private theorem integral_fourierInv_apply_eq_indicator {p q : ℝ≥0∞}
-    [q.HolderConjugate p] {B : Set V} (hB : MeasurableSet B)
-    {v : V → StrongDual ℂ X} (hv : Integrable v) {K : ℝ} (hvK : ∀ᵐ ξ, ‖v ξ‖ ≤ K)
-    (hvq : MemLp (𝓕⁻ v) q volume) (hBq : MemLp (𝓕⁻ ((-B).indicator v)) q volume)
-    {a : V → X} (ha : Integrable a) (hs : ∀ᵐ ξ, ξ ∉ B → a ξ = 0)
-    (hap : MemLp (𝓕⁻ a) p volume) :
-    ∫ x, 𝓕⁻ v x (𝓕⁻ a x) = ∫ x, 𝓕⁻ ((-B).indicator v) x (𝓕⁻ a x) := by
-  let M := ContinuousLinearMap.id ℂ (StrongDual ℂ X)
-  have hBK : ∀ᵐ ξ, ‖(-B).indicator v ξ‖ ≤ K := hvK.mono fun ξ hξ ↦
-    (norm_indicator_le_norm_self v ξ).trans hξ
-  have h₁ := hv.integral_bilin_fourierInv_fourierInv_eq hvK hvq ha hap M
-  have h₂ := (hv.indicator hB.neg).integral_bilin_fourierInv_fourierInv_eq hBK hBq ha hap M
-  simp only [M, ContinuousLinearMap.id_apply] at h₁ h₂
-  rw [h₁, h₂]
-  refine integral_congr_ae ?_
-  filter_upwards [(Measure.measurePreserving_neg (volume : Measure V)).quasiMeasurePreserving.ae
-    hs] with ξ hξ
-  by_cases hmem : ξ ∈ -B
-  · rw [Set.indicator_of_mem hmem]
-  · simp [Set.indicator_of_notMem hmem, hξ (by simpa using hmem)]
-
 /-- **Lower Littlewood–Paley estimate by duality.** Let `p, q` be conjugate exponents and
 `B₀, …, Bₙ₋₁` measurable frequency bands. Suppose the upper randomized estimate holds on
 `L^q(V; X⋆)` for the reflected bands `-Bⱼ` with constant `C`, at least on inverse transforms of
@@ -121,8 +98,8 @@ theorem eLpNorm_sum_fourierInv_le_of_dual_randomized_bound {p q : ℝ} (hpq : p.
     simp only [map_sum]
     rw [integral_finsetSum _ fun j _ ↦ hvq.integrable_apply (hap j),
       integral_finsetSum _ fun j _ ↦ (hBq j).integrable_apply (hap j)]
-    exact Finset.sum_congr rfl fun j _ ↦ integral_fourierInv_apply_eq_indicator (hB j) hv
-      hvK hvq (hBq j) (ha j) (hs j) (hap j)
+    exact Finset.sum_congr rfl fun j _ ↦ hv.integral_fourierInv_apply_eq_indicator hvK hvq
+      (hB j) (hBq j) (ha j) (hs j) (hap j)
   rw [hsplit]
   calc ‖∫ x, ∑ j, 𝓕⁻ ((-B j).indicator v) x (𝓕⁻ (a j) x)‖ₑ
       ≤ ∫⁻ x, ‖steinhausMoment q (fun j ↦ 𝓕⁻ ((-B j).indicator v) x)‖ₑ *
