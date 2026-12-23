@@ -34,8 +34,6 @@ with coordinate map `δ ≪≫ θ` is `δ ∘ θ`.
 
 * `TauCeti.Pinning.comapOfIso_innerConjugationIso`: conjugation by a torus point rescales a
   pinning by the values of the characters at that point.
-* `TauCeti.Pinning.comapOfIso_trans_eq_rescale_reindex`: the lattice action and the multipliers of
-  a composite automorphism.
 * `TauCeti.Pinning.comapOfIso_innerConjugationIso_trans`: the pinning data of a pinned automorphism
   followed by conjugation by a torus point.
 * `TauCeti.Pinning.comapOfIso_innerConjugationIso_trans_of_forall_eq`: the case of a torus point at
@@ -86,8 +84,8 @@ theorem comapOfIso_innerConjugationIso
       rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff]
       intro x hx
       have hx' := (P.torus.mem_definingIdeal x).mp (P.borel_le_torus hx)
-      rw [BialgHom.mapDomain_apply]
-      exact (congrArg s.ofConv hx').trans (map_zero _)
+      rw [BialgHom.mapDomain_apply, WithConv.ofConv_toConv, AlgHom.comp_apply,
+        BialgHom.coe_toAlgHom, hx', map_zero]
   · rw [comapOfIso_rootVector, rescale_rootVector, Units.smul_def,
       DiagonalizableGroup.charOfPoint_apply_coe,
       CommHopfAlgCat.innerConjugationIso_hom_hom]
@@ -95,22 +93,9 @@ theorem comapOfIso_innerConjugationIso
       P.torus.coordinateMap.hom s
       (P.rootVector_mem ⟨α, (P.isSimpleRoot_rescale_iff _ α).mp hα⟩)
 
-variable {P} {φ ψ : (ULift.{u} (Fin r) →₀ ℤ) ≃+ (ULift.{u} (Fin r) →₀ ℤ)} {σ τ θ : H ≅ H}
+variable {P} {φ : (ULift.{u} (Fin r) →₀ ℤ) ≃+ (ULift.{u} (Fin r) →₀ ℤ)} {θ : H ≅ H}
 
-/-! ### Lattice action and multipliers of a composite -/
-
-/-- **Composition of automorphisms which preserve the torus and the Borel subgroup.** If `σ` has
-lattice action `φ` and multipliers `c`, and `τ` has lattice action `ψ` and multipliers `d`, then the
-composite has lattice action `ψ.trans φ` and multipliers `(d ∘ φ.symm) * c`. -/
-theorem comapOfIso_trans_eq_rescale_reindex {c d : (ULift.{u} (Fin r) →₀ ℤ) → Rˣ}
-    (hσ : P.comapOfIso σ = (P.reindex φ).rescale c)
-    (hτ : P.comapOfIso τ = (P.reindex ψ).rescale d) :
-    P.comapOfIso (τ ≪≫ σ) = (P.reindex (ψ.trans φ)).rescale (d ∘ φ.symm * c) := by
-  -- Transport along `τ` commutes with reindexing and with rescaling.
-  have h : ((P.reindex φ).rescale c).comapOfIso τ = ((P.comapOfIso τ).reindex φ).rescale c := by
-    rw [comapOfIso_rescale, comapOfIso_reindex]
-  rw [← comapOfIso_comapOfIso, hσ, h, hτ]
-  rw [reindex_rescale, reindex_reindex, rescale_rescale]
+/-! ### Conjugation after a pinned automorphism -/
 
 /-- **A pinned automorphism followed by conjugation by a torus point.** Let `θ` be pinned with
 lattice action `φ`, and let `s` be a rational point of the torus. Then `Ad(s) ∘ θ` has lattice

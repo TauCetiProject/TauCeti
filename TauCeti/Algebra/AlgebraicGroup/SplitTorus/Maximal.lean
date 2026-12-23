@@ -48,9 +48,10 @@ a torus chosen over `ℤ` specializes to every commutative ring.
   restricts `1 ⊗ h` to the coefficient image of the restriction of `h`.
 * `TauCeti.SplitMaximalTorus.definingIdeal_baseChange`: the base-changed torus is cut out by the
   base change of the defining ideal.
-* `TauCeti.SplitMaximalTorus.comapOfIso_baseChange_self`, `baseChange_baseChange` and
-  `baseChange_comapOfIso`: base change of tori is trivial along the identity, composes in stages
-  and commutes with transport along isomorphisms.
+* `TauCeti.SplitMaximalTorus.comapOfIso_baseChange_self`, `baseChange_baseChange`,
+  `baseChange_comapOfIso` and `baseChange_reindex`: base change of tori is trivial along the
+  identity, composes in stages and commutes with transport along isomorphisms and with
+  reparametrization.
 
 ## References
 
@@ -390,6 +391,21 @@ theorem baseChange_comapOfIso (T : SplitMaximalTorus R L r) (e : H ≅ L) :
     Functor.mapIso_hom, CommHopfAlgCat.baseChangeFunctor_map]
   simp only [CommHopfAlgCat.hom_comp, BialgHom.comp_apply]
   rw [CommHopfAlgCat.baseChangeMap_apply_tmul, baseChange_coordinateMap_hom_one_tmul]
+
+/-- **Base change commutes with reparametrization** by an automorphism of the character lattice. -/
+theorem baseChange_reindex (T : SplitMaximalTorus R H r)
+    (φ : (ULift.{u} (Fin r) →₀ ℤ) ≃+ (ULift.{u} (Fin r) →₀ ℤ)) :
+    (T.reindex φ).baseChange S = (T.baseChange S).reindex φ := by
+  ext1
+  have hcomp : CommHopfAlgCat.baseChangeMap (K := S)
+      (T.coordinateMap ≫ (SplitTorus.characterCoordinateRingIso R φ).hom) =
+        CommHopfAlgCat.baseChangeMap (K := S) T.coordinateMap ≫
+          CommHopfAlgCat.baseChangeMap (K := S) (SplitTorus.characterCoordinateRingIso R φ).hom :=
+    (CommHopfAlgCat.baseChangeFunctor (K := S)).map_comp _ _
+  rw [baseChange_coordinateMap, reindex_coordinateMap, reindex_coordinateMap,
+    baseChange_coordinateMap, hcomp, SplitTorus.characterCoordinateRingIso_hom,
+    SplitTorus.characterCoordinateRingIso_hom, Category.assoc, Category.assoc,
+    DiagonalizableGroup.baseChangeCoordinateHopfAlgebraIso_hom_naturality]
 
 end BaseChange
 

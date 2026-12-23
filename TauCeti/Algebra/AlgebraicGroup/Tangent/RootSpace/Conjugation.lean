@@ -50,22 +50,14 @@ theorem dualCotangentMap_pointConjugationBialgEquiv_of_mem_adjointWeightSpace
     dualCotangentMap
         (HopfAlgebra.pointConjugationBialgEquiv (BialgHom.mapDomain π s)).toBialgHom x =
       s.ofConv (MonoidAlgebra.single α 1) • x := by
-  -- Scalar extension along the identity of `R` does nothing.
-  have hid : mapValue (A := H) (Algebra.ofId R R)
-      (cotangentLinearEquiv (R := R) (A := H) (B := R) x) =
-        cotangentLinearEquiv (R := R) (A := H) (B := R) x := by
-    rw [Subsingleton.elim (Algebra.ofId R R) (AlgHom.id R R), mapValue_id, LinearMap.id_apply]
-  have htmul (b : R) : tangentScalarExtensionEquiv (R := R) (A := H) (B := R) (b ⊗ₜ[R] x) =
-      b • cotangentLinearEquiv (R := R) (A := H) (B := R) x :=
-    (tangentScalarExtensionEquiv_tmul b x).trans (congrArg (b • ·) hid)
-  have h := tangentScalarExtensionEquiv_adjointActionHom (CommAlgCat.of R R)
+  have h := tangentScalarExtensionEquiv_adjointComodule_endOfPoint (CommAlgCat.of R R)
     (BialgHom.mapDomain π s) (1 ⊗ₜ[R] x)
-  rw [← adjointComodule_endOfPoint_eq_adjointActionHom, BialgHom.mapDomain_apply, ofConv_toConv,
-    endOfPoint_tmul_of_mem_adjointWeightSpace π s.ofConv 1 hx, one_mul, htmul, htmul,
-    one_smul] at h
+  rw [BialgHom.mapDomain_apply, ofConv_toConv,
+    endOfPoint_tmul_of_mem_adjointWeightSpace π s.ofConv 1 hx, mul_comm, ← smul_eq_mul,
+    ← TensorProduct.smul_tmul', _root_.map_smul, tangentScalarExtensionEquiv_one_tmul_self] at h
   apply (cotangentLinearEquiv (R := R) (A := H) (B := R)).injective
   rw [cotangentLinearEquiv_dualCotangentMap, derivationComp_pointConjugationBialgEquiv,
-    mapValue_ofId_eq_pointInCounitAlgebra, BialgHom.mapDomain_apply]
-  exact h.symm.trans (_root_.map_smul (cotangentLinearEquiv (R := R) (A := H) (B := R)) _ x).symm
+    mapValue_ofId_eq_pointInCounitAlgebra, BialgHom.mapDomain_apply, _root_.map_smul]
+  exact h.symm
 
 end Derivation

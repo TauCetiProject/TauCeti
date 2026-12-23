@@ -30,8 +30,11 @@ simple root vector to the simple root vector with the index prescribed by `φ`.
   simple roots of a reparametrized split maximal torus.
 * `TauCeti.Pinning.reindex`: the reindexed pinning, with `TauCeti.Pinning.reindex_rootVector`.
 * `TauCeti.Pinning.reindex_refl` and `TauCeti.Pinning.reindex_reindex`: the action laws.
-* `TauCeti.Pinning.comapOfIso_reindex` and `TauCeti.Pinning.reindex_rescale`: compatibility with
-  transport along isomorphisms and with rescaling of the root vectors.
+* `TauCeti.Pinning.comapOfIso_reindex`, `TauCeti.Pinning.reindex_rescale` and
+  `TauCeti.Pinning.baseChange_reindex`: compatibility with transport along isomorphisms, with
+  rescaling of the root vectors and with base change.
+* `TauCeti.Pinning.comapOfIso_trans_eq_rescale_reindex`: the lattice action and the multipliers of
+  a composite automorphism.
 
 ## References
 
@@ -58,11 +61,11 @@ variable [Module.Projective R (Bialgebra.CotangentSpace R H)] (T : SplitMaximalT
 theorem adjointWeightSpace_reindex (α : ULift.{u} (Fin r) →₀ ℤ) :
     Derivation.adjointWeightSpace (T.reindex φ).coordinateMap.hom (Multiplicative.ofAdd α) =
       Derivation.adjointWeightSpace T.coordinateMap.hom (Multiplicative.ofAdd (φ.symm α)) := by
-  have h := Derivation.adjointWeightSpace_domCongr
-    (show Multiplicative (ULift.{u} (Fin r) →₀ ℤ) ≃* Multiplicative (ULift.{u} (Fin r) →₀ ℤ) from
-      AddEquiv.toMultiplicative φ) T.coordinateMap.hom (Multiplicative.ofAdd (φ.symm α))
+  have h := Derivation.adjointWeightSpace_domCongr (AddEquiv.toMultiplicative φ)
+    T.coordinateMap.hom (Multiplicative.ofAdd (φ.symm α))
   have hα : AddEquiv.toMultiplicative φ (Multiplicative.ofAdd (φ.symm α)) =
-      Multiplicative.ofAdd α := congrArg Multiplicative.ofAdd (φ.apply_symm_apply α)
+      Multiplicative.ofAdd α := by
+    rw [AddEquiv.toMultiplicative_apply_apply, toAdd_ofAdd, φ.apply_symm_apply]
   rw [hα] at h
   rw [reindex_coordinateMap, CommHopfAlgCat.hom_comp,
     SplitTorus.hom_characterCoordinateRingIso_hom]
@@ -190,6 +193,31 @@ theorem reindex_rescale (c : (ULift.{u} (Fin r) →₀ ℤ) → Rˣ) :
     (by rw [reindex_borel, rescale_borel, rescale_borel, reindex_borel]) fun α _ _ ↦ by
       rw [reindex_rootVector, rescale_rootVector, rescale_rootVector, reindex_rootVector,
         Function.comp_apply]
+
+/-- **Reindexing commutes with base change** along an injective map `R → S` to a ring with
+connected spectrum. -/
+theorem baseChange_reindex (S : Type u) [CommRing S] [Algebra R S] [FaithfulSMul R S]
+    [ConnectedSpace (PrimeSpectrum S)] :
+    (P.reindex φ).baseChange S = (P.baseChange S).reindex φ :=
+  ext_rootVector
+    (by rw [baseChange_torus, reindex_torus, reindex_torus, baseChange_torus,
+      SplitMaximalTorus.baseChange_reindex])
+    (by rw [baseChange_borel, reindex_borel, reindex_borel, baseChange_borel]) fun α _ _ ↦ by
+      rw [baseChange_rootVector, reindex_rootVector, reindex_rootVector, baseChange_rootVector]
+
+/-- **Composition of automorphisms which preserve the torus and the Borel subgroup.** If `σ` has
+lattice action `φ` and multipliers `c`, and `τ` has lattice action `ψ` and multipliers `d`, then the
+composite has lattice action `ψ.trans φ` and multipliers `(d ∘ φ.symm) * c`. -/
+theorem comapOfIso_trans_eq_rescale_reindex {P : Pinning R H r} {φ ψ} {σ τ : H ≅ H}
+    {c d : (ULift.{u} (Fin r) →₀ ℤ) → Rˣ}
+    (hσ : P.comapOfIso σ = (P.reindex φ).rescale c)
+    (hτ : P.comapOfIso τ = (P.reindex ψ).rescale d) :
+    P.comapOfIso (τ ≪≫ σ) = (P.reindex (ψ.trans φ)).rescale (d ∘ φ.symm * c) := by
+  -- Transport along `τ` commutes with reindexing and with rescaling.
+  have h : ((P.reindex φ).rescale c).comapOfIso τ = ((P.comapOfIso τ).reindex φ).rescale c := by
+    rw [comapOfIso_rescale, comapOfIso_reindex]
+  rw [← comapOfIso_comapOfIso, hσ, h, hτ]
+  rw [reindex_rescale, reindex_reindex, rescale_rescale]
 
 end Pinning
 

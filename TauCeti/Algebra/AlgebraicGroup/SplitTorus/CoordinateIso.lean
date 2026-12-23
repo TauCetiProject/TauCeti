@@ -13,7 +13,7 @@ import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Equiv
 # Isomorphisms of split-torus coordinate algebras
 
 An isomorphism of the character lattices of two split tori gives an isomorphism of their coordinate
-Hopf algebras. It is compatible with identities and with composition.
+Hopf algebras. It is compatible with identities, composition and inverses.
 
 For every rank, lifting the finite coordinate indices to the base ring's universe identifies
 the two split-torus coordinate Hopf algebras. On points, this identification reads the
@@ -47,21 +47,25 @@ section CharacterCoordinateRingIso
 variable {σ τ ρ : Type v} [Finite σ] [Finite τ] [Finite ρ]
 
 /-- The isomorphism of coordinate rings of split tori given by an isomorphism `φ` of their
-character lattices. It sends the monomial of `χ` to the monomial of `φ χ`. -/
+character lattices. It sends the monomial of `χ` to the monomial of `φ χ`. It is the value of
+`DiagonalizableGroup.coordinateRingIso` at the multiplicative form of `φ`. -/
 noncomputable def characterCoordinateRingIso (φ : (σ →₀ ℤ) ≃+ (τ →₀ ℤ)) :
     (DiagonalizableGroup.coordinateRing R (characterGroup σ)).obj ≅
       (DiagonalizableGroup.coordinateRing R (characterGroup τ)).obj :=
   -- The unbundled character types keep instance search away from the bundled character groups.
-  _root_.CommHopfAlgCat.isoMk (MonoidAlgebra.domCongrBialgEquiv R R
-    (show Multiplicative (σ →₀ ℤ) ≃* Multiplicative (τ →₀ ℤ) from AddEquiv.toMultiplicative φ))
+  DiagonalizableGroup.coordinateRingIso R (G := characterGroup σ) (G' := characterGroup τ)
+    (AddEquiv.toMultiplicative φ : Multiplicative (σ →₀ ℤ) ≃* Multiplicative (τ →₀ ℤ))
 
-/-- The coordinate isomorphism of `φ` is reindexing of the group algebra along `φ`. -/
-theorem hom_characterCoordinateRingIso_hom (φ : (σ →₀ ℤ) ≃+ (τ →₀ ℤ)) :
-    (characterCoordinateRingIso R φ).hom.hom =
-      (MonoidAlgebra.domCongrBialgEquiv R R
-        (show Multiplicative (σ →₀ ℤ) ≃* Multiplicative (τ →₀ ℤ) from
-          AddEquiv.toMultiplicative φ)).toBialgHom :=
-  (rfl)
+/-- The coordinate isomorphism of `φ` is the coordinate map of the homomorphism of character groups
+underlying `φ`. -/
+-- Not a `simp` lemma: it would rewrite the left side of `characterCoordinateRingIso_hom_single`.
+theorem characterCoordinateRingIso_hom (φ : (σ →₀ ℤ) ≃+ (τ →₀ ℤ)) :
+    (characterCoordinateRingIso R φ).hom =
+      (DiagonalizableGroup.coordinateMap R (FGCommGrpCat.ofHom
+        (AddEquiv.toMultiplicative φ : Multiplicative (σ →₀ ℤ) →* Multiplicative (τ →₀ ℤ)) :
+          characterGroup σ ⟶ characterGroup τ)).hom :=
+  DiagonalizableGroup.coordinateRingIso_hom R (G := characterGroup σ) (G' := characterGroup τ)
+    (AddEquiv.toMultiplicative φ : Multiplicative (σ →₀ ℤ) ≃* Multiplicative (τ →₀ ℤ))
 
 /-- The coordinate isomorphism of `φ` sends the monomial of `χ` to the monomial of `φ χ`. -/
 @[simp]
@@ -69,34 +73,58 @@ theorem characterCoordinateRingIso_hom_single (φ : (σ →₀ ℤ) ≃+ (τ →
     (χ : Multiplicative (σ →₀ ℤ)) (a : R) :
     (characterCoordinateRingIso R φ).hom.hom (MonoidAlgebra.single χ a) =
       MonoidAlgebra.single (AddEquiv.toMultiplicative φ χ) a :=
-  MonoidAlgebra.domCongrBialgEquiv_single (R := R) (AddEquiv.toMultiplicative φ) χ a
+  DiagonalizableGroup.coordinateRingIso_hom_single R
+    (G := characterGroup σ) (G' := characterGroup τ)
+    (AddEquiv.toMultiplicative φ : Multiplicative (σ →₀ ℤ) ≃* Multiplicative (τ →₀ ℤ)) χ a
+
+/-- The coordinate isomorphism of `φ` is reindexing of the group algebra along `φ`. -/
+theorem hom_characterCoordinateRingIso_hom (φ : (σ →₀ ℤ) ≃+ (τ →₀ ℤ)) :
+    (characterCoordinateRingIso R φ).hom.hom =
+      (MonoidAlgebra.domCongrBialgEquiv R R (AddEquiv.toMultiplicative φ)).toBialgHom := by
+  apply BialgHom.coe_toAlgHom_injective
+  refine MonoidAlgebra.algHom_ext (R := R) (A := R) (M := Multiplicative (σ →₀ ℤ))
+    (fun χ ↦ ?_) (Subsingleton.elim _ _)
+  rw [BialgHom.coe_toAlgHom, BialgHom.coe_toAlgHom, BialgEquiv.coe_toBialgHom,
+    MonoidAlgebra.domCongrBialgEquiv_single]
+  exact characterCoordinateRingIso_hom_single R φ χ 1
 
 /-- The identity of the character lattice gives the identity of the coordinate ring. -/
 @[simp]
 theorem characterCoordinateRingIso_refl :
-    characterCoordinateRingIso R (AddEquiv.refl (σ →₀ ℤ)) = Iso.refl _ := by
-  apply Iso.ext
-  apply _root_.CommHopfAlgCat.hom_ext
-  apply BialgHom.coe_toAlgHom_injective
-  refine MonoidAlgebra.algHom_ext (R := R) (A := R) (M := Multiplicative (σ →₀ ℤ))
-    (fun m ↦ ?_) (Subsingleton.elim _ _)
-  exact characterCoordinateRingIso_hom_single R (AddEquiv.refl _) m 1
+    characterCoordinateRingIso R (AddEquiv.refl (σ →₀ ℤ)) = Iso.refl _ :=
+  -- `AddEquiv.toMultiplicative` sends the identity to the identity by definition.
+  DiagonalizableGroup.coordinateRingIso_refl R (G := characterGroup σ)
 
 /-- Composition of isomorphisms of character lattices becomes composition of coordinate
 isomorphisms. -/
 theorem characterCoordinateRingIso_trans (φ : (σ →₀ ℤ) ≃+ (τ →₀ ℤ))
     (ψ : (τ →₀ ℤ) ≃+ (ρ →₀ ℤ)) :
     characterCoordinateRingIso R (φ.trans ψ) =
-      characterCoordinateRingIso R φ ≪≫ characterCoordinateRingIso R ψ := by
-  apply Iso.ext
-  apply _root_.CommHopfAlgCat.hom_ext
-  apply BialgHom.coe_toAlgHom_injective
-  refine MonoidAlgebra.algHom_ext (R := R) (A := R) (M := Multiplicative (σ →₀ ℤ))
-    (fun m ↦ ?_) (Subsingleton.elim _ _)
-  exact (characterCoordinateRingIso_hom_single R (φ.trans ψ) m 1).trans
-    ((congrArg (characterCoordinateRingIso R ψ).hom.hom
-      (characterCoordinateRingIso_hom_single R φ m 1)).trans
-        (characterCoordinateRingIso_hom_single R ψ _ 1)).symm
+      characterCoordinateRingIso R φ ≪≫ characterCoordinateRingIso R ψ :=
+  -- `AddEquiv.toMultiplicative` commutes with composition by definition.
+  DiagonalizableGroup.coordinateRingIso_trans R (G := characterGroup σ) (G' := characterGroup τ)
+    (G'' := characterGroup ρ)
+    (AddEquiv.toMultiplicative φ : Multiplicative (σ →₀ ℤ) ≃* Multiplicative (τ →₀ ℤ))
+    (AddEquiv.toMultiplicative ψ : Multiplicative (τ →₀ ℤ) ≃* Multiplicative (ρ →₀ ℤ))
+
+/-- The inverse of the coordinate isomorphism of `φ` is the coordinate isomorphism of the inverse
+of `φ`. -/
+@[simp]
+theorem characterCoordinateRingIso_symm (φ : (σ →₀ ℤ) ≃+ (τ →₀ ℤ)) :
+    (characterCoordinateRingIso R φ).symm = characterCoordinateRingIso R φ.symm :=
+  -- `AddEquiv.toMultiplicative` commutes with inverses by definition.
+  DiagonalizableGroup.coordinateRingIso_symm R (G := characterGroup σ) (G' := characterGroup τ)
+    (AddEquiv.toMultiplicative φ : Multiplicative (σ →₀ ℤ) ≃* Multiplicative (τ →₀ ℤ))
+
+/-- The inverse of the coordinate isomorphism of `φ` sends the monomial of `χ` to the monomial of
+`φ.symm χ`. -/
+@[simp]
+theorem characterCoordinateRingIso_inv_single (φ : (σ →₀ ℤ) ≃+ (τ →₀ ℤ))
+    (χ : Multiplicative (τ →₀ ℤ)) (a : R) :
+    (characterCoordinateRingIso R φ).inv.hom (MonoidAlgebra.single χ a) =
+      MonoidAlgebra.single (AddEquiv.toMultiplicative φ.symm χ) a := by
+  rw [← Iso.symm_hom, characterCoordinateRingIso_symm]
+  exact characterCoordinateRingIso_hom_single R φ.symm χ a
 
 end CharacterCoordinateRingIso
 
