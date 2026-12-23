@@ -77,6 +77,9 @@ the unipotent Bessel group `U = TauCeti.besselU ϱ T` rests on (the Weyl element
   `TauCeti.frameMinor_inv_mul_mul_of_mem_besselU` is the case of `U`.
 * `TauCeti.apply_eStar_eStar_of_mem_partialUnitriangularSubgroup`: for `s ∈ Q_l` and `b ≤ a` with
   `b < l`, the entry `(e*_b, e*_a)` of `s` is that of `1`.
+* `TauCeti.det_submatrix_besselFrame_of_mem_besselS`: the frame block `s (f_a, f_b)` of `s ∈ S` is
+  upper unitriangular (`TauCeti.blockTriangular_submatrix_besselFrame_of_mem_besselS`), so it has
+  determinant `1`.
 * `TauCeti.besselS_le_normalizer_besselU`: `S` normalises `U`, so
   `TauCeti.conj_mem_besselU_of_mem_besselS`: `s u s⁻¹ ∈ U` for `s ∈ S` and `u ∈ U`;
   `TauCeti.conj_mem_besselU0_of_mem_besselS`, `TauCeti.besselS_le_normalizer_besselU0`: `S`
@@ -776,6 +779,27 @@ theorem blockTriangular_of_mem_besselS {s : unitaryGroupOf (splitGram ϱ T)}
     subst h
     simp only [splitLevel_eStar] at hij
     omega
+
+/-- The frame block `s (f_a, f_b)` of an element `s` of the Bessel subgroup `S` is upper
+unitriangular: `s f_b - f_b` is a combination of the `f_a` with `a < b`. -/
+theorem blockTriangular_submatrix_besselFrame_of_mem_besselS
+    {s : unitaryGroupOf (splitGram ϱ T)} (hs : s ∈ besselS ϱ T) :
+    (((s : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R).submatrix
+      besselFrame besselFrame).BlockTriangular id := by
+  intro a b hab
+  rw [submatrix_apply, apply_besselFrame_of_mem_partialUnitriangularSubgroup hs b.is_lt
+    (by simpa [splitLevel_besselFrame] using hab.le), one_apply_ne]
+  exact fun h ↦ hab.ne (besselFrame_injective h).symm
+
+/-- The frame block of an element of the Bessel subgroup `S` has determinant `1`. -/
+theorem det_submatrix_besselFrame_of_mem_besselS
+    {s : unitaryGroupOf (splitGram ϱ T)} (hs : s ∈ besselS ϱ T) :
+    (((s : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R).submatrix
+      besselFrame besselFrame).det = 1 := by
+  rw [det_of_isUpperTriangular (blockTriangular_submatrix_besselFrame_of_mem_besselS hs)]
+  refine Finset.prod_eq_one fun a _ ↦ ?_
+  rw [submatrix_apply, apply_besselFrame_of_mem_partialUnitriangularSubgroup hs a.is_lt
+    (by simp [splitLevel_besselFrame]), one_apply_eq]
 
 /-- **The Bessel subgroup normalises the unipotent Bessel group.** -/
 theorem besselS_le_normalizer_besselU :

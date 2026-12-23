@@ -124,9 +124,6 @@ products of the frame with its image under `γ`.
 * `TauCeti.apply_inl_of_mem_frameFixingSubgroup`, `TauCeti.apply_z_of_mem_frameFixingSubgroup`,
   `TauCeti.apply_middle_middle_of_mem_besselU`: the entries of an element fixed by the frame and
   by the levels.
-* `TauCeti.blockTriangular_submatrix_besselFrame_of_mem_besselU`,
-  `TauCeti.det_submatrix_besselFrame_of_mem_besselU`: the frame block of an element of the
-  unipotent Bessel group is upper unitriangular, of determinant `1`.
 * `TauCeti.apply_eStar_of_mem_frameFixingSubgroup`: the rows at the `e*_c` of a frame-fixing
   isometry are those of `1`.
 * `TauCeti.apply_inl_row_of_forall_apply_eStar`, `TauCeti.apply_eStar_row_of_forall_apply_inl`:
@@ -1272,24 +1269,6 @@ theorem apply_middle_middle_of_mem_besselU (hu : u ∈ besselU ϱ T) (m m' : κ 
         (.inr (.inl m)) (.inr (.inl m')) =
       (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) (.inr (.inl m)) (.inr (.inl m')) :=
   ((mem_besselU ϱ T).mp hu).apply_of_eq (by simp only [splitLevel_middle])
-
-/-- The frame block `u (f_a, f_b)` of an element `u` of the unipotent Bessel group is upper
-unitriangular: the frame vector `f_b` has level `b`. -/
-theorem blockTriangular_submatrix_besselFrame_of_mem_besselU (hu : u ∈ besselU ϱ T) :
-    (((u : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R).submatrix
-      besselFrame besselFrame).BlockTriangular id := by
-  intro a b hab
-  rw [submatrix_apply, (mem_besselU_iff_forall_le _ _).1 hu _ _
-    (by simpa [splitLevel_besselFrame] using hab.le), one_apply_ne]
-  exact fun h ↦ hab.ne (besselFrame_injective h).symm
-
-/-- The frame block of an element of the unipotent Bessel group has determinant `1`. -/
-theorem det_submatrix_besselFrame_of_mem_besselU (hu : u ∈ besselU ϱ T) :
-    (((u : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R).submatrix
-      besselFrame besselFrame).det = 1 := by
-  rw [det_of_isUpperTriangular (blockTriangular_submatrix_besselFrame_of_mem_besselU hu)]
-  refine Finset.prod_eq_one fun a _ ↦ ?_
-  rw [submatrix_apply, (mem_besselU_iff_forall_le _ _).1 hu _ _ le_rfl, one_apply_eq]
 
 /-- **The rows at the `e*_c` of a frame-fixing isometry.** For an isometry `u` of the split form
 fixing the frame, the row of `u` at `e*_c` is that of `1`. In particular the column of `u` at

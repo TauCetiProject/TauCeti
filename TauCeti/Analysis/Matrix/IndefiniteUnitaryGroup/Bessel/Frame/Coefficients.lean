@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
-public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Basic
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Basic
 import TauCeti.Analysis.Matrix.DeterminantBound
 
 /-!
@@ -14,16 +14,17 @@ import TauCeti.Analysis.Matrix.DeterminantBound
 
 Let `y` be an isometry of the split form of `T` over `𝕜 = ℝ` or `ℂ`, and let `y⁻¹ f_l` be the
 moved frame vectors, the columns of `y⁻¹` at the frame `f = (e₀, …, e_{ϱ-1}, z)`. If some element
-`u` of the unipotent Bessel group makes `u y` small, the coefficients of a combination of the moved
+`u` of the Bessel subgroup `S` makes `u y` small, the coefficients of a combination of the moved
 frame are bounded by its length: the frame block of `u` is unitriangular
-(`TauCeti.det_submatrix_besselFrame_of_mem_besselU`), it carries the coefficients to the frame
+(`TauCeti.det_submatrix_besselFrame_of_mem_besselS`), it carries the coefficients to the frame
 coordinates of `u y v`, and Cramer's rule inverts it with bounded entries.
 
 ## Main results
 
-* `TauCeti.norm_apply_le_mul_norm_mulVec_of_mem_besselU`: if `u y` has operator norm at most `L`
+* `TauCeti.norm_apply_le_mul_norm_mulVec_of_mem_besselS`: if `u y` has operator norm at most `L`
   and the moved frame vectors have norm at most `R`, every coefficient of `v = ∑ x_l y⁻¹ f_l` has
-  norm at most `(ϱ + 1) ϱ! (L R) ^ ϱ L ‖v‖`.
+  norm at most `(ϱ + 1) ϱ! (L R) ^ ϱ L ‖v‖`. It applies to the unipotent Bessel group, which
+  lies in `S` (`TauCeti.besselU_le_partialUnitriangularSubgroup`).
 
 ## References
 
@@ -48,13 +49,13 @@ variable {𝕜 : Type*} [RCLike 𝕜] {ϱ : ℕ} {κ : Type*} [Fintype κ] [Deci
 local notation "⌜" g "⌝" =>
   ((g : GL (BesselIndex ϱ κ) 𝕜) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) 𝕜)
 
-/-- **Coefficients of a combination of the moved frame.** Let `u` lie in the unipotent Bessel
-group, let `u y` have operator norm at most `L`, and let the moved frame vectors `y⁻¹ f_l` have
+/-- **Coefficients of a combination of the moved frame.** Let `u` lie in the Bessel subgroup
+`S`, let `u y` have operator norm at most `L`, and let the moved frame vectors `y⁻¹ f_l` have
 norm at most `R`. Then every coefficient of a combination `v = ∑ x_l y⁻¹ f_l` has norm at most
 `(ϱ + 1) ϱ! (L R) ^ ϱ L ‖v‖`: the frame block of `u` is unitriangular, and it carries `x` to the
 frame coordinates of `u y v`. -/
-theorem norm_apply_le_mul_norm_mulVec_of_mem_besselU {u y : unitaryGroupOf (splitGram ϱ T)}
-    (hu : u ∈ besselU ϱ T) {L R : ℝ}
+theorem norm_apply_le_mul_norm_mulVec_of_mem_besselS {u y : unitaryGroupOf (splitGram ϱ T)}
+    (hu : u ∈ besselS ϱ T) {L R : ℝ}
     (hL : ∀ w : BesselIndex ϱ κ → 𝕜, ‖toLp 2 ((⌜u⌝ * ⌜y⌝) *ᵥ w)‖ ≤ L * ‖toLp 2 w‖)
     (hR : ∀ l, ‖toLp 2 (⌜y⁻¹⌝.col (besselFrame l))‖ ≤ R) (x : Fin (ϱ + 1) → 𝕜)
     (a : Fin (ϱ + 1)) :
@@ -86,7 +87,7 @@ theorem norm_apply_le_mul_norm_mulVec_of_mem_besselU {u y : unitaryGroupOf (spli
     rw [mulVec_single_one, mulVec_single_one, col_apply] at h
     exact h.trans (mul_le_mul_of_nonneg_left (hR k) hL0)
   have h_cramer : x = F.adjugate *ᵥ (F *ᵥ x) := by
-    rw [mulVec_mulVec, adjugate_mul, det_submatrix_besselFrame_of_mem_besselU hu, one_smul,
+    rw [mulVec_mulVec, adjugate_mul, det_submatrix_besselFrame_of_mem_besselS hu, one_smul,
       one_mulVec]
   calc ‖x a‖ = ‖∑ i, F.adjugate a i * (F *ᵥ x) i‖ := by
         conv_lhs => rw [h_cramer]
