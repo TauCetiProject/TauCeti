@@ -148,6 +148,7 @@ theorem dirichletMatrix_apply_self (S : Finset V) (m : ℝ) (x : S) :
     G.dirichletMatrix S m x x = G.degree (x : V) + m := by
   simp [dirichletMatrix_def]
 
+@[simp]
 theorem dirichletMatrix_apply_of_ne (S : Finset V) (m : ℝ) {x y : S} (h : x ≠ y) :
     G.dirichletMatrix S m x y = -G.adjMatrix ℝ (x : V) y := by
   simp [dirichletMatrix_def, h]
@@ -170,7 +171,7 @@ theorem dirichletMatrix_add (S : Finset V) (m r : ℝ) :
   ext x y
   rcases eq_or_ne x y with rfl | h
   · simp [add_assoc]
-  · simp [dirichletMatrix_apply_of_ne S _ h, h]
+  · simp [h]
 
 /-- The Dirichlet matrix applied to the restriction of a function `u` that vanishes outside `S` is
 the restriction of `(m - Δ) u`. -/

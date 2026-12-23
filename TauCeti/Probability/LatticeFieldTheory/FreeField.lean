@@ -93,8 +93,7 @@ theorem smul_one_sub_weightMatrix_nearestNeighborCoupling (hm : 0 ≤ m) (S : Fi
   ext x y
   rcases eq_or_ne x y with rfl | hxy
   · simp
-  · simp [SimpleGraph.dirichletMatrix_apply_of_ne S m hxy, hxy,
-      SimpleGraph.adjMatrix_apply]
+  · simp [hxy, SimpleGraph.adjMatrix_apply]
 
 section
 

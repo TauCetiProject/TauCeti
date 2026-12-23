@@ -17,6 +17,13 @@ For `m > 0` the Green function of `m - Δ` on `ℤ` is explicit,
 where `r ∈ (0, 1)` is a root of `r² - (2 + m) r + 1 = 0`. In particular
 `G_m 0 = (2π)⁻¹ ∫_{-π}^{π} dp / (2 - 2 cos p + m) = 1 / √(m (4 + m))`, which is
 `1 / (μ √(4 + μ²))` for `m = μ²`. It tends to `∞` as `m → 0⁺`.
+
+This is the check in dimension one of the infinite-volume limit of the free lattice field: by
+`TauCeti.LatticeFieldTheory.tendsto_integral_extend_mul_extend_gibbsMeasure_nearestNeighborCoupling`
+the two-point functions `⟨φ_x φ_y⟩` of the free field with mass term `m` on finite sets `S ⊆ ℤ^d`
+converge to `G_m (x - y)` as `S` increases to `ℤ^d`. So this file gives the infinite-volume
+two-point function on `ℤ` explicitly, and shows that the variance `⟨φ_0²⟩ = G_m 0` diverges in the
+massless limit `m → 0⁺`.
 -/
 
 public section
