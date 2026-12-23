@@ -134,13 +134,12 @@ theorem ContMDiffOn.exists_normalFormAt [CompleteSpace E] (hf : ContMDiffOn I J 
       h.normalForm.cokernel = Q := by
   -- Read `f` in the preferred extended charts on an open set `t` around the chart image of `x`,
   -- where its derivative is `mfderiv I J f x`, and apply the normal form theorem on Banach spaces.
-  obtain ⟨t, ht, hxt, hts, hgt, hderiv⟩ := hf.exists_contDiffOn_writtenInExtChartAt hs hx
-  have hgx : writtenInExtChartAt I J x f (extChartAt I x x) = extChartAt J (f x) (f x) := by
-    simp only [writtenInExtChartAt, Function.comp_apply, extChartAt_to_inv]
+  obtain ⟨t, ht, hxt, hts, hgt, hderiv⟩ :=
+    hf.exists_contDiffOn_writtenInExtChartAt (hs.mem_nhds hx) BoundarylessManifold.isInteriorPoint
   rw [← hderiv] at hT hC hQ ⊢
   obtain ⟨κ, ρ, A, hκx, hκt, hκ0, hκd, -, hρ0, hρd, hAl, hAc, hAk, hmaps, hκA, heq⟩ :=
     hgt.exists_normalForm ht hxt hn hT hC hQ
-  rw [hgx] at hρ0 hρd
+  rw [writtenInExtChartAt_apply_extChartAt (mem_extChartAt_source x)] at hρ0 hρd
   obtain ⟨h, hdom, hcod, hA⟩ := exists_normalFormAt_of_writtenInExtChartAt hκx hκ0 hρ0
     ((hκt.trans hts).trans fun _ hz ↦ hz.2.2) hmaps hκA heq
   -- The extended charts have the identity as derivative at their centres, and so do `κ`, `ρ`.

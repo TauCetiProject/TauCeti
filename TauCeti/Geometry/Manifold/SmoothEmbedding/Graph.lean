@@ -41,7 +41,8 @@ theorem ContMDiff.isSmoothEmbedding_graph [IsManifold I n M] [IsManifold J n N] 
     isEmbedding_graph hf.continuous⟩
   -- Read `f` in the preferred extended charts, on an open set around the chart image of `x`.
   obtain ⟨t, ht, hxt, -, hft, -⟩ :=
-    hf.contMDiffOn.exists_contDiffOn_writtenInExtChartAt isOpen_univ (Set.mem_univ x)
+    hf.contMDiffOn.exists_contDiffOn_writtenInExtChartAt Filter.univ_mem
+      BoundarylessManifold.isInteriorPoint
   refine Manifold.IsImmersionAtOfComplement.of_writtenInExtChartAt
     (continuous_id.prodMk hf.continuous).continuousAt
     ((hft.isImmersionAtOfComplement_graph ht hxt).congr_of_eventuallyEq ?_)

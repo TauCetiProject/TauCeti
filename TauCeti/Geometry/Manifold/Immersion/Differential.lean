@@ -233,7 +233,8 @@ theorem ContMDiffOn.isImmersionAt_of_hasLeftInverse_mfderiv
     IsImmersionAt I J n f x := by
   -- Read `f` in the preferred extended charts, on an open set around the chart image of `x`, where
   -- its derivative is the manifold derivative.
-  obtain ⟨t, ht, hxt, -, hft, hderiv⟩ := hf.exists_contDiffOn_writtenInExtChartAt hs hx
+  obtain ⟨t, ht, hxt, -, hft, hderiv⟩ :=
+    hf.exists_contDiffOn_writtenInExtChartAt (hs.mem_nhds hx) BoundarylessManifold.isInteriorPoint
   have h := hft.isImmersionAt_of_hasLeftInverse ht hxt hn (hderiv ▸ hdf)
   exact (IsImmersionAtOfComplement.of_writtenInExtChartAt
     (hf.contMDiffAt (hs.mem_nhds hx)).continuousAt

@@ -12,7 +12,6 @@ public import Mathlib.Topology.Algebra.Module.Determinant
 public import TauCeti.Geometry.Manifold.ExtChartAt
 import Mathlib.Geometry.Manifold.ContMDiff.Atlas
 import TauCeti.Geometry.Manifold.ExtChartAt.ExtendCoordChange
-import TauCeti.Geometry.Manifold.ExtChartAt.Image
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 
 /-!
@@ -50,6 +49,9 @@ chart, as in Morse theory, are identified with the zeros of `mvfderiv`.
     `range I`.
   - `MDifferentiableAt.mfderiv_eq_mfderivWithin_comp_extChartAt_symm`: `mfderiv` at `x` is the
     derivative on `range I` of the map read through the inverse extended chart at `x`.
+  - `ContMDiffOn.exists_contDiffOn_writtenInExtChartAt`: a map `C^n` on a neighbourhood of an
+    interior point is `C^n` in the preferred extended charts on an open neighbourhood of the chart
+    image of the point, with derivative there its manifold derivative.
 * **Charts of the maximal atlas**:
   - `TauCeti.mdifferentiable_of_mem_maximalAtlas` and `TauCeti.isInvertible_mvfderiv_extend`:
     differentiability and invertibility of the differential for charts of the `C¹` maximal atlas.
@@ -70,9 +72,6 @@ chart, as in Morse theory, are identified with the zeros of `mvfderiv`.
     `ContMDiffAt.contDiffAt_comp_prod_extChartAt_symm`,
     `ContMDiffAt.contDiffAt_extChartAt_comp_prod_extChartAt_symm` and
     `MDifferentiableAt.differentiableAt_comp_prod_extChartAt_symm`.
-  - `ContMDiffOn.exists_contDiffOn_writtenInExtChartAt`: a map `C^n` on an open set is `C^n` in
-    the preferred extended charts on an open neighbourhood of the chart image of a point, with
-    derivative there its manifold derivative.
   - `ContinuousAt.writtenInExtChartAt_comp`: near the chart coordinate of `x`, the coordinate
     expression of a composite is the composite of the coordinate expressions.
   - `TauCeti.contMDiffAt_iff_contDiffAt_comp_extChartAt_symm`,
@@ -322,6 +321,38 @@ theorem MDifferentiableAt.mfderiv_eq_mfderivWithin_comp_extChartAt_symm [IsManif
   -- points `x` and `(extChartAt I x).symm (extChartAt I x x)`, which are identities by definition.
   rfl
 
+/-- A map `g` which is `C^n` on a neighbourhood `s` of an interior point `x` is `C^n` in the
+extended charts at `x` and at `g x` on an open neighbourhood `t` of the chart image of `x`, which
+the inverse chart maps into `s` and, followed by `g`, into the chart source at `g x`. The
+derivative of `g` read in these charts at the chart image of `x` is the manifold derivative of `g`
+at `x`; where `g` is not differentiable, both are zero by convention. On a boundaryless manifold
+every point is an interior point (`BoundarylessManifold.isInteriorPoint`). -/
+theorem ContMDiffOn.exists_contDiffOn_writtenInExtChartAt {n : WithTop ℕ∞} [IsManifold I n M]
+    [IsManifold I' n M'] {g : M → M'} {s : Set M} {x : M} (hg : ContMDiffOn I I' n g s)
+    (hs : s ∈ 𝓝 x) (hx : I.IsInteriorPoint x) :
+    ∃ t : Set E, IsOpen t ∧ extChartAt I x x ∈ t ∧
+      t ⊆ (extChartAt I x).target ∩
+        (extChartAt I x).symm ⁻¹' (s ∩ g ⁻¹' (extChartAt I' (g x)).source) ∧
+      ContDiffOn 𝕜 n (writtenInExtChartAt I I' x g) t ∧
+      fderiv 𝕜 (writtenInExtChartAt I I' x g) (extChartAt I x x) = mfderiv I I' g x := by
+  -- Read `g` on an open `u ⊆ s` around `x`, at chart coordinates interior to the chart target.
+  obtain ⟨u, hus, hu, hxu⟩ := mem_nhds_iff.mp hs
+  have hgu := hg.mono hus
+  refine ⟨interior (extChartAt I x).target ∩
+      (extChartAt I x).symm ⁻¹' (u ∩ g ⁻¹' (extChartAt I' (g x)).source),
+    ((continuousOn_extChartAt_symm x).mono interior_subset).isOpen_inter_preimage isOpen_interior
+      (hgu.continuousOn.isOpen_inter_preimage hu (isOpen_extChartAt_source (g x))),
+    ⟨ModelWithCorners.isInteriorPoint_iff.mp hx, by simp [hxu]⟩,
+    fun _ hy ↦ ⟨interior_subset hy.1, hus hy.2.1, hy.2.2⟩,
+    ((contMDiffOn_iff.mp hgu).2 x (g x)).mono fun _ hy ↦ ⟨interior_subset hy.1, hy.2⟩, ?_⟩
+  by_cases hd : MDifferentiableAt I I' g x
+  · -- At an interior point, the range of `I` is a neighbourhood of the chart image of `x`.
+    rw [hd.mfderiv_abuse, fderivWithin_of_mem_nhds (mem_interior_iff_mem_nhds.mp hx)]
+  · -- `g` is continuous at `x`, so its coordinate expression is not differentiable either.
+    rw [mfderiv_zero_of_not_mdifferentiableAt hd]
+    exact fderiv_zero_of_not_differentiableAt fun hw ↦ hd ((mdifferentiableAt_iff _ _).2
+      ⟨(hg.contMDiffAt hs).continuousAt, hw.differentiableWithinAt⟩)
+
 section MaximalAtlasExtend
 
 open scoped ContDiff
@@ -489,29 +520,6 @@ theorem MDifferentiableAt.fderiv_writtenInExtChartAt {g : M → M'} {x : M}
     (hg : MDifferentiableAt I I' g x) :
     fderiv 𝕜 (writtenInExtChartAt I I' x g) (extChartAt I x x) = mfderiv I I' g x :=
   (hg.mfderiv_eq_fderiv_extChartAt_conj rfl).symm
-
-/-- On a boundaryless source, a map `g` which is `C^n` on an open set `s ∋ x` is `C^n` in the
-extended charts at `x` and at `g x` on an open neighbourhood `t` of the chart image of `x` which the
-inverse chart maps into `s` and, followed by `g`, into the chart source at `g x`. The derivative of
-`g` read in these charts at the chart image of `x` is the manifold derivative of `g` at `x`; where
-`g` is not differentiable, both are zero by convention. -/
-theorem ContMDiffOn.exists_contDiffOn_writtenInExtChartAt {n : WithTop ℕ∞} [IsManifold I n M]
-    [IsManifold I' n M'] {g : M → M'} {s : Set M} {x : M} (hg : ContMDiffOn I I' n g s)
-    (hs : IsOpen s) (hx : x ∈ s) :
-    ∃ t : Set E, IsOpen t ∧ extChartAt I x x ∈ t ∧
-      t ⊆ (extChartAt I x).target ∩
-        (extChartAt I x).symm ⁻¹' (s ∩ g ⁻¹' (extChartAt I' (g x)).source) ∧
-      ContDiffOn 𝕜 n (writtenInExtChartAt I I' x g) t ∧
-      fderiv 𝕜 (writtenInExtChartAt I I' x g) (extChartAt I x x) = mfderiv I I' g x := by
-  refine ⟨_, isOpen_extChartAt_target_inter_preimage
-      (hg.continuousOn.isOpen_inter_preimage hs (isOpen_extChartAt_source (g x))) x,
-    ⟨mem_extChartAt_target x, by simp [hx]⟩, subset_rfl, (contMDiffOn_iff.mp hg).2 x (g x), ?_⟩
-  by_cases hd : MDifferentiableAt I I' g x
-  · exact hd.fderiv_writtenInExtChartAt
-  · -- `g` is continuous at `x`, so its coordinate expression is not differentiable either.
-    rw [mfderiv_zero_of_not_mdifferentiableAt hd]
-    exact fderiv_zero_of_not_differentiableAt fun hw ↦ hd ((mdifferentiableAt_iff _ _).2
-      ⟨(hg.contMDiffAt (hs.mem_nhds hx)).continuousAt, hw.differentiableWithinAt⟩)
 
 /-- On a boundaryless source, the manifold derivative, transported to the model spaces by the
 canonical tangent casts, is the Fréchet derivative of the preferred coordinate expression. -/
