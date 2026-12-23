@@ -243,6 +243,7 @@ theorem extend_self : extend K K = ‹GeneralizedGlobalField K› := by
 /-- **Extension of generalized global fields is transitive.** For finite extensions `L' / L / K`,
 extending the family of `K` to `L` and then to `L'` gives the same generalized global field as
 extending it to `L'` at once. -/
+@[simp]
 theorem extend_trans (L' : Type*) [Field L'] [Algebra K L'] [Algebra L L'] [IsScalarTower K L L']
     [FiniteDimensional K L'] [FiniteDimensional L L'] :
     (letI := extend K L; extend L L') = extend K L' := by
