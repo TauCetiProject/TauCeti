@@ -41,7 +41,8 @@ envelope `Karoubi (Mat_ (TLCat R δ))` it becomes the isomorphism
   `X_(n+1) ⊗ X_1`, with the structure morphisms `TauCeti.TLCat.clebschGordanFst`,
   `clebschGordanSnd`, `clebschGordanInl` and `clebschGordanInr`.
 * `TauCeti.TLCat.clebschGordanIso`: `X_(n+1) ⊗ X_1 ≅ X_n ⊞ X_(n+2)` in the envelope.
-* `TauCeti.TLCat.jonesWenzlObjZeroTensorOneIso`: the case `X_0 ⊗ X_1 ≅ X_1`.
+* `TauCeti.TLCat.jonesWenzlObjZeroTensorIso`: `X_0 ⊗ Y ≅ Y` for every `Y`, in particular
+  `X_0 ⊗ X_1 ≅ X_1`.
 
 ## Main results
 
@@ -93,37 +94,6 @@ theorem fusionCup_def (n : ℕ) :
       (of n ◁ cup : (of n : TLCat R δ) ⟶ of (n + 2)) ≫ jonesWenzlHom δ (n + 1) ▷ of 1 :=
   (rfl)
 
-/-- `f_(n+1) ⊗ 1` is idempotent when `[1], …, [n + 1]` are units. -/
-private theorem whiskerRight_comp_self (h : ∀ k ∈ Finset.Icc 1 (n + 1), IsUnit (qInt R δ k)) :
-    jonesWenzlHom δ (n + 1) ▷ of 1 ≫ jonesWenzlHom δ (n + 1) ▷ of 1 =
-      jonesWenzlHom δ (n + 1) ▷ of 1 := by
-  rw [← comp_whiskerRight, jonesWenzlHom_comp_self h]
-
-@[reassoc]
-theorem jonesWenzlHom_whiskerRight_comp_fusionCap
-    (h : ∀ k ∈ Finset.Icc 1 (n + 1), IsUnit (qInt R δ k)) :
-    jonesWenzlHom δ (n + 1) ▷ of 1 ≫ fusionCap δ n = fusionCap δ n := by
-  rw [fusionCap_def, ← Category.assoc, whiskerRight_comp_self h]
-
-@[reassoc]
-theorem fusionCup_comp_jonesWenzlHom_whiskerRight
-    (h : ∀ k ∈ Finset.Icc 1 (n + 1), IsUnit (qInt R δ k)) :
-    fusionCup δ n ≫ jonesWenzlHom δ (n + 1) ▷ of 1 = fusionCup δ n := by
-  rw [fusionCup_def, Category.assoc, whiskerRight_comp_self h]
-
-/-- **The composite through `n + 2` points**: `i ≫ p = ([n + 2] / [n + 1]) f_n`, when
-`[1], …, [n + 1]` are units. This is the partial trace of `f_(n+1)`. -/
-theorem fusionCup_comp_fusionCap (h : ∀ k ∈ Finset.Icc 1 (n + 1), IsUnit (qInt R δ k)) :
-    fusionCup δ n ≫ fusionCap δ n =
-      (qInt R δ (n + 2) * Ring.inverse (qInt R δ (n + 1))) • jonesWenzlHom δ n := by
-  have ht := congrArg End.asHom (condExp_toTLAlg_jonesWenzl h)
-  rw [TLAlg.asHom_condExp] at ht
-  simp only [associator_hom, associator_inv, rightUnitor_hom, rightUnitor_inv, tensorObj_of,
-    tensorUnit_eq, Nat.add_zero, eqToHom_refl, Category.id_comp, Category.comp_id,
-    coevaluation_one, evaluation_one, asHom_toTLAlg_jonesWenzl, End.smul_asHom] at ht
-  rw [← ht, fusionCup_def, Category.assoc, jonesWenzlHom_whiskerRight_comp_fusionCap h,
-    fusionCap_def]
-
 /-- **Wenzl's recursion as a splitting**: `f_(n+1) ⊗ 1 = ([n + 1] / [n + 2]) p ≫ i + f_(n+2)`,
 over every commutative ring. -/
 theorem jonesWenzlHom_whiskerRight_eq_add (n : ℕ) :
@@ -139,6 +109,55 @@ theorem jonesWenzlHom_whiskerRight_eq_add (n : ℕ) :
     rw [fusionCap_def, fusionCup_def, Category.assoc]
     simpa only [Category.assoc] using hr
   rw [hr', add_sub_cancel]
+
+/-- `f_(n+1) ⊗ 1` is idempotent when `[1], …, [n]` are units. If `[n + 1]` is not a unit, then
+`f_(n+1)` is `f_n ⊗ 1`, because division is `Ring.inverse`. -/
+private theorem whiskerRight_comp_self (h : ∀ k ∈ Finset.Icc 1 n, IsUnit (qInt R δ k)) :
+    jonesWenzlHom δ (n + 1) ▷ of 1 ≫ jonesWenzlHom δ (n + 1) ▷ of 1 =
+      jonesWenzlHom δ (n + 1) ▷ of 1 := by
+  rw [← comp_whiskerRight]
+  congr 1
+  by_cases hu : IsUnit (qInt R δ (n + 1))
+  · refine jonesWenzlHom_comp_self fun k hk ↦ ?_
+    obtain rfl | hk' := eq_or_ne k (n + 1)
+    · exact hu
+    · exact h k (by simp only [Finset.mem_Icc] at hk ⊢; omega)
+  cases n with
+  | zero => simp at hu
+  | succ m =>
+    have hf : jonesWenzlHom δ (m + 1) ▷ of 1 = jonesWenzlHom δ (m + 2) := by
+      rw [jonesWenzlHom_whiskerRight_eq_add, Ring.inverse_non_unit _ hu, mul_zero, zero_smul,
+        zero_add]
+    rw [← hf]
+    exact (comp_whiskerRight _ _ _).symm.trans
+      (congrArg (· ▷ of 1) (jonesWenzlHom_comp_self h))
+
+/-- `p` absorbs `f_(n+1) ⊗ 1`, when `[1], …, [n]` are units. -/
+@[reassoc]
+theorem jonesWenzlHom_whiskerRight_comp_fusionCap
+    (h : ∀ k ∈ Finset.Icc 1 n, IsUnit (qInt R δ k)) :
+    jonesWenzlHom δ (n + 1) ▷ of 1 ≫ fusionCap δ n = fusionCap δ n := by
+  rw [fusionCap_def, ← Category.assoc, whiskerRight_comp_self h]
+
+/-- `i` absorbs `f_(n+1) ⊗ 1`, when `[1], …, [n]` are units. -/
+@[reassoc]
+theorem fusionCup_comp_jonesWenzlHom_whiskerRight
+    (h : ∀ k ∈ Finset.Icc 1 n, IsUnit (qInt R δ k)) :
+    fusionCup δ n ≫ jonesWenzlHom δ (n + 1) ▷ of 1 = fusionCup δ n := by
+  rw [fusionCup_def, Category.assoc, whiskerRight_comp_self h]
+
+/-- **The composite through `n + 2` points**: `i ≫ p = ([n + 2] / [n + 1]) f_n`, when
+`[1], …, [n + 1]` are units. This is the partial trace of `f_(n+1)`. -/
+theorem fusionCup_comp_fusionCap (h : ∀ k ∈ Finset.Icc 1 (n + 1), IsUnit (qInt R δ k)) :
+    fusionCup δ n ≫ fusionCap δ n =
+      (qInt R δ (n + 2) * Ring.inverse (qInt R δ (n + 1))) • jonesWenzlHom δ n := by
+  have ht := congrArg End.asHom (condExp_toTLAlg_jonesWenzl h)
+  rw [TLAlg.asHom_condExp] at ht
+  simp only [associator_hom, associator_inv, rightUnitor_hom, rightUnitor_inv, tensorObj_of,
+    tensorUnit_eq, Nat.add_zero, eqToHom_refl, Category.id_comp, Category.comp_id,
+    coevaluation_one, evaluation_one, asHom_toTLAlg_jonesWenzl, End.smul_asHom] at ht
+  rw [← ht, fusionCup_def, Category.assoc,
+    jonesWenzlHom_whiskerRight_comp_fusionCap (isUnit_qInt_of_le n.le_succ h), fusionCap_def]
 
 /-- `f_(n+1)` followed by `f_n ⊗ 1` is `f_(n+1)`, when `[1], …, [n]` are units. -/
 @[reassoc]
@@ -199,14 +218,13 @@ theorem smul_fusionCup_comp_fusionCap (h : ∀ k ∈ Finset.Icc 1 (n + 2), IsUni
 
 /-! ### The decomposition in the idempotent completion -/
 
-/-- The normalized inclusion absorbs the idempotents of its source and target. -/
-private theorem smul_fusionCup_comm (h : ∀ k ∈ Finset.Icc 1 (n + 2), IsUnit (qInt R δ k)) :
-    jonesWenzlHom δ n ≫ ((qInt R δ (n + 1) * Ring.inverse (qInt R δ (n + 2))) • fusionCup δ n) ≫
-        jonesWenzlHom δ (n + 1) ▷ of 1 =
-      (qInt R δ (n + 1) * Ring.inverse (qInt R δ (n + 2))) • fusionCup δ n := by
-  rw [Linear.smul_comp, Linear.comp_smul,
-    fusionCup_comp_jonesWenzlHom_whiskerRight (isUnit_qInt_of_le (by omega) h),
-    jonesWenzlHom_comp_fusionCup (isUnit_qInt_of_le (by omega) h)]
+/-- Every multiple of `i` absorbs the idempotents of its source and target, when `[1], …, [n]` are
+units. -/
+private theorem smul_fusionCup_comm (h : ∀ k ∈ Finset.Icc 1 n, IsUnit (qInt R δ k)) (r : R) :
+    jonesWenzlHom δ n ≫ (r • fusionCup δ n) ≫ jonesWenzlHom δ (n + 1) ▷ of 1 =
+      r • fusionCup δ n := by
+  rw [Linear.smul_comp, Linear.comp_smul, fusionCup_comp_jonesWenzlHom_whiskerRight h,
+    jonesWenzlHom_comp_fusionCup h]
 
 /-- The idempotent of `X_n ⊗ X_1` is `f_n ⊗ 1`. -/
 theorem jonesWenzlObj_tensorObj_one_p (h : ∀ k ∈ Finset.Icc 1 n, IsUnit (qInt R δ k))
@@ -217,9 +235,8 @@ theorem jonesWenzlObj_tensorObj_one_p (h : ∀ k ∈ Finset.Icc 1 n, IsUnit (qIn
 
 /-- The projection of `X_(n+1) ⊗ X_1` onto `X_n`, with underlying morphism `fusionCap δ n`. -/
 noncomputable def clebschGordanFst (n : ℕ)
-    (h : ∀ k ∈ Finset.Icc 1 (n + 2), IsUnit (qInt R δ k)) :
-    jonesWenzlObj (n + 1) (isUnit_qInt_of_le (by omega) h) ⊗
-        jonesWenzlObj 1 (isUnit_qInt_of_le (by omega) h) ⟶
+    (h : ∀ k ∈ Finset.Icc 1 (n + 1), IsUnit (qInt R δ k)) :
+    jonesWenzlObj (n + 1) h ⊗ jonesWenzlObj 1 (isUnit_qInt_of_le (by omega) h) ⟶
       jonesWenzlObj n (isUnit_qInt_of_le (by omega) h) where
   f := fusionCap δ n
   comm := by
@@ -228,7 +245,7 @@ noncomputable def clebschGordanFst (n : ℕ)
       (jonesWenzlHom_whiskerRight_comp_fusionCap (isUnit_qInt_of_le (by omega) h))
 
 @[simp]
-theorem clebschGordanFst_f (h : ∀ k ∈ Finset.Icc 1 (n + 2), IsUnit (qInt R δ k)) :
+theorem clebschGordanFst_f (h : ∀ k ∈ Finset.Icc 1 (n + 1), IsUnit (qInt R δ k)) :
     (clebschGordanFst n h).f = fusionCap δ n :=
   (rfl)
 
@@ -252,17 +269,16 @@ theorem clebschGordanSnd_f (h : ∀ k ∈ Finset.Icc 1 (n + 2), IsUnit (qInt R �
 /-- The inclusion of `X_n` into `X_(n+1) ⊗ X_1`, with underlying morphism
 `([n + 1] / [n + 2]) fusionCup δ n`. -/
 noncomputable def clebschGordanInl (n : ℕ)
-    (h : ∀ k ∈ Finset.Icc 1 (n + 2), IsUnit (qInt R δ k)) :
+    (h : ∀ k ∈ Finset.Icc 1 (n + 1), IsUnit (qInt R δ k)) :
     jonesWenzlObj n (isUnit_qInt_of_le (by omega) h) ⟶
-      jonesWenzlObj (n + 1) (isUnit_qInt_of_le (by omega) h) ⊗
-        jonesWenzlObj 1 (isUnit_qInt_of_le (by omega) h) where
+      jonesWenzlObj (n + 1) h ⊗ jonesWenzlObj 1 (isUnit_qInt_of_le (by omega) h) where
   f := (qInt R δ (n + 1) * Ring.inverse (qInt R δ (n + 2))) • fusionCup δ n
   comm := by
     rw [jonesWenzlObj_tensorObj_one_p, jonesWenzlObj_p]
-    exact smul_fusionCup_comm h
+    exact smul_fusionCup_comm (isUnit_qInt_of_le n.le_succ h) _
 
 @[simp]
-theorem clebschGordanInl_f (h : ∀ k ∈ Finset.Icc 1 (n + 2), IsUnit (qInt R δ k)) :
+theorem clebschGordanInl_f (h : ∀ k ∈ Finset.Icc 1 (n + 1), IsUnit (qInt R δ k)) :
     (clebschGordanInl n h).f =
       (qInt R δ (n + 1) * Ring.inverse (qInt R δ (n + 2))) • fusionCup δ n :=
   (rfl)
@@ -288,7 +304,8 @@ theorem clebschGordanInr_f (h : ∀ k ∈ Finset.Icc 1 (n + 2), IsUnit (qInt R �
 @[reassoc (attr := simp)]
 theorem clebschGordanInl_comp_clebschGordanFst
     (h : ∀ k ∈ Finset.Icc 1 (n + 2), IsUnit (qInt R δ k)) :
-    clebschGordanInl n h ≫ clebschGordanFst n h = 𝟙 _ :=
+    clebschGordanInl n (isUnit_qInt_of_le (by omega) h) ≫
+      clebschGordanFst n (isUnit_qInt_of_le (by omega) h) = 𝟙 _ :=
   Karoubi.hom_ext _ _ (smul_fusionCup_comp_fusionCap h)
 
 /-- `X_(n+2)` is a retract of `X_(n+1) ⊗ X_1`. -/
@@ -301,7 +318,9 @@ theorem clebschGordanInr_comp_clebschGordanSnd
 /-- The two retracts `X_n` and `X_(n+2)` add up to `X_(n+1) ⊗ X_1`. -/
 theorem clebschGordanFst_comp_inl_add_snd_comp_inr
     (h : ∀ k ∈ Finset.Icc 1 (n + 2), IsUnit (qInt R δ k)) :
-    clebschGordanFst n h ≫ clebschGordanInl n h + clebschGordanSnd n h ≫ clebschGordanInr n h =
+    clebschGordanFst n (isUnit_qInt_of_le (by omega) h) ≫
+          clebschGordanInl n (isUnit_qInt_of_le (by omega) h) +
+        clebschGordanSnd n h ≫ clebschGordanInr n h =
       𝟙 _ :=
   Karoubi.hom_ext _ _ <| by
     have key : fusionCap δ n ≫
@@ -319,9 +338,9 @@ noncomputable def clebschGordanBicone (n : ℕ)
     BinaryBicone (jonesWenzlObj n (isUnit_qInt_of_le (by omega) h)) (jonesWenzlObj (n + 2) h) where
   pt := jonesWenzlObj (n + 1) (isUnit_qInt_of_le (by omega) h) ⊗
     jonesWenzlObj 1 (isUnit_qInt_of_le (by omega) h)
-  fst := clebschGordanFst n h
+  fst := clebschGordanFst n (isUnit_qInt_of_le (by omega) h)
   snd := clebschGordanSnd n h
-  inl := clebschGordanInl n h
+  inl := clebschGordanInl n (isUnit_qInt_of_le (by omega) h)
   inr := clebschGordanInr n h
   inl_fst := clebschGordanInl_comp_clebschGordanFst h
   inl_snd := jonesWenzlObj_hom_eq_zero (by omega) _
@@ -334,12 +353,11 @@ noncomputable def clebschGordanIsBilimit (n : ℕ)
     (h : ∀ k ∈ Finset.Icc 1 (n + 2), IsUnit (qInt R δ k)) : (clebschGordanBicone n h).IsBilimit :=
   isBinaryBilimitOfTotal _ (clebschGordanFst_comp_inl_add_snd_comp_inr h)
 
-/-- The remaining case of tensoring with one strand: `X_0 ⊗ X_1 ≅ X_1`, over every commutative
-ring. -/
-noncomputable def jonesWenzlObjZeroTensorOneIso (h₀ : ∀ k ∈ Finset.Icc 1 0, IsUnit (qInt R δ k))
-    (h₁ : ∀ k ∈ Finset.Icc 1 1, IsUnit (qInt R δ k)) :
-    jonesWenzlObj 0 h₀ ⊗ jonesWenzlObj 1 h₁ ≅ jonesWenzlObj 1 h₁ :=
-  whiskerRightIso (eqToIso (jonesWenzlObj_zero h₀)) _ ≪≫ λ_ _
+/-- `X_0` is a left unit for the tensor product, over every commutative ring. At `Y = X_1` this is
+the remaining case `X_0 ⊗ X_1 ≅ X_1` of tensoring with one strand. -/
+noncomputable def jonesWenzlObjZeroTensorIso (h₀ : ∀ k ∈ Finset.Icc 1 0, IsUnit (qInt R δ k))
+    (Y : Karoubi (TLCat R δ)) : jonesWenzlObj 0 h₀ ⊗ Y ≅ Y :=
+  whiskerRightIso (eqToIso (jonesWenzlObj_zero h₀)) Y ≪≫ λ_ Y
 
 /-! ### The decomposition in the additive and idempotent envelope -/
 
@@ -366,7 +384,7 @@ variable (h : ∀ k ∈ Finset.Icc 1 (n + 2), IsUnit (qInt R δ k))
 theorem clebschGordanIso_hom_comp_fst :
     (clebschGordanIso n h).hom ≫ biprod.fst =
       Functor.LaxMonoidal.μ (toEnvelope (TLCat R δ)) _ _ ≫
-        (toEnvelope (TLCat R δ)).map (clebschGordanFst n h) :=
+        (toEnvelope (TLCat R δ)).map (clebschGordanFst n (isUnit_qInt_of_le (by omega) h)) :=
   (Category.assoc _ _ _).trans (congrArg (_ ≫ ·) (biprod.lift_fst _ _))
 
 /-- The component of `clebschGordanIso` at `X_(n+2)` is the image of `f_(n+2)`. -/
@@ -381,7 +399,7 @@ theorem clebschGordanIso_hom_comp_snd :
 @[reassoc (attr := simp)]
 theorem inl_comp_clebschGordanIso_inv :
     biprod.inl ≫ (clebschGordanIso n h).inv =
-      (toEnvelope (TLCat R δ)).map (clebschGordanInl n h) ≫
+      (toEnvelope (TLCat R δ)).map (clebschGordanInl n (isUnit_qInt_of_le (by omega) h)) ≫
         Functor.OplaxMonoidal.δ (toEnvelope (TLCat R δ)) _ _ :=
   (Category.assoc _ _ _).symm.trans (congrArg (· ≫ _) (biprod.inl_desc _ _))
 

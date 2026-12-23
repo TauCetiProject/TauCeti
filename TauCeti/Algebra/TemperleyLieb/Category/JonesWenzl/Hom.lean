@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.TemperleyLieb.Category.Presentation
-public import TauCeti.Algebra.TemperleyLieb.JonesWenzl
+public import TauCeti.Algebra.TemperleyLieb.Category.JonesWenzl
 public import TauCeti.CategoryTheory.Linear.Endomorphism
 public import TauCeti.CategoryTheory.Linear.Karoubi
 public import TauCeti.CategoryTheory.Monoidal.Envelope.Karoubi.Basic
@@ -88,22 +87,14 @@ theorem jonesWenzlHom_one : jonesWenzlHom δ 1 = 𝟙 (of 1) := by
 theorem jonesWenzlHom_comp (h : ∀ k ∈ Finset.Icc 1 n, IsUnit (qInt R δ k))
     (g : (of n : TLCat R δ) ⟶ of n) :
     jonesWenzlHom δ n ≫ g = aug ((presentedTLEquiv R δ n).symm (End.of g)) • jonesWenzlHom δ n := by
-  obtain ⟨y, hy⟩ := (presentedTLEquiv R δ n).surjective (End.of g)
-  rw [← hy, AlgEquiv.symm_apply_apply]
-  have := congrArg (fun x ↦ (toTLAlg R δ n x).asHom) (mul_jonesWenzl h y)
-  rw [presentedTLEquiv_apply] at hy
-  simpa [hy] using this
+  simpa using congrArg End.asHom (mul_toTLAlg_jonesWenzl h (End.of g))
 
 /-- An endomorphism `g` followed by `f_n` is `f_n` multiplied by the augmentation of `g`, when
 `[1], …, [n]` are units. -/
 theorem comp_jonesWenzlHom (h : ∀ k ∈ Finset.Icc 1 n, IsUnit (qInt R δ k))
     (g : (of n : TLCat R δ) ⟶ of n) :
     g ≫ jonesWenzlHom δ n = aug ((presentedTLEquiv R δ n).symm (End.of g)) • jonesWenzlHom δ n := by
-  obtain ⟨y, hy⟩ := (presentedTLEquiv R δ n).surjective (End.of g)
-  rw [← hy, AlgEquiv.symm_apply_apply]
-  have := congrArg (fun x ↦ (toTLAlg R δ n x).asHom) (jonesWenzl_mul h y)
-  rw [presentedTLEquiv_apply] at hy
-  simpa [hy] using this
+  simpa using congrArg End.asHom (toTLAlg_jonesWenzl_mul h (End.of g))
 
 /-- `f_n` is idempotent when `[1], …, [n]` are units. -/
 @[reassoc]
