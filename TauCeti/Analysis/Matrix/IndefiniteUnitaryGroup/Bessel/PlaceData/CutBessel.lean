@@ -9,6 +9,9 @@ public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.PlaceData.Ga
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.PlaceData.GroupMeasure.Basic
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.SplitWeyl
 public import TauCeti.LinearAlgebra.Matrix.GramSize.Lengths
+public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.System
+import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup
+import TauCeti.LinearAlgebra.Matrix.GramSize.Head.Basic
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Bessel
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Inner
 import TauCeti.MeasureTheory.Constructions.Polish.Units
@@ -36,6 +39,13 @@ of the pairing, and the active points and deep vectors at a position.
 
 ## Main results
 
+* `TauCeti.besselU_le_unipotentBelow`: the Bessel unipotent group lies in `𝒩_{<ϱ}`.
+* `TauCeti.PlaceData.headDensity_succ_update`: replacing the entry `a` of both heads by `c`
+  multiplies the head density up to `a + 1` by `|c|^{d_a}`.
+* `TauCeti.PlaceData.Gauge.mem_matsOfSize_of_ne_zero`: the integrands of the orbital integrals at
+  heads of length `ϱ` vanish off a compact set of bounded entries.
+* `TauCeti.PlaceData.Gauge.inner_besselOrbitalIntegral`: the inner product of two orbital
+  integrals as an integral over two copies of the group (§3.2 (d)).
 * `TauCeti.PlaceData.IsCut.isFloorNear_of_ne_zero`: a cut Bessel function vanishes off the points
   near the box.
 * `TauCeti.PlaceData.IsCut.measurable_frameCorrelation`: the correlation is jointly measurable.
@@ -46,16 +56,38 @@ of the pairing, and the active points and deep vectors at a position.
 
 Adapted from leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
 Copyright 2026 Anthropic, PBC, descended from https://github.com/lsernau/grh-lean): the
-definitions from `src/New/Spanning/Frames/Densities.lean` and `quotientMeasureFrom_isNear_le`
-from `src/New/Spanning/Frames/Correlations.lean`.
+definitions, `New.Floors.Gauge.hasMatrixSize_of_ne_zero` and
+`New.Floors.Gauge.inner_besselOrbitalIntegral` from `src/New/Spanning/Frames/Densities.lean`,
+`quotientMeasureFrom_isNear_le` from `src/New/Spanning/Frames/Correlations.lean`, and
+`New.Floors.FloorGroups.unipotentBelow_eq_besselU` from
+`src/Lib/DiscreteSeries/Bruhat/FloorGroups.lean`.
 -/
 
 @[expose] public section
 
-open MeasureTheory Measure Matrix Set
+open MeasureTheory Measure Matrix Set ComplexConjugate
 open scoped ENNReal InnerProductSpace
 
 namespace TauCeti
+
+section Level
+
+variable {R : Type*} [CommRing R] [StarRing R] {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]
+  {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R}
+
+/-- The unipotent Bessel group lies in `𝒩_{<ϱ}`. -/
+theorem besselU_le_unipotentBelow : besselU ϱ T ≤ unipotentBelow ϱ T ϱ := by
+  have h_level (i : BesselIndex ϱ κ) :
+      (if besselFloor i < ϱ then splitLevel i else ϱ) = splitLevel i := by
+    split_ifs with h
+    · rfl
+    · exact (splitLevel_eq_of_le_besselFloor (not_lt.1 h)).symm
+  intro u hu
+  refine mem_unipotentBelow.2 fun i j hij ↦ ?_
+  rw [h_level, h_level] at hij
+  exact (blockUnitriangular_iff_forall_le.1 ((mem_besselU ϱ T).1 hu)) i j hij
+
+end Level
 
 /-- The correlation `⟪W x, W (d * y)⟫` of two points, the second translated by `d`. -/
 noncomputable def frameCorrelation {G I : Type*} [Mul G] [Fintype I] (W : G → EuclideanSpace ℂ I)
@@ -85,6 +117,24 @@ theorem headDensity_zero {A : Type*} [CommRing A] [TopologicalSpace A] [IsTopolo
     [LocallyCompactSpace A] (ϱ : ℕ) (κ : Type*) [Fintype κ] (p q : ℕ → Aˣ) :
     headDensity ϱ κ 0 p q = 1 := by
   simp [headDensity]
+
+/-- The head density of `r`, `s` with the common entry `c` at `a`, up to `a + 1`, is that up to
+`a` times `|c|^d`. -/
+theorem headDensity_succ_update {A : Type*} [CommRing A] [TopologicalSpace A]
+    [IsTopologicalRing A] [LocallyCompactSpace A] {ϱ : ℕ} {κ : Type*} [Fintype κ] (r s : ℕ → Aˣ)
+    (a : Fin ϱ) (c : Aˣ) :
+    headDensity ϱ κ ((a : ℕ) + 1) (Function.update r a c) (Function.update s a c) =
+      headDensity ϱ κ a r s *
+        (distribHaarChar A c : ℝ≥0∞) ^ (Fintype.card κ + 1 + 2 * (ϱ - (a + 1))) := by
+  rw [headDensity, headDensity, Finset.prod_range_succ]
+  congr 1
+  · exact Finset.prod_congr rfl fun b hb ↦ by
+      rw [Function.update_of_ne (by simp at hb; omega),
+        Function.update_of_ne (by simp at hb; omega)]
+  · rw [Function.update_self, Function.update_self, map_mul, ENNReal.coe_mul, ← pow_two,
+      ← ENNReal.rpow_two,
+      ← ENNReal.rpow_mul]
+    norm_num
 
 end PlaceData
 
@@ -163,6 +213,25 @@ theorem IsCut.isFloorNear_of_ne_zero {W : unitaryGroupOf (splitGram ϱ T) → Eu
   obtain ⟨u, hu, hu_box⟩ := hW.exists_mul_mem_box h
   exact isFloorNear_iff.2 ⟨u, besselU_le_partialUnitriangularSubgroup j hu, hu_box⟩
 
+/-- Let `W` be a cut Bessel function, `p` a head of length `ϱ` and `x ∈ H_ϱ`. If `W y ≠ 0` and
+`W ((w_p x)⁻¹ y) ≠ 0`, then the entries of `y` have size `60 (ϱ + 1)²`. -/
+theorem Gauge.mem_matsOfSize_of_ne_zero (Γ : F.Gauge)
+    {W : unitaryGroupOf (splitGram ϱ T) → EuclideanSpace ℂ I} (hW : F.IsCut W) {p : ℕ → Aˣ}
+    (hp : Γ.IsHead ϱ p) {x : unitaryGroupOf (splitGram ϱ T)}
+    (hx : x ∈ floorFixingSubgroup ϱ T ϱ) {y : unitaryGroupOf (splitGram ϱ T)} (hy : W y ≠ 0)
+    (hy' : W ((splitWeylElement ϱ (fun b : Fin ϱ ↦ p b) T * x)⁻¹ * y) ≠ 0) :
+    ((y : GL (BesselIndex ϱ κ) A) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) A) ∈
+      Γ.matsOfSize (60 * (ϱ + 1) ^ 2) := by
+  obtain ⟨u, hu, hu_box⟩ := hW.exists_mul_mem_box hy
+  obtain ⟨u', hu', hu'_box⟩ := hW.exists_mul_mem_box hy'
+  have hη : u' * x⁻¹ ∈ partialUnitriangularSubgroup ϱ T ϱ :=
+    mul_mem (besselU_le_partialUnitriangularSubgroup ϱ hu')
+      (floorFixingSubgroup_le_partialUnitriangularSubgroup ϱ (inv_mem hx))
+  refine (hp.mem_matsOfSize_of_splitWeylElement Γ.toGramSize hT F.isUnit_gram le_rfl hη ?_
+    (besselU_le_unipotentBelow hu) (Γ.mem_matsOfSize_of_mem_box hu_box)).1
+  have h := Γ.mem_matsOfSize_of_mem_box hu'_box
+  rwa [_root_.mul_inv_rev, ← mul_assoc, ← mul_assoc] at h
+
 section Integration
 
 variable [PolishSpace A] [BorelSpace A] [ContinuousStar A]
@@ -218,6 +287,59 @@ theorem IsCut.measurable_frameCorrelation
     ⟪W z.1, W (d * z.2)⟫_ℂ
   exact Measurable.inner (hW_meas.comp measurable_fst)
     (hW_meas.comp ((measurable_const_mul d).comp measurable_snd))
+
+/-- **The inner product of two orbital integrals.** Let `W` be a continuous cut Bessel function,
+`μ` a measure that is finite on compact sets, `p`, `q` heads of length `ϱ` and `x ∈ H_ϱ`. Then
+`⟪J(w_p x), J(w_q x)⟫` is the `μ × μ`-integral of
+`⟪W y, W y'⟫ conj ⟪W ((w_p x)⁻¹ y), W ((w_q x)⁻¹ y')⟫`, where
+`J(γ) = ∫ W(y) ⊗ W(γ⁻¹ y)^* dμ(y)` is `besselOrbitalIntegral μ W γ`. -/
+theorem Gauge.inner_besselOrbitalIntegral (Γ : F.Gauge)
+    {W : unitaryGroupOf (splitGram ϱ T) → EuclideanSpace ℂ I} (hW : F.IsCut W) (hWc : Continuous W)
+    {μ : Measure (unitaryGroupOf (splitGram ϱ T))} [SFinite μ] [IsFiniteMeasureOnCompacts μ]
+    {p q : ℕ → Aˣ} (hp : Γ.IsHead ϱ p) (hq : Γ.IsHead ϱ q) {x : unitaryGroupOf (splitGram ϱ T)}
+    (hx : x ∈ floorFixingSubgroup ϱ T ϱ) :
+    ⟪besselOrbitalIntegral μ W (splitWeylElement ϱ (fun b : Fin ϱ ↦ p b) T * x),
+      besselOrbitalIntegral μ W (splitWeylElement ϱ (fun b : Fin ϱ ↦ q b) T * x)⟫_ℂ =
+      ∫ z, ⟪W z.1, W z.2⟫_ℂ *
+        conj ⟪W ((splitWeylElement ϱ (fun b : Fin ϱ ↦ p b) T * x)⁻¹ * z.1),
+          W ((splitWeylElement ϱ (fun b : Fin ϱ ↦ q b) T * x)⁻¹ * z.2)⟫_ℂ ∂μ.prod μ := by
+  -- The coordinate `i` of the orbital integral at `w_r x` is the integral of `f r i`.
+  let f (r : ℕ → Aˣ) (i : I × I) (y : unitaryGroupOf (splitGram ϱ T)) : ℂ :=
+    W y i.1 * conj (W ((splitWeylElement ϱ (fun b : Fin ϱ ↦ r b) T * x)⁻¹ * y) i.2)
+  -- For a head `r`, `f r i` is continuous and vanishes off a compact set of bounded entries.
+  have h_compact : IsCompact {y : unitaryGroupOf (splitGram ϱ T) |
+      ((y : GL (BesselIndex ϱ κ) A) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) A) ∈
+        Γ.matsOfSize (60 * (ϱ + 1) ^ 2)} :=
+    (unitaryGroupOf.isClosedEmbedding_val (isUnit_splitGram ϱ F.isUnit_gram)).isCompact_preimage
+      (Γ.isCompact_matsOfSize _)
+  have h_integrable {r : ℕ → Aˣ} (hr : Γ.IsHead ϱ r) (i : I × I) : Integrable (f r i) μ := by
+    have h_cont : Continuous (f r i) := by
+      refine ((PiLp.continuous_apply 2 _ i.1).comp hWc).mul
+        (Complex.continuous_conj.comp ((PiLp.continuous_apply 2 _ i.2).comp
+          (hWc.comp (continuous_const.mul continuous_id))))
+    refine h_cont.integrable_of_hasCompactSupport (.intro h_compact fun y hy ↦ ?_)
+    by_contra h_ne
+    obtain ⟨h_left, h_right⟩ := mul_ne_zero_iff.1 h_ne
+    refine hy (Γ.mem_matsOfSize_of_ne_zero hW hr hx (fun h_zero ↦ ?_) fun h_zero ↦ ?_)
+    · exact h_left (by rw [h_zero, PiLp.zero_apply])
+    · exact h_right (by rw [h_zero, PiLp.zero_apply, map_zero])
+  have h_integrable_prod (i : I × I) :
+      Integrable (fun z : unitaryGroupOf (splitGram ϱ T) × unitaryGroupOf (splitGram ϱ T) ↦
+        conj (f p i z.1) * f q i z.2) (μ.prod μ) :=
+    (Complex.conjCLE.integrable_comp_iff.2 (h_integrable hp i)).mul_prod (h_integrable hq i)
+  calc _ = ∑ i : I × I, conj (∫ y, f p i y ∂μ) * ∫ y, f q i y ∂μ := by
+        simp only [PiLp.inner_apply, RCLike.inner_apply, besselOrbitalIntegral_apply, f]
+        exact Finset.sum_congr rfl fun i _ ↦ mul_comm _ _
+    _ = ∑ i : I × I, ∫ z, conj (f p i z.1) * f q i z.2 ∂μ.prod μ := by
+        simp only [← integral_conj, ← integral_prod_mul]
+    _ = ∫ z, ∑ i : I × I, conj (f p i z.1) * f q i z.2 ∂μ.prod μ :=
+        (integral_finsetSum _ fun i _ ↦ h_integrable_prod i).symm
+    _ = _ := by
+        refine integral_congr_ae (.of_forall fun z ↦ ?_)
+        simp only [f, PiLp.inner_apply, RCLike.inner_apply, Fintype.sum_prod_type,
+          _root_.map_sum, map_mul, Complex.conj_conj]
+        rw [Finset.sum_mul_sum]
+        exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun i' _ ↦ by ring
 
 end Integration
 
