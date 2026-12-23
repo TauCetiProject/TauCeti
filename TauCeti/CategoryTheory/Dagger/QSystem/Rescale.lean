@@ -112,7 +112,7 @@ theorem IsQSystemHom.rescale {P Q : C} [hP : MonObj P] [hQ : MonObj Q] (f : P �
   have hc : star (c : R) * star (↑c⁻¹ : R) = 1 := by rw [← star_mul']; simp
   simp only [MonObj.rescale_one, MonObj.rescale_mul, dagger_smul, Units.val_mul, star_mul',
     MonoidalLinear.whiskerLeft_smul, MonoidalLinear.smul_whiskerRight, Linear.smul_comp,
-    Linear.comp_smul, smul_smul, IsQSystemHom.whiskerLeft_comp_cap f]
+    Linear.comp_smul, smul_smul, IsQSystemHom.whiskerRight_comp_cap f]
   congr 1
   calc
     _ = ((d : R) * ↑d⁻¹) * (star (d : R) * ↑c⁻¹) := by ring
