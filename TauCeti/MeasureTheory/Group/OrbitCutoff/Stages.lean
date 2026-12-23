@@ -31,6 +31,10 @@ deduces two criteria for the integral of a continuous left `Γ`-invariant functi
   `i : H → G`, with outer integral over `i(H) \ G`.
   `Subgroup.lintegral_cutoffMeasure_eq_lintegral_cosetMeasure` is the corresponding nonnegative
   formula.
+* `Subgroup.integral_cutoffMeasure_map_eq_integral_withDensity`: for a weight `w` on `G` whose
+  integrals along the orbits `i(H) g` are the indicator of `U`, the integral over `i(Λ) \ G` of a
+  function whose periods over `Λ \ H` vanish off `U` is the integral of the periods against `μ`
+  weighted by `w`.
 * `Subgroup.integral_cutoffMeasure_eq_zero_of_mean`: the integral vanishes if an average of right
   translates by elements of a closed subgroup `H ⊇ Γ` multiplies `F` by `a`, while these elements
   scale the Haar measure of `H` by `d ≠ a`.
@@ -46,6 +50,11 @@ The statements and proofs are adapted from grh-lean (https://github.com/lsernau/
 (`New.exists_integral_comp_quotMeasure_eq_smul`, `New.integral_quotMeasure_stages`,
 `New.integral_quotMeasure_eq_integral_cosetMeasure`,
 `New.integral_quotMeasure_eq_zero_of_mean`, `New.integral_quotMeasure_eq_zero_of_twist`).
+`Subgroup.integral_cutoffMeasure_map_eq_integral_withDensity` is adapted from
+`New.Seesaw.integral_quotMeasure_eq_integral_withDensity` in
+`src/New/UpperBound/Seesaw/IntegralAsCosetSum.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+Copyright 2026 Anthropic, PBC), generalised from a Bessel subgroup to any closed embedding.
 -/
 
 public section
@@ -95,7 +104,7 @@ private theorem identDistrib_cutoffMeasure_stages {Z E : Type*}
 
 /-- **Nonnegative unfolding in stages.** Let `i : H → G` be injective with `i(Λ) = Γ`, and let
 `(z, h) ↦ i(h) T(z)` carry `m × ν` to `μ`, where `ν` is s-finite and invariant under left
-multiplication by `Λ`. Assume `Λ` is countable and both subgroup actions admit cutoffs for counting
+multiplication by `Λ`. Assume `Λ` is countable and both subgroup actions have cutoffs for counting
 measure. For a measurable left `Γ`-invariant function `F`, the integral over `Γ \ G` is the
 iterated integral over `Z` and `Λ \ H`, even when it is infinite. -/
 theorem lintegral_cutoffMeasure_stages {Z : Type*} [MeasurableSpace Z] {m : Measure Z}
@@ -195,6 +204,40 @@ theorem lintegral_cutoffMeasure_eq_lintegral_cosetMeasure [ν.IsMulRightInvarian
     (μ.measurePreserving_cosetMeasure ν hi) rfl hF ?_
   rintro γ ⟨l, hl, rfl⟩ g
   exact hinv ⟨l, hl⟩ g
+
+omit [LocallyCompactSpace H] [SecondCountableTopology H] [T2Space H] in
+/-- **Unfolding against a weight.** Let `i : H → G` be a closed embedding, `Λ` a discrete subgroup
+of `H`, and `w` a weight on `G` whose integrals along the orbits `i(H) g` are the indicator of
+`U`. If `F` is measurable, left `i(Λ)`-invariant and integrable over `i(Λ) \ G`, and its periods
+`P(g) = ∫_{Λ\H} F (i(a) g) da` vanish off `U`, then `∫_{i(Λ)\G} F = ∫_G P w dμ`. -/
+theorem integral_cutoffMeasure_map_eq_integral_withDensity [SecondCountableTopology V]
+    [ν.IsMulRightInvariant] {i : H →* G}
+    (hi : Topology.IsClosedEmbedding i)
+    {w : G → ℝ≥0∞} {U : Set G} (hw : Measurable w) (hU : MeasurableSet U)
+    (hwU : ∀ g, ∫⁻ a, w (i a * g) ∂ν = U.indicator 1 g) {F : G → V} (hF : Measurable F)
+    (hF_inv : ∀ γ ∈ Λ, ∀ g, F (i γ * g) = F g) (hF_int : Integrable F ((Λ.map i).cutoffMeasure μ))
+    (hF_supp : ∀ g ∉ U, ∫ a, F (i a * g) ∂Λ.cutoffMeasure ν = 0) :
+    ∫ g, F g ∂(Λ.map i).cutoffMeasure μ =
+      ∫ g, ∫ a, F (i a * g) ∂Λ.cutoffMeasure ν ∂μ.withDensity w := by
+  have : LocallyCompactSpace H := hi.locallyCompactSpace
+  have : SecondCountableTopology H := hi.isEmbedding.secondCountableTopology
+  have : T2Space H := hi.isEmbedding.t2Space
+  -- the periods are measurable and left `i(H)`-invariant
+  have hP : Measurable fun g ↦ ∫ a, F (i a * g) ∂Λ.cutoffMeasure ν :=
+    ((hF.comp ((hi.continuous.measurable.comp measurable_snd).mul
+      measurable_fst)).stronglyMeasurable.integral_prod_right' (f := fun p : G × H ↦
+        F (i p.2 * p.1))).measurable
+  have hP_inv (r : H) (g : G) :
+      ∫ a, F (i a * (i r * g)) ∂Λ.cutoffMeasure ν = ∫ a, F (i a * g) ∂Λ.cutoffMeasure ν := by
+    simp only [← mul_assoc, ← map_mul]
+    exact MeasureTheory.Subgroup.integral_cutoffMeasure_mul_right Λ (μ := ν) r
+      (F := fun x ↦ F (i x * g)) (hF.comp (hi.continuous.measurable.mul_const g)) fun l x ↦ by
+        rw [map_mul, mul_assoc]
+        exact hF_inv _ l.property _
+  rw [(integral_cutoffMeasure_eq_integral_cosetMeasure Λ μ ν hi hF
+      (by rintro γ ⟨l, hl, rfl⟩ g; exact hF_inv l hl g) hF_int).2,
+    ← setIntegral_eq_integral_of_forall_compl_eq_zero hF_supp,
+    integral_withDensity_eq_setIntegral_cosetMeasure μ ν hi hw hU hwU hP hP_inv]
 
 /-! ### Vanishing of quotient integrals by averaging or by a twist -/
 

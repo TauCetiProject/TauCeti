@@ -106,6 +106,16 @@ theorem IsHorizontalMap.le_orthogonalBilin [IsManifold I (n + 1) M]
   rintro ⟨_, hu⟩ ⟨v, rfl⟩ ⟨_, hu'⟩ ⟨w, rfl⟩
   exact hf.distributionLeviForm_eq_zero hD.isContMDiffDistribution hk hn hfy w v
 
+/-- A tangent vector `df_y t` of a horizontal map, viewed in the contact hyperplane, lies in the
+Levi orthogonal of the tangent image. -/
+theorem IsHorizontalMap.mfderiv_mem_orthogonalBilin [IsManifold I (n + 1) M]
+    (hD : IsContactDistribution I n D) (hn : 1 ≤ n) (hf : IsHorizontalMap J D f) {y : N}
+    (hfy : ContMDiffAt J I 2 f y) (t : TangentSpace J y) :
+    (⟨mfderiv J I f y t, hf.mfderiv_mem y t⟩ : D (f y)) ∈
+      ((LinearMap.range (mfderiv J I f y).toLinearMap).comap (D (f y)).subtype).orthogonalBilin
+        (distributionLeviForm D (f y)) :=
+  hf.le_orthogonalBilin hD hn hfy ⟨t, rfl⟩
+
 /-- **Isotropic maps into a contact manifold have at most half the dimension of the contact
 hyperplanes.** If `D` is a `C^n` contact structure, with `1 ≤ n`, on a manifold of dimension
 `2 m + 1`, and `f` is horizontal for `D`, that is isotropic, of class `C²` at `y` and with
@@ -303,12 +313,10 @@ end Transport
 a Legendrian immersion into `U`, for the restriction of the contact structure to `U`. -/
 theorem IsLegendrianImmersion.codRestrict [IsManifold I ∞ M] (hf : IsLegendrianImmersion J D f)
     (U : TopologicalSpace.Opens M) (h : ∀ y, f y ∈ U) :
-    IsLegendrianImmersion (I := I) (M := U) J (fun x ↦ D x) (fun y ↦ ⟨f y, h y⟩) := by
-  refine ⟨hf.isContactDistribution.comp_subtypeVal le_rfl U, hf.isImmersion.codRestrict U h,
-    isHorizontalMap_iff.2 fun y v ↦ ?_, hf.two_mul_finrank_add_one⟩
-  -- Following the restriction by the inclusion of `U` gives back `f`.
-  rw [← Manifold.mfderiv_subtype_val_comp_apply]
-  exact hf.isHorizontalMap.mfderiv_mem y v
+    IsLegendrianImmersion (I := I) (M := U) J (fun x ↦ D x) (fun y ↦ ⟨f y, h y⟩) :=
+  ⟨hf.isContactDistribution.comp_subtypeVal le_rfl U, hf.isImmersion.codRestrict U h,
+    (isHorizontalMap_subtypeVal_comp_iff (g := fun y ↦ ⟨f y, h y⟩)).1 hf.isHorizontalMap,
+    hf.two_mul_finrank_add_one⟩
 
 /-- **Restriction of the source.** A Legendrian immersion restricted to an open subset `U` of its
 source is a Legendrian immersion. -/

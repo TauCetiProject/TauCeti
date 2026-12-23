@@ -47,6 +47,7 @@ and `Bi(x) ≥ 3^{−5/6} x / Γ(4/3)` gives `Bi(x) → ∞` as `x → ∞`.
   so `Ai′` and `Bi′` are differentiable (`Real.differentiable_deriv_airyAi`,
   `Real.differentiable_deriv_airyBi`).
 * `Real.wronskian_airyAi_airyBi` — the Wronskian `Ai Bi′ − Ai′ Bi = 1/π` on the real line.
+* `Real.frequently_airyAi_ne_zero` — `Ai` does not vanish identically near any real point.
 * `TauCeti.eq_real_airy_combination` — every real solution of `w'' = x w` is
   `π 𝒲{w, Bi}(0) Ai + π 𝒲{Ai, w}(0) Bi`.
 * `TauCeti.realAiryAi_zero`, `TauCeti.deriv_realAiryAi_zero`, `TauCeti.realAiryAi_zero_pos`,
@@ -77,7 +78,7 @@ public section
 noncomputable section
 
 open Complex Filter
-open scoped ComplexConjugate Real
+open scoped ComplexConjugate Real Topology
 
 namespace TauCeti
 
@@ -233,6 +234,15 @@ theorem _root_.Real.wronskian_airyAi_airyBi (x : ℝ) :
   rw [← Real.ofReal_real_airyAi, ← Real.ofReal_real_airyBi, ← Real.ofReal_deriv_real_airyAi,
     ← Real.ofReal_deriv_real_airyBi] at h
   exact_mod_cast h
+
+/-- `Ai` does not vanish identically near any real point: there `Ai` and `Ai′` would both be `0`,
+against the Wronskian `Ai Bi′ − Ai′ Bi = 1/π`. -/
+theorem _root_.Real.frequently_airyAi_ne_zero (x : ℝ) : ∃ᶠ y in 𝓝 x, Real.airyAi y ≠ 0 := by
+  intro h
+  have hev : Real.airyAi =ᶠ[𝓝 x] fun _ => 0 := h.mono fun _ => not_not.1
+  have hW := Real.wronskian_airyAi_airyBi x
+  rw [hev.deriv_eq, hev.eq_of_nhds, deriv_const, zero_mul, zero_mul, sub_zero] at hW
+  exact (inv_pos.2 Real.pi_pos).ne hW
 
 /-- Every real solution of Airy's equation `w'' = x w` is
 `π (w(0) Bi′(0) − w′(0) Bi(0)) Ai + π (w′(0) Ai(0) − w(0) Ai′(0)) Bi`. -/

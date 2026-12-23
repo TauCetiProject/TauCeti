@@ -97,7 +97,7 @@ theorem orthogonalSpinorNorm_mul_orthogonalDetSquareClass_reflectionOrthogonal
     (orthogonalSpinorNorm Q hQ * orthogonalDetSquareClass Q)
         (QuadraticMap.reflectionOrthogonal Q v) =
       squareClassHom (-unitOfInvertible (Q v)) := by
-  rw [MonoidHom.mul_apply, orthogonalSpinorNorm_reflectionOrthogonal,
+  rw [mul_apply, orthogonalSpinorNorm_reflectionOrthogonal,
     orthogonalDetSquareClass_apply, QuadraticMap.coe_reflectionOrthogonal,
     QuadraticMap.det_reflection, ← map_mul, mul_neg_one]
 
@@ -118,7 +118,7 @@ theorem squareClassHom_lipschitzNorm (Q : QuadraticForm K V) (hQ : Q.Nondegenera
       orthogonalSpinorNorm Q hQ (lipschitzToOrthogonal Q x) *
         orthogonalDetSquareClass Q (lipschitzToOrthogonal Q x) := by
   rw [← orthogonalStarNormClass_lipschitzToOrthogonal Q hQ, orthogonalStarNormClass_eq,
-    MonoidHom.mul_apply]
+    mul_apply]
 
 /-- **The image of the Pin group** of a finite-dimensional nondegenerate quadratic space over a
 field in which `2` is invertible is the kernel of the spinor norm times the determinant square
@@ -126,7 +126,7 @@ class. Over `ℝ` this is the kernel of the norm-sign character. -/
 theorem range_pinToOrthogonal (Q : QuadraticForm K V) (hQ : Q.Nondegenerate) :
     (pinToOrthogonal Q).range = (orthogonalSpinorNorm Q hQ * orthogonalDetSquareClass Q).ker := by
   ext g
-  rw [MonoidHom.mem_ker, MonoidHom.mul_apply]
+  rw [MonoidHom.mem_ker, mul_apply]
   constructor
   · rintro ⟨p, rfl⟩
     rw [pinToOrthogonal_eq_lipschitzToOrthogonal, ← squareClassHom_lipschitzNorm Q hQ,

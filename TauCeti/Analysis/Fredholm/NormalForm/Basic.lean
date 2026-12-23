@@ -6,8 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Operator.Fredholm.Basic
-public import Mathlib.Analysis.Calculus.InverseFunctionTheorem.FDeriv
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
+public import Mathlib.Topology.OpenPartialHomeomorph.Constructions
+public import TauCeti.Analysis.Calculus.NormalForm.LyapunovSchmidt
+public import TauCeti.Analysis.Fredholm.Basic
+public import TauCeti.Analysis.Normed.Operator.GeneralizedInverse.Operators
+import Mathlib.Analysis.Calculus.FDeriv.OfCompLeft
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
 /-!
@@ -30,17 +34,29 @@ ingredient of the Sard--Smale argument.
 
 The construction follows S. Smale, *An infinite dimensional version of Sard's theorem*,
 Amer. J. Math. 87 (1965), 861--866, and McDuff--Salamon, *J-holomorphic Curves and Symplectic
-Topology*, Appendix A. The local chart is Mathlib's
-`HasStrictFDerivAt.toOpenPartialHomeomorph`; the linear splittings are Mathlib's
-`ContinuousLinearMap.FredholmPackage`.
+Topology*, Appendix A; the linear splittings are Mathlib's `ContinuousLinearMap.FredholmPackage`.
+The chart is a special case of the Lyapunov--Schmidt chart of
+`TauCeti.Analysis.Calculus.NormalForm.LyapunovSchmidt`, see [DR, Remark 3.4]. A package of `T`
+fixes the complements `pkg.decDom.X₁` of the kernel and `pkg.decCodom.X₀` of the range, and it
+gives `T` a generalized inverse (`ContinuousLinearMap.FredholmPackage.hasGeneralizedInverse`).
+The local chart is the Lyapunov--Schmidt chart `HasStrictFDerivAt.lyapunovSchmidtChart` for these
+complements, followed by the affine isomorphism `y ↦ (pkg.decCodom.proj (f a), 0) + Φ₀ y` onto
+`pkg.decCodom.X₁ × pkg.decDom.X₀`, where `Φ₀` is the linear coordinate change
+`ContinuousLinearMap.FredholmPackage.normalFormEquivL`. The inverse chart is therefore as regular
+as the inverse Lyapunov--Schmidt chart, and the obstruction is the cokernel component of `f` in
+these coordinates.
 
 ## Main declarations
 
 * `ContinuousLinearMap.FredholmPackage.normalFormEquivL`: the linear coordinate change
   determined by a Fredholm package.
 * `ContinuousLinearMap.FredholmPackage.normalFormMap`: the nonlinear coordinate map.
+* `ContinuousLinearMap.FredholmPackage.normalFormMap_eq`: it is the Lyapunov--Schmidt map
+  `ContinuousLinearMap.HasGeneralizedInverse.lyapunovSchmidtMap` for the complements fixed by the
+  package, followed by the affine isomorphism above.
 * `ContinuousLinearMap.FredholmPackage.normalFormOpenPartialHomeomorph`: the local homeomorphism
-  defined by that map.
+  defined by that map, the Lyapunov--Schmidt chart followed by the affine isomorphism
+  (`ContinuousLinearMap.FredholmPackage.normalFormOpenPartialHomeomorph_def`).
 * `ContinuousLinearMap.FredholmPackage.obstructionMap`: the remainder valued in the
   finite-dimensional complementary codomain direction.
 * `ContinuousLinearMap.FredholmPackage.obstructionSlice`: the finite-dimensional obstruction
@@ -70,6 +86,14 @@ Topology*, Appendix A. The local chart is Mathlib's
 * `ContinuousLinearMap.FredholmPackage.contDiffAt_obstructionSlice_self`: the finite-dimensional
   obstruction slice through the base point has that same `C^k` regularity; this is the input
   finite-dimensional Sard needs.
+
+## References
+
+* S. Smale, *An infinite dimensional version of Sard's theorem*, Amer. J. Math. 87 (1965),
+  861--866.
+* D. McDuff and D. Salamon, *J-holomorphic Curves and Symplectic Topology*, Appendix A.
+* [DR] T. Diez and G. Rudolph, *Normal form of equivariant maps in infinite dimensions*, Ann.
+  Global Anal. Geom. (2021), doi:10.1007/s10455-021-09777-2, Remark 3.4.
 -/
 
 public section
@@ -175,6 +199,31 @@ theorem contDiffAt_normalFormMap {f : E → F} {a x : E} {n : ℕ∞ω}
   unfold normalFormMap
   fun_prop
 
+/-- The nonlinear normal-form coordinate map is the Lyapunov--Schmidt map for the complements
+fixed by the package, `pkg.decDom.X₁` of the kernel and `pkg.decCodom.X₀` of the range, followed
+by the affine isomorphism `y ↦ (pkg.decCodom.proj (f a), 0) + pkg.normalFormEquivL y`. Its two
+components are `pkg.decCodom.proj (f a) + pkg.decCodom.proj (T y)` and the projection of `y` onto
+the kernel `pkg.decDom.X₀` along `pkg.decDom.X₁`. -/
+theorem normalFormMap_eq (f : E → F) (a : E) :
+    pkg.normalFormMap f a =
+      (fun y ↦ (pkg.decCodom.proj (f a), 0) + pkg.normalFormEquivL y) ∘
+        HasGeneralizedInverse.lyapunovSchmidtMap f a pkg.hasGeneralizedInverse
+          pkg.isTopCompl_ker_decDom_X₁ pkg.isTopCompl_decCodom_X₀_range := by
+  have hQ := pkg.isTopCompl_decCodom_X₀_range
+  ext x : 1
+  simp only [Prod.ext_iff, normalFormMap_apply, Function.comp_apply, Prod.fst_add, Prod.snd_add,
+    normalFormEquivL_fst, normalFormEquivL_snd, zero_add]
+  refine ⟨?_, ?_⟩
+  · -- `pkg.decCodom.proj` kills the component of `f x - f a` in the complement of the range.
+    have hw := Submodule.projectionL_add_projectionL_eq_self hQ.symm (f x - f a)
+    have h₀ : pkg.decCodom.proj (pkg.decCodom.X₀.projectionL T.range hQ (f x - f a)) = 0 :=
+      Submodule.projectionOntoL_apply_eq_zero_of_mem_right _ (Submodule.projectionL_apply_mem hQ _)
+    rw [HasGeneralizedInverse.apply_lyapunovSchmidtMap, eq_sub_of_add_eq hw,
+      map_sub pkg.decCodom.proj (f x - f a), h₀, sub_zero, map_sub pkg.decCodom.proj (f x) (f a),
+      add_sub_cancel]
+  · rw [HasGeneralizedInverse.apply_lyapunovSchmidtMap_of_le_ker _ _ _ _ _
+      (Submodule.ker_projectionOntoL _).ge]
+
 /-! ### The normal-form chart -/
 
 section Chart
@@ -182,32 +231,65 @@ section Chart
 variable [CompleteSpace E]
 
 /-- The local homeomorphism putting a map into Fredholm normal-form coordinates near a point where
-its derivative is represented by `pkg`. -/
+its derivative is represented by `pkg`: the Lyapunov--Schmidt chart for the complements
+`pkg.decDom.X₁` of the kernel and `pkg.decCodom.X₀` of the range, followed by the affine
+isomorphism `y ↦ (pkg.decCodom.proj (f a), 0) + pkg.normalFormEquivL y`. -/
 def normalFormOpenPartialHomeomorph {f : E → F} {a : E} (hf : HasStrictFDerivAt f T a) :
     OpenPartialHomeomorph E (pkg.decCodom.X₁ × pkg.decDom.X₀) :=
-  (pkg.hasStrictFDerivAt_normalFormMap hf).toOpenPartialHomeomorph (pkg.normalFormMap f a)
+  (hf.lyapunovSchmidtChart pkg.hasGeneralizedInverse pkg.isTopCompl_ker_decDom_X₁
+    pkg.isTopCompl_decCodom_X₀_range).transHomeomorph
+    (pkg.normalFormEquivL.toHomeomorph.trans (.addLeft (pkg.decCodom.proj (f a), 0)))
+
+/-- The Fredholm normal-form chart is the Lyapunov--Schmidt chart for the complements
+`pkg.decDom.X₁` of the kernel and `pkg.decCodom.X₀` of the range, followed by the affine
+isomorphism `y ↦ (pkg.decCodom.proj (f a), 0) + pkg.normalFormEquivL y`. -/
+theorem normalFormOpenPartialHomeomorph_def {f : E → F} {a : E} (hf : HasStrictFDerivAt f T a) :
+    pkg.normalFormOpenPartialHomeomorph hf =
+      (hf.lyapunovSchmidtChart pkg.hasGeneralizedInverse pkg.isTopCompl_ker_decDom_X₁
+        pkg.isTopCompl_decCodom_X₀_range).transHomeomorph
+        (pkg.normalFormEquivL.toHomeomorph.trans (.addLeft (pkg.decCodom.proj (f a), 0))) := by
+  rw [normalFormOpenPartialHomeomorph]
 
 /-- The Fredholm normal-form homeomorphism agrees with the normal-form coordinate map everywhere;
 its source only controls where the inverse laws apply. -/
 @[simp]
 theorem normalFormOpenPartialHomeomorph_apply {f : E → F} {a : E}
     (hf : HasStrictFDerivAt f T a) (x : E) :
-    pkg.normalFormOpenPartialHomeomorph hf x = pkg.normalFormMap f a x :=
-  congrFun (pkg.hasStrictFDerivAt_normalFormMap hf).toOpenPartialHomeomorph_coe x
+    pkg.normalFormOpenPartialHomeomorph hf x = pkg.normalFormMap f a x := by
+  rw [normalFormOpenPartialHomeomorph_def, OpenPartialHomeomorph.transHomeomorph_apply,
+    HasStrictFDerivAt.coe_lyapunovSchmidtChart, normalFormMap_eq, Function.comp_apply,
+    Function.comp_apply, Homeomorph.trans_apply, ContinuousLinearEquiv.coe_toHomeomorph,
+    Homeomorph.coe_addLeft]
+
+/-- The inverse of the Fredholm normal-form chart undoes the affine isomorphism
+`y ↦ (pkg.decCodom.proj (f a), 0) + pkg.normalFormEquivL y` and then applies the inverse of the
+Lyapunov--Schmidt chart. -/
+theorem normalFormOpenPartialHomeomorph_symm_apply {f : E → F} {a : E}
+    (hf : HasStrictFDerivAt f T a) (y : pkg.decCodom.X₁ × pkg.decDom.X₀) :
+    (pkg.normalFormOpenPartialHomeomorph hf).symm y =
+      (hf.lyapunovSchmidtChart pkg.hasGeneralizedInverse pkg.isTopCompl_ker_decDom_X₁
+        pkg.isTopCompl_decCodom_X₀_range).symm
+        (pkg.normalFormEquivL.symm (y - (pkg.decCodom.proj (f a), 0))) := by
+  simp only [normalFormOpenPartialHomeomorph_def, OpenPartialHomeomorph.transHomeomorph_symm_apply,
+    Function.comp_apply, Homeomorph.symm_trans_apply, Homeomorph.addLeft_symm,
+    Homeomorph.coe_addLeft, ← ContinuousLinearEquiv.toHomeomorph_symm,
+    ContinuousLinearEquiv.coe_toHomeomorph, neg_add_eq_sub]
 
 /-- The base point belongs to the source of the Fredholm normal-form homeomorphism. -/
 theorem mem_normalFormOpenPartialHomeomorph_source {f : E → F} {a : E}
     (hf : HasStrictFDerivAt f T a) :
-    a ∈ (pkg.normalFormOpenPartialHomeomorph hf).source :=
-  (pkg.hasStrictFDerivAt_normalFormMap hf).mem_toOpenPartialHomeomorph_source
+    a ∈ (pkg.normalFormOpenPartialHomeomorph hf).source := by
+  rw [normalFormOpenPartialHomeomorph_def, OpenPartialHomeomorph.transHomeomorph_source]
+  exact hf.mem_lyapunovSchmidtChart_source _ _ _
 
 /-- The normal-form coordinate of the base point belongs to the target of the local
 homeomorphism. -/
 theorem normalFormOpenPartialHomeomorph_self_mem_target {f : E → F} {a : E}
     (hf : HasStrictFDerivAt f T a) :
     (pkg.decCodom.proj (f a), 0) ∈ (pkg.normalFormOpenPartialHomeomorph hf).target := by
-  simpa only [normalFormMap_self, normalFormOpenPartialHomeomorph] using
-    (pkg.hasStrictFDerivAt_normalFormMap hf).image_mem_toOpenPartialHomeomorph_target
+  simpa only [normalFormOpenPartialHomeomorph_apply, normalFormMap_self] using
+    (pkg.normalFormOpenPartialHomeomorph hf).map_source
+      (pkg.mem_normalFormOpenPartialHomeomorph_source hf)
 
 /-- Applying the inverse normal-form coordinate map to the coordinate of the base point returns
 the base point. -/
@@ -366,9 +448,11 @@ theorem hasStrictFDerivAt_normalFormOpenPartialHomeomorph_symm_self {f : E → F
       (pkg.normalFormEquivL.symm :
         (pkg.decCodom.X₁ × pkg.decDom.X₀) →L[𝕜] E)
       (pkg.decCodom.proj (f a), 0) := by
-  simpa only [HasStrictFDerivAt.localInverse_def, normalFormMap_self,
-    normalFormOpenPartialHomeomorph] using
-    (pkg.hasStrictFDerivAt_normalFormMap hf).to_localInverse
+  refine (pkg.normalFormOpenPartialHomeomorph hf).hasStrictFDerivAt_symm
+    (pkg.normalFormOpenPartialHomeomorph_self_mem_target hf) ?_
+  rw [pkg.normalFormOpenPartialHomeomorph_symm_proj_self hf,
+    funext (pkg.normalFormOpenPartialHomeomorph_apply hf)]
+  exact pkg.hasStrictFDerivAt_normalFormMap hf
 
 /-- The finite-dimensional obstruction has zero derivative at the coordinate of the base point.
 This is the differential statement that the chosen essential coordinate absorbs the entire
@@ -427,14 +511,17 @@ theorem contDiffAt_normalFormOpenPartialHomeomorph_symm_self {f : E → F} {a : 
     (hfd : HasStrictFDerivAt f T a) (hf : ContDiffAt 𝕜 n f a) :
     ContDiffAt 𝕜 n (pkg.normalFormOpenPartialHomeomorph hfd).symm
       (pkg.decCodom.proj (f a), 0) := by
-  have hpt := pkg.normalFormOpenPartialHomeomorph_symm_proj_self hfd
-  apply (pkg.normalFormOpenPartialHomeomorph hfd).contDiffAt_symm
-    (f₀' := pkg.normalFormEquivL)
-    (pkg.normalFormOpenPartialHomeomorph_self_mem_target hfd)
-  · rw [hpt, funext (pkg.normalFormOpenPartialHomeomorph_apply hfd)]
-    exact (pkg.hasStrictFDerivAt_normalFormMap hfd).hasFDerivAt
-  · rw [hpt]
-    exact pkg.contDiffAt_normalFormOpenPartialHomeomorph hfd hf
+  set φ := hfd.lyapunovSchmidtChart pkg.hasGeneralizedInverse pkg.isTopCompl_ker_decDom_X₁
+    pkg.isTopCompl_decCodom_X₀_range
+  set y₀ : pkg.decCodom.X₁ × pkg.decDom.X₀ := (pkg.decCodom.proj (f a), 0)
+  have hφ : ContDiffAt 𝕜 n φ.symm (pkg.normalFormEquivL.symm (y₀ - y₀)) := by
+    rw [sub_self, map_zero]
+    exact hfd.contDiffAt_lyapunovSchmidtChart_symm _ _ _
+      (hfd.zero_mem_lyapunovSchmidtChart_target _ _ _) (by rwa [hfd.lyapunovSchmidtChart_symm_zero])
+  have hA : ContDiffAt 𝕜 n (fun y ↦ pkg.normalFormEquivL.symm (y - y₀)) y₀ :=
+    pkg.normalFormEquivL.symm.contDiff.contDiffAt.comp _ (contDiffAt_id.sub contDiffAt_const)
+  rw [funext (pkg.normalFormOpenPartialHomeomorph_symm_apply hfd)]
+  exact hφ.comp y₀ hA
 
 /-- If `f` is `C^k` at a point with Fredholm derivative, then its finite-dimensional obstruction
 in Lyapunov--Schmidt coordinates is `C^k` at the corresponding normal-form coordinate. -/

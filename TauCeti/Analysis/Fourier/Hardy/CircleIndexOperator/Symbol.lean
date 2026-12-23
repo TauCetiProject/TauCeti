@@ -225,10 +225,10 @@ theorem fourierBasis_projection_Ioi_eq_diagonal_circleHardyProjectionSample
     (ρ : FrequencyCutoff (CoordinateSpace 1)) :
     Q = (AddCircle.fourierBasis (T := 1)).diagonal
       ⟨circleHardyProjectionSample ρ, memℓp_circleHardyProjectionSample ρ⟩ := by
-  have h := memℓp_circleHardyProjectionSample ρ
-  rw [circleHardyProjectionSample_eq_indicator] at h
-  rw [HilbertBasis.projection_eq_diagonal _ _ h]
-  exact congrArg _ (lp.ext (circleHardyProjectionSample_eq_indicator ρ).symm)
+  rw [HilbertBasis.projection_eq_diagonal]
+  congr 1
+  ext n
+  simp [Set.indicator_apply]
 
 /-- At angular frequency `2πn` the full index symbol sends the character of index `n` to
 the next character for `n > 0` and fixes it for `n ≤ 0`. -/

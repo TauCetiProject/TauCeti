@@ -133,6 +133,15 @@ theorem map_equiv_eq_iff {e : M ≃ₛₗ[τ₁₂] M₂} {p : Submodule R M} {q
   simp only [mem_map_equiv, LinearEquiv.symm_apply_apply]
   exact forall_congr' fun _ ↦ Iff.comm
 
+/-- A semilinear equivalence identifies two submodules precisely when it and its inverse
+preserve membership in the respective submodules. -/
+theorem map_equiv_eq_iff_mapsTo (e : M ≃ₛₗ[τ₁₂] M₂) (p : Submodule R M) (q : Submodule R₂ M₂) :
+    p.map (e : M →ₛₗ[τ₁₂] M₂) = q ↔
+      (∀ v ∈ p, e v ∈ q) ∧ (∀ w ∈ q, e.symm w ∈ p) := by
+  rw [le_antisymm_iff, map_le_iff_le_comap, map_equiv_eq_comap_symm]
+  -- The two inclusions unfold to the membership implications by definition of comap.
+  rfl
+
 /-- A semilinear equivalence `e` restricted to submodules `p` and `q = e(p)` carries the trace
 `W.comap p.subtype` of `W` in `p` onto the trace of `W' = e(W)` in `q`. -/
 theorem _root_.LinearEquiv.map_comap_subtype_ofSubmodules (e : M ≃ₛₗ[τ₁₂] M₂)
