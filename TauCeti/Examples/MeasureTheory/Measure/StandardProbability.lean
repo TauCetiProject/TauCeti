@@ -69,8 +69,8 @@ theorem not_isStandardNonatomicProbability_uniformOn_bool :
 theorem atomMixture_Icc_two_half :
     atomMixture (volume.restrict (Icc (0 : ℝ) 1)) 2 unitInterval.half =
       (2⁻¹ : ℝ≥0∞) • volume.restrict (Icc 0 1) + (2⁻¹ : ℝ≥0∞) • dirac 2 := by
-  rw [atomMixture_def, unitInterval.coe_half, add_comm, show (1 : ℝ) - 1 / 2 = 1 / 2 by norm_num,
-    one_div, ENNReal.ofReal_inv_of_pos two_pos, ENNReal.ofReal_ofNat]
+  rw [atomMixture_def, add_comm]
+  norm_num [unitInterval.coe_half, ENNReal.ofReal_div_of_pos]
 
 /-- Half of Lebesgue measure on `[0, 1]` together with an atom of mass `1/2` at `2` is a standard
 probability. -/

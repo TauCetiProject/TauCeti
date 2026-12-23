@@ -63,18 +63,16 @@ namespace Measure
 /-- A measure has no atoms if and only if its completion has none. -/
 @[simp]
 theorem noAtoms_completion_iff : NoAtoms μ.completion ↔ NoAtoms μ := by
-  refine ⟨fun h ↦ ⟨fun s hs ↦ h.not_isAtom s ?_⟩, fun h ↦ ⟨fun s hs ↦ ?_⟩⟩
-  · refine ⟨hs.measurableSet.nullMeasurableSet, (completion_apply μ s).symm ▸ hs.pos,
-      fun t hts _ ↦ ?_⟩
-    rw [completion_apply μ t, completion_apply μ s]
-    exact hs.measure_eq_zero_or_eq hts
-  · -- Replace the null-measurable atom by a measurable subset equal to it almost everywhere.
-    obtain ⟨t, hts, ht, hst⟩ :=
-      NullMeasurableSet.exists_measurable_subset_ae_eq (μ := μ) hs.measurableSet
-    have hμ : μ t = μ.completion s := (measure_congr hst).trans (completion_apply μ s).symm
-    refine h.not_isAtom t ⟨ht, hμ ▸ hs.pos, fun u hut hu ↦ ?_⟩
-    rw [hμ, ← completion_apply]
-    exact hs.measure_eq_zero_or_eq' u (hut.trans hts) hu.nullMeasurableSet
+  refine ⟨fun _ ↦ NoAtoms.mk' fun s hs hμs ↦ ?_, fun _ ↦ NoAtoms.mk' fun s hs hμs ↦ ?_⟩
+  · obtain ⟨t, hts, -, ht₀, hts'⟩ := NoAtoms.exists_measurable_subset_lt (μ := μ.completion)
+      hs.nullMeasurableSet (hμs.trans_eq (completion_apply μ s).symm)
+    exact ⟨t, hts, ht₀.trans_eq (completion_apply μ t),
+      (completion_apply μ t).symm.trans_lt (hts'.trans_eq (completion_apply μ s))⟩
+  · -- `NoAtoms.exists_measurable_subset_lt₀` passes to a measurable subset `t` of `s`.
+    obtain ⟨t, hts, -, ht₀, hts'⟩ := NoAtoms.exists_measurable_subset_lt₀ (μ := μ) hs
+      (hμs.trans_eq (completion_apply μ s))
+    exact ⟨t, hts, ht₀.trans_eq (completion_apply μ t).symm,
+      (completion_apply μ t).trans_lt (hts'.trans_eq (completion_apply μ s).symm)⟩
 
 /-- The identity from the completed space to the original space carries `μ.completion` to `μ`. -/
 theorem measurePreserving_id_completion {Ω : Type*} {m₀ : MeasurableSpace Ω} (μ : Measure Ω) :

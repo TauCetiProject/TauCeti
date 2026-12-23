@@ -10,6 +10,7 @@ public import TauCeti.MeasureTheory.Measure.AtomlessStandardBorel
 public import TauCeti.MeasureTheory.Measure.Mod0MeasureIso.Completion
 
 import TauCeti.MeasureTheory.Measure.Atom
+import TauCeti.MeasureTheory.Measure.Subtype
 import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 
 /-!
@@ -191,10 +192,7 @@ theorem isStandardProbability_comap_subtypeVal_iff {s : Set X} (hμs : ∀ᵐ x 
       exact IsProbabilityMeasure.ne_zero _ (comap_zero ((↑) : s → X))
     · have := h.isProbabilityMeasure
       exact IsProbabilityMeasure.ne_zero (0 : Measure X) rfl
-  · have hincl : MeasurableEmbedding (inclusion hts) :=
-      ⟨inclusion_injective hts, measurable_inclusion hts,
-        fun _ hu ↦ MeasurableSet.image_inclusion hts ht hu⟩
-    -- Both restrictions give a measurable `A` the mass `μ (t ∩ A) = μ (s ∩ A)`.
+  · -- Both restrictions give a measurable `A` the mass `μ (t ∩ A) = μ (s ∩ A)`.
     have hmap : (μ.comap ((↑) : t → X)).map (inclusion hts) = μ.comap ((↑) : s → X) := by
       ext u hu
       obtain ⟨A, hA, rfl⟩ := hu
@@ -209,9 +207,9 @@ theorem isStandardProbability_comap_subtypeVal_iff {s : Set X} (hμs : ∀ᵐ x 
         Subtype.image_preimage_coe]
       exact measure_congr (hst.inter Filter.EventuallyEqSet.rfl)
     have hval := (MeasurableEmbedding.subtypeVal ht).mod0MeasureIso
-      (by rw [map_comap_subtypeVal ht, restrict_eq_self_of_ae_mem hμt])
-    exact (hincl.mod0MeasureIso hmap).isStandardProbability_iff.symm.trans
-      hval.isStandardProbability_iff
+      (map_comap_subtype_coe_eq_self μ ht (mem_ae_iff.mp hμt))
+    have hincl := (ht.measurableEmbedding_inclusion hts).mod0MeasureIso hmap
+    exact hincl.isStandardProbability_iff.symm.trans hval.isStandardProbability_iff
 
 /-! ### Standard nonatomic probabilities -/
 

@@ -186,13 +186,19 @@ theorem Mod0MeasureIso.trans_invFun (e : Mod0MeasureIso α β μ ν) (f : Mod0Me
 
 @[simp]
 theorem Mod0MeasureIso.refl_trans (e : Mod0MeasureIso α β μ ν) :
-    (Mod0MeasureIso.refl μ).trans e = e :=
-  (rfl)
+    (Mod0MeasureIso.refl μ).trans e = e := by
+  -- After `cases e`, the maps differ only by composition with `id`, and the other fields are
+  -- proofs, so the two structures agree by `rfl`.
+  cases e
+  rfl
 
 @[simp]
 theorem Mod0MeasureIso.trans_refl (e : Mod0MeasureIso α β μ ν) :
-    e.trans (Mod0MeasureIso.refl ν) = e :=
-  (rfl)
+    e.trans (Mod0MeasureIso.refl ν) = e := by
+  -- After `cases e`, the maps differ only by composition with `id`, and the other fields are
+  -- proofs, so the two structures agree by `rfl`.
+  cases e
+  rfl
 
 /-- The forward map of a mod-zero isomorphism pulls atoms back to atoms. -/
 theorem Mod0MeasureIso.isAtom_preimage (e : Mod0MeasureIso α β μ ν) {s : Set β}
