@@ -18,7 +18,7 @@ A countable chart cover transfers smallness from the chart space to the whole sp
 ## Main declaration
 
 * `ModelWithCorners.small_of_lindelof` gives smallness for Lindelöf charted spaces with a
-  finite-dimensional real model with corners.
+  finite-dimensional model with corners in any universe where the scalar field is small.
 -/
 
 public section
@@ -27,12 +27,13 @@ universe w
 
 namespace ModelWithCorners
 
-/-- A Lindelöf space with charts in the domain of a finite-dimensional real model with corners
-is small in every universe. -/
-theorem small_of_lindelof {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [FiniteDimensional ℝ E] [TopologicalSpace H] (I : ModelWithCorners ℝ E H) (S : Type*)
+/-- A Lindelöf space with charts in the domain of a finite-dimensional model with corners
+is small in any universe where the scalar field is small. -/
+theorem small_of_lindelof {𝕜 : Type*} [NontriviallyNormedField 𝕜] [Small.{w} 𝕜]
+    {E H : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] [FiniteDimensional 𝕜 E]
+    [TopologicalSpace H] (I : ModelWithCorners 𝕜 E H) (S : Type*)
     [TopologicalSpace S] [ChartedSpace H S] [LindelofSpace S] : Small.{w} S := by
-  have : Small.{w} E := Module.Finite.small.{w} ℝ E
+  have : Small.{w} E := Module.Finite.small.{w} 𝕜 E
   have : Small.{w} H := small_of_injective I.injective
   exact ChartedSpace.small_of_lindelof H S
 
