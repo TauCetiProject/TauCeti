@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Category.ModuleCat.Algebra
 public import Mathlib.Algebra.Category.ModuleCat.Kernels
 import TauCeti.LinearAlgebra.LinearEquiv.Basic
 public import TauCeti.Algebra.Module.LinearMap.CompHom
@@ -89,39 +88,10 @@ section frobeniusSubOne
 
 variable (M : FrobeniusModuleCat σ)
 
-/-- The Frobenius of a linearized Frobenius module as an endomorphism linear over the fixed ring
-`S^{σ = 1}`, which it is because the Frobenius is `σ`-semilinear. -/
-noncomputable def fixedRingFrobenius : Module.End (σ.eqLocus (RingHom.id S)) M.carrier where
-  toFun := M.frobenius
-  map_add' := map_add M.frobenius
-  map_smul' a m := by
-    have ha : σ a = a := a.prop
-    simp only [Subring.smul_def, LinearMap.map_smulₛₗ, ha, RingHom.id_apply]
-
-@[simp]
-theorem fixedRingFrobenius_apply (m : M.carrier) : M.fixedRingFrobenius m = M.frobenius m := (rfl)
-
-/-- The map `F - 1` of a linearized Frobenius module, linear over the fixed ring `S^{σ = 1}`
-because the Frobenius is `σ`-semilinear. It is not `S`-linear in general. -/
-noncomputable def frobeniusSubOne : M.carrier →ₗ[σ.eqLocus (RingHom.id S)] M.carrier :=
-  M.fixedRingFrobenius - 1
-
-/-- `F - 1` is the difference of the `S^{σ = 1}`-linear Frobenius and the identity. -/
-theorem frobeniusSubOne_def : M.frobeniusSubOne = M.fixedRingFrobenius - 1 := (rfl)
-
-@[simp]
-theorem frobeniusSubOne_apply (m : M.carrier) : M.frobeniusSubOne m = M.frobenius m - m := (rfl)
-
-/-- The kernel of `F - 1` is the module of Frobenius-fixed vectors. -/
-theorem mem_ker_frobeniusSubOne {m : M.carrier} :
-    m ∈ LinearMap.ker M.frobeniusSubOne ↔ M.frobenius m = m := by
-  rw [LinearMap.mem_ker, frobeniusSubOne_apply, sub_eq_zero]
-
 section Constants
 
-open scoped ModuleCat.Algebra
-
 variable {k : Type*} [CommSemiring k] [Algebra k S]
+  [Module k M.carrier] [IsScalarTower k S M.carrier]
   (hσ : ∀ t, σ (algebraMap k S t) = algebraMap k S t)
 
 /-- The Frobenius differential over any base semiring whose image is fixed by the shift. -/
@@ -142,13 +112,8 @@ theorem mem_ker_frobeniusSubOneOfAlgebra {m : M.carrier} :
     m ∈ LinearMap.ker (M.frobeniusSubOneOfAlgebra hσ) ↔ M.frobenius m = m := by
   rw [LinearMap.mem_ker, frobeniusSubOneOfAlgebra_apply, sub_eq_zero]
 
-/-- Restricting scalars leaves the underlying function of the differential unchanged. -/
-theorem coe_frobeniusSubOneOfAlgebra :
-    ⇑(M.frobeniusSubOneOfAlgebra hσ) = ⇑M.frobeniusSubOne := by
-  funext x
-  rw [frobeniusSubOneOfAlgebra_apply, frobeniusSubOne_apply]
-
 variable {M} {N : FrobeniusModuleCat σ}
+  [Module k N.carrier] [IsScalarTower k S N.carrier]
 
 /-- Horizontal maps intertwine the differentials over the chosen constants. -/
 theorem restrictScalars_comp_frobeniusSubOneOfAlgebra (f : M ⟶ N) :
@@ -163,17 +128,19 @@ end Constants
 
 section IsoOfAlgebra
 
-open scoped ModuleCat.Algebra
-
 variable {k : Type*} [CommRing k] [Algebra k S]
   (hσ : ∀ t, σ (algebraMap k S t) = algebraMap k S t)
-  {M N : FrobeniusModuleCat σ} (e : M ≅ N)
+  {M N : FrobeniusModuleCat σ}
+  [Module k M.carrier] [IsScalarTower k S M.carrier]
+  [Module k N.carrier] [IsScalarTower k S N.carrier]
+  (e : M ≅ N)
 
 /-- Transport fixed vectors along a horizontal isomorphism over the constants. -/
 noncomputable def kerEquivOfIsoOfAlgebra :
     LinearMap.ker (M.frobeniusSubOneOfAlgebra hσ) ≃ₗ[k]
       LinearMap.ker (N.frobeniusSubOneOfAlgebra hσ) :=
-  let u := ((forget σ).mapIso e).toLinearEquiv.restrictScalars k
+  let v : M.carrier ≃ₗ[S] N.carrier := ((forget σ).mapIso e).toLinearEquiv
+  let u := v.restrictScalars k
   LinearMap.kerEquivOfComp u u (restrictScalars_comp_frobeniusSubOneOfAlgebra hσ e.hom)
 
 @[simp]
@@ -196,7 +163,8 @@ theorem kerEquivOfIsoOfAlgebra_apply_val (x : LinearMap.ker (M.frobeniusSubOneOf
 noncomputable def cokerEquivOfIsoOfAlgebra :
     (M.carrier ⧸ LinearMap.range (M.frobeniusSubOneOfAlgebra hσ)) ≃ₗ[k]
       (N.carrier ⧸ LinearMap.range (N.frobeniusSubOneOfAlgebra hσ)) :=
-  let u := ((forget σ).mapIso e).toLinearEquiv.restrictScalars k
+  let v : M.carrier ≃ₗ[S] N.carrier := ((forget σ).mapIso e).toLinearEquiv
+  let u := v.restrictScalars k
   LinearMap.cokerEquivOfComp u u (restrictScalars_comp_frobeniusSubOneOfAlgebra hσ e.hom)
 
 @[simp]
@@ -216,6 +184,47 @@ theorem cokerEquivOfIsoOfAlgebra_mk (x : M.carrier) :
     (((forget σ).mapIso e).inv_hom_id_apply x).symm
 
 end IsoOfAlgebra
+
+/-- The Frobenius of a linearized Frobenius module as an endomorphism linear over the fixed ring
+`S^{σ = 1}`, which it is because the Frobenius is `σ`-semilinear. -/
+noncomputable def fixedRingFrobenius : Module.End (σ.eqLocus (RingHom.id S)) M.carrier :=
+  M.frobenius.toLinearMapOfMapAlgebraMap (fun t ↦ t.prop)
+
+@[simp]
+theorem fixedRingFrobenius_apply (m : M.carrier) : M.fixedRingFrobenius m = M.frobenius m := by
+  exact congrFun (M.frobenius.coe_toLinearMapOfMapAlgebraMap
+    (F := σ.eqLocus (RingHom.id S)) (fun t ↦ t.prop)) m
+
+/-- The map `F - 1` of a linearized Frobenius module, linear over the fixed ring `S^{σ = 1}`
+because the Frobenius is `σ`-semilinear. It is not `S`-linear in general. -/
+noncomputable def frobeniusSubOne : M.carrier →ₗ[σ.eqLocus (RingHom.id S)] M.carrier :=
+  M.frobeniusSubOneOfAlgebra (k := σ.eqLocus (RingHom.id S)) (fun t ↦ t.prop)
+
+/-- `F - 1` is the difference of the `S^{σ = 1}`-linear Frobenius and the identity. -/
+theorem frobeniusSubOne_def : M.frobeniusSubOne = M.fixedRingFrobenius - 1 := (rfl)
+
+@[simp]
+theorem frobeniusSubOne_apply (m : M.carrier) : M.frobeniusSubOne m = M.frobenius m - m :=
+  M.frobeniusSubOneOfAlgebra_apply (k := σ.eqLocus (RingHom.id S)) (fun t ↦ t.prop) m
+
+/-- The kernel of `F - 1` is the module of Frobenius-fixed vectors. -/
+theorem mem_ker_frobeniusSubOne {m : M.carrier} :
+    m ∈ LinearMap.ker M.frobeniusSubOne ↔ M.frobenius m = m :=
+  M.mem_ker_frobeniusSubOneOfAlgebra (k := σ.eqLocus (RingHom.id S)) (fun t ↦ t.prop)
+
+section Constants
+
+variable {k : Type*} [CommSemiring k] [Algebra k S]
+  [Module k M.carrier] [IsScalarTower k S M.carrier]
+  (hσ : ∀ t, σ (algebraMap k S t) = algebraMap k S t)
+
+/-- Restricting scalars leaves the underlying function of the differential unchanged. -/
+theorem coe_frobeniusSubOneOfAlgebra :
+    ⇑(M.frobeniusSubOneOfAlgebra hσ) = ⇑M.frobeniusSubOne := by
+  funext x
+  rw [frobeniusSubOneOfAlgebra_apply, frobeniusSubOne_apply]
+
+end Constants
 
 end frobeniusSubOne
 
@@ -376,58 +385,46 @@ noncomputable section
 theorem restrictScalarsHom_comp_frobeniusSubOne {M N : FrobeniusModuleCat σ} (f : M ⟶ N) :
     (restrictScalarsHom f).hom ∘ₗ M.frobeniusSubOne =
       N.frobeniusSubOne ∘ₗ (restrictScalarsHom f).hom :=
-  LinearMap.ext fun x ↦
-    (Module.End.sub_one_apply_of_comp_eq_comp (restrictScalarsHom_comp_fixedRingFrobenius f) x).symm
+  restrictScalars_comp_frobeniusSubOneOfAlgebra (k := σ.eqLocus (RingHom.id S)) (fun t ↦ t.prop) f
 
 /-- A horizontal isomorphism induces a linear equivalence between the kernels of
 `frobeniusSubOne`. -/
 def kerEquivOfIso {M N : FrobeniusModuleCat σ} (e : M ≅ N) :
     LinearMap.ker M.frobeniusSubOne ≃ₗ[σ.eqLocus (RingHom.id S)]
       LinearMap.ker N.frobeniusSubOne :=
-  let u := ((forget σ).mapIso e).toLinearEquiv.restrictScalars (σ.eqLocus (RingHom.id S))
-  LinearMap.kerEquivOfComp u u (restrictScalarsHom_comp_frobeniusSubOne e.hom)
+  kerEquivOfIsoOfAlgebra (k := σ.eqLocus (RingHom.id S)) (fun t ↦ t.prop) e
 
 /-- Evaluating `kerEquivOfIso e` applies `e.hom.hom.f` to the underlying vector. -/
 @[simp]
 theorem kerEquivOfIso_apply_val {M N : FrobeniusModuleCat σ} (e : M ≅ N)
     (x : LinearMap.ker M.frobeniusSubOne) :
-    (kerEquivOfIso e x).val = e.hom.hom.f x.val := by
-  exact (LinearMap.coe_kerEquivOfComp_apply _ _
-    (restrictScalarsHom_comp_frobeniusSubOne e.hom) x).trans
-    (Iso.toLinearEquiv_apply ((forget σ).mapIso e) x.val)
+    (kerEquivOfIso e x).val = e.hom.hom.f x.val :=
+  kerEquivOfIsoOfAlgebra_apply_val (k := σ.eqLocus (RingHom.id S)) (fun t ↦ t.prop) e x
 
 /-- A horizontal isomorphism induces a linear equivalence between the cokernels of
 `frobeniusSubOne`. -/
 def cokerEquivOfIso {M N : FrobeniusModuleCat σ} (e : M ≅ N) :
     (M.carrier ⧸ LinearMap.range M.frobeniusSubOne) ≃ₗ[σ.eqLocus (RingHom.id S)]
       (N.carrier ⧸ LinearMap.range N.frobeniusSubOne) :=
-  let u := ((forget σ).mapIso e).toLinearEquiv.restrictScalars (σ.eqLocus (RingHom.id S))
-  LinearMap.cokerEquivOfComp u u (restrictScalarsHom_comp_frobeniusSubOne e.hom)
+  cokerEquivOfIsoOfAlgebra (k := σ.eqLocus (RingHom.id S)) (fun t ↦ t.prop) e
 
 /-- On quotient classes, `cokerEquivOfIso e` applies `e.hom.hom.f` to a representative. -/
 @[simp]
 theorem cokerEquivOfIso_mk {M N : FrobeniusModuleCat σ} (e : M ≅ N) (x : M.carrier) :
-    cokerEquivOfIso e (Submodule.Quotient.mk x) = Submodule.Quotient.mk (e.hom.hom.f x) := by
-  exact (LinearMap.cokerEquivOfComp_mk _ _ (restrictScalarsHom_comp_frobeniusSubOne e.hom) x).trans
-    (congrArg Submodule.Quotient.mk (Iso.toLinearEquiv_apply ((forget σ).mapIso e) x))
+    cokerEquivOfIso e (Submodule.Quotient.mk x) = Submodule.Quotient.mk (e.hom.hom.f x) :=
+  cokerEquivOfIsoOfAlgebra_mk (k := σ.eqLocus (RingHom.id S)) (fun t ↦ t.prop) e x
 
 /-- The inverse on kernels applies the inverse bundle map. -/
 @[simp] theorem kerEquivOfIso_symm_apply_val {M N : FrobeniusModuleCat σ} (e : M ≅ N)
     (x : LinearMap.ker N.frobeniusSubOne) :
-    ((kerEquivOfIso e).symm x).val = e.inv.hom.f x.val := by
-  have he := kerEquivOfIso_apply_val e ((kerEquivOfIso e).symm x)
-  rw [LinearEquiv.apply_symm_apply] at he
-  exact (((forget σ).mapIso e).hom_inv_id_apply ((kerEquivOfIso e).symm x).val).symm.trans
-    (congrArg e.inv.hom.f he.symm)
+    ((kerEquivOfIso e).symm x).val = e.inv.hom.f x.val :=
+  kerEquivOfIsoOfAlgebra_symm_apply_val (k := σ.eqLocus (RingHom.id S)) (fun t ↦ t.prop) e x
 
 /-- The inverse on cokernels applies the inverse map to a representative. -/
 @[simp] theorem cokerEquivOfIso_symm_mk {M N : FrobeniusModuleCat σ} (e : M ≅ N) (x : N.carrier) :
     (cokerEquivOfIso e).symm (Submodule.Quotient.mk x) =
-      Submodule.Quotient.mk (e.inv.hom.f x) := by
-  apply (cokerEquivOfIso e).injective
-  rw [LinearEquiv.apply_symm_apply, cokerEquivOfIso_mk]
-  exact congrArg Submodule.Quotient.mk
-    (((forget σ).mapIso e).inv_hom_id_apply x).symm
+      Submodule.Quotient.mk (e.inv.hom.f x) :=
+  cokerEquivOfIsoOfAlgebra_symm_mk (k := σ.eqLocus (RingHom.id S)) (fun t ↦ t.prop) e x
 
 /-- Injectivity of `frobeniusSubOne` is preserved by horizontal isomorphisms. -/
 theorem frobeniusSubOne_injective_iff_of_iso {M N : FrobeniusModuleCat σ} (e : M ≅ N) :

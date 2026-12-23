@@ -56,7 +56,8 @@ theorem pureNormalFormGermEquiv_rescaleFrobeniusSubOne (x : (E).carrier) :
       algebraMap 𝕜 K (c⁻¹ : 𝕜ˣ) * coordinate (0 : 𝕜) ^ a *
         rescale p (pureNormalFormGermEquiv q r p hp a c x) -
           pureNormalFormGermEquiv q r p hp a c x := by
-  rw [rescaleFrobeniusSubOne_apply, map_sub]
+  rw [rescaleFrobeniusSubOne, (E).frobeniusSubOneOfAlgebra_apply (k := 𝕜) (rescale q).commutes x,
+    map_sub]
   congr 1
   rw [pureNormalFormGermEquiv_apply, pureNormalFormCarrierEquiv_frobenius q r p hp a c x,
     ramifiedRankOne_frobenius]

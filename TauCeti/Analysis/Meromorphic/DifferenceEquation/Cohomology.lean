@@ -33,14 +33,4 @@ local notation "Frob" => FrobeniusModuleCat (AlgEquiv.toRingEquiv (rescale q) : 
 abbrev rescaleFrobeniusSubOne (M : Frob) : Module.End 𝕜 M.carrier :=
   M.frobeniusSubOneOfAlgebra (k := 𝕜) (rescale q).commutes
 
-@[simp]
-theorem rescaleFrobeniusSubOne_apply (M : Frob) (x : M.carrier) :
-    rescaleFrobeniusSubOne q M x = M.frobenius x - x :=
-  M.frobeniusSubOneOfAlgebra_apply (k := 𝕜) (rescale q).commutes x
-
-/-- The kernel consists of the horizontal vectors. -/
-theorem mem_ker_rescaleFrobeniusSubOne {M : Frob} {x : M.carrier} :
-    x ∈ LinearMap.ker (rescaleFrobeniusSubOne q M) ↔ M.frobenius x = x :=
-  M.mem_ker_frobeniusSubOneOfAlgebra (k := 𝕜) (rescale q).commutes
-
 end TauCeti.meromorphicGerms
