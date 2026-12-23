@@ -625,13 +625,15 @@ theorem coeff_mul_X_pow_add (p : OreExtension σ δ) (n m : ℕ) :
 section ZeroDerivation
 
 /-- Without a skew derivation, `Xⁿ` moves past a constant by twisting it with `σⁿ`. -/
+@[simp]
 theorem X_pow_mul_C (n : ℕ) (a : R) :
     X (σ := σ) (δ := 0) ^ n * C a = C ((σ : R → R)^[n] a) * X ^ n := by
   induction n generalizing a with
   | zero => simp
   | succ n ih =>
-    rw [pow_succ, mul_assoc, X_mul_C, SigmaDerivation.coe_zero, Pi.zero_apply, map_zero,
-      add_zero, ← mul_assoc, ih, mul_assoc, ← pow_succ, Function.iterate_succ_apply]
+    have hX : X (σ := σ) (δ := 0) * C a = C (σ a) * X := by simp [X_mul_C]
+    rw [pow_succ, mul_assoc, hX, ← mul_assoc, ih, mul_assoc, ← pow_succ,
+      Function.iterate_succ_apply]
 
 /-- Without a skew derivation, right multiplication of a monomial by a constant twists the
 constant. -/
@@ -648,8 +650,7 @@ theorem coeff_mul_C (p : OreExtension σ 0) (b : R) (n : ℕ) :
   induction p using induction_on with
   | zero => simp
   | add m a p _ _ ih =>
-    rw [add_mul, coeff_add, monomial_mul_C, coeff_monomial, coeff_add, coeff_monomial, ih,
-      add_mul]
+    simp only [add_mul, coeff_add, monomial_mul_C, coeff_monomial, ih]
     split_ifs with h
     · subst h; rfl
     · simp

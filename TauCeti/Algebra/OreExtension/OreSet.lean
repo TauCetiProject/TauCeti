@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.OreLocalization.OreSet
-public import TauCeti.Algebra.OreExtension.Degree
+public import TauCeti.Algebra.OreExtension.Division
 public import TauCeti.GroupTheory.OreLocalization.OreSet
 
 /-!
@@ -74,14 +74,14 @@ theorem exists_C_mul_eq_mul_C (hM : Set.MapsTo σ M M) (f : OreExtension σ 0) (
       rw [C_mul_monomial, monomial_mul_C, ore_eq]
     -- A common left multiple `t * a₁ = u * oreDenom b s` of `a₁` and `oreDenom b s`, with
     -- `t ∈ M`, is a left multiple for the sum.
-    set t := oreDenom (a₁ : R) (oreDenom b s)
-    set u := oreNum (a₁ : R) (oreDenom b s)
+    obtain ⟨t, u, htu⟩ : ∃ (t : M) (u : R), (t : R) * a₁ = u * oreDenom b s :=
+      ⟨_, _, ore_eq (a₁ : R) (oreDenom b s)⟩
     refine ⟨t * a₁, C (t : R) * h₁ + C u * monomial n (oreNum b s), ?_⟩
     have e₁ : C ((t * a₁ : M) : R) * p = C (t : R) * h₁ * C (a : R) := by
       rw [Submonoid.coe_mul, C_mul, mul_assoc, h₁eq, mul_assoc]
     have e₂ : (C ((t * a₁ : M) : R) * monomial n b : OreExtension σ 0) =
         C u * monomial n (oreNum b s) * C (a : R) := by
-      rw [Submonoid.coe_mul, ore_eq, C_mul, mul_assoc, h₂eq, mul_assoc]
+      rw [Submonoid.coe_mul, htu, C_mul, mul_assoc, h₂eq, mul_assoc]
     rw [mul_add, add_mul, e₁, e₂, add_comm]
 
 /-- Right factors `C a` with `a ∈ M` can be cancelled on the left by a constant from `M`: if
@@ -95,7 +95,8 @@ private theorem exists_C_mul_eq_C_mul (hM : Set.MapsTo σ M M) {p q : OreExtensi
     simp only [coeff_mul_C] at hi
     exact ore_right_cancel (coeff p i) (coeff q i) ⟨(σ : R → R)^[i] a, hM.iterate i ha⟩ hi
   choose s hs using hcoeff
-  obtain ⟨a', ha'⟩ := exists_forall_eq_mul (Finset.range (max p.natDegree q.natDegree + 1)) s
+  obtain ⟨a', ha'⟩ :=
+    (Finset.range (max p.natDegree q.natDegree + 1)).exists_forall_eq_mul_of_oreSet s
   refine ⟨a', ext fun i ↦ ?_⟩
   rw [coeff_C_mul, coeff_C_mul]
   by_cases hi : i ≤ max p.natDegree q.natDegree
@@ -130,54 +131,6 @@ section Domain
 
 variable [Ring R] [Algebra k R] {σ : R →ₐ[k] R} [NoZeroDivisors R] [OreSet R⁰]
   {δ : SigmaDerivation σ}
-
-/-- **Division with remainder up to a nonzero constant.** If `R` is a left Ore domain and `σ` is
-injective, then for every `f` and `g ≠ 0` in `R[X; σ, δ]` there are a nonzero `c : R` and
-`q`, `r` with `C c * f = q * g + r`, where `r = 0` or `r` has smaller degree than `g`. -/
-theorem exists_C_mul_eq_mul_add (hσ : Function.Injective σ) {g : OreExtension σ δ} (hg : g ≠ 0)
-    (f : OreExtension σ δ) :
-    ∃ c : R, c ≠ 0 ∧ ∃ q r : OreExtension σ δ,
-      C c * f = q * g + r ∧ (r = 0 ∨ r.natDegree < g.natDegree) := by
-  have hlg : g.leadingCoeff ≠ 0 := leadingCoeff_eq_zero.not.mpr hg
-  have : Nontrivial R := ⟨⟨_, _, hlg⟩⟩
-  induction hn : f.natDegree using Nat.strong_induction_on generalizing f with
-  | _ n ih =>
-  by_cases hf : f = 0 ∨ f.natDegree < g.natDegree
-  · exact ⟨1, one_ne_zero, 0, f, by simp, hf⟩
-  simp only [not_or, not_lt] at hf
-  obtain ⟨hf0, hfg⟩ := hf
-  -- Cancel the leading term: with `k = deg f - deg g`, the left Ore condition in `R` gives
-  -- `c₀ * lc f = h₀ * σᵏ (lc g)` with `c₀ ≠ 0`, so `C c₀ * f` and `C h₀ * Xᵏ * g` have the same
-  -- degree and leading coefficient.
-  set k := f.natDegree - g.natDegree
-  let s : R⁰ := ⟨(σ : R → R)^[k] g.leadingCoeff, mem_nonZeroDivisors_of_ne_zero fun h ↦
-    hlg ((hσ.iterate k).eq_iff.mp (h.trans (iterate_map_zero σ k).symm))⟩
-  set c₀ := (oreDenom f.leadingCoeff s : R)
-  set h₀ := oreNum f.leadingCoeff s
-  have hore : c₀ * f.leadingCoeff = h₀ * (σ : R → R)^[k] g.leadingCoeff := ore_eq _ _
-  have hc₀ : c₀ ≠ 0 := nonZeroDivisors.coe_ne_zero _
-  have hh₀ : h₀ ≠ 0 := by
-    rintro h
-    rw [h, zero_mul] at hore
-    exact mul_ne_zero hc₀ (leadingCoeff_eq_zero.not.mpr hf0) hore
-  have hX : (X ^ k : OreExtension σ δ) ≠ 0 := by
-    rw [ne_eq, ← leadingCoeff_eq_zero, leadingCoeff_X_pow]
-    exact one_ne_zero
-  have hdeg : (C h₀ * X ^ k * g).natDegree = (C c₀ * f).natDegree := by
-    rw [mul_assoc, natDegree_C_mul hh₀, natDegree_mul hσ hX hg, natDegree_X_pow,
-      natDegree_C_mul hc₀]
-    omega
-  have hlead : (C h₀ * X ^ k * g).leadingCoeff = (C c₀ * f).leadingCoeff := by
-    rw [mul_assoc, leadingCoeff_C_mul, leadingCoeff_mul hσ, leadingCoeff_X_pow, natDegree_X_pow,
-      one_mul, leadingCoeff_C_mul, hore]
-  have hsub := sub_eq_zero_or_natDegree_sub_lt hdeg.symm hlead.symm
-  rw [natDegree_C_mul hc₀] at hsub
-  rcases hsub with h0 | hlt
-  · exact ⟨c₀, hc₀, C h₀ * X ^ k, 0, by rw [add_zero]; exact sub_eq_zero.mp h0, Or.inl rfl⟩
-  · obtain ⟨c₁, hc₁, q₁, r₁, h₁, hr₁⟩ := ih _ (hn ▸ hlt) _ rfl
-    refine ⟨c₁ * c₀, mul_ne_zero hc₁ hc₀, q₁ + C c₁ * (C h₀ * X ^ k), r₁, ?_, hr₁⟩
-    rw [C_mul, mul_assoc, ← sub_add_cancel (C c₀ * f) (C h₀ * X ^ k * g), mul_add, h₁, add_mul,
-      add_right_comm, ← mul_assoc, ← mul_assoc]
 
 /-- **The left Ore condition in `R[X; σ, δ]`.** If `R` is a left Ore domain and `σ` is injective,
 then every `f` and `g ≠ 0` in `R[X; σ, δ]` have a common left multiple `u * f = v * g` with
