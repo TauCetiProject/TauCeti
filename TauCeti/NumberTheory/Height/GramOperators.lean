@@ -167,11 +167,14 @@ theorem HeightLe.normDet_sq_div_of_smul_adjoint_comp_eq {Y F W₁ : Type*} [Norm
       Δ ι / Δ₁ * (((‖c ι‖ ^ 2 / ‖c₁‖ ^ 2 : ℝ) : ℂ)) ^ d := by
     obtain ⟨hc, -, hΔ, hkey⟩ :=
       normDet_sq_mul_det_orthogonalCompression_aux (Θ ι) (G ι) Θ₀ hΘ₀ (h ι) hN
-    rw [Complex.ofReal_div, eq_div_of_mul_eq hΔ₁ hkey₁, eq_div_of_mul_eq hΔ hkey,
-      Complex.ofReal_div]
+    -- the scalar factor: `(N / a) ^ d / (N / b) ^ d = (b / a) ^ d`
+    have hscalar : (N / (‖c₁‖ ^ 2 : ℝ)) ^ d / (N / (‖c ι‖ ^ 2 : ℝ)) ^ d =
+        (((‖c ι‖ ^ 2 / ‖c₁‖ ^ 2 : ℝ) : ℂ)) ^ d := by
+      rw [← div_pow, Complex.ofReal_div]
+      congr 1
+      field_simp
+    rw [Complex.ofReal_div, eq_div_of_mul_eq hΔ₁ hkey₁, eq_div_of_mul_eq hΔ hkey, ← hscalar]
     simp only [Δ, Δ₁, d]
-    field_simp
-    rw [← mul_pow]
     field_simp
   refine (hΔh.mul (hratio.pow d)).mono le_rfl fun ι ↦ le_of_eq ?_
   rw [hid, Pi.mul_apply, Pi.pow_apply]
