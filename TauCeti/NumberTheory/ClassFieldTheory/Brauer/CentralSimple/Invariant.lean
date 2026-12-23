@@ -36,6 +36,8 @@ multiplies the invariant by `[L : K]`. So `L` splits a central simple `K`-algebr
   invariant `1/2` exactly when it is nontrivial.
 * `TauCeti.BrauerGroup.invMap_brauerGroupEquivBr_baseChange`: extension of scalars along a finite
   separable `L/K` multiplies the local invariant by `[L : K]`.
+* `TauCeti.BrauerGroup.invMap_brauerGroupEquivBr_mk_baseChange`: the same for the class of a
+  central simple `K`-algebra and its extension of scalars.
 * `TauCeti.BrauerGroup.isSplittingField_iff_finrank_nsmul_invMap_eq_zero`: `L` splits `A` exactly
   when `[L : K]` times the invariant of `A` is zero.
 
@@ -115,17 +117,24 @@ theorem invMap_brauerGroupEquivBr_baseChange (x : BrauerGroup K) :
   let σ : L →ₐ[K] SeparableClosure K := IsSepClosed.lift
   rw [brauerGroupEquivBr_baseChange σ, invMap_brRes]
 
+/-- Extension of scalars of a central simple `K`-algebra `A` along a finite separable extension
+`L/K` multiplies its local invariant by `[L : K]`. This is the form of
+`invMap_brauerGroupEquivBr_baseChange` for the class of an algebra. -/
+@[simp]
+theorem invMap_brauerGroupEquivBr_mk_baseChange (A : CSA.{0, 0} K) :
+    invMap L (brauerGroupEquivBr L (Additive.ofMul (mk (CSA.baseChange L A)))) =
+      Module.finrank K L • invMap K (brauerGroupEquivBr K (Additive.ofMul (mk A))) := by
+  rw [← baseChange_mk, invMap_brauerGroupEquivBr_baseChange]
+
 /-- **The splitting criterion by the local invariant**: a finite separable extension `L/K` of
 nonarchimedean local fields splits a central simple `K`-algebra `A` exactly when `[L : K]` times
 the local invariant of `A` is zero. -/
 theorem isSplittingField_iff_finrank_nsmul_invMap_eq_zero (A : CSA.{0, 0} K) :
     Algebra.IsSplittingField K A L ↔
       Module.finrank K L • invMap K (brauerGroupEquivBr K (Additive.ofMul (mk A))) = 0 := by
-  rw [← mk_mem_ker_baseChange_iff_isSplittingField K L, MonoidHom.mem_ker,
-    ← invMap_brauerGroupEquivBr_baseChange, AddEquiv.map_eq_zero_iff, AddEquiv.map_eq_zero_iff,
-    ofMul_eq_zero]
-  -- The two sides differ by `CSA.of K A = A`, which holds by structure eta.
-  exact Iff.rfl
+  have := finite_of_valuativeExtension K L
+  rw [← brBaseChange_brauerGroupEquivBr_mk_eq_zero_iff, ← (invMap L).map_eq_zero_iff,
+    brBaseChange_eq_brRes K L IsSepClosed.lift, invMap_brRes]
 
 end BaseChange
 
