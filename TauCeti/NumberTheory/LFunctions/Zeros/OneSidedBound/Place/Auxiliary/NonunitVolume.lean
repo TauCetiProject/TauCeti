@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.AdmissibleData
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Borel
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Auxiliary.Cardinality
 import TauCeti.NumberTheory.LocalField.Haar.Pi
 import TauCeti.NumberTheory.NumberField.ResidueDegree
 
@@ -49,15 +50,13 @@ private theorem rationalPrimeBelow_eq_p₀_or_p₁ {w : HeightOneSpectrum (𝓞 
 private theorem card_le_b_of_forall_mem_auxiliary_modulus
     (T : Finset (HeightOneSpectrum (𝓞 E)))
     (hT : ∀ w ∈ T, ((D.p₀ * D.p₁ : ℕ) : 𝓞 E) ∈ w.asIdeal) : T.card ≤ D.b := by
-  classical
-  let S : Finset ℕ := {D.p₀, D.p₁}
-  have hmem : ∀ w ∈ T, rationalPrimeBelow w ∈ S := by
-    intro w hw
-    simpa [S] using D.rationalPrimeBelow_eq_p₀_or_p₁ (hT w hw)
   have hcard : T.card ≤ 2 * finrank ℚ E := by
-    simpa [S, D.p₀_ne_p₁, Nat.mul_comm] using
-      Finset.card_le_mul_card_image_of_maps_to hmem (finrank ℚ E)
-        (fun p _ ↦ card_filter_rationalPrimeBelow_le_finrank T p)
+    have hf : Fintype.card (InfinitePlace E) = InfinitePlace.nrComplexPlaces E := by
+      rw [InfinitePlace.card_eq_nrRealPlaces_add_nrComplexPlaces,
+        IsTotallyComplex.nrRealPlaces_eq_zero, zero_add]
+    have := D.card_le_of_natCast_mem hT
+    rw [IsTotallyComplex.finrank]
+    omega
   have hx₁ : 4 ≤ D.x₁ := (by decide : 4 ≤ 3 ^ 8).trans
     (D.three_pow_eight_le_cutoff.trans D.x_le_x₁_and_x₁_le_b.1)
   calc

@@ -25,7 +25,7 @@ scalar tuples when bounding the scalar-coset contribution to a second moment.
 Each auxiliary prime `p` has an auxiliary place above it, with residue field of order `p`.
 So `p ^ d - 1` divides the order of the product of the groups `GL_n(𝓞_E / w)` over the
 auxiliary places `w` for `1 ≤ d ≤ n`, and for every prime `ℓ` some auxiliary place lies over an
-auxiliary prime other than `ℓ`. There are at most `2 f` auxiliary places, and a finite set of
+auxiliary prime other than `ℓ`. There are exactly `2 f` auxiliary places, and a finite set of
 places above `p₀` or `p₁`, which are auxiliary places and their conjugates, has at most `4 f`
 elements.
 
@@ -94,6 +94,42 @@ theorem absNorm_eq_of_liesOver_auxiliary {p : ℕ} (hp : p = D.p₀ ∨ p = D.p�
   let : Fact p.Prime := ⟨D.prime_of_auxiliary hp⟩
   exact w.asIdeal.absNorm_eq_of_ncard_primesOver_eq_finrank (D.auxiliary_split hp)
 
+/-- An auxiliary place lies over `p₁` exactly when it does not lie over `p₀`. -/
+private theorem not_liesOver_p₀_iff {w : HeightOneSpectrum (𝓞 E)}
+    (hw : w ∈ D.auxiliaryPrimePlaces) :
+    ¬ w.asIdeal.LiesOver (span {(D.p₀ : ℤ)}) ↔ w.asIdeal.LiesOver (span {(D.p₁ : ℤ)}) := by
+  have hover := D.liesOver_of_auxiliaryLevelFactor_mem (D.mem_auxiliaryPrimePlaces_iff.mp hw)
+  refine ⟨hover.resolve_left, fun h₁ h₀ ↦ ?_⟩
+  let : Fact D.p₀.Prime := ⟨D.prime_p₀⟩
+  let : Fact D.p₁.Prime := ⟨D.prime_p₁⟩
+  have hdis := disjoint_primesOverFinset_natCast (K := E) D.prime_p₀ D.prime_p₁ D.p₀_ne_p₁
+  exact Finset.disjoint_left.mp hdis
+    ((mem_primesOverFinset_iff (by simpa using D.prime_p₀.ne_zero) (𝓞 E)).2 ⟨w.isPrime, h₀⟩)
+    ((mem_primesOverFinset_iff (by simpa using D.prime_p₁.ne_zero) (𝓞 E)).2 ⟨w.isPrime, h₁⟩)
+
+/-- Each auxiliary prime `p` has an auxiliary place above it, with residue field of order `p`. -/
+theorem exists_mem_auxiliaryPrimePlaces_liesOver {p : ℕ} (hp : p = D.p₀ ∨ p = D.p₁) :
+    ∃ w ∈ D.auxiliaryPrimePlaces, w.asIdeal.LiesOver (span {(p : ℤ)}) ∧
+      w.asIdeal.absNorm = p := by
+  classical
+  obtain ⟨w, hw⟩ : (D.auxiliaryPrimePlaces.filter
+      (fun w ↦ w.asIdeal.LiesOver (span {(p : ℤ)}))).Nonempty := by
+    rw [← Finset.card_pos, D.card_filter_auxiliaryPrimePlaces_liesOver hp]
+    exact Fintype.card_pos
+  obtain ⟨hwS, hover⟩ := Finset.mem_filter.mp hw
+  exact ⟨w, hwS, hover, D.absNorm_eq_of_liesOver_auxiliary hp w⟩
+
+/-- There are exactly `2 f` auxiliary places, `f` the number of infinite places of the host:
+`f` over each auxiliary prime. -/
+theorem card_auxiliaryPrimePlaces :
+    D.auxiliaryPrimePlaces.card = 2 * Fintype.card (InfinitePlace E) := by
+  classical
+  rw [← Finset.card_filter_add_card_filter_not (s := D.auxiliaryPrimePlaces)
+      (fun w ↦ w.asIdeal.LiesOver (span {(D.p₀ : ℤ)})),
+    Finset.filter_congr fun w hw ↦ D.not_liesOver_p₀_iff hw,
+    D.card_filter_auxiliaryPrimePlaces_liesOver (.inl rfl),
+    D.card_filter_auxiliaryPrimePlaces_liesOver (.inr rfl), two_mul]
+
 /-- The product of residue-field sizes at the chosen auxiliary places is `(p₀ * p₁) ^ f`,
 where `f` is the number of infinite places of the host. -/
 theorem prod_absNorm_auxiliaryPrimePlaces :
@@ -101,16 +137,6 @@ theorem prod_absNorm_auxiliaryPrimePlaces :
       (D.p₀ * D.p₁) ^ Fintype.card (InfinitePlace E) := by
   classical
   let above (p : ℕ) (w : HeightOneSpectrum (𝓞 E)) := w.asIdeal.LiesOver (span {(p : ℤ)})
-  have hpart (w : HeightOneSpectrum (𝓞 E)) (hw : w ∈ D.auxiliaryPrimePlaces) :
-      ¬ above D.p₀ w ↔ above D.p₁ w := by
-    have hover := D.liesOver_of_auxiliaryLevelFactor_mem (D.mem_auxiliaryPrimePlaces_iff.mp hw)
-    refine ⟨hover.resolve_left, fun h₁ h₀ ↦ ?_⟩
-    let : Fact D.p₀.Prime := ⟨D.prime_p₀⟩
-    let : Fact D.p₁.Prime := ⟨D.prime_p₁⟩
-    have hdis := disjoint_primesOverFinset_natCast (K := E) D.prime_p₀ D.prime_p₁ D.p₀_ne_p₁
-    exact Finset.disjoint_left.mp hdis
-      ((mem_primesOverFinset_iff (by simpa using D.prime_p₀.ne_zero) (𝓞 E)).2 ⟨w.isPrime, h₀⟩)
-      ((mem_primesOverFinset_iff (by simpa using D.prime_p₁.ne_zero) (𝓞 E)).2 ⟨w.isPrime, h₁⟩)
   have hblock (p : ℕ) (hp : p = D.p₀ ∨ p = D.p₁) :
       ∏ w ∈ D.auxiliaryPrimePlaces with above p w, w.asIdeal.absNorm =
         p ^ Fintype.card (InfinitePlace E) := by
@@ -122,27 +148,21 @@ theorem prod_absNorm_auxiliaryPrimePlaces :
       _ = _ := by
         rw [Finset.prod_const, D.card_filter_auxiliaryPrimePlaces_liesOver hp]
   rw [← Finset.prod_filter_mul_prod_filter_not D.auxiliaryPrimePlaces (above D.p₀),
-    Finset.filter_congr hpart, hblock D.p₀ (.inl rfl), hblock D.p₁ (.inr rfl), mul_pow]
+    Finset.filter_congr fun w hw ↦ D.not_liesOver_p₀_iff hw, hblock D.p₀ (.inl rfl),
+    hblock D.p₁ (.inr rfl), mul_pow]
 
-/-- For an auxiliary prime `p` of `D` and `1 ≤ d ≤ n`, `p ^ d - 1` divides the order of the
-product over the auxiliary places `w` of `GL_n(𝓞_E / w)`: some auxiliary place lies over `p`,
+/-- For an auxiliary prime `p` of `D` and `1 ≤ d ≤ #ι`, `p ^ d - 1` divides the order of the
+product over the auxiliary places `w` of `GL_ι(𝓞_E / w)`: some auxiliary place lies over `p`,
 and its residue field has `p` elements. -/
-theorem pow_sub_one_dvd_natCard_pi_GL {p : ℕ} (hp : p = D.p₀ ∨ p = D.p₁) {d n : ℕ}
-    (hd : 1 ≤ d) (hdn : d ≤ n) :
-    p ^ d - 1 ∣ Nat.card ((w : D.auxiliaryPrimePlaces) → GL (Fin n) (𝓞 E ⧸ w.val.asIdeal)) := by
-  classical
-  obtain ⟨w, hw⟩ : (D.auxiliaryPrimePlaces.filter
-      (fun w ↦ w.asIdeal.LiesOver (span {(p : ℤ)}))).Nonempty := by
-    rw [← Finset.card_pos, D.card_filter_auxiliaryPrimePlaces_liesOver hp]
-    exact Fintype.card_pos
-  obtain ⟨hwS, hover⟩ := Finset.mem_filter.mp hw
-  have hcard : Nat.card (𝓞 E ⧸ w.asIdeal) = p := by
-    rw [← absNorm_eq_natCard, D.absNorm_eq_of_liesOver_auxiliary hp w]
+theorem pow_sub_one_dvd_natCard_pi_GL {p : ℕ} (hp : p = D.p₀ ∨ p = D.p₁) {ι : Type*}
+    [Fintype ι] [DecidableEq ι] {d : ℕ} (hd : 1 ≤ d) (hdι : d ≤ Fintype.card ι) :
+    p ^ d - 1 ∣ Nat.card ((w : D.auxiliaryPrimePlaces) → GL ι (𝓞 E ⧸ w.val.asIdeal)) := by
+  obtain ⟨w, hwS, -, hnorm⟩ := D.exists_mem_auxiliaryPrimePlaces_liesOver hp
+  have hcard : Nat.card (𝓞 E ⧸ w.asIdeal) = p := by rw [← absNorm_eq_natCard, hnorm]
   let := Ideal.Quotient.field w.asIdeal
   rw [Nat.card_pi]
   refine Dvd.dvd.trans ?_ (Finset.dvd_prod_of_mem _ (Finset.mem_univ ⟨w, hwS⟩))
-  have := natCard_pow_sub_one_dvd_natCard_GL (𝓞 E ⧸ w.asIdeal) (n := Fin n) hd
-    (by simpa using hdn)
+  have := natCard_pow_sub_one_dvd_natCard_GL (𝓞 E ⧸ w.asIdeal) (n := ι) hd hdι
   rwa [hcard] at this
 
 /-- For every prime `ℓ`, some auxiliary place `w` of `D` lies over an auxiliary prime `p ≠ ℓ`,
@@ -155,34 +175,12 @@ theorem exists_mem_auxiliaryPrimePlaces_natCast_notMem {ℓ : ℕ} (hℓ : ℓ.P
     by_cases h : D.p₀ = ℓ
     · exact ⟨D.p₁, .inr rfl, fun h' ↦ D.p₀_ne_p₁ (h.trans h'.symm)⟩
     · exact ⟨D.p₀, .inl rfl, h⟩
-  obtain ⟨w, hw⟩ : (D.auxiliaryPrimePlaces.filter
-      (fun w ↦ w.asIdeal.LiesOver (span {(p : ℤ)}))).Nonempty := by
-    rw [← Finset.card_pos, D.card_filter_auxiliaryPrimePlaces_liesOver hp]
-    exact Fintype.card_pos
-  obtain ⟨hwS, hover⟩ := Finset.mem_filter.mp hw
-  refine ⟨w, hwS, p, hp, hover, D.absNorm_eq_of_liesOver_auxiliary hp w, fun hmem ↦ hpℓ ?_⟩
-  have hp' : p.Prime := hp.elim (· ▸ D.prime_p₀) (· ▸ D.prime_p₁)
-  have : (ℓ : ℤ) ∈ span {(p : ℤ)} := by
-    rw [hover.over, Ideal.mem_comap]
-    simpa using hmem
+  obtain ⟨w, hwS, hover, hnorm⟩ := D.exists_mem_auxiliaryPrimePlaces_liesOver hp
+  refine ⟨w, hwS, p, hp, hover, hnorm, fun hmem ↦ hpℓ ?_⟩
+  have : (ℓ : ℤ) ∈ span {(p : ℤ)} :=
+    (Ideal.mem_of_liesOver w.asIdeal (span {(p : ℤ)}) (ℓ : ℤ)).2 (by simpa using hmem)
   rw [Ideal.mem_span_singleton, Int.natCast_dvd_natCast] at this
-  exact (Nat.prime_dvd_prime_iff_eq hp' hℓ).1 this
-
-/-- The auxiliary places number at most `2 f`, `f` the number of infinite places of the host:
-at most `f` lie over each auxiliary prime. -/
-theorem card_auxiliaryPrimePlaces_le :
-    D.auxiliaryPrimePlaces.card ≤ 2 * Fintype.card (InfinitePlace E) := by
-  classical
-  have hsub : D.auxiliaryPrimePlaces ⊆
-      D.auxiliaryPrimePlaces.filter (fun w ↦ w.asIdeal.LiesOver (span {(D.p₀ : ℤ)})) ∪
-        D.auxiliaryPrimePlaces.filter (fun w ↦ w.asIdeal.LiesOver (span {(D.p₁ : ℤ)})) :=
-    fun w hw ↦ by
-      have := D.liesOver_of_auxiliaryLevelFactor_mem (D.mem_auxiliaryPrimePlaces_iff.mp hw)
-      simp only [Finset.mem_union, Finset.mem_filter]
-      tauto
-  grw [Finset.card_le_card hsub, Finset.card_union_le,
-    D.card_filter_auxiliaryPrimePlaces_liesOver (.inl rfl),
-    D.card_filter_auxiliaryPrimePlaces_liesOver (.inr rfl), two_mul]
+  exact (Nat.prime_dvd_prime_iff_eq (D.prime_of_auxiliary hp) hℓ).1 this
 
 /-- A finite set of places of the host above `p₀` or `p₁` has at most `4 f` elements, `f` the
 number of infinite places: such a place is an auxiliary place or the conjugate of one. -/
@@ -198,7 +196,7 @@ theorem card_le_of_natCast_mem {T : Finset (HeightOneSpectrum (𝓞 E))}
     rw [Finset.mem_union, Finset.mem_image]
     exact h.imp_right fun h ↦ ⟨_, h, HeightOneSpectrum.conjPlace_conjPlace w⟩
   grw [Finset.card_le_card hsub, Finset.card_union_le, Finset.card_image_le,
-    card_auxiliaryPrimePlaces_le]
+    card_auxiliaryPrimePlaces]
   omega
 
 end TauCeti.OneSidedBound.AdmissibleData
