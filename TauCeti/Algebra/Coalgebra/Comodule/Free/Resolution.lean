@@ -56,16 +56,8 @@ private theorem finite_projective_kernel_comp {X K Y : ComoduleCat.{u, v, w} R C
     (p : X ⟶ K) [Epi p] (m : K ⟶ Y) [Mono m] :
     Module.Finite R (kernel (p ≫ m) : ComoduleCat.{u, v, w} R C) ∧
       Module.Projective R (kernel (p ≫ m) : ComoduleCat.{u, v, w} R C) := by
-  have hp : Function.Surjective p.toLinearMap := surjective_of_epi p
-  have : Module.Finite R K := .of_surjective _ hp
-  -- The morphism `FGComoduleCat.ofHom p` of finite comodules has the underlying function of `p`.
-  obtain ⟨L, i, hL, hi, hip⟩ := FGComoduleCat.exists_isProjective_exact_of_surjective
-    (FGComoduleCat.ofHom (R := R) (C := C) p) hp
-  have : Module.Projective R L := (FGComoduleCat.isProjective_iff L).mp hL
-  let e : (kernel (p ≫ m) : ComoduleCat.{u, v, w} R C) ≃ₗ[R] L :=
-    isoToLinearEquiv (R := R) (C := C) (kernelCompMono p m ≪≫ kernelIsoKer p) ≪≫ₗ
-      LinearEquiv.ofEq _ _ ((Comodule.Hom.ker_toSubmodule p).trans hip.linearMap_ker_eq) ≪≫ₗ
-        (LinearEquiv.ofInjective i.hom.toLinearMap hi).symm
+  obtain ⟨_, _⟩ := finite_projective_kernel p
+  let e := isoToLinearEquiv R C (kernelCompMono p m)
   exact ⟨.equiv e.symm, .of_equiv e.symm⟩
 
 end Kernel

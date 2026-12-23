@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.Additive
+public import TauCeti.Algebra.Coalgebra.Comodule.Abelian
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.Exact
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Projective
 import Mathlib.Algebra.Module.FinitePresentation
@@ -34,6 +35,8 @@ it covers.
 
 * `TauCeti.FGComoduleCat.exists_isProjective_exact_of_surjective`: the kernel of a surjection of
   finite projective comodules.
+* `TauCeti.ComoduleCat.finite_projective_kernel`: the same for the categorical kernel of an
+  epimorphism of comodules.
 * `TauCeti.FGComoduleCat.exists_isLeftResolution`: left resolutions from covers.
 -/
 
@@ -157,3 +160,32 @@ theorem exists_isLeftResolution (T 𝒲 : ObjectProperty (FGComoduleCat.{u, v, w
 end Kernel
 
 end TauCeti.FGComoduleCat
+
+namespace TauCeti.ComoduleCat
+
+open Limits
+
+universe u v w
+
+variable {R : Type u} [CommRing R] {C : Type v} [AddCommMonoid C] [Module R C] [Coalgebra R C]
+  [Module.Flat R C]
+
+/-- Over a flat coalgebra, the kernel of an epimorphism from a finite projective comodule to a
+projective comodule is finite and projective. -/
+theorem finite_projective_kernel {X Y : ComoduleCat.{u, v, w} R C} [Module.Finite R X]
+    [Module.Projective R X] [Module.Projective R Y] (p : X ⟶ Y) [Epi p] :
+    Module.Finite R (kernel p : ComoduleCat.{u, v, w} R C) ∧
+      Module.Projective R (kernel p : ComoduleCat.{u, v, w} R C) := by
+  have hp : Function.Surjective p.toLinearMap := surjective_of_epi p
+  have : Module.Finite R Y := .of_surjective _ hp
+  -- The morphism `FGComoduleCat.ofHom p` of finite comodules has the underlying function of `p`.
+  obtain ⟨L, i, hL, hi, hip⟩ := FGComoduleCat.exists_isProjective_exact_of_surjective
+    (FGComoduleCat.ofHom (R := R) (C := C) p) hp
+  have : Module.Projective R L := (FGComoduleCat.isProjective_iff L).mp hL
+  let e : (kernel p : ComoduleCat.{u, v, w} R C) ≃ₗ[R] L :=
+    isoToLinearEquiv (R := R) (C := C) (kernelIsoKer p) ≪≫ₗ
+      LinearEquiv.ofEq _ _ ((Comodule.Hom.ker_toSubmodule p).trans hip.linearMap_ker_eq) ≪≫ₗ
+        (LinearEquiv.ofInjective i.hom.toLinearMap hi).symm
+  exact ⟨.equiv e.symm, .of_equiv e.symm⟩
+
+end TauCeti.ComoduleCat
