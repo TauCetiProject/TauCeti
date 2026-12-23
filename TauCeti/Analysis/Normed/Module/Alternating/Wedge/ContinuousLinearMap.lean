@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Normed.Module.Alternating.Wedge
 public import TauCeti.Analysis.Normed.Module.Alternating.Wedge.Specializations
+public import TauCeti.Topology.Algebra.Module.Alternating.Wedge.Pow.Basic
 
 /-!
 # The paired wedge as a continuous trilinear map
@@ -16,7 +17,8 @@ pairing and the two alternating maps. `pairedWedgeCLM` bundles this dependence, 
 operator-norm bound. This permits applying the usual calculus of continuous linear maps to
 families of forms, including pairings that vary with the base point. For real-valued forms,
 `wedgeApplyCLM v` bundles the evaluation `(ψ, φ) ↦ (φ ∧ ψ) v` of the wedge on a fixed family of
-vectors as a continuous bilinear map, the form used to integrate wedges against test forms.
+vectors as a continuous bilinear map, the form used to integrate wedges against test forms. As a
+consequence, the wedge powers `ψ ↦ ψ ^ m` of real forms are continuous (`continuous_wedgePow`).
 
 The construction uses `ContinuousAlternatingMap.pairedWedge` and its norm bound, together with
 Mathlib's `LinearMap.mkContinuous₂`. The normalization follows John M. Lee, *Introduction to Smooth
@@ -140,5 +142,18 @@ def wedgeApplyCLM (v : Fin (k + l) → E) :
 @[simp] theorem wedgeApplyCLM_apply (v : Fin (k + l) → E) (ψ : E [⋀^Fin l]→L[ℝ] ℝ)
     (φ : E [⋀^Fin k]→L[ℝ] ℝ) : wedgeApplyCLM v ψ φ = wedge φ ψ v := by
   simp [wedgeApplyCLM, wedge_def]
+
+/-- The wedge powers of a real form depend continuously on the form. -/
+theorem continuous_wedgePow (m : ℕ) : Continuous fun ψ : E [⋀^Fin k]→L[ℝ] ℝ ↦ ψ.wedgePow m := by
+  induction m with
+  | zero =>
+    have h (ψ : E [⋀^Fin k]→L[ℝ] ℝ) : ψ.wedgePow 0 = (0 : E [⋀^Fin k]→L[ℝ] ℝ).wedgePow 0 := by
+      ext v
+      rw [wedgePow_zero_apply, wedgePow_zero_apply]
+    exact continuous_const.congr fun ψ ↦ (h ψ).symm
+  | succ m ih =>
+    simp only [wedgePow_succ, ← pairedWedgeCLM_apply]
+    exact (pairedWedgeCLM (ContinuousLinearMap.mul ℝ ℝ)).continuous₂.comp
+      (ih.prodMk continuous_id)
 
 end ContinuousAlternatingMap
