@@ -319,21 +319,16 @@ end Coset
 
 variable (hH : IsClosed (H : Set G)) (hθ : IsSmoothCharacter θ)
 
-/-- The locally constant function `u ↦ θ(u)⁻¹` on `H`. -/
-private def invCharacter : LocallyConstant H k :=
-  ⟨fun u ↦ ((θ u)⁻¹ : kˣ),
-    (isSmoothCharacter_iff_isLocallyConstant.1 hθ).comp fun z : kˣ ↦ ((z⁻¹ : kˣ) : k)⟩
-
 /-- The integrand `u ↦ θ(u)⁻¹ f(u g)` on `H` of the twisted integral, a test function on `H` since
 `H` is closed. -/
 def twistedIntegrand (f : compactlySupported k G k) (g : G) : compactlySupported k H k :=
   compactlySupported.smulLocallyConstant
-    (compactlySupported.comapₗ k k (H.mulRightCocompactMap hH g) f) (invCharacter θ hθ)
+    (compactlySupported.comapₗ k k (H.mulRightCocompactMap hH g) f) hθ.inv.toLocallyConstant
 
 @[simp]
 theorem twistedIntegrand_apply (f : compactlySupported k G k) (g : G) (u : H) :
     (twistedIntegrand θ hH hθ f g : LocallyConstant H k) u = f.val (u * g) * (θ u : k)⁻¹ := by
-  simp [twistedIntegrand, invCharacter]
+  simp [twistedIntegrand]
 
 variable {θ hH hθ}
 

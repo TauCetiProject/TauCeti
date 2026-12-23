@@ -221,6 +221,13 @@ theorem quantumInteger_add (q : K) (a b : ℤ) :
   field_simp
   ring
 
+/-- The second symmetric quantum integer is the sum of the parameter and its inverse whenever
+its defining denominator `q - q⁻¹` is nonzero. -/
+theorem quantumInteger_two {q : K} (hq : q - q⁻¹ ≠ 0) :
+    quantumInteger q 2 = q + q⁻¹ := by
+  rw [show (2 : ℤ) = 1 + 1 by norm_num, quantumInteger_add]
+  simp [quantumInteger_one hq]
+
 /-- The first-order recurrence used to obtain the Laurent expansion of positive quantum
 integers. -/
 theorem quantumInteger_natCast_succ {q : K} (hq : q - q⁻¹ ≠ 0) (n : ℕ) :

@@ -181,7 +181,7 @@ theorem IsClassicalElliptic.hasCompactResolvent_chartSobolevRealization [NeZero 
 
 /-! ### Smoothness of eigenfunctions -/
 
-omit [MeasurableSpace M] [BorelSpace M] in
+omit [CompactSpace M] [MeasurableSpace M] [BorelSpace M] in
 include hψ in
 /-- **Eigenfunctions of an elliptic operator are smooth.** On a compact manifold, let `P` be an
 elliptic classical pseudodifferential operator of order `m > 0`, and let `r + m ≤ s`. If
@@ -193,6 +193,7 @@ theorem IsClassicalElliptic.exists_toChartSobolevSpace_eq_of_chartSobolevExtensi
     (hx : chartSobolevExtension hc ψ hc ψ P s r x =
       z • chartSobolevInclusion hc ψ (by linarith) x) :
     ∃ u, P u = z • u ∧ toChartSobolevSpace hc ψ s u = x := by
+  have := compactSpace_of_forall_sum_cutoffPullback_eq_one hc ψ hψ
   have hP := hPe.mem_of_isProperlySupported (isProperlySupported_of_compactSpace P)
   -- The equation `P x = z x` already holds in `H^{s - m}(M)`.
   replace hx : chartSobolevExtension hc ψ hc ψ P s (s - m) x =
@@ -217,7 +218,7 @@ theorem IsClassicalElliptic.exists_toChartSobolevSpace_eq_of_chartSobolevExtensi
       -- If `x ∈ H^{s + k m}(M)`, then `P x = z x ∈ H^{s + k m}(M)`, so `x ∈ H^{s + (k + 1) m}(M)`.
       obtain ⟨y, hy⟩ := ih
       have hk : s + (k + 1 : ℕ) * m - m ≤ s + k * m := by push_cast; linarith
-      refine hPe.exists_chartSobolevInclusion_eq hP hψ hψ _
+      refine hPe.exists_chartSobolevInclusion_eq hψ hψ _
         (y := chartSobolevInclusion hc ψ hk (z • y)) ?_
       rw [hx, ← hy]
       simp
@@ -249,7 +250,7 @@ theorem IsClassicalElliptic.exists_toLp_eq_of_chartSobolevRealization_eq_smul {P
 
 /-! ### Elliptic regularity in `L²` -/
 
-omit [MeasurableSpace M] [BorelSpace M] in
+omit [CompactSpace M] [MeasurableSpace M] [BorelSpace M] in
 include hψ in
 /-- Elliptic regularity on the Sobolev scale
 (`TauCeti.IsClassicalElliptic.exists_chartSobolevInclusion_eq`), with the orders `s - m` and
@@ -261,8 +262,7 @@ private theorem IsClassicalElliptic.exists_chartSobolevInclusion_eq_of_add_eq {P
     ∃ x' : chartSobolevSpace hc ψ T, chartSobolevInclusion hc ψ (by linarith) x' = x := by
   obtain rfl : r = s - m := by linarith
   obtain rfl : t = T - m := by linarith
-  exact hPe.exists_chartSobolevInclusion_eq
-    (hPe.mem_of_isProperlySupported (isProperlySupported_of_compactSpace P)) hψ hψ _ hxz
+  exact hPe.exists_chartSobolevInclusion_eq hψ hψ _ hxz
 
 /-- **Elliptic regularity in `L²`.** On a compact manifold, let `P` be an elliptic classical
 pseudodifferential operator of order `m ≥ 0`, with realization `A` in `L²(M, μ)` of domain

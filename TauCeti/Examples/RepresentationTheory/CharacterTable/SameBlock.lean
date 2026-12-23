@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.Perm.Sign
 public import Mathlib.RingTheory.RootsOfUnity.Minpoly
 public import TauCeti.Algebra.Group.Conj
 public import TauCeti.RepresentationTheory.CharacterTable.SameBlock
+import TauCeti.GroupTheory.Perm.FinThree.Basic
 import TauCeti.RingTheory.RootsOfUnity.Basic
 
 /-!
@@ -101,14 +102,12 @@ example (h2 : (2 : integralClosure ℤ ℂ) ∈ M) (hM : M ≠ ⊤) :
       ((Finset.univ.filter fun i => σ i = i).card : ℂ) - 1) 1 := by
   intro h
   obtain ⟨x, hx, hxg⟩ := sameBlock_iff.1 h (Equiv.swap 0 1)
-  have hcard : Nat.card (ConjClasses.mk (Equiv.swap (0 : Fin 3) 1)).carrier = 3 := by
-    rw [Nat.card_eq_fintype_card]
-    decide
   have hfix : (Finset.univ.filter fun i : Fin 3 => Equiv.swap 0 1 i = i).card = 1 := by decide
   have hfix1 : (Finset.univ.filter fun i : Fin 3 => (1 : Equiv.Perm (Fin 3)) i = i).card = 3 := by
     decide
   have hx' : x = -3 := Subtype.ext <| by
-    rw [hxg, hcard, hfix, hfix1, Pi.one_apply, Pi.one_apply]
+    rw [hxg, card_carrier_conjClasses_mk_swap_perm_fin_three, hfix, hfix1, Pi.one_apply,
+      Pi.one_apply]
     norm_num
     norm_cast
   have h1 : (1 : integralClosure ℤ ℂ) ∈ M := by
