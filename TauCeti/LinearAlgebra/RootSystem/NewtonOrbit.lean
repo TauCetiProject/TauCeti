@@ -383,7 +383,9 @@ theorem fundamentalGroupClass_eq_of_le {ν ν' : NewtonOrbit μ} (h : ν ≤ ν'
 @[simp]
 theorem baseChange_mkQ_dominant [Finite ι] [P.flip.IsReduced] (b : P.Base) (ν : NewtonOrbit μ) :
     (P.corootSpan ℤ).mkQ.baseChange ℚ (ν.dominant b) = ν.fundamentalGroupClass := by
-  rw [fundamentalGroupClass, ← mk_dominant b ν, MulAction.orbitRelQuotientLift_mk]
+  obtain ⟨x, hx, rfl⟩ := ν.exists_ofCocharacter_eq
+  rw [dominant_ofCocharacter, baseChange_mkQ_corootSpan_dominantRepresentative,
+    fundamentalGroupClass_ofCocharacter]
 
 /-- **The image of a Newton orbit in `ℚ ⊗ π₁` is fixed by `Γ`**, although the cocharacters of the
 orbit need not be. -/
@@ -500,7 +502,6 @@ theorem twist_comp_of_mem_weylGroup {w : Q.Aut} (hw : w ∈ Q.weylGroup) :
       (Equiv.baseChangeHom_mem_weylGroup ℚ (Equiv.autFlip_mem_weylGroup hw))]
 
 /-- **Transport of Newton orbits is compatible with the projection to `ℚ ⊗ π₁`.** -/
-@[simp]
 theorem fundamentalGroupClass_twist (x : NewtonOrbit μ) :
     (twist e h x).fundamentalGroupClass =
       (e.fundamentalGroupEquiv : _ →ₗ[ℤ] _).baseChange ℚ x.fundamentalGroupClass := by
