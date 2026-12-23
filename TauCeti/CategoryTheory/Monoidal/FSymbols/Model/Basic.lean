@@ -47,6 +47,8 @@ structure without the pentagon is available for any pre-F-symbols; F-symbols
 * `TauCeti.FSymbols.Model.isSplitSimpleFamily_simple`: the simple objects form a split simple
   family: their endomorphisms are the scalars, there are no nonzero morphisms between distinct
   ones, and every object is a finite biproduct of them.
+* `TauCeti.FSymbols.Model.existsUnique_nonempty_iso_simple`: over a nontrivial ring, an object with
+  scalar endomorphisms is isomorphic to exactly one simple object.
 * Over a nontrivial ring the simple objects are pairwise non-isomorphic
   (`TauCeti.FSymbols.Model.isEmpty_simple_iso`), while over the zero ring every morphism is `0`.
 
@@ -518,6 +520,12 @@ theorem isSplitSimpleFamily_simple : IsSplitSimpleFamily R (simple P) where
     let e := (Fintype.equivFin (Σ a, X.basis a)).symm
     exact ⟨_, inferInstance, fun k ↦ (e k).1,
       ⟨X.isoBiproduct ≪≫ (biproduct.whiskerEquiv e fun _ ↦ Iso.refl _).symm⟩⟩
+
+/-- Over a nontrivial commutative ring, an object of the model whose endomorphisms are the scalars
+is isomorphic to exactly one `simple a`. -/
+theorem existsUnique_nonempty_iso_simple [Nontrivial R] {X : Model P}
+    (hX : Function.Bijective (algebraMap R (End X))) : ∃! a, Nonempty (X ≅ simple P a) :=
+  isSplitSimpleFamily_simple.existsUnique_nonempty_iso hX
 
 end CommRing
 

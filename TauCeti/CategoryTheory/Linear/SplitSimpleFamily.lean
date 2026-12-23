@@ -82,6 +82,9 @@ finitely many split simple objects are read off as coordinates in bases of Hom m
 * `TauCeti.IsSplitSimpleFamily.finrank_hom_self`, `TauCeti.IsSplitSimpleFamily.finrank_hom_of_ne`
   and `TauCeti.IsSplitSimpleFamily.moduleFinite_hom`: the members have one-dimensional
   endomorphisms and no morphisms between each other, and every Hom module is finite;
+* `TauCeti.IsSplitSimpleFamily.finrank_end_eq_one_iff` and
+  `TauCeti.IsSplitSimpleFamily.existsUnique_nonempty_iso`: an object has endomorphisms of rank one
+  if and only if it is isomorphic to exactly one member, and so for scalar endomorphisms;
 * `TauCeti.IsSplitSimpleFamily.directSumTensorEquiv`: morphisms into the image of an object under
   a linear functor, with inverse `TauCeti.IsSplitSimpleFamily.directSumTensorEquiv_symm_apply`.
 
@@ -480,6 +483,46 @@ theorem finrank_hom_of_ne [Nontrivial R] {i j : ι} (hij : i ≠ j) :
     Module.finrank R (S i ⟶ S j) = 0 :=
   have : Subsingleton (S i ⟶ S j) := hS.homOrthogonal hij
   Module.finrank_zero_of_subsingleton
+
+/-- The endomorphisms of an object have rank `1` if and only if the object is isomorphic to exactly
+one member of the split simple family. -/
+theorem finrank_end_eq_one_iff [StrongRankCondition R] {X : C} :
+    Module.finrank R (X ⟶ X) = 1 ↔ ∃! i, Nonempty (X ≅ S i) := by
+  classical
+  refine ⟨fun hX ↦ ?_, fun ⟨i, ⟨e⟩, _⟩ ↦ ?_⟩
+  swap
+  · rw [(Linear.homCongr R e e).finrank_eq, hS.finrank_hom_self i]
+  obtain ⟨κ, _, f, ⟨d⟩⟩ := hS.exists_iso_biproduct X
+  have hfree (k : κ) (Y : C) := (hS.free_finite_hom (f k) Y).1
+  have hfin (k : κ) (Y : C) := (hS.free_finite_hom (f k) Y).2
+  have hrank : ∑ k, ∑ l, finrank R (S (f k) ⟶ S (f l)) = 1 := by
+    rw [← hX, (Linear.homCongr R d d).finrank_eq, finrank_hom_biproduct]
+    exact Finset.sum_congr rfl fun k _ ↦ (finrank_homTo_biproduct ..).symm
+  -- Each summand contributes at least `1` to the rank, so there is exactly one.
+  have hle : Fintype.card κ ≤ 1 := by
+    rw [← hrank, Fintype.card_eq_sum_ones]
+    refine Finset.sum_le_sum fun k _ ↦ ?_
+    rw [← hS.finrank_hom_self (R := R) (f k)]
+    exact Finset.single_le_sum (f := fun l ↦ finrank R (S (f k) ⟶ S (f l)))
+      (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ k)
+  have hne : Nonempty κ := by
+    by_contra h
+    rw [not_nonempty_iff] at h
+    simp at hrank
+  have : Subsingleton κ := Fintype.card_le_one_iff_subsingleton.1 hle
+  let _ : Unique κ := uniqueOfSubsingleton hne.some
+  let e : X ≅ S (f default) := d ≪≫ biproductUniqueIso _
+  refine ⟨f default, ⟨e⟩, fun j ⟨e'⟩ ↦ ?_⟩
+  by_contra hj
+  exact hS.id_ne_zero j (by
+    rw [← (e'.symm ≪≫ e).hom_inv_id, hS.homOrthogonal.eq_zero hj (e'.symm ≪≫ e).hom, zero_comp])
+
+/-- **Objects with scalar endomorphisms are members of the family.** An object whose endomorphisms
+are the scalars `R` is isomorphic to exactly one member of the split simple family. -/
+theorem existsUnique_nonempty_iso [StrongRankCondition R] {X : C}
+    (hX : Function.Bijective (algebraMap R (End X))) : ∃! i, Nonempty (X ≅ S i) := by
+  rw [← hS.finrank_end_eq_one_iff, ← (End.linearEquiv (R := R)).finrank_eq]
+  exact Module.finrank_of_bijective_algebraMap hX
 
 /-- **The Hom modules are finite.** -/
 theorem moduleFinite_hom (X Y : C) : Module.Finite R (X ⟶ Y) := by
