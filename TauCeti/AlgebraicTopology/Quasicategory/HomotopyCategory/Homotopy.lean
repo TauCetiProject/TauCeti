@@ -30,12 +30,6 @@ open CartesianMonoidalCategory
 
 variable {A B : SSet.{u}} {f g : A ⟶ B}
 
-/-- The faces of a simplex of the internal hom are given by precomposition with the cofaces:
-this is `ihomObjEquiv_map` for a face operator. -/
-private lemma ihomObjEquiv_δ {n : ℕ} (i : Fin (n + 2)) (s : ((ihom A).obj B) _⦋n + 1⦌) :
-    ihomObjEquiv A B (((ihom A).obj B).δ i s) = A ◁ stdSimplex.δ i ≫ ihomObjEquiv A B s :=
-  ihomObjEquiv_map A (SimplexCategory.δ i) s
-
 /-- Composition of natural transformations in the homotopy category of a functor
 quasicategory is witnessed by a two-simplex of the transformations. -/
 lemma homMk_comp_eq_iff [B.Quasicategory] {k : A ⟶ B}
@@ -72,17 +66,9 @@ lemma homMk_comp_eq_id_iff [B.Quasicategory] (H : Homotopy f g) (J : Homotopy g 
   simpa only [Equiv.symm_apply_apply, HomotopyCategory.homMk_id, ihomEdgeEquiv_id_h] using
     homMk_comp_eq_iff H J (ihomEdgeEquiv f f (Edge.id _))
 
-private lemma homMk_comp_eq_id_ofEq {V : SSet.{u}} {a b a' b' : V _⦋0⦌}
-    (e : Edge a b) (d : Edge b a) (ha : a = a') (hb : b = b')
-    (h : HomotopyCategory.homMk e ≫ HomotopyCategory.homMk d = 𝟙 _) :
-    HomotopyCategory.homMk (e.ofEq ha hb) ≫ HomotopyCategory.homMk (d.ofEq hb ha) = 𝟙 _ := by
-  subst a'
-  subst b'
-  exact h
-
 /-- An identity composition of homotopies in the homotopy category of the functor
 quasicategory induces the identity composition of their components at each vertex. -/
-lemma component_homMk_comp_eq_id (H : Homotopy f g) (J : Homotopy g f)
+lemma homMk_component_comp_homMk_component_eq_id (H : Homotopy f g) (J : Homotopy g f)
     (h : HomotopyCategory.homMk ((ihomEdgeEquiv f g).symm H) ≫
       HomotopyCategory.homMk ((ihomEdgeEquiv g f).symm J) = 𝟙 _) (x : A _⦋0⦌) :
     HomotopyCategory.homMk (H.component x) ≫ HomotopyCategory.homMk (J.component x) = 𝟙 _ := by
@@ -90,7 +76,6 @@ lemma component_homMk_comp_eq_id (H : Homotopy f g) (J : Homotopy g f)
   rw [CategoryTheory.Functor.map_comp, CategoryTheory.Functor.map_id, mapHomotopyCategory_map_homMk,
     mapHomotopyCategory_map_homMk] at hm
   rw [component_def, component_def]
-  exact homMk_comp_eq_id_ofEq _ _ (evalAt_app_ihomObj₀Equiv_symm x f)
-    (evalAt_app_ihomObj₀Equiv_symm x g) hm
+  exact (HomotopyCategory.homMk_ofEq_comp_homMk_ofEq_eq_id_iff _ _ _ _).2 hm
 
 end SSet.Homotopy

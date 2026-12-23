@@ -39,6 +39,7 @@ fillings, along the opposite.
   and invariance of horn extension under reversal.
 * `SSet.Edge.opEquiv`: the edges of `Xᵒᵖ` are the edges of `X` with source and target exchanged,
   compatibly with images along maps (`SSet.Edge.opEquiv_map_edge`).
+* `SSet.Edge.op_id`: Mathlib's opposite `SSet.Edge.op` sends identity edges to identity edges.
 * `SSet.Edge.CompStruct.opEquiv`: a `2`-simplex of `X` exhibiting `e₀₂` as a composite of `e₀₁`
   and `e₁₂` is a `2`-simplex of `Xᵒᵖ` exhibiting the opposite of `e₀₂` as a composite of the
   opposites of `e₁₂` and `e₀₁`.
@@ -436,6 +437,12 @@ lemma opObjEquiv_symm_opEquiv_symm_edge {x y : X.op _⦋0⦌} (e : X.op.Edge x y
 /-- The opposite of an identity edge is an identity edge. -/
 @[simp]
 lemma opEquiv_id (x : X _⦋0⦌) : opEquiv (id x) = id (X.opObjEquiv.symm x) := by
+  ext
+  simp
+
+/-- The opposite `SSet.Edge.op` of an identity edge is an identity edge. -/
+@[simp]
+lemma op_id (x : X _⦋0⦌) : (id x).op = id (X.opObjEquiv.symm x) := by
   ext
   simp
 

@@ -26,22 +26,6 @@ open CategoryTheory SSet SSet.QCat SSet.Homotopy
 namespace CategoryTheory.Bicategory.Adjunction
 
 open Bicategory in
-private lemma associator_hom_eq_id {A B C D : QCat.{u}}
-    (f : A ⟶ B) (g : B ⟶ C) (h : C ⟶ D) :
-    (α_ f g h).hom = 𝟙 (f ≫ g ≫ h) := by
-  -- Associativity of the underlying simplicial maps is definitional.
-  erw [Strict.associator_eqToIso, eqToIso.hom]
-  rfl
-
-open Bicategory in
-private lemma associator_inv_eq_id {A B C D : QCat.{u}}
-    (f : A ⟶ B) (g : B ⟶ C) (h : C ⟶ D) :
-    (α_ f g h).inv = 𝟙 (f ≫ g ≫ h) := by
-  -- Associativity of the underlying simplicial maps is definitional.
-  erw [Strict.associator_eqToIso, eqToIso.inv]
-  rfl
-
-open Bicategory in
 /-- The right adjunction triangle for homotopies representing the unit and counit. -/
 lemma right_triangle_homotopyClass₂ {C D : QCat.{u}} {F : C ⟶ D} {G : D ⟶ C}
     (adj : Bicategory.Adjunction F G)
@@ -50,6 +34,8 @@ lemma right_triangle_homotopyClass₂ {C D : QCat.{u}} {F : C ⟶ D} {G : D ⟶ 
     (hJ : homotopyClass₂ (f := G ≫ F) (g := 𝟙 D) J = adj.counit) :
     homotopyClass₂ (f := G) (g := G ≫ F ≫ G) (H.precomp G.hom) ≫
       homotopyClass₂ (f := G ≫ F ≫ G) (g := G) (J.postcomp G.hom) = 𝟙 G := by
+  -- The endpoints of the whiskered homotopies are those of the triangle: composition of simplicial
+  -- maps is definitionally unital and associative.
   have h₁ := homotopyClass₂_precomp (f := 𝟙 C) (g := F ≫ G) H G
   have h₂ := homotopyClass₂_postcomp (f := G ≫ F) (g := 𝟙 D) J G
   rw [hH] at h₁
@@ -73,6 +59,8 @@ lemma left_triangle_homotopyClass₂ {C D : QCat.{u}} {F : C ⟶ D} {G : D ⟶ C
     (hJ : homotopyClass₂ (f := G ≫ F) (g := 𝟙 D) J = adj.counit) :
     homotopyClass₂ (f := F) (g := F ≫ G ≫ F) (H.postcomp F.hom) ≫
       homotopyClass₂ (f := F ≫ G ≫ F) (g := F) (J.precomp F.hom) = 𝟙 F := by
+  -- The endpoints of the whiskered homotopies are those of the triangle: composition of simplicial
+  -- maps is definitionally unital and associative.
   have h₁ := homotopyClass₂_postcomp (f := 𝟙 C) (g := F ≫ G) H F
   have h₂ := homotopyClass₂_precomp (f := G ≫ F) (g := 𝟙 D) J F
   rw [hH] at h₁

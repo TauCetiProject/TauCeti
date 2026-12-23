@@ -73,7 +73,7 @@ lemma restrictionClass_comp (i : L ⟶ K) (h : i ≫ p = q)
   apply congrArg (SpacesΔ.homotopyClass (A := RightFibration.fiberSpace (π p) x)
     (B := RightFibration.fiberSpace (π r) x))
   rw [← cancel_mono (fiber (π r) x).ι, fiber.map_ι, fiber.map_ι, map_comp]
-  congr 1
+  simp only [Category.id_comp]
 
 /-- Restriction of cones along equal maps of diagram shapes gives equal morphisms. -/
 lemma restrictionClass_congr {i j : L ⟶ K} (hi : i ≫ p = q) (hj : j ≫ p = q)
@@ -83,7 +83,7 @@ lemma restrictionClass_congr {i j : L ⟶ K} (hi : i ≫ p = q) (hj : j ≫ p = 
 
 /-- Restricting the diagram along a left anodyne map induces an isomorphism of cone spaces
 in the homotopy category of spaces. -/
-lemma isIso_restrictionClass_of_leftAnodyne (i : L ⟶ K)
+lemma isIso_restrictionClass_of_leftAnodyneExtensions (i : L ⟶ K)
     (hi : leftAnodyneExtensions i) (h : i ≫ p = q) (x : C _⦋0⦌) :
     IsIso (restrictionClass i h x) := by
   have hm := (map_mem_iff (monomorphisms SSet.{u}).rlp i (by rw [Category.comp_id, h])).2
@@ -122,7 +122,7 @@ of diagrams. Both ends of the diagram cylinder are restricted, and restriction t
 initial end is inverted in the homotopy category of spaces. -/
 noncomputable def _root_.SSet.Homotopy.diagramTransportClass :
     of (RightFibration.fiberSpace (π p) x) ⟶ of (RightFibration.fiberSpace (π q) x) :=
-  have := isIso_restrictionClass_of_leftAnodyne ι₀ (leftAnodyneExtensions_ι₀ K) H.h₀ x
+  have := isIso_restrictionClass_of_leftAnodyneExtensions ι₀ (leftAnodyneExtensions_ι₀ K) H.h₀ x
   inv (restrictionClass ι₀ H.h₀ x) ≫ restrictionClass ι₁ H.h₁ x
 
 /-- Restriction to the final end of a diagram cylinder factors through restriction to the
@@ -130,7 +130,7 @@ initial end followed by transport. -/
 @[reassoc]
 lemma _root_.SSet.Homotopy.restrictionClass_ι₀_comp_diagramTransportClass :
     restrictionClass ι₀ H.h₀ x ≫ diagramTransportClass H x = restrictionClass ι₁ H.h₁ x := by
-  have := isIso_restrictionClass_of_leftAnodyne ι₀ (leftAnodyneExtensions_ι₀ K) H.h₀ x
+  have := isIso_restrictionClass_of_leftAnodyneExtensions ι₀ (leftAnodyneExtensions_ι₀ K) H.h₀ x
   simp [diagramTransportClass]
 
 /-- Transport can be calculated by restriction from any diagram containing the given
@@ -153,13 +153,6 @@ lemma _root_.SSet.Homotopy.diagramTransportClass_eq_id {p : K ⟶ C} (H : Homoto
   rw [e₀, e₁, restrictionClass_id, Category.id_comp] at h
   exact h
 
-/-- The first cosimplicial identity on the ends of a cylinder, where the end omitting the
-vertex `i` is written as a coface. -/
-private lemma end_comp_whiskerLeft_δ (K : SSet.{u}) {i j : Fin 2} (h : i ≤ j) :
-    ((fstStdSimplexZeroIso K).inv ≫ K ◁ stdSimplex.δ i) ≫ K ◁ stdSimplex.δ j.succ =
-      ((fstStdSimplexZeroIso K).inv ≫ K ◁ stdSimplex.δ j) ≫ K ◁ stdSimplex.δ i.castSucc := by
-  simp only [Category.assoc, ← whiskerLeft_comp, stdSimplex.δ_comp_δ h]
-
 /-- A two-simplex of diagrams compares transport along its long side with transport
 along its two successive sides. -/
 lemma _root_.SSet.Homotopy.diagramTransportClass_comp {q r : K ⟶ C} (H₀₁ : Homotopy p q)
@@ -174,19 +167,24 @@ lemma _root_.SSet.Homotopy.diagramTransportClass_comp {q r : K ⟶ C} (H₀₁ :
   have c := restrictionClass_comp_diagramTransportClass H₀₂ x _ h₀₂
   have hleft : (ι₀ : K ⟶ K ⊗ Δ[1]) ≫ K ◁ stdSimplex.δ 2 = ι₀ ≫ K ◁ stdSimplex.δ 1 := by
     simpa only [fstStdSimplexZeroIso_inv_whiskerLeft_stdSimplex_δ_one, Fin.succ_one_eq_two,
-      Fin.castSucc_one] using end_comp_whiskerLeft_δ K (le_refl (1 : Fin 2))
+      Fin.castSucc_one] using
+        fstStdSimplexZeroIso_inv_whiskerLeft_stdSimplex_δ_comp_δ K (le_refl (1 : Fin 2))
   have hmiddle : (ι₁ : K ⟶ K ⊗ Δ[1]) ≫ K ◁ stdSimplex.δ 2 = ι₀ ≫ K ◁ stdSimplex.δ 0 := by
     simpa only [fstStdSimplexZeroIso_inv_whiskerLeft_stdSimplex_δ_one,
       fstStdSimplexZeroIso_inv_whiskerLeft_stdSimplex_δ_zero, Fin.succ_one_eq_two,
-      Fin.castSucc_zero] using end_comp_whiskerLeft_δ K (Fin.zero_le (1 : Fin 2))
+      Fin.castSucc_zero] using
+        fstStdSimplexZeroIso_inv_whiskerLeft_stdSimplex_δ_comp_δ K
+          (Fin.zero_le (1 : Fin 2))
   have hright : (ι₁ : K ⟶ K ⊗ Δ[1]) ≫ K ◁ stdSimplex.δ 0 = ι₁ ≫ K ◁ stdSimplex.δ 1 := by
     simpa only [fstStdSimplexZeroIso_inv_whiskerLeft_stdSimplex_δ_zero, Fin.succ_zero_eq_one,
-      Fin.castSucc_zero] using (end_comp_whiskerLeft_δ K (le_refl (0 : Fin 2))).symm
+      Fin.castSucc_zero] using
+        (fstStdSimplexZeroIso_inv_whiskerLeft_stdSimplex_δ_comp_δ K (le_refl (0 : Fin 2))).symm
   have hstart : leftAnodyneExtensions ((ι₀ : K ⟶ K ⊗ Δ[1]) ≫ K ◁ stdSimplex.δ 2) := by
     rw [hleft]
     exact leftAnodyneExtensions.comp_mem _ _ (leftAnodyneExtensions_ι₀ K)
       (leftAnodyneExtensions.δ_two_one.whiskerLeft K)
-  have := isIso_restrictionClass_of_leftAnodyne (p := T) (q := p) _ hstart (by simp [h₀₁]) x
+  have := isIso_restrictionClass_of_leftAnodyneExtensions (p := T) (q := p) _ hstart
+    (by simp [h₀₁]) x
   apply (cancel_epi (restrictionClass (p := T) (q := p) (ι₀ ≫ K ◁ stdSimplex.δ 2)
     (by simp [h₀₁]) x)).1
   rw [← Category.assoc, a,
@@ -244,7 +242,7 @@ lemma _root_.SSet.Homotopy.restrictionClass_comp_diagramTransportClass_precomp {
       diagramTransportClass H x ≫ restrictionClass i rfl x := by
   have h := restrictionClass_comp_diagramTransportClass (H.precomp i) x
     (i ▷ Δ[1]) (Homotopy.precomp_h H i).symm
-  have := isIso_restrictionClass_of_leftAnodyne ι₀ (leftAnodyneExtensions_ι₀ K) H.h₀ x
+  have := isIso_restrictionClass_of_leftAnodyneExtensions ι₀ (leftAnodyneExtensions_ι₀ K) H.h₀ x
   apply (cancel_epi (restrictionClass ι₀ H.h₀ x)).1
   rw [← Category.assoc, restrictionClass_comp,
     restrictionClass_congr (by simp) (by rw [ι₀_comp, Category.assoc, H.h₀]) (ι₀_comp i).symm,
@@ -286,6 +284,8 @@ lemma pushforwardClass_comp (g : C ⟶ D) {q : K ⟶ D} (h : p ≫ g = q)
     (B := RightFibration.fiberSpace (π r) (k.app _ (g.app _ x))))
   rw [← cancel_mono (fiber (π r) (k.app _ (g.app _ x))).ι, Category.assoc,
     pushforward_ι, pushforward_ι_assoc, map_comp]
+  simp only [Category.id_comp]
+  -- The two apexes agree by the definition of the components of a composite.
   exact (pushforward_ι (g ≫ k) _ x).symm
 
 /-- Applying a functor to cones commutes with restriction of the diagram. -/
@@ -301,8 +301,7 @@ lemma restrictionClass_comp_pushforwardClass (i : L ⟶ K) {q : L ⟶ C} (h : i 
     (B := RightFibration.fiberSpace (π q') (g.app _ x)))
   rw [← cancel_mono (fiber (π q') (g.app _ x)).ι]
   simp only [Category.assoc, pushforward_ι, fiber.map_ι, pushforward_ι_assoc,
-    fiber.map_ι_assoc, map_comp]
-  congr 1
+    fiber.map_ι_assoc, map_comp, Category.id_comp, Category.comp_id]
 
 /-- Applying a functor to cones commutes with transport along a natural transformation
 of diagrams. -/
@@ -311,7 +310,7 @@ lemma _root_.SSet.Homotopy.diagramTransportClass_comp_pushforwardClass {q : K �
     (H : Homotopy p q) (g : C ⟶ D) (x : C _⦋0⦌) :
     diagramTransportClass H x ≫ pushforwardClass (p := q) g rfl x =
       pushforwardClass (p := p) g rfl x ≫ diagramTransportClass (H.postcomp g) (g.app _ x) := by
-  have := isIso_restrictionClass_of_leftAnodyne ι₀ (leftAnodyneExtensions_ι₀ K) H.h₀ x
+  have := isIso_restrictionClass_of_leftAnodyneExtensions ι₀ (leftAnodyneExtensions_ι₀ K) H.h₀ x
   apply (cancel_epi (restrictionClass ι₀ H.h₀ x)).1
   rw [restrictionClass_ι₀_comp_diagramTransportClass_assoc,
     restrictionClass_comp_pushforwardClass ι₁ H.h₁ g (Homotopy.postcomp_h H g).symm rfl,
@@ -479,7 +478,7 @@ lemma _root_.SSet.Homotopy.transportClass_comp_diagramTransportClass {q : K ⟶ 
     {x y : C _⦋0⦌} (e : Edge x y) :
     RightFibration.transportClass (π p) e ≫ diagramTransportClass H x =
       diagramTransportClass H y ≫ RightFibration.transportClass (π q) e := by
-  have := isIso_restrictionClass_of_leftAnodyne ι₀ (leftAnodyneExtensions_ι₀ K) H.h₀ y
+  have := isIso_restrictionClass_of_leftAnodyneExtensions ι₀ (leftAnodyneExtensions_ι₀ K) H.h₀ y
   apply (cancel_epi (restrictionClass ι₀ H.h₀ y)).1
   rw [← transportClass_comp_restrictionClass_assoc,
     restrictionClass_ι₀_comp_diagramTransportClass, transportClass_comp_restrictionClass,

@@ -117,6 +117,13 @@ lemma ihomObjEquiv_map {m n : ℕ} (f : ⦋m⦌ ⟶ ⦋n⦌) (x : ((ihom K).obj 
   rw [ihomObjEquiv_apply, ihomObjEquiv_apply, ← yonedaEquiv_symm_naturality_left,
     uncurry_natural_left]
 
+/-- The faces of a simplex of `K ⟶[SSet] X` are given by precomposition with the cofaces: this is
+`SSet.ihomObjEquiv_map` for a face operator. -/
+@[simp]
+lemma ihomObjEquiv_δ {n : ℕ} (i : Fin (n + 2)) (x : ((ihom K).obj X) _⦋n + 1⦌) :
+    ihomObjEquiv K X (((ihom K).obj X).δ i x) = K ◁ stdSimplex.δ i ≫ ihomObjEquiv K X x :=
+  ihomObjEquiv_map K (SimplexCategory.δ i) x
+
 /-- Postcomposition with `g : X ⟶ Y` acts on the simplices of the internal homs by
 postcomposition. -/
 @[simp]

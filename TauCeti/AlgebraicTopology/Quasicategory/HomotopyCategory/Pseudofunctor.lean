@@ -28,6 +28,8 @@ equivalence, so the `2`-functor is fully faithful on these hom-categories.
 
 ## Main declarations
 
+* `SSet.QCat.associator_hom_eq_id`, `SSet.QCat.associator_inv_eq_id`: the associators of the
+  bicategory of quasicategories are identities.
 * `SSet.QCat.homotopyCategoryFunctor_map_whiskerLeft`,
   `SSet.QCat.homotopyCategoryFunctor_map_whiskerRight`: `homotopyCategoryFunctor` turns whiskering
   in the bicategory of quasicategories into whiskering of functors.
@@ -59,6 +61,22 @@ namespace SSet
 namespace QCat
 
 variable {X Y Z : QCat.{u}}
+
+open Bicategory in
+/-- The associators of the bicategory of quasicategories are identities. -/
+lemma associator_hom_eq_id {W : QCat.{u}} (f : W ⟶ X) (g : X ⟶ Y) (h : Y ⟶ Z) :
+    (α_ f g h).hom = 𝟙 (f ≫ g ≫ h) := by
+  -- Associativity of the underlying simplicial maps is definitional.
+  erw [Strict.associator_eqToIso, eqToIso.hom]
+  rfl
+
+open Bicategory in
+/-- The inverses of the associators of the bicategory of quasicategories are identities. -/
+lemma associator_inv_eq_id {W : QCat.{u}} (f : W ⟶ X) (g : X ⟶ Y) (h : Y ⟶ Z) :
+    (α_ f g h).inv = 𝟙 (f ≫ g ≫ h) := by
+  -- Associativity of the underlying simplicial maps is definitional.
+  erw [Strict.associator_eqToIso, eqToIso.inv]
+  rfl
 
 /-- Every `2`-morphism of the bicategory of quasicategories is the class of an edge of the
 internal hom between the vertices corresponding to its source and target. -/

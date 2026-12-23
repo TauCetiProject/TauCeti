@@ -41,22 +41,33 @@ open QCat
 
 variable {X Y Z : QCat.{u}} {f g h : X ⟶ Y}
 
+/-- The vertex of the internal hom given by a map is its vertex in the enriched hom. -/
+private lemma ihomObj₀Equiv_symm_hom_eq (f : X ⟶ Y) :
+    (ihomObj₀Equiv X.obj Y.obj).symm f.hom =
+      unitHomEquiv ((ihom X.obj).obj Y.obj) (eHomEquiv SSet f.hom) := by
+  rw [ihomObj₀Equiv_symm_eq_unitHomEquiv]
+  -- `eHomEquiv SSet` is by definition the currying `curry'` of the closed structure.
+  rfl
+
 /-- The homotopy representing a 2-morphism, expressed at the vertices of the enriched hom. -/
 private noncomputable def edgeUnit (H : Homotopy f.hom g.hom) :
     Edge (unitHomEquiv ((ihom X.obj).obj Y.obj) (eHomEquiv SSet f.hom))
       (unitHomEquiv ((ihom X.obj).obj Y.obj) (eHomEquiv SSet g.hom)) :=
   ((ihomEdgeEquiv f.hom g.hom).symm H).ofEq
-    (by rw [ihomObj₀Equiv_symm_eq_unitHomEquiv]; rfl)
-    (by rw [ihomObj₀Equiv_symm_eq_unitHomEquiv]; rfl)
+    (ihomObj₀Equiv_symm_hom_eq f) (ihomObj₀Equiv_symm_hom_eq g)
+
+private lemma edgeUnit_edge_eq (H : Homotopy f.hom g.hom) :
+    (edgeUnit H).edge = ((ihomEdgeEquiv f.hom g.hom).symm H).edge :=
+  Edge.ofEq_edge _ (ihomObj₀Equiv_symm_hom_eq f) (ihomObj₀Equiv_symm_hom_eq g)
 
 private lemma edgeUnit_edge (H : Homotopy f.hom g.hom) :
     (edgeUnit H).edge = SSet.yonedaEquiv (MonoidalClosed.curry H.h) :=
-  ihomEdgeEquiv_symm_apply_edge f.hom g.hom H
+  (edgeUnit_edge_eq H).trans (ihomEdgeEquiv_symm_apply_edge f.hom g.hom H)
 
 private lemma homotopyClass₂_base_unit (H : Homotopy f.hom g.hom) :
     (homotopyClass₂ H).base = eqToHom rfl ≫ HomotopyCategory.homMk (edgeUnit H) ≫ eqToHom rfl := by
   rw [homotopyClass₂_base]
-  exact HomotopyCategory.congr_eqToHom_comp_homMk_comp_eqToHom _ _ (by rfl) _ _ _ _
+  exact HomotopyCategory.congr_eqToHom_comp_homMk_comp_eqToHom _ _ (edgeUnit_edge_eq H).symm _ _ _ _
 
 /-- Right whiskering of a 2-morphism represented by a homotopy is postcomposition
 of the homotopy. -/

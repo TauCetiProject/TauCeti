@@ -36,7 +36,10 @@ target is joined by an equivalence to a vertex of the image
 
 For arbitrary simplicial sets, two edges with the same underlying `1`-simplex have the same class
 up to identifications of their endpoints
-(`SSet.HomotopyCategory.congr_eqToHom_comp_homMk_comp_eqToHom`), and the induced functors of
+(`SSet.HomotopyCategory.congr_eqToHom_comp_homMk_comp_eqToHom`), a composite of two classes of
+edges is an identity exactly when it is so after identifying the endpoints
+(`SSet.HomotopyCategory.homMk_ofEq_comp_homMk_ofEq_eq_id_iff`), edges with the same class have
+opposites with the same class (`SSet.HomotopyCategory.homMk_op_congr`), and the induced functors of
 homotopy categories preserve identities and composition
 (`SSet.mapHomotopyCategory_id`, `SSet.mapHomotopyCategory_comp`). The image of a degenerate edge
 has invertible class (`SSet.Edge.isIso_homotopyCategoryHomMk_map_mk'_σ_zero`), and the image of an
@@ -349,6 +352,27 @@ lemma congr_eqToHom_comp_homMk_comp_eqToHom {V : SSet.{u}} {a b : V.HomotopyCate
   obtain rfl : y = y' := by rw [← e.tgt_eq, ← e'.tgt_eq, h]
   obtain rfl : e = e' := by cases e; cases e'; cases h; rfl
   rfl
+
+/-- Whether the classes of two edges compose to an identity does not change when their endpoints
+are replaced by equal vertices. -/
+lemma homMk_ofEq_comp_homMk_ofEq_eq_id_iff {V : SSet.{u}} {x y x' y' : V _⦋0⦌} (e : Edge x y)
+    (d : Edge y x) (hx : x = x') (hy : y = y') :
+    homMk (e.ofEq hx hy) ≫ homMk (d.ofEq hy hx) = 𝟙 _ ↔ homMk e ≫ homMk d = 𝟙 _ := by
+  subst hx hy
+  rfl
+
+/-- Two edges with the same class in the homotopy category have opposites with the same class in
+the homotopy category of the opposite simplicial set. -/
+lemma homMk_op_congr {V : SSet.{u}} {x y : V _⦋0⦌} {e e' : Edge x y} (h : homMk e = homMk e') :
+    homMk e.op = homMk e'.op := by
+  let P : V.HomotopyCategory ⥤ V.op.HomotopyCategoryᵒᵖ :=
+    Truncated.HomotopyCategory.lift (fun x ↦ .op (mk (V.opObjEquiv.symm x)))
+      (fun e ↦ (homMk (Edge.ofTruncated e).op).op)
+      (fun x ↦ congrArg Quiver.Hom.op ((congrArg homMk (Edge.op_id x)).trans (homMk_id _)))
+      (fun h ↦ congrArg Quiver.Hom.op (homMk_comp_homMk (Edge.CompStruct.ofTruncated h).op))
+  have hP {x y : V _⦋0⦌} (e : Edge x y) : P.map (homMk e) = (homMk e.op).op :=
+    Truncated.HomotopyCategory.lift_map_homMk _ _ _ _ e.toTruncated
+  exact Quiver.Hom.op_inj ((hP e).symm.trans ((congrArg P.map h).trans (hP e')))
 
 end HomotopyCategory
 

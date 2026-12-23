@@ -84,6 +84,9 @@ private lemma coneComparison_comp_eq_id_left
     ← RightFibration.transportClass_comp _ t, ← hd]
   simp only [Category.assoc]
 
+-- The hypotheses use the whiskered homotopies with the endpoints of the triangles, such as
+-- `F ≫ G ≫ F` for `(F ≫ G) ≫ F` and `F` for `𝟙 C ≫ F`: composition of simplicial maps is
+-- definitionally unital and associative.
 /-- The cone-space comparison is invertible whenever the unit and counit homotopies
 satisfy the two triangle identities in the homotopy categories of functor quasicategories. -/
 private lemma isIso_coneComparison_of_triangles
@@ -103,12 +106,15 @@ private lemma isIso_coneComparison_of_triangles
   have hl' : HomotopyCategory.homMk ((H.component x).map F) ≫
       HomotopyCategory.homMk (J.component (F.app _ x)) = 𝟙 _ := by
     rw [← Homotopy.component_postcomp, ← Homotopy.component_precomp]
-    exact Homotopy.component_homMk_comp_eq_id _ _ hl x
+    exact Homotopy.homMk_component_comp_homMk_component_eq_id _ _ hl x
   exact ⟨_, coneComparison_comp_eq_id_left
       (pushforwardClass_comp_diagramTransportClass_counit p J J' rfl _ _ rfl) hl',
     coneComparison_comp_eq_id_right
       (pushforwardClass_comp_transportClass_unit H H' rfl x _ rfl) hr'⟩
 
+-- The hypotheses use the whiskered homotopies with the endpoints of the triangles, such as
+-- `F ≫ G ≫ F` for `(F ≫ G) ≫ F` and `F` for `𝟙 C ≫ F`: composition of simplicial maps is
+-- definitionally unital and associative.
 /-- Reversing the triangle comparisons gives the cone-space comparison on opposites. -/
 private lemma isIso_coneComparison_of_triangles_op
     (H : Homotopy (𝟙 C) (F ≫ G)) (J : Homotopy (G ≫ F) (𝟙 D))
@@ -135,6 +141,9 @@ section bicategory
 variable {C D : QCat.{u}} {F : C ⟶ D} {G : D ⟶ C} (adj : Bicategory.Adjunction F G)
   {K : SSet.{u}}
 
+-- The hypotheses use the whiskered homotopies with the endpoints of the triangles, such as
+-- `F ≫ G ≫ F` for `(F ≫ G) ≫ F` and `F` for `𝟙 C ≫ F`: composition of simplicial maps is
+-- definitionally unital and associative.
 /-- The two triangle identities, for the edge classes of homotopies representing the unit
 and the counit. -/
 private lemma homMk_triangles (H : Homotopy (𝟙 C.obj) (F.hom ≫ G.hom))
@@ -206,19 +215,10 @@ theorem isIso_coneComparison_op (p : K ⟶ C.obj.op) (x : D.obj.op _⦋0⦌)
       HomotopyCategory.homMk (J.component (D.obj.opObjEquiv x)) := by
     rw [he, ← hJ]
     exact homotopyCategoryMap₂_homotopyClass₂_app (f := G ≫ F) (g := 𝟙 D) J _
-  obtain ⟨t⟩ := (HomotopyCategory.homMk_eq_homMk_iff _ _).1 h
-  have h' : HomotopyCategory.homMk e = HomotopyCategory.homMk (J.op.component x) := by
-    have ht := HomotopyCategory.homMk_comp_homMk (Edge.CompStruct.opEquiv t)
-    rw [Edge.opEquiv_id, HomotopyCategory.homMk_id, Category.comp_id] at ht
-    have he₁ : Edge.opEquiv e.unop = e := by
-      ext
-      rw [Edge.opEquiv_edge, Edge.unop_edge]
-      exact Equiv.symm_apply_apply _ e.edge
-    have he₂ : Edge.opEquiv (J.component (D.obj.opObjEquiv x)) = J.op.component x := by
-      ext
-      rw [Homotopy.component_op, Edge.opEquiv_edge, Edge.op_edge]
-    exact (congrArg HomotopyCategory.homMk he₁).symm.trans
-      (ht.trans (congrArg HomotopyCategory.homMk he₂))
+  have h' : HomotopyCategory.homMk e = HomotopyCategory.homMk (J.op.component x) :=
+    (congrArg HomotopyCategory.homMk (Edge.op_unop e)).symm.trans
+      ((HomotopyCategory.homMk_op_congr h).trans
+        (congrArg HomotopyCategory.homMk (Homotopy.component_op J x).symm))
   rw [coneComparison_congr _ _ _ h']
   exact adj.isIso_coneComparison_op_of_homotopyClass₂_eq_counit J hJ p x
 
