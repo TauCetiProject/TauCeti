@@ -11,7 +11,6 @@ public import TauCeti.Algebra.BigOperators.Finset.Powerset
 import Mathlib.Algebra.Algebra.Subalgebra.Directed
 import Mathlib.Algebra.Colimit.Finiteness
 import Mathlib.Data.Finsupp.WellFounded
-import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.TorsionFree
 import Mathlib.LinearAlgebra.FreeModule.PID
 import TauCeti.RingTheory.Flat.FiniteSubset
 
@@ -354,7 +353,7 @@ variable (K) in
 over `ℤ[v, v⁻¹]`. -/
 instance flat_integralFormTorus [FaithfulSMul ℤ[T;T⁻¹] K] :
     Module.Flat ℤ[T;T⁻¹] (integralFormTorus D K) := by
-  have := D.isTorsionFree_right
+  have : Module.IsReflexive ℤ Y := .of_isPerfPair D.pairing.flip
   rw [integralFormTorus_eq_map]
   exact Module.Flat.of_linearEquiv ((integralToralSubalgebra K Y).equivMapOfInjective _
     (torusAlgHom_injective D (laurentParameter K))).symm.toLinearEquiv

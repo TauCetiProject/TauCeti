@@ -11,7 +11,6 @@ public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Symmetrizable
 public import TauCeti.QuantumGroups.Frobenius.OrderData
 
 import Mathlib.LinearAlgebra.FreeModule.PID
-import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.TorsionFree
 
 /-!
 # Lusztig's modified Cartan datum on weight and coweight lattices
@@ -360,7 +359,7 @@ datum, including `CartanDatum.simplyConnected` and `CartanDatum.rankOne`), the m
 lattice `X*` is reflexive over `ℤ`. -/
 instance isReflexive_modifiedWeightLattice [Module.Finite ℤ X] (L : ℕ) :
     IsReflexive ℤ (D.modifiedWeightLattice L) := by
-  have := D.isTorsionFree_left
+  have : IsReflexive ℤ X := .of_isPerfPair D.pairing
   infer_instance
 
 /-- For `L ≠ 0`, the modified weight lattice `X*` is reflexive over `ℤ` with no finiteness
