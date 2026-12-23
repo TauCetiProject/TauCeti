@@ -22,9 +22,10 @@ by truncation to `[-n, n]` as `n → ∞` (`Real.eventually_max_neg_min_eq`).
 
 The closed-interval cutoff `Real.truncate c` is `x` on `[-c, c]` and `0` outside. Its branch
 simp lemmas, absolute-value bounds, measurability and continuity away from `|x| = c` support
-truncated moments, the three-series theorem and (at level one) Lévy–Khintchine triplets. At
-level one it differs from the continuous truncation `max (-1) (min x 1)` by at most
-`min 1 (x ^ 2)` (`Real.abs_max_neg_min_sub_truncate_one_le`).
+truncated moments, the three-series theorem and (at level one) Lévy–Khintchine triplets. On
+`[0, ∞)` it is the indicator of `(0, c]` (`Real.truncate_eq_indicator_Ioc_of_nonneg`), the form
+used for measures without negative jumps. At level one it differs from the continuous truncation
+`max (-1) (min x 1)` by at most `min 1 (x ^ 2)` (`Real.abs_max_neg_min_sub_truncate_one_le`).
 
 ## References
 
@@ -78,6 +79,13 @@ theorem truncate_apply (c x : ℝ) : truncate c x = if |x| ≤ c then x else 0 :
 /-- Values strictly outside the boundary are discarded. -/
 @[simp] theorem truncate_of_lt_abs {c x : ℝ} (h : c < |x|) : truncate c x = 0 := by
   rw [truncate_apply, ite_eq_right h.not_ge]
+
+/-- At a nonnegative point, the closed-interval truncation is the indicator of `(0, c]`. -/
+theorem truncate_eq_indicator_Ioc_of_nonneg (c : ℝ) {x : ℝ} (hx : 0 ≤ x) :
+    truncate c x = (Ioc 0 c).indicator id x := by
+  rcases hx.eq_or_lt with rfl | hx0
+  · simp [truncate_apply]
+  · simp [truncate_apply, indicator_apply, abs_of_pos hx0, hx0]
 
 /-- Every truncation fixes zero. -/
 @[simp] theorem truncate_apply_zero (c : ℝ) : truncate c 0 = 0 := by
