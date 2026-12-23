@@ -160,12 +160,9 @@ and vanishes on the vertical complement of `D x`. -/
 theorem surjective_mfderiv_comp_subtype (x : P) :
     Surjective ((mfderiv I J f x : TangentSpace I x →ₗ[𝕜] TangentSpace J (f x)) ∘ₗ
       (D x).subtype) := by
-  intro v
-  obtain ⟨u, rfl⟩ := hD.surjective_mfderiv x v
-  obtain ⟨w, k, hw, hk, rfl⟩ :=
-    Submodule.codisjoint_iff_exists_add_eq.1 (hD.isCompl_ker x).codisjoint u
-  have hk' : mfderiv I J f x k = 0 := LinearMap.mem_ker.1 hk
-  exact ⟨⟨w, hw⟩, by simp [hk']⟩
+  rw [← LinearMap.range_eq_top, LinearMap.range_comp, Submodule.range_subtype,
+    Submodule.map_eq_range_iff.2 (hD.isCompl_ker x).codisjoint, LinearMap.range_eq_top]
+  exact hD.surjective_mfderiv x
 
 /-- The **horizontal lift** of tangent vectors of the base at a point `x` of `P`: the linear
 isomorphism `T_(f x) B ≃ D x` inverse to the restriction of `df_x` to the horizontal space. -/
