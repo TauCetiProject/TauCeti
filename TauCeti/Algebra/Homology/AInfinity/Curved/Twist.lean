@@ -55,7 +55,7 @@ coefficients of the `Eᵥ` add up to the Maurer--Cartan sum, which has to vanish
 up to the deformed curvature, which is kept.
 
 For an uncurved `A∞` algebra and a Maurer--Cartan element the construction is the uncurved twist
-(`TauCeti.AInfinityAlgebra.toCurvedAInfinityAlgebra_twist`). For a curved differential graded
+(`TauCeti.AInfinityAlgebra.twist_toCurvedAInfinityAlgebra`). For a curved differential graded
 algebra `(A, d, w)` the deformed differential is `d x - b x + (-1)^|x| x b`, the product is
 unchanged and the deformed curvature is `w + d b - b b`: the deformation by `b` is the change of
 connection by `-b` (`TauCeti.IsCurvedDGAlgebra.twist_toCurvedAInfinityAlgebra`).
@@ -84,7 +84,7 @@ connection by `-b` (`TauCeti.IsCurvedDGAlgebra.twist_toCurvedAInfinityAlgebra`).
 * `TauCeti.CurvedAInfinityAlgebra.twist_m_eq_zero_of_m_eq_zero` and
   `TauCeti.CurvedAInfinityAlgebra.twist_m_of_m_eq_zero`: deformation preserves bounded arity, and
   leaves the operation of top arity unchanged.
-* `TauCeti.AInfinityAlgebra.toCurvedAInfinityAlgebra_twist`: for a Maurer--Cartan element of an
+* `TauCeti.AInfinityAlgebra.twist_toCurvedAInfinityAlgebra`: for a Maurer--Cartan element of an
   uncurved algebra, the deformation is the uncurved twist.
 * `TauCeti.IsCurvedDGAlgebra.curvature_twist_toCurvedAInfinityAlgebra` and
   `TauCeti.IsCurvedDGAlgebra.differential_twist_toCurvedAInfinityAlgebra` and
@@ -357,17 +357,6 @@ open TensorWords
 variable {R : Type uR} {A : Type uA} [CommRing R] [AddCommGroup A] [Module R A]
   (𝒜 : AInfinityAlgebra R A)
 
-/-- The Taylor map of an uncurved `A∞` algebra regarded as a curved one is its suspended Taylor
-map on the words of positive length, and zero on the empty word. -/
-@[simp]
-theorem taylor_toCurvedAInfinityAlgebra :
-    𝒜.toCurvedAInfinityAlgebra.taylor = 𝒜.taylor ∘ₗ reducedProjection R A := by
-  refine LinearMap.ext fun w ↦ ?_
-  rw [CurvedAInfinityAlgebra.taylor_apply, curvature_toCurvedAInfinityAlgebra, smul_zero, add_zero,
-    toCurvedAInfinityAlgebra_grading, toCurvedAInfinityAlgebra_m,
-    (AInfinity.isSuspension_suspensionTaylor _ _).taylor_eq 𝒜.taylor_isSuspension,
-    LinearMap.comp_apply]
-
 /-- The insertion Taylor maps of an uncurved `A∞` algebra regarded as a curved one are its
 insertion Taylor maps. -/
 @[simp]
@@ -386,23 +375,16 @@ theorem isInsertionBound_toCurvedAInfinityAlgebra_iff (α : A) (T : ℕ) :
 
 /-- **The deformation of an uncurved `A∞` algebra by a Maurer--Cartan element is its twist**: the
 deformed curvature vanishes, and the deformed operations are the twisted ones. -/
-theorem toCurvedAInfinityAlgebra_twist {α : A} (hα : 𝒜.IsMaurerCartan α) {T : ℕ}
-    (hT : 𝒜.IsInsertionBound α T) (hα' : α ∈ 𝒜.toCurvedAInfinityAlgebra.grading.piece 1)
-    (hT' : 𝒜.toCurvedAInfinityAlgebra.IsInsertionBound α T) :
-    𝒜.toCurvedAInfinityAlgebra.twist α hα' T hT' =
+theorem twist_toCurvedAInfinityAlgebra {α : A} (hα : 𝒜.IsMaurerCartan α) {T : ℕ}
+    (hT : 𝒜.IsInsertionBound α T) :
+    𝒜.toCurvedAInfinityAlgebra.twist α (by simpa using hα.mem_piece_one) T (by simpa using hT) =
       (𝒜.twist α hα T hT).toCurvedAInfinityAlgebra := by
   refine CurvedAInfinityAlgebra.ext_of_taylor (by simp) ?_
   rw [CurvedAInfinityAlgebra.twist_taylor, taylor_toCurvedAInfinityAlgebra, twist_taylor]
-  -- On the empty word the deformed Taylor map is the Maurer--Cartan sum, which vanishes.
-  have h1 : 𝒜.toCurvedAInfinityAlgebra.twistTaylor α T 1 = 0 := by
-    rw [CurvedAInfinityAlgebra.twistTaylor_apply]
-    simp only [insertionTaylor_toCurvedAInfinityAlgebra]
-    exact hT.sum_insertionTaylor_one hα
-  refine LinearMap.ext fun w ↦ ?_
-  conv_lhs => rw [← reducedInclusion_reducedProjection_add_algebraMap_counit R A w]
-  rw [map_add, Algebra.algebraMap_eq_smul_one, map_smul, h1, smul_zero, add_zero,
-    LinearMap.comp_apply, CurvedAInfinityAlgebra.twistTaylor_apply, twistTaylor_apply]
-  simp only [insertionTaylor_toCurvedAInfinityAlgebra]
+  refine linearMap_ext_of_reducedInclusion ?_ (LinearMap.ext fun z ↦ ?_)
+  · -- On the empty word the deformed Taylor map is the Maurer--Cartan sum, which vanishes.
+    simpa [CurvedAInfinityAlgebra.twistTaylor_apply] using hT.sum_insertionTaylor_one hα
+  · simp [CurvedAInfinityAlgebra.twistTaylor_apply, twistTaylor_apply]
 
 end AInfinityAlgebra
 
@@ -424,8 +406,8 @@ theorem isInsertionBound_toCurvedAInfinityAlgebra (h : IsCurvedDGAlgebra 𝒜 d 
 
 /-- **The deformed curvature of a curved differential graded algebra** is `w + d b - b b`. -/
 theorem curvature_twist_toCurvedAInfinityAlgebra (h : IsCurvedDGAlgebra 𝒜 d w) {b : A}
-    (hb : b ∈ h.toCurvedAInfinityAlgebra.grading.piece 1) :
-    (h.toCurvedAInfinityAlgebra.twist b hb 3
+    (hb : b ∈ 𝒜 1) :
+    (h.toCurvedAInfinityAlgebra.twist b (by simpa using hb) 3
         (h.isInsertionBound_toCurvedAInfinityAlgebra b)).curvature = w + d b - b * b := by
   rw [curvature_twist]
   simp [Finset.sum_range_succ, sub_eq_add_neg]
@@ -433,35 +415,28 @@ theorem curvature_twist_toCurvedAInfinityAlgebra (h : IsCurvedDGAlgebra 𝒜 d w
 /-- The deformed differential of a curved differential graded algebra on a homogeneous element of
 degree `p` is `d x - b x + (-1)^p x b`. -/
 private theorem twist_m_one_apply_of_mem (h : IsCurvedDGAlgebra 𝒜 d w) {b : A}
-    (hb : b ∈ h.toCurvedAInfinityAlgebra.grading.piece 1) {p : ℤ} {x : A} (hx : x ∈ 𝒜 p) :
-    (h.toCurvedAInfinityAlgebra.twist b hb 3
+    (hb : b ∈ 𝒜 1) {p : ℤ} {x : A} (hx : x ∈ 𝒜 p) :
+    (h.toCurvedAInfinityAlgebra.twist b (by simpa using hb) 3
         (h.isInsertionBound_toCurvedAInfinityAlgebra b)).m 1 ![x] =
       d x - b * x + p.negOnePow • (x * b) := by
-  have hb₁ : b ∈ 𝒜 1 := by simpa using hb
   -- Inserting two letters into a one-letter word gives words of length three.
   have hins : h.toCurvedAInfinityAlgebra.insertionTaylor b 2 (cons R A x 1) = 0 := by
     rw [cons_one_eq_of]
     exact h.toCurvedAInfinityAlgebra.insertionTaylor_of_eq_zero_of_m_eq_zero b
       (h.toCurvedAInfinityAlgebra_m_of_three_le le_rfl) _
-  rw [← taylor_cons_one, twist_taylor, twistTaylor_apply, Finset.sum_range_succ, hins, add_zero]
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, insertionTaylor_apply,
-    insertions_cons, Finset.Nat.sum_antidiagonal_succ, Finset.Nat.antidiagonal_zero,
-    Finset.sum_singleton, pow_zero, pow_one, one_apply_eq_self, insertions_apply_one, map_add,
-    taylor_cons_cons_one, taylor_cons_one]
-  simp only [toCurvedAInfinityAlgebra_m_one_apply, toCurvedAInfinityAlgebra_m_two_apply,
-    toCurvedAInfinityAlgebra_grading,
-    InternalGrading.koszulTwist_ofDecomposition_apply_of_mem _ hb₁,
-    InternalGrading.koszulTwist_ofDecomposition_apply_of_mem _ hx, Matrix.cons_val_zero,
-    Matrix.cons_val_one, one_mul, Int.negOnePow_one, Units.val_neg, Units.val_one, Int.cast_neg,
-    Int.cast_one, neg_one_smul, neg_mul, Units.smul_def]
-  rw [smul_mul_assoc, Int.cast_smul_eq_zsmul]
+  rw [← taylor_cons_one, twist_taylor, twistTaylor_apply, Finset.sum_range_succ, hins, add_zero,
+    Units.smul_def, ← Int.cast_smul_eq_zsmul R]
+  simp [Finset.sum_range_succ, insertionTaylor_apply, insertions_cons, insertions_apply_one,
+    Finset.Nat.sum_antidiagonal_succ,
+    InternalGrading.koszulTwist_ofDecomposition_apply_of_mem _ hb,
+    InternalGrading.koszulTwist_ofDecomposition_apply_of_mem _ hx]
   abel
 
 /-- **The deformed differential of a curved differential graded algebra** is the change of
 connection by `-b`: `d^b x = d x - b x + (-1)^|x| x b`. -/
 theorem differential_twist_toCurvedAInfinityAlgebra (h : IsCurvedDGAlgebra 𝒜 d w) {b : A}
-    (hb : b ∈ h.toCurvedAInfinityAlgebra.grading.piece 1) :
-    (h.toCurvedAInfinityAlgebra.twist b hb 3
+    (hb : b ∈ 𝒜 1) :
+    (h.toCurvedAInfinityAlgebra.twist b (by simpa using hb) 3
         (h.isInsertionBound_toCurvedAInfinityAlgebra b)).differential =
       TauCeti.connectionChange 𝒜 d (-b) := by
   refine (InternalGrading.ofDecomposition 𝒜).linearMap_ext fun p x hx ↦ ?_
@@ -471,10 +446,10 @@ theorem differential_twist_toCurvedAInfinityAlgebra (h : IsCurvedDGAlgebra 𝒜 
 
 /-- **Deforming a curved differential graded algebra by `b` is changing its connection by `-b`**:
 the deformed curved `A∞` algebra is the curved `A∞` algebra of `(A, d + [-b, -], w + d b - b b)`. -/
-theorem twist_toCurvedAInfinityAlgebra (h : IsCurvedDGAlgebra 𝒜 d w) {b : A} (hb₁ : b ∈ 𝒜 1)
-    (hb : b ∈ h.toCurvedAInfinityAlgebra.grading.piece 1) :
-    h.toCurvedAInfinityAlgebra.twist b hb 3 (h.isInsertionBound_toCurvedAInfinityAlgebra b) =
-      (h.connectionChange (neg_mem hb₁)).toCurvedAInfinityAlgebra := by
+theorem twist_toCurvedAInfinityAlgebra (h : IsCurvedDGAlgebra 𝒜 d w) {b : A} (hb : b ∈ 𝒜 1) :
+    h.toCurvedAInfinityAlgebra.twist b (by simpa using hb) 3
+        (h.isInsertionBound_toCurvedAInfinityAlgebra b) =
+      (h.connectionChange (neg_mem hb)).toCurvedAInfinityAlgebra := by
   have hN (n : ℕ) (hn : 2 < n) : h.toCurvedAInfinityAlgebra.m n = 0 :=
     h.toCurvedAInfinityAlgebra_m_of_three_le hn
   -- The deformation is again the curved `A∞` algebra of a curved differential graded algebra, with
@@ -490,7 +465,7 @@ theorem twist_toCurvedAInfinityAlgebra (h : IsCurvedDGAlgebra 𝒜 d w) {b : A} 
     subst hd hw
     rfl
   refine key _ _ (differential_twist_toCurvedAInfinityAlgebra h hb) ?_
-  rw [curvature_twist_toCurvedAInfinityAlgebra, map_neg, neg_mul_neg, sub_neg_eq_add]
+  rw [curvature_twist_toCurvedAInfinityAlgebra h hb, map_neg, neg_mul_neg, sub_neg_eq_add]
 
 end IsCurvedDGAlgebra
 

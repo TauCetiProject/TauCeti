@@ -41,6 +41,13 @@ bar differential of the uncurved algebra
 is the algebraic direct sum of the tensor powers, so every word is finite and every sum above is
 finite; no completion is needed to state or prove the equivalence.
 
+The Taylor map of `D`, the curvature on the empty word included, is
+`TauCeti.CurvedAInfinityAlgebra.taylor`, and `D` is the graded coderivation with that Taylor map.
+Conversely a map `F : Tᶜ(sA) ⟶ sA` of degree one whose graded coderivation squares to zero is the
+Taylor map of a curved `A∞` algebra (`TauCeti.CurvedAInfinityAlgebra.ofTaylor`), whose operations
+are the curved desuspension of `F` (`TauCeti.AInfinity.curvedDesuspension`) and whose curvature is
+`F 1`.
+
 ## Main definitions
 
 * `TauCeti.AInfinity.curvedBarDifferential`: the coderivation of the coaugmented tensor coalgebra
@@ -49,6 +56,11 @@ finite; no completion is needed to state or prove the equivalence.
 * `TauCeti.CurvedAInfinityAlgebra.barDifferential`: the bar coderivation of a curved `A∞` algebra.
 * `TauCeti.CurvedAInfinityAlgebra.ofBarDifferential`: a curved `A∞` algebra from operations whose
   bar coderivation squares to zero.
+* `TauCeti.CurvedAInfinityAlgebra.taylor`: the suspended Taylor map of a curved `A∞` algebra, the
+  curvature on the empty word included.
+* `TauCeti.AInfinity.curvedDesuspension`: the operations with a given Taylor map.
+* `TauCeti.CurvedAInfinityAlgebra.ofTaylor`: a curved `A∞` algebra from a Taylor map of degree one
+  whose graded coderivation squares to zero.
 
 ## Main results
 
@@ -65,6 +77,15 @@ finite; no completion is needed to state or prove the equivalence.
   algebra squares to zero.
 * `TauCeti.AInfinityAlgebra.barDifferential_toCurvedAInfinityAlgebra`: for an uncurved `A∞`
   algebra it is the coaugmented bar differential.
+* `TauCeti.AInfinity.curvedBarDifferential_curvedDesuspension`: the curved bar coderivation of the
+  curved desuspension of `F` is the graded coderivation with Taylor map `F`.
+* `TauCeti.CurvedAInfinityAlgebra.barDifferential_eq_gradedCoderiv` and
+  `TauCeti.CurvedAInfinityAlgebra.taylor_barDifferential`: the bar coderivation is the graded
+  coderivation with Taylor map `TauCeti.CurvedAInfinityAlgebra.taylor`, which vanishes after it.
+* `TauCeti.CurvedAInfinityAlgebra.ext_of_taylor`: a curved `A∞` algebra is determined by its grading
+  and its Taylor map.
+* `TauCeti.AInfinityAlgebra.taylor_toCurvedAInfinityAlgebra`: for an uncurved `A∞` algebra the
+  Taylor map is the uncurved one on the words of positive length.
 
 ## References
 
@@ -351,21 +372,14 @@ theorem suspensionTaylor_curvedDesuspension :
   rw [suspensionTaylor_of_tprod, suspensionTaylor_of_tprod,
     curvedDesuspension_of_pos G F n.property]
 
-/-- A linear map on the coaugmented tensor coalgebra is its restriction to the words of positive
-length, extended by its value `F 1` on the empty word. -/
-private theorem comp_reducedProjection_add_smulRight :
-    (F ∘ₗ reducedInclusion R A) ∘ₗ reducedProjection R A + (counit R A).smulRight (F 1) = F :=
-  LinearMap.ext fun w ↦ by
-    conv_rhs => rw [← reducedInclusion_reducedProjection_add_algebraMap_counit R A w]
-    simp [Algebra.algebraMap_eq_smul_one]
-
 /-- **The curved bar coderivation of the curved desuspension of `F` is the graded coderivation with
 Taylor map `F`**, constant coefficient included. -/
 @[simp]
 theorem curvedBarDifferential_curvedDesuspension :
     curvedBarDifferential G (curvedDesuspension G F) = gradedCoderiv (G.shift 1) F 1 := by
   rw [curvedBarDifferential_def, suspensionTaylor_curvedDesuspension,
-    curvedDesuspension_zero_apply, comp_reducedProjection_add_smulRight]
+    curvedDesuspension_zero_apply,
+    comp_reducedInclusion_comp_reducedProjection_add_smulRight]
 
 variable {G F} in
 /-- The curved desuspension of a Taylor map of degree one for the suspended grading has, in each
@@ -629,7 +643,6 @@ theorem curvature_ofTaylor (G : InternalGrading R A ℤ) (F : TensorWords R A �
     (ofTaylor G F hF hsq).curvature = F 1 := by
   rw [← m_zero_apply _ ![], ofTaylor_m, AInfinity.curvedDesuspension_zero_apply]
 
-
 /-- The bar coderivation of the curved `A∞` algebra with Taylor map `F` is the graded
 coderivation with Taylor map `F`. -/
 @[simp]
@@ -664,6 +677,17 @@ theorem barDifferential_toCurvedAInfinityAlgebra (𝒜 : AInfinityAlgebra R A) :
   rw [CurvedAInfinityAlgebra.barDifferential_def, AInfinity.curvedBarDifferential_eq_add,
     coaugmentedBarDifferential_def, barDifferential_def]
   simp [𝒜.m_zero, (AInfinity.isSuspension_suspensionTaylor _ _).taylor_eq 𝒜.taylor_isSuspension]
+
+/-- The Taylor map of an uncurved `A∞` algebra regarded as a curved one is its suspended Taylor
+map on the words of positive length, and zero on the empty word. -/
+@[simp]
+theorem taylor_toCurvedAInfinityAlgebra (𝒜 : AInfinityAlgebra R A) :
+    𝒜.toCurvedAInfinityAlgebra.taylor = 𝒜.taylor ∘ₗ TensorWords.reducedProjection R A := by
+  refine LinearMap.ext fun w ↦ ?_
+  rw [CurvedAInfinityAlgebra.taylor_apply, curvature_toCurvedAInfinityAlgebra, smul_zero, add_zero,
+    toCurvedAInfinityAlgebra_grading, toCurvedAInfinityAlgebra_m,
+    (AInfinity.isSuspension_suspensionTaylor _ _).taylor_eq 𝒜.taylor_isSuspension,
+    LinearMap.comp_apply]
 
 end AInfinityAlgebra
 
