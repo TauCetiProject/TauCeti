@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.InwardUnitNormal
 public import TauCeti.Geometry.Manifold.Riemannian.RegularDomain.Basic
 public import TauCeti.Geometry.Manifold.TubularNeighborhood.Riemannian.NormalCollar.SignedDistance
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Length
-import TauCeti.Geometry.Manifold.Riemannian.Gradient.RegularValue
+import TauCeti.Geometry.Manifold.Riemannian.Immersion.LevelSet
 
 /-!
 # The signed distance of the boundary of a regular domain
@@ -28,10 +28,11 @@ decreases, that is, a normal pointing into `D`. Then the signed distance `r` of 
 * `r` is a boundary defining function of `D` near `∂D`
   (`TauCeti.Manifold.IsNormalTube.isBoundaryDefiningFunctionOn_coordinate`), and its gradient
   on `∂D` is the inward unit normal of `D`
-  (`TauCeti.Manifold.IsNormalTube.mgradient_coordinate_comp_subtypeVal_boundary`).
+  (`TauCeti.Manifold.IsNormalTube.mgradient_coordinate_comp_subtypeVal_eq_inwardUnitNormal`).
 
 Such a tube exists by `TauCeti.Manifold.exists_isNormalTube_neg_normalize_mgradient`, and
-`TauCeti.Manifold.exists_isNormalTube_coordinate_eq_boundary` combines the statements.
+`TauCeti.Manifold.exists_isNormalTube_ofReal_coordinate_eq_iInf_riemannianEDist_boundary` combines
+the statements.
 
 ## References
 
@@ -215,11 +216,11 @@ theorem isBoundaryDefiningFunctionOn_coordinate (h : IsNormalTube i ν ε c)
       rw [← mvfderiv_comp_apply x
         ((contMDiffAt_coordinate (c := c) hxc).mdifferentiableAt (by simp))
         (hj.mdifferentiableAt (by simp)), h0]
-      rfl
+      simp
 
 /-- The gradient on the regular domain `D = {f ≤ a}` of the signed distance of its boundary is, at
 the points of `∂D`, the inward unit normal of `D`. -/
-theorem mgradient_coordinate_comp_subtypeVal_boundary (h : IsNormalTube i ν ε c)
+theorem mgradient_coordinate_comp_subtypeVal_eq_inwardUnitNormal (h : IsNormalTube i ν ε c)
     (hi : range i = f ⁻¹' {a}) (hν : ∀ x, mvfderiv J f (i x) (ν x) < 0) :
     letI := scalarRegularSublevelChartedSpace (hf.of_le ENat.LEInfty.out) hreg hn
     haveI := isManifold_scalarRegularSublevel hreg hn ENat.LEInfty.out hf
@@ -251,25 +252,14 @@ theorem mgradient_coordinate_comp_subtypeVal_boundary (h : IsNormalTube i ν ε 
 
 end IsNormalTube
 
-omit [J.Boundaryless] [T2Space N]
-  [IsContMDiffRiemannianBundle J ∞ V (fun y : N ↦ TangentSpace J y)] in
-/-- The unit normal `-grad f / |grad f|` of the regular level set `f⁻¹(a)` points into the sublevel:
-`f` decreases along it. -/
-theorem mvfderiv_neg_normalize_mgradient_neg (hreg : IsRegularValue J 𝓘(ℝ) f a)
-    (q : {y : N // f y = a}) :
-    mvfderiv J f (q : N) (-NormedSpace.normalize (mgradient J f q)) < 0 := by
-  have : IsManifold J 1 N := .of_le (n := ∞) (by simp)
-  rw [map_neg, mvfderiv_normalize_mgradient, neg_lt_zero, norm_pos_iff]
-  exact (hreg.isRegularPoint q.property).mgradient_ne_zero
-
-/-- **The distance to the boundary of a regular domain.** Let `D = {f ≤ a}` be a regular domain of a
-boundaryless second countable Riemannian manifold `N`, with nonempty boundary. The level set
+/-- **The distance to the boundary of a regular domain.** Let `D = {f ≤ a}` be a regular domain
+with nonempty boundary in a boundaryless second countable Riemannian manifold `N`. The level set
 `f⁻¹(a)` has a normal tube of smooth radius for its unit normal `-grad f / |grad f|` pointing into
 `D`, inside any prescribed open neighbourhood `O` of `f⁻¹(a)`, and an open neighbourhood `W'` inside
 the tube, such that for `y ∈ W'` the signed distance `r` satisfies `|r y| = d_N(y, f⁻¹(a))` and, if
 `y ∈ D`, also `r y = d_D(y, ∂D)`. -/
-theorem exists_isNormalTube_coordinate_eq_boundary [SecondCountableTopology N]
-    [Nonempty {y : N // f y = a}] {n : ℕ} (hf : ContMDiff J 𝓘(ℝ) ∞ f)
+theorem exists_isNormalTube_ofReal_coordinate_eq_iInf_riemannianEDist_boundary
+    [SecondCountableTopology N] [Nonempty {y : N // f y = a}] {n : ℕ} (hf : ContMDiff J 𝓘(ℝ) ∞ f)
     (hreg : IsRegularValue J 𝓘(ℝ) f a) (hn : finrank ℝ V = n + 1) {O : Set N} (hO : IsOpen O)
     (hfO : f ⁻¹' {a} ⊆ O) :
     letI := regularLevelChartedSpace (n := n) (fun x _ ↦ (hf x).of_le (by simp)) hreg (by simp [hn])
@@ -292,6 +282,7 @@ theorem exists_isNormalTube_coordinate_eq_boundary [SecondCountableTopology N]
   have : LocallyCompactSpace N := ChartedSpace.locallyCompactSpace G N
   obtain ⟨ε, c, h, hcO⟩ := exists_isNormalTube_neg_normalize_mgradient hf hreg (n := n)
     (by simp [hn]) hO hfO
+  have : IsManifold J 1 N := .of_le (n := ∞) (by simp)
   obtain ⟨W', hW', hrange, hW'c, hdist⟩ := h.exists_isOpen_ofReal_abs_coordinate_eq
   have hi : range (Subtype.val : {y : N // f y = a} → N) = f ⁻¹' {a} := by ext; simp
   exact ⟨ε, c, W', h, hW', hi ▸ hrange, hW'c, hcO, hdist, fun y hy ↦

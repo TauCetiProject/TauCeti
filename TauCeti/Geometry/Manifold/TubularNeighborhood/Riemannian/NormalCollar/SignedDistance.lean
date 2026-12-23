@@ -81,10 +81,10 @@ theorem mvfderiv_coordinate_mfderiv {c : PartialDiffeomorph (I.prod 𝓘(ℝ, �
     Filter.eventually_of_mem (c.open_source.mem_nhds hp) fun q hq ↦
       (congrArg (coordinate c.toOpenPartialHomeomorph) (hF hq).symm).trans (coordinate_apply hq)
   rw [← mvfderiv_comp_apply p hr hc, heq.mvfderiv_eq]
-  have h : mfderiv (I.prod 𝓘(ℝ, ℝ)) 𝓘(ℝ, ℝ) (Prod.snd : M × ℝ → ℝ) p w = w.2 := by
-    rw [mfderiv_snd]
-    rfl
-  exact h
+  -- `w` has type `TangentSpace _ p`, not a product type, so the formula for
+  -- `ContinuousLinearMap.snd` applies only after unfolding `TangentSpace`, which `rw` and `simp`
+  -- do not do.
+  exact (congrArg (· w) mfderiv_snd).trans (congrFun (ContinuousLinearMap.coe_snd' ..) w)
 
 end NormalCollar
 
@@ -154,17 +154,15 @@ theorem mgradient_coordinate (h : IsNormalTube i ν ε c) {p : M × ℝ} (hp : p
     (h.mem_orthogonalNormalSpace p.1) (h.source_subset hp) u
   have hnorm := (norm_mfderiv_riemannianExpAlong_inr hν1 (h.source_subset hp)).trans
     (h.norm_eq_one p.1)
-  have hsplit : ((u, s) : TangentSpace (I.prod 𝓘(ℝ)) p) =
-      ((u, (0 : ℝ)) : TangentSpace (I.prod 𝓘(ℝ)) p) +
-        s • ((0, (1 : ℝ)) : TangentSpace (I.prod 𝓘(ℝ)) p) :=
-    Prod.ext ((add_zero u).symm.trans (congrArg (u + ·) (smul_zero s).symm))
-      (show s = 0 + s * 1 by ring)
+  -- The splitting is proved for maps on `E × ℝ`: with `TangentSpace _ p` in place of this product,
+  -- `rw` and `simp` do not see the componentwise operations.
+  have hsplit (A : E × ℝ →L[ℝ] TangentSpace J (riemannianExpAlong J i ν p)) :
+      A (u, s) = A (u, 0) + s • A (0, 1) := by
+    rw [← map_smul, ← map_add]
+    simp
   generalize mfderiv (I.prod 𝓘(ℝ)) J (riemannianExpAlong J i ν) p = L at hgauss hnorm ⊢
-  refine (congrArg (fun z ↦ ⟪L (0, (1 : ℝ)), z⟫_ℝ) ((congrArg L hsplit).trans
-    ((map_add L _ _).trans (congrArg (L (u, (0 : ℝ)) + ·) (map_smul L s _))))).trans ?_
-  refine (inner_add_right _ _ _).trans ?_
-  rw [real_inner_smul_right, real_inner_self_eq_norm_sq]
-  refine (congrArg₂ (fun a b : ℝ ↦ a + s * b ^ 2) hgauss hnorm).trans ?_
+  have hL : L (u, s) = L (u, (0 : ℝ)) + s • L (0, (1 : ℝ)) := hsplit L
+  rw [hL, inner_add_right, real_inner_smul_right, real_inner_self_eq_norm_sq, hgauss, hnorm]
   norm_num
 
 /-- **The eikonal equation**: the gradient of the signed distance has norm one on the tube. -/
@@ -252,7 +250,8 @@ theorem exists_isOpen_ofReal_abs_coordinate_eq (h : IsNormalTube i ν ε c) [Reg
       (F := V) (V := fun y : N ↦ TangentSpace J y)
   -- The Riemannian distance induces the topology of `N`.
   let : PseudoEMetricSpace N := .ofRiemannianMetric J N
-  have hinf (y : N) : ⨅ z ∈ c.targetᶜ, riemannianEDist J y z = Metric.infEDist y c.targetᶜ := rfl
+  have hinf (y : N) : ⨅ z ∈ c.targetᶜ, riemannianEDist J y z = Metric.infEDist y c.targetᶜ := by
+    simp only [Metric.infEDist, IsRiemannianManifold.out (I := J)]
   refine ⟨c.target ∩
     {y | ENNReal.ofReal |coordinate c.toOpenPartialHomeomorph y| < Metric.infEDist y c.targetᶜ},
     ?_, ?_, inter_subset_left, fun y hy ↦ h.ofReal_abs_coordinate_eq hy.1 ?_⟩

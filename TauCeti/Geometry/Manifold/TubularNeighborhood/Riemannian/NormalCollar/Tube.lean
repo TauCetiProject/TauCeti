@@ -129,7 +129,8 @@ theorem isClosed_image_of_closure_subset (h : IsNormalTube i ν ε c) {δ : M �
   rw [← (h.eqOn.mono hAc).image_eq] at hcl ⊢
   exact c.toOpenPartialHomeomorph.isClosed_image_of_closure_subset_target hA hAc hcl
 
-/-- A continuous radius below one with closed closed tube has a closed closed tube too. -/
+/-- If the closed tube of a radius `δ < ε` is closed in `N`, then so is the closed tube of every
+continuous radius `δ' ≤ δ`. -/
 theorem isClosed_image_of_le (h : IsNormalTube i ν ε c) {δ δ' : M → ℝ} (hδε : ∀ x, δ x < ε x)
     (hcl : IsClosed (riemannianExpAlong J i ν '' {p | |p.2| ≤ δ p.1}))
     (hδ' : Continuous δ') (hle : ∀ x, δ' x ≤ δ x) :
@@ -261,30 +262,10 @@ section RegularLevel
 
 variable {f : N → ℝ} {a : ℝ} [Nonempty {x : N // f x = a}]
 
-/-- **Normal tubes of a regular level set, towards increasing values.** The level set `f⁻¹(a)` at a
-regular value has a normal tube for its unit normal field `grad f / |grad f|`, of smooth radius and
-inside any prescribed open neighbourhood of the level set. -/
-theorem exists_isNormalTube_normalize_mgradient {n : ℕ} (hf : ContMDiff J 𝓘(ℝ) ∞ f)
-    (hreg : IsRegularValue J 𝓘(ℝ) f a) (hn : finrank ℝ V - finrank ℝ ℝ = n) {O : Set N}
-    (hO : IsOpen O) (hfO : f ⁻¹' {a} ⊆ O) :
-    letI := regularLevelChartedSpace (fun x _ ↦ (hf x).of_le (by simp)) hreg hn
-    ∃ (ε : C^∞⟮𝓘(ℝ, Fin n → ℝ), {x : N // f x = a}; 𝓘(ℝ), ℝ⟯)
-      (c : PartialDiffeomorph (𝓘(ℝ, Fin n → ℝ).prod 𝓘(ℝ, ℝ)) J ({x : N // f x = a} × ℝ) N ∞),
-      IsNormalTube (Subtype.val : {x : N // f x = a} → N)
-        (fun q ↦ NormedSpace.normalize (mgradient J f q)) ε c ∧ c.target ⊆ O := by
-  let := regularLevelChartedSpace (fun x _ ↦ (hf x).of_le (by simp)) hreg hn
-  have : IsManifold J 1 N := .of_le (n := ∞) (by simp)
-  obtain ⟨ε, c, hε, hsource, -, htarget, hdom, hc, -⟩ :=
-    exists_partialDiffeomorph_riemannianExpAlong_coe_regularLevel hf hreg hn hO hfO
-  exact ⟨ε, c, ⟨contMDiff_normalize_mgradient_regularLevel hf hreg hn,
-    norm_normalize_mgradient_regularLevel hreg,
-    normalize_mgradient_regularLevel_mem_orthogonalNormalSpace hf hreg hn, hε, hsource, hdom,
-    fun p _ ↦ congrFun hc p⟩, htarget⟩
-
-/-- **Normal tubes of a regular level set, towards decreasing values.** The level set `f⁻¹(a)` at a
-regular value has a normal tube for its unit normal field `-grad f / |grad f|`, which points into
-the sublevel `{f ≤ a}`, of smooth radius and inside any prescribed open neighbourhood of the level
-set. -/
+/-- **Normal tubes of a regular level set.** The level set `f⁻¹(a)` at a regular
+value has a normal tube for its unit normal field `-grad f / |grad f|`, which points into the
+sublevel `{f ≤ a}` (`TauCeti.mvfderiv_neg_normalize_mgradient_neg`), of smooth radius and inside any
+prescribed open neighbourhood of the level set. -/
 theorem exists_isNormalTube_neg_normalize_mgradient {n : ℕ} (hf : ContMDiff J 𝓘(ℝ) ∞ f)
     (hreg : IsRegularValue J 𝓘(ℝ) f a) (hn : finrank ℝ V - finrank ℝ ℝ = n) {O : Set N}
     (hO : IsOpen O) (hfO : f ⁻¹' {a} ⊆ O) :

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.RegularDomain.SignedDistance
 import TauCeti.Geometry.Manifold.ContMDiffMap.Extension
-import TauCeti.Geometry.Manifold.Riemannian.Gradient.RegularValue
 
 /-!
 # The normalized defining function of a regular domain
@@ -17,19 +16,20 @@ tube (`TauCeti.Manifold.IsNormalTube`) of radius `ε` around `∂D = f⁻¹(a)` 
 pointing into `D`, with target `W` and signed distance `r : W → ℝ`
 (`TauCeti.NormalCollar.coordinate`). The function `r` is defined only on the tube. A **normalized
 defining function** `ρ` (`TauCeti.Manifold.IsNormalizedDefiningFunction`) extends it to all of `N`:
-it is smooth, equals `r` on a neighbourhood `W₁` of `∂D`, is `1` on `D ∖ W` and `-1` outside
-`D ∪ W`, and in the rest of the tube lies between `r` and `1` on `D` and between `r` and `-1`
-outside `D`.
+it is smooth, equals `r` on a given set `W₁`, is `1` on `D ∖ W` and `-1` outside `D ∪ W`, and in the
+tube lies between `r` and `1` on `D` and between `r` and `-1` outside `D`. The definition allows any
+set `W₁`; in the existence statement it is an open neighbourhood of `∂D`.
 
 * **Existence** (`TauCeti.Manifold.IsNormalTube.exists_isNormalizedDefiningFunction`): for a
   continuous radius `0 < ε₁ < ε` whose closed tube `E '' {|r| ≤ ε₁}` is closed in `N` there is one
   with `W₁ = E '' {|r| < ε₁}`. Such a radius exists
   (`TauCeti.Manifold.IsNormalTube.exists_isClosed_image`).
-* A normalized defining function satisfies `D = {ρ ≥ 0}`, `∂D = {ρ = 0}` and `N ∖ D = {ρ < 0}`
+* A normalized defining function satisfies `D = {ρ ≥ 0}` and `N ∖ D = {ρ < 0}`
   (`TauCeti.Manifold.IsNormalizedDefiningFunction.nonneg_iff`,
-  `TauCeti.Manifold.IsNormalizedDefiningFunction.eq_zero_iff`,
-  `TauCeti.Manifold.IsNormalizedDefiningFunction.neg_iff`), and `grad ρ` is the unit normal `ν`
-  along `∂D` (`TauCeti.Manifold.IsNormalizedDefiningFunction.mgradient_eq`).
+  `TauCeti.Manifold.IsNormalizedDefiningFunction.neg_iff`). If `W₁` contains `∂D`, then
+  `∂D = {ρ = 0}` (`TauCeti.Manifold.IsNormalizedDefiningFunction.eq_zero_iff`), and if `W₁` is also
+  open, then `grad ρ` is the unit normal `ν` along `∂D`
+  (`TauCeti.Manifold.IsNormalizedDefiningFunction.mgradient_eq`).
 * For `δ < 1`, the points outside `D` with `ρ ≥ -δ` lie in the tube, with `r ≥ -δ`
   (`TauCeti.Manifold.IsNormalizedDefiningFunction.neg_le_coordinate`).
 
@@ -164,23 +164,6 @@ theorem mgradient_eq [BoundarylessManifold I M] (hρ : IsNormalizedDefiningFunct
 
 end IsNormalizedDefiningFunction
 
-omit [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
-  [IsContMDiffRiemannianBundle J ∞ V (fun y : N ↦ TangentSpace J y)] [J.Boundaryless] in
-/-- A smooth function equal to `1` on `{f ≤ a}` and to `-1` on `{a < f}`, away from an open
-neighbourhood of `f⁻¹(a)`. -/
-private theorem exists_contMDiff_eq_one_eq_neg_one [SigmaCompactSpace N] {W₁ : Set N}
-    (hf : Continuous f) (hW₁ : IsOpen W₁) (hsub : f ⁻¹' {a} ⊆ W₁) :
-    ∃ s : N → ℝ, ContMDiff J 𝓘(ℝ) ∞ s ∧ (∀ y ∉ W₁, f y ≤ a → s y = 1) ∧
-      ∀ y ∉ W₁, a < f y → s y = -1 := by
-  obtain ⟨s, hs, -, hs0, hs1⟩ := exists_contMDiff_zero_iff_one_iff_of_isClosed (n := (⊤ : ℕ∞)) J
-    ((isClosed_le continuous_const hf).sdiff hW₁) ((isClosed_le hf continuous_const).sdiff hW₁)
-    (disjoint_left.2 fun y hy hy' ↦
-      hy.2 (hsub (le_antisymm (mem_ofPred.1 hy'.1) (mem_ofPred.1 hy.1))))
-  refine ⟨fun y ↦ 2 * s y - 1, (contMDiff_const.mul hs).sub contMDiff_const,
-    fun y hy hya ↦ ?_, fun y hy hya ↦ ?_⟩
-  · norm_num [(hs1 y).1 ⟨hya, hy⟩]
-  · norm_num [(hs0 y).1 ⟨hya.le, hy⟩]
-
 /-- **Existence of normalized defining functions.** Let `c` be a normal tube of radius `ε` around
 the boundary `f⁻¹(a)` of the domain `D = {f ≤ a}`, and let `0 < ε₁ < ε` be a continuous radius
 whose closed tube is closed in `N`. There is a normalized defining function of `D` which is the
@@ -213,7 +196,8 @@ theorem IsNormalTube.exists_isNormalizedDefiningFunction [SigmaCompactSpace N]
     hcl₁.exists_contMDiff_tsupport_subset_eq_one_iff (I := J) c.open_target hKc
   have hψr : ContMDiff J 𝓘(ℝ) ∞ fun y ↦ ψ y * r y :=
     contMDiffOn_coordinate.contMDiff_smul_of_tsupport_subset c.open_target hψ.contMDiffOn hts
-  obtain ⟨s, hs, hs1, hs0⟩ := exists_contMDiff_eq_one_eq_neg_one (J := J) hf hopen hiW₁
+  obtain ⟨s, hs, -, hs1, hs0⟩ :=
+    hf.exists_contMDiff_mem_Icc_eq_one_eq_neg_one (I := J) hopen hiW₁
   have hρ₁ {y : N} (hy : y ∈ W₁) : ψ y * r y + (1 - ψ y) * s y = r y := by
     rw [(hψ1 y).1 (hWK hy)]
     ring
