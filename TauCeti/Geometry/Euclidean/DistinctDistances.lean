@@ -59,8 +59,8 @@ theorem card_sub_two_le_two_mul_card_distinctDistances_sq (hd : finrank ℝ V = 
       f x ∈ P.distinctDistances ×ˢ P.distinctDistances := by
     intro x hx
     simp only [mem_erase] at hx
-    exact mem_product.2 ⟨mem_distinctDistances.2 ⟨x, hx.2.2, p, hp, hx.2.1, rfl⟩,
-      mem_distinctDistances.2 ⟨x, hx.2.2, q, hq, hx.1, rfl⟩⟩
+    exact mem_product.2 ⟨dist_mem_distinctDistances hx.2.2 hp hx.2.1,
+      dist_mem_distinctDistances hx.2.2 hq hx.1⟩
   -- Two circles with distinct centres `p` and `q` meet in at most two points.
   have hfiber : ∀ r ∈ P.distinctDistances ×ˢ P.distinctDistances,
       #{x ∈ (P.erase p).erase q | f x = r} ≤ 2 := by

@@ -51,6 +51,11 @@ theorem mem_distinctDistances {P : Finset α} {d : ℝ} :
     d ∈ P.distinctDistances ↔ ∃ p ∈ P, ∃ q ∈ P, p ≠ q ∧ dist p q = d := by
   simp [distinctDistances_def, and_assoc]
 
+/-- The distance between two distinct points of `P` belongs to `P.distinctDistances`. -/
+theorem dist_mem_distinctDistances {P : Finset α} {p q : α} (hp : p ∈ P) (hq : q ∈ P)
+    (hpq : p ≠ q) : dist p q ∈ P.distinctDistances :=
+  mem_distinctDistances.2 ⟨p, hp, q, hq, hpq, rfl⟩
+
 /-- The empty set determines no distances. -/
 @[simp]
 theorem distinctDistances_empty : (∅ : Finset α).distinctDistances = ∅ := by
@@ -77,6 +82,7 @@ theorem distinctDistances_nonempty_iff {P : Finset α} :
   rw [← not_le, ← distinctDistances_eq_empty_iff, ← ne_eq, ne_empty_iff_nonempty]
 
 /-- Adding points can only add distances. -/
+@[gcongr, mono]
 theorem distinctDistances_mono : Monotone (distinctDistances : Finset α → Finset ℝ) :=
   fun _ _ h ↦ image_subset_image (offDiag_mono h)
 
