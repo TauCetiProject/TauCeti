@@ -40,6 +40,8 @@ of the line, a bundle of rank zero has degree zero, and rescaling every norm by 
   degree of the line.
 * `TauCeti.HermitianBundle.degree_eq_zero_of_rank_eq_zero`: a bundle of rank zero has degree zero.
 * `TauCeti.HermitianBundle.degree_rescale`: `deg^(Ē(c)) = deg^(Ē) + rank Ē · [K : ℚ] · c`.
+* `TauCeti.HermitianBundle.slope_eq_finrank_mul`: the slope is `[K : ℚ]` times the normalized
+  degree divided by the rank.
 * `TauCeti.HermitianBundle.slope_rescale`: `μ^(Ē(c)) = μ^(Ē) + [K : ℚ] · c` in positive rank.
 
 ## References
@@ -146,6 +148,12 @@ theorem degree_zero : (zero.{u, v} K).degree = 0 :=
 /-- The degree is the rank times the slope. -/
 theorem rank_mul_slope (hĒ : Ē.rank ≠ 0) : Ē.rank * Ē.slope hĒ = Ē.degree := by
   rw [slope_def, mul_div_cancel₀ _ (Nat.cast_ne_zero.mpr hĒ)]
+
+/-- The slope is `[K : ℚ]` times the normalized degree divided by the rank. -/
+theorem slope_eq_finrank_mul (hĒ : Ē.rank ≠ 0) :
+    Ē.slope hĒ = Module.finrank ℚ K * (Ē.normalizedDegree / Ē.rank) := by
+  rw [slope_def, normalizedDegree_def, ← mul_div_assoc,
+    mul_div_cancel₀ _ (Nat.cast_ne_zero.mpr Module.finrank_pos.ne')]
 
 /-- On a line, the slope is the degree. -/
 theorem slope_eq_degree (hĒ : Ē.rank = 1) : Ē.slope (hĒ.trans_ne one_ne_zero) = Ē.degree := by

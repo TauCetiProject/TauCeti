@@ -195,8 +195,9 @@ theorem isOrthogonalFiber_comap_iff [NumberField K] (f : F →ₗ[𝓞 K] E) (hf
   -- `f` maps `f⁻¹(N)` onto `N`, and so does its complexification.
   have hr : Function.Surjective ((f.submoduleComap N).baseChange (Codomain σ)) := by
     rw [LinearMap.baseChange_eq_lTensor]
-    exact LinearMap.lTensor_surjective _ <| LinearMap.range_eq_top.1 <|
-      (f.range_submoduleComap N).trans (Submodule.submoduleOf_eq_top.2 hN)
+    refine LinearMap.lTensor_surjective _ (LinearMap.range_eq_top.1 ?_)
+    rw [LinearMap.range_submoduleComap, Submodule.submoduleOf_eq_top]
+    exact hN
   have hcomp : f ∘ₗ (N.comap f).subtype = N.subtype ∘ₗ f.submoduleComap N :=
     LinearMap.ext fun x ↦ by simp
   have hw (w : Codomain σ ⊗[𝓞 K] N.comap f) :
@@ -452,9 +453,30 @@ def _root_.TauCeti.HermitianMetric.IsometryEquiv.submoduleMap {Ē Ē' : Hermitia
     HermitianMetric.IsometryEquiv (Ē.ofSubmodule F).metric
       (Ē'.ofSubmodule (F.map e.toLinearEquiv.toLinearMap)).metric where
   toLinearEquiv := e.toLinearEquiv.submoduleMap F
-  form_tmul σ (x y : F) :=
-    ((Ē'.ofSubmodule_form_tmul _ σ _ _).trans (e.form_tmul σ x y)).trans
-      (Ē.ofSubmodule_form_tmul F σ x y).symm
+  form_tmul σ (x y : F) := by
+    have hv (z : F) : (e.toLinearEquiv.submoduleMap F z : Ē') = e.toLinearEquiv z :=
+      e.toLinearEquiv.submoduleMap_apply F z
+    exact (Ē'.ofSubmodule_form_tmul _ σ _ _).trans <|
+      (congrArg₂ (fun a b : Ē' ↦ Ē'.metric.form σ (1 ⊗ₜ a) (1 ⊗ₜ b)) (hv x) (hv y)).trans <|
+      (e.form_tmul σ x y).trans (Ē.ofSubmodule_form_tmul F σ x y).symm
+
+/-- The restricted isometry sends a vector `x` of `F` to `e x`. -/
+@[simp]
+theorem _root_.TauCeti.HermitianMetric.IsometryEquiv.submoduleMap_apply
+    {Ē Ē' : HermitianBundle K} (e : HermitianMetric.IsometryEquiv Ē.metric Ē'.metric)
+    (F : Submodule (𝓞 K) Ē) (x : F) :
+    Subtype.val (p := (· ∈ F.map e.toLinearEquiv.toLinearMap)) (e.submoduleMap F x) = e x :=
+  (rfl)
+
+/-- The inverse of the restricted isometry sends a vector `x` of the image of `F` to `e⁻¹ x`. -/
+@[simp]
+theorem _root_.TauCeti.HermitianMetric.IsometryEquiv.submoduleMap_symm_apply
+    {Ē Ē' : HermitianBundle K} (e : HermitianMetric.IsometryEquiv Ē.metric Ē'.metric)
+    (F : Submodule (𝓞 K) Ē) (x : F.map e.toLinearEquiv.toLinearMap) :
+    Subtype.val (p := (· ∈ F)) ((e.submoduleMap F).symm x) = e.symm x := by
+  refine (e.symm_apply_eq.2 ?_).symm
+  exact (congrArg (Subtype.val (p := (· ∈ F.map e.toLinearEquiv.toLinearMap)))
+    ((e.submoduleMap F).apply_symm_apply x)).symm.trans (e.submoduleMap_apply F _)
 
 /-- The underlying linear equivalence of the restricted isometry is `LinearEquiv.submoduleMap`. -/
 @[simp]
@@ -495,18 +517,21 @@ theorem norm_ofSubmodule_baseChange_inclusion {G : Submodule (𝓞 K) Ē} (hFG :
   refine (Ē.norm_ofSubmodule G σ _).trans (.trans ?_ (Ē.norm_ofSubmodule F σ u).symm)
   rw [← LinearMap.comp_apply, ← LinearMap.baseChange_comp, Submodule.subtype_comp_inclusion]
 
+/-- The rank of the sub-bundle on `F` is the rank of the module `F`. -/
+theorem rank_ofSubmodule : (Ē.ofSubmodule F).rank = Module.finrank (𝓞 K) F :=
+  -- The module of `Ē.ofSubmodule F` is `F` by definition.
+  rank_def _
+
 variable {F} in
 /-- The sub-bundle on `F` has rank zero if and only if `F` is zero. -/
 @[simp]
 theorem rank_ofSubmodule_eq_zero : (Ē.ofSubmodule F).rank = 0 ↔ F = ⊥ := by
-  rw [rank_def]
-  exact Submodule.finrank_eq_zero
+  rw [rank_ofSubmodule, Submodule.finrank_eq_zero]
 
 /-- The sub-bundle on all of `Ē` has the rank of `Ē`. -/
 @[simp]
 theorem rank_ofSubmodule_top : (Ē.ofSubmodule ⊤).rank = Ē.rank := by
-  rw [rank_def, rank_def]
-  exact finrank_top _ _
+  rw [rank_ofSubmodule, rank_def, finrank_top]
 
 /-- For submodules `F` and `G` of `Ē`, the submodule `G ⊓ F` has the same rank as a sub-bundle of
 the sub-bundle on `F` and as a sub-bundle of `Ē`. -/
@@ -547,8 +572,9 @@ sub-bundle on `G`. -/
 instance instIsTorsionFreeQuotientSubmoduleOf (G : Submodule (𝓞 K) Ē) :
     -- The type of `N` makes this the module of the quotient bundle `(Ē.ofSubmodule G).quotient N`.
     letI N : Submodule (𝓞 K) (Ē.ofSubmodule G) := F.submoduleOf G
-    Module.IsTorsionFree (𝓞 K) (Ē.ofSubmodule G ⧸ N) :=
-  Submodule.isTorsionFree_quotient_comap F G.subtype
+    Module.IsTorsionFree (𝓞 K) (Ē.ofSubmodule G ⧸ N) := by
+  rw [Submodule.submoduleOf]
+  exact Submodule.isTorsionFree_quotient_comap F G.subtype
 
 section Subquotient
 
@@ -560,7 +586,8 @@ the image of `G` in `Ē ⧸ F` gets as a sub-bundle of the quotient bundle `Ē �
 def isometryEquivQuotientSubmoduleOf (hFG : F ≤ G) :
     HermitianMetric.IsometryEquiv ((Ē.ofSubmodule G).quotient (F.submoduleOf G)).metric
       ((Ē.quotient F).ofSubmodule (G.map F.mkQ)).metric where
-  -- `F.submoduleOf G` is by definition `F.comap G.subtype`.
+  -- `F.submoduleOf G` is by definition `F.comap G.subtype`, and the modules of the two bundles are
+  -- by definition `G ⧸ F.submoduleOf G` and `G.map F.mkQ`.
   toLinearEquiv := G.quotientComapSubtypeEquivMapMkQ F
   form_tmul σ (x y : G ⧸ F.comap G.subtype) := by
     have hmap (z : G ⧸ F.comap G.subtype) : (G.quotientComapSubtypeEquivMapMkQ F z : Ē ⧸ F) =
@@ -589,7 +616,7 @@ theorem isometryEquivQuotientSubmoduleOf_symm_apply (hFG : F ≤ G) (x : G.map F
     (Ē.isometryEquivQuotientSubmoduleOf hFG).symm x =
       (G.quotientComapSubtypeEquivMapMkQ F).symm x :=
   (Ē.isometryEquivQuotientSubmoduleOf hFG).symm_apply_eq.2
-    ((G.quotientComapSubtypeEquivMapMkQ F).apply_symm_apply x).symm
+    ((Ē.isometryEquivQuotientSubmoduleOf_apply hFG _).trans (LinearEquiv.apply_symm_apply _ x)).symm
 
 /-- The underlying linear equivalence of the isometry is
 `Submodule.quotientComapSubtypeEquivMapMkQ`. -/
