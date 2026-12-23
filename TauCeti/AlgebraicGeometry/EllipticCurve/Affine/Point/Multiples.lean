@@ -13,12 +13,12 @@ import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Basic
 # Explicit multiples of affine points
 
 Explicit models of modular curves are found by computing the multiples `n • P` of a point
-`P = (0, 0)` on a Weierstrass curve one chord at a time, and by comparing their `X`-coordinates.
-This file supplies the two general steps.
+`P`, typically `(0, 0)`, on a Weierstrass curve one chord at a time, and by comparing their
+`X`-coordinates. This file supplies the two general steps.
 
-* `WeierstrassCurve.Affine.Point.exists_succ_nsmul_eq_some`: if `n • (0, 0) = (x, y)` with
-  `x ≠ 0`, then `(n + 1) • (0, 0)` is the negation of the third intersection point of the curve
-  with the chord through `(x, y)` and `(0, 0)`, of slope `y / x`.
+* `WeierstrassCurve.Affine.Point.exists_succ_nsmul_eq_some`: if `n • (x₀, y₀) = (x, y)` with
+  `x ≠ x₀`, then `(n + 1) • (x₀, y₀)` is the negation of the third intersection point of the curve
+  with the chord through `(x, y)` and `(x₀, y₀)`, of slope `(y - y₀) / (x - x₀)`.
 * `WeierstrassCurve.Affine.Point.X_ne_of_add_lt_addOrderOf`: if `j < k` and
   `j + k < addOrderOf P`, then the affine multiples `j • P` and `k • P` have distinct
   `X`-coordinates, since `k • P ≠ ±(j • P)`.
@@ -36,18 +36,19 @@ variable {F : Type*} [Field F] {W : WeierstrassCurve F}
 
 variable [DecidableEq F]
 
-/-- **One step of the chain of multiples of `(0, 0)`.** If `n • (0, 0)` is an affine point
-`(x, y)` with `x ≠ 0`, then `(n + 1) • (0, 0)` is the affine point with coordinates
-`addX x 0 (y / x)` and `addY x 0 y (y / x)`. -/
-theorem exists_succ_nsmul_eq_some {h₀ : W.toAffine.Nonsingular 0 0} {n : ℕ} {x y x' y' : F}
-    (hn : ∃ h, n • Point.some 0 0 h₀ = .some x y h) (hx : x ≠ 0)
-    (hx' : W.toAffine.addX x 0 (y / x) = x') (hy' : W.toAffine.addY x 0 y (y / x) = y') :
-    ∃ h, (n + 1) • Point.some 0 0 h₀ = .some x' y' h := by
+/-- **One step of the chain of multiples of an affine point.** If `n • (x₀, y₀)` is an affine
+point `(x, y)` with `x ≠ x₀`, then `(n + 1) • (x₀, y₀)` is the affine point with coordinates
+`addX x x₀ ℓ` and `addY x x₀ y ℓ`, for the slope `ℓ = (y - y₀) / (x - x₀)` of the chord. -/
+theorem exists_succ_nsmul_eq_some {x₀ y₀ : F} {h₀ : W.toAffine.Nonsingular x₀ y₀} {n : ℕ}
+    {x y x' y' : F} (hn : ∃ h, n • Point.some x₀ y₀ h₀ = .some x y h) (hx : x ≠ x₀)
+    (hx' : W.toAffine.addX x x₀ ((y - y₀) / (x - x₀)) = x')
+    (hy' : W.toAffine.addY x x₀ y ((y - y₀) / (x - x₀)) = y') :
+    ∃ h, (n + 1) • Point.some x₀ y₀ h₀ = .some x' y' h := by
   obtain ⟨h, hn⟩ := hn
   rw [succ_nsmul, hn, Point.add_of_X_ne hx]
   refine exists_eq_some_of_eq rfl ?_ ?_
-  · rwa [slope_of_X_ne hx, sub_zero, sub_zero]
-  · rwa [slope_of_X_ne hx, sub_zero, sub_zero]
+  · rwa [slope_of_X_ne hx]
+  · rwa [slope_of_X_ne hx]
 
 /-- Two affine multiples `j • P` and `k • P` with `j < k` and `j + k < addOrderOf P` have
 distinct `X`-coordinates, since `k • P ≠ ±(j • P)`. -/

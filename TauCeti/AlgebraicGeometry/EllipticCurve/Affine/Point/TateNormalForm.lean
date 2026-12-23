@@ -67,7 +67,8 @@ the field-valued form of its universal property.
   `TauCeti.exists_seven_nsmul_tateNormalForm_zero_rs`: the multiples `n • (0, 0)` for
   `3 ≤ n ≤ 7` in Reichert's coordinates `(r, s)`, with `a = 1 + s - rs` and `b = rs - r²s`
   (`TauCeti.exists_rs_of_ne_zero`).
-* `TauCeti.exists_rs_of_mem_tateNormalFormExactOrder`: if `(0, 0)` has exact order `N > 7`, then
+* `TauCeti.exists_rs_of_seven_lt_addOrderOf_tateNormalForm`,
+  `TauCeti.exists_rs_of_mem_tateNormalFormExactOrder`: if `(0, 0)` has order greater than `7`, then
   the Tate normal form has Reichert's coordinates `(r, s)` with `r, s ∉ {0, 1}` and `r ≠ s`.
 
 ## References
@@ -376,8 +377,8 @@ theorem exists_three_nsmul_tateNormalForm_zero
   have hb : b ≠ 0 := by simpa using (nonsingular_zero.mp h₀).2
   exact Point.exists_succ_nsmul_eq_some (exists_two_nsmul_tateNormalForm_zero h₀)
     (neg_ne_zero.mpr hb)
-    (by simp only [addX, tateNormalForm_a₁, tateNormalForm_a₂]; field_simp; ring)
-    (by simp only [addY, addX, negAddY, negY, tateNormalForm_a₁, tateNormalForm_a₂,
+    (by simp only [addX, sub_zero, tateNormalForm_a₁, tateNormalForm_a₂]; field_simp; ring)
+    (by simp only [addY, addX, negAddY, negY, sub_zero, tateNormalForm_a₁, tateNormalForm_a₂,
       tateNormalForm_a₃]; field_simp; ring)
 
 /-- If `(0, 0)` has order greater than `5` on the Tate normal form `Y² + aXY + bY = X³ + bX²`, then
@@ -429,7 +430,8 @@ theorem exists_four_nsmul_tateNormalForm_zero_rs
   refine Point.exists_succ_nsmul_eq_some (exists_three_nsmul_tateNormalForm_zero_rs ha hb h₀)
     (mul_ne_zero hs hr1') ?_ ?_ <;>
   · subst ha hb
-    simp only [addX, addY, negAddY, negY, tateNormalForm_a₁, tateNormalForm_a₂, tateNormalForm_a₃]
+    simp only [addX, addY, negAddY, negY, sub_zero, tateNormalForm_a₁, tateNormalForm_a₂,
+      tateNormalForm_a₃]
     field_simp
     ring
 
@@ -442,7 +444,8 @@ theorem exists_five_nsmul_tateNormalForm_zero_rs
   refine Point.exists_succ_nsmul_eq_some (exists_four_nsmul_tateNormalForm_zero_rs ha hb h₀)
     (mul_ne_zero hr hr1') ?_ ?_ <;>
   · subst ha hb
-    simp only [addX, addY, negAddY, negY, tateNormalForm_a₁, tateNormalForm_a₂, tateNormalForm_a₃]
+    simp only [addX, addY, negAddY, negY, sub_zero, tateNormalForm_a₁, tateNormalForm_a₂,
+      tateNormalForm_a₃]
     field_simp
     ring
 
@@ -457,7 +460,8 @@ theorem exists_six_nsmul_tateNormalForm_zero_rs
   refine Point.exists_succ_nsmul_eq_some (exists_five_nsmul_tateNormalForm_zero_rs ha hb h₀)
     (mul_ne_zero (mul_ne_zero hr hs) hs1') ?_ ?_ <;>
   · subst ha hb
-    simp only [addX, addY, negAddY, negY, tateNormalForm_a₁, tateNormalForm_a₂, tateNormalForm_a₃]
+    simp only [addX, addY, negAddY, negY, sub_zero, tateNormalForm_a₁, tateNormalForm_a₂,
+      tateNormalForm_a₃]
     field_simp
     ring
 
@@ -486,7 +490,8 @@ theorem exists_seven_nsmul_tateNormalForm_zero_rs
   refine Point.exists_succ_nsmul_eq_some (exists_six_nsmul_tateNormalForm_zero_rs ha hb h₀ hs1)
     (div_ne_zero (mul_ne_zero (mul_ne_zero hs hr1') hrs') (pow_ne_zero _ hs1')) ?_ ?_ <;>
   · subst ha hb
-    simp only [addX, addY, negAddY, negY, tateNormalForm_a₁, tateNormalForm_a₂, tateNormalForm_a₃]
+    simp only [addX, addY, negAddY, negY, sub_zero, tateNormalForm_a₁, tateNormalForm_a₂,
+      tateNormalForm_a₃]
     field_simp
     ring
 
@@ -503,8 +508,23 @@ theorem ne_of_seven_lt_addOrderOf_tateNormalForm_rs
     (one_nsmul _) h6 (by rw [h]; ring)⟩
 
 omit ha hb in
-/-- **Reichert's coordinates of a point of order greater than `7`.** If the Tate normal form with
-coefficients `p = (a, b)` is elliptic and `(0, 0)` has exact order `N > 7`, then
+/-- **Reichert's coordinates of a point of order greater than `7`.** If `(0, 0)` has order greater
+than `7` on the Tate normal form `Y² + aXY + bY = X³ + bX²`, then
+`(a, b) = (1 + s - rs, rs - r²s)` for some `r, s ∉ {0, 1}` with `r ≠ s`. -/
+theorem exists_rs_of_seven_lt_addOrderOf_tateNormalForm
+    {h₀ : (tateNormalForm a b).toAffine.Nonsingular 0 0}
+    (hP : 7 < addOrderOf (Point.some 0 0 h₀)) :
+    ∃ r s : F, a = 1 + s - r * s ∧ b = r * s - r ^ 2 * s ∧ r ≠ 0 ∧ s ≠ 0 ∧ r ≠ 1 ∧ s ≠ 1 ∧
+      r ≠ s := by
+  obtain ⟨hc, hbc⟩ := ne_zero_of_five_lt_addOrderOf_tateNormalForm (by omega)
+  obtain ⟨r, s, ha, hb, hs, hr1⟩ := exists_rs_of_ne_zero hc hbc
+  obtain ⟨hr, -⟩ := ne_of_nonsingular_tateNormalForm_rs hb h₀
+  obtain ⟨hs1, hrs⟩ := ne_of_seven_lt_addOrderOf_tateNormalForm_rs ha hb hP
+  exact ⟨r, s, ha, hb, hr, hs, hr1, hs1, hrs⟩
+
+omit ha hb in
+/-- **Reichert's coordinates of a point of exact order greater than `7`.** If the Tate normal form
+with coefficients `p = (a, b)` is elliptic and `(0, 0)` has exact order `N > 7`, then
 `(a, b) = (1 + s - rs, rs - r²s)` for some `r, s ∉ {0, 1}` with `r ≠ s`. -/
 theorem exists_rs_of_mem_tateNormalFormExactOrder {N : ℕ} (hN : 7 < N) {p : F × F}
     (hp : p ∈ PointedWeierstrassCurve.tateNormalFormExactOrder F N) :
@@ -513,12 +533,7 @@ theorem exists_rs_of_mem_tateNormalFormExactOrder {N : ℕ} (hN : 7 < N) {p : F 
   obtain ⟨hb, hX⟩ := PointedWeierstrassCurve.mem_tateNormalFormExactOrder_iff.mp hp
   rw [PointedWeierstrassCurve.tateNormalForm_def, PointedWeierstrassCurve.mem_exactOrder_iff]
     at hX
-  obtain ⟨-, hP⟩ := hX
-  obtain ⟨hc, hbc⟩ := ne_zero_of_five_lt_addOrderOf_tateNormalForm (by rw [hP]; omega)
-  obtain ⟨r, s, ha, hb', hs, hr1⟩ := exists_rs_of_ne_zero hc hbc
-  obtain ⟨hr, -⟩ := ne_of_nonsingular_tateNormalForm_rs hb' (nonsingular_tateNormalForm_zero p.1 hb)
-  obtain ⟨hs1, hrs⟩ := ne_of_seven_lt_addOrderOf_tateNormalForm_rs ha hb' (by rw [hP]; omega)
-  exact ⟨r, s, ha, hb', hr, hs, hr1, hs1, hrs⟩
+  exact exists_rs_of_seven_lt_addOrderOf_tateNormalForm (by rw [hX.2]; exact hN)
 
 end Reichert
 

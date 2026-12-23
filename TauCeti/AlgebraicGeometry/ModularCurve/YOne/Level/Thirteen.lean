@@ -76,12 +76,15 @@ than `7` (`TauCeti.exists_rs_of_mem_tateNormalFormExactOrder`).
 * `TauCeti.XOneThirteen.ofTateCoeffs_mem_noncuspidal`,
   `TauCeti.XOneThirteen.tateCoeffs_ofTateCoeffs`, `TauCeti.XOneThirteen.ofTateCoeffs_tateCoeffs`:
   the inverse map and the two round trips, which hold wherever the denominators do not vanish.
-* `TauCeti.XOneThirteen.ne_zero_of_mem_tateNormalFormExactOrder`: these denominators do not
-  vanish on an elliptic Tate normal form with `(0, 0)` of exact order `N > 7`, so in particular
-  for `N = 13`.
+* `TauCeti.XOneThirteen.ne_zero_of_mem_noncuspidal`,
+  `TauCeti.XOneThirteen.ne_zero_of_seven_lt_addOrderOf_tateNormalForm`,
+  `TauCeti.XOneThirteen.ne_zero_of_mem_tateNormalFormExactOrder`: these denominators do not
+  vanish at a noncuspidal point, nor on a Tate normal form with `(0, 0)` of order `N > 7`, so in
+  particular for `N = 13`.
 * `TauCeti.XOneThirteen.ofTateCoeffs_rs`, `TauCeti.XOneThirteen.tateCoeffs_rs`,
-  `TauCeti.XOneThirteen.equation_of_tateRelation_eq_zero`: the inverse map, the moduli map and the
-  equation of `C` in the coordinates `(r, s)`.
+  `TauCeti.XOneThirteen.equation_of_tateRelation_eq_zero`,
+  `TauCeti.XOneThirteen.tateRelation_eq_zero_of_equation`: the inverse map, the moduli map and the
+  equation of `C` in the coordinates `(r, s)`, which is `tateRelation r s = 0`.
 * `TauCeti.XOneThirteen.yOnePointsEquiv_yOneThirteenPointsEquiv_symm`: the moduli map sends a
   noncuspidal point to the morphism `Spec K ⟶ Y₁(13)` classifying its Tate normal form.
 
@@ -169,7 +172,7 @@ theorem ofTateCoeffs_def (p : F × F) : ofTateCoeffs p =
 variable (F) in
 /-- The **noncuspidal points** of `y² + (x³ + x² + 1) y = x² + x` over `F`: the solutions whose
 Tate normal form `tateCoeffs x y` is elliptic. Such a solution has `y + 1 ≠ 0`
-(`snd_add_one_ne_zero_of_mem_noncuspidal`), so the division in `tateCoeffs` is genuine. -/
+(`ne_zero_of_mem_noncuspidal`), so the division in `tateCoeffs` is genuine. -/
 def noncuspidal : Set (F × F) :=
   {p | Equation p.1 p.2 ∧
     (WeierstrassCurve.tateNormalForm (tateCoeffs p.1 p.2).1 (tateCoeffs p.1 p.2).2).Δ ≠ 0}
@@ -189,11 +192,6 @@ section RS
 variable {a b r s : F} (ha : a = 1 + s - r * s) (hb : b = r * s - r ^ 2 * s)
   {h₀ : (tateNormalForm a b).toAffine.Nonsingular 0 0}
 include ha hb
-
-omit [DecidableEq F] ha h₀ in
-private theorem b_ne_zero (hr : r ≠ 0) (hs : s ≠ 0) (hr1 : r ≠ 1) : b ≠ 0 := by
-  rw [hb, show r * s - r ^ 2 * s = -(r * s * (r - 1)) by ring]
-  exact neg_ne_zero.mpr (mul_ne_zero (mul_ne_zero hr hs) (sub_ne_zero.mpr hr1))
 
 /-- `13 • (0, 0) = 6 • (0, 0) + 7 • (0, 0)` vanishes exactly when `tateRelation r s` does: the
 differences of the coordinates of `6 • (0, 0)` and `-(7 • (0, 0))` are multiples of it. -/
@@ -265,11 +263,13 @@ end Multiples
 
 section Coordinates
 
-/-- At a noncuspidal point `(x, y)`, the coordinates `r = 1 - xy` and `s = 1 - xy / (y + 1)`
-satisfy `r, s ≠ 0`, `r ≠ 1` and `tateRelation r s = 0`. -/
-private theorem rs_of_mem_noncuspidal {x y : F} (hp : (x, y) ∈ noncuspidal F) :
-    x ≠ 0 ∧ y ≠ 0 ∧ y + 1 ≠ 0 ∧ 1 - x * y ≠ 0 ∧ 1 - x * y / (y + 1) ≠ 0 ∧ 1 - x * y ≠ 1 ∧
-      tateRelation (1 - x * y) (1 - x * y / (y + 1)) = 0 := by
+/-- **The noncuspidal points avoid the denominators.** A noncuspidal point `(x, y)` has `x ≠ 0`,
+`y ≠ 0`, `y + 1 ≠ 0`, `xy ≠ 1` and `y + 1 ≠ xy`, so that `r = 1 - xy` and `s = 1 - xy / (y + 1)`
+are defined and nonzero; these are the hypotheses of `ofTateCoeffs_tateCoeffs`. On the line
+`y = -1` the curve has only the points `(0, -1)` and `(-1, -1)`, whose Tate normal forms are
+singular. -/
+theorem ne_zero_of_mem_noncuspidal {x y : F} (hp : (x, y) ∈ noncuspidal F) :
+    x ≠ 0 ∧ y ≠ 0 ∧ y + 1 ≠ 0 ∧ x * y ≠ 1 ∧ y + 1 ≠ x * y := by
   obtain ⟨hC, hΔ⟩ := hp
   dsimp only at hC hΔ
   rw [tateNormalForm_Δ_rs (a := (tateCoeffs x y).1) (b := (tateCoeffs x y).2) (r := 1 - x * y)
@@ -289,11 +289,19 @@ private theorem rs_of_mem_noncuspidal {x y : F} (hp : (x, y) ∈ noncuspidal F) 
     · exact hx h'
     · exact hr (by rw [eq_neg_of_add_eq_zero_left h, eq_neg_of_add_eq_zero_left
         (pow_eq_zero_iff two_ne_zero |>.mp h')]; ring)
-  refine ⟨hx, hy, hy1, hr, hs, fun h ↦ hr1 (by rw [h]; ring), ?_⟩
-  rw [equation_iff, ← sub_eq_zero] at hC
+  refine ⟨hx, hy, hy1, fun h ↦ hr (by rw [h, sub_self]), fun h ↦ hs ?_⟩
+  rw [← h, div_self hy1, sub_self]
+
+/-- A point `(x, y)` of the curve with `y + 1 ≠ 0` satisfies `tateRelation r s = 0` for
+`r = 1 - xy` and `s = 1 - xy / (y + 1)`: the polynomial `tateRelation r s` is `-x³y⁵ / (y + 1)⁴`
+times the difference of the two sides of the equation of the curve. This is the converse of
+`equation_of_tateRelation_eq_zero`. -/
+theorem tateRelation_eq_zero_of_equation {x y : F} (hy : y + 1 ≠ 0) (h : Equation x y) :
+    tateRelation (1 - x * y) (1 - x * y / (y + 1)) = 0 := by
+  rw [equation_iff, ← sub_eq_zero] at h
   calc _ = -(x ^ 3 * y ^ 5) * (y ^ 2 + (x ^ 3 + x ^ 2 + 1) * y - (x ^ 2 + x)) / (y + 1) ^ 4 := by
         rw [tateRelation]; field_simp; ring
-    _ = 0 := by rw [hC, mul_zero, zero_div]
+    _ = 0 := by rw [h, mul_zero, zero_div]
 
 /-- In the coordinates `(r, s)`, for `c = 1 - a`, the four denominators `c`, `b + c`,
 `c² + b + c` and `b(b + c) - c³` of `ofTateCoeffs (a, b)` and of `tateCoeffs ∘ ofTateCoeffs` are
@@ -368,12 +376,6 @@ theorem equation_of_tateRelation_eq_zero {r s : F} (h : tateRelation r s = 0) :
 
 end Coordinates
 
-/-- A noncuspidal point `(x, y)` has `y + 1 ≠ 0`: on the line `y = -1` the curve has only the
-points `(0, -1)` and `(-1, -1)`, whose Tate normal forms are singular. -/
-theorem snd_add_one_ne_zero_of_mem_noncuspidal {p : F × F} (hp : p ∈ noncuspidal F) :
-    p.2 + 1 ≠ 0 :=
-  (rs_of_mem_noncuspidal hp).2.2.1
-
 /-- The **discriminant of the Tate normal form of `(x, y)`**: for `y + 1 ≠ 0` it is
 `-x⁶y⁷(xy - 1)³(xy - y - 1)⁴ G(x, y) / (y + 1)⁷` with `G` of degree seven. In the coordinates
 `r = 1 - xy`, `s = 1 - xy / (y + 1)` the factors `xy`, `xy - 1` and `xy - y - 1` are `1 - r`, `-r`
@@ -418,21 +420,36 @@ section Points
 
 variable [DecidableEq F]
 
-/-- On an elliptic Tate normal form with `(0, 0)` of exact order `N > 7`, in particular `N = 13`,
+/-- If `(0, 0)` has order greater than `7` on the Tate normal form `Y² + aXY + bY = X³ + bX²`, then
 the denominators of `ofTateCoeffs (a, b)` and of `tateCoeffs ∘ ofTateCoeffs` do not vanish: for
 `c = 1 - a`, the quantities `c`, `b + c`, `c² + b + c` and `b(b + c) - c³` are nonzero. These are
 the hypotheses of `tateCoeffs_ofTateCoeffs`. -/
-theorem ne_zero_of_mem_tateNormalFormExactOrder {N : ℕ} (hN : 7 < N) {a b : F}
-    (hp : (a, b) ∈ PointedWeierstrassCurve.tateNormalFormExactOrder F N) :
+theorem ne_zero_of_seven_lt_addOrderOf_tateNormalForm {a b : F}
+    {h₀ : (tateNormalForm a b).toAffine.Nonsingular 0 0}
+    (hP : 7 < addOrderOf (Point.some 0 0 h₀)) :
     1 - a ≠ 0 ∧ b + (1 - a) ≠ 0 ∧ (1 - a) ^ 2 + b + (1 - a) ≠ 0 ∧
       b * (b + (1 - a)) - (1 - a) ^ 3 ≠ 0 := by
-  obtain ⟨r, s, rfl, rfl, -, hs, hr1, hs1, hrs⟩ := exists_rs_of_mem_tateNormalFormExactOrder hN hp
+  obtain ⟨r, s, rfl, rfl, -, hs, hr1, hs1, hrs⟩ :=
+    exists_rs_of_seven_lt_addOrderOf_tateNormalForm hP
   obtain ⟨h₁, h₂, h₃, h₄⟩ := denominators_rs r s
   have hr1' : r - 1 ≠ 0 := sub_ne_zero.mpr hr1
   rw [h₄, h₃, h₂, h₁]
   exact ⟨mul_ne_zero hs hr1', neg_ne_zero.mpr (mul_ne_zero hs (pow_ne_zero 2 hr1')),
     mul_ne_zero (mul_ne_zero hs (pow_ne_zero 2 hr1')) (sub_ne_zero.mpr hs1),
     mul_ne_zero (mul_ne_zero (pow_ne_zero 2 hs) (pow_ne_zero 3 hr1')) (sub_ne_zero.mpr hrs)⟩
+
+/-- On an elliptic Tate normal form with `(0, 0)` of exact order `N > 7`, in particular `N = 13`,
+the denominators `c`, `b + c`, `c² + b + c` and `b(b + c) - c³` (for `c = 1 - a`) of
+`ofTateCoeffs (a, b)` and of `tateCoeffs ∘ ofTateCoeffs` are nonzero
+(`ne_zero_of_seven_lt_addOrderOf_tateNormalForm`). -/
+theorem ne_zero_of_mem_tateNormalFormExactOrder {N : ℕ} (hN : 7 < N) {a b : F}
+    (hp : (a, b) ∈ PointedWeierstrassCurve.tateNormalFormExactOrder F N) :
+    1 - a ≠ 0 ∧ b + (1 - a) ≠ 0 ∧ (1 - a) ^ 2 + b + (1 - a) ≠ 0 ∧
+      b * (b + (1 - a)) - (1 - a) ^ 3 ≠ 0 := by
+  obtain ⟨hb, hX⟩ := PointedWeierstrassCurve.mem_tateNormalFormExactOrder_iff.mp hp
+  rw [PointedWeierstrassCurve.tateNormalForm_def, PointedWeierstrassCurve.mem_exactOrder_iff]
+    at hX
+  exact ne_zero_of_seven_lt_addOrderOf_tateNormalForm (by rw [hX.2]; exact hN)
 
 /-- **The `13`-division relation in the coordinates `(r, s)`.** On the Tate normal form
 `Y² + aXY + bY = X³ + bX²` with `(a, b) = (1 + s - rs, rs - r²s)`, on which `(0, 0)` is
@@ -447,14 +464,20 @@ theorem thirteen_nsmul_eq_zero_iff {r s : F}
 `tateCoeffs x y`. -/
 theorem tateCoeffs_mem_tateNormalFormExactOrder {x y : F} (hp : (x, y) ∈ noncuspidal F) :
     tateCoeffs x y ∈ PointedWeierstrassCurve.tateNormalFormExactOrder F 13 := by
-  obtain ⟨-, -, -, hr, hs, hr1, hG⟩ := rs_of_mem_noncuspidal hp
-  have hb := b_ne_zero (b := (tateCoeffs x y).2) rfl hr hs hr1
+  obtain ⟨hx, hy, hy1, hxy, hs⟩ := ne_zero_of_mem_noncuspidal hp
+  have h₀ : (tateNormalForm (tateCoeffs x y).1 (tateCoeffs x y).2).toAffine.Nonsingular 0 0 :=
+    (nonsingular_tateNormalForm_rs_iff (r := 1 - x * y) (s := 1 - x * y / (y + 1)) rfl).mpr
+      ⟨sub_ne_zero.mpr (Ne.symm hxy),
+        by rw [one_sub_div hy1]; exact div_ne_zero (sub_ne_zero.mpr hs) hy1,
+        fun h ↦ mul_ne_zero hx hy (by linear_combination -h)⟩
+  have hb : (tateCoeffs x y).2 ≠ 0 := by simpa using (nonsingular_zero.mp h₀).2
   have : Fact (Nat.Prime 13) := ⟨by decide⟩
   refine PointedWeierstrassCurve.mem_tateNormalFormExactOrder_iff.mpr ⟨hb, ?_⟩
   rw [PointedWeierstrassCurve.tateNormalForm_def, PointedWeierstrassCurve.mem_exactOrder_iff]
   exact ⟨⟨isUnit_iff_ne_zero.mpr hp.2⟩,
     addOrderOf_eq_prime ((thirteen_nsmul_zero_eq_zero_iff_of_eq (a := (tateCoeffs x y).1)
-      (b := (tateCoeffs x y).2) rfl rfl).mpr hG) (Point.some_ne_zero _)⟩
+      (b := (tateCoeffs x y).2) rfl rfl).mpr (tateRelation_eq_zero_of_equation hy1 hp.1))
+      (Point.some_ne_zero _)⟩
 
 /-- The inverse map sends an elliptic Tate normal form with `(0, 0)` of exact order `13` to a
 noncuspidal point of `y² + (x³ + x² + 1) y = x² + x`. -/
@@ -482,9 +505,8 @@ noncomputable def noncuspidalEquiv :
   toFun p := ⟨tateCoeffs p.val.1 p.val.2, tateCoeffs_mem_tateNormalFormExactOrder p.property⟩
   invFun p := ⟨ofTateCoeffs p.val, ofTateCoeffs_mem_noncuspidal p.property⟩
   left_inv p := by
-    obtain ⟨hx, hy, hy1, -, hs, -⟩ := rs_of_mem_noncuspidal p.property
-    refine Subtype.ext (ofTateCoeffs_tateCoeffs hx hy hy1 fun h ↦ hs ?_)
-    rw [h]; field_simp [hy1]; ring
+    obtain ⟨hx, hy, hy1, -, hs⟩ := ne_zero_of_mem_noncuspidal p.property
+    exact Subtype.ext (ofTateCoeffs_tateCoeffs hx hy hy1 hs)
   right_inv := by
     rintro ⟨⟨a, b⟩, hp⟩
     obtain ⟨hc, hbc, h₁, h₂⟩ := ne_zero_of_mem_tateNormalFormExactOrder (by norm_num) hp

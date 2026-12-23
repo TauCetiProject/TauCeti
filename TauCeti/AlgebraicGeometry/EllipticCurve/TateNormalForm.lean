@@ -72,8 +72,9 @@ relative dimension `1` over `ℤ`
   discriminant `b⁴(1 - 16b)` and ellipticity criterion for the `a = 1` specialization.
 * `TauCeti.exists_rs_of_ne_zero`: Reichert's coordinates `(r, s)`, with `a = 1 + s - rs` and
   `b = rs - r²s`, of a Tate normal form with `1 - a ≠ 0` and `b + (1 - a) ≠ 0`.
-* `TauCeti.tateNormalForm_Δ_rs`, `TauCeti.ne_of_nonsingular_tateNormalForm_rs`: the discriminant in
-  Reichert's coordinates, and the conditions `r, s ≠ 0`, `r ≠ 1` for `(0, 0)` to be nonsingular.
+* `TauCeti.tateNormalForm_Δ_rs`, `TauCeti.ne_of_nonsingular_tateNormalForm_rs`,
+  `TauCeti.nonsingular_tateNormalForm_rs_iff`: the discriminant in Reichert's coordinates, and the
+  conditions `r, s ≠ 0`, `r ≠ 1` for `(0, 0)` to be nonsingular (sufficient over a domain).
 * `WeierstrassCurve.equation_tateNormalForm_neg_mul_sub_one`,
   `WeierstrassCurve.evalEval_ψ₂_tateNormalForm_neg_mul_sub_one`: the point `(-b, b(a - 1))` lies on
   the Tate normal form and has `ψ₂(-b, b(a - 1)) = b(a - 1)`.
@@ -1008,6 +1009,16 @@ theorem ne_of_nonsingular_tateNormalForm_rs (h₀ : (tateNormalForm a b).toAffin
   rw [hb, show r * s - r ^ 2 * s = -(r * s * (r - 1)) by ring, neg_ne_zero] at hb₀
   exact ⟨left_ne_zero_of_mul (left_ne_zero_of_mul hb₀),
     right_ne_zero_of_mul (left_ne_zero_of_mul hb₀), sub_ne_zero.mp (right_ne_zero_of_mul hb₀)⟩
+
+omit ha in
+/-- Over a ring without zero divisors, on the Tate normal form with `b = rs - r²s = -rs(r - 1)`,
+the point `(0, 0)` is nonsingular exactly when `r ≠ 0`, `s ≠ 0` and `r ≠ 1`. -/
+theorem nonsingular_tateNormalForm_rs_iff [NoZeroDivisors R] :
+    (tateNormalForm a b).toAffine.Nonsingular 0 0 ↔ r ≠ 0 ∧ s ≠ 0 ∧ r ≠ 1 := by
+  refine ⟨ne_of_nonsingular_tateNormalForm_rs hb, fun ⟨hr, hs, hr1⟩ ↦
+    nonsingular_tateNormalForm_zero a ?_⟩
+  rw [hb, show r * s - r ^ 2 * s = -(r * s * (r - 1)) by ring]
+  exact neg_ne_zero.mpr (mul_ne_zero (mul_ne_zero hr hs) (sub_ne_zero.mpr hr1))
 
 end CommRing
 
