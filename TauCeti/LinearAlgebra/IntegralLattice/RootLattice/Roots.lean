@@ -134,7 +134,7 @@ private theorem exists_coroot_eq_of_mem_normTwoShell {v : Fin t.rank → ℤ}
     ∃ k, (t.simplyConnectedRootDatum hv).coroot k = v := by
   set P := t.simplyConnectedRootDatum hv
   have hB : t.cartanMatrix.PosDef :=
-    TauCeti.Matrix.posDef_map_intCast_iff.mp ht.posDef_map_intCast_cartanMatrix
+    Matrix.posDef_map_intCast_iff.mp ht.posDef_map_intCast_cartanMatrix
   have hoff : ∀ i j, i ≠ j → t.cartanMatrix i j ≤ 0 := fun _ _ ↦ t.cartanMatrix_apply_le_zero_of_ne
   -- The nonnegative vectors of the shell, by height induction: adding `eᵢ` to a coroot `c` stays
   -- in the shell exactly when `(c, αᵢ) = -1`, and then `c + eᵢ` is the simple reflection of `c`.

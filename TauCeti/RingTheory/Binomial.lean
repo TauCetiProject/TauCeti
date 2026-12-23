@@ -967,7 +967,8 @@ theorem intCast_choose_add_one_three {R : Type*} [Ring R] [Algebra ℚ R] (m : �
       (1 / 6 : ℚ) * ((m : ℚ) ^ 3 - m) := by
     rw [← TauCeti.Ring.choose_intCast,
       TauCeti.Ring.choose_eq_inv_factorial_mul_eval_descPochhammer]
-    norm_num [descPochhammer_eval_eq_prod_range, Finset.prod_range_succ, Nat.factorial]
+    norm_num [descPochhammer_eval_eq_prod_range, Finset.prod_range_succ,
+      Nat.factorial_succ, Nat.factorial_zero]
     ring
   have hR := congrArg (algebraMap ℚ R) hQ
   simpa only [map_intCast, map_mul, map_sub, map_pow] using hR

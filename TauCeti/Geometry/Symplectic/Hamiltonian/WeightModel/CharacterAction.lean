@@ -67,6 +67,8 @@ uniqueness half of Delzant's classification.
 
 ## Main results
 
+* `TauCeti.stdSymplecticForm_smul_characterRotationAction`: the action through characters
+  preserves the standard symplectic form.
 * `TauCeti.contMDiffSMul_characterRotationAction`: the action through characters is smooth.
 * `TauCeti.mulInvariantExp_smul_eq_weightRotation`: `exp ξ` acts by the rotation by `α(ξ)`.
 * `TauCeti.fundamentalLinearMap_eq_weightGenerator`: the fundamental vector fields are the

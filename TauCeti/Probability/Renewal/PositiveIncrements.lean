@@ -51,7 +51,8 @@ private theorem renewalMeasure_cond_compl_zero_real_Iic (hμ : μ {0} < 1) (t : 
       μ.real {0}ᶜ * μ.renewalMeasure.real (Iic t) := by
   let ν := μ[|{0}ᶜ]
   let q := μ.real {0}ᶜ
-  have hν : IsProbabilityMeasure ν := isProbabilityMeasure_cond_compl_singleton hμ.ne
+  have hν : IsProbabilityMeasure ν :=
+    isProbabilityMeasure_cond_compl_of_ne_one hμ.ne
   have hν0 : ν {0} < 1 := by simp [ν]
   have := isLocallyFiniteMeasure_renewalMeasure μ hμ
   have := isLocallyFiniteMeasure_renewalMeasure ν hν0
@@ -101,7 +102,7 @@ the probability of a positive increment. The equality includes zero-time cluster
 at positive times, and allows infinite mean. -/
 theorem renewalMeasure_cond_compl_zero (hμ : μ {0} < 1) :
     (μ[|{0}ᶜ]).renewalMeasure = μ {0}ᶜ • μ.renewalMeasure := by
-  have := isProbabilityMeasure_cond_compl_singleton hμ.ne
+  have := isProbabilityMeasure_cond_compl_of_ne_one hμ.ne
   have hν0 : μ[|{0}ᶜ] {0} < 1 := by simp
   have := isLocallyFiniteMeasure_renewalMeasure μ hμ
   have := isLocallyFiniteMeasure_renewalMeasure μ[|{0}ᶜ] hν0

@@ -447,7 +447,7 @@ private theorem quantumDividedPower_e_smul_quantumDividedPower_f_smul_mem_singul
     -- Only the term `t = a + 1` survives, since `Eⱼ` kills `m`.
     rcases ht'.1.lt_or_eq with h | rfl
     · obtain ⟨r, hr⟩ : ∃ r, a + 1 - t = r + 1 := ⟨a - t, by omega⟩
-      rw [mul_smul, hr, quantumDividedPower_e_succ_smul (he j), smul_zero]
+      rw [mul_smul, hr, quantumDividedPower_e_succ_smul_eq_zero (he j), smul_zero]
       exact zero_mem _
     rw [Nat.sub_self, quantumDividedPower_zero, mul_one, mul_smul,
       toralBinomial_simpleTorus_smul hv hm, smul_comm]
@@ -456,7 +456,7 @@ private theorem quantumDividedPower_e_smul_quantumDividedPower_f_smul_mem_singul
     · rw [powLaurentQuantumBinomial_eq_zero (by omega) (by omega), zero_smul]
       exact zero_mem _
   · rw [← mul_smul, quantumDividedPower_e_mul_quantumDividedPower_f_of_ne hij, mul_smul,
-      quantumDividedPower_e_succ_smul (he j), smul_zero]
+      quantumDividedPower_e_succ_smul_eq_zero (he j), smul_zero]
     exact zero_mem _
 
 /-- `U_A⁰ U_A⁺` preserves the span of the `Fᵢ^(n) m`, `n > ⟨λ, hᵢ⟩`. -/
@@ -548,7 +548,7 @@ private theorem smul_mem_map_presentedWeylKernel_of_mem_span (hv : IsGenericQuan
       (x : U) • m ∈ (presentedWeylKernel D K lam).map (evalAt m) := by
     refine forall_mem_presentedWeylRelations_iff.mpr
       ⟨fun y => hsub ?_, fun y c n => hsub ?_, fun i n => hsub ?_,
-        fun i r => h0 (quantumDividedPower_e_succ_smul (he i) r _), fun i n hn => ?_⟩
+        fun i r => h0 (quantumDividedPower_e_succ_smul_eq_zero (he i) r _), fun i n hn => ?_⟩
     · rw [mem_weightSpace.mp hm, ← algebraMap_T_eq_laurentParameter_zpow, algebraMap_smul]
     · rw [toralBinomial_smul_of_k_smul_zpow D (mem_weightSpace.mp hm y) c
         (quantumFactorial_ne_zero hv n), algebraMap_smul]

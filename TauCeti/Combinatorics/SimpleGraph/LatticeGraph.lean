@@ -51,6 +51,8 @@ matters only for `d = 0`. In a subgraph of `ℤ^d`, every ball of finite radius 
   `2d (2d - 1) ^ (n - 1)` paths of length `n` start at `x`;
 * `TauCeti.latticeGraph_encard_setOfPred_isPath_length_getVert_one_le` — at most
   `(2d - 1) ^ (n - 1)` of the paths of length `n` from `x` have second vertex `y`;
+* `TauCeti.latticeGraph_encard_setOfPred_isCycle_length_snd_le` — at most `(2d - 1) ^ (n - 2)`
+  cycles of length `n` start at `x` with second vertex `y`;
 * `TauCeti.finite_ball_of_le_latticeGraph` — in a subgraph of `ℤ^d`, every ball of finite radius
   is finite.
 
@@ -251,6 +253,13 @@ theorem latticeGraph_encard_setOfPred_isPath_length_getVert_one_le (x y : Fin d 
     {q : Σ z, (latticeGraph d).Walk x z | q.2.IsPath ∧ q.2.length = n ∧ q.2.getVert 1 = y}.encard ≤
       ((2 * d - 1) ^ (n - 1) : ℕ) :=
   encard_setOfPred_isPath_length_getVert_one_le (fun _ => by simp) x y n
+
+/-- At most `(2d - 1) ^ (n - 2)` cycles of length `n` in `ℤ^d` start with the step
+from `x` to `y`. -/
+theorem latticeGraph_encard_setOfPred_isCycle_length_snd_le (x y : Fin d → ℤ) (n : ℕ) :
+    {c : (latticeGraph d).Walk x x | c.IsCycle ∧ c.length = n ∧ c.snd = y}.encard ≤
+      ((2 * d - 1) ^ (n - 2) : ℕ) :=
+  encard_setOfPred_isCycle_length_snd_le (fun _ => by simp) x y n
 
 /-- In a subgraph of `ℤ^d`, every ball of finite radius is finite. -/
 theorem finite_ball_of_le_latticeGraph {G : SimpleGraph (Fin d → ℤ)}

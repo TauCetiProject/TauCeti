@@ -72,10 +72,7 @@ theorem pi_restrict_eq_pow_smul_pi_cond (μ : Measure α) (S : Set α) (hμS : �
     Measure.pi (fun _ : ι ↦ μ.restrict S) =
       μ S ^ Fintype.card ι • Measure.pi (fun _ : ι ↦ μ[|S]) := by
   have hrestrict : μ.restrict S = (μ S).toNNReal • μ[|S] := by
-    rw [ENNReal.smul_def, ENNReal.coe_toNNReal hμS]
-    by_cases hμS₀ : μ S = 0
-    · simp [Measure.restrict_eq_zero.2 hμS₀, hμS₀]
-    rw [ProbabilityTheory.cond, smul_smul, ENNReal.mul_inv_cancel hμS₀ hμS, one_smul]
+    rw [ENNReal.smul_def, ENNReal.coe_toNNReal hμS, ProbabilityTheory.measure_smul_cond hμS]
   rw [hrestrict, Measure.pi_smul, Finset.prod_const, Finset.card_univ, ENNReal.smul_def,
     ENNReal.coe_pow, ENNReal.coe_toNNReal hμS]
 
