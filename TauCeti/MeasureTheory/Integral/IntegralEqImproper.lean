@@ -15,7 +15,9 @@ import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationThm
 import Mathlib.Topology.Algebra.Module.FiniteDimension
+import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
+import TauCeti.Topology.Algebra.Support
 
 /-!
 # Derivatives of improper tail integrals
@@ -45,7 +47,9 @@ and its derivative `f'` on `(a, ∞)` are both integrable on `(a, ∞)`, then
 (`MeasureTheory.integral_Ioi_of_hasDerivAt_of_integrableOn`).
 
 For a compactly supported `C¹` map `u` on a real normed space, integrating its derivative along a
-ray from `w` recovers `-u w` (`HasCompactSupport.integral_Ioi_fderiv_apply_ray`). For a compactly
+ray from `w` recovers `-u w` (`HasCompactSupport.integral_Ioi_fderiv_apply_ray`); for a map
+`g : E × ℝ → F`, integrating its second-coordinate derivative over a half-line slice `(x₀, ∞)`
+recovers `-g (t, x₀)` (`HasCompactSupport.integral_Ioi_fderiv_snd`). For a compactly
 supported `C¹` function `ψ` on `ℝ`, the function `x ↦ x ψ' x` is integrable
 (`HasCompactSupport.integrable_id_mul_deriv`) and integration by parts gives `∫ x ψ' x = -∫ ψ`
 (`HasCompactSupport.integral_id_mul_deriv_eq_neg_integral`). Such a `ψ`, with values in a normed
@@ -333,6 +337,16 @@ theorem HasCompactSupport.integral_Ioi_fderiv_apply_ray {u : E → F}
   have h := hline.integral_Ioi_deriv_eq (f := fun r : ℝ => u (w + r • e))
     (hu.comp (by fun_prop : ContDiff ℝ 1 fun r : ℝ => w + r • e)) 0
   simpa only [hderiv, zero_smul, add_zero] using h
+
+/-- Integrating the second-coordinate derivative of a compactly supported `C¹` map
+`g : E × ℝ → F` over the half-line `(x₀, ∞)` recovers `-g (t, x₀)`. -/
+theorem HasCompactSupport.integral_Ioi_fderiv_snd {g : E × ℝ → F}
+    (hc : HasCompactSupport g) (hg : ContDiff ℝ 1 g) (t : E) (x₀ : ℝ) :
+    ∫ x in Ioi x₀, fderiv ℝ g (t, x) (0, 1) = -g (t, x₀) := by
+  have hderiv (x : ℝ) : deriv (fun x : ℝ ↦ g (t, x)) x = fderiv ℝ g (t, x) (0, 1) :=
+    (TauCeti.hasDerivAt_slice_right (hg.differentiable one_ne_zero (t, x))).deriv
+  simpa only [Function.comp_def, id_eq, hderiv] using (hc.comp_prodMk_right t).integral_Ioi_deriv_eq
+    (hg.comp (contDiff_const.prodMk contDiff_id)) x₀
 
 end Ray
 

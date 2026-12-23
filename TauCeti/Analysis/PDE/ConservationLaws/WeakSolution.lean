@@ -80,6 +80,15 @@ open MeasureTheory Set Filter
 
 namespace TauCeti
 
+/-- `HasUncurry` on a two-variable space-time function evaluates at the pair `(p.1, p.2)`. -/
+private theorem uncurry_apply {E : Type*} (u : ℝ → ℝ → E) (p : ℝ × ℝ) : ↿u p = u p.1 p.2 :=
+  -- Unfolds `hasUncurryInduction` and `hasUncurryBase`.
+  rfl
+
+/-- `HasUncurry` on a two-variable space-time function agrees with `Function.uncurry`. -/
+private theorem uncurry_eq_uncurry {E : Type*} (u : ℝ → ℝ → E) : ↿u = Function.uncurry u :=
+  funext fun p ↦ uncurry_apply u p
+
 section General
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -160,7 +169,9 @@ theorem IsWeakConservationLawOn.congr_ae (h : IsWeakConservationLawOn f W u)
     rw [← Measure.volume_eq_prod]
     filter_upwards [(ae_restrict_iff' (isClosed_tsupport φ).measurableSet).1 hK] with p hp
     by_cases hx : p ∈ tsupport φ
-    · simp [show u p.1 p.2 = v p.1 p.2 from hp hx]
+    · have hEq := hp hx
+      simp only [uncurry_apply] at hEq
+      simp [hEq]
     · simp [fderiv_of_notMem_tsupport ℝ hx]
   refine integral_congr_ae ?_
   filter_upwards [Measure.ae_ae_of_ae_prod hae] with t ht
@@ -170,7 +181,9 @@ theorem IsWeakConservationLawOn.congr_ae (h : IsWeakConservationLawOn f W u)
 theorem IsWeakConservationLawOn.congr (h : IsWeakConservationLawOn f W u)
     (hW : MeasurableSet W) (huv : ∀ t x, (t, x) ∈ W → u t x = v t x) :
     IsWeakConservationLawOn f W v :=
-  h.congr_ae (ae_restrict_of_forall_mem hW fun p hp ↦ huv p.1 p.2 hp)
+  h.congr_ae (ae_restrict_of_forall_mem hW fun p hp ↦ by
+    simp only [uncurry_apply]
+    exact huv p.1 p.2 hp)
 
 /-- A weak solution with an initial datum is a weak solution on the open half-plane `t > 0`,
 provided `f ∘ u` is locally integrable there: test functions supported on `t > 0` do not see
@@ -183,8 +196,11 @@ theorem IsWeakConservationLaw.isWeakConservationLawOn [CompleteSpace E] {u₀ : 
       volume.restrict (Ioi (0 : ℝ) ×ˢ (univ : Set ℝ)) := by
     rw [Measure.volume_eq_prod, ← Measure.prod_restrict, Measure.restrict_univ]
   rw [hprod] at hmeas hbdd
+  rw [← uncurry_eq_uncurry] at hmeas
+  have hbdd' : ∀ᵐ z ∂volume.restrict (Ioi (0 : ℝ) ×ˢ (univ : Set ℝ)), ‖↿u z‖ ≤ M :=
+    hbdd.mono fun z hz ↦ by rwa [uncurry_apply]
   refine .of_integral_eq_zero (locallyIntegrableOn_of_locallyIntegrable_restrict
-    ((memLp_top_of_bound hmeas M hbdd).locallyIntegrable le_top)) hf fun φ hφ hφc hφW ↦ ?_
+    ((memLp_top_of_bound hmeas M hbdd').locallyIntegrable le_top)) hf fun φ hφ hφc hφW ↦ ?_
   have hnot {t : ℝ} (ht : t ≤ 0) (x : ℝ) : (t, x) ∉ tsupport φ := fun hx ↦
     (not_lt.2 ht) (hφW hx).1
   have h₀ : ∫ x, φ (0, x) • u₀ x = 0 := by
@@ -206,12 +222,17 @@ private theorem fderiv_add_fderiv_comp_eq {u : ℝ → ℝ → ℝ} {t x : ℝ}
     (hu : DifferentiableAt ℝ ↿u (t, x)) (hf : DifferentiableAt ℝ f (u t x)) :
     fderiv ℝ ↿u (t, x) (1, 0) + fderiv ℝ (fun q ↦ f (↿u q)) (t, x) (0, 1) =
       deriv (fun τ ↦ u τ x) t + deriv f (u t x) * deriv (u t) x := by
-  have h₁ := hasDerivAt_slice_right hu
+  have h₁ : HasDerivAt (u t) (fderiv ℝ ↿u (t, x) (0, 1)) x := by
+    simpa only [uncurry_apply] using hasDerivAt_slice_right hu
   have h₂ := (hf.hasDerivAt.comp x h₁).deriv
   rw [Function.comp_def, ← h₁.deriv] at h₂
-  rw [fderiv_apply_mk_one_zero hu,
-    ← (hasDerivAt_slice_right (u := fun q ↦ f (↿u q)) (hf.comp (t, x) hu)).deriv]
-  exact congrArg _ h₂
+  have hf' : DifferentiableAt ℝ f (↿u (t, x)) := by rwa [uncurry_apply]
+  have hfst : fderiv ℝ ↿u (t, x) (1, 0) = deriv (fun τ ↦ u τ x) t := by
+    simpa only [uncurry_apply] using fderiv_apply_mk_one_zero hu
+  have hsnd : fderiv ℝ (fun q ↦ f (↿u q)) (t, x) (0, 1) = deriv (fun y ↦ f (u t y)) x := by
+    simpa only [uncurry_apply] using
+      (hasDerivAt_slice_right (u := fun q ↦ f (↿u q)) (hf'.comp (t, x) hu)).deriv.symm
+  rw [hfst, hsnd, h₂]
 
 /-- The residual `∂ₜu + ∂ₓf(u)` in terms of total derivatives is continuous on an open set where
 `u` is `C¹`. -/
@@ -240,7 +261,7 @@ private theorem integral_weak_eq_neg (hf : ContDiff ℝ 1 f) (hW : IsOpen W) {u 
       -∫ p, (fderiv ℝ ↿u p (1, 0) + fderiv ℝ (fun q ↦ f (↿u q)) p (0, 1)) * φ p := by
   have h := integral_integral_fderiv_mul_eq_neg hW hu (b := fun q ↦ f (↿u q))
     (hf.comp_contDiffOn hu) hφ hφc hφW
-  conv_lhs at h => simp only [Function.HasUncurry.uncurry, id_eq]
+  conv_lhs at h => simp only [uncurry_apply]
   simpa only [smul_eq_mul] using h
 
 /-- **Weak and classical solutions agree for `C¹` functions.** For a `C¹` flux `f` and `u` that
@@ -328,7 +349,7 @@ private theorem integral_weak_piecewise_eq_curve (hf : ContDiff ℝ 1 f) (hW : I
     integral_eq_zero_of_ae (.of_forall fun t ↦
       setIntegral_eq_zero_of_forall_eq_zero fun x hx ↦ hzeroR (t, x) hx),
     sub_zero, sub_zero] at hid
-  simpa only [Function.HasUncurry.uncurry, id_eq] using hid
+  simpa only [uncurry_apply] using hid
 
 /-- **The Rankine–Hugoniot condition across a curved shock.** Let `f` be a `C¹` flux, `x = s t` a
 `C¹` curve, and `uL`, `uR` functions that are `C¹` on the open sides `W ∩ {x < s t}` and
@@ -365,10 +386,12 @@ theorem isWeakConservationLawOn_piecewise_iff (hf : ContDiff ℝ 1 f) (hW : IsOp
     have hsR' t x (hx : (t, x) ∈ W) (hlt : s t < x) := hsR t x ⟨hx, hlt⟩
     have hγ : ContinuousOn (fun t ↦ (t, s t)) {t | (t, s t) ∈ W} :=
       (continuous_id.prodMk hsc).continuousOn
-    have cL : ContinuousOn (fun t ↦ uL t (s t)) {t | (t, s t) ∈ W} :=
-      hLc.comp hγ fun t ht ↦ ⟨ht, show (t, s t).2 ≤ s (t, s t).1 from le_rfl⟩
-    have cR : ContinuousOn (fun t ↦ uR t (s t)) {t | (t, s t) ∈ W} :=
-      hRc.comp hγ fun t ht ↦ ⟨ht, show s (t, s t).1 ≤ (t, s t).2 from le_rfl⟩
+    have cL : ContinuousOn (fun t ↦ uL t (s t)) {t | (t, s t) ∈ W} := by
+      simpa only [Function.comp_def, uncurry_apply] using
+        hLc.comp hγ fun t ht ↦ ⟨ht, show (t, s t).2 ≤ s (t, s t).1 from le_rfl⟩
+    have cR : ContinuousOn (fun t ↦ uR t (s t)) {t | (t, s t) ∈ W} := by
+      simpa only [Function.comp_def, uncurry_apply] using
+        hRc.comp hγ fun t ht ↦ ⟨ht, show s (t, s t).1 ≤ (t, s t).2 from le_rfl⟩
     refine ⟨hsL', hsR', fun t ht ↦ sub_eq_zero.1 <|
       eq_zero_of_forall_integral_mul_graph_trace_eq_zero hW hs
         (((hf.continuous.comp_continuousOn cL).sub (hf.continuous.comp_continuousOn cR)).sub
@@ -377,9 +400,10 @@ theorem isWeakConservationLawOn_piecewise_iff (hf : ContDiff ℝ 1 f) (hW : IsOp
           (integral_weak_piecewise_eq_curve hf hW hs hL hLc hR hRc hsL' hsR' hφ hφc hφW).symm.trans
             (h.integral_eq_zero hφ hφc hφW)) ht⟩
   · rintro ⟨hsL, hsR, hRH⟩
-    refine .of_integral_eq_zero (locallyIntegrableOn_piecewise hW.measurableSet hsc hLc hRc) ?_
-      fun φ hφ hφc hφW ↦ ?_
-    · simpa only [Function.comp_def, Function.HasUncurry.uncurry, id_eq, apply_ite f] using
+    refine .of_integral_eq_zero ?_ ?_ fun φ hφ hφc hφW ↦ ?_
+    · simpa only [uncurry_eq_uncurry, Function.uncurry_def, uncurry_apply] using
+        locallyIntegrableOn_piecewise (μ := volume) hW.measurableSet hsc hLc hRc
+    · simpa only [Function.comp_def, uncurry_apply, apply_ite f] using
         locallyIntegrableOn_piecewise (μ := volume) hW.measurableSet hsc
           (hf.continuous.comp_continuousOn hLc)
           (hf.continuous.comp_continuousOn hRc)

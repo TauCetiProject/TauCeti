@@ -150,17 +150,6 @@ private theorem integral_integral_fderiv_fst_comp_shear (hs : ContDiff ℝ 1 s)
   simp_rw [hslice]
   rw [integral_sub (hint_res hDc hDs) hDK, hswap, zero_sub]
 
-/-- Integrating the space derivative of a compactly supported `C¹` function `g` on the half-line
-`x > x₀` recovers `-g (t, x₀)`. -/
-private theorem integral_Ioi_fderiv_snd (hg : ContDiff ℝ 1 g) (hgc : HasCompactSupport g)
-    (t x₀ : ℝ) :
-    ∫ x in Ioi x₀, fderiv ℝ g (t, x) (0, 1) = -g (t, x₀) := by
-  have htr := (integral_comp_add_right_Ioi (fun x ↦ fderiv ℝ g (t, x) (0, 1)) 0 x₀).symm
-  rw [zero_add] at htr
-  rw [htr]
-  simpa [Prod.smul_mk, Prod.mk_add_mk, add_comm] using
-    hgc.integral_Ioi_fderiv_apply_ray hg (t, x₀) (e := (0, 1)) (by simp)
-
 /-- The time derivative integrated to the right of the curve is the trace on the curve weighted by
 the speed: `∫ₜ ∫_{x > s t} ∂ₜg = ∫ₜ s'(t) g(t, s t)`. -/
 private theorem integral_integral_Ioi_fderiv_fst (hs : ContDiff ℝ 1 s) (hg : ContDiff ℝ 1 g)
@@ -170,7 +159,7 @@ private theorem integral_integral_Ioi_fderiv_fst (hs : ContDiff ℝ 1 s) (hg : C
       ∫ x in Ioi (s t), fderiv ℝ g (t, x) v = ∫ y in Ioi 0, fderiv ℝ g (t, y + s t) v := by
     simpa [zero_add] using (integral_comp_add_right_Ioi (fun x ↦ fderiv ℝ g (t, x) v) 0 (s t)).symm
   simp_rw [htr, integral_integral_fderiv_fst_comp_shear hs hg hgc, ← htr,
-    integral_Ioi_fderiv_snd hg hgc, ← integral_neg]
+    hgc.integral_Ioi_fderiv_snd hg, ← integral_neg]
   simp
 
 /-! ### Products with a test function -/
@@ -213,13 +202,8 @@ private theorem integrableOn_weakIntegrand {C : Set (ℝ × ℝ)} (hC : IsClosed
       (ha.mono (inter_subset_inter_left C hφW))).add
       (((hφ.continuous_fderiv_apply_const one_ne_zero _).continuousOn).mul
         (hb.mono (inter_subset_inter_left C hφW)))
-  have hI := (hcont.integrableOn_compact (μ := volume) hK).integrable_indicator
-    hK.isClosed.measurableSet
-  rw [← integrable_indicator_iff hC.measurableSet]
-  refine hI.congr (.of_forall fun p ↦ ?_)
-  by_cases hp : p ∈ tsupport φ
-  · by_cases hpC : p ∈ C <;> simp [Set.indicator, hp, hpC]
-  · simp [Set.indicator, hp, fderiv_of_notMem_tsupport ℝ hp]
+  exact (hcont.integrableOn_compact hK).of_forall_sdiff_eq_zero hC.measurableSet fun p hp ↦ by
+    simp [fderiv_of_notMem_tsupport ℝ fun h ↦ hp.2 ⟨h, hp.1⟩]
 
 /-- On a set of space slices, the weak integrand of globally `C¹` fields `(a, b)` against `φ`
 is a time derivative plus a space derivative minus the residual `(∂ₜa + ∂ₓb) φ`. -/
@@ -281,7 +265,7 @@ private theorem integral_integral_Ioi_fderiv_mul_of_contDiff (hs : ContDiff ℝ 
   have j₁ : Integrable fun t ↦ deriv s t * (a (t, s t) * φ (t, s t)) :=
     hcurve ((hs.continuous_deriv le_rfl).mul (hga.continuous.comp hγ)) fun t h ↦ by simp [h]
   simp_rw [setIntegral_weakIntegrand_of_contDiff ha hb hφ hφc _ (Ioi _),
-    integral_Ioi_fderiv_snd hgb hφc.mul_left]
+    hφc.mul_left.integral_Ioi_fderiv_snd (g := fun q ↦ b q * φ q) hgb]
   rw [integral_sub (by exact i₁.add i₂) i₃, integral_add i₁ i₂,
     integral_integral_Ioi_fderiv_fst hs hga hφc.mul_left,
     show ∫ t, (-b (t, s t) + deriv s t * a (t, s t)) * φ (t, s t) =
@@ -358,32 +342,20 @@ private theorem tendsto_integral_integral_Ioi_add (hs : Continuous s) {F : ℝ �
   have hSε (ε : ℝ) : MeasurableSet (Sε ε) :=
     (isOpen_lt ((hs.comp continuous_fst).add continuous_const) continuous_snd).measurableSet
   have hsub {ε : ℝ} (hε : 0 < ε) : Sε ε ⊆ S := fun p hp ↦ by dsimp [S, Sε] at hp ⊢; linarith
-  have heq : ∀ ε, 0 < ε → ∫ t, ∫ x in Ioi (s t + ε), F (t, x) = ∫ p, (Sε ε).indicator F p :=
-    fun ε hε ↦ by
-      rw [integral_indicator (hSε ε), Measure.volume_eq_prod]
-      exact integral_setIntegral_preimage (hSε ε)
-        (by rw [← Measure.volume_eq_prod]; exact hF.mono_set (hsub hε))
-  rw [show ∫ t, ∫ x in Ioi (s t), F (t, x) = ∫ p, S.indicator F p by
-    rw [integral_indicator hS, Measure.volume_eq_prod]
-    exact integral_setIntegral_preimage hS (by rw [← Measure.volume_eq_prod]; exact hF)]
-  refine (tendsto_integral_filter_of_dominated_convergence (fun p ↦ ‖S.indicator F p‖)
-    (eventually_nhdsWithin_of_forall fun ε hε ↦
-      ((hF.mono_set (hsub hε)).integrable_indicator (hSε ε)).aestronglyMeasurable)
-    (eventually_nhdsWithin_of_forall fun ε hε ↦ .of_forall fun p ↦ ?_)
-    (hF.integrable_indicator hS).norm
-    (.of_forall fun p ↦ ?_)).congr'
-    (eventually_nhdsWithin_of_forall fun ε hε ↦ (heq ε hε).symm)
-  · by_cases hp : p ∈ Sε ε
-    · simp [Set.indicator, hp, hsub hε hp]
-    · simp [Set.indicator, hp]
-  · by_cases hp : p ∈ S
-    · refine tendsto_const_nhds.congr' ?_
+  have hφ : AECover (volume.restrict S) (𝓝[>] 0) Sε :=
+    aecover_restrict_of_ae_imp hS (ae_of_all _ fun p (hp : s p.1 < p.2) ↦ by
       filter_upwards [Ioo_mem_nhdsGT (sub_pos.2 hp)] with ε hε
-      have hpε : p ∈ Sε ε := by dsimp [Sε]; linarith [hε.2]
-      simp only [Set.indicator_of_mem hpε, Set.indicator_of_mem hp]
-    · refine tendsto_const_nhds.congr' (eventually_nhdsWithin_of_forall fun ε hε ↦ ?_)
-      have hpε : p ∉ Sε ε := fun h ↦ hp (hsub hε h)
-      simp only [Set.indicator_of_notMem hpε, Set.indicator_of_notMem hp]
+      simp only [Sε, mem_ofPred_eq]
+      linarith [hε.2]) hSε
+  have heqS : ∫ t, ∫ x in Ioi (s t), F (t, x) = ∫ p in S, F p := by
+    rw [Measure.volume_eq_prod]
+    exact integral_setIntegral_preimage hS (by rw [← Measure.volume_eq_prod]; exact hF)
+  rw [heqS]
+  refine (hφ.integral_tendsto_of_countably_generated hF).congr'
+    (eventually_nhdsWithin_of_forall fun ε hε ↦ ?_)
+  rw [Measure.restrict_restrict (hSε ε), inter_eq_left.2 (hsub hε), Measure.volume_eq_prod]
+  exact (integral_setIntegral_preimage (hSε ε)
+    (by rw [← Measure.volume_eq_prod]; exact hF.mono_set (hsub hε))).symm
 
 /-- Passing to the limit `ε → 0⁺` in the curve integral along `x = s t + ε`. -/
 private theorem tendsto_integral_curve_add (hs : Continuous s) (hW : IsOpen W)
