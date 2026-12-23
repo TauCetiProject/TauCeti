@@ -321,15 +321,27 @@ section Coefficients
 variable {k R M} {N : Type w} [AddCommGroup N] [Module k N] [Module R N] [Module Rᵐᵒᵖ N]
   [IsScalarTower k R N] [IsScalarTower k Rᵐᵒᵖ N] [SMulCommClass R Rᵐᵒᵖ N]
 
+/-- Postcomposition by an `R`-linear map on the modules of Hochschild cochains. -/
+private def hochschildCommCochainsMap (f : M →ₗ[R] N) (n : ℕ) :
+    ((Fin n → R) →ₘₗ[k] M) →ₗ[R] ((Fin n → R) →ₘₗ[k] N) where
+  toFun := (f.restrictScalars k).compMultilinearMap
+  map_add' := (f.restrictScalars k).compMultilinearMap_add
+  map_smul' := fun r g ↦ MultilinearMap.ext fun a ↦ f.map_smul r (g a)
+
+omit [Module Rᵐᵒᵖ M] [IsScalarTower k Rᵐᵒᵖ M] [SMulCommClass R Rᵐᵒᵖ M]
+  [Module Rᵐᵒᵖ N] [IsScalarTower k Rᵐᵒᵖ N] [SMulCommClass R Rᵐᵒᵖ N] in
+@[simp]
+private theorem hochschildCommCochainsMap_apply (f : M →ₗ[R] N) (n : ℕ)
+    (g : (Fin n → R) →ₘₗ[k] M) :
+    hochschildCommCochainsMap f n g = (f.restrictScalars k).compMultilinearMap g :=
+  rfl
+
 /-- A bimodule homomorphism induces an `R`-linear map of Hochschild cochain complexes. -/
 noncomputable def _root_.LinearMap.hochschildCommBimoduleCochainComplexMap (f : M →ₗ[R] N)
     (hr : ∀ (a : R) (m : M), f (op a • m) = op a • f m) :
     hochschildCommBimoduleCochainComplex k R M ⟶ hochschildCommBimoduleCochainComplex k R N where
   f n := (hochschildCommBimoduleCochainComplexXIso k R M n).hom ≫ ModuleCat.ofHom
-    ({ toFun := (f.restrictScalars k).compMultilinearMap
-       map_add' := (f.restrictScalars k).compMultilinearMap_add
-       map_smul' := fun r g ↦ MultilinearMap.ext fun a ↦ f.map_smul r (g a) } :
-      ((Fin n → R) →ₘₗ[k] M) →ₗ[R] ((Fin n → R) →ₘₗ[k] N)) ≫
+    (hochschildCommCochainsMap (k := k) f n) ≫
     (hochschildCommBimoduleCochainComplexXIso k R N n).inv
   comm' i j hij := by
     obtain rfl : i + 1 = j := hij
@@ -347,20 +359,29 @@ noncomputable def _root_.LinearMap.hochschildCommBimoduleCochainComplexMap (f : 
           (f.restrictScalars k).compMultilinearMapₗ k :=
       MultilinearMap.mapLinearMap_id_eq_compMultilinearMapₗ _
     rw [he, he] at h
-    exact LinearMap.ext fun g ↦ LinearMap.congr_fun h g
+    ext g : 1
+    simp only [ModuleCat.hom_comp, ModuleCat.hom_ofHom, LinearMap.comp_apply,
+      hochschildCommCochainsMap_apply, hochschildCommBimoduleCoboundary_apply]
+    simpa only [LinearMap.comp_apply, LinearMap.compMultilinearMapₗ_apply] using
+      LinearMap.congr_fun h g
 
 /-- Under the term identifications, the coefficient map is postcomposition in every arity. -/
 @[simp]
 theorem _root_.LinearMap.hochschildCommBimoduleCochainComplexMap_f_apply (f : M →ₗ[R] N)
     (hr : ∀ (a : R) (m : M), f (op a • m) = op a • f m) {n : ℕ}
-    (g : (Fin n → R) →ₘₗ[k] M) (a : Fin n → R) :
+    (x : (hochschildCommBimoduleCochainComplex k R M).X n) :
     (hochschildCommBimoduleCochainComplexXIso k R N n).hom
-        ((f.hochschildCommBimoduleCochainComplexMap hr).f n
-          ((hochschildCommBimoduleCochainComplexXIso k R M n).inv g)) a = f (g a) := by
-  simp only [LinearMap.hochschildCommBimoduleCochainComplexMap, ModuleCat.comp_apply,
-    Iso.inv_hom_id_apply]
-  rw [ModuleCat.comp_apply, Iso.inv_hom_id_apply]
-  exact LinearMap.compMultilinearMap_apply (f.restrictScalars k) g a
+        ((f.hochschildCommBimoduleCochainComplexMap hr).f n x) =
+      (f.restrictScalars k).compMultilinearMap
+        ((hochschildCommBimoduleCochainComplexXIso k R M n).hom x) := by
+  have h : (f.hochschildCommBimoduleCochainComplexMap hr).f n ≫
+      (hochschildCommBimoduleCochainComplexXIso k R N n).hom =
+      (hochschildCommBimoduleCochainComplexXIso k R M n).hom ≫
+        ModuleCat.ofHom (hochschildCommCochainsMap (k := k) f n) := by
+    simp only [LinearMap.hochschildCommBimoduleCochainComplexMap, Category.assoc,
+      Iso.inv_hom_id, Category.comp_id]
+  rw [← ModuleCat.comp_apply, h, ModuleCat.comp_apply, ModuleCat.ofHom_apply,
+    hochschildCommCochainsMap_apply]
 
 /-- The identity on coefficients induces the identity on the `R`-linear Hochschild cochain
 complex. -/
@@ -374,10 +395,11 @@ theorem _root_.LinearMap.hochschildCommBimoduleCochainComplexMap_id :
   intro x
   apply hochschildCommBimoduleCochainComplex_X_ext_iff.2
   ext a
-  simpa only [Iso.hom_inv_id_apply, HomologicalComplex.id_f, ModuleCat.id_apply,
-    LinearMap.id_apply] using
-    (LinearMap.id : M →ₗ[R] M).hochschildCommBimoduleCochainComplexMap_f_apply
-      (fun _ _ ↦ rfl) ((hochschildCommBimoduleCochainComplexXIso k R M n).hom x) a
+  simp only [HomologicalComplex.id_f, ModuleCat.id_apply]
+  have h := (LinearMap.id : M →ₗ[R] M).hochschildCommBimoduleCochainComplexMap_f_apply
+    (fun _ _ ↦ rfl) x
+  rw [h, LinearMap.compMultilinearMap_apply, LinearMap.restrictScalars_apply,
+    LinearMap.id_apply]
 
 variable {P : Type w} [AddCommGroup P] [Module k P] [Module R P] [Module Rᵐᵒᵖ P]
   [IsScalarTower k R P] [IsScalarTower k Rᵐᵒᵖ P] [SMulCommClass R Rᵐᵒᵖ P]
@@ -397,16 +419,14 @@ theorem _root_.LinearMap.hochschildCommBimoduleCochainComplexMap_comp
   apply hochschildCommBimoduleCochainComplex_X_ext_iff.2
   ext a
   simp only [HomologicalComplex.comp_f, ModuleCat.comp_apply]
-  have h₁ := f.hochschildCommBimoduleCochainComplexMap_f_apply hf
-    ((hochschildCommBimoduleCochainComplexXIso k R M n).hom x) a
+  have h₁ := f.hochschildCommBimoduleCochainComplexMap_f_apply hf x
   have h₂ := g.hochschildCommBimoduleCochainComplexMap_f_apply hg
-    ((hochschildCommBimoduleCochainComplexXIso k R N n).hom
-      ((f.hochschildCommBimoduleCochainComplexMap hf).f n x)) a
+    ((f.hochschildCommBimoduleCochainComplexMap hf).f n x)
   have h₃ := (g ∘ₗ f).hochschildCommBimoduleCochainComplexMap_f_apply
-    (k := k) (fun a m ↦ by simp [hf, hg])
-    ((hochschildCommBimoduleCochainComplexXIso k R M n).hom x) a
-  simp only [Iso.hom_inv_id_apply, LinearMap.comp_apply] at h₁ h₂ h₃
+    (fun a m ↦ by simp [hf, hg]) x
   rw [h₂, h₁, h₃]
+  simp only [LinearMap.compMultilinearMap_apply, LinearMap.restrictScalars_apply,
+    LinearMap.comp_apply]
 
 /-- Restricting scalars of the coefficient cochain map recovers the classical coefficient map. -/
 @[reassoc]
@@ -420,9 +440,14 @@ theorem _root_.LinearMap.hochschildCommBimoduleCochainComplexRestrictScalarsIso_
           (fun a m ↦ f.map_smul a m) hr := by
   apply HomologicalComplex.hom_ext
   intro n
+  simp only [HomologicalComplex.comp_f, Functor.mapHomologicalComplex_map_f]
+  apply (cancel_mono (hochschildBimoduleCochainComplexXIso k R N n).hom).1
+  rw [Category.assoc, Category.assoc]
+  -- The intertwining hypotheses use the identity algebra homomorphism, which is semireducible.
+  erw [NonUnitalAlgHom.hochschildBimoduleCochainComplexMap_id_f]
   apply ConcreteCategory.hom_ext
   intro x
-  apply hochschildBimoduleCochainComplex_X_ext_iff.2
+  -- The restricted module has the same underlying carrier as the original module.
   let y : (hochschildCommBimoduleCochainComplex k R M).X n := x
   have hM := hochschildCommBimoduleCochainComplexRestrictScalarsIso_hom_f_apply n
     ((hochschildCommBimoduleCochainComplexXIso k R M n).hom y)
@@ -430,30 +455,11 @@ theorem _root_.LinearMap.hochschildCommBimoduleCochainComplexRestrictScalarsIso_
     ((hochschildCommBimoduleCochainComplexXIso k R N n).hom
       ((f.hochschildCommBimoduleCochainComplexMap hr).f n y))
   simp only [Iso.hom_inv_id_apply] at hM hN
-  simp only [HomologicalComplex.comp_f, ModuleCat.comp_apply, Functor.mapHomologicalComplex_map_f]
-  -- The restriction of scalars preserves the underlying function of a module morphism.
-  refine (congrArg (fun z : (hochschildCommBimoduleCochainComplex k R N).X n ↦
-    (hochschildBimoduleCochainComplexXIso k R N n).hom
-      ((hochschildCommBimoduleCochainComplexRestrictScalarsIso k R N).hom.f n z))
-    (ModuleCat.restrictScalars.map_apply _ _ x)).trans (hN.trans ?_)
-  have h := NonUnitalAlgHom.hochschildBimoduleCochainComplexMap_id_f (f.restrictScalars k)
-    (fun a m ↦ f.map_smul a m) hr n
-  have hx := congrArg (fun q ↦
-    q ((hochschildCommBimoduleCochainComplexRestrictScalarsIso k R M).hom.f n y)) h
-  refine Eq.trans ?_ (hx.symm.trans (ModuleCat.comp_apply _ _ _))
-  refine Eq.trans ?_ (ModuleCat.comp_apply (hochschildBimoduleCochainComplexXIso k R M n).hom
-    (ModuleCat.ofHom ((f.restrictScalars k).compMultilinearMapₗ k))
-    ((hochschildCommBimoduleCochainComplexRestrictScalarsIso k R M).hom.f n y)).symm
-  refine Eq.trans ?_
-    (congrArg (ModuleCat.ofHom ((f.restrictScalars k).compMultilinearMapₗ k)) hM.symm)
-  ext a
-  -- Evaluate the bundled multilinear postcomposition map.
-  change _ = (f.restrictScalars k).compMultilinearMap
-    ((hochschildCommBimoduleCochainComplexXIso k R M n).hom y) a
-  simpa only [Iso.hom_inv_id_apply, LinearMap.compMultilinearMap_apply,
-    LinearMap.restrictScalars_apply] using
-    f.hochschildCommBimoduleCochainComplexMap_f_apply hr
-      ((hochschildCommBimoduleCochainComplexXIso k R M n).hom y) a
+  -- Use semireducible transparency for the restricted carriers in these evaluations.
+  erw [hN, f.hochschildCommBimoduleCochainComplexMap_f_apply hr y,
+    ModuleCat.comp_apply, ModuleCat.comp_apply,
+    ModuleCat.ofHom_apply ((f.restrictScalars k).compMultilinearMapₗ k),
+    LinearMap.compMultilinearMapₗ_apply, hM]
 
 /-- The restriction-of-scalars comparison on Hochschild cohomology is natural in the
 coefficients. -/

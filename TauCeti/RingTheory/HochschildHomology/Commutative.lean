@@ -238,7 +238,8 @@ noncomputable def _root_.LinearMap.hochschildCommChainComplexMap (f : M →ₗ[R
       (f.restrictScalars k) (fun a m ↦ f.map_smul a m) hr n
     rw [hochschildChainsMap_id_eq_rTensor, hochschildChainsMap_id_eq_rTensor] at h
     refine LinearMap.ext fun x ↦ ?_
-    -- Evaluate the composites of the bundled module morphisms on the underlying tensors.
+    -- The component types of the complex only unfold at semireducible transparency, so
+    -- the bundled-morphism evaluation lemmas cannot rewrite the original goal.
     change hochschildCommBoundary k R N n
         (TensorProduct.AlgebraTensorModule.rTensor k (⨂[k]^(n + 1) R) f x) =
       TensorProduct.AlgebraTensorModule.rTensor k (⨂[k]^n R) f
@@ -300,7 +301,8 @@ theorem _root_.LinearMap.hochschildCommChainComplexRestrictScalarsIso_hom_natura
   -- since the carrier of a restriction of scalars does not simplify to the unrestricted carrier.
   refine (hochschildCommChainComplexRestrictScalarsIso_hom_f_apply n _).trans ?_
   refine (ModuleCat.restrictScalars.map_apply _ _ x).trans ?_
-  change TensorProduct.AlgebraTensorModule.rTensor k (⨂[k]^n R) f x = _
+  -- The component types of the complex only unfold at semireducible transparency.
+  erw [ModuleCat.ofHom_apply]
   rw [TensorProduct.AlgebraTensorModule.coe_rTensor]
   have h := hochschildChainComplexMap_id_f_hom
     (f.restrictScalars k) (fun a m ↦ f.map_smul a m) hr n
