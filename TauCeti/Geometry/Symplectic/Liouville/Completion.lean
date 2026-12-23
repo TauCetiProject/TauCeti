@@ -71,6 +71,9 @@ point-set description of the end; the identification of the primitive on it with
   `M \ int W`.
 * `TauCeti.IsLiouvilleCompletion.flowOf_flowOf`: the Liouville flow of a completion is a global
   flow, satisfying the group law.
+* `TauCeti.IsLiouvilleCompletion.flowOf_neg_mem_of_le`,
+  `TauCeti.IsLiouvilleCompletion.isClosed_setOf_flowOf_neg_mem`: the times `t` for which the
+  backward flow `ψ_{-t}` carries a point into `W` form a closed set, closed upwards.
 * `TauCeti.IsLiouvilleCompletion.flowOf_eq_globalFlowDiffeomorph`: its time-`t` map is a
   diffeomorphism.
 * `TauCeti.IsLiouvilleCompletion.mpullback_globalFlowDiffeomorph_eq_exp_smul`: this
@@ -356,6 +359,24 @@ theorem flowOf_flowOf (h : IsLiouvilleCompletion ω α W) (hZ : RoughForm.interi
   have hc := h.isCompleteVectorField hZ
   rw [add_comm, (flowOf_add ((h.contMDiff_of_interior_eq hZ).of_le (by simp))
     (hc.mem_flowDomain t x) (hc.mem_flowDomain s _)).2]
+
+omit [FiniteDimensional ℝ E] in
+/-- Once the backward Liouville flow of a completion has carried a point into the Liouville
+domain, it keeps it there: if `ψ_{-a}(x) ∈ W` and `a ≤ b`, then `ψ_{-b}(x) ∈ W`. -/
+theorem flowOf_neg_mem_of_le (h : IsLiouvilleCompletion ω α W)
+    (hZ : RoughForm.interior Z ω.val = α.val) {x : M} {a b : ℝ} (ha : flowOf Z (-a) x ∈ W)
+    (hab : a ≤ b) : flowOf Z (-b) x ∈ W := by
+  have := h.flowOf_neg_mem hZ (h.isCompleteVectorField hZ) ha (sub_nonneg.2 hab)
+  rwa [h.flowOf_flowOf hZ, show -(b - a) + -a = -b by ring] at this
+
+/-- The times `t` for which the backward Liouville flow `ψ_{-t}` of a completion carries a point
+into the Liouville domain form a closed set. -/
+theorem isClosed_setOf_flowOf_neg_mem (h : IsLiouvilleCompletion ω α W)
+    (hZ : RoughForm.interior Z ω.val = α.val) (x : M) :
+    IsClosed {t : ℝ | flowOf Z (-t) x ∈ W} := by
+  obtain ⟨ψ, hψ⟩ := h.exists_flow_eq hZ
+  simp only [hψ]
+  exact h.isClosed.preimage (ψ.continuous continuous_neg continuous_const)
 
 omit [FiniteDimensional ℝ E] in
 /-- On a completion, the Liouville trajectory of a boundary point lies in the Liouville domain

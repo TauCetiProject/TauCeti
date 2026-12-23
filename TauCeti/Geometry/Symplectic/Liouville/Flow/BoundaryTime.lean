@@ -24,7 +24,10 @@ Liouville flow on `M \ 𝔠`, and the flow map `(t, y) ↦ ψₜ(y)` is a biject
 The time coordinate of this bijection is the **boundary time** `τ = TauCeti.liouvilleBoundaryTime
 Z W`: the time `τ(x)` at which the trajectory through `x` crosses `∂W`, so that `ψ_{-τ(x)}(x)` is
 a boundary point (`TauCeti.IsLiouvilleCompletion.liouvilleBoundaryTime_eq_iff`). It is negative on
-the interior of `W` off the skeleton, zero on `∂W` and positive outside `W`, where it is the
+the interior of `W` off the skeleton, zero on `∂W` and positive outside `W`
+(`TauCeti.IsLiouvilleCompletion.liouvilleBoundaryTime_neg_iff`,
+`TauCeti.IsLiouvilleCompletion.liouvilleBoundaryTime_eq_zero_iff`,
+`TauCeti.IsLiouvilleCompletion.liouvilleBoundaryTime_pos_iff`), and outside `W` it is the
 logarithm of the radial coordinate
 (`TauCeti.IsLiouvilleCompletion.liouvilleBoundaryTime_eq_log_liouvilleRadialCoordinate`). The
 Liouville flow translates it, `τ(ψ_s x) = τ(x) + s`
@@ -122,39 +125,22 @@ section BoundaryTime
 variable (h : IsLiouvilleCompletion ω α W) (hZ : RoughForm.interior Z ω.val = α.val)
 include h hZ
 
-/-- Points outside the interior of the Liouville domain of a completion, in particular its
-boundary points, lie off the skeleton. -/
-theorem notMem_liouvilleSkeleton_of_notMem_interior (hx : x ∉ interior W) :
-    x ∉ liouvilleSkeleton Z :=
-  fun hx' ↦ hx (h.liouvilleSkeleton_subset_interior hZ hx')
-
-/-- The boundary points of the Liouville domain of a completion lie off the skeleton. -/
-theorem notMem_liouvilleSkeleton_of_mem_frontier (hy : y ∈ frontier W) :
-    y ∉ liouvilleSkeleton Z :=
-  h.notMem_liouvilleSkeleton_of_notMem_interior hZ (disjoint_right.1 disjoint_interior_frontier hy)
-
 /-- **Off the skeleton, the backward Liouville flow carries a point into the Liouville domain
 exactly from its boundary time on.** For `x` off the skeleton of a completion of `W`,
 `ψ_{-t}(x) ∈ W` exactly when `τ(x) ≤ t`. -/
 theorem flowOf_neg_mem_iff (hx : x ∉ liouvilleSkeleton Z) :
     flowOf Z (-t) x ∈ W ↔ liouvilleBoundaryTime Z W x ≤ t := by
-  obtain ⟨ψ, hψ⟩ := h.exists_flow_eq hZ
   set A := {t : ℝ | flowOf Z (-t) x ∈ W}
-  -- `A` is closed upwards, since the backward flow preserves `W`.
-  have hup : ∀ ⦃a b : ℝ⦄, a ∈ A → a ≤ b → b ∈ A := fun a b ha hab ↦ by
-    have := h.flowOf_neg_mem hZ (h.isCompleteVectorField hZ) ha (sub_nonneg.2 hab)
-    rwa [h.flowOf_flowOf hZ, show -(b - a) + -a = -b by ring] at this
-  -- Some forward time `t₀` takes `x` out of `W`, so `-t₀` bounds `A` below.
+  -- Some forward time `t₀` takes `x` out of `W`, so `-t₀` bounds `A` below, since `A` is closed
+  -- upwards.
   obtain ⟨t₀, -, ht₀⟩ := not_forall₂.1 fun H ↦ hx ((h.mem_liouvilleSkeleton_iff hZ).2 H)
   have hbdd : BddBelow A := ⟨-t₀, fun a ha ↦ le_of_not_ge fun hat ↦
-    ht₀ (by simpa only [A, mem_ofPred_eq, neg_neg] using hup ha hat)⟩
+    ht₀ (by simpa only [neg_neg] using h.flowOf_neg_mem_of_le hZ ha hat)⟩
   have hne : A.Nonempty := by
     obtain ⟨t₁, ht₁⟩ := h.exists_flowOf_mem hZ x
     exact ⟨-t₁, by simpa only [A, mem_ofPred_eq, neg_neg] using ht₁⟩
-  have hclosed : IsClosed A := by
-    simp only [A, hψ]
-    exact h.isClosed.preimage (ψ.continuous continuous_neg continuous_const)
-  exact ⟨fun ht ↦ csInf_le hbdd ht, fun ht ↦ hup (hclosed.csInf_mem hne hbdd) ht⟩
+  exact ⟨fun ht ↦ csInf_le hbdd ht, fun ht ↦ h.flowOf_neg_mem_of_le hZ
+    ((h.isClosed_setOf_flowOf_neg_mem hZ x).csInf_mem hne hbdd) ht⟩
 
 /-- Off the skeleton, the backward Liouville flow for the boundary time carries a point into the
 Liouville domain. -/
@@ -253,6 +239,24 @@ theorem liouvilleBoundaryTime_nonpos_iff : liouvilleBoundaryTime Z W x ≤ 0 ↔
 theorem liouvilleBoundaryTime_pos_iff : 0 < liouvilleBoundaryTime Z W x ↔ x ∉ W := by
   rw [← not_le, h.liouvilleBoundaryTime_nonpos_iff hZ]
 
+/-- The boundary time vanishes exactly on the boundary of the Liouville domain and on the
+skeleton. -/
+theorem liouvilleBoundaryTime_eq_zero_iff :
+    liouvilleBoundaryTime Z W x = 0 ↔ x ∈ frontier W ∨ x ∈ liouvilleSkeleton Z := by
+  by_cases hx : x ∈ liouvilleSkeleton Z
+  · exact iff_of_true (h.liouvilleBoundaryTime_of_mem_liouvilleSkeleton hZ hx) (Or.inr hx)
+  · rw [h.liouvilleBoundaryTime_eq_iff hZ hx, neg_zero, flowOf_zero Z, or_iff_left hx]
+
+/-- A point lies in the interior of the Liouville domain and off the skeleton exactly when its
+boundary time is negative. -/
+theorem liouvilleBoundaryTime_neg_iff :
+    liouvilleBoundaryTime Z W x < 0 ↔ x ∈ interior W ∧ x ∉ liouvilleSkeleton Z := by
+  rw [lt_iff_le_and_ne, h.liouvilleBoundaryTime_nonpos_iff hZ, Ne,
+    h.liouvilleBoundaryTime_eq_zero_iff hZ, not_or, h.isClosed.frontier_eq, Set.mem_sdiff,
+    ← and_assoc]
+  exact and_congr_left' ⟨fun ⟨hW, hn⟩ ↦ by_contra fun hi ↦ hn ⟨hW, hi⟩,
+    fun hi ↦ ⟨interior_subset hi, fun hn ↦ hn.2 hi⟩⟩
+
 /-- **The boundary time is smooth off the skeleton.** -/
 theorem contMDiffAt_liouvilleBoundaryTime (hx : x ∉ liouvilleSkeleton Z) :
     ContMDiffAt I 𝓘(ℝ) (⊤ : ℕ∞) (liouvilleBoundaryTime Z W) x := by
@@ -286,13 +290,10 @@ theorem continuousOn_liouvilleBoundaryTime :
 `x ↦ ψ_{-τ(x)}(x)`, which sends a point off the skeleton to the boundary point of its Liouville
 trajectory, is smooth there. -/
 theorem contMDiffAt_flowOf_neg_liouvilleBoundaryTime (hx : x ∉ liouvilleSkeleton Z) :
-    ContMDiffAt I I (⊤ : ℕ∞) (fun x' ↦ flowOf Z (-liouvilleBoundaryTime Z W x') x') x := by
-  have hZs := h.contMDiff_of_interior_eq hZ
-  have hc := h.isCompleteVectorField hZ
-  -- The smooth global flow evaluated at the smooth time `-τ`.
-  rw [flowOf_eq_globalFlow (hZs.of_le (by simp)) hc]
-  exact (contMDiff_globalFlow_uncurry hc le_top hZs).contMDiffAt.comp x
-    ((h.contMDiffAt_liouvilleBoundaryTime hZ hx).neg.prodMk contMDiffAt_id)
+    ContMDiffAt I I (⊤ : ℕ∞) (fun x' ↦ flowOf Z (-liouvilleBoundaryTime Z W x') x') x :=
+  contMDiffAt_flowOf_comp le_top (h.contMDiff_of_interior_eq hZ)
+    (h.contMDiffAt_liouvilleBoundaryTime hZ hx).neg contMDiffAt_id
+    ((h.isCompleteVectorField hZ).mem_flowDomain _ _)
 
 /-! ### The flow map from `ℝ × ∂W` -/
 
@@ -349,7 +350,9 @@ completion of the Liouville domain `W`, on a finite-dimensional boundaryless man
 Liouville flow `ψ`, and let `ι : S → M` be a smooth injective immersion onto the boundary of `W`,
 from a boundaryless manifold of one dimension less. Then `(t, s) ↦ ψₜ(ι s)` is a diffeomorphism
 from `ℝ × S` onto the complement of the skeleton. It pulls the primitive back to `eᵗ ι^* α`
-(`TauCeti.mpullback_globalFlow_comp_eq_symplectization`). -/
+(`TauCeti.mpullback_globalFlow_comp_eq_symplectization`). It is the all-times version of
+`TauCeti.IsLiouvilleCompletion.cylindricalEndPartialDiffeomorph` (`(0, ∞) × S ≅ M \ W`), and
+follows its construction. -/
 noncomputable def symplectizationPartialDiffeomorph :
     PartialDiffeomorph (𝓘(ℝ).prod J) I (ℝ × S) M (⊤ : ℕ∞) :=
   ((h.isLocalDiffeomorph_flowOf_comp hZ (h.isCompleteVectorField hZ) hι himm
@@ -379,17 +382,6 @@ theorem symplectizationPartialDiffeomorph_target :
   rw [symplectizationPartialDiffeomorph,
     IsLocalDiffeomorphOn.partialDiffeomorphOfInjOn_target, image_univ, h.range_flowOf_comp hZ hιW]
 
-/-- A point `x` off the skeleton is the image under `symplectizationPartialDiffeomorph` of its
-preimage. -/
-private theorem flowOf_symplectizationPartialDiffeomorph_symm {x : M}
-    (hx : x ∉ liouvilleSkeleton Z) :
-    flowOf Z ((h.symplectizationPartialDiffeomorph hZ hι himm hιinj hιW hdim).symm x).1
-      (ι ((h.symplectizationPartialDiffeomorph hZ hι himm hιinj hιW hdim).symm x).2) = x := by
-  set Φ := h.symplectizationPartialDiffeomorph hZ hι himm hιinj hιW hdim
-  have hxt : x ∈ Φ.target := by rwa [symplectizationPartialDiffeomorph_target]
-  exact (congrFun (coe_symplectizationPartialDiffeomorph h hZ hι himm hιinj hιW hdim)
-    (Φ.symm x)).symm.trans (Φ.toPartialEquiv.right_inv hxt)
-
 /-- **The time coordinate of the symplectization is the boundary time.** The inverse of
 `symplectizationPartialDiffeomorph` sends a point `x` off the skeleton to `(τ(x), s)`, where `τ`
 is the boundary time. -/
@@ -397,7 +389,10 @@ theorem symplectizationPartialDiffeomorph_symm_apply_fst {x : M}
     (hx : x ∉ liouvilleSkeleton Z) :
     ((h.symplectizationPartialDiffeomorph hZ hι himm hιinj hιW hdim).symm x).1 =
       liouvilleBoundaryTime Z W x := by
-  conv_rhs => rw [← h.flowOf_symplectizationPartialDiffeomorph_symm hZ hι himm hιinj hιW hdim hx]
+  have hx' := (h.symplectizationPartialDiffeomorph hZ hι himm hιinj hιW hdim).apply_symm_apply
+    (y := x) (by rwa [symplectizationPartialDiffeomorph_target])
+  simp only [coe_symplectizationPartialDiffeomorph] at hx'
+  conv_rhs => rw [← hx']
   rw [h.liouvilleBoundaryTime_flowOf_of_mem_frontier hZ (hιW ▸ mem_range_self _)]
 
 /-- **The boundary coordinate of the symplectization.** The inverse of
@@ -407,7 +402,9 @@ theorem apply_symplectizationPartialDiffeomorph_symm_snd {x : M}
     (hx : x ∉ liouvilleSkeleton Z) :
     ι ((h.symplectizationPartialDiffeomorph hZ hι himm hιinj hιW hdim).symm x).2 =
       flowOf Z (-liouvilleBoundaryTime Z W x) x := by
-  have hx' := h.flowOf_symplectizationPartialDiffeomorph_symm hZ hι himm hιinj hιW hdim hx
+  have hx' := (h.symplectizationPartialDiffeomorph hZ hι himm hιinj hιW hdim).apply_symm_apply
+    (y := x) (by rwa [symplectizationPartialDiffeomorph_target])
+  simp only [coe_symplectizationPartialDiffeomorph] at hx'
   rw [← h.symplectizationPartialDiffeomorph_symm_apply_fst hZ hι himm hιinj hιW hdim hx]
   set p := (h.symplectizationPartialDiffeomorph hZ hι himm hιinj hιW hdim).symm x
   rw [← hx', h.flowOf_flowOf hZ, neg_add_cancel, flowOf_zero Z]
@@ -428,7 +425,7 @@ include h hZ h'
 `W'` be Liouville domains, for the same form and primitive, with the same completion `M`, and let
 `ι : S → M` be a map onto the boundary of `W`. Then the boundary of `W'` is the Liouville graph
 `s ↦ ψ_{log f(s)}(ι s)` of `f(s) = e^{-τ'(ι s)}`, where `τ'` is the boundary time of `W'`: each
-Liouville trajectory through `∂W` crosses `∂W'` once, after the time `-τ'(ι s)`. -/
+Liouville trajectory through `∂W` crosses `∂W'` exactly at the time `-τ'(ι s)`. -/
 theorem frontier_eq_range_liouvilleGraph (hιW : range ι = frontier W) :
     frontier W' =
       range (liouvilleGraph Z ι fun s ↦ Real.exp (-liouvilleBoundaryTime Z W' (ι s))) := by
