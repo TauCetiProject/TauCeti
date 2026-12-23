@@ -147,14 +147,11 @@ theorem det_re_eq_normSq_det_toMatrix₂ {E ι κ : Type*} [NormedAddCommGroup E
   have hM : (Matrix.of fun i j ↦ (L (b i) (b j)).re) =
       LinearMap.toMatrix b.toBasis b.toBasis (A.restrictScalars ℝ) := by
     ext i j
-    rw [Matrix.of_apply, hA, LinearMap.toMatrix_apply, OrthonormalBasis.coe_toBasis,
-      OrthonormalBasis.coe_toBasis_repr_apply, OrthonormalBasis.repr_apply_apply,
-      TauCeti.inner_real_eq_re_inner ℂ, LinearMap.restrictScalars_apply, RCLike.re_to_complex]
+    simp [hA, LinearMap.toMatrix_apply, b.repr_apply_apply, TauCeti.inner_real_eq_re_inner ℂ]
   have hc :
       LinearMap.toMatrix c.toBasis c.toBasis A = LinearMap.toMatrix₂ c.toBasis c.toBasis L := by
     ext i j
-    rw [LinearMap.toMatrix_apply, LinearMap.toMatrix₂_apply, OrthonormalBasis.coe_toBasis,
-      OrthonormalBasis.coe_toBasis_repr_apply, OrthonormalBasis.repr_apply_apply, hA]
+    simp [hA, LinearMap.toMatrix_apply, LinearMap.toMatrix₂_apply, c.repr_apply_apply]
   rw [hM, LinearMap.det_toMatrix, LinearMap.det_restrictScalars_eq_normSq,
     ← LinearMap.det_toMatrix c.toBasis, hc]
 
