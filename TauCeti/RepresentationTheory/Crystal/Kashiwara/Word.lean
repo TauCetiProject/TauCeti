@@ -172,8 +172,8 @@ theorem eWord_eq_some_iff_of_forall_e_eq_none {x y : B} (hx : ∀ i, c.e i x = n
 
 /-- An element from which every element is reached by lowering words is killed by the raising
 operators. -/
-theorem e_eq_none_of_forall_exists_fWord {x : B} (hx : ∀ y, ∃ w, c.fWord w x = some y) (i : ι) :
-    c.e i x = none := by
+theorem e_eq_none_of_forall_exists_fWord_eq_some {x : B} (hx : ∀ y, ∃ w, c.fWord w x = some y)
+    (i : ι) : c.e i x = none := by
   refine Option.eq_none_iff_forall_ne_some.2 fun y hy => ?_
   obtain ⟨w, hw⟩ := hx y
   have h : c.fWord (w ++ [i]) x = some x := by
