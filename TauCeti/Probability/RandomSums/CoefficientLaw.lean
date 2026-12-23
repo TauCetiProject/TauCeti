@@ -250,6 +250,24 @@ theorem IsStandardGaussianLaw.memLp_id {ν : Measure 𝕜} (hν : IsStandardGaus
   simp only [RCLike.I_mul_re] at h
   simpa [Pi.neg_def] using h
 
+/-- A standard Gaussian law is not essentially bounded: its essential supremum is infinite,
+although every finite moment is finite. -/
+theorem IsStandardGaussianLaw.eLpNorm_id_top {ν : Measure 𝕜} (hν : IsStandardGaussianLaw ν) :
+    eLpNorm id ∞ ν = ∞ := by
+  refine ENNReal.eq_top_of_forall_nnreal_le fun r ↦ ?_
+  by_contra! hr
+  -- The real projection exceeds `r` with positive Gaussian probability.
+  have hv : ‖(1 : 𝕜)‖₊ ^ 2 / (1 + ‖(RCLike.I : 𝕜)‖₊) ≠ 0 := by simp
+  have hpos : gaussianReal 0 (‖(1 : 𝕜)‖₊ ^ 2 / (1 + ‖(RCLike.I : 𝕜)‖₊)) (Set.Ioi (r : ℝ)) ≠ 0 :=
+    fun h ↦ by simpa using gaussianReal_absolutelyContinuous' 0 hv h
+  rw [← hν 1, Measure.map_apply (by fun_prop) measurableSet_Ioi] at hpos
+  -- There the norm exceeds the essential supremum, which happens only on a null set.
+  refine hpos (measure_mono_null (fun z hz ↦ ?_) (meas_eLpNormEssSup_lt (f := id)))
+  rw [Set.mem_ofPred_eq, ← eLpNorm_exponent_top aestronglyMeasurable_id]
+  refine hr.trans ?_
+  rw [id, eNorm_eq_nnNorm, ENNReal.coe_lt_coe, ← NNReal.coe_lt_coe, coe_nnNorm]
+  simpa using (show (r : ℝ) < RCLike.re (1 * z) from hz).trans_le (RCLike.re_le_norm (1 * z))
+
 /-- A standard Gaussian law has second absolute moment one. -/
 theorem IsStandardGaussianLaw.integral_norm_sq {ν : Measure 𝕜} (hν : IsStandardGaussianLaw ν) :
     ∫ z, ‖z‖ ^ 2 ∂ν = 1 := by
