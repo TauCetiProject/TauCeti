@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.FiniteDimension
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
 public import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
+public import TauCeti.Analysis.Normed.Operator.Bilinear.Instances
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 import TauCeti.LinearAlgebra.Matrix.BilinearForm
 import TauCeti.Topology.Algebra.Module.BilinearForm
@@ -201,15 +202,9 @@ theorem christoffelSecondKind_def
 
 section JetRegularity
 
--- Cache the canonical bilinear-space instances locally: synthesizing the next operator-space
+-- Use the cached canonical bilinear-space instances: synthesizing the next operator-space
 -- layer directly fails, whereas synthesis succeeds once its target's instances are fixed.
-/-- The canonical normed additive group on metric bilinear forms, cached for jet regularity. -/
-local instance christoffelBilinearNormedAddCommGroup :
-    NormedAddCommGroup (E →L[ℝ] E →L[ℝ] ℝ) := inferInstance
-
-/-- The canonical real normed space on metric bilinear forms, cached for jet regularity. -/
-local instance christoffelBilinearNormedSpace :
-    NormedSpace ℝ (E →L[ℝ] E →L[ℝ] ℝ) := inferInstance
+attribute [local instance] bilinearFormNormedAddCommGroup bilinearFormNormedSpace
 
 /-- The Christoffel formula depends smoothly on the metric value and its first derivative
 wherever the musical map is invertible. -/

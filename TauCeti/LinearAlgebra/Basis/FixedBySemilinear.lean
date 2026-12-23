@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Ring.Action.Basic
 public import Mathlib.LinearAlgebra.Basis.Defs
 public import Mathlib.LinearAlgebra.LinearIndependent.Defs
 public import Mathlib.Order.Filter.Basic
@@ -12,6 +13,7 @@ import Mathlib.LinearAlgebra.Basis.Basic
 import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 import Mathlib.Order.Filter.Finite
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Algebra.SMulDistribClass
 import TauCeti.LinearAlgebra.Basis.Semilinear
 
 /-!
@@ -44,6 +46,8 @@ hypotheses above.
   span of a set `s` of fixed vectors, with `x` fixed, then `x ∈ span B s`.
 * `TauCeti.exists_basis_forall_eventually_apply_eq`: if the fixed vectors span `W`, then `W` has
   a basis of fixed vectors.
+* `Module.Basis.repr_smul_of_forall_smul_eq`: in a basis of vectors fixed by a group that acts
+  semilinearly, the group acts on the coordinates.
 * `Module.Basis.eventually_repr_apply_eq_mapRange`: in a basis of fixed vectors, for any `x` and
   `F`-almost all `g`, the coordinates of `σ g x` are the `ρ g`-images of the coordinates of `x`.
 * `Module.Basis.eventually_forall_apply_repr_eq`: in a basis of fixed vectors, the coordinates of
@@ -91,6 +95,17 @@ theorem Module.Basis.eventually_forall_apply_repr_eq (b : Basis ι R M)
     ∀ᶠ g in F, ∀ i, ρ g (b.repr x i) = b.repr x i := by
   filter_upwards [hx, b.eventually_repr_apply_eq_mapRange hb x] with g hgx hgr i
   simpa only [hgx, Finsupp.mapRange_apply] using DFunLike.congr_fun hgr.symm i
+
+/-- Let `G` act on `V` semilinearly. In a basis of vectors that are fixed by `G`, the coordinates of
+`g • v` are the images of the coordinates of `v` under `g`. -/
+theorem Module.Basis.repr_smul_of_forall_smul_eq {G L V ι : Type*} [Monoid G] [Semiring L]
+    [MulSemiringAction G L] [AddCommMonoid V] [Module L V] [DistribMulAction G V]
+    [SMulDistribClass G L V] (b : Basis ι L V) (hb : ∀ (g : G) (i : ι), g • b i = b i)
+    (g : G) (v : V) (i : ι) : b.repr (g • v) i = g • b.repr v i := by
+  have h : TauCeti.DistribMulAction.toSemilinearMap L V g =
+      b.semilinearMap (MulSemiringAction.toRingHom G L g) b := b.ext fun i ↦ by simp [hb]
+  rw [← TauCeti.DistribMulAction.toSemilinearMap_apply L, h, Basis.repr_semilinearMap_apply,
+    MulSemiringAction.toRingHom_apply]
 
 end Coordinates
 

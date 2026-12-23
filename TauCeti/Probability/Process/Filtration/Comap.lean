@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Process.Filtration
+import TauCeti.Dynamics.Ergodic.MeasurePreserving
 import TauCeti.MeasureTheory.MeasurableSpace.Comap
 
 /-!
@@ -30,6 +31,9 @@ test of a martingale inequality on any probability space to a test on a finite p
 
 * `MeasureTheory.Filtration.comap_id`, `MeasureTheory.Filtration.comap_comap`: pulling back along
   the identity, and along a composite map.
+* `MeasureTheory.Filtration.measurable_fst_comap_sup`,
+  `MeasureTheory.Filtration.measurable_snd_comap_sup`: on a product, the projections are adapted to
+  the filtration revealing a filtration of each factor.
 * `MeasureTheory.Filtration.exists_comap_eq_of_le_comap`: levels pulled back along a measurable map
   up to a fixed time are the levels of the pullback of a filtration on its target.
 -/
@@ -63,6 +67,22 @@ theorem comap_comap [Preorder ι] {γ : Type*} {mγ : MeasurableSpace γ} (ℱ :
     (ℱ.comap hg).comap hf = ℱ.comap (hg.comp hf) :=
   Filtration.ext <| funext fun _ => MeasurableSpace.comap_comp
 
+/-- On a product, the first projection is measurable from level `i` of the filtration revealing
+`ℱ` on the first factor and `𝒢` on the second to level `i` of `ℱ`. -/
+theorem measurable_fst_comap_sup [Preorder ι] {γ : Type*} {mγ : MeasurableSpace γ}
+    (ℱ : Filtration ι m) (𝒢 : Filtration ι mγ) (i : ι) :
+    Measurable[(ℱ.comap measurable_fst ⊔ 𝒢.comap measurable_snd) i, ℱ i]
+      (Prod.fst : Ω × γ → Ω) :=
+  Measurable.of_comap_le ((le_sup_left : ℱ.comap measurable_fst ≤ _) i)
+
+/-- On a product, the second projection is measurable from level `i` of the filtration revealing
+`ℱ` on the first factor and `𝒢` on the second to level `i` of `𝒢`. -/
+theorem measurable_snd_comap_sup [Preorder ι] {γ : Type*} {mγ : MeasurableSpace γ}
+    (ℱ : Filtration ι m) (𝒢 : Filtration ι mγ) (i : ι) :
+    Measurable[(ℱ.comap measurable_fst ⊔ 𝒢.comap measurable_snd) i, 𝒢 i]
+      (Prod.snd : Ω × γ → γ) :=
+  Measurable.of_comap_le ((le_sup_right : _ ≤ ℱ.comap measurable_fst ⊔ 𝒢.comap measurable_snd) i)
+
 /-- **Pulled back levels form a pullback filtration.** Let `f : Ω → β` be measurable. If the levels
 `ℱ i`, `i ≤ N`, of a filtration on `Ω` are pulled back along `f`, then they are the levels up to
 time `N` of the pullback along `f` of a filtration on `β`. -/
@@ -79,3 +99,16 @@ theorem exists_comap_eq_of_le_comap [LinearOrder ι]
     (MeasurableSpace.comap_map_inf_eq_of_le_comap (h i hi))
 
 end MeasureTheory.Filtration
+
+namespace MeasureTheory.SigmaFiniteFiltration
+
+/-- Pulling a σ-finite filtration back along a measure-preserving map preserves σ-finiteness. -/
+theorem comap_of_measurePreserving {Ω β ι : Type*} [Preorder ι]
+    {m : MeasurableSpace Ω} {mβ : MeasurableSpace β} {μ : Measure Ω} {ν : Measure β}
+    {ℱ : Filtration ι mβ} (hℱ : SigmaFiniteFiltration ν ℱ) {f : Ω → β}
+    (hf : MeasurePreserving f μ ν) : SigmaFiniteFiltration μ (ℱ.comap hf.measurable) := by
+  refine ⟨fun j ↦ ?_⟩
+  exact @MeasurePreserving.sigmaFinite Ω β ((ℱ j).comap f) (ℱ j) _ _ f
+    (hf.trim_comap (ℱ.le j)) (hℱ.SigmaFinite j)
+
+end MeasureTheory.SigmaFiniteFiltration

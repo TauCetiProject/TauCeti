@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Module.DoubleDual
 public import Mathlib.Analysis.Normed.Module.WeakDual
+import TauCeti.Analysis.Normed.Module.DoubleDual
 import TauCeti.Analysis.Normed.Module.WeakSpace.Bounded
 
 /-!
@@ -91,11 +92,10 @@ theorem isCompact_closure_toWeakSpace_of_forall_exists_isCompact [CompleteSpace 
         simp [inclusionInDoubleDualWeak_apply, J]
       exact ⟨y, hdiff ▸ hψ⟩
     -- The canonical image of a Banach space is norm closed in the bidual.
-    have hJ : IsClosed (range J) :=
-      (inclusionInDoubleDualLi 𝕜 (E := E)).isometry.isUniformInducing.isComplete_range.isClosed
+    have hJ : IsClosed (range J) := isClosed_range_inclusionInDoubleDual 𝕜 E
     obtain ⟨x, hx⟩ : WeakDual.toStrongDual φ ∈ range J := by
       refine hJ.closure_subset
-        ((Metric.mem_closure_iff (α := StrongDual 𝕜 (StrongDual 𝕜 E))).2 fun ε hε ↦ ?_)
+        ((Metric.mem_closure_iff (X := StrongDual 𝕜 (StrongDual 𝕜 E))).2 fun ε hε ↦ ?_)
       obtain ⟨y, hy⟩ := hclose (ε / 2) (half_pos hε)
       exact ⟨J y, mem_range_self y, by
         rw [dist_eq_norm (E := StrongDual 𝕜 (StrongDual 𝕜 E))]; linarith⟩

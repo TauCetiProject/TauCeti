@@ -257,6 +257,7 @@ theorem coeff_diagramDivisionEnd_symm_inr {D : Set (σ →₀ ℕ)} (hD_up : IsU
       ((D.diagramIndexEquiv hD_up ℓ).symm (Sum.inr γ))) : MvPolynomial σ A).coeff s =
       if γ.val = s then 1 else 0 := by
   rw [coe_diagramDivisionEnd_diagramIndexEquiv_symm_inr, coeff_monomial]
+  exact if_congr eq_comm rfl rfl
 
 open scoped Classical in
 /-- Matrix entry of `D.diagramDivisionEnd H hH ℓ` in the monomial basis at row `s` and supported
@@ -285,6 +286,7 @@ theorem toMatrix_diagramDivisionEnd_of_notMem [Fintype {δ : σ →₀ ℕ // δ
   rw [LinearMap.toMatrix_apply, TauCeti.homogeneousMonomialBasis_repr_apply,
     diagramDivisionEnd_homogeneousMonomialBasis_of_notMem hD_up hH ht,
     TauCeti.coe_homogeneousMonomialBasis, coeff_monomial]
+  exact if_congr eq_comm rfl rfl
 
 /-- The square restriction of the matrix of `D.diagramDivisionEnd H hH ℓ` (in the homogeneous
 monomial basis) to degree-`ℓ` exponents lying in `D`. -/

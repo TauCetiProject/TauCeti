@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.MvPolynomial.Basic
 public import TauCeti.Algebra.MvPolynomial.Fin.Two
 public import TauCeti.LowDimTopology.Heegaard.Knot.Differential
 public import TauCeti.RingTheory.MvPolynomial.Basic
+import TauCeti.LowDimTopology.Heegaard.Flavor.ExactSequence
 
 /-!
 # The doubly filtered infinity knot complex and `CFK^∞`
@@ -115,6 +116,8 @@ As for the knot differential, these are counts of domains rather than of holomor
   pointed at `w`.
 * `HeegaardRegionSystem.knotInfinityAlexanderEquiv_knotInfinityAlexanderShift`: this isomorphism
   turns the action of `U` on `CFK^∞` into multiplication by `U` on `CF^∞`.
+* `TauCeti.HeegaardRegionSystem.minusDifferential_withBasepoints_comp_self_eq_zero`: `CF⁻` of the
+  diagram pointed at `w` squares to zero when the knot differential does.
 
 ## References
 
@@ -228,6 +231,15 @@ theorem knotInfinityDifferential_single (x : H.Generator) (i j : ℤ) (a : ZMod 
     H.knotInfinityDifferential χ w z (Finsupp.single (x, i, j) a) =
       a • H.knotInfinityLift i j (H.knotDifferential χ w z (Finsupp.single x 1)) :=
   Finsupp.linearCombination_single _ _ _
+
+/-- The coefficient of the cell `g'` in the infinity knot differential of a chain `v`: the sum over
+the cells `[x, i, j]` of `v` of the coefficient of `g'` in the knot differential of `x` placed at
+the level `(i, j)`. -/
+theorem knotInfinityDifferential_apply (v : H.Generator × ℤ × ℤ →₀ ZMod 2)
+    (g' : H.Generator × ℤ × ℤ) :
+    H.knotInfinityDifferential χ w z v g' = v.sum fun g a =>
+      a * H.knotInfinityLift g.2.1 g.2.2 (H.knotDifferential χ w z (Finsupp.single g.1 1)) g' := by
+  simp [knotInfinityDifferential, Finsupp.linearCombination_apply, Finsupp.sum_apply]
 
 /-- **The infinity knot differential extends the knot differential.** Placing the chains of the
 knot complex over `𝔽₂[U, V]` at any level intertwines the knot differential with the infinity knot
@@ -636,7 +648,7 @@ theorem knotInfinityForget_knotInfinityDifferential (c : H.Generator × ℤ × �
       knotInfinityForget_single, LinearMap.map_smul_of_tower]
     congr 1
     ext y
-    rw [Finsupp.smul_apply, Finsupp.mapRange_apply, knotDifferential_single_apply, one_mul,
+    rw [smul_apply, Finsupp.mapRange_apply, knotDifferential_single_apply, one_mul,
       aeval_knotCoefficient_X_one, infinityDifferential_single_apply, smul_eq_mul]
 
 end Forget
@@ -760,6 +772,21 @@ theorem knotInfinityAlexanderEquiv_restrict_knotInfinityDifferential
       (H.withBasepoints fun _ : Unit => H.basepoint w).infinityDifferential χ
         (H.knotInfinityAlexanderEquiv A c) := by
   simp [LinearMap.restrict_apply]
+
+/-- **`CF⁻` of the diagram pointed at `w` squares to zero when the knot differential does.**
+Forgetting the second index is onto `CF^∞` and intertwines the infinity knot differential with the
+infinity differential of the diagram pointed at `w`, whose restriction to `CF⁻` is the minus
+differential. -/
+theorem minusDifferential_withBasepoints_comp_self_eq_zero
+    (hd : H.knotDifferential χ w z ∘ₗ H.knotDifferential χ w z = 0) :
+    (H.withBasepoints fun _ : Unit => H.basepoint w).minusDifferential χ ∘ₗ
+      (H.withBasepoints fun _ : Unit => H.basepoint w).minusDifferential χ = 0 := by
+  refine (infinityDifferential_comp_self_eq_zero_iff
+    (H := H.withBasepoints fun _ : Unit => H.basepoint w)).mp (LinearMap.ext fun c => ?_)
+  -- Write `c` as the image of a chain `d` of `CFK^∞` for the grading `0`.
+  obtain ⟨d, rfl⟩ := (H.knotInfinityAlexanderEquiv 0).surjective c
+  simpa using congr(H.knotInfinityForget
+    ($(knotInfinityDifferential_comp_self_eq_zero_iff.mpr hd) d))
 
 end AlexanderEquiv
 

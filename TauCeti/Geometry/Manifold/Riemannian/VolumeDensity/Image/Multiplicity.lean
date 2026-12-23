@@ -64,7 +64,8 @@ theorem lintegral_encard_fiber_eq_lintegral_riemannianJacobian
     refine ⟨U, hUo, hxU, fun t hts ht ↦ ?_⟩
     have hi : InjOn f t := hWi.mono (hts.trans (inter_subset_inter_right s hUW))
     have hd (z) (hz : z ∈ t) := hf z (hts hz).1
-    have hm := nullMeasurableSet_image_of_injOn_mdifferentiableAt hdim.le ht hi hd
+    have hm := nullMeasurableSet_image_of_mdifferentiableOn hdim.le ht
+      (fun z hz ↦ (hd z hz).mdifferentiableWithinAt)
     have hc (y : M) : (∑' _ : ↥(t ∩ f ⁻¹' {y}), (1 : ℝ≥0∞)) =
         (f '' t).indicator 1 y := by
       rw [ENNReal.tsum_set_one, hi.encard_inter_preimage_singleton]

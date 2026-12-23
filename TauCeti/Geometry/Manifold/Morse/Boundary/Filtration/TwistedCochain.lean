@@ -36,8 +36,8 @@ values, with `W₀ = {f = a}` and `W₁ = {f = b}`.
   of `ValueFilteredChainData`, the cochains supported on a lower part of the values of `-f`, are
   the cochains vanishing on a sublevel of `f`, as relative cochains do.
 * **Duality.** Reading a cochain of `f` as a chain of `-f`
-  (`TauCeti.IsAdaptedPseudoGradient.twistedMorseCochainToNegChain`) preserves the critical points
-  and their values for `-f`, so for every order-connected `s` and `i + k = n` it identifies the
+  (`TauCeti.IsAdaptedPseudoGradient.twistedMorseCochainToNegChainEquiv`) fixes each critical point
+  and its value for `-f`, so for every order-connected `s` and `i + k = n` it identifies the
   cohomology in degree `i` of the cochain complex of `f` with values in `L` and in `s` with the
   Morse homology in degree `k` of `-f` with coefficients in `L ⊗ o(TM)` and values in `s`
   (`IsMorseSmale.twistedMorseCochainCohomologyOnEquivNegTensorSignHomologyOn`, in the namespace
@@ -66,9 +66,9 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `twistedMorseCochainFilteredChainData`: the coboundary as value-filtered chain data;
   `twistedMorseCochainComplexOnUnivIso`: with all values, its complex is
   `twistedMorseCochainComplex`.
-* `twistedMorseCochainToNegChainEquiv`: reading cochains of `f` as chains of `-f`, as a linear
-  equivalence; `twistedMorseCochainToNegChainEquiv_restrict`: it preserves the critical values of
-  `-f`.
+* `twistedMorseCochainToNegChainEquiv_restrictProj`: the signed equivalence commutes with
+  coordinate projections. The filtered form `twistedMorseCochainToNegChainEquiv_filtered_restrict`
+  gives compatibility with restriction to a set of critical values of `-f`.
 * `twistedMorseCochainCohomologyOnEquivNegHomologyOn`,
   `twistedMorseCochainCohomologyOnEquivNegHomologyOn_homologyπ`: band duality for a boundary of `-f`
   matching the coboundary of `f`, and its value on classes.
@@ -91,16 +91,45 @@ noncomputable section
 open CategoryTheory Set
 open scoped ContDiff Manifold
 
-universe u w uE uM
+universe u w uE uM w'
 
 namespace TauCeti
 
-variable {E : Type uE} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {M : Type uM} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
-  [CompactSpace M] [T2Space M]
-  {f : M → ℝ} {X : (x : M) → TangentSpace 𝓘(ℝ, E) x}
+variable {E : Type uE} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {M : Type uM} [TopologicalSpace M] [ChartedSpace E M] {f : M → ℝ}
 
 namespace IsAdaptedPseudoGradient
+
+/-! ### Restriction to critical points -/
+
+/-- Reading a cochain of `f` as a chain of `-f` commutes with projection onto the coordinates
+satisfying any predicate on `M`. The two projections may decide the predicate independently
+on their respective sets of critical points. -/
+theorem twistedMorseCochainToNegChainEquiv_restrictProj {S : Type u} [Ring S]
+    {L : LocalCoefficientSystem.{u, uM, w} S (TopCat.of M)}
+    {N : LocalCoefficientSystem.{u, uM, w'} S (TopCat.of M)}
+    (e : ∀ q : criticalPoints 𝓘(ℝ, E) (-f),
+      N.obj (FundamentalGroupoid.mk (q : M)) ≃ₗ[S] L.obj (FundamentalGroupoid.mk (q : M)))
+    (P : M → Prop)
+    [DecidablePred (fun p : criticalPoints 𝓘(ℝ, E) f ↦ P p)]
+    [DecidablePred (fun q : criticalPoints 𝓘(ℝ, E) (-f) ↦ P q)]
+    (a : (p : criticalPoints 𝓘(ℝ, E) f) → L.obj (FundamentalGroupoid.mk (p : M))) :
+    twistedMorseCochainToNegChainEquiv e
+        (restrictProj S (fun p : criticalPoints 𝓘(ℝ, E) f ↦ P p) a) =
+      restrictProj S (fun q : criticalPoints 𝓘(ℝ, E) (-f) ↦ P q)
+        (twistedMorseCochainToNegChainEquiv e a) := by
+  funext q
+  rw [restrictProj_apply]
+  by_cases hq : P q
+  · rw [ite_eq_left hq]
+    apply (e q).injective
+    rw [apply_twistedMorseCochainToNegChainEquiv_apply, restrictProj_apply,
+      ite_eq_left (by simpa using hq), apply_twistedMorseCochainToNegChainEquiv_apply]
+  · rw [ite_eq_right hq, twistedMorseCochainToNegChainEquiv_apply_eq_zero_iff, restrictProj_apply,
+      ite_eq_right (by simpa using hq)]
+
+variable [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M]
+  {X : (x : M) → TangentSpace 𝓘(ℝ, E) x}
 
 /-! ### The coboundary raises the critical value -/
 
@@ -240,23 +269,12 @@ section Comparison
 
 variable {S : Type u} [Ring S] {hX : IsAdaptedPseudoGradient f X} {𝔬 : MorseOrientation f X}
   {𝔬' : MorseOrientation (-f) (-X)} (hf : IsMorse 𝓘(ℝ, E) f)
-  {L N : LocalCoefficientSystem.{u, uM, w} S (TopCat.of M)}
+  {L : LocalCoefficientSystem.{u, uM, w} S (TopCat.of M)}
+  -- Leave the fibre universe of `N` independent until the maps of complexes need a common target
+  -- category of modules.
+  {N : LocalCoefficientSystem.{u, uM, _} S (TopCat.of M)}
   (e : ∀ q : criticalPoints 𝓘(ℝ, E) (-f),
     N.obj (FundamentalGroupoid.mk (q : M)) ≃ₗ[S] L.obj (FundamentalGroupoid.mk (q : M)))
-
-/-- **Cochains of `f` are chains of `-f`**: `twistedMorseCochainToNegChain` as a linear
-equivalence. -/
-def twistedMorseCochainToNegChainEquiv :
-    ((p : criticalPoints 𝓘(ℝ, E) f) → L.obj (FundamentalGroupoid.mk (p : M))) ≃ₗ[S]
-      ((q : criticalPoints 𝓘(ℝ, E) (-f)) → N.obj (FundamentalGroupoid.mk (q : M))) :=
-  LinearEquiv.ofBijective (twistedMorseCochainToNegChain e)
-    ⟨twistedMorseCochainToNegChain_injective e, twistedMorseCochainToNegChain_surjective e⟩
-
-omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
-@[simp]
-theorem coe_twistedMorseCochainToNegChainEquiv :
-    ⇑(twistedMorseCochainToNegChainEquiv (f := f) e) = twistedMorseCochainToNegChain e :=
-  (rfl)
 
 variable (htr : ∀ c p, e p ((hX.neg hf).twistedMorseBoundary 𝔬' N hf.neg c p) =
       ((-1) ^ manifoldMorseIndex 𝓘(ℝ, E) f p : ℤ) •
@@ -265,42 +283,20 @@ variable (htr : ∀ c p, e p ((hX.neg hf).twistedMorseBoundary 𝔬' N hf.neg c 
   (hδ : hX.twistedMorseCoboundary 𝔬 L hf ∘ₗ hX.twistedMorseCoboundary 𝔬 L hf = 0)
   (hMS : hX.IsMorseSmale)
 
-/-- **Reading cochains of `f` as chains of `-f` preserves the critical values of `-f`**: it
-commutes with the projections onto the critical points with value in `s` for `-f`. -/
-theorem twistedMorseCochainToNegChainEquiv_restrict (s : Set ℝ)
+/-- Reading cochains of `f` as chains of `-f` commutes with the two filtered restrictions to
+values in `s`. Both projections keep the critical points `p` with `-f p ∈ s`. -/
+theorem twistedMorseCochainToNegChainEquiv_filtered_restrict (s : Set ℝ)
     (a : (p : criticalPoints 𝓘(ℝ, E) f) → L.obj (FundamentalGroupoid.mk (p : M))) :
     twistedMorseCochainToNegChainEquiv e
         ((hX.twistedMorseCochainFilteredChainData 𝔬 L hf hδ).restrict s a) =
       ((hMS.neg hf).twistedMorseFilteredChainData hf.neg 𝔬' N).restrict s
         (twistedMorseCochainToNegChainEquiv e a) := by
-  rw [coe_twistedMorseCochainToNegChainEquiv]
-  funext q
-  refine (e q).injective ?_
-  rw [apply_twistedMorseCochainToNegChain_apply]
-  by_cases hq : -f q ∈ s
-  · rw [ValueFilteredChainData.restrict_apply_of_mem _ (by simpa using hq),
-      ValueFilteredChainData.restrict_apply_of_mem _ (by simpa using hq),
-      apply_twistedMorseCochainToNegChain_apply]
-  · rw [ValueFilteredChainData.restrict_apply_of_notMem _ (by simpa using hq),
-      ValueFilteredChainData.restrict_apply_of_notMem _ (by simpa using hq), smul_zero, map_zero]
-    -- The two zeros lie in the fibres of `L` at `q`, read as a critical point of `-f` and of `f`.
-    -- These fibres agree, and so do their zeros, because `↑(Set.equivOfEq _ q) = ↑q` holds by
-    -- `rfl` (`Set.equivOfEq_apply`).
-    rfl
-
-include hf in
-omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
-/-- **Reading cochains of `f` as chains of `-f` shifts the degree by `-n`**: a cochain of `f` lies
-in degree `k` exactly when the chain of `-f` read from it lies in cohomological degree `k - n`, the
-critical points of index `k` for `f` having index `n - k` for `-f`. -/
-theorem twistedMorseCochainToNegChain_mem_twistedMorseGrading_iff {k : ℤ}
-    {a : (p : criticalPoints 𝓘(ℝ, E) f) → L.obj (FundamentalGroupoid.mk (p : M))} :
-    twistedMorseCochainToNegChain e a ∈
-        twistedMorseGrading (-f) N (k + -(Module.finrank ℝ E : ℤ)) ↔
-      a ∈ twistedMorseCochainGrading f L k := by
-  refine ⟨fun ha ↦ ?_, twistedMorseCochainToNegChain_mem hf e rfl⟩
-  obtain ⟨b, hb, hba⟩ := exists_twistedMorseCochainToNegChain_eq hf e rfl ha
-  rwa [← twistedMorseCochainToNegChain_injective e hba]
+  classical
+  rw [(hX.twistedMorseCochainFilteredChainData 𝔬 L hf hδ).restrict_eq_restrictProj
+      s (fun p ↦ -f p ∈ s) (fun p ↦ by simp),
+    ((hMS.neg hf).twistedMorseFilteredChainData hf.neg 𝔬' N).restrict_eq_restrictProj
+      s (fun q ↦ -f q ∈ s) (fun q ↦ by simp)]
+  exact twistedMorseCochainToNegChainEquiv_restrictProj e (fun p ↦ -f p ∈ s) a
 
 /-- **Reading cochains of `f` as chains of `-f` shifts the filtered degree by `-n`**: in the
 gradings of the value-filtered chain data, a cochain of `f` lies in degree `k` exactly when the
@@ -315,8 +311,8 @@ theorem twistedMorseCochainToNegChainEquiv_mem_piDegreePiece_iff (k : ℤ)
   have h : ((hMS.neg hf).twistedMorseFilteredChainData hf.neg 𝔬' N).degree =
       fun q : criticalPoints 𝓘(ℝ, E) (-f) ↦ -(manifoldMorseIndex 𝓘(ℝ, E) (-f) q : ℤ) :=
     funext fun q ↦ by simp
-  rw [coe_twistedMorseCochainToNegChainEquiv, h, ← twistedMorseGrading_eq_piDegreePiece]
-  exact (twistedMorseCochainToNegChain_mem_twistedMorseGrading_iff hf e).trans
+  rw [h, ← twistedMorseGrading_eq_piDegreePiece]
+  exact (twistedMorseCochainToNegChainEquiv_mem_twistedMorseGrading_iff hf e).trans
     (by rw [twistedMorseCochainGrading_eq_piDegreePiece,
       twistedMorseCochainFilteredChainData_degree_eq])
 
@@ -328,9 +324,8 @@ theorem twistedMorseCochainToNegChainEquiv_d (a : (p : criticalPoints 𝓘(ℝ, 
     twistedMorseCochainToNegChainEquiv e ((hX.twistedMorseCochainFilteredChainData 𝔬 L hf hδ).d a) =
       ((hMS.neg hf).twistedMorseFilteredChainData hf.neg 𝔬' N).d
         (twistedMorseCochainToNegChainEquiv e a) := by
-  rw [coe_twistedMorseCochainToNegChainEquiv, twistedMorseCochainFilteredChainData_d,
-    IsMorseSmale.twistedMorseFilteredChainData_d]
-  exact (twistedMorseBoundary_neg_twistedMorseCochainToNegChain hf e htr a).symm
+  rw [twistedMorseCochainFilteredChainData_d, IsMorseSmale.twistedMorseFilteredChainData_d]
+  exact (twistedMorseBoundary_neg_twistedMorseCochainToNegChainEquiv hf e htr a).symm
 
 include htr in
 /-- **Band duality for a matching boundary of `-f`.** If, under identifications `e` of the fibres
@@ -348,7 +343,7 @@ def twistedMorseCochainCohomologyOnEquivNegHomologyOn (s : Set ℝ) [s.OrdConnec
     ((hX.twistedMorseCochainFilteredChainData 𝔬 L hf hδ).complexOn s).homology i ≃ₗ[S]
       (((hMS.neg hf).twistedMorseFilteredChainData hf.neg 𝔬' N).complexOn s).homology (-k) :=
   ValueFilteredChainData.complexOnHomologyEquivOfLinearEquiv
-    (twistedMorseCochainToNegChainEquiv_restrict hf e hδ hMS s)
+    (twistedMorseCochainToNegChainEquiv_filtered_restrict hf e hδ hMS s)
     (twistedMorseCochainToNegChainEquiv_mem_piDegreePiece_iff hf e hδ hMS)
     (twistedMorseCochainToNegChainEquiv_d hf e htr hδ hMS) (by omega)
 
@@ -365,7 +360,7 @@ theorem twistedMorseCochainCohomologyOnEquivNegHomologyOn_homologyπ (s : Set �
           (((hX.twistedMorseCochainFilteredChainData 𝔬 L hf hδ).complexOn s).iCycles i ≫
             ValueFilteredChainData.complexOnHomOfLinearEquiv
               (twistedMorseCochainToNegChainEquiv e)
-              (twistedMorseCochainToNegChainEquiv_restrict hf e hδ hMS s)
+              (twistedMorseCochainToNegChainEquiv_filtered_restrict hf e hδ hMS s)
               (twistedMorseCochainToNegChainEquiv_mem_piDegreePiece_iff hf e hδ hMS) i (-k))
           (-k + 1) (by simp) (by
             rw [Category.assoc, ← ValueFilteredChainData.d_comp_complexOnHomOfLinearEquiv _ _

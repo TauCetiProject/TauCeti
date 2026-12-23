@@ -20,7 +20,9 @@ An additive character `ψ : ZMod p → Λ` of the prime field with values in a c
 `TauCeti.NumberTheory.LegendreSymbol.AddCharacter.Nondegenerate`) when `ψ 1 - 1` is a unit of `Λ`.
 This file adds the evaluation and orthogonality results that the finite Fourier transform of
 `Λ`-valued functions and the Artin–Schreier sheaves of Deligne, Katz and Laumon use, together with
-the description of the values of `ψ` over a ring with connected spectrum.
+the description of the additive characters of a finite field over a ring with connected spectrum.
+That every `p`-th root of unity is a value of `ψ` when `Spec Λ` is preconnected,
+`AddChar.IsNondegenerate.exists_apply_eq`, is proved in the file defining nondegeneracy.
 
 ## Main results
 
@@ -31,8 +33,6 @@ the description of the values of `ψ` over a ring with connected spectrum.
   at `0`, is nontrivial, and `ψ 1` is a primitive `p`-th root of unity.
 * `AddChar.IsNondegenerate.sum_comp_eq_ite`: for an additive map `f` from a finite group to
   `ZMod p`, `∑ x, ψ (f x)` is the order of the group if `f = 0` and `0` otherwise.
-* `AddChar.IsNondegenerate.exists_apply_eq`: if `Spec Λ` is preconnected, every `p`-th root of
-  unity of `Λ` is a value of `ψ`.
 * `AddChar.IsNondegenerate.existsUnique_trace_mul`: if `Spec Λ` is connected, every additive
   character of a finite field `k` of characteristic `p` is `x ↦ ψ (Tr (c * x))` for a unique
   `c ∈ k`.
@@ -107,70 +107,15 @@ theorem IsNondegenerate.sum_comp_eq_ite (hψ : ψ.IsNondegenerate) {G : Type*} [
 
 section Connected
 
-/-- **Roots of unity over a connected base.** If `Spec Λ` is preconnected, every `p`-th root of
-unity of `Λ` is a value of a nondegenerate character `ψ`. Over `ZMod 7 × ZMod 7` with
-`ψ 1 = (2, 2)` the root of unity `(2, 4)` is not a value of `ψ`, so connectedness cannot be
-dropped. -/
-theorem IsNondegenerate.exists_apply_eq [PreconnectedSpace (PrimeSpectrum Λ)]
-    (hψ : ψ.IsNondegenerate) {η : Λ} (hη : η ^ p = 1) : ∃ a, ψ a = η := by
-  by_contra hne
-  push Not at hne
-  -- the elements `e j = p⁻¹ ∑ i, η ^ i ψ (- j * i)` are idempotents summing to `1`, and
-  -- `e j = 1` would force `η = ψ j`; so every `e j` vanishes and `Λ` is the zero ring
-  set φ := zmodChar p hη
-  set u : Λ := ↑hψ.isUnit_natCast.unit⁻¹
-  have hup : u * p = 1 := hψ.isUnit_natCast.val_inv_mul
-  -- the character `χ j = φ * (ψ.mulShift j)⁻¹` and its normalized sum `e j`
-  set χ : ZMod p → AddChar (ZMod p) Λ := fun j ↦ φ * (ψ.mulShift j)⁻¹
-  set e : ZMod p → Λ := fun j ↦ u * ∑ i, χ j i
-  have hfix (j i : ZMod p) : χ j i * e j = e j := by
-    simp only [e, mul_left_comm (χ j i), (χ j).apply_mul_sum]
-  have hidem (j : ZMod p) : IsIdempotentElem (e j) := by
-    have h : u * ∑ i, χ j i * e j = e j * e j := by
-      simp only [e]
-      rw [← sum_mul, ← mul_assoc]
-    rw [IsIdempotentElem, ← h]
-    simp only [hfix, sum_const, card_univ, ZMod.card, nsmul_eq_mul, ← mul_assoc, hup, one_mul]
-  have hsum : ∑ j, e j = 1 := by
-    simp only [e, χ, ← mul_sum, mul_apply, inv_apply, mulShift_apply]
-    rw [sum_comm]
-    simp only [← mul_sum, hψ.sum_mulShift, neg_eq_zero, mul_ite, mul_zero, sum_ite_eq',
-      mem_univ, ite_true, map_zero_eq_one, one_mul, hup]
-  have hzero (j : ZMod p) : e j = 0 := by
-    refine (hidem j).eq_zero_or_eq_one_of_preconnectedSpace.resolve_right fun h1 ↦ hne j ?_
-    have h := hfix j 1
-    rw [h1, mul_one] at h
-    simp only [χ, φ, mul_apply, inv_apply, mulShift_apply, zmodChar_apply, ZMod.val_one,
-      pow_one, mul_neg, mul_one] at h
-    linear_combination η * AddChar.map_mul_map_neg ψ j - ψ j * h
-  have : Subsingleton Λ := subsingleton_of_zero_eq_one <| by
-    simpa only [hzero, sum_const_zero] using hsum
-  exact hne 0 (Subsingleton.elim _ _)
-
 /-- **Additive characters of a finite field over a connected base.** If `Spec Λ` is connected
 and `ψ` is nondegenerate, every additive character of a finite field `k` of characteristic `p`
 with values in `Λ` is `x ↦ ψ (Tr (c * x))` for a unique `c ∈ k`. -/
 theorem IsNondegenerate.existsUnique_trace_mul [ConnectedSpace (PrimeSpectrum Λ)]
     (hψ : ψ.IsNondegenerate) {k : Type*} [Field k] [Finite k] [Algebra (ZMod p) k]
     (φ : AddChar k Λ) : ∃! c : k, ∀ x, φ x = ψ (Algebra.trace (ZMod p) k (c * x)) := by
-  have : Nontrivial Λ := PrimeSpectrum.nonempty_iff_nontrivial.1 inferInstance
-  have : CharP k p := (Algebra.charP_iff (ZMod p) k p).mp (ZMod.charP p)
-  -- `φ` takes values in the `p`-th roots of unity, hence factors through `ψ`
-  choose L hL using fun x ↦ hψ.exists_apply_eq (φ.pow_char_eq_one p x)
-  let L' : k →+ ZMod p :=
-    { toFun := L
-      map_zero' := hψ.injective <| by rw [hL, map_zero_eq_one, map_zero_eq_one]
-      map_add' x y := hψ.injective <| by rw [hL, map_add_eq_mul, map_add_eq_mul, hL, hL] }
-  have hB := traceForm_nondegenerate (ZMod p) k
-  refine ⟨((Algebra.traceForm (ZMod p) k).toDual hB).symm (L'.toZModLinearMap p), fun x ↦ ?_,
-    fun c hc ↦ ?_⟩
-  · rw [← Algebra.traceForm_apply, LinearMap.BilinForm.apply_toDual_symm_apply,
-      AddMonoidHom.coe_toZModLinearMap]
-    exact (hL x).symm
-  · refine ((Algebra.traceForm (ZMod p) k).toDual hB).injective (LinearMap.ext fun x ↦ ?_)
-    rw [LinearEquiv.apply_symm_apply, LinearMap.BilinForm.toDual_def, Algebra.traceForm_apply,
-      AddMonoidHom.coe_toZModLinearMap]
-    exact hψ.injective ((hc x).symm.trans (hL x).symm)
+  obtain ⟨c, hc, huniq⟩ := (hψ.mulShift_compAddMonoidHom_trace_bijective k).existsUnique φ
+  refine ⟨c, fun x ↦ by simpa using (DFunLike.congr_fun hc x).symm,
+    fun c' hc' ↦ huniq c' (DFunLike.ext _ _ fun x ↦ by simpa using (hc' x).symm)⟩
 
 end Connected
 

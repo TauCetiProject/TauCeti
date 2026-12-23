@@ -141,7 +141,8 @@ theorem mem_fixedPoints_subgroup_swapGroup_iff (g : V₄) :
   decide
 
 /-- **For `x = (ofAdd 1, 1)`, the invariant coset `x C` of the diagonal `C` has no fixed point.**
-Here `|C₂| = 2` is not coprime to `|C₂ × C₂| = 4`. -/
+Here `|C₂| = 2` is not coprime to `|C| = 2`, the order of the subgroup whose coset is taken
+(nor to `|C₂ × C₂| = 4`). -/
 example : (∀ s : swapGroup, ∀ h ∈ FixedPoints.subgroup swapGroup V₄, s • h ∈
       FixedPoints.subgroup swapGroup V₄) ∧
     (∀ s : swapGroup, ((Multiplicative.ofAdd 1, 1) : V₄)⁻¹ * (s • (Multiplicative.ofAdd 1, 1)) ∈

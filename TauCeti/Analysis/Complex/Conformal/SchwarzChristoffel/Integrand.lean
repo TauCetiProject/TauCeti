@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Complex.UpperHalfPlane.Basic
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Cpow
+public import TauCeti.Analysis.SpecialFunctions.Pow.LogDeriv
 
 /-!
 # The Schwarz--Christoffel integrand
@@ -140,7 +141,8 @@ theorem logDeriv_schwarzChristoffelIntegrand (a e : ι → ℝ) {z : ℂ}
       fun w : ℂ => ∏ i, (w - (a i : ℂ)) ^ (e i : ℂ) :=
     funext (schwarzChristoffelIntegrand_def a e)
   rw [hfun, logDeriv_fun_prod]
-  · exact Finset.sum_congr rfl fun i _ => logDeriv_sub_cpow_of_im_pos hz (a i) (e i)
+  · exact Finset.sum_congr rfl fun i _ =>
+      logDeriv_sub_cpow (sub_ofReal_mem_slitPlane_of_im_pos hz (a i)) (e i : ℂ)
   · exact fun i _ => sub_cpow_ne_zero_of_im_pos hz (a i) (e i)
   · exact fun i _ => differentiableAt_sub_cpow_of_im_pos hz (a i) (e i)
 

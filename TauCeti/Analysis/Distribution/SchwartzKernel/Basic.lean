@@ -14,7 +14,7 @@ import TauCeti.Analysis.Distribution.Gluing
 import TauCeti.Analysis.Distribution.TestFunction.Complexify
 import TauCeti.Analysis.Distribution.TestFunction.Frechet
 import TauCeti.Analysis.Distribution.TestFunction.TensorDensity
-import TauCeti.Analysis.Distribution.TestFunction.TransportTensor
+import TauCeti.Analysis.Distribution.TestFunction.Transport.Tensor
 import TauCeti.Analysis.LocallyConvex.CompactConvergence
 import TauCeti.Analysis.Normed.Module.Complexification
 import TauCeti.Topology.MetricSpace.Pseudo.Lemmas
