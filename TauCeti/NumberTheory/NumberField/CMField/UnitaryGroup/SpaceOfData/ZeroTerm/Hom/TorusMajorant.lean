@@ -109,16 +109,12 @@ private theorem exists_isCompact_forall_mem_of_mul_dyadicDiagonal_mem
       fun_prop
   refine ⟨F '' (B ×ˢ Δ), (hB.prod hΔ).image hF, fun x M hM ↦
     ⟨(_, (dyadicDiagonal E (-fun i ↦ (x i : ℤ))).1), ⟨hM, fun i j w _ ↦ ?_⟩, ?_⟩⟩
-  · dsimp only
-    rw [mem_closedBall_zero_iff, coe_dyadicDiagonal_fst]
-    rcases eq_or_ne i j with rfl | h
-    · have h2 : w 2 = 2 := by exact_mod_cast w.map_natCast 2
-      rw [diagonal_apply_eq, InfiniteAdeleRing.norm_algebraMap_apply, map_zpow₀, h2]
-      exact zpow_le_one_of_nonpos₀ one_le_two (by simp)
-    · simp [diagonal_apply_ne _ h]
+  · rw [mem_closedBall_zero_iff]
+    exact (norm_coe_dyadicDiagonal_fst_apply_le _ i j w).trans
+      (zpow_le_one_of_nonpos₀ one_le_two (by simp))
   · have h_inv : (dyadicDiagonal E fun i ↦ (x i : ℤ)).1 *
         (dyadicDiagonal E (-fun i ↦ (x i : ℤ))).1 = 1 := by
-      rw [← Prod.fst_mul, ← dyadicDiagonal_add, add_neg_cancel, dyadicDiagonal_zero, Prod.fst_one]
+      rw [dyadicDiagonal_neg, Prod.fst_inv, mul_inv_cancel]
     simp only [F, AddEquiv.symm_apply_apply]
     have h_inf : ((t.1⁻¹ : GL n' _) : Matrix n' n' _) *
         ((t.1 : Matrix n' n' _) * M.map Prod.fst) = M.map Prod.fst := by
