@@ -65,6 +65,8 @@ lands in the fixed points of `N` and assumes continuous cocycles for a `MulDistr
   `α'.comp (QuotientGroup.mk' P)`, inflation is restriction along the quotient map.
 * `TauCeti.CrossedCocycle.eq_descend_iff`: the descent is the unique crossed cocycle of `Γ ⧸ P`
   whose inflation is the given cocycle.
+* `TauCeti.CrossedCocycle.exists_comap_eq_of_surjective`: a crossed cocycle that is trivial on the
+  kernel of a surjection `Δ → Γ` is the restriction of a crossed cocycle of `Γ`.
 * `TauCeti.CrossedCocycle.inflate_smul` and `TauCeti.CrossedCocycle.descend_smul`: inflation and
   descent commute with gauge.
 * `TauCeti.CrossedCocycle.inflateOfLE_injective`: inflation from `Γ ⧸ P` to `Γ ⧸ P'` is
@@ -219,6 +221,21 @@ theorem coe_inflateEquiv_apply (d : CrossedCocycle α') :
 theorem inflateEquiv_symm_apply (c : {c : CrossedCocycle α // ∀ p ∈ P, c p = 1}) :
     (inflateEquiv hα).symm c = c.val.descend hα c.property :=
   (rfl)
+
+/-- A crossed cocycle of `Δ` that is trivial on the kernel of a surjection `f : Δ → Γ` descends
+along `f`: it is the restriction of a crossed cocycle of `Γ`. -/
+theorem exists_comap_eq_of_surjective {Δ : Type*} [Group Δ] {f : Δ →* Γ}
+    (hf : Function.Surjective f) {c : CrossedCocycle (α.comp f)} (hc : ∀ δ ∈ f.ker, c δ = 1) :
+    ∃ d : CrossedCocycle α, d.comap f = c := by
+  let e := QuotientGroup.quotientKerEquivOfSurjective f hf
+  have he (δ : Δ) : e δ = f δ := QuotientGroup.quotientKerEquivOfSurjective_apply_mk f hf δ
+  have hα (δ : Δ) : α.comp e.toMonoidHom δ = α.comp f δ := by simp [he]
+  let d := c.descend hα hc
+  refine ⟨⟨fun γ ↦ d (e.symm γ), fun γ γ' ↦ ?_⟩, ext fun δ ↦ ?_⟩
+  · have h : (α.comp e.toMonoidHom) (e.symm γ) = α γ := by simp
+    rw [map_mul, d.apply_mul, h]
+  · rw [comap_apply, coe_mk, QuotientGroup.quotientKerEquivOfSurjective_symm_apply f hf δ]
+    exact descend_apply hα c hc δ
 
 end Inflate
 

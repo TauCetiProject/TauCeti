@@ -31,6 +31,7 @@ equivariant map.
 
 ## Main results
 
+* `TauCeti.InvariantWordAlgebra.average_apply`: the value of the average at a point.
 * `TauCeti.InvariantWordAlgebra.average_mem_naturalInvariants`: for a left cointegral, the average
   of a natural function is a natural invariant function.
 * `TauCeti.InvariantWordAlgebra.average_eq_self`: for `λ 1 = 1`, a natural invariant function is its
@@ -48,6 +49,8 @@ equivariant map.
 public section
 
 open CategoryTheory TensorProduct
+open TauCeti.HopfAlgebra (ofConv_universalPoint_apply pointsFunctor pointsFunctor_map_eq_mapValue
+  pointsFunctor_map_lift_universalPoint pointsFunctor_map_universalPoint universalPoint)
 
 universe u a
 
@@ -79,26 +82,13 @@ private theorem contract_map {R S : Type a} [CommRing R] [Algebra k R] [CommRing
 
 end Contraction
 
-/-- The universal point of the group with coordinate ring `H`, over `R ⊗ H`. -/
-private def universalPoint (R : CommAlgCat.{a} k) :
-    (HopfAlgebra.pointsFunctor (R := k) (H := H)).obj (.of k (R ⊗[k] H)) :=
-  WithConv.toConv Algebra.TensorProduct.includeRight
-
 /-- The inclusion of `R` into `R ⊗ H`. -/
 private def incl (H : Type a) [CommRing H] [HopfAlgebra k H] (R : CommAlgCat.{a} k) :
     R ⟶ .of k (R ⊗[k] H) :=
   CommAlgCat.ofHom Algebra.TensorProduct.includeLeft
 
-/-- The change of coefficients of the universal point along `R ⊗ H ⟶ S ⊗ H` is the universal
-point. -/
-private theorem map_universalPoint {R S : CommAlgCat.{a} k} (f : R ⟶ S) :
-    (HopfAlgebra.pointsFunctor (R := k) (H := H)).map
-        (CommAlgCat.ofHom (Algebra.TensorProduct.map f.hom (AlgHom.id k H))) (universalPoint R) =
-      universalPoint S := by
-  apply WithConv.ofConv_injective
-  ext h
-  refine (HopfAlgebra.pointsFunctor_map_apply_apply _ _ h).trans ?_
-  simp [universalPoint]
+private theorem incl_apply (R : CommAlgCat.{a} k) (r : R) : (incl H R).hom r = r ⊗ₜ[k] (1 : H) := by
+  rw [incl, CommAlgCat.hom_ofHom, Algebra.TensorProduct.includeLeft_apply]
 
 /-- The contraction on the object `R ⊗ H` of the category of commutative algebras. -/
 private def contractObj (l : Module.Dual k H) (R : CommAlgCat.{a} k) :
@@ -107,7 +97,7 @@ private def contractObj (l : Module.Dual k H) (R : CommAlgCat.{a} k) :
 
 section Translate
 
-variable {R : CommAlgCat.{a} k} (g : (HopfAlgebra.pointsFunctor (R := k) (H := H)).obj R)
+variable {R : CommAlgCat.{a} k} (g : (pointsFunctor (R := k) (H := H)).obj R)
 
 /-- The map `H → R ⊗ H` of the point `g * u`, for a point `g` over `R` and the universal point
 `u`. -/
@@ -116,18 +106,23 @@ private def translatePoint : H →ₐ[k] R ⊗[k] H :=
 
 private theorem toConv_translatePoint :
     (WithConv.toConv (translatePoint g) :
-        (HopfAlgebra.pointsFunctor (R := k) (H := H)).obj (.of k (R ⊗[k] H))) =
-      (HopfAlgebra.pointsFunctor (R := k) (H := H)).map (incl H R) g * universalPoint R := by
+        (pointsFunctor (R := k) (H := H)).obj (.of k (R ⊗[k] H))) =
+      (pointsFunctor (R := k) (H := H)).map (incl H R) g * universalPoint H R := by
+  have hg : (pointsFunctor (R := k) (H := H)).map (incl H R) g =
+      WithConv.toConv ((incl H R).hom.comp (WithConv.ofConv g)) :=
+    (pointsFunctor_map_eq_mapValue (incl H R) g).trans (AlgHom.mapValue_apply _ _)
+  have hu : universalPoint H R = WithConv.toConv Algebra.TensorProduct.includeRight :=
+    WithConv.ofConv_injective (AlgHom.ext fun h ↦
+      (ofConv_universalPoint_apply H R h).trans (Algebra.TensorProduct.includeRight_apply h).symm)
   have e : Algebra.TensorProduct.map (WithConv.ofConv g) (AlgHom.id k H) =
       Algebra.TensorProduct.lift ((incl H R).hom.comp (WithConv.ofConv g))
         Algebra.TensorProduct.includeRight fun _ _ ↦ .all _ _ :=
     Algebra.TensorProduct.ext' fun x h ↦ by simp [incl]
-  refine Eq.trans ?_
-    (congrArg (· * universalPoint R) (HopfAlgebra.mapPoints_apply (incl H R) g)).symm
+  rw [hg, hu]
   refine WithConv.ofConv_injective (AlgHom.ext fun h ↦ ?_)
   refine Eq.trans ?_ (AlgHom.convMul_apply (WithConv.toConv ((incl H R).hom.comp
     (WithConv.ofConv g))) (WithConv.toConv Algebra.TensorProduct.includeRight) h).symm
-  exact DFunLike.congr_fun e (Coalgebra.comul h)
+  rw [WithConv.ofConv_toConv, translatePoint, AlgHom.comp_apply, Bialgebra.comulAlgHom_apply, e]
 
 /-- The endomorphism of the `R`-algebra `R ⊗ H` that sends the universal point `u` to `g * u`. -/
 private def translate : CommAlgCat.of k (R ⊗[k] H) ⟶ .of k (R ⊗[k] H) :=
@@ -139,14 +134,12 @@ private theorem incl_translate : incl H R ≫ translate g = incl H R := by
   simp [incl, translate]
 
 private theorem map_translate_universalPoint :
-    (HopfAlgebra.pointsFunctor (R := k) (H := H)).map (translate g) (universalPoint R) =
-      (HopfAlgebra.pointsFunctor (R := k) (H := H)).map (incl H R) g * universalPoint R := by
+    (pointsFunctor (R := k) (H := H)).map (translate g) (universalPoint H R) =
+      (pointsFunctor (R := k) (H := H)).map (incl H R) g * universalPoint H R := by
   refine Eq.trans ?_ (toConv_translatePoint g)
-  refine WithConv.ofConv_injective (AlgHom.ext fun h ↦ ?_)
-  refine (HopfAlgebra.pointsFunctor_map_apply_apply _ _ h).trans ?_
-  refine (Algebra.TensorProduct.lift_tmul (Algebra.TensorProduct.includeLeft (S := k))
-    (translatePoint g) (fun _ _ ↦ .all _ _) (1 : R) h).trans ?_
-  rw [map_one, one_mul, WithConv.ofConv_toConv]
+  rw [translate]
+  exact pointsFunctor_map_lift_universalPoint (A := R) (B := .of k (R ⊗[k] H))
+    Algebra.TensorProduct.includeLeft (WithConv.toConv (translatePoint g))
 
 /-- A left cointegral does not see the translation of the universal point. -/
 private theorem contract_translate {l : Module.Dual k H} (hl : IsLeftCointegral l)
@@ -179,7 +172,7 @@ private def contractAlong (l : Module.Dual k H) {X : CommAlgCat.{a} k → Type*}
 section Average
 
 variable {X : CommAlgCat.{a} k → Type*}
-  [∀ R, MulAction ((HopfAlgebra.pointsFunctor (R := k) (H := H)).obj R) (X R)]
+  [∀ R, MulAction ((pointsFunctor (R := k) (H := H)).obj R) (X R)]
   (m : ∀ {R S : CommAlgCat.{a} k}, (R ⟶ S) → X R → X S)
 
 /-- The average of a function `f` on `X` for a functional `l` on the coordinate ring `H` of a
@@ -187,12 +180,22 @@ group `G` that acts on `X`. Its value at `x` is the value of `l` on the function
 `g ↦ f (g⁻¹ • x)` on `G`. The maps `m` are the changes of coefficients of `X`. -/
 def average (l : Module.Dual k H) :
     (∀ R : CommAlgCat.{a} k, X R → R) →ₗ[k] ∀ R : CommAlgCat.{a} k, X R → R :=
-  contractAlong l fun R x ↦ (universalPoint (H := H) R)⁻¹ • m (incl H R) x
+  contractAlong l fun R x ↦ (universalPoint H R)⁻¹ • m (incl H R) x
 
-private theorem average_apply (l : Module.Dual k H) (f : ∀ R : CommAlgCat.{a} k, X R → R)
+private theorem average_eq_contract (l : Module.Dual k H) (f : ∀ R : CommAlgCat.{a} k, X R → R)
     (R : CommAlgCat.{a} k) (x : X R) : average m l f R x =
-      contract l R (f (.of k (R ⊗[k] H)) ((universalPoint (H := H) R)⁻¹ • m (incl H R) x)) :=
-  rfl
+      contract l R (f (.of k (R ⊗[k] H)) ((universalPoint H R)⁻¹ • m (incl H R) x)) := by
+  simp only [average, contractAlong, contractObj, LinearMap.coe_mk, AddHom.coe_mk]
+
+/-- The value of the average at `x`: the functional `l`, applied in the second factor of `R ⊗[k] H`
+to the value of `f` at the point `u⁻¹ • x`, where `u` is the universal point of `G`. -/
+-- Not `@[simp]`: the average is used through its properties, and the right-hand side is larger.
+theorem average_apply (l : Module.Dual k H) (f : ∀ R : CommAlgCat.{a} k, X R → R)
+    (R : CommAlgCat.{a} k) (x : X R) : average m l f R x =
+      TensorProduct.rid k R
+        (l.lTensor R (f (.of k (R ⊗[k] H)) ((universalPoint H R)⁻¹ •
+          m (CommAlgCat.ofHom Algebra.TensorProduct.includeLeft) x))) := by
+  simp only [average_eq_contract, incl, contract, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
 
 variable {m}
 
@@ -200,24 +203,24 @@ variable {m}
 theorem average_mem_naturalInvariants {l : Module.Dual k H} (hl : IsLeftCointegral l)
     (hm : ∀ {R S T : CommAlgCat.{a} k} (b : R ⟶ S) (c : S ⟶ T) x, m c (m b x) = m (b ≫ c) x)
     (hsmul : ∀ {R S : CommAlgCat.{a} k} (b : R ⟶ S)
-      (g : (HopfAlgebra.pointsFunctor (R := k) (H := H)).obj R) x,
-      m b (g • x) = (HopfAlgebra.pointsFunctor (R := k) (H := H)).map b g • m b x)
+      (g : (pointsFunctor (R := k) (H := H)).obj R) x,
+      m b (g • x) = (pointsFunctor (R := k) (H := H)).map b g • m b x)
     {f : ∀ R : CommAlgCat.{a} k, X R → R}
     (hf : ∀ {R S : CommAlgCat.{a} k} (b : R ⟶ S) x, b.hom (f R x) = f S (m b x)) :
     average m l f ∈ naturalInvariants m
-      fun R (g : (HopfAlgebra.pointsFunctor (R := k) (H := H)).obj R) x ↦ g • x := by
+      fun R (g : (pointsFunctor (R := k) (H := H)).obj R) x ↦ g • x := by
   refine mem_naturalInvariants.mpr ⟨fun {R S} b x ↦ ?_, fun R g x ↦ ?_⟩
   · let B : CommAlgCat.of k (R ⊗[k] H) ⟶ .of k (S ⊗[k] H) :=
       CommAlgCat.ofHom (Algebra.TensorProduct.map b.hom (AlgHom.id k H))
     have hB : incl H R ≫ B = b ≫ incl H S := by
       ext r
       simp [incl, B]
-    rw [average_apply, average_apply, ← contract_map l b.hom]
+    rw [average_eq_contract, average_eq_contract, ← contract_map l b.hom]
     refine congrArg _ ((hf B _).trans (congrArg _ ?_))
-    rw [hsmul, map_inv, map_universalPoint, hm, hm, hB]
-  · rw [average_apply, average_apply]
+    rw [hsmul, map_inv, pointsFunctor_map_universalPoint, hm, hm, hB]
+  · rw [average_eq_contract, average_eq_contract]
     refine ((contract_translate g⁻¹ hl (f (.of k (R ⊗[k] H))
-      ((universalPoint (H := H) R)⁻¹ • m (incl H R) x))).symm.trans (congrArg (contract l R)
+      ((universalPoint H R)⁻¹ • m (incl H R) x))).symm.trans (congrArg (contract l R)
         ((hf (translate g⁻¹) _).trans (congrArg (f _) ?_)))).symm
     rw [hsmul, map_inv, map_translate_universalPoint, hm, incl_translate, hsmul, map_inv,
       mul_inv_rev, inv_inv, mul_smul]
@@ -226,21 +229,21 @@ theorem average_mem_naturalInvariants {l : Module.Dual k H} (hl : IsLeftCointegr
 theorem average_eq_self {l : Module.Dual k H} (hl : l 1 = 1)
     {f : ∀ R : CommAlgCat.{a} k, X R → R}
     (hf : f ∈ naturalInvariants m
-      fun R (g : (HopfAlgebra.pointsFunctor (R := k) (H := H)).obj R) x ↦ g • x) :
+      fun R (g : (pointsFunctor (R := k) (H := H)).obj R) x ↦ g • x) :
     average m l f = f := by
   funext R x
-  rw [average_apply, (mem_naturalInvariants.mp hf).2 _ _ _, ← (mem_naturalInvariants.mp hf).1]
-  exact (contract_tmul l (f R x) 1).trans (by rw [hl, one_smul])
+  rw [average_eq_contract, (mem_naturalInvariants.mp hf).2 _ _ _,
+    ← (mem_naturalInvariants.mp hf).1, incl_apply, contract_tmul, hl, one_smul]
 
 /-- The average commutes with the pullback along a natural equivariant map. -/
 theorem average_comp (l : Module.Dual k H) {Y : CommAlgCat.{a} k → Type*}
-    [∀ R, MulAction ((HopfAlgebra.pointsFunctor (R := k) (H := H)).obj R) (Y R)]
+    [∀ R, MulAction ((pointsFunctor (R := k) (H := H)).obj R) (Y R)]
     {m' : ∀ {R S : CommAlgCat.{a} k}, (R ⟶ S) → Y R → Y S} (t : ∀ R, X R → Y R)
     (ht : ∀ {R S : CommAlgCat.{a} k} (b : R ⟶ S) x, t S (m b x) = m' b (t R x))
-    (ht' : ∀ R (g : (HopfAlgebra.pointsFunctor (R := k) (H := H)).obj R) x, t R (g • x) = g • t R x)
+    (ht' : ∀ R (g : (pointsFunctor (R := k) (H := H)).obj R) x, t R (g • x) = g • t R x)
     (f : ∀ R : CommAlgCat.{a} k, Y R → R) (R : CommAlgCat.{a} k) (x : X R) :
     average m l (fun R x ↦ f R (t R x)) R x = average m' l f R (t R x) := by
-  rw [average_apply, average_apply, ht', ht]
+  rw [average_eq_contract, average_eq_contract, ht', ht]
 
 end Average
 

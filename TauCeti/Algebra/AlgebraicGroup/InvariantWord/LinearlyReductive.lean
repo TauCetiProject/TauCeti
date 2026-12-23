@@ -166,18 +166,26 @@ private theorem classify_comp {R S : CommAlgCat.{a} k} (b : R ⟶ S)
 private def coordinate (δ : Δ) (h : H) : D :=
   WithConv.ofConv (universal φ hφ E δ) h
 
-/-- The natural function on crossed cocycles that an element of the representing ring gives. -/
-private def toFunction (d : D) (R : CommAlgCat.{a} k) (c : CrossedCocycle ((φ R).comp η)) : R :=
-  (classify φ hφ E c).hom d
+/-- The natural function on crossed cocycles that an element of the representing ring gives, as a
+linear map in this element. -/
+private def toFunction : D →ₗ[k] ∀ R : CommAlgCat.{a} k, CrossedCocycle ((φ R).comp η) → R where
+  toFun d _ c := (classify φ hφ E c).hom d
+  map_add' d d' := funext fun _ ↦ funext fun c ↦ map_add (classify φ hφ E c).hom d d'
+  map_smul' r d := funext fun _ ↦ funext fun c ↦ map_smul (classify φ hφ E c).hom r d
 
-private theorem isNatural_toFunction (d : D) : IsNatural φ hφ (toFunction φ hφ E d) := fun b c ↦
-  congrArg (fun g : D ⟶ _ ↦ g.hom d) (classify_comp φ hφ E b c)
+private theorem toFunction_apply (d : D) (R : CommAlgCat.{a} k)
+    (c : CrossedCocycle ((φ R).comp η)) :
+    toFunction φ hφ E d R c = (classify φ hφ E c).hom d := by
+  simp only [toFunction, LinearMap.coe_mk, AddHom.coe_mk]
+
+private theorem isNatural_toFunction (d : D) : IsNatural φ hφ (toFunction φ hφ E d) := fun b c ↦ by
+  rw [toFunction_apply, toFunction_apply, ← classify_comp, CommAlgCat.hom_comp, AlgHom.comp_apply]
 
 private theorem toFunction_apply_universal
     {F : ∀ R : CommAlgCat.{a} k, CrossedCocycle ((φ R).comp η) → R} (hF : IsNatural φ hφ F) :
-    toFunction φ hφ E (F D (universal φ hφ E)) = F :=
-  funext fun R ↦ funext fun c ↦
-    (hF (classify φ hφ E c) _).trans (congrArg (F R) (change_universal φ hφ E c))
+    toFunction φ hφ E (F D (universal φ hφ E)) = F := by
+  funext R c
+  rw [toFunction_apply, hF (classify φ hφ E c), change_universal]
 
 private theorem classify_coordinate {R : CommAlgCat.{a} k} (c : CrossedCocycle ((φ R).comp η))
     (δ : Δ) (h : H) :
@@ -200,19 +208,13 @@ private def averageClass :
   toFun d := ιCocycle _ φ hφ q μ
     (averageInvariant φ hφ hl (toFunction φ hφ E d) (isNatural_toFunction φ hφ E d))
   map_add' d d' := by
-    have e : toFunction φ hφ E (d + d') = toFunction φ hφ E d + toFunction φ hφ E d' :=
-      funext fun R ↦ funext fun c ↦ map_add (classify φ hφ E c).hom d d'
     rw [← map_add]
-    refine congrArg (ιCocycle _ φ hφ q μ) (Subtype.ext ?_)
-    exact (congrArg (average (change φ hφ (q.comp μ)) l) e).trans
-      (map_add (average (change φ hφ (q.comp μ)) l) _ _)
+    exact congrArg (ιCocycle _ φ hφ q μ) <| Subtype.ext <|
+      map_add (average (change φ hφ (q.comp μ)) l ∘ₗ toFunction φ hφ E) d d'
   map_smul' r d := by
-    have e : toFunction φ hφ E (r • d) = r • toFunction φ hφ E d :=
-      funext fun R ↦ funext fun c ↦ map_smul (classify φ hφ E c).hom r d
     rw [RingHom.id_apply, ← map_smul]
-    refine congrArg (ιCocycle _ φ hφ q μ) (Subtype.ext ?_)
-    exact (congrArg (average (change φ hφ (q.comp μ)) l) e).trans
-      (map_smul (average (change φ hφ (q.comp μ)) l) r _)
+    exact congrArg (ιCocycle _ φ hφ q μ) <| Subtype.ext <|
+      map_smul (average (change φ hφ (q.comp μ)) l ∘ₗ toFunction φ hφ E) r d
 
 /-- The function on the crossed cocycles of the free group on `n + 1` letters that is the function
 of `d` on the first letters times the coordinate `h` on the last letter. -/
@@ -240,7 +242,7 @@ private theorem averageClass_mul_coordinate (d : D) (h : H) (δ : FreeGroup (Fin
   refine congrArg (ιCocycle _ φ hφ q μ) (cocycleInvariantsMap_averageInvariant φ hφ hl _ _
     (isNatural_extended φ hφ q E d h ν) (isNatural_toFunction φ hφ E _)
     fun R c c' hc ↦ ?_).symm
-  rw [toFunction, map_mul, classify_coordinate, extended, hc, toFunction]
+  rw [toFunction_apply, map_mul, classify_coordinate, extended, hc, toFunction_apply]
   refine congrArg₂ (· * ·) (congrArg (fun c ↦ (classify φ hφ E c).hom d) ?_) ?_
   · exact CrossedCocycle.ext_freeGroup fun i ↦ by simp [hc]
   · simp
@@ -275,31 +277,24 @@ private theorem exists_descent (hμ : Function.Surjective μ) :
     ∃ c : CrossedCocycle ((φ (.of k (D ⧸ relations φ hφ q E))).comp q), ∀ δ,
       c (μ δ) = change φ hφ (q.comp μ)
         (CommAlgCat.ofHom (Ideal.Quotient.mkₐ k (relations φ hφ q E))) (universal φ hφ E) δ := by
-  have hc : ∀ δ ∈ μ.ker, change φ hφ (q.comp μ)
-      (CommAlgCat.ofHom (Ideal.Quotient.mkₐ k (relations φ hφ q E))) (universal φ hφ E) δ = 1 := by
+  -- The actions through `q.comp μ` and through `q` followed by `μ` agree by `MonoidHom.comp_assoc`,
+  -- which is `rfl`.
+  let u : CrossedCocycle (((φ (.of k (D ⧸ relations φ hφ q E))).comp q).comp μ) :=
+    change φ hφ (q.comp μ) (CommAlgCat.ofHom (Ideal.Quotient.mkₐ k (relations φ hφ q E)))
+      (universal φ hφ E)
+  have hu : ∀ δ ∈ μ.ker, u δ = 1 := by
     intro δ hδ
-    rw [change_apply]
+    refine (change_apply φ hφ (q.comp μ) _ _ δ).trans ?_
     refine WithConv.ofConv_injective (AlgHom.ext fun h ↦ ?_)
     have hd : coordinate φ hφ E δ h - algebraMap k D (Coalgebra.counit h) ∈
         relations φ hφ q E := Ideal.subset_span ⟨δ, hδ, h, rfl⟩
     refine (HopfAlgebra.pointsFunctor_map_apply_apply _ _ h).trans ?_
     refine Eq.trans ?_ (AlgHom.convOne_apply h).symm
-    exact (Ideal.Quotient.eq.mpr hd).trans
-      (AlgHom.commutes (Ideal.Quotient.mkₐ k (relations φ hφ q E)) _)
-  -- A cocycle that is trivial on the kernel of `μ` descends to the quotient by this kernel, and the
-  -- quotient is isomorphic to `Γ`. The group of values is arbitrary, so Lean does not unfold it.
-  have key {G : Type a} [Group G] {α : Γ →* MulAut G} {c : CrossedCocycle (α.comp μ)}
-      (hc : ∀ δ ∈ μ.ker, c δ = 1) : ∃ d : CrossedCocycle α, ∀ δ, d (μ δ) = c δ := by
-    let e := QuotientGroup.quotientKerEquivOfSurjective μ hμ
-    have he (δ : FreeGroup (Fin n)) : e (δ : FreeGroup (Fin n) ⧸ μ.ker) = μ δ :=
-      QuotientGroup.kerLift_mk μ δ
-    let d := CrossedCocycle.descend (α := α.comp μ) (α' := α.comp e.toMonoidHom)
-      (fun δ ↦ congrArg α (he δ)) c hc
-    refine ⟨⟨fun γ ↦ d (e.symm γ), fun γ γ' ↦ ?_⟩, fun δ ↦ ?_⟩
-    · have h : (α.comp e.toMonoidHom) (e.symm γ) = α γ := congrArg α (e.apply_symm_apply γ)
-      rw [map_mul, d.apply_mul, h]
-    · exact (congrArg d (e.symm_apply_eq.mpr (he δ).symm)).trans (c.descend_apply _ hc δ)
-  exact key hc
+    rw [CommAlgCat.hom_ofHom, ← AlgHom.commutes (Ideal.Quotient.mkₐ k (relations φ hφ q E)),
+      Ideal.Quotient.mkₐ_eq_mk]
+    exact Ideal.Quotient.eq.mpr hd
+  obtain ⟨c, h⟩ := CrossedCocycle.exists_comap_eq_of_surjective hμ hu
+  exact ⟨c, fun δ ↦ (CrossedCocycle.comap_apply c μ δ).symm.trans (DFunLike.congr_fun h δ)⟩
 
 include hl E in
 private theorem injective_of_surjective (hμ : Function.Surjective μ) (hl1 : l 1 = 1) :
@@ -320,9 +315,7 @@ private theorem injective_of_surjective (hμ : Function.Surjective μ) (hl1 : l 
     refine Ideal.Quotient.eq_zero_iff_mem.mp ((hF (CommAlgCat.ofHom
       (Ideal.Quotient.mkₐ k (relations φ hφ q E))) (universal φ hφ E)).trans ?_)
     refine (cocycleInvariantsMap_apply_eq _ φ hφ μ rfl F c _ fun δ ↦ (hc δ).symm).symm.trans ?_
-    rw [hx]
-    -- The zero of the algebra of invariant functions is the zero function.
-    rfl
+    rw [hx, ZeroMemClass.coe_zero, Pi.zero_apply, Pi.zero_apply]
   have h1 := averageClass_eq_zero φ hφ q E hl h0
   refine (congrArg (ιCocycle _ φ hφ q μ) ?_).trans h1
   refine (averageInvariant_eq_self φ hφ hl hl1 F).symm.trans (Subtype.ext ?_)
@@ -357,8 +350,8 @@ private theorem surjective_of_surjective (hμ : Function.Surjective μ) (hl1 : l
       refine (congrArg g.hom (HopfAlgebra.pointsFunctor_map_apply_apply _ _ h)).trans ?_
       exact classify_coordinate φ hφ E c₂ δ h
     rw [← hg, ← hF g c, ← hd]
-    -- The homomorphism `g` sends the class of `d` to the value of the classifying morphism at `d`.
-    rfl
+    simp only [g, toFunction_apply, CommAlgCat.hom_ofHom, Ideal.Quotient.liftₐ_apply]
+    exact Ideal.Quotient.lift_mk _ _ _
   refine ⟨averageClass φ hφ q E hl d, (cocycleComparison_ιCocycle _ φ hφ q μ _).trans ?_⟩
   exact (cocycleInvariantsMap_averageInvariant φ hφ hl μ rfl (isNatural_toFunction φ hφ E d)
     hF key).trans
