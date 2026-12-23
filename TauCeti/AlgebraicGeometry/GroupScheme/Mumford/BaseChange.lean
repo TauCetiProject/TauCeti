@@ -7,8 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange.Monoid
 public import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.Class
-import TauCeti.CategoryTheory.Comma.Over.Pullback
-import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
 
 /-!
 # The Mumford correspondence under base change
@@ -17,17 +15,14 @@ For a monoid scheme `G` over `S` and a morphism `g : S₁ ⟶ S`, the base chang
 `G_{S₁} = S₁ ×_S G` carries the monoid structure `baseChangeMonObj`. This file records how the
 Mumford class of `G_{S₁}` behaves under the comparison morphisms between base changes: it
 commutes with the restriction `G_{S₂} ⟶ G_{S₁}` along `b : S₂ ⟶ S₁`, and its triviality is
-preserved by the identification of the base changes along equal morphisms and by the iterated
-base change `S₂ ×_{S₁} G_{S₁} ≅ S₂ ×_S G`.
-
-For the base change `(Over.pullback s).obj G = G ×_S S'` along `s : S' ⟶ S`, the Mumford class of
-the pullback of `c` is the pullback of the Mumford class of `c` along the canonical morphism
-`G_{S'} ×_{S'} G_{S'} ⟶ G ×_S G` (`TauCeti.GroupScheme.mumfordClass_pullback_fst`).
+preserved by the identification of the base changes along equal morphisms, by the iterated
+base change `S₂ ×_{S₁} G_{S₁} ≅ S₂ ×_S G`, and by the pullback symmetry
+`S₁ ×_S G ≅ G ×_S S₁` to the base change `(Over.pullback g).obj G`.
 -/
 
 public section
 
-open AlgebraicGeometry CategoryTheory Limits MonObj MonoidalCategory CartesianMonoidalCategory
+open AlgebraicGeometry CategoryTheory Limits MonObj
 open TauCeti.AlgebraicGeometry
 
 namespace TauCeti.GroupScheme
@@ -90,41 +85,18 @@ section PullbackFunctor
 
 open scoped CategoryTheory.Obj
 
-/-- **The Mumford class under base change.** For `s : S' ⟶ S`, the Mumford class of the pullback
-of `c` to the base change `G_{S'} = (Over.pullback s).obj G` is the pullback of the Mumford class of
-`c` along the canonical morphism `G_{S'} ×_{S'} G_{S'} ≅ (G ×_S G)_{S'} ⟶ G ×_S G`. -/
-theorem mumfordClass_pullback_fst {S' : Scheme.{u}} (s : S' ⟶ S) (c : LineBundleClass G.left) :
-    mumfordClass ((Over.pullback s).obj G) (LineBundleClass.pullback (pullback.fst G.hom s) c) =
-      LineBundleClass.pullback
-        ((Functor.LaxMonoidal.μ (Over.pullback s) G G).left ≫ pullback.fst (G ⊗ G).hom s)
-        (mumfordClass G c) := by
-  let H := (Over.pullback s).obj G
-  let e := ((Over.mapPullbackAdj s).homEquiv (H ⊗ H) G).symm
-  -- The comparison morphism is the transpose of the pair of base-changed projections.
-  have hp : ((Over.mapPullbackAdj s).homEquiv _ _).symm
-      (Functor.LaxMonoidal.μ (Over.pullback s) G G) = lift (e (fst H H)) (e (snd H H)) := by
-    rw [← Category.id_comp (Functor.LaxMonoidal.μ (Over.pullback s) G G), ← lift_fst_snd,
-      Over.mapPullbackAdj_homEquiv_symm_lift_comp_μ]
-  rw [← Over.mapPullbackAdj_homEquiv_symm_left, hp, mumfordClass_eq_pairing,
-    mumfordClass_eq_pairing, LineBundleClass.pullback_pairing, lift_fst, lift_snd,
-    LineBundleClass.pairing_pullback_fst]
-
-/-- The two base changes `Over.mk (pullback.fst s G.hom)`, with `baseChangeMonObj`, and
-`(Over.pullback s).obj G` of a monoid scheme are identified by `pullbackSymmetry`, compatibly with
-the units and multiplications, so they have the same classes with trivial Mumford class. -/
-theorem mumfordClass_mk_pullback_snd_eq_one_iff_mumfordClass_pullback_fst_eq_one
-    {S' : Scheme.{u}} (s : S' ⟶ S)
-    (c : LineBundleClass G.left) :
+/-- The pullback symmetry identifies the base change `Over.mk (pullback.fst s G.hom)`, with
+`baseChangeMonObj`, and the base change `(Over.pullback s).obj G` of a monoid scheme, compatibly
+with the units and multiplications, so it preserves triviality of Mumford classes. -/
+theorem mumfordClass_pullback_pullbackSymmetry_hom_eq_one_iff {S' : Scheme.{u}} (s : S' ⟶ S)
+    (x : LineBundleClass (pullback G.hom s)) :
     mumfordClass (Over.mk (pullback.fst s G.hom))
-        (LineBundleClass.pullback (pullback.snd s G.hom) c) = 1 ↔
-      mumfordClass ((Over.pullback s).obj G)
-        (LineBundleClass.pullback (pullback.fst G.hom s) c) = 1 := by
-  have h := mumfordClass_pullback_eq_one_iff_of_isIso (G := (Over.pullback s).obj G)
+        (LineBundleClass.pullback (pullbackSymmetry s G.hom).hom x) = 1 ↔
+      mumfordClass ((Over.pullback s).obj G) x = 1 :=
+  mumfordClass_pullback_eq_one_iff_of_isIso (G := (Over.pullback s).obj G)
     (H := Over.mk (pullback.fst s G.hom)) (pullbackSymmetry s G.hom).hom (by simp)
     ((baseChangeMonObj_one_left_comp_pullbackSymmetry_hom s).trans (Category.id_comp _).symm)
-    (baseChangeMonObj_mul_left_comp_pullbackSymmetry_hom s)
-    (LineBundleClass.pullback (pullback.fst G.hom s) c)
-  rwa [LineBundleClass.pullback_comp, pullbackSymmetry_hom_comp_fst] at h
+    (baseChangeMonObj_mul_left_comp_pullbackSymmetry_hom s) x
 
 end PullbackFunctor
 

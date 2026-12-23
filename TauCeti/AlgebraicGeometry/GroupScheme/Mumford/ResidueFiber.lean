@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Geometrically.Integral
 public import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.BaseChange
+public import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.FieldExtension
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 import TauCeti.AlgebraicGeometry.LineBundle.FieldExtension
 import TauCeti.AlgebraicGeometry.LineBundle.TrivialLocus
@@ -90,37 +91,29 @@ theorem isClosed_setOf_mumfordClass_residueFiber_eq_one [IsProper G.hom] [Flat G
   exact Set.ext fun t ↦ mumfordClass_residueFiber_eq_one_iff (G := G) t c
 
 /-- A nonempty base change over a field preserves and reflects triviality of the Mumford class
-for a universally closed, quasi-separated monoid scheme locally of finite type with
-geometrically integral fibres. -/
+when the fibre of the monoid scheme over that field is universally closed, quasi-separated,
+locally of finite type and geometrically integral. -/
 theorem mumfordClass_pullback_fiberToBaseChange_eq_one_iff {k : Type u} [Field k]
-    (g : Spec (.of k) ⟶ S) [UniversallyClosed G.hom] [QuasiSeparated G.hom]
-    [LocallyOfFiniteType G.hom] [GeometricallyIntegral G.hom]
+    (g : Spec (.of k) ⟶ S) [UniversallyClosed (pullback.fst g G.hom)]
+    [QuasiSeparated (pullback.fst g G.hom)] [LocallyOfFiniteType (pullback.fst g G.hom)]
+    [GeometricallyIntegral (pullback.fst g G.hom)]
     {P : Scheme.{u}} [Nonempty P] (b : P ⟶ Spec (.of k))
     (c : LineBundleClass (pullback g G.hom)) :
     mumfordClass (Over.mk (pullback.fst (b ≫ g) G.hom))
         (LineBundleClass.pullback (fiberToBaseChange (T := Over.mk g) G.hom b) c) = 1 ↔
       mumfordClass (Over.mk (pullback.fst g G.hom)) c = 1 := by
-  let f := pullback.fst g G.hom
-  have h : IsPullback (pullback.fst (b ≫ g) G.hom)
-      (fiberToBaseChange (T := Over.mk g) G.hom b) b f :=
-    (Over.isPullback_pullback_map_left G.hom
-    (Over.homMk b : Over.mk (b ≫ g) ⟶ Over.mk g)).flip
-  have H := (IsPullback.pullback_map h h).flip
-  have : UniversallyClosed f := inferInstanceAs (UniversallyClosed (pullback.fst g G.hom))
-  have : QuasiSeparated f := inferInstanceAs (QuasiSeparated (pullback.fst g G.hom))
-  have : LocallyOfFiniteType f := inferInstanceAs (LocallyOfFiniteType (pullback.fst g G.hom))
-  have : GeometricallyIntegral f := inferInstanceAs (GeometricallyIntegral (pullback.fst g G.hom))
-  have : IsIntegral (pullback f f) :=
-    have : GeometricallyIntegral (pullback.fst f f ≫ f) :=
-      GeometricallyIntegral.pullback_fst_comp f f
-    GeometricallyIntegral.isIntegral_of_subsingleton (pullback.fst f f ≫ f)
-  have inj := LineBundleClass.pullback_injective H
-  have he := pullback_map_mumfordClass_baseChange (G := G) g b c
-  refine (Iff.of_eq (congrArg (· = 1) he.symm)).trans ?_
-  constructor
-  · intro ht
-    exact inj (ht.trans (LineBundleClass.pullback_one _).symm)
-  · intro ht
-    rw [ht, LineBundleClass.pullback_one]
+  let F := Over.mk (pullback.fst g G.hom)
+  have : UniversallyClosed F.hom := inferInstanceAs (UniversallyClosed (pullback.fst g G.hom))
+  have : QuasiSeparated F.hom := inferInstanceAs (QuasiSeparated (pullback.fst g G.hom))
+  have : LocallyOfFiniteType F.hom := inferInstanceAs (LocallyOfFiniteType (pullback.fst g G.hom))
+  have : GeometricallyIntegral F.hom :=
+    inferInstanceAs (GeometricallyIntegral (pullback.fst g G.hom))
+  -- Restriction to the fibre over `P` is the base change of the fibre `F` over `k` along `b`.
+  have hf : fiberToBaseChange G.hom (T := Over.mk g) b =
+      (pullbackRightPullbackFstIso g G.hom b).inv ≫ pullback.snd b F.hom := by
+    apply pullback.hom_ext <;> simp [F, fiberToBaseChange]
+  rw [hf, ← LineBundleClass.pullback_comp,
+    mumfordClass_pullback_pullbackRightPullbackFstIso_inv_eq_one_iff]
+  exact mumfordClass_mk_pullback_snd_eq_one_iff (G := F) b
 
 end TauCeti.GroupScheme

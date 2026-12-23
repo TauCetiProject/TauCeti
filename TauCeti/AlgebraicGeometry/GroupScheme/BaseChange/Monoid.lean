@@ -260,14 +260,16 @@ theorem baseChangeMonObj_mul_left_comp_pullbackSymmetry_hom :
         (by simp) ≫ μ[(Over.pullback g).obj G].left := by
   let e : (Over.pullback g).obj G ≅ Over.mk (pullback.fst g G.hom) :=
     Over.isoMk (pullbackSymmetry _ _) (by simp)
-  -- Expose the transported multiplication; its tensor factor is `pullback.map` by definition.
+  -- The inverse of `e` is `(pullbackSymmetry G.hom g).inv`, which is
+  -- `(pullbackSymmetry g G.hom).hom`.
+  have hsymm : (pullbackSymmetry G.hom g).inv = (pullbackSymmetry g G.hom).hom := by
+    apply pullback.hom_ext <;> simp
+  refine (congrArg (μ[Over.mk (pullback.fst g G.hom)].left ≫ ·) hsymm.symm).trans ?_
+  -- Expose the multiplication of `baseChangeMonObj`, transported along `e`.
   change ((e.inv ⊗ₘ e.inv) ≫ μ[(Over.pullback g).obj G] ≫ e.hom).left ≫ e.inv.left = _
   rw [Over.comp_left, Category.assoc, ← Over.comp_left, ← Over.comp_left, Category.assoc,
     e.hom_inv_id, Category.comp_id, Over.comp_left, Over.tensorHom_left]
-  -- Both tensor factors are `e.inv.left = (pullbackSymmetry G.hom g).inv`, which is
-  -- `(pullbackSymmetry g G.hom).hom`; compare the two `pullback.map`s on their projections.
-  have hsymm : (pullbackSymmetry G.hom g).inv = (pullbackSymmetry g G.hom).hom := by
-    apply pullback.hom_ext <;> simp
+  -- Compare the two `pullback.map`s on their projections.
   refine congrArg (· ≫ μ[(Over.pullback g).obj G].left) ?_
   apply pullback.hom_ext <;> simp [e, hsymm]
 

@@ -22,8 +22,9 @@ Let `A` be an abelian variety over a field `K` and `L / K` a field extension, wi
   integral scheme `A ×_K A` that becomes trivial over `L` is trivial.
 * Hence pullback along `π` induces an injective homomorphism
   `NS(A) → NS(A_L)` (`AbelianVariety.NeronSeveri.baseChange`,
-  `AbelianVariety.NeronSeveri.baseChange_injective`), and, since `ℚ` is flat over `ℤ`, an
-  injective `ℚ`-linear map `NS(A)_ℚ → NS(A_L)_ℚ`
+  `AbelianVariety.NeronSeveri.baseChange_injective`), compatible with pullback along
+  homomorphisms of abelian varieties (`AbelianVariety.NeronSeveri.baseChange_pullback`), and,
+  since `ℚ` is flat over `ℤ`, an injective `ℚ`-linear map `NS(A)_ℚ → NS(A_L)_ℚ`
   (`AbelianVariety.NeronSeveri.rationalBaseChange_injective`).
 * In particular the rank of `NS(A)` is at most the geometric Picard number
   `ρ(A) = dim_ℚ NS(A_{K^alg})_ℚ` whenever the latter space is finite-dimensional
@@ -52,6 +53,8 @@ universe u
 
 namespace TauCeti.AlgebraicGeometry.AbelianVariety
 
+open scoped CategoryTheory.Obj
+
 variable {K : Type u} [Field K] (A : AbelianVariety K) (L : Type u) [Field L] [Algebra K L]
 
 /-- Descent of `Pic⁰` for an object of `CommGrp` equal to the base change of `A`, stated for an
@@ -65,6 +68,11 @@ private theorem mumfordClass_pullback_eqToHom_fst_eq_one_iff {F : Type u} [Field
         Limits.pullback.fst A.toOver.hom g) c) = 1 ↔ GroupScheme.mumfordClass A.toOver c = 1 := by
   subst h
   simp only [eqToHom_refl]
+  -- The object `((Over.pullback g).mapCommGrp.obj _).X` is `(Over.pullback g).obj A.toOver` by
+  -- definition; state it in that form so that `Category.id_comp` applies.
+  change GroupScheme.mumfordClass ((Over.pullback g).obj A.toOver)
+    (LineBundleClass.pullback (𝟙 _ ≫ Limits.pullback.fst A.toOver.hom g) c) = 1 ↔ _
+  rw [Category.id_comp]
   exact GroupScheme.mumfordClass_pullback_fst_eq_one_iff g
 
 /-- **`Pic⁰` descends along a field extension.** A line-bundle class on an abelian variety `A`
@@ -94,6 +102,16 @@ theorem baseChange_mk (c : LineBundleClass A.toScheme) :
     baseChange A L (MumfordQuotient.mk c) =
       MumfordQuotient.mk (LineBundleClass.pullback (A.baseChangeπ L) c) := by
   simp [baseChange, LineBundleClass.pullbackHom_apply]
+
+/-- The base change of Néron–Severi groups commutes with pullback along a homomorphism of abelian
+varieties and along its base change. -/
+theorem baseChange_pullback {B : AbelianVariety K} (f : A ⟶ B) (x : NeronSeveri B) :
+    baseChange A L (MumfordQuotient.pullback (Hom.toOverHom f) x) =
+      MumfordQuotient.pullback (Hom.toOverHom (Hom.baseChange f L)) (baseChange B L x) := by
+  obtain ⟨c, rfl⟩ := MumfordQuotient.mk_surjective x
+  simp only [MumfordQuotient.pullback_mk, baseChange_mk, LineBundleClass.pullback_comp]
+  exact congrArg (LineBundleClass.pullback · c |> MumfordQuotient.mk)
+    (isPullback_toSchemeHom_baseChange f L).w.symm
 
 /-- **The Néron–Severi group injects under field extension.** Two line-bundle classes on `A` with
 the same Néron–Severi class after extending the base field already have the same Néron–Severi
