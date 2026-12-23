@@ -35,13 +35,14 @@ variable {α : Type*} [TopologicalSpace α] {C : Set (Set α)}
 
 /-- An additive content is σ-additive on a disjoint sequence of open members whose union is a
 compact member. Indeed all but finitely many members of the sequence are empty. -/
-theorem addContent_iUnion_eq_tsum_of_isOpen_of_isCompact (m : AddContent ℝ≥0∞ C)
-    {f : ℕ → Set α} (hf : ∀ i, f i ∈ C) (hUf : (⋃ i, f i) ∈ C) (hf_open : ∀ i, IsOpen (f i))
+theorem addContent_iUnion_eq_tsum_of_isOpen_of_isCompact {G : Type*} [AddCommMonoid G]
+    [TopologicalSpace G] {ι : Type*} (m : AddContent G C) {f : ι → Set α} (hf : ∀ i, f i ∈ C)
+    (hUf : (⋃ i, f i) ∈ C) (hf_open : ∀ i, IsOpen (f i))
     (hU : IsCompact (⋃ i, f i)) (hd : Pairwise (Disjoint on f)) :
     m (⋃ i, f i) = ∑' i, m (f i) := by
   obtain ⟨I, hI⟩ := hU.elim_finite_subcover f hf_open subset_rfl
   -- A member outside the finite subcover is disjoint from the whole union, hence empty.
-  have hempty (i : ℕ) (hi : i ∉ I) : f i = ∅ := by
+  have hempty (i : ι) (hi : i ∉ I) : f i = ∅ := by
     refine eq_empty_of_forall_notMem fun x hx => ?_
     obtain ⟨j, hj, hxj⟩ := mem_iUnion₂.1 (hI (mem_iUnion.2 ⟨i, hx⟩))
     exact disjoint_left.1 (hd (ne_of_mem_of_not_mem hj hi).symm) hx hxj

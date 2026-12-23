@@ -24,7 +24,10 @@ the mass `a n p` (`Setoid.extensionMeasure_preimage_comap_val_singleton`). Its t
 weight `a 0 ⊤` of the unique partition of `Fin 0` (`Setoid.extensionMeasure_univ`). When this is
 finite there is no other measure with these cylinder masses (`Setoid.existsUnique_extension`).
 Conversely the cylinder masses of any measure form a consistent family
-(`Setoid.measure_preimage_comap_val_singleton_eq_tsum`). No symmetry of the weights is assumed.
+(`Setoid.measure_preimage_comap_val_singleton_eq_tsum`, in
+`TauCeti.MeasureTheory.Constructions.Setoid`), and a finite measure is the extension of its own
+cylinder masses (`Setoid.extensionMeasure_measure_preimage_comap_val_singleton`). No symmetry of
+the weights is assumed.
 
 This is how laws of random partitions of `ℕ` are built from their finite restrictions.
 
@@ -196,7 +199,8 @@ theorem extensionMeasure_preimage_comap_val {n : ℕ} (S : Set (Setoid (Fin n)))
   rw [extensionMeasure, AddContent.measure_eq _ _ generateFrom_levelSets.symm _ ⟨n, S, rfl⟩]
   exact levelWeight_preimage_comap_val ha S
 
--- Not `@[simp]`: simp would use the consistency hypothesis `ha` as a looping rewrite rule.
+-- Not `@[simp]`: the `simpNF` linter simplifies the left-hand side with the hypothesis `ha` as a
+-- rewrite rule, which unfolds `a n p` into weights at ever longer segments without end.
 /-- The cylinder of partitions of `ℕ` restricting to `p` on the first `n` labels has mass
 `a n p`. -/
 theorem extensionMeasure_preimage_comap_val_singleton {n : ℕ} (p : Setoid (Fin n)) :
@@ -232,24 +236,22 @@ theorem existsUnique_extension (h0 : a 0 ⊤ ≠ ∞) :
   obtain ⟨n, p, rfl⟩ := mem_finCylinders.1 hs
   rw [extensionMeasure_preimage_comap_val_singleton, hμ]
 
+/-- **Characterization of the extension.** When the total weight is finite, a measure on
+partitions of `ℕ` is the extension exactly when it gives every cylinder its weight. -/
+theorem eq_extensionMeasure_iff (h0 : a 0 ⊤ ≠ ∞) {μ : Measure (Setoid ℕ)} :
+    μ = extensionMeasure a ha ↔ ∀ n (p : Setoid (Fin n)), μ (comap Fin.val ⁻¹' {p}) = a n p := by
+  refine ⟨?_, fun hμ => (existsUnique_extension ha h0).unique hμ
+    fun n p => extensionMeasure_preimage_comap_val_singleton ha p⟩
+  rintro rfl _ p
+  exact extensionMeasure_preimage_comap_val_singleton ha p
+
 omit ha
 
-/-- The mass of an event determined by the restriction to the first `n` labels is the sum of the
-masses of the cylinders of the restrictions it allows. -/
-theorem measure_preimage_comap_val (μ : Measure (Setoid ℕ)) {n : ℕ} (S : Set (Setoid (Fin n))) :
-    μ (comap Fin.val ⁻¹' S) = ∑' p : S, μ (comap Fin.val ⁻¹' {(p : Setoid (Fin n))}) := by
-  rw [← biUnion_preimage_singleton]
-  exact measure_biUnion S.toFinite.countable
-    (fun p _ q _ hpq => (disjoint_singleton.2 hpq).preimage _)
-    fun p _ => measurableSet_of_mem_finCylinders (preimage_comap_val_mem_finCylinders p)
-
-/-- **The cylinder masses of a measure are consistent.** The mass of the cylinder of a partition
-`p` of the first `n` labels is the sum of the masses of the cylinders of its one-label
-extensions. -/
-theorem measure_preimage_comap_val_singleton_eq_tsum (μ : Measure (Setoid ℕ)) {n : ℕ}
-    (p : Setoid (Fin n)) :
-    μ (comap Fin.val ⁻¹' {p}) =
-      ∑' q : comap Fin.castSucc ⁻¹' {p}, μ (comap Fin.val ⁻¹' {(q : Setoid (Fin (n + 1)))}) := by
-  rw [preimage_comap_val_eq_preimage_comap_castSucc, measure_preimage_comap_val]
+/-- A finite measure on partitions of `ℕ` is the extension of its own cylinder masses. -/
+theorem extensionMeasure_measure_preimage_comap_val_singleton (μ : Measure (Setoid ℕ))
+    [IsFiniteMeasure μ] :
+    extensionMeasure (fun _ p => μ (comap Fin.val ⁻¹' {p}))
+      (fun _ p => measure_preimage_comap_val_singleton_eq_tsum μ p) = μ :=
+  ((eq_extensionMeasure_iff _ (measure_ne_top μ _)).2 fun _ _ => rfl).symm
 
 end Setoid
