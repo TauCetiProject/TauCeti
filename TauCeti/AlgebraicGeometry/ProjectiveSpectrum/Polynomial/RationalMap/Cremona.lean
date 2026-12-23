@@ -21,7 +21,8 @@ factor, so they are its reduced forms and its degree is `d`. For `d = 2` it is
 ## Main results
 
 * `AlgebraicGeometry.Proj.isJointlyRelPrime_cremonaForm`: these forms have no common factor.
-* `AlgebraicGeometry.Proj.rationalMapDegree_cremonaForm`: the Cremona map has degree `|I| - 1`.
+* `AlgebraicGeometry.Proj.rationalMapDegree_rationalMapOfForms_cremonaForm`: the Cremona map has
+  degree `|I| - 1`.
 
 ## References
 
@@ -80,7 +81,7 @@ theorem isJointlyRelPrime_cremonaForm [Nonempty I] :
 /-- **The degree of the standard Cremona map** of `ℙ^d` is `d`, the number of coordinates less
 one. -/
 @[simp]
-theorem rationalMapDegree_cremonaForm
+theorem rationalMapDegree_rationalMapOfForms_cremonaForm
     (h : Dense (formsDomain (cremonaForm I R) :
       Set (Proj (MvPolynomial.homogeneousSubmodule I R)))) :
     rationalMapDegree (rationalMapOfForms (cremonaForm I R) h) = Fintype.card I - 1 := by
