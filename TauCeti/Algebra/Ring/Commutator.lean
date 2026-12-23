@@ -276,7 +276,7 @@ theorem iterate_commutator_pow_mul
       (AddMonoidHom.mulRight y - AddMonoidHom.mulLeft y)^[n + 1] (x ^ n * b) = 0 := by
   set D := AddMonoidHom.mulRight y - AddMonoidHom.mulLeft y
   have prod (a c : A) : D (a * c) = a * D c + D a * c := by
-    simp only [D, AddMonoidHom.sub_apply, AddMonoidHom.mulRight_apply,
+    simp only [D, sub_apply, AddMonoidHom.mulRight_apply,
       AddMonoidHom.coe_mulLeft, mul_sub, sub_mul, mul_assoc]
     abel
   have dx : D x = z := sub_eq_iff_eq_add'.mpr hxy

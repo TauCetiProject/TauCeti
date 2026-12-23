@@ -324,6 +324,14 @@ theorem SigmaIntegrable.restrict (hf : SigmaIntegrable m f μ) (s : Set α) :
   obtain ⟨A, hA, hAU, hfA⟩ := hf
   exact ⟨A, hA, hAU, fun n ↦ (hfA n).restrict⟩
 
+/-- σ-integrability is preserved by scaling the measure by a finite constant. -/
+theorem SigmaIntegrable.smul_measure (hf : SigmaIntegrable m f μ) {c : ℝ≥0∞} (hc : c ≠ ∞) :
+    SigmaIntegrable m f (c • μ) := by
+  obtain ⟨A, hA, hAU, hfA⟩ := hf
+  exact ⟨A, hA, hAU, fun n ↦ by
+    rw [IntegrableOn, Measure.restrict_smul]
+    exact Integrable.smul_measure (hfA n) hc⟩
+
 /-- A σ-integrable function is almost everywhere strongly measurable. -/
 theorem SigmaIntegrable.aestronglyMeasurable (hf : SigmaIntegrable m f μ) :
     AEStronglyMeasurable f μ := by
@@ -537,6 +545,21 @@ theorem restrict (h : IsRelativeCondExp hm μ f g) {s : Set α} (hs : Measurable
   rw [IntegrableOn, Measure.restrict_restrict (hm _ ht)] at hft hgt
   rw [Measure.restrict_restrict (hm _ ht)]
   exact h.setIntegral_eq (ht.inter hs) hft hgt
+
+/-- A relative conditional expectation for `μ` is also one for `c • μ` when the constant `c` is
+finite. -/
+theorem smul_measure (h : IsRelativeCondExp hm μ f g) {c : ℝ≥0∞} (hc : c ≠ ∞) :
+    IsRelativeCondExp hm (c • μ) f g := by
+  obtain ⟨g₀, ⟨fs, hfs, hlim⟩, hgg₀⟩ := h.exists_finStronglyMeasurable_trim_ae_eq
+  refine ⟨⟨g₀, ⟨fs, fun n ↦ ?_, hlim⟩, Measure.smul_absolutelyContinuous.ae_le hgg₀⟩,
+    fun s hs hfs' hgs ↦ ?_⟩
+  · rw [trim_smul, smul_apply, smul_eq_mul]
+    exact ENNReal.mul_lt_top hc.lt_top (hfs n)
+  rcases eq_or_ne c 0 with rfl | hc0
+  · simp
+  rw [IntegrableOn, Measure.restrict_smul, integrable_smul_measure hc0 hc] at hfs' hgs
+  rw [Measure.restrict_smul, integral_smul_measure, integral_smul_measure,
+    h.setIntegral_eq hs hfs' hgs]
 
 /-- Restricting to an `m`-measurable set commutes with relative conditional expectations: if `g`
 is a relative conditional expectation of `f`, then `s.indicator g` is one of `s.indicator f`. -/

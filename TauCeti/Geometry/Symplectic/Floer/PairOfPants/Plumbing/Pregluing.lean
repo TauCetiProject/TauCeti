@@ -251,6 +251,22 @@ theorem contDiffOn_preglueComposition {n : ℕ∞} (hq : q ≠ inf) (hx : ContDi
     (periodic_comp_endChart inf u') hR
     (hu.contDiffAt (isOpen_thricePuncturedSphereReal.mem_nhds hz.1)) hv).contDiffWithinAt
 
+/-- **The pre-glued compositions are smooth on the plumbed spheres.** Let `q` and `r` be the two
+inputs of a pair of pants. If `u` and `u'` are `Cⁿ` on `S = ℂ ∖ {0, 1}` and the loop `x` is `Cⁿ`
+and of period one, then for every large `R` the pre-glued composition
+`preglueComposition q x u u' R` is `Cⁿ` on the plumbed sphere `ℂ ∖ {c_q, ψ(1), c_r}` of neck
+length `2R`. -/
+theorem eventually_contDiffOn_preglueComposition {r : Puncture} {n : ℕ∞} (hq : q ≠ inf)
+    (hrq : r ≠ q) (hr : r ≠ inf) (hx : ContDiff ℝ n x) (hxp : Periodic x 1)
+    (hu : ContDiffOn ℝ n u thricePuncturedSphereReal)
+    (hu' : ContDiffOn ℝ n u' thricePuncturedSphereReal) :
+    ∀ᶠ R in atTop, ContDiffOn ℝ n (preglueComposition q x u u' R)
+      {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
+        ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter] i} := by
+  filter_upwards [eventually_ge_atTop 1] with R hR
+  rw [← Puncture.plumbedCenters_def, setOf_forall_ne_endCenter_plumbingMap_endCenter hq hrq hr]
+  exact contDiffOn_preglueComposition hq hx hxp hu hu' hR
+
 /-- **The pre-glued composition in the end chart is smooth on the neck.** If `u` and `u'` are `Cⁿ`
 on the pair of pants, the loop `x` is `Cⁿ` and of period one, and `R ≥ 1`, then the pre-glued
 composition read in the positive end chart of `q` is `Cⁿ` on the band `0 < s < 2R`: there it

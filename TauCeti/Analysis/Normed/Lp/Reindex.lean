@@ -304,7 +304,7 @@ theorem lp.exists_forall_hasSum_pow_smul_add_and_norm_le [Fact (1 ≤ p)] [Norme
   have hsum : Summable fun d ↦ r ^ d • T d := Summable.of_norm_bounded hgeom hbound
   refine ⟨∑' d, r ^ d • T d, fun j ↦ ?_, ?_⟩
   · have h := Pi.hasSum.1 (hsum.hasSum.map
-      (FunLike.coeAddMonoidHom (lp (fun _ : ℕ ↦ G) p) ℕ (fun _ ↦ G))
+      (FunLike.coeAddMonoidHom (lp (fun _ : ℕ ↦ G) p))
       lp.uniformContinuous_coe.continuous) j
     simpa [FunLike.coeAddMonoidHom_apply, FunLike.coe_smul, hT] using h
   · calc ‖∑' d, r ^ d • T d‖ ≤ ∑' d, ‖f‖ * r ^ d := tsum_of_norm_bounded hgeom.hasSum hbound

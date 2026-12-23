@@ -40,7 +40,8 @@ In the principal quotient `R ⧸ (1 - e)`, the image of `e` is `1`
 the component of `R` cut out by `e`. For any `R`-algebra `A` over a commutative semiring `R` and
 two-sided ideal `I` of `A`, `R`-algebra homomorphisms `A →ₐ[R] B` whose kernel contains `I`
 correspond bijectively to `R`-algebra homomorphisms `A ⧸ I →ₐ[R] B`
-(`Ideal.Quotient.liftₐEquiv`).
+(`Ideal.Quotient.liftₐEquiv`). If every `A →ₐ[R] B` kills `I`, then this identifies
+`A ⧸ I →ₐ[R] B` with `A →ₐ[R] B` (`Ideal.Quotient.algHomEquivOfLeKer`).
 
 If `R / I → B / IB` is surjective, algebra maps from `B` to an algebra annihilated by `I`
 are unique. This quotient extensionality lemma is used to construct compatible residue maps.
@@ -385,6 +386,11 @@ theorem Quotient.smul_mk {R : Type*} [Ring R] (I : Ideal R) [I.IsTwoSided] (r s 
     r • Quotient.mk I s = Quotient.mk I (r * s) := by
   rw [← Quotient.mk_eq_mk, ← Submodule.Quotient.mk_smul, smul_eq_mul, Quotient.mk_eq_mk]
 
+/-- The class `r • Ideal.Quotient.mk I x` vanishes exactly when `r * x ∈ I`. -/
+theorem Quotient.smul_mk_eq_zero_iff {R : Type*} [Ring R] {I : Ideal R} [I.IsTwoSided] {r x : R} :
+    r • Quotient.mk I x = 0 ↔ r * x ∈ I := by
+  rw [Quotient.smul_mk, Quotient.eq_zero_iff_mem]
+
 /-- Reduction modulo a two-sided ideal commutes with scalar multiplication. -/
 @[simp]
 theorem Quotient.mk_smul {R A : Type*} [CommSemiring R] [Ring A] [Algebra R A]
@@ -485,5 +491,27 @@ theorem liftₐEquiv_symm_apply (R : Type*) {A B : Type*} [CommSemiring R] [Ring
     [Semiring B] [Algebra R B] (I : Ideal A) [I.IsTwoSided] (φ : A ⧸ I →ₐ[R] B) :
     ((liftₐEquiv R I).symm φ).val = φ.comp (Ideal.Quotient.mkₐ R I) := by
   rfl
+
+/-- If every `R`-algebra homomorphism `A →ₐ[R] B` kills the two-sided ideal `I`, then `A ⧸ I` and
+`A` have the same `R`-algebra homomorphisms to `B`. -/
+def algHomEquivOfLeKer (R : Type*) {A B : Type*} [CommSemiring R] [Ring A] [Algebra R A]
+    [Semiring B] [Algebra R B] (I : Ideal A) [I.IsTwoSided]
+    (h : ∀ f : A →ₐ[R] B, I ≤ RingHom.ker (f : A →+* B)) :
+    (A ⧸ I →ₐ[R] B) ≃ (A →ₐ[R] B) :=
+  (liftₐEquiv R I).symm.trans (Equiv.subtypeUnivEquiv h)
+
+@[simp]
+theorem algHomEquivOfLeKer_apply (R : Type*) {A B : Type*} [CommSemiring R] [Ring A]
+    [Algebra R A] [Semiring B] [Algebra R B] (I : Ideal A) [I.IsTwoSided]
+    (h : ∀ f : A →ₐ[R] B, I ≤ RingHom.ker (f : A →+* B)) (g : A ⧸ I →ₐ[R] B) :
+    algHomEquivOfLeKer R I h g = g.comp (Ideal.Quotient.mkₐ R I) := by
+  simp [algHomEquivOfLeKer]
+
+@[simp]
+theorem algHomEquivOfLeKer_symm_apply_mk (R : Type*) {A B : Type*} [CommSemiring R] [Ring A]
+    [Algebra R A] [Semiring B] [Algebra R B] (I : Ideal A) [I.IsTwoSided]
+    (h : ∀ f : A →ₐ[R] B, I ≤ RingHom.ker (f : A →+* B)) (f : A →ₐ[R] B) (x : A) :
+    (algHomEquivOfLeKer R I h).symm f (Ideal.Quotient.mk I x) = f x := by
+  simp [algHomEquivOfLeKer]
 
 end Ideal.Quotient

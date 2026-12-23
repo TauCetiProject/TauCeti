@@ -264,7 +264,7 @@ theorem exists_mem_wellOrderClass_type_eq [Countable V] [Infinite V] (lt : L.Rel
     {β : Ordinal.{w}} (hωβ : ω ≤ β) (hβ : β < ω₁) :
     ∃ c : RelationalConfiguration L V, ∃ hc : c ∈ wellOrderClass lt,
       @Ordinal.type V (codeRel lt c) (mem_wellOrderClass.1 hc) = β := by
-  obtain ⟨e⟩ := nonempty_toType_equiv_of_omega0_le_of_lt_omega_one (V := V) hωβ hβ
+  obtain ⟨e⟩ := nonempty_toType_equiv_iff_omega0_le_and_lt_omega_one (V := V).2 ⟨hωβ, hβ⟩
   -- Code the order of `β.ToType` transported to `V` along `e`.
   let r : V → V → Prop := fun x y => e.symm x < e.symm y
   let S := relStructure lt r (Classical.arbitrary V)

@@ -152,4 +152,22 @@ lemma hasFiniteFlag_hasFiniteFlag (E : ExactStructure C) (P : ObjectProperty C) 
     E.hasFiniteFlag (E.hasFiniteFlag P) = E.hasFiniteFlag P :=
   E.hasFiniteFlag_eq_self (E.hasFiniteFlag P) (E.isExtensionClosed_hasFiniteFlag P)
 
+namespace hasFiniteFlag
+
+variable {ι κ : Type*} {Θ : ι → C} {Ψ : κ → C}
+
+/-- Each member of a family admits a flag by that family. -/
+theorem of_label (E : ExactStructure C) (Θ : ι → C) (i : ι) :
+    E.hasFiniteFlag (ObjectProperty.ofObj Θ).isoClosure (Θ i) :=
+  E.le_hasFiniteFlag _ _ ((ObjectProperty.ofObj Θ).le_isoClosure _ ⟨i⟩)
+
+/-- Pass from a flag by `Θ` to a flag by `Ψ` by filtering the representatives. -/
+theorem of_factors (hX : E.hasFiniteFlag (ObjectProperty.ofObj Θ).isoClosure X)
+    (hf : ∀ i, E.hasFiniteFlag (ObjectProperty.ofObj Ψ).isoClosure (Θ i)) :
+    E.hasFiniteFlag (ObjectProperty.ofObj Ψ).isoClosure X := by
+  apply hasFiniteFlag_le (E.isExtensionClosed_hasFiniteFlag _) _ X hX
+  rwa [ObjectProperty.isoClosure_le_iff, ObjectProperty.ofObj_le_iff]
+
+end hasFiniteFlag
+
 end TauCeti.ExactStructure

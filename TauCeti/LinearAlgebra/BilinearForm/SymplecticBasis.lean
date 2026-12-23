@@ -16,6 +16,7 @@ import TauCeti.LinearAlgebra.BilinearForm.Restrict
 import TauCeti.LinearAlgebra.Dimension.Basis
 import TauCeti.LinearAlgebra.Matrix.BilinearForm
 import TauCeti.LinearAlgebra.PerfectPairing.Basis
+import TauCeti.LinearAlgebra.SymplecticGroup
 
 /-!
 # Symplectic bases of nondegenerate alternating forms
@@ -58,6 +59,8 @@ hyperbolic pair `e, f` hold over any commutative ring and are stated at that lev
 * `LinearMap.BilinForm.IsAlt.finrank_ker_mod_two`: for an alternating form on a finite-dimensional
   vector space, the kernel and ambient space have the same dimension parity, by applying the
   symplectic-basis theorem on a complement of the kernel.
+* `LinearMap.BilinForm.isAlt_of_toMatrix_eq_J`: a form with matrix `Matrix.J` in some basis is
+  alternating, over any commutative ring.
 * `LinearMap.BilinForm.nondegenerate_of_toMatrix_eq_J`: a finite basis in which `B` has matrix
   `Matrix.J` witnesses `B.Nondegenerate`.
 * `LinearMap.BilinForm.isPerfPair_of_toMatrix_eq_J`: a form with matrix `Matrix.J` in some basis
@@ -223,6 +226,13 @@ theorem coordinate_pairings_of_toMatrix_eq_J {ι : Type*} [Fintype ι] [Decidabl
     (∀ i j, i ≠ j → ω (b (.inl i)) (b (.inr j)) = 0) ∧
     ∀ i, IsUnit (ω (b (.inl i)) (b (.inr i))) := by
   simp [← toMatrix_apply, hb, Matrix.J, Matrix.one_apply]
+
+/-- A form with Gram matrix `Matrix.J` in some basis is alternating, over any commutative
+ring. -/
+theorem isAlt_of_toMatrix_eq_J {ι : Type*} [Fintype ι] [DecidableEq ι] {b : Basis (ι ⊕ ι) R M}
+    {B : BilinForm R M} (hb : B.toMatrix b = Matrix.J ι R) : B.IsAlt := by
+  rw [← Matrix.toBilin_toMatrix b B, hb, Matrix.isAlt_toBilin_iff]
+  exact Matrix.isAlt_toBilin'_J ι R
 
 /-- If a finite basis puts `B` in standard symplectic form `Matrix.J`, then `B` is
 nondegenerate. -/

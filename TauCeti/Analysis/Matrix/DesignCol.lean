@@ -92,7 +92,7 @@ omit [Fintype m] in
 theorem toEuclideanLin_apply_single [RCLike 𝕜] (X : Matrix m ι 𝕜) (j : ι) :
     toEuclideanLin X (EuclideanSpace.single j 1) = X.designCol j := by
   ext i
-  simp [mulVec_single]
+  simp
 
 /-- If `z` is supported on `S` and `Az` is orthogonal to the columns `a_j`, `j ∈ S`, then
 `Az = 0`. -/

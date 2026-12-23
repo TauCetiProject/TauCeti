@@ -8,8 +8,9 @@ module
 public import TauCeti.Algebra.TensorProduct.Galois
 public import TauCeti.Algebra.Coalgebra.BaseChange
 public import Mathlib.RingTheory.Bialgebra.TensorProduct
+import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.RingTheory.Flat.Basic
-import TauCeti.Algebra.TensorProduct.BaseChange
+import TauCeti.Algebra.Bialgebra.BaseChange
 
 /-!
 # Galois descent of bialgebra morphisms
@@ -50,56 +51,22 @@ variable (hF : ∀ (σ : L ≃ₐ[k] L) (x : L ⊗[k] A),
   F (TensorProduct.map σ.toLinearMap LinearMap.id x) =
     TensorProduct.map σ.toLinearMap LinearMap.id (F x))
 
-private theorem galoisDescend_counit :
-    (Bialgebra.counitAlgHom k B).comp (F.toAlgHom.galoisDescend hF) =
-      Bialgebra.counitAlgHom k A := by
-  ext a
-  apply (algebraMap k L).injective
-  have h := congrArg (Coalgebra.counit (R := L))
-    (F.toAlgHom.one_tmul_galoisDescend hF a)
-  simpa [Algebra.algebraMap_eq_smul_one] using h
-
--- Naturality of the tensor-square comparison for the particular map being descended.
-private theorem galoisDescend_tensor (x : A ⊗[k] A) :
-    TensorProduct.map (F : L ⊗[k] A →ₗ[L] L ⊗[k] B) F
-        (TensorProduct.AlgebraTensorModule.distribBaseChange k L A A (1 ⊗ₜ[k] x)) =
-      TensorProduct.AlgebraTensorModule.distribBaseChange k L B B
-        (1 ⊗ₜ[k] Algebra.TensorProduct.map
-          (F.toAlgHom.galoisDescend hF) (F.toAlgHom.galoisDescend hF) x) := by
-  induction x using TensorProduct.inductionOn with
-  | add x y hx hy => simp only [map_add, TensorProduct.tmul_add, hx, hy]
-  | tmul a b =>
-      simp only [TensorProduct.AlgebraTensorModule.distribBaseChange_tmul,
-        TensorProduct.map_tmul, Algebra.TensorProduct.map_tmul, coe_toLinearMap]
-      exact congrArg₂ (fun x y : L ⊗[k] B ↦ x ⊗ₜ[L] y)
-        (F.toAlgHom.one_tmul_galoisDescend hF a).symm
-        (F.toAlgHom.one_tmul_galoisDescend hF b).symm
-
-private theorem galoisDescend_comul :
-    (Algebra.TensorProduct.map (F.toAlgHom.galoisDescend hF)
-        (F.toAlgHom.galoisDescend hF)).comp (Bialgebra.comulAlgHom k A) =
-      (Bialgebra.comulAlgHom k B).comp (F.toAlgHom.galoisDescend hF) := by
-  let := Module.addCommMonoidToAddCommGroup k (M := B)
-  ext a
-  apply Algebra.TensorProduct.includeRight_injective (A := L) (algebraMap k L).injective
-  apply (TensorProduct.AlgebraTensorModule.distribBaseChange k L B B).injective
-  simp only [Algebra.TensorProduct.includeRight_apply, AlgHom.comp_apply,
-    Bialgebra.comulAlgHom_apply]
-  rw [← galoisDescend_tensor F hF, ← TauCeti.Coalgebra.baseChange_comul_tmul,
-    CoalgHomClass.map_comp_comul_apply, ← coe_toAlgHom F,
-    ← AlgHom.one_tmul_galoisDescend F.toAlgHom hF,
-    TauCeti.Coalgebra.baseChange_comul_tmul]
-
 /-- Descent of a bialgebra morphism commuting with the scalar-factor Galois action.
 Counit and comultiplication compatibility descend along with the algebra map. -/
-noncomputable def galoisDescend : A →ₐc[k] B :=
-  BialgHom.ofAlgHom (F.toAlgHom.galoisDescend hF)
-    (galoisDescend_counit F hF) (galoisDescend_comul F hF)
+noncomputable def galoisDescend : A →ₐc[k] B := by
+  let := Module.addCommMonoidToAddCommGroup k (M := B)
+  let : Module.Free k B := Module.Free.of_divisionRing k B
+  exact BialgHom.ofBaseChange (algebraMap k L).injective (F.toAlgHom.galoisDescend hF) F
+    (fun a ↦ (F.toAlgHom.one_tmul_galoisDescend hF a).symm)
 
 /-- The algebra map underlying bialgebra descent is algebra descent. -/
 @[simp]
 theorem galoisDescend_toAlgHom :
-    (F.galoisDescend hF).toAlgHom = F.toAlgHom.galoisDescend hF := (rfl)
+    (F.galoisDescend hF).toAlgHom = F.toAlgHom.galoisDescend hF := by
+  let := Module.addCommMonoidToAddCommGroup k (M := B)
+  let : Module.Free k B := Module.Free.of_divisionRing k B
+  unfold galoisDescend
+  exact toAlgHom_ofBaseChange _ _ _ _
 
 /-- Descent recovers the given map on elements of the original bialgebra. -/
 @[simp]

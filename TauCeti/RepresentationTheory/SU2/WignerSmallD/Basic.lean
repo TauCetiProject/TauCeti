@@ -42,6 +42,7 @@ and unitarity follow the symmetries of Edmonds (4.2.2)–(4.2.6) and the values 
   `d_{m'm}(π + β) = (-1)^{j-m'} d_{-m',m}(β)`.
 * `TauCeti.SU2.wignerSmallD_zero`, `TauCeti.SU2.wignerSmallD_pi`: `d_{m'm}(0) = δ_{m'm}` and
   `d_{m'm}(π) = (-1)^{j+m} δ_{m',-m}`.
+* `TauCeti.SU2.conj_matrixElement`: `conj D^j_{m'm}(g) = (-1)^{m'-m} D^j_{-m',-m}(g)`.
 
 ## References
 
@@ -345,5 +346,24 @@ theorem wignerSmallD_reflect (d i k : ℕ) (hi : i ≤ d) (hk : k ≤ d) (β : �
   rw [add_comm π β, wignerSmallD_add_pi d (d - i) k hk, Nat.sub_sub_self hi] at h
   rw [pow_add, mul_assoc, h, ← mul_assoc, ← mul_pow]
   norm_num
+
+/-- **Conjugate matrix elements**: `conj D^j_{m'm}(g) = (-1)^{m'-m} D^j_{-m',-m}(g)` for every
+`g ∈ SU(2)`, with the sign written as `(-1)^{i+k}`, which has the parity of `m' - m`. The reversed
+index `Fin.rev i = d - i` has the weight `-m'`. -/
+theorem conj_matrixElement (d : ℕ) (i k : Fin (d + 1)) (g : SU2) :
+    conj (matrixElement d i k g) = (-1) ^ (i + k : ℕ) * matrixElement d i.rev k.rev g := by
+  obtain ⟨α, β, γ, -, -, -, rfl⟩ := exists_euler_eq g
+  -- conjugation reverses the phase of an exponential factor
+  have hc (x : ℝ) : conj (exp (I * x)) = exp (I * ((-x : ℝ) : ℂ)) := by
+    rw [← exp_conj, map_mul, conj_I, conj_ofReal, ofReal_neg, neg_mul, mul_neg]
+  -- the real middle factor reflects to the reversed indices
+  have hd : wignerSmallD d i k β = (-1) ^ (i + k : ℕ) * wignerSmallD d i.rev k.rev β := by
+    rw [wignerSmallD_reflect d i k i.is_le k.is_le, Fin.val_rev, Fin.val_rev, Nat.add_sub_add_right,
+      Nat.add_sub_add_right]
+  rw [matrixElement_euler, matrixElement_euler, magneticWeight_rev, magneticWeight_rev, hd]
+  simp only [map_mul, ← ofReal_mul, hc, conj_ofReal]
+  push_cast
+  simp only [neg_mul]
+  ring
 
 end TauCeti.SU2

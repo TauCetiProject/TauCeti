@@ -84,6 +84,8 @@ orientation are not treated here; only that of its open stratum of three-pointed
 * `TauCeti.ComplexProjectiveSpace.markedLinePlane`: the plane of a three-pointed line.
 * `TauCeti.ComplexProjectiveSpace.markedLinePoint`: the point of the incidence correspondence of a
   three-pointed line.
+* `TauCeti.ComplexProjectiveSpace.pointedLineIncidenceEval`: the evaluation of the pointed line
+  incidence correspondence at its three points.
 
 ## Main results
 
@@ -493,6 +495,34 @@ theorem pointedLineIncidence_inter_eq_image {φ : Module.Dual ℂ (Fin (n + 2) �
       homeomorphProjectivization_markedLinePoint_snd_two]
     exact ⟨markedLinePoint_mem_pointedLineIncidence x, h₀, h₁, h₂⟩
 
+/-- **The point of the incidence correspondence over `H × {p} × {q}`.** Let `H = ℙ(ker φ)` be a
+hyperplane and `p ≠ q` two points off `H`. A point of the incidence correspondence whose first
+point lies on `H`, whose second is `p` and whose third is `q` is the point of the line through `p`
+and `q` marked at its point on `H`: the three-pointed line with homogeneous coordinates `v₀`, where
+`TauCeti.markedLineCoords` sends `v₀` to `TauCeti.markedLine φ p.rep q.rep`. -/
+theorem exists_eq_markedLinePoint_of_mem_pointedLineIncidence
+    {φ : Module.Dual ℂ (Fin (n + 2) → ℂ)} {p q : ℙ ℂ (Fin (n + 2) → ℂ)} (hpq : p ≠ q)
+    (hp : p ∉ (LinearMap.ker φ).projectivization) (hq : q ∉ (LinearMap.ker φ).projectivization)
+    {y : finiteGrassmannian ℂ 2 (n + 2) × (Fin 3 → ComplexProjectiveSpace (n + 1))}
+    (hy : y ∈ pointedLineIncidence n (Fin 3))
+    (h₀ : homeomorphProjectivization (n + 1) (y.2 0) ∈ (LinearMap.ker φ).projectivization)
+    (h₁ : homeomorphProjectivization (n + 1) (y.2 1) = p)
+    (h₂ : homeomorphProjectivization (n + 1) (y.2 2) = q) :
+    ∃ (v₀ : Fin (2 * (n + 1) + 1 + 1) → ℂ) (hv₀ : v₀ ≠ 0)
+      (_ : markedLineCoords ℂ (n + 1) v₀ = markedLine φ p.rep q.rep)
+      (hx₀ : Projectivization.mk ℂ v₀ hv₀ ∈ markedLineSpace ℂ (n + 1)),
+      y = markedLinePoint ⟨_, hx₀⟩ := by
+  have hv₀ : (markedLineCoords ℂ (n + 1)).symm (markedLine φ p.rep q.rep) ≠ 0 :=
+    (LinearEquiv.map_ne_zero_iff _).2
+      (LinearMap.ne_zero_of_injective (markedLine_rep_injective hpq hp hq))
+  have hS := markedLineSpace_inter_preimage_markedLineEval hpq hp hq hv₀
+    (LinearEquiv.apply_symm_apply _ _)
+  obtain ⟨x, hx, rfl⟩ := (pointedLineIncidence_inter_eq_image (n := n) hpq hp hq).le
+    ⟨hy, h₀, h₁, h₂⟩
+  have hx₀ : x.val = _ := mem_singleton_iff.1 (hS.le ⟨x.property, hx⟩)
+  exact ⟨_, hv₀, LinearEquiv.apply_symm_apply _ _, hx₀ ▸ x.property,
+    congrArg markedLinePoint (Subtype.ext hx₀)⟩
+
 /-- **The evaluation of the incidence correspondence meets `H × {p} × {q}` in one point.** Let
 `H = ℙ(ker φ)` be a hyperplane and `p ≠ q` two points off `H`. Exactly one point of the compact
 incidence correspondence has its first point on `H`, its second at `p` and its third at `q`. By
@@ -513,11 +543,13 @@ theorem existsUnique_mem_pointedLineIncidence {φ : Module.Dual ℂ (Fin (n + 2)
     (LinearEquiv.apply_symm_apply _ _)
   have hset := pointedLineIncidence_inter_eq_image (n := n) hpq hp hq
   obtain ⟨hx₀, hev₀⟩ := hS.ge (mem_singleton _)
-  refine ⟨markedLinePoint ⟨_, hx₀⟩, ?_, fun y hy ↦ ?_⟩
+  refine ⟨markedLinePoint ⟨_, hx₀⟩, ?_, fun y ⟨hy, h₀, h₁, h₂⟩ ↦ ?_⟩
   · simpa only [mem_ofPred_eq] using
       hset.ge (mem_image_of_mem markedLinePoint (x := ⟨_, hx₀⟩) hev₀)
-  · obtain ⟨x, hx, rfl⟩ := hset.le hy
-    exact congrArg markedLinePoint (Subtype.ext (mem_singleton_iff.1 (hS.le ⟨x.property, hx⟩)))
+  · obtain ⟨v₀, -, hv₀', -, rfl⟩ :=
+      exists_eq_markedLinePoint_of_mem_pointedLineIncidence hpq hp hq hy h₀ h₁ h₂
+    obtain rfl := (markedLineCoords ℂ (n + 1)).eq_symm_apply.2 hv₀'
+    rfl
 
 /-- **A three-pointed line depends continuously on its point of the incidence correspondence**:
 the map `TauCeti.ComplexProjectiveSpace.markedLinePoint` from the space of three-pointed lines is
@@ -560,6 +592,36 @@ theorem isOpenEmbedding_codRestrict_markedLinePoint :
     exact and_iff_right y.property
   rw [range_codRestrict, range_markedLinePoint, h]
   exact TauCeti.isOpen_setOf_injective.preimage (continuous_snd.comp continuous_subtypeVal)
+
+/-! ### The evaluation of the incidence correspondence -/
+
+variable (n) in
+/-- **The evaluation of the pointed line incidence correspondence** at its three points: a point
+`(W, x)` goes to `(x 0, x 1, x 2)`, read in `ℙ ℂ (Fin (n + 2) → ℂ)` through the biholomorphism
+`TauCeti.ComplexProjectiveSpace.homeomorphProjectivization`
+(`TauCeti.ComplexProjectiveSpace.diffeomorphProjectivization`). On the three-pointed lines it is
+the evaluation `TauCeti.markedLineEval` at their marked points
+(`TauCeti.ComplexProjectiveSpace.pointedLineIncidenceEval_markedLinePoint`). -/
+noncomputable def pointedLineIncidenceEval (y : pointedLineIncidence n (Fin 3)) :
+    ℙ ℂ (Fin (n + 2) → ℂ) × ℙ ℂ (Fin (n + 2) → ℂ) × ℙ ℂ (Fin (n + 2) → ℂ) :=
+  (homeomorphProjectivization (n + 1) (y.val.2 0), homeomorphProjectivization (n + 1) (y.val.2 1),
+    homeomorphProjectivization (n + 1) (y.val.2 2))
+
+/-- The evaluation of a point `(W, x)` of the incidence correspondence is `(x 0, x 1, x 2)`. -/
+theorem pointedLineIncidenceEval_apply (y : pointedLineIncidence n (Fin 3)) :
+    pointedLineIncidenceEval n y =
+      (homeomorphProjectivization (n + 1) (y.val.2 0),
+        homeomorphProjectivization (n + 1) (y.val.2 1),
+        homeomorphProjectivization (n + 1) (y.val.2 2)) :=
+  (rfl)
+
+/-- On a three-pointed line, the evaluation of the incidence correspondence is the evaluation at
+its marked points. -/
+@[simp]
+theorem pointedLineIncidenceEval_markedLinePoint (x : markedLineSpace ℂ (n + 1)) :
+    pointedLineIncidenceEval n ⟨markedLinePoint x, markedLinePoint_mem_pointedLineIncidence x⟩ =
+      markedLineEval ℂ (n + 1) x := by
+  simp [pointedLineIncidenceEval_apply]
 
 end MarkedLine
 

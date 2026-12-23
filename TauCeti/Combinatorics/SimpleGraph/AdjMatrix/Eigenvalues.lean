@@ -56,7 +56,8 @@ bounds the absolute value of every adjacency eigenvalue by the maximum degree
 all-ones vector this is Hofmeister's bound `θ₁ ≥ √(∑ d(x)² / n)`
 (`SimpleGraph.sqrt_sum_sq_degree_le_largestEigenvalue`).
 The upper Rayleigh bound applied to the entrywise absolute value of an eigenvector yields
-`SimpleGraph.abs_adjEigenvalues_le` and monotonicity under graph inclusion
+`SimpleGraph.abs_adjEigenvalues_le`, hence `-θ₁ ≤ θₙ`
+(`SimpleGraph.neg_largestEigenvalue_le_smallestEigenvalue`), and monotonicity under graph inclusion
 (`SimpleGraph.largestEigenvalue_mono`).
 For a `d`-regular graph, every eigenvalue after the first entry of the sorted list has an
 eigenvector of coordinate sum zero
@@ -422,6 +423,12 @@ theorem abs_adjEigenvalues_le [Nonempty V] (i : Fin (Fintype.card V)) :
     |G.adjEigenvalues i| ≤ G.largestEigenvalue :=
   G.abs_adjEigenvalues_le_of_le le_rfl i
 
+/-- The smallest adjacency eigenvalue is at least the negative of the largest one, `-θ₁ ≤ θₙ`. -/
+theorem neg_largestEigenvalue_le_smallestEigenvalue [Nonempty V] :
+    -G.largestEigenvalue ≤ G.smallestEigenvalue := by
+  rw [smallestEigenvalue_def]
+  exact neg_le_of_abs_le (G.abs_adjEigenvalues_le _)
+
 variable {G} in
 /-- On a nonempty finite vertex type, the largest adjacency eigenvalue is monotone under graph
 inclusion (Brouwer–Haemers, Proposition 3.1.1). -/
@@ -463,16 +470,13 @@ theorem adjMatrix_mulVec_dotProduct_adjMatrix_mulVec_le [Nonempty V] (x : V → 
   set y := G.adjMatrix ℝ *ᵥ x
   have hsymm : x ⬝ᵥ (G.adjMatrix ℝ *ᵥ y) = y ⬝ᵥ y :=
     (G.isSymm_adjMatrix (α := ℝ)).dotProduct_mulVec_comm
-  have hlow : -θ ≤ G.smallestEigenvalue := by
-    rw [smallestEigenvalue_def]
-    exact neg_le_of_abs_le (G.abs_adjEigenvalues_le _)
   -- The upper Rayleigh bound at `t x + y` and the lower one at `t x - y`, with `-θ₁ ≤ θₙ`.
   have key (t : ℝ) : (2 * t - θ) * (y ⬝ᵥ y) ≤ θ * t ^ 2 * (x ⬝ᵥ x) := by
     have h₁ := G.dotProduct_mulVec_adjMatrix_le (t • x + y)
     have h₂ := G.le_dotProduct_mulVec_adjMatrix (t • x - y)
     have hw : 0 ≤ (t • x - y) ⬝ᵥ (t • x - y) := by
       simpa only [star_trivial] using dotProduct_star_self_nonneg (t • x - y)
-    have h₃ := mul_le_mul_of_nonneg_right hlow hw
+    have h₃ := mul_le_mul_of_nonneg_right G.neg_largestEigenvalue_le_smallestEigenvalue hw
     simp only [mulVec_add, mulVec_sub, mulVec_smul, dotProduct_add, add_dotProduct,
       dotProduct_sub, sub_dotProduct, dotProduct_smul, smul_dotProduct, smul_eq_mul,
       hsymm, dotProduct_comm y x] at h₁ h₂ h₃
@@ -571,6 +575,17 @@ def IsRamanujan (q : ℕ) : Prop :=
 theorem isRamanujan_def (q : ℕ) : G.IsRamanujan q ↔ ∀ v,
     |(G.isHermitian_adjMatrix ℝ).eigenvalues v| ≠ q + 1 →
       |(G.isHermitian_adjMatrix ℝ).eigenvalues v| ≤ 2 * √q := (Iff.rfl)
+
+/-- The Ramanujan property read on the sorted adjacency spectrum: every entry `θᵢ` with
+`|θᵢ| ≠ q + 1` satisfies `|θᵢ| ≤ 2 √q`. -/
+theorem isRamanujan_iff_adjEigenvalues (q : ℕ) : G.IsRamanujan q ↔ ∀ i,
+    |G.adjEigenvalues i| ≠ q + 1 → |G.adjEigenvalues i| ≤ 2 * √q := by
+  rw [isRamanujan_def, adjEigenvalues_def]
+  refine ⟨fun h i ↦ ?_, fun h v ↦ ?_⟩
+  · rw [← (G.isHermitian_adjMatrix ℝ).eigenvalues_apply_equivOfCardEq]
+    exact h _
+  · rw [← (G.isHermitian_adjMatrix ℝ).eigenvalues₀_equivOfCardEq_symm]
+    exact h _
 
 variable {G} in
 /-- A `1`-regular graph is Ramanujan for the parameter `0`. -/

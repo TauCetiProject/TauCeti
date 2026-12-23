@@ -7,9 +7,11 @@ module
 
 public import Mathlib.Topology.MetricSpace.Pseudo.Constructions
 public import Mathlib.Basic.NNReal.Basic
+import Mathlib.Algebra.Ring.Parity
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Tactic.GCongr
 import Mathlib.Tactic.Ring
+import TauCeti.Topology.MetricSpace.Pseudo.Constructions
 
 /-!
 # Finite grids in nonnegative real intervals
@@ -24,6 +26,10 @@ lie above their argument, are zero at zero and compare with rounding down by
 to the identity and are eventually strictly increasing on every finite set of times, so time
 changes can be interpolated through grid points.
 The floor-grid index is below `(m + 1)²` exactly before the same horizon.
+
+On a nondecreasing grid, a bound on the cell lengths bounds the distances between consecutive
+points (`NNReal.dist_succ_le_of_monotoneOn`). Refining a grid by the midpoints of its cells with
+`NNReal.midpointRefinement` keeps it nondecreasing and halves the bound on its cell lengths.
 -/
 
 public section
@@ -130,5 +136,63 @@ theorem _root_.Finset.eventually_strictMonoOn_ceilGrid (I : Finset ℝ≥0) :
       (tendsto_ceilGrid_atTop a).eventually_lt
         (tendsto_ceilGrid_atTop b) hab] with m hm
   exact fun a ha b hb hab ↦ hm a ha b hb hab
+
+/-- On a nondecreasing grid, a bound on the cell lengths bounds the distances between consecutive
+grid points. -/
+theorem dist_succ_le_of_monotoneOn {t : ℕ → ℝ≥0} {n : ℕ} {δ : ℝ}
+    (ht : MonotoneOn t (Iic n)) (hmesh : ∀ i < n, (t (i + 1) : ℝ) - t i ≤ δ) {i : ℕ}
+    (hi : i < n) : dist (t (i + 1)) (t i) ≤ δ :=
+  (dist_comm _ _).trans_le ((NNReal.dist_eq_sub_of_le
+    (ht (mem_Iic.2 hi.le) (mem_Iic.2 hi) (Nat.le_succ i))).trans_le (hmesh i hi))
+
+/-- The refinement of a grid `t` by the midpoints of its cells: it lists the grid points and the
+midpoints alternately, with `t i` at index `2 * i` and `(t i + t (i + 1)) / 2` at index
+`2 * i + 1`. -/
+noncomputable def midpointRefinement (t : ℕ → ℝ≥0) (j : ℕ) : ℝ≥0 :=
+  (t (j / 2) + t ((j + 1) / 2)) / 2
+
+/-- The even points of the midpoint refinement are the points of the original grid. -/
+@[simp] theorem midpointRefinement_two_mul (t : ℕ → ℝ≥0) (i : ℕ) :
+    midpointRefinement t (2 * i) = t i := by
+  simp only [midpointRefinement, show 2 * i / 2 = i by omega, show (2 * i + 1) / 2 = i by omega,
+    ← two_mul]
+  exact mul_div_cancel_left₀ _ two_ne_zero
+
+/-- The odd points of the midpoint refinement are the midpoints of the cells of the original
+grid. -/
+@[simp] theorem midpointRefinement_two_mul_add_one (t : ℕ → ℝ≥0) (i : ℕ) :
+    midpointRefinement t (2 * i + 1) = (t i + t (i + 1)) / 2 := by
+  simp only [midpointRefinement, show (2 * i + 1) / 2 = i by omega,
+    show (2 * i + 1 + 1) / 2 = i + 1 by omega]
+
+/-- The midpoint refinement starts at the start point of the original grid. -/
+@[simp] theorem midpointRefinement_zero (t : ℕ → ℝ≥0) : midpointRefinement t 0 = t 0 := by
+  simpa using midpointRefinement_two_mul t 0
+
+/-- The midpoint refinement of a grid nondecreasing up to index `n` is nondecreasing up to index
+`2 * n`. -/
+theorem monotoneOn_midpointRefinement {t : ℕ → ℝ≥0} {n : ℕ}
+    (ht : MonotoneOn t (Iic n)) : MonotoneOn (midpointRefinement t) (Iic (2 * n)) :=
+  fun j hj j' hj' hjj' ↦ by
+    simp only [mem_Iic] at hj hj'
+    exact div_le_div_of_nonneg_right (add_le_add
+      (ht (mem_Iic.2 (by omega)) (mem_Iic.2 (by omega)) (by omega))
+      (ht (mem_Iic.2 (by omega)) (mem_Iic.2 (by omega)) (by omega))) zero_le_two
+
+/-- If the first `n` cells of a grid have length at most `δ`, then the first `2 * n` cells of its
+midpoint refinement have length at most `δ / 2`. -/
+theorem midpointRefinement_succ_sub_le {t : ℕ → ℝ≥0} {n : ℕ} {δ : ℝ}
+    (hmesh : ∀ i < n, (t (i + 1) : ℝ) - t i ≤ δ) {j : ℕ} (hj : j < 2 * n) :
+    (midpointRefinement t (j + 1) : ℝ) - midpointRefinement t j ≤ δ / 2 := by
+  obtain ⟨i, rfl | rfl⟩ := Nat.even_or_odd' j
+  · have := hmesh i (by omega)
+    rw [midpointRefinement_two_mul_add_one, midpointRefinement_two_mul]
+    push_cast
+    linarith
+  · have := hmesh i (by omega)
+    rw [show 2 * i + 1 + 1 = 2 * (i + 1) by ring, midpointRefinement_two_mul,
+      midpointRefinement_two_mul_add_one]
+    push_cast
+    linarith
 
 end NNReal

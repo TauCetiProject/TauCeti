@@ -182,7 +182,7 @@ theorem explicitDelta1_explicitCup01_left [IsTopologicalAddGroup B] [ContinuousS
     -- by the `1`-cocycle identity for `β`.
     have hcup : ∀ g h : G, SC.incl (μ' (α g) (g • (β : G → B) h)) =
         g • μ a ((β : G → B) h) - μ a ((β : G → B) (g * h)) + μ a ((β : G → B) g) := fun g h => by
-      rw [← hincl, hαi' g, map_sub, AddMonoidHom.sub_apply, hequiv g a ((β : G → B) h),
+      rw [← hincl, hαi' g, map_sub, sub_apply, hequiv g a ((β : G → B) h),
         hβ1 g h, map_add]
       abel
     have he : ∀ g : G, SC.proj (μ a ((β : G → B) g)) = μ'' (x : A'') ((β : G → B) g) :=
@@ -388,7 +388,7 @@ theorem explicitCup10_explicitDelta0_eq_neg_explicitCup01_explicitDelta0
   refine ⟨μ a b, fun g => ?_⟩
   simp only [AddSubgroup.coe_neg, Pi.sub_apply, Pi.neg_apply, sub_neg_eq_add,
     pairing_incl_smul SA SB μ μ₁ hincl hb, pairing_proj_incl SA SB μ μ₂ hproj ha, hαi', hβi',
-    map_sub, AddMonoidHom.sub_apply, ← hequiv]
+    map_sub, sub_apply, ← hequiv]
   abel
 
 variable [ContinuousMul G]
@@ -424,7 +424,7 @@ theorem explicitCup11_explicitDelta0_eq_neg_explicitCup02_explicitDelta1 [Contin
       fun g h => ?_⟩
     simp only [AddSubgroup.coe_neg, Pi.sub_apply, Pi.neg_apply, sub_neg_eq_add,
       pairing_incl_smul SA SB μ μ₁ hincl (he h), pairing_proj_incl SA SB μ μ₂ hproj ha, hαi',
-      hbi', map_sub, map_add, AddMonoidHom.sub_apply, ← hequiv]
+      hbi', map_sub, map_add, sub_apply, ← hequiv]
     abel
 
 /-- **`δ¹` and `δ⁰` are adjoint under the `(2,0)` and `(1,1)` cups.** For a class
@@ -461,8 +461,8 @@ theorem explicitCup20_explicitDelta1_eq_explicitCup11_explicitDelta0 [Continuous
     -- Read both cup cochains on the lifts `e` and `b` before expanding the actions.
     simp only [Pi.sub_apply, pairing_incl_smul SA SB μ μ₁ hincl hb,
       pairing_proj_incl SA SB μ μ₂ hproj (he g), hai', SB.incl_equivariant, hβi']
-    simp only [smul_sub, mul_smul, map_sub, map_add, AddMonoidHom.sub_apply,
-      AddMonoidHom.add_apply, ← hequiv]
+    simp only [smul_sub, mul_smul, map_sub, map_add, sub_apply,
+      add_apply, ← hequiv]
     abel
 
 end CompatiblyPaired

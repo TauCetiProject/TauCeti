@@ -486,10 +486,10 @@ theorem smul_eq_self_iff_eq_zero_of_smul_eq_neg {G M N : Type*} [Group G] [AddGr
     refine AddMonoidHom.ext fun m => ?_
     have hm : -φ.toAddMonoidHom m = φ.toAddMonoidHom m := by
       simpa only [hM m, map_neg, hN] using h m
-    rw [toAddMonoidHom_zero, AddMonoidHom.zero_apply]
+    rw [toAddMonoidHom_zero, zero_apply]
     exact hN₂ _ hm
   · rintro rfl m
-    simp only [toAddMonoidHom_zero, AddMonoidHom.zero_apply, smul_zero]
+    simp only [toAddMonoidHom_zero, zero_apply, smul_zero]
 
 end SignAction
 

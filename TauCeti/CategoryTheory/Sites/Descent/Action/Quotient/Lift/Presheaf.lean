@@ -7,6 +7,8 @@ module
 
 public import TauCeti.CategoryTheory.Sites.Descent.Action.Quotient.Lift.Basic
 
+import TauCeti.CategoryTheory.Bicategory.Functor.Cat
+
 /-!
 # The presheaf of lifts along the projection to a quotient
 
@@ -171,14 +173,14 @@ theorem pullback_comp (f : V ⟶ T) (h : W ⟶ V) (l : Lift J a) :
 
 /-- The unit law of the restriction of lifts of `(u^*) a`: restricting along the identity and
 transporting back along the composition isomorphism gives the original lift. -/
-theorem map_pullback_id (u : V ⟶ T) (hu : u.op.toLoc ≫ (𝟙 V).op.toLoc = u.op.toLoc)
+theorem map_pullback_id (u : V ⟶ T)
     (l : Lift J (((actionQuotient G X J).map u.op.toLoc).toFunctor.obj a)) :
     (pullback (𝟙 V) l).map ((Cat.Hom.toNatIso ((actionQuotient G X J).mapComp' u.op.toLoc
-      (𝟙 V).op.toLoc u.op.toLoc hu)).app a).symm = l := by
+      (𝟙 V).op.toLoc u.op.toLoc (by simp))).app a).symm = l := by
   rw [pullback_id]
   refine (map_map _ _ _).trans ((map_congr ?_ l).trans (map_refl l))
   have h := (actionQuotient G X J).mapComp'_hom_app_comp_mapId'_hom_app
-    (𝟙 (LocallyDiscrete.mk (op V))) rfl u.op.toLoc hu a
+    (𝟙 (LocallyDiscrete.mk (op V))) rfl u.op.toLoc a
   rw [Pseudofunctor.mapId'_eq_mapId] at h
   exact Iso.ext ((Iso.inv_comp_eq_id _).2 ((Iso.hom_comp_eq_id _).1 h).symm)
 
@@ -187,17 +189,17 @@ followed by transport along the composition isomorphism of `[X/G]`. -/
 theorem map_pullback_comp {V₀ V₁ V₂ : C} (u₀ : V₀ ⟶ T) (u₁ : V₁ ⟶ T) (u₂ : V₂ ⟶ T)
     (p : V₁ ⟶ V₀) (q : V₂ ⟶ V₁) (hp : u₀.op.toLoc ≫ p.op.toLoc = u₁.op.toLoc)
     (hq : u₁.op.toLoc ≫ q.op.toLoc = u₂.op.toLoc)
-    (hqp : u₀.op.toLoc ≫ (q ≫ p).op.toLoc = u₂.op.toLoc)
     (l : Lift J (((actionQuotient G X J).map u₀.op.toLoc).toFunctor.obj a)) :
     (pullback (q ≫ p) l).map ((Cat.Hom.toNatIso ((actionQuotient G X J).mapComp' u₀.op.toLoc
-      (q ≫ p).op.toLoc u₂.op.toLoc hqp)).app a).symm =
+      (q ≫ p).op.toLoc u₂.op.toLoc
+      (by rw [op_comp, Quiver.Hom.comp_toLoc, ← Strict.assoc, hp, hq]))).app a).symm =
     (pullback q ((pullback p l).map ((Cat.Hom.toNatIso ((actionQuotient G X J).mapComp'
       u₀.op.toLoc p.op.toLoc u₁.op.toLoc hp)).app a).symm)).map ((Cat.Hom.toNatIso
         ((actionQuotient G X J).mapComp' u₁.op.toLoc q.op.toLoc u₂.op.toLoc hq)).app a).symm := by
   rw [pullback_comp, pullback_map, map_map, map_map]
   refine map_congr ?_ _
   have h := (actionQuotient G X J).mapComp'_hom_app_comp_map_mapComp'_hom_app u₀.op.toLoc
-    p.op.toLoc q.op.toLoc u₁.op.toLoc (q ≫ p).op.toLoc u₂.op.toLoc hp rfl hq hqp a
+    p.op.toLoc q.op.toLoc u₁.op.toLoc (q ≫ p).op.toLoc u₂.op.toLoc hp rfl hq a
   rw [Functor.mapIso_symm, ← Iso.trans_symm, ← Iso.trans_symm]
   exact congrArg Iso.symm (Iso.ext h.symm)
 
@@ -214,10 +216,10 @@ the composition isomorphism of `[X/G]`. -/
       U'.unop.hom.op.toLoc (congrArg (fun k ↦ k.op.toLoc) (Over.w g.unop)))).app a).symm
   map_id U := by
     ext l
-    exact Lift.map_pullback_id _ _ l
+    exact Lift.map_pullback_id _ l
   map_comp g g' := by
     ext l
-    exact Lift.map_pullback_comp _ _ _ _ _ _ _ _ l
+    exact Lift.map_pullback_comp _ _ _ _ _ _ _ l
 
 theorem liftPresheaf_obj (a : (actionQuotient G X J).obj (.mk (op T))) (U : (Over T)ᵒᵖ) :
     (liftPresheaf J a).obj U =

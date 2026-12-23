@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 public import TauCeti.Analysis.Fourier.ZMod.CirculantNorm
+import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 
 /-!
 # Stencils, their symbols and their matrices on periodic grids
@@ -37,6 +38,8 @@ amplification factor `ρ_a / ρ_b` at the grid frequencies.
 * `TauCeti.stencilMatrix_mulVec_apply`: the stencil matrix sends `u` to `j ↦ ∑ₘ aₘ u (j + m)`.
 * `TauCeti.stencilMatrix_mulVec_stdAddChar_mul`: the characters are eigenvectors of the stencil
   matrix, with the symbol at the grid frequencies as eigenvalues.
+* `TauCeti.isUnit_stencilMatrix_iff`: the stencil matrix is invertible exactly when the symbol
+  has no zero at the grid frequencies.
 * `TauCeti.norm_toEuclideanCLM_inv_stencilMatrix_mul_stencilMatrix_pow`: the `ℓ²` operator norm
   of `(B⁻¹ A) ^ n` on `ZMod N` is the `n`-th power of the largest modulus of `ρ_a(θₖ) / ρ_b(θₖ)`.
 * `TauCeti.norm_toEuclideanCLM_stencilMatrix_pow`: the same for an explicit scheme, `B = 1`.
@@ -99,6 +102,16 @@ theorem stencilSymbol_smul (c : ℂ) (a : ℤ →₀ ℂ) (θ : ℝ) :
 theorem continuous_stencilSymbol (a : ℤ →₀ ℂ) : Continuous (stencilSymbol a) := by
   unfold stencilSymbol Finsupp.sum
   fun_prop
+
+/-- The symbol of a stencil is a trigonometric polynomial, hence real analytic. -/
+theorem analyticOnNhd_stencilSymbol (a : ℤ →₀ ℂ) : AnalyticOnNhd ℝ (stencilSymbol a) Set.univ := by
+  intro θ _
+  unfold stencilSymbol
+  have h : AnalyticAt ℂ (fun z : ℂ => a.sum fun m c => c * Complex.exp (m * z * Complex.I)) θ := by
+    unfold Finsupp.sum
+    fun_prop
+  simpa only [Function.comp_def, Complex.ofRealCLM_apply] using
+    (h.restrictScalars (𝕜 := ℝ)).comp (Complex.ofRealCLM.analyticAt θ)
 
 /-- The symbol of a stencil has period `2π`. -/
 theorem stencilSymbol_periodic (a : ℤ →₀ ℂ) : Function.Periodic (stencilSymbol a) (2 * π) := by
@@ -206,6 +219,12 @@ theorem stencilMatrix_mulVec_stdAddChar_mul (a : ℤ →₀ ℂ) (k : ZMod N) :
     stencilMatrix a N *ᵥ (fun j => (ZMod.stdAddChar (j * k) : ℂ)) =
       stencilSymbol a (2 * π * k.val / N) • fun j => (ZMod.stdAddChar (j * k) : ℂ) := by
   rw [stencilMatrix_eq_circulant, circulant_mulVec_stdAddChar_mul, dft_mapDomain_neg_intCast]
+
+/-- The stencil matrix of `b` on `ZMod N` is invertible exactly when the symbol of `b` does not
+vanish at the grid frequencies `2π k.val / N`. -/
+theorem isUnit_stencilMatrix_iff (b : ℤ →₀ ℂ) :
+    IsUnit (stencilMatrix b N) ↔ ∀ k : ZMod N, stencilSymbol b (2 * π * k.val / N) ≠ 0 := by
+  simp_rw [stencilMatrix_eq_circulant, isUnit_circulant_iff, dft_mapDomain_neg_intCast]
 
 /-- **The `ℓ²` norm of the powers of a two-level scheme on a periodic grid.** If the symbol of
 `b` does not vanish at the grid frequencies `θₖ = 2π k.val / N`, the `ℓ²` operator norm of the

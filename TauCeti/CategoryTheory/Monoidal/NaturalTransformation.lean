@@ -34,7 +34,9 @@ For strong monoidal functors, compatibility with the oplax comparisons suffices
 between strong monoidal functors commutes with them
 (`CategoryTheory.NatTrans.IsMonoidal.δ_comp_tensorHom_app`). Monoidality can be checked after
 whiskering with a faithful lax monoidal functor whose tensorators are epimorphisms, for instance a
-faithful strong monoidal functor (`CategoryTheory.NatTrans.IsMonoidal.of_whiskerRight`).
+faithful strong monoidal functor (`CategoryTheory.NatTrans.IsMonoidal.of_whiskerRight`). A monoidal
+isomorphism `F ≅ G ⋙ H.functor` for a monoidal equivalence `H` gives a monoidal isomorphism
+`F ⋙ H.inverse ≅ G` (`CategoryTheory.NatTrans.IsMonoidal.isMonoidal_compInverseIso_hom`).
 
 Bundled strong monoidal functors `TauCeti.MonoidalFunctor C D`, with the monoidal natural
 transformations as morphisms, embed fully faithfully into `LaxMonoidalFunctor C D`
@@ -195,6 +197,42 @@ theorem of_whiskerRight {E : Type u₃} [Category.{v₃} E] [MonoidalCategory E]
     have h := NatTrans.IsMonoidal.tensor (τ := Functor.whiskerRight τ G) X Y
     simp only [comp_μ, Functor.whiskerRight_app, Category.assoc, μ_natural_assoc, cancel_epi] at h
     simpa using h
+
+/-- For a monoidal equivalence `H`, the isomorphism `F ⋙ H.inverse ≅ G` that
+`CategoryTheory.Iso.compInverseIso` makes from a monoidal isomorphism `F ≅ G ⋙ H.functor` is
+monoidal. -/
+instance isMonoidal_compInverseIso_hom {E : Type u₃} [Category.{v₃} E] [MonoidalCategory E]
+    {H : D ≌ E} [H.functor.Monoidal] [H.inverse.Monoidal] [H.IsMonoidal] {F : C ⥤ E} {G : C ⥤ D}
+    [F.LaxMonoidal] [G.LaxMonoidal] (i : F ≅ G ⋙ H.functor) [NatTrans.IsMonoidal i.hom] :
+    NatTrans.IsMonoidal (Iso.compInverseIso i).hom := by
+  have : NatTrans.IsMonoidal H.unitIso.hom := inferInstanceAs (NatTrans.IsMonoidal H.unit)
+  simp only [Iso.compInverseIso, Iso.trans_hom, Functor.isoWhiskerRight_hom,
+    Functor.isoWhiskerLeft_hom, Iso.symm_hom]
+  infer_instance
+
+/-- The comparison of two right adjoints is monoidal if both adjunctions are
+compatible with the same oplax monoidal structure on their left adjoint. -/
+theorem of_isMonoidal_ofNatIsoRight {F : C ⥤ D} {G H : D ⥤ C}
+    [F.OplaxMonoidal] [G.LaxMonoidal] [H.LaxMonoidal] (adj : F ⊣ G) (e : G ≅ H)
+    [adj.IsMonoidal] [(adj.ofNatIsoRight e).IsMonoidal] : NatTrans.IsMonoidal e.hom where
+  unit := by
+    rw [Adjunction.IsMonoidal.leftAdjoint_ε (adj := adj),
+      Adjunction.IsMonoidal.leftAdjoint_ε (adj := adj.ofNatIsoRight e)]
+    simp only [Adjunction.ofNatIsoRight_unit, NatTrans.comp_app, Functor.whiskerLeft_app,
+      Category.assoc, e.hom.naturality]
+  tensor A B := by
+    rw [Adjunction.IsMonoidal.leftAdjoint_μ (adj := adj),
+      Adjunction.IsMonoidal.leftAdjoint_μ (adj := adj.ofNatIsoRight e)]
+    simp only [Adjunction.ofNatIsoRight_unit, Adjunction.ofNatIsoRight_counit,
+      NatTrans.comp_app, Functor.whiskerLeft_app, Functor.whiskerRight_app]
+    simp only [Category.assoc]
+    -- The transported adjunction has the same left functor. Its composites with H
+    -- must reduce on objects before the naturality equations match.
+    rw [← Adjunction.unit_naturality_assoc]
+    erw [e.hom.naturality]
+    rw [e.hom.naturality_assoc,
+      ← H.map_comp, ← Functor.OplaxMonoidal.δ_natural_assoc, tensorHom_comp_tensorHom]
+    simp only [← Category.assoc, ← F.map_comp, Iso.hom_inv_id_app, F.map_id, Category.id_comp]
 
 end CategoryTheory.NatTrans.IsMonoidal
 

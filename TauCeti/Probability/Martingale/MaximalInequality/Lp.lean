@@ -9,6 +9,7 @@ public import Mathlib.Order.PartialSups
 public import TauCeti.Probability.Martingale.MaximalInequality.Event
 import Mathlib.Analysis.Normed.Order.Lattice
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
+import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Function.Lp.Order
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Integral.Lebesgue.Superlevel
@@ -39,6 +40,9 @@ supremum. This file upgrades the theory to `Lᵖ`:
   part `(⨆ t ≤ T, ofReal (f t ω)).toReal` belongs to `Lᵖ` and its `p`-th moment is bounded by
   `(p / (p - 1)) ^ p` times the terminal `p`-th moment (matching `(f_T) ^ p`, and in discrete time
   `partialSups f n`, under terminal nonnegativity `0 ≤ᵐ[μ] f_T` or `0 ≤ᵐ[μ] f_n`).
+* **The supremum over all times**: for a finite measure, a second-countable linearly ordered time
+  set with its order topology, and right-continuous paths, the bounds over `t ≤ T` pass to the
+  supremum over all times, with `sup_t ‖f_t‖_p` in place of the terminal seminorm.
 * **Uniform `Lᵖ` path convergence**: terminal `Lᵖ` convergence (`1 < p < ∞`) of right-continuous
   Banach-valued martingales implies `Lᵖ` convergence of the uniform path error over `t ≤ T`.
 
@@ -60,6 +64,8 @@ In `MeasureTheory.Submartingale`:
   `integral_toReal_iSup_ofReal_rpow_le_mul_integral_posPart_rpow`,
   `integral_toReal_iSup_ofReal_rpow_le`: continuous-time Doob `Lᵖ` maximal inequalities
   (`1 < p < ∞`).
+* `eLpNorm_iSup_ofReal_le_iSup`, `lintegral_iSup_ofReal_rpow_le_iSup`: Doob's `Lᵖ` maximal
+  inequalities for the supremum over all times, on a second-countable linear order (`1 < p < ∞`).
 
 In `MeasureTheory.Martingale`:
 * `rpow_mul_measure_le_iSup_eNorm_le_setLIntegral`,
@@ -69,6 +75,8 @@ In `MeasureTheory.Martingale`:
   `lintegral_iSup_eNorm_rpow_le`, `eLpNorm_iSup_eNorm_le`, `memLp_toReal_iSup_eNorm`,
   `integral_toReal_iSup_eNorm_rpow_le`: Doob's `Lᵖ` maximal inequalities for Banach-valued
   martingales (`1 < p < ∞`).
+* `eLpNorm_iSup_eNorm_le_iSup`, `lintegral_iSup_eNorm_rpow_le_iSup`: the same for the supremum over
+  all times, on a second-countable linear order.
 * `tendsto_eLpNorm_iSup_eNorm_sub`: terminal `Lᵖ` convergence implies `Lᵖ` running-supremum
   convergence over `t ≤ T`.
 
@@ -544,6 +552,42 @@ theorem integral_toReal_iSup_ofReal_rpow_le
   rw [integral_congr_ae (hposT.posPart_eq.symm.mono fun _ hω ↦ congrArg (· ^ p) hω)]
   exact hf.integral_toReal_iSup_ofReal_rpow_le_mul_integral_posPart_rpow hcont hp hT.posPart
 
+/-! #### The supremum over all times -/
+
+/-- **Doob's `Lᵖ` maximal inequality over all times (`eLpNorm` form).** Let the times form a
+second-countable linear order with its order topology, and let the measure be finite. For a
+right-continuous real submartingale and `1 < p < ∞`, the `Lᵖ` seminorm of `⨆ t, ofReal (f t)` is at
+most `p / (p - 1)` times the supremum of the `Lᵖ` seminorms of the values. No sign or `MemLp`
+assumption is needed. -/
+theorem eLpNorm_iSup_ofReal_le_iSup (hf : Submartingale f ℱ μ)
+    (hcont : ∀ᵐ ω ∂μ, IsRightContinuous (f · ω)) {p : ℝ≥0∞} (hp : 1 < p) (hp_top : p ≠ ∞) :
+    eLpNorm (fun ω ↦ ⨆ t, ENNReal.ofReal (f t ω)) p μ ≤
+      p / (p - 1) * ⨆ t, eLpNorm (f t) p μ := by
+  have hcont' (T : ι) : ∀ᵐ ω ∂μ, ∀ t < T, ContinuousWithinAt (f · ω) (Ioi t) t :=
+    hcont.mono fun _ h t _ ↦ h t
+  rw [eLpNorm_iSup_eq_iSup_eLpNorm_biSup_le fun T ↦ hf.aemeasurable_iSup_ofReal (hcont' T),
+    ENNReal.mul_iSup]
+  exact iSup_mono fun T ↦ hf.eLpNorm_iSup_ofReal_le (hcont' T) hp hp_top
+
+/-- **Doob's `Lᵖ` maximal inequality over all times (lower-integral form).** Let the times form a
+second-countable linear order with its order topology, and let the measure be finite. The inequality
+holds for a right-continuous real submartingale and `1 < p < ∞`, with no sign or `MemLp`
+assumption. -/
+theorem lintegral_iSup_ofReal_rpow_le_iSup (hf : Submartingale f ℱ μ)
+    (hcont : ∀ᵐ ω ∂μ, IsRightContinuous (f · ω)) {p : ℝ} (hp : 1 < p) :
+    ∫⁻ ω, (⨆ t, ENNReal.ofReal (f t ω)) ^ p ∂μ ≤
+      ENNReal.ofReal (p / (p - 1)) ^ p * ⨆ t, ∫⁻ ω, ENNReal.ofReal (f t ω) ^ p ∂μ := by
+  have hcont' (T : ι) : ∀ᵐ ω ∂μ, ∀ t < T, ContinuousWithinAt (f · ω) (Ioi t) t :=
+    hcont.mono fun _ h t _ ↦ h t
+  have hp0 : 0 < p := zero_lt_one.trans hp
+  have hmeas (T : ι) := hf.aemeasurable_iSup_ofReal (hcont' T)
+  rw [TauCeti.lintegral_rpow_eq_eLpNorm_ofReal_rpow
+      (hf.aemeasurable_iSup_ofReal_of_isRightContinuous hcont) hp0,
+    eLpNorm_iSup_eq_iSup_eLpNorm_biSup_le hmeas, ENNReal.iSup_rpow_of_pos hp0, ENNReal.mul_iSup]
+  refine iSup_mono fun T ↦ ?_
+  rw [← TauCeti.lintegral_rpow_eq_eLpNorm_ofReal_rpow (hmeas T) hp0]
+  exact hf.lintegral_iSup_ofReal_rpow_le (hcont' T) hp
+
 end ContinuousTimeStrongLp
 
 end MeasureTheory.Submartingale
@@ -694,6 +738,33 @@ theorem tendsto_eLpNorm_iSup_eNorm_sub {α : Type*} {Y : ι → Ω → E}
     simpa only [mul_zero] using ENNReal.Tendsto.const_mul hlim (.inr hc_ne)
   exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hmul
     (fun _ ↦ zero_le) hbound
+
+/-! #### The supremum over all times -/
+
+/-- **Doob's `Lᵖ` maximal inequality over all times for Banach-valued martingales (lower-integral
+form).** Let the times form a second-countable linear order with its order topology, and let the
+measure be finite. The inequality holds for a right-continuous martingale and all `1 < p < ∞`, with
+no `MemLp` hypothesis. -/
+theorem lintegral_iSup_eNorm_rpow_le_iSup (hM : Martingale M ℱ μ)
+    (hcont : ∀ᵐ ω ∂μ, IsRightContinuous (M · ω)) {p : ℝ} (hp : 1 < p) :
+    ∫⁻ ω, (⨆ t, ‖M t ω‖ₑ) ^ p ∂μ ≤
+      ENNReal.ofReal (p / (p - 1)) ^ p * ⨆ t, ∫⁻ ω, ‖M t ω‖ₑ ^ p ∂μ := by
+  simp_rw [← ofReal_norm]
+  exact hM.norm.lintegral_iSup_ofReal_rpow_le_iSup
+    (hcont.mono fun _ h ↦ h.continuous_comp continuous_norm) hp
+
+/-- **Doob's `Lᵖ` maximal inequality over all times for Banach-valued martingales (`eLpNorm`
+form).** Let the times form a second-countable linear order with its order topology, and let the
+measure be finite. The inequality holds for a right-continuous martingale and all `1 < p < ∞` in
+`ℝ≥0∞`, with no `MemLp` hypothesis. -/
+theorem eLpNorm_iSup_eNorm_le_iSup (hM : Martingale M ℱ μ)
+    (hcont : ∀ᵐ ω ∂μ, IsRightContinuous (M · ω)) {p : ℝ≥0∞} (hp : 1 < p) (hp_top : p ≠ ∞) :
+    eLpNorm (fun ω ↦ ⨆ t, ‖M t ω‖ₑ) p μ ≤ p / (p - 1) * ⨆ t, eLpNorm (M t) p μ := by
+  have hnorm (t : ι) : eLpNorm (M t) p μ = eLpNorm (fun ω ↦ ‖M t ω‖) p μ :=
+    (eLpNorm_norm (M t) ((hM.stronglyAdapted t).mono (ℱ.le t)).aestronglyMeasurable).symm
+  simp_rw [hnorm, ← ofReal_norm]
+  exact hM.norm.eLpNorm_iSup_ofReal_le_iSup
+    (hcont.mono fun _ h ↦ h.continuous_comp continuous_norm) hp hp_top
 
 end ContinuousTime
 

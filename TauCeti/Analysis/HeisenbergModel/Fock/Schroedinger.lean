@@ -39,6 +39,8 @@ Lebesgue measure.
 * `ϱ` is irreducible: a bounded operator that commutes with every `ϱ(z)` commutes with every
   time-frequency shift, so it is the scalar `⟪φ_e, T φ_e⟫` by Moyal's identity
   (`TauCeti.TimeFrequencyAnalysis.eq_smul_one_of_commute_shift`).
+* By irreducibility `φ_e` is unique up to a factor of modulus one: a vector `φ` with
+  `⟪φ, ϱ(z) φ⟫ = e(z)` for every `z` is `c • φ_e` with `‖c‖ = 1`.
 
 So `ϱ` and `φ_e` satisfy the two hypotheses, scalar commutant and vacuum vector, of the
 Stone–von Neumann theorem `TauCeti.HeisenbergDatum.Representation.vacuumEquiv`.
@@ -60,6 +62,8 @@ Stone–von Neumann theorem `TauCeti.HeisenbergDatum.Representation.vacuumEquiv`
   `TauCeti.Fock.norm_toLp_schroedingerVacuum`: `⟪φ_e, ϱ(z) φ_e⟫ = e(z)`, and `‖φ_e‖ = 1`.
 * `TauCeti.Fock.eq_smul_one_of_commute_schroedingerRep`: an operator commuting with every
   `ϱ(z)` is `⟪φ_e, T φ_e⟫ • 1`.
+* `TauCeti.Fock.exists_norm_eq_one_and_eq_smul_toLp_schroedingerVacuum`: a vector `φ` with
+  `⟪φ, ϱ(z) φ⟫ = e(z)` for every `z` is `c • φ_e` with `‖c‖ = 1`.
 
 ## References
 
@@ -383,5 +387,17 @@ theorem eq_smul_one_of_commute_schroedingerRep
     norm_toLp_schroedingerVacuum
   simp only [shift_eq_smul_schroedingerRep ε w.1 w.2, map_smul]
   rw [← mul_apply_eq_comp, (hT _).eq, mul_apply_eq_comp]
+
+/-- **Uniqueness of the vacuum vector**: a vector `φ` of `L²(ℝ^ι)` with `⟪φ, ϱ(z) φ⟫ = e(z)` for
+every `z` is `c • φ_e` for some `c` of modulus one. This is
+`TauCeti.HeisenbergDatum.Representation.exists_norm_eq_one_and_eq_smul_of_inner_apply` for the
+irreducible representation `ϱ`. -/
+theorem exists_norm_eq_one_and_eq_smul_toLp_schroedingerVacuum
+    {φ : Lp ℂ 2 (volume : Measure (EuclideanSpace ℝ ι))}
+    (hφ : ∀ z, ⟪φ, schroedingerRep ε z φ⟫_ℂ = gaussian ι z) :
+    ∃ c : ℂ, ‖c‖ = 1 ∧ φ = c • (schroedingerVacuum ι).toLp 2 :=
+  (schroedingerRep ε).exists_norm_eq_one_and_eq_smul_of_inner_apply (measure ι)
+    (fun T hT ↦ ⟨_, eq_smul_one_of_commute_schroedingerRep ε T hT⟩) hφ
+    (inner_toLp_schroedingerVacuum_schroedingerRep ε)
 
 end TauCeti.Fock

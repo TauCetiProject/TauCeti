@@ -14,10 +14,11 @@ import TauCeti.Computability.Primrec.Basic
 import TauCeti.Computability.Primrec.List
 import TauCeti.Computability.SingleOracle.Primrec
 import TauCeti.Computability.SingleOracle.Staged.Search
+import TauCeti.Computability.TypeTwo.Interpreter
 import TauCeti.Data.List.Sections
 
 /-!
-# Cantor space: the uniform modulus of a computation
+# Cantor space: the uniform modulus and the characterization of continuity
 
 Cantor space `ℕ → Bool` sits inside Baire space through `toBaire x n = (x n).toNat`. A map
 `F : (ℕ → Bool) → ℕ → Bool` is **computable relative to an advice stream** `p` when one oracle
@@ -38,6 +39,10 @@ Compactness is what makes the modulus uniform. On Baire space the continuous map
 `x ↦ (n ↦ x (x 0))` has no prefix length serving every input, as a regression example in
 `TauCeti/Examples/Computability/TypeTwo/Basic.lean` checks.
 
+The modulus makes every computable map continuous, and conversely a continuous map is computable
+relative to some advice: extend it to Baire space by reading positive entries as `true`, and apply
+the fixed interpreter to the extension, which agrees with the map on the points `toBaire x`.
+
 ## Main definitions
 
 * `TauCeti.TypeTwo.toBaire`: Cantor space inside Baire space.
@@ -47,6 +52,10 @@ Compactness is what makes the modulus uniform. On Baire space the continuous map
 
 * `TauCeti.TypeTwo.CantorComputableIn.exists_modulus`: a map on Cantor space computable relative
   to `p` has a modulus recursive in `p`, uniform over all inputs.
+* `TauCeti.TypeTwo.CantorComputableIn.continuous`: a map on Cantor space computable relative to
+  some advice is continuous.
+* `TauCeti.TypeTwo.continuous_iff_exists_cantorComputableIn`: a map on Cantor space is continuous
+  exactly when it is computable relative to some advice.
 
 ## References
 
@@ -219,5 +228,37 @@ theorem CantorComputableIn.exists_modulus {p : ℕ → ℕ} {F : (ℕ → Bool) 
     exact Part.mem_bind_iff.2 ⟨_, hmem, by simp [searchStage, Nat.find_spec (hex n)]⟩
   rw [← hμ]
   exact Code.recursiveIn_eval _ c
+
+/-- **Computable maps on Cantor space are continuous.** By the uniform modulus, each output
+coordinate is constant on a cylinder around every input. -/
+theorem CantorComputableIn.continuous {p : ℕ → ℕ} {F : (ℕ → Bool) → ℕ → Bool}
+    (hF : CantorComputableIn p F) : Continuous F := by
+  obtain ⟨μ, -, hμ⟩ := hF.exists_modulus
+  refine continuous_pi fun n => continuous_def.2 fun S _ => isOpen_iff_mem_nhds.2 fun x hx => ?_
+  -- the cylinder of length `μ n` around `x` is an open neighbourhood on which `F · n` is constant
+  refine Filter.mem_of_superset
+    ((PiNat.isOpen_cylinder (fun _ => Bool) x (μ n)).mem_nhds (PiNat.self_mem_cylinder x (μ n)))
+    fun y hy => ?_
+  rw [Set.mem_preimage, hμ y x n fun i hi => PiNat.mem_cylinder_iff.1 hy i hi]
+  exact hx
+
+/-- **Continuity is relative computability on Cantor space**: a map on Cantor space is continuous
+exactly when it is computable relative to some advice stream. -/
+theorem continuous_iff_exists_cantorComputableIn {F : (ℕ → Bool) → ℕ → Bool} :
+    Continuous F ↔ ∃ p, CantorComputableIn p F := by
+  refine ⟨fun hF => ?_, fun ⟨_, hp⟩ => hp.continuous⟩
+  -- extend `F` to Baire space by reading positive entries as `true`
+  set G : (ℕ → ℕ) → ℕ → ℕ := fun y n => (F (fun i => decide (0 < y i)) n).toNat with hG
+  have hb : Continuous fun (y : ℕ → ℕ) (i : ℕ) => decide (0 < y i) := continuous_pi fun i =>
+    (continuous_of_discreteTopology (f := fun k : ℕ => decide (0 < k))).comp (continuous_apply i)
+  have hGc : Continuous G := continuous_pi fun n =>
+    (continuous_of_discreteTopology (f := Bool.toNat)).comp ((continuous_apply n).comp (hF.comp hb))
+  obtain ⟨e, he⟩ := exists_interpreter
+  refine ⟨adviceTable G, cantorComputableIn_iff.2 ⟨e, fun x n => ?_⟩⟩
+  -- `G` agrees with `F` on the points of Cantor space
+  have hx : (fun i => decide (0 < toBaire x i)) = x := funext fun i => by cases h : x i <;> simp [h]
+  rw [computesIn_iff.1 (he G hGc) (toBaire x) n, hG]
+  dsimp only
+  rw [hx]
 
 end TauCeti.TypeTwo

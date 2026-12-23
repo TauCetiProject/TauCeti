@@ -9,11 +9,12 @@ public import Mathlib.Algebra.Module.Projective
 public import Mathlib.Algebra.Module.Submodule.Pointwise
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.RingTheory.Ideal.Operations
-import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 import Mathlib.LinearAlgebra.Isomorphisms
 import Mathlib.RingTheory.Finiteness.Projective
+import TauCeti.Algebra.Module.LinearMap.HomLength
 import TauCeti.RingTheory.Ideal.Operations
+import TauCeti.RingTheory.Length.Free
 
 /-!
 # Hom spaces out of a projective module
@@ -73,23 +74,12 @@ over `k`: a submodule and its quotient split the dimension of the hom space out 
 theorem finrank_linearMap_quotient_add_finrank_linearMap (N : Submodule A M) :
     Module.finrank k (P →ₗ[A] M ⧸ N) + Module.finrank k (P →ₗ[A] N)
       = Module.finrank k (P →ₗ[A] M) := by
-  set α : (P →ₗ[A] N) →ₗ[k] (P →ₗ[A] M) := LinearMap.compRight k N.subtype with hα
-  set β : (P →ₗ[A] M) →ₗ[k] (P →ₗ[A] M ⧸ N) := LinearMap.compRight k N.mkQ with hβ
-  have hβsurj : Function.Surjective β := compRight_mkQ_surjective k P N
-  have hαinj : Function.Injective α := N.injective_subtype.injective_linearMapComp_left
-  have hker : LinearMap.ker β = LinearMap.range α := by
-    ext g
-    refine ⟨fun hg => ?_, ?_⟩
-    · have hmem : ∀ p, g p ∈ N := fun p =>
-        (Submodule.Quotient.mk_eq_zero N).mp (DFunLike.congr_fun hg p)
-      exact ⟨g.codRestrict N hmem, by ext p; simp [hα]⟩
-    · rintro ⟨g', rfl⟩
-      ext p
-      simp [hα, hβ]
-  have h1 := LinearMap.finrank_range_add_finrank_ker β
-  rw [hker, LinearMap.range_eq_top.mpr hβsurj, Submodule.topEquiv.finrank_eq,
-    ← (LinearEquiv.ofInjective α hαinj).finrank_eq] at h1
-  exact h1
+  have h := length_linearMap_eq_add_of_lift k P N.injective_subtype
+    (LinearMap.exact_subtype_mkQ N) (compRight_mkQ_surjective k P N)
+  have hfin : Module.length k (P →ₗ[A] M) ≠ ⊤ := Module.length_ne_top
+  rw [h, ne_eq, ENat.add_eq_top, not_or] at hfin
+  rw [add_comm, ← Module.toNat_length_eq_finrank k (P →ₗ[A] M), h,
+    ENat.toNat_add hfin.1 hfin.2, Module.toNat_length_eq_finrank, Module.toNat_length_eq_finrank]
 
 section Reduction
 

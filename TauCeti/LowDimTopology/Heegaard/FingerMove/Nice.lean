@@ -99,21 +99,6 @@ variable [DecidableEq Point] {P : FingerPath Point} (hP : H.IsFingerPath P)
 
 section Corner
 
-/-- No arc of the new diagram has the tip of the finger on its left. -/
-private theorem fingerMoveAlphaLeft_ne_inr_one (y : Point ⊕ Fin 2) :
-    H.fingerMoveAlphaLeft P y ≠ Sum.inr 1 := by
-  rcases y with q | k
-  · by_cases hq : q ∈ P.alphaLeftCut <;> simp [hq]
-  · fin_cases k <;> simp
-
-/-- The only arc of the new diagram having the tip of the finger on its right is the arc around
-the tip. -/
-private theorem fingerMoveAlphaRight_eq_inr_one_iff (y : Point ⊕ Fin 2) :
-    H.fingerMoveAlphaRight P y = Sum.inr 1 ↔ y = Sum.inr 0 := by
-  rcases y with q | k
-  · by_cases hq : q ∈ P.alphaRightCut <;> simp [hq]
-  · fin_cases k <;> simp
-
 variable [Fintype Point] [DecidableEq Region]
 
 /-- The tip of the finger is a bigon, with its corners at the two new points. -/
@@ -124,8 +109,7 @@ theorem cornerCount_fingerMove_inr_one : (H.fingerMove hP).cornerCount (Sum.inr 
     exact Sum.inl_ne_inr
   simp only [cornerCount_eq_card, Finset.card_filter, Fintype.sum_prod_type,
     Fintype.sum_sum_type, Fin.sum_univ_two, Fin.sum_univ_four]
-  simp [cornerRegion_eq, -fingerMoveAlphaLeft_inl, -fingerMoveAlphaRight_inl,
-    H.fingerMoveAlphaLeft_ne_inr_one, H.fingerMoveAlphaRight_eq_inr_one_iff, hsymm]
+  simp [cornerRegion_eq, -fingerMoveAlphaLeft_inl, -fingerMoveAlphaRight_inl, hsymm]
 
 /-- The numbers of corners of the regions after the finger move, weighted by a transported domain:
 the point measures of the transported domain add up to those of the original one plus

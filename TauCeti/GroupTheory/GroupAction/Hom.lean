@@ -512,3 +512,16 @@ theorem MulAction.exists_perm_map_smul_apply_eq_iff :
 end EquivariantPerm
 
 end TauCeti
+
+namespace TauCeti
+
+open MulAction
+
+/-- A point has the same stabilizer in its orbit as in `X`. -/
+@[simp]
+theorem stabilizer_orbit_coe {G : Type*} {X : Type*} [Group G] [MulAction G X] {x : X}
+    (y : orbit G x) : stabilizer G y = stabilizer G (y : X) :=
+  (MulAction.stabilizer_eq_of_injective (Subtype.val : orbit G x → X) Subtype.val_injective
+    fun _ ↦ MulAction.orbit.coe_smul).symm
+
+end TauCeti

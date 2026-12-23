@@ -127,6 +127,22 @@ theorem intervalIntegrable_one_add_log_div_sq {a b : ℝ} (ha : 1 < a) (hb : 1 <
   (continuousOn_one_add_log_div_sq.mono (t := uIcc a b) fun _ ht ↦
     lt_of_lt_of_le (lt_min ha hb) ht.1).intervalIntegrable
 
+/-- The weight `(√t log² t)⁻¹` is interval integrable between endpoints `a, b > 1`. -/
+theorem intervalIntegrable_inv_sqrt_mul_log_sq {a b : ℝ} (ha : 1 < a) (hb : 1 < b) :
+    IntervalIntegrable (fun t : ℝ ↦ (√t * Real.log t ^ 2)⁻¹) volume a b := by
+  refine ContinuousOn.intervalIntegrable fun t ht ↦ ?_
+  have ht1 : 1 < t := lt_of_lt_of_le (lt_min ha hb) ht.1
+  have hpos : 0 < √t * Real.log t ^ 2 :=
+    mul_pos (Real.sqrt_pos.mpr (zero_lt_one.trans ht1)) (pow_pos (Real.log_pos ht1) 2)
+  exact (Real.continuous_sqrt.continuousAt.mul ((Real.continuousAt_log
+    (zero_lt_one.trans ht1).ne').pow 2)).inv₀ hpos.ne' |>.continuousWithinAt
+
+/-- For `t ≥ 0`, dividing by `t log² t` is dividing by `√t` and then by `√t log² t`:
+`y / (t log² t) = (y / √t) (√t log² t)⁻¹`. -/
+theorem div_mul_log_sq_eq_div_sqrt_mul_inv {t : ℝ} (y : ℝ) (ht : 0 ≤ t) :
+    y / (t * Real.log t ^ 2) = y / √t * (√t * Real.log t ^ 2)⁻¹ := by
+  rw [← div_eq_mul_inv, div_div, ← mul_assoc, Real.mul_self_sqrt ht]
+
 /-! ### The logarithmic integral -/
 
 /-- The **offset logarithmic integral** `Li x = ∫ t in 2..x, (log t)⁻¹`.

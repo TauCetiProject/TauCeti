@@ -140,7 +140,7 @@ theorem kerGeneratorEquiv_units_nsmul (a : (ZMod φ.degree)ˣ)
       exact (ZMod.val_coe_unit_coprime a).symm⟩ ξ =
         φ.kerGeneratorEquiv hd P ((a⁻¹).val.val • ξ) := by
   rw [← AddEquiv.eq_symm_apply, kerGeneratorEquiv_apply_symm_apply]
-  simp only [map_nsmul, AddMonoidHom.nsmul_apply, ← kerGeneratorEquiv_apply_symm_apply,
+  simp only [map_nsmul, smul_apply, ← kerGeneratorEquiv_apply_symm_apply,
     AddEquiv.symm_apply_apply, ZMod.val_nsmul_val_nsmul (nsmul_additive_rootsOfUnity_eq_zero _),
     Units.inv_mul, ZMod.val_one_nsmul (nsmul_additive_rootsOfUnity_eq_zero _)]
 
@@ -320,7 +320,7 @@ theorem kerWeilPairing_dual_eq_iff :
     (∀ ξ, (φ.dual.kerWeilPairing (by rwa [degree_dual]) (β ξ)
       ⟨R.val, by rw [dual_dual]; exact R.property⟩).toMul.val = ξ.toMul.val) ↔
         R = -((φ.kerGeneratorEquiv hd).symm β).val := by
-  simpa only [φ.kerWeilPairing_dual hd, map_neg, AddMonoidHom.neg_apply, toMul_neg,
+  simpa only [φ.kerWeilPairing_dual hd, map_neg, neg_apply, toMul_neg,
     Subgroup.coe_inv, inv_inv, neg_eq_iff_eq_neg, inv_eq_iff_eq_inv] using
     φ.kerWeilPairing_dual_eq_inv_iff hd β (-R)
 
