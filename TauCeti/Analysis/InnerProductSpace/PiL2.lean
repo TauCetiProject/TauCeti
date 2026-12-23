@@ -978,6 +978,13 @@ def finsetComplEquivProd (Z : Finset (Fin n)) (hZ : #Z = k) :
       rw [Finset.card_compl, Fintype.card_fin, hZ])).symm).toContinuousLinearEquiv.trans
     sumEquivProd).trans (ContinuousLinearEquiv.prodComm 𝕜 _ _)
 
+/-- The splitting `EuclideanSpace.finsetComplEquivProd` depends only on the set of coordinates, not
+on the proof of its cardinality nor on its presentation. -/
+theorem finsetComplEquivProd_congr {Z Z' : Finset (Fin n)} (h : Z = Z') (hZ : #Z = k)
+    (hZ' : #Z' = k) : finsetComplEquivProd 𝕜 Z hZ = finsetComplEquivProd 𝕜 Z' hZ' := by
+  subst h
+  rfl
+
 variable {Z : Finset (Fin n)} {hZ : #Z = k}
 
 @[simp]

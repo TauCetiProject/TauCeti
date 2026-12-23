@@ -185,8 +185,9 @@ namespace TauCeti
 
 section Region
 
-open EuclideanSpace (finsetComplEquivProd finsetComplEquivProd_symm_mk_fst_zero
-  finsetComplEquivProd_symm_mk_zero_apply_of_mem forall_finsetComplEquivProd_symm_mk_zero_iff)
+open EuclideanSpace (finsetComplEquivProd finsetComplEquivProd_congr
+  finsetComplEquivProd_symm_mk_fst_zero finsetComplEquivProd_symm_mk_zero_apply_of_mem
+  forall_finsetComplEquivProd_symm_mk_zero_iff)
 
 variable {n k : ℕ} {H : Type*} [TopologicalSpace H]
   {J : ModelWithCorners ℝ (EuclideanSpace ℝ (Fin n)) H} {S : Set (Fin n)}
@@ -234,12 +235,6 @@ variable (J S) in
 open scoped Classical in
 private theorem zeroCoords_eq (x : M) :
     zeroCoords J S x = ({i | i ∈ S ∧ J (chartAt H x x) i = 0} : Finset (Fin n)) :=
-  rfl
-
-private theorem finsetComplEquivProd_congr {m : ℕ} {Z Z' : Finset (Fin n)} (h : Z = Z')
-    (hZ : #Z = m) (hZ' : #Z' = m) :
-    finsetComplEquivProd ℝ Z hZ = finsetComplEquivProd ℝ Z' hZ' := by
-  subst h
   rfl
 
 private theorem mem_zeroCoords {x : M} {i : Fin n} :
@@ -673,7 +668,8 @@ end Region
 
 section Quadrant
 
-open EuclideanSpace (finsetComplEquivProd forall_finsetComplEquivProd_symm_mk_zero_iff)
+open EuclideanSpace (finsetComplEquivProd finsetComplEquivProd_congr
+  forall_finsetComplEquivProd_symm_mk_zero_iff)
 
 variable {n k : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (EuclideanQuadrant n) M]
   [IsManifold (𝓡c n) 1 M]
