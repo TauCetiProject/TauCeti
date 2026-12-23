@@ -249,24 +249,22 @@ and `b` labels the elements of `D` which are not successors. -/
 
 variable {s : ℤ → ℤ} {b : Fin h → ℤ}
 
-/-- The `j`-th successor of the element labelled `l` has height `μ l + j`. -/
-private theorem φ_iterate_start (hs : ∀ a, φ a ≠ ⊥ → φ (s a) = φ a + 1)
-    (hφb : ∀ i, φ (b i) = μ i) (l : Fin h) (j : ℕ) :
-    φ (s^[j] (b l)) = ((μ l + j : ℕ) : WithBot ℕ) := by
+/-- Iterated successors of an integer of finite height have finite height. -/
+private theorem φ_iterate_ne_bot (hs : ∀ a, φ a ≠ ⊥ → φ (s a) = φ a + 1) {a : ℤ} (ha : φ a ≠ ⊥)
+    (j : ℕ) : φ (s^[j] a) ≠ ⊥ := by
   induction j with
-  | zero => simp [hφb]
+  | zero => exact ha
   | succ j ih =>
-    rw [iterate_succ_apply', hs _ (by rw [ih]; exact WithBot.natCast_ne_bot _), ih]
-    norm_cast
+    rw [iterate_succ_apply', hs _ ih]
+    exact WithBot.add_ne_bot.mpr ⟨ih, WithBot.one_ne_bot⟩
 
 /-- Iterated successors of non-successors are pairwise distinct. -/
 private theorem iterate_start_injective (hinj : Set.InjOn s {a | φ a ≠ ⊥})
-    (hs : ∀ a, φ a ≠ ⊥ → φ (s a) = φ a + 1) (hb : Injective b) (hφb : ∀ i, φ (b i) = μ i)
+    (hs : ∀ a, φ a ≠ ⊥ → φ (s a) = φ a + 1) (hb : Injective b)
     (hrange : Set.range b = {a | φ a ≠ ⊥} \ s '' {a | φ a ≠ ⊥}) :
     Injective fun p : Fin h × ℕ => s^[p.2] (b p.1) := by
-  have hne (l : Fin h) (j : ℕ) : φ (s^[j] (b l)) ≠ ⊥ := by
-    rw [φ_iterate_start hs hφb]
-    exact WithBot.natCast_ne_bot _
+  have hne (l : Fin h) (j : ℕ) : φ (s^[j] (b l)) ≠ ⊥ :=
+    φ_iterate_ne_bot hs (hrange.subset ⟨l, rfl⟩).1 j
   -- Two equal terms at steps `j ≤ j'` have equal predecessors at steps `0` and `j' - j`, and a
   -- term at step `0` is not a successor.
   have key (l l' : Fin h) (j k : ℕ) (hk : s^[j] (b l) = s^[j + k] (b l')) : l = l' ∧ k = 0 := by
@@ -290,25 +288,23 @@ private theorem iterate_start_injective (hinj : Set.InjOn s {a | φ a ≠ ⊥})
 
 /-- Every integer of finite height is an iterated successor of a non-successor. -/
 private theorem range_iterate_start (hs : ∀ a, φ a ≠ ⊥ → φ (s a) = φ a + 1)
-    (hφb : ∀ i, φ (b i) = μ i)
     (hrange : Set.range b = {a | φ a ≠ ⊥} \ s '' {a | φ a ≠ ⊥}) :
     Set.range (fun p : Fin h × ℕ => s^[p.2] (b p.1)) = {a | φ a ≠ ⊥} := by
-  refine subset_antisymm (Set.range_subset_iff.mpr fun p => ?_) fun a ha => ?_
-  · rw [Set.mem_ofPred_eq, φ_iterate_start hs hφb]
-    exact WithBot.natCast_ne_bot _
-  · obtain ⟨n, hn⟩ := WithBot.ne_bot_iff_exists_natCast.mp ha
-    induction n using Nat.strong_induction_on generalizing a with
-    | _ n ih =>
-      by_cases has : a ∈ s '' {a | φ a ≠ ⊥}
-      · obtain ⟨c, hc, rfl⟩ := has
-        obtain ⟨k, hk⟩ := WithBot.ne_bot_iff_exists_natCast.mp hc
-        have hkn : k + 1 = n := by
-          rw [hs c hc, hk] at hn
-          exact_mod_cast hn
-        obtain ⟨⟨l, j⟩, rfl⟩ := ih k (by omega) c hc hk
-        exact ⟨(l, j + 1), iterate_succ_apply' _ _ _⟩
-      · obtain ⟨l, rfl⟩ := hrange.superset ⟨ha, has⟩
-        exact ⟨(l, 0), rfl⟩
+  refine subset_antisymm (Set.range_subset_iff.mpr fun p =>
+    φ_iterate_ne_bot hs (hrange.subset ⟨p.1, rfl⟩).1 p.2) fun a ha => ?_
+  obtain ⟨n, hn⟩ := WithBot.ne_bot_iff_exists_natCast.mp ha
+  induction n using Nat.strong_induction_on generalizing a with
+  | _ n ih =>
+    by_cases has : a ∈ s '' {a | φ a ≠ ⊥}
+    · obtain ⟨c, hc, rfl⟩ := has
+      obtain ⟨k, hk⟩ := WithBot.ne_bot_iff_exists_natCast.mp hc
+      have hkn : k + 1 = n := by
+        rw [hs c hc, hk] at hn
+        exact_mod_cast hn
+      obtain ⟨⟨l, j⟩, rfl⟩ := ih k (by omega) c hc hk
+      exact ⟨(l, j + 1), iterate_succ_apply' _ _ _⟩
+    · obtain ⟨l, rfl⟩ := hrange.superset ⟨ha, has⟩
+      exact ⟨(l, 0), rfl⟩
 
 end Iterate
 
@@ -324,14 +320,13 @@ theorem exists_isSequenceDecomposition (hbot : ∀ a, φ a = ⊥ ↔ a ∉ A)
   obtain ⟨s, hinj, hs⟩ := exists_successor
     (fun n => Set.encard_ne_top_iff.mp (by rw [hcard]; exact ENat.natCast_ne_top _)) hle
   obtain ⟨b, hb, hφb, hrange⟩ := exists_start hcard hinj fun a ha => (hs a ha).1
-  have hne (l : Fin h) (j : ℕ) : φ (s^[j] (b l)) ≠ ⊥ := by
-    rw [φ_iterate_start (fun a ha => (hs a ha).1) hφb]
-    exact WithBot.natCast_ne_bot _
+  have hne (l : Fin h) (j : ℕ) : φ (s^[j] (b l)) ≠ ⊥ :=
+    φ_iterate_ne_bot (fun a ha => (hs a ha).1) (hrange.subset ⟨l, rfl⟩).1 j
   refine ⟨fun l j => s^[j] (b l), ?_⟩
   exact
-    { injective := iterate_start_injective hinj (fun a ha => (hs a ha).1) hb hφb hrange
+    { injective := iterate_start_injective hinj (fun a ha => (hs a ha).1) hb hrange
       range_eq := by
-        rw [range_iterate_start (fun a ha => (hs a ha).1) hφb hrange]
+        rw [range_iterate_start (fun a ha => (hs a ha).1) hrange]
         ext a
         simp [hbot]
       φ_succ := fun l j => by rw [iterate_succ_apply', (hs _ (hne l j)).1]

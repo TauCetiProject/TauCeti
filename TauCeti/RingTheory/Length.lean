@@ -126,8 +126,8 @@ applies to the quotients appearing here without any further appeal to defeq.
   at most one, a finitely generated module killed by a non-zero-divisor has finite length; in
   particular a finitely generated torsion module does (`Module.IsTorsion.isFiniteLength`), such as
   the kernel of a localization at the non-zero-divisors (`IsLocalizedModule.isFiniteLength_ker`).
-* `TauCeti.length_quotient_span_pow_eq`: `A ⧸ (x ^ n)` has `n` times the length of `A ⧸ (x)` for a
-  non-zero-divisor `x`.
+* `TauCeti.length_quotient_span_pow_eq`: `A ⧸ (x ^ n)` has `n` times the length of `A ⧸ (x)` when
+  `x` is not a right zero divisor; `A` need not be commutative.
 * `LinearMap.ker_mkQ_comp_codRestrict` and `LinearMap.length_quotient_sup_comap_ker`: for a
   linear map `e`, the kernel of the induced map `M → eM ⧸ a·eM`, and the length of the quotient
   of `M` by it.
@@ -556,6 +556,27 @@ theorem length_quotient_comap_subtype_eq_add {P Q N : Submodule A M} (hPQ : P �
     ← length_quotient_comap_subtype_map N.injective_subtype, Submodule.map_comap_subtype,
     Submodule.map_comap_subtype, inf_eq_right.2 hQN, inf_eq_right.2 (hPQ.trans hQN)]
 
+/-- If `x` is not a right zero divisor, that is, `a * x = 0` only for `a = 0`, then the quotient of
+`A` by the left ideal `(x ^ n)` has `n` times the length of `A ⧸ (x)`. For commutative `A` this is
+`Ring.ord_pow` read through the definition of `Ring.ord`. -/
+theorem length_quotient_span_pow_eq {x : A} (hx : x ∈ nonZeroDivisorsRight A) (n : ℕ) :
+    Module.length A (A ⧸ Ideal.span {x ^ n}) = n * Module.length A (A ⧸ Ideal.span {x}) := by
+  induction n with
+  | zero => simp [Submodule.Quotient.subsingleton_iff]
+  | succ n ih =>
+    -- Right multiplication by `x ^ n` identifies `A ⧸ (x)` with `(x ^ n) ⧸ (x ^ (n + 1))`.
+    let f := LinearMap.toSpanSingleton A A (x ^ n)
+    have hf : Function.Injective f := (injective_iff_map_eq_zero f).mpr (pow_mem hx n)
+    have hrange : LinearMap.range f = Ideal.span {x ^ n} := LinearMap.range_toSpanSingleton _
+    have hmap : Submodule.map f (Ideal.span {x}) = Ideal.span {x ^ (n + 1)} := by
+      rw [← Ideal.submodule_span_eq, Submodule.map_span, Set.image_singleton,
+        LinearMap.toSpanSingleton_apply, smul_eq_mul, ← pow_succ', Ideal.submodule_span_eq]
+    have hle : Ideal.span {x ^ (n + 1)} ≤ Ideal.span {x ^ n} := by
+      rw [← hmap, ← hrange]
+      exact LinearMap.map_le_range
+    rw [length_quotient_eq_length_quotient_comap_subtype_add hle, ih, ← hrange, ← hmap,
+      length_quotient_comap_subtype_range_map hf, Nat.cast_succ, add_mul, one_mul, add_comm]
+
 end Ring
 
 section CommSemiring
@@ -756,12 +777,6 @@ theorem _root_.IsLocalizedModule.isFiniteLength_ker [IsNoetherianRing A] [Ring.K
   refine Module.IsTorsion.isFiniteLength fun x ↦ ?_
   obtain ⟨s, hs⟩ := (IsLocalizedModule.eq_zero_iff (nonZeroDivisors A) ι).1 x.property
   exact ⟨s, Subtype.ext hs⟩
-
-/-- For a non-zero-divisor `x`, the quotient `A ⧸ (x ^ n)` has `n` times the length of `A ⧸ (x)`:
-`Ring.ord_pow` read through the definition of `Ring.ord`. -/
-theorem length_quotient_span_pow_eq {x : A} (hx : x ∈ nonZeroDivisors A) (n : ℕ) :
-    Module.length A (A ⧸ Ideal.span {x ^ n}) = n * Module.length A (A ⧸ Ideal.span {x}) := by
-  rw [← Ring.ord, Ring.ord_pow hx, nsmul_eq_mul, Ring.ord]
 
 /-- Multiplying an ideal `I` by `a` raises its colength by at most the colength of `(a)`:
 `A ⧸ a • I` is an extension of `A ⧸ (a)` by the image of multiplication by `a` on `A ⧸ I`. Mathlib's

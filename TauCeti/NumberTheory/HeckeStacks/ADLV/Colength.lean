@@ -8,7 +8,6 @@ module
 public import Mathlib.Data.Set.Card
 public import Mathlib.RingTheory.Length
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.LeadingIndex
-import Mathlib.Order.Preorder.Finite
 import TauCeti.Algebra.Module.Submodule.Cover
 import TauCeti.RingTheory.Length
 import TauCeti.RingTheory.Valuation.AddValuation
@@ -16,7 +15,7 @@ import TauCeti.RingTheory.Valuation.AddValuation
 /-!
 # Colengths of lattices and leading indices
 
-Let `K` be a field with an additive valuation `v : K → ℤ ∪ {∞}` and valuation ring `O`. The
+Let `K` be a division ring with an additive valuation `v : K → ℤ ∪ {∞}` and valuation ring `O`. The
 leading index `TauCeti.ADLV.leadingIndex v` of [Vie06, §2] filters `K^h` by the `O`-submodules
 `TauCeti.ADLV.leadingIndexSubmodule v h c` of the vectors of leading index at least `c`, and the
 successive quotients of this filtration have length at most one. So the leading indices of two
@@ -44,9 +43,13 @@ public section
 
 namespace TauCeti.ADLV
 
-variable {K : Type*} [Field K] {v : AddValuation K (WithTop ℤ)} {h : ℕ}
+variable {K : Type*}
 
 /-! ### The filtration by leading index -/
+
+section Ring
+
+variable [Ring K] {v : AddValuation K (WithTop ℤ)} {h : ℕ}
 
 variable (v h) in
 /-- The `O`-submodule of the vectors of `K^h` of leading index at least `c`. -/
@@ -82,7 +85,11 @@ theorem leadingIndices_inter_leadingIndexSubmodule (M : Set (Fin h → K)) (c : 
   · rintro ⟨⟨x, hx, ha⟩, hc⟩
     exact ⟨x, ⟨hx, by simpa [ha] using hc⟩, ha⟩
 
+end Ring
+
 /-! ### The length of a quotient of lattices -/
+
+variable [DivisionRing K] {v : AddValuation K (WithTop ℤ)} {h : ℕ}
 
 section Adjoin
 
@@ -121,13 +128,14 @@ private theorem smul_mem_or_map_eq_zero (hMN : M ≤ N)
 private theorem covBy_sup_span_singleton (hxM : x ∉ M)
     (hsmul : ∀ d : (AddValuation.toValuation v).integer, d • x ∈ M ∨ v d = 0) :
     M ⋖ M ⊔ Submodule.span _ {x} := by
-  refine (M.wcovBy_sup_span_singleton_of_isMaximal (IsLocalRing.maximalIdeal.isMaximal _) x
-    fun d hd => (hsmul d).resolve_right fun hd0 => ?_).covBy_of_ne fun heq =>
-      hxM (heq ▸ Submodule.mem_sup_right (Submodule.mem_span_singleton_self x))
-  rw [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff,
-    Valuation.Integer.not_isUnit_iff_valuation_lt_one, ← (AddValuation.toValuation v).map_one,
-    lt_iff_not_ge, AddValuation.toValuation_le_toValuation_iff, v.map_one] at hd
-  exact hd hd0.le
+  -- The left ideal of the `d` with `d x ∈ M` is maximal.
+  let I : Ideal (AddValuation.toValuation v).integer := M.comap (LinearMap.toSpanSingleton _ _ x)
+  have hmem (d : (AddValuation.toValuation v).integer) : d ∈ I ↔ d • x ∈ M := by simp [I]
+  have hI : I.IsMaximal :=
+    AddValuation.isMaximal_of_forall_mem ((Ideal.ne_top_iff_one I).mpr (by simpa [hmem] using hxM))
+      fun d hd => (hmem d).mpr ((hsmul d).resolve_right hd)
+  exact (M.wcovBy_sup_span_singleton_of_isMaximal hI x fun d => (hmem d).mp).covBy_of_ne
+    fun heq => hxM (heq ▸ Submodule.mem_sup_right (Submodule.mem_span_singleton_self x))
 
 /-- Adjoining `x` to `M` adds exactly its leading index. -/
 private theorem leadingIndices_sup_span_singleton

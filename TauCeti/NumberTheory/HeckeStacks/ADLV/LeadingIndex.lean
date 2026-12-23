@@ -328,7 +328,7 @@ end
 
 section
 
-variable [Field K] {v : AddValuation K (WithTop ℤ)} {x y : Fin h → K}
+variable [DivisionRing K] {v : AddValuation K (WithTop ℤ)} {x y : Fin h → K}
 
 /-- Two vectors whose leading indices `b ≤ a` are congruent modulo `h`: subtracting a suitable
 multiple `d y`, with `v(d) ≥ 0`, from `x` raises its leading index. -/
@@ -355,7 +355,13 @@ theorem exists_lt_leadingIndex_sub_smul {a b : ℤ} (hx : leadingIndex v x = a)
   rw [Pi.sub_apply, Pi.smul_apply, smul_eq_mul, div_mul_cancel₀ _ hy0, sub_self, v.map_zero] at this
   exact WithTop.top_ne_coe this
 
+end
+
 /-! ### The superbasic Frobenius -/
+
+section
+
+variable [Field K] {v : AddValuation K (WithTop ℤ)} {x y : Fin h → K}
 
 /-- The `σ`-semilinear map `b σ` of the superbasic isocrystal of slope `m / h` ([Vie06, §2]): `b`
 sends `e_i` to `e_{i+m}`, where `e_{i+h} = ϖ e_i`. In coordinates, the coordinate `j` of `x` is
@@ -528,6 +534,8 @@ theorem leadingIndices_nonempty_iff [DivisionRing K] {R : Type*} [Semiring R] [M
     obtain ⟨x, hx, hx0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hM
     obtain ⟨a, ha⟩ := WithTop.ne_top_iff_exists.mp (leadingIndex_ne_top_iff.mpr hx0)
     exact ⟨a, x, hx, ha.symm⟩
+
+section
 
 variable [Field K] {v : AddValuation K (WithTop ℤ)}
 
@@ -946,7 +954,13 @@ theorem isNormalizedSemiModule_leadingIndices_span_iff [NeZero h] {m : ℕ} {σ 
       rw [h2]
       ring⟩
 
+end
+
 /-! ### Vectors of large leading index -/
+
+section
+
+variable [Ring K] {v : AddValuation K (WithTop ℤ)}
 
 /-- If the leading index of `x` is at least `h T`, then every coordinate of `x` has valuation at
 least `T`. -/
@@ -961,6 +975,33 @@ private theorem le_valuation_of_mul_le_leadingIndex {x : Fin h → K} {T : ℤ}
     have hjh : ((j : ℕ) : ℤ) < h := by exact_mod_cast j.isLt
     have : (h : ℤ) * T < h * (n + 1) := by linarith
     exact WithTop.coe_le_coe.mpr (Int.lt_add_one_iff.mp (lt_of_mul_lt_mul_left this (by omega)))
+
+/-- The standard lattice `O^h` consists of the vectors of nonnegative leading index. -/
+theorem mem_span_single_iff {x : Fin h → K} :
+    x ∈ Submodule.span (AddValuation.toValuation v).integer
+        (Set.range fun i : Fin h => Pi.single i (1 : K)) ↔
+      0 ≤ leadingIndex v x := by
+  constructor
+  · intro hx
+    obtain ⟨c, rfl⟩ := (Submodule.mem_span_range_iff_exists_fun _).mp hx
+    refine le_leadingIndex_sum _ _ fun i _ => ?_
+    rw [Subring.smul_def]
+    refine le_trans ?_ (leadingIndex_le_leadingIndex_smul
+      ((AddValuation.mem_integer_toValuation_iff v).mp (c i).property) _)
+    rw [leadingIndex_single, v.map_one, ← WithTop.coe_zero, WithTop.map_coe, WithTop.coe_le_coe]
+    positivity
+  · intro hx
+    refine (Submodule.mem_span_range_iff_exists_fun _).mpr
+      ⟨fun i => ⟨x i, (AddValuation.mem_integer_toValuation_iff v).mpr
+        (le_valuation_of_mul_le_leadingIndex (T := 0) (by simpa using hx) i)⟩, ?_⟩
+    ext j
+    simp [Subring.smul_def, Finset.sum_apply, Pi.single_apply]
+
+end
+
+section
+
+variable [DivisionRing K] {v : AddValuation K (WithTop ℤ)}
 
 /-- Linear functionals on `K^h` are continuous for the leading index: `f z` has valuation at least
 `k` for every `z` of large enough leading index. -/
@@ -982,27 +1023,6 @@ private theorem eventually_forall_le_valuation_apply (f : (Fin h → K) →ₗ[K
     fun c hc z hz => ?_
   rw [f.pi_apply_eq_sum_univ z]
   exact v.map_le_sum fun j _ => hc j z hz
-
-/-- A lattice `M = O u_0 + ⋯ + O u_{h-1}` contains every vector of large enough leading index. -/
-theorem exists_forall_le_leadingIndex_mem_span {u : Fin h → Fin h → K}
-    (hu : (Matrix.of u).det ≠ 0) :
-    ∃ N : ℤ, ∀ y : Fin h → K, (N : WithTop ℤ) ≤ leadingIndex v y →
-      y ∈ Submodule.span (AddValuation.toValuation v).integer (Set.range u) := by
-  -- Write `y = c U` with `c = y U⁻¹`, whose entries are linear functionals of `y`.
-  set U := Matrix.of u
-  obtain ⟨N, hN⟩ := (Filter.eventually_all.mpr fun i =>
-    eventually_forall_le_valuation_apply (v := v) (LinearMap.proj i ∘ₗ U⁻¹.vecMulLinear) 0).exists
-  have hc (y : Fin h → K) (hy : (N : WithTop ℤ) ≤ leadingIndex v y) (i : Fin h) :
-      Matrix.vecMul y U⁻¹ i ∈ (AddValuation.toValuation v).integer :=
-    (AddValuation.mem_integer_toValuation_iff v).mpr (by simpa using hN i y hy)
-  refine ⟨N, fun y hy =>
-    (Submodule.mem_span_range_iff_exists_fun _).mpr ⟨fun i => ⟨_, hc y hy i⟩, ?_⟩⟩
-  have hyU : Matrix.vecMul (Matrix.vecMul y U⁻¹) U = y := by
-    rw [Matrix.vecMul_vecMul, Matrix.nonsing_inv_mul _ (isUnit_iff_ne_zero.mpr hu),
-      Matrix.vecMul_one]
-  conv_rhs => rw [← hyU]
-  ext j
-  simp [Subring.smul_def, Matrix.vecMul, dotProduct, U]
 
 /-- An `O`-submodule `M` of `K^h` is closed for the leading index: it contains every `x` for which
 some `x - y` with `y ∈ M` has arbitrarily large leading index. Neither completeness of `K` nor
@@ -1074,26 +1094,32 @@ theorem mem_of_Ici_subset_leadingIndices
     (hx : (a : WithTop ℤ) ≤ leadingIndex v x) : x ∈ M :=
   mem_of_forall_mem_leadingIndices le_top (fun _ _ hc => ha hc) Submodule.mem_top hx
 
-/-- The standard lattice `O^h` consists of the vectors of nonnegative leading index. -/
-theorem mem_span_single_iff {x : Fin h → K} :
-    x ∈ Submodule.span (AddValuation.toValuation v).integer
-        (Set.range fun i : Fin h => Pi.single i (1 : K)) ↔
-      0 ≤ leadingIndex v x := by
-  constructor
-  · intro hx
-    obtain ⟨c, rfl⟩ := (Submodule.mem_span_range_iff_exists_fun _).mp hx
-    refine le_leadingIndex_sum _ _ fun i _ => ?_
-    rw [Subring.smul_def]
-    refine le_trans ?_ (leadingIndex_le_leadingIndex_smul
-      ((AddValuation.mem_integer_toValuation_iff v).mp (c i).property) _)
-    rw [leadingIndex_single, v.map_one, ← WithTop.coe_zero, WithTop.map_coe, WithTop.coe_le_coe]
-    positivity
-  · intro hx
-    refine (Submodule.mem_span_range_iff_exists_fun _).mpr
-      ⟨fun i => ⟨x i, (AddValuation.mem_integer_toValuation_iff v).mpr
-        (le_valuation_of_mul_le_leadingIndex (T := 0) (by simpa using hx) i)⟩, ?_⟩
-    ext j
-    simp [Subring.smul_def, Finset.sum_apply, Pi.single_apply]
+end
+
+section
+
+variable [Field K] {v : AddValuation K (WithTop ℤ)}
+
+/-- A lattice `M = O u_0 + ⋯ + O u_{h-1}` contains every vector of large enough leading index. -/
+theorem exists_forall_le_leadingIndex_mem_span {u : Fin h → Fin h → K}
+    (hu : (Matrix.of u).det ≠ 0) :
+    ∃ N : ℤ, ∀ y : Fin h → K, (N : WithTop ℤ) ≤ leadingIndex v y →
+      y ∈ Submodule.span (AddValuation.toValuation v).integer (Set.range u) := by
+  -- Write `y = c U` with `c = y U⁻¹`, whose entries are linear functionals of `y`.
+  set U := Matrix.of u
+  obtain ⟨N, hN⟩ := (Filter.eventually_all.mpr fun i =>
+    eventually_forall_le_valuation_apply (v := v) (LinearMap.proj i ∘ₗ U⁻¹.vecMulLinear) 0).exists
+  have hc (y : Fin h → K) (hy : (N : WithTop ℤ) ≤ leadingIndex v y) (i : Fin h) :
+      Matrix.vecMul y U⁻¹ i ∈ (AddValuation.toValuation v).integer :=
+    (AddValuation.mem_integer_toValuation_iff v).mpr (by simpa using hN i y hy)
+  refine ⟨N, fun y hy =>
+    (Submodule.mem_span_range_iff_exists_fun _).mpr ⟨fun i => ⟨_, hc y hy i⟩, ?_⟩⟩
+  have hyU : Matrix.vecMul (Matrix.vecMul y U⁻¹) U = y := by
+    rw [Matrix.vecMul_vecMul, Matrix.nonsing_inv_mul _ (isUnit_iff_ne_zero.mpr hu),
+      Matrix.vecMul_one]
+  conv_rhs => rw [← hyU]
+  ext j
+  simp [Subring.smul_def, Matrix.vecMul, dotProduct, U]
 
 /-- The superbasic Frobenius `b σ` maps the standard lattice `O^h` into itself. -/
 theorem superbasicFrobenius_mem_span_single [NeZero h] {m : ℕ} {σ : K →+* K} {ϖ : K}
@@ -1105,6 +1131,8 @@ theorem superbasicFrobenius_mem_span_single [NeZero h] {m : ℕ} {σ : K →+* K
   rw [mem_span_single_iff] at hx ⊢
   rw [leadingIndex_superbasicFrobenius hσ hϖ]
   exact le_add_of_le_of_nonneg hx (by exact_mod_cast Nat.zero_le m)
+
+end
 
 end TauCeti.ADLV
 
