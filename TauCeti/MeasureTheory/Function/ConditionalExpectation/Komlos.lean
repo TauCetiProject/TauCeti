@@ -17,11 +17,12 @@ import TauCeti.MeasureTheory.Function.Lp.Komlos
 /-!
 # Komlós lemma and conditional expectations
 
-The Komlós lemma gives, for a uniformly integrable sequence `f` with values in a Hilbert space,
-forward convex combinations `∑ m, η n m • f m` that converge in `L¹` to some `g`. When the weights
-are chosen so that the convergence is fast, the conditional expectations of the combinations
-converge almost everywhere, and the same weights work for every sub-σ-algebra: conditioning is a
-contraction of `L¹`, so the speed of convergence does not depend on the σ-algebra.
+On a finite measure space, the Komlós lemma gives, for a uniformly integrable sequence `f` with
+values in a Hilbert space, forward convex combinations `∑ m, η n m • f m` that converge in `L¹` to
+some `g`. When the weights are chosen so that the `L¹` distances to `g` are summable, the
+conditional expectations of the combinations converge almost everywhere, and the same weights work
+for every sub-σ-algebra: conditioning is a contraction of `L¹`, so the same summable bound on the
+`L¹` errors holds for every sub-σ-algebra.
 
 The weights being independent of the σ-algebra is what allows a passage to the limit in a sequence
 of closed martingales `t ↦ P[f m | ℱ t]` at all times of a countable set at once. The construction
@@ -31,8 +32,8 @@ of the Doob–Meyer decomposition uses it for the compensators along finer and f
 
 * `MeasureTheory.ae_tendsto_condExp_of_tsum_eLpNorm_sub_ne_top`: almost everywhere convergence of
   conditional expectations from summable `Lᵖ` distances.
-* `MeasureTheory.UniformIntegrable.exists_stdSimplex_forall_ae_tendsto_condExp`: forward convex
-  weights for which `∑ m, η n m • f m → g` in `L¹` and
+* `MeasureTheory.UniformIntegrable.exists_stdSimplex_forall_ae_tendsto_condExp`: on a finite
+  measure space, forward convex weights for which `∑ m, η n m • f m → g` in `L¹` and
   `∑ m, η n m • P[f m | m₀] → P[g | m₀]` almost everywhere, for every σ-algebra `m₀`.
 
 ## References
