@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Distribution.TemperedDistribution.LinearEquiv
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Homogeneous.Basic
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Normed.Lp.Reindex
+import TauCeti.Topology.Algebra.Module.Equiv.SMul
 
 /-!
 # Homogeneous Besov spaces under dyadic dilations
@@ -119,8 +120,7 @@ theorem memHomogeneousBesov_compCLMOfContinuousLinearEquiv_iff {e : E ≃L[ℝ] 
     exact ((Equiv.subRight m).memℓp_apply_iff.2 hmem).const_mul _
   refine ⟨fun h ↦ ?_, key he⟩
   have he' (x : E) : e.symm x = (2 : ℝ) ^ (-m) • x := by
-    rw [e.symm_apply_eq, he, smul_smul, ← zpow_add₀ two_ne_zero, add_neg_cancel, zpow_zero,
-      one_smul]
+    simpa only [zpow_neg] using e.symm_apply_of_eq_smul he x
   simpa using key he' h
 
 end TemperedDistribution

@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Distribution.TemperedDistribution.HomogeneousLittlewoodPaley
 import Mathlib.Topology.MetricSpace.UniformConvergence
 import TauCeti.Analysis.Calculus.BumpFunction.Basic
-import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley.Inhomogeneous
 import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
 import TauCeti.Analysis.Distribution.TemperedDistribution.FourierMultiplier
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
@@ -278,14 +277,15 @@ theorem mem_vanishingAtLowFrequencies_of_tendsto_Lp [CompleteSpace F]
     rw [← hw, ← φ'.coe_lowPassSchwartz (zpow_ne_zero a two_ne_zero),
       ← φ.coe_lowPassSchwartz (zpow_ne_zero (a + L) two_ne_zero),
       fourierMultiplierCLM_fourierMultiplierCLM_apply (SchwartzMap.hasTemperateGrowth _)
-        (SchwartzMap.hasTemperateGrowth _)]
-    congr 2
-    funext ξ
-    have h := congrArg ((↑) : ℝ → ℂ)
-      (ContDiffBump.apply_inv_smul_mul_apply_inv_smul_of_rOut_le hL a ξ)
-    rw [Complex.ofReal_mul] at h
-    rw [Pi.mul_apply, φ'.coe_lowPassSchwartz, φ.coe_lowPassSchwartz]
-    linear_combination -h
+        (SchwartzMap.hasTemperateGrowth _), mul_comm,
+      φ.mul_lowPassSchwartz_of_support_subset (zpow_pos two_pos (a + L))]
+    -- The support of `φ' (2^{-a} ·)` lies in the ball of radius `2^a φ'.rOut ≤ 2^(a+L) φ.rIn`.
+    rw [φ'.coe_lowPassSchwartz]
+    refine (Function.support_subset_iff'.2
+      (φ'.ofReal_apply_inv_smul_eq_zero (zpow_pos two_pos a))).trans
+        (Metric.closedBall_subset_closedBall ?_)
+    rw [zpow_add₀ two_ne_zero, zpow_natCast, mul_assoc]
+    gcongr
   choose g hg hgw using fun a : ℤ ↦ exists_fourierMultiplierCLM_inv_smul_eq_and_norm_le φ'
     (zpow_ne_zero a (two_ne_zero (α := ℝ))) (w (a + L))
   have hg0 : Tendsto g atBot (𝓝 0) := by

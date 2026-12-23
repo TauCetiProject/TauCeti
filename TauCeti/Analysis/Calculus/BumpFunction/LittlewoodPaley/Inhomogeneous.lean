@@ -47,8 +47,6 @@ For the enlarged cutoffs `Ψⱼ = ∑_{j + 1 - L ≤ k < j + L} ψₖ`, see
 * `ContDiffBump.inhomogeneousLittlewoodPaley_neg`: the pieces `ψⱼ` are even.
 * `ContDiffBump.inhomogeneousLittlewoodPaley_dilate`: the partition of the dilation
   `ContDiffBump.dilate` of `φ` is the dilation of the partition of `φ`.
-* `ContDiffBump.apply_inv_smul_mul_apply_inv_smul_of_rOut_le`: if `φ'.rOut ≤ 2^L φ.rIn`, then
-  `φ (2^{-(a+L)} ·)` is `1` on the support of `φ' (2^{-a} ·)`.
 * `ContDiffBump.exists_inhomogeneousLittlewoodPaley_pos`: on a nontrivial space no piece `ψⱼ`
   is identically zero.
 * `ContDiffBump.littlewoodPaleyOverlap`, `ContDiffBump.inhomogeneousLittlewoodPaley_mul_eq_zero`,
@@ -116,33 +114,7 @@ theorem two_mul_rOut_div_rIn_mul {E : Type*} {c : E} (φ : ContDiffBump c) (k : 
   field_simp [φ.rIn_pos.ne']
   ring
 
-/-- Every radius `r` is at most some dyadic dilate `2^N φ.rIn` of the inner radius, so every point
-lies in a ball on which the finite cutoffs of the partition apply. -/
-theorem exists_le_two_pow_mul_rIn {E : Type*} {c : E} (φ : ContDiffBump c) (r : ℝ) :
-    ∃ N : ℕ, r ≤ 2 ^ N * φ.rIn := by
-  obtain ⟨N, hN⟩ := pow_unbounded_of_one_lt (r / φ.rIn) (one_lt_two (α := ℝ))
-  exact ⟨N, ((div_lt_iff₀ φ.rIn_pos).1 hN).le⟩
-
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-
-/-- If `φ'.rOut ≤ 2^L φ.rIn`, then the rescaled bump function `φ (2^{-(a+L)} ·)` is `1` on the
-support of `φ' (2^{-a} ·)`, so multiplying `φ' (2^{-a} ·)` by it changes nothing. -/
-theorem apply_inv_smul_mul_apply_inv_smul_of_rOut_le [HasContDiffBump E]
-    {φ φ' : ContDiffBump (0 : E)} {L : ℕ} (hL : φ'.rOut ≤ 2 ^ L * φ.rIn) (a : ℤ) (ξ : E) :
-    φ' (((2 : ℝ) ^ a)⁻¹ • ξ) * φ (((2 : ℝ) ^ (a + L))⁻¹ • ξ) = φ' (((2 : ℝ) ^ a)⁻¹ • ξ) := by
-  by_cases hξ : φ' (((2 : ℝ) ^ a)⁻¹ • ξ) = 0
-  · rw [hξ, zero_mul]
-  have hle : ‖((2 : ℝ) ^ a)⁻¹ • ξ‖ ≤ φ'.rOut := by
-    by_contra h
-    exact hξ (φ'.zero_of_le_dist (by rw [dist_zero_right]; exact (not_le.1 h).le))
-  have hscale : ((2 : ℝ) ^ (a + L))⁻¹ • ξ = ((2 : ℝ) ^ L)⁻¹ • ((2 : ℝ) ^ a)⁻¹ • ξ := by
-    rw [smul_smul, zpow_add₀ two_ne_zero, zpow_natCast, mul_inv_rev]
-  have hnorm : ‖((2 : ℝ) ^ (a + L))⁻¹ • ξ‖ ≤ φ.rIn := by
-    calc _ = ((2 : ℝ) ^ L)⁻¹ * ‖((2 : ℝ) ^ a)⁻¹ • ξ‖ := by
-          rw [hscale, norm_smul, Real.norm_of_nonneg (by positivity)]
-      _ ≤ ((2 : ℝ) ^ L)⁻¹ * (2 ^ L * φ.rIn) := by gcongr; exact hle.trans hL
-      _ = φ.rIn := by field_simp
-  rw [φ.one_of_mem_closedBall (mem_closedBall_zero_iff.2 hnorm), mul_one]
 
 section HasContDiffBump
 

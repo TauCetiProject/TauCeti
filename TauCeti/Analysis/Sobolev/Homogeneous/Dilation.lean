@@ -7,9 +7,9 @@ module
 
 public import TauCeti.Analysis.Distribution.TemperedDistribution.HomogeneousDilation
 public import TauCeti.Analysis.Sobolev.Homogeneous.ChangeBump
+public import TauCeti.Topology.Algebra.Module.Equiv.SMul
 import TauCeti.Analysis.Calculus.BumpFunction.Basic
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
-import TauCeti.Topology.Algebra.Module.Equiv.SMul
 
 /-!
 # The dilation law of the realised homogeneous Sobolev spaces
@@ -40,7 +40,8 @@ on one space, we change the bump function back to `φ`, by
   `TauCeti.HomogeneousSobolevSpace.dilationEquiv` and
   `TauCeti.HomogeneousSobolevSpace.dyadicDilationEquiv`: the dilations as continuous linear
   equivalences, with the dilation laws `norm_dilationEquivOfBump`, `norm_dilationEquiv` and
-  `norm_dyadicDilationEquiv`.
+  `norm_dyadicDilationEquiv`. Their inverses are the dilations by `c⁻¹`
+  (`dilationEquivOfBump_symm`, `dilationEquiv_symm`, `dyadicDilationEquiv_symm`).
 
 ## References
 
@@ -165,6 +166,17 @@ theorem norm_dilationEquivOfBump (he : ∀ x, e x = c • x) (hc : 0 < c)
     ‖dilationEquivOfBump F s p he hc hφ u‖ = c ^ (s - finrank ℝ E / p.toReal) * ‖u‖ :=
   (dilationₗ_spec he hc hφ u).2.2
 
+/-- The inverse of the dilation by `c` is the dilation by `c⁻¹`, with the two bump functions
+exchanged. -/
+@[simp]
+theorem dilationEquivOfBump_symm (he : ∀ x, e x = c • x) (hc : 0 < c)
+    (hφ : ∀ ξ, φ' ξ = φ (c • ξ)) :
+    (dilationEquivOfBump F s p he hc hφ).symm =
+      dilationEquivOfBump F s p (e.symm_apply_of_eq_smul he) (inv_pos.2 hc)
+        (fun ξ ↦ by rw [hφ, smul_inv_smul₀ hc.ne']) :=
+  ContinuousLinearEquiv.ext <| funext fun _ ↦
+    (ContinuousLinearEquiv.symm_apply_eq _).2 (ext (by simp))
+
 variable (F φ) in
 /-- **Dilations of `\dot W^{s,p}`, for `p < ∞` and `s < n/p`.** If `e` is the dilation `x ↦ c x`,
 `0 < c`, then `u ↦ u (c ·)` is a continuous linear automorphism of `\dot W^{s,p}`. -/
@@ -195,6 +207,15 @@ theorem norm_dilationEquiv (he : ∀ x, e x = c • x) (hc : 0 < c) (hp : p ≠ 
     (hs : s < finrank ℝ E / p.toReal) (u : HomogeneousSobolevSpace F φ s p) :
     ‖dilationEquiv F φ he hc hp hs u‖ = c ^ (s - finrank ℝ E / p.toReal) * ‖u‖ := by
   simp [dilationEquiv, norm_dilationEquivOfBump]
+
+/-- The inverse of the dilation by `c` is the dilation by `c⁻¹`. -/
+@[simp]
+theorem dilationEquiv_symm (he : ∀ x, e x = c • x) (hc : 0 < c) (hp : p ≠ ∞)
+    (hs : s < finrank ℝ E / p.toReal) :
+    (dilationEquiv F φ he hc hp hs).symm =
+      dilationEquiv F φ (e.symm_apply_of_eq_smul he) (inv_pos.2 hc) hp hs :=
+  ContinuousLinearEquiv.ext <| funext fun _ ↦
+    (ContinuousLinearEquiv.symm_apply_eq _).2 (ext (by simp))
 
 variable (F φ s p) in
 /-- **Dyadic dilations of `\dot W^{s,p}`.** If `e` is the dilation `x ↦ 2^k x`, `k ∈ ℤ`, then
@@ -230,6 +251,15 @@ theorem norm_dyadicDilationEquiv {k : ℤ} (he : ∀ x, e x = (2 : ℝ) ^ k • 
     ‖dyadicDilationEquiv F φ s p he u‖ =
       ((2 : ℝ) ^ k) ^ (s - finrank ℝ E / p.toReal) * ‖u‖ := by
   simp [dyadicDilationEquiv, norm_dilationEquivOfBump]
+
+/-- The inverse of the dilation by `2^k` is the dilation by `2^{-k}`. -/
+@[simp]
+theorem dyadicDilationEquiv_symm {k : ℤ} (he : ∀ x, e x = (2 : ℝ) ^ k • x) :
+    (dyadicDilationEquiv F φ s p he).symm =
+      dyadicDilationEquiv F φ s p (e := e.symm) (k := -k)
+        (fun x ↦ by rw [zpow_neg, e.symm_apply_of_eq_smul he]) :=
+  ContinuousLinearEquiv.ext <| funext fun _ ↦
+    (ContinuousLinearEquiv.symm_apply_eq _).2 (ext (by simp))
 
 end Dilation
 

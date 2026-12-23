@@ -189,16 +189,8 @@ theorem homogeneousLittlewoodPaleyBlock_rieszDerivBlock_eq (φ' : ContDiffBump (
 theorem rieszDerivBlock_homogeneousLittlewoodPaleyBlock_eq (s : ℝ) (i j : ℤ) (u : 𝓢'(E, F)) :
     rieszDerivBlock F φ s i (homogeneousLittlewoodPaleyBlock F φ j u) =
       rieszDerivBlock F φ s j (homogeneousLittlewoodPaleyBlock F φ i u) := by
-  simp only [rieszDerivBlock_eq_fourierMultiplierCLM_littlewoodPaleyPiece,
-    homogeneousLittlewoodPaleyBlock_eq_fourierMultiplierCLM]
-  rw [fourierMultiplierCLM_fourierMultiplierCLM_apply
-      (φ.hasTemperateGrowth_ofReal_littlewoodPaley j) (SchwartzMap.hasTemperateGrowth _),
-    fourierMultiplierCLM_fourierMultiplierCLM_apply (φ.hasTemperateGrowth_ofReal_littlewoodPaley i)
-      (SchwartzMap.hasTemperateGrowth _)]
-  congr 2
-  funext ξ
-  simp only [Pi.mul_apply, φ.littlewoodPaleyPiece_apply, Complex.real_smul]
-  ring
+  rw [← homogeneousLittlewoodPaleyBlock_rieszDerivBlock_eq φ φ,
+    rieszDerivBlock_homogeneousLittlewoodPaleyBlock_comm]
 
 /-- **The Riesz derivatives of blocks vanish at low frequencies.** For every tempered distribution
 `u`, `|D|^s Pⱼ u ∈ 𝓢'_h`. -/
