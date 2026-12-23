@@ -39,28 +39,68 @@ open _root_.CategoryTheory Bicategory Pseudofunctor
 variable {J : Type u} [Category.{v} J] {F : LocallyDiscrete J ⥤ᵖ Cat.{v', u'}}
   (P : F.ObjectProperty) [IsFilteredOrEmpty J]
 
-/-- The objects `(j, x)` of the 2-colimit with `x` satisfying `P`. It is exposed because membership
-is the property `P` at the stage of the object. -/
-@[expose]
+/-- The objects `(j, x)` of the 2-colimit with `x` satisfying `P`. -/
 def stageProperty : ObjectProperty (FilteredTwoColimit F) :=
   fun X ↦ P.prop (.mk X.stage) X.obj
+
+/-- An object of the 2-colimit satisfies `stageProperty P` if and only if it satisfies `P` at its
+stage. -/
+@[simp]
+theorem stageProperty_iff (X : FilteredTwoColimit F) :
+    stageProperty P X ↔ P.prop (.mk X.stage) X.obj :=
+  Iff.rfl
 
 variable [P.IsClosedUnderMapObj]
 
 /-- The functor from the 2-colimit of the full subcategories to the full subcategory of the
-2-colimit. It is exposed because its values on objects are those of the inclusions. -/
+2-colimit. It is exposed because the types of its values on morphisms mention its values on
+objects. -/
 @[expose]
 noncomputable def toStageProperty :
     FilteredTwoColimit P.fullsubcategory ⥤ (stageProperty P).FullSubcategory :=
-  (stageProperty P).lift (map P.ι) fun X ↦ X.obj.property
+  (stageProperty P).lift (map P.ι) fun X ↦
+    (stageProperty_iff P _).2 X.obj.property
+
+/-- The underlying object of a value of `toStageProperty` is the value of the functor induced by
+the inclusions. -/
+@[simp]
+theorem toStageProperty_obj_obj (X : FilteredTwoColimit P.fullsubcategory) :
+    ((toStageProperty P).obj X).obj = (map P.ι).obj X :=
+  (rfl)
+
+/-- The underlying morphism of a value of `toStageProperty` is the value of the functor induced by
+the inclusions. -/
+@[simp]
+theorem toStageProperty_map_hom {X Y : FilteredTwoColimit P.fullsubcategory} (f : X ⟶ Y) :
+    ((toStageProperty P).map f).hom = (map P.ι).map f :=
+  (rfl)
+
+/-- On the stage `j`, `toStageProperty` is the stage functor of `F` on the full subcategory. -/
+noncomputable def ιCompToStagePropertyIso (j : J) :
+    ι P.fullsubcategory j ⋙ toStageProperty P ≅
+      (stageProperty P).lift ((P.prop (.mk j)).ι ⋙ ι F j)
+        fun x ↦ (stageProperty_iff P _).2 x.property :=
+  ((stageProperty P).fullyFaithfulι.whiskeringRight _).preimageIso (ιCompMapIso P.ι j)
+
+/-- The component of `ιCompToStagePropertyIso` at an object is the identity. -/
+@[simp]
+theorem ιCompToStagePropertyIso_hom_app_hom (j : J) (x : (P.prop (.mk j)).FullSubcategory) :
+    ((ιCompToStagePropertyIso P j).hom.app x).hom = 𝟙 ((ι F j).obj x.obj) :=
+  ιCompMapIso_hom_app P.ι j x
+
+/-- The inverse component of `ιCompToStagePropertyIso` at an object is the identity. -/
+@[simp]
+theorem ιCompToStagePropertyIso_inv_app_hom (j : J) (x : (P.prop (.mk j)).FullSubcategory) :
+    ((ιCompToStagePropertyIso P j).inv.app x).hom = 𝟙 ((ι F j).obj x.obj) :=
+  ιCompMapIso_inv_app P.ι j x
 
 instance : (toStageProperty P).Faithful :=
   have : (map P.ι).Faithful := faithful_map _ fun j ↦ (P.prop (.mk j)).faithful_ι
-  Functor.Faithful.of_comp_iso (G := (stageProperty P).ι) (H := map P.ι) (Iso.refl _)
+  inferInstanceAs ((stageProperty P).lift (map P.ι) _).Faithful
 
 instance : (toStageProperty P).Full :=
   have : (map P.ι).Full := full_map _ fun j ↦ (P.prop (.mk j)).full_ι
-  Functor.Full.of_comp_faithful_iso (G := (stageProperty P).ι) (H := map P.ι) (Iso.refl _)
+  inferInstanceAs ((stageProperty P).lift (map P.ι) _).Full
 
 instance : (toStageProperty P).EssSurj where
   mem_essImage Y :=
