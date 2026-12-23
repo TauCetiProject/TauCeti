@@ -38,12 +38,7 @@ theorem homotopic_iff_singularHomologyMap_torusPeriodClass_eq {τ σ : ℍ}
   apply (τ.torusPeriod.map
     τ.periodPair.lattice.toAddSubgroup.orbitRelQuotientFirstHomologyEquiv.symm).ext
   intro i
-  have hperiod :
-      τ.periodPair.lattice.toAddSubgroup.orbitRelQuotientFirstHomologyEquiv.symm
-        (τ.torusPeriod i) = τ.torusPeriodClass i := by
-    rw [LinearEquiv.symm_apply_eq]
-    apply Subtype.ext
-    simp only [orbitRelQuotientFirstHomologyEquiv_torusPeriodClass, coe_torusPeriod]
-  simpa only [Module.Basis.map_apply, hperiod] using h i
+  simpa only [Module.Basis.map_apply,
+    τ.orbitRelQuotientFirstHomologyEquiv_symm_torusPeriod i] using h i
 
 end ContinuousMap
