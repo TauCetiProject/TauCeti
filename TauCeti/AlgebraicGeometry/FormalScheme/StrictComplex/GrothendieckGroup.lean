@@ -133,8 +133,7 @@ theorem strictK0_of_double_eq_zero_of_isIso (φ : E ⟶ F) [IsIso φ]
     (acyclic_double_of_isIso φ hij (by rintro rfl; simp at hij))
 
 /-- The class of a two-term complex `φ : E ⟶ E` with support in `V(𝒥)` becomes zero in the group
-`K₀(X)` with full support: there it does not depend on `φ`, and it is zero for the identity. For
-example, this applies to multiplication by a function on `𝒪_X`. -/
+`K₀(X)` with full support. For example, this applies to multiplication by a function on `𝒪_X`. -/
 theorem strictK0Enlarge_of_double_self_eq_zero
     [EssentiallySmall.{w'} (⊥ : X.IdealSheafData).strictComplexes.FullSubcategory] (φ : E ⟶ E)
     (hij : (ComplexShape.up ℤ).Rel i j) (hφ : 𝒥.strictComplexes (double φ hij)) :
@@ -145,6 +144,7 @@ theorem strictK0Enlarge_of_double_self_eq_zero
       (⊥ : X.IdealSheafData).strictComplexes ((single X.Modules (.up ℤ) n).obj E) :=
     strictComplexes_bot_iff.mpr ⟨CochainComplex.bounded_single n E,
       termsIn_iff.mp (termsIn_single_iff.mpr hE)⟩
+  -- with full support the class does not depend on `φ`, and it is zero for the identity
   have hid := strictComplexes_double_of_isIso (𝒥 := ⊥) (𝟙 E) hij hE
   rw [strictK0Enlarge_of, QuasiIsoK0.of_double φ hij hne _ (hsingle j) (hsingle i),
     ← QuasiIsoK0.of_double (𝟙 E) hij hne hid (hsingle j) (hsingle i),

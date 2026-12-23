@@ -22,8 +22,7 @@ particular one that holds for a zero object
 
 In a category with zero morphisms, zero objects are closed under limits of any shape
 (`CategoryTheory.ObjectProperty.isClosedUnderLimitsOfShape_isZero`), hence under finite products
-(`CategoryTheory.ObjectProperty.isClosedUnderFiniteProducts_isZero`). The intersection of two
-properties closed under limits of a given shape is closed under them.
+(`CategoryTheory.ObjectProperty.isClosedUnderFiniteProducts_isZero`).
 
 For a property closed under isomorphisms, closure under binary products only has to be checked on
 one limit binary fan for each pair of objects satisfying the property
@@ -46,15 +45,6 @@ instance isClosedUnderLimitsOfShape_isZero {C : Type*} [Category* C] [HasZeroMor
     (J : Type*) [Category* J] : IsClosedUnderLimitsOfShape (IsZero (C := C)) J where
   limitsOfShape_le X := fun ⟨h⟩ ↦ (IsZero.iff_id_eq_zero X).2 <|
     h.isLimit.hom_ext fun j ↦ (h.prop_diag_obj j).eq_of_tgt _ _
-
-/-- The intersection of two properties closed under limits of shape `J` is closed under limits of
-shape `J`. -/
-instance {C : Type*} [Category* C] {P Q : ObjectProperty C} {J : Type*} [Category* J]
-    [P.IsClosedUnderLimitsOfShape J] [Q.IsClosedUnderLimitsOfShape J] :
-    (P ⊓ Q).IsClosedUnderLimitsOfShape J where
-  limitsOfShape_le := le_inf
-    ((limitsOfShape_monotone J inf_le_left).trans (limitsOfShape_le P J))
-    ((limitsOfShape_monotone J inf_le_right).trans (limitsOfShape_le Q J))
 
 /-- Zero objects are closed under finite products. -/
 instance isClosedUnderFiniteProducts_isZero {C : Type*} [Category* C] [HasZeroMorphisms C] :

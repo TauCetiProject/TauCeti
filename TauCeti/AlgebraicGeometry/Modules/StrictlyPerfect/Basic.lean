@@ -202,7 +202,9 @@ instance isStableUnderMappingCone_isStrictlyPerfect (X : Scheme.{u}) :
 instance isClosedUnderBinaryProducts_isStrictlyPerfect (X : Scheme.{u}) :
     (isStrictlyPerfect X).IsClosedUnderBinaryProducts := by
   rw [isStrictlyPerfect_eq_inf]
-  infer_instance
+  exact ⟨fun _ ⟨h⟩ ↦
+    ⟨ObjectProperty.prop_of_isLimit _ h.isLimit fun j ↦ (h.prop_diag_obj j).1,
+      ObjectProperty.prop_of_isLimit _ h.isLimit fun j ↦ (h.prop_diag_obj j).2⟩⟩
 
 /-- The brutal truncation in degrees `≥ m` of a complex which vanishes in degrees `> b` and has
 finite locally free terms in degrees `≥ m` is strictly perfect. -/

@@ -334,6 +334,11 @@ theorem map_of (hF : PreservesRelations P Q F) (K : P.FullSubcategory) :
     map hF (of K) = of ⟨F.obj K.obj, hF.prop_obj K.property⟩ :=
   lift_of _ K
 
+@[simp]
+theorem map_id (h : PreservesRelations P P (𝟭 (HomologicalComplex A c))) :
+    map h = AddMonoidHom.id (QuasiIsoK0 P) :=
+  hom_ext fun K ↦ map_of h K
+
 theorem map_comp (hF : PreservesRelations P Q F) (hF' : PreservesRelations Q R F') :
     map (hF.comp hF') = (map hF').comp (map hF) :=
   hom_ext fun K ↦ by simp
@@ -396,12 +401,12 @@ theorem of_mappingCone_eq_add_shift (f : K ⟶ L) (hL : P L) (hK : P (K⟦(1 : �
 
 variable [P.IsStableUnderMappingCone]
 
-/-- **The mapping cone of an identity has class zero.** The class `P` need not contain zero: the
-cones of the identities of the terms of `K ⟶ cone (𝟙 K) ⟶ K⟦1⟧` form a short exact sequence of
-acyclic complexes, and these three have the same class. -/
+/-- **The mapping cone of an identity has class zero**, even if `P` does not contain zero. -/
 theorem of_mappingCone_id_eq_zero (hK : P K) (hK' : P (K⟦(1 : ℤ)⟧))
     (hcone : P (CochainComplex.mappingCone (𝟙 K))) :
     (of ⟨_, hcone⟩ : QuasiIsoK0 P) = 0 := by
+  -- the cones of the identities of the terms of `K ⟶ cone (𝟙 K) ⟶ K⟦1⟧` form a short exact
+  -- sequence of acyclic complexes, and these three have the same class
   have hS := CochainComplex.mappingCone.shortExact_triangleRotateShortComplex (𝟙 K)
   have hac (L : CochainComplex A ℤ) : (CochainComplex.mappingCone (𝟙 L)).Acyclic :=
     (CochainComplex.quasiIso_iff_acyclic_mappingCone (𝟙 L)).mp inferInstance
@@ -416,8 +421,7 @@ theorem of_mappingCone_id_eq_zero (hK : P K) (hK' : P (K⟦(1 : ℤ)⟧))
     (P.prop_mappingCone (𝟙 _) hK' hK')
   exact left_eq_add.mp ((heq hcone hK).symm.trans h |>.trans (congrArg _ (heq hK' hK)))
 
-/-- **The class of a shift**: `[K⟦1⟧] = -[K]`, since the mapping cone of the identity of `K` is
-acyclic. -/
+/-- **The class of a shift**: `[K⟦1⟧] = -[K]`. -/
 theorem of_shift_one (hK : P K) (hK' : P (K⟦(1 : ℤ)⟧)) :
     (of ⟨K⟦(1 : ℤ)⟧, hK'⟩ : QuasiIsoK0 P) = -of ⟨K, hK⟩ := by
   have hcone := P.prop_mappingCone (𝟙 K) hK hK

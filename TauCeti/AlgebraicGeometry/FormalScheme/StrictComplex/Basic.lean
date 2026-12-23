@@ -92,8 +92,11 @@ instance : 𝒥.strictComplexes.IsStableUnderMappingCone := by
   unfold strictComplexes; infer_instance
 
 /-- Strict complexes with support in `V(𝒥)` are closed under direct sums. -/
-instance : 𝒥.strictComplexes.IsClosedUnderBinaryProducts := by
-  unfold strictComplexes; infer_instance
+instance : 𝒥.strictComplexes.IsClosedUnderBinaryProducts where
+  limitsOfShape_le _ := fun ⟨h⟩ ↦
+    ⟨ObjectProperty.prop_of_isLimit _ h.isLimit fun j ↦ (h.prop_diag_obj j).1,
+      ObjectProperty.prop_of_isLimit _ h.isLimit fun j ↦ (h.prop_diag_obj j).2.1,
+      ObjectProperty.prop_of_isLimit _ h.isLimit fun j ↦ (h.prop_diag_obj j).2.2⟩
 
 /-- Strict complexes with support in `V(𝒥)` are closed under degreewise split extensions. -/
 theorem strictComplexes_X₂_of_splitting {S : ShortComplex (CochainComplex X.Modules ℤ)}

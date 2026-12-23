@@ -34,9 +34,8 @@ from `P`. The second is the analogue for complexes of `DerivedCategory.homologyI
 
 ## Main results
 
-* `CategoryTheory.ObjectProperty.IsStableUnderMappingCone`: the class of properties of cochain
-  complexes stable under mapping cones, with instances for `CochainComplex.bounded`,
-  `HomologicalComplex.termsIn P`, `HomologicalComplex.homologyIn P` and intersections
+* instances of `CategoryTheory.ObjectProperty.IsStableUnderMappingCone` for
+  `HomologicalComplex.termsIn P` and `HomologicalComplex.homologyIn P`
 * `HomologicalComplex.termsIn_X₂_of_splitting`: closure under degreewise split extensions
 * `HomologicalComplex.homologyIn_iff_of_quasiIso`: invariance under quasi-isomorphisms
 * `HomologicalComplex.homologyIn_isZero_iff`: the complexes with zero homology are the acyclic ones
@@ -54,34 +53,6 @@ public section
 open CategoryTheory Limits
 
 universe v u
-
-namespace CategoryTheory.ObjectProperty
-
-variable {C : Type u} [Category.{v} C] [Preadditive C] [HasBinaryBiproducts C]
-  (P Q : ObjectProperty (CochainComplex C ℤ))
-
-/-- A property of cochain complexes is stable under mapping cones if it holds for the mapping cone
-of every morphism between complexes satisfying it. -/
-class IsStableUnderMappingCone : Prop where
-  /-- The mapping cone of a morphism between complexes satisfying `P` satisfies `P`. -/
-  prop_mappingCone {K L : CochainComplex C ℤ} (f : K ⟶ L) (hK : P K) (hL : P L) :
-    P (CochainComplex.mappingCone f)
-
-/-- The mapping cone of a morphism between complexes satisfying a property stable under mapping
-cones satisfies it. -/
-theorem prop_mappingCone [P.IsStableUnderMappingCone] {K L : CochainComplex C ℤ} (f : K ⟶ L)
-    (hK : P K) (hL : P L) : P (CochainComplex.mappingCone f) :=
-  IsStableUnderMappingCone.prop_mappingCone f hK hL
-
-instance [P.IsStableUnderMappingCone] [Q.IsStableUnderMappingCone] :
-    (P ⊓ Q).IsStableUnderMappingCone where
-  prop_mappingCone f hK hL :=
-    ⟨P.prop_mappingCone f hK.1 hL.1, Q.prop_mappingCone f hK.2 hL.2⟩
-
-instance : (CochainComplex.bounded C).IsStableUnderMappingCone where
-  prop_mappingCone f := CochainComplex.bounded_mappingCone f
-
-end CategoryTheory.ObjectProperty
 
 namespace HomologicalComplex
 
