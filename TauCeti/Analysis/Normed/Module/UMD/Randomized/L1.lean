@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Normed.Lp.lpSpace
 public import TauCeti.Analysis.Normed.Module.RademacherSum.Kahane
 public import TauCeti.Analysis.Normed.Module.UMD.Randomized.Basic
 import TauCeti.Analysis.Normed.Lp.Basic
-import TauCeti.MeasureTheory.Function.L1Space.FiniteRepresentability
+import TauCeti.MeasureTheory.Function.Lp.FiniteRepresentability
 import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.Martingale.Difference.OnCover
 import TauCeti.Probability.Martingale.SquareFunction.Davis
@@ -143,6 +143,7 @@ satisfies the lower randomized martingale bound at every exponent `1 ≤ p < ∞
 of `TauCeti.UMD.randomBound_lp_one`. -/
 theorem randomBound_L1 {α : Type*} [MeasurableSpace α] {ν : Measure α} {p : ℝ} (hp : 1 ≤ p) :
     RandomBound (Lp ℝ 1 ν) false (.ofReal p) (.ofReal (339 / 2 * p) * kahaneConst 1 2) :=
-  (randomBound_lp_one hp).finitelyRepresentable (finitelyRepresentable_L1_lp ν)
+  (randomBound_lp_one hp).finitelyRepresentable
+    (finitelyRepresentable_Lp_lp ℝ ℝ ENNReal.one_ne_top ν)
 
 end TauCeti.UMD
