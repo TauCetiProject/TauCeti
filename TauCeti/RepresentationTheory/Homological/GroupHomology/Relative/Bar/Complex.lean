@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.Homological.GroupHomology.Relative.BarH1
+public import TauCeti.RepresentationTheory.Homological.GroupHomology.Relative.Bar.H1
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.Relative.LeftQuotient
 
 /-!
@@ -22,7 +22,7 @@ file proves that identification, and with it that `RelativeBarH1 H M` is the rel
 ## Main definitions
 
 * `TauCeti.relativeBarChains H M`: the relative left-action bar complex.
-* `TauCeti.relativeBarChains.mk H M g m`: the class of `[g] ⊗ m` in its first homology.
+* `TauCeti.relativeBarChains.homologyOneMk H M g m`: the class of `[g] ⊗ m` in its first homology.
 * `TauCeti.relativeBarChains.homologyOneIso`: the isomorphism of its first homology with
   `RelativeBarH1 H M`, matching the classes `[g] ⊗ m`.
 * `TauCeti.relativeBarChains.map`: the chain map induced by a map of pairs and a coefficient map.
@@ -35,8 +35,10 @@ file proves that identification, and with it that `RelativeBarH1 H M` is the rel
   chains vanish in degree zero, and in every degree if `H = G`.
 * `TauCeti.relativeBarChains.homologyMap_comp_homologyOneIso_hom`: `homologyOneIso` is natural; a
   map of pairs `f` and a coefficient map `u` send `[g] ⊗ m` to `[f g] ⊗ u m`.
-* `TauCeti.relativeBarChains.leftQuotientδ_mk`, `TauCeti.δ_relativeBarH1Iso_hom_mk`: the connecting
-  map to `H₀(H; M)` sends `[g] ⊗ m` to the class of `g • m - m`, up to the sign of the mapping cone.
+* `TauCeti.relativeBarH1Iso_hom_mk`: the value of `relativeBarH1Iso` on `[g] ⊗ m`.
+* `TauCeti.relativeBarChains.leftQuotientδ_homologyOneMk`, `TauCeti.δ_relativeBarH1Iso_hom_mk`: the
+  connecting map to `H₀(H; M)` sends `[g] ⊗ m` to the class of `g • m - m`, up to the sign of the
+  mapping cone.
 
 ## References
 
@@ -100,34 +102,55 @@ lemma leftChainsMap_comp_classOfChain :
     (leftChainsMap H.subtype (𝟙 (Rep.res H.subtype M))).f 1 ≫ classOfChain H M = 0 := by
   rw [classOfChain, ← comp_f_assoc, leftChainsMap_comp_leftQuotientπ, zero_f, zero_comp]
 
+/-- `classOfChain` sends a family `x` of `1`-chains of `G` to the homology classes of the relative
+cycles that they represent. -/
+@[reassoc]
+lemma comp_classOfChain {X : ModuleCat k} (x : X ⟶ (leftInhomogeneousChains M).X 1) :
+    x ≫ classOfChain H M = (relativeBarChains H M).liftCycles
+      (x ≫ (leftQuotientπ H.subtype (𝟙 (Rep.res H.subtype M))).f 1) 0 (by simp)
+      (by rw [d_one_zero, comp_zero]) ≫ (relativeBarChains H M).homologyπ 1 := by
+  rw [classOfChain, ← Category.assoc, ← Category.assoc]
+  congr 1
+  rw [← cancel_mono ((relativeBarChains H M).iCycles 1)]
+  simp
+
 /-- The class of `[g] ⊗ m` in the first homology of the relative left-action bar complex. -/
-def mk (g : G) : M.V →ₗ[k] (relativeBarChains H M).homology 1 :=
+def homologyOneMk (g : G) : M.V →ₗ[k] (relativeBarChains H M).homology 1 :=
   (classOfChain H M).hom ∘ₗ lsingle ![g]
 
-lemma mk_apply (g : G) (m : M.V) : mk H M g m = (classOfChain H M).hom (single ![g] m) := (rfl)
+lemma homologyOneMk_apply (g : G) (m : M.V) :
+    homologyOneMk H M g m = (classOfChain H M).hom (single ![g] m) := (rfl)
+
+/-- `homologyOneMk_apply` as an identity of morphisms. With `comp_classOfChain` it exhibits
+`homologyOneMk H M g m` as the homology class of the relative cycle `[g] ⊗ m`. -/
+@[reassoc (attr := simp)]
+lemma lsingle_comp_classOfChain (g : G) :
+    ModuleCat.ofHom (lsingle ![g]) ≫ classOfChain H M = ModuleCat.ofHom (homologyOneMk H M g) :=
+  ModuleCat.hom_ext <| LinearMap.ext fun m ↦ (homologyOneMk_apply H M g m).symm
 
 variable {H M}
 
-lemma mk_mul_apply (g g' : G) (m : M.V) :
-    mk H M (g * g') m = mk H M g (M.ρ g' m) + mk H M g' m := by
+lemma homologyOneMk_mul_apply (g g' : G) (m : M.V) :
+    homologyOneMk H M (g * g') m = homologyOneMk H M g (M.ρ g' m) + homologyOneMk H M g' m := by
   have h := congr($(d_comp_classOfChain H M).hom (single ![g, g'] m))
   rw [leftInhomogeneousChains.d_def, ModuleCat.hom_comp, LinearMap.comp_apply,
-    leftInhomogeneousChains.d₂₁_single, map_add, map_sub] at h
-  simp only [mk_apply]
+    leftInhomogeneousChains.d₂₁_single, map_add, map_sub, ModuleCat.hom_zero,
+    LinearMap.zero_apply] at h
+  simp only [homologyOneMk_apply]
   rw [eq_comm, ← sub_eq_zero, ← sub_add_eq_add_sub]
   exact h
 
-lemma mk_eq_zero_of_mem {h : G} (hh : h ∈ H) : mk H M h = 0 := by
+lemma homologyOneMk_eq_zero_of_mem {h : G} (hh : h ∈ H) : homologyOneMk H M h = 0 := by
   ext m
   have := congr($(leftChainsMap_comp_classOfChain H M).hom (single ![(⟨h, hh⟩ : H)] m))
-  rw [ModuleCat.hom_comp, LinearMap.comp_apply, leftChainsMap_f_single] at this
-  rw [mk_apply]
+  rw [ModuleCat.hom_comp, LinearMap.comp_apply, leftChainsMap_f_single, ModuleCat.hom_zero,
+    LinearMap.zero_apply] at this
+  rw [homologyOneMk_apply]
   convert this using 3
   · ext i
     fin_cases i
     rfl
-  -- The coefficient map is the identity.
-  · rfl
+  · simp
 
 variable (H M)
 
@@ -142,13 +165,20 @@ private def chainToBarH1 :
     (leftInhomogeneousChains M).X 1 ⟶ ModuleCat.of k (RelativeBarH1 H M) :=
   ModuleCat.ofHom (lsum k fun g : Fin 1 → G ↦ RelativeBarH1.mk H M (g 0))
 
+@[reassoc]
+private lemma lsingle_comp_chainToBarH1 (g : Fin 1 → G) :
+    ModuleCat.ofHom (lsingle g) ≫ chainToBarH1 H M =
+      ModuleCat.ofHom (RelativeBarH1.mk H M (g 0)) := by
+  ext m
+  simp [chainToBarH1]
+
 private lemma leftChainsMap_comp_chainToBarH1 :
     (leftChainsMap H.subtype (𝟙 (Rep.res H.subtype M))).f 1 ≫ chainToBarH1 H M = 0 := by
   ext h : 1
-  refine ModuleCat.hom_ext (LinearMap.ext fun m ↦ ?_)
-  have h1 := leftChainsMap_f_single H.subtype (𝟙 (Rep.res H.subtype M)) h m
-  exact (congrArg (chainToBarH1 H M).hom h1).trans ((lsum_single _ _ _ _).trans
-    (RelativeBarH1.mk_apply_eq_zero_of_mem (h 0).property _))
+  rw [lsingle_comp_leftChainsMap_f_assoc, ModuleCat.ofHom_comp, Category.assoc,
+    lsingle_comp_chainToBarH1, Function.comp_apply,
+    RelativeBarH1.mk_eq_zero_of_mem (H.subtype_apply (h 0) ▸ (h 0).property), ModuleCat.ofHom_zero,
+    comp_zero, comp_zero]
 
 private lemma d_comp_chainToBarH1 :
     (leftInhomogeneousChains M).d 2 1 ≫ chainToBarH1 H M = 0 := by
@@ -186,34 +216,35 @@ private lemma classOfChain_comp_homologyToBarH1 :
     iCyclesIso_inv_hom_id_assoc, p_descOpcycles]
   exact leftQuotientπ_comp_relativeChainToBarH1 H M
 
-private lemma homologyToBarH1_mk (g : G) (m : M.V) :
-    (homologyToBarH1 H M).hom (mk H M g m) = RelativeBarH1.mk H M g m := by
-  rw [mk_apply, ← LinearMap.comp_apply, ← ModuleCat.hom_comp, classOfChain_comp_homologyToBarH1]
-  exact lsum_single _ _ _ _
+@[reassoc]
+private lemma homologyOneMk_comp_homologyToBarH1 (g : G) :
+    ModuleCat.ofHom (homologyOneMk H M g) ≫ homologyToBarH1 H M =
+      ModuleCat.ofHom (RelativeBarH1.mk H M g) := by
+  rw [← lsingle_comp_classOfChain_assoc, classOfChain_comp_homologyToBarH1,
+    lsingle_comp_chainToBarH1, Matrix.cons_val_zero]
 
 /-- The map `[g] ⊗ m ↦ [g] ⊗ m` from the presentation to the homology of the relative bar
 complex. -/
 private def barH1ToHomology :
     ModuleCat.of k (RelativeBarH1 H M) ⟶ (relativeBarChains H M).homology 1 :=
-  ModuleCat.ofHom (RelativeBarH1.lift (mk H M) mk_mul_apply fun _ ↦ mk_eq_zero_of_mem)
+  ModuleCat.ofHom (RelativeBarH1.lift (homologyOneMk H M) homologyOneMk_mul_apply
+    fun _ ↦ homologyOneMk_eq_zero_of_mem)
 
-private lemma barH1ToHomology_mk (g : G) (m : M.V) :
-    (barH1ToHomology H M).hom (RelativeBarH1.mk H M g m) = mk H M g m :=
-  RelativeBarH1.lift_mk (mk H M) mk_mul_apply (fun _ ↦ mk_eq_zero_of_mem) g m
+@[reassoc]
+private lemma mk_comp_barH1ToHomology (g : G) :
+    ModuleCat.ofHom (RelativeBarH1.mk H M g) ≫ barH1ToHomology H M =
+      ModuleCat.ofHom (homologyOneMk H M g) :=
+  ModuleCat.hom_ext <| RelativeBarH1.lift_comp_mk (homologyOneMk H M) homologyOneMk_mul_apply
+    (fun _ ↦ homologyOneMk_eq_zero_of_mem) g
 
 private lemma chainToBarH1_comp_barH1ToHomology :
     chainToBarH1 H M ≫ barH1ToHomology H M = classOfChain H M := by
   ext g : 1
-  refine ModuleCat.hom_ext (LinearMap.ext fun m ↦ ?_)
   have hg : g = ![g 0] := by
     ext i
     fin_cases i
     rfl
-  have h1 : (chainToBarH1 H M).hom (single g m) = RelativeBarH1.mk H M (g 0) m :=
-    lsum_single _ _ _ _
-  refine (congrArg (barH1ToHomology H M).hom h1).trans ((barH1ToHomology_mk H M _ m).trans ?_)
-  rw [mk_apply, ← hg]
-  rfl
+  rw [lsingle_comp_chainToBarH1_assoc, mk_comp_barH1ToHomology, ← lsingle_comp_classOfChain, ← hg]
 
 /-- **The first homology of the relative left-action bar complex is `RelativeBarH1`**: the relative
 homology `H₁(G, H; M)` is presented by the symbols `[g] ⊗ m`, linear in `m`, with the relations
@@ -225,61 +256,60 @@ def homologyOneIso :
   hom_inv_id := by
     rw [← cancel_epi (classOfChain H M), reassoc_of% (classOfChain_comp_homologyToBarH1 H M),
       chainToBarH1_comp_barH1ToHomology, Category.comp_id]
-  inv_hom_id := ModuleCat.hom_ext <| RelativeBarH1.hom_ext fun g ↦ LinearMap.ext fun m ↦
-    (congrArg (homologyToBarH1 H M).hom (barH1ToHomology_mk H M g m)).trans
-      (homologyToBarH1_mk H M g m)
+  inv_hom_id := by
+    have h (g : G) : ModuleCat.ofHom (RelativeBarH1.mk H M g) ≫ barH1ToHomology H M ≫
+        homologyToBarH1 H M = ModuleCat.ofHom (RelativeBarH1.mk H M g) ≫ 𝟙 _ := by
+      rw [mk_comp_barH1ToHomology_assoc, homologyOneMk_comp_homologyToBarH1, Category.comp_id]
+    exact ModuleCat.hom_ext <| RelativeBarH1.hom_ext fun g ↦ ModuleCat.hom_ext_iff.1 (h g)
 
 @[simp]
-lemma homologyOneIso_hom_mk (g : G) (m : M.V) :
-    (homologyOneIso H M).hom.hom (mk H M g m) = RelativeBarH1.mk H M g m :=
-  homologyToBarH1_mk H M g m
+lemma homologyOneIso_hom_homologyOneMk (g : G) (m : M.V) :
+    (homologyOneIso H M).hom.hom (homologyOneMk H M g m) = RelativeBarH1.mk H M g m := by
+  have h := congr(($(homologyOneMk_comp_homologyToBarH1 H M g)).hom m)
+  rwa [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_ofHom, ModuleCat.hom_ofHom] at h
 
 @[simp]
 lemma homologyOneIso_inv_mk (g : G) (m : M.V) :
-    (homologyOneIso H M).inv.hom (RelativeBarH1.mk H M g m) = mk H M g m :=
-  barH1ToHomology_mk H M g m
+    (homologyOneIso H M).inv.hom (RelativeBarH1.mk H M g m) = homologyOneMk H M g m := by
+  have h := congr(($(mk_comp_barH1ToHomology H M g)).hom m)
+  rwa [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_ofHom, ModuleCat.hom_ofHom] at h
 
 /-! ### The connecting map -/
 
 /-- The map `H₁(G, H; M) ⟶ H₀(H; M)` of the long exact sequence of left-action chains sends
 `[g] ⊗ m` to the class of `g • m - m`. -/
-lemma leftQuotientδ_mk (g : G) (m : M.V) :
+lemma leftQuotientδ_homologyOneMk (g : G) (m : M.V) :
     (leftQuotientδ (𝟙 (Rep.res H.subtype M)) H.subtype_injective 0 ≫
-        (homologyLeftInhomogeneousChainsIso (Rep.res H.subtype M) 0).hom).hom (mk H M g m) =
+        (homologyLeftInhomogeneousChainsIso (Rep.res H.subtype M) 0).hom).hom
+          (homologyOneMk H M g m) =
       (_root_.groupHomology.H0π (Rep.res H.subtype M)).hom (M.ρ g m - m) := by
   -- Lift `[g] ⊗ m` to a `1`-chain of `G`, whose boundary is `[] ⊗ (g • m - m)`.
-  let x₂ : ModuleCat.of k M.V ⟶ (leftInhomogeneousChains M).X 1 := ModuleCat.ofHom (lsingle ![g])
   let x₀ : ModuleCat.of k M.V ⟶ ModuleCat.of k (Rep.res H.subtype M).V :=
     ModuleCat.ofHom (M.ρ g - LinearMap.id)
-  let x₁ : ModuleCat.of k M.V ⟶ (leftInhomogeneousChains (Rep.res H.subtype M)).X 0 :=
-    x₀ ≫ ModuleCat.ofHom (lsingle ![])
-  have hx : x₁ ≫ (leftChainsMap H.subtype (𝟙 (Rep.res H.subtype M))).f 0 =
-      x₂ ≫ (leftInhomogeneousChains M).d 1 0 := by
-    refine ModuleCat.hom_ext (LinearMap.ext fun m ↦ ?_)
-    have h₁ := leftChainsMap_f_single H.subtype (𝟙 (Rep.res H.subtype M)) ![] (M.ρ g m - m)
-    have h₂ := leftInhomogeneousChains.d₁₀_single g m
-    rw [← leftInhomogeneousChains.d_def] at h₂
-    refine h₁.trans (Eq.trans ?_ h₂.symm)
-    rw [Subsingleton.elim (H.subtype ∘ ![]) ![]]
-    -- The coefficient map is the identity.
-    rfl
-  have hx₁ : x₁ ≫ (leftInhomogeneousChains (Rep.res H.subtype M)).d 0
-      ((ComplexShape.down ℕ).next 0) = 0 := by
+  have hd : ModuleCat.ofHom (lsingle ![g]) ≫ (leftInhomogeneousChains M).d 1 0 =
+      ModuleCat.ofHom (lsingle ![] ∘ₗ (M.ρ g - LinearMap.id)) := by
+    rw [leftInhomogeneousChains.d_def]
+    refine ModuleCat.hom_ext <| LinearMap.ext fun (m : M.V) ↦ ?_
+    simp only [ModuleCat.hom_comp, ModuleCat.hom_ofHom, LinearMap.comp_apply, lsingle_apply,
+      LinearMap.sub_apply, LinearMap.id_apply]
+    exact leftInhomogeneousChains.d₁₀_single g m
+  have hx : (x₀ ≫ ModuleCat.ofHom (lsingle ![])) ≫
+      (leftChainsMap H.subtype (𝟙 (Rep.res H.subtype M))).f 0 =
+        ModuleCat.ofHom (lsingle ![g]) ≫ (leftInhomogeneousChains M).d 1 0 := by
+    rw [hd, Category.assoc, lsingle_comp_leftChainsMap_f,
+      Subsingleton.elim (H.subtype ∘ ![]) ![]]
+    ext m : 2
+    simp [x₀]
+  have hx₁ : (x₀ ≫ ModuleCat.ofHom (lsingle ![])) ≫
+      (leftInhomogeneousChains (Rep.res H.subtype M)).d 0 ((ComplexShape.down ℕ).next 0) = 0 := by
     rw [HomologicalComplex.shape _ _ _ (by simp), comp_zero]
-  have hx₂ : x₂ ≫ classOfChain H M = (relativeBarChains H M).liftCycles
-      (x₂ ≫ (leftQuotientπ H.subtype (𝟙 (Rep.res H.subtype M))).f 1) 0 (by simp)
-      ((isZero_X_zero H M).eq_of_tgt _ _) ≫ (relativeBarChains H M).homologyπ 1 := by
-    rw [classOfChain, ← Category.assoc, ← Category.assoc]
-    congr 1
-    rw [← cancel_mono ((relativeBarChains H M).iCycles 1)]
-    simp
-  have key : (x₂ ≫ classOfChain H M) ≫ leftQuotientδ (𝟙 (Rep.res H.subtype M))
+  have key : ModuleCat.ofHom (homologyOneMk H M g) ≫ leftQuotientδ (𝟙 (Rep.res H.subtype M))
       H.subtype_injective 0 ≫ (homologyLeftInhomogeneousChainsIso (Rep.res H.subtype M) 0).hom =
         x₀ ≫ _root_.groupHomology.H0π (Rep.res H.subtype M) := by
-    rw [hx₂, Category.assoc, liftCycles_homologyπ_leftQuotientδ_assoc H.subtype_injective x₂ x₁ hx
-      ((isZero_X_zero H M).eq_of_tgt _ _) hx₁]
-    exact liftCycles_lsingle_homologyπ_comp_iso_hom x₀ hx₁
-  exact congr(ModuleCat.Hom.hom $key m)
+    rw [← lsingle_comp_classOfChain, comp_classOfChain, Category.assoc,
+      liftCycles_homologyπ_leftQuotientδ_assoc H.subtype_injective _ _ hx _ hx₁]
+    exact liftCycles_lsingle_homologyπ_comp_homologyLeftInhomogeneousChainsIso_hom x₀ hx₁
+  simpa [x₀] using congr(($key).hom m)
 
 /-! ### Functoriality -/
 
@@ -331,13 +361,14 @@ lemma classOfChain_comp_homologyMap (f : G →* G') (hf : H ≤ H'.comap f) (u :
     reassoc_of% h, ← comp_f_assoc, leftQuotientπ_comp_map, comp_f_assoc]
 
 @[simp]
-lemma homologyMap_mk (f : G →* G') (hf : H ≤ H'.comap f) (u : M ⟶ Rep.res f M') (g : G)
+lemma homologyMap_homologyOneMk (f : G →* G') (hf : H ≤ H'.comap f) (u : M ⟶ Rep.res f M') (g : G)
     (m : M.V) :
-    (homologyMap (map f hf u) 1).hom (mk H M g m) = mk H' M' (f g) (u.hom m) := by
+    (homologyMap (map f hf u) 1).hom (homologyOneMk H M g m) =
+      homologyOneMk H' M' (f g) (u.hom m) := by
   have h := congr($(classOfChain_comp_homologyMap f hf u).hom (single ![g] m))
   rw [ModuleCat.hom_comp, ModuleCat.hom_comp, LinearMap.comp_apply, LinearMap.comp_apply,
     leftChainsMap_f_single] at h
-  rw [mk_apply, mk_apply, h]
+  rw [homologyOneMk_apply, homologyOneMk_apply, h]
   congr 2
   ext i
   fin_cases i
@@ -352,7 +383,8 @@ theorem homologyMap_comp_homologyOneIso_hom (f : G →* G') (hf : H ≤ H'.comap
   rw [← Iso.inv_comp_eq]
   refine ModuleCat.hom_ext (RelativeBarH1.hom_ext fun g ↦ LinearMap.ext fun m ↦ ?_)
   simp only [ModuleCat.hom_comp, ModuleCat.hom_ofHom, LinearMap.comp_apply]
-  rw [homologyOneIso_inv_mk, homologyMap_mk, homologyOneIso_hom_mk, RelativeBarH1.map_mk]
+  rw [homologyOneIso_inv_mk, homologyMap_homologyOneMk, homologyOneIso_hom_homologyOneMk,
+    RelativeBarH1.map_mk]
 
 end Functoriality
 
@@ -368,22 +400,24 @@ def relativeBarH1Iso : ModuleCat.of k (RelativeBarH1 H M) ≅
   (relativeBarChains.homologyOneIso H M).symm ≪≫
     leftQuotientHomologyIso (𝟙 (Rep.res H.subtype M)) H.subtype_injective 1
 
+/-- The comparison `relativeBarH1Iso` sends the symbol `[g] ⊗ m` to the image of its class in the
+homology of the relative bar complex. -/
+@[simp]
+lemma relativeBarH1Iso_hom_mk (g : G) (m : M.V) :
+    (relativeBarH1Iso H M).hom.hom (RelativeBarH1.mk H M g m) =
+      (leftQuotientHomologyIso (𝟙 (Rep.res H.subtype M)) H.subtype_injective 1).hom.hom
+        (relativeBarChains.homologyOneMk H M g m) := by
+  rw [relativeBarH1Iso, Iso.trans_hom, ModuleCat.hom_comp, LinearMap.comp_apply, Iso.symm_hom,
+    relativeBarChains.homologyOneIso_inv_mk]
+
 /-- Under `relativeBarH1Iso`, the connecting map `TauCeti.relativeGroupHomology.δ` of the mapping
 cone sends `[g] ⊗ m` to the class of `m - g • m` in `H₀(H; M)`. -/
 theorem δ_relativeBarH1Iso_hom_mk (g : G) (m : M.V) :
     (δ H.subtype (𝟙 (Rep.res H.subtype M)) 0).hom
         ((relativeBarH1Iso H M).hom.hom (RelativeBarH1.mk H M g m)) =
       (_root_.groupHomology.H0π (Rep.res H.subtype M)).hom (m - M.ρ g m) := by
-  have h := leftQuotientHomologyIso_hom_comp_δ (𝟙 (Rep.res H.subtype M)) H.subtype_injective 0
-  have h' := congr($(h).hom (relativeBarChains.mk H M g m))
-  have hm : (relativeBarH1Iso H M).hom.hom (RelativeBarH1.mk H M g m) =
-      (leftQuotientHomologyIso (𝟙 (Rep.res H.subtype M)) H.subtype_injective 1).hom.hom
-        (relativeBarChains.mk H M g m) := by
-    rw [relativeBarH1Iso, Iso.trans_hom, ModuleCat.hom_comp, LinearMap.comp_apply, Iso.symm_hom,
-      relativeBarChains.homologyOneIso_inv_mk]
-  rw [hm]
-  refine h'.trans ?_
-  rw [ModuleCat.hom_neg, LinearMap.neg_apply, relativeBarChains.leftQuotientδ_mk, ← map_neg,
-    neg_sub]
+  rw [relativeBarH1Iso_hom_mk, ← LinearMap.comp_apply, ← ModuleCat.hom_comp,
+    leftQuotientHomologyIso_hom_comp_δ, ModuleCat.hom_neg, LinearMap.neg_apply,
+    relativeBarChains.leftQuotientδ_homologyOneMk, ← map_neg, neg_sub]
 
 end TauCeti

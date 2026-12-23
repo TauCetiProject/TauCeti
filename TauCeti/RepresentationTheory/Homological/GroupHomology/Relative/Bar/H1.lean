@@ -21,7 +21,7 @@ symbols `[g] ⊗ m`, linear in `m`, subject to `[h] ⊗ m = 0` for `h ∈ H` and
 the relative chains vanish in degree zero, so every relative `1`-chain `G →₀ M` modulo the
 `H`-chains is a cycle, and the boundaries of `2`-chains are the cocycle relations. The isomorphism
 with the homology of that complex, and with `TauCeti.relativeGroupHomology`, is proved in
-`TauCeti.RepresentationTheory.Homological.GroupHomology.Relative.BarComplex`.
+`TauCeti.RepresentationTheory.Homological.GroupHomology.Relative.Bar.Complex`.
 
 ## Main definitions
 
@@ -212,19 +212,15 @@ lemma map_mk (f : G →* G') (hf : H ≤ H'.comap f) (u : M ⟶ Rep.res f M') (g
 
 @[simp]
 lemma map_id : map (.id G) H.comap_id.ge (𝟙 M) = (LinearMap.id : RelativeBarH1 H M →ₗ[k] _) :=
-  hom_ext fun g ↦ LinearMap.ext fun m ↦ map_mk (H' := H) (M' := M) (.id G) H.comap_id.ge (𝟙 M) g m
+  hom_ext fun g ↦ LinearMap.ext fun m ↦ by simp
 
-lemma map_comp (f : G →* G') (hf : H ≤ H'.comap f) (u : M ⟶ Rep.res f M')
+lemma map_comp_map (f : G →* G') (hf : H ≤ H'.comap f) (u : M ⟶ Rep.res f M')
     (f' : G' →* G'') (hf' : H' ≤ H''.comap f') (u' : M' ⟶ Rep.res f' M'') :
     map f' hf' u' ∘ₗ map f hf u =
       map (H' := H'') (f'.comp f)
         (by rw [← Subgroup.comap_comap]; exact hf.trans (Subgroup.comap_mono hf'))
         (u ≫ (Rep.resFunctor f).map u') :=
-  hom_ext fun g ↦ LinearMap.ext fun m ↦ by
-    rw [LinearMap.comp_apply, LinearMap.comp_apply, map_mk, map_mk]
-    exact (map_mk (H := H) (H' := H'') (f'.comp f)
-      (by rw [← Subgroup.comap_comap]; exact hf.trans (Subgroup.comap_mono hf'))
-      (u ≫ (Rep.resFunctor f).map u') g m).symm
+  hom_ext fun g ↦ LinearMap.ext fun m ↦ by simp
 
 end Functoriality
 

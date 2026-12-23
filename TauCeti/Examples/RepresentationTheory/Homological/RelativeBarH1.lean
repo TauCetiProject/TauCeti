@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.LeftInhomogeneousChains
-public import TauCeti.RepresentationTheory.Homological.GroupHomology.Relative.BarH1
+public import TauCeti.RepresentationTheory.Homological.GroupHomology.Relative.Bar.H1
 public import Mathlib.Data.ZMod.Units
 public import Mathlib.GroupTheory.Perm.Sign
 
@@ -61,10 +61,8 @@ theorem mk_int (r : ℤ) (m : k) :
   let F' : ℤ →+ RelativeBarH1 (⊥ : Subgroup (Multiplicative ℤ)) (intRep k) :=
     (RelativeBarH1.mk ⊥ (intRep k) (ofAdd 1)).toAddMonoidHom.comp
       ((AddMonoidHom.mulRight m).comp (Int.castAddHom k))
-  have h : F = F' := AddMonoidHom.ext_int <|
-    congrArg (RelativeBarH1.mk ⊥ (intRep k) (ofAdd 1))
-      ((congrArg (· * m) Int.cast_one).trans (one_mul m)).symm
-  exact DFunLike.congr_fun h r
+  have h : F = F' := AddMonoidHom.ext_int <| by simp [F, F']
+  simpa [F, F'] using DFunLike.congr_fun h r
 
 variable (k) in
 /-- The map `H₁(ℤ, 1; k) → k`, `[r] ⊗ m ↦ r m`, for the trivial action. -/
@@ -84,11 +82,12 @@ variable (k) in
 /-- The isomorphism `H₁(ℤ, 1; k) ≅ k`, `[r] ⊗ m ↦ r m`, for the trivial action. -/
 def intEquiv : RelativeBarH1 (⊥ : Subgroup (Multiplicative ℤ)) (intRep k) ≃ₗ[k] k :=
   LinearEquiv.ofLinearMap (intLift k) (RelativeBarH1.mk ⊥ (intRep k) (ofAdd 1))
-    (LinearMap.ext fun m ↦ (intLift_mk (ofAdd 1) m).trans
-      ((congrArg (· * m) Int.cast_one).trans (one_mul m)))
-    (RelativeBarH1.hom_ext fun r ↦ LinearMap.ext fun m ↦
-      (congrArg (RelativeBarH1.mk ⊥ (intRep k) (ofAdd 1)) (intLift_mk r m)).trans
-        (mk_int (toAdd r) m).symm)
+    -- In both composites the carrier of `intRep k` is unfolded to `k`.
+    (LinearMap.ext fun m ↦ (intLift_mk (ofAdd 1) m).trans <| by
+      rw [toAdd_ofAdd, Int.cast_one, one_mul, LinearMap.id_apply])
+    (RelativeBarH1.hom_ext fun r ↦ LinearMap.ext fun (m : k) ↦ by
+      rw [LinearMap.comp_apply, LinearMap.comp_apply, intLift_mk, LinearMap.id_comp]
+      exact (mk_int (toAdd r) m).symm)
 
 @[simp]
 theorem intEquiv_mk (r : Multiplicative ℤ) (m : k) :
@@ -107,14 +106,16 @@ variable {G : Type} [Group G] (ε : G →* ℤˣ)
 abbrev signRep : Rep (ZMod 5) G :=
   Rep.of ((Representation.ofDistribMulAction (ZMod 5) ℤˣ (ZMod 5)).comp ε)
 
+/-- An element `g` acts on `signRep ε` by multiplication by the sign `ε g`. -/
+theorem signRep_ρ_apply (g : G) (m : ZMod 5) : (signRep ε).ρ g m = ((ε g : ℤ) : ZMod 5) * m := by
+  simp [Units.smul_def]
+
 /-- The map `H₁(G, 1; ℤ/5) → ℤ/5` given by the cocycle `α(g, m) = (1 - ε g) m / 2`, where
 `1 / 2 = 3`. -/
 def signLift : RelativeBarH1 ⊥ (signRep ε) →ₗ[ZMod 5] ZMod 5 :=
   RelativeBarH1.lift (fun g ↦ LinearMap.mulLeft (ZMod 5) (3 * (1 - ((ε g : ℤ) : ZMod 5))))
     (fun g g' (m : ZMod 5) ↦ by
-      have h : (signRep ε).ρ g' m = ((ε g' : ℤ) : ZMod 5) * m :=
-        (Units.smul_def (ε g') m).trans (zsmul_eq_mul m _)
-      rw [h]
+      rw [signRep_ρ_apply]
       simp only [LinearMap.mulLeft_apply, map_mul, Units.val_mul, Int.cast_mul]
       ring)
     (fun g hg ↦ by simp [Subgroup.mem_bot.1 hg])
@@ -140,7 +141,7 @@ def signEquiv : RelativeBarH1 ⊥ (signRep (.id ℤˣ)) ≃ₗ[ZMod 5] ZMod 5 :=
     (RelativeBarH1.hom_ext fun g ↦ LinearMap.ext fun m ↦ by
       obtain rfl | rfl := Int.units_eq_one_or g
       · simp
-      · exact congrArg (RelativeBarH1.mk ⊥ (signRep (.id ℤˣ)) (-1)) (signLift_mk_neg_one m))
+      · rw [LinearMap.comp_apply, LinearMap.comp_apply, signLift_mk_neg_one, LinearMap.id_comp])
 
 @[simp]
 theorem signEquiv_mk_neg_one (m : ZMod 5) :
@@ -170,11 +171,16 @@ theorem orderOf_two : orderOf two = 3 := orderOf_eq_prime (by decide) (by decide
 /-- The multiplication action of `(ℤ/7)ˣ` on `ℤ/7`. -/
 abbrev unitsRep : Rep (ZMod 7) (ZMod 7)ˣ := Rep.ofDistribMulAction (ZMod 7) (ZMod 7)ˣ (ZMod 7)
 
+/-- A unit `g` acts on `unitsRep` by multiplication by `g`. -/
+theorem unitsRep_ρ_apply (g : (ZMod 7)ˣ) (m : ZMod 7) : unitsRep.ρ g m = (g : ZMod 7) * m := by
+  rw [Rep.ofDistribMulAction_ρ_apply_apply, Units.smul_def, smul_eq_mul]
+
 /-- The left-action boundary of `[2] ⊗ 1` is `[] ⊗ (2 - 1) = [] ⊗ 1`. -/
 theorem d_two : (leftInhomogeneousChains.d unitsRep 0).hom (single ![two] (1 : ZMod 7)) =
     single ![] (1 : ZMod 7) := by
   refine (leftInhomogeneousChains.d₁₀_single (A := unitsRep) two (1 : ZMod 7)).trans ?_
-  exact congrArg (single ![]) (by decide : (2 : ZMod 7) - 1 = 1)
+  rw [unitsRep_ρ_apply]
+  exact congrArg (single ![]) (by decide : (two : ZMod 7) * 1 - 1 = 1)
 
 /-- The inverse-action boundary of `[2] ⊗ 1` in Mathlib's inhomogeneous chains is
 `[] ⊗ (2⁻¹ - 1) = [] ⊗ 3`. -/
@@ -185,7 +191,10 @@ theorem inhomogeneousChains_d_two :
     (1 : ZMod 7)).trans ?_
   rw [Fin.sum_univ_one, Subsingleton.elim (Fin.contractNth _ _ _) ![],
     Subsingleton.elim (fun i : Fin 0 ↦ ![two] i.succ) ![]]
+  rw [Matrix.cons_val_zero, unitsRep_ρ_apply]
+  -- The coefficients `unitsRep` are `ZMod 7` by definition, so the two terms are added in `ZMod 7`.
   refine (congrArg _ (smul_single _ _ _)).trans ((single_add _ _ _).symm.trans ?_)
-  exact congrArg (single ![]) (by decide : (4 : ZMod 7) + (-1) ^ (0 + 1) * 1 = 3)
+  exact congrArg (single ![])
+    (by decide : ((two⁻¹ : (ZMod 7)ˣ) : ZMod 7) * 1 + (-1 : ZMod 7) ^ (0 + 1) • 1 = 3)
 
 end TauCeti.Examples.RelativeBarH1

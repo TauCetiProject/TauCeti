@@ -255,8 +255,8 @@ lemma d₃₂_single (g h j : G) (a : A) :
     fin_cases i <;> rfl
   have h_last : ![g, h, j] (Fin.last 2) = j := rfl
   rw [Fin.sum_univ_two, h_init, h_contract₀, h_contract₁, h_tail, h_last]
-  simp [pow_succ, sub_eq_add_neg]
-  abel
+  simp only [Fin.val_zero, Fin.val_one, Nat.sub_zero, Nat.reduceSub]
+  module
 
 /-- A `k`-linear functional on `1`-chains, given by `[g] ⊗ a ↦ α(g, a)`, vanishes on the
 boundaries of `2`-chains exactly when `α` satisfies the cocycle relation
@@ -318,7 +318,8 @@ open _root_.groupHomology in
 /-- The class in `H₀(G, A)` of the left-action `0`-chain `[] ⊗ a` is `groupHomology.H0π A a`, stated
 for a family `x` of elements of `A`. -/
 @[reassoc]
-lemma liftCycles_lsingle_homologyπ_comp_iso_hom {X : ModuleCat k} (x : X ⟶ ModuleCat.of k A.V)
+lemma liftCycles_lsingle_homologyπ_comp_homologyLeftInhomogeneousChainsIso_hom
+    {X : ModuleCat k} (x : X ⟶ ModuleCat.of k A.V)
     (hx : (x ≫ ModuleCat.ofHom (lsingle ![]) : X ⟶ (leftInhomogeneousChains A).X 0) ≫
       (leftInhomogeneousChains A).d 0 ((ComplexShape.down ℕ).next 0) = 0) :
     (leftInhomogeneousChains A).liftCycles (x ≫ ModuleCat.ofHom (lsingle ![])) _ rfl hx ≫
@@ -354,6 +355,14 @@ lemma leftChainsMap_f_single {n : ℕ} (g : Fin n → G) (a : A) :
     Function.comp_apply]
   rw [leftInhomogeneousChainsIso_hom_f_single, groupHomology.chainsMap_f_single,
     leftInhomogeneousChainsIso_inv_f_single, Fin.comp_revInv, Fin.revInv_revInv]
+
+/-- `leftChainsMap_f_single` as an identity of morphisms, the counterpart of Mathlib's
+`groupHomology.lsingle_comp_chainsMap_f`. -/
+@[reassoc (attr := simp)]
+lemma lsingle_comp_leftChainsMap_f {n : ℕ} (g : Fin n → G) :
+    ModuleCat.ofHom (lsingle g) ≫ (leftChainsMap f φ).f n =
+      ModuleCat.ofHom (lsingle (f ∘ g) ∘ₗ φ.hom.toLinearMap) :=
+  ModuleCat.hom_ext <| LinearMap.ext fun a ↦ leftChainsMap_f_single f φ g a
 
 @[reassoc (attr := simp)]
 lemma leftChainsMap_comp_leftInhomogeneousChainsIso_hom :

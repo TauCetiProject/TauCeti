@@ -42,6 +42,8 @@ convention. For injective `f` and `φ`, its homology is therefore the relative g
 * `TauCeti.relativeGroupHomology.leftQuotientδ_comp_homologyLeftInhomogeneousChainsIso_hom`,
   `TauCeti.relativeGroupHomology.leftQuotientHomologyIso_hom_comp_δ`: comparison of the connecting
   maps.
+* `TauCeti.relativeGroupHomology.leftQuotientδ_comp_homologyMap`: the connecting map is natural in
+  the pair.
 
 ## References
 
@@ -292,6 +294,24 @@ lemma leftQuotientMap_comp_leftQuotientMap {G'' H'' : Type u} [Group G''] [Group
   rw [← cancel_epi (leftQuotientπ f φ), leftQuotientπ_comp_leftQuotientMap_assoc,
     leftQuotientπ_comp_leftQuotientMap, leftQuotientπ_comp_leftQuotientMap, leftChainsMap_comp,
     Category.assoc]
+
+/-- The connecting maps `leftQuotientδ` are natural in the pair. -/
+@[reassoc]
+lemma leftQuotientδ_comp_homologyMap (hf : Function.Injective f) [Mono φ]
+    (hf' : Function.Injective f') [Mono φ'] (hab : f'.comp a = b.comp f)
+    (hαβ : ∀ x, φ'.hom (α.hom x) = β.hom (φ.hom x)) (n : ℕ) :
+    leftQuotientδ φ hf n ≫ homologyMap (leftChainsMap a α) n =
+      homologyMap (leftQuotientMap hab hαβ) (n + 1) ≫ leftQuotientδ φ' hf' n :=
+  have h : leftChainsMap a α ≫ leftChainsMap f' φ' = leftChainsMap f φ ≫ leftChainsMap b β := by
+    rw [← cancel_mono (leftInhomogeneousChainsIso B').hom]
+    simp [chainsMap_comp_chainsMap_of_comm hab hαβ]
+  HomologySequence.δ_naturality
+    (S₁ := leftQuotientShortComplex f φ) (S₂ := leftQuotientShortComplex f' φ')
+    { τ₁ := leftChainsMap a α
+      τ₂ := leftChainsMap b β
+      τ₃ := leftQuotientMap hab hαβ
+      comm₁₂ := h
+      comm₂₃ := (leftQuotientπ_comp_leftQuotientMap hab hαβ).symm } _ _ _ _ _
 
 end Functoriality
 

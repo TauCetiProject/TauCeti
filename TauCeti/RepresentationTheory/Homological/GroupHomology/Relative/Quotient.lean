@@ -126,6 +126,16 @@ lemma inr_comp_toQuotientChains :
     homotopyCofiber.inr (chainsMap f φ) ≫ toQuotientChains f φ = quotientπ f φ :=
   homotopyCofiber.inr_desc ..
 
+/-- In each degree the comparison `toQuotientChains` is `(x, y) ↦ [y]`: the projection of the
+mapping cone onto the chains of `H`, followed by the projection onto the quotient complex. -/
+lemma toQuotientChains_f (n : ℕ) :
+    (toQuotientChains f φ).f n =
+      homotopyCofiber.sndX (chainsMap f φ) n ≫ (quotientπ f φ).f n := by
+  by_cases hn : (ComplexShape.down ℕ).Rel n ((ComplexShape.down ℕ).next n)
+  · rw [toQuotientChains, homotopyCofiber.desc_f _ _ _ _ _ hn, Homotopy.ofEq_hom, Pi.zero_apply,
+      Pi.zero_apply, comp_zero, zero_add]
+  · rw [toQuotientChains, homotopyCofiber.desc_f' _ _ _ _ hn]
+
 variable {f} in
 /-- If `f` and `φ` are injective, the comparison from the mapping cone to the quotient complex is a
 quasi-isomorphism. -/
@@ -200,18 +210,11 @@ variable {G' H' : Type u} [Group G'] [Group H'] {A' : Rep.{u} k G'} {B' : Rep.{u
   {f' : G' →* H'} {φ' : A' ⟶ Rep.res f' B'} {f φ}
   {a : G →* G'} {α : A ⟶ Rep.res a A'} {b : H →* H'} {β : B ⟶ Rep.res b B'}
 
-/-- A commutative square of groups and coefficients induces a commutative square of complexes of
-inhomogeneous chains. -/
-lemma chainsMap_comp_chainsMap_of_comm (hab : f'.comp a = b.comp f)
-    (hαβ : ∀ x, φ'.hom (α.hom x) = β.hom (φ.hom x)) :
-    chainsMap a α ≫ chainsMap f' φ' = chainsMap f φ ≫ chainsMap b β := by
-  rw [← chainsMap_comp, ← chainsMap_comp]
-  exact chainsMap_congr hab (LinearMap.ext hαβ)
-
 /-- The map of quotient complexes induced by a commutative square of groups and coefficients. -/
 def quotientMap (hab : f'.comp a = b.comp f) (hαβ : ∀ x, φ'.hom (α.hom x) = β.hom (φ.hom x)) :
     quotientChains f φ ⟶ quotientChains f' φ' :=
-  cokernel.map _ _ (chainsMap a α) (chainsMap b β) (chainsMap_comp_chainsMap_of_comm hab hαβ)
+  cokernel.map _ _ (chainsMap a α) (chainsMap b β)
+    (TauCeti.groupHomology.chainsMap_comp_chainsMap_of_comm hab hαβ)
 
 @[reassoc (attr := simp)]
 lemma quotientπ_comp_quotientMap (hab : f'.comp a = b.comp f)
@@ -253,7 +256,7 @@ lemma quotientδ_comp_map (hf : Function.Injective f) [Mono φ]
     { τ₁ := chainsMap a α
       τ₂ := chainsMap b β
       τ₃ := quotientMap hab hαβ
-      comm₁₂ := chainsMap_comp_chainsMap_of_comm hab hαβ
+      comm₁₂ := TauCeti.groupHomology.chainsMap_comp_chainsMap_of_comm hab hαβ
       comm₂₃ := (quotientπ_comp_quotientMap hab hαβ).symm } _ _ _ _ _
 
 end Functoriality
