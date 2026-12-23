@@ -67,6 +67,8 @@ Let `f` be continuous and left invariant under the rational points `Γ_V`.
 * `TauCeti.IsotropicSplitting.centerCoeff_conjTranspose_mul_mul_adelicUnipotent_mul_adelicLevi`:
   for `a ∈ GL_p(E)`, `f_{D, a* T a}(n(c, b) m(q, g₀)) = f_{D,T}(n(c a*, a b a*) m(a q, g₀))`.
 * `TauCeti.IsotropicSplitting.continuous_partialMean`: for isotropic `u`, `f⁺` is continuous.
+* `TauCeti.IsotropicSplitting.partialMean_mul_of_forall_mul`: if `f` is right invariant under `h`,
+  so is `f⁺`.
 
 Let moreover `u`, `v` be isotropic with `u* J₀ v = 1`, and `det T ≠ 0`.
 
@@ -195,6 +197,14 @@ theorem partialMean_def (u : Matrix n₀ Unit E) (T : Matrix p p E)
       (GlobalNumberFields.principalMatrixProdSubgroup E Unit p).quotientMean fun b ↦
         D.centerCoeff T f (D.adelicLineShift hj u b * g) :=
   (rfl)
+
+/-- The partial mean of a function right invariant under `h` is right invariant under `h`. -/
+theorem partialMean_mul_of_forall_mul (u : Matrix n₀ Unit E) (T : Matrix p p E)
+    {f : adelicUnitaryGroup E s → ℂ} {h : adelicUnitaryGroup E s} (hh : ∀ x, f (x * h) = f x)
+    (g : adelicUnitaryGroup E s) :
+    D.partialMean hj u T f (g * h) = D.partialMean hj u T f g := by
+  have hf : (fun y ↦ f (y * h)) = f := funext hh
+  simp only [partialMean_def, ← mul_assoc, ← centerCoeff_comp_mul_right, hf]
 
 /-- The **shifted mean** `f⁺(n_v(a) g)` of an adelic row `a`, where `f⁺` is the partial mean along
 `u` and `n_v` the line shift along a second column `v` of the core; for isotropic `u` and `v` with

@@ -55,6 +55,8 @@ The main results are the laws of these elements:
 * the **Levi decomposition** `TauCeti.IsotropicSplitting.exists_eq_unipotent_mul_levi`: an element
   `g` of the unitary group with `g k = k a` is `n(c, b) m(a, g₀)`, where `g₀ = A₀⁻¹ ιᴴ A g ι` is its
   block on the core;
+* `TauCeti.IsotropicSplitting.levi_mul_eq_of_mul`: if `K` lies in the core and `G K = k β + K γ`,
+  the Levi element with the core block of `G` sends `K` to `K γ`;
 * `TauCeti.IsotropicSplitting.exists_eq_unipotent_iff`: the unipotent elements are exactly the
   elements fixing `k` pointwise with core block `1`, the unipotent radical of the parabolic;
   `TauCeti.IsotropicSplitting.exists_eq_unipotent_iff_mulVec` states this on vectors;
@@ -661,6 +663,22 @@ theorem levi_mul_l :
 theorem kCoord_mul_levi :
     D.kCoord * ((D.levi x : GL n R) : Matrix n n R) = (x.1 : Matrix p p R) * D.kCoord := by
   simp [val_levi, Matrix.mul_add, ← Matrix.mul_assoc]
+
+/-- Let `K` lie in the core of `D` (`kCoord K = 0` and `lCoord K = 0`), and let a matrix `G` send
+`K` to `k β + K γ`. If the core block of `m(a, g₀)` is the block `ιCoord G ι` of `G`, then
+`m(a, g₀)` sends `K` to `K γ`. -/
+theorem levi_mul_eq_of_mul {q : Type*} [Fintype q] {K : Matrix n q R} (hk : D.kCoord * K = 0)
+    (hl : D.lCoord * K = 0) {G : Matrix n n R} {β : Matrix p q R} {γ : Matrix q q R}
+    (hG : G * K = D.k * β + K * γ)
+    (hx : ((x.2 : GL n₀ R) : Matrix n₀ n₀ R) = D.ιCoord * G * D.ι) :
+    ((D.levi x : GL n R) : Matrix n n R) * K = K * γ := by
+  -- `K` lies in the core, so `K = ι ιCoord K`
+  have hK : K = D.ι * (D.ιCoord * K) := by
+    simpa [hk, hl] using (D.k_mul_kCoord_mul_add_ι_mul_ιCoord_mul_add_l_mul_lCoord_mul K).symm
+  conv_lhs => rw [hK, ← Matrix.mul_assoc, levi_mul_ι, hx]
+  simp only [Matrix.mul_assoc]
+  rw [← hK, hG, Matrix.mul_add, ← Matrix.mul_assoc D.ιCoord D.k, ιCoord_mul_k, Matrix.zero_mul,
+    zero_add, ← Matrix.mul_assoc D.ιCoord K, ← Matrix.mul_assoc D.ι, ← hK]
 
 end LeviAction
 

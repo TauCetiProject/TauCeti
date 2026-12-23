@@ -157,9 +157,9 @@ private theorem exists_subsingleton_cohomology_tensor_of_succ (b : Module.Basis 
     subsingleton_cohomology_X₃ hSm q (q + 1) rfl hE hK
   exact (subsingleton_cohomology_congr (β_ (Proj.twistingSheaf 𝒜 m) F) q).mp hF
 
-/-- Serre's vanishing theorem on `Proj (Sym_R M)` for a nonempty finite basis, in a single positive
+/-- Serre's vanishing theorem on `Proj (Sym_R M)` for a finite basis, in a single positive
 degree `q`. -/
-private theorem exists_subsingleton_cohomology_tensor_of_basis_deg [Nonempty κ]
+private theorem exists_subsingleton_cohomology_tensor_of_basis_deg
     (b : Module.Basis κ R M) (q : ℕ) (hq : 0 < q)
     (F : (Proj 𝒜).Modules) [F.IsQuasicoherent] [F.IsFiniteType] :
     ∃ m₀ : ℤ, ∀ m ≥ m₀, Subsingleton (Cohomology (F ⊗ Proj.twistingSheaf 𝒜 m) q) := by

@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.FDeriv.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Topology.Order.Basic
 import Mathlib.Analysis.Calculus.DSlope
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.Analysis.SpecificLimits.Basic
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Sinc
 
 /-!
 # Limits of sine and cosine at shrinking angles
@@ -18,18 +20,23 @@ import Mathlib.Analysis.SpecificLimits.Basic
 Powers of `cos (x / l)` tend to `1` when their natural exponents grow at most linearly in `l`.
 The lower bound follows from Bernoulli's inequality and `1 - θ² / 2 ≤ cos θ`.
 
+For `G` differentiable at `0`, dividing by `sin² t` instead of `t²` changes `G t / t²` only by
+`O(1 / t)` as `t → 0`, once the value `G 0` is used in the second quotient.
+
 On `ℂ`, `n sin (z / n) → z₀` as `n → ∞` and `z → z₀` jointly, since the divided difference of
 `sin` at `0` is continuous there with value `cos 0 = 1`.
 
 ## Main results
 
 * `Real.tendsto_cos_div_pow_of_le_mul`: `cos (x / l) ^ m l → 1` when `m l = O(l)`.
+* `DifferentiableAt.isBigO_div_sin_sq_sub`: `G t / sin² t - G 0 / t² = O(1 / t)` as `t → 0` for `G`
+  differentiable at `0`.
 * `Complex.tendsto_natCast_mul_sin_div_natCast`: `n sin (z / n) → z₀` as `n → ∞`, `z → z₀`.
 -/
 
 public section
 
-open Filter Topology
+open Filter Topology Asymptotics
 
 namespace Real
 
@@ -57,6 +64,22 @@ theorem tendsto_cos_div_pow_of_le_mul {m : ℕ → ℕ} {C : ℝ}
       (Nat.cast_nonneg (m l))]
 
 end Real
+
+/-- For `G` differentiable at `0`, `G t / sin² t - G 0 / t² = O(1 / t)` as `t → 0`. -/
+theorem DifferentiableAt.isBigO_div_sin_sq_sub {G : ℝ → ℝ} (hG : DifferentiableAt ℝ G 0) :
+    (fun t ↦ G t / Real.sin t ^ 2 - G 0 / t ^ 2) =O[𝓝 0] fun t ↦ t⁻¹ := by
+  -- `G t / sin² t = H t / t²` with `H = G / sinc²` differentiable at `0` and `H 0 = G 0`,
+  -- and `H t - H 0 = O(t)`.
+  have hH : DifferentiableAt ℝ (fun t ↦ G t / Real.sinc t ^ 2) 0 := by
+    fun_prop (disch := simp)
+  refine (hH.isBigO_sub.mul (isBigO_refl (fun t : ℝ ↦ (t ^ 2)⁻¹) _)).congr
+    (fun t ↦ ?_) (fun t ↦ ?_)
+  · simp only [← Real.mul_sinc, Real.sinc_zero]
+    ring
+  · rw [sub_zero]
+    rcases eq_or_ne t 0 with rfl | ht
+    · simp
+    · field_simp
 
 namespace Complex
 
