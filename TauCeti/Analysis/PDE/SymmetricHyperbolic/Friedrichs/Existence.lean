@@ -189,8 +189,10 @@ private theorem exists_isClassicalSolution_of_bounds (hn : n ≠ 0) {S : LinearS
     (fun i ↦ hcont (hAs i).continuous) (hcont hBs.continuous) hF.continuous hu₀.continuous hU
     (fun i ↦ by simpa only [coe_fwdQuot] using hW i)
   refine ⟨u, hcl, hu0, √n * (R + 3 + (T + 1) / μ), fun t _ x hx ↦ ?_⟩
-  obtain ⟨i, hi⟩ := PiLp.exists_lt_norm_of_sqrt_card_mul_lt_norm (x := x)
-    (by rwa [Fintype.card_fin])
+  obtain ⟨i, hi⟩ : ∃ i, R + 3 + (T + 1) / μ < ‖x i‖ := by
+    by_contra! H
+    exact hx.not_ge (by simpa only [Fintype.card_fin] using
+      PiLp.norm_le_sqrt_card_mul_of_forall_norm_le H)
   exact (hsupp t x i (by rwa [Real.norm_eq_abs] at hi)).1
 
 /-- **Existence for `A⁰ = 1` with finite regularity.** For a system with `n ≥ 1`, `A⁰ = 1`,
