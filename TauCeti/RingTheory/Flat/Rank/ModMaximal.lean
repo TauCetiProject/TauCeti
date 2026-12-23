@@ -34,8 +34,8 @@ If `M` has rank at most one, finite or not, any element of `M` outside `p • M`
   `finrank R M` elements of a proper submodule which contains `p • M` are linearly dependent
   modulo `p • M`.
 * `Ideal.exists_sub_smul_mem_smul_top`: any element outside `p • M` generates `M` modulo `p • M`.
-* `Ideal.nonempty_quotientEquiv_map_mkQ`: if `p • A ≤ B`, `¬ A ≤ B` and `A` is flat of rank at
-  most one, then the image of `A` modulo `B` is isomorphic to `R ⧸ p`.
+* `Ideal.nonempty_quotient_linearEquiv_map_mkQ`: if `p • A ≤ B`, `¬ A ≤ B` and `A` is flat of rank
+  at most one, then the image of `A` modulo `B` is isomorphic to `R ⧸ p`.
 -/
 
 public section
@@ -120,7 +120,7 @@ theorem exists_sub_smul_mem_smul_top [IsDomain R] [Module.Flat R M] (hM : Module
 /-- Let `R` be a domain, `p` a maximal ideal, and `A`, `B` submodules of an `R`-module, where `A`
 is flat of rank at most one. If `p • A ≤ B` and `A` is not contained in `B`, then the image of `A`
 modulo `B` is isomorphic to `R ⧸ p`. -/
-theorem nonempty_quotientEquiv_map_mkQ [IsDomain R] (p : Ideal R) [p.IsMaximal]
+theorem nonempty_quotient_linearEquiv_map_mkQ [IsDomain R] (p : Ideal R) [p.IsMaximal]
     (A B : Submodule R M) [Module.Flat R A] (hA : Module.rank R A ≤ 1) (hpA : p • A ≤ B)
     (hAB : ¬ A ≤ B) : Nonempty ((R ⧸ p) ≃ₗ[R] A.map B.mkQ) := by
   obtain ⟨g, hgA, hgB⟩ := not_le_iff_exists_mem_notMem.1 hAB
