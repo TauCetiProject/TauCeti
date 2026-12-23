@@ -51,6 +51,10 @@ random time yields a strongly measurable map
 (`MeasureTheory.stronglyMeasurable_stoppedValue_of_continuous`), with no filtration, stopping-time,
 or Borel state-space assumption.
 
+If a process is bounded by `a` before a random time `τ`, the supremum up to time `t` of the norm of
+the process stopped at `τ` is at most `a` plus the norm of its value at `min τ t`
+(`MeasureTheory.iSup_enorm_stoppedProcess_le_add`).
+
 For a random time with countable time set and measurable level sets, the integral of a stopped
 value over the part of a measurable set `A` where the time is finite is the sum of the integrals
 over the pieces `A ∩ {τ = j}` (`MeasureTheory.setLIntegral_stoppedValue_eq_tsum`), and Markov's
@@ -114,6 +118,20 @@ theorem stoppedProcess_of_eq [LinearOrder ι] {f : ι → Ω → β} {i : ι} {�
     rcases le_total j i with hji | hij
     · simp [stoppedProcess, h, ← WithTop.coe_min, min_eq_left hji, min_eq_right hji]
     · simp [stoppedProcess, h, ← WithTop.coe_min, min_eq_left hij, min_eq_right hij]
+
+/-- If `‖u s ω‖ ≤ a` for all `s < τ ω`, the supremum over the times `s ≤ t` of the norm of `u`
+stopped at `τ` is at most `a` plus the norm of the value at `min τ t`: only the value at `τ` is not
+controlled by `a`. -/
+theorem iSup_enorm_stoppedProcess_le_add [LinearOrder ι] [ENorm β] {t : ι} {ω : Ω}
+    {a : ENNReal}
+    (ha : ∀ s : ι, s < τ ω → ‖u s ω‖ₑ ≤ a) :
+    ⨆ s ≤ t, ‖stoppedProcess u τ s ω‖ₑ ≤ a + ‖stoppedValue u (fun ω ↦ min (τ ω) t) ω‖ₑ := by
+  refine iSup₂_le fun s hs ↦ ?_
+  rcases lt_or_ge (s : WithTop ι) (τ ω) with h | h
+  · rw [stoppedProcess_eq_of_le h.le]
+    exact (ha s h).trans le_self_add
+  · rw [stoppedProcess_eq_of_ge h, stoppedValue, min_eq_left (h.trans (WithTop.coe_le_coe.2 hs))]
+    exact le_add_self
 
 /-- On the finite-time event `{τ ≠ ⊤}`, subtracting the stopped value from the stopped value at a
 translated time agrees with sampling the shifted increment process at `τ`. -/

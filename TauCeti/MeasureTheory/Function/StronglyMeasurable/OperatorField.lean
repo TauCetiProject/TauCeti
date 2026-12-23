@@ -145,7 +145,7 @@ theorem AEFinStronglyMeasurable.clm_apply_of_forall {u : S → E}
 section Norming
 
 variable {S 𝕜 E F : Type*} [MeasurableSpace S] {μ : Measure S}
-  [DenselyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [DenselyNormedField 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
   [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
 
 /-- **Measurable almost norming vectors.** For a strongly measurable operator field
@@ -192,7 +192,7 @@ end Norming
 
 section NormingRpow
 
-variable {S X : Type*} [MeasurableSpace S] [NormedAddCommGroup X] [NormedSpace ℝ X]
+variable {S X : Type*} [MeasurableSpace S] [SeminormedAddCommGroup X] [NormedSpace ℝ X]
 
 omit [MeasurableSpace S] in
 /-- **Measurable almost norming vectors for real functionals.** For `c < 1`, a strongly measurable

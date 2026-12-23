@@ -71,6 +71,9 @@ semimartingales extend.
 * `TauCeti.SimpleProcess.isStronglyPredictable`: simple processes are strongly predictable.
 * `TauCeti.SimpleProcess.integral_ofNat_apply`: on `ℕ`, the elementary integral is the discrete
   martingale transform `∑_{k < min n t} B (W (k + 1)) (X (k + 1) - X k)`.
+* `TauCeti.SimpleProcess.exists_eq_sum_indicator_and_norm_le_of_disjoint`: heights held up to a
+  common time, at most one of which is nonzero at each `ω`, form a simple process with the same
+  bound.
 
 ## References
 
@@ -627,6 +630,61 @@ theorem isStronglyPredictable (V : SimpleProcess E 𝓕) : IsStronglyPredictable
       fun _ hA ↦ measurableSet_predictable_singleton_bot_prod hA).add
     (Finset.stronglyMeasurable_sum _ fun q _ ↦
       𝓕.stronglyMeasurable_indicator_Ioc_predictable q.1 q.2 (V.stronglyMeasurable_value q))
+
+/-! ### Heights held up to a common time -/
+
+/-- **The simple process of disjoint heights.** Hold finitely many heights `v d`, each known at time
+`d`, over the intervals `(d, T]`. If at most one of them is nonzero at each `ω`, a common bound `K`
+of the heights also bounds the simple process they form, although its intervals overlap. Its
+elementary integrals are the sums of the heights paired with the increments of the integrator. -/
+theorem exists_eq_sum_indicator_and_norm_le_of_disjoint {D : Finset ι} {T : ι}
+    (hDT : ∀ d ∈ D, d ≤ T) {v : ι → Ω → E} (hv : ∀ d ∈ D, StronglyMeasurable[𝓕 d] (v d))
+    {K : ℝ} (hK : 0 ≤ K) (hvK : ∀ d ∈ D, ∀ ω, ‖v d ω‖ ≤ K)
+    (hdisj : ∀ ω, ∀ d ∈ D, ∀ d' ∈ D, d' ≠ d → v d ω ≠ 0 → v d' ω = 0) :
+    ∃ V : SimpleProcess E 𝓕,
+      (∀ t ω, V t ω = ∑ d ∈ D, (Set.Ioc d T).indicator (fun _ ↦ v d ω) t) ∧
+      (∀ t ω, ‖V t ω‖ ≤ K) ∧
+      ∀ (B : E →L[ℝ] F →L[ℝ] G) (X : ι → Ω → F) (t : ι) (ω : Ω),
+        (V ●[B] X) t ω = ∑ d ∈ D, B (v d ω) (X (min T t) ω - X (min d t) ω) := by
+  classical
+  let e : ι ↪ ι × ι := ⟨fun d ↦ (d, T), Prod.mk_left_injective T⟩
+  let f : ι × ι →₀ Ω → E := (Finsupp.indicator D fun d _ ↦ v d).embDomain e
+  have hf (p : ι × ι) (hp : p ∈ f.support) : ∃ d ∈ D, (d, T) = p ∧ f p = v d := by
+    rw [Finsupp.support_embDomain, Finset.mem_map] at hp
+    obtain ⟨d, hd, rfl⟩ := hp
+    have hdD : d ∈ D := Finsupp.support_indicator_subset _ _ hd
+    exact ⟨d, hdD, rfl, (Finsupp.embDomain_apply_self _ _ _).trans (Finsupp.indicator_of_mem hdD _)⟩
+  let V : SimpleProcess E 𝓕 :=
+    { valueBot := 0
+      value := f
+      le_of_mem_support_value p hp := by
+        obtain ⟨d, hd, rfl, -⟩ := hf p hp
+        exact hDT d hd
+      stronglyMeasurable_valueBot := stronglyMeasurable_zero
+      stronglyMeasurable_value' p hp := by
+        obtain ⟨d, hd, rfl, h⟩ := hf p hp
+        exact h ▸ hv d hd
+      bounded_valueBot := ⟨0, by simp⟩
+      bounded_value := ⟨K, fun p hp ω ↦ by
+        obtain ⟨d, hd, -, h⟩ := hf p hp
+        exact h ▸ hvK d hd ω⟩ }
+  have hV (t : ι) (ω : Ω) : V t ω = ∑ d ∈ D, (Set.Ioc d T).indicator (fun _ ↦ v d ω) t := by
+    rw [toFun, show V.valueBot = 0 from rfl, show V.value = f from rfl, Pi.zero_apply,
+      Set.indicator_zero, zero_add, Finsupp.sum_embDomain, Finsupp.sum_indicator_index _ (by simp)]
+    rfl
+  refine ⟨V, hV, fun t ω ↦ ?_, fun B X t ω ↦ ?_⟩
+  · rw [hV]
+    by_cases h : ∃ d ∈ D, v d ω ≠ 0
+    · obtain ⟨d, hd, hd0⟩ := h
+      rw [Finset.sum_eq_single_of_mem d hd fun d' hd' hne ↦ by
+        simp [hdisj ω d hd d' hd' hne hd0]]
+      exact (norm_indicator_le_norm_self _ _).trans (hvK d hd ω)
+    · push Not at h
+      rw [Finset.sum_eq_zero fun d hd ↦ by simp [h d hd]]
+      simpa using hK
+  · rw [integral, show V.value = f from rfl, Finsupp.sum_embDomain,
+      Finsupp.sum_indicator_index _ (by simp)]
+    rfl
 
 /-! ### Simple processes on `ℕ` -/
 
