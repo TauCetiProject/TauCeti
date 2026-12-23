@@ -305,8 +305,8 @@ theorem standardChainTransition_comp_standardChainPeriodInclusion {a : Fin (r + 
   grind
 
 /-- **Compatibility with the period inclusions.** For a strictly increasing chain, a family of
-submodules `N i` of the base changes of the lattices `Λ_{a i}` that is compatible with the transitions
-of the chain is compatible with the inclusions `π Λ_{a 0} ⊆ Λ_{a i}`. -/
+submodules `N i` of the base changes of the lattices `Λ_{a i}` that is compatible with the
+transitions of the chain is compatible with the inclusions `π Λ_{a 0} ⊆ Λ_{a i}`. -/
 theorem map_standardChainPeriodInclusion_le {A : Type*} [CommRing A] [Algebra R A]
     {a : Fin (r + 1) → Fin h} (ha : StrictMono a)
     {N : Fin (r + 1) → Submodule A (A ⊗[R] (Fin h → R))}
