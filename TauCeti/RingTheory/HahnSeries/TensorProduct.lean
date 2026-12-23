@@ -187,24 +187,17 @@ of scalar series times constant vectors. -/
 theorem exists_sum_smul_single_zero [Module.Finite R V] (x : HahnModule Γ R V) :
     ∃ (s : Finset V) (a : V → HahnSeries Γ R),
       ∑ v ∈ s, a v • of R (single 0 v) = x := by
-  classical
   obtain ⟨s, hs⟩ := Module.Finite.fg_top (R := R) (M := V)
-  have hex (g : Γ) : ∃ c : V → R, ∑ v ∈ s, c v • v = ((of R).symm x).coeff g := by
-    have : ((of R).symm x).coeff g ∈ Submodule.span R (s : Set V) := by
-      rw [hs]; trivial
-    obtain ⟨c, -, hc⟩ := Submodule.mem_span_finset.mp this
-    exact ⟨c, hc⟩
-  choose c hc using hex
-  refine ⟨s, fun v ↦ ⟨fun g ↦ if g ∈ ((of R).symm x).support then c g v else 0,
-    ((of R).symm x).isPWO_support.mono (by intro g hg; by_contra h; exact hg (by simp [h]))⟩, ?_⟩
-  apply HahnModule.ext
+  -- Lift the coefficients along the surjection `c ↦ ∑ v ∈ s, c v • v`.
+  let f : (V → R) →ₗ[R] V := ∑ v ∈ s, (LinearMap.proj v).smulRight v
+  obtain ⟨y, hy⟩ := (HahnSeries.exists_map_eq_iff (f := f) (x := (of R).symm x)).2 fun g ↦ by
+    obtain ⟨c, -, hc⟩ := Submodule.mem_span_finset.mp (hs.ge (Submodule.mem_top (x := _)))
+    exact ⟨c, by simpa [f] using hc⟩
+  refine ⟨s, fun v ↦ y.map (LinearMap.proj v : (V → R) →ₗ[R] R), HahnModule.ext _ _ ?_⟩
   funext g
-  rw [← ofLinearEquiv_symm_apply]
-  simp only [map_sum, ofLinearEquiv_symm_apply, coeff_sum, coeff_smul_single_zero]
-  by_cases hg : g ∈ ((of R).symm x).support
-  · simp [hg, hc g]
-  · simp only [HahnSeries.mem_support, not_not] at hg
-    simp [hg]
+  rw [← ofLinearEquiv_symm_apply, ← hy]
+  simp only [map_sum, ofLinearEquiv_symm_apply, coeff_sum, coeff_smul_single_zero, map_coeff,
+    f, LinearMap.sum_apply, LinearMap.smulRight_apply]
 
 /-- The scalar-extension map is surjective for finitely generated coefficient modules. -/
 theorem tensorProductToHahnModule_surjective [Module.Finite R V] :
@@ -280,19 +273,14 @@ theorem mem_range_tensorProductToHahnModule_iff (x : HahnModule Γ K V) :
     exact ⟨S, (Submodule.fg_iff_finiteDimensional S).mp hS, hz⟩
   · rintro ⟨S, hS, hx⟩
     let := hS
-    let y : HahnSeries Γ S :=
-      { coeff := fun g ↦ ⟨((of K).symm x).coeff g, hx g⟩
-        isPWO_support' := ((of K).symm x).isPWO_support.mono (by
-          intro g hg
-          simpa only [Function.mem_support, HahnSeries.mem_support, ne_eq, Subtype.ext_iff,
-            ZeroMemClass.coe_zero]
-            using hg) }
+    obtain ⟨y, hy⟩ := HahnSeries.exists_map_eq_iff.2 fun g ↦ (⟨⟨_, hx g⟩, S.subtype_apply _⟩ :
+      ((of K).symm x).coeff g ∈ Set.range S.subtype)
     obtain ⟨z, hz⟩ := (tensorProductEquiv Γ K S).surjective (of K y)
     refine ⟨TensorProduct.map (.id : HahnSeries Γ K →ₗ[K] _) S.subtype z, ?_⟩
     apply HahnModule.ext
     funext g
-    rw [coeff_tensorProductToHahnModule_map, ← tensorProductEquiv_apply, hz]
-    simp [y]
+    rw [coeff_tensorProductToHahnModule_map, ← tensorProductEquiv_apply, hz,
+      Equiv.symm_apply_apply, ← hy, HahnSeries.map_coeff]
 
 end Field
 

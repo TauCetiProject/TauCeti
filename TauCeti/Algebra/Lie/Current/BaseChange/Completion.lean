@@ -241,10 +241,10 @@ variable [Module.Finite R S] [Module.Projective R S]
 theorem completedEnvelopingBaseChangeHom_bijective :
     Function.Bijective (completedEnvelopingBaseChangeHom S Φ hΦ hΦs a) := by
   have := Module.finitePresentation_of_projective R S
-  refine ⟨?_, completedEnvelopingBaseChangeHom_surjective S Φ hΦ hΦs a⟩
-  rw [funext (completedEnvelopingBaseChangeHom_apply S Φ hΦ hΦs a)]
-  exact ModuleTower.limBaseChange_injective _ _ _ (envelopingBaseChangeHom_bijective S Φ hΦ hΦs a)
-    fun n ↦ (orderLeftIdeal_baseChange S Φ hΦ hΦs a n).le
+  rw [funext (completedEnvelopingBaseChangeHom_apply S Φ hΦ hΦs a),
+    ← ModuleTower.coe_limBaseChangeEquiv _ fU (fun n ↦ orderLeftIdeal_baseChange S Φ hΦ hΦs a n)
+      (envelopingBaseChangeHom_bijective S Φ hΦ hΦs a)]
+  exact LinearEquiv.bijective _
 
 /-- **The completed enveloping algebra commutes with finite projective coefficient extension**:
 the isomorphism of `S`-algebras `S ⊗[R] Û ≃ Û_S` given by
