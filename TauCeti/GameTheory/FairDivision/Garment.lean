@@ -69,7 +69,7 @@ theorem garmentShare_monotone (a b : ℝ) : Monotone (garmentShare a b) := by
   intro s t hst
   have h₁ := abs_max_sub_max_le_abs (t - a) (s - a) 0
   rw [show t - a - (s - a) = t - s by ring, abs_of_nonneg (sub_nonneg.2 hst)] at h₁
-  have h₂ : max (s - b) 0 ≤ max (t - b) 0 := max_le_max_left _ (by linarith)
+  have h₂ : max (s - b) 0 ≤ max (t - b) 0 := max_le_max_left _ (sub_le_sub_right hst b)
   unfold garmentShare
   rw [div_le_div_iff_of_pos_right two_pos]
   linarith [le_abs_self (max (t - a) 0 - max (s - a) 0)]
@@ -103,7 +103,7 @@ claim, exactly one division of `E` is pairwise consistent with the contested-gar
 theorem existsUnique_isDivision_isGarmentConsistent (hd : ∀ i, 0 ≤ d i) (hE : 0 ≤ E)
     (hED : E ≤ ∑ i, d i) :
     ∃! x : ι → ℝ, IsDivision d E x ∧ IsGarmentConsistent d x := by
-  have hhalf : ∑ i, d i / 2 = (∑ i, d i) / 2 := by simp only [div_eq_mul_inv, Finset.sum_mul]
+  have hhalf : ∑ i, d i / 2 = (∑ i, d i) / 2 := by rw [eq_comm, Finset.mul_sum]; exact Finset.sum_congr rfl fun i _ ↦ by ring
   obtain ⟨l, hl0, hl⟩ := exists_sum_min_half_eq (c := min E ((∑ i, d i) - E))
     (le_min hE (sub_nonneg.2 hED))
     (by
