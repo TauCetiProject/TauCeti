@@ -50,8 +50,10 @@ the `C`-structure of `Λ^d` is not part of the functor.
 * `TauCeti.SympatheticVectorSpace.app_ne_zero_of_app_ne_zero`: a value of a map from a constant
   Vector Space into `𝕍^d` that is nonzero over one sympathetic algebra is nonzero over every
   other one: transport it through a `C`-valued point and the structure map.
-* `TauCeti.SympatheticVectorSpace.mono_of_finrank_eq_one`: so a nonzero map from a constant line
-  into `𝕍^d` is a monomorphism.
+* `TauCeti.SympatheticVectorSpace.mono_of_injective_app`: so a map from a constant Vector Space
+  into `𝕍^d` that is injective over one sympathetic algebra is a monomorphism.
+* `TauCeti.SympatheticVectorSpace.mono_of_finrank_eq_one`: in particular, a nonzero map from a
+  constant line into `𝕍^d` is a monomorphism.
 
 ## References
 
@@ -228,20 +230,31 @@ theorem app_ne_zero_of_app_ne_zero {d : ℕ} {V : ModuleCat.{v} ℚ_[p]}
     exact congrFun (h : ((f.app Λ).hom x : Fin d → Λ) = 0) i
   exact hφ ((algebraMap C Λ).injective (by simpa [u] using h0))
 
+/-- **A map from a constant Vector Space into `𝕍^d` that is injective over one sympathetic
+algebra is a monomorphism.** -/
+theorem mono_of_injective_app {d : ℕ} {V : ModuleCat.{v} ℚ_[p]}
+    (f : (Functor.const (SympatheticAlgebra.{u, v} p C)).obj V ⟶
+      SympatheticVectorSpace.affine p C d)
+    {Λ₀ : SympatheticAlgebra.{u, v} p C} (h : Function.Injective (f.app Λ₀).hom) : Mono f := by
+  have (Λ : SympatheticAlgebra.{u, v} p C) : Mono (f.app Λ) := by
+    refine (ModuleCat.mono_iff_injective _).mpr
+      ((injective_iff_map_eq_zero (f.app Λ).hom).mpr fun x hx ↦ ?_)
+    by_contra hx0
+    exact app_ne_zero_of_app_ne_zero f ((map_ne_zero_iff _ h).mpr hx0) Λ hx
+  exact NatTrans.mono_of_mono_app f
+
 /-- **A nonzero map from a constant line into `𝕍^d` is a monomorphism.** -/
 theorem mono_of_finrank_eq_one {d : ℕ} {V : ModuleCat.{v} ℚ_[p]} (hV : Module.finrank ℚ_[p] V = 1)
     (f : (Functor.const (SympatheticAlgebra.{u, v} p C)).obj V ⟶
       SympatheticVectorSpace.affine p C d)
     (hf : f ≠ 0) : Mono f := by
   have : IsSimpleModule ℚ_[p] V := isSimpleModule_iff_finrank_eq_one.mpr hV
-  obtain ⟨Λ₀, x, hx⟩ : ∃ Λ₀ x, (f.app Λ₀).hom x ≠ 0 := by
+  obtain ⟨Λ₀, hΛ₀⟩ : ∃ Λ₀, f.app Λ₀ ≠ 0 := by
     by_contra! h
-    exact hf (NatTrans.ext (funext fun Λ ↦ ModuleCat.hom_ext (LinearMap.ext (h Λ))))
-  have (Λ : SympatheticAlgebra.{u, v} p C) : Mono (f.app Λ) := by
-    refine (ModuleCat.mono_iff_injective _).mpr
-      ((LinearMap.injective_or_eq_zero (M := V) (f.app Λ).hom).resolve_right fun h ↦ ?_)
-    exact app_ne_zero_of_app_ne_zero f hx Λ (by rw [h, LinearMap.zero_apply])
-  exact NatTrans.mono_of_mono_app f
+    exact hf (NatTrans.ext (funext h))
+  exact mono_of_injective_app f
+    ((LinearMap.injective_or_eq_zero (M := V) (f.app Λ₀).hom).resolve_right
+      fun h ↦ hΛ₀ (ModuleCat.hom_ext h))
 
 end ConstantLine
 

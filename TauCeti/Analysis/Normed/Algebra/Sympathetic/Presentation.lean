@@ -29,8 +29,8 @@ affine line, and its height counts the `ℚ_p`-lines added in the first sequence
 in the second. In this file these two integers are invariants of the presentation, not of `W`.
 For the classical base `C = ℂ_p`, Colmez's Dimension theorem shows that they do not depend on the
 chosen presentation, so that they define the Dimension `(dim W, ht W)` of `W`; its proof uses the
-abelian structure of the category of Banach–Colmez spaces. No such independence is claimed, or
-true in general, for the other base fields `C` allowed here.
+abelian structure of the category of Banach–Colmez spaces. No such independence is claimed for
+the other base fields `C` allowed here.
 
 This file sets up presentations (`TauCeti.SympatheticVectorSpace.BanachColmezPresentation`) and
 the predicate `TauCeti.SympatheticVectorSpace.IsBanachColmez`, transports presentations along
