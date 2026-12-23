@@ -43,8 +43,9 @@ this one along `LinearMap.toContinuousLinearMap`.
 
 ## Main definitions
 
-* `ContRepresentation.dual`: the contragredient action on the strong dual,
-  `ℓ ↦ ℓ ∘ π g⁻¹`, as the Hom representation into the trivial scalar representation.
+* `ContRepresentation.dual`: over a nontrivially normed field, the contragredient group action
+  `ℓ ↦ ℓ ∘ π g⁻¹` on the strong dual, as the Hom representation into the trivial scalar
+  representation. It requires no inner product, finite-dimensionality or completeness of `V`.
 * `ContRepresentation.linHom`: the Hom representation `T ↦ ρ g ∘ T ∘ π g⁻¹` on
   `V →L[𝕜] W`.
 * `ContRepresentation.biLinHom`: its two-sided form, the representation of `G × H` on
@@ -56,6 +57,7 @@ this one along `LinearMap.toContinuousLinearMap`.
 
 ## Main statements
 
+* `ContRepresentation.dual_apply_apply`: evaluation is `ℓ (π g⁻¹ v)`.
 * `ContRepresentation.continuous_linHom` and `ContRepresentation.continuous_biLinHom`: the Hom
   representation of two representations with continuous operator-valued action again has one, and
   likewise for the two-sided form.
@@ -126,13 +128,15 @@ theorem linHom_apply_apply (g : G) (T : V →L[𝕜] W) (v : V) :
   rw [linHom_apply]
   rfl
 
-/-- The continuous dual representation: the contragredient action `ℓ ↦ ℓ ∘ π g⁻¹` on the
-strong dual, constructed as the Hom representation into the trivial scalar representation. -/
+/-- The contragredient group representation on `StrongDual 𝕜 V`, with continuous linear action
+operators `ℓ ↦ ℓ ∘ π g⁻¹`, constructed as the Hom representation into the trivial scalar
+representation. This definition assumes no inner product, finite-dimensionality or completeness
+of `V`; it does not assert continuity of the operator-valued group action. -/
 noncomputable def dual (π : ContRepresentation 𝕜 G V) :
     ContRepresentation 𝕜 G (StrongDual 𝕜 V) :=
   linHom π (trivial 𝕜 G 𝕜)
 
-/-- Evaluation of the continuous dual action. -/
+/-- Evaluation of the contragredient action at a functional and vector is `ell (π g⁻¹ v)`. -/
 @[simp]
 theorem dual_apply_apply (π : ContRepresentation 𝕜 G V) (g : G)
     (ell : StrongDual 𝕜 V) (v : V) :

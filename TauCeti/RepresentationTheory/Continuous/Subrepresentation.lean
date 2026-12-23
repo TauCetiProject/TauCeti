@@ -27,7 +27,6 @@ by its range, the representations underlying `TopRep.ker` and `TopRep.coker`.
   subrepresentation into its ambient representation.
 * `ContRepresentation.quotient`: a continuous representation descended to the quotient by an
   invariant submodule, the continuous counterpart of `Representation.quotient`.
-* `ContRepresentation.quotientMap`: the canonical continuous intertwiner to the quotient.
 * `ContIntertwiningMap.kerRepresentation`: the action on the kernel of an intertwining map.
 * `ContIntertwiningMap.cokerRepresentation`: the action on the quotient by its range.
 
@@ -156,30 +155,13 @@ def quotient (π : ContRepresentation R G V) (W : Submodule R V)
         obtain ⟨v, rfl⟩ := W.mkQ_surjective v
         simp }
 
+variable {π : ContRepresentation R G V} {W : Submodule R V} {hW : ∀ g, ∀ v ∈ W, π g v ∈ W}
+
 /-- The descended action on the class of `v` is the class of the ambient action on `v`. -/
 @[simp]
-theorem quotient_apply_mk {π : ContRepresentation R G V} {W : Submodule R V}
-    {hW : ∀ g, ∀ v ∈ W, π g v ∈ W} (g : G) (v : V) :
+theorem quotient_apply_mk (g : G) (v : V) :
     quotient π W hW g (Submodule.Quotient.mk v) = Submodule.Quotient.mk (π g v) :=
   (rfl)
-
-/-- The canonical map to a stable quotient, bundled as a continuous intertwiner. -/
-noncomputable def quotientMap (π : ContRepresentation R G V) (W : Submodule R V)
-    (hW : ∀ g, ∀ v ∈ W, π g v ∈ W) : π →ⁱL π.quotient W hW where
-  __ := W.mkQL
-  isIntertwining' g := by
-    ext v
-    simpa only [ContinuousLinearMap.comp_apply, Submodule.mkQL_apply, Submodule.mkQ_apply] using
-      (ContRepresentation.quotient_apply_mk (π := π) (W := W) (hW := hW) g v).symm
-
-/-- The canonical quotient intertwiner sends a vector to its quotient class. -/
-@[simp]
-theorem quotientMap_apply (π : ContRepresentation R G V) (W : Submodule R V)
-    (hW : ∀ g, ∀ v ∈ W, π g v ∈ W) (v : V) :
-    π.quotientMap W hW v = Submodule.Quotient.mk v :=
-  (Submodule.mkQL_apply W v).trans (Submodule.mkQ_apply W v)
-
-variable {π : ContRepresentation R G V} {W : Submodule R V} {hW : ∀ g, ∀ v ∈ W, π g v ∈ W}
 
 /-- The underlying representation of a descended continuous representation is the descended
 underlying representation. -/

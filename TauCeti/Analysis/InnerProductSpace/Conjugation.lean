@@ -22,8 +22,6 @@ of conjugating the matrix of `A` entrywise.
 
 * `OrthonormalBasis.conjugation`: the conjugate-linear isometric involution attached to an
   orthonormal basis.
-* `OrthonormalBasis.conjugateToDualLinearEquiv`: coordinate conjugation followed by the Riesz
-  map, a linear equivalence with the strong dual over any `RCLike` field.
 * `OrthonormalBasis.conjCLM`: conjugation of continuous linear operators, `A ↦ J ∘ A ∘ J`, itself
   a conjugate-linear isometric involution of the operators.
 
@@ -168,28 +166,6 @@ theorem conjCLM_conjCLM (A : V →L[𝕜] V) : e.conjCLM (e.conjCLM A) = A := by
   simpa only [conjCLM_symm] using e.conjCLM.symm_apply_apply A
 
 end ConjugateOperator
-
-section ConjugateDual
-
-variable {𝕜 ι V : Type*} [RCLike 𝕜] [Fintype ι] [NormedAddCommGroup V] [InnerProductSpace 𝕜 V]
-
-/-- Coordinate conjugation followed by the Riesz map gives a linear equivalence with the
-strong dual.  Both factors are star-semilinear, so their composite is linear. -/
-noncomputable def conjugateToDualLinearEquiv (e : OrthonormalBasis ι 𝕜 V) :
-    V ≃ₗ[𝕜] StrongDual 𝕜 V := by
-  letI : FiniteDimensional 𝕜 V := Module.Finite.of_basis e.toBasis
-  letI : CompleteSpace V := FiniteDimensional.completeSpace 𝕜 V
-  exact e.conjugation.toLinearEquiv.trans (InnerProductSpace.toDual 𝕜 V).toLinearEquiv
-
-/-- Evaluation of the basis-dependent conjugate-to-dual equivalence. -/
-@[simp]
-theorem conjugateToDualLinearEquiv_apply_apply (e : OrthonormalBasis ι 𝕜 V) (v w : V) :
-    e.conjugateToDualLinearEquiv v w = ⟪e.conjugation v, w⟫_𝕜 := by
-  let _ : FiniteDimensional 𝕜 V := Module.Finite.of_basis e.toBasis
-  let _ : CompleteSpace V := FiniteDimensional.completeSpace 𝕜 V
-  rfl
-
-end ConjugateDual
 
 end OrthonormalBasis
 

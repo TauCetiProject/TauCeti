@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.Projection.Submodule
 public import Mathlib.Analysis.InnerProductSpace.ProdL2
 public import Mathlib.RepresentationTheory.Semisimple
 public import Mathlib.RepresentationTheory.Submodule
+public import TauCeti.Analysis.InnerProductSpace.Projection.Completeness
 public import TauCeti.RepresentationTheory.Continuous.Unitary.Basic
 public import TauCeti.RepresentationTheory.Subrepresentation
 
@@ -33,8 +34,9 @@ complemented.
 
 * `ContRepresentation.IsUnitary.orthogonalRepresentation`: the restricted action on the
   orthogonal complement of an invariant submodule.
-* `ContRepresentation.IsUnitary.quotientEquivOrthogonal`: the isometric equivariant identification
-  of a quotient with the orthogonal complement.
+* `ContRepresentation.IsUnitary.quotientEquivOrthogonal`: for an invariant submodule `W` with
+  `W.HasOrthogonalProjection`, the equivariant equivalence from the native quotient to `Wᗮ`.
+  Norm preservation and isometry are stated by the separate results below.
 * `ContRepresentation.IsUnitary.orthogonalSubrepresentation`: the orthogonal complement of
   a subrepresentation of a unitary representation, as a subrepresentation.
 * `ContRepresentation.IsUnitary.starProjectionIntertwiner`: the orthogonal projection onto
@@ -42,8 +44,12 @@ complemented.
 
 ## Main results
 
-* `ContRepresentation.IsUnitary.isUnitary_quotient`: the descended action is unitary for the
+* `ContRepresentation.IsUnitary.isUnitary_quotient`: for a unitary group representation and an
+  invariant `W` with `W.HasOrthogonalProjection`, the native descended action is unitary for the
   canonical quotient inner product.
+* `ContRepresentation.IsUnitary.quotientEquivOrthogonal_apply` and
+  `ContRepresentation.IsUnitary.quotientEquivOrthogonal_symm_apply_eq`: forward and inverse
+  evaluation agree with Mathlib's native quotient/complement isometry.
 * `ContRepresentation.IsUnitary.norm_quotientEquivOrthogonal_apply` and
   `ContRepresentation.IsUnitary.isometry_quotientEquivOrthogonal`: the equivariant identification
   preserves norms and distances.
@@ -201,7 +207,8 @@ theorem toSubmodule_orthogonalSubrepresentation (hπ : IsUnitary π)
     (hπ.orthogonalSubrepresentation σ).toSubmodule = σ.toSubmoduleᗮ :=
   (rfl)
 
-/-- The representation carried by the Hermitian orthogonal complement of a stable subspace. -/
+/-- For a unitary group representation and an invariant submodule `W`, the restricted action
+on `Wᗮ`. This construction does not require an orthogonal projection. -/
 abbrev orthogonalRepresentation (hπ : IsUnitary π)
     (hW : ∀ g, ∀ v ∈ W, π g v ∈ W) : ContRepresentation 𝕜 G Wᗮ :=
   π.subrepresentation Wᗮ (hπ.apply_mem_orthogonal hW)
@@ -210,8 +217,10 @@ section Quotient
 
 variable [W.HasOrthogonalProjection]
 
-/-- A unitary stable quotient is canonically equivalent to the restricted action on the
-orthogonal complement. -/
+/-- For a unitary group representation and an invariant `W` with `W.HasOrthogonalProjection`,
+the native quotient representation is equivariantly equivalent to the restricted action on `Wᗮ`.
+The underlying map is Mathlib's `W.quotientEquivOrthogonal`. Its norm preservation and isometry are
+separate lemmas; unitarity of the quotient is `isUnitary_quotient`. -/
 noncomputable def quotientEquivOrthogonal (hπ : IsUnitary π)
     (hW : ∀ g, ∀ v ∈ W, π g v ∈ W) :
     (π.quotient W hW).Equiv (hπ.orthogonalRepresentation hW) :=
@@ -221,21 +230,37 @@ noncomputable def quotientEquivOrthogonal (hπ : IsUnitary π)
       ext ⟨v, hv⟩
       simp [Submodule.quotientEquivOrthogonal_symm_eq_mk]).symm
 
+/-- Forward evaluation from `V ⧸ W` to `Wᗮ` agrees with Mathlib's native quotient isometry. -/
+@[simp]
+theorem quotientEquivOrthogonal_apply (hπ : IsUnitary π)
+    (hW : ∀ g, ∀ v ∈ W, π g v ∈ W) (x : V ⧸ W) :
+    hπ.quotientEquivOrthogonal hW x = W.quotientEquivOrthogonal x := by
+  simp [quotientEquivOrthogonal]
+
+/-- Inverse evaluation from `Wᗮ` to `V ⧸ W` agrees with the inverse native quotient isometry. -/
+@[simp]
+theorem quotientEquivOrthogonal_symm_apply_eq (hπ : IsUnitary π)
+    (hW : ∀ g, ∀ v ∈ W, π g v ∈ W) (v : Wᗮ) :
+    (hπ.quotientEquivOrthogonal hW).symm v = W.quotientEquivOrthogonal.symm v := by
+  simp [quotientEquivOrthogonal]
+
 /-- The quotient/complement equivalence is the native orthogonal projection on representatives. -/
 @[simp]
 theorem quotientEquivOrthogonal_apply_mk (hπ : IsUnitary π)
     (hW : ∀ g, ∀ v ∈ W, π g v ∈ W) (v : V) :
     hπ.quotientEquivOrthogonal hW (Submodule.Quotient.mk v) =
       Wᗮ.orthogonalProjectionOnto v := by
-  simp [quotientEquivOrthogonal, Submodule.orthogonalProjectionOnto_apply_eq_projectionOnto]
+  rw [quotientEquivOrthogonal_apply]
+  simp [Submodule.orthogonalProjectionOnto_apply_eq_projectionOnto]
 
 /-- The inverse quotient/complement equivalence sends an orthogonal vector to its quotient
 class. -/
 @[simp]
 theorem quotientEquivOrthogonal_symm_apply (hπ : IsUnitary π)
     (hW : ∀ g, ∀ v ∈ W, π g v ∈ W) (v : Wᗮ) :
-    (hπ.quotientEquivOrthogonal hW).symm v = Submodule.Quotient.mk (v : V) :=
-  W.quotientEquivOrthogonal_symm_eq_mk v v.property
+    (hπ.quotientEquivOrthogonal hW).symm v = Submodule.Quotient.mk (v : V) := by
+  rw [quotientEquivOrthogonal_symm_apply_eq]
+  exact W.quotientEquivOrthogonal_symm_eq_mk v v.property
 
 /-- The quotient/complement equivalence intertwines the native descended action. -/
 theorem quotientEquivOrthogonal_map (hπ : IsUnitary π)
@@ -248,8 +273,9 @@ theorem quotientEquivOrthogonal_map (hπ : IsUnitary π)
 @[simp]
 theorem norm_quotientEquivOrthogonal_apply (hπ : IsUnitary π)
     (hW : ∀ g, ∀ v ∈ W, π g v ∈ W) (x : V ⧸ W) :
-    ‖(hπ.quotientEquivOrthogonal hW x : V)‖ = ‖x‖ :=
-  W.quotientEquivOrthogonal.norm_map x
+    ‖(hπ.quotientEquivOrthogonal hW x : V)‖ = ‖x‖ := by
+  rw [quotientEquivOrthogonal_apply]
+  exact W.quotientEquivOrthogonal.norm_map x
 
 /-- The equivariant quotient/complement identification is an isometry. -/
 theorem isometry_quotientEquivOrthogonal (hπ : IsUnitary π)
@@ -257,26 +283,18 @@ theorem isometry_quotientEquivOrthogonal (hπ : IsUnitary π)
     Isometry (hπ.quotientEquivOrthogonal hW) :=
   AddMonoidHomClass.isometry_of_norm _ (hπ.norm_quotientEquivOrthogonal_apply hW)
 
-local instance : IsClosed (W : Set V) := by
-  rw [← W.orthogonal_orthogonal]
-  exact Wᗮ.isClosed_orthogonal
-
 /-- The native descended action preserves the canonical quotient inner product. -/
 theorem inner_quotient_map_map (hπ : IsUnitary π) (hW : ∀ g, ∀ v ∈ W, π g v ∈ W)
     (g : G) (x y : V ⧸ W) :
     ⟪(π.quotient W hW) g x, (π.quotient W hW) g y⟫_𝕜 = ⟪x, y⟫_𝕜 := by
   rw [Submodule.inner_quotient_eq, Submodule.inner_quotient_eq]
-  -- `inner_quotient_eq` exposes the native quotient isometry, whose underlying linear
-  -- equivalence is definitionally `quotientEquivOrthogonal`; state that bridge explicitly
-  -- before applying equivariance on the orthogonal complement.
-  change ⟪hπ.quotientEquivOrthogonal hW ((π.quotient W hW) g x),
-      hπ.quotientEquivOrthogonal hW ((π.quotient W hW) g y)⟫_𝕜 =
-    ⟪hπ.quotientEquivOrthogonal hW x, hπ.quotientEquivOrthogonal hW y⟫_𝕜
+  simp only [← hπ.quotientEquivOrthogonal_apply hW]
   rw [hπ.quotientEquivOrthogonal_map hW, hπ.quotientEquivOrthogonal_map hW]
   exact (hπ.subrepresentation (hπ.apply_mem_orthogonal hW)).inner_map_map g _ _
 
-/-- The native descended representation on a stable quotient is unitary for its canonical
-quotient inner product. -/
+/-- For an invariant `W` with `W.HasOrthogonalProjection`, the quotient of a unitary group
+representation is unitary for its canonical quotient inner product. No finite-dimensionality or
+ambient completeness argument is required. -/
 theorem isUnitary_quotient (hπ : IsUnitary π) (hW : ∀ g, ∀ v ∈ W, π g v ∈ W) :
     (π.quotient W hW).IsUnitary := by
   refine (isUnitary_iff_norm_map _).mpr fun g ↦ ?_
