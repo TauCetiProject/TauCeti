@@ -280,7 +280,7 @@ theorem lintegral_passageTime_add (x y : ι → ℤ) :
       meanPassageTime ν y := by
   rw [meanPassageTime_def]
   let e := (Equiv.refl ι).prodCongr (Equiv.addRight x)
-  rw [← lintegral_infinitePi_const_comp_equiv ν e (fun τ ↦ (passageTime τ 0 y : ℝ≥0∞))]
+  rw [← lintegral_infinitePi_comp_equiv (fun _ ↦ ν) e (fun τ ↦ (passageTime τ 0 y : ℝ≥0∞))]
   refine lintegral_congr fun τ ↦ ?_
   have he : τ ∘ e = translateWeights x τ := by
     funext a
@@ -440,7 +440,7 @@ theorem meanPassageTime_comp_equiv {κ : Type*} [DecidableEq κ] (σ : κ ≃ ι
     meanPassageTime ν (x ∘ σ) = meanPassageTime ν x := by
   let e := σ.symm.prodCongr (σ.symm.arrowCongr (Equiv.refl ℤ))
   rw [meanPassageTime_def, meanPassageTime_def,
-    ← lintegral_infinitePi_const_comp_equiv ν e (fun τ ↦ (passageTime τ 0 x : ℝ≥0∞))]
+    ← lintegral_infinitePi_comp_equiv (fun _ ↦ ν) e (fun τ ↦ (passageTime τ 0 x : ℝ≥0∞))]
   refine lintegral_congr fun τ ↦ ?_
   have h := passageTime_comp_equiv τ σ 0 x
   rw [Pi.zero_comp] at h
@@ -489,9 +489,7 @@ noncomputable def timeConstant (ν : Measure ℝ≥0) : ℝ≥0∞ :=
 
 /-- Unfolding `timeConstant`. -/
 theorem timeConstant_def (ν : Measure ℝ≥0) :
-    timeConstant (d := d) ν = ⨅ (n : ℕ) (_ : 0 < n),
-      (∫⁻ τ, (passageTime τ 0 (n • Pi.single 0 1) : ℝ≥0∞)
-        ∂(Measure.infinitePi fun _ : Fin d × (Fin d → ℤ) ↦ ν)) / n :=
+    timeConstant (d := d) ν = timeConstantAt ν (Pi.single (0 : Fin d) 1) :=
   (rfl)
 
 /-- The directional constant along any coordinate axis equals the axial time constant. -/
@@ -505,7 +503,8 @@ theorem timeConstantAt_single (ν : Measure ℝ≥0) (i : Fin d) :
 /-- For constant weights `c`, the time constant is `c`. -/
 @[simp]
 theorem timeConstant_dirac (c : ℝ≥0) : timeConstant (d := d) (Measure.dirac c) = c := by
-  rw [timeConstant_def, Measure.infinitePi_dirac (fun _ ↦ c)]
+  simp only [timeConstant_def, timeConstantAt_def, meanPassageTime_def,
+    Measure.infinitePi_dirac (fun _ ↦ c)]
   have h (n : ℕ) (hn : 0 < n) : (∫⁻ τ, (passageTime τ 0 (n • Pi.single (0 : Fin d) 1) : ℝ≥0∞)
       ∂Measure.dirac fun _ ↦ c) / n = c := by
     rw [lintegral_dirac' _ (measurable_passageTime 0 _).coe_nnreal_ennreal,
@@ -523,7 +522,7 @@ theorem timeConstant_eq_ofReal_toReal_subadditiveRate (ν : Measure ℝ≥0)
     timeConstant (d := d) ν = ENNReal.ofReal (subadditiveRate
       (Measure.infinitePi fun _ : Fin d × (Fin d → ℤ) ↦ ν)
       fun n τ ↦ (passageTime τ 0 (n • Pi.single 0 1) : ℝ)).toReal := by
-  rw [timeConstant_def]
+  simp only [timeConstant_def, timeConstantAt_def, meanPassageTime_def]
   exact iInf_lintegral_div_eq_ofReal_toReal_subadditiveRate hint
 
 /-- **The time constant of first-passage percolation.** For i.i.d. edge weights of law `ν` on

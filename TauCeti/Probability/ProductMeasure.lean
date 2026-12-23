@@ -110,13 +110,6 @@ theorem infinitePi_of_not_isProbabilityMeasure {ι : Type*} {X : ι → Type*}
     (h : ¬ ∀ i, IsProbabilityMeasure (μ i)) : Measure.infinitePi μ = 0 := by
   rw [Measure.infinitePi, dite_eq_right h]
 
-/-- A nonempty product of copies of a nonprobability measure is zero. -/
-theorem infinitePi_const_of_not_isProbabilityMeasure {ι X : Type*} [Nonempty ι]
-    [MeasurableSpace X] {ν : Measure X} (hν : ¬IsProbabilityMeasure ν) :
-    (Measure.infinitePi fun _ : ι ↦ ν) = 0 :=
-  infinitePi_of_not_isProbabilityMeasure (μ := fun _ : ι ↦ ν)
-    fun hp ↦ hν (hp (Classical.arbitrary ι))
-
 /-- **Splitting off one coordinate of an infinite product measure.** Under the product of
 probability measures, the coordinate at `a` and the family of coordinates `fun j => x (f j)`
 read along an injective `f` that misses `a` are independent, with laws `μ a` and the product of
@@ -293,20 +286,22 @@ theorem measurePreserving_infinitePi_comp_of_injective {α ι : Type*} {X : ι �
       (Measure.infinitePi fun a => P (f a)) :=
   ⟨by fun_prop, Measure.map_infinitePi_infinitePi_of_inj hf⟩
 
-/-- Reindexing a constant product by an equivalence preserves lower integrals, even for
+/-- Reindexing a product by an equivalence preserves lower integrals, even for
 nonprobability measures and functions without a measurability assumption. -/
-theorem lintegral_infinitePi_const_comp_equiv {α β X : Type*} [MeasurableSpace X]
-    (ν : Measure X) (e : α ≃ β) (f : (α → X) → ℝ≥0∞) :
-    ∫⁻ ω, f (ω ∘ e) ∂(Measure.infinitePi fun _ : β ↦ ν) =
-      ∫⁻ ω, f ω ∂(Measure.infinitePi fun _ : α ↦ ν) := by
-  by_cases h : ∀ _ : β, IsProbabilityMeasure ν
+theorem lintegral_infinitePi_comp_equiv {α β X : Type*} [MeasurableSpace X]
+    (μ : β → Measure X) (e : α ≃ β) (f : (α → X) → ℝ≥0∞) :
+    ∫⁻ ω, f (ω ∘ e) ∂(Measure.infinitePi μ) =
+      ∫⁻ ω, f ω ∂(Measure.infinitePi fun a ↦ μ (e a)) := by
+  by_cases h : ∀ b, IsProbabilityMeasure (μ b)
   · have he : MeasurableEmbedding (fun ω : β → X ↦ ω ∘ e) :=
       MeasurableEquiv.coe_arrowCongr'_symm_refl (β := X) e ▸
         (MeasurableEquiv.arrowCongr' e.symm (.refl X)).measurableEmbedding
     have hp := @measurePreserving_infinitePi_comp_of_injective α β (fun _ ↦ X) _
-      (fun _ ↦ ν) h e e.injective
+      μ h e e.injective
     exact hp.lintegral_comp_emb he f
-  · have h' : ¬∀ _ : α, IsProbabilityMeasure ν := fun hp ↦ h fun b ↦ hp (e.symm b)
+  · have h' : ¬∀ a, IsProbabilityMeasure (μ (e a)) := by
+      intro hp
+      exact h (e.surjective.forall.mpr hp)
     rw [MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure h,
       MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure h']
     simp
@@ -407,7 +402,8 @@ theorem infinitePi_inter_preimage_shift_eq_mul {ξ : Type*} [MeasurableSpace ξ]
       Measure.infinitePi (fun _ : ℕ => ρ) A * Measure.infinitePi (fun _ : ℕ => ρ) B := by
   by_cases hρ : IsProbabilityMeasure ρ
   swap
-  · simp [MeasureTheory.Measure.infinitePi_const_of_not_isProbabilityMeasure hρ]
+  · simp [MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure (μ := fun _ : ℕ => ρ)
+      fun h => hρ (h 0)]
   have : Nonempty ξ := nonempty_of_isProbabilityMeasure ρ
   obtain ⟨w₀⟩ : Nonempty ({k // ¬ k < s} → ξ) := inferInstance
   have he := (measurePreserving_piEquivPiSubtypeProd_infinitePi (fun _ : ℕ => ρ) (· < s)).symm
