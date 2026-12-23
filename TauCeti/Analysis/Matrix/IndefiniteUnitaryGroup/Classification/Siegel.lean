@@ -24,9 +24,9 @@ otherwise.
 
 As examples, a nontrivial Heisenberg translation is parabolic, and so is a rotation of the
 horizontal coordinate followed by a nontrivial vertical translation. If the rotation is not trivial,
-this second element is not conjugate to an element of `N`. A dilation `a_s` with `s ≠ 1` is loxodromic with translation length
-`√2 * |log s|`, and its fixed points on the sphere are the pole and its antipode, which the Cayley
-transform sends to infinity and to the origin.
+this second element is not conjugate to an element of `N`. A dilation `a_s` with `s ≠ 1` is
+loxodromic with translation length `√2 * |log s|`, and its fixed points on the sphere are the pole
+and its antipode, which the Cayley transform sends to infinity and to the origin.
 
 ## Main results
 
@@ -35,8 +35,8 @@ transform sends to infinity and to the origin.
   `TauCeti.SiegelParabolic.isParabolic_toProjective_iff`: the type.
 * `TauCeti.SiegelHeisenberg.isParabolic_toProjective_iff`: Heisenberg translations.
 * `TauCeti.SiegelParabolic.isParabolic_toProjective_inl_mul_inr`: screw parabolic elements.
-* `TauCeti.SiegelParabolic.conj_toProjective_ne_toProjective_inl`: a parabolic element with
-  nontrivial linear part is not conjugate to a Heisenberg translation.
+* `TauCeti.SiegelParabolic.conj_toProjective_ne_toProjective_inl`: an element with nontrivial
+  image in `M × A` is not conjugate to a Heisenberg translation.
 * `TauCeti.SiegelParabolic.fixedBy_sphere_toProjective_inr`: the boundary fixed points of a
   dilation composed with a rotation.
 
@@ -143,33 +143,6 @@ theorem isParabolic_toProjective_inl_mul_inr (U : E ≃ₗᵢ[ℂ] E) {t : ℝ} 
   -- The translation adds `t` to the last coordinate, which the rotation fixes.
   simpa [mul_smul] using congrArg Prod.snd hx
 
-/-- **A parabolic element need not be conjugate to a Heisenberg translation**: if the linear part of
-a parabolic element of the stabilizer of a boundary point is nontrivial, as for a screw parabolic
-element with nontrivial rotation, no conjugate of it in `PU(1, q)` is a Heisenberg translation. -/
-theorem conj_toProjective_ne_toProjective_inl {p : SiegelParabolic E}
-    (hp : IsParabolic (toProjective e p)) (hr : p.right ≠ 1)
-    (σ : ProjectiveIndefiniteUnitaryGroup (Fin 1) q ℂ) (n : SiegelHeisenberg E) :
-    σ * toProjective e p * σ⁻¹ ≠ toProjective e (.inl n) := by
-  intro h
-  have hpole (p : SiegelParabolic E) :
-      siegelPole e ∈ fixedBy (sphere (0 : EuclideanSpace ℂ q) 1) (toProjective e p) :=
-    (range_toProjective e).le ⟨p, rfl⟩
-  -- Both `σ • b` and `b` are fixed by the conjugate, which is parabolic, so `σ` fixes the pole `b`.
-  have hσ : σ • siegelPole e = siegelPole e := by
-    have hn : IsParabolic (toProjective e (.inl n)) := h ▸ isParabolic_conj_iff.2 hp
-    obtain ⟨b, hb⟩ := Set.ncard_eq_one.1 hn.ncard_fixedBy_sphere
-    have h1 : σ • siegelPole e ∈ fixedBy (sphere (0 : EuclideanSpace ℂ q) 1)
-        (toProjective e (.inl n)) := by
-      rw [← h, ← smul_fixedBy]
-      exact Set.smul_mem_smul_set (hpole p)
-    have h2 := hpole (.inl n)
-    rw [hb, Set.mem_singleton_iff] at h1 h2
-    rw [h1, h2]
-  obtain ⟨s, rfl⟩ := (range_toProjective e).ge hσ
-  rw [← map_mul, ← map_inv, ← map_mul] at h
-  have h3 := congrArg SemidirectProduct.right (toProjective_injective e h)
-  exact hr (by simpa using h3)
-
 /-- **The boundary fixed points of a dilation**: for `s ≠ 1`, the dilation `a_s`, composed with any
 rotation, fixes exactly the pole and its antipode on the unit sphere. -/
 theorem fixedBy_sphere_toProjective_inr (U : E ≃ₗᵢ[ℂ] E) {s : {s : ℝ // 0 < s}} (hs : s ≠ 1) :
@@ -190,7 +163,8 @@ theorem fixedBy_sphere_toProjective_inr (U : E ≃ₗᵢ[ℂ] E) {s : {s : ℝ /
   -- The antipode corresponds to the origin of the Siegel model, which the dilation fixes.
   have hfix : ballMap (g : GL (Fin 1 ⊕ q) ℂ) (-siegelPole e : sphere (0 : EuclideanSpace ℂ q) 1) =
       (-siegelPole e : sphere (0 : EuclideanSpace ℂ q) 1) := by
-    have hmem := sphere_subset_closedBall (-siegelPole e : sphere (0 : EuclideanSpace ℂ q) 1).property
+    have hmem := sphere_subset_closedBall
+      (-siegelPole e : sphere (0 : EuclideanSpace ℂ q) 1).property
     have hmap : Set.MapsTo e (closedBall 0 1) (closedBall 0 1) := by simp [Set.MapsTo]
     refine e.injective (injOn_siegelCayleyOnePoint
       (hmap (mapsTo_ballMap_closedBall g.property hmem)) (hmap hmem) ?_)
@@ -198,7 +172,8 @@ theorem fixedBy_sphere_toProjective_inr (U : E ≃ₗᵢ[ℂ] E) {s : {s : ℝ /
       ((mk_eq_toProjective_iff e g _).1 hg) hmem, hant, hant', OnePoint.map_some]
     simp
   refine (Set.eq_of_subset_of_ncard_le (Set.insert_subset ?_ (Set.singleton_subset_iff.2 ?_))
-    (by rw [Set.ncard_pair hne, hlox.ncard_fixedBy_sphere]) (Set.finite_of_ncard_ne_zero (by simp [hlox.ncard_fixedBy_sphere]))).symm
+    (by rw [Set.ncard_pair hne, hlox.ncard_fixedBy_sphere])
+    (Set.finite_of_ncard_ne_zero (by simp [hlox.ncard_fixedBy_sphere]))).symm
   · rw [← hg]
     exact mem_fixedBy_sphere_mk.2 (ballMap_siegelPole e hg)
   · rw [← hg]
@@ -219,5 +194,38 @@ theorem isParabolic_toProjective_iff {n : SiegelHeisenberg E} :
   exact IsCancelSMul.eq_one_of_smul hx
 
 end SiegelHeisenberg
+
+/-- **A parabolic element need not be conjugate to a Heisenberg translation**: if the image in
+`M × A` of an element of the stabilizer of a boundary point is nontrivial, as for a screw parabolic
+element with nontrivial rotation, no conjugate of it in `PU(1, q)` is a Heisenberg translation. -/
+theorem SiegelParabolic.conj_toProjective_ne_toProjective_inl {p : SiegelParabolic E}
+    (hr : p.right ≠ 1)
+    (σ : ProjectiveIndefiniteUnitaryGroup (Fin 1) q ℂ) (n : SiegelHeisenberg E) :
+    σ * toProjective e p * σ⁻¹ ≠ toProjective e (.inl n) := by
+  intro h
+  have hpole (p : SiegelParabolic E) :
+      siegelPole e ∈ fixedBy (sphere (0 : EuclideanSpace ℂ q) 1) (toProjective e p) :=
+    (range_toProjective e).le ⟨p, rfl⟩
+  -- The conjugate is not trivial, so it is parabolic. It fixes both `σ • b` and `b`, where `b` is
+  -- the pole, so `σ` fixes `b`.
+  have hσ : σ • siegelPole e = siegelPole e := by
+    have hn1 : n ≠ 1 := by
+      rintro rfl
+      rw [map_one, map_one, conj_eq_one_iff, map_eq_one_iff _ (toProjective_injective e)] at h
+      exact hr (by rw [h, SemidirectProduct.one_right])
+    have hn := (SiegelHeisenberg.isParabolic_toProjective_iff e).2 hn1
+    rw [← toProjective_inl] at hn
+    obtain ⟨b, hb⟩ := Set.ncard_eq_one.1 hn.ncard_fixedBy_sphere
+    have h1 : σ • siegelPole e ∈ fixedBy (sphere (0 : EuclideanSpace ℂ q) 1)
+        (toProjective e (.inl n)) := by
+      rw [← h, ← smul_fixedBy]
+      exact Set.smul_mem_smul_set (hpole p)
+    have h2 := hpole (.inl n)
+    rw [hb, Set.mem_singleton_iff] at h1 h2
+    rw [h1, h2]
+  obtain ⟨s, rfl⟩ := (range_toProjective e).ge hσ
+  rw [← map_mul, ← map_inv, ← map_mul] at h
+  have h3 := congrArg SemidirectProduct.right (toProjective_injective e h)
+  exact hr (by simpa using h3)
 
 end TauCeti

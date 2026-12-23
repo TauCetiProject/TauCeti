@@ -200,14 +200,14 @@ private theorem star_dotProduct_mulVec_self_eq_zero (hg : g ∈ indefiniteUnitar
   have h2 : ‖c‖ ^ 2 = 1 := by exact_mod_cast (sub_eq_zero.1 h1).symm
   exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1 h2
 
-/-- **A boundary fixed point whose eigenvalue has modulus different from `1` is not the only one**:
-if `ballMap g` fixes `b` on the unit sphere and `‖ballMapDenom g b‖ ≠ 1`, it fixes a second point
-of the unit sphere. -/
+/-- **A fixed point whose eigenvalue has modulus different from `1` is not the only one**: if
+`ballMap g` fixes `b` in the closed unit ball and `‖ballMapDenom g b‖ ≠ 1`, which forces `b` onto
+the unit sphere, it fixes a second point of the unit sphere. -/
 theorem exists_ne_ballMap_eq_self_of_norm_ballMapDenom_ne_one
-    (hg : g ∈ indefiniteUnitaryGroup (Fin 1) q 𝕜) {b : EuclideanSpace 𝕜 q} (hb : ‖b‖ = 1)
+    (hg : g ∈ indefiniteUnitaryGroup (Fin 1) q 𝕜) {b : EuclideanSpace 𝕜 q} (hb : ‖b‖ ≤ 1)
     (h : ballMap g b = b) (hd : ‖ballMapDenom g b‖ ≠ 1) :
     ∃ b', ‖b'‖ = 1 ∧ b' ≠ b ∧ ballMap g b' = b' := by
-  have hd0 := ballMapDenom_ne_zero hg hb.le
+  have hd0 := ballMapDenom_ne_zero hg hb
   set c := conj (ballMapDenom g b) with hc
   have hc0 : c ≠ 0 := (map_ne_zero _).2 hd0
   have hc1 : ‖c‖ ≠ 1 := by rwa [hc, RCLike.norm_conj]

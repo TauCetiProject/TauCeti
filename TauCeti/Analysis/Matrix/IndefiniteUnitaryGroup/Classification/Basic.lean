@@ -297,7 +297,7 @@ theorem isParabolic_inv_iff : IsParabolic γ⁻¹ ↔ IsParabolic γ := by
 theorem isLoxodromic_inv_iff : IsLoxodromic γ⁻¹ ↔ IsLoxodromic γ := by
   rw [isLoxodromic_iff, isLoxodromic_iff, fixedBy_inv, fixedBy_inv]
 
-/-! ### The type and the eigenvalue at a boundary fixed point -/
+/-! ### The type and the eigenvalue at a fixed point -/
 
 /-- If `ballMap g` fixes a point `b` of the unit sphere where the eigenvalue `ballMapDenom g b` has
 modulus different from `1`, it has no fixed point in the open unit ball. -/
@@ -312,13 +312,17 @@ private theorem fixedBy_ball_mk_eq_empty_of_norm_ne_one {b : EuclideanSpace 𝕜
   simpa [norm_ballMapDenom_eq_one g.property hw' hgw] using
     norm_ballMapDenom_mul_norm_ballMapDenom_eq_one g.property hw'.le hb.le hne hgw h
 
-/-- **The type from the eigenvalue at a boundary fixed point**: if `ballMap g` fixes a point `b` of
-the unit sphere, the class of `g` is loxodromic exactly when the eigenvalue `ballMapDenom g b` of
-`g` at `(1, b)` has modulus different from `1`. -/
-theorem isLoxodromic_mk_iff_norm_ballMapDenom_ne_one {b : EuclideanSpace 𝕜 q} (hb : ‖b‖ = 1)
+/-- **The type from the eigenvalue at a fixed point**: if `ballMap g` fixes a point `b` of
+the closed unit ball, the class of `g` is loxodromic exactly when the eigenvalue `ballMapDenom g b`
+of `g` at `(1, b)` has modulus different from `1`. -/
+theorem isLoxodromic_mk_iff_norm_ballMapDenom_ne_one {b : EuclideanSpace 𝕜 q} (hb : ‖b‖ ≤ 1)
     (h : ballMap (g : GL (Fin 1 ⊕ q) 𝕜) b = b) :
     IsLoxodromic (g : ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜) ↔
       ‖ballMapDenom (g : GL (Fin 1 ⊕ q) 𝕜) b‖ ≠ 1 := by
+  obtain hb1 | hb := hb.lt_or_eq
+  · -- At an interior fixed point the eigenvalue has modulus `1`, and `g` is not loxodromic.
+    exact iff_of_false (fun hlox ↦ fixedBy_ball_mk_eq_empty_iff.1 hlox.1 b
+      (mem_ball_zero_iff.2 hb1) h) (not_not.2 (norm_ballMapDenom_eq_one g.property hb1 h))
   let b₀ : sphere (0 : EuclideanSpace 𝕜 q) 1 := ⟨b, mem_sphere_zero_iff_norm.2 hb⟩
   have hb₀ : b₀ ∈ fixedBy (sphere (0 : EuclideanSpace 𝕜 q) 1)
       (g : ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜) := mem_fixedBy_sphere_mk.2 h
@@ -334,7 +338,7 @@ theorem isLoxodromic_mk_iff_norm_ballMapDenom_ne_one {b : EuclideanSpace 𝕜 q}
   · intro hd
     have hempty := fixedBy_ball_mk_eq_empty_of_norm_ne_one hb h hd
     obtain ⟨b', hb', hne, hgb'⟩ :=
-      exists_ne_ballMap_eq_self_of_norm_ballMapDenom_ne_one g.property hb h hd
+      exists_ne_ballMap_eq_self_of_norm_ballMapDenom_ne_one g.property hb.le h hd
     refine ((isElliptic_or_isParabolic_or_isLoxodromic
       (ne_one_of_fixedBy_ball_eq_empty hempty)).resolve_left
         fun hell ↦ hell.2.ne_empty hempty).resolve_left fun hpar ↦ hne ?_

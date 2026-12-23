@@ -36,7 +36,7 @@ geodesic line, the axis, for a loxodromic element.
 ## Main results
 
 * `TauCeti.Matrix.ProjectiveIndefiniteUnitaryGroup.translationLength_mk_of_ballMap_eq_self`: the
-  translation length from the eigenvalue at a boundary fixed point.
+  translation length from the eigenvalue at a fixed point in the closed ball.
 * `TauCeti.Matrix.ProjectiveIndefiniteUnitaryGroup.IsElliptic.translationLength_eq_zero`,
   `TauCeti.Matrix.ProjectiveIndefiniteUnitaryGroup.IsParabolic.translationLength_eq_zero` and
   `TauCeti.Matrix.ProjectiveIndefiniteUnitaryGroup.IsLoxodromic.translationLength_pos`: the
@@ -93,7 +93,8 @@ private theorem norm_add_inv_conj_div_two {d : 𝕜} (hd : d ≠ 0) :
 sphere, as an explicit function of `r`, where `e = (1, 0)`. -/
 private theorem ballDist_ballMap_smul (hg : g ∈ indefiniteUnitaryGroup (Fin 1) q 𝕜) (hb : ‖b‖ = 1)
     (h : ballMap g b = b) {e : Fin 1 ⊕ q → 𝕜}
-    (he : e = (Sum.elim 1 (0 : EuclideanSpace 𝕜 q).ofLp : Fin 1 ⊕ q → 𝕜)) {r : ℝ} (hr0 : 0 < r) (hr1 : r < 1) :
+    (he : e = (Sum.elim 1 (0 : EuclideanSpace 𝕜 q).ofLp : Fin 1 ⊕ q → 𝕜)) {r : ℝ} (hr0 : 0 < r)
+    (hr1 : r < 1) :
     ballDist ((r : 𝕜) • b) (ballMap g ((r : 𝕜) • b)) =
       √2 * arcosh (‖((1 - r : ℝ) : 𝕜) * (star e ⬝ᵥ indefiniteDiagonal (Fin 1) q 𝕜 *ᵥ
           ((g : Matrix (Fin 1 ⊕ q) (Fin 1 ⊕ q) 𝕜) *ᵥ e)) +
@@ -175,11 +176,13 @@ theorem tendsto_ballDist_ballMap_smul (hg : g ∈ indefiniteUnitaryGroup (Fin 1)
   have hcomp := (harcosh.tendsto.comp (hlim ▸ hinner.tendsto)).const_mul √2
   rwa [arcosh_cosh (abs_nonneg _)] at hcomp
 
-/-- **A lower bound for the displacement**: if `ballMap g` fixes `b` on the unit sphere, it moves
+/-- **A lower bound for the displacement**: if `ballMap g` fixes `b` in the closed ball, it moves
 every point of the open ball by at least `√2 * |log ‖ballMapDenom g b‖|`. -/
 theorem sqrt_two_mul_abs_log_le_ballDist (hg : g ∈ indefiniteUnitaryGroup (Fin 1) q 𝕜)
-    (hb : ‖b‖ = 1) (h : ballMap g b = b) (hw : ‖w‖ < 1) :
+    (hb : ‖b‖ ≤ 1) (h : ballMap g b = b) (hw : ‖w‖ < 1) :
     √2 * |log ‖ballMapDenom g b‖| ≤ ballDist w (ballMap g w) := by
+  obtain hb1 | hb := hb.lt_or_eq
+  · simpa [norm_ballMapDenom_eq_one hg hb1 h] using ballDist_nonneg hw.le (ballMap g w)
   have hgw := (norm_ballMap_lt_one_iff hg (ballMapDenom_ne_zero hg hw.le)).2 hw
   have hd := norm_ne_zero_iff.2 (ballMapDenom_ne_zero hg hb.le)
   have hL := abs_log_horosphericalHeight_sub_le hb hw hgw
@@ -395,15 +398,21 @@ theorem translationLength_inv (γ : ProjectiveIndefiniteUnitaryGroup (Fin 1) q �
     translationLength γ⁻¹ = translationLength γ :=
   iInf_congr fun w ↦ by rw [← ballDist_smul_smul γ, smul_inv_smul, ballDist_comm]
 
-/-- **The translation length from the eigenvalue at a boundary fixed point**: if `ballMap g` fixes a
-point `b` of the unit sphere, the class of `g` has translation length
+/-- **The translation length from the eigenvalue at a fixed point**: if `ballMap g` fixes a point
+`b` of the closed unit ball, the class of `g` has translation length
 `√2 * |log ‖ballMapDenom g b‖|`. -/
-theorem translationLength_mk_of_ballMap_eq_self {b : EuclideanSpace 𝕜 q} (hb : ‖b‖ = 1)
+theorem translationLength_mk_of_ballMap_eq_self {b : EuclideanSpace 𝕜 q} (hb : ‖b‖ ≤ 1)
     (h : ballMap (g : GL (Fin 1 ⊕ q) 𝕜) b = b) :
     translationLength (g : ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜) =
       √2 * |log ‖ballMapDenom (g : GL (Fin 1 ⊕ q) 𝕜) b‖| := by
   refine le_antisymm ?_ (le_translationLength fun w ↦ ?_)
-  · refine ge_of_tendsto (tendsto_ballDist_ballMap_smul g.property hb h) ?_
+  · obtain hb1 | hb := hb.lt_or_eq
+    · -- An interior fixed point has displacement `0`, and eigenvalue of modulus `1`.
+      have hle := translationLength_le_ballDist
+        (g : ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜) ⟨b, mem_ball_zero_iff.2 hb1⟩
+      rw [coe_mk_smul_ball] at hle
+      simpa [h, norm_ballMapDenom_eq_one g.property hb1 h] using hle
+    refine ge_of_tendsto (tendsto_ballDist_ballMap_smul g.property hb h) ?_
     filter_upwards [Ioo_mem_nhdsLT (zero_lt_one' ℝ)] with r ⟨hr0, hr1⟩
     have hr : (r : 𝕜) • b ∈ ball (0 : EuclideanSpace 𝕜 q) 1 := by
       rwa [mem_ball_zero_iff, norm_smul, hb, mul_one, RCLike.norm_ofReal, abs_of_pos hr0]
@@ -444,8 +453,8 @@ theorem translationLength_pos_iff : 0 < translationLength γ ↔ IsLoxodromic γ
     have hlog : log ‖ballMapDenom (g : GL (Fin 1 ⊕ q) 𝕜) b‖ = 0 ↔
         ‖ballMapDenom (g : GL (Fin 1 ⊕ q) 𝕜) b‖ = 1 :=
       ⟨eq_one_of_pos_of_log_eq_zero hd, fun h1 ↦ by rw [h1, log_one]⟩
-    rw [translationLength_mk_of_ballMap_eq_self hb1 hb,
-      isLoxodromic_mk_iff_norm_ballMapDenom_ne_one hb1 hb,
+    rw [translationLength_mk_of_ballMap_eq_self hb1.le hb,
+      isLoxodromic_mk_iff_norm_ballMapDenom_ne_one hb1.le hb,
       mul_pos_iff_of_pos_left (sqrt_pos.2 zero_lt_two), abs_pos, ne_eq, ne_eq, hlog]
   · refine iff_of_false (fun hpos ↦ ?_) fun hlox ↦ h hlox.fixedBy_ball_eq_empty
     obtain ⟨w, hw⟩ := Set.ne_empty_iff_nonempty.1 h
