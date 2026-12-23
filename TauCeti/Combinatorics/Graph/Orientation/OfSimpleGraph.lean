@@ -8,9 +8,10 @@ module
 public import Mathlib.Combinatorics.Graph.Simple
 public import Mathlib.Combinatorics.Quiver.ConnectedComponent
 public import TauCeti.Combinatorics.Graph.Orientation.Indegree
+public import TauCeti.Combinatorics.Graph.Orientation.Isomorphism
+public import TauCeti.Combinatorics.Graph.Simple
 public import TauCeti.Combinatorics.Network.Walk
 public import TauCeti.RepresentationTheory.Quiver.Zigzag.Orientation
-import TauCeti.Combinatorics.Graph.Simple
 
 /-!
 # Orientations of simple graphs as multigraph orientations
@@ -23,7 +24,9 @@ results about multigraph orientations specialize to the existing `DoubledQuiver.
 interface.
 
 The simple-graph side uses `TauCeti.DoubledQuiver.Orientation` and its
-`OrientedQuiver.homEquiv` to describe the selected arrows.
+`OrientedQuiver.homEquiv` to describe the selected arrows. Transporting an orientation along the
+multigraph isomorphism induced by a simple-graph isomorphism maps the dart of each edge to the
+image dart.
 -/
 
 public section
@@ -107,6 +110,15 @@ theorem dart_mem_toDartOrientation (o : (Graph.ofSimpleGraph H).Orientation)
   have hed : (⟨(o.dart e).edge, (o.dart e).edge_mem⟩ : (Graph.ofSimpleGraph H).edgeSet) = e :=
     Subtype.ext (o.dart_edge e)
   rw [mem_toDartOrientation_iff, hed, dart_fst]
+
+/-- Transporting an orientation along a simple-graph isomorphism transports the dart of each
+edge: the dart over the image of an edge is the image of its dart. -/
+@[simp]
+theorem dart_orientationEquiv_toGraphIso {W : Type*} {H' : SimpleGraph W} (φ : H ≃g H')
+    (o : (Graph.ofSimpleGraph H).Orientation) (e : (Graph.ofSimpleGraph H).edgeSet) :
+    (φ.toGraphIso.orientationEquiv o).dart (φ.toGraphIso.edgeEquiv e) =
+      φ.toHom.mapDart (o.dart e) := by
+  ext <;> simp
 
 /-- A selected dart is the dart given by the ordered ends of its edge. -/
 theorem dart_of_mem_toDartOrientation (o : (Graph.ofSimpleGraph H).Orientation) {d : H.Dart}
