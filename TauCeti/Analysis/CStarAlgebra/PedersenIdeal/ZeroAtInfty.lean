@@ -80,6 +80,7 @@ private theorem exists_mem_pedersenIdeal_eqOn_one {K : Set X} (hK : IsCompact K)
 
 /-- For a unital C⋆-algebra `A`, the Pedersen ideal of `C₀(X, A)` is the ideal of compactly
 supported functions. -/
+@[simp]
 theorem pedersenIdeal_zeroAtInfty :
     pedersenIdeal C₀(X, A) = compactlySupportedIdeal X A := by
   refine le_antisymm pedersenIdeal_zeroAtInfty_le fun f hf ↦ ?_

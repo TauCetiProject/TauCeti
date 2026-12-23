@@ -7,15 +7,16 @@ module
 
 public import Mathlib.Analysis.Complex.Exponential
 public import TauCeti.Analysis.CStarAlgebra.PedersenIdeal.ZeroAtInfty
-import Mathlib.Analysis.SpecialFunctions.Gaussian.PoissonSummation
+public import TauCeti.Analysis.SpecialFunctions.Hat
+import TauCeti.Analysis.Distribution.SchwartzSpace.Gaussian
 
 /-!
 # The Pedersen ideal of `C₀(ℝ)`
 
 Concrete checks of `TauCeti.mem_pedersenIdeal_zeroAtInfty_iff` for `X = ℝ` and `A = ℂ`:
 
-1. The tent function `t ↦ max 0 (1 - |t|)` has compact support, so it lies in the Pedersen ideal of
-   `C₀(ℝ, ℂ)` (`tent_mem_pedersenIdeal`).
+1. The tent function `t ↦ max 0 (1 - |t|)` (`TauCeti.hatFunction`) has compact support, so it lies
+   in the Pedersen ideal of `C₀(ℝ, ℂ)` (`tent_mem_pedersenIdeal`).
 2. The Gaussian `t ↦ exp (-t ^ 2)` vanishes at infinity but nowhere on `ℝ`, so it does not lie in
    the Pedersen ideal (`gaussian_notMem_pedersenIdeal`).
 
@@ -26,36 +27,32 @@ two-sided ideal (`pedersenIdeal_ne_top`), and the Pedersen ideal is not closed
 
 public noncomputable section
 
-open Filter Topology
 open scoped ZeroAtInfty
 
 namespace TauCeti.PedersenIdealZeroAtInftyExample
 
-private theorem hasCompactSupport_tent :
-    HasCompactSupport fun t : ℝ ↦ ((max 0 (1 - |t|) : ℝ) : ℂ) := by
+private theorem hasCompactSupport_tent : HasCompactSupport fun t : ℝ ↦ (hatFunction t : ℂ) := by
   refine HasCompactSupport.intro (isCompact_Icc (a := (-1 : ℝ)) (b := 1)) fun t ht ↦ ?_
   have h : 1 < |t| := not_le.mp fun h ↦ ht (abs_le.mp h)
-  simp [h.le]
+  simp [hatFunction_eq_zero_iff.2 h.le]
 
 /-- The tent function `t ↦ max 0 (1 - |t|)` in `C₀(ℝ, ℂ)`. -/
 def tent : C₀(ℝ, ℂ) where
-  toFun t := (max 0 (1 - |t|) : ℝ)
+  toFun t := hatFunction t
   continuous_toFun := by fun_prop
   zero_at_infty' := hasCompactSupport_tent.is_zero_at_infty
 
 @[simp]
-theorem tent_apply (t : ℝ) : tent t = (max 0 (1 - |t|) : ℝ) := (rfl)
+theorem tent_apply (t : ℝ) : tent t = (hatFunction t : ℂ) := (rfl)
 
 /-- The Gaussian `t ↦ exp (-t ^ 2)` in `C₀(ℝ, ℂ)`. -/
-def gaussian : C₀(ℝ, ℂ) where
-  toFun t := (Real.exp (-t ^ 2) : ℝ)
-  continuous_toFun := by fun_prop
-  zero_at_infty' := by
-    simpa [Function.comp_def] using (Complex.continuous_ofReal.tendsto 0).comp
-      (tendsto_rpow_abs_mul_exp_neg_mul_sq_cocompact one_pos 0)
+def gaussian : C₀(ℝ, ℂ) :=
+  (SchwartzMap.gaussian (b := 1) (by simp)).toZeroAtInfty
 
 @[simp]
-theorem gaussian_apply (t : ℝ) : gaussian t = (Real.exp (-t ^ 2) : ℝ) := (rfl)
+theorem gaussian_apply (t : ℝ) : gaussian t = Complex.exp (-(t : ℂ) ^ 2) := by
+  simp [gaussian, SchwartzMap.toZeroAtInfty_apply, SchwartzMap.gaussian_apply,
+    ← Complex.ofReal_pow]
 
 /-- The tent function lies in the Pedersen ideal of `C₀(ℝ, ℂ)`. -/
 theorem tent_mem_pedersenIdeal : tent ∈ pedersenIdeal C₀(ℝ, ℂ) :=
@@ -67,7 +64,7 @@ theorem gaussian_notMem_pedersenIdeal : gaussian ∉ pedersenIdeal C₀(ℝ, ℂ
   rw [mem_pedersenIdeal_zeroAtInfty_iff]
   intro h
   have hs : Function.support gaussian = Set.univ :=
-    Set.eq_univ_of_forall fun t ↦ by simp [-Complex.ofReal_exp]
+    Set.eq_univ_of_forall fun t ↦ by simp
   exact noncompact_univ ℝ (by simpa [HasCompactSupport, tsupport, hs] using h)
 
 /-- The Pedersen ideal of `C₀(ℝ, ℂ)` is a proper ideal. -/
