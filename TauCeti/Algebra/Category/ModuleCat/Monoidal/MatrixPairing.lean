@@ -43,6 +43,8 @@ same for both, so the two self-dualities give the same action of the generators.
 * `Module.Basis.matrixPairing_circle`: the composite of the coevaluation and the evaluation.
 * `Module.Basis.matrixPairing_evaluation_comp_coevaluation_eq`: rescaling `B` by a unit does not
   change the composite of the evaluation and the coevaluation.
+* `Module.Basis.finTwoPairing_circle`, `Module.Basis.finTwoPairingNeg_circle`: the loop values
+  `q + q⁻¹` and `-A² - A⁻²`.
 * `Module.Basis.finTwoPairing_evaluation_comp_coevaluation_eq`: the comparison of the two examples
   at `q = -A²`.
 
@@ -152,25 +154,33 @@ noncomputable def matrixPairing (h : B * C = 1) :
 /-- The coevaluation of `matrixPairing`. -/
 @[simp]
 theorem matrixPairing_coevaluation_apply (h : B * C = 1) (r : R) :
-    (matrixPairing b h).coevaluation'.hom r = r • ∑ i, ∑ j, C i j • (b i ⊗ₜ[R] b j) :=
+    (@ExactPairing.coevaluation _ _ _ _ _ (matrixPairing b h)).hom r =
+      r • ∑ i, ∑ j, C i j • (b i ⊗ₜ[R] b j) :=
   matrixCup_apply b C r
+
+-- In the lemmas on the evaluation, the type ascription on the pure tensor is needed for `simp`: it
+-- reduces the carrier of `ModuleCat.of R M` to `M`, and then finds only a left side stated in `M`.
 
 /-- The evaluation of `matrixPairing` is the bilinear form with matrix `B`. -/
 @[simp]
 theorem matrixPairing_evaluation_apply_tmul (h : B * C = 1) (x y : M) :
-    (matrixPairing b h).evaluation'.hom (x ⊗ₜ[R] y) = Matrix.toBilin b B x y :=
+    (@ExactPairing.evaluation _ _ _ _ _ (matrixPairing b h)).hom (x ⊗ₜ[R] y : M ⊗[R] M) =
+      Matrix.toBilin b B x y :=
   matrixCap_tmul b B x y
 
 /-- The evaluation of `matrixPairing` on basis vectors. -/
+@[simp high]
 theorem matrixPairing_evaluation_apply_basis_tmul (h : B * C = 1) (i j : ι) :
-    (matrixPairing b h).evaluation'.hom (b i ⊗ₜ[R] b j) = B i j :=
+    (@ExactPairing.evaluation _ _ _ _ _ (matrixPairing b h)).hom (b i ⊗ₜ[R] b j : M ⊗[R] M) =
+      B i j :=
   matrixCap_basis b B i j
 
 /-- **The closed circle** of the self-duality given by a matrix `B` with inverse `C` is
 `∑ᵢⱼ Cᵢⱼ Bᵢⱼ`. -/
 @[simp]
 theorem matrixPairing_circle (h : B * C = 1) :
-    (matrixPairing b h).coevaluation' ≫ (matrixPairing b h).evaluation' =
+    @ExactPairing.coevaluation _ _ _ _ _ (matrixPairing b h) ≫
+        @ExactPairing.evaluation _ _ _ _ _ (matrixPairing b h) =
       (∑ i, ∑ j, C i j * B i j) • 𝟙 (𝟙_ (ModuleCat.{u} R)) := by
   have hc : matrixCap b B (matrixCup b C 1) = (∑ i, ∑ j, C i j * B i j) • (1 : R) := by
     simp only [matrixCup_one, map_sum, map_smul, matrixCap_basis, smul_eq_mul, mul_one]
@@ -180,8 +190,10 @@ theorem matrixPairing_circle (h : B * C = 1) :
 endomorphism of `M ⊗ M` for both self-dualities. -/
 theorem matrixPairing_evaluation_comp_coevaluation_eq {B' C' : Matrix ι ι R} {c : R}
     (h : B * C = 1) (h' : B' * C' = 1) (hB : B' = c • B) :
-    (matrixPairing b h').evaluation' ≫ (matrixPairing b h').coevaluation' =
-      (matrixPairing b h).evaluation' ≫ (matrixPairing b h).coevaluation' := by
+    @ExactPairing.evaluation _ _ _ _ _ (matrixPairing b h') ≫
+        @ExactPairing.coevaluation _ _ _ _ _ (matrixPairing b h') =
+      @ExactPairing.evaluation _ _ _ _ _ (matrixPairing b h) ≫
+        @ExactPairing.coevaluation _ _ _ _ _ (matrixPairing b h) := by
   have hC : C = c • C' := by
     calc C = C * (B' * C') := by rw [h', mul_one]
       _ = C * B * (c • C') := by rw [hB, Matrix.mul_assoc, Matrix.mul_smul, Matrix.smul_mul]
@@ -202,42 +214,68 @@ variable (b : Module.Basis (Fin 2) R M)
 
 /-- For a unit `q`, the self-duality of a free module of rank two given by the matrix
 `!![0, q; 1, 0]`. Its closed circle is `q + q⁻¹`. -/
-@[expose, instance_reducible]
+@[instance_reducible]
 noncomputable def finTwoPairing (q : Rˣ) : ExactPairing (ModuleCat.of R M) (ModuleCat.of R M) :=
   matrixPairing b (B := !![0, (q : R); 1, 0]) (C := !![0, 1; ((q⁻¹ : Rˣ) : R), 0]) <| by
     simp [Matrix.one_fin_two]
 
 /-- For a unit `A`, the self-duality of a free module of rank two given by the matrix
 `!![0, A; -A⁻¹, 0]`. Its closed circle is `-A² - A⁻²`. -/
-@[expose, instance_reducible]
+@[instance_reducible]
 noncomputable def finTwoPairingNeg (A : Rˣ) : ExactPairing (ModuleCat.of R M) (ModuleCat.of R M) :=
   matrixPairing b (B := !![0, (A : R); -((A⁻¹ : Rˣ) : R), 0])
     (C := !![0, -(A : R); ((A⁻¹ : Rˣ) : R), 0]) <| by simp [Matrix.one_fin_two]
 
--- The lemmas on `finTwoPairing` and `finTwoPairingNeg` are not `@[simp]`: `simp` sees through these
--- definitions and uses the lemmas on `matrixPairing`.
+-- The `simp` lemmas on `finTwoPairing` and `finTwoPairingNeg` have high priority: where `simp` can
+-- see through these definitions, it would otherwise use the lemmas on `matrixPairing`.
 
 /-- The coevaluation of `finTwoPairing`. -/
+@[simp high]
 theorem finTwoPairing_coevaluation_apply (q : Rˣ) (r : R) :
-    (finTwoPairing b q).coevaluation'.hom r =
+    (@ExactPairing.coevaluation _ _ _ _ _ (finTwoPairing b q)).hom r =
       r • (b 0 ⊗ₜ[R] b 1 + ((q⁻¹ : Rˣ) : R) • b 1 ⊗ₜ[R] b 0) :=
   (matrixPairing_coevaluation_apply b _ r).trans (by simp [Fin.sum_univ_two])
 
 /-- The coevaluation of `finTwoPairingNeg`. -/
+@[simp high]
 theorem finTwoPairingNeg_coevaluation_apply (A : Rˣ) (r : R) :
-    (finTwoPairingNeg b A).coevaluation'.hom r =
+    (@ExactPairing.coevaluation _ _ _ _ _ (finTwoPairingNeg b A)).hom r =
       r • (-(A : R) • b 0 ⊗ₜ[R] b 1 + ((A⁻¹ : Rˣ) : R) • b 1 ⊗ₜ[R] b 0) :=
   (matrixPairing_coevaluation_apply b _ r).trans (by simp [Fin.sum_univ_two])
 
+/-- The evaluation of `finTwoPairing` is the bilinear form with matrix `!![0, q; 1, 0]`. -/
+@[simp high]
+theorem finTwoPairing_evaluation_apply_tmul (q : Rˣ) (x y : M) :
+    (@ExactPairing.evaluation _ _ _ _ _ (finTwoPairing b q)).hom (x ⊗ₜ[R] y : M ⊗[R] M) =
+      (q : R) * (b.repr x 0 * b.repr y 1) + b.repr x 1 * b.repr y 0 := by
+  refine (matrixPairing_evaluation_apply_tmul b _ x y).trans ?_
+  simp only [Matrix.toBilin_apply, Fin.sum_univ_two, Matrix.of_apply, Matrix.cons_val_zero,
+    Matrix.cons_val_one, Matrix.cons_val', Matrix.cons_val_fin_one]
+  ring
+
+/-- The evaluation of `finTwoPairingNeg` is the bilinear form with matrix `!![0, A; -A⁻¹, 0]`. -/
+@[simp high]
+theorem finTwoPairingNeg_evaluation_apply_tmul (A : Rˣ) (x y : M) :
+    (@ExactPairing.evaluation _ _ _ _ _ (finTwoPairingNeg b A)).hom (x ⊗ₜ[R] y : M ⊗[R] M) =
+      (A : R) * (b.repr x 0 * b.repr y 1) - ((A⁻¹ : Rˣ) : R) * (b.repr x 1 * b.repr y 0) := by
+  refine (matrixPairing_evaluation_apply_tmul b _ x y).trans ?_
+  simp only [Matrix.toBilin_apply, Fin.sum_univ_two, Matrix.of_apply, Matrix.cons_val_zero,
+    Matrix.cons_val_one, Matrix.cons_val', Matrix.cons_val_fin_one]
+  ring
+
 /-- The closed circle of `finTwoPairing b q` is `q + q⁻¹`. -/
+@[simp high]
 theorem finTwoPairing_circle (q : Rˣ) :
-    (finTwoPairing b q).coevaluation' ≫ (finTwoPairing b q).evaluation' =
+    @ExactPairing.coevaluation _ _ _ _ _ (finTwoPairing b q) ≫
+        @ExactPairing.evaluation _ _ _ _ _ (finTwoPairing b q) =
       ((q : R) + ((q⁻¹ : Rˣ) : R)) • 𝟙 (𝟙_ (ModuleCat.{u} R)) :=
   (matrixPairing_circle b _).trans (by simp [Fin.sum_univ_two])
 
 /-- The closed circle of `finTwoPairingNeg b A` is `-A² - A⁻²`. -/
+@[simp high]
 theorem finTwoPairingNeg_circle (A : Rˣ) :
-    (finTwoPairingNeg b A).coevaluation' ≫ (finTwoPairingNeg b A).evaluation' =
+    @ExactPairing.coevaluation _ _ _ _ _ (finTwoPairingNeg b A) ≫
+        @ExactPairing.evaluation _ _ _ _ _ (finTwoPairingNeg b A) =
       (-(A : R) ^ 2 - ((A⁻¹ : Rˣ) : R) ^ 2) • 𝟙 (𝟙_ (ModuleCat.{u} R)) := by
   refine (matrixPairing_circle b _).trans (congrArg (· • _) ?_)
   simp only [Fin.sum_univ_two, Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
@@ -247,8 +285,10 @@ theorem finTwoPairingNeg_circle (A : Rˣ) :
 /-- At `q = -A²` the two self-dualities in rank two have the same composite of the evaluation and
 the coevaluation. -/
 theorem finTwoPairing_evaluation_comp_coevaluation_eq (A : Rˣ) :
-    (finTwoPairing b (-A ^ 2)).evaluation' ≫ (finTwoPairing b (-A ^ 2)).coevaluation' =
-      (finTwoPairingNeg b A).evaluation' ≫ (finTwoPairingNeg b A).coevaluation' := by
+    @ExactPairing.evaluation _ _ _ _ _ (finTwoPairing b (-A ^ 2)) ≫
+        @ExactPairing.coevaluation _ _ _ _ _ (finTwoPairing b (-A ^ 2)) =
+      @ExactPairing.evaluation _ _ _ _ _ (finTwoPairingNeg b A) ≫
+        @ExactPairing.coevaluation _ _ _ _ _ (finTwoPairingNeg b A) := by
   refine matrixPairing_evaluation_comp_coevaluation_eq b (c := -(A : R)) _ _ ?_
   ext i j
   fin_cases i <;> fin_cases j <;> simp [pow_two]
