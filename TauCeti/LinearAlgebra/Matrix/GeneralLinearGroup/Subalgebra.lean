@@ -51,7 +51,7 @@ endomorphisms of algebras over finite fields, including the zero ring.
 * `Matrix.GeneralLinearGroup.range_map_val_equalizer`: the image of the general linear group over
   the equalizer subalgebra is the fixed subgroup of the entrywise endomorphism. A commutative ring
   base ensures that subalgebras carry the ring structure used by the entrywise map.
-* `Matrix.GeneralLinearGroup.fixedSubgroup_map_eq_range_map`: the fixed subgroup of an entrywise
+* `RingHom.fixedSubgroup_map_eq_range_map`: the fixed subgroup of an entrywise
   ring endomorphism is the image of `GL n R` when `R` maps injectively onto its fixed elements.
 * `TauCeti.fixedSubgroup_glMapMulAut_eq_range_map`: when the elements of `S` fixed by `σ : G` are
   exactly those of a subring `R`, the fixed subgroup of `glMapMulAut n S G σ` is the image of
@@ -203,7 +203,7 @@ variable {R S : Type*} [CommRing R] [CommRing S]
 /-- **The invertible matrices fixed by an entrywise ring endomorphism.** If the elements of `S`
 fixed by `φ` are exactly those in the image of an injective ring homomorphism `f : R →+* S`, then
 the fixed subgroup of the entrywise action of `φ` on `GL_n(S)` is the image of `GL_n(R)`. -/
-theorem fixedSubgroup_map_eq_range_map (f : R →+* S) (hf : Function.Injective f) (φ : S →+* S)
+theorem _root_.RingHom.fixedSubgroup_map_eq_range_map (f : R →+* S) (hf : Function.Injective f) (φ : S →+* S)
     (h : Set.range f = Function.fixedPoints φ) :
     fixedSubgroup (Matrix.GeneralLinearGroup.map (n := ι) φ) =
       (Matrix.GeneralLinearGroup.map (n := ι) f).range := by
@@ -249,7 +249,7 @@ theorem range_map_val_equalizer (φ : A →ₐ[R] A) :
         ((AlgHom.equalizer φ (AlgHom.id R A)).val :
           ↥(AlgHom.equalizer φ (AlgHom.id R A)) →+* A)).range =
       fixedSubgroup (Matrix.GeneralLinearGroup.map (n := ι) (φ : A →+* A)) :=
-  (fixedSubgroup_map_eq_range_map _ Subtype.val_injective _ (Set.ext fun x ↦ by
+  (RingHom.fixedSubgroup_map_eq_range_map _ Subtype.val_injective _ (Set.ext fun x ↦ by
     simp [Function.IsFixedPt])).symm
 
 end Subalgebra
@@ -270,7 +270,7 @@ theorem fixedSubgroup_glMapMulAut_eq_range_map {R S : Type*} [CommRing R] [CommR
     fixedSubgroup (glMapMulAut n S G σ).toMonoidHom =
       (GeneralLinearGroup.map (n := n) (algebraMap R S)).range := by
   rw [MulEquiv.toMonoidHom_eq_coe, toMonoidHom_glMapMulAut]
-  exact GeneralLinearGroup.fixedSubgroup_map_eq_range_map _
+  exact RingHom.fixedSubgroup_map_eq_range_map _
     (FaithfulSMul.algebraMap_injective R S) _ hσ
 
 /-- When the elements of `S` fixed by `σ : G` are exactly those coming from a subring `R`, the map
@@ -289,6 +289,7 @@ theorem coe_fixedSubgroupGlMapMulAutEquiv_apply {R S : Type*} [CommRing R] [Comm
     [MulSemiringAction G S] [Algebra R S] [FaithfulSMul R S] {σ : G}
     (hσ : Set.range (algebraMap R S) = Function.fixedPoints (σ • ·)) (g : GL n R) :
     ((fixedSubgroupGlMapMulAutEquiv (n := n) hσ g : GL n S)) = g.map (algebraMap R S) := by
-  rfl
+  rw [fixedSubgroupGlMapMulAutEquiv, MulEquiv.trans_apply]
+  exact (MulEquiv.subgroupCongr_apply _ _).trans (MonoidHom.ofInjective_apply _)
 
 end TauCeti
