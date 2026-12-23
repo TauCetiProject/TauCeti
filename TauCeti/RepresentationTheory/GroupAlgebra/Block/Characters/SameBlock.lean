@@ -35,8 +35,9 @@ for instance `ℚ(ζ_e)` for `e` the exponent of `G`
 (`TauCeti.finrank_end_eq_one_of_isPrimitiveRoot`). Every irreducible character of `G` over
 `ℂ` or over an extension `K` of `F` has its values in `F`, so the two kinds of characters are
 identified through `F`. For `b ∈ O[G]`, `TauCeti.complexBlockCharacters F K b` is the set of complex
-characters that this identification makes of `TauCeti.blockCharacters K b`: for a block idempotent
-`e_B` it is the set `Irr(B)` of complex irreducible characters of the block `B`.
+characters that this identification makes of `TauCeti.blockCharacters K b`: when `O` embeds in `K`,
+as for a `p`-modular system, and `e_B` is a block idempotent, it is the set `Irr(B)` of complex
+irreducible characters of the block `B`.
 
 Let `M` be a maximal ideal of the algebraic integers and `v` the finite place of `F` below `M`
 (`TauCeti.heightOneSpectrumUnder F M`), and take for `K` and `O` the completion `F_v` and its
@@ -58,7 +59,7 @@ finite place `v` of `F` lies below some `M`
 * `TauCeti.exists_isBlockIdempotent_mem_blockCharacters_iff`: two irreducible characters over `K`
   belong to one block exactly when their central characters agree modulo the maximal ideal of `O`.
 * `TauCeti.existsUnique_isBlockIdempotent_mem_complexBlockCharacters`: every irreducible complex
-  character belongs to exactly one block.
+  character belongs to exactly one block, when `F` splits `G` and `O` embeds in `K`.
 * `TauCeti.sameBlock_iff_exists_mem_complexBlockCharacters`: two irreducible complex characters are
   in the relation `SameBlock M` exactly when they belong to one block at the place below `M`.
 * `TauCeti.setOf_sameBlock_eq_complexBlockCharacters`: the class of a character of the block `B` is
@@ -117,8 +118,10 @@ variable {O G : Type*} [CommSemiring O] [Group G] (F K : Type*) [Field F] [Algeb
 
 /-- **The complex irreducible characters of a block.** Let `F` be a common subfield of `ℂ` and of
 `K`. For `b ∈ O[G]`, the functions `G → ℂ` with values in `F` which, read in `K`, belong to
-`TauCeti.blockCharacters K b`. When `F` is a splitting field for `G` and `e_B` is a block idempotent
-of `O[G]`, this is the set `Irr(B)` of complex irreducible characters. -/
+`TauCeti.blockCharacters K b`. When `F` is a splitting field for `G`, `O` embeds in `K` (as for a
+`p`-modular system) and `e_B` is a block idempotent of `O[G]`, the set for `b = e_B` is the set
+`Irr(B)` of complex irreducible characters of the block. Without an embedding of `O` in `K` it can
+be empty. -/
 def complexBlockCharacters (b : O[G]) : Set (G → ℂ) :=
   (fun f : G → F ↦ algebraMap F ℂ ∘ f) '' {f | algebraMap F K ∘ f ∈ blockCharacters K b}
 
