@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Normed.Ring.BerkovichSpectrum
 public import TauCeti.RingTheory.Huber.Basic
 
-import TauCeti.RingTheory.Huber.Normed
+import TauCeti.RingTheory.Huber.Uniform.Normed
 
 /-!
 # Berkovich points on power-bounded elements
@@ -32,9 +32,7 @@ namespace TauCeti.Spectrum
 power-bounded elements. -/
 theorem apply_le_one_of_isPowerBounded {A : Type*} [SeminormedRing A] {ϖ a : A}
     (hϖ : Huber.IsPseudoUniformizer ϖ) (ha : Huber.IsPowerBounded a) (x : Spectrum A) :
-    x a ≤ 1 := by
-  obtain ⟨C, hC⟩ := hϖ.isBounded_iff_forall_norm_le.mp (Huber.isPowerBounded_iff.mp ha)
-  exact x.apply_le_of_forall_norm_pow_le fun n ↦ by
-    simpa only [one_pow, mul_one] using hC _ (Set.mem_range_self n)
+    x a ≤ 1 :=
+  (x.apply_le_gelfandRadius a).trans (hϖ.gelfandRadius_le_one_of_isPowerBounded ha)
 
 end TauCeti.Spectrum

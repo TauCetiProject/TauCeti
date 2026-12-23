@@ -115,9 +115,8 @@ theorem exists_rationalSubset_eq_insert_pow_of_isPseudoUniformizer {Aplus : Subr
   obtain ⟨T, s, hTsub, hs, hspan, heq⟩ :=
     exists_subset_rationalSubset_eq_of_isPseudoUniformizer hAplus hϖ T₀ s₀
   have hTopen : IsOpen (Ideal.span (T : Set A) : Set A) := hspan.symm ▸ hT₀
-  obtain ⟨k, hk⟩ :=
-    hϖ.isTopologicallyNilpotent.exists_pow_mem_of_mem_nhds (hTopen.mem_nhds (Ideal.zero_mem _))
-  have htop : Ideal.span (T : Set A) = ⊤ := Ideal.eq_top_of_isUnit_mem _ hk (hϖ.isUnit.pow k)
+  have htop : Ideal.span (T : Set A) = ⊤ :=
+    hϖ.eq_top_of_mem_nhds_zero (hTopen.mem_nhds (Ideal.zero_mem _))
   have h1 : (1 : A) ∈ Submodule.span A (T : Set A) := by
     rw [Ideal.submodule_span_eq, htop]
     exact Submodule.mem_top
