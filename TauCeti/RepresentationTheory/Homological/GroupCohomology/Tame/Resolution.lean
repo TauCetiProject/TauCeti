@@ -44,6 +44,8 @@ For `q = 0` the relation is `τ = 1` and the group is infinite cyclic.
 The group is given by an isomorphism `e` from the presented group of the Baumslag–Solitar relator,
 as in the file above: `e (.of true)` is `F` and `e (.of false)` is `τ`. The representation `k[Γ]²`
 is `Rep.free k Γ Bool`, with the same index.
+The vector of the Fox derivatives and the two maps are defined for elements `F` and `τ`. The
+composite of the maps is zero if `F * τ = τ ^ q * F`, and exactness uses `e`.
 
 ## Main declarations
 
@@ -78,86 +80,101 @@ namespace TauCeti.TameCohomology
 open CategoryTheory Limits groupCohomology GraphOfGroups AugmentationIdeal
 open _root_.Module _root_.Rep
 
-section Resolution
+section Relation
 
-variable (k : Type u) {Γ : Type u} [CommRing k] [Group Γ] {q : ℕ}
-  (e : PresentedGroup {baumslagSolitarRelator (q : ℤ) 1} ≃* Γ)
+variable (k : Type u) {Γ : Type u} [CommRing k] [Monoid Γ] (q : ℕ) (F τ : Γ)
 
-/-- The vector of the Fox derivatives of the tame relation: the second differential of the tame
-complex of `k[Γ]²`, at the pair of the two basis vectors. -/
+/-- The vector of the Fox derivatives of the relation `F * τ = τ ^ q * F`: the second differential
+of the tame complex of `k[Γ]²`, at the pair of the two basis vectors. -/
 def relationElement : (free k Γ Bool : Rep.{u} k Γ) :=
-  d₁ q ((free k Γ Bool).ρ (e (.of true))) ((free k Γ Bool).ρ (e (.of false)))
+  d₁ q ((free k Γ Bool).ρ F) ((free k Γ Bool).ρ τ)
     (.single false (.single 1 1), .single true (.single 1 1))
 
 /-- A morphism `f` from `k[Γ]²` sends the vector of the Fox derivatives to the second differential
 of the pair of the values of `f` at the two basis vectors. -/
 theorem hom_relationElement {A : Rep.{u} k Γ} (f : free k Γ Bool ⟶ A) :
-    f.hom (relationElement k e) = d₁ q (A.ρ (e (.of true))) (A.ρ (e (.of false)))
+    f.hom (relationElement k q F τ) = d₁ q (A.ρ F) (A.ρ τ)
       (f.hom (.single false (.single 1 1)), f.hom (.single true (.single 1 1))) :=
   map_d₁ q f.hom.toLinearMap (f.hom.isIntertwining' _) (f.hom.isIntertwining' _) _
 
 /-- The Fox derivative with respect to `F` is `1 - τ ^ q`. -/
 @[simp]
 theorem relationElement_apply_true :
-    (relationElement k e : Bool →₀ MonoidAlgebra k Γ) true =
-      1 - .single (e (.of false) ^ q) 1 := by
+    (relationElement k q F τ : Bool →₀ MonoidAlgebra k Γ) true = 1 - .single (τ ^ q) 1 := by
   simp [relationElement, ← map_pow, MonoidAlgebra.one_def]
 
 /-- The Fox derivative with respect to `τ` is `F - (1 + τ + ⋯ + τ ^ (q - 1))`. -/
 @[simp]
 theorem relationElement_apply_false :
-    (relationElement k e : Bool →₀ MonoidAlgebra k Γ) false =
-      .single (e (.of true)) 1 - ∑ i ∈ Finset.range q, .single (e (.of false) ^ i) 1 := by
+    (relationElement k q F τ : Bool →₀ MonoidAlgebra k Γ) false =
+      .single F 1 - ∑ i ∈ Finset.range q, .single (τ ^ i) 1 := by
   simp [relationElement, ← map_pow]
+
+end Relation
+
+section Maps
+
+variable (k : Type u) {Γ : Type u} [CommRing k] [Monoid Γ] (q : ℕ) (F τ : Γ)
 
 /-- The morphism `k[Γ] ⟶ k[Γ]²` that sends `1` to the vector of the Fox derivatives. -/
 abbrev relationHom : leftRegular k Γ ⟶ free k Γ Bool :=
-  leftRegularHom (free k Γ Bool) (relationElement k e)
+  leftRegularHom (free k Γ Bool) (relationElement k q F τ)
 
 /-- The morphism from `k[Γ]²` to the augmentation ideal that sends the two basis vectors to `τ - 1`
 and `F - 1`. -/
 abbrev generatorHom : free k Γ Bool ⟶ augmentationIdeal k Γ :=
-  freeLift k Γ (augmentationIdeal k Γ) fun b ↦ singleSub k Γ 1 (e (.of b))
+  freeLift k Γ (augmentationIdeal k Γ) fun b ↦ singleSub k Γ 1 (bif b then F else τ)
 
-/-- The composite of the two maps `k[Γ] ⟶ k[Γ]² ⟶ I` is zero. -/
+end Maps
+
+section Resolution
+
+variable (k : Type u) {Γ : Type u} [CommRing k] [Group Γ] {q : ℕ} {F τ : Γ}
+  (e : PresentedGroup {baumslagSolitarRelator (q : ℤ) 1} ≃* Γ)
+
+/-- The composite of the two maps `k[Γ] ⟶ k[Γ]² ⟶ I` is zero if `F * τ = τ ^ q * F`. -/
 @[reassoc (attr := simp)]
-theorem relationHom_comp_generatorHom : relationHom k e ≫ generatorHom k e = 0 := by
+theorem relationHom_comp_generatorHom (h : F * τ = τ ^ q * F) :
+    relationHom k q F τ ≫ generatorHom k F τ = 0 := by
   -- The elements `g - 1` are the values of a cocycle, the one of the identity morphism.
-  have h := mk_apply_mem_ker_d₁ (augmentationIdeal k Γ) (of_true_mul_of_false e)
+  have hc := mk_apply_mem_ker_d₁ (augmentationIdeal k Γ) h
     ((cocycles₁LinearEquivAugmentationIdealHom _).symm (𝟙 _))
   rw [cocycles₁LinearEquivAugmentationIdealHom_symm_apply,
-    cocycles₁LinearEquivAugmentationIdealHom_symm_apply, LinearMap.mem_ker] at h
-  have h' : (generatorHom k e).hom (relationElement k e) = 0 := by
+    cocycles₁LinearEquivAugmentationIdealHom_symm_apply, LinearMap.mem_ker] at hc
+  have h' : (generatorHom k F τ).hom (relationElement k q F τ) = 0 := by
     rw [hom_relationElement]
-    simpa using h
+    simpa using hc
   refine (leftRegularHomEquiv _).injective ?_
   rw [leftRegularHom_comp, h', leftRegularHomEquiv_leftRegularHom, map_zero]
 
-/-- The sequence `k[Γ] ⟶ k[Γ]² ⟶ I` for the augmentation ideal `I` of the tame group. -/
-abbrev shortComplex : ShortComplex (Rep.{u} k Γ) :=
-  .mk (relationHom k e) (generatorHom k e) (relationHom_comp_generatorHom k e)
+/-- The sequence `k[Γ] ⟶ k[Γ]² ⟶ I` for the augmentation ideal `I`, for elements `F` and `τ` with
+`F * τ = τ ^ q * F`. -/
+abbrev shortComplex (h : F * τ = τ ^ q * F) : ShortComplex (Rep.{u} k Γ) :=
+  .mk (relationHom k q F τ) (generatorHom k F τ) (relationHom_comp_generatorHom k h)
 
-private theorem epi_generatorHom : Epi (generatorHom k e) where
+private theorem epi_generatorHom : Epi (generatorHom k (e (.of true)) (e (.of false))) where
   left_cancellation {B} f g h := by
     -- Morphisms on the augmentation ideal are cocycles, and `τ` and `F` generate the group.
     refine (cocycles₁LinearEquivAugmentationIdealHom B).symm.injective
       (cocycles₁_ext_of_closure_eq_top (closure_pair_eq_top e) ?_)
-    have hb (b : Bool) : f.hom (singleSub k Γ 1 (e (.of b))) =
-        g.hom (singleSub k Γ 1 (e (.of b))) := by
+    have hb (b : Bool) : f.hom (singleSub k Γ 1 (bif b then e (.of true) else e (.of false))) =
+        g.hom (singleSub k Γ 1 (bif b then e (.of true) else e (.of false))) := by
       simpa using congrArg (fun φ ↦ φ.hom (.single b (.single 1 1))) h
-    rintro _ (rfl | rfl) <;> simp [hb]
+    rintro _ (rfl | rfl)
+    · simpa using hb false
+    · simpa using hb true
 
-private theorem mono_relationHom : Mono (relationHom k e) := by
+private theorem mono_relationHom : Mono (relationHom k q (e (.of true)) (e (.of false))) := by
   refine (Rep.mono_iff_injective _).2 ((injective_iff_map_eq_zero _).2 fun x hx ↦ ?_)
   have hb (b : Bool) : (x : MonoidAlgebra k Γ) *
-      (relationElement k e : Bool →₀ MonoidAlgebra k Γ) b = 0 := by
+      (relationElement k q (e (.of true)) (e (.of false)) : Bool →₀ MonoidAlgebra k Γ) b = 0 := by
     rw [← leftRegularHom_free_hom_apply, hx]
     exact zero_apply ..
   obtain rfl | hq := eq_or_ne q 0
   · -- For `q = 0` the Fox derivative with respect to `τ` is the unit `F`.
-    have h := congrArg (· * MonoidAlgebra.single (e (.of true))⁻¹ (1 : k)) (hb false)
+    have h := hb false
     rw [relationElement_apply_false, Finset.range_zero, Finset.sum_empty, sub_zero] at h
-    simpa [mul_assoc, MonoidAlgebra.single_mul_single, ← MonoidAlgebra.one_def] using h
+    exact ((Group.isUnit (e (.of true))).map (MonoidAlgebra.of k Γ)).mul_left_eq_zero.mp h
   · -- For `q ≠ 0` the element `τ ^ q` has infinite order, so `1 - τ ^ q` is not a zero divisor.
     have h := hb true
     rw [relationElement_apply_true, mul_sub, mul_one, sub_eq_zero] at h
@@ -169,19 +186,22 @@ private theorem mono_relationHom : Mono (relationHom k e) := by
 
 /-- **The augmentation ideal of the tame group has two generators and one free relation**: the
 sequence `0 → k[Γ] → k[Γ]² → I → 0` is exact. -/
-theorem shortExact_shortComplex : (shortComplex k e).ShortExact where
+theorem shortExact_shortComplex :
+    (shortComplex k (of_true_mul_of_false e)).ShortExact where
   exact := by
     rw [ShortComplex.exact_iff_mono_cokernel_desc]
-    let π := cokernel.π (relationHom k e)
-    have h0 : leftRegularHom _ (π.hom (relationElement k e)) = 0 := by
+    let π := cokernel.π (relationHom k q (e (.of true)) (e (.of false)))
+    have h0 : leftRegularHom _
+        (π.hom (relationElement k q (e (.of true)) (e (.of false)))) = 0 := by
       rw [← leftRegularHom_comp, cokernel.condition]
-    replace h0 : π.hom (relationElement k e) = 0 := by
-      rw [← leftRegularHomEquiv_leftRegularHom (π.hom (relationElement k e)), h0, map_zero]
+    replace h0 : π.hom (relationElement k q (e (.of true)) (e (.of false))) = 0 := by
+      rw [← leftRegularHomEquiv_leftRegularHom
+        (π.hom (relationElement k q (e (.of true)) (e (.of false)))), h0, map_zero]
     -- The classes of the two basis vectors in the cokernel are the values of a cocycle `c`. Its
     -- morphism on the augmentation ideal is a retraction.
     rw [hom_relationElement, ← LinearMap.mem_ker] at h0
     obtain ⟨c, hf, ht⟩ := exists_cocycles₁_of_mem_ker_d₁ e _ h0
-    have h : cokernel.desc _ _ (shortComplex k e).zero ≫
+    have h : cokernel.desc _ _ (shortComplex k (of_true_mul_of_false e)).zero ≫
         cocycles₁LinearEquivAugmentationIdealHom _ c = 𝟙 _ := by
       rw [← cancel_epi π, cokernel.π_desc_assoc, Category.comp_id]
       refine free_ext k Γ _ _ _ fun b ↦ ?_
@@ -190,9 +210,11 @@ theorem shortExact_shortComplex : (shortComplex k e).ShortExact where
   mono_f := mono_relationHom k e
   epi_g := epi_generatorHom k e
 
-instance : Projective (shortComplex k e).X₁ := inferInstanceAs (Projective (leftRegular k Γ))
+instance (h : F * τ = τ ^ q * F) : Projective (shortComplex k h).X₁ :=
+  inferInstanceAs (Projective (leftRegular k Γ))
 
-instance : Projective (shortComplex k e).X₂ := inferInstanceAs (Projective (free k Γ Bool))
+instance (h : F * τ = τ ^ q * F) : Projective (shortComplex k h).X₂ :=
+  inferInstanceAs (Projective (free k Γ Bool))
 
 /-- **The free resolution of the trivial representation of the tame group**,
 `0 → k[Γ] → k[Γ]² → k[Γ] → k → 0`. -/
@@ -212,22 +234,25 @@ theorem projectiveResolution_π_f_zero :
 /-- The first differential of the resolution sends the two basis vectors to `τ - 1` and `F - 1`. -/
 @[simp]
 theorem projectiveResolution_complex_d_one_zero :
-    (projectiveResolution k e).complex.d 1 0 = generatorHom k e ≫ augmentationι k Γ :=
+    (projectiveResolution k e).complex.d 1 0 =
+      generatorHom k (e (.of true)) (e (.of false)) ≫ augmentationι k Γ :=
   (ProjectiveResolution.ofShortExact_complex_d_one_zero _ _).trans
-    (congrArg₂ (· ≫ ·) (shortComplex k e).resolutionπ_f_zero (augmentationSES_f k Γ))
+    (congrArg₂ (· ≫ ·) (shortComplex k (of_true_mul_of_false e)).resolutionπ_f_zero
+      (augmentationSES_f k Γ))
 
 /-- The second differential of the resolution sends `1` to the vector of the Fox derivatives. -/
 @[simp]
 theorem projectiveResolution_complex_d_two_one :
-    (projectiveResolution k e).complex.d 2 1 = relationHom k e :=
+    (projectiveResolution k e).complex.d 2 1 =
+      relationHom k q (e (.of true)) (e (.of false)) :=
   (ProjectiveResolution.ofShortExact_complex_d_succ_succ _ _ 1 0).trans
-    (shortComplex k e).resolutionComplex_d_one_zero
+    (shortComplex k (of_true_mul_of_false e)).resolutionComplex_d_one_zero
 
 /-- The resolution is zero in degrees at least three. -/
 theorem isZero_projectiveResolution_complex_X_add_three (n : ℕ) :
     IsZero ((projectiveResolution k e).complex.X (n + 3)) :=
-  -- By definition, this is the term of `(shortComplex k e).resolutionComplex` in degree `n + 2`.
-  (shortComplex k e).isZero_resolutionComplex_X_add_two n
+  -- By definition, this is the term of `(shortComplex k _).resolutionComplex` in degree `n + 2`.
+  (shortComplex k (of_true_mul_of_false e)).isZero_resolutionComplex_X_add_two n
 
 end Resolution
 
@@ -251,7 +276,8 @@ theorem leftRegularHomEquiv_d (g : free k Γ Bool ⟶ A) :
     leftRegularHomEquiv A (((projectiveResolution k e).complex.linearYonedaObj k A).d 1 2 g) =
       d₁ q (A.ρ (e (.of true))) (A.ρ (e (.of false)))
         (g.hom (.single false (.single 1 1)), g.hom (.single true (.single 1 1))) := by
-  have h : ((projectiveResolution k e).complex.linearYonedaObj k A).d 1 2 g = relationHom k e ≫ g :=
+  have h : ((projectiveResolution k e).complex.linearYonedaObj k A).d 1 2 g =
+      relationHom k q (e (.of true)) (e (.of false)) ≫ g :=
     (TauCeti.ChainComplex.linearYonedaObj_d_apply ..).trans
       (congrArg (· ≫ g) (projectiveResolution_complex_d_two_one k e))
   rw [h, leftRegularHom_comp, leftRegularHomEquiv_leftRegularHom, hom_relationElement]

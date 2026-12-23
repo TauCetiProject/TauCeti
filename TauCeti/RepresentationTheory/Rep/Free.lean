@@ -63,11 +63,11 @@ theorem retractFree_r (A : Rep.{max u v} k G) [Projective A] :
 
 /-- The free representation on `α` is projective. Mathlib's `Rep.free_projective` has `α` in a
 universe that contains the universe of `k`. -/
-instance projective_free (α : Type w) : Projective (free k G α) where
-  factors {E X} f p _ := by
-    choose s hs using (epi_iff_surjective p).1 inferInstance
-    exact ⟨freeLift k G _ fun i ↦ s (f.hom (.single i (.single 1 1))),
-      free_ext k G _ _ _ fun i ↦ by simp [hs]⟩
+instance projective_free (α : Type w) : Projective (free k G α) :=
+  equivalenceModuleMonoidAlgebra.toAdjunction.projective_of_map_projective _ <|
+    @ModuleCat.projective_of_free _ _
+      (ModuleCat.of (MonoidAlgebra k G) (Representation.free k G α).asModule)
+      _ (Representation.freeAsModuleBasis k G α)
 
 /-- The coordinates of a morphism from the left regular representation to a free representation are
 the right multiplications by the coordinates of the image of `1`. The universe of `k` contains that

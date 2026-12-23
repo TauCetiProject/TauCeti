@@ -228,7 +228,7 @@ theorem _root_.Rep.leftRegularHom_hom_single_one {A : Rep.{max u v} k G} (x : A)
 
 /-- The composite of the morphism `k[G] ⟶ A` with `1 ↦ x` and a morphism `f : A ⟶ B` is the morphism
 with `1 ↦ f x`. This is not a simp lemma: `Rep.augmentation` unfolds to a `leftRegularHom`, so the
-rule would rewrite the left side of `Rep.augmentationι_comp_augmentation`. -/
+rule would rewrite the left side of `Rep.augmentationι_comp_augmentation_assoc`. -/
 @[reassoc]
 theorem _root_.Rep.leftRegularHom_comp {A B : Rep.{max u v} k G} (x : A) (f : A ⟶ B) :
     Rep.leftRegularHom A x ≫ f = Rep.leftRegularHom B (f.hom x) := by
@@ -265,11 +265,8 @@ theorem _root_.Rep.leftRegularHom_hom_apply {A : Rep k G} (x : A) (a : k[G]) :
 
 /-- `Rep.leftRegularHomEquiv` sends the morphism with `1 ↦ x` to `x`. -/
 theorem _root_.Rep.leftRegularHomEquiv_leftRegularHom {A : Rep k G} (x : A) :
-    Rep.leftRegularHomEquiv A (Rep.leftRegularHom A x) = x := by
-  have h : Rep.leftRegularHomEquiv A (Rep.leftRegularHom A x) =
-      (Rep.leftRegularHom A x).hom (.single 1 1) := by
-    simp [Rep.homEquiv]
-  rw [h, Rep.leftRegularHom_hom_single_one]
+    Rep.leftRegularHomEquiv A (Rep.leftRegularHom A x) = x :=
+  (Rep.leftRegularHomEquiv A).apply_symm_apply x
 
 end LeftRegular
 
