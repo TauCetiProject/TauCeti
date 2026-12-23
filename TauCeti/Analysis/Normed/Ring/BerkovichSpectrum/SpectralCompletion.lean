@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Normed.Ring.BerkovichSpectrum
 public import TauCeti.Analysis.Normed.Ring.SpectralCompletion
 
-import TauCeti.Analysis.Normed.Algebra.GelfandRadius
 import TauCeti.Analysis.Normed.Ring.BerkovichSpectrum.GelfandTransform
 
 /-!
@@ -78,8 +77,9 @@ variable {A B : Type*} [SeminormedCommRing A] [SeminormedCommRing B]
 /-- An element of `A` vanishes in the uniform completion exactly when every point of the Berkovich
 spectrum vanishes at it. -/
 theorem of_eq_zero_iff {a : A} : of a = 0 ↔ ∀ x : Spectrum A, x a = 0 := by
-  rw [← Spectrum.gelfandTransform_eq_zero_iff, ← norm_eq_zero, norm_of,
-    ← smoothingFun_normRingSeminorm, ← Spectrum.norm_gelfandTransform, norm_eq_zero]
+  have h : ‖of a‖ = ‖Spectrum.gelfandTransform a‖ := by
+    rw [norm_of, ← smoothingFun_normRingSeminorm, Spectrum.norm_gelfandTransform]
+  rw [← norm_eq_zero, h, norm_eq_zero, Spectrum.gelfandTransform_eq_zero_iff]
 
 /-- **Uniform completion does not change the Berkovich spectrum**: restriction along
 `of : A →+* SpectralCompletion A` is a homeomorphism. -/
