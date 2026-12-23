@@ -68,8 +68,9 @@ conjugate, in the anticyclotomic setting. The construction is the following.
 * `TauCeti.GaloisRep.exists_isAuxPrimeData`: auxiliary prime data with a Frobenius element in a
   prescribed neighbourhood.
 * `TauCeti.GaloisRep.exists_isFromU1_apply_eq_ofAdd_one`: a character from `U(1)` for `{P}`, at a
-  split prime `P`, with value `1 ∈ ℤ/q` at a tame generator (so ramified at `P` when `q > 1`),
-  when a Frobenius element at `P` fixes a `q`-th root of every `T`-unit.
+  split prime `P ∉ T` of norm `N P ≡ 1 (mod q)`, with value `1 ∈ ℤ/q` at a tame generator (so
+  ramified at `P` when `q > 1`), when the finite ideles that are units off `T` and `Eˣ` generate
+  the finite ideles and a Frobenius element at `P` fixes a `q`-th root of every `T`-unit.
 * `TauCeti.GaloisRep.exists_isAuxPrimeData_of_isArithFrobAtIntegralPrime`: auxiliary prime data
   at a given Frobenius prime.
 
@@ -185,10 +186,9 @@ open FiniteAdeleRing in
 places such that the finite ideles that are units off `T` and `Eˣ` generate the finite ideles. Let
 `P ∉ T` be split, of norm `1 + q * k` (so `q ≠ 0`), and `Q` a prime of `O` above `P` with an
 arithmetic Frobenius element `σ` fixing a `q`-th root of every `T`-unit, such that every
-arithmetic Frobenius element at `Q` lies in `W`. Then there are a tame generator `γ` at `Q`
-(`exists_isTameGeneratorAt`), `φ ∈ W` and `χ` with `χ(φ) = 0 ∈ ℤ/q` forming auxiliary prime data
-`(Q, φ, γ, χ)` at `P` for `q`, relative to every `T'` with `T' ∪ conj T' ⊆ T`: `χ` comes from
-`exists_isFromU1_apply_eq_ofAdd_one` and `φ = σ γ ^ j` for a suitable `j`. -/
+arithmetic Frobenius element at `Q` lies in `W`. Then there are a tame generator `γ` at `Q`,
+`φ ∈ W` and `χ` with `χ(φ) = 0 ∈ ℤ/q` forming auxiliary prime data `(Q, φ, γ, χ)` at `P` for `q`,
+relative to every `T'` with `T' ∪ conj T' ⊆ T`. -/
 theorem exists_isAuxPrimeData_of_isArithFrobAtIntegralPrime [IsCMField E] {q k : ℕ}
     {T : Set (HeightOneSpectrum (𝓞 E))}
     (hT : sIntegralUnits (𝓞 E) E T ⊔ (unitEmbedding (𝓞 E) E).range = ⊤)
