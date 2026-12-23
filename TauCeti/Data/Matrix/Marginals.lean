@@ -8,7 +8,9 @@ module
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Data.Finsupp.Basic
 public import Mathlib.LinearAlgebra.Matrix.Defs
+public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.Algebra.BigOperators.Ring.Finset
+import TauCeti.Data.Finsupp.EmbDomain
 import TauCeti.Data.Finsupp.Prod
 
 /-!
@@ -24,6 +26,22 @@ Transposing a matrix exchanges its marginals (`Matrix.hasMarginals_transpose`), 
 rows and columns relabels them (`Matrix.hasMarginals_submatrix_equiv`). The marginals of a finitely
 supported function on a product, read as a matrix, are its push-forwards along the two projections
 (`Matrix.hasMarginals_of_iff_mapDomain`).
+
+Over a monoid such as `ℕ`, in which nonzero elements do not add up to zero, a finitely supported
+function on `α × β`, for arbitrary types `α` and `β`, vanishes outside the rows and columns whose
+sum is nonzero. So counting the finitely supported matrices with prescribed row and column sums
+reduces to finite matrices (`Finsupp.marginsEquivMatrix`).
+`Finsupp.natCard_margins_and_forall` is the resulting count when a condition is also imposed on the
+entries.
+
+## References
+
+* `Finsupp.marginsEquivMatrix` and `Finsupp.natCard_margins_and_forall` play the role of
+  `ncard_supportedNatMatrices_of_subset` in
+  `EnumerativeCombinatorics/SymmetricFunction/Cauchy/KernelProduct.lean` of
+  <https://github.com/AxiomMath/EnumerativeCombinatorics> (Colin Defant, Apache-2.0, commit
+  `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`), which counts the matrices of natural
+  numbers with given row and column sums by those supported on a finite set of positions in `ℕ × ℕ`.
 -/
 
 public section
@@ -102,3 +120,81 @@ theorem HasMarginals.sum_sum_mul_add [NonUnitalNonAssocSemiring R]
     simp_rw [← Finset.sum_mul, hQ.2]
 
 end Matrix
+
+namespace Finsupp
+
+variable {α β ι κ M : Type*} [Fintype ι] [Fintype κ] [AddCommMonoid M]
+  [Subsingleton (AddUnits M)]
+
+/-- **Finitely supported matrices with prescribed margins are finite matrices**: over a monoid `M`
+in which no two nonzero elements add up to zero, such as `ℕ`, let `a` and `b` be finitely supported
+on `α` and `β`, and let `f : ι ↪ α` and `g : κ ↪ β` be embeddings of finite types whose ranges
+contain their supports. Restriction to the rows `f i` and the columns `g j` identifies the finitely
+supported functions on `α × β` with row sums `a` and column sums `b` with the `ι × κ` matrices with
+row sums `a ∘ f` and column sums `b ∘ g`. -/
+noncomputable def marginsEquivMatrix (a : α →₀ M) (b : β →₀ M) (f : ι ↪ α) (g : κ ↪ β)
+    (ha : ↑a.support ⊆ Set.range f) (hb : ↑b.support ⊆ Set.range g) :
+    {A : α × β →₀ M // A.mapDomain Prod.fst = a ∧ A.mapDomain Prod.snd = b} ≃
+      {B : Matrix ι κ M // B.HasMarginals (a ∘ f) (b ∘ g)} where
+  toFun A := ⟨.of fun i j => A.val (f i, g j), by
+    obtain ⟨A, rfl, rfl⟩ := A
+    obtain ⟨A', rfl⟩ := mem_range_embDomain_prodMap_of_support_mapDomain_subset ha hb
+    simp only [embDomain_prodMap_apply_mk]
+    exact Matrix.hasMarginals_of_iff_mapDomain.2
+      ⟨(embDomain_eq_iff_of_support_subset ha).1 (mapDomain_fst_embDomain_prodMap ..).symm,
+        (embDomain_eq_iff_of_support_subset hb).1 (mapDomain_snd_embDomain_prodMap ..).symm⟩⟩
+  invFun B := ⟨(equivFunOnFinite.symm fun p => B.val p.1 p.2).embDomain (f.prodMap g), by
+    rw [mapDomain_fst_embDomain_prodMap, mapDomain_snd_embDomain_prodMap,
+      embDomain_eq_iff_of_support_subset ha, embDomain_eq_iff_of_support_subset hb,
+      ← Matrix.hasMarginals_of_iff_mapDomain]
+    simpa using B.property⟩
+  left_inv A := by
+    obtain ⟨A, rfl, rfl⟩ := A
+    obtain ⟨A', rfl⟩ := mem_range_embDomain_prodMap_of_support_mapDomain_subset ha hb
+    refine Subtype.ext ((embDomain_inj ..).2 ?_)
+    ext ⟨i, j⟩
+    simp
+  right_inv B := by
+    ext i j
+    simp
+
+/-- The entries of the finite matrix of a finitely supported one. -/
+@[simp]
+theorem coe_marginsEquivMatrix_apply (a : α →₀ M) (b : β →₀ M) (f : ι ↪ α) (g : κ ↪ β)
+    (ha : ↑a.support ⊆ Set.range f) (hb : ↑b.support ⊆ Set.range g)
+    (A : {A : α × β →₀ M // A.mapDomain Prod.fst = a ∧ A.mapDomain Prod.snd = b}) (i : ι) (j : κ) :
+    (marginsEquivMatrix a b f g ha hb A).val i j = A.val (f i, g j) :=
+  (rfl)
+
+/-- The finitely supported matrix of a finite one is its extension by zero. -/
+@[simp]
+theorem coe_marginsEquivMatrix_symm_apply (a : α →₀ M) (b : β →₀ M) (f : ι ↪ α) (g : κ ↪ β)
+    (ha : ↑a.support ⊆ Set.range f) (hb : ↑b.support ⊆ Set.range g)
+    (B : {B : Matrix ι κ M // B.HasMarginals (a ∘ f) (b ∘ g)}) :
+    ((marginsEquivMatrix a b f g ha hb).symm B).val =
+      (equivFunOnFinite.symm fun p => B.val p.1 p.2).embDomain (f.prodMap g) :=
+  (rfl)
+
+/-- **Counting finitely supported matrices with prescribed margins and entries**: over a monoid `M`
+in which no two nonzero elements add up to zero, such as `ℕ`, let `P` be a condition on the entries
+that `0` satisfies. The finitely supported functions on `α × β` with row sums `a`, column sums `b`
+and all values in `P` are as many as the `ι × κ` matrices with row sums `a ∘ f`, column sums `b ∘ g`
+and all entries in `P`, when the ranges of `f` and `g` contain the supports of `a` and `b`. -/
+theorem natCard_margins_and_forall (a : α →₀ M) (b : β →₀ M) (f : ι ↪ α) (g : κ ↪ β)
+    (ha : ↑a.support ⊆ Set.range f) (hb : ↑b.support ⊆ Set.range g) (P : M → Prop) (hP : P 0) :
+    Nat.card {A : α × β →₀ M //
+        (A.mapDomain Prod.fst = a ∧ A.mapDomain Prod.snd = b) ∧ ∀ p, P (A p)} =
+      Nat.card {B : Matrix ι κ M // B.HasMarginals (a ∘ f) (b ∘ g) ∧ ∀ i j, P (B i j)} := by
+  refine Nat.card_congr ((Equiv.subtypeSubtypeEquivSubtypeInter _ _).symm.trans <|
+    ((marginsEquivMatrix a b f g ha hb).subtypeEquiv fun A => ?_).trans <|
+    Equiv.subtypeSubtypeEquivSubtypeInter _ fun B : Matrix ι κ M => ∀ i j, P (B i j))
+  simp only [coe_marginsEquivMatrix_apply]
+  refine ⟨fun h i j => h _, fun h p => ?_⟩
+  obtain ⟨A, rfl, rfl⟩ := A
+  obtain ⟨A', rfl⟩ := mem_range_embDomain_prodMap_of_support_mapDomain_subset ha hb
+  by_cases hp : p ∈ Set.range (f.prodMap g)
+  · obtain ⟨⟨i, j⟩, rfl⟩ := hp
+    simpa using h i j
+  · rwa [embDomain_of_notMem_range _ _ _ hp]
+
+end Finsupp

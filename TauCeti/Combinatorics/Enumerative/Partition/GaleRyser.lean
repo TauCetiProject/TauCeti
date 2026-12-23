@@ -292,9 +292,8 @@ theorem zeroOneMatrixCount_eq_card {τ : Type*} [Fintype τ] [DecidableEq τ] (�
       powersetCard ((YoungDiagram.ofPartition μ).rowLen i) univ | ∀ k, #{i | k ∈ A i} = w k} := by
   -- Extending matrices by zero to all letters compares the families of sets of parts of `ν` with
   -- the families of sets of letters.
-  have hsupp : ↑(Finsupp.equivFunOnFinite.symm w).support ⊆ Set.range g := fun k hk => by
-    by_contra h
-    simp [hw₀ k h] at hk
+  have hsupp : ↑(Finsupp.equivFunOnFinite.symm w).support ⊆ Set.range g :=
+    Finsupp.support_subset_iff.2 (by simpa using hw₀)
   let r := Finsupp.equivFunOnFinite.symm fun i : Fin μ.parts.card =>
     (YoungDiagram.ofPartition μ).rowLen i
   have key := (Finsupp.natCard_margins_and_forall r _ (.refl _) ⟨g, hg⟩ (fun i _ => ⟨i, rfl⟩) hsupp
