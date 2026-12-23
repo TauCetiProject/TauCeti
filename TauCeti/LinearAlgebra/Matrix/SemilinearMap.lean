@@ -30,6 +30,8 @@ the standard basis is `A`.
 
 ## Main results
 
+* `RingHom.twistedNorm_mul_map_iterate`: a semilinear intertwining relation persists
+  under iteration.
 * `LinearMap.repr_apply_eq_sum_toMatrix`: the coordinates of `Φ y` are `A` applied to `σ` of the
   coordinates of `y`.
 * `LinearMap.repr_iterate_eq_twistedNorm`: the columns of the `n`-fold Frobenius norm of `A` are
@@ -142,3 +144,21 @@ theorem toMatrix_basisFun_mulVecSemilinear {R : Type*} [CommSemiring R] (σ : R 
     mulVecSemilinear_single_one, Pi.basisFun_repr, col_apply]
 
 end Matrix
+
+variable {α β : Type*} [Fintype α] [Fintype β] [DecidableEq α] [DecidableEq β]
+
+open MonoidHom in
+/-- A rectangular intertwiner of semilinear systems intertwines their iterates, with
+the coefficients replaced by twisted norms and the endomorphism iterated. -/
+theorem RingHom.twistedNorm_mul_map_iterate {R : Type*} [Semiring R] (σ : R →+* R)
+    {A : Matrix α α R} {B : Matrix β β R} {X : Matrix α β R}
+    (h : A * X.map σ = X * B) (d : ℕ) :
+    twistedNorm σ.mapMatrix.toMonoidHom d A * X.map σ^[d] =
+      X * twistedNorm σ.mapMatrix.toMonoidHom d B := by
+  induction d with
+  | zero => simp
+  | succ d ih =>
+    rw [twistedNorm_succ, twistedNorm_succ, Matrix.mul_assoc,
+      Function.iterate_succ', ← Matrix.map_map]
+    simp only [RingHom.coe_toMonoidHom, RingHom.mapMatrix_apply]
+    rw [← Matrix.map_mul, ih, Matrix.map_mul, ← Matrix.mul_assoc, h, Matrix.mul_assoc]
