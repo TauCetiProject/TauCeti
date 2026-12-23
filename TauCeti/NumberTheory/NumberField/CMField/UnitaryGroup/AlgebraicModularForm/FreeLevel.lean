@@ -149,8 +149,6 @@ theorem finrank_algebraicModularFormsOfLevel_pos [Module.Finite k W] [Nontrivial
     (hK : IsOpen (K : Set (finiteAdelicUnitaryGroup E ι)))
     (hfree : ∀ g, mackeySubgroup g K V.finiteRationalPoints = ⊥) :
     0 < Module.finrank k (V.algebraicModularFormsOfLevel ρ K 1) := by
-  have : Nonempty (DoubleCoset.Quotient
-      (V.finiteRationalPoints : Set (finiteAdelicUnitaryGroup E ι)) K) := ⟨DoubleCoset.mk _ _ 1⟩
   rw [V.finrank_algebraicModularFormsOfLevel_eq_natCard_mul ρ hK hfree,
     Module.finrank_eq_card_chooseBasisIndex]
   exact Nat.mul_pos Nat.card_pos Fintype.card_pos
