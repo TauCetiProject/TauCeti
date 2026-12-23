@@ -29,13 +29,13 @@ cohomology classes of the pairs `(V, U)` and `(X, W)`.
   `relFreeProdToTensor_app_of`: the induced map and its projection and generator laws. It is well
   defined since generators of points of `U` vanish in `ℤ[V] / ℤ[U]`
   (`CategoryTheory.Subfunctor.cokernel_π_free_app_freeMk_of_mem`).
-* `CategoryTheory.Subfunctor.relFreeToTensor`, `relFreeToTensor_app_freeMk`: for maps
-  `a : V' ⟶ V` and `b : V' ⟶ X` carrying `U' ⊆ V'` into `U × X ∪ V × W`, the map
-  `ℤ[V'] / ℤ[U'] ⟶ (ℤ[V] / ℤ[U]) ⊗ (ℤ[X] / ℤ[W])` sending `[p]` to `[a p] ⊗ [b p]`.
-* `CategoryTheory.Subfunctor.whiskerLeft_relativeFreeMap_comp_whiskerLeftCokernelFreeIso_hom`,
-  `whiskerLeft_relFreeToTensor_comp`: restricting `relativeFreeMap` and `relFreeToTensor` along a
-  functor `G` gives the same maps for the restricted pairs, up to
-  `CategoryTheory.Subfunctor.whiskerLeftCokernelFreeIso`.
+* `CategoryTheory.Subfunctor.relFreeToTensor`, `π_relFreeToTensor`, `relFreeToTensor_app_freeMk`:
+  for maps `a : V' ⟶ V` and `b : V' ⟶ X` carrying `U' ⊆ V'` into `U × X ∪ V × W`, the map
+  `ℤ[V'] / ℤ[U'] ⟶ (ℤ[V] / ℤ[U]) ⊗ (ℤ[X] / ℤ[W])` sending `[p]` to `[a p] ⊗ [b p]`, and its
+  projection and generator laws.
+* `CategoryTheory.Subfunctor.whiskerLeft_relFreeToTensor_comp_whiskerLeftCokernelFreeIso_hom`:
+  restricting `relFreeToTensor` along a functor `G` gives the same map for the restricted pairs, up
+  to `CategoryTheory.Subfunctor.whiskerLeftCokernelFreeIso`.
 * `CategoryTheory.Functor.hasFlatValues_cokernel_whiskerRight_free`: relative free abelian
   functors have flat values. This supplies the flatness hypothesis on the first source `M` of
   `CategoryTheory.Abelian.Ext.externalProduct`; the second coefficient must still have flat values.
@@ -146,7 +146,6 @@ lemma relFreeProdToTensor_app_of {V X : C ⥤ Type w} (U : Subfunctor V) (W : Su
   rw [NatTrans.comp_app, AddCommGrpCat.free_comp_apply] at h
   exact h.trans (freeProdToTensor_comp_cokernel_π_app_of U W c p)
 
-
 /-- If `p` lies in `U` along `a` or in `W` along `b`, then `(a p, b p)` lies in `U × X ∪ V × W`. -/
 lemma le_preimage_prodLift_of_le_sup {V' V X : C ⥤ Type w} {U' : Subfunctor V'}
     {U : Subfunctor V} {W : Subfunctor X} {a : V' ⟶ V} {b : V' ⟶ X}
@@ -173,6 +172,18 @@ noncomputable def relFreeToTensor {V' V X : C ⥤ Type w} {U' : Subfunctor V'} (
   U'.relativeFreeMap _ (prod.lift a b) (le_preimage_prodLift_of_le_sup h) ≫
     relFreeProdToTensor U W
 
+/-- Compatibility of `relFreeToTensor` with the cokernel projections. -/
+@[reassoc (attr := simp)]
+lemma π_relFreeToTensor {V' V X : C ⥤ Type w} {U' : Subfunctor V'} (U : Subfunctor V)
+    (W : Subfunctor X) (a : V' ⟶ V) (b : V' ⟶ X) (h : U' ≤ U.preimage a ⊔ W.preimage b) :
+    cokernel.π (Functor.whiskerRight U'.ι AddCommGrpCat.free) ≫ relFreeToTensor U W a b h =
+      Functor.whiskerRight (prod.lift a b) AddCommGrpCat.free ≫ Functor.freeProdToTensor V X ≫
+        ((T).map (cokernel.π (Functor.whiskerRight U.ι AddCommGrpCat.free))).app
+          (X ⋙ AddCommGrpCat.free) ≫
+        ((T).obj (cokernel (Functor.whiskerRight U.ι AddCommGrpCat.free))).map
+          (cokernel.π (Functor.whiskerRight W.ι AddCommGrpCat.free)) := by
+  rw [relFreeToTensor, π_comp_relativeFreeMap_assoc, π_relFreeProdToTensor]
+
 /-- On generators, `relFreeToTensor U W a b h` sends `[p]` to `[a p] ⊗ [b p]`. -/
 lemma relFreeToTensor_app_freeMk {V' V X : C ⥤ Type w} {U' : Subfunctor V'} (U : Subfunctor V)
     (W : Subfunctor X) (a : V' ⟶ V) (b : V' ⟶ X) (h : U' ≤ U.preimage a ⊔ W.preimage b) (c : C)
@@ -194,33 +205,25 @@ lemma relFreeToTensor_app_freeMk {V' V X : C ⥤ Type w} {U' : Subfunctor V'} (U
     ← ConcreteCategory.comp_apply (X := V'.obj c), ← NatTrans.comp_app, prod.lift_fst,
     ← ConcreteCategory.comp_apply (X := V'.obj c), ← NatTrans.comp_app, prod.lift_snd]
 
+/-- Tensoring with `α` on the left and then with `β` on the right sends `m ⊗ n` to `α m ⊗ β n`. -/
+private lemma map_app_comp_obj_map_app_tmul {M M' N N' : C ⥤ AddCommGrpCat.{w}} (α : M ⟶ M')
+    (β : N ⟶ N') (c : C) (m : M.obj c) (n : N.obj c) :
+    (((T).map α).app N ≫ ((T).obj M').map β).app c
+        (m ⊗ₜ[ℤ] n : (((T).obj M).obj N).obj c) =
+      (α.app c m ⊗ₜ[ℤ] β.app c n : (((T).obj M').obj N').obj c) :=
+  (NatTrans.comp_app_apply _ _ c _).trans
+    ((congrArg _ (objectwiseTensor.map_app_app_tmul α N c m n)).trans
+      (objectwiseTensor.obj_map_app_tmul M' β c _ n))
+
 section WhiskerLeft
 
 variable {D : Type*} [Category* D] (G : D ⥤ C)
 
-/-- `Subfunctor.whiskerLeftCokernelFreeIso` is natural in maps of pairs: restricting
-`U'.relativeFreeMap U u h` along `G` is the relative map of the restricted pairs. -/
-@[reassoc]
-lemma whiskerLeft_relativeFreeMap_comp_whiskerLeftCokernelFreeIso_hom {V' V : C ⥤ Type w}
-    (U' : Subfunctor V') (U : Subfunctor V) (u : V' ⟶ V) (h : U' ≤ U.preimage u)
-    (h' : U'.whiskerLeft G ≤ (U.whiskerLeft G).preimage (Functor.whiskerLeft G u)) :
-    Functor.whiskerLeft G (U'.relativeFreeMap U u h) ≫ (U.whiskerLeftCokernelFreeIso G).hom =
-      (U'.whiskerLeftCokernelFreeIso G).hom ≫
-        (U'.whiskerLeft G).relativeFreeMap (U.whiskerLeft G) (Functor.whiskerLeft G u) h' := by
-  rw [← cancel_epi (Functor.whiskerLeft G
-      (cokernel.π (Functor.whiskerRight U'.ι AddCommGrpCat.free))),
-    ← Functor.whiskerLeft_comp_assoc, π_comp_relativeFreeMap, Functor.whiskerLeft_comp_assoc,
-    whiskerLeft_cokernel_π_whiskerLeftCokernelFreeIso_hom,
-    whiskerLeft_cokernel_π_whiskerLeftCokernelFreeIso_hom_assoc, π_comp_relativeFreeMap]
-  -- Both `G.whiskerLeft (whiskerRight u free)` and `whiskerRight (G.whiskerLeft u) free` have
-  -- components `free.map (u.app (G.obj X))`.
-  rfl
-
 /-- Restricting `relFreeToTensor U W a b h` along `G` is `relFreeToTensor` of the restricted
 pairs, up to `Subfunctor.whiskerLeftCokernelFreeIso` on each relative chain functor and the
 equality `objectwiseTensor.comp_obj_obj`. -/
-lemma whiskerLeft_relFreeToTensor_comp {V' V X : C ⥤ Type w} {U' : Subfunctor V'}
-    (U : Subfunctor V) (W : Subfunctor X) (a : V' ⟶ V) (b : V' ⟶ X)
+lemma whiskerLeft_relFreeToTensor_comp_whiskerLeftCokernelFreeIso_hom {V' V X : C ⥤ Type w}
+    {U' : Subfunctor V'} (U : Subfunctor V) (W : Subfunctor X) (a : V' ⟶ V) (b : V' ⟶ X)
     (h : U' ≤ U.preimage a ⊔ W.preimage b)
     (h' : U'.whiskerLeft G ≤ (U.whiskerLeft G).preimage (Functor.whiskerLeft G a) ⊔
       (W.whiskerLeft G).preimage (Functor.whiskerLeft G b)) :
@@ -243,12 +246,11 @@ lemma whiskerLeft_relFreeToTensor_comp {V' V X : C ⥤ Type w} {U' : Subfunctor 
     whiskerLeft_cokernel_π_whiskerLeftCokernelFreeIso_hom_assoc]
   refine AddCommGrpCat.free_natTrans_ext (F := G ⋙ V') fun Z p ↦ ?_
   rw [NatTrans.comp_app_apply, NatTrans.comp_app_apply, relFreeToTensor_app_freeMk]
+  -- `simp` cannot rewrite the composite on the left, whose intermediate types agree only through
+  -- `objectwiseTensor.comp_obj_obj`; so evaluate the two factors one after the other.
   refine (NatTrans.comp_app_apply (Functor.whiskerLeft G (relFreeToTensor U W a b h)) _ Z
-    _).trans ?_
-  rw [Functor.whiskerLeft_app, Functor.whiskerLeft_app, relFreeToTensor_app_freeMk]
-  refine ((NatTrans.comp_app_apply _ _ Z _).trans
-    (congrArg _ (objectwiseTensor.map_app_app_tmul _ _ Z _ _))).trans
-    ((objectwiseTensor.obj_map_app_tmul _ _ Z _ _).trans ?_)
+    _).trans ((congrArg _ (relFreeToTensor_app_freeMk U W a b h (G.obj Z) p)).trans ?_)
+  refine (map_app_comp_obj_map_app_tmul _ _ Z _ _).trans ?_
   rw [whiskerLeftCokernelFreeIso_hom_app_freeMk, whiskerLeftCokernelFreeIso_hom_app_freeMk]
   -- `(G.whiskerLeft a).app Z p` is `a.app (G.obj Z) p`, and likewise for `b`.
   rfl

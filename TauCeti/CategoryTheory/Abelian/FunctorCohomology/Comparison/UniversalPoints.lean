@@ -19,8 +19,6 @@ Let `(φ, β)` be a comparison from `F : C ⥤ AddCommGrpCat` to `F' : C' ⥤ Ad
 the fibrewise and universal-point criteria for the comparison maps `extComparison φ β` on free
 abelian functors to be bijective in every degree:
 
-* `CategoryTheory.Functor.cokernel_π_relativeFreeMap_comp_fromRelative`: in degree `0`, the
-  comparison of witnessed points along `v` is the map of relative free functors induced by `v`.
 * `CategoryTheory.Functor.bijectiveUpTo_extComparison_free_of_witnessed`: Čech descent for
   `extComparison` along a relation with everywhere-existent witnesses, via
   `CategoryTheory.Witnessed`.
@@ -34,6 +32,12 @@ abelian functors to be bijective in every degree:
   (`HasUniversalPoints.isExtComparisonBijective_of_isPullback`), along `u` itself
   (`HasUniversalPoints.isExtComparisonBijective`), and along the restriction of `u` over every
   subfunctor of `Y` (`HasUniversalPoints.isExtComparisonBijective_subfunctor`).
+
+The Čech descent uses maps `v : E' ⟶ φ ⋙ E` and `v₁ : L' ⟶ φ ⋙ L` carrying a witness relation
+`R' ⊆ E' ⊗ L'` into `R ⊆ E ⊗ L`. They induce comparisons of witnessed points, which commute with
+reindexing the witnesses (`CategoryTheory.Functor.witnessedComparison_reindex`). For `φ = 𝟭 C`, the
+comparison of points without witnesses is the map `ℤ[E'] / ℤ[U'] ⟶ ℤ[E] / ℤ[U]` of relative free
+functors induced by `v` (`CategoryTheory.Functor.cokernel_π_relativeFreeMap_comp_fromRelative`).
 
 ## References
 

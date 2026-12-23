@@ -22,11 +22,12 @@ factor `v p`. Multiplying it on the left by `ι R (v p)` restores the full wedge
 sign `(-1)^p` of moving `v p` back to position `p`
 (`ExteriorAlgebra.ι_mul_ιMulti_comp_succAbove`). Multiplying by any other factor `ι R (v i)`
 gives `0`, since `v i` then occurs twice (`ExteriorAlgebra.ι_mul_ιMulti_comp_succAbove_of_ne`).
-Appending a vector `y` to `v : Fin n → M` multiplies the wedge product by `ι R y` on the right
-(`ExteriorAlgebra.ιMulti_snoc`).
 
 These are the identities behind the expansion of a top-degree form `d(∑_p (-1)^p f_p v̂_p)`, as
 in the coordinate expression of the exterior derivative of an `(n - 1)`-form.
+
+Appending a vector `y` to `v : Fin n → M` multiplies the wedge product by `ι R y` on the right
+(`ExteriorAlgebra.ιMulti_snoc`).
 
 The wedge product of a basis `b` indexed by `Fin n` is a volume element: the coefficient `c` of
 `c • ιMulti R n b` is determined by the product (`Module.Basis.smul_ιMulti_injective`).
