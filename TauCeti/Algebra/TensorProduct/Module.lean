@@ -33,8 +33,9 @@ with commuting outer actions can reuse the same extension of linearity.
 `BialgebraModule.tensorPairAction` assembles the actions of `A` on `M` and of `B` on `N` into
 an action of `A ⊗[R] B` on `M ⊗[R] N`, using Mathlib's `Algebra.lsmul`,
 `Algebra.TensorProduct.map`, and `Module.endTensorEndAlgHom`. This construction requires only
-algebras, without a coproduct. When `A` and `B` act through all `R`-linear endomorphisms of finite
-projective modules `M` and `N`, so does `A ⊗[R] B` on `M ⊗[R] N`
+algebras, without a coproduct. It is compatible with maps of modules along maps of the acting
+algebras (`TauCeti.BialgebraModule.map_tensorPairAction`). When `A` and `B` act through all
+`R`-linear endomorphisms of finite projective modules `M` and `N`, so does `A ⊗[R] B` on `M ⊗[R] N`
 (`TauCeti.BialgebraModule.tensorPairAction_surjective`). Over a commutative ring, the kernel
 is the sum of the tensor ideals of the factor-action kernels
 (`TauCeti.BialgebraModule.ker_tensorPairAction`).
@@ -272,6 +273,25 @@ theorem comm_tensorPairAction_one_tmul (b : B) (x : M ⊗[R] N) :
   rw [tensorPairAction_one_tmul, ← LinearMap.rTensor_comm,
     TensorProduct.AlgebraTensorModule.smul_eq_lsmul_rTensor]
 
+variable {M N} in
+/-- Let `f : M → M'` and `g : N → N'` be `R`-linear maps that intertwine the actions of `A` and `B`
+with those of `A'` and `B'` along `φ : A → A'` and `ψ : B → B'`. Then `f ⊗ g` intertwines the action
+of `t : A ⊗ B` with that of `(φ ⊗ ψ) t`. The maps `φ` and `ψ` need only be `R`-linear. -/
+theorem map_tensorPairAction {A' B' M' N' : Type*} [Semiring A'] [Algebra R A'] [Semiring B']
+    [Algebra R B'] [AddCommMonoid M'] [Module R M'] [Module A' M'] [IsScalarTower R A' M']
+    [AddCommMonoid N'] [Module R N'] [Module B' N'] [IsScalarTower R B' N']
+    {φ : A →ₗ[R] A'} {ψ : B →ₗ[R] B'} {f : M →ₗ[R] M'} {g : N →ₗ[R] N'}
+    (hf : ∀ (a : A) (m : M), f (a • m) = φ a • f m)
+    (hg : ∀ (b : B) (n : N), g (b • n) = ψ b • g n) (t : A ⊗[R] B) (x : M ⊗[R] N) :
+    TensorProduct.map f g (tensorPairAction R M N t x) =
+      tensorPairAction R M' N' (TensorProduct.map φ ψ t) (TensorProduct.map f g x) := by
+  induction t using TensorProduct.inductionOn with
+  | add t u ht hu => simp only [map_add, LinearMap.add_apply, ht, hu]
+  | tmul a b =>
+    induction x using TensorProduct.inductionOn with
+    | add x y hx hy => simp only [map_add, hx, hy]
+    | tmul m n => simp only [tensorPairAction_tmul, TensorProduct.map_tmul, hf, hg]
+
 variable {M' N' : Type*}
 variable [AddCommMonoid M'] [Module R M'] [Module A M'] [IsScalarTower R A M']
 variable [AddCommMonoid N'] [Module R N'] [Module B N'] [IsScalarTower R B N']
@@ -284,12 +304,9 @@ theorem tensorPairAction_natural (f : M →ₗ[A] M') (g : N →ₗ[B] N')
         (tensorPairAction R M N t x) =
       tensorPairAction R M' N'
         t (TensorProduct.map (f.restrictScalars R) (g.restrictScalars R) x) := by
-  induction t using TensorProduct.inductionOn with
-  | add t u ht hu => simp [ht, hu]
-  | tmul a b =>
-    induction x using TensorProduct.inductionOn with
-    | add x y hx hy => simp [hx, hy]
-    | tmul m n => simp
+  simpa only [TensorProduct.map_id, LinearMap.id_apply] using
+    map_tensorPairAction R (φ := .id) (ψ := .id) (f := f.restrictScalars R)
+      (g := g.restrictScalars R) f.map_smul g.map_smul t x
 
 end PairAction
 

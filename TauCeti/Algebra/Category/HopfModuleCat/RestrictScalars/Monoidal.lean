@@ -45,20 +45,6 @@ variable {k : Type u} [Field k] {H : Type v} [Ring H] [Bialgebra k H] {H' : Type
 local notation "𝓕" => restrictScalars (g : H →ₐ[k] H')
 local notation "𝓮" => restrictScalarsEquiv (g : H →ₐ[k] H')
 
-private theorem congr_tensorPairAction (M N : HopfModuleCat k H')
-    (t : TensorProduct k H H) (x : TensorProduct k ((𝓕).obj M) ((𝓕).obj N)) :
-    TensorProduct.congr (𝓮 M) (𝓮 N) (tensorPairAction k _ _ t x) =
-      tensorPairAction k M N (TensorProduct.map (g : H →ₗ[k] H') (g : H →ₗ[k] H') t)
-        (TensorProduct.congr (𝓮 M) (𝓮 N) x) := by
-  induction t using TensorProduct.inductionOn with
-  | add s t hs ht => simp only [map_add, LinearMap.add_apply, hs, ht]
-  | tmul a b =>
-    induction x using TensorProduct.inductionOn with
-    | add x y hx hy => simp only [map_add, hx, hy]
-    | tmul m n =>
-      simp only [TensorProduct.map_tmul, tensorPairAction_tmul, TensorProduct.congr_tmul,
-        restrictScalarsEquiv_smul, BialgHom.coe_toAlgHom, BialgHom.coe_toLinearMap]
-
 /-- The comparison of tensor products, on the underlying vector spaces. -/
 private def tensorComparison (M N : HopfModuleCat k H') :
     (((𝓕).obj M) ⊗ ((𝓕).obj N) : HopfModuleCat k H) ≃ₗ[k] ((𝓕).obj (M ⊗ N)) :=
@@ -80,11 +66,14 @@ private theorem tensorComparison_smul (M N : HopfModuleCat k H') (a : H)
   rw [tensorEquiv_tensorComparison, restrictScalarsEquiv_smul]
   refine (congrArg _ (tensorEquiv_smul k H _ _ a x)).trans
     (Eq.trans ?_ (tensorEquiv_smul k H' M N (g a) _).symm)
-  rw [tensorAction_apply, tensorAction_apply, congr_tensorPairAction, tensorEquiv_tensorComparison]
-  congr 2
-  -- The lemma coerces `g` to a linear map as a coalgebra map, the goal as an algebra map; the two
-  -- linear maps are equal by definition.
-  exact CoalgHomClass.map_comp_comul_apply g a
+  rw [tensorAction_apply, tensorAction_apply, tensorEquiv_tensorComparison]
+  -- `TensorProduct.congr` has the underlying map of `TensorProduct.map` by definition, and the
+  -- coercions of `g` to a linear map as an algebra map and as a coalgebra map are equal by
+  -- definition.
+  refine (map_tensorPairAction k (φ := (g : H →ₗ[k] H')) (ψ := (g : H →ₗ[k] H'))
+    (f := (𝓮 M).toLinearMap) (g := (𝓮 N).toLinearMap) (restrictScalarsEquiv_smul _ M)
+    (restrictScalarsEquiv_smul _ N) _ _).trans ?_
+  exact congrArg (fun t => tensorPairAction k M N t _) (CoalgHomClass.map_comp_comul_apply g a)
 
 /-- `tensorComparison` as an `H`-linear equivalence. -/
 private def tensorLinearEquiv (M N : HopfModuleCat k H') :
@@ -164,15 +153,13 @@ instance restrictScalarsMonoidal : (restrictScalars (g : H →ₐ[k] H')).Monoid
       μIso_hom_natural_left := fun {M N} f P => by
         ext m n
         apply (𝓮 (N ⊗ P)).injective
-        simp only [hom_comp, LinearMap.comp_apply]
-        rw [whiskerRight_tmul, tensorIso_tmul, restrictScalarsEquiv_map, restrictScalarsEquiv_map,
-          tensorIso_tmul, whiskerRight_tmul]
+        simp only [hom_comp, LinearMap.comp_apply, whiskerRight_tmul, tensorIso_tmul,
+          restrictScalarsEquiv_map]
       μIso_hom_natural_right := fun {M N} P f => by
         ext m n
         apply (𝓮 (P ⊗ N)).injective
-        simp only [hom_comp, LinearMap.comp_apply]
-        rw [whiskerLeft_tmul, tensorIso_tmul, restrictScalarsEquiv_map, restrictScalarsEquiv_map,
-          tensorIso_tmul, whiskerLeft_tmul]
+        simp only [hom_comp, LinearMap.comp_apply, whiskerLeft_tmul, tensorIso_tmul,
+          restrictScalarsEquiv_map]
       associativity := fun M N P => by
         refine tensor_ext fun x p => ?_
         apply (𝓮 (M ⊗ N ⊗ P)).injective
@@ -180,26 +167,28 @@ instance restrictScalarsMonoidal : (restrictScalars (g : H →ₐ[k] H')).Monoid
         induction x using Tensor.inductionOn with
         | hadd x y hx hy => simp only [add_tmul, map_add, hx, hy]
         | htmul m n =>
-          rw [whiskerRight_tmul, restrictScalarsEquiv_map, tensorIso_tmul, tensorIso_tmul,
-            associator_hom_tmul, associator_hom_tmul]
-          refine Eq.trans ?_ (congrArg (fun z => 𝓮 (M ⊗ N ⊗ P)
-            ((tensorIso g M (N ⊗ P)).hom.hom z))
-              (whiskerLeft_tmul (tensorIso g N P).hom m (tmul k H n p))).symm
-          refine Eq.trans ?_ (tensorIso_tmul g M (N ⊗ P) m _).symm
-          exact congrArg (fun z : Tensor k H' N P => tmul k H' (𝓮 M m) z)
-            (tensorIso_tmul g N P n p).symm
+          -- The right-hand side, whose inner pure tensor is not syntactically of the form to which
+          -- `whiskerLeft_tmul` applies.
+          have h : 𝓮 (M ⊗ N ⊗ P) ((tensorIso g M (N ⊗ P)).hom.hom
+              (((𝓕).obj M ◁ (tensorIso g N P).hom).hom (tmul k H m (tmul k H n p)))) =
+                tmul k H' (𝓮 M m) (tmul k H' (𝓮 N n) (𝓮 P p)) :=
+            (congrArg (fun z => 𝓮 (M ⊗ N ⊗ P) ((tensorIso g M (N ⊗ P)).hom.hom z))
+              (whiskerLeft_tmul (tensorIso g N P).hom m (tmul k H n p))).trans <|
+            (tensorIso_tmul g M (N ⊗ P) m _).trans <|
+            congrArg (fun z : Tensor k H' N P => tmul k H' (𝓮 M m) z) (tensorIso_tmul g N P n p)
+          simp only [whiskerRight_tmul, tensorIso_tmul, restrictScalarsEquiv_map,
+            associator_hom_tmul]
+          exact h.symm
       left_unitality := fun M => by
         ext x m
         apply (𝓮 M).injective
-        simp only [hom_comp, LinearMap.comp_apply]
-        rw [whiskerRight_tmul, restrictScalarsEquiv_map, tensorIso_tmul, leftUnitor_hom_tmul,
-          leftUnitor_hom_tmul, trivialEquiv_unitIso, map_smul]
+        simp only [hom_comp, LinearMap.comp_apply, whiskerRight_tmul, tensorIso_tmul,
+          restrictScalarsEquiv_map, leftUnitor_hom_tmul, trivialEquiv_unitIso, map_smul]
       right_unitality := fun M => by
         ext m x
         apply (𝓮 M).injective
-        simp only [hom_comp, LinearMap.comp_apply]
-        rw [whiskerLeft_tmul, restrictScalarsEquiv_map, tensorIso_tmul, rightUnitor_hom_tmul,
-          rightUnitor_hom_tmul, trivialEquiv_unitIso, map_smul] }
+        simp only [hom_comp, LinearMap.comp_apply, whiskerLeft_tmul, tensorIso_tmul,
+          restrictScalarsEquiv_map, rightUnitor_hom_tmul, trivialEquiv_unitIso, map_smul] }
 
 /-- The comparison of tensor products is the identity on pure tensors. -/
 @[simp]
