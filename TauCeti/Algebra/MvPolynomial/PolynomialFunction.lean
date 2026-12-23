@@ -133,6 +133,7 @@ private theorem exists_sub_eq (i : ι) {n : ℕ} {f : (ι → ℤ) → ℚ}
     (hf : f ∈ polynomialFunctionLT ι n) :
     ∃ g ∈ polynomialFunctionLT ι (n + 1), ∀ v, g (v + Pi.single i 1) - g v = f v := by
   obtain ⟨p, hp, rfl⟩ := mem_polynomialFunctionLT_iff.mp hf
+  clear hf
   cases n with
   | zero => exact ⟨0, Submodule.zero_mem _, by simp_all⟩
   | succ n => ?_

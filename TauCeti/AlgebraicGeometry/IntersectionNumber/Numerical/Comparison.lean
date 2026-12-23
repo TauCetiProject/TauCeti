@@ -11,14 +11,14 @@ public import TauCeti.AlgebraicGeometry.LineBundle.Degree
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Basic
 import TauCeti.AlgebraicGeometry.Cohomology.DimensionOne
 import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpectrum
-import TauCeti.AlgebraicGeometry.Noetherian
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Tactic.FinCases
 
 /-!
 # Numerical intersection numbers on curves and surfaces
 
-On a proper scheme of dimension at most one, the numerical intersection number of one class is its
+On a separated scheme over a field whose underlying space is Noetherian of dimension at most one,
+in particular on a proper one, the numerical intersection number of one class is its
 Euler-characteristic degree `χ(a) - χ(1)`. On a projective scheme of dimension at most two, that of
 two classes is the surface intersection number `a · b`, for which no regularity or integrality is
 needed.
@@ -39,13 +39,13 @@ namespace TauCeti.AlgebraicGeometry.LineBundleClass
 
 variable (k : Type u) [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
 
-/-- **Degrees on curves.** On a proper scheme of dimension at most one, the numerical intersection
-number of a single class is its Euler-characteristic degree. -/
-theorem eulerIntersectionNumber_eq_eulerDegree [IsProper (X ↘ Spec (.of k))] {ι : Type*} [Fintype ι]
-    [Unique ι] (hX : topologicalKrullDim X ≤ 1) (a : ι → LineBundleClass X) :
+/-- **Degrees on curves.** On a separated scheme over a field whose underlying space is Noetherian
+of dimension at most one, in particular on a proper scheme of dimension at most one, the numerical
+intersection number of a single class is its Euler-characteristic degree. -/
+theorem eulerIntersectionNumber_eq_eulerDegree [X.IsSeparated]
+    [TopologicalSpace.NoetherianSpace X] {ι : Type*} [Fintype ι] [Unique ι]
+    (hX : topologicalKrullDim X ≤ 1) (a : ι → LineBundleClass X) :
     eulerIntersectionNumber k a = eulerDegree k (a default) := by
-  have : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of k))
-  have : X.IsSeparated := .of_isSeparated (X ↘ Spec (.of k))
   have h := Scheme.Modules.twistedEulerChar_trivial_eq_eulerCharBelow k (X := X) (n := 2) fun L ↦
     Scheme.Modules.subsingleton_cohomology_of_two_le_of_topologicalKrullDim_le_one L.obj hX
   obtain ⟨L, hL⟩ := mk_surjective (a default)

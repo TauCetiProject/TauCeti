@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.Numerical.Comparison
 public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveLine.Basic
+public import TauCeti.AlgebraicGeometry.Noetherian
 
 /-!
 # Examples: numerical intersection numbers
@@ -27,6 +28,8 @@ variable (k : Type u) [Field k]
 /-- The numerical intersection number of `𝒪(n)` on `ℙ¹` is `n`, for every integer `n`. -/
 example (n : ℤ) :
     eulerIntersectionNumber k (fun _ : Unit ↦ projectiveLine.twistingSheafClass k n) = n := by
+  have := isNoetherian_of_finiteType (projectiveLine k ↘ Spec (.of k))
+  have : (projectiveLine k).IsSeparated := .of_isSeparated (projectiveLine k ↘ Spec (.of k))
   rw [eulerIntersectionNumber_eq_eulerDegree k
     (projectiveLine.isCurveOver k).topologicalKrullDim_eq_one.le,
     projectiveLine.eulerDegree_twistingSheafClass]
