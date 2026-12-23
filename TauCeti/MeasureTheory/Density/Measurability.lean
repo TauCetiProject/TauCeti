@@ -52,6 +52,12 @@ complement, and such a set is null-measurable whether or not it is assumed measu
   Springer, 1978, Chapter II, Theorem 5.2, p. 19.
 * A. B. Kharazishvili, *Topics in Measure Theory and Real Analysis*, Atlantis Studies in
   Mathematics 2, Atlantis Press / World Scientific, 2009, Exercise 4, p. 407.
+* CKMA, *Core knowledge in mathematical analysis*, a Lean project under the Apache 2.0 licence
+  (https://github.com/bjbraams/lean-CKMA, commit f4bd822),
+  `CKMA/Analysis/Real/ApproximateContinuity.lean`: an earlier formalization of the forward
+  direction for measurable real functions, with density zero defined through closed balls. The
+  proof here works in a general Besicovitch space, through Lusin's theorem and the
+  essential-boundary form of Lebesgue's density theorem.
 -/
 
 public section
