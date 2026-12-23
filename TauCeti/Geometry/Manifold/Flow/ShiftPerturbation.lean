@@ -459,9 +459,10 @@ theorem _root_.ContMDiff.exists_forall_surjective_mfderiv_flowOf_add
     funext y
     simp only [V, W, L, ContinuousLinearMap.single_apply, LinearMap.coe_toContinuousLinearMap',
       LinearMap.lsum_piSingle, ContinuousLinearMap.coe_coe]
-  refine ContMDiff.surjective_mfderiv_flowOf_param_of_comp (V := V)
+  rw [← L.map_zero]
+  refine ContMDiff.surjective_mfderiv_flowOf_param_of_comp (V := V) (b := 0)
     (hv.add_clm_apply_param (fun w ↦ (hW w).of_le (by simp)))
-    L (by rw [hV0]; exact (hSv z hz).2.1) ?_
+    L.differentiableAt (by rw [map_zero, hV0]; exact (hSv z hz).2.1) ?_
   have heq : (fun q : E × ℝ ↦ flowOf (V (L q.1)) q.2 z.2) =
       fun q ↦ flowOf (fun x ↦ v x + W₀ (σ i) x q.1) q.2 z.2 := by
     funext q

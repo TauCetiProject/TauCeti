@@ -86,7 +86,7 @@ orbits of bounded period in a compact window is an open condition on the vector 
 * `ContMDiff.surjective_mfderiv_flowOf_param_iff` characterizes when the parameter and time
   derivatives span the tangent space at the endpoint. This condition persists near the given
   parameter, time and initial point by `ContMDiff.eventually_surjective_mfderiv_flowOf_param`
-  when the parameter space is finite-dimensional.
+  for Banach parameters on a finite-dimensional manifold.
 * `TauCeti.hasFDerivAt_extChartAt_flowOf_param` computes the joint parameter and time derivative
   in the chart at the endpoint.
 * `TauCeti.eventually_flowOf_ne`: inequality of the totalized flow and the initial point
@@ -577,42 +577,36 @@ theorem _root_.ContMDiff.surjective_mfderiv_flowOf_param_iff [CompleteSpace Λ] 
   rw [heq] at hs
   exact hs
 
-/-- Restricting the parameters along a linear map restricts the derivative. Thus spanning
-in the restricted family implies spanning in the original one. -/
+/-- If the endpoint derivative in parameter and time is onto at `(b, t)` after reparametrizing
+by a map `L` differentiable at `b`, the original derivative is onto at `(L b, t)`. -/
 theorem _root_.ContMDiff.surjective_mfderiv_flowOf_param_of_comp [CompleteSpace Λ] [CompleteSpace E]
-    {Λ' : Type*} [NormedAddCommGroup Λ'] [NormedSpace ℝ Λ'] (L : Λ' →L[ℝ] Λ)
-    (hP : (t, p) ∈ flowDomain (V 0))
+    {Λ' : Type*} [NormedAddCommGroup Λ'] [NormedSpace ℝ Λ'] {L : Λ' → Λ} {b : Λ'}
+    (hL : DifferentiableAt ℝ L b)
+    (hP : (t, p) ∈ flowDomain (V (L b)))
     (hs : Surjective (mfderiv (𝓘(ℝ, Λ').prod 𝓘(ℝ)) I
-      (fun q ↦ flowOf (V (L q.1)) q.2 p) (0, t))) :
+      (fun q ↦ flowOf (V (L q.1)) q.2 p) (b, t))) :
     Surjective (mfderiv (𝓘(ℝ, Λ).prod 𝓘(ℝ)) I
-      (fun q ↦ flowOf (V q.1) q.2 p) (0, t)) := by
+      (fun q ↦ flowOf (V q.1) q.2 p) (L b, t)) := by
   let F : Λ × ℝ → M := fun q ↦ flowOf (V q.1) q.2 p
   let G : Λ' × ℝ → Λ × ℝ := fun q ↦ (L q.1, q.2)
-  have hG : MDifferentiableAt (𝓘(ℝ, Λ').prod 𝓘(ℝ)) (𝓘(ℝ, Λ).prod 𝓘(ℝ)) G (0, t) :=
-    ((L.contDiff.contMDiff.comp contMDiff_fst).prodMk
-      contMDiff_snd).contMDiffAt.mdifferentiableAt (by simp : (1 : ℕ∞ω) ≠ 0)
-  have hG0 : G (0, t) = (0, t) := by simp [G]
-  have hF : MDifferentiableAt (𝓘(ℝ, Λ).prod 𝓘(ℝ)) I F (G (0, t)) := by
-    rw [hG0]
-    exact hV.mdifferentiableAt_flowOf_param_time hP
-  have hr : IsRegularPoint (𝓘(ℝ, Λ').prod 𝓘(ℝ)) I (F ∘ G) (0, t) :=
+  have hG : MDifferentiableAt (𝓘(ℝ, Λ').prod 𝓘(ℝ)) (𝓘(ℝ, Λ).prod 𝓘(ℝ)) G (b, t) :=
+    (hL.mdifferentiableAt.comp (b, t) mdifferentiableAt_fst).prodMk mdifferentiableAt_snd
+  have hF : MDifferentiableAt (𝓘(ℝ, Λ).prod 𝓘(ℝ)) I F (G (b, t)) :=
+    hV.mdifferentiableAt_flowOf_param_time hP
+  have hr : IsRegularPoint (𝓘(ℝ, Λ').prod 𝓘(ℝ)) I (F ∘ G) (b, t) :=
     isRegularPoint_iff.2 hs
-  have h := hr.of_comp hF hG
-  rw [hG0] at h
-  exact isRegularPoint_iff.1 h
+  exact isRegularPoint_iff.1 (hr.of_comp hF hG)
 
-variable [FiniteDimensional ℝ Λ]
-
-/-- Parameter and time continue to span the tangent space when the parameter, time and initial
-point vary. -/
+/-- On a finite-dimensional manifold, spanning by parameter and time persists as the parameter,
+time and initial point vary. The parameter space may be any real Banach space. -/
 theorem _root_.ContMDiff.eventually_surjective_mfderiv_flowOf_param
+    [CompleteSpace Λ] [FiniteDimensional ℝ E]
     (hP : (t, p) ∈ flowDomain (V a))
     (hs : Surjective (mfderiv (𝓘(ℝ, Λ).prod 𝓘(ℝ)) I
       (fun q ↦ flowOf (V q.1) q.2 p) (a, t))) :
     ∀ᶠ z in 𝓝 (a, t, p), z.2 ∈ flowDomain (V z.1) ∧
       Surjective (mfderiv (𝓘(ℝ, Λ).prod 𝓘(ℝ)) I
         (fun q ↦ flowOf (V q.1) q.2 z.2.2) (z.1, z.2.1)) := by
-  have : FiniteDimensional ℝ E := (isRegularPoint_iff.2 hs).finiteDimensional
   let F : (Λ × ℝ) × M → M := fun q ↦ flowOf (V q.1.1) q.1.2 q.2
   have hf {z : Λ × ℝ × M} (hz : z.2 ∈ flowDomain (V z.1)) :
       ContMDiffAt ((𝓘(ℝ, Λ).prod 𝓘(ℝ)).prod I) I 1 F ((z.1, z.2.1), z.2.2) :=
