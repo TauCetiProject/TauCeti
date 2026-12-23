@@ -49,10 +49,9 @@ complement of a ball around it of larger radius (`TauCeti.notMem_cthickening_com
 `f` and `h = 1` on the closed `R`-thickening of the topological support of `g`, then `h = 1` on
 the topological support of `f` (`TauCeti.forall_mem_tsupport_eq_one_of_cthickening`). In a proper
 space, the closed `δ`-thickening of a compact set is compact
-(`TopologicalSpace.Compacts.cthickening`). If closed balls of radius `η` cover a set `T`, those
-meeting `T` among them lie in the closed `2 η`-thickening of `T`, so their
-union contains `T` and has extended diameter at most `ediam T + 4 η`
-(`TauCeti.exists_subset_biUnion_closedBall_and_ediam_le`).
+(`TopologicalSpace.Compacts.cthickening`). If closed balls of radius `η` cover a set `T`, some of
+them still cover `T` and have a union of extended diameter at most
+`ediam T + ENNReal.ofReal (4 * η)` (`TauCeti.exists_subset_biUnion_closedBall_and_ediam_le`).
 
 A closed set in a pseudometric space is the intersection of an antitone sequence of open sets
 inside any set whose interior contains it, namely the intersections of that interior with
@@ -155,18 +154,13 @@ theorem cthickening_subset_cthickening_add_of_hausdorffEDist_le {X : Type*}
     rw [ENNReal.ofReal_add hr hη]
     exact add_le_add (mem_cthickening_iff.1 hx) h
 
-/-- If the closed balls `closedBall p η`, `p ∈ J`, cover a set `T`, then `T` lies in the union of
-those of them that meet `T`, and this union has extended diameter at most `ediam T + 4 η`: it
-lies in the closed `2 η`-thickening of `T`. -/
+/-- If the closed balls `closedBall p η`, `p ∈ J`, cover a set `T`, then there is `I ⊆ J` such that
+the balls with centres in `I` still cover `T` and their union has extended diameter at most
+`ediam T + ENNReal.ofReal (4 * η)`. -/
 theorem exists_subset_biUnion_closedBall_and_ediam_le {X : Type*} [PseudoMetricSpace X]
     {J : Set X} {η : ℝ} {T : Set X} (hT : T ⊆ ⋃ p ∈ J, closedBall p η) :
     ∃ I ⊆ J, T ⊆ ⋃ p ∈ I, closedBall p η ∧
       ediam (⋃ p ∈ I, closedBall p η) ≤ ediam T + ENNReal.ofReal (4 * η) := by
-  rcases T.eq_empty_or_nonempty with rfl | ⟨t, ht⟩
-  · exact ⟨∅, empty_subset _, by simp, by simp⟩
-  have hη : 0 ≤ η :=
-    have ⟨_, _, hp⟩ := mem_iUnion₂.1 (hT ht)
-    dist_nonneg.trans (mem_closedBall.1 hp)
   refine ⟨{p ∈ J | (closedBall p η ∩ T).Nonempty}, sep_subset _ _, fun y hy => ?_, ?_⟩
   · obtain ⟨p, hpJ, hyp⟩ := mem_iUnion₂.1 (hT hy)
     exact mem_iUnion₂.2 ⟨p, ⟨hpJ, y, hyp, hy⟩, hyp⟩
@@ -175,11 +169,10 @@ theorem exists_subset_biUnion_closedBall_and_ediam_le {X : Type*} [PseudoMetricS
     mem_cthickening_of_dist_le z t _ T htT <| (dist_triangle z p t).trans <| by
       rw [dist_comm p t]
       linarith [mem_closedBall.1 hz, mem_closedBall.1 htp]
-  rw [← Real.coe_toNNReal _ (by positivity : 0 ≤ 2 * η)] at hsub
-  refine (ediam_mono hsub).trans <| (ediam_cthickening_le _).trans_eq ?_
-  rw [← ENNReal.ofReal_coe_nnreal, Real.coe_toNNReal _ (by positivity), ← ENNReal.ofReal_ofNat 2,
-    ← ENNReal.ofReal_mul zero_le_two]
-  ring_nf
+  refine (ediam_mono (hsub.trans (cthickening_mono (Real.le_coe_toNNReal (2 * η)) T))).trans <|
+    (ediam_cthickening_le _).trans_eq ?_
+  rw [show 4 * η = 2 * (2 * η) by ring, ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_ofNat]
+  rfl
 
 /-- If a compact set `s` does not meet the closed `δ`-thickening of `t`, then the closed
 `δ`-thickening of `s` does not meet `t`: a point of `t` within `δ` of `s` is within `δ` of a
