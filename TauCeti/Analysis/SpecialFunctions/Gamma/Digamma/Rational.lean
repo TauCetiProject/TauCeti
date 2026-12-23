@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Gamma.Real
 import Mathlib.RingTheory.RootsOfUnity.Complex
+import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.Basic
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.UnitCircle
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
@@ -181,11 +182,8 @@ private theorem digamma_mul_two_add_pi_mul_cot {p q : ℕ} (hp : 0 < p) (hpq : p
   have hint : ∀ n : ℤ, (p / q : ℂ) ≠ n := by
     intro n h
     have hn : (p / q : ℝ) = n := ofReal_injective (by push_cast; exact h)
-    have h0 : (0 : ℝ) < n := hn ▸ by positivity
-    have h1 : (n : ℝ) < 1 := hn ▸ (div_lt_one (by positivity)).mpr (by exact_mod_cast hpq)
-    have h0' : (0 : ℤ) < n := by exact_mod_cast h0
-    have h1' : n < (1 : ℤ) := by exact_mod_cast h1
-    omega
+    exact TauCeti.ne_intCast_of_mem_Ioo_zero_one
+      ⟨by positivity, (div_lt_one (by positivity)).mpr (by exact_mod_cast hpq)⟩ n hn
   rw [Nat.sub_sub_self hpq.le, Nat.cast_sub hpq.le, sub_div,
     div_self (Nat.cast_ne_zero.mpr hq.ne' : (q : ℂ) ≠ 0), digamma_one_sub hint] at hB
   -- `ω^{-kp} + ω^{kp} = 2 cos (2πkp / q)`
