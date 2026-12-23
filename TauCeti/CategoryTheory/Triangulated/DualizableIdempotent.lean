@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Monoidal.Rigid.Braided
 public import Mathlib.CategoryTheory.Triangulated.Functor
 import TauCeti.CategoryTheory.Monoidal.Rigid.ZeroTensor
+import TauCeti.CategoryTheory.Triangulated.HomExact
 
 /-!
 # Dualizable idempotents split the tensor unit
@@ -19,8 +20,9 @@ morphism `i`.
 
 Then `A ⊗ I = 0`, and in a braided category `i` is idempotent in the dual sense: `I ◁ i` is an
 isomorphism. If moreover `A` has a dual, the triangle splits. There is a unique isomorphism
-`𝟙_ C ≅ I ⊞ A` that is compatible with `i` and `u`, and the projection `𝟙_ C ⟶ I` is again
-idempotent. So `A` and `I` are complementary direct factors of the unit.
+`𝟙_ C ≅ I ⊞ A` that is compatible with `i` and `u`. So `A` and `I` are complementary direct factors
+of the unit. The projection `𝟙_ C ⟶ I` is again idempotent, as for every retract of the unit
+(`CategoryTheory.MonoidalCategory.isIso_whiskerLeft_of_comp_eq_id`).
 
 Both conditions are needed for the splitting. In the derived category of abelian groups,
 `ℤ ⟶ ℤ[1/p]` is idempotent, but it is not split, because `Hom(ℤ[1/p], ℤ) = 0`; here `ℤ[1/p]` has no
@@ -37,7 +39,6 @@ but `R` is indecomposable as a bimodule; here there is no braiding.
   morphism `A ⟶ I⟦1⟧` is zero.
 * `TauCeti.existsUnique_iso_biprod_of_distTriang`: if `A` has a dual, there is a unique
   isomorphism `𝟙_ C ≅ I ⊞ A` compatible with `i` and `u`.
-* `TauCeti.isIso_whiskerLeft_of_comp_eq_id`: a retraction `𝟙_ C ⟶ I` of `i` is idempotent.
 
 ## References
 
@@ -72,17 +73,6 @@ theorem isIso_whiskerLeft_of_distTriang (hT : Triangle.mk i u δ ∈ distTriang 
   (Triangle.isZero₃_iff_isIso₁ _ ((tensorLeft I).map_distinguished _ hT)).1
     ((isZero_tensorObj_of_distTriang hT).of_iso (β_ I A))
 
-/-- Let `I ⟶ 𝟙_ C ⟶ A ⟶ I⟦1⟧` be a distinguished triangle in a braided category such that `A ◁ u`
-is an isomorphism for its second morphism `u`. If `p : 𝟙_ C ⟶ I` is a retraction of its first
-morphism `i`, then `I ◁ p` is an isomorphism. -/
-theorem isIso_whiskerLeft_of_comp_eq_id (hT : Triangle.mk i u δ ∈ distTriang C)
-    [IsIso (A ◁ u)] {p : 𝟙_ C ⟶ I} (hp : i ≫ p = 𝟙 I) : IsIso (I ◁ p) := by
-  have := isIso_whiskerLeft_of_distTriang hT
-  have : IsIso (I ◁ i ≫ I ◁ p) := by
-    rw [← whiskerLeft_comp, hp]
-    infer_instance
-  exact IsIso.of_isIso_comp_left (I ◁ i) (I ◁ p)
-
 variable [HasRightDual A]
 
 /-- Let `I ⟶ 𝟙_ C ⟶ A ⟶ I⟦1⟧` be a distinguished triangle in a braided category such that `A ◁ u`
@@ -93,7 +83,7 @@ theorem eq_zero_of_distTriang_of_isIso_whiskerLeft (hT : Triangle.mk i u δ ∈ 
     ((shiftFunctor C (1 : ℤ)).map_isZero (isZero_tensorObj_of_distTriang hT)).of_iso
       (((tensorLeft A).commShiftIso (1 : ℤ)).app I)
   rw [← cancel_epi (λ_ A).hom, comp_zero]
-  exact eq_zero_of_isZero_tensorObj h _
+  exact h.eq_zero_of_tensorObj _
 
 /-- **A dualizable idempotent splits the unit.** Let `I ⟶ 𝟙_ C ⟶ A ⟶ I⟦1⟧` be a distinguished
 triangle in a braided category such that `A ◁ u` is an isomorphism for its second morphism `u`. If
@@ -109,14 +99,13 @@ theorem existsUnique_iso_biprod_of_distTriang (hT : Triangle.mk i u δ ∈ distT
   refine ⟨e, ⟨he, he'.symm⟩, fun e' ⟨h₁, h₂⟩ ↦ ?_⟩
   have hu : e.inv ≫ u = biprod.snd := by rw [he', e.inv_hom_id_assoc]
   have hu' : e'.inv ≫ u = biprod.snd := by rw [← h₂, e'.inv_hom_id_assoc]
-  -- Two sections of `u` differ by a morphism that factors through `i`, and `Hom(A, I) = 0`.
-  have key : biprod.inr ≫ e'.inv = biprod.inr ≫ e.inv := by
-    obtain ⟨g, hg⟩ : ∃ g : A ⟶ I, biprod.inr ≫ e'.inv - biprod.inr ≫ e.inv = g ≫ i :=
-      Triangle.coyoneda_exact₂ _ hT _ (by simp [hu, hu'])
-    have hg₀ : g = 0 := by
-      rw [← cancel_epi (λ_ A).hom, comp_zero]
-      exact eq_zero_of_isZero_tensorObj (isZero_tensorObj_of_distTriang hT) _
-    rw [← sub_eq_zero, hg, hg₀, zero_comp]
+  -- Composition with `u` is injective on morphisms from `A`, because `Hom(A, I) = 0`.
+  have key : biprod.inr ≫ e'.inv = biprod.inr ≫ e.inv :=
+    Triangle.comp_mor₂_injective _ hT
+      (fun g ↦ by
+        rw [← cancel_epi (λ_ A).hom, comp_zero]
+        exact (isZero_tensorObj_of_distTriang hT).eq_zero_of_tensorObj _)
+      (by simp [hu, hu'])
   refine Iso.ext ((Iso.inv_eq_inv _ _).1 ?_)
   refine biprod.hom_ext' _ _ ?_ key
   exact ((Iso.eq_comp_inv e').2 h₁).symm.trans ((Iso.eq_comp_inv e).2 he)
