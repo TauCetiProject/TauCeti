@@ -88,17 +88,23 @@ instance : IsScalarTower A ((A ⊗[R] A) ⧸ KaehlerDifferential.ideal R A ^ (m 
     (DiagonalTensor R A M m) :=
   .restrictScalars A _ _
 
+instance : IsScalarTower R ((A ⊗[R] A) ⧸ KaehlerDifferential.ideal R A ^ (m + 1))
+    (DiagonalTensor R A M m) :=
+  .restrictScalars R _ _
+
 instance : IsScalarTower R A (DiagonalTensor R A M m) :=
-  have : IsScalarTower R ((A ⊗[R] A) ⧸ KaehlerDifferential.ideal R A ^ (m + 1))
-      (DiagonalTensor R A M m) := .restrictScalars R _ _
   .to₁₂₄ R A ((A ⊗[R] A) ⧸ KaehlerDifferential.ideal R A ^ (m + 1)) _
 
-/-- The `A`-module structure is the left one: `a • ([b ⊗ₜ c] ⊗ x) = [(a * b) ⊗ₜ c] ⊗ x`. -/
+/-- Scalars act on `DiagonalTensor R A M m` through the diagonal quotient. For `S = A` this is the
+left structure, `a • ([b ⊗ₜ c] ⊗ x) = [(a * b) ⊗ₜ c] ⊗ x`; it applies also to `S = R`. -/
 @[simp]
-theorem smul_tmul (a : A) (q : (A ⊗[R] A) ⧸ KaehlerDifferential.ideal R A ^ (m + 1)) (x : M) :
-    a • (TensorAlong.tmul q x : DiagonalTensor R A M m) = TensorAlong.tmul (a • q) x := by
-  rw [← algebraMap_smul ((A ⊗[R] A) ⧸ KaehlerDifferential.ideal R A ^ (m + 1)) a,
-    TensorAlong.smul_tmul', ← Algebra.smul_def]
+theorem smul_tmul {S : Type*} [SMul S ((A ⊗[R] A) ⧸ KaehlerDifferential.ideal R A ^ (m + 1))]
+    [SMul S (DiagonalTensor R A M m)]
+    [IsScalarTower S ((A ⊗[R] A) ⧸ KaehlerDifferential.ideal R A ^ (m + 1))
+      (DiagonalTensor R A M m)]
+    (s : S) (q : (A ⊗[R] A) ⧸ KaehlerDifferential.ideal R A ^ (m + 1)) (x : M) :
+    s • (TensorAlong.tmul q x : DiagonalTensor R A M m) = TensorAlong.tmul (s • q) x := by
+  rw [← mul_one q, ← TensorAlong.smul_tmul', ← smul_assoc, TensorAlong.smul_tmul', mul_one, mul_one]
 
 /-- The class of `b ⊗ₜ c` tensored with `x`, in terms of the two actions of `A`. -/
 theorem tmul_mk_tmul (b c : A) (x : M) :
@@ -141,9 +147,8 @@ private def tmulMk (m : ℕ) (z : A ⊗[R] A) : M →ₗ[R] DiagonalTensor R A M
       rw [← Ideal.Quotient.mk_algebraMap, Algebra.TensorProduct.algebraMap_apply']
     have hx : r • x = algebraMap R A r • x := (algebraMap_smul A r x).symm
     simp only [hx, TensorAlong.tmul_smul, RingHom.comp_apply,
-      Algebra.TensorProduct.includeRightRingHom_apply, ← h, RingHom.id_apply]
-    -- `R` acts through its algebra map to the diagonal quotient.
-    exact (TensorAlong.smul_tmul' _ _ x).symm
+      Algebra.TensorProduct.includeRightRingHom_apply, ← h, RingHom.id_apply,
+      DiagonalTensor.smul_tmul, Algebra.smul_def]
 
 private theorem tmulMk_apply (m : ℕ) (z : A ⊗[R] A) (x : M) :
     (tmulMk m z : M →ₗ[R] DiagonalTensor R A M m) x =
@@ -189,12 +194,7 @@ private def ofTmul (m : ℕ) :
     M →+ ((A ⊗[R] A) ⧸ KaehlerDifferential.ideal R A ^ (m + 1)) →ₗ[A] PrincipalParts R A M m :=
   AddMonoidHom.mk' (fun x ↦ map R (LinearMap.toSpanSingleton A M x) m ∘ₗ (selfEquiv R A m).symm)
     fun x y ↦ by
-      have h : map R (LinearMap.toSpanSingleton A M (x + y)) m =
-          map R (LinearMap.toSpanSingleton A M x) m +
-            map R (LinearMap.toSpanSingleton A M y) m := by
-        ext a
-        simp
-      rw [h, LinearMap.add_comp]
+      rw [LinearMap.toSpanSingleton_add, PrincipalParts.map_add, LinearMap.add_comp]
 
 private theorem ofTmul_mul (m : ℕ) (c : A)
     (q : (A ⊗[R] A) ⧸ KaehlerDifferential.ideal R A ^ (m + 1)) (x : M) :

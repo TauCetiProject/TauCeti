@@ -464,6 +464,36 @@ theorem mapAlgebra_jet (fM : M →ₗ[A] M_B) (m : ℕ) (x : M) :
     mapAlgebra R B fM m (jet R A M m x) = jet R B M_B m (fM x) := by
   simp [mapAlgebra]
 
+/-- `mapAlgebra R B fM m` is induced by `a ⊗ₜ x ↦ algebraMap A B a ⊗ₜ fM x`. -/
+@[simp]
+theorem mapAlgebra_mkQ (fM : M →ₗ[A] M_B) (m : ℕ) (z : A ⊗[R] M) :
+    haveI := IsScalarTower.to₁₂₄ R A B M_B
+    mapAlgebra R B fM m (mkQ R A M m z) =
+      mkQ R B M_B m (TensorProduct.AlgebraTensorModule.map (Algebra.linearMap A B)
+        (fM.restrictScalars R) z) := by
+  induction z using TensorProduct.inductionOn with
+  | tmul a x => simp
+  | add y z hy hz => simp only [map_add, hy, hz]
+
+@[simp]
+theorem mapAlgebra_zero (m : ℕ) : mapAlgebra R B (0 : M →ₗ[A] M_B) m = 0 := by
+  ext x
+  simp
+
+theorem mapAlgebra_add (fM gM : M →ₗ[A] M_B) (m : ℕ) :
+    mapAlgebra R B (fM + gM) m = mapAlgebra R B fM m + mapAlgebra R B gM m := by
+  ext x
+  simp
+
+/-- `mapAlgebra` is `R`-linear in the module map. It is not `A`-linear: `jet m (a • x)` and
+`a • jet m x` differ in general. -/
+theorem mapAlgebra_smul (r : R) (fM : M →ₗ[A] M_B) (m : ℕ) :
+    haveI := IsScalarTower.to₁₂₄ R A B M_B
+    haveI := IsScalarTower.to₁₂₄ R A B (PrincipalParts R B M_B m)
+    mapAlgebra R B (r • fM) m = r • mapAlgebra R B fM m := by
+  ext x
+  simp
+
 /-- Functoriality of `mapAlgebra` along a composite `A → B → C` of algebra maps. -/
 theorem mapAlgebra_comp {C M_C : Type*} [CommRing C] [Algebra R C] [Algebra A C] [Algebra B C]
     [IsScalarTower R B C] [IsScalarTower A B C]
@@ -496,6 +526,25 @@ theorem mapAlgebra_eq_map (φ : M →ₗ[A] M') (m : ℕ) : mapAlgebra R A φ m 
 theorem map_jet (φ : M →ₗ[A] M') (m : ℕ) (x : M) :
     map R φ m (jet R A M m x) = jet R A M' m (φ x) :=
   mapAlgebra_jet φ m x
+
+/-- `map R φ m` is induced by the base change `a ⊗ₜ x ↦ a ⊗ₜ φ x` of `φ`. -/
+@[simp]
+theorem map_mkQ (φ : M →ₗ[A] M') (m : ℕ) (z : A ⊗[R] M) :
+    map R φ m (mkQ R A M m z) = mkQ R A M' m ((φ.restrictScalars R).baseChange A z) :=
+  mapAlgebra_mkQ φ m z
+
+@[simp]
+protected theorem map_zero (m : ℕ) : map R (0 : M →ₗ[A] M') m = 0 :=
+  mapAlgebra_zero m
+
+protected theorem map_add (φ ψ : M →ₗ[A] M') (m : ℕ) :
+    map R (φ + ψ) m = map R φ m + map R ψ m :=
+  mapAlgebra_add φ ψ m
+
+/-- `map` is `R`-linear in the module map, but not `A`-linear in general. -/
+protected theorem map_smul (r : R) (φ : M →ₗ[A] M') (m : ℕ) :
+    map R (r • φ) m = r • map R φ m :=
+  mapAlgebra_smul r φ m
 
 @[simp]
 theorem map_id (m : ℕ) : map R (LinearMap.id : M →ₗ[A] M) m = LinearMap.id := by
