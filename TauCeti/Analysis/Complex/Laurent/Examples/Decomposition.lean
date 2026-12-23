@@ -71,7 +71,7 @@ example {ρ : ℝ} (hρ : 1 < ρ) (n : ℤ) :
         congr 1
         push_cast
         ring
-      · simp
+      · rw [Finset.sum_range_one, ite_eq_right (by omega), smul_zero, sub_zero]
         field_simp
   simpa only [zero_add] using h.circleLaurentCoeff_eq hρ ENNReal.ofReal_lt_top n
 
