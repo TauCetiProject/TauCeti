@@ -104,31 +104,37 @@ theorem BesselNormOnePairOccursFrom.exists_mulVec_eq {j : ℕ}
 
 /-- If norm-one pairs occur for `γ` from `j`, then for every `v` a combination `x` of the frame
 `f` equals a combination `x'` of `γ f` whose coefficients agree with `v` at the indices from `j`
-on. -/
+on. If `v` vanishes from some index `m` on, so do `x` and `x'`. -/
 theorem BesselNormOnePairOccursFrom.exists_mulVec_eq_and_apply_eq {j : ℕ}
     {γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R} (hγ : BesselNormOnePairOccursFrom j γ)
     (v : Fin (ϱ + 1) → R) :
     ∃ x x' : Fin (ϱ + 1) → R,
       (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R).submatrix id besselFrame *ᵥ x =
-        γ.submatrix id besselFrame *ᵥ x' ∧ ∀ a : Fin (ϱ + 1), j ≤ a → x' a = v a := by
+        γ.submatrix id besselFrame *ᵥ x' ∧ (∀ a : Fin (ϱ + 1), j ≤ a → x' a = v a) ∧
+      ∀ m : ℕ, (∀ a : Fin (ϱ + 1), m ≤ a → v a = 0) →
+        ∀ a : Fin (ϱ + 1), m ≤ a → x a = 0 ∧ x' a = 0 := by
   obtain ⟨c, -, hpair⟩ := besselNormOnePairOccursFrom_iff.1 hγ
-  obtain ⟨x, x', hsum, hx'⟩ := exists_sum_eq_and_apply_eq_of_pairOccursInColumnsAt
+  obtain ⟨x, x', hsum, hx', hzero⟩ := exists_sum_eq_and_apply_eq_of_pairOccursInColumnsAt
     (a := fun _ ↦ c) (b := fun _ ↦ 1) hpair (fun _ _ ↦ isUnit_one) v
-  exact ⟨x, x', by simpa [mulVec_eq_sum] using hsum, hx'⟩
+  exact ⟨x, x', by simpa [mulVec_eq_sum] using hsum, hx', hzero⟩
 
 /-- If norm-one pairs occur for `γ` from `j`, then for every `v` a combination `x` of the frame
-`f` equals a combination `x'` of `γ f`, where `x` agrees with `v` at the indices from `j` on. -/
+`f` equals a combination `x'` of `γ f`, where `x` agrees with `v` at the indices from `j` on. If `v`
+vanishes from some index `m` on, so do `x` and `x'`. -/
 theorem BesselNormOnePairOccursFrom.exists_mulVec_eq_and_apply_eq_left {j : ℕ}
     {γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R} (hγ : BesselNormOnePairOccursFrom j γ)
     (v : Fin (ϱ + 1) → R) :
     ∃ x x' : Fin (ϱ + 1) → R,
       (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R).submatrix id besselFrame *ᵥ x =
-        γ.submatrix id besselFrame *ᵥ x' ∧ ∀ a : Fin (ϱ + 1), j ≤ a → x a = v a := by
+        γ.submatrix id besselFrame *ᵥ x' ∧ (∀ a : Fin (ϱ + 1), j ≤ a → x a = v a) ∧
+      ∀ m : ℕ, (∀ a : Fin (ϱ + 1), m ≤ a → v a = 0) →
+        ∀ a : Fin (ϱ + 1), m ≤ a → x a = 0 ∧ x' a = 0 := by
   obtain ⟨c, hc, hpair⟩ := besselNormOnePairOccursFrom_iff.1 hγ
-  obtain ⟨x', x, hsum, hx⟩ := exists_sum_eq_and_apply_eq_of_pairOccursInColumnsAt
+  obtain ⟨x', x, hsum, hx, hzero⟩ := exists_sum_eq_and_apply_eq_of_pairOccursInColumnsAt
     (a := fun _ ↦ 1) (b := fun _ ↦ c) (fun b hb ↦ (hpair b hb).symm)
     (fun _ _ ↦ .of_mul_eq_one (star c) hc) v
-  exact ⟨x, x', by simpa [mulVec_eq_sum] using hsum.symm, hx⟩
+  exact ⟨x, x', by simpa [mulVec_eq_sum] using hsum.symm, hx,
+    fun m hm a ha ↦ (hzero m hm a ha).symm⟩
 
 end Pairs
 

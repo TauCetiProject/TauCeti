@@ -28,6 +28,8 @@ A linear map is *unipotent along the flag* when it moves each `xₖ` only within
 * `TauCeti.spanFlag_le_iff`, `TauCeti.spanFlag_mono`, `TauCeti.spanFlag_of_le`: the basic order
   properties of the flag; `TauCeti.spanFlag_succ`: each step adjoins one vector;
   `TauCeti.map_spanFlag`, `TauCeti.map_spanFlag_of_apply_eq`: its image under a linear map.
+* `TauCeti.mem_spanFlag_iff`: the vectors of `X_j` are the combinations of the whole family whose
+  coefficients vanish from `j` on.
 * `LinearIndependent.finrank_spanFlag`: the flag of a linearly independent family has dimension
   `j` at step `j ≤ r`.
 * `TauCeti.apply_mem_spanFlag_of_sub_mem`, `TauCeti.apply_sub_mem_spanFlag`: a linear map
@@ -65,6 +67,23 @@ theorem spanFlag_le_iff {j : ℕ} {p : Submodule R M} :
 /-- The vector `xₖ` (counting from `0`) lies in `⟨x₁, …, x_j⟩` for `k < j`. -/
 theorem apply_mem_spanFlag {j : ℕ} {k : Fin r} (hk : (k : ℕ) < j) : x k ∈ spanFlag R x j :=
   Submodule.subset_span ⟨k, hk, rfl⟩
+
+/-- The vectors of `⟨x₁, …, x_j⟩` are the combinations of the whole family whose coefficients vanish
+from the index `j` on (counting from `0`). -/
+theorem mem_spanFlag_iff {j : ℕ} {y : M} :
+    y ∈ spanFlag R x j ↔
+      ∃ c : Fin r → R, (∀ k : Fin r, j ≤ (k : ℕ) → c k = 0) ∧ ∑ k, c k • x k = y := by
+  classical
+  have hs : {k : Fin r | (k : ℕ) < j} = ↑(Finset.univ.filter fun k : Fin r ↦ (k : ℕ) < j) := by
+    simp
+  rw [spanFlag, hs, Submodule.mem_span_image_finset_iff_exists_fun']
+  constructor
+  · rintro ⟨c, rfl⟩
+    refine ⟨fun k ↦ if (k : ℕ) < j then c k else 0, fun k hk ↦ by simp [not_lt.2 hk], ?_⟩
+    simp [Finset.sum_filter, ite_smul]
+  · rintro ⟨c, hc, rfl⟩
+    refine ⟨c, Finset.sum_subset (Finset.filter_subset _ _) fun k _ hk ↦ ?_⟩
+    rw [hc k (by simpa using hk), zero_smul]
 
 /-- The flag starts at `0`. -/
 @[simp]

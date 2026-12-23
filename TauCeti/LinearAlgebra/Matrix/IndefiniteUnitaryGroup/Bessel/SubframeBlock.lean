@@ -60,7 +60,7 @@ theorem BesselNormOnePairOccursFrom.exists_mulVec_besselSubframe_eq {γ : G} (hi
       γ.val.val.submatrix id (besselFrame ∘ besselSubframe hi) *ᵥ c = F *ᵥ x ∧
       (frameGram (middleGram (κ := κ) (1 : ℂ)) γ.val.val).submatrix (besselSubframe hi)
         (besselSubframe hi) *ᵥ c = Pi.single (Fin.last i) (-x (Fin.last r)) := by
-  obtain ⟨x, x', hxx', hx'⟩ := hγ.exists_mulVec_eq_and_apply_eq (Pi.single (Fin.last r) 1)
+  obtain ⟨x, x', hxx', hx', -⟩ := hγ.exists_mulVec_eq_and_apply_eq (Pi.single (Fin.last r) 1)
   have hx'z : x' (Fin.last r) = 1 := by simpa using hx' (Fin.last r) (by simpa using hi)
   -- `x'` vanishes off the subframe, so it is the extension by zero of `c = x' ∘ besselSubframe hi`.
   set c : Fin (i + 1) → ℂ := x' ∘ besselSubframe hi
