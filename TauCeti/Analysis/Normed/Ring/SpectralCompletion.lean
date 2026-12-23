@@ -280,6 +280,7 @@ noncomputable def lift (f : A →+* D) (hf : f.IsBounded) (hD : IsPowMul (norm :
 
 variable {f : A →+* D} (hf : f.IsBounded) (hD : IsPowMul (norm : D → ℝ))
 
+/-- The extension `lift f hf hD` to the uniform completion agrees with `f` on the image of `A`. -/
 @[simp]
 theorem lift_of (a : A) : lift f hf hD (of a) = f a := by
   rw [lift, of_apply, Completion.extensionHom_coe]
@@ -333,10 +334,12 @@ theorem isBounded_map (f : A →+* B) (hf : f.IsBounded) : (map f hf).IsBounded 
 theorem continuous_map (f : A →+* B) (hf : f.IsBounded) : Continuous (map f hf) :=
   continuous_lift _ _
 
+/-- The identity of `A` induces the identity of the uniform completion. -/
 @[simp]
 theorem map_id : map (RingHom.id A) RingHom.isBounded_id = RingHom.id (SpectralCompletion A) :=
   ringHom_ext (continuous_map _ _) continuous_id <| RingHom.ext fun a ↦ by simp
 
+/-- The uniform completion is compatible with composition of bounded ring homomorphisms. -/
 theorem map_comp (g : B →+* C) (f : A →+* B) (hg : g.IsBounded) (hf : f.IsBounded) :
     map (g.comp f) (hg.comp hf) = (map g hg).comp (map f hf) :=
   ringHom_ext (continuous_map _ _) ((continuous_map g hg).comp (continuous_map f hf)) <|
