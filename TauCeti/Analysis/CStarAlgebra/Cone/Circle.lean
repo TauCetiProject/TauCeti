@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Instances.AddCircle.Real
 public import TauCeti.Analysis.CStarAlgebra.Cone.Basic
-public import TauCeti.Topology.Instances.AddCircle.Arc
+import Mathlib.Topology.OpenPartialHomeomorph.Basic
 
 /-!
 # The suspension as an algebra of loops on the circle
@@ -40,12 +41,16 @@ variable {A : Type*} [NonUnitalCStarAlgebra A]
 
 /-- The interval `(0, 1)` as the circle `ℝ / ℤ` without the point `0`. -/
 private theorem isOpenEmbedding_coe :
-    IsOpenEmbedding fun t : Ioo (0 : ℝ) 1 ↦ ((t : ℝ) : UnitAddCircle) :=
-  AddCircle.isOpenEmbedding_coe_comp_subtypeVal_Ioo (by simp)
+    IsOpenEmbedding fun t : Ioo (0 : ℝ) 1 ↦ ((t : ℝ) : UnitAddCircle) := by
+  have h := (AddCircle.openPartialHomeomorphCoe (1 : ℝ) 0).isOpenEmbedding_restrict
+  rw [AddCircle.openPartialHomeomorphCoe_source, zero_add] at h
+  simpa only [domRestrict_def, AddCircle.openPartialHomeomorphCoe_apply] using h
 
 private theorem mem_range_coe_iff {x : UnitAddCircle} :
     x ∈ range (fun t : Ioo (0 : ℝ) 1 ↦ ((t : ℝ) : UnitAddCircle)) ↔ x ≠ 0 := by
-  simpa using AddCircle.mem_range_coe_comp_subtypeVal_Ioo_iff (a := 0) (by simp) (x := x)
+  have h := (AddCircle.openPartialHomeomorphCoe (1 : ℝ) 0).image_source_eq_target
+  rw [image_eq_range] at h
+  simpa using Set.ext_iff.1 h x
 
 /-- The isometric star homomorphism embedding the suspension of `A` into the loops
 `C(ℝ / ℤ, A)`, as the loops vanishing at `0`. -/

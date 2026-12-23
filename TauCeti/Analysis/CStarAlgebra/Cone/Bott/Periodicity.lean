@@ -105,12 +105,14 @@ private theorem map_circleLoop (φ : B →⋆ₐ[ℂ] C) (hφ : Continuous (φ :
     exact (StableComponentGroup.map_idempotentLoopHom (φ : B →ₐ[ℂ] C) hφ _).trans
       (congrArg (fun z ↦ (StableComponentGroup.idempotentLoopHom C 1 z).toMul)
         (DFunLike.congr_fun h x))
+  -- The two ways to view `φ` as a nonunital ring homomorphism agree at every point.
+  have hcoe : ((φ : B →ₐ[ℂ] C) : B →+* C).toNonUnitalRingHom =
+      (NonUnitalStarRingHom.ofClass φ).toNonUnitalRingHom :=
+    NonUnitalRingHom.ext fun _ ↦ rfl
   refine GrothendieckAddGroup.addHom_ext fun y ↦ ?_
-  simp only [AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom, GrothendieckAddGroup.congr_of,
-    GrothendieckAddGroup.lift_apply_of, ProjectionKZero.map_of,
+  simp only [hcoe, AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom,
+    GrothendieckAddGroup.congr_of, GrothendieckAddGroup.lift_apply_of, ProjectionKZero.map_of,
     ProjectionMonoid.idempotentMonoidEquiv_apply, ← ProjectionMonoid.map_toIdempotentMonoid]
-  -- The two sides coerce `φ` to a nonunital ring homomorphism in different ways.
-  rfl
 
 private theorem map_evalRingHom_circleLoop (x : ProjectionKZero B) :
     StableComponentGroup.map (FunLike.evalRingHom C(UnitAddCircle, B) 0)

@@ -352,7 +352,7 @@ noncomputable def flatten : IdempotentMonoid (Matrix n n R) →+ IdempotentMonoi
   toFun := flattenFun R n
   map_zero' := by
     rw [← mk_zero (ι := Fin 0), flattenFun_mk, mk_eq_zero_iff]
-    rfl
+    exact Subsingleton.elim _ _
   map_add' a b := by
     induction a using ind with | mk k e he =>
     induction b using ind with | mk l f hf =>
