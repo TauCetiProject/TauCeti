@@ -48,7 +48,7 @@ the basic cases.
 * `TauCeti.integral_gradient_smoothedDensity`: `∫ ∇p = 0`, so the score has mean zero under the
   law of `Y`.
 * `TauCeti.locationFisherInformation_smoothedDensity_pos`: in positive dimension the Fisher
-  information of a nonzero finite measure is positive.
+  information of a nonzero finite measure at nonzero noise is positive.
 * `TauCeti.locationFisherInformation_smoothedDensity_dirac`: `J(p) = n / s²` for `μ₀ = δ_{x₀}`.
 * `TauCeti.locationFisherInformation_smoothedDensity_multivariateGaussian`:
   `J(p) = trace (S + s² • 1)⁻¹` for `μ₀ = N(m, S)` and `c = 1`.
@@ -236,19 +236,15 @@ theorem integral_gradient_smoothedDensity [IsFiniteMeasure μ₀] :
   · simp [gradient_smoothedDensity_zero_noise]
   have hg := integrable_gradient_smoothedDensity (μ₀ := μ₀) (c := c) (s := s)
   refine ext_inner_right ℝ fun v ↦ ?_
-  have key (y) : ⟪∇ (smoothedDensity μ₀ c s) y, v⟫ = fderiv ℝ (smoothedDensity μ₀ c s) y v := by
-    rw [gradient, toDual_symm_apply]
-  have key' (y) : ⟪v, ∇ (smoothedDensity μ₀ c s) y⟫ = fderiv ℝ (smoothedDensity μ₀ c s) y v :=
-    (real_inner_comm _ _).trans (key y)
   rw [inner_zero_left, real_inner_comm, ← integral_inner hg]
-  simp_rw [key']
+  simp only [inner_gradient_right, conj_trivial]
   exact integral_fderiv_apply_eq_zero_of_integrable
     ((contDiff_smoothedDensity hs).differentiable (by simp)) (integrable_smoothedDensity hs)
-    ((hg.inner_const v).congr (.of_forall key))
+    ((hg.inner_const v).congr (.of_forall fun _ ↦ inner_gradient_left))
 
-/-- In positive dimension, the smoothed density of a nonzero finite measure has positive Fisher
-information: a positive density with vanishing gradient would be a positive constant, which is not
-integrable on a space of infinite volume. -/
+/-- In positive dimension and at nonzero noise level, the smoothed density of a nonzero finite
+measure has positive Fisher information: a positive density with vanishing gradient would be a
+positive constant, which is not integrable on a space of infinite volume. -/
 theorem locationFisherInformation_smoothedDensity_pos [Nonempty ι] [IsFiniteMeasure μ₀]
     [NeZero μ₀] (hs : s ≠ 0) :
     0 < locationFisherInformation (smoothedDensity μ₀ c s) := by
