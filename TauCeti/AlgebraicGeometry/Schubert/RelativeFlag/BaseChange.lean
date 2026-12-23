@@ -41,6 +41,10 @@ The following comparison maps belong to `AlgebraicGeometry.Scheme.Hom`.
   `isPullback_pullbackFlagBundleHom_flagBundleForget` give the cartesian squares for
   projection to any step and for restriction along any monotone map of indices.
 
+As a consequence, `AlgebraicGeometry.Scheme.Modules.grassmannian_hom_ext_of_mono` shows that
+morphisms to `G(k, E)` over a base `h : V ⟶ X` are unique when the structure morphism of the
+Grassmannian of `h^* E` is a monomorphism.
+
 ## Source
 
 For arbitrary base change see A. Grothendieck and J. Dieudonné, *Éléments de géométrie
@@ -185,12 +189,9 @@ private instance (F : Y.Modules) [F.IsQuasicoherent] : (f.flagPairCover q F).Loc
     rw [IsOpenImmersion.range_pullback_to_base_of_left] at hab
     obtain ⟨hi, hj⟩ : z ∈ a.opensRange ∧ z ∈ b.opensRange := hab
     rw [← flagBundleToBase_preimage] at hi hj
-    obtain ⟨s, t, hst, hs⟩ := exists_basicOpen_le_affine_inter i.val.1.property
-      j.val.1.property (F.flagBundleToBase q z) ⟨hi, hj⟩
     -- Refine in the small affine site, then use the two underlying inclusions.
-    let V : Y.AffineZariskiSite := i.val.1
-    obtain ⟨k, hk, -, hki, hkj⟩ := f.exists_affinePair_le (i := ⟨(V, i.val.2), i.property⟩)
-      (j := ⟨(j.val.1, j.val.2), j.property⟩) (V.basicOpen_le s) ⟨t, hst.symm⟩ hs
+    obtain ⟨k, hk, hki, hkj⟩ := f.exists_affinePair_le_of_mem (i := i) (j := j)
+      (x := F.flagBundleToBase q z) hi hj
     let l : (f.flagPairCover q F).I₀ := ⟨(k.val.1, k.val.2), k.property⟩
     have hli : l ≤ i := ⟨toOpens_mono hki.1, toOpens_mono hki.2⟩
     have hlj : l ≤ j := ⟨toOpens_mono hkj.1, toOpens_mono hkj.2⟩
@@ -363,4 +364,24 @@ theorem isPullback_pullbackFlagBundleHom_flagBundleπ (i : Fin n) :
   exact (f.isPullback_pullbackFlagBundleHom E q).flip
 
 end AlgebraicGeometry.Scheme.Hom
+
+namespace AlgebraicGeometry.Scheme.Modules
+
+variable {X : Scheme.{u}} (E : X.Modules) [E.IsQuasicoherent] (k : ℕ)
+
+/-- **Morphisms to the Grassmannian over a base on which it is a monomorphism.** Let `h : V ⟶ X`
+be a morphism such that the structure morphism `G(k, h^* E) ⟶ V` of the relative Grassmannian is
+a monomorphism, for instance an isomorphism because `h^* E` is finite locally free of constant
+rank `k`. Two morphisms `T ⟶ G(k, E)` lying over the same morphism `T ⟶ V ⟶ X` are equal. -/
+theorem grassmannian_hom_ext_of_mono {V T : Scheme.{u}} (h : V ⟶ X)
+    [Mono (grassmannianToBase ((Modules.pullback h).obj E) k)] {a b : T ⟶ grassmannian E k}
+    (j : T ⟶ V) (ha : a ≫ grassmannianToBase E k = j ≫ h)
+    (hb : b ≫ grassmannianToBase E k = j ≫ h) : a = b := by
+  have hP := h.isPullback_pullbackGrassmannianHom E k
+  have hab : hP.lift j a ha.symm = hP.lift j b hb.symm := by
+    rw [← cancel_mono (grassmannianToBase ((Modules.pullback h).obj E) k), hP.lift_fst,
+      hP.lift_fst]
+  rw [← hP.lift_snd j a ha.symm, hab, hP.lift_snd]
+
+end AlgebraicGeometry.Scheme.Modules
 end

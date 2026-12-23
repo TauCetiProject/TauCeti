@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Group.Subgroup.Ker
 public import Mathlib.GroupTheory.Commutator.Basic
-public import Mathlib.GroupTheory.Subgroup.Center
 import Mathlib.Tactic.Group
 
 /-!
@@ -54,8 +52,12 @@ uses it rather than repeating the composition of `MulEquiv.subgroupMap` with
   centreless group.
 * `Subgroup.map_inf_comap`, `AddSubgroup.map_inf_comap`: the image of `H ⊓ f⁻¹(K)` is
   `f(H) ⊓ K`.
+* `Subgroup.subgroupOf_map_subgroupMap_of_ker_le`,
+  `AddSubgroup.addSubgroupOf_map_addSubgroupMap_of_ker_le`: for `ker f ≤ A`, the image of
+  `B ∩ A` in `f(A)` is `f(B) ∩ f(A)`.
 * `Subgroup.mem_normalCore_iff`, `AddSubgroup.mem_normalCore_iff`: an element lies in the normal
   core of `H` if and only if all its conjugates lie in `H`.
+* `Subgroup.center_inf_le_normalCore`: the central elements of `H` lie in its normal core.
 * `Subgroup.sup_map_eq_of_comap_sup_eq`, `AddSubgroup.sup_map_eq_of_comap_sup_eq`: subgroups with
   the same join with `f⁻¹(V)` have images with the same join with `V`.
 * `Subgroup.map_equiv_eq_of_forall_mem_iff`, `AddSubgroup.map_equiv_eq_of_forall_mem_iff`: an
@@ -88,6 +90,8 @@ uses it rather than repeating the composition of `MulEquiv.subgroupMap` with
   preserves injectivity.
 * `Subgroup.subtype_comp_subgroupOfEquivOfLe`, `TauCeti.Subgroup.subtype_comp_congrOfMapEq`: the
   isomorphisms `subgroupOfEquivOfLe` and `congrOfMapEq` commute with the inclusions of subgroups.
+* `Subgroup.inf_subgroupOf`, `AddSubgroup.inf_addSubgroupOf`: taking the preimage in `L` commutes
+  with intersections.
 * `Subgroup.subgroupOf_smul_eq`: the actions of `V` and of `V.subgroupOf U` through a scalar
   action of `G` agree on elements with the same image in `G`.
 * `MonoidHom.subgroupMap_smul`: the image in `H.map f` of an element `h` of `H` acts as `f h`.
@@ -185,6 +189,15 @@ theorem _root_.Subgroup.subtype_comp_subgroupOfEquivOfLe {A B : Subgroup G} (h :
     A.subtype.comp (Subgroup.subgroupOfEquivOfLe h : A.subgroupOf B →* A) =
       B.subtype.comp (A.subgroupOf B).subtype :=
   MonoidHom.ext <| Subgroup.subgroupOfEquivOfLe_apply_coe h
+
+/-- Taking the preimage in `L` commutes with intersections: `(H ⊓ K).subgroupOf L` is
+`H.subgroupOf L ⊓ K.subgroupOf L`. -/
+@[to_additive /-- Taking the preimage in `L` commutes with intersections:
+`(H ⊓ K).addSubgroupOf L` is `H.addSubgroupOf L ⊓ K.addSubgroupOf L`. -/]
+theorem _root_.Subgroup.inf_subgroupOf (H K L : Subgroup G) :
+    (H ⊓ K).subgroupOf L = H.subgroupOf L ⊓ K.subgroupOf L := by
+  ext
+  simp [Subgroup.mem_subgroupOf]
 
 /-- The actions of a subgroup `V` of `G` and of the subgroup `V.subgroupOf U` of `U` (the preimage
 of `V` in `U`) on a type with a scalar action of `G` agree on elements with the same image in `G`:
@@ -439,6 +452,24 @@ theorem _root_.Subgroup.map_inf_comap {N : Type*} [Group N]
   simp only [Subgroup.coe_map, Subgroup.coe_inf, Subgroup.coe_comap]
   exact Set.image_inter_preimage f H K
 
+/-- If the kernel of `f` lies in `A`, then the image under `f` of the part of `B` inside `A` is the
+part of `f(B)` inside `f(A)`, both read as subgroups of `A` and `f(A)`. Without the kernel
+condition only `≤` holds: an element of `A` can have the same image as an element of `B` outside
+`A`. -/
+@[to_additive /-- If the kernel of `f` lies in `A`, then the image under `f` of the part of `B`
+inside `A` is the part of `f(B)` inside `f(A)`, both read as additive subgroups of `A` and
+`f(A)`. -/]
+theorem _root_.Subgroup.subgroupOf_map_subgroupMap_of_ker_le (f : G →* H) {A : Subgroup G}
+    (B : Subgroup G) (hf : f.ker ≤ A) :
+    (B.subgroupOf A).map (f.subgroupMap A) = (B.map f).subgroupOf (A.map f) := by
+  ext ⟨_, a, ha, rfl⟩
+  refine ⟨fun ⟨b, hb, hba⟩ ↦ ⟨b, hb, congrArg Subtype.val hba⟩, fun ⟨b, hb, hba⟩ ↦ ?_⟩
+  -- `b = a * (a⁻¹ * b)` lies in `A`, because `a⁻¹ * b` lies in the kernel of `f`.
+  have hbA : b ∈ A := by
+    have hk : a⁻¹ * b ∈ f.ker := by simp [MonoidHom.mem_ker, hba]
+    simpa using A.mul_mem ha (hf hk)
+  exact ⟨⟨b, hbA⟩, hb, Subtype.ext hba⟩
+
 /-- An element lies in the normal core of a subgroup `H` if and only if all its conjugates lie in
 `H`. -/
 @[to_additive /-- An element lies in the normal core of an additive subgroup `H` if and only if all
@@ -447,6 +478,15 @@ theorem _root_.Subgroup.mem_normalCore_iff {H : Subgroup G} {g : G} :
     g ∈ H.normalCore ↔ ∀ k : G, k * g * k⁻¹ ∈ H :=
   -- This is the definition of the carrier of `Subgroup.normalCore`.
   Iff.rfl
+
+/-- The central elements of `H` lie in its normal core: they generate a normal subgroup of `G`
+contained in `H`. -/
+@[to_additive /-- The central elements of an additive subgroup `H` lie in its normal core: they
+generate a normal additive subgroup of `G` contained in `H`. -/]
+theorem _root_.Subgroup.center_inf_le_normalCore (H : Subgroup G) :
+    Subgroup.center G ⊓ H ≤ H.normalCore :=
+  have := Subgroup.normal_of_le_center (inf_le_left : Subgroup.center G ⊓ H ≤ Subgroup.center G)
+  Subgroup.normal_le_normalCore.2 inf_le_right
 
 /-- Two subgroups with the same join with the preimage of a subgroup `V` have images with the same
 join with `V`. -/
