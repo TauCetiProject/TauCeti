@@ -23,6 +23,7 @@ public import TauCeti.CategoryTheory.Preadditive.Mono
 
 import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.FunctorCategory
 import Mathlib.CategoryTheory.Limits.FunctorCategory.Finite
+import TauCeti.CategoryTheory.ObjectProperty.Kernels
 
 /-!
 # Closure properties and linear structures of additive functors
@@ -236,10 +237,8 @@ instance [HasZeroObject A] : (additiveFunctor D A).ContainsZero where
   exists_zero := ⟨0, isZero_zero _, (inferInstance : (0 : D ⥤ A).Additive)⟩
 
 /-- A kernel of a morphism of additive functors is additive. -/
-instance [HasEqualizers A] : (additiveFunctor D A).IsClosedUnderKernels where
-  kernels_le := by
-    rintro _ ⟨f, k, hk, hX, hY⟩
-    exact (additiveFunctor D A).prop_of_isLimit hk (by rintro (_ | _) <;> assumption)
+instance [HasEqualizers A] : (additiveFunctor D A).IsClosedUnderKernels :=
+  ObjectProperty.isClosedUnderKernels_of_isClosedUnderLimitsOfShape _
 
 /-- A cokernel of a morphism of additive functors is additive. -/
 instance [HasCoequalizers A] : (additiveFunctor D A).IsClosedUnderCokernels where
