@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Closed
 public import Mathlib.Algebra.Homology.LocalCohomology
 public import Mathlib.RingTheory.Flat.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Ext.FlatTensor
+import TauCeti.Algebra.Homology.LocalCohomology.Basic
 
 /-!
 # Local cohomology commutes with flat tensor products
@@ -20,6 +21,9 @@ each term `N ⊗[R] Extⁱ(R ⧸ Jᵗ, M) ≅ Extⁱ(R ⧸ Jᵗ, N ⊗[R] M)` be
 (`ModuleCat.tensorExtEquiv`), compatibly with the transition maps. Hence
 `N ⊗[R] H^i_J(M) ≅ H^i_J(N ⊗[R] M)` (`localCohomology.tensorIso`). On the term of index `t` it is
 the comparison `x ⊗ e ↦ e` followed by `m ↦ x ⊗ m` (`localCohomology.whiskerLeft_ι_tensorIso_hom`).
+It is natural in the flat module: for an `R`-linear map `g : N → N'` of flat modules, the maps
+`N ⊗[R] H^i_J(M) → N' ⊗[R] H^i_J(M)` and `H^i_J(N ⊗[R] M) → H^i_J(N' ⊗[R] M)` induced by `g`
+correspond (`localCohomology.tensorIso_hom_naturality`).
 
 For a flat ring map `R → S`, applied to `N = S`, this computes `S ⊗[R] H^i_J(M)` as the local
 cohomology over `R` of the `R`-module `S ⊗[R] M`. For instance, for a Noetherian local ring `A`
@@ -101,5 +105,37 @@ theorem whiskerLeft_ι_tensorIso_hom (t : ℕᵒᵖᵒᵖ) :
   exact congrArg (· ≫ _) <| (NatIso.ofComponents_hom_app _ _ t).trans <|
     (LinearEquiv.toModuleIso_hom _).trans <|
       congrArg ModuleCat.ofHom ModuleCat.tensorExtEquiv_toLinearMap
+
+open scoped TensorProduct in
+/-- `localCohomology.tensorIso` is natural in the flat module: for an `R`-linear map `g : N → N'`
+of flat modules, `g ⊗ H^i_J(M)` corresponds to `H^i_J(g ⊗ M)`. -/
+@[reassoc]
+theorem tensorIso_hom_naturality {N' : Type u} [AddCommGroup N'] [Module R N'] [Module.Flat R N']
+    (g : N →ₗ[R] N') :
+    ModuleCat.ofHom (g.rTensor _) ≫ (tensorIso N' J i M).hom =
+      (tensorIso N J i M).hom ≫ (localCohomology J i).map (ModuleCat.ofHom (g.rTensor M)) := by
+  ext n h
+  obtain ⟨t, e, rfl⟩ := exists_ι_app_eq J i M h
+  -- On the term of index `t`, both sides send `n ⊗ e` to the class of `e` followed by
+  -- `m ↦ g n ⊗ m`.
+  let ι := colimit.ι (diagram (idealPowersDiagram J) i) t
+  have h₁ : (tensorIso N J i M).hom (n ⊗ₜ ι.app M e) =
+      ι.app (ModuleCat.of R (N ⊗[R] M)) (ModuleCat.tensorExt N _ M i (n ⊗ₜ e)) :=
+    ConcreteCategory.congr_hom (whiskerLeft_ι_tensorIso_hom N J i M t) (n ⊗ₜ e)
+  have h₂ : (tensorIso N' J i M).hom (g n ⊗ₜ ι.app M e) =
+      ι.app (ModuleCat.of R (N' ⊗[R] M)) (ModuleCat.tensorExt N' _ M i (g n ⊗ₜ e)) :=
+    ConcreteCategory.congr_hom (whiskerLeft_ι_tensorIso_hom N' J i M t) (g n ⊗ₜ e)
+  have h₃ := ConcreteCategory.congr_hom (ι.naturality (ModuleCat.ofHom (g.rTensor M)))
+    (ModuleCat.tensorExt N _ M i (n ⊗ₜ e))
+  have key : (ModuleCat.tensorExt N _ M i (n ⊗ₜ e)).comp
+      (Abelian.Ext.mk₀ (ModuleCat.ofHom (g.rTensor M))) (add_zero i) =
+        ModuleCat.tensorExt N' _ M i (g n ⊗ₜ e) := by
+    rw [ModuleCat.tensorExt_tmul, ModuleCat.tensorExt_tmul,
+      Abelian.Ext.comp_assoc_of_third_deg_zero, Abelian.Ext.mk₀_comp_mk₀]
+    -- both maps `M ⟶ N' ⊗[R] M` send `m` to `g n ⊗ m`
+    rfl
+  -- The terms are compared up to unfolding `localCohomology` to the colimit defining it, so the
+  -- equalities are chained by `trans` rather than rewritten.
+  exact h₂.trans ((congrArg (ι.app _) key.symm).trans (h₃.trans (congrArg _ h₁.symm)))
 
 end localCohomology
