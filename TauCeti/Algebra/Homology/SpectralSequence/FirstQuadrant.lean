@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Homology.ExactSequence
 public import TauCeti.Algebra.Homology.SpectralSequence.Bounded
 public import TauCeti.Algebra.Homology.SpectralSequence.Comparison
 public import TauCeti.Algebra.Homology.SpectralSequence.Convergence.Basic

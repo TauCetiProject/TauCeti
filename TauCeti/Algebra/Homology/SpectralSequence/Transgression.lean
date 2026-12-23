@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Homology.ExactSequence
 public import TauCeti.Algebra.Homology.SpectralSequence.FirstQuadrant
 
 /-!
@@ -91,7 +92,7 @@ lemma stabilisesAt_bottomRow_of_vanishingRows {j : ℤ} (hj : j ≤ m) :
 /-- On the pages `2 ≤ s ≤ m`, the objects of the page `2` joined to `(0, m)` by a differential
 vanish: such a differential goes to the vanishing row `m - s + 1`, or comes from the column
 `-s < 0`. -/
-lemma isZero_page_two_X_of_rel_leftColumn (s : ℤ) (hs : 2 ≤ s) (hsm : s < m + 1)
+lemma isZero_page_two_X_of_rel_leftColumn_of_vanishingRows (s : ℤ) (hs : 2 ≤ s) (hsm : s < m + 1)
     (pq' : ℤ × ℤ) (hpq' : (ComplexShape.up' ((s, 1 - s) : ℤ × ℤ)).Rel (0, m) pq' ∨
       (ComplexShape.up' ((s, 1 - s) : ℤ × ℤ)).Rel pq' (0, m)) :
     IsZero ((E.page 2 le_rfl).X pq') := by
@@ -104,7 +105,7 @@ lemma isZero_page_two_X_of_rel_leftColumn (s : ℤ) (hs : 2 ≤ s) (hsm : s < m 
 /-- On the pages `2 ≤ s ≤ m`, the objects of the page `2` joined to `(m + 1, 0)` by a differential
 vanish: such a differential goes to the row `1 - s < 0`, or comes from the vanishing row
 `s - 1`. -/
-lemma isZero_page_two_X_of_rel_bottomRow (s : ℤ) (hs : 2 ≤ s) (hsm : s < m + 1)
+lemma isZero_page_two_X_of_rel_bottomRow_of_vanishingRows (s : ℤ) (hs : 2 ≤ s) (hsm : s < m + 1)
     (pq' : ℤ × ℤ) (hpq' : (ComplexShape.up' ((s, 1 - s) : ℤ × ℤ)).Rel (m + 1, 0) pq' ∨
       (ComplexShape.up' ((s, 1 - s) : ℤ × ℤ)).Rel pq' (m + 1, 0)) :
     IsZero ((E.page 2 le_rfl).X pq') := by
@@ -178,13 +179,13 @@ include hm₁
 private noncomputable def leftColumnIsoOfVanishingRows :
     (E.page (m + 1) (by lia)).X (0, m) ≅ (E.page 2 le_rfl).X (0, m) :=
   E.pageXIsoOfLEOfIsZeroOfLT le_rfl (m + 1) (by lia) fun s hs hsm ↦
-    isZero_page_two_X_of_rel_leftColumn hE hm s hs hsm
+    isZero_page_two_X_of_rel_leftColumn_of_vanishingRows hE hm s hs hsm
 
 /-- The object at `(m + 1, 0)` survives unchanged from the page `2` to the page `m + 1`. -/
 private noncomputable def bottomRowIsoOfVanishingRows :
     (E.page (m + 1) (by lia)).X (m + 1, 0) ≅ (E.page 2 le_rfl).X (m + 1, 0) :=
   E.pageXIsoOfLEOfIsZeroOfLT le_rfl (m + 1) (by lia) fun s hs hsm ↦
-    isZero_page_two_X_of_rel_bottomRow hE hm s hs hsm
+    isZero_page_two_X_of_rel_bottomRow_of_vanishingRows hE hm s hs hsm
 
 /-- The presentation of the page `m + 1` at `(0, m)` is the identity presentation, transported
 along `leftColumnIsoOfVanishingRows`. -/
@@ -219,10 +220,10 @@ identifications `pageXIsoOfLEOfIsZeroOfLT` of the pages `m + 1` and `2` at `(0, 
 theorem transgressionOfVanishingRows_def :
     E.transgressionOfVanishingRows hE hm hm₁ =
       (E.pageXIsoOfLEOfIsZeroOfLT le_rfl (m + 1) (by lia) fun s hs hsm ↦
-          isZero_page_two_X_of_rel_leftColumn hE hm s hs hsm).inv ≫
+          isZero_page_two_X_of_rel_leftColumn_of_vanishingRows hE hm s hs hsm).inv ≫
         (E.page (m + 1) (by lia)).d (0, m) (m + 1, 0) ≫
         (E.pageXIsoOfLEOfIsZeroOfLT le_rfl (m + 1) (by lia) fun s hs hsm ↦
-          isZero_page_two_X_of_rel_bottomRow hE hm s hs hsm).hom :=
+          isZero_page_two_X_of_rel_bottomRow_of_vanishingRows hE hm s hs hsm).hom :=
   (rfl)
 
 /-- The limit page at `(0, m)`, included in the page `2`, followed by the transgression, is zero.

@@ -175,8 +175,10 @@ lemma step_le_step_of_hom {i j : I} (f : i ⟶ j) : F.step i ≤ F.step j :=
 /-- If the steps `F_i` and `F_j` coincide, the inclusion between them given by a morphism `i ⟶ j`
 is an isomorphism. -/
 lemma isIso_stepMap_of_step_eq {i j : I} (f : i ⟶ j) (h : F.step i = F.step j) :
-    IsIso (F.stepMap f) :=
-  (MonoOver.isIso_hom_left_iff_subobjectMk_eq (F.filtration.toMonoOver.map f)).2 h
+    IsIso (F.stepMap f) := by
+  rw [← filtrationDiagram_map, Filtration.diagram_map]
+  simp only [← mk_stepι, ← filtration_ι_app, Filtration.ι_app] at h
+  exact (MonoOver.isIso_hom_left_iff_subobjectMk_eq (F.filtration.toMonoOver.map f)).2 h
 
 /-- A step is zero if a step containing it is zero. -/
 lemma step_eq_bot_of_hom [HasZeroObject C] {i j : I} (f : i ⟶ j) (h : F.step j = ⊥) :
