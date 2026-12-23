@@ -134,9 +134,11 @@ theorem pushforward_eq_zero_of_finrank_lt (hk : finrank ℝ F' < k) :
     pushforward F' f A V = 0 := by
   have : IsEmpty (grassmannBundle F' E' k) := by
     refine ⟨fun q ↦ ?_⟩
+    have hfin : finrank ℝ (E' q.val.proj) < k := by
+      rwa [(VectorBundle.continuousLinearEquivAt ℝ F' E' q.val.proj).toLinearEquiv.finrank_eq]
     have hq := mem_grassmannBundle.1 q.property
-    rwa [Euclidean.grassmannian_eq_empty] at hq
-    rwa [(VectorBundle.continuousLinearEquivAt ℝ F' E' q.val.proj).toLinearEquiv.finrank_eq]
+    rw [Euclidean.grassmannian_eq_empty hfin] at hq
+    exact Set.notMem_empty _ hq
   exact Measure.eq_zero_of_isEmpty _
 
 /-! ### Constant Jacobian: the identity and isometric fibre maps -/

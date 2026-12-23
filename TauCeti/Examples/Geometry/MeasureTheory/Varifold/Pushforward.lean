@@ -131,6 +131,11 @@ theorem weight_pushforward_sq :
         volume.restrict ((fun t : ℝ ↦ t ^ 2) '' s) := by
     simpa using TauCeti.MeasureTheory.map_withDensity_abs_deriv_mul (f := 1) hs
       (fun t _ ↦ (hasDerivAt_pow 2 t).hasDerivWithinAt) hinj
+  have hinjneg : InjOn (fun t : ℝ ↦ t ^ 2) (Ico (-1) 0) := fun a ha b hb h ↦ by
+    have hab : a ^ 2 = b ^ 2 := h
+    nlinarith [ha.2, hb.2, hab, sq_nonneg (a - b)]
+  have hinjpos : InjOn (fun t : ℝ ↦ t ^ 2) (Icc 0 1) := fun a ha b hb h ↦
+    (sq_eq_sq₀ ha.1 hb.1).1 h
   have hm : Measurable fun p : (⊤ : Opens ℝ) × grassmannian ℝ ℝ 1 ↦ (p.1 : ℝ) ^ 2 := by fun_prop
   rw [weight_pushforward hf.contDiffOn (fun _ _ ↦ Opens.mem_top _), intervalVarifold,
     ← Measure.map_withDensity_comp measurable_mk_line.aemeasurable
@@ -138,10 +143,8 @@ theorem weight_pushforward_sq :
   simp only [Function.comp_def, hJ]
   rw [← Ico_union_Icc_eq_Icc (b := (0 : ℝ)) (by norm_num) zero_le_one,
     Measure.restrict_union hd measurableSet_Icc, withDensity_add_measure,
-    Measure.map_add _ _ (by fun_prop), hsq measurableSet_Ico fun a ha b hb h ↦ ?_,
-    hsq measurableSet_Icc fun a ha b hb h ↦ (sq_eq_sq₀ ha.1 hb.1).1 h, hneg, hpos,
-    restrict_Ioc_eq_restrict_Icc, two_smul]
-  nlinarith [ha.2, hb.2, sq_nonneg (a - b), show a ^ 2 = b ^ 2 from h]
+    Measure.map_add _ _ (by fun_prop), hsq measurableSet_Ico hinjneg,
+    hsq measurableSet_Icc hinjpos, hneg, hpos, restrict_Ioc_eq_restrict_Icc, two_smul]
 
 /-- **Multiplicity**: the push-forward of `[-1, 1]` under `t ↦ t ^ 2` is `[0, 1]` counted twice. -/
 theorem pushforward_sq :
