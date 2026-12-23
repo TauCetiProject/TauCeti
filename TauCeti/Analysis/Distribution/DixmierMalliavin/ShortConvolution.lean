@@ -17,16 +17,19 @@ import TauCeti.MeasureTheory.Integral.IntervalIntegral.Swap
 
 For a kernel `k` and `δ ≥ 0`, `shortConv δ k f` is the function `x ↦ ∫ t in 0..δ, k t • f (x - t)`.
 It is the convolution of `f` with the restriction of `k` to `[0, δ]`. That restriction is in general
-discontinuous at `0`, which is why regularity is taken from `f`. The function `f` is not assumed to
-have compact support, so the interval integral is used in place of `MeasureTheory.convolution`,
-whose differentiability results need a compactly supported factor.
+discontinuous at `0` and at `δ`, which is why regularity is taken from `f`. Mathlib's
+differentiability results for `MeasureTheory.convolution`
+(`HasCompactSupport.contDiff_convolution_left` and its right-hand form) need the smooth factor to
+have compact support. Here the smooth factor is `f`, which is not assumed to have compact support,
+while the compactly supported factor, the restriction of `k` to `[0, δ]`, is not smooth; so the
+interval integral is used instead.
 
 ## Main results
 
 * `contDiff_shortConv`, `iteratedDeriv_shortConv`: the convolution of a continuous kernel with a
   `C^n` function is `C^n`, and its derivatives fall on the function.
 * `shortConv_eq_zero`, `norm_shortConv_le`: support and supremum bounds.
-* `integral_smul_intervalIntegral_comm`, `integral_shortConv_smul`: Fubini for averages against the
+* `integral_smul_intervalIntegral_swap`, `integral_shortConv_smul`: Fubini for averages against the
   kernel, and the adjoint formula against a vector-valued function.
 
 ## References
@@ -150,7 +153,7 @@ variable {f : ℝ → ℝ} {Θ : ℝ → E}
 
 /-- Averaging `Θ` against the kernel and then against a continuous `f` supported in `[0, L]` may be
 done in either order. -/
-theorem integral_smul_intervalIntegral_comm (hk : Continuous k) (hf : Continuous f)
+theorem integral_smul_intervalIntegral_swap (hk : Continuous k) (hf : Continuous f)
     (hf0 : ∀ x ∉ Icc 0 L, f x = 0) (hΘ : Continuous Θ) :
     ∫ y, f y • ∫ t in (0 : ℝ)..δ, k t • Θ (y + t) =
       ∫ t in (0 : ℝ)..δ, k t • ∫ y, f y • Θ (y + t) := by

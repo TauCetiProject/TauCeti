@@ -8,10 +8,11 @@ module
 public import TauCeti.Analysis.Distribution.DixmierMalliavin.ShortConvolution
 public import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 import Mathlib.Analysis.Calculus.Deriv.Shift
+import Mathlib.Analysis.Calculus.Deriv.Support
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
+import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-import TauCeti.Analysis.Calculus.IteratedDeriv.Support
 
 /-!
 # Cut-off exponential densities as approximate inverses of `1 - b D`
@@ -81,11 +82,19 @@ theorem deriv_cutoff_eq_zero (hδ : 0 < δ) {t : ℝ} (ht : t ∉ Icc (δ / 2) �
     rw [(EventuallyEq.deriv_eq (f := fun _ ↦ (0 : ℝ)) (eventually_of_mem (Ioi_mem_nhds h')
       fun s hs ↦ cutoff_eq_zero_of_ge hδ (le_of_lt hs))), deriv_const]
 
+/-- The derivative of the cutoff vanishes from `δ` on, including at `δ` itself, where the cutoff
+attains its minimum `0`. -/
+theorem deriv_cutoff_eq_zero_of_ge (hδ : 0 < δ) {t : ℝ} (ht : δ ≤ t) :
+    deriv (cutoff δ) t = 0 :=
+  IsLocalMin.deriv_eq_zero <| Filter.Eventually.of_forall fun s ↦ by
+    rw [cutoff_eq_zero_of_ge hδ ht]
+    exact neckCutoff_nonneg _ _
+
 /-- The second derivative of the cutoff is supported in `[δ / 2, δ]`. -/
 theorem deriv_deriv_cutoff_eq_zero (hδ : 0 < δ) {t : ℝ} (ht : t ∉ Icc (δ / 2) δ) :
-    deriv (deriv (cutoff δ)) t = 0 := by
-  simpa only [iteratedDeriv_one] using
-    iteratedDeriv_eq_zero_of_notMem isClosed_Icc (fun _ ↦ deriv_cutoff_eq_zero hδ) 1 ht
+    deriv (deriv (cutoff δ)) t = 0 :=
+  deriv_of_notMem_tsupport fun h ↦ ht <| closure_minimal
+    (Function.support_subset_iff'.2 fun _ ↦ deriv_cutoff_eq_zero hδ) isClosed_Icc h
 
 /-- The cut-off exponential density `b⁻¹ exp (-t / b)`. Restricted to `t ≥ 0` it inverts `1 - b D`
 up to the smooth error `remainder δ b`, see `integral_kernel_smul_sub`. -/
@@ -282,9 +291,9 @@ private theorem eventually_norm_iteratedDeriv_mul_exp_le {ρ : ℝ} (hρ : 0 < �
       eventually_norm_mul_exp_le hρ k hψ.continuous hψ0 he
   | succ m ih =>
     have hψ' : ContDiff ℝ ∞ (deriv ψ) := (contDiff_infty_iff_deriv.1 hψ).2
-    have hψ'0 : ∀ t ∉ Icc ρ δ, deriv ψ t = 0 := fun t ht ↦ by
-      simpa only [iteratedDeriv_one] using
-        iteratedDeriv_eq_zero_of_notMem isClosed_Icc hψ0 1 ht
+    have hψ'0 : ∀ t ∉ Icc ρ δ, deriv ψ t = 0 := fun t ht ↦
+      deriv_of_notMem_tsupport fun h ↦ ht <| closure_minimal
+        (Function.support_subset_iff'.2 hψ0) isClosed_Icc h
     filter_upwards [ih k hψ' hψ'0 (half_pos he), ih (k + 1) hψ hψ0 (half_pos he),
       self_mem_nhdsWithin] with b h1 h2 hb t
     have hb : 0 < b := hb

@@ -187,7 +187,7 @@ private theorem integral_step [CompleteSpace E] (hδ : 0 < δ) {b : ℝ} (hb : b
   calc ∫ x, shortConv δ (kernel δ b) G x • (Ψ x - b • deriv Ψ x)
       = ∫ y, G y • ∫ t in (0 : ℝ)..δ, kernel δ b t • (Ψ (y + t) - b • deriv Ψ (y + t)) := by
         rw [integral_shortConv_smul hδ.le hκ hG hG0 (by fun_prop),
-          integral_smul_intervalIntegral_comm (Θ := fun x ↦ Ψ x - b • deriv Ψ x) hκ hG hG0
+          integral_smul_intervalIntegral_swap (Θ := fun x ↦ Ψ x - b • deriv Ψ x) hκ hG hG0
             (by fun_prop)]
     _ = ∫ y, (G y • Ψ y + G y • ∫ t in (0 : ℝ)..δ, remainder δ b t • Ψ (y + t)) := by
         refine integral_congr_ae (.of_forall fun y ↦ ?_)
@@ -197,7 +197,7 @@ private theorem integral_step [CompleteSpace E] (hδ : 0 < δ) {b : ℝ} (hb : b
         simp only [hk, smul_add]
     _ = (∫ y, G y • Ψ y) + ∫ t in (0 : ℝ)..δ, remainder δ b t • ∫ y, G y • Ψ (y + t) := by
         rw [integral_add (hint hG hG0 hΨc) (hint hG hG0 ?_),
-          integral_smul_intervalIntegral_comm hr hG hG0 hΨc]
+          integral_smul_intervalIntegral_swap hr hG hG0 hΨc]
         exact intervalIntegral.continuous_parametric_intervalIntegral_of_continuous'
           (by fun_prop) _ _
     _ = (F 0 + ∫ x, H x • F x) + ((∫ x, remainder δ b x • F x) +
@@ -274,12 +274,7 @@ private theorem integral_baseKernel_smul [CompleteSpace E] (hδ : 0 < δ) {F : �
   rw [intervalIntegral.integral_sub hi1 hi2, cutoff_eq_zero_of_ge hδ le_rfl,
     cutoff_eq_one_of_le hδ.le (half_pos hδ).le,
     deriv_cutoff_eq_zero hδ (t := 0) (by simp [hδ])] at h
-  have hδ' : deriv (cutoff δ) δ = 0 := by
-    have hz : EqOn (deriv (cutoff δ)) 0 (closure (Ioi δ)) :=
-      Set.EqOn.closure (fun x hx ↦ deriv_cutoff_eq_zero hδ fun h ↦ absurd h.2 (not_le.2 hx))
-        d1 continuous_const
-    exact hz (by rw [closure_Ioi]; exact self_mem_Ici)
-  rw [hδ'] at h
+  rw [deriv_cutoff_eq_zero_of_ge hδ le_rfl] at h
   simp only [mul_zero, zero_mul, zero_smul, add_zero, one_smul, sub_zero, zero_sub,
     sub_neg_eq_add, zero_add] at h
   rw [← sub_eq_iff_eq_add, ← h]
