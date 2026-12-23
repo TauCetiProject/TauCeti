@@ -13,6 +13,7 @@ public import TauCeti.NumberTheory.NumberField.Ideal.RootsOfUnity
 public import TauCeti.NumberTheory.NumberField.Quadratic.Norm
 public import TauCeti.NumberTheory.NumberField.WorkedExamples.GaussianRationals.Invariants
 public import TauCeti.RingTheory.RootsOfUnity.Basic
+import Mathlib.NumberTheory.NumberField.Cyclotomic.Embeddings
 import Mathlib.NumberTheory.SumTwoSquares
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.IntCast
 import TauCeti.NumberTheory.NumberField.TotallyPositive
@@ -48,9 +49,12 @@ coordinates of `ℤ[i]` in the basis `1, i` are described for every quadratic cy
 * `IsPrimitiveRoot.isUnit_intCast_add_intCast_mul_toInteger_iff_of_four`: `a + b i` is a unit
   exactly when `a² + b² = 1`;
 * `TauCeti.finrank_eq_two_of_isCyclotomicExtension_four`: `[K : ℚ] = 2`;
+* `TauCeti.card_infinitePlace_eq_one_of_four`: `K` has a single infinite place;
 * `TauCeti.exists_intCast_add_intCast_mul_I_eq_of_four`,
   `TauCeti.exists_apply_eq_intCast_add_intCast_mul_I_of_four`: every complex embedding maps
   `ℤ[i]` onto the Gaussian lattice `ℤ + ℤ i` of `ℂ`;
+* `TauCeti.norm_le_norm_add_apply_of_four`: the square `|x|, |y| ≤ 1/2` lies in the Voronoi
+  cell of `0` for the image of `ℤ[i]` under a complex embedding;
 * `TauCeti.isPrincipalIdealRing_ringOfIntegers_four`: `ℤ[i]` is a principal ideal domain;
 * `TauCeti.exists_gal_apply_eq_pow_three_of_four`: complex conjugation of `ℤ[i]` cubes every
   fourth root of unity;
@@ -112,6 +116,14 @@ theorem finrank_eq_two_of_isCyclotomicExtension_four
     {K : Type*} [Field K] [CharZero K] [IsCyclotomicExtension {4} ℚ K] :
     Module.finrank ℚ K = 2 := by
   rw [IsCyclotomicExtension.Rat.finrank 4 K]
+  decide
+
+/-- The fourth cyclotomic field `ℚ(i)` has a single infinite place. -/
+theorem card_infinitePlace_eq_one_of_four {K : Type*} [Field K] [NumberField K]
+    [IsCyclotomicExtension {4} ℚ K] : Fintype.card (InfinitePlace K) = 1 := by
+  rw [InfinitePlace.card_eq_nrRealPlaces_add_nrComplexPlaces,
+    IsCyclotomicExtension.Rat.nrRealPlaces_eq_zero (n := 4) K (by norm_num),
+    IsCyclotomicExtension.Rat.nrComplexPlaces_eq_totient_div_two 4 K]
   decide
 
 end TauCeti
@@ -453,6 +465,27 @@ theorem exists_apply_eq_intCast_add_intCast_mul_I_of_four (a b : ℤ) :
   rcases apply_toInteger_zeta_four_eq_I_or_eq_neg_I ι with h | h
   · exact ⟨a + b * hζ.toInteger, by simp [← RingOfIntegers.coe_eq_algebraMap, h]⟩
   · exact ⟨a - b * hζ.toInteger, by simp [← RingOfIntegers.coe_eq_algebraMap, h]⟩
+
+/-- The square `|x|, |y| ≤ 1/2` lies in the Voronoi cell of `0` for the image of `𝓞 K = ℤ[i]`
+under any complex embedding of `ℚ(i)`. -/
+theorem norm_le_norm_add_apply_of_four {w : ℂ} (hre : |w.re| ≤ 1 / 2) (him : |w.im| ≤ 1 / 2)
+    (b : 𝓞 K) : ‖w‖ ≤ ‖w + ι b‖ := by
+  -- a real number within `1/2` of `0` is at least as close to `0` as to any integer
+  have key {x : ℝ} (hx : |x| ≤ 1 / 2) (m : ℤ) : x ^ 2 ≤ (x + m) ^ 2 := by
+    rw [abs_le] at hx
+    rcases lt_trichotomy m 0 with hm | rfl | hm
+    · have : (m : ℝ) ≤ -1 := by exact_mod_cast Int.le_sub_one_of_lt hm
+      nlinarith
+    · simp
+    · have : (1 : ℝ) ≤ m := by exact_mod_cast hm
+      nlinarith
+  obtain ⟨m, n, hmn⟩ := exists_intCast_add_intCast_mul_I_eq_of_four ι b
+  rw [← hmn, ← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _), Complex.sq_norm, Complex.sq_norm,
+    Complex.normSq_apply, Complex.normSq_apply]
+  simp only [Complex.add_re, Complex.add_im, Complex.intCast_re, Complex.intCast_im,
+    Complex.mul_re, Complex.mul_im, Complex.I_re, Complex.I_im, mul_zero, mul_one, sub_zero,
+    zero_add, add_zero]
+  nlinarith [key hre m, key him n]
 
 end Complex
 

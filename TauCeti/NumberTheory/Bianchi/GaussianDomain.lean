@@ -9,7 +9,6 @@ public import Mathlib.NumberTheory.Cyclotomic.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Hyperbolic.UpperHalfSpace.Mobius.Volume
 public import TauCeti.MeasureTheory.Group.FundamentalDomain
 public import TauCeti.NumberTheory.Bianchi.Basic
-import Mathlib.NumberTheory.NumberField.Cyclotomic.Embeddings
 import TauCeti.MeasureTheory.Measure.Lebesgue.Complex
 import TauCeti.NumberTheory.Bianchi.Height
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Four.Basic
@@ -124,8 +123,7 @@ section Stabilizer
 variable {K : Type*} [Field K] [CharZero K] [IsCyclotomicExtension {4} ℚ K] (ι : K →+* ℂ)
 
 /-- **Reduction at infinity**: some element of the Picard group moves a given point of `ℍ³` over
-the Gaussian floor without changing its height. The element is upper triangular: a translation
-by `ℤ[i]`, possibly followed by `diag(i, -i)`. -/
+the Gaussian floor without changing its height. -/
 theorem exists_bianchi_height_smul_eq_and_fst_smul_mem_gaussianFloor (q : UpperHalfSpace ℂ) :
     ∃ h ∈ bianchi K ι, height (h • q) = height q ∧
       (↑(h • q) : WithLp 2 (ℂ × ℝ)).fst ∈ gaussianFloor := by
@@ -179,18 +177,12 @@ section Picard
 
 variable {K : Type*} [Field K] [CharZero K] [IsCyclotomicExtension {4} ℚ K] (ι : K →+* ℂ)
 
-/-- `ℚ(i)` has a single infinite place. -/
-private theorem card_infinitePlace_eq_one [NumberField K] : Fintype.card (InfinitePlace K) = 1 := by
-  rw [InfinitePlace.card_eq_nrRealPlaces_add_nrComplexPlaces,
-    IsCyclotomicExtension.Rat.nrRealPlaces_eq_zero (n := 4) K (by norm_num),
-    IsCyclotomicExtension.Rat.nrComplexPlaces_eq_totient_div_two 4 K]
-  decide
-
 /-- **Covering**: every orbit of the Picard group meets the Gaussian domain. -/
 theorem exists_bianchi_smul_mem_gaussianDomain (p : UpperHalfSpace ℂ) :
     ∃ g ∈ bianchi K ι, g • p ∈ gaussianDomain := by
   have : NumberField K := IsCyclotomicExtension.numberField {4} ℚ K
-  obtain ⟨g, hg, hmem, hle⟩ := exists_bianchi_smul_mem_of_horizontal ι card_infinitePlace_eq_one
+  obtain ⟨g, hg, hmem, hle⟩ := exists_bianchi_smul_mem_of_horizontal ι
+    card_infinitePlace_eq_one_of_four
     (exists_bianchi_height_smul_eq_and_fst_smul_mem_gaussianFloor ι) p
   exact ⟨g, hg, hmem, hle⟩
 
@@ -202,25 +194,6 @@ private def IsStrictlyInGaussianDomain (p : UpperHalfSpace ℂ) : Prop :=
     (p : WithLp 2 (ℂ × ℝ)).fst.im < 1 / 2 ∧
     1 < ‖(p : WithLp 2 (ℂ × ℝ)).fst‖ ^ 2 + height p ^ 2
 
-/-- The square `|x|, |y| ≤ 1/2` lies in the Voronoi cell of `0` for the lattice `ℤ[i]`. -/
-private theorem norm_le_norm_add_apply {w : ℂ} (hre : |w.re| ≤ 1 / 2) (him : |w.im| ≤ 1 / 2)
-    (b : 𝓞 K) : ‖w‖ ≤ ‖w + ι b‖ := by
-  -- a real number within `1/2` of `0` is at least as close to `0` as to any integer
-  have key {x : ℝ} (hx : |x| ≤ 1 / 2) (m : ℤ) : x ^ 2 ≤ (x + m) ^ 2 := by
-    rw [abs_le] at hx
-    rcases lt_trichotomy m 0 with hm | rfl | hm
-    · have : (m : ℝ) ≤ -1 := by exact_mod_cast Int.le_sub_one_of_lt hm
-      nlinarith
-    · simp
-    · have : (1 : ℝ) ≤ m := by exact_mod_cast hm
-      nlinarith
-  obtain ⟨m, n, hmn⟩ := exists_intCast_add_intCast_mul_I_eq_of_four ι b
-  rw [← hmn, ← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _), Complex.sq_norm, Complex.sq_norm,
-    normSq_apply, normSq_apply]
-  simp only [add_re, add_im, intCast_re, intCast_im, mul_re, mul_im, I_re, I_im, mul_zero,
-    mul_one, sub_zero, zero_add, add_zero]
-  nlinarith [key hre m, key him n]
-
 /-- **Height drop.** A Picard element `(a b; c d)` with `c ≠ 0` strictly lowers the height of a
 point strictly inside the Gaussian domain, by `height_bianchiMap_smul_lt`. -/
 private theorem height_bianchiMap_smul_lt_of_isStrictlyInGaussianDomain {A : SL(2, 𝓞 K)}
@@ -229,8 +202,8 @@ private theorem height_bianchiMap_smul_lt_of_isStrictlyInGaussianDomain {A : SL(
   have : NumberField K := IsCyclotomicExtension.numberField {4} ℚ K
   obtain ⟨hx, hy₀, hy₁, h1⟩ := hp
   have him : |(p : WithLp 2 (ℂ × ℝ)).fst.im| ≤ 1 / 2 := abs_le.mpr ⟨by linarith, hy₁.le⟩
-  refine height_bianchiMap_smul_lt ι card_infinitePlace_eq_one hc
-    (norm_le_norm_add_apply ι hx.le him) ?_ h1
+  refine height_bianchiMap_smul_lt ι card_infinitePlace_eq_one_of_four hc
+    (norm_le_norm_add_apply_of_four ι hx.le him) ?_ h1
   rw [Complex.sq_norm, normSq_apply]
   nlinarith [abs_le.mp hx.le, abs_le.mp him]
 

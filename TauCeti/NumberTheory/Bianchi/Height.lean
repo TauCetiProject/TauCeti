@@ -188,9 +188,7 @@ theorem two_le_sq_norm_apply (hF : Fintype.card (InfinitePlace F) = 1) {c : 𝓞
 
 /-- **Height drop.** Over a field with one infinite place, a Bianchi element `(a b; c d)` with
 `c ≠ 0` strictly lowers the height of a point `(w, t)` strictly outside the unit hemisphere,
-provided `w` lies in the Voronoi cell of `0` for `𝓞 F` and `|w|² ≤ 1/2`: for a unit `c`, so
-`|c| = 1`, because `|c w + d| = |w + d / c| ≥ |w|`, and otherwise because `|c|² ≥ 2` and
-`t² > 1/2`. -/
+provided `w` lies in the Voronoi cell of `0` for `𝓞 F` and `|w|² ≤ 1/2`. -/
 theorem height_bianchiMap_smul_lt (hF : Fintype.card (InfinitePlace F) = 1) {A : SL(2, 𝓞 F)}
     (hc : A 1 0 ≠ 0) {p : UpperHalfSpace ℂ}
     (hV : ∀ b : 𝓞 F, ‖(p : WithLp 2 (ℂ × ℝ)).fst‖ ≤ ‖(p : WithLp 2 (ℂ × ℝ)).fst + ι b‖)
