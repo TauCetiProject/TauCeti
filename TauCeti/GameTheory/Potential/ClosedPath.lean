@@ -45,7 +45,6 @@ deviation contributes the change in the cost of the player who deviates. -/
 @[simp] theorem pathCostChange_nil [Zero R] [Add R] [Sub R] (C : N → (∀ i, A i) → R)
     (a : ∀ i, A i) :
     pathCostChange C a [] = 0 := rfl
-
 variable {C : N → (∀ i, A i) → R}
 
 /-- Along any path, the cost change of a game with an exact potential `Φ` is the change
@@ -57,13 +56,12 @@ theorem IsExactPotential.pathCostChange_eq_sub [AddCommGroup R] {Φ : (∀ i, A 
   | nil => simp
   | cons d s ih =>
     change (C d.1 (update a d.1 d.2) - C d.1 a) + pathCostChange C (update a d.1 d.2) s = _
-    rw [ih, h.sub_eq, sub_add_sub_cancel]; rfl
-
+    rw [ih, h.sub_eq, add_comm (_ - Φ a), sub_add_sub_cancel]; rfl
 private theorem deviateAlong_fourCycle (a : ∀ i, A i) {i j : N} (hij : i ≠ j) (b : A i)
     (c : A j) :
     deviateAlong a [⟨i, b⟩, ⟨j, c⟩, ⟨i, a i⟩, ⟨j, a j⟩] = a := by
-  simp only [deviateAlong, List.foldl_cons, List.foldl_nil]
-  rw [update_comm hij, update_idem, update_of_ne hij, update_eq_self, update_eq_self]
+  have hi : update a j c i = a i := update_of_ne hij _ _
+  simp [deviateAlong, update_comm hij, hi]
 
 private theorem pathCostChange_fourCycle [AddCommGroup R] (C : N → (∀ i, A i) → R)
     (a : ∀ i, A i)
@@ -73,9 +71,11 @@ private theorem pathCostChange_fourCycle [AddCommGroup R] (C : N → (∀ i, A i
         (C j (update (update a i b) j c) - C j (update a i b)) +
         (C i (update a j c) - C i (update (update a i b) j c)) +
         (C j a - C j (update a j c)) := by
+  have hi : update a j c i = a i := update_of_ne hij _ _
   have h3 : update (update (update a i b) j c) i (a i) = update a j c := by
-    rw [update_comm hij, update_idem, update_of_ne hij, update_eq_self]
-  simp only [pathCostChange, h3, add_assoc]
+    rw [update_comm hij, update_idem, ← hi]
+    exact update_eq_self _ _
+  simp [pathCostChange, h3]
 
 variable [Finite N] [AddCommGroup R]
 
@@ -102,8 +102,7 @@ private theorem exists_isExactPotential_of_fourCycle_base (a₀ : ∀ i, A i)
       have hih := hΦ i his (update a j (a₀ j)) b
       rw [← update_comm hij] at hih
       dsimp only
-      rw [hih]
-      linear_combination hc
+      linear_combination (norm := skip) hc - hih
   let _ := Fintype.ofFinite N
   obtain ⟨Φ, hΦ⟩ := key Finset.univ
   exact ⟨Φ, isExactPotential_iff.2 fun a i b ↦ hΦ i (Finset.mem_univ i) a b⟩
