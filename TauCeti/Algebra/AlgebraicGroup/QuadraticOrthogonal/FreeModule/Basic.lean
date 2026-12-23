@@ -253,6 +253,23 @@ theorem matrixLinearEquiv_pointsMulEquiv_comp_isoOfBasis_hom (A : Type w) [CommR
     CommHopfAlgCat.quotientPointsHom_comp_quotientIsoOfComapEq_hom,
     GeneralLinear.FreeModule.pointsMulEquivOfBasis_comp_isoOfBasis_hom, coe_pointsMulEquiv]
 
+/-- **The point of `O(q)` induced by an orthogonal matrix**: through the basis `b`, a point of the
+matrix group of `q.basisRepr b` induces the point of `O(q)` acting by its matrix in the basis
+`b.baseChange A`. -/
+theorem coe_pointsMulEquiv_comp_isoOfBasis_inv (A : Type w) [CommRing A] [Algebra R A]
+    (x : HopfAlgebra.points (R := R)
+      (H := QuadraticOrthogonal.coordinateHopfAlgebra R n (q.basisRepr b)) (CommAlgCat.of R A)) :
+    (pointsMulEquiv q A (toConv (x.ofConv.comp ((isoOfBasis q b).inv.hom :
+        coordinateHopfAlgebra q →ₐ[R]
+          QuadraticOrthogonal.coordinateHopfAlgebra R n (q.basisRepr b)))) :
+        (A ⊗[R] V) ≃ₗ[A] (A ⊗[R] V)) =
+      (b.baseChange A).matrixLinearEquiv
+        (QuadraticOrthogonal.pointsMulEquiv R n (q.basisRepr b) A x) :=
+  (matrixLinearEquiv_pointsMulEquiv_comp_isoOfBasis_hom q b A _).symm.trans <|
+    congrArg (fun y ↦ (b.baseChange A).matrixLinearEquiv
+      (QuadraticOrthogonal.pointsMulEquiv R n (q.basisRepr b) A y))
+      (CommHopfAlgCat.toConv_comp_inv_comp_hom (isoOfBasis q b) x)
+
 /-- **`O(q)` is the matrix group scheme of every basis**: for a basis `b` of `V`, the orthogonal
 group scheme of `q` is isomorphic to the closed subgroup scheme of `GLₙ` of the form
 `q.basisRepr b` on `Rⁿ`. -/
@@ -457,6 +474,49 @@ theorem baseChangeMap_mkQuotient_comp_baseChangeIso_hom :
       (GeneralLinear.FreeModule.baseChangeIso.{u, v, t} R V K).hom ≫
         CommHopfAlgCat.mkQuotient _ (definingHopfIdeal (q.scalarExtension K)) :=
   CommHopfAlgCat.baseChangeMap_mkQuotient_comp_quotientBaseChangeIsoOfMapEq_hom _ _ _ _
+
+/-- **The base-change isomorphism on points**: a point of `O(q_K)` over a `K`-algebra `A` and the
+point of `O(q)` over `A` that it induces are the same orthogonal automorphism, through the canonical
+isometry between the extension of `q_K` to `A` and `q_A`. -/
+@[simp]
+theorem pointsMulEquiv_comp_baseChangeIso_hom (A : Type w) [CommRing A] [Algebra R A]
+    [Algebra K A] [IsScalarTower R K A]
+    (p : HopfAlgebra.points (R := K) (H := coordinateHopfAlgebra (q.scalarExtension K))
+      (CommAlgCat.of K A)) :
+    pointsMulEquiv q A ((AlgHom.baseChangePointsMulEquiv (k := R) (K := K)
+        (A := coordinateHopfAlgebra q) (R := A)).symm
+        (toConv (p.ofConv.comp ((baseChangeIso.{u, v, t} q K).hom.hom :
+          CommHopfAlgCat.baseChange (K := K) (coordinateHopfAlgebra q) →ₐ[K]
+            coordinateHopfAlgebra (q.scalarExtension K))))) =
+      (QuadraticForm.cancelScalarExtension K A q).orthogonalGroupCongr
+        (pointsMulEquiv (q.scalarExtension K) A p) := by
+  refine Subtype.ext ?_
+  rw [QuadraticMap.IsometryEquiv.coe_orthogonalGroupCongr, coe_pointsMulEquiv, coe_pointsMulEquiv,
+    baseChangeIso, CommHopfAlgCat.quotientPointsHom_comp_quotientBaseChangeIsoOfMapEq_hom,
+    ← GeneralLinear.FreeModule.baseChangePointsMulEquiv_comp_baseChangeIso_hom R V K A,
+    GeneralLinear.FreeModule.baseChangePointsMulEquiv_apply,
+    QuadraticForm.cancelScalarExtension_toLinearEquiv, ← LinearEquiv.autCongr_symm,
+    MulEquiv.apply_symm_apply]
+
+/-- **The inverse of the base-change isomorphism on points**: a point of the base change of `O(q)`
+over a `K`-algebra `A` induces the point of `O(q_K)` with the same orthogonal automorphism, through
+the canonical isometry between the extension of `q_K` to `A` and `q_A`. -/
+@[simp]
+theorem orthogonalGroupCongr_pointsMulEquiv_comp_baseChangeIso_inv (A : Type w) [CommRing A]
+    [Algebra R A] [Algebra K A] [IsScalarTower R K A]
+    (x : HopfAlgebra.points (R := K)
+      (H := CommHopfAlgCat.baseChange (K := K) (coordinateHopfAlgebra q)) (CommAlgCat.of K A)) :
+    (QuadraticForm.cancelScalarExtension K A q).orthogonalGroupCongr
+        (pointsMulEquiv (q.scalarExtension K) A
+          (toConv (x.ofConv.comp ((baseChangeIso.{u, v, t} q K).inv.hom :
+            coordinateHopfAlgebra (q.scalarExtension K) →ₐ[K]
+              CommHopfAlgCat.baseChange (K := K) (coordinateHopfAlgebra q))))) =
+      pointsMulEquiv q A ((AlgHom.baseChangePointsMulEquiv (k := R) (K := K)
+        (A := coordinateHopfAlgebra q) (R := A)).symm x) :=
+  (pointsMulEquiv_comp_baseChangeIso_hom q K A _).symm.trans <|
+    congrArg (fun y ↦ pointsMulEquiv q A ((AlgHom.baseChangePointsMulEquiv (k := R) (K := K)
+      (A := coordinateHopfAlgebra q) (R := A)).symm y))
+      (CommHopfAlgCat.toConv_comp_inv_comp_hom (baseChangeIso.{u, v, t} q K) x)
 
 end BaseChange
 

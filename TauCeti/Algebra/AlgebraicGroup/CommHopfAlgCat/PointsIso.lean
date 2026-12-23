@@ -26,11 +26,13 @@ generic point `H →ₐ[R] H`.
 * `TauCeti.CommHopfAlgCat.isoOfPoints`: the isomorphism.
 * `TauCeti.CommHopfAlgCat.apply_comp_isoOfPoints_hom` and
   `TauCeti.CommHopfAlgCat.apply_comp_isoOfPoints_hom_self`: precomposition with it matches the
-  points that have the same image in `P A`.
+  points that have the same image in `P A`; `TauCeti.CommHopfAlgCat.apply_comp_isoOfPoints_inv` and
+  `TauCeti.CommHopfAlgCat.apply_comp_isoOfPoints_inv_self` are the versions for its inverse.
 * `TauCeti.CommHopfAlgCat.hom_ext_of_apply_points`: a morphism is determined by its effect on
   points.
-* `TauCeti.CommHopfAlgCat.isoOfPointsTower` and
-  `TauCeti.CommHopfAlgCat.apply_comp_isoOfPointsTower_hom`: the versions for points described with
+* `TauCeti.CommHopfAlgCat.isoOfPointsTower`,
+  `TauCeti.CommHopfAlgCat.apply_comp_isoOfPointsTower_hom` and
+  `TauCeti.CommHopfAlgCat.apply_comp_isoOfPointsTower_inv`: the versions for points described with
   an intermediate base ring, as for a base change.
 -/
 
@@ -43,6 +45,14 @@ namespace TauCeti.CommHopfAlgCat
 universe u w
 
 variable {R : Type u} [CommRing R] {H K : _root_.CommHopfAlgCat.{u} R}
+
+/-- Restricting a point of `K` along the inverse of an isomorphism `K ≅ H` and then along the
+isomorphism gives the point back. -/
+theorem toConv_comp_inv_comp_hom (i : K ≅ H) {A : CommAlgCat.{w} R}
+    (y : HopfAlgebra.points (R := R) (H := K) A) :
+    toConv ((y.ofConv.comp (i.inv.hom : H →ₐ[R] K)).comp (i.hom.hom : K →ₐ[R] H)) = y :=
+  WithConv.ofConv_injective <| AlgHom.ext fun x ↦
+    congrArg y.ofConv (ConcreteCategory.congr_hom i.hom_inv_id x)
 
 section Points
 
@@ -92,6 +102,27 @@ theorem apply_comp_isoOfPoints_hom_self (A : CommAlgCat.{u} R)
     (x : HopfAlgebra.points (R := R) (H := H) A) :
     d A (toConv (x.ofConv.comp ((isoOfPoints P e d h).hom.hom : K →ₐ[R] H))) = e A x :=
   apply_comp_isoOfPoints_hom P e d h (e A) (d A) (fun _ φ x y hy ↦ h (CommAlgCat.ofHom φ) x y hy) x
+
+/-- **Precomposition with the inverse of `isoOfPoints`, for value algebras in any universe**: under
+the hypotheses of `TauCeti.CommHopfAlgCat.apply_comp_isoOfPoints_hom`, `E` sends the point of `H`
+induced by a point `y` of `K` to `D y`. -/
+theorem apply_comp_isoOfPoints_inv {A : CommAlgCat.{w} R} {G : Type*}
+    (E : HopfAlgebra.points (R := R) (H := H) A → G)
+    (D : HopfAlgebra.points (R := R) (H := K) A → G)
+    (hED : ∀ (B : CommAlgCat.{u} R) (φ : B →ₐ[R] A) (x : HopfAlgebra.points (R := R) (H := H) B)
+      (y : HopfAlgebra.points (R := R) (H := K) B), e B x = d B y →
+        E (AlgHom.mapValue (H := H) φ x) = D (AlgHom.mapValue (H := K) φ y))
+    (y : HopfAlgebra.points (R := R) (H := K) A) :
+    E (toConv (y.ofConv.comp ((isoOfPoints P e d h).inv.hom : H →ₐ[R] K))) = D y :=
+  (apply_comp_isoOfPoints_hom P e d h E D hED _).symm.trans
+    (congrArg D (toConv_comp_inv_comp_hom _ y))
+
+/-- The points of `H` and `K` that have the same image in `P A` are matched by precomposition with
+the inverse of `isoOfPoints`. -/
+theorem apply_comp_isoOfPoints_inv_self (A : CommAlgCat.{u} R)
+    (y : HopfAlgebra.points (R := R) (H := K) A) :
+    e A (toConv (y.ofConv.comp ((isoOfPoints P e d h).inv.hom : H →ₐ[R] K))) = d A y :=
+  apply_comp_isoOfPoints_inv P e d h (e A) (d A) (fun _ φ x y hy ↦ h (CommAlgCat.ofHom φ) x y hy) y
 
 end Points
 
@@ -171,6 +202,20 @@ theorem apply_comp_isoOfPointsTower_hom {A : CommAlgCat.{w} R} {G : Type*}
     letI : Algebra S B := Algebra.compHom B (algebraMap S R)
     haveI : IsScalarTower S R B := .of_algebraMap_eq' rfl
     hED B φ x y hxy) x
+
+/-- **Precomposition with the inverse of `isoOfPointsTower`, for value algebras in any universe**:
+the analogue of `TauCeti.CommHopfAlgCat.apply_comp_isoOfPoints_inv`. -/
+theorem apply_comp_isoOfPointsTower_inv {A : CommAlgCat.{w} R} {G : Type*}
+    (E : HopfAlgebra.points (R := R) (H := H) A → G)
+    (D : HopfAlgebra.points (R := R) (H := K) A → G)
+    (hED : ∀ (B : Type u) [CommRing B] [Algebra R B] [Algebra S B] [IsScalarTower S R B]
+      (φ : B →ₐ[R] A) (x : HopfAlgebra.points (R := R) (H := H) (CommAlgCat.of R B))
+      (y : HopfAlgebra.points (R := R) (H := K) (CommAlgCat.of R B)), e B x = d B y →
+        E (AlgHom.mapValue (H := H) φ x) = D (AlgHom.mapValue (H := K) φ y))
+    (y : HopfAlgebra.points (R := R) (H := K) A) :
+    E (toConv (y.ofConv.comp ((isoOfPointsTower P e d h).inv.hom : H →ₐ[R] K))) = D y :=
+  (apply_comp_isoOfPointsTower_hom P e d h E D hED _).symm.trans
+    (congrArg D (toConv_comp_inv_comp_hom _ y))
 
 end Tower
 

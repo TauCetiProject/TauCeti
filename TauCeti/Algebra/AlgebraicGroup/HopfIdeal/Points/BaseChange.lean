@@ -24,6 +24,8 @@ points.
   of the points.
 * `TauCeti.CommHopfAlgCat.map_baseChangeHopfIdeal_eq_of_forall_mem_iff`: the image is determined by
   its points.
+* `TauCeti.CommHopfAlgCat.quotientPointsHom_comp_quotientBaseChangeIsoOfMapEq_hom`: the effect on
+  points of the identification of the base change of `H ⧸ J` with a quotient of `H'`.
 -/
 
 public section
@@ -77,5 +79,32 @@ theorem map_baseChangeHopfIdeal_eq_of_forall_mem_iff {L : Type max w v} [CommRin
     letI : Algebra k A := Algebra.compHom A (algebraMap k L)
     haveI : IsScalarTower k L A := .of_algebraMap_eq' rfl
     (mem_quotientPointsSubgroup_map_baseChangeHopfIdeal_iff J φ p).trans (hI A p)
+
+/-- **Points and base change of quotients.** Let `e : K ⊗[k] H ≅ H'` carry the base change of `J` to
+`J'`. Restricting a point of `H' ⧸ J'` along the induced isomorphism `K ⊗[k] (H ⧸ J) ≅ H' ⧸ J'` to a
+point of `H ⧸ J`, and including it in the points of `H`, is the same as including it in the points
+of `H'` and restricting along `e` to a point of `H`. -/
+theorem quotientPointsHom_comp_quotientBaseChangeIsoOfMapEq_hom
+    {A : Type x} [CommRing A] [Algebra K A] [Algebra k A] [IsScalarTower k K A]
+    {H' : _root_.CommHopfAlgCat.{max w v} K} (J : HopfIdeal k H) (J' : HopfIdeal K H')
+    (e : baseChange (K := K) H ≅ H') (hJ : (baseChangeHopfIdeal (K := K) J).map e.hom.hom = J')
+    (p : HopfAlgebra.points (R := K) (H := _root_.CommHopfAlgCat.quotient H' J')
+      (CommAlgCat.of K A)) :
+    quotientPointsHom H J (CommAlgCat.of k A)
+        ((AlgHom.baseChangePointsMulEquiv (k := k) (K := K)
+          (A := _root_.CommHopfAlgCat.quotient H J) (R := A)).symm
+          (toConv (p.ofConv.comp ((quotientBaseChangeIsoOfMapEq J J' e hJ).hom.hom :
+            baseChange (K := K) (_root_.CommHopfAlgCat.quotient H J) →ₐ[K]
+              _root_.CommHopfAlgCat.quotient H' J')))) =
+      (AlgHom.baseChangePointsMulEquiv (k := k) (K := K) (A := H) (R := A)).symm
+        (toConv ((quotientPointsHom H' J' (CommAlgCat.of K A) p).ofConv.comp
+          (e.hom.hom : baseChange (K := K) H →ₐ[K] H'))) := by
+  rw [quotientPointsHom_apply, quotientPointsHom_apply]
+  refine WithConv.ofConv_injective (AlgHom.ext fun x ↦ ?_)
+  -- Both sides evaluate `p` on the image of `1 ⊗ x` in `H' ⧸ J'`, along the two sides of the
+  -- square.
+  exact congrArg (fun φ : baseChange (K := K) H ⟶ _root_.CommHopfAlgCat.quotient H' J' ↦
+    p.ofConv (φ.hom (1 ⊗ₜ x)))
+    (baseChangeMap_mkQuotient_comp_quotientBaseChangeIsoOfMapEq_hom J J' e hJ)
 
 end TauCeti.CommHopfAlgCat

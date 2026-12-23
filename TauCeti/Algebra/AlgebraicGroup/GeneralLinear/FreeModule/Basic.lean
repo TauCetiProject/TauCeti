@@ -280,6 +280,18 @@ theorem pointsMulEquivOfBasis_comp_isoOfBasis_hom (A : Type w) [CommRing A] [Alg
   rw [LinearEquiv.baseChange_refl, LinearEquiv.autCongr_refl, MulEquiv.refl_apply] at h
   exact h
 
+/-- **The point of `GL(V)` induced by a matrix**: through the basis `b`, a point of `GLₙ` induces
+the point of `GL(V)` with the same action on `A ⊗[R] V`. -/
+@[simp]
+theorem pointsMulEquiv_comp_isoOfBasis_inv (A : Type w) [CommRing A] [Algebra R A]
+    (x : HopfAlgebra.points (R := R) (H := GeneralLinear.coordinateHopfAlgebra R n)
+      (CommAlgCat.of R A)) :
+    pointsMulEquiv R V A (toConv (x.ofConv.comp ((isoOfBasis b).inv.hom :
+        coordinateHopfAlgebra R V →ₐ[R] GeneralLinear.coordinateHopfAlgebra R n))) =
+      pointsMulEquivOfBasis b A x :=
+  (pointsMulEquivOfBasis_comp_isoOfBasis_hom b A _).symm.trans
+    (congrArg _ (CommHopfAlgCat.toConv_comp_inv_comp_hom (isoOfBasis b) x))
+
 /-- **`GL(V)` is the matrix group scheme `GLₙ` through every basis** `b` of `V`. -/
 noncomputable def groupSchemeIsoOfBasis : groupScheme R V ≅ GeneralLinear.groupScheme R n :=
   (AlgebraicGeometry.hopfSpec (CommRingCat.of R)).mapIso (isoOfBasis b).op ≪≫
@@ -484,6 +496,20 @@ theorem baseChangePointsMulEquiv_comp_baseChangeIso_hom (A : Type w) [CommRing A
     baseChangePointsMulEquiv_mapValue_congr (pointsMulEquiv K (K ⊗[R] V) A)
     (baseChangePointsMulEquiv R V K A)
     (fun _ ↦ baseChangePointsMulEquiv_mapValue_congr) p
+
+/-- **The point of `GL(K ⊗[R] V)` induced by a point of the base change of `GL(V)`** has the same
+action on `A ⊗[K] (K ⊗[R] V)`. -/
+@[simp]
+theorem pointsMulEquiv_comp_baseChangeIso_inv (A : Type w) [CommRing A] [Algebra R A]
+    [Algebra K A] [IsScalarTower R K A]
+    (x : HopfAlgebra.points (R := K)
+      (H := CommHopfAlgCat.baseChange (K := K) (coordinateHopfAlgebra R V)) (CommAlgCat.of K A)) :
+    pointsMulEquiv K (K ⊗[R] V) A (toConv (x.ofConv.comp ((baseChangeIso R V K).inv.hom :
+        coordinateHopfAlgebra K (K ⊗[R] V) →ₐ[K]
+          CommHopfAlgCat.baseChange (K := K) (coordinateHopfAlgebra R V)))) =
+      baseChangePointsMulEquiv R V K A x :=
+  (baseChangePointsMulEquiv_comp_baseChangeIso_hom R V K A _).symm.trans
+    (congrArg _ (CommHopfAlgCat.toConv_comp_inv_comp_hom (baseChangeIso R V K) x))
 
 end BaseChange
 
