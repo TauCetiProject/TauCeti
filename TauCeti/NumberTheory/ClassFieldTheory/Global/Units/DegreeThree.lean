@@ -7,14 +7,10 @@ module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.ClassFormation
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.PlacewiseCohomology
-public import TauCeti.NumberTheory.ClassFieldTheory.Local.CohomologicalDimension
 import TauCeti.NumberTheory.ClassFieldTheory.Brauer.Archimedean.ClassFormation
 import TauCeti.NumberTheory.ClassFieldTheory.ClassField
 import TauCeti.NumberTheory.ClassFieldTheory.Global.Ideles.GaloisModule
-import TauCeti.NumberTheory.ClassFieldTheory.UnitsLayer
-import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.DecompositionGroup
-import TauCeti.NumberTheory.NumberField.LocalGlobal.DecompositionGroup
-import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
+import TauCeti.NumberTheory.ClassFieldTheory.UnitsLayer.DegreeThree
 
 /-!
 # The third cohomology of the units of a number field
@@ -26,8 +22,9 @@ H³(G_K, (Kˢ)ˣ) = 0
 ```
 
 on Mathlib's continuous cohomology of `TauCeti.ClassFieldTheory.unitsRep K`
-(`NumberField.subsingleton_h3_unitsRep`). It follows that `H²(G_K, B) → H²(G_K, C)` is surjective
-for every short exact sequence `0 → (Kˢ)ˣ → B → C → 0` of discrete `G_K`-modules.
+(`TauCeti.ClassFieldTheory.subsingleton_h3_unitsRep_of_numberField`). It follows that
+`H²(G_K, B) → H²(G_K, C)` is surjective for every short exact
+sequence `0 → (Kˢ)ˣ → B → C → 0` of discrete `G_K`-modules.
 
 The proof uses the exact sequence `0 → Lˣ → I_L → C_L → 0` of the ideles and the idele classes.
 
@@ -48,7 +45,8 @@ ideles have index two in `H²(Gal(L/F), C_L) ≅ ℤ/4`, and `H³(Gal(L/F), Lˣ)
 
 ## Main results
 
-* `NumberField.subsingleton_h3_unitsRep`: `H³(G_K, (Kˢ)ˣ) = 0` for a number field `K`.
+* `TauCeti.ClassFieldTheory.subsingleton_h3_unitsRep_of_numberField`: `H³(G_K, (Kˢ)ˣ) = 0` for a
+  number field `K`.
 * `TauCeti.ClassFieldTheory.exists_refinement_forall_cohomologyInfl_H3_eq_zero`: the third
   cohomology of the units of a finite layer dies in a larger layer.
 * `TauCeti.ClassFieldTheory.surjective_classToMultiplicativeH3`: every class of
@@ -71,18 +69,6 @@ noncomputable section
 open CategoryTheory Limits IsDedekindDomain IntermediateField NumberField
 open TauCeti TauCeti.ClassFieldTheory TauCeti.ContCohomology
 open scoped AdicCompletionExtension
-
-/-! ### Galois extensions of a field whose units formation is a class formation -/
-
-/-- **`H³(Gal(E/k), Eˣ) = 0`** for a finite Galois extension `E/k` of a field `k` whose units
-formation is a class formation. -/
-theorem TauCeti.ClassFieldTheory.ClassFormation.subsingleton_groupCohomology_three_units
-    {k : Type} [Field k] (cf : ClassFormation (unitsFormation k)) (E : Type) [Field E]
-    [Algebra k E] [FiniteDimensional k E] [IsGalois k E] :
-    Subsingleton (groupCohomology (Rep.ofAlgebraAutOnUnits k E) 3) :=
-  have := cf.subsingleton_H3 (NormalLayer.ofOpenNormal (fixingOpenNormalSubgroup k E))
-  (layerCohomologyEquiv (IsSepClosed.lift : E →ₐ[k] SeparableClosure k)
-    3).symm.injective.subsingleton
 
 /-! ### The ideles of a finite Galois extension -/
 
@@ -216,37 +202,31 @@ theorem surjective_explicitCoeff2_ideleClassMk :
     (ideleClassCoeffEquivGlobalFormation_smul K) (ideleClassHom K) (ideleClassMk K)
     (ideleClassHom_hom_apply K) z
   rw [← ideleToClassH2_apply, hz, NormalLayer.explicitInfl2_cohomologyInfl, hy] at h
-  refine ⟨explicitMap2 _ _ _ _ j (AddMonoidHom.id _) continuous_id (fun _ _ ↦ rfl)
-    (L₂.explicitInfl2 (ideleCoeffEquivIdeleFormation K) (ideleCoeffEquivIdeleFormation_smul K) z),
-    ?_⟩
-  generalize L₂.explicitInfl2 (ideleCoeffEquivIdeleFormation K)
-    (ideleCoeffEquivIdeleFormation_smul K) z = w at h ⊢
   -- pulling back along `G_K → L₂.ground` commutes with the coefficient map and undoes the
-  -- restriction; both are read on cocycles
-  trans explicitMap2 _ _ _ _ j (AddMonoidHom.id _) continuous_id (fun _ _ ↦ rfl)
-    (explicitMap2 L₂.ground.toSubgroup (IdeleCoeff K) L₂.ground.toSubgroup (IdeleClassCoeff K)
-      (ContinuousMonoidHom.id _) (ideleClassMk K : IdeleCoeff K →+ IdeleClassCoeff K)
-      continuous_of_discreteTopology (fun _ _ ↦ by simp [Subgroup.smul_def]) w)
-  · induction w using QuotientAddGroup.induction_on with
-    | _ a =>
-      rw [explicitMap2_mk, explicitCoeff2_mk, explicitMap2_mk, explicitMap2_mk]
-      refine congrArg _ (Subtype.ext (funext fun ⟨g, g'⟩ ↦ ?_))
-      simp only [cocyclesMap2_apply]
-      exact (cocyclesMap2_apply _ _ _ _ _ _ _ _ _ g g').trans <|
-        congrArg (ideleClassMk K : IdeleCoeff K →+ IdeleClassCoeff K)
-          (cocyclesMap2_apply _ _ _ _ j _ _ _ a g g')
-  · rw [← h]
-    induction c using QuotientAddGroup.induction_on with
-    | _ a =>
-      refine (congrArg _ (congrArg _ ((congrArg _ (explicitRes2_mk _ _ _ a)).trans
-        (explicitMap2_mk _ _ _ _ _ _ _ _ _)))).trans ?_
-      refine (congrArg _ (explicitMap2_mk _ _ _ _ _ _ _ _ _)).trans ?_
-      refine (explicitMap2_mk _ _ _ _ _ _ _ _ _).trans
-        (congrArg _ (Subtype.ext (funext fun ⟨g, g'⟩ ↦ ?_)))
-      exact (cocyclesMap2_apply _ _ _ _ _ _ _ _ _ g g').trans <|
-        (cocyclesMap2_apply _ _ _ _ _ _ _ _ _ _ _).trans <|
-          (cocyclesMap2_apply _ _ _ _ _ _ _ _ _ _ _).trans <|
-            cocyclesMap2_apply _ _ _ _ _ _ _ _ a _ _
+  -- restriction
+  let pull (M : Type) [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
+      [DistribMulAction (AbsoluteGaloisGroup K) M] [ContinuousSMul (AbsoluteGaloisGroup K) M] :=
+    explicitMap2 L₂.ground.toSubgroup M (AbsoluteGaloisGroup K) M j (AddMonoidHom.id M)
+      continuous_id (fun _ _ ↦ rfl)
+  have hcoeff : (explicitCoeff2 (AbsoluteGaloisGroup K) (IdeleCoeff K) (ideleClassMk K)
+      continuous_of_discreteTopology).comp (pull (IdeleCoeff K)) =
+        (pull (IdeleClassCoeff K)).comp (explicitMap2 L₂.ground.toSubgroup (IdeleCoeff K)
+          L₂.ground.toSubgroup (IdeleClassCoeff K) (ContinuousMonoidHom.id _)
+          (ideleClassMk K : IdeleCoeff K →+ IdeleClassCoeff K)
+          continuous_of_discreteTopology (fun _ _ ↦ by simp [Subgroup.smul_def])) := by
+    rw [explicitCoeff2_eq_explicitMap2]
+    refine (explicitMap2_comp ..).symm.trans (Eq.trans ?_ (explicitMap2_comp ..))
+    exact explicitMap2_congr_of_eq _ _ _ _ _ _ _ _ rfl rfl
+  refine ⟨pull (IdeleCoeff K) (L₂.explicitInfl2 (ideleCoeffEquivIdeleFormation K)
+    (ideleCoeffEquivIdeleFormation_smul K) z), (DFunLike.congr_fun hcoeff _).trans <|
+      (congrArg (pull (IdeleClassCoeff K)) h.symm).trans ?_⟩
+  dsimp only [pull]
+  rw [explicitRes2_eq_explicitMap2]
+  iterate 3
+    rw [← AddMonoidHom.comp_apply]
+    refine (DFunLike.congr_fun (explicitMap2_comp ..).symm _).trans ?_
+  exact DFunLike.congr_fun
+    ((explicitMap2_congr_of_eq _ _ _ _ _ _ _ _ rfl rfl).trans (explicitMap2_id _ _)) c
 
 /-- **`H³(G_K, I_{Kˢ}) = 0`** for the ideles of the separable closure of a number field `K`. -/
 theorem subsingleton_h3_ideleCoeff :
@@ -260,7 +240,7 @@ theorem subsingleton_h3_ideleCoeff :
 /-- **`H³(G_K, (Kˢ)ˣ) = 0`** for a number field `K`. In the long exact sequence of
 `0 → (Kˢ)ˣ → I_{Kˢ} → C_{Kˢ} → 0`, the map `H²(G_K, I_{Kˢ}) → H²(G_K, C_{Kˢ})` is surjective and
 `H³(G_K, I_{Kˢ})` vanishes. -/
-theorem _root_.NumberField.subsingleton_h3_unitsRep :
+theorem subsingleton_h3_unitsRep_of_numberField :
     Subsingleton (continuousCohomology 3 (unitsRep K)) := by
   have hI : Subsingleton (continuousCohomology (2 + 1)
     (ofDiscreteModule ℤ (AbsoluteGaloisGroup K) (IdeleCoeff K))) := subsingleton_h3_ideleCoeff K

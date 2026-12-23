@@ -149,13 +149,8 @@ theorem LayerRefinement.cohomologyInfl_comp_map_repMap {old new : NormalLayer G}
       groupCohomology.map (MonoidHom.id old.Gal) (old.repMap φ) n ≫ T.cohomologyInfl F' n := by
   rw [LayerRefinement.cohomologyInfl_def, LayerRefinement.cohomologyInfl_def,
     ← groupCohomology.map_comp, ← groupCohomology.map_comp]
-  -- Both composites of coefficient maps apply `φ` to an element of `A^V` read in `A'^{V'}`.
-  refine groupCohomology.map_congr rfl (LinearMap.ext fun x ↦ Subtype.ext ?_) n
-  simp only [Rep.hom_comp, Representation.IntertwiningMap.comp_toLinearMap,
-    Rep.resMap_hom_toLinearMap, LinearMap.coe_comp, Representation.IntertwiningMap.coe_toLinearMap,
-    Function.comp_apply, LayerRefinement.repHom_hom_apply_coe]
-  exact (new.repMap_hom_apply_coe φ _).trans
-    ((congrArg φ.hom (T.repHom_hom_apply_coe F x)).trans (old.repMap_hom_apply_coe φ x).symm)
+  exact groupCohomology.map_congr rfl
+    (congrArg (fun f ↦ f.hom.toLinearMap) (T.repHom_comp_repMap φ)) n
 
 /-- **Restriction commutes with maps of coefficient modules**: for a restriction `K/E` of a layer
 `K/F` and an equivariant map `φ : A → A'` of coefficient modules, restricting a class of
