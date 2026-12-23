@@ -313,7 +313,7 @@ variable {S : ℝ → ℂ →L[ℝ] ℂ} {ν μ : ℂ → ℂ} {ℓ d : ℝ} {Λ
 
 /-- A finite cover of the orbit torus with the period `e (1, 0) = q ℓ` winds at least once around
 the circle, `q > 0`: the basis `e` is injective. -/
-theorem circleDegree_pos_of_orbitTorusCover {e : ℤ × ℤ ≃+ Λ} {q : ℕ}
+theorem pos_fst_of_orbitTorusCover {e : ℤ × ℤ ≃+ Λ} {q : ℕ}
     (he₁ : (e (1, 0) : ℂ) = q * ℓ) : 0 < q :=
   Nat.pos_of_ne_zero fun hq ↦ by
     have h : e (1, 0) = e 0 := Subtype.ext (by simp [he₁, hq])
@@ -322,13 +322,13 @@ theorem circleDegree_pos_of_orbitTorusCover {e : ℤ × ℤ ≃+ Λ} {q : ℕ}
 /-- A finite cover of the orbit torus with periods `e (1, 0) = q ℓ` and `e (0, 1) = a ℓ + n d i`
 winds at least once along the orbit, `n > 0`: for `n = 0` the periods satisfy
 `q e (0, 1) = a e (1, 0)`, but `e` is injective and `q > 0`. -/
-theorem orbitDegree_pos_of_orbitTorusCover {e : ℤ × ℤ ≃+ Λ} {q n : ℕ} {a : ℤ}
+theorem pos_snd_of_orbitTorusCover {e : ℤ × ℤ ≃+ Λ} {q n : ℕ} {a : ℤ}
     (he₁ : (e (1, 0) : ℂ) = q * ℓ) (he₂ : (e (0, 1) : ℂ) = a * ℓ + n * d * I) : 0 < n :=
   Nat.pos_of_ne_zero fun hn ↦ by
     have h : q • e (0, 1) = a • e (1, 0) := Subtype.ext (by simp [he₁, he₂, hn]; ring)
     rw [← map_nsmul, ← map_zsmul] at h
     have hq : q = 0 := by simpa using congrArg Prod.snd (e.injective h)
-    exact (circleDegree_pos_of_orbitTorusCover he₁).ne' hq
+    exact (pos_fst_of_orbitTorusCover he₁).ne' hq
 
 /-- **The degenerate twists of an orbit torus and of its finite covers.** Let `S` be a `C¹`,
 `d`-periodic path of symmetric real-linear maps of `ℂ`, written `S(t) = 2 (ν + μ conj)` at the
@@ -370,7 +370,7 @@ theorem signTwisted_inf_contDiffCauchyRiemannKernel_ne_bot_iff_orbitTorusTwistSi
     refine ⟨fun ⟨v, hv, hv0⟩ ↦ ?_, fun ⟨v, hv, hv0, h⟩ ↦ ⟨v, ⟨(htw v).2 h, hv⟩, hv0⟩⟩
     exact ⟨v, hv.2, hv0, (htw v).1 hv.1⟩
   rw [hne, exists_ne_zero_mem_contDiffCauchyRiemannKernel_iff hℓ hd hS hS1 hper hνμ (hsq _)
-    (hsq _) (circleDegree_pos_of_orbitTorusCover he₁) (orbitDegree_pos_of_orbitTorusCover he₁ he₂)
+    (hsq _) (pos_fst_of_orbitTorusCover he₁) (pos_snd_of_orbitTorusCover he₁ he₂)
     a, orbitTorusTwistSign_def, ← LinearMap.det_toMatrix basisOneI]
   simp only [ContinuousLinearMap.toLinearMap_sub, ContinuousLinearMap.toLinearMap_smul,
     ContinuousLinearMap.toLinearMap_one, ContinuousLinearMap.toLinearMap_pow, map_sub, map_smul,

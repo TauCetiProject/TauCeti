@@ -657,10 +657,11 @@ private theorem torusTwistSign_eq_orbitTorusTwistSign_of_apply_ne_zero_orbit (hp
 /-- **The twisted signs of the finite covers of an orbit torus are the signs of their return
 maps.** Let `ℂ ⧸ Λ` be a finite cover of the orbit torus with periods `ℓ` and `d i`: the torus with
 periods `e (1, 0) = q ℓ` and `e (0, 1) = j ℓ + n d i`, for a basis `e` of `Λ` and integers
-`q, n ≥ 0` and `j`, which winds `q` times around the circle and `n` times along the orbit, and is a
-skew cover when `q` does not divide `j`. Let its normal operator `∂bar + ν + μ conj`, with smooth
-coefficients, be the orbit-torus operator of a `d`-periodic loop `S` of symmetric real-linear maps
-of `ℂ`: `S (Im z) w = 2 (ν z w + μ z conj w)`. Let `P` be the matrix in the basis `(1, i)` of the
+`q`, `n` and `j` (then `q, n > 0`, since `e` is injective), which winds `q` times around the
+circle and `n` times along the orbit, and is a skew cover when `q` does not divide `j`. Let its
+normal operator `∂bar + ν + μ conj`, with smooth coefficients, be the orbit-torus operator of a
+`d`-periodic loop `S` of symmetric real-linear maps of `ℂ`:
+`S (Im z) w = 2 (ν z w + μ z conj w)`. Let `P` be the matrix in the basis `(1, i)` of the
 return map `Ψ(d)` of the loop equation `w' = i S(t) w`, so that `P ^ n` is the return map of the
 cover. For every sign character `χ`, the determinant sign of the operator twisted by `χ` is the
 sign `TauCeti.orbitTorusTwistSign (P ^ n) (χ ∘ e)` prescribed by the return map: `+` for `χ`
@@ -695,7 +696,7 @@ theorem torusTwistSign_eq_orbitTorusTwistSign (hp : 1 < p) (hp_top : p ≠ ⊤) 
   -- The cover turns once along the orbit of `S` read as a loop of period `n d`, whose return map
   -- is `P ^ n`.
   have hnd : 0 < (n : ℝ) * d :=
-    mul_pos (Nat.cast_pos.2 (orbitDegree_pos_of_orbitTorusCover he₁ he₂)) hd
+    mul_pos (Nat.cast_pos.2 (pos_snd_of_orbitTorusCover he₁ he₂)) hd
   have he₂' : (e (0, 1) : ℂ) = j * ℓ + ((n * d : ℝ) : ℂ) * I := by
     rw [he₂]
     push_cast

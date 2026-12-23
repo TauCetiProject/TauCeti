@@ -855,7 +855,7 @@ private theorem torusTwistSign_zero_const_eq_neg_one_of_lt {a b : ℝ} (ha : 0 <
   -- The cover has the real period `q ℓ` and the imaginary period `q d i`.
   obtain ⟨hℓΛ, hdΛ⟩ := mem_of_orbitTorusCover he₁ (coe_addEquiv_eq_cover he₂)
   rw [Nat.cast_one, mul_one] at hdΛ
-  have hq : 0 < q := circleDegree_pos_of_orbitTorusCover he₁
+  have hq : 0 < q := pos_fst_of_orbitTorusCover he₁
   have hqℓ : 0 < (q : ℝ) * ℓ := mul_pos (Nat.cast_pos.2 hq) hℓ
   have hqd : 0 < (q : ℝ) * d := mul_pos (Nat.cast_pos.2 hq) hd
   have ht₀ : a / b ∈ Ioo (0 : ℝ) 1 := ⟨div_pos ha hb, (div_lt_one hb).2 hab⟩
