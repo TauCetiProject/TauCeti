@@ -129,28 +129,24 @@ theorem quotient_ρ (X : TopRep R G) (W : Submodule R X.V)
   rfl
 
 /-- The projection from a representation to its quotient by an invariant submodule. -/
-def quotientπ (X : TopRep R G) (W : Submodule R X.V)
+noncomputable def quotientπ (X : TopRep R G) (W : Submodule R X.V)
     (hW : ∀ g x, x ∈ W → X.ρ g x ∈ W) : X ⟶ quotient X W hW :=
-  ofHom
-    { toContinuousLinearMap := W.mkQL
-      isIntertwining' g := by
-        ext x
-        simp [ContRepresentation.quotient_apply_mk] }
+  ofHom (X.ρ.quotientMap W hW)
 
 /-- The quotient projection sends a vector to its class. -/
 @[simp]
 theorem quotientπ_apply (X : TopRep R G) (W : Submodule R X.V)
     (hW : ∀ g x, x ∈ W → X.ρ g x ∈ W) (x : X) :
     (quotientπ X W hW).hom x = Submodule.Quotient.mk x := by
-  -- `ofHom` stores the quotient linear map as `mkQL`; expose that wrapper before evaluation.
-  change W.mkQL x = _
-  simp [Submodule.mkQL_apply, Submodule.mkQ_apply]
+  exact ContRepresentation.quotientMap_apply X.ρ W hW x
 
 /-- The quotient projection is surjective. -/
 theorem quotientπ_surjective (X : TopRep R G) (W : Submodule R X.V)
     (hW : ∀ g x, x ∈ W → X.ρ g x ∈ W) :
-    Function.Surjective (quotientπ X W hW).hom :=
-  Submodule.mkQ_surjective W
+    Function.Surjective (quotientπ X W hW).hom := by
+  intro y
+  obtain ⟨x, hx⟩ := Submodule.mkQ_surjective W y
+  exact ⟨x, (quotientπ_apply X W hW x).trans (by simpa only [Submodule.mkQ_apply] using hx)⟩
 
 /-- The quotient by an open invariant submodule is discrete. -/
 theorem discreteTopology_quotient (X : TopRep R G) (W : Submodule R X.V)

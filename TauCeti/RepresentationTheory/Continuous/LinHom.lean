@@ -43,6 +43,8 @@ this one along `LinearMap.toContinuousLinearMap`.
 
 ## Main definitions
 
+* `ContRepresentation.dual`: the contragredient action on the strong dual,
+  `ℓ ↦ ℓ ∘ π g⁻¹`, as the Hom representation into the trivial scalar representation.
 * `ContRepresentation.linHom`: the Hom representation `T ↦ ρ g ∘ T ∘ π g⁻¹` on
   `V →L[𝕜] W`.
 * `ContRepresentation.biLinHom`: its two-sided form, the representation of `G × H` on
@@ -123,6 +125,19 @@ theorem linHom_apply_apply (g : G) (T : V →L[𝕜] W) (v : V) :
     (linHom π ρ) g T v = ρ g (T (π g⁻¹ v)) := by
   rw [linHom_apply]
   rfl
+
+/-- The continuous dual representation: the contragredient action `ℓ ↦ ℓ ∘ π g⁻¹` on the
+strong dual, constructed as the Hom representation into the trivial scalar representation. -/
+noncomputable def dual (π : ContRepresentation 𝕜 G V) :
+    ContRepresentation 𝕜 G (StrongDual 𝕜 V) :=
+  linHom π (trivial 𝕜 G 𝕜)
+
+/-- Evaluation of the continuous dual action. -/
+@[simp]
+theorem dual_apply_apply (π : ContRepresentation 𝕜 G V) (g : G)
+    (ell : StrongDual 𝕜 V) (v : V) :
+    π.dual g ell v = ell (π g⁻¹ v) := by
+  simp [dual]
 
 variable [TopologicalSpace G] [IsTopologicalGroup G]
 

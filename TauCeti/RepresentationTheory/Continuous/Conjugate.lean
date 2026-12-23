@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.Conjugation
 public import TauCeti.RepresentationTheory.Continuous.MatrixCoefficient.Basic
+public import TauCeti.RepresentationTheory.Continuous.LinHom
 
 /-!
 # The conjugate of a continuous representation
@@ -26,6 +27,8 @@ downstream, which only need one conjugate to exist.
 ## Main definitions
 
 * `OrthonormalBasis.conjugate`: the conjugate representation.
+* `ContRepresentation.IsUnitary.conjugateEquivDual`: for a finite orthonormal basis, the
+  conjugate of a unitary representation is equivalent to its continuous dual.
 
 ## Main statements
 
@@ -98,64 +101,44 @@ end OrthonormalBasis
 
 namespace ContRepresentation
 
-section Contragredient
+section ConjugateDual
 
-variable {G V : Type*} [Group G] [NormedAddCommGroup V] [InnerProductSpace ℂ V]
-
-/-- The continuous contragredient representation on the strong dual: `g` sends `ℓ` to
-`ℓ ∘ π(g⁻¹)`. -/
-noncomputable def contragredient (π : ContRepresentation ℂ G V) :
-    ContRepresentation ℂ G (StrongDual ℂ V) :=
-  .ofMonoidHom
-    { toFun g := ContinuousLinearMap.flip (ContinuousLinearMap.compL ℂ V V ℂ) (π g⁻¹)
-      map_one' := by
-        ext ell v
-        simp
-      map_mul' g h := by
-        ext ell v
-        simp [mul_inv_rev] }
-
-/-- Evaluation of the contragredient action. -/
-@[simp]
-theorem contragredient_apply_apply (π : ContRepresentation ℂ G V) (g : G)
-    (ell : StrongDual ℂ V) (v : V) :
-    π.contragredient g ell v = ell (π g⁻¹ v) := by
-  unfold contragredient
-  rfl
+variable {𝕜 G V : Type*} [RCLike 𝕜] [Group G] [NormedAddCommGroup V]
+  [InnerProductSpace 𝕜 V]
 
 namespace IsUnitary
 
-variable {π : ContRepresentation ℂ G V} (hπ : π.IsUnitary)
-  {ι : Type*} [Fintype ι] (e : OrthonormalBasis ι ℂ V)
+variable {π : ContRepresentation 𝕜 G V} (hπ : π.IsUnitary)
+  {ι : Type*} [Fintype ι] (e : OrthonormalBasis ι 𝕜 V)
 
 /-- An invariant Hermitian form identifies the conjugate representation with the
 contragredient.  The source is the conjugate representation: the basis conjugation and Riesz map
-are both conjugate-linear, and their composite is complex-linear. -/
-noncomputable def conjugateEquivContragredient :
-    (e.conjugate π).Equiv π.contragredient := by
-  letI : FiniteDimensional ℂ V := Module.Finite.of_basis e.toBasis
-  letI : CompleteSpace V := FiniteDimensional.completeSpace ℂ V
+are both star-semilinear, and their composite is linear. -/
+noncomputable def conjugateEquivDual :
+    (e.conjugate π).Equiv π.dual := by
+  letI : FiniteDimensional 𝕜 V := Module.Finite.of_basis e.toBasis
+  letI : CompleteSpace V := FiniteDimensional.completeSpace 𝕜 V
   exact .mk e.conjugateToDualLinearEquiv.toContinuousLinearEquiv fun g => by
     ext v w
     simp only [ContinuousLinearMap.comp_apply]
     -- Expose equivariance of the underlying linear equivalence at a test vector before
     -- rewriting the conjugate and contragredient representation actions.
     change e.conjugateToDualLinearEquiv ((e.conjugate π) g v) w =
-      π.contragredient g (e.conjugateToDualLinearEquiv v) w
+      π.dual g (e.conjugateToDualLinearEquiv v) w
     rw [OrthonormalBasis.conjugateToDualLinearEquiv_apply_apply,
       OrthonormalBasis.conjugate_apply, OrthonormalBasis.conjCLM_apply,
-      e.conjugation_conjugation, contragredient_apply_apply,
+      e.conjugation_conjugation, dual_apply_apply,
       OrthonormalBasis.conjugateToDualLinearEquiv_apply_apply]
     exact hπ.inner_map_left g (e.conjugation v) w
 
 /-- Evaluation of the equivariant conjugate-to-contragredient equivalence. -/
 @[simp]
-theorem conjugateEquivContragredient_apply_apply (v w : V) :
-    conjugateEquivContragredient (π := π) hπ e v w = ⟪e.conjugation v, w⟫_ℂ :=
+theorem conjugateEquivDual_apply_apply (v w : V) :
+    conjugateEquivDual (π := π) hπ e v w = ⟪e.conjugation v, w⟫_𝕜 :=
   OrthonormalBasis.conjugateToDualLinearEquiv_apply_apply e v w
 
 end IsUnitary
 
-end Contragredient
+end ConjugateDual
 
 end ContRepresentation

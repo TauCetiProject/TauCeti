@@ -22,6 +22,8 @@ of conjugating the matrix of `A` entrywise.
 
 * `OrthonormalBasis.conjugation`: the conjugate-linear isometric involution attached to an
   orthonormal basis.
+* `OrthonormalBasis.conjugateToDualLinearEquiv`: coordinate conjugation followed by the Riesz
+  map, a linear equivalence with the strong dual over any `RCLike` field.
 * `OrthonormalBasis.conjCLM`: conjugation of continuous linear operators, `A ↦ J ∘ A ∘ J`, itself
   a conjugate-linear isometric involution of the operators.
 
@@ -169,22 +171,22 @@ end ConjugateOperator
 
 section ConjugateDual
 
-variable {ι V : Type*} [Fintype ι] [NormedAddCommGroup V] [InnerProductSpace ℂ V]
+variable {𝕜 ι V : Type*} [RCLike 𝕜] [Fintype ι] [NormedAddCommGroup V] [InnerProductSpace 𝕜 V]
 
-/-- Coordinate conjugation followed by the Riesz map gives a complex-linear equivalence with the
-strong dual.  Both factors are conjugate-linear, so their composite is complex-linear. -/
-noncomputable def conjugateToDualLinearEquiv (e : OrthonormalBasis ι ℂ V) :
-    V ≃ₗ[ℂ] StrongDual ℂ V := by
-  letI : FiniteDimensional ℂ V := Module.Finite.of_basis e.toBasis
-  letI : CompleteSpace V := FiniteDimensional.completeSpace ℂ V
-  exact e.conjugation.toLinearEquiv.trans (InnerProductSpace.toDual ℂ V).toLinearEquiv
+/-- Coordinate conjugation followed by the Riesz map gives a linear equivalence with the
+strong dual.  Both factors are star-semilinear, so their composite is linear. -/
+noncomputable def conjugateToDualLinearEquiv (e : OrthonormalBasis ι 𝕜 V) :
+    V ≃ₗ[𝕜] StrongDual 𝕜 V := by
+  letI : FiniteDimensional 𝕜 V := Module.Finite.of_basis e.toBasis
+  letI : CompleteSpace V := FiniteDimensional.completeSpace 𝕜 V
+  exact e.conjugation.toLinearEquiv.trans (InnerProductSpace.toDual 𝕜 V).toLinearEquiv
 
 /-- Evaluation of the basis-dependent conjugate-to-dual equivalence. -/
 @[simp]
-theorem conjugateToDualLinearEquiv_apply_apply (e : OrthonormalBasis ι ℂ V) (v w : V) :
-    e.conjugateToDualLinearEquiv v w = ⟪e.conjugation v, w⟫_ℂ := by
-  let _ : FiniteDimensional ℂ V := Module.Finite.of_basis e.toBasis
-  let _ : CompleteSpace V := FiniteDimensional.completeSpace ℂ V
+theorem conjugateToDualLinearEquiv_apply_apply (e : OrthonormalBasis ι 𝕜 V) (v w : V) :
+    e.conjugateToDualLinearEquiv v w = ⟪e.conjugation v, w⟫_𝕜 := by
+  let _ : FiniteDimensional 𝕜 V := Module.Finite.of_basis e.toBasis
+  let _ : CompleteSpace V := FiniteDimensional.completeSpace 𝕜 V
   rfl
 
 end ConjugateDual

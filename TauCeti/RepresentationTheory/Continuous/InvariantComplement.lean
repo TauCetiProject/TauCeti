@@ -31,12 +31,22 @@ complemented.
 
 ## Main definitions
 
+* `ContRepresentation.IsUnitary.orthogonalRepresentation`: the restricted action on the
+  orthogonal complement of an invariant submodule.
+* `ContRepresentation.IsUnitary.quotientEquivOrthogonal`: the isometric equivariant identification
+  of a quotient with the orthogonal complement.
 * `ContRepresentation.IsUnitary.orthogonalSubrepresentation`: the orthogonal complement of
   a subrepresentation of a unitary representation, as a subrepresentation.
 * `ContRepresentation.IsUnitary.starProjectionIntertwiner`: the orthogonal projection onto
   an invariant subspace, as a continuous intertwining map.
 
 ## Main results
+
+* `ContRepresentation.IsUnitary.isUnitary_quotient`: the descended action is unitary for the
+  canonical quotient inner product.
+* `ContRepresentation.IsUnitary.norm_quotientEquivOrthogonal_apply` and
+  `ContRepresentation.IsUnitary.isometry_quotientEquivOrthogonal`: the equivariant identification
+  preserves norms and distances.
 
 * `ContRepresentation.IsUnitary.orthogonal_mem_invtSubmodule`: for a unitary representation
   of a group, the orthogonal complement of an invariant submodule is invariant. The element form is
@@ -192,17 +202,13 @@ theorem toSubmodule_orthogonalSubrepresentation (hπ : IsUnitary π)
   (rfl)
 
 /-- The representation carried by the Hermitian orthogonal complement of a stable subspace. -/
-noncomputable abbrev orthogonalRepresentation (hπ : IsUnitary π)
+abbrev orthogonalRepresentation (hπ : IsUnitary π)
     (hW : ∀ g, ∀ v ∈ W, π g v ∈ W) : ContRepresentation 𝕜 G Wᗮ :=
   π.subrepresentation Wᗮ (hπ.apply_mem_orthogonal hW)
 
 section Quotient
 
 variable [W.HasOrthogonalProjection]
-
-local instance : IsClosed (W : Set V) := by
-  rw [← W.orthogonal_orthogonal]
-  exact Wᗮ.isClosed_orthogonal
 
 /-- A unitary stable quotient is canonically equivalent to the restricted action on the
 orthogonal complement. -/
@@ -237,6 +243,23 @@ theorem quotientEquivOrthogonal_map (hπ : IsUnitary π)
     hπ.quotientEquivOrthogonal hW ((π.quotient W hW) g x) =
       hπ.orthogonalRepresentation hW g (hπ.quotientEquivOrthogonal hW x) :=
   (hπ.quotientEquivOrthogonal hW).toIntertwiningMap.isIntertwining _ _ g x
+
+/-- The equivariant quotient/complement identification preserves the quotient norm. -/
+@[simp]
+theorem norm_quotientEquivOrthogonal_apply (hπ : IsUnitary π)
+    (hW : ∀ g, ∀ v ∈ W, π g v ∈ W) (x : V ⧸ W) :
+    ‖(hπ.quotientEquivOrthogonal hW x : V)‖ = ‖x‖ :=
+  W.quotientEquivOrthogonal.norm_map x
+
+/-- The equivariant quotient/complement identification is an isometry. -/
+theorem isometry_quotientEquivOrthogonal (hπ : IsUnitary π)
+    (hW : ∀ g, ∀ v ∈ W, π g v ∈ W) :
+    Isometry (hπ.quotientEquivOrthogonal hW) :=
+  AddMonoidHomClass.isometry_of_norm _ (hπ.norm_quotientEquivOrthogonal_apply hW)
+
+local instance : IsClosed (W : Set V) := by
+  rw [← W.orthogonal_orthogonal]
+  exact Wᗮ.isClosed_orthogonal
 
 /-- The native descended action preserves the canonical quotient inner product. -/
 theorem inner_quotient_map_map (hπ : IsUnitary π) (hW : ∀ g, ∀ v ∈ W, π g v ∈ W)

@@ -27,6 +27,7 @@ by its range, the representations underlying `TopRep.ker` and `TopRep.coker`.
   subrepresentation into its ambient representation.
 * `ContRepresentation.quotient`: a continuous representation descended to the quotient by an
   invariant submodule, the continuous counterpart of `Representation.quotient`.
+* `ContRepresentation.quotientMap`: the canonical continuous intertwiner to the quotient.
 * `ContIntertwiningMap.kerRepresentation`: the action on the kernel of an intertwining map.
 * `ContIntertwiningMap.cokerRepresentation`: the action on the quotient by its range.
 
