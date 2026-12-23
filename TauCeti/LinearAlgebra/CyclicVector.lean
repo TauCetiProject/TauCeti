@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Determinant
 
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import TauCeti.LinearAlgebra.LinearIndependent.Iterate
 
 /-!
 # Cyclic vectors for additive endomorphisms
@@ -102,6 +103,29 @@ theorem IsCyclicVector.of_linearIndependent_iterate
     (h : LinearIndependent K fun i : Fin (finrank K M) ↦ (⇑D)^[i] v) :
     IsCyclicVector K D (finrank K M) v :=
   isCyclicVector_iff_iterate.mpr ⟨h, h.span_eq_top_of_card_eq_finrank' (Fintype.card_fin _)⟩
+
+/-- If the only nonzero forward-invariant subspace is the whole space, every nonzero
+vector generates a basis under iteration of the semilinear map. -/
+theorem isCyclicVector_of_eq_top_of_mapsTo (σ : K →+* K) (D : M →ₛₗ[σ] M)
+    (hs : ∀ W : Submodule K M, Set.MapsTo D W W → W ≠ ⊥ → W = ⊤)
+    (x : M) (hx : x ≠ 0) : IsCyclicVector K D.toAddMonoidHom (finrank K M) x := by
+  obtain ⟨n, hi, hn⟩ := Function.exists_linearIndependent_iterate_mem_span (K := K) D hx
+  let W := Submodule.span K (Set.range fun i : Fin (n + 1) => D^[i.val] x)
+  have he : x ∈ W := Submodule.subset_span ⟨0, rfl⟩
+  have ht : W = ⊤ := by
+    refine hs W ?_ (fun h => hx (by simpa [h] using he))
+    change W ≤ W.comap D
+    apply Submodule.span_le.mpr
+    rintro _ ⟨i, rfl⟩
+    change D (D^[i.val] x) ∈ W
+    rw [← Function.iterate_succ_apply' D]
+    by_cases h : i.val = n
+    · rw [h]; exact hn
+    · exact Submodule.subset_span ⟨⟨i.val + 1, by omega⟩, rfl⟩
+  have hc : finrank K M = n + 1 :=
+    (finrank_eq_card_basis (Module.Basis.mk hi ht.ge)).trans (Fintype.card_fin _)
+  rw [hc]
+  exact isCyclicVector_iff_iterate.mpr ⟨hi, ht⟩
 
 end Field
 
