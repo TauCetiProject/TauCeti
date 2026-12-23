@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.GeneralLinear.TraceForm
-public import TauCeti.Geometry.Lie.Adjoint.Units.LieMap
+public import TauCeti.Geometry.Lie.Adjoint.Units.TraceForm
 public import TauCeti.Geometry.Lie.RealReductive.InvariantForm
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 import TauCeti.Geometry.Lie.Adjoint.Units.StarInverse
@@ -17,9 +16,10 @@ import TauCeti.LinearAlgebra.Matrix.Trace.Positive
 
 Let `θ` be the involution of a Cartan involution datum of a real Lie group `G`, and let
 `f : G → GL m ℝ` be a continuous homomorphism with `f (θ g) = (f gᵀ)⁻¹` whose differential
-`df : 𝔤 → Matrix m m ℝ` is injective. Then the trace form `B (X, Y) = tr (df X * df Y)` is a
-compatible form, so it completes the datum to a reductive Cartan datum
-(`TauCeti.Lie.ReductiveCartanDatum.ofTraceForm`). Its inner product is `tr (df X * (df Y)ᵀ)`.
+`df : 𝔤 → Matrix m m ℝ` is injective. Then the trace form `B (X, Y) = tr (df X * df Y)`
+(`ContinuousMonoidHom.traceForm`) is a compatible form, so it completes the datum to a reductive
+Cartan datum (`TauCeti.Lie.ReductiveCartanDatum.ofTraceForm`). Its inner product is
+`tr (df X * (df Y)ᵀ)`.
 
 The covering homomorphism of the model of a datum satisfies these conditions. So every Cartan
 involution datum has a compatible form (`TauCeti.Lie.CartanInvolution.reductiveCartanDatum`), and a
@@ -51,16 +51,6 @@ namespace ReductiveCartanDatum
 
 variable {m : Type*} [Fintype m] [DecidableEq m]
 
-variable (I) in
-/-- The trace form `(X, Y) ↦ tr (df X * df Y)` of a homomorphism `f : G → GL m ℝ`. -/
-private def traceFormUnitsLieMap (f : G →ₜ* GL m ℝ) :
-    LinearMap.BilinForm ℝ (LeftInvariantDerivation I G) :=
-  (traceBilinForm ℝ m).compl₁₂ (f.unitsLieMap I).toLinearMap (f.unitsLieMap I).toLinearMap
-
-private theorem traceFormUnitsLieMap_apply (f : G →ₜ* GL m ℝ) (X Y : LeftInvariantDerivation I G) :
-    traceFormUnitsLieMap I f X Y = (f.unitsLieMap I X * f.unitsLieMap I Y).trace :=
-  traceBilinForm_apply _ _
-
 variable (D : CartanInvolution I G) (f : G →ₜ* GL m ℝ)
   (hf : Function.Injective (f.unitsLieMap I)) (hθ : ∀ g, f (D.θ g) = (star (f g))⁻¹)
 
@@ -69,27 +59,23 @@ transpose-inverse, with injective differential `df`. Then `D` with the form
 `B (X, Y) = tr (df X * df Y)` is a reductive Cartan datum. -/
 def ofTraceForm : ReductiveCartanDatum I G where
   toCartanInvolution := D
-  form := traceFormUnitsLieMap I f
-  isSymm_form := (traceBilinForm_isSymm ℝ m).compl₁₂ _
-  form_Ad g X Y := by
-    rw [traceFormUnitsLieMap_apply, traceFormUnitsLieMap_apply, ContinuousMonoidHom.unitsLieMap_Ad,
-      ContinuousMonoidHom.unitsLieMap_Ad,
-      ← trace_units_conj (f g) (f.unitsLieMap I X * f.unitsLieMap I Y)]
-    simp only [mul_assoc, Units.inv_mul_cancel_left]
+  form := f.traceForm I
+  isSymm_form := f.isSymm_traceForm
+  form_Ad := f.traceForm_Ad
   form_differential X Y := by
-    rw [traceFormUnitsLieMap_apply, traceFormUnitsLieMap_apply,
+    rw [ContinuousMonoidHom.traceForm_apply, ContinuousMonoidHom.traceForm_apply,
       ContinuousMonoidHom.unitsLieMap_lieEquiv hθ, ContinuousMonoidHom.unitsLieMap_lieEquiv hθ,
       neg_mul_neg, ← star_mul, star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial,
       trace_transpose, trace_mul_comm]
   form_apply_self_neg_of_mem_fixedSubalgebra {X} hX h0 := by
     have h := (ContinuousMonoidHom.mem_fixedSubalgebra_lieEquiv_iff hθ hf).1 hX
     rw [star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial] at h
-    rw [traceFormUnitsLieMap_apply]
+    rw [ContinuousMonoidHom.traceForm_apply]
     exact trace_mul_self_neg_of_transpose_eq_neg h ((map_ne_zero_iff _ hf).2 h0)
   form_apply_self_pos_of_mem_cartanP {X} hX h0 := by
     have h := (ContinuousMonoidHom.mem_cartanP_lieEquiv_iff hθ hf).1 hX
     rw [← isHermitian_iff_isSelfAdjoint, isHermitian_iff_isSymm] at h
-    rw [traceFormUnitsLieMap_apply]
+    rw [ContinuousMonoidHom.traceForm_apply]
     exact h.trace_mul_self_pos ((map_ne_zero_iff _ hf).2 h0)
 
 /-- Forgetting the trace form gives the Cartan involution datum. -/
@@ -101,9 +87,11 @@ theorem toCartanInvolution_ofTraceForm : (ofTraceForm D f hf hθ).toCartanInvolu
 @[simp]
 theorem form_ofTraceForm_apply (X Y : LeftInvariantDerivation I G) :
     (ofTraceForm D f hf hθ).form X Y = (f.unitsLieMap I X * f.unitsLieMap I Y).trace :=
-  traceFormUnitsLieMap_apply f X Y
+  f.traceForm_apply X Y
 
+-- High priority, so that `simp` tries this before unfolding `B_θ` with `innerForm_apply`.
 /-- The inner product of `ofTraceForm` is `⟪X, Y⟫ = tr (df X * (df Y)ᵀ)`. -/
+@[simp high]
 theorem innerForm_ofTraceForm_apply (X Y : LeftInvariantDerivation I G) :
     (ofTraceForm D f hf hθ).innerForm X Y =
       (f.unitsLieMap I X * (f.unitsLieMap I Y)ᵀ).trace := by
@@ -137,8 +125,10 @@ theorem form_reductiveCartanDatum_apply (X Y : LeftInvariantDerivation I G) :
   rw [FiniteCartanMatrixModel.lieHom_eq_unitsLieMap]
   exact ReductiveCartanDatum.form_ofTraceForm_apply ..
 
+-- High priority, as for `ReductiveCartanDatum.innerForm_ofTraceForm_apply`.
 /-- The inner product of `reductiveCartanDatum` is `⟪X, Y⟫ = tr (dπ X * (dπ Y)ᵀ)`, in the
 matrices of the model. -/
+@[simp high]
 theorem innerForm_reductiveCartanDatum_apply (X Y : LeftInvariantDerivation I G) :
     D.reductiveCartanDatum.innerForm X Y =
       (D.model.lieHom I X * (D.model.lieHom I Y)ᵀ).trace := by

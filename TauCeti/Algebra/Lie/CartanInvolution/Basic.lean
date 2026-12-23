@@ -297,14 +297,15 @@ theorem orthogonal_fixedSubalgebra_eq_cartanP (hθ : θ.IsCartanInvolution) :
     have hkk : killingForm K L k k = 0 := by
       have := (killingForm K L).mem_orthogonal_iff.mp hx k hk
       rwa [map_add,
-        killingForm_eq_zero_of_mem_fixedSubalgebra_of_mem_cartanP hk' hp, add_zero] at this
+        killingForm_eq_zero_of_mem_fixedSubalgebra_of_mem_cartanP
+          (two_ne_zero.isUnit.isSMulRegular K) hk' hp, add_zero] at this
     obtain rfl : k = 0 := by
       by_contra hk₀
       exact (hθ.killingForm_apply_self_neg_of_mem_fixedSubalgebra hk' hk₀).ne hkk
     rwa [zero_add]
   · exact (killingForm K L).mem_orthogonal_iff.mpr fun k hk ↦
       killingForm_eq_zero_of_mem_fixedSubalgebra_of_mem_cartanP
-        ((LieSubalgebra.mem_toSubmodule _).mp hk) hx
+        (two_ne_zero.isUnit.isSMulRegular K) ((LieSubalgebra.mem_toSubmodule _).mp hk) hx
 
 /-- A Cartan involution is determined by its fixed subalgebra `𝔨`. -/
 theorem eq_of_fixedSubalgebra_eq {θ' : L ≃ₗ⁅K⁆ L} (hθ : θ.IsCartanInvolution)

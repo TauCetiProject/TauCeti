@@ -8,6 +8,8 @@ module
 public import TauCeti.Geometry.Lie.ContinuousFunctor
 public import TauCeti.Geometry.Lie.Subgroup.Units
 import TauCeti.Geometry.Lie.Adjoint.LieMap
+import TauCeti.Geometry.Lie.AlgebraHom
+import TauCeti.Geometry.Lie.Subgroup.Differential
 import TauCeti.Geometry.Lie.Subgroup.Kernel
 
 /-!
@@ -100,11 +102,14 @@ theorem unitsLieMap_eq_apply_of_forall_eq {S : Type*} [NormedRing S] [NormedAlge
     [FiniteDimensional ℝ S] {f : G →ₜ* Rˣ} {f' : G →ₜ* Sˣ} (φ : R →ₐ[ℝ] S)
     (h : ∀ g, (f' g : S) = φ (f g)) (X : LeftInvariantDerivation I G) :
     f'.unitsLieMap I X = φ (f.unitsLieMap I X) := by
-  have := I.t2Space_of_lieGroup (G := G) ∞
   have := FiniteDimensional.completeSpace ℝ S
-  refine eq_of_forall_exp_smul_eq fun t ↦ ?_
-  rw [exp_smul_unitsLieMap, h, ← exp_smul_unitsLieMap, ← map_smul φ,
-    NormedSpace.map_exp φ φ.toLinearMap.continuous_of_finiteDimensional]
+  have hf : f'.toContMDiffMonoidMorphism I 𝓘(ℝ, S) =
+      φ.unitsSmoothHom.comp (f.toContMDiffMonoidMorphism I 𝓘(ℝ, R)) := by
+    refine DFunLike.ext _ _ fun g ↦ Units.ext ?_
+    simpa using h g
+  rw [unitsLieMap_apply, unitsLieMap_apply, ← unitsLieAlgebraLieEquiv_apply,
+    ← unitsLieAlgebraLieEquiv_apply, lieMap_def, lieMap_def, hf, _root_.lieMap_comp,
+    LieHom.comp_apply, AlgHom.unitsLieAlgebraLieEquiv_lieMap_unitsSmoothHom]
 
 /-- The differential of a continuous homomorphism `f : G → Rˣ` with discrete kernel is
 injective. -/
@@ -116,11 +121,11 @@ theorem unitsLieMap_injective_of_discreteTopology_ker (f : G →ₜ* Rˣ) [Discr
 algebra of `K` in `R`. -/
 theorem unitsLieMap_mem_linearLieSubalgebra (f : G →ₜ* Rˣ) {K : Subgroup Rˣ} (hf : ∀ g, f g ∈ K)
     (X : LeftInvariantDerivation I G) : f.unitsLieMap I X ∈ K.linearLieSubalgebra := by
-  have := I.t2Space_of_lieGroup (G := G) ∞
   rw [Subgroup.mem_linearLieSubalgebra, unitsLieMap, LieHom.comp_apply, LieEquiv.coe_toLieHom,
-    LieEquiv.symm_apply_apply]
-  refine mem_lieSubalgebraOfSubgroup_of_forall fun t ↦ ?_
-  rw [← map_smul, ← map_lieExp]
-  exact hf _
+    LieEquiv.symm_apply_apply, lieMap_def]
+  refine range_lieMap_le_lieSubalgebraOfSubgroup (f.toContMDiffMonoidMorphism I _) ?_ ⟨X, rfl⟩
+  rintro _ ⟨g, rfl⟩
+  rw [ContMDiffMonoidMorphism.coe_toMonoidHom, coe_toContMDiffMonoidMorphism]
+  exact hf g
 
 end ContinuousMonoidHom

@@ -173,17 +173,16 @@ private theorem cartanHomeomorphOfIsClosed_symm_eq (g : G) :
   set p := (hG.cartanInvolution I).cartanHomeomorph.symm g with hp
   have hk : ((p.1 : G) : GL m ℝ) ∈ unitarySubgroup (GL m ℝ) := by
     simpa only [fixedSubgroup_cartanInvolution, mem_subgroupOf] using p.1.property
-  let u : unitary (Matrix m m ℝ) :=
-    ⟨((p.1 : G) : GL m ℝ), mem_unitarySubgroup_GL_iff_mem_unitaryGroup.1 hk⟩
-  have hu : Unitary.toUnits u = ((p.1 : G) : GL m ℝ) := Units.ext (Unitary.val_toUnits_apply u)
   have hX : IsSelfAdjoint (G.lieInclusion I p.2) :=
     isHermitian_iff_isSelfAdjoint.1 <| isHermitian_iff_isSymm.2 <|
       (hG.mem_cartanP_differential_cartanInvolution_iff I).1 p.2.property
-  refine ⟨(⟨u, mem_unitaryPart.2 (hu ▸ (p.1 : G).property)⟩, ⟨G.lieInclusion I p.2,
-    mem_hermitianLieSubmodule.2 ⟨hX, lieInclusion_mem_linearLieSubalgebra _⟩⟩), ?_, rfl, rfl⟩
+  refine ⟨(G.unitarySubgroupSubgroupOfEquiv ⟨p.1, mem_subgroupOf.2 hk⟩, ⟨G.lieInclusion I p.2,
+    mem_hermitianLieSubmodule.2 ⟨hX, lieInclusion_mem_linearLieSubalgebra _⟩⟩), ?_,
+    coe_unitarySubgroupSubgroupOfEquiv_apply _, rfl⟩
   rw [Homeomorph.symm_apply_eq]
   refine Subtype.ext (Units.ext ?_)
-  rw [val_cartanHomeomorphOfIsClosed_apply, exp_lieInclusion, ← Units.val_mul, ← coe_mul,
+  rw [val_cartanHomeomorphOfIsClosed_apply, coe_unitarySubgroupSubgroupOfEquiv_apply,
+    exp_lieInclusion, ← Units.val_mul, ← coe_mul,
     ← CartanInvolution.cartanHomeomorph_apply, hp, Homeomorph.apply_symm_apply]
 
 /-- **The two polar decompositions agree, compact factor**: the `K`-coordinate of `g` in the Cartan
@@ -227,7 +226,9 @@ theorem form_reductiveCartanDatum_apply (X Y : LeftInvariantDerivation I G) :
   rw [lieInclusion_eq_unitsLieMap]
   exact ReductiveCartanDatum.form_ofTraceForm_apply ..
 
+-- High priority, so that `simp` tries this before unfolding `B_θ` with `innerForm_apply`.
 /-- The inner product of the reductive Cartan datum is `⟪X, Y⟫ = tr (X Yᵀ)`. -/
+@[simp high]
 theorem innerForm_reductiveCartanDatum_apply (X Y : LeftInvariantDerivation I G) :
     (hG.reductiveCartanDatum I).innerForm X Y =
       (G.lieInclusion I X * (G.lieInclusion I Y)ᵀ).trace := by

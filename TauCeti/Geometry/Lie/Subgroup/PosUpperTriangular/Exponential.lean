@@ -111,6 +111,7 @@ theorem unitsLieAlgebraLieEquiv_symm_mem_lieSubalgebraOfSubgroup_posUpperTriangu
 
 /-- The Lie algebra of the positive triangular group in matrices consists exactly of the
 upper-triangular matrices with real diagonal. -/
+@[simp]
 theorem mem_linearLieSubalgebra_posUpperTriangularGroup_iff (A : Mat) :
     A ∈ Subgroup.linearLieSubalgebra AN ↔ A.IsUpperTriangular ∧ ∀ i, RCLike.im (A i i) = 0 :=
   Subgroup.mem_linearLieSubalgebra.trans

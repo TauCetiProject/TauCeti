@@ -111,7 +111,8 @@ theorem ext {D D' : ReductiveCartanDatum I G}
 theorem form_eq_zero_of_mem_fixedSubalgebra_of_mem_cartanP {X Y : LeftInvariantDerivation I G}
     (hX : X ∈ D.differential.toLieHom.fixedSubalgebra) (hY : Y ∈ D.differential.cartanP) :
     D.form X Y = 0 :=
-  LieEquiv.bilinForm_eq_zero_of_mem_fixedSubalgebra_of_mem_cartanP D.form_differential hX hY
+  LieEquiv.bilinForm_eq_zero_of_mem_fixedSubalgebra_of_mem_cartanP
+    (two_ne_zero.isUnit.isSMulRegular ℝ) D.form_differential hX hY
 
 /-- `B` is an invariant form of the adjoint representation of `G`. -/
 theorem isInvariantForm_form [T2Space G] :

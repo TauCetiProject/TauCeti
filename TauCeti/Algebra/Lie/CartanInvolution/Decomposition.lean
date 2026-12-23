@@ -212,22 +212,22 @@ theorem isLieAbelian_of_le_cartanP (h2 : IsUnit (2 : R)) {𝔞 : LieSubalgebra R
     (lie_mem_fixedSubalgebra_of_mem_cartanP (h𝔞 x.property) (h𝔞 y.property))
     (h𝔞 (⁅x, y⁆ : 𝔞).property)
 
-/-- `𝔨` and `𝔭` are orthogonal for every `θ`-invariant bilinear form, over a base ring without
-additive torsion. -/
-theorem bilinForm_eq_zero_of_mem_fixedSubalgebra_of_mem_cartanP [IsAddTorsionFree R]
+/-- `𝔨` and `𝔭` are orthogonal for every `θ`-invariant bilinear form, over a base ring in which
+multiplication by `2` is injective. -/
+theorem bilinForm_eq_zero_of_mem_fixedSubalgebra_of_mem_cartanP (h2 : IsSMulRegular R (2 : R))
     {B : LinearMap.BilinForm R L} (hBθ : ∀ x y, B (θ x) (θ y) = B x y)
     {x y : L} (hx : x ∈ θ.toLieHom.fixedSubalgebra) (hy : y ∈ θ.cartanP) : B x y = 0 := by
   rw [LieHom.mem_fixedSubalgebra, coe_toLieHom] at hx
   rw [mem_cartanP] at hy
-  refine self_eq_neg.mp ?_
+  refine h2.eq_zero_of_eq_neg ?_
   conv_lhs => rw [← hBθ, hx, hy, map_neg]
 
-/-- `𝔨` and `𝔭` are orthogonal for the Killing form, over a base ring without additive
-torsion. -/
-theorem killingForm_eq_zero_of_mem_fixedSubalgebra_of_mem_cartanP [IsAddTorsionFree R]
+/-- `𝔨` and `𝔭` are orthogonal for the Killing form, over a base ring in which multiplication by
+`2` is injective. -/
+theorem killingForm_eq_zero_of_mem_fixedSubalgebra_of_mem_cartanP (h2 : IsSMulRegular R (2 : R))
     {x y : L} (hx : x ∈ θ.toLieHom.fixedSubalgebra) (hy : y ∈ θ.cartanP) :
     killingForm R L x y = 0 :=
-  bilinForm_eq_zero_of_mem_fixedSubalgebra_of_mem_cartanP (killingForm_of_equiv_apply θ) hx hy
+  bilinForm_eq_zero_of_mem_fixedSubalgebra_of_mem_cartanP h2 (killingForm_of_equiv_apply θ) hx hy
 
 /-! ### The twisted form of a bilinear form -/
 
@@ -329,7 +329,8 @@ theorem posDef_twistedForm {K L : Type*} [Field K] [LinearOrder K] [IsStrictOrde
   have hθk : θ k = k := LieHom.mem_fixedSubalgebra.1 hk
   have hθp : θ p = -p := mem_cartanP.1 hp
   -- `B (k + p, k - p) = B (k, k) - B (p, p)`, since `𝔨` and `𝔭` are orthogonal
-  have hkp : B k p = 0 := bilinForm_eq_zero_of_mem_fixedSubalgebra_of_mem_cartanP hBθ hk hp
+  have hkp : B k p = 0 := bilinForm_eq_zero_of_mem_fixedSubalgebra_of_mem_cartanP
+    (two_ne_zero.isUnit.isSMulRegular K) hBθ hk hp
   have hpk : B p k = 0 := by
     have h := hBθ p k
     rw [hθp, hθk, map_neg, LinearMap.neg_apply] at h
