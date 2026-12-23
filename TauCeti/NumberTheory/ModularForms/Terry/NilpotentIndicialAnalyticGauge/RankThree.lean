@@ -11,6 +11,8 @@ public import TauCeti.NumberTheory.ModularForms.Terry.NilpotentIndicialAnalyticG
 
 open scoped BigOperators ENNReal NNReal Matrix Matrix.Norms.Operator
 attribute [-instance] instTopologicalSpaceMatrix
+attribute [local instance 100] LieRing.ofAssociativeRing
+
 namespace TauCeti
 @[expose] public section
 section RankThreeExample
@@ -37,19 +39,6 @@ def rankThreeCoefficientFunction (r q : ℂ) : Matrix (Fin 3) (Fin 3) ℂ :=
 @[simp] theorem rankThreeCoefficient_add_two (r : ℂ) (n : ℕ) :
     rankThreeCoefficient r (n + 2) = 0 := by
   cases n <;> rfl
-/-- The power series of the concrete coefficients is exactly `r I + N + q E₃₁`. -/
-theorem sum_mkPiRingSeries_rankThreeCoefficient (r q : ℂ) :
-    (mkPiRingSeries ℂ (rankThreeCoefficient r)).sum q =
-      rankThreeCoefficientFunction r q := by
-  rw [FormalMultilinearSeries.sum,
-    tsum_eq_sum (s := Finset.range 2) (fun n hn ↦ by
-      rw [Finset.mem_range, not_lt] at hn
-      obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le hn
-      rw [show 2 + m = m + 2 by omega, mkPiRingSeries_apply,
-        rankThreeCoefficient_add_two]
-      simp)]
-  simp [Finset.sum_range_succ, rankThreeCoefficient,
-    rankThreeCoefficientFunction]
 /-- The concrete affine coefficient function has its two-term power series on the whole plane. -/
 theorem hasFiniteFPowerSeriesOnBall_rankThreeCoefficientFunction (r : ℂ) :
     HasFiniteFPowerSeriesOnBall (rankThreeCoefficientFunction r)
@@ -63,17 +52,23 @@ theorem hasFiniteFPowerSeriesOnBall_rankThreeCoefficientFunction (r : ℂ) :
   · intro q _
     simp [Finset.sum_range_succ, rankThreeCoefficient,
       rankThreeCoefficientFunction]
+/-- The power series of the concrete coefficients is exactly `r I + N + q E₃₁`. -/
+theorem sum_mkPiRingSeries_rankThreeCoefficient (r q : ℂ) :
+    (mkPiRingSeries ℂ (rankThreeCoefficient r)).sum q = rankThreeCoefficientFunction r q := by
+  simpa only [zero_add] using
+    ((hasFiniteFPowerSeriesOnBall_rankThreeCoefficientFunction r).toHasFPowerSeriesOnBall.sum
+      (y := q) (by simp)).symm
+
 /-- The square of the concrete nilpotent is the nonzero matrix `E₁₃`. -/
 theorem rankThreeNilpotent_sq :
     rankThreeNilpotent ^ 2 = Matrix.single 0 2 (1 : ℂ) := by
   simp [rankThreeNilpotent, rankThreeE12, rankThreeE23, pow_two, mul_add, add_mul]
 /-- The concrete rank-three nilpotent has nilpotence exponent three. -/
 theorem rankThreeNilpotent_pow_three : rankThreeNilpotent ^ 3 = 0 := by
-  rw [pow_succ, rankThreeNilpotent_sq]
-  ext i j
-  fin_cases i <;> fin_cases j <;>
-    simp [rankThreeNilpotent, rankThreeE12, rankThreeE23, Matrix.mul_apply,
-      Fin.sum_univ_succ]
+  rw [pow_succ, rankThreeNilpotent_sq, rankThreeNilpotent, mul_add,
+    rankThreeE12, rankThreeE23, Matrix.single_mul_single_of_ne, Matrix.single_mul_single_of_ne,
+    add_zero] <;> decide
+
 /-- Its degree-two logarithmic coefficient is genuinely nonzero. -/
 theorem rankThreeNilpotent_sq_ne_zero : rankThreeNilpotent ^ 2 ≠ 0 := by
   rw [rankThreeNilpotent_sq]
@@ -81,16 +76,16 @@ theorem rankThreeNilpotent_sq_ne_zero : rankThreeNilpotent ^ 2 ≠ 0 := by
   have h02 := congrFun (congrFun h 0) 2
   simp at h02
 /-- The associated commutator is nilpotent with the generic sharp exponent bound `2 · 3 - 1`. -/
-theorem rankThreeCommutator_pow_five : matrixCommutatorEnd rankThreeNilpotent ^ 5 = 0 := by
+theorem rankThreeCommutator_pow_five : LieAlgebra.ad ℂ _ rankThreeNilpotent ^ 5 = 0 := by
   simpa using matrixCommutatorEnd_pow_two_mul_sub_one_eq_zero rankThreeNilpotent_pow_three
 /-- The exact finite inverse used at every positive recursion index in the rank-three example. -/
 theorem rankThree_finite_commutator_inverse (n : ℕ) (hn : 0 < n)
     (X : Matrix (Fin 3) (Fin 3) ℂ) :
     (n : ℂ) • finiteNilpotentInverseApply (n : ℂ)
-        (matrixCommutatorEnd rankThreeNilpotent) 5 X -
-        matrixCommutatorEnd rankThreeNilpotent
+        (LieAlgebra.ad ℂ _ rankThreeNilpotent) 5 X -
+        LieAlgebra.ad ℂ _ rankThreeNilpotent
           (finiteNilpotentInverseApply (n : ℂ)
-            (matrixCommutatorEnd rankThreeNilpotent) 5 X) = X := by
+            (LieAlgebra.ad ℂ _ rankThreeNilpotent) 5 X) = X := by
   exact matrix_finite_commutator_inverse n hn rankThreeNilpotent X 5
     rankThreeCommutator_pow_five
 /-- The constructed rank-three gauge and every one of its derivatives converge on the whole
@@ -137,7 +132,7 @@ theorem hasDerivAt_rankThreeCuspFundamentalMatrix_width_two (τ : ℂ) :
       (nilpotentCuspFundamentalMatrix (rankThreeCoefficient Complex.I) Complex.I
         rankThreeNilpotent 5 2)
       (((2 * Real.pi * Complex.I) / 2) •
-        (rankThreeCoefficientFunction Complex.I (cuspParameter 2 τ) *
+        (rankThreeCoefficientFunction Complex.I (Function.Periodic.qParam 2 τ) *
           nilpotentCuspFundamentalMatrix (rankThreeCoefficient Complex.I) Complex.I
             rankThreeNilpotent 5 2 τ)) τ := by
   exact hasDerivAt_nilpotentCuspFundamentalMatrix
@@ -149,7 +144,7 @@ theorem inv_two_pi_I_smul_deriv_rankThreeCuspFundamentalMatrix_width_two (τ : �
         deriv (nilpotentCuspFundamentalMatrix (rankThreeCoefficient Complex.I) Complex.I
           rankThreeNilpotent 5 2) τ =
       (2 : ℂ)⁻¹ •
-        (rankThreeCoefficientFunction Complex.I (cuspParameter 2 τ) *
+        (rankThreeCoefficientFunction Complex.I (Function.Periodic.qParam 2 τ) *
           nilpotentCuspFundamentalMatrix (rankThreeCoefficient Complex.I) Complex.I
             rankThreeNilpotent 5 2 τ) := by
   exact inv_two_pi_I_smul_deriv_nilpotentCuspFundamentalMatrix

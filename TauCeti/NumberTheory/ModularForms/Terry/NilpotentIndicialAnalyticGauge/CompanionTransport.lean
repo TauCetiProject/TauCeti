@@ -11,6 +11,8 @@ public import TauCeti.NumberTheory.ModularForms.Terry.NilpotentIndicialAnalyticG
 
 open scoped ENNReal Matrix Matrix.Norms.Operator
 attribute [-instance] instTopologicalSpaceMatrix
+attribute [local instance 100] LieRing.ofAssociativeRing
+
 namespace TauCeti
 @[expose] public section
 
@@ -29,7 +31,7 @@ theorem existsUnique_eqOn_companionSolution_and_deck
     {r : ℂ} {N : Matrix d d ℂ} {k : ℕ} {R : ℝ≥0∞}
     (hB : HasFPowerSeriesOnBall Bfun (mkPiRingSeries ℂ B) 0 R)
     (hB0 : B 0 = nilpotentIndicialMatrix r N)
-    (hN : matrixCommutatorEnd N ^ k = 0)
+    (hN : LieAlgebra.ad ℂ _ N ^ k = 0)
     {U : Set ℂ} (hU : IsOpen U) (hUconn : IsPreconnected U)
     {z₀ : ℂ} (hz₀ : z₀ ∈ U) (hdom : ∀ z ∈ U, ‖Complex.exp z‖ₑ < R)
     (ScalarSolution : (ℂ → ℂ) → Prop)
@@ -105,7 +107,7 @@ theorem existsUnique_eqOn_analytic_companionSolution_and_deck
     {k : ℕ} {R : ℝ≥0∞}
     (hB : DifferentiableOn ℂ Bfun (Metric.eball 0 R)) (hR : 0 < R)
     (hB0 : Bfun 0 = nilpotentIndicialMatrix r N)
-    (hN : matrixCommutatorEnd N ^ k = 0)
+    (hN : LieAlgebra.ad ℂ _ N ^ k = 0)
     {U : Set ℂ} (hU : IsOpen U) (hUconn : IsPreconnected U)
     {z₀ : ℂ} (hz₀ : z₀ ∈ U) (hdom : ∀ z ∈ U, ‖Complex.exp z‖ₑ < R)
     (ScalarSolution : (ℂ → ℂ) → Prop)

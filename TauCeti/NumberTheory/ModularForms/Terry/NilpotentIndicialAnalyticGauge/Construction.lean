@@ -5,6 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Lie.OfAssociative
+public import Mathlib.Algebra.Ring.GeomSum
+public import Mathlib.RingTheory.Nilpotent.Basic
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.Analysis.Matrix.Normed
@@ -28,6 +31,7 @@ For `A = ad N`, use `k = 2 * ℓ - 1`. -/
 open scoped BigOperators ENNReal NNReal Matrix Matrix.Norms.Operator Topology
 open Filter Metric
 attribute [-instance] instTopologicalSpaceMatrix
+attribute [local instance 100] LieRing.ofAssociativeRing
 namespace TauCeti
 @[expose] public section
 section FiniteInverse
@@ -37,38 +41,24 @@ noncomputable def finiteNilpotentInverseApply (n : ℂ) (A : Module.End ℂ E) (
   ∑ j ∈ Finset.range k, (n⁻¹) ^ (j + 1) • (A ^ j) x
 theorem finiteNilpotentInverseApply_zero (n : ℂ) (A : Module.End ℂ E) (x : E) :
     finiteNilpotentInverseApply n A 0 x = 0 := by simp [finiteNilpotentInverseApply]
-theorem finiteNilpotentInverseApply_succ (n : ℂ) (A : Module.End ℂ E) (k : ℕ) (x : E) :
-    finiteNilpotentInverseApply n A (k + 1) x = finiteNilpotentInverseApply n A k x +
-      (n⁻¹) ^ (k + 1) • (A ^ k) x := by simp [finiteNilpotentInverseApply, Finset.sum_range_succ]
+private theorem finiteNilpotentInverseApply_eq_geom_sum (n : ℂ) (A : Module.End ℂ E)
+    (k : ℕ) (x : E) :
+    finiteNilpotentInverseApply n A k x =
+      n⁻¹ • (∑ j ∈ Finset.range k, (n⁻¹ • A) ^ j) x := by
+  simp only [finiteNilpotentInverseApply, LinearMap.sum_apply, smul_pow, LinearMap.smul_apply,
+    Finset.smul_sum, smul_smul, pow_succ']
+
 /-- The telescoping identity behind the exact finite inverse polynomial. -/
 theorem smul_sub_apply_finiteNilpotentInverse (n : ℂ) (hn : n ≠ 0) (A : Module.End ℂ E)
     (k : ℕ) (x : E) :
     n • finiteNilpotentInverseApply n A k x -
         A (finiteNilpotentInverseApply n A k x) =
       x - (n⁻¹) ^ k • (A ^ k) x := by
-  induction k with
-  | zero => simp [finiteNilpotentInverseApply]
-  | succ k ih =>
-      rw [finiteNilpotentInverseApply_succ]
-      simp only [map_add, map_smul, pow_succ', mul_apply_eq_comp]
-      have hcoeff : n * (n⁻¹ * (n⁻¹) ^ k) = (n⁻¹) ^ k := by
-        rw [← mul_assoc, mul_inv_cancel₀ hn, one_mul]
-      rw [smul_add, smul_smul, hcoeff]
-      have hpow : A ((A ^ k) x) = (A ^ (k + 1)) x := by
-        rw [pow_succ', mul_apply_eq_comp]
-      rw [hpow]
-      calc
-        n • finiteNilpotentInverseApply n A k x + (n⁻¹) ^ k • (A ^ k) x -
-              (A (finiteNilpotentInverseApply n A k x) +
-                (n⁻¹ * (n⁻¹) ^ k) • (A ^ (k + 1)) x) =
-            (n • finiteNilpotentInverseApply n A k x -
-                A (finiteNilpotentInverseApply n A k x)) +
-              (n⁻¹) ^ k • (A ^ k) x -
-                (n⁻¹ * (n⁻¹) ^ k) • (A ^ (k + 1)) x := by module
-        _ = (x - (n⁻¹) ^ k • (A ^ k) x) +
-              (n⁻¹) ^ k • (A ^ k) x -
-                (n⁻¹ * (n⁻¹) ^ k) • (A ^ (k + 1)) x := by rw [ih]
-        _ = x - (n⁻¹ * (n⁻¹) ^ k) • (A ^ (k + 1)) x := by module
+  rw [finiteNilpotentInverseApply_eq_geom_sum, smul_smul, mul_inv_cancel₀ hn, one_smul, map_smul]
+  simpa only [mul_apply_eq_comp, LinearMap.sub_apply, one_apply_eq_self,
+    LinearMap.smul_apply, smul_pow] using
+    congrArg (fun f : Module.End ℂ E ↦ f x) (mul_neg_geom_sum (n⁻¹ • A) k)
+
 /-- If `A` is nilpotent, the finite polynomial is a left inverse of `n • 1 - A`. -/
 theorem smul_sub_apply_finiteNilpotentInverse_of_pow_eq_zero (n : ℂ) (hn : n ≠ 0)
     (A : Module.End ℂ E) (k : ℕ) (hA : A ^ k = 0) (x : E) :
@@ -78,20 +68,12 @@ theorem smul_sub_apply_finiteNilpotentInverse_of_pow_eq_zero (n : ℂ) (hn : n �
 theorem finiteNilpotentInverseApply_smul_sub_apply (n : ℂ) (hn : n ≠ 0) (A : Module.End ℂ E)
     (k : ℕ) (x : E) :
     finiteNilpotentInverseApply n A k (n • x - A x) = x - (n⁻¹) ^ k • (A ^ k) x := by
-  induction k with
-  | zero => simp [finiteNilpotentInverseApply]
-  | succ k ih =>
-      rw [finiteNilpotentInverseApply_succ, ih]
-      simp only [map_sub, map_smul, pow_succ, mul_apply_eq_comp]
-      have _hcoeff : (n⁻¹) ^ (k + 1) * n = (n⁻¹) ^ k := by rw [pow_succ]; field_simp
-      rw [smul_sub, smul_smul]
-      have hcoeff' : n⁻¹ ^ k * n⁻¹ * n = n⁻¹ ^ k := by
-        rw [mul_assoc, inv_mul_cancel₀ hn, mul_one]
-      rw [hcoeff']
-      have hpow : (A ^ k) (A x) = (A ^ (k + 1)) x := by
-        rw [pow_succ, mul_apply_eq_comp]
-      rw [hpow]
-      module
+  rw [finiteNilpotentInverseApply_eq_geom_sum, ← map_smul, smul_sub, smul_smul,
+    inv_mul_cancel₀ hn, one_smul]
+  simpa only [mul_apply_eq_comp, LinearMap.sub_apply, one_apply_eq_self,
+    LinearMap.smul_apply, smul_pow] using
+    congrArg (fun f : Module.End ℂ E ↦ f x) (geom_sum_mul_neg (n⁻¹ • A) k)
+
 theorem finiteNilpotentInverseApply_smul_sub_apply_of_pow_eq_zero (n : ℂ) (hn : n ≠ 0)
     (A : Module.End ℂ E) (k : ℕ) (hA : A ^ k = 0) (x : E) :
     finiteNilpotentInverseApply n A k (n • x - A x) = x := by
@@ -100,128 +82,26 @@ end FiniteInverse
 section Commutator
 open scoped Matrix.Norms.Operator
 variable {d : Type*} [Fintype d] [DecidableEq d]
-/-- Left multiplication by a matrix, as a complex-linear endomorphism. -/
-def matrixLeftMulEnd (N : Matrix d d ℂ) : Module.End ℂ (Matrix d d ℂ) where
-  toFun X := N * X
-  map_add' X Y := Matrix.mul_add N X Y
-  map_smul' c X := by
-    simp only [RingHom.id_apply, Matrix.mul_smul]
-/-- Right multiplication by a matrix, as a complex-linear endomorphism. -/
-def matrixRightMulEnd (N : Matrix d d ℂ) : Module.End ℂ (Matrix d d ℂ) where
-  toFun X := X * N
-  map_add' X Y := Matrix.add_mul X Y N
-  map_smul' c X := by
-    simp only [RingHom.id_apply, Matrix.smul_mul]
-/-- Left multiplication, now packaged continuously for analytic power-series composition. -/
-noncomputable def matrixLeftMulCLM (N : Matrix d d ℂ) :
-    Matrix d d ℂ →L[ℂ] Matrix d d ℂ :=
-  ContinuousLinearMap.mul ℂ (Matrix d d ℂ) N
-/-- Right multiplication, packaged continuously for analytic power-series composition. -/
-noncomputable def matrixRightMulCLM (N : Matrix d d ℂ) :
-    Matrix d d ℂ →L[ℂ] Matrix d d ℂ :=
-  (ContinuousLinearMap.mul ℂ (Matrix d d ℂ)).flip N
-@[simp] theorem matrixLeftMulCLM_apply (N X : Matrix d d ℂ) : matrixLeftMulCLM N X = N * X := rfl
-/-- A matrix acts continuously and linearly by left multiplication. -/
-noncomputable def matrixLeftMulCLMCLM :
-    Matrix d d ℂ →L[ℂ] (Matrix d d ℂ →L[ℂ] Matrix d d ℂ) :=
-  ContinuousLinearMap.mul ℂ (Matrix d d ℂ)
-omit [DecidableEq d] in
-@[simp] theorem matrixLeftMulEnd_apply (N X : Matrix d d ℂ) : matrixLeftMulEnd N X = N * X := rfl
-omit [DecidableEq d] in
-@[simp] theorem matrixRightMulEnd_apply (N X : Matrix d d ℂ) : matrixRightMulEnd N X = X * N := rfl
-@[simp] theorem matrixRightMulCLM_apply (N X : Matrix d d ℂ) : matrixRightMulCLM N X = X * N := rfl
-@[simp] theorem matrixLeftMulCLMCLM_apply (N : Matrix d d ℂ) :
-    matrixLeftMulCLMCLM N = matrixLeftMulCLM N := by ext X; rfl
-/-- Matrix-vector multiplication as a continuous linear map. -/
-noncomputable def matrixMulVecCLM (A : Matrix d d ℂ) : (d → ℂ) →L[ℂ] (d → ℂ) :=
-  LinearMap.toContinuousLinearMap A.mulVecLin
-/-- The matrix-to-operator form of matrix-vector multiplication. -/
-noncomputable def matrixMulVecCLMCLM :
-    Matrix d d ℂ →L[ℂ] ((d → ℂ) →L[ℂ] (d → ℂ)) :=
-  LinearMap.toContinuousLinearMap
-    { toFun := matrixMulVecCLM
-      map_add' := fun A B ↦ by ext v i; simp [matrixMulVecCLM]
-      map_smul' := fun c A ↦ by ext v i; simp [matrixMulVecCLM] }
-omit [DecidableEq d] in
-@[simp] theorem matrixMulVecCLM_apply (A : Matrix d d ℂ) (v : d → ℂ) :
-    matrixMulVecCLM A v = A *ᵥ v := rfl
-@[simp] theorem matrixMulVecCLMCLM_apply (A : Matrix d d ℂ) :
-    matrixMulVecCLMCLM A = matrixMulVecCLM A := rfl
-@[simp]
-theorem matrixLeftMulEnd_pow_apply (N X : Matrix d d ℂ) (k : ℕ) :
-    (matrixLeftMulEnd N ^ k) X = N ^ k * X := by
-  induction k generalizing X with
-  | zero => simp
-  | succ k ih =>
-      rw [pow_succ, mul_apply_eq_comp, matrixLeftMulEnd_apply, ih]
-      simp only [pow_succ]
-      rw [Matrix.mul_assoc]
-@[simp]
-theorem matrixRightMulEnd_pow_apply (N X : Matrix d d ℂ) (k : ℕ) :
-    (matrixRightMulEnd N ^ k) X = X * N ^ k := by
-  induction k generalizing X with
-  | zero => simp
-  | succ k ih =>
-      rw [pow_succ, mul_apply_eq_comp, matrixRightMulEnd_apply, ih]
-      rw [pow_succ']
-      simp only [Matrix.mul_assoc]
-omit [DecidableEq d] in
-theorem matrixLeftMulEnd_commute_matrixRightMulEnd (N : Matrix d d ℂ) :
-    Commute (matrixLeftMulEnd N) (matrixRightMulEnd N) := by
-  change matrixLeftMulEnd N * matrixRightMulEnd N = matrixRightMulEnd N * matrixLeftMulEnd N
-  apply LinearMap.ext; intro X
-  simp only [mul_apply_eq_comp, matrixLeftMulEnd_apply, matrixRightMulEnd_apply]
-  rw [Matrix.mul_assoc]
-/-- The commutator endomorphism `ad N : X ↦ N X - X N`. -/
-def matrixCommutatorEnd (N : Matrix d d ℂ) : Module.End ℂ (Matrix d d ℂ) where
-  toFun X := N * X - X * N
-  map_add' X Y := by
-    simp only [Matrix.mul_add, Matrix.add_mul]
-    abel
-  map_smul' c X := by
-    simp only [RingHom.id_apply, Matrix.mul_smul, Matrix.smul_mul]
-    module
-omit [DecidableEq d] in
-@[simp] theorem matrixCommutatorEnd_apply (N X : Matrix d d ℂ) :
-    matrixCommutatorEnd N X = N * X - X * N := rfl
-omit [DecidableEq d] in
-theorem matrixCommutatorEnd_eq_sub (N : Matrix d d ℂ) :
-    matrixCommutatorEnd N = matrixLeftMulEnd N - matrixRightMulEnd N := by
-  apply LinearMap.ext; intro X; rfl
-theorem matrixLeftMulEnd_pow_eq_zero {N : Matrix d d ℂ} {k : ℕ} (hN : N ^ k = 0) :
-    matrixLeftMulEnd N ^ k = 0 := by
-  apply LinearMap.ext; intro X; simp [hN]
-theorem matrixRightMulEnd_pow_eq_zero {N : Matrix d d ℂ} {k : ℕ} (hN : N ^ k = 0) :
-    matrixRightMulEnd N ^ k = 0 := by
-  apply LinearMap.ext; intro X; simp [hN]
 /-- If `N ^ ℓ = 0`, its commutator has exponent `2 * ℓ - 1`. -/
 theorem matrixCommutatorEnd_pow_two_mul_sub_one_eq_zero {N : Matrix d d ℂ} {ℓ : ℕ}
     (hN : N ^ ℓ = 0) :
-    matrixCommutatorEnd N ^ (2 * ℓ - 1) = 0 := by
-  rw [matrixCommutatorEnd_eq_sub, sub_eq_add_neg,
-    (matrixLeftMulEnd_commute_matrixRightMulEnd N).neg_right.add_pow]
-  apply Finset.sum_eq_zero; intro i hi; simp only [Finset.mem_range] at hi; by_cases hleft : ℓ ≤ i
-  · have hNi : N ^ i = 0 := by
-      obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le hleft
-      rw [pow_add, hN, zero_mul]
-    have hLi : matrixLeftMulEnd N ^ i = 0 := matrixLeftMulEnd_pow_eq_zero hNi
-    simp [hLi]
-  · have _hiℓ : i < ℓ := Nat.lt_of_not_ge hleft
-    have hright : ℓ ≤ 2 * ℓ - 1 - i := by omega
-    have hNj : N ^ (2 * ℓ - 1 - i) = 0 := by
-      obtain ⟨j, hj⟩ := Nat.exists_eq_add_of_le hright
-      rw [hj, pow_add, hN, zero_mul]
-    have hRi : matrixRightMulEnd N ^ (2 * ℓ - 1 - i) = 0 :=
-      matrixRightMulEnd_pow_eq_zero hNj
-    rw [neg_pow]
-    simp [hRi]
-omit [DecidableEq d] in
+    LieAlgebra.ad ℂ _ N ^ (2 * ℓ - 1) = 0 := by
+  have hleft : LinearMap.mulLeft ℂ N ^ ℓ = 0 := by
+    rw [LinearMap.pow_mulLeft, hN, LinearMap.mulLeft_zero_eq_zero]
+  have hright : (-LinearMap.mulRight ℂ N) ^ ℓ = 0 := by
+    rw [← neg_one_smul ℂ (LinearMap.mulRight ℂ N), smul_pow, LinearMap.pow_mulRight,
+      hN, LinearMap.mulRight_zero_eq_zero, smul_zero]
+  simpa only [LieAlgebra.ad_eq_lmul_left_sub_lmul_right, Pi.sub_apply, sub_eq_add_neg,
+    two_mul] using
+    (LinearMap.commute_mulLeft_right (R := ℂ) N N).neg_right.add_pow_add_eq_zero_of_pow_eq_zero
+      hleft hright
+
 /-- The exact finite inverse of `n I - ad N`, once commutator nilpotence is known. -/
 theorem matrix_finite_commutator_inverse (n : ℕ) (hn : 0 < n) (N X : Matrix d d ℂ)
-    (k : ℕ) (hN : matrixCommutatorEnd N ^ k = 0) :
-    (n : ℂ) • finiteNilpotentInverseApply (n : ℂ) (matrixCommutatorEnd N) k X -
-        matrixCommutatorEnd N
-          (finiteNilpotentInverseApply (n : ℂ) (matrixCommutatorEnd N) k X) = X := by
+    (k : ℕ) (hN : LieAlgebra.ad ℂ _ N ^ k = 0) :
+    (n : ℂ) • finiteNilpotentInverseApply (n : ℂ) (LieAlgebra.ad ℂ _ N) k X -
+        LieAlgebra.ad ℂ _ N
+          (finiteNilpotentInverseApply (n : ℂ) (LieAlgebra.ad ℂ _ N) k X) = X := by
   apply smul_sub_apply_finiteNilpotentInverse_of_pow_eq_zero
   · exact_mod_cast hn.ne'
   · exact hN
@@ -229,41 +109,43 @@ theorem matrix_finite_commutator_inverse (n : ℕ) (hn : 0 < n) (N X : Matrix d 
 theorem matrix_finite_commutator_inverse_of_pow_eq_zero (n : ℕ) (hn : 0 < n)
     (N X : Matrix d d ℂ) (ℓ : ℕ) (hN : N ^ ℓ = 0) :
     (n : ℂ) •
-          finiteNilpotentInverseApply (n : ℂ) (matrixCommutatorEnd N) (2 * ℓ - 1) X -
-        matrixCommutatorEnd N
-          (finiteNilpotentInverseApply (n : ℂ) (matrixCommutatorEnd N) (2 * ℓ - 1) X) = X := by
+          finiteNilpotentInverseApply (n : ℂ) (LieAlgebra.ad ℂ _ N) (2 * ℓ - 1) X -
+        LieAlgebra.ad ℂ _ N
+          (finiteNilpotentInverseApply (n : ℂ) (LieAlgebra.ad ℂ _ N) (2 * ℓ - 1) X) = X := by
   exact matrix_finite_commutator_inverse n hn N X (2 * ℓ - 1)
     (matrixCommutatorEnd_pow_two_mul_sub_one_eq_zero hN)
 section NormBounds
 open scoped Matrix.Norms.Operator
 /-- The elementary operator bound for one commutator. -/
 theorem norm_matrixCommutatorEnd_apply_le (N X : Matrix d d ℂ) :
-    ‖matrixCommutatorEnd N X‖ ≤ (2 * ‖N‖) * ‖X‖ := by rw [matrixCommutatorEnd_apply]; calc
+    ‖LieAlgebra.ad ℂ _ N X‖ ≤ (2 * ‖N‖) * ‖X‖ := by
+  rw [LieAlgebra.ad_apply, LieRing.of_associative_ring_bracket]
+  calc
     ‖N * X - X * N‖ ≤ ‖N * X‖ + ‖X * N‖ := norm_sub_le _ _
     _ ≤ ‖N‖ * ‖X‖ + ‖X‖ * ‖N‖ := add_le_add (norm_mul_le _ _) (norm_mul_le _ _)
     _ = (2 * ‖N‖) * ‖X‖ := by ring
 /-- Iterating the commutator costs at most a geometric factor `(2 ‖N‖)^j`. -/
 theorem norm_matrixCommutatorEnd_pow_apply_le (N X : Matrix d d ℂ) (j : ℕ) :
-    ‖(matrixCommutatorEnd N ^ j) X‖ ≤ (2 * ‖N‖) ^ j * ‖X‖ := by
+    ‖(LieAlgebra.ad ℂ _ N ^ j) X‖ ≤ (2 * ‖N‖) ^ j * ‖X‖ := by
   induction j generalizing X with
   | zero => simp
   | succ j ih =>
       rw [pow_succ, mul_apply_eq_comp]
       calc
-        ‖(matrixCommutatorEnd N ^ j) (matrixCommutatorEnd N X)‖ ≤
-            (2 * ‖N‖) ^ j * ‖matrixCommutatorEnd N X‖ := ih _
+        ‖(LieAlgebra.ad ℂ _ N ^ j) (LieAlgebra.ad ℂ _ N X)‖ ≤
+            (2 * ‖N‖) ^ j * ‖LieAlgebra.ad ℂ _ N X‖ := ih _
         _ ≤ (2 * ‖N‖) ^ j * ((2 * ‖N‖) * ‖X‖) :=
           mul_le_mul_of_nonneg_left (norm_matrixCommutatorEnd_apply_le N X) (by positivity)
         _ = (2 * ‖N‖) ^ (j + 1) * ‖X‖ := by ring
 /-- A termwise coefficient bound for the constructed finite inverse. -/
 theorem norm_finiteNilpotentInverseApply_le (n : ℕ) (N X : Matrix d d ℂ) (k : ℕ) :
-    ‖finiteNilpotentInverseApply (n : ℂ) (matrixCommutatorEnd N) k X‖ ≤
+    ‖finiteNilpotentInverseApply (n : ℂ) (LieAlgebra.ad ℂ _ N) k X‖ ≤
       ∑ j ∈ Finset.range k,
         ‖((n : ℂ)⁻¹)‖ ^ (j + 1) * ((2 * ‖N‖) ^ j * ‖X‖) := by rw [finiteNilpotentInverseApply]; calc
     ‖∑ j ∈ Finset.range k,
-        ((n : ℂ)⁻¹) ^ (j + 1) • (matrixCommutatorEnd N ^ j) X‖ ≤
+        ((n : ℂ)⁻¹) ^ (j + 1) • (LieAlgebra.ad ℂ _ N ^ j) X‖ ≤
         ∑ j ∈ Finset.range k,
-          ‖((n : ℂ)⁻¹) ^ (j + 1) • (matrixCommutatorEnd N ^ j) X‖ :=
+          ‖((n : ℂ)⁻¹) ^ (j + 1) • (LieAlgebra.ad ℂ _ N ^ j) X‖ :=
       norm_sum_le _ _
     _ ≤ ∑ j ∈ Finset.range k,
         ‖((n : ℂ)⁻¹)‖ ^ (j + 1) * ((2 * ‖N‖) ^ j * ‖X‖) := by
@@ -290,32 +172,17 @@ theorem nilpotentInverseNormWeight_le_inv_mul_constant (n : ℕ) (hn : 0 < n)
       (n : ℝ)⁻¹ * nilpotentInverseNormConstant N k := by
   have hn_norm : ‖(n : ℂ)‖ = (n : ℝ) := mod_cast Complex.norm_natCast n
   have hn_one : (1 : ℝ) ≤ n := by exact_mod_cast hn
-  have hn_pos : (0 : ℝ) < n := by exact_mod_cast hn
   have hinv_nonneg : 0 ≤ (n : ℝ)⁻¹ := by positivity
-  have hinv_le_one : (n : ℝ)⁻¹ ≤ 1 := by
-    calc
-      (n : ℝ)⁻¹ ≤ (n : ℝ)⁻¹ * n := by
-        simpa only [mul_one] using mul_le_mul_of_nonneg_left hn_one hinv_nonneg
-      _ = 1 := inv_mul_cancel₀ hn_pos.ne'
-  have hpow (j : ℕ) : ((n : ℝ)⁻¹) ^ (j + 1) ≤ (n : ℝ)⁻¹ := by
-    induction j with
-    | zero => simp
-    | succ j ih =>
-        rw [pow_succ]
-        calc
-          ((n : ℝ)⁻¹) ^ (j + 1) * (n : ℝ)⁻¹ ≤
-              (n : ℝ)⁻¹ * (n : ℝ)⁻¹ :=
-            mul_le_mul_of_nonneg_right ih hinv_nonneg
-          _ ≤ (n : ℝ)⁻¹ * 1 :=
-            mul_le_mul_of_nonneg_left hinv_le_one hinv_nonneg
-          _ = (n : ℝ)⁻¹ := mul_one _
+  have hinv_le_one := inv_le_one_of_one_le₀ hn_one
+  have hpow (j : ℕ) : ((n : ℝ)⁻¹) ^ (j + 1) ≤ (n : ℝ)⁻¹ :=
+    pow_le_of_le_one hinv_nonneg hinv_le_one (Nat.succ_ne_zero j)
   rw [nilpotentInverseNormWeight, nilpotentInverseNormConstant, Finset.mul_sum]
   apply Finset.sum_le_sum
   intro j _hj
   rw [norm_inv, hn_norm]; exact mul_le_mul_of_nonneg_right (hpow j) (by positivity)
 theorem norm_finiteNilpotentInverseApply_le_weight (n : ℕ) (N X : Matrix d d ℂ)
     (k : ℕ) :
-    ‖finiteNilpotentInverseApply (n : ℂ) (matrixCommutatorEnd N) k X‖ ≤
+    ‖finiteNilpotentInverseApply (n : ℂ) (LieAlgebra.ad ℂ _ N) k X‖ ≤
       nilpotentInverseNormWeight n N k * ‖X‖ := by
   refine (norm_finiteNilpotentInverseApply_le n N X k).trans_eq ?_;
     rw [nilpotentInverseNormWeight, Finset.sum_mul]
@@ -323,42 +190,13 @@ theorem norm_finiteNilpotentInverseApply_le_weight (n : ℕ) (N X : Matrix d d �
 /-- The finite inverse has the uniform `1 / n` bound used by the Cauchy majorant. -/
 theorem norm_finiteNilpotentInverseApply_le_inv_mul_constant (n : ℕ) (hn : 0 < n)
     (N X : Matrix d d ℂ) (k : ℕ) :
-    ‖finiteNilpotentInverseApply (n : ℂ) (matrixCommutatorEnd N) k X‖ ≤
+    ‖finiteNilpotentInverseApply (n : ℂ) (LieAlgebra.ad ℂ _ N) k X‖ ≤
       (n : ℝ)⁻¹ * nilpotentInverseNormConstant N k * ‖X‖ := by
   exact (norm_finiteNilpotentInverseApply_le_weight n N X k).trans
     (mul_le_mul_of_nonneg_right
       (nilpotentInverseNormWeight_le_inv_mul_constant n hn N k) (norm_nonneg X))
 end NormBounds
 end Commutator
-section AnalyticMatrixMultiplication
-open scoped Matrix.Norms.Operator
-variable {d : Type*} [Fintype d] [DecidableEq d]
-/-- Left multiplication, continuous for the operator norm. -/
-noncomputable def matrixLeftMulAnalyticCLM (N : Matrix d d ℂ) :
-    Matrix d d ℂ →L[ℂ] Matrix d d ℂ :=
-  LinearMap.toContinuousLinearMap (matrixLeftMulEnd N)
-/-- Right multiplication, continuous for the operator norm. -/
-noncomputable def matrixRightMulAnalyticCLM (N : Matrix d d ℂ) :
-    Matrix d d ℂ →L[ℂ] Matrix d d ℂ :=
-  LinearMap.toContinuousLinearMap (matrixRightMulEnd N)
-/-- The operator-norm continuous bilinear matrix product. -/
-noncomputable def matrixLeftMulAnalyticCLMCLM :
-    Matrix d d ℂ →L[ℂ] (Matrix d d ℂ →L[ℂ] Matrix d d ℂ) :=
-  LinearMap.toContinuousLinearMap
-    { toFun := matrixLeftMulAnalyticCLM
-      map_add' := fun A B ↦ by
-        apply ContinuousLinearMap.ext
-        exact fun X ↦ Matrix.add_mul A B X
-      map_smul' := fun c A ↦ by
-        apply ContinuousLinearMap.ext
-        exact fun X ↦ Matrix.smul_mul c A X }
-@[simp] theorem matrixLeftMulAnalyticCLM_apply (N X : Matrix d d ℂ) :
-    matrixLeftMulAnalyticCLM N X = N * X := rfl
-@[simp] theorem matrixRightMulAnalyticCLM_apply (N X : Matrix d d ℂ) :
-    matrixRightMulAnalyticCLM N X = X * N := rfl
-@[simp] theorem matrixLeftMulAnalyticCLMCLM_apply (N : Matrix d d ℂ) :
-    matrixLeftMulAnalyticCLMCLM N = matrixLeftMulAnalyticCLM N := by ext X; rfl
-end AnalyticMatrixMultiplication
 section AnalyticInput
 variable {d : Type*} [Fintype d] [DecidableEq d]
 /-- The Taylor coefficients at the origin of an analytic matrix-valued function. -/
@@ -387,7 +225,7 @@ noncomputable def nilpotentGaugeCoeff (B : ℕ → Matrix d d ℂ) (N : Matrix d
     (k : ℕ) : ℕ → Matrix d d ℂ
   | 0 => 1
   | n + 1 =>
-      finiteNilpotentInverseApply (n + 1 : ℂ) (matrixCommutatorEnd N) k
+      finiteNilpotentInverseApply (n + 1 : ℂ) (LieAlgebra.ad ℂ _ N) k
         (∑ m ∈ Finset.range (n + 1), B (m + 1) * nilpotentGaugeCoeff B N k (n - m))
 termination_by n => n
 decreasing_by omega
@@ -397,25 +235,25 @@ theorem nilpotentGaugeCoeff_zero (B : ℕ → Matrix d d ℂ) (N : Matrix d d �
 theorem nilpotentGaugeCoeff_succ (B : ℕ → Matrix d d ℂ) (N : Matrix d d ℂ)
     (k n : ℕ) :
     nilpotentGaugeCoeff B N k (n + 1) =
-      finiteNilpotentInverseApply (n + 1 : ℂ) (matrixCommutatorEnd N) k
+      finiteNilpotentInverseApply (n + 1 : ℂ) (LieAlgebra.ad ℂ _ N) k
         (∑ m ∈ Finset.range (n + 1),
           B (m + 1) * nilpotentGaugeCoeff B N k (n - m)) := by
   rw [nilpotentGaugeCoeff]
 /-- The coefficients solve `((n + 1) I - ad N) H_(n+1) = ∑ B_(m+1) H_(n-m)`. -/
 theorem nilpotentGaugeCoeff_equation (B : ℕ → Matrix d d ℂ) (N : Matrix d d ℂ)
-    (k n : ℕ) (hN : matrixCommutatorEnd N ^ k = 0) :
+    (k n : ℕ) (hN : LieAlgebra.ad ℂ _ N ^ k = 0) :
     (n + 1 : ℂ) • nilpotentGaugeCoeff B N k (n + 1) -
-        matrixCommutatorEnd N (nilpotentGaugeCoeff B N k (n + 1)) =
+        LieAlgebra.ad ℂ _ N (nilpotentGaugeCoeff B N k (n + 1)) =
       ∑ m ∈ Finset.range (n + 1), B (m + 1) * nilpotentGaugeCoeff B N k (n - m) := by
   rw [nilpotentGaugeCoeff_succ]
   simpa [Nat.cast_add, Nat.cast_one] using
     matrix_finite_commutator_inverse (n + 1) (Nat.succ_pos n) N _ k hN
 /-- The first gauge coefficient has the trace prescribed by the first input coefficient. -/
 theorem trace_nilpotentGaugeCoeff_one (B : ℕ → Matrix d d ℂ) (N : Matrix d d ℂ) (k : ℕ)
-    (hN : matrixCommutatorEnd N ^ k = 0) :
+    (hN : LieAlgebra.ad ℂ _ N ^ k = 0) :
     (nilpotentGaugeCoeff B N k 1).trace = (B 1).trace := by
   have h := congrArg Matrix.trace (nilpotentGaugeCoeff_equation B N k 0 hN)
-  rw [matrixCommutatorEnd_apply] at h
+  rw [LieAlgebra.ad_apply, LieRing.of_associative_ring_bracket] at h
   simp only [Matrix.trace_sub] at h
   rw [Matrix.trace_mul_comm N (nilpotentGaugeCoeff B N k 1)] at h
   simpa using h
@@ -423,7 +261,7 @@ theorem trace_nilpotentGaugeCoeff_one (B : ℕ → Matrix d d ℂ) (N : Matrix d
 theorem nilpotentGaugeCoeff_equation_of_pow_eq_zero (B : ℕ → Matrix d d ℂ)
     (N : Matrix d d ℂ) (ℓ n : ℕ) (hN : N ^ ℓ = 0) :
     (n + 1 : ℂ) • nilpotentGaugeCoeff B N (2 * ℓ - 1) (n + 1) -
-        matrixCommutatorEnd N (nilpotentGaugeCoeff B N (2 * ℓ - 1) (n + 1)) =
+        LieAlgebra.ad ℂ _ N (nilpotentGaugeCoeff B N (2 * ℓ - 1) (n + 1)) =
       ∑ m ∈ Finset.range (n + 1),
         B (m + 1) * nilpotentGaugeCoeff B N (2 * ℓ - 1) (n - m) := by
   exact nilpotentGaugeCoeff_equation B N (2 * ℓ - 1) n
@@ -432,7 +270,7 @@ theorem nilpotentGaugeCoeff_equation_of_pow_eq_zero (B : ℕ → Matrix d d ℂ)
 theorem nilpotentGaugeCoeff_full_equation_succ
     (B : ℕ → Matrix d d ℂ) (r : ℂ) (N : Matrix d d ℂ) (k n : ℕ)
     (hB0 : B 0 = r • (1 : Matrix d d ℂ) + N)
-    (hN : matrixCommutatorEnd N ^ k = 0) :
+    (hN : LieAlgebra.ad ℂ _ N ^ k = 0) :
     (n + 1 : ℂ) • nilpotentGaugeCoeff B N k (n + 1) =
       (∑ m ∈ Finset.range (n + 2),
           B m * nilpotentGaugeCoeff B N k (n + 1 - m)) -
@@ -450,7 +288,7 @@ theorem nilpotentGaugeCoeff_full_equation_succ
     omega
   rw [hsum]
   have hrec := nilpotentGaugeCoeff_equation B N k n hN
-  rw [matrixCommutatorEnd_apply] at hrec
+  rw [LieAlgebra.ad_apply, LieRing.of_associative_ring_bracket] at hrec
   rw [← hrec]
   simp only [Matrix.mul_one, Matrix.one_mul, Matrix.add_mul, Matrix.mul_add,
     Matrix.smul_mul, Matrix.mul_smul]; module
@@ -458,7 +296,7 @@ theorem nilpotentGaugeCoeff_full_equation_succ
 theorem nilpotentGaugeCoeff_full_equation
     (B : ℕ → Matrix d d ℂ) (r : ℂ) (N : Matrix d d ℂ) (k : ℕ)
     (hB0 : B 0 = r • (1 : Matrix d d ℂ) + N)
-    (hN : matrixCommutatorEnd N ^ k = 0) (n : ℕ) :
+    (hN : LieAlgebra.ad ℂ _ N ^ k = 0) (n : ℕ) :
     (n : ℂ) • nilpotentGaugeCoeff B N k n =
       (∑ m ∈ Finset.range (n + 1), B m * nilpotentGaugeCoeff B N k (n - m)) -
         nilpotentGaugeCoeff B N k n * (r • (1 : Matrix d d ℂ) + N) := by
@@ -479,28 +317,28 @@ theorem nilpotentGaugeCoeff_full_equation_of_pow_eq_zero
     (matrixCommutatorEnd_pow_two_mul_sub_one_eq_zero hN) n
 /-- At each positive index, the coefficient equation uniquely gives the constructed coefficient. -/
 theorem nilpotentGaugeCoeff_succ_unique (B : ℕ → Matrix d d ℂ) (N : Matrix d d ℂ)
-    (k n : ℕ) (hN : matrixCommutatorEnd N ^ k = 0) (X : Matrix d d ℂ)
+    (k n : ℕ) (hN : LieAlgebra.ad ℂ _ N ^ k = 0) (X : Matrix d d ℂ)
     (hX :
-      (n + 1 : ℂ) • X - matrixCommutatorEnd N X =
+      (n + 1 : ℂ) • X - LieAlgebra.ad ℂ _ N X =
         ∑ m ∈ Finset.range (n + 1), B (m + 1) * nilpotentGaugeCoeff B N k (n - m)) :
     X = nilpotentGaugeCoeff B N k (n + 1) := by
   calc
-    X = finiteNilpotentInverseApply (n + 1 : ℂ) (matrixCommutatorEnd N) k
-        ((n + 1 : ℂ) • X - matrixCommutatorEnd N X) := by
+    X = finiteNilpotentInverseApply (n + 1 : ℂ) (LieAlgebra.ad ℂ _ N) k
+        ((n + 1 : ℂ) • X - LieAlgebra.ad ℂ _ N X) := by
           symm
           apply finiteNilpotentInverseApply_smul_sub_apply_of_pow_eq_zero
           · exact_mod_cast (Nat.succ_ne_zero n)
           · exact hN
-    _ = finiteNilpotentInverseApply (n + 1 : ℂ) (matrixCommutatorEnd N) k
+    _ = finiteNilpotentInverseApply (n + 1 : ℂ) (LieAlgebra.ad ℂ _ N) k
         (∑ m ∈ Finset.range (n + 1),
           B (m + 1) * nilpotentGaugeCoeff B N k (n - m)) := congrArg _ hX
     _ = nilpotentGaugeCoeff B N k (n + 1) := (nilpotentGaugeCoeff_succ B N k n).symm
 /-- Normalization at zero and the coefficient equations uniquely determine the gauge sequence. -/
 theorem nilpotentGaugeCoeff_unique (B : ℕ → Matrix d d ℂ) (N : Matrix d d ℂ)
-    (k : ℕ) (hN : matrixCommutatorEnd N ^ k = 0) (G : ℕ → Matrix d d ℂ)
+    (k : ℕ) (hN : LieAlgebra.ad ℂ _ N ^ k = 0) (G : ℕ → Matrix d d ℂ)
     (hG0 : G 0 = 1)
     (hG : ∀ n : ℕ,
-      (n + 1 : ℂ) • G (n + 1) - matrixCommutatorEnd N (G (n + 1)) =
+      (n + 1 : ℂ) • G (n + 1) - LieAlgebra.ad ℂ _ N (G (n + 1)) =
         ∑ m ∈ Finset.range (n + 1), B (m + 1) * G (n - m)) :
     G = nilpotentGaugeCoeff B N k := by
   funext n
@@ -589,7 +427,7 @@ theorem succ_mul_norm_nilpotentGaugeCoeff_mul_pow_le
             ‖B (m + 1)‖ * ‖nilpotentGaugeCoeff B N k (n - m)‖) := by
     calc
       _ = ‖finiteNilpotentInverseApply (n + 1 : ℂ)
-          (matrixCommutatorEnd N) k X‖ := by
+          (LieAlgebra.ad ℂ _ N) k X‖ := by
         simpa [X] using congrArg norm (nilpotentGaugeCoeff_succ B N k n)
       _ ≤ (((n + 1 : ℕ) : ℝ)⁻¹ * nilpotentInverseNormConstant N k) * ‖X‖ := by
         simpa only [Nat.cast_add, Nat.cast_one] using
@@ -684,32 +522,34 @@ theorem le_radius_mkPiRingSeries_nilpotentGaugeCoeff
     (B : ℕ → Matrix d d ℂ) (N : Matrix d d ℂ) (k : ℕ) {r : ℝ≥0∞}
     (hB : r ≤ (mkPiRingSeries ℂ B).radius) :
     r ≤ (mkPiRingSeries ℂ (nilpotentGaugeCoeff B N k)).radius := by
-  refine ENNReal.le_of_forall_nnreal_lt fun R hRr ↦ ?_; rcases eq_or_ne R 0 with rfl | hR0
-  · simp
-  obtain ⟨ρ, hRρ_coe, hρr⟩ := ENNReal.lt_iff_exists_nnreal_btwn.mp hRr
-  have hRρ : (R : ℝ) < ρ := ENNReal.coe_lt_coe.mp hRρ_coe
-  have hR_pos : (0 : ℝ) < R := NNReal.coe_pos.mpr (pos_iff_ne_zero.mpr hR0)
-  have hρ_pos : (0 : ℝ) < ρ := hR_pos.trans hRρ
-  obtain ⟨CB, _, hCB⟩ :=
+  refine ENNReal.le_of_forall_nnreal_lt fun R hRr ↦ ?_
+  obtain ⟨ρ, hRρ, hρr⟩ := ENNReal.lt_iff_exists_nnreal_btwn.mp hRr
+  have hRρ' := ENNReal.coe_lt_coe.mp hRρ
+  have hρ : 0 < ρ := (show 0 ≤ R from zero_le).trans_lt hRρ'
+  obtain ⟨C, _, hC⟩ :=
     (mkPiRingSeries ℂ B).norm_mul_pow_le_of_lt_radius (hρr.trans_le hB)
-  simp only [norm_mkPiRingSeries] at hCB
-  let CBop : ℝ := CB
-  have hCBop (n : ℕ) :
-      (open scoped Matrix.Norms.Operator in ‖B n‖) * ρ ^ n ≤ CBop := by
-    exact hCB n
-  obtain ⟨p, hp⟩ := exists_nat_ge (nilpotentInverseNormConstant N k * CBop)
-  let q : ℝ := R / ρ; have hq_pos : 0 < q := div_pos hR_pos hρ_pos
-  have hR : (R : ℝ) = ρ * q := (mul_div_cancel₀ _ hρ_pos.ne').symm; have hq_norm : ‖q‖ < 1 := by
-    rw [Real.norm_of_nonneg hq_pos.le]; exact (div_lt_one hρ_pos).mpr hRρ
-  have hchoose_sum := summable_choose_mul_geometric_of_norm_lt_one (R := ℝ) p hq_norm
-  apply FormalMultilinearSeries.le_radius_of_summable_norm
-  refine Summable.of_nonneg_of_le (fun _ ↦ by positivity) (fun n ↦ ?_) hchoose_sum
-  have hcoeffop := norm_nilpotentGaugeCoeff_mul_pow_le_choose
-    B N k hρ_pos.le hCBop hp n
-  have hcoeff : ‖nilpotentGaugeCoeff B N k n‖ * ρ ^ n ≤ ((n + p).choose p : ℝ) :=
-    hcoeffop
-  rw [norm_mkPiRingSeries, hR, mul_pow, ← mul_assoc]
-  exact mul_le_mul_of_nonneg_right hcoeff (pow_nonneg hq_pos.le n)
+  simp only [norm_mkPiRingSeries] at hC
+  obtain ⟨p, hp⟩ := exists_nat_ge (nilpotentInverseNormConstant N k * C)
+  let scaled := mkPiRingSeries ℂ
+    (fun n ↦ (ρ : ℝ) ^ n • nilpotentGaugeCoeff B N k n)
+  have hscaled (n : ℕ) :
+      ‖scaled n‖ = ‖nilpotentGaugeCoeff B N k n‖ * (ρ : ℝ) ^ n := by
+    simp [scaled, norm_smul, mul_comm]
+  have hrad : 1 ≤ scaled.radius :=
+    (one_le_ofScalars_choose_radius ℝ ℝ p).trans
+      (FormalMultilinearSeries.radius_le_of_le fun n ↦ by
+        rw [hscaled, FormalMultilinearSeries.ofScalars_norm]
+        simpa using norm_nilpotentGaugeCoeff_mul_pow_le_choose B N k ρ.val_nonneg hC hp n)
+  have hq : (↑(R / ρ : ℝ≥0) : ℝ≥0∞) < 1 :=
+    ENNReal.coe_lt_one_iff.mpr ((div_lt_one hρ).mpr hRρ')
+  obtain ⟨M, _, hM⟩ := scaled.norm_mul_pow_le_of_lt_radius (hq.trans_le hrad)
+  refine (mkPiRingSeries ℂ _).le_radius_of_bound M fun n ↦ ?_
+  specialize hM n
+  have hρ₀ : (ρ : ℝ) ≠ 0 := by exact_mod_cast hρ.ne'
+  rw [hscaled, NNReal.coe_div, mul_assoc, ← mul_pow, ← mul_div_assoc,
+    mul_div_cancel_left₀ _ hρ₀] at hM
+  rw [norm_mkPiRingSeries]
+  exact hM
 /-- The actual holomorphic gauge obtained by summing the constructed coefficients. -/
 noncomputable def nilpotentAnalyticGauge (B : ℕ → Matrix d d ℂ)
     (N : Matrix d d ℂ) (k : ℕ) (q : ℂ) : Matrix d d ℂ :=
@@ -850,32 +690,6 @@ theorem eventually_isUnit_nilpotentAnalyticGauge
   filter_upwards [hne] with q hq
   exact (Matrix.isUnit_iff_isUnit_det (nilpotentAnalyticGauge B N k q)).mpr
     (isUnit_iff_ne_zero.mpr hq)
-/-- Cauchy-product series for the coefficient function times the constructed gauge. -/
-theorem hasFPowerSeriesOnBall_mul_nilpotentAnalyticGauge
-    {Bfun : ℂ → Matrix d d ℂ} {B : ℕ → Matrix d d ℂ}
-    {N : Matrix d d ℂ} {k : ℕ} {R : ℝ≥0∞}
-    (hB : HasFPowerSeriesOnBall Bfun (mkPiRingSeries ℂ B) 0 R) :
-    HasFPowerSeriesOnBall (fun q ↦ Bfun q * nilpotentAnalyticGauge B N k q)
-      (mkPiRingSeries ℂ fun n ↦ ∑ j ∈ Finset.range (n + 1),
-        B (n - j) * nilpotentGaugeCoeff B N k j) 0 R := by
-  have hH : HasFPowerSeriesOnBall (nilpotentAnalyticGauge B N k)
-      (mkPiRingSeries ℂ (nilpotentGaugeCoeff B N k)) 0 R :=
-    hasFPowerSeriesOnBall_nilpotentAnalyticGauge (N := N) (k := k) hB
-  have hBL := matrixLeftMulAnalyticCLMCLM.comp_hasFPowerSeriesOnBall hB
-  simpa only [Function.comp_apply, matrixLeftMulAnalyticCLMCLM_apply,
-    matrixLeftMulAnalyticCLM_apply,
-    ContinuousLinearMap.compFormalMultilinearSeries_mkPiRingSeries,
-    coeff_mkPiRingSeries] using hBL.clm_apply hH
-/-- Power series for right multiplication of the gauge by a constant matrix. -/
-theorem hasFPowerSeriesOnBall_nilpotentAnalyticGauge_mul_const
-    {Bfun : ℂ → Matrix d d ℂ} {B : ℕ → Matrix d d ℂ}
-    {N A : Matrix d d ℂ} {k : ℕ} {R : ℝ≥0∞}
-    (hB : HasFPowerSeriesOnBall Bfun (mkPiRingSeries ℂ B) 0 R) :
-    HasFPowerSeriesOnBall (fun q ↦ nilpotentAnalyticGauge B N k q * A)
-      (mkPiRingSeries ℂ fun n ↦ nilpotentGaugeCoeff B N k n * A) 0 R := by
-  have hH := hasFPowerSeriesOnBall_nilpotentAnalyticGauge (N := N) (k := k) hB
-  simpa [Function.comp_def] using
-    (matrixRightMulAnalyticCLM A).comp_hasFPowerSeriesOnBall hH
 omit [DecidableEq d] in
 /-- The right-hand side of the gauge equation for an arbitrary analytic matrix function. -/
 theorem _root_.HasFPowerSeriesOnBall.gaugeEquationRhs
@@ -887,18 +701,10 @@ theorem _root_.HasFPowerSeriesOnBall.gaugeEquationRhs
       (mkPiRingSeries ℂ fun n ↦
         (∑ m ∈ Finset.range (n + 1), B m * C (n - m)) - C n * A) 0 R := by
   classical
-  have hBL := matrixLeftMulAnalyticCLMCLM.comp_hasFPowerSeriesOnBall hB
-  have hBG : HasFPowerSeriesOnBall (fun q ↦ Bfun q * G q)
-      (mkPiRingSeries ℂ fun n ↦ ∑ j ∈ Finset.range (n + 1), B (n - j) * C j) 0 R := by
-    simpa only [Function.comp_apply, matrixLeftMulAnalyticCLMCLM_apply,
-      matrixLeftMulAnalyticCLM_apply,
-      ContinuousLinearMap.compFormalMultilinearSeries_mkPiRingSeries,
-      coeff_mkPiRingSeries] using hBL.clm_apply hG
   have hGA : HasFPowerSeriesOnBall (fun q ↦ G q * A)
       (mkPiRingSeries ℂ fun n ↦ C n * A) 0 R := by
     simpa [Function.comp_def] using
-      (matrixRightMulAnalyticCLM A).comp_hasFPowerSeriesOnBall hG
-  have hrhs := hBG.sub hGA
+      ((ContinuousLinearMap.mul ℂ (Matrix d d ℂ)).flip A).comp_hasFPowerSeriesOnBall hG
   have hsum (n : ℕ) :
       (∑ j ∈ Finset.range (n + 1), B (n - j) * C j) =
         ∑ m ∈ Finset.range (n + 1), B m * C (n - m) := by
@@ -906,17 +712,16 @@ theorem _root_.HasFPowerSeriesOnBall.gaugeEquationRhs
     apply Finset.sum_congr rfl
     intro m hm
     simp only [Finset.mem_range] at hm
-    congr 2; omega
-  have hser :
-      (mkPiRingSeries ℂ fun n ↦ ∑ j ∈ Finset.range (n + 1), B (n - j) * C j) -
-        (mkPiRingSeries ℂ fun n ↦ C n * A) =
-      mkPiRingSeries ℂ (fun n ↦
-        (∑ m ∈ Finset.range (n + 1), B m * C (n - m)) - C n * A) := by
-    rw [← mkPiRingSeries_sub]
-    congr 1
-    funext n
-    rw [Pi.sub_apply, hsum n]
-  exact hser ▸ hrhs
+    congr 2
+    omega
+  have hBG : HasFPowerSeriesOnBall (fun q ↦ Bfun q * G q)
+      (mkPiRingSeries ℂ fun n ↦ ∑ m ∈ Finset.range (n + 1), B m * C (n - m)) 0 R := by
+    have hp := hB.mul hG
+    change HasFPowerSeriesOnBall (fun q ↦ Bfun q * G q) _ _ _ at hp
+    simpa only [coeff_mkPiRingSeries, hsum] using hp
+  have hrhs := hBG.sub hGA
+  rw [← mkPiRingSeries_sub] at hrhs
+  exact hrhs
 
 /-- The gauge equation right-hand side has coefficient `n Hₙ`. -/
 theorem hasFPowerSeriesOnBall_nilpotentAnalyticGauge_rhs
@@ -924,38 +729,15 @@ theorem hasFPowerSeriesOnBall_nilpotentAnalyticGauge_rhs
     {r : ℂ} {N : Matrix d d ℂ} {k : ℕ} {R : ℝ≥0∞}
     (hB : HasFPowerSeriesOnBall Bfun (mkPiRingSeries ℂ B) 0 R)
     (hB0 : B 0 = r • (1 : Matrix d d ℂ) + N)
-    (hN : matrixCommutatorEnd N ^ k = 0) :
+    (hN : LieAlgebra.ad ℂ _ N ^ k = 0) :
     HasFPowerSeriesOnBall
       (fun q ↦ Bfun q * nilpotentAnalyticGauge B N k q -
         nilpotentAnalyticGauge B N k q * (r • (1 : Matrix d d ℂ) + N))
       (mkPiRingSeries ℂ fun n ↦ (n : ℂ) • nilpotentGaugeCoeff B N k n) 0 R := by
-  have hBH := hasFPowerSeriesOnBall_mul_nilpotentAnalyticGauge (N := N) (k := k) hB
-  have hHA := hasFPowerSeriesOnBall_nilpotentAnalyticGauge_mul_const
-    (N := N) (k := k) (A := r • (1 : Matrix d d ℂ) + N) hB
-  have hrhs := hBH.sub hHA
-  have hsum (n : ℕ) :
-      (∑ j ∈ Finset.range (n + 1),
-        B (n - j) * nilpotentGaugeCoeff B N k j) =
-      ∑ m ∈ Finset.range (n + 1),
-        B m * nilpotentGaugeCoeff B N k (n - m) := by
-    rw [← Finset.sum_range_reflect
-      (fun m ↦ B m * nilpotentGaugeCoeff B N k (n - m)) (n + 1)]
-    apply Finset.sum_congr rfl
-    intro m hm
-    simp only [Finset.mem_range] at hm
-    congr 2; omega
-  have hser :
-      (mkPiRingSeries ℂ fun n ↦ ∑ j ∈ Finset.range (n + 1),
-          B (n - j) * nilpotentGaugeCoeff B N k j) -
-        (mkPiRingSeries ℂ fun n ↦
-          nilpotentGaugeCoeff B N k n * (r • (1 : Matrix d d ℂ) + N)) =
-      mkPiRingSeries ℂ (fun n ↦ (n : ℂ) • nilpotentGaugeCoeff B N k n) := by
-    rw [← mkPiRingSeries_sub]
-    congr 1
-    funext n
-    rw [Pi.sub_apply, nilpotentGaugeCoeff_full_equation B r N k hB0 hN]
-    rw [hsum n]
-  exact hser ▸ hrhs
+  have hH := hasFPowerSeriesOnBall_nilpotentAnalyticGauge (N := N) (k := k) hB
+  have hrhs := hB.gaugeEquationRhs hH (A := r • (1 : Matrix d d ℂ) + N)
+  simpa only [← nilpotentGaugeCoeff_full_equation B r N k hB0 hN] using hrhs
+
 theorem hasFPowerSeriesOnBall_nilpotentAnalyticGauge_rhs_of_pow_eq_zero
     {Bfun : ℂ → Matrix d d ℂ} {B : ℕ → Matrix d d ℂ}
     {r : ℂ} {N : Matrix d d ℂ} {ℓ : ℕ} {R : ℝ≥0∞}
@@ -1042,54 +824,42 @@ theorem gaugeCoeff_equation_of_ode
     (hode : Set.EqOn (fun q ↦ q • deriv G q)
       (fun q ↦ Bfun q * G q - G q * (r • (1 : Matrix d d ℂ) + N))
       (Metric.eball 0 R)) (n : ℕ) :
-    (n + 1 : ℂ) • C (n + 1) - matrixCommutatorEnd N (C (n + 1)) =
+    (n + 1 : ℂ) • C (n + 1) - LieAlgebra.ad ℂ _ N (C (n + 1)) =
       ∑ m ∈ Finset.range (n + 1), B (m + 1) * C (n - m) := by
   have hfull := gaugeCoeff_full_equation_of_ode hB hG hode (n + 1)
   rw [Finset.sum_range_succ'] at hfull
   simp only [hB0] at hfull
-  rw [matrixCommutatorEnd_apply]
+  rw [LieAlgebra.ad_apply, LieRing.of_associative_ring_bracket]
   simp only [Matrix.add_mul, Matrix.mul_add, Matrix.smul_mul, Matrix.mul_smul,
     Matrix.one_mul, Matrix.mul_one] at hfull ⊢
   norm_num [Nat.cast_add, Nat.cast_one] at hfull ⊢
   rw [hfull]
   module
 
-/-- Termwise differentiation identifies the Euler derivative series with coefficients `n Hₙ`. -/
-theorem hasSum_smul_deriv_nilpotentAnalyticGauge
-    {Bfun : ℂ → Matrix d d ℂ} {B : ℕ → Matrix d d ℂ}
-    {N : Matrix d d ℂ} {k : ℕ} {R : ℝ≥0∞}
-    (hB : HasFPowerSeriesOnBall Bfun (mkPiRingSeries ℂ B) 0 R)
-    {q : ℂ} (hq : ‖q‖ₑ < R) :
-    HasSum
-      (fun n : ℕ ↦ q ^ n • ((n : ℂ) • nilpotentGaugeCoeff B N k n))
-      (q • deriv (nilpotentAnalyticGauge B N k) q) := by
-  have hH := hasFPowerSeriesOnBall_nilpotentAnalyticGauge (N := N) (k := k) hB
-  have h := (hH.deriv.hasSum (mem_eball_zero_iff.mpr hq)).const_smul q
-  rw [zero_add] at h; refine (hasSum_nat_add_iff' 1).mp ?_
-  simpa [mkPiRingSeries_apply, pow_succ, add_smul, smul_smul, mul_comm, mul_assoc] using h
 /-- The summed gauge satisfies the regular-singular equation throughout the input disc. -/
 theorem nilpotentAnalyticGauge_smul_deriv_eq_rhs
     {Bfun : ℂ → Matrix d d ℂ} {B : ℕ → Matrix d d ℂ}
     {r : ℂ} {N : Matrix d d ℂ} {k : ℕ} {R : ℝ≥0∞}
     (hB : HasFPowerSeriesOnBall Bfun (mkPiRingSeries ℂ B) 0 R)
     (hB0 : B 0 = r • (1 : Matrix d d ℂ) + N)
-    (hN : matrixCommutatorEnd N ^ k = 0)
+    (hN : LieAlgebra.ad ℂ _ N ^ k = 0)
     {q : ℂ} (hq : ‖q‖ₑ < R) :
     q • deriv (nilpotentAnalyticGauge B N k) q =
       Bfun q * nilpotentAnalyticGauge B N k q -
         nilpotentAnalyticGauge B N k q * (r • (1 : Matrix d d ℂ) + N) := by
-  have hlhs := hasSum_smul_deriv_nilpotentAnalyticGauge (N := N) (k := k) hB hq; have hrhs :=
-    (hasFPowerSeriesOnBall_nilpotentAnalyticGauge_rhs hB hB0 hN).hasSum
-      (mem_eball_zero_iff.mpr hq); exact hlhs.unique (by simpa [mkPiRingSeries_apply] using hrhs)
+  have hH := hasFPowerSeriesOnBall_nilpotentAnalyticGauge (N := N) (k := k) hB
+  exact hH.smul_deriv_coord.unique
+    (hasFPowerSeriesOnBall_nilpotentAnalyticGauge_rhs hB hB0 hN) (mem_eball_zero_iff.mpr hq)
+
 /-- Analytic uniqueness after extracting the coefficient equation. -/
 theorem eqOn_nilpotentAnalyticGauge_of_coeff_equation
     {Bfun G : ℂ → Matrix d d ℂ} {B C : ℕ → Matrix d d ℂ}
     {N : Matrix d d ℂ} {k : ℕ} {R : ℝ≥0∞}
     (hB : HasFPowerSeriesOnBall Bfun (mkPiRingSeries ℂ B) 0 R)
     (hG : HasFPowerSeriesOnBall G (mkPiRingSeries ℂ C) 0 R)
-    (hC0 : C 0 = 1) (hN : matrixCommutatorEnd N ^ k = 0)
+    (hC0 : C 0 = 1) (hN : LieAlgebra.ad ℂ _ N ^ k = 0)
     (hC : ∀ n : ℕ,
-      (n + 1 : ℂ) • C (n + 1) - matrixCommutatorEnd N (C (n + 1)) =
+      (n + 1 : ℂ) • C (n + 1) - LieAlgebra.ad ℂ _ N (C (n + 1)) =
         ∑ m ∈ Finset.range (n + 1), B (m + 1) * C (n - m)) :
     Set.EqOn G (nilpotentAnalyticGauge B N k) (Metric.eball 0 R) := by
   have hcoeff : C = nilpotentGaugeCoeff B N k :=
@@ -1104,7 +874,7 @@ theorem analytic_nilpotentAnalyticGauge_zero_and_ode
     {k : ℕ} {R : ℝ≥0∞}
     (hB : DifferentiableOn ℂ Bfun (Metric.eball 0 R)) (hR : 0 < R)
     (hB0 : Bfun 0 = r • (1 : Matrix d d ℂ) + N)
-    (hN : matrixCommutatorEnd N ^ k = 0) :
+    (hN : LieAlgebra.ad ℂ _ N ^ k = 0) :
     nilpotentAnalyticGauge (analyticMatrixTaylorCoeff Bfun) N k 0 = 1 ∧
       Set.EqOn
         (fun q ↦ q • deriv
@@ -1126,7 +896,7 @@ theorem eqOn_nilpotentAnalyticGauge_of_analytic_ode
     (hB : DifferentiableOn ℂ Bfun (Metric.eball 0 R))
     (hG : DifferentiableOn ℂ G (Metric.eball 0 R)) (hR : 0 < R)
     (hB0 : Bfun 0 = r • (1 : Matrix d d ℂ) + N) (hG0 : G 0 = 1)
-    (hN : matrixCommutatorEnd N ^ k = 0)
+    (hN : LieAlgebra.ad ℂ _ N ^ k = 0)
     (hode : Set.EqOn (fun q ↦ q • deriv G q)
       (fun q ↦ Bfun q * G q - G q * (r • (1 : Matrix d d ℂ) + N))
       (Metric.eball 0 R)) :
