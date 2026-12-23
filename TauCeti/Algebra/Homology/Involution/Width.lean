@@ -26,7 +26,7 @@ connectivity of `K` and of `DK`.
 For the dual `Hom(K, R)` this is `ChainComplex.exists_homotopyEquiv_finite_projective_iff`. The
 complex `DK` is exact in degree `p` if and only if `Hom(K, R)` is exact in degree `-p`, since `M` is
 a direct summand of a finite power of `R`, and `R` is one of a finite power of `M`
-(`TauCeti.ModuleWithInvolution.IsInvertible.exactAt_formDualComplex_iff`).
+(`TauCeti.ModuleWithInvolution.IsInvertible.exactAt_formDualComplex_iff_linearYonedaObj_self`).
 
 As for `Hom(K, R)`, the terms of the model can be chosen in any class of modules which is closed
 under isomorphisms and cancellation of summands and contains the terms of `K`. In particular, if the
@@ -35,8 +35,9 @@ products, then so are those of the model. The class `𝒞` need not be closed un
 
 ## Main results
 
-* `TauCeti.ModuleWithInvolution.IsInvertible.exactAt_formDualComplex_iff`: for an invertible
-  coefficient, `DK` is exact in degree `p` if and only if `Hom(K, R)` is exact in degree `-p`.
+* `TauCeti.ModuleWithInvolution.IsInvertible.exactAt_formDualComplex_iff_linearYonedaObj_self`:
+  for an invertible coefficient, `DK` is exact in degree `p` if and only if `Hom(K, R)` is exact in
+  degree `-p`.
 * `TauCeti.ModuleWithInvolution.IsInvertible.exists_homotopyEquiv_prop_iff`: the width criterion for
   models with terms in a class closed under isomorphisms and cancellation.
 * `TauCeti.ModuleWithInvolution.IsInvertible.exists_homotopyEquiv_finite_projective_iff` and
@@ -65,7 +66,8 @@ include hJ
 
 /-- For an invertible coefficient, the dual complex `DK` is exact in degree `p` if and only if the
 dual complex `Hom(K, R)` is exact in degree `-p`. -/
-theorem exactAt_formDualComplex_iff (K : ChainComplex (ModuleCat.{u} R) ℤ) (p : ℤ) :
+theorem exactAt_formDualComplex_iff_linearYonedaObj_self (K : ChainComplex (ModuleCat.{u} R) ℤ)
+    (p : ℤ) :
     (J.formDualComplex K).ExactAt p ↔
       (K.linearYonedaObj ℤ (ModuleCat.of R R)).ExactAt (-p) := by
   have := hJ.finite
@@ -77,10 +79,11 @@ theorem exactAt_formDualComplex_iff (K : ChainComplex (ModuleCat.{u} R) ℤ) (p 
 
 /-- For an invertible coefficient, `DK` is exact in degrees `< -l` if and only if `Hom(K, R)` is
 exact in degrees `> l`. -/
-theorem forall_exactAt_formDualComplex_iff (K : ChainComplex (ModuleCat.{u} R) ℤ) (l : ℤ) :
+theorem forall_exactAt_formDualComplex_iff_linearYonedaObj_self
+    (K : ChainComplex (ModuleCat.{u} R) ℤ) (l : ℤ) :
     (∀ p < -l, (J.formDualComplex K).ExactAt p) ↔
       ∀ i, l < i → (K.linearYonedaObj ℤ (ModuleCat.of R R)).ExactAt i := by
-  simp only [hJ.exactAt_formDualComplex_iff]
+  simp only [hJ.exactAt_formDualComplex_iff_linearYonedaObj_self]
   exact ⟨fun h i hi ↦ neg_neg i ▸ h (-i) (by lia), fun h p hp ↦ h (-p) (by lia)⟩
 
 variable (K : ChainComplex (ModuleCat.{u} R) ℤ) {a b : ℤ} (ha : ∀ i < a, IsZero (K.X i))
@@ -99,7 +102,7 @@ theorem exists_homotopyEquiv_prop_iff (P : ObjectProperty (ModuleCat.{u} R))
     (∃ L : ChainComplex (ModuleCat.{u} R) ℤ, (∀ i, i < k ∨ l < i → IsZero (L.X i)) ∧
       (∀ i, P (L.X i)) ∧ Nonempty (HomotopyEquiv L K)) ↔
       (∀ i < k, K.ExactAt i) ∧ ∀ p < -l, (J.formDualComplex K).ExactAt p := by
-  rw [hJ.forall_exactAt_formDualComplex_iff]
+  rw [hJ.forall_exactAt_formDualComplex_iff_linearYonedaObj_self]
   exact ChainComplex.exists_homotopyEquiv_prop_iff P K ha hb k l hP
 
 /-- **Finitely generated projective models of bounded width.** A bounded complex `K` of finitely
@@ -112,7 +115,8 @@ theorem exists_homotopyEquiv_finite_projective_iff [∀ i, Module.Finite R (K.X 
       (∀ i, Module.Finite R (L.X i) ∧ Module.Projective R (L.X i)) ∧
         Nonempty (HomotopyEquiv L K)) ↔
       (∀ i < k, K.ExactAt i) ∧ ∀ p < -l, (J.formDualComplex K).ExactAt p := by
-  rw [hJ.forall_exactAt_formDualComplex_iff, K.exists_homotopyEquiv_finite_projective_iff ha hb]
+  rw [hJ.forall_exactAt_formDualComplex_iff_linearYonedaObj_self,
+    K.exists_homotopyEquiv_finite_projective_iff ha hb]
 
 /-- **Models of bounded width stably in a class.** Let `𝒞` be a class of finitely generated
 projective modules closed under binary products, and let `K` be a bounded complex whose terms are
@@ -126,7 +130,7 @@ theorem exists_homotopyEquiv_stably_iff (𝒞 : ObjectProperty (ModuleCat.{u} R)
     (∃ L : ChainComplex (ModuleCat.{u} R) ℤ, (∀ i, i < k ∨ l < i → IsZero (L.X i)) ∧
       (∀ i, 𝒞.stably (L.X i)) ∧ Nonempty (HomotopyEquiv L K)) ↔
       (∀ i < k, K.ExactAt i) ∧ ∀ p < -l, (J.formDualComplex K).ExactAt p := by
-  rw [hJ.forall_exactAt_formDualComplex_iff]
+  rw [hJ.forall_exactAt_formDualComplex_iff_linearYonedaObj_self]
   exact ChainComplex.exists_homotopyEquiv_stably_iff 𝒞 h𝒞 K hK ha hb k l
 
 end TauCeti.ModuleWithInvolution.IsInvertible
