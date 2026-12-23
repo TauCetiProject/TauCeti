@@ -155,7 +155,7 @@ lemma homologyπ_comp_homologyNegOneIsoConormal_hom
   refine ModuleCat.hom_ext (LinearMap.ext fun z ↦ ?_)
   refine (ConcreteCategory.congr_hom (homologyNegOneIsoConormal_hom h) _).trans ?_
   exact (congrArg Extension.h1Cotangentι
-    (Extension.map_equivH1CotangentOfFormallySmooth_symm f _).symm).trans <|
+    (Extension.H1Cotangent.map_equivH1CotangentOfFormallySmooth_symm f _).symm).trans <|
       (LinearMap.congr_fun (Extension.Cotangent.map_comp_h1Cotangentι f) _).symm.trans <|
         congrArg (Extension.Cotangent.map f)
           (ConcreteCategory.congr_hom (homologyπ_comp_homologyNegOneIso_hom A B) z)

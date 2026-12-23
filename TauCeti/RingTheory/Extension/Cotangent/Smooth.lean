@@ -20,7 +20,7 @@ If only `P` is formally smooth over `R`, Mathlib's
 `Algebra.Extension.equivH1CotangentOfFormallySmooth` identifies the first homology of the naive
 cotangent complex of `P → S` with `Algebra.H1Cotangent R S`. These identifications
 are compatible with homomorphisms of extensions
-(`Algebra.Extension.map_equivH1CotangentOfFormallySmooth_symm`).
+(`Algebra.Extension.H1Cotangent.map_equivH1CotangentOfFormallySmooth_symm`).
 
 ## References
 
@@ -53,7 +53,7 @@ theorem equivH1CotangentOfFormallySmooth_symm_apply (P : Extension R S) [Formall
 /-- The identifications of `Algebra.H1Cotangent R S` with the first homology of the naive cotangent
 complexes of formally smooth extensions are compatible with homomorphisms of extensions. -/
 @[simp]
-theorem map_equivH1CotangentOfFormallySmooth_symm {P P' : Extension R S}
+theorem H1Cotangent.map_equivH1CotangentOfFormallySmooth_symm {P P' : Extension R S}
     [FormallySmooth R P.Ring] [FormallySmooth R P'.Ring] (f : P.Hom P')
     (x : Algebra.H1Cotangent R S) :
     H1Cotangent.map f (P.equivH1CotangentOfFormallySmooth.symm x) =
