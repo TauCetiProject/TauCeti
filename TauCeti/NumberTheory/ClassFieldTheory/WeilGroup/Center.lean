@@ -15,7 +15,8 @@ import TauCeti.NumberTheory.LocalField.Anabelian.Slim
 Let `K` be a nonarchimedean local field, `G_K` its absolute Galois group and `W_K ≤ G_K` the local
 Weil group. The centralizer of `W_K` in `G_K` is trivial: as `W_K` is dense in `G_K`, an element
 commuting with `W_K` is central in `G_K`, and `G_K` has trivial centre
-(`TauCeti.center_absoluteGaloisGroup_eq_bot`). In particular the centre of `W_K` is trivial.
+(`TauCeti.IsNonarchimedeanLocalField.center_absoluteGaloisGroup_eq_bot`). In particular the centre
+of `W_K` is trivial.
 
 This supplies the hypothesis `Subgroup.center W = ⊥` of
 `TauCeti.WildInertialParameter.map_center_twistedCentralizer`, which computes the centre of the
@@ -45,7 +46,7 @@ variable (K : Type u) [Field K] [ValuativeRel K] [TopologicalSpace K]
 /-- The centralizer of the local Weil group in the absolute Galois group is trivial. -/
 theorem centralizer_localWeilGroup_eq_bot :
     Subgroup.centralizer (localWeilGroup K : Set (Field.absoluteGaloisGroup K)) = ⊥ := by
-  rw [eq_bot_iff, ← center_absoluteGaloisGroup_eq_bot K]
+  rw [eq_bot_iff, ← IsNonarchimedeanLocalField.center_absoluteGaloisGroup_eq_bot K]
   intro σ hσ
   -- `σ` commutes with the dense subgroup `W_K`, hence with all of `G_K`.
   have h : (fun τ ↦ τ * σ) = fun τ ↦ σ * τ :=

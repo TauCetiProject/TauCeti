@@ -34,12 +34,12 @@ proof of this uses the reciprocity map of `L`. The one given here only uses the 
 
 ## Main results
 
-* `TauCeti.centralizer_gal_eq_bot_of_isOpen`: the centralizer of an open subgroup of `Gal(Ω/K)` is
-  trivial.
-* `TauCeti.center_gal_eq_bot`: the centre of `Gal(Ω/K)` is trivial.
-* `TauCeti.centralizer_absoluteGaloisGroup_eq_bot_of_isOpen` and
-  `TauCeti.center_absoluteGaloisGroup_eq_bot`: the same for `Field.absoluteGaloisGroup K`, the
-  automorphism group of an algebraic closure.
+* `TauCeti.IsNonarchimedeanLocalField.centralizer_gal_eq_bot_of_isOpen`: the centralizer of an open
+  subgroup of `Gal(Ω/K)` is trivial.
+* `TauCeti.IsNonarchimedeanLocalField.center_gal_eq_bot`: the centre of `Gal(Ω/K)` is trivial.
+* `TauCeti.IsNonarchimedeanLocalField.centralizer_absoluteGaloisGroup_eq_bot_of_isOpen` and
+  `TauCeti.IsNonarchimedeanLocalField.center_absoluteGaloisGroup_eq_bot`: the same for
+  `Field.absoluteGaloisGroup K`, the automorphism group of an algebraic closure.
 
 ## References
 
@@ -49,7 +49,7 @@ proof of this uses the reciprocity map of `L`. The one given here only uses the 
 
 public section
 
-namespace TauCeti
+namespace TauCeti.IsNonarchimedeanLocalField
 
 section Slim
 
@@ -82,7 +82,7 @@ private theorem mem_fixingSubgroup_of_mem_centralizer {L : IntermediateField K �
     obtain ⟨c, hc⟩ := h 1
     rw [one_smul] at hc
     have hd : c ^ p - c = 0 :=
-      IsNonarchimedeanLocalField.eq_zero_of_forall_exists_pow_sub_self_eq_smul K p fun y ↦ by
+      eq_zero_of_forall_exists_pow_sub_self_eq_smul K p fun y ↦ by
         obtain ⟨b, hb⟩ := h y
         exact ⟨b, Subtype.ext (by simpa [hc] using hb)⟩
     rw [← sub_eq_zero, ← hc]
@@ -142,4 +142,4 @@ theorem center_absoluteGaloisGroup_eq_bot :
 
 end AbsoluteGaloisGroup
 
-end TauCeti
+end TauCeti.IsNonarchimedeanLocalField

@@ -54,7 +54,8 @@ Its value at a nonzero `x` is `q ^ (-v_K(x))`, where `q` is the cardinality of t
 * `TauCeti.toAdd_normalizedValuation_eq_neg_log`: the translation between the multiplicative
   convention of `ValuativeRel.valuation` and the additive normalization.
 * `TauCeti.normalizedValuation_surjective`: the normalized value group is all of `ℤ`.
-* `TauCeti.not_perfectField_of_charP`: a local field of positive characteristic is imperfect.
+* `TauCeti.IsNonarchimedeanLocalField.not_perfectField_of_charP`: a local field of positive
+  characteristic is imperfect.
 * `TauCeti.normalizedValuationMod_surjective`: every residue modulo `n` is the normalized
   valuation of a unit.
 * `TauCeti.normalizedValuation_irreducible`: an irreducible element of `𝒪[K]` has normalized
@@ -387,7 +388,8 @@ theorem normalizedValuation_surjective : Function.Surjective (normalizedValuatio
 variable (K) in
 /-- **A nonarchimedean local field of positive characteristic is imperfect**: a uniformizer is not
 a `p`-th power, since its normalized valuation `1` is not divisible by `p`. -/
-theorem not_perfectField_of_charP (p : ℕ) [Fact p.Prime] [CharP K p] : ¬ PerfectField K := by
+theorem IsNonarchimedeanLocalField.not_perfectField_of_charP (p : ℕ) [Fact p.Prime] [CharP K p] :
+    ¬ PerfectField K := by
   intro _
   have := PerfectField.toPerfectRing (K := K) p
   obtain ⟨ϖ, hϖ⟩ := normalizedValuation_surjective (K := K) (.ofAdd 1)

@@ -25,13 +25,13 @@ because `K` is imperfect, and deduces that the automorphism group of `L / K` act
 
 * `TauCeti.IsNonarchimedeanLocalField.eq_zero_of_forall_exists_pow_sub_self_eq_smul`: if `L / K` is
   separable, the elements `c ^ p - c` of `L` contain no nonzero `K`-line.
-* `TauCeti.exists_forall_pow_sub_self_ne_of_ne_one`: a nontrivial automorphism of `L / K` moves some
-  class modulo the elements `c ^ p - c`.
+* `TauCeti.IsNonarchimedeanLocalField.exists_forall_pow_sub_self_ne_of_ne_one`: a nontrivial
+  automorphism of `L / K` moves some class modulo the elements `c ^ p - c`.
 -/
 
 public section
 
-namespace TauCeti
+namespace TauCeti.IsNonarchimedeanLocalField
 
 variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField K] {L : Type*} [Field L] [Algebra K L] [Module.Finite K L]
@@ -41,7 +41,7 @@ variable (K) in
 /-- In a finite separable extension `L` of a local field `K` of characteristic `p`, the elements
 `c ^ p - c` contain no nonzero `K`-line. This is
 `TauCeti.eq_zero_of_forall_exists_pow_sub_self_eq_smul` for the spectral norm. -/
-theorem IsNonarchimedeanLocalField.eq_zero_of_forall_exists_pow_sub_self_eq_smul
+theorem eq_zero_of_forall_exists_pow_sub_self_eq_smul
     [Algebra.IsSeparable K L] {d : L} (h : ∀ y : K, ∃ c : L, c ^ p - c = y • d) : d = 0 := by
   let _ := normalizedNontriviallyNormedField K
   have := normalizedNormedField_completeSpace K
@@ -65,10 +65,10 @@ theorem exists_forall_pow_sub_self_ne_of_ne_one {σ : Gal(L/K)} (hσ : σ ≠ 1)
   have := finiteIntermediateField_isNonarchimedeanLocalField K L F
   have : CharP F p := charP_of_injective_algebraMap (algebraMap K F).injective p
   refine AlgEquiv.ext fun a ↦ sub_eq_zero.1 <|
-    IsNonarchimedeanLocalField.eq_zero_of_forall_exists_pow_sub_self_eq_smul F p fun y ↦ ?_
+    eq_zero_of_forall_exists_pow_sub_self_eq_smul F p fun y ↦ ?_
   obtain ⟨c, hc⟩ := hσ (y • a)
   have hy : σ y = y :=
     (IntermediateField.mem_fixedField_iff _ _).1 y.property σ (Subgroup.mem_zpowers σ)
   exact ⟨c, by simp [hc, IntermediateField.smul_def, hy, mul_sub]⟩
 
-end TauCeti
+end TauCeti.IsNonarchimedeanLocalField
