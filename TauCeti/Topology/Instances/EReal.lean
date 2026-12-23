@@ -40,6 +40,8 @@ semicontinuity lemmas for `EReal`-valued families:
   limits is defined.
 * `LowerSemicontinuous.ereal_add`: sums of lower semicontinuous extended-real functions are lower
   semicontinuous.
+* `LowerSemicontinuous.ereal_toENNReal`: truncating a lower semicontinuous extended-real function
+  to `ℝ≥0∞` keeps it lower semicontinuous.
 * `LowerSemicontinuous.toENNReal_coe_add`: truncating to `ℝ≥0∞` the sum of a lower
   semicontinuous `ℝ≥0∞`-valued function and a lower semicontinuous extended-real function keeps it
   lower semicontinuous.
@@ -249,16 +251,20 @@ theorem LowerSemicontinuous.ereal_add {X : Type*} [TopologicalSpace X] {f g : X 
   exact LowerSemicontinuousAt.add' (hf x) (hg x)
     (EReal.continuousAt_add (.inr hgbot) (.inl hfbot)) y hy
 
+/-- Truncating a lower semicontinuous extended-real function to `ℝ≥0∞` gives a lower
+semicontinuous function. -/
+theorem LowerSemicontinuous.ereal_toENNReal {X : Type*} [TopologicalSpace X] {f : X → EReal}
+    (hf : LowerSemicontinuous f) : LowerSemicontinuous fun x ↦ (f x).toENNReal :=
+  EReal.continuous_toENNReal.comp_lowerSemicontinuous hf fun _ _ ↦ EReal.toENNReal_le_toENNReal
+
 /-- Adding a lower semicontinuous extended-real function to a lower semicontinuous
 `ℝ≥0∞`-valued function and truncating the sum back to `ℝ≥0∞` gives a lower semicontinuous
 function. -/
 theorem LowerSemicontinuous.toENNReal_coe_add {X : Type*} [TopologicalSpace X] {f : X → ENNReal}
     {g : X → EReal} (hf : LowerSemicontinuous f) (hg : LowerSemicontinuous g) :
     LowerSemicontinuous fun x ↦ ((f x : EReal) + g x).toENNReal :=
-  EReal.continuous_toENNReal.comp_lowerSemicontinuous
-    ((continuous_coe_ennreal_ereal.comp_lowerSemicontinuous hf
-      fun _ _ ↦ EReal.coe_ennreal_le_coe_ennreal_iff.2).ereal_add hg)
-    fun _ _ ↦ EReal.toENNReal_le_toENNReal
+  ((continuous_coe_ennreal_ereal.comp_lowerSemicontinuous hf
+    fun _ _ ↦ EReal.coe_ennreal_le_coe_ennreal_iff.2).ereal_add hg).ereal_toENNReal
 
 /-- Subtracting an upper semicontinuous real function from a lower semicontinuous extended-real
 function preserves lower semicontinuity on a set. -/
