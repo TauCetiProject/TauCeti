@@ -91,11 +91,13 @@ theorem isClassicalSolution_iff_of_factor
             (f (U z)).ofLp := by
   constructor
   · rintro ⟨hD, hU, hmaps, heq⟩
-    exact ⟨hD, hU, hmaps, fun z hz ↦
-      (Q.timeCoefficient_mulVec_add_sum_eq_source_iff hM hf (hmaps hz) _ _).mp (heq z hz)⟩
+    refine ⟨hD, hU, hmaps, fun z hz ↦
+      (Q.timeCoefficient_mulVec_add_sum_eq_source_iff hM hf (hmaps hz) _ _).mp ?_⟩
+    rw [← ofLp_principalPart, heq z hz]
   · rintro ⟨hD, hU, hmaps, heq⟩
-    exact ⟨hD, hU, hmaps, fun z hz ↦
-      (Q.timeCoefficient_mulVec_add_sum_eq_source_iff hM hf (hmaps hz) _ _).mpr (heq z hz)⟩
+    refine ⟨hD, hU, hmaps, fun z hz ↦ WithLp.ofLp_injective 2 ?_⟩
+    rw [ofLp_principalPart]
+    exact (Q.timeCoefficient_mulVec_add_sum_eq_source_iff hM hf (hmaps hz) _ _).mpr (heq z hz)
 
 /-- If the spatial coefficients factor through the time coefficient as `Aⁱ = A⁰ Mⁱ` on the
 admissible states, then the symbol is `A⁰ (ζ₀ + Σᵢ ζᵢ Mⁱ)`; off the admissible states both sides
