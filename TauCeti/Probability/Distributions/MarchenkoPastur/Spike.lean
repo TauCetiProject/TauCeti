@@ -77,7 +77,7 @@ private lemma sub_one_pos_of_one_add_sqrt_lt {ℓ : ℝ} (hℓ : 1 + √(y : ℝ
 
 /-- For `ℓ > 1 + √y`, the outlier location `ℓ (1 + y / (ℓ - 1))` lies above the upper edge
 `(1 + √y)²` of `MP_y`; the two agree at `ℓ = 1 + √y`, by
-`NNReal.mul_one_add_div_sub_one_one_add_sqrt`. -/
+`Real.mul_one_add_div_sub_one_one_add_sqrt`. -/
 theorem one_add_sqrt_sq_lt_mul_one_add_div_sub_one {ℓ : ℝ} (hℓ : 1 + √(y : ℝ) < ℓ) :
     (1 + √(y : ℝ)) ^ 2 < ℓ * (1 + y / (ℓ - 1)) := by
   have hr := Real.sq_sqrt y.coe_nonneg
@@ -88,17 +88,17 @@ theorem one_add_sqrt_sq_lt_mul_one_add_div_sub_one {ℓ : ℝ} (hℓ : 1 + √(y
   have : 0 < (ℓ - 1 - √(y : ℝ)) ^ 2 / (ℓ - 1) := div_pos (pow_pos (by linarith) 2) hu
   linarith
 
-/-- At the threshold `ℓ = 1 + √y`, the outlier location `ℓ (1 + y / (ℓ - 1))` is the upper edge
-`(1 + √y)²` of `MP_y`. -/
-theorem _root_.NNReal.mul_one_add_div_sub_one_one_add_sqrt (y : ℝ≥0) :
-    (1 + √(y : ℝ)) * (1 + y / (1 + √(y : ℝ) - 1)) = (1 + √(y : ℝ)) ^ 2 := by
+/-- At the threshold `ℓ = 1 + √y`, the outlier location `ℓ (1 + y / (ℓ - 1))` is `(1 + √y)²`, which
+is the upper edge of `MP_y` for `y ≥ 0`. -/
+theorem _root_.Real.mul_one_add_div_sub_one_one_add_sqrt (y : ℝ) :
+    (1 + √y) * (1 + y / (1 + √y - 1)) = (1 + √y) ^ 2 := by
   rw [add_sub_cancel_left, Real.div_sqrt, sq]
 
 /-- At the threshold `ℓ = 1 + √y` with `y > 0`, the numerator `1 - y / (ℓ - 1)²` of the limiting
 squared overlap vanishes. -/
-theorem one_sub_div_sub_one_sq_one_add_sqrt (hy : 0 < y) :
-    1 - (y : ℝ) / (1 + √(y : ℝ) - 1) ^ 2 = 0 := by
-  rw [add_sub_cancel_left, Real.sq_sqrt y.coe_nonneg, div_self (by exact_mod_cast hy.ne'), sub_self]
+theorem _root_.Real.one_sub_div_sub_one_sq_one_add_sqrt {y : ℝ} (hy : 0 < y) :
+    1 - y / (1 + √y - 1) ^ 2 = 0 := by
+  rw [add_sub_cancel_left, Real.sq_sqrt hy.le, div_self hy.ne', sub_self]
 
 /-- For `ℓ > 1 + √y`, the quantity `(ℓ - 1)² - y` is positive. -/
 private lemma sub_one_sq_sub_pos {ℓ : ℝ} (hℓ : 1 + √(y : ℝ) < ℓ) : 0 < (ℓ - 1) ^ 2 - y := by

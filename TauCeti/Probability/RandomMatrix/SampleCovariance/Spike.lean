@@ -32,9 +32,9 @@ import TauCeti.Topology.Order.Lattice
 # The spiked sample covariance matrix
 
 Let `Xₙ` be the top-left `p(n) × n` corner of an array of independent real or complex entries with a
-common sub-Gaussian law of unit second absolute moment, where `p(n) / n → y > 0`, and let
-`T = diag(ℓ, 1, …, 1)` with `ℓ ≥ 0`. The sample covariance `Sₙ = T^{1/2} Xₙ Xₙᴴ T^{1/2} / n` of a
-population with the spike `ℓ` undergoes a phase transition at `ℓ = 1 + √y`. Almost surely:
+common sub-Gaussian law of unit second absolute moment, where `p(n) ≥ 1` and `p(n) / n → y > 0`, and
+let `T = diag(ℓ, 1, …, 1)` with `ℓ ≥ 0`. The sample covariance `Sₙ = T^{1/2} Xₙ Xₙᴴ T^{1/2} / n` of
+a population with the spike `ℓ` undergoes a phase transition at `ℓ = 1 + √y`. Almost surely:
 
 * if `ℓ > 1 + √y`, then the largest eigenvalue of `Sₙ` tends to the outlier `ℓ (1 + y / (ℓ - 1))`,
   and the squared overlap of its unit eigenvectors with the eigenvector of `T` for `ℓ` tends to
@@ -42,9 +42,8 @@ population with the spike `ℓ` undergoes a phase transition at `ℓ = 1 + √y`
 * if `ℓ ≤ 1 + √y`, then the largest eigenvalue tends to the edge `(1 + √y)²` of the
   Marchenko–Pastur law `MP_y`, and the squared overlap tends to `0`.
 
-The two cases agree at the threshold, by
-`NNReal.mul_one_add_div_sub_one_one_add_sqrt` and
-`TauCeti.Probability.one_sub_div_sub_one_sq_one_add_sqrt`.
+The two cases agree at the threshold, by `Real.mul_one_add_div_sub_one_one_add_sqrt` and
+`Real.one_sub_div_sub_one_sq_one_add_sqrt`.
 
 ## Proof
 
@@ -672,7 +671,8 @@ private theorem ae_tendsto_iSup_eigenvalues_and_norm_sq_apply_zero_sampleCovaria
       (Matrix.of fun (i : Fin (p n)) (j : Fin n) ↦ x (i, j) ω))) (e n) i
     rw [he n] at h
     rw [hS n]
-    simpa [Function.comp_def, hfr] using h.symm
+    simp only [Function.comp_def, Pi.smul_apply, smul_eq_mul, map_mul, RingHom.coe_coe, hfr] at h ⊢
+    exact h.symm
   · have h := RingHom.map_dotProduct (f : 𝕜 →+* ℂ) (star (e n)) (e n)
     have hstar : (f : 𝕜 →+* ℂ) ∘ star (e n) = star fun i ↦ f (e n i) :=
       funext fun i ↦ by
@@ -730,10 +730,10 @@ section Gaussian
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {y : ℝ≥0} {p : ℕ → ℕ} [∀ n, NeZero (p n)]
 
 /-- **The largest eigenvalue of the spiked real Wishart ensemble.** Let the entries of an array
-indexed by `ℕ × ℕ` be independent standard real Gaussian variables, `p(n) / n → y > 0`, let `Xₙ` be
-the top-left `p(n) × n` corner and `T = diag(ℓ, 1, …, 1)`. Then almost surely the largest eigenvalue
-of `T^{1/2} Xₙ Xₙᵀ T^{1/2} / n` tends to `ℓ (1 + y / (ℓ - 1))` if `ℓ > 1 + √y` and to `(1 + √y)²` if
-`ℓ ≤ 1 + √y`. -/
+indexed by `ℕ × ℕ` be independent standard real Gaussian variables. Let `p(n) ≥ 1` with
+`p(n) / n → y > 0`, let `Xₙ` be the top-left `p(n) × n` corner and `T = diag(ℓ, 1, …, 1)`. Then
+almost surely the largest eigenvalue of `T^{1/2} Xₙ Xₙᵀ T^{1/2} / n` tends to `ℓ (1 + y / (ℓ - 1))`
+if `ℓ > 1 + √y` and to `(1 + √y)²` if `ℓ ≤ 1 + √y`. -/
 theorem ae_tendsto_iSup_eigenvalues_sampleCovariance_spikedData_gaussianReal
     {x : ℕ × ℕ → Ω → ℝ} (hx : ∀ ij, HasLaw (x ij) (gaussianReal 0 1) P) (hindep : iIndepFun x P)
     (hy : 0 < y) (hp : Tendsto (fun n ↦ (p n : ℝ) / n) atTop (𝓝 y)) :

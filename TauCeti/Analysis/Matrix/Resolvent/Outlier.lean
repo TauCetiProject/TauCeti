@@ -42,6 +42,9 @@ with a common constant, since every eigenvalue eventually stays away from it.
 The vectors `u k` need not be unit vectors, which matters for spiked sample covariance matrices,
 where they are the random rows of the data matrix. An application consists of the convergence of the
 largest eigenvalue of the unperturbed matrices, of the isotropic law, and of the calculus of `s`.
+The secular-sum and overlap arguments are those of the semicircle case,
+`TauCeti.Probability.Distributions.Semicircle.Spike`, for an arbitrary limiting transform `s`; the
+Marchenko–Pastur case is `TauCeti.Probability.Distributions.MarchenkoPastur.Spike`.
 
 ## Main results
 
@@ -54,12 +57,6 @@ largest eigenvalue of the unperturbed matrices, of the isotropic law, and of the
   continuous and nonzero.
 * `TauCeti.tendsto_norm_star_dotProduct_sq_zero_of_tendsto_resolvent`: for `θ ≠ 0` and `s' → +∞` at
   the edge, the squared overlap vanishes in the limit for top eigenvalues that converge to the edge.
-
-## Provenance
-
-The secular-sum and overlap arguments were first formalized for the semicircle law, in
-`TauCeti.Probability.Distributions.Semicircle.Spike`. This file generalizes them from the transform
-of the semicircle law to an arbitrary limiting transform `s`, and that module now applies it.
 
 ## References
 
@@ -102,8 +99,7 @@ private theorem star_dotProduct_inv_sub_smul_one_mulVec_eq_secSum (u : n → �
     rw [← RCLike.algebraMap_eq_ofReal, spectrum.algebraMap_mem_iff]
     exact hA.notMem_spectrum_of_forall_eigenvalues_lt hx
   rw [hA.star_dotProduct_inv_sub_smul_one_mulVec hx', secSum]
-  push_cast
-  rfl
+  simp only [RCLike.ofReal_sum, RCLike.ofReal_div, RCLike.ofReal_sub]
 
 include hA in
 /-- Comparison of the derivative of the secular sum with a difference quotient, at distance at
