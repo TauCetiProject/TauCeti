@@ -52,6 +52,12 @@ theorem reducedMap_mk (B : Type v) [CommRing B] [Algebra R B] (r : R) :
       Ideal.Quotient.mk (I.map (algebraMap R B)) (algebraMap R B r) :=
   (rfl)
 
+/-- The reduced map is the map of quotients induced by the structure map. -/
+theorem reducedMap_eq_quotientMap (B : Type v) [CommRing B] [Algebra R B] :
+    reducedMap I B =
+      Ideal.quotientMap (I.map (algebraMap R B)) (algebraMap R B) Ideal.le_comap_map :=
+  Ideal.Quotient.ringHom_ext <| RingHom.ext fun r ↦ by simp
+
 /-- An étale neighbourhood induces an isomorphism on the closed subscheme defined by `I`. -/
 def IsNeighbourhood : ObjectProperty (CommAlgCat.{v} R) :=
   fun B ↦ Algebra.Etale R B ∧ Function.Bijective (reducedMap I B)
