@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.TensorProduct.Basic
 
 public import Mathlib.RingTheory.TensorProduct.IncludeLeftSubRight
 
+import TauCeti.RingTheory.TensorProduct.Basic
 import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
@@ -199,7 +200,7 @@ theorem exists_includeLeftSubRight_eq [Module.FaithfullyFlat R S] (c : S ⊗[R] 
   obtain ⟨x, hx⟩ := (exact_d₀_d₁ S R (e c)).mp hcycle
   exact ⟨TensorProduct.rid R S x, e.injective ((key₀ x).trans hx)⟩
 
-open Algebra.TensorProduct in
+open _root_.Algebra.TensorProduct in
 /-- **Additive cocycles are coboundaries.** Let `S` be a commutative faithfully flat `R`-algebra
 and `c` an element of `S ⊗[R] S`, with value `c(x, y)` at a pair of points of `S` given by
 `a ⊗ b ↦ x a * y b`. If `c(x₁, x₂) + c(x₂, x₃) = c(x₁, x₃)` at the three coordinate points of `S`
@@ -210,10 +211,8 @@ theorem exists_tmul_one_sub_one_tmul_eq {R S : Type*} [CommRing R] [CommRing S] 
         productMap (includeRight.comp includeLeft) (includeRight.comp includeRight) c =
       productMap (includeLeft : S →ₐ[R] S ⊗[R] (S ⊗[R] S)) (includeRight.comp includeRight) c) :
     ∃ b : S, b ⊗ₜ 1 - 1 ⊗ₜ b = c := by
-  have key (g : S →ₐ[R] S ⊗[R] S) :
-      productMap includeLeft (includeRight.comp g) = map (.id R S) g := by
-    ext <;> simp
-  rw [key, key, AlgHom.productMap_comp_includeLeft_includeRight] at h
+  rw [productMap_includeLeft_includeRight_comp, productMap_includeLeft_includeRight_comp,
+    AlgHom.productMap_comp_includeLeft_includeRight] at h
   refine exists_includeLeftSubRight_eq c ?_
   rw [AlgHom.lTensor_toLinearMap_apply, AlgHom.lTensor_toLinearMap_apply, ← h,
     includeRight_apply]

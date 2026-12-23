@@ -40,6 +40,9 @@ For any `A ⊗[R] B`-algebra `Q` forming scalar towers with both `A` and `B`,
 The algebra `A ⊗[R] B` is the tensor product of `A` and `B` through the products
 `(a ⊗ 1) * (1 ⊗ b)`, in the sense of Mathlib's `IsTensorProduct`
 (`TauCeti.Algebra.TensorProduct.isTensorProduct_mul_includeLeft_includeRight`).
+
+For an algebra map `g : B →ₐ[R] C`, the products `(a ⊗ 1) * (1 ⊗ g b)` in `A ⊗[R] C` are the values
+of the map `id ⊗ g` (`Algebra.TensorProduct.productMap_includeLeft_includeRight_comp`).
 -/
 
 public section
@@ -104,6 +107,14 @@ theorem sum_tmul_eq_one [Fintype T] [Fintype U] (he : ∑ t, e t = 1) (hf : ∑ 
   simp only [← TensorProduct.tmul_sum, ← TensorProduct.sum_tmul, he, hf, one_def]
 
 end Idempotents
+
+/-- The product map `a ⊗ b ↦ (a ⊗ 1) * (1 ⊗ g b)` is the map `id ⊗ g`. -/
+@[simp]
+theorem productMap_includeLeft_includeRight_comp {R A B C : Type*} [CommSemiring R]
+    [CommSemiring A] [Semiring B] [CommSemiring C] [Algebra R A] [Algebra R B] [Algebra R C]
+    (g : B →ₐ[R] C) :
+    productMap (includeLeft : A →ₐ[R] A ⊗[R] C) (includeRight.comp g) = map (.id R A) g := by
+  ext <;> simp
 
 end Algebra.TensorProduct
 

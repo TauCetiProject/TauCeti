@@ -49,36 +49,37 @@ theorem EllipticCurveGeom.exists_isPullback_projModel {S : Scheme.{u}} [CompactS
         IsPullback κ W.projModelOver E.structureMap q ∧ W.projModelZero ≫ κ = q ≫ E.zero := by
   obtain ⟨A⟩ := E.localModel
   -- finitely many charts cover the base
-  let U := A.openCover.finiteSubcover
-  let c (i : U.I₀) := A.chart (A.openCover.idx i.val)
-  -- the map `U.f i` is `(c i).baseMap`, by `finiteSubcover_f` and `openCover_f`
-  have hc (s : S) : ∃ i x, (c i).baseMap x = s := ⟨U.idx s, U.covers s⟩
-  let R (i : U.I₀) : CommRingCat.{u} := (c i).ring
+  obtain ⟨I, hI⟩ := isCompact_univ.elim_finite_subcover (fun i ↦ Set.range (A.chart i).baseMap)
+    (fun i ↦ (A.chart i).baseMap.isOpenEmbedding.isOpen_range)
+    fun s _ ↦ Set.mem_iUnion.mpr (A.covers s)
+  let c (i : I) := A.chart i
+  let R (i : I) : CommRingCat.{u} := (c i).ring
   obtain ⟨W, hWc⟩ := exists_forall_map_evalRingHom_eq (R := fun i ↦ R i) fun i ↦ (c i).equation
-  have hW (i : U.I₀) : (1 : VariableChange (R i)) • W.map (Pi.evalRingHom (fun i ↦ R i) i) =
+  have hW (i : I) : (1 : VariableChange (R i)) • W.map (Pi.evalRingHom (fun i ↦ R i) i) =
       (c i).equation := (one_smul _ _).trans (hWc i)
-  let j (i : U.I₀) : Spec (R i) ⟶ Spec (.of (Π i, R i)) :=
+  let j (i : I) : Spec (R i) ⟶ Spec (.of (Π i, R i)) :=
     Spec.map (CommRingCat.ofHom (Pi.evalRingHom (fun i ↦ R i) i))
-  let q₀ (i : U.I₀) : Spec (R i) ⟶ S := (c i).baseIso.inv ≫ (c i).baseMap
+  let q₀ (i : I) : Spec (R i) ⟶ S := (c i).baseIso.inv ≫ (c i).baseMap
   let q : Spec (.of (Π i, R i)) ⟶ S := inv (sigmaSpec R) ≫ Sigma.desc q₀
-  have hjq (i : U.I₀) : j i ≫ q = q₀ i := by
-    have h : Sigma.ι (fun i ↦ Spec (R i)) i ≫ sigmaSpec R = j i := ι_sigmaSpec R i
-    rw [← h, Category.assoc, IsIso.hom_inv_id_assoc, Sigma.ι_comp_desc]
-  -- finite coproducts of schemes are universal; `sigmaSpec R` is by definition the morphism out of
-  -- the coproduct with components `j i`
+  have hι (i : I) : Sigma.ι (fun i ↦ Spec (R i)) i ≫ sigmaSpec R = j i := ι_sigmaSpec R i
+  have hjq (i : I) : j i ≫ q = q₀ i := by
+    rw [← hι, Category.assoc, IsIso.hom_inv_id_assoc, Sigma.ι_comp_desc]
+  -- finite coproducts of schemes are universal
+  have h : Sigma.desc (Cofan.mk _ j).inj = sigmaSpec R :=
+    Sigma.hom_ext _ _ fun i ↦ by rw [Sigma.ι_comp_desc, cofan_mk_inj, hι]
   obtain ⟨hj⟩ := (Cofan.nonempty_isColimit_iff_isIso_sigmaDesc (Cofan.mk _ j)).mpr
-    (inferInstanceAs (IsIso (sigmaSpec R)))
+    (by rw [h]; infer_instance)
   have hu := FinitaryPreExtensive.isUniversal_finiteCoproducts hj
-  have hk (i : U.I₀) := isPullback_projModelHom _ _ (hW i)
+  have hk (i : I) := isPullback_projModelHom _ _ (hW i)
   obtain ⟨hk'⟩ := hu.nonempty_isColimit_of_isPullback_left j (𝟙 _) W.projModelOver _ _ hk
     (.id_horiz _) (Cofan.mk _ fun i ↦ projModelHom _ _ (hW i)) (.refl _)
   let κ : W.projModel ⟶ E.carrier :=
     Cofan.IsColimit.desc hk' fun i ↦ (c i).modelIso.inv ≫ (c i).toTotal
-  have hκ (i : U.I₀) : projModelHom _ _ (hW i) ≫ κ = (c i).modelIso.inv ≫ (c i).toTotal :=
+  have hκ (i : I) : projModelHom _ _ (hW i) ≫ κ = (c i).modelIso.inv ≫ (c i).toTotal :=
     Cofan.IsColimit.fac hk' _ i
   refine ⟨Π i, R i, inferInstance, q, W, κ, ⟨fun s ↦ ?_⟩, ?_, ?_, ?_, ?_⟩
-  · obtain ⟨i, x, rfl⟩ := hc s
-    exact ⟨j i ((c i).baseIso.hom x), by
+  · obtain ⟨i, hi, x, rfl⟩ := Set.mem_iUnion₂.mp (hI (Set.mem_univ s))
+    exact ⟨j ⟨i, hi⟩ ((c ⟨i, hi⟩).baseIso.hom x), by
       rw [← Scheme.Hom.comp_apply, hjq, ← Scheme.Hom.comp_apply, Iso.hom_inv_id_assoc]⟩
   · have : IsZariskiLocalAtSource (@Etale.{u}) := HasRingHomProperty.instIsZariskiLocalAtSource
     have : Etale (Sigma.desc q₀) := IsZariskiLocalAtSource.sigmaDesc fun i ↦ inferInstance

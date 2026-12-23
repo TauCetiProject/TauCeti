@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.VariableChange.Basic
 
 import TauCeti.RingTheory.Flat.Amitsur.Basic
 import TauCeti.RingTheory.Flat.Amitsur.Unit
+import TauCeti.RingTheory.TensorProduct.Basic
 import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
@@ -116,9 +117,9 @@ theorem evalPair_t (C : VariableChange (S ⊗[R] S)) (x y : S →ₐ[R] T) :
 @[simp]
 theorem evalPair_includeLeft_includeRight (C : VariableChange (S ⊗[R] S)) :
     C.evalPair (includeLeft : S →ₐ[R] S ⊗[R] S) includeRight = C := by
-  have : productMap (includeLeft : S →ₐ[R] S ⊗[R] S) includeRight = .id R _ := by
-    ext <;> simp
-  ext <;> simp [this]
+  have h := AlgHom.productMap_comp_includeLeft_includeRight (.id R (S ⊗[R] S))
+  rw [AlgHom.id_comp, AlgHom.id_comp] at h
+  rw [evalPair_def, h, AlgHom.id_toRingHom, map_id]
 
 /-- Values at pairs of points are compatible with `R`-algebra homomorphisms. -/
 @[simp]
@@ -392,10 +393,7 @@ theorem VariableChange.IsDescentCocycle.exists_notMem_and_smul_map_eq_map
   obtain ⟨f, hf, m, n, hmn, hm⟩ := TauCeti.Amitsur.exists_notMem_and_mul_eq_algebraMap C.u.isUnit
     (by
       have h := congrArg (fun C ↦ (C.u : S ⊗[R] (S ⊗[R] S))) (isDescentCocycle_iff.mp hC)
-      have key (g : S →ₐ[R] S ⊗[R] S) : productMap includeLeft (includeRight.comp g) =
-          Algebra.TensorProduct.map (.id R S) g := by
-        ext <;> simp
-      simpa only [mul_def, Units.val_mul, coe_evalPair_u, key,
+      simpa only [mul_def, Units.val_mul, coe_evalPair_u, productMap_includeLeft_includeRight_comp,
         AlgHom.productMap_comp_includeLeft_includeRight] using h) hI
   refine ⟨f, hf, fun R' _ _ _ ↦ ?_⟩
   refine exists_smul_map_eq_map hC hW _ (isUnit_of_mul_isUnit_left (y := includeRight n) ?_) hm
