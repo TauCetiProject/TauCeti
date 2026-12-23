@@ -72,7 +72,7 @@ instance directedSystem :
   map_self {i} x := by
     rw [transition, RamificationIndex.transitionDegree_refl, map_one, RingHom.coe_one, id_eq]
   map_map {k j i} hij hjk x := by
-    rw [transition, transition, transition, apply_apply, mul_comm,
+    rw [transition, transition, transition, ← map_mul_apply, mul_comm,
       RamificationIndex.transitionDegree_trans]
 
 end PNatColimit
@@ -213,7 +213,7 @@ variable (ψ) in
 /-- The ring automorphism of the colimit induced by `ψ k`: it sends `mk ψ n x` to
 `mk ψ n (ψ k x)`, and its inverse sends `mk ψ n x` to `mk ψ (n * k) x`. -/
 def ringEquiv (k : ℕ+) : ψ.PNatColimit ≃+* ψ.PNatColimit :=
-  RingEquiv.ofRingHom (map ψ ψ (ψ k) (ψ.apply_apply_comm k))
+  RingEquiv.ofRingHom (map ψ ψ (ψ k) (apply_apply_comm ψ k))
     (lift ψ (fun n ↦ mk ψ (n * k)) fun m j x ↦ by rw [mul_right_comm, mk_mul_apply])
     (by ext n x; simp)
     (by ext n x; simp)

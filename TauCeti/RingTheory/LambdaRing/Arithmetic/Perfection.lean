@@ -81,18 +81,6 @@ variable {A B C : Type*} [CommRing A] [CommRing B] [CommRing C]
 
 namespace ArithmeticLambdaStructure
 
-/-- Applying two coefficient maps to a big Witt vector in succession applies their composite. -/
-private theorem map_map {R R' R'' : Type*} [CommRing R] [CommRing R'] [CommRing R'']
-    {S : BigWitt.TruncationSet} (g : R' →+* R'') (f : R →+* R') (x : BigWittVector S R) :
-    BigWittVector.map g (BigWittVector.map f x) = BigWittVector.map (g.comp f) x := by
-  rw [BigWittVector.map_comp, RingHom.comp_apply]
-
-/-- `W(g)(s(ψ_n a)) = W(g ∘ ψ_n)(s(a))`, since `ψ_n` is a `Λ`-map. -/
-private theorem map_coaction_adams {Λ : ArithmeticLambdaStructure A} (g : A →+* B) (n : ℕ+)
-    (a : A) : BigWittVector.map g (Λ.coaction (Λ.adams n a)) =
-      BigWittVector.map (g.comp (Λ.adams n)) (Λ.coaction a) := by
-  rw [coaction_adams, ← map_adams_coaction, map_map]
-
 /-! ### Perfect `Λ`-structures -/
 
 /-- A `Λ`-structure is **perfect** if every Adams operation `ψ_n` is bijective. -/
@@ -222,8 +210,8 @@ def perfection : ArithmeticLambdaStructure Λ.Perfection where
     have hcomp : (perfectionCoaction Λ).comp (PNatColimit.mk Λ.adamsMonoidHom n) =
         (BigWittVector.map (PNatColimit.mk Λ.adamsMonoidHom n)).comp Λ.coaction :=
       RingHom.ext (perfectionCoaction_mk n)
-    rw [perfectionCoaction_mk, BigWittVector.comul_map, ← map_coaction_coaction, map_map, hcomp,
-      ← map_map]
+    rw [perfectionCoaction_mk, BigWittVector.comul_map, ← map_coaction_coaction,
+      BigWittVector.map_map, hcomp, ← BigWittVector.map_map]
 
 @[simp]
 theorem perfection_coaction_mk (n : ℕ+) (a : A) :
@@ -311,8 +299,8 @@ private theorem map_coaction_of_comp_mk (g : Λ.Perfection →+* B)
     (hF : ∀ n, g.comp (PNatColimit.mk Λ.adamsMonoidHom n) = F n) (z : Λ.Perfection) :
     BigWittVector.map g (Λ.perfection.coaction z) = Λ'.coaction (g z) := by
   obtain ⟨n, a, rfl⟩ := PNatColimit.exists_eq_mk z
-  rw [perfection_coaction_mk, map_map, hF, (F n).map_coaction, ← RingHom.comp_apply g, hF,
-    RingHom.coe_coe]
+  rw [perfection_coaction_mk, BigWittVector.map_map, hF, (F n).map_coaction,
+    ← RingHom.comp_apply g, hF, RingHom.coe_coe]
 
 /-! ### The universal property -/
 
@@ -330,6 +318,12 @@ theorem desc_mk (F : ℕ+ → ArithmeticLambdaHom Λ Λ')
     desc F hF (PNatColimit.mk _ n a) = F n a :=
   PNatColimit.lift_mk _ _ n a
 
+@[simp]
+theorem desc_of (F : ℕ+ → ArithmeticLambdaHom Λ Λ')
+    (hF : ∀ m k a, F (m * k) (Λ.adams k a) = F m a) (a : A) :
+    desc F hF (PNatColimit.of _ a) = F 1 a := by
+  rw [← PNatColimit.mk_one, desc_mk]
+
 /-- `Λ`-maps out of `A^perf` agree once they agree on every stage. -/
 @[ext]
 theorem hom_ext {g₁ g₂ : ArithmeticLambdaHom Λ.perfection Λ'}
@@ -344,20 +338,16 @@ restriction along the canonical map `A → A^perf` is a bijection from `Λ`-maps
 `Λ`-maps `A → B`. Its inverse extends `f : A → B` to `mk n a ↦ ψ_n⁻¹ (f a)`. -/
 def lift (h : Λ'.IsPerfect) : ArithmeticLambdaHom Λ Λ' ≃ ArithmeticLambdaHom Λ.perfection Λ' where
   toFun f := desc (fun n ↦ (h.adamsInvHom n).comp f) fun m k a ↦ by
-    rw [ArithmeticLambdaHom.comp_apply, ArithmeticLambdaHom.comp_apply, f.map_adams,
-      IsPerfect.coe_adamsInvHom, IsPerfect.coe_adamsInvHom, IsPerfect.adamsEquiv_symm_mul_adams]
+    simp only [ArithmeticLambdaHom.comp_apply, f.map_adams, IsPerfect.coe_adamsInvHom,
+      IsPerfect.adamsEquiv_symm_mul_adams]
   invFun g := g.comp (ofHom Λ)
   left_inv f := by
     ext a
-    rw [ArithmeticLambdaHom.comp_apply, coe_ofHom, ← PNatColimit.mk_one, desc_mk,
-      ArithmeticLambdaHom.comp_apply, IsPerfect.coe_adamsInvHom, RingEquiv.symm_apply_eq,
-      IsPerfect.adamsEquiv_apply, adams_one, RingHom.id_apply]
+    simp [RingEquiv.symm_apply_eq]
   right_inv g := by
     ext n a
     -- `g (of a) = g (ψ_n (mk n a)) = ψ_n (g (mk n a))`
-    rw [desc_mk, ArithmeticLambdaHom.comp_apply, ArithmeticLambdaHom.comp_apply, coe_ofHom,
-      IsPerfect.coe_adamsInvHom, RingEquiv.symm_apply_eq, IsPerfect.adamsEquiv_apply,
-      ← g.map_adams, perfection_adams_mk, mk_adams]
+    simp [RingEquiv.symm_apply_eq, ← g.map_adams]
 
 @[simp]
 theorem lift_mk (h : Λ'.IsPerfect) (f : ArithmeticLambdaHom Λ Λ') (n : ℕ+) (a : A) :
@@ -415,10 +405,9 @@ theorem lift_comp_map (h : Λ''.IsPerfect) (g : ArithmeticLambdaHom Λ' Λ'')
 /-- The universal property is natural in the perfect target. -/
 theorem comp_lift (h' : Λ'.IsPerfect) (h'' : Λ''.IsPerfect) (g : ArithmeticLambdaHom Λ' Λ'')
     (f : ArithmeticLambdaHom Λ Λ') : g.comp (lift h' f) = lift h'' (g.comp f) := by
-  ext n a
-  rw [ArithmeticLambdaHom.comp_apply, lift_mk, lift_mk, eq_comm, RingEquiv.symm_apply_eq,
-    IsPerfect.adamsEquiv_apply, ← g.map_adams, IsPerfect.adams_adamsEquiv_symm,
-    ArithmeticLambdaHom.comp_apply]
+  apply (lift h'').symm.injective
+  ext a
+  simp
 
 end Perfection
 
