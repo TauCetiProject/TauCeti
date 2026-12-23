@@ -182,17 +182,7 @@ theorem isFiberwiseFullyFaithful_snd (hf : f.IsFiberwiseFullyFaithful) :
 
 section Descent
 
-variable {Y' : StackInGroupoids.{u}} (g : Hom Y' Y) (f : Hom X Y)
-
-/-- An object `z` of `Y'` is isomorphic to a value of the projection `Y' ×_Y X ⟶ Y'` exactly when
-`g z` is isomorphic to a value of `f`. -/
-lemma essImage_fst_app_iff {T : Scheme.{u}} (z : Y'.toSchPseudofunctor.obj (.mk (op T))) :
-    ((Stack.twoFiberProduct.fst.{u + 1, u} g f).app (.mk (op T))).toFunctor.essImage z ↔
-      (f.app (.mk (op T))).toFunctor.essImage ((g.app (.mk (op T))).toFunctor.obj z) :=
-  ⟨fun ⟨w, ⟨e⟩⟩ ↦ ⟨w.snd, ⟨w.iso.symm ≪≫ (g.app _).toFunctor.mapIso e⟩⟩,
-    fun ⟨x, ⟨e⟩⟩ ↦ ⟨⟨z, x, e.symm⟩, ⟨Iso.refl _⟩⟩⟩
-
-variable {f}
+variable {Y' : StackInGroupoids.{u}} (g : Hom Y' Y) {f : Hom X Y}
 
 /-- **Descent of full faithfulness.** If `g : Y' ⟶ Y` is fppf-locally essentially surjective and the
 projection `Y' ×_Y X ⟶ Y'` is fully faithful on fibres, then so is `f : X ⟶ Y`. -/

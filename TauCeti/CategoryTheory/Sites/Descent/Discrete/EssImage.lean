@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Subfunctor.Image
 public import TauCeti.CategoryTheory.Bicategory.Functor.TwoFiberProduct
 public import TauCeti.CategoryTheory.Sites.Descent.Discrete
+import TauCeti.CategoryTheory.Sites.Descent.StrongTrans
 
 /-!
 # The essential image of a strong transformation to a discrete pseudofunctor
@@ -21,8 +22,9 @@ The transformation `q` factors through the discrete pseudofunctor of its essenti
 transformation whose components are essentially surjective, and which are full or faithful
 whenever those of `q` are. So when `q` is fully faithful on every fibre, `X` is equivalent to the
 discrete pseudofunctor of a subpresheaf of `E`: a category fibred in groupoids which is fully
-faithful over a category fibred in sets is itself fibred in sets, up to equivalence. This is how
-a base change of a monomorphism of stacks along a sheaf is identified with a subsheaf of it.
+faithful over a category fibred in sets is itself fibred in sets, up to equivalence. If moreover `X`
+is a stack, the essential image is a sheaf. This is how a base change of a monomorphism of stacks
+along a sheaf is identified with a subsheaf of it.
 
 The essential image is unchanged by isomorphisms of transformations and by precomposition with
 essentially surjective transformations, it is the image presheaf for the transformation induced
@@ -40,6 +42,8 @@ of the elements which `y` sends into the essential image of the component of `f`
   fully faithful.
 * `CategoryTheory.Pseudofunctor.StrongTrans.toEssImageCompι`: the corestriction followed by the
   inclusion of the essential image is isomorphic to `q`.
+* `CategoryTheory.Pseudofunctor.StrongTrans.isSheaf_essImage`: the essential image of a stack under
+  a transformation which is fully faithful on fibres is a sheaf.
 * `CategoryTheory.Pseudofunctor.StrongTrans.essImage_ofPresheafMap`: the essential image of the
   transformation induced by a morphism of presheaves is its image.
 * `CategoryTheory.Pseudofunctor.StrongTrans.essImage_twoFiberProduct_fst`: the essential image of a
@@ -175,6 +179,14 @@ instance isEquivalence_toEssImage_app (q : X ⟶ ofPresheaf.{w'} E) (a : Locally
     [(q.app a).toFunctor.Full] [(q.app a).toFunctor.Faithful] :
     ((toEssImage q).app a).toFunctor.IsEquivalence where
 
+/-- If `X` is a stack and `q : X ⟶ ofPresheaf E` is fully faithful on fibres, then the essential
+image of `q` is a sheaf. The presheaf `E` need not be one. -/
+theorem isSheaf_essImage (J : GrothendieckTopology C) [X.IsStack J] (q : X ⟶ ofPresheaf.{w'} E)
+    [∀ a, (q.app a).toFunctor.Full] [∀ a, (q.app a).toFunctor.Faithful] :
+    Presieve.IsSheaf J (essImage q).toFunctor :=
+  (isStack_ofPresheaf_iff.{w'} _ J).1
+    ((isStack_iff_of_isEquivalence (toEssImage q) fun _ ↦ inferInstance).1 inferInstance)
+
 /-- **Essential image of a base change.** For a morphism of presheaves `β : E' ⟶ E`, the essential
 image of the first projection `E' ×_E X ⟶ E'` of the 2-fibre product of `ofPresheafMap β` and
 `q : X ⟶ ofPresheaf E` is the preimage under `β` of the essential image of `q`. -/
@@ -198,10 +210,9 @@ lemma mem_essImage_twoFiberProduct_fst_iff
     e ∈ (essImage (twoFiberProduct.fst y f)).obj U ↔
       (f.app (.mk U)).toFunctor.essImage
         ((y.app (.mk U)).toFunctor.obj ((ofPresheaf.objEquiv U).symm e)) := by
-  refine (mem_essImage_iff _ _).trans ⟨fun ⟨z, hz⟩ ↦ ⟨z.snd, ⟨?_⟩⟩, fun ⟨x, ⟨a⟩⟩ ↦
-    ⟨⟨(ofPresheaf.objEquiv.{w'} U).symm e, x, a.symm⟩,
-      (ofPresheaf.objEquiv.{w'} U).apply_symm_apply e⟩⟩
-  have : z.fst = (ofPresheaf.objEquiv.{w'} U).symm e := (Equiv.eq_symm_apply _).2 hz
-  exact z.iso.symm ≪≫ eqToIso (congrArg _ this)
+  rw [← twoFiberProduct.essImage_fst_app_iff, mem_essImage_iff]
+  -- Isomorphic objects of the discrete fibre of `ofPresheaf E` are equal.
+  exact exists_congr fun z ↦ ⟨fun hz ↦ ⟨eqToIso ((Equiv.eq_symm_apply _).2 hz)⟩,
+    fun ⟨a⟩ ↦ (ofPresheaf.eq_of_hom (X := U) a.hom).trans (Equiv.apply_symm_apply _ e)⟩
 
 end CategoryTheory.Pseudofunctor.StrongTrans

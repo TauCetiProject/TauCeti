@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.Stack.FullyFaithful
 public import TauCeti.AlgebraicGeometry.Stack.Representable.SchemeProperty
 public import TauCeti.CategoryTheory.Sites.Descent.Discrete.EssImage
-import TauCeti.CategoryTheory.Sites.Descent.StrongTrans
 
 /-!
 # Representable properties of fully faithful morphisms
@@ -64,9 +63,8 @@ theorem isSheaf_essImage {G : Sheaf Scheme.fppfTopology.{u} (Type u)} {q : X.Hom
   let q' : X.toSchPseudofunctor ⟶ Pseudofunctor.ofPresheaf.{u + 1} G.obj := q
   have (S : LocallyDiscrete Scheme.{u}ᵒᵖ) : (q'.app S).toFunctor.Full := (hq S.as.unop).1
   have (S : LocallyDiscrete Scheme.{u}ᵒᵖ) : (q'.app S).toFunctor.Faithful := (hq S.as.unop).2
-  rw [isSheaf_iff_isSheaf_of_type, ← Pseudofunctor.isStack_ofPresheaf_iff.{u + 1}]
-  exact (Pseudofunctor.isStack_iff_of_isEquivalence
-    (Pseudofunctor.StrongTrans.toEssImage.{u + 1, u} q') fun _ ↦ inferInstance).1 X.isStack
+  exact (isSheaf_iff_isSheaf_of_type _ _).2
+    (Pseudofunctor.StrongTrans.isSheaf_essImage.{u + 1, u} Scheme.fppfTopology q')
 
 namespace Hom
 

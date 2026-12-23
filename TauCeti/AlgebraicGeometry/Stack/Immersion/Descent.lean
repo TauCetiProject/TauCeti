@@ -82,7 +82,7 @@ private lemma preimage_essImage_fst {T U : Scheme.{u}} (y : Hom (ofScheme T) Y)
     (E := yoneda.obj T) y f (s ≫ v)).trans (Iff.trans ?_
       ((Pseudofunctor.StrongTrans.mem_essImage_twoFiberProduct_fst_iff.{u + 1, u}
         (E := yoneda.obj U) t (Stack.twoFiberProduct.fst.{u + 1, u} g f) s).trans
-          (essImage_fst_app_iff g f _)).symm)
+          Stack.twoFiberProduct.essImage_fst_app_iff.{u + 1, u}).symm)
   refine (f.app (.mk (op V))).toFunctor.essImage.prop_iff_of_iso ?_
   exact a ≪≫ (Cat.Hom.toNatIso (Y.toSchPseudofunctor.mapComp v.op.toLoc s.op.toLoc)).app _ ≪≫
     (Y.toSchPseudofunctor.map s.op.toLoc).toFunctor.mapIso e.symm ≪≫

@@ -46,6 +46,8 @@ objects of `A` whose image in `B` is equipped with a lift along `G` is equivalen
   `CategoryTheory.Limits.CategoricalPullback.essSurj_π₁`,
   `CategoryTheory.Limits.CategoricalPullback.isEquivalence_π₁`: the same for the first projection
   out of the categorical pullback along `G`;
+* `CategoryTheory.Limits.CategoricalPullback.essImage_π₁_iff`: the essential image of the first
+  projection consists of the objects which `F` sends into the essential image of `G`;
 * `CategoryTheory.Limits.CategoricalPullback.map_injective_of_faithful_π₁`,
   `CategoryTheory.Limits.CategoricalPullback.map_surjective_of_full_π₁`: over a groupoid, a
   faithful or full first projection makes `G` faithful or full on morphisms out of objects whose
@@ -142,6 +144,13 @@ the structural isomorphisms. -/
 instance full_π₁ [G.Full] : (π₁ F G).Full where
   map_surjective {x y} (g : x.fst ⟶ y.fst) :=
     ⟨⟨g, G.preimage (x.iso.inv ≫ F.map g ≫ y.iso.hom), by simp⟩, rfl⟩
+
+variable {F G} in
+/-- An object `a` lies in the essential image of the first projection out of `F ⊡ G` exactly when
+`F a` lies in the essential image of `G`. -/
+lemma essImage_π₁_iff {a : A} : (π₁ F G).essImage a ↔ G.essImage (F.obj a) :=
+  ⟨fun ⟨z, ⟨e⟩⟩ ↦ ⟨z.snd, ⟨z.iso.symm ≪≫ F.mapIso e⟩⟩,
+    fun ⟨c, ⟨e⟩⟩ ↦ ⟨⟨a, c, e.symm⟩, ⟨Iso.refl _⟩⟩⟩
 
 /-- The first projection out of the categorical pullback along an essentially surjective functor
 is essentially surjective: an object `a` lifts to `(a, c, F a ≅ G c)` for any `c` with
