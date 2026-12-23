@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Subalgebra.Basic
+public import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 public import TauCeti.Algebra.Category.ModuleCat.Smooth.Basic
 public import TauCeti.CategoryTheory.ObjectProperty.Kernels
 
@@ -18,7 +19,8 @@ For an associative `R`-algebra `A` and a character `χ : Subalgebra.center R A �
 an additional `R`-module structure on a bundled `A`-module. This is equivalent to requiring
 that every element of `ker χ` annihilate the module. Restriction through the inverse of an
 algebra equivalence transports this property to the character precomposed with the inverse
-center equivalence; `discreteCentralCharacterTwist` lifts this functor to the discrete fibers.
+center equivalence; `discreteCentralCharacterTwist` lifts this functor to the discrete fibers,
+where it preserves finite limits, finite colimits and direct sums.
 
 The property is closed under subobjects, quotients, all limits and all colimits. Its native
 full subcategory is therefore abelian. Intersecting with `discreteModules A` gives
@@ -138,6 +140,11 @@ theorem discreteCentralCharacterModules_iff (M : ModuleCat.{v} A) :
       discreteModules A M ∧ centralCharacterModules χ M :=
   Iff.rfl
 
+/-- Discrete modules with a strict central character are discrete. -/
+theorem discreteCentralCharacterModules_le_discreteModules :
+    discreteCentralCharacterModules.{v} χ ≤ discreteModules A :=
+  inf_le_left
+
 /-- Discrete strict-character modules are closed under subobjects. -/
 instance : (discreteCentralCharacterModules.{v} χ).IsClosedUnderSubobjects where
   prop_of_mono f _ h := ⟨(discreteModules A).prop_of_mono f h.1,
@@ -238,6 +245,34 @@ theorem discreteCentralCharacterTwist_comp_ι (e : A ≃ₐ[R] B) (he : Continuo
     discreteCentralCharacterTwist.{v} χ e he ⋙ (discreteCentralCharacterModules _).ι =
       (discreteCentralCharacterModules χ).ι ⋙ ModuleCat.restrictScalars e.symm.toRingHom :=
   rfl
+
+/-- Twisting strict discrete character fibers preserves finite limits, in particular kernels. -/
+instance preservesFiniteLimits_discreteCentralCharacterTwist (e : A ≃ₐ[R] B)
+    (he : Continuous e.symm) :
+    PreservesFiniteLimits (discreteCentralCharacterTwist.{v} χ e he) :=
+  have : PreservesFiniteLimits
+      (discreteCentralCharacterTwist.{v} χ e he ⋙ (discreteCentralCharacterModules _).ι) := by
+    rw [discreteCentralCharacterTwist_comp_ι]
+    infer_instance
+  preservesFiniteLimits_of_reflects_of_preserves _ (discreteCentralCharacterModules _).ι
+
+/-- Twisting strict discrete character fibers preserves the colimits of every shape which exist
+for abelian groups, in particular direct sums. -/
+instance preservesColimitsOfShape_discreteCentralCharacterTwist (e : A ≃ₐ[R] B)
+    (he : Continuous e.symm) (J : Type*) [Category* J] [HasColimitsOfShape J AddCommGrpCat.{v}] :
+    PreservesColimitsOfShape J (discreteCentralCharacterTwist.{v} χ e he) :=
+  have : PreservesColimitsOfShape J
+      (discreteCentralCharacterTwist.{v} χ e he ⋙ (discreteCentralCharacterModules _).ι) := by
+    rw [discreteCentralCharacterTwist_comp_ι]
+    infer_instance
+  preservesColimitsOfShape_of_reflects_of_preserves _ (discreteCentralCharacterModules _).ι
+
+/-- Twisting strict discrete character fibers preserves finite colimits, in particular
+cokernels. -/
+instance preservesFiniteColimits_discreteCentralCharacterTwist (e : A ≃ₐ[R] B)
+    (he : Continuous e.symm) :
+    PreservesFiniteColimits (discreteCentralCharacterTwist.{v} χ e he) where
+  preservesFiniteColimits _ _ _ := inferInstance
 
 end Transport
 

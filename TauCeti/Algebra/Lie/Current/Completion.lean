@@ -273,6 +273,14 @@ theorem limSmul_toCompletedEnveloping {M : ModuleCat UK}
   rw [coe_toCompletedEnveloping]
   exact ModuleTower.limSmul_toLimQuotients hM b m
 
+/-- On a smooth module, a scalar of `R` acts through `Û` as it does through `U`. -/
+@[simp]
+theorem algebraMap_limSmul {M : ModuleCat UK}
+    (hM : smoothModules (fun n : ℕ ↦ orderLeftIdeal Φ hΦ hΦs a n) M) (r : R) (m : M) :
+    ModuleTower.limSmul hM (algebraMap R (CompletedEnveloping Φ hΦ hΦs a) r) m =
+      algebraMap R UK r • m := by
+  rw [← AlgHom.commutes (toCompletedEnveloping Φ hΦ hΦs a), limSmul_toCompletedEnveloping]
+
 /-- The unit of the completed enveloping algebra acts trivially on a smooth module. -/
 @[simp]
 theorem one_limSmul {M : ModuleCat UK}
