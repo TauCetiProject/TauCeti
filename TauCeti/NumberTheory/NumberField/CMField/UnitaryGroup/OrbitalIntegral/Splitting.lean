@@ -83,11 +83,6 @@ theorem orbitalIntegral_eq_mul [MeasurableSpace (adelicUnitaryGroup E s)]
       rw [(mem_centralizer_singleton_iff.1 ha : a * γ = γ * a), mul_inv_cancel_right]
     simpa only [h_comm, Subgroup.smul_def, smul_eq_mul, Pi.one_def] using
       V.kernelTerm_rationalEmbedding_mul_mul k φ 1 a γ x x
-  have h_le : (centralizer {γ}).map V.rationalEmbedding ≤ V.rationalPoints := by
-    rw [rationalPoints_def]
-    exact Subgroup.map_le_range _ _
-  have : Countable ((centralizer {γ}).map V.rationalEmbedding) :=
-    (Subgroup.inclusion_injective h_le).countable
   -- insert the cutoff, translate by `g`, and split `G(s)` into its real and finite parts
   rw [V.orbitalIntegral_eq_integral_kernelTerm μ hk hφ, hβ.integral_cutoffMeasure h_meas h_inv,
     ← integral_prod_mul,

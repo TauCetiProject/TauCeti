@@ -16,35 +16,36 @@ import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.OrbitCu
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Compact
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Discrete
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Haar
-import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Landherr
 
 /-!
 # Comparison of orbital integrals for spaces with different signs
 
-Let `E` be a CM field and `P` an irreducible polynomial over `E` all of whose complex roots lie on
-the unit circle. For a hermitian space `V` with an adelic frame of signs `s` and a function `k ⊗ φ`
-on the adelic unitary group `G(s)`, with `k` measurable of enough decay and `φ` measurable and
-bounded with compact support, the terms of the automorphic kernel at the rational points with
-characteristic polynomial `P` have the integral `J_P(k ⊗ φ)` over `Γ_V \ G(s)`. This file shows that
-`J_P(k ⊗ φ)` depends on the signs only through integrals over `G_∞(s)`: up to the number of
-rearrangements of the roots that fix `s`, it is the sum over the orders `σ` of the roots of the
-integrals of `k (h⁻¹ t_σ h)`, times a number `c` that is the same for all spaces and all signs
-(`TauCeti.FramedHermitianSpace.exists_card_mul_integral_partialKernel_eq`). Here `t_σ ∈ G_∞(s)` is
-the diagonal matrix of the roots in the order `σ`.
+Let `E` be a CM field with an even number of infinite places that contains primitive fourth and
+seventh roots of unity, `Φ` a CM type of `E`, and `P` an irreducible polynomial over `E` all of
+whose complex roots lie on the unit circle. For a hermitian space `V` with an adelic frame of signs
+`s` and a function `k ⊗ φ` on the adelic unitary group `G(s)`, with `k` measurable of enough decay
+and `φ` measurable and bounded with compact support, the terms of the automorphic kernel at the
+rational points with characteristic polynomial `P` have the integral `J_P(k ⊗ φ)` over
+`Γ_V \ G(s)`. This file shows that `J_P(k ⊗ φ)` depends on the signs only through integrals over
+`G_∞(s)`: up to the number of rearrangements of the roots that fix `s`, it is the sum over the
+orders `σ` of the roots of the integrals of `k (h⁻¹ t_σ h)`, times a number `c` that is the same for
+all spaces and all signs (`TauCeti.FramedHermitianSpace.exists_card_mul_integral_partialKernel_eq`).
+Here `t_σ ∈ G_∞(s)` is the element whose component at each infinite place `w`, read through `Φ_w`,
+is the diagonal matrix of the numbered roots of `P` in the order `σ_w`.
 
 The number `c` is a sum of finite orbital integrals. For one class it is computed in a space of
 signs `(1, …, 1)`, whose rational points are discrete in the finite adelic group. The classes with
 given signs correspond to the classes with signs `1` when the number of infinite places is even, by
-`TauCeti.FrameClass.exists_perm_image_signedClasses_eq`, and matching points have conjugate finite
-components and centralisers. By Landherr's theorem every class with the signs of `V` comes from a
-rational point of `V`; this is where the roots of unity in `E` are used.
+`TauCeti.FrameClass.exists_perm_image_signedClasses_eq`; this is where the evenness is used.
+Matching points have conjugate finite components and centralisers. By Landherr's theorem every class
+with the signs of `V` comes from a rational point of `V`
+(`TauCeti.FramedHermitianSpace.exists_frameClass_eq_of_mem_signedClasses`); this is where the roots
+of unity are used.
 
 ## Main results
 
 * `TauCeti.FramedHermitianSpace.exists_orbitalIntegral_eq_integral_mul`: the orbital integrals at
   matching points have the same finite factor.
-* `TauCeti.FramedHermitianSpace.exists_frameClass_eq_of_mem_signedClasses`: classes with the signs
-  of a space come from the space.
 * `TauCeti.FramedHermitianSpace.exists_card_mul_integral_partialKernel_eq`: the part of the
   geometric side with characteristic polynomial `P`.
 
@@ -52,7 +53,8 @@ rational point of `V`; this is where the roots of unity in `E` are used.
 
 Adapted from `New.Space.exists_classIntegral_eq`, `New.Space.exists_tsum_signedClasses_eq` and
 `New.Space.exists_geometricSide_singleton_eq` in
-`src/Lib/Adelic/TraceFormula/TraceComparison.lean` of
+`src/Lib/Adelic/TraceFormula/TraceComparison.lean`, and from `New.Space.hasSum_classIntegral` in
+`src/Lib/Adelic/TraceFormula/OrbitalUnfolding.lean`, of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0;
 descended from https://github.com/lsernau/grh-lean). There the kernels are those of the discrete
 series; here `k` is any kernel with enough decay.
@@ -67,38 +69,21 @@ namespace TauCeti.FramedHermitianSpace
 
 open infiniteAdelicUnitaryGroup
 
-variable {E : Type} [Field E] [NumberField E] [IsCMField E] {ι : Type*} [Fintype ι]
-  [DecidableEq ι] {s : ι → ℤˣ}
+section General
 
-/-- If the class of `γ` has the signs `s (σ_w⁻¹ i)` at the roots, the archimedean component of `γ`
-in `G_∞(s)` is conjugate to the diagonal matrix `t` of the roots in the order `σ`. -/
-private theorem exists_infiniteRationalEmbedding_eq_conj
-    (V : FramedHermitianSpace E s) {Φ : CMType E} {γ : unitaryGroupOf V.gram} {x : GL ι 𝔸ᶠ[E]}
-    {y : GL ι E} (h_class : V.frameClass γ = .mk x y) {σ : InfinitePlace E → Perm ι}
-    (hx : (y : Matrix ι ι E).HasSignType x Φ
-      (fun w i ↦ SignType.sign (s ((σ w).symm i) : ℤ)) 1 {1})
-    {t : infiniteAdelicUnitaryGroup E s}
-    (ht : ∀ w, ((Φ.unitaryAt w s t : GL ι ℂ) : Matrix ι ι ℂ) = diagonal fun i ↦
-      ((y : Matrix ι ι E).charpoly.map (Φ.embedding w)).rootEnumeration ℂ ι (σ w i)) :
-    ∃ g : infiniteAdelicUnitaryGroup E s, V.infiniteRationalEmbedding γ = g * t * g⁻¹ := by
-  obtain ⟨W, hy, rfl, hW⟩ := exists_unitaryAt_infiniteRationalEmbedding_eq_diagonal hx
-  have h_class' : V.frameClass γ = W.frameClass ⟨y, hy⟩ := by rw [h_class, W.frameClass_def]
-  obtain ⟨z, hz, hγ⟩ := (V.frameClass_eq_frameClass_iff W).1 h_class'
-  obtain ⟨g, hg⟩ := V.exists_rationalEmbedding_eq_conj W hz
-  have h_t : W.infiniteRationalEmbedding ⟨y, hy⟩ = t :=
-    Φ.ext_unitaryAt fun w ↦ Subtype.ext (Units.ext ((hW w).trans (ht w).symm))
-  refine ⟨adelicUnitaryGroup.infinitePart E s g, ?_⟩
-  rw [← infinitePart_rationalEmbedding, hg γ ⟨y, hy⟩ hγ, map_mul, map_mul, map_inv,
-    infinitePart_rationalEmbedding, h_t]
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {ι : Type*} [Fintype ι]
+  [DecidableEq ι]
 
 /-- **The finite factor of an orbital integral does not depend on the signs.** Let `V'` be a space
 such that `G_∞(s')` is compact, `y` a rational point of `V'`, and `φ` a measurable function on
 `G_f`. There is a number `c` with the following property. Let `V` be a space of any signs `s`, and
 `γ` a rational point of `V` with the class of `(u x'_f, y)`, for the finite frame `x'_f` of `V'` and
-some `u ∈ GL_n(𝔸_f)` commuting with the centraliser of `y`. Suppose that `(y, u x'_f)` has the sign
-`s (σ_w⁻¹ i)` at the `i`-th root at each infinite place `w`, and let `t ∈ G_∞(s)` be the diagonal
-matrix of the roots in the order `σ`. Then, for Haar measures `μ = ν × νf` and every measurable `k`,
-the orbital integral of `k ⊗ φ` at `γ` is the integral of `k (h⁻¹ t h)` over `G_∞(s)`, times `c`. -/
+some `u ∈ GL_n(𝔸_f)` commuting with the centraliser of `y`. Let `Φ` be a CM type. Suppose that
+`(y, u x'_f)` has the sign `s (σ_w⁻¹ i)` at the `i`-th root at each infinite place `w`, read through
+`Φ_w`, and let `t ∈ G_∞(s)` be the element whose component at each `w`, read through `Φ_w`, is the
+diagonal matrix of the numbered roots in the order `σ_w`. Then, for Haar measures `μ = ν × νf` and
+every measurable `k`, the orbital integral of `k ⊗ φ` at `γ` is the integral of `k (h⁻¹ t h)` over
+`G_∞(s)`, times `c`. -/
 theorem exists_orbitalIntegral_eq_integral_mul [MeasurableSpace (finiteAdelicUnitaryGroup E ι)]
     [BorelSpace (finiteAdelicUnitaryGroup E ι)] {s' : ι → ℤˣ}
     [CompactSpace (infiniteAdelicUnitaryGroup E s')] (V' : FramedHermitianSpace E s')
@@ -123,11 +108,7 @@ theorem exists_orbitalIntegral_eq_integral_mul [MeasurableSpace (finiteAdelicUni
       ∀ {k : infiniteAdelicUnitaryGroup E s → ℂ}, Measurable k →
         V.orbitalIntegral μ k φ γ = (∫ h, k (h⁻¹ * t * h) ∂ν) * c := by
   let Δ := (centralizer {y}).map V'.finiteRationalEmbedding
-  have h_le : Δ ≤ V'.finiteRationalPoints := by
-    rw [finiteRationalPoints_def]
-    exact Subgroup.map_le_range _ _
-  have : DiscreteTopology Δ :=
-    DiscreteTopology.of_subset (V'.discreteTopology_finiteRationalPoints) h_le
+  have : DiscreteTopology Δ := V'.discreteTopology_map_finiteRationalEmbedding _
   have : IsClosed (Δ : Set (finiteAdelicUnitaryGroup E ι)) := Δ.isClosed_of_discreteTopology
   have : Countable Δ := Δ.countable_of_discreteTopology
   have : HasOrbitCutoff (Measure.count : Measure Δ) (finiteAdelicUnitaryGroup E ι) :=
@@ -147,36 +128,12 @@ theorem exists_orbitalIntegral_eq_integral_mul [MeasurableSpace (finiteAdelicUni
     · simp [hh]
   · simpa [Function.comp_def] using V.isOrbitCutoff_comp_finitePart hβ'
 
-/-- **Classes with the signs of a space come from the space.** Let `E` contain primitive fourth and
-seventh roots of unity. For a space `V` of signs `s` and permutations `σ_w`, every class with the
-sign `s (σ_w⁻¹ i)` at the `i`-th root at each infinite place `w` is the class of a rational point of
-`V`. -/
-theorem exists_frameClass_eq_of_mem_signedClasses {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4)
-    (h₇ : IsPrimitiveRoot ζ₇ 7) (V : FramedHermitianSpace E s) {Φ : CMType E} {P : E[X]}
-    {σ : InfinitePlace E → Perm ι} {c : FrameClass E ι}
-    (hc : c ∈ FrameClass.signedClasses Φ P
-      fun w i ↦ SignType.sign (s ((σ w).symm i) : ℤ)) :
-    ∃ γ : unitaryGroupOf V.gram, V.frameClass γ = c := by
-  induction c using FrameClass.ind with | _ x y
-  obtain ⟨-, hx⟩ := FrameClass.mk_mem_signedClasses_iff.1 hc
-  obtain ⟨W, hy, rfl, -⟩ := exists_unitaryAt_infiniteRationalEmbedding_eq_diagonal hx
-  obtain ⟨a, ha⟩ := exists_star_mul_gram_mul_eq h₄ h₇ V W
-  have ha' : star ((a⁻¹ : GL ι E) : Matrix ι ι E) * W.gram * (a⁻¹ : GL ι E) = V.gram := by
-    have h : (a : Matrix ι ι E) * (a⁻¹ : GL ι E) = 1 := a.mul_inv
-    rw [← ha]
-    calc _ = star ((a : Matrix ι ι E) * (a⁻¹ : GL ι E)) * V.gram *
-          ((a : Matrix ι ι E) * (a⁻¹ : GL ι E)) := by simp only [star_mul, Matrix.mul_assoc]
-      _ = _ := by rw [h, star_one, Matrix.one_mul, Matrix.mul_one]
-  have h_mem : a * y * a⁻¹ ∈ unitaryGroupOf V.gram := by
-    simpa only [inv_inv] using inv_mul_mul_mem_unitaryGroupOf ha' hy
-  have h_mk : FrameClass.mk W.frame.2 y = W.frameClass ⟨y, hy⟩ := by rw [frameClass_def]
-  rw [h_mk]
-  refine ⟨⟨_, h_mem⟩, ?_⟩
-  exact (V.frameClass_eq_frameClass_iff W).2 ⟨a, ha, rfl⟩
-
-/-- The orbital integrals `O` at the classes with characteristic polynomial `P` and the signs of `V`
-in the order `σ` sum to the integral of `k (h⁻¹ t h)` over `G_∞(s)`, for `t` the diagonal matrix of
-the roots in the order `σ`, times a number that is the same for all spaces and all signs. -/
+/-- Let `E` contain primitive fourth and seventh roots of unity and have an even number of infinite
+places, and let `Φ` be a CM type. The orbital integrals `O` at the classes with characteristic
+polynomial `P` and the signs of `V` in the order `σ`, read through `Φ`, sum to the integral of
+`k (h⁻¹ t h)` over `G_∞(s)` times a number that is the same for all spaces and all signs. Here `t`
+is the element whose component at each `w`, read through `Φ_w`, is the diagonal matrix of the
+numbered roots of `P` in the order `σ_w`. -/
 private theorem exists_tsum_signedClasses_eq [MeasurableSpace (finiteAdelicUnitaryGroup E ι)]
     [BorelSpace (finiteAdelicUnitaryGroup E ι)] {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4)
     (h₇ : IsPrimitiveRoot ζ₇ 7) (hE : Even (Fintype.card (InfinitePlace E)))
@@ -234,7 +191,14 @@ private theorem exists_tsum_signedClasses_eq [MeasurableSpace (finiteAdelicUnita
   rw [← hγ, hO γ]
   exact hC a hμ V hu (hγ.trans h_fa) ((h_sign _).1 (hy a)) (by simpa only [hP] using ht) hk
 
+end General
+
 section Classes
+
+variable {E : Type} [Field E] [NumberField E] [IsCMField E] {ι : Type*} [Fintype ι]
+  [DecidableEq ι] {s : ι → ℤˣ}
+
+section Integral
 
 variable (V : FramedHermitianSpace E s) [MeasurableSpace (adelicUnitaryGroup E s)]
   (μ : Measure (adelicUnitaryGroup E s))
@@ -270,19 +234,8 @@ private theorem hasSum_classIntegral [MeasurableSpace (infiniteAdelicUnitaryGrou
       (∫ x, V.partialKernel k φ (V.charpolyPreimage {P}) x x
         ∂V.rationalPoints.cutoffMeasure μ) := by
   let C : Set (ConjClasses (unitaryGroupOf V.gram)) := ConjClasses.mk '' V.charpolyPreimage {P}
-  have hC : ConjClasses.mk ⁻¹' C = V.charpolyPreimage {P} := by
-    refine (Set.subset_preimage_image _ _).antisymm' ?_
-    rintro δ ⟨γ, hγ, h⟩
-    rw [V.mem_charpolyPreimage_iff] at hγ ⊢
-    rwa [← V.charpoly_frameClass,
-      ← V.frameClass_eq_frameClass_iff_isConj.2 (ConjClasses.mk_eq_mk_iff_isConj.1 h),
-      V.charpoly_frameClass]
-  have h_irr (δ) (hδ : ConjClasses.mk δ ∈ C) :
-      Irreducible ((δ : GL ι E) : Matrix ι ι E).charpoly := by
-    rw [← Set.mem_preimage, hC] at hδ
-    rwa [Set.mem_singleton_iff.1 (V.mem_charpolyPreimage_iff.1 hδ)]
-  have h_sum := V.hasSum_orbitalIntegral μ hB hk_meas hk hφ_meas hφc hφb h_irr
-  rw [hC] at h_sum
+  have h_sum : HasSum (fun c : C ↦ V.orbitalIntegral μ k φ (Quotient.out c.val)) _ :=
+    V.hasSum_orbitalIntegral_charpolyPreimage μ hB hk_meas hk hφ_meas hφc hφb hP
   -- the classes of adelic frames of the points in question correspond to their conjugacy classes
   let g (c : C) : FrameClass E ι := V.frameClass (Quotient.out c.val)
   have hg : Function.Injective g := fun c c' h ↦ by
@@ -293,22 +246,21 @@ private theorem hasSum_classIntegral [MeasurableSpace (infiniteAdelicUnitaryGrou
     refine hb ⟨⟨ConjClasses.mk γ, γ, hγ, rfl⟩, V.frameClass_eq_frameClass_iff_isConj.2 ?_⟩
     exact ConjClasses.mk_eq_mk_iff_isConj.1 (ConjClasses.mk_out _)
   · refine h_sum.congr_fun fun c ↦ ?_
-    have h_out : Quotient.out c.val ∈ V.charpolyPreimage {P} := by
-      rw [← hC, Set.mem_preimage, ConjClasses.mk_out]
-      exact c.property
-    rw [Function.comp_apply, Set.indicator_of_mem (Set.mem_image_of_mem _ h_out),
-      V.classIntegral_frameClass]
+    rw [Function.comp_apply, Set.indicator_of_mem
+      (Set.mem_image_of_mem _ (V.out_mem_charpolyPreimage c.property)), V.classIntegral_frameClass]
 
-end Classes
+end Integral
 
 open scoped Classical in
 /-- **The geometric side for one elliptic polynomial.** Let the CM field `E` contain primitive
-fourth and seventh roots of unity and have an even number of infinite places. Let `P` be irreducible
-over `E` with all complex roots on the unit circle, and let `φ` be measurable and bounded with
-compact support. There is a number `c` with the following property. Let `V` be a space of any signs
+fourth and seventh roots of unity and have an even number of infinite places, and let `Φ` be a CM
+type of `E`. Let `P` be irreducible over `E` with all complex roots on the unit circle, and let `φ`
+be measurable and bounded with compact support. There is a number `c`, depending on `Φ`, with the
+following property. Let `V` be a space of any signs
 `s`, and `k` measurable with `|k(z)| ‖z‖ ^ B` bounded for the size `‖z‖ = ∏_w ‖z_w‖` and some `B`,
 where `B > 4 n³ + 4 n²` unless `n = 0`. For each family `σ` of permutations let `t σ ∈ G_∞(s)` be
-the diagonal matrix of the numbered roots of `P` in the order `σ`. For Haar measures `μ = ν × νf`,
+the element whose component at each infinite place `w`, read through `Φ_w`, is the diagonal matrix
+of the numbered roots of `P` in the order `σ_w`. For Haar measures `μ = ν × νf`,
 the integral over `Γ_V \ G(s)` of the kernel terms of `k ⊗ φ` at the rational points with
 characteristic polynomial `P`, multiplied by the number of families of permutations that fix `s`, is
 the sum over `σ` of the integrals of `k (h⁻¹ (t σ) h)` over `G_∞(s)`, times `c`. -/
@@ -378,5 +330,7 @@ theorem exists_card_mul_integral_partialKernel_eq
   refine Finset.sum_congr rfl fun σ _ ↦ ?_
   rw [← tsum_subtype]
   exact hc hμ V hk_meas (V.classIntegral_frameClass μ k φ) (ht σ)
+
+end Classes
 
 end TauCeti.FramedHermitianSpace

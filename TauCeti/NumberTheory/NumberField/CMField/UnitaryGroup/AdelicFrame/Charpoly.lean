@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Conj
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PlaceProduct
+import TauCeti.Algebra.Group.Conj
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 /-!
@@ -28,8 +30,10 @@ change the characteristic polynomial at any place.
   component of the embedded point `γ` has the characteristic polynomial of `γ`, read over `E_w`.
 * `TauCeti.FramedHermitianSpace.charpoly_proj_infiniteRationalEmbedding`: the same at an infinite
   place `w`, with `γ` read over `ℂ` by the embedding of `w`.
-* `TauCeti.FramedHermitianSpace.charpoly_proj_finitePart_inv_mul_mul`: the same for `g⁻¹ γ g` with
-  `g` in the adelic unitary group, where `γ` is embedded by the frame.
+* `TauCeti.FramedHermitianSpace.charpoly_proj_finitePart_inv_mul_mul`: at a finite place, the same
+  for `g⁻¹ γ g` with `g` in the adelic unitary group, where `γ` is embedded by the frame.
+* `TauCeti.FramedHermitianSpace.preimage_image_conjClassesMk_charpolyPreimage`: `charpolyPreimage S`
+  is a union of conjugacy classes of `U(J)(E⁺)`.
 
 ## Attribution
 
@@ -63,6 +67,31 @@ in `S`. -/
 theorem mem_charpolyPreimage_iff {S : Set E[X]} {γ : unitaryGroupOf V.gram} :
     γ ∈ V.charpolyPreimage S ↔ ((γ : GL ι E) : Matrix ι ι E).charpoly ∈ S :=
   Iff.rfl
+
+/-- Conjugate rational points have the same characteristic polynomial. -/
+theorem charpoly_eq_of_isConj {γ δ : unitaryGroupOf V.gram} (h : IsConj γ δ) :
+    ((δ : GL ι E) : Matrix ι ι E).charpoly = ((γ : GL ι E) : Matrix ι ι E).charpoly := by
+  obtain ⟨ν, rfl⟩ := isConj_iff.1 h
+  simp only [Subgroup.coe_mul, Subgroup.coe_inv, Units.val_mul, coe_units_inv, charpoly_units_conj]
+
+/-- Conjugate rational points lie in `charpolyPreimage S` together. -/
+theorem mem_charpolyPreimage_iff_of_isConj {S : Set E[X]} {γ δ : unitaryGroupOf V.gram}
+    (h : IsConj γ δ) : γ ∈ V.charpolyPreimage S ↔ δ ∈ V.charpolyPreimage S := by
+  rw [mem_charpolyPreimage_iff, mem_charpolyPreimage_iff, V.charpoly_eq_of_isConj h]
+
+/-- `charpolyPreimage S` is a union of conjugacy classes of `U(J)(E⁺)`. -/
+theorem preimage_image_conjClassesMk_charpolyPreimage (S : Set E[X]) :
+    ConjClasses.mk ⁻¹' (ConjClasses.mk '' V.charpolyPreimage S) = V.charpolyPreimage S := by
+  refine (Set.subset_preimage_image _ _).antisymm' ?_
+  rintro δ ⟨γ, hγ, h⟩
+  exact (V.mem_charpolyPreimage_iff_of_isConj (ConjClasses.mk_eq_mk_iff_isConj.1 h)).1 hγ
+
+/-- A representative of a conjugacy class of points of `charpolyPreimage S` lies in
+`charpolyPreimage S`. -/
+theorem out_mem_charpolyPreimage {S : Set E[X]} {c : ConjClasses (unitaryGroupOf V.gram)}
+    (hc : c ∈ ConjClasses.mk '' V.charpolyPreimage S) : Quotient.out c ∈ V.charpolyPreimage S := by
+  rw [← V.preimage_image_conjClassesMk_charpolyPreimage, Set.mem_preimage, ConjClasses.mk_out]
+  exact hc
 
 /-- The component at a finite place `w` of a rational point `γ`, embedded in `G_f`, has the
 characteristic polynomial of `γ`, read over `E_w`. -/

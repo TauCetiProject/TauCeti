@@ -62,6 +62,11 @@ idempotent kernels and the measure is the product measure transported along `pla
 `src/Lib/Adelic/AutomorphicForms/RealConvolution.lean` of
 <https://github.com/leanprover-community/riemann-hypothesis> at commit `bc0e48a9c6` (Apache 2.0),
 which descends from grh-lean, stated there for the discrete series kernels.
+
+`integral_placeKernel_inv_mul_mul` is the archimedean product step of
+`New.Space.orbitalIntegral_eq_prod_mul` in `src/Lib/Adelic/TraceFormula/TraceComparison.lean` of
+<https://github.com/leanprover-community/riemann-hypothesis> at commit `bc0e48a9c6` (Apache 2.0),
+stated there for the discrete series kernels.
 -/
 
 public section

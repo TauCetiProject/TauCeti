@@ -45,7 +45,9 @@ constants, because the eigenvalue is simple.
 Adapted from `New.Space.orbitalIntegral_eq_zero` and
 `New.Space.geometricSide_singleton_eq_zero_of_norm_ne_one` in
 `src/Lib/Adelic/TraceFormula/TraceComparison.lean`, and from
-`New.Space.row_mul_eq_smul_of_commute` and `New.Space.abs_log_norm_mul_sub_le` in
+`New.Space.row_mul_eq_smul_of_commute` (whose adaptation is
+`Matrix.exists_vecMul_eq_smul_of_rootMultiplicity_eq_one` in
+`TauCeti/LinearAlgebra/Matrix/Charpoly/Separable.lean`) and `New.Space.abs_log_norm_mul_sub_le` in
 `src/Lib/Adelic/TraceFormula/OrbitalUnfolding.lean`, of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0;
 descended from https://github.com/lsernau/grh-lean).
@@ -109,15 +111,10 @@ private theorem rowHeight_mul_of_vecMul_eq {v : ι → ℂ} (hv : v ≠ 0) {w : 
 private theorem abs_rowHeight_mul_sub_le {v : ι → ℂ} (hv : v ≠ 0) (w : InfinitePlace E)
     (y z : infiniteAdelicUnitaryGroup E s) :
     |rowHeight v w (y * z) - rowHeight v w y| ≤ size z := by
-  classical
   have : Nonempty ι := (Function.ne_iff.1 hv).nonempty
   -- one bound for right translation by any `z`; the other is this bound for `z⁻¹`
   have h_le (x z : infiniteAdelicUnitaryGroup E s) :
       rowHeight v w (x * z) ≤ rowHeight v w x + size z := by
-    have hz : ‖((proj s w z : GL ι ℂ) : Matrix ι ι ℂ)‖ ≤ size z := by
-      rw [size_def, ← Finset.mul_prod_erase _ _ (Finset.mem_univ w)]
-      exact le_mul_of_one_le_right (norm_nonneg _)
-        (Finset.one_le_prod₀ fun u _ ↦ one_le_norm_proj u z)
     have hz0 : 0 < ‖((proj s w z : GL ι ℂ) : Matrix ι ι ℂ)‖ :=
       one_pos.trans_le (one_le_norm_proj w z)
     calc rowHeight v w (x * z)
@@ -130,7 +127,7 @@ private theorem abs_rowHeight_mul_sub_le {v : ι → ℂ} (hv : v ≠ 0) (w : In
           Real.log_mul (norm_replicateRow_mul_proj_pos hv w x).ne' hz0.ne'
       _ ≤ rowHeight v w x + size z := by
           gcongr
-          exact (Real.log_le_self hz0.le).trans hz
+          exact (Real.log_le_self hz0.le).trans (norm_proj_le_size w z)
   have h₁ := h_le y z
   have h₂ := h_le (y * z) z⁻¹
   rw [mul_inv_cancel_right, size_inv] at h₂
@@ -143,15 +140,6 @@ namespace FramedHermitianSpace
 open infiniteAdelicUnitaryGroup
 
 variable (V : FramedHermitianSpace E s)
-
-private theorem discreteTopology_map_rationalEmbedding (Z : Subgroup (unitaryGroupOf V.gram)) :
-    DiscreteTopology (Z.map V.rationalEmbedding) := by
-  have h : (Z.map V.rationalEmbedding : Set (adelicUnitaryGroup E s)) ⊆ V.rationalPoints := by
-    rw [rationalPoints_def]
-    exact Subgroup.map_le_range _ _
-  have : DiscreteTopology (V.rationalPoints : Set (adelicUnitaryGroup E s)) :=
-    inferInstanceAs (DiscreteTopology V.rationalPoints)
-  exact DiscreteTopology.of_subset this h
 
 variable [MeasurableSpace (adelicUnitaryGroup E s)] [BorelSpace (adelicUnitaryGroup E s)]
   (μ : Measure (adelicUnitaryGroup E s)) [μ.IsHaarMeasure]
@@ -173,10 +161,12 @@ private theorem exists_height {γ : unitaryGroupOf V.gram}
       (∀ y z, |H (y * z) - H y| ≤ size z) ∧
       (∀ t ∈ centralizer {γ}, ∃ a, ∀ y, H (V.infiniteRationalEmbedding t * y) = a + H y) ∧
       ∀ y, H (V.infiniteRationalEmbedding γ * y) = Real.log ‖r‖ + H y := by
-  obtain ⟨v, hv, hvγ, hv_comm⟩ := Matrix.exists_vecMul_eq_smul_of_separable_charpoly
-    (A := ((proj s w (V.infiniteRationalEmbedding γ) : GL ι ℂ) : Matrix ι ι ℂ)) (r := r)
-    (by rw [V.charpoly_proj_infiniteRationalEmbedding]; exact hγ.separable.map)
-    (by rwa [V.charpoly_proj_infiniteRationalEmbedding])
+  have h_sep := (hγ.separable.map (f := w.embedding))
+  obtain ⟨v, hv, hvγ, hv_comm⟩ := Matrix.exists_vecMul_eq_smul_of_rootMultiplicity_eq_one
+    (A := ((proj s w (V.infiniteRationalEmbedding γ) : GL ι ℂ) : Matrix ι ι ℂ)) (r := r) <| by
+    rw [V.charpoly_proj_infiniteRationalEmbedding]
+    exact le_antisymm (Polynomial.rootMultiplicity_le_one_of_separable h_sep r)
+      ((Polynomial.rootMultiplicity_pos h_sep.ne_zero).2 hr)
   obtain ⟨hr0, hHγ⟩ := rowHeight_mul_of_vecMul_eq hv hvγ
   refine ⟨hr0, rowHeight v w, measurable_rowHeight v w, abs_rowHeight_mul_sub_le hv w,
     fun t ht ↦ ?_, hHγ⟩
@@ -224,12 +214,6 @@ theorem orbitalIntegral_eq_zero_of_norm_ne_one {B : ℕ}
     rw [Matrix.charpoly, Matrix.det_isEmpty]
     exact isUnit_one
   obtain ⟨hr0, H, hH_meas, hH, hHZ, hHγ⟩ := V.exists_height hγ hr
-  have : DiscreteTopology ((centralizer {γ}).map V.rationalEmbedding) :=
-    V.discreteTopology_map_rationalEmbedding _
-  have : HasOrbitCutoff (Measure.count : Measure ((centralizer {γ}).map V.rationalEmbedding))
-      (adelicUnitaryGroup E s) :=
-    have := ((centralizer {γ}).map V.rationalEmbedding).isClosed_of_discreteTopology
-    Subgroup.hasOrbitCutoff_of_isClosed _
   -- a group with a lattice is unimodular
   have : μ.IsMulRightInvariant :=
     Subgroup.isMulRightInvariant_of_isFiniteMeasure_cutoffMeasure V.rationalPoints
@@ -282,27 +266,11 @@ theorem integral_partialKernel_charpolyPreimage_eq_zero_of_norm_ne_one {B : ℕ}
     {w : InfinitePlace E} {r : ℂ} (hr : (R.map w.embedding).IsRoot r) (hr1 : ‖r‖ ≠ 1) :
     ∫ x, V.partialKernel e φ (V.charpolyPreimage {R}) x x
       ∂V.rationalPoints.cutoffMeasure μ = 0 := by
-  have h_conj (γ δ : unitaryGroupOf V.gram) (h : IsConj γ δ) :
-      ((δ : GL ι E) : Matrix ι ι E).charpoly = ((γ : GL ι E) : Matrix ι ι E).charpoly := by
-    obtain ⟨ν, rfl⟩ := isConj_iff.1 h
-    simp
-  -- the points with characteristic polynomial `R` form a union of conjugacy classes
-  have h_union : ConjClasses.mk ⁻¹' (ConjClasses.mk '' V.charpolyPreimage {R}) =
-      V.charpolyPreimage {R} := by
-    refine (Set.subset_preimage_image _ _).antisymm' ?_
-    rintro δ ⟨γ, hγ, h⟩
-    exact V.mem_charpolyPreimage_iff.2 <|
-      (h_conj γ δ (ConjClasses.mk_eq_mk_iff_isConj.1 h)).trans (V.mem_charpolyPreimage_iff.1 hγ)
-  have h_poly (δ : unitaryGroupOf V.gram)
-      (hδ : ConjClasses.mk δ ∈ ConjClasses.mk '' V.charpolyPreimage {R}) :
-      ((δ : GL ι E) : Matrix ι ι E).charpoly = R := by
-    rw [← Set.mem_preimage, h_union] at hδ
-    exact V.mem_charpolyPreimage_iff.1 hδ
-  have h := V.hasSum_orbitalIntegral μ hB he.continuous.measurable he.exists_mul_size_pow_le hφ_meas
-    hφc hφb (C := ConjClasses.mk '' V.charpolyPreimage {R}) fun δ hδ ↦ by rwa [h_poly δ hδ]
-  rw [h_union] at h
-  refine h.unique (hasSum_zero.congr_fun fun c ↦ ?_)
-  have h_out := h_poly (Quotient.out c.val) ((ConjClasses.mk_out c.val).symm ▸ c.property)
+  refine (V.hasSum_orbitalIntegral_charpolyPreimage μ hB he.continuous.measurable
+    he.exists_mul_size_pow_le hφ_meas hφc hφb hR).unique (hasSum_zero.congr_fun fun c ↦ ?_)
+  have h_out :
+      (((Quotient.out c.val : unitaryGroupOf V.gram) : GL ι E) : Matrix ι ι E).charpoly = R :=
+    V.mem_charpolyPreimage_iff.1 (V.out_mem_charpolyPreimage c.property)
   exact V.orbitalIntegral_eq_zero_of_norm_ne_one μ hB he hφ_meas hφc hφb (by rwa [h_out])
     (w := w) (r := r) (by rwa [h_out]) hr1
 

@@ -8,6 +8,8 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.FrameClass
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PlaceProduct
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SignType
+import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Form
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Landherr
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SignType.Eigenbasis
 
 /-!
@@ -29,7 +31,9 @@ change `y`. In this way rational points of spaces with different signs at infini
 For a hermitian space `V` of signs `s` with an adelic frame, the signs of the class of a rational
 point are read from the form of `V`. Conversely, if the signs `ε_w` are rearrangements of `s`, every
 class with signs `ε` comes from a rational point of a space of signs `s`, whose component at each
-infinite place is conjugate to the diagonal matrix of the roots.
+infinite place is conjugate to the diagonal matrix of the roots. When `E` contains primitive fourth
+and seventh roots of unity, Landherr's theorem makes all spaces of signs `s` isometric over `E`, so
+such a class comes from a rational point of any given space of signs `s`.
 
 ## Main definitions
 
@@ -44,6 +48,10 @@ infinite place is conjugate to the diagonal matrix of the roots.
   roots, at all infinite places, for which a rational point has the signs of the space.
 * `TauCeti.FramedHermitianSpace.exists_unitaryAt_infiniteRationalEmbedding_eq_diagonal`: a pair
   with given signs is a rational point of a space, diagonal at the infinite places.
+* `TauCeti.FramedHermitianSpace.exists_infiniteRationalEmbedding_eq_conj`: the archimedean component
+  of a rational point with given signs is conjugate to the diagonal matrix of the roots.
+* `TauCeti.FramedHermitianSpace.exists_frameClass_eq_of_mem_signedClasses`: with primitive fourth
+  and seventh roots of unity in `E`, the classes with the signs of a space come from the space.
 
 ## Attribution
 
@@ -53,6 +61,8 @@ Adapted from `New.signedClasses` in `src/Lib/Adelic/TraceFormula/OrbitalUnfoldin
 `src/Lib/Adelic/TraceFormula/TraceComparison.lean`, of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0;
 descended from https://github.com/lsernau/grh-lean).
+`exists_infiniteRationalEmbedding_eq_conj` and `exists_frameClass_eq_of_mem_signedClasses` are
+steps of the proof of `New.Space.exists_classIntegral_eq` in the same file.
 -/
 
 public section
@@ -262,6 +272,51 @@ theorem exists_unitaryAt_infiniteRationalEmbedding_eq_diagonal {x : GL ι 𝔸�
   rw [CMType.coe_unitaryAt, coe_infiniteRationalEmbedding, hW]
   simp only [Units.val_mul, GeneralLinearGroup.val_map_apply, Matrix.map_mul, h_alg, hX, hX']
   rw [Matrix.mul_assoc, hk', Units.inv_mul_cancel_left]
+
+variable {Φ} in
+/-- **The archimedean component of a point with given signs.** Let the class of the rational point
+`γ` of `V` be that of `(x, y)`, where `(y, x)` has the sign `s (σ_w⁻¹ i)` at the `i`-th root at each
+infinite place `w`, for the CM type `Φ`. Let `t ∈ G_∞(s)` be the element whose component at each
+`w`, read through `Φ_w`, is the diagonal matrix of the numbered roots of the characteristic
+polynomial of `y` in the order `σ_w`. Then the archimedean component of `γ` is conjugate to `t` in
+`G_∞(s)`. -/
+theorem exists_infiniteRationalEmbedding_eq_conj {γ : unitaryGroupOf V.gram} {x : GL ι 𝔸ᶠ[E]}
+    {y : GL ι E} (h_class : V.frameClass γ = .mk x y) {σ : InfinitePlace E → Perm ι}
+    (hx : (y : Matrix ι ι E).HasSignType x Φ
+      (fun w i ↦ SignType.sign (s ((σ w).symm i) : ℤ)) 1 {1})
+    {t : infiniteAdelicUnitaryGroup E s}
+    (ht : ∀ w, ((Φ.unitaryAt w s t : GL ι ℂ) : Matrix ι ι ℂ) = diagonal fun i ↦
+      ((y : Matrix ι ι E).charpoly.map (Φ.embedding w)).rootEnumeration ℂ ι (σ w i)) :
+    ∃ g : infiniteAdelicUnitaryGroup E s, V.infiniteRationalEmbedding γ = g * t * g⁻¹ := by
+  obtain ⟨W, hy, rfl, hW⟩ := exists_unitaryAt_infiniteRationalEmbedding_eq_diagonal hx
+  have h_class' : V.frameClass γ = W.frameClass ⟨y, hy⟩ := by rw [h_class, W.frameClass_def]
+  obtain ⟨z, hz, hγ⟩ := (V.frameClass_eq_frameClass_iff W).1 h_class'
+  obtain ⟨g, hg⟩ := V.exists_rationalEmbedding_eq_conj W hz
+  have h_t : W.infiniteRationalEmbedding ⟨y, hy⟩ = t :=
+    Φ.ext_unitaryAt fun w ↦ Subtype.ext (Units.ext ((hW w).trans (ht w).symm))
+  refine ⟨adelicUnitaryGroup.infinitePart E s g, ?_⟩
+  rw [← infinitePart_rationalEmbedding, hg γ ⟨y, hy⟩ hγ, map_mul, map_mul, map_inv,
+    infinitePart_rationalEmbedding, h_t]
+
+variable {Φ} in
+/-- **Classes with the signs of a space come from the space.** Let `E` contain primitive fourth and
+seventh roots of unity, and let `Φ` be a CM type. For a space `V` of signs `s` and permutations
+`σ_w`, every class with the sign `s (σ_w⁻¹ i)` at the `i`-th root of `P` at each infinite place `w`,
+read through `Φ_w`, is the class of a rational point of `V`. The class is that of a rational point
+of some space of signs `s`, and by Landherr's theorem this space is isometric to `V` over `E`. -/
+theorem exists_frameClass_eq_of_mem_signedClasses {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4)
+    (h₇ : IsPrimitiveRoot ζ₇ 7) {P : E[X]} {σ : InfinitePlace E → Perm ι} {c : FrameClass E ι}
+    (hc : c ∈ FrameClass.signedClasses Φ P
+      fun w i ↦ SignType.sign (s ((σ w).symm i) : ℤ)) :
+    ∃ γ : unitaryGroupOf V.gram, V.frameClass γ = c := by
+  induction c using FrameClass.ind with | _ x y
+  obtain ⟨-, hx⟩ := FrameClass.mk_mem_signedClasses_iff.1 hc
+  obtain ⟨W, hy, rfl, -⟩ := exists_unitaryAt_infiniteRationalEmbedding_eq_diagonal hx
+  obtain ⟨a, ha⟩ := exists_star_mul_gram_mul_eq h₄ h₇ V W
+  have h_mk : FrameClass.mk W.frame.2 y = W.frameClass ⟨y, hy⟩ := by rw [frameClass_def]
+  rw [h_mk]
+  exact ⟨(unitaryGroupOf.frameEquiv ha).symm ⟨y, hy⟩, (V.frameClass_eq_frameClass_iff W).2
+    ⟨a, ha, (unitaryGroupOf.coe_frameEquiv_symm ha _).symm⟩⟩
 
 end FramedHermitianSpace
 

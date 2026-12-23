@@ -62,6 +62,8 @@ hence σ-compact, and `G(s)` is second countable with measurable multiplication,
 * `TauCeti.infiniteAdelicUnitaryGroup.one_le_size`, `continuous_size`, `size_one`, `size_mul_le`,
   `size_inv`: the size is continuous, at least one, submultiplicative and invariant under
   inversion.
+* `TauCeti.infiniteAdelicUnitaryGroup.norm_proj_le_size`: each component has operator norm at most
+  the size.
 
 ## Provenance
 
@@ -416,6 +418,15 @@ theorem size_nonneg (x : infiniteAdelicUnitaryGroup E s) : 0 ≤ size x :=
 /-- For `ι` nonempty, the size of an element of `G_∞(s)` is at least `1`, as each factor is. -/
 theorem one_le_size [Nonempty ι] (x : infiniteAdelicUnitaryGroup E s) : 1 ≤ size x :=
   Finset.one_le_prod₀ fun w _ ↦ one_le_norm_proj w x
+
+/-- For `ι` nonempty, the component of `x ∈ G_∞(s)` at each infinite place has operator norm at
+most the size of `x`, as the other factors are at least `1`. -/
+theorem norm_proj_le_size [Nonempty ι] (w : InfinitePlace E) (x : infiniteAdelicUnitaryGroup E s) :
+    ‖((proj s w x : GL ι ℂ) : Matrix ι ι ℂ)‖ ≤ size x := by
+  classical
+  rw [size_def, ← Finset.mul_prod_erase _ _ (Finset.mem_univ w)]
+  exact le_mul_of_one_le_right (norm_nonneg _)
+    (Finset.one_le_prod₀ fun u _ ↦ one_le_norm_proj u x)
 
 /-- For `ι` nonempty, the identity of `G_∞(s)` has size `1`. -/
 @[simp]
