@@ -39,6 +39,7 @@ it exists.
   functions suffices.
 * `hasTrivialRigidifiedAutomorphisms_of_universallyClosed`: the rigidity hypothesis for a
   universally closed, quasi-separated integral scheme over a field with a rational point.
+* `HasTrivialRigidifiedAutomorphisms.of_isPullback`: the same for a base change of such a scheme.
 
 ## References
 
@@ -123,6 +124,28 @@ theorem hasTrivialRigidifiedAutomorphisms_of_universallyClosed {K : Type u} [Fie
   (hasTrivialRigidifiedAutomorphisms_iff g t ht).mpr
     (fun T P ↦ P.autSubgroup_eq_bot_of_universallyClosed g t ht T)
 
+/-- Let `f : X ⟶ S` be the base change along `q : S ⟶ Spec K` of a universally closed,
+quasi-separated integral scheme `Y` over a field `K` with a rational point `t`. Then line bundles
+rigidified along a section `s` of `f` have trivial rigidified automorphisms after every base
+change. -/
+theorem HasTrivialRigidifiedAutomorphisms.of_isPullback {K : Type u} [Field K]
+    {S X Y : Scheme.{u}} {p : X ⟶ Y} {f : X ⟶ S} {g : Y ⟶ Spec (.of K)} {q : S ⟶ Spec (.of K)}
+    (h : IsPullback p f g q) [IsIntegral Y] [UniversallyClosed g] [QuasiSeparated g]
+    {t : Spec (.of K) ⟶ Y} (ht : t ≫ g = 𝟙 (Spec (.of K))) (s : S ⟶ X) (hs : s ≫ f = 𝟙 S) :
+    HasTrivialRigidifiedAutomorphisms f s hs := by
+  refine hasTrivialRigidifiedAutomorphisms_of_surjective_appTop f s hs fun V ↦ ?_
+  -- `V ×_S X` is the base change `V ×_K Y`, on which global functions come from `V`.
+  have hV : IsPullback (pullback.fst V.hom f) (pullback.snd V.hom f ≫ p) (V.hom ≫ q) g :=
+    ((IsPullback.of_hasPullback V.hom f).flip.paste_horiz h).flip
+  have : IsIso (pullback.fst (V.hom ≫ q) g).appTop :=
+    isIso_app_pullback_fst_of_section g ht (V.hom ≫ q) ⊤
+  have : IsIso hV.isoPullback.hom.appTop := Scheme.Γ.map_isIso hV.isoPullback.hom.op
+  rw [← hV.isoPullback_hom_fst, Scheme.Hom.comp_appTop]
+  intro z
+  obtain ⟨y, rfl⟩ := (ConcreteCategory.bijective_of_isIso hV.isoPullback.hom.appTop).surjective z
+  obtain ⟨x, rfl⟩ := (ConcreteCategory.bijective_of_isIso
+    (pullback.fst (V.hom ≫ q) g).appTop).surjective y
+  exact ⟨x, CommRingCat.comp_apply _ _ x⟩
 
 end AlgebraicGeometry
 
