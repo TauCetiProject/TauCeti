@@ -11,7 +11,6 @@ public import TauCeti.AlgebraicGeometry.Modules.DisjointGlue
 import TauCeti.AlgebraicGeometry.Modules.Pullback.Basic
 import TauCeti.AlgebraicGeometry.Modules.Restriction.Pushforward
 import TauCeti.CategoryTheory.Discrete.Basic
-import TauCeti.CategoryTheory.Limits.Shapes.Products
 
 /-!
 # Modules on a disjoint open cover
@@ -182,19 +181,6 @@ theorem TauCeti.AlgebraicGeometry.Scheme.Modules.restrictFunctor_map_isoOfClopen
     disjointGlue.mapIso_hom_π, Functor.map_comp_assoc,
     (restrictAdjunction (U j).ι).counit_naturality, reassoc_of% (key M)]
 
-variable {U} in
-/-- On a member of a family of disjoint opens, the inclusion of its summand into the coproduct of
-the pushforwards is an isomorphism, since the other summands restrict to zero. -/
-theorem TauCeti.AlgebraicGeometry.Scheme.Modules.isIso_restrictFunctor_map_sigmaι
-    (F : ∀ j, (U j).toScheme.Modules) (hdisj : Pairwise (Disjoint on U)) (j : J) :
-    IsIso ((restrictFunctor (U j).ι).map
-      (Sigma.ι (fun i ↦ (pushforward (U i).ι).obj (F i)) j)) :=
-  have : PreservesColimitsOfShape (Discrete J) (restrictFunctor (U j).ι) :=
-    (restrictAdjunction (U j).ι).leftAdjoint_preservesColimits.preservesColimitsOfShape
-  Cofan.IsColimit.isIso_inj_of_isInitial
-    (isColimitOfHasCoproductOfPreservesColimit (restrictFunctor (U j).ι) _) j fun _ hi ↦
-      (isZero_restrict_pushforward_of_disjoint (hdisj hi.symm) (F _)).isInitial
-
 variable (F : ∀ j, (U j).toScheme.Modules)
 
 /-- **The module glued from a disjoint open cover is a coproduct.** For modules `F j` on the
@@ -205,7 +191,7 @@ def TauCeti.AlgebraicGeometry.Scheme.Modules.disjointGlue.coproductIso
     disjointGlue U F ≅ ∐ fun j ↦ (pushforward (U j).ι).obj (F j) :=
   isoOfClopenCover U hcover hdisj fun j ↦
     have := isIso_restrictFunctor_map_π_disjointGlue F hdisj j
-    have := isIso_restrictFunctor_map_sigmaι F hdisj j
+    have := isIso_restrictFunctor_map_sigmaι F j fun _ hi ↦ hdisj hi.symm
     asIso ((restrictFunctor (U j).ι).map (disjointGlue.π U F j)) ≪≫
       asIso ((restrictFunctor (U j).ι).map (Sigma.ι (fun i ↦ (pushforward (U i).ι).obj (F i)) j))
 

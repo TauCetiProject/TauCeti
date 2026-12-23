@@ -12,7 +12,6 @@ import TauCeti.AlgebraicGeometry.Modules.Derived.DQCoh.Affine
 import TauCeti.AlgebraicGeometry.Modules.Derived.ExtensionByZero.Compact
 import TauCeti.AlgebraicGeometry.Modules.Derived.ExtensionByZero.MayerVietoris
 import TauCeti.AlgebraicGeometry.Scheme.Induction
-import TauCeti.CategoryTheory.ObjectProperty.FiniteProducts
 import TauCeti.Order.SupClosed
 
 /-!
