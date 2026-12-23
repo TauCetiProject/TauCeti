@@ -23,7 +23,9 @@ an arbitrary generator, on wedges of pure tensors, and its naturality in the mod
 forward comparison, its naturality in the module (`ExteriorAlgebra.map_baseChange_baseChangeEquiv`),
 its intertwining of scalar-extended interior contraction with contraction by
 the scalar-extended functional (`ExteriorAlgebra.baseChangeEquiv_baseChange_contractLeft`) and its
-action on exterior basis vectors (`ExteriorAlgebra.baseChangeEquiv_tmul_basis`).
+action on exterior basis vectors (`ExteriorAlgebra.baseChangeEquiv_tmul_basis`). It also packages
+`x ↦ baseChangeEquiv R M A (1 ⊗ₜ[R] x)` as the `R`-algebra map `ExteriorAlgebra.baseChangeHom`,
+recording its values on scalars and generators and its commutation with `CliffordAlgebra.involute`.
 No flatness or freeness assumption is needed for the basis-free comparisons.
 -/
 
