@@ -36,11 +36,12 @@ the closed subgroup cut out by `I` contains `T`.
 
 * `TauCeti.SplitMaximalTorus.card_centralizerKerWeylGroup`: the normalizer points of `T` that
   centralize `ker α` have a Weyl image of order two.
-* `TauCeti.SplitMaximalTorus.weylGroup_restrict_identityComponent_centralizerKerHopfIdeal`: this
+* `TauCeti.SplitMaximalTorus.`
+  `weylGroup_restrict_identityComponent_centralizerKerHopfIdeal_eq_centralizerKerWeylGroup`: this
   image is the Weyl group of `T` in `G'`.
 * `TauCeti.SplitMaximalTorus.`
-  `nonempty_fppfHomogeneousQuotient_identityComponent_centralizerKerHopfIdeal_iso`: for every Borel
-  subgroup `B` of `G'`, the quotient `G'/B` is the projective line.
+  `nonempty_fppfHomogeneousQuotient_identityComponent_centralizerKerHopfIdeal_iso_projectiveLine`:
+  for every Borel subgroup `B` of `G'`, the quotient `G'/B` is the projective line.
 * `TauCeti.SplitMaximalTorus.exists_mem_centralizerKerWeylGroup_reflection`: every root has a
   reflection `χ ↦ χ - c χ • α` with `c α = 2` in the Weyl group.
 * `TauCeti.SplitMaximalTorus.inv_mem_nontrivialAdjointWeights_iff`: the roots are closed under
@@ -81,7 +82,7 @@ private theorem one_lt_card_weylGroup_restrict :
   have hred := hH.identityComponent_centralizerHopfIdeal (T.kerCoordinateMap α)
   rw [← centralizerKerHopfIdeal_def] at hred
   exact Finite.one_lt_card_iff_nontrivial.mpr (hred.nontrivial_weylGroup
-    (T.not_torus_quotient_identityComponent_centralizerKerHopfIdeal hα) _)
+    (T.not_torusCommHopfAlgProperty_quotient_identityComponent_centralizerKerHopfIdeal hα) _)
 
 /-- **The Weyl image of the centralizer of the kernel of a root has order two.** The rational points
 of the normalizer of `T` that centralize `ker α` act on the characters of `T` in exactly two
@@ -96,7 +97,7 @@ theorem card_centralizerKerWeylGroup : Nat.card (T.centralizerKerWeylGroup α) =
 
 /-- The Weyl group of `T` in the identity component `G'` of `Z_G(ker α)` is the whole image of the
 rational points of `N_G(T) ∩ Z_G(ker α)` in the Weyl group of `G`. -/
-theorem weylGroup_restrict_identityComponent_centralizerKerHopfIdeal :
+theorem weylGroup_restrict_identityComponent_centralizerKerHopfIdeal_eq_centralizerKerWeylGroup :
     BialgHom.weylGroup (T.restrict _
       (T.identityComponent_centralizerKerHopfIdeal_le_definingIdeal α)).coordinateMap.hom
       (T.restrict _
@@ -109,7 +110,8 @@ theorem weylGroup_restrict_identityComponent_centralizerKerHopfIdeal :
 /-- **The flag variety of the rank-one subgroup of a root is the projective line.** Let `G'` be the
 identity component of the centralizer of the kernel of a root `α`. For every Borel subgroup `B` of
 `G'`, the fppf homogeneous quotient `G'/B` is represented by the projective line `ℙ(k²)`. -/
-theorem nonempty_fppfHomogeneousQuotient_identityComponent_centralizerKerHopfIdeal_iso
+theorem
+    nonempty_fppfHomogeneousQuotient_identityComponent_centralizerKerHopfIdeal_iso_projectiveLine
     {B : HopfIdeal k (FiniteTypeCommHopfAlgCat.quotient H
       (T.centralizerKerHopfIdeal α).identityComponent)}
     (hB : HopfIdeal.IsBorelOverAlgClosed k (FiniteTypeCommHopfAlgCat.quotient H
@@ -122,7 +124,8 @@ theorem nonempty_fppfHomogeneousQuotient_identityComponent_centralizerKerHopfIde
   rw [← centralizerKerHopfIdeal_def] at hred
   refine hred.nonempty_fppfHomogeneousQuotient_iso_projectiveLine
     (T.restrict _ (T.identityComponent_centralizerKerHopfIdeal_le_definingIdeal α)) ?_ hB
-  rw [T.weylGroup_restrict_identityComponent_centralizerKerHopfIdeal hH hα]
+  rw [T.weylGroup_restrict_identityComponent_centralizerKerHopfIdeal_eq_centralizerKerWeylGroup
+    hH hα]
   exact T.card_centralizerKerWeylGroup hH hα
 
 /-- **Every root has a reflection.** For a root `α` there are an element `w` of the Weyl group,

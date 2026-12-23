@@ -21,8 +21,9 @@ nontrivial weight of `T` on the Lie algebra of `G`, then this identity component
 
 * `TauCeti.SplitMaximalTorus.identityComponent_centralizerKerHopfIdeal_le_definingIdeal`: the
   identity component contains `T`.
-* `TauCeti.SplitMaximalTorus.not_torus_quotient_identityComponent_centralizerKerHopfIdeal`: for a
-  root, the identity component is not a torus.
+* `TauCeti.SplitMaximalTorus.`
+  `not_torusCommHopfAlgProperty_quotient_identityComponent_centralizerKerHopfIdeal`: for a root, the
+  identity component is not a torus.
 
 ## References
 
@@ -49,19 +50,16 @@ theorem identityComponent_centralizerKerHopfIdeal_le_definingIdeal :
 variable {α} in
 /-- **The identity component of `Z_G(ker α)` is not a torus when `α` is a root**: its Lie algebra
 contains the root space of `α`, on which the maximal torus `T` acts nontrivially. -/
-theorem not_torus_quotient_identityComponent_centralizerKerHopfIdeal
+theorem not_torusCommHopfAlgProperty_quotient_identityComponent_centralizerKerHopfIdeal
     (hα : ofAdd α ∈ Derivation.nontrivialAdjointWeights T.coordinateMap.hom) :
     ¬ torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H
       (T.centralizerKerHopfIdeal α).identityComponent) := by
   intro htorus
-  have hT : HopfIdeal.IsMaximalTorus k H.obj T.definingIdeal :=
-    HopfIdeal.isMaximalTorus_of_baseChange _ _ (Iso.refl _)
-      (splitTorusCommHopfAlgProperty.torus k _ T.splitTorus_quotient) (HopfIdeal.map_id _)
-      (T.isMaximalTorus_geometricFiber (AlgebraicClosure k))
   -- By maximality the identity component would be `T`, which centralizes `T`.
   have hle : BialgHom.centralizerHopfIdeal T.coordinateMap.hom ≤
       (T.centralizerKerHopfIdeal α).identityComponent := by
-    refine le_trans ?_ (((HopfIdeal.isMaximalTorus_iff _ _ _).mp hT).2 _ htorus
+    refine le_trans ?_ (((HopfIdeal.isMaximalTorus_iff _ _ _).mp
+      T.isMaximalTorus_definingIdeal).2 _ htorus
       (T.identityComponent_centralizerKerHopfIdeal_le_definingIdeal α))
     rw [T.definingIdeal_def]
     exact BialgHom.centralizerHopfIdeal_le_kerOfSurjective _ T.surjective

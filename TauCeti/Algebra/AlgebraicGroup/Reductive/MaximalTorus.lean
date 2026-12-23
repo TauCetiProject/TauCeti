@@ -110,7 +110,7 @@ theorem centralizerHopfIdeal_eq_definingIdeal (hH : reductiveCommHopfAlgProperty
   have hC : C.identityComponent = C := by
     refine le_antisymm (HopfIdeal.identityComponent_le_of_le le_rfl ?_) C.le_identityComponent
     obtain ⟨l, hl⟩ := T.exists_centralizerHopfIdeal_eq_leviDefiningHopfIdeal
-    rw [show C = _ from hl]
+    simp only [C, hl]
     exact BialgHom.geometricallyConnectedCommHopfAlgProperty_quotient_leviDefiningHopfIdeal _
   have hred := hH.identityComponent_centralizerHopfIdeal T.coordinateMap.hom
   rw [hC] at hred
@@ -123,20 +123,18 @@ theorem centralizerHopfIdeal_eq_definingIdeal (hH : reductiveCommHopfAlgProperty
     have hle := (BialgHom.centralizerHopfIdeal_comp_le_ker_iff
       (CommHopfAlgCat.mkQuotient H.obj C).hom (CommHopfAlgCat.mkQuotient_surjective _ _)
       T'.coordinateMap.hom (WithConv.toConv (AlgHom.id k _))).mp ?_
-    · exact le_bot_iff.mp fun x hx ↦ (RingHom.mem_ker.mp (hle hx) : _)
+    · refine le_bot_iff.mp fun x hx ↦ ?_
+      rw [HopfIdeal.mem_bot]
+      simpa using RingHom.mem_ker.mp (hle hx)
     · rw [hcomp]
       intro x hx
       rw [RingHom.mem_ker, BialgHom.mapDomain_apply]
       exact (CommHopfAlgCat.mkQuotient_eq_zero_iff _ _ _).mpr hx
-  have hbot := hred.eq_bot_of_isMaximalTorus_of_isCentral (I := T'.definingIdeal) ?_ hcentral
-  · refine le_antisymm hCT ?_
-    intro x hx
-    rw [← T.comapOfSurjective_definingIdeal_restrict C hCT, HopfIdeal.mem_comapOfSurjective,
-      hbot, HopfIdeal.mem_bot] at hx
-    exact (CommHopfAlgCat.mkQuotient_eq_zero_iff _ _ _).mp hx
-  · have hmax := T'.isMaximalTorus_geometricFiber k
-    exact HopfIdeal.isMaximalTorus_of_baseChange _ _ (Iso.refl _)
-      ((splitTorusCommHopfAlgProperty.torus k _) T'.splitTorus_quotient) (HopfIdeal.map_id _) hmax
+  have hbot := hred.eq_bot_of_isMaximalTorus_of_isCentral T'.isMaximalTorus_definingIdeal hcentral
+  refine le_antisymm hCT fun x hx ↦ ?_
+  rw [← T.comapOfSurjective_definingIdeal_restrict C hCT, HopfIdeal.mem_comapOfSurjective,
+    hbot, HopfIdeal.mem_bot] at hx
+  exact (CommHopfAlgCat.mkQuotient_eq_zero_iff _ _ _).mp hx
 
 end SplitMaximalTorus
 

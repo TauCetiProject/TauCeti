@@ -128,8 +128,8 @@ private theorem exists_isClosed_sl2_orbit_subset
       (H := SpecialLinear.coordinateHopfAlgebra k 2) s 1 m' hm'
     rw [mul_one, hs, BialgHom.projectivePointTranslation_corestrict] at hs'
     rw [TauCeti.Bialgebra.ofConv_one_eq_counitAlgHom, ← hg,
-      Comodule.projectivePointTranslation_projectiveOrbitMap_kernelPoint, eq_comm,
-      Comodule.projectiveOrbitMap_kernelPoint_eq_iff, ← hstab, ← mul_assoc] at hs'
+      Comodule.projectivePointTranslation_projectiveOrbitMap_kernelPoint_eq_self_iff,
+      Comodule.mem_quotientPointsSubgroup_stabilizerHopfIdeal_span_iff m hm, ← hstab] at hs'
     exact hs'
   -- so `g⁻¹ SL₂(k) g` lies in the solvable group `B(k)`.
   have hBsolv : Group.IsSolvable

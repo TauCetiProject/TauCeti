@@ -54,18 +54,6 @@ variable {k : Type u} [Field k] [IsAlgClosed k] [CharZero k]
   {π : H →ₐc[k] MonoidAlgebra k X} {hπ : Function.Surjective π}
   {M : Type u} [AddCommGroup M] [Module k M] [Comodule k H M] [Module.Finite k M]
 
-omit [IsAlgClosed k] [CharZero k] in
-/-- Two rational points give the same point of the orbit of `[m]` exactly when they lie in the
-same coset of the stabilizer of the line. -/
-private theorem projectiveOrbitMap_kernelPoint_eq_iff_inv_mul_mem (m : M)
-    (hm : Module.IsUnimodular k m) (g h : WithConv (H →ₐ[k] k)) :
-    Comodule.projectiveOrbitMap (H := H) m hm (AlgHom.kernelPoint g.ofConv) =
-        Comodule.projectiveOrbitMap (H := H) m hm (AlgHom.kernelPoint h.ofConv) ↔
-      g⁻¹ * h ∈ CommHopfAlgCat.quotientPointsSubgroup H.obj
-        ((k ∙ m).stabilizerHopfIdeal H) (CommAlgCat.of k k) := by
-  exact (Comodule.projectiveOrbitMap_kernelPoint_eq_iff m hm g h).trans
-    (Comodule.mem_quotientPointsSubgroup_stabilizerHopfIdeal_span_iff m hm (g⁻¹ * h)).symm
-
 /-- If the diagonalizable subgroup `T` cut out by `π` fixes the point `g • [m]` of the orbit of
 `[m]`, then the conjugate by `g` of the stabilizer of the line `k ∙ m` contains `T`. -/
 private theorem conjugate_stabilizerHopfIdeal_le_of_fixed (m : M) (hm : Module.IsUnimodular k m)
@@ -82,10 +70,8 @@ private theorem conjugate_stabilizerHopfIdeal_le_of_fixed (m : M) (hm : Module.I
   obtain ⟨t, rfl⟩ := hp
   rw [← CommHopfAlgCat.extendPoint_inv_mul_mul_mem_quotientPointsSubgroup_iff_mem_conjugate,
     HopfAlgebra.extendPoint_self]
-  have h := hg t
-  rw [Comodule.projectivePointTranslation_projectiveOrbitMap_kernelPoint, eq_comm,
-    projectiveOrbitMap_kernelPoint_eq_iff_inv_mul_mem, ← mul_assoc] at h
-  exact h
+  exact (Comodule.projectivePointTranslation_projectiveOrbitMap_kernelPoint_eq_self_iff
+    m hm _ g).mp (hg t)
 
 omit [IsAlgClosed k] [CharZero k] in
 /-- If `T` is its own centralizer and fixes the point `g • [m]`, then two points of the normalizer
@@ -157,7 +143,8 @@ theorem IsMaximalTorus.encard_fixed_range_projectiveOrbitMap_le
       (conjugate_stabilizerHopfIdeal_le_of_fixed m hm g₀ hfix₀)
       (conjugate_stabilizerHopfIdeal_le_of_fixed m hm g hfix)
     have hpo : o (p * g₀) = o g :=
-      (projectiveOrbitMap_kernelPoint_eq_iff_inv_mul_mem m hm _ _).mpr (QuotientGroup.eq.mp hpg)
+      (Comodule.projectiveOrbitMap_kernelPoint_eq_iff_inv_mul_mem m hm _ _).mpr
+        (QuotientGroup.eq.mp hpg)
     let p' : BialgHom.normalizerPoints π hπ := ⟨p, by
       rwa [BialgHom.mem_normalizerPoints, ← smul_eq_conjugate, ← MulAction.mem_stabilizer_iff]⟩
     refine ⟨N (QuotientGroup.mk p'), ?_⟩

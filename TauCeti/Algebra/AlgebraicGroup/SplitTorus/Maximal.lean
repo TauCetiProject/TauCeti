@@ -31,6 +31,8 @@ a torus chosen over `ℤ` specializes to every commutative ring.
 ## Main declarations
 
 * `TauCeti.SplitMaximalTorus`: a chosen split maximal torus of an affine group over a ring.
+* `TauCeti.SplitMaximalTorus.isMaximalTorus_definingIdeal`: over a field, a chosen split maximal
+  torus is a maximal torus.
 * `TauCeti.SplitMaximalTorus.ofSurjective`: construction from a surjective map in unlifted
   finite-rank coordinates and geometric-fiber maximality of its kernel.
 * `TauCeti.SplitMaximalTorus.comapOfIso`: transport along an isomorphism of coordinate Hopf
@@ -133,6 +135,14 @@ theorem isMaximalTorus_geometricFiber (T : SplitMaximalTorus R H r)
     HopfIdeal.IsMaximalTorus k (CommHopfAlgCat.baseChange (K := k) H)
       (CommHopfAlgCat.baseChangeHopfIdeal (K := k) T.definingIdeal) :=
   T.maximal k
+
+/-- A chosen split maximal torus of an affine group over a field is a maximal torus. -/
+theorem isMaximalTorus_definingIdeal {k : Type u} [Field k] {H : CommHopfAlgCat.{u} k}
+    [Algebra.FiniteType k H] (T : SplitMaximalTorus k H r) :
+    HopfIdeal.IsMaximalTorus k H T.definingIdeal :=
+  HopfIdeal.isMaximalTorus_of_baseChange _ _ (Iso.refl _)
+    (splitTorusCommHopfAlgProperty.torus k _ T.splitTorus_quotient) (HopfIdeal.map_id _)
+    (T.isMaximalTorus_geometricFiber (AlgebraicClosure k))
 
 section OfSurjective
 

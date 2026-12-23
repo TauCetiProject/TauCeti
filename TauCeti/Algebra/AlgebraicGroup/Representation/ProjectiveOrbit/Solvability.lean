@@ -43,6 +43,10 @@ conjugate of that proper subgroup.
   connected group is solvable exactly when all of its closed projective orbits are trivial.**
 * `TauCeti.Comodule.mem_quotientPointsSubgroup_stabilizerHopfIdeal_span_iff`: the rational points
   of the stabilizer of `k ∙ m` are the rational points fixing the orbit base point `[m]`.
+* `TauCeti.Comodule.projectiveOrbitMap_kernelPoint_eq_iff_inv_mul_mem` and
+  `TauCeti.Comodule.projectivePointTranslation_projectiveOrbitMap_kernelPoint_eq_self_iff`: when
+  two rational points give the same point of the orbit, and when a rational point fixes a point of
+  the orbit, in terms of the stabilizer of `k ∙ m`.
 * `TauCeti.HopfIdeal.exists_ne_bot_forall_exists_conjugate_le_of_not_isSolvable`: **an
   affine group that is not solvable has a proper closed subgroup containing a conjugate of
   every reduced connected solvable closed subgroup.**
@@ -74,6 +78,32 @@ theorem mem_quotientPointsSubgroup_stabilizerHopfIdeal_span_iff
         projectiveOrbitMap (H := H) m hm (AlgHom.kernelPoint (Bialgebra.counitAlgHom k H)) := by
   rw [Submodule.mem_quotientPointsSubgroup_stabilizerHopfIdeal_iff,
     projectiveOrbitMap_kernelPoint_eq_one_iff]
+
+/-- Two rational points `g` and `h` give the same point `g • [m] = h • [m]` of the orbit of `[m]`
+exactly when `g⁻¹ * h` lies in the stabilizer of the line `k ∙ m`. -/
+theorem projectiveOrbitMap_kernelPoint_eq_iff_inv_mul_mem
+    {M : Type u} [AddCommGroup M] [Module k M] [Comodule k H M] [Module.Finite k M]
+    (m : M) (hm : Module.IsUnimodular k m) (g h : WithConv (H →ₐ[k] k)) :
+    projectiveOrbitMap (H := H) m hm (AlgHom.kernelPoint g.ofConv) =
+        projectiveOrbitMap (H := H) m hm (AlgHom.kernelPoint h.ofConv) ↔
+      g⁻¹ * h ∈ CommHopfAlgCat.quotientPointsSubgroup (_root_.CommHopfAlgCat.of k H)
+        ((k ∙ m).stabilizerHopfIdeal H) (CommAlgCat.of k k) :=
+  (projectiveOrbitMap_kernelPoint_eq_iff m hm g h).trans
+    (mem_quotientPointsSubgroup_stabilizerHopfIdeal_span_iff m hm (g⁻¹ * h)).symm
+
+/-- A rational point `s` fixes the point `g • [m]` of the orbit of `[m]` exactly when its conjugate
+`g⁻¹ * s * g` lies in the stabilizer of the line `k ∙ m`. -/
+theorem projectivePointTranslation_projectiveOrbitMap_kernelPoint_eq_self_iff
+    {M : Type u} [AddCommGroup M] [Module k M] [Comodule k H M] [Module.Finite k M]
+    (m : M) (hm : Module.IsUnimodular k m) (s g : WithConv (H →ₐ[k] k)) :
+    (projectivePointTranslation (M := M) s).hom
+        (projectiveOrbitMap (H := H) m hm (AlgHom.kernelPoint g.ofConv)) =
+        projectiveOrbitMap (H := H) m hm (AlgHom.kernelPoint g.ofConv) ↔
+      g⁻¹ * s * g ∈ CommHopfAlgCat.quotientPointsSubgroup (_root_.CommHopfAlgCat.of k H)
+        ((k ∙ m).stabilizerHopfIdeal H) (CommAlgCat.of k k) := by
+  rw [projectivePointTranslation_projectiveOrbitMap_kernelPoint, mul_assoc,
+    ← projectiveOrbitMap_kernelPoint_eq_iff_inv_mul_mem m hm g (s * g)]
+  exact eq_comm
 
 variable [IsAlgClosed k] [Algebra.FiniteType k H]
 

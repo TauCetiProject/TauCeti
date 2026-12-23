@@ -76,9 +76,9 @@ theorem exists_cocharacter_forall_ne_one (T : SplitMaximalTorus k H.obj r) :
   obtain ⟨d, hd⟩ := IsLocalization.exist_integer_multiples_of_finite (nonZeroDivisors ℤ) x
   choose c hc using hd
   refine ⟨SplitTorus.cocharEquiv.symm c, fun χ hχ h ↦ hx ⟨χ, hχ⟩ ?_⟩
-  have hpair := SplitTorus.pairing_ofAdd_cocharEquiv_symm (m ⟨χ, hχ⟩) c
-  rw [DiagonalizableGroup.pairing_def] at hpair
-  have hzero : ∑ i, m ⟨χ, hχ⟩ i * c i = 0 := hpair.symm.trans (congrArg Multiplicative.toAdd h)
+  have hzero : ∑ i, m ⟨χ, hχ⟩ i * c i = 0 := by
+    rw [← SplitTorus.pairing_ofAdd_cocharEquiv_symm, DiagonalizableGroup.pairing_def, ofAdd_toAdd,
+      h, toAdd_one]
   have hd0 : ((d : ℤ) : ℚ) ≠ 0 := Int.cast_ne_zero.mpr (nonZeroDivisors.coe_ne_zero d)
   refine (mul_eq_zero.mp ?_).resolve_left hd0
   rw [hf, Finset.mul_sum, ← Int.cast_zero, ← hzero, Int.cast_sum]

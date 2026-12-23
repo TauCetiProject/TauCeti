@@ -66,9 +66,7 @@ theorem add_one_le_card_weylGroup_of_le_topologicalKrullDim
   simp only [BialgHom.projectivePointTranslation_corestrict] at h
   have hT : HopfIdeal.IsMaximalTorus k H.obj
       (HopfIdeal.kerOfSurjective T.coordinateMap.hom T.surjective) :=
-    T.definingIdeal_def ▸ HopfIdeal.isMaximalTorus_of_baseChange _ _ (Iso.refl _)
-      (splitTorusCommHopfAlgProperty.torus k _ T.splitTorus_quotient) (HopfIdeal.map_id _)
-      (T.isMaximalTorus_geometricFiber k)
+    T.definingIdeal_def ▸ T.isMaximalTorus_definingIdeal
   have hcard := h.trans (hT.encard_fixed_range_projectiveOrbitMap_le (by
     rw [T.centralizerHopfIdeal_eq_definingIdeal hH, T.definingIdeal_def]) m hm)
   rw [ENat.card_eq_coe_natCard] at hcard
