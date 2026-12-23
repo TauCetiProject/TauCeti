@@ -88,11 +88,12 @@ theorem diracWeylFunction_eq_of_ae_eq_zero (hq : LocallyIntegrableOn q (Ici 0)) 
 
 /-- **The Weyl function of a truncated potential** is the Weyl approximant: for the potential cut
 off to `[0, T]`, `m_T(z) = -E~(T, z) / E(T, z)`. -/
-theorem diracWeylFunction_indicator_Icc (hq : LocallyIntegrableOn q (Ici 0)) {T : ℝ} (hT : 0 ≤ T)
+theorem diracWeylFunction_indicator_Icc {T : ℝ} (hq : IntegrableOn q (Icc 0 T)) (hT : 0 ≤ T)
     (hz : 0 < z.im) :
     diracWeylFunction ((Icc 0 T).indicator q) z =
       -diracHermiteBiehlerDirichlet q T z / diracHermiteBiehler q T z := by
-  rw [diracWeylFunction_eq_of_ae_eq_zero (hq.indicator_Icc T) hT
+  rw [diracWeylFunction_eq_of_ae_eq_zero
+    (hq.locallyIntegrableOn_indicator measurableSet_Icc.nullMeasurableSet) hT
     (ae_indicator_Icc_eq_zero q 0 T) hz,
     diracHermiteBiehler_indicator hT, diracHermiteBiehlerDirichlet_indicator hT]
 
@@ -103,6 +104,6 @@ theorem tendsto_diracWeylFunction_indicator_Icc (hq : LocallyIntegrableOn q (Ici
       (𝓝 (diracWeylFunction q z)) :=
   (tendsto_neg_div_diracWeylFunction hq hz).congr' <| by
     filter_upwards [eventually_ge_atTop 0] with T hT
-    exact (diracWeylFunction_indicator_Icc hq hT hz).symm
+    exact (diracWeylFunction_indicator_Icc (hq.integrableOn_Icc_of_Ici T) hT hz).symm
 
 end TauCeti
