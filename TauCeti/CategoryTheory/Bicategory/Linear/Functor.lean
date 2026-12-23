@@ -21,6 +21,7 @@ characterized.
 
 ## Main definitions
 
+* `CategoryTheory.PrelaxFunctor.LocallyAdditive F`: the action on `2`-morphisms is additive.
 * `CategoryTheory.PrelaxFunctor.LocallyLinear R F`: the action of `F` on `2`-morphisms is
   `R`-linear.
 * `CategoryTheory.PrelaxFunctor.LocallyLinear.map₂LinearMap`: that action as a linear map.
@@ -46,12 +47,19 @@ variable (R : Type w') [Semiring R]
   {D : Type u₃} [Bicategory.{w₃, v₃} D] [∀ a b : D, Preadditive (a ⟶ b)]
   [∀ a b : D, Linear R (a ⟶ b)]
 
-/-- A prelax functor between bicategories with `R`-linear hom-categories is *locally `R`-linear*
-if its action on `2`-morphisms is `R`-linear. -/
-class PrelaxFunctor.LocallyLinear (F : PrelaxFunctor B C) : Prop where
+omit R [∀ a b : B, Linear R (a ⟶ b)] [∀ a b : C, Linear R (a ⟶ b)] in
+/-- A prelax functor is locally additive if its action on each hom-category preserves sums. -/
+class PrelaxFunctor.LocallyAdditive (F : PrelaxFunctor B C) : Prop where
   /-- The action on `2`-morphisms preserves sums. -/
   map₂_add : ∀ {a b : B} {f g : a ⟶ b} (η θ : f ⟶ g),
     F.map₂ (η + θ) = F.map₂ η + F.map₂ θ := by cat_disch
+
+attribute [simp] PrelaxFunctor.LocallyAdditive.map₂_add
+
+/-- A prelax functor between bicategories with `R`-linear hom-categories is *locally `R`-linear*
+if its action on `2`-morphisms is `R`-linear. -/
+class PrelaxFunctor.LocallyLinear (F : PrelaxFunctor B C) : Prop
+    extends PrelaxFunctor.LocallyAdditive F where
   /-- The action on `2`-morphisms preserves scalar multiples. -/
   map₂_smul : ∀ {a b : B} {f g : a ⟶ b} (r : R) (η : f ⟶ g),
     F.map₂ (r • η) = r • F.map₂ η := by cat_disch
@@ -60,28 +68,42 @@ attribute [simp] PrelaxFunctor.LocallyLinear.map₂_smul
 
 namespace PrelaxFunctor
 
+omit R [∀ a b : B, Linear R (a ⟶ b)] [∀ a b : C, Linear R (a ⟶ b)] in
+/-- A locally additive functor acts on hom-categories by additive functors. -/
+instance LocallyAdditive.mapFunctor_additive (F : PrelaxFunctor B C) [F.LocallyAdditive]
+    (a b : B) : (F.mapFunctor a b).Additive where
+  map_add := LocallyAdditive.map₂_add _ _
+
+omit R [∀ a b : B, Linear R (a ⟶ b)] [∀ a b : C, Linear R (a ⟶ b)] in
+/-- A locally additive functor sends zero `2`-morphisms to zero. -/
+@[simp]
+theorem LocallyAdditive.map₂_zero (F : PrelaxFunctor B C) [F.LocallyAdditive]
+    {a b : B} (f g : a ⟶ b) : F.map₂ (0 : f ⟶ g) = 0 :=
+  (F.mapFunctor a b).map_zero f g
+
+omit R [∀ a b : B, Linear R (a ⟶ b)] [∀ a b : C, Linear R (a ⟶ b)] in
+/-- The identity is locally additive. -/
+instance LocallyAdditive.id : (PrelaxFunctor.id B).LocallyAdditive where
+
+omit R [∀ a b : B, Linear R (a ⟶ b)] [∀ a b : C, Linear R (a ⟶ b)]
+  [∀ a b : D, Linear R (a ⟶ b)] in
+/-- Composites of locally additive functors are locally additive. -/
+instance LocallyAdditive.comp (F : PrelaxFunctor B C) (G : PrelaxFunctor C D)
+    [F.LocallyAdditive] [G.LocallyAdditive] : (F.comp G).LocallyAdditive where
+  map₂_add η θ := (congrArg G.map₂ (map₂_add η θ)).trans (map₂_add _ _)
+
 variable (F : PrelaxFunctor B C) [F.LocallyLinear R]
 
 /-- The action of a locally `R`-linear functor on `2`-morphisms, as an `R`-linear map. -/
 def LocallyLinear.map₂LinearMap {a b : B} (f g : a ⟶ b) :
     (f ⟶ g) →ₗ[R] (F.map f ⟶ F.map g) where
   toFun := F.map₂
-  map_add' := map₂_add R
+  map_add' := LocallyAdditive.map₂_add
   map_smul' := map₂_smul
 
 @[simp]
 theorem LocallyLinear.map₂LinearMap_apply {a b : B} {f g : a ⟶ b} (η : f ⟶ g) :
     map₂LinearMap R F f g η = F.map₂ η := (rfl)
-
-include R in
-/-- A locally linear functor sends zero `2`-morphisms to zero. -/
-theorem LocallyLinear.map₂_zero {a b : B} (f g : a ⟶ b) : F.map₂ (0 : f ⟶ g) = 0 :=
-  (map₂LinearMap R F f g).map_zero
-
-include R in
-/-- A locally linear functor acts on hom-categories by additive functors. -/
-theorem LocallyLinear.mapFunctor_additive (a b : B) : (F.mapFunctor a b).Additive where
-  map_add := map₂_add R _ _
 
 /-- A locally `R`-linear functor acts on hom-categories by `R`-linear functors. -/
 instance LocallyLinear.mapFunctor_linear (a b : B) : (F.mapFunctor a b).Linear R where
@@ -93,7 +115,7 @@ instance LocallyLinear.id : (PrelaxFunctor.id B).LocallyLinear R where
 /-- Composites of locally linear functors are locally linear. -/
 instance LocallyLinear.comp (G : PrelaxFunctor C D) [G.LocallyLinear R] :
     (F.comp G).LocallyLinear R where
-  map₂_add η θ := (congrArg G.map₂ (map₂_add R η θ)).trans (map₂_add R _ _)
+  toLocallyAdditive := inferInstance
   map₂_smul r η := (congrArg G.map₂ (map₂_smul r η)).trans (map₂_smul r _)
 
 end PrelaxFunctor

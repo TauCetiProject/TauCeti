@@ -372,14 +372,6 @@ theorem comp₂_heq {C : Type*} [Bicategory C] {a₁ a₂ b₁ b₂ : C} (ha : a
       (hom_type_eq_of_heq ha hb hg hh) _ η₁ θ₁).trans
       (congrArg₂ (· ≫ ·) (cast_eq_iff_heq.2 hη) (cast_eq_iff_heq.2 hθ)))
 
-/-- Left whiskering of an equality isomorphism is the corresponding equality isomorphism. -/
-theorem whiskerLeftIso_eq_eqToIso {B : Type*} [Bicategory B] {a b c : B}
-    (f : a ⟶ b) {g h : b ⟶ c} {e : g ≅ h} {hgh : g = h}
-    (he : e = eqToIso hgh) : whiskerLeftIso f e = eqToIso (congrArg (f ≫ ·) hgh) := by
-  subst hgh he
-  ext
-  simp
-
 /-- Composition of `1`-morphisms respects heterogeneous equality of their boundaries
 and factors. This applies without strict associativity of the bicategory. -/
 theorem comp_heq {C : Type*} [Bicategory C] {X Y Z X' Y' Z' : C}

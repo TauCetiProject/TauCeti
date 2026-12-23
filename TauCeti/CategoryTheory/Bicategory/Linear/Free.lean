@@ -66,12 +66,12 @@ section Whiskering
 
 /-- Precomposition with a `1`-morphism of `B`, extended linearly. -/
 private def pre {a b : B} (c : B) (f : a ⟶ b) : Free R (b ⟶ c) ⥤ Free R (a ⟶ c) :=
-  Free.linearLift R (precomp c f ⋙ Free.embedding R (a ⟶ c))
+  Free.liftOfUniverse R (precomp c f ⋙ Free.embedding R (a ⟶ c))
   deriving Functor.Additive, Functor.Linear R
 
 /-- Postcomposition with a `1`-morphism of `B`, extended linearly. -/
 private def post (a : B) {b c : B} (h : b ⟶ c) : Free R (a ⟶ b) ⥤ Free R (a ⟶ c) :=
-  Free.linearLift R (postcomp a h ⋙ Free.embedding R (a ⟶ c))
+  Free.liftOfUniverse R (postcomp a h ⋙ Free.embedding R (a ⟶ c))
   deriving Functor.Additive, Functor.Linear R
 
 private abbrev emb (a b : B) : (a ⟶ b) ⥤ Free R (a ⟶ b) :=
@@ -81,11 +81,11 @@ variable {a b c d : B}
 
 private theorem pre_emb (f : a ⟶ b) {g h : b ⟶ c} (η : g ⟶ h) :
     (pre R c f).map ((emb R b c).map η) = (emb R a c).map (f ◁ η) :=
-  Free.linearLift_map_embedding_map ..
+  Free.liftOfUniverse_map_embedding_map ..
 
 private theorem post_emb {f g : a ⟶ b} (η : f ⟶ g) (h : b ⟶ c) :
     (post R a h).map ((emb R a b).map η) = (emb R a c).map (η ▷ h) :=
-  Free.linearLift_map_embedding_map ..
+  Free.liftOfUniverse_map_embedding_map ..
 
 private theorem pre_id {f g : a ⟶ b} (η : (emb R a b).obj f ⟶ (emb R a b).obj g) :
     (pre R b (𝟙 a)).map η = (emb R a b).map (λ_ f).hom ≫ η ≫ (emb R a b).map (λ_ g).inv := by
@@ -184,10 +184,10 @@ of `B`, and whiskering is that of `B`, extended linearly. -/
 instance bicategory : Bicategory.{max w w', v} (Linearization R B) where
   homCategory := homCategory R
   whiskerLeft {x y z} f _ _ η :=
-    (Free.linearLift R
+    (Free.liftOfUniverse R
       (precomp (a := x.as) (b := y.as) z.as f ⋙ Free.embedding R (x.as ⟶ z.as))).map η
   whiskerRight {x y z} _ _ η h :=
-    (Free.linearLift R
+    (Free.liftOfUniverse R
       (postcomp x.as (b := y.as) (c := z.as) h ⋙ Free.embedding R (x.as ⟶ z.as))).map η
   associator {x y z t} f g h :=
     (Free.embedding R (x.as ⟶ t.as)).mapIso (associator (b := y.as) (c := z.as) f g h)
@@ -341,33 +341,33 @@ variable {C : Type u₂} [Bicategory.{w₂, v₂} C] [∀ a b : C, Preadditive (
 
 private theorem linearLift_pre (F : B ⥤ᵖ C) {a b c : B} (f : a ⟶ b) {g h : b ⟶ c}
     (η : (emb R b c).obj g ⟶ (emb R b c).obj h) :
-    (Free.linearLift R (F.mapFunctor a c)).map ((pre R c f).map η) =
-      (F.mapComp f g).hom ≫ F.map f ◁ (Free.linearLift R (F.mapFunctor b c)).map η ≫
+    (Free.liftOfUniverse R (F.mapFunctor a c)).map ((pre R c f).map η) =
+      (F.mapComp f g).hom ≫ F.map f ◁ (Free.liftOfUniverse R (F.mapFunctor b c)).map η ≫
         (F.mapComp f h).inv := by
   refine Free.map_eq_conj_of_embedding R
-    (F := pre R c f ⋙ Free.linearLift R (F.mapFunctor a c))
-    (G := Free.linearLift R (F.mapFunctor b c) ⋙ precomp _ (F.map f))
+    (F := pre R c f ⋙ Free.liftOfUniverse R (F.mapFunctor a c))
+    (G := Free.liftOfUniverse R (F.mapFunctor b c) ⋙ precomp _ (F.map f))
     (fun g ↦ F.mapComp f g) (fun η ↦ ?_) η
-  refine (congrArg (Free.linearLift R (F.mapFunctor a c)).map (pre_emb R f η)).trans ?_
-  refine (Free.linearLift_map_embedding_map R (F.mapFunctor a c) (f ◁ η)).trans ?_
+  refine (congrArg (Free.liftOfUniverse R (F.mapFunctor a c)).map (pre_emb R f η)).trans ?_
+  refine (Free.liftOfUniverse_map_embedding_map R (F.mapFunctor a c) (f ◁ η)).trans ?_
   refine (F.map₂_whisker_left f η).trans ?_
   exact congrArg (fun θ ↦ (F.mapComp f _).hom ≫ F.map f ◁ θ ≫ (F.mapComp f _).inv)
-    (Free.linearLift_map_embedding_map R (F.mapFunctor b c) η).symm
+    (Free.liftOfUniverse_map_embedding_map R (F.mapFunctor b c) η).symm
 
 private theorem linearLift_post (F : B ⥤ᵖ C) {a b c : B} {f g : a ⟶ b}
     (η : (emb R a b).obj f ⟶ (emb R a b).obj g) (h : b ⟶ c) :
-    (Free.linearLift R (F.mapFunctor a c)).map ((post R a h).map η) =
-      (F.mapComp f h).hom ≫ (Free.linearLift R (F.mapFunctor a b)).map η ▷ F.map h ≫
+    (Free.liftOfUniverse R (F.mapFunctor a c)).map ((post R a h).map η) =
+      (F.mapComp f h).hom ≫ (Free.liftOfUniverse R (F.mapFunctor a b)).map η ▷ F.map h ≫
         (F.mapComp g h).inv := by
   refine Free.map_eq_conj_of_embedding R
-    (F := post R a h ⋙ Free.linearLift R (F.mapFunctor a c))
-    (G := Free.linearLift R (F.mapFunctor a b) ⋙ postcomp _ (F.map h))
+    (F := post R a h ⋙ Free.liftOfUniverse R (F.mapFunctor a c))
+    (G := Free.liftOfUniverse R (F.mapFunctor a b) ⋙ postcomp _ (F.map h))
     (fun f ↦ F.mapComp f h) (fun η ↦ ?_) η
-  refine (congrArg (Free.linearLift R (F.mapFunctor a c)).map (post_emb R η h)).trans ?_
-  refine (Free.linearLift_map_embedding_map R (F.mapFunctor a c) (η ▷ h)).trans ?_
+  refine (congrArg (Free.liftOfUniverse R (F.mapFunctor a c)).map (post_emb R η h)).trans ?_
+  refine (Free.liftOfUniverse_map_embedding_map R (F.mapFunctor a c) (η ▷ h)).trans ?_
   refine (F.map₂_whisker_right η h).trans ?_
   exact congrArg (fun θ ↦ (F.mapComp _ h).hom ≫ θ ▷ F.map h ≫ (F.mapComp _ h).inv)
-    (Free.linearLift_map_embedding_map R (F.mapFunctor a b) η).symm
+    (Free.liftOfUniverse_map_embedding_map R (F.mapFunctor a b) η).symm
 
 variable (R) in
 /-- The linear extension of a pseudofunctor from `B` to a locally `R`-linear bicategory. It has the
@@ -378,9 +378,9 @@ same values and comparison isomorphisms on objects and `1`-morphisms. -/
 def lift (F : B ⥤ᵖ C) : Linearization R B ⥤ᵖ C where
   obj x := F.obj x.as
   map {x y} f := F.map (X := x.as) (Y := y.as) f
-  map₂ {x y _ _} η := (Free.linearLift R (F.mapFunctor x.as y.as)).map η
-  map₂_id {x y} f := (Free.linearLift R (F.mapFunctor x.as y.as)).map_id f
-  map₂_comp {x y _ _ _} η θ := (Free.linearLift R (F.mapFunctor x.as y.as)).map_comp η θ
+  map₂ {x y _ _} η := (Free.liftOfUniverse R (F.mapFunctor x.as y.as)).map η
+  map₂_id {x y} f := (Free.liftOfUniverse R (F.mapFunctor x.as y.as)).map_id f
+  map₂_comp {x y _ _ _} η θ := (Free.liftOfUniverse R (F.mapFunctor x.as y.as)).map_comp η θ
   mapId x := F.mapId x.as
   mapComp {x y z} f g := F.mapComp (a := x.as) (b := y.as) (c := z.as) f g
   map₂_whisker_left {x y z} f _ _ η := by
@@ -388,13 +388,13 @@ def lift (F : B ⥤ᵖ C) : Linearization R B ⥤ᵖ C where
   map₂_whisker_right {x y z} _ _ η h := by
     exact linearLift_post F (a := x.as) (b := y.as) (c := z.as) η h
   map₂_associator {x y z t} f g h := by
-    exact (Free.linearLift_map_embedding_map R (F.mapFunctor x.as t.as) _).trans
+    exact (Free.liftOfUniverse_map_embedding_map R (F.mapFunctor x.as t.as) _).trans
       (F.map₂_associator (a := x.as) (b := y.as) (c := z.as) (d := t.as) f g h)
   map₂_left_unitor {x y} f := by
-    exact (Free.linearLift_map_embedding_map R (F.mapFunctor x.as y.as) _).trans
+    exact (Free.liftOfUniverse_map_embedding_map R (F.mapFunctor x.as y.as) _).trans
       (F.map₂_left_unitor (a := x.as) (b := y.as) f)
   map₂_right_unitor {x y} f := by
-    exact (Free.linearLift_map_embedding_map R (F.mapFunctor x.as y.as) _).trans
+    exact (Free.liftOfUniverse_map_embedding_map R (F.mapFunctor x.as y.as) _).trans
       (F.map₂_right_unitor (a := x.as) (b := y.as) f)
 
 @[simp]
@@ -416,36 +416,48 @@ theorem lift_map_embedding_map (F : B ⥤ᵖ C) {a b : B} (f : a ⟶ b) :
 @[simp]
 theorem lift_map₂_embedding_map₂ (F : B ⥤ᵖ C) {a b : B} {f g : a ⟶ b} (η : f ⟶ g) :
     (lift R F).map₂ ((embedding R).map₂ η) = F.map₂ η :=
-  Free.linearLift_map_embedding_map R (F.mapFunctor a b) η
+  Free.liftOfUniverse_map_embedding_map R (F.mapFunctor a b) η
 
 instance lift_locallyLinear (F : B ⥤ᵖ C) : (lift R F).toPrelaxFunctor.LocallyLinear R where
-  map₂_add {x y _ _} _ _ := (Free.linearLift R (F.mapFunctor x.as y.as)).map_add
-  map₂_smul {x y _ _} r η := (Free.linearLift R (F.mapFunctor x.as y.as)).map_smul r η
+  map₂_add {x y _ _} _ _ := (Free.liftOfUniverse R (F.mapFunctor x.as y.as)).map_add
+  map₂_smul {x y _ _} r η := (Free.liftOfUniverse R (F.mapFunctor x.as y.as)).map_smul r η
 
 omit [LocallyPreadditive C] [LocallyLinear R C] in
 /-- A locally linear prelax functor on the linearization is determined by its restriction to
 `B`. -/
-theorem prelaxFunctor_ext {F G : PrelaxFunctor (Linearization R B) C} [F.LocallyLinear R]
-    [G.LocallyLinear R] (h : (embedding R).toPrelaxFunctor.comp F =
+theorem prelaxFunctor_ext {F G : PrelaxFunctor (Linearization R B) C}
+    [hF : F.LocallyLinear R] [hG : G.LocallyLinear R]
+    (h : (embedding R).toPrelaxFunctor.comp F =
       (embedding R).toPrelaxFunctor.comp G) : F = G := by
-  rename_i hF hG
-  rcases F with ⟨⟨⟨Fo, Fm⟩, F₂⟩, Fi, Fc⟩
-  rcases G with ⟨⟨⟨Go, Gm⟩, G₂⟩, Gi, Gc⟩
-  obtain rfl : Fo = Go := funext fun x ↦ congrArg (fun K : PrelaxFunctor B C ↦ K.obj x.as) h
-  obtain rfl : @Fm = @Gm := by
-    funext x y f
-    exact eq_of_heq (congr_arg_heq (fun K : PrelaxFunctor B C ↦ K.map (X := x.as) (Y := y.as) f) h)
-  obtain rfl : @F₂ = @G₂ := by
-    funext x y f g η
-    induction η using hom₂_induction_on (a := x.as) (b := y.as) (f := f) (g := g) with
-    | zero => exact (hF.map₂_zero R _ f g).trans (hG.map₂_zero R _ f g).symm
-    | embedding_map₂ η =>
-      exact eq_of_heq (congr_arg_heq (fun K : PrelaxFunctor B C ↦ K.map₂ η) h)
-    | add η θ hη hθ => 
-      exact (hF.map₂_add η θ).trans ((congrArg₂ (· + ·) hη hθ).trans (hG.map₂_add η θ).symm)
-    | smul r η hη =>
-      exact (hF.map₂_smul r η).trans ((congrArg (r • ·) hη).trans (hG.map₂_smul r η).symm)
-  rfl
+  have ho (x : Linearization R B) : F.obj x = G.obj x :=
+    congrArg (fun K : PrelaxFunctor B C ↦ K.obj x.as) h
+  have hm {x y : Linearization R B} (f : x ⟶ y) : HEq (F.map f) (G.map f) :=
+    congr_arg_heq (fun K : PrelaxFunctor B C ↦ K.map (X := x.as) (Y := y.as) f) h
+  refine PrelaxFunctor.hext ho hm ?_
+  intro x y f g η
+  -- The embedding fixes objects and arrows definitionally; normalize its hom types below.
+  induction η using hom₂_induction_on (a := x.as) (b := y.as) (f := f) (g := g) with
+  | zero =>
+    change HEq (F.map₂ (0 : f ⟶ g)) (G.map₂ (0 : f ⟶ g))
+    simp only [PrelaxFunctor.LocallyAdditive.map₂_zero]
+    have hx := ho x
+    have hy := ho y
+    have hf := hm f
+    have hg := hm g
+    grind
+  | embedding_map₂ η =>
+    exact congr_arg_heq (fun K : PrelaxFunctor B C ↦ K.map₂ η) h
+  | add η θ hη hθ =>
+    change HEq (F.map₂ η) (G.map₂ η) at hη
+    change HEq (F.map₂ θ) (G.map₂ θ) at hθ
+    change HEq (F.map₂ (η + θ)) (G.map₂ (η + θ))
+    simp only [PrelaxFunctor.LocallyAdditive.map₂_add]
+    grind
+  | smul r η hη =>
+    change HEq (F.map₂ η) (G.map₂ η) at hη
+    change HEq (F.map₂ (r • η)) (G.map₂ (r • η))
+    simp only [PrelaxFunctor.LocallyLinear.map₂_smul]
+    grind
 
 omit [∀ a b : C, Preadditive (a ⟶ b)] [∀ a b : C, Linear R (a ⟶ b)] [LocallyPreadditive C]
   [LocallyLinear R C] in

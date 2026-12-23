@@ -153,16 +153,6 @@ lemma evalComp_cons (p : Path a b) (q : Path b c) (f : c ⟶ d) :
 
 section Strict
 
-private theorem trans_eq_eqToIso {f g h : a ⟶ b} {e : f ≅ g} {e' : g ≅ h} {hfg : f = g}
-    {hgh : g = h} (he : e = eqToIso hfg) (he' : e' = eqToIso hgh) :
-    e ≪≫ e' = eqToIso (hfg.trans hgh) := by
-  rw [he, he', eqToIso_trans]
-
-private theorem symm_eq_eqToIso {f g : a ⟶ b} {e : f ≅ g} {h : f = g} (he : e = eqToIso h) :
-    e.symm = eqToIso h.symm := by
-  subst h he
-  rfl
-
 variable [Bicategory.Strict B]
 
 /-- In a strict bicategory, the evaluation of a concatenation is the composite of the
@@ -181,7 +171,10 @@ theorem eval_cons (p : Path a b) (f : b ⟶ c) : (p.cons f).eval = p.eval ≫ f 
 private theorem evalCons_eq_eqToIso (p : Path a b) (f : b ⟶ c) :
     evalCons p f = eqToIso (eval_cons p f) := by
   cases p with
-  | nil => exact symm_eq_eqToIso (Strict.leftUnitor_eqToIso f)
+  | nil =>
+    apply Iso.ext
+    simp [Strict.leftUnitor_eqToIso]
+    rfl
   | cons p g => rfl
 
 /-- In a strict bicategory, the comparison between the evaluation of a concatenation and the
@@ -189,15 +182,14 @@ composite of the evaluations is given by their equality. -/
 theorem evalComp_eq_eqToIso (p : Path a b) (q : Path b c) :
     evalComp p q = eqToIso (eval_comp p q) := by
   induction q with
-  | nil => exact symm_eq_eqToIso (Strict.rightUnitor_eqToIso _)
+  | nil =>
+    apply Iso.ext
+    simp [evalComp_nil, Strict.rightUnitor_eqToIso]
+    rfl
   | cons q f ih =>
-    rw [evalComp_cons]
-    refine trans_eq_eqToIso (evalCons_eq_eqToIso _ f) (trans_eq_eqToIso
-      (hfg := congrArg (· ≫ f) (eval_comp p q)) ?_ (trans_eq_eqToIso
-      (Strict.associator_eqToIso _ _ _)
-      (whiskerLeftIso_eq_eqToIso _ (symm_eq_eqToIso (evalCons_eq_eqToIso q f)))))
-    ext
-    simp [ih]
+    apply Iso.ext
+    simp [evalComp_cons, evalCons_eq_eqToIso, ih, Strict.associator_eqToIso]
+    rfl
 
 end Strict
 
