@@ -43,6 +43,8 @@ form of `Module.Basis.semilinearMap (starRingEnd R) b b`, which conjugates deter
 * `Module.Basis.semilinearMap`: the `σ`-semilinear map sending each `b k` to `b' k`.
 * `Module.Basis.repr_semilinearMap_apply`: its coordinates are the images of the coordinates under
   `σ`.
+* `Module.Basis.repr_map_of_forall_map_eq_smul`: the coordinates of the image of a vector under a
+  `σ`-semilinear map sending each `b i` to a multiple of `b' i`.
 * `LinearMap.toMatrix_eq_map_toMatrix_iff`: it intertwines two linear maps exactly when their
   matrices correspond under `σ`.
 * `Module.Basis.det_comp_semilinearMap`: the determinant of the image of a family is the image of
@@ -102,6 +104,22 @@ theorem semilinearMap_apply_self (k : ι) : b.semilinearMap σ b' (b k) = b' k :
     classical
     rw [repr_semilinearMap_apply, repr_self, repr_self, Finsupp.single_apply, Finsupp.single_apply]
     split_ifs <;> simp
+
+variable {σ} in
+/-- If a `σ`-semilinear map sends each `b i` to `a i • b' i`, the coordinates of the image of `x` are
+the `σ(xᵢ) * a i`, for `xᵢ` the coordinates of `x`. -/
+theorem repr_map_of_forall_map_eq_smul {Φ : M →ₛₗ[σ] M'} {a : ι → S}
+    (h : ∀ i, Φ (b i) = a i • b' i) (x : M) (i : ι) :
+    b'.repr (Φ x) i = σ (b.repr x i) * a i := by
+  classical
+  induction b.mem_span x using Submodule.span_induction with
+  | mem x hx =>
+    obtain ⟨j, rfl⟩ := hx
+    rw [h, map_smul, smul_apply, b'.repr_self_apply, b.repr_self_apply, smul_eq_mul]
+    split_ifs with hji <;> simp [hji]
+  | zero => simp
+  | add x y _ _ hx hy => simp [hx, hy, add_mul]
+  | smul c x _ hx => simp [hx, mul_assoc]
 
 end Semiring
 

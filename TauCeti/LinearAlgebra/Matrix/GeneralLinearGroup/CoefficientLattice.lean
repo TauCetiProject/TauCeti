@@ -120,11 +120,11 @@ theorem coefficientLattice_eq_coefficientLattice_iff {R K : Type*} [CommRing R]
       M⁻¹ * N ∈ (GeneralLinearGroup.map (algebraMap R K)).range := by
   have hsmul (g : GL n K) : (g • TauCeti.ProjectiveLattice.standard R K n).toSubmodule =
       coefficientLattice g := by
+    have hmap : (Algebra.linearMap R K).compLeft n = Pi.algebraMap n R K :=
+      LinearMap.ext fun x => funext fun i => by simp [Pi.algebraMap]
     rw [TauCeti.ProjectiveLattice.toSubmodule_GL_smul,
-      TauCeti.ProjectiveLattice.toSubmodule_standard, ← LinearMap.range_comp]
-    -- `(Algebra.linearMap R K).compLeft n` and `Pi.algebraMap n R K` both send `x` to
-    -- `algebraMap R K ∘ x` by definition; Mathlib has no lemma evaluating `compLeft`.
-    rfl
+      TauCeti.ProjectiveLattice.toSubmodule_standard, ← LinearMap.range_comp, hmap,
+      coefficientLattice]
   rw [← TauCeti.ProjectiveLattice.smul_standard_eq_smul_standard_iff,
     ← TauCeti.ProjectiveLattice.toSubmodule_injective.eq_iff, hsmul, hsmul]
 

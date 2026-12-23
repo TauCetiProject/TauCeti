@@ -5,406 +5,190 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Basis.Submodule
-public import TauCeti.NumberTheory.HeckeStacks.ADLV.FrobeniusDivisibility
-public import TauCeti.NumberTheory.NumericalSemigroup.ExtendedSemiModule
-import TauCeti.NumberTheory.HeckeStacks.ADLV.Colength
-import TauCeti.RingTheory.Length
-import TauCeti.RingTheory.Length.SMulTop
-import TauCeti.RingTheory.Valuation.AddValuation
-import TauCeti.RingTheory.Valuation.Ideal.Length
+public import Mathlib.LinearAlgebra.Basis.Defs
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.CoefficientLattice
+public import TauCeti.LinearAlgebra.Matrix.SemilinearMap
+public import TauCeti.NumberTheory.HeckeStacks.ADLV.Basic
+public import TauCeti.RingTheory.Valuation.AddValuation
+import TauCeti.LinearAlgebra.Basis.Semilinear
 
 /-!
-# The extended semi-module of a superbasic lattice
+# Hodge types of lattices for a semilinear map
 
-Let `K` be a field with an additive valuation `v : K → ℤ ∪ {∞}`, valuation ring `O` and an
-element `ϖ` of valuation `1`, let `σ` be a ring endomorphism of `K` preserving `v`, and let
-`Φ = TauCeti.ADLV.superbasicFrobenius m σ ϖ` be the `σ`-semilinear map `x ↦ b σ(x)` of `K^h` for the
-superbasic element `b e_i = e_{i+m}`. A lattice `M ⊆ K^h` has *Hodge type* `μ ∈ ℕ^h`
-(`TauCeti.ADLV.HasHodgeType`) when it has bases `u` and `e` with `Φ (u i) = ϖ ^ μ i • e i`.
+Let `K` be a field with an additive valuation `v` and valuation ring `O`, let `σ` be a ring
+endomorphism of `K` and `Φ` a `σ`-semilinear endomorphism of a `K`-vector space `E`; the definition
+and its first properties do not need that `K` is a field. A lattice
+`M ⊆ E` has *Hodge type* `μ` for `Φ` and `ϖ ∈ K`, where `μ` is a tuple of natural numbers, when it
+has bases `u` and `e` over `O` with `Φ (u i) = ϖ ^ μ i • e i` (`TauCeti.ADLV.HasHodgeType`).
 
-Viehmann attaches to `M` its set `A(M)` of leading indices (`TauCeti.ADLV.leadingIndices`) and the
-function `φ_M` (`TauCeti.ADLV.frobeniusDivisibility`). This file proves that `A(M)` decomposes into
-`h` sequences along which `φ_M` rises by one, with initial values `μ` up to order
-(`TauCeti.ADLV.HasHodgeType.exists_isSequenceDecomposition`). With the properties of `φ_M` already
-known this makes `(A(M), φ_M)` an extended semi-module for `μ` when `σ` is surjective and `A(M)` is
-normalized (`TauCeti.ADLV.HasHodgeType.extendedSemiModule`). These pairs label the strata of the
-affine Deligne–Lusztig variety of `b` and `μ`, whose expected dimensions are the numbers of chart
-indices `TauCeti.ExtendedSemiModule.chartIndices`.
-
-The proof counts. The `a` with `n ≤ φ_M a` are the leading indices of the lattice `M_n` of the
-`x ∈ M` with `ϖ^(-n) Φ(x) ∈ M`, so the number of `a ≥ c` with `φ_M a = n` is the length of the
-quotient of `M_n` by `M_{n+1}`, cut down to the vectors of leading index at least `c`
-(`TauCeti.ADLV.length_quotient_comap_subtype_eq_encard`). Without a bound `c` the Hodge type
-computes this length as the number of `i` with `μ i ≤ n`. With one, multiplication by `ϖ` embeds the
-quotient at `(n, c - h)` into the quotient at `(n + 1, c)`. These are the hypotheses of the
-combinatorial criterion `TauCeti.exists_isSequenceDecomposition`.
+For `E = K^n` and `Φ x = b σ(x)` with `b ∈ GL_n(K)`, this is the condition of the affine
+Deligne–Lusztig locus `TauCeti.ADLV.affineDeligneLusztigPoints` of `b` and `ϖ^μ`: if `σ` is
+surjective and preserves `v`, the lattice `g O^n` has Hodge type `μ` exactly when the coset
+`g GL_n(O)` lies in the locus (`TauCeti.ADLV.hasHodgeType_coefficientLattice_iff`).
 
 ## Main definitions
 
-* `TauCeti.ADLV.HasHodgeType v m σ ϖ μ M`: the lattice `M` has Hodge type `μ`.
-* `TauCeti.ADLV.HasHodgeType.extendedSemiModule`: the extended semi-module `(A(M), φ_M)`, for `σ`
-  surjective.
+* `TauCeti.ADLV.HasHodgeType v Φ ϖ μ M`: the lattice `M` has Hodge type `μ` for `Φ`.
 
 ## Main results
 
 * `TauCeti.ADLV.HasHodgeType.comp_perm`: the entries of a Hodge type may be permuted.
-* `TauCeti.ADLV.HasHodgeType.encard_setOf_frobeniusDivisibility_lt` and
-  `TauCeti.ADLV.HasHodgeType.encard_setOf_frobeniusDivisibility_eq`: there are
-  `∑ i, max (n - μ i) 0` leading indices with `φ_M a < n`, and as many integers with `φ_M a = n` as
-  `i` with `μ i ≤ n`.
-* `TauCeti.ADLV.HasHodgeType.exists_isSequenceDecomposition`: the decomposition into sequences.
+* `TauCeti.ADLV.HasHodgeType.apply_mem`: a lattice with a Hodge type is stable under `Φ`.
+* `TauCeti.ADLV.HasHodgeType.mk_mem_affineDeligneLusztigPoints` and
+  `TauCeti.ADLV.hasHodgeType_coefficientLattice_iff`: the lattices `g O^n` of Hodge type `μ` are
+  those in the locus of `ϖ^μ`.
 
 ## References
 
 * [Vie06] E. Viehmann, *The dimension of some affine Deligne–Lusztig varieties*,
-  Ann. Sci. École Norm. Sup. (4) 39 (2006), 513–526, Definition 3.4 and §4.
+  Ann. Sci. École Norm. Sup. (4) 39 (2006), 513–526, §2 and §4.
 -/
 
 public section
 
 namespace TauCeti.ADLV
 
-open Module Submodule
-
-variable {K : Type*} [Field K] {v : AddValuation K (WithTop ℤ)} {h : ℕ} [NeZero h] {m : ℕ}
-  {σ : K →+* K} {ϖ : K} {μ : Fin h → ℕ}
-  {M : Submodule (AddValuation.toValuation v).integer (Fin h → K)}
+open Matrix Module Submodule
+open scoped MatrixGroups
 
 /-! ### Hodge types -/
 
+section Semilinear
+
+variable {K Γ ι E : Type*} [Ring K] [LinearOrderedAddCommGroupWithTop Γ] {v : AddValuation K Γ}
+  {σ : K →+* K} [AddCommGroup E] [Module K E] {Φ : E →ₛₗ[σ] E} {ϖ : K} {μ : ι → ℕ}
+  {M : Submodule (AddValuation.toValuation v).integer E}
+
 variable (v) in
-/-- The lattice `M ⊆ K^h` has *Hodge type* `μ` for the superbasic Frobenius `Φ = b σ`: it has two
-bases `u` and `e` over the valuation ring with `Φ (u i) = ϖ ^ μ i • e i`. When `σ` is surjective and
-preserves `v`, this says that `M` and the lattice `Φ(M)` are in relative position `μ`, up to the
-order of the entries. -/
-def HasHodgeType (m : ℕ) (σ : K →+* K) (ϖ : K) (μ : Fin h → ℕ)
-    (M : Submodule (AddValuation.toValuation v).integer (Fin h → K)) : Prop :=
-  ∃ u e : Basis (Fin h) K (Fin h → K),
+/-- The lattice `M ⊆ E` has *Hodge type* `μ` for the `σ`-semilinear map `Φ`: it has two bases `u`
+and `e` over the valuation ring with `Φ (u i) = ϖ ^ μ i • e i`. When `σ` is surjective and preserves
+`v` and `Φ` is bijective, this says that `M` and the lattice `Φ(M)` are in relative position `μ`, up
+to the order of the entries. -/
+def HasHodgeType (Φ : E →ₛₗ[σ] E) (ϖ : K) (μ : ι → ℕ)
+    (M : Submodule (AddValuation.toValuation v).integer E) : Prop :=
+  ∃ u e : Basis ι K E,
     span (AddValuation.toValuation v).integer (Set.range u) = M ∧
     span (AddValuation.toValuation v).integer (Set.range e) = M ∧
-    ∀ i, superbasicFrobenius m σ ϖ (u i) = ϖ ^ μ i • e i
+    ∀ i, Φ (u i) = ϖ ^ μ i • e i
 
 /-- Unfolding of the Hodge type into a pair of bases. -/
-theorem hasHodgeType_iff : HasHodgeType v m σ ϖ μ M ↔
-    ∃ u e : Basis (Fin h) K (Fin h → K),
+theorem hasHodgeType_iff : HasHodgeType v Φ ϖ μ M ↔
+    ∃ u e : Basis ι K E,
       span (AddValuation.toValuation v).integer (Set.range u) = M ∧
       span (AddValuation.toValuation v).integer (Set.range e) = M ∧
-      ∀ i, superbasicFrobenius m σ ϖ (u i) = ϖ ^ μ i • e i :=
+      ∀ i, Φ (u i) = ϖ ^ μ i • e i :=
   Iff.rfl
 
 /-- The order of the entries of a Hodge type is immaterial. -/
-theorem HasHodgeType.comp_perm (hM : HasHodgeType v m σ ϖ μ M) (s : Equiv.Perm (Fin h)) :
-    HasHodgeType v m σ ϖ (μ ∘ s) M := by
+theorem HasHodgeType.comp_perm (hM : HasHodgeType v Φ ϖ μ M) (s : Equiv.Perm ι) :
+    HasHodgeType v Φ ϖ (μ ∘ s) M := by
   obtain ⟨u, e, hu, he, hue⟩ := hM
   refine ⟨u.reindex s.symm, e.reindex s.symm, ?_, ?_, fun i => ?_⟩
   · rwa [Basis.range_reindex]
   · rwa [Basis.range_reindex]
   · simpa only [Basis.reindex_apply, Equiv.symm_symm, Function.comp_apply] using hue (s i)
 
-/-- If `Φ (u i) = ϖ ^ μ i • e i`, the coordinates of `Φ x` in the basis `e` are the
-`ϖ ^ μ i σ(xᵢ)`, for `xᵢ` the coordinates of `x` in the basis `u`. -/
-private theorem repr_superbasicFrobenius {u e : Basis (Fin h) K (Fin h → K)}
-    (hue : ∀ i, superbasicFrobenius m σ ϖ (u i) = ϖ ^ μ i • e i) (x : Fin h → K) (i : Fin h) :
-    e.repr (superbasicFrobenius m σ ϖ x) i = σ (u.repr x i) * ϖ ^ μ i := by
-  conv_lhs => rw [← u.sum_repr x]
-  simp only [map_sum, LinearMap.map_smulₛₗ, hue, map_smul, FunLike.coe_sum,
-    Finset.sum_apply, smul_apply, smul_eq_mul, Basis.repr_self]
-  rw [Finset.sum_eq_single i (fun j _ hj => by simp [hj]) (by simp)]
-  simp
-
-namespace HasHodgeType
-
-/-- A lattice with a Hodge type `μ ∈ ℕ^h` is stable under `Φ`. -/
-theorem superbasicFrobenius_mem (hM : HasHodgeType v m σ ϖ μ M) (hσ : ∀ c, v (σ c) = v c)
-    (hϖ : v ϖ = 1) {x : Fin h → K} (hx : x ∈ M) : superbasicFrobenius m σ ϖ x ∈ M := by
+/-- If `σ` preserves `v` and `0 ≤ v ϖ`, a lattice with a Hodge type is stable under `Φ`. -/
+theorem HasHodgeType.apply_mem (hM : HasHodgeType v Φ ϖ μ M) (hσ : ∀ c, v (σ c) = v c)
+    (hϖ : 0 ≤ v ϖ) {x : E} (hx : x ∈ M) : Φ x ∈ M := by
   obtain ⟨u, e, hu, he, hue⟩ := hM
   rw [← hu, Basis.mem_span_integer_iff] at hx
   rw [← he, Basis.mem_span_integer_iff]
   intro i
-  rw [repr_superbasicFrobenius hue, v.map_mul, hσ, AddValuation.map_pow_of_map_eq_one hϖ]
-  exact add_nonneg (hx i) (by exact_mod_cast (μ i).zero_le)
+  rw [u.repr_map_of_forall_map_eq_smul e hue, v.map_mul, hσ, v.map_pow]
+  exact add_nonneg (hx i) (nsmul_nonneg hϖ _)
 
-/-- The leading indices of a lattice with a Hodge type are bounded below. -/
-theorem bddBelow_leadingIndices (hM : HasHodgeType v m σ ϖ μ M) :
-    BddBelow (leadingIndices v (M : Set (Fin h → K))) := by
-  obtain ⟨u, -, rfl, -⟩ := hM
-  exact bddBelow_leadingIndices_span u
+end Semilinear
 
-end HasHodgeType
+/-! ### Hodge types and the affine Deligne–Lusztig locus -/
 
-/-! ### The superlevel lattices of `φ_M` -/
+section Locus
 
-/-- The lattice of the `x ∈ M` with `ϖ^(-n) Φ(x) ∈ M`. Its leading indices are the `a` with
-`n ≤ φ_M a`. -/
-private def superlevel (hσ : ∀ c, v (σ c) = v c) (m : ℕ) (ϖ : K)
-    (M : Submodule (AddValuation.toValuation v).integer (Fin h → K)) (n : ℕ) :
-    Submodule (AddValuation.toValuation v).integer (Fin h → K) where
-  carrier := {x | x ∈ M ∧ (ϖ ^ n)⁻¹ • superbasicFrobenius m σ ϖ x ∈ M}
-  add_mem' hx hy := ⟨M.add_mem hx.1 hy.1, by
-    rw [map_add, smul_add]
-    exact M.add_mem hx.2 hy.2⟩
-  zero_mem' := by simp
-  smul_mem' c x hx := ⟨M.smul_mem c hx.1, by
-    rw [Subring.smul_def, LinearMap.map_smulₛₗ, smul_comm]
-    refine AddValuation.smul_mem_of_nonneg ?_ hx.2
-    rw [hσ]
-    exact (AddValuation.mem_integer_toValuation_iff v).mp c.property⟩
+variable {K Γ : Type*} [Field K] [LinearOrderedAddCommGroupWithTop Γ] {v : AddValuation K Γ}
+  {σ : K →+* K} {n : Type*} [Fintype n] [DecidableEq n] {b g : GL n K} {ϖ : Kˣ} {μ : n → ℕ}
 
-section Superlevel
-
-variable (hσ : ∀ c, v (σ c) = v c)
-
-private theorem mem_superlevel {n : ℕ} {x : Fin h → K} :
-    x ∈ superlevel hσ m ϖ M n ↔ x ∈ M ∧ (ϖ ^ n)⁻¹ • superbasicFrobenius m σ ϖ x ∈ M :=
-  Iff.rfl
-
-private theorem superlevel_le (n : ℕ) : superlevel hσ m ϖ M n ≤ M :=
-  fun _ hx => hx.1
-
-private theorem superlevel_succ_le (hϖ : v ϖ = 1) (n : ℕ) :
-    superlevel hσ m ϖ M (n + 1) ≤ superlevel hσ m ϖ M n :=
-  fun _ hx => ⟨hx.1, AddValuation.inv_pow_smul_mem_of_le (AddValuation.ne_zero_of_map_eq_one hϖ)
-    (zero_le_one.trans_eq hϖ.symm) hx.2 n.le_succ⟩
-
-/-- The leading indices of the `n`-th superlevel lattice are the `a` with `n ≤ φ_M a`. -/
-private theorem leadingIndices_superlevel (hϖ : v ϖ = 1)
-    (hbdd : BddBelow (leadingIndices v (M : Set (Fin h → K))))
-    (hΦ : ∀ x ∈ M, superbasicFrobenius m σ ϖ x ∈ M) (n : ℕ) :
-    leadingIndices v (superlevel hσ m ϖ M n : Set (Fin h → K)) =
-      {a | (n : WithBot ℕ) ≤ frobeniusDivisibility v m σ ϖ M a} := by
-  ext a
-  simp only [Set.mem_ofPred_eq, coe_le_frobeniusDivisibility_iff hσ hϖ hbdd hΦ, mem_leadingIndices,
-    SetLike.mem_coe, mem_superlevel]
-  exact ⟨fun ⟨x, ⟨hx, hx'⟩, ha⟩ => ⟨x, hx, ha, hx'⟩, fun ⟨x, hx, ha, hx'⟩ => ⟨x, ⟨hx, hx'⟩, ha⟩⟩
-
-/-- Multiplication by `ϖ` carries the `n`-th superlevel lattice into the next one, and only the
-vectors of `M` in the `n`-th superlevel lattice are carried there. -/
-private theorem smul_mem_superlevel_succ_iff (hϖ : v ϖ = 1) {n : ℕ} {x : Fin h → K} (hx : x ∈ M) :
-    ϖ • x ∈ superlevel hσ m ϖ M (n + 1) ↔ x ∈ superlevel hσ m ϖ M n := by
-  have hv : v (σ ϖ / ϖ) = 0 := by simp [v.map_div, hσ, hϖ]
-  have hϖx : ϖ • x ∈ M := AddValuation.smul_mem_of_nonneg (zero_le_one.trans_eq hϖ.symm) hx
-  rw [mem_superlevel, mem_superlevel, inv_pow_succ_smul_superbasicFrobenius_smul,
-    AddValuation.smul_mem_iff_of_map_eq_zero hv, and_iff_right hx, and_iff_right hϖx]
-
-/-- The number of integers `a ≥ c` with `φ_M a = n` is the length of the quotient of two consecutive
-superlevel lattices, cut down to the vectors of leading index at least `c`. -/
-private theorem encard_setOf_eq_and_le (hϖ : v ϖ = 1)
-    (hbdd : BddBelow (leadingIndices v (M : Set (Fin h → K))))
-    (hΦ : ∀ x ∈ M, superbasicFrobenius m σ ϖ x ∈ M) (n : ℕ) (c : ℤ) :
-    {a | frobeniusDivisibility v m σ ϖ M a = n ∧ c ≤ a}.encard =
-      Module.length (AddValuation.toValuation v).integer
-        (↥(superlevel hσ m ϖ M n ⊓ leadingIndexSubmodule v h c) ⧸
-          (superlevel hσ m ϖ M (n + 1)).comap (Submodule.subtype _)) := by
-  set S := superlevel hσ m ϖ M n ⊓ leadingIndexSubmodule v h c
-  set S' := superlevel hσ m ϖ M (n + 1) ⊓ leadingIndexSubmodule v h c
-  have hcomap : (superlevel hσ m ϖ M (n + 1)).comap S.subtype = S'.comap S.subtype := by
-    ext x
-    exact ⟨fun hx => ⟨hx, x.property.2⟩, fun hx => hx.1⟩
-  rw [hcomap, length_quotient_comap_subtype_eq_encard
-    (inf_le_inf_right _ (superlevel_succ_le hσ hϖ n))]
-  congr 1
-  ext a
-  simp only [Submodule.coe_inf, leadingIndices_inter_leadingIndexSubmodule,
-    leadingIndices_superlevel hσ hϖ hbdd hΦ, Set.mem_sdiff, Set.mem_inter_iff, Set.mem_ofPred_eq,
-    Set.mem_Ici]
-  induction frobeniusDivisibility v m σ ϖ M a with
-  | bot => simp
-  | coe k =>
-    simp only [Nat.cast_withBot, WithBot.coe_inj, WithBot.coe_le_coe]
-    omega
-
-include hσ in
-/-- **The counting inequality.** For every `c`, at least as many integers `≥ c` have height `n + 1`
-under `φ_M` as there are `a ≥ c - h` of height `n`, because multiplication by `ϖ` is injective from
-the quotient counting the latter to the quotient counting the former. -/
-private theorem encard_setOf_eq_and_le_add_le (hϖ : v ϖ = 1)
-    (hbdd : BddBelow (leadingIndices v (M : Set (Fin h → K))))
-    (hΦ : ∀ x ∈ M, superbasicFrobenius m σ ϖ x ∈ M) (n : ℕ) (c : ℤ) :
-    {a | frobeniusDivisibility v m σ ϖ M a = n ∧ c ≤ a + h}.encard ≤
-      {a | frobeniusDivisibility v m σ ϖ M a = (n + 1 : ℕ) ∧ c ≤ a}.encard := by
-  let ϖ' : (AddValuation.toValuation v).integer :=
-    ⟨ϖ, (AddValuation.mem_integer_toValuation_iff v).mpr (zero_le_one.trans_eq hϖ.symm)⟩
-  let f := LinearMap.lsmul (AddValuation.toValuation v).integer (Fin h → K) ϖ'
-  have hf (x : Fin h → K) : f x = ϖ • x := Subring.smul_def ϖ' x
-  have hfinj : Function.Injective f := fun x y hxy => by
-    rw [hf, hf] at hxy
-    exact smul_right_injective _ (AddValuation.ne_zero_of_map_eq_one hϖ) hxy
-  simp only [← sub_le_iff_le_add]
-  rw [encard_setOf_eq_and_le hσ hϖ hbdd hΦ, encard_setOf_eq_and_le hσ hϖ hbdd hΦ,
-    ← TauCeti.length_quotient_comap_subtype_map hfinj]
-  refine (TauCeti.length_quotient_anti ?_).trans
-    (TauCeti.length_quotient_comap_subtype_mono (Submodule.map_le_iff_le_comap.mpr ?_) _)
-  · rintro ⟨_, x, hx, rfl⟩ hx'
-    exact ⟨x, (smul_mem_superlevel_succ_iff hσ hϖ hx.1.1).mp (hf x ▸ Submodule.mem_comap.mp hx'),
-      rfl⟩
-  · intro x hx
-    rw [Submodule.mem_comap, hf]
-    refine ⟨(smul_mem_superlevel_succ_iff hσ hϖ hx.1.1).mpr hx.1,
-      mem_leadingIndexSubmodule.mpr ?_⟩
-    rw [leadingIndex_smul (k := 1) (hϖ.trans WithTop.coe_one.symm)]
-    refine le_trans ?_ (add_le_add_left (mem_leadingIndexSubmodule.mp hx.2) _)
-    rw [← WithTop.coe_add, WithTop.coe_le_coe]
-    linarith
-
-end Superlevel
-
-/-! ### Counting with the Hodge type -/
-
-/-- For `x = ∑ xᵢ u i` in a lattice `M` of Hodge type `μ`, one has `ϖ^(-n) Φ(x) ∈ M` exactly when
-`v(xᵢ) ≥ n - μ i` for every `i`. -/
-private theorem mem_superlevel_iff (hσ : ∀ c, v (σ c) = v c) (hϖ : v ϖ = 1)
-    {u e : Basis (Fin h) K (Fin h → K)}
-    (hu : span (AddValuation.toValuation v).integer (Set.range u) = M)
-    (he : span (AddValuation.toValuation v).integer (Set.range e) = M)
-    (hue : ∀ i, superbasicFrobenius m σ ϖ (u i) = ϖ ^ μ i • e i) {n : ℕ} {x : Fin h → K}
-    (hx : x ∈ M) :
-    x ∈ superlevel hσ m ϖ M n ↔ ∀ i, (((n - μ i : ℕ) : ℤ) : WithTop ℤ) ≤ v (u.repr x i) := by
-  rw [mem_superlevel, and_iff_right hx]
-  nth_rw 1 [← he]
-  rw [Basis.mem_span_integer_iff]
-  rw [← hu, Basis.mem_span_integer_iff] at hx
+/-- The columns of `b σ(P) = Q ϖ^μ`: the map `x ↦ b σ(x)` takes the `i`-th column of `P` to
+`ϖ ^ μ i` times the `i`-th column of `Q`. -/
+private theorem mul_map_eq_mul_diagonal_iff {P Q : GL n K} :
+    b * GeneralLinearGroup.map σ P =
+        Q * GeneralLinearGroup.diagonal (fun i => ϖ ^ μ i) ↔
+      ∀ i, b.val.mulVecSemilinear σ ((P • Pi.basisFun K n) i) =
+        (ϖ : K) ^ μ i • (Q • Pi.basisFun K n) i := by
+  rw [← Units.val_inj, ← col_inj, funext_iff]
   refine forall_congr' fun i => ?_
-  have hi := hx i
-  simp only [map_smul, smul_apply, smul_eq_mul, repr_superbasicFrobenius hue, v.map_mul, v.map_inv,
-    hσ, AddValuation.map_pow_of_map_eq_one hϖ]
-  generalize v (u.repr x i) = w at hi ⊢
-  induction w using WithTop.recTopCoe with
-  | top => simp
-  | coe k =>
-    norm_cast at hi ⊢
-    omega
+  rw [Units.val_mul, col_mul_eq_mulVec_col, GeneralLinearGroup.val_map_apply, col_map,
+    ← mulVecSemilinear_apply, Units.val_mul _ (GeneralLinearGroup.diagonal _),
+    col_mul_eq_mulVec_col, GeneralLinearGroup.coe_diagonal_apply, col_diagonal, mulVec_single,
+    op_smul_eq_smul, GeneralLinearGroup.coe_smul_basisFun, GeneralLinearGroup.coe_smul_basisFun,
+    Units.val_pow_eq_pow_val]
 
-/-- The colength of the `n`-th superlevel lattice in a lattice of Hodge type `μ`. -/
-private theorem length_quotient_superlevel (hσ : ∀ c, v (σ c) = v c) (hϖ : v ϖ = 1)
-    (hM : HasHodgeType v m σ ϖ μ M) (n : ℕ) :
-    Module.length (AddValuation.toValuation v).integer
-      (M ⧸ (superlevel hσ m ϖ M n).comap M.subtype) = ∑ i, ((n - μ i : ℕ) : ℕ∞) := by
-  obtain ⟨u, e, hu, he, hue⟩ := hM
-  let ϖ' : (AddValuation.toValuation v).integer :=
-    ⟨ϖ, (AddValuation.mem_integer_toValuation_iff v).mpr (zero_le_one.trans_eq hϖ.symm)⟩
-  subst hu
-  -- In the coordinates of the basis `u`, the superlevel lattice is `∏ ϖ ^ (n - μ i) O`.
-  let E := (u.restrictScalars (AddValuation.toValuation v).integer).equivFun
-  have hmap : ((superlevel hσ m ϖ (span _ (Set.range u)) n).comap
-      (Submodule.subtype _)).map E.toLinearMap =
-      Submodule.pi Set.univ fun i => Ideal.span {ϖ' ^ (n - μ i)} := by
-    ext y
-    obtain ⟨x, rfl⟩ := E.surjective y
-    have hE (i : Fin h) : (E x i : K) = u.repr x i := by
-      rw [Basis.equivFun_apply, ← u.restrictScalars_repr_apply (AddValuation.toValuation v).integer,
-        Algebra.algebraMap_ofSubsemiring_apply]
-    rw [Submodule.mem_map_equiv, E.symm_apply_apply, Submodule.mem_comap, Submodule.subtype_apply,
-      mem_superlevel_iff hσ hϖ rfl he hue x.property]
-    simp only [Submodule.mem_pi, Set.mem_univ, true_imp_iff, AddValuation.mem_span_singleton_iff,
-      SubmonoidClass.coe_pow, AddValuation.map_pow_of_map_eq_one hϖ, hE, ϖ']
-  rw [(Submodule.Quotient.equiv _ _ E hmap).length_eq, TauCeti.length_quotient_pi]
-  exact Finset.sum_congr rfl fun i _ => AddValuation.length_quotient_span_singleton_pow hϖ _
+/-- If the lattice `g O^n` has Hodge type `μ`, then the coset of `g` lies in the affine
+Deligne–Lusztig locus of `b` and `ϖ^μ`. Nothing is assumed on `σ` or `ϖ`. -/
+theorem HasHodgeType.mk_mem_affineDeligneLusztigPoints
+    (hM : HasHodgeType v (b.val.mulVecSemilinear σ) (ϖ : K) μ
+      (GeneralLinearGroup.coefficientLattice g)) :
+    (g : GL n K ⧸ (GeneralLinearGroup.map (n := n)
+        (algebraMap (AddValuation.toValuation v).integer K)).range) ∈
+      affineDeligneLusztigPoints (GeneralLinearGroup.map σ) _ b
+        (GeneralLinearGroup.diagonal fun i => ϖ ^ μ i) := by
+  obtain ⟨u, e, hu, he, hue⟩ := hasHodgeType_iff.mp hM
+  obtain ⟨P, rfl⟩ := GeneralLinearGroup.smul_basisFun_surjective u
+  obtain ⟨Q, rfl⟩ := GeneralLinearGroup.smul_basisFun_surjective e
+  rw [GeneralLinearGroup.span_range_smul_basisFun_eq_coefficientLattice] at hu he
+  -- `P` represents the coset of `g`, and `P⁻¹ b σ(P) = (P⁻¹ Q) ϖ^μ`.
+  refine mem_affineDeligneLusztigPoints_iff.mpr ⟨P, DoubleCoset.mem_doubleCoset.mpr
+    ⟨P⁻¹ * Q, GeneralLinearGroup.coefficientLattice_eq_coefficientLattice_iff.mp
+      (hu.trans he.symm), 1, one_mem _, ?_⟩,
+    QuotientGroup.eq.mpr (GeneralLinearGroup.coefficientLattice_eq_coefficientLattice_iff.mp hu)⟩
+  rw [MonoidHom.twistedConjugate_apply, mul_assoc, mul_map_eq_mul_diagonal_iff.mpr hue,
+    mul_one, mul_assoc]
 
-namespace HasHodgeType
+/-- **Hodge types and relative positions.** Let `σ` be surjective and preserve `v`. The lattice
+`g O^n` has Hodge type `μ` exactly when the coset of `g` lies in the affine Deligne–Lusztig locus of
+`b` and `ϖ^μ`, that is, when `g⁻¹ b σ(g)` lies in `GL_n(O) ϖ^μ GL_n(O)`. -/
+theorem hasHodgeType_coefficientLattice_iff (hσ : ∀ c, v (σ c) = v c)
+    (hσs : Function.Surjective σ) :
+    HasHodgeType v (b.val.mulVecSemilinear σ) (ϖ : K) μ (GeneralLinearGroup.coefficientLattice g) ↔
+      (g : GL n K ⧸ (GeneralLinearGroup.map (n := n)
+        (algebraMap (AddValuation.toValuation v).integer K)).range) ∈
+      affineDeligneLusztigPoints (GeneralLinearGroup.map σ) _ b
+        (GeneralLinearGroup.diagonal fun i => ϖ ^ μ i) := by
+  refine ⟨HasHodgeType.mk_mem_affineDeligneLusztigPoints, fun hg => ?_⟩
+  -- `σ` restricts to an automorphism of the valuation ring.
+  have hbij : Function.Bijective σ := ⟨σ.injective, hσs⟩
+  let τ : (AddValuation.toValuation v).integer ≃+* (AddValuation.toValuation v).integer :=
+    (RingEquiv.ofBijective σ hbij).restrict _ _ fun x => by
+      rw [AddValuation.mem_integer_toValuation_iff, AddValuation.mem_integer_toValuation_iff,
+        RingEquiv.ofBijective_apply, hσ]
+  have hτ (k : GL n (AddValuation.toValuation v).integer) :
+      GeneralLinearGroup.map σ (GeneralLinearGroup.map (algebraMap _ K) k) =
+        GeneralLinearGroup.map (algebraMap _ K) (GeneralLinearGroup.mapEquiv n τ k) := by
+    ext i j
+    -- By construction `τ` is the restriction of `σ`, so both entries are `σ (k i j)`.
+    rfl
+  rw [mk_mem_affineDeligneLusztigPoints_iff _ (by rintro _ ⟨k, rfl⟩; exact ⟨_, (hτ k).symm⟩)] at hg
+  obtain ⟨_, ⟨k₁, rfl⟩, _, ⟨k₂, rfl⟩, hk⟩ := DoubleCoset.mem_doubleCoset.mp hg
+  -- With `σ(k₃) = k₂⁻¹`, one has `b σ(g k₃) = g k₁ ϖ^μ`.
+  set k₃ := (GeneralLinearGroup.mapEquiv n τ).symm k₂⁻¹
+  have hk₃ : GeneralLinearGroup.map σ (GeneralLinearGroup.map (algebraMap _ K) k₃) =
+      (GeneralLinearGroup.map (algebraMap _ K) k₂)⁻¹ := by
+    rw [hτ, MulEquiv.apply_symm_apply, map_inv]
+  have hmul : b * GeneralLinearGroup.map σ
+      (g * GeneralLinearGroup.map (algebraMap _ K) k₃) =
+      g * GeneralLinearGroup.map (algebraMap _ K) k₁ *
+        GeneralLinearGroup.diagonal fun i => ϖ ^ μ i := by
+    rw [MonoidHom.twistedConjugate_apply] at hk
+    rw [map_mul, hk₃, ← mul_assoc, mul_inv_eq_iff_eq_mul, mul_assoc g, mul_assoc g, ← hk]
+    group
+  refine hasHodgeType_iff.mpr
+    ⟨(g * GeneralLinearGroup.map (algebraMap _ K) k₃) • Pi.basisFun K n,
+      (g * GeneralLinearGroup.map (algebraMap _ K) k₁) • Pi.basisFun K n, ?_, ?_,
+      mul_map_eq_mul_diagonal_iff.mp hmul⟩
+  · rw [GeneralLinearGroup.span_range_smul_basisFun_eq_coefficientLattice]
+    exact GeneralLinearGroup.coefficientLattice_mul g k₃
+  · rw [GeneralLinearGroup.span_range_smul_basisFun_eq_coefficientLattice]
+    exact GeneralLinearGroup.coefficientLattice_mul g k₁
 
-/-- **Heights and the Hodge type.** For a lattice `M` of Hodge type `μ`, the number of leading
-indices `a` of `M` with `φ_M a < n` is `∑ i, max (n - μ i) 0`. -/
-theorem encard_setOf_frobeniusDivisibility_lt (hM : HasHodgeType v m σ ϖ μ M)
-    (hσ : ∀ c, v (σ c) = v c) (hϖ : v ϖ = 1) (n : ℕ) :
-    {a | a ∈ leadingIndices v (M : Set (Fin h → K)) ∧
-      frobeniusDivisibility v m σ ϖ M a < n}.encard = ∑ i, ((n - μ i : ℕ) : ℕ∞) := by
-  rw [← length_quotient_superlevel hσ hϖ hM n,
-    length_quotient_comap_subtype_eq_encard (superlevel_le hσ n),
-    leadingIndices_superlevel hσ hϖ hM.bddBelow_leadingIndices
-      (fun _ hx => hM.superbasicFrobenius_mem hσ hϖ hx)]
-  congr 1
-  ext a
-  simp
-
-/-- **Level sets and the Hodge type.** For a lattice `M` of Hodge type `μ`, the number of integers
-`a` with `φ_M a = n` is the number of indices `i` with `μ i ≤ n`. -/
-theorem encard_setOf_frobeniusDivisibility_eq (hM : HasHodgeType v m σ ϖ μ M)
-    (hσ : ∀ c, v (σ c) = v c) (hϖ : v ϖ = 1) (n : ℕ) :
-    {a | frobeniusDivisibility v m σ ϖ M a = n}.encard = Finset.card {i | μ i ≤ n} := by
-  have hlt := hM.encard_setOf_frobeniusDivisibility_lt hσ hϖ
-  -- The level set is the difference of two consecutive sublevel sets.
-  have hdiff : {a | frobeniusDivisibility v m σ ϖ M a = n} =
-      {a | a ∈ leadingIndices v (M : Set (Fin h → K)) ∧
-        frobeniusDivisibility v m σ ϖ M a < (n + 1 : ℕ)} \
-      {a | a ∈ leadingIndices v (M : Set (Fin h → K)) ∧
-        frobeniusDivisibility v m σ ϖ M a < n} := by
-    ext a
-    have hbot := frobeniusDivisibility_eq_bot_iff (v := v) (m := m) (σ := σ) (ϖ := ϖ) (M := M)
-      (a := a)
-    simp only [Set.mem_ofPred_eq, Set.mem_sdiff]
-    generalize frobeniusDivisibility v m σ ϖ M a = w at hbot ⊢
-    induction w with
-    | bot => simp [hbot.mp rfl]
-    | coe k =>
-      have ha : a ∈ leadingIndices v (M : Set (Fin h → K)) := by simpa using hbot
-      simp only [ha, true_and, Nat.cast_withBot, WithBot.coe_inj, WithBot.coe_lt_coe]
-      omega
-  have hsum : ∑ i, (n + 1 - μ i) = Finset.card {i | μ i ≤ n} + ∑ i, (n - μ i) := by
-    rw [Finset.card_filter, ← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    split_ifs <;> omega
-  have hadd := Set.encard_sdiff_add_encard_of_subset
-    (s := {a | a ∈ leadingIndices v (M : Set (Fin h → K)) ∧
-      frobeniusDivisibility v m σ ϖ M a < n})
-    (t := {a | a ∈ leadingIndices v (M : Set (Fin h → K)) ∧
-      frobeniusDivisibility v m σ ϖ M a < (n + 1 : ℕ)})
-    fun a ha => ⟨ha.1, ha.2.trans (by norm_cast; omega)⟩
-  rw [← hdiff, hlt, hlt, ← Nat.cast_sum, ← Nat.cast_sum, hsum, Nat.cast_add] at hadd
-  exact ENat.add_left_injective_of_ne_top (ENat.natCast_ne_top _) hadd
-
-/-- **The decomposition into sequences** ([Vie06, §4]). For a lattice `M` of Hodge type `μ`, the set
-`A(M)` of leading indices decomposes into `h` sequences for `φ_M` with initial values `μ`, up to
-order. -/
-theorem exists_isSequenceDecomposition (hM : HasHodgeType v m σ ϖ μ M)
-    (hσ : ∀ c, v (σ c) = v c) (hϖ : v ϖ = 1) :
-    ∃ seq, IsSequenceDecomposition h μ (leadingIndices v (M : Set (Fin h → K)))
-      (frobeniusDivisibility v m σ ϖ M) seq :=
-  TauCeti.exists_isSequenceDecomposition (fun _ => frobeniusDivisibility_eq_bot_iff)
-    (hM.encard_setOf_frobeniusDivisibility_eq hσ hϖ)
-    (encard_setOf_eq_and_le_add_le hσ hϖ hM.bddBelow_leadingIndices
-      (fun _ hx => hM.superbasicFrobenius_mem hσ hϖ hx))
-
-/-- **The extended semi-module of a lattice** ([Vie06, §4]). Let `σ` be surjective and preserve `v`.
-For a lattice `M` of Hodge type `μ` whose semi-module `A(M)` is normalized, that is, which lies in
-the determinant-zero component (`TauCeti.ADLV.isNormalizedSemiModule_leadingIndices_span_iff`), the
-pair `(A(M), φ_M)` is an extended semi-module for `μ`. Viehmann's stratum of `M` is the set of
-lattices with the same extended semi-module. -/
-noncomputable def extendedSemiModule (hM : HasHodgeType v m σ ϖ μ M)
-    (hσ : ∀ c, v (σ c) = v c) (hσs : Function.Surjective σ) (hϖ : v ϖ = 1)
-    (hA : IsNormalizedSemiModule m h (leadingIndices v (M : Set (Fin h → K)))) :
-    ExtendedSemiModule m h μ where
-  A := leadingIndices v (M : Set (Fin h → K))
-  isNormalizedSemiModule := hA
-  φ := frobeniusDivisibility v m σ ϖ M
-  φ_eq_bot_iff _ := frobeniusDivisibility_eq_bot_iff
-  φ_add_h := frobeniusDivisibility_add_h hσ hϖ hM.bddBelow_leadingIndices
-    fun _ hx => hM.superbasicFrobenius_mem hσ hϖ hx
-  φ_le_semiModuleJump a _ := frobeniusDivisibility_le_semiModuleJump hσ hϖ
-    hM.bddBelow_leadingIndices a
-  φ_eq_semiModuleJump _ ha := frobeniusDivisibility_eq_semiModuleJump hσ hσs hϖ ha
-  exists_isSequenceDecomposition := hM.exists_isSequenceDecomposition hσ hϖ
-
-section extendedSemiModule
-
-variable (hM : HasHodgeType v m σ ϖ μ M) (hσ : ∀ c, v (σ c) = v c)
-  (hσs : Function.Surjective σ) (hϖ : v ϖ = 1)
-  (hA : IsNormalizedSemiModule m h (leadingIndices v (M : Set (Fin h → K))))
-
-/-- The semi-module of the extended semi-module of `M` is the set of leading indices of `M`. -/
-@[simp]
-theorem extendedSemiModule_A :
-    (hM.extendedSemiModule hσ hσs hϖ hA).A = leadingIndices v (M : Set (Fin h → K)) :=
-  (rfl)
-
-/-- The function of the extended semi-module of `M` is Viehmann's function `φ_M`. -/
-@[simp]
-theorem extendedSemiModule_φ :
-    (hM.extendedSemiModule hσ hσs hϖ hA).φ = frobeniusDivisibility v m σ ϖ M :=
-  (rfl)
-
-end extendedSemiModule
-
-end HasHodgeType
+end Locus
 
 end TauCeti.ADLV

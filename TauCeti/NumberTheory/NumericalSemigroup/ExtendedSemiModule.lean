@@ -20,6 +20,7 @@ import Mathlib.Tactic.GCongr
 import Mathlib.Tactic.Ring
 import TauCeti.Combinatorics.Hall.Threshold
 import TauCeti.Order.WithBot
+import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
 # Extended semi-modules
@@ -230,11 +231,9 @@ private theorem exists_start (hcard : ∀ n : ℕ, {a | φ a = n}.encard = #{i |
           fun ha => ⟨⟨Eq.trans_ne ha.1 (WithBot.natCast_ne_bot _), ha.2⟩, ha.1⟩⟩
       have hn := encard_setOf_eq_sdiff_image hcard hinj hs n
       rw [← hset] at hn
-      have := (Set.encard_ne_top_iff.mp (hn.trans_ne (ENat.natCast_ne_top _))).to_subtype
-      have hcard' : Nat.card {i // μ i = n} = Nat.card {a | a ∈ S ∧ φ a = n} := by
-        rw [Nat.card_eq_fintype_card, Fintype.card_subtype, ← ENat.toNat_natCast #{i | μ i = n},
-          ← hn, ← Set.ncard_def, ← Nat.card_coe_set_eq]
-      exact (Finite.card_eq.mp hcard').map fun e =>
+      have hcard' : ENat.card {i // μ i = n} = ENat.card {a | a ∈ S ∧ φ a = n} := by
+        rw [ENat.card_coe_set_eq, hn, ENat.card_eq_coe_fintype_card, Fintype.card_subtype]
+      exact (TauCeti.nonempty_equiv_of_enatCard_eq hcard').map fun e =>
         ((Equiv.subtypeEquivRight fun _ => Nat.cast_inj).trans e).trans
           (Equiv.subtypeSubtypeEquivSubtypeInter _ _).symm
   let e := Equiv.ofFiberEquiv fun w => (hfiber w).some
