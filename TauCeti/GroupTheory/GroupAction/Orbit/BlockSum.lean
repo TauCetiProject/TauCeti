@@ -23,10 +23,11 @@ trivial, the block of `s` meets the support of `F` in a finite set and the value
 to zero over `p ∈ π s`, then `F` has sum zero over the orbits
 (`MulAction.finsum_orbits_eq_zero_of_free_of_blocks`).
 
-Indeed the orbits are grouped by the `Γ`-orbit of their block. The orbits of a group meet the block
-`π s` in its points `p` where `F` is not zero (`MulAction.mem_image_block_iff`), and each of them in
-as many points as the stabiliser of the block has elements, as the action is free there
-(`MulAction.card_block_inter_orbit`); so that number times the sum of `F` over the group is the sum
+Indeed, put two orbits in the same class when the blocks of their points are translates of each
+other. The orbits in the class of the orbit of `s` are those that meet the block `π s`
+(`MulAction.mem_image_block_iff`). Each of them where `F` is not zero meets `π s` in as many points
+as the stabiliser of the block has elements, as the action is free there
+(`MulAction.card_block_inter_orbit`). So that number times the sum of `F` over the class is the sum
 over the block, which is zero (`Set.Finite.finsum_mem_image_eq_zero_of_fibers`).
 
 ## Main results
@@ -99,7 +100,7 @@ theorem finsum_orbits_eq_zero_of_free_of_blocks {A : Type*} [AddCommMonoid A] [H
     (h_sum : ∀ s : X, F ⟦s⟧ ≠ 0 → ∑ᶠ p ∈ π s, F ⟦p⟧ = 0) :
     ∑ᶠ c : orbitRel.Quotient Γ X, F c = 0 := by
   classical
-  -- group the orbits `c` by the orbit of the block `π c.out`; each group sums to zero
+  -- sort the orbits `c` into classes by the orbit of the block `π c.out`; each class sums to zero
   have h_block (p q : X) : p ∈ π q ↔ π p = π q :=
     ⟨fun h ↦ by simpa using h_equivariant 1 h, fun h ↦ by simpa only [← h] using h_self p⟩
   have h_smul (z : Γ) (p : X) : π (z • p) = z • π p := h_equivariant z (h_self p)
@@ -123,7 +124,7 @@ theorem finsum_orbits_eq_zero_of_free_of_blocks {A : Type*} [AddCommMonoid A] [H
     (finsum_mem_inter_support (fun p ↦ F ⟦p⟧) (π c.out)).trans (h_sum c.out hc_ne)
   have h_sum_image : ∑ᶠ a ∈ Quotient.mk (orbitRel Γ X) '' T, F a = 0 :=
     (h_finite c.out hc_ne).finsum_mem_image_eq_zero_of_fibers _ h_card h_sum_T
-  -- on the support of `F`, the image of `T` is the group of `c`
+  -- on the support of `F`, the image of `T` is the class of `c`
   have h_image (a : orbitRel.Quotient Γ X) (ha : F a ≠ 0) :
       a ∈ Quotient.mk (orbitRel Γ X) '' T ↔ π a.out ∈ orbit Γ (π c.out) := by
     rw [← mem_image_block_iff h_block h_smul a.out c.out, Quotient.out_eq]

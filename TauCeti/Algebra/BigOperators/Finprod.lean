@@ -738,7 +738,13 @@ theorem finprod_mem_comp_eq_multiset_prod_map {α β M : Type*} [CommMonoid M] {
 
 /-- **Sums over an image, grouped by fibres.** Let `S` be finite and let the fibres of `ψ` in `S`
 all have `n` elements. If `F ∘ ψ` has sum zero over `S`, then `F` has sum zero over `ψ '' S`: the
-first sum is `n` times the second, and `n ≠ 0` cancels in a monoid with unique division. -/
+first sum is `n` times the second, and `n ≠ 0` cancels in a monoid with unique division.
+
+Adapted from `New.Variety.finsum_image_eq_zero_of_fibers` in `src/Lib/General/Combinatorics.lean` of
+`https://github.com/leanprover-community/riemann-hypothesis` at commit `bc0e48a9c6` (Apache 2.0),
+which descends from `https://github.com/lsernau/grh-lean`, Copyright 2026 Anthropic, PBC. The source
+takes values in `ℂ` and weights `F ∘ ψ` by the sizes of the fibres; here the fibres have equal sizes
+and the values lie in any commutative monoid with unique division. -/
 theorem finsum_mem_image_eq_zero_of_fibers {T C A : Type*} [AddCommMonoid A] [HasUniqueDiv A]
     {S : Set T} (hS : S.Finite) (ψ : T → C) {F : C → A} {n : ℕ}
     (h_card : ∀ t ∈ S, Nat.card {s ∈ S | ψ s = ψ t} = n) (h_sum : ∑ᶠ t ∈ S, F (ψ t) = 0) :

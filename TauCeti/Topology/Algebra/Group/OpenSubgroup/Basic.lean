@@ -272,7 +272,13 @@ theorem IsCompact.finite_image_mk {G : Type*} [Group G] [TopologicalSpace G]
 /-- **Finitely many points of a parametrised set come from a compact set.** Let `r` be constant on
 the left cosets of an open subgroup `L`. If every point of the image of `r` where `F` is not zero
 comes from a compact set `C`, there are finitely many such points: `C` meets finitely many cosets
-of `L`. -/
+of `L`.
+
+Adapted from `New.Variety.finite_range_inter_support` in
+`src/Lib/Shimura/TraceFormula/MarkedDefiniteSums.lean` of
+`https://github.com/leanprover-community/riemann-hypothesis` at commit `bc0e48a9c6` (Apache 2.0),
+which descends from `https://github.com/lsernau/grh-lean`, Copyright 2026 Anthropic, PBC. Here
+multiplication is only separately continuous, and `r` need not separate the cosets of `L`. -/
 theorem QuotientGroup.finite_range_inter_support {M X R : Type*} [Group M] [TopologicalSpace M]
     [SeparatelyContinuousMul M] [Zero R] {L : Subgroup M} {r : M → X} {F : X → R}
     (hL : IsOpen (L : Set M)) (hr : ∀ m m' : M, m⁻¹ * m' ∈ L → r m = r m') {C : Set M}

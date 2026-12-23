@@ -15,7 +15,8 @@ import Mathlib.GroupTheory.GroupAction.Quotient
 # Sums over a set parametrised by the cosets of a subgroup
 
 Let `M` be a group, `L ≤ M` a subgroup and `r : M → X` a map whose fibres are the left cosets of
-`L`, so that `r` parametrises its image by `M ⧸ L`. If translation by some `a ∈ M` multiplies
+`L`, so that `r` parametrises its image by `M ⧸ L`. Let `F` be a function on `X` with values in a
+semiring in which nonzero elements cancel on the right. If translation by some `a ∈ M` multiplies
 `F ∘ r` by a constant `c ≠ 1`, then `F` has sum zero over the image of `r`
 (`QuotientGroup.finsum_mem_range_eq_zero_of_translate`): the translation permutes `M ⧸ L`.
 
@@ -29,9 +30,7 @@ Adapted from `New.Variety.finsum_mem_range_eq_zero_of_translate` in
 `src/Lib/Shimura/TraceFormula/MarkedDefiniteSums.lean` of the community repository
 `https://github.com/leanprover-community/riemann-hypothesis` at commit `bc0e48a9c6` (Apache 2.0),
 which descends from `https://github.com/lsernau/grh-lean`, Copyright 2026 Anthropic, PBC. The
-values lie in any semiring without zero divisors on the right in place of `ℂ`. The companion
-finiteness lemma `New.Variety.finite_range_inter_support` is
-`QuotientGroup.finite_range_inter_support` in `TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic`.
+values lie in any semiring in which nonzero elements cancel on the right, in place of `ℂ`.
 -/
 
 public section
