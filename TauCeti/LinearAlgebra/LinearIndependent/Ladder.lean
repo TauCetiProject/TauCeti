@@ -8,6 +8,9 @@ module
 public import Mathlib.Algebra.GroupWithZero.NonZeroDivisors
 public import Mathlib.LinearAlgebra.LinearIndependent.Basic
 
+import Mathlib.Algebra.Ring.NonZeroDivisors
+import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
+
 /-!
 # Linear independence from a lowering operator
 
@@ -38,42 +41,34 @@ theorem linearIndependent_of_lowering {T : M →ₗ[R] M} {v : ℕ × J → M} {
     (hs : ∀ n j, T (v (n + 1, j)) = c n j • v (n, j))
     (hv : LinearIndependent R fun j => v (0, j)) :
     LinearIndependent R v := by
-  rw [linearIndependent_iff']
-  -- Induction on a strict bound `N` for the first indices in a relation.
-  suffices h : ∀ (N : ℕ) (s : Finset (ℕ × J)) (g : ℕ × J → R), (∀ p ∈ s, p.1 < N) →
-      ∑ p ∈ s, g p • v p = 0 → ∀ p ∈ s, g p = 0 from fun s g hg =>
-    h (s.sup Prod.fst + 1) s g
-      (fun p hp => Nat.lt_succ_of_le (Finset.le_sup (f := Prod.fst) hp)) hg
+  -- It suffices to treat the vectors with first index less than `N`, by induction on `N`.
+  suffices h : ∀ N : ℕ, LinearIndepOn R v {p | p.1 < N} from
+    linearIndepOn_univ_iff.1 <| (linearIndepOn_iUnion_of_directed
+      (Monotone.directed_le fun _ _ hmn _ hp => lt_of_lt_of_le hp hmn) h).mono
+        fun p _ => Set.mem_iUnion.2 ⟨p.1 + 1, Nat.lt_succ_self _⟩
   intro N
   induction N with
-  | zero => exact fun s g hN _ p hp => absurd (hN p hp) (Nat.not_lt_zero _)
+  | zero => exact (linearIndepOn_empty R v).mono fun p hp => absurd hp (Nat.not_lt_zero _)
   | succ N ih =>
-    intro s g hN hg
-    -- Applying `T` gives a relation with smaller first indices.
-    have hT : ∑ p ∈ s.preimage (Prod.map Nat.succ id)
-        (Nat.succ_injective.prodMap Function.injective_id).injOn,
-          (g (p.1 + 1, p.2) * c p.1 p.2) • v p = 0 := by
-      have h := Finset.sum_preimage (Prod.map Nat.succ id) s
-        (Nat.succ_injective.prodMap Function.injective_id).injOn (fun p => g p • T (v p)) ?_
-      · refine Eq.trans (Finset.sum_congr rfl fun p _ => ?_) (h.trans ?_)
-        · rw [mul_smul, ← hs]
-          rfl
-        · simpa only [map_sum, map_smul, map_zero] using congrArg T hg
-      · rintro ⟨_ | n, j⟩ _ hn
-        · simp [h0]
-        · exact absurd ⟨(n, j), rfl⟩ hn
-    have hsucc (n : ℕ) (j : J) (hp : (n + 1, j) ∈ s) : g (n + 1, j) = 0 :=
-      hc n j _ (ih _ _ (fun p hp => Nat.lt_of_succ_lt_succ (hN _ (Finset.mem_preimage.1 hp))) hT
-        (n, j) (Finset.mem_preimage.2 hp))
-    -- What remains is a relation between the `v (0, j)`.
-    have hzero : ∑ j ∈ s.preimage (Prod.mk 0) (Prod.mk_right_injective 0).injOn,
-        g (0, j) • v (0, j) = 0 := by
-      refine (Finset.sum_preimage (Prod.mk 0) s _ (fun p => g p • v p) ?_).trans hg
-      rintro ⟨_ | n, j⟩ hp hn
-      · exact absurd ⟨j, rfl⟩ hn
-      · simp [hsucc n j hp]
+    -- `T` sends the vectors with positive first index to right-regular multiples of earlier ones.
+    have hT : (T ∘ v) ∘ Prod.map Nat.succ id = fun p => c p.1 p.2 • v p :=
+      funext fun p => hs p.1 p.2
+    have ht : LinearIndepOn R (T ∘ v) (Prod.map Nat.succ id '' {p : ℕ × J | p.1 < N}) := by
+      refine LinearIndepOn.image_of_comp _ _ ?_
+      rw [hT]
+      exact LinearIndependent.smul_of_isRightRegular ih (w := fun p => c p.val.1 p.val.2)
+        fun _ => isRightRegular_iff_mem_nonZeroDivisorsRight.2 (hc _ _)
+    -- The span of those vectors meets the kernel of `T` trivially, and `T` kills the `v (0, j)`.
+    have hdisj : Disjoint (Submodule.span R (v '' Set.range (Prod.mk 0)))
+        (Submodule.span R (v '' (Prod.map Nat.succ id '' {p : ℕ × J | p.1 < N}))) := by
+      rw [Set.image_eq_range v (Prod.map Nat.succ id '' _)]
+      refine ((Submodule.range_ker_disjoint ht).mono_right (Submodule.span_le.2 ?_)).symm
+      rintro _ ⟨_, ⟨j, rfl⟩, rfl⟩
+      exact h0 j
+    refine (((linearIndepOn_range_iff (Prod.mk_right_injective 0) v).2 hv).union
+      (ht.of_comp T) hdisj).mono ?_
     rintro ⟨_ | n, j⟩ hp
-    · exact linearIndependent_iff'.1 hv _ (fun j => g (0, j)) hzero j (Finset.mem_preimage.2 hp)
-    · exact hsucc n j hp
+    · exact Or.inl ⟨j, rfl⟩
+    · exact Or.inr ⟨(n, j), Nat.lt_of_succ_lt_succ hp, rfl⟩
 
 end TauCeti
