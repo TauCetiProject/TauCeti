@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Noetherian
 public import TauCeti.AlgebraicGeometry.Modules.Stalk
 public import TauCeti.AlgebraicGeometry.VectorBundle.FixedRank
+import Mathlib.RingTheory.Ideal.AssociatedPrime.Finiteness
 import TauCeti.Algebra.Module.Projective.ConstantRank
 import TauCeti.AlgebraicGeometry.Modules.Localization
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Extension.FinitePresentation
@@ -16,7 +17,7 @@ import TauCeti.AlgebraicGeometry.Modules.Stalk.Exact
 import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.AffineOpen
 import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Basic
 import TauCeti.AlgebraicGeometry.VectorBundle.Stalk
-import TauCeti.RingTheory.KrullDimension.NonZeroDivisor
+import TauCeti.RingTheory.KrullDimension.ZeroLocus
 
 /-!
 # Vector bundles on Noetherian schemes of dimension at most one
@@ -31,8 +32,8 @@ module `Γ(E, U)` is finitely generated projective of constant rank `r`, so it i
 inverting a non-zero-divisor `a` of `Γ(X, U)`
 (`TauCeti.exists_mem_nonZeroDivisors_basis_of_isLocalizedModule`), and `D` is the basic open
 `X.basicOpen a`. It misses only finitely many points of `U`, which correspond to the primes of
-the one-dimensional Noetherian ring `Γ(X, U)` containing `a`
-(`TauCeti.finite_zeroLocus_singleton_of_mem_nonZeroDivisors`).
+the Noetherian ring `Γ(X, U)` of dimension at most one containing `a`
+(`TauCeti.finite_zeroLocus_singleton_of_forall_notMem_minimalPrimes`).
 
 Consequently `E` and the trivial bundle `𝒪_X^r` are linked by a roof of coherent sheaves: there
 are a coherent sheaf `G` and morphisms `E ⟵ G ⟶ 𝒪_X^r` bijective on stalks at all but finitely
@@ -83,24 +84,14 @@ theorem exists_isAffineOpen_finite_compl_basis (hX : topologicalKrullDim X ≤ 1
   have := E.obj.obj.isLocalizedModule_basicOpenRestrict hU a
   refine ⟨D, hU.basicOpen a, ?_, hb Γ(X, D) Γ(E.obj.obj, D) (E.obj.obj.basicOpenRestrict a)⟩
   have hdim : ringKrullDim Γ(X, U) ≤ 1 := by
-    refine le_trans ?_ hX
     rw [← PrimeSpectrum.topologicalKrullDim_eq_ringKrullDim Γ(X, U)]
-    -- The underlying space of `Spec Γ(X, U)` is `PrimeSpectrum Γ(X, U)` by definition.
-    change topologicalKrullDim (Spec Γ(X, U)) ≤ _
-    rw [← IsHomeomorph.topologicalKrullDim_eq _ hU.isoSpec.hom.homeomorph.isHomeomorph]
-    exact topologicalKrullDim_subspace_le X U
+    exact hU.fromSpec.isOpenEmbedding.isInducing.topologicalKrullDim_le.trans hX
   -- A point outside `D` lies outside `U` or is the image of a prime of `Γ(X, U)` containing `a`.
-  refine (hfin.union ((finite_zeroLocus_singleton_of_mem_nonZeroDivisors hdim ha).image
-    hU.fromSpec)).subset fun x hx ↦ ?_
-  by_cases hxU : x ∈ U
-  · rw [← SetLike.mem_coe, ← hU.range_fromSpec] at hxU
-    obtain ⟨p, rfl⟩ := hxU
-    refine Or.inr ⟨p, ?_, rfl⟩
-    -- `p` does not lie in the basic open of `a`, which is the preimage of `D`.
-    have hp : p ∉ (hU.fromSpec ⁻¹ᵁ X.basicOpen a : Set (Spec Γ(X, U))) := hx
-    rw [hU.fromSpec_preimage_basicOpen] at hp
-    exact Set.singleton_subset_iff.mpr (not_not.mp ((PrimeSpectrum.mem_basicOpen _ _).not.mp hp))
-  · exact Or.inl hxU
+  have hZ := (finite_zeroLocus_singleton_of_forall_notMem_minimalPrimes hdim fun p hp hap ↦
+    Set.disjoint_left.mp (Ideal.disjoint_nonZeroDivisors_of_mem_minimalPrimes hp) hap ha).image
+    hU.fromSpec
+  rw [hU.fromSpec_image_zeroLocus, X.zeroLocus_singleton] at hZ
+  exact (hfin.union hZ).subset fun x hx ↦ (em (x ∈ U)).symm.imp id fun hxU ↦ ⟨hx, hxU⟩
 
 /-- **A roof between a vector bundle and the trivial bundle.** On a Noetherian scheme of dimension
 at most one, a vector bundle `E` of constant rank `r` and the trivial bundle `𝒪_X^r` receive

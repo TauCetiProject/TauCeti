@@ -137,14 +137,11 @@ private theorem eulerCharBelow_tensor_sub_mul_add_of_shortExact (k : Type u) [Fi
       (fun i _ ↦ finite_cohomology_of_isProper k T.X₂ i)
       (subsingleton_cohomology_of_two_le_of_topologicalKrullDim_le_one _ hX 2 le_rfl)
   -- Tensoring with the vector bundle `E` keeps the sequence short exact and coherent.
-  have hS' := shortExact_map_tensorLeft E.obj.obj hS
-  have : (E.obj.obj ⊗ S.X₁).IsFinitePresentation :=
-    (isPseudoCoherent_of_isLocallyNoetherian _).isFinitePresentation
-  have : (E.obj.obj ⊗ S.X₂).IsFinitePresentation :=
-    (isPseudoCoherent_of_isLocallyNoetherian _).isFinitePresentation
   have h₂ : eulerCharBelow k X (E.obj.obj ⊗ S.X₂) 2 =
       eulerCharBelow k X (E.obj.obj ⊗ S.X₁) 2 + eulerCharBelow k X (E.obj.obj ⊗ S.X₃) 2 :=
-    @hχ _ hS' (by assumption) (by assumption)
+    @hχ _ (shortExact_map_tensorLeft E.obj.obj hS)
+      (isFinitePresentation_tensorObj X E.obj.obj S.X₁)
+      (isFinitePresentation_tensorObj X E.obj.obj S.X₂)
   rw [hχ S hS, h₂]
   ring
 
