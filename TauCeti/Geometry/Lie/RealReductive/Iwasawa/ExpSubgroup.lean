@@ -34,9 +34,13 @@ the finite kernel of the model starting at `1`.
 ## Main definitions
 
 * `TauCeti.Lie.CartanInvolution.expSubgroup`: the subgroup `exp 𝔫`.
+* `TauCeti.Lie.CartanInvolution.expSubgroupHomeomorph`: the exponential, as a homeomorphism from `𝔫`
+  onto `exp 𝔫`. Its inverse is the logarithm.
 
 ## Main results
 
+* `TauCeti.Lie.CartanInvolution.exists_contMDiff_leftInvOn_lieExp`: the logarithm of `exp 𝔫` extends
+  to a smooth map from `G` to `𝔫`.
 * `TauCeti.Lie.CartanInvolution.injOn_lieExp_of_disjoint_restrictedRootSpace_zero`: the exponential
   is injective on `𝔫`, so every element of `exp 𝔫` has a unique logarithm in `𝔫`.
 * `TauCeti.Lie.CartanInvolution.isClosed_expSubgroup`,
@@ -67,11 +71,13 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   (h𝔫 : ∀ X ∈ 𝔞, ∀ Y ∈ 𝔫, ⁅X, Y⁆ ∈ 𝔫) (h0 : Disjoint (𝔞.restrictedRootSpace 0) 𝔫.toSubmodule)
 
 include θ h𝔞 hab h𝔫 h0 in
-/-- **A logarithm on `exp 𝔫`.** There is a continuous map `u : G → 𝔫` with `u (exp Y) = Y` for
-`Y ∈ 𝔫`, and `exp 𝔫` is closed under multiplication. -/
+/-- There is a smooth map `u : G → 𝔫` with `u (exp Y) = Y` for `Y ∈ 𝔫`, and `exp 𝔫` is closed under
+multiplication. The first part is public as `exists_contMDiff_leftInvOn_lieExp`, and the second as
+the subgroup `expSubgroup`. -/
 private theorem exists_log :
-    ∃ u : G → LeftInvariantDerivation I G, Continuous u ∧ (∀ g, u g ∈ 𝔫) ∧
-      (∀ Y ∈ 𝔫, u (lieExp Y) = Y) ∧
+    ∃ u : G → LeftInvariantDerivation I G,
+      ContMDiff I 𝓘(ℝ, LeftInvariantDerivation I G) ∞ u ∧ (∀ g, u g ∈ 𝔫) ∧
+      Set.LeftInvOn u (lieExp (I := I) (G := G)) 𝔫 ∧
       ∀ X ∈ 𝔫, ∀ Y ∈ 𝔫, ∃ Z ∈ 𝔫, lieExp Z = lieExp X * lieExp Y := by
   have := topologicalGroup_of_lieGroup (G := G) I ∞
   obtain ⟨n, φ, f, hker, hf, hexp, -, -, hup⟩ := θ.exists_triangular_model h𝔞 hab h𝔫 h0
@@ -89,7 +95,8 @@ private theorem exists_log :
     have h := Matrix.GeneralLinearGroup.iwasawaUnitriangularLog_eq (g := φ g) (k := 1)
       (X := 0) (one_mem _) Matrix.isDiag_zero (hup Y hY) (by simp [hg])
     exact (congrArg L h).trans (LinearMap.congr_fun hL ⟨Y, hY⟩)
-  refine ⟨fun g ↦ u g, continuous_subtypeVal.comp huc, fun g ↦ (u g).property,
+  refine ⟨fun g ↦ u g, Matrix.GeneralLinearGroup.contMDiff_iwasawaUnitriangularLog_comp hφ
+    (𝔫.toSubmodule.subtype ∘ₗ L), fun g ↦ (u g).property,
     fun Y hY ↦ congrArg Subtype.val (hu hY (hexp Y).symm), fun X hX Y hY ↦ ?_⟩
   -- the path `g t = exp (t X) exp Y` and its matrix
   let g : ℝ → G := fun t ↦ lieExp (t • X) * lieExp Y
@@ -118,12 +125,24 @@ private theorem exists_log :
   exact (mul_inv_eq_one.1 hc1).symm.trans (by simp [g])
 
 include θ h𝔞 hab h𝔫 h0 in
+/-- **A smooth logarithm on `exp 𝔫`.** For a Lie subalgebra `𝔫` normalized by an abelian subspace
+`𝔞` of `𝔭` and meeting the centralizer of `𝔞` trivially, there is a smooth map `u : G → 𝔫` with
+`u (exp Y) = Y` for `Y ∈ 𝔫`. Only its restriction to `exp 𝔫` is determined by `𝔫`; as a
+homeomorphism this restriction is the inverse of `expSubgroupHomeomorph`. -/
+theorem exists_contMDiff_leftInvOn_lieExp :
+    ∃ u : G → LeftInvariantDerivation I G,
+      ContMDiff I 𝓘(ℝ, LeftInvariantDerivation I G) ∞ u ∧ (∀ g, u g ∈ 𝔫) ∧
+      Set.LeftInvOn u (lieExp (I := I) (G := G)) 𝔫 :=
+  let ⟨u, hu, hu𝔫, hinv, _⟩ := θ.exists_log 𝔫 h𝔞 hab h𝔫 h0
+  ⟨u, hu, hu𝔫, hinv⟩
+
+include θ h𝔞 hab h𝔫 h0 in
 /-- The exponential is injective on a Lie subalgebra `𝔫` normalized by an abelian subspace `𝔞` of
 `𝔭` and meeting the centralizer of `𝔞` trivially. -/
 theorem injOn_lieExp_of_disjoint_restrictedRootSpace_zero :
     Set.InjOn (lieExp (I := I) (G := G)) (𝔫 : Set (LeftInvariantDerivation I G)) :=
-  let ⟨_, _, _, hu, _⟩ := θ.exists_log 𝔫 h𝔞 hab h𝔫 h0
-  Set.LeftInvOn.injOn hu
+  let ⟨_, _, _, hu⟩ := θ.exists_contMDiff_leftInvOn_lieExp 𝔫 h𝔞 hab h𝔫 h0
+  hu.injOn
 
 /-- **The subgroup `exp 𝔫`** of a Lie subalgebra `𝔫` normalized by an abelian subspace `𝔞` of `𝔭`
 and meeting the centralizer of `𝔞` trivially. -/
@@ -147,13 +166,40 @@ theorem mem_expSubgroup {g : G} :
     g ∈ θ.expSubgroup 𝔫 h𝔞 hab h𝔫 h0 ↔ ∃ Y ∈ 𝔫, lieExp Y = g :=
   Iff.rfl
 
+/-- **The exponential is a homeomorphism from `𝔫` onto `exp 𝔫`**, for a Lie subalgebra `𝔫`
+normalized by an abelian subspace `𝔞` of `𝔭` and meeting the centralizer of `𝔞` trivially. The
+inverse is the logarithm of `exp 𝔫`. -/
+def expSubgroupHomeomorph : 𝔫 ≃ₜ θ.expSubgroup 𝔫 h𝔞 hab h𝔫 h0 :=
+  have h := θ.exists_contMDiff_leftInvOn_lieExp 𝔫 h𝔞 hab h𝔫 h0
+  { toFun := fun Y ↦ ⟨lieExp (Y : LeftInvariantDerivation I G), Y, Y.property, rfl⟩
+    invFun := fun g ↦ ⟨h.choose g, h.choose_spec.2.1 g⟩
+    left_inv := fun Y ↦ Subtype.ext (h.choose_spec.2.2 Y.property)
+    right_inv := by
+      rintro ⟨_, Y, hY, rfl⟩
+      exact Subtype.ext (congrArg lieExp (h.choose_spec.2.2 hY))
+    continuous_toFun :=
+      (contMDiff_lieExp.continuous.comp continuous_subtypeVal).subtype_mk _
+    continuous_invFun :=
+      (h.choose_spec.1.continuous.comp continuous_subtypeVal).subtype_mk _ }
+
+@[simp]
+theorem coe_expSubgroupHomeomorph_apply (Y : 𝔫) :
+    (θ.expSubgroupHomeomorph 𝔫 h𝔞 hab h𝔫 h0 Y : G) = lieExp (Y : LeftInvariantDerivation I G) :=
+  (rfl)
+
+/-- The inverse of `expSubgroupHomeomorph` is a logarithm. -/
+@[simp]
+theorem lieExp_expSubgroupHomeomorph_symm_apply (g : θ.expSubgroup 𝔫 h𝔞 hab h𝔫 h0) :
+    lieExp ((θ.expSubgroupHomeomorph 𝔫 h𝔞 hab h𝔫 h0).symm g : LeftInvariantDerivation I G) = g := by
+  rw [← coe_expSubgroupHomeomorph_apply, Homeomorph.apply_symm_apply]
+
 /-- The subgroup `exp 𝔫` is closed. -/
 theorem isClosed_expSubgroup : IsClosed (θ.expSubgroup 𝔫 h𝔞 hab h𝔫 h0 : Set G) := by
-  obtain ⟨u, huc, hu𝔫, hu, -⟩ := θ.exists_log 𝔫 h𝔞 hab h𝔫 h0
+  obtain ⟨u, huc, hu𝔫, hu⟩ := θ.exists_contMDiff_leftInvOn_lieExp 𝔫 h𝔞 hab h𝔫 h0
   -- `u` is a continuous left inverse of `exp` on `𝔫`
   rw [coe_expSubgroup, ← Set.range_domRestrict]
   exact Function.LeftInverse.isClosed_range (f := fun g ↦ (⟨u g, hu𝔫 g⟩ : 𝔫))
-    (fun Y ↦ Subtype.ext (hu Y Y.property)) (huc.subtype_mk hu𝔫)
+    (fun Y ↦ Subtype.ext (hu Y.property)) (huc.continuous.subtype_mk hu𝔫)
     (contMDiff_lieExp.continuous.comp continuous_subtypeVal)
 
 /-- The subgroup `exp 𝔫` is connected. -/
@@ -169,17 +215,17 @@ theorem lieSubalgebraOfSubgroup_expSubgroup :
   refine le_antisymm (fun X hX ↦ ?_) fun Y hY ↦
     mem_lieSubalgebraOfSubgroup_of_forall fun t ↦ ⟨t • Y, 𝔫.smul_mem t hY, rfl⟩
   rw [mem_lieSubalgebraOfSubgroup (θ.isClosed_expSubgroup 𝔫 h𝔞 hab h𝔫 h0)] at hX
-  obtain ⟨u, huc, hu𝔫, hu, -⟩ := θ.exists_log 𝔫 h𝔞 hab h𝔫 h0
+  obtain ⟨u, huc, hu𝔫, hu⟩ := θ.exists_contMDiff_leftInvOn_lieExp 𝔫 h𝔞 hab h𝔫 h0
   have hlog (t : ℝ) : lieExp (u (lieExp (t • X))) = lieExp (t • X) := by
     obtain ⟨Y, hY, h⟩ := (θ.mem_expSubgroup 𝔫 h𝔞 hab h𝔫 h0).1 (hX t)
-    rw [← h, hu Y hY]
+    rw [← h, hu hY]
   -- for small `t` both `t X` and `u (exp (t X)) ∈ 𝔫` are in a set on which `exp` is injective
   obtain ⟨U, hU, hinj⟩ := (isLocalDiffeomorphAt_lieExp_zero (I := I) (G := G)).exists_mem_nhds_injOn
   have h1 : Filter.Tendsto (fun t : ℝ ↦ t • X) (𝓝 0) (𝓝 0) :=
     (continuous_id.smul continuous_const).tendsto' _ _ (zero_smul ℝ X)
   have h2 : Filter.Tendsto (fun t : ℝ ↦ u (lieExp (t • X))) (𝓝 0) (𝓝 0) := by
-    refine (huc.comp (continuous_lieExp_smul (I := I) X)).tendsto' _ _ ?_
-    have h0 := hu 0 (zero_mem _)
+    refine (huc.continuous.comp (continuous_lieExp_smul (I := I) X)).tendsto' _ _ ?_
+    have h0 := hu (zero_mem 𝔫)
     rw [lieExp_zero] at h0
     rw [Function.comp_apply, zero_smul, lieExp_zero, h0]
   have hev : ∀ᶠ t : ℝ in 𝓝 0, t • X ∈ U ∧ u (lieExp (t • X)) ∈ U :=

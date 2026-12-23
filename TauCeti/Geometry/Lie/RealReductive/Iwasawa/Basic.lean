@@ -46,11 +46,15 @@ valid for every admissible `N`.
 
 * `TauCeti.Lie.IwasawaData`: Iwasawa data of a real Lie group.
 * `TauCeti.Lie.IwasawaData.K`, `TauCeti.Lie.IwasawaData.A`: the subgroups `K = G^θ` and `A = exp 𝔞`.
+* `TauCeti.Lie.IwasawaData.lieExpHomeomorph𝔫`: the exponential, as a homeomorphism from `𝔫` onto
+  `N`.
 * `TauCeti.Lie.IwasawaData.chamber`: the closed positive chamber in `𝔞`.
 * `TauCeti.Lie.IsIwasawaTriple`: the triples `(K, A, N)` coming from Iwasawa data.
 
 ## Main results
 
+* `TauCeti.Lie.IwasawaData.exists_contMDiff_leftInvOn_lieExp_𝔫`: the logarithm of `N` extends to a
+  smooth map from `G` to `𝔫`.
 * `TauCeti.Lie.IwasawaData.isSolvable_supOfLieMem`: the Lie subalgebra `𝔞 + 𝔫` is solvable.
 * `TauCeti.Lie.IwasawaData.lieRing_isNilpotent_𝔫`: the Lie algebra `𝔫` of `N` is nilpotent.
 
@@ -171,6 +175,34 @@ theorem disjoint_restrictedRootSpace_zero_𝔫 :
 theorem injOn_lieExp_𝔫 : Set.InjOn (lieExp (I := I) (G := G)) D.𝔫 :=
   D.cartan.injOn_lieExp_of_disjoint_restrictedRootSpace_zero D.𝔫 D.isMaximalAbelianInP.le_cartanP
     (fun _ hX _ hY ↦ D.lie_eq_zero hX hY) D.lie_mem_of_mem D.disjoint_restrictedRootSpace_zero_𝔫
+
+/-- **A smooth logarithm on `N`**: there is a smooth map `u : G → 𝔫` with `u (exp Y) = Y` for
+`Y ∈ 𝔫`. -/
+theorem exists_contMDiff_leftInvOn_lieExp_𝔫 :
+    ∃ u : G → LeftInvariantDerivation I G,
+      ContMDiff I 𝓘(ℝ, LeftInvariantDerivation I G) ∞ u ∧ (∀ g, u g ∈ D.𝔫) ∧
+      Set.LeftInvOn u (lieExp (I := I) (G := G)) D.𝔫 :=
+  D.cartan.exists_contMDiff_leftInvOn_lieExp D.𝔫 D.isMaximalAbelianInP.le_cartanP
+    (fun _ hX _ hY ↦ D.lie_eq_zero hX hY) D.lie_mem_of_mem D.disjoint_restrictedRootSpace_zero_𝔫
+
+/-- **The exponential is a homeomorphism from `𝔫` onto `N`.** The inverse is the logarithm of
+`N`. -/
+def lieExpHomeomorph𝔫 : D.𝔫 ≃ₜ D.N :=
+  (D.cartan.expSubgroupHomeomorph D.𝔫 D.isMaximalAbelianInP.le_cartanP
+    (fun _ hX _ hY ↦ D.lie_eq_zero hX hY) D.lie_mem_of_mem
+      D.disjoint_restrictedRootSpace_zero_𝔫).trans
+    (.setCongr ((D.cartan.coe_expSubgroup _ _ _ _ _).trans D.coe_N.symm))
+
+@[simp]
+theorem coe_lieExpHomeomorph𝔫_apply (Y : D.𝔫) :
+    (D.lieExpHomeomorph𝔫 Y : G) = lieExp (Y : LeftInvariantDerivation I G) :=
+  D.cartan.coe_expSubgroupHomeomorph_apply _ _ _ _ _ Y
+
+/-- The inverse of `lieExpHomeomorph𝔫` is a logarithm. -/
+@[simp]
+theorem lieExp_lieExpHomeomorph𝔫_symm_apply (g : D.N) :
+    lieExp (D.lieExpHomeomorph𝔫.symm g : LeftInvariantDerivation I G) = g := by
+  rw [← coe_lieExpHomeomorph𝔫_apply, Homeomorph.apply_symm_apply]
 
 /-- **`𝔞 + 𝔫` is solvable.** -/
 theorem isSolvable_supOfLieMem :
