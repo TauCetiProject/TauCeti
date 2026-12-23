@@ -30,6 +30,7 @@ variable {R S n : Type*} [CommSemiring R] [Semiring S] [Algebra R S] [Module.Fre
 
 /-- The regular trace of a matrix over a finite free algebra is its size times the regular
 trace of its matrix trace. -/
+@[simp↓]
 theorem trace_lmul (A : Matrix n n S) :
     LinearMap.trace R _ (lmul R _ A) =
       Fintype.card n * LinearMap.trace R S (lmul R S A.trace) := by

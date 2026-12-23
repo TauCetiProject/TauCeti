@@ -8,9 +8,10 @@ module
 public import TauCeti.RingTheory.Discriminant.Regular
 
 /-!
-# The regular discriminant under ring isomorphisms
+# The regular discriminant under isomorphisms
 
-An isomorphism of rings with finite integral bases preserves their signed regular discriminant.
+An algebra isomorphism preserves the regular discriminant of any finite family.
+In particular, isomorphic rings with finite integral bases have the same signed discriminant.
 This allows a computation in a convenient presentation, such as a matrix ring, to be used with
 any basis of the original ring.
 -/
@@ -19,6 +20,18 @@ public section
 
 open Algebra Module
 
+/-- An algebra isomorphism preserves the regular discriminant of any finite family. -/
+@[simp]
+theorem Algebra.regularDiscr_algEquiv {R S T ι : Type*} [CommRing R] [Ring S] [Ring T]
+    [Algebra R S] [Algebra R T] [Fintype ι] [DecidableEq ι] (e : S ≃ₐ[R] T) (b : ι → S) :
+    regularDiscr R (e ∘ b) = regularDiscr R b := by
+  rw [regularDiscr_def, regularDiscr_def]
+  congr 1
+  ext i j
+  simp only [Matrix.of_apply, Function.comp_apply, regularTraceForm_apply, ← map_mul]
+  simpa only [AlgEquiv.linearEquivConj_mulLeft] using!
+    LinearMap.trace_conj' (LinearMap.mulLeft R (b i * b j)) e.toLinearEquiv
+
 /-- Isomorphic rings have equal regular discriminants in arbitrary finite integral bases,
 even when the bases have different index types. -/
 theorem RingEquiv.regularDiscr_eq {S T ι κ : Type*} [Ring S] [Ring T]
@@ -26,9 +39,6 @@ theorem RingEquiv.regularDiscr_eq {S T ι κ : Type*} [Ring S] [Ring T]
     (e : S ≃+* T) (b : Basis ι ℤ S) (c : Basis κ ℤ T) :
     regularDiscr ℤ b = regularDiscr ℤ c := by
   let d := b.map e.toIntAlgEquiv.toLinearEquiv
-  have h : d.toMatrix (e.toIntAlgEquiv.toAlgHom ∘ b) = 1 := by
-    simpa [d, Basis.coe_map] using d.toMatrix_self
-  rw [regularDiscr_eq_det_toMatrix_comp_sq_mul e.toIntAlgEquiv.toAlgHom e.injective b d,
-    h, Matrix.det_one, one_pow, one_mul]
-  rw [regularDiscr_eq_regularDiscr d (c.reindex (c.indexEquiv d)),
+  have h : regularDiscr ℤ d = regularDiscr ℤ b := regularDiscr_algEquiv e.toIntAlgEquiv b
+  rw [← h, regularDiscr_eq_regularDiscr d (c.reindex (c.indexEquiv d)),
     Basis.coe_reindex, regularDiscr_reindex]
