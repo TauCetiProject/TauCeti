@@ -77,25 +77,6 @@ theorem eq_latticeGreen_of_tendsto_cofinite (hm : 0 ≤ m) (h : 0 < m ∨ 3 ≤ 
       simpa [sum_neighborFinset_latticeGraph] using
         (hH x).trans (add_mul_latticeGreen_sub_sum_eq_ite hm h x).symm
 
-/-- The lattice Green function is nonnegative. -/
-theorem latticeGreen_nonneg (hm : 0 ≤ m) (h : 0 < m ∨ 3 ≤ d) (x : Fin d → ℤ) :
-    0 ≤ latticeGreen m x := by
-  refine nonneg_of_sum_neighborFinset_le (connected_latticeGraph (d := d)) hm (S := Set.univ)
-    (tendsto_latticeGreen_cofinite hm h) (fun z _ ↦ ?_) (by simp) x
-  have h₁ := latticeGreen_sub_eq hm h z 0
-  have h₂ : (0 : ℝ) ≤ if z = 0 then 1 else 0 := by split_ifs <;> simp
-  simp only [sub_zero] at h₁
-  linarith
-
-/-- The Dirichlet Green function of a finite subset of `ℤ^d` is at most the lattice Green
-function. -/
-theorem dirichletGreen_latticeGraph_le (hm : 0 ≤ m) (h : 0 < m ∨ 3 ≤ d)
-    (S : Finset (Fin d → ℤ)) (x y : Fin d → ℤ) :
-    (latticeGraph d).dirichletGreen S m x y ≤ latticeGreen m (x - y) :=
-  dirichletGreen_le_of_le connected_latticeGraph hm (H := fun x ↦ latticeGreen m (x - y))
-    (fun _ ↦ latticeGreen_nonneg hm h _) (tendsto_latticeGreen_sub_cofinite hm h y)
-    (fun z _ ↦ (latticeGreen_sub_eq hm h z y).ge) x
-
 /-- **Convergence of the Dirichlet Green functions of `ℤ^d`.** For `m > 0`, or `m = 0` and `d ≥ 3`,
 `G_S(x, y)` converges to `G_m (x - y)` as the finite set `S` increases to `ℤ^d`. -/
 theorem tendsto_dirichletGreen_latticeGraph (hm : 0 ≤ m) (h : 0 < m ∨ 3 ≤ d)
@@ -103,6 +84,20 @@ theorem tendsto_dirichletGreen_latticeGraph (hm : 0 ≤ m) (h : 0 < m ∨ 3 ≤ 
       (𝓝 (latticeGreen m (x - y))) :=
   tendsto_dirichletGreen connected_latticeGraph hm (H := fun x ↦ latticeGreen m (x - y))
     (tendsto_latticeGreen_sub_cofinite hm h y) (fun z ↦ latticeGreen_sub_eq hm h z y) x
+
+/-- The lattice Green function is nonnegative. -/
+theorem latticeGreen_nonneg (hm : 0 ≤ m) (h : 0 < m ∨ 3 ≤ d) (x : Fin d → ℤ) :
+    0 ≤ latticeGreen m x := by
+  simpa using ge_of_tendsto' (tendsto_dirichletGreen_latticeGraph hm h x 0) fun S ↦
+    dirichletGreen_nonneg hm S x 0
+
+/-- The Dirichlet Green function of a finite subset of `ℤ^d` is at most the lattice Green
+function. -/
+theorem dirichletGreen_latticeGraph_le (hm : 0 ≤ m) (h : 0 < m ∨ 3 ≤ d)
+    (S : Finset (Fin d → ℤ)) (x y : Fin d → ℤ) :
+    (latticeGraph d).dirichletGreen S m x y ≤ latticeGreen m (x - y) :=
+  (dirichletGreen_mono connected_latticeGraph hm x y).ge_of_tendsto
+    (tendsto_dirichletGreen_latticeGraph hm h x y) S
 
 /-- **Convergence along boxes.** For `m > 0`, or `m = 0` and `d ≥ 3`, the Dirichlet Green functions
 of the boxes `[-R, R]^d` converge to `G_m (x - y)`. -/
