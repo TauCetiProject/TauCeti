@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.RatFunc.AsPolynomial
 public import TauCeti.NumberTheory.ModularForms.ModularLambda.QExpansion
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Laurent
 public import TauCeti.RingTheory.LaurentSeries.CoeffSubfield
+import Mathlib.FieldTheory.PrimeField
 import TauCeti.Algebra.Field.Subfield.Basic
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Transcendental
 import TauCeti.RingTheory.LaurentSeries.Transcendence
@@ -40,6 +41,10 @@ Rational constants are the only constants because the field is generated over `�
 * `TauCeti.ModularForm.ratFuncEquivLambdaField`: `lambdaField N` is isomorphic to `ℚ(X)`, with
   `X` sent to the expansion, and `TauCeti.ModularForm.mem_lambdaField_iff` describes its elements
   as rational functions with rational coefficients in the expansion.
+* `TauCeti.ModularForm.exists_aeval_mul_mem_of_mem_span`: clearing denominators in a span over
+  `lambdaField N`.
+* `TauCeti.ModularForm.lambdaField_le_coeffSubfield_bot`: the elements of `lambdaField N` have
+  rational coefficients.
 * `TauCeti.ModularForm.C_mem_lambdaField_iff`: the constant series in `lambdaField N` are the
   rational constants.
 * `TauCeti.ModularForm.map_expand_lambdaField`: the substitution `t ↦ t ^ d` maps
@@ -200,6 +205,54 @@ theorem mem_lambdaField_iff (N : ℕ) {x : LaurentSeries ℂ} :
   · exact ⟨0, 1, one_ne_zero, by simpa using hx⟩
   · exact ⟨p, q, hq, hx⟩
 
+/-- **Clearing denominators over `ℚ(λ)`.** Let `S` be a set of Laurent series that contains `0` and
+is closed under addition and under multiplication by polynomials in the expansion of `λ` with
+rational coefficients. Finitely many elements of the `ℚ(λ)`-span of `S` are carried into `S` by
+multiplication with one nonzero such polynomial. -/
+theorem exists_aeval_mul_mem_of_mem_span (N : ℕ) {S : Set (LaurentSeries ℂ)} (h0 : 0 ∈ S)
+    (hadd : ∀ x ∈ S, ∀ y ∈ S, x + y ∈ S)
+    (hmul : ∀ p : ℚ[X], ∀ x ∈ S, aeval (TauCeti.UpperHalfPlane.laurentQExpansion (2 * N)
+      fun τ : ℍ ↦ modularLambda τ) p * x ∈ S)
+    {ι : Type*} (s : Finset ι) {x : ι → LaurentSeries ℂ}
+    (hx : ∀ i ∈ s, x i ∈ Submodule.span (lambdaField N) S) :
+    ∃ q : ℚ[X], q ≠ 0 ∧ ∀ i ∈ s, aeval (TauCeti.UpperHalfPlane.laurentQExpansion (2 * N)
+      fun τ : ℍ ↦ modularLambda τ) q * x i ∈ S := by
+  classical
+  set L := TauCeti.UpperHalfPlane.laurentQExpansion (2 * N) fun τ : ℍ ↦ modularLambda τ
+  have key : ∀ y ∈ Submodule.span (lambdaField N) S, ∃ q : ℚ[X], q ≠ 0 ∧ aeval L q * y ∈ S := by
+    intro y hy
+    induction hy using Submodule.span_induction with
+    | mem y hy => exact ⟨1, one_ne_zero, by simpa using hy⟩
+    | zero => exact ⟨1, one_ne_zero, by simpa using h0⟩
+    | add y z _ _ hy hz =>
+      obtain ⟨q, hq, hqy⟩ := hy
+      obtain ⟨r, hr, hrz⟩ := hz
+      refine ⟨q * r, mul_ne_zero hq hr, ?_⟩
+      convert hadd _ (hmul r _ hqy) _ (hmul q _ hrz) using 1
+      rw [map_mul]
+      ring
+    | smul c y _ hy =>
+      obtain ⟨q, hq, hqy⟩ := hy
+      obtain ⟨a, b, hb, hc⟩ : ∃ a b : ℚ[X], b ≠ 0 ∧ (c : LaurentSeries ℂ) = aeval L a / aeval L b :=
+        (mem_lambdaField_iff N).mp c.property
+      refine ⟨b * q, mul_ne_zero hb hq, ?_⟩
+      rcases eq_or_ne (aeval L b) 0 with hb' | hb'
+      · simpa [hb'] using h0
+      convert hmul a _ hqy using 1
+      rw [Subfield.smul_def, smul_eq_mul, hc, map_mul]
+      field_simp
+  induction s using Finset.induction_on with
+  | empty => exact ⟨1, one_ne_zero, by simp⟩
+  | insert i s _ ih =>
+    obtain ⟨q, hq, hqx⟩ := ih fun j hj ↦ hx j (Finset.mem_insert_of_mem hj)
+    obtain ⟨r, hr, hrx⟩ := key _ (hx i (Finset.mem_insert_self i s))
+    refine ⟨q * r, mul_ne_zero hq hr, fun j hj ↦ ?_⟩
+    rcases Finset.mem_insert.mp hj with rfl | hj
+    · rw [map_mul, mul_assoc]
+      exact hmul q _ hrx
+    · rw [map_mul, mul_comm (aeval L q), mul_assoc]
+      exact hmul r _ (hqx j hj)
+
 /-- **The constants of `ℚ(λ)` are rational.** The constant Laurent series `c` lies in
 `lambdaField N` exactly when `c` is rational. -/
 theorem C_mem_lambdaField_iff (N : ℕ+) {c : ℂ} :
@@ -209,6 +262,20 @@ theorem C_mem_lambdaField_iff (N : ℕ+) {c : ℂ} :
     (transcendental_laurentQExpansion_modularLambda N).algebraMap_mem_adjoin_simple_iff,
     RingHom.mem_range]
   simp only [eq_ratCast]
+
+/-- The constants with values in the prime subfield `⊥` of `ℂ` lie in `ℚ(λ)`. -/
+theorem C_mem_lambdaField_of_mem_bot (N : ℕ) {c : ℂ} (hc : c ∈ (⊥ : Subfield ℂ)) :
+    HahnSeries.C c ∈ lambdaField N := by
+  rw [Subfield.bot_eq_of_charZero, RingHom.mem_fieldRange] at hc
+  obtain ⟨r, rfl⟩ := hc
+  rw [eq_ratCast, map_ratCast]
+  exact SubfieldClass.ratCast_mem _ r
+
+/-- **The elements of `ℚ(λ)` have rational coefficients.** -/
+theorem lambdaField_le_coeffSubfield_bot (N : ℕ+) :
+    lambdaField N ≤ TauCeti.LaurentSeries.coeffSubfield ⊥ :=
+  lambdaField_le_iff.mpr (TauCeti.LaurentSeries.mem_coeffSubfield_iff_mem_coeffSubring.mpr
+    (laurentQExpansion_modularLambda_mem_coeffSubring N _))
 
 /-- The substitution `t ↦ t ^ d` sends the expansion of `λ` at period `2 N` to its expansion at
 period `2 d N`. -/

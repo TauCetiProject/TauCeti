@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.GeometricLevel
 public import TauCeti.NumberTheory.ModularForms.UnboundedDenominators.LambdaField
 public import TauCeti.NumberTheory.ModularForms.WeakForm.Basic
+import TauCeti.Analysis.Complex.UpperHalfPlane.IdentityTheorem
 import TauCeti.NumberTheory.ModularForms.ModularLambda.WeakForm
 import TauCeti.RingTheory.LaurentSeries.Multiplication
 
@@ -43,6 +44,11 @@ The conjugates of `T ^ (2 N)` cannot be replaced by `T ^ (2 N)` alone: `Γ₀(3)
   on the intersection of their subgroups, so `R₂N` is closed under multiplication
   (`TauCeti.ModularForm.mul_mem_boundedDenominatorSpan`) and contains `ℚ(λ)`
   (`TauCeti.ModularForm.coe_mem_boundedDenominatorSpan`).
+* `TauCeti.ModularForm.IsBoundedDenominatorGenerator.add`: sums of generators are generators.
+* `TauCeti.ModularForm.IsBoundedDenominatorGenerator.eq_of_laurentQExpansion_eq`: a generator is
+  determined by its expansion.
+* `TauCeti.ModularForm.mem_coeffSubfield_bot_of_mem_boundedDenominatorSpan`: the elements of `R₂N`
+  have rational coefficients.
 * `TauCeti.ModularForm.isBoundedDenominatorGenerator_modularLambda`: `λ` is a generator.
 * `TauCeti.ModularForm.IsBoundedDenominatorGenerator.exists_modularLambda_pow_mul`: multiplying
   a generator by a power of `λ` gives a generator without pole at `i∞`, spanning the same line
@@ -89,6 +95,13 @@ def boundedDenominatorSpan (N : ℕ) : Submodule (lambdaField N) (LaurentSeries 
   Submodule.span (lambdaField N)
     (TauCeti.UpperHalfPlane.laurentQExpansion (2 * N) '' {f | IsBoundedDenominatorGenerator N f})
 
+/-- `R₂N` is the span over `lambdaField N` of the expansions of the generators. -/
+theorem boundedDenominatorSpan_def (N : ℕ) :
+    boundedDenominatorSpan N = Submodule.span (lambdaField N)
+      (TauCeti.UpperHalfPlane.laurentQExpansion (2 * N) ''
+        {f | IsBoundedDenominatorGenerator N f}) :=
+  (rfl)
+
 /-- The expansion of a generator lies in `R₂N`. -/
 theorem laurentQExpansion_mem_boundedDenominatorSpan {N : ℕ} {f : ℍ → ℂ}
     (hf : IsBoundedDenominatorGenerator N f) :
@@ -108,6 +121,13 @@ theorem isBoundedDenominatorGenerator_one (N : ℕ) : IsBoundedDenominatorGenera
     isWeakForm_const 1, by
     rw [TauCeti.UpperHalfPlane.laurentQExpansion_one]
     exact HahnSeries.hasBoundedDenominators_one⟩
+
+/-- The zero function is a generator of `R₂N`, on `SL₂(ℤ)`. -/
+theorem isBoundedDenominatorGenerator_zero (N : ℕ) : IsBoundedDenominatorGenerator N 0 :=
+  ⟨⊤, inferInstance, Subgroup.mem_top _, by rw [Subgroup.geometricLevel_top]; exact one_dvd _,
+    isWeakForm_zero, by
+    rw [TauCeti.UpperHalfPlane.laurentQExpansion_zero]
+    exact HahnSeries.hasBoundedDenominators_zero⟩
 
 namespace IsBoundedDenominatorGenerator
 
@@ -132,20 +152,74 @@ theorem periodic (hf : IsBoundedDenominatorGenerator N f) :
   exact hper.nat_mul k
 
 /-- The cusp function of a generator of `R₂N` at period `2 N` is meromorphic at `0`. -/
-theorem meromorphicAt_cuspFunction {N : ℕ+} (hf : IsBoundedDenominatorGenerator N f) :
+theorem meromorphicAt_cuspFunction (hf : IsBoundedDenominatorGenerator N f) :
     MeromorphicAt (cuspFunction (2 * (N : ℝ)) f) 0 := by
+  rcases N.eq_zero_or_pos with rfl | hN
+  · simpa using TauCeti.UpperHalfPlane.meromorphicAt_cuspFunction_zero_period
   obtain ⟨w, k, hw, hk, hper, hm⟩ := hf.exists_periodic_meromorphicAt
   have hk₀ : 0 < k := Nat.pos_of_ne_zero <| by
     rintro rfl
     rw [zero_mul] at hk
-    exact N.ne_zero (by omega)
+    omega
   have := TauCeti.UpperHalfPlane.meromorphicAt_cuspFunction_pnat_mul
     (by exact_mod_cast hw) hper hm ⟨k, hk₀⟩
   rwa [PNat.mk_coe, show ((k : ℕ) : ℝ) * w = 2 * (N : ℝ) by exact_mod_cast hk] at this
 
+/-- The expansion of a generator of `R₂N` has rational coefficients. -/
+theorem laurentQExpansion_mem_coeffSubfield_bot (hf : IsBoundedDenominatorGenerator N f) :
+    TauCeti.UpperHalfPlane.laurentQExpansion (2 * N) f ∈ TauCeti.LaurentSeries.coeffSubfield ⊥ := by
+  obtain ⟨-, -, -, -, -, hfd⟩ := hf
+  obtain ⟨D, hD, h⟩ := HahnSeries.hasBoundedDenominators_int_iff.mp hfd
+  refine TauCeti.LaurentSeries.mem_coeffSubfield.mpr fun n ↦ ?_
+  obtain ⟨a, ha⟩ := h n
+  rw [eq_div_of_mul_eq (Nat.cast_ne_zero.mpr hD.ne') ((mul_comm _ _).trans ha)]
+  exact div_mem (intCast_mem _ a) (natCast_mem _ D)
+
+/-- **A generator of `R₂N` is determined by its expansion.** -/
+theorem eq_of_laurentQExpansion_eq {N : ℕ+} (hf : IsBoundedDenominatorGenerator N f)
+    (hg : IsBoundedDenominatorGenerator N g)
+    (h : TauCeti.UpperHalfPlane.laurentQExpansion (2 * (N : ℝ)) f =
+      TauCeti.UpperHalfPlane.laurentQExpansion (2 * (N : ℝ)) g) : f = g := by
+  obtain ⟨_, _, _, _, hfH, _⟩ := id hf
+  obtain ⟨_, _, _, _, hgH, _⟩ := id hg
+  exact TauCeti.UpperHalfPlane.eq_of_eventuallyEq_atImInfty
+    ((UpperHalfPlane.mdifferentiable_iff.mp hfH.mdifferentiable).analyticOnNhd
+      isOpen_upperHalfPlaneSet)
+    ((UpperHalfPlane.mdifferentiable_iff.mp hgH.mdifferentiable).analyticOnNhd
+      isOpen_upperHalfPlaneSet) <|
+    (TauCeti.UpperHalfPlane.laurentQExpansion_eq_laurentQExpansion_iff (by positivity)
+      hf.periodic hg.periodic hf.meromorphicAt_cuspFunction hg.meromorphicAt_cuspFunction).mp h
+
+/-- Sums of generators are generators, on the intersection of the two subgroups. -/
+theorem add (hf : IsBoundedDenominatorGenerator N f)
+    (hg : IsBoundedDenominatorGenerator N g) : IsBoundedDenominatorGenerator N (f + g) := by
+  have hexp := TauCeti.UpperHalfPlane.laurentQExpansion_add hf.meromorphicAt_cuspFunction
+    hg.meromorphicAt_cuspFunction
+  obtain ⟨H, _, hH, hHN, hfH, hfd⟩ := hf
+  obtain ⟨K, _, hK, hKN, hgK, hgd⟩ := hg
+  refine ⟨H ⊓ K, inferInstance, ⟨hH, hK⟩, ?_, (hfH.mono inf_le_left).add (hgK.mono inf_le_right),
+    ?_⟩
+  · rw [Subgroup.geometricLevel_inf_of_neg_one_mem hH]
+    exact Nat.lcm_dvd hHN hKN
+  · rw [hexp]
+    exact hfd.add hgd
+
+/-- Negatives of generators are generators. -/
+theorem neg (hf : IsBoundedDenominatorGenerator N f) :
+    IsBoundedDenominatorGenerator N (-f) := by
+  have hexp := TauCeti.UpperHalfPlane.laurentQExpansion_neg hf.meromorphicAt_cuspFunction
+  obtain ⟨H, hfin, hH, hHN, hfH, hfd⟩ := hf
+  exact ⟨H, hfin, hH, hHN, hfH.neg, hexp ▸ hfd.neg⟩
+
+/-- Finite sums of generators are generators. -/
+theorem sum {ι : Type*} (s : Finset ι) {f : ι → ℍ → ℂ}
+    (hf : ∀ i ∈ s, IsBoundedDenominatorGenerator N (f i)) :
+    IsBoundedDenominatorGenerator N (∑ i ∈ s, f i) :=
+  Finset.sum_induction _ _ (fun _ _ ↦ add) (isBoundedDenominatorGenerator_zero N) hf
+
 /-- **Products of generators are generators**, on the intersection of the two subgroups, whose
 geometric level is the least common multiple of theirs. -/
-theorem mul {N : ℕ+} (hf : IsBoundedDenominatorGenerator N f)
+theorem mul (hf : IsBoundedDenominatorGenerator N f)
     (hg : IsBoundedDenominatorGenerator N g) : IsBoundedDenominatorGenerator N (f * g) := by
   have hexp := TauCeti.UpperHalfPlane.laurentQExpansion_mul hf.meromorphicAt_cuspFunction
     hg.meromorphicAt_cuspFunction
@@ -159,7 +233,7 @@ theorem mul {N : ℕ+} (hf : IsBoundedDenominatorGenerator N f)
     exact hfd.mul hgd
 
 /-- Powers of generators are generators. -/
-theorem pow {N : ℕ+} (hf : IsBoundedDenominatorGenerator N f) (m : ℕ) :
+theorem pow (hf : IsBoundedDenominatorGenerator N f) (m : ℕ) :
     IsBoundedDenominatorGenerator N (f ^ m) := by
   induction m with
   | zero => exact pow_zero f ▸ isBoundedDenominatorGenerator_one N
@@ -211,6 +285,15 @@ theorem coe_mem_boundedDenominatorSpan (N : ℕ) (x : lambdaField N) :
     (x : LaurentSeries ℂ) ∈ boundedDenominatorSpan N := by
   have := (boundedDenominatorSpan N).smul_mem x (one_mem_boundedDenominatorSpan N)
   rwa [Subfield.smul_def, smul_eq_mul, mul_one] at this
+
+/-- **The elements of `R₂N` have rational coefficients.** Unlike the expansions of the generators,
+they may have unbounded denominators. -/
+theorem mem_coeffSubfield_bot_of_mem_boundedDenominatorSpan {N : ℕ+} {x : LaurentSeries ℂ}
+    (hx : x ∈ boundedDenominatorSpan N) : x ∈ TauCeti.LaurentSeries.coeffSubfield ⊥ := by
+  have hle : boundedDenominatorSpan N ≤ (Subfield.extendScalars
+      (lambdaField_le_coeffSubfield_bot N)).toSubalgebra.toSubmodule :=
+    boundedDenominatorSpan_le_iff.mpr fun _ hf ↦ hf.laurentQExpansion_mem_coeffSubfield_bot
+  exact hle hx
 
 /-- **`R₂N` is closed under multiplication**, since products of generators are generators. -/
 theorem mul_mem_boundedDenominatorSpan {N : ℕ+} {x y : LaurentSeries ℂ}
