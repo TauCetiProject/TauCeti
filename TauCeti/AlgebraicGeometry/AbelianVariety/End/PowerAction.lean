@@ -148,18 +148,21 @@ equivariant. -/
 theorem equivariantlyIsogenous_powerAction_reindex {n' : Type*} [Fintype n'] [DecidableEq n']
     (ι : F →ₐ[ℚ] End0 B) (b : Module.Basis n F E) (e : n ≃ n') :
     EquivariantlyIsogenous (powerAction B ι b) (powerAction B ι (b.reindex e)) := by
-  -- The isomorphism `σ` of powers permuting the factors along `e`, with inverse `τ`.
-  let σ : (∏ᶜ fun _ : n ↦ B) ⟶ ∏ᶜ fun _ : n' ↦ B := Pi.lift fun i ↦ Pi.π _ (e.symm i)
-  let τ : (∏ᶜ fun _ : n' ↦ B) ⟶ ∏ᶜ fun _ : n ↦ B := Pi.lift fun i ↦ Pi.π _ (e i)
-  have hστ : σ ≫ τ = 𝟙 _ := Pi.hom_ext _ _ fun i ↦ by simp [σ, τ]
-  have hτσ : τ ≫ σ = 𝟙 _ := Pi.hom_ext _ _ fun i ↦ by simp [σ, τ]
-  have hιτ (j : n') : piι (fun _ : n' ↦ B) j ≫ τ = piι (fun _ : n ↦ B) (e.symm j) :=
-    Pi.hom_ext _ _ fun k ↦ by simp [τ, Pi.mulSingle_apply, Equiv.eq_symm_apply]
-  have hσπ (i : n') : σ ≫ Pi.π _ i = Pi.π (fun _ : n ↦ B) (e.symm i) := by
-    simp [σ]
+  -- The isomorphism of powers permuting the factors along `e`.
+  let σ : (∏ᶜ fun _ : n ↦ B) ≅ ∏ᶜ fun _ : n' ↦ B := Pi.reindex e (fun _ : n' ↦ B)
+  have hτπ (k : n) : σ.inv ≫ Pi.π (fun _ : n ↦ B) k = Pi.π (fun _ : n' ↦ B) (e k) :=
+    Pi.reindex_inv_π e _ k
+  have hιτ (j : n') : piι (fun _ : n' ↦ B) j ≫ σ.inv = piι (fun _ : n ↦ B) (e.symm j) :=
+    Pi.hom_ext _ _ fun k ↦ by
+      rw [Category.assoc, hτπ, piι_π, piι_π]
+      simp [Pi.mulSingle_apply, Equiv.eq_symm_apply]
+  have hσπ (i : n') : σ.hom ≫ Pi.π _ i = Pi.π (fun _ : n ↦ B) (e.symm i) := by
+    have := Pi.reindex_hom_π e (fun _ : n' ↦ B) (e.symm i)
+    rwa [e.apply_symm_apply] at this
   -- The action through `b.reindex e` is the conjugate by `σ` of the action through `b`.
   have hconj (x : E) : (endEquiv ℚ _).symm (powerAction B ι (b.reindex e) x) =
-      comp (ofHom ℚ τ) (comp ((endEquiv ℚ _).symm (powerAction B ι b x)) (ofHom ℚ σ)) := by
+      comp (ofHom ℚ σ.inv)
+        (comp ((endEquiv ℚ _).symm (powerAction B ι b x)) (ofHom ℚ σ.hom)) := by
     rw [LinearEquiv.symm_apply_eq]
     refine (end0PiAlgEquivMatrix B n').injective (Matrix.ext fun i j ↦ ?_)
     rw [end0PiAlgEquivMatrix_powerAction_apply, end0PiAlgEquivMatrix_apply,
@@ -168,20 +171,10 @@ theorem equivariantlyIsogenous_powerAction_reindex {n' : Type*} [Fintype n'] [De
     rw [← comp_assoc, comp_ofHom, hιτ, ← end0PiAlgEquivMatrix_apply,
       end0PiAlgEquivMatrix_powerAction_apply, Module.Basis.reindex_apply,
       Module.Basis.repr_reindex_apply]
-  refine equivariantlyIsogenous_iff.mpr ⟨ofHom ℚ σ, ofHom ℚ τ, by rw [comp_ofHom, hστ, ofHom_id],
-    by rw [comp_ofHom, hτσ, ofHom_id], isEquivariant_iff.mpr fun x ↦ ?_⟩
-  rw [intertwines_iff, hconj, ← comp_assoc, comp_ofHom, hστ, ofHom_id, id_comp]
-
-/-- Any two actions on abelian varieties with zero rational endomorphism algebras are
-equivariantly isogenous, through the zero homomorphisms. This is the degenerate case of the power
-construction over the zero ring `F`. -/
-private lemma equivariantlyIsogenous_of_subsingleton_end0 {X Y : AbelianVariety K} {E' : Type*}
-    [Semiring E'] [Algebra ℚ E'] [Subsingleton (End0 X)] [Subsingleton (End0 Y)]
-    (ιX : E' →ₐ[ℚ] End0 X) (ιY : E' →ₐ[ℚ] End0 Y) : EquivariantlyIsogenous ιX ιY := by
-  have (Z : AbelianVariety K) [Subsingleton (End0 Z)] : Subsingleton (CoefficientHom ℚ Z Z) :=
-    (endEquiv ℚ Z).injective.subsingleton
-  exact equivariantlyIsogenous_iff.mpr
-    ⟨0, 0, Subsingleton.elim _ _, Subsingleton.elim _ _, isEquivariant_zero _ _⟩
+  refine equivariantlyIsogenous_iff.mpr ⟨ofHom ℚ σ.hom, ofHom ℚ σ.inv,
+    by rw [comp_ofHom, σ.hom_inv_id, ofHom_id], by rw [comp_ofHom, σ.inv_hom_id, ofHom_id],
+    isEquivariant_iff.mpr fun x ↦ ?_⟩
+  rw [intertwines_iff, hconj, ← comp_assoc, comp_ofHom, σ.hom_inv_id, ofHom_id, id_comp]
 
 /-- An action of the zero ring forces the rational endomorphism algebra of `B`, and hence that of
 each power of `B`, to be zero. -/
@@ -315,18 +308,10 @@ a simple abelian variety through rational endomorphisms is primitive. -/
 theorem IsSimple.isPrimitive [CharZero K] (hA : IsSimple A) (ι : E →ₐ[ℚ] End0 A) :
     IsPrimitive ι := by
   intro F B ιF b _ h
-  obtain ⟨f, g, hfg, hgf, -⟩ := equivariantlyIsogenous_iff.mp h
+  obtain ⟨f, g, -, hgf, -⟩ := equivariantlyIsogenous_iff.mp h
   by_contra hF
   rcases eq_or_ne B.dim 0 with hB0 | hB0
-  · -- The power of `B` is zero, so the identity of `A` factors through zero, whereas `End0 A` is
-    -- nontrivial.
-    have hZ : IsZero (∏ᶜ fun _ : Fin (Module.finrank F E) ↦ B) :=
-      (isZero_iff_dim_eq_zero _).mpr (by rw [dim_piObj_const, hB0, mul_zero])
-    have : Subsingleton (Additive (A ⟶ ∏ᶜ fun _ : Fin (Module.finrank F E) ↦ B)) :=
-      ⟨fun _ _ ↦ Additive.toMul.injective (hZ.eq_of_tgt _ _)⟩
-    have := nontrivial_end0 hA.dim_ne_zero
-    refine (NeZero.one (M₀ := End0 A)).out ((endEquiv_id (R := ℚ) A).symm.trans ?_)
-    rw [← hfg, Subsingleton.elim f 0, map_zero, LinearMap.zero_apply, map_zero]
+  · exact hA.dim_ne_zero (by rw [h.dim_eq, dim_piObj_const, hB0, mul_zero])
   · exact not_isSimple_of_comp_eq_id_piObj_const (by simpa using not_le.mp hF) hB0 hgf hA
 
 end Primitive

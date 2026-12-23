@@ -36,6 +36,8 @@ subfield, in Ribet's definition of primitive abelian varieties of `GL₂`-type.
   and `ιB`.
 * `AbelianVariety.EquivariantlyIsogenous.refl`, `.symm` and `.trans`: it is an equivalence
   relation.
+* `AbelianVariety.equivariantlyIsogenous_of_subsingleton_end0`: any two actions on abelian
+  varieties with zero rational endomorphism algebras are equivariantly isogenous.
 * `AbelianVariety.IsIsogeny.equivariantlyIsogenous`: an isogeny with equivariant rational image
   makes the two actions equivariantly isogenous.
 * `AbelianVariety.equivariantlyIsogenous_iff_exists_isIsogeny`: in characteristic zero, the
@@ -112,6 +114,15 @@ lemma equivariantlyIsogenous_congr_left {ιA : E →ₐ[ℚ] End0 A} {ιB : E �
     (h : EquivariantlyIsogenous ιA ιB) {ιC : E →ₐ[ℚ] End0 C} :
     EquivariantlyIsogenous ιA ιC ↔ EquivariantlyIsogenous ιB ιC :=
   ⟨h.symm.trans, h.trans⟩
+
+/-- Any two actions on abelian varieties with zero rational endomorphism algebras are
+equivariantly isogenous, through the zero homomorphisms. -/
+lemma equivariantlyIsogenous_of_subsingleton_end0 [Subsingleton (End0 A)] [Subsingleton (End0 B)]
+    (ιA : E →ₐ[ℚ] End0 A) (ιB : E →ₐ[ℚ] End0 B) : EquivariantlyIsogenous ιA ιB := by
+  have (Z : AbelianVariety K) [Subsingleton (End0 Z)] : Subsingleton (CoefficientHom ℚ Z Z) :=
+    (endEquiv ℚ Z).injective.subsingleton
+  exact equivariantlyIsogenous_iff.mpr
+    ⟨0, 0, Subsingleton.elim _ _, Subsingleton.elim _ _, isEquivariant_zero _ _⟩
 
 /-- An isogeny whose rational image is equivariant for two actions makes them equivariantly
 isogenous: its rational image is invertible. -/

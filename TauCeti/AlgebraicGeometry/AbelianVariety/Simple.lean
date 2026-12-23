@@ -39,7 +39,8 @@ In characteristic zero a simple abelian variety has no power `Bⁿ` with at leas
 positive-dimensional `B` as a retract with rational coefficients, as happens when it is isogenous
 to such a power: the rational endomorphism algebra of `Bⁿ` is an algebra of `n × n` matrices over
 `End0 B`, which has nonzero nilpotent elements, and these would embed into the division algebra
-`End0 A`. In particular such a power is not simple.
+`End0 A`. In every characteristic, a power with at least two factors is not simple, since the
+inclusion of a factor is a closed immersion that is not an isomorphism.
 
 ## Main results
 
@@ -61,8 +62,7 @@ to such a power: the rational endomorphism algebra of `Bⁿ` is an algebra of `n
 * `AbelianVariety.not_isSimple_of_comp_eq_id_piObj_const`: in characteristic zero, an abelian
   variety having a power with at least two factors of a positive-dimensional abelian variety as a
   retract with rational coefficients is not simple.
-* `AbelianVariety.not_isSimple_piObj_const`: in characteristic zero, a power with at least two
-  factors is not simple.
+* `AbelianVariety.not_isSimple_piObj_const`: a power with at least two factors is not simple.
 
 ## References
 
@@ -331,13 +331,28 @@ theorem not_isSimple_of_comp_eq_id_piObj_const [CharZero K] {n : Type*} [Finite 
   have := Matrix.subsingleton_of_isReduced (m := n) (A := End0 B)
   exact false_of_nontrivial_of_subsingleton n
 
-/-- In characteristic zero, a power of an abelian variety with at least two factors is not
-simple. -/
-theorem not_isSimple_piObj_const [CharZero K] {n : Type*} [Finite n] (hn : 1 < Nat.card n) :
+/-- A power of an abelian variety with at least two factors is not simple: the inclusion of a
+factor is a closed immersion, which is neither an isomorphism nor from a zero-dimensional source. -/
+theorem not_isSimple_piObj_const {n : Type*} [Finite n] (hn : 1 < Nat.card n) :
     ¬ IsSimple (∏ᶜ fun _ : n ↦ B) := by
-  rcases eq_or_ne B.dim 0 with hB | hB
-  · exact fun h ↦ h.dim_ne_zero (by rw [dim_piObj_const, hB, mul_zero])
-  · exact not_isSimple_of_comp_eq_id_piObj_const hn hB (id_comp _)
+  classical
+  intro h
+  obtain ⟨j⟩ := (Nat.card_pos_iff.mp (zero_lt_one.trans hn)).1
+  let i := piι (fun _ : n ↦ B) j
+  have : IsClosedImmersion (Hom.toSchemeHom i ≫ Hom.toSchemeHom (Pi.π (fun _ : n ↦ B) j)) := by
+    rw [← Hom.toSchemeHom_comp, piι_π_self, Hom.toSchemeHom_id]
+    infer_instance
+  have hclosed : IsClosedImmersion (Hom.toSchemeHom i) :=
+    IsClosedImmersion.of_comp _ (Hom.toSchemeHom (Pi.π (fun _ : n ↦ B) j))
+  rcases h.dim_eq_zero_or_isIso i hclosed with hB | hi
+  · exact h.dim_ne_zero (by rw [dim_piObj_const, hB, mul_zero])
+  · have hd := dim_eq_of_iso (asIso i)
+    have hB : B.dim ≠ 0 := by rw [hd]; exact h.dim_ne_zero
+    rw [dim_piObj_const, ← finrank_tangentSpace_eq_dim B] at hd
+    rw [← finrank_tangentSpace_eq_dim B] at hB
+    norm_cast at hd hB
+    exact hn.ne' (Nat.eq_of_mul_eq_mul_right (Nat.pos_of_ne_zero hB)
+      (by rw [one_mul]; exact hd.symm))
 
 end Power
 
