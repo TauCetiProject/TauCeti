@@ -142,7 +142,6 @@ def limBaseChange : S ⊗[R] (quotients J hJ).lim →ₗ[S] (quotients J' hJ').l
       map_smul' := limQuotientsMap_baseChangeRingHom_smul hJ' f hJJ' }
 
 /-- The comparison map on a pure tensor. -/
-@[simp]
 theorem limBaseChange_tmul (s : S) (x : (quotients J hJ).lim) :
     limBaseChange hJ' f hJJ' (s ⊗ₜ x) =
       s • limQuotientsMap hJ hJ' f.baseChangeRingHom.toSemilinearMap
@@ -159,6 +158,7 @@ theorem limπ_limBaseChange_tmul (s : S) {x : (quotients J hJ).lim} {n : ℕ} {a
     quotientsπ_smul_eq (quotientsπ_baseChangeRingHom_eq hJ' f hJJ' ha)]
 
 /-- On the images of `A` and `B`, the comparison map is `f`. -/
+@[simp]
 theorem limBaseChange_tmul_toLimQuotients (s : S) (a : A) :
     limBaseChange hJ' f hJJ' (s ⊗ₜ toLimQuotients J hJ a) =
       toLimQuotients J' hJ' (f (s ⊗ₜ a)) := by
@@ -193,7 +193,7 @@ private theorem limπ_limBaseChange_eq_quotientBaseChangeEquiv (e : S ⊗[R] A �
   induction z using TensorProduct.inductionOn with
   | tmul s x =>
     obtain ⟨a, ha⟩ := quotientsπ_surjective J hJ n ((quotients J hJ).limπ n x)
-    simp [limπ_limBaseChange_tmul hJ' _ _ s ha, ← ha, -limBaseChange_tmul]
+    simp [limπ_limBaseChange_tmul hJ' _ _ s ha, ← ha]
   | add z w hz hw => simp only [map_add, hz, hw]
 
 /-- **The comparison matches the kernels of the projections**, for every `S`: if `B` is a model of

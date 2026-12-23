@@ -313,24 +313,12 @@ theorem tensorProductToHahnModule_bijective [Module.FinitePresentation R V] :
   have hw (i : Γ) : f (((of R).symm (tensorProductToHahnModule Γ R _ w)).coeff i) = 0 := by
     rw [← coeff_tensorProductToHahnModule_map, ← LinearMap.lTensor_def, hz, of_symm_zero,
       HahnSeries.coeff_zero]
-  choose c hc using fun i ↦ (hfg _).1 (hw i)
-  set x := (of R).symm (tensorProductToHahnModule Γ R _ w)
-  classical
-  let y : HahnSeries Γ (Fin m → R) :=
-    { coeff i := if i ∈ x.support then c i else 0
-      isPWO_support' := x.isPWO_support.mono fun i hi ↦ by
-        by_contra h
-        exact Function.mem_support.1 hi (ite_eq_right h) }
-  have hy (i : Γ) : g (y.coeff i) = x.coeff i := by
-    by_cases hi : i ∈ x.support
-    · simp only [y, ite_eq_left hi, hc]
-    · simp only [y, ite_eq_right hi, map_zero]
-      simpa [eq_comm] using hi
+  obtain ⟨y, hy⟩ := HahnSeries.exists_map_eq_iff.2 fun i ↦ (hfg _).1 (hw i)
   obtain ⟨u, hu⟩ := tensorProductToHahnModule_surjective (of R y)
   refine (hexact w).2 ⟨u, tensorProductToHahnModule_injective <|
     HahnModule.ext _ _ (funext fun i ↦ ?_)⟩
-  rw [LinearMap.lTensor_def, coeff_tensorProductToHahnModule_map, hu, Equiv.symm_apply_apply]
-  exact hy i
+  rw [LinearMap.lTensor_def, coeff_tensorProductToHahnModule_map, hu, Equiv.symm_apply_apply,
+    ← hy, HahnSeries.map_coeff]
 
 /-- A series with an infinite independent family of coefficients is not a tensor current. -/
 theorem notMem_range_tensorProductToHahnModule_of_linearIndependent

@@ -105,7 +105,7 @@ def completedEnvelopingBaseChangeHom :
   -- `ModuleTower.limMul`.
   Algebra.TensorProduct.algHomOfLinearMapTensorProduct
     (ModuleTower.limBaseChange (orderLeftIdeal_natCast_antitone ΦS hΦS hΦsS aS) fU
-      (fun n ↦ map_orderLeftIdeal_le S Φ hΦ hΦs a n))
+      (fun n ↦ map_envelopingBaseChangeHom_orderLeftIdeal_le S Φ hΦ hΦs a n))
     (ModuleTower.limBaseChange_tmul_limMul _ _ _
       (exists_forall_mul_mem_orderLeftIdeal_natCast Φ hΦ hΦs a)
       (exists_forall_mul_mem_orderLeftIdeal_natCast ΦS hΦS hΦsS aS))
@@ -116,7 +116,7 @@ completions along left ideals. -/
 theorem completedEnvelopingBaseChangeHom_apply (z : S ⊗[R] CompletedEnveloping Φ hΦ hΦs a) :
     completedEnvelopingBaseChangeHom S Φ hΦ hΦs a z =
       ModuleTower.limBaseChange (orderLeftIdeal_natCast_antitone ΦS hΦS hΦsS aS) fU
-        (fun n ↦ map_orderLeftIdeal_le S Φ hΦ hΦs a n) z :=
+        (fun n ↦ map_envelopingBaseChangeHom_orderLeftIdeal_le S Φ hΦ hΦs a n) z :=
   Algebra.TensorProduct.algHomOfLinearMapTensorProduct_apply _ _ _ z
 
 /-- The comparison of completions extends the comparison of enveloping algebras, along the
@@ -185,7 +185,7 @@ theorem limSmul_completedEnvelopingBaseChangeHom_tmul {M : ModuleCat US}
       algebraMap S US s • (ModuleTower.limSmul
         (M := (ModuleCat.restrictScalars (AlgHom.baseChangeRingHom fU)).obj M)
         (ModuleTower.smoothModules_restrictScalars_baseChangeRingHom fU
-          (fun n ↦ map_orderLeftIdeal_le S Φ hΦ hΦs a n) hM) x m : M) := by
+          (fun n ↦ map_envelopingBaseChangeHom_orderLeftIdeal_le S Φ hΦ hΦs a n) hM) x m : M) := by
   rw [completedEnvelopingBaseChangeHom_apply]
   exact ModuleTower.limSmul_limBaseChange_tmul _ _ _ hM s x m
 
@@ -227,7 +227,7 @@ theorem completedEnvelopingBaseChangeHom_mem_completedOrderLeftIdeal_iff
   rw [h]
   exact ModuleTower.limπ_limBaseChange_eq_zero_iff
     (orderLeftIdeal_natCast_antitone ΦS hΦS hΦsS aS) fU
-    (fun n ↦ map_orderLeftIdeal_le S Φ hΦ hΦs a n)
+    (fun n ↦ map_envelopingBaseChangeHom_orderLeftIdeal_le S Φ hΦ hΦs a n)
     (envelopingBaseChangeHom_bijective S Φ hΦ hΦs a)
     (orderLeftIdeal_baseChange S Φ hΦ hΦs a n).le
 
