@@ -64,16 +64,9 @@ theorem exists_absoluteGaloisGroupMap_eq_of_mem_decompositionGroup
           (g ∈ inertiaGroup K Q → σ ∈ inertiaSubgroup (v.adicCompletion K)) := by
   -- Realize the valuation subring at `Q` as the pullback of the integers along
   -- `e : K^alg →+* PadicAlgCl p`; then `v` is the place of `K` induced by `e`.
-  obtain ⟨p, -, -, hpv, hp, -⟩ := Ideal.exists_prime_and_absNorm_eq_pow v.asIdeal
-  have : Fact p.Prime := ⟨hp⟩
-  have hQv : (Q.valuationSubringAtPrime (AlgebraicClosure K)).IsCenteredAt v.asIdeal := by
-    rw [Ideal.LiesOver.over (P := Q) (p := v.asIdeal)]
-    exact Ideal.isCenteredAt_valuationSubringAtPrime.under
-  have hAv : (Q.valuationSubringAtPrime (AlgebraicClosure K)).LiesOver v := hQv
-  obtain ⟨e, he⟩ := hAv.exists_comap_integerValuationSubring_eq p hpv
-  obtain rfl : (e.comp (algebraMap K (AlgebraicClosure K))).padicPrime p = v :=
-    ValuationSubring.LiesOver.unique _
-      (ValuationSubring.liesOver_comap_integerValuationSubring (K := K) p e rfl) (he.symm ▸ hAv)
+  have : Fact (ringChar (𝓞 K ⧸ v.asIdeal)).Prime := ⟨CharP.prime_ringChar _⟩
+  obtain ⟨e, he, hv⟩ := ValuationSubring.exists_padicEmbedding_of_liesOver v Q
+  rw [← hv]
   -- Take `τ` along `K^alg → K_v^alg`, and lift `g ∈ D_Q` through `G_{K_v} ≃ D_Q`.
   refine ⟨(toAlgebraicClosureAdicCompletion K e).restrictSeparableClosure, fun g hg ↦ ?_⟩
   rw [decompositionGroup_eq_decompositionSubgroup, ← he] at hg
