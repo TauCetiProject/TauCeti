@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.Euclidean.LastCoordinate
+public import TauCeti.Topology.VectorBundle.Embedding
 public import TauCeti.Topology.VectorBundle.OrthonormalFrame.UnitSection
-public import TauCeti.Topology.VectorBundle.Riemannian.IsometricEmbedding
 
 /-!
 # Orthonormal frames of the complement of a unit section
