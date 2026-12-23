@@ -77,6 +77,11 @@ theorem opNorm_le_bound (A : E →ₗ[𝕜] F) {C : ℝ} (hC : 0 ≤ C) (h : ∀
     opNorm 𝕜 E F A ≤ C :=
   (LinearMap.toContinuousLinearMap A).opNorm_le_bound hC h
 
+/-- A linear isometry is a contraction for the operator-norm seminorm. -/
+theorem _root_.LinearIsometry.opNorm_toLinearMap_le_one (V : E →ₗᵢ[𝕜] F) :
+    opNorm 𝕜 E F V.toLinearMap ≤ 1 :=
+  opNorm_le_bound _ zero_le_one fun x ↦ by simp
+
 /-- The operator norm of the Gram operator `A† A` is the square of the operator norm of `A`. -/
 theorem opNorm_apply_adjoint_comp_self [FiniteDimensional 𝕜 F] (A : E →ₗ[𝕜] F) :
     opNorm 𝕜 E E (LinearMap.adjoint A ∘ₗ A) = opNorm 𝕜 E F A ^ 2 := by

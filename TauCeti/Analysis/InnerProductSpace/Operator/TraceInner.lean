@@ -97,6 +97,11 @@ where the scalar acts through the inclusion `ℝ → 𝕜`. -/
     traceInner A A = TauCeti.UnitarilyInvariantSeminorm.frobenius 𝕜 E F A ^ 2 := by
   rw [traceInner_def, ← TauCeti.UnitarilyInvariantSeminorm.sq_frobenius_eq_re_trace]
 
+/-- The real trace pairing of a linear isometry with itself is the dimension of its domain. -/
+theorem _root_.LinearIsometry.traceInner_self (V : E →ₗᵢ[𝕜] F) :
+    traceInner V.toLinearMap V.toLinearMap = Module.finrank 𝕜 E := by
+  rw [traceInner_def, LinearIsometry.adjoint_comp_self', trace_id, RCLike.natCast_re]
+
 /-- The real trace pairing agrees with the Hilbert–Schmidt inner product. -/
 theorem traceInner_eq_hilbertSchmidtInner {E F : Type*}
     [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
