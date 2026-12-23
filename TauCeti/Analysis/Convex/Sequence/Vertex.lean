@@ -37,8 +37,9 @@ segment every original point is a contact point.
 
 The stronger local characterization `IsLowerConvexEnvelope.eq_min_of_finite_neighbors`
 says that each interior height is the minimum of its coefficient height and the
-average of its two neighboring heights. All results allow unbounded finite domains
-and infinite coefficient heights.
+average of its two neighboring heights. The envelope results allow unbounded finite
+domains and infinite coefficient heights; `finite_setOf_isVertex` and
+`exists_isVertex_le_le_of_bddAbove` need a bounded finite domain.
 
 ## References
 
