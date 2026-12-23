@@ -439,7 +439,7 @@ theorem map_ofGL_conj_of_mem_elementarySubgroup (hs : IsMennickeSymbol s) {e : G
       have hconj : τ (MulAut.conjNormal (transvectionUnit hij c) x) =
           MulAut.conjNormal (transvectionUnit one_ne_zero (-c)) (τ x) :=
         Subtype.ext <| Units.ext <| by
-          simp [τ, mul_assoc, Matrix.transvection]
+          simp [τ, mul_assoc, Matrix.transpose_transvection]
       rw [← inv_inj, ← hτ, ← hτ, hconj, key]
     · exact key c x
   | one => simp
